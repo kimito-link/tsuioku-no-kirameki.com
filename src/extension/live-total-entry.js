@@ -10,7 +10,7 @@
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
-import { avatarFallbackFaceForUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
+import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../lib/supportGrowthTileSrc.js';
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
@@ -64,7 +64,7 @@ function rowHtml(r, unit) {
   const ava = deriveAvatarUrlFromUid(r.uid);
   const img = ava
     ? `<img class="ava" src="${esc(ava)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-    : '<span class="ava"></span>';
+    : `<img class="ava" src="${NICO_BLANK_ICON}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
   const inner = `<span class="no${r.rank <= 3 ? ' top' : ''}">${r.rank}</span>${img}`
     + `<span class="nm">${esc(r.name || r.uid)}</span><span class="pt">${num(r.value)}${unit}</span>`;
   const url = nicoUserPageUrl(r.uid);
@@ -87,10 +87,8 @@ function render(period) {
   elRoot.innerHTML = `<section class="live"><h2 class="total-head">${who}${PERIOD_TEXT[period]}<small>${esc(periodNote(period, first))}</small></h2>`
     + `<div class="cols">${cols}</div></section>`;
   for (const img of elRoot.querySelectorAll('img.ava')) {
-    // アイコン未設定の人は CDN が 404 を返す。空の丸ではなく、ほかの画面と同じその人ごとのゆっくり顔にする。
-    img.addEventListener('error', () => {
-      img.src = avatarFallbackFaceForUrl(img.currentSrc || img.src) || noAvatarFace();
-    }, { once: true });
+    // アイコン未設定の人は CDN が 404 を返す。空の丸ではなく、ニコニコ本家と同じ未設定の灰色アイコンにする。
+    img.addEventListener('error', () => { img.src = NICO_BLANK_ICON; }, { once: true });
   }
   updateShare(period);
 }
