@@ -415,7 +415,7 @@ import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOffic
 import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
-import { createVenueHeaderFold, VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { VENUE_PANEL_OPEN_CSS } from '../lib/panelPresence.js'; import { watchPanelPresence } from './panelPresence.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, bindVenueWindowGrip, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js'; import { rememberVenueWindowGeometry } from './venueWindowRemember.js';
+import { createVenueHeaderFold, VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { VENUE_PANEL_OPEN_CSS } from '../lib/panelPresence.js'; import { watchPanelPresence } from './panelPresence.js'; import { receiveStatCards } from './statCardsLive.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, bindVenueWindowGrip, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js'; import { rememberVenueWindowGeometry } from './venueWindowRemember.js';
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
@@ -2733,7 +2733,7 @@ export function mountVenueBarButton(options = {}) {
   });
   const headerFold = createVenueHeaderFold(document);
   header.append(headerRight, headerFold.el, statStrip.el);
-  headerFold.paint(); if (!isStandalone && hasVenueExtensionContext()) watchPanelPresence(root, headerFold.paint);
+  headerFold.paint();
 
   // 2026-07-01 会議(venue-role-separation フェーズ2 = 可視性回復): ひな壇の【上】に固定高の
   //   「応援者トップN」バー。868人の密集会場でも上位が必ず大きく見える(席の🥇🥈🥉が小さすぎる
@@ -2751,6 +2751,7 @@ export function mountVenueBarButton(options = {}) {
   topBar.append(topBarLabel, topBarList);
   const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), markFor: venueInfluenceMarkFor, fallbackFace: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.konta) }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
   topBar.appendChild(officialBoard.el);
+  const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: !!composeBox, noteHost: () => topBar, onChange: headerFold.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
 
   const seatsHost = document.createElement('div');
   seatsHost.className = 'nlsb-seats nlsb-mode-empty';
@@ -3587,12 +3588,14 @@ export function mountVenueBarButton(options = {}) {
     onSnap: (snap) => { statCardsSelfSnap = snap; paintStatStrip(); }
   });
   const statMirrorLiveness = createStatMirrorLiveness();
+  const adoptStatCards = (/** @type {any} */ snap) => { statCardsMirrorSnap = snap; paintStatStrip(); };
+  if (isStandalone && hasVenueExtensionContext()) receiveStatCards((snap) => { if (snap.liveId === String(activeLiveId || liveIdFromPathname() || '').toLowerCase()) adoptStatCards(snap); });
   const paintStatStrip = () => { // v0.1.2365: 動画の話題1行バーは席が読んだボード(videoBoardForStrip)を同期で使う。旧版は Promise を渡して出ず、0.8秒ごとに storage も読んでいた
     try {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      officialBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
+      syncPanelPresence(); officialBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } headerFold.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
@@ -7130,8 +7133,7 @@ export function mountVenueBarButton(options = {}) {
     // 2026-11-09: 数字カードの鏡(パネルが書く)。newValue 直採用=追加 read なし。v0.1.2308: 材料が変わったら 15 秒待たずに取り直す
     const statChange = changes[KEY_STAT_CARDS_MIRROR]; if (statSelfPoller.pokeIfSourceChanged(changes) && open) paintStatStrip();
     if (statChange && statChange.newValue && typeof statChange.newValue === 'object') {
-      statCardsMirrorSnap = statChange.newValue;
-      paintStatStrip();
+      adoptStatCards(statChange.newValue);
     }
     // v0.1.741 安定化: 参加者データはコメントチャンク(nls_cchunk_<lv>_*)に入る。
     //   以前は summaryKey 変化時しか再集計せず、チャンクだけ更新された時に会場が古いまま/空に
@@ -7302,7 +7304,7 @@ export function mountVenueBarButton(options = {}) {
   const setTucked = (next, note) => {
     tucked = next === true;
     showTuckNote(tucked ? note : '');
-    root.classList.toggle('nlsb-is-tucked', tucked);
+    root.classList.toggle('nlsb-is-tucked', tucked); syncPanelPresence();
     if (tucked) stopCrowdMotion();
     else { startCrowdMotion(); venuePaint.kick(); }
     toggle.textContent = tucked ? '▲ 会場に戻る' : TOGGLE_LABEL_OPEN;
@@ -7328,7 +7330,7 @@ export function mountVenueBarButton(options = {}) {
     voicePlayer.diag.venueGate = open
       ? 'no-input'
       : (voicePlayer.enabled ? 'headless' : (voicePlayer.readingWanted ? 'headless-waiting-engine' : 'panel-closed'));
-    root.classList.toggle('nlsb-is-open', open);
+    root.classList.toggle('nlsb-is-open', open); syncPanelPresence();
     // v0.1.1115 ①POP遮蔽: 会場open中だけ document ルートに印を付け、CSS(VENUE_CSS末尾)が
     //   ①POPホスト(#nls-inline-popup-host)を visibility:hidden にする。open→close 往復で
     //   toggle が印を外す=style残骸ゼロ。ホストが無いページ(standalone会場タブ)は自然に no-op。
