@@ -32,6 +32,17 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
     expect(laneHeatFromRows(recentOnly, NOW).get('a:x').heat).toBe(2);
   });
 
+  it('★番号はあるのに vpos だけ無い行は、番号が窓より前の行に挟まれていれば数えない(30分以上書いていない人に +6件)', () => {
+    const rows = [
+      { userId: 'a', commentNo: '10', vpos: 100_000, capturedAt: NOW },
+      { userId: 'old', commentNo: '11', capturedAt: NOW },
+      { userId: 'b', commentNo: '12', vpos: 120_000, capturedAt: NOW },
+      { userId: 'c', commentNo: '90', vpos: 500_000, capturedAt: NOW },
+      { userId: 'fresh', commentNo: '91', capturedAt: NOW }
+    ];
+    expect([...laneHeatFromRows(rows, NOW).keys()]).toEqual(['c', 'fresh']);
+  });
+
   it('時計のずれの分だけ先の時刻も入れ、それより先・時刻の無い行・userId の無い行は数えない', () => {
     const m = laneHeatFromRows([
       { userId: 'a', capturedAt: NOW + LANE_HEAT_FUTURE_SLACK_MS },
