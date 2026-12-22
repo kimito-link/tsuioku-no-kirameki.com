@@ -270,6 +270,29 @@ test('書き出しの途中で別のタブへ移っても、レポートが保�
   await exportReport(context, base, target, testInfo);
 });
 
+test('録画のコメントの読み出しに8秒より長くかかっても、全部の件数でレポートを作る', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const video = VIDEOS[3];
+  const target = await seedVideo(helper, video);
+  const archived = () => helper.evaluate((liveId) => chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId }).then((r) => r?.items?.length || 0), target.id);
+  await expect.poll(archived, { timeout: 20_000 }).toBe(COMMENTS);
+  // カードは直近の数件だけを持つ。全部の行は控えにしかない
+  await helper.evaluate(async (k) => {
+    const wrap = (await chrome.storage.local.get(k))[k];
+    wrap.card.videoRows = wrap.card.videoRows.slice(-3);
+    await chrome.storage.local.set({ [k]: wrap });
+  }, video[4]);
+  await context.addInitScript(() => {
+    if (!location.pathname.endsWith('marketing-export.html')) return;
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = async (...args) => {
+      if (args[0]?.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET') await new Promise((done) => { setTimeout(done, 10_000); });
+      return send(...args);
+    };
+  });
+  await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(video[0]), false);
+});
+
 test.describe('無料とサポーターの出し分け(ストアの版と同じ関所)', () => {
   const DAY = 86_400_000;
   for (const [label, seed] of [['ニコ生', seedNicoLive], ['ほかのサービス', (h) => seedForeignLive(h, LIVES[1])]]) {

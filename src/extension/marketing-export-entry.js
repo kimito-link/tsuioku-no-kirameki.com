@@ -824,7 +824,7 @@ async function readArchivedVideoExportComments(lid) {
     const res = /** @type {{ items?: unknown }} */ (await withTimeout(
       // 名前は YT_ で始める: yt-marketing-export.html の仕切り(ytMergedIsolation)は NLS_ の頼みを捨てる
       chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId: lid }),
-      8_000,
+      60_000, // 遅い PC で長い録画を読んでいる最中は数秒待つ。短く切ると、カードの直近200件だけのレポートになる
       'video_archive_timeout'
     ));
     const items = res && Array.isArray(res.items) ? res.items : [];
