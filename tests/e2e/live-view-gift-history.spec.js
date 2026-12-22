@@ -17,7 +17,7 @@ function snapshot(withGift) {
     lives: [{ liveId: LV, lv: LV, title: '合成デモ', commentCount: 12 }],
     giftHistoryMirror: withGift
       ? {
-          liveId: LV, capturedAt: at, unitSuffix: 'pt', pointsSumAll: 800, pointsSumDisplayed: 800, ledgerTotalCount: 1, payloadSource: 'koken-api',
+          liveId: LV, capturedAt: at, unitSuffix: 'pt', officialProgramGiftPts: 1200, pointsSumAll: 800, pointsSumDisplayed: 800, ledgerTotalCount: 1, payloadSource: 'koken-api',
           rooms: [{ userKey: 'gift:1', nickname: '試験の人', count: 800, avatarUrl: '' }],
           ledgerRows: [{ timeLabel: '12:00', itemName: '花束', points: 800, userId: '1', senderLabel: '試験の人', source: 'koken-api' }]
         }
@@ -40,6 +40,20 @@ test('投げ一覧が届くと、贈った人と個別の投げが画面に出�
   await expect(lane.locator('#northStarLaneBody-giftHistory')).toContainText('800');
   await expect(lane.locator('#northStarLaneThrows-giftHistory')).toBeVisible();
   await expect(lane.locator('#northStarLaneThrows-giftHistory')).toContainText('花束');
+  await expect(page.locator('#giftHistoryProgramPt')).toContainText('1,200');
+  // 390px 幅で、表を横に動かさずに名前と pt まで読めること。
+  const cut = await lane.locator('.nl-gift-ledger-scroll').evaluate((box) => {
+    const frame = box.getBoundingClientRect();
+    const cells = [...box.querySelectorAll('td[data-label="時刻"], td[data-label="アイテム"], td[data-label="アカウント"], td[data-label="pt"]')];
+    return {
+      scroll: box.scrollWidth - box.clientWidth,
+      outside: cells.filter((td) => {
+        const r = td.getBoundingClientRect();
+        return r.width === 0 || r.left < frame.left - 1 || r.right > frame.right + 1;
+      }).map((td) => td.dataset.label)
+    };
+  });
+  expect(cut).toEqual({ scroll: 0, outside: [] });
   // 画面の描き直し(popup 側)で畳み直されないこと。
   const hides = await page.evaluate(() => new Promise((resolve) => {
     let count = 0;

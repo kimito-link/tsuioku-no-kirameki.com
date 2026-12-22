@@ -12898,6 +12898,8 @@ function syncGiftHistoryHeaderProgramPt(value) {
   if (!el) return;
   const numEl = el.querySelector('.nl-north-star-lane__program-pt-num');
   const hasValue = typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  // 応援ライブビュー(WEB)では番組の数字を持たない。鏡から書いた公式累計(app/live-view.js)を「—」へ戻さない。
+  if (INLINE_PASSIVE && !hasValue) return;
   if (numEl) {
     setTextIfChanged(numEl, hasValue ? value.toLocaleString('en-US') : '—'); // v0.1.2308: 同じなら書かない
   }
