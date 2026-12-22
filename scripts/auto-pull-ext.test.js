@@ -113,8 +113,8 @@ it('ネットに出られないときは例外にして手元を変えない', (
 });
 
 it('登録の命令は、空白や引用符のある場所でも壊れず、スリープ後と電池でも動く', () => {
-  const command = installCommand({ node: 'C:\\Program Files\\nodejs\\node.exe', repository: "C:\\it's here" });
-  expect(command).toContain('"C:\\Program Files\\nodejs\\node.exe"');
-  expect(command).toContain("C:\\it''s here");
+  const command = installCommand({ node: '/Program Files/nodejs/node.exe', repository: "/it's here" });
+  expect(command).toContain('"/Program Files/nodejs/node.exe"');
+  expect(command).toContain("/it''s here");
   expect(command).toContain('-StartWhenAvailable -AllowStartIfOnBatteries');
 });
