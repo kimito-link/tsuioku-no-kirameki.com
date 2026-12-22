@@ -39,6 +39,29 @@ export function videoCommentReadCount(comments) {
   return n;
 }
 
+/**
+ * 2026-12-22: 読み込んだコメントのうち返信の件数(videoCommentReadCount と同じ数え方・上限なし)。返信かどうかは videoCommentRowsForStore と同じ決め方。
+ *   横の欄の一番上の「コメント N 件・返信 M 件」の返信の正本。前は 200 行で切った videoRows から数えていたので、201 行目より後の返信が抜けていた。
+ * @param {readonly any[] | null | undefined} comments
+ * @returns {number}
+ */
+export function videoCommentReadReplyCount(comments) {
+  const list = Array.isArray(comments) ? comments : [];
+  const seen = new Set();
+  let n = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const c = list[i];
+    if (!c || typeof c !== 'object' || !String(c.text || '').trim()) continue;
+    const cid = String(c.commentId || '').trim();
+    if (cid) {
+      if (seen.has(cid)) continue;
+      seen.add(cid);
+    }
+    if (Number(c.replyLevel) > 0 || c.replyToName || c.replyTo || c.parentId) n += 1;
+  }
+  return n;
+}
+
 /** ページが出した数(0 以上の整数)だけ残す。無い・数でないときは null(作った数を入れない) @param {unknown} v */
 function likeCountOrNull(v) {
   if (v == null || v === '') return null;
