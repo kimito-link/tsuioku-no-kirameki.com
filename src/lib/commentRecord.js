@@ -69,7 +69,7 @@ export function normalizeCommentText(value) {
 
 /**
  * @param {string} liveId
- * @param {{ commentNo?: string, text?: string, capturedAt?: number, userId?: string|null, vpos?: number|null }} rec
+ * @param {{ commentNo?: string, text?: string, capturedAt?: number, userId?: string|null, vpos?: number|null, arrivalCapture?: 'ndgr'|'dom' }} rec
  *
  * 0.1.46 (AB): commentNo 欠落時の dedupe key に userId を含める。
  *   旧コードは `${liveId}||${text}|${sec}` で、複数ユーザーが同じ 1 秒内に
@@ -101,8 +101,20 @@ export function buildDedupeKey(liveId, rec) {
   if (uid && vpos != null) {
     return `${liveId}||${text}|v${vpos}|${uid}`;
   }
+  if (isUnnumberedDomRow(rec)) return `${liveId}||${text}|dom|${uid}`;
   const sec = Math.floor(Number(rec.capturedAt || 0) / 1000);
   return `${liveId}||${text}|${sec}|${uid}`;
+}
+
+/**
+ * 画面から読んだ、番号の無い行(来場のお知らせ)か。保存(buildDedupeKey)と画面(storedCommentDedupeKey)の決め方の正本。
+ * 画面の一覧は約1.5秒ごとに読み直すので、この行の時刻は「読んだ時刻」でしかない。時刻で見分けると、
+ * お知らせが画面に出ている間ずっと新しい行が増える(2026-12-23 実測: 公式3,887件の番組で記録が4,752件)。
+ * 同じ文は1件とみなす。本当に何度も来た来場は、時刻を持つ通信の行(arrivalCapture: 'ndgr')が1件ずつ残す。
+ * @param {{ commentNo?: unknown, arrivalCapture?: unknown }|null|undefined} rec
+ */
+export function isUnnumberedDomRow(rec) {
+  return rec?.arrivalCapture === 'dom' && !String(rec.commentNo ?? '').trim();
 }
 
 /**
@@ -250,7 +262,8 @@ function storedCommentDedupeKey(lid, ex) {
     //   コメ被り検出が機能しないままだった。incoming 側（mergeNewComments）と
     //   必ず同時に揃える。
     userId: ex.userId,
-    vpos: ex.vpos
+    vpos: ex.vpos,
+    arrivalCapture: ex.arrivalCapture
   });
 }
 
@@ -493,7 +506,8 @@ export function mergeNewComments(liveId, existing, incoming) {
       //   行では uid を無視する（番号が一意）ので NDGR/DOM 経路は不変。seed 側
       //   storedCommentDedupeKey と必ず同時に揃える。
       userId: row.userId,
-      vpos: row.vpos
+      vpos: row.vpos,
+      arrivalCapture: row.arrivalCapture
     });
 
     const idx = keyToIndex.get(key);
@@ -647,7 +661,8 @@ export function mergeNewCommentsIncremental(liveId, state, incoming) {
       text,
       capturedAt: capForDedupe,
       userId: row.userId,
-      vpos: row.vpos
+      vpos: row.vpos,
+      arrivalCapture: row.arrivalCapture
     });
     // ★同じ公式番号で画面の行が先に保存済みなら、通信の行を1回だけ「印付きの行」として通す
     //   (追記専用のチャンクは過去の行を直せないため。読む側 foldNdgrUpgradeRows が画面の行へ畳む)。
