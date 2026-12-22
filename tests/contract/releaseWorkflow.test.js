@@ -82,6 +82,23 @@ describe('ci.yml (dist-after-merge 契約)', () => {
   });
 });
 
+describe('ci.yml (e2e を分けて回す約束)', () => {
+  const y = wf('ci.yml');
+  const gate = y.slice(y.indexOf('\n  e2e:'), y.indexOf('\n  feel:'));
+
+  it('台数と --shard の分母がずれない', () => {
+    expect(y).toContain('--shard=${{ matrix.part }}/${{ strategy.job-total }}');
+    expect(y).toMatch(/part: \[1, 2, 3(, \d+)*\]/);
+  });
+
+  it('必須の検査 e2e は、分けた全部が緑のときだけ緑になる(赤や取り消しで skipped にしない)', () => {
+    expect(gate).toContain('needs: e2e-part');
+    expect(gate).toContain('if: always()');
+    expect(gate).toContain('RESULT: ${{ needs.e2e-part.result }}');
+    expect(gate).toContain('test "$RESULT" = "success"');
+  });
+});
+
 describe('pr-version-policy.yml', () => {
   const y = wf('pr-version-policy.yml');
 
