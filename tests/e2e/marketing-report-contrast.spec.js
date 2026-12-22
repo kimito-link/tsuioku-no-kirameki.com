@@ -11,6 +11,13 @@ const comments = Array.from({ length: 120 }, (_, i) => ({
   capturedAt: 1700000000000 + i * 10000, vpos: i * 1000, is184: false,
 }));
 const report = aggregateMarketingReport(comments, 'lv123');
+// ギフトの章(送り主・タイプ・履歴の表)も同じ検査に通す
+const gifts = [0, 1, 2].map(i => ({ userId: `synthetic-${i}`, nickname: `合成${i}`, point: 100 * (i + 1), itemName: `花${i}`, capturedAt: 1700000300000 + i * 10000 }));
+const giftOpts = {
+  giftEvents: gifts,
+  giftUsers: gifts.map(g => ({ userId: g.userId, nickname: g.nickname, capturedAt: g.capturedAt, throwCount: 1, totalPoints: g.point })),
+  giftSubAppHistory: { history: gifts.map((g, i) => ({ kokenHistoryId: `k${i}`, userId: g.userId, senderName: g.nickname, itemName: g.itemName, points: g.point, publishedAt: Math.floor(g.capturedAt / 1000) })), totalCounts: [] },
+};
 const platforms = ['niconico', 'youtube', ...Object.values(STREAM_PLATFORMS).map(p => p.id)];
 
 for (const width of [1280, 390]) {
@@ -20,7 +27,7 @@ for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 1000 });
         await page.route('**/*', route => route.abort()); // 合成データだけ。画像・外部通信は不要。
         const html = buildMarketingDashboardHtml(report, {
-          platform, contentKind, commentsForAnalytics: comments,
+          platform, contentKind, commentsForAnalytics: comments, ...giftOpts,
           ...(contentKind === 'video' ? { videoReport: { platformId: platform, contentKind } } : {}),
         });
         await page.setContent(html);

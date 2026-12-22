@@ -266,7 +266,7 @@ export function buildReportCommentsTableSectionHtml(input) {
         }
         <div class="nl-report-comments-table-wrap">
           <table>
-            <thead><tr><th>#</th><th>commentNo</th><th>user</th><th>text</th><th>capturedAt</th></tr></thead>
+            <thead><tr><th>#</th><th>番号</th><th>ユーザー</th><th>コメント</th><th>時刻</th></tr></thead>
             <tbody id="nl-report-comments-tbody">${commentRows.join('') || '<tr><td colspan="5">コメントなし</td></tr>'}</tbody>
           </table>
         </div>

@@ -74,7 +74,7 @@ export function sectionViewerSurgeHtml({ platformId, concurrentLabel, sessionRow
 
   return `
 <section class="mkt-section" id="mkt-viewer-surge">
-<h2>${esc(concurrentLabel)}とコメントした人 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>${esc(concurrentLabel)}とコメントした人</h2>
 <p class="mkt-note">水色＝${esc(concurrentLabel)}(左の目盛り) / オレンジ＝その1分にコメントした人(右の目盛り)。赤い帯は${esc(rule)}のうち、増えた理由が記録に見当たらないところです。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">

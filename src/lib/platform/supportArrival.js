@@ -58,6 +58,15 @@ function matchSpec(row, specs) {
 }
 
 /**
+ * 応援の行の呼び方(スーパーチャット・メンバー加入・サブスク など)。表に無い種類は ''。
+ * @param {object} row
+ * @param {unknown} platformId
+ */
+export function supportArrivalLabel(row, platformId) {
+  return matchSpec(row, supportArrivalSpecs(platformId))?.label || '';
+}
+
+/**
  * @param {object} row
  * @param {string} platformId
  */

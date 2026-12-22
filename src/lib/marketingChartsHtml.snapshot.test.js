@@ -116,7 +116,7 @@ describe('マーケ HTML のスナップショット', () => {
     expect(html).toContain('公式来場者数');
     expect(html).toContain('ニコ既定アイコン');
     expect(html).toContain('好きな人が来場しました');
-    expect(html).toContain('koken 公式 API');
+    expect(html).toContain('公式のギフト履歴');
     // 受取の欄はニコ生も同じ場所。奨励金の計算は非公開なので金額を作らず、空の出典も付けない(v0.1.2227)
     // v0.1.2315: KPI の大きい数字は「—」だけ、理由は下の小さい行
     expect(html).toContain('<span class="mkt-kpi__val">—</span><span class="mkt-kpi__label">推定（配信者の受取）</span><span class="mkt-kpi__sub">公式の率が非公開</span>');
