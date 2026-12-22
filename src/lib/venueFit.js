@@ -285,6 +285,7 @@ export const VENUE_FIT_CSS = `
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 30%) transparent;
   }
   /* 縦書きの見出し「応援者トップ」が帯で2列に折れないように。 */
   .nlsb-topbar-label {
@@ -303,6 +304,10 @@ export const VENUE_FIT_CSS = `
     }
     /* 「全コメント集計・最大500席」の注記は狭い窓では出さない(席の場所を優先)。 */
     .nlsb-header .nlsb-note {
+      display: none;
+    }
+    /* 動画の席の「新しい順です。N人」も出さない(人数は一番上の「会場参加者」にある)。 */
+    .nlsb-vgrid .nl-story-userlane-tier-hint {
       display: none;
     }
     /* 数字の帯は1行にして横に流す(折り返すと席の場所を取る)。 */

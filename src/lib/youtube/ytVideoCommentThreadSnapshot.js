@@ -213,8 +213,9 @@ function rowFromViewModel(el, opts = {}) {
   const timeText = text(publishedEl?.getAttribute?.('aria-label') || publishedEl?.getAttribute?.('title') || publishedEl?.textContent);
   const postedAtMs = parseYtCommentPublishedAtMs(timeText, opts.nowMs);
   const likes = likeFromEl(el);
+  // 投稿者の印は creator 属性だけ。#author-comment-badge の箱は公式チェックの人(実ページの KviBaba)にも付くので見ない
   const isCreator = Boolean(
-    q(el, '.channel-owner, [class*="channel-owner"], ytd-author-comment-badge-renderer[creator], #author-comment-badge'),
+    q(el, '.channel-owner, [class*="channel-owner"], ytd-author-comment-badge-renderer[creator]'),
   );
   const isPinned = Boolean(q(el, '#pinned-comment-badge, ytd-pinned-comment-badge-renderer'))
     || /固定|pinned/i.test(text(q(el, '#comment-pinned-text, #pinned-comment-badge')?.textContent));
