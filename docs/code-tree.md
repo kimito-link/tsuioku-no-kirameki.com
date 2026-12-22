@@ -1323,7 +1323,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3662)
+- 📁 **src/** (3663)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1806,7 +1806,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3196)
+  - 📁 **lib/** (3197)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2055,7 +2055,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (94)
+    - 📁 **videoWatch/** (95)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2080,6 +2080,7 @@
       - `venueVideoPages2263.test.js`
       - `videoAuthorFaceInitial.test.js`
       - `videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
+      - `videoBoardArchiveSlow.test.js`
       - `videoBoardContract2263.test.js`
       - `videoCardMarketingSource.extra.test.js`
       - `videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5076,7 +5077,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (157)
+- 📁 **tests/** (159)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5090,7 +5091,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (139)
+  - 📁 **e2e/** (141)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5217,12 +5218,14 @@
     - `venue-gift-throw-repeat.spec.js`
     - `venue-keyboard-scroll.spec.js`
     - `venue-move-anywhere.spec.js`
+    - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
     - `venue-pickup-size.spec.js`
     - `venue-pickup-voice-silent.spec.js`
     - `venue-pickup-width.spec.js`
     - `venue-pop-split.spec.js`
+    - `venue-pulse-badge.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-video-top-supporters.spec.js`
     - `venue-voice-person.spec.js`
