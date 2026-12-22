@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GIFT_DELTA_BASELINE_MS,
   GIFT_DELTA_DEBOUNCE_MS,
   GIFT_DELTA_MIN_POINTS,
   GIFT_DELTA_TIER_THRESHOLDS,
@@ -31,7 +32,7 @@ describe('tierForGiftDeltaPoints(tier判定)', () => {
 });
 
 describe('computeGiftDelta(帳簿の収支)', () => {
-  it('初回: 集計>0で個別イベントが一切無ければ全額を1件のデルタとして合成する', () => {
+  it('基準の時間を過ぎて初めて届いた集計は、全額を1件のデルタとして合成する', () => {
     const s0 = makeInitialGiftDeltaState('lv1');
     const r = computeGiftDelta(s0, 18050, T, { liveId: 'lv1' });
     expect(r.events).toEqual([{ points: 18050, tier: 'mega' }]);
@@ -89,8 +90,9 @@ describe('computeGiftDelta(帳簿の収支)', () => {
     expect(r1.nextState.synthesizedPoints).toBe(1000);
     const r2 = computeGiftDelta(r1.nextState, 200, T + 1000, { liveId: 'lv2' });
     expect(r2.nextState.liveId).toBe('lv2');
+    // 移った先の、開く前の分は飛ばさない。
     expect(r2.nextState.synthesizedPoints).toBe(200);
-    expect(r2.events).toEqual([{ points: 200, tier: 'medium' }]);
+    expect(r2.events).toEqual([]);
   });
 
   it('本物デバウンス: 直近60秒以内に本物イベントがあれば合成を抑止する', () => {
@@ -140,6 +142,38 @@ describe('computeGiftDelta(帳簿の収支)', () => {
     const r = computeGiftDelta(s0, 21_775_806_936_812_300, T, { liveId: 'lv1' });
     expect(r.events).toEqual([{ points: 1_000_000_000, tier: 'mega' }]);
     expect(r.nextState.lastAggregate).toBe(1_000_000_000);
+  });
+});
+
+describe('会場を開く前の合計は飛ばさず、開いた後に増えた分だけ飛ばす', () => {
+  const after = T + GIFT_DELTA_BASELINE_MS;
+
+  it('開いた時点の合計は飛ばさない。個別のギフトが届かない配信でも、その後の増加分は飛ぶ', () => {
+    const r1 = computeGiftDelta(makeInitialGiftDeltaState('lv1', T), 404_880, T + 800, { liveId: 'lv1' });
+    expect(r1.events).toEqual([]);
+    const r2 = computeGiftDelta(r1.nextState, 404_880, after + 1, { liveId: 'lv1' });
+    expect(r2.events).toEqual([]);
+    const r3 = computeGiftDelta(r2.nextState, 405_180, after + 2, { liveId: 'lv1' });
+    expect(r3.events).toEqual([{ points: 300, tier: 'medium' }]);
+  });
+
+  it('保存に残った古い合計のあとに、開いた時点の本当の合計が遅れて届いても飛ばさない', () => {
+    const r1 = computeGiftDelta(makeInitialGiftDeltaState('lv1', T), 300, T + 800, { liveId: 'lv1' });
+    const r2 = computeGiftDelta(r1.nextState, 5300, T + 55_000, { liveId: 'lv1' });
+    expect(r2.events).toEqual([]);
+    expect(computeGiftDelta(r2.nextState, 5400, after + 1, { liveId: 'lv1' }).events).toEqual([{ points: 100, tier: 'medium' }]);
+  });
+
+  it('開いた後の最初の1回のギフト(それまで合計が無い配信)も飛ぶ', () => {
+    const r = computeGiftDelta(makeInitialGiftDeltaState('lv1', T), 50, after + 1, { liveId: 'lv1' });
+    expect(r.events).toEqual([{ points: 50, tier: 'medium' }]);
+  });
+
+  it('本物のギフトが先に数えられていても、基準との差で二重に飛ばない', () => {
+    const s = accountRealGiftEvent(makeInitialGiftDeltaState('lv1', T), 30, T + 100);
+    const r1 = computeGiftDelta(s, 1030, T + 200, { liveId: 'lv1' });
+    const r2 = computeGiftDelta(r1.nextState, 1030, after + GIFT_DELTA_DEBOUNCE_MS, { liveId: 'lv1' });
+    expect(r2.events).toEqual([]);
   });
 });
 

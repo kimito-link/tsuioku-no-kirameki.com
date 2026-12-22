@@ -937,7 +937,7 @@ import { renderViewerSurgeNote } from './popup/viewerSurgeNote.js';
 import {
   buildLastBroadcastReviewView,
   formatLastBroadcastIndicator,
-  loadLastBroadcastSession,
+  lastBroadcastSessionCounts, loadLastBroadcastSession,
   loadLastBroadcastSummary
 } from '../lib/loadLastBroadcastSummary.js';
 import {
@@ -14734,7 +14734,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
       await resizePopupWindowForState({ emptyState: true, hasHistory: false });
       return;
     }
-    const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return;
+    const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return; Object.assign(view, lastBroadcastSessionCounts(view, session)); // 来場・公式コメ数は配信の全 sample の一番大きい値(レポートと同じ)
 
     // 履歴あり: cards に流し込む。
     root.classList.remove('nl-empty-no-history');
@@ -14789,7 +14789,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
     }
     if (concurrentSub) concurrentSub.textContent = '人';
 
-    // 来場者数: 最後に取れていた数字。null は「（取得不可）」。
+    // 来場者数: 同じ配信で取れていた一番大きい数字(累計)。null は「（取得不可）」。
     if (viewerDom) {
       if (
         typeof view.viewerCount === 'number' &&
