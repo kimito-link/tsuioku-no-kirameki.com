@@ -39,8 +39,8 @@ describe('buildYtGiftBags', () => {
     expect(jpyPerCurrencyUnit('TWD')).toBeNull();
     expect(ytAmountToPoints(100, 'TWD')).toBe(470);
   });
-  it('知らない通貨はそのままの数', () => {
-    expect(ytAmountToPoints(3, 'XYZ')).toBe(3);
+  it('円に直せない通貨は円の pt に入れない(数のまま足すと ₫50,000 が 50,000 pt になる・ytGiftUnconvertedCurrency.test.js)', () => {
+    expect(ytAmountToPoints(3, 'XYZ')).toBe(0);
   });
   it('Bits・Kicks は1つ1pt(行ごとに丸めて合計がずれない)', () => {
     expect(ytAmountToPoints(1, 'KICKS')).toBe(1);

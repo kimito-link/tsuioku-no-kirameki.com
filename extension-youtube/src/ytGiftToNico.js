@@ -60,14 +60,16 @@ const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
 /**
  * @param {number} amount
  * @param {string} currency
- * @returns {number} 円にしたおよその pt(0 以上の整数)
+ * @returns {number} 円にしたおよその pt(0 以上の整数)。円に直せない通貨は 0
  */
 export function ytAmountToPoints(amount, currency) {
   const a = Number(amount);
   if (!Number.isFinite(a) || a <= 0) return 0;
   const code = String(currency || '').toUpperCase();
   // Bits・Kicks 等の数の単位は jpyPerCurrencyUnit が null を返すので、下の表(1)のまま
-  const rate = jpyPerCurrencyUnit(code) ?? JPY_PER_UNIT[code] ?? 1;
+  //   どちらにも無い通貨(₫ の VND など)は円に直せない。数のまま足すと ₫50,000(約300円)が 50,000 pt になり、
+  //   円の pt の合計に足され、¥10,000 の人より上に並んでいた。推定(estimateYoutubeSupportSpendJpy)と同じく円に入れない
+  const rate = jpyPerCurrencyUnit(code) ?? JPY_PER_UNIT[code] ?? (code ? 0 : 1);
   return Math.max(0, Math.round(a * rate));
 }
 
