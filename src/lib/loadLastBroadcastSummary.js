@@ -30,11 +30,17 @@ import {
   BROADCAST_SUMMARY_STORE,
   listBroadcastSessionSummaryForLive
 } from './broadcastSessionSummaryDb.js';
-import { latestBroadcastSessionRows } from './broadcastSessionRows.js';
+import { BROADCAST_CH_SESSION_GAP_MS, latestBroadcastSessionRows } from './broadcastSessionRows.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { isLiveEndedFlag, liveEndedStorageKey } from './liveEndedFlag.js';
 import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
+
+/**
+ * ch…（チャンネル放送）の行で、これより間が空いたら前の番組の行とみなす。
+ * 値と切り方の正本は broadcastSessionRows.js（HTML レポート・マーケ・メディアキットと同じ）。
+ */
+export const LAST_BROADCAST_CH_SESSION_GAP_MS = BROADCAST_CH_SESSION_GAP_MS;
 
 /** デフォルトの「前回の配信」許容鮮度（30 日） */
 export const DEFAULT_LAST_BROADCAST_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;

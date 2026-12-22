@@ -134,3 +134,11 @@ describe('配線: HTML レポートとマーケが IDB の行を最新の配信�
     expect(src).toContain('return latestBroadcastSessionRows(await listBroadcastSessionSummaryForLive(db, lid, BROADCAST_SUMMARY_MAX_PER_LIVE), lid);');
   });
 });
+
+describe('前回の配信カードの切り方の定数', () => {
+  it('LAST_BROADCAST_CH_SESSION_GAP_MS は正本と同じ 6 時間', async () => {
+    const { LAST_BROADCAST_CH_SESSION_GAP_MS } = await import('./loadLastBroadcastSummary.js');
+    expect(LAST_BROADCAST_CH_SESSION_GAP_MS).toBe(BROADCAST_CH_SESSION_GAP_MS);
+    expect(BROADCAST_CH_SESSION_GAP_MS).toBe(6 * 60 * 60 * 1000);
+  });
+});
