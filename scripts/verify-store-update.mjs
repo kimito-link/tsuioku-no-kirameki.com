@@ -15,6 +15,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
+import { compareSemver } from '../src/lib/changelog.js';
 
 if (process.platform !== 'linux' || process.getuid?.() !== 0) {
   console.error('Linux の root で動かしてください(企業ポリシーを置くため)');
@@ -60,7 +61,10 @@ function pack(version) {
 }
 
 // いまのソースを「新しい版」、同じ中身で番号だけ古いものを「古い版」として使う。
-const next = JSON.parse(readFileSync('extension/manifest.json', 'utf8')).version;
+// 次の提出のために先に書いた一言があれば、新しい版の番号をそれに合わせる。
+const current = JSON.parse(readFileSync('extension/manifest.json', 'utf8')).version;
+const noted = JSON.parse(readFileSync('tsuioku-no-kirameki/update-notes.json', 'utf8')).extension.map((e) => e.version);
+const next = [current, ...noted].sort(compareSemver).at(-1);
 const running = next.replace(/\d+$/, '1');
 const fails = [];
 const check = (ok, label) => { console.log(`${ok ? '○' : '×'} ${label}`); if (!ok) fails.push(label); };
