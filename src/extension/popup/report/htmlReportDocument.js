@@ -13,6 +13,7 @@ import {
   openBroadcastSessionSummaryDb,
   listBroadcastSessionSummaryForLive
 } from '../../../lib/broadcastSessionSummaryDb.js';
+import { latestBroadcastSessionRows } from '../../../lib/broadcastSessionRows.js';
 import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../../../lib/pastSameBroadcasterLiveIds.js';
 import {
   broadcasterNameCellHtml,
@@ -534,12 +535,12 @@ export async function buildHtmlReportDocument(
     : [];
 
   const lidForSummary = String(liveId || '').trim().toLowerCase();
-  /** 来場 KPI 用。画像 fetch と並列で IDB 読み（ネットワーク不要・DL 体感を増やさない）。 */
+  /** 来場 KPI 用。画像 fetch と並列で IDB 読み（ネットワーク不要・DL 体感を増やさない）。ch… は先週の番組の行を混ぜない(popup の前回の配信カードと同じ切り方)。 */
   const sessionSummaryPromise = isBroadcastId(lidForSummary)
     ? (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
-          return await listBroadcastSessionSummaryForLive(db, lidForSummary, BROADCAST_SUMMARY_MAX_PER_LIVE);
+          return latestBroadcastSessionRows(await listBroadcastSessionSummaryForLive(db, lidForSummary, BROADCAST_SUMMARY_MAX_PER_LIVE), lidForSummary);
         } catch {
           return [];
         }

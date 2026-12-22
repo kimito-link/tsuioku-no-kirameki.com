@@ -64,7 +64,7 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
     // 描き直しが表示用の行の記憶で止まらないよう、窓の過ぎ方も記憶の鍵に入る(displayEntriesMemo.js)
     expect(read('src/lib/displayEntriesMemo.js')).toContain('isUnconfirmedSelfPostedRecentExpired(it, now)');
     const mark = popup.slice(popup.indexOf('function markSelfPostedItemUnconfirmed'), popup.indexOf('function markSelfPostedItemUnconfirmed') + 600);
-    expect(mark).toContain('setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000)');
+    expect(mark).toContain('setTimeout(repaint, item.at + SELF_POST_UNCONFIRMED_LATE_MS + 1000 - Date.now())');
     // 窓の正本は照合と同じ定数(selfPostedMatcher.js)。仮の行を選ぶ関数はそれを使う。
     expect(read('src/lib/popupEntryPendingSelfPost.js')).toContain("import { isUnconfirmedSelfPostedRecentExpired } from './selfPostedMatcher.js';");
   });

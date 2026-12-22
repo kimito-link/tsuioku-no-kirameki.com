@@ -19,11 +19,13 @@ const HIKAKIN_ID = 'Ugw27FMYslim-puwlZl4AaABAg';
 const KVIBABA_ID = 'Ugw27FMYslim-puwlZl4AaABAg.Ad5gXhdT6LKAd6eL0yoT5i';
 
 /** 実ページと同じく、返信のスレッド(kvibaba)が親のスレッド(hikakin)の #expanded-threads の中に入る */
-function realThreadDoc() {
+function realThreadDoc({ replyByOwner = false } = {}) {
   const win = new Window({ url: 'https://www.youtube.com/watch?v=kKl0E22tU78' });
   win.document.write(
     `<!DOCTYPE html><html><body>${readFileSync(join(FIX, 'kKl0E22tU78-thread-pinned-hikakin.slim.html'), 'utf8')}${readFileSync(join(FIX, 'kKl0E22tU78-thread-kvibaba.slim.html'), 'utf8')}</body></html>`,
   );
+  // 実ページの KviBaba は公式チェックの付いた別の人。投稿者本人の返信を確かめるときだけ、投稿者の印(creator)を付ける
+  if (replyByOwner) win.document.querySelector('[is-sub-thread] ytd-author-comment-badge-renderer').setAttribute('creator', '');
   return win.document;
 }
 
@@ -68,7 +70,7 @@ describe('画面のコメント欄の読み取り(実ページの入れ子)', ()
   });
 
   it('マーケHTML: 記録に無い返信を二重に足さない(件数・スレッドの投稿者の返信が1回)', () => {
-    const threads = readYtVideoCommentThreadSnapshot(realThreadDoc(), { nowMs: NOW, videoId: 'kKl0E22tU78' });
+    const threads = readYtVideoCommentThreadSnapshot(realThreadDoc({ replyByOwner: true }), { nowMs: NOW, videoId: 'kKl0E22tU78' });
     const comments = mergeYtThreadsOntoComments([], threads, 'yt_kKl0E22tU78');
     expect(comments.filter((c) => c.commentId === KVIBABA_ID)).toHaveLength(1);
     expect(comments).toHaveLength(2);
@@ -84,7 +86,7 @@ describe('画面のコメント欄の読み取り(実ページの入れ子)', ()
     expect(text).toContain('いちばん多いのは 11月13日（2件）');
     // 「よく書いてくれた人」: KviBaba はコメント 1・いいね 601(2 と 1,202 にしない)
     expect(text).toContain('KviBaba 1 601');
-    // 投稿者(KviBaba)の返信は、スレッドの下に1回だけ
+    // 投稿者の返信は、スレッドの下に1回だけ
     expect(text.split('引き続きお楽しみください').length - 1).toBe(1);
   });
 });

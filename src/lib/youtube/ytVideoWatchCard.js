@@ -18,7 +18,7 @@ import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInn
 import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount } from './ytVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
-import { videoCommentRowsForStore, videoCommentReadCount } from '../videoWatch/videoCommentRows.js';
+import { videoCommentRowsForStore, videoCommentReadCount, videoCommentReadReplyCount } from '../videoWatch/videoCommentRows.js';
 import { videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
@@ -52,6 +52,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   spend: ReturnType<typeof formatEstimatedViewerSpendDisplay> | null,
  *   takeHome: ReturnType<typeof formatStreamerTakeHomeDisplay> | null,
  *   readComments?: number,
+ *   readReplies?: number,
  *   behavior?: any,
  *   venue?: any,
  *   videoRows?: any[],
@@ -225,6 +226,8 @@ export function buildYtVideoWatchCardModel(input) {
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
     // 本文の行があればその数。本文が落ちて顔だけあるときは、顔と同じ人数(0 のままにしない)
     readComments: videoSurfaceRecordedCount(behavior.rows, readComments),
+    // 2026-12-22: 読み込んだコメントのうち返信の件数(上限なし)。videoRows は 200 行で切るので、一番上の「返信 N 件」はこちらを使う(videoTopStats.js)
+    readReplies: videoCommentReadReplyCount(src.videoComments),
     // v0.1.2308: 右の関連動画(ページに出ていた分)
     related: normalizeYtRelatedVideos(src.related),
     // v0.1.2308: 動画の頭(題・チャンネル名と住所・アイコン・登録者数・概要)。ページに出ていた文字と画像だけ

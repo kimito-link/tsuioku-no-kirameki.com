@@ -12,6 +12,7 @@ import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayA
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
+import { ytReplayRowTs } from '../../src/lib/youtube/ytPostedAt.js';
 import {
   parseYtVideoIdFromUrl,
   isYtWatchLikeUrl,
@@ -1390,7 +1391,7 @@ function setupLiveChatObserver() {
       } else if (retryCount < 3) {
         setTimeout(() => inspectElement(el, retryCount + 1), 200 * (retryCount + 1));
       }
-      pendingBatch.push(isReplay ? { ...parsed, replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
+      pendingBatch.push(isReplay ? { ...parsed, ts: ytReplayRowTs(el, parsed.ts), replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
       noteYtViewerCount(parsed.channelId, String(parsed.name || '').startsWith('@') ? parsed.name : '');
       queueFlush();
       return;
@@ -1399,7 +1400,7 @@ function setupLiveChatObserver() {
     // 初回取得時に遅延ロードで空だったアイコン URL が後から入った場合は補完送信する
     if (parsed.iconUrl && !seenWithIconIds.has(parsed.id)) {
       rememberIconId(parsed.id);
-      pendingBatch.push(isReplay ? { ...parsed, replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
+      pendingBatch.push(isReplay ? { ...parsed, ts: ytReplayRowTs(el, parsed.ts), replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
       queueFlush();
     } else if (!parsed.iconUrl && retryCount < 3) {
       setTimeout(() => inspectElement(el, retryCount + 1), 250 * (retryCount + 1));

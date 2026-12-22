@@ -18,6 +18,7 @@ import { deriveNicoUserIconUrl } from './venueSeats.js';
 //   ①POP の正本チェーン(resolveStoryLaneAvatarSrc→buildStoryUserLaneCandidateRow)へ委譲する。
 import { buildStoryUserLaneCandidateRow } from './storyUserLaneRowModel.js';
 import { resolveStoryLaneAvatarSrc } from './storyLaneAvatarSrc.js';
+import { mergeLaneTileStats } from './laneTileStats.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 
 const TIER_PROFILE = { link: 3, konta: 2, tanu: 1 };
@@ -34,7 +35,7 @@ const TIER_PROFILE = { link: 3, konta: 2, tanu: 1 };
  *   数値ID未解決=①と同一の合成URL(404時は①と同じ tv-fallback 様式=パリティ上「正」)。
  *   ★_venueIsVip だけは旧式据え置き(このpatchで金縁の顔ぶれを変えない=1変更1patch)。
  *
- * @param {{ seatIndex?: number, participant?: { key?: string, userId?: string, name?: string, avatar?: string, lastAt?: number, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }, venueRank?: number }} seatEntry
+ * @param {{ seatIndex?: number, participant?: { key?: string, userId?: string, name?: string, avatar?: string, lastAt?: number, count?: number, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }, venueRank?: number }} seatEntry
  * @param {{ fallbackLabel?: string,
  *           pickCtx?: { yukkuriSrc?: string, tvSrc?: string, anonymousIdenticonEnabled?: boolean } }} [opts]
  *   - pickCtx: ①の lanePickCtx 相当(拡張アセットURL等)。lib既定は①既定と同値
@@ -47,6 +48,7 @@ const TIER_PROFILE = { link: 3, konta: 2, tanu: 1 };
  *   title: string,
  *   entry: { userId: string, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string },
  *   meta: { idLine: string, nameLine: string },
+ *   stats?: import('./laneTileStats.js').LaneTileStats,
  *   _venueSeatIndex: number,
  *   _venueParticipantKey: string,
  *   _venueRank: number,
@@ -135,7 +137,12 @@ export function venueSeatEntryToLaneItem(seatEntry, opts = {}) {
   /** @type {{ userId: string, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }} */
   const entry = copyPersonIdentityFields({ userId: uid }, participant);
 
+  // 横の欄の鏡が無いときも席にコメント数を出す(鏡があるときの💬と同じ「拡張が記録した件数」)
+  const count = Math.floor(Number(participant.count) || 0);
+  const stats = count > 0 ? mergeLaneTileStats({ commentCount: count, giftPt: null, adPt: null }, undefined) : undefined;
+
   return {
+    ...(stats ? { stats } : {}),
     entryIndex,
     profileTier: row ? row.profileTier : TIER_PROFILE[legacyTierName] || 1,
     thumbScore: row ? row.thumbScore : userLaneResolvedThumbScore(uid, legacyHttpAvatar),

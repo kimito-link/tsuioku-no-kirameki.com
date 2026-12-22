@@ -5,7 +5,6 @@ import {
   createVenueHeaderFold,
   VENUE_HEADER_EXTRAS_OPEN_CLASS,
   VENUE_HEADER_FOLD_CSS,
-  venueHeaderExtrasOpen,
   venueHeaderFoldLabel
 } from './venueHeaderFold.js';
 
@@ -63,22 +62,6 @@ describe('venueHeaderFoldLabel', () => {
     expect(venueHeaderFoldLabel({}, false)).toBe('▾ ほか 0件');
     expect(venueHeaderFoldLabel(Infinity, false)).toBe('▾ ほか Infinity件');
     expect(venueHeaderFoldLabel('Infinity', true)).toBe('▴ ほか Infinity件');
-  });
-});
-
-describe('venueHeaderExtrasOpen', () => {
-  it('true だけ開き、それ以外はすべてしまったまま', () => {
-    expect(venueHeaderExtrasOpen(true)).toBe(true);
-    expect(venueHeaderExtrasOpen(false)).toBe(false);
-    expect(venueHeaderExtrasOpen(undefined)).toBe(false);
-    expect(venueHeaderExtrasOpen(null)).toBe(false);
-    expect(venueHeaderExtrasOpen(1)).toBe(false);
-    expect(venueHeaderExtrasOpen(0)).toBe(false);
-    expect(venueHeaderExtrasOpen('true')).toBe(false);
-    expect(venueHeaderExtrasOpen('')).toBe(false);
-    expect(venueHeaderExtrasOpen(NaN)).toBe(false);
-    expect(venueHeaderExtrasOpen({})).toBe(false);
-    expect(venueHeaderExtrasOpen([])).toBe(false);
   });
 });
 

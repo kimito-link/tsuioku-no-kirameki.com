@@ -19,7 +19,7 @@ import {
 
 const VENUE_GUIDE_CSS = [
   '.nlsb-voicevox-guide{margin-left:8px;color:#243044;font-size:12px;font-weight:400;line-height:1.4;pointer-events:auto}',
-  '.nlsb-voicevox-guide a{margin-left:6px;color:#0f6f9e}',
+  '.nlsb-voicevox-guide a{margin-left:6px;color:#0f6f9e;white-space:nowrap}',
   '.nlsb-voicevox-guide button{margin-left:6px;padding:0;border:0;background:transparent;color:#243044;font:inherit;cursor:pointer;pointer-events:auto}',
   '.nlsb-voicevox-guide a:focus-visible,.nlsb-voicevox-guide button:focus-visible{outline:2px solid #0f6f9e;outline-offset:2px}'
 ].join('');
@@ -125,7 +125,8 @@ export function mountVoicevoxGuide(host, opts = {}) {
  */
 export function attachVoiceLagGuide(voiceLag, opts = {}) {
   ensureVenueGuideStyle(voiceLag.ownerDocument);
-  const text = voiceLag.ownerDocument.createTextNode('');
+  const text = voiceLag.ownerDocument.createElement('span');
+  text.className = 'nlsb-voice-lag__text';
   const host = voiceLag.ownerDocument.createElement('span');
   host.className = 'nlsb-voicevox-guide';
   host.hidden = true;
@@ -138,6 +139,7 @@ export function attachVoiceLagGuide(voiceLag, opts = {}) {
      */
     setNotice(notice, diag) {
       text.textContent = notice;
+      text.title = notice;
       voiceLag.hidden = !notice;
       guide.paint(diag);
     }

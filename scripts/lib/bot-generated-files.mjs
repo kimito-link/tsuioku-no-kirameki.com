@@ -2,6 +2,7 @@
 //
 // ■ なぜ PR に入れないか
 //   地図(docs/repo-tree-map・code-tree・feature-sitemap・feature-map)は git の追跡ファイル一覧から作る。
+//   部品の層(docs/layer-map.html)も src/lib のファイル数と行数の真ん中の値から作るので、lib を触る PR どうしがぶつかる(2026-12-22)。
 //   どの PR もファイルを足すたびに作り直して持ち込むと、PR 同士が同じ生成物を別々に書き換え、
 //   master が1つ進むたびにほかの全 PR が「ぶつかり」になる(#909 は 1 時間に 3 回)。
 //   中身は source から機械で決まるので、PR では持たず、master に入ったあと
@@ -10,7 +11,7 @@
 // ■ 守る場所(どれもこの一覧だけを見る)
 //   - .husky/pre-commit … ステージから自動で外す(マージ中・bot は除く)
 //   - CI(ci.yml) … PR の差分にあれば赤(scripts/check-bot-generated-not-in-pr.mjs)
-//   - tree-map:check / feature-map:check … 古いだけなら注意で止めない(担当ファイル消失・新規断線は従来どおり赤)
+//   - tree-map:check / feature-map:check / layer-map:check … 古いだけなら注意で止めない(担当ファイル消失・新規断線は従来どおり赤)
 
 /** 完全一致で持つ生成物 */
 export const BOT_GENERATED_FILES = [
@@ -20,6 +21,7 @@ export const BOT_GENERATED_FILES = [
   'docs/code-tree.html',
   'docs/feature-sitemap.md',
   'docs/feature-sitemap.html',
+  'docs/layer-map.html',
 ];
 
 /** この下はすべて生成物 */

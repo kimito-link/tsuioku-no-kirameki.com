@@ -25,6 +25,26 @@ export const PICKUP_RING_MAX_AGE_MS = 120_000;
  */
 
 /**
+ * 枠が空のときに出す「記録に残っている一番新しいコメント」の行。
+ *   過去ログの取り込みは番号の古い行を末尾に足すので、番号があれば番号で比べる。
+ *   録画や取り込みの過去分(skipVoice)は PICK UP に出さない決まりなので選ばない。
+ * @param {ReadonlyArray<any>|null|undefined} rows
+ * @returns {any|null}
+ */
+export function latestPickupRow(rows) {
+  /** @type {any} */
+  let best = null;
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || r.skipVoice === true || !String(r.text ?? '').trim()) continue;
+    const no = Number(r.commentNo ?? r.no);
+    const bestNo = Number(best?.commentNo ?? best?.no);
+    if (best && no > 0 && bestNo > 0 && no < bestNo) continue;
+    best = r;
+  }
+  return best;
+}
+
+/**
  * 新着の発言をリングへ足した【新しい配列】を返す(入力は破壊しない)。
  *   - 本文が空の発言は足さない / 同じ key(コメント)は二重に足さない / 古い行は落とす / 上限で古い順に切る。
  * @param {ReadonlyArray<PickupRow & { key?: string }>|null|undefined} ring

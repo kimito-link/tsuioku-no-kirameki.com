@@ -11,7 +11,7 @@ import { isOutsideVenueWindow, venueWindowDragPosition } from '../lib/venueWindo
 export const KEY_VENUE_MOVE_POS = 'nls_venue_move_pos';
 
 export const VENUE_MOVE_DRAG_CSS = `
-  .nlsb-toprow, .nlsb-seating > .nlsb-vgrid-mood { cursor: move; }
+  .nlsb-toprow, .nlsb-seating > .nlsb-atm { cursor: move; }
   .nlsb-toprow { position: relative; }
   .nlsb-toprow a, .nlsb-toprow button, .nlsb-toprow .nlsb-topbar-list { cursor: pointer; }
   .nlsb-move-grip {
@@ -120,8 +120,8 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindo
     drag = null;
     if (!maximize.isMaximized()) apply(offset);
   });
-  // 上の段（持ち手・会場参加者・空いている所）と、その下の「会場の空気」の帯が持ち手
-  const handles = () => [toprow, seating.querySelector(':scope > .nlsb-vgrid-mood')].filter((h) => h instanceof Element);
+  // 上の段（持ち手・会場参加者・空いている所）と、その下の「場の空気」の帯が持ち手
+  const handles = () => [toprow, seating.querySelector(':scope > .nlsb-atm')].filter((h) => h instanceof Element);
   const startOk = (/** @type {EventTarget | null} */ t) => handles().some((h) => isVenueMoveStart(t, /** @type {Element} */ (h)));
   seating.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || maximize.isMaximized()) return;

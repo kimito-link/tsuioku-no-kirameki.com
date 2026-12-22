@@ -60,14 +60,22 @@ describe('readYtVideoCommentThreadSnapshot', () => {
     expect(comments[0].ytPlatform).toBe('youtube');
   });
 
-  it('いいね数とハートを DOM から取る', () => {
+  it('投稿者の印は投稿者本人だけ(公式チェックの箱がある視聴者には付けない)', () => {
+    const creators = ['kvibaba', 'pinned-hikakin'].map((name) => {
+      const html = readFileSync(join(FIX, `kKl0E22tU78-thread-${name}.slim.html`), 'utf8');
+      return readYtVideoCommentThreadSnapshot(doc(`<!doctype html><html><body><ytd-comment-thread-renderer>${html}</ytd-comment-thread-renderer></body></html>`))[0].isCreator;
+    });
+    expect(creators).toEqual([false, true]);
+  });
+
+  it('いいね数とハートを DOM から取る(ハートは枠の中に描かれた部品があるときだけ)', () => {
     const rows = readYtVideoCommentThreadSnapshot(doc(`<!doctype html><html><body><ytd-comment-thread-renderer>
       <ytd-comment-view-model comment-id="Ug1">
         <a id="author-text" href="/channel/UC1111111111111111111111">春風ごま</a>
         <yt-attributed-string id="content-text">夜の歌が好きです</yt-attributed-string>
         <a id="published-time-text" href="/watch?v=aaa&lc=Ug1">3日前</a>
         <span id="vote-count-middle">46</span>
-        <div id="creator-heart"></div>
+        <div id="creator-heart"><ytd-creator-heart-renderer></ytd-creator-heart-renderer></div>
       </ytd-comment-view-model>
     </ytd-comment-thread-renderer></body></html>`));
     expect(rows[0]).toMatchObject({

@@ -52,21 +52,39 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱっ�
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
   const page = await context.newPage();
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
-  // 画面の左に小さめのブラウザ窓を置き、右の空いた所を「ほかのモニター」に見立てる
+  // 画面の左に小さめのブラウザ窓を置き、右の空いた所を「ほかのモニター」に見立てる。
+  //   窓は仮想画面の中央(x=640)に掛からない幅にする。そこには仮想画面の本物のマウスが止まっていて、窓に掛かると
+  //   ボタンを押していない動きが混ざり、Chrome がつかみ(pointer capture)を外すことがある(2026-12-22 に記録で確認)
   await sw.evaluate(async () => {
     const [w] = await chrome.windows.getAll({ windowTypes: ['normal'] });
-    await chrome.windows.update(w.id, { left: 0, top: 0, width: 760, height: 900 });
+    await chrome.windows.update(w.id, { left: 0, top: 0, width: 600, height: 900 });
     // 別ウィンドウは覚えた大きさ(試験の画面 1280 に収まる大きさ)で開く
     await chrome.storage.local.set({ nls_venue_window_geometry_v1: { width: 400, height: 400, left: 0, top: 0 } });
   });
-  await expect.poll(() => page.evaluate(() => window.outerWidth), { timeout: 10_000 }).toBeLessThan(800);
+  await expect.poll(() => page.evaluate(() => window.outerWidth), { timeout: 10_000 }).toBeLessThan(640);
   await openInlineVenue(page);
   const grip = page.locator('.nlsb-move-grip');
   const hint = page.locator('.nlsb-move-out-hint');
-  const b = await grip.boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(b.x + 100, b.y + 50, { steps: 5 });
+  // 開いた直後は中身が入って持ち手が動く(遅い PC では止まったと見えたあとにも動く)。人と同じで、つかみ損ねたら離して持ち手を探し直す。
+  //   損ねた訳(押した点に何があったか・窓の幅)は落ちたときの文に出す
+  await expect(async () => {
+    const b = await grip.boundingBox();
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 100, b.y + 50, { steps: 5 });
+    const seen = await page.evaluate(([px, py]) => {
+      const g = document.querySelector('.nlsb-move-grip').getBoundingClientRect();
+      return {
+        moved: document.querySelector('.nlsb-seating').style.translate,
+        under: String(document.elementFromPoint(px, py)?.className),
+        grip: [g.x, g.y, g.width, g.height].map(Math.round),
+        view: [innerWidth, innerHeight]
+      };
+    }, [x, y]);
+    if (!seen.moved) await page.mouse.up();
+    expect(seen.moved, `会場をつかめて、いっしょに動く 押した点 ${Math.round(x)},${Math.round(y)} ${JSON.stringify(seen)}`).not.toBe('');
+  }).toPass({ timeout: 15_000 });
   await page.mouse.move(900, 250, { steps: 10 }); // 窓の右の外
   await expect(hint).toHaveText('↗ ここで離すと、この場所に別ウィンドウで出ます');
   await page.screenshot({ path: test.info().outputPath('venue-drop-hint.png') });

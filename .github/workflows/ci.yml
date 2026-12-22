@@ -36,7 +36,9 @@ jobs:
 
       - name: dist freshness (release ブランチ / release-bot コミットの tree 一致)
         if: (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-bot]'))
-        run: node scripts/check-dist-fresh.mjs --ref HEAD
+        # PR では、版上げのコミットそのもの(merge コミットの2つ目の親)を見る。版上げの途中で master に別の変更が
+        #   入ると、重ねた後の dist は必ず古い。その分は次の版で作り直す(release-on-master.yml)。
+        run: node scripts/check-dist-fresh.mjs --ref ${{ github.event_name == 'pull_request' && 'HEAD^2' || 'HEAD' }}
 
       - name: 連絡先の個人情報が repo に入っていないか (氏名・電話・メール)
         run: node scripts/check-no-personal-contact.mjs && node scripts/check-no-personal-contact.mjs --selftest
@@ -81,11 +83,18 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node scripts/check-unbuilt-edits.mjs --base HEAD^1
 
-  e2e:
+  # 2026-12-22: 344件を1台で順に回すと25〜28分かかり、上限30分に近かった。ファイル単位で3台に分けて同時に回す。
+  #   増えて1台が15分に近づいたら、上限を延ばさず matrix の part を増やす(分母は台数から決まる)。
+  e2e-part:
     needs: test-and-build
     runs-on: ubuntu-latest
+    strategy:
+      # 1台が赤でも残りを最後まで回し、落ちた試験を1回で全部見せる
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     # workers=1 + 名簿にある既知フレークだけ最大3回再試行。打ち切りを避ける。
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -108,16 +117,20 @@ jobs:
 
       # 全拡張共通の物差し(web-ios-android/templates/extension-verify): 拡張を読み込み、
       # service worker・全画面・watch ページへの注入を確かめる。設定は extension-verify.json。
+      #   どの台でも同じ結果なので1台目だけで回す。
       - name: Checkout shared kit (web-ios-android)
+        if: matrix.part == 1
         uses: actions/checkout@v7
         with:
           repository: kimito-link/web-ios-android
           path: .kit
 
       - name: Extension verify (all pages + injection)
+        if: matrix.part == 1
         run: node .kit/templates/extension-verify/run.mjs .
 
       - name: Extension verify wiring (shared rule)
+        if: matrix.part == 1
         run: node .kit/templates/diagnostics/check-extension-verify-wired.mjs .
 
       - name: Install xvfb
@@ -126,7 +139,22 @@ jobs:
       - name: Playwright E2E (headed + virtual display)
         env:
           CI: true
-        run: xvfb-run -a npx playwright test
+        run: xvfb-run -a npx playwright test --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # master の必須の検査は「e2e」という名前で見ている。分けた全部が緑のときだけ緑にする。
+  #   always() が無いと、どれかが赤のときこの job は skipped になり、GitHub は必須の検査を満たしたと数える。
+  e2e:
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 分けた e2e が全部緑か
+        env:
+          RESULT: ${{ needs.e2e-part.result }}
+        run: |
+          echo "e2e-part: $RESULT"
+          test "$RESULT" = "success"
 
   feel:
     # 体感の数(新着・反応・変化・違う人に加え、記録・会場・スクロール・点滅)を CPU 4倍遅い条件で測る。

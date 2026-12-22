@@ -75,6 +75,10 @@ test('返信は親の下に、返した人の顔・@ハンドル・✓つきで�
     }
     await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageHtml });
   });
+  // 顔の画像も外へ取りに行かない。取れないと頭文字の丸に替わり、読み込みの速さしだいで落ちる
+  await context.route(/https:\/\/yt3\.(ggpht|googleusercontent)\.com\/.*/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="#888"/></svg>'
+  }));
   const sw = await extWorker(context);
   const page = await context.newPage();
   await page.goto(`https://www.youtube.com/watch?v=${VID}`);

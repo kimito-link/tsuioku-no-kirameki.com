@@ -6,6 +6,7 @@
 //   以前は件数を読まずに1行=1件と数えていたので、「メンバーギフト N件」はお知らせの数だった。
 // 書き方の出典(2026-12-15 確認):
 //   - 日本語のチャット欄: 「5 件の「りんくちゃんねる」のメンバーシップ ギフトを贈りました」(ytChatParse.test.js の実物の形)
+//   - 別の日本語: 「メンバーシップ ギフトを 5 個贈りました」(2026-12-22 実配信 hjnSVPcBCCo で確認)
 //   - 英語: 「Sent 5 Channel Name gift memberships」(sifyfy/liscov の docs/specs/02_chat.md・2026-10 の実データ。
 //     件数の拾い方は日本語「(\d+)\s*人に」、英語「[Gg]ifted\s+(\d+)」「(\d+)\s+membership」・読めなければ 1)
 //   - 以前の英語: runs が「Gifted 」「5」「 」チャンネル名「 memberships」(holodata/masterchat の
@@ -36,7 +37,8 @@ export function parseYtMembershipGiftCount(text) {
   const en = s.match(new RegExp(`^(?:sent|gifted)\\s+${num}\\b`, 'i'));
   if (en) return toCount(en[1]);
   if (/メンバーシップ|ギフト/.test(s)) {
-    const ja = s.match(new RegExp(`${num}\\s*(?:件|人に)`));
+    // 「…」の中(チャンネル名)の数字は拾わない
+    const ja = s.replace(/「[^」]*」/g, '').match(new RegExp(`${num}\\s*(?:件|個|人に)`));
     return ja ? toCount(ja[1]) : 0;
   }
   const tail = s.match(new RegExp(`(?:^|\\s)${num}\\s+(?:gift\\s+)?memberships?\\b`, 'i'));

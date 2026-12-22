@@ -186,6 +186,12 @@ ${groupCards}
 </div>
 `;
 
+// 試験が、コミット済みの生成物ではなく今のソースから作った中身を見るため
+if (process.argv.includes('--print')) {
+  writeFileSync(1, html);
+  process.exit(0);
+}
+
 let prev = '';
 try {
   prev = readFileSync(OUT, 'utf8');
@@ -193,8 +199,13 @@ try {
 
 if (CHECK) {
   if (prev.replace(/\r\n/g, '\n') !== html) {
-    console.error('[layer-map] drift: docs/layer-map.html が最新ではありません。`npm run layer-map` を実行してコミットしてください。');
-    process.exit(1);
+    // 古いだけでは止めない(scripts/lib/bot-generated-files.mjs)
+    if (process.argv.includes('--strict-drift')) {
+      console.error('[layer-map] drift: docs/layer-map.html が最新ではありません。`npm run layer-map` で作り直してください。');
+      process.exit(1);
+    }
+    console.warn('[layer-map] 注意: docs/layer-map.html は master に入ったあと版上げ bot が作り直します(PR には入れない)。');
+    process.exit(0);
   }
   console.log('[layer-map] up to date。');
   process.exit(0);

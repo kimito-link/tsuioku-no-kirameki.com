@@ -26,6 +26,7 @@ import {
  * status: 'intended'=意図した差 / 'unreviewed'=意図か取りこぼしか未確認(コードは変えていない・要判断)
  */
 const EXPECTED_SELECTOR_DIFFS = [
+  { sel: ".nl-story-userlane-meta[data-stats*='🎁']::after", has: '--V', status: 'intended', why: '会場だけ増分の札が右下(数字と同じ段)に出るので、長い「+12,000pt」の場所を空ける' },
   // --- たぬ姉段(匿名が多い段)の後列LOD。会場は wrapTileEl のため【子孫形】、popup/live-view は【直接子形】 ---
   { sel: "#sceneStoryUserLaneTanu", has: 'PL-', status: 'intended', why: 'たぬ姉段の gap。会場は段の器が別(venueBar の段構造)' },
   { sel: "#sceneStoryUserLaneTanu > .nl-story-userlane-cell:nth-child(n + 25)[data-thumb='0']", has: 'PL-', status: 'intended', why: '後列LOD(直接子形)。会場は下の子孫形(laneDensityLod.wiring.test.js)' },
