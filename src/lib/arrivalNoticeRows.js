@@ -80,6 +80,16 @@ export function niconicoArrivalSentence(row) {
 }
 
 /**
+ * 来場のお知らせを外した行。お知らせが無ければ、渡された配列そのものを返す(コピーしない)。
+ * @template {object} T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function withoutArrivalNotices(rows) {
+  return rows.some(niconicoArrivalSentence) ? rows.filter((row) => !niconicoArrivalSentence(row)) : rows;
+}
+
+/**
  * 内訳とレポートが共有する門。同じ文面でも窓の外は別件数。
  * @returns {{ accept: (row: object) => 'no'|'count'|'dup' }}
  */
