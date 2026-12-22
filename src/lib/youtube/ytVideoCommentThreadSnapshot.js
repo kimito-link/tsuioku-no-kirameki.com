@@ -98,7 +98,9 @@ export function textWithEmojiAlt(el) {
 }
 
 /**
- * 「46」「1.2万」「いいね 46 件」などから件数を取る。読めなければ null（0 と混ぜない）。
+ * 「46」「1.2万」「いいね 46 件」「1.2K」「1.2K replies」などから件数を取る。読めなければ null（0 と混ぜない）。
+ * 英語表示の「1.2K」を頭の「1」だけで読まない。小数に単位を掛けた数は四捨五入する
+ * (切り捨てると「1.13万」が 11,299 になる。parseYtReplyCountLabel・parseCompactMetricCount と同じ読み方)。
  * @param {unknown} raw
  * @returns {number | null}
  */
@@ -111,7 +113,13 @@ export function parseYtLikeCountFromText(raw) {
   const man = s.match(/([\d.]+)\s*万/);
   if (man) {
     const n = Number(man[1]) * 10_000;
-    if (Number.isFinite(n) && n >= 0) return Math.floor(n);
+    if (Number.isFinite(n) && n >= 0) return Math.round(n);
+  }
+  const en = s.match(/(\d+(?:\.\d+)?)\s*([kmb])(?![a-z])/i);
+  if (en) {
+    const mul = { k: 1e3, m: 1e6, b: 1e9 }[en[2].toLowerCase()] || 1;
+    const n = Number(en[1]) * mul;
+    if (Number.isFinite(n) && n >= 0) return Math.round(n);
   }
   const num = s.match(/(\d+)/);
   if (!num) return null;

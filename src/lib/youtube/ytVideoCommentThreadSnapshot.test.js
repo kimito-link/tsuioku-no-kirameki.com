@@ -10,6 +10,8 @@ import {
   mergeYtThreadsOntoComments,
 } from './ytVideoCommentThreadSnapshot.js';
 import { exportCommentsFromStoredRows } from './exportStoredComments.js';
+import { parseYtReplyCountLabel } from './ytReplyCount.js';
+import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/real-dom');
 
@@ -25,6 +27,25 @@ describe('parseYtLikeCountFromText', () => {
     expect(parseYtLikeCountFromText('46')).toBe(46);
     expect(parseYtLikeCountFromText('いいね 46 件')).toBe(46);
     expect(parseYtLikeCountFromText('1.2万')).toBe(12000);
+  });
+
+  it('英語表示の「1.2K」を頭の「1」だけで読まない・「1.13万」を 1 少なく切り捨てない', () => {
+    expect(parseYtLikeCountFromText('1.2K')).toBe(1_200);
+    expect(parseYtLikeCountFromText(' 15K ')).toBe(15_000);
+    expect(parseYtLikeCountFromText('2.3M')).toBe(2_300_000);
+    expect(parseYtLikeCountFromText('1.13万')).toBe(11_300);
+    expect(parseYtLikeCountFromText('View 1.2K replies')).toBe(1_200);
+    // 単位の付かない文はこれまでどおり
+    expect(parseYtLikeCountFromText('12 more replies')).toBe(12);
+    expect(parseYtLikeCountFromText('Like this comment along with 1,234 other people')).toBe(1_234);
+    // いいねの読み方は、マーケの読み取り(parseCompactMetricCount)と同じ数になる
+    for (const t of ['1.2K', '2.3M', '1.13万']) {
+      expect(parseYtLikeCountFromText(t)).toBe(parseCompactMetricCount(t));
+    }
+    // 返信ボタンの文は、返信の数の正本(parseYtReplyCountLabel)と同じ数になる
+    for (const t of ['View 1.2K replies', '1.2K replies', '1.5万 件の返信', '6 件の返信']) {
+      expect(parseYtLikeCountFromText(t)).toBe(parseYtReplyCountLabel(t));
+    }
   });
 });
 
@@ -56,6 +77,20 @@ describe('readYtVideoCommentThreadSnapshot', () => {
       likeCount: 46,
       creatorHeart: true,
     });
+  });
+
+  it('英語表示のいいね「1.2K」を DOM から 1200 で取る(1 にしない)', () => {
+    const rows = readYtVideoCommentThreadSnapshot(doc(`<!doctype html><html><body><ytd-comment-thread-renderer>
+      <ytd-comment-view-model comment-id="Ug2">
+        <a id="author-text" href="/channel/UC2222222222222222222222">Haru</a>
+        <yt-attributed-string id="content-text">love this song</yt-attributed-string>
+        <a id="published-time-text" href="/watch?v=aaa&lc=Ug2">3 days ago</a>
+        <ytd-comment-engagement-bar><span id="vote-count-middle"> 1.2K </span></ytd-comment-engagement-bar>
+      </ytd-comment-view-model>
+    </ytd-comment-thread-renderer></body></html>`));
+    expect(rows[0]).toMatchObject({ commentId: 'Ug2', likeText: '1.2K', likeCount: 1_200 });
+    // マーケ画面へ渡す行も同じ数
+    expect(commentsFromYtThreadSnapshot(rows, 'lv9')[0].likeCount).toBe(1_200);
   });
 });
 
