@@ -18,12 +18,15 @@ async function open(context) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.nlsb-toggle')).toBeVisible({ timeout: 30_000 });
-  /** 過去ログの読み取りと同じ知らせで、視聴ページに行を渡す */
-  const send = (rows) => sw.evaluate(async ({ rows, lid }) => {
-    for (const tab of await chrome.tabs.query({ url: 'http://127.0.0.1:3456/*' })) {
-      await chrome.tabs.sendMessage(tab.id, { type: 'nls_backfill_sw_rows', lid, rows }).catch(() => {});
-    }
-  }, { rows, lid: LV });
+  /**
+   * 過去ログの読み取りと同じ知らせで、視聴ページに行を渡す。開いた直後のページは番組の ID がまだ決まっておらず
+   * 行を受け取らない(ok:false)ので、本番の送り手と同じく受け取られるまで送り直す
+   */
+  const send = (rows) => expect.poll(() => sw.evaluate(async ({ rows, lid }) => {
+    const [tab] = await chrome.tabs.query({ url: 'http://127.0.0.1:3456/*' });
+    const reply = await chrome.tabs.sendMessage(tab.id, { type: 'nls_backfill_sw_rows', lid, rows }).catch((e) => ({ ok: false, reason: String(e) }));
+    return reply.ok ? 'ok' : reply.reason;
+  }, { rows, lid: LV }), { timeout: 20_000, message: '視聴ページが行を受け取らない' }).toBe('ok');
   return { page, send, base: sw.url().replace(/\/[^/]*$/, '') };
 }
 
@@ -68,7 +71,8 @@ for (const people of [20, 200]) test(`横の欄(${people}人): 誰も書かな�
   await expect.poll(() => panel.frames().some((f) => f.url().includes('popup.html')), { timeout: 30_000 }).toBe(true);
   const pop = panel.frames().find((f) => f.url().includes('popup.html'));
   await page.bringToFront();
-  await expect.poll(async () => (await badges(pop)).length, { timeout: 60_000 }).toBeGreaterThan(10);
+  // 横の欄は開いた直後に中の画面を1回読み込み直すので、その間の読み取りの失敗は「まだ顔が無い」とみなす
+  await expect.poll(async () => (await badges(pop).catch(() => [])).length, { timeout: 60_000 }).toBeGreaterThan(10);
 
   const uid = (await badges(pop))[2].uid; // いま見えている人
   const spokeAt = Date.now();

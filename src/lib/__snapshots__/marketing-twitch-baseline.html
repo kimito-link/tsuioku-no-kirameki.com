@@ -49,7 +49,6 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-toc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.45rem}
 .mkt-toc__link{display:block;color:#bfdbfe;text-decoration:none;font-size:.84rem;line-height:1.35;background:#111c31;border:1px solid #26364f;border-radius:8px;padding:.5rem .65rem}
 .mkt-toc__link:hover{border-color:#60a5fa;background:#16233a}
-.mkt-pro-tag{display:inline-block;font-size:.68rem;font-weight:700;color:#f0f9ff;background:linear-gradient(135deg,#a855f7,#7c3aed);border-radius:6px;padding:1px 6px;margin-left:.4rem;vertical-align:middle;letter-spacing:.04em}
 .mkt-mini-stats{margin:.6rem 0 0;padding-left:1.2rem;font-size:.85rem;color:#cbd5e1}
 .mkt-mini-stats li{margin-bottom:.15rem}
 .mkt-quality-pill{display:inline-block;border-radius:6px;padding:1px 8px;color:#0f172a;font-size:.72rem;font-weight:600}
@@ -710,7 +709,6 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-shell--warm .mkt-thumb-grid__label .nl-user-profile-link,.mkt-shell--warm .mkt-sg .nl-user-profile-link{color:#93c5fd}
 .mkt-shell--warm .mkt-hero-stat__label,.mkt-shell--warm .mkt-participation-lead-card__label,.mkt-shell--warm .mkt-participation-lead-card__hint,.mkt-shell--warm .mkt-hero-note{color:#6f5a4d;opacity:1}
 .mkt-shell--warm .mkt-supporter-source{background:#f3eee8;border-color:#e3c9b5;color:#4a3b34}
-.mkt-shell--warm .mkt-pro-tag{background:#6d28d9;color:#fff}
 .mkt-shell--warm .mkt-hero-copy{background:#0369a1}
 .mkt-shell--warm .mkt-arrival-more>summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__basis summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__rest>summary{color:#2f5f91}
 .mkt-shell--warm .mkt-kpi__val{line-height:1.25;overflow-wrap:anywhere}
@@ -718,6 +716,21 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-shell--warm .mkt-kpi__label{display:block;margin-top:.15rem;font-size:.74rem;line-height:1.4}
 .mkt-shell--warm .mkt-kpi--empty .mkt-kpi__val{font-size:1rem;color:#6f5a4d}
 .mkt-shell--warm .mkt-note.mkt-compare-omit{margin:.6rem 0 0}
+/* ギフトの章: 暗い地の色のまま残っていた文字と箱を、ほかの章と同じ暖色にそろえる */
+.mkt-shell--warm .mkt-mono,.mkt-shell--warm .mkt-gift-sender-item__pt,.mkt-shell--warm .mkt-gift-chart__sub{color:#6f5a4d}
+.mkt-shell--warm .mkt-sg .mkt-mono{color:#cbd5e1}
+.mkt-shell--warm .mkt-gift-notes{color:#6f5a4d}
+.mkt-shell--warm .mkt-gift-sender-items li{color:#4a3b34}
+.mkt-shell--warm .mkt-gift-sender-items strong{color:#8a5a12}
+.mkt-shell--warm .mkt-gift-type{border-color:#e8c48a;background:#fff4df;color:#8a5a12}
+.mkt-shell--warm .mkt-data-gift-chip{border-color:#e3c9b5;background:#fff7ec;color:#4a3b34}
+.mkt-shell--warm .mkt-data-gift-chip b{color:#4a3b34}
+.mkt-shell--warm .mkt-gm-card,.mkt-shell--warm .mkt-gm-next{border-color:#e3c9b5;background:#fff7ec;color:#4a3b34}
+.mkt-shell--warm :is(.mkt-gm-card,.mkt-gm-next) :is(h3,li,strong,.mkt-gm-sender,.mkt-gm-item,.mkt-gm-delta){color:#4a3b34}
+.mkt-shell--warm :is(.mkt-gm-time,.mkt-gm-viewers,.mkt-gm-topics,.mkt-gm-notes,.mkt-gm-gift--more){color:#6f5a4d}
+.mkt-shell--warm .mkt-gm-pt{color:#8a5a12}
+.mkt-shell--warm .mkt-gm-badge{border-color:#e3c9b5;color:#6f5a4d}
+.mkt-shell--warm .mkt-gift-ledger-item__thumb--empty,.mkt-shell--warm .mkt-gift-ledger-row__thumb--empty{background:#f3eee8}
 
 .mkt-sg-list{display:flex;flex-direction:column;gap:6px}
 .mkt-sg{border:1px solid #334155;border-radius:8px;background:#0f172a;color:#e2e8f0}
@@ -877,8 +890,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </section>
 <nav class="mkt-section mkt-section--toc" aria-label="目次">
 <h2>目次</h2>
-<p class="mkt-note">各セクションへ飛べます（PRO 印は将来有料）</p>
-<ol class="mkt-toc"><li><a href="#mkt-atmosphere-balance" class="mkt-toc__link">場の空気バランス</a></li><li><a href="#mkt-support-arrival" class="mkt-toc__link">応援が届いた瞬間</a></li><li><a href="#mkt-participation-lead" class="mkt-toc__link">コメント参加</a></li><li><a href="#mkt-viewer-retention" class="mkt-toc__link">視聴維持率（最後まで見たか）</a></li><li><a href="#mkt-data-summary" class="mkt-toc__link">配信の記録サマリ</a></li><li><a href="#mkt-supporter-chikuran" class="mkt-toc__link">応援者ちくらんβ</a></li><li><a href="#mkt-gift-ledger" class="mkt-toc__link">Bits・サブスクの履歴</a></li><li><a href="#mkt-supporters-gifts" class="mkt-toc__link">応援者とギフト</a></li><li><a href="#mkt-kpi" class="mkt-toc__link">KPI サマリ</a></li><li><a href="#mkt-content" class="mkt-toc__link">コメント本文・属性の傾向</a></li><li><a href="#mkt-narrative" class="mkt-toc__link">配信内容の流れ</a></li><li><a href="#mkt-quarter" class="mkt-toc__link">冒頭・終盤（四分位）</a></li><li><a href="#mkt-timeline" class="mkt-toc__link">コメントタイムライン</a></li><li><a href="#mkt-velocity" class="mkt-toc__link">コメント速度カーブ（PRO）</a></li><li><a href="#mkt-fatigue" class="mkt-toc__link">コメント疲労カーブ（PRO）</a></li><li><a href="#mkt-concurrent" class="mkt-toc__link">視聴者数の推移</a></li><li><a href="#mkt-silence" class="mkt-toc__link">沈黙ゾーン × 沈黙の質（PRO）</a></li><li><a href="#mkt-laughter" class="mkt-toc__link">笑い密度（PRO）</a></li><li><a href="#mkt-new-vs-repeat" class="mkt-toc__link">新規 vs 常連（PRO）</a></li><li><a href="#mkt-survival" class="mkt-toc__link">コメンター生存曲線（PRO）</a></li><li><a href="#mkt-keyboard" class="mkt-toc__link">キーボード型診断（PRO）</a></li><li><a href="#mkt-weekday-heat" class="mkt-toc__link">曜日×時間帯ヒートマップ（PRO）</a></li><li><a href="#mkt-first-second" class="mkt-toc__link">初コメント→2コメント目 latency（PRO）</a></li><li><a href="#mkt-sentiment" class="mkt-toc__link">感情曲線（PRO）</a></li><li><a href="#mkt-unique-words" class="mkt-toc__link">視聴者発の人気語 TOP（PRO）</a></li><li><a href="#mkt-reach" class="mkt-toc__link">リーチ係数（PRO）</a></li><li><a href="#mkt-derived" class="mkt-toc__link">累積コメント数と5分窓</a></li><li><a href="#mkt-segment" class="mkt-toc__link">ユーザーセグメント</a></li><li><a href="#mkt-top-users" class="mkt-toc__link">トップコメンター TOP 20</a></li><li><a href="#mkt-thumb-grid" class="mkt-toc__link">アイコン付きユーザー一覧</a></li><li><a href="#mkt-hour" class="mkt-toc__link">時間帯ヒートマップ</a></li><li><a href="#mkt-platform-dedicated" class="mkt-toc__link">この配信の記録</a></li><li><a href="#mkt-support-flow" class="mkt-toc__link">登録・応援してくれた人の流れ</a></li><li><a href="#mkt-streamer-moments" class="mkt-toc__link">この配信の山</a></li></ol>
+<ol class="mkt-toc"><li><a href="#mkt-atmosphere-balance" class="mkt-toc__link">場の空気バランス</a></li><li><a href="#mkt-support-arrival" class="mkt-toc__link">応援が届いた瞬間</a></li><li><a href="#mkt-participation-lead" class="mkt-toc__link">コメント参加</a></li><li><a href="#mkt-viewer-retention" class="mkt-toc__link">視聴維持率（最後まで見たか）</a></li><li><a href="#mkt-data-summary" class="mkt-toc__link">配信の記録サマリ</a></li><li><a href="#mkt-supporter-chikuran" class="mkt-toc__link">応援者ちくらんβ</a></li><li><a href="#mkt-gift-ledger" class="mkt-toc__link">Bits・サブスクの履歴</a></li><li><a href="#mkt-supporters-gifts" class="mkt-toc__link">応援者とギフト</a></li><li><a href="#mkt-kpi" class="mkt-toc__link">KPI サマリ</a></li><li><a href="#mkt-content" class="mkt-toc__link">コメント本文・属性の傾向</a></li><li><a href="#mkt-narrative" class="mkt-toc__link">配信内容の流れ</a></li><li><a href="#mkt-quarter" class="mkt-toc__link">冒頭・終盤（四分位）</a></li><li><a href="#mkt-timeline" class="mkt-toc__link">コメントタイムライン</a></li><li><a href="#mkt-velocity" class="mkt-toc__link">コメント速度カーブ</a></li><li><a href="#mkt-fatigue" class="mkt-toc__link">コメント疲労カーブ</a></li><li><a href="#mkt-concurrent" class="mkt-toc__link">視聴者数の推移</a></li><li><a href="#mkt-silence" class="mkt-toc__link">沈黙ゾーン × 沈黙の質</a></li><li><a href="#mkt-laughter" class="mkt-toc__link">笑い密度</a></li><li><a href="#mkt-new-vs-repeat" class="mkt-toc__link">新規 vs 常連</a></li><li><a href="#mkt-survival" class="mkt-toc__link">コメンター生存曲線</a></li><li><a href="#mkt-keyboard" class="mkt-toc__link">キーボード型診断</a></li><li><a href="#mkt-weekday-heat" class="mkt-toc__link">曜日×時間帯ヒートマップ</a></li><li><a href="#mkt-first-second" class="mkt-toc__link">初コメント→2コメント目 latency</a></li><li><a href="#mkt-sentiment" class="mkt-toc__link">感情曲線</a></li><li><a href="#mkt-unique-words" class="mkt-toc__link">視聴者発の人気語 TOP</a></li><li><a href="#mkt-reach" class="mkt-toc__link">リーチ係数</a></li><li><a href="#mkt-derived" class="mkt-toc__link">累積コメント数と5分窓</a></li><li><a href="#mkt-segment" class="mkt-toc__link">ユーザーセグメント</a></li><li><a href="#mkt-top-users" class="mkt-toc__link">トップコメンター TOP 20</a></li><li><a href="#mkt-thumb-grid" class="mkt-toc__link">アイコン付きユーザー一覧</a></li><li><a href="#mkt-hour" class="mkt-toc__link">時間帯ヒートマップ</a></li><li><a href="#mkt-platform-dedicated" class="mkt-toc__link">この配信の記録</a></li><li><a href="#mkt-support-flow" class="mkt-toc__link">登録・応援してくれた人の流れ</a></li><li><a href="#mkt-streamer-moments" class="mkt-toc__link">この配信の山</a></li></ol>
 </nav>
 <section class="mkt-section mkt-hero-card" aria-label="配信ハイライト">
 <div class="mkt-hero-summary">コメント量が少なめなので、代表コメントと時間帯の傾向だけを控えめに見ます。</div>
@@ -955,7 +967,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </div>
 </section>
 <section class="mkt-section" id="mkt-viewer-surge">
-<h2>視聴者数とコメントした人 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>視聴者数とコメントした人</h2>
 <p class="mkt-note">水色＝視聴者数(左の目盛り) / オレンジ＝その1分にコメントした人(右の目盛り)。赤い帯は10分以内に1.5倍以上・30人以上増えた時間帯のうち、増えた理由が記録に見当たらないところです。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 900 220" class="mkt-svg">
@@ -976,7 +988,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <div class="mkt-vr__cards"><div class="mkt-vr__card"><div class="mkt-vr__k">全体の視聴維持率</div><div class="mkt-vr__v">—（記録が短いため判定できません）</div><div class="mkt-vr__sub">記録できた配信が6分より短いため、最後まで見たかを判定できません。</div></div><div class="mkt-vr__card"><div class="mkt-vr__k">始まりから最後まで</div><div class="mkt-vr__v">—（記録が短いため判定できません）</div></div><div class="mkt-vr__card"><div class="mkt-vr__k">一人あたりの平均</div><div class="mkt-vr__v">—（記録が短いため判定できません）</div></div></div>
 </section>
 <section class="mkt-section" id="mkt-survival">
-<h2>コメンター生存曲線 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>コメンター生存曲線</h2>
 <p class="mkt-note">配信を 5 等分し、最初の区間に居た「base 1 名」のうち各区間にも居た % を表示。「コメント参加維持率」=コメント書く層の残存。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 900 200" class="mkt-svg">
@@ -990,7 +1002,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <p class="mkt-note">記録の先頭から末尾までの<strong>実時間幅</strong>を4等分し、最初・最後の区間にコメントした<strong>ユニーク人数</strong>と、両方に現れた人数です（離脱や再訪の目安程度）。</p>
 <div class="mkt-kpi-grid"><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🌅</span><span class="mkt-kpi__val">2</span><span class="mkt-kpi__label">最初の1/4の時間帯にいた人</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🌙</span><span class="mkt-kpi__val">2</span><span class="mkt-kpi__label">最後の1/4の時間帯にいた人</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🔁</span><span class="mkt-kpi__val">2</span><span class="mkt-kpi__label">冒頭にも終盤にもコメントした人</span></div></div></section>
 <section class="mkt-section" id="mkt-new-vs-repeat">
-<h2>新規 vs 常連 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>新規 vs 常連</h2>
 <p class="mkt-note">過去の配信を読み込んでいないため、新規／リピーター／ヘビー常連は未集計です(コメントの多い配信では、生成を軽くするため過去配信の読み込みを省略します)。過去を突き合わせないと全員が「新規」になってしまうので、数字は出していません。</p>
 </section>
 
@@ -1019,7 +1031,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </svg>
 </div></section>
 <section class="mkt-section" id="mkt-velocity">
-<h2>コメント速度カーブ（CPM）<span class="mkt-pro-tag">PRO</span></h2>
+<h2>コメント速度カーブ（CPM）</h2>
 <p class="mkt-note">水色＝1分ごとのコメント件数 / オレンジ点線＝5分移動平均。ピーク: 0分目（1件）</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 900 200" class="mkt-svg">
@@ -1030,7 +1042,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </svg>
 </div></section>
 <section class="mkt-section" id="mkt-concurrent">
-<h2>視聴者数の推移 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>視聴者数の推移</h2>
 <p class="mkt-note">視聴者数を時系列で表示。黄丸＝ピーク / 赤丸＝半減点。10分間で 2 サンプル。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 900 220" class="mkt-svg">
@@ -1049,7 +1061,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </ul>
 </section>
 <section class="mkt-section" id="mkt-silence">
-<h2>沈黙ゾーン × 沈黙の質 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>沈黙ゾーン × 沈黙の質</h2>
 <p class="mkt-note">60 秒以上コメントが流れなかった区間 4 件のうち、長い順に最大 10 件。沈黙後 30 秒以内のコメント件数で「ガン見系（5+件）」「離脱系（0-1件）」「ふつう（2-4件）」に分類（ラテラル分析 L2）。</p>
 <table class="mkt-rank">
 <thead><tr><th>長さ</th><th>沈黙の質</th><th>直後30秒のコメント数</th><th>沈黙直前のコメント</th><th>沈黙明けのコメント</th></tr></thead>
@@ -1081,7 +1093,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </table>
 </section>
 <section class="mkt-section" id="mkt-laughter">
-<h2>笑い密度（盛り上がり指標）<span class="mkt-pro-tag">PRO</span></h2>
+<h2>笑い密度（盛り上がり指標）</h2>
 <p class="mkt-note">w / 草 / 8888 / 笑 / 爆笑 / ワロタ 等の出現を 30 秒粒度で。全体の笑い比率 0.0% / ピーク: -（0件）（ラテラル分析 L4）</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 900 180" class="mkt-svg">
@@ -1090,7 +1102,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </svg>
 </div></section>
 <section class="mkt-section" id="mkt-sentiment">
-<h2>感情曲線 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>感情曲線</h2>
 <p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を 1 分粒度で時系列表示（ラテラル分析 L11）。総計：ポジ 0 / ネガ 0 / 驚き 0 / 困惑 0。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 900 200" class="mkt-svg">
@@ -1108,7 +1120,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <span class="mkt-leg"><span class="mkt-leg__dot" style="background:#4c8dff"></span>ネガティブ</span>
 </div></section>
 <section class="mkt-section" id="mkt-fatigue">
-<h2>コメント疲労カーブ（在籍時間別）<span class="mkt-pro-tag">PRO</span></h2>
+<h2>コメント疲労カーブ（在籍時間別）</h2>
 <p class="mkt-note">「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。userId が取れる行のみ対象（userId が取れない行は同一人物として追跡できないため除外）。</p>
 <div class="mkt-kpi-grid"><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🥵</span><span class="mkt-kpi__val">データ不足</span><span class="mkt-kpi__label">ペースが落ちた人</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🐢</span><span class="mkt-kpi__val">-</span><span class="mkt-kpi__label">失速の中央値（後半÷前半の間隔）</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">👥</span><span class="mkt-kpi__val">3人（3コメント以上 0人）</span><span class="mkt-kpi__label">追跡できたコメンター</span></div></div>
 <div class="mkt-chart-wrap">
@@ -1138,7 +1150,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <p class="mkt-note">記録された本文のみを対象。</p>
 <div class="mkt-kpi-grid"><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">📝</span><span class="mkt-kpi__val">7</span><span class="mkt-kpi__label">平均文字数（trim）</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">📏</span><span class="mkt-kpi__val">7</span><span class="mkt-kpi__label">中央値文字数</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🔗</span><span class="mkt-kpi__val">0%（0件）</span><span class="mkt-kpi__label">URL を含む割合</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">😀</span><span class="mkt-kpi__val">0%（0件）</span><span class="mkt-kpi__label">絵文字を含む割合</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">🙋</span><span class="mkt-kpi__val">0%（0件）</span><span class="mkt-kpi__label">自分投稿（selfPosted）</span></div><div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__icon">⏸️</span><span class="mkt-kpi__val">1分（連続する2コメント間の最大）</span><span class="mkt-kpi__label">最長のコメント間隔</span></div></div></section>
 <section class="mkt-section" id="mkt-unique-words">
-<h2>視聴者発の人気語 TOP <span class="mkt-pro-tag">PRO</span></h2>
+<h2>視聴者発の人気語 TOP</h2>
 <p class="mkt-note">配信全体でよく使われ、あなたのコメントと重なっていない視聴者側の言葉（ラテラル分析 L14）。次回の話題づくりヒント。</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>出現回数</th></tr></thead>
@@ -1192,7 +1204,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </div><div class="mkt-supporter-card">
 <span class="mkt-supporter-card__label">ギフト反応あり</span>
 <strong class="mkt-supporter-card__value">0名</strong>
-<span class="mkt-supporter-card__hint">投げ回数またはptあり</span>
+<span class="mkt-supporter-card__hint">1回以上贈ってくれた人</span>
 </div></div>
 <p class="mkt-supporter-summary"><a href="https://www.nicovideo.jp/user/8000000001" target="_blank" rel="noopener noreferrer" class="nl-user-profile-link">viewer-1</a>さんが、このPCで見た応援の勢いでは先頭です（コメント2件）。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank mkt-supporter-table">
@@ -1241,7 +1253,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </section>
 
 <section class="mkt-section" id="mkt-first-second">
-<h2>初コメント → 2 コメント目 latency <span class="mkt-pro-tag">PRO</span></h2>
+<h2>初コメント → 2 コメント目 latency</h2>
 <p class="mkt-note">2 コメント目を打ったユーザー 2 名の「最初のコメントから 2 コメント目までの間隔」分布（ラテラル分析 L6）。短いほど "乗ってきた" 派、長いほど "様子見" 派。</p>
 <table class="mkt-rank">
 <thead><tr><th>区間</th><th>分布</th><th>件数</th></tr></thead>
@@ -1277,7 +1289,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </table>
 </section>
 <section class="mkt-section" id="mkt-keyboard">
-<h2>キーボード型診断 <span class="mkt-pro-tag">PRO</span></h2>
+<h2>キーボード型診断</h2>
 <p class="mkt-note">コメンター 3 名を 5 つの型に自動分類（ラテラル分析 L12）。配信スタイルとファン層の傾向把握用。</p>
 <table class="mkt-rank">
 <thead><tr><th>型</th><th>人数</th><th>比率</th></tr></thead>
@@ -1504,12 +1516,12 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 
 
 <section class="mkt-section" id="mkt-reach">
-<h2>リーチ係数（視聴者数 / コメンター比）<span class="mkt-pro-tag">PRO</span></h2>
+<h2>リーチ係数（視聴者数 / コメンター比）</h2>
 <p class="mkt-note">「現在の視聴者数 ÷ 直近 5 分のユニークコメンター数」= 1 コメンターあたりの観戦者比率（ラテラル分析 L15）。</p>
 <div class="mkt-kpi-grid"><div class="mkt-kpi"><span class="mkt-kpi__icon">📡</span><span class="mkt-kpi__val">18.33</span><span class="mkt-kpi__label">リーチ係数</span></div></div>
 </section>
 <section class="mkt-section" id="mkt-weekday-heat">
-<h2>曜日 × 時間帯 ヒートマップ <span class="mkt-pro-tag">PRO</span></h2>
+<h2>曜日 × 時間帯 ヒートマップ</h2>
 <p class="mkt-note">過去全配信を横断したコメント密度。最も濃い時間帯がアクティブな視聴者層の活動時間。</p>
 <div class="mkt-chart-wrap">
 <table class="mkt-rank mkt-heatmap">
@@ -1534,7 +1546,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 </section>
 </details>
 </main>
-<footer class="mkt-footer">君斗りんくの追憶のきらめき · この配信の記録（手元用） — 2026-03-01T06:00:00.000Z</footer>
+<footer class="mkt-footer">君斗りんくの追憶のきらめき · この配信の記録（手元用） — 2026-03-01 15:00:00 書き出し</footer>
 
 <script>(function(){var q=[].slice.call(document.querySelectorAll('.mkt-section'));var idle=window.requestIdleCallback||function(cb){return setTimeout(function(){cb({timeRemaining:function(){return 8}})},50)};function step(d){while(q.length&&d.timeRemaining()>4){q.shift().style.contentVisibility='visible'}if(q.length)idle(step)}function go(){idle(step)}if(document.readyState==='complete')go();else window.addEventListener('load',go)})();</script>
 </body></html>

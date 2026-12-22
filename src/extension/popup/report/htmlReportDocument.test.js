@@ -211,7 +211,7 @@ describe('buildHtmlReportDocument (characterization)', () => {
     expect(mkt.totalComments).toBe(6);
     expect(html).toContain(`<tr><th>総コメント数</th><td colspan="2">${mkt.totalComments}</td></tr>`);
     expect(html).toContain('<tr><th>数値 ID（ログインユーザー）</th><td>3</td><td>50%</td></tr>');
-    expect(html).toContain('<tr><th>匿名（184 / a:プレフィックス）</th><td>2</td><td>33.3%</td></tr>');
+    expect(html).toContain('<tr><th>匿名（184）</th><td>2</td><td>33.3%</td></tr>');
     expect(html).toContain('<tr><th>自分のコメント</th><td>1</td><td>16.7%</td></tr>');
     expect(html).toContain('<tr><th>その他（ID 未取得）</th><td>1</td><td>16.7%</td></tr>');
     expect(html).toContain(`<tr><th>本文の平均字数</th><td>${mkt.textStats.avgChars}</td></tr>`);

@@ -413,7 +413,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 420</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 422</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -436,6 +436,7 @@
 - `scripts/avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
 - `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
 - `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
+- `scripts/check-ipad-simulator.mjs` — iPad のシミュレータの Safari(アプリの中の画面と同じ WebKit)で、会場と数字が並ぶかを縦横で確かめる。
 - `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
 - `scripts/lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
@@ -768,6 +769,7 @@
 - `src/lib/venueOpenLatency.js` — 会場モードの「開いてから見えるまで」を分解して観測する純関数(v0.1.1207)。
 - `src/lib/venueOverlayHost.js` — 会場の根(#nlsb-venue-root)を、ページ全体を覆える位置に保つ。
 - `src/lib/venuePaintSchedule.js` — 会場モードの描画を、どの配信サービスでも同じルールで軽くする。
+- `src/lib/venuePersonPage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venuePickupBanner.js` — 会場モードの「ピックアップ枠」(BSP風・v0.1.1230)。
 - `src/lib/venuePickupPlayback.js` — 会場の PICK UP を「声が鳴り始めたコメント」に合わせる判定(純粋)。
 - `src/lib/venuePickupRing.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1071,10 +1073,11 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 105</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 106</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
+- `mobile/scripts/asc-testflight-status.mjs` — TestFlight の状態を読むだけの点検(「アプリが TestFlight に出てこない」と言われたときに使う)。何も変えない。
 - `mobile/scripts/verify-android-signing-config.mjs` — Android「未署名 AAB 出荷事故」防止ゲート。
 - `mobile/scripts/verify-android-splash-not-default.mjs` — Android スプラッシュ「Capacitor デフォルト出荷事故」防止ゲート（直接証拠方式）。
 - `mobile/scripts/verify-ios-splash-not-default.mjs` — iOS スプラッシュ「Capacitor デフォルト出荷事故」防止ゲート（直接証拠方式）。
@@ -1467,7 +1470,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 511</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 514</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1477,6 +1480,7 @@
 - `app/live-view-native.js` — iPhone アプリ(mobile/・Capacitor の server.url 型)の中でだけ動く「アプリだけの機能」。
 - `app/live-view-phone-fit.js` — v0.1.1741: スマホの WEB版で「押しても黙って何も起きない」拡張専用のボタンを片付ける。
 - `app/live-view-realtime.js` — v0.1.1758: スマホの WEB版で、PC が3秒ごとに送る新着コメントを Ably の SSE で受け取る。
+- `app/live-view-wide.js` — 広い画面(iPad・Android のタブレット・開いた折りたたみ・横にしたスマホ)での WEB版の見せ方。
 - `app/live-view.js` — global NL_BUILD_ID
 - `app/referral-attribution.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `app/supporter.js` — 追憶のきらめき サポーター(v0.1.1893・課金 第1段)。素の JS(ビルドなし)。受け口は /api/billing。
@@ -1499,6 +1503,7 @@
 - `mobile/scripts/asc-create-profile.mjs` — App Store 用 Provisioning Profile を App Store Connect API で作成する。
 - `mobile/scripts/asc-review-check.mjs` — 移植元: partnership_program_website/scripts/asc-review-check.mjs
 - `mobile/scripts/asc-set-content-rights.mjs` — App Store Connect の app リソースに contentRightsDeclaration を設定する。
+- `mobile/scripts/asc-testflight-internal.mjs` — 上げたビルドの処理が終わるのを待ち、TestFlight の【内部】グループへ入れる。
 - `mobile/scripts/build-android-debug.mjs` — Android アプリ(テスト用 APK)を PC で作り、つないだ Android 端末に入れる。
 - `mobile/scripts/capture-appstore-screenshots.mjs` — 移植元: partnership_program_website/scripts/capture-appstore-screenshots.mjs
 - `mobile/scripts/check-splash-config.mjs` — scripts/check-splash-config.mjs
@@ -1969,6 +1974,7 @@
 - `tests/e2e/global-setup.js` — ローカル（CI 以外）でモック watch 用の静的サーバが未起動のとき、
 - `tests/e2e/global-teardown.js` — global-setup が起動した serve の PID を片付ける（ローカル専用）。
 - `tests/e2e/helpers/phoneDemoPage.js` — 合成デモだけをローカル応答で返す。実サーバー・外部HTTP・WebSocketにはつながない。
+- `tests/e2e/personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
 - `tests/e2e/readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
 - `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
@@ -1994,7 +2000,8 @@
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 
-### 📥 コメント取得 (4版)
+### 📥 コメント取得 (5版)
+- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
 - `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
 - `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
@@ -2004,6 +2011,7 @@
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
@@ -2016,15 +2024,16 @@
 - `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
 - `v0.1.2543` 2026-12-20 — マーケHTMLのフォロワーの呼び方をサービスに合わせました
 - `v0.1.2542` 2026-12-20 — ボタンに押すと何が起きるかの説明が付きました
-- `v0.1.2541` 2026-12-20 — 会場の顔の列と送信ボタンを窓の幅に合わせました
 
-### 🎈 吹き出し (4版)
+### 🎈 吹き出し (5版)
+- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
 - `v0.1.2553` 2026-12-22 — チャンネル放送のレポートに先週の数を混ぜません
 
 ### 🎁 ギフト (8版)
+- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 - `v0.1.2555` 2026-12-22 — 同接の較正データで、分からない数を0と書きません
@@ -2032,7 +2041,6 @@
 - `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
 - `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
-- `v0.1.2541` 2026-12-20 — 会場の顔の列と送信ボタンを窓の幅に合わせました
 
 ### 🔊 読み上げ (5版)
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
@@ -2040,6 +2048,9 @@
 - `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2542` 2026-12-20 — ボタンに押すと何が起きるかの説明が付きました
+
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
 ### その他 (5版)
 - `v0.1.2560` 2026-12-23 — コメントの多い配信でも応援者CSVを全員分にします

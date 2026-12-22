@@ -24,7 +24,7 @@
  * @module commentTailBuffer
  */
 
-import { buildDedupeKey, isOfficialCommentNo, isServerCommentRow, NDGR_UPGRADE_KEY_SUFFIX } from './commentRecord.js';
+import { buildDedupeKey, isOfficialCommentNo, isServerCommentRow, isUnnumberedDomRow, NDGR_UPGRADE_KEY_SUFFIX } from './commentRecord.js';
 import { countRecordRows, mergeNdgrUpgradesIntoRows, settleFoldedTail } from './ndgrSameNoUpgrade.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 
@@ -96,13 +96,15 @@ export function tailStorageKey(liveId) {
  * null（cheap dedupe 対象外。最終 dedupe は畳み込み時の mergeNewComments+loneDedupe が担う）。
  *
  * @param {string} liveId
- * @param {{ commentNo?: string, text?: string }} row
+ * @param {{ commentNo?: string, text?: string, arrivalCapture?: 'ndgr'|'dom' }} row
  * @returns {string|null}
  */
 export function commentNoDedupeKey(liveId, row) {
   const no = String(row?.commentNo ?? '').trim();
-  if (!no) return null;
   const lid = String(liveId || '').trim().toLowerCase();
+  // 画面から読んだ来場のお知らせは時刻に頼らず文で見分けるので、番号が無くてもここで弾ける(約1.5秒ごとの読み直し)。
+  if (isUnnumberedDomRow(row)) return buildDedupeKey(lid, { text: row?.text || '', arrivalCapture: 'dom' });
+  if (!no) return null;
   return buildDedupeKey(lid, { commentNo: no, text: row?.text || '' });
 }
 

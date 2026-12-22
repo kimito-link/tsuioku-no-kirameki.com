@@ -29,6 +29,7 @@ import { isTwLogin } from './twitch/twIrcParse.js';
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 import { sumCommentLikes } from './likeText.js';
+import { supportArrivalLabel } from './platform/supportArrival.js';
 
 
 /** 前向きなコメントの章に並べる常連さんの数。 */
@@ -1126,7 +1127,7 @@ function buildGiftCards({ support, giftWord, view: _view, officialGiftPts, estim
   return cards;
 }
 
-function giftLedgerRows(support, _view) {
+function giftLedgerRows(support, view) {
   return support
     .slice()
     .sort((a, b) => capturedAtOf(a) - capturedAtOf(b))
@@ -1136,7 +1137,7 @@ function giftLedgerRows(support, _view) {
       login: String(r.login || '').trim(),
       uid: uidOf(r),
       comparable: !!uidOf(r),
-      label: String(r.ytGiftName || r.text || '').trim() || String(r.ytKind || ''),
+      label: String(r.ytGiftName || r.text || '').trim() || supportArrivalLabel(r, view?.id) || view?.giftWord || 'ギフト',
       amount: Number(r.ytAmount) > 0 ? `${Number(r.ytAmount).toLocaleString('ja-JP')}${currencyUnit(String(r.ytCurrency || ''))}` : (Number(r.ytGiftCount) > 0 ? `${Number(r.ytGiftCount)}件` : ''),
     }))
     .filter((r) => r.name || r.label);

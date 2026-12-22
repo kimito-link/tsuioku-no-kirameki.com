@@ -257,8 +257,6 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
           keepZeroPointSenders: paid.some((e) => e?.ytPlatform === 'twitcasting'),
           history,
           totalCounts: [...byItem.values()].sort((a, b) => b.count - a.count),
-          officialTotalPoint: totalPoints,
-          officialRemaining: 0,
         }
       : null,
     throws: users.length

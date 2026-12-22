@@ -189,6 +189,30 @@ export function alignBroadcasterUserId(rows, broadcaster) {
 }
 
 /**
+ * ギフトの記録の送り主の ID を、書き出しのコメントの行と同じ ID にそろえる。
+ *   ギフトの記録は横の欄用の 10 桁の番号、コメントの行はチャンネル(UC… / tw:…)で、そのままだと
+ *   1人が「コメントだけの人」と「ギフトだけの人」の2行に分かれ、応援者の人数も多く出ていた。
+ * @template {Record<string, any>} T
+ * @param {ReadonlyArray<Record<string, unknown>>} comments exportCommentsFromStoredRows の結果
+ * @param {readonly T[]} giftRows userId を持つ行
+ * @returns {T[]} 番号が分かった行だけ userId を差し替えた写し
+ */
+export function alignGiftSenderIds(comments, giftRows) {
+  if (!Array.isArray(giftRows) || giftRows.length === 0) return [];
+  /** @type {Map<string, string>} */
+  const publicIdByPanelId = new Map();
+  for (const c of Array.isArray(comments) ? comments : []) {
+    const uid = String(c?.userId || '').trim();
+    const key = exportPersonKey(c);
+    if (uid && key) publicIdByPanelId.set(exportUserId(key), uid);
+  }
+  return giftRows.map((row) => {
+    const uid = publicIdByPanelId.get(String(row?.userId || '').trim());
+    return uid ? { ...row, userId: uid } : row;
+  });
+}
+
+/**
  * 疑似 lv の書き出しの読み口。保存層の行をそのまま写す(画面用の組み立てを待たない)。
  * アーカイブのチャットのリプレイの行は、画面と同じ開始時刻で「書かれた時刻」にする(見た時刻にしない)。
  * 配信者本人の行は、横の欄と同じ配信者の ID にする(broadcasterOf・alignBroadcasterUserId)。

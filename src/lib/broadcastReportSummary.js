@@ -106,6 +106,7 @@ export function summarizeCommentBodyStats(comments) {
  *   anonymous184Count: number,
  *   selfPostedCount: number,
  *   otherCount: number,
+ *   unidentifiedCount: number,
  *   numericIdRatio: number,
  *   anonymous184Ratio: number
  * }}
@@ -116,8 +117,10 @@ export function summarizeIdentifierStats(comments) {
   let anon = 0;
   let self = 0;
   let other = 0;
+  let unidentified = 0;
   for (const c of list) {
     const uid = c?.userId == null ? '' : String(c.userId).trim();
+    if (!uid) unidentified += 1;
     if (c?.selfPosted) self += 1;
     if (/^\d+$/.test(uid)) {
       numeric += 1;
@@ -136,6 +139,7 @@ export function summarizeIdentifierStats(comments) {
     anonymous184Count: anon,
     selfPostedCount: self,
     otherCount: other,
+    unidentifiedCount: unidentified,
     numericIdRatio: total > 0 ? Math.round((numeric / total) * 1000) / 1000 : 0,
     anonymous184Ratio: total > 0 ? Math.round((anon / total) * 1000) / 1000 : 0
   };

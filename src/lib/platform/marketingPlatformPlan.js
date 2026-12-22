@@ -4,6 +4,7 @@
  * ニコ生（platform 無し・niconico）は null。呼び出し側は null のとき今のHTMLをそのまま出す。
  */
 
+import { NATIVE_CURRENCY_UNITS } from './nativeCurrencyUnits.js';
 import { platformCapability, resolvePlatformId } from './platformMetrics.js';
 
 /** ニコ生にしか無い章。他のサービスでは計算の前に止める。 */
@@ -35,13 +36,7 @@ const GIFT_WORD = Object.freeze({
 /** @type {Readonly<Record<string, string>>} */
 const POINT_COLUMN = Object.freeze({
   youtube: '円換算（推定）',
-  twitch: 'Bits',
-  kick: 'KICKs',
-  whowatch: '個',
-  showroom: 'pt',
-  mixch: 'コイン',
-  tiktok: 'コイン',
-  twitcasting: 'スコア',
+  ...Object.fromEntries(Object.values(NATIVE_CURRENCY_UNITS).filter((u) => !u.legacy).map((u) => [u.platform, u.unit])),
   abema: '',
 });
 
@@ -106,6 +101,21 @@ export function videoPageWordFor(platform) {
 
 /** パーサがすでに「匿名」と書いているサービスだけ、その言葉を使う。 */
 const ANON_LABEL = new Set(['kick', 'whowatch', 'mixch', 'twitcasting']);
+
+/**
+ * ギフトの額を、そのサービスの単位で書く(「1,200pt」「1,200 Bits」「1,200円」)。ニコ生は pt。
+ * @param {unknown} value
+ * @param {{ pointUnit?: string } | null | undefined} [view] marketingViewFor の戻り
+ */
+export function giftAmountText(value, view) {
+  const unit = view?.pointUnit || 'pt';
+  return `${Math.round(Number(value) || 0).toLocaleString('ja-JP')}${unit === 'pt' || unit === '円' ? unit : ` ${unit}`}`;
+}
+
+/** 表の1マス。金額の出ない応援(メンバー加入など)は「—」 @param {number} value @param {{ pointUnit?: string } | null | undefined} [view] */
+export function giftAmountCell(value, view) {
+  return value > 0 ? giftAmountText(value, view) : '—';
+}
 
 /**
  * 配信者が知りたい時刻。kinds はパーサが記録している ytKind だけ。
@@ -217,6 +227,7 @@ export function awardAllDescriptionForKind(platformId, contentKind) {
  *   concurrentHeading: string,
  *   giftWord: string,
  *   pointColumn: string,
+ *   pointUnit: string,
  *   pointEstimate: boolean,
  *   programWord: string,
  *   pageCountLabel: string,
@@ -260,6 +271,8 @@ export function marketingViewFor(platformId) {
     concurrentHeading: id === 'abema' ? '視聴数の推移' : `${concurrentLabel}の推移`,
     giftWord: giftWord || 'ギフト',
     pointColumn: POINT_COLUMN[id] || '',
+    // 数のあとに付ける単位。YouTube の列名「円換算（推定）」は単位ではないので「円」
+    pointUnit: id === 'youtube' ? '円' : (POINT_COLUMN[id] || ''),
     pointEstimate: id === 'youtube',
     programWord: PROGRAM_WORD[id] || '配信',
     pageCountLabel: PAGE_COUNT_LABEL[id] || '',

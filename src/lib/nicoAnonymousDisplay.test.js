@@ -12,6 +12,10 @@ import {
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 
 describe('nicoAnonymousDisplay', () => {
+  it('YouTube のチャンネル ID(UC で始まる24文字)を匿名と数えない', () => {
+    expect(isNiconicoHashedAnonymousUserId('UCabcdefghijklmnopqrstuv')).toBe(false);
+  });
+
   it('isNiconicoAnonymousUserId', () => {
     expect(isNiconicoAnonymousUserId('')).toBe(false);
     expect(isNiconicoAnonymousUserId('12345')).toBe(false);
