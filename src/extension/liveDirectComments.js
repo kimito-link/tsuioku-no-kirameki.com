@@ -24,7 +24,7 @@ import { escapeHtml as esc } from '../lib/htmlText.js';
 import { extractEmbeddedData } from '../lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData } from '../lib/embeddedDataExtract.js';
 import { followNdgrLive } from '../lib/ndgrLiveFollow.js';
-import { createRowPacer } from '../lib/rowPacer.js';
+import { createRowPacer } from './rowPacer.js';
 import { collapseItemlessGiftTwins, emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
