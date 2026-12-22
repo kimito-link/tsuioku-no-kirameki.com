@@ -1284,7 +1284,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-venue-lane-stack .nl-story-userlane-cell[data-pulse]::after {
     content: attr(data-pulse);
     position: absolute;
-    top: 0;
+    bottom: 0; /* 2026-12-22: 会場だけ右下。右上は順位のメダルと名前に重なって、どちらも読めなかった */
     right: 0;
     z-index: 2;
     pointer-events: none;
@@ -5101,7 +5101,7 @@ export function mountVenueBarButton(options = {}) {
    */
   /** 2026-12-06 遅い PC: 何個も置く時は全部測ってから全部書く(測る→書くを交互にするとレイアウトを毎回やり直す・venueBubblePlacer.js) @param {any[]} list */
   const positionBubbles = (list) => { const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS; /** @type {Array<[any, any]>} */ const measured = [];
-    const obstacleEls = [{ el: storyDiagHost, weight: W.guide, clipTo: seatsHost }, { el: pickupEls.root, weight: W.pickup }, { el: header, weight: W.header }, ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))];
+    const obstacleEls = [{ el: storyDiagHost, weight: W.guide, clipTo: seatsHost }, { el: pickupEls.root, weight: W.pickup }, { el: header, weight: W.header }, { el: topBar, weight: W.header }, { el: seating.querySelector(':scope > .nlsb-atm'), weight: W.header }, ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))];
     for (const bubble of list) {
     if (!bubble || bubble.removed) continue;
     const node = bubble.seatIndex >= 0 ? seatNodes[bubble.seatIndex] : null;
