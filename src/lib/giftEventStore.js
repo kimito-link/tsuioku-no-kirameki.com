@@ -146,7 +146,7 @@ export function appendGiftEvents(
       added.push(stored);
       continue;
     }
-    const twin = result.findIndex((e) => e.awaitingItem === true && isItemlessGiftTwinEvent(e, event, now));
+    const twin = findNearestTwin(result, event, now, (e) => e.awaitingItem === true && isItemlessGiftTwinEvent(e, event, now));
     if (twin >= 0) {
       // 先に入れたアイテム無しの1件に、アイテム付きの1件を組み込む(時刻・並び・名前は先の方を残す)。
       result[twin] = mergeItemlessTwin(result[twin], event);
@@ -234,7 +234,20 @@ export function isItemlessGiftEvent(e) {
 }
 
 /**
- * アイテム無しの1件と、アイテム付きの1件が同じ1回の投げか(同じ人・同じ pt・届いた時刻の差が幅以内)。
+ * 2件のギフトの時刻の差。投げられた時刻が両方分かればそれで比べる
+ * (過去ログやタイムシフトでは、1回の投げの2件が数秒ずれて届く)。分からなければ渡された時刻(届いた時刻)で比べる。
+ * @param {Record<string, any>} a
+ * @param {Record<string, any>} b
+ * @param {number} aAt
+ * @param {number} bAt
+ */
+export function giftTwinGapMs(a, b, aAt, bAt) {
+  const known = Number(a?.thrownAt) > 0 && Number(b?.thrownAt) > 0;
+  return Math.abs(known ? Number(a.thrownAt) - Number(b.thrownAt) : (Number(aAt) || 0) - (Number(bAt) || 0));
+}
+
+/**
+ * アイテム無しの1件と、アイテム付きの1件が同じ1回の投げか(同じ人・同じ pt・時刻の差 giftTwinGapMs が幅以内)。
  * 取り込み口(giftItemlessHold)と保存(appendGiftEvents)の両方がこの1つの決まりを使う。
  * @param {Record<string, any>} itemless
  * @param {Record<string, any>} full
@@ -247,7 +260,7 @@ export function isItemlessGiftTwin(itemless, full, itemlessAt, fullAt, windowMs 
   const a = Number(itemless.point);
   const b = Number(full.point);
   if (!Number.isFinite(a) || a !== b) return false;
-  if (!(Math.abs((Number(itemlessAt) || 0) - (Number(fullAt) || 0)) <= windowMs)) return false;
+  if (!(giftTwinGapMs(itemless, full, itemlessAt, fullAt) <= windowMs)) return false;
   return isSameGiftSender(itemless, full);
 }
 
@@ -286,16 +299,31 @@ export function giftEventAtThrownTime(e) {
 }
 const twinAt = giftEventTwinAt;
 
+/** 投げられた時刻の差がこれ以内なら、本文から補ったアイテム名が違っても同じ1回(タイムシフトの実測は約20ms)。 */
+const SURE_TWIN_THROWN_GAP_MS = 500;
+
+/**
+ * 本文から補ったアイテム名が、届いたアイテム付きの1件と違うか(同じ人の同じ pt の別の投げの本文と組んでいた)。
+ * @param {StoredGiftEvent} waiting
+ * @param {StoredGiftEvent} full
+ */
+function hasOtherItemFromText(waiting, full) {
+  const item = normGiftText(waiting.itemName);
+  return item !== '' && item !== normGiftText(full.itemName);
+}
+
 /**
  * 保存済みのアイテム無しの1件(awaitingItem)と、届いたアイテム付きの1件が同じ投げか。
- * 先に本文と組んでアイテム名が付いていれば、そのアイテム名と同じときだけ。
+ * 先に本文と組んで別のアイテム名が付いていれば、投げられた時刻がほぼ同じときだけ。
  * @param {StoredGiftEvent} waiting
  * @param {StoredGiftEvent} full
  * @param {number} now
  */
 function isItemlessGiftTwinEvent(waiting, full, now) {
-  const item = normGiftText(waiting.itemName);
-  if (item && item !== normGiftText(full.itemName)) return false;
+  if (hasOtherItemFromText(waiting, full)) {
+    if (!(Number(waiting.thrownAt) > 0 && Number(full.thrownAt) > 0)) return false;
+    return isItemlessGiftTwin(waiting, full, twinAt(waiting), now, SURE_TWIN_THROWN_GAP_MS);
+  }
   return isItemlessGiftTwin(waiting, full, twinAt(waiting), now);
 }
 
@@ -309,7 +337,10 @@ function isItemlessGiftTwinEvent(waiting, full, now) {
  * @returns {boolean}
  */
 function placeItemlessGiftEvent(result, event, now, added) {
-  const full = result.findIndex(
+  const full = findNearestTwin(
+    result,
+    event,
+    now,
     (e) =>
       !isTextDerivedGiftEvent(e) &&
       e.awaitingItem !== true &&
@@ -355,6 +386,12 @@ function mergeItemlessTwin(waiting, full) {
   const prev = { ...waiting };
   delete prev.awaitingItem;
   delete prev.ndgrAt;
+  if (hasOtherItemFromText(waiting, full)) {
+    // 別の投げの本文と組んでいた。組を外し、本文はその投げの NDGR と組み直せるようにする
+    delete prev.pairedWithText;
+    delete prev.noticeKey;
+    prev.capturedAt = twinAt(waiting);
+  }
   return keepThrowIdentity(waiting, {
     ...prev,
     ...full,
@@ -442,6 +479,36 @@ function normGiftText(v) {
 }
 
 /**
+ * 片割れの候補のうち、時刻がいちばん近いものの位置(同じ人が続けて投げても、それぞれ自分の片割れと組む)。
+ * @param {StoredGiftEvent[]} events
+ * @param {StoredGiftEvent} event
+ * @param {number} now
+ * @param {(e: StoredGiftEvent) => boolean} pred
+ * @returns {number}
+ */
+function findNearestTwin(events, event, now, pred) {
+  let best = -1;
+  let bestGap = Infinity;
+  events.forEach((e, i) => {
+    if (!pred(e)) return;
+    const gap = giftTwinGapMs(e, event, twinAt(e), now);
+    if (gap < bestGap) {
+      best = i;
+      bestGap = gap;
+    }
+  });
+  return best;
+}
+
+/**
+ * 過去の投げか(届いたときには投げられてから長く経っていた=タイムシフト・途中から開いた配信)。
+ * @param {StoredGiftEvent} e
+ */
+function isReplayedGift(e) {
+  return Number(e.thrownAt) > 0 && twinAt(e) - Number(e.thrownAt) > SAME_THROW_WINDOW_MS;
+}
+
+/**
  * 構造化 event と本文由来 event が同じ1回の投げか(名前・アイテム名・pt・時刻の近さ)。
  * 匿名の NDGR は名前が空のことがあり、本文側は「名無し」になる。
  * @param {StoredGiftEvent} structured
@@ -454,12 +521,8 @@ function isSameGiftThrow(structured, text) {
   const structuredItem = normGiftText(structured.itemName);
   // NDGR のアイテム無しの1件(awaitingItem)は、まだアイテム名が無ければどのアイテムの本文とも組になれる。
   if (structuredItem !== item && !(structured.awaitingItem === true && !structuredItem)) return false;
-  // 投げられた時刻が両方分かればそれで、分からなければ届いた時刻で比べる
-  const known = Number(structured.thrownAt) > 0 && Number(text.thrownAt) > 0;
-  const gap = known
-    ? Number(structured.thrownAt) - Number(text.thrownAt)
-    : (Number(structured.capturedAt) || 0) - (Number(text.capturedAt) || 0);
-  if (Math.abs(gap) > SAME_THROW_WINDOW_MS) return false;
+  // 本文は投げられた時刻を持たない。過去の投げは NDGR がまとめて先に届き、本文は再生に合わせて後から出るので時刻では比べない
+  if (!isReplayedGift(structured) && giftTwinGapMs(structured, text, structured.capturedAt, text.capturedAt) > SAME_THROW_WINDOW_MS) return false;
   const a = normGiftText(structured.nickname);
   const b = normGiftText(text.nickname);
   if (a === b) return true;
