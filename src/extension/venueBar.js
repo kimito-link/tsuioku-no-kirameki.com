@@ -2308,11 +2308,20 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
 /** @type {string|null} */
 let _forcedLiveId = null;
 
+/** @type {() => string} チャンネル放送のページで、記録側が今書いている放送 ID を返す */
+let _channelPageLiveId = () => '';
+
+function isChannelWatchPage() {
+  return /^\/watch\/ch\d{1,15}(?:\/|$)/i.test(String(location.pathname || ''));
+}
+
 /**
+ * 会場が読む放送 ID。チャンネル放送(watch/ch…)は URL に番組が無いので、記録側と同じ ID を使う(決まるまでは '')。
  * @returns {string}
  */
 function liveIdFromPathname() {
   if (_forcedLiveId) return _forcedLiveId;
+  if (isChannelWatchPage()) return _channelPageLiveId();
   const match = String(location.pathname || '').match(/^\/watch\/(lv\d{1,15})(?:\/|$)/i);
   return match ? match[1].toLowerCase() : '';
 }
@@ -2476,13 +2485,14 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean }} options
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string }} options
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
   // v0.1.752: 未マウント時も呼び出し側が null チェック不要なよう no-op API を返す。
   const NOOP_API = { onLiveComments: () => {} };
-  if (!liveIdFromPathname()) return NOOP_API;
+  if (typeof options.getChannelLiveId === 'function') _channelPageLiveId = options.getChannelLiveId;
+  if (!liveIdFromPathname() && !isChannelWatchPage()) return NOOP_API;
   if (document.getElementById(ROOT_ID)) return NOOP_API;
   const parent = isStandalone ? document.body : document.documentElement;
   if (!parent) return NOOP_API;
@@ -6355,6 +6365,7 @@ export function mountVenueBarButton(options = {}) {
    * @param {string} liveId
    */
   const resetVenueForLive = (liveId) => {
+    centerMeta.textContent = liveId;
     activeLiveId = liveId; timeshift.update({ liveId, snapshot: null, rows: null, readState: 'missing' });
     voicePlayer.setPageTarget(liveId); // v0.1.2265: 配信が変わるまで前の声を出さない(意思は残す)・全サービス共通。再許可は paint のゲート
     baseRows = [];
