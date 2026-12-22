@@ -86,6 +86,10 @@ export const POP_SPLIT_CSS = `
   ${LIVE_POP_COMPOSE}${NO_DRAFT} #composeQuickOpenBtn {
     display: none !important;
   }
+  /* 鉛筆が無い間、「TOPへ」は右下の角へ。 */
+  ${LIVE_POP_COMPOSE}${NO_DRAFT} .nl-pop-top {
+    bottom: calc(var(--lv-dock-h, 0px) + 16px);
+  }
   #${POP_SPLIT_ROW_ID} {
     grid-column: 1 / -1;
     display: flex;

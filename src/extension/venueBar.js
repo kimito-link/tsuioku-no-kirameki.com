@@ -3560,13 +3560,7 @@ export function mountVenueBarButton(options = {}) {
     onSnap: (snap) => { statCardsSelfSnap = snap; paintStatStrip(); }
   });
   const statMirrorLiveness = createStatMirrorLiveness();
-  /** 数字カードの写しを採る。同じ配信の古い写し(保存は最大8秒遅れる)で、新しい数字を戻さない。 @param {any} snap */
-  const adoptStatCards = (snap) => {
-    const now = /** @type {any} */ (statCardsMirrorSnap);
-    if (now && now.liveId === snap.liveId && snap.capturedAt < now.capturedAt) return;
-    statCardsMirrorSnap = snap;
-    paintStatStrip();
-  };
+  const adoptStatCards = (/** @type {any} */ snap) => { statCardsMirrorSnap = snap; paintStatStrip(); };
   if (isStandalone && hasVenueExtensionContext()) receiveStatCards((snap) => { if (snap.liveId === String(activeLiveId || liveIdFromPathname() || '').toLowerCase()) adoptStatCards(snap); });
   const paintStatStrip = () => { // v0.1.2365: 動画の話題1行バーは席が読んだボード(videoBoardForStrip)を同期で使う。旧版は Promise を渡して出ず、0.8秒ごとに storage も読んでいた
     try {
