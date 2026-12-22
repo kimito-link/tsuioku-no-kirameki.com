@@ -124,17 +124,12 @@ test.describe('popup window height for empty state', () => {
     console.log(`[popup-empty-state-window-height] window dims:`, dims);
     console.log(`[popup-empty-state-window-height] content dims:`, contentDims);
 
-    // empty state では popup outer ≒ primary.scrollHeight + 40 になっているはず
-    if (
-      contentDims.primaryScrollHeight &&
-      Number.isFinite(contentDims.primaryScrollHeight)
-    ) {
-      const expectedOuter = contentDims.primaryScrollHeight + 40;
-      expect(
-        Math.abs(dims.height - expectedOuter),
-        `popup outer (${dims.height}) should be near content + chrome (${expectedOuter})`
-      ).toBeLessThanOrEqual(HEIGHT_TOLERANCE);
-    }
+    // empty state では popup outer ≒ 中身の下端(上のボタン列も含む) + 40 になっているはず
+    const expectedOuter = Math.min(contentDims.primaryRectBottom + 40, 1100);
+    expect(
+      Math.abs(dims.height - expectedOuter),
+      `popup outer (${dims.height}) should be near content + chrome (${expectedOuter})`
+    ).toBeLessThanOrEqual(HEIGHT_TOLERANCE);
 
     // bodyScrollHeight も content にあわせて伸びている（cap 解除確認）
     expect(contentDims.bodyScrollHeight).toBeGreaterThanOrEqual(580);

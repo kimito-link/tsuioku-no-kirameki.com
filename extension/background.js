@@ -21,6 +21,8 @@ try { importScripts('dist/backfill-sw.js'); } catch (e) { console.warn('[NLS] ba
 try { importScripts('dist/self-update-sw.js'); } catch (e) { console.warn('[NLS] self-update load failed', e); } // eslint-disable-line no-undef
 // 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする。popup と content が同時に書いて1件消える競合を断つ(lib/selfPostedRecentsOwner.js)。
 try { importScripts('dist/self-posted-sw.js'); } catch (e) { console.warn('[NLS] self-posted load failed', e); } // eslint-disable-line no-undef
+// 新しく入れた人は、説明を読んで同意するまで記録を始めない(lib/recordingConsent.js)。
+try { importScripts('dist/recording-consent-sw.js'); } catch (e) { console.warn('[NLS] recording-consent load failed', e); } // eslint-disable-line no-undef
 // 2026-11-05 りんく「メインに統合したい」: YouTube Live 版を同梱(記録・会場・コメビュの受け口は YT_… の名前だけで答える)。
 //   中身は extension-youtube/src/background-entry.js(scripts/youtube-build.mjs が本体向けに束ねる)。
 try { importScripts('dist/yt-background.js'); } catch (e) { console.warn('[NLS] youtube load failed', e); } // eslint-disable-line no-undef
@@ -1146,13 +1148,13 @@ async function migrateClearStaleSelfPostedOnce(previousVersion) {
  *   更新(update)では開かない。いつでも横の欄の「はじめての方へ」から開ける。
  * @param {{ reason?: string } | undefined} details
  */
-function openWelcomeOnFirstInstall(details) {
+async function openWelcomeOnFirstInstall(details) {
   if (details?.reason !== 'install') return;
   try {
-    chrome.management.getSelf((self) => {
-      if (chrome.runtime.lastError || !self || self.installType === 'development') return;
-      void chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }).catch(() => { /* 開けなくても拡張は動く */ });
-    });
+    const self = await chrome.management.getSelf();
+    if (self.installType === 'development') return;
+    await globalThis.__nlsRecordingConsent.begin(); // 同意をもらうまで記録しない。ページを開くより先に止める
+    await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   } catch {
     /* 開けなくても拡張は動く */
   }
@@ -1160,7 +1162,8 @@ function openWelcomeOnFirstInstall(details) {
 
 chrome.runtime.onInstalled.addListener((details) => {
   ensureToolbarOpensPopupNotSidePanel();
-  openWelcomeOnFirstInstall(details);
+  const welcomed = openWelcomeOnFirstInstall(details);
+  if (details?.reason === 'update') void globalThis.__nlsRecordingConsent?.noticeOnUpdate().catch(() => {});
   ensureSelfUpdateAlarm();
   void ensureAutoBackupAlarm();
   void ensureBackfillBgKickAlarm();
@@ -1226,7 +1229,7 @@ chrome.runtime.onInstalled.addListener((details) => {
       await Promise.race([prep, new Promise((r) => setTimeout(r, 3000))]);
       await reloadExistingWatchTabs(String(details?.reason || ''));
     } else {
-      await prep;
+      await Promise.all([prep, welcomed]);
       await injectIntoExistingTabs();
     }
     await prep;

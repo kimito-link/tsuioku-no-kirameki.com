@@ -1,2 +1,7 @@
-// はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
+// はじめにページ(extension/welcome.html)。記録の説明と同意のボタンを出す。
 import '../lib/extDocBusyCensusBoot.js';
+import { mountRecordingConsent } from './recordingConsentUi.js';
+
+void mountRecordingConsent(document.getElementById('recordingConsent'), {
+  onAgreed: () => { /** @type {HTMLElement} */ (document.getElementById('recordingStarted')).hidden = false; }
+});
