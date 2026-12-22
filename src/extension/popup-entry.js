@@ -14696,10 +14696,10 @@ async function resizePopupWindowForState(input) {
         // 1 frame 待って CSS の hide / cap 解除が反映されたあとに測る
         await new Promise((r) => requestAnimationFrame(() => r(undefined)));
         const primary = document.getElementById('nlPopupPrimary');
-        const measured =
-          (primary && Number.isFinite(primary.scrollHeight)
-            ? primary.scrollHeight
-            : 0) || 0;
+        // 上のボタン列やお知らせ(primary の上にあるもの)の高さも足す。足さないと、その分だけ下が切れる
+        const measured = primary
+          ? primary.scrollHeight + Math.max(0, Math.round(primary.getBoundingClientRect().top))
+          : 0;
         if (measured > 0) {
           viewportHint = {
             contentHeightPx: measured,
