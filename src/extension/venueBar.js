@@ -244,6 +244,7 @@ import { nicoUserPageUrl, anonymousDisplayLabel } from '../lib/nicoUserPage.js';
 // ★発言パネルの見出しを §3.5（サムネ・ID・名前・リンクをセット）にするための共有部品。
 //   report系9モジュールで既に使われている正本（匿名はリンクにしない・escape済み）。
 import { buildUserProfileLinkedLabelHtml } from '../lib/userProfileLinkHtml.js';
+import { VENUE_PERSON_PAGE_CSS, venuePersonPageLinkHtml, venuePersonPageUrl, venueRowPageUrl } from '../lib/venuePersonPage.js';
 // ★発言パネルの一言もホバーカードと同じ純関数を使う（文言の正本は1本）。
 import { buildVenuePresenceNote } from '../lib/venuePresenceNote.js';
 import { isNumericNicoUserId } from '../domain/user/identity.js';
@@ -554,9 +555,10 @@ const venueLanePickCtx = {
  *
  * @param {{ userId?: string, name?: string, avatar?: string, key?: string }} participant
  * @param {string} [fallbackLabel] userId も key も無いときの表示名(席番号など)
+ * @param {string} [platformId] 画面のサービス
  * @returns {HTMLElement}
  */
-function buildVenuePersonTile(participant, fallbackLabel = '会場') {
+function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId = '') {
   // v0.1.1117 白円根治(P3): トップバー独自の第2導出(推測URL直入れ=白円の同型)を削除し、
   //   席と同じ venueSeatEntryToLaneItem(=①正本 buildStoryUserLaneCandidateRow へ委譲)一本に統一。
   const item = venueSeatEntryToLaneItem(
@@ -565,7 +567,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場') {
   );
   if (item) {
     return buildPersonTileEl(
-      { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry },
+      { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
       venuePersonTileIo
     );
   }
@@ -583,7 +585,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場') {
 
 /** @typedef {ReturnType<typeof venueRowsFromUserLaneCandidates>[number]} VenueRow */
 
-const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
+const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
   /* v0.1.1650: hidden 属性の安全網(会場配下)。.nlsb-roster-panel / .nl-story-userlane 等の display が UA の [hidden] に勝って残るのを型ごと防ぐ。 */
   .nlsb-root [hidden] {
     display: none !important;
@@ -2947,7 +2949,7 @@ export function mountVenueBarButton(options = {}) {
    * @param {HTMLElement} el
    * ★count/giftCount は number|null。null は「在席名簿に居らず、数が分からない」。
    *   ここで 0 と言うと画面に「発言 0」という嘘が出る（2026-08-29 に実機で確認した症状）。
-   * @returns {{ uid: string, displayName: string, count: number|null, hasGift: boolean, giftCount: number|null, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], recentMetas?: string[], factsSource?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }|null}
+   * @returns {{ uid: string, displayName: string, count: number|null, hasGift: boolean, giftCount: number|null, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], recentMetas?: string[], factsSource?: string, channelUrl?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }|null}
    */
   const resolveSeatlessHoverData = (el) => {
     try {
@@ -3199,7 +3201,7 @@ export function mountVenueBarButton(options = {}) {
         statsText = String(anchorEl.querySelector('[data-stats]')?.getAttribute('data-stats') || '');
       } catch { /* 取れなくてもパネルは開く */ }
       // v0.1.1855: ホバーと同じ手元の発言も渡す(保存した記録が読めないときの代わり・新しい取得ゼロ)。
-      void openSpeechPanelFor({ uid: tap.uid, displayName: tap.displayName, avatarSrc, statsText, fallbackTexts: tap.fallbackTexts, fallbackMetas: tap.fallbackMetas });
+      void openSpeechPanelFor({ uid: tap.uid, displayName: tap.displayName, avatarSrc, statsText, fallbackTexts: tap.fallbackTexts, fallbackMetas: tap.fallbackMetas, channelUrl: data?.channelUrl });
     });
   };
   wireSpeechPanelDelegation(seatsHost);
@@ -3668,7 +3670,7 @@ export function mountVenueBarButton(options = {}) {
   // 2026-07-30(wayfinder→to-spec方式・venue-avatar-hover-preview-SPEC.md §4.3): ホバープレビュー
   //   カード用のデータ。paint時(席装飾ループ/renderTopBar)にWeakMapへ相乗り登録するだけで、
   //   DOM書き込み・新規タイマー・新規計算は無い(RANKバッジちらつき教訓=diff-skip不要な設計)。
-  /** @type {WeakMap<HTMLElement, { uid: string, displayName: string, count: number, hasGift: boolean, giftCount: number, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], recentMetas?: string[], factsSource?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }>} */
+  /** @type {WeakMap<HTMLElement, { uid: string, displayName: string, count: number, hasGift: boolean, giftCount: number, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], recentMetas?: string[], factsSource?: string, channelUrl?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }>} */
   const _hoverCardDataByEl = new WeakMap();
   // v0.1.1207: 会場の「開いてから見えるまで」を分解して観測する(ユーザー報告
   //   「立ち上がりが遅い/出ないときがある」を体感でなく数字で切り分けるため)。
@@ -4072,10 +4074,11 @@ export function mountVenueBarButton(options = {}) {
    * @param {string} avatarSrc クリック元タイルの画像 URL（★新規取得ゼロ）
    * @param {string} note 「この人がここでどうしていたか」の一言（空なら出さない）
    * @param {string} countNote 件数の注释（空なら出さない）
+   * @param {string} pageUrl その人のページ（venuePersonPageUrl。無い人は空）
    * @returns {string}
    */
-  const buildSpeechPanelHeadHtml = (uid, name, avatarSrc, note, countNote) => {
-    const linked = buildUserProfileLinkedLabelHtml(uid, name);
+  const buildSpeechPanelHeadHtml = (uid, name, avatarSrc, note, countNote, pageUrl) => {
+    const linked = buildUserProfileLinkedLabelHtml(uid, name, pageUrl);
     const avatar = avatarSrc
       ? `<img class="nlsb-roster-avatar" src="${escapeHtml(avatarSrc)}" alt="">`
       : '';
@@ -4087,6 +4090,7 @@ export function mountVenueBarButton(options = {}) {
       avatar +
       `<span class="nlsb-roster-title">${linked}${venueSpeechCountHtml(uid)} の発言${escapeHtml(countNote || '')}</span>` +
       noteHtml +
+      venuePersonPageLinkHtml(pageUrl) +
       `<button type="button" class="nlsb-roster-close" aria-label="閉じる">✕</button>` +
       `</div>`
     );
@@ -4120,7 +4124,7 @@ export function mountVenueBarButton(options = {}) {
   /**
    * その人の全発言を読み込んでパネルに出す。
    * ★storage read はこの関数の中だけ=クリックした瞬間だけ(常時readを増やさない)。
-   * @param {{ uid: string, displayName: string, avatarSrc?: string, statsText?: string, fallbackTexts?: unknown, fallbackMetas?: unknown }} who
+   * @param {{ uid: string, displayName: string, avatarSrc?: string, statsText?: string, fallbackTexts?: unknown, fallbackMetas?: unknown, channelUrl?: unknown }} who
    *   fallbackTexts: ホバーカードと同じ「会場が手元に持っている直近の発言」(新しい取得ゼロ)。保存した記録から1件も取れないときだけ使う。
    */
   const openSpeechPanelFor = async (who) => {
@@ -4139,7 +4143,8 @@ export function mountVenueBarButton(options = {}) {
     const avatarSrc = String(who?.avatarSrc || '').trim();
     const statsText = String(who?.statsText || '');
     const gen = (speechOpenGen += 1); noteVenueSpeechUid(uid);
-    const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '');
+    const pageUrl = venuePersonPageUrl({ uid, channelUrl: who?.channelUrl, platformId: String(options.statPlatform || '') });
+    const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '', pageUrl);
     speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
     speechPanel.hidden = false;
     const closeBtnEl = speechPanel.querySelector('.nlsb-roster-close');
@@ -4220,7 +4225,7 @@ export function mountVenueBarButton(options = {}) {
       presenceNote = ''; // 一言の失敗で発言一覧を落とさない
     }
     speechPanel.innerHTML =
-      buildSpeechPanelHeadHtml(uid, name, avatarSrc, presenceNote, total ? note : '') + venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer) +
+      buildSpeechPanelHeadHtml(uid, name, avatarSrc, presenceNote, total ? note : '', pageUrl) + venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer) +
       // v0.1.1658: ギフト・広告の応援の一行(タイルと同じ値)。
       (speechSupportLine(statsText)
         ? `<div class="nlsb-speech-support">${escapeHtml(speechSupportLine(statsText))}</div>`
@@ -5343,7 +5348,7 @@ export function mountVenueBarButton(options = {}) {
   const videoGrid = createVenueVideoGrid({
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
     getVideoBoard: options.getVideoBoard, renderTopSupporters: (list) => renderTopBar(list), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
-    buildTile: (p) => buildVenuePersonTile(p, '視聴者'), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
+    buildTile: (p) => buildVenuePersonTile(p, '視聴者', String(options.statPlatform || '')), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
     syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
   const clearDisplay = () => {
@@ -5431,7 +5436,7 @@ export function mountVenueBarButton(options = {}) {
   //   sig(上位の userId+順位)が無変化なら DOM を触らない=毎フレーム作り直さない(hot path 保護)。
   //   一度でも非空を描いたら、一瞬の空(データ遅延)では畳まない=高さ振動を作らない(v0.1.1026)。
   //   状態フラグは clearDisplay(先に定義)からも触るため、宣言は関数より前(下の hasRenderedNonEmpty 付近)。
-  /** @param {Array<{ rank:number, sig?: string, participant:{ key?:string, userId?:string, name?:string, count?:number, hasGift?:boolean, giftCount?:number, lastAt?:number, lastText?:string, recentTexts?:string[], speech?:import('../lib/speechEvidence.js').SpeechEvidence } }>} topSupporters */
+  /** @param {Array<{ rank:number, sig?: string, participant:{ key?:string, userId?:string, name?:string, count?:number, hasGift?:boolean, giftCount?:number, lastAt?:number, lastText?:string, channelUrl?:string, recentTexts?:string[], speech?:import('../lib/speechEvidence.js').SpeechEvidence } }>} topSupporters */
   const renderTopBar = (topSupporters) => {
     const list = Array.isArray(topSupporters) ? topSupporters : [];
     // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。
@@ -5440,7 +5445,8 @@ export function mountVenueBarButton(options = {}) {
       return;
     }
     // sig=上位の key と順位の並び(capturedAt など時刻は入れない=v0.1.1022 明滅の教訓)。
-    const sig = list.map((x) => `${x.rank}:${x.participant?.key || ''}:${x.sig || ''}`).join('|');
+    //   名前は入れる(あとから届いた名前が、順位が変わるまで出なかった)。
+    const sig = list.map((x) => `${x.rank}:${x.participant?.key || ''}:${x.participant?.name || ''}:${x.sig || ''}`).join('|');
     if (sig === _lastTopBarSig && _topBarShownOnce) return;
     _lastTopBarSig = sig;
     const frag = document.createDocumentFragment();
@@ -5450,7 +5456,7 @@ export function mountVenueBarButton(options = {}) {
       const cell = document.createElement('div');
       cell.className = 'nlsb-topbar-cell';
       if (item.rank >= 1 && item.rank <= 3) cell.dataset.venueRank = String(item.rank);
-      const topTile = buildVenuePersonTile(item.participant, '応援者');
+      const topTile = buildVenuePersonTile(item.participant, '応援者', String(options.statPlatform || ''));
       cell.appendChild(topTile);
       if (topTile instanceof HTMLElement) topTiles.push({ tile: topTile, person: item.participant }); // 応援者トップにも影響力の数字
       // 2026-07-30(wayfinder→to-spec方式・venue-avatar-hover-preview-SPEC.md §4.3): ホバー
@@ -5458,7 +5464,7 @@ export function mountVenueBarButton(options = {}) {
       //   この登録も走らない(既存cellは残るためカードのデータも古いまま=許容。SPEC.md §7末尾)。
       const p = item.participant || {};
       _hoverCardDataByEl.set(cell, {
-        uid: String(p.userId || '').trim(),
+        uid: String(p.userId || '').trim(), channelUrl: p.channelUrl,
         displayName: venueParticipantDisplayName(p.name, p.userId || item?.participant?.key, options.statPlatform),
         count: Number(p.count) || 0,
         hasGift: p.hasGift === true,
