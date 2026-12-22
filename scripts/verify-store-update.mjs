@@ -1,0 +1,140 @@
+/**
+ * verify-store-update.mjs — ストア版の更新の案内を、本物の Chromium の自動更新で通しで確かめる。
+ *
+ *   古い版を CRX で入れる → 新しい版を手元の更新サーバーに置く → Chromium が受け取る →
+ *   開いている横の欄に案内が出る → 「更新する」で入れ替わる → 新しい版では出ない。
+ *
+ * 使い方(Linux の使い捨て環境・root): npm run build && node scripts/verify-store-update.mjs [スクショの保存先]
+ * 拡張を更新サーバーから入れるには企業ポリシーが要るので /etc/opt/chrome_for_testing/policies(Playwright の Chrome for Testing が読む場所) に1枚置き、終わったら消す。
+ */
+import { createHash, generateKeyPairSync, createPublicKey } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from '@playwright/test';
+
+if (process.platform !== 'linux' || process.getuid?.() !== 0) {
+  console.error('Linux の root で動かしてください(企業ポリシーを置くため)');
+  process.exit(2);
+}
+
+const shotDir = process.argv[2] || '';
+const work = mkdtempSync(join(tmpdir(), 'nl-store-update-'));
+const exe = process.env.CHROMIUM_PATH || chromium.executablePath();
+const policyFile = '/etc/opt/chrome_for_testing/policies/managed/nl-verify-store-update.json';
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const pem = join(work, 'key.pem');
+writeFileSync(pem, privateKey.export({ type: 'pkcs8', format: 'pem' }));
+const der = createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
+const id = [...createHash('sha256').update(der).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+
+let offered = '';
+const server = createServer((req, res) => {
+  if (req.url?.startsWith('/update.xml')) {
+    res.setHeader('content-type', 'application/xml');
+    res.end(`<?xml version='1.0' encoding='UTF-8'?><gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'><app appid='${id}'><updatecheck codebase='${base}/${offered}.crx' version='${offered}'/></app></gupdate>`);
+  } else {
+    res.setHeader('content-type', 'application/x-chrome-extension');
+    res.end(readFileSync(join(work, req.url || '')));
+  }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', () => r(null)));
+const base = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
+
+function pack(version) {
+  const dir = join(work, version);
+  cpSync('extension', dir, { recursive: true });
+  const m = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  delete m.key;
+  Object.assign(m, { version, update_url: `${base}/update.xml` });
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(m));
+  execFileSync(exe, ['--headless=new', '--no-sandbox', `--pack-extension=${dir}`, `--pack-extension-key=${pem}`], { stdio: 'ignore' });
+}
+
+const running = JSON.parse(readFileSync('extension/manifest.json', 'utf8')).version;
+const [major, minor, patch] = running.split('.').map(Number);
+const next = `${major}.${minor}.${patch + 1}`;
+const fails = [];
+const check = (ok, label) => { console.log(`${ok ? '○' : '×'} ${label}`); if (!ok) fails.push(label); };
+
+let ctx;
+try {
+  pack(running);
+  pack(next);
+  offered = running;
+  mkdirSync('/etc/opt/chrome_for_testing/policies/managed', { recursive: true });
+  // DeveloperToolsAvailability=1: ポリシーで入れた拡張の画面は、既定だと Playwright から操作できない。
+  writeFileSync(policyFile, JSON.stringify({ ExtensionInstallForcelist: [`${id};${base}/update.xml`], DeveloperToolsAvailability: 1 }));
+  ctx = await chromium.launchPersistentContext(join(work, 'profile'), {
+    executablePath: exe,
+    headless: false,
+    args: ['--headless=new', '--no-sandbox'],
+    ignoreDefaultArgs: ['--disable-extensions', '--disable-background-networking', '--disable-component-extensions-with-background-pages'],
+    viewport: { width: 420, height: 800 },
+    deviceScaleFactor: 2
+  });
+  // 一言は公開ページから読む。公開前の内容を確かめるため、リポの中身を返す。
+  await ctx.route('https://tsuioku-no-kirameki.com/update-notes.json', (r) =>
+    r.fulfill({ path: 'tsuioku-no-kirameki/update-notes.json', headers: { 'access-control-allow-origin': '*' } }));
+  const url = (page) => `chrome-extension://${id}/${page}`;
+  // 入る前・入れ替え中に開いた画面は Chromium に閉じられるので、本体が答えるまで開き直す。
+  const open = async (page) => {
+    for (let i = 0; ; i++) {
+      const p = await ctx.newPage();
+      try {
+        await p.goto(url(page));
+        await p.waitForFunction(() => Boolean(chrome.runtime?.id));
+        return p;
+      } catch (e) {
+        if (i > 40) throw e;
+        await p.close().catch(() => {});
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    }
+  };
+  const shot = async (p, name) => { if (shotDir) { mkdirSync(shotDir, { recursive: true }); await p.screenshot({ path: join(shotDir, `${name}.png`) }); } };
+  const version = (p) => p.evaluate(() => chrome.runtime.getManifest().version);
+
+  await (await open('popup.html')).waitForTimeout(3000).catch(() => {}); // 入った直後の初期化を待つ
+  for (const page of ['popup.html', 'yt-sidepanel.html']) {
+    const p = await open(page);
+    await p.waitForTimeout(2000);
+    check(await p.locator('#updateReadyNotice').isHidden(), `${page}: 新しい版が無いときは出ない(v${await version(p)})`);
+    if (page !== 'popup.html') await p.close();
+  }
+
+  const panel = ctx.pages().find((p) => p.url() === url('popup.html'));
+  offered = next;
+  console.log('更新の確認:', JSON.stringify(await panel.evaluate(() => chrome.runtime.requestUpdateCheck())));
+  await panel.locator('#updateReadyNotice').waitFor({ state: 'visible', timeout: 60_000 });
+  check((await panel.locator('#updateReadyVersion').textContent()) === `v${next}`, `開いたままの横の欄に v${next} の案内が出る`);
+  check((await version(panel)) === running, 'ボタンを押すまでは古い版のまま動く');
+  await panel.waitForTimeout(1500);
+  check(Boolean(await panel.locator('#updateReadyNote').textContent()), '何が良くなったかの一言が付く');
+  await shot(panel, 'notice');
+
+  await panel.locator('#updateReadyLater').click();
+  await panel.reload();
+  await panel.waitForTimeout(2000);
+  check(await panel.locator('#updateReadyNotice').isHidden(), '「あとで」のあとは、開き直しても同じ版の案内は出ない');
+
+  await panel.evaluate(() => chrome.storage.local.remove('nls_update_ready_dismissed_v1'));
+  await panel.locator('#updateReadyApply').click();
+  await new Promise((r) => setTimeout(r, 4000));
+  const after = await open('popup.html');
+  await after.waitForTimeout(2000);
+  check((await version(after)) === next, `「更新する」で v${next} に入れ替わる`);
+  check(await after.locator('#updateReadyNotice').isHidden(), '最新版では案内が出ない');
+  await shot(after, 'after');
+} catch (e) {
+  check(false, String(e));
+} finally {
+  await ctx?.close().catch(() => {});
+  server.close();
+  rmSync(policyFile, { force: true });
+  rmSync(work, { recursive: true, force: true });
+}
+process.exit(fails.length ? 1 : 0);
