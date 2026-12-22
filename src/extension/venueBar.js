@@ -2848,9 +2848,9 @@ export function mountVenueBarButton(options = {}) {
     const width = pickupDrag.scaleWidth(venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth)); // 大きさのボタンで広げた分(venuePickupDrag.js)
     if (width > 0) pickupEls.root.style.setProperty('width', `${width}px`, 'important');
     else pickupEls.root.style.removeProperty('width');
-    if (at) { // 幅を書いたあとの高さで測り、会場の箱に掛かるなら箱の上へ
+    if (at) { // 幅を書いたあとの高さで測り、会場の箱に掛かるなら箱の外へ
       const box = seating.getBoundingClientRect();
-      at.top = venuePickupTopClearOf(at.top, pickupEls.root.offsetHeight, { top: box.top - layout.top, bottom: box.bottom - layout.top });
+      at.top = venuePickupTopClearOf(at.top, pickupEls.root.offsetHeight, { top: box.top - layout.top, bottom: box.bottom - layout.top }, window.innerHeight - layout.top);
     }
     pickupDrag.watch(videoEl);
     pickupDrag.place(at); // v0.1.1899 ドラッグで置いた位置があればそこ・無ければ自動位置(venuePickupDrag.js)

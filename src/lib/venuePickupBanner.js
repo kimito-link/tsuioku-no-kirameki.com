@@ -329,18 +329,24 @@ export function venuePickupPlacement(video, layout, opts = {}) {
 /**
  * 自動位置が会場の箱(順位・席・発言欄)に掛かるときは、箱のすぐ上へ上げる。
  *   ニコ生の放送ページは映像の上端がページの下のほうにあり、狭い窓では会場の箱の中に入る(会社PC 885x783 で席を 68px 隠した)。
- *   箱の上に置けないほど窓が低いときは、映像に合わせた位置のまま。
+ *   上に入りきらなければ箱の下、下にも入らなければ上の限界(minTop)に置く。どこでも同じだけ隠れるなら動かさない。
  * @param {number} top 自動位置の上端
  * @param {number} height 吹き出しの高さ(尻尾は含めない)
  * @param {{ top:number, bottom:number }} box 会場の箱(top と同じ座標)
+ * @param {number} floor 窓の下端(top と同じ座標)
  * @param {number} [minTop]
  * @returns {number}
  */
-export function venuePickupTopClearOf(top, height, box, minTop = 20) {
-  const need = height + 20 + 4; // 尻尾(::before bottom:-20px)とすき間
-  if (!(height > 0) || !(box.bottom > box.top) || top + need <= box.top || top >= box.bottom) return top;
-  const above = Math.round(box.top - need);
-  return above >= minTop ? above : top;
+export function venuePickupTopClearOf(top, height, box, floor, minTop = 20) {
+  const full = height + 20; // 尻尾(::before bottom:-20px)まで
+  const gap = 4;
+  if (!(height > 0) || !(box.bottom > box.top) || top + full + gap <= box.top || top >= box.bottom) return top;
+  const above = Math.round(box.top - full - gap);
+  if (above >= minTop) return above;
+  const below = Math.round(box.bottom + gap);
+  if (below + full <= floor) return below;
+  const hidden = (/** @type {number} */ t) => Math.min(t + full, box.bottom) - Math.max(t, box.top);
+  return hidden(minTop) < hidden(top) ? minTop : top;
 }
 
 /**

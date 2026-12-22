@@ -59,4 +59,17 @@ test('映像が会場の箱に隠れる位置でも、PICK UP は箱の上に出
   await expect.poll(async () => (await overlap(page)).boxBottom - (await overlap(page)).boxTop).toBeGreaterThan(before.boxBottom - before.boxTop + 30);
   await expect.poll(async () => (await overlap(page)).px, { timeout: 5_000 }).toBeLessThanOrEqual(0);
   console.log('[pickup-clear] after', JSON.stringify(await overlap(page)));
+
+  // 会場を持ち手で上へ動かすと、上に入らないので会場の下へ出る
+  await page.evaluate(() => document.querySelector('.nlsb-seating').style.removeProperty('min-height'));
+  const grip = await page.locator('.nlsb-move-grip').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y - 150, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await overlap(page)).boxTop).toBeLessThan(150);
+  await expect.poll(async () => (await overlap(page)).px, { timeout: 5_000 }).toBeLessThanOrEqual(0);
+  const moved = await overlap(page);
+  console.log('[pickup-clear] moved', JSON.stringify(moved));
+  expect(moved.pickTop).toBeGreaterThanOrEqual(moved.boxBottom);
 });
