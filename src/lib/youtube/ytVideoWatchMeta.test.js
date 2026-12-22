@@ -16,6 +16,7 @@ import {
   tallyVisibleSuperThanks,
 } from './ytVideoWatchMeta.js';
 import { isYtWatchLikeUrl, parseYtVideoIdFromUrl } from './ytPageMeta.js';
+import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 
 describe('isYtShortsUrl / isYtWatchOrShortsUrl', () => {
   it('Shorts の URL だけ真', () => {
@@ -52,6 +53,20 @@ describe('parseYtViewCountFromText', () => {
     expect(parseYtViewCountFromText('1.2万 回視聴')).toBe(12000);
     expect(parseYtViewCountFromText('1.5M views')).toBe(1500000);
     expect(parseYtViewCountFromText('123,456 views')).toBe(123456);
+  });
+  it('小数に単位を掛けた数を 1 少なく切り捨てない(「2.3億」を 229,999,999 にしない)', () => {
+    expect(parseYtViewCountFromText('2.3億 回視聴')).toBe(230_000_000);
+    expect(parseYtViewCountFromText('4.35億回視聴')).toBe(435_000_000);
+    expect(parseYtViewCountFromText('8.2億 回視聴')).toBe(820_000_000);
+    expect(parseYtViewCountFromText('1.13万 回視聴')).toBe(11_300);
+    expect(parseYtViewCountFromText('0.29万回視聴')).toBe(2_900);
+    expect(parseYtViewCountFromText('8.2M views')).toBe(8_200_000);
+    expect(parseYtViewCountFromText('1.1B views')).toBe(1_100_000_000);
+    // 表示文の読み方は、もう 1 つの読み取り(parseCompactMetricCount)と同じ数になる
+    for (const [text, token] of [['2.3億 回視聴', '2.3億'], ['1.13万 回視聴', '1.13万'], ['8.2M views', '8.2M']]) {
+      expect(parseYtViewCountFromText(text)).toBe(parseCompactMetricCount(token));
+    }
+    expect(viewCountFromVideoViewCountRenderer({ isLive: false, viewCount: { simpleText: '2.3億 回視聴' } })).toBe(230_000_000);
   });
   it('同時視聴の文は捨てる', () => {
     expect(parseYtViewCountFromText('1,234 人が視聴中')).toBeNull();
