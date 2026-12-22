@@ -9,6 +9,7 @@
  */
 
 import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
+import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
@@ -94,6 +95,8 @@ function formatInt(n) {
 
 /**
  * 目立つ順に並べるための数。表示の単位は amountText 側。
+ * お金は円のめやすに直す(ytPaidAmountJpyForSort と同じ物差し)。₩20,000(約2,000円)を ¥10,000 より上にしない。
+ * 円レートの無い単位(Bits・KICKs など)はその数のまま。
  * @param {object} row
  * @param {import('./platformMetrics.js').SupportArrivalSpec} spec
  */
@@ -103,7 +106,10 @@ function amountValue(row, spec) {
     return Number.isFinite(pieces) && pieces > 0 ? pieces : 0;
   }
   const amount = Number(/** @type {{ ytAmount?: unknown }} */ (row).ytAmount);
-  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  if (!(Number.isFinite(amount) && amount > 0)) return 0;
+  if (spec.amount !== 'money') return amount;
+  const rate = jpyPerCurrencyUnit(String(/** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency || ''));
+  return rate == null ? amount : amount * rate;
 }
 
 /**
