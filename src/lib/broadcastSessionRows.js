@@ -1,6 +1,6 @@
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
- * 【この箱に入るもの】同じ放送 ID に積まれた 60 秒ごとの記録(nls_broadcast_summary_v1 の行)を「1 回の配信」ごとに分ける純関数
+ * 【この箱に入るもの】同じ放送 ID に積まれた 60 秒ごとの記録(nls_broadcast_summary_v1 の行)・保存コメントを「1 回の配信」ごとに分ける純関数
  * 【この箱に入らないもの】IndexedDB / storage / DOM / chrome.*(行を読むのは broadcastSessionSummaryDb.js)
  * 【書けるstorageキー】なし
  * 【正本宣言】「ch… の行をどこで前の番組と切るか(間の長さ)」はこのファイルのみ
@@ -55,4 +55,31 @@ export function splitBroadcastSessionRows(rows, liveId) {
 export function latestBroadcastSessionRows(rows, liveId) {
   const sessions = splitBroadcastSessionRows(rows, liveId);
   return sessions.length ? sessions[sessions.length - 1] : [];
+}
+
+/**
+ * 書き出し(HTML レポート・マーケ)に使うコメントを、ch… は最新の番組の分だけにする。
+ * ch… の保存キーには毎週の番組のコメントが積まれる(chStorageLiveId.js の退避)ので、全部を使うと
+ * 「保存コメント数」・よく書いた人の順位・1 分あたりのコメント・コメント一覧に先週の番組が混ざる。
+ * 切り方は splitBroadcastSessionRows と同じ(capturedAt の間が BROADCAST_CH_SESSION_GAP_MS より空いたら前の番組)。
+ * - ch… 以外(lv… など)は受け取った配列をそのまま返す
+ * - capturedAt が読めない行は、どの番組の行か決められないので落とさない
+ * - 並びは受け取った順のまま。何も外さないときは受け取った配列をそのまま返す
+ * @template T 行の形は問わない(capturedAt だけ読む)
+ * @param {T[]} comments
+ * @param {unknown} liveId
+ * @returns {T[]}
+ */
+export function latestBroadcastSessionComments(comments, liveId) {
+  if (!Array.isArray(comments) || !String(liveId ?? '').trim().toLowerCase().startsWith('ch')) return comments;
+  const rows = /** @type {ReadonlyArray<{ capturedAt?: unknown }>} */ (/** @type {unknown} */ (comments));
+  const latest = latestBroadcastSessionRows(rows, liveId);
+  if (!latest.length) return comments;
+  const startMs = toEpochMs(latest[0].capturedAt);
+  const kept = comments.filter((_, i) => {
+    const c = rows[i];
+    const at = c && typeof c === 'object' ? toEpochMs(c.capturedAt) : 0;
+    return at <= 0 || at >= startMs;
+  });
+  return kept.length === comments.length ? comments : kept;
 }
