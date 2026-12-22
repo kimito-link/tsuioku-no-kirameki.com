@@ -36,7 +36,6 @@
       .appbar h1 { flex: 1; margin: 0; font-size: 1rem; text-align: center; }
       .appbar .spacer { min-width: 44px; }
       .appbar .btn { min-height: 44px; }
-      .btn[hidden] { display: none; }
       .live__info > .btn { display: flex; width: fit-content; min-height: 44px; margin-top: 8px; }
       .wrap { padding-top: 10px; }
       .app-note { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-soft); font-size: .8rem; color: var(--ink-sub); }
@@ -53,14 +52,41 @@
       .direct-icon { width: 24px; height: 24px; border-radius: 50%; vertical-align: middle; margin-right: 6px; object-fit: cover; }
       a.direct-name { text-decoration: none; }
       .direct-list li.direct-gift { background: rgb(255 196 0 / 14%); border-radius: 8px; padding: 6px 8px; }
+      /* 会場の中の数字の箱(app/live-app.js)。選んだ番組の数字・場の空気・公式の順位だけを、上から並べる。 */
+      .v-numbers {
+        container-type: inline-size;
+        .wrap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 8px; width: 100%; margin: 0; padding: 12px; }
+        .list, .live, .live__head, .stats { display: contents; }
+        :is(.refresh-row, .fab-refresh, .app-note, .platforms, .direct-comments, .live:not(.is-pinned), .shot, .live__info, .pulse-lane, .lanes, .ext-link) { display: none; }
+        .wrap > *, .live > :not(.live__head, .stats) { grid-column: 1 / -1; }
+        :is(.now, .stats > span:not(.stats-actions)) {
+          grid-column: span 2; min-width: 0; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px;
+          background: var(--card); color: var(--ink-sub); font-size: 11px; line-height: 1.5; text-align: center;
+        }
+        :is(.now, .stats > span:not(.stats-actions)) > b { display: block; font-size: 17px; }
+        .now { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+        .stats > span:nth-of-type(n + 3):not(.stats-actions) { grid-column: span 3; }
+        @container (width < 300px) {
+          :is(.now, .stats > span:not(.stats-actions)) { grid-column: span 3; }
+          .stats > span:nth-of-type(4):not(.stats-actions) { grid-column: 1 / -1; }
+        }
+        .rate { display: block; }
+        .air { order: 1; }
+        .air .nlsb-atm { margin: 0; font-size: 13px; }
+        .nlsb-topics__honest { display: none; } /* 「このPCの中だけ」は端末の画面では合わない */
+        :is(.movers, .cols, .ended-note) { order: 2; margin: 0; }
+        .cols { grid-template-columns: minmax(0, 1fr); }
+        .stats-actions { order: 3; }
+        .rank-top { order: 4; margin: 0; }
+      }
+      body:has(.v-numbers) .recent-card { z-index: 100000; }
     </style>
   </head>
   <body>
     <div class="appbar">
       <a class="back" href="/phone?change=1" aria-label="開始画面へ戻る">← 戻る</a>
-      <h1 id="pageTitle">いま配信中の応援ランキング</h1>
+      <h1>いま配信中の応援ランキング</h1>
       <span class="spacer" aria-hidden="true"></span>
-      <button type="button" class="btn btn--primary" id="toVenue" hidden>会場へ</button>
     </div>
     <div class="wrap">
       <header class="rank-top">

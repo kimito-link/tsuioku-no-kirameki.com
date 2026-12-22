@@ -381,7 +381,7 @@ function render(data) {
         + `この配信は${jstClock(l.endTime) ? ` ${esc(jstClock(l.endTime))} に` : ''}終わっています。下は最後の順位表よ。`
         + ' <a href="./">いま放送中のランキングを見る</a></div>'
       : '';
-    return `<section class="live${ended ? ' is-ended' : ''}" data-lv="${esc(l.liveId)}">`
+    return `<section class="live${ended ? ' is-ended' : ''}${l.liveId === PINNED_LV ? ' is-pinned' : ''}" data-lv="${esc(l.liveId)}">`
       + renderHead(l, i + 1, data.capturedAt, nowMs)
       // ★読む順(いちばん知りたいことを先に): 配信が何かが分かった直後に「いま誰が動いたか」。
       + (ended ? endedNote : moversHtml)

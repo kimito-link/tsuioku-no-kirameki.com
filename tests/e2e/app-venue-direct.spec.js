@@ -84,7 +84,26 @@ for (const [name, width, height] of SIZES) {
     await expect(venue.locator('.v-seat').first()).toBeVisible();
     await expect(venue.locator('.v-bubble').first()).toBeVisible();
     await expect(venue.locator('.v-gift.show')).toContainText('花火');
-    await expect(venue.locator('.nlsb-atm__thermo')).toBeVisible();
+    // 会場 = 順位・席・発言。数字・場の空気・公式の順位は、数字の箱に分ける(スマホは押すと出る・幅600px以上はいつも並ぶ)。
+    await expect(venue.locator('.v-head .nlsb-atm')).toHaveCount(0);
+    const numbers = venue.locator('.v-numbers');
+    const open = venue.getByRole('button', { name: width < 360 ? '数字' : '数字を見る' });
+    if (width < 600) {
+      await expect(numbers).toBeHidden();
+      await open.click();
+    } else {
+      await expect(open).toBeHidden();
+    }
+    await expect(numbers.locator('.nlsb-atm__thermo')).toHaveCount(1);
+    await expect(numbers.locator('.stats')).toContainText('1,234');
+    await expect(numbers.locator('.now')).toBeVisible();
+    await expect(numbers.locator('.cols')).toContainText('ギフトで支えた人');
+  
+    expect(await numbers.evaluate((x) => x.lastElementChild.scrollWidth <= x.clientWidth)).toBe(true);
+    if (width < 600) {
+      await venue.getByRole('button', { name: width < 360 ? '会場' : '閉じる', exact: true }).click();
+      await expect(numbers).toBeHidden();
+    }
     // 公式の順位(1,200pt・300pt)に、届いた花火(500pt)がその場で足される。
     await expect(venue.locator('[data-kind="gift"] li').first()).toContainText('ほしぞら');
     await expect(venue.locator('[data-kind="gift"] li').first()).toContainText('1,700pt');
@@ -112,16 +131,13 @@ for (const [name, width, height] of SIZES) {
     expect(fit.small).toBe(0);
     expect(fit.side).toBe(true);
     await page.screenshot({ path: info.outputPath(`venue-${width}.png`) });
-    if (width < 740 || height < 500) {
+    if (width < 600 || height < 640) {
       await venue.getByRole('button', { name: 'コメント', exact: true }).click();
       await expect(venue.locator('.v-feed')).toContainText('こんにちは');
     }
     await expect(venue.getByRole('link', { name: '映像を開く' })).toHaveAttribute('href', `https://live.nicovideo.jp/watch/${LV}`);
-    await venue.getByRole('button', { name: '数字と順位' }).click();
-    await expect(venue).toBeHidden();
-    await expect(page.getByRole('heading', { name: '数字と順位' })).toBeVisible();
-    await page.getByRole('button', { name: '会場へ' }).click();
-    await expect(venue).toBeVisible();
+    await venue.getByRole('button', { name: '開始画面へ戻る' }).click();
+    await expect(page.locator('#linkInput')).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
