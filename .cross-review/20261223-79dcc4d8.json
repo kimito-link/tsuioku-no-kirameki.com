@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "79dcc4d8a15e66e8fc3c9b1f8c479f8fd4cfc65a",
+  "base": "168cd8964a6a8c98f781014dd835147d77b4261e",
+  "at": "2026-12-23T14:35:48+00:00",
+  "fixedBy": "claude",
+  "what": "一言のある有料の行(一言つきのスーパーチャット・Cheer100 がんばれ・一言つきの Kicks)を、コメビュの一覧から外してギフトのカードの一言(paidRowMessage)だけにする。決まりは src/lib/youtube/ytGiftOnlyRow.js の isPaidRowMessageOnGiftCard、一覧の組み立てと読み上げの本文は src/lib/comeviewInstantRender.js に移した",
+  "why": "コメビュで同じ一言が本文の行とカードの一言の2か所に出て、読み上げも2回読んでいた(#1873 の報告)",
+  "focus": "カードが無いのに行を外す場合が無いか(isSupportEventRow とカードの作り方)、ニコ生の行・ふつうのコメントを外していないか、読み上げの本文が前と同じ文か、保存した行を書き換えないか",
+  "files": [
+    ".pending-changelog/paid-message-once-comeview.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/youtube/ytGiftOnlyRow.js",
+    "src/lib/youtube/ytPaidMessageOnceComeview.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

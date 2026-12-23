@@ -2,6 +2,8 @@
 import { comeviewUserKeyForRow } from './comeviewActions.js';
 import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isOldComment } from './commentBeforeOpen.js';
 import { giftThrowIdentityKey } from './giftEventStore.js';
+import { buildSupportActivityTimeline } from './supportActivityTimeline.js';
+import { isYtGiftOnlyCommentRow, isPaidRowWithoutMessage, isPaidRowMessageOnGiftCard } from './youtube/ytGiftOnlyRow.js';
 
 /** @param {unknown} value @param {number} max */
 function clippedText(value, max) {
@@ -289,4 +291,41 @@ export function isComeviewNearBottom(metrics, threshold = 80) {
   const limit =
     Number.isFinite(threshold) && threshold >= 0 ? Number(threshold) : 80;
   return Math.max(0, scrollHeight - clientHeight - scrollTop) <= limit;
+}
+
+/**
+ * コメビュの一覧: コメントとギフトのカードを古い順に1本にする(全部を通してから呼び出し側が末尾へ絞る)。
+ *   共有の builder の asc+limit は古い側から limit 件を返すので、limit は全件より小さくしない。
+ * @param {readonly any[]|unknown} comments
+ * @param {readonly any[]|unknown} gifts
+ * @param {number} minLimit
+ * @returns {import('./supportActivityTimeline.js').TimelineItem[]}
+ */
+export function buildComeviewTimeline(comments, gifts, minLimit) {
+  // 他サービスのギフトはコメントの行にも残るので、カードと重なるだけの行は外す(ニコ生の行には当たらない)
+  //   2026-12-05: 一言の無いスーパーチャット等(本文が空・金額あり)も、カードがあるので「（本文なし・No.N）」の行を出さない
+  //   2026-12-23: 本文が金額の言い直しだけ(チアだけの「100ビッツ」・Kicks の「〜を贈りました」)も同じ(ytGiftOnlyRow.js)
+  //   2026-12-23: 一言のある有料の行も外す。一言はカードに載る(paidRowMessage)ので、行と合わせて 2 回出し・2 回読んでいた
+  const commentList = (Array.isArray(comments) ? comments : []).filter(
+    (c) => !isYtGiftOnlyCommentRow(c) && !isPaidRowWithoutMessage(c) && !isPaidRowMessageOnGiftCard(c)
+  );
+  const giftList = Array.isArray(gifts) ? gifts : [];
+  return buildSupportActivityTimeline(commentList, giftList, {
+    order: 'asc',
+    limit: Math.max(minLimit, commentList.length + giftList.length)
+  });
+}
+
+/**
+ * コメビュの読み上げで声にする本文(名前は付けない)。ギフトは「ギフト、○○を贈りました。一言」、コメントは本文。
+ * @param {any} item 一覧の1件(TimelineItem)
+ * @returns {string}
+ */
+export function comeviewVoiceBodyOf(item) {
+  if (!item || typeof item !== 'object') return '';
+  if (item.kind !== 'gift') return String(item.text || '').trim();
+  const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';
+  // 2026-12-05: 一覧(応援タイムライン)のギフトは itemName / message に名前と一言を持つ(gift.name は無い)。
+  //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。
+  return `ギフト、${item.gift?.name || String(item.itemName || '').trim() || 'アイテム'}${count}贈りました。${item.gift?.message || String(item.message || '').trim()}`.trim();
 }
