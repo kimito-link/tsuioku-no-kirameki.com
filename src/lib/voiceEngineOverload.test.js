@@ -155,7 +155,7 @@ describe('★GPU の案内の実配線(2026-11-01 りんく「UIUX に入れて�
     const cv = fs.readFileSync('src/extension/comeview-entry.js', 'utf8');
     const html = fs.readFileSync('extension/comeview.html', 'utf8');
     expect(venue).toMatch(/onGpuTip:/);
-    expect(venue).toMatch(/voiceLag, voiceGpuTip/);
+    expect(venue).toMatch(/gpuTip: voiceGpuTip/);
     expect(html).toMatch(/id="cvVoiceGpuTip"/);
     expect(cv).toMatch(/decideVoiceGpuTip\(_voiceDiag, _voiceGpuCapable\)/);
   });
