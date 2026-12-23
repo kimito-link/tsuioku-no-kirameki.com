@@ -4,7 +4,7 @@
 import { testOffline as test, expect } from './fixtures.js';
 import { blankOutsidePages } from './personPages.js';
 import { avatarFallbackFaceForUrl } from '../../src/lib/avatarFallbackFromUrl.js';
-import { faceOnErrorAttr } from '../../src/lib/faceOnError.js';
+import { faceOnErrorAttr, faceOnErrorScriptHtml } from '../../src/lib/faceOnError.js';
 
 const LV = 'lv348877002';
 const FACE = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/123456.jpg';
@@ -26,9 +26,9 @@ test('コメビュの詳細とレポートの顔が、読めないときゆっ�
   await expect(face).toHaveAttribute('src', avatarFallbackFaceForUrl(FACE));
   await expect.poll(() => face.evaluate((i) => /** @type {HTMLImageElement} */ (i).naturalWidth)).toBeGreaterThan(0);
 
-  // 書き出したレポートは普通のファイルとして開かれる。onerror がブラウザで本当に動くことを見る
+  // 書き出したレポートは普通のファイルとして開かれる。head のスクリプトがブラウザで本当に動くことを見る
   const report = await context.newPage();
-  await report.setContent(`<img id="f" src="${FACE}" ${faceOnErrorAttr(FACE)}>`);
+  await report.setContent(`${faceOnErrorScriptHtml()}<img id="f" src="${FACE}" ${faceOnErrorAttr(FACE)}>`);
   await expect(report.locator('#f')).toHaveAttribute('src', avatarFallbackFaceForUrl(FACE));
   await expect.poll(() => report.locator('#f').evaluate((i) => /** @type {HTMLImageElement} */ (i).naturalWidth)).toBeGreaterThan(0);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });

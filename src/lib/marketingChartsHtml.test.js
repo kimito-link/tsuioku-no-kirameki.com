@@ -1050,7 +1050,7 @@ describe('buildMarketingDashboardHtml', () => {
     expect(html).toContain('class="mkt-rank-av"');
     expect(html).toContain('mkt-section--thumb-grid');
     expect(html).toContain('class="mkt-thumb-grid__avatar"');
-    expect(html).toMatch(/onerror="this\.onerror=null;this\.src='data:image\//);
+    expect(html).toMatch(/class="mkt-rank-av"[^>]* data-face-on-error>/);
     expect(html).not.toContain('usericon/defaults/blank.jpg');
   });
 
