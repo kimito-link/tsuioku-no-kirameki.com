@@ -2531,6 +2531,24 @@
 
       /* 0.1.2216: 更新した直後だけ出す「この版で変わったこと」。
          視聴ページへの埋め込みでは出さない（横の欄・ツールバーでは出す）。 */
+      .nl-recording-consent {
+        margin: 0 0 8px;
+        padding: 12px;
+        border: 2px solid #ff8fb1;
+        border-radius: 12px;
+        background: #fff;
+        color: #2b2b38;
+        font-size: 13px;
+        line-height: 1.7;
+
+        &[hidden] { display: none; }
+        h2 { margin: 0 0 4px; font-size: 15px; color: #d6336c; }
+        p { margin: 0 0 6px; }
+        div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        button { padding: 8px 18px; border: 0; border-radius: 999px; background: #d6336c; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        a { color: #0b6aa8; }
+      }
+
       .nl-whats-new-notice {
         display: flex;
         flex-wrap: wrap;
@@ -5071,6 +5089,7 @@
         border-radius: 5px;
         object-fit: contain;
         flex: 0 0 auto;
+        vertical-align: middle;
         background: color-mix(in srgb, var(--nl-bg-soft) 70%, #fff 30%);
       }
       .nl-gift-ledger-row__thumb--empty {
@@ -5131,6 +5150,78 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         min-width: 0;
+      }
+      /* 横の欄・スマホの幅では、横に動かさずに「誰が・何を・いくら」まで読めるよう1行4列に詰める。 */
+      .nl-north-star-lane__throws-panel .nl-gift-ledger-scroll {
+        container-type: inline-size;
+      }
+      @container (width < 580px) {
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table {
+          min-width: 0;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table tr {
+          display: grid;
+          grid-template: 'time item thumb name pt' auto 'time item thumb id pt' auto / 2.6rem minmax(0, 1fr) 24px minmax(0, 1.2fr) 3.6rem;
+          column-gap: 6px;
+          align-items: center;
+          padding: 4px 2px;
+          border-bottom: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th,
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td {
+          display: block;
+          width: auto;
+          padding: 0;
+          border-bottom: 0;
+          background: none;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(2) {
+          grid-area: time;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(3) {
+          grid-area: item;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(3) {
+          display: flex;
+          min-width: 0;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-itemcell span:last-child {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(4) {
+          grid-area: thumb;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:nth-child(5) {
+          grid-area: thumb / thumb / name / name;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(5) {
+          grid-area: name;
+          align-self: end;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(6) {
+          grid-area: id;
+          align-self: start;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(7) {
+          grid-area: pt;
+          width: auto;
+          text-align: right;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):is(:nth-child(1), :nth-child(8)),
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:is(:nth-child(4), :nth-child(6)) {
+          display: none;
+        }
+      }
+      @container (width < 290px) {
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(3) {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0;
+        }
       }
       @media (width <= 359px) {
         .nl-north-star-lane__gadget--summary {
@@ -11197,6 +11288,8 @@
           <button type="button" id="updateReadyLater">あとで</button>
         </div>
       </aside>
+      <!-- 記録の説明と同意(recordingConsentUi.js)。まだ同意していない人と、記録するものが増えたことを知らせる人にだけ出る -->
+      <section id="recordingConsent" class="nl-recording-consent" hidden></section>
       <!--
         v0.1.2216: 新しい版に更新したあと、一度だけ「この版で変わったこと」を出す。
         v0.1.2229: 中は「版番号＋一言」だけ。版番号と「詳しく」は紹介ページのその版を新しいタブで開く。

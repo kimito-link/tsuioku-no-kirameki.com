@@ -46,7 +46,7 @@ export function buildZeroPtSenderLabels(history) {
     out.set(name, {
       label,
       count: s.count,
-      title: `${name}: ${list}(金額が出ない応援のため pt は 0 として数えています)`,
+      title: `${name}: ${list}(金額が出ないか、円に直せない応援のため pt は 0 として数えています)`,
     });
   }
   return out;

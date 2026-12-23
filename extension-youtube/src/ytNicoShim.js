@@ -18,7 +18,6 @@ import { setNicoUidAvatarGuessEnabled } from '../../src/lib/supportGrowthTileSrc
 import { setPersonDisplayResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
 import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
-import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
@@ -29,7 +28,7 @@ import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey 
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytTrustedStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
-import { buildGiftThrowLedgerTableSectionHtml, buildGiftThrowLedgerTableRowHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
+import { buildGiftThrowLedgerTableSectionHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
@@ -37,6 +36,7 @@ import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platformOfHostname, STREAM_PLATFORMS, placeholderStreamKeyForChannel, isPlaceholderStreamKey, streamKeysShareChannel, preferLiveStreamKey } from '../../src/lib/platform/streamPlatform.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { videoCardKey } from '../../src/lib/videoWatch/videoCardMarketingSource.js';
 import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/videoComeviewRoute.js';
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { platformOfRecordKey } from '../../src/lib/platform/recordKeyPlatform.js';
@@ -412,7 +412,11 @@ export function ytKeyForNumericUid(uid) {
 export function ytChannelUrlForNumericUid(uid) {
   const key = ytKeyForNumericUid(uid).replace(/^topfan:/, '');
   const pp = platformOfPersonKey(key);
-  if (pp) return pp.channelUrl(key.startsWith(`${pp.personHead}@`) ? key.slice(4) : loginByPersonKey.get(key) || '');
+  if (pp) {
+    const id = key.slice(pp.personHead.length);
+    const login = id.startsWith('@') ? id.slice(1) : loginByPersonKey.get(key) || '';
+    return pp.personUrl ? pp.personUrl(login, id) : pp.channelUrl(login);
+  }
   if (/^UC[A-Za-z0-9_-]{22}$/.test(key)) return `https://www.youtube.com/channel/${key}`;
   const h = key.startsWith('handle:@') ? key.slice('handle:@'.length) : '';
   // YouTube の @ハンドルは日本語などの文字も使える(例 @ぶらっくしろっぷ)。英数字だけを通していたので、
@@ -1538,6 +1542,7 @@ setYtLvMetaResolver((lv) => {
   return {
     platform: plat?.id || 'youtube',
     channelId: String(sum?.broadcasterChannelId || ''),
+    key,
   };
 });
 // 「ギフト貢献度」の欄に入れたのが YouTube のトップファン(XP)か、スパチャの合計の順位(pt)か。言葉の直しを切り替える。
@@ -1692,6 +1697,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     const list =
       keys == null ? null : Array.isArray(keys) ? keys.map(String) : typeof keys === 'string' ? [keys] : Object.keys(keys);
     const bag = /** @type {Record<string, any>} */ (await realGet(keys));
+    // 動画のカードだけがある動画・録画(ライブとして記録していない)も、疑似 lv から元のページへ戻せるようにする
+    for (const k of VIDEO_WATCH_CARD_KEYS) {
+      const key = bag?.[k]?.card?.platform === 'niconico' ? '' : videoCardKey(bag?.[k]);
+      if (key) pseudoLvForVideoId(key);
+    }
     if ((!list || list.includes(KEY_YT_SUMMARIES)) && knownSummaries && Object.keys(knownSummaries).length) {
       bag[KEY_YT_SUMMARIES] = knownSummaries;
     }
@@ -2939,9 +2949,10 @@ function ytTrimMarketingDoc(doc) {
     for (const li of items.slice(KEEP)) li.remove();
     const more = doc.createElement('li');
     more.className = 'mkt-gm-gift';
-    more.textContent = `ほか ${items.length - KEEP} 件（全部はギフト投げ履歴の表にあります）`;
+    more.textContent = `ほか ${items.length - KEEP} 件（全部は履歴の表にあります）`;
     ul.appendChild(more);
   });
+  if (ledger) ytMarkEmptyGiftThumbs(ledger);
 }
 
 /** @param {string} html */
@@ -2953,8 +2964,6 @@ function ytFixHtmlString(html) {
     const OFF = 'data-ytoff-on';
     const parked = html.replace(/(\s)on([a-z]+=)/gi, `$1${OFF}$2`);
     const doc = new DOMParser().parseFromString(parked, 'text/html');
-    // 投げ一覧の作り直しは疑似ID入りの行を足すので、YouTube への直し(fixSubtree)より先に
-    ytRebuildMarketingLedger(doc);
     fixSubtree(doc.documentElement);
     if (doc.getElementById('mkt-kpi')) ytTrimMarketingDoc(doc);
     // 全文検索の索引(data-search)にも疑似 lv・数字ID が入っているので、同じく YouTube に戻す
@@ -3026,8 +3035,17 @@ function ytFaceOrLetter(url, name) {
 let zeroPtGifts = [];
 /** @type {any[]} */
 let allThrowHistory = [];
+/** 絵の無いギフトは空の四角ではなく印を入れる(メンバー加入は★・スパチャは¥・ステッカーは✦・ほかは🎁) @param {ParentNode} root */
+function ytMarkEmptyGiftThumbs(root) {
+  root.querySelectorAll('.nl-gift-ledger-row__thumb--empty, .mkt-gift-ledger-row__thumb--empty').forEach((box) => {
+    const name = String(box.parentElement?.textContent || '');
+    box.textContent = /メンバー/.test(name) ? '★' : /スーパーチャット/.test(name) ? '¥' : /ステッカー/.test(name) ? '✦' : '🎁';
+    box.style.cssText += ';display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;border-radius:6px;background:#e8f4ff;color:#2b7bd6';
+  });
+}
+
 /**
- * 投げ一覧の表を YouTube 向けに整える(パネルとマーケHTMLで共通)。
+ * 投げ一覧の表を YouTube 向けに整える。
  * @param {ParentNode} root
  */
 function ytDecorateLedger(root) {
@@ -3043,70 +3061,9 @@ function ytDecorateLedger(root) {
       n.nodeValue = String(n.nodeValue || '').replace(/（[^（）]*）\s*$/, '');
     }
   });
-  // 絵の無いギフトは空の四角ではなく印を入れる(メンバー加入は★・スパチャは¥・ステッカーは✦・ほかは🎁)
-  next.querySelectorAll('.nl-gift-ledger-row__thumb--empty, .mkt-gift-ledger-row__thumb--empty').forEach((box) => {
-    const name = String(box.parentElement?.textContent || '');
-    box.textContent = /メンバー/.test(name) ? '★' : /スーパーチャット/.test(name) ? '¥' : /ステッカー/.test(name) ? '✦' : '🎁';
-    box.style.cssText += ';display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;border-radius:6px;background:#e8f4ff;color:#2b7bd6';
-  });
+  ytMarkEmptyGiftThumbs(next);
   // 絵の読み込みに失敗したら消す(拡張の画面ではインラインの onerror が使えない)
   next.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove(), { once: true }));
-}
-
-/**
- * マーケHTMLの「投げ一覧」は pt の無い行を落とす(ニコ生のギフトは必ず pt があるため)。
- * YouTube はメンバー加入・ギフトに金額が無いので、パネルと同じくニコ生の表の部品で全件の行に作り直す。
- * 共有用に伏せる出力のときは触らない(伏せていない名前を足さないため)。
- * @param {Document} doc
- */
-function ytRebuildMarketingLedger(doc) {
-  const section = doc.getElementById('mkt-gift-ledger');
-  if (!section || !allThrowHistory.length) return;
-  if (String(doc.body?.textContent || '').includes('共有向けに表示名を伏せた出力')) return;
-  const rows = allThrowHistory.slice(0, 200).map((h) => ({
-    timeLabel: String(h.time || '—'),
-    itemName: String(h.itemName || 'ギフト'),
-    points: Number(h.points) > 0 ? Math.trunc(Number(h.points)) : NaN,
-    thumbnailUrl: String(h.thumbnailUrl || ''),
-    userId: String(h.userId || ''),
-    senderLabel: String(h.senderName || ''),
-    senderAvatarUrl: String(h.senderAvatarUrl || ''),
-    source: screenPlatform()?.id || 'youtube',
-  }));
-  const html = rows
-    .map((r, i) => buildGiftThrowLedgerTableRowHtml(r, i))
-    .join('')
-    .replace(/nl-gift-ledger-sender/g, 'mkt-gift-sender')
-    .replace(/nl-gift-ledger-evidence/g, 'mkt-gift-evidence')
-    .replace(/nl-gift-ledger-thumb/g, 'mkt-gift-thumb')
-    .replace(/nl-gift-ledger-mono/g, 'mkt-mono')
-    .replace(/nl-gift-ledger-/g, 'mkt-gift-ledger-')
-    .replace(/\bnl-num\b/g, 'mkt-num')
-    .replace(/nl-user-thumb-link/g, 'mkt-user-thumb-link');
-  let table = section.querySelector('table.mkt-gift-ledger-table');
-  if (!table) {
-    const head = doc.createElement('h3');
-    head.className = 'mkt-subhead';
-    head.textContent = '投げ一覧（新しい順）';
-    const wrap = doc.createElement('div');
-    wrap.className = 'mkt-table-scroll';
-    const pointHead = marketingViewFor(screenPlatform()?.id || 'youtube')?.pointColumn || 'pt';
-    wrap.innerHTML = `<table class="mkt-rank mkt-gift-ledger-table"><thead><tr><th>#</th><th>時刻</th><th>アイテム</th><th>サムネ</th><th>アカウント</th><th>ID</th><th>${pointHead}</th><th>出典</th></tr></thead><tbody></tbody></table>`;
-    section.append(head, wrap);
-    table = wrap.querySelector('table');
-  }
-  const tbody = table?.querySelector('tbody');
-  if (!tbody) return;
-  tbody.innerHTML = html;
-  const note = table.closest('.mkt-table-scroll')?.previousElementSibling;
-  if (note && note.classList.contains('mkt-note') && /表示は新しい順に/.test(String(note.textContent))) note.remove();
-  if (allThrowHistory.length > rows.length) {
-    const p = doc.createElement('p');
-    p.className = 'mkt-note';
-    p.textContent = `表示は新しい順に ${rows.length} 件まで（全 ${allThrowHistory.length} 件）。`;
-    table.closest('.mkt-table-scroll')?.before(p);
-  }
-  ytDecorateLedger(tbody);
 }
 
 /**

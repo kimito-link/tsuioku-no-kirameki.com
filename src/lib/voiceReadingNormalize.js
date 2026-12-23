@@ -9,6 +9,8 @@
 //
 // 方針: 確実に「笑い/拍手/連打」と言える形だけを直す。読める文字が無いコメントは '' にする(呼び出し側が読まずに飛ばす)。英単語(wow・www.〜)や金額・数(8888円)には触らない。
 
+import { speakForeignCurrencyAmounts } from './voiceForeignAmount.js';
+
 /** 同じ文字がこれより多く続いたら、ここまでに縮める。 */
 export const VOICE_REPEAT_KEEP = 4;
 
@@ -162,7 +164,7 @@ const BARE_URL_RE = /(?<![A-Za-z0-9@.])[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com
  * @param {string} s
  */
 export function normalizeVoiceSlang(s) {
-  return String(s ?? '')
+  const out = String(s ?? '')
     .replace(SLANG_RE, (m) => SLANG_MAP.get(m.toLowerCase()) ?? m)
     // 「(笑)」「それな笑」の笑い(「ワライ」と読まれる)→ 他の笑いと同じ「わら」。「爆笑」「笑顔」は変えない。
     .replace(/[(（]笑[)）]/g, 'わら')
@@ -178,6 +180,8 @@ export function normalizeVoiceSlang(s) {
     .replace(/(?<![0-9.])([0-9]+)h(?![A-Za-z])/g, '$1時間')
     // 2026-12-14 #1337: 「¥¥500」のように円の印が重なっても1つにまとめる(前: 2回目で「500円円」になった)。
     .replace(/[¥￥][\s¥￥]*([0-9][0-9,]*)/g, '$1円');
+  // 2026-12-23: 円以外の金額(一言の無いスーパーチャットの「$5.00」「€2,00」「₩10,000」)も「5ドル」「2ユーロ」と読む(voiceForeignAmount.js)。
+  return speakForeignCurrencyAmounts(out);
 }
 
 /** スマホの読み上げ(live-view-native-voice.js)と同じ言い方: 3つ以上は「わらわら」・1〜2つは「わら」。 */

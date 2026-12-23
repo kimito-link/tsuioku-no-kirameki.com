@@ -11,7 +11,10 @@ import { shouldShowConcurrentEstimate } from './popupConcurrentEstimateGate.js';
 import { summarizeRecordedCommenters } from './liveCommenterStats.js';
 import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
 import { giftUsersKeysWithArchive, readFullStoredGiftUsersFromBag } from './giftUsersArchive.js';
+import { giftEventsKeysWithArchive } from './giftEventsArchive.js';
 import { readStorageBagWithRetry } from './userCommentProfileCache.js';
+import { latestBroadcastSessionRows } from './broadcastSessionRows.js';
+import { toEpochMs } from './timeAuthority.js';
 
 const FLUSH_MIN_INTERVAL_MS = 60_000;
 
@@ -196,6 +199,39 @@ export function peakConcurrentEstimateFromSnapshot(snapshot) {
 }
 
 /**
+ * ch… の今の番組でアイテムを投げた人の数(送り主一覧の人のうち、今の番組の中で投げた人だけ)。
+ *   送り主一覧(nls_gift_users_<id>)は 1 人 1 行で、時刻は【最初に投げた時】のまま変わらない(mergeGiftUsers)。
+ *   ch… のキーには毎週の番組の送り主が積まれるので、一覧の人数をそのまま数えると先週の人が入る。
+ *   一覧の時刻だけで切ると、先週も投げた人が今週また投げても数えられない。
+ *   そこで「一覧の時刻が番組の始まり以後」か「個別ギフト(nls_gift_events_<id>)に番組の始まり以後に届いた 1 件がある」人を数える。
+ *   個別ギフトにだけいる人は数えない(一覧に無い人を足すと lv… の数え方とずれる)。
+ * @param {readonly unknown[]} users 送り主一覧(置き場と合わせて全部)
+ * @param {readonly unknown[]} events 個別ギフト(置き場と合わせて・届いた時刻 capturedAt のまま)
+ * @param {number} programStartMs 今の番組の始まり(コメントの切り方と同じ・broadcastSessionRows.js)
+ * @returns {number}
+ */
+export function countProgramGiftUsers(users, events, programStartMs) {
+  /** @type {Set<string>} */
+  const inProgram = new Set();
+  for (const ev of Array.isArray(events) ? events : []) {
+    const e = /** @type {{ userId?: unknown, nickname?: unknown, capturedAt?: unknown }} */ (ev || {});
+    if (toEpochMs(e.capturedAt) < programStartMs) continue;
+    const uid = String(e.userId ?? '').trim();
+    const nick = String(e.nickname ?? '').trim();
+    const key = uid || (nick ? `__anon_${nick}` : '');
+    if (key) inProgram.add(key);
+  }
+  let n = 0;
+  for (const u of Array.isArray(users) ? users : []) {
+    const row = /** @type {{ userId?: unknown, capturedAt?: unknown }} */ (u || {});
+    const key = String(row.userId ?? '').trim();
+    if (!key) continue;
+    if (toEpochMs(row.capturedAt) >= programStartMs || inProgram.has(key)) n += 1;
+  }
+  return n;
+}
+
+/**
  * @param {{
  *   liveId: string,
  *   watchUrl: string,
@@ -218,20 +254,33 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
   lastFlushAt = now;
 
   const comments = Array.isArray(input.comments) ? input.comments : [];
+  // ch… の保存キーには前の番組のコメントも積まれている(chStorageLiveId.js の退避)。既知の投稿者は今の番組のコメントだけで数える
+  //   (先週の人を今週の応援者数に入れない・切り方は broadcastSessionRows.js)。保存件数は、読む側が前の番組までの件数を引くので全部のまま。
+  const programComments = lid.startsWith('ch')
+    ? latestBroadcastSessionRows(/** @type {ReadonlyArray<{ capturedAt?: unknown }>} */ (comments), lid)
+    : comments;
   // 配信者本人は「既知の投稿者」(メディアキットの応援者数の元)に数えない。保存件数は今までどおり全部。
-  const st = summarizeRecordedCommenters(comments, {
+  const st = summarizeRecordedCommenters(programComments, {
     broadcasterUserId: aggregationBroadcasterUserId(input.snapshot)
   });
 
+  // ch… は送り主も今の番組の人だけ数える(切れ目は上のコメントと同じ)。lv… は 0 = 一覧の全員(今までどおり)。
+  const programStartMs = lid.startsWith('ch') && programComments.length
+    ? toEpochMs(/** @type {{ capturedAt?: unknown }} */ (programComments[0]).capturedAt)
+    : 0;
   let giftUserCount = 0;
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
       // 2,000 人からあふれた古い人の置き場(nls_giftusr_old_<lv>)と合わせて数える
+      const eventKeys = programStartMs > 0 ? giftEventsKeysWithArchive(lid) : [];
       const bag = await readStorageBagWithRetry(
-        async () => await chrome.storage.local.get(giftUsersKeysWithArchive(lid)),
+        async () => await chrome.storage.local.get([...giftUsersKeysWithArchive(lid), ...eventKeys]),
         { attempts: 4, delaysMs: [0, 50, 120, 280] }
       );
-      giftUserCount = readFullStoredGiftUsersFromBag(bag, lid).length;
+      const users = readFullStoredGiftUsersFromBag(bag, lid);
+      giftUserCount = programStartMs > 0
+        ? countProgramGiftUsers(users, eventKeys.flatMap((k) => (Array.isArray(bag?.[k]) ? bag[k] : [])), programStartMs)
+        : users.length;
     }
   } catch (err) {
     console.warn(
@@ -269,6 +318,7 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
     watchUrl: String(input.watchUrl || '').trim(),
     recording: Boolean(input.recording),
     commentStorageCount: comments.length,
+    viewerCommentCount: st.totalComments,
     uniqueKnownCommenters: st.uniqueKnownUserIds,
     giftUserCount,
     peakConcurrentEstimate: peakConcurrentEstimateFromSnapshot(snap),

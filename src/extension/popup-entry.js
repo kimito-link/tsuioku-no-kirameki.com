@@ -137,7 +137,7 @@ import { kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import {
   giftHistoryThrowsStorageKey,
   buildKokenGiftPersistPayload,
-  resolveKokenGiftHistoryTarget } from '../lib/kokenGiftHistoryApi.js';
+  resolveKokenGiftHistoryTarget, withTrustedGiftItemCounts } from '../lib/kokenGiftHistoryApi.js';
 import {
   shouldDeferCelebrationsUntilHeavySettled,
   shouldReprimeCommentMilestones } from '../lib/watchPopupCelebrationGuard.js';
@@ -487,6 +487,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
+import { mountRecordingConsent } from './recordingConsentUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { wireUpdateReadyNotice } from './updateReadyNoticeUi.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -504,6 +505,7 @@ import {
   normalizeCommentText, faceForCommentRow
 } from '../lib/commentRecord.js';
 import { tailStorageKey } from '../lib/commentTailBuffer.js';
+import { extendRowsWithNewerChunks } from '../lib/commentChunkTopUp.js';
 import {
   summaryStorageKey,
   isCommentSummary
@@ -540,7 +542,7 @@ import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgram
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
-import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
+import { correctBeginBasedVposRowsForSnapshot, vposBaseMsFromSnapshot } from '../lib/vposBase.js';
 import { canReuseDisplayEntriesMemo, displayEntriesMemoKey } from '../lib/displayEntriesMemo.js';
 import {
   EXPORT_COMMENT_READ_TIMEOUT_MS,
@@ -811,7 +813,7 @@ import {
   mergeLanePulseMaps,
   pulseRowsFromKokenRows
 } from '../lib/laneTileStats.js';
-import { laneHeatFromRows, LANE_HEAT_WINDOW_MS } from '../lib/laneHeatTracker.js';
+import { countedThroughOfRows, laneHeatFromRows, LANE_HEAT_WINDOW_MS } from '../lib/laneHeatTracker.js';
 import { countStalePulses, createLanePulseProbe, recordLanePulseObserve, snapshotLanePulseProbe } from '../lib/lanePulseProbe.js';
 import { createCommentRateTrack, formatCommentRate } from '../lib/officialCommentRate.js';
 import { createGiftPulseRegistry } from '../lib/liveGiftPulse.js';
@@ -4187,7 +4189,7 @@ async function renderGiftSubAppHistoryPanel(liveId) {
     const bag = await chrome.storage.local.get(key);
     const v = bag?.[key];
     if (v && typeof v === 'object' && !Array.isArray(v)) {
-      payload = /** @type {any} */ (v);
+      payload = withTrustedGiftItemCounts(/** @type {any} */ (v));
     }
   } catch {
     mount.textContent = '読み込みに失敗しました。';
@@ -6413,7 +6415,9 @@ function withLaneTileStats(buckets) {
     //   2026-12-07: 旧版は累計件数の増分で数えていたため、過去ログの読み足しや部分的な記録から戻るたびに全員に +N件 が付いた。
     //   行の時刻で数えるので、暫定か確定かを見分ける必要もない。鏡 publish は sig 判定より前なので裏タブでも会場へ届く。
     const heatNow = Date.now();
-    const heat = laneHeatFromRows(STORY_SOURCE_STATE.storageRowsForCurrentLive, heatNow);
+    const heat = laneHeatFromRows(STORY_SOURCE_STATE.storageRowsForCurrentLive, heatNow, {
+      vposBaseMs: vposBaseMsFromSnapshot(watchMetaCache.snapshot, STORY_SOURCE_STATE.liveId)
+    });
     // 2026-12-07 札の自己検査: 札が付いた人がいるときだけ、集計が持つ最新の発言時刻と突き合わせる(数えるだけ)
     const laneAggs = Array.isArray(STORY_SOURCE_STATE.laneAggregates) ? STORY_SOURCE_STATE.laneAggregates : [];
     if (heat.size > 0) {
@@ -6732,7 +6736,8 @@ function renderStoryUserLane() {
     domSelf: _laneDomSelfLast,
     pickedLength: picked.length + buckets.gift.length + buckets.ad.length,
     // ★v0.1.1232: 名簿復活者を含む総数。③は cap 48 で切るため差分は鏡フッターが宣言する。
-    totalCandidates: rosteredCandidates.length
+    totalCandidates: rosteredCandidates.length,
+    countedThrough: countedThroughOfRows(STORY_SOURCE_STATE.storageRowsForCurrentLive) // 件数と同じ行から取る(あとで書く分も、このときの値のまま)
   });
   if (laneSig === storyUserLaneLastRenderSig) {
     // 自己診断: 内容に変化なし＝再 paint しないが、DOM は前回の描画済み状態（=完了扱い・現 DOM 件数を記録）。
@@ -7413,7 +7418,7 @@ const _laneMirrorWriteGate = createLaneMirrorWriteGate({ changeFloorMs: 8000 });
 const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLaneMirror(input) });
 /** @type {any} */ (globalThis).__laneMirrorPaceDiag = _laneMirrorPacer.diag;
 /** @param {{ liveId: string, buckets: Record<string, unknown[]>, domSelf: unknown,
- *   pickedLength: number, totalCandidates: number }} input */
+ *   pickedLength: number, totalCandidates: number, countedThrough?: import('../lib/laneHeatTracker.js').CountedThrough }} input */
 function publishLaneMirror(input) {
   if (INLINE_PASSIVE) return; // 受動ビュー: 鏡を上書きしない
   const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } try{noteWarmPaint()}catch{/* */} // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
@@ -8475,7 +8480,7 @@ async function resolveCommentsForHtmlExport(liveId) {
   });
   const memLive = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
   const memEntries = Array.isArray(STORY_SOURCE_STATE.entries) ? STORY_SOURCE_STATE.entries : [];
-  return /** @type {PopupCommentEntry[]} */ (pickCommentsForExport(full, memEntries, memLive === lid));
+  return /** @type {PopupCommentEntry[]} */ (pickCommentsForExport(full, memEntries, memLive === lid, lid)); // ch… は最新の番組だけ
 }
 
 async function readAllCommentsForLive(lv) {
@@ -10011,7 +10016,9 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   //   公式チップは snapshot を lib 内の digest に通して確定格納。会場には無関係=popup と status だけ。
   try {
     publishStatCardsMirror({
-      liveId: String(/** @type {{ liveId?: unknown }} */ (snapshot)?.liveId || ''),
+      // チャンネル放送(watch/ch…)の snapshot は ch… なので、ほかの鏡と同じ読む ID(今の番組の lv…)にそろえる。
+      //   ID が違うと「別の配信に替わった」扱いになり、まだ書いていない投げ一覧や室温の鏡が捨てられる(#1311)。
+      liveId: popupChReadIdFor(/** @type {{ liveId?: unknown }} */ (snapshot)?.liveId),
       recordsText: String($('liveStatComments')?.textContent || ''),
       recordsIsPlaceholder: Boolean(
         $('liveStatComments')?.classList?.contains('is-placeholder')
@@ -12674,7 +12681,8 @@ function paintNorthStarGiftThrowsPanel(html) {
 function collapseNorthStarGiftHistoryLaneForPassive() {
   try {
     const body = document.getElementById('northStarLaneBody-giftHistory');
-    if (body instanceof HTMLElement) {
+    // 応援ライブビュー(WEB)が届いたデータで描いた後は畳まない(描き直すたびに消えたり出たりするため)。
+    if (body instanceof HTMLElement && body.dataset.laneState !== 'ok') {
       hideAndClearNorthStarEventLane('giftHistory', body);
     }
   } catch {
@@ -12892,6 +12900,8 @@ function syncGiftHistoryHeaderProgramPt(value) {
   if (!el) return;
   const numEl = el.querySelector('.nl-north-star-lane__program-pt-num');
   const hasValue = typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  // 応援ライブビュー(WEB)では番組の数字を持たない。鏡から書いた公式累計(app/live-view.js)を「—」へ戻さない。
+  if (INLINE_PASSIVE && !hasValue) return;
   if (numEl) {
     setTextIfChanged(numEl, hasValue ? value.toLocaleString('en-US') : '—'); // v0.1.2308: 同じなら書かない
   }
@@ -14687,10 +14697,10 @@ async function resizePopupWindowForState(input) {
         // 1 frame 待って CSS の hide / cap 解除が反映されたあとに測る
         await new Promise((r) => requestAnimationFrame(() => r(undefined)));
         const primary = document.getElementById('nlPopupPrimary');
-        const measured =
-          (primary && Number.isFinite(primary.scrollHeight)
-            ? primary.scrollHeight
-            : 0) || 0;
+        // 上のボタン列やお知らせ(primary の上にあるもの)の高さも足す。足さないと、その分だけ下が切れる
+        const measured = primary
+          ? primary.scrollHeight + Math.max(0, Math.round(primary.getBoundingClientRect().top))
+          : 0;
         if (measured > 0) {
           viewportHint = {
             contentHeightPx: measured,
@@ -15688,11 +15698,15 @@ async function refresh() {
         .catch(() => /** @type {unknown[]|null} */ (null))
         .finally(() => { watchMetaCache.heavyReadActive = false; });
     });
+  // チャンクの記録も、使い回す全件に無い新しい行だけ読み足す(lib/commentChunkTopUp.js)
+  const topUpFromChunks = (/** @type {unknown[]|null} */ rows) =>
+    extendRowsWithNewerChunks(lv, rows, currentChunkTotal, (keys) =>
+      readStorageBagWithRetry(() => chrome.storage.local.get(keys), { attempts: 2, delaysMs: [0, 120], perAttemptTimeoutMs: 1500 }));
   const heavyDataPromise = INLINE_PASSIVE
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
     : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
-    ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr)))
-    : sessionCachePromise.then((sessArr) => rowsFromSessionCommentCacheHit({ sessionRows: sessArr, idbMode, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id), readAll: readHeavyFromStoreGuarded })); // 写しより新しい行も足す(lib/commentDb.js)
+    ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : topUpFromChunks(/** @type {unknown[]} */ (cachedHeavy.arr)))
+    : sessionCachePromise.then((sessArr) => rowsFromSessionCommentCacheHit({ sessionRows: sessArr, idbMode, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id), readAll: readHeavyFromStoreGuarded })).then((rows) => (idbMode ? rows : topUpFromChunks(rows))); // 写しより新しい行も足す(lib/commentDb.js)
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の
   //   early-return とは独立に、heavy 配列が取れた時点で必ず1回 persist する(描画経路に
@@ -21346,6 +21360,7 @@ async function initPopup() {
     }
   }
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void wireUpdateReadyNotice().catch(() => {});
+  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void mountRecordingConsent($('recordingConsent'), { onAgreed: safeRefresh }).catch(() => {});
   void wireWhatsNewNotice({ document, surfaceFlags: { embedWatch: INLINE_EMBED_WATCH, embedLiveView: INLINE_EMBED_LIVEVIEW, passive: INLINE_PASSIVE } }).catch(() => {});
 
   loadPopupFrameSettings((id) => $(id), document)

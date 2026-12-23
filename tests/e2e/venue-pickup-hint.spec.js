@@ -1,6 +1,7 @@
 /**
  * 狭い窓で、PICK UP の「ドラッグで移動」の案内が会場の人の顔に重ならないこと(2026-12-22 りんく)。
- * 映像が下にずれて PICK UP が応援者トップにかかる形を作り、いつもの位置(吹き出しの上)なら重なることも確かめる。
+ * 自動の置き場所は会場の箱を避ける(venue-pickup-clear-of-seats.spec.js)。ここでは PICK UP をつかんで応援者トップの段に置き、
+ * 案内をいつもの位置(吹き出しの上)に出すと重なる形にして確かめる。
  */
 import { test, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
@@ -8,6 +9,7 @@ import { openInlineVenue } from './venueProbe.js';
 import { findVenueOverlaps } from '../../src/lib/venueFit.js';
 
 const LV = 'lv888888888';
+const POS_KEY = 'nls_venue_pickup_pos_v1';
 const SIZES = [[480, 800], [580, 1100], [702, 783], [885, 783]];
 
 function seed(now) {
@@ -34,6 +36,18 @@ const placeVideo = (page, top) => page.evaluate((y) => {
   Object.assign(v.style, { position: 'fixed', left: '0', top: `${y}px`, width: '100vw', height: '270px' });
   window.dispatchEvent(new Event('resize'));
 }, top);
+
+/** PICK UP をつかんで、上端が top に来るまで縦に動かす */
+async function dragPickupTo(page, top) {
+  const pickup = await page.locator('.nlsb-pickup').boundingBox();
+  const badge = await page.locator('.nlsb-pickup__badge').boundingBox();
+  const x = badge.x + badge.width / 2;
+  const y = badge.y + badge.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + top - pickup.y, { steps: 10 });
+  await page.mouse.up();
+}
 
 /** 触れて案内を出し、案内・吹き出し・見えている人の四角を読む */
 async function hoverAndRead(page) {
@@ -78,6 +92,7 @@ test('狭い窓でも、PICK UP の「ドラッグで移動」の案内は顔に
   for (const [width, height] of SIZES) {
     const at = `${width}x${height}`;
     await page.setViewportSize({ width, height });
+    await sw.evaluate((k) => chrome.storage.local.remove(k), POS_KEY); // 前の大きさで動かした位置を持ち越さない
     await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
     await openInlineVenue(page);
     await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
@@ -92,11 +107,11 @@ test('狭い窓でも、PICK UP の「ドラッグで移動」の案内は顔に
     expect(covered(usual.hint, usual), `${at} いつもの位置`).toEqual([]);
 
     const row = await page.locator('.nlsb-topbar').boundingBox();
-    await placeVideo(page, Math.round(row.y + row.height - 18));
+    await dragPickupTo(page, Math.round(row.y + row.height - 10));
     const low = await hoverAndRead(page);
     const above = { ...low.hint, y: low.pickup.y - 28 };
-    console.log(`[pickup-hint] ${at} 応援者トップにかかる位置`, JSON.stringify({ hint: low.hint, pickup: low.pickup, shown: low.shown, above: covered(above, low) }));
+    console.log(`[pickup-hint] ${at} 応援者トップの段に動かした位置`, JSON.stringify({ hint: low.hint, pickup: low.pickup, shown: low.shown, above: covered(above, low) }));
     expect(covered(above, low), `${at} 上に出すと顔に重なる形になっていない`).not.toEqual([]);
-    if (low.shown) expect(covered(low.hint, low), `${at} 応援者トップにかかる位置`).toEqual([]);
+    if (low.shown) expect(covered(low.hint, low), `${at} 応援者トップの段に動かした位置`).toEqual([]);
   }
 });

@@ -302,8 +302,10 @@ export async function readChunkedComments(liveId, mainKey, getMany) {
     // ★v0.1.1013 追加ガード: 全チャンクが配列で読めても、合計件数がインデックスの total に満たないなら
     //   (古い空配列/未 flush で件数が欠ける)部分読みとみなす=dedup seed を信用させない(二重計上の温床)。
     //   実機 lv350861390 で 40秒 記録+1765 の二重再発=本家+36 と桁違い=ほぼ全件再記録=不完全 seed の疑い。
+    //   total は印付きの通信の行(ndgrUpgrade)を数えないので、読めた件数も countRecordRows で同じ数え方にする
+    //   (rows.length だと印付きの行のぶん嵩上げされ、空のチャンクがあっても完全と取り違える)。
     const expectedTotal = Math.max(0, Math.floor(Number(/** @type {any} */ (index).total) || 0));
-    if (complete && expectedTotal > 0 && rows.length < expectedTotal) complete = false;
+    if (complete && expectedTotal > 0 && countRecordRows(rows) < expectedTotal) complete = false;
     return { rows: foldNdgrUpgradeRows(rows).rows, fromChunks: true, index: /** @type {object} */ (index), complete };
   }
   const mainBag = await getMany([mainKey]);

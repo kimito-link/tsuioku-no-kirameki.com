@@ -6,6 +6,7 @@
  * 時刻分析は capturedAt を持つライブ受信イベントを優先し、無ければ giftUsers の
  * 検知時刻を近似値として使う。
  */
+import { giftAmountText } from './platform/marketingPlatformPlan.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 
 /**
@@ -313,10 +314,11 @@ function classifySenderType(p) {
 
 /**
  * @param {GiftMomentumSenderRow} row
+ * @param {{ pointUnit?: string } | null} [view]
  */
-function senderEvidence(row) {
+function senderEvidence(row, view) {
   const bits = [];
-  if (row.totalPoints > 0) bits.push(`${formatCompactNumber(row.totalPoints)}pt`);
+  if (row.totalPoints > 0) bits.push(giftAmountText(row.totalPoints, view));
   if (row.throwCount > 0) bits.push(`${row.throwCount}投げ`);
   bits.push(`コメント${row.commentCount}件`);
   if (row.rank != null) bits.push(`貢献度${row.rank}位`);
@@ -335,7 +337,7 @@ function senderEvidence(row) {
  *   programStats?: { giftPoints?: number|null } | null,
  *   officialPointsSnapshot?: Record<string, unknown> | null,
  * }} input
- * @param {{ broadcasterUserId?: string, nowMs?: number, maxSenders?: number, maxTimingWindows?: number }} [options]
+ * @param {{ broadcasterUserId?: string, nowMs?: number, maxSenders?: number, maxTimingWindows?: number, view?: { pointUnit?: string } | null }} [options]
  * @returns {GiftMomentumAnalysis}
  */
 export function analyzeGiftMomentum(input, options = {}) {
@@ -524,7 +526,7 @@ export function analyzeGiftMomentum(input, options = {}) {
         lastAt: r.agg.lastAt,
         sources: [...r.agg.sources].sort()
       };
-      row.evidence = senderEvidence(row);
+      row.evidence = senderEvidence(row, options.view);
       return row;
     })
     .sort((a, b) => {
@@ -558,15 +560,16 @@ export function analyzeGiftMomentum(input, options = {}) {
     timingWindows,
     officialGiftPoints,
     totalPointsAll,
-    totalThrows
+    totalThrows,
+    view: options.view
   });
 
   const dataNotes = [];
   if (giftEvents.length) {
-    dataNotes.push('ギフト時刻はライブ受信イベントの capturedAt を優先しています。');
+    dataNotes.push('ギフトの時刻は、配信中にこのPCへ届いた時刻を優先しています。');
   }
   if (approxEvents.length) {
-    dataNotes.push('giftUsers の時刻は初回検知・更新時刻に近い場合があります。');
+    dataNotes.push('人ごとの記録だけがあるギフトの時刻は、見つけた時刻の目安です。');
   }
   if (officialGiftHistory.length || giftHistoryThrows.length) {
     dataNotes.push('公式履歴・保存履歴は送り主別 pt の補完に使い、時刻分析には原則使いません。');
@@ -683,7 +686,8 @@ function buildTimingWindows(opts) {
  *   timingWindows: GiftMomentumTimingWindow[],
  *   officialGiftPoints: number,
  *   totalPointsAll: number,
- *   totalThrows: number
+ *   totalThrows: number,
+ *   view?: { pointUnit?: string } | null
  * }} p
  */
 function buildInsightLines(p) {
@@ -713,7 +717,7 @@ function buildInsightLines(p) {
   const bestWindow = p.timingWindows[0];
   if (bestWindow) {
     lines.push(
-      `${bestWindow.label} がギフトの山です（${bestWindow.giftCount}件 / ${formatCompactNumber(bestWindow.totalPoints)}pt、${bestWindow.flowLabel}）。`
+      `${bestWindow.label} がギフトの山です（${bestWindow.giftCount}件 / ${giftAmountText(bestWindow.totalPoints, p.view)}、${bestWindow.flowLabel}）。`
     );
   } else if (p.totalThrows > 0 || p.totalPointsAll > 0) {
     lines.push('送り主別の傾向は読めますが、正確なギフト時刻は不足しています。');

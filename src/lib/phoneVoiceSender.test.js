@@ -65,6 +65,40 @@ describe('createPhoneVoiceSender', () => {
     expect(await s.tick({ wanted: true, liveId: 'b', rows: rows(5) })).toBe(0);
     expect(d.post).not.toHaveBeenCalled();
   });
+  // status.html は送信のたびに tick({ liveId: 送った配信, rows: commentTimelineMirror.rows, rowsLiveId: commentTimelineMirror.liveId }) を呼ぶ。
+  //   別の配信へ移った直後は、コメント鏡がまだ空か、前の配信のままのことがある。
+  const mirror = (liveId, ...nos) => ({ liveId, rows: rows(...nos) });
+  const sendTick = (s, sentLiveId, m) => s.tick({ wanted: true, liveId: sentLiveId, rows: m ? m.rows : undefined, rowsLiveId: m ? m.liveId : undefined });
+  const range = (from, n) => Array.from({ length: n }, (_, i) => from + i);
+  it('配信を移った直後の鏡が空でも、次に届いた新しい配信の過去コメントを読まない・その後の新着は読む', async () => {
+    const d = deps();
+    const s = createPhoneVoiceSender(d);
+    await sendTick(s, 'lv1', mirror('lv1', 1, 2, 3));
+    expect(await sendTick(s, 'lv2', null)).toBe(0);
+    expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 30)))).toBe(0);
+    expect(d.post).not.toHaveBeenCalled();
+    expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 31)))).toBe(1);
+    expect(d.post.mock.calls.map((c) => c[0].no)).toEqual(['530']);
+  });
+  it('配信を移った直後の鏡が前の配信のままでも、新しい配信の過去コメントを読まない', async () => {
+    const d = deps();
+    const s = createPhoneVoiceSender(d);
+    await sendTick(s, 'lv1', mirror('lv1', 1, 2, 3));
+    expect(await sendTick(s, 'lv2', mirror('lv1', 1, 2, 3))).toBe(0);
+    expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 30)))).toBe(0);
+    expect(d.post).not.toHaveBeenCalled();
+    expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 32)))).toBe(2);
+    expect(d.post.mock.calls.map((c) => c[0].no)).toEqual(['530', '531']);
+  });
+  it('送った配信の印が前の配信のまま、鏡だけ新しい配信に移っても過去コメントを読まない', async () => {
+    const d = deps();
+    const s = createPhoneVoiceSender(d);
+    await sendTick(s, 'lv1', mirror('lv1', 1, 2, 3));
+    expect(await sendTick(s, 'lv1', mirror('LV2', ...range(500, 30)))).toBe(0);
+    expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 30)))).toBe(0);
+    expect(d.post).not.toHaveBeenCalled();
+    expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 31)))).toBe(1);
+  });
   it('VOICEVOX が動いていなければ voicevox_down・縮められなければ no_encoder', async () => {
     const down = createPhoneVoiceSender(deps({ listStyleIds: async () => [] }));
     await down.tick({ wanted: true, rows: rows(1) });

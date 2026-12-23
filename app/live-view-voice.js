@@ -192,9 +192,9 @@ const STYLE = `
 export function phoneVoiceLabel(v) {
   // v0.1.1763: iPhone アプリの中は iPhone 内蔵の声(live-view-native-voice.js)。PC の VOICEVOX は使わない。
   if (/** @type {any} */ (v).kind === 'native') {
-    if (!v.isOn()) return { text: '🗣', warn: false, aria: '読み上げ: なし(押すと iPhone の声で読む・画面を閉じても続く)' };
+    if (!v.isOn()) return { text: '🗣', warn: false, aria: '読み上げ: なし(押すとこの端末の声で読む・画面を閉じても続く)' };
     if (!v.isReady()) return { text: '🗣 タップで声', warn: false, aria: '読み上げ: あり(タップで画面を閉じても読めるようにする)' };
-    return { text: '🗣 読み上げ中', warn: false, aria: '読み上げ: あり(iPhone の声・押すと止める)' };
+    return { text: '🗣 読み上げ中', warn: false, aria: '読み上げ: あり(この端末の声・押すと止める)' };
   }
   // デモ(/live-view?v=demo)はこの端末のブラウザの声(live-view-demo-voice.js)。
   if (/** @type {any} */ (v).kind === 'device') {

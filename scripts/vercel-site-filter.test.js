@@ -21,6 +21,12 @@ describe('版上げ待ちのメモ', () => {
     expect(filterChanged(['tsuioku-no-kirameki/index.html', 'api/x.js', '.pending-changelog/feat-x.md'], { env: 'production', pendingDir: dir }))
       .toEqual(['.pending-changelog/feat-x.md']);
   });
+  test('版上げのコミットは、次の版のメモが積まれていても作る', () => {
+    const changed = ['tsuioku-no-kirameki/privacy.html', '.pending-changelog/feat-x.md'];
+    const opts = { env: 'production', pendingDir: pendingDir(['feat-x.md']) };
+    expect(filterChanged(changed, { ...opts, message: 'chore(release): 0.1.2563 [release-bot]' })).toEqual(changed);
+    expect(filterChanged(changed, { ...opts, message: 'Merge pull request #1786 from x' })).toEqual(['.pending-changelog/feat-x.md']);
+  });
   test('メモが差分に無ければ(前から残っている)いつもどおり', () => {
     const dir = pendingDir(['feat-x.md']);
     expect(filterChanged(['api/x.js'], { env: 'production', pendingDir: dir })).toEqual(['api/x.js']);

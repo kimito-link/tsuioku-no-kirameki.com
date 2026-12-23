@@ -8,6 +8,8 @@ import { hydrateVideoWatchCardBehavior } from './videoWatchCardStorage.js';
 
 /** 箱への書き込みがカードより遅れたとき、読み直すまでの間(ミリ秒) */
 export const VIDEO_BOARD_ARCHIVE_REREAD_MS = 4000;
+/** 箱の返事をここまで待つ(ミリ秒)。過ぎたらカードの分(先頭 80 人)を先に出し、残りは次の読み取りで足す */
+export const VIDEO_BOARD_ARCHIVE_WAIT_MS = 500;
 
 /**
  * v0.1.2375: 同じ動画(記録の鍵)の席は減らさない。箱の読みが失敗した・空だった・前より少なかったときは、
@@ -47,6 +49,52 @@ export function videoRosterArchiveReply(a) {
   return kept.behavior;
 }
 
+/** この件数までは間をあけずに読む。録画の読み込みで普段の大きさなら、前と同じ速さで人が増える */
+export const VIDEO_ROSTER_PACE_FROM_ROWS = 3000;
+/** 読み直しの間(ミリ秒)の上限 */
+export const VIDEO_ROSTER_PACE_MAX_MS = 20_000;
+
+/**
+ * 横の欄が箱を読む順番。箱は毎回全部の行を読むので、件数の多い録画を読み込んでいる間に、カードが書かれるたびに読むと
+ *   横の欄の返事が何秒も止まり、同じ所で動くマーケHTML の保存まで遅れる(2026-12-23 Kick 録画 2 万件で実測)。
+ *   同じ動画の読みは重ねず、多いときは件数に合わせて間をあける(1 万件で 10 秒)。待つ間の分は最後の 1 回にまとめる。
+ * @template T
+ * @param {{ read: (job: T, done: (rows: number) => void) => void, now?: () => number, later?: (fn: () => void, ms: number) => void }} deps
+ */
+export function createArchiveReadPacer(deps) {
+  const now = deps.now || (() => Date.now());
+  const later = deps.later || ((/** @type {() => void} */ fn, /** @type {number} */ ms) => { setTimeout(fn, ms); });
+  let slot = { key: '', busy: false, waiting: false, nextAt: 0, latest: /** @type {T | null} */ (null), dirty: false };
+  /** @param {typeof slot} s */
+  const run = (s) => {
+    if (s !== slot || !s.dirty || s.busy || s.waiting) return;
+    const wait = s.nextAt - now();
+    if (wait > 0) {
+      s.waiting = true;
+      later(() => { s.waiting = false; run(s); }, wait);
+      return;
+    }
+    s.busy = true;
+    s.dirty = false;
+    deps.read(/** @type {T} */ (s.latest), (rows) => {
+      s.busy = false;
+      s.nextAt = rows > VIDEO_ROSTER_PACE_FROM_ROWS ? now() + Math.min(rows, VIDEO_ROSTER_PACE_MAX_MS) : 0;
+      run(s);
+    });
+  };
+  return {
+    /** @param {string} key @param {T} job 最後に頼まれた 1 つだけを覚える */
+    request(key, job) {
+      if (slot.key !== key) slot = { key, busy: false, waiting: false, nextAt: 0, latest: null, dirty: false };
+      slot.latest = job;
+      slot.dirty = true;
+      run(slot);
+    },
+    /** 返事を塗る相手。読みの途中で描き直しが来ていれば、その新しい方 @param {string} key */
+    latest: (key) => (slot.key === key ? slot.latest : null),
+  };
+}
+
 /**
  * @param {{
  *   readArchive: (key: string) => Promise<any[] | null>,
@@ -60,6 +108,8 @@ export function createVideoBoardArchiveHydrator(deps) {
   /** @type {{ memo: string, at: number, behavior: any, rows: number, retried: boolean } | null} */
   let last = null;
   const keeper = createVideoRosterKeeper();
+  /** @type {{ key: string, done: Promise<void> } | null} 読みかけの箱。同じ動画では重ねて読まない */
+  let reading = null;
   return async (wrap, toBoard) => {
     const card = wrap && typeof wrap === 'object' ? wrap.card : null;
     const base = toBoard(card);
@@ -73,18 +123,35 @@ export function createVideoBoardArchiveHydrator(deps) {
     // 同じ中身なら読み直さない。箱の方が少なかったとき(書き込みがカードより遅れた)だけ、4 秒あけて 1 回だけ読み直す
     const fresh = last && last.memo === memo && (last.rows >= want || last.retried || t - last.at < VIDEO_BOARD_ARCHIVE_REREAD_MS);
     if (!fresh) {
-      const retried = !!last && last.memo === memo;
-      let rows = null;
-      try { rows = await deps.readArchive(key); } catch { rows = null; }
-      const hydrated = Array.isArray(rows) && rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
-      const n = hydrated && Array.isArray(hydrated.rows) ? hydrated.rows.length : 0;
-      // 箱の方が少ない(まだ書き終わっていない)ときはカードのまま。人数を減らさない
-      // v0.1.2375: 読めなかった・少なかったときは、同じ動画で前に戻せた一番多い結果を使い続ける
-      const kept = keeper.take(key, n > 0 ? hydrated : null);
-      const keptRows = kept ? kept.rows : 0;
-      last = { memo, at: t, behavior: kept && keptRows > baseRows ? kept.behavior : null, rows: Math.max(n, keptRows), retried };
+      if (!reading || reading.key !== key) {
+        const retried = !!last && last.memo === memo;
+        const read = async () => {
+          let rows = null;
+          try { rows = await deps.readArchive(key); } catch { rows = null; }
+          if (reading !== mine) return; // 待つ間に別の動画へ移った
+          reading = null;
+          const hydrated = Array.isArray(rows) && rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
+          const n = hydrated && Array.isArray(hydrated.rows) ? hydrated.rows.length : 0;
+          // 箱の方が少ない(まだ書き終わっていない)ときはカードのまま。人数を減らさない
+          // v0.1.2375: 読めなかった・少なかったときは、同じ動画で前に戻せた一番多い結果を使い続ける
+          const kept = keeper.take(key, n > 0 ? hydrated : null);
+          const keptRows = kept ? kept.rows : 0;
+          last = { memo, at: t, behavior: kept && keptRows > baseRows ? kept.behavior : null, rows: Math.max(n, keptRows), retried };
+        };
+        /** @type {{ key: string, done: Promise<void> }} */
+        const mine = { key, done: Promise.resolve() };
+        reading = mine;
+        mine.done = read();
+      }
+      // 箱の読みは PC が重いと数秒かかる。待ちきると、その間は席が出ず応援者トップだけ別の集計の順で並ぶ(2026-12-22)
+      const mineNow = reading;
+      await Promise.race([mineNow.done, new Promise((r) => { setTimeout(r, VIDEO_BOARD_ARCHIVE_WAIT_MS); })]);
+      if (reading === mineNow) {
+        const kept = keeper.peek(key);
+        return kept && kept.rows > baseRows ? toBoard({ ...card, behavior: { ...card.behavior, ...kept.behavior } }) || base : base;
+      }
     }
-    if (!last || !last.behavior) return base;
+    if (!last || !last.behavior || last.rows <= baseRows) return base;
     return toBoard({ ...card, behavior: { ...card.behavior, ...last.behavior } }) || base;
   };
 }

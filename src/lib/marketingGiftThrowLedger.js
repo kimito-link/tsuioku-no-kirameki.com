@@ -64,7 +64,7 @@ export const MARKETING_GIFT_LEDGER_MAX_ROWS = 200;
 
 /** マーケ HTML: 取得済みのサムネ・ID・アカウント・アイテム名は省略しない（表示ルールの正本） */
 export const MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE =
-  '取得できたサムネ・送り主（アカウント/ID）・アイテム名・pt は必ず表示します。未取得のみ「—」またはプレースホルダです。';
+  '分からなかった項目は「—」です。';
 
 /**
  * @typedef {{
@@ -81,6 +81,31 @@ export const MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE =
  * }} MarketingGiftThrowLedger
  */
 
+/** @type {Intl.DateTimeFormat|null} */
+let clockJstFormat = null;
+
+/**
+ * @param {number} ms
+ * @returns {string} JST の HH:mm:ss(不正なら —)
+ */
+export function formatClockJst(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  try {
+    // 書式は1つだけ作って使い回す(コメントごとに作ると、数万件で遅い PC が数秒固まる)。
+    clockJstFormat ||= new Intl.DateTimeFormat('ja-JP', {
+      timeZone: 'Asia/Tokyo',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    });
+    return clockJstFormat.format(new Date(n));
+  } catch {
+    return '—';
+  }
+}
+
 /** 送り主別テーブル・グラフの最大行数 */
 export const MARKETING_GIFT_LEDGER_MAX_SENDERS = 20;
 
@@ -91,6 +116,8 @@ export const MARKETING_GIFT_LEDGER_MAX_SENDERS = 20;
 export function giftLedgerSenderKey(row) {
   const uid = String(row.userId || '').trim();
   if (/^\d{1,18}$/.test(uid)) return `uid:${uid}`;
+  // ほかのサービスの人の ID(tw:1001・UC…)。コメントの行と同じ鍵にする。a:… や __anon_… はニコ生の匿名なので名前でまとめる
+  if (/^(?:[a-z]{2,8}:.|UC[\w-]{22}$)/.test(uid)) return uid;
   const name = String(row.senderLabel || '').trim() || '（不明）';
   return `name:${name}`;
 }
@@ -114,7 +141,7 @@ export function buildGiftLedgerSenderAggregates(rows, opts = {}) {
   const map = new Map();
 
   for (const row of rows) {
-    if (!row || !row.points) continue;
+    if (!row) continue;
     const key = giftLedgerSenderKey(row);
     let agg = map.get(key);
     if (!agg) {
@@ -262,7 +289,7 @@ export function buildGiftLedgerItemAggregates(allRows, totalCounts) {
   }
 
   for (const row of allRows) {
-    if (!row || !row.points) continue;
+    if (!row) continue;
     const key = String(row.itemName || '').trim().toLowerCase();
     if (!key) continue;
     let cur = itemMap.get(key);
@@ -338,7 +365,7 @@ function upsertLedgerRow(map, row, priority) {
  *   officialGiftHistory?: readonly unknown[],
  *   giftEvents?: readonly unknown[]
  * }} input
- * @param {{ maxRows?: number }} [opts]
+ * @param {{ maxRows?: number, keepNoAmount?: boolean }} [opts] keepNoAmount: 金額の無い応援(メンバー加入・YouTube のギフトなど)も1件として残す
  * @returns {MarketingGiftThrowLedger}
  */
 export function buildMarketingGiftThrowLedger(input, opts = {}) {
@@ -359,25 +386,27 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
   if (subHistory.length) {
     const label =
       subSource === 'koken-api'
-        ? 'koken 公式 API'
+        ? '公式のギフト履歴'
         : subSource === 'merged'
-          ? '公式履歴（DOM + koken API）'
-          : 'ギフト sub-app / DOM';
+          ? '公式のギフト履歴'
+          : 'ギフトの履歴';
     sourceNotes.push(`${label} ${subHistory.length} 件`);
     for (const raw of subHistory) {
       const r = /** @type {Record<string, unknown>} */ (raw || {});
       const senderLabel = String(r.senderName || '').trim();
       const itemName = String(r.itemName || '').trim();
       const points = positivePoints(r.points);
-      const timeLabel = String(r.time || '').trim();
-      if (!senderLabel || !points) continue;
+      const streamTime = String(r.time || '').trim();
+      // 配信の開始時刻が分からず経過時間が無い(「—」)ときは、贈られた時刻を出す
+      const timeLabel = !streamTime || streamTime === '—' ? formatClockJst(Number(r.publishedAt) * 1000) : streamTime;
+      if (!senderLabel || (!points && !opts.keepNoAmount)) continue;
       const userId = String(r.userId || '').trim();
       const rowSource =
         subSource === 'koken-api'
-          ? '公式履歴（koken API・一括）'
+          ? '公式履歴（一括）'
           : subSource === 'merged'
             ? '公式履歴'
-            : '公式履歴（sub-app）';
+            : '公式履歴';
       const kokenId = String(r.kokenHistoryId || '').trim();
       const row = {
         timeLabel: timeLabel || '—',
@@ -402,14 +431,14 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
 
   const official = Array.isArray(input?.officialGiftHistory) ? input.officialGiftHistory : [];
   if (official.length) {
-    sourceNotes.push(`公式 DOM ギフト履歴 ${official.length} 件`);
+    sourceNotes.push(`ページのギフト履歴 ${official.length} 件`);
     for (const raw of official) {
       const r = /** @type {Record<string, unknown>} */ (raw || {});
       const senderLabel = String(r.advertiserName || r.nickname || '').trim();
       const itemName = String(r.giftName || r.itemName || '').trim();
       const points = positivePoints(r.point ?? r.points);
       const timeLabel = String(r.time || '').trim();
-      if (!senderLabel || !points) continue;
+      if (!senderLabel || (!points && !opts.keepNoAmount)) continue;
       const row = {
         timeLabel: timeLabel || '—',
         sortKey: parseGiftStreamTimeSortKey(timeLabel),
@@ -419,7 +448,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
         points,
         thumbnailUrl: String(r.thumbnailUrl || '').trim(),
         senderAvatarUrl: '',
-        source: '公式履歴（DOM）',
+        source: '公式履歴（ページ）',
         dedupeKey: ledgerDedupeKey(senderLabel, itemName, points, timeLabel)
       };
       upsertLedgerRow(map, row, 20);
@@ -433,9 +462,9 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
   const events = Array.isArray(input?.giftEvents) ? input.giftEvents : [];
   if (events.length) {
     if (skipNdgrLedger) {
-      sourceNotes.push(`NDGR 個別ギフト ${events.length} 件（公式履歴と重複のため台帳では省略）`);
+      sourceNotes.push(`配信中に受信したギフト ${events.length} 件（公式のギフト履歴と同じ内容なので、表には出していません）`);
     } else {
-      sourceNotes.push(`NDGR 個別ギフト ${events.length} 件`);
+      sourceNotes.push(`配信中に受信したギフト ${events.length} 件`);
     }
     for (const raw of events) {
       if (skipNdgrLedger) continue;
@@ -453,7 +482,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
               second: '2-digit'
             })
           : '—';
-      if (!senderLabel || !points) continue;
+      if (!senderLabel || (!points && !opts.keepNoAmount)) continue;
       const row = {
         timeLabel,
         sortKey: Number.isFinite(capturedAt) && capturedAt > 0 ? capturedAt : 0,
@@ -463,7 +492,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
         points,
         thumbnailUrl: String(r.thumbnailUrl || '').trim(),
         senderAvatarUrl: '',
-        source: 'NDGR 受信',
+        source: '配信中に受信',
         dedupeKey: ledgerDedupeKey(senderLabel, itemName || '', points, `${timeLabel}\t${userId}`)
       };
       if (isNdgrLedgerDuplicateOfOfficial(row, officialRowsSoFar)) continue;
@@ -509,7 +538,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
 
   if (!sourceNotes.length) {
     sourceNotes.push(
-      'ギフト履歴未取得（マーケ DL 時に koken API で一括取得を試みます。配信ページを開いた状態で再 DL してください）'
+      'ギフトの履歴がありません。配信ページを開いた状態で、もう一度書き出してください。'
     );
   }
 

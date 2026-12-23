@@ -387,6 +387,8 @@
         font-weight: 600;
       }
       .cv-panel-head .cv-spacer { flex: 1 1 auto; }
+      /* 切れ目の無い長い名前でも、閉じるボタンを窓の外へ押し出さない */
+      #cvPanelTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .cv-panel-head button {
         background: var(--cv-row);
         color: var(--cv-text);

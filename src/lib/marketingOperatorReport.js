@@ -9,6 +9,8 @@ import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
+import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
+import { isEventRecordKind } from './commentRecordBreakdown.js';
 import { indexPastUsers } from './commenterHistoricalAnalytics.js';
 import { judgeNewVsRepeatBasis } from './newVsRepeatBasis.js';
 import {
@@ -17,6 +19,8 @@ import {
   estimateStreamerTakeHomeFromComments,
   formatStreamerTakeHomeDisplay,
   estimateNiconicoGiftSpendJpy,
+  jpyPerCurrencyUnit,
+  yenSortValue,
   STREAMER_TAKE_HOME_PLATFORMS,
 } from './estimatedViewerSpend.js';
 import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
@@ -29,11 +33,16 @@ import { isTwLogin } from './twitch/twIrcParse.js';
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 import { sumCommentLikes } from './likeText.js';
+import { supportArrivalLabel } from './platform/supportArrival.js';
 
+
+/** 前向きなコメントの章に並べる常連さんの数。 */
+const CHEERS_REGULARS_MAX = 6;
 
 /** 章の決まった順。lead は見出しの前に出す。 */
 export const OPERATOR_SECTION_ORDER = Object.freeze([
   'thanks',
+  'cheers',
   'who',
   'missed',
   'top',
@@ -47,7 +56,7 @@ export const OPERATOR_SECTION_ORDER = Object.freeze([
  * @param {unknown} c
  * @returns {string}
  */
-function uidOf(c) {
+export function uidOf(c) {
   if (!c || typeof c !== 'object') return '';
   const row = /** @type {any} */ (c);
   if (row.isAnonymous === true) return '';
@@ -58,7 +67,7 @@ function uidOf(c) {
 }
 
 /** @param {unknown} c */
-function nameOf(c) {
+export function nameOf(c) {
   if (!c || typeof c !== 'object') return '';
   const row = /** @type {any} */ (c);
   return String(row.nickname || row.name || '').replace(/\s+/g, ' ').trim();
@@ -426,6 +435,7 @@ export function findMissedRegulars(input) {
  *   broadcastTitle?: string,
  *   broadcasterUserId?: string,
  *   broadcasterName?: string,
+ *   cheers?: import('./marketingCheers.js').MarketingCheers | null,
  *   nowMs?: number,
  * }} input
  */
@@ -572,6 +582,27 @@ function commenterFollowerLabel(p, cache, platformId) {
   return '';
 }
 
+/**
+ * 贈ってくれた応援(Bits・サブスク・スーパーチャットなど)の行か。
+ * 連続視聴の記念・ポイント交換・フォロー・レイドなどの知らせは、発言に数えないだけで贈り物ではない。
+ * @param {any} c
+ */
+function isGiftRow(c) {
+  return isMarketingSupportRow(c) && !isEventRecordKind(c.ytKind);
+}
+
+/** 視聴者を連れて来てくれた人の行(Twitch のレイド・Kick のホスト)か。 @param {any} c */
+function isRaidRow(c) {
+  return c?.ytKind === 'tw_raid' || c?.ytKind === 'kk_host';
+}
+
+/** 「レイド 12人」。何回か来てくれたときは一番多い回。 @param {any[]} rows */
+function raidLabel(rows) {
+  const word = rows[0]?.ytKind === 'kk_host' ? 'ホスト' : 'レイド';
+  const viewers = Math.max(0, ...rows.map((r) => Math.floor(Number(r.ytAmount)) || 0));
+  return viewers > 0 ? `${word} ${viewers.toLocaleString('ja-JP')}人` : word;
+}
+
 export function buildOperatorReportModel(input) {
   const liveId = String(input?.liveId || '').trim();
   const platformId = inferOperatorPlatform({ platformId: input?.platformId, comments: input?.comments, liveId }) || 'niconico';
@@ -582,18 +613,20 @@ export function buildOperatorReportModel(input) {
   const rawComments = Array.isArray(input?.comments) ? input.comments : [];
   const broadcasterUid = String(input?.broadcasterUserId || '').trim();
   const comments = rawComments.filter((c) => {
+    // 来場のお知らせは誰かのコメントではない。人に数えると、来場より多い人がコメントしたことになる
+    if (niconicoArrivalSentence(c)) return false;
     if (c && c.isCreator === true) return true;
     const uid = String(c?.userId || c?.ytChannelId || c?.channelId || '').trim();
     if (broadcasterUid && uid && uid === broadcasterUid) return false;
     return true;
   });
   const speech = speechCommentsForMarketing(comments);
-  const support = comments.filter((c) => isMarketingSupportRow(c));
+  const support = comments.filter((c) => isGiftRow(c));
   const past = Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : [];
   const basis = judgeNewVsRepeatBasis(past.length);
   const pastIndex = basis.ok ? indexPastUsers(/** @type {any} */ (past), liveId) : new Map();
 
-  /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[] }>} */
+  /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[], raidRows: any[] }>} */
   const people = new Map();
   let incomparable = 0;
   for (const c of comments) {
@@ -614,11 +647,13 @@ export function buildOperatorReportModel(input) {
         pastBroadcasts: pastRow ? pastRow.broadcastIds.size : 0,
         pastComments: pastRow ? pastRow.totalComments : 0,
         giftRows: [],
+        raidRows: [],
       };
       people.set(uid, row);
     }
     row.comments.push(c);
-    if (isMarketingSupportRow(c)) row.giftRows.push(c);
+    if (isGiftRow(c)) row.giftRows.push(c);
+    else if (isRaidRow(c)) row.raidRows.push(c);
     if (nameOf(c) && !row.name) row.name = nameOf(c);
     if (!row.avatarUrl) row.avatarUrl = liveIconUrlForComment(c, input?.liveIcons, platformId);
     if (c?.login && !row.login) row.login = String(c.login).trim();
@@ -652,10 +687,10 @@ export function buildOperatorReportModel(input) {
 
   /** @type {any[]} */
   const giftPeople = [...people.values()]
-    .filter((p) => p.giftRows.length)
+    .filter((p) => p.giftRows.length || p.raidRows.length)
     .map((p) => ({
       ...p,
-      giftLabel: summarizeGiftRows(p.giftRows, giftWord, view),
+      giftLabel: p.giftRows.length ? summarizeGiftRows(p.giftRows, giftWord, view) : raidLabel(p.raidRows),
     }))
     .sort((a, b) => giftSortKey(b.giftRows, view) - giftSortKey(a.giftRows, view));
 
@@ -683,7 +718,7 @@ export function buildOperatorReportModel(input) {
     }
   } else {
     for (const p of giftPeople.slice(0, 8)) {
-      const last = p.giftRows.concat(p.comments).sort((a, b) => capturedAtOf(b) - capturedAtOf(a))[0];
+      const last = p.giftRows.concat(p.raidRows, p.comments).sort((a, b) => capturedAtOf(b) - capturedAtOf(a))[0];
       thanksItems.push({
         kind: 'gift',
         name: p.name,
@@ -900,6 +935,23 @@ export function buildOperatorReportModel(input) {
     );
   }
 
+  const cheers = input?.cheers || null;
+  push(
+    'cheers',
+    '前向きなコメント',
+    `応援・感動・驚き・楽しさの言葉や絵文字があるコメントを数えた目安です。皮肉は見分けられず、試しに確かめた136件では、前向きと数えた4件に1件ほどが違いました。${giftWord ? `${giftWord}と配信者本人の行は入れていません。` : '配信者本人の行は入れていません。'}`,
+    cheers && {
+      ...cheers,
+      isVideo,
+      regularsTotal: cheers.regulars.length,
+      regulars: cheers.regulars.slice(0, CHEERS_REGULARS_MAX).map((c) => {
+        const p = people.get(c.uid);
+        return { ...c, name: p?.name || '', login: p?.login || '', comparable: true, avatarUrl: p?.avatarUrl || '' };
+      }),
+    },
+    !cheers,
+  );
+
   push(
     'who',
     '誰が来てくれたか',
@@ -1033,35 +1085,65 @@ export function buildOperatorReportModel(input) {
   };
 }
 
+/**
+ * 金額の単位。通貨の無い数(レイド・ホストの人数、連続視聴の回数)はお金ではないので '' を返し、件数に数える。
+ * @param {any} r
+ */
+function giftAmountUnitKey(r) {
+  const cur = String(r?.ytCurrency || '').trim().toUpperCase();
+  return cur === '¥' || cur === '￥' ? 'JPY' : cur;
+}
+
 /** @param {any[]} rows @param {string} giftWord */
 function summarizeGiftRows(rows, giftWord) {
   if (!rows.length) return '';
-  let amount = 0;
-  let unit = '';
+  /** @type {Map<string, number>} 単位ごとの合計。違う単位は足さない */
+  const amounts = new Map();
   let count = 0;
   for (const r of rows) {
     const amt = Number(r.ytAmount);
-    const cur = String(r.ytCurrency || '').toUpperCase();
+    const cur = giftAmountUnitKey(r);
     const gc = Number(r.ytGiftCount);
-    if (Number.isFinite(amt) && amt > 0) {
-      amount += amt;
-      unit = currencyUnit(cur);
+    if (cur && Number.isFinite(amt) && amt > 0) {
+      amounts.set(cur, (amounts.get(cur) || 0) + amt);
     } else if (Number.isFinite(gc) && gc > 0) {
       count += gc;
     } else {
       count += 1;
     }
   }
-  if (amount > 0) return `${giftWord} ${amount.toLocaleString('ja-JP')}${unit ? unit : ''}`;
+  if (amounts.size === 1) {
+    const [[cur, amount]] = [...amounts];
+    return `${giftWord} ${amount.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
+  }
+  if (amounts.size > 1) {
+    // ¥1,000 と $5 を足して「1,005 USD」にしない。全部を円に直せるときだけ、人の表(viewerBehavior.js)と同じ「約¥」で出す
+    let yen = 0;
+    for (const [cur, amount] of amounts) {
+      const rate = jpyPerCurrencyUnit(cur);
+      if (rate == null) {
+        yen = 0;
+        break;
+      }
+      yen += amount * rate;
+    }
+    if (yen > 0) return `${giftWord} 約¥${Math.round(yen).toLocaleString('ja-JP')}`;
+  }
   return `${giftWord} ${Math.max(count, rows.length).toLocaleString('ja-JP')}件`;
 }
 
-/** @param {any[]} rows @param {any} view */
+/**
+ * お礼の欄の並べ順。お金は円のめやすに直して足す(ytPaidAmountJpyForSort と同じ物差し)。
+ * 違う通貨の数をそのまま足すと ₩20,000(約2,000円)の人が ¥10,000 の人より上に来る。
+ * 円に直せない通貨(₫ の VND など)は 0(応援が届いた瞬間と同じ yenSortValue)。数のままだと ₫50,000(約300円)の人が上に来る。
+ * @param {any[]} rows @param {any} view
+ */
 function giftSortKey(rows, _view) {
   let n = 0;
   for (const r of rows) {
     const amt = Number(r.ytAmount);
-    if (Number.isFinite(amt) && amt > 0) n += amt;
+    const cur = giftAmountUnitKey(r);
+    if (cur && Number.isFinite(amt) && amt > 0) n += yenSortValue(amt, cur);
     else n += 1;
   }
   return n;
@@ -1104,7 +1186,7 @@ function buildGiftCards({ support, giftWord, view: _view, officialGiftPts, estim
   return cards;
 }
 
-function giftLedgerRows(support, _view) {
+function giftLedgerRows(support, view) {
   return support
     .slice()
     .sort((a, b) => capturedAtOf(a) - capturedAtOf(b))
@@ -1114,7 +1196,7 @@ function giftLedgerRows(support, _view) {
       login: String(r.login || '').trim(),
       uid: uidOf(r),
       comparable: !!uidOf(r),
-      label: String(r.ytGiftName || r.text || '').trim() || String(r.ytKind || ''),
+      label: String(r.ytGiftName || r.text || '').trim() || supportArrivalLabel(r, view?.id) || view?.giftWord || 'ギフト',
       amount: Number(r.ytAmount) > 0 ? `${Number(r.ytAmount).toLocaleString('ja-JP')}${currencyUnit(String(r.ytCurrency || ''))}` : (Number(r.ytGiftCount) > 0 ? `${Number(r.ytGiftCount)}件` : ''),
     }))
     .filter((r) => r.name || r.label);

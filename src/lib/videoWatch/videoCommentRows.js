@@ -128,6 +128,8 @@ export function videoCommentRowsForStore(comments, opts = {}) {
   /** @type {any[]} */
   const out = [];
   const seen = new Set();
+  /** 同じ時刻に書かれた行の数(先の行ほど新しくする) @type {Map<number, number>} */
+  const tiesAt = new Map();
   for (let i = 0; i < list.length && out.length < cap; i += 1) {
     const c = list[i];
     if (!c || typeof c !== 'object') continue;
@@ -140,7 +142,11 @@ export function videoCommentRowsForStore(comments, opts = {}) {
     const posted = Number(c.postedAtMs ?? c.at);
     // ページに出ている順(YouTube の「新しい順」なら新しいものが先)を保つため、同じ時刻は先の行ほど新しくする
     const base = Number.isFinite(posted) && posted > 0 ? Math.floor(posted) : now;
-    const at = base - i;
+    // 録画: その 1 件が書かれた時刻が分かる行は、その時刻のまま(並びの番号を引くと長い録画で何十秒もずれる)
+    const written = Math.floor(Number(c.writtenAtMs)) || 0;
+    const tie = tiesAt.get(written) || 0;
+    if (written > 0) tiesAt.set(written, tie + 1);
+    const at = written > 0 ? written - tie : base - i;
     const timeText = String(c.timeText || '').trim();
     const channelId = String(c.channelId || '').trim();
     const handle = String(c.handle || '').trim();
@@ -157,6 +163,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       iconUrl: /^https:\/\//i.test(String(c.avatarUrl || '')) ? String(c.avatarUrl) : '',
       recordedAt: at,
       postedAtMs: at,
+      ...(written > 0 ? { writtenAtKnown: true } : {}),
       ...(posted > 0 && isAgeText(timeText) ? { postedAtKnown: true } : {}),
       // 本文の中の動画の時刻(「1:03」)。席では投稿の時期より先に出す
       ...(Array.isArray(c.timeMarks) && c.timeMarks.length ? { timeMarks: c.timeMarks.slice(0, 5) } : {}),

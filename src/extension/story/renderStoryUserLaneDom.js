@@ -213,19 +213,25 @@ function applyLaneTilePulseAttr(tileEl, p) {
 
 /**
  * 控え済みタイルへ stats だけを反映する(貼り替えない)。控えと items の件数が食い違う段は触らない。
+ *   人の多い段は見えている行のタイルしか無い(仮想化)ので、タイルの laneIndex で相手を引く。
+ *   ここで件数の食い違いとして飛ばしていたため、静かな配信で札が1分を過ぎても残った(2026-12-23)。
  * @param {HTMLElement|null|undefined} laneEl
  * @param {unknown[]} items
  */
 function syncLaneTierStatsInPlace(laneEl, items) {
   const nodes = laneEl ? _laneTileNodes.get(laneEl) : null;
-  if (!nodes || !Array.isArray(items) || nodes.length !== items.length) return;
+  if (!nodes || !Array.isArray(items)) return;
+  const virtual = _laneVirtual.get(/** @type {HTMLElement} */ (laneEl));
+  if (virtual) virtual.setItems(items);
+  else if (nodes.length !== items.length) return;
   for (let i = 0; i < nodes.length; i += 1) {
     const node = nodes[i];
     // v0.1.1568: 控えは index 対応なので、縮小ガード・鏡 skip のように「DOM は旧のまま・供給だけ新しい」経路で
     //   別人の値を貼らないよう、タイルに刻んだ照合キー(dataset.userKey)と一致するときだけ書く。
     //   (laneContentLod.wiring.test.js が「最初の continue;」までを文字列スキャンするので、ここでは continue を使わない)
-    const sameWho = !node || !node.dataset || node.dataset.userKey === venueLaneParityKey(items[i]);
-    if (sameWho) { applyLaneTileStatsAttr(node, items[i]); syncPersonTileInfluence(node, items[i]); }
+    const item = items[virtual ? Number(node?.dataset?.laneIndex) : i];
+    const sameWho = !node || !node.dataset || node.dataset.userKey === venueLaneParityKey(item);
+    if (sameWho) { applyLaneTileStatsAttr(node, item); syncPersonTileInfluence(node, item); }
   }
 }
 
@@ -684,7 +690,7 @@ try { /** @type {any} */ (globalThis).__laneFarImageDiag = { pending: () => _lan
  * @returns {any} deferFarImages と whenNearViewport を足した io(元の io は書き換えない)
  */
 
-/** @type {WeakMap<HTMLElement, { unbind?: () => void, paint: () => void, scrollParent?: Element | null }>} */
+/** @type {WeakMap<HTMLElement, { unbind?: () => void, paint: () => void, setItems: (next: any[]) => void, scrollParent?: Element | null }>} */
 const _laneVirtual = new WeakMap();
 
 /**
@@ -1063,12 +1069,18 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
     if (after) after.paintSig = paintSig;
   };
 
+  // 顔ぶれが同じまま件数・札だけ変わったとき、次にスクロールで描く分も新しい値にする
+  const setItems = (/** @type {any[]} */ next) => {
+    if (next.length === items.length && next.every((p, i) => venueLaneParityKey(p) === venueLaneParityKey(items[i]))) items = next;
+  };
+
   const prev = _laneVirtual.get(el);
   runOrCoalesceLanePaint(el, paint);
   const bindGeo = lastGeo || measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
   const scrollParent = bindGeo.scrollParent;
   if (prev && prev.scrollParent === scrollParent && typeof prev.unbind === 'function') {
     prev.paint = paint;
+    prev.setItems = setItems;
     _laneVirtual.set(el, prev);
   } else {
     if (prev && typeof prev.unbind === 'function') {
@@ -1078,7 +1090,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
       const cur = _laneVirtual.get(el);
       if (cur && typeof cur.paint === 'function') cur.paint();
     });
-    _laneVirtual.set(el, { paint, unbind, scrollParent });
+    _laneVirtual.set(el, { paint, setItems, unbind, scrollParent });
   }
   _laneTierLastKey.set(el, key);
   if (typeof onSettled === 'function') {
@@ -1142,13 +1154,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   if (allowVirtual) {
     if (_laneTierLastKey.get(el) === key && _laneVirtual.get(el) && el.firstChild) {
       setHiddenIfChanged(el, false);
-      // 件数一致の in-place は仮想化では使わない（DOM は見える行だけ）。見えるマスの stats だけ追従。
-      const nodes = _laneTileNodes.get(el) || [];
-      for (let i = 0; i < nodes.length; i += 1) {
-        const node = nodes[i];
-        const idx = node && node.dataset ? Number(node.dataset.laneIndex) : NaN;
-        if (Number.isInteger(idx) && idx >= 0 && idx < items.length) applyLaneTileStatsAttr(node, items[idx]);
-      }
+      syncLaneTierStatsInPlace(el, items);
       markLaneItemCount(el, items.length);
       return;
     }

@@ -9,7 +9,8 @@ const VIEWPORTS = [
   { width: 520, height: 800 }
 ];
 
-for (const path of ['popup.html', 'yt-sidepanel.html']) {
+// popup.html は横の欄の中と同じ開き方にする(素で開くと幅 340px 固定で、左右の余白はスクロールしない)
+for (const path of ['popup.html?inline=1&dock=sidepanel', 'yt-sidepanel.html']) {
   test(`${path}: 「TOPへ」は下へ進んでも見えていて、押すと一番上へ戻る`, async ({ context }, testInfo) => {
     const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
     const page = await context.newPage();
@@ -19,11 +20,12 @@ for (const path of ['popup.html', 'yt-sidepanel.html']) {
       await page.setViewportSize(viewport);
       await page.goto(`chrome-extension://${new URL(sw.url()).hostname}/${path}`, { waitUntil: 'load' });
       await expect(top).toBeAttached({ timeout: 15_000 });
-      // 記録の無い画面は短いので、中身の長さは試験側で足す
+      // 記録の無い画面は短いので、中身の長さは試験側で足す。先頭に置くのは、カーソルの下に
+      // 書く欄などの「中が流れる欄」が来ると、そちらがホイールを受けて位置が文字幅しだいで変わるため
       await main.evaluate((el) => {
         const filler = document.createElement('div');
         filler.style.cssText = 'height:3000px;flex:none';
-        el.append(filler);
+        el.prepend(filler);
       });
       await expect(top).toBeHidden();
       await testInfo.attach(`${viewport.width}-top`, { body: await page.screenshot(), contentType: 'image/png' });
@@ -38,6 +40,17 @@ for (const path of ['popup.html', 'yt-sidepanel.html']) {
       await top.click();
       await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);
       await expect(top).toBeHidden();
+
+      // 押したあと、カーソルを動かさずにまた下へ回せる(ボタンが出た所で止まらない)。鉛筆の上でも同じ
+      for (const box of [a, b]) {
+        await main.evaluate((el) => { el.scrollTop = 0; });
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        // 1回ごとに、回したぶん(100px)だけ進む(止まらない・二重に進まない)
+        for (let px = 100; px <= 900; px += 100) {
+          await page.mouse.wheel(0, 100);
+          await expect.poll(() => main.evaluate((el) => el.scrollTop), `幅 ${viewport.width}・${box === a ? 'TOPへ' : '鉛筆'}の上で ${px}px`).toBe(px);
+        }
+      }
     }
   });
 }

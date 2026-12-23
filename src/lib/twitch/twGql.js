@@ -361,7 +361,7 @@ export function buildTwVideoCommentsQuery(videoId, offsetSec = 0) {
   if (!/^\d{1,20}$/.test(id)) return null;
   const off = Math.max(0, Math.floor(Number(offsetSec) || 0));
   return {
-    query: `query{video(id:"${id}"){id comments(contentOffsetSeconds:${off}){edges{node{id contentOffsetSeconds commenter{login displayName} message{fragments{text}}}} pageInfo{hasNextPage}}}}`,
+    query: `query{video(id:"${id}"){id comments(contentOffsetSeconds:${off}){edges{node{id createdAt contentOffsetSeconds commenter{login displayName} message{fragments{text}}}} pageInfo{hasNextPage}}}}`,
   };
 }
 
@@ -379,7 +379,7 @@ export function parseTwVideoCommentsHasNext(json) {
 /**
  * 上の問い合わせの応答を形から確かめて、1 コメント 1 行にする。形が違えば [] (記録は DOM だけで続く)。
  * @param {unknown} json
- * @returns {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string }[]}
+ * @returns {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string, createdAtMs?: number }[]} createdAtMs: 書かれた時刻(分からなければ無い)
  */
 export function parseTwVideoComments(json) {
   const one = Array.isArray(json) ? json[0] : json;
@@ -387,7 +387,7 @@ export function parseTwVideoComments(json) {
   const row = /** @type {Record<string, any>} */ (one);
   const edges = row.data?.video?.comments?.edges;
   if (!Array.isArray(edges)) return [];
-  /** @type {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string }[]} */
+  /** @type {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string, createdAtMs?: number }[]} */
   const out = [];
   for (const e of edges.slice(0, 200)) {
     const n = e && typeof e === 'object' ? e.node : null;
@@ -399,7 +399,8 @@ export function parseTwVideoComments(json) {
     const frags = Array.isArray(n.message?.fragments) ? n.message.fragments : [];
     const text = safeSlice(frags.map((/** @type {any} */ f) => (f && typeof f.text === 'string' ? f.text : '')).join('').replace(/\s+/g, ' ').trim(), 600);
     const displayName = String(n.commenter?.displayName || '').trim().slice(0, 80) || login;
-    out.push({ commentId: String(n.id || '').slice(0, 80), login, displayName, offsetSec: Math.floor(off), text });
+    const createdAtMs = Date.parse(String(n.createdAt || ''));
+    out.push({ commentId: String(n.id || '').slice(0, 80), login, displayName, offsetSec: Math.floor(off), text, ...(createdAtMs > 0 ? { createdAtMs } : {}) });
   }
   return out;
 }

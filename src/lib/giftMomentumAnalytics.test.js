@@ -130,6 +130,6 @@ describe('analyzeGiftMomentum', () => {
       source: 'approx',
       giftCount: 1
     });
-    expect(result.dataNotes.join('\n')).toContain('giftUsers の時刻');
+    expect(result.dataNotes.join('\n')).toContain('人ごとの記録だけがあるギフトの時刻');
   });
 });

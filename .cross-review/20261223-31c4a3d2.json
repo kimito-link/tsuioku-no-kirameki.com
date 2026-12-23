@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "31c4a3d2ab6805a624701c29fed9eaa0fdd5feac",
+  "base": "8bb7886e9d1a6e3d8f6f6d99f1109649f07f0761",
+  "at": "2026-12-23T06:44:04+00:00",
+  "fixedBy": "claude",
+  "what": "POP の全件の読み(readAllCommentsForLive・readCommentsForExport)で IndexedDB と chrome.storage の行を重ねる。重ね方は lib/mergeCommentDbRowsWithLocal.js(自動バックアップと同じ決まり)",
+  "why": "記録の書き先は 2026-06-01 から chrome.storage なのに、IndexedDB に1行でもある配信では chrome.storage を読まず今の記録が落ちていた",
+  "focus": "同じコメントの重ね方(buildDedupeKey)、番号の頭が同じ配信を混ぜないか、書き出しの件数",
+  "files": [
+    ".pending-changelog/popup-reads-current-records.md",
+    "src/lib/mergeCommentDbRowsWithLocal.js",
+    "src/lib/popupReadsBothStores.test.js",
+    "src/lib/readAllCommentsForLive.js",
+    "src/lib/readAllCommentsForLive.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

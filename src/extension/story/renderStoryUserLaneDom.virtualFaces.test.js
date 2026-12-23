@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect, afterEach } from 'vitest';
-import { paintStoryUserLaneDomFilled, resetStoryUserLaneDom } from './renderStoryUserLaneDom.js';
+import { paintStoryUserLaneDomFilled, resetStoryUserLaneDom, skipStoryUserLanePaint } from './renderStoryUserLaneDom.js';
 
 const IO = {
   storyAvatarLoadGuard: { pickDisplaySrc: (s) => s, noteRemoteAttempt: () => {} },
@@ -193,6 +193,24 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(n1).toBeGreaterThan(10);
     expect(n1).toBeLessThan(80);
     expect(n2).toBe(n1);
+  });
+
+  it('★描き直しを省く回でも、見えている顔の「+N件」札が付いて消える(2026-12-23: 札が1分を過ぎても残った)', () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    const list = people(200);
+    paintStoryUserLaneDomFilled(els, FACES, { link: list, gift: [], ad: [], konta: [], tanu: [] }, 200, IO);
+    const tile = () => els.laneLink.querySelector('[data-user-key="u:u3"]');
+    expect(tile()).toBeTruthy();
+    const sync = (pulse) => skipStoryUserLanePaint(els, { link: list.map((p, i) => (i === 3 && pulse ? { ...p, pulse } : p)) }, 'sig-same');
+    sync({ heat: 2, heatTier: 'small' });
+    expect(tile().getAttribute('data-pulse')).toBe('+2件');
+    expect(els.laneLink.querySelectorAll('[data-pulse]').length).toBe(1);
+    sync(null);
+    expect(tile().getAttribute('data-pulse')).toBeNull();
+    // 顔ぶれが違う供給(縮小ガード)では、別の人の札を付けない
+    skipStoryUserLanePaint(els, { link: list.slice(1).map((p) => ({ ...p, pulse: p.entry.userId === 'u4' ? { heat: 1, heatTier: 'small' } : undefined })) }, 'shrink-guard');
+    expect(tile().getAttribute('data-pulse')).toBeNull();
   });
 
   it('reset で余白と聞き取りを片付ける', () => {

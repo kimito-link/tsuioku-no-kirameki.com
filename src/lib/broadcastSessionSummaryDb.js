@@ -22,6 +22,7 @@ export const BROADCAST_SUMMARY_MAX_PER_LIVE = 720;
  *   watchUrl: string,
  *   recording: boolean,
  *   commentStorageCount: number,
+ *   viewerCommentCount?: number,
  *   uniqueKnownCommenters: number,
  *   giftUserCount: number,
  *   peakConcurrentEstimate: number|null,
@@ -93,6 +94,51 @@ export async function appendBroadcastSessionSummarySample(db, row) {
 }
 
 /**
+ * 記録を新しい順に、まず最近の分、足りなければ残り全部、とまとめて読む。
+ * 1行ずつ読むと1行ごとに画面の処理の順番待ちが入り、混んだ PC では 315 行に2分以上かかった(2026-12-23)。
+ *
+ * @param {IDBIndex} idx
+ * @param {{
+ *   whole: IDBKeyRange|null,
+ *   timeOf: (key: any) => number,
+ *   between: (after: number, upTo: number) => IDBKeyRange,
+ *   firstWindowMs: number,
+ *   visit: (row: BroadcastSessionSummaryRow) => boolean
+ * }} opts between は after より後・upTo 以下の範囲。visit が false を返したらそこで終わる
+ * @returns {Promise<void>}
+ */
+export function readSummaryRowsNewestFirst(idx, opts) {
+  return new Promise((resolve, reject) => {
+    const newest = idx.openKeyCursor(opts.whole, 'prev');
+    newest.onerror = () => reject(newest.error);
+    newest.onsuccess = () => {
+      if (!newest.result) {
+        resolve();
+        return;
+      }
+      /** @param {number} upTo @param {number} windowMs */
+      const readWindow = (upTo, windowMs) => {
+        const after = Math.max(-1, upTo - windowMs);
+        const req = idx.getAll(opts.between(after, upTo));
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const rows = /** @type {BroadcastSessionSummaryRow[]} */ (req.result);
+          for (let i = rows.length - 1; i >= 0; i -= 1) {
+            if (!opts.visit(rows[i])) {
+              resolve();
+              return;
+            }
+          }
+          if (after < 0) resolve();
+          else readWindow(after, Infinity);
+        };
+      };
+      readWindow(opts.timeOf(newest.result.key), opts.firstWindowMs);
+    };
+  });
+}
+
+/**
  * @param {IDBDatabase} db
  * @param {string} liveId
  * @param {number} limit
@@ -107,25 +153,19 @@ export async function listBroadcastSessionSummaryForLive(db, liveId, limit) {
       ? Math.floor(limit)
       : 30;
 
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(BROADCAST_SUMMARY_STORE, 'readonly');
-    const store = tx.objectStore(BROADCAST_SUMMARY_STORE);
-    const idx = store.index('byLiveCaptured');
-    const range = IDBKeyRange.bound([lid, 0], [lid, Number.MAX_SAFE_INTEGER]);
-    const req = idx.openCursor(range, 'prev');
-    /** @type {BroadcastSessionSummaryRow[]} */
-    const out = [];
-    req.onerror = () => reject(req.error);
-    req.onsuccess = () => {
-      const cur = req.result;
-      if (!cur || out.length >= lim) {
-        resolve(out);
-        return;
-      }
-      out.push(/** @type {BroadcastSessionSummaryRow} */ (cur.value));
-      cur.continue();
-    };
-  });
+  /** @type {BroadcastSessionSummaryRow[]} */
+  const out = [];
+  await readSummaryRowsNewestFirst(
+    db.transaction(BROADCAST_SUMMARY_STORE, 'readonly').objectStore(BROADCAST_SUMMARY_STORE).index('byLiveCaptured'),
+    {
+      whole: IDBKeyRange.bound([lid, 0], [lid, Number.MAX_SAFE_INTEGER]),
+      timeOf: (key) => key[1],
+      between: (after, upTo) => IDBKeyRange.bound([lid, after], [lid, upTo], true),
+      firstWindowMs: lim * 60_000, // 1分に1行
+      visit: (row) => out.push(row) < lim
+    }
+  );
+  return out;
 }
 
 /**

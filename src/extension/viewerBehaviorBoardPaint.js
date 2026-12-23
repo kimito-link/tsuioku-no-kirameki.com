@@ -7,7 +7,7 @@ import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATC
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
-import { createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
+import { createArchiveReadPacer, createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
@@ -591,14 +591,18 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           else if (ytLiveNow) ytVideoHold = { tabId: null, at: 0 };
           const markVideo = shouldMarkVideoWatch({ html, urlIsVideoOnly, ytKindVideo, ytHold });
           applyVideoWatchRootMark(doc, markVideo, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold || !!html ? 'youtube-video' : '')));
+          // v0.1.2375: 同じ動画で前に戻せた名簿の方が多ければ、読みを待たずにそれを塗る。人数を減らさない
+          const card = planned.wrap?.card;
+          const kept = card?.rosterInArchive ? popVideoRosterKeeper.peek(videoWatchCardArchiveKey(card, planned.wrap)) : null;
+          const held = kept && kept.rows > (Array.isArray(card.behavior?.rows) ? card.behavior.rows.length : 0) ? kept : null;
           const paintOpts = {
             document: doc,
             html,
-            card: planned.wrap?.card,
+            card,
             placement: opts.placement || 'flow',
             mountParent: opts.mountParent || (opts.placement === 'flow' ? doc.getElementById('nlPopupPrimary') : (doc.body || doc.documentElement)),
             hide: !html,
-            board,
+            board: held ? held.behavior : board,
             collapsed: opts.collapsed === true,
           };
           paintViewerBehaviorBoardEl(paintOpts);
@@ -609,6 +613,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           }
           maybeHydrateVideoRosterFromArchive({
             wrap: planned.wrap,
+            held,
             sequence,
             currentSequence: () => refreshSequence,
             paint: (/** @type {any} */ hydrated) => {
@@ -797,37 +802,39 @@ export function noteVideoPageTabForSidePanel(tab) {
 /**
  * v0.1.2320: 小さくしたカードのとき、記録の箱から名簿と本文を戻して横の欄を描き直す。
  *   新しい入口や popup-entry は増やさない。既存の控えの読み口(YT_READ_VIDEO_COMMENT_ARCHIVE)を使う。
- * @param {{ wrap: any, sequence: number, currentSequence: () => number, paint: (board: any) => void }} args
+ * @param {{ wrap: any, held: any, sequence: number, currentSequence: () => number, paint: (board: any) => void }} args
  */
 function maybeHydrateVideoRosterFromArchive(args) {
   const wrap = args && args.wrap;
   const card = wrap && wrap.card;
   if (!card || !card.rosterInArchive) return;
   const key = videoWatchCardArchiveKey(card, wrap);
-  if (!key) return;
-  const runtime = typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function'
-    ? chrome.runtime
-    : null;
-  if (!runtime) return;
-  // v0.1.2375: 同じ動画で前に戻せた名簿の方が多ければ、読みが終わる(最大 45 秒かかった実測)のを待たずにそれを塗る。人数を減らさない
-  const baseRows = Array.isArray(card.behavior?.rows) ? card.behavior.rows.length : 0;
-  const held = popVideoRosterKeeper.peek(key);
-  if (held && held.rows > baseRows) {
-    try { args.paint(held.behavior); } catch { /* 描き直し失敗は小さくしたカードのまま */ }
-  }
-  try {
-    runtime.sendMessage({ type: 'YT_READ_VIDEO_COMMENT_ARCHIVE', key }, (res) => {
-      const rows = res && res.ok && Array.isArray(res.rows) ? res.rows : [];
-      const hydrated = rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
-      // v0.1.2376: 次の描き直しが始まった後の返事も控えには入れる(捨てると横の欄だけ名簿が古いまま残る)
-      const next = videoRosterArchiveReply({
-        keeper: popVideoRosterKeeper, key, hydrated, held, stale: args.currentSequence() !== args.sequence,
-      });
-      if (!next) return;
-      try { args.paint(next); } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
-    });
-  } catch { /* メッセージが送れなくてもカードの描画は残す */ }
+  if (!key || typeof chrome === 'undefined' || typeof chrome.runtime?.sendMessage !== 'function') return;
+  popVideoArchivePacer.request(key, { ...args, key });
 }
+
+const popVideoArchivePacer = createArchiveReadPacer({
+  read: (/** @type {any} */ job, done) => {
+    const card = job.wrap.card;
+    const stale = (/** @type {any} */ j) => j.currentSequence() !== j.sequence;
+    if (stale(job)) { done(0); return; } // 待つ間に別のページへ移った
+    try {
+      chrome.runtime.sendMessage({ type: 'YT_READ_VIDEO_COMMENT_ARCHIVE', key: job.key }, (res) => {
+        const rows = res && res.ok && Array.isArray(res.rows) ? res.rows : [];
+        try {
+          const hydrated = rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
+          // v0.1.2376: 次の描き直しが始まった後の返事も捨てない。いちばん新しい描き直しに塗る
+          const to = popVideoArchivePacer.latest(job.key) || job;
+          const next = videoRosterArchiveReply({
+            keeper: popVideoRosterKeeper, key: job.key, hydrated, held: to.held, stale: stale(to),
+          });
+          if (next) to.paint(next);
+        } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
+        done(rows.length);
+      });
+    } catch { done(0); /* メッセージが送れなくてもカードの描画は残す */ }
+  },
+});
 
 /** v0.1.2375: 横の欄で同じ動画の名簿を減らさないための控え(1 件だけ) */
 const popVideoRosterKeeper = createVideoRosterKeeper();

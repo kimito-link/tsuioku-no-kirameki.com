@@ -236,6 +236,7 @@ export function createVenueInfluenceMark(hooks) {
         (key) => readInfluenceCount(influenceCountMap, key, Date.now()),
         influenceStreamerCount
       );
+      patchInfluenceTiles(topRefsWithLaneIds(), markFor); // 応援者トップは、いま入れ替えたレーンの行から ID を借りる
     },
     /** タップした人の人数。控えに無ければ null。 */
     markFor,
@@ -275,11 +276,17 @@ export function createVenueInfluenceMark(hooks) {
       patchInfluenceTiles(topRefsWithLaneIds(), markFor);
     },
     /**
+     * 席を覚え、その席にだけ控えの人数を付ける(次の控えの変化を待たない)。
+     * ★ここで全席を塗り直さない。席の数だけ呼ばれるので、全席を塗ると席数の2乗になる
+     *   (2026-12-23 の計測で、にぎわう放送の会場の処理の約45%がこれだった)。
      * @param {HTMLElement} tile
      * @param {unknown} person
      */
     noteTile(tile, person) {
-      if (tile instanceof HTMLElement) tileRefs.push({ tile, person });
+      if (!(tile instanceof HTMLElement)) return;
+      const ref = { tile, person };
+      tileRefs.push(ref);
+      patchInfluenceTiles([/** @type {any} */ (ref)], markFor);
     },
     /**
      * 開いている発言パネルと、覚えている席の数字だけを追従する。
@@ -444,8 +451,6 @@ export function beginVenueTiles() {
  */
 export function noteVenueTile(tile, person) {
   venueMark().noteTile(tile, person);
-  // 2026-12-17: 動画の会場の席は、覚えた直後に控えの人数を付ける（次の控えの変化を待たない）
-  venueMark().paintCounts(null);
 }
 
 /**
