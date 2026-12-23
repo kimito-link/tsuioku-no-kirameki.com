@@ -21,6 +21,7 @@
 import { KEY_VOICE_DIAG } from './voiceDiagKey.js';
 import { KEY_VENUE_SEATS_DIAG } from './venueSeatsDiagKey.js';
 import { KEY_REPORT_PREVIEW, isReportPreviewFresh } from './reportPreviewKey.js';
+import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from './pageTranslateProbe.js';
 import { KEY_LANE_DIAG } from './laneDiagKey.js';
 import { KEY_LANE_MIRROR } from './laneMirrorKey.js';
 import { KEY_STAT_CARDS_MIRROR } from './statCardsMirrorKey.js';
@@ -60,6 +61,8 @@ export const EXTRAS_BATCH_KEYS = [
   KEY_VENUE_SEATS_DIAG,
   KEY_REPORT_PREVIEW,
   KEY_LANE_DIAG,
+  KEY_PAGE_TRANSLATE_DIAG_VENUE,
+  KEY_PAGE_TRANSLATE_DIAG_PANEL,
   KEY_LANE_MIRROR,
   KEY_STAT_CARDS_MIRROR,
   KEY_NORTH_STAR_MIRROR,
@@ -95,7 +98,7 @@ export const EXTRAS_BATCH_KEYS = [
  * @param {Record<string, unknown>|null|undefined} bag chrome.storage.local.get の戻り
  * @param {number} nowMs Date.now()(reportPreview の鮮度判定に使う。呼び出し側から注入=テスト容易)
  * @returns {{
- *   voiceDiag: any, venueSeatsDiag: any, reportPreview: any, laneDiag: any, laneMirror: any,
+ *   voiceDiag: any, venueSeatsDiag: any, reportPreview: any, laneDiag: any, pageTranslateDiag: any, laneMirror: any,
  *   statCardsMirror: any, northStarMirror: any, publishOutcomeRec: any, commentTimelineMirror: any,
  *   giftHistoryMirror: any, roomHeatMirror: any, sessionSummaryMirror: any,
  *   previewRenderAck: any, backfillLiveMetric: any, giftEffectDiag: any, milestoneEffectDiag: any,
@@ -112,6 +115,7 @@ export function pickExtrasBatchValues(bag, nowMs) {
     venueSeatsDiag: b[KEY_VENUE_SEATS_DIAG] || null,
     reportPreview: isReportPreviewFresh(reportPreviewRec, nowMs) ? reportPreviewRec : null,
     laneDiag: b[KEY_LANE_DIAG] || null,
+    pageTranslateDiag: { venue: b[KEY_PAGE_TRANSLATE_DIAG_VENUE] || null, panel: b[KEY_PAGE_TRANSLATE_DIAG_PANEL] || null },
     laneMirror: b[KEY_LANE_MIRROR] || null,
     statCardsMirror: b[KEY_STAT_CARDS_MIRROR] || null,
     northStarMirror: b[KEY_NORTH_STAR_MIRROR] || null,

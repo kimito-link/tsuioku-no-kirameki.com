@@ -74,6 +74,8 @@ describe('ytMergedIsolation の決まり', () => {
     expect(ytMergedOutgoingMessage({ type: 'NLS_VOICE_READER_CLAIM' })?.type).toBe('NLS_VOICE_READER_CLAIM');
     // 会場ができた知らせは横の欄へ届く(ページを再読み込みしても、横の欄が開いていると分かる)
     expect(ytMergedOutgoingMessage({ type: 'NLS_PANEL_PRESENCE_HELLO' })).toEqual({ type: 'NLS_PANEL_PRESENCE_HELLO' });
+    // 影響力の人数は裏方だけが書く。配信ページからの送り口を仕切りで捨てない(2026-12-23 Kick の記録試験で人数が控えに入らなかった)
+    expect(ytMergedOutgoingMessage({ type: 'NLS_INFLUENCE_CACHE_WRITE', pairs: [] })?.type).toBe('NLS_INFLUENCE_CACHE_WRITE');
     // ニコ生版の記録・取得はさせない(疑似の配信番号で本体の記録を汚す)
     expect(ytMergedOutgoingMessage({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] })).toEqual({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] });
     expect(ytMergedOutgoingMessage({ type: 'NLS_CDB_APPEND' })).toBe(null);

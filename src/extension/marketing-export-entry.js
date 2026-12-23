@@ -107,6 +107,7 @@ import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
+import { FOLLOWER_AT_UNKNOWN } from '../lib/platform/followerCountSample.js';
 import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
 import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache } from '../lib/influentialViewer.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from '../lib/giftEventsArchive.js';
@@ -1162,7 +1163,7 @@ async function runExport(lid) {
     // 動画・録画の登録者数は、ページの公式の数(動画のカード→スナップショット)だけを使う。標本には別のチャンネルの数が混ざることがある。
     //   公式の数が無ければ出さない(標本で埋めない)。
     const followerSamples = videoAlign.isVideo
-      ? (videoAlign.followerCount != null ? [{ at: 1, count: videoAlign.followerCount, rounded: false, source: 'page-count' }] : [])
+      ? (videoAlign.followerCount != null ? [{ at: FOLLOWER_AT_UNKNOWN, count: videoAlign.followerCount, rounded: false, source: 'page-count' }] : [])
       : followerReadResult.samples;
     const followerEndedAtMs = videoAlign.isVideo ? null : followerReadResult.endedAtMs;
     let mediaKitHtml = '';

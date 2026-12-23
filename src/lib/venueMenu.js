@@ -26,19 +26,19 @@ export function venueControlsFit(width) {
 
 /**
  * 読み上げボタンの横の印。伝えることが無ければ空(印を出さない)。
- * @param {{ status?: string, loading?: boolean, lag?: string, gpuTip?: string }} notes
+ * @param {{ loading?: boolean, error?: boolean, lag?: string, gpuTip?: string }} notes
  */
 export function venueVoiceNoteLabel(notes) {
   if (notes.lag === VOICE_LIGHT_BLOCKED_TEXT) return '押すと声が出ます';
   if (notes.lag === VOICE_ENGINE_MISSING_LIGHT_TEXT) return 'PCの声 ?';
   if (notes.loading) return '声の準備中 ?';
-  if (notes.status) return '声が出ません ?';
+  if (notes.error) return '声が出ません ?';
   if (notes.lag) return '声の遅れ ?';
   return notes.gpuTip ? '声を速くする ?' : '';
 }
 
 /**
- * 押すと開く箱と、そのボタン。開け閉め(外を押す・Esc)はブラウザの popover に任せる。
+ * 押すと開く箱と、そのボタン。開け閉めはブラウザの popover に任せる(Esc だけは下の理由で自分で受ける)。
  * @param {Document} doc
  * @param {string} name
  */
@@ -51,6 +51,18 @@ function createPopup(doc, name) {
   panel.className = `nlsb-popup nlsb-${name}`;
   panel.popover = 'auto';
   button.popoverTargetElement = panel;
+  // Twitch や ABEMA はページが Esc を止めるので、ブラウザ任せでは閉じない。開いている間だけ先に受けて自分で閉じる
+  const view = doc.defaultView;
+  const onKey = (/** @type {KeyboardEvent} */ e) => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    panel.hidePopover();
+  };
+  panel.addEventListener('beforetoggle', (e) => {
+    if (/** @type {ToggleEvent} */ (e).newState === 'open') view?.addEventListener('keydown', onKey, true);
+    else view?.removeEventListener('keydown', onKey, true);
+  });
   return { button, panel };
 }
 
@@ -120,8 +132,8 @@ export function createVenueControls(seating, parts) {
   const paint = () => {
     const { status, lag, gpuTip } = parts.voiceNotes;
     const label = venueVoiceNoteLabel({
-      status: status.textContent || '',
       loading: status.classList.contains('is-loading'),
+      error: status.classList.contains('is-error'),
       lag: lag.hidden ? '' : lag.querySelector('.nlsb-voice-lag__text')?.textContent || '',
       gpuTip: gpuTip.hidden ? '' : gpuTip.textContent || ''
     });
@@ -137,9 +149,7 @@ export function createVenueControls(seating, parts) {
   return {
     windowHost,
     toolsHost,
-    paint,
-    /** 箱が開いているか。Esc で会場ごと閉じないために見る。 */
-    popupOpen: () => [voice.panel, menu.panel].some((p) => p.matches(':popover-open'))
+    paint
   };
 }
 

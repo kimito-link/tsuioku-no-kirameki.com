@@ -164,6 +164,7 @@
 | `data-nls-hidden-injected` | extension/content-entry.js | — |
 | `data-nls-inline-close` | extension/content-entry.js | extension/content-entry.js<br>extension/venuePopToggleMessage.js |
 | `data-nls-intercept-visitor-probe` | extension/page-intercept-entry.js | — |
+| `data-nls-label` | lib/noPageTranslate.js | lib/pageTranslateProbe.js |
 | `data-nls-ld-stream` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-ndgr` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-ndgr-dedupe` | extension/page-intercept-entry.js | — |

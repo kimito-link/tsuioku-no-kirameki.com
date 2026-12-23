@@ -1,0 +1,69 @@
+{
+  "reviewedSha": "e5eeddecaea994c0a736164d30a1ab58522bf586",
+  "base": "e0cdfefdc12bd69ffbb3aa2334665558d9279361",
+  "at": "2026-12-23T14:28:59+00:00",
+  "fixedBy": "claude",
+  "what": "拡張の文字をページ翻訳から外す印を appendPageUi に寄せ、書き換わりの計器(状態ページのカード)を足す",
+  "why": "会場の「送信」が「応募」になった。印の付け忘れが9画面と6か所に残り、書き換わっても診断に出なかった",
+  "focus": "計器が重くないか(20秒に1回と翻訳の始まり)。コメントや名前の文字を控えに残さないか",
+  "files": [
+    ".pending-changelog/page-translate-guard.md",
+    "app/live-view.html",
+    "app/live.html",
+    "app/phone.html",
+    "extension/live-view.html",
+    "extension/marketing-export.html",
+    "extension/offscreen.html",
+    "extension/status.html",
+    "extension/voice-native-guide.html",
+    "extension/welcome.html",
+    "scripts/repo-tree-map.mjs",
+    "src/extension/nico-timeshift-surface.js",
+    "src/extension/popup-entry.js",
+    "src/extension/status-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueFirstHint.js",
+    "src/extension/venueMoveDrag.js",
+    "src/lib/aiShareFullText.js",
+    "src/lib/charaLiveController.js",
+    "src/lib/diagnosisRegistry.js",
+    "src/lib/healthCellGroups.js",
+    "src/lib/healthCells.js",
+    "src/lib/instrumentCoverage.test.js",
+    "src/lib/instrumentSpec.js",
+    "src/lib/instrumentSpecCoverage.test.js",
+    "src/lib/noPageTranslate.js",
+    "src/lib/noPageTranslate.wiring.test.js",
+    "src/lib/pageTranslateProbe.js",
+    "src/lib/pageTranslateProbe.test.js",
+    "src/lib/selfWrittenStorageKeys.js",
+    "src/lib/statusExtrasBatch.js",
+    "src/lib/statusExtrasBatch.test.js",
+    "src/lib/venueComposeBox.js",
+    "src/lib/venueFullscreenWiring.wiring.test.js",
+    "src/lib/watchCelebrationOverlay.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/fixtures.js",
+    "tests/e2e/page-translate.spec.js",
+    "tests/e2e/pageTranslateGuard.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

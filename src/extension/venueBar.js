@@ -2,6 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { appendPageUi } from '../lib/noPageTranslate.js';
+import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
 import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
@@ -1095,8 +1096,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
   }
   .nlsb-seats.nlsb-mode-empty {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
   }
+  .nlsb-seats.nlsb-mode-empty > .nlsb-venue-lane-stack { justify-self: stretch; }
   /* LANE_CSS_SYNC_BEGIN 転写元=popup.html の応援レーンCSS(★行番号参照は腐る=書かない。popup.html / app/live-view.html / この区間の集合差は src/lib/laneCssSync.parity.test.js が照合する) */
   .nlsb-venue-lane-stack.nl-story-userlane-stack {
     /*
@@ -3167,6 +3170,7 @@ export function mountVenueBarButton(options = {}) {
 
   root.append(toggle, stage);
   appendPageUi(parent, root); mountVenueFirstHint(toggle); // 2026-12-05 初めての人に一度だけ「記録しています・ここが会場」
+  installPageTranslateProbe({ doc: document, wholePage: isStandalone, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_VENUE) });
 
   let open = false;
   let tucked = false;
@@ -7197,7 +7201,6 @@ export function mountVenueBarButton(options = {}) {
   /** @param {KeyboardEvent} event */
   const onEscapeKey = (event) => {
     if (event.key !== 'Escape' || !open) return;
-    if (controls.popupOpen()) return; // 開いている「メニュー」や声の案内だけを閉じる(ブラウザがする)
     // v0.1.1657: 日本語入力の変換取消の Esc や、コメント欄での Esc で会場ごと閉じない。
     if (event.isComposing || event.keyCode === 229 || isEditableOutsideVenue(event.target)) return;
     // v0.1.1657: 「しまう」中の Esc は戻すだけ(記録と表示を保ったまま、コメントを打つための機能なので閉じない)。
@@ -7448,7 +7451,7 @@ export function mountVenueBarButton(options = {}) {
       if (fs) {
         if (fs !== root && !(fs instanceof HTMLVideoElement) && !fs.contains(root)) fs.appendChild(root);
       } else if (root.parentNode !== home) {
-        home.appendChild(root); // 解除後(全画面要素が消えていても戻す)
+        appendPageUi(home, root); // 解除後(全画面要素が消えていても戻す)
       }
     } catch { /* 会場を止めない */ }
   };

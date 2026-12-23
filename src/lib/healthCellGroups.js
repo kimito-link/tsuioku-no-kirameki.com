@@ -176,9 +176,9 @@ export const HEALTH_CELL_GROUPS = Object.freeze([
     ])
   }),
   Object.freeze({
-    id: 'display', label: '画面の見せ方（PICK UP・クリック）', order: 9.5,
+    id: 'display', label: '画面の見せ方（PICK UP・クリック・文字）', order: 9.5,
     hint: '大きく出す帯や、押せる見た目になっているか',
-    cellIds: Object.freeze(['pickup-write', 'click-affordance'])
+    cellIds: Object.freeze(['pickup-write', 'click-affordance', 'page-translate'])
   }),
   Object.freeze({
     id: 'post', label: 'コメント送信', order: 10,

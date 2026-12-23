@@ -40,7 +40,7 @@ describe('コメビュの新着の描き足しが軽い', () => {
 
   it('一度に多く届いても、画面に残る件数(TIMELINE_LIMIT)より多くは作らない・読み上げには全件回す', () => {
     const append = body('appendTimelineItems');
-    expect(append).toMatch(/items\.slice\(items\.length - TIMELINE_LIMIT\)/);
+    expect(append).toMatch(/live\.slice\(live\.length - TIMELINE_LIMIT\)/);
     expect(append).toMatch(/enqueueLiveVoiceItems\(items\)/);
   });
 });

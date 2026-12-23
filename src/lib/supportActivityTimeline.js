@@ -57,6 +57,7 @@ function metaLineOrEmpty(c) {
  *   amountLabel?: string,
  *   message: string,
  *   avatarUrl: string,
+ *   skipVoice?: boolean,
  *   throwIdentity?: string
  * }} TimelineGiftItem
  *
@@ -143,6 +144,7 @@ function normalizeGifts(gifts) {
       // ニコ生以外: そのサービス本来の単位の額(空なら額を出さない)。ニコ生のギフトには無い=今までどおり pt
       ...(typeof g.amountLabel === 'string' ? { amountLabel: safeStr(g.amountLabel, 40) } : {}),
       message: safeStr(g.message, 300),
+      ...(g.skipVoice === true ? { skipVoice: true } : {}),
       // 表示の時刻を直した・あとで組になった1件の「もう出したか」の鍵(giftEventStore.giftThrowIdentityKey)
       ...(g.throwIdentity ? { throwIdentity: String(g.throwIdentity) } : {}),
       // v0.1.342: 送信者アバター（呼出側が rememberedAvatarUrlForUserId で enrich して渡す）。

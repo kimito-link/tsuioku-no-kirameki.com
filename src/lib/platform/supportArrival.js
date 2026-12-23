@@ -13,6 +13,7 @@ import { yenSortValue } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
+import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
 
 export const SUPPORT_ARRIVAL_ROW_CAP = 50;
 export const SUPPORT_ARRIVAL_WINDOW_MS = 60_000;
@@ -28,6 +29,15 @@ const CONTEXT_COUNT = 3;
 function atOf(row) {
   const n = Number(/** @type {{ capturedAt?: unknown }} */ (row || {}).capturedAt);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * その応援が何件ぶんか。まとめて贈ったメンバーシップ・サブスクは贈った件数(横の欄・「この配信の記録」と同じ数)。
+ * @param {object} row
+ */
+function unitsOf(row) {
+  const r = /** @type {{ ytKind?: unknown, ytGiftCount?: unknown, giftPartOf?: unknown }} */ (row);
+  return r.ytKind === 'membership_gift' ? ytMembershipGiftUnits({ giftCount: r.ytGiftCount, giftPartOf: r.giftPartOf }) : 1;
 }
 
 /**
@@ -337,10 +347,11 @@ export function analyzeSupportArrivals(input) {
     }
     contexts.reverse();
     const prev = counts.get(ev.spec.id) || { id: ev.spec.id, label: ev.spec.label, count: 0 };
-    prev.count += 1;
+    const units = unitsOf(ev.row);
+    prev.count += units;
     counts.set(ev.spec.id, prev);
     const bucket = Math.floor(ev.at / SUPPORT_ARRIVAL_BUCKET_MS) * SUPPORT_ARRIVAL_BUCKET_MS;
-    buckets.set(bucket, (buckets.get(bucket) || 0) + 1);
+    buckets.set(bucket, (buckets.get(bucket) || 0) + units);
     const item = clip(String(/** @type {{ ytGiftName?: unknown }} */ (ev.row).ytGiftName || ''));
     const who = String(/** @type {{ nickname?: unknown, name?: unknown }} */ (ev.row).nickname
       || /** @type {{ name?: unknown }} */ (ev.row).name || '').trim();
@@ -361,6 +372,7 @@ export function analyzeSupportArrivals(input) {
   }
 
   const windows = [...buckets.entries()]
+    .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1] || a[0] - b[0])
     .slice(0, 3)
     .map(([startAt, count]) => ({ startAt, count }));
@@ -368,7 +380,7 @@ export function analyzeSupportArrivals(input) {
   return {
     total: rows.length,
     cap,
-    counts: [...counts.values()],
+    counts: [...counts.values()].filter((c) => c.count > 0),
     windows,
     rows: shown,
   };

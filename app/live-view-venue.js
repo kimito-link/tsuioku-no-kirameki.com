@@ -218,7 +218,7 @@ const STYLE = `
 @media (width >= 600px){
   #lvWebVenue[data-with-numbers] .v-head{flex-wrap:nowrap}
   #lvWebVenue[data-with-numbers] .v-title{flex:0 1 auto}
-  #lvWebVenue[data-with-numbers] .v-head>.nlsb-atm{flex:1 1 0;order:1;max-width:420px;margin-left:auto}
+  #lvWebVenue[data-with-numbers] .v-head>.nlsb-atm{flex:1 0 240px;order:1;max-width:420px;margin-left:auto}
   #lvWebVenue[data-with-numbers] .v-close{order:2;margin-left:8px}
   #lvWebVenue[data-with-numbers] .v-numbers{display:flex}
   #lvWebVenue .v-numbers header{display:none}

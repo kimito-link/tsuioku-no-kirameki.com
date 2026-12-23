@@ -241,6 +241,13 @@ export const INSTRUMENT_SPEC = Object.freeze([
     note: '札が付いた人のうち、最新の発言が60秒(+余裕5秒)より古い人の数。0でなければ札の判定(laneHeatTracker)が意味からずれている'
   }),
   Object.freeze({
+    id: 'page-translate', doc: 'watch', unit: 'elements',
+    window: 'instant', resetTrigger: 'navigation',
+    sourceRef: 'pageTranslateProbe.js:33',
+    normal: '0(ページ翻訳がかかっていても0)',
+    note: '会場と横の欄で、拡張の文字がページ翻訳などに書き換えられた場所の数。0でなければ noPageTranslate.js の印が付いていない部品がある'
+  }),
+  Object.freeze({
     id: 'lane-hollow', doc: 'popup', unit: 'tiles',
     window: 'instant', resetTrigger: 'popup_reopen',
     sourceRef: 'renderStoryUserLaneDom.js:120',

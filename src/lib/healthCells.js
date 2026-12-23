@@ -16,6 +16,7 @@ import { isGiftEffectDiagForOpenLive } from './giftEffectDiag.js';
 import { buildBlackScreenOwnerCells } from './blackScreenOwnerCells.js';
 import { buildBuildAgeCell } from './buildAgeCell.js';
 // ★v0.1.1406: 既存プローブを打ち手が変わる単位に割る(レーン/演出・送信)。
+import { pageTranslateCell } from './pageTranslateProbe.js';
 import { buildLaneDetailCells } from './laneDetailCells.js';
 import { buildEffectDetailCells } from './effectDetailCells.js';
 // ★v0.1.1407: 公式値の取得実績 / 読み上げの内訳 / 外部APIの生死。
@@ -486,7 +487,7 @@ function buildLaneHealthCells(laneDiag) {
 /**
  * 健全度セル配列を作る。
  * @param {{ livesData?: any[], fastDiag?: any, popupDiag?: any, voiceDiag?: any, venueSeatsDiag?: any, laneDiag?: any, giftEffectDiag?: any, milestoneEffectDiag?: any, previewRenderAck?: any, laneMirror?: any, backfillLiveMetric?: any, nowMs?: number,
- *   instantPushDiag?: any, commentPostDiag?: any, mainThreadBlocker?: any, liveElapsedMs?: number,
+ *   instantPushDiag?: any, commentPostDiag?: any, pageTranslateDiag?: any, mainThreadBlocker?: any, liveElapsedMs?: number,
  *   venueOpen?: boolean, venueMirrorAgeMs?: number, venueTiers?: any, venueHasGiftData?: boolean,
  *   customSoundDiag?: any, buildId?: unknown, appVersion?: unknown,
  *   opSoundEffectDiag?: any, sourceProvenanceStored?: any }} data
@@ -844,6 +845,7 @@ export function buildHealthCells(data) {
   try {
     for (const c of buildLaneDetailCells(data)) cells.push(c);
   } catch { /* 同上 */ }
+  cells.push(pageTranslateCell(data?.pageTranslateDiag, data?.nowMs || Date.now()));
   try {
     for (const c of buildEffectDetailCells(data)) cells.push(c);
   } catch { /* 同上 */ }

@@ -4526,11 +4526,8 @@ function renderInlinePanelDockBottomHost(bottomOffsetPx = 0) {
   // video + コメ列の bottom を取得（取れなければ null=フォールバック）
   let playerRowBottom = null;
   try {
-    const video = document.querySelector('video');
-    if (
-      video instanceof HTMLVideoElement &&
-      video.getBoundingClientRect().height >= 100
-    ) {
+    const video = pickBestInlinePanelVideo();
+    if (video) {
       const insertAfter = findFrameInsertAnchorFromVideo(video);
       if (insertAfter instanceof HTMLElement) {
         const playerRect = resolvePlayerRowRect(video, insertAfter);
@@ -4628,11 +4625,9 @@ function ensureInlineHostReflowListener() {
           placement === INLINE_PANEL_PLACEMENT_BELOW
         ) {
           // beside / below は video 必須。video が取れる時だけ再描画
-          const v = document.querySelector('video');
-          if (
-            v instanceof HTMLVideoElement &&
-            v.getBoundingClientRect().height >= 100
-          ) {
+          // 文書で最初の video は広告のことがある。通常の配置と同じ選び方にしないと広告の枠と往復する
+          const v = pickBestInlinePanelVideo();
+          if (v) {
             renderInlineHostAnchoredToVideo(v);
           } else {
             maybeReconnectCommentMutationObserverAfterInlineLayout();

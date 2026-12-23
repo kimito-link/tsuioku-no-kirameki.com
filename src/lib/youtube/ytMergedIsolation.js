@@ -15,6 +15,7 @@
 //      ニコ生版の記録を汚すので送らない(返事なし=別の拡張だったときと同じ)。会場・コメビュを開く頼みは
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
+import { INFLUENCE_CACHE_WRITE_MSG } from '../influenceCacheOwner.js';
 import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
@@ -22,6 +23,7 @@ import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
 import { KEY_RECORDING_CONSENT, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE } from '../storageKeys.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
 import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
+import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '../pageTranslateProbe.js';
 import { PANEL_PRESENCE_HELLO } from '../panelPresence.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
@@ -56,6 +58,8 @@ const PASS_MESSAGE_TYPES = new Set([
   'NLS_VIDEO_WATCH_REREAD',
   // 会場 → 横の欄「このタブに会場ができた」(panelPresence.js)。通さないと、再読み込みのあと横の欄が開いていることが伝わらない
   PANEL_PRESENCE_HELLO,
+  // 影響力の人数を書くのは裏方だけ(lib/influenceCacheOwner.js)。通さないと Twitch・Kick・TikTok 等の配信ページの人数が控えに入らない
+  INFLUENCE_CACHE_WRITE_MSG,
   // 自分の投稿の控え。通さないと、送るたびに送り直しで1秒以上待ち、「自分のコメント」の印も付かなかった(2026-12-23 Kick の試験で実測)
   SELF_POSTED_RECENTS_OPS_MSG,
 ]);
@@ -88,7 +92,8 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 // 会場の PICK UP の大きさも素のキー1つ(目の悪い人が一度決めたら、どのサービスの会場でも同じ大きさ)。
 // 会場の別ウィンドウの形も、開く側(SW)と覚える側(画面)で同じ置き場にする。
 // 自分の投稿の控えは裏方1人が素のキーに書く(selfPostedRecentsOwner.js)。配信番号で分かれるので、サービスが混ざっても取り違えない。
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS]);
+// 文字の書き換わりの計器は、状態ページ1枚で全サービスを読むので素のキー。
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL]);
 
 /** @param {string} s */
 function isSharedKey(s) {

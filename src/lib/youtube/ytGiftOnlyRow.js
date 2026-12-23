@@ -67,16 +67,21 @@ export function isPaidRowWithoutMessage(c) {
 }
 
 /**
- * ニコ生以外のサービスで、一言のある有料の行(一言つきのスーパーチャット・「Cheer100 がんばれ」・一言つきの Kicks 等)。
+ * ニコ生以外のサービスで、一言のある応援の行(一言つきのスーパーチャット・「Cheer100 がんばれ」・一言つきの Kicks、
+ *   メンバー加入・メンバー歴・メンバーシップギフト・サブスク/再サブ/ギフトサブ・スーパーステッカー 等)。
  *   ギフトのカードは同じ行から作られ(buildYtGiftBags・カードにする行の決まり isSupportEventRow)、一言は paidRowMessage でカードに載る。
  *   コメビュはこの行も並べない・読まない。並べると行の本文とカードの一言で同じ一言を 2 回出し、
  *   読み上げも「がんばれ」と「ギフト、100 Bitsを贈りました。がんばれ」の 2 回になっていた(2026-12-23・#1873 の報告)。
- *   ニコ生の行(ytKind なし)・ふつうのコメントには当たらない。保存した行は書き換えない。
+ *   2026-12-23(#1877 の報告に残った問題): スーパーチャットだけ見ていたので、メンバーの行(本人の一言のあるメンバー歴・
+ *   「サブスク(3か月目)」のような自動の文)とスーパーステッカーは、行とカードの 2 回出て 2 回読まれていた。
+ *   カードを作る決まり(isSupportEventRow)と同じ範囲にそろえる。文はカードの一言に 1 回だけ残る。
+ *   ニコ生の行(ytKind なし)・ふつうのコメント(ytKind 'text')・レイド等の応援でない行には当たらない。保存した行は書き換えない。
  * @param {any} c
  * @returns {boolean}
  */
 export function isPaidRowMessageOnGiftCard(c) {
   if (!c || typeof c !== 'object') return false;
-  if (String(c.ytKind || '') !== 'superchat') return false;
+  const kind = String(c.ytKind || '');
+  if (!kind || kind === 'text') return false;
   return isSupportEventRow(c) && !!paidRowMessage(c);
 }

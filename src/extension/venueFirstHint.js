@@ -12,6 +12,7 @@
  *   - 失敗しても会場ボタンは止めない(全部 try で包む)。
  */
 
+import { appendPageUi } from '../lib/noPageTranslate.js';
 import { KEY_RECORDING as KEY_RECORDING_ENABLED, KEY_VENUE_FIRST_HINT_SEEN } from '../lib/storageKeys.js';
 
 export { KEY_VENUE_FIRST_HINT_SEEN };
@@ -87,7 +88,7 @@ export function mountVenueFirstHint(toggle, deps = {}) {
           close.addEventListener('click', remove);
           toggle.addEventListener('click', remove, { once: true });
           win.setTimeout(remove, AUTO_HIDE_MS);
-          (toggle.parentElement || doc.body).appendChild(box);
+          appendPageUi(toggle.parentElement || doc.body, box);
         } catch {
           /* 案内が出なくても会場は動く */
         }

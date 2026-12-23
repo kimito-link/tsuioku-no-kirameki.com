@@ -223,6 +223,7 @@ function giftEventsForLive(giftEventsByLive, liveId) {
  *   profileSnapshots?: MediaKitProfileSnapshot[],
  *   giftEventsByLive?: Record<string, unknown[]>|Map<string, unknown[]>,
  *   viewerCommentCountByLive?: Record<string, number>,
+ *   commenterCountByLive?: Record<string, number>,
  *   nowMs?: number,
  *   windowsDays?: number[],
  *   followerSamples?: unknown[],
@@ -317,9 +318,10 @@ export function buildMediaKitStats(input = {}) {
 
     for (const live of lives) {
       // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
-      const { points } = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows));
+      //   録画は人数を読めず、推定が全部 0 で並ぶ。見ていた人の数ではないので入れない(公式の 0 は残す)
+      const { points, maxValue, source } = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows));
       const samples = points.map((point) => point.value);
-      if (samples.length) {
+      if (samples.length && (maxValue > 0 || source !== 'estimated')) {
         concurrentSamples.push(.../** @type {number[]} */ (samples));
         liveConcurrentAverages.push(
           /** @type {number} */ (averagePerMinute(points))
@@ -339,8 +341,9 @@ export function buildMediaKitStats(input = {}) {
       });
       if (comments != null) commentValues.push(comments);
 
-      const supporters = finiteNonNegative(live.finalRow.uniqueKnownCommenters);
-      if (supporters != null) supporterValues.push(supporters);
+      // YouTube が裏で控えた行は人数が 0 のまま。数え直した人数があれば多い方を使い、コメントがあるのに 0 人とは出さない
+      const supporters = Math.max(finiteNonNegative(live.finalRow.uniqueKnownCommenters) ?? -1, input.commenterCountByLive?.[live.liveId] ?? -1);
+      if (supporters > 0 || (supporters === 0 && !comments)) supporterValues.push(supporters);
 
       if (comments != null && live.finalAt > live.firstAt) {
         rateComments += comments;

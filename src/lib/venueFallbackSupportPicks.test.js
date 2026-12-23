@@ -66,6 +66,18 @@ describe('buildVenueFallbackSupportPicks', () => {
   });
 });
 
+describe('ギフト列の顔', () => {
+  it('人の控えに無い人(ニコ生以外)は、ギフトの記録についてきた顔を出す', () => {
+    const icon = 'https://files.kick.com/images/user/7007/profile_image/a.webp';
+    const { gift } = buildVenueFallbackSupportPicks({
+      liveId: 'lv900000000001',
+      giftUsers: [{ userId: '8000007007', nickname: 'おくりぬし', capturedAt: 1, avatarUrl: icon }],
+      profileAvatarMap: {}
+    });
+    expect(gift.map((g) => g.displaySrc)).toEqual([icon]);
+  });
+});
+
 describe('venue fallback source wiring', () => {
   it('会場がstorageから自身でギフト・ランキングを読み、fallback段へ供給する', () => {
     const venue = fs.readFileSync(path.join(root, 'src/extension/venueBar.js'), 'utf8');

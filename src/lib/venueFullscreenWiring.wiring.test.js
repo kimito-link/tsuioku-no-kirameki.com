@@ -29,7 +29,7 @@ describe('会場: 全画面でも出す', () => {
 
   it('解除したら <html> 直下へ戻す(全画面要素が消えていても)', () => {
     expect(body).toContain('} else if (root.parentNode !== home) {');
-    expect(body).toContain('home.appendChild(root);');
+    expect(body).toContain('appendPageUi(home, root);');
   });
 
   it('fullscreenchange に配線されている', () => {

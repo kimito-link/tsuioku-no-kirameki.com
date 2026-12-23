@@ -3,6 +3,7 @@
 //   送り方(post)は呼び出し側が渡す: ニコ生=content script の postCommentFromContentAsync、YouTube=YT_SEND_COMMENT。
 //   ★キー入力は会場の外へ伝えない(ページ側のショートカットや会場の Esc で閉じるに食われないように)。
 
+import { setFixedLabel } from './noPageTranslate.js';
 import { stepCommentWarmInvite } from './commentWarmInvite.js';
 import { findGiftSidebarItemsTabElement } from './giftSidebarRankTabPick.js';
 import { withRevealedVenueOfficialComposer } from './venueRevealOfficialComposer.js';
@@ -52,7 +53,7 @@ export function createVenueComposeBox(post, opts = {}) {
   const btn = doc.createElement('button');
   btn.type = 'submit';
   btn.className = 'nlsb-comeview-btn nlsb-compose-send';
-  btn.textContent = '送信';
+  setFixedLabel(btn, '送信');
   btn.title = '書いたコメントを配信に送ります';
   btn.disabled = true;
   const counter = doc.createElement('output');

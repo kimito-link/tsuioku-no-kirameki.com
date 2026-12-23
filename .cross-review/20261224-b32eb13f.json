@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "b32eb13f456f2854bcfa74a9145330616d1c54ea",
+  "base": "369dc8d25b68e21c9a62f2b55dde52bd809918c8",
+  "at": "2026-12-23T15:13:26+00:00",
+  "fixedBy": "claude",
+  "what": "会場の声の印を読み込み中とエラーのときだけ出す。メニューはページが Esc を止めても閉じる。ABEMA の設定の札は会場を開いている間は出さない。参加者0人のとき段の幅を枠に合わせる",
+  "why": "本物の配信で、声が使えるのに「声が出ません ?」と出る・Twitch と ABEMA で Esc が効かない・ABEMA の狭い窓で発言欄に重なる・ふわっちの狭い窓で段の左が切れる、を確かめた",
+  "focus": "Esc を先に受けることで、ページや会場のほかの Esc の動きを変えないか。札が会場を閉じたあとに戻るか",
+  "files": [
+    ".pending-changelog/venue-voice-note-esc.md",
+    "extension-youtube/src/ab-content-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/venueMenu.js",
+    "src/lib/venueMenu.test.js",
+    "tests/e2e/abema-open-comment-chip.spec.js",
+    "tests/e2e/venue-fit.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

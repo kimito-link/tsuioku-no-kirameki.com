@@ -17,7 +17,7 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
   await page.route('**/api/live-ranking*', (route) => route.fulfill({
-    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: true, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: live.ads || [] } }] }
+    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送 長い題名でも場の空気のゲージと閉じるボタンに重ならないことを確かめるための、とても長い番組の名前', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: true, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: live.ads || [] } }] }
   }));
   await page.routeWebSocket('wss://a.example/**', (ws) => {
     ws.onMessage(() => {});
@@ -99,6 +99,16 @@ for (const [name, width, height] of SIZES) {
     // 拡張の会場と同じく、場の空気は一番上。数字・いまの話題・公式の順位は、数字の箱に分ける(スマホは押すと出る・幅600px以上はいつも並ぶ)。
     await expect(venue.locator('.v-head .nlsb-atm__thermo')).toBeVisible();
     await expect(venue.locator('.v-close')).toHaveText('✕ 閉じる');
+    // 題名が長くても、ゲージはつぶれず、題名・閉じるに重ならない(幅600px以上は同じ行に並ぶ)。
+    const gauge = await venue.locator('.v-head').evaluate((head) => {
+      const box = (/** @type {string} */ sel) => /** @type {Element} */ (head.querySelector(sel)).getBoundingClientRect();
+      const [bar, title, word, close] = ['.nlsb-atm__thermo', '.v-title', '.nlsb-atm__temp', '.v-close'].map(box);
+      return { bar: bar.width, wordGap: bar.left - word.right, beside: bar.top < close.bottom, left: word.left - title.right, right: close.left - bar.right };
+    });
+    expect(gauge.bar).toBeGreaterThanOrEqual(120);
+    expect(gauge.wordGap).toBeGreaterThanOrEqual(0);
+    expect(gauge.beside).toBe(width >= 600);
+    if (gauge.beside) expect(Math.min(gauge.left, gauge.right)).toBeGreaterThanOrEqual(0);
     const numbers = venue.locator('.v-numbers');
     const open = venue.getByRole('button', { name: width < 360 ? '数字' : '数字を見る' });
     if (width < 600) {

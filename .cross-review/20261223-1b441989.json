@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "1b4419891c96032a8fc42712b005c8f815a19145",
+  "base": "caa9b22ba7b2550738b7f2f4fb2571b3507576b0",
+  "at": "2026-12-23T15:24:31+00:00",
+  "fixedBy": "claude",
+  "what": "TikTok の自分のコメント: 送信ごとに番号で応答を突き合わせ、応答待ちの間は画面から足さない。画面からの控えは本人の行だけ数える。読み取り開始前の送信をためて部屋が合えば足す。XHR は loadend で受け、使い回しの古い文を渡さない。URL オブジェクトの fetch も写す。全画面の要素の中の会場を html へ戻さない",
+  "why": "#1861 を Antigravity(gemini-4-neon-high)に見せて出た指摘 1〜5・7 の直し",
+  "focus": "二重・取りこぼし・ほかの人の文の取り違え・fetch/XHR の動きを変えていないか",
+  "files": [
+    ".pending-changelog/tiktok-own-comment-followup.md",
+    "extension-youtube/src/tt-content-entry.js",
+    "extension-youtube/src/tt-main-entry.js",
+    "src/lib/venueOverlayHost.js",
+    "src/lib/venueOverlayHost.test.js",
+    "tests/e2e/tiktok-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)",
+  "earlierReview": {
+    "pr": "#1861",
+    "by": "gemini-4-neon-high (会社PC)",
+    "handled": [
+      "1 直した: 送信ごとの番号で応答を突き合わせ、画面からの控えは本人の行だけ数える",
+      "2 直した: 同じ番号の受信は照合の前に抜ける。応答側は照合を先に使い切る",
+      "3 直した: loadend で受けて外す",
+      "4 直した: 読み取り開始前の送信を60秒ためて、部屋が合えば足す",
+      "5 直した: URL オブジェクトの fetch を写す。応答を読めないときは画面からの控えに回す。Request の本文だけに文がある形は見送り: ページは文を URL に載せている",
+      "6 見送り: 番号の無い行が15秒を過ぎて受信で来る形は、TikTok が本人へ返さないので起きた例が無い",
+      "7 直した: 全画面の要素の中にいる会場は html へ戻さない",
+      "8 見送り: 高さ500・600・720で発言を開いて測り、閉じるは隠れず押せた",
+      "9 見送り: PR #1876 が直している",
+      "10 見送り: 読み込み直しなしのログインが起きるか未確認。起きても計器 ownNoViewer に出る",
+      "11 見送り: #1874 で詳細度の高い指定に変わり、もう上書きされない"
+    ]
+  }
+}

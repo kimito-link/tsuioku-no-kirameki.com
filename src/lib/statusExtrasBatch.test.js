@@ -4,6 +4,7 @@ import { EXTRAS_BATCH_KEYS, pickExtrasBatchValues } from './statusExtrasBatch.js
 import { KEY_VOICE_DIAG } from './voiceDiagKey.js';
 import { KEY_VENUE_SEATS_DIAG } from './venueSeatsDiagKey.js';
 import { KEY_REPORT_PREVIEW, REPORT_PREVIEW_MAX_AGE_MS } from './reportPreviewKey.js';
+import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from './pageTranslateProbe.js';
 import { KEY_LANE_DIAG } from './laneDiagKey.js';
 import { KEY_LANE_MIRROR } from './laneMirrorKey.js';
 import { KEY_STAT_CARDS_MIRROR } from './statCardsMirrorKey.js';
@@ -33,12 +34,14 @@ describe('EXTRAS_BATCH_KEYS', () => {
   //   第2号(③WEB投げ一覧丸写し)の giftHistoryMirror + 第4号(③WEB室温丸写し)の roomHeatMirror +
   //   第5号(③WEB記録サマリ推移丸写し)の sessionSummaryMirror で実際は24キー。
   //   「漏れなく統合したか」を人力の数え間違いに頼らず固定するため、実装済みの全キーを列挙して突合する。
-  it('26キーすべてを含む(v0.1.1705 の topSupportersMirror・commentPostDiag / instantPushDiag / channelSwitchDiag / highlightLedger / scoreAnnounceDiag / 第2号 giftHistoryMirror / 第4号 roomHeatMirror / 第5号 sessionSummaryMirror も含む)', () => {
+  it('28キーすべてを含む(v0.1.1705 の topSupportersMirror・commentPostDiag / instantPushDiag / channelSwitchDiag / highlightLedger / scoreAnnounceDiag / 第2号 giftHistoryMirror / 第4号 roomHeatMirror / 第5号 sessionSummaryMirror も含む)', () => {
     const expectedKeys = [
       KEY_VOICE_DIAG,
       KEY_VENUE_SEATS_DIAG,
       KEY_REPORT_PREVIEW,
       KEY_LANE_DIAG,
+      KEY_PAGE_TRANSLATE_DIAG_VENUE,
+      KEY_PAGE_TRANSLATE_DIAG_PANEL,
       KEY_LANE_MIRROR,
       KEY_STAT_CARDS_MIRROR,
       KEY_NORTH_STAR_MIRROR,
@@ -72,8 +75,8 @@ describe('EXTRAS_BATCH_KEYS', () => {
       // v0.1.1705: popup の応援者ランキング鏡(診断のレポート集計との値の突き合わせ用)
       KEY_TOP_SUPPORTERS_MIRROR
     ];
-    expect(expectedKeys).toHaveLength(26);
-    expect(EXTRAS_BATCH_KEYS).toHaveLength(26);
+    expect(expectedKeys).toHaveLength(28);
+    expect(EXTRAS_BATCH_KEYS).toHaveLength(28);
     expect(EXTRAS_BATCH_KEYS).toEqual(expect.arrayContaining(expectedKeys));
   });
 

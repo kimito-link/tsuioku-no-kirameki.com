@@ -195,6 +195,12 @@ test('数字とボタンが多くても席は広いままで、入らない分�
   await openInlineVenue(page);
   await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
+  // Twitch や ABEMA のように、ページが先に Esc を止めても、開いた箱は閉じる
+  await page.evaluate(() => document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true));
   for (const [width, height] of FULL_SIZES) {
     const at = `${width}x${height}`;
     const shot = async (/** @type {string} */ name) => {
@@ -242,6 +248,19 @@ test('数字とボタンが多くても席は広いままで、入らない分�
     }
   }
   expect(problems).toEqual([]);
+
+  // 本物のふわっち(560x800・参加者0人でギフトの段だけある時): 段が説明の長さまで広がって中央に寄り、左が切れていた
+  const spill = await page.locator('.nlsb-seats').evaluate((seats) => {
+    const was = seats.className;
+    seats.classList.remove('nlsb-mode-vip');
+    seats.classList.add('nlsb-mode-empty');
+    const box = seats.getBoundingClientRect();
+    const out = Array.from(seats.querySelectorAll('.nlsb-venue-lane-stack, .nl-story-userlane-tier-wrap')).map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width && (r.left < box.left || r.right > box.right)).map((r) => [Math.round(r.left), Math.round(r.right)]);
+    seats.className = was;
+    return out;
+  });
+  expect(spill).toEqual([]);
 
   // メニューの「参加者」から一覧が開き、メニューは閉じる(いまは 560px の窓)
   await page.locator('.nlsb-menu-btn').click();

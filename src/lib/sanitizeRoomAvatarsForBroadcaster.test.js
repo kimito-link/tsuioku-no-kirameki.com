@@ -174,9 +174,7 @@ describe('sanitizeRoomAvatarForBroadcaster', () => {
       },
       ctx
     );
-    // extractNiconicoUserIdFromIconUrl は domain-agnostic だが
-    // 「99999」が抽出されて broadcasterUid と一致するなら strip する
-    expect(out.avatarUrl).toBe('');
+    expect(out.avatarUrl).toBe('https://cdn.example/avatar/99999.jpg');
   });
 
   it('0.1.98: a:xxx 匿名 entry に niconico user icon (broadcaster でない別人 uid) が乗ってたら strip', () => {

@@ -19,6 +19,7 @@
  * DOM/chrome への依存は注入で受ける(テスト可能に保つ)。
  */
 
+import { appendPageUi } from './noPageTranslate.js';
 import {
   makeInitialCharaLiveState,
   expireCharaModes,
@@ -164,7 +165,7 @@ export function startCharaLive(deps) {
   }
 
   const { root, badge, nodes } = buildCharaLiveStageDom(doc, resolveUrl);
-  (deps.mount || doc.body || doc.documentElement).appendChild(root);
+  appendPageUi(deps.mount || doc.body || doc.documentElement, root);
 
   // 表情差分を先読み(初回のちらつき防止)。
   // ★参照を捨てると GC でデコード結果ごと回収され、先読みの意味が消える。

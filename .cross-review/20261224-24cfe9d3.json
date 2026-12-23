@@ -1,0 +1,59 @@
+{
+  "reviewedSha": "24cfe9d3beb15404d1acdbc40ba6af053c74a22b",
+  "base": "369dc8d25b68e21c9a62f2b55dde52bd809918c8",
+  "at": "2026-12-23T16:20:00+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生以外のギフト列・SHOWROOM・ふわっち・Kick の仮の顔、コメビュで新しいコメントが見えない3つの原因を直した",
+  "why": "会場で本人の顔が出ない・コメビュが新しいコメントに付いていかないと、本物の配信で確かめたため",
+  "focus": "他人の顔を出さないか、過去分の並びと追従、Kick の 429 のときの休み方、配信を移ったときの片づけ",
+  "files": [
+    ".pending-changelog/comeview-follow-live.md",
+    ".pending-changelog/comeview-past-comments-place.md",
+    ".pending-changelog/gift-lane-real-face.md",
+    ".pending-changelog/kick-faces-catch-up.md",
+    ".pending-changelog/other-service-face.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/ytGiftToNico.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/comeview.html",
+    "src/extension/comeview-entry.js",
+    "src/lib/avatarBroadcasterGuard.test.js",
+    "src/lib/comeviewHotPathLight.wiring.test.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/comeviewPastPlace.test.js",
+    "src/lib/platform/iconLookupQueue.js",
+    "src/lib/platform/iconLookupQueue.test.js",
+    "src/lib/sanitizeRoomAvatarsForBroadcaster.test.js",
+    "src/lib/supportActivityTimeline.js",
+    "src/lib/userLaneMergeGiftThrowers.js",
+    "src/lib/userLaneMergeGiftThrowers.test.js",
+    "src/lib/venueFallbackSupportPicks.js",
+    "src/lib/venueFallbackSupportPicks.test.js",
+    "src/shared/avatar/avatarUrlGuard.js",
+    "tests/e2e/comeview-follow-live.spec.js",
+    "tests/e2e/comeview-past-place.spec.js",
+    "tests/e2e/gift-lane-face.spec.js",
+    "tests/e2e/live-chat-check.spec.js",
+    "tests/e2e/venue-own-comment-nico.spec.js",
+    "tests/e2e/venue-own-comment.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "使用量の枠切れ(2026-12-24 4:58 JST ごろに戻る見込み)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "使用量の上限(2026-12-27 まで)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "時間切れ (2400秒)"
+    }
+  ],
+  "note": "直した後の版の取り直し。使えるレビューは0件だった。at は目安の時刻。前の版への指摘と対応は 20261224-f1a0e5c0.json。"
+}
