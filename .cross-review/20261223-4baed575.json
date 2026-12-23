@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "4baed5756ac8eaa86ff60998856a10d03ea0b80f",
+  "base": "d967c454f86e6d811d08cc2953b4ad724a30ac4c",
+  "at": "2026-12-23T21:14:48+00:00",
+  "fixedBy": "claude",
+  "what": "共有用に伏せる設定のとき、マーケ分析HTMLの埋め込みJSONからフォロー情報の控え(人のIDごとの表2つ)を外した",
+  "why": "伏せる設定をONにしても、このPCに控えた人の番号IDがJSONに残ることを試験で確かめたため",
+  "focus": "ほかにIDの残る欄が無いか、伏せないときのJSONと画面が変わらないか、画面の組み立てに使う元のレポートを書き換えていないか",
+  "files": [
+    ".pending-changelog/share-mask-follow-json.md",
+    "src/lib/marketingEmbedFollowCacheMask.test.js",
+    "src/lib/marketingReportEmbed.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
