@@ -1151,6 +1151,7 @@
 | `src/lib/kiramekiAwards.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/kiramekiAwardsSectionHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/knownRowTotals.js` | 1 | コメント IDB 書き手 |
+| `src/lib/kouhaku/time.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/kpiValueSplit.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/laneCrowdLimit.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/laneDetailCells.js` | 1 | 状態速報ページ |

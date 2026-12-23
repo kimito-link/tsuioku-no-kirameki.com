@@ -72,6 +72,7 @@ const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>${SLU
   document.getElementById('send-message-button').addEventListener('click', () => {
     const el = document.getElementById('message-input');
     window.__sent.push(el.textContent);
+    if (el.textContent === '残る文') return; // 押しても欄が空にならない
     el.textContent = '';
   });
 </script></body></html>`;
@@ -389,6 +390,23 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   for (const want of ['ファンA', 'テストきっく', '500 KICKs', '@fan-a', 'KICKs ランキング']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  // 横の欄から押すと待たされずに公式の欄へ届き、「自分のコメント」の控えが残る(裏方への頼みが仕切りで捨てられていた)
+  await ext.locator('#commentInput').fill('横の欄から');
+  const pressedAt = Date.now();
+  await ext.locator('#postCommentBtn').click();
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sent), { intervals: [50] }).toContain('横の欄から');
+  console.log(`[self-post kick] 押してから公式の欄へ届くまで ${Date.now() - pressedAt}ms`);
+  await expect
+    .poll(async () => {
+      const bag = await sw.evaluate(() => chrome.storage.local.get('nls_self_posted_recents'));
+      return (bag.nls_self_posted_recents?.items || []).map((/** @type {any} */ it) => it.textNorm);
+    })
+    .toEqual(['横の欄から']);
+  // 押したのに公式の欄に文が残ったときは、別のフレームやタブで送り直さない(同じ文が2回流れる)
+  await ext.locator('#commentInput').fill('残る文');
+  await ext.locator('#postCommentBtn').click();
+  await expect(ext.locator('#postStatus')).toContainText('文字が入力欄に残っています', { timeout: 15_000 });
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent.filter((/** @type {string} */ t) => t === '残る文').length)).toBe(1);
   const text = await shownText();
   expect(text).not.toMatch(/kk:\d/);
   expect(text).not.toContain('データ源: youtube');
