@@ -50,6 +50,11 @@ export function cloneReportForJsonEmbed(report, maskShareLabels) {
       }))
     };
   }
+  // フォロー情報の控え(人の ID ごとの表・その人がフォローしている人の ID)は、画面を組み立てる材料。
+  //   伏せ字の ID にすると別の人が同じ鍵になるので、チャンネル ID の対応表(idAliases)と同じく JSON に入れない(数の集計は残す)。
+  const rf = /** @type {{ commenterFollowPriorEntries?: unknown, commenterFollowingListCache?: unknown }} */ (r);
+  delete rf.commenterFollowPriorEntries;
+  delete rf.commenterFollowingListCache;
   return r;
 }
 

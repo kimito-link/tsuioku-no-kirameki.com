@@ -45,9 +45,7 @@ export const SINGLE_SOURCE_RULES = [
     what: '名前・顔の控えとフォロワー数の控えを書く決まり(書くのは裏方1人。画面は差分を送る)',
     canonical: 'src/lib/profileCacheOwner.js',
     pattern: /\[KEY_(?:USER_COMMENT_PROFILE|COMMENTER_FOLLOW)_CACHE\]\s*:|\bsave\w*\[KEY_(?:USER_COMMENT_PROFILE|COMMENTER_FOLLOW)_CACHE\]\s*=/,
-    allowed: {
-      'src/extension/content-entry.js': 'コメントを記録するとき、行と一緒に書く1か所。記録の経路は指紋で固定していて(recordPathUntouched.test.js)、変えるのは人の判断',
-    },
+    allowed: {},
   },
   {
     id: 'face-on-error',

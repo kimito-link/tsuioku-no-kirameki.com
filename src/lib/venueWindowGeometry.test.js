@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildVenueWindowOptions, isOutsideVenueWindow, readVenueWindowGeometry, VENUE_WINDOW_DEFAULT, VENUE_WINDOW_GRAB, venueWindowDragPosition } from './venueWindowGeometry.js';
+import { buildVenueWindowOptions, isOutsideVenueWindow, readVenueWindowGeometry, VENUE_WINDOW_DEFAULT, VENUE_WINDOW_GRAB, venueWindowDragPosition, venueWindowPlacements } from './venueWindowGeometry.js';
 
 describe('venueWindowGeometry', () => {
   it('覚えた形が無ければ今までの大きさで、位置は Chrome 任せ', () => {
@@ -35,6 +35,24 @@ describe('窓の外で離した場所に開く・窓ごと動かす', () => {
     expect(isOutsideVenueWindow({ x: -5, y: 100 }, win)).toBe(true);
     expect(isOutsideVenueWindow({ x: 500, y: 500 }, win)).toBe(false);
     expect(isOutsideVenueWindow({ x: NaN, y: 1 }, win)).toBe(false);
+  });
+  it('最大化した窓の下のタスクバーは外に数えない。となりのモニターは外', () => {
+    const win = { screenX: -8, screenY: -8, outerWidth: 1936, outerHeight: 1048, screen: { width: 1920, height: 1080, availWidth: 1920, availHeight: 1032, availLeft: 0, availTop: 0 } };
+    expect(isOutsideVenueWindow({ x: 900, y: 1060 }, win)).toBe(false);
+    expect(isOutsideVenueWindow({ x: 1930, y: 1060 }, win)).toBe(true);
+    expect(isOutsideVenueWindow({ x: -300, y: 1060 }, win)).toBe(true);
+    expect(isOutsideVenueWindow({ x: 900, y: 1100 }, win)).toBe(true);
+  });
+  it('離した点に置けないときの候補も、最後の1つを除いて全部その点の上', () => {
+    const at = { x: -100, y: 1000 };
+    const list = venueWindowPlacements(buildVenueWindowOptions('u', { width: 1000, height: 720 }, at), at);
+    expect(list.at(-1)).toEqual({ url: 'u', type: 'popup', width: 1000, height: 720 });
+    for (const w of list.slice(0, -1)) {
+      expect(at.x).toBeGreaterThanOrEqual(w.left);
+      expect(at.x).toBeLessThan(w.left + w.width);
+      expect(at.y).toBeGreaterThanOrEqual(w.top);
+      expect(at.y).toBeLessThan(w.top + w.height);
+    }
   });
   it('窓ごと動かす位置はポインタの動いた分だけずれる', () => {
     expect(venueWindowDragPosition({ left: 100, top: 50, x: 300, y: 80 }, { x: 2300, y: 60 })).toEqual({ left: 2100, top: 30 });
