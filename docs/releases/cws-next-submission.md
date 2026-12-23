@@ -50,8 +50,8 @@ xvfb-run -a node scripts/store-shots.mjs build/store-shots
 3. `NL_STORE_BUILD=1 npm run build` → `python scripts/stage-submission.py <版>`
 4. 公開中の版の manifest と、もう一度権限を比べる
 5. 公開されている `privacy.html` が最新か見る
-6. 古い版で更新の案内が出て、最新の版で出ないことを確かめる
-7. ストアから入れた直後に「同意して始める」のページが開くことを確かめる（展開して読み込んだ版では開かない。CWS の下書きを「信頼できるテスター」で入れる）
+6. `npm run build && node scripts/verify-store-update.mjs <ポリシーの置き場>` で、入れた直後に「同意して始める」のページが開くこと、古い版で更新の案内が出て最新の版で出ないことを確かめる（0.1.2564 は確認済み）
+7. ZIP は版のコミットから作る（あとから入る変更を混ぜない）
 8. りんくに見せて OK をもらい、申請する
 
 `scripts/cws-publish.mjs` が使う API v1 は 2027-06-30 に止まる（2027-04-06 からは `acknowledgeDeprecation` が必須）。それまでに v2 へ移す。
