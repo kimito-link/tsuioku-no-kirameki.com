@@ -413,7 +413,8 @@ function loadAutoOpen() {
 }
 
 function syncSettingChip() {
-  if (!pageLogin || !document.body) {
+  // 会場を開いている間は、狭い窓で発言欄に重なるので出さない(会場を閉じると戻る)
+  if (!pageLogin || !document.body || document.querySelector('.nlsb-root.nlsb-is-open')) {
     document.getElementById('nl-ab-open')?.remove();
     return;
   }

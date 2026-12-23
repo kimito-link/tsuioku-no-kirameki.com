@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { VENUE_MENU_CSS, createVenueControls, venueControlsFit, venueVoiceNoteLabel } from './venueMenu.js';
 import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
+import { voiceEngineDeviceNote } from './voiceLoadingState.js';
 
 const mk = (/** @type {string} */ tag, /** @type {string} */ cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const btn = (/** @type {string} */ text, cls = '') => mk('button', `nlsb-comeview-btn ${cls}`, text);
@@ -99,12 +100,24 @@ describe('窓の幅とメニュー', () => {
 describe('読み上げの印', () => {
   it('伝えることがあるときだけ、短い言葉で出す', () => {
     expect(venueVoiceNoteLabel({})).toBe('');
-    expect(venueVoiceNoteLabel({ lag: VOICE_ENGINE_MISSING_LIGHT_TEXT, status: 'VOICEVOXにつながっていません' })).toBe('PCの声 ?');
+    expect(venueVoiceNoteLabel({ lag: VOICE_ENGINE_MISSING_LIGHT_TEXT, error: true })).toBe('PCの声 ?');
     expect(venueVoiceNoteLabel({ lag: VOICE_LIGHT_BLOCKED_TEXT })).toBe('押すと声が出ます');
-    expect(venueVoiceNoteLabel({ status: '声の準備中', loading: true })).toBe('声の準備中 ?');
-    expect(venueVoiceNoteLabel({ status: 'VOICEVOXにつながっていません' })).toBe('声が出ません ?');
+    expect(venueVoiceNoteLabel({ loading: true })).toBe('声の準備中 ?');
+    expect(venueVoiceNoteLabel({ error: true })).toBe('声が出ません ?');
     expect(venueVoiceNoteLabel({ lag: '読み上げが約9秒遅れています' })).toBe('声の遅れ ?');
     expect(venueVoiceNoteLabel({ gpuTip: '読み上げを速くするには' })).toBe('声を速くする ?');
+  });
+
+  it('VOICEVOX が使えているときのお知らせ(GPU に対応しています 等)では、印を出さない', () => {
+    const v = build(1400);
+    const chip = /** @type {HTMLElement} */ (v.seating.querySelector('.nlsb-voice-note-btn'));
+    const status = /** @type {HTMLElement} */ (v.seating.querySelector('.nlsb-voice-status'));
+    status.textContent = voiceEngineDeviceNote(true);
+    v.controls.paint();
+    expect(chip.hidden).toBe(true);
+    status.classList.add('is-error');
+    v.controls.paint();
+    expect(chip.textContent).toBe('声が出ません ?');
   });
 
   it('PC の声のあいだだけ印が出て、VOICEVOX につながると消える', () => {
