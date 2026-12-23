@@ -79,9 +79,13 @@ for (const people of [20, 200]) test(`横の欄(${people}人): 誰も書かな�
   await send([row(900, uid, spokeAt), row(901, uid, spokeAt)]);
   await expect.poll(async () => (await badges(pop)).filter((t) => t.pulse), { timeout: 30_000 }).toEqual([{ uid, pulse: '+2件' }]);
   let shownSec = 0;
-  while (shownSec < 150 && (await badges(pop)).some((t) => t.pulse)) {
+  // 混んでいると、顔を描き直す一瞬だけ札の無い読み取りが1回混ざる(次の読み取りでは戻っている)。3回続けて無ければ消えたとみなす
+  for (let missed = 0; shownSec < 150 && missed < 3;) {
+    if ((await badges(pop)).some((t) => t.pulse)) {
+      missed = 0;
+      shownSec = (Date.now() - spokeAt) / 1_000;
+    } else missed += 1;
     await panel.waitForTimeout(500);
-    shownSec = (Date.now() - spokeAt) / 1_000;
   }
   expect(shownSec, '札が早く消えた').toBeGreaterThan(50);
   expect(shownSec, '1分を過ぎても札が残った。原因の正本: src/extension/story/renderStoryUserLaneDom.js の syncLaneTierStatsInPlace').toBeLessThan(68);

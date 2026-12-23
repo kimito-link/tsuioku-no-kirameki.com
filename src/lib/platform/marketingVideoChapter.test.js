@@ -3,7 +3,7 @@
  *   ・ライブでは章が空(マーケHTML は1バイトも変わらない)
  *   ・動画・録画では、サービスごとに VIDEO_OFFICIAL_CONCEPTS の項目が全部出る(項目が増えたら自動でこの試験の対象)
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   VIDEO_CHAPTER_ID,
   isVideoReportKind,
@@ -42,6 +42,8 @@ const FULL_FACTS = Object.freeze({
   itemCount: 7,
   teaBombs: 8,
 });
+
+afterEach(() => { vi.useRealTimers(); });
 
 /** @param {number} n */
 const rows = (n) => Array.from({ length: n }, (_, i) => ({
@@ -143,6 +145,8 @@ describe.each(PLATFORMS)('%s: 公式の数の表', (platform) => {
 
   it('ライブでは章が空で、マーケHTML は videoReport を渡しても1文字も変わらない', () => {
     const c = rows(30);
+    // 2回の書き出しが秒をまたぐと、書き出し時刻のところだけ違って落ちる(2026-12-23 版上げが2回止まった)
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW + 3_600_000 });
     const base = { ...(platform === 'niconico' ? {} : { platform }), commentsForAnalytics: c, contentKind: 'live' };
     const r = () => aggregateMarketingReport(c, 'lv1', { contentKind: 'live' });
     const plain = stable(buildMarketingDashboardHtml(r(), base));
