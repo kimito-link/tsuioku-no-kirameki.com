@@ -85,6 +85,35 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     expect(item.stats.commentCount).toBe(4);
     expect(item.pulse).toBeUndefined();
   });
+  it('鏡のあとに過去のコメントを取り込んだら、保存から集計した件数を出す。少ない集計では下げない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000)], T + 5000);
+    const at = (stored) => recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10), stored).buckets.konta[0].stats;
+    expect(at([{ userId: 'u1', commentCount: 12 }])).toEqual({ commentCount: 12, giftPt: 50, adPt: null });
+    expect(at([{ userId: 'u1', commentCount: 2 }]).commentCount).toBe(4);
+    const lanes = lane();
+    expect(createVenueRecentRows().attachOverMirror(lanes, T + 1000, null, mirror(T, 10), [{ userId: 'u1', commentCount: 3 }]).buckets).toBe(lanes);
+  });
+  it('保存の集計の方が多いときも、集計した最後の番号より後の新着はすぐ足す', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000), no(21, T + 5000)], T + 5000);
+    const at = (through) => recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10), [{ userId: 'u1', commentCount: 12 }], through).buckets.konta[0].stats.commentCount;
+    expect(at(20)).toBe(13);
+    expect(at(21)).toBe(12);
+  });
+  it('直近の控えから落ちた後に同じ行がもう一度来ても、2件足さない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000)], T + 5000);
+    recent.note([], T + 5000 + 3 * 60_000);
+    recent.note([no(11, T + 5000)], T + 5000 + 3 * 60_000);
+    expect(recent.attachOverMirror(lane(), T + 190_000, null, mirror(T, 10)).buckets.konta[0].stats.commentCount).toBe(4);
+  });
+  it('横の欄が動いていて新着が無ければ、件数を直しても鏡の札を小さくしない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(9, T)], T);
+    const item = recent.attachOverMirror(lane({ heat: 5 }), T + 1000, null, mirror(T + 500, 10), [{ userId: 'u1', commentCount: 12 }], 9).buckets.konta[0];
+    expect(item).toMatchObject({ stats: { commentCount: 12 }, pulse: { heat: 5 } });
+  });
   it('止まった鏡の札は消える', () => {
     const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();

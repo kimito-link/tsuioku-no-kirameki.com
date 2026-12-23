@@ -21,7 +21,7 @@ describe('同じ番号の通信の行の配線', () => {
     const b = block('async function bufferRowsToTail(');
     expect(b).toMatch(/tailRowsBuffer = appendToTailWithNdgrUpgrades\(tailRowsBuffer, fresh\)/);
     expect(b).toMatch(/recentCommentRing = mergeFreshIntoRecentRing\(recentCommentRing, fresh, SUMMARY_RECENT_ROWS_MAX\)/);
-    expect(b).toMatch(/observedRecordedCommentCount = tailMainCount \+ countRecordRows\(tailRowsBuffer\)/);
+    expect(b).toMatch(/observedRecordedCommentCount = tailMainCount \+ countTailRecordRows\(tailRowsBuffer\)/);
   });
 
   it('畳み込みの後は settleFoldedTail で外す(await 中の直しを落とさない)', () => {
@@ -30,7 +30,7 @@ describe('同じ番号の通信の行の配線', () => {
 
   it('件数は印付きの通信の行を数えない', () => {
     expect(source).toMatch(/countRecordRows\(incrementalAdded\)/);
-    expect(source).toMatch(/tailLength: countRecordRows\(tailRowsBuffer\)/);
+    expect(source).toMatch(/tailLength: countTailRecordRows\(tailRowsBuffer\)/);
     expect(source).not.toMatch(/observedRecordedCommentCount = tailMainCount \+ tailRowsBuffer\.length/);
   });
 });

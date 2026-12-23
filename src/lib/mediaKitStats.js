@@ -38,14 +38,14 @@ function subtractRecordedBefore(count, before) {
 
 /**
  * 手元で記録した視聴者のコメント数。来場のお知らせ・応援の行・配信者本人は入れない(HTML レポート・マーケと同じ数え方)。
- *   記録の行の viewerCommentCount はその番組だけの数。無い古い行は、読めた配信はコメントを数え直した値、
- *   読めない配信は保存件数(お知らせも入る)を使う。
+ *   書き出すときにコメントを数え直した値。読めなかった配信は記録の行の viewerCommentCount(その番組だけの数・最大1分古い。
+ *   配信者が分かる前の行は配信者本人のコメントも入る)。どちらも無い配信は保存件数(お知らせも入る)を使う。
  * @param {{ liveId: string, rows: MediaKitSummaryRow[], recordedBefore: number }} live
  * @param {Record<string, number>|undefined} countByLive
  */
 function recordedViewerComments(live, countByLive) {
-  return resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.viewerCommentCount) })
-    ?? countByLive?.[live.liveId]
+  return countByLive?.[live.liveId]
+    ?? resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.viewerCommentCount) })
     ?? subtractRecordedBefore(resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) }), live.recordedBefore);
 }
 
@@ -64,6 +64,17 @@ function cleanText(value) {
 function average(values) {
   if (!values.length) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+/**
+ * 1分ごとにならしてからの平均。最大の人数が伸びている間は1分に何行も控えるので、そのまま割ると多い側に寄る。
+ * @param {ReadonlyArray<{ minute: number, value: number }>} points
+ */
+function averagePerMinute(points) {
+  /** @type {Map<number, number[]>} */
+  const byMinute = new Map();
+  for (const { minute, value } of points) byMinute.set(minute, [...(byMinute.get(minute) || []), value]);
+  return average([...byMinute.values()].map((values) => /** @type {number} */ (average(values))));
 }
 
 /**
@@ -298,11 +309,12 @@ export function buildMediaKitStats(input = {}) {
 
     for (const live of lives) {
       // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
-      const samples = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows)).points.map((point) => point.value);
+      const { points } = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows));
+      const samples = points.map((point) => point.value);
       if (samples.length) {
         concurrentSamples.push(.../** @type {number[]} */ (samples));
         liveConcurrentAverages.push(
-          /** @type {number} */ (average(/** @type {number[]} */ (samples)))
+          /** @type {number} */ (averagePerMinute(points))
         );
       }
 

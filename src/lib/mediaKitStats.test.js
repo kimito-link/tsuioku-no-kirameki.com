@@ -110,6 +110,13 @@ describe('buildMediaKitStats', () => {
     expect(d90.giftCount).toBe(3);
   });
 
+  it('最大の人数が伸びて1分に何行も控えた配信でも、平均は多い側に寄らない', () => {
+    const rows = [[0, 10], [0.25, 20], [0.5, 30], [0.75, 40], [1, 15], [2, 5]].map(([minute, officialViewerCount]) => row('lv1', 1, minute, { officialViewerCount }));
+    const [d30] = buildMediaKitStats({ nowMs: NOW, windowsDays: [30], summaryRows: rows }).windows;
+    expect(d30.avgConcurrent).toBe(15);
+    expect(d30.maxConcurrent).toBe(40);
+  });
+
   // 2026-12-16: コメント数は公式コメント数と手元の記録件数の大きい方(resolveOfficialCommentCount.js・HTML レポートと同じ)。
   //   旧: 公式値を優先(公式 0・記録 88 → 0)。公式の値は遅れて届くので、記録が上回るのは普通(commentCountProvenance.js)
   it('コメントは公式値と記録件数の大きい方、0は取得済みの値として保持する', () => {

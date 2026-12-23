@@ -1,4 +1,5 @@
 import {
+  BROADCAST_SUMMARY_MAX_PER_LIVE,
   listBroadcastSessionSummaryForLive,
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
@@ -93,7 +94,7 @@ export async function buildMediaKitDocument(deps) {
     } else {
       liveIds = candidateIds;
     }
-    const rowsByLiveId = await readRows(liveIds, 200);
+    const rowsByLiveId = await readRows(liveIds, BROADCAST_SUMMARY_MAX_PER_LIVE);
     summaryRows = liveIds.flatMap((lid) => rowsByLiveId.get(lid) || []);
     // 配信の記録にある配信者 → 無ければ渡された配信者(その配信者の配信だけに絞った後なので同じ人)。
     const fallbackUid = String(deps.broadcasterUserId ?? '').trim();
@@ -158,14 +159,16 @@ export async function buildMediaKitDocument(deps) {
   } catch {
     /* 打ち切り: 取れた配信ぶんだけで表彰する */
   }
-  // viewerCommentCount の無い古い行のために、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
+  // 記録の行の件数は最大1分古い(配信中に書き出すと分析レポートより少ない)ので、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
   /** @type {Record<string, number>} */
   const viewerCommentCountByLive = {};
-  if ((deps.platformId || 'niconico') === 'niconico') {
-    for (const [lid, rows] of Object.entries(commentRowsByLive)) {
-      if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
-      viewerCommentCountByLive[lid] = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
-    }
+  for (const [lid, rows] of Object.entries(commentRowsByLive)) {
+    if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
+    const counted = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
+    // 読めた行が控えた保存件数より少なければ、時間切れで一部しか読めていないことがある。控えた件数より減らさない
+    const sampled = /** @type {import('./mediaKitStats.js').MediaKitSummaryRow[]} */ (summaryRows).filter((r) => String(r?.liveId || '').trim().toLowerCase() === lid);
+    const maxOf = (/** @type {'commentStorageCount'|'viewerCommentCount'} */ key) => sampled.reduce((/** @type {number} */ max, r) => Math.max(max, Number(r?.[key]) || 0), 0);
+    viewerCommentCountByLive[lid] = rows.length < maxOf('commentStorageCount') ? Math.max(counted, maxOf('viewerCommentCount')) : counted;
   }
 
   const stats = buildMediaKitStats({
