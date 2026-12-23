@@ -149,11 +149,11 @@ function viewCountFromLd(video) {
  *   seq?: number, text?: string, timeText?: string,
  *   replyTo?: string, replyToName?: string, replyToAuthor?: string,
  *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
- *   userId?: string, login?: string, followerCount?: number,
- * }[]} rows
+ *   userId?: string, login?: string, followerCount?: number, writtenAtMs?: number,
+ * }[]} rows  writtenAtMs: その 1 件が書かれた時刻(postedAtMs は人の並びに使う。再生チャットは再生位置で並べるので 0 のまま)
  */
 function mergeAuthors(rows) {
-  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number }[] }>} */
+  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number, writtenAtMs?: number }[] }>} */
   const byId = new Map();
   for (const row of rows) {
     const id = String(row.id || '').trim();
@@ -169,6 +169,7 @@ function mergeAuthors(rows) {
       id: cid ? `${id}#c${cid}` : videoRecordedCommentId({ author: id, time: text(row.timeText) || (at > 0 ? String(at) : ''), text: fullBody }),
       text: body,
       timeText: text(row.timeText).slice(0, 20),
+      ...(Number(row.writtenAtMs) > 0 || at > 0 ? { writtenAtMs: Math.floor(Number(row.writtenAtMs)) || at } : {}),
       ...(replyToName ? { replyToName } : {}),
       ...(row.hasGift || row.paid || row.giftName ? {
         paid: true,
@@ -225,6 +226,21 @@ export function replayOffsetSec(t) {
   const m = String(t || '').trim().match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/);
   if (!m) return -1;
   return (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]);
+}
+
+/**
+ * 種(公開の問い合わせで読めた行)が持つ書かれた時刻から、録画の頭の時刻を出す。分からなければ 0。
+ * @param {readonly { offsetSec?: number, createdAtMs?: number }[] | undefined} seedRows
+ */
+function vodStartMsFromSeed(seedRows) {
+  const r = (Array.isArray(seedRows) ? seedRows : []).find((x) => Number(x?.createdAtMs) > 0 && Number(x?.offsetSec) >= 0);
+  return r ? Number(r.createdAtMs) - Number(r.offsetSec) * 1000 : 0;
+}
+
+/** 再生位置の文字から書かれた時刻(録画の頭が分からなければ 0) @param {number} startMs @param {unknown} timeText */
+function writtenAtFromOffset(startMs, timeText) {
+  const sec = replayOffsetSec(timeText);
+  return startMs > 0 && sec >= 0 ? startMs + sec * 1000 : 0;
 }
 
 /**
@@ -549,11 +565,12 @@ function mergeTwitchVodSeed(fromDom, fromSeed) {
  * Twitch 録画の再生チャット。顔画像は実測 DOM に無く、バッジ画像だけがある。
  *   時刻・返信・ギフトの形は twitchVodReplayParser.js(Muse 純関数)に任せる。
  * @param {Document | null | undefined} doc
- * @param {readonly { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[]} [seedRows] v0.1.2365: 開いた直後に読めた最初の 1 ページ
+ * @param {readonly { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string, createdAtMs?: number }[]} [seedRows] v0.1.2365: 開いた直後に読めた最初の 1 ページ
  */
 function readTwitchVodReplayChat(doc, seedRows) {
   const normalized = dropTwitchVodMassGiftRecipients(mergeTwitchVodSeed(twitchVodNormalizedFromDoc(doc), twitchVodNormalizedFromSeed(seedRows)));
-  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null }[]} */
+  const startMs = vodStartMsFromSeed(seedRows);
+  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null, writtenAtMs?: number }[]} */
   const rows = normalized.map((it, i) => ({
     id: it.authorKey || `tw:${it.author || i}`,
     name: it.author || it.authorKey || '',
@@ -563,6 +580,7 @@ function readTwitchVodReplayChat(doc, seedRows) {
     seq: i,
     text: it.bodyText || it.text,
     timeText: it.offsetText || '',
+    writtenAtMs: writtenAtFromOffset(startMs, it.offsetText),
     replyToAuthor: it.replyToAuthor || '',
     hasGift: it.hasGift === true,
     giftLabel: it.giftLabel || '',
@@ -660,6 +678,7 @@ export function mergeKickVodSeedRows(domRows, seedRows) {
     if (!hit) { rest.push(d); continue; }
     if (!hit.timeText && d.timeText) hit.timeText = d.timeText; // 種の行の id を DOM と同じ時刻の文字で固定する
   }
+  const startMs = vodStartMsFromSeed(seedRows);
   const seed = seedRows.filter((r) => r && r.slug).map((r) => ({
     id: `kk:@${r.slug}`,
     name: r.name,
@@ -667,10 +686,11 @@ export function mergeKickVodSeedRows(domRows, seedRows) {
     postedAtMs: 0,
     text: r.text,
     timeText: r.timeText || twitchVodOffsetText(r.offsetSec),
+    writtenAtMs: Number(r.createdAtMs) || 0,
     ...(r.userId ? { userId: String(r.userId) } : {}),
     ...kickVodSupportHintsFromText(r.text),
   }));
-  const all = [...seed, ...rest];
+  const all = [...seed, ...rest.map((d) => ({ ...d, writtenAtMs: writtenAtFromOffset(startMs, d.timeText) }))];
   const secOf = (/** @type {any} */ r) => { const v = replayOffsetSec(r.timeText); return v >= 0 ? v : Number.MAX_SAFE_INTEGER; };
   return all
     .map((r, i) => ({ r, i, sec: secOf(r) }))
