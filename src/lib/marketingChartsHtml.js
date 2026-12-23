@@ -2921,14 +2921,15 @@ ${view ? '' : `<td data-label="広告pt">${escapeHtml(adLabel)}</td>`}
  *
  * @param {ReturnType<typeof buildCrossSupporterRanking>} rows
  * @param {number} pastBroadcastCount 横断対象にした過去配信の枠数(0件表示の分岐用)
+ * @param {boolean} [maskShare] 共有用に伏せる: トップコメンター(sectionTopUsers)と同じ maskLabelForShare で名前を伏せる
  */
-function sectionCrossSupporterRanking(rows, pastBroadcastCount) {
+function sectionCrossSupporterRanking(rows, pastBroadcastCount, maskShare = false) {
   if (!Array.isArray(rows) || rows.length === 0) return '';
   const rowHtml = rows
     .map(
       (row) => `<tr>
 <td data-label="#">${row.rank}</td>
-<td data-label="応援者">${escapeHtml(row.name)}</td>
+<td data-label="応援者">${escapeHtml(maskShare ? maskLabelForShare(row.name) : row.name)}</td>
 <td data-label="コメント(横断合計)" class="mkt-num">${row.count}</td>
 <td data-label="横断配信数" class="mkt-num">${row.broadcastCount}</td>
 </tr>`
@@ -3898,7 +3899,7 @@ ${sectionTalentPeak(talentPeaks)}`;
 ${idWrap('mkt-top-users', sectionTopUsers(r, maskShare, identiconResolver, broadcasterUserId))}
 ${idWrap('mkt-segment', sectionSegment(r))}
 ${sectionSupporterChikuranBeta(supporterChikuran, maskShare, identiconResolver, view)}
-${sectionCrossSupporterRanking(crossSupporterRanking, pastBroadcastsForLayer.length)}
+${sectionCrossSupporterRanking(crossSupporterRanking, pastBroadcastsForLayer.length, maskShare)}
 ${sectionFirstSecondLatency(firstSecondLatency)}
 ${sectionKeyboardTypes(keyboardTypes)}`;
   yield;
