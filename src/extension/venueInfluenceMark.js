@@ -20,6 +20,7 @@ import {
 import { syncPersonTileInfluence } from '../lib/personTileDom.js';
 import { followerCountForDisplay } from '../lib/platform/followerCountSample.js';
 import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
+import { installInfluenceFaceAudit } from './influenceFaceAuditHook.js';
 
 export const VENUE_INFLUENCE_CSS = `
   .nlsb-influence-tag {
@@ -112,7 +113,7 @@ function patchInfluenceTiles(refs, markFor) {
     const mark = markFor(source);
     syncPersonTileInfluence(tile, mark
       ? { influenceLabel: mark.label, influenceGold: mark.gold }
-      : { influenceLabel: '', influenceGold: false });
+      : { influenceLabel: '', influenceGold: false }, source);
   }
 }
 
@@ -485,6 +486,7 @@ function ensureInfluenceStyle() {
  * }} opts
  */
 export function wireVenueInfluence(opts) {
+  installInfluenceFaceAudit();
   if (typeof opts.getVoicePlayer === 'function') influenceHooks.getVoicePlayer = opts.getVoicePlayer;
   if (typeof opts.getLiveId === 'function') influenceHooks.getLiveId = opts.getLiveId;
   influenceHooks.speechPanel = opts.speechPanel || null;

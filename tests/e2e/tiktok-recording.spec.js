@@ -21,6 +21,7 @@ import { expectVenueBasics, readVenueState } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -407,6 +408,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  await expectInfluenceFacesShown(ext, expect, { label: 'TikTok' });
   expect(await shownText()).not.toMatch(/tt:\d|tt\.some|スパチャ|スーパーチャット|ギフトサブ/);
   await expect
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 30_000 })

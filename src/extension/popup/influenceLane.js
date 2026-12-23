@@ -11,6 +11,7 @@ import {
 } from '../../lib/influentialViewer.js';
 import { followerCountForDisplay } from '../../lib/platform/followerCountSample.js';
 import { followerSamplesStorageKey } from '../../lib/platform/followerSampleStore.js';
+import { installInfluenceFaceAudit } from '../influenceFaceAuditHook.js';
 
 export { wireInfluenceAnnounce };
 
@@ -27,6 +28,7 @@ let getLiveId = () => '';
 /** @type {() => void} */
 let renderLane = () => {};
 let watchStarted = false;
+let faceAuditInstalled = false;
 
 /**
  * @param {Array<{ entry?: unknown, influenceLabel?: string }> | null | undefined} picked
@@ -34,6 +36,10 @@ let watchStarted = false;
  * @param {() => void} [onLoaded]
  */
 export function stampStoryLaneInfluence(picked, liveId, onLoaded) {
+  if (!faceAuditInstalled) {
+    faceAuditInstalled = true;
+    installInfluenceFaceAudit();
+  }
   const lid = String(liveId || '').trim().toLowerCase();
   // 2026-12-17: 動画ページの横の欄は配信 ID を渡さない。そのときも人数の控えは 1 度読む
   if (!lid && !influenceCacheLoadedOnce) {

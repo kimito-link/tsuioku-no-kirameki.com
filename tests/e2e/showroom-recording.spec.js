@@ -19,6 +19,7 @@ import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -243,6 +244,7 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   for (const want of ['ファンA', 'テストのへや', 'ハート']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  await expectInfluenceFacesShown(ext, expect, { label: 'SHOWROOM' });
   const text = await shownText();
   expect(text).not.toMatch(/sr:\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 

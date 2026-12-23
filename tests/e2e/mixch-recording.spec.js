@@ -20,6 +20,7 @@ import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -241,6 +242,7 @@ test.describe(() => {
     for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
       await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
     }
+    await expectInfluenceFacesShown(ext, expect, { label: 'ミクチャ' });
     const text = await shownText();
     expect(text).not.toMatch(/mx:\d|mx\.\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 
