@@ -54,11 +54,12 @@ const KK_BUNDLE5 = { kind: 'membership_gift', giftCount: 5, text: 'ギフトサ�
 const KK_SUB = { kind: 'membership', subMonths: 1, text: 'サブスク' };
 
 describe('Kick「KICKs とサブスクの時刻」: ギフトサブを加入と分けて件数つきで書く', () => {
-  it('5件のまとめ贈りは「HH:MM ギフトサブ 5件（記録）」、ふつうのサブスクは「HH:MM サブスク（記録）」のまま', async () => {
+  // ふつうのサブスク(1か月目)は「HH:MM 新しいサブスク（記録）」(Twitch と同じ言葉・kickSubEventParity.test.js)
+  it('5件のまとめ贈りは「HH:MM ギフトサブ 5件（記録）」、ふつうのサブスクは「HH:MM 新しいサブスク（記録）」', async () => {
     const sec = section(await marketingHtml(stored([KK_BUNDLE5, KK_SUB], 'kick'), 'kick'), 'mkt-streamer-moments');
     expect(sec).toContain('KICKs とサブスクの時刻');
     expect(sec).toMatch(/\d{2}:\d{2} ギフトサブ 5件（記録）/);
-    expect(sec.match(/\d{2}:\d{2} サブスク（記録）/g) || []).toHaveLength(1);
+    expect(sec.match(/\d{2}:\d{2} 新しいサブスク（記録）/g) || []).toHaveLength(1);
   });
 
   it('件数の無い以前の行は「ギフトサブ 1件（記録）」(横の欄と同じく1件)', async () => {

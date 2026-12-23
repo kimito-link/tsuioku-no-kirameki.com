@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "e069719416a7c0e40d425bf72566d14864628e77",
+  "base": "bbc18c3a583e5d6437214e188571c7c70558d33a",
+  "at": "2026-12-23T11:34:15+00:00",
+  "fixedBy": "claude",
+  "what": "メディアキットで、記録の上限(1キー720行)で前の方が消えたチャンネル放送(ch…)のいちばん古い番組を配信数・平均・ギフトに入れない",
+  "why": "毎週の番組が積まれて上限を超えると、いちばん古い番組が短い1配信として数えられ、配信数が多く平均同接が下がっていた",
+  "focus": "番組が1つだけのとき・lv…・上限に届かないときは今までどおりか。recordedBefore(前の番組までの記録件数)を外した番組でも引き継ぐか。ギフトの列と配信数がそろうか",
+  "files": [
+    "src/lib/broadcastSessionRows.js",
+    "src/lib/broadcastSessionRows.test.js",
+    "src/lib/mediaKitChPrograms.test.js",
+    "src/lib/mediaKitExport.js",
+    "src/lib/mediaKitStats.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

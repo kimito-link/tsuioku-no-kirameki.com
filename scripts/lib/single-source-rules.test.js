@@ -1,0 +1,29 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { SINGLE_SOURCE_RULES, findScattered } from './single-source-rules.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src', 'extension-youtube/src'], { cwd: root, encoding: 'utf8' })
+  .split('\n')
+  .filter((f) => /\.m?js$/.test(f) && !/\.test\.js$/.test(f) && existsSync(join(root, f)))
+  .map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }));
+
+describe('1か所だけに置く決まり', () => {
+  it.each(SINGLE_SOURCE_RULES)('$id: $what', (rule) => {
+    expect(existsSync(join(root, rule.canonical))).toBe(true);
+    expect(findScattered(rule, files), `${rule.canonical} を使ってください`).toEqual([]);
+  });
+
+  it.each(SINGLE_SOURCE_RULES)('$id: 正本の外に書くと、場所を名指しする', (rule) => {
+    const bad = {
+      'chat-send-confirm': "return { ok, reason: ok ? '' : 'still-in-box' };",
+      'shared-diag-save': 'void chrome.storage.local.set({ yt_diag_zz_chat: snap });',
+      'comment-before-open': 'if (row.skipVoice === true) return false;',
+    }[rule.id];
+    expect(bad, 'この決まりの悪い例を足してください').toBeTruthy();
+    expect(findScattered(rule, [{ file: 'src/new-screen.js', text: `\n${bad}` }])).toEqual(['src/new-screen.js:2']);
+  });
+});

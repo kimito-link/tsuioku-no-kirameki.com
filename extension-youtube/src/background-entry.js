@@ -1,3 +1,4 @@
+import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
 import { moderationCommandOf } from '../../src/lib/moderationActions.js';
 import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1000,7 +1001,7 @@ async function relayToChatFrame(videoId, payload) {
       if (typeof t.id !== 'number') continue;
       try {
         const res = await chrome.tabs.sendMessage(t.id, { ...payload, type: plat.sendType }, { frameId: 0 });
-        if (res && res.ok) return res;
+        if (chatSendWasPressed(res)) return res; // 押したあとに別のタブで送り直すと二重に流れる
         if (res) lastTw = res;
       } catch {
         // そのタブに入口がまだ無い(読み込み中)
@@ -1026,7 +1027,7 @@ async function relayToChatFrame(videoId, payload) {
     if (typeof t.id !== 'number') continue;
     try {
       const res = await chrome.tabs.sendMessage(t.id, payload);
-      if (res && res.ok) return res;
+      if (chatSendWasPressed(res)) return res;
       if (res) last = res;
     } catch {
       // そのタブにチャット欄が無い

@@ -11,6 +11,8 @@
  * @module phoneVoice
  */
 
+import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isOldComment, isWrittenBeforeOpen } from './commentBeforeOpen.js';
+
 /** 声を預かる時間(秒)。読み上げは「いま」のためのもの=長く残さない。 */
 export const PHONE_VOICE_TTL_SEC = 120;
 /** 預かる件数(新しい順)。スマホは5秒ごとに取りに来るので20件あれば取りこぼさない。 */
@@ -79,14 +81,18 @@ export function pickVoiceClipsAfter(raw, after) {
  * PC 側: コメント鏡の行から、まだ声にしていない新しいコメントを選ぶ(古い順)。
  *   ★最初の1回は覚えるだけ(スマホで ON にした瞬間に、過去のコメントをまとめて読まない)。
  *   ★番号の無い行・ギフト・本文の無い行は読まない。1回に読むのは新しい方から最大 max 件。
- * @param {{ rows: any[], seen: Set<string>|null, max?: number }} a
- * @returns {{ picks: { no: string, userId: string, name: string, text: string }[], seen: Set<string> }}
+ *   ★ON にしたあとで届いた過去のコメントも読まない(会場・コメビュと同じ決まり)。
+ * @param {{ rows: any[], seen: Set<string>|null, open?: import('./commentBeforeOpen.js').OpenState|null, now?: number, max?: number }} a
+ *   open=前回の返り値の open / now=今の時刻
+ * @returns {{ picks: { no: string, userId: string, name: string, text: string }[], seen: Set<string>, open: import('./commentBeforeOpen.js').OpenState }}
  */
 export function pickNewVoiceRows(a) {
   const rows = Array.isArray(a && a.rows) ? a.rows : [];
   const first = !(a && a.seen instanceof Set);
   const seen = first ? new Set() : new Set(a.seen);
   const max = Number(a && a.max) > 0 ? Math.floor(Number(a.max)) : PHONE_VOICE_QUEUE_MAX;
+  const now = Number(a && a.now) || 0;
+  const open = advanceOpenState(first ? null : a.open, rows.filter((row) => row && row.kind !== 'gift'), now);
   /** @type {{ no: string, userId: string, name: string, text: string }[]} */
   const picks = [];
   for (const row of rows) {
@@ -95,10 +101,12 @@ export function pickNewVoiceRows(a) {
     const text = String(row.text ?? '').trim();
     if (!NO_RE.test(no) || !text || seen.has(no)) continue;
     seen.add(no);
-    if (!first) picks.push({ no, userId: String(row.userId ?? ''), name: String(row.name ?? ''), text });
+    if (first || isOldComment(row, Number(a.open?.hiNo) || 0, VOICE_BACKLOG_NO_MARGIN)) continue;
+    if (Number(row.at) > 0 && isWrittenBeforeOpen(row, open, now)) continue;
+    picks.push({ no, userId: String(row.userId ?? ''), name: String(row.name ?? ''), text });
   }
   while (seen.size > 400) seen.delete(/** @type {string} */ (seen.values().next().value));
-  return { picks: picks.slice(-max), seen };
+  return { picks: picks.slice(-max), seen, open };
 }
 
 /**

@@ -16,6 +16,12 @@ export const TT_STREAM_DIAG_COUNTS = /** @type {const} */ ([
   'items',
   'dropped',
   'boardRows',
+  'ownSent',
+  'ownAccepted',
+  'ownAdded',
+  'ownEchoed',
+  'ownFromPage',
+  'ownNoViewer',
 ]);
 /** 配信ごとに数え直す内訳 */
 export const TT_STREAM_DIAG_MAPS = /** @type {const} */ (['types', 'dropReasons', 'chatLikeSkipped']);

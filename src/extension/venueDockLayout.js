@@ -24,6 +24,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     border-bottom: 0;
     background: transparent;
   }
+  /* 閉じるは「ほか」にしまわない。応援者トップが何人いても縮まない */
+  .nlsb-toprow > .nlsb-close-btn {
+    flex: 0 0 auto;
+    margin: 0 10px 0 auto;
+  }
   .nlsb-seating > .nlsb-compose {
     grid-area: compose;
     width: 100%;
@@ -145,9 +150,8 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-header > .nlsb-stat-strip { flex: 1 1 auto; min-width: 0; }
   .nlsb-seating > .nlsb-header > .nlsb-header-right > * { flex: 0 0 auto; }
   .nlsb-seating > .nlsb-header::before { content: ''; order: 3; flex: 1 0 100%; height: 0; margin: 0; }
-  /* 「ほか」を開いた並び: 1段目 数字・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列(閉じるは最後) → 発言欄 */
+  /* 「ほか」を開いた並び: 1段目 数字・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列 → 発言欄 */
   .nlsb-seating > .nlsb-header > .nlsb-fold-tail { order: 1; }
-  .nlsb-seating > .nlsb-header > .nlsb-fold-close { order: 4; }
   .nlsb-seating > .nlsb-foldbar {
     grid-row: -2;
     grid-column: 1 / -1;
@@ -191,6 +195,7 @@ export const VENUE_DOCK_LAYOUT_CSS = `
  * @param {{
  *   seating: HTMLElement,
  *   title: Node,
+ *   close?: Node | null,
  *   topBar: Node,
  *   seatsHost: Node,
  *   scrollBits: Node[],
@@ -201,7 +206,7 @@ export const VENUE_DOCK_LAYOUT_CSS = `
 export function placeVenueDock(parts) {
   const toprow = parts.seating.ownerDocument.createElement('div');
   toprow.className = 'nlsb-toprow';
-  toprow.append(parts.title, parts.topBar);
+  toprow.append(parts.title, parts.topBar, ...(parts.close ? [parts.close] : []));
   const isTopBtn = (/** @type {Node} */ n) => n instanceof Element && n.classList.contains('nlsb-seats-top-btn');
   const topBtn = parts.scrollBits.find(isTopBtn);
   parts.seating.append(toprow, parts.seatsHost, ...parts.scrollBits.filter((n) => !isTopBtn(n)), parts.header, ...(parts.composeBox ? [parts.composeBox] : []));
@@ -253,7 +258,7 @@ export function placeVideoGridChrome(host) {
 
 /**
  * 2026-12-17 りんく「下にはじめにだすのは、コメントテキストエリアと［ほか］だけでいい」:
- *   下は既定で発言欄と「ほか」だけ。「ほか」を開くと、数字・読み上げの案内・別窓化・全コメント集計・閉じる、
+ *   下は既定で発言欄と「ほか」だけ。「ほか」を開くと、数字・読み上げの案内・別窓化・全コメント集計、
  *   その下に操作の列、いちばん下に発言欄と「ほか」。
  *   「場の空気」のゲージは、ライブも動画も顔の段の下の細い1行へ（2026-12-22 りんく「ゲージもうえのほうがいい」）。話題と弾幕もこの1行に入る（「ほか」へは移さない・2026-12-20）。
  * @param {HTMLElement} seating
@@ -295,8 +300,6 @@ export function arrangeVenueBottomChrome(seating) {
     if (note) { note.classList.add('nlsb-fold-tail'); header.append(note); }
     const win = Array.from(right.children).find((c) => /別窓化/.test(c.textContent || ''));
     if (win) { win.classList.add('nlsb-fold-tail'); header.append(win); }
-    const close = right.querySelector(':scope > .nlsb-close-btn');
-    if (close) { close.classList.add('nlsb-fold-close'); header.append(close); }
   }
   const syncLiveMood = () => {
     let atm = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm') || seating.querySelector(':scope > .nlsb-atm'));
