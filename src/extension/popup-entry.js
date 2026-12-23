@@ -137,7 +137,7 @@ import { kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import {
   giftHistoryThrowsStorageKey,
   buildKokenGiftPersistPayload,
-  resolveKokenGiftHistoryTarget } from '../lib/kokenGiftHistoryApi.js';
+  resolveKokenGiftHistoryTarget, withTrustedGiftItemCounts } from '../lib/kokenGiftHistoryApi.js';
 import {
   shouldDeferCelebrationsUntilHeavySettled,
   shouldReprimeCommentMilestones } from '../lib/watchPopupCelebrationGuard.js';
@@ -4189,7 +4189,7 @@ async function renderGiftSubAppHistoryPanel(liveId) {
     const bag = await chrome.storage.local.get(key);
     const v = bag?.[key];
     if (v && typeof v === 'object' && !Array.isArray(v)) {
-      payload = /** @type {any} */ (v);
+      payload = withTrustedGiftItemCounts(/** @type {any} */ (v));
     }
   } catch {
     mount.textContent = '読み込みに失敗しました。';

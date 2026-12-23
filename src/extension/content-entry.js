@@ -416,7 +416,7 @@ import {
   giftHistoryThrowsStorageKey,
   buildGiftSubAppPayloadFromDomRelay,
   buildKokenGiftPersistPayload,
-  mergeGiftSubAppHistoryPayload,
+  mergeGiftSubAppHistoryPayload, GIFT_ITEM_COUNT_RULE,
   resolveKokenGiftHistoryTarget
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
@@ -18641,7 +18641,8 @@ async function persistGiftSubAppHistoryNow() {
         capturedAt: cache.lastObservedAt || Date.now(),
         source: 'dom-scrape',
         history: cache.history,
-        totalCounts: cache.totalCounts
+        totalCounts: cache.totalCounts,
+        itemCountRule: GIFT_ITEM_COUNT_RULE
       },
       {
         liveId: lid,
@@ -18673,6 +18674,7 @@ async function persistGiftSubAppHistoryNow() {
     capturedAt: cache.lastObservedAt || Date.now(),
     history: cache.history,
     totalCounts: cache.totalCounts,
+    itemCountRule: GIFT_ITEM_COUNT_RULE,
     scannedFrames: cache.scannedFrames,
     observedFrames: cache.observedFrames
   };

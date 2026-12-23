@@ -10,6 +10,7 @@ import {
   buildGiftSubAppPayloadFromKokenJson,
   buildGiftSubAppPayloadFromDomRelay,
   buildKokenGiftPersistPayload,
+  withTrustedGiftItemCounts,
   readKokenGiftHistoryNextCursor,
   mergeGiftSubAppHistoryPayload,
   aggregateGiftSubAppHistoryBySender,
@@ -306,6 +307,53 @@ describe('mergeGiftSubAppHistoryPayload', () => {
     const merged = mergeGiftSubAppHistoryPayload(dom, koken);
     expect(merged?.history.length).toBeGreaterThan(3);
     expect(merged?.source).toBe('merged');
+  });
+
+  const page = (/** @type {number[]} */ ids, nextCount = 0) => ({
+    meta: { status: 200 },
+    data: { totalPoint: 1000, nextCount, showTimeBeginAt: 1780319000, histories: ids.map((id) => ({
+      id, supporterId: 10 + id, supporterName: `u${id}`, itemName: id % 3 ? 'わこちゅ' : '花束', point: 10, publishedAt: 1780320000 + id
+    })) }
+  });
+  const countsOf = (/** @type {any} */ p) => Object.fromEntries(p.totalCounts.map((/** @type {any} */ c) => [c.itemName, c.count]));
+
+  it('同じ履歴を何度取り直しても、種類別の回数は増えない', () => {
+    const json = page([1, 2, 3, 4, 5, 6]);
+    /** @type {any} */
+    let stored = null;
+    for (let i = 0; i < 20; i += 1) stored = buildKokenGiftPersistPayload([json], stored, { now: i + 1, liveId: 'lv1' }).subApp;
+    expect(countsOf(stored)).toEqual({ わこちゅ: 4, 花束: 2 });
+  });
+
+  it('前の版で増えすぎた保存は、履歴を全件取り直すと正しい回数に戻る', () => {
+    const inflated = { ...buildGiftSubAppPayloadFromKokenJson(page([1, 2, 3]), { now: 1, liveId: 'lv1' }), totalCounts: [{ itemName: 'わこちゅ', count: 688 }] };
+    expect(countsOf(buildKokenGiftPersistPayload([page([1, 2, 3])], inflated, { now: 2, liveId: 'lv1' }).subApp)).toEqual({ わこちゅ: 2, 花束: 1 });
+  });
+
+  it('公式の履歴を取り直せない番組(投げが100件超・最新が全部 0pt)でも、増えすぎた保存は行から数え直す', () => {
+    const inflated = { ...buildGiftSubAppPayloadFromKokenJson(page([1, 2, 3], 50), { now: 1, liveId: 'lv1' }), totalCounts: [{ itemName: 'わこちゅ', count: 2404 }] };
+    expect(countsOf(withTrustedGiftItemCounts(inflated))).toEqual({ わこちゅ: 2, 花束: 1 });
+    const kept = mergeGiftSubAppHistoryPayload(inflated, null);
+    expect(countsOf(kept)).toEqual({ わこちゅ: 2, 花束: 1 });
+    expect(countsOf(mergeGiftSubAppHistoryPayload(inflated, buildGiftSubAppPayloadFromKokenJson(page([4], 50), { now: 2, liveId: 'lv1' })))).toEqual({ わこちゅ: 3, 花束: 1 });
+  });
+
+  it('新しい数え方で保存した画面の種類別の回数は、行が少なくても引き継ぐ', () => {
+    const dom = { source: 'dom-scrape', history: [{ itemName: 'わこちゅ', senderName: 'u1', points: 10, time: '0:16' }], totalCounts: [{ itemName: 'わこちゅ', count: 40 }] };
+    const saved = mergeGiftSubAppHistoryPayload(null, dom);
+    expect(countsOf(mergeGiftSubAppHistoryPayload(saved, { ...dom, totalCounts: [] }))).toEqual({ わこちゅ: 40 });
+  });
+
+  it('ページに分かれた履歴は合わせて数える', () => {
+    const { subApp } = buildKokenGiftPersistPayload([page([1, 2, 3], 3), page([4, 5, 6])], null, { now: 1, liveId: 'lv1' });
+    expect(countsOf(subApp)).toEqual({ わこちゅ: 4, 花束: 2 });
+  });
+
+  it('画面から読んだ同じ投げを二重に数えず、画面の種類別の回数が多ければそちらを使う', () => {
+    const api = buildGiftSubAppPayloadFromKokenJson(page([1, 2]), { now: 1, liveId: 'lv1' });
+    const dom = { source: 'dom-scrape', history: [{ itemName: 'わこちゅ', senderName: 'u1', points: 10, time: '0:16' }], totalCounts: [] };
+    expect(countsOf(mergeGiftSubAppHistoryPayload(api, dom))).toEqual({ わこちゅ: 2 });
+    expect(countsOf(mergeGiftSubAppHistoryPayload(api, { ...dom, totalCounts: [{ itemName: 'わこちゅ', count: 5 }] }))).toEqual({ わこちゅ: 5 });
   });
 });
 
