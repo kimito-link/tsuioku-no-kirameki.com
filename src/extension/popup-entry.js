@@ -15991,7 +15991,7 @@ async function refresh() {
     //   配信者カードは watchMetaCache.snapshot.broadcaster* で別途描画=情報は失われない。
     // v0.1.649 PR6: arr 参照・lv が前回 paint と一致なら displayEntries 構築を skip(参照等価メモ化)。
     let displayEntriesBase;
-    const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now()); // 後から届いた視聴スナップショット・自分の送信の控え(lib/displayEntriesMemo.js)
+    const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now(), _broadcasterUidTracker.current().uid); // 後から届いた視聴スナップショット・自分の送信の控え・配信者(lib/displayEntriesMemo.js)
     if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispKey)) {
       displayEntriesBase = /** @type {PopupCommentEntry[]} */ (_displayEntriesMemo.displayEntries);
     } else {

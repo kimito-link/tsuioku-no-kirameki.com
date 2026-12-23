@@ -7,6 +7,8 @@
 //   コメントの userId はニコ生の配信データそのもので、拡張が自分の ID を他人の行に書く経路は無い
 //   (書くのは送信直後の仮の行だけで、それは自分の行)。UID の一致は本人の印として扱う。
 //   配信者として自分の配信を見ているときだけ、これまでどおりの扱いを残す。
+// ★#1609: 配信者の行の userId も消さない。一覧・レポート・集計は配信者を userId で外すので、消すと
+//   匿名の1人として残り、描き直しのたびに出たり消えたりした(記録にも ID なしで書き戻していた)。
 
 import { isSameAvatarUrl } from './avatarUrlCompare.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
@@ -25,7 +27,7 @@ export function stripViewerAvatarContamination(entries, snapshot, isOwnPosted) {
   const viewerAvatar = String(snapshot?.viewerAvatarUrl || '').trim();
   const viewerUid = String(snapshot?.viewerUserId || '').trim();
   const broadcasterUid = String(snapshot?.broadcasterUserId || '').trim();
-  if (!isHttpOrHttpsUrl(viewerAvatar) && !viewerUid && !broadcasterUid) {
+  if (!isHttpOrHttpsUrl(viewerAvatar) && !viewerUid) {
     return { next: entries, patched: 0 };
   }
 
@@ -40,10 +42,6 @@ export function stripViewerAvatarContamination(entries, snapshot, isOwnPosted) {
     const out = { ...e };
     let changed = false;
     if (isViewerUid && !isOwn && avatarAlsoMatches) {
-      delete out.userId;
-      changed = true;
-    }
-    if (broadcasterUid && !isBroadcasterViewing && uid === broadcasterUid && !isOwn) {
       delete out.userId;
       changed = true;
     }

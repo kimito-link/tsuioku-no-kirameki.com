@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "1402700bddb364b37abfa50f1e6d938913e7f7f3",
+  "base": "448ccf7fb717b8a9c15a0a269bf4b7a7d447a2f2",
+  "at": "2026-12-23T16:39:57+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生の横の欄・ポップアップの応援コメントの一覧から、配信者本人のコメントを確実に外す。表示用の行の記憶の鍵に配信者の印を足し、stripViewerAvatarContamination が配信者の行の userId を消すのをやめた",
+  "why": "配信者の情報があとから届くと一覧に残り続け、外れたあとも userId を消された行が匿名として描かれて出たり消えたりしていた",
+  "focus": "userId を残すことで、応援レーン・件数・HTML レポート・保存した記録に配信者が別の形で混ざらないか。視聴者のコメントが誤って消えないか。記憶の鍵が毎回変わって描き直しが重くならないか",
+  "files": [
+    ".pending-changelog/uid-broadcaster-display-memo.md",
+    "src/extension/popup-entry.js",
+    "src/lib/displayEntriesMemo.js",
+    "src/lib/displayEntriesMemo.test.js",
+    "src/lib/viewerAvatarContaminationStrip.js",
+    "src/lib/viewerAvatarContaminationStrip.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 4h05m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 20,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1208,
+      "status": "unavailable",
+      "reason": "時間切れ (1200秒)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -7,6 +7,8 @@ import { buildPendingSelfPostedRows } from './popupEntryPendingSelfPost.js';
 import { SELF_POST_UNCONFIRMED_LATE_MS, matchSelfPostedRecents, prepareSelfPostedMatchRecents } from './selfPostedMatcher.js';
 import { correctBeginBasedVposRowsForSnapshot } from './vposBase.js';
 import { pickRowWallMs } from './commentTimelineMirror.js';
+import { createBroadcasterUidTracker } from './broadcasterUidTracker.js';
+import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
 
 // 公式番組(実測 lv342383970): vposBaseTime は配信開始の 600 秒前。#1506 より前の行は 開始 + vpos×10ms で保存されている。
 const LV = 'lv342383970';
@@ -148,11 +150,81 @@ describe('表示用の行の記憶: 自分の送信の仮の行「送信中」',
   });
 });
 
+/**
+ * 配信者本人のコメントを除く手順(popup-entry.js の paintWatchPopupUiBody と同じ: 記憶の鍵 → 使い回すか、
+ * resolveBroadcasterUidSticky(tracker.update) → excludeBroadcasterFromCommentEntries)。
+ * 鍵に渡す配信者の印は、その時点の tracker.current().uid(他の描画の箇所も同じ tracker を更新する)。
+ * @param {{ memo: any, tracker: ReturnType<typeof createBroadcasterUidTracker> }} state
+ * @param {any[]} arr
+ * @param {any} snapshot
+ */
+function paintWithBroadcaster(state, arr, snapshot) {
+  const key = displayEntriesMemoKey(snapshot, BC_LV, [], 0, state.tracker.current().uid);
+  if (canReuseDisplayEntriesMemo(state.memo, arr, BC_LV, key)) return state.memo;
+  const bcUid = state.tracker.update({ liveId: BC_LV, entries: arr, snapshot: snapshot || {} }).uid;
+  const displayEntries = excludeBroadcasterFromCommentEntries(correctBeginBasedVposRowsForSnapshot(arr, snapshot, BC_LV), bcUid);
+  state.memo = { arr, lv: BC_LV, key, displayEntries, broadcasterUid: bcUid };
+  return state.memo;
+}
+const BC_LV = 'lv350000001';
+const BC_UID = '98765432';
+const bcRows = () => [
+  { commentNo: '1', text: '始めます', userId: BC_UID, nickname: '配信者さん', liveId: BC_LV, capturedAt: T0 },
+  { commentNo: '2', text: 'わこつ', userId: '11112222', nickname: 'りすなー', liveId: BC_LV, capturedAt: T0 + 1000 }
+];
+const textsOf = (/** @type {any} */ m) => m.displayEntries.map((/** @type {any} */ r) => r.text);
+const newState = () => ({ memo: null, tracker: createBroadcasterUidTracker(() => 0) });
+
+describe('表示用の行の記憶: 配信者本人の ID が後から分かったとき', () => {
+  it('視聴スナップショットの配信者 ID が後から届いたら、配列が同じでも配信者のコメントを除く', () => {
+    const arr = bcRows();
+    const state = newState();
+    expect(textsOf(paintWithBroadcaster(state, arr, { liveId: BC_LV }))).toEqual(['始めます', 'わこつ']);
+    const after = paintWithBroadcaster(state, arr, { liveId: BC_LV, broadcasterUserId: BC_UID });
+    expect(textsOf(after)).toEqual(['わこつ']);
+    expect(after.broadcasterUid).toBe(BC_UID); // 件数の内訳(配信者の数)も同じ値を見る
+  });
+
+  it('配信者ページの URL だけが後から届いても除く', () => {
+    const arr = bcRows();
+    const state = newState();
+    paintWithBroadcaster(state, arr, { liveId: BC_LV });
+    const after = paintWithBroadcaster(state, arr, { liveId: BC_LV, broadcasterPageUrl: `https://www.nicovideo.jp/user/${BC_UID}` });
+    expect(textsOf(after)).toEqual(['わこつ']);
+  });
+
+  it('チャンネル放送(ID が取れない): 配信者の名前が後から届いたら、名前の一致で除く', () => {
+    const arr = bcRows();
+    const state = newState();
+    paintWithBroadcaster(state, arr, { liveId: BC_LV });
+    expect(textsOf(paintWithBroadcaster(state, arr, { liveId: BC_LV, broadcasterName: '配信者さん' }))).toEqual(['わこつ']);
+  });
+
+  it('ほかの描画の箇所が配信者を確定させたら(この配列には名前が無い)、次の描画で除く', () => {
+    const arr = bcRows().map((r) => ({ ...r, nickname: '' }));
+    const snap = { liveId: BC_LV, broadcasterName: '配信者さん' };
+    const state = newState();
+    expect(textsOf(paintWithBroadcaster(state, arr, snap))).toEqual(['始めます', 'わこつ']);
+    state.tracker.update({ liveId: BC_LV, entries: bcRows(), snapshot: snap }); // 例: ユーザー別の応援件数の描画
+    expect(textsOf(paintWithBroadcaster(state, arr, snap))).toEqual(['わこつ']);
+  });
+
+  it('配信者が変わらなければ作り直さない(同じ物を返す)', () => {
+    const arr = bcRows();
+    const state = newState();
+    const snap = { liveId: BC_LV, broadcasterUserId: BC_UID };
+    paintWithBroadcaster(state, arr, snap);
+    const a = paintWithBroadcaster(state, arr, snap); // 1 回目の作り直しで tracker が確定した分の 1 回だけ作り直す
+    expect(paintWithBroadcaster(state, arr, { ...snap, title: 'x' })).toBe(a);
+    expect(paintWithBroadcaster(state, arr, { ...snap })).toBe(a);
+  });
+});
+
 describe('popup-entry.js の配線', () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const src = fs.readFileSync(path.join(here, '../extension/popup-entry.js'), 'utf8');
   it('表示用の行の記憶は、直す材料の印と自分の送信の控えの印も比べる(buildDisplayCommentEntries と同じ物から)', () => {
-    expect(src).toContain('const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now());');
+    expect(src).toContain('const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now(), _broadcasterUidTracker.current().uid);');
     expect(src).toContain('if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispKey)) {');
     expect(src).toMatch(/_displayEntriesMemo = \{\s*arr,\s*lv,\s*key: _dispKey,/);
     expect(src).not.toContain('_displayEntriesMemo.arr === arr');
