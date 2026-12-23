@@ -149,6 +149,22 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
 }
 
 /**
+ * 番組に分けた過去の配信(splitPastBroadcastPrograms の後)を、始まった時刻(startedAtOfComments)の新しい順に並べる。
+ * splitPastBroadcastPrograms は ch… の番組を保存キーの位置に並べるだけなので、そのまま上限で切ると
+ * 何週も前の ch… の番組が残り、別のキーの新しい配信が落ちる。始まりの分からない配信は後ろ(受け取った順のまま)。
+ * 受け取った配列は書き換えない。
+ * @template {{ comments: readonly unknown[] }} B
+ * @param {readonly B[]} programs
+ * @returns {B[]}
+ */
+export function sortProgramsNewestFirst(programs) {
+  return programs
+    .map((b, i) => ({ b, i, at: startedAtOfComments(Array.isArray(b?.comments) ? b.comments : []) }))
+    .sort((x, y) => (y.at || -Infinity) - (x.at || -Infinity) || x.i - y.i)
+    .map((x) => x.b);
+}
+
+/**
  * 同じ配信者の配信のうち、今の配信より前に始まったものだけを、コメントごと読む(始まった時刻の新しい順・最大 limit)。
  * 記録の並びは「最後に見た順」なので、前の配信のレポートを作ると後の配信が先に来る。始まった時刻で確かめる。
  * ch…(チャンネル放送)の保存キーは毎週の番組が積まれるので、番組ごとに 1 つに分けて数える

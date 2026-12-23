@@ -22,7 +22,7 @@ describe('記録件数の二重計上 根治の配線', () => {
     expect(b).toMatch(/planMainWriteWithTailFold\(batch, tailRowsBuffer\)/);
     // 畳み込む件数は記録行の数(印付きの通信の行は数えない・ndgrSameNoUpgrade.js)
     expect(b).toMatch(/const foldedTail = tailRowsBuffer\.slice\(0, plan\.foldLen\)/);
-    expect(b).toMatch(/__tailFoldCount:\s*countRecordRows\(foldedTail\)/);
+    expect(b).toMatch(/__tailFoldCount:\s*countTailRecordRows\(foldedTail\)/);
     expect(b).toMatch(/foldedRows: foldedTail/);
     expect(b).toMatch(/settleTailAfterMainWrite\(/);
     expect(b).toMatch(/tailKnownCommentNoKeys = settled\.knownKeys/);
@@ -32,8 +32,10 @@ describe('記録件数の二重計上 根治の配線', () => {
   });
 
   it('畳み込みは畳み込む件数を渡し、件数の床は knownStoredFloor で求める', () => {
-    expect(block('async function compactTailIntoMain(')).toMatch(/__tailFoldCount:\s*countRecordRows\(foldRows\)/);
+    expect(block('async function compactTailIntoMain(')).toMatch(/__tailFoldCount:\s*countTailRecordRows\(foldRows\)/);
     expect(block('const knownStored = ', 400)).toMatch(/knownStoredFloor\(\{[\s\S]*tailFoldCount:\s*opts\?\.__tailFoldCount/);
+    // 保存した件数には、書いている間に届いたテールの行を入れない
+    expect(source).toMatch(/lastImplMainCount = Math\.max\(incrementalTotal, knownStoredFloor\(\{ savedTotals, tailMainCount \}\)\)/);
   });
 
   it('保存集計の seed はメインだけ(テールを入れると畳み込みで二度数える)', () => {

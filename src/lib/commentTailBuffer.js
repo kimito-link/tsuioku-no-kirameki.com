@@ -290,7 +290,7 @@ export function settleTailAfterMainWrite(liveId, args) {
   const knownKeys = args?.knownKeys instanceof Set ? args.knownKeys : new Set();
   for (const k of collectCommentNoKeys(liveId, args?.writtenRows)) knownKeys.add(k);
   const mainCount = Math.max(0, Math.floor(Number(args?.mainCount) || 0));
-  return { tail: nextTail, knownKeys, recordedCount: mainCount + countRecordRows(nextTail) };
+  return { tail: nextTail, knownKeys, recordedCount: mainCount + countTailRecordRows(nextTail) };
 }
 
 /**
@@ -334,6 +334,18 @@ export function countCommentNoLessRows(rows) {
     if (!String(r?.commentNo ?? '').trim()) n += 1;
   }
   return n;
+}
+
+/**
+ * テールの行のうち「記録」に足してよい件数。番号の無い行(来場のお知らせ等)は、もう保存済みの行がもう一度
+ * 届いただけかを畳み込みまで見分けられない。先に足すと、読み直しのたびに記録が保存した数より多くなり、
+ * 減らさない決まりで多いまま残った(2026-12-23 実ページ: 保存 39 件で記録 46 件)。畳み込みのあとで数える。
+ * @param {unknown} rows
+ * @returns {number}
+ */
+export function countTailRecordRows(rows) {
+  if (!Array.isArray(rows)) return 0;
+  return countRecordRows(rows.filter((r) => String(r?.commentNo ?? '').trim()));
 }
 
 /**

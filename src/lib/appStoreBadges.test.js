@@ -27,7 +27,14 @@ describe('スマホアプリのストアへの導線', () => {
     const stores = storesForUserAgent(PC);
     expect(kinds(stores)).toEqual(['android']);
     expect(stores[0].href).toBe(PLAY_URL);
+    expect(stores[0].hrefFor('footer')).toBe(`${PLAY_URL}&referrer=utm_source%3Dtsuioku_web%26utm_medium%3Dfooter%26utm_campaign%3Dweb_install`);
     expect(stores[0].img).toBe('images/store-badges/google-play-ja.png');
+  });
+
+  it('App Store のリンクに出所の印（ct）が付く', () => {
+    const ios = Array.from(sandbox.AppStoreBadges.storesForUserAgent(IPHONE), (s) => s);
+    expect(ios).toEqual([]); // 公開前
+    expect(topHtml).toContain('data-place="footer"');
   });
 
   it('Android は Google Play だけ', () => {

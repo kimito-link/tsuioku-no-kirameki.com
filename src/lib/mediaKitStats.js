@@ -12,6 +12,7 @@ import { resolveBroadcastVisitorCount, resolveMaxSeenCumulativeCount } from './r
 import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { splitBroadcastSessionRows } from './broadcastSessionRows.js';
+import { toEpochMs } from './timeAuthority.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,14 +38,14 @@ function subtractRecordedBefore(count, before) {
 
 /**
  * 手元で記録した視聴者のコメント数。来場のお知らせ・応援の行・配信者本人は入れない(HTML レポート・マーケと同じ数え方)。
- *   記録の行の viewerCommentCount はその番組だけの数。無い古い行は、読めた配信はコメントを数え直した値、
- *   読めない配信は保存件数(お知らせも入る)を使う。
+ *   書き出すときにコメントを数え直した値。読めなかった配信は記録の行の viewerCommentCount(その番組だけの数・最大1分古い。
+ *   配信者が分かる前の行は配信者本人のコメントも入る)。どちらも無い配信は保存件数(お知らせも入る)を使う。
  * @param {{ liveId: string, rows: MediaKitSummaryRow[], recordedBefore: number }} live
  * @param {Record<string, number>|undefined} countByLive
  */
 function recordedViewerComments(live, countByLive) {
-  return resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.viewerCommentCount) })
-    ?? countByLive?.[live.liveId]
+  return countByLive?.[live.liveId]
+    ?? resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.viewerCommentCount) })
     ?? subtractRecordedBefore(resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) }), live.recordedBefore);
 }
 
@@ -63,6 +64,17 @@ function cleanText(value) {
 function average(values) {
   if (!values.length) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+/**
+ * 1分ごとにならしてからの平均。最大の人数が伸びている間は1分に何行も控えるので、そのまま割ると多い側に寄る。
+ * @param {ReadonlyArray<{ minute: number, value: number }>} points
+ */
+function averagePerMinute(points) {
+  /** @type {Map<number, number[]>} */
+  const byMinute = new Map();
+  for (const { minute, value } of points) byMinute.set(minute, [...(byMinute.get(minute) || []), value]);
+  return average([...byMinute.values()].map((values) => /** @type {number} */ (average(values))));
 }
 
 /**
@@ -100,7 +112,7 @@ function average(values) {
  * 同じ切り方(broadcastSessionRows.js)で番組ごとに分ける(先週の来場を今週の値にしない・配信時間を 1 週間にしない)。
  * 手元の記録件数(commentStorageCount)は ch… の保存キーに積み上がるので、前の番組までの件数を recordedBefore に持つ。
  * @param {MediaKitSummaryRow[]} rows
- * @returns {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number }>}
+ * @returns {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number, giftFromMs: number, giftUntilMs: number }>}
  */
 function groupSummaryRows(rows) {
   /** @type {Map<string, Array<MediaKitSummaryRow & { capturedAt: number }>>} */
@@ -115,11 +127,13 @@ function groupSummaryRows(rows) {
     grouped.set(liveId, list);
   }
 
-  /** @type {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number }>} */
+  /** @type {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number, giftFromMs: number, giftUntilMs: number }>} */
   const out = new Map();
   for (const [liveId, all] of grouped) {
     let recordedBefore = 0;
-    splitBroadcastSessionRows(all, liveId).forEach((list, index) => {
+    const sessions = splitBroadcastSessionRows(all, liveId);
+    const isCh = liveId.startsWith('ch');
+    sessions.forEach((list, index) => {
       const first = list[0];
       const final = list[list.length - 1];
       out.set(index ? `${liveId}#${index}` : liveId, {
@@ -128,7 +142,11 @@ function groupSummaryRows(rows) {
         firstAt: first.capturedAt,
         finalAt: final.capturedAt,
         finalRow: final,
-        recordedBefore
+        recordedBefore,
+        // ch… のギフトは、この番組の始まりから次の番組の始まりまでに投げられた分(記録の countProgramGiftUsers と同じ「始まり以後」)。
+        //   読めた一番古い番組より前・時刻の読めないギフトはどの番組にも入れない。lv… はキーのギフトを全部
+        giftFromMs: isCh ? first.capturedAt : -Infinity,
+        giftUntilMs: isCh && index + 1 < sessions.length ? sessions[index + 1][0].capturedAt : Infinity
       });
       recordedBefore = Math.max(recordedBefore, resolveMaxSeenCumulativeCount({ recordedCounts: list.map((r) => r.commentStorageCount) }) ?? 0);
     });
@@ -251,7 +269,6 @@ export function buildMediaKitStats(input = {}) {
     const lives = [...grouped.values()].filter(
       (live) => live.finalAt >= fromMs && live.finalAt <= nowMs
     );
-    const liveIds = new Set(lives.map((live) => live.liveId));
 
     const profiles = profileSnapshots
       .map((profile) => ({
@@ -292,11 +309,12 @@ export function buildMediaKitStats(input = {}) {
 
     for (const live of lives) {
       // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
-      const samples = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows)).points.map((point) => point.value);
+      const { points } = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows));
+      const samples = points.map((point) => point.value);
       if (samples.length) {
         concurrentSamples.push(.../** @type {number[]} */ (samples));
         liveConcurrentAverages.push(
-          /** @type {number} */ (average(/** @type {number[]} */ (samples)))
+          /** @type {number} */ (averagePerMinute(points))
         );
       }
 
@@ -325,13 +343,18 @@ export function buildMediaKitStats(input = {}) {
     let hasGiftData = false;
     let giftPoints = 0;
     let giftCount = 0;
-    for (const liveId of liveIds) {
-      const giftData = giftEventsForLive(giftEventsByLive, liveId);
+    // ギフトは番組ごと(ch… は何週分もが同じキーに積まれる。期間に入った番組で投げられた分だけ数える)
+    for (const live of lives) {
+      const giftData = giftEventsForLive(giftEventsByLive, live.liveId);
       if (!giftData.present) continue;
       hasGiftData = true;
       for (const event of giftData.events) {
         if (!event || typeof event !== 'object') continue;
-        const record = /** @type {{ point?: unknown }} */ (event);
+        const record = /** @type {{ point?: unknown, capturedAt?: unknown }} */ (event);
+        if (Number.isFinite(live.giftFromMs)) {
+          const at = toEpochMs(record.capturedAt);
+          if (at < live.giftFromMs || at >= live.giftUntilMs) continue;
+        }
         giftCount += 1;
         giftPoints += finiteNonNegative(record.point) || 0;
       }

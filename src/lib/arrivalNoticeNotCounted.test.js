@@ -47,6 +47,11 @@ describe('来場のお知らせはコメントにもコメントした人にも�
     expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 12 })] })).toBe(12);
   });
 
+  it('書き出すときに数え直せた配信は、記録の行(最大1分古い・配信者本人を含むことがある)でなくその値を出す', () => {
+    expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 574 })], viewerCommentCountByLive: { [LV]: 601 } })).toBe(601);
+    expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 574 })], viewerCommentCountByLive: { [LV]: 570 } })).toBe(570);
+  });
+
   it('視聴者のコメント数を持たない古い行は、読めた配信のコメントを数え直す。読めなければ保存件数', () => {
     expect(kitComments({ summaryRows: [sample({})], viewerCommentCountByLive: { [LV]: 12 } })).toBe(12);
     expect(kitComments({ summaryRows: [sample({})] })).toBe(32);
@@ -65,6 +70,21 @@ describe('来場のお知らせはコメントにもコメントした人にも�
     });
     expect((await out(async () => [])).html).toContain('7,032');
     expect((await out(async () => rows)).html).not.toContain('7,032');
+  });
+
+  it('一部しか読めなかった配信は、控えた視聴者のコメント数より減らさない。全部読めたら数え直した値', async () => {
+    const out = (/** @type {number} */ commentStorageCount) => buildMediaKitDocument({
+      nowMs: NOW,
+      openDb: async () => /** @type {any} */ ({ close() {} }),
+      listLiveIds: async () => [LV],
+      listSummaryForLive: async () => /** @type {any} */ ([sample({ commentStorageCount, viewerCommentCount: 6543 })]),
+      storageGet: async () => ({}),
+      readAllCommentsForLive: async () => rows,
+      withTimeout: async (p) => p,
+      resolveProfileMap: async () => ({})
+    });
+    expect((await out(7032)).html).toContain('6,543');
+    expect((await out(rows.length)).html).not.toContain('6,543');
   });
 });
 
