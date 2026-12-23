@@ -16,6 +16,11 @@ describe('priorFollowEntries', () => {
     expect(pickPriorFollowLiveKeys(keys, 'lv12', 2)).toEqual([FOLLOW_LIVE_PREFIX + 'lv11', FOLLOW_LIVE_PREFIX + 'lv10']);
   });
 
+  it('今回より後の配信は枠に入れず、チャンネル放送の控えも落とさない', () => {
+    const keys = ['lv30', 'lv20', 'lv10', 'lv9', 'ch5'].map((id) => FOLLOW_LIVE_PREFIX + id);
+    expect(pickPriorFollowLiveKeys(keys, 'lv20', 2)).toEqual([FOLLOW_LIVE_PREFIX + 'lv10', FOLLOW_LIVE_PREFIX + 'ch5']);
+  });
+
   it('今回より前に取った値のうち一番新しいものを選ぶ(同じ時刻の使い回しは前の値にしない)', () => {
     const prior = buildPriorFollowEntries([snap(row('1', 10, 100)), null, snap(row('1', 20, 200)), snap(row('1', 30, 300))], () => 300);
     expect(prior['1']).toMatchObject({ followerCount: 20, fetchedAt: 200 });

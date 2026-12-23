@@ -11919,14 +11919,14 @@ async function flushBatchViaTail(batch) {
   //   経由させずチャンク追記へ直行する。テールは小さな高頻度RTバッチのO(N)緩和装置で、
   //   数千行のバーストを通すとクランプで古い行が黙って消え、既知キーだけが残り再取得も
   //   門前払い=38〜43%で固定(実機 crawl42,078行/保存15,094行で確定)。直行はO(追加分)。
-  //   timeout時はimpl内のrequeueが再投入する(__noRequeueを渡さない)。
+  //   書けなかったときの再投入は下の else の1か所だけ(impl にも任せると同じ束が2回戻る)。
   // v0.1.2230: 直行でもテール⊥メインを保つ(今のテールを同じ書き込みに載せ、成功したら外し、直行行のキーを既知へ足す=「記録」二重計上の根治)。
   if (batch.length >= TAIL_BULK_BYPASS_MIN_ROWS) {
     const plan = planMainWriteWithTailFold(batch, tailRowsBuffer);
     const foldedTail = tailRowsBuffer.slice(0, plan.foldLen);
     // 直行分のうちメイン∪テールに無かった行(=新着)。成功後の直近リングと軽量サマリ用。
     const bulkFresh = selectNewTailRows(lid, enrichRowsWithInterceptedUserIds(batch), tailKnownCommentNoKeys).fresh;
-    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countTailRecordRows(foldedTail) });
+    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __noRequeue: true, __tailFoldCount: countTailRecordRows(foldedTail) });
     if (liveId === lid && result && result.ok === true && lastImplMainCount >= 0) {
       tailMainCount = lastImplMainCount;
       const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, foldedRows: foldedTail, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });

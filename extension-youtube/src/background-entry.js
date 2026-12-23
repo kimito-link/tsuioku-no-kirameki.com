@@ -415,15 +415,17 @@ const chatSaveLanes = createChatSaveLanes(runSerialized);
 
 /**
  * 会場からの記録の読み出しは1つずつ。同時に走ると、保存の書き込みがその全部の順番待ちになる。
- * 1つが返ってこなくても、20秒で次へ進む(runSerialized と同じ)。
+ * 1つが返ってこなくても、20秒で次へ進む(runSerialized と同じ)。頼んだ側には60秒で失敗を返す(固まった読み出しを待ち続けない)。
  * @type {Promise<unknown>}
  */
 let streamReadChain = Promise.resolve();
 /** @template T @param {() => Promise<T>} read @returns {Promise<T>} */
 function readOneAtATime(read) {
-  const next = streamReadChain.then(read);
-  streamReadChain = Promise.race([next.catch(() => {}), new Promise((r) => setTimeout(r, 20000))]);
-  return next;
+  const started = streamReadChain.then(() => ({
+    result: Promise.race([read(), new Promise((_, reject) => setTimeout(() => reject(new Error('read_timeout')), 60000))])
+  }));
+  streamReadChain = started.then(({ result }) => Promise.race([result.catch(() => {}), new Promise((r) => setTimeout(r, 20000))]));
+  return started.then(({ result }) => result);
 }
 
 /** @type {Promise<void> | null} */
@@ -2161,6 +2163,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       // 各コメントに投稿者ごとの決定論的な VOICEVOX styleId を付与
       const enrichedIncoming = [];
+      const receivedAt = Date.now();
       for (const rawItem of incoming) {
         if (!rawItem || !rawItem.id) continue;
         const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now(), {
@@ -2173,7 +2176,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           voiceStyleId: voice.styleId,
           pitchOffset: voice.pitchOffset,
           speedOffset: voice.speedOffset,
-          recordedAt: Date.now(),
+          // まとめて保存する束でも届いた順に並ぶよう、1行ずつずらす(prepareYtCommentsForIdb と同じ刻み)
+          recordedAt: receivedAt + enrichedIncoming.length * 0.001,
         });
       }
 

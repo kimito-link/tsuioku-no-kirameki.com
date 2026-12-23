@@ -13,9 +13,11 @@ import { commenterFollowLiveStorageKey } from './storageKeys.js';
 export const FOLLOW_LIVE_PREFIX = commenterFollowLiveStorageKey('');
 /** 読む配信の数。全部は読まない(1配信で数千行あるため) */
 export const PRIOR_FOLLOW_LIVES_MAX = 20;
+/** うちチャンネル放送(ch…)の数。番号が時刻の順ではなく桁も小さいので、lv と並べると必ず落ちる */
+const PRIOR_FOLLOW_CH_MAX = 5;
 
 /**
- * 前に見た配信の控えのキーを、新しい順に選ぶ。
+ * 前に見た配信の控えのキーを、新しい順に選ぶ。lv は今回より後の配信を除く(古い配信のレポートで、新しい配信だけで枠が埋まらないように)。
  * @param {Iterable<string>|null|undefined} allKeys
  * @param {string} liveId 今回の配信
  * @param {number} [max]
@@ -23,13 +25,16 @@ export const PRIOR_FOLLOW_LIVES_MAX = 20;
  */
 export function pickPriorFollowLiveKeys(allKeys, liveId, max = PRIOR_FOLLOW_LIVES_MAX) {
   const current = String(liveId || '').trim().toLowerCase();
-  return [...(allKeys || [])]
+  const numberOf = (/** @type {string} */ id) => Number(id.replace(/\D/g, ''));
+  const lives = [...(allKeys || [])]
     .filter((k) => String(k).startsWith(FOLLOW_LIVE_PREFIX))
     .map((k) => ({ key: k, id: k.slice(FOLLOW_LIVE_PREFIX.length) }))
     .filter(({ id }) => id !== current && isBroadcastId(id))
-    .sort((a, b) => Number(b.id.replace(/\D/g, '')) - Number(a.id.replace(/\D/g, '')))
-    .slice(0, max)
-    .map(({ key }) => key);
+    .sort((a, b) => numberOf(b.id) - numberOf(a.id));
+  const isChannel = (/** @type {{ id: string }} */ { id }) => id.startsWith('ch');
+  const channels = lives.filter(isChannel).slice(0, Math.min(PRIOR_FOLLOW_CH_MAX, max));
+  const programs = lives.filter((l) => !isChannel(l) && !(current.startsWith('lv') && numberOf(l.id) > numberOf(current)));
+  return [...programs.slice(0, max - channels.length), ...channels].map(({ key }) => key);
 }
 
 /**

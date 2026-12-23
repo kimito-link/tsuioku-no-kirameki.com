@@ -1223,7 +1223,7 @@ async function fetchStreamRows(vid, afterRecordedAt) {
   if (!res || res.ok === false || !Array.isArray(res.items)) throw new Error('no_items');
   return res.items;
 }
-/** 読み出しの途中の約束(配信ごと)。前の読み出しが終わる前に聞かれたら、同じ結果を待つ(遅い PC で全件の読み直しが重なっていた) @type {Map<string, Promise<any[] | null>>} */
+/** 読み出しの途中の約束(配信ごと)。前の読み出しが終わる前に聞かれたら、同じ結果を待つ(遅い PC で全件の読み直しが重なっていた) 全件が要るのに新しい分だけを読んでいる途中なら、それが済んでから全件を読む。 @type {Map<string, { full: boolean, rows: Promise<any[] | null> }>} */
 const inPageReading = new Map();
 async function getCommentsViaBackground(vid) {
   const cur = inPageCommentCache.get(vid);
@@ -1236,10 +1236,17 @@ async function getCommentsViaBackground(vid) {
     return sortedRowsOfCache(cur);
   }
   const reading = inPageReading.get(vid);
-  if (reading) return reading;
-  const next = readCommentsIntoCache(vid, cur, now, plan === 'full').finally(() => inPageReading.delete(vid));
-  inPageReading.set(vid, next);
-  return next;
+  const full = plan === 'full';
+  if (reading && (reading.full || !full)) return reading.rows;
+  const rows = reading
+    ? reading.rows.then(() => readCommentsIntoCache(vid, inPageCommentCache.get(vid), Date.now(), true))
+    : readCommentsIntoCache(vid, cur, now, full);
+  const mine = { full, rows };
+  inPageReading.set(vid, mine);
+  void rows.finally(() => {
+    if (inPageReading.get(vid) === mine) inPageReading.delete(vid);
+  });
+  return rows;
 }
 
 /**

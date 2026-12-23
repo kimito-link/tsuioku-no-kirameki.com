@@ -68,7 +68,7 @@ export function createChatSaveLanes(serialize, opts = {}) {
   const pollMs = opts.pollMs ?? 50;
   const maxWaitMs = opts.maxWaitMs ?? PAST_SAVE_MAX_WAIT_MS;
   let liveWaiting = 0;
-  let pastWaiting = 0;
+  let pastSaves = 0;
   /** @type {Promise<unknown>} */
   let pastChain = Promise.resolve();
   const untilLiveClear = async () => {
@@ -86,9 +86,9 @@ export function createChatSaveLanes(serialize, opts = {}) {
     },
     /** 過去の分。 @param {() => Promise<any>} job */
     past(job) {
-      pastWaiting += 1;
+      pastSaves += 1;
       const result = pastChain.then(untilLiveClear).then(() => serialize(job));
-      pastChain = result.catch(() => {}).then(() => { pastWaiting -= 1; });
+      pastChain = result.catch(() => {}).then(() => { pastSaves -= 1; });
       return result;
     },
     /**
@@ -98,7 +98,8 @@ export function createChatSaveLanes(serialize, opts = {}) {
      */
     remove(job) {
       const now = serialize(job);
-      if (pastWaiting > 0) this.past(job).catch(() => {});
+      // 列には並ぶが過去の分としては数えない(数えると、削除が続く間ずっと付け直しが積み上がる)
+      if (pastSaves > 0) pastChain = pastChain.then(() => serialize(job)).catch(() => {});
       return now;
     }
   };

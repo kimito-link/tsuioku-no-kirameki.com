@@ -128,6 +128,19 @@ describe('createChatSaveLanes', () => {
     expect(log).toEqual(['削除', '今', '削除', '過去', '削除']);
   });
 
+  it('過去の分が入り終わったあとの削除は、付け直しを積み上げない', async () => {
+    const log = /** @type {string[]} */ ([]);
+    const lanes = createChatSaveLanes(oneByOne(), { pollMs: 1 });
+    const past = lanes.past(step(log, '過去'));
+    const first = lanes.remove(step(log, '削除1'));
+    await past;
+    await first;
+    await new Promise((r) => setTimeout(r, 0));
+    await lanes.remove(step(log, '削除2'));
+    await lanes.past(async () => {});
+    expect(log.filter((x) => x === '削除2')).toHaveLength(1);
+  });
+
   it('過去の1束が失敗しても、次の束は保存する', async () => {
     const lanes = createChatSaveLanes(oneByOne(), { pollMs: 1 });
     await expect(lanes.past(async () => { throw new Error('x'); })).rejects.toThrow('x');

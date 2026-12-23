@@ -144,13 +144,13 @@ const diag = {
 
 function safeSendMessage(/** @type {any} */ msg, done = () => {}) {
   try {
-    if (!chrome?.runtime?.id) return;
+    if (!chrome?.runtime?.id) return done();
     chrome.runtime.sendMessage(msg, () => {
       void chrome.runtime.lastError;
       done();
     });
   } catch {
-    /* 拡張が入れ替わった直後 */
+    done(); // 拡張が入れ替わった直後
   }
 }
 
