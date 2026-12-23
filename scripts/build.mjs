@@ -141,6 +141,8 @@ const targets = [
     outfile: 'extension/dist/self-posted-sw.js',
     target: 'chrome111'
   },
+  // 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
+  { entryPoints: ['src/extension/recording-consent-sw-entry.js'], outfile: 'extension/dist/recording-consent-sw.js', target: 'chrome111' },
   {
     entryPoints: ['src/extension/content-entry.js'],
     outfile: 'extension/dist/content.js',

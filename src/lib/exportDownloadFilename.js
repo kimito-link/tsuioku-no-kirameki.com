@@ -101,12 +101,14 @@ export function buildHtmlReportDownloadFilename(liveId, opts = {}) {
  * @param {{
  *   comments?: Array<{ capturedAt?: unknown }>|null,
  *   snapshot?: { startAtMs?: unknown, programStartAtMs?: unknown }|null,
- *   nowMs?: number
- * }} [opts]
+ *   nowMs?: number,
+ *   streamKey?: unknown
+ * }} [opts] streamKey: ニコ生以外の配信の見分け(動画の ID・tw.配信者.番号)。内部の番号(疑似 lv)をファイル名に出さない
  * @returns {string} 例: `2026-06-02_lv350663807_marketing.html`
  */
 export function buildMarketingReportDownloadFilename(liveId, opts = {}) {
-  const lv = sanitizeLiveIdForFilename(liveId);
+  const key = String(opts.streamKey || '').replace(/[^\w.-]+/g, '-').replace(/\.{2,}/g, '.').slice(0, 80);
+  const lv = key || sanitizeLiveIdForFilename(liveId);
   const date = formatBroadcastDateYmdJst(resolveBroadcastStartMs(opts));
   return `${date}_${lv}_marketing.html`;
 }

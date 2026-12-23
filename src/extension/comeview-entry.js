@@ -55,11 +55,11 @@ import { readChunkedComments } from '../lib/commentChunkStore.js';
 import {
   isCommentDbAvailable,
   openCommentDb,
-  countCommentsForLive as countCommentsForLiveDb,
   readAllCommentsForLive as readAllCommentsFromDb,
   readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
+import { readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
 import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import {
@@ -2164,9 +2164,8 @@ function showNgPanel() {
 
 // ── 一覧描画: POP の応援タイムラインと同一パイプライン ─────────────
 /**
- * コメント本体を POP の readAllCommentsForLive と同じ優先順で読む:
- *   IDB(SW 集約書きの正本・uid/名前が揃う) > チャンク/main +テール。
- *   実機(lv350667621)で「チャンクだけ読むと uid 無しの劣化行・IDB は enriched」と確認済み。
+ * コメント本体を POP の readAllCommentsForLive と同じ決まりで読む:
+ *   IDB と チャンク/main を lib/mergeCommentDbRowsWithLocal.js で重ね(同じコメントは chrome.storage の行)、テールを足す。
  * @param {string} lv
  * @returns {Promise<Array<Record<string, unknown>>>}
  */
@@ -2174,9 +2173,12 @@ async function readCanonicalComments(lv) {
   return (await readCanonicalCommentsWithTotal(lv, 0)).rows;
 }
 
+/** 昔 IndexedDB を使った配信の IndexedDB の全件(もう書かれないので、件数と最新の行が同じあいだ使い回す) */
+const _canonicalDbCache = { key: '', rows: [] };
+
 /**
- * readCanonicalComments と同じ行を、IndexedDB からは新しい側 recent 件だけ読んで返す(recent=0 なら全件)。
- *   total は「全件を読んだときの行数」と同じ数(IndexedDB の件数は数えるだけ+テールの未畳み込み分)。
+ * readCanonicalComments と同じ行を、新しい側 recent 件だけ返す(recent=0 なら全件)。
+ *   total は「全件を読んだときの行数」と同じ数(重ねたあとの1件ずつの数・lib/comeviewCanonicalRead.js)。
  *   (2026-12-05 遅い PC 計測: 3万行を60秒ごとに1行ずつ読み直すと、CPU 4倍遅い PC では8秒の時間切れになり、
  *    件数がテールの分だけ「94 件」「0 件」へ落ちていた)
  * @param {string} lv
@@ -2184,57 +2186,39 @@ async function readCanonicalComments(lv) {
  * @returns {Promise<{ rows: Array<Record<string, unknown>>, total: number }>}
  */
 async function readCanonicalCommentsWithTotal(lv, recent) {
-  let rows = [];
-  /** IndexedDB にあって読まなかった(古い側の)行数 */
-  let unreadDbRows = 0;
-  if (isCommentDbAvailable()) {
-    let db = null;
+  /** @param {(db: IDBDatabase) => Promise<any>} fn */
+  const withDb = async (fn) => {
+    if (!isCommentDbAvailable()) return null;
+    const db = await openCommentDb();
     try {
-      db = await openCommentDb();
-      if (recent > 0) {
-        const res = await readRecentCommentsWithCountForLive(db, lv, recent);
-        if (res.rows.length) {
-          rows = res.rows;
-          unreadDbRows = Math.max(0, res.total - res.rows.length);
-        }
-      } else {
-        const cnt = await countCommentsForLiveDb(db, lv);
-        if (cnt > 0) {
-          const dbRows = await readAllCommentsFromDb(db, lv);
-          if (Array.isArray(dbRows) && dbRows.length) rows = dbRows;
-        }
-      }
-    } catch {
-      /* fallthrough: chunk 経路へ */
+      return await fn(db);
     } finally {
       try {
-        if (db) db.close();
+        db.close();
       } catch {
         /* no-op */
       }
     }
-  }
-  if (!rows.length) {
-    try {
-      const res = await readChunkedComments(lv, commentsStorageKey(lv), (keys) =>
-        chrome.storage.local.get(keys)
-      );
-      rows = Array.isArray(res.rows) ? res.rows : [];
-    } catch {
-      rows = [];
-    }
-  }
-  try {
-    const tKey = tailStorageKey(lv);
-    const snapKey = watchSnapshotStorageKey(lv);
-    const bag = await chrome.storage.local.get([tKey, snapKey]);
-    rows = combineCanonicalComeviewRows(rows, Array.isArray(bag[tKey]) ? bag[tKey] : []);
-    // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
-    rows = correctBeginBasedVposRowsForSnapshot(rows, bag[snapKey], lv);
-  } catch {
-    /* テールは任意 */
-  }
-  return { rows, total: rows.length + unreadDbRows };
+  };
+  const tKey = tailStorageKey(lv);
+  const snapKey = watchSnapshotStorageKey(lv);
+  let bag = {};
+  const res = await readComeviewCanonicalRows(lv, recent, {
+    readDbRecentWithCount: async (n) =>
+      (await withDb((db) => readRecentCommentsWithCountForLive(db, lv, n))) || { rows: [], total: 0 },
+    readDbAll: () => withDb((db) => readAllCommentsFromDb(db, lv)),
+    readLocalRows: async () =>
+      (await readChunkedComments(lv, commentsStorageKey(lv), (keys) => chrome.storage.local.get(keys))).rows,
+    readTail: async () => {
+      bag = (await chrome.storage.local.get([tKey, snapKey])) || {};
+      return Array.isArray(bag[tKey]) ? bag[tKey] : [];
+    },
+    dbCache: _canonicalDbCache
+  });
+  let rows = res.rows;
+  // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
+  rows = correctBeginBasedVposRowsForSnapshot(rows, bag[snapKey], lv);
+  return { rows, total: res.total };
 }
 
 function updateCommentCount() {
@@ -2616,7 +2600,7 @@ async function performFullRefresh(forceBottom) {
   _influenceCountMap = normalizeInfluenceCache(bag[INFLUENCE_CACHE_KEY]);
   renderPin(bag[pinKey]);
 
-  // v0.1.784: 正本読み(IDB countCommentsForLiveDb/readAllCommentsFromDb + chunk get + tail get)も
+  // v0.1.784: 正本読み(IDB の件数・行 + chunk get + tail get)も
   //   同じ stall で hang し得る。readCanonicalComments 内の try/catch は reject しか拾わないため、
   //   ここでも有界化して hang を reject に変える。timeout 時は空扱いで描画は進める(テール合流で
   //   直近は出る)→ _fullRefreshRunning を解放することを最優先にする。

@@ -72,7 +72,8 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 30_000, message: `${label}: 帯の記録件数` }).toBeGreaterThan(0);
   const st = await readVenueState(page);
   console.log(`[venue ${label}]`, JSON.stringify({ seats: st.seatCount, bubbles: st.bubbles, strip: st.strip }));
-  expect(st.brokenImgs, `${label}: 会場に壊れ画像が無い`).toEqual([]);
+  // 顔の絵が無い人は、ytNicoShim.js が 150ms 待ってから仮の絵に替える。その間だけ空の img が見えるので、残り続けるものだけを壊れ画像とする
+  await expect.poll(async () => (await readVenueState(page)).brokenImgs, { timeout: 5_000, message: `${label}: 会場に壊れ画像が無い` }).toEqual([]);
   expect(st.strip, `${label}: 数字の帯が出る`).toBeTruthy();
   // 開いた瞬間に出る吹き出しには、気持ちの判定(data-emotion)が付く
   for (const b of st.bubbles) expect(b.emotion, `${label}: 吹き出し「${b.text}」の気持ちの判定`).not.toBe('');

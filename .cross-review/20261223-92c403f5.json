@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "92c403f5f112ce550a51c272267e5bd4d874f4da",
+  "base": "faf971846917c79a1edfd7e691d65afbe76ade3b",
+  "at": "2026-12-23T09:20:18+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生の視聴ページで、開く前に書かれたコメントを読み上げない判定が働いていなかったのを直す。既読の控えが過去のコメントで押し出されて同じコメントを二度読むのも直す",
+  "why": "今の時刻を渡す条件にいつも false の rosterDriven を使っていたため、判定が一度も動いていなかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/voice-read-nico-before-open.md",
+    "src/extension/venueBar.js",
+    "src/lib/venueHeadlessVoicePrime.test.js",
+    "src/lib/venueSpeech.js",
+    "tests/e2e/voice-nico-before-open.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 4,
+      "log": "runs/20261223-181217-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 477,
+      "log": "runs/20261223-181217-review-grok.log",
+      "status": "unavailable",
+      "reason": "答えが決まった形 ([重さ] ファイル:行 — 理由 / 指摘なし) で返らなかった",
+      "raw": "指定の差分だけを読み、ログイン・支払い・Web向け実装の残りがないかを確認します。まず `git diff HEAD~1 HEAD` を見ます。差分の意図は掴みました。時刻の渡し方と既読の刈り込みが、呼び出し側の条件と食い違っていないかコードを追います。時刻の比較が「書かれた時刻」と同じ単位かを、コメントの `capturedAt` の付け方から確認します。指摘なし"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

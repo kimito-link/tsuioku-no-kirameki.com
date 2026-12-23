@@ -11,6 +11,7 @@ import {
   shouldDeferInfluenceRead,
   writeInfluenceCache,
 } from '../lib/influentialViewer.js';
+import { isRecordingConsentPending } from './recordingConsentGate.js';
 
 const QUEUE_MAX = 40;
 /** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean }[]} */
@@ -67,7 +68,7 @@ async function writePairs(pairs) {
   const list = (Array.isArray(pairs) ? pairs : []).filter((row) => row && String(row.key || ''));
   if (!list.length) return;
   const store = storeOrNull();
-  if (!store) return;
+  if (!store || await isRecordingConsentPending((key) => store.get(key))) return;
   const now = Date.now();
   const bag = await store.get(INFLUENCE_CACHE_KEY);
   let map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
@@ -114,6 +115,9 @@ async function drain() {
         continue;
       }
       queue.shift();
+      // 同意がまだなら聞きに行かない。同意のあと、次に見かけたときに読む
+      const consentStore = storeOrNull();
+      if (consentStore && await isRecordingConsentPending((key) => consentStore.get(key)).catch(() => false)) continue;
       attempted.add(job.key);
       let map = null;
       try { map = await currentMap(); } catch { map = null; }

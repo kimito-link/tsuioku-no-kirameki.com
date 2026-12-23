@@ -9,8 +9,8 @@ import { isTwStreamKey, twLoginOfStreamKey, buildTwStreamKey } from '../twitch/t
 import { parseTwChannelFromUrl, isTwLogin } from '../twitch/twIrcParse.js';
 import { isKickSlug, parseKickChannelFromUrl } from '../kick/kickChatParse.js';
 import { isSrStreamKey, srRoomKeyOfStreamKey, parseSrRoomKeyFromUrl, isSrRoomKey, srRoomUrl, buildSrStreamKey } from '../showroom/srParse.js';
-import { isMxStreamKey, mxUserIdOfStreamKey, parseMxUserIdFromUrl, isMxUserId, mxLiveUrl, buildMxStreamKey } from '../mixch/mxParse.js';
-import { isTtStreamKey, ttUniqueIdOfStreamKey, parseTtUniqueIdFromUrl, isTtUniqueId, ttLiveUrl, buildTtStreamKey } from '../tiktok/ttParse.js';
+import { isMxStreamKey, mxUserIdOfStreamKey, parseMxUserIdFromUrl, isMxUserId, mxLiveUrl, mxUserPageUrl, buildMxStreamKey } from '../mixch/mxParse.js';
+import { isTtStreamKey, ttUniqueIdOfStreamKey, parseTtUniqueIdFromUrl, isTtUniqueId, ttLiveUrl, ttUserProfileUrl, buildTtStreamKey } from '../tiktok/ttParse.js';
 import { isWwStreamKey, wwLiveIdOfStreamKey, parseWwLiveIdFromUrl, isWwLiveId, isWwUserPath, wwPageUrl, buildWwStreamKey } from '../whowatch/wwParse.js';
 import { isTcStreamKey, tcUserOfStreamKey, parseTcUserFromUrl, isTcUser, tcUserUrl, buildTcStreamKey } from '../twitcasting/tcParse.js';
 import { isAbStreamKey, abLoginOfStreamKey, parseAbLoginFromUrl, isAbLogin, abPageUrl, buildAbStreamKey, abChannelLogoUrl } from '../abema/abParse.js';
@@ -50,9 +50,11 @@ function kickSlugOfStreamKey(key) {
  *   tabUrl: string, sendType: string, lateIconsKey: string, emotesKey: string, rankSentence: string, officialBoard?: string,
  *   isStreamKey: (k: unknown) => boolean, loginOfStreamKey: (k: unknown) => string, channelFromUrl: (u: unknown) => string,
  *   isLogin: (l: unknown) => boolean, channelUrl: (login: string) => string, thumbUrl: (login: string) => string,
+ *   personUrl?: (login: string, id: string) => string,
  *   casterIconUrl?: (login: string) => string,
  *   buildStreamKey: (login: string, opts?: any, now?: number) => string, noSubs?: boolean, boardUnit?: string, giftUnit?: string, boardName?: string, boardPlace?: string,
  * }} StreamPlatform
+ * personUrl は人のページが配信のページ(channelUrl)と違うサービスだけが持つ。id は人の鍵の頭を外した部分。
  */
 
 /** @type {Record<'twitch' | 'kick' | 'whowatch' | 'showroom' | 'mixch' | 'tiktok' | 'abema' | 'twitcasting', StreamPlatform>} */
@@ -176,6 +178,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     channelFromUrl: parseMxUserIdFromUrl,
     isLogin: isMxUserId,
     channelUrl: mxLiveUrl,
+    personUrl: mxUserPageUrl,
     thumbUrl: () => '',
     buildStreamKey: (/** @type {string} */ a, /** @type {any} */ opts) => buildMxStreamKey(a, opts),
   }),
@@ -205,6 +208,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     channelFromUrl: parseTtUniqueIdFromUrl,
     isLogin: (/** @type {unknown} */ l) => isTtUniqueId(l),
     channelUrl: ttLiveUrl,
+    personUrl: ttUserProfileUrl,
     thumbUrl: () => '',
     buildStreamKey: (/** @type {string} */ a, /** @type {any} */ opts) => buildTtStreamKey(a, opts),
   }),

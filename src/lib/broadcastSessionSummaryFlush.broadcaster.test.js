@@ -66,5 +66,7 @@ describe('maybeFlushBroadcastSessionSummarySample の既知の投稿者数', () 
     });
     expect(appended[0].uniqueKnownCommenters).toBe(2);
     expect(appended[0].commentStorageCount).toBe(5);
+    // メディアキットのコメント数の元。お知らせ・空の行・配信者本人を入れない
+    expect(appended[0].viewerCommentCount).toBe(2);
   });
 });

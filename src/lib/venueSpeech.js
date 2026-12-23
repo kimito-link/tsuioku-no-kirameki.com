@@ -94,20 +94,44 @@ export function liveFeedSpeechRows(rows) {
   return out;
 }
 
+/** 開いてからこの間は、書かれた時刻の分からない行を「開く前のコメント」とみなす(過去分は何束かに分かれて届く)。 */
+const OPEN_SETTLE_MS = 8_000;
+/** 書かれた時刻だけで「開く前」と決めてよい間。PC の時計がずれていても、読まない時間はここまで。 */
+const OPEN_CLOCK_MS = 60_000;
+/** 開いた時刻より、この分だけ前に書かれたものまでは新しいコメントとして扱う。 */
+const OPEN_SLACK_MS = 5_000;
+
+/**
+ * 会場が読み始める前に書かれたコメントか。
+ *   ニコ生は開いたあとも過去のコメントが何束かに分かれて届き、番号の差だけでは新着と見分けられない。
+ * @param {Record<string, unknown>} row
+ * @param {{ now: number, primedAt: number, openNo: number }} open openNo=開いた直後に届いた中で一番大きい番号
+ */
+function isWrittenBeforeOpen(row, { now, primedAt, openNo }) {
+  if (!(now > 0 && primedAt > 0)) return false;
+  const n = Number(row.commentNo ?? row.no);
+  const knownNo = n > 0 && n <= openNo;
+  const writtenAt = Number(row.capturedAt);
+  if (writtenAt > 0) return writtenAt < primedAt - OPEN_SLACK_MS && (knownNo || now - primedAt < OPEN_CLOCK_MS);
+  return knownNo || now - primedAt < OPEN_SETTLE_MS;
+}
+
 /**
  * 新着発言を抽出する純関数。
  *
  * @param {ReadonlyArray<Record<string, unknown>>} rows ライブ新着コメント(昇順=古い→新しい想定)
- * @param {{ seenKeys?: Set<string>|null, primed?: boolean, hiNo?: number }} state
+ * @param {{ seenKeys?: Set<string>|null, primed?: boolean, hiNo?: number, primedAt?: number, openNo?: number }} state
  *   hiNo=これまでに見た最大の commentNo(過去のコメントを見分ける基準・無ければ 0)
  *   seenKeys=既に処理済みのコメントキー集合 / primed=初回シード済みか(false なら初回=吹き出さない)
- * @param {{ maxEmit?: number, primeEmit?: number, oldNoGap?: number, emoteDict?: Record<string, string> }} [opts] maxEmit=1回の抽出で返す最大件数(同時多発の洪水を防ぐ・既定8)/ primeEmit=初回に出す直近件数(既定0=初回無音)。emoteDict=覚えた絵文字(名前を文字に戻さない)
+ * @param {{ maxEmit?: number, primeEmit?: number, oldNoGap?: number, now?: number, emoteDict?: Record<string, string> }} [opts] now=今の時刻(渡すと、開く前に書かれたコメントを2束目以降も新着にしない)/ maxEmit=1回の抽出で返す最大件数(同時多発の洪水を防ぐ・既定8)/ primeEmit=初回に出す直近件数(既定0=初回無音)。emoteDict=覚えた絵文字(名前を文字に戻さない)
  * @returns {{
  *   speeches: Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>,
  *   seenKeys: Set<string>,
  *   primed: boolean,
  *   freshCount?: number,
  *   hiNo?: number,
+ *   primedAt?: number,
+ *   openNo?: number,
  *   skippedOld?: number
  * }}
  *   oldNoGap>0 のとき、最大の commentNo よりこれ以上小さい番号の行は「過去のコメント」として
@@ -136,6 +160,9 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
     const n = Number(r?.commentNo ?? r?.no);
     if (Number.isFinite(n) && n > hiNo) hiNo = Math.floor(n);
   }
+  const now = Number(opts.now) || 0;
+  const primedAt = wasPrimed ? Number(state.primedAt) || 0 : now;
+  const openNo = now - primedAt < OPEN_SETTLE_MS ? hiNo : Number(state.openNo) || 0;
   /** @param {Record<string, unknown>} r */
   const isOldRow = (r) => {
     // 配信の最初からさかのぼって読み足した過去分(他サービス・skipVoice)は番号が新しくても「今しゃべった」ではない
@@ -185,7 +212,7 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
       seen.add(s.key);
     }
     if (primeEmit <= 0) {
-      return { speeches: [], seenKeys: seen, primed: true, freshCount: 0, hiNo, skippedOld: 0 };
+      return { speeches: [], seenKeys: seen, primed: true, freshCount: 0, hiNo, primedAt, openNo, skippedOld: 0 };
     }
   }
 
@@ -195,7 +222,7 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   for (const s of speakable) {
     if (seen.has(s.key)) continue;
     seen.add(s.key);
-    if (isOldRow(s.row)) { skippedOld += 1; continue; }
+    if (isOldRow(s.row) || (wasPrimed && isWrittenBeforeOpen(s.row, { now, primedAt, openNo }))) { skippedOld += 1; continue; }
     const speakerKey = venueSpeakerKey(s.row);
     if (!speakerKey) continue; // 席に紐付けられない発言者(無名・匿名)は吹き出さない
     fresh.push({
@@ -217,20 +244,23 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   const speeches = fresh.length > maxEmit ? fresh.slice(fresh.length - maxEmit) : fresh;
 
   // seenKeys が無限に増えないよう、適度に刈る(直近の十分な数だけ保持)。
+  //   番号の差で「過去」と分かる行は覚えなくてよい。過去分が数千件届いたとき、読んだばかりのコメントを押し出さないため先に外す。
   const SEEN_CAP = 4000;
   if (seen.size > SEEN_CAP) {
-    const arr = Array.from(seen);
+    const arr = Array.from(seen).filter((key) => !(oldNoGap > 0 && key.startsWith('no:') && Number(key.slice(3)) < hiNo - oldNoGap));
     return {
       speeches,
-      seenKeys: new Set(arr.slice(arr.length - SEEN_CAP)),
+      seenKeys: new Set(arr.slice(-SEEN_CAP)),
       primed: true,
       freshCount: fresh.length,
       hiNo,
+      primedAt,
+      openNo,
       skippedOld
     };
   }
   // freshCount: maxEmit で切る前の新着数(計器 venueBubbleBurst 用・挙動には使わない)。
-  return { speeches, seenKeys: seen, primed: true, freshCount: fresh.length, hiNo, skippedOld };
+  return { speeches, seenKeys: seen, primed: true, freshCount: fresh.length, hiNo, primedAt, openNo, skippedOld };
 }
 
 /**

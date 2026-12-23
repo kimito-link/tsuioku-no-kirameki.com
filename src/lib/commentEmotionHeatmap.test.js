@@ -343,3 +343,8 @@ describe('seatEmotionKindFor(席の色の種類)', async () => {
     expect(seatEmotionKindFor('暖かくして頑張ってねイェーイ (2,500点)')).not.toBe('');
   });
 });
+
+it('「かわいそう」は「かわいい」のほめ言葉に数えない', () => {
+  for (const t of ['かわいそう', 'カワイソウ', '可愛そう']) expect(classifyCommentEmotion(t).kind).toBe('plain');
+  for (const t of ['かわいい', 'カワイイ', '可愛い']) expect(classifyCommentEmotion(t).kind).toBe('cheer');
+});

@@ -60,7 +60,7 @@ import {
 } from './ytIdbStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytMergeChatDeletedHint } from '../../src/lib/youtube/ytChatDeleted.js';
-import { pickSwitchLeakPks } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
+import { runSwitchLeakCleanupJob } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
 import { pickYtCrossVideoDuplicates } from '../../src/lib/youtube/ytCrossVideoDuplicates.js';
 // ニコ生版の background にある、会場とコメビュの受け口(VOICEVOX 中継・読み手の取り合い・窓を開く)の写し
 import './background-nico-relay.js';
@@ -82,6 +82,7 @@ globalThis.__nlsMcpDiagServices = {
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
@@ -219,6 +220,10 @@ function publishVideoWatchCard(parts) {
   lastVideoCardSig = sig;
   void (async () => {
     try {
+      if (await isRecordingConsentPending()) {
+        lastVideoCardSig = ''; // 同意のあとすぐ書けるようにする
+        return;
+      }
       const bag = await chrome.storage.local.get([STORAGE_KEYS.STREAM_SUMMARIES, KEY_YT_CHANNEL_COMMENTERS]);
       const recorded = summarizeChannelRecordedLives(bag?.[STORAGE_KEYS.STREAM_SUMMARIES], parts.channelId || '', parts.handle || '');
       const livePeople = peopleInChannelCommenterIndex(bag?.[KEY_YT_CHANNEL_COMMENTERS], parts.channelId || '');
@@ -1199,19 +1204,18 @@ const SWITCH_LEAK_CLEANUPS = [{ key: 'yt_cleanup_switch_leak_GRvNsGECdtc', targe
 async function runSwitchLeakCleanups() {
   for (const job of SWITCH_LEAK_CLEANUPS) {
     try {
-      const done = await chrome.storage.local.get(job.key);
-      if (done && done[job.key]) continue;
-      const target = await getYtStreamCommentsByVideoId(job.target);
-      const prev = await getYtStreamCommentsByVideoId(job.prev);
-      if (!target.length || !prev.length) continue; // 記録が無い PC では何もしない(印も付けない)
-      const pks = pickSwitchLeakPks(target, prev);
-      const total = pks.length ? await deleteYtCommentsByPks(job.target, pks) : target.length;
-      const summaries = await ensureSummaryMem();
-      if (summaries[job.target]) {
-        summaries[job.target] = { ...summaries[job.target], itemCount: total };
-        await publishOneSummary(job.target, summaries[job.target]);
-      }
-      await chrome.storage.local.set({ [job.key]: { at: Date.now(), removed: pks.length, total } });
+      await runSwitchLeakCleanupJob(job, {
+        get: (k) => chrome.storage.local.get(k),
+        set: (o) => chrome.storage.local.set(o),
+        readComments: getYtStreamCommentsByVideoId,
+        deleteByPks: deleteYtCommentsByPks,
+        onTotal: async (vid, total) => {
+          const summaries = await ensureSummaryMem();
+          if (!summaries[vid]) return;
+          summaries[vid] = { ...summaries[vid], itemCount: total };
+          await publishOneSummary(vid, summaries[vid]);
+        },
+      });
     } catch {
       // 失敗したら印を付けず、次に起きたときにもう一度
     }
@@ -1280,6 +1284,7 @@ async function resolveHandleIcons(handles) {
   if (handleIconsBusy || !handles.length) return;
   handleIconsBusy = true;
   try {
+    if (await isRecordingConsentPending()) return;
     const bag = await chrome.storage.local.get(KEY_HANDLE_ICONS);
     const map = (bag && bag[KEY_HANDLE_ICONS]) || {};
     let changed = false;

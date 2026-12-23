@@ -366,3 +366,19 @@ describe('countCommentNoLessRows', () => {
     expect(countCommentNoLessRows(undefined)).toBe(0);
   });
 });
+
+describe('画面から読んだ来場のお知らせ(番号の無い行)', () => {
+  it('読み直しの2回目からはテールに積まない。通信の来場は同じ文でも積む', () => {
+    const text = '「ゲーム」が好きな1人が来場しました';
+    const known = new Set();
+    let tail = 0;
+    for (let i = 0; i < 10; i += 1) {
+      const { fresh, keys } = selectNewTailRows('lv1', [{ text, userId: null, arrivalCapture: 'dom' }], known, 1_000_000 + i * 1500);
+      for (const k of keys) known.add(k);
+      tail += fresh.length;
+    }
+    expect(tail).toBe(1);
+    const wire = [1, 2].map((i) => ({ text, userId: null, arrivalCapture: 'ndgr', capturedAt: 1_000_000 + i }));
+    expect(selectNewTailRows('lv1', wire, known).fresh).toHaveLength(2);
+  });
+});

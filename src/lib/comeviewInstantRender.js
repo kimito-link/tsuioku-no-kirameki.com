@@ -210,6 +210,8 @@ export const VOICE_BACKLOG_NO_MARGIN = 30;
  *   ユーザー無し・時刻=受け取った時刻でまとめて届き、読み上げ待ちに入ってから全部「古い」で捨てられ、
  *   届いた件数・飛ばした件数を膨らませていた。時刻では見分けられないので、番号で見分ける:
  *   これまでに読みに回した最大の番号より margin 以上小さい番号は古い(番号の無い行・ギフトは通す)。
+ *   2026-12-23: さかのぼって読み足した過去分・開いた時に画面に出ていた分(skipVoice)も古い。ニコ生以外は
+ *   番号を初めて見た順に振るので、過去分も新しい番号で届き、番号では見分けられない(会場は venueSpeech.js で外していた)。
  * @param {readonly Record<string, unknown>[]} items
  * @param {number} maxNo これまでに読みに回した最大の番号(0=まだ)
  * @param {number} [margin]
@@ -224,6 +226,7 @@ export function splitVoiceBacklogByCommentNo(items, maxNo, margin = VOICE_BACKLO
   let next = Number(maxNo) > 0 ? Number(maxNo) : 0;
   for (const item of list) {
     const no = Number(commentNoOfComeviewRow(item));
+    if (item?.kind === 'comment' && item.skipVoice === true) { backlog += 1; continue; }
     if (item?.kind === 'comment' && Number.isFinite(no) && no > 0) {
       if (no < floor) { backlog += 1; continue; }
       if (no > next) next = no;

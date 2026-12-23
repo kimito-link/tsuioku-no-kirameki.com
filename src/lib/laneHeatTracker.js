@@ -22,6 +22,8 @@
  *     そこで vpos がある行は vpos で比べる。いまの位置 = 一番新しい vpos + その行を受け取ってからの経過。
  *     番組の vpos の基準(vposBaseMs)が分かれば now - 基準 も出し、進んでいる方を使う(2026-12-23 実測: 開いたとき
  *     手元の一番新しい行が41分前だと、受け取りからの経過だけでは時計が41分遅れ、41分前の人に札が付いた)。
+ *   ・コメント番号はあるのに vpos だけ無い行(ニコ生の通信の一部の人の行)は、番号の順で判断する。番号は書いた順に
+ *     増えるので、窓より前に書かれた行の番号以下なら、その行も窓より前(2026-12-23 実測: 30分以上書いていない人に +6件)。
  *   ・vpos が無い行(他サービス・ページの欄から読んだ行)は書いた時刻で比べる。他サービスの行は ytPostedAt
  *     (チャット欄の時刻など)を持つので、それが受け取った時刻より前ならそれを使い、無ければ capturedAt。
  *     窓は [now - windowMs, now + 5秒](時計のずれ)。
@@ -60,15 +62,28 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
   const to = now + LANE_HEAT_FUTURE_SLACK_MS;
   /** @type {Map<string, { heat: number, lastAt: number }>} */
   const acc = new Map();
+  /** @type {number[]} */
+  const undated = [];
+  let newestOldNo = -Infinity;
   const n = list.length;
   for (let i = 0; i < n; i += 1) {
     const vk = k.vposMs[i];
     const pAt = k.postedAt[i];
     const recent = vk === vk ? vk >= vposFromMs : pAt >= from && pAt <= to;
-    if (!recent) continue;
+    if (!recent) {
+      if (vk === vk && k.no[i] > newestOldNo) newestOldNo = k.no[i];
+    } else if (vk !== vk && k.no[i] > 0) {
+      undated.push(i);
+    } else {
+      count(i);
+    }
+  }
+  for (const i of undated) if (k.no[i] > newestOldNo) count(i);
+  /** @param {number} i */
+  function count(i) {
     const r = list[i];
     const uid = r && r.userId != null ? String(r.userId).trim() : '';
-    if (!uid) continue;
+    if (!uid) return;
     const at = k.at[i];
     const seenAt = at > 0 ? at : 0;
     const cur = acc.get(uid);
@@ -91,7 +106,7 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
  * 前回と同じ行が同じ順に並んでいる分(行そのものが同じかを1つずつ確かめる)はそのまま使い、増えた分だけ読む。
  * 同じ行は中身が変わらないとみなす(userId は数えるたびに行から読む)。
  * 並びの違う配列が交互に来ても控えが追い出されないよう、4つまで持つ。
- * @typedef {{ refs: any[], vposMs: Float64Array, postedAt: Float64Array, at: Float64Array, maxVpos: number, maxVposAt: number }} LaneHeatKeys
+ * @typedef {{ refs: any[], vposMs: Float64Array, postedAt: Float64Array, at: Float64Array, no: Float64Array, maxVpos: number, maxVposAt: number, maxNo: number, maxAt: number }} LaneHeatKeys
  */
 /** @type {LaneHeatKeys[]} */
 const laneHeatKeyMemos = [];
@@ -119,7 +134,7 @@ function laneHeatRowKeys(list) {
   if (best) {
     laneHeatKeyMemos.splice(bestAt, 1);
   } else {
-    best = { refs: [], vposMs: new Float64Array(0), postedAt: new Float64Array(0), at: new Float64Array(0), maxVpos: -Infinity, maxVposAt: 0 };
+    best = { refs: [], vposMs: new Float64Array(0), postedAt: new Float64Array(0), at: new Float64Array(0), no: new Float64Array(0), maxVpos: -Infinity, maxVposAt: 0, maxNo: 0, maxAt: 0 };
     if (laneHeatKeyMemos.length >= LANE_HEAT_KEY_MEMO_SLOTS) laneHeatKeyMemos.pop();
   }
   laneHeatKeyMemos.unshift(best);
@@ -130,13 +145,17 @@ function laneHeatRowKeys(list) {
     best.vposMs = growFloat64(best.vposMs, cap, start);
     best.postedAt = growFloat64(best.postedAt, cap, start);
     best.at = growFloat64(best.at, cap, start);
+    best.no = growFloat64(best.no, cap, start);
   }
   for (let i = start; i < n; i += 1) {
     const r = list[i];
     const v = vposOf(r);
     const at = Number(r?.[CANONICAL_TIME_FIELD]);
     best.at[i] = at;
+    best.no[i] = Number(r?.commentNo) || 0;
     best.postedAt[i] = postedAtOf(r, at);
+    if (best.no[i] > best.maxNo) best.maxNo = best.no[i];
+    if (at > best.maxAt) best.maxAt = at;
     if (v > -Infinity) {
       best.vposMs[i] = v * 10;
       if (v > best.maxVpos) {
@@ -149,6 +168,23 @@ function laneHeatRowKeys(list) {
     best.refs.push(r);
   }
   return best;
+}
+
+/**
+ * no = 一番新しいコメント番号(番号の無いサービスは 0)・at = 一番新しい行の時刻・
+ * vposBaseMs = 一番新しい vpos から出した基準の時刻(会場は一部の行しか持たないので、過去ログの行が「いま」に見えないように渡す。無ければ 0)
+ * @typedef {{ no: number, at: number, vposBaseMs: number }} CountedThrough
+ */
+
+/**
+ * その行の集まりが「どこまで数えたか」。会場はこれより後の行だけを鏡の件数に足す(venueRecentRows.js)。
+ * 行が持つ番号・時刻どうしで比べるための値で、端末の時計(鏡を書いた時刻)とは比べない。
+ * @param {ReadonlyArray<any>|null|undefined} rows
+ * @returns {CountedThrough}
+ */
+export function countedThroughOfRows(rows) {
+  const k = laneHeatRowKeys(Array.isArray(rows) ? rows : []);
+  return { no: k.maxNo, at: k.maxAt, vposBaseMs: k.maxVposAt > 0 ? k.maxVposAt - k.maxVpos * 10 : 0 };
 }
 
 /** @param {Float64Array} a @param {number} cap @param {number} used */

@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "af16c3abd467ad1429d4216d96972117aeffb07d",
+  "base": "9453a5731becd411904482cc4b710a4fdb6d41b0",
+  "at": "2026-12-23T07:29:37+00:00",
+  "fixedBy": "claude",
+  "what": "コメビュの本体の読み(comeview-entry.js の readCanonicalCommentsWithTotal)で IndexedDB と chrome.storage の行を重ねる。読み方を lib/comeviewCanonicalRead.js に移し、重ね方は lib/mergeCommentDbRowsWithLocal.js(POP・自動バックアップと同じ決まり)",
+  "why": "記録の書き先は 2026-06-01 から chrome.storage なのに、IndexedDB に1行でもある配信ではコメビュがチャンクを読まず、古い行と古い件数だけを出していた",
+  "focus": "新しい側 N 件と件数(重ねたあとの1件ずつの数)、IndexedDB だけ・chrome.storage だけの配信で今まで通りか、使い回し(cache)の印、番号の頭が同じ配信を混ぜないか",
+  "files": [
+    ".pending-changelog/comeview-reads-current-records.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/comeviewCanonicalRead.js",
+    "src/lib/comeviewCanonicalRead.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

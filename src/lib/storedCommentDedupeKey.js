@@ -21,7 +21,7 @@
  *     数分後の再発言は別バケットになって残る。
  */
 
-import { normalizeCommentText, isOfficialCommentNo } from './commentRecord.js';
+import { normalizeCommentText, isOfficialCommentNo, isUnnumberedDomRow } from './commentRecord.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 // ★時点の解釈は timeAuthority に一本化する(v0.1.1304 の判定1本化。独自実装を増やさない)。
 import { toEpochMs } from './timeAuthority.js';
@@ -35,7 +35,7 @@ export const DEDUPE_TIME_BUCKET_MS = 10 * 60 * 1000;
 
 /**
  * キーの部品を作る(storedCommentDedupeKey と findNeighborBucketDedupeMatch で同じ決め方を使うため)。
- * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown }} entry
+ * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown, arrivalCapture?: unknown }} entry
  * @param {{ bucketMs?: number }} [opts]
  * @returns {{ key: string, prefix: string|null, bucket: number, cap: number, bucketMs: number }}
  *   prefix は「本文の行で時刻がある」ときだけ入る(隣のバケットを探せる行)。
@@ -60,6 +60,8 @@ function dedupeKeyParts(entry, opts) {
   // 来場は同じ文面が何度も本物として来る。10分バケットで畳むと別の来場が消える。
   // 同じ時刻の二重だけをここで消し、約2秒の窓は件数側(arrivalNoticeRows)で畳む。
   if (parseArrivalCommentText(text)) {
+    // 画面から読んだお知らせは読み直すたびに時刻が変わるので、同じ文は1件(保存側と同じ決め方)。
+    if (isUnnumberedDomRow(e)) return { key: `arrival:${liveId}|${text}|dom`, prefix: null, bucket: 0, cap, bucketMs };
     if (!(cap > 0)) {
       return { key: `arrival:${liveId}|${text}|untimed|${String(e.id ?? '')}`, prefix: null, bucket: 0, cap: 0, bucketMs };
     }
@@ -74,7 +76,7 @@ function dedupeKeyParts(entry, opts) {
 /**
  * 保存済みコメント1行の重複判定キーを返す。
  *
- * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown }} entry
+ * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown, arrivalCapture?: unknown }} entry
  * @param {{ bucketMs?: number }} [opts]
  * @returns {string}
  */
@@ -89,7 +91,7 @@ export function storedCommentDedupeKey(entry, opts) {
  *   自分のキーが見つからなかった行だけ、前後のバケットのキーを引き、見つかった行との時刻の差が
  *   バケットの幅(10分)より小さければ同じ発言とみなす(同じバケットなら今も10分未満の差で畳んでいる=同じ幅)。
  *
- * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown }} entry
+ * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown, arrivalCapture?: unknown }} entry
  * @param {Map<string, number>} indexByKey キー → 行の位置
  * @param {(index: number) => unknown} rowAt 位置 → 行(時刻を比べるため)
  * @param {{ bucketMs?: number }} [opts]

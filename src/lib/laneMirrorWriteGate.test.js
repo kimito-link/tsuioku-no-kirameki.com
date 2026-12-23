@@ -33,7 +33,8 @@ const snapOf = (o = {}) =>
       buckets: o.buckets ?? { link: [cell('134093242')], gift: [], ad: [], konta: [], tanu: [] },
       domSelf: o.domSelf ?? { measured: true, fingerprint: 'fp-a' },
       pickedLength: 1,
-      totalCandidates: 1
+      totalCandidates: 1,
+      countedThrough: o.countedThrough
     },
     { nowMs: o.nowMs ?? 1000, cap: 48 }
   );
@@ -41,6 +42,12 @@ const snapOf = (o = {}) =>
 describe('laneMirrorWriteSignature — 鏡の中身そのもの(時刻と受領証を除く)', () => {
   it('時刻(capturedAt)だけが違う鏡は同じ署名(毎回別物になって抑制が効かない事故を防ぐ)', () => {
     expect(laneMirrorWriteSignature(snapOf({ nowMs: 1000 }))).toBe(laneMirrorWriteSignature(snapOf({ nowMs: 99_999 })));
+  });
+
+  it('どこまで数えたか(countedThrough)は鏡に載るが、それだけの違いでは書かない', () => {
+    const a = snapOf({ countedThrough: { no: 10, at: 1 } });
+    expect(a.countedThrough).toEqual({ no: 10, at: 1 });
+    expect(laneMirrorWriteSignature(a)).toBe(laneMirrorWriteSignature(snapOf({ countedThrough: { no: 11, at: 2 } })));
   });
 
   it('受領証の測定時刻・寸法だけが違う鏡は同じ署名(毎回変わる値で抑制が効かなくなるのを防ぐ)', () => {

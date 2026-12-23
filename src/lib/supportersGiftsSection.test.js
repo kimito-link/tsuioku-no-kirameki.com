@@ -133,14 +133,14 @@ describe('sectionSupportersGiftsHtml: 畳める章の HTML', () => {
 
 describe('sectionSupportersGiftsHtml: ギフトの単位はサービスに合わせる(2026-12-05 TikTok PC 実測で「ギフト合計 51 pt」)', () => {
   const rows = buildSupportersGiftsRows({ comments: [c('111', 'やあ', 1000)], giftRows: [g('太郎', '111', 'Rose', 6)] });
-  it('unit を渡すとその単位(TikTok はコイン)', () => {
-    const html = sectionSupportersGiftsHtml(rows, { unit: 'コイン' });
+  it('サービスの表を渡すとその単位(TikTok はコイン)', () => {
+    const html = sectionSupportersGiftsHtml(rows, { view: { pointColumn: 'コイン', pointUnit: 'コイン' } });
     expect(html).toContain('ギフト合計 6 コイン');
     expect(html).toContain('6 コイン</td>');
     expect(html).not.toMatch(/\d pt/);
   });
-  it('unit が無ければ今までどおり pt(ニコ生)', () => {
-    expect(sectionSupportersGiftsHtml(rows)).toContain('ギフト合計 6 pt');
+  it('渡さなければ pt(ニコ生)', () => {
+    expect(sectionSupportersGiftsHtml(rows)).toContain('ギフト合計 6pt');
   });
 });
 

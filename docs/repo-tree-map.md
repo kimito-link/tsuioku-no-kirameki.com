@@ -19,84 +19,85 @@ graph LR
   ROOT --> d0[".codex/ 〔Codex/エージェント〕"]
   d0 --> d0_0["agents/ 〔Codex/エージェント〕"]
   ROOT --> d1[".codex-osint/ 〔OSINT/調査〕"]
-  ROOT --> d2[".pending-changelog/ 〔リリース/変更履歴〕"]
-  ROOT --> d3["_docs/ 〔横断/KB〕"]
-  ROOT --> d4["api/ 〔API〕"]
-  ROOT --> d5["app/ 〔Web版〕"]
-  d5 --> d5_0["audio-test/ 〔Web版〕"]
-  d5 --> d5_1["demo/ 〔Web版/デモ〕"]
-  d5 --> d5_2["dist/ 〔ビルド成果物〕"]
-  d5 --> d5_3["images/ 〔Web版/画像〕"]
-  ROOT --> d6["council/ 〔会議/設計〕"]
-  d6 --> d6_0["auto/ 〔会議/自動生成〕"]
-  ROOT --> d7["council-scout/ 〔会議/調査〕"]
-  d7 --> d7_0["briefs/ 〔会議/原稿〕"]
-  ROOT --> d8["docs/ 〔設計/レポート〕"]
-  d8 --> d8_0["article-assets/ 〔記事/画像〕"]
-  d8 --> d8_1["article-drafts/ 〔記事/下書き〕"]
-  d8 --> d8_2["feature-map/ 〔依存図/自動生成〕"]
-  d8 --> d8_3["handoff/ 〔引継ぎ/設計〕"]
-  d8 --> d8_4["marketing/ 〔マーケ/原稿〕"]
-  d8 --> d8_5["patent-unique-voice-reading-filing-final/ 〔特許/履歴〕"]
-  d8 --> d8_6["policies/ 〔方針〕"]
-  d8 --> d8_7["releases/ 〔リリース〕"]
-  d8 --> d8_8["research/ 〔調査/レポート〕"]
-  d8 --> d8_9["workflows/ 〔ワークフロー〕"]
-  ROOT --> d9["eval/ 〔評価/テスト〕"]
-  d9 --> d9_0["comment-emotion/ 〔評価/感情/テスト〕"]
-  ROOT --> d10["extension/ 〔配布/manifest〕"]
-  d10 --> d10_0["data/ 〔データ/応援〕"]
-  d10 --> d10_1["dist/ 〔ビルド成果物〕"]
-  d10 --> d10_2["images/ 〔画像〕"]
-  d10 --> d10_3["sound/ 〔音声〕"]
-  ROOT --> d11["extension-youtube/ 〔YouTube/試作/記録/読み上げ〕"]
+  ROOT --> d2[".cross-review/"]
+  ROOT --> d3[".pending-changelog/ 〔リリース/変更履歴〕"]
+  ROOT --> d4["_docs/ 〔横断/KB〕"]
+  ROOT --> d5["api/ 〔API〕"]
+  ROOT --> d6["app/ 〔Web版〕"]
+  d6 --> d6_0["audio-test/ 〔Web版〕"]
+  d6 --> d6_1["demo/ 〔Web版/デモ〕"]
+  d6 --> d6_2["dist/ 〔ビルド成果物〕"]
+  d6 --> d6_3["images/ 〔Web版/画像〕"]
+  ROOT --> d7["council/ 〔会議/設計〕"]
+  d7 --> d7_0["auto/ 〔会議/自動生成〕"]
+  ROOT --> d8["council-scout/ 〔会議/調査〕"]
+  d8 --> d8_0["briefs/ 〔会議/原稿〕"]
+  ROOT --> d9["docs/ 〔設計/レポート〕"]
+  d9 --> d9_0["article-assets/ 〔記事/画像〕"]
+  d9 --> d9_1["article-drafts/ 〔記事/下書き〕"]
+  d9 --> d9_2["feature-map/ 〔依存図/自動生成〕"]
+  d9 --> d9_3["handoff/ 〔引継ぎ/設計〕"]
+  d9 --> d9_4["marketing/ 〔マーケ/原稿〕"]
+  d9 --> d9_5["patent-unique-voice-reading-filing-final/ 〔特許/履歴〕"]
+  d9 --> d9_6["policies/ 〔方針〕"]
+  d9 --> d9_7["releases/ 〔リリース〕"]
+  d9 --> d9_8["research/ 〔調査/レポート〕"]
+  d9 --> d9_9["workflows/ 〔ワークフロー〕"]
+  ROOT --> d10["eval/ 〔評価/テスト〕"]
+  d10 --> d10_0["comment-emotion/ 〔評価/感情/テスト〕"]
+  ROOT --> d11["extension/ 〔配布/manifest〕"]
   d11 --> d11_0["data/ 〔データ/応援〕"]
   d11 --> d11_1["dist/ 〔ビルド成果物〕"]
-  d11 --> d11_2["images/ 〔YouTube/画像〕"]
+  d11 --> d11_2["images/ 〔画像〕"]
   d11 --> d11_3["sound/ 〔音声〕"]
-  d11 --> d11_4["src/ 〔YouTube/entry/記録〕"]
-  ROOT --> d12["memory/ 〔メモリ/知見〕"]
-  d12 --> d12_0["archive/ 〔メモリ/履歴〕"]
-  d12 --> d12_1["avatar-parts/ 〔アバター/画像〕"]
-  ROOT --> d13["mobile/ 〔iOS〕"]
-  d13 --> d13_0["assets/ 〔iOS/画像〕"]
-  d13 --> d13_1["release-notes/ 〔iOS/ストア〕"]
-  d13 --> d13_2["scripts/ 〔iOS/ストア〕"]
-  d13 --> d13_3["store-assets/ 〔iOS/ストア〕"]
-  ROOT --> d14["native/ 〔音声/ローカル〕"]
-  d14 --> d14_0["voice-bridge/ 〔読み上げ/Native Messaging/検証〕"]
-  ROOT --> d15["scripts/ 〔ビルド/自動生成〕"]
-  d15 --> d15_0["audit/ 〔監査/CSS/会場〕"]
-  d15 --> d15_1["lib/ 〔ビルド/共有〕"]
-  d15 --> d15_2["perf-ab/ 〔性能/計測〕"]
-  d15 --> d15_3["xserver/ 〔デプロイ/webhook〕"]
-  ROOT --> d16["sound-src/ 〔音声/素材〕"]
-  d16 --> d16_0["soundeffect-lab/ 〔音声/素材〕"]
-  ROOT --> d17["src/ 〔ソース〕"]
-  d17 --> d17_0["data/ 〔コメント/取得〕"]
-  d17 --> d17_1["domain/ 〔応援/集約/識別子〕"]
-  d17 --> d17_2["extension/ 〔entry/記録/会場/応援〕"]
-  d17 --> d17_3["fixtures/ 〔テスト〕"]
-  d17 --> d17_4["images/ 〔画像〕"]
-  d17 --> d17_5["lib/ 〔色/速度/コメント/レポート/純粋関数〕"]
-  d17 --> d17_6["server/ 〔API/公開/ランキング〕"]
-  d17 --> d17_7["shared/ 〔共有/アバター〕"]
-  d17 --> d17_8["sound/ 〔音声〕"]
-  ROOT --> d18["tests/ 〔テスト〕"]
-  d18 --> d18_0["contract/ 〔テスト/契約〕"]
-  d18 --> d18_1["e2e/ 〔テスト/E2E/描画〕"]
-  d18 --> d18_2["helpers/ 〔テスト/共有〕"]
-  d18 --> d18_3["setup/"]
-  ROOT --> d19["tools/ 〔ツール〕"]
-  d19 --> d19_0["mcp-nicolive/ 〔MCP/診断〕"]
-  ROOT --> d20["tsuioku-no-kirameki/ 〔LP/公開〕"]
-  d20 --> d20_0["articles/ 〔記事/公開〕"]
-  d20 --> d20_1["assets/ 〔LP/共有〕"]
-  d20 --> d20_2["images/ 〔画像〕"]
-  d20 --> d20_3["live/ 〔LP/公開/ランキング〕"]
-  d20 --> d20_4["sound/ 〔音声/公開〕"]
-  ROOT --> d21["workers/"]
-  d21 --> d21_0["og-image/"]
+  ROOT --> d12["extension-youtube/ 〔YouTube/試作/記録/読み上げ〕"]
+  d12 --> d12_0["data/ 〔データ/応援〕"]
+  d12 --> d12_1["dist/ 〔ビルド成果物〕"]
+  d12 --> d12_2["images/ 〔YouTube/画像〕"]
+  d12 --> d12_3["sound/ 〔音声〕"]
+  d12 --> d12_4["src/ 〔YouTube/entry/記録〕"]
+  ROOT --> d13["memory/ 〔メモリ/知見〕"]
+  d13 --> d13_0["archive/ 〔メモリ/履歴〕"]
+  d13 --> d13_1["avatar-parts/ 〔アバター/画像〕"]
+  ROOT --> d14["mobile/ 〔iOS〕"]
+  d14 --> d14_0["assets/ 〔iOS/画像〕"]
+  d14 --> d14_1["release-notes/ 〔iOS/ストア〕"]
+  d14 --> d14_2["scripts/ 〔iOS/ストア〕"]
+  d14 --> d14_3["store-assets/ 〔iOS/ストア〕"]
+  ROOT --> d15["native/ 〔音声/ローカル〕"]
+  d15 --> d15_0["voice-bridge/ 〔読み上げ/Native Messaging/検証〕"]
+  ROOT --> d16["scripts/ 〔ビルド/自動生成〕"]
+  d16 --> d16_0["audit/ 〔監査/CSS/会場〕"]
+  d16 --> d16_1["lib/ 〔ビルド/共有〕"]
+  d16 --> d16_2["perf-ab/ 〔性能/計測〕"]
+  d16 --> d16_3["xserver/ 〔デプロイ/webhook〕"]
+  ROOT --> d17["sound-src/ 〔音声/素材〕"]
+  d17 --> d17_0["soundeffect-lab/ 〔音声/素材〕"]
+  ROOT --> d18["src/ 〔ソース〕"]
+  d18 --> d18_0["data/ 〔コメント/取得〕"]
+  d18 --> d18_1["domain/ 〔応援/集約/識別子〕"]
+  d18 --> d18_2["extension/ 〔entry/記録/会場/応援〕"]
+  d18 --> d18_3["fixtures/ 〔テスト〕"]
+  d18 --> d18_4["images/ 〔画像〕"]
+  d18 --> d18_5["lib/ 〔色/速度/コメント/レポート/純粋関数〕"]
+  d18 --> d18_6["server/ 〔API/公開/ランキング〕"]
+  d18 --> d18_7["shared/ 〔共有/アバター〕"]
+  d18 --> d18_8["sound/ 〔音声〕"]
+  ROOT --> d19["tests/ 〔テスト〕"]
+  d19 --> d19_0["contract/ 〔テスト/契約〕"]
+  d19 --> d19_1["e2e/ 〔テスト/E2E/描画〕"]
+  d19 --> d19_2["helpers/ 〔テスト/共有〕"]
+  d19 --> d19_3["setup/"]
+  ROOT --> d20["tools/ 〔ツール〕"]
+  d20 --> d20_0["mcp-nicolive/ 〔MCP/診断〕"]
+  ROOT --> d21["tsuioku-no-kirameki/ 〔LP/公開〕"]
+  d21 --> d21_0["articles/ 〔記事/公開〕"]
+  d21 --> d21_1["assets/ 〔LP/共有〕"]
+  d21 --> d21_2["images/ 〔画像〕"]
+  d21 --> d21_3["live/ 〔LP/公開/ランキング〕"]
+  d21 --> d21_4["sound/ 〔音声/公開〕"]
+  ROOT --> d22["workers/"]
+  d22 --> d22_0["og-image/"]
 ```
 
 ### 機能逆引き（機能 → 担当ファイル）
@@ -468,6 +469,9 @@ graph LR
 ## `.codex-osint/` — OSINT 調査の作業データ(warc 等)。コミット対象外も混在  〔OSINT / 調査〕
 <sub>ファイル 2 件</sub>
 
+## `.cross-review/` — ⚠️ 未記入（ROLES に追記）
+<sub>ファイル 5 件</sub>
+
 ## `.pending-changelog/` — master への取り込み後に版を付けるための利用者向け変更メモ  〔リリース / 変更履歴〕
 <sub>ファイル 1 件</sub>
 
@@ -478,7 +482,7 @@ graph LR
 <sub>ファイル 13 件</sub>
 
 ## `app/` — Web 版状態ページのアプリ(app.js + dist)  〔Web版〕
-<sub>ファイル 135 件</sub>
+<sub>ファイル 136 件</sub>
 
 - `audio-test/`（7 件） — スマホで鳴る音声形式の実機テスト用の短い声(audio-test.html が使う・同じ声を形式ごとに用意)  〔Web版〕
 - `demo/`（1 件） — スマホ版デモ(/live-view?v=demo)の作り物の見本(scripts/build-phone-demo-snapshot.mjs が生成)  〔Web版 / デモ〕
@@ -515,10 +519,10 @@ graph LR
 - `comment-emotion/`（3 件） — コメントの赤・青・灰(感情)判定の評価セット。辞書に語を足すときに付け間違いが増えないか確かめる(commentEmotionEval.test.js が読む)  〔評価 / 感情 / テスト〕
 
 ## `extension/` — 拡張本体の配布版ソース(ここを編集)。manifest/background/各 html  〔配布 / manifest〕
-<sub>ファイル 190 件</sub>
+<sub>ファイル 191 件</sub>
 
 - `data/`（1 件） — 拡張同梱の静的データ(応援バナー定義 json)  〔データ / 応援〕
-- `dist/`（44 件） — ビルド成果物(content/popup/status 等の bundle)。build が生成  〔ビルド成果物〕
+- `dist/`（45 件） — ビルド成果物(content/popup/status 等の bundle)。build が生成  〔ビルド成果物〕
 - `images/`（87 件） — アイコン・ロゴのマスター画像  〔画像〕
 - `sound/`（39 件） — 読み上げ・完了音などの音声素材  〔音声〕
 
@@ -538,11 +542,11 @@ graph LR
 - `avatar-parts/`（29 件） — アバター素材(顔シート等)の参考画像  〔アバター / 画像〕
 
 ## `mobile/` — iPhone アプリ(Capacitor の server.url 型・/phone を開く)。ios/ は CI が毎回作る  〔iOS〕
-<sub>ファイル 65 件</sub>
+<sub>ファイル 67 件</sub>
 
 - `assets/`（1 件） — iPhone アプリの起動画面の原版(splash.png 2732px)  〔iOS / 画像〕
 - `release-notes/`（1 件） — App Store の「新機能」文(CURRENT-ja.txt)  〔iOS / ストア〕
-- `scripts/`（43 件） — App Store 提出の道具(web-ios-android キットからコピー・提出前 lint・ASC API)  〔iOS / ストア〕
+- `scripts/`（45 件） — App Store 提出の道具(web-ios-android キットからコピー・提出前 lint・ASC API)  〔iOS / ストア〕
 - `store-assets/`（15 件） — App Store の掲載文・アイコン・撮影計画・審査メモの正本  〔iOS / ストア〕
 
 ## `native/` — 任意のローカル補助アプリ。拡張とは別配布  〔音声 / ローカル〕
@@ -551,10 +555,10 @@ graph LR
 - `voice-bridge/`（9 件） — Native音声ホスト・ユーザー単位setup・専用環境検証  〔読み上げ / Native Messaging / 検証〕
 
 ## `scripts/` — ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)  〔ビルド / 自動生成〕
-<sub>ファイル 202 件</sub>
+<sub>ファイル 209 件</sub>
 
 - `audit/`（4 件） — 「面(popup/会場/別窓/・live)の間でCSSとDOMがずれていないか」を機械で洗う監査(静的=一度も効かないCSSの検出+基準値のラチェット / 実ブラウザ=hidden・押せない・はみ出し・クリック透過)  〔監査 / CSS / 会場〕
-- `lib/`（13 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
+- `lib/`（14 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
 - `perf-ab/`（13 件） — 「重い」を前後比較で測る道具(一時プロファイルの Chromium で拡張プロセスの CPU を採取・プロファイル)  〔性能 / 計測〕
 - `xserver/`（2 件） — Xserver 向け webhook(git pull デプロイ)スクリプト  〔デプロイ / webhook〕
 
@@ -564,23 +568,23 @@ graph LR
 - `soundeffect-lab/`（19 件） — 効果音ラボ由来の素材候補(採否検討用)  〔音声 / 素材〕
 
 ## `src/` — LP 側 + 純粋関数ライブラリの源  〔ソース〕
-<sub>ファイル 3667 件</sub>
+<sub>ファイル 3710 件</sub>
 
 - `data/`（7 件） — 保存コメントからレーン候補を読む acquirer / source 層  〔コメント / 取得〕
 - `domain/`（20 件） — ドメイン正本(応援レーンの集約・列ポリシー等。識別子判定など)  〔応援 / 集約 / 識別子〕
-- `extension/`（260 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
+- `extension/`（265 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
 - `fixtures/`（3 件） — テスト用フィクスチャ  〔テスト〕
 - `images/`（134 件） — LP / CWS 提出物のマスター画像  〔画像〕
-- `lib/`（3201 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
+- `lib/`（3239 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
 - `server/`（32 件） — Node 側 I/O 部品(fetch/WebSocket を実際に叩く。api と scripts が共用。lib には置けない)  〔API / 公開 / ランキング〕
 - `shared/`（7 件） — 複数機能で共有する小部品(アバター URL ガード等)  〔共有 / アバター〕
 - `sound/`（1 件） — 音声素材(src 側)  〔音声〕
 
 ## `tests/` — E2E / contract テスト(layer 依存・描画 spec 等)  〔テスト〕
-<sub>ファイル 163 件</sub>
+<sub>ファイル 180 件</sub>
 
 - `contract/`（12 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
-- `e2e/`（145 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
+- `e2e/`（162 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
 - `helpers/`（5 件） — テスト共有ヘルパ(配線テストのソース走査等)  〔テスト / 共有〕
 - `setup/`（1 件） — ⚠️ 未記入（ROLES に追記）
 
@@ -1177,10 +1181,11 @@ pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist�
 
 ---
 
-## ⚠️ 役割が未記入のディレクトリ（3）
+## ⚠️ 役割が未記入のディレクトリ（4）
 
 以下は `ROLES` 辞書に説明が無い。`scripts/repo-tree-map.mjs` の `ROLES` に1行足してから再生成すること。
 
+- `.cross-review/`
 - `tests/setup/`
 - `workers/`
 - `workers/og-image/`

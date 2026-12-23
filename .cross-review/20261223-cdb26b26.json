@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "cdb26b2678e13f8b64853a335936733c6b590f3b",
+  "base": "02dd060d28e483017c0f48941db44045fd1306b0",
+  "at": "2026-12-23T09:10:24+00:00",
+  "fixedBy": "claude",
+  "what": "PICK UP の「ドラッグで移動」の案内を、見えている人の四角を測って吹き出しの上か下の空いているほうに出す。どちらも空いていなければ出さない(venuePickupHintSide と venuePickupDrag.js の placeHint)",
+  "why": "PICK UP を応援者トップや席のそばへ動かして触れると、案内が人の顔に重なって見えなくなっていた",
+  "focus": "案内が出たまま消えなくならないか、窓の大きさや顔の並びが変わったときに置き直すか、ResizeObserver が回り続けないか、500席の会場で触れたときに重くないか",
+  "files": [
+    ".pending-changelog/pickup-hint-avoid-faces.md",
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-pickup-hint.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

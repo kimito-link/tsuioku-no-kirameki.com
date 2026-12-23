@@ -9,6 +9,7 @@ import {
   phonePostFailureText,
   phonePostMark,
   phonePostPullDelayMs,
+  phonePostKeys,
   phonePostRateVerdict,
   readPostKeyFromHash
 } from './phonePost.js';
@@ -68,6 +69,17 @@ describe('phonePost: スマホからのコメント(v0.1.1734)', () => {
     expect(phonePostRateVerdict({ windowCount: 8, dailyCount: 8 }).allow).toBe(true);
     expect(phonePostRateVerdict({ windowCount: 9, dailyCount: 9 }).reason).toBe('too_fast');
     expect(phonePostRateVerdict({ windowCount: 1, dailyCount: 1001 }).reason).toBe('daily_limit');
+  });
+
+  it('1日の上限の数え直しは日本時間の0時(「今日はこれ以上送れません」の「今日」と同じ日)', () => {
+    const jst = (/** @type {string} */ s) => Date.parse(`${s}+09:00`);
+    const day = (/** @type {string} */ s) => phonePostKeys.daily('tok', jst(s));
+    // 夜の配信で日付が変わったら、新しい日として数え直す
+    expect(day('2026-12-23T00:30:00')).not.toBe(day('2026-12-22T23:30:00'));
+    // 朝9時(UTC の0時)をまたいでも、同じ日のまま
+    expect(day('2026-12-23T09:30:00')).toBe(day('2026-12-23T08:30:00'));
+    expect(day('2026-12-23T00:00:00')).toBe('post:day:tok:20261223');
+    expect(day('2026-12-22T23:59:59')).toBe('post:day:tok:20261222');
   });
 
   it('状態の読み取りと失敗理由: 知らない理由は unknown に丸める・文言は次の一手まで書く', () => {

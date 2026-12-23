@@ -4,7 +4,7 @@
  * ニコ生の書き出し束はこの登録を使わない（登録が無ければ null）。
  */
 
-import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt } from './ytPostedAt.js';
+import { parseYtReplayOffsetSec, ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt } from './ytPostedAt.js';
 
 /** この件数ごとに画面へ制御を返す。10万件でも低スペックのPCを固めない。 */
 export const EXPORT_STORED_MAP_CHUNK = 500;
@@ -146,6 +146,35 @@ function exportUserId(key) {
 }
 
 /**
+ * Twitch・Kick の録画で、書かれた時刻が分からず読み込んだ時刻が入っている行(前の版の控えなど)を、録画の頭 + 再生位置にそろえる。
+ *   録画の頭は書かれた時刻が分かる行から出す。1 件も無ければいちばん早く読み込んだ時刻を頭とみなす(時計は違っても、間隔と長さは合う)。
+ * @param {Array<Record<string, any>>} rows
+ * @returns {(row: Record<string, any>) => number} 0 = そのままでよい
+ */
+function vodWrittenAtOf(rows) {
+  const offsetOf = (/** @type {Record<string, any>} */ r) => (
+    r?.videoComment === true && (r.platform === 'twitch' || r.platform === 'kick') ? parseYtReplayOffsetSec(String(r.replayTimeText || '')) : null
+  );
+  let start = 0;
+  let firstRead = Infinity;
+  let missing = false;
+  for (const r of rows) {
+    const off = offsetOf(r);
+    if (off == null) continue;
+    if (r.writtenAtKnown !== true) {
+      missing = true;
+      firstRead = Math.min(firstRead, Number(r.recordedAt) || Infinity);
+    } else if (!start) start = Number(r.recordedAt) - off * 1000;
+  }
+  if (!missing) return () => 0;
+  if (!start && Number.isFinite(firstRead)) start = firstRead;
+  return (r) => {
+    const off = r?.writtenAtKnown === true ? null : offsetOf(r);
+    return off != null && start > 0 ? start + off * 1000 : 0;
+  };
+}
+
+/**
  * 保存層の行を、書き出しのコメント列にする。件数は保存した行数と揃える。
  * @param {unknown} rows
  * @param {string} lv
@@ -155,6 +184,7 @@ function exportUserId(key) {
 export async function exportCommentsFromStoredRows(rows, lv, pause, opts) {
   const list = Array.isArray(rows) ? rows : [];
   const liveId = String(lv || '');
+  const writtenAtOf = vodWrittenAtOf(list);
   /** @type {Array<Record<string, unknown>>} */
   const out = new Array(list.length);
   const wait = typeof pause === 'function'
@@ -162,7 +192,8 @@ export async function exportCommentsFromStoredRows(rows, lv, pause, opts) {
     : () => new Promise((resolve) => { setTimeout(resolve, 0); });
   for (let i = 0; i < list.length; i += 1) {
     const row = /** @type {Record<string, unknown>} */ (list[i] && typeof list[i] === 'object' ? list[i] : {});
-    out[i] = exportCommentFromStoredRow(row, i, liveId, opts);
+    const writtenAt = writtenAtOf(row);
+    out[i] = exportCommentFromStoredRow(writtenAt ? { ...row, recordedAt: writtenAt, postedAtMs: writtenAt } : row, i, liveId, opts);
     if ((i + 1) % EXPORT_STORED_MAP_CHUNK === 0 && i + 1 < list.length) await wait();
   }
   return out;
@@ -186,6 +217,30 @@ export function alignBroadcasterUserId(rows, broadcaster) {
     if (row && String(row.userId ?? '').trim() === key) row.userId = uid;
   }
   return list;
+}
+
+/**
+ * ギフトの記録の送り主の ID を、書き出しのコメントの行と同じ ID にそろえる。
+ *   ギフトの記録は横の欄用の 10 桁の番号、コメントの行はチャンネル(UC… / tw:…)で、そのままだと
+ *   1人が「コメントだけの人」と「ギフトだけの人」の2行に分かれ、応援者の人数も多く出ていた。
+ * @template {Record<string, any>} T
+ * @param {ReadonlyArray<Record<string, unknown>>} comments exportCommentsFromStoredRows の結果
+ * @param {readonly T[]} giftRows userId を持つ行
+ * @returns {T[]} 番号が分かった行だけ userId を差し替えた写し
+ */
+export function alignGiftSenderIds(comments, giftRows) {
+  if (!Array.isArray(giftRows) || giftRows.length === 0) return [];
+  /** @type {Map<string, string>} */
+  const publicIdByPanelId = new Map();
+  for (const c of Array.isArray(comments) ? comments : []) {
+    const uid = String(c?.userId || '').trim();
+    const key = exportPersonKey(c);
+    if (uid && key) publicIdByPanelId.set(exportUserId(key), uid);
+  }
+  return giftRows.map((row) => {
+    const uid = publicIdByPanelId.get(String(row?.userId || '').trim());
+    return uid ? { ...row, userId: uid } : row;
+  });
 }
 
 /**

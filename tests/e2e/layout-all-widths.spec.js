@@ -117,3 +117,19 @@ test('会場の送信欄は「ここから発言」と残り文字が縦の中�
     if (m.counterMid !== null) expect(Math.abs(m.counterMid - m.boxMid), `${width}px: 残り文字が中央からずれる`).toBeLessThanOrEqual(3);
   }
 });
+
+test('コメビュで切れ目の無い長い名前の人を開いても、閉じるボタンが窓の中に残る', async ({ context }) => {
+  const { sw, id } = await extensionId(context);
+  await sw.evaluate(async () => {
+    await chrome.storage.local.set({
+      nls_comments_lv888888888: [{ id: 'c1', commentNo: '1', text: 'こんばんは', liveId: 'lv888888888', userId: '100001', nickname: 'A'.repeat(66), capturedAt: Date.now() }]
+    });
+  });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`chrome-extension://${id}/comeview.html?lv=lv888888888`);
+  await page.locator('#cvList .nl-tl-row__name').first().click({ position: { x: 5, y: 5 } });
+  await expect(page.locator('#cvPanelTitle')).toContainText('AAAA');
+  await expect(page.locator('#cvPanelClose')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
