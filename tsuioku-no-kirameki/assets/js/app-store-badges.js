@@ -30,6 +30,7 @@
       kind: 'ios',
       published: IOS_PUBLISHED,
       href: 'https://apps.apple.com/jp/app/id' + ASC_APP_ID,
+      hrefFor: function (place) { return 'https://apps.apple.com/jp/app/id' + ASC_APP_ID + '?ct=tsuioku_web_' + place + '&mt=8'; },
       img: 'images/store-badges/apple-appstore-ja.svg',
       alt: 'App Storeで入手',
       width: 131
@@ -38,6 +39,7 @@
       kind: 'android',
       published: PLAY_PUBLISHED,
       href: 'https://play.google.com/store/apps/details?id=com.kimito.link.tsuioku',
+      hrefFor: function (place) { return 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE + '&referrer=utm_source%3Dtsuioku_web%26utm_medium%3D' + place + '%26utm_campaign%3Dweb_install'; },
       img: 'images/store-badges/google-play-ja.png',
       alt: 'Google Playで手に入れよう',
       width: 124
@@ -71,11 +73,12 @@
 
   function render(el, stores) {
     var lead = el.getAttribute('data-lead');
+    var place = (el.getAttribute('data-place') || 'top').replace(/[^a-z0-9]/g, '').slice(0, 12) || 'top'; // ct は30文字まで
     var html = '<div class="app-download">';
     if (lead) html += '<p class="app-download__lead">' + lead.replace(/[<>&"]/g, '') + '</p>';
     html += '<div class="app-download__badges">';
     stores.forEach(function (s) {
-      html += '<a href="' + s.href + '" target="_blank" rel="noopener" class="store-badge" data-store="' + s.kind + '" aria-label="' + s.alt + '">'
+      html += '<a href="' + s.hrefFor(place) + '" target="_blank" rel="noopener" class="store-badge" data-store="' + s.kind + '" aria-label="' + s.alt + '">'
         + '<img src="' + s.img + '" alt="' + s.alt + '" width="' + s.width + '" height="48"></a>';
     });
     html += '</div>';
