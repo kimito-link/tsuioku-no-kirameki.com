@@ -3,6 +3,7 @@
  * marketingChartsHtml の giftLedger 行ビルダーを popup 北極星からも再利用する。
  */
 
+import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeHtml } from './htmlEscape.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { displayUserLabel } from './userRooms.js';
@@ -57,7 +58,7 @@ export function buildGiftLedgerUserIdentityCells(identity, opts = {}) {
         identiconResolver: opts.identiconResolver
       });
   const thumbInner = thumbSrc
-    ? `<img class="nl-gift-ledger-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${DEFAULT_USERICON_ONERROR_ATTR}>`
+    ? `<img class="nl-gift-ledger-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${DEFAULT_USERICON_ONERROR_ATTR} ${faceOnErrorAttr(thumbSrc)}>`
     : '<span class="nl-gift-ledger-thumb nl-gift-ledger-thumb--empty"></span>';
   const thumbCell = wrapThumbWithProfileLink(uid, thumbInner, maskShare);
   const idInner =

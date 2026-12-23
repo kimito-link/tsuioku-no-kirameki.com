@@ -230,8 +230,18 @@ const CHAPTER_CHECKS = {
   },
 };
 
+/** 外の画像が1枚も読めないとき(この試験はネットを切っている)、顔の所に壊れた印や空白を残さない */
+async function checkBrokenFaces(report) {
+  await report.locator('img[loading="lazy"]').evaluateAll((xs) => xs.forEach((x) => { x.loading = 'eager'; }));
+  const broken = () => report.locator('img').evaluateAll((xs) => xs
+    .filter((x) => x.complete && !x.naturalWidth)
+    .map((x) => `${x.className} ${x.getAttribute('src')}`.slice(0, 120)).slice(0, 10));
+  await expect.poll(broken, '読めないまま残った画像').toEqual([]);
+}
+
 async function checkAll(report, view, gifts) {
   const text = await checkShape(report);
+  await checkBrokenFaces(report);
   await checkNumbers(report, view, gifts);
   for (const [key, check] of Object.entries(CHAPTER_CHECKS)) if (OPERATOR_SECTION_ORDER.includes(key)) await check(report);
   if (!view) return;

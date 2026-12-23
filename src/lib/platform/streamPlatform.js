@@ -14,6 +14,7 @@ import { isTtStreamKey, ttUniqueIdOfStreamKey, parseTtUniqueIdFromUrl, isTtUniqu
 import { isWwStreamKey, wwLiveIdOfStreamKey, parseWwLiveIdFromUrl, isWwLiveId, isWwUserPath, wwPageUrl, buildWwStreamKey } from '../whowatch/wwParse.js';
 import { isTcStreamKey, tcUserOfStreamKey, parseTcUserFromUrl, isTcUser, tcUserUrl, buildTcStreamKey } from '../twitcasting/tcParse.js';
 import { isAbStreamKey, abLoginOfStreamKey, parseAbLoginFromUrl, isAbLogin, abPageUrl, buildAbStreamKey, abChannelLogoUrl } from '../abema/abParse.js';
+import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
 
 export const KK_STREAM_KEY_PREFIX = 'kk.';
 
@@ -57,9 +58,17 @@ function kickSlugOfStreamKey(key) {
  * personUrl は人のページが配信のページ(channelUrl)と違うサービスだけが持つ。id は人の鍵の頭を外した部分。
  */
 
+/**
+ * ギフト履歴の欄の単位(giftUnit)は、記録の通貨(paidCurrency)から nativeCurrencyUnits.js で引く(どのサービスも同じ決まり・マーケの章と同じ)。
+ *   以前は TikTok・ツイキャスだけに書いてあり、Twitch の Bits・Kick の KICKs・ミクチャのコイン・ふわっちの点が「pt」と出ていた。
+ * @param {Omit<StreamPlatform, 'giftUnit'>} p
+ * @returns {StreamPlatform}
+ */
+const withGiftUnit = (p) => Object.freeze({ ...p, giftUnit: nativeCurrencyUnitWord(p.paidCurrency) });
+
 /** @type {Record<'twitch' | 'kick' | 'whowatch' | 'showroom' | 'mixch' | 'tiktok' | 'abema' | 'twitcasting', StreamPlatform>} */
 export const STREAM_PLATFORMS = Object.freeze({
-  twitch: Object.freeze({
+  twitch: withGiftUnit({
     id: /** @type {'twitch'} */ ('twitch'),
     name: 'Twitch',
     keyHead: 'tw.',
@@ -80,7 +89,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     thumbUrl: (/** @type {string} */ l) => (l ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${l}-440x248.jpg` : ''),
     buildStreamKey: buildTwStreamKey,
   }),
-  kick: Object.freeze({
+  kick: withGiftUnit({
     id: /** @type {'kick'} */ ('kick'),
     name: 'Kick',
     keyHead: 'kk.',
@@ -103,7 +112,7 @@ export const STREAM_PLATFORMS = Object.freeze({
   }),
   // ふわっち(council/whowatch-support-PLAN.md)。タブの URL は viewer/<配信の番号> なので、login の位置に配信の番号を置く。
   //   人のページは user_path(w:… 等)。channelUrl は数字なら視聴ページ・それ以外はプロフィールにする。
-  whowatch: Object.freeze({
+  whowatch: withGiftUnit({
     id: /** @type {'whowatch'} */ ('whowatch'),
     name: 'ふわっち',
     keyHead: 'ww.',
@@ -131,7 +140,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     buildStreamKey: (/** @type {string} */ liveId, /** @type {any} */ opts) => buildWwStreamKey(liveId, opts),
   }),
   // SHOWROOM(council/showroom-support-PLAN.md)。部屋のページ /r/<room_url_key>。人のページへのリンクはまだ無い(login は空)
-  showroom: Object.freeze({
+  showroom: withGiftUnit({
     id: /** @type {'showroom'} */ ('showroom'),
     name: 'SHOWROOM',
     keyHead: 'sr.',
@@ -157,7 +166,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     buildStreamKey: (/** @type {string} */ roomKey, /** @type {any} */ opts) => buildSrStreamKey(roomKey, opts),
   }),
   // ミクチャ(council/mixch-support-PLAN.md)。配信のページ /u/<番号>/live。login の位置に配信者の番号を置く
-  mixch: Object.freeze({
+  mixch: withGiftUnit({
     id: /** @type {'mixch'} */ ('mixch'),
     name: 'ミクチャ',
     keyHead: 'mx.',
@@ -183,7 +192,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     buildStreamKey: (/** @type {string} */ a, /** @type {any} */ opts) => buildMxStreamKey(a, opts),
   }),
   // TikTok LIVE(council/tiktok-support-PLAN.md)。配信のページ /@<名前>/live。login の位置に名前(小文字)を置く
-  tiktok: Object.freeze({
+  tiktok: withGiftUnit({
     id: /** @type {'tiktok'} */ ('tiktok'),
     name: 'TikTok',
     keyHead: 'tt.',
@@ -200,8 +209,6 @@ export const STREAM_PLATFORMS = Object.freeze({
     officialBoard: '「配信中の視聴者ランキング」',
     // 視聴者ランキングの score(この配信で贈ったコインとみている・未確認)
     boardUnit: 'コイン',
-    // ギフト履歴の欄の単位。TikTok のギフトはコイン(2026-12-05 PC 実測で「送り主別累計pt順」「6 pt」と出ていた)
-    giftUnit: 'コイン',
     noSubs: true,
     isStreamKey: isTtStreamKey,
     loginOfStreamKey: ttUniqueIdOfStreamKey,
@@ -213,7 +220,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     buildStreamKey: (/** @type {string} */ a, /** @type {any} */ opts) => buildTtStreamKey(a, opts),
   }),
   // ツイキャス(council/twitcasting-support-PLAN.md)。配信のページ /<user>(c:xxx 等の頭つきもある)。login の位置に user(小文字)を置く
-  twitcasting: Object.freeze({
+  twitcasting: withGiftUnit({
     id: /** @type {'twitcasting'} */ ('twitcasting'),
     name: 'ツイキャス',
     keyHead: 'tc.',
@@ -229,8 +236,6 @@ export const STREAM_PLATFORMS = Object.freeze({
     boardName: 'サポーターランキング',
     boardPlace: '配信者のページのサポーターランキング',
     boardUnit: 'スコア',
-    // ギフト履歴の欄の単位(🍡スコア)。無いサービスは pt のまま
-    giftUnit: 'スコア',
     noSubs: true,
     isStreamKey: isTcStreamKey,
     loginOfStreamKey: tcUserOfStreamKey,
@@ -241,7 +246,7 @@ export const STREAM_PLATFORMS = Object.freeze({
     buildStreamKey: (/** @type {string} */ a, /** @type {any} */ opts) => buildTcStreamKey(a, opts),
   }),
   // ABEMA(abema.tv)。login はページ種別の接頭辞つき(n- 放送中 / e- イベント / p- エピソード / s- スロット)
-  abema: Object.freeze({
+  abema: withGiftUnit({
     id: /** @type {'abema'} */ ('abema'),
     name: 'ABEMA',
     keyHead: 'ab.',

@@ -1,10 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as fallback from './avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
-import { failInlineImg } from '../../tests/helpers/failInlineImg.js';
 import { avatarFallbackFaceForUrl, noAvatarFace } from './avatarFallbackFromUrl.js';
-import { faceOnErrorAttr, showFaceOnError } from './faceOnError.js';
+import { faceBackgroundStyleAttr, faceOnErrorAttr, faceOnErrorScriptHtml, showFaceOnError } from './faceOnError.js';
 
 const NICO = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/12345.jpg';
 const NICO_B = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/34/67890.jpg';
@@ -76,39 +74,40 @@ describe('showFaceOnError', () => {
   });
 });
 
-describe('faceOnErrorAttr', () => {
-  it('先頭に空白が無く、属性の値に生の引用符と < が出ず、DOM の error で正本の顔になる', () => {
-    const attr = faceOnErrorAttr(NICO);
-    expect(/^\s/.test(attr)).toBe(false);
-    expect(attr.startsWith('onerror="')).toBe(true);
-    expect(attr.endsWith('"')).toBe(true);
-    const value = attr.slice('onerror="'.length, -1);
-    expect(value.includes('"')).toBe(false);
-    expect(value.includes('<')).toBe(false);
+describe('書き出す HTML の顔(faceOnErrorAttr と faceOnErrorScriptHtml)', () => {
+  /** HTML の中の script を動かし、img の読み込みに失敗させる(happy-dom は書いた script を実行しない) */
+  function failInReport(src, attr) {
+    new Function(faceOnErrorScriptHtml().replace(/^<script>|<\/script>$/g, ''))();
     const holder = document.createElement('div');
-    holder.innerHTML = `<img alt="" src="${NICO}" ${attr}>`;
+    holder.innerHTML = `<img alt="" src="${src}" ${attr}>`;
     document.body.appendChild(holder);
     const img = holder.querySelector('img');
-    failInlineImg(img);
-    expect(img.getAttribute('src')).toBe(avatarFallbackFaceForUrl(NICO));
+    img.dispatchEvent(new Event('error'));
+    return img.getAttribute('src');
+  }
+
+  it.each([NICO, BLANK, 'https://yt4.ggpht.com/abc=s64', "https://example.invalid/a'b.jpg?x=1"])('%s は画面と同じゆっくり顔になる', (src) => {
+    expect(failInReport(src, faceOnErrorAttr(src))).toBe(avatarFallbackFaceForUrl(src));
   });
 
-  it('埋め込みの絵(data:)は読み込みに失敗しないので、何も付けない(レポートを太らせない)', () => {
+  it('印の無い絵(配信のサムネやギフト)は替えない', () => {
+    expect(failInReport('https://example.invalid/gift.png', '')).toBe('https://example.invalid/gift.png');
+  });
+
+  it('埋め込みの絵(data:)は読み込みに失敗しないので、印を付けない', () => {
     expect(faceOnErrorAttr(noAvatarFace())).toBe('');
   });
 
-  it('顔の data URL に引用符が入っていても JS の文字列が壊れない', () => {
-    const face = "data:image/svg+xml,'<svg>'";
-    vi.spyOn(fallback, 'avatarFallbackFaceForUrl').mockReturnValue(face);
-    const attr = faceOnErrorAttr('https://example.invalid/quoted.jpg');
-    const value = attr.slice('onerror="'.length, -1);
-    expect(value.includes('"')).toBe(false);
-    expect(value.includes('<')).toBe(false);
+  it('埋め込むスクリプトは途中で閉じず、大きさは12KB まで(顔を1枚ずつ持たせない)', () => {
+    const html = faceOnErrorScriptHtml();
+    expect(html.match(/<\/script/g)).toHaveLength(1);
+    expect(html).not.toContain('<!--');
+    expect(html.length).toBeLessThan(12_000);
+  });
+
+  it('スクリプトの使えない HTML では、本人の画像の下にゆっくり顔を敷く', () => {
     const holder = document.createElement('div');
-    holder.innerHTML = `<img alt="" src="https://example.invalid/quoted.jpg" ${attr}>`;
-    document.body.appendChild(holder);
-    const img = holder.querySelector('img');
-    failInlineImg(img);
-    expect(img.getAttribute('src')).toBe(face);
+    holder.innerHTML = `<span ${faceBackgroundStyleAttr(NICO)}></span>`;
+    expect(holder.querySelector('span').getAttribute('style')).toBe(`background-image:url("${NICO}"),url("${avatarFallbackFaceForUrl(NICO)}")`);
   });
 });

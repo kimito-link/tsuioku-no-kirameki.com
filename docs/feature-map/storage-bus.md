@@ -65,6 +65,7 @@
 - 🔵 **KEY_THUMB_AUTO** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_THUMB_INTERVAL_MS** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_TOP_SUPPORTERS_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
+- 🔵 **KEY_USER_COMMENT_PROFILE_CACHE** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/content-entry.js, src/extension/marketing-export-entry.js, src/extension/popup-entry.js, src/extension/venueBar.js
 - 🔵 **KEY_VENUE_BUTTON_VISIBLE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_VOD_VIDEO_WATCH_CARD** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
 - 🔵 **KEY_VOICE_ASSIGNMENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
@@ -179,7 +180,7 @@
 | `KEY_THUMB_AUTO` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_THUMB_INTERVAL_MS` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_TOP_SUPPORTERS_MIRROR` | — | extension/popup-entry.js |
-| `KEY_USER_COMMENT_PROFILE_CACHE` | extension/content-entry.js | extension/comeview-entry.js<br>extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
+| `KEY_USER_COMMENT_PROFILE_CACHE` | — | extension/comeview-entry.js<br>extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
 | `KEY_VENUE_BUTTON_VISIBLE` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |

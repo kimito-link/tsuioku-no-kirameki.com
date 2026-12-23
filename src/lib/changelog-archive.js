@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2574',
+    date: '2026-12-23',
+    summary: '昔の記録と重ねても応援者の名前と顔が消えない',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '昔の保存先と今の保存先の両方にある同じコメントで、今の側に無い人の ID・名前・アイコン・184 の印・時刻の位置を昔の側から補うようにしました',
+      '昔の保存先にある来場のお知らせが、今の保存先の同じお知らせと二重に数えられないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2573',
     date: '2026-12-23',
     summary: 'コメビュにも今の記録と正しい件数が出るように',
