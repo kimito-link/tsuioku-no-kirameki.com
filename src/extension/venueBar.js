@@ -5488,7 +5488,7 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const seatsHostWidth = createClientWidthCache();
-  /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {{ capturedAt?: number, countedThrough?: import('../lib/laneHeatTracker.js').CountedThrough }|null} [mirror] 鏡から作った段なら、鏡が書かれた時刻と、件数をどこまで数えたか */
+  /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {Partial<import('../lib/laneMirror.js').LaneMirrorSnapshot>|null} [mirror] 鏡から作った段なら、鏡が書かれた時刻と、件数をどこまで数えたか */
   const withOwnHeat = (buckets, mirror) => {
     const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
     if (own.hot && !heatRepaintTimer) {
