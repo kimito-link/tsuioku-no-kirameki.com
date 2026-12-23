@@ -46,6 +46,37 @@ export async function openInlineVenue(page) {
   await page.waitForFunction(() => document.documentElement.classList.contains('nlsb-venue-open'), null, { timeout: 15_000 });
 }
 
+/**
+ * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない・ページ翻訳で「送信」が「応募」になる。
+ *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。拡張が html / body の直下に足した部品は、どれも翻訳の対象から外れている。
+ * @returns {Promise<string[]>} おかしい所(空なら合格)
+ */
+export function readVenueChromeProblems(page) {
+  return page.evaluate(() => {
+    /** @type {string[]} */
+    const bad = [];
+    const shown = Array.from(document.querySelectorAll('.nlsb-window-buttons > button, .nlsb-tools > button:not([hidden])'));
+    for (const el of shown) {
+      const name = el.textContent;
+      const r = el.getBoundingClientRect();
+      if (!r.width) bad.push(`${name} が見えない`);
+      else if (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight) bad.push(`${name} が窓の外にある`);
+      else if (!el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) bad.push(`${name} の上に別の物が重なっている`);
+    }
+    const inMenu = Array.from(document.querySelectorAll('.nlsb-menu > button'));
+    if (inMenu.length && document.querySelector('.nlsb-menu-btn')?.hidden) bad.push('メニューに入れたボタンがあるのに、メニューが出ていない');
+    const all = [...shown, ...inMenu].map((el) => el.textContent).join('|');
+    for (const word of ['大きさ', '最大化', '閉じる', '読み上げ', 'コメント一覧', '参加者', '診断']) if (!all.includes(word)) bad.push(`${word} がどこにも無い`);
+    if (!shown.some((el) => el.classList.contains('nlsb-close-btn'))) bad.push('閉じるがメニューに隠れている');
+    const own = /^(?:nls?b?-|nls-)|(?:^|\s)nls?b?-/;
+    for (const el of [...document.documentElement.children, ...document.body.children]) {
+      if (!own.test(`${el.id} ${el.className}`) || /e2e-mock/.test(`${el.id} ${el.className}`) || el.tagName === 'STYLE') continue;
+      if (/** @type {HTMLElement} */ (el).translate) bad.push(`ページ翻訳が書き換える: ${el.id || el.className}`);
+    }
+    return bad;
+  });
+}
+
 /** 吹き出しの効果音の計器(会場が書く)。 */
 export async function readGiftEffectDiag(sw) {
   return sw.evaluate(async () => {
@@ -66,6 +97,7 @@ export async function readGiftEffectDiag(sw) {
  */
 export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await openInlineVenue(page);
+  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる・翻訳よけ`).toEqual([]);
   await expect.poll(async () => (await readVenueState(page)).seatCount, { timeout: 15_000, message: `${label}: 席に人が座る` }).toBeGreaterThanOrEqual(minSeats);
   // 帯の記録件数は会場が視聴ページから15秒に1回まで作り直す(venueStatCardsSelf.js)。移った直後は前の値のことがある
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));

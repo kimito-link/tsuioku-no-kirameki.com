@@ -309,3 +309,16 @@ export function resolveRecordBreakdownInStep(state, lv, recorded, seen, opts = {
   provisional.normal = Math.max(0, record - others);
   return toBreakdown(provisional, record, state);
 }
+
+/**
+ * 記録が公式より多いときに添える一言。公式のコメント数に「来場のお知らせ」は入らないので、
+ * 記録に入っている分はその数を言う(2026-12-23 実ページ: 記録 693・公式 483、差の 210 件は全部これだった)。
+ * @param {RecordBreakdownInStepState} state
+ * @param {unknown} lv
+ * @returns {string}
+ */
+export function recordAheadOfOfficialNote(state, lv) {
+  const arrivals = state.lv === normalizeMonotonicLiveId(lv) ? state.known.interestArrival : 0;
+  if (arrivals > 0) return `記録は来場 ${arrivals.toLocaleString('ja-JP')} 件込み`;
+  return '記録が先行（公式表示の更新待ちのことがあります）';
+}

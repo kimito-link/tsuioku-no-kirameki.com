@@ -69,8 +69,28 @@ describe('buildReportCommentsCsv', () => {
     expect(lines[0]).toBe('#,commentNo,userId,nickname,text,vpos,is184,selfPosted,capturedAtIso');
     // index=1, commentNo=42, userId=12345, nickname=taro, text=hello, vpos=100, is184=false, selfPosted=false, ISO
     expect(lines[1]).toBe(
-      '1,42,12345,taro,hello,100,false,false,2026-04-30T10:00:00.000Z'
+      '1,42,12345,taro,hello,100,false,false,2026-04-30T19:00:00.000+09:00'
     );
+  });
+
+  it('記録時刻は日本時間(+09:00)で書く: 日本の0時〜8時59分のコメントが前の日付にならない', () => {
+    // 日本時間 12/23 00:30 = UTC 12/22 15:30。UTC(…Z)で書くと日付の欄が 2026-12-22 になっていた。
+    const at0030 = Date.UTC(2026, 11, 22, 15, 30, 0);
+    const at0859 = Date.UTC(2026, 11, 22, 23, 59, 59);
+    const at2359 = Date.UTC(2026, 11, 22, 14, 59, 59);
+    const csv = buildReportCommentsCsv([
+      { commentNo: '1', text: 'a', capturedAt: at0030 },
+      { commentNo: '2', text: 'b', capturedAt: at0859 },
+      { commentNo: '3', text: 'c', capturedAt: at2359 }
+    ]);
+    const cols = csv.split('\r\n').slice(1, 4).map((line) => line.split(',').pop());
+    expect(cols).toEqual([
+      '2026-12-23T00:30:00.000+09:00',
+      '2026-12-23T08:59:59.000+09:00',
+      '2026-12-22T23:59:59.000+09:00'
+    ]);
+    // 同じ瞬間を指す(読み戻すと元の時刻)。
+    expect(cols.map((c) => Date.parse(c))).toEqual([at0030, at0859, at2359]);
   });
 
   it('184 (a:...) 検出', () => {

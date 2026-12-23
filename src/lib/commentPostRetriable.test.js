@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { commentPostErrorWarrantsFrameDiscovery } from './commentPostRetriable.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded } from './commentPostRetriable.js';
 
 describe('commentPostErrorWarrantsFrameDiscovery', () => {
   it('別フレーム探索が必要なエラー', () => {
@@ -22,5 +22,15 @@ describe('commentPostErrorWarrantsFrameDiscovery', () => {
         '公式の送信ボタンを見つけられませんでした。watchページを再読み込みし、コメント欄が見える状態で再試行してください。'
       )
     ).toBe(false);
+  });
+});
+
+describe('commentPostMayHaveLanded', () => {
+  it('押したあとの失敗だけ true(送り直すと二重に流れる)', () => {
+    expect(commentPostMayHaveLanded({ ok: false, pressed: true, error: 'x' })).toBe(true);
+    expect(commentPostMayHaveLanded({ ok: false, error: 'コメント送信を確認できませんでした。watchページを…' })).toBe(true);
+    expect(commentPostMayHaveLanded({ ok: false, error: 'このフレームにはコメント欄がありません。' })).toBe(false);
+    expect(commentPostMayHaveLanded({ ok: true })).toBe(false);
+    expect(commentPostMayHaveLanded(null)).toBe(false);
   });
 });

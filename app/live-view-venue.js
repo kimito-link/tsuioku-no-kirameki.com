@@ -22,7 +22,7 @@ import { formatVenueHoverRelativeTime } from '../src/lib/venueHoverCard.js';
 import { tierFromPoints } from '../src/lib/giftThrowProjectile.js';
 import { chooseBubblePlacement, coveredBubbleIndexes, seatObstacles } from '../src/lib/bubblePlacement.js';
 import { applyEmotionTone } from '../src/lib/commentEmotionHeatmap.js';
-import { ATMOSPHERE_HOST_ATTR, ensureAtmosphereCompactStyle, paintAtmosphereHost } from '../src/lib/atmosphereBalanceRender.js';
+import { ATMOSPHERE_HOST_ATTR, ensureAtmosphereCompactStyle, paintAtmosphereHost, paintTopicsHost } from '../src/lib/atmosphereBalanceRender.js';
 import { readBlocklist } from './live-view-block.js';
 import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
@@ -68,7 +68,7 @@ const STYLE = `
 #lvWebVenue .v-title{flex:1;min-width:0;font-weight:700}
 #lvWebVenue .v-title>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvWebVenue .v-status{font-size:12px;font-weight:400;opacity:.8}
-#lvWebVenue .v-close{width:44px;height:44px;border-radius:22px;border:0;background:rgb(255 255 255 / 15%);color:#fff;font-size:18px}
+#lvWebVenue .v-close{flex:none;height:44px;padding:0 14px;border-radius:10px;border:0;background:#e9eef5;color:#17202c;font:inherit;font-weight:700}
 #lvWebVenue .v-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 12px;padding:6px 12px 0}
 #lvWebVenue .v-board{display:flex;align-items:center;gap:8px;min-width:0}
 #lvWebVenue .v-board h2{flex:0 0 56px;margin:0;color:#f3d27a;font-size:12px;line-height:1.3;white-space:pre}
@@ -106,7 +106,7 @@ const STYLE = `
 #lvWebVenue .v-seats>.v-empty{grid-column:1 / -1;text-align:center}
 #lvWebVenue .v-credit{margin:0;padding:4px 12px 0;font-size:11px;opacity:.7}
 #lvWebVenue .v-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
-#lvWebVenue .v-bar>:is(a,button){flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 4px;
+#lvWebVenue .v-bar>:is(a,button){flex:1 1 auto;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 4px;
   border:1px solid rgb(255 255 255 / 30%);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none}
 #lvWebVenue .v-bar>button[aria-pressed="true"]{background:#fff;color:#16121f}
 #lvWebVenue .v-bar>.v-tip{display:none}
@@ -150,7 +150,8 @@ const STYLE = `
 #lvWebVenue .v-bubble[data-emotion][data-side="left"]::after{border-top-color:transparent;border-left-color:var(--tone)}
 @keyframes lvVenuePop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (width <= 360px){
-  #lvWebVenue .v-bar>:is(a,button){padding:0 2px;font-size:12px}
+  #lvWebVenue .v-bar{gap:4px;padding-inline:8px}
+  #lvWebVenue .v-bar>:is(a,button){padding:0;font-size:12px}
 }
 @media (width >= 740px){
   #lvWebVenue .v-bar>:is(a,button){flex:0 1 180px}
@@ -180,9 +181,13 @@ const STYLE = `
   #lvWebVenue .v-pick{height:44px}
   #lvWebVenue .v-pick .p-name{display:none}
 }
-/* 数字の箱(info.numbers)がある会場。会場=順位・席・発言 / 数字の箱=数字・場の空気・公式の順位。
+/* 数字の箱(info.numbers)がある会場。拡張の会場(venueDockLayout.js)と同じく、場の空気は一番上・数字は席の下か横。
+   会場=場の空気・順位・席・発言 / 数字の箱=数字・いまの話題・公式の順位。
    スマホ縦 = 下の1行を押すと板が上がる。小さいスマホ = 会場と数字の2タブ。幅600px以上 = いつも並べる。 */
 #lvWebVenue :is(.v-strip,.v-tabs){display:none}
+#lvWebVenue[data-with-numbers] .v-head>.nlsb-atm{flex-wrap:nowrap;min-height:0;padding:0;border:0;background:none}
+#lvWebVenue[data-with-numbers] .v-head>.nlsb-atm .nlsb-atm__thermo{flex:1 1 0;width:auto}
+#lvWebVenue[data-with-numbers] .v-head>.nlsb-atm :is(.nlsb-atm-slim__tag,.nlsb-atm-slim__voice){display:none}
 #lvWebVenue .v-numbers{display:none;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-radius:14px;background:#fffaf4;color:#1a1208}
 #lvWebVenue .v-numbers header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px 16px}
 #lvWebVenue .v-numbers header h2{margin:0;font-size:16px}
@@ -211,6 +216,10 @@ const STYLE = `
   #lvWebVenue[data-numbers] :is(.v-numbers header,.v-boards,.v-pick,.v-seats,.v-feedbox){display:none}
 }
 @media (width >= 600px){
+  #lvWebVenue[data-with-numbers] .v-head{flex-wrap:nowrap}
+  #lvWebVenue[data-with-numbers] .v-title{flex:0 1 auto}
+  #lvWebVenue[data-with-numbers] .v-head>.nlsb-atm{flex:1 1 0;order:1;max-width:420px;margin-left:auto}
+  #lvWebVenue[data-with-numbers] .v-close{order:2;margin-left:8px}
   #lvWebVenue[data-with-numbers] .v-numbers{display:flex}
   #lvWebVenue .v-numbers header{display:none}
   #lvWebVenue[data-with-numbers] .v-body{grid-template:minmax(0,1fr) / minmax(0,1fr) 240px}
@@ -220,7 +229,6 @@ const STYLE = `
   #lvWebVenue[data-with-numbers] .v-bar>.v-list{display:flex}
 }
 @media (width >= 600px) and (height < 500px){
-  #lvWebVenue[data-with-numbers] .v-title{flex:1}
   #lvWebVenue[data-with-numbers] .v-head{padding-bottom:0}
   #lvWebVenue[data-with-numbers] .v-pick{display:none}
   #lvWebVenue[data-with-numbers] .v-body{padding-top:4px}
@@ -278,11 +286,11 @@ function setFace(img, src, seat) {
 
 /**
  * 題・映像の URL・操作。onClose = 会場だけのページで、閉じたら行く先(無ければ会場を隠すだけ)。
- * numbers = 会場の中に置く数字の箱(el)・場の空気を出す場所(air)・下の1行に出す数字。
+ * numbers = 会場の中に置く数字の箱(el)・いまの話題を出す場所(topics)・下の1行に出す数字。
  * @typedef {{ title?: string, watchUrl?: string, onBlock?: () => void,
  *   giftSound?: (tier: string) => void,
  *   onClose?: () => void,
- *   numbers?: { el: HTMLElement, air: HTMLElement, summary: () => [label: string, value: string][] },
+ *   numbers?: { el: HTMLElement, topics: HTMLElement, summary: () => [label: string, value: string][] },
  *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void, credit?: () => string,
  *     tryVoice?: (uid: string) => void, changeVoice?: (uid: string) => void, isMuted?: (uid: string) => boolean, setMuted?: (uid: string, muted: boolean) => void } | null }} VenueInfo
  * つながり具合。waiting = コメントがまだ無いときに出す文。
@@ -854,8 +862,11 @@ export function createPhoneVenue() {
   function paintAtmosphere() {
     if (!atmEl) return;
     if (!lastAtmosphere) { atmEl.hidden = true; return; }
-    // 数字の箱には話題や質問も出し(拡張の POP と同じ)、会場の見出しには1行だけ出す。
-    try { paintAtmosphereHost(atmEl, lastAtmosphere, info.numbers ? { theme: 'light' } : { slim: true, theme: 'dark' }); } catch { atmEl.hidden = true; }
+    // 会場の一番上にゲージ、数字の箱に話題や質問(拡張の会場・POP と同じ分け方)。
+    try {
+      paintAtmosphereHost(atmEl, lastAtmosphere, { slim: true, theme: 'dark' });
+      if (info.numbers) paintTopicsHost(info.numbers.topics, lastAtmosphere);
+    } catch { atmEl.hidden = true; }
   }
 
   function build() {
@@ -876,18 +887,18 @@ export function createPhoneVenue() {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'v-close';
-    close.textContent = '✕';
+    close.textContent = '✕ 閉じる';
     close.addEventListener('click', () => (info.onClose || api.close)());
     el.close = close;
     head.append(title, close);
     ensureAtmosphereCompactStyle(document);
     atmEl = document.createElement('div');
-    atmEl.className = info.numbers ? 'nlsb-atm nlsb-atm--light' : 'nlsb-atm';
+    atmEl.className = 'nlsb-atm';
     atmEl.hidden = true;
     atmEl.setAttribute(ATMOSPHERE_HOST_ATTR, '1');
     atmEl.setAttribute('role', 'group');
     atmEl.setAttribute('aria-label', '場の空気バランス');
-    (info.numbers?.air || head).appendChild(atmEl);
+    head.appendChild(atmEl);
     giftEl = document.createElement('div');
     giftEl.className = 'v-gift';
     seatsEl = document.createElement('div');
@@ -978,7 +989,7 @@ export function createPhoneVenue() {
     el.tip = document.createElement('span');
     el.tip.className = 'v-tip';
     el.tip.textContent = '画面分割で映像と会場を並べられます';
-    el.list = barButton('コメント', () => {
+    el.list = barButton('コメント一覧', () => {
       root?.toggleAttribute('data-feed');
       paintInfo();
     });

@@ -5,6 +5,7 @@ import {
   appendToTail,
   planMainWriteWithTailFold,
   settleTailAfterMainWrite,
+  countTailRecordRows,
   knownStoredFloor
 } from './commentTailBuffer.js';
 import { buildCommentDedupeState, mergeNewCommentsIncremental } from './commentRecord.js';
@@ -43,6 +44,7 @@ function createPipeline() {
     gate: createMonotonicCommentCountMap(),
     observed: 0,
     stored: new Set(),
+    saved: /** @type {any[]} */ ([]),
     shown: /** @type {number[]} */ ([])
   };
   const show = () => {
@@ -52,12 +54,13 @@ function createPipeline() {
   /** persistCommentRowsImpl の件数部分(incrementalMode) */
   const writeMain = (rows, tailFoldCount) => {
     const { added } = mergeNewCommentsIncremental(LV, st.dedupe, rows);
+    st.saved.push(...added);
     for (const a of added) st.stored.add(a.text);
     const incrementalTotal = st.mainCount + added.length;
-    const floor = knownStoredFloor({ savedTotals: [], tailMainCount: st.mainCount, tailLength: st.tail.length, tailFoldCount });
+    const floor = knownStoredFloor({ savedTotals: [], tailMainCount: st.mainCount, tailLength: countTailRecordRows(st.tail), tailFoldCount });
     st.observed = Math.max(incrementalTotal, floor);
     show();
-    return st.observed;
+    return Math.max(incrementalTotal, knownStoredFloor({ tailMainCount: st.mainCount })); // lastImplMainCount
   };
   return {
     st,
@@ -68,22 +71,24 @@ function createPipeline() {
       st.tail = appendToTail(st.tail, fresh);
       for (const k of keys) st.knownKeys.add(k);
       for (const r of fresh) st.stored.add(r.text);
-      st.observed = st.mainCount + st.tail.length;
+      st.observed = st.mainCount + countTailRecordRows(st.tail);
       show();
     },
     /** compactTailIntoMain */
-    compact() {
+    compact(duringWrite = () => {}) {
       const n = st.tail.length;
       if (!n) return;
-      st.mainCount = writeMain(st.tail.slice(0, n), n);
+      const fold = st.tail.slice(0, n);
+      duringWrite();
+      st.mainCount = writeMain(fold, countTailRecordRows(fold));
       st.tail = st.tail.slice(n);
-      st.observed = st.mainCount + st.tail.length;
+      st.observed = st.mainCount + countTailRecordRows(st.tail);
       show();
     },
     /** flushBatchViaTail の大口直行(TAIL_BULK_BYPASS_MIN_ROWS 以上) */
     bulk(batch) {
       const plan = planMainWriteWithTailFold(batch, st.tail);
-      st.mainCount = writeMain(plan.rows, plan.foldLen);
+      st.mainCount = writeMain(plan.rows, countTailRecordRows(st.tail.slice(0, plan.foldLen)));
       const settled = settleTailAfterMainWrite(LV, { tail: st.tail, foldLen: plan.foldLen, writtenRows: batch, knownKeys: st.knownKeys, mainCount: st.mainCount });
       st.tail = settled.tail;
       st.knownKeys = settled.knownKeys;
@@ -118,6 +123,32 @@ describe('記録件数 = 保存ユニーク件数(テール ⊥ メイン)', () 
     p.liveRows(range(590, 600));
     expect(p.st.tail.length).toBe(0);
     expect(p.st.observed).toBe(600);
+  });
+
+  it('番号の無い来場のお知らせが読み直しで何度届いても、記録は保存した行の数を超えない(2026-12-23 実ページ: 保存39・記録46)', () => {
+    const p = createPipeline();
+    const arrivals = Array.from({ length: 24 }, (_, i) => ({
+      text: `「ゲーム」が好きな${i + 1}人が来場しました`, arrivalCapture: 'ndgr', capturedAt: 1_700_000_000_000 + i * 5000
+    }));
+    p.liveRows(range(1, 15).concat(arrivals));
+    p.compact();
+    expect(p.st.saved.length).toBe(39);
+    p.liveRows(arrivals.slice(0, 7));
+    p.compact();
+    expect(p.st.saved.length).toBe(39);
+    expect(Math.max(...p.st.shown)).toBe(39);
+    expect(p.st.shown.at(-1)).toBe(39);
+  });
+
+  it('畳み込みを書いている間に届いた行を、保存した件数へ入れて二度数えない', () => {
+    const p = createPipeline();
+    const arrival = { text: '「音楽」が好きな2人が来場しました', arrivalCapture: 'ndgr', capturedAt: 1_700_000_000_000 };
+    p.liveRows([...range(1, 9), arrival]);
+    p.compact();
+    p.liveRows([arrival]); // 保存済みの行だけ=畳み込みは +0 件
+    p.compact(() => p.liveRows(range(10, 13)));
+    expect(p.st.observed).toBe(14);
+    expect(Math.max(...p.st.shown)).toBe(14);
   });
 
   it('大口直行の後に届いた本当の新着はテールに入り、件数は メイン + テール のまま正しい', () => {

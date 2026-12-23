@@ -5,6 +5,8 @@
 //   新しい監視は足さない。既存の見回り(venue-inline の sync)から呼び、ずれたら戻す。
 // @layer L1 — 親を見て、必要なら documentElement へ移すだけ
 
+import { appendPageUi } from './noPageTranslate.js';
+
 export const VENUE_OVERLAY_ROOT_ID = 'nlsb-venue-root';
 
 /**
@@ -30,7 +32,7 @@ export function reattachVenueOverlayHost(root, doc) {
   if (!root || !doc || !doc.documentElement) return false;
   if (!venueOverlayHostNeedsReattach(root, doc)) return false;
   try {
-    doc.documentElement.appendChild(root);
+    appendPageUi(doc.documentElement, root);
     return true;
   } catch {
     return false;

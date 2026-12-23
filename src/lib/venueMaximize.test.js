@@ -84,7 +84,6 @@ describe('会場の最大化（高さ全部・リスナー最優先）', () => {
     expect(VENUE_MAXIMIZE_CSS).toContain(`.nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-charframe`);
     expect(VENUE_MAXIMIZE_CSS).toContain('align-self: stretch;');
     expect(VENUE_MAXIMIZE_CSS).toContain('translate: none !important;');
-    expect(VENUE_MAXIMIZE_CSS).toContain(`.nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-header .nlsb-note`);
   });
 
   it('保存キーの正本は storageKeys のみ。venueBar が共通1本で配線し、既存 CSS の並びも壊さない', () => {

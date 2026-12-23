@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "2f7b60adcd6fc2e3a1ad5c1d926392af166d2afd",
+  "base": "17231c39240df0c00da5c636a3b4653e957166a0",
+  "at": "2026-12-23T13:33:52+00:00",
+  "fixedBy": "claude",
+  "what": "本文が金額の言い直しだけの有料の行(Twitch のチアだけの「100ビッツ」・Kick の Kicks の自動の「〜を贈りました」)を一言と数えない決まりを src/lib/youtube/ytGiftOnlyRow.js の paidRowMessage / isPaidRowWithoutMessage にまとめ、会場の名簿の行(commentMetaLine.js)・コメビュの行(comeview-entry.js)・カードの一言と読み上げ(ytGiftToNico.js)で使う",
+  "why": "会場の名簿で本文「100ビッツ」と「🎁 100 Bits」が並び、コメビュでも同じ応援を行とカードで重ね、読み上げで金額を2回言っていた(#1866 の報告)",
+  "focus": "言葉を添えたチア(Cheer100 がんばれ)・日本語の一言の Kicks を一言のまま残すか、YouTube のスーパーチャットやメンバー加入の一言を消していないか、保存した行を書き換えないか",
+  "files": [
+    ".pending-changelog/cheer-kicks-no-double-amount.md",
+    "extension-youtube/src/ytGiftToNico.js",
+    "src/extension/comeview-entry.js",
+    "src/lib/commentMetaLine.js",
+    "src/lib/youtube/ytGiftOnlyRow.js",
+    "src/lib/youtube/ytPaidAmountOnlyBody.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

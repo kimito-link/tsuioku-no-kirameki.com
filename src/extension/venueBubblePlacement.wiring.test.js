@@ -35,7 +35,7 @@ describe('配線: 吹き出しを大事な表示に被せない(v0.1.1760)', () 
     expect(venueBar).toContain('{ el: storyDiagHost, weight: W.guide, clipTo: seatsHost },');
     // 2026-12-22: 吹き出しが応援者トップと「場の空気」の文字に被っていた
     expect(venueBar).toContain('{ el: topBar, weight: W.header }');
-    expect(venueBar).toContain("{ el: seating.querySelector(':scope > .nlsb-atm'), weight: W.header }");
+    expect(venueBar).toContain("{ el: seating.querySelector(':scope > .nlsb-bar'), weight: W.header }");
     expect(placer).toMatch(/else if \(p\.fallback && p\.viewport\)[\s\S]*away = true;\s*edge = 'bottom';/);
     expect(venueBar).toContain('.nlsb-bubble--seatless::after { display: none; }');
   });

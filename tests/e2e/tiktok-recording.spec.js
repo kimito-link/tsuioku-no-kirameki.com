@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics } from './venueProbe.js';
+import { expectVenueBasics, readVenueState } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
@@ -133,16 +133,37 @@ const WANT_ROWS = [
   'text:tt:13:ファンC:[スタンプ]:0::face',
 ];
 
-/** @param {boolean} socket ログイン済み(ページがコメントのソケットを開く) @param {string} room ソケットの URL の room_id @param {string} [extra] */
-const pageHtml = (socket, room, extra = '') => `<!doctype html><html><head><meta charset="utf-8"><title>TikTok LIVE</title></head><body>
+/** @param {boolean} socket ログイン済み(ページがコメントのソケットを開く) @param {string} room ソケットの URL の room_id @param {string} [extra] @param {string} [chatRoom] コメントの送り先の部屋 */
+const pageHtml = (socket, room, extra = '', chatRoom = room) => `<!doctype html><html><head><meta charset="utf-8"><title>TikTok LIVE</title></head><body>
 <div data-e2e="live-chat-input-container"><div data-e2e="room-chat-input-field" contenteditable="plaintext-only" placeholder="${socket ? '入力...' : 'コメントをオフにする'}"></div>
 <div data-e2e="room-chat-send-btn" id="send">送信</div></div>
+<div data-e2e="live-chat-container" id="chat"></div>
+<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.app-context': socket ? { user: { uid: '99', nickName: 'わたし', uniqueId: 'watashi', avatarUri: [AV] } } : {} } })}</script>
 <script>
   window.__sent = [];
   document.getElementById('send').addEventListener('click', () => {
     const el = document.querySelector('[data-e2e="room-chat-input-field"]');
-    window.__sent.push(el.innerText.trim());
-    el.textContent = '';
+    const text = el.innerText.trim();
+    window.__sent.push(text);
+    if (text === 'おそい') setTimeout(() => { const box = el.cloneNode(); box.textContent = ''; el.replaceWith(box); }, 1200);
+    else el.textContent = '';
+    // 本物と同じく、受け付けられたらページが自分で画面に足す(ソケットには返ってこない・2026-12-23 本物のページの JS で確認)
+    const q = new URLSearchParams({ aid: '1988', room_id: '${chatRoom}', content: text });
+    const url = 'https://webcast.tiktok.com/webcast/room/' + (text.includes('べつの口') ? 'chat_v2' : 'chat') + '/?' + q;
+    const show = (j) => {
+      if (j.status_code !== 0) return;
+      const row = document.createElement('div');
+      row.dataset.e2e = 'chat-message';
+      row.innerHTML = '<div><div data-e2e="message-owner-name">わたし</div><div></div></div>';
+      row.firstChild.lastChild.textContent = text;
+      document.getElementById('chat').append(row);
+    };
+    if (window.__sent.length % 2) {
+      const x = new XMLHttpRequest();
+      x.open('POST', url);
+      x.onload = () => show(JSON.parse(x.responseText));
+      x.send();
+    } else fetch(url, { method: 'POST' }).then((res) => res.json()).then(show);
   });
   ${socket ? `fetch('https://webcast.tiktok.com/webcast/gift/list/?aid=1988&room_id=${room}&X-Bogus=x', { credentials: 'include' })
     .then((r) => r.json())
@@ -234,6 +255,10 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await context.route('https://webcast.tiktok.com/**', (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === '/webcast/gift/list/') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.tiktok.com', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(GIFT_LIST) });
+    if (/^\/webcast\/room\/chat(?:_v2)?\/$/.test(u.pathname)) {
+      const refused = String(u.searchParams.get('content')).includes('ことわられる');
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(refused ? { status_code: 4003, data: { message: 'x' } } : { status_code: 0, data: {} }) });
+    }
     return route.fulfill({ status: 404, body: '' });
   });
   await context.route('https://www.tiktok.com/**', async (route) => {
@@ -253,7 +278,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
       });
     }
     if (u.pathname.startsWith('/api-live/')) return route.fulfill({ status: 404, body: '' });
-    if (u.pathname.startsWith(`/@${MOVED}/`)) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageHtml(true, ROOM, '&moved=1') });
+    if (u.pathname.startsWith(`/@${MOVED}/`)) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageHtml(true, ROOM, '&moved=1', MOVED_ROOM) });
     const signedIn = u.pathname.startsWith(`/@${UNIQUE}/`);
     return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageHtml(signedIn, signedIn ? ROOM : OTHER_ROOM) });
   });
@@ -355,6 +380,23 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   const res = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんにちは TikTok' }), KEY);
   expect(res).toMatchObject({ ok: true });
   expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは TikTok']);
+  // 送った自分のコメントはソケットに返ってこないが、1件だけ記録に入る。断られた送信は入れない
+  const send = (/** @type {string} */ text) => ext.evaluate((a) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: a.key, text: a.text }), { key: KEY, text });
+  expect(await send('もう1回')).toMatchObject({ ok: true });
+  expect(await send('ことわられる')).toMatchObject({ ok: true });
+  // TikTok が送信の住所を変えて応答を写せなくなっても、画面に出たのを見て足す
+  expect(await send('べつの口')).toMatchObject({ ok: true });
+  await page.waitForTimeout(3500);
+  const own = async () => (await readRows(sw)).filter((x) => x.includes('tt:99'));
+  await expect.poll(own, { timeout: 10_000 }).toEqual(['text:tt:99:わたし:こんにちは TikTok:0::face', 'text:tt:99:わたし:べつの口:0::face', 'text:tt:99:わたし:もう1回:0::face']);
+  // 公式の欄が1.2秒おくれて作り直されても「残っています」と言わない。そのあいだに同じ文をもう一度頼んでも1回しか押さず、記録も1件
+  const slow = await ext.evaluate(async (key) => {
+    const again = () => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'おそい' });
+    return Promise.all([again(), new Promise((r) => { setTimeout(() => r(again()), 600); })]);
+  }, KEY);
+  expect(slow).toMatchObject([{ ok: true }, { ok: true }]);
+  expect((await page.evaluate(() => /** @type {any} */ (window).__sent)).filter((/** @type {string} */ t) => t === 'おそい')).toHaveLength(1);
+  await expect.poll(async () => (await own()).filter((x) => x.includes(':おそい:')).length, { timeout: 10_000 }).toBe(1);
 
   // ニコ生版の画面に TikTok のコメント・配信・ギフトが出る・言葉は TikTok の言葉
   await page.bringToFront();
@@ -404,4 +446,14 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await captureSupportEvidence(ext, 'tiktok');
   // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
   await expectVenueBasics(page, expect, { label: 'tiktok', minSeats: 1 });
+  // 会場の「ここから発言」から送った自分のコメントが、記録と会場の件数に入る(2026-12-23 りんく)
+  await page.locator('.nlsb-speech-panel .nlsb-roster-close').click();
+  const records = async () => Number((await readVenueState(page)).strip?.stats.records.replace(/\D/g, ''));
+  const before = await records();
+  await page.locator('.nlsb-compose-input').fill('会場から送った');
+  await page.locator('.nlsb-compose-send').click();
+  await expect.poll(readMoved, { timeout: 10_000 }).toContain('text:tt:99:わたし:会場から送った:0::face');
+  await expect.poll(records, { timeout: 30_000 }).toBe(before + 1);
+  // 計器は2秒ごとにまとめて書く
+  await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 1, ownAdded: 1, ownNoViewer: 0 });
 });

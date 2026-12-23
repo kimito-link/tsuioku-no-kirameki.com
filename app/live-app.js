@@ -21,16 +21,16 @@ if (directComments) {
   const sound = createPhoneSoundPlayer({ isOn: () => Boolean(directComments.voice?.isOn()) });
   mountWideLayout();
   const page = /** @type {HTMLElement} */ (document.querySelector('.wrap'));
-  const air = page.appendChild(document.createElement('div'));
-  air.className = 'air';
+  const topics = page.appendChild(document.createElement('div'));
+  topics.className = 'topics';
   const text = (/** @type {string} */ sel) => page.querySelector(`.is-pinned ${sel}`)?.textContent || '—';
   venue.setInfo({
     onClose: () => { location.href = '/phone?change=1'; },
     giftSound: (tier) => void sound.play(effectSoundKindForGiftTier(tier)),
     numbers: {
       el: page,
-      air,
-      summary: () => [['コメント', text('[data-motion="comment"]')], ['同接', text('.now b')], ['', air.querySelector('.nlsb-atm__temp')?.textContent || '']]
+      topics,
+      summary: () => [['コメント', text('[data-motion="comment"]')], ['同接', text('.now b')], ['来場', text('.stats > span b')]]
     }
   });
   watchPinnedLive((live, capturedAt) => {

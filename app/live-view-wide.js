@@ -46,7 +46,7 @@ const STYLE = `
   html #lvWebVenue .v-pick .p-text{font-size:20px;line-height:28px}
   html #lvWebVenue .v-bubble{max-width:280px;font-size:14px}
   html #lvWebVenue .v-title{font-size:17px}
-  html #lvWebVenue .v-close{width:48px;height:48px;border-radius:24px}
+  html #lvWebVenue .v-close{height:48px}
 }
 html.${SIDE_BY_SIDE_CLASS}{--lv-num-w:100vw;--lv-num-h:40dvh}
 html.${SIDE_BY_SIDE_CLASS} body{position:fixed;inset:auto 0 0 auto;width:var(--lv-num-w);min-width:0;max-width:none;height:var(--lv-num-h);max-height:none;margin:0}
