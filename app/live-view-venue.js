@@ -434,7 +434,7 @@ export function createPhoneVenue() {
     return capacity;
   }
 
-  /** 名前と顔が前と同じなら使い回す。あとから本名や顔が届いた人は、作り直す。 @param {HTMLElement|undefined} node @param {string} name @param {string} avatar */
+  /** 名前と顔が前と同じなら、その札か席。違えば無し。 @param {HTMLElement|undefined} node @param {string} name @param {string} avatar */
   const sameFace = (node, name, avatar) => (node && faceOf.get(node) === `${name}|${avatar}` ? node : undefined);
 
   /** @param {{ key: string, name: string, userId: string, avatarUrl: string }} seat */
@@ -442,10 +442,18 @@ export function createPhoneVenue() {
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'v-seat';
+    node.append(document.createElement('img'), textEl('span', 's-name', ''), textEl('span', 's-sub', ''));
+    paintSeatFace(node, seat);
+    return node;
+  }
+
+  /** 席の名前と顔。あとから本名や顔が届いたら、出ている吹き出しは残して、名前と顔だけ替える。 @param {HTMLElement} node @param {{ key: string, name: string, userId: string, avatarUrl: string }} seat */
+  function paintSeatFace(node, seat) {
+    if (sameFace(node, seat.name, seat.avatarUrl)) return;
     faceOf.set(node, `${seat.name}|${seat.avatarUrl}`);
     whoOf.set(node, { key: seat.key, uid: seat.userId, name: seat.name, avatar: seat.avatarUrl });
-    node.append(createFace(seat.avatarUrl, seat), textEl('span', 's-name', seat.name || '名無し'), textEl('span', 's-sub', ''));
-    return node;
+    /** @type {HTMLElement} */ (node.querySelector('img')).replaceWith(createFace(seat.avatarUrl, seat));
+    /** @type {HTMLElement} */ (node.querySelector('.s-name')).textContent = seat.name || '名無し';
   }
 
   /** 席の下の数(ギフトをした人は pt、していない人はコメント数)。届くたびに書き換える。 */
@@ -474,7 +482,8 @@ export function createPhoneVenue() {
       return;
     }
     const nodes = seats.map((seat) => {
-      const node = sameFace(old.get(seat.key), seat.name, seat.avatarUrl) || createSeat(seat);
+      const node = old.get(seat.key) || createSeat(seat);
+      paintSeatFace(node, seat);
       seatByKey.set(seat.key, node);
       return node;
     });

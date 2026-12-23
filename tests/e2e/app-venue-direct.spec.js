@@ -12,7 +12,7 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 
 /**
  * @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how]
- * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)
+ * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean, rename?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)・rename = 5人だけが話し、2回目に届く分から名前が変わる
  */
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
@@ -23,7 +23,7 @@ async function openApp(page, how = 'paste', live = {}) {
     ws.onMessage(() => {});
     ws.send(JSON.stringify({ type: 'messageServer', data: { viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/a' } }));
   });
-  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false }) => {
+  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false, rename = false }) => {
     const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
     const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
     const vi = (f, v) => [...ev(f << 3), ...ev(v)];
@@ -48,7 +48,7 @@ async function openApp(page, how = 'paste', live = {}) {
         const now = Date.now();
         if (url.includes('/segment/')) {
           const sentAt = past ? now - 60000 : now; // 少し前の分は、開くより前の時刻で届く
-          const rows = Array.from({ length: 10 }, () => { no += 1; return chat(no, 9000001 + (no % 30), `人${no % 30}`, `こんにちは${no}`, sentAt); });
+          const rows = Array.from({ length: 10 }, () => { no += 1; const who = no % (rename ? 5 : 30); return chat(no, 9000001 + who, `${rename && no > 10 ? '本名' : '人'}${who}`, `こんにちは${no}`, sentAt); });
           return { status: 200, data: b64([...rows.flat(), ...gift(`G${no}`, sentAt)]) };
         }
         // 本物と同じ形: at=now は next だけ・過ぎた時刻はすぐ返る・これからの時刻は区切りまで待つ。
@@ -233,6 +233,13 @@ test('読み上げの1件目から、読んでいるコメントが PICK UP に�
   await openApp(page, 'paste', { voice: true });
   const spoken = await (await page.waitForFunction(() => window.spoken)).jsonValue();
   await expect(page.locator('#lvWebVenue .p-text')).toHaveText(spoken, { timeout: 2000 });
+});
+
+test('あとから名前が変わって届いても、席はそのままで名前だけ替わる(出ている吹き出しが消えない)', async ({ page }) => {
+  await openApp(page, 'paste', { rename: true });
+  const seat = page.locator('#lvWebVenue .v-seat', { hasText: '人1' });
+  await seat.evaluate((node) => { node.id = 'sameSeat'; });
+  await expect(page.locator('#sameSeat .s-name')).toHaveText('本名1');
 });
 
 test('終わった番組でもコメント数が出て、放送中の一覧へ行ける', async ({ page }) => {
