@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1742 件
+## ⚠️ 役割コメントが無いソース 20 / 1743 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,8 +61,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (3)
+- 📁 **.cross-review/** (4)
   - `20261223-31c4a3d2.json`
+  - `20261223-36c47bc7.json`
   - `20261223-af16c3ab.json`
   - `20261223-e3a35c1c.json`
 - 📁 **.pending-changelog/** (1)
@@ -1337,7 +1338,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3708)
+- 📁 **src/** (3710)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1825,7 +1826,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3237)
+  - 📁 **lib/** (3239)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4038,6 +4039,8 @@
     - `popupCelebrationGate.test.js`
     - `popupCloakRevealTiming.js` — 幕(cloak)をいつ外してよいかを決める純関数(v0.1.1315)。
     - `popupCloakRevealTiming.test.js`
+    - `popupCommentStoreRead.js` — 【層】L0 判定層(I/O は readLocal・readDbAll・getMany の注入だけ)
+    - `popupCommentStoreRead.test.js`
     - `popupConcurrentEstimateGate.js` — ポップアップ「推定同時接続」カードでローディングを解除するかどうか。
     - `popupConcurrentEstimateGate.test.js`
     - `popupContextBarModel.js` — popup 上部の接続コンテキスト表示・復旧バー表示・stat 表面状態の純粋ロジック。
