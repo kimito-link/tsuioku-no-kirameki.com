@@ -3342,8 +3342,8 @@ export function mountVenueBarButton(options = {}) {
   let _speechTailPushAt = 0; // v0.1.2212: テールが onChanged で直接届いた時刻(0=まだ・venueSpeechPollGate.js)
   let speechGeneration = 0;
   let speechLiveId = '';
-  /** @type {{ seenKeys: Set<string>|null, primed: boolean, hiNo: number }} */
-  let speechState = { seenKeys: null, primed: false, hiNo: 0 };
+  /** @type {{ seenKeys: Set<string>|null, primed: boolean, hiNo: number, primedAt?: number, openNo?: number }} */
+  let speechState = { seenKeys: null, primed: false, hiNo: 0, primedAt: 0, openNo: 0 };
   // Kick / Twitch で覚えた絵文字。記録の本文は名前のままなので、吹き出しはここで画像に戻す。
   /** @type {Record<string, Record<string, string>>} */
   const venueEmoteByKey = {};
@@ -5201,7 +5201,7 @@ export function mountVenueBarButton(options = {}) {
   const resetSpeechTracking = (nextLiveId = '') => {
     speechGeneration += 1; _speechTailPushAt = 0; // v0.1.2212: 前の配信の「テールが届いた」を持ち越さない
     speechLiveId = nextLiveId;
-    speechState = { seenKeys: null, primed: false, hiNo: 0 };
+    speechState = { seenKeys: null, primed: false, hiNo: 0, primedAt: 0, openNo: 0 };
     hiddenSpeechBuf.clear();
     speechStreaks.clear();
     // 前状態保持(lastGood)も破棄: 配信切替/閉じる時は前配信の参加者を持ち越さない(INV-3)。
@@ -6801,8 +6801,8 @@ export function mountVenueBarButton(options = {}) {
     const speechReceivedAt = Date.now();
     recentRows60s.note(rows, speechReceivedAt);
     const primeBurst = !(speechState && speechState.primed === true);
-    const result = pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, emoteDict: venueEmoteDict });
-    speechState = { seenKeys: result.seenKeys, primed: result.primed, hiNo: Number(result.hiNo) || 0 };
+    const result = pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, now: rosterDriven && !options.statPlatform ? speechReceivedAt : 0, emoteDict: venueEmoteDict });
+    speechState = { seenKeys: result.seenKeys, primed: result.primed, hiNo: Number(result.hiNo) || 0, primedAt: result.primedAt, openNo: result.openNo };
     const pageHidden = isPageHidden();
     if (!open || tucked || pageHidden) {
       voicePlayer.diag.venueGate = resolveVenueSpeechPaintSkip({

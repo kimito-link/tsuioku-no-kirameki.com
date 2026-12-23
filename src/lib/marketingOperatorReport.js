@@ -10,6 +10,7 @@ import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
+import { isEventRecordKind } from './commentRecordBreakdown.js';
 import { indexPastUsers } from './commenterHistoricalAnalytics.js';
 import { judgeNewVsRepeatBasis } from './newVsRepeatBasis.js';
 import {
@@ -581,6 +582,27 @@ function commenterFollowerLabel(p, cache, platformId) {
   return '';
 }
 
+/**
+ * 贈ってくれた応援(Bits・サブスク・スーパーチャットなど)の行か。
+ * 連続視聴の記念・ポイント交換・フォロー・レイドなどの知らせは、発言に数えないだけで贈り物ではない。
+ * @param {any} c
+ */
+function isGiftRow(c) {
+  return isMarketingSupportRow(c) && !isEventRecordKind(c.ytKind);
+}
+
+/** 視聴者を連れて来てくれた人の行(Twitch のレイド・Kick のホスト)か。 @param {any} c */
+function isRaidRow(c) {
+  return c?.ytKind === 'tw_raid' || c?.ytKind === 'kk_host';
+}
+
+/** 「レイド 12人」。何回か来てくれたときは一番多い回。 @param {any[]} rows */
+function raidLabel(rows) {
+  const word = rows[0]?.ytKind === 'kk_host' ? 'ホスト' : 'レイド';
+  const viewers = Math.max(0, ...rows.map((r) => Math.floor(Number(r.ytAmount)) || 0));
+  return viewers > 0 ? `${word} ${viewers.toLocaleString('ja-JP')}人` : word;
+}
+
 export function buildOperatorReportModel(input) {
   const liveId = String(input?.liveId || '').trim();
   const platformId = inferOperatorPlatform({ platformId: input?.platformId, comments: input?.comments, liveId }) || 'niconico';
@@ -599,12 +621,12 @@ export function buildOperatorReportModel(input) {
     return true;
   });
   const speech = speechCommentsForMarketing(comments);
-  const support = comments.filter((c) => isMarketingSupportRow(c));
+  const support = comments.filter((c) => isGiftRow(c));
   const past = Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : [];
   const basis = judgeNewVsRepeatBasis(past.length);
   const pastIndex = basis.ok ? indexPastUsers(/** @type {any} */ (past), liveId) : new Map();
 
-  /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[] }>} */
+  /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[], raidRows: any[] }>} */
   const people = new Map();
   let incomparable = 0;
   for (const c of comments) {
@@ -625,11 +647,13 @@ export function buildOperatorReportModel(input) {
         pastBroadcasts: pastRow ? pastRow.broadcastIds.size : 0,
         pastComments: pastRow ? pastRow.totalComments : 0,
         giftRows: [],
+        raidRows: [],
       };
       people.set(uid, row);
     }
     row.comments.push(c);
-    if (isMarketingSupportRow(c)) row.giftRows.push(c);
+    if (isGiftRow(c)) row.giftRows.push(c);
+    else if (isRaidRow(c)) row.raidRows.push(c);
     if (nameOf(c) && !row.name) row.name = nameOf(c);
     if (!row.avatarUrl) row.avatarUrl = liveIconUrlForComment(c, input?.liveIcons, platformId);
     if (c?.login && !row.login) row.login = String(c.login).trim();
@@ -663,10 +687,10 @@ export function buildOperatorReportModel(input) {
 
   /** @type {any[]} */
   const giftPeople = [...people.values()]
-    .filter((p) => p.giftRows.length)
+    .filter((p) => p.giftRows.length || p.raidRows.length)
     .map((p) => ({
       ...p,
-      giftLabel: summarizeGiftRows(p.giftRows, giftWord, view),
+      giftLabel: p.giftRows.length ? summarizeGiftRows(p.giftRows, giftWord, view) : raidLabel(p.raidRows),
     }))
     .sort((a, b) => giftSortKey(b.giftRows, view) - giftSortKey(a.giftRows, view));
 
@@ -694,7 +718,7 @@ export function buildOperatorReportModel(input) {
     }
   } else {
     for (const p of giftPeople.slice(0, 8)) {
-      const last = p.giftRows.concat(p.comments).sort((a, b) => capturedAtOf(b) - capturedAtOf(a))[0];
+      const last = p.giftRows.concat(p.raidRows, p.comments).sort((a, b) => capturedAtOf(b) - capturedAtOf(a))[0];
       thanksItems.push({
         kind: 'gift',
         name: p.name,
