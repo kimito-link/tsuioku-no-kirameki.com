@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "d7e66ce672526b0dccb4a65bd51b6194e9ab38a7",
+  "base": "69f3a77685d546873aa80eb09ae1e2db69f591a1",
+  "at": "2026-12-23T12:46:45+00:00",
+  "fixedBy": "claude",
+  "what": "開く前のコメントを見分ける決まりを commentBeforeOpen.js 1か所にし、会場・コメビュ・スマホの声が同じ決まりを使う",
+  "why": "入口ごとに別々に書いてあり、スマホの声だけ、ON にしたあとで届いた過去のコメントを読んでいた",
+  "focus": "会場とコメビュの答えが変わっていないか。スマホで本当の新着を落とさないか(時計のずれ・一度に30件超)",
+  "files": [
+    ".pending-changelog/voice-before-open-one.md",
+    "app/live-view-native-voice.js",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/commentBeforeOpen.js",
+    "src/lib/commentBeforeOpen.test.js",
+    "src/lib/commentTimelineMirror.js",
+    "src/lib/phoneVoice.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/venuePickupRing.js",
+    "src/lib/venueSpeech.js",
+    "src/lib/youtube/ytVoiceQueue.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
