@@ -72,16 +72,10 @@ export function createInfluenceMarks(deps = {}) {
   const listeners = new Set();
   let watching = false;
 
-  // 人数は1人ずつ届くので、続けて届いた分は1回の描き直しにまとめる(会場・横の欄の他の数字の描き替えを遅らせない)
-  let notifyTimer = 0;
   const notify = () => {
-    if (notifyTimer) return;
-    notifyTimer = setTimeout(() => {
-      notifyTimer = 0;
-      for (const fn of listeners) {
-        try { fn(); } catch { /* 画面が無い */ }
-      }
-    }, 300);
+    for (const fn of listeners) {
+      try { fn(); } catch { /* 画面が無い */ }
+    }
   };
 
   const streamerSample = () => followerSampleForDisplay(storedSamples) || followerSampleForDisplay(pageSamples);

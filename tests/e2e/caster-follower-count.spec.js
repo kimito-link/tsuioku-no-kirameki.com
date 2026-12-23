@@ -2,6 +2,7 @@
 //   2026-12-24 りんく「youtube の登録数はサムネ横にでてなくない？」= 箱にだけ 63.9万人 が出て、顔の横は空だった。
 //   真因: 顔の横はニコ生の人数の置き場(nls_follower_samples_<lv>)だけを読み、YouTube などのまとめ(followerSamples)を見ていなかった。
 import { test as base, chromium, expect } from '@playwright/test';
+import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -63,7 +64,7 @@ const test = base.extend({
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      headless: false,
+      ...browserWindow(),
       args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     });
     try {

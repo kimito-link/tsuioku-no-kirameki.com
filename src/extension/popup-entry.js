@@ -2,6 +2,7 @@
 // popup-entry.js — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
 import { copyPersonIdentityFields, isForeignPseudoUid } from '../lib/influentialViewer.js';
+import { isConfirmedNicoTimeshift } from '../lib/niconico/nicoTimeshift.js';
 import { createShortLivedMemo } from '../lib/shortLivedMemo.js';
 import { replayClassAnimation } from '../lib/replayClassAnimation.js';
 import { createElementValuesMemo } from '../lib/elementValuesMemo.js';
@@ -10247,8 +10248,11 @@ function influenceMarkOfEntry(entry) {
 
 // 動画の席・返信者の名前の横にも同じ札(人数の控えはこの画面が持つ)
 setVideoInfluenceOf(influenceMarkOfEntry);
-// ニコニコの顔で、人数をまだ一度も取りに行っていない人はここで読む(他サービスは各ページが読む)
+// タイムシフト(終わった番組)の顔は記録の経路を通らず、誰も人数を聞かない。ここで読む。
+// 配信中はページ側が聞くので、ここからは聞かない(ニコニコへの問い合わせを増やさない)
 influenceMarks().readUnreadWith((keys) => {
+  const snap = watchMetaCache.snapshot;
+  if (!isConfirmedNicoTimeshift(snap, String(snap?.liveId || ''))) return;
   const uid = keys.find((key) => key.startsWith('nico:'))?.slice(5) || '';
   if (uid) readMissingRankInfluence([{ userKey: uid }]);
 });
