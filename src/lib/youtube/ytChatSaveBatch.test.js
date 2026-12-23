@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createYtChatSaveBatches } from './ytChatSaveBatch.js';
+import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from './ytChatSaveBatch.js';
 
 /** 保存の列の代わり。run() するまで順番が来ない。 */
 function heldQueue() {
@@ -81,5 +81,70 @@ describe('createYtChatSaveBatches', () => {
     b.add('a', first, q.save);
     b.add('a', [2], q.save);
     expect(first).toEqual([1]);
+  });
+});
+
+describe('createChatSaveLanes', () => {
+  /** 1つずつ動かす保存の列の代わり。 */
+  function oneByOne() {
+    let chain = Promise.resolve();
+    return (/** @type {() => Promise<any>} */ job) => {
+      const next = chain.then(job);
+      chain = next.catch(() => {});
+      return next;
+    };
+  }
+  const step = (/** @type {string[]} */ log, /** @type {string} */ name) => () =>
+    new Promise((r) => setTimeout(() => { log.push(name); r(name); }, 5));
+
+  it('過去の分が先に届いていても、待っている今のコメントを先に保存する', async () => {
+    const log = /** @type {string[]} */ ([]);
+    const lanes = createChatSaveLanes(oneByOne(), { pollMs: 1 });
+    const jobs = [lanes.live(step(log, '今1')), lanes.past(step(log, '過去1')), lanes.past(step(log, '過去2')), lanes.live(step(log, '今2')), lanes.live(step(log, '今3'))];
+    await Promise.all(jobs);
+    expect(log).toEqual(['今1', '今2', '今3', '過去1', '過去2']);
+  });
+
+  it('今のコメントが途切れなくても、上限まで待ったら過去の分が入る', async () => {
+    const log = /** @type {string[]} */ ([]);
+    const lanes = createChatSaveLanes(oneByOne(), { pollMs: 1, maxWaitMs: 20 });
+    const live = Array.from({ length: 30 }, (_, i) => lanes.live(step(log, `今${i}`)));
+    await lanes.past(step(log, '過去'));
+    expect(log.length).toBeLessThanOrEqual(31);
+    await Promise.all(live);
+    expect(log).toContain('過去');
+  });
+
+  it('削除の印はすぐ付け、保存待ちの過去の分があれば入った後にもう一度付ける', async () => {
+    const log = /** @type {string[]} */ ([]);
+    const lanes = createChatSaveLanes(oneByOne(), { pollMs: 1 });
+    await lanes.remove(step(log, '削除'));
+    expect(log).toEqual(['削除']);
+    const busy = lanes.live(step(log, '今'));
+    void lanes.past(step(log, '過去'));
+    await lanes.remove(step(log, '削除'));
+    await busy;
+    await lanes.past(async () => {});
+    expect(log).toEqual(['削除', '今', '削除', '過去', '削除']);
+  });
+
+  it('過去の1束が失敗しても、次の束は保存する', async () => {
+    const lanes = createChatSaveLanes(oneByOne(), { pollMs: 1 });
+    await expect(lanes.past(async () => { throw new Error('x'); })).rejects.toThrow('x');
+    await expect(lanes.past(async () => 'ok')).resolves.toBe('ok');
+  });
+});
+
+describe('splitPastChatItems / mergeChatSaveResults', () => {
+  it('さかのぼって読んだ行だけを過去の分に分ける', () => {
+    expect(splitPastChatItems([{ id: 1 }, { id: 2, skipVoice: true }, { id: 3, skipVoice: false }])).toEqual({
+      live: [{ id: 1 }, { id: 3, skipVoice: false }],
+      past: [{ id: 2, skipVoice: true }]
+    });
+  });
+
+  it('増えた数は足し、総数は大きいほうを返す', () => {
+    expect(mergeChatSaveResults([{ ok: true, addedCount: 2, totalCount: 10 }, { ok: true, addedCount: 3, totalCount: 13 }]))
+      .toEqual({ ok: true, addedCount: 5, totalCount: 13 });
   });
 });

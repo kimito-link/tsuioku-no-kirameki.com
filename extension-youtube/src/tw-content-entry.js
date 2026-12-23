@@ -44,6 +44,7 @@ import {
 import { fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
 import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler, shouldReconnectSilentSocket } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
@@ -122,11 +123,12 @@ const diag = {
   updatedAt: 0,
 };
 
-function safeSendMessage(msg) {
+function safeSendMessage(msg, done = () => {}) {
   try {
     if (!chrome?.runtime?.id) return;
     chrome.runtime.sendMessage(msg, () => {
       void chrome.runtime.lastError;
+      done();
     });
   } catch {
     /* 拡張が入れ替わった直後 */
@@ -360,11 +362,15 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
   /** @type {Set<string>} */
   const seen = new Set();
 
+  /** 過去の分のさかのぼりは、送った行が保存されてから次のページへ進む(saveAck.js) */
+  const saveAck = createSaveAck();
+
   const flush = async () => {
     flushTimer = 0;
     if (stopped || !pending.length) return;
     const batch = pending;
     pending = [];
+    const saved = saveAck.take();
     const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconByLogin.has(l)))];
     if (need.length) {
       await Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]);
@@ -376,7 +382,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
     if (lateWanted.size > 5000) lateWanted.clear();
     diag.items += items.length;
     diag.emotes = emoteSaver.takeFrom(items);
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
+    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
     saveDiagSoon();
   };
 
@@ -486,7 +492,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
             return { ok: false, retryable: true, reason: 'network' };
           }
         },
-        onItems: (items) => {
+        onItems: async (items) => {
           if (stopped) return 0;
           let added = 0;
           for (const item of items) {
@@ -497,6 +503,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
           diag.historyPages += 1;
           diag.historyItems += added;
           saveDiagSoon();
+          if (added) await saveAck.wait();
           return added;
         },
       });

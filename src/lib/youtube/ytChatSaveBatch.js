@@ -51,3 +51,78 @@ export function createYtChatSaveBatches(max = YT_CHAT_SAVE_BATCH_MAX) {
     }
   };
 }
+
+/** 過去の分が待つ上限。今のコメントが途切れない配信でも、これだけ待ったら1束だけ入れる。 */
+export const PAST_SAVE_MAX_WAIT_MS = 10_000;
+
+/**
+ * 今のコメントと過去の分(開いたときにさかのぼって読んだ行・skipVoice)の並ばせ方。
+ * 過去の分は1束ずつ、今のコメントの待ちが無いときに保存の列へ入る。配信を何本も開くと届く行の95%が
+ * 過去の分で、同じ列に並べると今のコメントの保存が何分も遅れていた(2026-12-24 PC 実測)。
+ * @param {(job: () => Promise<any>) => Promise<any>} serialize 保存の列
+ * @param {{ pollMs?: number, maxWaitMs?: number }} [opts]
+ */
+export function createChatSaveLanes(serialize, opts = {}) {
+  const pollMs = opts.pollMs ?? 50;
+  const maxWaitMs = opts.maxWaitMs ?? PAST_SAVE_MAX_WAIT_MS;
+  let liveWaiting = 0;
+  let pastWaiting = 0;
+  /** @type {Promise<unknown>} */
+  let pastChain = Promise.resolve();
+  const untilLiveClear = async () => {
+    const since = Date.now();
+    while (liveWaiting > 0 && Date.now() - since < maxWaitMs) await new Promise((r) => setTimeout(r, pollMs));
+  };
+  return {
+    /** 今のコメント。 @param {() => Promise<any>} job */
+    live(job) {
+      liveWaiting += 1;
+      return serialize(() => {
+        liveWaiting -= 1;
+        return job();
+      });
+    },
+    /** 過去の分。 @param {() => Promise<any>} job */
+    past(job) {
+      pastWaiting += 1;
+      const result = pastChain.then(untilLiveClear).then(() => serialize(job));
+      pastChain = result.catch(() => {}).then(() => { pastWaiting -= 1; });
+      return result;
+    },
+    /**
+     * 削除の印付け。すぐ付け、まだ保存していない過去の分があれば、それが入った後にもう一度付ける
+     * (先に印を付けても、後から入る行には付かないため)。
+     * @param {() => Promise<any>} job
+     */
+    remove(job) {
+      const now = serialize(job);
+      if (pastWaiting > 0) this.past(job).catch(() => {});
+      return now;
+    }
+  };
+}
+
+/**
+ * 1回に届いた行を、今のコメントと過去の分に分ける(順番はそのまま)。
+ * @param {any[]} items
+ * @returns {{ live: any[], past: any[] }}
+ */
+export function splitPastChatItems(items) {
+  /** @type {{ live: any[], past: any[] }} */
+  const out = { live: [], past: [] };
+  for (const item of Array.isArray(items) ? items : []) (item?.skipVoice === true ? out.past : out.live).push(item);
+  return out;
+}
+
+/**
+ * 分けて保存した結果を、送り主への1つの返事にする。
+ * @param {any[]} parts
+ */
+export function mergeChatSaveResults(parts) {
+  return parts.reduce((a, b) => ({
+    ...a,
+    ...b,
+    addedCount: (Number(a.addedCount) || 0) + (Number(b.addedCount) || 0),
+    totalCount: Math.max(Number(a.totalCount) || 0, Number(b.totalCount) || 0)
+  }));
+}

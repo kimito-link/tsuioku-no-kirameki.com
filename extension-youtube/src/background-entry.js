@@ -26,7 +26,7 @@ import {
   ytVoiceLruTakeWrites,
 } from '../../src/lib/youtube/ytVoiceAssignLru.js';
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
-import { createYtChatSaveBatches } from '../../src/lib/youtube/ytChatSaveBatch.js';
+import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
@@ -411,6 +411,7 @@ function scheduleVoiceAssignFlush() {
 /** 並列メッセージによる storage / IndexedDB 競合を防ぐ直列化キュー */
 let storageJobChain = Promise.resolve();
 const ytChatSaveBatches = createYtChatSaveBatches();
+const chatSaveLanes = createChatSaveLanes(runSerialized);
 
 /**
  * 会場からの記録の読み出しは1つずつ。同時に走ると、保存の書き込みがその全部の順番待ちになる。
@@ -2022,7 +2023,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const channelIds = Array.isArray(p.channelIds) ? p.channelIds.map(String).filter((c) => /^UC[\w-]{22}$/.test(c)).slice(0, 50) : [];
     const tabId = sender?.tab?.id;
     ytChatSaveBatches.seal();
-    runSerialized(async () => {
+    chatSaveLanes.remove(async () => {
       if (!vid || (!ids.length && !channelIds.length)) return 0;
       /** @type {string[]} */
       const hidden = [];
@@ -2085,7 +2086,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const chatFilterLabel = String(payload.chatFilterLabel || '').trim();
     // 列の順番を待っている同じ配信の束があれば、それに足して1回で保存する(ytChatSaveBatch.js)
     const batchKey = JSON.stringify([videoId, sender?.tab?.id ?? '', chatFilterLabel, payload.claimActive ?? true]);
-    ytChatSaveBatches.add(batchKey, Array.isArray(payload.items) ? payload.items : [], (take) => runSerialized(async () => {
+    /** @param {(job: () => Promise<any>) => Promise<any>} lane @returns {(take: () => any[]) => Promise<any>} */
+    const saveOn = (lane) => (take) => lane(async () => {
       const incoming = take();
 
       // 横の欄で記録を OFF にしている間は保存しない(会場へ先に届けた行はそのまま見える=「見るだけ」)。
@@ -2264,8 +2266,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         totalCount: idbResult.totalCount,
         videoId,
       };
-    }))
-      .then((res) => sendResponse(res))
+    });
+    const { live, past } = splitPastChatItems(payload.items);
+    const saves = [];
+    if (live.length || !past.length) saves.push(ytChatSaveBatches.add(batchKey, live, saveOn(chatSaveLanes.live)));
+    if (past.length) saves.push(ytChatSaveBatches.add(`past:${batchKey}`, past, saveOn(chatSaveLanes.past)));
+    Promise.all(saves)
+      .then((parts) => sendResponse(mergeChatSaveResults(parts)))
       .catch((err) => sendResponse({ ok: false, error: String(err) }));
     return true;
   }
