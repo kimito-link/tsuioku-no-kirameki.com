@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["8922HQ842P.com.kimito.link.tsuioku"],
+        "components": [
+          { "/": "/live", "comment": "ライブのランキング" },
+          { "/": "/live/*", "comment": "イベント・紅白・合計の個別ページ" }
+        ]
+      }
+    ]
+  }
+}
