@@ -19,6 +19,7 @@ import {
   formatStreamerTakeHomeDisplay,
   estimateNiconicoGiftSpendJpy,
   jpyPerCurrencyUnit,
+  yenSortValue,
   STREAMER_TAKE_HOME_PLATFORMS,
 } from './estimatedViewerSpend.js';
 import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
@@ -1110,6 +1111,7 @@ function summarizeGiftRows(rows, giftWord) {
 /**
  * お礼の欄の並べ順。お金は円のめやすに直して足す(ytPaidAmountJpyForSort と同じ物差し)。
  * 違う通貨の数をそのまま足すと ₩20,000(約2,000円)の人が ¥10,000 の人より上に来る。
+ * 円に直せない通貨(₫ の VND など)は 0(応援が届いた瞬間と同じ yenSortValue)。数のままだと ₫50,000(約300円)の人が上に来る。
  * @param {any[]} rows @param {any} view
  */
 function giftSortKey(rows, _view) {
@@ -1117,10 +1119,8 @@ function giftSortKey(rows, _view) {
   for (const r of rows) {
     const amt = Number(r.ytAmount);
     const cur = giftAmountUnitKey(r);
-    if (cur && Number.isFinite(amt) && amt > 0) {
-      const rate = jpyPerCurrencyUnit(cur);
-      n += rate == null ? amt : amt * rate;
-    } else n += 1;
+    if (cur && Number.isFinite(amt) && amt > 0) n += yenSortValue(amt, cur);
+    else n += 1;
   }
   return n;
 }
