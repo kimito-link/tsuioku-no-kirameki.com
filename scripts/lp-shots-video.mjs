@@ -5,10 +5,11 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { VID, routeDemoVideo } from './lib/demo-video-page.mjs';
+import { browserWindow } from './lib/browser-window.mjs';
 const ext = path.resolve('extension');
 const out = process.argv[2] || 'build/lp-shots';
 fs.mkdirSync(out, { recursive: true });
-const ctx = await chromium.launchPersistentContext('', { headless:false, viewport:{width:1280,height:900}, args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`] });
+const ctx = await chromium.launchPersistentContext('', { ...browserWindow(), viewport:{width:1280,height:900}, args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`] });
 await routeDemoVideo(ctx);
 let sw; for (let i=0;i<600 && !sw;i++){ sw = ctx.serviceWorkers().find((w)=>w.url().includes('/background')); if(!sw) await new Promise(r=>setTimeout(r,100)); }
 const page = await ctx.newPage();

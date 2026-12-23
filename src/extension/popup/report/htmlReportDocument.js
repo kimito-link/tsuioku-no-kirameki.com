@@ -104,6 +104,7 @@ import {
   upsertCommenterFollowEntry,
   COMMENTER_FOLLOW_FETCH_BATCH
 } from '../../../lib/commenterFollowCache.js';
+import { buildPriorFollowEntries, pickPriorFollowLiveKeys } from '../../../lib/priorFollowEntries.js';
 import { createProfileCacheClient } from '../../../lib/profileCacheOwner.js';
 import {
   normalizeFollowingListMap,
@@ -432,6 +433,22 @@ async function attachCommenterFollowingListToReport(
 }
 
 /**
+ * 前に見た配信の控えから、フォロー増減で比べる前の値を読む。読めなければ増減の章が出ないだけ。
+ * @param {string} liveId
+ * @param {(userId: string) => number} currentFetchedAt
+ */
+async function readPriorFollowEntries(liveId, currentFetchedAt) {
+  try {
+    const keys = pickPriorFollowLiveKeys(await chrome.storage.local.getKeys(), liveId);
+    if (!keys.length) return {};
+    const bag = /** @type {Record<string, unknown>} */ (await chrome.storage.local.get(keys));
+    return buildPriorFollowEntries(keys.map((k) => normalizeCommenterFollowLiveSnapshot(bag[k])), currentFetchedAt);
+  } catch {
+    return {};
+  }
+}
+
+/**
  * コメンターのフォロー/フォロワー横断キャッシュと配信別スナップショットを読み、
  * マーケ report の topUsers / allNumericCommenters へ後付けする。`commenterFollowDataset`
  * に全量行も載せ、JSON 埋め込み・全コメンター表の正本にする。
@@ -457,7 +474,6 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
       ? normalizeCommenterFollowLiveSnapshot(bag?.[commenterFollowLiveStorageKey(lid)])
       : null;
     if (liveSnapshot) report.commenterFollowDataset = liveSnapshot;
-    report.commenterFollowPriorEntries = followMap;
 
     const broadcasterUid = await resolveBroadcasterUserIdForReport(lid, report, deps);
     if (broadcasterUid) report.broadcasterUserId = broadcasterUid;
@@ -479,6 +495,11 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
 
     for (const u of report.allNumericCommenters || []) mergeUser(u);
     for (const u of report.topUsers || []) mergeUser(u);
+
+    report.commenterFollowPriorEntries = await readPriorFollowEntries(
+      lid,
+      (uid) => followMap[uid]?.fetchedAt ?? rowByUid.get(uid)?.followFetchedAt ?? 0
+    );
 
     await attachCommenterFollowingListToReport(report, lid, broadcasterUid, {
       skipNetworkFetch: cacheOnly

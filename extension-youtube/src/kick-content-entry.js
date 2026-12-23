@@ -43,6 +43,7 @@ import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClien
 import { followerSampleFromDom, followerSampleFromKickChannel, followerSampleFromKickEvent } from '../../src/lib/platform/followerCountSample.js';
 import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform/streamEmotes.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
@@ -141,14 +142,15 @@ const diag = {
   updatedAt: 0,
 };
 
-function safeSendMessage(/** @type {any} */ msg) {
+function safeSendMessage(/** @type {any} */ msg, done = () => {}) {
   try {
-    if (!chrome?.runtime?.id) return;
+    if (!chrome?.runtime?.id) return done();
     chrome.runtime.sendMessage(msg, () => {
       void chrome.runtime.lastError;
+      done();
     });
   } catch {
-    /* 拡張が入れ替わった直後 */
+    done(); // 拡張が入れ替わった直後
   }
 }
 
@@ -459,11 +461,15 @@ function startReader(slug, key, ids) {
   /** @type {Map<string, string>} チャットで見た人の slug → user id(サブスク等の通知は名前だけなので同じ人にそろえる) */
   const idBySlug = new Map();
 
+  /** 過去の分のさかのぼりは、送った行が保存されてから次のページへ進む(saveAck.js) */
+  const saveAck = createSaveAck();
+
   const flush = async () => {
     flushTimer = 0;
     if (stopped || !pending.length) return;
     const batch = pending;
     pending = [];
+    const saved = saveAck.take();
     const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
     for (const r of batch) {
       if (!r.login) continue;
@@ -477,7 +483,7 @@ function startReader(slug, key, ids) {
     if (lateWanted.size > 5000) lateWanted.clear();
     diag.items += items.length;
     diag.emotes = emoteSaver.takeFrom(items);
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
+    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
     saveDiagSoon();
   };
 
@@ -652,9 +658,10 @@ function startReader(slug, key, ids) {
             return { ok: false, retryable: true, reason: 'network' };
           }
         },
-        onItems: (events) => {
+        onItems: async (events) => {
           if (stopped) return 0;
-          const before = diag.items + pending.length;
+          const queued = pending.length;
+          const before = diag.items + queued;
           const startMs = Number(ids.startedAtMs) || 0;
           for (const f of events) {
             // 最後のページには配信開始より前(前の配信)のコメントも混ざる=この配信の記録に入れない
@@ -666,6 +673,7 @@ function startReader(slug, key, ids) {
           if (full) diag.historyPages += 1;
           diag.historyItems += added;
           saveDiagSoon();
+          if (pending.length > queued) await saveAck.wait();
           return added;
         },
       });

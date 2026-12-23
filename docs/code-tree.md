@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1755 件
+## ⚠️ 役割コメントが無いソース 19 / 1757 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -60,7 +60,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (41)
+- 📁 **.cross-review/** (45)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -72,12 +72,14 @@
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
   - `20261223-79dcc4d8.json`
+  - `20261223-7bf24566.json`
   - `20261223-7fdb5bda.json`
   - `20261223-8ce67f38.json`
   - `20261223-92c403f5.json`
   - `20261223-9f703aca.json`
   - `20261223-aeb66955.json`
   - `20261223-af16c3ab.json`
+  - `20261223-b33d7218.json`
   - `20261223-b84c0899.json`
   - `20261223-ba1d98b9.json`
   - `20261223-bb67296f.json`
@@ -98,9 +100,11 @@
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-86d000f7.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
+  - `20261224-eb5b72d3.json`
   - `20261224-f1a0e5c0.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1377,7 +1381,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3734)
+- 📁 **src/** (3738)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1414,7 +1418,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (267)
+  - 📁 **extension/** (268)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1633,6 +1637,7 @@
     - `venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
     - `venueMaximize.test.js`
     - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
+    - `venueMoveDrag.test.js`
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
@@ -1867,7 +1872,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3261)
+  - 📁 **lib/** (3264)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3163,6 +3168,8 @@
     - `externalLinksSectionHtml.test.js`
     - `faceImg.js` — 顔の img に何を出すかを1か所で決める(PICK UP の顔・応援の段の顔)。
     - `faceImg.test.js`
+    - `faceOnError.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `faceOnError.test.js`
     - `failOpenGuardCensus.test.js`
     - `fanLink.extra.test.js`
     - `fanLink.js` — 【層】L0 判定層(純粋関数)
@@ -3708,6 +3715,7 @@
     - `marketingChartsHtmlAsync.test.js`
     - `marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
     - `marketingCheers.test.js`
+    - `marketingCrossSupporterMask.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
     - `marketingEmotionColors.test.js`
@@ -5202,7 +5210,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (190)
+- 📁 **tests/** (192)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5216,7 +5224,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (172)
+  - 📁 **e2e/** (173)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5260,6 +5268,7 @@
     - `extension-interaction.spec.js`
     - `extension-recording.spec.js`
     - `face-flicker-gate.spec.js`
+    - `face-on-error.spec.js`
     - `fixtures.js` — e2e テスト共通の土台(拡張をロードした Chromium 起動・test/expect の再エクスポート)。
     - `gift-history-live-source.spec.js`
     - `gift-history-points-ranking.spec.js`
@@ -5395,8 +5404,9 @@
     - `youtube-video-board-2263.spec.js`
     - `youtube-video-reply-thread.spec.js`
     - `yt-gift-unconverted-currency.spec.js`
-  - 📁 **helpers/** (5)
+  - 📁 **helpers/** (6)
     - `countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
+    - `failInlineImg.js` — HTML に書いた onerror を、ブラウザと同じく文字列から関数にして動かす(happy-dom は実行しない)。
     - `laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
