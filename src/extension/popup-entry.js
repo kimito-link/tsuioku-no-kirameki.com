@@ -290,7 +290,6 @@ import {
   KEY_AUTOPATROL_ENABLED,
   KEY_AUTOPATROL_STATE,
   KEY_CONCURRENT_CALIBRATION_RING_V1,
-  KEY_COMMENTER_FOLLOW_CACHE,
   KEY_SUPPORT_CELEBRATION_STATE,
   KEY_TOP_SUPPORTERS_MIRROR,
   broadcasterProfileStorageKey,
@@ -420,8 +419,6 @@ import {
 } from '../lib/watchCelebrationOverlay.js';
 import { shouldMarkInitShadeDoneOnAnimationEnd } from '../lib/initShadeFailsafe.js';
 import {
-  normalizeCommenterFollowMap,
-  upsertCommenterFollowEntry,
   commenterFollowEntryFromProfile,
   collectNumericCommentersFromComments,
   COMMENTER_FOLLOW_FETCH_BATCH
@@ -798,6 +795,7 @@ import { createRefreshDutyGate } from '../lib/refreshDutyGate.js';
 import { createRefreshStageClock } from '../lib/refreshStageClock.js';
 import { createStoryDiagCountsPaceState, shouldReuseStoryDiagCounts } from '../lib/storyDiagCountsPace.js';
 import { createProfileCacheWritePacer } from '../lib/profileCacheWritePace.js';
+import { createProfileCacheClient, profileRowsChanged } from '../lib/profileCacheOwner.js';
 import { createLaneMirrorWriteGate } from '../lib/laneMirrorWriteGate.js';
 import { KEY_PREVIEW_RENDER_ACK, buildPreviewRenderAck } from '../lib/previewRenderAckKey.js';
 import { buildLaneMirrorSnapshot, laneMirrorCapFromBuckets, restoreLaneMirrorBuckets } from '../lib/laneMirror.js';
@@ -4993,7 +4991,7 @@ try { /** @type {any} */ (globalThis).__refreshStageDiag = _refreshStageClock.di
 const _profileCacheMemo = createStorageKeyMemo(KEY_USER_COMMENT_PROFILE_CACHE);
 // ★v0.1.1976: 大きい控え(2,000人超)は全体の書き込みを30秒に1回へ(src/lib/profileCacheWritePace.js)
 const _profileCacheWritePacer = createProfileCacheWritePacer({
-  flush: () => { if (popupUserCommentProfileMap) void storageSetSafe({ [KEY_USER_COMMENT_PROFILE_CACHE]: popupUserCommentProfileMap }); }
+  flush: () => { void sendProfileCacheChanges(); }
 });
 /** @type {any} */ (globalThis).__profileCacheWritePaceDiag = _profileCacheWritePacer.diag;
 const _calibrationRingMemo = createStorageKeyMemo(KEY_CONCURRENT_CALIBRATION_RING_V1);
@@ -5008,6 +5006,12 @@ try {
   }
 } catch {
   /* no-op: 記憶が働かなくても従来どおり毎回読むだけ(機能は失わない) */
+}
+
+/** 控えを書くのは裏方だけ(lib/profileCacheOwner.js)。ここからは、保存されている控えと違う人だけを送る。 */
+const _profileCacheClient = createProfileCacheClient({ sendMessage: (m) => chrome.runtime.sendMessage(m) });
+function sendProfileCacheChanges() {
+  return _profileCacheClient.add({ profiles: profileRowsChanged(popupUserCommentProfileMap, _profileCacheMemo.get()) });
 }
 
 /**
@@ -5081,7 +5085,7 @@ async function runDeferredUserCommentProfileHydrate(ctx) {
     const save = {};
     if (prof.commentsPatched && mainWriteAllowed) save[commentsKey] = prof.arr;
     if ((prof.cacheTouched || hydrated) && _profileCacheWritePacer.offer(Object.keys(popupUserCommentProfileMap || {}).length)) {
-      save[KEY_USER_COMMENT_PROFILE_CACHE] = popupUserCommentProfileMap;
+      void sendProfileCacheChanges();
     }
     if (Object.keys(save).length) {
       await storageSetSafe(save);
@@ -15828,7 +15832,7 @@ async function refresh() {
         save[key] = applied;
       }
       if (profAfterNormalize.cacheTouched && _profileCacheWritePacer.offer(Object.keys(popupUserCommentProfileMap || {}).length)) {
-        save[KEY_USER_COMMENT_PROFILE_CACHE] = popupUserCommentProfileMap;
+        void sendProfileCacheChanges();
       }
       if (Object.keys(save).length) {
         // v0.1.437: storage.set 多タブ stall で永久 pending → 全カード「—」固定再発の根治。
@@ -15902,7 +15906,7 @@ async function refresh() {
     // v0.1.509: チャンク移行済みでは main キーへ書き戻さない（バックアップ温存）。profile cache のみ更新。
     const saveStrip = commentsChunked ? {} : { [key]: arr };
     if (profAfterStrip.cacheTouched) {
-      saveStrip[KEY_USER_COMMENT_PROFILE_CACHE] = popupUserCommentProfileMap;
+      void sendProfileCacheChanges();
     }
     if (Object.keys(saveStrip).length) {
       await storageSetSafe(saveStrip);
@@ -15991,7 +15995,7 @@ async function refresh() {
     //   配信者カードは watchMetaCache.snapshot.broadcaster* で別途描画=情報は失われない。
     // v0.1.649 PR6: arr 参照・lv が前回 paint と一致なら displayEntries 構築を skip(参照等価メモ化)。
     let displayEntriesBase;
-    const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now()); // 後から届いた視聴スナップショット・自分の送信の控え(lib/displayEntriesMemo.js)
+    const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now(), _broadcasterUidTracker.current().uid); // 後から届いた視聴スナップショット・自分の送信の控え・配信者(lib/displayEntriesMemo.js)
     if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispKey)) {
       displayEntriesBase = /** @type {PopupCommentEntry[]} */ (_displayEntriesMemo.displayEntries);
     } else {
@@ -16574,7 +16578,7 @@ async function refresh() {
             profAfterIntercept.cacheTouched ||
             interceptCacheTouched
           ) {
-            saveIc[KEY_USER_COMMENT_PROFILE_CACHE] = popupUserCommentProfileMap;
+            void sendProfileCacheChanges();
           }
           if (Object.keys(saveIc).length) {
             // 0.1.28 (AC): storage write 直前にも世代チェック。
@@ -17499,16 +17503,6 @@ async function forceRefetchAllCommenterFollowProfiles(liveId, onStatus) {
     return { totalCommenters: 0, fetched: 0, errors: 0 };
   }
 
-  // 既存 follow キャッシュを読む。書き込みは差分 upsert で行うため、in-place 更新で OK。
-  /** @type {Record<string, any>} */
-  let followMap = {};
-  try {
-    const bag = await chrome.storage.local.get(KEY_COMMENTER_FOLLOW_CACHE);
-    followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]) || {};
-  } catch {
-    followMap = {};
-  }
-
   let fetched = 0;
   let errors = 0;
   // forceRefetch=true で全件を対象に、BATCH=8 ずつ + 各 uid 間 200ms。
@@ -17516,6 +17510,8 @@ async function forceRefetchAllCommenterFollowProfiles(liveId, onStatus) {
   // 8 ずつ手動でスライス。
   for (let i = 0; i < allUids.length; i += COMMENTER_FOLLOW_FETCH_BATCH) {
     const slice = allUids.slice(i, i + COMMENTER_FOLLOW_FETCH_BATCH);
+    /** @type {import('../lib/profileCacheOwner.js').FollowRow[]} */
+    const got = [];
     setStatus(
       `フォロー情報を取得中… ${Math.min(i + slice.length, allUids.length)} / ${allUids.length}`
     );
@@ -17545,18 +17541,15 @@ async function forceRefetchAllCommenterFollowProfiles(liveId, onStatus) {
         profile = null;
       }
       const entry = commenterFollowEntryFromProfile(profile, Date.now());
-      if (entry && upsertCommenterFollowEntry(followMap, uid, entry)) {
+      if (entry) {
+        got.push({ uid, entry });
         fetched += 1;
       }
       // 各 uid 間 200ms(BG LRU と sendMessage 連発の保護)。
       await new Promise((r) => setTimeout(r, 200));
     }
-    // バッチごとに storage flush(中断しても進捗が残る)。
-    try {
-      await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOW_CACHE]: followMap });
-    } catch {
-      /* best-effort */
-    }
+    // 8人ごとに裏方へ送る(中断しても進捗が残る)。
+    await _profileCacheClient.add({ follows: got });
   }
   setStatus(
     `完了: ${fetched} / ${allUids.length} 名取得${errors > 0 ? `(${errors} 名失敗)` : ''}`
@@ -19878,6 +19871,9 @@ async function initPopup() {
         }
         return;
       }
+      // 手元に残した控えを、すぐ書き戻さない
+      _profileCacheClient.reset();
+      popupUserCommentProfileMap = null;
       if (statusEl) {
         statusEl.textContent =
           '消しました。続けて「watch を再読み込み」を押すか、watch タブを F5 で更新してください。';

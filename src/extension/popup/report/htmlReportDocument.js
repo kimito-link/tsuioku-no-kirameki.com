@@ -100,6 +100,7 @@ import {
   COMMENTER_FOLLOW_FETCH_BATCH
 } from '../../../lib/commenterFollowCache.js';
 import { buildPriorFollowEntries, pickPriorFollowLiveKeys } from '../../../lib/priorFollowEntries.js';
+import { createProfileCacheClient } from '../../../lib/profileCacheOwner.js';
 import {
   normalizeFollowingListMap,
   pickFollowingListUidsToFetch,
@@ -256,7 +257,8 @@ async function backfillCommenterFollowProfilesForReport(report, followMap, deps)
   const toFetch = pickFollowUidsToFetch(stats, followMap, { limit: COMMENTER_FOLLOW_FETCH_BATCH });
   if (!toFetch.length) return false;
 
-  let touched = false;
+  /** @type {import('../../../lib/profileCacheOwner.js').FollowRow[]} */
+  const got = [];
   for (const uid of toFetch) {
     const resp = await new Promise((resolve) => {
       try {
@@ -277,15 +279,13 @@ async function backfillCommenterFollowProfilesForReport(report, followMap, deps)
       profile = null;
     }
     const entry = commenterFollowEntryFromProfile(profile, Date.now());
-    if (entry && upsertCommenterFollowEntry(followMap, uid, entry)) touched = true;
+    if (entry && upsertCommenterFollowEntry(followMap, uid, entry)) got.push({ uid, entry });
     if (toFetch.indexOf(uid) < toFetch.length - 1) {
       await new Promise((r) => setTimeout(r, 200));
     }
   }
-  if (touched) {
-    await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOW_CACHE]: followMap }).catch(() => {});
-  }
-  return touched;
+  if (got.length) await createProfileCacheClient({ sendMessage: (m) => chrome.runtime.sendMessage(m) }).add({ follows: got });
+  return got.length > 0;
 }
 
 /**

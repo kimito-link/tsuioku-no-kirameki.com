@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "b8228141d9a5b79b2744617d4b0d204ce1b6067e",
+  "base": "a5bb7d2fbdb588fc007c2e8ab7795933770dfeef",
+  "at": "2026-12-23T17:10:00+00:00",
+  "fixedBy": "claude",
+  "what": "コメビュの手元の控えを時刻の順にしてから絞る。ギフトの顔は新しい記録のものだけで置き換える。Kick で 429 に当たった人を10分間聞かない扱いにしない",
+  "why": "PR #1880 のレビュー(grok)が時間切れのあとに出した答えの指摘を、コードで確かめて直したため",
+  "focus": "控えを絞るときにいまのコメントが残るか、顔が古い画像に戻らないか、429 のあと聞きすぎないか",
+  "files": [
+    ".pending-changelog/comeview-ng-keeps-live.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/ytGiftToNico.js",
+    "src/extension/comeview-entry.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/comeviewPastPlace.test.js",
+    "src/lib/youtube/ytGiftToNico.test.js",
+    "tests/e2e/comeview-past-place.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "使用量の枠切れ(2026-12-24 4:58 JST ごろに戻る見込み)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "使用量の上限(2026-12-27 まで)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "費用が週の枠からか分かるまで、新しい依頼を止めている"
+    }
+  ],
+  "note": "この直しは、別の AI のレビューをまだ受けていない。直した3件の元の指摘は grok(grok-4.7-build)が 24cfe9d3b を読んで出したもの。4件目(giftUsersArchive.js の保管側の顔が古いまま)は見送り: この読み取りを使うのはレポート(htmlReportDocument.js)だけで、名前と顔が1つ前のものになるだけ。"
+}

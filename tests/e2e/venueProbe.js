@@ -125,3 +125,42 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
     return sw && readVenueRewritten(sw);
   }, { timeout: 10_000, message: `${label}: 文字の書き換わりの計器` }).toBe(0);
 }
+
+/** 会場から送る自分のコメント。本文は記録の中で見分けられる形にする。 */
+export const OWN_COMMENT = Object.freeze({ id: '70777', name: 'じぶんテスト', text: 'かいじょうから送った文' });
+
+/**
+ * 会場の「ここから発言」で送った自分のコメントが、公式の欄に届き、会場の吹き出しと帯の記録件数に1件だけ入るか(全サービス共通の計器)。
+ * 2026-12-23 りんく(TikTok の会場で「送信しても自分のがカウントされない」)。それまでの試験は裏の口(YT_SEND_COMMENT)に
+ * 直接頼み「公式の欄に届いた」で終わっていて、会場のボタンと、送ったあとの件数を見ていなかった。
+ * expectVenueBasics のあと(会場が開いた状態)で呼ぶ。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, sent: () => Promise<string[]>, echo: () => unknown, savedTexts: () => Promise<string[]> }} opts
+ *   sent=公式の欄から送られた本文 / echo=そのサービスのサーバーが自分のコメントを流す / savedTexts=記録に入った本文
+ */
+export async function expectOwnCommentCounted(page, expect, { label, sent, echo, savedTexts }) {
+  const { text } = OWN_COMMENT;
+  await page.bringToFront();
+  const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
+  // 帯の件数が落ち着いてから比べる(開く前の分があとから足されるため)
+  let before = -1;
+  await expect
+    .poll(async () => {
+      const now = recordsOf(await readVenueState(page));
+      const same = now > 0 && now === before;
+      before = now;
+      return same;
+    }, { timeout: 60_000, intervals: [4000], message: `${label}: 帯の記録件数が落ち着く` })
+    .toBe(true);
+  await page.locator('.nlsb-compose-input').fill(text);
+  await page.locator('.nlsb-compose-send').click({ timeout: 10_000 });
+  await expect.poll(sent, { timeout: 15_000, message: `${label}: 会場から送った文が公式の欄に届く` }).toContain(text);
+  await expect(page.locator('.nlsb-compose-status'), `${label}: 送れたと出る`).toHaveText('送信しました', { timeout: 10_000 });
+  await echo();
+  await expect
+    .poll(async () => (await readVenueState(page)).bubbles.some((/** @type {any} */ b) => b.text.includes(text)), { timeout: 15_000, message: `${label}: 自分のコメントが会場の吹き出しに出る` })
+    .toBe(true);
+  await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 40_000, message: `${label}: 自分のコメントが帯の記録件数に入る` }).toBe(before + 1);
+  expect((await savedTexts()).filter((t) => t === text), `${label}: 自分のコメントは1件だけ記録される`).toHaveLength(1);
+}

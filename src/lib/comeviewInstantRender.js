@@ -1,6 +1,6 @@
 // comeviewInstantRender.js — コメビュ別窓で行を即時描画する純ロジック(本文の切り詰め・行の隠し判定など)。
 import { comeviewUserKeyForRow } from './comeviewActions.js';
-import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isOldComment } from './commentBeforeOpen.js';
+import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isBackfilledComment, isOldComment } from './commentBeforeOpen.js';
 import { giftThrowIdentityKey } from './giftEventStore.js';
 import { buildSupportActivityTimeline } from './supportActivityTimeline.js';
 import { isYtGiftOnlyCommentRow, isPaidRowWithoutMessage, isPaidRowMessageOnGiftCard } from './youtube/ytGiftOnlyRow.js';
@@ -78,6 +78,37 @@ export function pickNewComeviewTimelineItems(timeline, renderedKeys) {
     fresh.push(item);
   }
   return fresh;
+}
+
+/**
+ * 新しく届いた行を、いま来た分と、さかのぼって読み足した過去分(skipVoice)に分ける。順番は変えない。
+ * @param {readonly import('./supportActivityTimeline.js').TimelineItem[]|unknown} items
+ * @returns {{ live: import('./supportActivityTimeline.js').TimelineItem[], past: import('./supportActivityTimeline.js').TimelineItem[] }}
+ */
+export function splitPastComeviewItems(items) {
+  const list = Array.isArray(items) ? items : [];
+  return { live: list.filter((item) => !isBackfilledComment(item)), past: list.filter(isBackfilledComment) };
+}
+
+/**
+ * 過去分の行を、いま並んでいる行のどこに入れるか。描いてもすぐ削る行(一覧が limit 件で埋まっていて、どの行より古い)は返さない。
+ * @param {readonly number[]} times いま並んでいる行の時刻(古い順)
+ * @param {readonly import('./supportActivityTimeline.js').TimelineItem[]} past 古い順
+ * @param {number} limit
+ * @returns {{ item: import('./supportActivityTimeline.js').TimelineItem, before: number }[]} before=この番号の行の前(times.length なら一番下)
+ */
+export function placePastComeviewItems(times, past, limit) {
+  /** @type {{ item: import('./supportActivityTimeline.js').TimelineItem, before: number }[]} */
+  const places = [];
+  let before = times.length;
+  for (let i = past.length - 1; i >= 0; i -= 1) {
+    const at = Number(past[i].at) || 0;
+    while (before > 0 && times[before - 1] > at) before -= 1;
+    // この行より新しい行だけで一覧が埋まるなら、残り(もっと古い)も入らない
+    if (times.length - before + places.length >= limit) break;
+    places.push({ item: past[i], before });
+  }
+  return places.reverse();
 }
 
 /**
@@ -328,4 +359,16 @@ export function comeviewVoiceBodyOf(item) {
   // 2026-12-05: 一覧(応援タイムライン)のギフトは itemName / message に名前と一言を持つ(gift.name は無い)。
   //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。
   return `ギフト、${item.gift?.name || String(item.itemName || '').trim() || 'アイテム'}${count}贈りました。${item.gift?.message || String(item.message || '').trim()}`.trim();
+}
+
+/**
+ * 手元に控える一覧を時刻の順にして、新しい側から max 件残す。
+ *   さかのぼって読んだ過去分は後から届くので、届いた順のまま絞ると、いまのコメントのほうが先に落ちる。
+ * @template {{ at?: unknown }} T
+ * @param {readonly T[]} items
+ * @param {number} max
+ * @returns {T[]}
+ */
+export function keepLatestByTime(items, max) {
+  return [...items].sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0)).slice(-max);
 }

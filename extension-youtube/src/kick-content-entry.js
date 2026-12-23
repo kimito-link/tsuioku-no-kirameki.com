@@ -65,6 +65,7 @@ import {
 } from '../../src/lib/kick/kickRealtime.js';
 import { createEmoteSaver } from './pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
+import { createIconLookupQueue } from '../../src/lib/platform/iconLookupQueue.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { chatEditableHasExactText, findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
@@ -74,7 +75,10 @@ const FLUSH_MS = 150;
 const ICON_WAIT_MS = 400;
 // 顔は1人ずつ・間をあけて聞く。混んだ配信で毎秒聞いて Kick に 429(多すぎ)を返され、
 //   自分の配信の問い合わせまで 429 になった(2026-11-08 PC 実測・約7分で 429 が 375 回)。
-const ICON_PARALLEL = 1;
+//   頼む間隔(ICON_GAP_MS)は守ったまま、返事が遅いときだけ重ねる。返事を待ってから次を頼むと、4分で65人しか聞けなかった(2026-12-23 PC)。
+const ICON_PARALLEL = 3;
+/** 順番待ちの上限(約15分ぶん)。流れが落ち着いたら、待っている人の顔も埋まる */
+const ICON_QUEUE_MAX = 600;
 /** 公式の順位表をソケットで受けないまま、この時間たったら API で読み直す */
 const BOARD_REFRESH_MS = 5 * 60_000;
 const ICON_GAP_MS = 1500;
@@ -132,6 +136,8 @@ const diag = {
   /** 顔の問い合わせで 429 を受けた回数と、休んだ回数 */
   icon429: 0,
   iconPaused: 0,
+  /** 順番待ちがあふれて、聞かずに捨てた人 */
+  iconDropped: 0,
   apiFail: 0,
   updatedAt: 0,
 };
@@ -267,8 +273,7 @@ async function fetchChannel(slug) {
 const iconBySlug = new Map();
 /** @type {Set<string>} */
 const iconPending = new Set();
-/** @type {string[]} */
-const iconQueue = [];
+const iconQueue = createIconLookupQueue(ICON_QUEUE_MAX);
 let iconRunning = 0;
 // 待ちに間に合わず顔なしで記録した人の顔を storage(yt_kk_icons)に置き、画面が描くときに埋める。
 // v0.1.2260: 間に合った人の顔も同じ場所に置く(録画の Kick の顔 twVodLiveIcons.js が引く。今までは遅れた人だけで録画が全員ゆっくり顔)。
@@ -280,6 +285,11 @@ const LATE_SAVE_MS = 1500;
 const KEEP_SAVE_MS = 30_000;
 /** @type {Set<string>} */
 const lateWanted = new Set();
+/** @type {Set<string>} 前に分かった顔が storage にある人。画面はもう出せているので、聞くのは最後でよい */
+let savedFaces = new Set();
+void chrome.storage.local.get(LATE_ICONS_KEY).then((bag) => {
+  savedFaces = new Set(Object.keys(bag?.[LATE_ICONS_KEY] || {}));
+}, () => {});
 /** @type {Record<string, string>} このタブで分かった顔(新しい順) */
 let lateIcons = {};
 let lateDirty = false;
@@ -315,10 +325,12 @@ function saveLateIconsSoon(delayMs = LATE_SAVE_MS) {
   }, delayMs);
 }
 
-/** @type {Array<() => void>} */
-let iconWaiters = [];
+/** @type {Set<() => void>} */
+const iconWaiters = new Set();
 let iconNextAt = 0;
 let iconPauseMs = 0;
+/** 最後に 429 を受けた時刻。それより前に頼んだ分の返事では、休む長さを変えない(重ねて頼んだ3人の返事が続けて届く) */
+let icon429At = 0;
 let iconPumpTimer = 0;
 /** @type {Map<string, number>} slug → 取れなかった時刻 */
 const iconFailedAt = new Map();
@@ -326,7 +338,7 @@ const iconFailedAt = new Map();
 const iconExpectedUserId = new Map();
 function pumpIcons() {
   const now = Date.now();
-  if (iconRunning < ICON_PARALLEL && iconQueue.length && now < iconNextAt) {
+  if (iconRunning < ICON_PARALLEL && iconQueue.size && now < iconNextAt) {
     if (!iconPumpTimer) {
       iconPumpTimer = setTimeout(() => {
         iconPumpTimer = 0;
@@ -335,11 +347,12 @@ function pumpIcons() {
     }
     return;
   }
-  while (iconRunning < ICON_PARALLEL && iconQueue.length) {
-    const slug = /** @type {string} */ (iconQueue.shift());
+  if (iconRunning < ICON_PARALLEL && iconQueue.size) {
+    const slug = iconQueue.next();
     iconRunning += 1;
     diag.iconAsked += 1;
-    iconNextAt = Date.now() + ICON_GAP_MS;
+    const askedAt = Date.now();
+    iconNextAt = askedAt + ICON_GAP_MS;
     void (async () => {
       try {
         const expectedUid = iconExpectedUserId.get(slug) || '';
@@ -359,48 +372,65 @@ function pumpIcons() {
         const late = lateWanted.delete(slug) && !!url;
         if (late) diag.iconLate += 1;
         if (rememberLiveIcon(lateIcons, slug, url)) saveLateIconsSoon(late ? LATE_SAVE_MS : KEEP_SAVE_MS);
-        iconPauseMs = 0;
+        if (askedAt > icon429At) iconPauseMs = 0;
       } catch (e) {
         diag.apiFail += 1;
         // 取れなかった人は、しばらくしてからもう一度聞く(iconBySlug に入れない)
-        iconFailedAt.set(slug, Date.now());
+        const limited = String(/** @type {any} */ (e)?.message || '') === 'kick_429';
+        // 429 は回数の限りに当たっただけで、その人の顔が無いのではない。次に話したらまた聞く
+        if (!limited) iconFailedAt.set(slug, Date.now());
         if (iconFailedAt.size > 5000) iconFailedAt.clear();
-        if (String(/** @type {any} */ (e)?.message || '') === 'kick_429') {
+        if (limited) {
           diag.icon429 += 1;
-          diag.iconPaused += 1;
-          iconPauseMs = Math.min(ICON_PAUSE_MAX_MS, iconPauseMs ? iconPauseMs * 2 : ICON_PAUSE_MIN_MS);
-          iconNextAt = Date.now() + iconPauseMs;
-          // 休む間に溜まった頼みは捨てる(待っている記録は顔なしで先に出し、あとで顔を足す)
-          for (const q of iconQueue.splice(0)) iconPending.delete(q);
+          // 待っている人は捨てずに、休み明けに聞く(記録は顔なしで先に出し、あとで顔を足す)
+          if (askedAt > icon429At) {
+            diag.iconPaused += 1;
+            iconPauseMs = Math.min(ICON_PAUSE_MAX_MS, iconPauseMs ? iconPauseMs * 2 : ICON_PAUSE_MIN_MS);
+            icon429At = Date.now();
+            iconNextAt = icon429At + iconPauseMs;
+          }
         }
       } finally {
         iconPending.delete(slug);
         iconRunning -= 1;
         if (iconBySlug.size > 20000) iconBySlug.clear();
-        const w = iconWaiters;
-        iconWaiters = [];
-        for (const f of w) f();
+        for (const done of [...iconWaiters]) done();
         pumpIcons();
       }
     })();
+    pumpIcons(); // 次の人の時刻を決める(すぐには聞かない)
   }
 }
 /** @param {string[]} slugs */
 function lookupIcons(slugs) {
-  for (const s of slugs) {
-    if (!s || iconBySlug.has(s) || iconPending.has(s)) continue;
+  // 同じ束の中は書いた順に聞く(後から足した人ほど先に聞く順番待ちなので、逆から足す)
+  for (const s of [...slugs].reverse()) {
+    if (!s || iconBySlug.has(s) || (iconPending.has(s) && !iconQueue.has(s))) continue;
     const failed = iconFailedAt.get(s);
     if (failed && Date.now() - failed < ICON_RETRY_AFTER_MS) continue;
-    // 混んでいるときは古い頼みを捨てる(新しく話した人を先に)
-    if (iconQueue.length > 60) iconPending.delete(/** @type {string} */ (iconQueue.shift()));
     iconPending.add(s);
-    iconQueue.push(s);
+    const dropped = iconQueue.add(s, savedFaces.has(s));
+    if (dropped) {
+      iconPending.delete(dropped);
+      diag.iconDropped += 1;
+    }
   }
   pumpIcons();
   return new Promise((resolve) => {
     if (!slugs.some((s) => iconPending.has(s))) return resolve(undefined);
-    iconWaiters.push(() => resolve(undefined));
+    const done = () => {
+      clearTimeout(timer);
+      iconWaiters.delete(done);
+      resolve(undefined);
+    };
+    const timer = setTimeout(done, ICON_WAIT_MS);
+    iconWaiters.add(done);
   });
+}
+/** 配信を離れたら、その配信で待っていた人はもう聞かない */
+function clearIconQueue() {
+  for (let slug = iconQueue.next(); slug; slug = iconQueue.next()) iconPending.delete(slug);
+  lateWanted.clear();
 }
 
 // ---- 1配信ぶんの読み取り ----
@@ -447,7 +477,7 @@ function startReader(slug, key, ids) {
       if (uid) iconExpectedUserId.set(r.login, uid);
     }
     if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
-    if (need.length) await Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]);
+    if (need.length) await lookupIcons(need);
     const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
     for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
     if (lateWanted.size > 5000) lateWanted.clear();
@@ -800,6 +830,7 @@ function startReader(slug, key, ids) {
     } catch {
       /* no-op */
     }
+    clearIconQueue();
     diag.wsState = 'idle';
   };
 }

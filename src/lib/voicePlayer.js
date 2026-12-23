@@ -83,6 +83,7 @@ import {
   isVoiceNeverVoiced,
   noteVoiceSpeakerInLive,
   noteVoiceVoiced,
+  seedVoiceSpeakersInLive,
   isVoiceQuestionText,
   scoreVoiceWhenBusy,
   shouldSkipVoiceWhenBusy,
@@ -1005,6 +1006,16 @@ export class VoicePlayer {
 
   _voiceUserKeyForItem(item) {
     return voiceSpeakerKeyForItem(item); // 会場・コメビュ・スマホで同じ人=同じ声(voiceAssignment.js)
+  }
+
+  /**
+   * 記録にもう居る人を「この配信で初めてのコメント」の人から外す(読み直し・開き直しのあと・voiceBusyPriority.js)。
+   * @param {unknown} liveId 読み上げに渡す件と同じ配信 ID
+   * @param {Iterable<unknown>} userKeys 人の鍵(_voiceUserKeyForItem と同じ)
+   * @returns {number}
+   */
+  noteSpeakersInLive(liveId, userKeys) {
+    return seedVoiceSpeakersInLive(this._firstSpeakerState, liveId, userKeys);
   }
 
   /**

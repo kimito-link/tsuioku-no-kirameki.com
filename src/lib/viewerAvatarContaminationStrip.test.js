@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
 import { stripViewerAvatarContamination } from './viewerAvatarContaminationStrip.js';
 
 const ME = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/404/4046119.jpg';
@@ -39,9 +40,10 @@ describe('stripViewerAvatarContamination', () => {
     expect(patched).toBe(0);
   });
 
-  it('他人の配信で、配信者の ID は送信記録が無ければ外す(従来どおり)', () => {
-    const rows = [{ id: 'f', userId: '999' }];
-    const { next } = stripViewerAvatarContamination(rows, snap, notOwn);
-    expect(next[0].userId).toBeUndefined();
+  it('他人の配信で、配信者の行の ID を残し、一覧から ID で外せる', () => {
+    const rows = [{ id: 'f', userId: '999' }, { id: 'g', userId: '123456' }];
+    const { next, patched } = stripViewerAvatarContamination(rows, snap, notOwn);
+    expect(patched).toBe(0);
+    expect(excludeBroadcasterFromCommentEntries(next, '999')).toEqual([rows[1]]);
   });
 });

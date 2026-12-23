@@ -26,6 +26,18 @@ describe('venueOverlayHostNeedsReattach', () => {
     col.remove();
   });
 
+  it('全画面の要素の中にいる間は戻さず、全画面が終わったら戻す', () => {
+    const player = document.createElement('div');
+    const root = document.createElement('div');
+    document.body.append(player);
+    player.append(root);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: player });
+    expect(venueOverlayHostNeedsReattach(root, document)).toBe(false);
+    Reflect.deleteProperty(document, 'fullscreenElement');
+    expect(venueOverlayHostNeedsReattach(root, document)).toBe(true);
+    player.remove();
+  });
+
   it('根が無い・document が無ければ false', () => {
     expect(venueOverlayHostNeedsReattach(null, document)).toBe(false);
     expect(venueOverlayHostNeedsReattach(document.createElement('div'), null)).toBe(false);

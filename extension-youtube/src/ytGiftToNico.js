@@ -14,7 +14,10 @@
 import { jpyPerCurrencyUnit, isSupportEventRow, SUPPORT_EVENT_KINDS } from '../../src/lib/estimatedViewerSpend.js';
 import { NATIVE_CURRENCY_UNITS } from '../../src/lib/platform/nativeCurrencyUnits.js';
 import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../../src/lib/youtube/ytMembershipEvent.js';
+import { giftRowUnits } from '../../src/lib/youtube/ytMembershipGift.js';
+import { GIFT_ITEM_COUNT_RULE } from '../../src/lib/kokenGiftHistoryApi.js';
 import { paidRowMessage } from '../../src/lib/youtube/ytGiftOnlyRow.js';
+import { isBackfilledComment } from '../../src/lib/commentBeforeOpen.js';
 
 /** 目安のレート(1単位 → 円)。ECB 基準為替に無い通貨と、数の単位(Bits 等)だけに使う。知らない通貨はそのままの数を使う。 */
 const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
@@ -195,6 +198,8 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       message: paidRowMessage(e),
       contributionRank: null,
       capturedAt: at,
+      // さかのぼって読み足した過去分の印。落とすと、コメビュが過去のギフトを「いま来た分」として一番下に足す
+      ...(isBackfilledComment(e) ? { skipVoice: true } : {}),
     });
 
     const offsetSec = beginSec > 0 ? Math.max(0, pubSec - beginSec) : 0;
@@ -219,8 +224,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
     });
 
     // 投げ一覧の行と同じ名前(金額つき)でまとめる。ニコ生版はこの名前で pt を足すので、まとめだけの 0pt の行が出ないように。
+    //   数はそのギフトの個数(TikTok のバラ ×10 は 10)。マーケの「ギフトの内訳」と同じ。名前に金額・「×5」が入る行は、その名前の1行が1つ
     const item = byItem.get(itemName) || { itemName, count: 0, thumbnailUrl: giftThumb };
-    item.count += 1;
+    item.count += giftName ? giftRowUnits(e) : 1;
     byItem.set(itemName, item);
 
     if (!uid) continue;
@@ -232,10 +238,11 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       totalPoints: 0,
       capturedAt: at,
     };
-    u.throwCount += 1;
+    u.throwCount += 1; // 投げた回数(画面の「投げ N件」「N投げ」)。個数ではない
     u.totalPoints += point;
+    // 行は届いた順。さかのぼって読んだ古いギフトの顔で、新しい顔を消さない
+    if (e.avatarUrl && (!u.avatarUrl || at >= u.capturedAt)) u.avatarUrl = String(e.avatarUrl);
     if (at > u.capturedAt) u.capturedAt = at;
-    if (e.avatarUrl) u.avatarUrl = String(e.avatarUrl);
     if (nickname) u.nickname = nickname;
     byUser.set(uid, u);
   }
@@ -252,6 +259,8 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       nickname: u.nickname,
       capturedAt: u.capturedAt,
       throwCount: u.throwCount,
+      // ニコ生以外は数字IDから顔の画像を引けない。ここで渡さないと、応援レーンのギフト列だけ仮の顔になる
+      ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
     })),
     giftEvents: events,
     subApp: history.length
@@ -264,6 +273,8 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
           keepZeroPointSenders: paid.some((e) => e?.ytPlatform === 'twitcasting'),
           history,
           totalCounts: [...byItem.values()].sort((a, b) => b.count - a.count),
+          // 毎回記録から作り直す数なので信用してよい印。無いとポップアップが行の数で数え直す(withTrustedGiftItemCounts)
+          itemCountRule: GIFT_ITEM_COUNT_RULE,
         }
       : null,
     throws: users.length

@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "1996adf92ee273fb71a495911445d564fac7d4a6",
+  "base": "5abdd5ffe3ffd2fa2769088bcd1947651c2fbf94",
+  "at": "2026-12-23T16:12:31+00:00",
+  "fixedBy": "claude",
+  "what": "名前・顔の控え(nls_user_comment_profile_v1)とフォロワー数の控え(nls_commenter_follow_v1)を書くのを裏方1人にまとめ、画面は覚えた人だけを送る。正本 src/lib/profileCacheOwner.js、送り直しは ownerMessage.js を影響力の控えと共用",
+  "why": "横の欄が控えを丸ごと書き、視聴ページが読む→足す→丸ごと書くをしていたので、別の画面が間に覚えた名前・顔・フォロワー数が消えることがあった",
+  "focus": "記録(persistCommentRowsImpl)は指紋で固定しているため変えておらず、行と一緒に控えを丸ごと書く。同じページの頼みは同じ列に並べたが、別の画面の頼みとの間には前からの隙間が残る。裏方が答えないときに記録を待たせる長さ(最大約4秒)",
+  "files": [
+    ".pending-changelog/profile-cache-owner.md",
+    "extension/background.js",
+    "scripts/build.mjs",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/profile-cache-sw-entry.js",
+    "src/lib/influenceCacheOwner.js",
+    "src/lib/ownerMessage.js",
+    "src/lib/profileCacheChainWriter.js",
+    "src/lib/profileCacheChainWriter.test.js",
+    "src/lib/profileCacheOwner.js",
+    "src/lib/profileCacheOwner.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytMergedIsolation.test.js",
+    "tests/e2e/profile-cache-owner.spec.js",
+    "tests/e2e/twitch-recording.spec.js",
+    "scripts/feature-map.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -25,4 +25,14 @@ describe('buildGiftThrowerLaneEntries', () => {
     );
     expect(out).toHaveLength(0);
   });
+
+  it('顔はいちばん新しい記録のもの。ほかの人の番号のニコ生の顔は使わない', () => {
+    const face = (/** @type {string} */ name) => `https://files.kick.com/images/user/${name}.webp`;
+    const out = buildGiftThrowerLaneEntries([
+      { userId: '11111', capturedAt: 200, avatarUrl: face('new') },
+      { userId: '11111', capturedAt: 100, avatarUrl: face('old') },
+      { userId: '22222', capturedAt: 50, avatarUrl: 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/3/33333.jpg' }
+    ]);
+    expect(out.map((r) => r.avatarUrl)).toEqual([face('new'), '']);
+  });
 });

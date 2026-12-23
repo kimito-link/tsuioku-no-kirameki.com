@@ -11,7 +11,7 @@ import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { isEventRecordKind } from './commentRecordBreakdown.js';
-import { indexPastUsers } from './commenterHistoricalAnalytics.js';
+import { indexPastUsers, isBroadcastScopedPersonRow } from './commenterHistoricalAnalytics.js';
 import { judgeNewVsRepeatBasis } from './newVsRepeatBasis.js';
 import {
   estimateViewerSpendFromComments,
@@ -34,7 +34,7 @@ import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 import { sumCommentLikes } from './likeText.js';
 import { supportArrivalLabel } from './platform/supportArrival.js';
-import { ytMembershipGiftUnits } from './youtube/ytMembershipGift.js';
+import { giftRowUnits } from './youtube/ytMembershipGift.js';
 
 
 /** 前向きなコメントの章に並べる常連さんの数。 */
@@ -378,7 +378,7 @@ export function findMissedRegulars(input) {
     for (const c of Array.isArray(b?.comments) ? b.comments : []) {
       if (c?.isCreator === true) continue;
       const uid = uidOf(c);
-      if (!uid || (bUid && uid === bUid)) continue;
+      if (!uid || (bUid && uid === bUid) || isBroadcastScopedPersonRow(c)) continue;
       let row = byUid.get(uid);
       if (!row) {
         row = { uid, name: '', login: '', avatarUrl: '', lids: new Set(), pastComments: 0, lastSeenMs: 0 };
@@ -631,8 +631,9 @@ export function buildOperatorReportModel(input) {
   const people = new Map();
   let incomparable = 0;
   for (const c of comments) {
-    const comparable = !!uidOf(c);
-    const uid = comparable ? uidOf(c) : `__row:${String(c?.id || c?.commentNo || nameOf(c) || Math.random())}`;
+    // 匿名(184)などの配信の中だけの ID は、この配信の中では同じ人にまとめるが、過去とは突き合わせない。
+    const comparable = !!uidOf(c) && !isBroadcastScopedPersonRow(c);
+    const uid = uidOf(c) || `__row:${String(c?.id || c?.commentNo || nameOf(c) || Math.random())}`;
     if (!comparable) incomparable += 1;
     let row = people.get(uid);
     if (!row) {
@@ -1095,17 +1096,7 @@ function giftAmountUnitKey(r) {
   return cur === '¥' || cur === '￥' ? 'JPY' : cur;
 }
 
-/**
- * 金額の無い応援の行が何件か。欄の文字(summarizeGiftRows)と並べ順(giftSortKey)が同じ数え方を使う。
- * ギフトサブ・メンバーシップギフトは贈った件数(配信中の応援者の並びと同じ ytMembershipGiftUnits)。
- * それ以外は記録の個数(無ければ 1)。
- * @param {any} r
- */
-function giftRowUnits(r) {
-  if (r?.ytKind === 'membership_gift') return ytMembershipGiftUnits({ giftCount: r.ytGiftCount, giftPartOf: r.giftPartOf });
-  const gc = Number(r?.ytGiftCount);
-  return Number.isFinite(gc) && gc > 0 ? gc : 1;
-}
+// 金額の無い応援の行が何件か(giftRowUnits)は ytMembershipGift.js が正本。欄の文字(summarizeGiftRows)と並べ順(giftSortKey)が同じ数え方を使う。
 
 /** @param {any[]} rows @param {string} giftWord */
 function summarizeGiftRows(rows, giftWord) {

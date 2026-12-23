@@ -80,7 +80,8 @@ import {
   KEY_PROFILE_RESOLVE_STATE
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
-import { applyFollowEntriesToBag, applyResolvedProfilesToBag, createProfileCacheChainWriter } from '../lib/profileCacheChainWriter.js';
+import { applyResolvedProfilesToBag, createProfileCacheChainWriter, resolvedProfileRows } from '../lib/profileCacheChainWriter.js';
+import { createProfileCacheClient, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
 import { SELF_POST_NATIVE_DEDUPE_MS, sendSelfPostedRecentsOps } from '../lib/selfPostedRecentsOwner.js';
 import {
   pickLargestVisibleVideo,
@@ -188,9 +189,7 @@ import {
   applyUserCommentProfileMapToEntries,
   normalizeUserCommentProfileMap,
   pruneUserCommentProfileMap,
-  readStorageBagWithRetry,
   upsertUserCommentProfileFromEntry,
-  upsertUserCommentProfileFromIntercept
 } from '../lib/userCommentProfileCache.js';
 import { shouldResolveProfile } from '../lib/profileResolveState.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
@@ -1983,53 +1982,12 @@ async function runInterceptReconcile(entries, users) {
   //   過去 comments への patch は popup 側の applyUserCommentProfileMapToEntries
   //   (popup-entry.js:4062, 10013)に委ねる。chunk/tail/incremental dedupe の
   //   防御策と整合し、毎回 O(N) の structured clone が消える。
-  // v0.1.502: persistCommentRowsChain で直列化＋ guard timeout で必ず settle。
-  //   best-effort なので timeout 時は次回 reconcile で再実行される。
-  const job = persistCommentRowsChain.then(() =>
-    runStorageOpWithTimeout(async () => {
-    const bag = await readStorageBagWithRetry(
-      () => chrome.storage.local.get([KEY_USER_COMMENT_PROFILE_CACHE]),
-      { attempts: 4, delaysMs: [0, 50, 120, 280] }
-    );
-    let profileMap = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
-    let cacheTouched = false;
-    // 0.1.82: 永続キャッシュ書き込み時に broadcaster icon の取り違えを防ぐ
-    const broadcasterCtx = {
-      broadcasterUid: broadcasterUidCache,
-      broadcasterIconUrl: broadcasterIconUrlCache
-    };
-    for (const it of mergedItems) {
-      if (upsertUserCommentProfileFromIntercept(profileMap, { uid: it.uid, name: it.name, av: it.av }, broadcasterCtx)) {
-        cacheTouched = true;
-      }
-    }
-    for (const u of mergedUsers) {
-      if (upsertUserCommentProfileFromIntercept(profileMap, u, broadcasterCtx)) {
-        cacheTouched = true;
-      }
-    }
-    const pruned = pruneUserCommentProfileMap(profileMap);
-    if (Object.keys(pruned).length !== Object.keys(profileMap).length) {
-      profileMap = pruned;
-      cacheTouched = true;
-    }
-    if (!cacheTouched) return;
-    await chrome.storage.local.set({
-      [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap
-    });
-    }, INGEST_TIMING.persistWriteTimeoutMs * 4).catch((err) => {
-      if (err === STORAGE_OP_TIMED_OUT) {
-        reportSilentErrorToStorage(
-          'interceptReconcileTimeout',
-          new Error('intercept reconcile exceeded guard timeout')
-        );
-        return;
-      }
-      throw err;
-    })
-  );
-  persistCommentRowsChain = job.catch((err) => reportSilentErrorToStorage('interceptReconcile', err));
-  await job;
+  await profileCacheClient.add({
+    profiles: profileRowsFromEntries(
+      [...mergedItems, ...mergedUsers].map((u) => ({ userId: u.uid, nickname: u.name, avatarUrl: u.av })),
+      { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache }
+    )
+  });
 }
 
 /**
@@ -2197,9 +2155,8 @@ async function flushInterceptViewerJoin(viewers) {
     }
   }
   try {
-    // 記録チェーンに並べて読み直してから足す(並走した入室・コメント記録・解決の分を古い地図で消さない)。
     const entries = applied.map((v) => ({ userId: String(v.userId || '').trim(), nickname: String(v.nickname || '').trim(), avatarUrl: isHttpAvatarUrl(v.iconUrl) ? String(v.iconUrl || '').trim() : '' }));
-    await profileCacheWriter.upsertProfiles(entries, { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache });
+    await profileCacheClient.add({ profiles: profileRowsFromEntries(entries, { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache }) });
     await chrome.storage.local.remove(KEY_STORAGE_WRITE_ERROR);
   } catch (err) {
     if (err === STORAGE_OP_TIMED_OUT || isContextInvalidatedError(err) || !hasExtensionContext()) return;
@@ -10907,15 +10864,24 @@ function enrichRowsWithInterceptedUserIds(rows) {
 
 /** NDGR・MutationObserver・deep harvest が同時に来ても storage の merge が壊れないよう直列化 */
 let persistCommentRowsChain = Promise.resolve();
-/** 名前・アイコン/フォロー/解決状態のキャッシュは記録(persistCommentRowsImpl)も書くので、同じチェーンで読み直して足す */
+/** 記録の列に1件並べて、その結果を返す */
+const enqueueAfterPersist = (/** @type {() => Promise<any>} */ job) => {
+  const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
+  persistCommentRowsChain = run.catch(() => {});
+  return run;
+};
+/**
+ * 名前・顔とフォロワー数の控えへは、覚えた人だけを裏方へ送る(lib/profileCacheOwner.js)。
+ * 記録(persistCommentRowsImpl)は同じ控えを自分で書くので、その列に並べて送る。裏方が答えないときは、記録を待たせないよう短くあきらめる。
+ */
+const profileCacheClient = createProfileCacheClient({
+  sendMessage: (m) => chrome.runtime.sendMessage(m), enqueue: enqueueAfterPersist, retryDelaysMs: [250], timeoutMs: 2000
+});
+/** 名前の解決状態と、チャンク化前の記録の行も、記録と同じ列で読み直して足す */
 const profileCacheWriter = createProfileCacheChainWriter({
   get: (keys) => chrome.storage.local.get(keys),
   set: (items) => chrome.storage.local.set(items),
-  enqueue: (job) => {
-    const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
-    persistCommentRowsChain = run.catch(() => {});
-    return run;
-  }
+  enqueue: enqueueAfterPersist
 });
 
 /**
@@ -16026,12 +15992,14 @@ async function maybeResolveNamedUserProfilesOnce() {
     }
     const curLid = String(liveId || '').trim().toLowerCase();
     if (curLid !== lid) return;
-    // 通信の前に読んだ地図は古い(その間にコメント記録・入室が足した分がある)。記録チェーンの中で
-    //   名前・アイコン/フォロー/解決状態を読み直して、取れた分だけ足して書く(profileCacheChainWriter.js)。
+    // 先に名前・顔とフォロワー数を裏方へ渡す。渡せなかったら「取得済み」にしない(24時間取り直さなくなるため)。
+    const handed = await profileCacheClient.add(resolvedProfileRows(results, broadcasterCtx));
+    if (!handed) return;
+    // 解決状態は記録チェーンの中で読み直して、取れた分だけ足して書く(profileCacheChainWriter.js)。
     //   v0.1.1701: チャンクから読んだ配列は本体キー(複製)へ書き戻さない=本体キーはチャンク化前の配信だけ読み直す。
     const commentsKeyToPatch = chunkRead?.fromChunks !== true ? commentsKey : null;
     await profileCacheWriter.rmw(
-      [KEY_USER_COMMENT_PROFILE_CACHE, KEY_COMMENTER_FOLLOW_CACHE, KEY_PROFILE_RESOLVE_STATE, ...(commentsKeyToPatch ? [commentsKeyToPatch] : [])],
+      [KEY_PROFILE_RESOLVE_STATE, ...(commentsKeyToPatch ? [commentsKeyToPatch] : [])],
       (fresh) => applyResolvedProfilesToBag(fresh, { results, ctx: broadcasterCtx, commentsKey: commentsKeyToPatch, now: Date.now() })
     );
   } catch (err) {
@@ -16140,8 +16108,7 @@ async function maybeFetchCommenterFollowBatchOnce() {
     if (!snapshot) return;
 
     await chrome.storage.local.set({ [commenterFollowLiveStorageKey(lid)]: snapshot });
-    // 同時に走る名前解決もフォローキャッシュを書くので、記録チェーンの中で読み直して取れた分だけ足す。
-    if (fetched.length) await profileCacheWriter.rmw([KEY_COMMENTER_FOLLOW_CACHE], (fresh) => applyFollowEntriesToBag(fresh, fetched));
+    if (fetched.length) await profileCacheClient.add({ follows: fetched });
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */

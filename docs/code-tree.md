@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1751 件
+## ⚠️ 役割コメントが無いソース 20 / 1752 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,16 +61,20 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (28)
+- 📁 **.cross-review/** (38)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
+  - `20261223-157c660e.json`
+  - `20261223-1b441989.json`
   - `20261223-1fa58604.json`
+  - `20261223-20164b57.json`
   - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
   - `20261223-79dcc4d8.json`
   - `20261223-7fdb5bda.json`
+  - `20261223-8ce67f38.json`
   - `20261223-92c403f5.json`
   - `20261223-9f703aca.json`
   - `20261223-aeb66955.json`
@@ -78,6 +82,7 @@
   - `20261223-b84c0899.json`
   - `20261223-ba1d98b9.json`
   - `20261223-bb67296f.json`
+  - `20261223-bcd3efdf.json`
   - `20261223-bd0a1757.json`
   - `20261223-cdae2ba6.json`
   - `20261223-cdb26b26.json`
@@ -88,8 +93,13 @@
   - `20261223-efa94c5b.json`
   - `20261223-f2ac4bc3.json`
   - `20261223-ff934a8e.json`
+  - `20261224-131abd54.json`
+  - `20261224-1402700b.json`
+  - `20261224-24cfe9d3.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
+  - `20261224-b8228141.json`
+  - `20261224-f1a0e5c0.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1365,7 +1375,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3724)
+- 📁 **src/** (3730)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1854,7 +1864,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3252)
+  - 📁 **lib/** (3258)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1963,7 +1973,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (94)
+    - 📁 **platform/** (96)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -1990,6 +2000,8 @@
       - `followerSeriesContract.test.js`
       - `historyBackfill.js` — 配信中コメントの過去分さかのぼり(ページ送り・リトライ・上限判定)の共通純粋ロジック
       - `historyBackfill.test.js`
+      - `iconLookupQueue.js` — 顔を1人ずつ聞く順番待ち(聞ける回数に限りのあるサービス用)。いま話した人を先に聞き、手元に顔がある人は最後に回す。
+      - `iconLookupQueue.test.js`
       - `infoPollGate.js` — 配信の情報の口を何秒おきに読むかを決める小さな門(純関数)
       - `infoPollGate.test.js`
       - `liveIconStore.js` — v0.1.2254: ライブで分かった顔(名前 → 顔の URL)を storage(yt_tw_icons など)に置くときの、純粋な部品。
@@ -2209,7 +2221,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (235)
+    - 📁 **youtube/** (236)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2280,6 +2292,7 @@
       - `ytFullRefreshInterval.extra.test.js`
       - `ytFullRefreshInterval.js` — YouTube 系の横の欄・会場が「記録を全件読み直す」間隔(v0.1.1969)。
       - `ytFullRefreshInterval.test.js`
+      - `ytGiftItemQuantity.test.js`
       - `ytGiftOnlyRow.extra.test.js`
       - `ytGiftOnlyRow.js` — ふわっち・SHOWROOM・ミクチャのギフトは、記録ではコメントの行(本文=ギフトの名前)としても残る。
       - `ytGiftOnlyRow.test.js`
@@ -2790,6 +2803,7 @@
     - `comeviewInstantRender.test.js`
     - `comeviewLivePush.js` — コメビュ(別窓)の読み上げへ、届いたコメントを storage を待たずに渡す(P5b・2026-10-29)。
     - `comeviewLivePush.test.js`
+    - `comeviewPastPlace.test.js`
     - `comeviewRows.js` — v0.1.652: 独自コメビュ「KIRAMEKI Comment View」の表示行ロジック(純関数)。
     - `comeviewRows.test.js`
     - `comeviewTimelineDiff.js` — コメビュの「整合(reconcile)」を差分で描くための純関数。
@@ -3093,6 +3107,7 @@
     - `enrichmentAvatarFallback.test.js`
     - `errorAutoDiagnosis.js` — v0.1.205 Phase D: 既存の診断データ（consoleErrors / networkErrors / diagWarnings）から
     - `errorAutoDiagnosis.test.js`
+    - `estimatedSpendUnknownRowUnit.test.js`
     - `estimatedViewerSpend.accumulate.test.js`
     - `estimatedViewerSpend.helpers.test.js`
     - `estimatedViewerSpend.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4990,6 +5005,7 @@
     - `voiceFailureTaxonomy.contract.test.js`
     - `voiceFailureTaxonomy.extra.test.js`
     - `voiceFailureTaxonomy.js` — 【層】L0 判定層（純粋関数・I/O禁止）
+    - `voiceFirstSpeakerAfterReload.test.js`
     - `voiceForeignAmount.js` — 読み上げる本文の中の円以外の金額(「$5.00」「€2,00」「₩10,000」「CA$5.00」)を、
     - `voiceForeignAmount.test.js`
     - `voiceInputDevices.js` — マイク確認でサンプルする時間（ms）
@@ -5180,7 +5196,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (184)
+- 📁 **tests/** (189)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5194,7 +5210,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (166)
+  - 📁 **e2e/** (171)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5220,6 +5236,8 @@
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
     - `comeview-all-platforms.spec.js`
+    - `comeview-follow-live.spec.js`
+    - `comeview-past-place.spec.js`
     - `comeview-voice-backfill.spec.js`
     - `comment-compose-responsive.spec.js`
     - `comment-post.spec.js`
@@ -5240,6 +5258,7 @@
     - `gift-history-live-source.spec.js`
     - `gift-history-points-ranking.spec.js`
     - `gift-label-units.spec.js`
+    - `gift-lane-face.spec.js`
     - `global-setup.js` — ローカル（CI 以外）でモック watch 用の静的サーバが未起動のとき、
     - `global-teardown.js` — global-setup が起動した serve の PID を片付ける（ローカル専用）。
     - `header-placement-quickbar-narrow-hint.spec.js`
@@ -5340,6 +5359,8 @@
     - `venue-keyboard-scroll.spec.js`
     - `venue-move-anywhere.spec.js`
     - `venue-only-seat-counts.spec.js`
+    - `venue-own-comment-nico.spec.js`
+    - `venue-own-comment.spec.js`
     - `venue-person-page.spec.js`
     - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`

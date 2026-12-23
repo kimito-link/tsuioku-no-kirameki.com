@@ -1,114 +1,53 @@
 import { test, expect } from './fixtures.js';
 
 /**
- * 実際のニコニコ生放送ページでコメント取得が動いているか確認するテスト。
- * ニコニコ実況（TBS等）は常時配信なので安定して利用できる。
+ * 実際のニコニコ生放送ページでコメントが記録されるか確かめる。
+ * トップから「いま放送中」の番組を選び、コメビュに出る件数を見る(保存の置き場所には触れない)。
  *
  * 実行: npx playwright test tests/e2e/live-chat-check.spec.js --headed
  */
+const MAX_TRIES = 12;
+
 test.describe('実ニコ生コメント取得チェック', () => {
   test.skip(
     () => process.env.CI === 'true',
     '外部サービス（live.nicovideo.jp）依存のためCIではスキップ'
   );
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
 
-  test('ニコ生視聴ページでコメントが storage に蓄積される', async ({ context }) => {
-    let sw = context.serviceWorkers()[0];
-    if (!sw) {
-      sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
-    }
-    expect(sw.url()).toContain('chrome-extension://');
-
-    await sw.evaluate(async () => {
-      await chrome.storage.local.set({ nls_recording_enabled: true });
-    });
+  test('放送中のニコ生を開くと、コメントが記録されてコメビュに出る', async ({ context }) => {
+    const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
+    const base = sw.url().replace(/\/[^/]*$/, '');
+    await sw.evaluate(() => chrome.storage.local.set({ nls_recording_enabled: true, nls_recording_consent_v1: 'agreed' }));
 
     const page = await context.newPage();
+    await page.goto('https://live.nicovideo.jp/', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    const links = page.locator('a[href*="/watch/lv"]');
+    await links.first().waitFor({ state: 'attached', timeout: 30_000 });
+    const ids = [...new Set(await links.evaluateAll((as) => as.map((a) => (/lv\d+/.exec(a.getAttribute('href') || '') || [''])[0])))].filter(Boolean);
 
-    console.log('--- ニコニコ生放送トップから配信中番組を探す ---');
-    await page.goto('https://live.nicovideo.jp/', {
-      waitUntil: 'domcontentloaded',
-      timeout: 60_000
-    });
-
-    await page.waitForTimeout(3000);
-
-    const liveLink = page.locator('a[href*="/watch/lv"]').first();
-    const hasLiveLink = await liveLink.count() > 0;
-
-    let watchUrl;
-    if (hasLiveLink) {
-      watchUrl = await liveLink.getAttribute('href');
-      if (watchUrl && !watchUrl.startsWith('http')) {
-        watchUrl = `https://live.nicovideo.jp${watchUrl}`;
-      }
-      console.log(`配信中の番組を検出: ${watchUrl}`);
-    } else {
-      watchUrl = 'https://live.nicovideo.jp/watch/lv346441640';
-      console.log(`トップからリンク取得できず、フォールバック URL: ${watchUrl}`);
-    }
-
-    console.log(`--- ${watchUrl} に移動 ---`);
-    await page.goto(watchUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page.waitForTimeout(2000);
-
-    const currentUrl = page.url();
-    console.log(`現在のURL: ${currentUrl}`);
-
-    const liveIdMatch = currentUrl.match(/lv\d+/);
-    const liveId = liveIdMatch ? liveIdMatch[0] : null;
-    console.log(`配信ID: ${liveId ?? '(不明)'}`);
-
-    const storageKey = liveId ? `nls_comments_${liveId}` : null;
-
-    const commentPanel = page.locator('[class*="comment"], [data-name="comment"]');
-    const panelCount = await commentPanel.count();
-    console.log(`コメントパネル候補の要素数: ${panelCount}`);
-
-    const inlineHost = page.locator('#nls-inline-popup-host');
-    try {
-      await expect(inlineHost).toBeVisible({ timeout: 30_000 });
-      console.log('✓ インラインパネル(#nls-inline-popup-host)が表示された');
-    } catch {
-      console.log('△ インラインパネルは見つからなかった（ログインなし等の可能性）');
-    }
-
-    console.log('--- 30秒待機してコメント蓄積を確認 ---');
-    await page.waitForTimeout(30_000);
-
-    if (storageKey) {
-      const commentCount = await sw.evaluate((key) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.get(key, (r) => {
-            const arr = r[key];
-            resolve(Array.isArray(arr) ? arr.length : 0);
-          });
-        });
-      }, storageKey);
-      console.log(`✓ storage に蓄積されたコメント数: ${commentCount}`);
-      expect(commentCount, 'コメントが1件以上 storage に蓄積される').toBeGreaterThanOrEqual(1);
-    } else {
-      console.log('△ liveId が取得できなかったため storage チェックをスキップ');
-    }
-
-    const allKeys = await sw.evaluate(() => {
-      return new Promise((resolve) => {
-        chrome.storage.local.get(null, (r) => {
-          const keys = Object.keys(r).filter(k => k.startsWith('nls_comments_'));
-          const summary = keys.map(k => {
-            const arr = r[k];
-            return `${k}: ${Array.isArray(arr) ? arr.length : '(not array)'}件`;
-          });
-          resolve(summary);
-        });
+    let liveId = '';
+    for (const id of ids.slice(0, MAX_TRIES)) {
+      await page.goto(`https://live.nicovideo.jp/watch/${id}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      const program = await page.evaluate(() => {
+        const props = document.getElementById('embedded-data')?.getAttribute('data-props');
+        return props ? JSON.parse(props).program : null;
       });
-    });
-    console.log('--- storage 内のコメントキー一覧 ---');
-    for (const line of allKeys) {
-      console.log(`  ${line}`);
+      // コメントが1件も無い番組では、記録できたかを見分けられない
+      if (program?.status === 'ON_AIR' && Number(program.statistics?.commentCount) > 0) {
+        liveId = id;
+        break;
+      }
     }
+    expect(liveId, `トップの ${ids.length} 件から、放送中でコメントのある番組`).not.toBe('');
 
-    console.log('--- チェック完了 ---');
+    const comeview = await context.newPage();
+    await comeview.goto(`${base}/comeview.html?lv=${liveId}`);
+    await expect
+      .poll(async () => Number.parseInt((await comeview.locator('#cvCount').textContent()) || '0', 10), {
+        timeout: 90_000,
+        message: `${liveId} のコメントがコメビュに出る`
+      })
+      .toBeGreaterThan(0);
   });
 });
