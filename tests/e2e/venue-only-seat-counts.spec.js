@@ -62,8 +62,10 @@ test('会場だけでも、開いたあとに取り込まれた過去のコメ�
     .filter((c) => /10000\d/.test(c.textContent)).map((c) => c.querySelector('[data-stats]')?.getAttribute('data-stats') || ''));
   await expect.poll(counts, { timeout: 40_000 }).toEqual(Array(5).fill('💬2'));
   await page.waitForTimeout(8_000); // 開いた直後の読み直しが終わってから足す
+  // 前のチャンクと同じ番号の、通信から届いた版(印付き)。件数に入れない
+  const again = chunk(100, 105).map((r) => ({ ...r, id: `n-${r.id}`, vpos: 60_000, ndgrUpgrade: true }));
   // 過去のコメントの取り込み(直近の控えを通らず、保存へまとめて入る)
-  await sw.evaluate((items) => chrome.storage.local.set(items), { [chunkStorageKey(LV, 1)]: chunk(0, 50), [chunkIndexKey(LV)]: index([0, 1], 60) });
+  await sw.evaluate((items) => chrome.storage.local.set(items), { [chunkStorageKey(LV, 1)]: [...chunk(0, 50), ...again], [chunkIndexKey(LV)]: index([0, 1], 60) });
   await expect.poll(counts, { timeout: 70_000 }).toEqual(Array(5).fill('💬12'));
 });
 

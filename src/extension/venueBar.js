@@ -361,6 +361,7 @@ import { resolveVenueHoverFacts } from '../lib/venueHoverFacts.js';
 import { hasSpeech, speechWithFallbackTexts } from '../lib/speechEvidence.js';
 import { appendPickupRows, latestPickupRow } from '../lib/venuePickupRing.js';
 import { createVenueRecentRows } from '../lib/venueRecentRows.js';
+import { countableRowsOfPart } from '../lib/ndgrSameNoUpgrade.js';
 import { resolveCommentCheer } from '../lib/charaLiveCheerTrigger.js';
 import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { resolvePickupSpeaker } from '../lib/venuePickupSpeaker.js';
@@ -6555,7 +6556,7 @@ export function mountVenueBarButton(options = {}) {
             const part = bag ? bag[key] : null;
             if (Array.isArray(part)) newRows = newRows.concat(part);
           }
-          timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(newRows, liveId, LANE_OPTS);
+          timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows), liveId, LANE_OPTS);
           // まだチャンクを1つも足していなければ、手元にあるのは移行前の全件の集計。同じ行がチャンクに入っているので足さずに置き換える
           aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
           aggregatedChunkSeqs = aggregatedChunkSeqs.concat(newSeqs);
