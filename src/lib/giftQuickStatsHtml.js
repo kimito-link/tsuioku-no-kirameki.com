@@ -25,10 +25,8 @@ export function buildGiftQuickStatsHtml(users, sources = {}) {
     top
       .map((u) => {
         const nick = escapeHtml(String(u.nickname || '').trim() || '(noname)');
-        // ID の無い人は `__anon_<名前>` で保存している。見せる ID ではないので名前だけ出す。
-        const uid = String(u.userId || '').trim();
-        const idHtml = uid && !uid.startsWith('__anon_') ? ` <code class="nl-gift-uid">${escapeHtml(uid)}</code>` : '';
-        return `<li><span class="nl-gift-nick">${nick}</span>${idHtml}</li>`;
+        const uid = escapeHtml(String(u.userId || '').trim());
+        return `<li><span class="nl-gift-nick">${nick}</span> <code class="nl-gift-uid">${uid}</code></li>`;
       })
       .join('') +
     '</ul>'

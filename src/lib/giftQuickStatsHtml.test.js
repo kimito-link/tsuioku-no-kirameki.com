@@ -26,11 +26,6 @@ describe('buildGiftQuickStatsHtml', () => {
     expect(html).toContain('アイテムを投げた人 3 人を記録中（うち匿名 2 人・IDの無い人は名前ごとに1人／直近順に最大15件）');
   });
 
-  it('ID の無い人は名前だけを出し、保存用の印(__anon_…)を画面に出さない', () => {
-    const items = wrap(buildGiftQuickStatsHtml([u({ nickname: 'ななし', userId: '__anon_ななし' }), u({ capturedAt: 1 })])).querySelectorAll('li');
-    expect([...items].map((li) => li.textContent)).toEqual(['ななし', 'りんく 12345']);
-  });
-
   it('個別イベント・公式履歴にしかいない番号IDも人数に入る（マーケと同じ数）', () => {
     const html = buildGiftQuickStatsHtml([u()], {
       giftEvents: [{ userId: '67890' }],
