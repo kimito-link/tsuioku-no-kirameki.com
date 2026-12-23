@@ -24,7 +24,6 @@
       "name": "codex",
       "model": "gpt-5.6-sol",
       "seconds": 20,
-      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261224-011858-review-codex.log",
       "status": "unavailable",
       "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
     },
@@ -32,7 +31,6 @@
       "name": "grok",
       "model": "grok-build",
       "seconds": 1208,
-      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261224-011844-review-grok.log",
       "status": "unavailable",
       "reason": "時間切れ (1200秒)"
     }
