@@ -9,6 +9,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import https from 'node:https';
+import { X509Certificate, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -259,7 +260,7 @@ async function startHub() {
     setTimeout(() => box.onSocket?.(ws, p, ''), 1000); // 受けるだけの口(ミクチャ・ツイキャス)は、つながったら流す
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', () => r(undefined)));
-  const spki = execFileSync('sh', ['-c', `openssl x509 -in '${cert}' -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`]).toString().trim();
+  const spki = createHash('sha256').update(new X509Certificate(fs.readFileSync(cert)).publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
   return {
     port: /** @type {any} */ (server.address()).port,
     spki,
@@ -270,7 +271,7 @@ async function startHub() {
       expect(hits.length, 'チャットの口が開いている').toBeGreaterThan(0);
       for (const [ws] of hits) ws.send(frame);
     },
-    close: () => new Promise((r) => { wss.clients.forEach((c) => c.terminate()); server.close(() => r(undefined)); }),
+    close: () => new Promise((r) => { wss.clients.forEach((c) => c.terminate()); server.close(() => r(undefined)); fs.rmSync(dir, { recursive: true, force: true }); }),
   };
 }
 

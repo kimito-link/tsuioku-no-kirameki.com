@@ -323,10 +323,12 @@ function saveLateIconsSoon(delayMs = LATE_SAVE_MS) {
   }, delayMs);
 }
 
-/** @type {Array<() => void>} */
-let iconWaiters = [];
+/** @type {Set<() => void>} */
+const iconWaiters = new Set();
 let iconNextAt = 0;
 let iconPauseMs = 0;
+/** 最後に 429 を受けた時刻。それより前に頼んだ分の返事では、休む長さを変えない(重ねて頼んだ3人の返事が続けて届く) */
+let icon429At = 0;
 let iconPumpTimer = 0;
 /** @type {Map<string, number>} slug → 取れなかった時刻 */
 const iconFailedAt = new Map();
@@ -347,7 +349,8 @@ function pumpIcons() {
     const slug = iconQueue.next();
     iconRunning += 1;
     diag.iconAsked += 1;
-    iconNextAt = Date.now() + ICON_GAP_MS;
+    const askedAt = Date.now();
+    iconNextAt = askedAt + ICON_GAP_MS;
     void (async () => {
       try {
         const expectedUid = iconExpectedUserId.get(slug) || '';
@@ -367,7 +370,7 @@ function pumpIcons() {
         const late = lateWanted.delete(slug) && !!url;
         if (late) diag.iconLate += 1;
         if (rememberLiveIcon(lateIcons, slug, url)) saveLateIconsSoon(late ? LATE_SAVE_MS : KEEP_SAVE_MS);
-        iconPauseMs = 0;
+        if (askedAt > icon429At) iconPauseMs = 0;
       } catch (e) {
         diag.apiFail += 1;
         // 取れなかった人は、しばらくしてからもう一度聞く(iconBySlug に入れない)
@@ -375,19 +378,19 @@ function pumpIcons() {
         if (iconFailedAt.size > 5000) iconFailedAt.clear();
         if (String(/** @type {any} */ (e)?.message || '') === 'kick_429') {
           diag.icon429 += 1;
-          diag.iconPaused += 1;
-          iconPauseMs = Math.min(ICON_PAUSE_MAX_MS, iconPauseMs ? iconPauseMs * 2 : ICON_PAUSE_MIN_MS);
-          iconNextAt = Date.now() + iconPauseMs;
-          // 休む間に溜まった頼みは捨てる(待っている記録は顔なしで先に出し、あとで顔を足す)
-          for (let q = iconQueue.next(); q; q = iconQueue.next()) iconPending.delete(q);
+          // 待っている人は捨てずに、休み明けに聞く(記録は顔なしで先に出し、あとで顔を足す)
+          if (askedAt > icon429At) {
+            diag.iconPaused += 1;
+            iconPauseMs = Math.min(ICON_PAUSE_MAX_MS, iconPauseMs ? iconPauseMs * 2 : ICON_PAUSE_MIN_MS);
+            icon429At = Date.now();
+            iconNextAt = icon429At + iconPauseMs;
+          }
         }
       } finally {
         iconPending.delete(slug);
         iconRunning -= 1;
         if (iconBySlug.size > 20000) iconBySlug.clear();
-        const w = iconWaiters;
-        iconWaiters = [];
-        for (const f of w) f();
+        for (const done of [...iconWaiters]) done();
         pumpIcons();
       }
     })();
@@ -411,8 +414,19 @@ function lookupIcons(slugs) {
   pumpIcons();
   return new Promise((resolve) => {
     if (!slugs.some((s) => iconPending.has(s))) return resolve(undefined);
-    iconWaiters.push(() => resolve(undefined));
+    const done = () => {
+      clearTimeout(timer);
+      iconWaiters.delete(done);
+      resolve(undefined);
+    };
+    const timer = setTimeout(done, ICON_WAIT_MS);
+    iconWaiters.add(done);
   });
+}
+/** 配信を離れたら、その配信で待っていた人はもう聞かない */
+function clearIconQueue() {
+  for (let slug = iconQueue.next(); slug; slug = iconQueue.next()) iconPending.delete(slug);
+  lateWanted.clear();
 }
 
 // ---- 1配信ぶんの読み取り ----
@@ -455,7 +469,7 @@ function startReader(slug, key, ids) {
       if (uid) iconExpectedUserId.set(r.login, uid);
     }
     if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
-    if (need.length) await Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]);
+    if (need.length) await lookupIcons(need);
     const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
     for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
     if (lateWanted.size > 5000) lateWanted.clear();
@@ -806,6 +820,7 @@ function startReader(slug, key, ids) {
     } catch {
       /* no-op */
     }
+    clearIconQueue();
     diag.wsState = 'idle';
   };
 }

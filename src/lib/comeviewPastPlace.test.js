@@ -10,11 +10,11 @@ const places = (/** @type {number[]} */ times, /** @type {any[]} */ rows, limit 
   placePastComeviewItems(times, rows, limit).map((p) => [p.item.at, p.before]);
 
 describe('splitPastComeviewItems', () => {
-  it('過去分のコメントだけを分け、ギフトといま来た分は残す', () => {
-    const gift = /** @type {any} */ ({ kind: 'gift', key: 'g', at: 2, skipVoice: true });
-    const { live, past: old } = splitPastComeviewItems([...past(1), gift, item(3)]);
-    expect(live.map((i) => i.at)).toEqual([2, 3]);
-    expect(old.map((i) => i.at)).toEqual([1]);
+  it('過去分はコメントもギフトも分け、いま来た分は残す', () => {
+    const gift = (/** @type {number} */ at, extra = {}) => item(at, { kind: 'gift', ...extra });
+    const { live, past: old } = splitPastComeviewItems([...past(1), gift(2, { skipVoice: true }), item(3), gift(4)]);
+    expect(live.map((i) => i.at)).toEqual([3, 4]);
+    expect(old.map((i) => i.at)).toEqual([1, 2]);
   });
   it('配列でなければ空', () => {
     expect(splitPastComeviewItems(null)).toEqual({ live: [], past: [] });

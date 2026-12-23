@@ -4,6 +4,7 @@
 
 import { isAnonymousStyleNicoUserId } from '../domain/user/identity.js';
 import { pickBetterInterceptNickname } from './giftDisplayNickname.js';
+import { isAvatarUrlForUserId } from '../shared/avatar/avatarUrlGuard.js';
 
 /**
  * @typedef {{
@@ -43,12 +44,13 @@ export function buildGiftThrowerLaneEntries(giftUsers, opts = {}) {
     const capturedAt = Number(g?.capturedAt);
     const sortAt = Number.isFinite(capturedAt) && capturedAt > 0 ? capturedAt : 0;
     const nick = String(g?.nickname || '').trim();
-    const icon = String(g?.avatarUrl || '').trim();
+    const rawIcon = String(g?.avatarUrl || '').trim();
+    const icon = isAvatarUrlForUserId(rawIcon, uid) ? rawIcon : '';
     const ex = byUid.get(uid);
     if (ex) {
+      if (icon && (!ex.avatarUrl || sortAt >= ex.capturedAt)) ex.avatarUrl = icon;
       if (sortAt > ex.capturedAt) ex.capturedAt = sortAt;
       if (nick) ex.nickname = pickBetterInterceptNickname(uid, ex.nickname, nick);
-      if (icon) ex.avatarUrl = icon;
       continue;
     }
     byUid.set(uid, {

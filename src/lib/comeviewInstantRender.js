@@ -85,8 +85,7 @@ export function pickNewComeviewTimelineItems(timeline, renderedKeys) {
  */
 export function splitPastComeviewItems(items) {
   const list = Array.isArray(items) ? items : [];
-  const isPast = (/** @type {any} */ item) => item?.kind === 'comment' && isBackfilledComment(item);
-  return { live: list.filter((item) => !isPast(item)), past: list.filter(isPast) };
+  return { live: list.filter((item) => !isBackfilledComment(item)), past: list.filter(isBackfilledComment) };
 }
 
 /**

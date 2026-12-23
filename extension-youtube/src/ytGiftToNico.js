@@ -195,6 +195,8 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       message: paidRowMessage(e),
       contributionRank: null,
       capturedAt: at,
+      // さかのぼって読み足した過去分の印。落とすと、コメビュが過去のギフトを「いま来た分」として一番下に足す
+      ...(e.skipVoice === true ? { skipVoice: true } : {}),
     });
 
     const offsetSec = beginSec > 0 ? Math.max(0, pubSec - beginSec) : 0;
