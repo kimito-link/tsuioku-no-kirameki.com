@@ -12,8 +12,8 @@ async function unmarkedParts(context) {
       return document.documentElement.translate ? [`${location.pathname} の html`] : [];
     }
     if (!location.protocol.startsWith('http')) return [];
-    return [...document.querySelectorAll('[id^="nl"], [class^="nl"]')]
-      .filter((el) => !el.matches('html, body, style, script, link, [id*="e2e-"], [class*="e2e-"]') && el.translate && el.textContent.trim())
+    return [...document.querySelectorAll('[id^="nl"], [class^="nl"], [class*=" nls"]')]
+      .filter((el) => !el.matches('html, body, style, script, link, [id*="e2e-"], [class*="e2e-"]') && el.translate)
       .map((el) => `${location.hostname} の ${name(el)}`);
   }).catch(() => []))); // 閉じる途中の枠は読めない
   return [...new Set(found.flat())];

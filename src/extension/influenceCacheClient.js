@@ -1,5 +1,5 @@
 /**
- * 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
+ * 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
  * 読みに行くのは呼び出し側が渡した関数だけ。同時には1人。画面が隠れている間は待つ。
  * 24時間以内の控え（無かった人も含む）がある人は、取りに行かない。
  */
@@ -9,9 +9,9 @@ import {
   normalizeInfluenceCache,
   readInfluenceCount,
   shouldDeferInfluenceRead,
-  writeInfluenceCache,
 } from '../lib/influentialViewer.js';
 import { isRecordingConsentPending } from './recordingConsentGate.js';
+import { INFLUENCE_WRITE_BATCH_MAX, applyInfluencePairs, sendInfluencePairs } from '../lib/influenceCacheOwner.js';
 
 const QUEUE_MAX = 40;
 /** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean }[]} */
@@ -54,6 +54,7 @@ function currentMap() {
 
 /**
  * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
+ * @returns {Promise<boolean>} 裏方が全部受け取ったら true
  */
 export function rememberInfluenceCounts(pairs) {
   const job = writeChain.then(() => writePairs(pairs));
@@ -62,22 +63,27 @@ export function rememberInfluenceCounts(pairs) {
 }
 
 /**
+ * 書くのは裏方だけ(lib/influenceCacheOwner.js)。ここは人数を送り、手元の控えにも同じ規則で当てる。
  * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
  */
 async function writePairs(pairs) {
-  const list = (Array.isArray(pairs) ? pairs : []).filter((row) => row && String(row.key || ''));
-  if (!list.length) return;
-  const store = storeOrNull();
-  if (!store || await isRecordingConsentPending((key) => store.get(key))) return;
-  const now = Date.now();
-  const bag = await store.get(INFLUENCE_CACHE_KEY);
-  let map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
-  for (const row of list) {
-    const count = row.count === null || typeof row.count === 'number' ? row.count : null;
-    map = writeInfluenceCache(map, String(row.key), count, now);
+  const list = (Array.isArray(pairs) ? pairs : [])
+    .filter((row) => row && String(row.key || ''))
+    .map((row) => ({ key: String(row.key), count: typeof row.count === 'number' ? row.count : null }));
+  if (!list.length) return true;
+  const send = globalThis.chrome?.runtime?.sendMessage;
+  if (typeof send !== 'function') return false;
+  let all = true;
+  for (let i = 0; i < list.length; i += INFLUENCE_WRITE_BATCH_MAX) {
+    const chunk = list.slice(i, i + INFLUENCE_WRITE_BATCH_MAX);
+    const sent = await sendInfluencePairs((msg) => send.call(globalThis.chrome.runtime, msg), chunk);
+    if (!sent) {
+      all = false;
+      continue;
+    }
+    if (mem) mem = applyInfluencePairs(mem, chunk, Date.now()) || mem;
   }
-  mem = map;
-  await store.set({ [INFLUENCE_CACHE_KEY]: map });
+  return all;
 }
 
 /**
@@ -128,7 +134,9 @@ async function drain() {
           attempted.delete(job.key);
           continue;
         }
-        await rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]);
+        // 裏方へ送れなかったら、次に見かけたときに読み直す(試した印を外す)
+        const saved = await rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]);
+        if (!saved) attempted.delete(job.key);
       } catch {
         /* 失敗した人はこのページでは読み直さない。数は作らない */
       }

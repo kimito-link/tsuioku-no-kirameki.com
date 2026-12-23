@@ -15,6 +15,7 @@
 //      ニコ生版の記録を汚すので送らない(返事なし=別の拡張だったときと同じ)。会場・コメビュを開く頼みは
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
+import { INFLUENCE_CACHE_WRITE_MSG } from '../influenceCacheOwner.js';
 import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
@@ -57,6 +58,8 @@ const PASS_MESSAGE_TYPES = new Set([
   'NLS_VIDEO_WATCH_REREAD',
   // 会場 → 横の欄「このタブに会場ができた」(panelPresence.js)。通さないと、再読み込みのあと横の欄が開いていることが伝わらない
   PANEL_PRESENCE_HELLO,
+  // 影響力の人数を書くのは裏方だけ(lib/influenceCacheOwner.js)。通さないと Twitch・Kick・TikTok 等の配信ページの人数が控えに入らない
+  INFLUENCE_CACHE_WRITE_MSG,
   // 自分の投稿の控え。通さないと、送るたびに送り直しで1秒以上待ち、「自分のコメント」の印も付かなかった(2026-12-23 Kick の試験で実測)
   SELF_POSTED_RECENTS_OPS_MSG,
 ]);
