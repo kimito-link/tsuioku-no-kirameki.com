@@ -55,7 +55,7 @@ export function createVenueRecentRows() {
      * 番号のあるサービスは番号で比べ、番号の無い行は足さない。番号の無いサービスは行の時刻どうしで比べる。
      * @template {Record<string, any[]>} B
      * @param {B} buckets @param {number} nowMs @param {number|null|undefined} vposBaseMs
-     * @param {{ capturedAt?: number, countedThrough?: { no: number, at: number } }} mirror
+     * @param {{ capturedAt?: number, countedThrough?: import('./laneHeatTracker.js').CountedThrough }} mirror
      */
     attachOverMirror(buckets, nowMs, vposBaseMs, mirror) {
       const stopped = nowMs - (Number(mirror.capturedAt) || 0) > MIRROR_STOPPED_MS;
@@ -79,7 +79,8 @@ export function createVenueRecentRows() {
           return more ? { ...next, stats: { giftPt: null, adPt: null, ...next.stats, commentCount: (Number(item.stats?.commentCount) || 0) + more } } : next;
         });
       }
-      const heat = heatAt(nowMs, vposBaseMs);
+      const bases = [Number(vposBaseMs), Number(through?.vposBaseMs)].filter((b) => b > 0);
+      const heat = heatAt(nowMs, bases.length ? Math.min(...bases) : null);
       return { buckets: /** @type {B} */ (attachLaneTilePulse(out, heat)), hot: heat.size > 0 || (mirrorHasPulse && !stopped) };
     },
     clear() {

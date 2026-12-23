@@ -76,6 +76,15 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     const lanes = lane();
     expect(recent.attachOverMirror(lanes, T + 6000, null, { capturedAt: T })).toEqual({ buckets: lanes, hot: false });
   });
+  it('会場が過去ログの行しか持っていなくても、鏡が知っている放送の位置で見て札を付けない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([{ ...no(11, T + 5000), vpos: 1000 }], T + 5000);
+    const m = mirror(T, 10);
+    m.countedThrough.vposBaseMs = T - 3600_000;
+    const item = recent.attachOverMirror(lane(), T + 6000, null, m).buckets.konta[0];
+    expect(item.stats.commentCount).toBe(4);
+    expect(item.pulse).toBeUndefined();
+  });
   it('止まった鏡の札は消える', () => {
     const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();

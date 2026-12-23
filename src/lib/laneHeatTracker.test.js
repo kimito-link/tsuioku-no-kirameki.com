@@ -219,9 +219,10 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
 describe('countedThroughOfRows(どこまで数えたか)', () => {
   it('並びが前後しても一番新しい番号と時刻を返し、行が増えたら進む', () => {
     const rows = [{ ...row('a', 3000), commentNo: '12' }, { ...row('b', 1000), commentNo: '11' }, row('c', 2000)];
-    expect(countedThroughOfRows(rows)).toEqual({ no: 12, at: NOW - 1000 });
-    expect(countedThroughOfRows([...rows, { ...row('d', 0), commentNo: '13' }])).toEqual({ no: 13, at: NOW });
-    expect(countedThroughOfRows([row('c', 2000)])).toEqual({ no: 0, at: NOW - 2000 });
-    expect(countedThroughOfRows(null)).toEqual({ no: 0, at: 0 });
+    expect(countedThroughOfRows(rows)).toEqual({ no: 12, at: NOW - 1000, vposBaseMs: 0 });
+    expect(countedThroughOfRows([...rows, { ...row('d', 0), commentNo: '13' }])).toEqual({ no: 13, at: NOW, vposBaseMs: 0 });
+    expect(countedThroughOfRows([row('c', 2000)])).toEqual({ no: 0, at: NOW - 2000, vposBaseMs: 0 });
+    expect(countedThroughOfRows(null)).toEqual({ no: 0, at: 0, vposBaseMs: 0 });
+    expect(countedThroughOfRows([{ ...row('a', 5000), vpos: 100 }]).vposBaseMs).toBe(NOW - 6000);
   });
 });

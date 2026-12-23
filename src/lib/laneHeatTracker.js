@@ -171,14 +171,20 @@ function laneHeatRowKeys(list) {
 }
 
 /**
+ * no = 一番新しいコメント番号(番号の無いサービスは 0)・at = 一番新しい行の時刻・
+ * vposBaseMs = 一番新しい vpos から出した基準の時刻(会場は一部の行しか持たないので、過去ログの行が「いま」に見えないように渡す。無ければ 0)
+ * @typedef {{ no: number, at: number, vposBaseMs: number }} CountedThrough
+ */
+
+/**
  * その行の集まりが「どこまで数えたか」。会場はこれより後の行だけを鏡の件数に足す(venueRecentRows.js)。
  * 行が持つ番号・時刻どうしで比べるための値で、端末の時計(鏡を書いた時刻)とは比べない。
  * @param {ReadonlyArray<any>|null|undefined} rows
- * @returns {{ no: number, at: number }} no = 一番新しいコメント番号(番号の無いサービスは 0)・at = 一番新しい行の時刻
+ * @returns {CountedThrough}
  */
 export function countedThroughOfRows(rows) {
   const k = laneHeatRowKeys(Array.isArray(rows) ? rows : []);
-  return { no: k.maxNo, at: k.maxAt };
+  return { no: k.maxNo, at: k.maxAt, vposBaseMs: k.maxVposAt > 0 ? k.maxVposAt - k.maxVpos * 10 : 0 };
 }
 
 /** @param {Float64Array} a @param {number} cap @param {number} used */
