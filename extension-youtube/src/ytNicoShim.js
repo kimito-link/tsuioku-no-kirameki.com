@@ -2259,6 +2259,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (one && typeof one === 'object') knownSummaries[vid] = one;
         const lvOf = pseudoLvForVideoId(vid);
         if (!lastAnnouncedLv && !lvOfLastStream(lastStreamValue)) announceLastWatch(lvOf, 'newest');
+        // 配信の最初の記録より先に開いた画面は、部屋の仮のキー(末尾 .00000)を見ている。本物のキーが決まったら知らせ直す
+        if (lastAnnouncedLv) announceLastWatch(lvOfLastStream(lastStreamValue), 'resolve');
         if (!isWatchedByThisScreen(lvOf)) {
           panelDiag.notify(false);
           continue;
