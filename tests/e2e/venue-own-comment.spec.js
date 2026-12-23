@@ -46,7 +46,7 @@ const people = [{ id: 7001, name: 'ファンA', text: 'わこつ' }, { id: 7002,
  */
 
 const kickChat = (/** @type {any} */ p, /** @type {string} */ id) => JSON.stringify({
-  push: { channel: 'chatrooms.77.v2', pub: { data: { event: 'App\\Events\\ChatMessageEvent', data: JSON.stringify({ id, chatroom_id: 77, content: p.text, type: 'message', created_at: new Date().toISOString(), sender: { id: Number(p.id), username: p.name, slug: `u${p.id}`, identity: { color: '#00FF00', badges: [] } } }) } } },
+  push: { channel: 'chatrooms.77.v2', pub: { data: { event: ['App', 'Events', 'ChatMessageEvent'].join('\\'), data: JSON.stringify({ id, chatroom_id: 77, content: p.text, type: 'message', created_at: new Date().toISOString(), sender: { id: Number(p.id), username: p.name, slug: `u${p.id}`, identity: { color: '#00FF00', badges: [] } } }) } } },
 });
 const twChat = (/** @type {any} */ p, /** @type {string} */ id) =>
   `@badges=;color=;display-name=${p.name};id=${id};room-id=99;tmi-sent-ts=${Date.now()};user-id=${p.id} :u${p.id}!u${p.id}@u${p.id}.tmi.twitch.tv PRIVMSG #testchan :${p.text}\r\n`;
