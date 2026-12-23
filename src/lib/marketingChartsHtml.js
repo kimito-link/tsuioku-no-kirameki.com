@@ -4803,16 +4803,8 @@ function commenterFollowScatterSvg(analytics) {
   const padB = 46;
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
-  const maxX = Math.max(
-    1,
-    analytics.thresholds.followerCount.threshold,
-    ...points.map((p) => p.followerCount)
-  );
-  const maxY = Math.max(
-    1,
-    analytics.thresholds.commentCount.threshold,
-    ...points.map((p) => p.commentCount)
-  );
+  const maxX = Math.max(analytics.thresholds.followerCount.threshold, maxOfList(points.map((p) => p.followerCount)));
+  const maxY = Math.max(analytics.thresholds.commentCount.threshold, maxOfList(points.map((p) => p.commentCount)));
   /** @param {number} v */
   const xOf = (v) => padL + (Math.max(0, Math.min(maxX, v)) / maxX) * innerW;
   /** @param {number} v */
@@ -5063,8 +5055,8 @@ function commenterFollowDeltaPanelHtml(deltas, timing) {
     : '';
 
   return `<div class="mkt-cfa-delta">
-<h3 class="mkt-subhead">フォロー増減（前回キャッシュ比較）</h3>
-<p class="mkt-note">配信前後の差分は横断キャッシュと今回スナップショットの比較です。配信内のリアルタイム増減ではありません。</p>
+<h3 class="mkt-subhead">フォロー増減（前に見た配信との比較）</h3>
+<p class="mkt-note">前に見た配信で控えた人数と、今回の人数を比べています。配信中に増減した数ではありません。</p>
 ${insights}
 ${incRows || decRows ? `<div class="mkt-cfa-delta-grid">
 ${incRows ? `<div><h4 class="mkt-cfa-delta__title">増えた人 TOP</h4>

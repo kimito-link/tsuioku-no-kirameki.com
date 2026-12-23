@@ -538,7 +538,7 @@ export function buildCommenterFollowScatterPoints(allNumericCommenters, opts = {
 }
 
 /**
- * 横断キャッシュの過去値と今回スナップショットを比較し、フォロワー/フォロー数の増減を出す。
+ * 前に見た配信の控えの値(priorFollowEntries.js)と今回の値を比べ、フォロワー/フォロー数の増減を出す。
  * @param {CommenterFollowAnalyticsRow[]} rows
  * @param {Record<string, unknown>} [priorMap]
  * @returns {CommenterFollowDeltaAnalysis}
@@ -561,13 +561,15 @@ export function analyzeCommenterFollowDeltas(rows, priorMap = {}) {
     if (!prevRec) continue;
     const prevFollower = nonNegativeIntOrNull(prevRec.followerCount);
     if (prevFollower === null) continue;
-    const prevFollowee = nonNegativeIntOrNull(prevRec.followeeCount) ?? 0;
+    const prevFollowee = nonNegativeIntOrNull(prevRec.followeeCount);
     const prevFetchedAt = nonNegativeIntOrNull(prevRec.fetchedAt) ?? 0;
     const curFetchedAt = row.followFetchedAt ?? 0;
     if (curFetchedAt > 0 && prevFetchedAt > 0 && curFetchedAt <= prevFetchedAt) continue;
 
     const dFollower = row.followerCount - prevFollower;
-    const dFollowee = (row.followeeCount ?? 0) - prevFollowee;
+    // 片方しか取れていない人を「0人から増えた」と数えない
+    const dFollowee =
+      typeof row.followeeCount === 'number' && prevFollowee !== null ? row.followeeCount - prevFollowee : 0;
     comparedCount += 1;
     netFollowerDelta += dFollower;
     netFolloweeDelta += dFollowee;
@@ -612,16 +614,16 @@ export function analyzeCommenterFollowDeltas(rows, priorMap = {}) {
   const insightLines = [];
   if (comparedCount > 0) {
     insightLines.push(
-      `キャッシュ比較 ${comparedCount}名中、フォロワー増 ${increased.length}名・減 ${decreased.length}名（純増 ${netFollowerDelta >= 0 ? '+' : ''}${netFollowerDelta}）。`
+      `前の配信でも人数を控えていた ${comparedCount}名を比べると、増えた人 ${increased.length}名・減った人 ${decreased.length}名（フォロワーの増減は合計 ${netFollowerDelta >= 0 ? '+' : ''}${netFollowerDelta}）。`
     );
     if (netFolloweeDelta !== 0) {
       insightLines.push(
-        `フォロー数（followee）の純増減は ${netFolloweeDelta >= 0 ? '+' : ''}${netFolloweeDelta} です。`
+        `フォローしている数の増減は合計 ${netFolloweeDelta >= 0 ? '+' : ''}${netFolloweeDelta} です。`
       );
     }
   } else {
     insightLines.push(
-      '前回キャッシュとの比較データがまだありません。配信をまたいで同じコメンターが取れると増減が見えます。'
+      '比べられる前の配信の記録がまだありません。別の配信でも同じ人がコメントすると増減が見えます。'
     );
   }
 
