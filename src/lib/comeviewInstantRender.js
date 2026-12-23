@@ -360,3 +360,15 @@ export function comeviewVoiceBodyOf(item) {
   //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。
   return `ギフト、${item.gift?.name || String(item.itemName || '').trim() || 'アイテム'}${count}贈りました。${item.gift?.message || String(item.message || '').trim()}`.trim();
 }
+
+/**
+ * 手元に控える一覧を時刻の順にして、新しい側から max 件残す。
+ *   さかのぼって読んだ過去分は後から届くので、届いた順のまま絞ると、いまのコメントのほうが先に落ちる。
+ * @template {{ at?: unknown }} T
+ * @param {readonly T[]} items
+ * @param {number} max
+ * @returns {T[]}
+ */
+export function keepLatestByTime(items, max) {
+  return [...items].sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0)).slice(-max);
+}
