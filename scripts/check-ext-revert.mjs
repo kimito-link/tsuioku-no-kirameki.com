@@ -8,6 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } f
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = mkdtempSync(join(tmpdir(), 'revert-check-'));
@@ -28,7 +29,7 @@ mkdirSync(join(root, 'profile/Default'), { recursive: true });
 writeFileSync(join(root, 'profile/Default/Preferences'), JSON.stringify({ extensions: { ui: { developer_mode: true } } }));
 
 const ctx = await chromium.launchPersistentContext(join(root, 'profile'), {
-  headless: false,
+  ...browserWindow(),
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run', '--no-default-browser-check'],
 });
 let exitCode = 1;

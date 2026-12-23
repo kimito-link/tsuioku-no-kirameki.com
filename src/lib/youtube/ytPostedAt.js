@@ -138,7 +138,8 @@ export async function ytReplayStreamStartedAt(rows, videoId, readSummaries) {
 }
 
 /**
- * 書き出し(横の欄の「💾 HTML」)の行。アーカイブのチャットのリプレイの行(ytReplay)は、記録した時刻(capturedAt)を
+ * 書き出し(横の欄の「💾 HTML」)の行。アーカイブのチャットのリプレイの行(ytReplay)と、サービスが
+ * 投稿の時刻を付けて送ってくる行(Twitch・Kick など・ytPostedAtSource='service')は、記録した時刻(capturedAt)を
  * 書かれた時刻(ytPostedAt)にした写しにして、書かれた時刻の順に並べる。横の欄の行そのものは「いま来た」の判定に
  * 受け取った時刻を使うので変えない(ytNicoShim.js の ytRecordToNicoEntry)。直す行が無ければ渡した配列をそのまま返す。
  * @template T
@@ -148,7 +149,7 @@ export async function ytReplayStreamStartedAt(rows, videoId, readSummaries) {
 export function ytExportRowsAtPostedTime(rows) {
   if (!Array.isArray(rows)) return rows;
   /** @param {any} r */
-  const shifted = (r) => !!r && r.ytReplay === true && Number(r.ytPostedAt) > 0 && Number(r.ytPostedAt) !== Number(r.capturedAt);
+  const shifted = (r) => !!r && (r.ytReplay === true || r.ytPostedAtSource === 'service') && Number(r.ytPostedAt) > 0 && Number(r.ytPostedAt) !== Number(r.capturedAt);
   if (!rows.some(shifted)) return rows;
   const out = rows.map((r) => (shifted(r) ? { ...r, capturedAt: Number(r.ytPostedAt) } : r));
   out.sort((a, b) => (Number(a?.capturedAt) || 0) - (Number(b?.capturedAt) || 0));
