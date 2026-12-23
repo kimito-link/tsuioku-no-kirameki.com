@@ -14,6 +14,7 @@
 import { jpyPerCurrencyUnit, isSupportEventRow, SUPPORT_EVENT_KINDS } from '../../src/lib/estimatedViewerSpend.js';
 import { NATIVE_CURRENCY_UNITS } from '../../src/lib/platform/nativeCurrencyUnits.js';
 import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../../src/lib/youtube/ytMembershipEvent.js';
+import { paidRowMessage } from '../../src/lib/youtube/ytGiftOnlyRow.js';
 
 /** 目安のレート(1単位 → 円)。ECB 基準為替に無い通貨と、数の単位(Bits 等)だけに使う。知らない通貨はそのままの数を使う。 */
 const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
@@ -189,7 +190,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       // 2026-12-05: カードに出す、そのサービス本来の単位の額(￥500・100 Bits・50 コイン 等)。
       //   pt(円にしたおよその額・アプリの中の共通のものさし)はカードに出さない。品名に額が入っていれば重ねない('')
       amountLabel: amountLabel && !itemName.includes(amountLabel) ? amountLabel : '',
-      message: String(e.text || ''),
+      // 本文が金額の言い直しだけ(チアだけの「100ビッツ」・Kicks の「〜を贈りました」)はカードの一言にしない。
+      //   品名「100 Bits」と並べて二重に出し、読み上げも「100 Bitsを贈りました。100ビッツ」と金額を2回言っていた
+      message: paidRowMessage(e),
       contributionRank: null,
       capturedAt: at,
     });
