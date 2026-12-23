@@ -1,0 +1,51 @@
+{
+  "reviewedSha": "131abd5405e0a17527d6701e8bd4bc0b60906f17",
+  "base": "b691f17e7271f3b86fd9bd51518cea63d0a78383",
+  "at": "2026-12-23T16:12:01+00:00",
+  "fixedBy": "claude",
+  "what": "広告が流れている動画の下で横のパネルが行き来する動きを止めた、名前の分からない人だけの記録でもメディアキットの数を0人と書かないようにした、メンバーシップギフトの瞬間の件数をレポートの章とそろえた、試験を足した",
+  "why": "広告中にパネルが何度も置き直されて画面がちらつく、レポートの人数と件数が画面ごとに食い違うという不具合のため",
+  "focus": "数の食い違い・0件や空の扱い、パネルの置き場所が決まる条件の抜け、足した試験が直しを外しても通ってしまわないか",
+  "files": [
+    ".pending-changelog/ad-video-panel-stay.md",
+    ".pending-changelog/media-kit-zero-people.md",
+    ".pending-changelog/member-gift-moment-count.md",
+    "src/extension/content-entry.js",
+    "src/extension/marketing-export-entry.js",
+    "src/lib/mediaKitExport.js",
+    "src/lib/mediaKitExport.test.js",
+    "src/lib/mediaKitStats.js",
+    "src/lib/platform/followerCountSample.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/supportArrival.js",
+    "src/lib/youtube/ytMemberGiftMarketingParity.test.js",
+    "tests/e2e/fixtures.js",
+    "tests/e2e/inline-panel-align.spec.js",
+    "tests/e2e/person-links.spec.js",
+    "tests/e2e/personPages.js",
+    "tests/e2e/venue-person-page.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (429 RESOURCE_EXHAUSTED)。差分は読んでいない。道具の判定は violated だったが、実行中に別の作業の git fetch で origin/master が進んだための誤判定"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "枠切れ (12/27 10:09 まで) のため走らせていない"
+    },
+    {
+      "name": "grok",
+      "model": "grok-4.7-build",
+      "status": "ran",
+      "seconds": 2214,
+      "items": [],
+      "answer": "差分を全部読んでから、変更後の実装と試験の呼び出し元を突き合わせます。指摘はコード上の根拠があるものだけにします。差分の本体はここまでです。パネルの動画の選び方、人数の集計、ギフト件数の数え方を、変更後のコードで追います。指摘なし",
+      "method": "cross_review.py ではなく grok を直接起動。origin とつながらない git archive の写しと差分全文を渡し、シェル・編集・Web・MCP は不許可。写しの全ファイルのハッシュは前後で同じ"
+    }
+  ],
+  "note": "Grok が途中で迷った「一部しか読めていないときの人数」は、数え直しと控えの多い方を使うので減らない(mediaKitStats.js の supporters)"
+}
