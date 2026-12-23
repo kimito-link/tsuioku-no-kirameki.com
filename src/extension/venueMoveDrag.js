@@ -58,12 +58,49 @@ export const VENUE_MOVE_DRAG_CSS = `
 const OUT_PUSH_PX = 40;
 
 /**
- * @param {HTMLElement} seating 会場の箱
- * @param {{ button: HTMLButtonElement, isMaximized: () => boolean }} maximize
- * @param {HTMLButtonElement | null} [windowBtn] 別ウィンドウで開くボタン（窓の外へ出したいときの案内先）
- * @param {((at: { x: number, y: number }) => void) | null} [openWindow] 窓の外で離したとき、その画面上の点に別ウィンドウで開く
+ * 窓の外まで引っぱった会場を別ウィンドウにして、つかんでいる間ポインタについてこさせる。
+ * 頼みは1つずつ送り、待っている間に動いた分は最後の位置だけ送る。
+ * @param {(extra: object) => Promise<{ ok?: boolean, windowId?: number } | undefined>} request 裏方への頼み
+ * @param {{ x: number, y: number }} at 画面上のポインタ
+ * @param {{ onDone: () => void, onFail: () => void }} on 離したあと窓が残った / 窓を開けなかった
  */
-export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindow = null) {
+export function carryVenueWindow(request, at, on) {
+  /** @type {{ x: number, y: number } | null} */
+  let next = null;
+  let dropped = false;
+  let running = true;
+  /** @type {number | undefined} */
+  let windowId;
+  const run = async () => {
+    running = true;
+    while (next) {
+      const to = next;
+      next = null;
+      await request({ windowId, at: to }).catch(() => {}); // 画面の端などで断られても、次の位置へ進む
+    }
+    running = false;
+    if (!dropped) return;
+    await request({ windowId, drop: true }).catch(() => {});
+    on.onDone();
+  };
+  request({ at, carrying: true }).then((reply) => {
+    if (!reply?.ok) return on.onFail();
+    windowId = reply.windowId;
+    return run();
+  }).catch(on.onFail);
+  return {
+    move: (/** @type {{ x: number, y: number }} */ to) => { next = to; if (!running) void run(); },
+    drop: () => { dropped = true; if (!running) void run(); }
+  };
+}
+
+/**
+ * @param {HTMLElement} seating 会場の箱
+ * @param {{ button: HTMLButtonElement, isMaximized: () => boolean, restore: () => void }} maximize
+ * @param {HTMLButtonElement | null} [windowBtn] 別ウィンドウで開くボタン（窓の外へ出したいときの案内先）
+ * @param {{ request: (extra: object) => Promise<any>, close: () => void } | null} [windowed] 窓の外まで引っぱったとき、別ウィンドウにして運ぶ頼み先と、ページ側の会場の閉じ方
+ */
+export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed = null) {
   const bar = seating.querySelector(':scope > .nlsb-bar');
   if (!(bar instanceof HTMLElement) || bar.querySelector('.nlsb-move-grip')) return;
   const doc = seating.ownerDocument;
@@ -71,19 +108,20 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindo
   grip.type = 'button';
   grip.className = 'nlsb-move-grip';
   setFixedLabel(grip, '⋮⋮ 動かす');
-  grip.title = 'つかんで会場を動かす（ダブルクリックで元の位置）。別のウィンドウやモニターへは「別ウィンドウ」';
+  grip.title = 'つかんで会場を動かす（ダブルクリックで元の位置）。ブラウザの外まで引っぱると、ほかのモニターへも動かせます';
   grip.setAttribute('aria-label', '会場を動かす');
   bar.prepend(grip);
 
   let offset = { dx: 0, dy: 0 };
   const view = () => ({ width: doc.documentElement.clientWidth || window.innerWidth, height: doc.documentElement.clientHeight || window.innerHeight });
-  const apply = (/** @type {{ dx: number, dy: number }} */ next) => {
-    // 最大化中は CSS が translate を無効にする。通常時の位置は元の高さに戻ってから画面内に収める。
-    offset = maximize.isMaximized() ? next : clampVenueMove(next, seating.getBoundingClientRect(), offset, view());
+  const inside = (/** @type {{ dx: number, dy: number }} */ next) => clampVenueMove(next, seating.getBoundingClientRect(), offset, view());
+  const place = (/** @type {{ dx: number, dy: number }} */ next) => {
+    offset = next;
     if (offset.dx || offset.dy) seating.style.translate = offset.dx + 'px ' + offset.dy + 'px';
     else seating.style.removeProperty('translate');
-    return Math.hypot(next.dx - offset.dx, next.dy - offset.dy);
   };
+  // 最大化中は CSS が translate を無効にする。通常時の位置は元の高さに戻ってから画面内に収める。
+  const apply = (/** @type {{ dx: number, dy: number }} */ next) => place(maximize.isMaximized() ? next : inside(next));
   // 窓のふちより外へ持っていこうとしたら、その場で別ウィンドウにできるボタンを出す
   //   （狭い窓では「別ウィンドウ」がメニューの中にあって、動かしている最中には見えないため）
   const outHint = doc.createElement('button');
@@ -91,8 +129,6 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindo
   outHint.className = 'nlsb-move-out-hint';
   outHint.textContent = '↗ 別ウィンドウにして、ほかの画面へ動かす';
   outHint.hidden = true;
-  const OUT_HINT_TEXT = outHint.textContent;
-  const DROP_HINT_TEXT = '↗ ここで離すと、この場所に別ウィンドウで出ます';
   outHint.addEventListener('click', () => windowBtn?.click());
   bar.append(outHint);
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -114,14 +150,14 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindo
   };
   window.addEventListener('resize', () => apply(offset));
 
-  /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean } | null} */
+  /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
   maximize.button.addEventListener('click', () => {
     drag = null;
     if (!maximize.isMaximized()) apply(offset);
   });
   seating.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || maximize.isMaximized()) return;
+    if (e.button !== 0) return;
     if (!isVenueMoveStart(e.target, bar)) return; // 一番上のバー（持ち手・会場参加者・場の空気・空いている所）が持ち手
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: offset.dx, dy: offset.dy, moved: false };
     if (e.target instanceof Element && e.target.closest('.nlsb-move-grip')) {
@@ -137,28 +173,47 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindo
     if (!drag.moved) {
       drag.moved = true;
       try { seating.setPointerCapture(e.pointerId); } catch { /* 同上 */ }
+      if (maximize.isMaximized()) {
+        // 最大化したままつかんだら元の高さに戻し、つかんだ点の下に上のバーを持ってくる
+        maximize.restore();
+        const box = bar.getBoundingClientRect();
+        drag.dx = offset.dx;
+        drag.dy = offset.dy + drag.y - (box.top + box.height / 2);
+      }
     }
-    if (apply({ dx: drag.dx + mx, dy: drag.dy + my }) > OUT_PUSH_PX) showOutHint(true);
-    // 窓の外(ほかのモニター)まで引っぱったら、離せばそこに出ると知らせる
-    if (!outHint.hidden) outHint.textContent = openWindow && droppedOutside(e) ? DROP_HINT_TEXT : OUT_HINT_TEXT;
+    const at = { x: e.screenX, y: e.screenY };
     e.preventDefault();
-  });
-  const droppedOutside = (/** @type {PointerEvent} */ e) => isOutsideVenueWindow({ x: e.screenX, y: e.screenY }, window);
-  const end = (/** @type {PointerEvent} */ e) => {
-    if (!drag || (e && e.pointerId !== drag.id)) return;
-    const moved = drag.moved;
-    drag = null;
-    outHint.textContent = OUT_HINT_TEXT;
-    if (moved && openWindow && e.type === 'pointerup' && droppedOutside(e)) {
+    if (drag.carry) return drag.carry.move(at);
+    const to = { dx: Math.round(drag.dx + mx), dy: Math.round(drag.dy + my) };
+    if (windowed && isOutsideVenueWindow(at, window)) {
+      // 窓の外(ほかのモニター)まで来た: 別ウィンドウになってポインタについてくる。
+      //   ページ側の箱は、消すとつかんだ手が外れるので、離すまで見えなくするだけ
       showOutHint(false);
-      openWindow({ x: e.screenX, y: e.screenY });
+      seating.style.opacity = '0';
+      const back = () => { seating.style.opacity = ''; apply(offset); };
+      drag.carry = carryVenueWindow(windowed.request, at, {
+        onDone: () => { back(); windowed.close(); },
+        onFail: () => { drag = null; back(); showOutHint(true); }
+      });
       return;
     }
+    // つかんでいる間は窓のふちを越えてついてくる(ふちで止めると、動かないように見える)。離したら窓の中へ戻す
+    const kept = inside(to);
+    if (Math.hypot(to.dx - kept.dx, to.dy - kept.dy) > OUT_PUSH_PX) showOutHint(true);
+    place(to);
+  });
+  const end = (/** @type {PointerEvent} */ e) => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const { moved, carry } = drag;
+    drag = null;
+    if (carry) return carry.drop();
+    if (moved) apply(offset);
     if (!outHint.hidden) outHintTimer = setTimeout(() => showOutHint(false), 6000);
     if (moved) save();
   };
   seating.addEventListener('pointerup', end);
   seating.addEventListener('pointercancel', end);
+  seating.addEventListener('lostpointercapture', end); // 窓が増えたときに OS がつかみを外しても、運んだ所で終わる
   grip.addEventListener('dblclick', (e) => {
     e.preventDefault();
     if (maximize.isMaximized()) return;

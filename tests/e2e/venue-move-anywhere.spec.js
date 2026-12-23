@@ -9,7 +9,7 @@ import { openInlineVenue } from './venueProbe.js';
 
 const LV = 'lv888888889';
 
-test('会場の持ち手が見え、ふちの外へ押すと別ウィンドウを案内する', async ({ context }) => {
+test('会場の持ち手が見え、ふちの外へ押すとついてきて別ウィンドウを案内し、離すと窓の中へ戻る', async ({ context }) => {
   test.setTimeout(120_000);
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
@@ -36,17 +36,20 @@ test('会場の持ち手が見え、ふちの外へ押すと別ウィンドウ�
   await expect(hint).toBeVisible();
   await expect(hint).toHaveText('↗ 別ウィンドウにして、ほかの画面へ動かす');
   await page.screenshot({ path: test.info().outputPath('venue-out-hint.png') });
-  // 会場は窓の中に収まったまま
-  const seating = await page.locator('.nlsb-seating').boundingBox();
-  expect(seating.y).toBeGreaterThanOrEqual(0);
+  // つかんでいる間は窓のふちを越えてついてくる
+  const seating = page.locator('.nlsb-seating');
+  expect((await seating.boundingBox()).x).toBeGreaterThan(300);
   await page.mouse.up();
+  const kept = await seating.boundingBox();
+  expect(kept.x + kept.width).toBeLessThanOrEqual(1280);
+  expect(kept.y).toBeGreaterThanOrEqual(0);
   // 窓の中で離したときは案内が残り、押すとその場で別ウィンドウの会場が開く
   const popup = context.waitForEvent('page', { timeout: 15_000 });
   await hint.click();
   expect((await popup).url()).toContain('/venue.html');
 });
 
-testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱって離すと、その場所に別ウィンドウで出る', async ({ context }) => {
+testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱると、離す前から別ウィンドウでついてきて、離した場所に残る', async ({ context }) => {
   test.setTimeout(120_000);
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
@@ -64,7 +67,6 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱっ�
   await expect.poll(() => page.evaluate(() => window.outerWidth), { timeout: 10_000 }).toBeLessThan(640);
   await openInlineVenue(page);
   const grip = page.locator('.nlsb-move-grip');
-  const hint = page.locator('.nlsb-move-out-hint');
   // 開いた直後は中身が入って持ち手が動く(遅い PC では止まったと見えたあとにも動く)。人と同じで、つかみ損ねたら離して持ち手を探し直す。
   //   損ねた訳(押した点に何があったか・窓の幅)は落ちたときの文に出す
   await expect(async () => {
@@ -85,26 +87,62 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱっ�
     if (!seen.moved) await page.mouse.up();
     expect(seen.moved, `会場をつかめて、いっしょに動く 押した点 ${Math.round(x)},${Math.round(y)} ${JSON.stringify(seen)}`).not.toBe('');
   }).toPass({ timeout: 15_000 });
-  await page.mouse.move(900, 250, { steps: 10 }); // 窓の右の外
-  await expect(hint).toHaveText('↗ ここで離すと、この場所に別ウィンドウで出ます');
-  await page.screenshot({ path: test.info().outputPath('venue-drop-hint.png') });
-  const drop = await page.evaluate(() => {
-    let p = { x: 0, y: 0 };
-    document.addEventListener('pointerup', (e) => { p = { x: e.screenX, y: e.screenY }; window.__drop = p; }, { capture: true, once: true });
-    return p;
-  });
-  void drop;
   const popupP = context.waitForEvent('page', { timeout: 15_000 });
+  await page.mouse.move(800, 250, { steps: 10 }); // 窓の右の外。まだ離さない
+  expect((await popupP).url()).toContain('/venue.html');
+  const winOf = () => sw.evaluate(async () => (await chrome.windows.getAll({ windowTypes: ['popup'] }))[0]);
+  // ポインタの下に持ち手が来る位置(左上から 120,90 ずらした所)についてくる。画面の座標は窓の枠の分だけページの座標とずれる
+  await page.evaluate(() => {
+    document.addEventListener('pointermove', (e) => { window.__at = { x: e.screenX, y: e.screenY }; }, true);
+  });
+  for (const [x, y] of [[900, 300], [1000, 420]]) {
+    await page.mouse.move(x, y, { steps: 5 });
+    const at = await page.evaluate(() => window.__at);
+    await expect.poll(async () => { const w = await winOf(); return [w.left, w.top]; }, { timeout: 10_000 }).toEqual([at.x - 120, at.y - 90]);
+  }
   await page.mouse.up();
-  const popup = await popupP;
-  expect(popup.url()).toContain('/venue.html');
-  const at = await page.evaluate(() => window.__drop);
-  expect(at.x).toBeGreaterThan(800);
-  const win = await sw.evaluate(async () => (await chrome.windows.getAll({ windowTypes: ['popup'] }))[0]);
-  // 離した点の下に持ち手が来る位置(左上から 120,90 ずらした所)
-  expect(win.left).toBe(at.x - 120);
-  expect(win.top).toBe(at.y - 90);
+  await expect(page.locator('.nlsb-root')).not.toHaveClass(/nlsb-is-open/);
+  expect(await sw.evaluate(async () => (await chrome.windows.getAll({ windowTypes: ['popup'] })).length)).toBe(1);
   await expect(page.locator('.nlsb-seating')).toBeHidden();
+});
+
+testWithRealWindow('細い窓・最大化のままの他サービス(ABEMA)でも、「動かす」だけで窓の外へ移せる', async ({ context }) => {
+  test.setTimeout(120_000);
+  await context.route(/^https:\/\/([^/]+\.)?abema\.tv\//, (route) => route.fulfill({
+    contentType: 'text/html; charset=utf-8',
+    body: '<!doctype html><meta charset="utf-8"><title>ABEMA</title><body><video style="width:100%;height:300px"></video></body>'
+  }));
+  let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const page = await context.newPage();
+  await page.goto('https://abema.tv/now-on-air/abema-news');
+  await sw.evaluate(async () => {
+    const [w] = await chrome.windows.getAll({ windowTypes: ['normal'] });
+    await chrome.windows.update(w.id, { left: 0, top: 0, width: 560, height: 900 });
+    await chrome.storage.local.set({ nls_venue_window_geometry_v1: { width: 400, height: 400, left: 0, top: 0 } });
+  });
+  await openInlineVenue(page);
+  await page.locator('.nlsb-venue-maximize').evaluate((b) => b.click());
+  await expect(page.locator('.nlsb-root')).toHaveClass(/nlsb-is-maximized/);
+  const grip = page.locator('.nlsb-move-grip');
+  await expect(grip).toBeVisible();
+  const popupP = context.waitForEvent('page', { timeout: 20_000 });
+  await expect(async () => {
+    const b = await grip.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 100, b.y + 60, { steps: 5 });
+    const moved = await page.locator('.nlsb-seating').evaluate((el) => el.style.translate);
+    if (!moved) await page.mouse.up();
+    expect(moved).not.toBe('');
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator('.nlsb-root')).not.toHaveClass(/nlsb-is-maximized/);
+  await page.mouse.move(850, 400, { steps: 10 });
+  const popup = await popupP;
+  expect(popup.url()).toMatch(/\/yt-venue\.html\?.*pf=abema/);
+  await page.mouse.up();
+  await expect(page.locator('.nlsb-root')).not.toHaveClass(/nlsb-is-open/);
+  await expect(popup.locator('.nlsb-seating')).toBeVisible({ timeout: 30_000 });
 });
 
 test('覚えた位置が画面の外(外したモニター)でも、別ウィンドウは開く', async ({ context }) => {
