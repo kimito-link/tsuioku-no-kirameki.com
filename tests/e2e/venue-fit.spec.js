@@ -195,6 +195,12 @@ test('数字とボタンが多くても席は広いままで、入らない分�
   await openInlineVenue(page);
   await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
+  // Twitch や ABEMA のように、ページが先に Esc を止めても、開いた箱は閉じる
+  await page.evaluate(() => document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true));
   for (const [width, height] of FULL_SIZES) {
     const at = `${width}x${height}`;
     const shot = async (/** @type {string} */ name) => {

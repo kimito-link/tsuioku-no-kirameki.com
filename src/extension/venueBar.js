@@ -7197,7 +7197,6 @@ export function mountVenueBarButton(options = {}) {
   /** @param {KeyboardEvent} event */
   const onEscapeKey = (event) => {
     if (event.key !== 'Escape' || !open) return;
-    if (controls.popupOpen()) return; // 開いている「メニュー」や声の案内だけを閉じる(ブラウザがする)
     // v0.1.1657: 日本語入力の変換取消の Esc や、コメント欄での Esc で会場ごと閉じない。
     if (event.isComposing || event.keyCode === 229 || isEditableOutsideVenue(event.target)) return;
     // v0.1.1657: 「しまう」中の Esc は戻すだけ(記録と表示を保ったまま、コメントを打つための機能なので閉じない)。
