@@ -16,8 +16,6 @@ export const SINGLE_SOURCE_RULES = [
       'src/lib/commentSubmitConfirm.js': '欄が変わるのを待つ部品そのもの(正本が使う)',
       'src/extension/content-entry.js': 'ニコ生は送り直しと放送ページの作りが別(同じ待つ部品を使う)',
       'src/lib/videoWatch/videoCommentPost.js': '動画のコメント欄。チャットと違い、投稿後に欄が閉じる',
-      'extension-youtube/src/ab-content-entry.js': 'PR #1861 が同じ場所を直しているので、そのあとで移す',
-      'extension-youtube/src/tt-content-entry.js': 'PR #1861 が同じ場所を直しているので、そのあとで移す',
     },
   },
   {
@@ -27,8 +25,6 @@ export const SINGLE_SOURCE_RULES = [
     pattern: /shouldSkipDiagWrite\((?!prev, me)|storage\.local\.set\(\{ yt_diag_\w+_chat:/,
     allowed: {
       'extension-youtube/src/mx-content-entry.js': 'ログイン画面へ移ったとき、記録中だった値に止まった理由を書き足す1か所',
-      'extension-youtube/src/ab-content-entry.js': 'PR #1861 のあとで移す',
-      'extension-youtube/src/tt-content-entry.js': 'PR #1861 のあとで移す',
     },
   },
   {
