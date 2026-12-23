@@ -200,7 +200,8 @@ const KEY_INLINE_PANEL_PLACEMENT_USER_EXPLICIT =
  *   placement?: string|null,
  *   floatingAnchor?: string|null,
  *   touchFloatingAnchor?: boolean,
- *   userExplicit?: boolean
+ *   userExplicit?: boolean,
+ *   migrationPending?: boolean
  * }} opts
  *
  * 注: 本番では popup で配置を選ぶと `storagePatchInlinePanelPlacementWithExplicit`
@@ -222,6 +223,7 @@ async function setInlinePanelModes(context, opts = {}) {
       floatingAnchor,
       touchFloatingAnchor,
       userExplicit,
+      migrationPending,
       widthKey,
       placementKey,
       anchorKey,
@@ -244,8 +246,10 @@ async function setInlinePanelModes(context, opts = {}) {
       if (placement != null) {
         save[explicitKey] = userExplicit !== false;
       }
-      /* 移行フラグは常に true で固定し、content/background のワンショット再書き込みを封じる */
-      save[migratedKey] = true;
+      /* 移行フラグは既定で true に固定し、content/background のワンショット再書き込みを封じる。
+       * migrationPending のときだけ消す(移行済みの印が立っていない人=floating 以外から floating を選んだ人の形)。 */
+      if (migrationPending) removeKeys.push(migratedKey);
+      else save[migratedKey] = true;
       if (removeKeys.length) {
         await chrome.storage.local.remove(removeKeys);
       }
@@ -259,6 +263,7 @@ async function setInlinePanelModes(context, opts = {}) {
       floatingAnchor: opts.floatingAnchor ?? null,
       touchFloatingAnchor: opts.touchFloatingAnchor === true,
       userExplicit: opts.userExplicit,
+      migrationPending: opts.migrationPending === true,
       widthKey: KEY_INLINE_PANEL_WIDTH_MODE,
       placementKey: KEY_INLINE_PANEL_PLACEMENT,
       anchorKey: KEY_INLINE_FLOATING_ANCHOR,
@@ -563,6 +568,42 @@ test.describe('inline panel alignment', () => {
     expect(bottom).toBeLessThanOrEqual(24);
     expect(left).toBeLessThanOrEqual(24);
     expect(top).toBeGreaterThan(80);
+  });
+
+  /*
+   * 移行済みの印(nls_inline_panel_float_to_dock_migrated)は floating だった人にしか立たない。
+   * floating 以外の人が後から popup で「ポップアップ風」を選ぶと(USER_EXPLICIT=true)、
+   * 次に watch を開いたとき content の移行が画面下(dock_bottom)へ書き換えていた(2026-12-23)。
+   */
+  test('自分で選んだ floating は移行済みの印が無くても画面下へ戻されない', async ({ context }) => {
+    await setInlinePanelModes(context, {
+      widthMode: null,
+      placement: 'floating',
+      floatingAnchor: 'bottom_left',
+      touchFloatingAnchor: true,
+      migrationPending: true
+    });
+
+    const page = await context.newPage();
+    await page.goto(MOCK_WATCH, { waitUntil: 'load', timeout: 60_000 });
+    await page.evaluate(injectTwoColumnPlayerRow);
+
+    await expect(page.locator(`#${INLINE_HOST_ID}`)).toBeVisible({ timeout: 25_000 });
+    await expect
+      .poll(() => hostFloatingCornerMetrics(page), { timeout: 25_000 })
+      .toMatchObject({ position: 'fixed' });
+    // 画面下いっぱい(dock_bottom)は top が auto・幅が窓いっぱい。左下の浮いた枠は上に余白が残る。
+    const m = await hostFloatingCornerMetrics(page);
+    const top = Number.parseFloat(String(m?.top || ''));
+    expect(Number.isFinite(top)).toBe(true);
+    expect(top).toBeGreaterThan(80);
+
+    const sw = await extensionServiceWorker(context);
+    const placement = await sw.evaluate(
+      async (key) => (await chrome.storage.local.get(key))[key],
+      KEY_INLINE_PANEL_PLACEMENT
+    );
+    expect(placement).toBe('floating');
   });
 
   /*
