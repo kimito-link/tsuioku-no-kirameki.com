@@ -1,6 +1,6 @@
 // comeviewInstantRender.js — コメビュ別窓で行を即時描画する純ロジック(本文の切り詰め・行の隠し判定など)。
 import { comeviewUserKeyForRow } from './comeviewActions.js';
-import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isOldComment } from './commentBeforeOpen.js';
+import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isBackfilledComment, isOldComment } from './commentBeforeOpen.js';
 import { giftThrowIdentityKey } from './giftEventStore.js';
 
 /** @param {unknown} value @param {number} max */
@@ -85,7 +85,7 @@ export function pickNewComeviewTimelineItems(timeline, renderedKeys) {
  */
 export function splitPastComeviewItems(items) {
   const list = Array.isArray(items) ? items : [];
-  const isPast = (/** @type {any} */ item) => item?.kind === 'comment' && item.skipVoice === true;
+  const isPast = (/** @type {any} */ item) => item?.kind === 'comment' && isBackfilledComment(item);
   return { live: list.filter((item) => !isPast(item)), past: list.filter(isPast) };
 }
 
