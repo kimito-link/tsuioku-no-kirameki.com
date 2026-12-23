@@ -8,6 +8,7 @@ import {
 } from './commentRecord.js';
 import { appendToTailWithNdgrUpgrades, selectNewTailRows } from './commentTailBuffer.js';
 import {
+  countableRowsOfPart,
   countRecordRows,
   foldNdgrUpgradeRows,
   mergeFreshIntoRecentRing,
@@ -199,5 +200,29 @@ describe('同じ番号: 件数は画面ごとに変わらない', () => {
     const out = mergeTailRowsIntoDisplay(body, [{ ...NDGR, ndgrUpgrade: true }], { liveId: 'lv1' });
     expect(out).toHaveLength(201);
     expect(out[0].text).toBe('abc😀');
+  });
+});
+
+describe('countableRowsOfPart(増えたチャンクだけから件数を数える)', () => {
+  const dom = { commentNo: '7', text: 'こんにちは', userId: 'u1' };
+  const upgrade = { ...dom, vpos: 100, ndgrUpgrade: true };
+  it('同じ部分に画面の行があれば1行に畳み、別のチャンクにあるなら数えない', () => {
+    expect(countableRowsOfPart([dom, upgrade])).toHaveLength(1);
+    expect(countableRowsOfPart([upgrade, { ...dom, commentNo: '8' }]).map((r) => r.commentNo)).toEqual(['8']);
+  });
+  it('番号の無い印付きの行は、番号の無い画面の行があっても数えない', () => {
+    expect(countableRowsOfPart([{ ...dom, commentNo: '' }, { ...upgrade, commentNo: '' }])).toHaveLength(1);
+  });
+  it('前のチャンクの画面の行に人の ID が無かったときは、あとの印付きの行を1件だけ数える', () => {
+    const held = new Set();
+    countableRowsOfPart([{ ...dom, userId: '' }], held);
+    expect(countableRowsOfPart([upgrade], held)).toMatchObject([{ commentNo: '7', userId: 'u1' }]);
+    expect(countableRowsOfPart([upgrade], held)).toEqual([]);
+  });
+  it('前のチャンクの画面の行に本文が無かったとき(絵文字だけ等)も、あとの印付きの行を1件だけ数える', () => {
+    const held = new Set();
+    countableRowsOfPart([{ ...dom, text: '' }], held);
+    expect(countableRowsOfPart([upgrade], held)).toHaveLength(1);
+    expect(countableRowsOfPart([upgrade], held)).toEqual([]);
   });
 });

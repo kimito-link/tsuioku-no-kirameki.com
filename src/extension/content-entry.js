@@ -1,7 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
 import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
-import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
+import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js'; import { appendPageUi, keepFromPageTranslate } from '../lib/noPageTranslate.js';
 import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
@@ -121,7 +121,7 @@ import {
   selectNewTailRows,
   appendToTailWithNdgrUpgrades,
   shouldCompactTail,
-  countCommentNoLessRows,
+  countCommentNoLessRows, countTailRecordRows,
   collectCommentNoKeys,
   planMainWriteWithTailFold,
   settleTailAfterMainWrite,
@@ -3617,7 +3617,7 @@ function ensurePageFrameOverlay() {
   overlay.id = PAGE_FRAME_OVERLAY_ID;
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="nls-frame-outline"></div>`;
-  document.documentElement.appendChild(overlay);
+  appendPageUi(document.documentElement, overlay);
   return overlay;
 }
 
@@ -4164,7 +4164,7 @@ function ensureInlinePopupHost() {
    *   ★これで「同じ瞬間に3個作る」が構造的に起こらなくなる。
    */
   host = document.createElement('div');
-  host.id = INLINE_POPUP_HOST_ID;
+  host.id = INLINE_POPUP_HOST_ID; keepFromPageTranslate(host);
   /*
    * ★v0.1.1266: id を付けた【直後・DOM に入る前】に隠し属性を付ける。
    *   v0.1.1266 で CSS 既定を display:block に反転したため、属性が無い host は
@@ -6059,7 +6059,7 @@ function showToolbarOpenInstantFeedback() {
       'box-shadow:0 6px 24px rgba(15,23,42,0.18)',
       'pointer-events:none'
     ].join(';');
-    document.body.appendChild(el);
+    appendPageUi(document.body, el);
     const maxFrames = 24;
     let frames = 0;
     const finish = () => dismissToolbarOpenInstantFeedback();
@@ -8433,7 +8433,7 @@ function prewarmInlinePopupIframe() {
         host.style.height = '600px';
         host.style.pointerEvents = 'none';
         noteInlineHostMove('prewarm_offscreen', host);
-        document.body.appendChild(host);
+        appendPageUi(document.body, host);
       }
       prewarmInlinePopupDone = true;
     } catch {
@@ -11279,7 +11279,7 @@ async function seedTailFromMain(lid) {
   } else {
     // メイン件数は近似（content 側の interval 計算・ログ用途のみ。表示は popup の直読みが担う）。
     const approx = Number(observedRecordedCommentCount) || 0;
-    tailMainCount = Math.max(0, approx - countRecordRows(persistedTail));
+    tailMainCount = Math.max(0, approx - countTailRecordRows(persistedTail));
     tailKnownCommentNoKeys = new Set();
     // 全件 main を読めなかった(timeout 等)= running を seed できない=null にして従来の差分集計へフォールバック。
     _savedCommentsUidStatsRunning = null;
@@ -11288,7 +11288,7 @@ async function seedTailFromMain(lid) {
     tailKnownCommentNoKeys.add(k);
   }
   tailRowsBuffer = persistedTail;
-  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
+  observedRecordedCommentCount = tailMainCount + countTailRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   tailSeededLiveId = lid;
   // シードで保存済み件数が分かった瞬間に、状態ページと会場帯の正本(panel_summary)へ書く。
@@ -11487,7 +11487,7 @@ async function loadStoredRecordCountOnce() {
   _storedCountLoadedLiveId = lid;
   const idx = bag[chunkIndexKey(lid)];
   _storedRecordCount = (isChunkIndex(idx, lid) ? Number(/** @type {any} */ (idx).total) || 0 : 0)
-    + countRecordRows(bag[tailStorageKey(lid)]);
+    + countTailRecordRows(bag[tailStorageKey(lid)]);
   return true;
 }
 
@@ -11625,7 +11625,7 @@ async function bufferRowsToTail(rows) {
     console.debug(formatPipelinePhase('tail_clamp_rebuild', { dropped: tailDropped }));
     reportSilentErrorToStorage('tailOverflow', new Error(tailOverflowErrorMessage(tailDropped)));
   }
-  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
+  observedRecordedCommentCount = tailMainCount + countTailRecordRows(tailRowsBuffer);
 
   // v0.1.508: 直近コメントリングを更新（テール畳み込みと独立。サマリ 0 秒表示用）。
   recentCommentRing = mergeFreshIntoRecentRing(recentCommentRing, fresh, SUMMARY_RECENT_ROWS_MAX);
@@ -11721,7 +11721,7 @@ async function compactTailIntoMain(opts = {}) {
   lastImplMainCount = -1;
   const result = await persistCommentRowsImpl(
     /** @type {ParsedCommentRow[]} */ (foldRows),
-    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: countRecordRows(foldRows) }
+    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: countTailRecordRows(foldRows) }
   );
   // liveId が畳み込み中に変わったらテール操作は中止（別放送のバッファを壊さない）。
   if (liveId !== lid) return;
@@ -11734,7 +11734,7 @@ async function compactTailIntoMain(opts = {}) {
   if (lastImplMainCount >= 0) tailMainCount = lastImplMainCount;
   // 畳み込み済みの先頭 snapshotLen 件を除去（await 中に届いた新規行と、await 中に通信の版へ直った行は残す）。
   tailRowsBuffer = settleFoldedTail(tailRowsBuffer, foldRows);
-  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
+  observedRecordedCommentCount = tailMainCount + countTailRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   try {
     await runStorageOpWithTimeout(
@@ -11965,7 +11965,7 @@ async function flushBatchViaTail(batch) {
     const foldedTail = tailRowsBuffer.slice(0, plan.foldLen);
     // 直行分のうちメイン∪テールに無かった行(=新着)。成功後の直近リングと軽量サマリ用。
     const bulkFresh = selectNewTailRows(lid, enrichRowsWithInterceptedUserIds(batch), tailKnownCommentNoKeys).fresh;
-    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countRecordRows(foldedTail) });
+    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countTailRecordRows(foldedTail) });
     if (liveId === lid && result && result.ok === true && lastImplMainCount >= 0) {
       tailMainCount = lastImplMainCount;
       const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, foldedRows: foldedTail, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
@@ -12673,10 +12673,10 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       ? (liveChunkIndex ? Math.max(0, Number(liveChunkIndex.total) || 0) : 0) +
         countRecordRows(incrementalAdded) // 印付きの通信の行は数えない(ndgrSameNoUpgrade.js)
       : next.length;
-    const knownStored = knownStoredFloor({
-      savedTotals: [_savedCommentsUidStatsRunning?.totalSaved, _lastSavedCommentsUidStats?.totalSaved],
+    const savedTotals = [_savedCommentsUidStatsRunning?.totalSaved, _lastSavedCommentsUidStats?.totalSaved];
+    const knownStored = knownStoredFloor({ savedTotals,
       tailMainCount,
-      tailLength: countRecordRows(tailRowsBuffer),
+      tailLength: countTailRecordRows(tailRowsBuffer),
       tailFoldCount: opts?.__tailFoldCount
     });
     const effectiveTotalCount = Math.max(incrementalTotal, knownStored);
@@ -12686,7 +12686,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       void persistPanelLiveSummaryIfDue(true);
     }
     // テール compaction がメイン件数を受け取れるよう同期更新（次の早期 return でも有効）。
-    lastImplMainCount = effectiveTotalCount;
+    lastImplMainCount = Math.max(incrementalTotal, knownStoredFloor({ savedTotals, tailMainCount })); // 保存した分だけ。待つ間に届いたテールの行を入れると、呼び出し側でもう一度足される
     noteOfficialCommentSample(Date.now());
     const { added } = mergedRows;
     console.debug(formatPipelinePhase('merge', {
@@ -13412,7 +13412,7 @@ function ensureDeepHarvestLoadingUi() {
   host.appendChild(img);
   host.appendChild(text);
   try {
-    document.documentElement.appendChild(host);
+    appendPageUi(document.documentElement, host);
   } catch {
     // no-op
   }
@@ -14342,7 +14342,7 @@ function createDevMonitorOverlay() {
     el.appendChild(mainLine);
     el.appendChild(noteLine);
     el.appendChild(wdLine);
-    document.body.appendChild(el);
+    appendPageUi(document.body, el);
     const COLORS = {
       reached: '#37d67a',
       growing: '#4aa3ff',
@@ -18476,7 +18476,7 @@ function maybeInjectHiddenOfficialIframes(liveId, opts = {}) {
       ifr.setAttribute('tabindex', '-1');
       ifr.setAttribute('data-nls-hidden-injected', '1');
       ifr.setAttribute('data-nls-warmup-state', 'warming');
-      document.body.appendChild(ifr);
+      appendPageUi(document.body, ifr);
       created.push(ifr);
     } catch {
       /* no-op */

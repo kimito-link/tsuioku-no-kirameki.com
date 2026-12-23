@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja" data-nl-usage-terms-ack="1" data-nl-recording="on" style="color-scheme: light; background-color: #fffaf2; background-image: linear-gradient(160deg, #fffaf2, #eef8ff)">
+<!DOCTYPE html><html lang="ja" data-nl-usage-terms-ack="1" data-nl-recording="on" style="color-scheme: light; background-color: #fffaf2; background-image: linear-gradient(160deg, #fffaf2, #eef8ff)" translate="no">
 <!--
   ★v0.1.1299(6度目): <html> を【1行目・DOCTYPE の直後】へ移した。
   従来はこの下に約1,233バイトのコメントがあり、ブラウザがそれを読み終わるまで
@@ -3636,14 +3636,24 @@
         overflow: hidden;
         display: -webkit-box;
         -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
         text-overflow: ellipsis;
         hyphens: auto;
         word-break: break-word;
       }
 
+      /* 件数の内訳は途中で切らず折り返す(来場の件数が「興味…」で隠れていた) */
+      .nl-live-stat-sub--breakdown {
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+
       .nl-live-stat-sub--ingest {
+        /* 秒が増えて折り返しが変わっても下の行が動かないように2行ぶん取る */
+        min-height: 2.5em;
+        white-space: normal;
         color: var(--nl-accent, #0a74b4);
         font-weight: 700;
       }
@@ -11537,7 +11547,7 @@
         <div
           class="nl-live-stat-card nl-live-stat-card--comments nl-live-stat-card--support-visual"
           id="supportVisualLiveCard"
-          title="この数字は、このPCに記録した応援コメントの件数です（配信者ぶんも含む「記録した全件」なので、下の『公式』と同じ基準でほぼ一致します）。配信者ぶんは内訳の「うち配信者」で示します。画面に出ていない古いコメントは取り込めません。記録をオフにしていた時間やページを閉じていた間は増えません。記録OFF・非表示タブ・途中入室・サイト改修のときだけ公式と差が出ることがあります。"
+          title="この数字は、このPCに記録した応援コメントの件数です（配信者ぶんも含む「記録した全件」です。来場のお知らせのように『公式』に入らない記録がある配信では、その分だけ多くなります）。配信者ぶんは内訳の「うち配信者」で示します。画面に出ていない古いコメントは取り込めません。記録をオフにしていた時間やページを閉じていた間は増えません。記録OFF・非表示タブ・途中入室・サイト改修のときだけ公式と差が出ることがあります。"
         >
           <img
             class="nl-live-stat-icon"

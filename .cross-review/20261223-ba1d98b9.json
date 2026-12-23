@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "ba1d98b9e61948dbd7a0b361bc009e0e4389047b",
+  "base": "3de520136fcb4cef56eb0f76c0bcf968f7ef6ef8",
+  "at": "2026-12-23T12:17:32+00:00",
+  "fixedBy": "claude",
+  "what": "マーケの声をかけてくれた人で、まとめて贈ったギフトサブ(Twitch submysterygift・Kick GiftedSubscriptionsEvent)を並べ順でも贈った件数で比べる",
+  "why": "欄の文字は件数を出すのに並べ順は金額の無い行を1として足し、2件の人の下に10件の人が並んでいた",
+  "focus": "金額のある応援(Bits・円・KICKs)の並べ順が変わらないか。giftPartOf の行・件数の無い古い行の数え方。配信中の応援者の並び(ytSupportRanking)と同じ件数か",
+  "files": [
+    "src/lib/marketingOperatorGiftSubSort.test.js",
+    "src/lib/marketingOperatorReport.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

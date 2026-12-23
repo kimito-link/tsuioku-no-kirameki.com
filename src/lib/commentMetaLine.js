@@ -5,7 +5,7 @@
 //   (YouTube のスーパーチャット・Twitch の Bits・Kick の Kicks・ツイキャス/ふわっち などの名前つきギフトに書かれた一言)。
 //   ギフトだけの行(本文が自動の「バラ ×3」など)は、もう別のギフトの行・ギフトの欄に出ているので重ねない。
 import { likeCountLabel, parseLikeText } from './likeText.js';
-import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
+import { paidRowMessage } from './youtube/ytGiftOnlyRow.js';
 
 /**
  * @typedef {{
@@ -152,10 +152,9 @@ export function commentMetaOf(row) {
     if (name) {
       out.giftName = name.slice(0, 60);
       out.giftCount = count;
-      // 本文がギフトの名前だけ(「バラ」「バラ ×3」)なら、ギフトだけの行=一言は無い
-      //   Twitch の Bits は本文に「Cheer100」の印が入るので、印だけなら一言は無い
-      const words = String(row.ytCurrency || '').toUpperCase() === 'BITS' ? text.replace(/(?:^|\s)[A-Za-z]+\d+(?=\s|$)/g, ' ').trim() : text;
-      out.giftHasMessage = !!words && !isYtGiftOnlyCommentRow(row) && text !== name && text !== `${name} ×${count}`;
+      // 本文がギフトの名前だけ(「バラ」「バラ ×3」)・金額の言い直しだけ(チアの印・「100ビッツ」・「100 Kicks を贈りました」)なら、
+      //   一言は無い(決まりは paidRowMessage の 1 か所・コメビュの行とカードも同じ)
+      out.giftHasMessage = !!paidRowMessage(row) && text !== name && text !== `${name} ×${count}`;
     }
   }
   return out;

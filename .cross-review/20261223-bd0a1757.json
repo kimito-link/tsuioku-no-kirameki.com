@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "bd0a175721908bfe32cf22b995710712fbb945e5",
+  "base": "ef1d69cd86e7bf15de73f75389330c342eb8db4b",
+  "at": "2026-12-23T10:57:41+00:00",
+  "fixedBy": "claude",
+  "what": "レポートのコメントCSVの capturedAtIso を UTC(Z)から日本時間の時差付き ISO 8601(+09:00)で書く(src/lib/reportCommentsCsv.js)",
+  "why": "日本の0時〜8時59分のコメントの日付の欄が CSV では前の日になり、レポートの表の日時とも食い違っていた",
+  "focus": "同じ瞬間を指すか(Date.parse で元に戻るか)、ミリ秒・桁、未取得の空欄、列名・列順を変えていないか",
+  "files": [
+    ".pending-changelog/report-csv-time-jst.md",
+    "src/lib/reportCommentsCsv.js",
+    "src/lib/reportCommentsCsv.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

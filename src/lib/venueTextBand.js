@@ -10,7 +10,6 @@ export const VENUE_TEXT_BAND_CSS = `
   .nlsb-seating .nlsb-title,
   .nlsb-seating .nlsb-vgrid-caption,
   .nlsb-seating .nlsb-vgrid-feed,
-  .nlsb-seating .nlsb-note,
   .nlsb-seating .nlsb-atm-slim__voice {
     background: rgb(9 13 19 / ${Math.round(VENUE_TEXT_BAND_ALPHA.label * 100)}%);
     border-radius: 6px;
@@ -22,7 +21,7 @@ export const VENUE_TEXT_BAND_CSS = `
   }
   .nlsb-seating > .nlsb-header,
   .nlsb-seating > .nlsb-compose,
-  .nlsb-seating > .nlsb-foldbar {
+  .nlsb-seating > .nlsb-tools {
     background: rgb(9 13 19 / ${Math.round(VENUE_TEXT_BAND_ALPHA.bar * 100)}%);
   }
 `;

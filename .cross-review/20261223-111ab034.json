@@ -1,0 +1,119 @@
+{
+  "reviewedSha": "111ab0342618f3cb5b00bdc9182ede20c8f3d5f1",
+  "base": "29ca105ff62f3ca07c9cadb7ce3d63bc548d1488",
+  "at": "2026-12-23T10:26:07+00:00",
+  "fixedBy": "claude",
+  "what": "記録が公式より多いとき来場の件数を出す。会場の席の件数を保存した記録に合わせる。最大同時視聴者数の山を15秒で控える。メディアキットのコメント数を書き出すときに数え直す",
+  "why": "記録や席の件数が実際とずれていた、最大の人数が1分の合間の山を落としていた。前のレビューの指摘を直した",
+  "focus": "前のレビューの直し。leadingReadableChunkSeqs (読めないチャンクの手前で止め、2回続けて読めなければ飛ばす)、チャンクに移るときの aggregatedThroughNo、recentByUid の重複よけ、averagePerMinute、書けてから high を上げる所。知っていて見送った点は .cross-review/20261223-cdae2ba6.json の「見送り」と、5,000件以上の配信で番号の無い行は畳むまで件数に入らない点",
+  "files": [
+    ".cross-review/20261223-cdae2ba6.json",
+    ".pending-changelog/arrival-notice-note.md",
+    ".pending-changelog/media-kit-latest-numbers.md",
+    ".pending-changelog/venue-stored-counts.md",
+    ".record-path-baseline.json",
+    "app/live-view.html",
+    "extension/popup.html",
+    "src/extension/content-entry.js",
+    "src/extension/ndgrSameNoUpgrade.wiring.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/recordedCountTruth.wiring.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/arrivalNoticeNotCounted.test.js",
+    "src/lib/backfillRinkuNarration.js",
+    "src/lib/backfillRinkuNarration.test.js",
+    "src/lib/commentTailBuffer.js",
+    "src/lib/mediaKitExport.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/mediaKitHtml.test.js",
+    "src/lib/mediaKitStats.js",
+    "src/lib/mediaKitStats.test.js",
+    "src/lib/ndgrSameNoUpgrade.js",
+    "src/lib/ndgrSameNoUpgrade.test.js",
+    "src/lib/recordBreakdownInStep.js",
+    "src/lib/recordBreakdownInStep.test.js",
+    "src/lib/recordedCountTruth.test.js",
+    "src/lib/venueIncrementalAggregate.js",
+    "src/lib/venueIncrementalAggregate.test.js",
+    "src/lib/venueRecentRows.js",
+    "src/lib/venueRecentRows.test.js",
+    "src/lib/youtube/ytViewerSampler.js",
+    "src/lib/youtube/ytViewerSampler.test.js",
+    "tests/e2e/venue-only-seat-counts.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 472,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/venueBar.js",
+          "line": 6565,
+          "reason": "aggregatedChunkSeqs が空の状態で先頭2チャンク以上が連続して読めないとき(例: newSeqs=[0,1,2] で 0・1 が欠損し 2 が読める)、1回目で missingChunkSeq=0、2回目で leadingReadableChunkSeqs が { seqs: [], lost: [0], missing: 1 } を返して missingChunkSeq=1 に更新されるが、6565行目の if (readSeqs.length || aggregatedChunkSeqs.length) が偽になり lost=[0] が aggregatedChunkSeqs に追加されず捨てられる。3回目は 0 で止まり missingChunkSeq=0 に戻るため、0↔1 を往復して seq 0・1 を永久に飛ばせず seq 2 以降が一切集計されない(移行前集計の置換済み判定を aggregatedChunkSeqs.length と分離し、lost は常に記録すべき)",
+          "handled": "直した: 読めないチャンクで止めて待つ仕組みを外した。チャンクと索引は1回の storage.set で一緒に保存される(content-entry.js の移行と追記の両方)ので、索引にあって読めないチャンクは後からも読めない。待たずに飛ばし、後ろのチャンクは同じ回に数える"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytViewerSampler.js",
+          "line": 94,
+          "reason": "await appendBroadcastSessionSummarySample 後の last.set(videoId, { at: now, high: Math.max(high, viewers) }) が書き込み前に控えた now と high をそのまま上書きするため、IDB 書き込みが遅延(13秒超)して後続の maybeSample が並行に走った場合に、先の呼び出しの完了が後続の新しい at や高い high を古い値へ巻き戻す(書き込み後は last.get(videoId) の現在値と Math.max を取るべき)",
+          "handled": "直した: 書き込みのあとは今の控えを読み直して大きい方を残す。遅い書き込みの試験を足した"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 4,
+      "status": "unavailable",
+      "reason": "ワークスペースの利用枠切れ (out of credits)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1015,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/mediaKitExport.js",
+          "line": 160,
+          "reason": "`rows.length` があるだけで数え直しを `viewerCommentCountByLive` に入れ、src/lib/mediaKitStats.js:46 の `countByLive?.[live.liveId] ??` がその値を記録行の `viewerCommentCount` より先に使う。渡している `readAllCommentsForLive`（src/extension/popup-entry.js:8482、`getMany` は 1200ms）は `readChunkedComments` の `complete: false` を見ずに部分の `rows` を返すので、欠けた読みが非空のままコメント数になる。(この指摘は道具が前置きと同じ行で取りこぼしたため、手で足した)",
+          "handled": "直した: 読めた行が控えた保存件数より少ないときは、控えた視聴者のコメント数より減らさない。一部だけ読めたときの試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venueBar.js",
+          "line": 6557,
+          "reason": "`leadingReadableChunkSeqs` は最初に読めない seq で後ろを返さない。`rosterDriven` は `aggregateParticipants` が開いたときの 6755 の 1 回だけで、6777 で return し、チャンク変化の再集計は 7180 で return する。止めた後ろの seq は `aggregatedChunkSeqs` に入らないので、開いたときに穴があると席の件数に戻らない。2 回続けて読めなければ飛ばす処理は、次の `aggregateParticipants` が来ないと走らない。",
+          "handled": "直した: 読めないチャンクで止めて待つ仕組みを外した。チャンクと索引は1回の storage.set で一緒に保存される(content-entry.js の移行と追記の両方)ので、索引にあって読めないチャンクは後からも読めない。待たずに飛ばし、後ろのチャンクは同じ回に数える"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venueBar.js",
+          "line": 6565,
+          "reason": "standalone は 6786 の 400ms 以降の再集計で、同じ seq が `missingChunkSeq` のまま読めないと `lost` になる。後ろに読めた seq があると `readSeqs.length` が真になり、`lost` を `aggregatedChunkSeqs` へ連結する。`selectNewChunkSeqs` は処理済みを除くので、その後チャンクが書かれても数えない。",
+          "handled": "見送り: 索引に載ったチャンクが後から書かれることは無い(同じ storage.set で一緒に保存)。待つ仕組みごと外した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venueBar.js",
+          "line": 6564,
+          "reason": "`aggregatedChunkSeqs.length` が 0 のとき、`missing !== -1` でも `mergeUserLaneAggregates([], newCandidates)` で移行前の全件集計を捨て、6562 は `aggregatedThroughNo` を読めた行だけの `lastOfficialNoOf` に戻す。コメントは全チャンクが同じ行を含む前提だが、先頭で止めた分には後ろの件数が入っていない。",
+          "handled": "直した: 読めないチャンクで止めて待つ仕組みを外した。チャンクと索引は1回の storage.set で一緒に保存される(content-entry.js の移行と追記の両方)ので、索引にあって読めないチャンクは後からも読めない。待たずに飛ばし、後ろのチャンクは同じ回に数える"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/venueRecentRows.js",
+          "line": 89,
+          "reason": "`storedThroughNo > 0` のときだけ、番号がより大きい行を保存件数に足す。`lastOfficialNoOf` は数字だけの番号に合わない番号を 0 にするので、その配信は控えが 0 のままになる。`Math.max` は、保存件数の方が大きいと `base + added` を捨てる。「番号の無いサービスは時刻で比べる」は `added` だけで、保存件数側には足されない。",
+          "handled": "見送り: 番号の無いサービスでは、どの行まで保存に入ったかを確かめられず、足すと二重に数える。保存が変わるたびに集計し直すので、遅れは次の集計までの数秒"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

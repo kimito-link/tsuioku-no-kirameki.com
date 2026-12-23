@@ -159,6 +159,8 @@ export function createNativeSpeechVoice(a = {}) {
   let voices = [];
   /** @type {Set<string>|null} null = まだ1回も見ていない(最初の1回は覚えるだけ)。 */
   let seen = null;
+  /** @type {import('../src/lib/commentBeforeOpen.js').OpenState|null} */
+  let open = null;
   /** @type {{ no: string, text: string, userId: string }[]} */
   let queue = [];
   let speaking = false;
@@ -291,8 +293,9 @@ export function createNativeSpeechVoice(a = {}) {
     async poll() {},
     /** コメント鏡の行。新しいコメントだけを読む列に足す。読む列に足した件数を返す。 @param {any[]} rows */
     onRows(rows) {
-      const r = pickNewVoiceRows({ rows, seen, max: PHONE_VOICE_QUEUE_MAX });
-      seen = r.seen;
+      // 今の時刻は渡さない(行の時刻は PC の時計なので、この端末の時計とは比べない)。
+      const r = pickNewVoiceRows({ rows, seen, open, max: PHONE_VOICE_QUEUE_MAX });
+      ({ seen, open } = r);
       if (!on) return 0;
       let added = 0;
       for (const p of r.picks) {
