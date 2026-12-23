@@ -14,7 +14,7 @@ import {
   listBroadcastSessionSummaryForLive
 } from '../../../lib/broadcastSessionSummaryDb.js';
 import { latestBroadcastSessionRows } from '../../../lib/broadcastSessionRows.js';
-import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../../../lib/pastSameBroadcasterLiveIds.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds, readEarlierBroadcasts } from '../../../lib/pastSameBroadcasterLiveIds.js';
 import {
   broadcasterNameCellHtml,
   buildBroadcasterProfileReportRowsHtml
@@ -813,13 +813,17 @@ export async function buildHtmlReportDocument(
             currentLiveId: lid,
             limit: 12
           });
-          if (pastLiveIds.length === 0) return;
           const pastUserIdSet = new Set();
           // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
-          const pastArrays = await Promise.all(
-            pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
-          );
-          for (const cs of pastArrays) {
+          // ch… は番組ごとに数え、今の配信が ch… なら同じキーの前の週も見る(今の番組は外す=今回の人を「かよい」にしない)。
+          const pastPrograms = await readEarlierBroadcasts(pastLiveIds, {
+            beforeAtMs: 0,
+            limit: 12,
+            readComments: deps.readAllCommentsForLive,
+            currentLiveId: lid
+          });
+          if (pastPrograms.length === 0) return;
+          for (const { comments: cs } of pastPrograms) {
             for (const c of Array.isArray(cs) ? cs : []) {
               const uid = String(/** @type {any} */ (c)?.userId || '').trim();
               if (uid) pastUserIdSet.add(uid);

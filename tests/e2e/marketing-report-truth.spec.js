@@ -10,6 +10,7 @@ import { OPERATOR_SECTION_ORDER } from '../../src/lib/marketingOperatorReport.js
 import { giftAmountText, marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { KEY_SUPPORTER_FIRST_SEEN_AT } from '../../src/lib/supporterAccess.js';
+import { broadcastProgramLabel, compactBroadcastLabel } from '../../src/lib/broadcastSessionRows.js';
 
 /** 1人ずつのコメントの数。いちばん多い人が1人に決まるよう、全部違う数にする */
 const COUNTS = [10, 8, 7, 5, 4, 3, 2, 1];
@@ -248,6 +249,31 @@ test.describe('ライブのレポート', () => {
     const target = await seedForeignLive(helper, live);
     await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(live[0]), !!live[2]);
   });
+});
+
+// ch…(チャンネル放送)は同じ保存キーに毎週の番組が積まれる。「過去の配信と比べる」は番組ごとに日付の名前で出し、
+//   今の番組を過去に入れない(旧: 今の配信が ch… だと前の週が 1 つも出なかった)。
+test('チャンネル放送: 同じ ch… の前の週が「ch2525 12/15」の名前で別々に並ぶ', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const ch = 'ch2525';
+  const WEEK = 7 * 86_400_000;
+  const now = Date.now();
+  const starts = [now - 2 * WEEK, now - WEEK, now - 600_000];
+  const comments = starts.flatMap((start, w) => commentPlan().slice(0, 6 + w * 4).map((p, i) => ({
+    id: `c${w}-${i}`, liveId: ch, commentNo: String(i + 1), text: `こんばんは${w}-${i}`, userId: `9100${p}`, nickname: `応援${p}`, capturedAt: start + i * 10_000,
+  })));
+  await helper.evaluate((bag) => chrome.storage.local.set(bag), { [`nls_comments_${ch}`]: comments });
+  const report = await exportReport(context, base, { page: 'marketing-export.html', id: ch }, testInfo);
+  const data = JSON.parse(await report.locator('#nl-marketing-export-v1').textContent() || '{}');
+  expect(data.report.totalComments, '今週の番組のコメントだけ').toBe(14);
+  const axis = await report.locator('#mkt-recent-cmp text.mkt-axis').allTextContents();
+  expect(axis, '古い順に、前の週 2 つと今の配信').toEqual([
+    compactBroadcastLabel(broadcastProgramLabel(ch, starts[0])),
+    compactBroadcastLabel(broadcastProgramLabel(ch, starts[1])),
+    ch,
+  ]);
+  await expect(report.locator('#mkt-recent-cmp')).toContainText('直近 3 配信の比較');
+  await checkShape(report);
 });
 
 test.describe('動画・録画のレポート', () => {
