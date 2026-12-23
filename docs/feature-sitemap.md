@@ -12,11 +12,11 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 20</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 19</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
 - `src/extension/self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
-- `src/lib/chat/slateSendConfirm.js` — Slate(contenteditable) や textarea の送信確認で「今の公式の欄」を読む。
+- `src/lib/chat/chatSendConfirm.js` — 公式の入力欄で送信を押した「あと」の決まり(全サービスの正本)。
 - `src/lib/commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
 - `src/lib/commentKindnessNudge.js` — 送信前コメントの攻撃的表現を検知し「やさしく一言」確認を促す純ロジック。
 - `src/lib/commentPostDeadline.js` — コメント送信(requestPostCommentToOpenTab)全体を総締切で有界化する純関数。
@@ -32,7 +32,6 @@
 - `src/lib/platform/pageControlPick.js` — 配信ページの「公式の」入力欄・送信ボタンを探す(追憶が自分でページに置いた部品を除く)。
 - `src/lib/selfPostedMatcher.js` — 自己投稿コメント（self-posted recents）と、保存済みコメント一覧の
 - `src/lib/selfPostedRecentsOwner.js` — 自分の投稿の控え(nls_self_posted_recents)の「書き手は裏方(service worker)ただ1人」にする入口。
-- `src/lib/showroom/srSendConfirm.js` — SHOWROOM の送信確認で「今の公式の欄」を読む。
 - `src/lib/youtube/ytCommentPhotoTag.js` — 【この箱の仕事】YouTube 動画のコメント欄で、まだ画面に出ていない投稿者の顔の URL を、ページの世界から属性に写す。
 
 </details>
@@ -1083,9 +1082,10 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 106</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 107</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
+- `extension-youtube/src/sharedDiagSaver.js` — 計器を2秒ごとにまとめて保存する関数を作る(サービスのページの読み取り役の共通部品)。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
 - `mobile/scripts/asc-testflight-status.mjs` — TestFlight の状態を読むだけの点検(「アプリが TestFlight に出てこない」と言われたときに使う)。何も変えない。
 - `mobile/scripts/verify-android-signing-config.mjs` — Android「未署名 AAB 出荷事故」防止ゲート。
@@ -1480,7 +1480,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 519</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 520</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1586,6 +1586,7 @@
 - `scripts/lib/demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
+- `scripts/lib/single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
 - `scripts/lib/unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
 - `scripts/lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
@@ -2015,15 +2016,14 @@
 - `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 
-### 📥 コメント取得 (2版)
+### 📥 コメント取得 (1版)
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
 ### 🙂 匿名(184) (2版)
 - `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (9版)
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
 - `v0.1.2576` 2026-12-23 — PICK UP の案内が応援者の顔に重ならなくなりました
@@ -2033,21 +2033,18 @@
 - `v0.1.2568` 2026-12-23 — コメビュで読み足した過去のコメントを読み上げない
 - `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
-### 🎈 吹き出し (3版)
+### 🎈 吹き出し (2版)
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
 - `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
-### 🎁 ギフト (7版)
+### 🎁 ギフト (6版)
 - `v0.1.2580` 2026-12-23 — メディアキットで途中が消えた古い番組を数えない
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2569` 2026-12-23 — ギフトの種類別の投げ数が増えすぎるのを直した
 - `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2562` 2026-12-23 — チャンネル番組のギフト人数に先週の人を入れません
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
 ### 🔊 読み上げ (7版)
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
@@ -2058,10 +2055,8 @@
 - `v0.1.2567` 2026-12-23 — 長いコメントを上限で切るとき数の途中で止めない
 - `v0.1.2566` 2026-12-23 — 長いコメントを短く読むとき金額の数を崩さない
 
-### 🪟 応援レーン・タイル (1版)
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
-
-### その他 (3版)
+### その他 (4版)
+- `v0.1.2581` 2026-12-23 — コメントの送信が速くなり、自分の印も付きます
 - `v0.1.2579` 2026-12-23 — レポートのコメントCSVの日時を日本時間で書きます
 - `v0.1.2572` 2026-12-23 — レポートと書き出しに今の記録がそろうように
 - `v0.1.2565` 2026-12-23 — 円に直せない通貨の人をお礼の欄で上にしない
