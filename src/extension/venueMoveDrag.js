@@ -152,15 +152,17 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
 
   /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
+  let onGrip = false;
   maximize.button.addEventListener('click', () => {
     drag = null;
     if (!maximize.isMaximized()) apply(offset);
   });
   seating.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    onGrip = e.target instanceof Element && !!e.target.closest('.nlsb-move-grip');
     if (!isVenueMoveStart(e.target, bar)) return; // 一番上のバー（持ち手・会場参加者・場の空気・空いている所）が持ち手
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: offset.dx, dy: offset.dy, moved: false };
-    if (e.target instanceof Element && e.target.closest('.nlsb-move-grip')) {
+    if (onGrip) {
       try { seating.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
       e.preventDefault();
     }
@@ -214,9 +216,10 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
   seating.addEventListener('pointerup', end);
   seating.addEventListener('pointercancel', end);
   seating.addEventListener('lostpointercapture', end); // 窓が増えたときに OS がつかみを外しても、運んだ所で終わる
-  grip.addEventListener('dblclick', (e) => {
+  // つかんだ間は seating がポインタを受け取るので、ダブルクリックも seating に届く。持ち手の上かは押した時に見ておく
+  seating.addEventListener('dblclick', (e) => {
+    if (!onGrip || maximize.isMaximized()) return;
     e.preventDefault();
-    if (maximize.isMaximized()) return;
     apply({ dx: 0, dy: 0 });
     save();
   });
