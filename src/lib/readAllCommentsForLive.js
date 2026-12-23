@@ -19,6 +19,7 @@ import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { ytExportRowsAtPostedTime } from './youtube/ytPostedAt.js';
 import { isSwBackfillStagedForLive, swBackfillSpillRows, swBackfillStagedKey, swBackfillStagedSpillKeys } from './swBackfillStaging.js';
+import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
 
 /** 書き出しの本体読み。視聴中は組み立てに数秒かかることがある。短い時間切れでテールだけに落ちない。 */
 export const EXPORT_COMMENT_READ_TIMEOUT_MS = 20_000;
@@ -132,7 +133,10 @@ async function mergeStagedFromBag(lv, rows, staged, getMany, nowMs) {
 }
 
 /**
- * 放送の全コメントを多段ソースで読む。優先: IDB → chrome.storage チャンク → テール連結(+取り置き)。
+ * 放送の全コメントを多段ソースで読む。IDB と chrome.storage チャンク+テールを重ねる(+取り置き)。
+ *   記録の書き先は 2026-06-01 から常に chrome.storage。昔 IDB を使った配信は IDB に1行でもあると
+ *   chrome.storage を読まず、その後の記録が落ちていた。重ね方は lib/mergeCommentDbRowsWithLocal.js
+ *   (自動バックアップと同じ決まり・同じコメントは chrome.storage の行)。
  *
  * @param {string} lv lv123...
  * @param {{
@@ -147,9 +151,7 @@ async function mergeStagedFromBag(lv, rows, staged, getMany, nowMs) {
  */
 export async function readAllCommentsForLive(lv, deps) {
   const { readAllFromCommentDb, getMany, nowMs } = deps;
-  // IDB に当該 live のデータがあれば最優先（SW 集約書きの正本）。
   const fromDb = await readAllFromCommentDb(lv);
-  if (Array.isArray(fromDb) && fromDb.length) return withStagedRows(lv, fromDb, getMany, nowMs);
   const mainKey = commentsStorageKey(lv);
   /** @type {unknown[]} */
   let rows = [];
@@ -171,7 +173,7 @@ export async function readAllCommentsForLive(lv, deps) {
   } catch {
     /* テールは任意（取れなければ本体のみ） */
   }
-  return withStagedRows(lv, rows, getMany, nowMs);
+  return withStagedRows(lv, mergeCommentDbRowsWithLocal(lv, fromDb, rows), getMany, nowMs);
 }
 
 /**
@@ -251,8 +253,8 @@ export async function readCommentsForExport(lv, deps) {
     const again = await readStoredBodyAndTail(lv, getMany, nowMs);
     if (again.rows.length) stored = again;
   }
-  // 視聴中の画面用テール(最新2000件)より、保存した本体の長い方を正本にする。短い方で上書きしない。
-  const body = stored.rows.length >= dbRows.length ? stored.rows : dbRows;
+  // IDB と保存した本体を重ねる(長い方だけを選ぶと、片方にしか無い行が落ちる)。視聴中の画面用テールは後で足す。
+  const body = mergeCommentDbRowsWithLocal(lv, dbRows, stored.rows);
   // アーカイブのチャットのリプレイの行は書かれた時刻にする(YouTube 版の横の欄の「💾 HTML」・ニコ生の行は触らない)
   const rows = await withStagedRows(lv, assembleExportComments(body, stored.tail, lv), getMany, nowMs);
   return ytExportRowsAtPostedTime(rows);

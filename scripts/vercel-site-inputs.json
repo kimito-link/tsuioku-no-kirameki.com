@@ -439,6 +439,7 @@
     "src/lib/marketingSupportParticipationCounts.js",
     "src/lib/marketingTimeSpan.js",
     "src/lib/mediaKitEmbed.js",
+    "src/lib/mergeCommentDbRowsWithLocal.js",
     "src/lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js",
     "src/lib/mergeTailRowsIntoDisplay.js",
     "src/lib/metricConfidence.js",
