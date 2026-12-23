@@ -13,6 +13,13 @@ const loadWith = async (cache) => {
 };
 
 describe('まだ人数を取りに行っていない顔(2026-12-24)', () => {
+  it('控えを読み終える前は聞かない(全員が未読に見えるため)', () => {
+    const marks = createInfluenceMarks({ storage: { get: () => new Promise(() => {}) }, onChanged: null, now: () => 1 });
+    const asked = [];
+    marks.readUnreadWith((keys) => asked.push(keys));
+    marks.markFor({ userId: '1' });
+    expect(asked).toEqual([]);
+  });
   it('控えに無い人だけ、画面の読み手に鍵を渡す', async () => {
     const marks = await loadWith({ 'nico:2': { count: 500, at: 999_000 }, 'nico:3': { count: null, at: 999_000 } });
     /** @type {string[][]} */

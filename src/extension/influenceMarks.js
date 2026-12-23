@@ -52,6 +52,7 @@ export function createInfluenceMarks(deps = {}) {
   let map = {};
   let mapRevision = 0;
   let loaded = false;
+  let ready = false;
   let liveId = '';
   let samplesRevision = 0;
   /** @type {unknown} */
@@ -62,7 +63,8 @@ export function createInfluenceMarks(deps = {}) {
   let readUnread = null;
   /** @param {unknown} person */
   const askIfUnread = (person) => {
-    if (!readUnread || !loaded || !person) return;
+    // 控えを読み終える前は全員が未読に見える。読み終えてから聞く
+    if (!readUnread || !ready || !person) return;
     const keys = influenceKeysForPerson(person);
     if (keys.length && keys.every((key) => readInfluenceCount(map, key, now()) === undefined)) readUnread(keys);
   };
@@ -70,10 +72,16 @@ export function createInfluenceMarks(deps = {}) {
   const listeners = new Set();
   let watching = false;
 
+  // 人数は1人ずつ届くので、続けて届いた分は1回の描き直しにまとめる(会場・横の欄の他の数字の描き替えを遅らせない)
+  let notifyTimer = 0;
   const notify = () => {
-    for (const fn of listeners) {
-      try { fn(); } catch { /* 画面が無い */ }
-    }
+    if (notifyTimer) return;
+    notifyTimer = setTimeout(() => {
+      notifyTimer = 0;
+      for (const fn of listeners) {
+        try { fn(); } catch { /* 画面が無い */ }
+      }
+    }, 300);
   };
 
   const streamerSample = () => followerSampleForDisplay(storedSamples) || followerSampleForDisplay(pageSamples);
@@ -90,6 +98,7 @@ export function createInfluenceMarks(deps = {}) {
     try {
       storage.get(keys).then((bag) => {
         let dirty = false;
+        if (keys.includes(INFLUENCE_CACHE_KEY)) ready = true;
         if (keys.includes(INFLUENCE_CACHE_KEY) && revision === mapRevision) {
           map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
           mapRevision += 1;
@@ -110,6 +119,7 @@ export function createInfluenceMarks(deps = {}) {
     if (!changes) return false;
     let dirty = false;
     if (changes[INFLUENCE_CACHE_KEY]) {
+      ready = true;
       map = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
       mapRevision += 1;
       dirty = true;
@@ -162,6 +172,7 @@ export function createInfluenceMarks(deps = {}) {
     },
     /** 控えの中身を先に持っている画面・試験用。 @param {unknown} value */
     noteCache(value) {
+      ready = true;
       map = normalizeInfluenceCache(value);
       mapRevision += 1;
     },
