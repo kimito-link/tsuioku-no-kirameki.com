@@ -38,7 +38,7 @@ import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
 loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
-import { hasBroadcasterKey, listPastSameBroadcasterLiveIds, PAST_SAME_BROADCASTER_SCAN_LIMIT, readEarlierBroadcasts } from '../lib/pastSameBroadcasterLiveIds.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds, PAST_SAME_BROADCASTER_SCAN_LIMIT, readEarlierBroadcasts, sortProgramsNewestFirst } from '../lib/pastSameBroadcasterLiveIds.js';
 import { startedAtOfComments } from '../lib/atmosphereBalance.js';
 import { CHEERS_COMPARE_PAST_MAX } from '../lib/marketingCheers.js';
 import {
@@ -1102,7 +1102,7 @@ async function runExport(lid) {
             );
             if (cs.length) out.push({ liveId: recentLiveIds[i], comments: cs });
           }
-          return splitPastBroadcastPrograms(out, lid).slice(0, pastLimit); // ch… の何週分もを 1 つに混ぜない
+          return sortProgramsNewestFirst(splitPastBroadcastPrograms(out, lid)).slice(0, pastLimit); // ch… の何週分もを 1 つに混ぜず、始まった順に切る
         } catch {
           return [];
         }

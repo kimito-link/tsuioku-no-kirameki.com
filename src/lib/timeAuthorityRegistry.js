@@ -101,7 +101,6 @@ export const TIME_JUDGE_GRANDFATHERED = Object.freeze([
   "src/lib/marketingAggregate.js",
   "src/lib/marketingChartsHtml.js",
   "src/lib/marketingGiftThrowLedger.js",
-  "src/lib/mediaKitStats.js",
   "src/lib/mergeGiftHistoryThrows.js",
   "src/lib/milestoneEffectDiag.js",
   "src/lib/mirrorBundle.js",
