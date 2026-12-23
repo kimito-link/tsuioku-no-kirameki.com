@@ -29,16 +29,22 @@ describe('控えがあるのに札が出ていない顔を数える', () => {
     expect(influenceFaceKeysValue({ userId: 'tt:kawa' })).toContain('tt:@kawa');
   });
 
-  it('札の無い顔だけを場所ごとに数え、人数が無い人・まだ読んでいない人は数えない', () => {
+  it('札の無い顔・人数を取りに行けていない顔・鍵の無い顔を場所ごとに分けて数える', () => {
     const faces = [
       { where: 'lane', keys: 'kk:1001', hasBadge: true },
       { where: 'venue', keys: 'tt:kawa tt:@kawa', hasBadge: false },
       { where: 'venue', keys: 'tt:none', hasBadge: false },
       { where: 'venue', keys: 'tt:unread', hasBadge: false },
+      { where: 'venue', keys: '', hasBadge: false },
     ];
     const r = auditInfluenceFaces(faces, map, now);
-    expect(r).toMatchObject({ faces: 4, withCount: 2, missing: 1, missingKeys: ['tt:@kawa'] });
-    expect(r.byWhere.venue).toEqual({ faces: 3, withCount: 1, missing: 1 });
+    expect(r).toMatchObject({ faces: 5, withCount: 2, missing: 1, missingKeys: ['tt:@kawa'], unread: 1, unreadKeys: ['tt:unread'], noKeys: 1 });
+    expect(r.byWhere.venue).toEqual({ faces: 4, withCount: 1, missing: 1, unread: 1, noKeys: 1 });
+  });
+
+  it('期限切れの控えは、まだ読んでいない顔に数える', () => {
+    const old = { 'kk:1001': { count: 5, at: now - 2 * 24 * 60 * 60 * 1000 } };
+    expect(auditInfluenceFaces([{ where: 'lane', keys: 'kk:1001', hasBadge: false }], old, now)).toMatchObject({ missing: 0, unread: 1 });
   });
 
   it('タイルに刻んだ鍵と札を画面から読み、札が付けば抜けは0になる', () => {

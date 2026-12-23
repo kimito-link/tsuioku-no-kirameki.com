@@ -187,10 +187,16 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
       : body.includes('users(logins')
       ? {
           data: {
+            // 本物と同じく、聞いた人ごとに id と followers が返る
             users: [
-              { login: 'fan_a', profileImageURL: 'https://static-cdn.jtvnw.net/jtv_user_pictures/fan_a-70x70.png' },
-              ...(body.includes('late_fan') ? [{ login: 'late_fan', profileImageURL: LATE_ICON }] : []),
-            ],
+              ['fan_a', '1001', 2500, 'https://static-cdn.jtvnw.net/jtv_user_pictures/fan_a-70x70.png'],
+              ['bitter', '1002', 120000, ''],
+              ['newsub', '1003', 0, ''],
+              ['giver', '1005', 40, ''],
+              ['late_fan', '1006', 30, LATE_ICON],
+            ]
+              .filter(([login]) => body.includes(login))
+              .map(([login, id, totalCount, profileImageURL]) => ({ id, login, profileImageURL, followers: { totalCount } })),
           },
         }
       : {

@@ -317,6 +317,25 @@ export function influenceCacheKey(platform, id) {
   return `${p}:${body}`;
 }
 
+/** @type {((uid: string) => string) | null} */
+let pseudoUidKeyOf = null;
+
+/**
+ * 他サービスの人に画面側が割り当てた仮の10桁(8で始まる)から、その人の元の鍵(kk:1002・UC… など)を引く関数を渡す。
+ * 仮の数字はニコニコの ID ではないので、引けないときも nico: の鍵にはしない(2026-12-24 計器で見つかった)。
+ * @param {((uid: string) => string) | null} fn
+ */
+export function setPseudoUidKeyResolver(fn) {
+  pseudoUidKeyOf = typeof fn === 'function' ? fn : null;
+}
+
+const PSEUDO_UID_RE = /^8\d{9}$/;
+
+/** 他サービスの人に画面側が割り当てた仮の10桁か(ニコニコの ID ではない)。 @param {unknown} uid */
+export function isForeignPseudoUid(uid) {
+  return PSEUDO_UID_RE.test(String(uid ?? '').trim());
+}
+
 /**
  * コメント行から、控えを引くキー。本人の欄だけ見る。
  * 他サービスの行は仮の数字 ID をニコニコの番号にしない（別の人の人数を出さない）。
@@ -348,6 +367,8 @@ export function influenceKeysForPerson(entry) {
         if (!isTcAnonBody(clean)) add(influenceCacheKey('tc', clean));
         return;
       }
+      // <サービス>:n:<名前> は ID の無い人(匿名など)。人数を引けないので鍵にしない
+      if (body.startsWith('n:')) return;
       add(influenceCacheKey(code, body));
       // 2026-12-17: Twitch の人数は tw:@login でも控える。録画の行の id は tw:<login> なので、そちらの控えも引く。
       if (code === 'tw' && !body.startsWith('@') && !/^\d+$/.test(body)) add(`tw:@${body.toLowerCase()}`);
@@ -362,6 +383,12 @@ export function influenceKeysForPerson(entry) {
     if (/^UC[A-Za-z0-9_-]{22}$/.test(s)) add(influenceCacheKey('yt', s));
   };
   for (const raw of [row.ytChannelId, row.channelId, row.userId, row.id]) absorb(raw);
+  for (const raw of [row.userId, row.id]) {
+    const s = String(raw ?? '').trim();
+    if (!PSEUDO_UID_RE.test(s) || !pseudoUidKeyOf) continue;
+    const original = String(pseudoUidKeyOf(s) || '').replace(/^topfan:/, '');
+    if (original && !original.startsWith('name:')) absorb(original);
+  }
   const namedPlatform = sawForeignPrefix || keys.some((key) => FOREIGN_PLATFORM_PREFIX_RE.test(key));
   const foreign = namedPlatform || Boolean(row.ytKind || row.ytPlatform || row.ytChannelId);
   // YouTube 動画の DOM コメント投稿者は @handle だけ（UC... 無し）のことがある。他サービス接頭辞が無い @handle は yt:@handle として照合する。
@@ -378,7 +405,7 @@ export function influenceKeysForPerson(entry) {
   if (!hasForeignNow) {
     for (const raw of [row.userId, row.channelId, row.id]) {
       const s = String(raw ?? '').trim();
-      if (/^\d{1,18}$/.test(s)) add(influenceCacheKey('nico', s));
+      if (/^\d{1,18}$/.test(s) && !PSEUDO_UID_RE.test(s)) add(influenceCacheKey('nico', s));
     }
   }
   const login = String(row.login ?? '').trim().toLowerCase();

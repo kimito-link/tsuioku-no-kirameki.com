@@ -5,6 +5,7 @@
 //   caster タイル合成・strip.innerHTML 代入は popup に残す。
 //   依存は既存 lib（htmlEscape / supportGrowthTileSrc）のみ＝循環 import なし。
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
+import { influenceBadgeHtml } from './influenceBadge.js';
 import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
 
 /**
@@ -70,7 +71,7 @@ export function buildTopSupportRankLinesHtml(models, opts = {}) {
       // 顔の右下に影響力の人数(顔のレーンと同じ札)
       const influence = String(m.influenceLabel || '').trim();
       const influenceHtml = influence
-        ? `<span class="nl-influence-tag${m.influenceGold === true ? '' : ' is-quiet'}">${escapeHtml(influence)}</span>`
+        ? influenceBadgeHtml({ label: influence, gold: m.influenceGold === true }, 'face')
         : '';
       const innerHtml = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count}件</span>

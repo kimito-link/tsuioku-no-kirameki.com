@@ -24,34 +24,53 @@ export function influenceFaceKeysValue(person) {
 
 /**
  * @typedef {{ where: string, keys: string, hasBadge: boolean }} InfluenceFace
- * @typedef {{ faces: number, withCount: number, missing: number }} InfluenceFaceTally
+ * @typedef {{ faces: number, withCount: number, missing: number, unread: number, noKeys: number }} InfluenceFaceTally
  */
 
 /**
- * 顔ごとに、控えに人数があるのに札が無いかを数える。
- * 人数が「無い」(null)と分かっている人・まだ読んでいない人は抜けに数えない。
+ * 顔ごとに数える。
+ *   missing: 控えに人数があるのに札が無い(描く側の抜け)
+ *   unread : 人数の鍵はあるのに、控えに何も無い(人数を取りに行けていない・まだ読んでいない)
+ *   noKeys : 人数の鍵が作れない顔(匿名・たぬ姉など。札を付けない決まりの人)
+ * 人数が「無い」(null)と分かっている人は、どれにも数えない。
  * @param {InfluenceFace[]} faces
  * @param {unknown} map nls_influence_v1 の中身
  * @param {number} now
- * @returns {{ faces: number, withCount: number, missing: number, byWhere: Record<string, InfluenceFaceTally>, missingKeys: string[] }}
+ * @returns {{ faces: number, withCount: number, missing: number, unread: number, noKeys: number, byWhere: Record<string, InfluenceFaceTally>, missingKeys: string[], unreadKeys: string[] }}
  */
 export function auditInfluenceFaces(faces, map, now) {
   /** @type {Record<string, InfluenceFaceTally>} */
   const byWhere = {};
   /** @type {string[]} */
   const missingKeys = [];
+  /** @type {string[]} */
+  const unreadKeys = [];
   let total = 0;
+  let unread = 0;
+  let noKeys = 0;
   let withCount = 0;
   let missing = 0;
   for (const face of Array.isArray(faces) ? faces : []) {
     if (!face) continue;
     const where = String(face.where || 'unknown');
-    const tally = byWhere[where] || (byWhere[where] = { faces: 0, withCount: 0, missing: 0 });
+    const tally = byWhere[where] || (byWhere[where] = { faces: 0, withCount: 0, missing: 0, unread: 0, noKeys: 0 });
     tally.faces += 1;
     total += 1;
     const keys = String(face.keys || '').split(/\s+/).filter(Boolean);
+    if (!keys.length) {
+      tally.noKeys += 1;
+      noKeys += 1;
+      continue;
+    }
     const key = keys.find((k) => typeof readInfluenceCount(map, k, now) === 'number');
-    if (!key) continue;
+    if (!key) {
+      if (keys.every((k) => readInfluenceCount(map, k, now) === undefined)) {
+        tally.unread += 1;
+        unread += 1;
+        if (unreadKeys.length < 20 && !unreadKeys.includes(keys[0])) unreadKeys.push(keys[0]);
+      }
+      continue;
+    }
     tally.withCount += 1;
     withCount += 1;
     if (face.hasBadge) continue;
@@ -59,5 +78,5 @@ export function auditInfluenceFaces(faces, map, now) {
     missing += 1;
     if (missingKeys.length < 20) missingKeys.push(key);
   }
-  return { faces: total, withCount, missing, byWhere, missingKeys };
+  return { faces: total, withCount, missing, unread, noKeys, byWhere, missingKeys, unreadKeys };
 }

@@ -26,6 +26,7 @@ import { nicoUserPageUrl } from './nicoUserPage.js';
 import { identiconFallbackForAvatarUrl } from './avatarFallbackFromUrl.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
 import { INFLUENCE_FACE_BADGE_SELECTOR, influenceFaceKeysValue } from './influenceFaceAudit.js';
+import { influenceBadgeClass } from './influenceBadge.js';
 
 /** 使い回したタイルで、人数が同じなら DOM を触らない。 */
 const influenceStamps = new WeakMap();
@@ -216,7 +217,7 @@ export function syncPersonTileInfluence(tileEl, person, source = person) {
     if (tag) tag.remove();
     return;
   }
-  const cls = gold ? 'nl-influence-tag' : 'nl-influence-tag is-quiet';
+  const cls = influenceBadgeClass({ label, gold }, 'face');
   if (tag) {
     if (tag.textContent !== label) tag.textContent = label;
     if (tag.className !== cls) tag.className = cls;

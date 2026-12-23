@@ -114,9 +114,9 @@ export async function fetchTwUsersIcons(logins, gqlFn) {
  */
 export async function fetchTwUsersFaceBundle(logins, gqlFn) {
   const q = buildTwUsersIconQuery(logins);
-  if (!q.logins.length) return { icons: new Map(), followers: new Map() };
+  if (!q.logins.length) return { icons: new Map(), followers: new Map(), answered: false, logins: q.logins };
   const json = await gqlFn({ query: q.query });
-  return { icons: parseTwUsersIcons(json), followers: parseTwUsersFollowerCounts(json) };
+  return { icons: parseTwUsersIcons(json), followers: parseTwUsersFollowerCounts(json), answered: Array.isArray(json?.data?.users), logins: q.logins };
 }
 
 /**

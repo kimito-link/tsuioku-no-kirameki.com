@@ -5,6 +5,7 @@ import { appendPageUi } from '../lib/noPageTranslate.js';
 import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
 import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
+import { influenceBadgeHtml } from '../lib/influenceBadge.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -3023,7 +3024,7 @@ export function mountVenueBarButton(options = {}) {
     renderVenueHoverCard(hoverCardEl, model);
     const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
     const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
-    if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` <span class="nlsb-speech-count${hoverMark.gold ? ' is-gold' : ''}">${escapeHtml(hoverMark.label)}</span>`);
+    if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` ${influenceBadgeHtml(hoverMark, 'name')}`);
     hoverCardEl.querySelector('.nlsb-hover-card__none')?.remove(); // カードは使い回すので前の人の一言を消す
     const hoverMissing = hoverMark ? '' : venueInfluenceMissingFor(String(data.uid || ''));
     const hoverId = hoverCardEl.querySelector('.nlsb-hover-card__id');

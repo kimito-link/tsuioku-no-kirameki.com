@@ -275,6 +275,13 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await context.route('https://www.tiktok.com/**', async (route) => {
     const u = new URL(route.request().url());
     const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    // コメントした人の公開プロフィール(本物と同じ webapp.user-detail の形)。人数は uniqueId の長さから作る
+    const person = /^\/@([A-Za-z0-9_.]+)$/.exec(u.pathname);
+    if (person && route.request().resourceType() !== 'document') {
+      const id = /^u(\d+)$/.exec(person[1])?.[1] || '';
+      const detail = { userInfo: { user: { id, uniqueId: person[1] }, stats: { followerCount: person[1].length * 1000 } } };
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.user-detail': detail } })}</script>` });
+    }
     if (u.pathname === '/api-live/user/room/') {
       const who = String(u.searchParams.get('uniqueId') || '');
       if (who === MOVED) await movedInfoReady;

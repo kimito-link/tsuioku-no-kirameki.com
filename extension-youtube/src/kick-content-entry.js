@@ -330,6 +330,8 @@ let iconPauseMs = 0;
 /** 最後に 429 を受けた時刻。それより前に頼んだ分の返事では、休む長さを変えない(重ねて頼んだ3人の返事が続けて届く) */
 let icon429At = 0;
 let iconPumpTimer = 0;
+/** 人ページ(顔と人数)を聞いた slug。顔がチャットで届いた人も、人数はここで聞く(2026-12-24 計器で見つかった抜け) @type {Set<string>} */
+const profileAsked = new Set();
 /** @type {Map<string, number>} slug → 取れなかった時刻 */
 const iconFailedAt = new Map();
 /** @type {Map<string, string>} slug → チャットで確認した本人の数字 userId（本人照合用） */
@@ -356,8 +358,14 @@ function pumpIcons() {
         const expectedUid = iconExpectedUserId.get(slug) || '';
         const profile = parseKickUserProfile(await getJson(kickChannelApiUrl(slug)), slug, expectedUid);
         const url = profile.iconUrl;
-        iconBySlug.set(slug, url);
+        profileAsked.add(slug);
+        // チャットで顔が分かっている人は、人数のためだけに聞いた。応答に顔が無くても消さない
+        if (url || !iconBySlug.get(slug)) iconBySlug.set(slug, url);
         if (url) diag.iconFound += 1;
+        if (!profile.verified && expectedUid) {
+          // 本人と確かめられない応答。人数は無いものとして控える(取りに行ったが分からない)
+          void rememberInfluenceCounts([{ key: influenceCacheKey('kk', expectedUid), count: null }]);
+        }
         if (profile.verified) {
           /** @type {{ key: string, count: number | null }[]} */
           const pairs = [];
@@ -403,7 +411,7 @@ function pumpIcons() {
 function lookupIcons(slugs) {
   // 同じ束の中は書いた順に聞く(後から足した人ほど先に聞く順番待ちなので、逆から足す)
   for (const s of [...slugs].reverse()) {
-    if (!s || iconBySlug.has(s) || (iconPending.has(s) && !iconQueue.has(s))) continue;
+    if (!s || (iconBySlug.has(s) && profileAsked.has(s)) || (iconPending.has(s) && !iconQueue.has(s))) continue;
     const failed = iconFailedAt.get(s);
     if (failed && Date.now() - failed < ICON_RETRY_AFTER_MS) continue;
     iconPending.add(s);
@@ -471,6 +479,9 @@ function startReader(slug, key, ids) {
       if (uid) iconExpectedUserId.set(r.login, uid);
     }
     if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
+    const countOnly = [...new Set(batch.map((r) => r.login).filter((l) => l && iconBySlug.has(l) && !profileAsked.has(l)))];
+    if (countOnly.length) void lookupIcons(countOnly);
+    if (profileAsked.size > 20000) profileAsked.clear();
     if (need.length) await lookupIcons(need);
     const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
     for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);

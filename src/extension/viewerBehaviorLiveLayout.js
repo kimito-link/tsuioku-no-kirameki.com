@@ -3,16 +3,13 @@
  * タイルは buildPersonTileEl、段の描画は paintStoryUserLaneDomFilled をそのまま使う（似せて自作しない）。
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
-import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
+import { stampStoryLaneInfluence } from './popup/influenceLane.js';
+import { influenceMarks } from './influenceMarks.js';
 import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 
 // 動画の横の欄の席・返信した人の名前にも、顔と同じ控えから人数を付ける
-setVideoInfluenceOf((/** @type {unknown} */ person) => {
-  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: person });
-  stampStoryLaneInfluence([row], '');
-  return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
-});
-import { INFLUENCE_CACHE_KEY, copyPersonIdentityFields } from '../lib/influentialViewer.js';
+setVideoInfluenceOf((/** @type {unknown} */ person) => influenceMarks().markFor(person));
+import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
@@ -441,13 +438,7 @@ function watchVideoLaneInfluence(host) {
   if (!host) return;
   if (videoLaneWatchStarted) return;
   videoLaneWatchStarted = true;
-  try {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'local' || !changes[INFLUENCE_CACHE_KEY]) return;
-      updateStoryLaneInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
-      scheduleVideoLaneInfluencePaint();
-    });
-  } catch { /* 拡張が無い */ }
+  influenceMarks().subscribe(scheduleVideoLaneInfluencePaint);
 }
 
 function scheduleVideoLaneInfluencePaint() {

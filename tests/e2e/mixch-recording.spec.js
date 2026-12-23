@@ -172,6 +172,8 @@ test.describe(() => {
       if (u.pathname === `/api-web/lives/${A}/messages`) return json(MESSAGES);
       if (u.pathname === '/items/available' || u.pathname === '/api-web/items/available') return u.searchParams.get('live_session_id') === String(SESSION) ? json(ITEMS) : route.fulfill({ status: 400, body: '' });
       if (u.pathname === `/api-web/users/${A}/fans/ranking/monthly`) return json({ month: 11, superfans: [{ id: 15, name: 'おおもの', score: 90000, profile_image_url: ICON }, { id: 13, name: 'ギフトさん', score: 500 }] });
+      const person = /^\/api-web\/users\/(\d+)$/.exec(u.pathname);
+      if (person) return json({ id: Number(person[1]), fan: ({ 11: 2500, 13: 40, 14: 0, 15: 120000, 16: 7 })[person[1]] ?? 0 });
       if (u.pathname === '/api-web/login-status') return route.fulfill({ status: 200, contentType: 'application/json', body: signedIn ? JSON.stringify({ user_id: 500 }) : 'null' });
       if (u.pathname.startsWith('/api-web/') || u.pathname.startsWith('/items/')) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML });
