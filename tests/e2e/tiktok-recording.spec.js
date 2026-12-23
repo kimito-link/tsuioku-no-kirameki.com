@@ -145,7 +145,8 @@ const pageHtml = (socket, room, extra = '', chatRoom = room) => `<!doctype html>
     const el = document.querySelector('[data-e2e="room-chat-input-field"]');
     const text = el.innerText.trim();
     window.__sent.push(text);
-    el.textContent = '';
+    if (text === 'おそい') setTimeout(() => { const box = el.cloneNode(); box.textContent = ''; el.replaceWith(box); }, 1200);
+    else el.textContent = '';
     // 本物と同じく、受け付けられたらページが自分で画面に足す(ソケットには返ってこない・2026-12-23 本物のページの JS で確認)
     const q = new URLSearchParams({ aid: '1988', room_id: '${chatRoom}', content: text });
     const url = 'https://webcast.tiktok.com/webcast/room/' + (text.includes('べつの口') ? 'chat_v2' : 'chat') + '/?' + q;
@@ -388,6 +389,14 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await page.waitForTimeout(3500);
   const own = async () => (await readRows(sw)).filter((x) => x.includes('tt:99'));
   await expect.poll(own, { timeout: 10_000 }).toEqual(['text:tt:99:わたし:こんにちは TikTok:0::face', 'text:tt:99:わたし:べつの口:0::face', 'text:tt:99:わたし:もう1回:0::face']);
+  // 公式の欄が1.2秒おくれて作り直されても「残っています」と言わない。そのあいだに同じ文をもう一度頼んでも1回しか押さず、記録も1件
+  const slow = await ext.evaluate(async (key) => {
+    const again = () => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'おそい' });
+    return Promise.all([again(), new Promise((r) => { setTimeout(() => r(again()), 600); })]);
+  }, KEY);
+  expect(slow).toMatchObject([{ ok: true }, { ok: true }]);
+  expect((await page.evaluate(() => /** @type {any} */ (window).__sent)).filter((/** @type {string} */ t) => t === 'おそい')).toHaveLength(1);
+  await expect.poll(async () => (await own()).filter((x) => x.includes(':おそい:')).length, { timeout: 10_000 }).toBe(1);
 
   // ニコ生版の画面に TikTok のコメント・配信・ギフトが出る・言葉は TikTok の言葉
   await page.bringToFront();
@@ -445,5 +454,6 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await page.locator('.nlsb-compose-send').click();
   await expect.poll(readMoved, { timeout: 10_000 }).toContain('text:tt:99:わたし:会場から送った:0::face');
   await expect.poll(records, { timeout: 30_000 }).toBe(before + 1);
-  expect(await ttDiag()).toMatchObject({ ownSent: 1, ownAccepted: 1, ownAdded: 1, ownNoViewer: 0 });
+  // 計器は2秒ごとにまとめて書く
+  await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 1, ownAdded: 1, ownNoViewer: 0 });
 });

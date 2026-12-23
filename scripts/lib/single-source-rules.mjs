@@ -16,8 +16,6 @@ export const SINGLE_SOURCE_RULES = [
       'src/lib/commentSubmitConfirm.js': '欄が変わるのを待つ部品そのもの(正本が使う)',
       'src/extension/content-entry.js': 'ニコ生は送り直しと放送ページの作りが別(同じ待つ部品を使う)',
       'src/lib/videoWatch/videoCommentPost.js': '動画のコメント欄。チャットと違い、投稿後に欄が閉じる',
-      'extension-youtube/src/ab-content-entry.js': 'PR #1861 が同じ場所を直しているので、そのあとで移す',
-      'extension-youtube/src/tt-content-entry.js': 'PR #1861 が同じ場所を直しているので、そのあとで移す',
     },
   },
   {
@@ -27,8 +25,19 @@ export const SINGLE_SOURCE_RULES = [
     pattern: /shouldSkipDiagWrite\((?!prev, me)|storage\.local\.set\(\{ yt_diag_\w+_chat:/,
     allowed: {
       'extension-youtube/src/mx-content-entry.js': 'ログイン画面へ移ったとき、記録中だった値に止まった理由を書き足す1か所',
-      'extension-youtube/src/ab-content-entry.js': 'PR #1861 のあとで移す',
-      'extension-youtube/src/tt-content-entry.js': 'PR #1861 のあとで移す',
+    },
+  },
+  {
+    id: 'comment-before-open',
+    what: '画面を開く前・読み上げを始める前のコメントを見分ける決まり',
+    canonical: 'src/lib/commentBeforeOpen.js',
+    pattern: /\.skipVoice\s*(?:===|!==)|\b(?:maxNo|hiNo|floorNo)\)?\s*-\s*(?:margin|\w*[gG]ap|\d)/,
+    allowed: {
+      'src/lib/supportActivityTimeline.js': '見分けずに、印を次の行へ写すだけ',
+      'extension-youtube/src/ytNicoShim.js': '過去分の記録時刻を、書かれた時刻に直すため(読むかどうかは決めない)',
+      'extension-youtube/src/background-entry.js': '過去分の人を「いま来た人」として覚えないため',
+      'src/lib/youtube/exportStoredComments.js': '書き出しの時刻をそろえるため',
+      'src/lib/venueSpeech.js': '読んだ番号の控えを刈るときに、過去と分かる番号から外すため',
     },
   },
 ];

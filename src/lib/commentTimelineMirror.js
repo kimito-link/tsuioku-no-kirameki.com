@@ -18,6 +18,7 @@
  * @module commentTimelineMirror
  */
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { isBackfilledComment } from './commentBeforeOpen.js';
 import { safeSlice } from './htmlText.js';
 import { vposToWallMs } from './vposBase.js';
 
@@ -85,6 +86,8 @@ function toTimelineRow(item, resolveName, resolveAvatar, asGift = false) {
   //   (読み上げ・効果音で同じコメントを2度扱わない)。番号が無い行には付けない(偽番号を作らない)。
   const no = s(it.commentNo ?? it.no);
   if (kind !== 'gift' && /^\d{1,10}$/.test(no)) row.no = no;
+  // さかのぼって読み足した過去分の印。落とすと、スマホへ送る声が過去のコメントを新着として読む。
+  if (kind !== 'gift' && isBackfilledComment(it)) row.skipVoice = true;
   if (kind === 'gift') {
     const itemName = safeSlice(s(it.itemName ?? it.giftName ?? it.name), TIMELINE_TEXT_MAX);
     const point = Math.max(0, Math.floor(Number(it.point ?? it.contribution) || 0));

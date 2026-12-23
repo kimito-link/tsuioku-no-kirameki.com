@@ -50,7 +50,8 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
-import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/diagTabShare.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromDom, followerSampleFromTikTokRoom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
@@ -135,29 +136,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-/** このタブの印(計器をタブで分け合うため) */
-const TAB_TOKEN = makeDiagTabToken();
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    diag.updatedAt = Date.now();
-    const snap = { ...diag, tab: TAB_TOKEN, types: { ...diag.types }, dropReasons: { ...diag.dropReasons }, chatLikeSkipped: { ...diag.chatLikeSkipped }, liveStatus: { ...diag.liveStatus } };
-    try {
-      // 計器は1つの置き場をタブで分け合う。記録していないタブ(配信が終わったページ等)は、別のタブが
-      //   2分以内に記録中として書いた計器を上書きしない(2026-11-09 PC 実測: 終わったタブの値で記録中の値が消えた)
-      void Promise.resolve(diag.streamKey ? null : chrome.storage.local.get('yt_diag_tt_chat'))
-        .then((bag) => {
-          if (shouldSkipDiagWrite(bag?.yt_diag_tt_chat, { tab: TAB_TOKEN, streamKey: diag.streamKey, now: Date.now() })) return;
-          return chrome.storage.local.set({ yt_diag_tt_chat: snap });
-        })
-        .catch(() => {});
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_tt_chat', diag);
 
 /** @type {Map<string, (v: { ok: boolean, status: number, json: any }) => void>} */
 const pendingRoomReqs = new Map();
@@ -630,6 +609,8 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 const INPUT_SEL = '[data-e2e="room-chat-input-field"]';
 const SEND_SEL = '[data-e2e="room-chat-send-btn"]';
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -637,11 +618,6 @@ function noteSendFail(reason) {
   } catch {
     /* no-op */
   }
-}
-
-/** @param {Element} el */
-function boxText(el) {
-  return String(/** @type {HTMLElement} */ (el).innerText ?? el.textContent ?? '').trim();
 }
 
 /** ページのコメント欄に、その文の行がいくつ出ているか @param {string} text */
@@ -663,7 +639,7 @@ async function addOwnFromPage(reader, text, acceptedBefore, rowsBefore) {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'TT_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 150);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
@@ -694,21 +670,20 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(500);
-      const ok = boxText(input) !== text;
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, INPUT_SEL), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_tt_send_last: { at: Date.now(), ok, len: text.length, uniqueId: diag.uniqueId, via: btn ? 'button' : 'enter' } });
+        void chrome.storage.local.set({ yt_diag_tt_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, uniqueId: diag.uniqueId, via: btn ? 'button' : 'enter' } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
+      if (!sent.ok) noteSendFail(sent.reason);
       else if (reader) {
         diag.ownSent += 1;
         void addOwnFromPage(reader, text, acceptedBefore, rowsBefore);
       }
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;
