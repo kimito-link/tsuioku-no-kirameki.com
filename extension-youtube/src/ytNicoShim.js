@@ -2260,6 +2260,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (one && typeof one === 'object') knownSummaries[vid] = one;
         const lvOf = pseudoLvForVideoId(vid);
         if (!lastAnnouncedLv && !lvOfLastStream(lastStreamValue)) announceLastWatch(lvOf, 'newest');
+        // 配信の最初の記録より先に開いた画面は、部屋の仮のキー(末尾 .00000)を見ている。本物のキーが決まったら知らせ直す
+        if (lastAnnouncedLv) announceLastWatch(lvOfLastStream(lastStreamValue), 'resolve');
         if (!isWatchedByThisScreen(lvOf)) {
           panelDiag.notify(false);
           continue;
@@ -2268,7 +2270,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         void notifyLv(lvOf, one);
       }
       if (!changes[KEY_YT_SUMMARIES]) return;
-      const next = changes[KEY_YT_SUMMARIES].newValue || {};
+      const next = changes[KEY_YT_SUMMARIES].newValue;
+      if (!next) return; // 中身を配信ごとのキーへ移して古いキーを消した知らせ(background-entry.js)。控えを空にすると仮の部屋へ戻る
       knownSummaries = next; // Twitch/Kick のタブ → 配信キーの引き当て(newestKeyForChannel)が新しい配信を知るため
       const prev = changes[KEY_YT_SUMMARIES].oldValue || {};
       // 見ている配信が変わったら「最後に見ていた配信」も変わったと知らせる(コメビュが新しい配信へ追従する)

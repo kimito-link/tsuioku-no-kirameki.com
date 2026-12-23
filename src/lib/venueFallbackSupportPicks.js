@@ -48,7 +48,8 @@ export function buildVenueFallbackSupportPicks(input) {
     { liveId }
   )
     .map((gift, index) => {
-      const avatar = String(profileAvatarMap[gift.userId]?.avatarUrl || '').trim();
+      // 人の控え(profileAvatarMap)はニコ生の人だけ。ほかのサービスは、ギフトの記録についてきた顔を使う
+      const avatar = String(profileAvatarMap[gift.userId]?.avatarUrl || gift.avatarUrl || '').trim();
       const item = venueSeatEntryToLaneItem({
         seatIndex: index,
         participant: {

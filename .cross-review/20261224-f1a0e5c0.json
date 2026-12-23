@@ -1,0 +1,163 @@
+{
+  "reviewedSha": "f1a0e5c058a4c517c506549436a01a5e6b15e712",
+  "base": "168cd8964a6a8c98f781014dd835147d77b4261e",
+  "at": "2026-12-23T15:04:00+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生以外のギフト列・SHOWROOM・ふわっち・Kick の仮の顔、コメビュで新しいコメントが見えない3つの原因を直した",
+  "why": "会場で本人の顔が出ない・コメビュが新しいコメントに付いていかないと、本物の配信で確かめたため",
+  "focus": "他人の顔を出さないか、過去分の並びと追従、Kick の 429 のときの休み方、配信を移ったときの片づけ",
+  "files": [
+    ".pending-changelog/comeview-follow-live.md",
+    ".pending-changelog/comeview-past-comments-place.md",
+    ".pending-changelog/gift-lane-real-face.md",
+    ".pending-changelog/kick-faces-catch-up.md",
+    ".pending-changelog/other-service-face.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/ytGiftToNico.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/comeview.html",
+    "src/extension/comeview-entry.js",
+    "src/lib/avatarBroadcasterGuard.test.js",
+    "src/lib/comeviewHotPathLight.wiring.test.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/comeviewPastPlace.test.js",
+    "src/lib/platform/iconLookupQueue.js",
+    "src/lib/platform/iconLookupQueue.test.js",
+    "src/lib/sanitizeRoomAvatarsForBroadcaster.test.js",
+    "src/lib/userLaneMergeGiftThrowers.js",
+    "src/lib/venueFallbackSupportPicks.js",
+    "src/lib/venueFallbackSupportPicks.test.js",
+    "src/shared/avatar/avatarUrlGuard.js",
+    "tests/e2e/comeview-follow-live.spec.js",
+    "tests/e2e/comeview-past-place.spec.js",
+    "tests/e2e/gift-lane-face.spec.js",
+    "tests/e2e/live-chat-check.spec.js",
+    "tests/e2e/venue-own-comment-nico.spec.js",
+    "tests/e2e/venue-own-comment.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 624,
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/comeviewInstantRender.js",
+          "line": 88,
+          "reason": "過去のギフトに過去分の印が引き継がれず、いま来た分として一番下に足される。古い時刻の行が末尾にあると、過去のコメントもそこにたまる",
+          "handled": "直した: ギフトの記録とタイムラインで印を引き継ぎ、過去のギフトも時刻の場所に入れる。comeview-past-place.spec.js で、直しを外すと赤になることを確かめた"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/userLaneMergeGiftThrowers.js",
+          "line": 51,
+          "reason": "ギフトの顔の URL が本人のものか確かめていない。同じ人の古い記録の顔が新しい顔を上書きする",
+          "handled": "直した: isAvatarUrlForUserId で確かめ、新しい記録の顔だけで置き換える。単体試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/kick-content-entry.js",
+          "line": 370,
+          "reason": "返事待ちを3人重ねると、1回の 429 の波で休み時間が何度も倍になる。遅れて届いた成功が休みを 0 に戻す",
+          "handled": "直した: 最後の 429 より前に頼んだ分の返事では休み時間を変えない"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/kick-content-entry.js",
+          "line": 411,
+          "reason": "休んでいる間に待ちの関数がたまる。配信を離れても順番待ちとタイマーが片づかない",
+          "handled": "直した: 待ちは時間切れで自分を外し、配信を離れたら順番待ちを空にする"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/comeview-entry.js",
+          "line": 2497,
+          "reason": "上へ巻いて読んでいるときに過去分が上へ入ると、読んでいる行がずれる",
+          "handled": "直した: 画面試験で、上に41行入っても読んでいる行の動きが4px 未満であることを確かめた。ブラウザの位置合わせで足りており、処理は足していない"
+        },
+        {
+          "severity": "中",
+          "file": "tests/e2e/venue-own-comment.spec.js",
+          "line": 266,
+          "reason": "sh と openssl に頼り Windows で動かない。証明書の一時フォルダが残る",
+          "handled": "直した: 指紋は node:crypto で作り、一時フォルダは終わりに消す。証明書を作る openssl は残る"
+        },
+        {
+          "severity": "低",
+          "file": "tests/e2e/comeview-past-place.spec.js",
+          "line": 26,
+          "reason": "新しい側から古い側へ読む順・過去のギフト・読んでいる位置を試していない",
+          "handled": "直した: 3つとも試す画面試験を足した"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "使用量の上限(Your workspace is out of credits)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-4.7-build",
+      "seconds": 1200,
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension/yt-comeview.html",
+          "line": 216,
+          "reason": "scroll-behavior: smooth が残っている",
+          "handled": "見送り: このファイルと extension-youtube/comeview.html は extension/comeview.html から作る生成物。PR に入れない決まりで、マージ後に作り直される"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/ytNicoShim.js",
+          "line": 2279,
+          "reason": "まとめが空で届くと控えが空になり、仮の部屋へ戻る",
+          "handled": "直した: 古いキーを消した知らせでは控えを空にしない"
+        },
+        {
+          "severity": "高",
+          "file": "extension/yt-comeview.html",
+          "line": 843,
+          "reason": "差分に dist が無く、試験で新しいコードが走らない",
+          "handled": "見送り: CI は画面試験の前に npm run build で作り直している(ci.yml)"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/kick-content-entry.js",
+          "line": 370,
+          "reason": "429 のあとに別の問い合わせが成功すると、休み時間が最小に戻る",
+          "handled": "直した: 429 より前に頼んだ分の成功では戻さない"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/platform/iconLookupQueue.js",
+          "line": 25,
+          "reason": "待っている人の顔があとで分かっても順番が下がらない",
+          "handled": "見送り: 前に覚えた顔の一覧はページを開いたときに1回読むだけ。順番が少し前になるだけで、顔は消えない"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/kick-content-entry.js",
+          "line": 382,
+          "reason": "429 で待ちを全部捨て、次に話すまで聞かれない",
+          "handled": "直した: 捨てずに休み明けに聞く"
+        },
+        {
+          "severity": "低",
+          "file": "extension-youtube/src/ytGiftToNico.js",
+          "line": 238,
+          "reason": "古い行の顔の URL が新しい顔を上書きする",
+          "handled": "直した: 列を作る側(userLaneMergeGiftThrowers.js)で新しい記録の顔だけを使う"
+        }
+      ]
+    }
+  ],
+  "note": "この記録は、会社PC の cross_review.py の結果とログの指摘を要約して写したもの。at は目安の時刻。neon と grok の violated は、.git をほかのスレッドと共用していてレビュー中に ref が動いたための誤判定と見ている(対象のフォルダは変わっていなかった。渡した写しは道具が消していて確かめられない)。grok は20分の時間切れのあとに答えを書き終えた。指摘は f4c63627a と 24cfe9d3b で直した。"
+}

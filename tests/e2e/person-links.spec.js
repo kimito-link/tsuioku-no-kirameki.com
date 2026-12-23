@@ -2,8 +2,8 @@
  * 横の欄とコメビュで、人のリンクがその人のページへ飛ぶ(全サービス)。会場は venue-person-page.spec.js。
  * 正解は personPages.js の1か所。ページが無い人(匿名・SHOWROOM・ABEMA)にはリンクを出さない。
  */
-import { test, expect } from './fixtures.js';
-import { NICO_PEOPLE, PERSON_PAGES, blankOutsidePages, chatItemsOf } from './personPages.js';
+import { testOffline as test, expect } from './fixtures.js';
+import { NICO_PEOPLE, PERSON_PAGES, blankOutsidePages, chatItemsOf, pressAndReadOpenedUrl } from './personPages.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 
 const LV = 'lv348877002';
@@ -54,9 +54,7 @@ async function checkComeview(page, people, service) {
     await expect(page.locator('#cvPanel')).toBeVisible();
     const open = page.locator('#cvPanelBody button', { hasText: 'ユーザーページ' });
     if (p.page) {
-      const [tab] = await Promise.all([page.context().waitForEvent('page'), open.click()]);
-      await expect.poll(() => tab.url(), { message: `[${service}] コメビュの詳細 ${p.name}` }).toBe(p.page);
-      await tab.close();
+      expect(await pressAndReadOpenedUrl(page, () => open.click()), `[${service}] コメビュの詳細 ${p.name}`).toBe(p.page);
     } else {
       await expect(open, `[${service}] コメビュの詳細 ${p.name} に行き先なし`).toHaveCount(0);
     }

@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "8ce67f38a12724eea06814a118b641d2f44b3238",
+  "base": "605f15885ecf3e5b5b781cf0ef62e57714e9ddbf",
+  "at": "2026-12-23T16:16:44+00:00",
+  "fixedBy": "claude",
+  "what": "推定の「ほか N件は金額不明」の N を、隣の「ギフト N件」と同じ1行=1件で数える(TikTok・ミクチャ・ツイキャス)",
+  "why": "値段の分からないギフト ×3 の1行で、横の欄に「ギフト 1件」と「ほか 3件は金額不明」が並んで食い違っていた",
+  "focus": "TikTok の同じ連打の取り消しで行の数がずれないか。個数の欄(会場の有料の個数)を変えていないか",
+  "files": [
+    ".pending-changelog/unknown-price-gift-row-count.md",
+    "src/lib/estimatedSpendUnknownRowUnit.test.js",
+    "src/lib/estimatedViewerSpend.js",
+    "src/lib/platform/platformMetrics.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

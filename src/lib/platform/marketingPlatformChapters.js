@@ -719,6 +719,8 @@ function followerBlockHtml(series) {
     }
     return `<p class="mkt-arrival-summary">${escapeHtml(head)}</p>`;
   }
+  // 1回しか読んでいない人数は、増減も増えた時間も言わない
+  if (series.delta == null) return `<p class="mkt-arrival-summary">${escapeHtml(`${series.noun} ${texts.countText}`)}</p>`;
   const head = `${series.noun} ${texts.countText}（${texts.gainedText}）`;
   const wins = (series.windows || []).map((w) => {
     const a = clock(w.t0) || '—';
@@ -797,13 +799,16 @@ export function sectionSupportArrivalHtml(input) {
   const windows = analysis
     ? analysis.windows.map((w) => `${escapeHtml(clock(w.startAt) || '—')} からの5分に ${w.count.toLocaleString('ja-JP')}件`).join('、')
     : '';
+  // まとめ贈りがあると件数と行の数が違うので、行の数の方は「お知らせ」と書く
+  const units = analysis ? analysis.counts.reduce((n, c) => n + c.count, 0) : 0;
+  const rowWord = analysis && units !== analysis.total ? 'お知らせ' : '';
   const headHtml = headRows.map(renderRow).join('');
   const restHtml = restRows.map(renderRow).join('');
   const folded = restHtml && analysis
-    ? `<details class="mkt-arrival-more"><summary>すべて見る（${analysis.total.toLocaleString('ja-JP')}件）</summary><ol class="mkt-arrival-list">${restHtml}</ol></details>`
+    ? `<details class="mkt-arrival-more"><summary>すべて見る（${rowWord}${analysis.total.toLocaleString('ja-JP')}件）</summary><ol class="mkt-arrival-list">${restHtml}</ol></details>`
     : '';
   const more = analysis && analysis.total > analysis.rows.length
-    ? `<p class="mkt-note">表示は ${analysis.rows.length.toLocaleString('ja-JP')} 件まで（記録 ${analysis.total.toLocaleString('ja-JP')} 件）。新しい方から出しています。</p>`
+    ? `<p class="mkt-note">表示は ${analysis.rows.length.toLocaleString('ja-JP')} 件まで（記録 ${rowWord}${analysis.total.toLocaleString('ja-JP')} 件）。新しい方から出しています。</p>`
     : '';
   const moreCss = folded
     ? '\n.mkt-arrival-more{margin:.7rem 0 0}.mkt-arrival-more > summary{cursor:pointer;color:#e2e8f0;font-size:.9rem}.mkt-arrival-more > summary:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}'

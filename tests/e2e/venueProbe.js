@@ -3,6 +3,7 @@
  * 2026-12-05 りんく「全部の機能がちゃんと動くようになってから動画・申請」→ 会場の全機能を全サービスで確かめる。
  * 見た目をりんくに聞かず、DOM と storage の計器で判定する([[feedback-instrument-not-ask]])。
  */
+import { expectOwnUiKeptFromTranslate } from './pageTranslateGuard.js';
 
 /** 会場の今の状態(席・吹き出し・気持ちの色・PICK UP・数字の帯・壊れ画像)。 */
 export function readVenueState(page) {
@@ -40,6 +41,15 @@ export function readVenueState(page) {
 }
 
 /** 視聴ページの会場ボタンを押して開く。 */
+/** 文字の書き換わりの計器: 開いたページの控えの合計(まだ書かれていなければ undefined) */
+export function readVenueRewritten(/** @type {any} */ sw) {
+  return sw.evaluate(async () => {
+    const key = 'nls_page_translate_diag_venue_v1';
+    const pages = (await chrome.storage.local.get(key))[key]?.pages;
+    return pages && Object.values(pages).reduce((n, r) => n + r.rewritten, 0);
+  });
+}
+
 export async function openInlineVenue(page) {
   await page.bringToFront();
   await page.locator('.nlsb-toggle').click({ timeout: 30_000 });
@@ -47,8 +57,8 @@ export async function openInlineVenue(page) {
 }
 
 /**
- * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない・ページ翻訳で「送信」が「応募」になる。
- *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。拡張が html / body の直下に足した部品は、どれも翻訳の対象から外れている。
+ * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない。
+ *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。
  * @returns {Promise<string[]>} おかしい所(空なら合格)
  */
 export function readVenueChromeProblems(page) {
@@ -68,11 +78,6 @@ export function readVenueChromeProblems(page) {
     const all = [...shown, ...inMenu].map((el) => el.textContent).join('|');
     for (const word of ['大きさ', '最大化', '閉じる', '読み上げ', 'コメント一覧', '参加者', '診断']) if (!all.includes(word)) bad.push(`${word} がどこにも無い`);
     if (!shown.some((el) => el.classList.contains('nlsb-close-btn'))) bad.push('閉じるがメニューに隠れている');
-    const own = /^(?:nls?b?-|nls-)|(?:^|\s)nls?b?-/;
-    for (const el of [...document.documentElement.children, ...document.body.children]) {
-      if (!own.test(`${el.id} ${el.className}`) || /e2e-mock/.test(`${el.id} ${el.className}`) || el.tagName === 'STYLE') continue;
-      if (/** @type {HTMLElement} */ (el).translate) bad.push(`ページ翻訳が書き換える: ${el.id || el.className}`);
-    }
     return bad;
   });
 }
@@ -97,7 +102,7 @@ export async function readGiftEffectDiag(sw) {
  */
 export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await openInlineVenue(page);
-  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる・翻訳よけ`).toEqual([]);
+  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる`).toEqual([]);
   await expect.poll(async () => (await readVenueState(page)).seatCount, { timeout: 15_000, message: `${label}: 席に人が座る` }).toBeGreaterThanOrEqual(minSeats);
   // 帯の記録件数は会場が視聴ページから15秒に1回まで作り直す(venueStatCardsSelf.js)。移った直後は前の値のことがある
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
@@ -113,4 +118,49 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
   const seatImg = page.locator('.nlsb-seat:not(.nlsb-is-empty) img').first();
   await seatImg.click({ timeout: 5000 });
   await expect(page.locator('.nlsb-speech-panel'), `${label}: 席を押すと発言パネル`).toBeVisible({ timeout: 5000 });
+  // 2026-12-23: 会場の文字はページ翻訳の対象から外れ、書き換わりの計器も動いている(「ytm:」付きに分かれると状態ページに出ない)
+  await expectOwnUiKeptFromTranslate(page.context());
+  await expect.poll(async () => {
+    const sw = page.context().serviceWorkers().find((/** @type {any} */ w) => w.url().startsWith('chrome-extension://'));
+    return sw && readVenueRewritten(sw);
+  }, { timeout: 10_000, message: `${label}: 文字の書き換わりの計器` }).toBe(0);
+}
+
+/** 会場から送る自分のコメント。本文は記録の中で見分けられる形にする。 */
+export const OWN_COMMENT = Object.freeze({ id: '70777', name: 'じぶんテスト', text: 'かいじょうから送った文' });
+
+/**
+ * 会場の「ここから発言」で送った自分のコメントが、公式の欄に届き、会場の吹き出しと帯の記録件数に1件だけ入るか(全サービス共通の計器)。
+ * 2026-12-23 りんく(TikTok の会場で「送信しても自分のがカウントされない」)。それまでの試験は裏の口(YT_SEND_COMMENT)に
+ * 直接頼み「公式の欄に届いた」で終わっていて、会場のボタンと、送ったあとの件数を見ていなかった。
+ * expectVenueBasics のあと(会場が開いた状態)で呼ぶ。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, sent: () => Promise<string[]>, echo: () => unknown, savedTexts: () => Promise<string[]> }} opts
+ *   sent=公式の欄から送られた本文 / echo=そのサービスのサーバーが自分のコメントを流す / savedTexts=記録に入った本文
+ */
+export async function expectOwnCommentCounted(page, expect, { label, sent, echo, savedTexts }) {
+  const { text } = OWN_COMMENT;
+  await page.bringToFront();
+  const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
+  // 帯の件数が落ち着いてから比べる(開く前の分があとから足されるため)
+  let before = -1;
+  await expect
+    .poll(async () => {
+      const now = recordsOf(await readVenueState(page));
+      const same = now > 0 && now === before;
+      before = now;
+      return same;
+    }, { timeout: 60_000, intervals: [4000], message: `${label}: 帯の記録件数が落ち着く` })
+    .toBe(true);
+  await page.locator('.nlsb-compose-input').fill(text);
+  await page.locator('.nlsb-compose-send').click({ timeout: 10_000 });
+  await expect.poll(sent, { timeout: 15_000, message: `${label}: 会場から送った文が公式の欄に届く` }).toContain(text);
+  await expect(page.locator('.nlsb-compose-status'), `${label}: 送れたと出る`).toHaveText('送信しました', { timeout: 10_000 });
+  await echo();
+  await expect
+    .poll(async () => (await readVenueState(page)).bubbles.some((/** @type {any} */ b) => b.text.includes(text)), { timeout: 15_000, message: `${label}: 自分のコメントが会場の吹き出しに出る` })
+    .toBe(true);
+  await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 40_000, message: `${label}: 自分のコメントが帯の記録件数に入る` }).toBe(before + 1);
+  expect((await savedTexts()).filter((t) => t === text), `${label}: 自分のコメントは1件だけ記録される`).toHaveLength(1);
 }
