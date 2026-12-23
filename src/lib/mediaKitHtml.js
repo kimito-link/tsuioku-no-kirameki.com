@@ -3,6 +3,7 @@
  * chrome.* / DOM に依存せず、外部リソースも参照しない。
  */
 
+import { faceBackgroundStyleAttr } from './faceOnError.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
@@ -125,11 +126,11 @@ function broadcasterAvatarHtml(broadcaster, iconDataUrl) {
   }
   const remote = String(broadcaster?.iconUrl ?? '').trim();
   if (REMOTE_ICON_RE.test(remote)) {
-    return `<img class="avatar" src="${escapeAttr(remote)}" alt="" width="88" height="88" loading="lazy">`;
+    return `<span class="avatar" ${faceBackgroundStyleAttr(remote)}></span>`;
   }
   const derived = deriveAvatarUrlFromUid(String(broadcaster?.userId ?? '').trim());
   if (derived) {
-    return `<img class="avatar" src="${escapeAttr(derived)}" alt="" width="88" height="88" loading="lazy">`;
+    return `<span class="avatar" ${faceBackgroundStyleAttr(derived)}></span>`;
   }
   const initial = Array.from(name || '配')[0] || '配';
   return `<div class="avatar avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</div>`;
@@ -166,7 +167,7 @@ function supporterAvatarHtml(entry, displayName) {
   const uid = String(entry?.userId ?? '').trim();
   const url = deriveAvatarUrlFromUid(uid);
   if (url) {
-    return `<img class="s-avatar" src="${escapeAttr(url)}" alt="" width="40" height="40" loading="lazy">`;
+    return `<span class="s-avatar" ${faceBackgroundStyleAttr(url)}></span>`;
   }
   const initial = Array.from(displayName || '応')[0] || '応';
   return `<span class="s-avatar s-avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
@@ -474,6 +475,7 @@ export function buildMediaKitHtml(stats, options = {}) {
     .s-row:last-child { border-bottom: 0; }
     .s-rank { flex: 0 0 1.8em; text-align: center; font-weight: 800; color: var(--nl-sub); }
     .s-avatar { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--nl-accent-soft); border: 1px solid var(--nl-line); }
+    span.avatar, span.s-avatar { background-position: center; background-size: cover; print-color-adjust: exact; }
     .s-avatar--fallback { display: grid; place-items: center; color: var(--nl-accent); font-weight: 800; font-size: 17px; }
     .s-name { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
     .s-value { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--nl-sub); font-weight: 700; font-size: 13px; }

@@ -4,6 +4,7 @@
  * 初期表示を絞り、残りは JSON + ボタン展開（または CSV）に委ねる。
  */
 
+import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { displayUserLabel, UNKNOWN_USER_KEY } from './userRooms.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
@@ -69,7 +70,7 @@ export function buildReportCommentTableRowHtml(c, idx, ctx) {
     });
   }
   const avatarInlineHtml = avatarSrc
-    ? `<img class="report-comment-av" src="${escapeAttr(avatarSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    ? `<img class="report-comment-av" src="${escapeAttr(avatarSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(avatarSrc)}>`
     : '<span class="report-comment-av report-comment-av--empty"></span>';
   const searchClass =
     ctx.includeInSearch === false ? 'nl-comment-row nl-comment-row--overflow' : 'search-item nl-comment-row';

@@ -23,6 +23,7 @@
  * @module reportUserRoomTableHtml
  */
 
+import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
 
 /**
@@ -75,7 +76,7 @@ export function buildReportUserRoomRows(aggregatedRooms, {
       identiconResolver
     });
     const avatarCell = avatarSrc
-      ? `<img class="report-room-av" src="${escapeAttr(avatarSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+      ? `<img class="report-room-av" src="${escapeAttr(avatarSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(avatarSrc)}>`
       : '<span class="report-room-av report-room-av--empty"></span>';
     return `
       <tr class="search-item" data-search="${search}">

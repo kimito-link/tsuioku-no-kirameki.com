@@ -65,7 +65,7 @@ import { UNKNOWN_USER_KEY } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
-import { faceOnErrorAttr } from './faceOnError.js';
+import { faceOnErrorAttr, faceOnErrorScriptHtml } from './faceOnError.js';
 import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { recordedOfficialCommentCountOf, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
@@ -3980,6 +3980,7 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(pageTitle)}</title>
 ${buildSectionRevealBootScriptHtml()}
+${faceOnErrorScriptHtml()}
 <style>${CSS_BODY}${ATMOSPHERE_REPORT_CSS}${OPERATOR_REPORT_CSS}${SUPPORTERS_GIFTS_CSS}${BROADCASTER_PROFILE_MARKETING_CSS}${yukkuriBroadcastSummaryEmbeddedCss()}${mangaBroadcastSummaryEmbeddedCss()}</style>
 </head>
 <body class="mkt-shell--warm">
@@ -5579,7 +5580,7 @@ function sectionTopUsers(r, maskShare = false, identiconResolver = undefined, br
         u.userId,
         !resolvedAvatar
           ? '<span class="mkt-rank-av mkt-rank-av--empty"></span>'
-          : `<img src="${escapeHtml(resolvedAvatar)}" class="mkt-rank-av" alt="" loading="lazy" referrerpolicy="no-referrer">`,
+          : `<img src="${escapeHtml(resolvedAvatar)}" class="mkt-rank-av" alt="" loading="lazy" referrerpolicy="no-referrer" ${faceOnErrorAttr(resolvedAvatar)}>`,
         maskShare
       );
       // ランキング内で複数の匿名 (a:xxxx) ユーザーがすべて「匿名」と表示されて
