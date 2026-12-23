@@ -53,6 +53,7 @@ import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch && isYtWatchLikeUrl(String(location.href || ''))) {
@@ -1571,6 +1572,7 @@ function setupLiveChatObserver() {
 function setupCommentSendBridge() {
   if (String(window.location.pathname || '').startsWith('/live_chat_replay')) return;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sendOnce = createSendOnce();
   try {
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       // 2026-12-08: 横の欄の「BAN・タイムアウト」= その人の最新のコメントの公式メニューを開く(選ぶのは利用者)
@@ -1587,7 +1589,7 @@ function setupCommentSendBridge() {
       const want = String(msg.videoId || '');
       const mine = resolveCurrentVideoId();
       if (want && mine && want !== mine) return undefined;
-      (async () => {
+      sendOnce(String(msg.text || ''), async () => {
         const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
         if (!text) return { ok: false, reason: 'empty' };
         const INPUT_SEL =
@@ -1631,11 +1633,9 @@ function setupCommentSendBridge() {
           return { ok: false, reason: 'send-disabled' };
         }
         btn.click();
-        await sleep(400);
-        const left = String(input.textContent || '').trim();
-        return { ok: left === '' || left !== text, reason: left === text ? 'still-in-box' : '' };
+        return await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, INPUT_SEL), sleep });
       });
-      })()
+      })
         .then((r) => sendResponse(r))
         .catch((e) => sendResponse({ ok: false, reason: String(e) }));
       return true;

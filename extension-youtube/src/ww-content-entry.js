@@ -16,12 +16,14 @@ import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetc
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { isOwnExtensionUi } from '../../src/lib/platform/pageControlPick.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -94,19 +96,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    diag.updatedAt = Date.now();
-    try {
-      void chrome.storage.local.set({ yt_diag_ww_chat: { ...diag, shapes: { ...diag.shapes }, types: { ...diag.types } } });
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_ww_chat', diag);
 
 /** 項目の名前を覚える(値は覚えない) @param {string} where @param {unknown} o */
 function noteShape(where, o) {
@@ -504,6 +494,8 @@ function wwSignedOut(/** @type {Element | null} */ input) {
   );
 }
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -516,7 +508,7 @@ function noteSendFail(reason) {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'WW_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
@@ -552,17 +544,16 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(400);
-      const ok = String(input.value || '').trim() !== text;
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, WW_INPUT_SEL), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_ww_send_last: { at: Date.now(), ok, len: text.length, liveId: diag.liveId, via: btn ? 'button' : 'enter' } });
+        void chrome.storage.local.set({ yt_diag_ww_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, liveId: diag.liveId, via: btn ? 'button' : 'enter' } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;

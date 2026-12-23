@@ -47,6 +47,7 @@ const pageHtml = (/** @type {{ live: boolean, signedIn: boolean }} */ s) => `<!d
   document.getElementById('send')?.addEventListener('click', () => {
     const el = document.querySelector('textarea');
     window.__sent.push(el.value);
+    if (el.value === 'おそい') return setTimeout(() => el.replaceWith(Object.assign(el.cloneNode(), { value: '' })), 1200);
     el.value = '';
   });
 </script></body></html>`;
@@ -239,6 +240,13 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
   const res = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんにちは ツイキャス' }), KEY);
   expect(res).toMatchObject({ ok: true });
   expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは ツイキャス']);
+  // 公式の欄が1.2秒おくれて作り直されても「残っています」と言わない。そのあいだに同じ文をもう一度頼んでも1回しか押さない
+  const slow = await ext.evaluate(async (key) => {
+    const send = () => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'おそい' });
+    return Promise.all([send(), new Promise((r) => { setTimeout(() => r(send()), 600); })]);
+  }, KEY);
+  expect(slow).toMatchObject([{ ok: true }, { ok: true }]);
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは ツイキャス', 'おそい']);
 
   // ニコ生版の画面にツイキャスのコメント・配信が出る・言葉はツイキャスの言葉・ページの数がそのまま出る
   await page.bringToFront();

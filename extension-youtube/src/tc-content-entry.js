@@ -24,7 +24,7 @@ import {
 } from '../../src/lib/twitcasting/tcParse.js';
 import { readTcPageInfo, parseTcSupporterDoc, tcSupporterUrl, tcMovieCommentUrl, parseTcMovieCommentDoc } from '../../src/lib/twitcasting/tcPageInfo.js';
 import { createInfoPollGate } from '../../src/lib/platform/infoPollGate.js';
-import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/diagTabShare.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromTcDocument } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
@@ -34,6 +34,7 @@ import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAut
 import { installWatchFrameCaptureListener } from '../../src/lib/platform/watchFrameCapture.js';
 import { scheduleTcCommenterSupporters } from '../../src/extension/influenceCacheClient.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 // v0.1.2317: 横の欄の「📷 スクショ」の答え口(ツイキャスは yt-page-boot を載せないのでここで付ける)
 installWatchFrameCaptureListener();
 
@@ -110,27 +111,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-const TAB_TOKEN = makeDiagTabToken();
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    if (contextGone()) return;
-    diag.updatedAt = Date.now();
-    const snap = { ...diag, tab: TAB_TOKEN, types: { ...diag.types }, pageStats: [...diag.pageStats] };
-    try {
-      void Promise.resolve(diag.streamKey ? null : chrome.storage.local.get('yt_diag_tc_chat'))
-        .then((bag) => {
-          if (shouldSkipDiagWrite(bag?.yt_diag_tc_chat, { tab: TAB_TOKEN, streamKey: diag.streamKey, now: Date.now() })) return;
-          return chrome.storage.local.set({ yt_diag_tc_chat: snap });
-        })
-        .catch(() => {});
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_tc_chat', diag, contextGone);
 
 /** @param {string} url */
 async function tryJson(url) {
@@ -507,6 +488,8 @@ function findSendButton(near) {
   return null;
 }
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -519,7 +502,7 @@ function noteSendFail(reason) {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'TC_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
       if (!text) return { ok: false, reason: 'empty' };
       if (tcSignedOut()) {
@@ -550,17 +533,16 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(400);
-      const ok = String(input.value || '').trim() !== text;
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, TC_INPUT_SEL), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_tc_send_last: { at: Date.now(), ok, len: text.length, user: diag.user, via: btn ? 'button' : 'enter' } });
+        void chrome.storage.local.set({ yt_diag_tc_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, user: diag.user, via: btn ? 'button' : 'enter' } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;
@@ -585,8 +567,6 @@ const tcWatchSched = createPageWatchScheduler({
   isAlive: () => {
     // 拡張が入れ替わったら、古いタブの読み取りは黙って止まる(2026-11-16 ツイキャスのタブで Uncaught Error が出た)。
     if (!contextGone()) return true;
-    if (diagTimer) clearTimeout(diagTimer);
-    diagTimer = 0;
     current?.stop();
     current = null;
     return false;
