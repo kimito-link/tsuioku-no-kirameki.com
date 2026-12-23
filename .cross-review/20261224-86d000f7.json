@@ -1,0 +1,54 @@
+{
+  "reviewedSha": "86d000f73f92d59eb38cfe6051c209f8258e0c9c",
+  "base": "8daf06635c75d5a333150f041e93a7b7d8e5200e",
+  "at": "2026-12-23T20:00:46+00:00",
+  "fixedBy": "claude",
+  "what": "顔の画像が読めないときの差し替えを src/lib/faceOnError.js の2つの口(画面用 showFaceOnError・書き出す HTML 用 faceOnErrorAttr)にまとめ、コメビュの詳細と NG 一覧・公式の順位・会場のカード・分析レポートで使う",
+  "why": "同じ失敗でも、頭文字・消える・灰色・ゆっくり顔と、画面ごとに違う出方をしていた",
+  "focus": "差し替えの繰り返しが起きないか、onerror の中の引用符、同じ img を別の人に使い回したとき、埋め込みの絵に onerror を付けないことで消える表示が無いか",
+  "files": [
+    ".pending-changelog/face-on-error.md",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/extension/comeview-entry.js",
+    "src/extension/venueOfficialBoard.js",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/eventRankingSectionHtml.js",
+    "src/lib/eventRankingSectionHtml.test.js",
+    "src/lib/faceOnError.js",
+    "src/lib/faceOnError.test.js",
+    "src/lib/influenceMomentSection.extra.test.js",
+    "src/lib/influenceMomentSection.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "src/lib/venueHoverCard.js",
+    "src/lib/venueHoverCard.test.js",
+    "src/lib/viewerRetentionEstimate.test.js",
+    "src/lib/viewerRetentionSectionHtml.js",
+    "tests/e2e/face-on-error.spec.js",
+    "tests/helpers/failInlineImg.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "利用上限(2026-12-27 10:09 JST まで)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "変更案を作った側なので見直しには使えない"
+    }
+  ],
+  "note": "変更案は Grok、書き込みと1行ずつの点検は Claude。各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
