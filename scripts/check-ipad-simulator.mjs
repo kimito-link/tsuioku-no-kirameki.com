@@ -76,9 +76,17 @@ try {
       await sleep(1000);
     }
   }
-  ({ sessionId: session } = await wd('POST', '/session', { capabilities: { alwaysMatch: {
-    browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': ipad.udid
-  } } }));
+  // 起動した直後の Safari は重く、safaridriver の待ち時間(約1分)に間に合わないことがある。つながるまで頼み直す。
+  for (let i = 1; !session; i += 1) {
+    try {
+      ({ sessionId: session } = await wd('POST', '/session', { capabilities: { alwaysMatch: {
+        browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': ipad.udid
+      } } }));
+    } catch (error) {
+      console.log(`[ipad] Safari につながらない(${i}回目) ${error.message}`);
+      if (i === 5) throw error;
+    }
+  }
   const s = `/session/${session}`;
   const run = (script) => wd('POST', `${s}/execute/sync`, { script, args: [] });
   mkdirSync(OUT, { recursive: true });
