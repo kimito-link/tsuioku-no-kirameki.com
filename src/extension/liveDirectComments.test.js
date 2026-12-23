@@ -76,14 +76,28 @@ const fakeWs = (viewUri) =>
     close() {}
   };
 
+/** 終わった配信の watch ページ(番組の情報はあるが、視聴の接続先が無い)。 */
+const ENDED_HTML = watchHtml('');
+
 describe('startDirectComments', () => {
   it('終わった配信(接続先が無い)は ended にして、ニコニコの view を叩かない', async () => {
     const urls = [];
-    const http = { get: async (o) => { urls.push(o.url); return { status: 200, data: '<html></html>' }; } };
+    const http = { get: async (o) => { urls.push(o.url); return { status: 200, data: ENDED_HTML }; } };
     const states = [];
     await startDirectComments({ lv: 'lv1234567', http, signal: new AbortController().signal, onComments: () => {}, onState: (s) => states.push(s) });
     expect(states).toEqual(['connecting', 'ended']);
     expect(urls).toEqual(['https://live.nicovideo.jp/watch/lv1234567']);
+  });
+
+  it.each([
+    [405, '<html>Human Verification</html>', 'failed'],
+    [503, '', 'failed'],
+    [200, '<html></html>', 'failed'],
+    [404, '<html></html>', 'ended']
+  ])('ページが読めないとき(%i)は、終わった配信と決めつけない', async (status, data, last) => {
+    const states = [];
+    await startDirectComments({ lv: 'lv1234567', http: { get: async () => ({ status, data }) }, signal: new AbortController().signal, onComments: () => {}, onState: (s) => states.push(s) });
+    expect(states).toEqual(['connecting', last]);
   });
 
   it('watch ページは PC の名乗りで取る(Android の名乗りだとスマホ版へ飛ばされ接続先が無い)', async () => {
@@ -140,7 +154,7 @@ describe('runDirectComments(切れたらつなぎ直す)', () => {
 
   it('配信が終わっていたら(ended)つなぎ直さない', async () => {
     const states = [];
-    const http = { get: async () => ({ status: 200, data: '<html></html>' }) };
+    const http = { get: async () => ({ status: 200, data: ENDED_HTML }) };
     await runDirectComments({ lv: 'lv1234567', http, signal: new AbortController().signal, onComments: () => {}, onState: (s) => states.push(s), sleep: async () => { throw new Error('待たない'); } });
     expect(states).toEqual(['connecting', 'ended']);
   });

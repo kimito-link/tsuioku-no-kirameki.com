@@ -71,7 +71,7 @@ async function openApp(page, how = 'paste', live = {}) {
   await expect(page.locator('#lvWebVenue')).toBeVisible();
 }
 
-const SIZES = [['iPhone', 390, 844], ['小さいスマホ', 320, 568], ['横にしたスマホ', 844, 390], ['iPad 縦', 834, 1194], ['iPad 横', 1194, 834]];
+const SIZES = [['iPhone', 390, 844], ['小さいスマホ', 320, 568], ['横にしたスマホ', 844, 390], ['横にした小さいスマホ', 667, 375], ['横にした Android', 640, 360], ['iPad 縦', 834, 1194], ['iPad 横', 1194, 834]];
 
 for (const [name, width, height] of SIZES) {
   test(`${name} ${width}x${height}: URL を貼ると会場が開き、コメントが流れて、画面に収まる`, async ({ page }, info) => {
@@ -101,6 +101,13 @@ for (const [name, width, height] of SIZES) {
     await expect(numbers.locator('.cols')).toContainText('ギフトで支えた人');
   
     expect(await numbers.evaluate((x) => x.lastElementChild.scrollWidth <= x.clientWidth)).toBe(true);
+    // 横に並ぶ画面では、下に送らなくても数字5つと場の空気の帯が全部見える。
+    if (width >= 600) {
+      const bottom = (/** @type {import('@playwright/test').Locator} */ x) => x.evaluate((n) => n.getBoundingClientRect().bottom);
+      const edge = await bottom(numbers);
+      expect(await bottom(numbers.locator('.is-pinned .stats > span:not(.stats-actions)').last())).toBeLessThanOrEqual(edge);
+      expect(await bottom(numbers.locator('.nlsb-atm__thermo'))).toBeLessThanOrEqual(edge);
+    }
     if (width < 600) {
       await venue.getByRole('button', { name: width < 360 ? '会場' : '閉じる', exact: true }).click();
       await expect(numbers).toBeHidden();

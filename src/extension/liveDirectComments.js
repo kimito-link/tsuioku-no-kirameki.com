@@ -116,7 +116,9 @@ export async function startDirectComments(a) {
     const props = html ? extractEmbeddedData(html) : null;
     const wsUrl = props ? pickWsUrlFromEmbeddedData(props) : '';
     if (!wsUrl) {
-      a.onState('ended'); // 終わった配信・非公開の配信は視聴の接続先が無い
+      // 終わった配信・非公開の配信は、ページは読めるが視聴の接続先が無い。
+      // ページそのものが読めないとき(混み合ったときの確認画面 405・サーバーの不調)は、放送中かもしれないのでつなぎ直す。
+      a.onState(props || r?.status === 404 ? 'ended' : 'failed');
       return;
     }
     const opts = a.WebSocketImpl !== undefined ? { timeoutMs: 8000, WebSocketImpl: a.WebSocketImpl } : { timeoutMs: 8000 };
@@ -179,7 +181,7 @@ const STATE_TEXT = {
   idle: 'PC が無くても、このアプリがニコニコから直接コメントを受け取って流します(受け取ったコメントはこの端末の中だけ)。',
   connecting: 'つないでいます…',
   live: '受け取り中(少し遅れて届きます)',
-  retrying: '通信が切れました。つなぎ直しています…',
+  retrying: 'うまくつながりません。つなぎ直しています…',
   ended: 'この配信は終わっているか、見られない配信です。',
   failed: 'うまく受け取れませんでした。もう一度押してください。'
 };

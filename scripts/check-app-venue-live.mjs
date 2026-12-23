@@ -134,7 +134,7 @@ async function openVenue(browser, lv, [name, width, height]) {
   const stripText = await strip.isVisible() ? await strip.innerText() : '';
   if (stripText) await strip.click();
   const numbers = page.locator('.v-numbers');
-  const numberTexts = (await numbers.locator('.now, .stats > span:not(.stats-actions)').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
+  const numberTexts = (await numbers.locator('.is-pinned :is(.now, .stats > span:not(.stats-actions))').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
   const mood = await numbers.locator('.nlsb-atm__temp').textContent();
   const ranked = await numbers.locator('.is-pinned .cols li').count();
   if (stripText) {
