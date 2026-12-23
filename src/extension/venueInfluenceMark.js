@@ -45,7 +45,7 @@ export const VENUE_INFLUENCE_CSS = `
     margin-left: 6px;
     font-size: 12px;
     font-weight: 500;
-    color: #d7dde6;
+    color: inherit;
   }
   .nlsb-speech-count.is-gold {
     padding: 0 4px;

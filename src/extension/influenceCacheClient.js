@@ -1,5 +1,5 @@
 /**
- * 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
+ * 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
  * 読みに行くのは呼び出し側が渡した関数だけ。同時には1人。画面が隠れている間は待つ。
  * 24時間以内の控え（無かった人も含む）がある人は、取りに行かない。
  */
@@ -9,9 +9,9 @@ import {
   normalizeInfluenceCache,
   readInfluenceCount,
   shouldDeferInfluenceRead,
-  writeInfluenceCache,
 } from '../lib/influentialViewer.js';
 import { isRecordingConsentPending } from './recordingConsentGate.js';
+import { applyInfluencePairs, sendInfluencePairs } from '../lib/influenceCacheOwner.js';
 
 const QUEUE_MAX = 40;
 /** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean }[]} */
@@ -62,22 +62,19 @@ export function rememberInfluenceCounts(pairs) {
 }
 
 /**
+ * 書くのは裏方だけ(lib/influenceCacheOwner.js)。ここは人数を送り、手元の控えにも同じ規則で当てる。
  * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
  */
 async function writePairs(pairs) {
-  const list = (Array.isArray(pairs) ? pairs : []).filter((row) => row && String(row.key || ''));
+  const list = (Array.isArray(pairs) ? pairs : [])
+    .filter((row) => row && String(row.key || ''))
+    .map((row) => ({ key: String(row.key), count: typeof row.count === 'number' ? row.count : null }));
   if (!list.length) return;
-  const store = storeOrNull();
-  if (!store || await isRecordingConsentPending((key) => store.get(key))) return;
-  const now = Date.now();
-  const bag = await store.get(INFLUENCE_CACHE_KEY);
-  let map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
-  for (const row of list) {
-    const count = row.count === null || typeof row.count === 'number' ? row.count : null;
-    map = writeInfluenceCache(map, String(row.key), count, now);
-  }
-  mem = map;
-  await store.set({ [INFLUENCE_CACHE_KEY]: map });
+  const send = globalThis.chrome?.runtime?.sendMessage;
+  if (typeof send !== 'function') return;
+  const sent = await sendInfluencePairs((msg) => send.call(globalThis.chrome.runtime, msg), list);
+  if (!sent) return;
+  if (mem) mem = applyInfluencePairs(mem, list, Date.now()) || mem;
 }
 
 /**

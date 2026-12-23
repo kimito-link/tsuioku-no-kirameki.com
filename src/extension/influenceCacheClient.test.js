@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
+import { createInfluenceCacheOwner, INFLUENCE_CACHE_WRITE_MSG } from '../lib/influenceCacheOwner.js';
 import { rememberInfluenceCounts, scheduleInfluenceRead, scheduleTtCommenterFollowers } from './influenceCacheClient.js';
 
 function memoryStorage(initial) {
@@ -21,6 +22,20 @@ function memoryStorage(initial) {
     },
   };
   return { storage, data, get writeCount() { return writeCount; } };
+}
+
+/** 拡張と同じ形: storage と、書き手の裏方(service worker)へのメッセージ */
+function fakeChrome(mem) {
+  const owner = createInfluenceCacheOwner({ get: (k) => mem.storage.get(k), set: (o) => mem.storage.set(JSON.parse(JSON.stringify(o))) });
+  return {
+    storage: { local: mem.storage },
+    runtime: {
+      async sendMessage(msg) {
+        if (msg?.type !== INFLUENCE_CACHE_WRITE_MSG) return undefined;
+        return { ok: true, wrote: await owner.apply(msg.pairs) };
+      },
+    },
+  };
 }
 
 function waitFor(pred) {
@@ -46,7 +61,7 @@ describe('影響力の控え', () => {
       },
     };
     const mem = memoryStorage(seeded);
-    globalThis.chrome = { storage: { local: mem.storage } };
+    globalThis.chrome = fakeChrome(mem);
     try {
       let fetched = 0;
       scheduleInfluenceRead('nico:cached', async () => { fetched += 1; return 1; });
@@ -73,7 +88,7 @@ describe('影響力の控え', () => {
   it('TikTok は同じコメント投稿者の既知フォロワー数を一度だけ控える', async () => {
     const prev = globalThis.chrome;
     const mem = memoryStorage({});
-    globalThis.chrome = { storage: { local: mem.storage } };
+    globalThis.chrome = fakeChrome(mem);
     const author = {
       channelId: 'tt:7000000000000000999',
       login: 'test_creator',
@@ -90,6 +105,30 @@ describe('影響力の控え', () => {
       scheduleTtCommenterFollowers([author]);
       await new Promise((resolve) => setTimeout(resolve, 30));
       expect(mem.writeCount).toBe(writesAfterFirstRead);
+    } finally {
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
+
+  it('別のタブが同時に人数を書いても、先に書いた人が消えない(2026-12-23 TikTok で 117・40 が消えた)', async () => {
+    const prev = globalThis.chrome;
+    const mem = memoryStorage({});
+    globalThis.chrome = fakeChrome(mem);
+    try {
+      vi.resetModules();
+      const tabA = await import('./influenceCacheClient.js');
+      vi.resetModules();
+      const tabB = await import('./influenceCacheClient.js');
+      await Promise.all([
+        tabA.rememberInfluenceCounts([{ key: 'tt:111', count: 117 }]),
+        tabB.rememberInfluenceCounts([{ key: 'tt:222', count: 40 }]),
+        tabA.rememberInfluenceCounts([{ key: 'yt:UCaaaaaaaaaaaaaaaaaaaaaa', count: 5000 }]),
+      ]);
+      const bag = mem.data[INFLUENCE_CACHE_KEY];
+      expect(bag['tt:111'].count).toBe(117);
+      expect(bag['tt:222'].count).toBe(40);
+      expect(bag['yt:UCaaaaaaaaaaaaaaaaaaaaaa'].count).toBe(5000);
     } finally {
       if (prev === undefined) delete globalThis.chrome;
       else globalThis.chrome = prev;
