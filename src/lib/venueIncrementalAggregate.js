@@ -38,6 +38,28 @@ export function selectNewChunkSeqs(allSeqs, processedSeqs) {
 }
 
 /**
+ * 新規 seq のうち、先頭から続けて読めた分。読めないチャンクの後ろを先に数えると、後から取り直したときに
+ * 行の順番が崩れて件数がずれるので、そこで止めて次の読みに回す。同じチャンクが2回続けて読めなければ、
+ * 失われたものとして飛ばす(残りの件数まで止めない)。
+ * @param {number[]} newSeqs
+ * @param {(seq: number) => boolean} isReadable
+ * @param {number} missingLast 前の読みで止まったチャンク(無ければ -1)
+ * @returns {{ seqs: number[], lost: number[], missing: number }} 数える分・飛ばす分・今回止まったチャンク(無ければ -1)
+ */
+export function leadingReadableChunkSeqs(newSeqs, isReadable, missingLast) {
+  /** @type {number[]} */
+  const seqs = [];
+  /** @type {number[]} */
+  const lost = [];
+  for (const seq of newSeqs) {
+    if (isReadable(seq)) seqs.push(seq);
+    else if (seq === missingLast) lost.push(seq);
+    else return { seqs, lost, missing: seq };
+  }
+  return { seqs, lost, missing: -1 };
+}
+
+/**
  * @typedef {{
  *   userId: string,
  *   nickname: string,

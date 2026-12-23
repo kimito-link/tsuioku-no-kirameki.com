@@ -101,6 +101,13 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     expect(at(20)).toBe(13);
     expect(at(21)).toBe(12);
   });
+  it('直近の控えから落ちた後に同じ行がもう一度来ても、2件足さない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000)], T + 5000);
+    recent.note([], T + 5000 + 3 * 60_000);
+    recent.note([no(11, T + 5000)], T + 5000 + 3 * 60_000);
+    expect(recent.attachOverMirror(lane(), T + 190_000, null, mirror(T, 10)).buckets.konta[0].stats.commentCount).toBe(4);
+  });
   it('横の欄が動いていて新着が無ければ、件数を直しても鏡の札を小さくしない', () => {
     const recent = createVenueRecentRows();
     recent.note([no(9, T)], T);

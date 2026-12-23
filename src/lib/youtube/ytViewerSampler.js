@@ -83,13 +83,15 @@ export function createYtViewerSampler({ merged }) {
     async maybeSample(videoId, viewers, summary) {
       const now = Date.now();
       if (!shouldSampleYtViewers(last, videoId, viewers, now)) return false;
-      last.set(videoId, { at: now, high: Math.max(last.get(videoId)?.high || 0, /** @type {number} */ (viewers)) });
+      const high = last.get(videoId)?.high || 0;
+      last.set(videoId, { at: now, high }); // 最大の人数は書けてから上げる(書けなかった山を15秒後に取り直す)
       let db;
       try {
         db = await openBroadcastSessionSummaryDb(dbName);
         const recent = await listBroadcastSessionSummaryForLive(db, computePseudoLvForVideoId(videoId), 5).catch(() => /** @type {any[]} */ ([]));
         const base = recent.find((r) => r && /** @type {any} */ (r).source !== 'yt-background') || recent[0] || null;
         await appendBroadcastSessionSummarySample(db, ytViewerSampleRow(videoId, /** @type {number} */ (viewers), now, summary, base));
+        last.set(videoId, { at: now, high: Math.max(high, /** @type {number} */ (viewers)) });
         return true;
       } catch {
         return false; // 次の1分で試し直す(記録の本体は止めない)

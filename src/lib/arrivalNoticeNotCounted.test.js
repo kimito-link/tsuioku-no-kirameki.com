@@ -47,9 +47,9 @@ describe('来場のお知らせはコメントにもコメントした人にも�
     expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 12 })] })).toBe(12);
   });
 
-  it('配信中の書き出しでは、数え直した値が記録の行(最大1分古い)より多ければそちらを出す', () => {
+  it('書き出すときに数え直せた配信は、記録の行(最大1分古い・配信者本人を含むことがある)でなくその値を出す', () => {
     expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 574 })], viewerCommentCountByLive: { [LV]: 601 } })).toBe(601);
-    expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 574 })], viewerCommentCountByLive: { [LV]: 300 } })).toBe(574);
+    expect(kitComments({ summaryRows: [sample({ viewerCommentCount: 574 })], viewerCommentCountByLive: { [LV]: 570 } })).toBe(570);
   });
 
   it('視聴者のコメント数を持たない古い行は、読めた配信のコメントを数え直す。読めなければ保存件数', () => {

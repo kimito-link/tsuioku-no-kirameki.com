@@ -52,7 +52,7 @@ import {
   noteVenueFirstPaint,
   summarizeVenueOpenLatency
 } from '../lib/venueOpenLatency.js';
-import { selectNewChunkSeqs, mergeUserLaneAggregates } from '../lib/venueIncrementalAggregate.js';
+import { selectNewChunkSeqs, leadingReadableChunkSeqs, mergeUserLaneAggregates } from '../lib/venueIncrementalAggregate.js';
 import {
   touchRoster,
   pruneRoster,
@@ -3467,7 +3467,7 @@ export function mountVenueBarButton(options = {}) {
   /** @type {number[]} 既に集約済みのチャンク seq(この配信で) */
   let aggregatedChunkSeqs = [];
   /** チャンクを足した分の、一番後ろの公式番号(これより後の行はまだ数えていない)と、人の ID の無かった画面の行の番号 */
-  let aggregatedThroughNo = 0, chunkNosWithoutUser = new Set();
+  let aggregatedThroughNo = 0, chunkNosWithoutUser = new Set(), missingChunkSeq = -1;
   /** @type {import('../lib/userLaneCandidatesFromStorage.js').UserLaneCandidateFromStorage[]} 累積集約候補(userId 単位) */
   let aggregatedCandidates = [];
   // v0.1.754 ストリーム駆動在席: onLiveComments で通過毎に touch する in-memory 在席 Map。
@@ -6434,7 +6434,7 @@ export function mountVenueBarButton(options = {}) {
     _supporterRankDrops = 0;
     _supporterRankOvertakes = 0;
     spokenUserIds.clear(); // 別配信の昇格匿名を持ち越さない
-    aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
+    aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); missingChunkSeq = -1; aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
     aggregatedCandidates = [];
     recentRows60s.clear(); liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
     // v0.1.1111: 別配信の鏡/暫定(X層)を持ち越さない(鏡はliveId不一致でも弾かれるが明示クリア)。
@@ -6554,14 +6554,15 @@ export function mountVenueBarButton(options = {}) {
           if (!open || liveIdFromPathname() !== liveId) return;
           /** @type {unknown[]} */
           let newRows = [];
-          // 読めなかったチャンクは数え済みにせず、次の読みで取り直す
-          const readSeqs = newSeqs.filter((_, i) => Array.isArray(bag?.[keys[i]]));
+          const { seqs: readSeqs, lost, missing } = leadingReadableChunkSeqs(newSeqs, (seq) => Array.isArray(bag?.[chunkStorageKey(liveId, seq)]), missingChunkSeq);
+          missingChunkSeq = missing;
           for (const seq of readSeqs) newRows = newRows.concat(bag[chunkStorageKey(liveId, seq)]);
-          timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows, chunkNosWithoutUser), liveId, LANE_OPTS);
-          aggregatedThroughNo = Math.max(aggregatedThroughNo, lastOfficialNoOf(newRows));
+          if (readSeqs.length || !aggregatedChunkSeqs.length) timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' });
+          const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows, chunkNosWithoutUser), liveId, LANE_OPTS);
+          if (readSeqs.length) aggregatedThroughNo = Math.max(aggregatedChunkSeqs.length ? aggregatedThroughNo : 0, lastOfficialNoOf(newRows));
           // まだチャンクを1つも足していなければ、手元にあるのは移行前の全件の集計。同じ行がチャンクに入っているので足さずに置き換える
           if (readSeqs.length) aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
-          aggregatedChunkSeqs = aggregatedChunkSeqs.concat(readSeqs);
+          if (readSeqs.length || aggregatedChunkSeqs.length) aggregatedChunkSeqs = aggregatedChunkSeqs.concat(readSeqs, lost); // 飛ばした分だけでは「チャンクを数え始めた」ことにしない
         }
         // v0.1.1111: 鏡が使えれば「鏡そのまま+cap外の尾」、使えなければ従来行(fallback)。
         baseRows = composeVenueBaseRows(
@@ -6582,6 +6583,7 @@ export function mountVenueBarButton(options = {}) {
         // v0.1.1111: 鏡更新時の再供給(scheduleLaneMirrorRecommit)が同じ候補で組み直せるよう保持
         //   (frozen/readonly の候補をミュータブル配列へコピー=chunk移行後の merge とも整合)。
         aggregatedCandidates = Array.from(candidates);
+        aggregatedThroughNo = lastOfficialNoOf(result.rows);
         baseRows = composeVenueBaseRows(candidates, venueRowsFromUserLaneCandidates(candidates));
       }
       // パネルと同じ低頻度キャッシュで実サムネを補強し、会場だけ顔が欠ける差をなくす。
@@ -7407,7 +7409,7 @@ export function mountVenueBarButton(options = {}) {
       //   clearDisplay は hasRenderedNonEmpty=false にするので、次に開けば再描画される
       //   (配信切替時 :5408 と同じ経路)。
       clearDisplay();
-      aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = [];
+      aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); missingChunkSeq = -1; aggregatedChunkSeqs = [];
       aggregatedCandidates = [];
       spokenUserIds.clear();
       laneMirrorPaintSnap = null;

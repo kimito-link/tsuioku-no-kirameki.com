@@ -18,7 +18,7 @@ const MIRROR_STOPPED_MS = LANE_MIRROR_WRITE_FLOOR_MS + 10_000;
 export function createVenueRecentRows() {
   /** @type {Map<string, { row: any, seenAt: number }>} */
   const byKey = new Map();
-  /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { no: number, at: number }[]>} */
+  /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
   const recentByUid = new Map();
   /** 保存から集計した人の一覧と、その件数の索引(同じ一覧なら作り直さない)。 @type {{ list: unknown, byUid: Map<string, number> }} */
   let stored = { list: null, byUid: new Map() };
@@ -36,7 +36,12 @@ export function createVenueRecentRows() {
           byKey.set(key, { row, seenAt: nowMs });
           const uid = String(row?.userId || '').trim();
           const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
-          if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) recentByUid.set(uid, [...(recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS), { no: Number(row?.commentNo) || 0, at }]);
+          if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
+            const recent = (recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS);
+            // 直近の控え(byKey)から落ちた後に同じ行がもう一度来ても、2件と数えない
+            if (!recent.some((r) => r.key === key)) recent.push({ key, no: Number(row?.commentNo) || 0, at });
+            recentByUid.set(uid, recent);
+          }
         }
       }
       for (const [key, held] of byKey) if (nowMs - held.seenAt > KEEP_MS) byKey.delete(key);

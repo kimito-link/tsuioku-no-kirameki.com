@@ -1,7 +1,16 @@
-import { describe, it, expect } from 'vitest';
-import { shouldSampleYtViewers, ytViewerSampleRow, YT_VIEWER_SAMPLE_INTERVAL_MS } from './ytViewerSampler.js';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { appendBroadcastSessionSummarySample } from '../broadcastSessionSummaryDb.js';
+import { createYtViewerSampler, shouldSampleYtViewers, ytViewerSampleRow, YT_VIEWER_SAMPLE_INTERVAL_MS } from './ytViewerSampler.js';
 import { computePseudoLvForVideoId } from './ytPseudoLv.js';
 import { buildConcurrentTimelineSeries } from '../concurrentTimelineSeries.js';
+
+vi.mock('../broadcastSessionSummaryDb.js', () => ({
+  BROADCAST_SUMMARY_DB_NAME: 'db',
+  openBroadcastSessionSummaryDb: vi.fn(async () => ({ close() {} })),
+  listBroadcastSessionSummaryForLive: vi.fn(async () => []),
+  appendBroadcastSessionSummarySample: vi.fn(async () => {})
+}));
+afterEach(() => vi.useRealTimers());
 
 describe('ytViewerSampler', () => {
   it('1分に1回・数のときだけ(0や読めないときは書かない)', () => {
@@ -18,6 +27,18 @@ describe('ytViewerSampler', () => {
     expect(shouldSampleYtViewers(m, 'abcdefghijk', 9361, 1e6 + 5_000)).toBe(false);
     expect(shouldSampleYtViewers(m, 'abcdefghijk', 9361, 1e6 + 15_000)).toBe(true);
     expect(shouldSampleYtViewers(m, 'abcdefghijk', 9292, 1e6 + 15_000)).toBe(false);
+  });
+  it('書き込みに失敗した山は、1分を待たず15秒で取り直す', async () => {
+    vi.useFakeTimers({ now: 1e6 });
+    const sampler = createYtViewerSampler({ merged: true });
+    expect(await sampler.maybeSample('abcdefghijk', 9000)).toBe(true);
+    vi.setSystemTime(1e6 + 15_000);
+    vi.mocked(appendBroadcastSessionSummarySample).mockRejectedValueOnce(new Error('busy'));
+    expect(await sampler.maybeSample('abcdefghijk', 9361)).toBe(false);
+    vi.setSystemTime(1e6 + 30_000);
+    expect(await sampler.maybeSample('abcdefghijk', 9361)).toBe(true);
+    vi.setSystemTime(1e6 + 45_000);
+    expect(await sampler.maybeSample('abcdefghijk', 9361)).toBe(false);
   });
   it('行は画面と同じ疑似 lv・同接は画面と同じ欄', () => {
     const row = ytViewerSampleRow('abcdefghijk', 20933.4, 5000, { itemCount: 12, title: '配信' });

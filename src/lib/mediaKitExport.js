@@ -1,4 +1,5 @@
 import {
+  BROADCAST_SUMMARY_MAX_PER_LIVE,
   listBroadcastSessionSummaryForLive,
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
@@ -92,7 +93,7 @@ export async function buildMediaKitDocument(deps) {
     } else {
       liveIds = candidateIds;
     }
-    const rowsByLiveId = await readRows(liveIds, 200);
+    const rowsByLiveId = await readRows(liveIds, BROADCAST_SUMMARY_MAX_PER_LIVE);
     summaryRows = liveIds.flatMap((lid) => rowsByLiveId.get(lid) || []);
     // 配信の記録にある配信者 → 無ければ渡された配信者(その配信者の配信だけに絞った後なので同じ人)。
     const fallbackUid = String(deps.broadcasterUserId ?? '').trim();

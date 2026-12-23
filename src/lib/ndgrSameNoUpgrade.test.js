@@ -219,4 +219,10 @@ describe('countableRowsOfPart(増えたチャンクだけから件数を数え�
     expect(countableRowsOfPart([upgrade], held)).toMatchObject([{ commentNo: '7', userId: 'u1' }]);
     expect(countableRowsOfPart([upgrade], held)).toEqual([]);
   });
+  it('前のチャンクの画面の行に本文が無かったとき(絵文字だけ等)も、あとの印付きの行を1件だけ数える', () => {
+    const held = new Set();
+    countableRowsOfPart([{ ...dom, text: '' }], held);
+    expect(countableRowsOfPart([upgrade], held)).toHaveLength(1);
+    expect(countableRowsOfPart([upgrade], held)).toEqual([]);
+  });
 });

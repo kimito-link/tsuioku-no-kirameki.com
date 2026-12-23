@@ -1,0 +1,121 @@
+{
+  "reviewedSha": "cdae2ba6ca31bc4d3aa78edf828410293ba774bc",
+  "base": "f11ec1b71d945227ea167bed9c677d991187ce3a",
+  "at": "2026-12-23T09:54:55+00:00",
+  "fixedBy": "claude",
+  "what": "記録が公式より多いとき来場の件数を出す。会場の席の件数を保存した記録に合わせる。最大同時視聴者数の山を15秒で控える。メディアキットのコメント数を書き出すときに数え直す",
+  "why": "記録や席の件数が実際とずれていた、最大の人数が1分の合間の山を落としていた",
+  "focus": "countableRowsOfPart の nosWithoutUser、attachOverMirror の storedThroughNo で二重に足さないか、読めなかったチャンクの取り直し、shouldSampleYtViewers、recordedViewerComments の大きい方。知っていて見送った点 (同じ指摘なら短くてよい): 5,000件以上の配信で番号の無い行は畳むまで件数に入らない (多く出て後で減るのを避けるため)。読み直しの上限40回のあとも「取り込み中」と出る",
+  "files": [
+    ".pending-changelog/arrival-notice-note.md",
+    ".pending-changelog/media-kit-latest-numbers.md",
+    ".pending-changelog/venue-stored-counts.md",
+    ".record-path-baseline.json",
+    "app/live-view.html",
+    "extension/popup.html",
+    "src/extension/content-entry.js",
+    "src/extension/ndgrSameNoUpgrade.wiring.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/recordedCountTruth.wiring.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/arrivalNoticeNotCounted.test.js",
+    "src/lib/backfillRinkuNarration.js",
+    "src/lib/backfillRinkuNarration.test.js",
+    "src/lib/commentTailBuffer.js",
+    "src/lib/mediaKitExport.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/mediaKitHtml.test.js",
+    "src/lib/mediaKitStats.js",
+    "src/lib/ndgrSameNoUpgrade.js",
+    "src/lib/ndgrSameNoUpgrade.test.js",
+    "src/lib/recordBreakdownInStep.js",
+    "src/lib/recordBreakdownInStep.test.js",
+    "src/lib/recordedCountTruth.test.js",
+    "src/lib/venueRecentRows.js",
+    "src/lib/venueRecentRows.test.js",
+    "src/lib/youtube/ytViewerSampler.js",
+    "src/lib/youtube/ytViewerSampler.test.js",
+    "tests/e2e/venue-only-seat-counts.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 571,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/venueBar.js",
+          "line": 6558,
+          "reason": "newSeqs.filter で途中の未取得チャンクを飛ばして後続 seq を先に集約済み(aggregatedChunkSeqs)にするため、(1) 前の未取得チャンクに userId 無しの画面行・後続チャンクに ndgrUpgrade 行がある場合に countableRowsOfPart が後続の ndgrUpgrade 行を永久に捨てる、(2) aggregatedThroughNo が後続の最大番号へ飛んで未取得チャンク範囲の直近行が attachOverMirror で足されなくなる、(3) 後から取り直した古いチャンクが mergeUserLaneAggregates の incoming になり recentTexts の昇順前提(src/lib/venueIncrementalAggregate.js:97)が崩れる。先頭から連続して読めた seq だけを処理し、readSeqs.length === 0 での timeshift.update(readState: 'missing') 呼び出しも避けるべき",
+          "handled": "直した: 先頭から続けて読めた分だけ数える(leadingReadableChunkSeqs)。2回続けて読めないチャンクは失われたものとして飛ばす。1つも読めなかった回は、既に数えた分があれば timeshift を更新しない"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytViewerSampler.js",
+          "line": 86,
+          "reason": "IndexedDB への書き込み(appendBroadcastSessionSummarySample)が成功する前に last.high を viewers へ引き上げているため、書き込みが一時失敗して catch に入っても未保存のピーク値が prev.high に残り、以後の15秒間隔でのピーク取り直し(shouldSampleYtViewers の viewers > prev.high)が効かず60秒待ちになって山を落とす",
+          "handled": "直した: high は書けてから上げる。失敗した山を15秒後に取り直す試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytViewerSampler.js",
+          "line": 29,
+          "reason": "視聴者数更新時に最大4行/分(15秒間隔)で書き込むようになった一方、メディアキット側は readRows(liveIds, 200)(src/lib/mediaKitExport.js:97)で最新200行しか読まず平均同接も単純平均(src/lib/mediaKitStats.js:298)のままのため、増加が続く1時間超の配信では冒頭行が200行枠から落ちて firstAt が後ろへずれ chatRatePerMin が過大になり、さらに高値帯だけ4倍の密度で標本が入って avgConcurrent が上振れする",
+          "handled": "直した: 読む行数を分析レポートと同じ上限(720行)にそろえ、平均は1分ごとにならしてから出す"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/ndgrSameNoUpgrade.js",
+          "line": 100,
+          "reason": "countableRowsOfPart は userId が空の行だけを nosWithoutUser に控えているが、呼び出し側の venueBar.js:6536,6560 は requireText: true で userLaneCandidatesFromStorage を呼ぶため、前のチャンクに userId あり・本文空(DOM で絵文字本文が欠落した画面行)があり後のチャンクに本文付きの ndgrUpgrade 行が来ると、前チャンクでは本文空で弾かれ後チャンクでは nosWithoutUser に無く捨てられ、全件読み(foldNdgrUpgradeRows)より1件少なくなる",
+          "handled": "直した: 本文の無い画面の行の番号も控え、あとの印付きの行を1件と数える"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/mediaKitStats.js",
+          "line": 46,
+          "reason": "recordedViewerComments が IDB 行の viewerCommentCount と書き出し時の再集計 countByLive[live.liveId] の最大値(resolveMaxSeenCumulativeCount)を取るため、配信序盤に broadcasterUserId 未取得のまま配信者本人のコメントを含めて記録された過大な viewerCommentCount があると、書き出し時に配信者除外で正しく再集計した小さい値より古い過大値が勝って分析レポートとずれる",
+          "handled": "直した: 数え直せた配信はその値を使い、読めなかった配信だけ記録の行の値を使う"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/mediaKitExport.js",
+          "line": 158,
+          "reason": "viewerCommentCountByLive の再集計が !lid.startsWith('lv') で ch… を一律スキップしているため、ニコ生チャンネル放送(ch…)の配信中書き出しでは最大1分古い viewerCommentCount のままになり、latestBroadcastSessionComments で最新番組分を数える分析レポートと件数がずれる",
+          "handled": "見送り: この PR の前からの動き。ch… の保存には前の番組の分も入っていて番組の切れ目が要る。ずれるのは配信中の最大1分ぶんで、公式のコメント数が多ければそちらを出す"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/venueRecentRows.js",
+          "line": 84,
+          "reason": "recentByUid は15分保持する一方、重複排除の byKey は2分(KEEP_MS)で失効するため、venueBar.js:7016 の tailRows→recentRows 切替などで2分超後に同じ commentNo の行が再度 note() へ渡ると同一番号が recentByUid へ重複追加され、チャンク未読の間は r.no > storedThroughNo で fromStored にも二重に足される",
+          "handled": "直した: 人ごとの控えにも行の鍵を持たせ、同じ行を2回足さない"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/venueBar.js",
+          "line": 6584,
+          "reason": "未チャンク化(else)経路では aggregatedThroughNo を更新せず 0 のままのため、小規模・移行前配信で過去ログ取り込みにより fromStored > base + added になった際、venueRecentRows.js:84 の storedThroughNo > 0 が偽になって新着行が次の定期集計まで席の件数に即座に反映されない",
+          "handled": "直した: 全件読みのときも最後の番号を控える。チャンクに移ったときは控え直す"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "status": "unavailable",
+      "reason": "ワークスペースの利用枠切れ (out of credits)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1200,
+      "status": "unavailable",
+      "reason": "時間切れ (1200秒)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
