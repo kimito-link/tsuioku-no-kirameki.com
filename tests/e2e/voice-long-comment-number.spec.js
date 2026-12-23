@@ -1,5 +1,6 @@
 /**
- * 長いコメントを読み上げ用に短くしても、カンマ入りの数(「10,000円」)を「10、000円」に変えないかを実ブラウザで確かめる e2e(2026-12-23)。
+ * 長いコメントを読み上げ用に短くしても、カンマ入りの数(「10,000円」)を「10、000円」に変えないか・
+ *   区切りの無いコメントを上限で切っても数の途中で終わらないか(「12,345人」→「12,34」)を実ブラウザで確かめる e2e(2026-12-23)。
  *
  *   ニコ生の会場(venue.html)に、上限(60字)を超える質問コメントを1件入れる。読み上げ文は
  *   src/lib/voicevoxClient.js の buildVoiceReadingText → src/lib/voiceLongCommentShorten.js で作られ、
@@ -57,7 +58,12 @@ test.afterAll(async () => {
   if (server) await new Promise((r) => server.close(() => r(undefined)));
 });
 
-test('ニコ生の会場: 長い質問コメントを短くしても「10,000円」をそのまま読む', async ({ context }) => {
+/**
+ * 会場を開き、読み上げが ON になってから長いコメントを1件足し、読み上げに来た文を返す。
+ * @param {import('@playwright/test').BrowserContext} context
+ * @param {{ lv: string, needle: string, long: string }} p
+ */
+async function speakOneLongComment(context, { lv, needle, long }) {
   // PC の声(speechSynthesis)は鳴らさず記録だけする(どちらの声の道を通っても分かるように)。
   await context.addInitScript(() => {
     /** @type {any} */ (window).__pcSpoken = [];
@@ -74,42 +80,59 @@ test('ニコ生の会場: 長い質問コメントを短くしても「10,000円
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
   const id = new URL(sw.url()).hostname;
-  const LV = 'lv348877123';
-  const NEEDLE = '読み上げ確認金額';
   const now = Date.now();
   const mk = (/** @type {number} */ i, /** @type {string} */ text) => ({
-    id: `c${i}`, no: i, commentNo: i, text, userId: String(10000000 + (i % 3)), nickname: `なまえ${i % 3}`, liveId: LV, capturedAt: now - 60_000 + i * 1000
+    id: `c${i}`, no: i, commentNo: i, text, userId: String(10000000 + (i % 3)), nickname: `なまえ${i % 3}`, liveId: lv, capturedAt: now - 60_000 + i * 1000
   });
   const old = Array.from({ length: 4 }, (_, i) => mk(i + 1, `むかしのコメント${i + 1}`));
   await sw.evaluate(async ({ lv, rows }) => {
     await chrome.storage.local.set({ [`nls_comments_${lv}`]: rows, [`nls_ctail_${lv}`]: rows });
-  }, { lv: LV, rows: old });
+  }, { lv, rows: old });
 
   const hitsBefore = hits.length;
   const page = await context.newPage();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`chrome-extension://${id}/venue.html?lv=${LV}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`chrome-extension://${id}/venue.html?lv=${lv}`, { waitUntil: 'domcontentloaded' });
   await page.mouse.click(640, 400).catch(() => {}); // 音の解錠
   await expect.poll(() => hits.slice(hitsBefore).includes('/speakers'), { timeout: 40_000, message: '会場が偽 VOICEVOX の /speakers を聞きに来ない(読み上げが ON にならない)' }).toBe(true);
   await new Promise((r) => setTimeout(r, 2500));
 
-  // 71字の質問コメント(本文の上限 40〜60字では、質問の結びと直前の「さっき10,000円の…」が残る)。
-  const LONG = `こんばんは、今日も仕事が長引いてしまって途中からになりましたが、さっき10,000円のスパチャが来てましたね。${NEEDLE}は届きましたか？`;
-  const rows = [...old, mk(5, LONG)];
+  const rows = [...old, mk(5, long)];
   await sw.evaluate(async ({ lv, rows }) => {
     await chrome.storage.local.set({ [`nls_comments_${lv}`]: rows, [`nls_ctail_${lv}`]: rows });
-  }, { lv: LV, rows });
+  }, { lv, rows });
 
   /** 読み上げに来た文(偽 VOICEVOX か PC の声) */
   const spoken = async () => {
     const pc = await page.evaluate(() => /** @type {any} */ (window).__pcSpoken || []).catch(() => []);
-    return [...audioQueries, ...pc].find((/** @type {string} */ t) => t.includes(NEEDLE)) || '';
+    return [...audioQueries, ...pc].find((/** @type {string} */ t) => t.includes(needle)) || '';
   };
-  await expect.poll(spoken, { timeout: 30_000, message: `「${NEEDLE}」の質問コメントが読み上げに来ない` }).not.toBe('');
+  await expect.poll(spoken, { timeout: 30_000, message: `「${needle}」のコメントが読み上げに来ない` }).not.toBe('');
   const text = await spoken();
+  await page.close();
+  return text;
+}
+
+test('ニコ生の会場: 長い質問コメントを短くしても「10,000円」をそのまま読む', async ({ context }) => {
+  const NEEDLE = '読み上げ確認金額';
+  // 71字の質問コメント(本文の上限 40〜60字では、質問の結びと直前の「さっき10,000円の…」が残る)。
+  const LONG = `こんばんは、今日も仕事が長引いてしまって途中からになりましたが、さっき10,000円のスパチャが来てましたね。${NEEDLE}は届きましたか？`;
+  const text = await speakOneLongComment(context, { lv: 'lv348877123', needle: NEEDLE, long: LONG });
   console.log('[voice-long-comment-number] spoken=', text);
   expect(text).toContain('さっき10,000円のスパチャ');
   expect(text).not.toContain('10、000');
   expect(text.length).toBeLessThan(LONG.length); // 短くする道を通った
-  await page.close();
+});
+
+test('ニコ生の会場: 句読点の無い長いコメントを上限で切っても、数の途中で終わらない(2026-12-23)', async ({ context }) => {
+  // 79字・句読点なし。会場の上限(60字・混雑時 30/40/50字)のどれで切っても、前は「12,34」「23,4」「34,」「45,」のように数の途中で終わった。
+  const NEEDLE = '読み上げ確認桁数';
+  const WHOLE = ['12,345', '23,456', '34,567', '45,678'];
+  const LONG = `${NEEDLE}きのうの来場者は全部まとめて合計で12,345人で今日は23,456人に明日は34,567人で次は45,678人までいけたらいいなと思ってます`;
+  const text = await speakOneLongComment(context, { lv: 'lv348877124', needle: NEEDLE, long: LONG });
+  console.log('[voice-long-comment-number] cut spoken=', text);
+  const body = text.slice(text.indexOf(NEEDLE)); // 名前(「なまえ2」)の数字は見ない
+  expect(body.length).toBeLessThan(LONG.length); // 上限で切る道を通った
+  for (const num of body.match(/[0-9][0-9,]*/g) || []) expect(WHOLE).toContain(num);
+  expect(body).toMatch(/[^0-9,]$/);
 });

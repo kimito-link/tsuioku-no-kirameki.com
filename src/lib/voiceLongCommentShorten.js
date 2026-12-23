@@ -8,6 +8,7 @@
  *   2. 最後の文が質問なら、その質問と、その直前の言い分(読点・句点の区切り)を残し、前置きを省く。
  *   3. 質問でなければ、先頭から区切りのよいところまで読む。
  *   4. 区切りが見つからない・残りが短すぎるときは、これまでどおり上限で切る(読む量を減らしすぎない)。
+ *      2026-12-23: ただし数・英字の語・絵文字の途中では切らない(cutAtLimit)。
  */
 
 /** 意味を変えずに短くできる言い回し(上限を超えたときだけ使う)。 */
@@ -37,6 +38,51 @@ const QUESTION_RE = /([？?]|(?:か|かな|かね|かも|ますか|ですか|で
 const len = (s) => Array.from(s).length;
 /** @param {string} s @param {number} n */
 const head = (s, n) => Array.from(s).slice(0, n).join('');
+
+/**
+ * 途中で切ると別の意味に聞こえるひとかたまり。
+ *   数: 桁区切りのカンマ・小数点・万/億/兆/千(「12,345人」「3.5倍」「1億2000万円」)。途中で切ると「12」「3」「1億2」と違う数を読む。
+ *   英数字の語(「VOICEVOX」「lv348877123」)と、URL を置き換えた「URL省略」(voiceReadingNormalize.js)。
+ */
+const UNSPLIT_TOKEN_RE =
+  /URL省略|(?:[0-9０-９A-Za-zＡ-Ｚａ-ｚ]|(?<=[0-9０-９])[,，.．](?=[0-9０-９])|(?<=[0-9０-９])[万億兆千](?=[0-9０-９]))+(?:(?<=[0-9０-９])[万億兆千])?/g;
+
+/**
+ * 区切りが無いときの上限での切り方。上限は超えない。
+ *   2026-12-23: 前は上限の文字でそのまま切っていた=「12,345人」が「12」、「10万円」が「10」で終わり、違う数を読んでいた。
+ *   切る所が数・英数字の語の途中なら、その語の前まで戻す。絵文字の組(国旗・肌の色・つなぎ文字の家族)も途中で切らない
+ *   (コード単位でなく文字で数えるのでサロゲートペアは元から割れない。組は記号を読む設定のときだけ残る)。
+ *   戻すと何も残らない(本文の頭から上限を超える1つの数・語)なら、これまでどおり上限で切る(何も読まないよりよい)。
+ * @param {string} s
+ * @param {number} max
+ */
+function cutAtLimit(s, max) {
+  const chars = Array.from(s);
+  if (chars.length <= max) return s;
+  let cut = max;
+  if (typeof Intl === 'object' && typeof Intl.Segmenter === 'function') {
+    let at = 0;
+    let lastFit = 0;
+    for (const g of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)) {
+      at += len(g.segment);
+      if (at > max) break;
+      lastFit = at;
+    }
+    if (lastFit > 0) cut = lastFit;
+  }
+  let pos = -1;
+  for (const m of s.matchAll(UNSPLIT_TOKEN_RE)) {
+    const start = len(s.slice(0, m.index));
+    const end = start + len(m[0]);
+    if (start >= cut) break;
+    if (end > cut) {
+      pos = start;
+      break;
+    }
+  }
+  const out = (pos >= 0 ? head(s, pos) : head(s, cut)).replace(/[\s、，,。]+$/, '');
+  return out || head(s, cut);
+}
 
 /** @param {string} text */
 export function compressVoicePhrases(text) {
@@ -70,7 +116,6 @@ export function shortenLongCommentForVoice(text, limit) {
   const compact = compressVoicePhrases(src).trim();
   if (len(compact) <= max) return compact;
 
-  const fallback = head(compact, max);
   const sentences = splitBy(compact, SENTENCE_RE);
   const last = sentences[sentences.length - 1] || '';
 
@@ -101,6 +146,6 @@ export function shortenLongCommentForVoice(text, limit) {
   }
   out = stripTail(out);
   // 区切りで切ると半分も読めないなら、これまでどおり上限で切る。
-  if (len(out) < Math.ceil(max * 0.5)) return fallback;
+  if (len(out) < Math.ceil(max * 0.5)) return cutAtLimit(compact, max);
   return out;
 }
