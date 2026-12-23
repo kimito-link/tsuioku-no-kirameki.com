@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2572',
+    date: '2026-12-23',
+    summary: 'レポートと書き出しに今の記録がそろうように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '昔の保存のしかたを使っていた配信でも、HTML レポート・書き出し・応援者の数え上げに今のコメントの記録がそろって入るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2571',
     date: '2026-12-23',
     summary: '自動バックアップに今の記録が入るように',
