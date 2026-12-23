@@ -307,12 +307,13 @@ export function ytWordingForTwitch(text) {
  * 「この番組へのギフト履歴」の欄の pt を、そのサービスのギフトの単位にする(ツイキャスはページに「+🍡90」と出る🍡スコア)。
  *   欄の中の文字にだけ使う(コメント本文には使わない)。数だけの文字「61pt」「60 pt」と、欄の決まった文の「累計pt」だけを直す。
  * @param {string} text
- * @param {string} unit 例: 'スコア'
+ * @param {string} unit 例: 'スコア'(サービスの giftUnit・streamPlatform.js)
  */
 export function ytGiftUnitWording(text, unit) {
   const v = String(text ?? '');
   const u = String(unit || '');
-  if (!u || !/pt|ポイント/.test(v)) return v;
+  // SHOWROOM のギフトはもともと pt(nativeCurrencyUnits.js)。直す所が無い
+  if (!u || u === 'pt' || !/pt|ポイント/.test(v)) return v;
   return v
     .replace(/^(\s*[\d,]+)\s*pt(\s*)$/, `$1 ${u}$2`)
     .replace(/^(\s*)pt(\s*)$/, `$1${u}$2`)
