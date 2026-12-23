@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { readRenderedText, lowContrastText, duplicateTileNames } from './helpers/renderedContrast.js';
 import { nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_CSS } from '../../src/lib/niconico/nicoVideoVenueHtml.js';
 import { EMOTION_KINDS, emotionMetaOf, emotionColorOf } from '../../src/lib/commentEmotionHeatmap.js';
+import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 
 const replies = [
   { id: 'UCowner', name: '@owner', handle: '@owner', kind: 'creator', verified: true, text: '見てくれてありがとう', avatarUrl: '' },
@@ -66,7 +67,7 @@ const extTest = base.extend({
     // content script は headless では載らない(playwright.config と同じ)。CI は xvfb の仮想画面
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      headless: false,
+      ...browserWindow(),
       viewport: { width: 1280, height: 900 },
       args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     });

@@ -25,6 +25,8 @@ import {
   ytVoiceLruRestoreWrites,
   ytVoiceLruTakeWrites,
 } from '../../src/lib/youtube/ytVoiceAssignLru.js';
+import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
+import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
@@ -408,6 +410,23 @@ function scheduleVoiceAssignFlush() {
 
 /** 並列メッセージによる storage / IndexedDB 競合を防ぐ直列化キュー */
 let storageJobChain = Promise.resolve();
+const ytChatSaveBatches = createYtChatSaveBatches();
+const chatSaveLanes = createChatSaveLanes(runSerialized);
+
+/**
+ * 会場からの記録の読み出しは1つずつ。同時に走ると、保存の書き込みがその全部の順番待ちになる。
+ * 1つが返ってこなくても、20秒で次へ進む(runSerialized と同じ)。頼んだ側には60秒で失敗を返す(固まった読み出しを待ち続けない)。
+ * @type {Promise<unknown>}
+ */
+let streamReadChain = Promise.resolve();
+/** @template T @param {() => Promise<T>} read @returns {Promise<T>} */
+function readOneAtATime(read) {
+  const started = streamReadChain.then(() => ({
+    result: Promise.race([read(), new Promise((_, reject) => setTimeout(() => reject(new Error('read_timeout')), 60000))])
+  }));
+  streamReadChain = started.then(({ result }) => Promise.race([result.catch(() => {}), new Promise((r) => setTimeout(r, 20000))]));
+  return started.then(({ result }) => result);
+}
 
 /** @type {Promise<void> | null} */
 let creatingOffscreenPromise = null;
@@ -1550,8 +1569,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const after = Number(message.afterRecordedAt || 0);
     (async () => {
       const kind = String((await ensureSummaryMem())?.[vid]?.contentKind || '');
-      if (after > 0) return kind === 'video' ? [] : getYtStreamCommentsSince(vid, after);
-      const items = kind === 'video' ? [] : await getYtStreamCommentsByVideoId(vid);
+      if (after > 0) return kind === 'video' ? [] : readOneAtATime(() => getYtStreamCommentsSince(vid, after, YT_READ_CHUNK_ROWS_BACKGROUND));
+      const items = kind === 'video' ? [] : await readOneAtATime(() => getYtStreamCommentsByVideoId(vid, YT_READ_CHUNK_ROWS_BACKGROUND));
       // ライブは記録の行だけ。live_replay は記録があればそれを使い、空なら下で動画カードへ落とす
       if (kind === 'live' || (items.length && kind !== 'video')) return items;
       // v0.1.2322: ニコ動のページの会場も同じ頼みで来るので、動画のカードの置き場は全部(VIDEO_WATCH_CARD_KEYS)を見る
@@ -2005,7 +2024,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // 人ごとの削除(非表示・タイムアウト・ブロック)は、もう記録したその人の行すべて(ytChatRemoval.js)
     const channelIds = Array.isArray(p.channelIds) ? p.channelIds.map(String).filter((c) => /^UC[\w-]{22}$/.test(c)).slice(0, 50) : [];
     const tabId = sender?.tab?.id;
-    runSerialized(async () => {
+    ytChatSaveBatches.seal();
+    chatSaveLanes.remove(async () => {
       if (!vid || (!ids.length && !channelIds.length)) return 0;
       /** @type {string[]} */
       const hidden = [];
@@ -2062,12 +2082,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     } catch {
       /* 片付けの失敗で記録を止めない */
     }
-    runSerialized(async () => {
-      const payload = message.payload || {};
-      const videoId =
-        String(payload.videoId || extractVideoIdFromSender(sender) || '').trim() || 'live_default';
-      const incoming = Array.isArray(payload.items) ? payload.items : [];
-      const chatFilterLabel = String(payload.chatFilterLabel || '').trim();
+    const payload = message.payload || {};
+    const videoId =
+      String(payload.videoId || extractVideoIdFromSender(sender) || '').trim() || 'live_default';
+    const chatFilterLabel = String(payload.chatFilterLabel || '').trim();
+    // 列の順番を待っている同じ配信の束があれば、それに足して1回で保存する(ytChatSaveBatch.js)
+    const batchKey = JSON.stringify([videoId, sender?.tab?.id ?? '', chatFilterLabel, payload.claimActive ?? true]);
+    /** @param {(job: () => Promise<any>) => Promise<any>} lane @returns {(take: () => any[]) => Promise<any>} */
+    const saveOn = (lane) => (take) => lane(async () => {
+      const incoming = take();
 
       // 横の欄で記録を OFF にしている間は保存しない(会場へ先に届けた行はそのまま見える=「見るだけ」)。
       //   どの配信を見ているかだけは今までどおり覚える(横の欄が今の配信を見失わないように)。
@@ -2140,6 +2163,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       // 各コメントに投稿者ごとの決定論的な VOICEVOX styleId を付与
       const enrichedIncoming = [];
+      const receivedAt = Date.now();
       for (const rawItem of incoming) {
         if (!rawItem || !rawItem.id) continue;
         const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now(), {
@@ -2152,7 +2176,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           voiceStyleId: voice.styleId,
           pitchOffset: voice.pitchOffset,
           speedOffset: voice.speedOffset,
-          recordedAt: Date.now(),
+          // まとめて保存する束でも届いた順に並ぶよう、1行ずつずらす(prepareYtCommentsForIdb と同じ刻み)
+          recordedAt: receivedAt + enrichedIncoming.length * 0.001,
         });
       }
 
@@ -2245,8 +2270,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         totalCount: idbResult.totalCount,
         videoId,
       };
-    })
-      .then((res) => sendResponse(res))
+    });
+    const { live, past } = splitPastChatItems(payload.items);
+    const saves = [];
+    if (live.length || !past.length) saves.push(ytChatSaveBatches.add(batchKey, live, saveOn(chatSaveLanes.live)));
+    if (past.length) saves.push(ytChatSaveBatches.add(`past:${batchKey}`, past, saveOn(chatSaveLanes.past)));
+    Promise.all(saves)
+      .then((parts) => sendResponse(mergeChatSaveResults(parts)))
       .catch((err) => sendResponse({ ok: false, error: String(err) }));
     return true;
   }

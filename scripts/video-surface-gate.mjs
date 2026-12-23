@@ -21,6 +21,7 @@ import {
   VIDEO_SURFACE_PLATFORMS,
   videoSurfaceSnapshot,
 } from '../src/lib/videoWatch/videoSurfaceRoster.js';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const VID = 'surfaceFix1';
 const outPath = resolve(process.env.VIDEO_SURFACE_OUT || '.artifacts/video-surface.json');
@@ -222,7 +223,7 @@ async function measureExtension() {
   // CI は xvfb-run の仮想画面で、この headless: false を動かす。
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    headless: false,
+    ...browserWindow(),
     viewport: { width: 1280, height: 800 },
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
   });

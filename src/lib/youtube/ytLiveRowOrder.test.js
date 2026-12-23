@@ -5,6 +5,7 @@ import {
   ytLiveRowMateriallyChanged,
   YT_BUILD_YIELD_MIN_ROWS,
   YT_IDB_APPEND_CHUNK,
+  ytIdbAppendChunk,
   YT_NOTIFY_MIN_GAP_MS,
 } from './ytLiveRowOrder.js';
 import { countRowReads } from '../../../tests/helpers/countRowReads.js';
@@ -71,5 +72,11 @@ describe('区切りの定数', () => {
     expect(YT_NOTIFY_MIN_GAP_MS).toBeGreaterThanOrEqual(200);
     expect(YT_IDB_APPEND_CHUNK).toBeGreaterThan(0);
     expect(YT_IDB_APPEND_CHUNK).toBeLessThanOrEqual(80);
+  });
+
+  it('ふだんの束は小さく刻み、遅れて大きくなった束は少ない回数で書く', () => {
+    expect(ytIdbAppendChunk(3)).toBe(YT_IDB_APPEND_CHUNK);
+    expect(ytIdbAppendChunk(40)).toBe(YT_IDB_APPEND_CHUNK);
+    expect(Math.ceil(400 / ytIdbAppendChunk(400))).toBeLessThanOrEqual(4);
   });
 });

@@ -153,4 +153,11 @@ describe('buildMarketingGiftThrowLedger', () => {
     expect(ledger.rows).toHaveLength(10);
     expect(ledger.totalThrows).toBe(MARKETING_GIFT_LEDGER_MAX_ROWS + 5);
   });
+
+  it('送り主が20名を超えても、人数は全員を数える(一覧は多い順に20名まで)', () => {
+    const giftEvents = Array.from({ length: 25 }, (_, i) => ({ userId: String(1000 + i), nickname: `N${i}`, itemName: '花', point: 10 + i, capturedAt: 1_700_000_000_000 + i * 1000 }));
+    const ledger = buildMarketingGiftThrowLedger({ giftEvents });
+    expect(ledger.uniqueSenders).toBe(25);
+    expect(ledger.senderAggregates).toHaveLength(20);
+  });
 });

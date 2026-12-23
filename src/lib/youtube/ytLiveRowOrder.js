@@ -24,6 +24,18 @@ export const YT_NOTIFY_MIN_GAP_MS = 250;
 /** IndexedDB へ書くときの1回の件数。40件だと 4倍遅くした条件で 1 回が 100ms を超えた。 */
 export const YT_IDB_APPEND_CHUNK = 8;
 
+/** 保存が遅れて束が大きくなったときの1回の件数。小さく刻むと、1回ごとに読み取りの順番待ちが入り追いつかない。 */
+export const YT_IDB_APPEND_CHUNK_BACKLOG = 100;
+
+/**
+ * 束の件数から、1回に書く件数を決める。ふだんの小さな束は今までどおり8件ずつ。
+ * @param {number} rows
+ * @returns {number}
+ */
+export function ytIdbAppendChunk(rows) {
+  return rows > 40 ? YT_IDB_APPEND_CHUNK_BACKLOG : YT_IDB_APPEND_CHUNK;
+}
+
 /**
  * @param {unknown} rows
  * @returns {boolean}

@@ -181,7 +181,7 @@ describe('配線: ページの世界の知らせ → 記録係 → 裏方の印'
     const src = read('extension-youtube/src/background-entry.js');
     const at = src.indexOf("message.type === 'YT_CHAT_DELETED'");
     const block = src.slice(at, at + 2800);
-    expect(block).toMatch(/runSerialized\([\s\S]{0,600}markYtStreamCommentsDeletedByChannelIdb\(vid, channelIds, now, hidden\)/);
+    expect(block).toMatch(/chatSaveLanes\.remove\([\s\S]{0,600}markYtStreamCommentsDeletedByChannelIdb\(vid, channelIds, now, hidden\)/);
     expect(block).toMatch(/ytMergeChatDeletedHint\(bag\?\.\[key\], hidden,/);
   });
 });
