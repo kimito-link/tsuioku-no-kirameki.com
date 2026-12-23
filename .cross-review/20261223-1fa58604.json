@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "1fa5860429f9494549ae302635d613b608ea9d1a",
+  "base": "69f3a77685d546873aa80eb09ae1e2db69f591a1",
+  "at": "2026-12-23T12:51:35+00:00",
+  "fixedBy": "claude",
+  "what": "Kick のサブスクの行(SubscriptionEvent・再サブのお祝い celebration)に subEvent を付ける(何か月目かが 2 以上なら resub・それ以外 sub。src/lib/kick/kickChatParse.js の kickSubEventOfMonths)。マーケの章(src/lib/platform/marketingPlatformChapters.js)は Kick の行を kickRowSubEvent で読み、subEvent の無い以前の行も同じ決まりで分ける",
+  "why": "Kick のサブスクがマーケの「新しいサブスク」「継続のサブスク」の札と時刻の言葉に入らず、横の欄の「サブスク」の人数と食い違っていた",
+  "focus": "ギフトサブ(membership_gift)を新しいサブスクに数えないか、Twitch・YouTube の数え方を変えていないか、保存した行を書き換えないか、months の無い行の扱い",
+  "files": [
+    "src/lib/kick/kickChatParse.js",
+    "src/lib/kick/kickGiftSubMomentsParity.test.js",
+    "src/lib/kick/kickSubEventParity.test.js",
+    "src/lib/platform/marketingPlatformChapters.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

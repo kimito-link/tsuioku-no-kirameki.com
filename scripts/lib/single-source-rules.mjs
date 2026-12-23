@@ -31,6 +31,19 @@ export const SINGLE_SOURCE_RULES = [
       'extension-youtube/src/tt-content-entry.js': 'PR #1861 のあとで移す',
     },
   },
+  {
+    id: 'comment-before-open',
+    what: '画面を開く前・読み上げを始める前のコメントを見分ける決まり',
+    canonical: 'src/lib/commentBeforeOpen.js',
+    pattern: /\.skipVoice\s*(?:===|!==)|\b(?:maxNo|hiNo|floorNo)\)?\s*-\s*(?:margin|\w*[gG]ap|\d)/,
+    allowed: {
+      'src/lib/supportActivityTimeline.js': '見分けずに、印を次の行へ写すだけ',
+      'extension-youtube/src/ytNicoShim.js': '過去分の記録時刻を、書かれた時刻に直すため(読むかどうかは決めない)',
+      'extension-youtube/src/background-entry.js': '過去分の人を「いま来た人」として覚えないため',
+      'src/lib/youtube/exportStoredComments.js': '書き出しの時刻をそろえるため',
+      'src/lib/venueSpeech.js': '読んだ番号の控えを刈るときに、過去と分かる番号から外すため',
+    },
+  },
 ];
 
 /**

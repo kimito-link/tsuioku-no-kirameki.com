@@ -77,6 +77,8 @@ export function createPhoneVoiceSender(deps) {
   const now = deps.now || (() => Date.now());
   /** @type {Set<string>|null} */
   let seen = null;
+  /** @type {import('./commentBeforeOpen.js').OpenState|null} */
+  let open = null;
   let liveId = '';
   let busy = false;
   /** @type {{ no: string, userId: string, name: string, text: string }[]} */
@@ -117,10 +119,10 @@ export function createPhoneVoiceSender(deps) {
     }
     // 合成中でも新着は列に足す(以前は合成中の回を丸ごと飛ばし、次の回で新しい5件だけ読んでいた)。
     // 溢れはこの下で数えてから捨てる(pickNewVoiceRows の中で黙って切らない)。
-    const r = pickNewVoiceRows({ rows: Array.isArray(a.rows) ? a.rows : [], seen, max: 1000 });
+    const r = pickNewVoiceRows({ rows: Array.isArray(a.rows) ? a.rows : [], seen, open, now: now(), max: 1000 });
     // 2026-12-23: 覚えるだけの回は、番号付きのコメントが届いた回にする(切り替え直後の空の鏡で済ませると、
     //   次の回に届いた過去のコメントを新着として読んでいた)。
-    if (seen || r.seen.size) seen = r.seen;
+    if (seen || r.seen.size) ({ seen, open } = r);
     counts.picked += r.picks.length;
     counts.noNumber = countRowsWithoutNumber(a.rows);
     const merged = pending.concat(r.picks);

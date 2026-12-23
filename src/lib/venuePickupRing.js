@@ -13,6 +13,7 @@
  * @module venuePickupRing
  */
 
+import { isBackfilledComment } from './commentBeforeOpen.js';
 import { toEpochMs } from './timeAuthority.js'; // 時点の解釈は正本(timeAuthority)へ委譲する
 
 /** リングに残す最大件数(枠が選ぶ候補=直近の窓なので少なくてよい)。 */
@@ -35,7 +36,7 @@ export function latestPickupRow(rows) {
   /** @type {any} */
   let best = null;
   for (const r of Array.isArray(rows) ? rows : []) {
-    if (!r || r.skipVoice === true || !String(r.text ?? '').trim()) continue;
+    if (!r || isBackfilledComment(r) || !String(r.text ?? '').trim()) continue;
     const no = Number(r.commentNo ?? r.no);
     const bestNo = Number(best?.commentNo ?? best?.no);
     if (best && no > 0 && bestNo > 0 && no < bestNo) continue;
