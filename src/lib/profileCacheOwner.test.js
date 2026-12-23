@@ -116,11 +116,43 @@ describe('画面側の送り口', () => {
     expect(send.mock.lastCall[0]).toMatchObject({ type: PROFILE_CACHE_WRITE_MSG, profiles: [{ uid: '1' }, { uid: '2' }] });
   });
 
+  it('同じ控えを自分でも書く記録と同じ列に並べると、入室・解決・フォロー取得・記録がどう入り乱れても消えない', async () => {
+    const store = makeStore({ [P]: {} });
+    const owner = createProfileCacheOwner(store);
+    let chain = Promise.resolve();
+    const enqueue = (job) => {
+      const run = chain.then(job);
+      chain = run.catch(() => {});
+      return run;
+    };
+    const client = createProfileCacheClient({ sendMessage: sendTo(owner), enqueue });
+    // 記録(persistCommentRowsImpl)と同じく、控えを丸ごと読んで丸ごと書く
+    const record = (uid) => enqueue(async () => {
+      const bag = await store.get([P]);
+      await new Promise((r) => setTimeout(r, 3));
+      await store.set({ [P]: { ...bag[P], [uid]: { nickname: `記録${uid}`, updatedAt: now } } });
+    });
+    const jobs = [];
+    for (let i = 0; i < 8; i += 1) {
+      jobs.push(record(`r${i}`), client.add({ profiles: [{ uid: String(i + 1), nickname: `入室${i}` }], follows: [follow(String(i + 1), i)] }));
+      await new Promise((r) => setTimeout(r, i % 3));
+    }
+    await Promise.all(jobs);
+    expect(Object.keys(store.data[P])).toHaveLength(16);
+    expect(Object.keys(store.data[F])).toHaveLength(8);
+  });
+
   it('保存されている控えと違う人だけを送る。ID の無い人は送らない', () => {
     const local = { 1: { nickname: 'A', updatedAt: 1 }, 2: { nickname: 'B', avatarUrl: av(2), updatedAt: 2 } };
     expect(profileRowsChanged(local, { 1: { nickname: 'A', updatedAt: 9 }, 2: { nickname: 'B', updatedAt: 2 } }))
       .toEqual([{ uid: '2', nickname: 'B', avatarUrl: av(2), at: 2 }]);
     expect(profileRowsFromEntries([{ userId: '', nickname: '匿名さん' }])).toEqual([]);
+  });
+
+  it('視聴ページの送り口は、記録と同じ列に並べている', () => {
+    const src = readFileSync('src/extension/content-entry.js', 'utf8');
+    expect(src).toMatch(/createProfileCacheClient\(\{[^}]*enqueue: enqueueAfterPersist/);
+    expect(src).toMatch(/enqueueAfterPersist = [\s\S]{0,80}persistCommentRowsChain\.then/);
   });
 
   it('裏方が読み込まれている', () => {

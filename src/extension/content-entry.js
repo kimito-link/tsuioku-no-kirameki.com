@@ -10869,17 +10869,24 @@ function enrichRowsWithInterceptedUserIds(rows) {
 
 /** NDGR・MutationObserver・deep harvest が同時に来ても storage の merge が壊れないよう直列化 */
 let persistCommentRowsChain = Promise.resolve();
-/** 名前・顔とフォロワー数の控えへは、覚えた人だけを裏方へ送る(lib/profileCacheOwner.js)。記録と一緒に書く persistCommentRowsImpl だけは、まだ自分で書いている。 */
-const profileCacheClient = createProfileCacheClient({ sendMessage: (m) => chrome.runtime.sendMessage(m) });
-/** 名前の解決状態と、チャンク化前の記録の行は記録(persistCommentRowsImpl)と同じチェーンで読み直して足す */
+/** 記録の列に1件並べて、その結果を返す */
+const enqueueAfterPersist = (/** @type {() => Promise<any>} */ job) => {
+  const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
+  persistCommentRowsChain = run.catch(() => {});
+  return run;
+};
+/**
+ * 名前・顔とフォロワー数の控えへは、覚えた人だけを裏方へ送る(lib/profileCacheOwner.js)。
+ * 記録(persistCommentRowsImpl)は同じ控えを自分で書くので、その列に並べて送る。裏方が答えないときは、記録を待たせないよう短くあきらめる。
+ */
+const profileCacheClient = createProfileCacheClient({
+  sendMessage: (m) => chrome.runtime.sendMessage(m), enqueue: enqueueAfterPersist, retryDelaysMs: [250], timeoutMs: 2000
+});
+/** 名前の解決状態と、チャンク化前の記録の行も、記録と同じ列で読み直して足す */
 const profileCacheWriter = createProfileCacheChainWriter({
   get: (keys) => chrome.storage.local.get(keys),
   set: (items) => chrome.storage.local.set(items),
-  enqueue: (job) => {
-    const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
-    persistCommentRowsChain = run.catch(() => {});
-    return run;
-  }
+  enqueue: enqueueAfterPersist
 });
 
 /**
