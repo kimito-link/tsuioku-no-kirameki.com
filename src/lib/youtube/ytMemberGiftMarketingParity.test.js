@@ -64,6 +64,12 @@ describe('YouTube メンバーギフト: 横の欄とマーケ分析で同じ言
     expect(cardValue(await marketingHtml(rows), 'メンバーギフト')).toBe(panel?.text);
   });
 
+  it('「応援が届いた瞬間」のまとめも、お知らせの行の数でなく贈られた件数', async () => {
+    const html = await marketingHtml(stored([GIFT10, GIFT10, { ...GIFT10, giftCount: 5 }]));
+    expect(cardValue(html, 'メンバーギフト')).toBe('25件');
+    expect(html.match(/<p class="mkt-arrival-summary">([^<]*)</)?.[1]).toBe('メンバーギフト 25件');
+  });
+
   it('YouTube の章に Twitch だけの言葉(サブスク・ビッツ・レイド・ギフトサブ)を出さない', async () => {
     const rows = stored([
       GIFT10,
