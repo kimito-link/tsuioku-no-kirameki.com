@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (34)
+- 📁 **.cross-review/** (37)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -81,6 +81,7 @@
   - `20261223-b84c0899.json`
   - `20261223-ba1d98b9.json`
   - `20261223-bb67296f.json`
+  - `20261223-bcd3efdf.json`
   - `20261223-bd0a1757.json`
   - `20261223-cdae2ba6.json`
   - `20261223-cdb26b26.json`
@@ -92,9 +93,11 @@
   - `20261223-f2ac4bc3.json`
   - `20261223-ff934a8e.json`
   - `20261224-131abd54.json`
+  - `20261224-1402700b.json`
   - `20261224-24cfe9d3.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
+  - `20261224-b8228141.json`
   - `20261224-f1a0e5c0.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1371,7 +1374,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3728)
+- 📁 **src/** (3729)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1860,7 +1863,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3256)
+  - 📁 **lib/** (3257)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5000,6 +5003,7 @@
     - `voiceFailureTaxonomy.contract.test.js`
     - `voiceFailureTaxonomy.extra.test.js`
     - `voiceFailureTaxonomy.js` — 【層】L0 判定層（純粋関数・I/O禁止）
+    - `voiceFirstSpeakerAfterReload.test.js`
     - `voiceForeignAmount.js` — 読み上げる本文の中の円以外の金額(「$5.00」「€2,00」「₩10,000」「CA$5.00」)を、
     - `voiceForeignAmount.test.js`
     - `voiceInputDevices.js` — マイク確認でサンプルする時間（ms）
