@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2559',
+    date: '2026-12-23',
+    summary: 'コメントCSVで頭が改行の文字も式にしません',
+    items: Object.freeze([
+      'HTMLレポートのコメント一覧の「CSV をダウンロード」で、本文や表示名が改行の文字(CR)から始まるときも頭に「\'」を足し、表計算で開いたときに式として動かないようにしました',
+      'YouTube の動画でコメントを下まで読むと、応援者トップの1位と2位に同じ人が並ぶことがあったのを直しました。前に記録した分も1人にまとめて数えます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2558',
     date: '2026-12-23',
     summary: '応援者CSVから配信者本人を外し多い順に並べます',
