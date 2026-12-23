@@ -4,7 +4,7 @@
 // ★council/kick-support-PLAN.md。Kick の Pusher の形は公式文書が無い(非公式の実装と PC 実測で確かめる)。
 //   形が違う・欠けている1件は null を返して捨てる(AGENTS.md §3.6)。
 //   出す形は twIrcParse.js と同じ: { id, channelId:'kk:<user id>', name, login(slug), iconUrl:'', text, kind, amount, currency,
-//   badges, ts:'', postedAtMs, channel(chatroom id), color, subMonths?, giftCount?, subTier? }
+//   badges, ts:'', postedAtMs, channel(chatroom id), color, subMonths?, subEvent?, giftCount?, subTier? }
 import { kickEmotesFromNodes } from '../platform/streamEmotes.js';
 
 /** チャンネル名(URL の slug)として正しいか @param {unknown} s */
@@ -93,6 +93,26 @@ export function parseKickTime(s) {
   return Number.isFinite(ms) ? ms : 0;
 }
 
+/**
+ * Kick のサブスクが新しいか継続か。言葉は Twitch(twIrcParse.js の subEvent)と同じ 'sub' / 'resub'。
+ *   Kick の通知には区別が無いので、何か月目か(months / total_months)が 2 以上なら継続にする。
+ * @param {unknown} months
+ * @returns {'sub' | 'resub'}
+ */
+export function kickSubEventOfMonths(months) {
+  return Math.floor(Number(months) || 0) >= 2 ? 'resub' : 'sub';
+}
+
+/**
+ * Kick のサブスクの行の subEvent。subEvent の無い以前の行は、読むときに同じ決まりで分ける(保存した記録は書き換えない)。
+ * @param {{ subEvent?: unknown, subMonths?: unknown } | null | undefined} row
+ * @returns {'sub' | 'resub'}
+ */
+export function kickRowSubEvent(row) {
+  const ev = row?.subEvent;
+  return ev === 'sub' || ev === 'resub' ? ev : kickSubEventOfMonths(row?.subMonths);
+}
+
 /** @param {unknown} v */
 function obj(v) {
   return v && typeof v === 'object' ? /** @type {Record<string, any>} */ (v) : null;
@@ -132,7 +152,7 @@ function badgeTypes(badges) {
  * @typedef {{
  *   id: string, channelId: string, name: string, login: string, iconUrl: string, text: string, kind: string,
  *   amount: number, currency: string, badges: string[], ts: string, postedAtMs: number, channel: string, color: string,
- *   subMonths?: number, giftCount?: number, subTier?: string, emotes?: { name: string, url: string }[]
+ *   subMonths?: number, subEvent?: 'sub' | 'resub', giftCount?: number, subTier?: string, emotes?: { name: string, url: string }[]
  * }} KickItem
  */
 
@@ -191,6 +211,7 @@ export function parseKickEvent(frame, ctx = {}) {
         text: `サブスク(${months}か月目)${text ? `「${text}」` : ''}`,
         kind: 'membership',
         subMonths: months,
+        subEvent: kickSubEventOfMonths(months),
         badges: badgeTypes(identity?.badges),
         postedAtMs: parseKickTime(d.created_at) || now,
       };
@@ -227,6 +248,7 @@ export function parseKickEvent(frame, ctx = {}) {
       text: months > 1 ? `サブスク(${months}か月目)` : 'サブスク',
       kind: 'membership',
       subMonths: months,
+      subEvent: kickSubEventOfMonths(months),
       postedAtMs: now,
     };
   }

@@ -25,6 +25,7 @@ graph LR
   n_live_ranking --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_live_ranking --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_live_ranking --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
+  n_live_ranking --> n_src_lib_commentBeforeOpen_js["lib/commentBeforeOpen.js"]:::shared
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared
   n_live_ranking --> n_src_lib_concurrentEstimate_js["lib/concurrentEstimate.js"]:::shared
   n_live_ranking --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_live_ranking --> n_src_lib_nicoadContributionRankingApi_js["lib/nicoadContributionRankingApi.js"]:::shared
   n_live_ranking --> n_src_lib_nicoliveRankingPick_js["lib/nicoliveRankingPick.js"]
   n_live_ranking --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
-  n_live_ranking --> n_src_lib_phoneBlocklist_js["lib/phoneBlocklist.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 10 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 13 ファイル省略（全件は storage-bus.md / metafile 参照）。

@@ -72,7 +72,10 @@ describe('ytMergedIsolation の決まり', () => {
     expect(ytMergedOutgoingMessage({ type: 'NLS_STALL_SUMMARY' })?.type).toBe('NLS_STALL_SUMMARY');
     expect(ytMergedOutgoingMessage({ type: 'NLS_FETCH_PROXY_ABORT', id: '1' })?.type).toBe('NLS_FETCH_PROXY_ABORT');
     expect(ytMergedOutgoingMessage({ type: 'NLS_VOICE_READER_CLAIM' })?.type).toBe('NLS_VOICE_READER_CLAIM');
+    // 会場ができた知らせは横の欄へ届く(ページを再読み込みしても、横の欄が開いていると分かる)
+    expect(ytMergedOutgoingMessage({ type: 'NLS_PANEL_PRESENCE_HELLO' })).toEqual({ type: 'NLS_PANEL_PRESENCE_HELLO' });
     // ニコ生版の記録・取得はさせない(疑似の配信番号で本体の記録を汚す)
+    expect(ytMergedOutgoingMessage({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] })).toEqual({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] });
     expect(ytMergedOutgoingMessage({ type: 'NLS_CDB_APPEND' })).toBe(null);
     expect(ytMergedOutgoingMessage({ type: 'NLS_KOKEN_CONTRIB_FETCH' })).toBe(null);
     expect(ytMergedOutgoingMessage({ type: 'NLS_OPEN_SIDE_PANEL' })).toBe(null);

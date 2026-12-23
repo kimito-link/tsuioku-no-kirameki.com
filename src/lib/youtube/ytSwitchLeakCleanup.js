@@ -50,3 +50,43 @@ export function pickSwitchLeakPks(targetItems, prevItems, windowMs = 3000) {
   }
   return out;
 }
+
+/**
+ * 片付け1件を走らせる(裏方 background-entry.js の runSwitchLeakCleanups から呼ぶ)。
+ *
+ * 2026-12-23: 片方でも記録が無い PC では印を付けずに抜けていたので、裏方が起きるたびに2つの配信の記録を
+ *   丸ごと読み直していた(ほとんどの人は記録が無いので、ずっと終わらない)。さらに、あとからその2つの配信を
+ *   記録すると、入口で混ざらなくなった後の本物のコメントまで消していた(控えも無し)。
+ *   混ざったのは 0.1.35 までの記録だけなので、記録がそろっていなければ印を付けて終わる。
+ *   消すときは、消す前に控え(`<key>_removed`)を残す(runCrossVideoCleanupOnce と同じ)。
+ * @param {{ key: string, target: string, prev: string }} job
+ * @param {{
+ *   get: (key: string) => Promise<Record<string, unknown>>,
+ *   set: (items: Record<string, unknown>) => Promise<unknown>,
+ *   readComments: (videoId: string) => Promise<any[]>,
+ *   deleteByPks: (videoId: string, pks: string[]) => Promise<number>,
+ *   onTotal: (videoId: string, total: number) => Promise<unknown>,
+ *   now?: () => number
+ * }} deps
+ * @returns {Promise<'done'|'no_records'|'cleaned'>}
+ */
+export async function runSwitchLeakCleanupJob(job, deps) {
+  const now = deps.now || Date.now;
+  const done = await deps.get(job.key);
+  if (done && done[job.key]) return 'done';
+  const target = await deps.readComments(job.target);
+  const prev = await deps.readComments(job.prev);
+  if (!target.length || !prev.length) {
+    await deps.set({ [job.key]: { at: now(), removed: 0, total: target.length, reason: 'no_records' } });
+    return 'no_records';
+  }
+  const pks = pickSwitchLeakPks(target, prev);
+  if (pks.length) {
+    const removing = new Set(pks);
+    await deps.set({ [`${job.key}_removed`]: { at: now(), rows: target.filter((r) => removing.has(String(r?.pk))) } });
+  }
+  const total = pks.length ? await deps.deleteByPks(job.target, pks) : target.length;
+  await deps.onTotal(job.target, total);
+  await deps.set({ [job.key]: { at: now(), removed: pks.length, total } });
+  return 'cleaned';
+}

@@ -8,6 +8,11 @@ import {
 } from './exportDownloadFilename.js';
 
 describe('exportDownloadFilename', () => {
+  it('ニコ生以外は、内部の番号ではなく配信の見分けを名前にする', () => {
+    const name = buildMarketingReportDownloadFilename('lv917671174707', { nowMs: Date.UTC(2026, 11, 22), streamKey: 'tc.c:host.842' });
+    expect(name).toBe('2026-12-22_tc.c-host.842_marketing.html');
+  });
+
   it('formatBroadcastDateYmdJst は JST の YYYY-MM-DD', () => {
     const ms = Date.UTC(2026, 5, 1, 15, 0, 0);
     expect(formatBroadcastDateYmdJst(ms)).toMatch(/^\d{4}-\d{2}-\d{2}$/);

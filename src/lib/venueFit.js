@@ -187,6 +187,9 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
     flex: 1 1 auto;
     min-width: 0;
     padding: 2px 2px 4px;
+    /* 狭い窓では右の公式の貢献度の下へ顔がもぐっていた。入りきらない顔は右端で薄くして切る */
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
   .nlsb-topbar-cell {
     position: relative;
@@ -282,6 +285,7 @@ export const VENUE_FIT_CSS = `
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 30%) transparent;
   }
   /* 縦書きの見出し「応援者トップ」が帯で2列に折れないように。 */
   .nlsb-topbar-label {
@@ -298,27 +302,9 @@ export const VENUE_FIT_CSS = `
       gap: 8px;
       row-gap: 4px;
     }
-    /* 「全コメント集計・最大500席」の注記は狭い窓では出さない(席の場所を優先)。 */
-    .nlsb-header .nlsb-note {
+    /* 動画の席の「新しい順です。N人」も出さない(人数は一番上の「会場参加者」にある)。 */
+    .nlsb-vgrid .nl-story-userlane-tier-hint {
       display: none;
-    }
-    /* 数字の帯は1行にして横に流す(折り返すと席の場所を取る)。 */
-    .nlsb-stat-strip {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: thin;
-    }
-    .nlsb-stat {
-      flex: none;
-    }
-    /* 読み上げの状態・案内は1行に収める(全文はマウスを乗せると出る)。 */
-    .nlsb-voice-status,
-    .nlsb-voice-gpu-tip {
-      flex: 1 1 120px; /* 1行を占領せず、ボタンと同じ行に縮んで入る(長い案内で行が増えて席が見えなくなった) */
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .nlsb-topbar {
       min-height: 80px;
@@ -328,12 +314,6 @@ export const VENUE_FIT_CSS = `
     .nlsb-topbar-official {
       max-width: 42%;
       min-width: 0;
-    }
-    /* 段の説明は1行に(段ごとに繰り返されるので、狭い窓では席の場所を優先する)。 */
-    .nlsb-venue-lane-stack .nl-story-userlane-guide__text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
   }
 `;

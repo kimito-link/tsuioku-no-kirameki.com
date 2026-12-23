@@ -144,3 +144,45 @@ describe('YouTube の返信数・コメントの高評価・同時視聴', () =>
     expect(extractYtWatchConcurrentViewersFromText('1,234 人が視聴中')).toBe(1234);
   });
 });
+
+// 2026-12-22: 万の位が 0 の「1億2345」(=1億と2345)と、兆の付く数。
+//   直す前は YouTube の「1億2345 回視聴」を 2345 回、同時視聴「1億2345 人が視聴中」を 2345 人と読み、
+//   「3兆」を高評価・返信・登録者の「3」と読んでいた。
+describe('「1億2345」「1兆2000億」「3兆」を丸ごと読む', () => {
+  it('再生数「1億2345 回視聴」は 100002345(下の 2345 だけにしない)', () => {
+    expect(parseYtViewCountFromText('1億2345 回視聴')).toBe(100002345);
+    expect(parseYtViewCountFromText('2億5回視聴')).toBe(200000005);
+  });
+  it('同時視聴「1億2345 人が視聴中」は 2345 人と読まない(多すぎるので読めない=null)', () => {
+    expect(extractYtWatchConcurrentViewersFromText('1億2345 人が視聴中')).toBeNull();
+  });
+  it('高評価・返信・コメントの高評価の「1億2345」は 100002345', () => {
+    expect(parseLikeText('1億2345')).toEqual({ value: 100002345, exact: true, state: 'ok' });
+    expect(parseYtReplyCountLabel('1億2345 件の返信')).toBe(100002345);
+    expect(parseYtLikeCountFromText('1億2345')).toBe(100002345);
+    expect(parseCompactMetricCount('1億2345回')).toBe(100002345);
+  });
+  it('登録者「1億2345人」は 100002345 の正確な人数', () => {
+    expect(parseFollowerCountText('登録者 1億2345人')).toEqual({ count: 100002345, rounded: false });
+  });
+  it('「1兆2000億」「3兆」を頭や下の位だけで読まない', () => {
+    expect(parseLikeText('1兆2000億')).toEqual({ value: 1200000000000, exact: false, state: 'ok' });
+    expect(parseLikeText('3兆').value).toBe(3000000000000);
+    expect(parseYtReplyCountLabel('3兆 件の返信')).toBe(3000000000000);
+    expect(parseYtLikeCountFromText('3兆')).toBe(3000000000000);
+    expect(parseYtViewCountFromText('1兆2000億 回視聴')).toBe(1200000000000);
+    expect(parseCompactMetricCount('1兆2000億回')).toBe(1200000000000);
+    expect(parseCompactMetricCount('3兆')).toBe(3000000000000);
+  });
+  it('登録者の数として大きすぎる「3兆人」「1兆2000億人」は、下の位や頭の数字で読まず null', () => {
+    expect(parseFollowerCountText('登録者 3兆人')).toBeNull();
+    expect(parseFollowerCountText('登録者 1兆2000億人')).toBeNull();
+    expect(parseFollowerCountText('登録者 12,345億6789万人')).toBeNull();
+  });
+  it('今までの読み方は変えない(1億 回視聴・1.2億・1万 2345・4.6万)', () => {
+    expect(parseYtViewCountFromText('2億 回視聴')).toBe(200000000);
+    expect(parseLikeText('1.2億').value).toBe(120000000);
+    expect(parseLikeText('1万 2345').value).toBe(10000);
+    expect(parseFollowerCountText('フォロワー 4.6万人')).toEqual({ count: 46000, rounded: true, raw: '4.6万' });
+  });
+});

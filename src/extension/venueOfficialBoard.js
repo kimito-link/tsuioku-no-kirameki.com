@@ -51,6 +51,7 @@ export const VENUE_OFFICIAL_BOARD_CSS = `  /* 2026-12-06: 会場の「応援者�
  *   liveKey: () => string,
  *   read: (key: string) => Promise<Record<string, unknown>>,
  *   fallbackFace?: string,
+ *   markFor?: (entry: { userId: string, handle: string }) => { label: string, gold: boolean } | null,
  *   doc?: Document,
  * }} deps
  */
@@ -78,12 +79,14 @@ export function createVenueOfficialBoard(deps) {
       setHiddenIfChanged(el, true);
       return;
     }
-    if (view.sig === lastSig) return;
-    lastSig = view.sig;
+    const marks = view.rows.map((r) => (r.userId && deps.markFor ? deps.markFor({ userId: r.userId, handle: r.userId }) : null));
+    const sig = `${view.sig}|${marks.map((m) => (m ? m.label : '')).join(',')}`;
+    if (sig === lastSig) return;
+    lastSig = sig;
     setTextIfChanged(head, view.heading);
     el.title = `${view.heading}（そのサービス公式の値そのまま）`;
     const frag = doc.createDocumentFragment();
-    for (const r of view.rows) {
+    view.rows.forEach((r, i) => {
       const row = doc.createElement('div');
       row.className = 'nlsb-topbar-official-row';
       const rank = doc.createElement('span');
@@ -109,6 +112,12 @@ export function createVenueOfficialBoard(deps) {
       name.className = 'nlsb-topbar-official-name';
       name.textContent = r.name;
       row.appendChild(name);
+      if (marks[i]) {
+        const tag = doc.createElement('span');
+        tag.className = marks[i].gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
+        tag.textContent = marks[i].label;
+        row.appendChild(tag);
+      }
       if (r.value) {
         const v = doc.createElement('span');
         v.className = 'nlsb-topbar-official-value';
@@ -116,7 +125,7 @@ export function createVenueOfficialBoard(deps) {
         row.appendChild(v);
       }
       frag.appendChild(row);
-    }
+    });
     list.replaceChildren(frag);
     setHiddenIfChanged(el, false);
   };

@@ -36,11 +36,24 @@ describe('release-on-master.yml', () => {
   });
 
   it('マージを待つ間ずっと、この版の承認待ちの検査を workflow を問わず全部承認する（後から出る検査が残って打ち切られない・#1064）', () => {
-    const loop = y.slice(y.indexOf('for _ in $(seq 1 80); do'), y.indexOf('/pulls/$pr/merge'));
+    const loop = y.slice(y.indexOf('for _ in $(seq 1 180); do'), y.indexOf('/pulls/$pr/merge'));
     expect(loop).toContain('approve_waiting');
-    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('for _ in $(seq 1 80); do'));
+    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('for _ in $(seq 1 180); do'));
     expect(fn).toContain('status=action_required');
     expect(fn).not.toMatch(/select\(\.path/);
+  });
+
+  it('途中で master が進んでも、走っている版を捨てない。取り直すのは、ぶつかったときと、重ねた検査が赤のときだけ', () => {
+    const step = y.slice(y.indexOf('name: PR を作ってマージ'), y.indexOf('name: 合格した版に印を付ける'));
+    expect(step.match(/^ +(?:.*\) )?retry_from_master "/gm)).toHaveLength(4);
+    expect(step).toContain('dirty) retry_from_master');
+    expect(step).toMatch(/publish-behind\) echo/);
+    const loop = step.slice(step.indexOf('for _ in $(seq 1 180); do'));
+    expect(loop.match(/git ls-remote/g)).toHaveLength(1); // no-regression が赤のときだけ見る
+  });
+
+  it('良い版の印は、検査した中身のコミットに付ける(マージ後に測っていない変更が混ざったら、版上げのコミット)', () => {
+    expect(y).toMatch(/rev-parse "\$merged_sha\^\{tree\}"\)" = "\$\(git rev-parse "HEAD\^\{tree\}"\)"/);
   });
 
   it('force-push・--no-verify・rebase を使わない', () => {
@@ -64,8 +77,25 @@ describe('ci.yml (dist-after-merge 契約)', () => {
   it('PR では dist 生成物の持ち込みを赤にし、release/* や release-bot コミットでは tree 鮮度を検査する', () => {
     expect(y).toContain('fetch-depth: 2');
     expect(y).toContain('node scripts/check-dist-not-in-pr.mjs --base HEAD^1');
-    expect(y).toContain('node scripts/check-dist-fresh.mjs --ref HEAD');
+    expect(y).toContain("node scripts/check-dist-fresh.mjs --ref ${{ github.event_name == 'pull_request' && 'HEAD^2' || 'HEAD' }}");
     expect(y).toContain('npm run build && node scripts/check-dist-fresh.mjs');
+  });
+});
+
+describe('ci.yml (e2e を分けて回す約束)', () => {
+  const y = wf('ci.yml');
+  const gate = y.slice(y.indexOf('\n  e2e:'), y.indexOf('\n  feel:'));
+
+  it('台数と --shard の分母がずれない', () => {
+    expect(y).toContain('--shard=${{ matrix.part }}/${{ strategy.job-total }}');
+    expect(y).toMatch(/part: \[1, 2, 3(, \d+)*\]/);
+  });
+
+  it('必須の検査 e2e は、分けた全部が緑のときだけ緑になる(赤や取り消しで skipped にしない)', () => {
+    expect(gate).toContain('needs: e2e-part');
+    expect(gate).toContain('if: always()');
+    expect(gate).toContain('RESULT: ${{ needs.e2e-part.result }}');
+    expect(gate).toContain('test "$RESULT" = "success"');
   });
 });
 

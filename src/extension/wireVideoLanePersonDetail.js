@@ -51,16 +51,55 @@ export function wireVideoLanePersonDetail(box, opts = {}) {
       return;
     }
 
-    const tile = t.closest('.nl-story-userlane-cell[data-user-key^="u:"]');
+    const tile = t.closest(LANE_TILE);
     if (!tile || !box.contains(tile)) return;
     ev.preventDefault();
     ev.stopPropagation();
-    const id = laneTileUserDetailTarget({
-      userKey: tile.getAttribute('data-user-key') || '',
-      title: tile.getAttribute('title') || '',
-    })?.uid || String(tile.getAttribute('data-user-key') || '').replace(/^u:/, '');
-    showVideoLanePersonDetail(box, tile, id, box.__nlsbBoard || opts.board);
+    // 顔が入れ替わって別の人の上で離れたときは、下の pointerup が押した人を開く
+    if (ev.detail > 0 && pressed && pressed.id !== laneTileId(tile)) return;
+    pressed = null;
+    showVideoLanePersonDetail(box, tile, laneTileId(tile), box.__nlsbBoard || opts.board);
   }, true);
+
+  // 長い録画を読んでいる間は顔の段が描き直され、押してから離すまでに顔の要素が外れると click が来ない。
+  //   押した人を覚えておき、click が来なかったときも開く。
+  /** @type {{ id: string, x: number, y: number } | null} */
+  let pressed = null;
+  box.addEventListener('pointerdown', (/** @type {any} */ ev) => {
+    const tile = typeof ev.target?.closest === 'function' ? ev.target.closest(LANE_TILE) : null;
+    const plain = ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey;
+    pressed = tile && plain ? { id: laneTileId(tile), x: ev.clientX, y: ev.clientY } : null;
+  }, true);
+  box.addEventListener('pointercancel', () => { pressed = null; }, true);
+  box.addEventListener('pointerup', (/** @type {any} */ ev) => {
+    const press = pressed;
+    if (!press) return;
+    if (Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > PRESS_MOVE_PX) {
+      pressed = null;
+      return;
+    }
+    setTimeout(() => {
+      if (pressed !== press) return;
+      pressed = null;
+      const tile = findLaneTile(box, press.id);
+      if (tile) showVideoLanePersonDetail(box, tile, press.id, box.__nlsbBoard || opts.board);
+    }, 0);
+  }, true);
+}
+
+const LANE_TILE = '.nl-story-userlane-cell[data-user-key^="u:"]';
+/** 押してから離すまでにこれ以上動いたら、押したのではなくなぞっただけ。 */
+const PRESS_MOVE_PX = 6;
+
+/** @param {any} tile */
+function laneTileId(tile) {
+  const userKey = tile.getAttribute('data-user-key') || '';
+  return laneTileUserDetailTarget({ userKey, title: tile.getAttribute('title') || '' })?.uid || userKey.replace(/^u:/, '');
+}
+
+/** @param {any} box @param {string} id */
+function findLaneTile(box, id) {
+  return [...box.querySelectorAll(LANE_TILE)].find((tile) => laneTileId(tile) === id) || null;
 }
 
 /**
@@ -104,11 +143,7 @@ export function reopenVideoLanePersonDetail(box) {
   if (!id) return;
   const detailEl = box.querySelector('.nlsb-viewer-behavior__detail');
   if (!detailEl || !detailEl.hidden) return;
-  const tiles = box.querySelectorAll('.nl-story-userlane-cell[data-user-key^="u:"]');
-  let tile = null;
-  for (let i = 0; i < tiles.length; i += 1) {
-    if (String(tiles[i].getAttribute('data-user-key') || '').replace(/^u:/, '') === id) { tile = tiles[i]; break; }
-  }
+  const tile = findLaneTile(box, id);
   if (!tile) return;
   showVideoLanePersonDetail(box, tile, id, box.__nlsbBoard);
 }

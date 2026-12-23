@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyVenuePickupView,
   buildVenuePickupView,
-  createVenuePickupBanner
+  createVenuePickupBanner,
+  venuePickupHintSide
 } from './venuePickupBanner.js';
 
 /**
@@ -162,6 +163,34 @@ describe('PICK UP の見た目は1つ', () => {
     expect(bar).not.toContain('applyVenuePickupBox');
     expect(bar).not.toContain('venuePickupColumnPlacement');
     expect(bar).not.toContain('abemaCommentColumnRect');
+  });
+});
+
+describe('venuePickupTopClearOf(会場の箱に重ねない)', () => {
+  it('箱に掛かるときだけ、尻尾ごと箱の上へ上げる', async () => {
+    const { venuePickupTopClearOf } = await import('./venuePickupBanner.js');
+    const box = { top: 245, bottom: 700 };
+    expect(venuePickupTopClearOf(440, 66, box, 728)).toBe(155); // ニコ生の狭い窓
+    expect(venuePickupTopClearOf(20, 66, box, 728)).toBe(20); // もともと上にある
+    expect(venuePickupTopClearOf(710, 66, box, 900)).toBe(710); // 箱より下
+    expect(venuePickupTopClearOf(200, 66, box, 728)).toBe(155); // 下の端だけ掛かる
+  });
+  it('上に入らなければ箱の下、下にも入らなければ上の限界に置く', async () => {
+    const { venuePickupTopClearOf } = await import('./venuePickupBanner.js');
+    expect(venuePickupTopClearOf(200, 66, { top: 60, bottom: 500 }, 728)).toBe(504); // 会場を上へ動かした
+    expect(venuePickupTopClearOf(200, 85, { top: 114, bottom: 520 }, 545)).toBe(20); // 低い窓で背の高い吹き出し(掛かるのは尻尾の先だけ)
+  });
+  it('吹き出しの高さが変わっても、上と下を行き来しない', async () => {
+    const { venuePickupTopClearOf } = await import('./venuePickupBanner.js');
+    const box = { top: 120, bottom: 580 }; // 68px は上に入り、85px は入らない高さ
+    expect(venuePickupTopClearOf(300, 68, box, 728)).toBe(584);
+    expect(venuePickupTopClearOf(300, 85, box, 728)).toBe(584);
+  });
+  it('どこでも同じだけ隠れるとき・大きさが分からないときは動かさない', async () => {
+    const { venuePickupTopClearOf } = await import('./venuePickupBanner.js');
+    expect(venuePickupTopClearOf(200, 66, { top: 0, bottom: 700 }, 728)).toBe(200); // 窓いっぱいの会場
+    expect(venuePickupTopClearOf(200, 0, { top: 90, bottom: 500 }, 728)).toBe(200);
+    expect(venuePickupTopClearOf(200, 66, { top: 0, bottom: 0 }, 728)).toBe(200);
   });
 });
 
@@ -385,5 +414,27 @@ describe('PICK UP の大きさ(2026-12-19 目が悪い人でも)', () => {
     expect(venuePickupScaledWidth(860, 1, 1280)).toBe(860);
     expect(venuePickupScaledWidth(600, 1.25, 1280)).toBe(750);
     expect(venuePickupScaledWidth(860, 3, 1280)).toBe(1248);
+  });
+});
+
+describe('venuePickupHintSide(「ドラッグで移動」の案内を顔に重ねない)', () => {
+  // 幅480の窓: 吹き出し 16〜464・案内は幅350 → 横は 94〜444
+  const pickup = { left: 16, top: 200, right: 464, bottom: 270 };
+  const hint = { width: 350, height: 24 };
+  const face = (/** @type {number} */ left, /** @type {number} */ top) => ({ left, top, right: left + 44, bottom: top + 44 });
+
+  it('顔が無ければ上、窓の上端に近ければ下', () => {
+    expect(venuePickupHintSide(pickup, hint, 800, [])).toBe('above');
+    expect(venuePickupHintSide({ ...pickup, top: 10, bottom: 80 }, hint, 800, [])).toBe('below');
+  });
+  it('★上の右の顔に重なるなら下へ', () => {
+    expect(venuePickupHintSide(pickup, hint, 800, [face(300, 150), face(350, 150), face(400, 150)])).toBe('below');
+  });
+  it('★上も下も顔に重なるときと、残りが窓の外のときは出さない', () => {
+    expect(venuePickupHintSide(pickup, hint, 800, [face(400, 150), face(400, 272)])).toBe('');
+    expect(venuePickupHintSide(pickup, hint, 290, [face(400, 150)])).toBe('');
+  });
+  it('案内に届かない顔と、スクロールで隠れた顔では動かさない', () => {
+    expect(venuePickupHintSide(pickup, hint, 800, [face(20, 150), { left: 300, top: 180, right: 344, bottom: 170 }])).toBe('above');
   });
 });

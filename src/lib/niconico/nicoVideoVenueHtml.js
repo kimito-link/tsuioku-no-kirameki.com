@@ -15,7 +15,7 @@ import { EMOTION_COMPACT_CLASS, isGrayEmotionDisplay } from '../commentEmotionHe
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { COMMENT_TOPICS_CSS } from '../commentTopics.js';
-import { videoAuthorLineHtml, videoAuthorFaceInitial, VIDEO_REPLY_AUTHOR_CSS } from '../videoWatch/videoReplyAuthor.js';
+import { videoAuthorLineHtml, videoAuthorFaceInitial, videoInfluenceTagHtml, VIDEO_REPLY_AUTHOR_CSS } from '../videoWatch/videoReplyAuthor.js';
 
 /** 横の欄は狭いので、席は一度にこの数だけ描く。続きはボタンで同じ数ずつ足す(全員を一度に DOM にしない) */
 export const NICO_VIDEO_VENUE_SEATS_SHOWN = 24;
@@ -127,6 +127,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
       `<div class="nlsb-nvv__bubble" style="--tone:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +
       nameHtml +
+      videoInfluenceTagHtml(s) +
       `<span class="nlsb-nvv__text">${esc(s.text)}</span>` +
       (meta ? `<span class="nlsb-nvv__meta">${esc(meta)}</span>` : '') +
       repliesHtml +

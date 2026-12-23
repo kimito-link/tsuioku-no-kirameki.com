@@ -11,8 +11,9 @@
  *   「記録」= readComments（読み込んだコメントの件数）はカードに残す。81 人目以降の詳細の本文は控えから足す。
  */
 
-import { ytAuthorsFromCommentRows } from '../youtube/ytCommentFeedStore.js';
+import { ytAuthorsFromCommentRows, unifyYtCommentPersonIds } from '../youtube/ytCommentFeedStore.js';
 import { attachVideoCommentsToPeople } from './videoCommentDetail.js';
+import { storedVideoCommentTimeText } from './videoCommentRows.js';
 import { buildViewerBehaviorBoard, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 
 /** chrome.storage のカードに残す人数（先頭だけ。残りは控え） */
@@ -61,7 +62,7 @@ export function compactVideoWatchCardForStorage(card) {
  * @returns {any} 描画用の behavior（無ければ card.behavior）
  */
 export function hydrateVideoWatchCardBehavior(card, archiveRows) {
-  const list = Array.isArray(archiveRows) ? archiveRows : [];
+  const list = unifyYtCommentPersonIds(Array.isArray(archiveRows) ? archiveRows : []);
   if (!card || !list.length) return card && card.behavior ? card.behavior : null;
   const authors = ytAuthorsFromCommentRows(list.map((r) => ({
     ...r,
@@ -74,8 +75,10 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     text: r.text || '',
   })));
   if (!authors.length) return card.behavior || null;
+  const nowMs = Date.now();
   const comments = list.map((r) => ({
     ...r,
+    timeText: storedVideoCommentTimeText(r, nowMs),
     commentId: String(r.commentId || r.id || '').replace(/^vc:/, ''),
     channelId: r.channelId || r.userId || '',
     handle: r.handle || '',
@@ -99,7 +102,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     cap: Math.max(VIEWER_BEHAVIOR_GRID_CAP, people.length),
     visiblePeople: people,
     historyReady: !!card.behavior?.historyReady,
-    nowMs: Date.now(),
+    nowMs,
     spend: card.behavior?.spend || card.spend || null,
     takeHome: card.behavior?.takeHome || card.takeHome || null,
     platform,

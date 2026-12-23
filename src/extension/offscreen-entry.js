@@ -37,6 +37,7 @@ import {
   isCommentDbAvailable
 } from '../lib/commentDb.js';
 import { createCommentEntry, buildDedupeKey } from '../lib/commentRecord.js';
+import { createKnownRowTotals } from '../lib/knownRowTotals.js';
 import { CDB_BROADCAST_CHANNEL } from '../lib/storageKeys.js';
 
 const OFFSCREEN_APPEND_TYPE = 'NLS_OFFSCREEN_CDB_APPEND';
@@ -49,6 +50,8 @@ const CDB_SUB_CHUNK = 500;
 
 /** @type {IDBDatabase|null} 開きっぱなしで保持する DB ハンドル（常駐の肝）。 */
 let _db = null;
+/** 放送ごとの件数の控え(保存のたびに全件を数え直さない)。 */
+const _knownTotals = createKnownRowTotals();
 
 /** @returns {Promise<IDBDatabase|null>} */
 async function getDb() {
@@ -217,7 +220,9 @@ async function processOneChunk(job) {
   if (slice.length) {
     try {
       const res = await appendCommentsToDb(db, job.liveId, slice);
-      job.added += Number(res?.added) || 0;
+      const added = Number(res?.added) || 0;
+      job.added += added;
+      _knownTotals.added(job.liveId, added);
     } catch {
       // 一過性の失敗（バージョン変更等）はハンドルを捨てて次回開き直す。取りこぼしは
       // content 側の再キュー（SW 経由の ok=false 応答）に委ねる。
@@ -244,7 +249,13 @@ async function finalizeJob(job) {
   let recentFull = [];
   if (db) {
     try {
-      total = await countCommentsForLive(db, job.liveId);
+      const known = _knownTotals.fresh(job.liveId);
+      if (known !== null) {
+        total = known;
+      } else {
+        total = await countCommentsForLive(db, job.liveId);
+        _knownTotals.counted(job.liveId, total);
+      }
       recentFull = await readRecentCommentsForLive(db, job.liveId, RECENT_MAX);
     } catch {
       total = 0;
@@ -256,6 +267,7 @@ async function finalizeJob(job) {
     text: String(r.text ?? ''),
     userId: r.userId != null ? String(r.userId) : null,
     capturedAt: Number(r.capturedAt) || 0,
+    ...(r.vpos != null ? { vpos: Number(r.vpos) } : {}), // 書いた位置。無いと、過去ログの行が会場で「いま書いた」に見えて札が付く
     is184: r.is184 === true
   }));
   // popup/パネルへ即時 push（chrome.storage の onChanged より速く件数を反映する）。

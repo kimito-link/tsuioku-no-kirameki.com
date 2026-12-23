@@ -3,6 +3,8 @@
  */
 
 export const KEY_RECORDING = 'nls_recording_enabled';
+/** 記録の説明と同意の状態(lib/recordingConsent.js)。ニコ生版と他サービス版で共有する */
+export const KEY_RECORDING_CONSENT = 'nls_recording_consent_v1';
 
 /**
  * 記録ON時、初回のコメント一覧 deep harvest を遅らせる＋キャラローディングを出す。
@@ -627,12 +629,6 @@ export function isEffectSoundEnabled(raw) {
  *   ★既定は true(従来どおり出す)。黙って消すと「機能が無くなった」と誤解されるため。
  */
 export const KEY_VENUE_BUTTON_VISIBLE = 'nls_venue_button_visible_v1';
-
-/**
- * 会場ヘッダーの数字・場の空気・読み上げ案内を開いたままにするか。
- * true = 開いている。未保存と false はしまったまま(席を優先する既定)。
- */
-export const KEY_VENUE_HEADER_EXTRAS = 'nls_venue_header_extras_v1';
 
 /** 会場の箱の大きさ。小・普通・大・特大の id。未保存は普通（今までと同じ高さ）。 */
 export const KEY_VENUE_USER_SCALE = 'nls_venue_user_scale_v1';

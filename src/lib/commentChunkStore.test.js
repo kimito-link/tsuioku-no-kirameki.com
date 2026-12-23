@@ -209,6 +209,34 @@ describe('readChunkedComments', () => {
     expect(res.rows.length).toBe(2);
   });
 
+  // 印付きの通信の行(ndgrUpgrade)は index.total に数えない(planAppendRowsAsChunks)。読めた件数も同じ数え方で比べる。
+  //   印付きの行で件数が嵩上げされると、空のチャンクを見落として部分読みを完全と取り違え、重複記録の元になる。
+  it('印付きの通信の行は件数に数えない: 空のチャンクがあれば complete:false', async () => {
+    const dom = (no) => ({ liveId: 'lv1', commentNo: String(no), text: `c${no}` });
+    const up = { liveId: 'lv1', commentNo: '1', text: 'c1😀', vpos: 100, ndgrUpgrade: true };
+    const store = {
+      nls_cchunk_index_lv1: buildChunkIndex('lv1', { seqs: [0, 1], total: 3, maxPerChunk: 3 }),
+      nls_cchunk_lv1_0: [dom(1), dom(2), up],
+      nls_cchunk_lv1_1: [] // 3件目の行が入るはずのチャンクが空(古い/未flush)
+    };
+    const res = await readChunkedComments('lv1', 'nls_comments_lv1', makeGetMany(store));
+    expect(res.complete).toBe(false);
+    expect(res.rows.length).toBe(2); // 畳んだ後は画面の行2件
+  });
+
+  it('印付きの通信の行があっても、数える行が total ぶん揃えば complete:true', async () => {
+    const dom = (no) => ({ liveId: 'lv1', commentNo: String(no), text: `c${no}` });
+    const up = { liveId: 'lv1', commentNo: '1', text: 'c1😀', vpos: 100, ndgrUpgrade: true };
+    const store = {
+      nls_cchunk_index_lv1: buildChunkIndex('lv1', { seqs: [0, 1], total: 3, maxPerChunk: 3 }),
+      nls_cchunk_lv1_0: [dom(1), dom(2), up],
+      nls_cchunk_lv1_1: [dom(3)]
+    };
+    const res = await readChunkedComments('lv1', 'nls_comments_lv1', makeGetMany(store));
+    expect(res.complete).toBe(true);
+    expect(res.rows.length).toBe(3);
+  });
+
   it('合計件数 === total なら complete:true', async () => {
     const store = {
       nls_cchunk_index_lv1: buildChunkIndex('lv1', { seqs: [0, 1], total: 3, maxPerChunk: 2 }),

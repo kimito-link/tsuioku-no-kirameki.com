@@ -15,6 +15,8 @@
 export const KEY_VENUE_WINDOW_GEOMETRY = 'nls_venue_window_geometry_v1';
 /** 覚えた形が無いときの大きさ(今までの決め打ち) */
 export const VENUE_WINDOW_DEFAULT = Object.freeze({ width: 1000, height: 720 });
+/** 別ウィンドウの左上から持ち手までのおおよその距離(離した点の下に持ち手が来るように) */
+export const VENUE_WINDOW_GRAB = Object.freeze({ x: 120, y: 90 });
 const MIN_W = 320;
 const MIN_H = 240;
 const MAX = 8000;
@@ -24,15 +26,21 @@ const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) 
 
 /**
  * chrome.windows.create に渡す引数。覚えた形が壊れていれば今までの大きさで、位置は Chrome 任せ。
+ * at(会場を窓の外へ引っぱって離した画面上の点)があれば、持ち手がその点の下に来る位置に開く(別のモニターでも)。
  * @param {string} url
  * @param {unknown} saved
+ * @param {unknown} [at] { x, y }(画面の座標)
  */
-export function buildVenueWindowOptions(url, saved) {
+export function buildVenueWindowOptions(url, saved, at) {
   const o = saved && typeof saved === 'object' ? /** @type {Record<string, unknown>} */ (saved) : {};
+  const p = at && typeof at === 'object' ? /** @type {Record<string, unknown>} */ (at) : {};
   const w = int(o.width);
   const h = int(o.height);
-  const left = int(o.left);
-  const top = int(o.top);
+  const atX = int(p.x);
+  const atY = int(p.y);
+  const dropped = atX !== null && atY !== null;
+  const left = dropped ? atX - VENUE_WINDOW_GRAB.x : int(o.left);
+  const top = dropped ? atY - VENUE_WINDOW_GRAB.y : int(o.top);
   /** @type {{ url: string, type: 'popup', width: number, height: number, left?: number, top?: number }} */
   const opts = {
     url: String(url || ''),
@@ -55,4 +63,25 @@ export function readVenueWindowGeometry(win) {
   const g = { width: int(win.outerWidth), height: int(win.outerHeight), left: int(win.screenX), top: int(win.screenY) };
   if (g.width === null || g.height === null || g.width < MIN_W || g.height < MIN_H) return null;
   return g;
+}
+
+/**
+ * 画面上の点が窓(ブラウザのウィンドウ)の外か。会場を窓の外で離したかの判定。
+ * @param {{ x: number, y: number }} pt screenX / screenY
+ * @param {{ outerWidth: number, outerHeight: number, screenX: number, screenY: number }} win
+ */
+export function isOutsideVenueWindow(pt, win) {
+  const x = Number(pt?.x);
+  const y = Number(pt?.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  return x < win.screenX || y < win.screenY || x >= win.screenX + win.outerWidth || y >= win.screenY + win.outerHeight;
+}
+
+/**
+ * 別ウィンドウを持ち手で動かしている間の窓の位置。つかんだ時の窓の位置に、ポインタの動いた分を足す。
+ * @param {{ left: number, top: number, x: number, y: number }} start つかんだ時の窓の位置と画面上のポインタ
+ * @param {{ x: number, y: number }} now 今の画面上のポインタ
+ */
+export function venueWindowDragPosition(start, now) {
+  return { left: Math.round(start.left + now.x - start.x), top: Math.round(start.top + now.y - start.y) };
 }

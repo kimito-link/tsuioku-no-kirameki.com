@@ -6,7 +6,8 @@
 <title>はじめに｜君斗りんくの追憶のきらめき</title>
 <!--
   はじめにページ(2026-12-05)。ストアから入れた直後に1回だけ開く(background.js の openWelcomeOnFirstInstall)。
-  横の欄の「この拡張について」と、配信を開いていないときの案内からも開ける。スクリプトは置かない(読むだけのページ)。
+  横の欄の「この拡張について」と、配信を開いていないときの案内からも開ける。
+  記録の説明と「同意して始める」は recordingConsentUi.js が描く(同意がまだの人にだけ出る)。
   ★サービス名を並べない(ストア審査のキーワードスパム対策と同じ考え)。対応サイトは紹介ページを指す。
 -->
 <style>
@@ -23,6 +24,14 @@
   .say{display:flex;gap:.8rem;align-items:flex-start;background:#fffdf3;border:1px solid #f3dc9a;border-radius:14px;padding:.8rem 1rem;margin:1.6rem 0 1rem}
   .say img{width:48px;height:48px;border-radius:50%;flex:none;background:#fff}
   .say p{margin:0}
+  .consent{background:#fff;border:2px solid #ff8fb1;border-radius:16px;padding:1.1rem 1.2rem;margin:0 0 1.6rem}
+  .consent[hidden]{display:none}
+  .consent h2{font-size:1.2rem;margin:0 0 .3rem;color:#d6336c}
+  .consent p{margin:0 0 .6rem}
+  .consent div{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:.9rem}
+  .consent button{padding:.7rem 1.8rem;border:0;border-radius:999px;background:#d6336c;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  .started{background:#eefaf1;border-radius:14px;padding:.8rem 1rem;margin:0 0 1.6rem;font-weight:700}
+  .how{font-size:1.2rem;margin:0 0 .6rem}
   .note{font-size:.92rem;color:#555}
   a{color:#0b6aa8}
   footer{margin-top:2rem;font-size:.88rem;color:#777}
@@ -31,7 +40,12 @@
 <body>
 <main>
   <h1>入れてくれてありがとう！</h1>
-  <p class="lead">君斗りんくの追憶のきらめきは、ライブ配信の応援コメントをこのPCの中だけに記録して、配信のあとに振り返れる拡張です。始め方は3つだけです。</p>
+  <p class="lead">君斗りんくの追憶のきらめきは、ライブ配信の応援コメントをこのPCの中だけに記録して、配信のあとに振り返れる拡張です。</p>
+
+  <section id="recordingConsent" class="consent" hidden></section>
+  <p id="recordingStarted" class="started" role="status" hidden>記録できるようになりました。いつもの配信のページを開いてください。</p>
+
+  <h2 class="how">使い方</h2>
 
   <ol>
     <li class="step">
@@ -40,7 +54,7 @@
     </li>
     <li class="step">
       <h2>配信のページを開くだけ</h2>
-      <p>見たい配信のページを開くと、応援コメントの記録が自動で始まります。ボタンを押す必要はありません。記録はこのPCの中だけに残ります。</p>
+      <p>見たい配信のページを開くと、応援コメントの記録が自動で始まります。記録はこのPCの中だけに残ります。</p>
       <p class="note">対応している配信サイトは <a href="https://tsuioku-no-kirameki.com/#supported-platforms" target="_blank" rel="noopener noreferrer">紹介ページ</a> にまとめています。</p>
     </li>
     <li class="step">

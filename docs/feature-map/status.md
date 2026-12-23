@@ -6,7 +6,7 @@
 ## storage の出入り
 
 - 書くキー: `KEY_FAN_LINK`, `KEY_LIVEVIEW_PUBLISH_PAYLOAD`, `KEY_LIVE_EVENTS_WANTED`, `KEY_PHONE_POST`, `KEY_SHARE_KEYS_SEEDED`, `KEY_SOURCE_PROVENANCE`, `KEY_STATUS_DEVICE_CRED`, `KEY_STATUS_TREND`, `KEY_STATUS_UPLOAD_CONFIG`, `KEY_WEB_PUBLISH_OPT_IN`
-- 読むキー: `KEY_BACKFILL_LIVE_METRIC`, `KEY_COMMENT_POST_DIAG`, `KEY_COMMENT_TIMELINE_MIRROR`, `KEY_CUSTOM_SOUND_REV`, `KEY_FAN_LINK`, `KEY_GIFT_EFFECT_DIAG`, `KEY_LANE_DIAG`, `KEY_LANE_MIRROR`, `KEY_LAST_WATCH_URL`, `KEY_LIVEVIEW_PUBLISH_OUTCOME`, `KEY_MILESTONE_EFFECT_DIAG`, `KEY_NORTH_STAR_MIRROR`, `KEY_OP_SOUND_EFFECT_DIAG`, `KEY_PHONE_POST`, `KEY_REPORT_PREVIEW`, `KEY_SHARE_KEYS_SEEDED`, `KEY_SOURCE_PROVENANCE`, `KEY_STATUS_DEVICE_CRED`, `KEY_STATUS_FAST_DIAG_LITE`, `KEY_STATUS_TREND`, `KEY_STATUS_UPLOAD_CONFIG`, `KEY_STAT_CARDS_MIRROR`, `KEY_VENUE_SEATS_DIAG`, `KEY_VOICE_ASSIGNMENTS`, `KEY_VOICE_DIAG`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_READ_NAME_ENABLED`, `KEY_VOICE_SKIP_SYMBOLS`, `KEY_VOICE_WEAK_PC`, `KEY_WEB_PUBLISH_OPT_IN`, `fn:liveEndedStorageKey`, `fn:panelSummaryStorageKey`, `nls_last_auto_tab_reload`, `nls_stall_summary_v1`
+- 読むキー: `KEY_BACKFILL_LIVE_METRIC`, `KEY_COMMENT_POST_DIAG`, `KEY_COMMENT_TIMELINE_MIRROR`, `KEY_CUSTOM_SOUND_REV`, `KEY_FAN_LINK`, `KEY_GIFT_EFFECT_DIAG`, `KEY_LANE_DIAG`, `KEY_LANE_MIRROR`, `KEY_LAST_WATCH_URL`, `KEY_LIVEVIEW_PUBLISH_OUTCOME`, `KEY_MILESTONE_EFFECT_DIAG`, `KEY_NORTH_STAR_MIRROR`, `KEY_OP_SOUND_EFFECT_DIAG`, `KEY_PHONE_POST`, `KEY_REPORT_PREVIEW`, `KEY_SHARE_KEYS_SEEDED`, `KEY_SOURCE_PROVENANCE`, `KEY_STATUS_DEVICE_CRED`, `KEY_STATUS_FAST_DIAG_LITE`, `KEY_STATUS_TREND`, `KEY_STATUS_UPLOAD_CONFIG`, `KEY_STAT_CARDS_MIRROR`, `KEY_VENUE_SEATS_DIAG`, `KEY_VOICE_ASSIGNMENTS`, `KEY_VOICE_DIAG`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_READ_NAME_ENABLED`, `KEY_VOICE_SKIP_SYMBOLS`, `KEY_VOICE_WEAK_PC`, `KEY_WEB_PUBLISH_OPT_IN`, `fn:followerSamplesStorageKey`, `fn:liveEndedStorageKey`, `fn:panelSummaryStorageKey`, `nls_last_auto_tab_reload`, `nls_stall_summary_v1`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -20,10 +20,14 @@ graph LR
   n_status --> n_src_extension_liveEventsPublisher_js["extension/liveEventsPublisher.js"]
   n_status --> n_src_extension_phonePostRelay_js["extension/phonePostRelay.js"]
   n_status --> n_src_extension_phoneVoicePublisher_js["extension/phoneVoicePublisher.js"]
+  n_status --> n_src_extension_popup_influenceLane_js["extension/popup/influenceLane.js"]:::shared
+  n_status --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]:::shared
   n_status --> n_src_extension_statusDeviceCred_js["extension/statusDeviceCred.js"]
   n_status --> n_src_extension_statusOtherServicesDump_js["extension/statusOtherServicesDump.js"]
   n_status --> n_src_extension_statusSmartphoneCard_js["extension/statusSmartphoneCard.js"]
+  n_status --> n_src_extension_statusSupporterInfluence_js["extension/statusSupporterInfluence.js"]
   n_status --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
+  n_status --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   n_status --> n_src_lib_adMessageLines_js["lib/adMessageLines.js"]:::shared
   n_status --> n_src_lib_adObservationLog_js["lib/adObservationLog.js"]:::shared
   n_status --> n_src_lib_aiShareFullText_js["lib/aiShareFullText.js"]
@@ -49,11 +53,7 @@ graph LR
   n_status --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_status --> n_src_lib_broadcasterReputationKeywords_js["lib/broadcasterReputationKeywords.js"]
   n_status --> n_src_lib_broadcasterReputationView_js["lib/broadcasterReputationView.js"]
-  n_status --> n_src_lib_buildAgeCell_js["lib/buildAgeCell.js"]
-  n_status --> n_src_lib_buriedInstrumentCells_js["lib/buriedInstrumentCells.js"]
-  n_status --> n_src_lib_catchingUpVerdict_js["lib/catchingUpVerdict.js"]
-  n_status --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 193 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 224 ファイル省略（全件は storage-bus.md / metafile 参照）。

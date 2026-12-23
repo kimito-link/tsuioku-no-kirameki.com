@@ -13,12 +13,31 @@ import {
   venuePickupScaledWidth,
   clampVenuePickupPx,
   normalizeVenuePickupSavedPos,
+  venuePickupHintSide,
   venuePickupPosToSave,
   venuePickupSavedPlacement,
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
 import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE } from '../lib/storageKeys.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
+
+/** 会場で人が並ぶ所。[スクロールの枠, その中の人]。枠の外に隠れた人は数えない。 */
+const FACE_AREAS = [
+  ['.nlsb-topbar-list', '.nlsb-topbar-cell'],
+  ['.nlsb-topbar', '.nlsb-topbar-official'],
+  ['.nlsb-seats', '.nl-story-userlane-cell, .nlsb-vgrid-unit, .nlsb-seat:not(.nlsb-is-empty)']
+];
+
+/** 見えている人の四角。 @param {HTMLElement} layoutEl */
+const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
+  const areaEl = layoutEl.querySelector(area);
+  if (!areaEl) return [];
+  const a = areaEl.getBoundingClientRect();
+  return Array.from(areaEl.querySelectorAll(face), (el) => {
+    const r = el.getBoundingClientRect();
+    return { left: Math.max(a.left, r.left), top: Math.max(a.top, r.top), right: Math.min(a.right, r.right), bottom: Math.min(a.bottom, r.bottom) };
+  });
+});
 
 /**
  * @param {HTMLElement} root 吹き出し
@@ -27,7 +46,7 @@ import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLoca
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @returns {{ scaleWidth: (px: number) => number, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
+ * @returns {{ scaleWidth: (px: number) => number, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   /** @type {{ cx:number, top:number } | null} */
@@ -197,14 +216,22 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     });
   }
   let hintTimer = 0;
+  let hintOn = false;
+  /** 上の帯は、顔が届くと高くなる。そのとき案内を置き直すために一度だけ見張る。 @type {Element | null} */
+  let topRow = null;
+  const placeHint = () => {
+    const side = hintOn ? venuePickupHintSide(root.getBoundingClientRect(), { width: hint.offsetWidth, height: hint.offsetHeight }, window.innerHeight, visibleFaces(layoutEl)) : '';
+    if (side) {
+      hint.style.top = side === 'above' ? '-30px' : 'auto';
+      hint.style.bottom = side === 'below' ? '-30px' : 'auto';
+    }
+    hint.style.opacity = side ? '1' : '0';
+    root.toggleAttribute('data-hint', !!side);
+  };
   const showHint = (/** @type {boolean} */ on, ms = 0) => {
     clearTimeout(hintTimer);
-    // 窓の上端に置いてあると上の札が見切れるので、そのときは下に出す
-    const nearTop = on && root.getBoundingClientRect().top < 34;
-    hint.style.top = nearTop ? 'auto' : '-30px';
-    hint.style.bottom = nearTop ? '-30px' : 'auto';
-    hint.style.opacity = on ? '1' : '0';
-    root.toggleAttribute('data-hint', on);
+    hintOn = on;
+    placeHint();
     if (on && ms) hintTimer = Number(setTimeout(() => showHint(false), ms));
   };
   root.addEventListener('pointerenter', () => { if (!drag) showHint(true); });
@@ -276,6 +303,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       watched = el;
       boxObserver.observe(el);
     },
+    /** 重ねない相手(会場の箱)。席が埋まって箱が伸びたとき・箱を動かし終えたときに置き直す。 */
+    avoid(el) {
+      boxObserver?.observe(el);
+      el.addEventListener('pointerup', relayoutSoon);
+    },
     /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=CSS の既定)。 */
     place(at) {
       if (drag) return;
@@ -292,6 +324,10 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       if (!learned && !introShown && !root.hasAttribute('data-empty')) {
         introShown = true;
         showHint(true, 6000);
+      } else if (hintOn) placeHint();
+      if (!topRow) {
+        topRow = layoutEl.querySelector('.nlsb-toprow');
+        if (topRow) boxObserver?.observe(topRow);
       }
     },
     dragging: () => !!drag,

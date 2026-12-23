@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja" data-nl-usage-terms-ack="1" data-nl-recording="on" style="color-scheme: light; background-color: #fffaf2; background-image: linear-gradient(160deg, #fffaf2, #eef8ff)">
+<!DOCTYPE html><html lang="ja" data-nl-usage-terms-ack="1" data-nl-recording="on" style="color-scheme: light; background-color: #fffaf2; background-image: linear-gradient(160deg, #fffaf2, #eef8ff)" translate="no">
 <!--
   ★v0.1.1299(6度目): <html> を【1行目・DOCTYPE の直後】へ移した。
   従来はこの下に約1,233バイトのコメントがあり、ブラウザがそれを読み終わるまで
@@ -1173,6 +1173,26 @@
         overflow: hidden;
         white-space: nowrap;
         pointer-events: none;
+      }
+
+      /* 影響力の人数(顔の札と同じ色)。名前の横に出す。 */
+      .nl-tl-influence {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 4px;
+        border-radius: 3px;
+        background: #3c4450;
+        color: #f4f6f8;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1.5;
+        vertical-align: 1px;
+      }
+
+      .nl-tl-influence.is-gold {
+        background: #8a6410;
+        color: #fff8e6;
+        font-weight: 700;
       }
 
       .nl-influence-tag.is-quiet {
@@ -2511,6 +2531,24 @@
 
       /* 0.1.2216: 更新した直後だけ出す「この版で変わったこと」。
          視聴ページへの埋め込みでは出さない（横の欄・ツールバーでは出す）。 */
+      .nl-recording-consent {
+        margin: 0 0 8px;
+        padding: 12px;
+        border: 2px solid #ff8fb1;
+        border-radius: 12px;
+        background: #fff;
+        color: #2b2b38;
+        font-size: 13px;
+        line-height: 1.7;
+
+        &[hidden] { display: none; }
+        h2 { margin: 0 0 4px; font-size: 15px; color: #d6336c; }
+        p { margin: 0 0 6px; }
+        div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        button { padding: 8px 18px; border: 0; border-radius: 999px; background: #d6336c; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        a { color: #0b6aa8; }
+      }
+
       .nl-whats-new-notice {
         display: flex;
         flex-wrap: wrap;
@@ -3598,14 +3636,24 @@
         overflow: hidden;
         display: -webkit-box;
         -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
         text-overflow: ellipsis;
         hyphens: auto;
         word-break: break-word;
       }
 
+      /* 件数の内訳は途中で切らず折り返す(来場の件数が「興味…」で隠れていた) */
+      .nl-live-stat-sub--breakdown {
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+
       .nl-live-stat-sub--ingest {
+        /* 秒が増えて折り返しが変わっても下の行が動かないように2行ぶん取る */
+        min-height: 2.5em;
+        white-space: normal;
         color: var(--nl-accent, #0a74b4);
         font-weight: 700;
       }
@@ -5051,6 +5099,7 @@
         border-radius: 5px;
         object-fit: contain;
         flex: 0 0 auto;
+        vertical-align: middle;
         background: color-mix(in srgb, var(--nl-bg-soft) 70%, #fff 30%);
       }
       .nl-gift-ledger-row__thumb--empty {
@@ -5111,6 +5160,78 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         min-width: 0;
+      }
+      /* 横の欄・スマホの幅では、横に動かさずに「誰が・何を・いくら」まで読めるよう1行4列に詰める。 */
+      .nl-north-star-lane__throws-panel .nl-gift-ledger-scroll {
+        container-type: inline-size;
+      }
+      @container (width < 580px) {
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table {
+          min-width: 0;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table tr {
+          display: grid;
+          grid-template: 'time item thumb name pt' auto 'time item thumb id pt' auto / 2.6rem minmax(0, 1fr) 24px minmax(0, 1.2fr) 3.6rem;
+          column-gap: 6px;
+          align-items: center;
+          padding: 4px 2px;
+          border-bottom: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th,
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td {
+          display: block;
+          width: auto;
+          padding: 0;
+          border-bottom: 0;
+          background: none;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(2) {
+          grid-area: time;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(3) {
+          grid-area: item;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(3) {
+          display: flex;
+          min-width: 0;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-itemcell span:last-child {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(4) {
+          grid-area: thumb;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:nth-child(5) {
+          grid-area: thumb / thumb / name / name;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(5) {
+          grid-area: name;
+          align-self: end;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(6) {
+          grid-area: id;
+          align-self: start;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(7) {
+          grid-area: pt;
+          width: auto;
+          text-align: right;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):is(:nth-child(1), :nth-child(8)),
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:is(:nth-child(4), :nth-child(6)) {
+          display: none;
+        }
+      }
+      @container (width < 290px) {
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(3) {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0;
+        }
       }
       @media (width <= 359px) {
         .nl-north-star-lane__gadget--summary {
@@ -8448,26 +8569,27 @@
         line-height: 1.4;
       }
 
-      /* 0.1.12 (C): 盛り上げワード パレット。デフォルトはアイコンボタン 1 個だけで
+      /* 0.1.12 (C): 盛り上げワード パレット。デフォルトはボタン 1 個だけで
          レイアウトを変えない。押下時のみ chip ポップオーバーが上方向に開く。 */
       .nl-cheer-palette-wrapper {
         position: relative;
-        flex: 0 0 36px;
+        flex: 0 0 auto;
         display: flex;
         align-items: stretch;
       }
 
       .nl-cheer-toggle {
-        width: 36px;
         min-height: 36px;
         border: 1px solid var(--nl-border);
         border-radius: 10px;
         background: var(--nl-surface);
         color: var(--nl-text);
-        font-size: 16px;
+        font-size: 13px;
+        font-weight: 700;
         line-height: 1;
+        white-space: nowrap;
         cursor: pointer;
-        padding: 0;
+        padding: 0 10px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -8974,7 +9096,7 @@
       #postCommentBtn {
         border: none;
         border-radius: 10px;
-        background: #0f9f6f;
+        background: #047857;
         color: #fff;
         padding: 10px 16px;
         min-height: 44px;
@@ -8987,7 +9109,8 @@
       }
 
       #postCommentBtn:disabled {
-        background: #9ca3af;
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
       }
 
@@ -9028,7 +9151,8 @@
       #reloadWatchTabBtn:disabled,
       #openComeviewBtn:disabled,
       #openComeviewVoiceBtn:disabled {
-        opacity: 0.5;
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
       }
 
@@ -9568,8 +9692,9 @@
       }
 
       #captureScreenshot:disabled {
-        border-color: #cbd5e1;
-        color: #9ca3af;
+        border-color: color-mix(in srgb, var(--nl-text) 25%, var(--nl-surface));
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
       }
 
@@ -9618,8 +9743,8 @@
 
       #exportJson:disabled,
       #exportMarketingQuickBtn:disabled {
-        background: #cbd5e1;
-        color: #64748b;
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
         box-shadow: none;
       }
@@ -9649,29 +9774,6 @@
       body.nl-compact .nl-comment-compose--primary .nl-compose-quick-toolbar #reloadWatchTabBtn {
         min-height: 40px;
         padding: 8px 10px;
-      }
-
-      body.nl-tight
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #exportJson
-        .nl-compose-qbtn__emoji,
-      body.nl-compact
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #exportJson
-        .nl-compose-qbtn__emoji,
-      body.nl-tight
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #captureScreenshot
-        .nl-compose-qbtn__emoji,
-      body.nl-compact
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #captureScreenshot
-        .nl-compose-qbtn__emoji {
-        font-size: 1.35em;
       }
 
       body.nl-tight #thumbInterval,
@@ -10820,20 +10922,15 @@
          に変数化し、各プリセット（light/dark/midnight/sunset/custom）が自分の vars を
          提供することで、フレーム選択にカードの見た目が追従するようになった。 */
 
-      html.nl-skin-panel-dark #postCommentBtn {
-        background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      html.nl-skin-panel-dark #postCommentBtn:not(:disabled) {
+        background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
         box-shadow: 0 2px 10px rgb(37 99 235 / 38%);
         transition: background 0.15s ease, box-shadow 0.15s ease;
       }
 
       html.nl-skin-panel-dark #postCommentBtn:hover:not(:disabled) {
-        background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+        background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
         box-shadow: 0 3px 14px rgb(59 130 246 / 42%);
-      }
-
-      html.nl-skin-panel-dark #postCommentBtn:disabled {
-        background: rgb(51 65 85 / 88%);
-        box-shadow: none;
       }
 
       html.nl-skin-panel-dark .nl-comment-ticker__viewport {
@@ -11188,6 +11285,21 @@
         id="nlPopupPrimary"
         aria-busy="true"
       >
+      <!-- ストアの新しい版が届いたとき(updateReadyNoticeUi.js)。決まりは docs/policies/UPDATE-NOTICE.md -->
+      <aside id="updateReadyNotice" class="nl-whats-new-notice" hidden aria-label="更新のお知らせ">
+        <p class="nl-whats-new-notice__head">
+          <span class="nl-whats-new-notice__title">新しい版の用意ができました</span>
+          <span id="updateReadyVersion"></span>
+          <span id="updateReadyNote" class="nl-whats-new-notice__summary"></span>
+          <span>更新するとこの画面は一度閉じ、開いている配信ページは読み込み直します。</span>
+        </p>
+        <div class="nl-whats-new-notice__actions">
+          <button type="button" id="updateReadyApply">更新する</button>
+          <button type="button" id="updateReadyLater">あとで</button>
+        </div>
+      </aside>
+      <!-- 記録の説明と同意(recordingConsentUi.js)。まだ同意していない人と、記録するものが増えたことを知らせる人にだけ出る -->
+      <section id="recordingConsent" class="nl-recording-consent" hidden></section>
       <!--
         v0.1.2216: 新しい版に更新したあと、一度だけ「この版で変わったこと」を出す。
         v0.1.2229: 中は「版番号＋一言」だけ。版番号と「詳しく」は紹介ページのその版を新しいタブで開く。
@@ -11394,7 +11506,7 @@
         <p class="nl-extension-context-banner__body">
           <button
             type="button"
-            id="extensionContextBannerReload"
+            id="extensionContextBannerReload" title="パネルを開き直して、拡張の更新を反映します"
             class="nl-extension-context-banner__reload"
           >このパネルを再読み込み</button>
         </p>
@@ -11435,7 +11547,7 @@
         <div
           class="nl-live-stat-card nl-live-stat-card--comments nl-live-stat-card--support-visual"
           id="supportVisualLiveCard"
-          title="この数字は、このPCに記録した応援コメントの件数です（配信者ぶんも含む「記録した全件」なので、下の『公式』と同じ基準でほぼ一致します）。配信者ぶんは内訳の「うち配信者」で示します。画面に出ていない古いコメントは取り込めません。記録をオフにしていた時間やページを閉じていた間は増えません。記録OFF・非表示タブ・途中入室・サイト改修のときだけ公式と差が出ることがあります。"
+          title="この数字は、このPCに記録した応援コメントの件数です（配信者ぶんも含む「記録した全件」です。来場のお知らせのように『公式』に入らない記録がある配信では、その分だけ多くなります）。配信者ぶんは内訳の「うち配信者」で示します。画面に出ていない古いコメントは取り込めません。記録をオフにしていた時間やページを閉じていた間は増えません。記録OFF・非表示タブ・途中入室・サイト改修のときだけ公式と差が出ることがあります。"
         >
           <img
             class="nl-live-stat-icon"
@@ -12126,7 +12238,7 @@
           </p>
           <button
             type="button"
-            id="enableGiftRankingFetchBtn"
+            id="enableGiftRankingFetchBtn" title="ギフトを贈った人の順位を、この配信のページから読み取り始めます"
             class="nl-gift-ranking-prompt__btn"
           >
             ギフトランキング取得を開始（β）
@@ -12352,8 +12464,8 @@
           <div class="nl-record-sub">
             <div class="nl-record-sub__label" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span>なふだ（放送者にあなたのアイコン・名前を見せる）</span>
-              <button type="button" id="nameplateOnBtn" class="nl-mini-btn">表示する</button>
-              <button type="button" id="nameplateOffBtn" class="nl-mini-btn">隠す</button>
+              <button type="button" id="nameplateOnBtn" title="あなたのアイコンと名前を配信者に見せます（公式の設定を切り替えます）" class="nl-mini-btn">表示する</button>
+              <button type="button" id="nameplateOffBtn" title="あなたのアイコンと名前を配信者に見せないようにします（公式の設定を切り替えます）" class="nl-mini-btn">隠す</button>
               <span class="nl-record-sub__hint" id="nameplateToggleNote"></span>
             </div>
             <div class="nl-record-sub__hint">
@@ -12435,17 +12547,17 @@
             <div class="nl-calib-actions">
               <button
                 type="button"
-                id="calibrationExportJsonBtn"
+                id="calibrationExportJsonBtn" title="同時に見ている人数の見積もりに使う記録を、ファイルに保存します"
                 class="nl-calib-actions__btn"
               >較正データ JSON</button>
               <button
                 type="button"
-                id="calibrationExportCsvBtn"
+                id="calibrationExportCsvBtn" title="同時に見ている人数の見積もりに使う記録を、表計算ソフトで開ける形で保存します"
                 class="nl-calib-actions__btn"
               >較正データ CSV</button>
               <button
                 type="button"
-                id="calibrationClearBtn"
+                id="calibrationClearBtn" title="このPCに貯めた、人数の見積もり用の記録を消します"
                 class="nl-calib-actions__btn nl-calib-actions__btn--danger"
               >較正データを消去</button>
             </div>
@@ -12618,10 +12730,10 @@
                 <label class="nl-emotion-color-label" for="emotionColorPhrase">この言葉の色（このPCだけ。外には送りません）</label>
                 <input id="emotionColorPhrase" type="text" maxlength="80" autocomplete="off" />
                 <div class="nl-emotion-color-actions">
-                  <button type="button" id="emotionColorCheer" class="nl-mini-btn">赤にする</button>
-                  <button type="button" id="emotionColorPlain" class="nl-mini-btn">灰にする</button>
-                  <button type="button" id="emotionColorHarsh" class="nl-mini-btn">青にする</button>
-                  <button type="button" id="emotionColorForget" class="nl-mini-btn">判定に戻す</button>
+                  <button type="button" id="emotionColorCheer" title="上の欄に書いた言葉を、うれしい言葉として赤で色分けします" class="nl-mini-btn">赤にする</button>
+                  <button type="button" id="emotionColorPlain" title="上の欄に書いた言葉を、どちらでもない言葉として灰色にします" class="nl-mini-btn">灰にする</button>
+                  <button type="button" id="emotionColorHarsh" title="上の欄に書いた言葉を、きつい言葉として青で色分けします" class="nl-mini-btn">青にする</button>
+                  <button type="button" id="emotionColorForget" title="上の欄に書いた言葉の色分けを、自動の判定に戻します" class="nl-mini-btn">判定に戻す</button>
                 </div>
                 <ul id="emotionColorRemembered" class="nl-emotion-color-remembered"></ul>
               </div>
@@ -12701,8 +12813,8 @@
         </div>
         <div class="nl-nameplate-inline__row">
           <span class="nl-nameplate-inline__label">なふだ</span>
-          <button type="button" id="nameplateOnBtnInline" class="nl-mini-btn">表示する</button>
-          <button type="button" id="nameplateOffBtnInline" class="nl-mini-btn">隠す</button>
+          <button type="button" id="nameplateOnBtnInline" title="あなたのアイコンと名前を配信者に見せます（公式の設定を切り替えます）" class="nl-mini-btn">表示する</button>
+          <button type="button" id="nameplateOffBtnInline" title="あなたのアイコンと名前を配信者に見せないようにします（公式の設定を切り替えます）" class="nl-mini-btn">隠す</button>
           <span class="nl-nameplate-inline__note" id="nameplateToggleNoteInline"></span>
         </div>
       </div>
@@ -12758,7 +12870,7 @@
                 aria-label="盛り上げワードを挿入（8888・拍手・顔文字など）"
                 title="盛り上げワード（8888 / wwww / 拍手 / 顔文字）を挿入"
               >
-                <span aria-hidden="true">✨</span>
+                盛り上げ
               </button>
               <div
                 id="cheerPalette"
@@ -12768,7 +12880,7 @@
                 hidden
               ></div>
             </div>
-            <button type="button" id="postCommentBtn" disabled aria-busy="false">
+            <button type="button" id="postCommentBtn" title="書いたコメントを配信に送ります" disabled aria-busy="false">
               コメント送信
             </button>
             <div
@@ -12787,7 +12899,6 @@
                 aria-label="HTMLレポートを保存。メタ情報・保存コメントをまとめた検索用HTMLをダウンロードします。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">💾</span>
                   <span class="nl-compose-qbtn__word">HTML</span>
                 </span>
               </button>
@@ -12799,7 +12910,6 @@
                 aria-label="マーケHTML。マーケ分析・視聴維持率・メディアキット・コメント記録を全部1つのHTMLで保存。グラフと指標、最後まで見た人の割合、共有用の実績サマリ、コメント全文の検索とCSVがまとまっています。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">📊</span>
                   <span class="nl-compose-qbtn__word">マーケHTML</span>
                 </span>
               </button>
@@ -12811,7 +12921,6 @@
                 aria-label="画面を1枚保存。watch の表示を PNG 画像として保存します。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">📷</span>
                   <span class="nl-compose-qbtn__word">スクショ</span>
                 </span>
               </button>
@@ -12834,7 +12943,6 @@
                 aria-label="コメビュを別ウィンドウで開く。コメントのコピー・ピン留め・非表示・匿名さんへの名前付けができる専用ウィンドウです。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">💬</span>
                   <span class="nl-compose-qbtn__word">コメビュ</span>
                 </span>
               </button>
@@ -12846,7 +12954,6 @@
                 aria-pressed="false"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">🔊</span>
                   <span class="nl-compose-qbtn__word">読み上げ</span>
                 </span>
               </button>
@@ -13046,7 +13153,7 @@
                     <div class="nl-story-growth-head">
                       <button
                         type="button"
-                        id="storyGrowthCollapseBtn"
+                        id="storyGrowthCollapseBtn" title="アイコンの列を閉じたり開いたりします"
                         class="nl-story-growth-collapse-btn"
                         aria-expanded="true"
                         aria-controls="storyGrowthCollapsible"
@@ -13435,13 +13542,13 @@
           >
             <option value="">既定（システムデフォルト）</option>
           </select>
-          <button type="button" id="voiceDeviceRefresh" class="nl-voice-device-btn">
+          <button type="button" id="voiceDeviceRefresh" title="つながっているマイクの一覧を読み込み直します" class="nl-voice-device-btn">
             一覧更新
           </button>
-          <button type="button" id="voiceMicCheck" class="nl-voice-device-btn">
+          <button type="button" id="voiceMicCheck" title="選んだマイクに声が届いているか、音の大きさで確かめます" class="nl-voice-device-btn">
             入力確認
           </button>
-          <button type="button" id="voiceSrCheck" class="nl-voice-device-btn">
+          <button type="button" id="voiceSrCheck" title="話した言葉がちゃんと文字になるか試します" class="nl-voice-device-btn">
             認識テスト
           </button>
         </div>
@@ -13461,7 +13568,7 @@
           </div>
         </div>
         <div class="nl-compose-actions">
-          <button type="button" id="voiceCommentBtn" disabled aria-pressed="false">
+          <button type="button" id="voiceCommentBtn" title="押してから話すと、声をコメントの文字にします" disabled aria-pressed="false">
             音声入力
           </button>
           <label class="nl-voice-autosend">
@@ -13564,7 +13671,7 @@
               <label><input type="radio" name="speechSource" value="mic" /> 自分のマイク</label>
             </div>
             <div class="nl-speech__row">
-              <button type="button" id="speechTranscriptToggle" class="nl-mini-btn">文字にする</button>
+              <button type="button" id="speechTranscriptToggle" title="配信の音か自分のマイクの声を文字に書き起こします。もう一度押すと止まります" class="nl-mini-btn">文字にする</button>
               <span id="speechTranscriptStatus" class="nl-speech__note" aria-live="polite"></span>
             </div>
             <ol id="speechTranscriptList" class="nl-speech__list"></ol>
@@ -13732,12 +13839,12 @@
                 </label>
               </div>
               <div class="nl-frame-custom-actions">
-                <button type="button" id="saveCustomFrame">カスタムを保存</button>
-                <button type="button" id="resetCustomFrame">色を初期化</button>
+                <button type="button" id="saveCustomFrame" title="選んだ3つの色を、自分の配色として残します">カスタムを保存</button>
+                <button type="button" id="resetCustomFrame" title="3つの色を最初の色に戻します">色を初期化</button>
               </div>
               <div class="nl-frame-share-inline">
-                <button type="button" id="copyFrameCode">配色コードをコピー</button>
-                <button type="button" id="toggleFrameCodeInput">コードを入力</button>
+                <button type="button" id="copyFrameCode" title="今の配色を文字にしてコピーします。ほかの人に渡すと同じ色にできます">配色コードをコピー</button>
+                <button type="button" id="toggleFrameCodeInput" title="ほかの人からもらった配色の文字を貼る欄を開きます">コードを入力</button>
               </div>
               <div class="nl-frame-share" id="frameShareBox" hidden>
                 <textarea
@@ -13747,7 +13854,7 @@
                   aria-label="配色の共有コード"
                 ></textarea>
                 <div class="nl-frame-share-actions">
-                  <button type="button" id="applyFrameCode">適用</button>
+                  <button type="button" id="applyFrameCode" title="貼った配色の文字を読み込んで、色を変えます">適用</button>
                 </div>
               </div>
               <p id="frameShareStatus"></p>

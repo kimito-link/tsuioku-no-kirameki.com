@@ -132,7 +132,7 @@ describe('iPhone 内蔵の声の読み上げ(live-view-native-voice.js)', () => 
 
   it('ボタンの文字: アプリの中は PC の VOICEVOX の案内を出さない', () => {
     const v = createNativeSpeechVoice({ cap: fakeCap().cap, Audio: FakeAudio });
-    expect(phoneVoiceLabel(v).aria).toContain('iPhone の声');
+    expect(phoneVoiceLabel(v).aria).toContain('この端末の声');
     expect(phoneVoiceLabel(v).aria).not.toContain('VOICEVOX');
   });
 

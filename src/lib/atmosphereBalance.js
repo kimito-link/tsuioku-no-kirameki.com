@@ -21,6 +21,7 @@ import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isPaidRecordKind } from './commentRecordBreakdown.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { vposToElapsedSinceBeginMs } from './vposBase.js';
+import { safeSlice } from './htmlText.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
 export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask', 'harsh']);
@@ -210,7 +211,7 @@ function nicoPostedNo(row) {
  * @param {unknown} row
  * @returns {number | null}
  */
-function writtenAtMs(row) {
+export function writtenAtMs(row) {
   if (row == null || typeof row !== 'object') return null;
   const o = /** @type {any} */ (row);
   for (const key of ['ytPostedAt', 'postedAtMs']) {
@@ -219,6 +220,19 @@ function writtenAtMs(row) {
     if (ms >= YEAR_2000_MS) return ms;
   }
   return null;
+}
+
+/**
+ * 記録のいちばん早い時刻(配信の始まりの目安)。書かれた時刻、無ければ受け取った時刻。分からなければ 0。
+ * @param {readonly unknown[]} rows
+ */
+export function startedAtOfComments(rows) {
+  let min = 0;
+  for (const row of rows) {
+    const at = writtenAtMs(row) || toEpochMs(/** @type {any} */ (row)?.capturedAt);
+    if (at && (!min || at < min)) min = at;
+  }
+  return min;
 }
 
 /**
@@ -1291,13 +1305,43 @@ export function atmosphereSummaryLine(bal) {
 }
 
 /**
+ * 答えの集計を1行の文にする(「1番 12人／2番 8人」)。集計そのものは commentTopics.js(正本)が作る。
+ * @param {ReadonlyArray<{ label: string, people: number }> | null | undefined} answers
+ * @returns {string}
+ */
+export function formatAnswerTally(answers) {
+  if (!Array.isArray(answers) || answers.length < 2) return '';
+  return answers.map((a) => `${/^[1-9]$/.test(a.label) ? `${a.label}番` : a.label} ${Number(a.people) || 0}人`).join('／');
+}
+
+/**
  * 場の空気といまの話題を「口コミのような一言」にまとめる純関数(ライブ・動画共通・外部 AI なし)。
  * コメント本文そのものは出さず、抽出済みの話題語(2〜3語)と空気ラベルだけを使う。
+ * 弾幕(3人以上が同じ一文を送ったもの)だけは一文を出す。会場の画面の中だけで使う(レポートには入らない)。
  * @param {AtmosphereBalance | null | undefined} bal
- * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }> } | null | undefined} [topics]
+ * 答えの集計(直近で「1」「2」などを送った人数)と直近の質問も出す。
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }>, danmaku?: ReadonlyArray<{ text?: string, people?: number }>, answers?: ReadonlyArray<{ label: string, people: number }>, questions?: ReadonlyArray<{ text?: string, people?: number }> } | null | undefined} [topics]
  * @returns {string}
  */
 export function formatAtmosphereVoiceLine(bal, topics) {
+  const line = atmosphereVoiceTopicLine(bal, topics);
+  if (!bal || bal.total <= 0) return line;
+  const tally = formatAnswerTally(topics && Array.isArray(topics.answers) ? topics.answers : null);
+  const d = topics && Array.isArray(topics.danmaku) ? topics.danmaku[0] : null;
+  const dText = str(d?.text).trim();
+  const q = topics && Array.isArray(topics.questions) ? topics.questions[0] : null;
+  const qText = str(q?.text).trim();
+  // 会場の1行は狭いので、2人以上が聞いている質問だけ(1人の質問は POP の箱に出る)
+  const ask = qText && Number(q?.people) >= 2 ? `質問「${qText.length > 20 ? `${safeSlice(qText, 19)}…` : qText}」${q?.people}人・` : '';
+  // 集計と質問は「いま」拾うものなので先頭に置く(会場の1行は狭いと後ろが切れる)
+  return `${tally ? `答え ${tally}・` : ''}${ask}${line}${dText ? `・弾幕「${dText}」${Number(d?.people) || 0}人` : ''}`;
+}
+
+/**
+ * @param {AtmosphereBalance | null | undefined} bal
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }> } | null | undefined} [topics]
+ */
+function atmosphereVoiceTopicLine(bal, topics) {
   if (!bal || !(bal.total > 0)) return 'まだコメントなし';
   const mood = str(bal.moodLabel || '落ち着いている');
   const spread = str(bal.spreadLabel || '落ち着いた空気');
@@ -1311,6 +1355,6 @@ export function formatAtmosphereVoiceLine(bal, topics) {
     if (spread === '応援の空気') return `${words}に応援が集まっています — ${mood}`;
     return `${words}が話題 — ${mood}・${spread}`;
   }
-  if (bal.total >= 4) return `${spread} — ${mood}`;
+  if (bal.total >= 4) return spread === mood ? spread : `${spread} — ${mood}`;
   return `${mood} — コメントが増えると話題が見えてきます`;
 }

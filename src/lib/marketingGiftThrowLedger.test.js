@@ -96,13 +96,13 @@ describe('buildMarketingGiftThrowLedger', () => {
     });
     expect(ledger.rows).toHaveLength(1);
     expect(ledger.rows[0].itemName).toBe('花');
-    expect(ledger.rows[0].source).toMatch(/sub-app/);
+    expect(ledger.rows[0].source).toBe('公式履歴');
   });
 
   it('データなしは空行と案内ノート', () => {
     const ledger = buildMarketingGiftThrowLedger({});
     expect(ledger.rows).toHaveLength(0);
-    expect(ledger.sourceNotes[0]).toMatch(/未取得/);
+    expect(ledger.sourceNotes[0]).toContain('ギフトの履歴がありません');
   });
 
   it('koken 公式履歴があるとき NDGR 重複行は台帳に載せない', () => {
@@ -131,8 +131,8 @@ describe('buildMarketingGiftThrowLedger', () => {
       ]
     });
     expect(ledger.rows).toHaveLength(1);
-    expect(ledger.rows[0].source).toMatch(/koken/);
-    expect(ledger.sourceNotes.some((n) => n.includes('省略'))).toBe(true);
+    expect(ledger.rows[0].source).toBe('公式履歴（一括）');
+    expect(ledger.sourceNotes.some((n) => n.includes('表には出していません'))).toBe(true);
   });
 
   it('maxRows で打ち切る', () => {

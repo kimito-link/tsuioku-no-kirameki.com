@@ -1,3 +1,4 @@
+import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
 import { moderationCommandOf } from '../../src/lib/moderationActions.js';
 import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -60,7 +61,7 @@ import {
 } from './ytIdbStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytMergeChatDeletedHint } from '../../src/lib/youtube/ytChatDeleted.js';
-import { pickSwitchLeakPks } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
+import { runSwitchLeakCleanupJob } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
 import { pickYtCrossVideoDuplicates } from '../../src/lib/youtube/ytCrossVideoDuplicates.js';
 // ニコ生版の background にある、会場とコメビュの受け口(VOICEVOX 中継・読み手の取り合い・窓を開く)の写し
 import './background-nico-relay.js';
@@ -82,6 +83,7 @@ globalThis.__nlsMcpDiagServices = {
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
@@ -219,6 +221,10 @@ function publishVideoWatchCard(parts) {
   lastVideoCardSig = sig;
   void (async () => {
     try {
+      if (await isRecordingConsentPending()) {
+        lastVideoCardSig = ''; // 同意のあとすぐ書けるようにする
+        return;
+      }
       const bag = await chrome.storage.local.get([STORAGE_KEYS.STREAM_SUMMARIES, KEY_YT_CHANNEL_COMMENTERS]);
       const recorded = summarizeChannelRecordedLives(bag?.[STORAGE_KEYS.STREAM_SUMMARIES], parts.channelId || '', parts.handle || '');
       const livePeople = peopleInChannelCommenterIndex(bag?.[KEY_YT_CHANNEL_COMMENTERS], parts.channelId || '');
@@ -995,7 +1001,7 @@ async function relayToChatFrame(videoId, payload) {
       if (typeof t.id !== 'number') continue;
       try {
         const res = await chrome.tabs.sendMessage(t.id, { ...payload, type: plat.sendType }, { frameId: 0 });
-        if (res && res.ok) return res;
+        if (chatSendWasPressed(res)) return res; // 押したあとに別のタブで送り直すと二重に流れる
         if (res) lastTw = res;
       } catch {
         // そのタブに入口がまだ無い(読み込み中)
@@ -1021,7 +1027,7 @@ async function relayToChatFrame(videoId, payload) {
     if (typeof t.id !== 'number') continue;
     try {
       const res = await chrome.tabs.sendMessage(t.id, payload);
-      if (res && res.ok) return res;
+      if (chatSendWasPressed(res)) return res;
       if (res) last = res;
     } catch {
       // そのタブにチャット欄が無い
@@ -1199,19 +1205,18 @@ const SWITCH_LEAK_CLEANUPS = [{ key: 'yt_cleanup_switch_leak_GRvNsGECdtc', targe
 async function runSwitchLeakCleanups() {
   for (const job of SWITCH_LEAK_CLEANUPS) {
     try {
-      const done = await chrome.storage.local.get(job.key);
-      if (done && done[job.key]) continue;
-      const target = await getYtStreamCommentsByVideoId(job.target);
-      const prev = await getYtStreamCommentsByVideoId(job.prev);
-      if (!target.length || !prev.length) continue; // 記録が無い PC では何もしない(印も付けない)
-      const pks = pickSwitchLeakPks(target, prev);
-      const total = pks.length ? await deleteYtCommentsByPks(job.target, pks) : target.length;
-      const summaries = await ensureSummaryMem();
-      if (summaries[job.target]) {
-        summaries[job.target] = { ...summaries[job.target], itemCount: total };
-        await publishOneSummary(job.target, summaries[job.target]);
-      }
-      await chrome.storage.local.set({ [job.key]: { at: Date.now(), removed: pks.length, total } });
+      await runSwitchLeakCleanupJob(job, {
+        get: (k) => chrome.storage.local.get(k),
+        set: (o) => chrome.storage.local.set(o),
+        readComments: getYtStreamCommentsByVideoId,
+        deleteByPks: deleteYtCommentsByPks,
+        onTotal: async (vid, total) => {
+          const summaries = await ensureSummaryMem();
+          if (!summaries[vid]) return;
+          summaries[vid] = { ...summaries[vid], itemCount: total };
+          await publishOneSummary(vid, summaries[vid]);
+        },
+      });
     } catch {
       // 失敗したら印を付けず、次に起きたときにもう一度
     }
@@ -1280,6 +1285,7 @@ async function resolveHandleIcons(handles) {
   if (handleIconsBusy || !handles.length) return;
   handleIconsBusy = true;
   try {
+    if (await isRecordingConsentPending()) return;
     const bag = await chrome.storage.local.get(KEY_HANDLE_ICONS);
     const map = (bag && bag[KEY_HANDLE_ICONS]) || {};
     let changed = false;
@@ -2136,7 +2142,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const enrichedIncoming = [];
       for (const rawItem of incoming) {
         if (!rawItem || !rawItem.id) continue;
-        const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now());
+        const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now(), {
+          remember: rawItem.skipVoice !== true,
+        });
 
         enrichedIncoming.push({
           ...rawItem,

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   hasBroadcasterKey,
   listPastSameBroadcasterLiveIds,
+  readEarlierBroadcasts,
   normalizeBroadcasterPageUrl,
   pickLivesForBroadcaster,
   PAST_SAME_BROADCASTER_SCAN_LIMIT
@@ -56,6 +57,16 @@ describe('listPastSameBroadcasterLiveIds', () => {
       listSummaryForLive: d.listSummaryForLive
     });
     expect(out.sameLiveIds).toEqual(['lv13', 'lv12', 'lv11']);
+  });
+
+  it('他の人の配信を 40 本より多く見た後でも、配信者で絞って見つける', async () => {
+    const many = [...Array.from({ length: 60 }, (_, i) => `lv${100 - i}`), 'lv1'];
+    const listLiveIds = async (/** @type {any} */ _db, /** @type {any} */ opts) => many
+      .filter((id) => id !== opts.excludeLiveId && (!opts.acceptRow || opts.acceptRow(rowsOf(id)[0]))).slice(0, opts.limit);
+    const out = await listPastSameBroadcasterLiveIds(/** @type {any} */ ({}), {
+      broadcasterUserId: '111', currentLiveId: 'lv200', limit: 4, listLiveIds, listSummaryForLive: deps().listSummaryForLive,
+    });
+    expect(out.sameLiveIds).toEqual(['lv1']);
   });
 
   it('配信者が分からないときは何も読まず空(他の人の配信を過去として使わない)', async () => {
@@ -148,5 +159,16 @@ describe('配線: HTML レポートとマーケ出力が同じ選び方を使う
     const src = read(rel);
     expect(src).toContain('listPastSameBroadcasterLiveIds(sumDb, {');
     expect(src).toContain('broadcasterPageUrl: snapshot?.broadcasterPageUrl');
+  });
+});
+
+describe('readEarlierBroadcasts', () => {
+  /** @type {Record<string, { capturedAt: number }[]>} */
+  const store = { lv9: [{ capturedAt: Date.UTC(2026, 11, 11) }], lv8: [], lv7: [{ capturedAt: Date.UTC(2026, 11, 9) }], lv6: [{ capturedAt: Date.UTC(2026, 11, 8) }], lv5: [{ capturedAt: Date.UTC(2026, 11, 7) }] };
+  it('今の配信より後の配信と、コメントの無い記録を飛ばして、前の配信を limit 本まで読む', async () => {
+    const out = await readEarlierBroadcasts(Object.keys(store).sort().reverse(), {
+      beforeAtMs: Date.UTC(2026, 11, 10), limit: 2, readComments: async (id) => store[id],
+    });
+    expect(out.map((b) => b.liveId)).toEqual(['lv7', 'lv6']);
   });
 });

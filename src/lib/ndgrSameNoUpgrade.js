@@ -80,6 +80,41 @@ export function foldNdgrUpgradeRows(rows) {
 }
 
 /**
+ * 記録の一部(新しく増えたチャンクだけ)から人ごとの件数を数えるための行。印付きの行は、画面の行が同じ部分に
+ * あれば畳み、無ければ捨てる(画面の行は別のチャンクにあり、そちらで1件と数えている)。
+ * 画面の行に人の ID か本文が無かった番号は誰の件数にも入っていないので、控えておき、あとの印付きの行を1件として残す。
+ * @template T
+ * @param {T[]} rows
+ * @param {Set<string>} [nosWithoutUser] 前の部分までに見た、人の ID か本文の無い画面の行の番号(ここで書き換える)
+ * @returns {T[]}
+ */
+export function countableRowsOfPart(rows, nosWithoutUser = new Set()) {
+  const list = Array.isArray(rows) ? rows : [];
+  const bases = new Set(list.filter((r) => !isUpgradeRow(r)).map(officialNoOf).filter(Boolean));
+  const out = foldNdgrUpgradeRows(list.filter((r) => {
+    const no = officialNoOf(r);
+    return !isUpgradeRow(r) || bases.has(no) || nosWithoutUser.delete(no);
+  })).rows;
+  for (const r of out) {
+    const no = officialNoOf(r);
+    const { userId, text } = /** @type {any} */ (r);
+    if (no && !(String(userId ?? '').trim() && String(text ?? '').trim())) nosWithoutUser.add(no);
+  }
+  return out;
+}
+
+/**
+ * 行の中で一番後ろの公式番号(番号の無いサービスは 0)。
+ * @param {ReadonlyArray<unknown>} rows
+ * @returns {number}
+ */
+export function lastOfficialNoOf(rows) {
+  let max = 0;
+  for (const r of rows) max = Math.max(max, Number(officialNoOf(r)) || 0);
+  return max;
+}
+
+/**
  * 新しい行を配列の後ろへ足す。印付きの通信の行は、配列に同じ番号の画面の行があればその場で通信の版に直し
  * (印は付けない)、無ければ印付きのまま足す。同じ番号の通信の行が既にあれば足さない。
  * @param {unknown} current

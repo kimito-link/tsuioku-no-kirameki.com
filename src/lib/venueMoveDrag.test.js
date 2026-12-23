@@ -26,8 +26,8 @@ describe('会場を上の持ち手で動かす', () => {
 /** @vitest-environment happy-dom */
 describe('動かし始める場所', () => {
   it('持ち手からは始められる。顔・リンク・ボタンからは始めない', () => {
-    document.body.innerHTML = '<div class="nlsb-toprow"><button class="nlsb-move-grip">⋮⋮</button><div class="nlsb-title">会場参加者</div><div class="nlsb-topbar"><div class="nlsb-topbar-list"><div class="nlsb-topbar-cell"><a href="#">名前</a></div></div></div></div>';
-    const row = document.querySelector('.nlsb-toprow');
+    document.body.innerHTML = '<div class="nlsb-bar"><button class="nlsb-move-grip">⋮⋮</button><div class="nlsb-title">会場参加者</div><div class="nlsb-topbar"><div class="nlsb-topbar-list"><div class="nlsb-topbar-cell"><a href="#">名前</a></div></div></div></div>';
+    const row = document.querySelector('.nlsb-bar');
     expect(isVenueMoveStart(document.querySelector('.nlsb-move-grip'), row)).toBe(true);
     expect(isVenueMoveStart(document.querySelector('.nlsb-title'), row)).toBe(true);
     expect(isVenueMoveStart(document.querySelector('.nlsb-topbar-cell a'), row)).toBe(false);

@@ -13,6 +13,7 @@
  * @module venuePickupRing
  */
 
+import { isBackfilledComment } from './commentBeforeOpen.js';
 import { toEpochMs } from './timeAuthority.js'; // 時点の解釈は正本(timeAuthority)へ委譲する
 
 /** リングに残す最大件数(枠が選ぶ候補=直近の窓なので少なくてよい)。 */
@@ -23,6 +24,26 @@ export const PICKUP_RING_MAX_AGE_MS = 120_000;
 /**
  * @typedef {{ userId: string, name: string, text: string, capturedAt: number, kind: string, speaker?: any }} PickupRow
  */
+
+/**
+ * 枠が空のときに出す「記録に残っている一番新しいコメント」の行。
+ *   過去ログの取り込みは番号の古い行を末尾に足すので、番号があれば番号で比べる。
+ *   録画や取り込みの過去分(skipVoice)は PICK UP に出さない決まりなので選ばない。
+ * @param {ReadonlyArray<any>|null|undefined} rows
+ * @returns {any|null}
+ */
+export function latestPickupRow(rows) {
+  /** @type {any} */
+  let best = null;
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || isBackfilledComment(r) || !String(r.text ?? '').trim()) continue;
+    const no = Number(r.commentNo ?? r.no);
+    const bestNo = Number(best?.commentNo ?? best?.no);
+    if (best && no > 0 && bestNo > 0 && no < bestNo) continue;
+    best = r;
+  }
+  return best;
+}
 
 /**
  * 新着の発言をリングへ足した【新しい配列】を返す(入力は破壊しない)。

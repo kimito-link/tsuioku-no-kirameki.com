@@ -24,7 +24,7 @@
  * @module commentTailBuffer
  */
 
-import { buildDedupeKey, isOfficialCommentNo, isServerCommentRow, NDGR_UPGRADE_KEY_SUFFIX } from './commentRecord.js';
+import { buildDedupeKey, isOfficialCommentNo, isServerCommentRow, isUnnumberedDomRow, NDGR_UPGRADE_KEY_SUFFIX } from './commentRecord.js';
 import { countRecordRows, mergeNdgrUpgradesIntoRows, settleFoldedTail } from './ndgrSameNoUpgrade.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 
@@ -96,13 +96,15 @@ export function tailStorageKey(liveId) {
  * null（cheap dedupe 対象外。最終 dedupe は畳み込み時の mergeNewComments+loneDedupe が担う）。
  *
  * @param {string} liveId
- * @param {{ commentNo?: string, text?: string }} row
+ * @param {{ commentNo?: string, text?: string, arrivalCapture?: 'ndgr'|'dom' }} row
  * @returns {string|null}
  */
 export function commentNoDedupeKey(liveId, row) {
   const no = String(row?.commentNo ?? '').trim();
-  if (!no) return null;
   const lid = String(liveId || '').trim().toLowerCase();
+  // 画面から読んだ来場のお知らせは時刻に頼らず文で見分けるので、番号が無くてもここで弾ける(約1.5秒ごとの読み直し)。
+  if (isUnnumberedDomRow(row)) return buildDedupeKey(lid, { text: row?.text || '', arrivalCapture: 'dom' });
+  if (!no) return null;
   return buildDedupeKey(lid, { commentNo: no, text: row?.text || '' });
 }
 
@@ -288,7 +290,7 @@ export function settleTailAfterMainWrite(liveId, args) {
   const knownKeys = args?.knownKeys instanceof Set ? args.knownKeys : new Set();
   for (const k of collectCommentNoKeys(liveId, args?.writtenRows)) knownKeys.add(k);
   const mainCount = Math.max(0, Math.floor(Number(args?.mainCount) || 0));
-  return { tail: nextTail, knownKeys, recordedCount: mainCount + countRecordRows(nextTail) };
+  return { tail: nextTail, knownKeys, recordedCount: mainCount + countTailRecordRows(nextTail) };
 }
 
 /**
@@ -332,6 +334,18 @@ export function countCommentNoLessRows(rows) {
     if (!String(r?.commentNo ?? '').trim()) n += 1;
   }
   return n;
+}
+
+/**
+ * テールの行のうち「記録」に足してよい件数。番号の無い行(来場のお知らせ等)は、もう保存済みの行がもう一度
+ * 届いただけかを畳み込みまで見分けられない。先に足すと、読み直しのたびに記録が保存した数より多くなり、
+ * 減らさない決まりで多いまま残った(2026-12-23 実ページ: 保存 39 件で記録 46 件)。畳み込みのあとで数える。
+ * @param {unknown} rows
+ * @returns {number}
+ */
+export function countTailRecordRows(rows) {
+  if (!Array.isArray(rows)) return 0;
+  return countRecordRows(rows.filter((r) => String(r?.commentNo ?? '').trim()));
 }
 
 /**

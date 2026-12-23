@@ -77,6 +77,8 @@ export function createPhoneVoiceSender(deps) {
   const now = deps.now || (() => Date.now());
   /** @type {Set<string>|null} */
   let seen = null;
+  /** @type {import('./commentBeforeOpen.js').OpenState|null} */
+  let open = null;
   let liveId = '';
   let busy = false;
   /** @type {{ no: string, userId: string, name: string, text: string }[]} */
@@ -94,7 +96,8 @@ export function createPhoneVoiceSender(deps) {
   const counts = { ticks: 0, picked: 0, overflow: 0, noNumber: 0, failed: 0, sent: 0, since: now() };
 
   /**
-   * @param {{ wanted: boolean, liveId?: string, rows?: unknown[] }} a
+   * @param {{ wanted: boolean, liveId?: string, rows?: unknown[], rowsLiveId?: string }} a
+   *   rowsLiveId = rows を作ったコメント鏡の配信(commentTimelineMirror.liveId)。liveId(送った配信)より先に見る。
    * @returns {Promise<number>} 送れた件数
    */
   async function tick(a) {
@@ -106,7 +109,9 @@ export function createPhoneVoiceSender(deps) {
       return 0;
     }
     counts.ticks += 1;
-    const lv = String(a.liveId || '');
+    // 2026-12-23: 配信の切り替わりはコメント鏡の配信で見る。送った配信の印(北極星などの鏡)とコメント鏡は
+    //   別々に更新されるので、印だけで見ると、新しい配信のコメントを前の配信の続きとして最大8件読んでいた。
+    const lv = String(a.rowsLiveId || a.liveId || '').trim().toLowerCase();
     if (lv !== liveId) {
       liveId = lv;
       seen = null;
@@ -114,8 +119,10 @@ export function createPhoneVoiceSender(deps) {
     }
     // 合成中でも新着は列に足す(以前は合成中の回を丸ごと飛ばし、次の回で新しい5件だけ読んでいた)。
     // 溢れはこの下で数えてから捨てる(pickNewVoiceRows の中で黙って切らない)。
-    const r = pickNewVoiceRows({ rows: Array.isArray(a.rows) ? a.rows : [], seen, max: 1000 });
-    seen = r.seen;
+    const r = pickNewVoiceRows({ rows: Array.isArray(a.rows) ? a.rows : [], seen, open, now: now(), max: 1000 });
+    // 2026-12-23: 覚えるだけの回は、番号付きのコメントが届いた回にする(切り替え直後の空の鏡で済ませると、
+    //   次の回に届いた過去のコメントを新着として読んでいた)。
+    if (seen || r.seen.size) ({ seen, open } = r);
     counts.picked += r.picks.length;
     counts.noNumber = countRowsWithoutNumber(a.rows);
     const merged = pending.concat(r.picks);

@@ -190,8 +190,8 @@ import { upgradeAnonymousAvatarImage } from '../lib/avatarPartsComposer.js';
 // 応援者ランキングを本物の人物タイル(サムネ・ID・名前・リンク)で出すための部品(§3.5)。
 import { buildPersonTileEl } from '../lib/personTileDom.js';
 import { supporterRowToPersonTile } from '../lib/supporterRowToPersonTile.js';
+import { paintSupporterRankingWithInfluence } from './statusSupporterInfluence.js';
 // 応援者ランキングの行リスト(本物タイル・status と純Web で共有=似せて自作しない)。
-import { buildSupporterRankingRows } from '../lib/supporterRankingDom.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { storyUserLaneMetaLines } from '../lib/storyUserLaneMeta.js';
@@ -3361,7 +3361,7 @@ function buildSupporterExpander(live, reportPreview) {
   if (rows && rows.length) {
     // 行描画は純DOMビルダー buildSupporterRankingRows(src/lib)に抽出済み(挙動同値・テストで固定)。
     //   純Web(app/live-view)も同じ io(本物 supporterRowToPersonTile→buildPersonTileEl)で再利用=似せて自作しない。
-    body.appendChild(buildSupporterRankingRows(rows, _supporterRankingDomIo));
+    paintSupporterRankingWithInfluence(body, rows, lv, _supporterRankingDomIo);
   } else {
     const hint = document.createElement('div');
     hint.textContent = 'この配信を拡張ポップアップで開くと、応援者ランキングがここに出ます。';
@@ -3805,7 +3805,7 @@ async function uploadStatusSnapshot() {
     _phoneViewingUntilMs = ack.viewingUntilMs;
     _publishGzipOk = ack.gzipOk;
     _phoneVoiceTarget = { creds, ingestUrl };
-    void _phoneVoice.tick({ wanted: ack.voiceWanted, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows });
+    void _phoneVoice.tick({ wanted: ack.voiceWanted, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows, rowsLiveId: jsonBlob.commentTimelineMirror?.liveId });
     _liveEvents.onAck(ack);
     recordLiveviewPublishOutcome({ ok: true, httpStatus: res.status, at: Date.now() });
     persistLiveviewPublishOutcome({ ok: true, httpStatus: res.status, liveId: sentLiveId });

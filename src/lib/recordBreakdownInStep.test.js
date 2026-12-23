@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   createRecordBreakdownInStepState,
+  recordAheadOfOfficialNote,
   resolveRecordBreakdownInStep
 } from './recordBreakdownInStep.js';
 import { formatCommentRecordBreakdownLine, summarizeCommentRecordBreakdown } from './commentRecordBreakdown.js';
@@ -337,5 +338,18 @@ describe('うしろに足された行だけ数える(2026-12-05・大きな記�
     const b = resolveRecordBreakdownInStep(st, 'lv1', 3, { rows: kinds });
     expect(b).toMatchObject({ total: 3, normal: 1, paid: 1, event: 1 });
     expect(formatCommentRecordBreakdownLine(/** @type {any} */ (b))).toBe('内訳: 通常 1 / Bits 1 / レイド 1');
+  });
+
+  it('記録が公式より多いとき、来場のお知らせが入っていればその件数を言う(別の配信の件数は使わない)', () => {
+    const st = createRecordBreakdownInStepState();
+    const rows = [
+      { commentNo: '1', text: 'こんにちは' },
+      { commentNo: '2', text: '「ゲーム」が好きな1人が来場しました', isSystem: true }
+    ];
+    const b = resolveRecordBreakdownInStep(st, 'lv1', 2, { rows });
+    expect(b?.interestArrival).toBe(1);
+    expect(recordAheadOfOfficialNote(st, 'lv1')).toBe('記録は来場 1 件込み');
+    expect(recordAheadOfOfficialNote(st, 'lv2')).toContain('公式表示の更新待ち');
+    expect(recordAheadOfOfficialNote(createRecordBreakdownInStepState(), 'lv1')).toContain('公式表示の更新待ち');
   });
 });

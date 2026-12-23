@@ -34,6 +34,8 @@ const K = {
   gemini: env.GEMINI_API_KEY, cf: env.CF_WORKERS_AI_TOKEN || env.CLOUDFLARE_API_TOKEN,
   cfAcc: env.CLOUDFLARE_ACCOUNT_ID, sambanova: env.SAMBANOVA_API_KEY, mistral: env.MISTRAL_API_KEY,
   sakura: env.SAKURA_AI_ENGINE_TOKEN,
+  // 2026-12-22 追加（--models で名指しして試す口だけ。カタログ探索はしない）: OpenCode Zen の *-free と Kilo の :free（鍵なし）。
+  zen: env.OPENCODE_ZEN_API_KEY || env.OPENCODE_API_KEY, kilo: env.KILO_API_KEY || '',
 };
 const redact = (s) => { let t = String(s); for (const v of Object.values(K)) if (v && v.length > 6) t = t.split(v).join('***'); return t; };
 
@@ -57,14 +59,27 @@ async function j(url, init = {}) {
   return { status: r.status, body };
 }
 
+// カタログ用: 200 以外は「どの社が・何と言って」失敗したかを例外にする（2026-12-22）。
+//  以前は j() の結果から .body.data || [] を取るだけで、401/403/429 でも空の一覧＝「新顔0」に見え、
+//  失敗の記録 notes も空のまま「カタログ取得失敗: {}」と出ていた（どの社が落ちたか分からない）。
+async function jOk(url, init = {}) {
+  const r = await j(url, init);
+  if (r.status !== 200) {
+    const b = r.body || {};
+    const msg = b.error?.message || b.errors?.[0]?.message || b.message || b.detail || b.raw || JSON.stringify(b).slice(0, 200);
+    throw new Error(`HTTP ${r.status} ${String(msg).slice(0, 200)}`);
+  }
+  return r;
+}
+
 // ── カタログ（新顔の発見） ──
 async function catalog() {
   const out = { groq: [], gemini: [], nvidia: [], openrouter: [], cloudflare: [], sambanova: [], mistral: [] };
   const notes = {};
-  const safe = async (name, fn) => { try { out[name] = await fn(); } catch (e) { notes[name] = redact(e.message || e); } };
+  const safe = async (name, fn) => { try { out[name] = await fn(); } catch (e) { notes[name] = redact(e?.message || String(e)); } };
   await Promise.all([
-    safe('groq', async () => K.groq ? ((await j('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + K.groq } })).body.data || []).map((m) => m.id) : []),
-    safe('gemini', async () => K.gemini ? ((await j(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${K.gemini}`)).body.models || [])
+    safe('groq', async () => K.groq ? ((await jOk('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + K.groq } })).body.data || []).map((m) => m.id) : []),
+    safe('gemini', async () => K.gemini ? ((await jOk(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${K.gemini}`)).body.models || [])
       .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map((m) => String(m.name).replace(/^models\//, '')).filter((id) => /^gemini-([3-9]|\d\d)/.test(id)) : []),
     // NIM の /v1/models は「呼べる一覧」ではない（council-lineup.mjs の注記）。新しい系統だけ明示で試す。
@@ -75,20 +90,20 @@ async function catalog() {
       'minimaxai/minimax-m3.1-flash', 'poolside/laguna-xs-2.1',
       'nvidia/nemotron-3.5-bolt-e4b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'moonshotai/kimi-k3.1-pro']),
     // OpenRouter は :free だけを信頼する（pricing=0 表示は課金された実例あり）。
-    safe('openrouter', async () => ((await j('https://openrouter.ai/api/v1/models')).body.data || []).map((m) => m.id).filter((id) => /:free$/.test(id))),
+    safe('openrouter', async () => ((await jOk('https://openrouter.ai/api/v1/models')).body.data || []).map((m) => m.id).filter((id) => /:free$/.test(id))),
     safe('cloudflare', async () => {
       if (!K.cf || !K.cfAcc) return [];
       const all = [];
       for (let p = 1; p <= 10; p++) {
-        const r = await j(`https://api.cloudflare.com/client/v4/accounts/${K.cfAcc}/ai/models/search?per_page=100&page=${p}`, { headers: { Authorization: 'Bearer ' + K.cf } });
+        const r = await jOk(`https://api.cloudflare.com/client/v4/accounts/${K.cfAcc}/ai/models/search?per_page=100&page=${p}`, { headers: { Authorization: 'Bearer ' + K.cf } });
         const b = r.body.result || []; all.push(...b); if (b.length < 100) break;
       }
       return all.filter((m) => /text generation/i.test(m.task?.name || ''))
         .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
         .map((m) => m.name);
     }),
-    safe('sambanova', async () => K.sambanova ? ((await j('https://api.sambanova.ai/v1/models', { headers: { Authorization: 'Bearer ' + K.sambanova } })).body.data || []).map((m) => m.id) : []),
-    safe('mistral', async () => K.mistral ? ((await j('https://api.mistral.ai/v1/models', { headers: { Authorization: 'Bearer ' + K.mistral } })).body.data || [])
+    safe('sambanova', async () => K.sambanova ? ((await jOk('https://api.sambanova.ai/v1/models', { headers: { Authorization: 'Bearer ' + K.sambanova } })).body.data || []).map((m) => m.id) : []),
+    safe('mistral', async () => K.mistral ? ((await jOk('https://api.mistral.ai/v1/models', { headers: { Authorization: 'Bearer ' + K.mistral } })).body.data || [])
       .filter((m) => m.capabilities?.completion_chat !== false && !m.deprecation).map((m) => m.id) : []),
   ]);
   return { out, notes };
@@ -102,8 +117,10 @@ const ENDPOINT = {
   sambanova: 'https://api.sambanova.ai/v1/chat/completions',
   mistral: 'https://api.mistral.ai/v1/chat/completions',
   sakura: 'https://api.ai.sakura.ad.jp/v1/chat/completions',
+  zen: 'https://opencode.ai/zen/v1/chat/completions',
+  kilo: 'https://api.kilo.ai/api/gateway/chat/completions',
 };
-const KEYOF = { groq: 'groq', nvidia: 'nvidia', openrouter: 'openrouter', cloudflare: 'cf', sambanova: 'sambanova', mistral: 'mistral', sakura: 'sakura' };
+const KEYOF = { groq: 'groq', nvidia: 'nvidia', openrouter: 'openrouter', cloudflare: 'cf', sambanova: 'sambanova', mistral: 'mistral', sakura: 'sakura', zen: 'zen', kilo: 'kilo' };
 
 async function probe(provider, model, extra = {}) {
   const t0 = Date.now();
@@ -120,7 +137,7 @@ async function probe(provider, model, extra = {}) {
     const url = typeof ENDPOINT[provider] === 'function' ? ENDPOINT[provider]() : ENDPOINT[provider];
     const r = await j(url, {
       method: 'POST', timeoutMs: TIMEOUT,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + K[KEYOF[provider]] },
+      headers: { 'Content-Type': 'application/json', ...(K[KEYOF[provider]] ? { Authorization: 'Bearer ' + K[KEYOF[provider]] } : {}) },
       body: JSON.stringify({ model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: PROMPT }], max_tokens: 1600, temperature: 0.6, ...extra }),
     });
     const ch = r.body?.choices?.[0];
@@ -173,7 +190,10 @@ if (!MODELS) for (const [p, ids] of Object.entries(fresh)) if (want(p)) for (con
   if (/gpt-oss/i.test(id)) jobs[p].push({ provider: p, model: id, extra: { reasoning_effort: 'low' }, kind: 'new(effort=low)' });
 }
 
-console.log('カタログ取得失敗:', JSON.stringify(notes));
+// 失敗した社ごとに1行（無ければ「なし」）。JSON.stringify(notes) だと失敗0件でも「{}」と出て紛らわしかった。
+const noteLines = Object.entries(notes);
+console.log('カタログ取得失敗: ' + (noteLines.length ? noteLines.length + '社' : 'なし'));
+for (const [p, m] of noteLines) console.log(`  ${p}: ${m}`);
 console.log('新顔の数:', JSON.stringify(Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v.length]))));
 
 // プロバイダごとに直列、プロバイダ同士は並列（レート制限を踏まない）

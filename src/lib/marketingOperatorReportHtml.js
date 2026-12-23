@@ -8,6 +8,8 @@ import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSiteDefaultSilhouetteUrl, faceForRowKey } from './avatarFallbackFromUrl.js';
 import { buildNiconicoDefaultUserIconUrl } from './reportUserThumb.js';
 import { faceForCommentRow } from './commentRecord.js';
+import { emotionColorOf } from './commentEmotionHeatmap.js';
+import { videoAuthorFaceInitial } from './videoWatch/videoReplyAuthor.js';
 
 export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm{background:#fff7ec;color:#4a3b34}
@@ -41,6 +43,7 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-op-tag--gold{background:#fff4df;color:#8a5a12}
 .mkt-op-tag--blue{background:#e8f0f8;color:#3b6ea5}
 .mkt-op-tag--mute{background:#f3eee8;color:#6f5a4d}
+.mkt-op-cheers-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:0 0 1rem}
 .mkt-op-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}
 .mkt-op-who{display:flex;align-items:center;gap:.6rem;background:#fff7ec;border:1px solid #e3c9b5;border-radius:12px;padding:.45rem .6rem;margin:0 0 .45rem}
 .mkt-op-bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:.4rem 0 .3rem}
@@ -118,7 +121,6 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm .mkt-thumb-grid__label .nl-user-profile-link,.mkt-shell--warm .mkt-sg .nl-user-profile-link{color:#93c5fd}
 .mkt-shell--warm .mkt-hero-stat__label,.mkt-shell--warm .mkt-participation-lead-card__label,.mkt-shell--warm .mkt-participation-lead-card__hint,.mkt-shell--warm .mkt-hero-note{color:#6f5a4d;opacity:1}
 .mkt-shell--warm .mkt-supporter-source{background:#f3eee8;border-color:#e3c9b5;color:#4a3b34}
-.mkt-shell--warm .mkt-pro-tag{background:#6d28d9;color:#fff}
 .mkt-shell--warm .mkt-hero-copy{background:#0369a1}
 .mkt-shell--warm .mkt-arrival-more>summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__basis summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__rest>summary{color:#2f5f91}
 .mkt-shell--warm .mkt-kpi__val{line-height:1.25;overflow-wrap:anywhere}
@@ -126,12 +128,26 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm .mkt-kpi__label{display:block;margin-top:.15rem;font-size:.74rem;line-height:1.4}
 .mkt-shell--warm .mkt-kpi--empty .mkt-kpi__val{font-size:1rem;color:#6f5a4d}
 .mkt-shell--warm .mkt-note.mkt-compare-omit{margin:.6rem 0 0}
+/* ギフトの章: 暗い地の色のまま残っていた文字と箱を、ほかの章と同じ暖色にそろえる */
+.mkt-shell--warm .mkt-mono,.mkt-shell--warm .mkt-gift-sender-item__pt,.mkt-shell--warm .mkt-gift-chart__sub{color:#6f5a4d}
+.mkt-shell--warm .mkt-sg .mkt-mono{color:#cbd5e1}
+.mkt-shell--warm .mkt-gift-notes{color:#6f5a4d}
+.mkt-shell--warm .mkt-gift-sender-items li{color:#4a3b34}
+.mkt-shell--warm .mkt-gift-sender-items strong{color:#8a5a12}
+.mkt-shell--warm .mkt-gift-type{border-color:#e8c48a;background:#fff4df;color:#8a5a12}
+.mkt-shell--warm .mkt-data-gift-chip{border-color:#e3c9b5;background:#fff7ec;color:#4a3b34}
+.mkt-shell--warm .mkt-data-gift-chip b{color:#4a3b34}
+.mkt-shell--warm .mkt-gm-card,.mkt-shell--warm .mkt-gm-next{border-color:#e3c9b5;background:#fff7ec;color:#4a3b34}
+.mkt-shell--warm :is(.mkt-gm-card,.mkt-gm-next) :is(h3,li,strong,.mkt-gm-sender,.mkt-gm-item,.mkt-gm-delta){color:#4a3b34}
+.mkt-shell--warm :is(.mkt-gm-time,.mkt-gm-viewers,.mkt-gm-topics,.mkt-gm-notes,.mkt-gm-gift--more){color:#6f5a4d}
+.mkt-shell--warm .mkt-gm-pt{color:#8a5a12}
+.mkt-shell--warm .mkt-gm-badge{border-color:#e3c9b5;color:#6f5a4d}
+.mkt-shell--warm .mkt-gift-ledger-item__thumb--empty,.mkt-shell--warm .mkt-gift-ledger-row__thumb--empty{background:#f3eee8}
 `;
 
 /** @param {string} name */
 function initialOf(name) {
-  const s = String(name || '').trim();
-  return (s[0] || '?').slice(0, 1);
+  return videoAuthorFaceInitial(name);
 }
 
 /** @param {string} name */
@@ -261,6 +277,7 @@ export function renderOperatorReportHtml(model, opts = {}) {
 
 function renderSectionBody(s, ctx) {
   if (s.key === 'thanks') return renderThanks(s.data, ctx);
+  if (s.key === 'cheers') return renderCheers(s.data, ctx);
   if (s.key === 'who') return renderWho(s.data, ctx);
   if (s.key === 'missed') return renderMissed(s.data, ctx);
   if (s.key === 'top') return renderTop(s.data, ctx);
@@ -279,6 +296,7 @@ function renderThanks(data, ctx) {
       if (it.likeCount != null) tags.push(tag(`いいね ${Number(it.likeCount).toLocaleString('ja-JP')}`));
       if (it.replyCount === 0) tags.push(tag('返信 0（画面に見えている範囲）', 'mute'));
       if (it.giftLabel) tags.push(tag(it.giftLabel, 'gold'));
+      if (it.followerLabel) tags.push(tag(it.followerLabel));
       if (it.kind === 'first') tags.push(tag('この配信が初めて', 'teal'));
       if (it.returning) tags.push(tag('以前の配信でもコメント', 'teal'));
       return `<div class="mkt-op-comment"><div class="mkt-op-person">${avHtml(it, ctx)}<div>
@@ -295,6 +313,65 @@ function renderThanks(data, ctx) {
   return cards + more + note;
 }
 
+/** @param {number} n @param {number} total */
+function pctText(n, total) {
+  return `${Math.round((n / Math.max(1, total)) * 100)}%`;
+}
+
+function cheersBarHtml(s) {
+  const seg = (n, kind) => (n > 0 ? `<span style="flex-grow:${n};background:${emotionColorOf(kind).color}"></span>` : '');
+  return `<div class="mkt-op-cheers-bar">${seg(s.pos, 'cheer')}${seg(s.other, 'plain')}${seg(s.neg, 'harsh')}</div>`;
+}
+
+function renderCheers(data, ctx) {
+  const n = (v) => Number(v).toLocaleString('ja-JP');
+  const s = data.share;
+  const word = data.isVideo ? 'コメント' : 'この配信のコメント';
+  const share = `<div data-cheers-total="${s.total}" data-cheers-pos="${s.pos}" data-cheers-neg="${s.neg}" data-cheers-other="${s.other}">
+    <p class="mkt-op-body">${word} ${n(s.total)}件のうち、前向き <b>${n(s.pos)}件（${pctText(s.pos, s.total)}）</b>・気になる声 ${n(s.neg)}件（${pctText(s.neg, s.total)}）・どちらでもない ${n(s.other)}件（${pctText(s.other, s.total)}）</p>
+    ${cheersBarHtml(s)}
+  </div>`;
+
+  const scenes = data.scenes
+    .map((sc) => {
+      const topics = !ctx.maskShare && sc.topics.length
+        ? `<p class="mkt-op-meta">この時間に多かった言葉: ${sc.topics.map((t) => escapeHtml(t)).join('・')}</p>`
+        : '';
+      const quotes = ctx.maskShare
+        ? ''
+        : sc.quotes
+          .map((q) => `<p class="mkt-op-body">「${escapeHtml(q.text)}」${q.name ? ` <span class="mkt-op-meta">${escapeHtml(q.name)}</span>` : ''}</p>`)
+          .join('');
+      return `<div class="mkt-op-comment" data-cheers-scene><div class="mkt-op-name">${escapeHtml(sc.label)}</div>
+        <p class="mkt-op-meta">${n(sc.people)}人が前向きなコメント ${n(sc.pos)}件（この${data.sceneMinutes}分は全部で ${n(sc.total)}件）</p>${topics}${quotes}</div>`;
+    })
+    .join('');
+  const scenesHtml = data.sceneMinutes
+    ? `<h3 class="mkt-subhead">前向きなコメントが集まった場面（書いた人の多い順）</h3>${scenes || '<p class="mkt-note">同じ時間に3人以上が前向きなコメントを書いた場面はありませんでした。</p>'}`
+    : '';
+
+  const regulars = data.regulars
+    .map((p) => `<div class="mkt-op-who" data-cheers-regular>${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">前向きなコメント 今回 ${n(p.pos)}件・過去 ${n(p.pastBroadcasts)}配信で ${n(p.pastPos)}件</div></div></div>`)
+    .join('');
+  const more = data.regularsTotal > data.regulars.length ? `<p class="mkt-note">ほか ${n(data.regularsTotal - data.regulars.length)}人。</p>` : '';
+  const regularsHtml = regulars ? `<h3 class="mkt-subhead">前向きなコメントをよくくれる常連さん</h3><div class="mkt-op-split">${regulars}</div>${more}` : '';
+
+  const c = data.compare;
+  let compareHtml = '';
+  if (c) {
+    const prev = `${escapeHtml(c.prevLabel)}の配信（${Math.round(c.prevPct)}%）`;
+    const line = c.verdict === 'same'
+      ? `前向きなコメントの割合は、${prev}とほぼ同じです。`
+      : `前向きなコメントの割合は、${prev}より${c.verdict === 'up' ? '増えました' : '減りました'}。`;
+    const rows = c.rows
+      .map((r) => `<tr><td>${escapeHtml(r.label)}</td><td class="num">${n(r.total)}件</td><td class="num">${pctText(r.pos, r.total)}</td><td class="num">${pctText(r.neg, r.total)}</td></tr>`)
+      .join('');
+    compareHtml = `<div data-cheers-compare="${c.verdict}"><h3 class="mkt-subhead">これまでの配信との比べ</h3><p class="mkt-op-body">${line}</p>
+      <div class="mkt-table-scroll"><table class="mkt-op-table"><thead><tr><th>配信</th><th class="num">コメント</th><th class="num">前向き</th><th class="num">気になる声</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
+  return share + scenesHtml + regularsHtml + compareHtml;
+}
+
 function renderWho(data, ctx) {
   const returning = Array.isArray(data?.returning) ? data.returning : [];
   const left = data?.basisOk
@@ -302,7 +379,7 @@ function renderWho(data, ctx) {
         returning
           .map(
             (p) =>
-              `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信・今回 ${Number(p.commentCount || 0).toLocaleString('ja-JP')}件</div></div></div>`,
+              `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信・今回 ${Number(p.commentCount || 0).toLocaleString('ja-JP')}件${p.followerLabel ? `・${escapeHtml(p.followerLabel)}` : ''}</div></div></div>`,
           )
           .join('')
       }${Number(data.returningCount) > returning.length ? `<p class="mkt-note">ほか ${(Number(data.returningCount) - returning.length).toLocaleString('ja-JP')}人は表の続きにあります。</p>` : ''}</div>`
@@ -338,7 +415,7 @@ function renderMissed(data, ctx) {
   const cards = rows
     .map(
       (p) =>
-        `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信で ${Number(p.pastComments || 0).toLocaleString('ja-JP')}件${p.lastSeenText ? `・最後は ${escapeHtml(p.lastSeenText)}` : ''}</div></div></div>`,
+        `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信で ${Number(p.pastComments || 0).toLocaleString('ja-JP')}件${p.lastSeenText ? `・最後は ${escapeHtml(p.lastSeenText)}` : ''}${p.followerLabel ? `・${escapeHtml(p.followerLabel)}` : ''}</div></div></div>`,
     )
     .join('');
   const more = total > rows.length ? `<p class="mkt-note">ほか ${(total - rows.length).toLocaleString('ja-JP')}人。</p>` : '';

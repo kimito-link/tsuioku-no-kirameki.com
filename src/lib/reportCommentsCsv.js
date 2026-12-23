@@ -8,9 +8,21 @@
  *     `=cmd|"/C calc"!A1` のような値を関数として実行する事例を防ぐ。
  *   - 列: `#, commentNo, userId, nickname, text, vpos, is184, selfPosted, capturedAtIso`
  *     （`capturedAtIso` は ISO 8601、未取得は空欄）。
+ *   - `capturedAtIso` は日本時間の時差付き(例 `2026-12-23T00:30:00.000+09:00`)。以前は UTC(末尾 Z)で、
+ *     日本の0時〜8時59分のコメントの日付の欄が前の日になっていた(レポートの表の日時とも食い違った)。
+ *     指す瞬間は同じなので、読み戻すと元の時刻になる。
  */
 
-import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
+import { JST_OFFSET_MS } from './kouhaku/time.js';
+
+/**
+ * epoch ms → 日本時間の ISO 8601(`YYYY-MM-DDTHH:mm:ss.sss+09:00`)。
+ * @param {number} ms
+ */
+function toJstIso(ms) {
+  return `${new Date(ms + JST_OFFSET_MS).toISOString().slice(0, 23)}+09:00`;
+}
 
 const HEADER_COLUMNS = Object.freeze([
   '#',
@@ -32,7 +44,8 @@ const HEADER_COLUMNS = Object.freeze([
 export function csvEscapeField(value) {
   if (value == null) return '';
   let s = String(value);
-  const startsWithFormula = /^[=+\-@\t]/.test(s);
+  // 頭が = + - @ タブ CR なら Excel が式にするので「'」を足す(CR は応援者 CSV の csvCell も同じく足している)
+  const startsWithFormula = /^[=+\-@\t\r]/.test(s);
   if (startsWithFormula) s = `'${s}`;
   const needsQuotes = startsWithFormula || /[",\r\n]/.test(s);
   if (!needsQuotes) return s;
@@ -48,7 +61,8 @@ export function csvEscapeField(value) {
  *   text?: unknown,
  *   vpos?: unknown,
  *   capturedAt?: unknown,
- *   selfPosted?: unknown
+ *   selfPosted?: unknown,
+ *   is184?: unknown
  * }} CsvCommentInput
  */
 
@@ -62,11 +76,12 @@ export function buildReportCommentsCsv(comments) {
   for (let i = 0; i < list.length; i++) {
     const c = list[i] || {};
     const uid = c.userId == null ? '' : String(c.userId);
-    // v0.1.1559: is184 列の判定は正本(a: と、タイムシフトの a: 無し hashed 形)。列名・列順は不変。
-    const is184 = isNiconicoAnonymousUserId(uid);
+    // is184 列は保存行の正本 isStoredComment184(レポートの内訳「匿名（184）」と同じ)。列名・列順は不変。
+    // userId の無い行は保存された is184 の印を使う(以前は uid だけで決め、内訳と食い違っていた)。
+    const is184 = isStoredComment184(c);
     const selfPosted = Boolean(c.selfPosted);
     const at = typeof c.capturedAt === 'number' && Number.isFinite(c.capturedAt) && c.capturedAt > 0
-      ? new Date(c.capturedAt).toISOString()
+      ? toJstIso(c.capturedAt)
       : '';
     const vposStr =
       typeof c.vpos === 'number' && Number.isFinite(c.vpos) ? String(c.vpos) : '';

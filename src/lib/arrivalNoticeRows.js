@@ -8,7 +8,7 @@
  */
 
 import { parseArrivalCommentText } from './parseArrivalComment.js';
-import { normalizeCommentText } from './commentRecord.js';
+import { isUnnumberedDomRow, normalizeCommentText } from './commentRecord.js';
 import { toEpochMs } from './timeAuthority.js';
 
 /** 公式の通知と画面の取り込みが同じ通知とみなせる幅。 */
@@ -80,6 +80,16 @@ export function niconicoArrivalSentence(row) {
 }
 
 /**
+ * 来場のお知らせを外した行。お知らせが無ければ、渡された配列そのものを返す(コピーしない)。
+ * @template {object} T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function withoutArrivalNotices(rows) {
+  return rows.some(niconicoArrivalSentence) ? rows.filter((row) => !niconicoArrivalSentence(row)) : rows;
+}
+
+/**
  * 内訳とレポートが共有する門。同じ文面でも窓の外は別件数。
  * @returns {{ accept: (row: object) => 'no'|'count'|'dup' }}
  */
@@ -95,6 +105,8 @@ export function createArrivalNoticeGate() {
       const mid = arrivalMessageId(row);
       const prev = seenBySentence.get(sentence) || [];
       if (mid && prev.some((p) => p.mid === mid)) return 'dup';
+      // 画面の一覧は読み直すたびに時刻が変わる。画面どうしの同じ文は1件(commentRecord.js の isUnnumberedDomRow と同じ決め方)。
+      if (isUnnumberedDomRow(row) && prev.some((p) => p.kind === 'dom')) return 'dup';
       if (
         cap > 0 &&
         kind &&

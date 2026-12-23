@@ -16,6 +16,7 @@ import { computePseudoLvForVideoId } from '../youtube/ytPseudoLv.js';
 import { exportCommentFromStoredRow } from '../youtube/exportStoredComments.js';
 import { videoMetricCount } from './videoFacts.js';
 import { VIDEO_ROWS_CAP } from './videoCommentRows.js';
+import { safeSlice } from '../htmlText.js';
 
 /** マーケHTML の書き出しが受け付けるニコ動の動画 ID(marketing-export-entry.js の isExportProgramId と同じ形) */
 const NICO_VIDEO_ID_RE = /^(sm|so|nm)\d{1,15}$/;
@@ -127,7 +128,7 @@ export function videoCardExportComments(wrap, liveId, opts = {}) {
       out.push({
         id,
         liveId: lid,
-        text: text.slice(0, 600),
+        text: safeSlice(text, 600),
         userId,
         nickname: String(p.name || '').trim().slice(0, 80),
         ...(/^https:\/\//i.test(String(p.avatarUrl || '')) ? { avatarUrl: String(p.avatarUrl) } : {}),

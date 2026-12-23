@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2539",
+  "version": "0.1.2582",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
@@ -50,6 +50,7 @@
     "build:watch": "node scripts/build-watch.mjs",
     "copy:ext": "node scripts/copy-ext.mjs",
     "update:ext": "node scripts/update-ext.mjs",
+    "ext:auto-pull": "node scripts/auto-pull-ext.mjs",
     "ext:follow": "node scripts/follow-target.mjs",
     "check:ext-revert": "node scripts/check-ext-revert.mjs",
     "bisect:judge": "node scripts/bisect-judge.mjs",
@@ -81,6 +82,7 @@
     "test:e2e:headed": "npm run build && node scripts/run-e2e.mjs --headed",
     "test:e2e:smoke": "npm run build && node scripts/run-e2e.mjs --headed tests/e2e/smoke.spec.js",
     "test:e2e:monkey": "npm run build && node scripts/run-e2e.mjs --headed tests/e2e/popup-monkey.spec.js",
+    "monkey:all": "npm run build && node scripts/monkey-all-pages.mjs",
     "test:e2e:smoke-monkey": "npm run build && node scripts/run-e2e.mjs --headed tests/e2e/smoke.spec.js tests/e2e/popup-monkey.spec.js",
     "test:e2e:interaction": "npm run build && node scripts/run-e2e.mjs --headed tests/e2e/extension-interaction.spec.js",
     "test:e2e:ui": "npm run build && npx playwright test --ui",

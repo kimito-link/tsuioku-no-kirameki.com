@@ -31,6 +31,7 @@ describe('OPERATOR_SECTION_ORDER', () => {
   it('決まっている順である', () => {
     expect([...OPERATOR_SECTION_ORDER]).toEqual([
       'thanks',
+      'cheers',
       'who',
       'missed',
       'top',

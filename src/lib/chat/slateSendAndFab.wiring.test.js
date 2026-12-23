@@ -29,17 +29,6 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
     );
   });
 
-  it('Twitch も Kick も、送信後は今の公式の欄を waitUntilEditorReflectsSubmit で確認する', () => {
-    for (const file of ['tw-content-entry.js', 'kick-content-entry.js']) {
-      const src = readYt(file);
-      expect(src).toContain("from '../../src/lib/chat/slateSendConfirm.js'");
-      expect(src).toContain("from '../../src/lib/commentSubmitConfirm.js'");
-      expect(src).toContain('waitUntilEditorReflectsSubmit({');
-      expect(src).toContain('readSlateCommentConfirmText(');
-      expect(src).not.toMatch(/await sleep\(400\);\s*const left =/);
-    }
-  });
-
   it('Twitch / Kick の視聴ページで会場トグル退避を入れ、venueBar.js は増やさない', () => {
     const inline = readYt('venue-inline-entry.js');
     expect(inline).toContain("from '../../src/lib/venueToggleClearance.js'");

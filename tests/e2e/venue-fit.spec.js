@@ -5,13 +5,16 @@
  *   - ヘッダー・応援者トップ・席の3段が重ならず、箱が窓の中に収まる
  *   - 席が見える高さが残る(低い窓でヘッダーだけで埋まっていた)
  *   - 箱の高さが決まり(venueFit.js の resolveVenueBoxMaxHeightPx)を超えない
- *   - 狭い窓・低い窓では詰めた形になっている(数字の帯が1行)
+ *   - 数字の帯はどの窓でも1行・低い窓や狭い窓では詰めた形になっている
+ *   - ボタンと数字は最初から見え、入りきらない分は「メニュー」にある(何かを開かないと閉じられない形に戻さない)
  * 正本: src/lib/venueFit.js
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
-import { openInlineVenue } from './venueProbe.js';
-import { findVenueClippings, findVenueOverlaps, resolveVenueBoxMaxHeightPx, resolveVenueFit } from '../../src/lib/venueFit.js';
+import { openInlineVenue, readVenueChromeProblems } from './venueProbe.js';
+import { VENUE_FIT_COMPACT_BOTTOM_GAP_PX, findVenueClippings, findVenueOverlaps, resolveVenueBoxMaxHeightPx, resolveVenueFit } from '../../src/lib/venueFit.js';
 
 const LV = 'lv888888888';
 const SIZES = [
@@ -67,6 +70,8 @@ function readBoxes(page) {
     const strip = document.querySelector('.nlsb-stat-strip');
     return {
       seating: one('.nlsb-seating'),
+      bar: one('.nlsb-bar'),
+      compose: one('.nlsb-compose'),
       header: one('.nlsb-header'),
       topbar: one('.nlsb-topbar'),
       label: one('.nlsb-topbar-label'),
@@ -84,7 +89,8 @@ function readBoxes(page) {
         const vis = visibleRect(c);
         return full.height > 0 && vis.height >= full.height - 1 && vis.width >= full.width - 1;
       }).length,
-      stripWrap: strip ? getComputedStyle(strip).flexWrap : '',
+      bottomGap: parseFloat(getComputedStyle(document.querySelector('.nlsb-stage')).paddingBottom),
+      stripHeight: strip ? strip.getBoundingClientRect().height : 0,
       viewport: { width: window.innerWidth, height: window.innerHeight }
     };
   });
@@ -123,7 +129,7 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     for (const c of findVenueClippings(b.topbarClippings)) {
       problems.push(`${at} 応援者トップの ${c.name} が上下に見切れる`);
     }
-    for (const o of findVenueOverlaps([{ name: 'header', rect: b.header }, { name: 'topbar', rect: b.topbar }, { name: 'seats', rect: b.seats }])) {
+    for (const o of findVenueOverlaps([{ name: 'bar', rect: b.bar }, { name: 'compose', rect: b.compose }, { name: 'header', rect: b.header }, { name: 'topbar', rect: b.topbar }, { name: 'seats', rect: b.seats }])) {
       problems.push(`${at} 会場の段で ${o.a} と ${o.b} が重なる`);
     }
     const s = b.seating;
@@ -133,8 +139,172 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     if (!b.seats || b.seats.height < MIN_SEATS_VISIBLE_PX) problems.push(`${at} 席が見える高さ ${Math.round(b.seats?.height || 0)}px(${MIN_SEATS_VISIBLE_PX}px 未満)`);
     if (b.seatFacesFullyVisible < 1) problems.push(`${at} 席の顔が1つも全部は見えていない`);
     const fit = resolveVenueFit(b.viewport);
-    const wantWrap = fit === 'compact' ? 'nowrap' : 'wrap';
-    if (b.stripWrap !== wantWrap) problems.push(`${at} 数字の帯が ${b.stripWrap}(${fit} なら ${wantWrap})`);
+    if (b.stripHeight > 26) problems.push(`${at} 数字の帯が1行でない(${Math.round(b.stripHeight)}px)`);
+    problems.push(...(await readVenueChromeProblems(page)).map((x) => `${at} ${x}`));
+    if ((b.bottomGap <= VENUE_FIT_COMPACT_BOTTOM_GAP_PX) !== (fit === 'compact')) problems.push(`${at} 舞台の下の余白 ${b.bottomGap}px が ${fit} の形でない`);
   }
   expect(problems).toEqual([]);
+});
+
+// 2026-12-22 りんく「広かった会場もせまくなったような」・2026-12-23「これに関してはデフォルトですぐだすべきでは？」:
+//   ボタンと数字を最初から全部見せる形で、席が狭くならないこと。数字の多い YouTube・声の案内が出ている状態で測る。
+const FULL_SIZES = [
+  [1920, 1080],
+  [1440, 783],
+  [1280, 720],
+  [885, 783], // りんくのノートPC(YouTube・横の欄を開いた)
+  [560, 800]
+];
+const MIN_SEATS_FULL_PX = 200;
+const SHOTS = process.env.VENUE_FIT_SHOTS || '';
+
+/** りんくの画面と同じ中身にする: 数字を多く・PC の声の案内を出す(会場の幅が変わると並べ直す) */
+async function fillLikeYoutube(page) {
+  await page.evaluate(() => {
+    const strip = document.querySelector('.nlsb-stat-strip');
+    for (const [label, val] of [['高評価', '3,354'], ['チャンネル登録者', '41.2万人'], ['推定(視聴者の購入額)', '約¥12,300'], ['数え始め', '18:39〜'], ['関連でライブ中', '1件']]) {
+      const el = document.createElement('span');
+      el.className = 'nlsb-stat';
+      el.innerHTML = `<span class="nlsb-stat__label">${label}</span><span class="nlsb-stat__val">${val}</span>`;
+      strip.append(el);
+    }
+    const lag = /** @type {HTMLElement} */ (document.querySelector('.nlsb-voice-lag'));
+    lag.hidden = false;
+    lag.querySelector('.nlsb-voice-lag__text').textContent = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+    /** @type {HTMLElement} */ (lag.querySelector('.nlsb-voicevox-guide')).hidden = false;
+  });
+}
+
+/** 開いた箱の中の押せる物・読む物が、窓の中にあって隠れていないか */
+function popupProblems(page, sel) {
+  return page.evaluate((panelSel) => Array.from(document.querySelectorAll(`${panelSel} > button, ${panelSel} a, ${panelSel} dd`)).filter((el) => {
+    const r = el.getBoundingClientRect();
+    return !r.width || r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }).map((el) => `${panelSel} の ${el.textContent} が押せない・読めない`), sel);
+}
+
+test('数字とボタンが多くても席は広いままで、入らない分はメニューから使える', async ({ context }) => {
+  test.setTimeout(120_000);
+  let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  await sw.evaluate((items) => chrome.storage.local.set(items), seed(Date.now()));
+  const page = await context.newPage();
+  const problems = [];
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await openInlineVenue(page);
+  await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
+  for (const [width, height] of FULL_SIZES) {
+    const at = `${width}x${height}`;
+    const shot = async (/** @type {string} */ name) => {
+      if (!SHOTS) return;
+      fs.mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: path.join(SHOTS, `venue-${name}-${at}.png`) });
+    };
+    await page.locator('.nlsb-stat-strip .nlsb-stat:not([data-stat])').evaluateAll((els) => els.forEach((e) => e.remove()));
+    await fillLikeYoutube(page);
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(600);
+    await shot('full');
+    problems.push(...(await readVenueChromeProblems(page)).map((x) => `${at} ${x}`));
+    const b = await readBoxes(page);
+    console.log(`${at} 席 ${Math.round(b.seats.height)}px・全部見える顔 ${b.seatFacesFullyVisible}`);
+    if (b.seats.height < MIN_SEATS_FULL_PX) problems.push(`${at} 席が ${Math.round(b.seats.height)}px(${MIN_SEATS_FULL_PX}px 未満)`);
+    if (b.seatFacesFullyVisible < 5) problems.push(`${at} 全部見える席の顔が ${b.seatFacesFullyVisible}`);
+
+    await page.locator('.nlsb-voice-note-btn').click();
+    await expect(page.locator('.nlsb-voice-note')).toContainText('無料で使えます');
+    await expect(page.locator('.nlsb-voice-note').getByRole('link', { name: '公式サイトから入手' })).toHaveAttribute('href', 'https://voicevox.hiroshiba.jp/');
+    problems.push(...(await popupProblems(page, '.nlsb-voice-note')).map((x) => `${at} ${x}`));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.nlsb-voice-note')).toBeHidden();
+
+    // どの数字も、1行の中かメニューのどちらかにある
+    const lost = await page.evaluate(() => {
+      const strip = document.querySelector('.nlsb-stat-strip').getBoundingClientRect();
+      const listed = Array.from(document.querySelectorAll('.nlsb-menu-stats dt')).map((e) => e.textContent);
+      return Array.from(document.querySelectorAll('.nlsb-stat:not([hidden])')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return (r.bottom > strip.bottom + 1 || r.right > strip.right + 1) && !listed.includes(el.querySelector('.nlsb-stat__label').textContent);
+      }).map((el) => el.textContent);
+    });
+    for (const text of lost) problems.push(`${at} ${text} がどこにも出ていない`);
+    const menuBtn = page.locator('.nlsb-menu-btn');
+    if (await menuBtn.isVisible()) {
+      await menuBtn.click();
+      await shot('menu');
+      problems.push(...(await popupProblems(page, '.nlsb-menu')).map((x) => `${at} ${x}`));
+      // Esc はメニューだけを閉じ、会場は残る
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.nlsb-menu')).toBeHidden();
+      await expect(page.locator('.nlsb-seating')).toBeVisible();
+    }
+  }
+  expect(problems).toEqual([]);
+
+  // メニューの「参加者」から一覧が開き、メニューは閉じる(いまは 560px の窓)
+  await page.locator('.nlsb-menu-btn').click();
+  await page.locator('.nlsb-menu').getByRole('button', { name: '参加者' }).click();
+  await expect(page.locator('.nlsb-menu')).toBeHidden();
+  await expect(page.locator('.nlsb-roster-panel').filter({ hasText: 'ユーザー' }).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  // 閉じるは、何も開かないまま押せる
+  await page.locator('.nlsb-close-btn').click();
+  await expect(page.locator('.nlsb-seating')).toBeHidden();
+});
+
+// 2026-12-22 りんく「POPもひらいたとき、会場の実なども見やすさを調整したほうがいいかも?」
+test('横の欄(POP)を開いている間は、同じ数字を会場で繰り返さず席に回す。閉じると戻る', async ({ context }) => {
+  test.setTimeout(120_000);
+  let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  await sw.evaluate((items) => chrome.storage.local.set(items), seed(Date.now()));
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 702, height: 783 }); // りんくのスクショ(POP を広げた YouTube)
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await openInlineVenue(page);
+  await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
+  const root = page.locator('.nlsb-root');
+  const strip = page.locator('.nlsb-stat-strip');
+  const mood = page.locator('.nlsb-bar > .nlsb-atm');
+  const shot = async (/** @type {string} */ name) => {
+    if (!SHOTS) return;
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, `venue-${name}-702x783.png`) });
+  };
+  await page.waitForTimeout(800);
+  await expect(strip).toBeVisible();
+  await expect(mood).toBeVisible();
+  const before = await readBoxes(page);
+  await shot('pop-closed');
+
+  // 横の欄の本物のページを同じウィンドウに開き、会場のタブを前に戻す(横の欄は「前に出ているタブ」へつなぐ)
+  const panel = await context.newPage();
+  await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`);
+  await page.bringToFront();
+  await expect(root).toHaveClass(/nlsb-panel-open/, { timeout: 10_000 });
+  await expect(strip).toBeHidden();
+  await expect(mood).toBeHidden();
+  await page.waitForTimeout(800);
+  const during = await readBoxes(page);
+  await shot('pop-open');
+  console.log(`702x783 席 POP なし ${Math.round(before.seats.height)}px(顔 ${before.seatFacesFullyVisible}) / POP あり ${Math.round(during.seats.height)}px(顔 ${during.seatFacesFullyVisible})`);
+  expect(during.seats.height).toBeGreaterThan(before.seats.height + 20);
+  expect(during.seatFacesFullyVisible).toBeGreaterThanOrEqual(before.seatFacesFullyVisible);
+
+  // 応援者トップと席の間に、映像がのぞくすき間を作らない
+  const gap = await page.evaluate(() => {
+    const top = document.querySelector('.nlsb-toprow')?.getBoundingClientRect().bottom ?? NaN;
+    return (document.querySelector('.nlsb-seats .nl-story-userlane-guide__line')?.getBoundingClientRect().top ?? NaN) - top;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(8);
+
+  // ページを開き直しても、横の欄が開いていれば印が付く
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(root).toHaveClass(/nlsb-panel-open/, { timeout: 15_000 });
+
+  await panel.close();
+  await expect(root).not.toHaveClass(/nlsb-panel-open/, { timeout: 10_000 });
 });

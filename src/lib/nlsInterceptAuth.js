@@ -131,6 +131,8 @@ export function isValidGiftUser(u) {
   if (typeof r.itemName === 'string' && r.itemName.length > 256) return false;
   // messageId: 任意 / 文字列(NDGR meta.id。再送の重複判定に使う)
   if (r.messageId != null && (typeof r.messageId !== 'string' || r.messageId.length > 256)) return false;
+  // thrownAt: 任意 / 数値(NDGR meta.at。投げられた時刻)
+  if (r.thrownAt != null && (typeof r.thrownAt !== 'number' || !Number.isFinite(r.thrownAt) || r.thrownAt < 0)) return false;
   return true;
 }
 

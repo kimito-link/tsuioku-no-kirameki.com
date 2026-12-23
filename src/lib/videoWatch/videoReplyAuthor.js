@@ -1,5 +1,6 @@
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
+import { videoReplyDedupeKey } from './videoReplyTally.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -89,6 +90,27 @@ export function videoAuthorFaceInitial(name) {
   return Array.from(t)[0] || '?';
 }
 
+/** @type {((person: any) => { label: string, gold?: boolean } | null) | null} */
+let videoInfluenceOf = null;
+
+/**
+ * 動画の席・返信者の名前の横に出す影響力の人数を引く関数を渡す(人数の控えを持つ画面だけが渡す)。
+ * @param {((person: any) => { label: string, gold?: boolean } | null) | null} fn
+ */
+export function setVideoInfluenceOf(fn) {
+  videoInfluenceOf = typeof fn === 'function' ? fn : null;
+}
+
+/**
+ * @param {any} person
+ * @returns {string} HTML(人数が無ければ空)
+ */
+export function videoInfluenceTagHtml(person) {
+  let mark = null;
+  try { mark = videoInfluenceOf ? videoInfluenceOf(person) : null; } catch { mark = null; }
+  return mark && mark.label ? `<span class="nl-tl-influence${mark.gold ? ' is-gold' : ''}">${esc(mark.label)}</span>` : '';
+}
+
 /**
  * 返信した人の1行(顔・名前・@ハンドル・✓・投稿者)。名前が @ハンドルと同じなら @ハンドルを1回だけ出す。
  * 顔が読めない(404)ときは wireVideoLanePersonDetail / venueVideoGrid が頭文字に差し替える(class で見分ける)。
@@ -116,6 +138,7 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
     `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}">` +
     face +
     nameHtml +
+    videoInfluenceTagHtml(raw) +
     (a.verified ? `<span class="nl-reply-author__mark" title="確認済み">✓</span>` : '') +
     (a.artist ? `<span class="nl-reply-author__mark" title="公式アーティスト">♪</span>` : '') +
     (a.handle && !sameAsHandle ? `<span class="nl-reply-author__handle">${esc(a.handle)}</span>` : '') +
@@ -128,6 +151,8 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
  *  2026-12-10(りんく「このみずらさは」): 返信の文字色は明るい地の前提なので、返信の箱は必ず .nl-reply-surface で
  *  自分の明るい地を持つ(灰色の席は吹き出しが透明で、下の暗い欄に暗い文字が溶けていた)。地と文字色はここだけで決める。 */
 export const VIDEO_REPLY_AUTHOR_CSS = `
+.nl-tl-influence{display:inline-block;margin-left:6px;padding:0 4px;border-radius:3px;background:#3c4450;color:#f4f6f8;font-size:10px;font-weight:500;line-height:1.5;vertical-align:1px}
+.nl-tl-influence.is-gold{background:#8a6410;color:#fff8e6;font-weight:700}
 .nl-reply-surface{background:#eef4fb;color:#1f2937;border-radius:6px}
 .nl-reply-surface .nl-reply-more{color:#475569}
 .nl-reply-author{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:middle}
@@ -159,11 +184,9 @@ export function videoRepliesReceivedBy(row) {
   /** @type {Map<string, any>} */
   const byKey = new Map();
   for (const r of all) {
-    if (!r || typeof r !== 'object') continue;
-    const text = String(r.text || '').replace(/\s+/g, ' ').trim();
-    const who = String(r.channelId || r.id || r.handle || r.name || '').trim();
-    if (!who && !text) continue;
-    const key = `${who}|${text}`;
+    // 2026-12-22: 鍵は横の欄の札と同じ(videoReplyTally.js)。人ごとの返信は本文が 180 字で切れているので、長い返信も1件にまとまる
+    const key = videoReplyDedupeKey(r);
+    if (!key) continue;
     const prev = byKey.get(key);
     // 同じ返信が2か所から来たら、項目の多い方に足す(顔・@ハンドル・✓)
     byKey.set(key, prev ? { ...r, ...Object.fromEntries(Object.entries(prev).filter(([, v]) => v != null && v !== '' && v !== false)) } : r);

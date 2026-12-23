@@ -24,7 +24,9 @@ graph LR
   n_offscreen --> n_src_lib_extDocBusyCensus_js["lib/extDocBusyCensus.js"]:::shared
   n_offscreen --> n_src_lib_extDocBusyCensusBoot_js["lib/extDocBusyCensusBoot.js"]:::shared
   n_offscreen --> n_src_lib_extProcessCensusKey_js["lib/extProcessCensusKey.js"]:::shared
+  n_offscreen --> n_src_lib_htmlText_js["lib/htmlText.js"]:::shared
   n_offscreen --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
+  n_offscreen --> n_src_lib_knownRowTotals_js["lib/knownRowTotals.js"]
   n_offscreen --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_offscreen --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_offscreen --> n_src_lib_storageKeys_js["lib/storageKeys.js"]:::shared

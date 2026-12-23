@@ -36,4 +36,22 @@ describe('marketingReportEmbed heavy slim', () => {
     expect(parsed.slimForHeavyExport).toBe(true);
     expect(parsed.report.allNumericCommenters.length).toBe(50);
   });
+
+  it('縮めて人が減ったときだけ CSV 用の全員分(commenterFollowCsv)を足す。共有向けと縮めないときは足さない', () => {
+    const report = {
+      liveId: 'lv1',
+      topUsers: [],
+      allNumericCommenters: Array.from({ length: 30 }, (_, i) => ({ userId: String(100 + i), nickname: 'n', count: 30 - i }))
+    };
+    const slim = JSON.parse(buildMarketingEmbedScriptInnerText(report, { slimForHeavyExport: true, maxNumericCommenters: 10 }));
+    expect(slim.report.allNumericCommenters).toHaveLength(10);
+    expect(slim.commenterFollowCsv.columns[0]).toBe('userId');
+    expect(slim.commenterFollowCsv.rows).toHaveLength(30);
+    const notCut = JSON.parse(buildMarketingEmbedScriptInnerText(report, { slimForHeavyExport: true, maxNumericCommenters: 50 }));
+    expect(notCut.commenterFollowCsv).toBeUndefined();
+    const masked = JSON.parse(
+      buildMarketingEmbedScriptInnerText(report, { slimForHeavyExport: true, maxNumericCommenters: 10, maskShareLabels: true })
+    );
+    expect(masked.commenterFollowCsv).toBeUndefined();
+  });
 });

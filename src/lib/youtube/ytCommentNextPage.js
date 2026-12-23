@@ -10,6 +10,7 @@
 // ★外部の形は変わる前提: 形を確かめてから使い、壊れた1件だけ捨てる。読めなければ isComments:false(呼び出し側は今までの DOM 読みのまま)。
 import { isYtChannelId, parentYtCommentId, parseYtCommentAgeMs, parseYtCommentPublishedAtMs, YT_COMMENT_TEXT_MAX } from './ytVideoWatchMeta.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
+import { safeSlice } from '../htmlText.js';
 
 /** 1 回の応答で読むコメントの上限(実測は 20 件。形が崩れて大量に来ても止める) */
 const PAGE_ROW_MAX = 500;
@@ -61,6 +62,21 @@ function plainCount(v) {
 }
 
 /**
+ * 本文の中の、動画の時刻へのリンク(「1:03」)。文字だけの数字(「9:30 に起きた」)は拾わない。
+ * @param {any} content properties.content
+ * @returns {string[]}
+ */
+function timeMarksFromContent(content) {
+  const text = String(content?.content || '');
+  const runs = Array.isArray(content?.commandRuns) ? content.commandRuns : [];
+  return runs
+    .filter((/** @type {any} */ r) => r?.onTap?.innertubeCommand?.watchEndpoint?.startTimeSeconds != null)
+    .map((/** @type {any} */ r) => text.slice(Number(r.startIndex) || 0, (Number(r.startIndex) || 0) + (Number(r.length) || 0)).trim())
+    .filter((/** @type {string} */ t) => /^\d{1,2}(?::\d{2}){1,2}$/.test(t))
+    .slice(0, 5);
+}
+
+/**
  * commentEntityPayload 1 件 → 1 行(ytVideoCommentsFromDom と同じ形)。読めなければ null。
  * @param {any} entity
  * @param {number} nowMs
@@ -86,7 +102,7 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const parentId = parentYtCommentId(commentId);
   const replyLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? 1 : (parentId ? 1 : 0);
   const timeText = String(props.publishedTime || '').replace(/\s+/g, ' ').trim();
-  const text = String(props.content?.content || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, YT_COMMENT_TEXT_MAX);
+  const text = safeSlice(String(props.content?.content || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), YT_COMMENT_TEXT_MAX);
   const toolbar = entity.toolbar && typeof entity.toolbar === 'object' ? entity.toolbar : {};
   /** @type {Record<string, any>} */
   const row = {
@@ -107,6 +123,8 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const ageMs = parseYtCommentAgeMs(timeText);
   if (ageMs != null) row.pageAgeMs = ageMs;
   if (text) row.text = text;
+  const timeMarks = timeMarksFromContent(props.content);
+  if (timeMarks.length) row.timeMarks = timeMarks;
   if (timeText) {
     row.timeText = timeText.replace(/\s*[（(](?:編集済み|edited)[）)]\s*/i, '').trim();
     if (/編集済み|edited/i.test(timeText)) row.edited = true;

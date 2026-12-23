@@ -1,6 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
 import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
+import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js'; import { appendPageUi, keepFromPageTranslate } from '../lib/noPageTranslate.js';
 import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
@@ -120,7 +121,7 @@ import {
   selectNewTailRows,
   appendToTailWithNdgrUpgrades,
   shouldCompactTail,
-  countCommentNoLessRows,
+  countCommentNoLessRows, countTailRecordRows,
   collectCommentNoKeys,
   planMainWriteWithTailFold,
   settleTailAfterMainWrite,
@@ -415,7 +416,7 @@ import {
   giftHistoryThrowsStorageKey,
   buildGiftSubAppPayloadFromDomRelay,
   buildKokenGiftPersistPayload,
-  mergeGiftSubAppHistoryPayload,
+  mergeGiftSubAppHistoryPayload, GIFT_ITEM_COUNT_RULE,
   resolveKokenGiftHistoryTarget
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
@@ -513,6 +514,7 @@ import {
 import { summarizeOfficialCommentHistory } from '../lib/officialStatsWindow.js';
 import { buildWatchSnapshotOfficialFields } from '../lib/watchSnapshotOfficialFields.js';
 import { watchProgramPointsSnapshotFields } from '../lib/resolveOfficialPoints.js';
+import { resolveSnapshotVisitorCount } from '../lib/resolveVisitorCount.js';
 import { mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
 import {
   COMMENT_INGEST_SOURCE,
@@ -529,6 +531,7 @@ import {
 import {
   parseNdgrViewBaseCandidates,
   pickNdgrViewBase,
+  emptyRetryMaxForViewBase,
   shouldMarkNdgrViewBaseDead
 } from '../lib/ndgrViewBasePick.js';
 import {
@@ -598,7 +601,8 @@ import { isPersistableHarvestedCommentRow } from '../lib/persistableCommentRow.j
 import {
   NLS_LIVE_COMMENT_PUSH_TYPE,
   NLS_LIVE_COMMENT_PUSH_NONCE_PARAM,
-  generateInstantPushNonce
+  generateInstantPushNonce,
+  toInstantPushWireRow
 } from '../lib/instantCommentPush.js';
 import { applyInstantPushDiagDelta } from '../lib/instantPushDiag.js';
 import { KEY_INSTANT_PUSH_DIAG } from '../lib/instantPushDiagKey.js';
@@ -877,9 +881,13 @@ function recordedCountForDisplay(lid) {
   const gated = resolveMonotonicCommentCountForLive(
     _recordedDisplayMonotonicByLive,
     lid,
-    observedRecordedCommentCount
+    recordedCountWithStored()
   );
-  return typeof gated === 'number' ? gated : observedRecordedCommentCount;
+  return typeof gated === 'number' ? gated : recordedCountWithStored();
+}
+/** いまの件数と、開いた時に読んだ保存済みの件数の大きい方。 */
+function recordedCountWithStored() {
+  return Math.max(Number(observedRecordedCommentCount) || 0, _storedRecordCount);
 }
 /** WebSocket schedule メッセージから取得した配信開始時刻 (epoch ms) */
 /** @type {number|null} */
@@ -1454,7 +1462,7 @@ function recordGiftCommentObservation(parsed, rawText, commentNo, seenTogether) 
   //   userId は gift コメントからは取れない(名無しが多い)→空のまま=会場側は crowdBubbleAnchor 起点。
   if (liveId && hasExtensionContext()) {
     const eventsKey = `nls_gift_events_${liveId}`;
-    const incoming = keys.map(() => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }));
+    const incoming = keys.map((noticeKey) => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point, noticeKey }));
     // v0.1.786: 有界化(boundedGiftStorageRmw)で永久 pending スロットの積み上げを防ぐ。
     void boundedGiftStorageRmw(
       eventsKey,
@@ -2271,6 +2279,8 @@ function resetOfficialStatsState() {
 function resetOfficialCommentSamplingState() {
   officialCommentHistory.length = 0;
   observedRecordedCommentCount = 0;
+  _storedCountLoadedLiveId = '';
+  _storedRecordCount = 0;
   _lastPanelSummaryRecordedWritten = -1;
   // v0.1.804: 表示用の単調ゲート(per-live Map)は【ここでは消さない】。この関数は recording の
   //   手動 OFF/ON(KEY_RECORDING→OFF)でも呼ばれるため、ここで Map を消すと同一配信のトグルで
@@ -3607,7 +3617,7 @@ function ensurePageFrameOverlay() {
   overlay.id = PAGE_FRAME_OVERLAY_ID;
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="nls-frame-outline"></div>`;
-  document.documentElement.appendChild(overlay);
+  appendPageUi(document.documentElement, overlay);
   return overlay;
 }
 
@@ -4154,7 +4164,7 @@ function ensureInlinePopupHost() {
    *   ★これで「同じ瞬間に3個作る」が構造的に起こらなくなる。
    */
   host = document.createElement('div');
-  host.id = INLINE_POPUP_HOST_ID;
+  host.id = INLINE_POPUP_HOST_ID; keepFromPageTranslate(host);
   /*
    * ★v0.1.1266: id を付けた【直後・DOM に入る前】に隠し属性を付ける。
    *   v0.1.1266 で CSS 既定を display:block に反転したため、属性が無い host は
@@ -4312,7 +4322,7 @@ function notifyInlineIframeOfChannelSwitch(lv) {
  *
  * INLINE_EMBED_WATCH 以外(別窓 popup・会場・鏡・Web版)には一切影響しない=完全無変更。
  * iframe 未生成/未ロード(contentWindow 不可)なら黙って何もしない(次の storage 経由で届く)。
- * @param {ReadonlyArray<{ commentNo?: string, text?: string, userId?: string|null }>} rows
+ * @param {ReadonlyArray<{ commentNo?: string, text?: string, userId?: string|null, vpos?: number|null, capturedAt?: number }>} rows
  */
 function pushInstantCommentRowsToInlineIframe(rows) {
   if (!Array.isArray(rows) || !rows.length) return;
@@ -4330,11 +4340,7 @@ function pushInstantCommentRowsToInlineIframe(rows) {
         type: NLS_LIVE_COMMENT_PUSH_TYPE,
         nonce: ensureInstantPushNonce(),
         sentAt: Date.now(),
-        rows: rows.map((r) => ({
-          commentNo: String(r?.commentNo || ''),
-          text: String(r?.text || ''),
-          userId: r?.userId != null ? String(r.userId) : null
-        }))
+        rows: rows.map(toInstantPushWireRow)
       },
       '*'
     );
@@ -6053,7 +6059,7 @@ function showToolbarOpenInstantFeedback() {
       'box-shadow:0 6px 24px rgba(15,23,42,0.18)',
       'pointer-events:none'
     ].join(';');
-    document.body.appendChild(el);
+    appendPageUi(document.body, el);
     const maxFrames = 24;
     let frames = 0;
     const finish = () => dismissToolbarOpenInstantFeedback();
@@ -8427,7 +8433,7 @@ function prewarmInlinePopupIframe() {
         host.style.height = '600px';
         host.style.pointerEvents = 'none';
         noteInlineHostMove('prewarm_offscreen', host);
-        document.body.appendChild(host);
+        appendPageUi(document.body, host);
       }
       prewarmInlinePopupDone = true;
     } catch {
@@ -9466,6 +9472,12 @@ function collectWatchPageSnapshot() {
       parseLiveViewerCountFromDocument(document) ??
       parseViewerCountFromSnapshotMetas(metas);
     if (viewerCountFromDom != null) viewerCountSource = 'dom';
+  }
+  // 埋め込みの値はページを開いた時のまま増えないので、番組統計メニューのいまの値と大きい方(横の欄と同じ決まり)
+  const visitorsNow = resolveSnapshotVisitorCount({ viewerCountFromDom }, lastOfficialEventDomBundle?.programStats);
+  if (visitorsNow !== viewerCountFromDom) {
+    viewerCountFromDom = visitorsNow;
+    viewerCountSource = 'dom';
   }
 
   const _debug = {};
@@ -11267,7 +11279,7 @@ async function seedTailFromMain(lid) {
   } else {
     // メイン件数は近似（content 側の interval 計算・ログ用途のみ。表示は popup の直読みが担う）。
     const approx = Number(observedRecordedCommentCount) || 0;
-    tailMainCount = Math.max(0, approx - countRecordRows(persistedTail));
+    tailMainCount = Math.max(0, approx - countTailRecordRows(persistedTail));
     tailKnownCommentNoKeys = new Set();
     // 全件 main を読めなかった(timeout 等)= running を seed できない=null にして従来の差分集計へフォールバック。
     _savedCommentsUidStatsRunning = null;
@@ -11276,7 +11288,7 @@ async function seedTailFromMain(lid) {
     tailKnownCommentNoKeys.add(k);
   }
   tailRowsBuffer = persistedTail;
-  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
+  observedRecordedCommentCount = tailMainCount + countTailRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   tailSeededLiveId = lid;
   // シードで保存済み件数が分かった瞬間に、状態ページと会場帯の正本(panel_summary)へ書く。
@@ -11327,6 +11339,7 @@ function buildPanelSummaryPayloadForCurrentLive(nowMs = Date.now()) {
       /* no-op */
     }
   }
+  viewerCountFromDom = resolveSnapshotVisitorCount({ viewerCountFromDom }, lastOfficialEventDomBundle?.programStats);
   const recentActive = countRecentActiveUsers(activeUserTimestamps, nowMs);
   const streamAgeMin = resolvePanelSummaryStreamAgeMin(nowMs);
   const officialCommentSummary = summarizeOfficialCommentHistory({
@@ -11453,12 +11466,44 @@ function resolvePanelSummaryStreamAgeMin(nowMs) {
   return null;
 }
 
+/** 保存済みの件数を読み終えた配信(1配信につき1回だけ読む)。 */
+let _storedCountLoadedLiveId = '';
+/** その件数。画面に出す件数の下限にだけ使う(重複の判定や保存の計算に使う observedRecordedCommentCount には足さない)。 */
+let _storedRecordCount = 0;
+
+/**
+ * この配信の保存済みの件数を、サマリを書く前に読み込む(インデックスとテールだけ。コメント本体は読まない)。
+ * 件数は新しいコメントが届くまで復元されず、終わった番組を開き直すと正しい件数の上に「記録 0 件」を書いていた。
+ * @returns {Promise<boolean>} false=読めなかった(0 で上書きしないよう、呼び出し側は今回は書かない)
+ */
+async function loadStoredRecordCountOnce() {
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (_storedCountLoadedLiveId === lid) return !!lid;
+  const bag = await chunkGetMany([chunkIndexKey(lid), tailStorageKey(lid)]).catch((err) => {
+    if (err === STORAGE_OP_TIMED_OUT) return null;
+    throw err;
+  });
+  if (!bag || String(liveId || '').trim().toLowerCase() !== lid) return false; // 読む間に配信が替わった
+  _storedCountLoadedLiveId = lid;
+  const idx = bag[chunkIndexKey(lid)];
+  _storedRecordCount = (isChunkIndex(idx, lid) ? Number(/** @type {any} */ (idx).total) || 0 : 0)
+    + countTailRecordRows(bag[tailStorageKey(lid)]);
+  return true;
+}
+
+/** 配信が決まったら、保存済みの件数を1回だけサマリへ出す(新しいコメントを待たない)。4秒ごとに呼ばれ、済んでいれば何もしない。 */
+function showStoredRecordCountForCurrentLive() {
+  if (_storedCountLoadedLiveId === String(liveId || '').trim().toLowerCase()) return;
+  void persistPanelLiveSummaryIfDue(true);
+}
+
 /**
  * @param {boolean} [force]
  */
 async function persistPanelLiveSummaryIfDue(force = false) {
   const now = Date.now();
   if (!force && now - _lastPanelSummaryWriteAt < PANEL_SUMMARY_WRITE_MIN_MS) return;
+  if (!(await loadStoredRecordCountOnce())) return;
   const payload = buildPanelSummaryPayloadForCurrentLive(now);
   if (!payload) return;
   _lastPanelSummaryWriteAt = now;
@@ -11580,7 +11625,7 @@ async function bufferRowsToTail(rows) {
     console.debug(formatPipelinePhase('tail_clamp_rebuild', { dropped: tailDropped }));
     reportSilentErrorToStorage('tailOverflow', new Error(tailOverflowErrorMessage(tailDropped)));
   }
-  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
+  observedRecordedCommentCount = tailMainCount + countTailRecordRows(tailRowsBuffer);
 
   // v0.1.508: 直近コメントリングを更新（テール畳み込みと独立。サマリ 0 秒表示用）。
   recentCommentRing = mergeFreshIntoRecentRing(recentCommentRing, fresh, SUMMARY_RECENT_ROWS_MAX);
@@ -11676,7 +11721,7 @@ async function compactTailIntoMain(opts = {}) {
   lastImplMainCount = -1;
   const result = await persistCommentRowsImpl(
     /** @type {ParsedCommentRow[]} */ (foldRows),
-    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: countRecordRows(foldRows) }
+    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: countTailRecordRows(foldRows) }
   );
   // liveId が畳み込み中に変わったらテール操作は中止（別放送のバッファを壊さない）。
   if (liveId !== lid) return;
@@ -11689,7 +11734,7 @@ async function compactTailIntoMain(opts = {}) {
   if (lastImplMainCount >= 0) tailMainCount = lastImplMainCount;
   // 畳み込み済みの先頭 snapshotLen 件を除去（await 中に届いた新規行と、await 中に通信の版へ直った行は残す）。
   tailRowsBuffer = settleFoldedTail(tailRowsBuffer, foldRows);
-  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
+  observedRecordedCommentCount = tailMainCount + countTailRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   try {
     await runStorageOpWithTimeout(
@@ -11920,7 +11965,7 @@ async function flushBatchViaTail(batch) {
     const foldedTail = tailRowsBuffer.slice(0, plan.foldLen);
     // 直行分のうちメイン∪テールに無かった行(=新着)。成功後の直近リングと軽量サマリ用。
     const bulkFresh = selectNewTailRows(lid, enrichRowsWithInterceptedUserIds(batch), tailKnownCommentNoKeys).fresh;
-    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countRecordRows(foldedTail) });
+    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countTailRecordRows(foldedTail) });
     if (liveId === lid && result && result.ok === true && lastImplMainCount >= 0) {
       tailMainCount = lastImplMainCount;
       const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, foldedRows: foldedTail, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
@@ -12166,10 +12211,9 @@ function maybeRunRecordingStallWatchdog() {
     _wdRecordedGrowthAt = now;
   }
   if (official != null && official > _wdLastOfficial) {
+    // 最初に読めた値は「増えた」に数えない(終わった番組を開いただけで「記録の停止を検知」と出ていた)。
+    if (_wdLastOfficial >= 0) _wdOfficialGrowthAt = now;
     _wdLastOfficial = official;
-    _wdOfficialGrowthAt = now;
-  } else if (_wdOfficialGrowthAt === 0 && official != null) {
-    _wdOfficialGrowthAt = now;
   }
 
   // ⚠️バックフィル（過去ログ取り込み）中は黙らせる（2026-06-01 実機回帰の真因）:
@@ -12185,7 +12229,7 @@ function maybeRunRecordingStallWatchdog() {
   const verdict = evaluateRecordingStall({
     recording,
     officialCount: official,
-    recordedCount: recorded,
+    recordedCount: recordedCountWithStored(),
     lastRecordedGrowthAtMs: _wdRecordedGrowthAt,
     lastOfficialGrowthAtMs: _wdOfficialGrowthAt,
     nowMs: now
@@ -12231,7 +12275,7 @@ function maybeRunRecordingStallWatchdog() {
           ...(liveId ? { liveId } : {}),
           reason: verdict.reason,
           attempt: _wdRecoveryAttempts,
-          recorded,
+          recorded: recordedCountWithStored(),
           ...(official != null ? { official } : {}),
           recovered: _wdRecoveryEnabled,
           actions: _wdRecoveryEnabled ? actions : {}
@@ -12629,10 +12673,10 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       ? (liveChunkIndex ? Math.max(0, Number(liveChunkIndex.total) || 0) : 0) +
         countRecordRows(incrementalAdded) // 印付きの通信の行は数えない(ndgrSameNoUpgrade.js)
       : next.length;
-    const knownStored = knownStoredFloor({
-      savedTotals: [_savedCommentsUidStatsRunning?.totalSaved, _lastSavedCommentsUidStats?.totalSaved],
+    const savedTotals = [_savedCommentsUidStatsRunning?.totalSaved, _lastSavedCommentsUidStats?.totalSaved];
+    const knownStored = knownStoredFloor({ savedTotals,
       tailMainCount,
-      tailLength: countRecordRows(tailRowsBuffer),
+      tailLength: countTailRecordRows(tailRowsBuffer),
       tailFoldCount: opts?.__tailFoldCount
     });
     const effectiveTotalCount = Math.max(incrementalTotal, knownStored);
@@ -12642,7 +12686,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       void persistPanelLiveSummaryIfDue(true);
     }
     // テール compaction がメイン件数を受け取れるよう同期更新（次の早期 return でも有効）。
-    lastImplMainCount = effectiveTotalCount;
+    lastImplMainCount = Math.max(incrementalTotal, knownStoredFloor({ savedTotals, tailMainCount })); // 保存した分だけ。待つ間に届いたテールの行を入れると、呼び出し側でもう一度足される
     noteOfficialCommentSample(Date.now());
     const { added } = mergedRows;
     console.debug(formatPipelinePhase('merge', {
@@ -13073,6 +13117,7 @@ function syncLiveIdFromLocation() {
         void flushNdgrChatRowsBatch(slice);
       }
     }
+    showStoredRecordCountForCurrentLive();
     // watch ページを確認＝非 watch デバウンスを解除。
     inlineHostLeave.clear();
     /*
@@ -13182,6 +13227,7 @@ function syncLiveIdFromLocation() {
         void flushNdgrChatRowsBatch(slice);
       }
     }
+    showStoredRecordCountForCurrentLive();
     // 有効なコメントパネルを確認＝非 watch デバウンスを解除。
     inlineHostLeave.clear();
     {
@@ -13366,7 +13412,7 @@ function ensureDeepHarvestLoadingUi() {
   host.appendChild(img);
   host.appendChild(text);
   try {
-    document.documentElement.appendChild(host);
+    appendPageUi(document.documentElement, host);
   } catch {
     // no-op
   }
@@ -14139,34 +14185,15 @@ async function pollStatsFromPage() {
     if (tid) clearTimeout(tid);
     _pollDiag.status = resp.status;
     if (!resp.ok) { _pollDiag.err = `http-${resp.status}`; return; }
-    let html = await resp.text();
+    const html = await resp.text();
     _pollDiag.htmlLen = html.length;
-    if (html.includes('&quot;')) html = html.replace(/&quot;/g, '"');
-    if (html.includes('&amp;')) html = html.replace(/&amp;/g, '&');
-    const wc =
-      html.match(/"watchCount"\s*:\s*(\d+)/) ||
-      html.match(/"watching(?:Count)?"\s*:\s*(\d+)/i);
-    _pollDiag.wcMatch = wc ? wc[0].substring(0, 40) : '';
-    if (wc?.[1]) {
-      const n = parseInt(wc[1], 10);
-      if (Number.isFinite(n) && n >= 0) {
-        // F4(v0.1.282): "watchCount"/"watching" は累計来場であり同時接続では
-        // ない（content の updateOfficialStatistics JSDoc 設計準拠）。
-        // wsViewerCount(同接候補) には入れず、観測成功カウントのみ記録する。
-        _pollDiag.ok += 1;
-      }
-    }
-    const cc =
-      html.match(/"commentCount"\s*:\s*(\d+)/) ||
-      html.match(/"comments"\s*:\s*(\d+)/);
-    _pollDiag.ccMatch = cc ? cc[0].substring(0, 40) : '';
-    if (cc?.[1]) {
-      const n = parseInt(cc[1], 10);
-      if (Number.isFinite(n) && n >= 0) {
-        wsCommentCount = n;
-      }
-    }
-    if (!wc && !cc) { _pollDiag.err = 'no-match'; }
+    // watchCount は累計の来場者数。同時接続(wsViewerCount)には入れず、読めたことだけ数える。
+    const { viewers, comments } = pickProgramStatisticsFromWatchHtml(html);
+    _pollDiag.wcMatch = viewers != null ? `watchCount:${viewers}` : '';
+    _pollDiag.ccMatch = comments != null ? `commentCount:${comments}` : '';
+    if (viewers != null) _pollDiag.ok += 1;
+    if (comments != null) wsCommentCount = comments;
+    if (viewers == null && comments == null) { _pollDiag.err = 'no-match'; }
   } catch (e) {
     if (tid) clearTimeout(tid);
     _pollDiag.err = String(e?.message || e || 'unknown').substring(0, 80);
@@ -14315,7 +14342,7 @@ function createDevMonitorOverlay() {
     el.appendChild(mainLine);
     el.appendChild(noteLine);
     el.appendChild(wdLine);
-    document.body.appendChild(el);
+    appendPageUi(document.body, el);
     const COLORS = {
       reached: '#37d67a',
       growing: '#4aa3ff',
@@ -14378,7 +14405,7 @@ async function start() {
    */
   if (isWatchInlinePanelTopFrame() && (await readVenueButtonVisible())) {
     // v0.1.1867: 会場から発言(パネルの「コメント送信」と同じ postCommentFromContentAsync で公式コメント欄へ送る)
-    _venueApi = mountVenueBarButton({ getStatCardsSource: () => (canExportWatchSnapshotFromThisFrame() ? { snapshot: collectWatchPageSnapshot() } : null) /* v0.1.1963 パネルを開かなくても会場の数字の帯が出る(パネルと同じスナップショット) */, postComment: (text) => postCommentFromContentAsync(text, { fastSubmit: true }), openGift: async () => { /* v0.1.1874 ギフトの子の窓へ番組ギフトの合図 */ chrome.storage.local.set({ [GIFT_ITEMS_TAB_REQ_KEY]: { at: Date.now() } }).catch(() => {}); return openOfficialGiftPanel(document); }, giftItems: { subscribe: (cb) => subscribeGiftItems(chromeGiftStore(), location.pathname, cb), press: async (key, o) => { const st = chromeGiftStore(); let at = 0; const r = requestGiftItemPress(document, key, st.set, { direct: o?.direct === true, onAt: (a) => { at = a; } }); if (!o?.direct) return r; const v = await waitGiftPressResult(st, at); return { ok: r.ok || !!v, reason: r.reason, ...giftPressOutcome(v) }; } } });
+    _venueApi = mountVenueBarButton({ getChannelLiveId: () => String(liveId || ''), getVposBaseMs: currentVposBaseMs, getStatCardsSource: () => (canExportWatchSnapshotFromThisFrame() ? { snapshot: collectWatchPageSnapshot() } : null) /* v0.1.1963 パネルを開かなくても会場の数字の帯が出る(パネルと同じスナップショット) */, postComment: (text) => postCommentFromContentAsync(text, { fastSubmit: true }), openGift: async () => { /* v0.1.1874 ギフトの子の窓へ番組ギフトの合図 */ chrome.storage.local.set({ [GIFT_ITEMS_TAB_REQ_KEY]: { at: Date.now() } }).catch(() => {}); return openOfficialGiftPanel(document); }, giftItems: { subscribe: (cb) => subscribeGiftItems(chromeGiftStore(), location.pathname, cb), press: async (key, o) => { const st = chromeGiftStore(); let at = 0; const r = requestGiftItemPress(document, key, st.set, { direct: o?.direct === true, onAt: (a) => { at = a; } }); if (!o?.direct) return r; const v = await waitGiftPressResult(st, at); return { ok: r.ok || !!v, reason: r.reason, ...giftPressOutcome(v) }; } } });
   }
   recording = await readRecordingFlag();
   await readDeepHarvestQuietUiFromStorage();
@@ -16864,6 +16891,8 @@ const _backfillTransientRetryByLiveId = {};
  * @type {Record<string, Set<string>>}
  */
 const _ndgrDeadViewBasesByLiveId = {};
+/** 全部の view を一度見切った liveId。以後は1本ずつ既定の回数で探し直す(静かな番組の本物の view を捨てない)。 */
+const _ndgrAllViewsTriedLiveIds = new Set();
 /**
  * 自動補充（公式ギャップ追い）: liveId ごとの「ギャップ残存による NDGR バックフィル再開回数」。
  *   非一過性 stop（no_progress / cap_reseeds / visited_revisit / aborted 等）で止まっても、
@@ -17177,6 +17206,10 @@ async function runNdgrBackfillOnce(ctx = {}) {
     ? { base: viewBaseOverride, reason: 'override' }
     : pickNdgrViewBase(readNdgrViewBaseCandidates(), deadViewBases);
   const viewBase = picked.base;
+  if (picked.reason === 'all_dead') {
+    _ndgrAllViewsTriedLiveIds.add(liveIdOverride);
+    deadViewBases.clear();
+  }
   if (!viewBase) { _backfillLastSkipReason = 'no_view_base'; return; } // MAIN world がまだ view を観測していない（参加直後等）
   _backfillProgress.viewPick = picked.reason;
   _backfillProgress.viewBaseHash = viewBase.slice(-12); // 診断用(token 末尾のみ・URL 全体は書かない)
@@ -17380,6 +17413,12 @@ async function runNdgrBackfillOnce(ctx = {}) {
       emptyReseedPauseMs: isForegroundWatchTab
         ? BACKFILL_FOREGROUND_EMPTY_RESEED_PAUSE_MS
         : undefined,
+      coldRetryMax: emptyRetryMaxForViewBase(
+        readNdgrViewBaseCandidates(),
+        deadViewBases,
+        viewBase,
+        viewBaseOverride != null || _ndgrAllViewsTriedLiveIds.has(liveIdOverride)
+      ),
       signal: ac.signal
     });
 
@@ -17508,7 +17547,6 @@ async function runNdgrBackfillOnce(ctx = {}) {
         break;
       }
       const ev = step.value;
-      _backfillProgress.seg = ev.segmentsFetched;
       _backfillLastProgressAt = Date.now();
       // v0.1.1045 段1計器(観測のみ): このステップが実データ区画か橋渡し(空chat)かを数える。
       //   判定は「chats に実体があるか」= 実データ yield は必ず chats.length>0(ndgrBackfillCrawl.js
@@ -17517,7 +17555,12 @@ async function runNdgrBackfillOnce(ctx = {}) {
       const _isBridgingStep =
         ev.bridging === true || !(Array.isArray(ev.chats) && ev.chats.length > 0);
       if (_isBridgingStep) _liveBridgingSteps += 1;
-      else _liveDataSegs += 1;
+      else {
+        _liveDataSegs += 1;
+        // コメントの入った区画が来たときだけ進める。空の知らせで進めると、コメントの無い view を
+        //   見切れず(shouldMarkNdgrViewBaseDead)、同じ view を読み続ける(#1706)。
+        _backfillProgress.seg = ev.segmentsFetched;
+      }
       // ev.chats は生 NdgrChat[]。ndgrChatsToMergeRows で gift guard + vpos 保持の
       // 行に整形し、各行に過去コメント実時刻 capturedAt を付与する。
       const rows = ndgrChatsToMergeRows(ev.chats);
@@ -18433,7 +18476,7 @@ function maybeInjectHiddenOfficialIframes(liveId, opts = {}) {
       ifr.setAttribute('tabindex', '-1');
       ifr.setAttribute('data-nls-hidden-injected', '1');
       ifr.setAttribute('data-nls-warmup-state', 'warming');
-      document.body.appendChild(ifr);
+      appendPageUi(document.body, ifr);
       created.push(ifr);
     } catch {
       /* no-op */
@@ -18598,7 +18641,8 @@ async function persistGiftSubAppHistoryNow() {
         capturedAt: cache.lastObservedAt || Date.now(),
         source: 'dom-scrape',
         history: cache.history,
-        totalCounts: cache.totalCounts
+        totalCounts: cache.totalCounts,
+        itemCountRule: GIFT_ITEM_COUNT_RULE
       },
       {
         liveId: lid,
@@ -18630,6 +18674,7 @@ async function persistGiftSubAppHistoryNow() {
     capturedAt: cache.lastObservedAt || Date.now(),
     history: cache.history,
     totalCounts: cache.totalCounts,
+    itemCountRule: GIFT_ITEM_COUNT_RULE,
     scannedFrames: cache.scannedFrames,
     observedFrames: cache.observedFrames
   };

@@ -15,6 +15,12 @@ Cursor / Claude Code / その他エージェントが共通で参照する前提
 - **やらない**: 投げ銭・スマホだけの有料化・アプリ内の購入導線・無料画面で関所を迂回すること。範囲や価格は**りんくの OK なしに変えない**。
 - 正本(詳細・条件・実装の場所・変えるときに一緒に直すもの): **[docs/policies/MONETIZATION.md](docs/policies/MONETIZATION.md)**
 
+### ★新しい版が出たら更新を案内する(全アプリ共通・2026-12-22 りんく)
+
+- 拡張・iOS・Android とも、ストアで入手できるようになった新しい版を、古い版の人に一言つきで案内し、ボタン1つで更新できるようにする。「あとで」で閉じられ、同じ版は何度も出さない。確認に失敗してもふつうに使える。
+- 提出のたびに `tsuioku-no-kirameki/update-notes.json` へ一言を足す。リリース前に、古い版で出る・最新版で出ないことを確かめる。
+- 正本: **[docs/policies/UPDATE-NOTICE.md](docs/policies/UPDATE-NOTICE.md)**
+
 ### ★AI っぽい作りにしない(全 AI 共通・画面/文章/CSS/HTML/JS を書く前に守る・2026-12-06 りんく)
 
 - 紫グラデ・すりガラスのカード・片側だけの線+角丸・絵文字の乱発・根拠の薄い数字・同じ案内の繰り返し・余計な一言をしない。迷ったら既存の追憶の画面に合わせる(今の見た目はりんくが気に入っている。大きく変えるならりんくの OK)。
@@ -44,7 +50,9 @@ Cursor / Claude Code / その他エージェントが共通で参照する前提
 - **拡張 ID（公開版/CWS）**: `cjbabignmmodaickpeckiojjabnlogdb`
 - **拡張 ID（開発版/unpacked・恒久固定）**: `ohifblceplfkfajfecaoaclmkiahfflm`
   （v0.1.1529 で manifest に `key` を追加して固定。以前はフォルダパス由来で不安定（旧 `edpellgokebgpjboflekdmmlnjgajnfn`）＝リロード固着の一因だった。`key` の公開鍵は秘密でないので git 管理。CRX秘密鍵 `dev-extension.pem` は gitignore 済＝コミットしない。提出版には `stage-submission.py` が `key` を落とす。`scripts/check-chrome-load-path.mjs` がこの恒久IDを参照する）
-- **公開中**: **0.1.2210**（2026-11-24 公開。権限・ホストは 0.1.2167 / 0.1.2139 から新規追加なし。旧メモの「公開中 0.1.2139 / 審査中 0.1.2167」を更新）
+- **審査中**: 0.1.2569（2026-12-23 19:34 JST ごろ API で審査へ送信・master 7fee386fab のストア用ビルド・ZIP 20,390,371 bytes・173ファイル・権限は 0.1.2510 と同じ）
+- **公開中**: **0.1.2510**（2026-12-16 更新・権限は 0.1.2210 と同じ）
+- **前回公開**: 0.1.2210（2026-11-24 公開。権限・ホストは 0.1.2167 / 0.1.2139 から新規追加なし。旧メモの「公開中 0.1.2139 / 審査中 0.1.2167」を更新）
 - **前回公開**: 0.1.2167（2026-11-18 23:04 JST 提出・master 0b31ef5f0 のストア用ビルド・ZIP 18,505,333 bytes・権限は 0.1.2139 と同じ・自動公開 ON）
 - **前回公開**: 0.1.2139（2026-11-17 19:06 JST 提出→通過・公開・ZIP 18,356,167 bytes・165 ファイル）
 - **前回公開**: 0.1.2136（2026-11-16 提出）・0.1.2122（2026-11-13 20:52 JST 再々提出→11-14 公開。「詳細な説明」からサービス名の羅列を全部外した版）
@@ -88,6 +96,8 @@ node scripts/cws-publish.mjs build/tsuioku-no-kirameki-<version>.zip --publish
   1. ZIP 生成: `NL_STORE_BUILD=1 npm run build && python scripts/stage-submission.py <version>`
      - ★`NL_STORE_BUILD=1` 必須。付け忘れると公開キー（`ingestKey`=書き込み認証）が
        ZIP に平文で焼き込まれる。`stage-submission.py` の `verify_no_secrets` が止める
+     - ★`build` は省かない。版が master に入った直後は、版上げの途中で入った別の PR の分だけリポの dist が古いことがある(次の版上げで揃う)。その分は changelog にも載っていないので、dist が揃った master から作る
+  1b. `update-notes.json` に今回の版の一言があるか（1. の出力に「更新の案内に出る一言」として出る）
   2. `npm run verify:bump` で manifest / package / changelog 整合確認
   3. LP のライブ版が最新か確認（Vercel が push で自動反映するので、push 済みなら通常 OK）
      `curl -s https://tsuioku-no-kirameki.com/privacy.html | grep 最終更新`
@@ -212,7 +222,7 @@ build/                 ← .gitignore 対象。CWS 提出用 ZIP + 生成アセ�
   ツリーは手で書かない。役割は `ROLES` 辞書、機能逆引きは `FEATURES` 辞書が正本（どちらも人間が決める）。
 - **新しいディレクトリを作ったら**: マップに「⚠️ 未記入」で赤く出る → `ROLES` に1行足す(地図はマージ後に bot が作り直す)。
 - **新しい主要機能を足したら**: 実際に grep で司っているファイルを確かめてから `FEATURES` に1行足す（推測で書かない）。
-- **★地図の生成物は PR に入れない(2026-12-05)**: `docs/repo-tree-map.*`・`code-tree.*`・`feature-sitemap.*`・`docs/feature-map/` は
+- **★地図の生成物は PR に入れない(2026-12-05)**: `docs/repo-tree-map.*`・`code-tree.*`・`feature-sitemap.*`・`docs/layer-map.html`・`docs/feature-map/` は
   master に入ったあと版上げ bot(`release-on-master.yml`)が作り直す。PR ごとに持ち込むと PR 同士が毎回ぶつかるため。
   pre-commit がステージから自動で外し、CI が PR の差分にあれば赤にする。手元で `npm run tree-map` して見るのは自由(コミットしない)。
   正本は `scripts/lib/bot-generated-files.mjs`。

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja" style="color-scheme: light">
+<!DOCTYPE html><html lang="ja" style="color-scheme: light" translate="no">
   <head>
     <!--
       ★v0.1.1413: 黒画面対策(color-scheme のみ・背景は塗らない)。
@@ -178,6 +178,7 @@
       }
       .cv-voicevox-guide a {
         margin-left: 6px;
+        white-space: nowrap;
         color: var(--cv-name);
       }
       .cv-toolbar .cv-voicevox-guide button {
@@ -386,6 +387,8 @@
         font-weight: 600;
       }
       .cv-panel-head .cv-spacer { flex: 1 1 auto; }
+      /* 切れ目の無い長い名前でも、閉じるボタンを窓の外へ押し出さない */
+      #cvPanelTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .cv-panel-head button {
         background: var(--cv-row);
         color: var(--cv-text);
@@ -526,6 +529,26 @@
         overflow: visible;
         text-overflow: clip;
       }
+      /* 影響力の人数(顔の札と同じ色)。名前の横に出す。 */
+      .nl-tl-influence {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 4px;
+        border-radius: 3px;
+        background: #3c4450;
+        color: #f4f6f8;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1.5;
+        vertical-align: 1px;
+      }
+
+      .nl-tl-influence.is-gold {
+        background: #8a6410;
+        color: #fff8e6;
+        font-weight: 700;
+      }
+
       /* 2026-12-05: 配信者が付けたラベル(常連/初見など)を名前の横に小さな札で出す。 */
       .nl-tl-note-label {
         display: inline-block;
@@ -789,18 +812,18 @@
       <span class="cv-spacer"></span>
       <span class="cv-count" id="cvCount">0 件</span>
       <span class="cv-voice-controls">
-        <button id="cvBtnVoice" type="button" aria-pressed="false">🔊 読み上げ OFF</button>
-        <button id="cvBtnVoiceName" type="button" aria-pressed="false" hidden>名前読み OFF</button>
+        <button id="cvBtnVoice" title="コメントを声で読み上げます。押すたびに入と切が変わります" type="button" aria-pressed="false">🔊 読み上げ OFF</button>
+        <button id="cvBtnVoiceName" title="コメントの前に、書いた人の名前も読み上げます" type="button" aria-pressed="false" hidden>名前読み OFF</button>
         <span class="cv-voice-status" id="cvVoiceStatus" role="status"></span>
         <span class="cv-voice-skip" id="cvVoiceSkip" aria-live="polite"></span>
         <span class="cv-voice-skip" id="cvVoiceLag" aria-live="polite"></span>
-        <span class="cv-voicevox-guide" id="cvVoicevoxGuide" hidden>あとから起動すると8秒以内に VOICEVOX の声へ戻ります <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">公式サイトから入手</a> <button type="button">閉じる</button></span>
+        <span class="cv-voicevox-guide" id="cvVoicevoxGuide" hidden>VOICEVOX は無料で使えます <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">公式サイトから入手</a> <button type="button">閉じる</button></span>
         <span class="cv-voice-gpu-tip" id="cvVoiceGpuTip" role="note" hidden></span>
       </span>
       <button id="cvBtnNg" type="button" title="非表示にした人を管理" style="display: none;">NG 0</button>
       <button id="cvBtnWindow" type="button" title="別ウィンドウで開く">⧉ 別窓</button>
       <button id="cvBtnObs" type="button" title="OBS用の透過表示に切替">OBS透過</button>
-      <button id="cvBtnPause" type="button">一時停止</button>
+      <button id="cvBtnPause" title="新しいコメントの表示を止めます。もう一度押すと続きから出ます" type="button">一時停止</button>
     </div>
     <div class="cv-pinbar" id="cvPinBar" style="display: none;"></div>
     <div class="cv-list" id="cvList">

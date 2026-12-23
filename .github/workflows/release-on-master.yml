@@ -12,6 +12,8 @@ name: Release on master
 # 並び: concurrency で 1 本ずつ。動いている途中の版上げは取り消さない（cancel-in-progress: false）。
 #   待っている間にさらに push が来ると、GitHub は「待ち」を新しい 1 本に入れ替える。
 #   各回は master の先頭を取り直してメモを全部集めるので、入れ替わっても取りこぼさない。
+# 途中で master が進んだら: 走っている版は捨てずに出し切り、後から入った分は待っている次の回が次の版にまとめる。
+#   ぶつかって重ねられないときだけ、先頭から取り直す。
 on:
   push:
     branches: [master]
@@ -30,7 +32,7 @@ jobs:
   release:
     if: ${{ !contains(github.event.head_commit.message, '[release-bot]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -152,7 +154,8 @@ jobs:
             title="chore(dist): rebuild dist after merge ($short) [release-bot]"
             body="master へのマージ後に dist を再生成して同期した。release-on-master.yml が作り、すぐマージする。"
           fi
-          git commit -m "$title"
+          # LP の「この版で変わったこと」の入れ替えを、機能が消えたと数えさせない(scripts/release-removal-notes.mjs)
+          git commit -m "$title" -m "$(node scripts/release-removal-notes.mjs)"
           node scripts/check-dist-fresh.mjs --ref HEAD
           echo "branch=$br" >> "$GITHUB_OUTPUT"
           echo "title=$title" >> "$GITHUB_OUTPUT"
@@ -162,8 +165,9 @@ jobs:
       # (2026-12-05 まで毎回 "protected branch hook declined" で止まっていた)。
       # 版上げのコミットを release/<版> へ送り、PR を作ってすぐマージする。
       # GITHUB_TOKEN で作った PR とマージは他の workflow を起こさない(二重の版上げにならない)。
-      # 送ったあと、PR を作る直前に master が先に進んでいないか確かめる(古い dist を混ぜない)。
-      - name: PR を作ってマージ（master が先に進んでいたら、次の回に任せる）
+      # 途中で master が進んでも、この版を出し切る。重ねた後の master は、後から入った分だけ dist が古い
+      #   (どの PR をマージした直後も同じ状態)。待っている次の回が dist を作り直して次の版にする。
+      - name: PR を作ってマージ（途中で master が進んでも出し切る）
         id: merge
         if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         env:
@@ -173,7 +177,7 @@ jobs:
           BODY: ${{ steps.commit.outputs.body }}
         run: |
           br="$BR"
-          # master が進んでいたら、古い dist の PR は残さず枝を捨て、この workflow を先頭からもう一度起動する。
+          # 重ねられないときは、PR と枝を捨て、この workflow を先頭からもう一度起動する。
           # push が GITHUB_TOKEN だと次の workflow が起きないので、ここで自分を起動する。
           retry_from_master() {
             echo "::warning::$1"
@@ -185,15 +189,13 @@ jobs:
               || echo "::warning::取り直しを起動できなかった。次の master への push が版を付ける"
             exit 0
           }
-          # 進んだかの判定は planReleaseRetry（単体テストと同じ）。
-          master_moved() {
-            local built="$1" now="$2" plan
-            plan="$(BUILT_FROM="$built" MASTER_SHA="$now" node --input-type=module -e "
+          # 出すか取り直すかの判定は planReleaseRetry（単体テストと同じ）。
+          release_plan() {
+            BUILT_FROM="$1" MASTER_SHA="$2" node --input-type=module -e "
               import { planReleaseRetry } from './src/lib/pendingChangelog.js';
               const r = planReleaseRetry({ builtFromSha: process.env.BUILT_FROM, masterSha: process.env.MASTER_SHA });
               process.stdout.write(r.action);
-            ")"
-            [ "$plan" != "publish" ]
+            "
           }
           # release/<版> は使い捨ての枝。前の回が失敗して同じ名前の枝が残っていると押し返され、
           # 以後ずっと版が付かなくなる(2026-12-05 実例)。force-push はしないので、先に消してから送る。
@@ -201,13 +203,16 @@ jobs:
           git push origin "HEAD:refs/heads/$br"
           base="$(git rev-parse HEAD~1)"
           now="$(git ls-remote origin refs/heads/master | cut -f1)"
-          if master_moved "$base" "$now"; then
-            retry_from_master "master が先に進んでいた（$base → $now）。先頭から取り直す"
-          fi
+          plan="$(release_plan "$base" "$now")"
+          case "$plan" in
+            publish) ;;
+            publish-behind) echo "::notice::版を作る間に master が進んだ（$base → $now）。この版は出し、後の分は次の版にまとめる" ;;
+            *) retry_from_master "master の位置が分からない（$base → $now）。先頭から取り直す" ;;
+          esac
           if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
             -f title="$TITLE" \
             -f head="$br" -f base=master \
-            -f body="$BODY" \
+            -f body="$BODY"$'\n\n'"$(git log -1 --format=%b)" \
             --jq .number)"; then
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
             exit 1
@@ -228,38 +233,63 @@ jobs:
                 || echo "::warning::検査の実行 $id を承認できなかった"
             done
           }
+          # 2026-12-20: PR の e2e が約26分かかり、20分(15秒×80)で待ちが切れて版上げの PR が毎回手動マージになっていた。
+          # 待つ上限を45分(15秒×180)にし、job の上限も60分に広げる。
           state=""
-          for _ in $(seq 1 80); do
+          for _ in $(seq 1 180); do
             sleep 15
             approve_waiting
-            # 待っている間に master が進んだら、この PR は古い dist を含むので閉じて次の回に任せる
-            now="$(git ls-remote origin refs/heads/master | cut -f1)"
-            if master_moved "$base" "$now"; then
-              retry_from_master "検査待ちの間に master が進んだ。PR #$pr を閉じ、先頭から取り直す"
-            fi
             bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
               --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')"
             if [ "$bad" != "0" ]; then
+              # この検査は master との差を見るので、走る直前に master が進むと、後の分が「消えた」と数えられることがある
+              if [ "$(git ls-remote origin refs/heads/master | cut -f1)" != "$base" ]; then
+                retry_from_master "master が進んだ中で no-regression が赤になった。PR #$pr を閉じ、先頭から取り直す"
+              fi
               echo "::error::$br の no-regression が赤になった。PR #$pr を見る"
               exit 1
             fi
+            # PR を作る前に master が進んでいたときの検査は、後の分を重ねた中身で走る。そこで赤なら、重ねた形から作り直す
+            if [ "$plan" = "publish-behind" ]; then
+              bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=test-and-build" \
+                --jq '[.check_runs[] | select(.conclusion == "failure")] | length')"
+              if [ "$bad" != "0" ]; then
+                retry_from_master "後から入った変更と重ねた検査が赤になった。PR #$pr を閉じ、先頭から取り直す"
+              fi
+            fi
             state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable_state)"
-            case "$state" in clean|unstable|has_hooks) break ;; esac
+            case "$state" in
+              clean|unstable|has_hooks) break ;;
+              dirty) retry_from_master "後から入った変更とぶつかった。PR #$pr を閉じ、先頭から取り直す" ;;
+            esac
           done
           case "$state" in
             clean|unstable|has_hooks) ;;
             *) echo "::error::PR #$pr がマージできる状態にならなかった（$state）。必須の検査の承認待ちが残っていないか見る"; exit 1 ;;
           esac
-          merged_sha="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
-            -f merge_method=merge -f sha="$(git rev-parse HEAD)" \
-            -f commit_title="$TITLE" --jq 'select(.merged) | .sha')"
+          # ちょうど同じ時に別の PR が入ると GitHub が「base が変わった」と断るので、少し待って3回まで送る
+          merged_sha=""
+          for _ in 1 2 3; do
+            merged_sha="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
+              -f merge_method=merge -f sha="$sha" \
+              -f commit_title="$TITLE" --jq 'select(.merged) | .sha')" && break
+            merged_sha=""
+            sleep 10
+          done
           test -n "$merged_sha"
-          echo "sha=$merged_sha" >> "$GITHUB_OUTPUT"
+          # 良い版の印は、検査した中身に付ける。途中で master が進んでいたら、マージ後の中身には測っていない変更が
+          #   混ざるので、版上げのコミットそのものを指す。
+          git fetch origin master
+          if [ "$(git rev-parse "$merged_sha^{tree}")" = "$(git rev-parse "HEAD^{tree}")" ]; then
+            echo "sha=$merged_sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
           echo "released $br (PR #$pr)"
 
       # 良い版の印。版上げの検査が通り、体感の数(記録・会場・スクロール・点滅を含む)が全部測れて止める線を超えなかった版にだけ、
-      # 動かさないタグ known-good/<版> を master に入ったコミットへ付ける(条件の正本は scripts/known-good.mjs)。
+      # 動かさないタグ known-good/<版> を、測った中身のコミットへ付ける(条件の正本は scripts/known-good.mjs)。
       # 戻すとき・原因を二分探索するときの「良い側」に使う。Release には数字と測り方だけを置く。
       # 付けられなくても版上げは成功のまま(印が無い版=条件を確かめられなかった版)。
       - name: 合格した版に印を付ける（known-good のタグと Release）

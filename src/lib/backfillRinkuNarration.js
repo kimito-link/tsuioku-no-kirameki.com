@@ -18,7 +18,7 @@
  * @module backfillRinkuNarration
  */
 
-import { BACKFILL_FALSE_COMPLETION_RATIO } from './timingConstants.js';
+import { BACKFILL_FALSE_COMPLETION_RATIO, OFFICIAL_GAP_DEEP_TIMING } from './timingConstants.js';
 
 /**
  * @typedef {(
@@ -320,10 +320,13 @@ export function resolveOfficialComparisonDisplay(args) {
 
   // reached_start is explicit proof that the crawler reached the stream start.
   // An imperfect recorded/official ratio must not turn completion back into loading.
+  // 公式の半分に届かないときは誤完了で、読み直しが続く(BACKFILL_FALSE_COMPLETION_RATIO・記録カードの文と同じ決まり)。
+  //   差が数件だけの小さい放送は読み直さない(minGapFloorSmall)ので、読み終わりのまま扱う。
   const explicitComplete =
     !(args && args.backfillRunning) &&
     !!(args && args.backfillStarted) &&
-    String((args && args.backfillStopReason) || '') === 'reached_start';
+    String((args && args.backfillStopReason) || '') === 'reached_start' &&
+    (rec >= official * BACKFILL_FALSE_COMPLETION_RATIO || official - rec < OFFICIAL_GAP_DEEP_TIMING.minGapFloorSmall);
 
   // 実質達成(記録が公式の 95% 以上 or 記録が公式以上)=％でなく静かな肯定。公式は配信中増え続け
   //   gift/system 差で数件ズレるので「約100%」と数字で煽らず「最新まで取り込み済み」と状態名で。

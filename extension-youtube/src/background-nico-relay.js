@@ -94,7 +94,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       } catch {
         /* 読めなければ今までの大きさ */
       }
-      await chrome.windows.create(buildVenueWindowOptions(url, g)); // 前に置いた場所と大きさで開く
+      const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
+      try {
+        await chrome.windows.create(opts);
+      } catch (placeErr) {
+        // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かない。位置を Chrome 任せにして開き直す
+        if (opts.left === undefined) throw placeErr;
+        delete opts.left;
+        delete opts.top;
+        await chrome.windows.create(opts);
+      }
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });

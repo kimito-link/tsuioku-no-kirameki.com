@@ -2,6 +2,7 @@
 import { openYtCommentsDb, getYtStreamCommentsByVideoId } from './ytIdbStore.js';
 import { createVideoRecordedCardStore, VIDEO_RECORD_PREFIX } from '../../src/lib/videoWatch/videoRecordedCard.js';
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 
 /** @param {string} key @param {any} wrap */
@@ -42,6 +43,7 @@ export const store = createVideoRecordedCardStore({ load, save, cacheValid: asyn
 } });
 /** @param {any} message @param {any} sender */
 export async function storeVideoRecordedCard(message, sender) {
+  if (await isRecordingConsentPending()) throw new Error('recording_consent_pending');
   const wrap = message.wrap;
   const page = vodWatchPageFromUrl(sender?.url || '');
   if (!page || wrap?.videoId !== page.pageKey || wrap?.card?.videoId !== page.pageKey || wrap?.card?.platform !== page.platform || !Array.isArray(message.rows)) throw new Error('video_record_identity_mismatch');

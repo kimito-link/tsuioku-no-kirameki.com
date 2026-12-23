@@ -1,191 +1,75 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
-import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
+import { placeVenueDock, placeVideoGridChrome, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
 
-/**
- * venueDockLayout.extra.test.js
- * ソースの文字ではなく、実際に DOM を組んで placeVenueDock の並びを確かめる。
- * 席（seatsHost）が上、操作（header）と発言欄（composeBox）が下に来ること、
- * タイトルと応援者トップが .nlsb-toprow に入ることを、合成の要素だけで見る。
- */
+/** 実際に DOM を組み、上からの並び(バー → 応援者トップ → 席 → 数字 → 発言欄)を確かめる。 */
+const el = (/** @type {string} */ cls, tag = 'div') => Object.assign(document.createElement(tag), { className: cls });
 
-function el(tagName, className, textContent = '') {
-  const node = document.createElement(tagName);
-  node.className = className;
-  node.textContent = textContent;
-  return node;
-}
-
-function makeParts({ scrollBits, composeBox } = {}) {
+function build({ compose = true, video = false } = {}) {
+  const root = el(`nlsb-root${video ? ' nlsb-vgrid-on' : ''}`);
+  const toolsHost = el('nlsb-tools');
+  toolsHost.append(el('nlsb-menu'));
   const parts = {
-    seating: el('div', 'nlsb-seating'),
-    title: el('div', 'nlsb-title', 'テスト会場'),
-    topBar: el('div', 'nlsb-topbar', '応援者テスト'),
-    seatsHost: el('div', 'nlsb-seats', '席テスト'),
-    scrollBits: scrollBits ?? [
-      el('button', 'nlsb-seats-top-btn', '上へ'),
-      el('div', 'nlsb-seats-hint', 'ヒントテスト'),
-    ],
-    header: el('div', 'nlsb-header', '操作テスト'),
-    composeBox: composeBox === undefined ? el('div', 'nlsb-compose', '発言テスト') : composeBox,
+    seating: el('nlsb-seating'),
+    title: el('nlsb-title'),
+    topBar: el('nlsb-topbar'),
+    seatsHost: el('nlsb-seats'),
+    scrollBits: [el('nlsb-seats-top-btn', 'button'), el('nlsb-seats-hint', 'p')],
+    header: el('nlsb-header'),
+    composeBox: compose ? el('nlsb-compose', 'form') : null,
+    controls: { windowHost: el('nlsb-window-buttons'), toolsHost }
   };
-  return parts;
+  root.append(parts.seating);
+  document.body.replaceChildren(root);
+  placeVenueDock(parts);
+  return { root, ...parts, bar: /** @type {Element} */ (parts.seating.querySelector('.nlsb-bar')), order: () => [...parts.seating.children].map((c) => c.className) };
 }
+const settle = () => new Promise((r) => { setTimeout(r, 0); });
 
 describe('placeVenueDock の並び', () => {
-  it('seating の子は toprow → seatsHost → scrollBits（渡した順）→ header → composeBox', () => {
-    const parts = makeParts();
-    const [topBtn, hint] = parts.scrollBits;
-
-    placeVenueDock(parts);
-
-    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
-    expect(children).toHaveLength(5);
-    expect(children[0].tagName).toBe('DIV');
-    expect(children[0].className).toBe('nlsb-toprow');
-    expect(children.slice(1)).toEqual([
-      parts.seatsHost,
-      hint,
-      parts.header,
-      parts.composeBox,
-    ]);
-    // 参照そのものが移っている（作り直しではない）。
-    expect(children[1]).toBe(parts.seatsHost);
-    expect(children[2]).toBe(hint);
-    expect(children[3]).toBe(parts.header);
-    expect(children[4]).toBe(parts.composeBox);
-    // 2026-12-17: 「▲ 上へ」は下の操作の列の先頭
-    expect(parts.header.firstChild).toBe(topBtn);
+  it('バー → 応援者トップ → 席 → 数字 → 発言欄。ボタンは発言欄の右', () => {
+    const v = build();
+    expect(v.order()).toEqual(['nlsb-bar', 'nlsb-toprow', 'nlsb-seats', 'nlsb-seats-top-btn', 'nlsb-seats-hint', 'nlsb-header', 'nlsb-compose']);
+    expect(v.composeBox?.lastElementChild).toBe(v.controls.toolsHost);
+    expect([...v.bar.children].map((c) => c.classList[0])).toEqual(['nlsb-title', 'nlsb-atm', 'nlsb-window-buttons']);
   });
 
-  it('.nlsb-toprow の中は title → topBar の順で、同じ要素が入る', () => {
-    const parts = makeParts();
-
-    placeVenueDock(parts);
-
-    const toprow = parts.seating.children[0];
-    expect(toprow.className).toBe('nlsb-toprow');
-    expect([...toprow.children]).toEqual([parts.title, parts.topBar]);
-    expect(toprow.children[0]).toBe(parts.title);
-    expect(toprow.children[1]).toBe(parts.topBar);
-    expect(parts.title.parentNode).toBe(toprow);
-    expect(parts.topBar.parentNode).toBe(toprow);
-    expect(parts.title.textContent).toBe('テスト会場');
-    expect(parts.topBar.textContent).toBe('応援者テスト');
-    // title / topBar は seating の直接の子にはならない。
-    expect([...parts.seating.children]).not.toContain(parts.title);
-    expect([...parts.seating.children]).not.toContain(parts.topBar);
-  });
-
-  it('scrollBits は渡した順のまま並ぶ（並べ替えしない）', () => {
-    const hint = el('div', 'nlsb-seats-hint', 'ヒントテスト');
-    const topBtn = el('button', 'nlsb-seats-top-btn', '上へ');
-    const extra = el('div', 'nlsb-seats-extra', '追加テスト');
-    const parts = makeParts({ scrollBits: [hint, extra, topBtn] });
-
-    placeVenueDock(parts);
-
-    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
-    expect(children).toHaveLength(6);
-    expect(children[0].className).toBe('nlsb-toprow');
-    expect(children.slice(1)).toEqual([
-      parts.seatsHost,
-      hint,
-      extra,
-      parts.header,
-      parts.composeBox,
-    ]);
-    expect(parts.header.firstChild).toBe(topBtn);
-  });
-
-  it('composeBox が null のときは足さず、落ちない', () => {
-    const parts = makeParts({ composeBox: null });
-    const [topBtn, hint] = parts.scrollBits;
-
-    expect(() => placeVenueDock(parts)).not.toThrow();
-
-    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
-    expect(children).toHaveLength(4);
-    expect(children[0].className).toBe('nlsb-toprow');
-    expect(children.slice(1)).toEqual([parts.seatsHost, hint, parts.header]);
-    expect(parts.header.firstChild).toBe(topBtn);
-    expect(children[children.length - 1]).toBe(parts.header);
-  });
-
-  it('scrollBits が空配列でも、席・操作・発言欄の順は保たれる', () => {
-    const parts = makeParts({ scrollBits: [] });
-
-    expect(() => placeVenueDock(parts)).not.toThrow();
-
-    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
-    expect(children).toHaveLength(4);
-    expect(children[0].className).toBe('nlsb-toprow');
-    expect(children.slice(1)).toEqual([parts.seatsHost, parts.header, parts.composeBox]);
-    expect([...children[0].children]).toEqual([parts.title, parts.topBar]);
-  });
-
-  it('scrollBits が空で composeBox も null なら、子は toprow・席・操作だけ', () => {
-    const parts = makeParts({ scrollBits: [], composeBox: null });
-
-    placeVenueDock(parts);
-
-    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
-    expect(children).toHaveLength(3);
-    expect(children[0].className).toBe('nlsb-toprow');
-    expect(children.slice(1)).toEqual([parts.seatsHost, parts.header]);
-  });
-
-  it('すでに別の親に付いている要素も、作り直さずそのまま移る', () => {
-    const parts = makeParts();
-    const holder = el('div', 'holder-test');
-    holder.append(
-      parts.title,
-      parts.topBar,
-      parts.seatsHost,
-      ...parts.scrollBits,
-      parts.header,
-      parts.composeBox,
-    );
-    expect(holder.children).toHaveLength(7);
-
-    placeVenueDock(parts);
-
-    // 元の親からは全部外れ、同じ参照が seating / toprow の下にいる。
-    expect(holder.children).toHaveLength(0);
-    const toprow = parts.seating.children[0];
-    expect(parts.title.parentNode).toBe(toprow);
-    expect(parts.topBar.parentNode).toBe(toprow);
-    for (const node of [parts.seatsHost, ...parts.scrollBits.slice(1), parts.header, parts.composeBox]) {
-      expect(node.parentNode).toBe(parts.seating);
-    }
-    expect(parts.scrollBits[0].parentNode).toBe(parts.header);
-    expect(parts.seatsHost.textContent).toBe('席テスト');
-    expect(parts.header.textContent).toContain('操作テスト');
-    expect(parts.composeBox.textContent).toBe('発言テスト');
+  it('発言欄の無いページでも、下の端にボタンが並ぶ', () => {
+    const v = build({ compose: false });
+    expect(v.order().at(-1)).toBe('nlsb-tools');
+    expect(VENUE_DOCK_LAYOUT_CSS).toMatch(/\.nlsb-seating > \.nlsb-tools\s*\{[^}]*grid-area:\s*compose;/);
   });
 });
 
-describe('VENUE_DOCK_LAYOUT_CSS', () => {
-  it('grid-area: top / compose / seats がある', () => {
-    expect(VENUE_DOCK_LAYOUT_CSS).toContain('grid-area: top;');
-    expect(VENUE_DOCK_LAYOUT_CSS).toContain('grid-area: compose;');
-    expect(VENUE_DOCK_LAYOUT_CSS).toContain('grid-area: seats;');
+describe('場の空気', () => {
+  it('コメントが来るまでは「まだコメントなし」、本物が来たら入れ替わって1つだけ', async () => {
+    const v = build();
+    expect(v.bar.querySelector('.nlsb-atm')?.textContent).toContain('まだコメントなし');
+    const real = el('nlsb-atm');
+    v.header.append(real);
+    await settle();
+    expect([...v.seating.querySelectorAll('.nlsb-atm')]).toEqual([real]);
+    expect(real.parentElement).toBe(v.bar);
+    real.hidden = true;
+    await settle();
+    expect(real.hidden).toBe(false);
   });
+});
 
-  it('top は .nlsb-toprow、compose は発言欄、seats は席のボタンとヒントに付く', () => {
-    expect(VENUE_DOCK_LAYOUT_CSS).toMatch(/\.nlsb-toprow\s*\{[^}]*grid-area:\s*top;/);
-    expect(VENUE_DOCK_LAYOUT_CSS).toMatch(
-      /\.nlsb-seating > \.nlsb-compose\s*\{[^}]*grid-area:\s*compose;/,
-    );
-    expect(VENUE_DOCK_LAYOUT_CSS).toMatch(
-      /\.nlsb-seating > \.nlsb-seats-top-btn\s*\{\s*grid-area:\s*seats;\s*\}/,
-    );
-    expect(VENUE_DOCK_LAYOUT_CSS).toMatch(
-      /\.nlsb-seating > \.nlsb-seats-hint\s*\{[^}]*grid-area:\s*seats;/,
-    );
-    // seats はボタンとヒントの2か所だけ。
-    expect(VENUE_DOCK_LAYOUT_CSS.match(/grid-area:\s*seats;/g)).toHaveLength(2);
-    expect(VENUE_DOCK_LAYOUT_CSS.match(/grid-area:\s*top;/g)).toHaveLength(1);
-    expect(VENUE_DOCK_LAYOUT_CSS.match(/grid-area:\s*compose;/g)).toHaveLength(1);
+describe('動画の席の案内', () => {
+  it('案内と読み込みの様子はメニューへ移り、動画のときだけ出る', async () => {
+    const v = build({ video: true });
+    const host = el('nlsb-vgrid');
+    const body = el('nlsb-vgrid-body');
+    host.append(el('nlsb-vgrid-caption', 'p'), el('nlsb-vgrid-feed', 'p'), body);
+    v.seatsHost.append(host);
+    placeVideoGridChrome(host);
+    const meta = /** @type {HTMLElement} */ (v.seating.querySelector('.nlsb-menu > .nlsb-vgrid-meta'));
+    expect([...meta.children].map((c) => c.className)).toEqual(['nlsb-vgrid-feed', 'nlsb-vgrid-caption']);
+    expect([...host.children]).toEqual([body]);
+    expect(meta.hidden).toBe(false);
+    v.root.classList.remove('nlsb-vgrid-on');
+    await settle();
+    expect(meta.hidden).toBe(true);
   });
 });

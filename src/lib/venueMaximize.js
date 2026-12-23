@@ -62,8 +62,7 @@ export const VENUE_MAXIMIZE_CSS = `
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-charframe {
     display: none;
   }
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-toprow,
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-vgrid-mood {
+  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-bar {
     cursor: default;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating {
@@ -75,27 +74,6 @@ export const VENUE_MAXIMIZE_CSS = `
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-seats {
     min-height: 0;
-  }
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-header {
-    padding: 4px 10px;
-    gap: 6px;
-    row-gap: 4px;
-  }
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-header .nlsb-note {
-    display: none;
-  }
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-header .nlsb-stat-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-header .nlsb-voice-status,
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-header .nlsb-voice-gpu-tip {
-    flex: 1 1 120px;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 `;
 

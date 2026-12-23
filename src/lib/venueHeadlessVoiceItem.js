@@ -24,3 +24,17 @@ export function buildVenueHeadlessVoiceItem(speech, context) {
     broadcasterUid: String(context?.broadcasterUid || '')
   };
 }
+
+/**
+ * 閉じた会場で声に回す発言を選ぶ。
+ *   配信を開いた直後・ページの中で配信を移った直後のまとめ届き(primeBurst=pickNewVenueSpeech の primeEmit の直近3件)は
+ *   開く前のコメントなので読まない。開いた会場(venueBubbleVoiceSync.js)と裏のタブ(createVenueHiddenSpeechBuffer)と同じ決まり。
+ *   読む文字が空(絵文字だけ等で voiceText が '')の発言も外す。
+ * @param {ReadonlyArray<Record<string, any>>|null|undefined} speeches
+ * @param {{ primeBurst?: boolean }} opts
+ * @returns {Array<Record<string, any>>}
+ */
+export function pickVenueHeadlessVoiceSpeeches(speeches, opts) {
+  if (opts?.primeBurst === true || !Array.isArray(speeches)) return [];
+  return speeches.filter((s) => s && typeof s === 'object' && !(typeof s.voiceText === 'string' && !s.voiceText.trim()));
+}

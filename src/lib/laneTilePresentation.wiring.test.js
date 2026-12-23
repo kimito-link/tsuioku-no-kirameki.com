@@ -255,10 +255,10 @@ describe('バッジはタイルの幅を変えない(v0.1.1578・会場のちか
     expect(i, `${selector} が見つからない`).toBeGreaterThanOrEqual(0);
     return src.slice(i, src.indexOf('}', i));
   };
-  for (const [name, src] of [
-    ['popup.html', popupHtml],
-    ['app/live-view.html', liveViewHtml],
-    ['venueBar.js(LANE_CSS_SYNC 区間)', venueSync]
+  for (const [name, src, edge] of [
+    ['popup.html', popupHtml, 'top'],
+    ['app/live-view.html', liveViewHtml, 'top'],
+    ['venueBar.js(LANE_CSS_SYNC 区間)', venueSync, 'bottom'] // 会場は右上に順位のメダルが付くので右下
   ]) {
     it(`${name}: [data-pulse]::after は position:absolute で、幅を増やす指定(margin-left / align-self)を持たない`, () => {
       const body = ruleBody(src, '.nl-story-userlane-cell[data-pulse]::after {');
@@ -270,7 +270,7 @@ describe('バッジはタイルの幅を変えない(v0.1.1578・会場のちか
       // reality-checker 実測: top:-6px だと popup / live-view(レーンに上 padding が無く overflow:auto)で上6pxが切れた
       const body = ruleBody(src, '.nl-story-userlane-cell[data-pulse]::after {');
       expect(body).not.toMatch(/(top|right|bottom|left):\s*-/);
-      expect(body).toMatch(/top:\s*0;/);
+      expect(body).toContain(`${edge}: 0;`);
       expect(body).toMatch(/right:\s*0;/);
     });
     it(`${name}: バッジの基準になるよう [data-pulse] のタイルは position: relative`, () => {

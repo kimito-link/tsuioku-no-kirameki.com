@@ -154,6 +154,6 @@ describe('content-entry: コメント欄の走査でギフト通知の行を並�
     expect(body).toContain('for (const f of found) recordGiftCommentObservation(f.p, f.text, f.commentNo, together.get(f.text) || 1);');
   });
   it('★新しく数えた回数だけ、保存へ足す', () => {
-    expect(src).toContain("const incoming = keys.map(() => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }));");
+    expect(src).toContain("const incoming = keys.map((noticeKey) => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point, noticeKey }));");
   });
 });

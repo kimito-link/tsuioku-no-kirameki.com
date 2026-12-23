@@ -32,6 +32,7 @@ export const VENUE_PICKUP_VW_GUTTER = 32;
  */
 import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
 import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
+import { coveredBubbleIndexes } from './bubblePlacement.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
@@ -327,6 +328,29 @@ export function venuePickupPlacement(video, layout, opts = {}) {
 }
 
 /**
+ * 自動位置が会場の箱(順位・席・発言欄)に掛かるときは、箱のすぐ上へ上げる。
+ *   ニコ生の放送ページは映像の上端がページの下のほうにあり、狭い窓では会場の箱の中に入る(会社PC 885x783 で席を 68px 隠した)。
+ *   上に入りきらなければ箱の下、下にも入らなければ上の限界(minTop)に置く。どこでも同じだけ隠れるなら動かさない。
+ * @param {number} top 自動位置の上端
+ * @param {number} height 吹き出しの高さ(尻尾は含めない)
+ * @param {{ top:number, bottom:number }} box 会場の箱(top と同じ座標)
+ * @param {number} floor 窓の下端(top と同じ座標)
+ * @param {number} [minTop]
+ * @returns {number}
+ */
+export function venuePickupTopClearOf(top, height, box, floor, minTop = 20) {
+  const full = height + 20; // 尻尾(::before bottom:-20px)まで
+  const gap = 4;
+  if (!(height > 0) || !(box.bottom > box.top) || top + full + gap <= box.top || top >= box.bottom) return top;
+  // 入るかは背の高い形(人数の行が付くと 85px)で決める。今の高さで決めると、発言が替わるたびに上と下を行き来した
+  const room = Math.max(height, 85) + 20 + gap;
+  if (box.top - room >= minTop) return Math.round(box.top - full - gap);
+  if (box.bottom + room <= floor) return Math.round(box.bottom + gap);
+  const hidden = (/** @type {number} */ t) => Math.min(t + full, box.bottom) - Math.max(t, box.top);
+  return hidden(minTop) < hidden(top) ? minTop : top;
+}
+
+/**
  * 今の窓と映像から、吹き出しに書く幅。細くも太くも、呼ぶたびに今の大きさだけを返す。
  * 前に書いた px は見ない。サイドパネルを開いて窓が細くなったあと、閉じたときに窓が広がれば元の幅へ戻る。
  * 480px 未満の video（コメント欄）は使わない。本編映像が窓より細いときだけ、映像の幅までにする。
@@ -461,4 +485,24 @@ export function venuePickupScaledWidth(baseWidth, scale, viewportWidth) {
   const vw = Number(viewportWidth) || 0;
   const scaled = Math.round(base * s);
   return vw > 0 ? Math.min(scaled, Math.max(base, Math.round(vw - VENUE_PICKUP_VW_GUTTER))) : scaled;
+}
+
+/** 案内の位置。venuePickupDrag.js の -30px・18px は枠線(2px)の内側から数えるので、外側から見ると 28px・20px。 */
+const HINT_OUT_PX = 28;
+const HINT_RIGHT_PX = 20;
+
+/**
+ * 「ドラッグで移動」の案内を吹き出しの上と下のどちらに出すか。窓に収まり、人の顔に重ならないほう。どちらもよければ上。
+ * @param {{ top:number, right:number, bottom:number }} pickup 吹き出しの四角
+ * @param {{ width:number, height:number }} hint 案内の大きさ
+ * @param {number} windowHeight
+ * @param {Array<{ left:number, top:number, right:number, bottom:number }>} faces 見えている人の四角
+ * @returns {'above' | 'below' | ''} 空はどちらも置けない(出さない)
+ */
+export function venuePickupHintSide(pickup, hint, windowHeight, faces) {
+  const right = pickup.right - HINT_RIGHT_PX;
+  const fits = (/** @type {number} */ top) => top >= 0 && top + hint.height <= windowHeight
+    && !coveredBubbleIndexes({ left: right - hint.width, top, right, bottom: top + hint.height }, faces, 0.01).length;
+  if (fits(pickup.top - HINT_OUT_PX)) return 'above';
+  return fits(pickup.bottom + HINT_OUT_PX - hint.height) ? 'below' : '';
 }

@@ -17,6 +17,7 @@ import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
+import { kickRowSubEvent } from '../kick/kickChatParse.js';
 import { followerKpiTexts } from './followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
@@ -234,8 +235,12 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
       // YouTube は加入も sub を持つが、「新しいサブスク」は Twitch の言葉。YouTube はメンバー歴だけ別に数える(加入は今まで通り出さない)
       if (view.id === 'youtube') {
         if (isYtMemberMilestoneRow(c)) resubs += 1;
-      } else if (c.subEvent === 'resub') resubs += 1;
-      else if (c.subEvent === 'sub') subs += 1;
+      } else {
+        // Kick は何か月目かで分ける(kickChatParse.js・subEvent の無い以前の行も同じ決まり)
+        const ev = view.id === 'kick' ? kickRowSubEvent(c) : c.subEvent;
+        if (ev === 'resub') resubs += 1;
+        else if (ev === 'sub') subs += 1;
+      }
       const m = Number(c.subMonths);
       if (m > 0) months.push(Math.floor(m));
       const tier = String(c.subTier || '').trim();
@@ -494,8 +499,11 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
           tag = units > 0 ? `${word} ${units.toLocaleString('ja-JP')}件` : word;
         } else if (view?.id === 'youtube') {
           if (isYtMemberMilestoneRow(c)) tag = ytMembershipRowLabel(c);
-        } else if (c.subEvent === 'sub') tag = '新しいサブスク';
-        else if (c.subEvent === 'resub') tag = '継続のサブスク';
+        } else {
+          const ev = view?.id === 'kick' ? kickRowSubEvent(c) : c.subEvent;
+          if (ev === 'sub') tag = '新しいサブスク';
+          else if (ev === 'resub') tag = '継続のサブスク';
+        }
         slot.times.push({ at, tag });
       } else if (spec.mode === 'text' && slot.texts.length < 4) {
         const text = String(c.text || '').trim().slice(0, 40);

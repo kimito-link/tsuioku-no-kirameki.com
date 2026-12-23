@@ -10,6 +10,7 @@
 //     ソケットが開かないときは、計器に stopReason='login-required' を残し、ページに小さく理由を出す。
 //   - 記録は YT_STREAM_META / YT_CHAT_ITEMS / YT_LEADERBOARD へ。配信キーは 'tt.<名前>.<roomId>'。
 
+import { appendPageUi } from '../../src/lib/noPageTranslate.js';
 import {
   parseTtUniqueIdFromUrl,
   ttRoomInfoUrl,
@@ -29,6 +30,8 @@ import {
   parseTtLikeTotal,
   buildTtStreamKey,
   ttMessageRoomId,
+  parseTtViewer,
+  ttOwnChatRow,
 } from '../../src/lib/tiktok/ttParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
@@ -47,10 +50,12 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
-import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/diagTabShare.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromDom, followerSampleFromTikTokRoom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { createOwnCommentEcho } from '../../src/lib/platform/ownCommentEcho.js';
 import { resetStreamDiag } from '../../src/lib/tiktok/ttDiag.js';
 import { scheduleTtCommenterFollowers } from '../../src/extension/influenceCacheClient.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
@@ -100,6 +105,18 @@ const diag = {
   /** @type {Record<string, number>} 読まない型のうち、コメントらしい名前の型(Chat・Emote・Barrage を含む)の数 */
   chatLikeSkipped: {},
   boardRows: 0,
+  /** 横の欄・会場から送って欄が空になった数 */
+  ownSent: 0,
+  /** ページの送信(/webcast/room/chat/)が受け付けられた数 */
+  ownAccepted: 0,
+  /** 受信に返ってこないので記録に足した、自分のコメント */
+  ownAdded: 0,
+  /** 足したあとに受信でも来たので重ねなかった数 */
+  ownEchoed: 0,
+  /** 送信の応答が読めず、ページのコメント欄に出たのを見て足した数 */
+  ownFromPage: 0,
+  /** 本人の情報が読めず足せなかった数 */
+  ownNoViewer: 0,
   apiFail: 0,
   lastError: '',
   /** 記録できない理由('login-required' = ログインしていないのでコメントが届かない) */
@@ -119,29 +136,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-/** このタブの印(計器をタブで分け合うため) */
-const TAB_TOKEN = makeDiagTabToken();
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    diag.updatedAt = Date.now();
-    const snap = { ...diag, tab: TAB_TOKEN, types: { ...diag.types }, dropReasons: { ...diag.dropReasons }, chatLikeSkipped: { ...diag.chatLikeSkipped }, liveStatus: { ...diag.liveStatus } };
-    try {
-      // 計器は1つの置き場をタブで分け合う。記録していないタブ(配信が終わったページ等)は、別のタブが
-      //   2分以内に記録中として書いた計器を上書きしない(2026-11-09 PC 実測: 終わったタブの値で記録中の値が消えた)
-      void Promise.resolve(diag.streamKey ? null : chrome.storage.local.get('yt_diag_tt_chat'))
-        .then((bag) => {
-          if (shouldSkipDiagWrite(bag?.yt_diag_tt_chat, { tab: TAB_TOKEN, streamKey: diag.streamKey, now: Date.now() })) return;
-          return chrome.storage.local.set({ yt_diag_tt_chat: snap });
-        })
-        .catch(() => {});
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_tt_chat', diag);
 
 /** @type {Map<string, (v: { ok: boolean, status: number, json: any }) => void>} */
 const pendingRoomReqs = new Map();
@@ -210,7 +205,7 @@ let early = [];
 
 // ---- 1配信ぶんの読み取り ----
 /**
- * @typedef {{ uniqueId: string, roomId: string, key: string, startedAt: number, onFrame: (buf: ArrayBuffer, socketRoomId: string) => void, stop: () => void }} Reader
+ * @typedef {{ uniqueId: string, roomId: string, key: string, startedAt: number, onFrame: (buf: ArrayBuffer, socketRoomId: string) => void, addOwn: (text: string, msgId?: string) => boolean, stop: () => void }} Reader
  */
 let current = /** @type {null | Reader} */ (null);
 /** @type {null | { count: number, rounded: boolean, source: string, noun?: string, raw?: string }} */
@@ -235,6 +230,7 @@ function startReader(uniqueId, roomId, key) {
   /** @type {Set<string>} */
   const seen = new Set();
   const combo = createTtComboTracker();
+  const ownEcho = createOwnCommentEcho();
   // 受信は順番どおりに解く(gzip を解くのが非同期のため)
   let chain = Promise.resolve();
 
@@ -273,7 +269,8 @@ function startReader(uniqueId, roomId, key) {
     const now = Date.now();
     if (m.type === 'WebcastChatMessage') {
       const r = parseTtChat(m.payload, { msgId: m.msgId, uniqueId, nowMs: now });
-      if (r) add(r);
+      if (r && ownEcho.isEcho(r.channelId, r.text, now)) diag.ownEchoed += 1;
+      else if (r) add(r);
       else {
         diag.dropped += 1;
         const why = `chat:${ttChatDropReason(m.payload, m.msgId)}`;
@@ -353,6 +350,26 @@ function startReader(uniqueId, roomId, key) {
     });
   };
 
+  /**
+   * 送信が受け付けられた自分のコメントを記録に足す。TikTok は送った本人の接続へは返さない(ページが自分で画面に足している)。
+   * @param {string} text @param {string} [msgId]
+   */
+  const addOwn = (text, msgId) => {
+    if (stopped) return false;
+    const now = Date.now();
+    const viewer = parseTtViewer(document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__')?.textContent || '');
+    const r = viewer && ttOwnChatRow(viewer, { text, msgId, uniqueId, nowMs: now });
+    let added = false;
+    if (!viewer) diag.ownNoViewer += 1;
+    else if (r && !seen.has(r.id) && ownEcho.shouldAdd(r.channelId, r.text, now)) {
+      diag.ownAdded += 1;
+      add(r);
+      added = true;
+    }
+    saveDiagSoon();
+    return added;
+  };
+
   const comboTimer = setInterval(() => {
     if (stopped) return;
     const due = combo.flushDue(Date.now());
@@ -368,6 +385,7 @@ function startReader(uniqueId, roomId, key) {
     key,
     startedAt: Date.now(),
     onFrame,
+    addOwn,
     stop: () => {
       // 連打の途中で止まったギフトも、見た中で一番大きい数で残す
       addGifts(combo.flushDue(Date.now(), true));
@@ -406,7 +424,7 @@ function setLoginNote(show) {
     box.remove();
   });
   box.appendChild(close);
-  document.body.appendChild(box);
+  appendPageUi(document.body, box);
 }
 let dismissed = false;
 
@@ -464,6 +482,10 @@ window.addEventListener('message', (ev) => {
       diag.giftList = giftInfo.size;
       saveDiagSoon();
     }
+  } else if (d.t === 'ownChat') {
+    if (!current || (roomId && roomId !== current.roomId)) return;
+    diag.ownAccepted += 1;
+    current.addOwn(String(d.text || ''), String(d.msgId || ''));
   } else if (d.t === 'frame' && d.buf instanceof ArrayBuffer) {
     // ★ページはソケットを配信をまたいで使い回す(URL の room_id は最初の配信のまま・2026-11-12 PC)。
     //   URL の部屋では振り分けず、今の配信の読み取りに渡して中身の部屋の番号で見分ける
@@ -587,6 +609,8 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 const INPUT_SEL = '[data-e2e="room-chat-input-field"]';
 const SEND_SEL = '[data-e2e="room-chat-send-btn"]';
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -596,15 +620,26 @@ function noteSendFail(reason) {
   }
 }
 
-/** @param {Element} el */
-function boxText(el) {
-  return String(/** @type {HTMLElement} */ (el).innerText ?? el.textContent ?? '').trim();
+/** ページのコメント欄に、その文の行がいくつ出ているか @param {string} text */
+function chatRowsOf(text) {
+  const norm = (/** @type {string} */ s) => s.replace(/\s+/g, ' ').trim();
+  return [...document.querySelectorAll('[data-e2e="chat-message"] div')].filter((el) => !el.childElementCount && norm(el.textContent || '') === text).length;
+}
+
+/**
+ * 送信の応答が読めなかったときの控え。ページのコメント欄に出たのを確かめてから足す(断られた送信は足さない)。
+ * @param {Reader} reader @param {string} text @param {number} acceptedBefore @param {number} rowsBefore
+ */
+async function addOwnFromPage(reader, text, acceptedBefore, rowsBefore) {
+  await sleep(3000);
+  if (reader !== current || diag.ownAccepted > acceptedBefore || chatRowsOf(text) <= rowsBefore) return;
+  if (reader.addOwn(text)) diag.ownFromPage += 1;
 }
 
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'TT_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 150);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
@@ -625,6 +660,9 @@ try {
         return { ok: false, reason: inserted.reason };
       }
       await sleep(150);
+      const reader = current;
+      const acceptedBefore = diag.ownAccepted;
+      const rowsBefore = chatRowsOf(text);
       const btn = /** @type {HTMLElement | null} */ (document.querySelector(SEND_SEL));
       if (btn) btn.click();
       else {
@@ -632,17 +670,20 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(500);
-      const ok = boxText(input) !== text;
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, INPUT_SEL), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_tt_send_last: { at: Date.now(), ok, len: text.length, uniqueId: diag.uniqueId, via: btn ? 'button' : 'enter' } });
+        void chrome.storage.local.set({ yt_diag_tt_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, uniqueId: diag.uniqueId, via: btn ? 'button' : 'enter' } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(sent.reason);
+      else if (reader) {
+        diag.ownSent += 1;
+        void addOwnFromPage(reader, text, acceptedBefore, rowsBefore);
+      }
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;

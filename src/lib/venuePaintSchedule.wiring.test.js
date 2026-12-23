@@ -34,7 +34,7 @@ describe('会場の軽い描画とミクチャの発言の配線', () => {
 
   it('2026-12-05/12-06: 発言者の席の作り直しは次の枠へまとめ、席の無い人の吹き出しはその場で作り直さず次の作り直しを待って席の頭上に出す', () => {
     expect(venueBar).toContain('showBubble: showBubbleSeated,');
-    expect(venueBar).toMatch(/const showBubbleSeated = \(sp\) => \{\n[^\n]*\n\s+return showSpeechBubble\(sp, seatCommitOwed && shouldSyncVenueSeatCommit\(\{[^\n]*hasSeat: \(k\) => seatByKey\.has\(k\)[^\n]*\}\)\);/);
+    expect(venueBar).toMatch(/const showBubbleSeated = \(sp\) => \{\n[^\n]*\n\s+const bubble = showSpeechBubble\(sp, seatCommitOwed && shouldSyncVenueSeatCommit\(\{[^\n]*hasSeat: \(k\) => seatByKey\.has\(k\)[^\n]*\}\)\);/);
     // 同期の作り直しはしない(束ごとに全席を作り直していた・遅い PC で 45秒に約8秒)
     expect(venueBar).not.toMatch(/const showBubbleSeated = \(sp\) => \{\n[^\n]*commitDisplay\(baseRows\)/);
     // 席待ちの吹き出しは隠して待たせ、作り直しの直後に置く

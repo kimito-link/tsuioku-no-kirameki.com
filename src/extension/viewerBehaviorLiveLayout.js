@@ -4,6 +4,14 @@
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
+import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
+
+// 動画の横の欄の席・返信した人の名前にも、顔と同じ控えから人数を付ける
+setVideoInfluenceOf((/** @type {unknown} */ person) => {
+  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: person });
+  stampStoryLaneInfluence([row], '');
+  return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+});
 import { INFLUENCE_CACHE_KEY, copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
@@ -12,6 +20,8 @@ import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js'
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
+import { videoRowReactions } from '../lib/videoVenueGrid.js';
+import { likeCountLabel } from '../lib/likeText.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -285,6 +295,60 @@ export function createViewerBehaviorLiveLaneEls(doc) {
 }
 
 /**
+ * カードの器ごとに、顔の段を使い回す。カードの文字(件数など)が変わるたびに段ごと新しくしていたため、
+ *   長い録画を読んでいる間、見えている約90人の顔を1回の更新で3〜4回作り直していた(1枚約5ms)。
+ *   拡張のページは同じ処理の列を使うので、同時に作っているレポートまで待たされていた。
+ * @typedef {{ els: ReturnType<typeof createViewerBehaviorLiveLaneEls>, reactions: Map<string, { replies: number, likes: number }>, heatStep: (score: number) => number }} LaneMount
+ * @type {WeakMap<object, LaneMount>}
+ */
+const laneMountByHost = new WeakMap();
+
+/** 札を足す前の顔の説明(いいね・返信の数が変わったら、ここから作り直す) @type {WeakMap<Element, { sig: string, title: string }>} */
+const decoratedTiles = new WeakMap();
+
+/**
+ * 顔に、いいね・返信の札と反応の温度を付ける。数が前と同じなら触らない。
+ * @param {HTMLElement} tileEl
+ * @param {LaneMount} mount
+ */
+function decorateLaneTile(tileEl, mount) {
+  const rx = mount.reactions.get(String(tileEl.getAttribute('data-user-key') || ''));
+  const likes = rx ? rx.likes : 0;
+  const replies = rx ? rx.replies : 0;
+  const heat = rx ? mount.heatStep(reactionHeatScore(rx)) : 0;
+  const sig = `${likes}|${replies}|${heat}`;
+  const prev = decoratedTiles.get(tileEl);
+  if (prev ? prev.sig === sig : !(likes > 0 || replies > 0)) return;
+  const doc = tileEl.ownerDocument;
+  const baseTitle = prev ? prev.title : String(tileEl.getAttribute('title') || '');
+  decoratedTiles.set(tileEl, { sig, title: baseTitle });
+  for (const old of tileEl.querySelectorAll('.nl-story-userlane-reactions')) old.remove();
+  const wrap = doc.createElement('span');
+  wrap.className = 'nl-story-userlane-reactions';
+  const parts = [];
+  if (likes > 0) {
+    const lb = doc.createElement('span');
+    lb.className = 'nl-story-userlane-like-badge';
+    lb.textContent = `👍${likeCountLabel(likes)}`;
+    lb.title = `いいね ${likes.toLocaleString('ja-JP')}`;
+    wrap.appendChild(lb);
+    parts.push(`いいね ${likes.toLocaleString('ja-JP')}`);
+  }
+  if (replies > 0) {
+    const rb = doc.createElement('span');
+    rb.className = 'nl-story-userlane-reply-badge';
+    rb.textContent = `💬${replies}`;
+    rb.title = `返信 ${replies.toLocaleString('ja-JP')} 件`;
+    wrap.appendChild(rb);
+    parts.push(`返信 ${replies.toLocaleString('ja-JP')} 件`);
+  }
+  if (parts.length) tileEl.appendChild(wrap);
+  tileEl.setAttribute('title', baseTitle);
+  applyReactionHeat(tileEl, heat);
+  if (parts.length) tileEl.setAttribute('title', [tileEl.getAttribute('title'), parts.join('・')].filter(Boolean).join(' / '));
+}
+
+/**
  * @param {ParentNode} host
  * @param {import('../lib/viewerBehavior.js').ViewerBehaviorBoard | null | undefined} board
  * @param {{ pendingOnly?: boolean, document?: Document }} [opts]
@@ -310,8 +374,10 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
     const vpos = Number(/** @type {any} */ (board).playbackVposMs);
     paintAtmosphereHost(atm, board, { playbackVposMs: vpos > 0 ? vpos : undefined });
   }
-  const els = createViewerBehaviorLiveLaneEls(doc);
-  laneHost.replaceChildren(els.stack);
+  const mount = laneMountByHost.get(host) || { els: createViewerBehaviorLiveLaneEls(doc), reactions: new Map(), heatStep: () => 0 };
+  laneMountByHost.set(host, mount);
+  const els = mount.els;
+  if (els.stack.parentNode !== laneHost) laneHost.replaceChildren(els.stack);
   // v0.1.2320: 動画もライブも名簿は全員渡す。見える行だけ DOM に置く（fillLaneTier の仮想化）。
   //   「続きの顔を見る」は出さない。スクロールすれば全員に届く。顔は名簿から消さない。
   const buckets = viewerBehaviorRowsToLaneBuckets(board, { pendingOnly: opts.pendingOnly === true });
@@ -329,28 +395,10 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   for (const r of Array.isArray(board.rows) ? board.rows : []) {
     const id = String(r?.id || '').trim();
     if (!id) continue;
-    const seenRep = new Set();
-    let replies = 0;
-    for (const x of [...(Array.isArray(r?.creatorReplies) ? r.creatorReplies : []), ...(Array.isArray(r?.viewerReplies) ? r.viewerReplies : [])]) {
-      if (!x || typeof x !== 'object') continue;
-      const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
-      if (seenRep.has(k)) continue;
-      seenRep.add(k);
-      replies += 1;
-    }
     // 2026-12-06: 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。多い方を採る(足し合わせない)
-    const fromComments = (Array.isArray(r?.comments) ? r.comments : []).reduce((acc, /** @type {any} */ c) => {
-      const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
-      const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
-      return acc + Math.max(official, loaded);
-    }, 0);
-    if (fromComments > replies) replies = fromComments;
-    const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
-      (acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
-      0,
-    );
-    if (replies > 0 || likes > 0) {
-      const val = { replies, likes };
+    // 2026-12-22: 重ね方・数え方は会場の席と同じ videoRowReactions(videoVenueGrid.js)。前はここだけ「id|本文」で重ねていた
+    const val = videoRowReactions(r);
+    if (val.replies > 0 || val.likes > 0) {
       reactionsByUserKey.set(`u:${id}`, val);
       reactionsByUserKey.set(id, val);
     }
@@ -358,7 +406,8 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   // 2026-12-06(りんく「サーモグラフィ」): 反応の温度の段は、この画面の人たちの実際の数から決める(reactionHeat.js)
   const heatScores = [];
   for (const [k, v] of reactionsByUserKey) if (k.startsWith('u:')) heatScores.push(reactionHeatScore(v));
-  const heatStep = createReactionHeatStepper(heatScores);
+  mount.reactions = reactionsByUserKey;
+  mount.heatStep = createReactionHeatStepper(heatScores);
   // 2026-12-17: 動画ページの横の欄の顔にも、分かっている登録者数・フォロワー数を付ける（ライブのレーンと同じ控え・同じ札）
   stampStoryLaneInfluence([].concat(buckets.link || [], buckets.gift || [], buckets.ad || [], buckets.konta || [], buckets.tanu || []), '', scheduleVideoLaneInfluencePaint);
   if (host instanceof Element) watchVideoLaneInfluence(host);
@@ -370,41 +419,12 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
         img.setAttribute('loading', 'lazy');
         img.setAttribute('decoding', 'async');
       }
-      const uk = String(tileEl.getAttribute?.('data-user-key') || '');
-      const rx = uk ? reactionsByUserKey.get(uk) : null;
-      // 2026-12-07: 同じ顔が描き直しで2回包まれると、いいね・返信の札が2つ並んでいた(実ページで確認)。前の札は外してから付ける
-      for (const old of tileEl.querySelectorAll?.('.nl-story-userlane-reactions') || []) old.remove();
-      if (rx && (rx.replies > 0 || rx.likes > 0)) {
-        const wrap = doc.createElement('span');
-        wrap.className = 'nl-story-userlane-reactions';
-        const parts = [];
-        if (rx.likes > 0) {
-          const lb = doc.createElement('span');
-          lb.className = 'nl-story-userlane-like-badge';
-          lb.textContent = `👍${rx.likes}`;
-          lb.title = `いいね ${rx.likes.toLocaleString('ja-JP')}`;
-          wrap.appendChild(lb);
-          parts.push(`いいね ${rx.likes.toLocaleString('ja-JP')}`);
-        }
-        if (rx.replies > 0) {
-          const rb = doc.createElement('span');
-          rb.className = 'nl-story-userlane-reply-badge';
-          rb.textContent = `💬${rx.replies}`;
-          rb.title = `返信 ${rx.replies.toLocaleString('ja-JP')} 件`;
-          wrap.appendChild(rb);
-          parts.push(`返信 ${rx.replies.toLocaleString('ja-JP')} 件`);
-        }
-        tileEl.appendChild(wrap);
-        applyReactionHeat(tileEl, heatStep(reactionHeatScore(rx)));
-        const curTitle = String(tileEl.getAttribute?.('title') || '');
-        const summary = parts.join('・');
-        if (summary && !curTitle.includes(summary)) {
-          tileEl.setAttribute('title', curTitle ? `${curTitle} / ${summary}` : summary);
-        }
-      }
+      decorateLaneTile(tileEl, mount);
       return tileEl;
     },
   });
+  // 顔ぶれが同じ段は描き直されないので、変わったいいね・返信の数だけ付け直す
+  for (const tile of els.stack.querySelectorAll('.nl-story-userlane-cell[data-user-key]')) decorateLaneTile(/** @type {HTMLElement} */ (tile), mount);
 }
 
 

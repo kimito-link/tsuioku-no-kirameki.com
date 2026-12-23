@@ -1,15 +1,18 @@
 import {
+  BROADCAST_SUMMARY_MAX_PER_LIVE,
   listBroadcastSessionSummaryForLive,
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
-import { pickLivesForBroadcaster } from './pastSameBroadcasterLiveIds.js';
+import { pickLivesForBroadcaster, sortProgramsNewestFirst } from './pastSameBroadcasterLiveIds.js';
+import { splitPastBroadcastPrograms } from './broadcastSessionRows.js';
 import {
   buildMediaKitStats,
   buildMediaKitSupporters,
   MEDIA_KIT_COMMENT_LIVE_CAP
 } from './mediaKitStats.js';
 import { buildMediaKitHtml } from './mediaKitHtml.js';
+import { summarizeRecordedCommenters } from './liveCommenterStats.js';
 import { broadcasterProfileStorageKey } from './storageKeys.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from './giftEventsArchive.js';
 
@@ -91,7 +94,7 @@ export async function buildMediaKitDocument(deps) {
     } else {
       liveIds = candidateIds;
     }
-    const rowsByLiveId = await readRows(liveIds, 200);
+    const rowsByLiveId = await readRows(liveIds, BROADCAST_SUMMARY_MAX_PER_LIVE);
     summaryRows = liveIds.flatMap((lid) => rowsByLiveId.get(lid) || []);
     // 配信の記録にある配信者 → 無ければ渡された配信者(その配信者の配信だけに絞った後なので同じ人)。
     const fallbackUid = String(deps.broadcasterUserId ?? '').trim();
@@ -130,20 +133,13 @@ export async function buildMediaKitDocument(deps) {
     if (Array.isArray(value)) giftEventsByLive[liveId] = readFullStoredGiftEvents(value, bag[giftEventsArchiveKey(liveId)]);
   }
 
-  const stats = buildMediaKitStats({
-    summaryRows,
-    profileSnapshots,
-    giftEventsByLive,
-    nowMs,
-    windowsDays: [30, 60, 90],
-    followerSamples: deps.followerSamples,
-    followerEndedAtMs: deps.followerEndedAtMs,
-    platformId: deps.platformId
-  });
-
   // 応援者セクション。コメント全件読みは直近 MEDIA_KIT_COMMENT_LIVE_CAP 配信のみ・時間で打ち切り(取れた分で出す)。
+  //   ch… の保存キーには毎週の番組のコメントが積まれるので、番組ごとに 1 配信に分け(「ch2525 12/15」)、
+  //   上限は番組の数で、始まった時刻の新しい順に数える(毎週来る人を「1 配信」にしない・常連さんに入れる)。
   /** @type {Record<string, unknown[]>} */
   const commentRowsByLive = {};
+  /** @type {Record<string, string>} 番組の名前 → 配信者本人(元の保存キーのもの) */
+  const broadcasterUserIdByProgram = {};
   try {
     const commentLives = liveIds.slice(0, MEDIA_KIT_COMMENT_LIVE_CAP);
     await deps.withTimeout(
@@ -151,9 +147,11 @@ export async function buildMediaKitDocument(deps) {
         const arrays = await Promise.all(
           commentLives.map((lid) => deps.readAllCommentsForLive(lid).catch(() => /** @type {unknown[]} */ ([])))
         );
-        commentLives.forEach((lid, index) => {
-          commentRowsByLive[lid] = Array.isArray(arrays[index]) ? arrays[index] : [];
-        });
+        const read = commentLives.map((lid, index) => ({ key: lid, liveId: lid, comments: Array.isArray(arrays[index]) ? arrays[index] : [] }));
+        for (const p of sortProgramsNewestFirst(splitPastBroadcastPrograms(read, '')).slice(0, MEDIA_KIT_COMMENT_LIVE_CAP)) {
+          commentRowsByLive[p.liveId] = p.comments;
+          if (broadcasterUserIdByLive[p.key]) broadcasterUserIdByProgram[p.liveId] = broadcasterUserIdByLive[p.key];
+        }
       })(),
       MEDIA_KIT_SUPPORTER_SCAN_TIMEOUT_MS,
       'media_kit_supporter_scan_timeout'
@@ -161,6 +159,31 @@ export async function buildMediaKitDocument(deps) {
   } catch {
     /* 打ち切り: 取れた配信ぶんだけで表彰する */
   }
+  // 記録の行の件数は最大1分古い(配信中に書き出すと分析レポートより少ない)ので、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
+  /** @type {Record<string, number>} */
+  const viewerCommentCountByLive = {};
+  for (const [lid, rows] of Object.entries(commentRowsByLive)) {
+    if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
+    const counted = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
+    // 読めた行が控えた保存件数より少なければ、時間切れで一部しか読めていないことがある。控えた件数より減らさない
+    const sampled = /** @type {import('./mediaKitStats.js').MediaKitSummaryRow[]} */ (summaryRows).filter((r) => String(r?.liveId || '').trim().toLowerCase() === lid);
+    const maxOf = (/** @type {'commentStorageCount'|'viewerCommentCount'} */ key) => sampled.reduce((/** @type {number} */ max, r) => Math.max(max, Number(r?.[key]) || 0), 0);
+    viewerCommentCountByLive[lid] = rows.length < maxOf('commentStorageCount') ? Math.max(counted, maxOf('viewerCommentCount')) : counted;
+  }
+
+  const stats = buildMediaKitStats({
+    summaryRows,
+    profileSnapshots,
+    giftEventsByLive,
+    viewerCommentCountByLive,
+    nowMs,
+    windowsDays: [30, 60, 90],
+    followerSamples: deps.followerSamples,
+    followerEndedAtMs: deps.followerEndedAtMs,
+    platformId: deps.platformId,
+    rowCapPerLive: BROADCAST_SUMMARY_MAX_PER_LIVE // 上限まで読めた ch… は前の方が消えたいちばん古い番組を数えない
+  });
+
   /** @type {Record<string, any>} */
   let profileMap = {};
   try {
@@ -172,7 +195,7 @@ export async function buildMediaKitDocument(deps) {
     liveIds,
     giftEventsByLive,
     commentRowsByLive,
-    broadcasterUserIdByLive,
+    broadcasterUserIdByLive: { ...broadcasterUserIdByLive, ...broadcasterUserIdByProgram },
     profileMap
   });
 

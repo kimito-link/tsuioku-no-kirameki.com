@@ -285,15 +285,17 @@ export function isReleaseBotPullRequest(input) {
 }
 
 /**
- * 版を付けた時点の master と、今の master。違うなら PR を作らず先頭から取り直す。
+ * 版を付けた時点の master と、今の master。違っても、検査を通したこの版はそのまま出す(publish-behind)。
+ * 後から入った変更は次の回が次の版にまとめる。2026-12-22 まで、進むたびに捨てて先頭から取り直していたので、
+ *   マージが続く日は版が何時間も付かなかった(#1709・#1716・#1724)。
  * @param {{ builtFromSha?: unknown, masterSha?: unknown }} input
- * @returns {{ action: 'publish' | 'retry', reason: string }}
+ * @returns {{ action: 'publish' | 'publish-behind' | 'retry', reason: string }}
  */
 export function planReleaseRetry(input) {
   const built = String(input?.builtFromSha ?? '').trim();
   const now = String(input?.masterSha ?? '').trim();
   if (!built || !now) return { action: 'retry', reason: 'sha が空なので先頭から取り直す' };
-  if (built !== now) return { action: 'retry', reason: 'master が進んだので先頭から取り直す' };
+  if (built !== now) return { action: 'publish-behind', reason: 'master が進んだ。この版はそのまま出し、後から入った分は次の版にまとめる' };
   return { action: 'publish', reason: 'master は版を付けた位置のまま' };
 }
 

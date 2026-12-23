@@ -15,6 +15,7 @@
 
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
+import { safeSlice } from './htmlText.js';
 
 /** @param {any} c */
 function metaLineOrEmpty(c) {
@@ -41,6 +42,7 @@ function metaLineOrEmpty(c) {
  *   commentNo: string,
  *   avatarUrl: string,
  *   selfPosted: boolean,
+ *   skipVoice?: boolean,
  *   meta?: string
  * }} TimelineCommentItem
  *
@@ -54,7 +56,8 @@ function metaLineOrEmpty(c) {
  *   point: number,
  *   amountLabel?: string,
  *   message: string,
- *   avatarUrl: string
+ *   avatarUrl: string,
+ *   throwIdentity?: string
  * }} TimelineGiftItem
  *
  * @typedef {TimelineCommentItem | TimelineGiftItem} TimelineItem
@@ -68,9 +71,7 @@ function safeAt(v) {
 
 /** @param {unknown} v @param {number} [max] */
 function safeStr(v, max = 500) {
-  return String(v == null ? '' : v)
-    .trim()
-    .slice(0, max);
+  return safeSlice(String(v == null ? '' : v).trim(), max);
 }
 
 /**
@@ -101,6 +102,9 @@ function normalizeComments(comments) {
       commentNo,
       avatarUrl: safeStr(c.avatarUrl, 400),
       selfPosted: c.selfPosted === true,
+      // 2026-12-23: さかのぼって読み足した過去分・開いた時に画面に出ていた分(skipVoice)の印を残す。
+      //   落とすとコメビュの読み上げが「いま来たコメント」と見分けられず、数時間前の発言を読んでいた。
+      ...(c.skipVoice === true ? { skipVoice: true } : {}),
       // v0.1.2272(TNKC-49): コメントの下の小さな 1 行(返信先・👍・一言つきのギフト)。無ければ付けない
       ...(metaLineOrEmpty(c) ? { meta: metaLineOrEmpty(c) } : {})
     }, c));
@@ -139,6 +143,8 @@ function normalizeGifts(gifts) {
       // ニコ生以外: そのサービス本来の単位の額(空なら額を出さない)。ニコ生のギフトには無い=今までどおり pt
       ...(typeof g.amountLabel === 'string' ? { amountLabel: safeStr(g.amountLabel, 40) } : {}),
       message: safeStr(g.message, 300),
+      // 表示の時刻を直した・あとで組になった1件の「もう出したか」の鍵(giftEventStore.giftThrowIdentityKey)
+      ...(g.throwIdentity ? { throwIdentity: String(g.throwIdentity) } : {}),
       // v0.1.342: 送信者アバター（呼出側が rememberedAvatarUrlForUserId で enrich して渡す）。
       avatarUrl: safeStr(g.avatarUrl, 400)
     }, g));

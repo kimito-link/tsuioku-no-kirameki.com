@@ -150,3 +150,13 @@ describe('findNeighborBucketDedupeMatch(区切りの両側の同じ発言)', () 
     expect(findNeighborBucketDedupeMatch(null, m, at)).toBeUndefined();
   });
 });
+
+describe('画面から読んだ来場のお知らせ', () => {
+  it('読み直した行(時刻だけ違う)は同じキー。通信の来場とは別のキー', () => {
+    const at = (/** @type {number} */ capturedAt, arrivalCapture = 'dom') =>
+      storedCommentDedupeKey({ liveId: 'lv1', text: '「ゲーム」が好きな1人が来場しました', capturedAt, arrivalCapture });
+    expect(at(1_000_000)).toBe(at(9_000_000));
+    expect(at(1_000_000, 'ndgr')).not.toBe(at(9_000_000, 'ndgr'));
+    expect(at(1_000_000)).not.toBe(at(1_000_000, 'ndgr'));
+  });
+});
