@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "eb5b72d3b0f78c867111cc0725adb3e0138b3a5e",
+  "base": "324770903d57d13ce4ff6663eaee4724c9314fa4",
+  "at": "2026-12-23T20:38:00+00:00",
+  "fixedBy": "claude",
+  "what": "会場を「動かす」だけで窓の外(ほかのモニター)へ運べるようにした",
+  "why": "会場が窓のふちで止まり、最大化中はつかめず、画面の端では元のモニターに開いていたため",
+  "focus": "つかみが途中で外れたとき会場が消えたままにならないか、窓を開けなかったときの戻り、全サービスの受け口",
+  "files": [
+    ".pending-changelog/venue-move-other-monitor.md",
+    "extension-youtube/src/background-nico-relay.js",
+    "extension/background.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueMaximize.test.js",
+    "src/extension/venueMoveDrag.js",
+    "src/extension/venueMoveDrag.test.js",
+    "src/lib/venueMaximize.js",
+    "src/lib/venueWindowGeometry.js",
+    "src/lib/venueWindowGeometry.test.js",
+    "tests/e2e/venue-move-anywhere.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}
