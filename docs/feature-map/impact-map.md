@@ -1203,6 +1203,7 @@
 | `src/lib/mcpBridge/validateLiveMcpSnapshot.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/mcpDiagDumpServices.js` | 1 | 状態速報ページ |
 | `src/lib/mediaKitEmbed.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/mergeCommentDbRowsWithLocal.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/mergeGiftHistoryThrows.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/mergeTailRowsIntoDisplay.js` | 1 | ポップアップ(応援レーン) |
