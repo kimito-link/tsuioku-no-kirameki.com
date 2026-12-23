@@ -243,7 +243,7 @@ export const INSTRUMENT_SPEC = Object.freeze([
   Object.freeze({
     id: 'page-translate', doc: 'watch', unit: 'elements',
     window: 'instant', resetTrigger: 'navigation',
-    sourceRef: 'pageTranslateProbe.js:27',
+    sourceRef: 'pageTranslateProbe.js:33',
     normal: '0(ページ翻訳がかかっていても0)',
     note: '会場と横の欄で、拡張の文字がページ翻訳などに書き換えられた場所の数。0でなければ noPageTranslate.js の印が付いていない部品がある'
   }),

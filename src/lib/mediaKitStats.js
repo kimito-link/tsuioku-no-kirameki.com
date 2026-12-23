@@ -5,6 +5,7 @@
 
 import { isGenericComeviewName } from './comeviewRows.js';
 import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
+import { isBroadcastScopedPersonRow } from './commenterHistoricalAnalytics.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
@@ -223,6 +224,7 @@ function giftEventsForLive(giftEventsByLive, liveId) {
  *   profileSnapshots?: MediaKitProfileSnapshot[],
  *   giftEventsByLive?: Record<string, unknown[]>|Map<string, unknown[]>,
  *   viewerCommentCountByLive?: Record<string, number>,
+ *   commenterCountByLive?: Record<string, number>,
  *   nowMs?: number,
  *   windowsDays?: number[],
  *   followerSamples?: unknown[],
@@ -317,9 +319,10 @@ export function buildMediaKitStats(input = {}) {
 
     for (const live of lives) {
       // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
-      const { points } = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows));
+      //   録画は人数を読めず、推定が全部 0 で並ぶ。見ていた人の数ではないので入れない(公式の 0 は残す)
+      const { points, maxValue, source } = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows));
       const samples = points.map((point) => point.value);
-      if (samples.length) {
+      if (samples.length && (maxValue > 0 || source !== 'estimated')) {
         concurrentSamples.push(.../** @type {number[]} */ (samples));
         liveConcurrentAverages.push(
           /** @type {number} */ (averagePerMinute(points))
@@ -339,8 +342,9 @@ export function buildMediaKitStats(input = {}) {
       });
       if (comments != null) commentValues.push(comments);
 
-      const supporters = finiteNonNegative(live.finalRow.uniqueKnownCommenters);
-      if (supporters != null) supporterValues.push(supporters);
+      // YouTube が裏で控えた行は人数が 0 のまま。数え直した人数があれば多い方を使い、コメントがあるのに 0 人とは出さない
+      const supporters = Math.max(finiteNonNegative(live.finalRow.uniqueKnownCommenters) ?? -1, input.commenterCountByLive?.[live.liveId] ?? -1);
+      if (supporters > 0 || (supporters === 0 && !comments)) supporterValues.push(supporters);
 
       if (comments != null && live.finalAt > live.firstAt) {
         rateComments += comments;
@@ -482,7 +486,7 @@ export function buildMediaKitSupporters(input = {}) {
     .slice(0, topN);
 
   // ── コメント応援(直近最大12配信のサンプル・cap は呼び出し側が適用) ──
-  /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string> }>} */
+  /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string>, scoped: boolean }>} */
   const commentByUid = new Map();
   let sampledLives = 0;
   const broadcasterByLive =
@@ -497,22 +501,26 @@ export function buildMediaKitSupporters(input = {}) {
       const record = /** @type {{ userId?: unknown, nickname?: unknown, name?: unknown }} */ (row);
       const uid = cleanText(record.userId);
       if (!uid || isTcBroadcastScopedAnonComment(record)) continue;
+      // 184 の ID は番組ごとに変わる: 配信の中では ID で1人、配信をまたいでは突き合わせない(常連・割合に入れない)。
+      const scoped = isBroadcastScopedPersonRow(record);
+      const key = scoped ? `${liveId}\u0000${uid}` : uid;
       const entry =
-        commentByUid.get(uid) ||
-        { userId: uid, name: '', count: 0, lives: new Set() };
+        commentByUid.get(key) ||
+        { userId: uid, name: '', count: 0, lives: new Set(), scoped };
       entry.count += 1;
       entry.lives.add(liveId);
       const name = resolveName(uid, record.nickname ?? record.name);
       if (name) entry.name = name;
-      commentByUid.set(uid, entry);
+      commentByUid.set(key, entry);
     }
   }
   const commentTop = [...commentByUid.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, topN)
-    .map(({ lives, ...rest }) => ({ ...rest, liveCount: lives.size }));
-  const supporters = commentByUid.size;
-  const regulars = [...commentByUid.values()].filter((entry) => entry.lives.size >= 2).length;
+    .map(({ lives, scoped: _scoped, ...rest }) => ({ ...rest, liveCount: lives.size }));
+  const crossable = [...commentByUid.values()].filter((entry) => !entry.scoped);
+  const supporters = crossable.length;
+  const regulars = crossable.filter((entry) => entry.lives.size >= 2).length;
 
   return {
     giftTop,

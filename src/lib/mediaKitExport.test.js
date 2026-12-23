@@ -146,6 +146,16 @@ describe('buildMediaKitDocument の応援者に配信者本人を入れない', 
     expect(html).toContain('🔁 常連さん(2配信以上): <strong>2人</strong> / 集計できた応援者 2人');
   });
 
+  it('裏で控えた行の人数が 0 のとき(YouTube)は、数え直した人数を出す。読めなければ 0 人でなく「-」', async () => {
+    const people = (html) => html.match(/応援者数（ユニーク目安）<\/th>\s*<td>([^<]*)</)?.[1];
+    const zeroRow = async (_db, lid) => [{ liveId: lid, broadcasterUserId: '111', capturedAt: t0, uniqueKnownCommenters: 0, commentStorageCount: 5, peakConcurrentEstimate: 0, officialViewerCount: null }];
+    const counted = await buildMediaKitDocument({ ...deps(), listLiveIds: async () => ['lv1', 'lv2'], currentLiveId: 'lv1', listSummaryForLive: zeroRow });
+    expect(people(counted.html)).toBe('2 人');
+    expect(counted.html).toMatch(/最大同時視聴者数<\/th>\s*<td>-</);
+    const unread = await buildMediaKitDocument({ ...deps(), listLiveIds: async () => ['lv1', 'lv2'], currentLiveId: 'lv1', listSummaryForLive: zeroRow, readAllCommentsForLive: async () => [] });
+    expect(people(unread.html)).toBe('-');
+  });
+
   it('記録の配信者が分からない配信は誰も除かない(今までどおり)', async () => {
     const { html } = await buildMediaKitDocument({
       ...deps(),

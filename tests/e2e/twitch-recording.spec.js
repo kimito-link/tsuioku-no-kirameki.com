@@ -288,6 +288,10 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
   await expectInfluenceFacesShown(ext, expect, { label: 'Twitch' });
+  // 覚えた名前は、他サービスの画面の置き場へ裏方が書く(ニコ生の控えに混ぜない・profileCacheOwner.js)
+  const knownNames = (/** @type {string} */ key) => sw.evaluate(async (k) => Object.values((await chrome.storage.local.get(k))[k] || {}).map((p) => p.nickname), key);
+  await expect.poll(() => knownNames('ytm:nls_user_comment_profile_v1'), { timeout: 15_000 }).toContain('ファンA');
+  expect(await knownNames('nls_user_comment_profile_v1')).not.toContain('ファンA');
   const text = await shownText();
   expect(text).not.toMatch(/tw:\d/);
   expect(text).not.toContain('データ源: youtube');

@@ -65,7 +65,11 @@ import { isYtPseudoLvShape } from '../../../lib/youtube/ytPseudoLv.js';
 import { marketingViewFor, awardAllDescriptionForKind } from '../../../lib/platform/marketingPlatformPlan.js';
 import { computeKiramekiAwards } from '../../../lib/kiramekiAwards.js';
 import { buildKiramekiAwardsSectionHtml, KIRAMEKI_AWARDS_CSS } from '../../../lib/kiramekiAwardsSectionHtml.js';
-import { resolveKiramekiReturningAndFirstTimeUserKeys } from '../../../lib/resolveKiramekiReturningAndFirstTimeUserKeys.js';
+import {
+  collectKiramekiPastUserIds,
+  kiramekiComparableUserKeys,
+  resolveKiramekiReturningAndFirstTimeUserKeys
+} from '../../../lib/resolveKiramekiReturningAndFirstTimeUserKeys.js';
 import { buildReportUserRoomRows } from '../../../lib/reportUserRoomTableHtml.js';
 import { aggregateMarketingReport } from '../../../lib/marketingAggregate.js';
 import { analyzeAudienceEngagementGap } from '../../../lib/audienceEngagementGap.js';
@@ -99,6 +103,7 @@ import {
   upsertCommenterFollowEntry,
   COMMENTER_FOLLOW_FETCH_BATCH
 } from '../../../lib/commenterFollowCache.js';
+import { createProfileCacheClient } from '../../../lib/profileCacheOwner.js';
 import {
   normalizeFollowingListMap,
   pickFollowingListUidsToFetch,
@@ -255,7 +260,8 @@ async function backfillCommenterFollowProfilesForReport(report, followMap, deps)
   const toFetch = pickFollowUidsToFetch(stats, followMap, { limit: COMMENTER_FOLLOW_FETCH_BATCH });
   if (!toFetch.length) return false;
 
-  let touched = false;
+  /** @type {import('../../../lib/profileCacheOwner.js').FollowRow[]} */
+  const got = [];
   for (const uid of toFetch) {
     const resp = await new Promise((resolve) => {
       try {
@@ -276,15 +282,13 @@ async function backfillCommenterFollowProfilesForReport(report, followMap, deps)
       profile = null;
     }
     const entry = commenterFollowEntryFromProfile(profile, Date.now());
-    if (entry && upsertCommenterFollowEntry(followMap, uid, entry)) touched = true;
+    if (entry && upsertCommenterFollowEntry(followMap, uid, entry)) got.push({ uid, entry });
     if (toFetch.indexOf(uid) < toFetch.length - 1) {
       await new Promise((r) => setTimeout(r, 200));
     }
   }
-  if (touched) {
-    await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOW_CACHE]: followMap }).catch(() => {});
-  }
-  return touched;
+  if (got.length) await createProfileCacheClient({ sendMessage: (m) => chrome.runtime.sendMessage(m) }).add({ follows: got });
+  return got.length > 0;
 }
 
 /**
@@ -813,7 +817,6 @@ export async function buildHtmlReportDocument(
             currentLiveId: lid,
             limit: 12
           });
-          const pastUserIdSet = new Set();
           // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
           // ch… は番組ごとに数え、今の配信が ch… なら同じキーの前の週も見る(今の番組は外す=今回の人を「かよい」にしない)。
           const pastPrograms = await readEarlierBroadcasts(pastLiveIds, {
@@ -823,19 +826,11 @@ export async function buildHtmlReportDocument(
             currentLiveId: lid
           });
           if (pastPrograms.length === 0) return;
-          for (const { comments: cs } of pastPrograms) {
-            for (const c of Array.isArray(cs) ? cs : []) {
-              const uid = String(/** @type {any} */ (c)?.userId || '').trim();
-              if (uid) pastUserIdSet.add(uid);
-            }
-          }
-          const currentUserKeys = aggregatedRooms
-            .map((r) => String(r?.userKey || '').trim())
-            .filter((k) => k && k !== UNKNOWN_USER_KEY);
+          // 184・ツイキャス匿名の仮 ID は番組ごとに変わるので、過去とも今回とも突き合わせない。
           ({ returningUserKeys: kiramekiReturningUserKeys, firstTimeUserKeys: kiramekiFirstTimeUserKeys } =
             resolveKiramekiReturningAndFirstTimeUserKeys({
-              currentUserKeys,
-              pastUserIds: pastUserIdSet
+              currentUserKeys: kiramekiComparableUserKeys(aggregatedRooms),
+              pastUserIds: collectKiramekiPastUserIds(pastPrograms)
             }));
         })(),
         15_000,

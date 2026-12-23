@@ -15,7 +15,12 @@ const SAMPLE_FROM = 'button, summary, label, h1, h2, h3';
 const CHECK_EVERY_MS = 20_000;
 /** 翻訳はページを上から順に書き換えるので、始まってから少し待って数える */
 const AFTER_TRANSLATE_MS = 3_000;
-const KEEP_BAD_MS = 24 * 60 * 60 * 1000;
+/** 数が変わらなくても書き直す間隔。開いているページの控えが古くならないようにする */
+const RESAVE_MS = 2 * 60_000;
+/** これより新しい控えは、いま開いているページとみなす */
+const OPEN_MS = 5 * 60_000;
+const KEEP_MS = 24 * 60 * 60_000;
+const MAX_PAGES = 20;
 
 /** Chrome はページ翻訳中、html に translated-ltr を付ける @param {Document} doc */
 const isTranslated = (doc) => /\btranslated-(?:ltr|rtl)\b/.test(doc.documentElement.className);
@@ -40,19 +45,30 @@ export function readPageTranslate(doc, { wholePage }) {
   };
 }
 
+/** 見張っているページ(会場を作り直しても、見張りは1つのまま) @type {WeakSet<Document>} */
+const watched = new WeakSet();
+
 /**
- * @param {{ doc: Document, wholePage: boolean, save: (rec: any) => unknown }} deps
+ * 部品をページに足したあとに呼ぶ(先に呼ぶと、最初の1回が必ず0になる)。
+ * @param {{ doc: Document, wholePage: boolean, save: (rec: any) => Promise<boolean> }} deps save は書けたら true
  */
 export function installPageTranslateProbe({ doc, wholePage, save }) {
-  let lastSig = '';
-  const check = () => {
-    const r = readPageTranslate(doc, { wholePage });
-    const sig = `${r.translated}|${r.rewritten}`;
-    if (sig === lastSig) return;
-    lastSig = sig;
-    save({ at: Date.now(), site: wholePage ? '' : doc.location.hostname, ...r });
+  if (watched.has(doc)) return;
+  watched.add(doc);
+  let savedSig = '';
+  let savedAt = 0;
+  /** @type {any} */
+  let lastBad = null;
+  const check = async () => {
+    const now = { at: Date.now(), site: wholePage ? '' : doc.location.hostname, ...readPageTranslate(doc, { wholePage }) };
+    if (now.rewritten > 0) lastBad = now;
+    const sig = `${now.translated}|${now.rewritten}`;
+    if (sig === savedSig && now.at - savedAt < RESAVE_MS) return;
+    if (!await save({ ...now, lastBad })) return;
+    savedSig = sig;
+    savedAt = now.at;
   };
-  check();
+  void check();
   setInterval(check, CHECK_EVERY_MS);
   let wasTranslated = isTranslated(doc);
   new MutationObserver(() => {
@@ -63,17 +79,22 @@ export function installPageTranslateProbe({ doc, wholePage, save }) {
 }
 
 /**
- * 控えを保存する。前に書き換わっていた記録は、正常に戻っても1日だけ残す(後から状態ページを開いても分かるように)。
+ * 控えはページごとに分ける。1つにすると、別のタブの「0か所」が書き換わりを消してしまう。
  * @param {{ get: (k: string) => Promise<any>, set: (o: any) => Promise<any> }} area
  * @param {string} key
  */
 export function pageTranslateSaver(area, key) {
+  const pageId = Math.random().toString(36).slice(2, 10);
   return async (/** @type {any} */ rec) => {
     try {
-      const prev = (await area.get(key))?.[key];
-      const lastBad = rec.rewritten > 0 ? rec : prev?.rewritten > 0 ? prev : prev?.lastBad;
-      await area.set({ [key]: { ...rec, lastBad: lastBad ? { ...lastBad, lastBad: null } : null } });
-    } catch { /* 計器が書けなくても画面は動く */ }
+      const prev = Object.entries((await area.get(key))?.[key]?.pages ?? {});
+      const kept = prev.filter(([id, r]) => id !== pageId && rec.at - r.at < KEEP_MS)
+        .sort(([, a], [, b]) => b.at - a.at).slice(0, MAX_PAGES - 1);
+      await area.set({ [key]: { pages: Object.fromEntries([[pageId, rec], ...kept]) } });
+      return true;
+    } catch {
+      return false; // 計器が書けなくても画面は動く。次の見回りでまた書く
+    }
   };
 }
 
@@ -84,16 +105,18 @@ export function pageTranslateSaver(area, key) {
  * @returns {import('./healthCells.js').HealthCell}
  */
 export function pageTranslateCell(diag, nowMs) {
-  const recs = [['会場', diag?.venue], ['横の欄', diag?.panel]].filter(([, r]) => Number(r?.at) > 0);
-  const recent = (/** @type {any} */ r) => r?.rewritten > 0 && nowMs - r.at < KEEP_BAD_MS;
+  const recs = [['会場', diag?.venue], ['横の欄', diag?.panel]].flatMap(([name, d]) => Object.values(d?.pages ?? {})
+    .filter((r) => nowMs - r.at < KEEP_MS)
+    .map((r) => ({ name, r, open: nowMs - r.at < OPEN_MS })));
   const say = (/** @type {string} */ name, /** @type {any} */ r) =>
     `${name}${r.site ? `(${r.site})` : ''}で${r.rewritten}か所${r.samples?.length ? `。例「${r.samples.join('」「')}」` : ''}`;
-  const now = recs.filter(([, r]) => recent(r)).map(([n, r]) => say(n, r));
-  const before = recs.filter(([, r]) => recent(r.lastBad)).map(([n, r]) => say(n, r.lastBad));
+  const list = (/** @type {string[]} */ texts) => [...new Set(texts)].slice(0, 3).join('、');
+  const now = recs.filter(({ r, open }) => open && r.rewritten > 0).map(({ name, r }) => say(name, r));
+  const before = recs.filter(({ r }) => r.lastBad && nowMs - r.lastBad.at < KEEP_MS).map(({ name, r }) => say(name, r.lastBad));
   /** @type {['ok'|'warn'|'bad'|'na', string]} */
   const [level, text] = !recs.length ? ['na', '—']
-    : now.length ? ['bad', `${now.join('、')}。ブラウザのページ翻訳を切ると戻ります`]
-      : before.length ? ['warn', `いまは0か所。24時間以内に${before.join('、')}`]
-        : ['ok', recs.some(([, r]) => r.translated) ? 'ページ翻訳中でも0か所' : '0か所'];
+    : now.length ? ['bad', `${list(now)}。ブラウザのページ翻訳を切ると戻ります`]
+      : before.length ? ['warn', `いまは0か所。24時間以内に${list(before)}`]
+        : ['ok', recs.some(({ r, open }) => open && r.translated) ? 'ページ翻訳中でも0か所' : '0か所'];
   return { id: 'page-translate', label: '文字の書き換わり', kind: 'state', value: null, level, text };
 }

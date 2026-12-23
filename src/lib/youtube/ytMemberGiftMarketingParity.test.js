@@ -7,6 +7,7 @@ import { buildMarketingDashboardHtml } from '../marketingChartsHtml.js';
 import { exportCommentsFromStoredRows } from './exportStoredComments.js';
 import { tallySupportItems, panelExtraChips } from '../platform/platformMetrics.js';
 import { sectionPlatformDedicatedHtml } from '../platform/marketingPlatformChapters.js';
+import { FOLLOWER_AT_UNKNOWN } from '../platform/followerCountSample.js';
 import { marketingViewFor } from '../platform/marketingPlatformPlan.js';
 
 const T0 = Date.parse('2026-12-16T11:00:00Z');
@@ -62,6 +63,32 @@ describe('YouTube メンバーギフト: 横の欄とマーケ分析で同じ言
     const panel = sidePanelChip(rows);
     expect(panel?.text).toBe('12件');
     expect(cardValue(await marketingHtml(rows), 'メンバーギフト')).toBe(panel?.text);
+  });
+
+  it('「応援が届いた瞬間」のまとめも、お知らせの行の数でなく贈られた件数', async () => {
+    const html = await marketingHtml(stored([GIFT10, GIFT10, { ...GIFT10, giftCount: 5 }]));
+    expect(cardValue(html, 'メンバーギフト')).toBe('25件');
+    expect(html.match(/<p class="mkt-arrival-summary">([^<]*)</)?.[1]).toBe('メンバーギフト 25件');
+  });
+
+  it('まとめ贈りがあるとき、5分の件数は贈られた件数・折りたたみは「お知らせ」の行の数と書き分ける', async () => {
+    const html = await marketingHtml(stored(Array.from({ length: 12 }, () => GIFT10)));
+    expect(html).toContain('すべて見る（お知らせ12件）');
+    const perWindow = [...html.matchAll(/からの5分に ([\d,]+)件/g)].map((m) => Number(m[1]));
+    expect(perWindow.reduce((a, b) => a + b, 0)).toBe(120);
+  });
+
+  it('動画・録画の人数(読んだ時刻が分からない1件)に、時刻や増減を付けない', async () => {
+    const rows = stored([GIFT10]);
+    const comments = await exportCommentsFromStoredRows(rows, LV);
+    const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, LV), {
+      platform: 'youtube', commentsForAnalytics: comments, programStartAtMs: T0,
+      followerSamples: [{ at: FOLLOWER_AT_UNKNOWN, count: 2_800_000, rounded: false, source: 'page-count' }]
+    });
+    expect(html).toMatch(/<p class="mkt-arrival-summary">[^<]*2,800,000人<\/p>/);
+    expect(html).not.toMatch(/2,800,000人（/);
+    expect(html).not.toContain('増えた時間はありません');
+    expect(html).not.toContain('09:00 時点');
   });
 
   it('YouTube の章に Twitch だけの言葉(サブスク・ビッツ・レイド・ギフトサブ)を出さない', async () => {

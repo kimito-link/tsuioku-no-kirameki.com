@@ -335,6 +335,7 @@ import {
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
 import { VoicePlayer } from '../lib/voicePlayer.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
+import { voiceSpeakerKeysOfRows } from '../lib/voiceBusyPriority.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
@@ -3169,8 +3170,8 @@ export function mountVenueBarButton(options = {}) {
   seatsHost.addEventListener('scroll', closeHoverCard);
 
   root.append(toggle, stage);
-  installPageTranslateProbe({ doc: document, wholePage: isStandalone, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_VENUE) });
   appendPageUi(parent, root); mountVenueFirstHint(toggle); // 2026-12-05 初めての人に一度だけ「記録しています・ここが会場」
+  installPageTranslateProbe({ doc: document, wholePage: isStandalone, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_VENUE) });
 
   let open = false;
   let tucked = false;
@@ -6543,6 +6544,8 @@ export function mountVenueBarButton(options = {}) {
         aggregatedThroughNo = lastOfficialNoOf(result.rows);
         baseRows = composeVenueBaseRows(candidates, venueRowsFromUserLaneCandidates(candidates));
       }
+      // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・開き直しのあとも混雑中に読まない)。
+      voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfRows(aggregatedCandidates));
       // パネルと同じ低頻度キャッシュで実サムネを補強し、会場だけ顔が欠ける差をなくす。
       const profileBag = await runStorageOpWithTimeout(
         () => chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE),

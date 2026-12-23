@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect } from './fixtures.js';
-import { NICO_PEOPLE, PERSON_PAGES, YT_VIDEO_PEOPLE, blankOutsidePages, chatItemsOf } from './personPages.js';
+import { testOffline as test, expect } from './fixtures.js';
+import { NICO_PEOPLE, PERSON_PAGES, YT_VIDEO_PEOPLE, blankOutsidePages, chatItemsOf, pressAndReadOpenedUrl } from './personPages.js';
 import { readStreamSummary } from './readStreamSummary.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 
@@ -27,12 +27,7 @@ async function openPageFromPanel(page) {
   const hrefs = await links.evaluateAll((els) => els.map((a) => /** @type {HTMLAnchorElement} */ (a).href));
   if (!hrefs.length) return '';
   expect(new Set(hrefs).size, '名前とボタンの行き先が同じ').toBe(1);
-  const [tab] = await Promise.all([page.context().waitForEvent('page'), page.locator('.nlsb-speech-panel .nlsb-person-page').click()]);
-  await expect.poll(() => tab.url()).not.toBe('about:blank');
-  const url = tab.url();
-  await tab.close();
-  await page.bringToFront();
-  return url;
+  return pressAndReadOpenedUrl(page, () => page.locator('.nlsb-speech-panel .nlsb-person-page').click());
 }
 
 /**
@@ -127,9 +122,8 @@ test('YouTube の動画: 席からも応援者トップからも、その人の�
   await expect(seats).toHaveCount(YT_VIDEO_PEOPLE.length, { timeout: 30_000 });
   await expect(faces).toHaveCount(YT_VIDEO_PEOPLE.length, { timeout: 30_000 });
   for (const p of YT_VIDEO_PEOPLE) {
-    const [tab] = await Promise.all([context.waitForEvent('page'), seats.filter({ hasText: p.name }).locator('.nl-story-userlane-avatar').first().click()]);
-    await expect.poll(() => tab.url(), { message: `席の ${p.name}` }).toBe(p.page);
-    await tab.close();
+    const face = seats.filter({ hasText: p.name }).locator('.nl-story-userlane-avatar').first();
+    expect(await pressAndReadOpenedUrl(page, () => face.click()), `席の ${p.name}`).toBe(p.page);
   }
   for (const p of YT_VIDEO_PEOPLE) {
     await faces.filter({ hasText: p.name.slice(0, 4) }).locator('.nl-story-userlane-avatar').click();

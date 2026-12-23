@@ -696,6 +696,26 @@
       ]
     },
     {
+      "file": "src/lib/voiceAssignment.js",
+      "featureCount": 6,
+      "features": [
+        "comeview",
+        "content",
+        "live-ranking",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/voiceForeignAmount.js",
       "featureCount": 6,
       "features": [
@@ -902,6 +922,24 @@
       ]
     },
     {
+      "file": "src/lib/estimatedViewerSpend.js",
+      "featureCount": 5,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/giftEventStore.js",
       "featureCount": 5,
       "features": [
@@ -975,6 +1013,24 @@
     },
     {
       "file": "src/lib/personDisplayResolver.js",
+      "featureCount": 5,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/platform/nativeCurrencyUnits.js",
       "featureCount": 5,
       "features": [
         "comeview",
@@ -1149,24 +1205,6 @@
         "記録エンジン(watchページ常駐)",
         "ページ傍受",
         "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/voiceAssignment.js",
-      "featureCount": 5,
-      "features": [
-        "comeview",
-        "content",
-        "live-ranking",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "コメビュ(別窓)",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
         "状態速報ページ",
         "会場モード(standalone)"
       ]
@@ -1726,22 +1764,6 @@
       ]
     },
     {
-      "file": "src/lib/estimatedViewerSpend.js",
-      "featureCount": 4,
-      "features": [
-        "content",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/giftDeltaFallback.js",
       "featureCount": 4,
       "features": [
@@ -2110,6 +2132,22 @@
       ]
     },
     {
+      "file": "src/lib/pageTranslateProbe.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/personTileDom.js",
       "featureCount": 4,
       "features": [
@@ -2143,22 +2181,6 @@
     },
     {
       "file": "src/lib/platform/followerSampleStore.js",
-      "featureCount": 4,
-      "features": [
-        "content",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/platform/nativeCurrencyUnits.js",
       "featureCount": 4,
       "features": [
         "content",
@@ -3993,6 +4015,20 @@
         "記録エンジン(watchページ常駐)",
         "ページ傍受",
         "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/noPageTranslate.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
       ]
     },
     {
@@ -5882,6 +5918,18 @@
       ]
     },
     {
+      "file": "src/lib/influenceCacheOwner.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/inlinePanelLayout.js",
       "featureCount": 2,
       "features": [
@@ -6218,18 +6266,6 @@
       ]
     },
     {
-      "file": "src/lib/noPageTranslate.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/northStarLaneReason.js",
       "featureCount": 2,
       "features": [
@@ -6326,6 +6362,18 @@
       ]
     },
     {
+      "file": "src/lib/ownerMessage.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/panelActivity.js",
       "featureCount": 2,
       "features": [
@@ -6419,6 +6467,18 @@
       "labels": [
         "ポップアップ(応援レーン)",
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/profileCacheOwner.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
       ]
     },
     {

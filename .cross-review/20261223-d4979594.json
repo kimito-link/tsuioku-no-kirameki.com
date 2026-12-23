@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "d4979594453185aa76eee470f0713c0e32266f7c",
+  "base": "8daf06635c75d5a333150f041e93a7b7d8e5200e",
+  "at": "2026-12-23T19:35:38+00:00",
+  "fixedBy": "claude",
+  "what": "HTML レポートの「きらめきの賞」かよい/はじまりと、メディアキットの常連の割合で、匿名(184)の ID を過去の配信と突き合わせない(isBroadcastScopedPersonRow で外す)",
+  "why": "184 の ID は番組ごとに変わるのに、184 の人がはじまり/かよいの人数と常連の割合の分母に入っていた",
+  "focus": "配信の中では 184 の人が ID で1人のままか。名前のある人・数値 ID に旧い is184 の印が残った人の扱いが変わらないか",
+  "files": [
+    ".pending-changelog/anon-184-kirameki-mediakit.md",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/htmlReportKiramekiPast.test.js",
+    "src/lib/mediaKitStats.js",
+    "src/lib/mediaKitStats.test.js",
+    "src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.js",
+    "src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

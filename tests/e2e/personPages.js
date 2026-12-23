@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 /**
  * 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
  * 人の行の形は各サービスの読み取り(ytChatParse.js・twIrcParse.js・kickChatParse.js・wwParse.js …)が出すものと同じ。
@@ -69,6 +71,34 @@ export async function blankOutsidePages(context) {
   await context.route(/^https:\/\//, (route) => (
     route.request().resourceType() === 'document' ? route.fulfill({ status: 200, contentType: 'text/html', body: '<title>x</title>' }) : route.abort()
   ));
+}
+
+/**
+ * 押して開いたタブの住所。Chrome が覚えている「開こうとした住所」を読むので、ページが開けなくても分かる
+ *   (Playwright の tab.url() は開けないと chrome-error:// になる)。読んだらタブを閉じる。
+ * @param {import('@playwright/test').Page} page 押すボタンがあるページ
+ * @param {() => Promise<unknown>} press
+ */
+export async function pressAndReadOpenedUrl(page, press) {
+  const context = page.context();
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  if (!sw) throw new Error('extension service worker not found');
+  const before = await sw.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.id));
+  await press();
+  /** @type {{ id?: number, url: string } | null} */
+  let opened = null;
+  await expect.poll(async () => {
+    opened = await sw.evaluate(async (ids) => {
+      const tab = (await chrome.tabs.query({})).find((t) => !ids.includes(t.id));
+      const url = tab ? tab.pendingUrl || tab.url || '' : '';
+      return tab && url && url !== 'about:blank' ? { id: tab.id, url } : null;
+    }, before);
+    return !!opened;
+  }, { timeout: 15_000, message: '押すと新しいタブが開く' }).toBe(true);
+  const { id, url } = /** @type {{ id: number, url: string }} */ (/** @type {unknown} */ (opened));
+  await sw.evaluate((tabId) => chrome.tabs.remove(tabId), id);
+  await page.bringToFront();
+  return url;
 }
 
 /** YouTube の動画のコメント欄にいる人。 */

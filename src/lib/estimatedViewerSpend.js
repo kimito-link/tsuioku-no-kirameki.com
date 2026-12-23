@@ -276,6 +276,7 @@ export function normalizeTwitchSubTier(rawTier) {
  *   tierCounts?: { tier1: number, tier2: number, tier3: number, prime: number },
  *   unknownPaidCount?: number
  * }} EstimatedViewerSpendResult
+ *   unknownPaidCount は「ほか N件は金額不明」の N。値段の分からない行の数(1行=1件・unknownPriceRowsOf)。
  */
 
 /**
@@ -425,6 +426,33 @@ export function estimateTwitchSubSpendJpy(tierCounts) {
 }
 
 /**
+ * 値段の分からない有料の行を数える(ツイキャス・ミクチャ・TikTok の累積で共通)。
+ *   個数は今までどおり unitsKey の欄(横の欄の「個数にすると K 個」・会場の有料の個数)に足し、
+ *   行の数は unknownPriceRows に足す。「ほか N件は金額不明」の N は行の数で、
+ *   同じ画面の「ギフト N件」「アイテム（記録） N件」・マーケの「ギフトの件数」と同じ1行=1件。
+ *   (前は N だけ個数で、×3 の1行が「ギフト 1件」の隣で「ほか 3件」になっていた)
+ * @param {Record<string, any>} acc
+ * @param {string} unitsKey
+ * @param {number} units 個数の増減
+ * @param {number} rows 行の数の増減(TikTok の同じ連打の取り消しは -1)
+ */
+function addUnknownPriceRows(acc, unitsKey, units, rows) {
+  acc[unitsKey] = Math.max(0, (Number(acc[unitsKey]) || 0) + units);
+  // 行の数の欄は、それを用意した累積(createSupportTally・〜FromComments)にだけ足す。欄の無い累積の形は変えない
+  if ('unknownPriceRows' in acc) acc.unknownPriceRows = Math.max(0, (Number(acc.unknownPriceRows) || 0) + rows);
+}
+
+/**
+ * 累積から「ほか N件は金額不明」の N(行の数)を読む。行の数の欄が無い累積は今までの個数で答える。
+ * @param {Record<string, unknown>} summary
+ * @param {string} unitsKey
+ */
+function unknownPriceRowsOf(summary, unitsKey) {
+  const raw = summary.unknownPriceRows !== undefined ? summary.unknownPriceRows : summary[unitsKey];
+  return Math.max(0, Math.floor(Number(raw) || 0));
+}
+
+/**
  * ツイキャスのアイテム名からベース名と個数サフィックス（例: "お茶爆100ｘ2" → { baseName: "お茶爆100", count: 2 }）を抽出する。
  * @param {unknown} rawName
  * @param {unknown} [explicitCount]
@@ -449,7 +477,7 @@ export function parseTwitcastingGiftNameAndCount(rawName, explicitCount) {
  * - 公式確認済み消費pt表（お茶爆50=500pt・お茶爆100=1,000pt）は confirmedPt へ合算。
  * - 無料のお茶（ベース名 "お茶"）や無料応援アイテム（isPaidGift!==true かつ badges に 'paid' 無し）は除外。
  * - 表にない有料アイテムは金額・ptに足さず unknownPaidCount に件数のみ加算。お団子スコアは使わない。
- * @param {{ ticketJpy?: number, ticketCount?: number, confirmedPt: number, confirmedCount: number, unknownPaidCount: number }} acc
+ * @param {{ ticketJpy?: number, ticketCount?: number, confirmedPt: number, confirmedCount: number, unknownPaidCount: number, unknownPriceRows?: number }} acc
  * @param {Record<string, unknown>|null|undefined} row
  */
 export function accumulateTwitcastingGiftItem(acc, row) {
@@ -486,20 +514,20 @@ export function accumulateTwitcastingGiftItem(acc, row) {
   const badges = Array.isArray(row.badges) ? row.badges : [];
   const isPaid = row.isPaidGift === true || badges.includes('paid');
   if (isPaid) {
-    acc.unknownPaidCount += count;
+    addUnknownPriceRows(acc, 'unknownPaidCount', count, 1);
   }
 }
 
 /**
  * ツイキャスの累積結果から推定モデル（チケット基準の円＋お茶爆50/100消費pt＋未知有料件数）を生成する。
- * @param {{ ticketJpy?: unknown, confirmedPt?: unknown, confirmedCount?: unknown, unknownPaidCount?: unknown }|null|undefined} summary
+ * @param {{ ticketJpy?: unknown, confirmedPt?: unknown, confirmedCount?: unknown, unknownPaidCount?: unknown, unknownPriceRows?: unknown }|null|undefined} summary
  * @returns {EstimatedViewerSpendResult|null}
  */
 export function estimateTwitcastingConsumptionPt(summary) {
   if (!summary || typeof summary !== 'object') return null;
   const ticketJpy = Math.max(0, Math.floor(Number(summary.ticketJpy) || 0));
   const points = Math.max(0, Math.floor(Number(summary.confirmedPt) || 0));
-  const unknownPaidCount = Math.max(0, Math.floor(Number(summary.unknownPaidCount) || 0));
+  const unknownPaidCount = unknownPriceRowsOf(summary, 'unknownPaidCount');
   if (ticketJpy <= 0 && points <= 0 && unknownPaidCount <= 0) return null;
   const ticketCfg = ESTIMATED_VIEWER_SPEND_RATES.twitcastingTicketJpy;
   const ptCfg = ESTIMATED_VIEWER_SPEND_RATES.twitcastingItemPt;
@@ -608,7 +636,7 @@ export function estimateTwitchSpendFromComments(comments) {
  */
 export function estimateTwitcastingSpendFromComments(comments) {
   if (!Array.isArray(comments) || !comments.length) return null;
-  const acc = { ticketJpy: 0, ticketCount: 0, confirmedPt: 0, confirmedCount: 0, unknownPaidCount: 0 };
+  const acc = { ticketJpy: 0, ticketCount: 0, confirmedPt: 0, confirmedCount: 0, unknownPaidCount: 0, unknownPriceRows: 0 };
   for (const row of comments) {
     if (!row || typeof row !== 'object') continue;
     const rec = /** @type {Record<string, unknown>} */ (row);
@@ -625,7 +653,7 @@ export function estimateTwitcastingSpendFromComments(comments) {
  * - コイン数が分からないギフト（amount <= 0 かつ giftName あり、または kind='superchat'|'gift' / currency='MXCOIN'）は
  *   円換算せず unknownGiftCount に件数のみ加算。
  * - 通常コメント（kind='text' かつ giftName 無し）やファン登録（kind='mx_fan'）は含めない。
- * @param {{ coins: number, giftCount: number, unknownGiftCount: number }} acc
+ * @param {{ coins: number, giftCount: number, unknownGiftCount: number, unknownPriceRows?: number }} acc
  * @param {Record<string, unknown>|null|undefined} row
  */
 export function accumulateMixchGiftItem(acc, row) {
@@ -649,20 +677,20 @@ export function accumulateMixchGiftItem(acc, row) {
     acc.coins += Math.floor(rawAmount);
     acc.giftCount += count;
   } else {
-    acc.unknownGiftCount += count;
+    addUnknownPriceRows(acc, 'unknownGiftCount', count, 1);
   }
 }
 
 /**
  * ミクチャの累積結果から視聴者の推定消費（1コイン=1.2円）と未知ギフト件数を算出する。
  * VIP の銀行振込・LINE Pay は別価格であり、キャンペーンの無料コインは含めない。
- * @param {{ coins?: unknown, giftCount?: unknown, unknownGiftCount?: unknown }|null|undefined} summary
+ * @param {{ coins?: unknown, giftCount?: unknown, unknownGiftCount?: unknown, unknownPriceRows?: unknown }|null|undefined} summary
  * @returns {EstimatedViewerSpendResult|null}
  */
 export function estimateMixchCoinSpendJpy(summary) {
   if (!summary || typeof summary !== 'object') return null;
   const coins = Math.max(0, Math.floor(Number(summary.coins) || 0));
-  const unknownPaidCount = Math.max(0, Math.floor(Number(summary.unknownGiftCount) || 0));
+  const unknownPaidCount = unknownPriceRowsOf(summary, 'unknownGiftCount');
   if (coins <= 0 && unknownPaidCount <= 0) return null;
   const cfg = ESTIMATED_VIEWER_SPEND_RATES.mixchCoin;
   const jpy = coins > 0 ? Math.round(coins * cfg.jpyPerCoin) : 0;
@@ -687,7 +715,7 @@ export function estimateMixchCoinSpendJpy(summary) {
  */
 export function estimateMixchSpendFromComments(comments) {
   if (!Array.isArray(comments) || !comments.length) return null;
-  const acc = { coins: 0, giftCount: 0, unknownGiftCount: 0 };
+  const acc = { coins: 0, giftCount: 0, unknownGiftCount: 0, unknownPriceRows: 0 };
   for (const row of comments) {
     if (!row || typeof row !== 'object') continue;
     const rec = /** @type {Record<string, unknown>} */ (row);
@@ -707,7 +735,7 @@ export function estimateMixchSpendFromComments(comments) {
  * - コイン数が分からないギフト（amount <= 0 かつ giftName あり、または kind='superchat'|'gift' / currency='TTCOIN'）は
  *   円換算せず unknownGiftCount に件数のみ加算。
  * - 通常コメント（kind='text' かつ giftName 無し）やフォロー通知（kind='follow'）は含めない。
- * @param {{ coins: number, giftCount: number, unknownGiftCount: number, comboById?: Record<string, { coins: number, count: number, unk: number }> }} acc
+ * @param {{ coins: number, giftCount: number, unknownGiftCount: number, unknownPriceRows?: number, comboById?: Record<string, { coins: number, count: number, unk: number }> }} acc
  * @param {Record<string, unknown>|null|undefined} row
  */
 export function accumulateTiktokGiftItem(acc, row) {
@@ -744,11 +772,13 @@ export function accumulateTiktokGiftItem(acc, row) {
         prev.count = count;
       }
       if (prev.unk > 0) {
-        acc.unknownGiftCount = Math.max(0, acc.unknownGiftCount - prev.unk);
+        // 同じ連打のコイン数が後から分かった=値段の分からない行ではなくなった(個数も行も取り消す)
+        addUnknownPriceRows(acc, 'unknownGiftCount', -prev.unk, -1);
         prev.unk = 0;
       }
     } else if (prev.coins === 0 && count > prev.unk) {
-      acc.unknownGiftCount += count - prev.unk;
+      // 同じ連打の2回目以降は個数だけ増やす(行は1件のまま)
+      addUnknownPriceRows(acc, 'unknownGiftCount', count - prev.unk, prev.unk > 0 ? 0 : 1);
       prev.unk = count;
     }
     map[rowId] = prev;
@@ -759,20 +789,20 @@ export function accumulateTiktokGiftItem(acc, row) {
     acc.coins += Math.floor(rawAmount);
     acc.giftCount += count;
   } else {
-    acc.unknownGiftCount += count;
+    addUnknownPriceRows(acc, 'unknownGiftCount', count, 1);
   }
 }
 
 /**
  * TikTok LIVE の累積結果から視聴者の推定消費（1コイン=56/30円）と未知ギフト件数を算出する。
  * ログイン後のみ表示される Web チャージ画面の価格を使用し、アプリ内課金は別価格、配信者の受取額（ダイヤ）ではない。
- * @param {{ coins?: unknown, giftCount?: unknown, unknownGiftCount?: unknown }|null|undefined} summary
+ * @param {{ coins?: unknown, giftCount?: unknown, unknownGiftCount?: unknown, unknownPriceRows?: unknown }|null|undefined} summary
  * @returns {EstimatedViewerSpendResult|null}
  */
 export function estimateTiktokCoinSpendJpy(summary) {
   if (!summary || typeof summary !== 'object') return null;
   const coins = Math.max(0, Math.floor(Number(summary.coins) || 0));
-  const unknownPaidCount = Math.max(0, Math.floor(Number(summary.unknownGiftCount) || 0));
+  const unknownPaidCount = unknownPriceRowsOf(summary, 'unknownGiftCount');
   if (coins <= 0 && unknownPaidCount <= 0) return null;
   const cfg = ESTIMATED_VIEWER_SPEND_RATES.tiktokCoin;
   const jpy = coins > 0 ? Math.round((coins * cfg.packJpy) / cfg.packCoins) : 0;
@@ -797,7 +827,7 @@ export function estimateTiktokCoinSpendJpy(summary) {
  */
 export function estimateTiktokSpendFromComments(comments) {
   if (!Array.isArray(comments) || !comments.length) return null;
-  const acc = { coins: 0, giftCount: 0, unknownGiftCount: 0 };
+  const acc = { coins: 0, giftCount: 0, unknownGiftCount: 0, unknownPriceRows: 0 };
   for (const row of comments) {
     if (!row || typeof row !== 'object') continue;
     const rec = /** @type {Record<string, unknown>} */ (row);

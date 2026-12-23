@@ -59,3 +59,17 @@ export function ytMembershipGiftUnits(row) {
   const gc = Number(r.giftCount);
   return Number.isFinite(gc) ? Math.max(0, Math.floor(gc)) : 1;
 }
+
+/**
+ * ニコ生形の応援の行(ytNicoShim の行)が何個ぶんか。
+ * ギフトサブ・メンバーシップギフトは贈った件数(配信中の応援者の並びと同じ ytMembershipGiftUnits)。
+ * それ以外は記録の個数 ytGiftCount(TikTok のバラ ×10 なら 10・無ければ 1)。
+ * マーケの「お礼」の欄(marketingOperatorReport.js)とギフト履歴の種類別の合計(ytGiftToNico.js)が同じ数え方を使う。
+ * @param {any} r
+ * @returns {number}
+ */
+export function giftRowUnits(r) {
+  if (r?.ytKind === 'membership_gift') return ytMembershipGiftUnits({ giftCount: r.ytGiftCount, giftPartOf: r.giftPartOf });
+  const gc = Number(r?.ytGiftCount);
+  return Number.isFinite(gc) && gc > 0 ? gc : 1;
+}

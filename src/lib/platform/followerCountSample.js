@@ -725,9 +725,12 @@ function scaleCompact(count, unit, name) {
   return `${whole}.${String(frac).padStart(2, '0')}${name}`;
 }
 
+/** 読んだ時刻が分からない人数の標本に入れる at(動画・録画のページの数)。時刻としては出さない。 */
+export const FOLLOWER_AT_UNKNOWN = 1;
+
 /** @param {number} ms */
 function seriesClock(ms) {
-  if (!(ms > 0)) return '';
+  if (!(ms > FOLLOWER_AT_UNKNOWN)) return '';
   return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 }
 

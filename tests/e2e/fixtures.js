@@ -13,7 +13,9 @@ const extensionPath = path.resolve(__dirname, '../../extension');
  * 別ウィンドウ popup の外形を測るテストでは、それが窓の幅と争い、
  * chrome.windows 上の幅が 1288（1280+枠）になることがある。
  * そのときは viewport: null で実窓サイズを使う（testWithRealWindow）。
- * @param {{ viewport?: import('@playwright/test').ViewportSize | null }} [opts]
+ * `offline` は、拡張の中と手元以外の名前を引けなくする。`context.route` は新しいタブの最初の通信に間に合わないことがあり、
+ * その1回だけ本物のサイトに出てしまう(YouTube が自動アクセスの確認ページへ飛ばして赤になった)。
+ * @param {{ viewport?: import('@playwright/test').ViewportSize | null, offline?: boolean }} [opts]
  */
 async function launchExtensionContext(opts = {}) {
   /** @type {Parameters<typeof chromium.launchPersistentContext>[1]} */
@@ -21,7 +23,8 @@ async function launchExtensionContext(opts = {}) {
     channel: 'chromium',
     args: [
       `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`
+      `--load-extension=${extensionPath}`,
+      ...(opts.offline ? ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1', '--no-proxy-server'] : [])
     ]
   };
   if (Object.prototype.hasOwnProperty.call(opts, 'viewport')) {
@@ -37,6 +40,19 @@ export const test = base.extend({
     try {
       await use(context);
       if (testInfo.status === testInfo.expectedStatus) await expectOwnUiKeptFromTranslate(context);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+/** 本物のサイトに絶対に出ないテスト用(リンクの行き先を確かめるもの)。 */
+export const testOffline = base.extend({
+  // eslint-disable-next-line no-empty-pattern -- Playwright fixture API
+  context: async ({}, use) => {
+    const context = await launchExtensionContext({ offline: true });
+    try {
+      await use(context);
     } finally {
       await context.close();
     }

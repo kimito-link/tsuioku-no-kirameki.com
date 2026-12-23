@@ -162,9 +162,12 @@ export async function buildMediaKitDocument(deps) {
   // 記録の行の件数は最大1分古い(配信中に書き出すと分析レポートより少ない)ので、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
   /** @type {Record<string, number>} */
   const viewerCommentCountByLive = {};
+  /** @type {Record<string, number>} */
+  const commenterCountByLive = {};
   for (const [lid, rows] of Object.entries(commentRowsByLive)) {
     if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
-    const counted = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
+    const { totalComments: counted, uniqueKnownUserIds } = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] });
+    commenterCountByLive[lid] = uniqueKnownUserIds;
     // 読めた行が控えた保存件数より少なければ、時間切れで一部しか読めていないことがある。控えた件数より減らさない
     const sampled = /** @type {import('./mediaKitStats.js').MediaKitSummaryRow[]} */ (summaryRows).filter((r) => String(r?.liveId || '').trim().toLowerCase() === lid);
     const maxOf = (/** @type {'commentStorageCount'|'viewerCommentCount'} */ key) => sampled.reduce((/** @type {number} */ max, r) => Math.max(max, Number(r?.[key]) || 0), 0);
@@ -176,6 +179,7 @@ export async function buildMediaKitDocument(deps) {
     profileSnapshots,
     giftEventsByLive,
     viewerCommentCountByLive,
+    commenterCountByLive,
     nowMs,
     windowsDays: [30, 60, 90],
     followerSamples: deps.followerSamples,

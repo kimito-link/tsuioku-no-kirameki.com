@@ -110,6 +110,9 @@ import {
   splitVoiceBacklogByCommentNo,
   pickUnseenComeviewGifts,
   isComeviewNearBottom,
+  splitPastComeviewItems,
+  placePastComeviewItems,
+  keepLatestByTime,
   buildComeviewTimeline,
   comeviewVoiceBodyOf
 } from '../lib/comeviewInstantRender.js';
@@ -196,6 +199,8 @@ import {
   noteVoiceSpeakerInLive,
   noteVoiceVoiced,
   scoreVoiceWhenBusy,
+  seedVoiceSpeakersInLive,
+  voiceSpeakerKeysOfRows,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   voicePriorityForImportance,
@@ -1776,10 +1781,7 @@ function rerenderVisibleFromCache() {
 
 /** @param {any[]} items */
 function rememberUnfilteredTimeline(items, replace) {
-  const next = replace ? items.slice() : _unfilteredTimeline.concat(items);
-  _unfilteredTimeline = next.length > UNFILTERED_TIMELINE_MAX
-    ? next.slice(next.length - UNFILTERED_TIMELINE_MAX)
-    : next;
+  _unfilteredTimeline = keepLatestByTime(replace ? items : _unfilteredTimeline.concat(items), UNFILTERED_TIMELINE_MAX);
 }
 
 function addNg(row) {
@@ -2412,6 +2414,34 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   }
 }
 
+/** @param {import('../lib/supportActivityTimeline.js').TimelineItem} item @param {boolean} animate */
+function timelineItemElement(item, animate) {
+  const template = document.createElement('template');
+  template.innerHTML = timelineRowHtml(item).trim();
+  const element = template.content.firstElementChild;
+  if (element) rememberTimelineElement(element, item, animate);
+  return element;
+}
+
+/**
+ * 過去分を、書かれた時刻の場所に入れる。一覧が埋まっていて、出ているどの行よりも古い行は出さない(件数には入っている)。
+ *   Twitch の配信を途中から開くと過去のコメントが数分間届き続け、一番下に足していたので、
+ *   いま来たコメントが画面の外へ押し出されて60秒ごとの描き直しまで見えなかった(2026-12-23)。
+ * @param {HTMLElement} listEl
+ * @param {import('../lib/supportActivityTimeline.js').TimelineItem[]} past 古い順
+ */
+function insertPastTimelineItems(listEl, past) {
+  if (!past.length) return;
+  const rows = [...listEl.querySelectorAll('[data-cv-key]')];
+  const times = rows.map((el) => Number(_timelineItemsByKey.get(el.getAttribute('data-cv-key') || '')?.at) || 0);
+  const places = placePastComeviewItems(times, past, TIMELINE_LIMIT);
+  const fragment = document.createDocumentFragment();
+  const placed = places.map(({ item, before }) => ({ element: timelineItemElement(item, false), before }));
+  for (const { element } of placed) if (element) fragment.appendChild(element);
+  upgradeAnonymousAvatarImages(fragment); // 顔の差し替えは画面に入れる前に(appendTimelineItems と同じ)
+  for (const { element, before } of placed) if (element) listEl.insertBefore(element, rows[before] || null);
+}
+
 function appendTimelineItems(items) {
   const listEl = document.getElementById('cvList');
   if (!listEl || !items.length) return;
@@ -2425,15 +2455,13 @@ function appendTimelineItems(items) {
 
   const fragment = document.createDocumentFragment();
   primeComeviewTopics(items);
+  // さかのぼって読み足した過去分は一番下に足さない(下で、書かれた時刻の場所に入れる)
+  const { live, past } = splitPastComeviewItems(items);
   // 一度に TIMELINE_LIMIT 件より多く届いても、画面に残るのは新しい TIMELINE_LIMIT 件だけ(下で古い行を削る)。
   //   作ってすぐ削る行は作らない(読み上げには全件を回す=下の enqueueLiveVoiceItems(items))。
-  for (const item of items.length > TIMELINE_LIMIT ? items.slice(items.length - TIMELINE_LIMIT) : items) {
-    const template = document.createElement('template');
-    template.innerHTML = timelineRowHtml(item).trim();
-    const element = template.content.firstElementChild;
-    if (!element) continue;
-    rememberTimelineElement(element, item, true);
-    fragment.appendChild(element);
+  for (const item of live.length > TIMELINE_LIMIT ? live.slice(live.length - TIMELINE_LIMIT) : live) {
+    const element = timelineItemElement(item, true);
+    if (element) fragment.appendChild(element);
   }
   // ★顔の差し替えは【足した行だけ】・【画面に入れる前】に行う(2026-12-05 遅い PC 計測)。
   //   以前は足すたびに一覧の全行(最大120)の画像を回り、1枚ごとに画像の幅を読んでいた。画面に入った直後に
@@ -2442,6 +2470,7 @@ function appendTimelineItems(items) {
   //   顔の大きさは max(画像の元の幅, 表示幅, 64) で、コメビュの表示幅(36px)は 64 未満=画面に入れる前でも同じ大きさになる。
   upgradeAnonymousAvatarImages(fragment);
   listEl.appendChild(fragment);
+  insertPastTimelineItems(listEl, past);
   enqueueLiveVoiceItems(items);
 
   const rows = listEl.querySelectorAll('[data-cv-key]');
@@ -2633,17 +2662,17 @@ async function performFullRefresh(forceBottom) {
     rememberSeenCommentNo(commentNoOfComeviewRow(item));
   }
 
+  // コメビュ起動直後に無音にならないよう、直近3件を読み上げる（primeEmit）
+  const primes = _initialVoicesPrimed ? [] : timeline.slice(Math.max(0, timeline.length - 3));
+  // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・途中から開いたあとも混雑中に読まない)。
+  if (_liveId === lv) seedVoiceSpeakersInLive(_voiceFirstSpeakerState, lv, voiceSpeakerKeysOfRows(comments, [...refreshVoiceItems, ...primes]));
   if (refreshVoiceItems.length) {
     _voiceDiag.refreshVoicedTotal = (Number(_voiceDiag.refreshVoicedTotal) || 0) + refreshVoiceItems.length;
     enqueueLiveVoiceItems(refreshVoiceItems);
   }
   if (!_initialVoicesPrimed) {
     _initialVoicesPrimed = true;
-    if (timeline.length > 0) {
-      // コメビュ起動直後に無音にならないよう、直近3件を読み上げる（primeEmit）
-      const primes = timeline.slice(Math.max(0, timeline.length - 3));
-      enqueueLiveVoiceItems(primes);
-    }
+    if (primes.length) enqueueLiveVoiceItems(primes);
   }
 
   pickUnseenComeviewGifts(_giftRows, _seenGiftAtBySig);

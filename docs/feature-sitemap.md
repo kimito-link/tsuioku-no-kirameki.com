@@ -1310,6 +1310,12 @@
   - `src/lib/reportPreviewPublish.js`
   - `src/extension/popup-entry.js`
   - `src/extension/status-entry.js`
+- **ページ翻訳で拡張の文字が書き換わらないようにする** — 配信ページに足す部品の根元は noPageTranslate.js の appendPageUi を通す。書き換わった数は pageTranslateProbe.js(状態ページのカード page-translate)。印の付け忘れは静的な試験と、どの e2e の終わりにも走る pageTranslateGuard.js が赤にする
+  - `src/lib/noPageTranslate.js`
+  - `src/lib/pageTranslateProbe.js`
+  - `src/lib/noPageTranslate.wiring.test.js`
+  - `tests/e2e/pageTranslateGuard.js`
+  - `tests/e2e/page-translate.spec.js`
 - **応援レーンのタイル3行目(🎁pt/📣pt/💬件)** — popup が laneTileStats.js で1回だけ合成し(💬=拡張記録/🎁📣=公式koken・nicoadの公開pt)、鏡(laneMirror.js の stats)で②会場・③別窓へ運ぶ。renderStoryUserLaneDom.js が meta の data-stats 属性だけで描く(DOM+0・鍵に入れない=ちらつき不変)。描かない3経路は syncStoryUserLaneStatsInPlace で追従。ギフト増分(+N pt・koken標本間差分)と熱い人(+N件・直近60秒のコメント増分=laneHeatTracker)も同じ器(data-pulse)。札が意味どおりかは lanePulseProbe(状態ページのカード lane-pulse-stale)と e2e の正解照合が見張る
   - `src/lib/laneTileStats.js`
   - `src/lib/laneHeatTracker.js`
@@ -1482,7 +1488,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 521</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 527</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1632,7 +1638,8 @@
 - `src/extension/cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
 - `src/extension/composeQuickSheet.js` — 右下の鉛筆ボタン → すぐ書ける下の欄(2026-12-20 りんく「押したらすぐ書き込める仕組み」)。
 - `src/extension/emotionColorOverrideLoad.js` — 直した言葉の色を、開いたときに1回だけ読む。
-- `src/extension/influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
+- `src/extension/influence-cache-sw-entry.js` — 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする(lib/influenceCacheOwner.js)。
+- `src/extension/influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
 - `src/extension/orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
@@ -1642,6 +1649,7 @@
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
 - `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
 - `src/extension/popup/wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
+- `src/extension/profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
 - `src/extension/self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
 - `src/extension/self-update.d.ts` — self-update.js(キットの写し・無改変)の型。写しを型検査から外し、ここで形だけ示す。
 - `src/extension/self-update.js` — 開発中（展開して読み込んだ）拡張が、作業フォルダの新しい版に自分で入れ替わる。
@@ -1733,6 +1741,7 @@
 - `src/lib/improvementHistory.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/improvementLedger.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/improvementStaleness.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/influenceCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/influenceMomentSection.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/initShadeDismissPolicy.js` — 初回ロードの幕(シェード)を【いつ畳むか】を決める純関数。
@@ -1787,7 +1796,6 @@
 - `src/lib/niconico/nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/noActiveWatchDecision.js` — 「実質アクティブな watch が無い」＝画面を空にするか、を決める純関数(v0.1.1313)。
-- `src/lib/noPageTranslate.js` — 拡張が配信ページの中に出す部品を、Chrome のページ翻訳の対象から外す。
 - `src/lib/northStarCharaTrioConfig.js` — 北極星 3 キャラ trio（りんく / こん太 / たぬ姉）の slot 構成と tier 連動 src 解決。
 - `src/lib/northStarMirror.js` — 北極星レーン鏡(公式値レーン)のスナップショット純関数。
 - `src/lib/noSpeechNote.js` — 「発言がありません」のときに、代わりに何を伝えるかを決める唯一の正本。
@@ -1804,6 +1812,7 @@
 - `src/lib/opSoundDirector.js` — 操作音(パチンコの「玉の打ち出し」比喩・council/operation-sound-SYNTHESIS.md Phase D1)の
 - `src/lib/orphanTabAutoReload.js` — 拡張が入れ替わった後、開いたままの放送ページが古い版のまま止まるのを、ページ自身が見つけて読み込み直す。
 - `src/lib/ouenBannerDom.js` — 応援動画バナーを DOM に反映する。
+- `src/lib/ownerMessage.js` — 「書き手は裏方1人」の控えへ、画面から頼みを送る共通の送り方。
 - `src/lib/pageCaptureGauge.js` — このページの取り込み計器(v0.1.2275)。
 - `src/lib/pageWatchScheduler.js` — 全配信サービスの視聴ページで共有する「ページ監視・定期チェック」スケジューラ。
 - `src/lib/panelActivity.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1826,6 +1835,7 @@
 - `src/lib/platform/eventStandingParsers.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/eventStandingView.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/fetchTimeout.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/platform/iconLookupQueue.js` — 顔を1人ずつ聞く順番待ち(聞ける回数に限りのあるサービス用)。いま話した人を先に聞き、手元に顔がある人は最後に回す。
 - `src/lib/platform/infoPollGate.js` — 配信の情報の口を何秒おきに読むかを決める小さな門(純関数)
 - `src/lib/platform/nativeCurrencyUnits.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。
@@ -1848,6 +1858,8 @@
 - `src/lib/popupWindowEmptyHeight.js` — 0.1.71 (BA): popup window の高さを「state（active watch / empty+history /
 - `src/lib/prefersReducedMotion.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
 - `src/lib/prewarmCoordinator.js` — 複数 watch タブで popup.html の prewarm が同時に走るのを防ぐ
+- `src/lib/profileCacheChainWriter.js` — nvapi で名前・顔・フォロワー数を取った結果(maybeResolveNamedUserProfilesOnce)の書き分け。
+- `src/lib/profileCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/profileCacheWritePace.js` — 横の欄が「名前・顔の控え」(nls_user_comment_profile_v1)を書く間隔(v0.1.1976)。
 - `src/lib/profileResolveState.js` — v0.1.720 PR-T2: プロフィール解決の状態管理（純関数）。
 - `src/lib/protobufVarint.js` — Protobuf の非負 varint を読み取る（length-delimited の長さ用）。
@@ -2013,16 +2025,19 @@
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 💾 記録件数 (5版)
+- `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2575` 2026-12-23 — 横の欄の一覧にも今の記録と正しい件数が出るように
 - `v0.1.2573` 2026-12-23 — コメビュにも今の記録と正しい件数が出るように
-- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 
 ### 🙂 匿名(184) (1版)
 - `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 
 ### 🏟 会場・席 (10版)
+- `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
+- `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
+- `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
@@ -2030,38 +2045,39 @@
 - `v0.1.2576` 2026-12-23 — PICK UP の案内が応援者の顔に重ならなくなりました
 - `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
-- `v0.1.2569` 2026-12-23 — ギフトの種類別の投げ数が増えすぎるのを直した
-- `v0.1.2568` 2026-12-23 — コメビュで読み足した過去のコメントを読み上げない
-- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 
-### 🎈 吹き出し (2版)
+### 🎈 吹き出し (1版)
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
-- `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
 
-### 🎁 ギフト (6版)
+### 🎁 ギフト (9版)
+- `v0.1.2589` 2026-12-24 — ギフト履歴の種類別の合計を個数で数えます
+- `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
+- `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
+- `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
+- `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2580` 2026-12-23 — メディアキットで途中が消えた古い番組を数えない
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
-- `v0.1.2569` 2026-12-23 — ギフトの種類別の投げ数が増えすぎるのを直した
-- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 
-### 🔊 読み上げ (9版)
+### 🔊 読み上げ (7版)
+- `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
+- `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
+- `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
-- `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
-- `v0.1.2569` 2026-12-23 — ギフトの種類別の投げ数が増えすぎるのを直した
-- `v0.1.2568` 2026-12-23 — コメビュで読み足した過去のコメントを読み上げない
-- `v0.1.2567` 2026-12-23 — 長いコメントを上限で切るとき数の途中で止めない
-- `v0.1.2566` 2026-12-23 — 長いコメントを短く読むとき金額の数を崩さない
+
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 
 ### 🩺 診断・状態速報 (1版)
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
-### その他 (4版)
+### その他 (5版)
+- `v0.1.2590` 2026-12-24 — 覚えた名前と顔が、消えにくくなりました
+- `v0.1.2586` 2026-12-24 — 文字の書き換わりをページごとに見張る
 - `v0.1.2581` 2026-12-23 — コメントの送信が速くなり、自分の印も付きます
 - `v0.1.2579` 2026-12-23 — レポートのコメントCSVの日時を日本時間で書きます
 - `v0.1.2572` 2026-12-23 — レポートと書き出しに今の記録がそろうように
-- `v0.1.2565` 2026-12-23 — 円に直せない通貨の人をお礼の欄で上にしない
