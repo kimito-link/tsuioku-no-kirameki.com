@@ -1095,8 +1095,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
   }
   .nlsb-seats.nlsb-mode-empty {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
   }
+  .nlsb-seats.nlsb-mode-empty > .nlsb-venue-lane-stack { justify-self: stretch; }
   /* LANE_CSS_SYNC_BEGIN 転写元=popup.html の応援レーンCSS(★行番号参照は腐る=書かない。popup.html / app/live-view.html / この区間の集合差は src/lib/laneCssSync.parity.test.js が照合する) */
   .nlsb-venue-lane-stack.nl-story-userlane-stack {
     /*
