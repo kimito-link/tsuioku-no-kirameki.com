@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (22)
+- 📁 **.cross-review/** (23)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -69,6 +69,7 @@
   - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
+  - `20261223-79dcc4d8.json`
   - `20261223-7fdb5bda.json`
   - `20261223-92c403f5.json`
   - `20261223-9f703aca.json`
@@ -1359,7 +1360,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3716)
+- 📁 **src/** (3717)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1847,7 +1848,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3245)
+  - 📁 **lib/** (3246)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2202,7 +2203,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (233)
+    - 📁 **youtube/** (234)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2320,6 +2321,7 @@
       - `ytPaidAmountCurrencyTable.test.js`
       - `ytPaidAmountOnlyBody.test.js`
       - `ytPaidCommentAmountLocale.test.js`
+      - `ytPaidMessageOnceComeview.test.js`
       - `ytPanelExportTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytPanelExportTarget.test.js`
       - `ytPanelRoute.js` — 本体のサイドパネル(グローバル・1枚)の中身を、YouTube のタブでは YouTube 版に切り替える決まり(2026-11-05 本体統合)。
