@@ -6,6 +6,7 @@
 //   読み上げと会場の PICK UP は、新しい端だけ（過去分は skipVoice）。
 //   配信キーは ab.<login>.<チャット>。チャットが変わったら前のキーを終わらせる。
 
+import { appendPageUi } from '../../src/lib/noPageTranslate.js';
 import { parseAbemaEpisodeFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import {
   parseAbLoginFromUrl,
@@ -394,7 +395,7 @@ function showNote(text) {
       box?.remove();
     });
     box.appendChild(close);
-    document.body.appendChild(box);
+    appendPageUi(document.body, box);
   }
   const label = box.querySelector('[data-nl-ab-label]') || document.createElement('span');
   label.setAttribute('data-nl-ab-label', '1');
@@ -467,7 +468,7 @@ function syncSettingChip() {
     const span = document.createElement('span');
     span.textContent = 'コメント欄を自動で開く';
     box.append(input, span);
-    document.body.appendChild(box);
+    appendPageUi(document.body, box);
   }
   const input = box.querySelector('input');
   if (input instanceof HTMLInputElement && input.checked !== autoOpen) input.checked = autoOpen;

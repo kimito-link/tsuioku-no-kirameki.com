@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
-import { openInlineVenue } from './venueProbe.js';
+import { openInlineVenue, readVenueChromeProblems } from './venueProbe.js';
 import { VENUE_FIT_COMPACT_BOTTOM_GAP_PX, findVenueClippings, findVenueOverlaps, resolveVenueBoxMaxHeightPx, resolveVenueFit } from '../../src/lib/venueFit.js';
 
 const LV = 'lv888888888';
@@ -195,6 +195,7 @@ test('「ほか」を開いても席の場所は残り、会場を開き直す�
     await expect(page.locator('.nlsb-seating')).not.toHaveClass(/is-extras-open/);
     await shot('closed');
     const closed = await readBoxes(page);
+    problems.push(...(await readVenueChromeProblems(page)).map((x) => `${at} ${x}`));
     await page.locator('.nlsb-header-fold').click();
     await fillLikeYoutube(page);
     await page.waitForTimeout(300);
@@ -204,14 +205,14 @@ test('「ほか」を開いても席の場所は残り、会場を開き直す�
     if (b.seats.height < MIN_SEATS_WHEN_OPEN_PX) problems.push(`${at} 「ほか」を開くと席が ${Math.round(b.seats.height)}px(${MIN_SEATS_WHEN_OPEN_PX}px 未満)`);
     if (b.seatFacesFullyVisible < 1) problems.push(`${at} 「ほか」を開くと席の顔が1つも全部は見えない`);
     const box = await page.locator('.nlsb-header').boundingBox();
-    for (const sel of ['.nlsb-voicevox-guide a', '.nlsb-voicevox-guide button', '.nlsb-close-btn']) {
+    for (const sel of ['.nlsb-voicevox-guide a', '.nlsb-voicevox-guide button']) {
       const r = await page.locator(`.nlsb-header ${sel}`).boundingBox();
       if (!r || r.x < box.x || r.x + r.width > box.x + box.width + 1 || r.y + r.height > box.y + box.height + 1) problems.push(`${at} ${sel} が段からはみ出して押せない`);
     }
   }
   expect(problems).toEqual([]);
   // 再読み込みせず、閉じるボタンで閉じて開き直しても同じ
-  await page.locator('.nlsb-header .nlsb-close-btn').click();
+  await page.locator('.nlsb-toprow .nlsb-close-btn').click();
   await openInlineVenue(page);
   await expect(page.locator('.nlsb-seating')).not.toHaveClass(/is-extras-open/);
 });

@@ -22,8 +22,7 @@ import {
   ttRoomIdOfSocketUrl,
   safeTtImageUrl,
   ttChatDropReason,
-  ttMessageRoomId,
-} from './ttParse.js';
+  ttMessageRoomId, parseTtViewer, ttOwnChatRow } from './ttParse.js';
 
 // 小さな書き手(試験用・番号は 2026-11-09 PC 実測の形)
 const enc = new TextEncoder();
@@ -418,5 +417,23 @@ describe('parseTtRoomInfoFromSigiState', () => {
     expect(parseTtRoomInfoFromSigiState('')).toBeNull();
     expect(parseTtRoomInfoFromSigiState('{broken')).toBeNull();
     expect(parseTtRoomInfoFromSigiState('{}')).toBeNull();
+  });
+});
+
+describe('自分が送ったコメント', () => {
+  const page = (/** @type {any} */ user) => JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.app-context': { user } } });
+  const AVATAR = 'https://p16-sign-sg.tiktokcdn.com/a.webp';
+
+  it('ページの本人の情報から、受信と同じ形の1行を作る', () => {
+    const viewer = parseTtViewer(page({ uid: '99', nickName: ' わたし ', uniqueId: 'watashi', avatarUri: [AVATAR] }));
+    expect(viewer).toEqual({ userId: '99', nickname: 'わたし', uniqueId: 'watashi', iconUrl: AVATAR });
+    if (!viewer) return;
+    expect(ttOwnChatRow(viewer, { text: ' や  あ ', msgId: '123', uniqueId: 'host', nowMs: 5 })).toMatchObject({ id: 'tt-123', channelId: 'tt:99', name: 'わたし', text: 'や あ', kind: 'text', postedAtMs: 5 });
+    expect(ttOwnChatRow(viewer, { text: 'やあ', nowMs: 5 })?.id).toBe('tt-own-99-5');
+    expect(ttOwnChatRow(viewer, { text: '  ', nowMs: 5 })).toBeNull();
+  });
+
+  it('ログインしていない・形が変わったときは null', () => {
+    for (const t of ['', '{', '{}', 'null', page(undefined), page({ uid: '' }), page({ uid: '0' })]) expect(parseTtViewer(t)).toBeNull();
   });
 });
