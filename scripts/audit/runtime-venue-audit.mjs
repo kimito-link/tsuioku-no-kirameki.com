@@ -502,9 +502,9 @@ async function main() {
           const snap = async (name) => { stages[name] = await evalPage('layers', [DEFS]); };
           await snap('base');
           const clickBtn = (t) => page.evaluate((tt) => { const b = [...document.querySelectorAll('.nlsb-root .nlsb-comeview-btn')].find((x) => x.textContent.includes(tt)); if (b) b.click(); return !!b; }, t);
-          stages._clickRoster = await clickBtn('一覧'); await sleep(1500); await snap('roster');
-          stages.rosterOnlyHeaderB = await evalPage('itemB', [['.nlsb-header']]); // 一覧パネルだけ開いた状態でヘッダーボタンが押せるか
-          stages._clickDiag = await clickBtn('状態'); await sleep(1500); await snap('roster+diag');
+          stages._clickRoster = await clickBtn('参加者'); await sleep(1500); await snap('roster');
+          stages.rosterOnlyHeaderB = await evalPage('itemB', [['.nlsb-tools']]); // 一覧パネルだけ開いた状態でヘッダーボタンが押せるか
+          stages._clickDiag = await clickBtn('診断'); await sleep(1500); await snap('roster+diag');
           // 席のあるタイル → 発言パネル(実マウス)
           const tile = await page.evaluate(() => {
             const vw = document.documentElement.clientWidth, vh = window.innerHeight;

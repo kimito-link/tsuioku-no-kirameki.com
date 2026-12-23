@@ -1,10 +1,11 @@
 // tt-main-entry.js — TikTok のページ自身の世界(MAIN)で動く小さな写し役(council/tiktok-support-PLAN.md)。
-/* global window, location, Blob, XMLHttpRequest */
+/* global window, location, Blob, XMLHttpRequest, Request, URLSearchParams, FormData */
 //
 // ★TikTok のコメントのソケット(webcast-ws.tiktok.com)は X-Bogus の署名つきで、拡張から同じものを開けない。
 //   そこでページが自分で開いたソケットの「受信」だけを写し、隔離された世界(tt-content-entry.js)へ渡す。
 //   - 送ったり、ページの受信を変えたり止めたりはしない(写すだけ)。
 //   - ギフトの日本語の名前のため、ページが自分で読む gift/list の応答も写す(必要な欄だけに縮めて渡す)。
+//   - 自分が送ったコメントは受信に返ってこないので、送信(/webcast/room/chat/)が受け付けられたら文と番号だけ渡す。
 //   - 入口(document_idle)が来る前の受信は、入口が「hello」と言うまで最大 400 通ためておく。
 
 (() => {
@@ -105,6 +106,21 @@
   };
   const GIFT_RE = /\/webcast\/gift\/list\//;
 
+  // ---- 自分が送ったコメント ----
+  const CHAT_RE = /\/webcast\/room\/chat\/?(?:\?|$)/;
+  /** @param {string} url @param {unknown} body @param {any} json */
+  const takeOwnChat = (url, body, json) => {
+    if (!json || Number(json.status_code) !== 0) return;
+    const query = new URL(url, location.href).searchParams;
+    let form = null;
+    if (body instanceof URLSearchParams || body instanceof FormData) form = body;
+    else if (typeof body === 'string') form = new URLSearchParams(body);
+    const of = (/** @type {string} */ k) => String(query.get(k) || form?.get(k) || '');
+    const data = json.data || {};
+    const text = of('content') || String(data.content || '');
+    if (text) post({ t: 'ownChat', roomId: of('room_id'), text, msgId: String(data.msg_id_str || data.msg_id || '') });
+  };
+
   const nativeFetch = window.fetch;
   if (typeof nativeFetch === 'function') {
     window.fetch = function (/** @type {any} */ input, /** @type {any} */ init) {
@@ -116,6 +132,12 @@
             .then((r) => r.clone().json())
             .then(takeGiftList)
             .catch(() => {});
+        } else if (CHAT_RE.test(url)) {
+          const body = input instanceof Request && !init?.body ? '' : init?.body;
+          void p
+            .then((r) => r.clone().json())
+            .then((json) => takeOwnChat(url, body, json))
+            .catch(() => {});
         }
       } catch {
         /* no-op */
@@ -123,19 +145,38 @@
       return p;
     };
   }
+  /** @param {XMLHttpRequest} x */
+  const readXhrJson = (x) => (x.responseType === 'json' ? x.response : x.responseType === '' || x.responseType === 'text' ? JSON.parse(x.responseText) : null);
+  /** @type {WeakMap<XMLHttpRequest, string>} */
+  const chatUrls = new WeakMap();
+  const XS = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (/** @type {any} */ body) {
+    const url = chatUrls.get(this);
+    if (url) {
+      this.addEventListener('load', () => {
+        try {
+          takeOwnChat(url, body, readXhrJson(this));
+        } catch {
+          /* 読めない応答 */
+        }
+      }, { once: true });
+    }
+    return XS.apply(this, /** @type {any} */ (arguments));
+  };
   const XO = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (/** @type {any} */ method, /** @type {any} */ url) {
     try {
       if (GIFT_RE.test(String(url || ''))) {
         this.addEventListener('load', () => {
           try {
-            const body = this.responseType === 'json' ? this.response : this.responseType === '' || this.responseType === 'text' ? JSON.parse(this.responseText) : null;
+            const body = readXhrJson(this);
             if (body) takeGiftList(body);
           } catch {
             /* 読めない応答 */
           }
         });
       }
+      chatUrls.set(this, CHAT_RE.test(String(url || '')) ? String(url) : '');
     } catch {
       /* no-op */
     }

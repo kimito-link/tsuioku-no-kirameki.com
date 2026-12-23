@@ -1,7 +1,52 @@
-// タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
-// 箱の高さの上限は venueFit.js のまま。しまうボタンは .nlsb-header に残す。
+// 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
+// 箱の高さの上限は venueFit.js、ボタンと数字のうち「メニュー」に入れるものは venueMenu.js。
 
 export const VENUE_DOCK_LAYOUT_CSS = `
+  /* 一番上の細い1行: 動かす・参加者・場の空気・窓のボタン(閉じるは右端) */
+  .nlsb-bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 3px 8px 3px 12px;
+    border-bottom: 1px solid rgb(255 255 255 / 8%);
+    background: rgb(14 19 27 / 80%);
+  }
+  .nlsb-bar > .nlsb-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 「場の空気」のゲージ(ライブも動画も同じ部品)。折り返さず、言葉の方を縮める */
+  .nlsb-bar > .nlsb-atm {
+    flex: 1 1 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    order: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .nlsb-bar .nlsb-atm__thermo {
+    flex: 1 1 40%;
+    min-width: 90px;
+  }
+  .nlsb-bar .nlsb-atm > :not(.nlsb-atm__thermo) {
+    flex: 0 1 auto;
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nlsb-bar .nlsb-atm--neutral-bar { height: 6px; border-radius: 3px; background: #a3acb8; }
+  .nlsb-seating:not([data-controls='wide']) .nlsb-bar .nlsb-atm > :not(.nlsb-atm__thermo) { display: none; }
   .nlsb-toprow {
     grid-area: top;
     display: flex;
@@ -10,13 +55,6 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     box-sizing: border-box;
     border-bottom: 1px solid rgb(255 255 255 / 8%);
     background: rgb(14 19 27 / 55%);
-  }
-  .nlsb-toprow > .nlsb-title {
-    flex: 0 0 auto;
-    max-width: min(180px, 28%);
-    padding: 4px 8px 4px 14px;
-    min-width: 0;
-    line-height: 1.3;
   }
   .nlsb-toprow > .nlsb-topbar {
     flex: 1 1 auto;
@@ -31,59 +69,29 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     padding: 2px 14px 4px;
     border-top: 1px solid rgb(255 255 255 / 8%);
   }
+  /* 席を下に送ったときだけ、席の右下に浮かせて出す(POP の「TOPへ」と同じ) */
   .nlsb-seating > .nlsb-seats-top-btn { grid-area: seats; }
   .nlsb-seating {
     grid-template-areas:
+      "bar"
       "top"
-      "mood"
       "seats"
-      "meta"
       "dock"
       "compose";
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   }
-  /* 案内と読み込みの様子は、コメントの下・操作の列の上に1行でまとめる */
-  .nlsb-vgrid-meta {
-    grid-area: meta;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 10px;
-    min-width: 0;
-    padding: 1px 14px;
-    border-top: 1px solid rgb(255 255 255 / 8%);
-  }
+  /* 動画の席の案内と読み込みの様子は「メニュー」の中 */
+  .nlsb-vgrid-meta { padding: 4px 11px; }
   .nlsb-vgrid-meta[hidden] { display: none; }
-  .nlsb-vgrid-meta .nlsb-vgrid-help {
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 0 6px;
-    border: 1px solid rgb(255 216 138 / 60%);
-    border-radius: 999px;
-    background: transparent;
-    color: #ffd88a;
-    font: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 16px;
-    cursor: pointer;
-  }
-  .nlsb-vgrid-meta .nlsb-vgrid-caption {
-    flex: 1 1 100%;
-    order: 3;
-    padding: 2px 0 3px;
+  .nlsb-vgrid-meta > :is(.nlsb-vgrid-caption, .nlsb-vgrid-feed) {
+    padding: 2px 0;
     background: transparent;
   }
-  .nlsb-vgrid-meta .nlsb-vgrid-caption[data-guide='legend']:not(.is-open) { display: none; }
   .nlsb-vgrid-meta .nlsb-vgrid-feed {
-    flex: 1 1 auto;
     flex-flow: row wrap;
     align-items: center;
     gap: 2px 8px;
-    min-width: 0;
-    padding: 1px 0;
-    background: transparent;
-    font-size: 11px;
+    font-size: 12px;
   }
   .nlsb-vgrid-meta .nlsb-feed-progress__bar { flex: 0 0 72px; height: 4px; }
   .nlsb-vgrid-meta .nlsb-feed-progress__actions { gap: 4px; }
@@ -121,63 +129,41 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* 「▲ 上へ」は下の操作の列にいつも出す */
-  .nlsb-header > .nlsb-seats-top-btn {
-    position: static;
-    flex: 0 0 auto;
-  }
-  /* 2026-12-17: 下は既定で発言欄と「ほか」だけ。「ほか」を開いたときだけ、数字などの段と操作の列を出す */
   .nlsb-seating > .nlsb-compose {
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  .nlsb-seating > .nlsb-compose > :not(.nlsb-header-fold) { flex: 1 1 auto; min-width: 0; }
-  .nlsb-seating > .nlsb-compose > .nlsb-header-fold { flex: 0 0 auto; }
+  .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex: 1 1 auto; }
   /* 広い窓で送信ボタンが入力欄と同じ幅まで伸びていた */
-  .nlsb-seating > .nlsb-compose > .nlsb-compose-send { flex: 0 0 auto; min-width: 96px; }
-  .nlsb-seating:not(.is-extras-open) > .nlsb-header,
-  .nlsb-seating:not(.is-extras-open) > .nlsb-vgrid-meta { display: none; }
-  .nlsb-seating > .nlsb-header { flex-wrap: wrap; }
-  .nlsb-seating > .nlsb-header > .nlsb-header-right { display: contents; }
-  .nlsb-seating > .nlsb-header > .nlsb-stat-strip,
-  .nlsb-seating > .nlsb-header > .nlsb-fold-info { order: 1; }
-  .nlsb-seating > .nlsb-header > .nlsb-stat-strip { flex: 1 1 auto; min-width: 0; }
-  .nlsb-seating > .nlsb-header > .nlsb-header-right > * { flex: 0 0 auto; }
-  .nlsb-seating > .nlsb-header::before { content: ''; order: 3; flex: 1 0 100%; height: 0; margin: 0; }
-  /* 「ほか」を開いた並び: 1段目 数字・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列(閉じるは最後) → 発言欄 */
-  .nlsb-seating > .nlsb-header > .nlsb-fold-tail { order: 1; }
-  .nlsb-seating > .nlsb-header > .nlsb-fold-close { order: 4; }
-  .nlsb-seating > .nlsb-foldbar {
-    grid-row: -2;
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px;
+  .nlsb-seating > .nlsb-compose > .nlsb-compose-send { flex: none; min-width: 72px; }
+  /* 発言欄の無いページ(ニコ動の動画など)では、ボタンだけが下の端に並ぶ */
+  .nlsb-seating > .nlsb-tools {
+    grid-area: compose;
+    justify-content: flex-end;
+    padding: 4px 14px;
+    border-top: 1px solid rgb(255 255 255 / 8%);
   }
-  .nlsb-seating > .nlsb-header > .nlsb-header-right > *,
-  .nlsb-seating > .nlsb-header > .nlsb-seats-top-btn { order: 3; }
-  /* 「場の空気」のゲージ: 応援者トップの下・席の上の細い1行(ライブも動画も同じ部品)。折り返さず、言葉の方を縮める */
-  .nlsb-seating > .nlsb-atm {
-    grid-area: mood;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 8px;
-    min-height: 0;
-    margin: 0;
-    padding: 2px 14px 3px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+  /* 数字は1行ぶんの高さ。入らない数字は折り返して隠れ、「メニュー」に並ぶ(venueMenu.js) */
+  .nlsb-seating > .nlsb-header { min-height: 0; padding-block: 4px; }
+  .nlsb-seating > .nlsb-header:not(:has(.nlsb-stat:not([hidden]))) { display: none; }
+  .nlsb-seating > .nlsb-header > .nlsb-stat-strip {
+    flex: 1 1 auto;
+    height: 24px;
+    overflow: hidden;
   }
-  .nlsb-seating > .nlsb-atm[hidden] { display: none; }
-  .nlsb-seating > .nlsb-atm .nlsb-atm__thermo { flex: 1 1 40%; min-width: 120px; }
-  .nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice { flex: 0 1 auto; }
-  .nlsb-seating > .nlsb-atm .nlsb-atm--neutral-bar { display: block; height: 6px; border-radius: 3px; background: #a3acb8; }
-  .nlsb-seating > .nlsb-atm .nlsb-atm-slim__tag,
-  .nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice { font-size: 10px; }
+  :is(.nlsb-stat--records, .nlsb-stat--concurrent, .nlsb-stat--visitor) { order: -2; }
+  .nlsb-stat--streamAge { order: -1; }
+  /* 段の説明は人数と段の区切りとして、どの窓でも細い1行(全文は POP の同じ段にある) */
+  .nlsb-seating .nlsb-seats { padding-block: 4px; }
+  .nlsb-venue-lane-stack .nl-story-userlane-guide { margin-bottom: 0; }
+  .nlsb-venue-lane-stack .nl-story-userlane-guide__line { padding: 1px 8px; }
+  .nlsb-venue-lane-stack .nl-story-userlane-guide__face { width: 18px; height: 18px; }
+  .nlsb-venue-lane-stack .nl-story-userlane-guide__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .nlsb-seating > .nlsb-seats-hint {
     grid-area: seats;
     align-self: end;
@@ -188,136 +174,69 @@ export const VENUE_DOCK_LAYOUT_CSS = `
 `;
 
 /**
+ * 上から バー(窓のボタン・場の空気)・応援者トップ・席・数字の1行・発言欄(右にボタン)。
  * @param {{
  *   seating: HTMLElement,
- *   title: Node,
- *   topBar: Node,
- *   seatsHost: Node,
- *   scrollBits: Node[],
- *   header: Node,
- *   composeBox: Node | null
+ *   title: HTMLElement,
+ *   topBar: HTMLElement,
+ *   seatsHost: HTMLElement,
+ *   scrollBits: HTMLElement[],
+ *   header: HTMLElement,
+ *   composeBox: HTMLElement | null,
+ *   controls: { windowHost: HTMLElement, toolsHost: HTMLElement }
  * }} parts
  */
 export function placeVenueDock(parts) {
-  const toprow = parts.seating.ownerDocument.createElement('div');
+  const doc = parts.seating.ownerDocument;
+  const bar = doc.createElement('div');
+  bar.className = 'nlsb-bar';
+  bar.append(parts.title, parts.controls.windowHost);
+  const toprow = doc.createElement('div');
   toprow.className = 'nlsb-toprow';
-  toprow.append(parts.title, parts.topBar);
-  const isTopBtn = (/** @type {Node} */ n) => n instanceof Element && n.classList.contains('nlsb-seats-top-btn');
-  const topBtn = parts.scrollBits.find(isTopBtn);
-  parts.seating.append(toprow, parts.seatsHost, ...parts.scrollBits.filter((n) => !isTopBtn(n)), parts.header, ...(parts.composeBox ? [parts.composeBox] : []));
-  // 「▲ 上へ」は下の操作の列の先頭に置く(席の上に重ねない)
-  if (topBtn) {
-    if (topBtn instanceof HTMLElement) topBtn.hidden = false;
-    if (topBtn instanceof HTMLElement && parts.header instanceof HTMLElement) parts.header.prepend(topBtn);
-  }
-  arrangeVenueBottomChrome(parts.seating);
+  toprow.append(parts.topBar);
+  parts.composeBox?.append(parts.controls.toolsHost);
+  parts.seating.append(bar, toprow, parts.seatsHost, ...parts.scrollBits, parts.header, parts.composeBox || parts.controls.toolsHost);
+  keepMoodInBar(bar, parts.header);
 }
 
 /**
- * 動画の会場: 案内と読み込みの様子を操作の列の上の1行へ移す。
- * 案内(凡例)は「?」で開く。0人のときの案内・読み込み中の一言は開いたまま出す。
+ * 動画の会場: 案内と読み込みの様子を「メニュー」へ移す(席の上に重ねない)。
  * @param {HTMLElement} host 動画の席の箱(.nlsb-vgrid)
  */
 export function placeVideoGridChrome(host) {
-  const seating = host.closest('.nlsb-seating');
-  const seats = host.parentElement;
-  const root = seating ? seating.closest('.nlsb-root') : null;
-  if (!seating || !seats || seats.parentElement !== seating || !root) return;
-  const caption = /** @type {HTMLElement | null} */ (host.querySelector(':scope > .nlsb-vgrid-caption'));
+  const root = host.closest('.nlsb-root');
+  const menu = root?.querySelector('.nlsb-menu');
+  const caption = host.querySelector(':scope > .nlsb-vgrid-caption');
   const feed = host.querySelector(':scope > .nlsb-vgrid-feed');
-  if (!caption || !feed) return;
-  const doc = host.ownerDocument;
-  const meta = doc.createElement('div');
+  if (!root || !menu || !caption || !feed) return;
+  const meta = host.ownerDocument.createElement('div');
   meta.className = 'nlsb-vgrid-meta nlsb-vgrid';
-  const help = doc.createElement('button');
-  help.type = 'button';
-  help.className = 'nlsb-vgrid-help';
-  help.textContent = '?';
-  help.title = '会場の見方';
-  help.setAttribute('aria-expanded', 'false');
-  help.addEventListener('click', () => {
-    const open = !caption.classList.contains('is-open');
-    caption.classList.toggle('is-open', open);
-    help.setAttribute('aria-expanded', String(open));
-  });
-  meta.append(help, feed, caption);
-  seating.insertBefore(meta, seating.querySelector(':scope > .nlsb-header'));
-  const sync = () => {
-    meta.hidden = !root.classList.contains('nlsb-vgrid-on');
-    help.hidden = caption.dataset.guide !== 'legend';
-  };
+  meta.append(feed, caption);
+  menu.append(meta);
+  const sync = () => { meta.hidden = !root.classList.contains('nlsb-vgrid-on'); };
   sync();
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(sync).observe(caption, { attributes: true, attributeFilter: ['data-guide'] });
 }
 
 /**
- * 2026-12-17 りんく「下にはじめにだすのは、コメントテキストエリアと［ほか］だけでいい」:
- *   下は既定で発言欄と「ほか」だけ。「ほか」を開くと、数字・読み上げの案内・別窓化・全コメント集計・閉じる、
- *   その下に操作の列、いちばん下に発言欄と「ほか」。
- *   「場の空気」のゲージは、ライブも動画も顔の段の下の細い1行へ（2026-12-22 りんく「ゲージもうえのほうがいい」）。話題と弾幕もこの1行に入る（「ほか」へは移さない・2026-12-20）。
- * @param {HTMLElement} seating
+ * 「場の空気」は一番上のバーに1つだけ。数字の帯(venueStatStrip.js)が作った本物が来るまでは「まだコメントなし」を出す。
+ * @param {HTMLElement} bar
+ * @param {HTMLElement} header
  */
-export function arrangeVenueBottomChrome(seating) {
-  const header = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-header'));
-  if (!header || header.dataset.bottomChrome === '1') return;
-  header.dataset.bottomChrome = '1';
-  const seats = seating.querySelector(':scope > .nlsb-seats');
-  const compose = seating.querySelector(':scope > .nlsb-compose');
-  const fold = header.querySelector(':scope > .nlsb-header-fold');
-  // 発言欄の無いページ(ニコ動の動画など)でも、下の端に「ほか」だけの帯を置いて開け閉めできるようにする
-  const placeFold = () => {
-    const f = seating.querySelector('.nlsb-header-fold');
-    if (!f) return;
-    const comp = seating.querySelector(':scope > .nlsb-compose');
-    let bar = seating.querySelector(':scope > .nlsb-foldbar');
-    if (comp) {
-      if (f.parentElement !== comp) comp.prepend(f);
-      if (bar) bar.remove();
-      return;
-    }
-    if (!bar) {
-      bar = seating.ownerDocument.createElement('div');
-      bar.className = 'nlsb-foldbar';
-      seating.append(bar);
-    }
-    if (f.parentElement !== bar) bar.prepend(f);
+function keepMoodInBar(bar, header) {
+  const waiting = bar.ownerDocument.createElement('div');
+  waiting.className = 'nlsb-atm nlsb-atm--slim nlsb-atm--neutral';
+  waiting.setAttribute('role', 'group');
+  waiting.setAttribute('aria-label', '場の空気バランス');
+  waiting.innerHTML = '<span class="nlsb-atm-slim__tag">場の空気</span><span class="nlsb-atm__thermo nlsb-atm--neutral-bar"></span><span class="nlsb-atm-slim__voice">まだコメントなし</span>';
+  bar.lastElementChild?.before(waiting);
+  const sync = () => {
+    const made = header.querySelector('.nlsb-atm');
+    if (made) bar.querySelector(':scope > .nlsb-atm')?.replaceWith(made);
+    const mood = /** @type {HTMLElement | null} */ (bar.querySelector(':scope > .nlsb-atm'));
+    if (mood?.hidden) mood.hidden = false;
   };
-  if (fold && compose) compose.prepend(fold);
-  else placeFold();
-  const right = header.querySelector(':scope > .nlsb-header-right');
-  if (right) {
-    for (const sel of ['.nlsb-voice-status', '.nlsb-voice-lag', '.nlsb-voice-gpu-tip']) {
-      const el = right.querySelector(':scope > ' + sel);
-      if (el) { el.classList.add('nlsb-fold-info'); header.append(el); }
-    }
-    const note = right.querySelector(':scope > .nlsb-note');
-    if (note) { note.classList.add('nlsb-fold-tail'); header.append(note); }
-    const win = Array.from(right.children).find((c) => /別窓化/.test(c.textContent || ''));
-    if (win) { win.classList.add('nlsb-fold-tail'); header.append(win); }
-    const close = right.querySelector(':scope > .nlsb-close-btn');
-    if (close) { close.classList.add('nlsb-fold-close'); header.append(close); }
-  }
-  const syncLiveMood = () => {
-    let atm = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm') || seating.querySelector(':scope > .nlsb-atm'));
-    const real = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)') || seating.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)'));
-    const neutral = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-atm--neutral') || header.querySelector(':scope > .nlsb-atm--neutral'));
-    if (real && neutral) neutral.remove();
-    if (real) atm = real;
-    else if (neutral) atm = neutral;
-    if (!atm) {
-      if (!seats) return;
-      atm = seating.ownerDocument.createElement('div');
-      atm.className = 'nlsb-atm nlsb-atm--slim nlsb-atm--neutral';
-      atm.setAttribute('role', 'group');
-      atm.setAttribute('aria-label', '場の空気バランス');
-      atm.innerHTML = '<span class="nlsb-atm-slim__tag">場の空気</span><span class="nlsb-atm__thermo nlsb-atm--neutral-bar"></span><span class="nlsb-atm-slim__voice">まだコメントなし</span>';
-    }
-    if (atm.parentElement !== seating && seats) seating.insertBefore(atm, seats);
-    if (atm.hidden) atm.hidden = false;
-  };
-  syncLiveMood();
-  new MutationObserver(placeFold).observe(seating, { childList: true });
-  new MutationObserver(syncLiveMood).observe(header, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(syncLiveMood).observe(seating, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+  sync();
+  new MutationObserver(sync).observe(header, { childList: true });
+  new MutationObserver(sync).observe(bar, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 }

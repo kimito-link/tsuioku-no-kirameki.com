@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "bb67296f40e8213c0a0a2dbea18c6c5fd5a6a5e2",
+  "base": "6cddf33cba2710c63e324cf101e5dd92a019148b",
+  "at": "2026-12-23T13:25:08+00:00",
+  "fixedBy": "claude",
+  "what": "TikTok と ABEMA の送信の確かめを chatSendConfirm.js へ、計器の保存を sharedDiagSaver.js へ移す",
+  "why": "0.4〜0.5秒だけ古い欄を見ていたので、欄が遅れて空になると届いているのに失敗と言っていた",
+  "focus": "TikTok の自分のコメントの記録(ownSent・addOwnFromPage)が前と同じか。同じ文の二重送信を止めるか",
+  "files": [
+    ".pending-changelog/chat-send-confirm-tt-ab.md",
+    "extension-youtube/src/ab-content-entry.js",
+    "extension-youtube/src/tt-content-entry.js",
+    "scripts/lib/single-source-rules.mjs",
+    "tests/e2e/tiktok-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

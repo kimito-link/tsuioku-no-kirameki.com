@@ -52,12 +52,13 @@ import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { parseMxLiveStats } from '../../src/lib/platform/platformStats.js';
 import { followerSampleFromMixch } from '../../src/lib/platform/followerCountSample.js';
-import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/diagTabShare.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { findPageButton } from '../../src/lib/platform/pageControlPick.js';
 import { describeMxCommentInputLookup, findMxCommentComposerToReveal, findMxCommentInput, findMxSendButton } from '../../src/lib/mixch/mxCommentInput.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { insertTextIntoChatEditableAsync } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 120_000;
@@ -151,29 +152,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-/** このタブの印(計器をタブで分け合うため) */
-const TAB_TOKEN = makeDiagTabToken();
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    diag.updatedAt = Date.now();
-    const snap = { ...diag, tab: TAB_TOKEN, kinds: { ...diag.kinds }, liveStatus: { ...diag.liveStatus } };
-    try {
-      // 記録していないタブ(配信が終わったページ等)は、別のタブが2分以内に記録中として書いた計器を上書きしない
-      //   (2026-11-09 PC 実測: 終わったタブの値で記録中の値が一時的に消えた)
-      void Promise.resolve(diag.streamKey ? null : chrome.storage.local.get('yt_diag_mx_chat'))
-        .then((bag) => {
-          if (shouldSkipDiagWrite(bag?.yt_diag_mx_chat, { tab: TAB_TOKEN, streamKey: diag.streamKey, now: Date.now() })) return;
-          return chrome.storage.local.set({ yt_diag_mx_chat: snap });
-        })
-        .catch(() => {});
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_mx_chat', diag);
 
 /** @param {string} url */
 async function getJson(url) {
@@ -687,6 +666,8 @@ function findSendButton(near) {
   return findPageButton(document, /送信/, near);
 }
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason @param {Record<string, unknown>} [extra] */
 function noteSendFail(reason, extra) {
   try {
@@ -699,7 +680,7 @@ function noteSendFail(reason, extra) {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'MX_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 100);
       if (!text) return { ok: false, reason: 'empty' };
       if (await mxSignedOut()) {
@@ -748,17 +729,16 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(400);
-      const ok = String(input.value || '').trim() !== text;
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findMxCommentInput(document), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_mx_send_last: { at: Date.now(), ok, len: text.length, userId: diag.userId, via: btn ? 'button' : 'enter', inputShown } });
+        void chrome.storage.local.set({ yt_diag_mx_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, userId: diag.userId, via: btn ? 'button' : 'enter', inputShown } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail(`still-in-box${inputShown ? '' : ':hidden'}`);
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(`${sent.reason}${inputShown ? '' : ':hidden'}`);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;

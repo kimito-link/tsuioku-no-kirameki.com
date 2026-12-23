@@ -12,11 +12,11 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 20</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 19</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
 - `src/extension/self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
-- `src/lib/chat/slateSendConfirm.js` — Slate(contenteditable) や textarea の送信確認で「今の公式の欄」を読む。
+- `src/lib/chat/chatSendConfirm.js` — 公式の入力欄で送信を押した「あと」の決まり(全サービスの正本)。
 - `src/lib/commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
 - `src/lib/commentKindnessNudge.js` — 送信前コメントの攻撃的表現を検知し「やさしく一言」確認を促す純ロジック。
 - `src/lib/commentPostDeadline.js` — コメント送信(requestPostCommentToOpenTab)全体を総締切で有界化する純関数。
@@ -32,7 +32,6 @@
 - `src/lib/platform/pageControlPick.js` — 配信ページの「公式の」入力欄・送信ボタンを探す(追憶が自分でページに置いた部品を除く)。
 - `src/lib/selfPostedMatcher.js` — 自己投稿コメント（self-posted recents）と、保存済みコメント一覧の
 - `src/lib/selfPostedRecentsOwner.js` — 自分の投稿の控え(nls_self_posted_recents)の「書き手は裏方(service worker)ただ1人」にする入口。
-- `src/lib/showroom/srSendConfirm.js` — SHOWROOM の送信確認で「今の公式の欄」を読む。
 - `src/lib/youtube/ytCommentPhotoTag.js` — 【この箱の仕事】YouTube 動画のコメント欄で、まだ画面に出ていない投稿者の顔の URL を、ページの世界から属性に写す。
 
 </details>
@@ -264,7 +263,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 131</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 132</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -357,6 +356,7 @@
 - `src/lib/platform/followerCountSample.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/followerEndRead.js` — 【層】L0 判定層(純粋関数)と、裏方の1回読み
 - `src/lib/platform/followerSampleStore.js` — ニコ生の配信者プロフィール（すでに取っている nvapi）と、そのフォロワー数の標本を一緒に書く。
+- `src/lib/platform/ownCommentEcho.js` — 自分が送ったコメントを、サービスが受信に返す場合も返さない場合も1件だけ記録するための照合。
 - `src/lib/platform/platformSubBoard.js` — 各サービスの「2つめの公式ランキング」(Twitch・Kick のギフトサブの順位など)を、
 - `src/lib/platform/slowFollowerFetch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/popupConcurrentEstimateGate.js` — ポップアップ「推定同時接続」カードでローディングを解除するかどうか。
@@ -494,7 +494,7 @@
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
 - `src/extension/venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
-- `src/extension/venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
+- `src/extension/venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
@@ -757,7 +757,6 @@
 - `src/lib/venueFit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueGeometryVerdict.js` — 会場と①POPのタイル寸法差が「CSS不整合」か「測定対象ズレ」かを見分ける純関数(v0.1.1212)。
 - `src/lib/venueGiftThrowsForUser.js` — 会場の発言パネルに出す「この人のギフトの1回ごとの明細」を、別人のものを貼らないよう安全に作る(純関数)。v0.1.1659。
-- `src/lib/venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueHeat.js` — v0.1.732: 会場モードの「熱量の色温度」純関数。
 - `src/lib/venueHoverCard.js` — 会場アイコンのホバープレビューカード(純ロジック+DOMビルダー)。
 - `src/lib/venueHoverCardProbe.js` — 【層】L0 判定層（純関数・chrome/DOM/fetch に触らない）
@@ -768,6 +767,7 @@
 - `src/lib/venueLiveOpenFlag.js` — 「会場モードがいま開いているか」を鏡の供給側へ伝える値。
 - `src/lib/venueLiveRoster.js` — v0.1.754 会場の3時間安定化(星野ロミ・メソッド会議の本質解・6体ほぼ全会一致):
 - `src/lib/venueMaximize.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/venueMenu.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
 - `src/lib/venueMirrorIntakeDiag.js` — venueMirrorIntakeDiag — 会場が鏡を「受け取れているか」を経路ごとに数える純関数(v0.1.1317)。
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
@@ -858,7 +858,7 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 89</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 90</summary>
 
 - `app/live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
 - `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
@@ -893,6 +893,7 @@
 - `src/extension/voiceStreamAudio.js` — 少しずつ届く声(StreamedVoice)をブラウザで鳴らす部品(会場・コメビュ共通・2026-10-26)。
 - `src/extension/voiceTestHook.js` — 読み上げ試験(voiceTestRun.js)の入口をコメビュ・会場につなぐ(開発版だけ・2026-10-26)。
 - `src/extension/voicevoxGuideMount.js` — 既存の読み上げ案内の隣へ、小さな VOICEVOX 案内を入れる。
+- `src/lib/commentBeforeOpen.js` — 「画面を開く前・読み上げを始める前に書かれたコメント」を見分ける決まり。
 - `src/lib/phoneVoice.js` — v0.1.1740: スマホの読み上げ(PC の VOICEVOX の声を届ける)の決まりごと(純関数)。
 - `src/lib/phoneVoiceEncode.js` — v0.1.1740: PC の VOICEVOX の声(WAV)を、スマホへ送る小さな Ogg Opus にする。
 - `src/lib/phoneVoiceSender.js` — v0.1.1740: PC 側の「スマホへ声を送る係」。status.html?publisher=1 の送信の返事が voiceWanted:true の間だけ動く。
@@ -1083,9 +1084,10 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 106</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 107</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
+- `extension-youtube/src/sharedDiagSaver.js` — 計器を2秒ごとにまとめて保存する関数を作る(サービスのページの読み取り役の共通部品)。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
 - `mobile/scripts/asc-testflight-status.mjs` — TestFlight の状態を読むだけの点検(「アプリが TestFlight に出てこない」と言われたときに使う)。何も変えない。
 - `mobile/scripts/verify-android-signing-config.mjs` — Android「未署名 AAB 出荷事故」防止ゲート。
@@ -1480,7 +1482,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 519</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 521</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1586,6 +1588,7 @@
 - `scripts/lib/demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
+- `scripts/lib/single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
 - `scripts/lib/unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
 - `scripts/lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
@@ -1784,6 +1787,7 @@
 - `src/lib/niconico/nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/noActiveWatchDecision.js` — 「実質アクティブな watch が無い」＝画面を空にするか、を決める純関数(v0.1.1313)。
+- `src/lib/noPageTranslate.js` — 拡張が配信ページの中に出す部品を、Chrome のページ翻訳の対象から外す。
 - `src/lib/northStarCharaTrioConfig.js` — 北極星 3 キャラ trio（りんく / こん太 / たぬ姉）の slot 構成と tier 連動 src 解決。
 - `src/lib/northStarMirror.js` — 北極星レーン鏡(公式値レーン)のスナップショット純関数。
 - `src/lib/noSpeechNote.js` — 「発言がありません」のときに、代わりに何を伝えるかを決める唯一の正本。
@@ -2008,22 +2012,18 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (5版)
+### 💾 記録件数 (4版)
+- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2575` 2026-12-23 — 横の欄の一覧にも今の記録と正しい件数が出るように
 - `v0.1.2573` 2026-12-23 — コメビュにも今の記録と正しい件数が出るように
-- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
-- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 
-### 📥 コメント取得 (2版)
-- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
-
-### 🙂 匿名(184) (2版)
+### 🙂 匿名(184) (1版)
 - `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
-- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (9版)
+- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
+- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
 - `v0.1.2576` 2026-12-23 — PICK UP の案内が応援者の顔に重ならなくなりました
@@ -2031,24 +2031,23 @@
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
 - `v0.1.2569` 2026-12-23 — ギフトの種類別の投げ数が増えすぎるのを直した
 - `v0.1.2568` 2026-12-23 — コメビュで読み足した過去のコメントを読み上げない
-- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
-- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
-### 🎈 吹き出し (3版)
+### 🎈 吹き出し (2版)
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
 - `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
 ### 🎁 ギフト (6版)
+- `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
+- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
+- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
+- `v0.1.2580` 2026-12-23 — メディアキットで途中が消えた古い番組を数えない
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2569` 2026-12-23 — ギフトの種類別の投げ数が増えすぎるのを直した
-- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
-- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
-- `v0.1.2562` 2026-12-23 — チャンネル番組のギフト人数に先週の人を入れません
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 
-### 🔊 読み上げ (7版)
+### 🔊 読み上げ (10版)
+- `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
+- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
+- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
 - `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
@@ -2057,11 +2056,11 @@
 - `v0.1.2567` 2026-12-23 — 長いコメントを上限で切るとき数の途中で止めない
 - `v0.1.2566` 2026-12-23 — 長いコメントを短く読むとき金額の数を崩さない
 
-### 🪟 応援レーン・タイル (1版)
-- `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
+### 🩺 診断・状態速報 (1版)
+- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
 ### その他 (4版)
+- `v0.1.2581` 2026-12-23 — コメントの送信が速くなり、自分の印も付きます
 - `v0.1.2579` 2026-12-23 — レポートのコメントCSVの日時を日本時間で書きます
 - `v0.1.2572` 2026-12-23 — レポートと書き出しに今の記録がそろうように
 - `v0.1.2565` 2026-12-23 — 円に直せない通貨の人をお礼の欄で上にしない
-- `v0.1.2560` 2026-12-23 — コメントの多い配信でも応援者CSVを全員分にします

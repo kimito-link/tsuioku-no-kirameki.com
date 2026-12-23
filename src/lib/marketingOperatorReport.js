@@ -34,6 +34,7 @@ import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 import { sumCommentLikes } from './likeText.js';
 import { supportArrivalLabel } from './platform/supportArrival.js';
+import { ytMembershipGiftUnits } from './youtube/ytMembershipGift.js';
 
 
 /** 前向きなコメントの章に並べる常連さんの数。 */
@@ -1094,6 +1095,18 @@ function giftAmountUnitKey(r) {
   return cur === '¥' || cur === '￥' ? 'JPY' : cur;
 }
 
+/**
+ * 金額の無い応援の行が何件か。欄の文字(summarizeGiftRows)と並べ順(giftSortKey)が同じ数え方を使う。
+ * ギフトサブ・メンバーシップギフトは贈った件数(配信中の応援者の並びと同じ ytMembershipGiftUnits)。
+ * それ以外は記録の個数(無ければ 1)。
+ * @param {any} r
+ */
+function giftRowUnits(r) {
+  if (r?.ytKind === 'membership_gift') return ytMembershipGiftUnits({ giftCount: r.ytGiftCount, giftPartOf: r.giftPartOf });
+  const gc = Number(r?.ytGiftCount);
+  return Number.isFinite(gc) && gc > 0 ? gc : 1;
+}
+
 /** @param {any[]} rows @param {string} giftWord */
 function summarizeGiftRows(rows, giftWord) {
   if (!rows.length) return '';
@@ -1103,13 +1116,10 @@ function summarizeGiftRows(rows, giftWord) {
   for (const r of rows) {
     const amt = Number(r.ytAmount);
     const cur = giftAmountUnitKey(r);
-    const gc = Number(r.ytGiftCount);
     if (cur && Number.isFinite(amt) && amt > 0) {
       amounts.set(cur, (amounts.get(cur) || 0) + amt);
-    } else if (Number.isFinite(gc) && gc > 0) {
-      count += gc;
     } else {
-      count += 1;
+      count += giftRowUnits(r);
     }
   }
   if (amounts.size === 1) {
@@ -1144,7 +1154,7 @@ function giftSortKey(rows, _view) {
     const amt = Number(r.ytAmount);
     const cur = giftAmountUnitKey(r);
     if (cur && Number.isFinite(amt) && amt > 0) n += yenSortValue(amt, cur);
-    else n += 1;
+    else n += giftRowUnits(r);
   }
   return n;
 }

@@ -1,0 +1,79 @@
+{
+  "reviewedSha": "aa492f732c9289f6ef523eea550cfe55ba8cb82e",
+  "base": "69f3a77685d546873aa80eb09ae1e2db69f591a1",
+  "at": "2026-12-23T15:11:19+00:00",
+  "fixedBy": "claude",
+  "what": "影響力の人数の控え nls_influence_v1 の書き手を service worker 1人にし、24時間以内の人数を null で上書きしない。PICK UP の人数の色を名前と同じにする",
+  "why": "別のタブが同時に読む→足す→丸ごと書くと、先に書いた人の数字が上書きで消えていた(TikTok 実配信で 117・40 が消えた)",
+  "focus": "別タブ同時書き込みで数字が消えないか、null で数字を上書きしないか、裏方が起き直す間の取りこぼし、YouTube 版の仕切り(ytMergedIsolation)でメッセージが捨てられないか",
+  "files": [
+    ".pending-changelog/influence-count-kept.md",
+    "extension/background.js",
+    "scripts/build.mjs",
+    "src/extension/influence-cache-sw-entry.js",
+    "src/extension/influenceCacheClient.js",
+    "src/extension/influenceCacheClient.test.js",
+    "src/extension/venueInfluenceMark.js",
+    "src/lib/influenceCacheOwner.js",
+    "src/lib/influenceCacheOwner.test.js",
+    "src/lib/influenceCacheSingleWriter.wiring.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytMergedIsolation.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 418,
+      "log": "llm-proxy/runs/20261224-000414-review-neon.log(会社 PC)",
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/influenceCacheClient.js",
+          "line": 127,
+          "reason": "drain() は attempted.add のあと rememberInfluenceCounts を呼ぶが、writePairs は裏方への送信が再送2回とも失敗すると黙って戻る(76行 if (!sent) return)。取れた人数は捨てられ attempted に残るので、そのタブでは二度と読み直さない",
+          "handled": "直した: writePairs が送れたかを返し、drain は送れなかった人の試した印を外して次に見かけたときに読み直す(influenceCacheClient.js)。試験「裏方へ送れなかった人は試した印を外し…」"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/influenceCacheOwner.js",
+          "line": 38,
+          "reason": "applyInfluencePairs は typeof count === \"number\" だけで人数扱いにするので、-1・小数・NaN・上限超えが 40行の null よけを通り、writeInfluenceCache(influentialViewer.js 205行の isCount)で null に丸められて、24時間以内の正しい人数を null で上書きする",
+          "handled": "直した: applyInfluencePairs の人数の判定を writeInfluenceCache と同じ(0以上の整数・20億以下)にし、それ以外は null 扱い=24時間以内の人数を上書きしない。試験「-1・小数・NaN・上限超えは…」"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/influenceCacheOwner.js",
+          "line": 92,
+          "reason": "sendInfluencePairs の sendMessage に時間切れが無い。裏方が返事をしないと writeChain が詰まり、以後の currentMap と rememberInfluenceCounts が全部止まる",
+          "handled": "直した: sendInfluencePairs に時間切れ(5秒)を入れ、返事が無ければあきらめて false。裏方の列は storage の get/set だけで詰まらない。試験「裏方が返事をしないときは時間切れで…」"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/influenceCacheClient.js",
+          "line": 77,
+          "reason": "同意待ちのあいだ裏方は書かずに { ok: true, wrote: false } を返すが、ページ側は ok だけ見て手元の mem に当てる。保存されていない人数が mem に残り、同意後にその人の保存が飛ばされる",
+          "handled": "直した: 同意前は裏方が { ok:false, pending:true } を返し、ページ側は手元に控えず送り直しもしない(試した印も外れる)。試験「同意前で裏方が受け取らなかったら…」"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/influence-cache-sw-entry.js",
+          "line": 17,
+          "reason": "msg.pairs.slice(0, 200) で201件目以降を黙って捨てるが、ページ側は分けて送らず全件を mem に当てる",
+          "handled": "直した: ページ側で 200 人ずつに分けて送る(INFLUENCE_WRITE_BATCH_MAX を裏方と共有)。試験「200人を超える書き込みも分けて送り、全員残る」"
+        },
+        {
+          "severity": "低",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 1430,
+          "reason": "単体の YouTube 版ビルドの content-chat-entry.js も NLS_INFLUENCE_CACHE_WRITE を送るようになったが、単体版の裏方には受け口が無く、単体版では人数が保存されない",
+          "handled": "見送り: YouTube の単体版(extension-youtube の manifest.standalone)はストアに出しておらず、配っているのは YouTube を同梱した本体だけ(AGENTS.md §2)。本体の裏方は background.js で受け口を読み込み済み"
+        }
+      ],
+      "note": "判定は violated だが、読むだけの約束を破ったとは確かめられていない。レビューの前後で、この写しのソースは変わっていない(変わったのは私の npm run build が作るファイルだけ)。このリポの .git は別スレッドと共用で、レビューの7分のあいだにほかのスレッドの fetch・push で ref が動くので、for-each-ref を比べるこの判定は誤検出になりうる。指摘は (会社 PC のレビューのログ) から写した(SUCCESS)。"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md) / status violated は、PC で .git を他スレッドと共用していてレビュー中に ref が動いたための誤判定と見ている(写しのソースは変わっていない)。指摘1〜5は次のコミットで直した。"
+}

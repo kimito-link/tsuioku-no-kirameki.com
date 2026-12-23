@@ -12,6 +12,7 @@
 //
 // このファイルは抽出ロジックだけ(DOM/storage/chrome.* 非依存・テスト可能・Web/OBS版で共用)。
 
+import { advanceOpenState, isOldComment, isWrittenBeforeOpen } from './commentBeforeOpen.js';
 import { bubbleEmotePlan } from './platform/streamEmotes.js';
 
 /**
@@ -94,28 +95,6 @@ export function liveFeedSpeechRows(rows) {
   return out;
 }
 
-/** 開いてからこの間は、書かれた時刻の分からない行を「開く前のコメント」とみなす(過去分は何束かに分かれて届く)。 */
-const OPEN_SETTLE_MS = 8_000;
-/** 書かれた時刻だけで「開く前」と決めてよい間。PC の時計がずれていても、読まない時間はここまで。 */
-const OPEN_CLOCK_MS = 60_000;
-/** 開いた時刻より、この分だけ前に書かれたものまでは新しいコメントとして扱う。 */
-const OPEN_SLACK_MS = 5_000;
-
-/**
- * 会場が読み始める前に書かれたコメントか。
- *   ニコ生は開いたあとも過去のコメントが何束かに分かれて届き、番号の差だけでは新着と見分けられない。
- * @param {Record<string, unknown>} row
- * @param {{ now: number, primedAt: number, openNo: number }} open openNo=開いた直後に届いた中で一番大きい番号
- */
-function isWrittenBeforeOpen(row, { now, primedAt, openNo }) {
-  if (!(now > 0 && primedAt > 0)) return false;
-  const n = Number(row.commentNo ?? row.no);
-  const knownNo = n > 0 && n <= openNo;
-  const writtenAt = Number(row.capturedAt);
-  if (writtenAt > 0) return writtenAt < primedAt - OPEN_SLACK_MS && (knownNo || now - primedAt < OPEN_CLOCK_MS);
-  return knownNo || now - primedAt < OPEN_SETTLE_MS;
-}
-
 /**
  * 新着発言を抽出する純関数。
  *
@@ -155,22 +134,11 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   //   小さい番号は「今しゃべったコメントではない」=既読にだけする。番号の無い行は対象外。
   const oldNoGap =
     Number.isFinite(opts.oldNoGap) && Number(opts.oldNoGap) > 0 ? Math.floor(Number(opts.oldNoGap)) : 0;
-  let hiNo = Number.isFinite(Number(state.hiNo)) && Number(state.hiNo) > 0 ? Math.floor(Number(state.hiNo)) : 0;
-  for (const r of list) {
-    const n = Number(r?.commentNo ?? r?.no);
-    if (Number.isFinite(n) && n > hiNo) hiNo = Math.floor(n);
-  }
   const now = Number(opts.now) || 0;
-  const primedAt = wasPrimed ? Number(state.primedAt) || 0 : now;
-  const openNo = now - primedAt < OPEN_SETTLE_MS ? hiNo : Number(state.openNo) || 0;
+  const open = advanceOpenState(wasPrimed ? state : { hiNo: state.hiNo, primedAt: now }, list, now);
+  const { hiNo, primedAt, openNo } = open;
   /** @param {Record<string, unknown>} r */
-  const isOldRow = (r) => {
-    // 配信の最初からさかのぼって読み足した過去分(他サービス・skipVoice)は番号が新しくても「今しゃべった」ではない
-    if (r?.skipVoice === true) return true;
-    if (oldNoGap <= 0 || hiNo <= 0) return false;
-    const n = Number(r?.commentNo ?? r?.no);
-    return Number.isFinite(n) && n > 0 && n < hiNo - oldNoGap;
-  };
+  const isOldRow = (r) => isOldComment(r, hiNo, oldNoGap);
   let skippedOld = 0;
 
   // text のある行だけを発言とみなす(システム行/空行は吹き出さない)。
@@ -222,7 +190,7 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   for (const s of speakable) {
     if (seen.has(s.key)) continue;
     seen.add(s.key);
-    if (isOldRow(s.row) || (wasPrimed && isWrittenBeforeOpen(s.row, { now, primedAt, openNo }))) { skippedOld += 1; continue; }
+    if (isOldRow(s.row) || (wasPrimed && isWrittenBeforeOpen(s.row, open, now))) { skippedOld += 1; continue; }
     const speakerKey = venueSpeakerKey(s.row);
     if (!speakerKey) continue; // 席に紐付けられない発言者(無名・匿名)は吹き出さない
     fresh.push({

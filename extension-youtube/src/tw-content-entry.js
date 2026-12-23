@@ -65,10 +65,9 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
-import { readSlateCommentConfirmText } from '../../src/lib/chat/slateSendConfirm.js';
-import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
 import { chatEditableHasExactText, findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 
 const IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
 const META_EVERY_MS = 30_000;
@@ -857,6 +856,8 @@ function twSignedOut() {
   return !!document.querySelector('[data-a-target="login-button"], [data-a-target="signup-button"]');
 }
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -878,7 +879,7 @@ try {
     if (!msg || msg.type !== 'TW_SEND_COMMENT') return undefined;
     // 2026-12-08: 横の欄の BAN・タイムアウト(background が正本から作ったコマンド・moderation の印つき)
     const moderation = msg.moderation === true;
-    (async () => {
+    sendOnce(`${moderation ? 'mod:' : ''}${msg.text}`, async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
       if (!text) return { ok: false, reason: 'empty' };
       // BAN・タイムアウトは正本の形のコマンドだけ(Twitch はモデレーターでなければ公式の画面がコマンドを断り、発言にはならない)
@@ -924,21 +925,16 @@ try {
         return { ok: false, reason: 'value-not-set' };
       }
       btn.click();
-      // SHOWROOM と同じ待ち方。Twitch は送信後に入力欄のノードが差し替わることがあるので、
-      //   書き込んだ欄だけを 400ms 見て判断しない（外れた欄に文字が残ると誤って still-in-box になる）。
-      const ok = await waitUntilEditorReflectsSubmit({
-        expectedNormalized: text,
-        readNormalized: () => readSlateCommentConfirmText(input, findUsableChatInput(document, TW_INPUT_SEL)),
-      });
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, TW_INPUT_SEL), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_tw_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel } });
+        void chrome.storage.local.set({ yt_diag_tw_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, channel: diag.channel } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;

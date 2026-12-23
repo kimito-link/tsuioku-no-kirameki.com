@@ -25,28 +25,10 @@ export const POP_OTHER_LIVE_MESSAGE = 'NLS_POP_OTHER_LIVE';
 export const PANEL_OPEN_CLASS = 'nlsb-panel-open';
 
 export const VENUE_PANEL_OPEN_CSS = `
-  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-atm,
-  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header > .nlsb-stat-strip,
-  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header > .nlsb-note,
+  .${PANEL_OPEN_CLASS} .nlsb-bar > .nlsb-atm,
+  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header,
   .${PANEL_OPEN_CLASS} .nlsb-topbar-official {
     display: none;
-  }
-  /* 場の空気の行が抜けると、応援者トップと席の間のすき間から映像の操作ボタンがのぞく。 */
-  .${PANEL_OPEN_CLASS} .nlsb-seats {
-    padding-block: 4px;
-  }
-  /* 段の説明は人数と段の区切りとして残し、細い1行にする(全文は POP の同じ段にある)。 */
-  .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__line {
-    padding: 1px 8px;
-  }
-  .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__face {
-    width: 18px;
-    height: 18px;
-  }
-  .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   /* 数字がどこへ行ったかを、公式の順位が空けた場所に少しの間だけ出す(席の高さは変えない)。 */
   .nlsb-panel-note {

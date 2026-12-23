@@ -6,6 +6,7 @@
 //   読み上げと会場の PICK UP は、新しい端だけ（過去分は skipVoice）。
 //   配信キーは ab.<login>.<チャット>。チャットが変わったら前のキーを終わらせる。
 
+import { appendPageUi } from '../../src/lib/noPageTranslate.js';
 import { parseAbemaEpisodeFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import {
   parseAbLoginFromUrl,
@@ -33,7 +34,8 @@ import {
   stepAbCommentPanel,
   abCommentsLookOpen,
 } from '../../src/lib/abema/abCommentPanel.js';
-import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/diagTabShare.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 import { findPageButton, isOwnExtensionUi } from '../../src/lib/platform/pageControlPick.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
@@ -77,26 +79,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-const TAB_TOKEN = makeDiagTabToken();
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    diag.updatedAt = Date.now();
-    const snap = { ...diag, tab: TAB_TOKEN };
-    try {
-      void Promise.resolve(diag.streamKey ? null : chrome.storage.local.get('yt_diag_ab_chat'))
-        .then((bag) => {
-          if (shouldSkipDiagWrite(bag?.yt_diag_ab_chat, { tab: TAB_TOKEN, streamKey: diag.streamKey, now: Date.now() })) return;
-          return chrome.storage.local.set({ yt_diag_ab_chat: snap });
-        })
-        .catch(() => {});
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_ab_chat', diag);
 
 let pageLogin = '';
 let streamKey = '';
@@ -394,7 +377,7 @@ function showNote(text) {
       box?.remove();
     });
     box.appendChild(close);
-    document.body.appendChild(box);
+    appendPageUi(document.body, box);
   }
   const label = box.querySelector('[data-nl-ab-label]') || document.createElement('span');
   label.setAttribute('data-nl-ab-label', '1');
@@ -430,7 +413,8 @@ function loadAutoOpen() {
 }
 
 function syncSettingChip() {
-  if (!pageLogin || !document.body) {
+  // 会場を開いている間は、狭い窓で発言欄に重なるので出さない(会場を閉じると戻る)
+  if (!pageLogin || !document.body || document.querySelector('.nlsb-root.nlsb-is-open')) {
     document.getElementById('nl-ab-open')?.remove();
     return;
   }
@@ -467,7 +451,7 @@ function syncSettingChip() {
     const span = document.createElement('span');
     span.textContent = 'コメント欄を自動で開く';
     box.append(input, span);
-    document.body.appendChild(box);
+    appendPageUi(document.body, box);
   }
   const input = box.querySelector('input');
   if (input instanceof HTMLInputElement && input.checked !== autoOpen) input.checked = autoOpen;
@@ -650,6 +634,8 @@ try {
 
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -672,7 +658,7 @@ function findComposer() {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'AB_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 150);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
@@ -701,15 +687,11 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(400);
-      const left = input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement
-        ? input.value.trim()
-        : String(input.innerText || input.textContent || '').trim();
-      const ok = left !== text;
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      const sent = await confirmChatSent({ text, written: input, findBox: findComposer, sleep });
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;

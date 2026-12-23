@@ -3,6 +3,7 @@
  * 2026-12-05 りんく「全部の機能がちゃんと動くようになってから動画・申請」→ 会場の全機能を全サービスで確かめる。
  * 見た目をりんくに聞かず、DOM と storage の計器で判定する([[feedback-instrument-not-ask]])。
  */
+import { expectOwnUiKeptFromTranslate } from './pageTranslateGuard.js';
 
 /** 会場の今の状態(席・吹き出し・気持ちの色・PICK UP・数字の帯・壊れ画像)。 */
 export function readVenueState(page) {
@@ -46,6 +47,32 @@ export async function openInlineVenue(page) {
   await page.waitForFunction(() => document.documentElement.classList.contains('nlsb-venue-open'), null, { timeout: 15_000 });
 }
 
+/**
+ * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない。
+ *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。
+ * @returns {Promise<string[]>} おかしい所(空なら合格)
+ */
+export function readVenueChromeProblems(page) {
+  return page.evaluate(() => {
+    /** @type {string[]} */
+    const bad = [];
+    const shown = Array.from(document.querySelectorAll('.nlsb-window-buttons > button, .nlsb-tools > button:not([hidden])'));
+    for (const el of shown) {
+      const name = el.textContent;
+      const r = el.getBoundingClientRect();
+      if (!r.width) bad.push(`${name} が見えない`);
+      else if (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight) bad.push(`${name} が窓の外にある`);
+      else if (!el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) bad.push(`${name} の上に別の物が重なっている`);
+    }
+    const inMenu = Array.from(document.querySelectorAll('.nlsb-menu > button'));
+    if (inMenu.length && document.querySelector('.nlsb-menu-btn')?.hidden) bad.push('メニューに入れたボタンがあるのに、メニューが出ていない');
+    const all = [...shown, ...inMenu].map((el) => el.textContent).join('|');
+    for (const word of ['大きさ', '最大化', '閉じる', '読み上げ', 'コメント一覧', '参加者', '診断']) if (!all.includes(word)) bad.push(`${word} がどこにも無い`);
+    if (!shown.some((el) => el.classList.contains('nlsb-close-btn'))) bad.push('閉じるがメニューに隠れている');
+    return bad;
+  });
+}
+
 /** 吹き出しの効果音の計器(会場が書く)。 */
 export async function readGiftEffectDiag(sw) {
   return sw.evaluate(async () => {
@@ -66,6 +93,7 @@ export async function readGiftEffectDiag(sw) {
  */
 export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await openInlineVenue(page);
+  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる`).toEqual([]);
   await expect.poll(async () => (await readVenueState(page)).seatCount, { timeout: 15_000, message: `${label}: 席に人が座る` }).toBeGreaterThanOrEqual(minSeats);
   // 帯の記録件数は会場が視聴ページから15秒に1回まで作り直す(venueStatCardsSelf.js)。移った直後は前の値のことがある
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
@@ -81,4 +109,10 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
   const seatImg = page.locator('.nlsb-seat:not(.nlsb-is-empty) img').first();
   await seatImg.click({ timeout: 5000 });
   await expect(page.locator('.nlsb-speech-panel'), `${label}: 席を押すと発言パネル`).toBeVisible({ timeout: 5000 });
+  // 2026-12-23: 会場の文字はページ翻訳の対象から外れ、書き換わりの計器も動いている(「ytm:」付きに分かれると状態ページに出ない)
+  await expectOwnUiKeptFromTranslate(page.context());
+  await expect.poll(async () => {
+    const sw = page.context().serviceWorkers().find((/** @type {any} */ w) => w.url().startsWith('chrome-extension://'));
+    return sw?.evaluate(async () => (await chrome.storage.local.get('nls_page_translate_diag_venue_v1')).nls_page_translate_diag_venue_v1?.rewritten);
+  }, { timeout: 10_000, message: `${label}: 文字の書き換わりの計器` }).toBe(0);
 }

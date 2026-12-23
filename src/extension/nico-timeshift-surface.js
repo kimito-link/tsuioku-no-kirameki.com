@@ -5,6 +5,7 @@ import { pageCaptureGaugeInnerHtml } from '../lib/pageCaptureGauge.js';
 import { emotionHeatmapLegendInnerHtml } from '../lib/commentEmotionHeatmap.js';
 import { nicoadContribStorageKey } from '../lib/nicoadContributionRankingApi.js';
 import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
+import { appendPageUi } from '../lib/noPageTranslate.js';
 import { escapeHtml } from '../shared/html/escape.js';
 
 /** @param {any} p */
@@ -68,7 +69,7 @@ export function createNicoTimeshiftSurface(opts) {
         const fallback = target?.getAttribute?.('data-timeshift-fallback');
         if (fallback && target?.tagName === 'IMG') { target.removeAttribute('data-timeshift-fallback'); target.src = fallback; }
       }, true);
-      opts.parent.insertBefore(element, opts.before || null);
+      appendPageUi(opts.parent, element, opts.before || null);
     }
     // 操作中のdetailsを毎tick閉じない。内容に変化があるときも開閉状態を保持する。
     const open = Array.from(element.querySelectorAll('details')).map((d) => d.open);

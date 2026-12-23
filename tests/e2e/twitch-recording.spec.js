@@ -462,12 +462,10 @@ test.describe('話題と弾幕', () => {
     const chips = await readChips();
     expect(chips.some((w) => /ジャングル/.test(w))).toBe(false);
 
-    // 会場: 場の空気の1行に話題と弾幕。「ほか」を開いても話題の語は増えない(同じ語が画面に1回)
+    // 会場: 場の空気の1行に話題と弾幕。同じ語は画面に1回
     await openInlineVenue(page);
-    const line = page.locator('.nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice');
+    const line = page.locator('.nlsb-bar > .nlsb-atm .nlsb-atm-slim__voice');
     await expect(line).toContainText('弾幕「みりちゃんはジャングルされても」12人', { timeout: 30_000 });
-    const fold = page.locator('.nlsb-header-fold');
-    if (((await fold.textContent()) || '').includes('▾')) await fold.click();
     const count = await page.evaluate(() => (document.querySelector('.nlsb-seating')?.textContent || '').split('ジャングルされても').length - 1);
     expect(count).toBe(1);
     await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-topic-danmaku.png' });
@@ -501,7 +499,7 @@ test.describe('答えの集計', () => {
     expect(chips.some((w) => /^[12①②１]/.test(w))).toBe(false);
 
     await openInlineVenue(page);
-    const line = page.locator('.nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice');
+    const line = page.locator('.nlsb-bar > .nlsb-atm .nlsb-atm-slim__voice');
     await expect(line).toContainText('答え 1番 5人／2番 3人', { timeout: 30_000 });
     expect(((await line.textContent()) || '').startsWith('答え ')).toBe(true);
     await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-answer-tally.png' });
@@ -534,7 +532,7 @@ test.describe('直近の質問', () => {
     await expect(q).toContainText('「次の配信いつ？」');
 
     await openInlineVenue(page);
-    const line = page.locator('.nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice');
+    const line = page.locator('.nlsb-bar > .nlsb-atm .nlsb-atm-slim__voice');
     await expect(line).toContainText('質問「本店は年末も開いてる?」2人', { timeout: 30_000 });
     expect((await line.textContent()) || '').not.toContain('次の配信いつ');
     await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-questions.png' });

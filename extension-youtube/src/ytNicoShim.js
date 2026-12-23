@@ -44,6 +44,7 @@ import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.j
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
 import { buildYtGiftBags } from './ytGiftToNico.js';
 import { ytCommentSendReasonText } from '../../src/lib/youtube/ytCommentSendReason.js';
+import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
 import { TAIL_MAX_ROWS } from '../../src/lib/commentTailBuffer.js';
 import { ytTailAfterFull } from '../../src/lib/youtube/ytTailAfterFull.js';
 import { ytImportantVoiceReason, ytImportantVoiceReasons } from '../../src/lib/youtube/ytVoicePriority.js';
@@ -2063,7 +2064,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (res && res.ok) return { ok: true };
         // 0.1.1912: 理由コード(not-signed-in 等)をそのまま出さず、サイドパネル・会場と同じ日本語にする。
         const code = String(res?.reason || res?.error || 'send_failed');
-        return { ok: false, error: ytCommentSendReasonText(code, String(res?.note || ''), platformOfStreamKey(vid)?.id || '') || code };
+        return { ok: false, pressed: chatSendWasPressed(res), error: ytCommentSendReasonText(code, String(res?.note || ''), platformOfStreamKey(vid)?.id || '') || code };
       });
     }
     return null;

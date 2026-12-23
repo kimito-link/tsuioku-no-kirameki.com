@@ -50,10 +50,10 @@ graph LR
   n_comeview --> n_src_lib_comeviewUserDetailLink_js["lib/comeviewUserDetailLink.js"]:::shared
   n_comeview --> n_src_lib_comeviewUserNotes_js["lib/comeviewUserNotes.js"]:::shared
   n_comeview --> n_src_lib_comeviewWindowGeometry_js["lib/comeviewWindowGeometry.js"]
+  n_comeview --> n_src_lib_commentBeforeOpen_js["lib/commentBeforeOpen.js"]:::shared
   n_comeview --> n_src_lib_commentChunkStore_js["lib/commentChunkStore.js"]:::shared
   n_comeview --> n_src_lib_commentDb_js["lib/commentDb.js"]:::shared
-  n_comeview --> n_src_lib_commentEmotionHeatmap_js["lib/commentEmotionHeatmap.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 106 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 111 ファイル省略（全件は storage-bus.md / metafile 参照）。
