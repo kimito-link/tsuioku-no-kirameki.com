@@ -15,6 +15,7 @@ import { jpyPerCurrencyUnit, isSupportEventRow, SUPPORT_EVENT_KINDS } from '../.
 import { NATIVE_CURRENCY_UNITS } from '../../src/lib/platform/nativeCurrencyUnits.js';
 import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../../src/lib/youtube/ytMembershipEvent.js';
 import { paidRowMessage } from '../../src/lib/youtube/ytGiftOnlyRow.js';
+import { isBackfilledComment } from '../../src/lib/commentBeforeOpen.js';
 
 /** 目安のレート(1単位 → 円)。ECB 基準為替に無い通貨と、数の単位(Bits 等)だけに使う。知らない通貨はそのままの数を使う。 */
 const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
@@ -196,7 +197,7 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       contributionRank: null,
       capturedAt: at,
       // さかのぼって読み足した過去分の印。落とすと、コメビュが過去のギフトを「いま来た分」として一番下に足す
-      ...(e.skipVoice === true ? { skipVoice: true } : {}),
+      ...(isBackfilledComment(e) ? { skipVoice: true } : {}),
     });
 
     const offsetSec = beginSec > 0 ? Math.max(0, pubSec - beginSec) : 0;
