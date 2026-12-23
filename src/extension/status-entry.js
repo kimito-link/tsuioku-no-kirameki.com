@@ -3805,7 +3805,7 @@ async function uploadStatusSnapshot() {
     _phoneViewingUntilMs = ack.viewingUntilMs;
     _publishGzipOk = ack.gzipOk;
     _phoneVoiceTarget = { creds, ingestUrl };
-    void _phoneVoice.tick({ wanted: ack.voiceWanted, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows });
+    void _phoneVoice.tick({ wanted: ack.voiceWanted, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows, rowsLiveId: jsonBlob.commentTimelineMirror?.liveId });
     _liveEvents.onAck(ack);
     recordLiveviewPublishOutcome({ ok: true, httpStatus: res.status, at: Date.now() });
     persistLiveviewPublishOutcome({ ok: true, httpStatus: res.status, liveId: sentLiveId });

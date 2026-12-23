@@ -1333,7 +1333,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3693)
+- 📁 **src/** (3696)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1820,7 +1820,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3223)
+  - 📁 **lib/** (3226)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2070,7 +2070,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (96)
+    - 📁 **videoWatch/** (97)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2167,6 +2167,7 @@
       - `vodWatchUrl.extra.test.js`
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.test.js`
+      - `vodWrittenAt.test.js`
       - `ytHypeRank2375.test.js`
     - 📁 **whowatch/** (4)
       - `wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
@@ -2755,6 +2756,7 @@
     - `comeviewUserDetailLink.test.js`
     - `comeviewUserNotes.js` — v0.1.667: コメビュのユーザー詳細(わんコメ式 ニックネーム/ラベル/メモ)の純ロジック。
     - `comeviewUserNotes.test.js`
+    - `comeviewVoiceBackfillSkip.test.js`
     - `comeviewVoiceParity.wiring.test.js`
     - `comeviewVoiceReadName.wiring.test.js`
     - `comeviewVoiceSettingsFollow.wiring.test.js`
@@ -4707,6 +4709,7 @@
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
     - `venueHeadlessVoiceItem.test.js`
+    - `venueHeadlessVoicePrime.test.js`
     - `venueHeat.js` — v0.1.732: 会場モードの「熱量の色温度」純関数。
     - `venueHeat.test.js`
     - `venueHeatPaint.test.js`
@@ -5117,7 +5120,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (177)
+- 📁 **tests/** (178)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5131,7 +5134,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (159)
+  - 📁 **e2e/** (160)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5156,6 +5159,7 @@
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
     - `comeview-all-platforms.spec.js`
+    - `comeview-voice-backfill.spec.js`
     - `comment-compose-responsive.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
