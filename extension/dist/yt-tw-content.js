@@ -1,28 +1,10 @@
 // tw-content.js — Twitch の視聴ページでチャット(公式の読み取り専用 IRC)を読み、記録へ渡すバンドル
 /* eslint-disable */
 (()=>{var KEY_RECORDING_CONSENT="nls_recording_consent_v1";var KEY_SELF_POSTED_RECENTS="nls_self_posted_recents",KEY_USER_COMMENT_PROFILE_CACHE="nls_user_comment_profile_v1";var KEY_COMMENTER_FOLLOW_CACHE="nls_commenter_follow_v1";var KEY_YT_VIDEO_WATCH_CARD="yt_video_watch_card_v1",KEY_NICO_CHANNEL_COMMENTERS="nls_nico_channel_commenters_v1",KEY_NICO_VIDEO_WATCH_CARD="nls_nico_video_watch_card_v1",KEY_VOD_VIDEO_WATCH_CARD="nls_vod_video_watch_card_v1",VIDEO_WATCH_CARD_KEYS=Object.freeze([KEY_YT_VIDEO_WATCH_CARD,KEY_NICO_VIDEO_WATCH_CARD,KEY_VOD_VIDEO_WATCH_CARD]);var KEY_COMMENTER_FOLLOWING_LIST_CACHE="nls_commenter_following_list_v1";var EXTENSION_SOFT_CACHE_STORAGE_KEYS=Object.freeze([KEY_USER_COMMENT_PROFILE_CACHE,KEY_COMMENTER_FOLLOW_CACHE,KEY_COMMENTER_FOLLOWING_LIST_CACHE]);var KEY_VENUE_PICKUP_SCALE="nls_venue_pickup_scale_v1";var SELF_POSTED_RECENTS_OPS_MSG="NLS_SELF_POSTED_RECENTS_OPS";var SELF_POSTED_OPS_RETRY_DELAYS_MS=Object.freeze([250,1e3]);var LICENSE_PUBLIC_KEYS=Object.freeze({k2026b:"0C-kZWHtV_HITatoflirRwKlbfZ02hp2MzXwB4THxLc"});var DEVICE_RESET_INTERVAL_MS=720*60*60*1e3;var LICENSE_REFRESH_BEFORE_MS=14400*60*1e3;var SUPPORTER_SHARED_KEY_PREFIX="nls_supporter_";var INFLUENCE_CACHE_KEY="nls_influence_v1",INFLUENCE_ANNOUNCE_KEY="nls_influence_announce";var INFLUENCE_PLATFORM_CODES=Object.freeze(["nico","yt","tw","ww","sr","mx","kk","tc","tt"]),PLATFORMS=new Set(INFLUENCE_PLATFORM_CODES);var PERSON_IDENTITY_FIELDS=Object.freeze(["ytChannelId","channelId","login","handle","ytKind","ytPlatform"]);function writeInfluenceCache(map,key,count,now){let base=map&&typeof map=="object"&&!Array.isArray(map)?{...map}:{},k=String(key||"");if(!k||typeof now!="number")return base;base[k]={count:isCount(count)?count:null,at:now};let keys=Object.keys(base);if(keys.length>4e3){keys.sort((a,b)=>(base[a]?.at||0)-(base[b]?.at||0));for(let old of keys.slice(0,keys.length-4e3))delete base[old]}return base}function normalizeInfluenceCache(raw){let out={};if(!raw||typeof raw!="object"||Array.isArray(raw))return out;for(let[key,value]of Object.entries(raw)){if(!value||typeof value!="object")continue;let at=value.at,count=value.count;typeof at=="number"&&(count===null||isCount(count))&&(out[key]={count:count===null?null:count,at})}return out}function isCount(value){return typeof value=="number"&&Number.isInteger(value)&&value>=0&&value<=2e9}var JA_NUMBER_FORMAT=typeof Intl<"u"&&typeof Intl.NumberFormat=="function"?new Intl.NumberFormat("ja-JP"):null;var SPEECH_STORAGE_PREFIX="nls_speech_",SPEECH_STATE_KEY=`${SPEECH_STORAGE_PREFIX}state`;var SPEECH_BUCKET_MS=5*6e4;var VENUE_SCALE_STEPS=Object.freeze([{id:"s",label:"\u5C0F",zoom:.85},{id:"m",label:"\u666E\u901A",zoom:1},{id:"l",label:"\u5927",zoom:1.2},{id:"xl",label:"\u7279\u5927",zoom:1.4}]);var KEY_POP_USER_SCALE="nls_pop_user_scale_v1",KEY_POP_KEEP_ALL="nls_pop_keep_all_v1";var POP_SCALE_IDS=Object.freeze(["s","m","l"]);var KEY_VENUE_WINDOW_GEOMETRY="nls_venue_window_geometry_v1",VENUE_WINDOW_DEFAULT=Object.freeze({width:1e3,height:720}),VENUE_WINDOW_GRAB=Object.freeze({x:120,y:90});var PANEL_PRESENCE_HELLO="NLS_PANEL_PRESENCE_HELLO";var PANEL_OPEN_CLASS="nlsb-panel-open",VENUE_PANEL_OPEN_CSS=`
-  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-atm,
-  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header > .nlsb-stat-strip,
-  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header > .nlsb-note,
+  .${PANEL_OPEN_CLASS} .nlsb-bar > .nlsb-atm,
+  .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header,
   .${PANEL_OPEN_CLASS} .nlsb-topbar-official {
     display: none;
-  }
-  /* \u5834\u306E\u7A7A\u6C17\u306E\u884C\u304C\u629C\u3051\u308B\u3068\u3001\u5FDC\u63F4\u8005\u30C8\u30C3\u30D7\u3068\u5E2D\u306E\u9593\u306E\u3059\u304D\u9593\u304B\u3089\u6620\u50CF\u306E\u64CD\u4F5C\u30DC\u30BF\u30F3\u304C\u306E\u305E\u304F\u3002 */
-  .${PANEL_OPEN_CLASS} .nlsb-seats {
-    padding-block: 4px;
-  }
-  /* \u6BB5\u306E\u8AAC\u660E\u306F\u4EBA\u6570\u3068\u6BB5\u306E\u533A\u5207\u308A\u3068\u3057\u3066\u6B8B\u3057\u3001\u7D30\u30441\u884C\u306B\u3059\u308B(\u5168\u6587\u306F POP \u306E\u540C\u3058\u6BB5\u306B\u3042\u308B)\u3002 */
-  .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__line {
-    padding: 1px 8px;
-  }
-  .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__face {
-    width: 18px;
-    height: 18px;
-  }
-  .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   /* \u6570\u5B57\u304C\u3069\u3053\u3078\u884C\u3063\u305F\u304B\u3092\u3001\u516C\u5F0F\u306E\u9806\u4F4D\u304C\u7A7A\u3051\u305F\u5834\u6240\u306B\u5C11\u3057\u306E\u9593\u3060\u3051\u51FA\u3059(\u5E2D\u306E\u9AD8\u3055\u306F\u5909\u3048\u306A\u3044)\u3002 */
   .nlsb-panel-note {

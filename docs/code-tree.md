@@ -61,10 +61,12 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (19)
+- 📁 **.cross-review/** (22)
+  - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
   - `20261223-1fa58604.json`
+  - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
   - `20261223-7fdb5bda.json`
@@ -79,6 +81,7 @@
   - `20261223-cdb26b26.json`
   - `20261223-e0697194.json`
   - `20261223-e3a35c1c.json`
+  - `20261223-e5e06c6f.json`
   - `20261223-f2ac4bc3.json`
   - `20261223-ff934a8e.json`
 - 📁 **.pending-changelog/** (1)
@@ -1356,7 +1359,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3718)
+- 📁 **src/** (3716)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1600,7 +1603,7 @@
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
     - `venueDockLayout.extra.test.js`
-    - `venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
+    - `venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
     - `venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
@@ -1844,7 +1847,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3247)
+  - 📁 **lib/** (3245)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2199,7 +2202,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (232)
+    - 📁 **youtube/** (233)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2315,6 +2318,7 @@
       - `ytPageViewerNavigation2263.test.js`
       - `ytPageViewerReader.js` — YouTube のページ自身の世界で、同時視聴者数を data 属性に置く。
       - `ytPaidAmountCurrencyTable.test.js`
+      - `ytPaidAmountOnlyBody.test.js`
       - `ytPaidCommentAmountLocale.test.js`
       - `ytPanelExportTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytPanelExportTarget.test.js`
@@ -4744,11 +4748,6 @@
     - `venueGiftThrowsWiring.test.js`
     - `venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueGiftVoiceItem.test.js`
-    - `venueHeaderFold.extra.test.js`
-    - `venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-    - `venueHeaderFold.test.js`
-    - `venueHeaderFoldOutside.extra.test.js`
-    - `venueHeaderWrap.wiring.test.js`
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
     - `venueHeadlessVoiceItem.test.js`
@@ -4789,6 +4788,8 @@
     - `venueLowSpecPaint.wiring.test.js`
     - `venueMaximize.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueMaximize.test.js`
+    - `venueMenu.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueMenu.test.js`
     - `venueMirrorAdoptWiring.test.js`
     - `venueMirrorAgeNotice.test.js`
     - `venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
