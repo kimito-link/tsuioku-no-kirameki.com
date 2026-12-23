@@ -1,4 +1,5 @@
 import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache, readInfluenceCount, writeInfluenceCache } from './influentialViewer.js';
+import { OWNER_RETRY_DELAYS_MS, OWNER_TIMEOUT_MS, sendToOwner } from './ownerMessage.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -20,14 +21,8 @@ import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache, readInfluenceCount, write
 /** 裏方へ送るメッセージ type。 */
 export const INFLUENCE_CACHE_WRITE_MSG = 'NLS_INFLUENCE_CACHE_WRITE';
 
-/** 裏方が起き直している途中などで受け取れなかったとき、送り直すまでの間(ms)。 */
-export const INFLUENCE_WRITE_RETRY_DELAYS_MS = Object.freeze([250, 1000]);
-
 /** 1回のメッセージで送る人数の上限。裏方もこれより後ろは読まない。 */
 export const INFLUENCE_WRITE_BATCH_MAX = 200;
-
-/** 裏方が返事をしないとき、あきらめるまでの時間(ms)。 */
-export const INFLUENCE_WRITE_TIMEOUT_MS = 5000;
 
 /**
  * 控えに残せる人数か(writeInfluenceCache と同じ判定。ほかの値は null に丸められるので、人数として扱わない)。
@@ -93,33 +88,14 @@ export function createInfluenceCacheOwner(deps) {
 }
 
 /**
- * ページ側: 人数を裏方へ送る。投げない。すぐ失敗したときだけ間をあけて送り直す(同じ人数を2回当てても同じ)。
- * 返事が来ないときは timeoutMs であきらめる。同意前で裏方が受け取らなかったときは送り直さない。
+ * ページ側: 人数を裏方へ送る(送り直し・あきらめ方は ownerMessage.js。同じ人数を2回当てても同じ)。
  * @param {(msg: { type: string, pairs: unknown[] }) => Promise<unknown> | unknown} sendMessage
  * @param {Array<{ key: string, count: number | null }>} pairs
  * @param {readonly number[]} [retryDelaysMs]
  * @param {number} [timeoutMs]
  * @returns {Promise<boolean>} 裏方が受け取ったら true
  */
-export async function sendInfluencePairs(sendMessage, pairs, retryDelaysMs = INFLUENCE_WRITE_RETRY_DELAYS_MS, timeoutMs = INFLUENCE_WRITE_TIMEOUT_MS) {
+export async function sendInfluencePairs(sendMessage, pairs, retryDelaysMs = OWNER_RETRY_DELAYS_MS, timeoutMs = OWNER_TIMEOUT_MS) {
   if (!Array.isArray(pairs) || !pairs.length) return false;
-  for (let attempt = 0; ; attempt += 1) {
-    /** @type {ReturnType<typeof setTimeout> | undefined} */
-    let timer;
-    try {
-      const res = await Promise.race([
-        Promise.resolve().then(() => sendMessage({ type: INFLUENCE_CACHE_WRITE_MSG, pairs })),
-        new Promise((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
-      ]);
-      const r = res && typeof res === 'object' ? /** @type {{ ok?: unknown, pending?: unknown }} */ (res) : null;
-      if (r?.ok) return true;
-      if (r?.pending) return false;
-    } catch {
-      /* 裏方の起き直し・更新直後 */
-    } finally {
-      clearTimeout(timer);
-    }
-    if (attempt >= retryDelaysMs.length) return false;
-    await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
-  }
+  return sendToOwner(sendMessage, { type: INFLUENCE_CACHE_WRITE_MSG, pairs }, retryDelaysMs, timeoutMs);
 }
