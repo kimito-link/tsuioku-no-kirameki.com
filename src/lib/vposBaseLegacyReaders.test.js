@@ -119,11 +119,11 @@ describe('コメビュ: テール(nls_ctail_<lv>)の行も直す', () => {
     const b = body('performFullRefresh');
     expect(b).toMatch(/const snapKey = watchSnapshotStorageKey\(lv\);/);
     expect(b).toMatch(/\n\s*snapKey,\n/);
-    expect(b).toMatch(/_watchSnapshot = bag\[snapKey\] \|\| null;\n\s*_tailRows = fixTailTimes\(/);
+    expect(b).toMatch(/setWatchSnapshot\(bag\[snapKey\]\);\n\s*_tailRows = fixTailTimes\(/);
   });
 
   it('スナップショットの変化を受け取り、配信が替われば捨てる', () => {
-    expect(src).toMatch(/if \(snapKey && changes\[snapKey\]\) _watchSnapshot = changes\[snapKey\]\.newValue \|\| null;/);
+    expect(src).toMatch(/if \(snapKey && changes\[snapKey\] && setWatchSnapshot\(changes\[snapKey\]\.newValue\)\) void requestFullRefresh\(\);/);
     expect(src).toMatch(/_tailRows = \[\];\n\s*_watchSnapshot = null;/);
     expect(src).toMatch(/const fixTailTimes = \(rows\) => correctBeginBasedVposRowsForSnapshot\([^)]*\), _watchSnapshot, _liveId\);/);
   });

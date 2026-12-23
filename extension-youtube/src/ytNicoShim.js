@@ -506,12 +506,13 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
     : ytPostedAtFromClock(String(r?.ts || ''), at);
   // マーケHTML の時間の分析は capturedAt(記録した時刻)で並べる。アーカイブは開いた時・見た時に記録するので
   // 動画の中の時刻と関係なく偏る→マーケ画面でだけ、アーカイブの行は「動画の中で書かれた時刻」を記録時刻として渡す。
+  // 投稿の時刻をサービスが付けて送ってくる行(Twitch・Kick など)も同じ。保存が遅れた分だけ時刻がずれて出ていた。
   // (サイドパネル・コメビュは「いま来た」の判定に capturedAt を使うので変えない)
   // 開いたあとに配信の最初からさかのぼって読み足した過去分(skipVoice)は、受け取った時刻ではなく書かれた時刻を
   //   記録時刻にする。受け取った時刻のままだと会場・コメビュが「いま来たコメント」と見て、何十分も前の発言を
   //   吹き出し・読み上げに出していた(0.1.2138 PC 実測: Twitch で吹き出し12個すべてが約3時間前の発言)。
   const backfilled = r?.skipVoice === true;
-  const capturedAt = (r?.replay && IS_MARKETING_PAGE && postedAt > 0) || (backfilled && postedAt > 0 && postedAt < at) ? postedAt : at;
+  const capturedAt = (IS_MARKETING_PAGE && postedAt > 0 && (r?.replay || Number(r?.postedAtMs) > 0)) || (backfilled && postedAt > 0 && postedAt < at) ? postedAt : at;
   const emotes = Array.isArray(r?.emotes)
     ? r.emotes.filter((e) => e && isEmoteName(e.name) && isSafeEmoteUrl(e.url)).slice(0, 40)
     : [];
@@ -1226,6 +1227,8 @@ async function fetchStreamRows(vid, afterRecordedAt) {
   if (!res || res.ok === false || !Array.isArray(res.items)) throw new Error('no_items');
   return res.items;
 }
+/** 読み出しの途中の約束(配信ごと)。前の読み出しが終わる前に聞かれたら、同じ結果を待つ(遅い PC で全件の読み直しが重なっていた) 全件が要るのに新しい分だけを読んでいる途中なら、それが済んでから全件を読む。 @type {Map<string, { full: boolean, rows: Promise<any[] | null> }>} */
+const inPageReading = new Map();
 async function getCommentsViaBackground(vid) {
   const cur = inPageCommentCache.get(vid);
   const now = Date.now();
@@ -1236,7 +1239,28 @@ async function getCommentsViaBackground(vid) {
     inPageSkipFetchUntil.delete(vid);
     return sortedRowsOfCache(cur);
   }
+  const reading = inPageReading.get(vid);
   const full = plan === 'full';
+  if (reading && (reading.full || !full)) return reading.rows;
+  const rows = reading
+    ? reading.rows.then(() => readCommentsIntoCache(vid, inPageCommentCache.get(vid), Date.now(), true))
+    : readCommentsIntoCache(vid, cur, now, full);
+  const mine = { full, rows };
+  inPageReading.set(vid, mine);
+  void rows.finally(() => {
+    if (inPageReading.get(vid) === mine) inPageReading.delete(vid);
+  });
+  return rows;
+}
+
+/**
+ * @param {string} vid
+ * @param {ReturnType<typeof inPageCommentCache.get>} cur
+ * @param {number} now
+ * @param {boolean} full
+ * @returns {Promise<any[] | null>}
+ */
+async function readCommentsIntoCache(vid, cur, now, full) {
   try {
     const items = await fetchStreamRows(vid, full ? undefined : /** @type {NonNullable<typeof cur>} */ (cur).lastRecordedAt);
     // ★v0.1.2227: 全件の読み直しでも番号を 0 に戻さない(前の控えの続きから)。数字の数え直し(noteSupportTally)は番号だけを見るので、

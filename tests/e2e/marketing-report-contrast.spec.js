@@ -11,6 +11,9 @@ const comments = Array.from({ length: 120 }, (_, i) => ({
   capturedAt: 1700000000000 + i * 10000, vpos: i * 1000, is184: false,
 }));
 const report = aggregateMarketingReport(comments, 'lv123');
+// フォローの章(散布図・増減の表・属性)も同じ検査に通す。前に見た配信より増えた人と減った人を1人ずつ
+report.allNumericCommenters = [[101, 30], [102, 5]].map(([id, followerCount]) => ({ userId: String(id), nickname: `合成${id}`, count: 3, followerCount, followeeCount: 10, followFetchedAt: 200, firstAt: 1700000000000 }));
+report.commenterFollowPriorEntries = { 101: { followerCount: 20, followeeCount: 10, fetchedAt: 100 }, 102: { followerCount: 9, followeeCount: 10, fetchedAt: 100 } };
 // ギフトの章(送り主・タイプ・履歴の表)も同じ検査に通す
 const gifts = [0, 1, 2].map(i => ({ userId: `synthetic-${i}`, nickname: `合成${i}`, point: 100 * (i + 1), itemName: `花${i}`, capturedAt: 1700000300000 + i * 10000 }));
 const giftOpts = {
@@ -78,6 +81,7 @@ for (const width of [1280, 390]) {
           'p.mkt-atm-eb__n', 'p.mkt-atm-barnote', 'span.mkt-atm-legend__kinds', 'p.mkt-atm-hint']) {
           expect(audit.checked).toContain(selector);
         }
+        if (platform === 'niconico' && contentKind === 'live') expect(audit.checked).toContain('h4.mkt-cfa-delta__title');
         expect(audit.checked.length).toBeGreaterThan(60);
         expect(audit.weak).toEqual([]);
       });

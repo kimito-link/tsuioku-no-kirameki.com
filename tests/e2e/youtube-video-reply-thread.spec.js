@@ -9,6 +9,7 @@ import { test as base, chromium, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -39,7 +40,7 @@ const test = base.extend({
     // content script は headless では載らない(playwright.config と同じ)。CI は xvfb の仮想画面
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      headless: false,
+      ...browserWindow(),
       viewport: { width: 1280, height: 900 },
       args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     });

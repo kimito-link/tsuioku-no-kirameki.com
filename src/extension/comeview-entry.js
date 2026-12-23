@@ -33,7 +33,7 @@ import {
   KEY_USER_COMMENT_PROFILE_CACHE,
   watchSnapshotStorageKey
 } from '../lib/storageKeys.js';
-import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
+import { beginBasedVposFixFromSnapshot, correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
 import {
   KEY_VOICE_ASSIGNMENTS,
   KEY_VOICE_READ_NAME_ENABLED,
@@ -299,6 +299,16 @@ let _fullRefreshRunning = false;
 let _tailRows = [];
 /** その配信の視聴スナップショット(テールの時刻を読むときだけ vposBaseTime 基準に直す・保存は書き換えない) */
 let _watchSnapshot = null;
+/** 時刻の基準が変わったので、次の描き直しは同じ行でも作り直す(行の鍵は同じなので差分では時刻が直らない) */
+let _timeBasisChanged = false;
+/** @param {unknown} next @returns {boolean} 時刻の基準が変わったか */
+function setWatchSnapshot(next) {
+  const before = beginBasedVposFixFromSnapshot(_watchSnapshot, _liveId)?.key;
+  _watchSnapshot = next || null;
+  const changed = beginBasedVposFixFromSnapshot(_watchSnapshot, _liveId)?.key !== before;
+  if (changed) _timeBasisChanged = true;
+  return changed;
+}
 /** @param {unknown[]} rows */
 const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(/** @type {any[]} */ (rows), _watchSnapshot, _liveId);
 /** @type {Array<Record<string, unknown>>} */
@@ -2296,6 +2306,11 @@ function renderFullTimeline(timeline, forceBottom = false) {
   );
   const domKeys = rows.map((element) => element.dataset.cvKey || '');
   const items = Array.isArray(timeline) ? timeline : [];
+  if (_timeBasisChanged) {
+    _timeBasisChanged = false;
+    rebuildFullTimeline(listEl, items, forceBottom);
+    return;
+  }
   const diff = domKeys.every((k) => k) ? diffComeviewTimeline(domKeys, items) : null;
 
   // ★何も変わっていない = 触らない(ここが効くとちらつきが消える)。
@@ -2578,7 +2593,7 @@ async function performFullRefresh(forceBottom) {
 
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
-  _watchSnapshot = bag[snapKey] || null;
+  setWatchSnapshot(bag[snapKey]);
   _tailRows = fixTailTimes(Array.isArray(bag[tKey]) ? bag[tKey] : []);
   _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
@@ -2975,7 +2990,8 @@ function wireStorageChanges() {
     const giftKey = _liveId ? `nls_gift_events_${_liveId}` : '';
     const pinKey = _liveId ? comeviewPinStorageKey(_liveId) : '';
     const snapKey = _liveId ? watchSnapshotStorageKey(_liveId) : '';
-    if (snapKey && changes[snapKey]) _watchSnapshot = changes[snapKey].newValue || null;
+    // 時刻の基準が後から届いた: 描き終えた行も直す(新着だけ直すと、前の行と10分ずれて並ぶ)
+    if (snapKey && changes[snapKey] && setWatchSnapshot(changes[snapKey].newValue)) void requestFullRefresh();
     // 配信切替に追従(?lv= 明示窓は固定)。watch タブが別配信へ移ったら自動で新配信を読む。
     if (!_explicitLiveId && changes[KEY_LAST_WATCH_URL]) {
       const next = comeviewLiveIdFromUrl(changes[KEY_LAST_WATCH_URL].newValue);

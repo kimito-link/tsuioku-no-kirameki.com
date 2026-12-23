@@ -550,7 +550,8 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
     itemChart,
     totalThrows: allRows.length,
     totalPoints: allRows.reduce((sum, r) => sum + r.points, 0),
-    uniqueSenders: senderAggregates.length,
+    // 一覧は多い順に MARKETING_GIFT_LEDGER_MAX_SENDERS 名まで。人数は全員を数える
+    uniqueSenders: new Set(allRows.map(giftLedgerSenderKey)).size,
     truncated,
     sourceNotes
   };

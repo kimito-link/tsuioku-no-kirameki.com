@@ -77,14 +77,22 @@ it('配布先省略は停止する', async () => {
   await expect(updateOnce({})).rejects.toThrow('--dest');
 });
 
-it('ビルド中にmasterが進んだら旧版のまま停止する', async () => {
-  const f = fixture(); let lookups = 0;
+it('ビルド中にmasterが進んでも、組み上がった版を配る', async () => {
+  const f = fixture(); let advanced = '';
   const execute = (command, args, cwd, capture = false) => {
-    if (args[0] === 'ls-remote' && ++lookups > 1) return `${'f'.repeat(40)}\trefs/heads/master`;
-    return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
+    const out = execFileSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
+    if (args[0].endsWith?.('build.mjs')) {
+      const git = (...a) => execFileSync('git', a, { cwd: f.repository, encoding: 'utf8', env: isolatedGitEnvironment() }).trim();
+      git('-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '--allow-empty', '-m', 'next');
+      git('push', 'origin', 'HEAD:refs/heads/master');
+      advanced = git('rev-parse', 'HEAD');
+    }
+    return out;
   };
-  await expect(updateOnce({ ...f, execute })).rejects.toThrow('masterが進み');
-  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
+  const result = await updateOnce({ ...f, execute });
+  expect(advanced).toMatch(/^[a-f0-9]{40}$/);
+  expect(result.revision).not.toBe(advanced);
+  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).not.toBe('0.1.2262');
 }, 60000);
 
 it('ビルド中にブラウザが起動したら旧版のまま保留する', async () => {
