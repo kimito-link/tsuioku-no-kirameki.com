@@ -100,7 +100,7 @@ import {
 import {
   createCommentSubmitProfiler,
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
-import { commentPostErrorWarrantsFrameDiscovery } from '../lib/commentPostRetriable.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
 import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
@@ -17364,6 +17364,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
             return { ok: true, error: '', frameAttempts: frameAttemptCount };
           }
           if (res?.error) lastDetail = String(res.error);
+          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, frameAttempts: frameAttemptCount };
           if (lastDetail && !commentPostErrorWarrantsFrameDiscovery(lastDetail)) {
             break;
           }
@@ -17388,6 +17389,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
             return { ok: true, error: '', frameAttempts: frameAttemptCount };
           }
           if (res?.error) lastDetail = String(res.error);
+          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, frameAttempts: frameAttemptCount };
           if (lastDetail && !commentPostErrorWarrantsFrameDiscovery(lastDetail)) {
             break;
           }

@@ -75,6 +75,7 @@ describe('ytMergedIsolation の決まり', () => {
     // 会場ができた知らせは横の欄へ届く(ページを再読み込みしても、横の欄が開いていると分かる)
     expect(ytMergedOutgoingMessage({ type: 'NLS_PANEL_PRESENCE_HELLO' })).toEqual({ type: 'NLS_PANEL_PRESENCE_HELLO' });
     // ニコ生版の記録・取得はさせない(疑似の配信番号で本体の記録を汚す)
+    expect(ytMergedOutgoingMessage({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] })).toEqual({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] });
     expect(ytMergedOutgoingMessage({ type: 'NLS_CDB_APPEND' })).toBe(null);
     expect(ytMergedOutgoingMessage({ type: 'NLS_KOKEN_CONTRIB_FETCH' })).toBe(null);
     expect(ytMergedOutgoingMessage({ type: 'NLS_OPEN_SIDE_PANEL' })).toBe(null);
