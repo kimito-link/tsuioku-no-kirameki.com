@@ -577,10 +577,10 @@ graph LR
 - `sound/`（1 件） — 音声素材(src 側)  〔音声〕
 
 ## `tests/` — E2E / contract テスト(layer 依存・描画 spec 等)  〔テスト〕
-<sub>ファイル 176 件</sub>
+<sub>ファイル 177 件</sub>
 
 - `contract/`（12 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
-- `e2e/`（158 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
+- `e2e/`（159 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
 - `helpers/`（5 件） — テスト共有ヘルパ(配線テストのソース走査等)  〔テスト / 共有〕
 - `setup/`（1 件） — ⚠️ 未記入（ROLES に追記）
 
