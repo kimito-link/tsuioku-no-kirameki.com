@@ -347,10 +347,11 @@ export function analyzeSupportArrivals(input) {
     }
     contexts.reverse();
     const prev = counts.get(ev.spec.id) || { id: ev.spec.id, label: ev.spec.label, count: 0 };
-    prev.count += unitsOf(ev.row);
+    const units = unitsOf(ev.row);
+    prev.count += units;
     counts.set(ev.spec.id, prev);
     const bucket = Math.floor(ev.at / SUPPORT_ARRIVAL_BUCKET_MS) * SUPPORT_ARRIVAL_BUCKET_MS;
-    buckets.set(bucket, (buckets.get(bucket) || 0) + 1);
+    buckets.set(bucket, (buckets.get(bucket) || 0) + units);
     const item = clip(String(/** @type {{ ytGiftName?: unknown }} */ (ev.row).ytGiftName || ''));
     const who = String(/** @type {{ nickname?: unknown, name?: unknown }} */ (ev.row).nickname
       || /** @type {{ name?: unknown }} */ (ev.row).name || '').trim();
@@ -371,6 +372,7 @@ export function analyzeSupportArrivals(input) {
   }
 
   const windows = [...buckets.entries()]
+    .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1] || a[0] - b[0])
     .slice(0, 3)
     .map(([startAt, count]) => ({ startAt, count }));
