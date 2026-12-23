@@ -1399,7 +1399,7 @@ describe('段B: 横断応援者ランキング(buildMarketingDashboardHtml統合
     expect(withoutPast).not.toContain('横断応援者ランキングβ');
   });
 
-  it('匿名userIdは「匿名」として表示される(集約キーには使うが表示名として漏らさない)', () => {
+  it('匿名(184)の userId は番組ごとの ID なので横断ランキングに入れず、内部 ID も漏らさない', () => {
     const base = Date.now() - 600_000;
     const comments = [
       { id: 'c1', liveId: 'lv123', commentNo: '1', text: 'hi', userId: '100', nickname: 'A', capturedAt: base, vpos: 0, is184: false, selfPosted: false }
@@ -1407,11 +1407,12 @@ describe('段B: 横断応援者ランキング(buildMarketingDashboardHtml統合
     const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'lv123'), {
       commentsForAnalytics: comments,
       pastBroadcasts: [
-        { liveId: 'lv121', comments: [{ userId: 'a:anonhash', nickname: '' }] }
+        { liveId: 'lv121', comments: [{ userId: 'a:anonhash', nickname: '' }, { userId: '100', nickname: 'A' }] }
       ]
     });
     const section = html.match(/<section class="mkt-section mkt-section--cross-supporter-ranking"[\s\S]*?<\/section>/)?.[0] || '';
-    expect(section).toContain('>匿名<');
+    expect(section).toContain('>A<');
+    expect(section).not.toContain('>匿名<');
     expect(section).not.toContain('anonhash');
   });
 });
