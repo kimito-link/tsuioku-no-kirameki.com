@@ -11,7 +11,7 @@ import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { isEventRecordKind } from './commentRecordBreakdown.js';
-import { indexPastUsers } from './commenterHistoricalAnalytics.js';
+import { indexPastUsers, isBroadcastScopedPersonRow } from './commenterHistoricalAnalytics.js';
 import { judgeNewVsRepeatBasis } from './newVsRepeatBasis.js';
 import {
   estimateViewerSpendFromComments,
@@ -378,7 +378,7 @@ export function findMissedRegulars(input) {
     for (const c of Array.isArray(b?.comments) ? b.comments : []) {
       if (c?.isCreator === true) continue;
       const uid = uidOf(c);
-      if (!uid || (bUid && uid === bUid)) continue;
+      if (!uid || (bUid && uid === bUid) || isBroadcastScopedPersonRow(c)) continue;
       let row = byUid.get(uid);
       if (!row) {
         row = { uid, name: '', login: '', avatarUrl: '', lids: new Set(), pastComments: 0, lastSeenMs: 0 };
@@ -631,8 +631,9 @@ export function buildOperatorReportModel(input) {
   const people = new Map();
   let incomparable = 0;
   for (const c of comments) {
-    const comparable = !!uidOf(c);
-    const uid = comparable ? uidOf(c) : `__row:${String(c?.id || c?.commentNo || nameOf(c) || Math.random())}`;
+    // 匿名(184)などの配信の中だけの ID は、この配信の中では同じ人にまとめるが、過去とは突き合わせない。
+    const comparable = !!uidOf(c) && !isBroadcastScopedPersonRow(c);
+    const uid = uidOf(c) || `__row:${String(c?.id || c?.commentNo || nameOf(c) || Math.random())}`;
     if (!comparable) incomparable += 1;
     let row = people.get(uid);
     if (!row) {

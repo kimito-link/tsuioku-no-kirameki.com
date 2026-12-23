@@ -10,6 +10,7 @@ import {
   operatorDisplayName,
   liveIconUrlForComment,
   isInternalMarketingId,
+  findMissedRegulars,
 } from './marketingOperatorReport.js';
 import { renderOperatorReportHtml, wrapLegacyAnalysisAppendix } from './marketingOperatorReportHtml.js';
 
@@ -120,6 +121,48 @@ describe('buildOperatorReportModel', () => {
     expect(html).toMatch(/誰が来てくれたか/);
     expect(html).toMatch(/以前の配信でも書いてくれた人/);
     expect(html).not.toMatch(/新しい人 1/);
+  });
+
+  it('匿名(184)の人は「この配信が初めて」と書かず、照合できない人に数え、名前は「匿名」と出す', () => {
+    const anon = 'a:AbCdEfGhIjKlMnOp';
+    const model = buildOperatorReportModel({
+      liveId: 'lv999',
+      platformId: 'niconico',
+      comments: [
+        comment({ userId: '12345', nickname: '灯台', text: 'また来た', capturedAt: T0 }),
+        comment({ userId: anon, nickname: '', is184: true, text: 'こんばんは', capturedAt: T0 + 1000 }),
+        comment({ userId: anon, nickname: '', is184: true, text: 'たのしい', capturedAt: T0 + 2000 }),
+      ],
+      pastBroadcasts: [{ liveId: 'lv100', comments: [{ userId: '12345', nickname: '灯台', text: '前の回' }] }],
+    });
+    expect(model.returningCount).toBe(1);
+    expect(model.unmatchedCount).toBe(0);
+    const who = model.sections.find((s) => s.key === 'who');
+    expect(who?.data?.incomparableCount).toBe(1);
+    const thanks = model.sections.find((s) => s.key === 'thanks');
+    expect((thanks?.data?.items || []).filter((x) => x.kind === 'first')).toEqual([]);
+    const top = model.sections.find((s) => s.key === 'top');
+    // 184 の人もこの配信の中では1人(2件)にまとまる
+    const anonTop = (top?.data?.people || top?.data?.rows || []).find((p) => p.uid === anon);
+    expect(anonTop?.commentCount).toBe(2);
+    expect(operatorDisplayName(anonTop, { platformId: 'niconico' })).toBe('匿名');
+    const html = renderOperatorReportHtml(model);
+    expect(html).not.toContain('この配信が初めて');
+    expect(html).not.toContain('名前未取得');
+    expect(html).toContain('匿名などにより過去との照合ができませんでした');
+  });
+
+  it('184 の ID は過去の配信に何度出ても「いつも来てくれる人」に入れない', () => {
+    const anon = 'a:AbCdEfGhIjKlMnOp';
+    const past = ['lv101', 'lv102', 'lv103'].map((liveId) => ({
+      liveId,
+      comments: [
+        { userId: anon, nickname: '', is184: true, text: 'わこつ', capturedAt: T0 },
+        { userId: '12345', nickname: '灯台', text: 'わこつ', capturedAt: T0 },
+      ],
+    }));
+    const r = findMissedRegulars({ pastBroadcasts: past, currentLiveId: 'lv999', currentComments: [] });
+    expect(r.rows.map((x) => x.uid)).toEqual(['12345']);
   });
 
   it('YouTube 動画ではおへんじできるコメントを出し、ハートか投稿者返信があるものは外す', () => {

@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "c0288b8fda23183c320b52b631d8da9112bb4c30",
+  "base": "618a3d0e8b64d651202772444643cadd9f393a15",
+  "at": "2026-12-23T18:50:02+00:00",
+  "fixedBy": "claude",
+  "what": "匿名(184)の人を過去の配信と突き合わせず、運営者レポートで「この配信が初めて」「名前未取得」と出さない",
+  "why": "184 の ID は番組ごとに変わるのに、配信をまたいだ人の鍵がツイキャス匿名しか外しておらず、184 の人が初めての人・照合できる人に数えられていたため",
+  "focus": "isStoredComment184 を配信またぎの鍵の除外に使ってよいか(YouTube・Twitch 等の ID を誤って外さないか)、comparable と people の鍵を分けたことで 184 の人が1人にまとまったままか",
+  "files": [
+    ".pending-changelog/anon-184-not-first-timer.md",
+    "src/lib/commenterHistoricalAnalytics.js",
+    "src/lib/commenterHistoricalAnalytics.test.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReport.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

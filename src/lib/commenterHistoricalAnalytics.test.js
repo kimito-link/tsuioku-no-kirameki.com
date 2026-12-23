@@ -240,16 +240,17 @@ describe('buildCommenterAttendanceMatrix', () => {
     expect(r.broadcasts).toEqual([]);
   });
 
-  it('数値 ID 以外も対象（"a:..." も含む）', () => {
+  it('数値 ID 以外(チャンネル ID)も対象。184(a:...)は番組ごとの ID なので配信をまたいで並べない', () => {
+    const ch = 'UC1111111111111111111111';
     const r = buildCommenterAttendanceMatrix({
       broadcasts: [
-        bcast('lv1', [{ userId: 'a:abc', count: 3 }]),
-        bcast('lv2', [{ userId: 'a:abc', count: 2 }])
+        bcast('lv1', [{ userId: 'a:abc', count: 3 }, { userId: ch, count: 1 }]),
+        bcast('lv2', [{ userId: 'a:abc', count: 2 }, { userId: ch, count: 1 }])
       ],
       topN: 5
     });
     expect(r.users.length).toBe(1);
-    expect(r.users[0].userId).toBe('a:abc');
+    expect(r.users[0].userId).toBe(ch);
   });
 
   it('0.1.34: 各 user に nickname も返る（複数候補なら最も詳しいもの）', () => {
@@ -293,6 +294,32 @@ describe('ツイキャス匿名の仮IDは配信をまたいだ新規/常連に�
       ]
     });
     expect(r.totalCurrent).toBe(1);
+    expect(r.repeatCount).toBe(1);
+  });
+});
+
+describe('ニコ生の匿名(184)の ID は番組ごとに変わるので、配信をまたいだ新規/常連に入れない', () => {
+  it('184 の人は「新しい人」にも「また来た人」にも数えず、数値 ID の人だけを突き合わせる', () => {
+    const r = classifyCommentersAgainstHistory({
+      currentLiveId: 'lv200',
+      currentComments: [
+        { userId: 'a:AbCdEfGhIjKlMnOp', nickname: '', is184: true },
+        { userId: 'sIEHqCaHKR_Pe1v1ZU61TnVABv8', nickname: '', is184: false },
+        { userId: '12345', nickname: '灯台', is184: false }
+      ],
+      pastBroadcasts: [bcast('lv100', [{ userId: '12345', nickname: '灯台', count: 2 }])]
+    });
+    expect(r.totalCurrent).toBe(1);
+    expect(r.repeatCount).toBe(1);
+    expect(r.newCount).toBe(0);
+  });
+
+  it('数値 ID に旧い is184 の印が残っていても、その人は突き合わせる(保存行の正本 isStoredComment184 と同じ)', () => {
+    const r = classifyCommentersAgainstHistory({
+      currentLiveId: 'lv200',
+      currentComments: [{ userId: '12345', nickname: '灯台', is184: true }],
+      pastBroadcasts: [{ liveId: 'lv100', comments: [{ userId: '12345', nickname: '灯台', is184: true }] }]
+    });
     expect(r.repeatCount).toBe(1);
   });
 });
