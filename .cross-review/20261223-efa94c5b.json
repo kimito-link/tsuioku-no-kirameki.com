@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "efa94c5bb44c65009a2a59ea86a3a9a7ca124b81",
+  "base": "caa9b22ba7b2550738b7f2f4fb2571b3507576b0",
+  "at": "2026-12-23T15:23:55+00:00",
+  "fixedBy": "claude",
+  "what": "isPaidRowMessageOnGiftCard の入口をスーパーチャットだけから、ytKind があり text でない応援の行(isSupportEventRow と同じ範囲)に広げた。メンバー加入・メンバー歴・メンバーシップギフト・サブスク/再サブ/ギフトサブ・スーパーステッカーをコメビュの一覧から外し、ギフトのカードの一言だけにする(src/lib/youtube/ytGiftOnlyRow.js)",
+  "why": "コメビュでこれらの文がコメントの行とカードの一言の2か所に出て、読み上げも2回読んでいた(#1877 の報告に残った問題)",
+  "focus": "カードが無いのに行を外す場合が無いか(isSupportEventRow とカードの作り方)、ニコ生の行・ふつうのコメント・レイド等を外していないか、メンバー歴の本人の一言がカードに残るか、保存した行を書き換えないか",
+  "files": [
+    ".pending-changelog/membership-once-comeview.md",
+    "src/lib/youtube/ytGiftOnlyRow.js",
+    "src/lib/youtube/ytMembershipOnceComeview.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
