@@ -137,7 +137,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 112</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 113</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -151,6 +151,7 @@
 - `scripts/lp-shots-demo.mjs` — LP「できること」の実物画面(応援ランキング・場の空気・記録の数)を、WEB 版のデモ(/live-view?v=demo)から撮る。
 - `scripts/measure-panel-load.mjs` — 横の欄(ニコ生 sidepanel.html / 他サービス yt-sidepanel.html / popup.html)を、大きな記録+流れ続けるコメントの中で開き、
 - `scripts/migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
+- `scripts/monkey-all-pages.mjs` — 拡張の全画面 × 全サービスを、意地悪な記録(長い名前・絵文字・HTML・空・巨大な本文)を入れてでたらめに操作し、壊れないかを見る計器(2026-12-23)。
 - `scripts/record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
 - `scripts/record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
 - `src/extension/chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
@@ -1476,7 +1477,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 515</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 516</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1733,6 +1734,7 @@
 - `src/lib/intlReuse.js` — 重い Intl の道具（日時の整形・分かち書き）と拡張内 URL を、同じ設定なら1つだけ作って使い回す。
 - `src/lib/isInsideRecommendedLiveSection.js` — v0.1.200: ニコ生 watch ページの「おすすめ生放送」セクション内 DOM を識別する純関数。
 - `src/lib/jaCompoundCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/knownRowTotals.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/kouhaku/board.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/kouhaku/calc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/kouhaku/constants.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2000,7 +2002,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (6版)
+### 💾 記録件数 (7版)
+- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
@@ -2021,6 +2024,7 @@
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 
 ### 🏟 会場・席 (12版)
+- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
@@ -2032,7 +2036,6 @@
 - `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
-- `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
 
 ### 🎈 吹き出し (5版)
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
@@ -2041,7 +2044,8 @@
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
 - `v0.1.2553` 2026-12-22 — チャンネル放送のレポートに先週の数を混ぜません
 
-### 🎁 ギフト (10版)
+### 🎁 ギフト (11版)
+- `v0.1.2564` 2026-12-23 — コメントが多い配信でも記録が遅れにくくなりました
 - `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2562` 2026-12-23 — チャンネル番組のギフト人数に先週の人を入れません
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません

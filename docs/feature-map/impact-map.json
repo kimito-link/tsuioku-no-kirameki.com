@@ -10442,6 +10442,16 @@
       ]
     },
     {
+      "file": "src/lib/knownRowTotals.js",
+      "featureCount": 1,
+      "features": [
+        "offscreen"
+      ],
+      "labels": [
+        "コメント IDB 書き手"
+      ]
+    },
+    {
       "file": "src/lib/kpiValueSplit.js",
       "featureCount": 1,
       "features": [
