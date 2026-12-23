@@ -75,7 +75,7 @@ import {
 } from '../lib/venueHoverCard.js';
 import { escapeHtml } from '../lib/htmlText.js';
 import { createVenueLiveCommentHandler } from '../lib/venueLiveCommentRoute.js';
-import { buildVenueHeadlessVoiceItem } from '../lib/venueHeadlessVoiceItem.js';
+import { buildVenueHeadlessVoiceItem, pickVenueHeadlessVoiceSpeeches } from '../lib/venueHeadlessVoiceItem.js';
 import {
   createVenueCrowdMotion, createVenueHiddenSpeechBuffer, createVenuePaintSchedule, growVenueSeatNodes, isVenuePageHidden,
   resolveVenueSpeechPaintSkip, shouldAnimateVenueCrowd, shouldSyncVenueSeatCommit,
@@ -6814,8 +6814,7 @@ export function mountVenueBarButton(options = {}) {
       }
       const liveId = liveIdFromPathname();
       const receivedAt = Date.now();
-      for (const speech of result.speeches) {
-        if (typeof speech.voiceText === 'string' && !speech.voiceText.trim()) continue;
+      for (const speech of pickVenueHeadlessVoiceSpeeches(result.speeches, { primeBurst })) { // 開く前のまとめ届きは読まない
         const voiceIt = () => voicePlayer.enqueue([buildVenueHeadlessVoiceItem(speech, {
           receivedAt, liveId, broadcasterUid: _lastBroadcasterUid
         })]);
