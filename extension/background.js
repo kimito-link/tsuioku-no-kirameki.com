@@ -728,6 +728,41 @@ async function ensureAutoBackupAlarm() {
   }
 }
 
+/**
+ * 自動バックアップ用に、IDB の行と chrome.storage の行を1本にする。
+ * 同じコメント(buildDedupeKeyLocal が同じ)は chrome.storage の行を IDB の位置に置く(IDB の行は項目を絞って保存している)。
+ * IDB に無い chrome.storage の行は、その後ろへ元の順のまま足す。
+ * @param {string} liveId
+ * @param {unknown[]} dbRows
+ * @param {unknown[]} localRows
+ */
+function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
+  const db = Array.isArray(dbRows) ? dbRows : [];
+  const local = Array.isArray(localRows) ? localRows : [];
+  if (!db.length) return local;
+  const localByKey = new Map();
+  for (const r of local) {
+    if (!r || typeof r !== 'object') continue;
+    const k = buildDedupeKeyLocal(liveId, r);
+    if (!localByKey.has(k)) localByKey.set(k, r);
+  }
+  const dbKeys = new Set();
+  const out = [];
+  for (const r of db) {
+    if (!r || typeof r !== 'object') continue;
+    const k = buildDedupeKeyLocal(liveId, r);
+    if (dbKeys.has(k)) continue;
+    dbKeys.add(k);
+    out.push(localByKey.has(k) ? localByKey.get(k) : r);
+  }
+  for (const r of local) {
+    if (!r || typeof r !== 'object') continue;
+    if (dbKeys.has(buildDedupeKeyLocal(liveId, r))) continue;
+    out.push(r);
+  }
+  return out;
+}
+
 async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return null;
@@ -737,7 +772,7 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   }
 
   // v0.1.509: 全チャンク＋テールを連結して backup（チャンク移行後も取りこぼさない）。
-  // v0.1.514: IDB 移行済みの live は IDB を正本として読む（chrome.storage は空/旧のため）。
+  // v0.1.514: IDB 移行済みの live は IDB も読む（移行後〜2026-06-01 の行は IDB にしか無い）。
   let comments = [];
   let migratedToDb = false;
   try {
@@ -746,15 +781,19 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   } catch {
     migratedToDb = false;
   }
+  // 記録の書き先は 2026-06-01 から常に chrome.storage(content の FORCE_DISABLE_COMMENT_IDB_PATH)。
+  //   移行済みの印は昔 IDB を使った配信に残るので、印があっても chrome.storage を必ず読み、IDB の行と重ねる。
+  //   IDB が読めないときは今まで通り投げる(この周期は控えを作らない=読めない分を「無い」として控えにしない)。
+  comments = await readAllCommentsForLiveLocal(lid);
   if (migratedToDb && isIndexedDbAvailable()) {
     const db = await openCommentDb();
+    let fromDb = [];
     try {
-      comments = await readAllCommentsForLiveDb(db, lid);
+      fromDb = await readAllCommentsForLiveDb(db, lid);
     } finally {
       db.close();
     }
-  } else {
-    comments = await readAllCommentsForLiveLocal(lid);
+    comments = mergeCommentDbRowsWithLocalForBackup(lid, fromDb, comments);
   }
   if (!comments.length) return null;
 
