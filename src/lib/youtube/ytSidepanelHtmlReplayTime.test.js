@@ -75,6 +75,15 @@ describe('横の欄の「💾 HTML」: アーカイブのリプレイの行を�
     expect(ytExportRowsAtPostedTime(nico)).toBe(nico);
   });
 
+  it('投稿の時刻をサービスが付けた行(Twitch など)は、保存が遅れても投稿の時刻で出て、その順に並ぶ', () => {
+    const rec = (/** @type {string} */ id, /** @type {number} */ postedAtMs, /** @type {number} */ recordedAt) =>
+      ytRecordToNicoEntry({ id, channelId: 'tw:1', name: 'X', text: id, postedAtMs, recordedAt }, 0, LV, 'tw:1', 0);
+    const rows = [rec('b', S + 60_000, S + 600_000), rec('a', S, S + 600_001)];
+    const out = ytExportRowsAtPostedTime(rows);
+    expect(out.map((r) => [r.text, r.capturedAt])).toEqual([['a', S], ['b', S + 60_000]]);
+    expect(rows[0].capturedAt).toBe(S + 600_000);
+  });
+
   it('渡した行は書き換えない', () => {
     const entries = sidepanelEntries(S);
     ytExportRowsAtPostedTime(entries);
