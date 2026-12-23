@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2575',
+    date: '2026-12-23',
+    summary: '横の欄の一覧にも今の記録と正しい件数が出るように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '昔の保存のしかたを使っていた配信をもう一度記録したとき、横の欄のコメントの一覧に今のコメントがそろって出て、件数も重なりを除いた数になりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2574',
     date: '2026-12-23',
     summary: '昔の記録と重ねても応援者の名前と顔が消えない',
