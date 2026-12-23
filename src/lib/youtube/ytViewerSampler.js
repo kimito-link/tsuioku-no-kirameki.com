@@ -91,7 +91,8 @@ export function createYtViewerSampler({ merged }) {
         const recent = await listBroadcastSessionSummaryForLive(db, computePseudoLvForVideoId(videoId), 5).catch(() => /** @type {any[]} */ ([]));
         const base = recent.find((r) => r && /** @type {any} */ (r).source !== 'yt-background') || recent[0] || null;
         await appendBroadcastSessionSummarySample(db, ytViewerSampleRow(videoId, /** @type {number} */ (viewers), now, summary, base));
-        last.set(videoId, { at: now, high: Math.max(high, /** @type {number} */ (viewers)) });
+        const latest = last.get(videoId) || { at: now, high }; // 書き込みを待つ間に次の控えが進んでいれば、そちらを戻さない
+        last.set(videoId, { at: latest.at, high: Math.max(latest.high, /** @type {number} */ (viewers)) });
         return true;
       } catch {
         return false; // 次の1分で試し直す(記録の本体は止めない)

@@ -71,6 +71,21 @@ describe('来場のお知らせはコメントにもコメントした人にも�
     expect((await out(async () => [])).html).toContain('7,032');
     expect((await out(async () => rows)).html).not.toContain('7,032');
   });
+
+  it('一部しか読めなかった配信は、控えた視聴者のコメント数より減らさない。全部読めたら数え直した値', async () => {
+    const out = (/** @type {number} */ commentStorageCount) => buildMediaKitDocument({
+      nowMs: NOW,
+      openDb: async () => /** @type {any} */ ({ close() {} }),
+      listLiveIds: async () => [LV],
+      listSummaryForLive: async () => /** @type {any} */ ([sample({ commentStorageCount, viewerCommentCount: 6543 })]),
+      storageGet: async () => ({}),
+      readAllCommentsForLive: async () => rows,
+      withTimeout: async (p) => p,
+      resolveProfileMap: async () => ({})
+    });
+    expect((await out(7032)).html).toContain('6,543');
+    expect((await out(rows.length)).html).not.toContain('6,543');
+  });
 });
 
 describe('記録に残す来場は、開いた時の値のまま止まらない', () => {

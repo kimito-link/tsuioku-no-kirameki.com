@@ -40,6 +40,20 @@ describe('ytViewerSampler', () => {
     vi.setSystemTime(1e6 + 45_000);
     expect(await sampler.maybeSample('abcdefghijk', 9361)).toBe(false);
   });
+  it('遅い書き込みが後から終わっても、その間に進んだ控えを戻さない', async () => {
+    vi.useFakeTimers({ now: 1e6 });
+    const sampler = createYtViewerSampler({ merged: true });
+    /** @type {() => void} */
+    let finish = () => {};
+    vi.mocked(appendBroadcastSessionSummarySample).mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(undefined); }));
+    const slow = sampler.maybeSample('abcdefghijk', 9000);
+    vi.setSystemTime(1e6 + 15_000);
+    expect(await sampler.maybeSample('abcdefghijk', 9361)).toBe(true);
+    finish();
+    await slow;
+    vi.setSystemTime(1e6 + 30_000);
+    expect(await sampler.maybeSample('abcdefghijk', 9200)).toBe(false);
+  });
   it('行は画面と同じ疑似 lv・同接は画面と同じ欄', () => {
     const row = ytViewerSampleRow('abcdefghijk', 20933.4, 5000, { itemCount: 12, title: '配信' });
     expect(row.liveId).toBe(computePseudoLvForVideoId('abcdefghijk'));

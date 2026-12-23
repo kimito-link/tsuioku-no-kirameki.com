@@ -49,7 +49,7 @@
           "file": "src/extension/venueBar.js",
           "line": 6558,
           "reason": "newSeqs.filter で途中の未取得チャンクを飛ばして後続 seq を先に集約済み(aggregatedChunkSeqs)にするため、(1) 前の未取得チャンクに userId 無しの画面行・後続チャンクに ndgrUpgrade 行がある場合に countableRowsOfPart が後続の ndgrUpgrade 行を永久に捨てる、(2) aggregatedThroughNo が後続の最大番号へ飛んで未取得チャンク範囲の直近行が attachOverMirror で足されなくなる、(3) 後から取り直した古いチャンクが mergeUserLaneAggregates の incoming になり recentTexts の昇順前提(src/lib/venueIncrementalAggregate.js:97)が崩れる。先頭から連続して読めた seq だけを処理し、readSeqs.length === 0 での timeshift.update(readState: 'missing') 呼び出しも避けるべき",
-          "handled": "直した: 先頭から続けて読めた分だけ数える(leadingReadableChunkSeqs)。2回続けて読めないチャンクは失われたものとして飛ばす。1つも読めなかった回は、既に数えた分があれば timeshift を更新しない"
+          "handled": "直した: 読めなかった分を後で取り直す作りをやめた。チャンクと索引は1回の storage.set で一緒に保存されるので、索引にあって読めないチャンクは後からも読めない。全部を同じ回に数え済みにし、順番も控えの番号も崩れない(20261223-111ab034.json も参照)"
         },
         {
           "severity": "中",

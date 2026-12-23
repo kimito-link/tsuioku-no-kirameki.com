@@ -157,7 +157,11 @@ export async function buildMediaKitDocument(deps) {
   const viewerCommentCountByLive = {};
   for (const [lid, rows] of Object.entries(commentRowsByLive)) {
     if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
-    viewerCommentCountByLive[lid] = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
+    const counted = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
+    // 読めた行が控えた保存件数より少なければ、時間切れで一部しか読めていないことがある。控えた件数より減らさない
+    const sampled = /** @type {import('./mediaKitStats.js').MediaKitSummaryRow[]} */ (summaryRows).filter((r) => String(r?.liveId || '').trim().toLowerCase() === lid);
+    const maxOf = (/** @type {'commentStorageCount'|'viewerCommentCount'} */ key) => sampled.reduce((/** @type {number} */ max, r) => Math.max(max, Number(r?.[key]) || 0), 0);
+    viewerCommentCountByLive[lid] = rows.length < maxOf('commentStorageCount') ? Math.max(counted, maxOf('viewerCommentCount')) : counted;
   }
 
   const stats = buildMediaKitStats({

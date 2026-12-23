@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  leadingReadableChunkSeqs,
   mergeUserLaneAggregates,
   selectNewChunkSeqs
 } from './venueIncrementalAggregate.js';
@@ -10,20 +9,6 @@ import {
  * 「新規チャンクの差分だけ集計してマージ」へ。会議(6体ほぼ全会一致)が最大ボトルネックと特定。
  * チャンクは append-only(commentChunkStore)なので、未処理 seq だけ読めば O(新規分)。
  */
-
-describe('leadingReadableChunkSeqs (読めないチャンクの手前で止める)', () => {
-  const readable = (/** @type {number[]} */ ...ok) => (/** @type {number} */ seq) => ok.includes(seq);
-  it('全部読めれば全部数える', () => {
-    expect(leadingReadableChunkSeqs([3, 4], readable(3, 4), -1)).toEqual({ seqs: [3, 4], lost: [], missing: -1 });
-  });
-  it('途中が読めなければ、その後ろは読めても次に回す', () => {
-    expect(leadingReadableChunkSeqs([3, 4, 5], readable(3, 5), -1)).toEqual({ seqs: [3], lost: [], missing: 4 });
-  });
-  it('次に読めれば続きから数え、2回続けて読めないチャンクは飛ばす', () => {
-    expect(leadingReadableChunkSeqs([4, 5], readable(4, 5), 4)).toEqual({ seqs: [4, 5], lost: [], missing: -1 });
-    expect(leadingReadableChunkSeqs([4, 5], readable(5), 4)).toEqual({ seqs: [5], lost: [4], missing: -1 });
-  });
-});
 
 describe('selectNewChunkSeqs (未処理の新規 seq だけ選ぶ)', () => {
   it('初回(processed 空)は全 seq を返す', () => {
