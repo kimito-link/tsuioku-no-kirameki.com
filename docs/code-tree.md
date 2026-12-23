@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1752 件
+## ⚠️ 役割コメントが無いソース 19 / 1755 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -44,7 +44,6 @@
 - `src/lib/liveLaneBuckets.js`
 - `src/lib/marketingAggregate.js`
 - `src/lib/mediaKitExport.js`
-- `src/lib/profileCacheChainWriter.js`
 - `src/lib/reportPreviewPublish.js`
 - `src/lib/venueStoryDiagMirrorPanel.js`
 - `src/server/kouhakuSeed.js`
@@ -61,7 +60,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (38)
+- 📁 **.cross-review/** (39)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -95,6 +94,7 @@
   - `20261223-ff934a8e.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
+  - `20261224-1996adf9.json`
   - `20261224-24cfe9d3.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
@@ -1375,7 +1375,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3730)
+- 📁 **src/** (3734)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1412,7 +1412,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (266)
+  - 📁 **extension/** (267)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1570,6 +1570,7 @@
     - `popupBackfillCompleteState.wiring.test.js`
     - `popupEscIme.wiring.test.js`
     - `popupUserLaneAvatarObservedFlow.test.js`
+    - `profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
     - `recordedCountTruth.wiring.test.js`
     - `recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
     - `recordingConsentGate.js` — 記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、書く前に同意を確かめる(lib/recordingConsent.js)。
@@ -1864,7 +1865,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3258)
+  - 📁 **lib/** (3261)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3965,6 +3966,7 @@
     - `overlayShown.test.js`
     - `ownPostedUserIdSet.js` — v0.1.773: 「自分が投稿した userId」の集合を1パスで作る純関数。
     - `ownPostedUserIdSet.test.js`
+    - `ownerMessage.js` — 「書き手は裏方1人」の控えへ、画面から頼みを送る共通の送り方。
     - `p1LowSpec.wiring.test.js`
     - `pageCaptureGauge.js` — このページの取り込み計器(v0.1.2275)。
     - `pageCaptureGauge.test.js`
@@ -4164,8 +4166,10 @@
     - `probeRecommendedLiveSection.test.js`
     - `probeWatchPageDomStructure.js` — v0.1.201: ニコ生 watch ページ主要 DOM の存在を観測する純関数。
     - `probeWatchPageDomStructure.test.js`
-    - `profileCacheChainWriter.js` — ⚠️ 役割コメント無し
+    - `profileCacheChainWriter.js` — nvapi で名前・顔・フォロワー数を取った結果(maybeResolveNamedUserProfilesOnce)の書き分け。
     - `profileCacheChainWriter.test.js`
+    - `profileCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `profileCacheOwner.test.js`
     - `profileCacheWritePace.js` — 横の欄が「名前・顔の控え」(nls_user_comment_profile_v1)を書く間隔(v0.1.1976)。
     - `profileCacheWritePace.test.js`
     - `profileResolveState.js` — v0.1.720 PR-T2: プロフィール解決の状態管理（純関数）。
@@ -5196,7 +5200,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (189)
+- 📁 **tests/** (190)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5210,7 +5214,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (171)
+  - 📁 **e2e/** (172)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5321,6 +5325,7 @@
     - `popup-settings-details.spec.js`
     - `popup-window-empty-history-real.spec.js`
     - `popup-window-empty-history-whitespace.spec.js`
+    - `profile-cache-owner.spec.js`
     - `readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
     - `readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
     - `recording-consent.spec.js`
