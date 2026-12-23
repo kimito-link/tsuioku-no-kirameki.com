@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "bcd3efdf382d49e36301475fad7f6b6d512e0f5a",
+  "base": "b63e7a502717ac8696683510ea8fefa983f6faa2",
+  "at": "2026-12-23T17:31:45+00:00",
+  "fixedBy": "claude",
+  "what": "読み上げの「その配信で初めてのコメント」の覚えを、記録にもう居る人(会場の参加者・コメビュの記録の行)で埋める。e2e の混雑の応援の試験はあいさつを1件ずつ読ませる",
+  "why": "読み直し・途中から開いたあと覚えが空になり、前からいる人の次の1件を大事扱いにして混雑中も読んでいた",
+  "focus": "これから読む行の人を先に覚えてしまわないか、会場とコメビュで人の鍵が読み上げと同じか、配信を移ったときに前の配信の人を持ち越さないか",
+  "files": [
+    ".cross-review/20261223-8f8be17a.json",
+    ".pending-changelog/voice-first-speaker-after-reload.md",
+    "src/extension/comeview-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/voiceBusyPriority.js",
+    "src/lib/voiceFirstSpeakerAfterReload.test.js",
+    "src/lib/voicePlayer.js",
+    "tests/e2e/voice-all-platforms.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

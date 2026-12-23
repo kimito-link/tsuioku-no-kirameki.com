@@ -9,6 +9,7 @@
 // DOM/chrome.* 非依存の純関数(テスト対象)。
 
 import { parseGiftCommentText, parseNicoadCommentText } from './parseGiftComment.js';
+import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
 
 /** 読み上げ待ちがこの件数以上なら「混雑」。 */
 export const VOICE_BUSY_QUEUE_MIN = 2;
@@ -200,4 +201,48 @@ export function noteVoiceSpeakerInLive(state, liveId, userKey) {
   }
   state.seen.add(key);
   return true;
+}
+
+/**
+ * 記録にもう居る人を「この配信で初めて」から外す(覚えるだけ)。決まりは noteVoiceSpeakerInLive のまま。
+ *   読み上げに回した件でしか覚えていなかったので、ページを読み直す・会場やコメビュを開き直すと、
+ *   前からコメントしている人の次の1件を「初めてのコメント」とみなし、混雑中も読んでいた。
+ * @param {{ liveId: string, seen: Set<string> }} state
+ * @param {unknown} liveId
+ * @param {Iterable<unknown>|null|undefined} userKeys 記録にいる人の鍵(読み上げと同じ voiceSpeakerKeyForItem の鍵)
+ * @returns {number} 新しく覚えた人数
+ */
+export function seedVoiceSpeakersInLive(state, liveId, userKeys) {
+  let added = 0;
+  for (const key of userKeys || []) if (noteVoiceSpeakerInLive(state, liveId, key)) added += 1;
+  return added;
+}
+
+/**
+ * 記録の行(コメビュの記録の行・会場の参加者)から人の鍵を並べる。鍵は読み上げと同じ(人の ID・無ければ名前)。
+ *   人の ID も名前も無い行は入れない(読み上げでは行ごとの鍵になり、人として覚えられない)。
+ * @param {Iterable<unknown>|null|undefined} rows
+ * @param {Iterable<unknown>} [voicing] これから読み上げに回す行。同じ行・同じコメント番号の行は入れない(その行で初めてかを決める)
+ * @returns {string[]}
+ */
+export function voiceSpeakerKeysOfRows(rows, voicing = []) {
+  const skipRows = new Set(voicing);
+  const skipNos = new Set([...skipRows].map(commentNoOf).filter(Boolean));
+  /** @type {string[]} */
+  const keys = [];
+  for (const row of rows || []) {
+    if (!row || typeof row !== 'object' || skipRows.has(row)) continue;
+    const no = commentNoOf(row);
+    if (no && skipNos.has(no)) continue;
+    const r = /** @type {{ userId?: unknown, nickname?: unknown }} */ (row);
+    const userId = String(r.userId ?? '').trim();
+    const nickname = String(r.nickname ?? '').trim();
+    if (userId || nickname) keys.push(voiceSpeakerKeyForItem({ userId, nickname }));
+  }
+  return keys;
+}
+
+/** @param {unknown} row */
+function commentNoOf(row) {
+  return row && typeof row === 'object' ? String(/** @type {{ commentNo?: unknown }} */ (row).commentNo ?? '').trim() : '';
 }
