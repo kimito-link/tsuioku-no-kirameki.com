@@ -1673,7 +1673,7 @@ function writeLiveEndedFlagOnce(endedLv, now) {
   endedFlagCheckedFor = checkedFor;
   // 終わったあとで開いたページは、見た時刻ではなく番組の終了時刻を入れる
   const times = pickEndedProgramTimes(extractEmbeddedDataProps(document), programLv);
-  const beginAtMs = programBeginAtMs || times.beginAtMs;
+  const beginAtMs = times.beginAtMs || programBeginAtMs; // 番組 ID を確かめた時刻を先に使う
   const flag = buildLiveEndedFlagOnEnd({
     liveId: endedLv,
     nowMs: times.endAtMs ? Math.min(times.endAtMs, now) : now,
