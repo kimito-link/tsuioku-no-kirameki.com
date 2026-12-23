@@ -93,6 +93,10 @@ describe('faceOnErrorAttr', () => {
     expect(img.getAttribute('src')).toBe(avatarFallbackFaceForUrl(NICO));
   });
 
+  it('埋め込みの絵(data:)は読み込みに失敗しないので、何も付けない(レポートを太らせない)', () => {
+    expect(faceOnErrorAttr(noAvatarFace())).toBe('');
+  });
+
   it('顔の data URL に引用符が入っていても JS の文字列が壊れない', () => {
     const face = "data:image/svg+xml,'<svg>'";
     vi.spyOn(fallback, 'avatarFallbackFaceForUrl').mockReturnValue(face);

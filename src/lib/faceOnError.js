@@ -51,10 +51,12 @@ export function showFaceOnError(img) {
 }
 
 /**
+ * 書き出す HTML の <img> に付ける onerror。埋め込みの絵(data:)は読み込みに失敗しないので付けない(レポートが太るだけ)。
  * @param {unknown} src
  * @returns {string}
  */
 export function faceOnErrorAttr(src) {
+  if (isDataSrc(src)) return '';
   const face = faceForFailedSrc(src);
   return `onerror="this.onerror=null;this.src='${escapeAttr(jsSingleQuoted(face))}'"`;
 }

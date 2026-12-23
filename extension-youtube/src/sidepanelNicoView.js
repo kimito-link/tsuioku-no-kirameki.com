@@ -9,7 +9,6 @@
 
 import { formatNumberJa, safeHttpUrl } from '../../src/lib/htmlText.js';
 import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
-import { showFaceOnError } from '../../src/lib/faceOnError.js';
 import { escapeAttr, escapeHtml } from '../../src/lib/htmlEscape.js';
 import { isHttpOrHttpsUrl } from '../../src/lib/supportGrowthTileSrc.js';
 import { topSupportRankLineModels } from '../../src/lib/topSupportRankStripLines.js';
@@ -810,7 +809,12 @@ export function paintStoryGrowthGrid(records, total, onPick) {
     img.className = `nl-story-growth-icon${remote ? ' nl-story-growth-icon--remote' : ''}`;
     if (remote) {
       img.referrerPolicy = 'no-referrer';
-      showFaceOnError(img);
+      img.addEventListener('error', () => {
+        if (img.src !== fallback) {
+          img.src = fallback;
+          img.classList.remove('nl-story-growth-icon--remote');
+        }
+      });
     }
     img.alt = name;
     img.setAttribute('role', 'button');

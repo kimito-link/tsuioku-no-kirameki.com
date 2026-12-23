@@ -55,8 +55,8 @@ export const SINGLE_SOURCE_RULES = [
     canonical: 'src/lib/faceOnError.js',
     pattern: /onerror="(?:this\.onerror=null;)?this\.style|onerror="this\.onerror=null;this\.src=|\b(?:avatarImg|thumb|face|img|av)\.onerror\s*=|\b(?:avatarImg|thumb|face|img|av)\.addEventListener\(\s*['"]error['"]/,
     allowed: {
-      'extension-youtube/src/sidepanelNicoView.js': 'レーンの顔は URL でなく、その席の人の番号から作る',
-      'extension-youtube/src/sidepanel-entry.js': '詳細パネルはチャンネルごとの identicon に戻す別経路',
+      'extension-youtube/src/sidepanelNicoView.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
+      'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
       'extension-youtube/src/ytNicoShim.js': 'トップファンは頭文字に戻すため画像を消す。ギフト表の絵と絵文字の先読みは人の顔の差し替えではない',
       'extension-youtube/src/ytVenueVideoFallback.js': '動画のサムネ。読めなければ消す（人の顔ではない）',
       'src/extension/live-ranking-entry.js': '順位の顔は灰色アイコンかキャラの絵へ戻し、読めないサムネの行は外す',
