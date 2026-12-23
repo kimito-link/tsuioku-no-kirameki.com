@@ -15,6 +15,7 @@
 //      ニコ生版の記録を汚すので送らない(返事なし=別の拡張だったときと同じ)。会場・コメビュを開く頼みは
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
+import { INFLUENCE_CACHE_WRITE_MSG } from '../influenceCacheOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
@@ -55,6 +56,8 @@ const PASS_MESSAGE_TYPES = new Set([
   'NLS_VIDEO_WATCH_REREAD',
   // 会場 → 横の欄「このタブに会場ができた」(panelPresence.js)。通さないと、再読み込みのあと横の欄が開いていることが伝わらない
   PANEL_PRESENCE_HELLO,
+  // 影響力の人数を書くのは裏方だけ(lib/influenceCacheOwner.js)。通さないと Twitch・Kick・TikTok 等の配信ページの人数が控えに入らない
+  INFLUENCE_CACHE_WRITE_MSG,
 ]);
 /** 名前を変えて YouTube 版の裏方へ */
 export const YT_MERGED_RENAMED_MESSAGES = Object.freeze({
