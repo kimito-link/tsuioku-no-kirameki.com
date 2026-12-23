@@ -116,7 +116,7 @@ describe('視聴維持率の表はどのサービスでも表示名と identicon
       expect(html, platform).not.toContain('usericon/defaults');
       expect(html, platform).not.toContain('a:abcdefg');
       expect(html, platform).not.toContain('（tw:');
-      expect(html, platform).toMatch(/onerror="this\.onerror=null;this\.src='data:image/);
+      expect(html, platform).toContain('data-face-on-error');
       const visibleNames = [...html.matchAll(/<td>([\s\S]*?)<\/td>/g)]
         .map((m) => m[1].replace(/<[^>]+>/g, ''))
         .filter((t) => t && !/^\d+$/.test(t) && !/分|始まり|最後|途中/.test(t));

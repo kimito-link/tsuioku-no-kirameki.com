@@ -7,6 +7,7 @@
  *     同じ形で答え、`venueBoard: { heading, unit }` を付ける。公式が無い配信(記録から数えた合計順)には付けない。
  *   ★記録から数えた順位を「公式」と書かない(数字を作らない)。疑似 lv で印が無いものは出さない。
  */
+import { faceInsteadOfSilhouette } from './avatarFallbackFromUrl.js';
 import { pickKokenStorageRows } from './officialContributionRankingResolver.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 
@@ -51,14 +52,15 @@ export function buildVenueOfficialBoardView(data, liveId, opts = {}) {
     if (!name) continue;
     const n = Number(r.contribution);
     const value = Number.isFinite(n) && n > 0 ? `${n.toLocaleString('ja-JP')}${unit && /^[A-Za-z]/.test(unit) ? ' ' : ''}${unit}` : '';
+    // 影響力の札を引くための本人の手がかり(ユーザーページの数字か @ハンドル)。無ければ空
+    const userId = (String(r.userPageUrl || '').match(/\/user\/(\d+)/) || [])[1] || (name.startsWith('@') ? name : '');
     const thumb = String(r.thumbnailUrl || '');
     out.push({
       rank: Number(r.rank) > 0 ? Number(r.rank) : out.length + 1,
       name,
       value,
-      thumbnailUrl: /^https:\/\//.test(thumb) ? thumb : '',
-      // 影響力の札を引くための本人の手がかり(ユーザーページの数字か @ハンドル)。無ければ空
-      userId: (String(r.userPageUrl || '').match(/\/user\/(\d+)/) || [])[1] || (name.startsWith('@') ? name : ''),
+      thumbnailUrl: /^https:\/\//.test(thumb) ? faceInsteadOfSilhouette(thumb, userId || name) : '',
+      userId,
     });
   }
   if (!out.length) return null;

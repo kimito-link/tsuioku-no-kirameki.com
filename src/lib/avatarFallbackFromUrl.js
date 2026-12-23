@@ -44,17 +44,25 @@ export function identiconFallbackForAvatarUrl(requestedSrc) {
  * @returns {string}
  */
 export function avatarFallbackFaceForUrl(requestedSrc) {
-  const byUid = identiconFallbackForAvatarUrl(requestedSrc);
-  if (byUid) return byUid;
   try {
     const s = String(requestedSrc || '').trim();
-    if (!s) return '';
-    // v0.1.2259: 公式の灰色の既定アイコンは「顔が無い」と同じ。URL だけでは誰か分からないので、共通のゆっくり顔(灰色にはしない)
-    if (isSiteDefaultSilhouetteUrl(s)) return noAvatarFace();
-    return anonymousIdenticonDataUrl(s, 64) || '';
+    return s ? anonymousIdenticonDataUrl(avatarFallbackKey(s), 64) : '';
   } catch {
     return '';
   }
+}
+
+/**
+ * 読めなかった顔の URL から、ゆっくり顔を決める鍵を出す。ニコは uid、公式の灰色の既定アイコンは共通、ほかは URL そのもの。
+ * 書き出すレポートへ文字列のまま埋め込む(faceOnError.js)ので、この関数の外にある物を使わない。
+ * @param {string} src
+ * @returns {string}
+ */
+export function avatarFallbackKey(src) {
+  const m = /\/usericon\/(?:[sm]\/)?\d+\/(\d{1,14})\.jpg/i.exec(src);
+  if (m) return m[1];
+  // v0.1.2259: 公式の灰色の既定アイコンは「顔が無い」と同じ。URL だけでは誰か分からないので、共通のゆっくり顔(灰色にはしない)
+  return /\/usericon\/defaults\//i.test(src) ? 'nl-no-avatar' : src;
 }
 
 /*

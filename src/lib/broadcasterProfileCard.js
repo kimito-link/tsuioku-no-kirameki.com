@@ -12,6 +12,7 @@
  * DOM/storage/ネットワークには触れない。
  */
 
+import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { FOLLOWER_NOUN } from './platform/followerCountSample.js';
@@ -230,7 +231,7 @@ export function buildBroadcasterProfileMarketingCardHtml(model, opts = {}) {
   const followerNoun = broadcasterFollowerNoun(opts?.platformId);
   const href = profileHref(m);
   const avatar = m.avatarUrl
-    ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(m.avatarUrl)}>`
     : '<span class="mkt-bcaster__avatar mkt-bcaster__avatar--empty" aria-hidden="true">配</span>';
 
   /** @type {string[]} */

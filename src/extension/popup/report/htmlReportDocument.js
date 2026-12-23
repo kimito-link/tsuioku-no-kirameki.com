@@ -5,6 +5,7 @@
 // 挙動同値・純粋な物理移動。closure依存(watchMetaCache.snapshot / INLINE_PASSIVE /
 //   readAllCommentsForLive 等の共有ヘルパ)は deps 引数として注入する。
 
+import { faceOnErrorScriptHtml } from '../../../lib/faceOnError.js';
 import { isHttpOrHttpsUrl } from '../../../lib/supportGrowthTileSrc.js';
 import { isBroadcastId } from '../../../lib/broadcastUrl.js';
 import { formatDateTime } from '../../../lib/formatDateTime.js';
@@ -1023,6 +1024,7 @@ export async function buildHtmlReportDocument(
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>君斗りんくの追憶のきらめき レポート ${safeLiveId}</title>
+    ${faceOnErrorScriptHtml()}
     <style>
       :root {
         --bg: #0b1220;
