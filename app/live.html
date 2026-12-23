@@ -73,7 +73,16 @@
         }
         .rate { display: block; }
         .air { order: 1; }
-        .air .nlsb-atm { margin: 0; font-size: 13px; }
+        .air .nlsb-atm { display: flex; flex-direction: column; margin: 0; font-size: 13px; }
+        .air .nlsb-topics { order: 1; margin: 8px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); }
+        /* スマホ横: 低い箱に数字5つと場の空気が全部入るように、1行ずつ並べる。 */
+        @media (width >= 600px) and (height < 640px) {
+          .wrap { gap: 0; padding: 4px 12px; }
+          .air .nlsb-atm { padding-block: 2px; }
+          .air .nlsb-atm__sum { display: none; }
+          .live :is(.now, .stats > span:not(.stats-actions)) { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; font-size: 12px; line-height: 20px; }
+          .live :is(.now, .stats > span:not(.stats-actions)) > b { order: 1; margin-left: auto; font-size: 15px; }
+        }
         .nlsb-topics__honest { display: none; } /* 「このPCの中だけ」は端末の画面では合わない */
         :is(.movers, .cols, .ended-note) { order: 2; margin: 0; }
         .cols { grid-template-columns: minmax(0, 1fr); }

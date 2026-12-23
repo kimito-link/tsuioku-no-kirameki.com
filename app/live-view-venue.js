@@ -214,6 +214,12 @@ const STYLE = `
   #lvWebVenue[data-with-numbers]:not([data-feed]) .v-feedbox,#lvWebVenue[data-with-numbers][data-feed] .v-seats{display:none}
   #lvWebVenue[data-with-numbers] .v-bar>.v-list{display:flex}
 }
+@media (width >= 600px) and (height < 500px){
+  #lvWebVenue[data-with-numbers] .v-title{flex:1}
+  #lvWebVenue[data-with-numbers] .v-head{padding-bottom:0}
+  #lvWebVenue[data-with-numbers] .v-pick{display:none}
+  #lvWebVenue[data-with-numbers] .v-body{padding-top:4px}
+}
 @media (width >= 600px) and (height >= 640px){
   #lvWebVenue[data-with-numbers] .v-body{grid-template:"seats seats" minmax(0,1fr) "numbers feed" 38vh / minmax(0,1fr) minmax(0,1fr)}
   #lvWebVenue[data-with-numbers] .v-seats{display:grid;grid-area:seats}
@@ -966,7 +972,7 @@ export function createPhoneVenue() {
     Object.assign(el.watch, { target: '_blank', rel: 'noopener' });
     el.tip = document.createElement('span');
     el.tip.className = 'v-tip';
-    el.tip.textContent = '画面を左右に分けると、映像と会場を同時に見られます';
+    el.tip.textContent = '画面分割で映像と会場を並べられます';
     el.list = barButton('コメント', () => {
       root?.toggleAttribute('data-feed');
       paintInfo();
