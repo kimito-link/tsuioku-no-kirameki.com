@@ -61,9 +61,11 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (5)
+- 📁 **.cross-review/** (7)
+  - `20261223-13f8cb03.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
+  - `20261223-92c403f5.json`
   - `20261223-af16c3ab.json`
   - `20261223-cdb26b26.json`
   - `20261223-e3a35c1c.json`
@@ -1339,7 +1341,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3710)
+- 📁 **src/** (3711)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1827,7 +1829,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3239)
+  - 📁 **lib/** (3240)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3963,6 +3965,7 @@
     - `parseInterestArrivalComment.test.js`
     - `passiveMirrorLiveIdGuard.js` — 受動ビュー(status 埋め込み / live-view)が「別配信の古い鏡」を貼らないための判定。
     - `passiveMirrorLiveIdGuard.test.js`
+    - `pastBroadcastPrograms.test.js`
     - `pastSameBroadcasterLiveIds.js` — 「同じ配信者の過去の配信」を選ぶ(HTML レポートの「きらめきの賞」かよい/はじまりと、マーケ出力の共通の正本)。
     - `pastSameBroadcasterLiveIds.test.js`
     - `pendingChangelog.js` — 版番号を「master へマージした直後」に決めるための純関数（v0.1.2373 で導入）。
@@ -5140,7 +5143,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (180)
+- 📁 **tests/** (181)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5154,7 +5157,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (162)
+  - 📁 **e2e/** (163)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5316,6 +5319,7 @@
     - `voice-all-platforms.spec.js`
     - `voice-foreign-superchat.spec.js`
     - `voice-long-comment-number.spec.js`
+    - `voice-nico-before-open.spec.js`
     - `voicevox-guide.spec.js`
     - `watch-messaging.spec.js`
     - `whowatch-recording.spec.js`
