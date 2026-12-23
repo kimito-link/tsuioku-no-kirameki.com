@@ -8,9 +8,21 @@
  *     `=cmd|"/C calc"!A1` のような値を関数として実行する事例を防ぐ。
  *   - 列: `#, commentNo, userId, nickname, text, vpos, is184, selfPosted, capturedAtIso`
  *     （`capturedAtIso` は ISO 8601、未取得は空欄）。
+ *   - `capturedAtIso` は日本時間の時差付き(例 `2026-12-23T00:30:00.000+09:00`)。以前は UTC(末尾 Z)で、
+ *     日本の0時〜8時59分のコメントの日付の欄が前の日になっていた(レポートの表の日時とも食い違った)。
+ *     指す瞬間は同じなので、読み戻すと元の時刻になる。
  */
 
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
+import { JST_OFFSET_MS } from './kouhaku/time.js';
+
+/**
+ * epoch ms → 日本時間の ISO 8601(`YYYY-MM-DDTHH:mm:ss.sss+09:00`)。
+ * @param {number} ms
+ */
+function toJstIso(ms) {
+  return `${new Date(ms + JST_OFFSET_MS).toISOString().slice(0, 23)}+09:00`;
+}
 
 const HEADER_COLUMNS = Object.freeze([
   '#',
@@ -69,7 +81,7 @@ export function buildReportCommentsCsv(comments) {
     const is184 = isStoredComment184(c);
     const selfPosted = Boolean(c.selfPosted);
     const at = typeof c.capturedAt === 'number' && Number.isFinite(c.capturedAt) && c.capturedAt > 0
-      ? new Date(c.capturedAt).toISOString()
+      ? toJstIso(c.capturedAt)
       : '';
     const vposStr =
       typeof c.vpos === 'number' && Number.isFinite(c.vpos) ? String(c.vpos) : '';
