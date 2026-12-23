@@ -3650,6 +3650,9 @@
       }
 
       .nl-live-stat-sub--ingest {
+        /* 秒が増えて折り返しが変わっても下の行が動かないように2行ぶん取る */
+        min-height: 2.5em;
+        white-space: normal;
         color: var(--nl-accent, #0a74b4);
         font-weight: 700;
       }
