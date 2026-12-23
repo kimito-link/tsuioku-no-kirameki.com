@@ -110,7 +110,7 @@ export async function fetchTwUsersIcons(logins, gqlFn) {
  * 顔とフォロワー数を、同じ問い合わせ1回で読む。
  * @param {string[]} logins
  * @param {(body: any) => Promise<any>} gqlFn
- * @returns {Promise<{ icons: Map<string, string>, followers: Map<string, { id: string, login: string, count: number | null }> }>}
+ * @returns {Promise<{ icons: Map<string, string>, followers: Map<string, { id: string, login: string, count: number | null }>, answered: boolean, logins: string[] }>} answered: 応答に users の一覧があった(聞いた人が載っていなければ退会・停止)
  */
 export async function fetchTwUsersFaceBundle(logins, gqlFn) {
   const q = buildTwUsersIconQuery(logins);
