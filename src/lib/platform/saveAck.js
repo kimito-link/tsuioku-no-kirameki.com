@@ -8,8 +8,8 @@
  *   取りに行くほうが速いと、保存しきれない行が裏方にたまり続ける。
  */
 
-/** 裏方が作り直されて返事が来ないときも、これだけ待ったら続ける。 */
-export const SAVE_ACK_MAX_WAIT_MS = 60_000;
+/** 裏方が作り直されて返事が来ないときも、これだけ待ったら続ける。配信8本では過去の分の保存に最大199秒かかった(PC 実測)。 */
+export const SAVE_ACK_MAX_WAIT_MS = 300_000;
 
 /** @param {number} [maxWaitMs] */
 export function createSaveAck(maxWaitMs = SAVE_ACK_MAX_WAIT_MS) {
