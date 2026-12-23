@@ -2,6 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { appendPageUi } from '../lib/noPageTranslate.js';
+import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
 import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
@@ -3166,6 +3167,7 @@ export function mountVenueBarButton(options = {}) {
   seatsHost.addEventListener('scroll', closeHoverCard);
 
   root.append(toggle, stage);
+  installPageTranslateProbe({ doc: document, wholePage: isStandalone, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_VENUE) });
   appendPageUi(parent, root); mountVenueFirstHint(toggle); // 2026-12-05 初めての人に一度だけ「記録しています・ここが会場」
 
   let open = false;
@@ -7448,7 +7450,7 @@ export function mountVenueBarButton(options = {}) {
       if (fs) {
         if (fs !== root && !(fs instanceof HTMLVideoElement) && !fs.contains(root)) fs.appendChild(root);
       } else if (root.parentNode !== home) {
-        home.appendChild(root); // 解除後(全画面要素が消えていても戻す)
+        appendPageUi(home, root); // 解除後(全画面要素が消えていても戻す)
       }
     } catch { /* 会場を止めない */ }
   };

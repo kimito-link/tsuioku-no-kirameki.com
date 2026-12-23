@@ -55,6 +55,7 @@ const SELF_WRITTEN_PATTERNS = Object.freeze([
   /^nls_perf_diag_/i,
   /^nls_paint_perf_ring_v\d+$/i,
   /^nls_lane_diag_v\d+$/i,
+  /^nls_page_translate_diag_(?:venue|panel)_v\d+$/i,
   /^nls_preview_render_ack_v\d+$/i,
   /^nls_lane_mirror_v\d+$/i,
   /^nls_stat_cards_mirror_v\d+$/i,
