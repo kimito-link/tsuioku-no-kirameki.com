@@ -27,6 +27,6 @@ describe('配信ページに出す部品はページ翻訳の対象から外す'
   });
 
   it.each(['popup', 'sidepanel', 'venue', 'comeview'])('%s.html はページごと外す', (name) => {
-    expect(readFileSync(`extension/${name}.html`, 'utf8')).toMatch(/<html lang="ja" translate="no"/);
+    expect(readFileSync(`extension/${name}.html`, 'utf8')).toMatch(/^<!DOCTYPE html><html lang="ja"[^>]* translate="no">/);
   });
 });
