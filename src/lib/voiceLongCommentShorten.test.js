@@ -37,6 +37,21 @@ describe('長いコメントを要点を残して短くする', () => {
       expect(len(shortenLongCommentForVoice(Q, n))).toBeLessThanOrEqual(n);
     }
   });
+  // 2026-12-23: 数字の間のカンマで区切っていたので、短くすると違う数を読んでいた。
+  it('★質問の前の言い分を残すとき、「10,000円」を「10、000円」に変えない', () => {
+    const t = '前置きが長くなりましたが、さっき10,000円のスパチャが来ました。次の配信はいつですか？';
+    expect(shortenLongCommentForVoice(t, 36)).toBe('さっき10,000円のスパチャが来ました、次の配信はいつですか？');
+  });
+  it('★区切りで止めるとき、「12,345人」の途中の「12」で終わらない', () => {
+    expect(shortenLongCommentForVoice('おつかれさま、同接12,345人でした、また明日', 12)).toBe('おつかれさま');
+  });
+  it('数字の後ろの読点(「500、」)はこれまでどおり区切り', () => {
+    expect(shortenLongCommentForVoice('きのうは500、きょうは800、あしたも来るよ', 16)).toBe('きのうは500、きょうは800');
+  });
+  it('★コメントの行から読む文でも金額がそのまま残る(名前つき)', () => {
+    const row = { name: 'たろう', text: '前置きが長くなりましたが、さっき10,000円のスパチャが来ました。次の配信はいつですか？' };
+    expect(buildVoiceReadingText(row, { maxChars: 40 })).toBe('たろう、さっき10,000円のスパチャが来ました、次の配信はいつですか？');
+  });
   it('★buildVoiceReadingText に配線されている', () => {
     expect(buildVoiceReadingText({ text: Q }, { maxChars: 60 }).endsWith('どう思いますか！')).toBe(true);
   });
