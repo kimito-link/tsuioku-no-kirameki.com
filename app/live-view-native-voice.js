@@ -235,7 +235,16 @@ export function createNativeSpeechVoice(a = {}) {
     try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)); } catch { /* 覚えられなくても、開いている間は効く */ }
   }
   /** @param {string} userId */
-  const tryVoice = (userId) => { void speak({ no: '', text: 'こんな声で読みます', userId }); };
+  const tryVoice = (userId) => {
+    stopSound();
+    for (const item of queue) delete item.clip; // 作っておいた声も stop で消える
+    void speak({ no: '', text: 'こんな声で読みます', userId });
+  };
+
+  function stopSound() {
+    try { void Promise.resolve(tts.stop()).catch(() => {}); } catch { /* 止められなくても次は読まない */ }
+    void voicevox?.stop().catch(() => {});
+  }
 
   function turnOn() {
     on = true;
@@ -258,7 +267,7 @@ export function createNativeSpeechVoice(a = {}) {
 
   /** VOICEVOX で読み、読めなければ端末の声で読む。 @param {typeof queue[number]} item @param {() => boolean} current */
   async function readOut(item, current) {
-    if (voicevox?.isReady()) {
+    if (voicevox && (item.clip || voicevox.isReady())) {
       try {
         const clip = await (item.clip || prepare(item));
         if (!current()) return;
@@ -291,6 +300,8 @@ export function createNativeSpeechVoice(a = {}) {
     if (item) void speak(item);
   }
 
+  if (on) void loadVoices();
+
   return {
     kind: 'native',
     isOn: () => on,
@@ -309,15 +320,13 @@ export function createNativeSpeechVoice(a = {}) {
       writeOn(false);
       stopKeepAlive();
       queue = [];
-      try { void Promise.resolve(tts.stop()).catch(() => {}); } catch { /* 止められなくても次は読まない */ }
-      void voicevox?.stop().catch(() => {});
+      stopSound();
       notify();
       return false;
     },
     /** 自分で切ったことが無い人は、読み上げを始める。 */
     onByDefault() {
-      if (on) void loadVoices();
-      else if (readStored() === null) turnOn();
+      if (!on && readStored() === null) turnOn();
     },
     tryVoice,
     /** 声のクレジット(VOICEVOX の利用規約)。VOICEVOX の声を使わなければ ''。 */

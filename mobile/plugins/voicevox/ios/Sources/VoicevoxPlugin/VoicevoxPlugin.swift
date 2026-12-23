@@ -85,6 +85,7 @@ public class VoicevoxPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate 
             self.finish()
             // mixWithOthers = 画面分割で見ている放送の音を止めない。
             try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
             player.volume = volume
             player.delegate = self
             guard player.play() else { return call.reject("cannot play") }

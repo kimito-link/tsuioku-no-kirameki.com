@@ -1,0 +1,103 @@
+{
+  "reviewedSha": "58680eab39e5556f29b8f52b4be24027a1a26bbc",
+  "base": "65662289c5d4b9caa1725742f11197062234945a",
+  "at": "2026-12-23T20:29:20+00:00",
+  "fixedBy": "claude",
+  "what": "スマホアプリの中で VOICEVOX の声を作って読み上げる(iOS/Android のプラグイン・声の速さを測る試験版・クレジット表示・利用規約)",
+  "why": "PC につながなくても、アプリだけで人ごとに違う声で読めるようにするため",
+  "focus": "前回の指摘の直し(声を出す番 turn・Android の AudioTrack の終わり方・iOS の割り込み・unload・数字の板の下のクレジット)に漏れや新しい不具合が無いか。部品が無い古いアプリや遅い端末で端末の声に戻るか。読み上げが止まったり二重に鳴ったりしないか。試験版が審査に混ざらないか",
+  "files": [
+    ".github/workflows/android-play-release.yml",
+    ".github/workflows/ios-appstore-release.yml",
+    ".github/workflows/mobile-voicevox.yml",
+    "app/live-view-dock.js",
+    "app/live-view-native-voice.js",
+    "app/live-view-venue.js",
+    "app/live-view-voice.js",
+    "app/live-view-voicevox.js",
+    "app/live.html",
+    "app/phone.html",
+    "mobile/.gitignore",
+    "mobile/capacitor.config.ts",
+    "mobile/package.json",
+    "mobile/plugins/voicevox/.gitignore",
+    "mobile/plugins/voicevox/Package.swift",
+    "mobile/plugins/voicevox/android/build.gradle",
+    "mobile/plugins/voicevox/android/proguard-rules.pro",
+    "mobile/plugins/voicevox/android/src/main/AndroidManifest.xml",
+    "mobile/plugins/voicevox/android/src/main/java/com/kimito/link/voicevox/VoicevoxEngine.java",
+    "mobile/plugins/voicevox/android/src/main/java/com/kimito/link/voicevox/VoicevoxPlugin.java",
+    "mobile/plugins/voicevox/ios/Sources/VoicevoxPlugin/VoicevoxEngine.swift",
+    "mobile/plugins/voicevox/ios/Sources/VoicevoxPlugin/VoicevoxPlugin.swift",
+    "mobile/plugins/voicevox/ios/Tests/VoicevoxPluginTests/VoicevoxEngineTests.swift",
+    "mobile/plugins/voicevox/package.json",
+    "mobile/plugins/voicevox/scripts/fetch-voicevox.mjs",
+    "mobile/pnpm-lock.yaml",
+    "mobile/scripts/build-android-debug.mjs",
+    "mobile/voice-speed-test/index.html",
+    "mobile/voice-speed-test/measure.js",
+    "src/extension/liveDirectComments.js",
+    "src/extension/phoneVoicevox.test.js",
+    "tests/e2e/app-venue-direct.spec.js",
+    "tsuioku-no-kirameki/terms.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 653,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "app/live-view-native-voice.js",
+          "line": 237,
+          "reason": "tryVoice() が speak() を呼ぶ際に再生中の voicevox.stop() も tts.stop() も呼んでいないため、VOICEVOX 再生中に tryVoice() が prepare() 失敗や先読みの TOO_SLOW 判定で say() へフォールバックした場合(または tts.speak() 再生中に VOICEVOX 側で鳴らした場合)に、前の音声と試し聞きが同時に二重再生される。",
+          "handled": "直した: tryVoice が先に両方の声を止め、止めると消える作り置きの声は作り直す。phoneVoicevox.test.js で止めることを確かめた"
+        },
+        {
+          "severity": "高",
+          "file": "mobile/plugins/voicevox/ios/Sources/VoicevoxPlugin/VoicevoxPlugin.swift",
+          "line": 87,
+          "reason": "play() で AVAudioSession.sharedInstance().setCategory(...) だけを呼んで setActive(true) を一度も呼んでおらず、interrupted() も .began で finish() するだけで .ended 後の再有効化を行わないため、電話や Siri の割り込みでセッションが無効化された後や keepAlive 未開始時に player.play() が失敗(cannot play)または無音になりやすい。さらに .began で即座に resolve するため割り込み継続中でも JS の speakNext() が次のコメントを再生しようとして TTS へのフォールバックが連続する。",
+          "handled": "直した: 鳴らすたびに setActive(true) を呼び、割り込みが終わった次のコメントから鳴るようにした。割り込みの間のコメントは待たせず流す(終わったあとに古いコメントをまとめて読まないため)。割り込みの動きは実機で未確認"
+        },
+        {
+          "severity": "中",
+          "file": "app/live-view-native-voice.js",
+          "line": 173,
+          "reason": "voicevoxSettled は Voicevox プラグイン存在時に false で初期化され loadVoices() 経由でしか true にならないが、localStorage が 'on' の状態で起動した際に createNativeSpeechVoice() は loadVoices() を呼ばない。app/live-view.js は onByDefault() を呼ばないため、読み上げ ON のまま /live-view を開き直した直後や switchToLive() によるリロード後は画面をタップして wake() が走るまで speakNext() が return し続けて読み上げが始まらない。",
+          "handled": "直した: ON で開いたら、その場で声の用意を始める。開き直して画面に触らず読み始める試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": ".github/workflows/ios-appstore-release.yml",
+          "line": 692,
+          "reason": "voice_speed_test=true かつ submit_for_review=true は 82 行目で止めているが、submit_for_review=false では本番と同じ APP_BUNDLE_ID(com.kimito.link.tsuioku)・MARKETING_VERSION(package.json の 1.1.0)・表示名のまま試験版 IPA を App Store Connect にアップロードする。mobile/scripts/appstore-submit.mjs:117 は IOS_BUILD_NUMBER 未指定時に最新ビルドを拾う実装であり、App Store Connect 上でも本番ビルドと区別がつかないため手動提出や後続操作で試験版が審査に混ざる恐れがある。",
+          "handled": "見送り: 審査への提出はこの workflow だけが行い、毎回そのとき組み立てた IOS_BUILD_NUMBER を渡す(344・749行)ので、最新ビルドを拾う道は通らない。同じアプリの TestFlight に出すのは、りんくがカードで選んだ形"
+        },
+        {
+          "severity": "低",
+          "file": "mobile/plugins/voicevox/android/src/main/java/com/kimito/link/voicevox/VoicevoxPlugin.java",
+          "line": 145,
+          "reason": "onMarkerReached の保険タイマー main.postDelayed(end, durationMs(wav) + 500) の余裕が 500ms しかなく finish()/handleOnDestroy() で removeCallbacks もしていないため、Bluetooth 接続やオーディオ出力の起動遅延が大きい端末では onMarkerReached より先に end が発火して track.release() により語尾が切れる恐れがある。",
+          "handled": "直した: 余裕を 1500ms にした。removeCallbacks は足さない(end は鳴らしている track が自分のときだけ働くので、残っても何もしない)"
+        },
+        {
+          "severity": "低",
+          "file": "app/live-view-native-voice.js",
+          "line": 226,
+          "reason": "遅い端末で再生中の先読み(prepareNext)が 5 件目で TOO_SLOW になると vv.isReady() が false になって vv.unload() を呼ぶが、ネイティブ側の unload() は clips を空にせず、readOut() も isReady() が false のため先読み済みの 5 件目を play() せず TTS で読むため未使用の音声バッファが stop() まで clips に残る。また 5 件目の prepare() 実行中に onRows() が届くと isReady() がまだ true のため prepareNext() が 6 件目の重い合成を余分に積んでしまう。",
+          "handled": "直した: 作り終えた声は、端末の声に切り替わったあとでも VOICEVOX で鳴らすので残らない(試験を足した)。余分に作るのは最大1件で、その声も鳴らすか端末の声で読むので、そのままにする"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 57,
+      "status": "unavailable",
+      "reason": "残高切れ(Your workspace is out of credits. Add credits to continue.)"
+    }
+  ]
+}

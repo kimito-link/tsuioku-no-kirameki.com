@@ -142,7 +142,7 @@ public class VoicevoxPlugin extends Plugin {
             public void onPeriodicNotification(AudioTrack ignored) {}
         }, main);
         mine.play();
-        main.postDelayed(end, durationMs(wav) + 500);
+        main.postDelayed(end, durationMs(wav) + 1500);
     }
 
     /** 声を作るのをやめて、メモリを返す。 */

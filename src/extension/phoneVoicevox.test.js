@@ -122,8 +122,7 @@ describe('アプリの中の VOICEVOX で読み上げる', () => {
     await flush();
     v.tryVoice('a:x');
     await flush();
-    expect(f.Voicevox.play).toHaveBeenCalledTimes(2);
-    await f.end(); // 途中で止まった1件目
+    expect(f.Voicevox.stop).toHaveBeenCalledTimes(1); // 1件目はここで止まる
     expect(f.Voicevox.play).toHaveBeenCalledTimes(2);
     await f.end(); // 聞かせた声
     expect(f.Voicevox.play).toHaveBeenCalledTimes(3);
@@ -145,5 +144,28 @@ describe('アプリの中の VOICEVOX で読み上げる', () => {
     await flush();
     expect(f.Voicevox.play.mock.calls).toEqual([[{ id: 2 }]]);
     expect(f.TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('★読み上げを入れたまま開き直すと、画面に触らなくても読み始める', async () => {
+    localStorage.setItem('nls_phone_voice_v1', 'on');
+    const f = fakeApp();
+    const v = createNativeSpeechVoice({ cap: f.cap, Audio: null });
+    v.onRows([]);
+    v.onRows([row(1)]);
+    await flush();
+    expect(f.Voicevox.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('作り終えていた声は、端末の声に切り替わったあとでも VOICEVOX で鳴らす', async () => {
+    const f = fakeApp({ synthMs: 1500 });
+    const v = await start(f);
+    for (let n = 1; n <= 7; n += 1) {
+      v.onRows([row(n), row(n + 1)]);
+      await flush();
+      await f.end();
+    }
+    expect(f.Voicevox.prepare).toHaveBeenCalledTimes(5);
+    expect(f.Voicevox.play).toHaveBeenCalledTimes(5);
+    expect(f.TextToSpeech.speak.mock.calls.map(([x]) => x.text)).toEqual(['コメント6', 'コメント7', 'コメント8']);
   });
 });
