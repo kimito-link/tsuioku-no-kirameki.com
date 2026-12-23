@@ -10071,7 +10071,13 @@ function watchCasterFollowerSamplesOnce() {
   if (casterFollowerStorageWatchStarted) return;
   casterFollowerStorageWatchStarted = true;
   const marks = influenceMarks();
+  // 控えはコメントした人の人数が届くたびに変わる。カードを描き直すのは配信者の人数が変わったときだけ
+  //   (毎回描き直すと、手元の古いまとめで来場者数が一瞬戻り、会場へもその値が流れていた)
+  let shown = JSON.stringify(marks.streamerSample() ?? null);
   marks.subscribe(() => {
+    const next = JSON.stringify(marks.streamerSample() ?? null);
+    if (next === shown) return;
+    shown = next;
     const lid = String(watchMetaCache.snapshot?.liveId || '').trim().toLowerCase();
     if (lid) rerenderCasterFollowerCount(lid);
   });
