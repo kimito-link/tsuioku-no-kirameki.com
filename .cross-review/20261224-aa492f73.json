@@ -25,7 +25,7 @@
       "name": "neon",
       "model": "gemini-4-neon-high",
       "seconds": 418,
-      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261224-000414-review-neon.log",
+      "log": "llm-proxy/runs/20261224-000414-review-neon.log(会社 PC)",
       "status": "violated",
       "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた",
       "findings": [
@@ -72,7 +72,7 @@
           "handled": "見送り: YouTube の単体版(extension-youtube の manifest.standalone)はストアに出しておらず、配っているのは YouTube を同梱した本体だけ(AGENTS.md §2)。本体の裏方は background.js で受け口を読み込み済み"
         }
       ],
-      "note": "判定は violated だが、読むだけの約束を破ったとは確かめられていない。レビューの前後で、この写しのソースは変わっていない(変わったのは私の npm run build が作るファイルだけ)。このリポの .git は別スレッドと共用で、レビューの7分のあいだにほかのスレッドの fetch・push で ref が動くので、for-each-ref を比べるこの判定は誤検出になりうる。指摘は C:/Users/info/AppData/Local/llm-proxy/runs/20261224-000414-review-neon.log から写した(SUCCESS)。"
+      "note": "判定は violated だが、読むだけの約束を破ったとは確かめられていない。レビューの前後で、この写しのソースは変わっていない(変わったのは私の npm run build が作るファイルだけ)。このリポの .git は別スレッドと共用で、レビューの7分のあいだにほかのスレッドの fetch・push で ref が動くので、for-each-ref を比べるこの判定は誤検出になりうる。指摘は (会社 PC のレビューのログ) から写した(SUCCESS)。"
     }
   ],
   "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md) / status violated は、PC で .git を他スレッドと共用していてレビュー中に ref が動いたための誤判定と見ている(写しのソースは変わっていない)。指摘1〜5は次のコミットで直した。"
