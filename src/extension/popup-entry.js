@@ -6503,6 +6503,7 @@ function renderStoryUserLane() {
     storyUserLaneLastRenderSig = '';
     Object.assign(STORY_AVATAR_DIAG_STATE, { userLaneDeduped: 0, userLaneTier3: 0, userLaneTier2: 0, userLaneTier1: 0, userLaneStrongNick: 0, userLanePersonalThumb: 0 });
     resetStoryUserLaneDom(els);
+    paintLiveStatCardsAtmosphere(document, []); // 前の配信の話題と場の空気も残さない
     if (guideTop) guideTop.hidden = true;
     if (guideLinesTop) guideLinesTop.innerHTML = '';
     if (guideBottom) guideBottom.hidden = true;
