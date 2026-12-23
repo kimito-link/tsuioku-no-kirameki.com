@@ -1,18 +1,20 @@
 {
-  "reviewedSha": "8f8be17ad99801777378687405033f357b7f26e7",
+  "reviewedSha": "bcd3efdf382d49e36301475fad7f6b6d512e0f5a",
   "base": "b63e7a502717ac8696683510ea8fefa983f6faa2",
-  "at": "2026-12-23T17:02:32+00:00",
+  "at": "2026-12-23T17:31:45+00:00",
   "fixedBy": "claude",
-  "what": "読み上げの「その配信で初めてのコメント」の覚えを、記録にもう居る人(会場の参加者・コメビュの記録の行)で埋める",
+  "what": "読み上げの「その配信で初めてのコメント」の覚えを、記録にもう居る人(会場の参加者・コメビュの記録の行)で埋める。e2e の混雑の応援の試験はあいさつを1件ずつ読ませる",
   "why": "読み直し・途中から開いたあと覚えが空になり、前からいる人の次の1件を大事扱いにして混雑中も読んでいた",
   "focus": "これから読む行の人を先に覚えてしまわないか、会場とコメビュで人の鍵が読み上げと同じか、配信を移ったときに前の配信の人を持ち越さないか",
   "files": [
+    ".cross-review/20261223-8f8be17a.json",
     ".pending-changelog/voice-first-speaker-after-reload.md",
     "src/extension/comeview-entry.js",
     "src/extension/venueBar.js",
     "src/lib/voiceBusyPriority.js",
     "src/lib/voiceFirstSpeakerAfterReload.test.js",
-    "src/lib/voicePlayer.js"
+    "src/lib/voicePlayer.js",
+    "tests/e2e/voice-all-platforms.spec.js"
   ],
   "reviewers": [
     {
