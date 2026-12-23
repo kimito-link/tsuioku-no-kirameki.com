@@ -209,6 +209,14 @@ describe('commenterFollowAnalytics', () => {
     const common = analyzeCommonFolloweesAmongCommenters(listMap);
     expect(common[0]).toMatchObject({ userId: '7', overlapCount: 2 });
   });
+
+  it('共通フォロー先は、この配信でコメントした人だけで数える(控えは全部の配信で使い回す)', () => {
+    const entry = (/** @type {string[]} */ userIds) => ({ userIds, status: 'ok', fetchedAt: 1, truncated: false, pageCount: 1 });
+    const { commonFollowees } = buildCommenterFollowAnalytics(USERS, {
+      followingListMap: { '1': entry(['7', '99']), '2': entry(['7']), '900': entry(['7', '88']), '901': entry(['7', '88']) }
+    });
+    expect(commonFollowees).toEqual([{ userId: '7', overlapCount: 2 }]);
+  });
 });
 
 /* -------------------------------------------------------------------------- */

@@ -827,8 +827,8 @@ export function analyzeCommenterBroadcasterFollow(rows, listMap = {}, broadcaste
 
 /**
  * 複数コメンターが共通してフォローしている userId TOP。
- * @param {Record<string, unknown>} [listMap]
- * @param {{ topN?: number, minOverlap?: number }} [opts]
+ * @param {Record<string, unknown>} [listMap] 全部の配信で使い回す控え(見た配信ごとに人が足されていく)
+ * @param {{ topN?: number, minOverlap?: number, commenterUserIds?: readonly string[] }} [opts] commenterUserIds: この配信でコメントした人。渡すとその人たちだけで数える
  * @returns {CommenterCommonFolloweeRow[]}
  */
 export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
@@ -843,7 +843,9 @@ export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
       : 2;
   /** @type {Map<string, number>} */
   const counter = new Map();
-  for (const entryRaw of Object.values(map)) {
+  const only = Array.isArray(opts.commenterUserIds) ? new Set(opts.commenterUserIds) : null;
+  for (const [commenterUid, entryRaw] of Object.entries(map)) {
+    if (only && !only.has(commenterUid)) continue;
     const entry = asRecord(entryRaw);
     if (!entry || entry.status !== 'ok') continue;
     const ids = Array.isArray(entry.userIds) ? entry.userIds : [];
@@ -939,7 +941,8 @@ export function buildCommenterFollowAnalytics(allNumericCommenters, opts = {}) {
     opts.excludeUserId
   );
   const commonFollowees = analyzeCommonFolloweesAmongCommenters(opts.followingListMap, {
-    topN: 20
+    topN: 20,
+    commenterUserIds: rows.map((row) => row.userId)
   });
   const followingListInsights = buildCommenterFollowingListInsights(
     broadcasterFollow,
