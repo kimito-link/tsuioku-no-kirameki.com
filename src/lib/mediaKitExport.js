@@ -180,7 +180,8 @@ export async function buildMediaKitDocument(deps) {
     windowsDays: [30, 60, 90],
     followerSamples: deps.followerSamples,
     followerEndedAtMs: deps.followerEndedAtMs,
-    platformId: deps.platformId
+    platformId: deps.platformId,
+    rowCapPerLive: BROADCAST_SUMMARY_MAX_PER_LIVE // 上限まで読めた ch… は前の方が消えたいちばん古い番組を数えない
   });
 
   /** @type {Record<string, any>} */

@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import {
   appendBroadcastSessionSummarySample,
+  BROADCAST_SUMMARY_STORE,
   listBroadcastSessionSummaryForLive,
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
@@ -168,5 +169,83 @@ describe('sortProgramsNewestFirst(番組に分けた過去の配信を始まっ�
   it('マーケ出力の「前の配信が無いとき」の代わりの道も、番組に分けた後に始まった時刻で並べてから上限で切る', () => {
     const src = readFileSync(new URL('../extension/marketing-export-entry.js', import.meta.url), 'utf8');
     expect(src).toContain('sortProgramsNewestFirst(splitPastBroadcastPrograms(out, lid)).slice(0, pastLimit)');
+  });
+});
+
+describe('メディアキット: 記録の上限(1 キー 720 行)で古い行が消えた ch… のいちばん古い番組', () => {
+  // 1 分に 1 行・1 キー 720 行まで(broadcastSessionSummaryDb.js)。毎週 210 行(3 時間半)の番組が 4 週積まれると 840 行になり、
+  //   古い 120 行が消される。いちばん古い番組は後ろの 90 行(同接が下がった終わりの方)しか残らず、
+  //   直す前は短い 1 配信として数えていた(配信数・平均同接・ギフトがずれる)。
+  const ROWS = 210;
+  const weeks = Array.from({ length: 4 }, (_, i) => NOW - DAY - (3 - i) * WEEK); // 古い順
+  /** 始まりの 120 分は同接 100、あとは 10 @param {string} liveId @param {number} start @param {number} i */
+  const row = (liveId, start, i) => {
+    const viewers = i < 120 ? 100 : 10;
+    return { ...summaryRow(liveId, start + i * MIN), officialViewerCount: viewers, peakConcurrentEstimate: viewers };
+  };
+
+  /**
+   * 最後の 1 行だけ本番の書き手(appendBroadcastSessionSummarySample)で足し、上限を超えた古い行を本番どおり消させる
+   * (1 行ずつ足すと 1 行ごとに 720 行を読み直して遅いので、手前の行はまとめて入れる)。
+   * @param {string} liveId @param {number[]} starts @param {number} rows
+   */
+  async function writePrograms(liveId, starts, rows) {
+    const all = starts.flatMap((start) => Array.from({ length: rows }, (_, i) => row(liveId, start, i)));
+    const last = /** @type {any} */ (all.pop());
+    const db = await openBroadcastSessionSummaryDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(BROADCAST_SUMMARY_STORE, 'readwrite');
+      for (const r of all) tx.objectStore(BROADCAST_SUMMARY_STORE).add(r);
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+    await appendBroadcastSessionSummarySample(db, last);
+    db.close();
+  }
+
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+  });
+
+  it('上限まで読めた ch… は、途中から先しか残っていないいちばん古い番組を配信数・平均・ギフトに入れない', async () => {
+    await writePrograms(CH, weeks, ROWS);
+    /** @type {Record<string, unknown>} */
+    const store = {};
+    giftAt(store, CH, '611', 700, weeks[0] + 200 * MIN); // 残った 90 行の中で投げられた
+    giftAt(store, CH, '612', 300, weeks[3] + MIN);
+    const { liveCount, html } = await buildMediaKitDocument(kitDeps({}, store));
+    // 直す前は 4 配信(古い番組の 90 行を 1 配信)
+    expect(liveCount).toBe(3);
+
+    const db = await openBroadcastSessionSummaryDb();
+    const stored = await listBroadcastSessionSummaryForLive(db, CH, 720);
+    db.close();
+    expect(stored).toHaveLength(720);
+    const giftEventsByLive = { [CH]: readFullStoredGiftEvents(store[giftEventsStorageKey(CH)], undefined) };
+    const [d30] = buildMediaKitStats({ summaryRows: stored, giftEventsByLive, nowMs: NOW, windowsDays: [30], rowCapPerLive: 720 }).windows;
+    const full = (120 * 100 + 90 * 10) / ROWS;
+    // 直す前は平均同接 (3×61.4+10)/4 ≈ 48.6・ギフト 1,000pt・2 件
+    expect(d30.liveCount).toBe(3);
+    expect(d30.avgConcurrent).toBeCloseTo(full, 10);
+    expect([d30.giftPoints, d30.giftCount]).toEqual([300, 1]);
+    expect(html).not.toContain('1,000');
+  });
+
+  it('上限に届いても番組が 1 つだけなら外さない(12 時間を超えた 1 回の配信)', async () => {
+    await writePrograms(CH, [weeks[3]], 800);
+    const { liveCount } = await buildMediaKitDocument(kitDeps({}, {}));
+    expect(liveCount).toBe(1);
+  });
+
+  it('上限に届いていない ch… は今までどおり全部の番組を数える(3 週 × 210 行 = 3 配信)', async () => {
+    await writePrograms(CH, weeks.slice(1), ROWS);
+    const { liveCount } = await buildMediaKitDocument(kitDeps({}, {}));
+    expect(liveCount).toBe(3);
+  });
+
+  it('lv… は上限に届いても今までどおり(切らない・外さない)', () => {
+    const rows = Array.from({ length: 720 }, (_, i) => row('lv902', weeks[3] - 9 * 60 * MIN, i));
+    const [d30] = buildMediaKitStats({ summaryRows: rows, nowMs: NOW, windowsDays: [30], rowCapPerLive: 720 }).windows;
+    expect(d30.liveCount).toBe(1);
   });
 });

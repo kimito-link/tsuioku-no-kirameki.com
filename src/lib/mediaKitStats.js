@@ -11,7 +11,7 @@ import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCo
 import { resolveBroadcastVisitorCount, resolveMaxSeenCumulativeCount } from './resolveVisitorCount.js';
 import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
-import { splitBroadcastSessionRows } from './broadcastSessionRows.js';
+import { isOldestBroadcastSessionCut, splitBroadcastSessionRows } from './broadcastSessionRows.js';
 import { toEpochMs } from './timeAuthority.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -111,10 +111,13 @@ function averagePerMinute(points) {
  * 配信ごとにまとめる。ch… は同じ ID に毎週別の番組が積まれるので、popup の前回の配信カード・HTML レポートと
  * 同じ切り方(broadcastSessionRows.js)で番組ごとに分ける(先週の来場を今週の値にしない・配信時間を 1 週間にしない)。
  * 手元の記録件数(commentStorageCount)は ch… の保存キーに積み上がるので、前の番組までの件数を recordedBefore に持つ。
+ * ch… の行が記録の上限(rowCap)まで読めたときは、前の方が消されたいちばん古い番組を入れない(短い 1 配信として数えない。
+ *   その番組のギフトも、次の番組の始まりより前なのでどの番組にも入らない)。番組が 1 つだけなら外さない。
  * @param {MediaKitSummaryRow[]} rows
+ * @param {number} [rowCap] 1 キーで読んだ行の上限
  * @returns {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number, giftFromMs: number, giftUntilMs: number }>}
  */
-function groupSummaryRows(rows) {
+function groupSummaryRows(rows, rowCap) {
   /** @type {Map<string, Array<MediaKitSummaryRow & { capturedAt: number }>>} */
   const grouped = new Map();
   for (const raw of Array.isArray(rows) ? rows : []) {
@@ -133,7 +136,11 @@ function groupSummaryRows(rows) {
     let recordedBefore = 0;
     const sessions = splitBroadcastSessionRows(all, liveId);
     const isCh = liveId.startsWith('ch');
+    const skipOldest = isOldestBroadcastSessionCut(liveId, sessions.length, all.length, rowCap);
     sessions.forEach((list, index) => {
+      const countedBefore = recordedBefore;
+      recordedBefore = Math.max(recordedBefore, resolveMaxSeenCumulativeCount({ recordedCounts: list.map((r) => r.commentStorageCount) }) ?? 0);
+      if (skipOldest && index === 0) return;
       const first = list[0];
       const final = list[list.length - 1];
       out.set(index ? `${liveId}#${index}` : liveId, {
@@ -142,13 +149,12 @@ function groupSummaryRows(rows) {
         firstAt: first.capturedAt,
         finalAt: final.capturedAt,
         finalRow: final,
-        recordedBefore,
+        recordedBefore: countedBefore,
         // ch… のギフトは、この番組の始まりから次の番組の始まりまでに投げられた分(記録の countProgramGiftUsers と同じ「始まり以後」)。
         //   読めた一番古い番組より前・時刻の読めないギフトはどの番組にも入れない。lv… はキーのギフトを全部
         giftFromMs: isCh ? first.capturedAt : -Infinity,
         giftUntilMs: isCh && index + 1 < sessions.length ? sessions[index + 1][0].capturedAt : Infinity
       });
-      recordedBefore = Math.max(recordedBefore, resolveMaxSeenCumulativeCount({ recordedCounts: list.map((r) => r.commentStorageCount) }) ?? 0);
     });
   }
   return out;
@@ -221,8 +227,10 @@ function giftEventsForLive(giftEventsByLive, liveId) {
  *   windowsDays?: number[],
  *   followerSamples?: unknown[],
  *   followerEndedAtMs?: number | null,
- *   platformId?: string
+ *   platformId?: string,
+ *   rowCapPerLive?: number
  * }} input
+ *   rowCapPerLive: 1 キーで読んだ記録の行の上限(BROADCAST_SUMMARY_MAX_PER_LIVE)。届いた ch… はいちばん古い番組を数えない
  * @returns {{
  *   windows: Array<{
  *     days: number,
@@ -259,7 +267,7 @@ export function buildMediaKitStats(input = {}) {
   const windowsDays = requestedWindows
     .map((value) => Math.floor(Number(value)))
     .filter((value, index, all) => value > 0 && all.indexOf(value) === index);
-  const grouped = groupSummaryRows(summaryRows);
+  const grouped = groupSummaryRows(summaryRows, input.rowCapPerLive);
   // 配信が終わった時刻が分かれば、終わって10分を過ぎてから読んだ人数(#1406 より前に保存した分)は使わない
   const liveSeries = followerSeriesForPlatform(String(input.platformId || 'niconico'), input.followerSamples, { endedAtMs: input.followerEndedAtMs });
   const liveTexts = liveSeries ? followerKpiTexts(liveSeries) : null;

@@ -10,6 +10,7 @@ import {
 } from './broadcastSessionSummaryDb.js';
 import {
   BROADCAST_CH_SESSION_GAP_MS,
+  isOldestBroadcastSessionCut,
   latestBroadcastSessionComments,
   latestBroadcastSessionRows,
   splitBroadcastSessionRows
@@ -168,5 +169,16 @@ describe('latestBroadcastSessionComments(書き出しのコメントを今の番
     expect(latestBroadcastSessionComments(rows, 'lv349876543')).toBe(rows);
     expect(latestBroadcastSessionComments(rows, '')).toBe(rows);
     expect(latestBroadcastSessionComments([], CH)).toEqual([]);
+  });
+});
+
+describe('isOldestBroadcastSessionCut(記録の上限で前の方が消えたいちばん古い番組)', () => {
+  it('ch… で上限まで読めて番組が 2 つ以上のときだけ true', () => {
+    expect(isOldestBroadcastSessionCut('ch2525', 4, 720, 720)).toBe(true);
+    expect(isOldestBroadcastSessionCut('CH2525', 2, 721, 720)).toBe(true);
+    expect(isOldestBroadcastSessionCut('ch2525', 1, 720, 720)).toBe(false); // 12 時間を超えた 1 回の配信
+    expect(isOldestBroadcastSessionCut('ch2525', 3, 630, 720)).toBe(false); // 上限に届いていない
+    expect(isOldestBroadcastSessionCut('lv349876543', 2, 720, 720)).toBe(false); // lv… は切らない
+    expect(isOldestBroadcastSessionCut('ch2525', 4, 720, undefined)).toBe(false); // 上限が分からなければ外さない
   });
 });

@@ -4,7 +4,7 @@
  *   分けた番組の見せる名前(「ch2525 12/15」)
  * 【この箱に入らないもの】IndexedDB / storage / DOM / chrome.*(行を読むのは broadcastSessionSummaryDb.js)
  * 【書けるstorageキー】なし
- * 【正本宣言】「ch… の行をどこで前の番組と切るか(間の長さ)」と「分けた番組の名前の付け方」はこのファイルのみ
+ * 【正本宣言】「ch… の行をどこで前の番組と切るか(間の長さ)」「記録の上限で切られたいちばん古い番組とみなす条件」と「分けた番組の名前の付け方」はこのファイルのみ
  *
  * なぜ要るか(2026-12-22):
  *   ch…(チャンネル放送)の行は同じ ch… に毎週別の番組が積まれる(chStorageLiveId.js の前の記録・番組が決まらないときの退避)。
@@ -44,6 +44,22 @@ export function splitBroadcastSessionRows(rows, liveId) {
     sessions[sessions.length - 1].push(list[i].r);
   }
   return sessions;
+}
+
+/**
+ * 記録の上限(1 キー rowCap 行・古い行から消す)で、ch… のいちばん古い番組が途中から先しか残っていないか。
+ * 毎週の番組が積まれて上限を超えると、いちばん古い番組は前の方の行が消され、短い 1 回の配信に見える
+ * (例: 毎週 210 行 × 4 週 = 840 行 → 古い 120 行が消え、いちばん古い番組は 90 行)。
+ * 読めた行が上限に届いていて番組が 2 つ以上あれば、いちばん古い番組は切られたとみなす(見せる側で外すだけ・記録は書き換えない)。
+ * 番組が 1 つだけ(12 時間を超えた 1 回の配信)・ch… 以外(lv… は 1 番組 1 ID)は false。
+ * @param {unknown} liveId
+ * @param {number} sessionCount splitBroadcastSessionRows で分けた番組の数
+ * @param {number} rowCount 読めた行の数
+ * @param {number|undefined} rowCap 1 キーの行の上限(分からなければ undefined = 外さない)
+ * @returns {boolean}
+ */
+export function isOldestBroadcastSessionCut(liveId, sessionCount, rowCount, rowCap) {
+  return isChKey(liveId) && sessionCount > 1 && typeof rowCap === 'number' && rowCap > 0 && rowCount >= rowCap;
 }
 
 /**
