@@ -5490,7 +5490,7 @@ export function mountVenueBarButton(options = {}) {
   const seatsHostWidth = createClientWidthCache();
   /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {Partial<import('../lib/laneMirror.js').LaneMirrorSnapshot>|null} [mirror] 鏡から作った段なら、鏡が書かれた時刻と、件数をどこまで数えたか */
   const withOwnHeat = (buckets, mirror) => {
-    const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
+    const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror, aggregatedCandidates) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
     if (own.hot && !heatRepaintTimer) {
       heatRepaintTimer = window.setTimeout(() => { heatRepaintTimer = 0; if (open && !tucked) commitDisplay(baseRows); }, 5_000);
     }
@@ -6556,7 +6556,8 @@ export function mountVenueBarButton(options = {}) {
             if (Array.isArray(part)) newRows = newRows.concat(part);
           }
           timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(newRows, liveId, LANE_OPTS);
-          aggregatedCandidates = mergeUserLaneAggregates(aggregatedCandidates, newCandidates);
+          // まだチャンクを1つも足していなければ、手元にあるのは移行前の全件の集計。同じ行がチャンクに入っているので足さずに置き換える
+          aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
           aggregatedChunkSeqs = aggregatedChunkSeqs.concat(newSeqs);
         }
         // v0.1.1111: 鏡が使えれば「鏡そのまま+cap外の尾」、使えなければ従来行(fallback)。

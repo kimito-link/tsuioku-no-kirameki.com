@@ -20,6 +20,8 @@ export function createVenueRecentRows() {
   const byKey = new Map();
   /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { no: number, at: number }[]>} */
   const recentByUid = new Map();
+  /** 保存から集計した人の一覧と、その件数の索引(同じ一覧なら作り直さない)。 @type {{ list: unknown, byUid: Map<string, number> }} */
+  let stored = { list: null, byUid: new Map() };
   /** @param {number} nowMs @param {number|null} [vposBaseMs] */
   const heatAt = (nowMs, vposBaseMs) =>
     heatPulseByUid(laneHeatFromRows(Array.from(byKey.values(), (h) => h.row), nowMs, { vposBaseMs }));
@@ -53,11 +55,14 @@ export function createVenueRecentRows() {
      * 会場は最長15分その鏡を使い続けるので、足さないと件数が止まり、札は出ないか出たままになる。
      * 鏡を書いた時刻とは比べない(行の時刻は配信サーバーのことがあり、端末の時計が10秒遅れているだけで、数え済みの行を二重に足した)。
      * 番号のあるサービスは番号で比べ、番号の無い行は足さない。番号の無いサービスは行の時刻どうしで比べる。
+     * 鏡が書かれたあとに取り込んだ過去のコメントは番号が前なので、この足し算に入らない。会場が保存から集計した件数
+     * (鏡の件数と同じ数え方)の方が多ければ、そちらを出す。
      * @template {Record<string, any[]>} B
      * @param {B} buckets @param {number} nowMs @param {number|null|undefined} vposBaseMs
      * @param {{ capturedAt?: number, countedThrough?: import('./laneHeatTracker.js').CountedThrough }} mirror
+     * @param {ReadonlyArray<{ userId?: unknown, commentCount?: unknown }>} [storedCandidates] 会場が保存から集計した人
      */
-    attachOverMirror(buckets, nowMs, vposBaseMs, mirror) {
+    attachOverMirror(buckets, nowMs, vposBaseMs, mirror, storedCandidates) {
       const stopped = nowMs - (Number(mirror.capturedAt) || 0) > MIRROR_STOPPED_MS;
       /** @type {Map<string, number>} */
       const added = new Map();
@@ -68,15 +73,24 @@ export function createVenueRecentRows() {
           if (n) added.set(uid, n);
         }
       }
-      if (!stopped && added.size === 0) return { buckets, hot: false };
+      if (storedCandidates && storedCandidates !== stored.list) {
+        stored = { list: storedCandidates, byUid: new Map(storedCandidates.map((c) => [String(c?.userId || '').trim(), Number(c?.commentCount) || 0])) };
+      }
+      const countOf = (/** @type {any} */ item) => {
+        const uid = String(item?.entry?.userId || '');
+        const base = Number(item?.stats?.commentCount) || 0;
+        return { base, now: Math.max(base + (added.get(uid) || 0), storedCandidates ? stored.byUid.get(uid) || 0 : 0) };
+      };
+      const behind = (/** @type {any} */ item) => { const c = countOf(item); return c.now > c.base; };
+      if (!stopped && added.size === 0 && !Object.values(buckets).some((items) => items.some(behind))) return { buckets, hot: false };
       const out = /** @type {any} */ ({ ...buckets });
       let mirrorHasPulse = false;
       for (const tier of Object.keys(out)) {
         out[tier] = out[tier].map((/** @type {any} */ item) => {
           if (item.pulse) mirrorHasPulse = true;
-          const more = added.get(String(item?.entry?.userId || '')) || 0;
+          const count = countOf(item);
           const next = stopped && item.pulse ? { ...item, pulse: undefined } : item;
-          return more ? { ...next, stats: { giftPt: null, adPt: null, ...next.stats, commentCount: (Number(item.stats?.commentCount) || 0) + more } } : next;
+          return count.now > count.base ? { ...next, stats: { giftPt: null, adPt: null, ...next.stats, commentCount: count.now } } : next;
         });
       }
       const bases = [Number(vposBaseMs), Number(through?.vposBaseMs)].filter((b) => b > 0);
@@ -86,6 +100,7 @@ export function createVenueRecentRows() {
     clear() {
       byKey.clear();
       recentByUid.clear();
+      stored = { list: null, byUid: new Map() };
     }
   };
 }

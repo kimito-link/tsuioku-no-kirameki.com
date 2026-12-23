@@ -85,6 +85,15 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     expect(item.stats.commentCount).toBe(4);
     expect(item.pulse).toBeUndefined();
   });
+  it('鏡のあとに過去のコメントを取り込んだら、保存から集計した件数を出す。少ない集計では下げない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000)], T + 5000);
+    const at = (stored) => recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10), stored).buckets.konta[0].stats;
+    expect(at([{ userId: 'u1', commentCount: 12 }])).toEqual({ commentCount: 12, giftPt: 50, adPt: null });
+    expect(at([{ userId: 'u1', commentCount: 2 }]).commentCount).toBe(4);
+    const lanes = lane();
+    expect(createVenueRecentRows().attachOverMirror(lanes, T + 1000, null, mirror(T, 10), [{ userId: 'u1', commentCount: 3 }]).buckets).toBe(lanes);
+  });
   it('止まった鏡の札は消える', () => {
     const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();
