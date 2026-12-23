@@ -53,7 +53,7 @@ const STORED_ROW_READERS = {
     why: '発言パネル(◯分前)は直す。席・レーンの並び順と吹き出しは時刻を見せない(並びは一様にずれるだけ)'
   },
   'src/extension/marketing-export-entry.js': { calls: 1, route: 'shared', why: 'IndexedDB の読みを readCommentsForExport に渡すだけ' },
-  'src/extension/content-entry.js': { calls: 18, route: 'writer', why: '記録の書き手(重複の種・テールの畳み込み・保存)' },
+  'src/extension/content-entry.js': { calls: 20, route: 'writer', why: '記録の書き手(重複の種・テールの畳み込み・保存)と、開いた時の件数だけの読み(時刻を見ない)' },
   'src/extension/backfill-sw-entry.js': { calls: 1, route: 'writer', why: '取り置きの書き手' },
   'src/extension/offscreen-entry.js': { calls: 1, route: 'writer', why: 'IndexedDB の要約(recent)の書き手' },
   'src/lib/swBackfillStaging.js': { calls: 2, route: 'writer', why: '取り置きの鍵を作るだけ' }

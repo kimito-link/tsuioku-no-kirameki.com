@@ -1,3 +1,64 @@
+# ★2026-12-23 次回申請のまとめ（申請はまだ。りんくの OK を待つ）
+
+- **公開中**: 0.1.2510。**出す版**: 0.1.2569（コミット 7fee386fab。あとの master は同じ番号でも中身が違うので、ここから作る）。
+- **権限**: 0.1.2510 から増減なし（permissions・ホスト・差し込み先とも同じ）。ZIP は API でも出せるが、下の欄は貼り直すのでダッシュボードを開く。
+- **2回の却下**はどちらも説明文のサービス名の羅列（Yellow Argon）。今の文に羅列が無いことを `scripts/cws-texts.test.js` が見る。
+
+## 審査で止まりそうな所
+
+| 所 | 状態 |
+|---|---|
+| 記録を始める前の説明と同意が無い（2026-08-01 からの規則。PC の中だけの記録も対象） | 初回の「同意して始める」を追加（押すまで記録しない。前から使っている人には、フォロワー数を記録するようになったことを一度だけ知らせる） |
+| コメントした人のフォロワー数を読むこと、公式イベントの番号を送ることが申告に無かった | `privacy.html` と理由文に追記済み |
+| scripting・webNavigation・tabs・sidePanel・offscreen の理由が昔の動きのままだった | 書き直し済み |
+| 「広告なし」と書きながら、他社アプリの応援動画の帯が出る設定だった | 帯を出さない設定に変更（`data/ouen-banner.json` の `show`） |
+
+## 貼り直す欄
+
+1. 詳細な説明: [cws-store-listing.md](cws-store-listing.md) の本文
+2. 単一用途: [cws-submission-texts.md](cws-submission-texts.md) §1
+3. 理由の欄: 同 §2-3 scripting・§2-5 alarms・§2-6 tabs・§2-7 sidePanel・§2-8 offscreen・§2-8b webNavigation・§2-8z ホスト権限
+4. データ使用のチェック: 同 §3
+5. 画像5枚: 下の手順で撮ったもの
+6. テスト手順: 下の文
+
+## 審査の人向けの確かめ方（「テスト手順」の欄）
+
+```
+No account or login is needed.
+1. On the welcome page after install, read the notice and click "同意して始める". Nothing is recorded before this.
+2. Open any public live stream, e.g. from https://live.nicovideo.jp/ or YouTube.
+3. Click the extension icon. The side panel shows recorded comments and top supporters.
+4. Click the pink button at the bottom right of the page to open the venue view.
+5. Paid report: click "マーケHTML" in the panel. It opens free for 14 days from first use; no code needed.
+```
+
+## 画像の撮り直し
+
+```
+npm run build
+xvfb-run -a node scripts/store-shots.mjs build/store-shots
+```
+
+1 配信ページと横の欄 / 2 会場 / 3 人ごとの声 / 4 動画のコメント / 5 レポート。名前・本文・顔はすべて作り物で、外にはつながない。
+日本語フォント（Noto Sans CJK JP など）が要る。無いと縦書きの「応援者トップ」が重なって写る。
+
+## 最後の版でやること
+
+1. `update-notes.json` に、その版の一言があるか見る（0.1.2569 の分は入れた）
+2. 画像を撮り直し、名前と本文が作り物だけか目で見る
+3. `NL_STORE_BUILD=1 npm run build` → `python scripts/stage-submission.py <版>`
+4. 公開中の版の manifest と、もう一度権限を比べる
+5. 公開されている `privacy.html` が最新か見る
+6. `npm run build && node scripts/verify-store-update.mjs <ポリシーの置き場>` で、入れた直後に「同意して始める」のページが開くこと、古い版で更新の案内が出て最新の版で出ないことを確かめる（0.1.2564 は確認済み）
+7. ZIP は版のコミットから作る（あとから入る変更を混ぜない）
+8. りんくに見せて OK をもらい、申請する
+
+`scripts/cws-publish.mjs` が使う API v1 は 2027-06-30 に止まる（2027-04-06 からは `acknowledgeDeprecation` が必須）。それまでに v2 へ移す。
+<https://developer.chrome.com/blog/cws-updates-dec-2026>
+
+---
+
 # ★2026-11-30 次回提出の準備メモ（提出はしていない）
 
 - **公開中**: **0.1.2210**（2026-11-24 公開。旧メモの「公開中 0.1.2139 / 審査中 0.1.2167」および末尾の「公開中 0.1.1728 → 0.1.1848」は履歴）。

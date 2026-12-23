@@ -9,6 +9,7 @@
  */
 
 import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
+import { yenSortValue } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
@@ -58,6 +59,15 @@ function matchSpec(row, specs) {
 }
 
 /**
+ * 応援の行の呼び方(スーパーチャット・メンバー加入・サブスク など)。表に無い種類は ''。
+ * @param {object} row
+ * @param {unknown} platformId
+ */
+export function supportArrivalLabel(row, platformId) {
+  return matchSpec(row, supportArrivalSpecs(platformId))?.label || '';
+}
+
+/**
  * @param {object} row
  * @param {string} platformId
  */
@@ -85,6 +95,9 @@ function formatInt(n) {
 
 /**
  * 目立つ順に並べるための数。表示の単位は amountText 側。
+ * お金は円のめやすに直す(ytPaidAmountJpyForSort と同じ物差し)。₩20,000(約2,000円)を ¥10,000 より上にしない。
+ * 円にしない単位(Bits・KICKs など)と通貨の無い行はその数のまま。
+ * 円に直せない通貨(₫ の VND など)は 0。数のまま比べると ₫50,000(約300円)が ¥10,000 より上に来る(ytAmountToPoints と同じ扱い)。
  * @param {object} row
  * @param {import('./platformMetrics.js').SupportArrivalSpec} spec
  */
@@ -94,7 +107,9 @@ function amountValue(row, spec) {
     return Number.isFinite(pieces) && pieces > 0 ? pieces : 0;
   }
   const amount = Number(/** @type {{ ytAmount?: unknown }} */ (row).ytAmount);
-  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  if (!(Number.isFinite(amount) && amount > 0)) return 0;
+  if (spec.amount !== 'money') return amount;
+  return yenSortValue(amount, /** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency);
 }
 
 /**

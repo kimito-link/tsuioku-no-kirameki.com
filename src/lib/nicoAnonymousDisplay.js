@@ -19,6 +19,8 @@ import { GENERIC_ANON_NAMES } from './comeviewRows.js';
  * （giftDisplayNickname.test.js の 50 文字ケース）を壊さない。
  */
 export const NICO_HASHED_ANON_USER_ID_RE = /^[A-Za-z0-9_-]{16,40}$/;
+/** YouTube のチャンネル ID(24文字)。上の形に入ってしまうが匿名ではない(2026-12-23 レポートで全員が「匿名応援」1行になっていた)。 */
+const YT_CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
 
 /**
  * `a:` 無しの hashed 匿名 ID か。数値 uid・内部キー（`__anon_ad_2` 等の `__` 始まり）・空は false。
@@ -30,6 +32,7 @@ export function isNiconicoHashedAnonymousUserId(userId) {
   if (!s) return false;
   if (s.startsWith('__')) return false;
   if (/^\d+$/.test(s)) return false;
+  if (YT_CHANNEL_ID_RE.test(s)) return false;
   return NICO_HASHED_ANON_USER_ID_RE.test(s);
 }
 

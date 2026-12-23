@@ -3,6 +3,8 @@
  */
 
 export const KEY_RECORDING = 'nls_recording_enabled';
+/** 記録の説明と同意の状態(lib/recordingConsent.js)。ニコ生版と他サービス版で共有する */
+export const KEY_RECORDING_CONSENT = 'nls_recording_consent_v1';
 
 /**
  * 記録ON時、初回のコメント一覧 deep harvest を遅らせる＋キャラローディングを出す。

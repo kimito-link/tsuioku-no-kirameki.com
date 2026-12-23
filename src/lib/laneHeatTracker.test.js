@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANE_HEAT_WINDOW_MS, LANE_HEAT_FUTURE_SLACK_MS, laneHeatFromRows, resetLaneHeatMemoForTest } from './laneHeatTracker.js';
+import { LANE_HEAT_WINDOW_MS, LANE_HEAT_FUTURE_SLACK_MS, countedThroughOfRows, laneHeatFromRows, resetLaneHeatMemoForTest } from './laneHeatTracker.js';
 import { tierForCommentDelta } from './commentDeltaTier.js';
 
 const NOW = 1_800_000_000_000;
@@ -30,6 +30,17 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
     const recentOnly = full.slice(-2);
     expect(laneHeatFromRows(full, NOW).get('a:x').heat).toBe(2);
     expect(laneHeatFromRows(recentOnly, NOW).get('a:x').heat).toBe(2);
+  });
+
+  it('★番号はあるのに vpos だけ無い行は、番号が窓より前の行に挟まれていれば数えない(30分以上書いていない人に +6件)', () => {
+    const rows = [
+      { userId: 'a', commentNo: '10', vpos: 100_000, capturedAt: NOW },
+      { userId: 'old', commentNo: '11', capturedAt: NOW },
+      { userId: 'b', commentNo: '12', vpos: 120_000, capturedAt: NOW },
+      { userId: 'c', commentNo: '90', vpos: 500_000, capturedAt: NOW },
+      { userId: 'fresh', commentNo: '91', capturedAt: NOW }
+    ];
+    expect([...laneHeatFromRows(rows, NOW).keys()]).toEqual(['c', 'fresh']);
   });
 
   it('時計のずれの分だけ先の時刻も入れ、それより先・時刻の無い行・userId の無い行は数えない', () => {
@@ -202,5 +213,16 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
       const other = [{ userId: 'c', vpos: 6_000, capturedAt: NOW }, a[1]];
       expect(laneHeatFromRows(other, NOW)).toEqual(refHeat(other, NOW));
     });
+  });
+});
+
+describe('countedThroughOfRows(どこまで数えたか)', () => {
+  it('並びが前後しても一番新しい番号と時刻を返し、行が増えたら進む', () => {
+    const rows = [{ ...row('a', 3000), commentNo: '12' }, { ...row('b', 1000), commentNo: '11' }, row('c', 2000)];
+    expect(countedThroughOfRows(rows)).toEqual({ no: 12, at: NOW - 1000, vposBaseMs: 0 });
+    expect(countedThroughOfRows([...rows, { ...row('d', 0), commentNo: '13' }])).toEqual({ no: 13, at: NOW, vposBaseMs: 0 });
+    expect(countedThroughOfRows([row('c', 2000)])).toEqual({ no: 0, at: NOW - 2000, vposBaseMs: 0 });
+    expect(countedThroughOfRows(null)).toEqual({ no: 0, at: 0, vposBaseMs: 0 });
+    expect(countedThroughOfRows([{ ...row('a', 5000), vpos: 100 }]).vposBaseMs).toBe(NOW - 6000);
   });
 });

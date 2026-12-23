@@ -1,18 +1,28 @@
 /**
- * 会場だけを開いている(横の欄の鏡が無い)ときの「+N件」札の元になる、直近に届いた行の控え。
+ * 会場だけを開いている(横の欄の鏡が無い・横の欄を閉じて鏡が止まった)ときの「+N件」札の元になる、直近に届いた行の控え。
  * 数え方の正本は laneHeatTracker.js。ここは同じ行を2度入れず、古い行を落とすだけ。
  * @module venueRecentRows
  */
 import { LANE_HEAT_WINDOW_MS, laneHeatFromRows } from './laneHeatTracker.js';
 import { attachLaneTilePulse, heatPulseByUid } from './laneTileStats.js';
+import { LANE_MIRROR_WRITE_FLOOR_MS } from './laneMirrorWriteGate.js';
+import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
+import { VENUE_LANE_MIRROR_HARD_WINDOW_MS } from './venueLaneParity.js';
 import { venueSpeechKey } from './venueSpeech.js';
 
 /** 札の窓より長く持つ(窓の外かどうかは laneHeatFromRows が決める)。 */
 const KEEP_MS = LANE_HEAT_WINDOW_MS * 2;
+/** 動いている横の欄は、中身が同じでも60秒に1回は鏡を書く。それより古い鏡は止まっている。 */
+const MIRROR_STOPPED_MS = LANE_MIRROR_WRITE_FLOOR_MS + 10_000;
 
 export function createVenueRecentRows() {
   /** @type {Map<string, { row: any, seenAt: number }>} */
   const byKey = new Map();
+  /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { no: number, at: number }[]>} */
+  const recentByUid = new Map();
+  /** @param {number} nowMs @param {number|null} [vposBaseMs] */
+  const heatAt = (nowMs, vposBaseMs) =>
+    heatPulseByUid(laneHeatFromRows(Array.from(byKey.values(), (h) => h.row), nowMs, { vposBaseMs }));
   return {
     /** @param {ReadonlyArray<any>|null|undefined} rows @param {number} nowMs */
     note(rows, nowMs) {
@@ -20,7 +30,12 @@ export function createVenueRecentRows() {
         const key = venueSpeechKey(row);
         const held = byKey.get(key);
         if (held) held.seenAt = nowMs; // 末尾の控えに載っている間は落とさない(落とすと次に読んだとき新着に見える)
-        else byKey.set(key, { row, seenAt: nowMs });
+        else {
+          byKey.set(key, { row, seenAt: nowMs });
+          const uid = String(row?.userId || '').trim();
+          const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
+          if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) recentByUid.set(uid, [...(recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS), { no: Number(row?.commentNo) || 0, at }]);
+        }
       }
       for (const [key, held] of byKey) if (nowMs - held.seenAt > KEEP_MS) byKey.delete(key);
     },
@@ -30,9 +45,47 @@ export function createVenueRecentRows() {
      * @param {B} buckets @param {number} nowMs @param {number|null} [vposBaseMs] ニコ生の vpos の基準(分かれば)
      */
     attach(buckets, nowMs, vposBaseMs) {
-      const heat = heatPulseByUid(laneHeatFromRows(Array.from(byKey.values(), (h) => h.row), nowMs, { vposBaseMs }));
+      const heat = heatAt(nowMs, vposBaseMs);
       return { buckets: attachLaneTilePulse(buckets, heat), hot: heat.size > 0 };
     },
-    clear: () => byKey.clear()
+    /**
+     * 横の欄の鏡から作った段に、鏡が数えた行より後の分の札と件数を足す。横の欄を閉じると鏡は書かれなくなり、
+     * 会場は最長15分その鏡を使い続けるので、足さないと件数が止まり、札は出ないか出たままになる。
+     * 鏡を書いた時刻とは比べない(行の時刻は配信サーバーのことがあり、端末の時計が10秒遅れているだけで、数え済みの行を二重に足した)。
+     * 番号のあるサービスは番号で比べ、番号の無い行は足さない。番号の無いサービスは行の時刻どうしで比べる。
+     * @template {Record<string, any[]>} B
+     * @param {B} buckets @param {number} nowMs @param {number|null|undefined} vposBaseMs
+     * @param {{ capturedAt?: number, countedThrough?: import('./laneHeatTracker.js').CountedThrough }} mirror
+     */
+    attachOverMirror(buckets, nowMs, vposBaseMs, mirror) {
+      const stopped = nowMs - (Number(mirror.capturedAt) || 0) > MIRROR_STOPPED_MS;
+      /** @type {Map<string, number>} */
+      const added = new Map();
+      const through = mirror.countedThrough;
+      if (through) {
+        for (const [uid, rows] of recentByUid) {
+          const n = rows.filter((r) => (through.no > 0 ? r.no > through.no : r.at > through.at)).length;
+          if (n) added.set(uid, n);
+        }
+      }
+      if (!stopped && added.size === 0) return { buckets, hot: false };
+      const out = /** @type {any} */ ({ ...buckets });
+      let mirrorHasPulse = false;
+      for (const tier of Object.keys(out)) {
+        out[tier] = out[tier].map((/** @type {any} */ item) => {
+          if (item.pulse) mirrorHasPulse = true;
+          const more = added.get(String(item?.entry?.userId || '')) || 0;
+          const next = stopped && item.pulse ? { ...item, pulse: undefined } : item;
+          return more ? { ...next, stats: { giftPt: null, adPt: null, ...next.stats, commentCount: (Number(item.stats?.commentCount) || 0) + more } } : next;
+        });
+      }
+      const bases = [Number(vposBaseMs), Number(through?.vposBaseMs)].filter((b) => b > 0);
+      const heat = heatAt(nowMs, bases.length ? Math.min(...bases) : null);
+      return { buckets: /** @type {B} */ (attachLaneTilePulse(out, heat)), hot: heat.size > 0 || (mirrorHasPulse && !stopped) };
+    },
+    clear() {
+      byKey.clear();
+      recentByUid.clear();
+    }
   };
 }

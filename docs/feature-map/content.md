@@ -28,6 +28,7 @@ graph LR
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
   n_content --> n_src_extension_panelPresence_js["extension/panelPresence.js"]:::shared
   n_content --> n_src_extension_popScrollKeyForwarders_js["extension/popScrollKeyForwarders.js"]:::shared
+  n_content --> n_src_extension_recordingConsentGate_js["extension/recordingConsentGate.js"]:::shared
   n_content --> n_src_extension_statCardsLive_js["extension/statCardsLive.js"]:::shared
   n_content --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_content --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_content --> n_src_extension_venueUserScale_js["extension/venueUserScale.js"]:::shared
   n_content --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_content --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
-  n_content --> n_src_extension_venueWindowRemember_js["extension/venueWindowRemember.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 555 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 561 ファイル省略（全件は storage-bus.md / metafile 参照）。

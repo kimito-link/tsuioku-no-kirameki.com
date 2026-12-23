@@ -138,7 +138,7 @@ describe('全部を数える読み手は、置き場(2,000 人からあふれた
   it('マーケ分析の書き出し(送り主の一覧・応援の分析・データの揃い具合)', () => {
     const src = read('src/extension/marketing-export-entry.js');
     expect(src).toContain('giftUsersArchiveKey(lid)');
-    expect(src).toMatch(/giftUsersForMarketing = readFullStoredGiftUsers\(/);
+    expect(src).toMatch(/giftUsersForMarketing = sameSenderIds\(readFullStoredGiftUsers\(/);
   });
 
   it('HTML レポートの次回メモ', () => {

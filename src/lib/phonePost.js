@@ -88,9 +88,14 @@ export function normalizePostText(v) {
   return t;
 }
 
-/** UTC の日付(YYYYMMDD)。 @param {number} nowMs */
-function utcDay(nowMs) {
-  return new Date(nowMs).toISOString().slice(0, 10).replace(/-/g, '');
+/**
+ * 日本時間の日付(YYYYMMDD)。1日の上限はこの日付ごとに数える。
+ * 上限に当たったときの文言は「今日はこれ以上送れません」なので、数え直しは日本の0時にそろえる
+ * (UTC の日付だと朝9時に数え直しになり、夜の配信では0時を過ぎても前の日の続きとして数えていた)。
+ * @param {number} nowMs
+ */
+function jstDay(nowMs) {
+  return new Date(nowMs + 9 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
 }
 
 /** Redis のキー名(ここだけで決める)。token = 閲覧トークン(その利用者の送り先)。 */
@@ -110,7 +115,7 @@ export const phonePostKeys = {
   /** @param {string} token @param {number} nowMs */
   rate: (token, nowMs) => `post:rl:${token}:${Math.floor(nowMs / (PHONE_POST_WINDOW_SEC * 1000))}`,
   /** @param {string} token @param {number} nowMs */
-  daily: (token, nowMs) => `post:day:${token}:${utcDay(nowMs)}`
+  daily: (token, nowMs) => `post:day:${token}:${jstDay(nowMs)}`
 };
 
 /**

@@ -18,6 +18,8 @@
  */
 import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
 import { listBroadcastSessionSummaryForLive } from './broadcastSessionSummaryDb.js';
+import { startedAtOfComments } from './atmosphereBalance.js';
+import { splitPastBroadcastPrograms } from './broadcastSessionRows.js';
 
 /** 同じ配信者の配信を探すために遡る配信数(新しい順)。 */
 export const PAST_SAME_BROADCASTER_SCAN_LIMIT = 40;
@@ -63,6 +65,20 @@ export function hasBroadcasterKey(key) {
 }
 
 /**
+ * summary の行がこの配信者のものか。userId があれば userId、無ければ配信者ページで比べる。
+ * @param {string} uid
+ * @param {string} pageUrl
+ * @returns {(row: unknown) => boolean}
+ */
+function rowMatcherOf(uid, pageUrl) {
+  return (row) => {
+    const r = /** @type {any} */ (row);
+    if (uid) return String(r?.broadcasterUserId ?? '').trim() === uid;
+    return normalizeBroadcasterPageUrl(r?.broadcasterPageUrl) === pageUrl;
+  };
+}
+
+/**
  * v0.1.1857: 配信者で絞る。summary の行(どれか1行でも)の配信者が一致する配信だけ残す。
  * userId があれば userId、無ければ配信者ページで比べる。
  * どちらも分からないときは、今の配信(currentLiveId)だけにする
@@ -75,12 +91,7 @@ export function hasBroadcasterKey(key) {
 export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
   const { uid, pageUrl } = keyOf(opts);
   const current = String(opts.currentLiveId || '').trim().toLowerCase();
-  /** @param {unknown} row */
-  const rowMatches = (row) => {
-    const r = /** @type {any} */ (row);
-    if (uid) return String(r?.broadcasterUserId ?? '').trim() === uid;
-    return normalizeBroadcasterPageUrl(r?.broadcasterPageUrl) === pageUrl;
-  };
+  const rowMatches = rowMatcherOf(uid, pageUrl);
   /** @type {string[]} */
   const out = [];
   for (const lid of liveIds) {
@@ -102,7 +113,7 @@ export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
  *   currentLiveId: string,
  *   limit: number,
  *   scanLimit?: number,
- *   listLiveIds?: (db: IDBDatabase, opts: { limit: number, excludeLiveId: string }) => Promise<string[]>,
+ *   listLiveIds?: (db: IDBDatabase, opts: { limit: number, excludeLiveId: string, acceptRow?: (row: unknown) => boolean }) => Promise<string[]>,
  *   listSummaryForLive?: (db: IDBDatabase, liveId: string, limit: number) => Promise<unknown[]>
  * }} opts
  * @returns {Promise<{ scannedLiveIds: string[], sameLiveIds: string[] }>}
@@ -113,8 +124,9 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
   const current = String(opts.currentLiveId || '').trim().toLowerCase();
   const listLiveIds = opts.listLiveIds || listRecentUniqueBroadcastLiveIds;
   const listSummaryForLive = opts.listSummaryForLive || listBroadcastSessionSummaryForLive;
+  const scanLimit = opts.scanLimit || PAST_SAME_BROADCASTER_SCAN_LIMIT;
   const scannedLiveIds = await listLiveIds(db, {
-    limit: opts.scanLimit || PAST_SAME_BROADCASTER_SCAN_LIMIT,
+    limit: scanLimit,
     excludeLiveId: current
   });
   if (!scannedLiveIds.length) return { scannedLiveIds, sameLiveIds: [] };
@@ -130,5 +142,42 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
     currentLiveId: current,
     limit: opts.limit
   }).filter((id) => String(id).toLowerCase() !== current);
-  return { scannedLiveIds, sameLiveIds };
+  // ほかの配信者をたくさん見た後だと、直近の配信の中に足りない。配信者で絞ってから数え直す。
+  if (sameLiveIds.length >= opts.limit || scannedLiveIds.length < scanLimit) return { scannedLiveIds, sameLiveIds };
+  const deep = await listLiveIds(db, { limit: opts.limit, excludeLiveId: current, acceptRow: rowMatcherOf(uid, pageUrl) });
+  return { scannedLiveIds, sameLiveIds: deep.length > sameLiveIds.length ? deep : sameLiveIds };
+}
+
+/**
+ * 同じ配信者の配信のうち、今の配信より前に始まったものだけを、コメントごと読む(始まった時刻の新しい順・最大 limit)。
+ * 記録の並びは「最後に見た順」なので、前の配信のレポートを作ると後の配信が先に来る。始まった時刻で確かめる。
+ * ch…(チャンネル放送)の保存キーは毎週の番組が積まれるので、番組ごとに 1 つに分けて数える
+ * (splitPastBroadcastPrograms・名前は「ch2525 12/15」)。今の配信が ch… なら、同じキーの前の週も足し、今の番組は外す。
+ * @template C
+ * @param {readonly string[]} liveIds
+ * @param {{ beforeAtMs: number, limit: number, readComments: (liveId: string) => Promise<C[]>, currentLiveId?: string }} opts beforeAtMs: 今の配信の始まり(0=分からない)
+ * @returns {Promise<{ liveId: string, comments: C[] }[]>}
+ */
+export async function readEarlierBroadcasts(liveIds, { beforeAtMs, limit, readComments, currentLiveId = '' }) {
+  const current = String(currentLiveId).trim();
+  const ids = current.toLowerCase().startsWith('ch') && !liveIds.some((id) => String(id).toLowerCase() === current.toLowerCase())
+    ? [current, ...liveIds]
+    : [...liveIds];
+  /** @type {{ liveId: string, comments: C[], startedAt: number }[]} */
+  const out = [];
+  let next = 0;
+  while (out.length < limit && next < ids.length) {
+    const batch = ids.slice(next, next + limit - out.length);
+    next += batch.length;
+    const lists = await Promise.all(batch.map(readComments));
+    const read = batch.map((liveId, i) => ({ liveId, comments: Array.isArray(lists[i]) ? lists[i] : [] }));
+    for (const b of splitPastBroadcastPrograms(read, current)) {
+      const startedAt = startedAtOfComments(b.comments);
+      if (startedAt && (!beforeAtMs || startedAt < beforeAtMs)) out.push({ ...b, startedAt });
+    }
+  }
+  return out
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .slice(0, limit)
+    .map(({ liveId, comments }) => ({ liveId, comments }));
 }

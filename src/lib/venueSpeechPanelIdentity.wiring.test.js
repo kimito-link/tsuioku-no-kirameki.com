@@ -37,7 +37,7 @@ describe('★発言パネルの見出しは §3.5 のセットで出す', () => 
     expect(venueBarSrc).toMatch(/import \{ buildUserProfileLinkedLabelHtml \} from '\.\.\/lib\/userProfileLinkHtml\.js'/);
     const fnAt = venueBarSrc.indexOf('const buildSpeechPanelHeadHtml');
     const block = venueBarSrc.slice(fnAt, fnAt + 1200);
-    expect(block).toMatch(/buildUserProfileLinkedLabelHtml\(uid, name\)/);
+    expect(block).toMatch(/buildUserProfileLinkedLabelHtml\(uid, name, pageUrl\)/);
     // ★退化ガード: 名前を素の escapeHtml に戻したら赤。
     expect(block).not.toMatch(/nlsb-roster-title">\$\{escapeHtml\(name\)\}/);
   });

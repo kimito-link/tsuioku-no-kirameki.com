@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 15fb88a3fc32
+// nls-sw-fingerprint: 67b51465b481
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -21,6 +21,8 @@ try { importScripts('dist/backfill-sw.js'); } catch (e) { console.warn('[NLS] ba
 try { importScripts('dist/self-update-sw.js'); } catch (e) { console.warn('[NLS] self-update load failed', e); } // eslint-disable-line no-undef
 // 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする。popup と content が同時に書いて1件消える競合を断つ(lib/selfPostedRecentsOwner.js)。
 try { importScripts('dist/self-posted-sw.js'); } catch (e) { console.warn('[NLS] self-posted load failed', e); } // eslint-disable-line no-undef
+// 新しく入れた人は、説明を読んで同意するまで記録を始めない(lib/recordingConsent.js)。
+try { importScripts('dist/recording-consent-sw.js'); } catch (e) { console.warn('[NLS] recording-consent load failed', e); } // eslint-disable-line no-undef
 // 2026-11-05 りんく「メインに統合したい」: YouTube Live 版を同梱(記録・会場・コメビュの受け口は YT_… の名前だけで答える)。
 //   中身は extension-youtube/src/background-entry.js(scripts/youtube-build.mjs が本体向けに束ねる)。
 try { importScripts('dist/yt-background.js'); } catch (e) { console.warn('[NLS] youtube load failed', e); } // eslint-disable-line no-undef
@@ -432,6 +434,7 @@ async function writeCommentDbSummaryFromValues(liveId, watchUrl, total, recentIn
     text: String(r.text ?? ''),
     userId: r.userId != null ? String(r.userId) : null,
     capturedAt: Number(r.capturedAt) || 0,
+    ...(r.vpos != null ? { vpos: Number(r.vpos) } : {}),
     is184: r.is184 === true
   }));
   const summary = { v: 1, liveId: lid, total, updatedAt: now, recent };
@@ -726,6 +729,56 @@ async function ensureAutoBackupAlarm() {
   }
 }
 
+/**
+ * 自動バックアップ用に、IDB の行と chrome.storage の行を1本にする。
+ * 同じコメント(buildDedupeKeyLocal が同じ)は chrome.storage の行を IDB の位置に置く(IDB の行は項目を絞って保存している)。
+ * chrome.storage の行に無い項目(undefined・null・空文字)だけ IDB の行から足す(ある値は上書きしない・id/dkey/liveId は足さない・両方に人の ID があって違えば何も足さない)。
+ * src/lib/mergeCommentDbRowsWithLocal.js と同じ決まり(popupReadsBothStores.test.js が確かめる)。
+ * IDB に無い chrome.storage の行は、その後ろへ元の順のまま足す。
+ * @param {string} liveId
+ * @param {unknown[]} dbRows
+ * @param {unknown[]} localRows
+ */
+function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
+  const db = Array.isArray(dbRows) ? dbRows : [];
+  const local = Array.isArray(localRows) ? localRows : [];
+  if (!db.length) return local;
+  const fillFromDb = (localRow, dbRow) => {
+    const missing = (v) => v === undefined || v === null || v === '';
+    // 両方に人の ID があって違うなら別の人の記録なので、名前・アイコンなどを持ち込まない。
+    if (!missing(localRow.userId) && !missing(dbRow.userId) && String(localRow.userId) !== String(dbRow.userId)) return localRow;
+    let out = null;
+    for (const k of Object.keys(dbRow)) {
+      if (k === 'id' || k === 'dkey' || k === 'liveId') continue;
+      if (missing(dbRow[k]) || !missing(localRow[k])) continue;
+      if (!out) out = { ...localRow };
+      out[k] = dbRow[k];
+    }
+    return out || localRow;
+  };
+  const localByKey = new Map();
+  for (const r of local) {
+    if (!r || typeof r !== 'object') continue;
+    const k = buildDedupeKeyLocal(liveId, r);
+    if (!localByKey.has(k)) localByKey.set(k, r);
+  }
+  const dbKeys = new Set();
+  const out = [];
+  for (const r of db) {
+    if (!r || typeof r !== 'object') continue;
+    const k = buildDedupeKeyLocal(liveId, r);
+    if (dbKeys.has(k)) continue;
+    dbKeys.add(k);
+    out.push(localByKey.has(k) ? fillFromDb(localByKey.get(k), r) : r);
+  }
+  for (const r of local) {
+    if (!r || typeof r !== 'object') continue;
+    if (dbKeys.has(buildDedupeKeyLocal(liveId, r))) continue;
+    out.push(r);
+  }
+  return out;
+}
+
 async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return null;
@@ -735,7 +788,7 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   }
 
   // v0.1.509: 全チャンク＋テールを連結して backup（チャンク移行後も取りこぼさない）。
-  // v0.1.514: IDB 移行済みの live は IDB を正本として読む（chrome.storage は空/旧のため）。
+  // v0.1.514: IDB 移行済みの live は IDB も読む（移行後〜2026-06-01 の行は IDB にしか無い）。
   let comments = [];
   let migratedToDb = false;
   try {
@@ -744,15 +797,19 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   } catch {
     migratedToDb = false;
   }
+  // 記録の書き先は 2026-06-01 から常に chrome.storage(content の FORCE_DISABLE_COMMENT_IDB_PATH)。
+  //   移行済みの印は昔 IDB を使った配信に残るので、印があっても chrome.storage を必ず読み、IDB の行と重ねる。
+  //   IDB が読めないときは今まで通り投げる(この周期は控えを作らない=読めない分を「無い」として控えにしない)。
+  comments = await readAllCommentsForLiveLocal(lid);
   if (migratedToDb && isIndexedDbAvailable()) {
     const db = await openCommentDb();
+    let fromDb = [];
     try {
-      comments = await readAllCommentsForLiveDb(db, lid);
+      fromDb = await readAllCommentsForLiveDb(db, lid);
     } finally {
       db.close();
     }
-  } else {
-    comments = await readAllCommentsForLiveLocal(lid);
+    comments = mergeCommentDbRowsWithLocalForBackup(lid, fromDb, comments);
   }
   if (!comments.length) return null;
 
@@ -1015,8 +1072,11 @@ function ensureToolbarOpensPopupNotSidePanel() {
 async function migrateFloatingPanelToDockProfileOnce() {
   const K_PLACEMENT = 'nls_inline_panel_placement';
   const K_DONE = 'nls_inline_panel_float_to_dock_migrated';
+  // popup で自分で選んだ配置(ポップアップ風を含む)は戻さない。src/lib/migrateInlinePanelFloatToDock.js と同一の前段ガード。
+  const K_EXPLICIT = 'nls_inline_panel_placement_user_explicit_v1';
   try {
-    const bag = await chrome.storage.local.get([K_PLACEMENT, K_DONE]);
+    const bag = await chrome.storage.local.get([K_PLACEMENT, K_DONE, K_EXPLICIT]);
+    if (bag[K_EXPLICIT] === true) return;
     if (bag[K_DONE] === true) return;
     if (String(bag[K_PLACEMENT] || '').trim().toLowerCase() !== 'floating') {
       return;
@@ -1146,13 +1206,13 @@ async function migrateClearStaleSelfPostedOnce(previousVersion) {
  *   更新(update)では開かない。いつでも横の欄の「はじめての方へ」から開ける。
  * @param {{ reason?: string } | undefined} details
  */
-function openWelcomeOnFirstInstall(details) {
+async function openWelcomeOnFirstInstall(details) {
   if (details?.reason !== 'install') return;
   try {
-    chrome.management.getSelf((self) => {
-      if (chrome.runtime.lastError || !self || self.installType === 'development') return;
-      void chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }).catch(() => { /* 開けなくても拡張は動く */ });
-    });
+    const self = await chrome.management.getSelf();
+    if (self.installType === 'development') return;
+    await globalThis.__nlsRecordingConsent.begin(); // 同意をもらうまで記録しない。ページを開くより先に止める
+    await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   } catch {
     /* 開けなくても拡張は動く */
   }
@@ -1160,7 +1220,8 @@ function openWelcomeOnFirstInstall(details) {
 
 chrome.runtime.onInstalled.addListener((details) => {
   ensureToolbarOpensPopupNotSidePanel();
-  openWelcomeOnFirstInstall(details);
+  const welcomed = openWelcomeOnFirstInstall(details);
+  if (details?.reason === 'update') void globalThis.__nlsRecordingConsent?.noticeOnUpdate().catch(() => {});
   ensureSelfUpdateAlarm();
   void ensureAutoBackupAlarm();
   void ensureBackfillBgKickAlarm();
@@ -1226,7 +1287,7 @@ chrome.runtime.onInstalled.addListener((details) => {
       await Promise.race([prep, new Promise((r) => setTimeout(r, 3000))]);
       await reloadExistingWatchTabs(String(details?.reason || ''));
     } else {
-      await prep;
+      await Promise.all([prep, welcomed]);
       await injectIntoExistingTabs();
     }
     await prep;

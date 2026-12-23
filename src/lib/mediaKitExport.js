@@ -10,6 +10,7 @@ import {
   MEDIA_KIT_COMMENT_LIVE_CAP
 } from './mediaKitStats.js';
 import { buildMediaKitHtml } from './mediaKitHtml.js';
+import { summarizeRecordedCommenters } from './liveCommenterStats.js';
 import { broadcasterProfileStorageKey } from './storageKeys.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from './giftEventsArchive.js';
 
@@ -130,17 +131,6 @@ export async function buildMediaKitDocument(deps) {
     if (Array.isArray(value)) giftEventsByLive[liveId] = readFullStoredGiftEvents(value, bag[giftEventsArchiveKey(liveId)]);
   }
 
-  const stats = buildMediaKitStats({
-    summaryRows,
-    profileSnapshots,
-    giftEventsByLive,
-    nowMs,
-    windowsDays: [30, 60, 90],
-    followerSamples: deps.followerSamples,
-    followerEndedAtMs: deps.followerEndedAtMs,
-    platformId: deps.platformId
-  });
-
   // 応援者セクション。コメント全件読みは直近 MEDIA_KIT_COMMENT_LIVE_CAP 配信のみ・時間で打ち切り(取れた分で出す)。
   /** @type {Record<string, unknown[]>} */
   const commentRowsByLive = {};
@@ -161,6 +151,28 @@ export async function buildMediaKitDocument(deps) {
   } catch {
     /* 打ち切り: 取れた配信ぶんだけで表彰する */
   }
+  // viewerCommentCount の無い古い行のために、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
+  /** @type {Record<string, number>} */
+  const viewerCommentCountByLive = {};
+  if ((deps.platformId || 'niconico') === 'niconico') {
+    for (const [lid, rows] of Object.entries(commentRowsByLive)) {
+      if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
+      viewerCommentCountByLive[lid] = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
+    }
+  }
+
+  const stats = buildMediaKitStats({
+    summaryRows,
+    profileSnapshots,
+    giftEventsByLive,
+    viewerCommentCountByLive,
+    nowMs,
+    windowsDays: [30, 60, 90],
+    followerSamples: deps.followerSamples,
+    followerEndedAtMs: deps.followerEndedAtMs,
+    platformId: deps.platformId
+  });
+
   /** @type {Record<string, any>} */
   let profileMap = {};
   try {

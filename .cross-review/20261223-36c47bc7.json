@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "36c47bc7c99c3c96c21f4006d799970808106437",
+  "base": "faf971846917c79a1edfd7e691d65afbe76ade3b",
+  "at": "2026-12-23T08:51:38+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄(popup-entry.js refresh)の記録の読みを lib/popupCommentStoreRead.js に移し、IndexedDB の集計とチャンクが両方ある配信は全件読みを mergeCommentDbRowsWithLocal で重ね、使い回しの印をチャンクの件数にし、読み足しは chrome.storage の行に足してから重ね直す。件数は重ねた数・直近の行は後から書かれた方の集計",
+  "why": "nls_cdb_summary があると IndexedDB だけを読み、印も増えない IndexedDB の件数だったので、昔 IndexedDB を使った配信をもう一度記録すると一覧に今の記録(チャンク)が出なかった",
+  "focus": "IndexedDB だけの配信・IndexedDB を使っていない配信の読みが変わらないか、読み足しで行が二重にならないか、使い回す行が前の全件読みの結果でないとき読み直すか、lv123 と lv1234 を混ぜないか、件数と一覧が合うか、保存した記録を書き換えないか",
+  "files": [
+    ".pending-changelog/popup-list-reads-current-records.md",
+    "src/extension/popup-entry.js",
+    "src/lib/popupCommentStoreRead.js",
+    "src/lib/popupCommentStoreRead.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

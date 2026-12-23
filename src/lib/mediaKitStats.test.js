@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMediaKitStats, buildMediaKitSupporters } from './mediaKitStats.js';
+import { buildMediaKitHtml } from './mediaKitHtml.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const MIN = 60 * 1000;
@@ -248,5 +249,36 @@ describe('buildMediaKitSupporters(応援者が主役)', () => {
     expect(out.commentTop).toEqual([]);
     expect(out.regulars.supporters).toBe(0);
     expect(out.regulars.ratio).toBe(null);
+  });
+});
+
+// 2026-12-22: チャット率(件/分)は長さの分かる配信のコメントだけで割る。
+//   記録が1行だけの配信(開いてすぐ閉じた・終わった番組を1回だけ開いた)は長さ0分。そのコメントを分子に足すと、
+//   分母は増えないので件/分が何倍にもなっていた(60分で120件の配信 + 1行だけの3000件の配信 → 52 件/分)。
+describe('チャット率: 記録が1行だけの配信のコメントで件/分をふくらませない', () => {
+  const summaryRows = [
+    row('lv1', 3, 0, { peakConcurrentEstimate: 10 }),
+    row('lv1', 3, 60, { peakConcurrentEstimate: 30, officialCommentCount: 120, commentStorageCount: 118 }),
+    // 1行だけの配信(長さが分からない)
+    row('lv2', 5, 0, { peakConcurrentEstimate: 50, officialCommentCount: 3000, commentStorageCount: 4 })
+  ];
+
+  it('件/分は 60 分で 120 件の配信だけで 2、コメント数(累計)には 1 行だけの配信も入る', () => {
+    const [d30] = buildMediaKitStats({ nowMs: NOW, windowsDays: [30], summaryRows }).windows;
+    expect(d30.comments).toBe(3120);
+    expect(d30.chatRatePerMin).toBe(2);
+  });
+
+  it('メディアキットの表も「2 件/分」と書く', () => {
+    const stats = buildMediaKitStats({ nowMs: NOW, windowsDays: [30], summaryRows });
+    const html = buildMediaKitHtml(stats, { generatedAtMs: NOW });
+    const rate = html.match(/<th scope="row">チャット率<\/th><td[^>]*>([^<]*)<\/td>/);
+    expect(rate?.[1]).toBe('2 件/分');
+  });
+
+  it('1 行だけの配信しか無い期間は、件/分を出さない(0 で割らない)', () => {
+    const [d30] = buildMediaKitStats({ nowMs: NOW, windowsDays: [30], summaryRows: [summaryRows[2]] }).windows;
+    expect(d30.comments).toBe(3000);
+    expect(d30.chatRatePerMin).toBeNull();
   });
 });

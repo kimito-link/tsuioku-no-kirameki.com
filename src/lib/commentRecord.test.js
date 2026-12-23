@@ -1141,3 +1141,37 @@ describe('mergeNewCommentsIncremental（チャンクモード用 O(追加分) de
     expect(third.added).toHaveLength(0);
   });
 });
+
+describe('画面から読んだ来場のお知らせ(番号も時刻も無い行)', () => {
+  const text = '「ゲーム」が好きな1人が来場しました';
+  const dom = { text, userId: null, arrivalCapture: 'dom' };
+  const ndgr = (/** @type {number} */ capturedAt) => ({ text, userId: null, arrivalCapture: 'ndgr', capturedAt });
+
+  it('★1.5秒ごとに読み直しても、同じ文は1件のまま(公式3,887件の番組で記録が4,752件になった)', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_800_000_000_000);
+      const seeded = mergeNewComments('lv1', [], [ndgr(1_799_999_000_000), ndgr(1_799_999_500_000)]).next;
+      let stored = seeded;
+      const state = buildCommentDedupeState('lv1', seeded);
+      let appended = 0;
+      for (let i = 0; i < 20; i += 1) {
+        vi.advanceTimersByTime(1500);
+        stored = mergeNewComments('lv1', stored, [{ ...dom }]).next;
+        appended += mergeNewCommentsIncremental('lv1', state, [{ ...dom }]).added.length;
+      }
+      expect(stored).toHaveLength(3);
+      expect(appended).toBe(1);
+      // 開き直しても増えない
+      const reopened = buildCommentDedupeState('lv1', stored);
+      expect(mergeNewCommentsIncremental('lv1', reopened, [{ ...dom }]).added).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('時刻のある通信の来場は、同じ文でも1件ずつ残す', () => {
+    const { next } = mergeNewComments('lv1', [], [ndgr(1_000_000), ndgr(1_010_000), ndgr(1_020_000)]);
+    expect(next).toHaveLength(3);
+  });
+});

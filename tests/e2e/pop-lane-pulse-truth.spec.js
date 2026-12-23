@@ -38,7 +38,7 @@ const RECENT_MS = 60_000;
 /** 崩れた段 → 機能マップの機能名と正本ファイル(機能マップから名前が消えたらこの試験が先に赤になる) */
 const CULPRIT = {
   集計: { feature: '応援レーン集約(誰が候補か)', file: 'src/lib/userLaneCandidatesFromStorage.js' },
-  札の判定: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/lib/laneHeatTracker.js' },
+  札の判定: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/lib/laneHeatTracker.js', also: '会場が鏡のあとに届いた行を渡すのは src/lib/venueRecentRows.js' },
   札の描画: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/extension/story/renderStoryUserLaneDom.js', also: '赤枠の CSS は extension/popup.html と src/extension/venueBar.js' },
   会場への鏡: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/lib/laneMirror.js' }
 };
@@ -145,7 +145,8 @@ function mismatches(tiles, truth, now) {
 }
 
 /**
- * 会場の札を POP の札と突き合わせる。POP は mismatches で正解と照合済みなので、POP と違えば鏡の段の崩れ。
+ * 会場の札を POP の札と突き合わせる。POP は mismatches で正解と照合済み。会場は鏡のあとに届いた行の札を自分で数えるので、
+ * 書いていない人に札が付けば判定の崩れ、付くはずの札が無い・数が違えば鏡の段の崩れ。
  * 会場は顔の並べ方が違う(段の上限・PICK UP)ので、POP と会場の両方にいる人だけを比べる。
  */
 function venueMismatches(venueTiles, popTiles, truth, now) {
@@ -156,7 +157,7 @@ function venueMismatches(venueTiles, popTiles, truth, now) {
     if (!p) continue;
     if (t.pulse === p.pulse && t.hot === p.hot) continue;
     const recent = truth.recent(t.uid, now);
-    bad.push({ uid: t.uid, stage: '会場への鏡', want: p.pulse || (recent > 0 ? `+${recent}件` : ''), got: t.pulse, hot: t.hot, comments: t.comments, total: truth.total(t.uid) });
+    bad.push({ uid: t.uid, stage: t.pulse && !recent ? '札の判定' : '会場への鏡', want: p.pulse || (recent > 0 ? `+${recent}件` : ''), got: t.pulse, hot: t.hot, comments: t.comments, total: truth.total(t.uid) });
   }
   return bad;
 }

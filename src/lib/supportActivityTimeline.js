@@ -42,6 +42,7 @@ function metaLineOrEmpty(c) {
  *   commentNo: string,
  *   avatarUrl: string,
  *   selfPosted: boolean,
+ *   skipVoice?: boolean,
  *   meta?: string
  * }} TimelineCommentItem
  *
@@ -101,6 +102,9 @@ function normalizeComments(comments) {
       commentNo,
       avatarUrl: safeStr(c.avatarUrl, 400),
       selfPosted: c.selfPosted === true,
+      // 2026-12-23: さかのぼって読み足した過去分・開いた時に画面に出ていた分(skipVoice)の印を残す。
+      //   落とすとコメビュの読み上げが「いま来たコメント」と見分けられず、数時間前の発言を読んでいた。
+      ...(c.skipVoice === true ? { skipVoice: true } : {}),
       // v0.1.2272(TNKC-49): コメントの下の小さな 1 行(返信先・👍・一言つきのギフト)。無ければ付けない
       ...(metaLineOrEmpty(c) ? { meta: metaLineOrEmpty(c) } : {})
     }, c));

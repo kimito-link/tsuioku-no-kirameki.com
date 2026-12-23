@@ -154,7 +154,8 @@ jobs:
             title="chore(dist): rebuild dist after merge ($short) [release-bot]"
             body="master へのマージ後に dist を再生成して同期した。release-on-master.yml が作り、すぐマージする。"
           fi
-          git commit -m "$title"
+          # LP の「この版で変わったこと」の入れ替えを、機能が消えたと数えさせない(scripts/release-removal-notes.mjs)
+          git commit -m "$title" -m "$(node scripts/release-removal-notes.mjs)"
           node scripts/check-dist-fresh.mjs --ref HEAD
           echo "branch=$br" >> "$GITHUB_OUTPUT"
           echo "title=$title" >> "$GITHUB_OUTPUT"
@@ -211,7 +212,7 @@ jobs:
           if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
             -f title="$TITLE" \
             -f head="$br" -f base=master \
-            -f body="$BODY" \
+            -f body="$BODY"$'\n\n'"$(git log -1 --format=%b)" \
             --jq .number)"; then
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
             exit 1

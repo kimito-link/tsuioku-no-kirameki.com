@@ -47,7 +47,6 @@ export const TIME_JUDGE_GRANDFATHERED = Object.freeze([
   "src/lib/broadcastNarrativeBuilder.js",
   "src/lib/broadcastReportSummary.js",
   "src/lib/broadcastSessionSummaryDb.js",
-  "src/lib/broadcastSessionSummaryFlush.js",
   "src/lib/broadcastWaveformFingerprint.js",
   "src/lib/cardFreshnessNote.js",
   "src/lib/changelog-archive.js",

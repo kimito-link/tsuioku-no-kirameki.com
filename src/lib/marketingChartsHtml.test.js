@@ -469,10 +469,10 @@ describe('buildMarketingDashboardHtml', () => {
     expect(html).toContain('data-label="ID"');
     expect(html).toContain('mkt-gift-ledger-item__thumb');
     expect(html).toContain('example.com/item.png');
-    expect(html).toContain('取得できたサムネ');
+    expect(html).toContain('分からなかった項目は「—」です');
   });
 
-  it('koken API 形式の giftSubAppHistory で投げ履歴に koken 出典が出る', () => {
+  it('koken API 形式の giftSubAppHistory で投げ履歴の出典が「公式履歴（一括）」になる', () => {
     const html = buildMarketingDashboardHtml(minimal(), {
       giftSubAppHistory: {
         source: 'koken-api',
@@ -488,8 +488,8 @@ describe('buildMarketingDashboardHtml', () => {
         totalCounts: [{ itemName: 'わこちゅ', count: 1 }]
       }
     });
-    expect(html).toContain('koken 公式 API');
-    expect(html).toContain('koken API');
+    expect(html).toContain('公式履歴（一括）');
+    expect(html).not.toMatch(/koken|sub-app|NDGR/);
     expect(html).toContain('わこちゅ');
     expect(html).toContain('spspspspsp');
     expect(html).toContain('1532216');

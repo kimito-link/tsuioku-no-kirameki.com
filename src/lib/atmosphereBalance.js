@@ -211,7 +211,7 @@ function nicoPostedNo(row) {
  * @param {unknown} row
  * @returns {number | null}
  */
-function writtenAtMs(row) {
+export function writtenAtMs(row) {
   if (row == null || typeof row !== 'object') return null;
   const o = /** @type {any} */ (row);
   for (const key of ['ytPostedAt', 'postedAtMs']) {
@@ -220,6 +220,19 @@ function writtenAtMs(row) {
     if (ms >= YEAR_2000_MS) return ms;
   }
   return null;
+}
+
+/**
+ * 記録のいちばん早い時刻(配信の始まりの目安)。書かれた時刻、無ければ受け取った時刻。分からなければ 0。
+ * @param {readonly unknown[]} rows
+ */
+export function startedAtOfComments(rows) {
+  let min = 0;
+  for (const row of rows) {
+    const at = writtenAtMs(row) || toEpochMs(/** @type {any} */ (row)?.capturedAt);
+    if (at && (!min || at < min)) min = at;
+  }
+  return min;
 }
 
 /**

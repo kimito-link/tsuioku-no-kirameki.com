@@ -631,6 +631,15 @@ function paintGiftHistoryMirror(snap) {
   if (throws) throws.hidden = !m?.ledgerRows.length;
   body.dataset.laneState = m ? 'ok' : 'no_event';
   if (!m) return;
+  // 見出しの公式累計。鏡が値を持たない配信では、読めない「—pt」を出さずに隠す。
+  const programPt = document.getElementById('giftHistoryProgramPt');
+  if (programPt) {
+    const pts = m.officialProgramGiftPts;
+    programPt.hidden = !pts;
+    programPt.classList.toggle('is-placeholder', !pts);
+    const num = programPt.querySelector('.nl-north-star-lane__program-pt-num');
+    if (num) num.textContent = pts.toLocaleString('en-US');
+  }
   const sig = `${String(m.liveId || '')}|${Number(m.capturedAt) || 0}|${m.rooms.length}|${m.ledgerRows.length}`;
   if (sig === _lastGiftHistorySig) return;
   _lastGiftHistorySig = sig;

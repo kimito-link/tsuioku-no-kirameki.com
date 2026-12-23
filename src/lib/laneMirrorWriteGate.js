@@ -49,7 +49,7 @@ function fingerprint(s) {
 }
 
 /**
- * 鏡の中身そのものの署名(capturedAt と domSelf を除く)。
+ * 鏡の中身そのものの署名(capturedAt・countedThrough・domSelf を除く)。
  *   ★時刻を含めない(毎回別物になって抑制が効かない)・受領証を含めない(別キーに書く)・
  *   ★stats/pulse は含める(変化は書く)。壊れた入力は空文字(=ゲートは書く側に倒れる)。
  * @param {unknown} snap buildLaneMirrorSnapshot の戻り
@@ -60,6 +60,7 @@ export function laneMirrorWriteSignature(snap) {
   try {
     const rest = { .../** @type {Record<string, unknown>} */ (snap) };
     delete rest[CANONICAL_TIME_FIELD]; // 時刻は毎回変わる=署名に入れると抑制が効かない(フィールド名は時刻の正本 timeAuthority に委ねる)
+    delete rest.countedThrough; // どこまで数えたか。件数が変わらなければ、進んでも会場が足す分は変わらない
     delete rest.domSelf; // 受領証本体は別キーに書く(測定時刻・寸法は毎回変わるので署名に入れない)
     // ★ただし受領証の【指紋】は入れる(内容ベースで、DOM が変わらなければ安定する)。タイルを描き直したら署名が変わり、
     //   受領証が最大60秒遅れて会場の診断が「未計測」になるのを防ぐ。
