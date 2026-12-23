@@ -1,5 +1,7 @@
+/** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
 import {
+  isWatchProgramEndedInPage,
   isWatchProgramEndedText,
   shouldRunEndedBulkHarvest
 } from './watchProgramEndState.js';
@@ -81,5 +83,21 @@ describe('shouldRunEndedBulkHarvest', () => {
         lastTriggeredLiveId: ''
       })
     ).toBe(false);
+  });
+});
+
+describe('isWatchProgramEndedInPage', () => {
+  const page = (/** @type {string} */ html) => new DOMParser().parseFromString(html, 'text/html');
+
+  it('本物のページの終了の案内(main の外)を見つける', () => {
+    expect(isWatchProgramEndedInPage(page('<div class="___program-end-guide___x1">この番組は終了しました</div>'))).toBe(true);
+  });
+
+  it('コメント欄に同じ言葉が書かれても終了にしない', () => {
+    expect(isWatchProgramEndedInPage(page('<div class="comment-text">この番組は終了しました</div>'))).toBe(false);
+  });
+
+  it('案内の枠だけあって終了の言葉が無ければ終了にしない', () => {
+    expect(isWatchProgramEndedInPage(page('<div class="program-end-guide"></div>'))).toBe(false);
   });
 });
