@@ -115,6 +115,17 @@ describe('閉じた会場の読み上げは、開く前からあったコメン�
     expect(v.voiced).toEqual(['c201', 'c202', 'c203']);
   });
 
+  it('読んだあとに過去分が数千件届いても、同じコメントを二度読まない', () => {
+    const v = makeClosedVenue('lv900000001');
+    const at = (/** @type {number} */ no, /** @type {number|undefined} */ capturedAt) => ({ commentNo: String(no), text: `c${no}`, userId: String(10000 + no), capturedAt });
+    v.push('lv900000001', [at(6000, NOW)], 'ndgr');
+    v.advance(20_000);
+    v.push('lv900000001', [at(6001, NOW + 20_000)], 'ndgr');
+    v.push('lv900000001', Array.from({ length: 5000 }, (_, i) => at(i + 1, NOW - 3_600_000)), 'backfill');
+    v.push('lv900000001', [at(6001, undefined)], 'visible');
+    expect(v.voiced).toEqual(['c6001']);
+  });
+
   it('PC の時計が10分進んでいても、1分たてば新しいコメントを読む', () => {
     const v = makeClosedVenue('lv900000001');
     const at = (/** @type {number} */ no, /** @type {number} */ capturedAt) => ({ commentNo: String(no), text: `c${no}`, userId: String(10000 + no), capturedAt });
@@ -141,7 +152,7 @@ describe('閉じた会場の読み上げは、開く前からあったコメン�
     const end = venueSrc.indexOf('// 熱量の色温度', start);
     const body = venueSrc.slice(start, end);
     expect(body).toContain('const primeBurst = !(speechState && speechState.primed === true);');
-    expect(body).toContain('pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, now: rosterDriven && !options.statPlatform ? speechReceivedAt : 0,');
+    expect(body).toContain('pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, now: isStandalone || options.statPlatform ? 0 : speechReceivedAt,');
     expect(venueSrc).toContain('const VENUE_OLD_SPEECH_NO_GAP = 300;');
     const headless = body.indexOf('if (!open || tucked || pageHidden) {');
     const pick = body.indexOf('for (const speech of pickVenueHeadlessVoiceSpeeches(result.speeches, { primeBurst }))', headless);

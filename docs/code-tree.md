@@ -61,10 +61,11 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (4)
+- 📁 **.cross-review/** (5)
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
   - `20261223-af16c3ab.json`
+  - `20261223-cdb26b26.json`
   - `20261223-e3a35c1c.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -5139,7 +5140,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (179)
+- 📁 **tests/** (180)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5153,7 +5154,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (161)
+  - 📁 **e2e/** (162)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5299,6 +5300,7 @@
     - `venue-person-page.spec.js`
     - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`
+    - `venue-pickup-hint.spec.js`
     - `venue-pickup-resize.spec.js`
     - `venue-pickup-size.spec.js`
     - `venue-pickup-voice-silent.spec.js`
