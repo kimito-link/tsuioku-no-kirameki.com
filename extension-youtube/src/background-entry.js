@@ -25,6 +25,7 @@ import {
   ytVoiceLruRestoreWrites,
   ytVoiceLruTakeWrites,
 } from '../../src/lib/youtube/ytVoiceAssignLru.js';
+import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createYtChatSaveBatches } from '../../src/lib/youtube/ytChatSaveBatch.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
@@ -410,6 +411,19 @@ function scheduleVoiceAssignFlush() {
 /** 並列メッセージによる storage / IndexedDB 競合を防ぐ直列化キュー */
 let storageJobChain = Promise.resolve();
 const ytChatSaveBatches = createYtChatSaveBatches();
+
+/**
+ * 会場からの記録の読み出しは1つずつ。同時に走ると、保存の書き込みがその全部の順番待ちになる。
+ * 1つが返ってこなくても、20秒で次へ進む(runSerialized と同じ)。
+ * @type {Promise<unknown>}
+ */
+let streamReadChain = Promise.resolve();
+/** @template T @param {() => Promise<T>} read @returns {Promise<T>} */
+function readOneAtATime(read) {
+  const next = streamReadChain.then(read);
+  streamReadChain = Promise.race([next.catch(() => {}), new Promise((r) => setTimeout(r, 20000))]);
+  return next;
+}
 
 /** @type {Promise<void> | null} */
 let creatingOffscreenPromise = null;
@@ -1552,8 +1566,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const after = Number(message.afterRecordedAt || 0);
     (async () => {
       const kind = String((await ensureSummaryMem())?.[vid]?.contentKind || '');
-      if (after > 0) return kind === 'video' ? [] : getYtStreamCommentsSince(vid, after);
-      const items = kind === 'video' ? [] : await getYtStreamCommentsByVideoId(vid);
+      if (after > 0) return kind === 'video' ? [] : readOneAtATime(() => getYtStreamCommentsSince(vid, after, YT_READ_CHUNK_ROWS_BACKGROUND));
+      const items = kind === 'video' ? [] : await readOneAtATime(() => getYtStreamCommentsByVideoId(vid, YT_READ_CHUNK_ROWS_BACKGROUND));
       // ライブは記録の行だけ。live_replay は記録があればそれを使い、空なら下で動画カードへ落とす
       if (kind === 'live' || (items.length && kind !== 'video')) return items;
       // v0.1.2322: ニコ動のページの会場も同じ頼みで来るので、動画のカードの置き場は全部(VIDEO_WATCH_CARD_KEYS)を見る

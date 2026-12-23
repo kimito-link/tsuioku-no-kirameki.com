@@ -1223,6 +1223,8 @@ async function fetchStreamRows(vid, afterRecordedAt) {
   if (!res || res.ok === false || !Array.isArray(res.items)) throw new Error('no_items');
   return res.items;
 }
+/** 読み出しの途中の約束(配信ごと)。前の読み出しが終わる前に聞かれたら、同じ結果を待つ(遅い PC で全件の読み直しが重なっていた) @type {Map<string, Promise<any[] | null>>} */
+const inPageReading = new Map();
 async function getCommentsViaBackground(vid) {
   const cur = inPageCommentCache.get(vid);
   const now = Date.now();
@@ -1233,7 +1235,21 @@ async function getCommentsViaBackground(vid) {
     inPageSkipFetchUntil.delete(vid);
     return sortedRowsOfCache(cur);
   }
-  const full = plan === 'full';
+  const reading = inPageReading.get(vid);
+  if (reading) return reading;
+  const next = readCommentsIntoCache(vid, cur, now, plan === 'full').finally(() => inPageReading.delete(vid));
+  inPageReading.set(vid, next);
+  return next;
+}
+
+/**
+ * @param {string} vid
+ * @param {ReturnType<typeof inPageCommentCache.get>} cur
+ * @param {number} now
+ * @param {boolean} full
+ * @returns {Promise<any[] | null>}
+ */
+async function readCommentsIntoCache(vid, cur, now, full) {
   try {
     const items = await fetchStreamRows(vid, full ? undefined : /** @type {NonNullable<typeof cur>} */ (cur).lastRecordedAt);
     // ★v0.1.2227: 全件の読み直しでも番号を 0 に戻さない(前の控えの続きから)。数字の数え直し(noteSupportTally)は番号だけを見るので、

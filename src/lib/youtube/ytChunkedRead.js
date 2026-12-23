@@ -16,6 +16,12 @@
 export const YT_READ_CHUNK_ROWS = 200;
 
 /**
+ * 裏方(service worker)が読むときの1回の行数。画面が無いので止まって困るものが無く、
+ * 細かく刻むほど保存の書き込みが読み取りの順番待ちになる(8本同時で読み取りが1秒に約45回・2026-12-24 PC 実測)。
+ */
+export const YT_READ_CHUNK_ROWS_BACKGROUND = 2000;
+
+/**
  * @param {{
  *   readChunk: (lowerRecordedAt: number, count: number | undefined) => Promise<any[]>,
  *   chunk?: number,
