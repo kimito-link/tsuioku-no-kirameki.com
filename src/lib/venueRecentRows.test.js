@@ -35,31 +35,49 @@ describe('venueRecentRows(会場だけのときの +N件)', () => {
 });
 
 describe('横の欄を閉じて鏡が止まったとき', () => {
-  const mirrorOf = (pulse) => ({ konta: [{ entry: { userId: 'u1' }, stats: { commentCount: 3, giftPt: 50, adPt: null }, ...(pulse ? { pulse } : {}) }] });
-  it('鏡より後に書いた分の札と件数を足し、ギフトの pt は鏡のまま', () => {
+  const lane = (pulse) => ({ konta: [{ entry: { userId: 'u1' }, stats: { commentCount: 3, giftPt: 50, adPt: null }, ...(pulse ? { pulse } : {}) }] });
+  const mirror = (capturedAt, no, at = capturedAt) => ({ capturedAt, countedThrough: { no, at } });
+  const no = (n, at) => row(`c${n}`, 'u1', at, { commentNo: String(n) });
+  it('鏡が数えた番号より後の分の札と件数を足し、ギフトの pt は鏡のまま', () => {
     const recent = createVenueRecentRows();
-    recent.note([row('a', 'u1', T + 5000), row('b', 'u1', T + 5000)], T + 5000);
-    const { buckets, hot } = recent.attachOverMirror(mirrorOf(), T + 6000, null, T);
-    expect(buckets.konta[0]).toMatchObject({ stats: { commentCount: 5, giftPt: 50 }, pulse: { heat: 2 } });
+    recent.note([no(10, T), no(11, T + 5000), no(12, T + 5000)], T + 5000);
+    const { buckets, hot } = recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10));
+    expect(buckets.konta[0]).toMatchObject({ stats: { commentCount: 5, giftPt: 50 }, pulse: { heat: 3 } });
     expect(hot).toBe(true);
   });
   it('札が消えたあとも件数は残り、横の欄が書き直した鏡には足さない', () => {
     const recent = createVenueRecentRows();
-    recent.note([row('a', 'u1', T + 5000), row('b', 'u1', T + 5000)], T + 5000);
+    recent.note([no(11, T + 5000), no(12, T + 5000)], T + 5000);
     recent.note([], T + 400_000);
-    const at = (mirrorAt) => recent.attachOverMirror(mirrorOf(), T + 400_000, null, mirrorAt).buckets.konta[0];
-    expect(at(T).stats.commentCount).toBe(5);
-    expect(at(T).pulse).toBeUndefined();
-    expect(at(T + 399_000).stats.commentCount).toBe(3);
+    const at = (m) => recent.attachOverMirror(lane(), T + 400_000, null, m).buckets.konta[0];
+    expect(at(mirror(T, 10)).stats.commentCount).toBe(5);
+    expect(at(mirror(T, 10)).pulse).toBeUndefined();
+    expect(at(mirror(T + 399_000, 12)).stats.commentCount).toBe(3);
   });
-  it('鏡のほうが新しければ、鏡のまま', () => {
+  it('端末の時計が10秒遅れていても、鏡が数えた行を二重に足さない(2026-12-23 会社PC で席の件数が1件多く出た)', () => {
     const recent = createVenueRecentRows();
-    recent.note([row('a', 'u1', T - 5000)], T - 5000);
-    const mirror = mirrorOf({ heat: 1 });
-    expect(recent.attachOverMirror(mirror, T + 1000, null, T)).toEqual({ buckets: mirror, hot: false });
+    const lanes = lane();
+    recent.note([no(10, T + 10_000)], T + 500); // 行の時刻は配信サーバー
+    expect(recent.attachOverMirror(lanes, T + 1500, null, mirror(T + 1000, 10))).toEqual({ buckets: lanes, hot: false });
+  });
+  it('番号のある配信で、番号の無い行は足さない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([row('x', 'u1', T + 5000)], T + 5000);
+    expect(recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10)).buckets.konta[0].stats.commentCount).toBe(3);
+  });
+  it('番号の無いサービスは、鏡が数えた一番新しい行の時刻より後だけ足す', () => {
+    const recent = createVenueRecentRows();
+    recent.note([row('a', 'u1', T), row('b', 'u1', T + 1)], T + 1);
+    expect(recent.attachOverMirror(lane(), T + 1000, null, mirror(T + 500, 0, T)).buckets.konta[0].stats.commentCount).toBe(4);
+  });
+  it('どこまで数えたかの無い鏡(前の版が書いたもの)には足さない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000)], T + 5000);
+    const lanes = lane();
+    expect(recent.attachOverMirror(lanes, T + 6000, null, { capturedAt: T })).toEqual({ buckets: lanes, hot: false });
   });
   it('止まった鏡の札は消える', () => {
-    const { buckets, hot } = createVenueRecentRows().attachOverMirror(mirrorOf({ heat: 2 }), T + 71_000, null, T);
+    const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();
     expect(hot).toBe(false);
   });

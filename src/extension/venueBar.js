@@ -5488,9 +5488,9 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const seatsHostWidth = createClientWidthCache();
-  /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {number} [mirrorAtMs] 鏡から作った段なら、鏡が書かれた時刻 */
-  const withOwnHeat = (buckets, mirrorAtMs) => {
-    const own = mirrorAtMs ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirrorAtMs) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
+  /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {{ capturedAt?: number, countedThrough?: { no: number, at: number } }|null} [mirror] 鏡から作った段なら、鏡が書かれた時刻と、件数をどこまで数えたか */
+  const withOwnHeat = (buckets, mirror) => {
+    const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
     if (own.hot && !heatRepaintTimer) {
       heatRepaintTimer = window.setTimeout(() => { heatRepaintTimer = 0; if (open && !tucked) commitDisplay(baseRows); }, 5_000);
     }
@@ -5682,7 +5682,7 @@ export function mountVenueBarButton(options = {}) {
         ? venueFallbackSupportPicks
         : null;
     const laneBuckets = laneComposed
-      ? withOwnHeat(laneComposed.buckets, Number(lanePaintSnap?.capturedAt) || 0)
+      ? withOwnHeat(laneComposed.buckets, lanePaintSnap)
       : withOwnHeat(composeVenueFallbackLaneBuckets(fallbackLaneBuckets, fallbackSupport));
     const visibleLaneItems = flattenVenueLaneBuckets(laneBuckets);
     // v0.1.1207: 会場が実際に描いた瞬間と、そのとき人が居たかを刻む。

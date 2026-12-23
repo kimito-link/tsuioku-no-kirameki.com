@@ -18,8 +18,8 @@ const MIRROR_STOPPED_MS = LANE_MIRROR_WRITE_FLOOR_MS + 10_000;
 export function createVenueRecentRows() {
   /** @type {Map<string, { row: any, seenAt: number }>} */
   const byKey = new Map();
-  /** 人ごとの、届いた行を記録した時刻。鏡より後の分だけ数えるので、鏡が使われる15分ぶん持つ。 @type {Map<string, number[]>} */
-  const recordedAtByUid = new Map();
+  /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { no: number, at: number }[]>} */
+  const recentByUid = new Map();
   /** @param {number} nowMs @param {number|null} [vposBaseMs] */
   const heatAt = (nowMs, vposBaseMs) =>
     heatPulseByUid(laneHeatFromRows(Array.from(byKey.values(), (h) => h.row), nowMs, { vposBaseMs }));
@@ -34,7 +34,7 @@ export function createVenueRecentRows() {
           byKey.set(key, { row, seenAt: nowMs });
           const uid = String(row?.userId || '').trim();
           const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
-          if (uid && nowMs - at < KEEP_MS) recordedAtByUid.set(uid, [...(recordedAtByUid.get(uid) || []).filter((t) => nowMs - t < VENUE_LANE_MIRROR_HARD_WINDOW_MS), at]);
+          if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) recentByUid.set(uid, [...(recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS), { no: Number(row?.commentNo) || 0, at }]);
         }
       }
       for (const [key, held] of byKey) if (nowMs - held.seenAt > KEEP_MS) byKey.delete(key);
@@ -49,19 +49,24 @@ export function createVenueRecentRows() {
       return { buckets: attachLaneTilePulse(buckets, heat), hot: heat.size > 0 };
     },
     /**
-     * 横の欄の鏡から作った段に、鏡より後に届いた分の札と件数を足す。横の欄を閉じると鏡は書かれなくなり、
+     * 横の欄の鏡から作った段に、鏡が数えた行より後の分の札と件数を足す。横の欄を閉じると鏡は書かれなくなり、
      * 会場は最長15分その鏡を使い続けるので、足さないと件数が止まり、札は出ないか出たままになる。
+     * 鏡を書いた時刻とは比べない(行の時刻は配信サーバーのことがあり、端末の時計が10秒遅れているだけで、数え済みの行を二重に足した)。
+     * 番号のあるサービスは番号で比べ、番号の無い行は足さない。番号の無いサービスは行の時刻どうしで比べる。
      * @template {Record<string, any[]>} B
      * @param {B} buckets @param {number} nowMs @param {number|null|undefined} vposBaseMs
-     * @param {number} mirrorAtMs 鏡が書かれた時刻
+     * @param {{ capturedAt?: number, countedThrough?: { no: number, at: number } }} mirror
      */
-    attachOverMirror(buckets, nowMs, vposBaseMs, mirrorAtMs) {
-      const stopped = nowMs - mirrorAtMs > MIRROR_STOPPED_MS;
+    attachOverMirror(buckets, nowMs, vposBaseMs, mirror) {
+      const stopped = nowMs - (Number(mirror.capturedAt) || 0) > MIRROR_STOPPED_MS;
       /** @type {Map<string, number>} */
       const added = new Map();
-      for (const [uid, times] of recordedAtByUid) {
-        const n = times.filter((t) => t > mirrorAtMs).length;
-        if (n) added.set(uid, n);
+      const through = mirror.countedThrough;
+      if (through) {
+        for (const [uid, rows] of recentByUid) {
+          const n = rows.filter((r) => (through.no > 0 ? r.no > through.no : r.at > through.at)).length;
+          if (n) added.set(uid, n);
+        }
       }
       if (!stopped && added.size === 0) return { buckets, hot: false };
       const out = /** @type {any} */ ({ ...buckets });
@@ -79,7 +84,7 @@ export function createVenueRecentRows() {
     },
     clear() {
       byKey.clear();
-      recordedAtByUid.clear();
+      recentByUid.clear();
     }
   };
 }
