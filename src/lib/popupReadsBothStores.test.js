@@ -167,4 +167,29 @@ describe('重ね方は自動バックアップ(background.js)と同じ決まり'
       expect(mergeCommentDbRowsWithLocal(LV, d, l)).toEqual(mergeForBackup(LV, d, l));
     }
   });
+
+  it('chrome.storage の行に無い項目を IDB の行から足すのも同じ(画面から読み直した人の ID の無い行・番号の無い来場の行)', () => {
+    const db = entries(1, 4).map((r, i) => ({ ...r, id: 100 + i, dkey: buildDedupeKey(LV, r), is184: i === 1 }));
+    const arrival = createCommentEntry({
+      liveId: LV,
+      commentNo: '',
+      text: 'ゆーざー さんが来場しました',
+      userId: '',
+      arrivalCapture: 'dom',
+      capturedAt: 1_766_000_000_500
+    });
+    const arrivalInDb = { liveId: LV, dkey: 'x', commentNo: '', text: arrival.text, userId: null, capturedAt: arrival.capturedAt, id: 99 };
+    const local = [arrival].concat(
+      entries(2, 6).map((r) => ({ ...r, userId: r.commentNo === '3' ? 'u_other' : null, nickname: undefined, vpos: undefined, arrivalCapture: 'dom' }))
+    );
+    const dbAll = [arrivalInDb].concat(db);
+    const pop = /** @type {any[]} */ (mergeCommentDbRowsWithLocal(LV, dbAll, local));
+    expect(pop).toEqual(mergeForBackup(LV, dbAll, local));
+    expect(pop.map((r) => r.commentNo)).toEqual(['', '1', '2', '3', '4', '5', '6']);
+    expect(pop[0]).toBe(arrival);
+    expect(pop[2]).toMatchObject({ id: local[1].id, userId: 'u2', nickname: '名前2', vpos: 200, is184: true, arrivalCapture: 'dom' });
+    // 人の ID が違う行(3)には何も足さない
+    expect(pop[3]).toBe(local[2]);
+    expect(pop[6]).toBe(local[5]);
+  });
 });

@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "e3a35c1c78a646fbd9a7dcecda0f69e538bbb4c7",
+  "base": "3362695d0238cf4d0e1d36f4c36ad58dde9fd639",
+  "at": "2026-12-23T08:02:34+00:00",
+  "fixedBy": "claude",
+  "what": "IndexedDB と chrome.storage の行を重ねるとき、chrome.storage の行を元に無い項目だけ IndexedDB の行から足す(lib/mergeCommentDbRowsWithLocal.js と background.js の mergeCommentDbRowsWithLocalForBackup)。lib の同じコメントの見分けは arrivalCapture を除いて比べる",
+  "why": "同じコメントは chrome.storage の行を丸ごと使っていたので、画面から読み直した人の ID の無い行で IndexedDB にある人の ID・名前・アイコン・vpos・184 の印が落ち、応援者の数え上げ・アイコン・CSV から消えた。番号の無い来場の行は IndexedDB の写しと鍵が違い二重になった",
+  "focus": "ある値を上書きしないか(0・false)、id・dkey・liveId を持ち込まないか、人の ID が違うとき何も足さないか、lib と background.js の写しが同じか、保存した行を書き換えないか",
+  "files": [
+    ".pending-changelog/merged-rows-keep-user-id.md",
+    "extension/background.js",
+    "src/lib/mergeCommentDbRowsFillsFromDb.test.js",
+    "src/lib/mergeCommentDbRowsWithLocal.js",
+    "src/lib/popupReadsBothStores.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

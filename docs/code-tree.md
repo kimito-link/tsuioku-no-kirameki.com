@@ -61,9 +61,10 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (2)
+- 📁 **.cross-review/** (3)
   - `20261223-31c4a3d2.json`
   - `20261223-af16c3ab.json`
+  - `20261223-e3a35c1c.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1336,7 +1337,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3707)
+- 📁 **src/** (3708)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1824,7 +1825,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3236)
+  - 📁 **lib/** (3237)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3706,6 +3707,7 @@
     - `memoryPressureProbe.js` — メモリ消費とDOM総数を「凍結の予兆」として判定する純関数
     - `memoryPressureProbe.test.js`
     - `memoryPressureWiring.test.js`
+    - `mergeCommentDbRowsFillsFromDb.test.js`
     - `mergeCommentDbRowsWithLocal.js` — IndexedDB の行と chrome.storage の行を1本にする(読むだけ・保存は書き換えない)。
     - `mergeGiftHistoryThrows.js` — v0.1.216: 公式ギフト sub-app DOM (`ul.gift-history-list`) から scrape した
     - `mergeGiftHistoryThrows.test.js`

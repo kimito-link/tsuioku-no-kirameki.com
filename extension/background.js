@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: da417fc27ba2
+// nls-sw-fingerprint: 112874f4a884
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -732,6 +732,8 @@ async function ensureAutoBackupAlarm() {
 /**
  * 自動バックアップ用に、IDB の行と chrome.storage の行を1本にする。
  * 同じコメント(buildDedupeKeyLocal が同じ)は chrome.storage の行を IDB の位置に置く(IDB の行は項目を絞って保存している)。
+ * chrome.storage の行に無い項目(undefined・null・空文字)だけ IDB の行から足す(ある値は上書きしない・id/dkey/liveId は足さない・両方に人の ID があって違えば何も足さない)。
+ * src/lib/mergeCommentDbRowsWithLocal.js と同じ決まり(popupReadsBothStores.test.js が確かめる)。
  * IDB に無い chrome.storage の行は、その後ろへ元の順のまま足す。
  * @param {string} liveId
  * @param {unknown[]} dbRows
@@ -741,6 +743,19 @@ function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
   const db = Array.isArray(dbRows) ? dbRows : [];
   const local = Array.isArray(localRows) ? localRows : [];
   if (!db.length) return local;
+  const fillFromDb = (localRow, dbRow) => {
+    const missing = (v) => v === undefined || v === null || v === '';
+    // 両方に人の ID があって違うなら別の人の記録なので、名前・アイコンなどを持ち込まない。
+    if (!missing(localRow.userId) && !missing(dbRow.userId) && String(localRow.userId) !== String(dbRow.userId)) return localRow;
+    let out = null;
+    for (const k of Object.keys(dbRow)) {
+      if (k === 'id' || k === 'dkey' || k === 'liveId') continue;
+      if (missing(dbRow[k]) || !missing(localRow[k])) continue;
+      if (!out) out = { ...localRow };
+      out[k] = dbRow[k];
+    }
+    return out || localRow;
+  };
   const localByKey = new Map();
   for (const r of local) {
     if (!r || typeof r !== 'object') continue;
@@ -754,7 +769,7 @@ function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
     const k = buildDedupeKeyLocal(liveId, r);
     if (dbKeys.has(k)) continue;
     dbKeys.add(k);
-    out.push(localByKey.has(k) ? localByKey.get(k) : r);
+    out.push(localByKey.has(k) ? fillFromDb(localByKey.get(k), r) : r);
   }
   for (const r of local) {
     if (!r || typeof r !== 'object') continue;
