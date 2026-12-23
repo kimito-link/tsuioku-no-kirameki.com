@@ -85,8 +85,9 @@ for (const [name, width, height] of SIZES) {
     await expect(venue.locator('.v-seat').first()).toBeVisible();
     await expect(venue.locator('.v-bubble').first()).toBeVisible();
     await expect(venue.locator('.v-gift.show')).toContainText('花火');
-    // 会場 = 順位・席・発言。数字・場の空気・公式の順位は、数字の箱に分ける(スマホは押すと出る・幅600px以上はいつも並ぶ)。
-    await expect(venue.locator('.v-head .nlsb-atm')).toHaveCount(0);
+    // 拡張の会場と同じく、場の空気は一番上。数字・いまの話題・公式の順位は、数字の箱に分ける(スマホは押すと出る・幅600px以上はいつも並ぶ)。
+    await expect(venue.locator('.v-head .nlsb-atm__thermo')).toBeVisible();
+    await expect(venue.locator('.v-close')).toHaveText('✕ 閉じる');
     const numbers = venue.locator('.v-numbers');
     const open = venue.getByRole('button', { name: width < 360 ? '数字' : '数字を見る' });
     if (width < 600) {
@@ -95,18 +96,17 @@ for (const [name, width, height] of SIZES) {
     } else {
       await expect(open).toBeHidden();
     }
-    await expect(numbers.locator('.nlsb-atm__thermo')).toHaveCount(1);
+    await expect(numbers.locator('.nlsb-topics')).toHaveCount(1);
     await expect(numbers.locator('.stats')).toContainText('1,234');
     await expect(numbers.locator('.now')).toBeVisible();
     await expect(numbers.locator('.cols')).toContainText('ギフトで支えた人');
   
     expect(await numbers.evaluate((x) => x.lastElementChild.scrollWidth <= x.clientWidth)).toBe(true);
-    // 横に並ぶ画面では、下に送らなくても数字5つと場の空気の帯が全部見える。
+    // 横に並ぶ画面では、下に送らなくても数字5つが全部見える。
     if (width >= 600) {
       const bottom = (/** @type {import('@playwright/test').Locator} */ x) => x.evaluate((n) => n.getBoundingClientRect().bottom);
       const edge = await bottom(numbers);
       expect(await bottom(numbers.locator('.is-pinned .stats > span:not(.stats-actions)').last())).toBeLessThanOrEqual(edge);
-      expect(await bottom(numbers.locator('.nlsb-atm__thermo'))).toBeLessThanOrEqual(edge);
     }
     if (width < 600) {
       await venue.getByRole('button', { name: width < 360 ? '会場' : '閉じる', exact: true }).click();
@@ -127,7 +127,7 @@ for (const [name, width, height] of SIZES) {
       const seats = [...document.querySelectorAll('#lvWebVenue .v-seat')].map((x) => x.getBoundingClientRect());
       return {
         bottom: Math.max(...seats.map((r) => r.bottom)), right: Math.max(...seats.map((r) => r.right)), top: Math.min(...seats.map((r) => r.top)),
-        bar: box('.v-bar').top, barBottom: box('.v-bar').bottom, head: box('.v-head').bottom,
+        bar: box('.v-bar').top, barBottom: box('.v-bar').bottom, barRight: document.querySelector('#lvWebVenue .v-bar').lastElementChild.previousElementSibling.getBoundingClientRect().right, head: box('.v-head').bottom,
         small: [...document.querySelectorAll('#lvWebVenue :is(button,.v-bar a):not(.v-top *)')].filter((b) => b.offsetHeight && (b.offsetHeight < 44 || b.offsetWidth < 44)).length,
         side: document.documentElement.scrollWidth <= innerWidth
       };
@@ -135,12 +135,13 @@ for (const [name, width, height] of SIZES) {
     expect(fit.bottom).toBeLessThanOrEqual(fit.bar);
     expect(fit.top).toBeGreaterThanOrEqual(fit.head);
     expect(fit.right).toBeLessThanOrEqual(width);
+    expect(fit.barRight).toBeLessThanOrEqual(width);
     expect(fit.barBottom).toBeLessThanOrEqual(height);
     expect(fit.small).toBe(0);
     expect(fit.side).toBe(true);
     await page.screenshot({ path: info.outputPath(`venue-${width}.png`) });
     if (width < 600 || height < 640) {
-      await venue.getByRole('button', { name: 'コメント', exact: true }).click();
+      await venue.getByRole('button', { name: 'コメント一覧', exact: true }).click();
       await expect(venue.locator('.v-feed')).toContainText('こんにちは');
     }
     await expect(venue.getByRole('link', { name: '映像を開く' })).toHaveAttribute('href', `https://live.nicovideo.jp/watch/${LV}`);

@@ -135,7 +135,7 @@ async function openVenue(browser, lv, [name, width, height]) {
   if (stripText) await strip.click();
   const numbers = page.locator('.v-numbers');
   const numberTexts = (await numbers.locator('.is-pinned :is(.now, .stats > span:not(.stats-actions))').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
-  const mood = await numbers.locator('.nlsb-atm__temp').textContent();
+  const mood = await page.locator('#lvWebVenue .v-head .nlsb-atm__temp').textContent();
   const ranked = await numbers.locator('.is-pinned .cols li').count();
   if (stripText) {
     await page.screenshot({ path: join(outDir, `${name}-numbers.png`) });

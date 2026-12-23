@@ -747,6 +747,20 @@ export function paintAtmosphereHost(host, source, opts = {}) {
   }
 }
 
+/**
+ * いまの話題だけを描く(ゲージは一番上の行、話題は数字の箱、と分けて出すアプリの会場用)。中身が同じなら触らない。
+ * @param {HTMLElement} host
+ * @param {unknown} source
+ * @returns {boolean} 描き直したら true
+ */
+export function paintTopicsHost(host, source) {
+  const topics = topicsFromAtmosphereSource(source, { maxTexts: ATMOSPHERE_LIVE_TEXT_CAP });
+  if (host.getAttribute('data-sig') === topics.sig) return false;
+  host.setAttribute('data-sig', topics.sig);
+  host.innerHTML = commentTopicsInnerHtml(topics);
+  return true;
+}
+
 export const ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS = 'nlsb-atm--light';
 
 /**
