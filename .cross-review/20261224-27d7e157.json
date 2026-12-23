@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "27d7e157c7e1cdba4fae157586c61984022b8e7f",
+  "base": "a0bc9d9a8b244f461ed0192dac00fe7857df91a7",
+  "at": "2026-12-23T21:42:31+00:00",
+  "fixedBy": "claude",
+  "what": "分析レポートの読めない顔を head に1つ置くスクリプトで描き、表彰・コメント一覧・よく書いた人・配信者・ギフトの表にも付けた。会場の公式の順位は blank.jpg をその人のゆっくり顔に替えた",
+  "why": "本物の配信で顔の画像を読めなくすると、レポートの68枚中43枚が壊れた印になり、公式の順位は白い丸だけになったため",
+  "focus": "埋め込むスクリプトが途中で閉じないか、外の値を参照しないか、サムネやギフトの絵まで替えないか、画像が読めるときの見た目が変わらないか",
+  "files": [
+    ".pending-changelog/report-faces.md",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/anonymousIdenticon.js",
+    "src/lib/avatarFallbackFromUrl.js",
+    "src/lib/broadcasterProfileCard.js",
+    "src/lib/faceOnError.js",
+    "src/lib/faceOnError.test.js",
+    "src/lib/giftThrowLedgerTableHtml.js",
+    "src/lib/kiramekiAwardsSectionHtml.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "src/lib/reportCommentsTableSection.js",
+    "src/lib/reportThumbedUsersSectionHtml.js",
+    "src/lib/reportUserRoomTableHtml.js",
+    "src/lib/venueOfficialBoardView.js",
+    "src/lib/venueOfficialBoardView.test.js",
+    "src/lib/viewerRetentionEstimate.test.js",
+    "tests/e2e/face-on-error.spec.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tests/helpers/failInlineImg.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "利用上限(2026-12-27 10:09 JST まで)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に grok が無い"
+    }
+  ],
+  "note": "書き込みと1行ずつの点検は Claude"
+}
