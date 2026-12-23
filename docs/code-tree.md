@@ -1333,7 +1333,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3693)
+- 📁 **src/** (3694)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1820,7 +1820,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3223)
+  - 📁 **lib/** (3224)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2755,6 +2755,7 @@
     - `comeviewUserDetailLink.test.js`
     - `comeviewUserNotes.js` — v0.1.667: コメビュのユーザー詳細(わんコメ式 ニックネーム/ラベル/メモ)の純ロジック。
     - `comeviewUserNotes.test.js`
+    - `comeviewVoiceBackfillSkip.test.js`
     - `comeviewVoiceParity.wiring.test.js`
     - `comeviewVoiceReadName.wiring.test.js`
     - `comeviewVoiceSettingsFollow.wiring.test.js`
@@ -5117,7 +5118,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (177)
+- 📁 **tests/** (178)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5131,7 +5132,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (159)
+  - 📁 **e2e/** (160)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5156,6 +5157,7 @@
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
     - `comeview-all-platforms.spec.js`
+    - `comeview-voice-backfill.spec.js`
     - `comment-compose-responsive.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
