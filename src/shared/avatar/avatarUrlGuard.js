@@ -66,13 +66,16 @@ export function isSameAvatarUrl(a, b) {
  *   - https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/uri150x150/14367/143675916.jpg
  *   - https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/m/14367/143675916.jpg?cache_buster=1
  *
+ * `/usericon/` を含まない URL は見ない。SHOWROOM(…/1112956.png)やふわっち(profile_icon/<13桁>.jpg)の
+ * 絵の番号を人の番号と読むと、本人の顔が「他人の顔」として捨てられる(2026-12-23 本物の SHOWROOM で30人中29人)。
+ *
  * @param {unknown} raw
  * @returns {string} userId（見つからなければ空文字）
  */
 export function extractNiconicoUserIdFromIconUrl(raw) {
   const s = String(raw == null ? '' : raw).trim();
   if (!s) return '';
-  const m = s.match(/\/(\d{2,15})\.(?:jpg|jpeg|png|gif|webp)(?:[?#]|$)/i);
+  const m = s.match(/\/usericon\/(?:[^?#]*\/)?(\d{2,15})\.(?:jpg|jpeg|png|gif|webp)(?:[?#]|$)/i);
   if (m && m[1]) return m[1];
   return '';
 }

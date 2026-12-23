@@ -182,6 +182,16 @@ describe('extractNiconicoUserIdFromIconUrl', () => {
     ).toBe('143675916');
   });
 
+  it('ほかのサービスの、数字だけの画像名は人の番号と読まない(本人の顔を捨てない)', () => {
+    for (const url of [
+      'https://static.showroom-live.com/image/avatar/1112956.png',
+      'https://img.whowatch.tv/user_files/12345/profile_icon/1700000000000.jpg'
+    ]) {
+      expect(extractNiconicoUserIdFromIconUrl(url)).toBe('');
+      expect(isAvatarUrlForUserId(url, '900000123456')).toBe(true);
+    }
+  });
+
   it('niconico 以外の URL は空文字', () => {
     expect(
       extractNiconicoUserIdFromIconUrl('https://example.com/photo.jpg')
