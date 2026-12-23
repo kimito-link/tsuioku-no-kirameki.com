@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2568',
+    date: '2026-12-23',
+    summary: 'コメビュで読み足した過去のコメントを読み上げない',
+    platforms: Object.freeze(['twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'tiktok']),
+    items: Object.freeze([
+      'Twitch で配信の最初の方のコメントを読み足したとき、コメビュの読み上げが数時間前の発言を新しいコメントとして読んでいたのを直しました',
+      'Kick・ABEMA・SHOWROOM・ミクチャ・ふわっちで開いた時に画面に出ていたコメントと、TikTok の「フォローしました」も、コメビュでは読み上げません(会場と同じ。一覧には今までどおり出ます)',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2567',
     date: '2026-12-23',
     summary: '長いコメントを上限で切るとき数の途中で止めない',
