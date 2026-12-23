@@ -335,6 +335,7 @@ import {
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
 import { VoicePlayer } from '../lib/voicePlayer.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
+import { voiceSpeakerKeysOfRows } from '../lib/voiceBusyPriority.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
@@ -6543,6 +6544,8 @@ export function mountVenueBarButton(options = {}) {
         aggregatedThroughNo = lastOfficialNoOf(result.rows);
         baseRows = composeVenueBaseRows(candidates, venueRowsFromUserLaneCandidates(candidates));
       }
+      // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・開き直しのあとも混雑中に読まない)。
+      voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfRows(aggregatedCandidates));
       // パネルと同じ低頻度キャッシュで実サムネを補強し、会場だけ顔が欠ける差をなくす。
       const profileBag = await runStorageOpWithTimeout(
         () => chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE),

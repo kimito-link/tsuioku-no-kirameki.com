@@ -196,6 +196,8 @@ import {
   noteVoiceSpeakerInLive,
   noteVoiceVoiced,
   scoreVoiceWhenBusy,
+  seedVoiceSpeakersInLive,
+  voiceSpeakerKeysOfRows,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   voicePriorityForImportance,
@@ -2633,17 +2635,17 @@ async function performFullRefresh(forceBottom) {
     rememberSeenCommentNo(commentNoOfComeviewRow(item));
   }
 
+  // コメビュ起動直後に無音にならないよう、直近3件を読み上げる（primeEmit）
+  const primes = _initialVoicesPrimed ? [] : timeline.slice(Math.max(0, timeline.length - 3));
+  // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・途中から開いたあとも混雑中に読まない)。
+  if (_liveId === lv) seedVoiceSpeakersInLive(_voiceFirstSpeakerState, lv, voiceSpeakerKeysOfRows(comments, [...refreshVoiceItems, ...primes]));
   if (refreshVoiceItems.length) {
     _voiceDiag.refreshVoicedTotal = (Number(_voiceDiag.refreshVoicedTotal) || 0) + refreshVoiceItems.length;
     enqueueLiveVoiceItems(refreshVoiceItems);
   }
   if (!_initialVoicesPrimed) {
     _initialVoicesPrimed = true;
-    if (timeline.length > 0) {
-      // コメビュ起動直後に無音にならないよう、直近3件を読み上げる（primeEmit）
-      const primes = timeline.slice(Math.max(0, timeline.length - 3));
-      enqueueLiveVoiceItems(primes);
-    }
+    if (primes.length) enqueueLiveVoiceItems(primes);
   }
 
   pickUnseenComeviewGifts(_giftRows, _seenGiftAtBySig);
