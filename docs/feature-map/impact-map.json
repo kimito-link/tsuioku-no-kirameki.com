@@ -10528,6 +10528,16 @@
       ]
     },
     {
+      "file": "src/lib/kouhaku/time.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/kpiValueSplit.js",
       "featureCount": 1,
       "features": [

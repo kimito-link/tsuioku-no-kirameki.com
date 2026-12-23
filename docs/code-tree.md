@@ -61,12 +61,17 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (7)
+- 📁 **.cross-review/** (12)
+  - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
+  - `20261223-7fdb5bda.json`
   - `20261223-92c403f5.json`
+  - `20261223-aeb66955.json`
   - `20261223-af16c3ab.json`
+  - `20261223-bd0a1757.json`
+  - `20261223-cdae2ba6.json`
   - `20261223-cdb26b26.json`
   - `20261223-e3a35c1c.json`
 - 📁 **.pending-changelog/** (1)
@@ -1341,7 +1346,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3711)
+- 📁 **src/** (3712)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1829,7 +1834,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3240)
+  - 📁 **lib/** (3241)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3698,6 +3703,7 @@
     - `marketingWordingConsistency.test.js`
     - `mcpDiagDumpServices.js` — ニコ生以外のサービス計器・タブを軽量ダンプするための純粋ロジック（L0）。
     - `mcpDiagDumpServices.test.js`
+    - `mediaKitChPrograms.test.js`
     - `mediaKitEmbed.js` — メディアキットを分析レポートの1章として埋め込むときの、CSS の囲い(id)。
     - `mediaKitEmbed.test.js`
     - `mediaKitExport.js` — ⚠️ 役割コメント無し
