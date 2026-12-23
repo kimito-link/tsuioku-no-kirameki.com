@@ -76,6 +76,8 @@ describe('ytMergedIsolation の決まり', () => {
     expect(ytMergedOutgoingMessage({ type: 'NLS_PANEL_PRESENCE_HELLO' })).toEqual({ type: 'NLS_PANEL_PRESENCE_HELLO' });
     // 影響力の人数は裏方だけが書く。配信ページからの送り口を仕切りで捨てない(2026-12-23 Kick の記録試験で人数が控えに入らなかった)
     expect(ytMergedOutgoingMessage({ type: 'NLS_INFLUENCE_CACHE_WRITE', pairs: [] })?.type).toBe('NLS_INFLUENCE_CACHE_WRITE');
+    // 名前・顔の控えも裏方だけが書く。書き先は、この画面が読む「ytm:」付きの置き場
+    expect(ytMergedOutgoingMessage({ type: 'NLS_PROFILE_CACHE_WRITE', profiles: [] })).toEqual({ type: 'NLS_PROFILE_CACHE_WRITE', profiles: [], keyPrefix: 'ytm:' });
     // ニコ生版の記録・取得はさせない(疑似の配信番号で本体の記録を汚す)
     expect(ytMergedOutgoingMessage({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] })).toEqual({ type: 'NLS_SELF_POSTED_RECENTS_OPS', ops: [] });
     expect(ytMergedOutgoingMessage({ type: 'NLS_CDB_APPEND' })).toBe(null);

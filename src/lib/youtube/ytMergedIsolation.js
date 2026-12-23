@@ -16,6 +16,7 @@
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
 import { INFLUENCE_CACHE_WRITE_MSG } from '../influenceCacheOwner.js';
+import { PROFILE_CACHE_WRITE_MSG } from '../profileCacheOwner.js';
 import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
@@ -140,6 +141,8 @@ export function ytMergedOutgoingMessage(msg) {
   const type = msg && typeof msg.type === 'string' ? msg.type : '';
   if (!type) return null;
   if (type.startsWith('YT_')) return msg;
+  // 名前・顔の控えは裏方が書く。裏方の保存は仕切られていないので、こちらの置き場を添える
+  if (type === PROFILE_CACHE_WRITE_MSG) return { ...msg, keyPrefix: YT_MERGED_KEY_PREFIX };
   const renamed = /** @type {Record<string, string>} */ (YT_MERGED_RENAMED_MESSAGES)[type];
   if (renamed) return { ...msg, type: renamed };
   return PASS_MESSAGE_TYPES.has(type) ? msg : null;

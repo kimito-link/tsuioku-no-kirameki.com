@@ -23,6 +23,8 @@ try { importScripts('dist/self-update-sw.js'); } catch (e) { console.warn('[NLS]
 try { importScripts('dist/self-posted-sw.js'); } catch (e) { console.warn('[NLS] self-posted load failed', e); } // eslint-disable-line no-undef
 // 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする。別のタブが同時に書くと先に書いた人の人数が消えていた(lib/influenceCacheOwner.js)。
 try { importScripts('dist/influence-cache-sw.js'); } catch (e) { console.warn('[NLS] influence-cache load failed', e); } // eslint-disable-line no-undef
+// 名前・顔の控えとフォロワー数の控えの書き手はここ1人(lib/profileCacheOwner.js)
+try { importScripts('dist/profile-cache-sw.js'); } catch (e) { console.warn('[NLS] profile-cache load failed', e); } // eslint-disable-line no-undef
 // 新しく入れた人は、説明を読んで同意するまで記録を始めない(lib/recordingConsent.js)。
 try { importScripts('dist/recording-consent-sw.js'); } catch (e) { console.warn('[NLS] recording-consent load failed', e); } // eslint-disable-line no-undef
 // 2026-11-05 りんく「メインに統合したい」: YouTube Live 版を同梱(記録・会場・コメビュの受け口は YT_… の名前だけで答える)。
