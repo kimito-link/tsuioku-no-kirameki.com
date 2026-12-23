@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1744 件
+## ⚠️ 役割コメントが無いソース 20 / 1747 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,9 +61,10 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (14)
+- 📁 **.cross-review/** (19)
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
+  - `20261223-1fa58604.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
   - `20261223-7fdb5bda.json`
@@ -71,11 +72,15 @@
   - `20261223-9f703aca.json`
   - `20261223-aeb66955.json`
   - `20261223-af16c3ab.json`
+  - `20261223-ba1d98b9.json`
+  - `20261223-bb67296f.json`
   - `20261223-bd0a1757.json`
   - `20261223-cdae2ba6.json`
   - `20261223-cdb26b26.json`
   - `20261223-e0697194.json`
   - `20261223-e3a35c1c.json`
+  - `20261223-f2ac4bc3.json`
+  - `20261223-ff934a8e.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1351,7 +1356,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3710)
+- 📁 **src/** (3718)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1839,7 +1844,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3239)
+  - 📁 **lib/** (3247)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1868,7 +1873,7 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
-    - 📁 **kick/** (9)
+    - 📁 **kick/** (10)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
       - `kickChatParse.js` — Kick のチャット(ページ自身が使う Pusher)の1件を、YouTube 版の記録と同じ形にする(純関数)
@@ -1876,6 +1881,7 @@
       - `kickGiftSubMomentsParity.test.js`
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
+      - `kickSubEventParity.test.js`
       - `kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `kkVodCommentSeed.test.js`
     - 📁 **kouhaku/** (24)
@@ -1947,7 +1953,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (92)
+    - 📁 **platform/** (94)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -1997,6 +2003,8 @@
       - `noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。
       - `noWatchHint.test.js`
       - `officialChips2368.test.js`
+      - `ownCommentEcho.js` — 自分が送ったコメントを、サービスが受信に返す場合も返さない場合も1件だけ記録するための照合。
+      - `ownCommentEcho.test.js`
       - `pageControlPick.js` — 配信ページの「公式の」入力欄・送信ボタンを探す(追憶が自分でページに置いた部品を除く)。
       - `pageControlPick.test.js`
       - `panelReplay2265.test.js`
@@ -2785,6 +2793,8 @@
     - `comeviewWindowGeometry.test.js`
     - `comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
     - `comeviewWindowPlacement.test.js`
+    - `commentBeforeOpen.js` — 「画面を開く前・読み上げを始める前に書かれたコメント」を見分ける決まり。
+    - `commentBeforeOpen.test.js`
     - `commentCharacterLimit.js` — ⚠️ 役割コメント無し
     - `commentCharacterLimit.test.js`
     - `commentChunkModeFailOpen.wiring.test.js`
@@ -3689,6 +3699,7 @@
     - `marketingNumberLocale.test.js`
     - `marketingOperatorDashboard.test.js`
     - `marketingOperatorGiftSortUnconvertedCurrency.test.js`
+    - `marketingOperatorGiftSubSort.test.js`
     - `marketingOperatorMissedRegulars.test.js`
     - `marketingOperatorReport.extra.test.js`
     - `marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
@@ -3843,6 +3854,8 @@
     - `noActiveWatchDecision.wiring.test.js`
     - `noDarkFullscreenFallback.test.js`
     - `noLobbyString.test.js`
+    - `noPageTranslate.js` — 拡張が配信ページの中に出す部品を、Chrome のページ翻訳の対象から外す。
+    - `noPageTranslate.wiring.test.js`
     - `noSpeechNote.js` — 「発言がありません」のときに、代わりに何を伝えるかを決める唯一の正本。
     - `noSpeechNote.test.js`
     - `northStarAcquisitionGauge.js` — 北極星レーン左ガジェット「取得率」メーター用の純関数。
