@@ -207,7 +207,7 @@ import {
   voiceEngineDeviceNote,
   VOICE_LOADING_FLICKER_GUARD_MS
 } from '../lib/voiceLoadingState.js';
-import { isYtGiftOnlyCommentRow } from '../lib/youtube/ytGiftOnlyRow.js';
+import { isYtGiftOnlyCommentRow, isPaidRowWithoutMessage } from '../lib/youtube/ytGiftOnlyRow.js';
 import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /** POP のタイムラインと同じ既定アバター(extension ルート相対・popup.html と同一)。 */
@@ -2233,7 +2233,8 @@ function updateCommentCount() {
 function buildAllComeviewTimeline(comments, gifts) {
   // 他サービスのギフトはコメントの行にも残るので、カードと重なるだけの行は外す(ニコ生の行には当たらない)
   //   2026-12-05: 一言の無いスーパーチャット等(本文が空・金額あり)も、カードがあるので「（本文なし・No.N）」の行を出さない
-  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c) && !isEmptyPaidCommentRow(c));
+  //   2026-12-23: 本文が金額の言い直しだけ(チアだけの「100ビッツ」・Kicks の「〜を贈りました」)も同じ(ytGiftOnlyRow.js)
+  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c) && !isPaidRowWithoutMessage(c));
   const giftList = Array.isArray(gifts) ? gifts : [];
   return buildSupportActivityTimeline(commentList, giftList, {
     order: 'asc',
@@ -2241,17 +2242,6 @@ function buildAllComeviewTimeline(comments, gifts) {
   });
 }
 
-/**
- * ニコ生以外のサービスで、本文の無い有料の行(一言なしのスーパーチャット・Bits 等)。金額はギフトのカードに出るので行は要らない。
- * ニコ生の行(ytKind なし)には当たらない。
- * @param {any} c
- */
-function isEmptyPaidCommentRow(c) {
-  if (!c || typeof c !== 'object') return false;
-  if (String(c.ytKind || '') !== 'superchat') return false;
-  if (String(c.text || '').trim()) return false;
-  return Number(c.ytAmount) > 0 || !!String(c.ytGiftName || '').trim();
-}
 
 /** v0.1.2369: コメントごとの話題(いま並んでいる本文から・このPCの中だけ)。 */
 /** @type {(text: string) => string} */
