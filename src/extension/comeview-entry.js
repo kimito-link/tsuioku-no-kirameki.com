@@ -60,7 +60,6 @@ import {
 } from '../lib/commentDb.js';
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import { readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
-import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import {
   INFLUENCE_CACHE_KEY,
@@ -110,7 +109,9 @@ import {
   pickRefreshVoiceItems,
   splitVoiceBacklogByCommentNo,
   pickUnseenComeviewGifts,
-  isComeviewNearBottom
+  isComeviewNearBottom,
+  buildComeviewTimeline,
+  comeviewVoiceBodyOf
 } from '../lib/comeviewInstantRender.js';
 import { takeUnreadVoiceItems, comeviewLiveIdFromUrl } from '../lib/comeviewLivePush.js';
 import { isBroadcastId, readBroadcastIdParam } from '../lib/broadcastUrl.js';
@@ -207,7 +208,6 @@ import {
   voiceEngineDeviceNote,
   VOICE_LOADING_FLICKER_GUARD_MS
 } from '../lib/voiceLoadingState.js';
-import { isYtGiftOnlyCommentRow, isPaidRowWithoutMessage } from '../lib/youtube/ytGiftOnlyRow.js';
 import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /** POP のタイムラインと同じ既定アバター(extension ルート相対・popup.html と同一)。 */
@@ -1559,15 +1559,7 @@ function enqueueVoiceTimelineItems(items) {
     if (personMode === 'mute') { notifyVoiceItemDropped(item); continue; }
     // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。名前は一覧と同じくニックネームを先に(comeviewVoiceReadName)。
     const name = _voiceReadNameEnabled ? comeviewVoiceReadName(item, noteForTimelineItem(item)) : '';
-    let body = '';
-    if (item.kind === 'gift') {
-      const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';
-      // 2026-12-05: 一覧(応援タイムライン)のギフトは itemName / message に名前と一言を持つ(gift.name は無い)。
-      //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。
-      body = `ギフト、${item.gift?.name || String(item.itemName || '').trim() || 'アイテム'}${count}贈りました。${item.gift?.message || String(item.message || '').trim()}`.trim();
-    } else {
-      body = String(item.text || '').trim();
-    }
+    const body = comeviewVoiceBodyOf(item); // ギフトは「ギフト、○○を贈りました。一言」(comeviewInstantRender.js)
 
     // v0.1.1811: 読む文字が無いときも「鳴らない」と知らせる(会場 VoicePlayer と同じ)。
     if (!buildVoiceReadingText({ name, text: body })) { notifyVoiceItemDropped(item); continue; }
@@ -2231,15 +2223,8 @@ function updateCommentCount() {
  * limit 件を返すため、ここでは全候補を通してから末尾120件へ絞る。
  */
 function buildAllComeviewTimeline(comments, gifts) {
-  // 他サービスのギフトはコメントの行にも残るので、カードと重なるだけの行は外す(ニコ生の行には当たらない)
-  //   2026-12-05: 一言の無いスーパーチャット等(本文が空・金額あり)も、カードがあるので「（本文なし・No.N）」の行を出さない
-  //   2026-12-23: 本文が金額の言い直しだけ(チアだけの「100ビッツ」・Kicks の「〜を贈りました」)も同じ(ytGiftOnlyRow.js)
-  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c) && !isPaidRowWithoutMessage(c));
-  const giftList = Array.isArray(gifts) ? gifts : [];
-  return buildSupportActivityTimeline(commentList, giftList, {
-    order: 'asc',
-    limit: Math.max(TIMELINE_LIMIT, commentList.length + giftList.length)
-  });
+  // カードに出る有料の行を外す決まりは comeviewInstantRender.js の buildComeviewTimeline
+  return buildComeviewTimeline(comments, gifts, TIMELINE_LIMIT);
 }
 
 
