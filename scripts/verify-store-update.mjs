@@ -108,6 +108,17 @@ try {
   const version = (p) => p.evaluate(() => chrome.runtime.getManifest().version);
 
   await (await open('popup.html')).waitForTimeout(3000).catch(() => {}); // 入った直後の初期化を待つ
+  // 開発用の読み込みでは開かないので、ストアと同じ入り方をするここで見る。
+  const consent = async (p) => (await p.evaluate(() => chrome.storage.local.get('nls_recording_consent_v1'))).nls_recording_consent_v1;
+  const welcome = ctx.pages().find((p) => p.url().startsWith(url('welcome.html')));
+  check(Boolean(welcome), '入れた直後に「同意して始める」のページが開く');
+  if (welcome) {
+    console.log('同意の前:', JSON.stringify(await consent(welcome)));
+    await shot(welcome, 'welcome');
+    await welcome.getByRole('button', { name: '同意して始める' }).click();
+    await welcome.waitForTimeout(1000);
+    console.log('同意の後:', JSON.stringify(await consent(welcome)));
+  }
   for (const page of ['popup.html', 'yt-sidepanel.html']) {
     const p = await open(page);
     await p.waitForTimeout(2000);
