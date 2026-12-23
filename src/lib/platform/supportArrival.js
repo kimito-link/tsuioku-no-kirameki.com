@@ -8,8 +8,8 @@
  * supportArrival.js — 記録にある応援を時刻順に並べ、直前60秒を両端の添字で見る。
  */
 
-import { nativeCurrencyUnitOf, nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
-import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
+import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
+import { yenSortValue } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
@@ -109,10 +109,7 @@ function amountValue(row, spec) {
   const amount = Number(/** @type {{ ytAmount?: unknown }} */ (row).ytAmount);
   if (!(Number.isFinite(amount) && amount > 0)) return 0;
   if (spec.amount !== 'money') return amount;
-  const cur = String(/** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency || '').trim();
-  const rate = jpyPerCurrencyUnit(cur);
-  if (rate != null) return amount * rate;
-  return !cur || nativeCurrencyUnitOf(cur) ? amount : 0;
+  return yenSortValue(amount, /** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency);
 }
 
 /**

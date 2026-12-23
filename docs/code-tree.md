@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1737 件
+## ⚠️ 役割コメントが無いソース 20 / 1738 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1094,7 +1094,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (207)
+- 📁 **scripts/** (209)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1269,6 +1269,8 @@
   - `record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
   - `release-from-pending.mjs` — .pending-changelog/ のメモを集めて、次の 0.1.N を 1 回だけ付ける。
   - `release-from-pending.test.js`
+  - `release-removal-notes.mjs` — 版上げのコミットに付ける「消してよい:」の行を作る。
+  - `release-removal-notes.test.js`
   - `repo-tree-map.mjs` — リポジトリのディレクトリツリー＋各ディレクトリの「役割」を自動生成する(2026-06-18 ユーザー提案)。
   - `resize-marketing-html-avatars.ps1`
   - `run-e2e.mjs` — SKIP_E2E=1 のときは成功終了（CI などディスプレイなし環境用）。
@@ -1331,7 +1333,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3692)
+- 📁 **src/** (3693)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1818,7 +1820,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3222)
+  - 📁 **lib/** (3223)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3663,6 +3665,7 @@
     - `marketingHtmlFollowerNounParity.test.js`
     - `marketingNumberLocale.test.js`
     - `marketingOperatorDashboard.test.js`
+    - `marketingOperatorGiftSortUnconvertedCurrency.test.js`
     - `marketingOperatorMissedRegulars.test.js`
     - `marketingOperatorReport.extra.test.js`
     - `marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
@@ -5114,7 +5117,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (175)
+- 📁 **tests/** (177)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5128,7 +5131,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (157)
+  - 📁 **e2e/** (159)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5204,6 +5207,7 @@
     - `nico-video-past-log-walk.spec.js`
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`
+    - `operator-gift-sort-unconverted-currency.spec.js`
     - `page-frame.spec.js`
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
@@ -5285,6 +5289,7 @@
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
     - `viewer-surge-panel-note.spec.js`
     - `voice-all-platforms.spec.js`
+    - `voice-long-comment-number.spec.js`
     - `voicevox-guide.spec.js`
     - `watch-messaging.spec.js`
     - `whowatch-recording.spec.js`

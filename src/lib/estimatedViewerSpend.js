@@ -213,6 +213,21 @@ export function jpyPerCurrencyUnit(currency) {
 }
 
 /**
+ * 並べ順に使う「円のめやす」。表示する金額ではない。
+ * 円に直せる通貨は円に直す。円にしない単位(Bits・KICKs・点など)と通貨の無い数はその数のまま。
+ * 円に直せない通貨(₫ の VND など)は 0。数のまま比べると ₫50,000(約300円)が ¥10,000 より上に来る。
+ * 応援が届いた瞬間(supportArrival.js)と声をかけてくれた人(marketingOperatorReport.js)が同じ物差しを使う。
+ * @param {number} amount 正の数
+ * @param {unknown} currency
+ */
+export function yenSortValue(amount, currency) {
+  const code = String(currency ?? '').trim().toUpperCase();
+  const rate = jpyPerCurrencyUnit(code);
+  if (rate != null) return amount * rate;
+  return !code || NON_FIAT_UNITS.has(code) ? amount : 0;
+}
+
+/**
  * 数値テキスト（例: "6,650" や "6,650pt"）から正のギフト pt を取り出す。
  * @param {unknown} raw
  * @returns {number}
