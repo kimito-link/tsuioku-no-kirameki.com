@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2592',
+    date: '2026-12-24',
+    summary: '匿名の人を賞と常連の割合で過去と照らさない',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'HTML レポートの「きらめきの賞」で、匿名(184)でコメントした人を「はじまりのきらめき」「かよいのきらめき」の人数に入れていたのを直しました。匿名の番号は配信ごとに変わるので、初めてか常連かは分かりません',
+      'メディアキットの「常連さん(2配信以上)」の割合で、匿名(184)の人を「集計できた応援者」の人数に入れていたのを直しました。コメントの多い人の一覧には、配信ごとに1人として今までどおり並びます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2591',
     date: '2026-12-24',
     summary: '匿名の人を「この配信が初めて」と書かない',
@@ -248,15 +258,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       '昔の保存のしかたを使っていた配信でも、コメビュの一覧に今のコメントの記録がそろって出て、件数も重なりを除いた正しい数になりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2572',
-    date: '2026-12-23',
-    summary: 'レポートと書き出しに今の記録がそろうように',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '昔の保存のしかたを使っていた配信でも、HTML レポート・書き出し・応援者の数え上げに今のコメントの記録がそろって入るようになりました',
     ]),
   })
 ]);
