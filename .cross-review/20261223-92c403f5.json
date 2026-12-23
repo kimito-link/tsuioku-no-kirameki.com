@@ -18,7 +18,7 @@
       "name": "codex",
       "model": "gpt-5.6-sol",
       "seconds": 4,
-      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-181217-review-codex.log",
+      "log": "runs/20261223-181217-review-codex.log",
       "status": "unavailable",
       "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
     },
@@ -26,7 +26,7 @@
       "name": "grok",
       "model": "grok-build",
       "seconds": 477,
-      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-181217-review-grok.log",
+      "log": "runs/20261223-181217-review-grok.log",
       "status": "unavailable",
       "reason": "答えが決まった形 ([重さ] ファイル:行 — 理由 / 指摘なし) で返らなかった",
       "raw": "指定の差分だけを読み、ログイン・支払い・Web向け実装の残りがないかを確認します。まず `git diff HEAD~1 HEAD` を見ます。差分の意図は掴みました。時刻の渡し方と既読の刈り込みが、呼び出し側の条件と食い違っていないかコードを追います。時刻の比較が「書かれた時刻」と同じ単位かを、コメントの `capturedAt` の付け方から確認します。指摘なし"
