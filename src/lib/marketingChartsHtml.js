@@ -19,6 +19,7 @@ import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from 
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { safeSlice } from './htmlText.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
+import { compactBroadcastLabel } from './broadcastSessionRows.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -1159,7 +1160,7 @@ function sectionRecentComparison(cmp) {
       const hC = (b.totalComments / maxC) * innerH;
       const hU = (b.uniqueUsers / maxU) * innerH;
       const labelX = pad + groupW * i + groupW / 2;
-      const liveLabel = b.liveId.length > 12 ? `${b.liveId.slice(0, 11)}…` : b.liveId;
+      const liveLabel = compactBroadcastLabel(b.liveId); // ch… の番組は日付を残す(「12/15 21:00」)
       return `<rect x="${xBase.toFixed(1)}" y="${(pad + innerH - hC).toFixed(1)}" width="${barW}" height="${hC.toFixed(1)}" fill="#3b82f6" opacity="0.85"><title>${b.liveId}: ${b.totalComments}コメント / ${b.durationMin}分</title></rect>
 <rect x="${(xBase + barW + 2).toFixed(1)}" y="${(pad + innerH - hU).toFixed(1)}" width="${barW}" height="${hU.toFixed(1)}" fill="#22c55e" opacity="0.85"><title>${b.liveId}: ${b.uniqueUsers}人</title></rect>
 <text x="${labelX.toFixed(1)}" y="${H - 4}" text-anchor="middle" class="mkt-axis">${escapeHtml(liveLabel)}</text>`;

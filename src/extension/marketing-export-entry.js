@@ -73,7 +73,7 @@ import {
 import { fetchKokenGiftHistoryViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
 import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableSection.js';
 import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
-import { latestBroadcastSessionRows } from '../lib/broadcastSessionRows.js';
+import { latestBroadcastSessionRows, splitPastBroadcastPrograms } from '../lib/broadcastSessionRows.js';
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
@@ -1065,6 +1065,7 @@ async function runExport(lid) {
             beforeAtMs: startedAtOfComments(comments),
             limit: pastLimit,
             readComments: readAllCommentsForLive,
+            currentLiveId: lid, // ch… は同じキーの前の週も番組ごとに比べる(今の番組は外す)
           });
           // 件数の多い配信では、ほかの章の突き合わせまでは広げない(重い)
           if (heavyMkt) return [];
@@ -1101,7 +1102,7 @@ async function runExport(lid) {
             );
             if (cs.length) out.push({ liveId: recentLiveIds[i], comments: cs });
           }
-          return out;
+          return splitPastBroadcastPrograms(out, lid).slice(0, pastLimit); // ch… の何週分もを 1 つに混ぜない
         } catch {
           return [];
         }

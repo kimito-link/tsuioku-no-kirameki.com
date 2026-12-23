@@ -1,9 +1,10 @@
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
- * 【この箱に入るもの】同じ放送 ID に積まれた 60 秒ごとの記録(nls_broadcast_summary_v1 の行)・保存コメントを「1 回の配信」ごとに分ける純関数
+ * 【この箱に入るもの】同じ放送 ID に積まれた 60 秒ごとの記録(nls_broadcast_summary_v1 の行)・保存コメントを「1 回の配信」ごとに分ける純関数、
+ *   分けた番組の見せる名前(「ch2525 12/15」)
  * 【この箱に入らないもの】IndexedDB / storage / DOM / chrome.*(行を読むのは broadcastSessionSummaryDb.js)
  * 【書けるstorageキー】なし
- * 【正本宣言】「ch… の行をどこで前の番組と切るか(間の長さ)」はこのファイルのみ
+ * 【正本宣言】「ch… の行をどこで前の番組と切るか(間の長さ)」と「分けた番組の名前の付け方」はこのファイルのみ
  *
  * なぜ要るか(2026-12-22):
  *   ch…(チャンネル放送)の行は同じ ch… に毎週別の番組が積まれる(chStorageLiveId.js の前の記録・番組が決まらないときの退避)。
@@ -82,4 +83,78 @@ export function latestBroadcastSessionComments(comments, liveId) {
     return at <= 0 || at >= startMs;
   });
   return kept.length === comments.length ? comments : kept;
+}
+
+/** @param {unknown} liveId */
+const isChKey = (liveId) => String(liveId ?? '').trim().toLowerCase().startsWith('ch');
+
+/** @param {number} ms @param {boolean} withTime */
+function jstDateText(ms, withTime) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(ms).map((x) => [x.type, x.value])
+  );
+  return withTime ? `${p.month}/${p.day} ${p.hour}:${p.minute}` : `${p.month}/${p.day}`;
+}
+
+/**
+ * ch… の保存キーから分けた 1 回の番組の名前。「ch2525 12/15」(始まった日・日本時間)。
+ * 同じ日に 2 つあるとき(withTime)は「ch2525 12/15 21:00」。始まりが分からなければ保存キーのまま。
+ * @param {unknown} liveId 保存キー(ch…)
+ * @param {number} startMs 番組のいちばん古い行の時刻
+ * @param {boolean} [withTime]
+ * @returns {string}
+ */
+export function broadcastProgramLabel(liveId, startMs, withTime = false) {
+  const key = String(liveId ?? '').trim();
+  return startMs > 0 ? `${key} ${jstDateText(startMs, withTime)}` : key;
+}
+
+/**
+ * グラフの軸に置く短い名前(max 文字まで)。日付付きの名前は日付を残し、それ以外は max-1 文字 + …。
+ * @param {unknown} label
+ * @param {number} [max]
+ * @returns {string}
+ */
+export function compactBroadcastLabel(label, max = 12) {
+  const s = String(label ?? '');
+  if (s.length <= max) return s;
+  const dated = s.match(/^\S+ (\d{1,2}\/\d{1,2}(?: \d{2}:\d{2})?)$/);
+  return dated ? dated[1] : `${s.slice(0, max - 1)}…`;
+}
+
+/**
+ * 過去の配信の一覧で、ch… の保存キーを 1 回の番組ごとに分ける(見せる側だけ・記録は書き換えない)。
+ * ch… の保存キーには毎週の番組が積まれるので、そのままだと何週分もが「1 回の配信」に混ざる。
+ * - ch… は splitBroadcastSessionRows と同じ切り方で番組ごとに 1 つにし、liveId を broadcastProgramLabel の名前にする
+ *   (同じ日に 2 つあればどちらにも時刻を付ける)。時刻の読めない行は落とす
+ * - currentLiveId と同じ ch… は、最新の番組(=今の配信)を外す
+ * - lv… などは受け取ったものをそのまま
+ * @template {{ liveId: string, comments: unknown[] }} B
+ * @param {ReadonlyArray<B>} broadcasts
+ * @param {unknown} [currentLiveId]
+ * @returns {B[]} 受け取った順。ch… の中は新しい番組から
+ */
+export function splitPastBroadcastPrograms(broadcasts, currentLiveId) {
+  const current = String(currentLiveId ?? '').trim().toLowerCase();
+  /** @type {B[]} */
+  const out = [];
+  for (const b of broadcasts) {
+    const key = String(b?.liveId ?? '').trim();
+    if (!isChKey(key)) {
+      out.push(b);
+      continue;
+    }
+    const rows = /** @type {Array<{ capturedAt?: unknown }>} */ (Array.isArray(b.comments) ? b.comments : []);
+    const sessions = splitBroadcastSessionRows(rows, key);
+    if (key.toLowerCase() === current) sessions.pop();
+    const starts = sessions.map((s) => toEpochMs(s[0].capturedAt));
+    const days = starts.map((ms) => jstDateText(ms, false));
+    for (let i = sessions.length - 1; i >= 0; i -= 1) {
+      const sameDay = days.filter((d) => d === days[i]).length > 1;
+      out.push(/** @type {B} */ ({ ...b, liveId: broadcastProgramLabel(key, starts[i], sameDay), comments: sessions[i] }));
+    }
+  }
+  return out;
 }
