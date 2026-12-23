@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "20164b57faed28e3700c0094a04b8e7f437d24a6",
+  "base": "448ccf7fb717b8a9c15a0a269bf4b7a7d447a2f2",
+  "at": "2026-12-23T15:39:23+00:00",
+  "fixedBy": "claude",
+  "what": "文字の書き換わりの計器(pageTranslateProbe.js)の控えをページごとに分け、2分おきに書き直す。会場をページに足してから数え始め、見張りは1ページに1つ。検査は直接足す書き方をもっと見分ける",
+  "why": "#1876 を会社PC の Antigravity(Gemini)が見直した指摘のうち、コードと再現で本物と確かめた6件の直し",
+  "focus": "別のタブの結果で赤が消えないか、閉じたページが「いま」に残らないか、検査の見分けが別の用途の行を拾わないか",
+  "files": [
+    ".pending-changelog/page-translate-probe-per-page.md",
+    "src/extension/venueBar.js",
+    "src/lib/instrumentCoverage.test.js",
+    "src/lib/instrumentSpec.js",
+    "src/lib/noPageTranslate.wiring.test.js",
+    "src/lib/pageTranslateProbe.js",
+    "src/lib/pageTranslateProbe.test.js",
+    "tests/e2e/page-translate.spec.js",
+    "tests/e2e/pageTranslateGuard.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い(元の指摘は #1876 への見直しで受け取った)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "使用量の上限で 2026-12-27 10:09 JST まで使えない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

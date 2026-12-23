@@ -6,10 +6,10 @@ import { appendPageUi, setFixedLabel } from './noPageTranslate.js';
 
 /** 配信ページの中で動く入口 */
 const PAGE_ENTRIES = [
-  'src/extension/content-entry.js',
+  ...['content-entry', 'content-boot', 'yt-page-boot', 'page-intercept-entry', 'speech-capture-entry'].map((f) => `src/extension/${f}.js`),
   ...readdirSync('src/extension').filter((f) => /video-watch.*entry\.js$/.test(f)).map((f) => `src/extension/${f}`),
   ...readdirSync('extension-youtube/src')
-    .filter((f) => /content.*entry\.js$|^venue-inline-entry\.js$/.test(f))
+    .filter((f) => /(?:content|main).*entry\.js$|^venue-inline-entry\.js$/.test(f))
     .map((f) => `extension-youtube/src/${f}`),
 ];
 
@@ -29,15 +29,18 @@ function filesReachedFrom(entries) {
   return seen;
 }
 
-const ADD = '(?:append|appendChild|prepend|insertBefore)';
-const PAGE_ROOT = String.raw`\b\w+\.(?:body|documentElement)`;
+const PAGE_ROOT = String.raw`(?:\b\w+\??\.(?:body|documentElement)\b|\.querySelector\(\s*['"](?:body|html)['"]\s*\))`;
+// 「a || doc.body || b」や「c ? doc.body : d」で受けた変数も、ページの根元とみなす
+const ALIAS = new RegExp(String.raw`\b(?:const|let)\s+(\w+)\s*=\s*(?:[^;()]*[\s|?:(])?${PAGE_ROOT}(?!\s*\??\.)(?:\s*(?:\|\||\?\??|:)[^;]*)?;`, 'g');
 
-/** html / body の直下へ、印を付けずに足している行 */
+/** html / body の直下へ、印を付けずに足している書き方 */
 export function directPageAppends(text) {
-  const aliases = [...text.matchAll(new RegExp(String.raw`\b(?:const|let)\s+(\w+)\s*=\s*${PAGE_ROOT}\s*;`, 'g'))].map((m) => m[1]);
-  const roots = [PAGE_ROOT, ...new Set(aliases)].join('|');
-  const direct = new RegExp(String.raw`(?:${roots})\)?\.${ADD}\((?!style\b|link\b|script\b|s\))`);
-  return text.split('\n').filter((l) => direct.test(l) && !/\.head\s*\|\|/.test(l) && !/^\s*(?:\/\/|\*)/.test(l)).map((l) => l.trim());
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const aliases = [...code.matchAll(ALIAS)].filter((m) => !/\.head\b/.test(m[0])).map((m) => String.raw`\b${m[1]}\b`);
+  const direct = new RegExp(String.raw`(?:\.head\s*\|\|\s*)?(?:${[PAGE_ROOT, ...new Set(aliases)].join('|')})\s*\)?\s*\??\.\s*`
+    + String.raw`(?:(?:append|appendChild|prepend|insertBefore)\(\s*|insertAdjacent(?:Element|HTML)\(\s*['"](?:afterbegin|beforeend)['"]\s*,\s*)`
+    + String.raw`(?!style\b|link\b|script\b|s\))[^\n]*`, 'g');
+  return [...code.matchAll(direct)].map((m) => m[0].trim()).filter((m) => !m.startsWith('.head'));
 }
 
 describe('配信ページに出す部品はページ翻訳の対象から外す', () => {
@@ -60,6 +63,13 @@ describe('配信ページに出す部品はページ翻訳の対象から外す'
     expect(directPageAppends('document.body.appendChild(box);')).toHaveLength(1);
     expect(directPageAppends('(deps.mount || doc.body || doc.documentElement).appendChild(root);')).toHaveLength(1);
     expect(directPageAppends('const mountRoot = doc.documentElement;\nmountRoot.appendChild(host);')).toHaveLength(1);
+    expect(directPageAppends('const parent = opts.parent || doc.body || doc.documentElement;\nparent.appendChild(host);')).toHaveLength(1);
+    expect(directPageAppends('const parent = full ? full : document.body;\nparent.append(host);')).toHaveLength(1);
+    expect(directPageAppends('document.body?.appendChild(box);')).toHaveLength(1);
+    expect(directPageAppends('document.body\n  .appendChild(box);')).toHaveLength(1);
+    expect(directPageAppends('document.querySelector("body").append(box);')).toHaveLength(1);
+    expect(directPageAppends("document.body.insertAdjacentElement('beforeend', box);")).toHaveLength(1);
+    expect(directPageAppends('const w = document.body.clientWidth;\nw.append(box);')).toEqual([]);
     expect(directPageAppends('(document.head || document.documentElement).appendChild(style);')).toEqual([]);
     expect(directPageAppends('appendPageUi(document.body, box);')).toEqual([]);
   });

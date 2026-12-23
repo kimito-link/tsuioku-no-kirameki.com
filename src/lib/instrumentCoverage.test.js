@@ -225,7 +225,7 @@ function maximalInput() {
       milestoneThrown: 3, milestoneSoundPlayed: 3,
       pulse: { observes: 4, badgedNow: 2, staleNow: 0, staleMax: 0, staleObserves: 0, lastAgoMs: 100, lastStaleAgoMs: null, worst: null }
     },
-    pageTranslateDiag: { venue: { at: Date.now(), site: 'www.twitch.tv', translated: true, rewritten: 0, samples: [] } },
+    pageTranslateDiag: { venue: { pages: { a: { at: Date.now(), site: 'www.twitch.tv', translated: true, rewritten: 0, samples: [], lastBad: null } } } },
     laneMirror: { capturedAt: Date.now() - 1000, link: [1], gift: [1], ad: [1], konta: [], tanu: [1] },
     statCardsMirror: { capturedAt: Date.now() },
     northStarMirror: { capturedAt: Date.now() },

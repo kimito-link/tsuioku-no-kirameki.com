@@ -5,7 +5,7 @@
  */
 import { test, expect, enableInlinePanelAutoshow } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
-import { openInlineVenue } from './venueProbe.js';
+import { openInlineVenue, readVenueRewritten } from './venueProbe.js';
 
 /** Chrome のページ翻訳と同じ書き換え: 対象の文字を <font> 2枚で包んで差し替え、html に印を付ける */
 function translateLikeChrome() {
@@ -57,7 +57,7 @@ test('ページを翻訳しても会場と横の欄の文字は変わらず、�
   await send.evaluate((el) => {
     el.innerHTML = '<font style="vertical-align: inherit;"><font style="vertical-align: inherit;">応募</font></font>';
   });
-  await expect.poll(() => sw.evaluate(async () => (await chrome.storage.local.get('nls_page_translate_diag_venue_v1')).nls_page_translate_diag_venue_v1?.rewritten),
+  await expect.poll(() => readVenueRewritten(sw),
     { timeout: 30_000 }).toBe(1);
   await status.bringToFront();
   await expect(card).toContainText('応募', { timeout: 30_000 });
