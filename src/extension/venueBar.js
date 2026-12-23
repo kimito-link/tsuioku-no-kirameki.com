@@ -6554,15 +6554,14 @@ export function mountVenueBarButton(options = {}) {
           if (!open || liveIdFromPathname() !== liveId) return;
           /** @type {unknown[]} */
           let newRows = [];
-          for (const key of keys) {
-            const part = bag ? bag[key] : null;
-            if (Array.isArray(part)) newRows = newRows.concat(part);
-          }
+          // 読めなかったチャンクは数え済みにせず、次の読みで取り直す
+          const readSeqs = newSeqs.filter((_, i) => Array.isArray(bag?.[keys[i]]));
+          for (const seq of readSeqs) newRows = newRows.concat(bag[chunkStorageKey(liveId, seq)]);
           timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows, chunkNosWithoutUser), liveId, LANE_OPTS);
           aggregatedThroughNo = Math.max(aggregatedThroughNo, lastOfficialNoOf(newRows));
           // まだチャンクを1つも足していなければ、手元にあるのは移行前の全件の集計。同じ行がチャンクに入っているので足さずに置き換える
-          aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
-          aggregatedChunkSeqs = aggregatedChunkSeqs.concat(newSeqs);
+          if (readSeqs.length) aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
+          aggregatedChunkSeqs = aggregatedChunkSeqs.concat(readSeqs);
         }
         // v0.1.1111: 鏡が使えれば「鏡そのまま+cap外の尾」、使えなければ従来行(fallback)。
         baseRows = composeVenueBaseRows(
