@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2547',
+    date: '2026-12-22',
+    summary: '新しい版が届いたら知らせ、ボタンで更新できます',
+    items: Object.freeze([
+      '新しい版の用意ができると、横の欄に何が良くなったかの一言と「更新する」が出ます。「あとで」を押した版は、もう出ません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2546',
     date: '2026-12-22',
     summary: '「1億2345回」や兆の付く数を正しく読むようにしました',
