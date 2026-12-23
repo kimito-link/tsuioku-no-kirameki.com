@@ -4,6 +4,7 @@
 //   カードがあるのでコメビュの並びから外す。言葉が添えてある行(スパチャの本文など)は外さない。
 
 import { stripCheermotes } from '../twitch/twIrcParse.js';
+import { isSupportEventRow } from '../estimatedViewerSpend.js';
 
 /**
  * @param {any} c ytNicoShim が作ったニコ生形のコメント行
@@ -63,4 +64,19 @@ export function isPaidRowWithoutMessage(c) {
   if (String(c.ytKind || '') !== 'superchat') return false;
   if (paidRowMessage(c)) return false;
   return Number(c.ytAmount) > 0 || !!String(c.ytGiftName || '').trim();
+}
+
+/**
+ * ニコ生以外のサービスで、一言のある有料の行(一言つきのスーパーチャット・「Cheer100 がんばれ」・一言つきの Kicks 等)。
+ *   ギフトのカードは同じ行から作られ(buildYtGiftBags・カードにする行の決まり isSupportEventRow)、一言は paidRowMessage でカードに載る。
+ *   コメビュはこの行も並べない・読まない。並べると行の本文とカードの一言で同じ一言を 2 回出し、
+ *   読み上げも「がんばれ」と「ギフト、100 Bitsを贈りました。がんばれ」の 2 回になっていた(2026-12-23・#1873 の報告)。
+ *   ニコ生の行(ytKind なし)・ふつうのコメントには当たらない。保存した行は書き換えない。
+ * @param {any} c
+ * @returns {boolean}
+ */
+export function isPaidRowMessageOnGiftCard(c) {
+  if (!c || typeof c !== 'object') return false;
+  if (String(c.ytKind || '') !== 'superchat') return false;
+  return isSupportEventRow(c) && !!paidRowMessage(c);
 }

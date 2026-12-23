@@ -786,6 +786,7 @@ import {
 import { buildStoryUserLaneCandidateRow } from '../lib/storyUserLaneRowModel.js';
 // 2026-06-22(council/lane-show-all-active): 応援レーンの人数整合(素性 N/表示 M)を健全度パネルに載せる。
 import { KEY_LANE_DIAG } from '../lib/laneDiagKey.js';
+import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_PANEL, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { buildLaneDiagSnapshot } from '../lib/laneDiag.js';
 import { KEY_LANE_MIRROR, laneMirrorKeyFor, laneMirrorReadKeys, pickLaneMirrorSnap } from '../lib/laneMirrorKey.js';
 // ★v0.1.1300: 配信ごと鏡(v2)+受領証の書き出し(storage I/O グルーは lib へ抽出=max-lines ラチェット遵守)。
@@ -21721,6 +21722,8 @@ try {
 } catch {
   // no-op
 }
+
+if (!INLINE_PASSIVE) installPageTranslateProbe({ doc: document, wholePage: true, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_PANEL) });
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initPopup);

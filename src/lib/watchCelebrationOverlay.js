@@ -3,6 +3,7 @@
  * popup iframe から content script 経由で呼ぶ。
  */
 
+import { appendPageUi } from './noPageTranslate.js';
 import { pikaBurstCountForTier } from './celebrationPika.js';
 import {
   celebrationDropImageSrc,
@@ -468,9 +469,9 @@ export function playSupportCelebrationShower(doc, spec, opts) {
     host.className = 'nl-celebration-shower';
     host.hidden = true;
     host.setAttribute('aria-live', 'polite');
-    mountRoot.appendChild(host);
+    appendPageUi(mountRoot, host);
   } else if (host.parentElement !== mountRoot) {
-    mountRoot.appendChild(host);
+    appendPageUi(mountRoot, host);
   }
 
   host.className = 'nl-celebration-shower';
@@ -552,9 +553,9 @@ export function playSelfActionCelebrationShower(doc, spec, opts) {
     host.className = 'nl-celebration-shower';
     host.hidden = true;
     host.setAttribute('aria-live', 'polite');
-    mountRoot.appendChild(host);
+    appendPageUi(mountRoot, host);
   } else if (host.parentElement !== mountRoot) {
-    mountRoot.appendChild(host);
+    appendPageUi(mountRoot, host);
   }
 
   host.className =
@@ -623,7 +624,7 @@ export function playGiftBahamutCelebration(doc, spec, opts) {
     host.className = 'nl-gift-bahamut';
     host.hidden = true;
     host.setAttribute('aria-live', 'polite');
-    root.appendChild(host);
+    appendPageUi(root, host);
   }
 
   host.className = `nl-gift-bahamut nl-gift-bahamut--${spec.tier}`;

@@ -5,6 +5,7 @@ import {
   isVenueMoveStart,
   normalizeVenueMoveSaved
 } from '../lib/venueMoveDrag.js';
+import { setFixedLabel } from '../lib/noPageTranslate.js';
 import { isOutsideVenueWindow, venueWindowDragPosition } from '../lib/venueWindowGeometry.js';
 
 /** 覚えた位置（chrome.storage.local） */
@@ -69,7 +70,7 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindo
   const grip = doc.createElement('button');
   grip.type = 'button';
   grip.className = 'nlsb-move-grip';
-  grip.textContent = '⋮⋮ 動かす';
+  setFixedLabel(grip, '⋮⋮ 動かす');
   grip.title = 'つかんで会場を動かす（ダブルクリックで元の位置）。別のウィンドウやモニターへは「別ウィンドウ」';
   grip.setAttribute('aria-label', '会場を動かす');
   bar.prepend(grip);
@@ -177,7 +178,7 @@ export function bindVenueWindowGrip(seating) {
   const grip = seating.ownerDocument.createElement('button');
   grip.type = 'button';
   grip.className = 'nlsb-move-grip';
-  grip.textContent = '⋮⋮ 動かす';
+  setFixedLabel(grip, '⋮⋮ 動かす');
   grip.title = 'つかんでこのウィンドウごと動かす(ほかのモニターへも)';
   bar.prepend(grip);
   /** @type {{ id: number, left: number, top: number, x: number, y: number } | null} */

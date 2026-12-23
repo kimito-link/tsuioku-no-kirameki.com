@@ -3,6 +3,7 @@
  * 2026-12-05 りんく「全部の機能がちゃんと動くようになってから動画・申請」→ 会場の全機能を全サービスで確かめる。
  * 見た目をりんくに聞かず、DOM と storage の計器で判定する([[feedback-instrument-not-ask]])。
  */
+import { expectOwnUiKeptFromTranslate } from './pageTranslateGuard.js';
 
 /** 会場の今の状態(席・吹き出し・気持ちの色・PICK UP・数字の帯・壊れ画像)。 */
 export function readVenueState(page) {
@@ -47,8 +48,8 @@ export async function openInlineVenue(page) {
 }
 
 /**
- * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない・ページ翻訳で「送信」が「応募」になる。
- *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。拡張が html / body の直下に足した部品は、どれも翻訳の対象から外れている。
+ * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない。
+ *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。
  * @returns {Promise<string[]>} おかしい所(空なら合格)
  */
 export function readVenueChromeProblems(page) {
@@ -68,11 +69,6 @@ export function readVenueChromeProblems(page) {
     const all = [...shown, ...inMenu].map((el) => el.textContent).join('|');
     for (const word of ['大きさ', '最大化', '閉じる', '読み上げ', 'コメント一覧', '参加者', '診断']) if (!all.includes(word)) bad.push(`${word} がどこにも無い`);
     if (!shown.some((el) => el.classList.contains('nlsb-close-btn'))) bad.push('閉じるがメニューに隠れている');
-    const own = /^(?:nls?b?-|nls-)|(?:^|\s)nls?b?-/;
-    for (const el of [...document.documentElement.children, ...document.body.children]) {
-      if (!own.test(`${el.id} ${el.className}`) || /e2e-mock/.test(`${el.id} ${el.className}`) || el.tagName === 'STYLE') continue;
-      if (/** @type {HTMLElement} */ (el).translate) bad.push(`ページ翻訳が書き換える: ${el.id || el.className}`);
-    }
     return bad;
   });
 }
@@ -97,7 +93,7 @@ export async function readGiftEffectDiag(sw) {
  */
 export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await openInlineVenue(page);
-  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる・翻訳よけ`).toEqual([]);
+  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる`).toEqual([]);
   await expect.poll(async () => (await readVenueState(page)).seatCount, { timeout: 15_000, message: `${label}: 席に人が座る` }).toBeGreaterThanOrEqual(minSeats);
   // 帯の記録件数は会場が視聴ページから15秒に1回まで作り直す(venueStatCardsSelf.js)。移った直後は前の値のことがある
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
@@ -113,6 +109,12 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
   const seatImg = page.locator('.nlsb-seat:not(.nlsb-is-empty) img').first();
   await seatImg.click({ timeout: 5000 });
   await expect(page.locator('.nlsb-speech-panel'), `${label}: 席を押すと発言パネル`).toBeVisible({ timeout: 5000 });
+  // 2026-12-23: 会場の文字はページ翻訳の対象から外れ、書き換わりの計器も動いている(「ytm:」付きに分かれると状態ページに出ない)
+  await expectOwnUiKeptFromTranslate(page.context());
+  await expect.poll(async () => {
+    const sw = page.context().serviceWorkers().find((/** @type {any} */ w) => w.url().startsWith('chrome-extension://'));
+    return sw?.evaluate(async () => (await chrome.storage.local.get('nls_page_translate_diag_venue_v1')).nls_page_translate_diag_venue_v1?.rewritten);
+  }, { timeout: 10_000, message: `${label}: 文字の書き換わりの計器` }).toBe(0);
 }
 
 /** 会場から送る自分のコメント。本文は記録の中で見分けられる形にする。 */
