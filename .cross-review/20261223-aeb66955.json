@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "aeb6695520526fa3dc087cc9347367907d869a51",
+  "base": "29ca105ff62f3ca07c9cadb7ce3d63bc548d1488",
+  "at": "2026-12-23T10:10:32+00:00",
+  "fixedBy": "claude",
+  "what": "メディアキットで ch…(チャンネル放送)の保存キーを番組ごとに分けて数える: コメント応援(常連さん・直近N配信・配信数)を splitPastBroadcastPrograms で番組に分け始まった順に12番組、ギフトは番組の始まりから次の始まりまでに投げた分だけを期間に数える。マーケ出力の代わりの道も sortProgramsNewestFirst で始まった順に切る",
+  "why": "ch… の保存キーには毎週の番組が積まれ、コメント応援は何週分もを1配信として数え、ギフトは何週も前の番組の分まで直近30日に足していた",
+  "focus": "lv… の数え方が変わらないか、今の番組を二重に数えないか、ch2525 と ch25250 を取り違えないか、時刻の無いギフト・読めていない古い番組のギフトの扱い、記録を書き換えないか",
+  "files": [
+    ".pending-changelog/media-kit-ch-programs.md",
+    "src/extension/marketing-export-entry.js",
+    "src/lib/mediaKitChPrograms.test.js",
+    "src/lib/mediaKitExport.js",
+    "src/lib/mediaKitStats.js",
+    "src/lib/pastSameBroadcasterLiveIds.js",
+    "src/lib/timeAuthorityRegistry.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

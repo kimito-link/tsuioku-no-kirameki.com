@@ -3,7 +3,8 @@ import {
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
-import { pickLivesForBroadcaster } from './pastSameBroadcasterLiveIds.js';
+import { pickLivesForBroadcaster, sortProgramsNewestFirst } from './pastSameBroadcasterLiveIds.js';
+import { splitPastBroadcastPrograms } from './broadcastSessionRows.js';
 import {
   buildMediaKitStats,
   buildMediaKitSupporters,
@@ -132,8 +133,12 @@ export async function buildMediaKitDocument(deps) {
   }
 
   // 応援者セクション。コメント全件読みは直近 MEDIA_KIT_COMMENT_LIVE_CAP 配信のみ・時間で打ち切り(取れた分で出す)。
+  //   ch… の保存キーには毎週の番組のコメントが積まれるので、番組ごとに 1 配信に分け(「ch2525 12/15」)、
+  //   上限は番組の数で、始まった時刻の新しい順に数える(毎週来る人を「1 配信」にしない・常連さんに入れる)。
   /** @type {Record<string, unknown[]>} */
   const commentRowsByLive = {};
+  /** @type {Record<string, string>} 番組の名前 → 配信者本人(元の保存キーのもの) */
+  const broadcasterUserIdByProgram = {};
   try {
     const commentLives = liveIds.slice(0, MEDIA_KIT_COMMENT_LIVE_CAP);
     await deps.withTimeout(
@@ -141,9 +146,11 @@ export async function buildMediaKitDocument(deps) {
         const arrays = await Promise.all(
           commentLives.map((lid) => deps.readAllCommentsForLive(lid).catch(() => /** @type {unknown[]} */ ([])))
         );
-        commentLives.forEach((lid, index) => {
-          commentRowsByLive[lid] = Array.isArray(arrays[index]) ? arrays[index] : [];
-        });
+        const read = commentLives.map((lid, index) => ({ key: lid, liveId: lid, comments: Array.isArray(arrays[index]) ? arrays[index] : [] }));
+        for (const p of sortProgramsNewestFirst(splitPastBroadcastPrograms(read, '')).slice(0, MEDIA_KIT_COMMENT_LIVE_CAP)) {
+          commentRowsByLive[p.liveId] = p.comments;
+          if (broadcasterUserIdByLive[p.key]) broadcasterUserIdByProgram[p.liveId] = broadcasterUserIdByLive[p.key];
+        }
       })(),
       MEDIA_KIT_SUPPORTER_SCAN_TIMEOUT_MS,
       'media_kit_supporter_scan_timeout'
@@ -184,7 +191,7 @@ export async function buildMediaKitDocument(deps) {
     liveIds,
     giftEventsByLive,
     commentRowsByLive,
-    broadcasterUserIdByLive,
+    broadcasterUserIdByLive: { ...broadcasterUserIdByLive, ...broadcasterUserIdByProgram },
     profileMap
   });
 
