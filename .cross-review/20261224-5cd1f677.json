@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "5cd1f677afc1a93bc95f3244185561d01910785e",
+  "base": "6efec590e3baf81eb8bc3ebed6fd2447f217c57c",
+  "at": "2026-12-23T21:02:38+00:00",
+  "fixedBy": "claude",
+  "what": "コメントを記録する関数(persistCommentRowsImpl)が、名前・顔の控えを自分で書くのをやめ、行を書けたあとで覚えた人だけを裏方へ送る",
+  "why": "記録だけが控えを丸ごと書いていて、読んでから書くまでの間に別のタブや横の欄が覚えた名前・顔を古い内容で消しうる",
+  "focus": "保存する行・再試行・返り値が変わらないか、行を書けなかったときに控えだけ送らないか、裏方の返事を待って記録が止まらないか",
+  "files": [
+    ".pending-changelog/persist-profile-owner.md",
+    ".record-path-baseline.json",
+    "scripts/feature-map.mjs",
+    "scripts/lib/single-source-rules.mjs",
+    "src/extension/content-entry.js",
+    "src/lib/profileCacheOwner.js",
+    "src/lib/profileCacheOwner.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "利用上限(2026-12-27 10:09 JST まで)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に grok が無い"
+    }
+  ],
+  "note": "記録の指紋の更新は、りんくの了承(2026-12-24 5:15 JST)による。書き込みと1行ずつの点検は Claude"
+}

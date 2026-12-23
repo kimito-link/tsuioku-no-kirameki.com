@@ -165,9 +165,9 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   'KEY_VOICE_SKIP_SYMBOLS', 'KEY_VOICE_PERSON_MODES',
   // 0.1.2057: 書き手は background-entry.js の set({ nls_stall_summary_v1: ... })(連想配列の鍵なので走査が拾えない)・読み手は status-entry.js
   'nls_stall_summary_v1',
-  // 2026-12-24 フォロワー数の控え: 書き手は裏方だけ(profile-cache-sw-entry.js → lib/profileCacheOwner.js が渡された set で書く)なので走査が拾えない。
-  //   読み手は content-entry.js・htmlReportDocument.js。書いて残ることは profileCacheOwner.test.js と e2e の profile-cache-owner.spec.js が見る。
-  'KEY_COMMENTER_FOLLOW_CACHE',
+  // 2026-12-24 名前・顔の控えとフォロワー数の控え: 書き手は裏方だけ(profile-cache-sw-entry.js → lib/profileCacheOwner.js が渡された set で書く)なので走査が拾えない。
+  //   読み手は content-entry.js・popup-entry.js・htmlReportDocument.js など。書いて残ることは profileCacheOwner.test.js と e2e の profile-cache-owner.spec.js が見る。
+  'KEY_COMMENTER_FOLLOW_CACHE', 'KEY_USER_COMMENT_PROFILE_CACHE',
   // 2026-12-09 場の空気の設定: 書き手は src/extension/popup/wireMoodPrefsControls.js(set の鍵が計算式)・読み手は lib の moodPrefs.js。片側に見える偽陽性。
   'KEY_MOOD_SHOW_NEGATIVE_PEOPLE',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',
