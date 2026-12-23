@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "13f8cb03ba309ce15dbc4c097d84131a8b42e2e3",
+  "base": "f11ec1b71d945227ea167bed9c677d991187ce3a",
+  "at": "2026-12-23T09:26:51+00:00",
+  "fixedBy": "claude",
+  "what": "「過去の配信と比べる」で ch…(チャンネル放送)の保存キーを番組ごとに分け、「ch2525 12/15」の名前で出す(broadcastSessionRows.js の splitPastBroadcastPrograms/broadcastProgramLabel/compactBroadcastLabel、readEarlierBroadcasts、マーケ出力・HTML レポートの配線)",
+  "why": "ch… の保存キーには毎週の番組が積まれ、今の配信が ch… だと前の週が出ず、lv… だと何週分もが1回の配信に混ざっていた",
+  "focus": "今の番組を過去に入れないか(beforeAtMs が 0 のときも)、ch2525 と ch25250 を取り違えないか、上限を番組の数で数えるか、記録を書き換えないか、日本時間の日付",
+  "files": [
+    ".pending-changelog/past-ch-programs-dated.md",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/broadcastSessionRows.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/pastBroadcastPrograms.test.js",
+    "src/lib/pastSameBroadcasterLiveIds.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
