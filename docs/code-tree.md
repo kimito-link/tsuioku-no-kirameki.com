@@ -1333,7 +1333,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3699)
+- 📁 **src/** (3703)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1370,7 +1370,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (264)
+  - 📁 **extension/** (265)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1612,6 +1612,7 @@
     - `venueVoicePerson.test.js`
     - `venueWindowRemember.js` — 別ウィンドウの会場が、置かれた場所と大きさを覚える配線。判定は lib の venueWindowGeometry.js。
     - `videoBoardSafety2263.test.js`
+    - `videoLanePressWhileRepaint.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
     - `viewerBehaviorLiveLayout.allComments2302.test.js`
@@ -1820,7 +1821,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3229)
+  - 📁 **lib/** (3232)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2174,7 +2175,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (231)
+    - 📁 **youtube/** (232)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2355,6 +2356,7 @@
       - `ytSupportRanking.js` — YouTube Live 配信ごとの応援者ランキング集計・差分更新（通貨別・純関数）
       - `ytSupportRanking.test.js`
       - `ytSwitchLeakCleanup.extra.test.js`
+      - `ytSwitchLeakCleanup.job.test.js`
       - `ytSwitchLeakCleanup.js` — 配信を切り替えた瞬間に、前の配信のチャット欄に残っていたコメントが
       - `ytSwitchLeakCleanup.test.js`
       - `ytTailAfterFull.js` — v0.1.1983: 全件を一度渡したあとのテール(新着の差分)を、短くして渡す。
@@ -2476,6 +2478,7 @@
     - `audienceEngagementGap.test.js`
     - `auditionEventRankingApi.js` — audition 公式「イベント💎ランキング」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `auditionEventRankingApi.test.js`
+    - `autoBackupReadsBothStores.test.js`
     - `autoBackupSnapshotPrune.test.js`
     - `autoBackupState.js` — v0.1.808(星野ロミ式コンポーネント化・第1弾): content-entry.js の巨大化を抑えるため、
     - `autoBackupState.test.js`
@@ -4129,6 +4132,7 @@
     - `readAllCommentsForLive.stagedRows.test.js`
     - `readAllCommentsForLive.test.js`
     - `recentBroadcastLiveIds.js` — 最近の放送 liveId を `broadcastSessionSummary_v1` IDB から取得する純粋関数群。
+    - `recentBroadcastLiveIds.test.js`
     - `recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `recentTextRing.extra.test.js`
     - `recentTextRing.js` — 「その人の直近N件の発言」を保持する固定長リングの純関数(v0.1.1218)。
@@ -4786,7 +4790,7 @@
     - `venuePickupSpeaker.test.js`
     - `venuePresenceNote.js` — 【層】L0 判定層（純関数・chrome/DOM/fetch に触らない）
     - `venuePresenceNote.test.js`
-    - `venueRecentRows.js` — 会場だけを開いている(横の欄の鏡が無い)ときの「+N件」札の元になる、直近に届いた行の控え。
+    - `venueRecentRows.js` — 会場だけを開いている(横の欄の鏡が無い・横の欄を閉じて鏡が止まった)ときの「+N件」札の元になる、直近に届いた行の控え。
     - `venueRecentRows.test.js`
     - `venueResidents.js` — 会場モードの常駐3キャラ(りんく・こん太・たぬ姉)の描画モデル(純関数)。
     - `venueResidents.test.js`

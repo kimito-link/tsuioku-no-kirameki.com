@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2551',
+    date: '2026-12-22',
+    summary: '横の欄をどこからでも一番上へ戻せます',
+    items: Object.freeze([
+      '横の欄を下へ進めると、右下に「TOPへ」が出るようになりました。押すと一番上へ戻ります',
+      '押すと画面の外へ流れて使えなくなっていた「ゆっくり上へ」「ゆっくり下へ」をなくし、操作の列を1行にしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2550',
     date: '2026-12-22',
     summary: '過去コメントの取り込みが早く終わります',
