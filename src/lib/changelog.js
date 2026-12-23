@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2586',
+    date: '2026-12-24',
+    summary: '文字の書き換わりをページごとに見張る',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '状態ページの「文字の書き換わり」が、別のタブの結果で消えないようにしました。書き換わっているページがあれば、開いている間は赤で出ます。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2585',
     date: '2026-12-24',
     summary: '一度出た人の影響力の数字が消えないように',
@@ -243,15 +252,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '句読点の無い長いコメントを読み上げの上限で切るとき、「12,345人」を「12」、「10万円」を「10」のように数の途中で読み終えていたのを直しました',
       '英字の語(「VOICEVOX」)や、絵文字を読む設定のときの国旗などの絵文字の組も、途中で切らずにその手前で読み終えます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2566',
-    date: '2026-12-23',
-    summary: '長いコメントを短く読むとき金額の数を崩さない',
-    items: Object.freeze([
-      '長いコメントを読み上げ用に短くするとき、「10,000円」を「10、000円」と区切って読んでいたのを直しました',
-      '区切りで止めるとき、「同接12,345人」の途中の「同接12」で読み終えることもなくなりました',
     ]),
   })
 ]);
