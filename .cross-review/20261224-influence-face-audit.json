@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "dc9cb461fbe90fb2c14af203cce400397edfdbde",
+  "base": "605f15885ecf3e5b5b781cf0ef62e57714e9ddbf",
+  "at": "2026-12-23T17:20:00+00:00",
+  "fixedBy": "claude",
+  "what": "人数の控えがあるのに札が出ていない顔を、場所ごとに数える計器と、7サービスの記録の e2e の門",
+  "why": "2026-12-23 TikTok 実配信で『カワ』など、控えに人数がある人の顔に札が無いことを目でしか見つけられなかった",
+  "focus": "顔の鍵を DOM に書かないこと(内部の番号を出さない)・同じ値のとき DOM に触らないこと・数え方の誤り",
+  "files": [
+    "src/extension/influenceFaceAuditHook.js",
+    "src/extension/popup/influenceLane.js",
+    "src/extension/venueInfluenceMark.js",
+    "src/lib/influenceFaceAudit.js",
+    "src/lib/influenceFaceAudit.test.js",
+    "src/lib/personTileDom.js",
+    "tests/e2e/influenceFaces.js",
+    "tests/e2e/kick-recording.spec.js",
+    "tests/e2e/mixch-recording.spec.js",
+    "tests/e2e/showroom-recording.spec.js",
+    "tests/e2e/tiktok-recording.spec.js",
+    "tests/e2e/twitcasting-recording.spec.js",
+    "tests/e2e/twitch-recording.spec.js",
+    "tests/e2e/whowatch-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の枠が 12/24 8:21 JST まで切れている(Your workspace is out of credits)"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity はブラウザを開かない指定ができず、会社 PC で窓を出して入力を奪う恐れがあるため使わない(12/24 りんくの PC で入力が妨げられた件)"
+    }
+  ],
+  "note": "使えるレビュー役が無いので決まり7どおり報告に書いて進める。代わりに、札を作る処理を止めると e2e が赤になること(失敗の確認)を Playwright で確かめた。"
+}
