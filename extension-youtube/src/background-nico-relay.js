@@ -1,5 +1,5 @@
 import { comeviewWindowPlacement } from '../../src/lib/comeviewWindowPlacement.js';
-import { buildVenueWindowOptions, KEY_VENUE_WINDOW_GEOMETRY } from '../../src/lib/venueWindowGeometry.js';
+import { buildVenueWindowOptions, KEY_VENUE_WINDOW_GEOMETRY, venueWindowPlacements } from '../../src/lib/venueWindowGeometry.js';
 // background-nico-relay.js — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
 //   視聴ページの会場(content script)とコメビュは、VOICEVOX への中継・読み手の取り合い・コメビュ/会場の窓を開く を
 //   service worker に頼む。YouTube 版の background にはこれが無く、返事の無い頼みになっていた(2026-11-04)。
@@ -79,6 +79,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       /* port closed */
     }
   };
+  if (Number.isInteger(msg.windowId)) {
+    // つかんだまま運んでいる会場の窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
+    const to = buildVenueWindowOptions('', null, msg.at);
+    chrome.windows
+      .update(msg.windowId, msg.drop === true ? { focused: true } : { left: to.left, top: to.top })
+      .then(() => reply({ ok: true }), (err) => reply({ ok: false, error: String(err && err.message) }));
+    return true;
+  }
   const lv = COMEVIEW_LV_RE.test(String(msg.liveId || '')) ? String(msg.liveId) : '';
   const base = chrome.runtime.getURL(YT_MERGED ? 'yt-venue.html' : 'venue.html');
   // 2026-12-05: 別窓の会場は ?lv= だけだとどのサービスか分からず、最初の数秒ニコ生の数字の帯(推定同時接続・来場者数・広告pt)を出していた。
@@ -95,16 +103,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         /* 読めなければ今までの大きさ */
       }
       const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
-      try {
-        await chrome.windows.create(opts);
-      } catch (placeErr) {
-        // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かない。位置を Chrome 任せにして開き直す
-        if (opts.left === undefined) throw placeErr;
-        delete opts.left;
-        delete opts.top;
-        await chrome.windows.create(opts);
+      let win = null;
+      let placeErr = null;
+      // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かないので、次の置き方を試す
+      for (const place of venueWindowPlacements(opts, msg.at)) {
+        try {
+          // つかんだまま運んでいる間は、つかんでいる窓から操作を奪わない
+          win = await chrome.windows.create({ ...place, focused: msg.carrying !== true });
+          break;
+        } catch (err) {
+          placeErr = err;
+        }
       }
-      reply({ ok: true });
+      if (!win) throw placeErr;
+      reply({ ok: true, windowId: win.id });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
     }

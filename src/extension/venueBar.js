@@ -2651,16 +2651,17 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.title = '会場を別のウィンドウで開く。ほかの画面やモニターへ自由に動かせ、置いた場所と大きさを覚えます(OBS にも使えます)';
     venueWindowBtn.addEventListener('click', () => openVenueWindow());
   }
-  /** @param {{ x: number, y: number }} [at] 会場を窓の外で離した画面上の点(その場所に開く) */
-  function openVenueWindow(at) {
-    try {
-      chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}), ...(at ? { at } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
-      // 別窓化したらインライン版は一旦閉じる
-      userChangedOpen = true;
-      setOpen(false, true);
-    } catch {
-      /* no-op */
-    }
+  /** @param {object} [extra] 会場をつかんだまま運ぶときの位置(venueMoveDrag.js) */
+  async function requestVenueWindow(extra) {
+    return chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}), ...extra }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
+  }
+  // 別窓化したらインライン版は一旦閉じる
+  function closeForVenueWindow() {
+    userChangedOpen = true;
+    setOpen(false, true);
+  }
+  function openVenueWindow() {
+    requestVenueWindow().then(closeForVenueWindow, () => {}); // 開けなかったら会場は出したまま
   }
 
   // v0.1.1654: コメントを打つあいだ会場をしまう。押すと箱だけ隠れ、右下のピル『▲ 会場に戻る』で瞬時に戻る(集計・席順は保持)。
@@ -2838,7 +2839,7 @@ export function mountVenueBarButton(options = {}) {
   if (isStandalone) {
     rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
     bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
-  } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, openVenueWindow); // 窓の外で離すとその場所に別ウィンドウ
+  } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
