@@ -11,7 +11,7 @@ import {
   shouldDeferInfluenceRead,
 } from '../lib/influentialViewer.js';
 import { isRecordingConsentPending } from './recordingConsentGate.js';
-import { applyInfluencePairs, sendInfluencePairs } from '../lib/influenceCacheOwner.js';
+import { INFLUENCE_WRITE_BATCH_MAX, applyInfluencePairs, sendInfluencePairs } from '../lib/influenceCacheOwner.js';
 
 const QUEUE_MAX = 40;
 /** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean }[]} */
@@ -54,6 +54,7 @@ function currentMap() {
 
 /**
  * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
+ * @returns {Promise<boolean>} 裏方が全部受け取ったら true
  */
 export function rememberInfluenceCounts(pairs) {
   const job = writeChain.then(() => writePairs(pairs));
@@ -69,12 +70,20 @@ async function writePairs(pairs) {
   const list = (Array.isArray(pairs) ? pairs : [])
     .filter((row) => row && String(row.key || ''))
     .map((row) => ({ key: String(row.key), count: typeof row.count === 'number' ? row.count : null }));
-  if (!list.length) return;
+  if (!list.length) return true;
   const send = globalThis.chrome?.runtime?.sendMessage;
-  if (typeof send !== 'function') return;
-  const sent = await sendInfluencePairs((msg) => send.call(globalThis.chrome.runtime, msg), list);
-  if (!sent) return;
-  if (mem) mem = applyInfluencePairs(mem, list, Date.now()) || mem;
+  if (typeof send !== 'function') return false;
+  let all = true;
+  for (let i = 0; i < list.length; i += INFLUENCE_WRITE_BATCH_MAX) {
+    const chunk = list.slice(i, i + INFLUENCE_WRITE_BATCH_MAX);
+    const sent = await sendInfluencePairs((msg) => send.call(globalThis.chrome.runtime, msg), chunk);
+    if (!sent) {
+      all = false;
+      continue;
+    }
+    if (mem) mem = applyInfluencePairs(mem, chunk, Date.now()) || mem;
+  }
+  return all;
 }
 
 /**
@@ -125,7 +134,9 @@ async function drain() {
           attempted.delete(job.key);
           continue;
         }
-        await rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]);
+        // 裏方へ送れなかったら、次に見かけたときに読み直す(試した印を外す)
+        const saved = await rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]);
+        if (!saved) attempted.delete(job.key);
       } catch {
         /* 失敗した人はこのページでは読み直さない。数は作らない */
       }

@@ -35,7 +35,7 @@ describe('影響力の控えの書き手(裏方1人)', () => {
       set: async (o) => { Object.assign(data, o); },
       consentPending: async () => true,
     });
-    expect(await owner.apply([{ key: 'tt:1', count: 1 }])).toBe(false);
+    expect(await owner.apply([{ key: 'tt:1', count: 1 }])).toBeNull();
     expect(data[INFLUENCE_CACHE_KEY]).toBeUndefined();
   });
 
@@ -45,5 +45,24 @@ describe('影響力の控えの書き手(裏方1人)', () => {
     expect(ok).toBe(true);
     expect(calls).toBe(2);
     expect(await sendInfluencePairs(async () => undefined, [{ key: 'tt:1', count: 1 }], [1])).toBe(false);
+  });
+  it('-1・小数・NaN・上限超えは人数として扱わず、24時間以内の人数を消さない', () => {
+    const now = 1_000_000_000_000;
+    const map = { 'tt:1': { count: 117, at: now - 60 * 60 * 1000 } };
+    for (const bad of [-1, 1.5, Number.NaN, 3_000_000_000]) {
+      expect(applyInfluencePairs(map, [{ key: 'tt:1', count: bad }], now)).toBeNull();
+    }
+  });
+
+  it('裏方が返事をしないときは時間切れであきらめる', async () => {
+    const ok = await sendInfluencePairs(() => new Promise(() => {}), [{ key: 'tt:1', count: 1 }], [], 20);
+    expect(ok).toBe(false);
+  });
+
+  it('同意前で裏方が受け取らなかったら、送り直さずに false', async () => {
+    let calls = 0;
+    const ok = await sendInfluencePairs(async () => { calls += 1; return { ok: false, pending: true }; }, [{ key: 'tt:1', count: 1 }], [1, 1]);
+    expect(ok).toBe(false);
+    expect(calls).toBe(1);
   });
 });

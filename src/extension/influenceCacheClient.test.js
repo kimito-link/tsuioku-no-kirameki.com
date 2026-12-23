@@ -134,4 +134,45 @@ describe('影響力の控え', () => {
       else globalThis.chrome = prev;
     }
   });
+  it('裏方へ送れなかった人は試した印を外し、次に見かけたときに読み直す', async () => {
+    const prev = globalThis.chrome;
+    const mem = memoryStorage({});
+    let alive = false;
+    const real = fakeChrome(mem);
+    globalThis.chrome = {
+      storage: real.storage,
+      runtime: { async sendMessage(msg) { if (!alive) throw new Error('no sw'); return real.runtime.sendMessage(msg); } },
+    };
+    try {
+      vi.resetModules();
+      const tab = await import('./influenceCacheClient.js');
+      let loads = 0;
+      tab.scheduleInfluenceRead('tw:@lost', async () => { loads += 1; return 321; });
+      await waitFor(() => loads === 1);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      alive = true;
+      tab.scheduleInfluenceRead('tw:@lost', async () => { loads += 1; return 321; });
+      await waitFor(() => mem.data[INFLUENCE_CACHE_KEY]?.['tw:@lost']?.count === 321);
+      expect(loads).toBe(2);
+    } finally {
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
+
+  it('200人を超える書き込みも分けて送り、全員残る', async () => {
+    const prev = globalThis.chrome;
+    const mem = memoryStorage({});
+    globalThis.chrome = fakeChrome(mem);
+    try {
+      vi.resetModules();
+      const tab = await import('./influenceCacheClient.js');
+      const pairs = Array.from({ length: 450 }, (_, n) => ({ key: `tw:${n + 1}`, count: n }));
+      expect(await tab.rememberInfluenceCounts(pairs)).toBe(true);
+      expect(Object.keys(mem.data[INFLUENCE_CACHE_KEY])).toHaveLength(450);
+    } finally {
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
 });
