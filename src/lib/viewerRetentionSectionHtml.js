@@ -9,6 +9,7 @@ import { maskLabelForShare } from './privacyDisplay.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
 import { marketingViewFor } from './platform/marketingPlatformPlan.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
+import { faceOnErrorAttr } from './faceOnError.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
 
@@ -136,12 +137,8 @@ ${recordingNote}
         : resolveReportUserThumbSrc({ userId: u.userId, avatarUrl: u.avatarUrl || '', identiconResolver: opts.identiconResolver, platformId })
           || (typeof opts.identiconResolver === 'function' ? opts.identiconResolver(u.userId, 24) : '')
           || faceForRowKey(String(u.userId || ''));
-      const identicon = (typeof opts.identiconResolver === 'function' ? opts.identiconResolver(u.userId, 24) : '') || faceForRowKey(String(u.userId || 'unknown')) || '';
-      const fb = identicon && /^data:/i.test(identicon) && identicon !== thumb
-        ? ` onerror="this.onerror=null;this.src='${escapeAttr(identicon)}'"`
-        : ' onerror="this.onerror=null;this.style.visibility=\'hidden\'"';
       const thumbHtml = thumb
-        ? `<img class="mkt-vr__av" src="${escapeAttr(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"${fb}>`
+        ? `<img class="mkt-vr__av" src="${escapeAttr(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumb)}>`
         : '<span class="mkt-vr__av mkt-vr__av--empty"></span>';
       const verdict = u.stayedToEnd
         ? '<span class="mkt-vr__tag mkt-vr__tag--stay">最後まで</span>'

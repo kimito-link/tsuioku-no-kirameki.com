@@ -1,4 +1,7 @@
+import { Window } from 'happy-dom';
 import { describe, it, expect } from 'vitest';
+import { failInlineImg } from '../../tests/helpers/failInlineImg.js';
+import { avatarFallbackFaceForUrl } from './avatarFallbackFromUrl.js';
 import { buildEventRankingSectionHtml } from './eventRankingSectionHtml.js';
 
 // v0.1.810: popup-entry.js の buildHtmlReportDocument から抽出した純関数の characterization test。
@@ -67,5 +70,21 @@ describe('buildEventRankingSectionHtml', () => {
     const html = buildEventRankingSectionHtml({ rows: [{ rank: 1, userId: '', name: '<b>x</b>', score: 1 }] });
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
     expect(html).not.toContain('<b>x</b></td>');
+  });
+
+  it('読めない顔は、その画像の URL のゆっくり顔になる', async () => {
+    const src = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/12345.jpg';
+    const html = buildEventRankingSectionHtml({
+      rows: [{ rank: 1, userId: '12345', name: 'のどか', score: 1, thumbnailUrl: src }]
+    });
+    const window = new Window();
+    const holder = window.document.createElement('div');
+    holder.innerHTML = html;
+    window.document.body.appendChild(holder);
+    const img = holder.querySelector('img.event-rank__thumb');
+    expect(img).toBeTruthy();
+    failInlineImg(img);
+    expect(img.getAttribute('src')).toBe(avatarFallbackFaceForUrl(src));
+    await window.happyDOM.close();
   });
 });

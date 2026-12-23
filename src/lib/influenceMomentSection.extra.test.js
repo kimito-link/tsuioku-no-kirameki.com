@@ -1,4 +1,7 @@
+import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
+import { failInlineImg } from '../../tests/helpers/failInlineImg.js';
+import { avatarFallbackFaceForUrl } from './avatarFallbackFromUrl.js';
 import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 
 const AT = Date.UTC(2026, 0, 2, 3, 4, 5);
@@ -357,6 +360,20 @@ describe('影響力のある人のコメント章（境界値）', () => {
     );
     expect(avatar).toContain('src="https://example.test/a.png?x=1&amp;y=2"');
     expect(avatar).not.toContain('?x=1&y=2');
+  });
+
+  it('読めない顔は、その画像の URL のゆっくり顔になる', async () => {
+    const src = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/12345.jpg';
+    const html = renderInfluenceMomentSection(analysis({}, { userId: '12345', avatarUrl: src }), {});
+    const window = new Window();
+    const holder = window.document.createElement('div');
+    holder.innerHTML = html;
+    window.document.body.appendChild(holder);
+    const img = holder.querySelector('img.mkt-gift-thumb');
+    expect(img).toBeTruthy();
+    failInlineImg(img);
+    expect(img.getAttribute('src')).toBe(avatarFallbackFaceForUrl(src));
+    await window.happyDOM.close();
   });
 
   it('omitted が 1 以上なら載せていない件数を出し、0・無い・負・NaN では出さない', () => {
