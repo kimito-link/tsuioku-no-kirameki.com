@@ -37,14 +37,13 @@ function subtractRecordedBefore(count, before) {
 
 /**
  * 手元で記録した視聴者のコメント数。来場のお知らせ・応援の行・配信者本人は入れない(HTML レポート・マーケと同じ数え方)。
- *   記録の行の viewerCommentCount はその番組だけの数。無い古い行は、読めた配信はコメントを数え直した値、
- *   読めない配信は保存件数(お知らせも入る)を使う。
+ *   記録の行の viewerCommentCount(その番組だけの数・最大1分古い)と、書き出すときにコメントを数え直した値の大きい方。
+ *   どちらも無い配信は保存件数(お知らせも入る)を使う。
  * @param {{ liveId: string, rows: MediaKitSummaryRow[], recordedBefore: number }} live
  * @param {Record<string, number>|undefined} countByLive
  */
 function recordedViewerComments(live, countByLive) {
-  return resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.viewerCommentCount) })
-    ?? countByLive?.[live.liveId]
+  return resolveMaxSeenCumulativeCount({ recordedCounts: [...live.rows.map((r) => r.viewerCommentCount), countByLive?.[live.liveId]] })
     ?? subtractRecordedBefore(resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) }), live.recordedBefore);
 }
 

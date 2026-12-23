@@ -12,18 +12,22 @@ import {
 import { computePseudoLvForVideoId } from './ytPseudoLv.js';
 
 export const YT_VIEWER_SAMPLE_INTERVAL_MS = 60_000;
+/** これまでの記録より多い人数が出たときの間隔。1分を待つ間に過ぎた山を「最大同時視聴者数」から落とさない */
+export const YT_VIEWER_PEAK_INTERVAL_MS = 15_000;
 
 /**
- * 記録するか(配信ごとに1分に1回・数として妥当なときだけ)。
- * @param {Map<string, number>} lastAt
+ * 記録するか(配信ごとに1分に1回・数として妥当なときだけ。これまでより多い人数なら15秒あければ書く)。
+ * @param {Map<string, { at: number, high: number }>} last 配信ごとの、最後に書いた時刻と書いた最大の人数
  * @param {string} videoId
  * @param {unknown} viewers
  * @param {number} now
  */
-export function shouldSampleYtViewers(lastAt, videoId, viewers, now) {
+export function shouldSampleYtViewers(last, videoId, viewers, now) {
   if (!videoId || typeof viewers !== 'number' || !Number.isFinite(viewers) || viewers <= 0 || viewers > 1e8) return false;
-  const prev = lastAt.get(videoId) || 0;
-  return now - prev >= YT_VIEWER_SAMPLE_INTERVAL_MS - 2000; // タブの5秒刻みのずれを許す
+  const prev = last.get(videoId);
+  if (!prev) return true;
+  const interval = viewers > prev.high ? YT_VIEWER_PEAK_INTERVAL_MS : YT_VIEWER_SAMPLE_INTERVAL_MS;
+  return now - prev.at >= interval - 2000; // タブの5秒刻みのずれを許す
 }
 
 /**
@@ -67,8 +71,8 @@ export function ytViewerSampleRow(videoId, viewers, now, summary, base) {
  * @param {{ merged: boolean }} o merged=本体に同梱(YouTube 版の DB は ytm: 付き・ytMergedIsolation.js と同じ)
  */
 export function createYtViewerSampler({ merged }) {
-  /** @type {Map<string, number>} */
-  const lastAt = new Map();
+  /** @type {Map<string, { at: number, high: number }>} */
+  const last = new Map();
   const dbName = merged ? `ytm:${BROADCAST_SUMMARY_DB_NAME}` : BROADCAST_SUMMARY_DB_NAME;
   return {
     /**
@@ -78,8 +82,8 @@ export function createYtViewerSampler({ merged }) {
      */
     async maybeSample(videoId, viewers, summary) {
       const now = Date.now();
-      if (!shouldSampleYtViewers(lastAt, videoId, viewers, now)) return false;
-      lastAt.set(videoId, now);
+      if (!shouldSampleYtViewers(last, videoId, viewers, now)) return false;
+      last.set(videoId, { at: now, high: Math.max(last.get(videoId)?.high || 0, /** @type {number} */ (viewers)) });
       let db;
       try {
         db = await openBroadcastSessionSummaryDb(dbName);

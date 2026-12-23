@@ -7,11 +7,17 @@ describe('ytViewerSampler', () => {
   it('1分に1回・数のときだけ(0や読めないときは書かない)', () => {
     const m = new Map();
     expect(shouldSampleYtViewers(m, 'abcdefghijk', 21729, 1e6)).toBe(true);
-    m.set('abcdefghijk', 1e6);
+    m.set('abcdefghijk', { at: 1e6, high: 21729 });
     expect(shouldSampleYtViewers(m, 'abcdefghijk', 21729, 1e6 + 30_000)).toBe(false);
     expect(shouldSampleYtViewers(m, 'abcdefghijk', 21729, 1e6 + YT_VIEWER_SAMPLE_INTERVAL_MS)).toBe(true);
     expect(shouldSampleYtViewers(m, 'zzzzzzzzzzz', 0, 1e6)).toBe(false);
     expect(shouldSampleYtViewers(m, 'zzzzzzzzzzz', null, 1e6)).toBe(false);
+  });
+  it('これまでより多い人数は、1分を待たず15秒で書く(山を落とさない)', () => {
+    const m = new Map([['abcdefghijk', { at: 1e6, high: 9292 }]]);
+    expect(shouldSampleYtViewers(m, 'abcdefghijk', 9361, 1e6 + 5_000)).toBe(false);
+    expect(shouldSampleYtViewers(m, 'abcdefghijk', 9361, 1e6 + 15_000)).toBe(true);
+    expect(shouldSampleYtViewers(m, 'abcdefghijk', 9292, 1e6 + 15_000)).toBe(false);
   });
   it('行は画面と同じ疑似 lv・同接は画面と同じ欄', () => {
     const row = ytViewerSampleRow('abcdefghijk', 20933.4, 5000, { itemCount: 12, title: '配信' });

@@ -151,14 +151,12 @@ export async function buildMediaKitDocument(deps) {
   } catch {
     /* 打ち切り: 取れた配信ぶんだけで表彰する */
   }
-  // viewerCommentCount の無い古い行のために、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
+  // 記録の行の件数は最大1分古い(配信中に書き出すと分析レポートより少ない)ので、読めた配信は視聴者のコメントを数え直す(来場のお知らせを入れない)
   /** @type {Record<string, number>} */
   const viewerCommentCountByLive = {};
-  if ((deps.platformId || 'niconico') === 'niconico') {
-    for (const [lid, rows] of Object.entries(commentRowsByLive)) {
-      if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
-      viewerCommentCountByLive[lid] = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
-    }
+  for (const [lid, rows] of Object.entries(commentRowsByLive)) {
+    if (!lid.startsWith('lv') || !rows.length) continue; // ch… の保存キーには前の番組の分も積まれている
+    viewerCommentCountByLive[lid] = summarizeRecordedCommenters(rows, { broadcasterUserId: broadcasterUserIdByLive[lid] }).totalComments;
   }
 
   const stats = buildMediaKitStats({
