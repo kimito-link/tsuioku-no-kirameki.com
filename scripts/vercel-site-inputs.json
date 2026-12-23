@@ -181,6 +181,7 @@
     "src/lib/comeviewRows.js",
     "src/lib/comeviewUserDetailLink.js",
     "src/lib/comeviewUserNotes.js",
+    "src/lib/commentBeforeOpen.js",
     "src/lib/commentCharacterLimit.js",
     "src/lib/commentChunkStore.js",
     "src/lib/commentChunkTopUp.js",
