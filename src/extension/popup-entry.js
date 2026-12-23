@@ -865,7 +865,7 @@ import {
   formatCommentRecordBreakdownLine
 } from '../lib/commentRecordBreakdown.js';
 import {
-  createRecordBreakdownInStepState,
+  createRecordBreakdownInStepState, recordAheadOfOfficialNote,
   resolveRecordBreakdownInStep
 } from '../lib/recordBreakdownInStep.js';
 import {
@@ -3016,6 +3016,15 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
     );
   }
 
+  // v0.1.2242: 内訳は記録(上の単調ゲート後の recordedNum)と同じ数字を土台にする(lib/recordBreakdownInStep.js)。
+  //   v0.1.2256: 記録と同じ行・同じ重複キーで数え、合計はいつも記録と同じ。軽い見回りは breakdownFollowsRecord で記録に合わせる。
+  const breakdownToPaint = resolveRecordBreakdownInStep(
+    _recordBreakdownInStepState,
+    watchPopupLastPaintedLiveId,
+    recordedNum,
+    breakdown,
+    { followRecord: !!(countOpts && countOpts.breakdownFollowsRecord) }
+  );
   const officialEl = /** @type {HTMLElement|null} */ ($('liveStatCommentsOfficial'));
   if (officialEl) {
     const oc = watchSnapshot?.officialCommentCount;
@@ -3029,7 +3038,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
       let line = `公式 ${oc.toLocaleString('ja-JP')} 件`;
       if (!Number.isNaN(recorded) && recorded >= 0 && oc > 0) {
         if (recorded > oc) {
-          line += ' · 記録が先行（公式表示の更新待ちのことがあります）';
+          line += ` · ${recordAheadOfOfficialNote(_recordBreakdownInStepState, watchPopupLastPaintedLiveId)}`;
         } else {
           // v0.1.764(A仕上げ): 「約N%」は二度と出さない。状態が popup に届いていなくても(走行/再アーム中は
           //   KEY_BACKFILL_PROGRESS 未着=null)、記録中の生放送(recordingActive)なら「取り込み中」を既定に。
@@ -3040,7 +3049,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
       }
       setTextIfChanged(officialEl, line);
       officialEl.title =
-        'この「公式」は視聴用WebSocket等の statistics メッセージ（commentCount）の累計です。記録の数字は配信者ぶんも含めた「記録した全件」で、公式と同じ基準なのでほぼ一致します（配信者ぶんは内訳に「うち配信者」で示します）。同じタブで見続け、NDGR（ページ内インターセプト）が効いていれば記録は公式に近づきます。途中入室・記録OFF・非表示タブ・サイト改修・ストレージ上限のときだけ差が出ることがあります。';
+        'この「公式」は視聴用WebSocket等の statistics メッセージ（commentCount）の累計です。記録の数字は配信者ぶんも含めた「記録した全件」で、配信者ぶんは内訳に「うち配信者」で示します。ニコ生の来場のお知らせは公式に入らないので、その分だけ記録が多くなります。同じタブで見続け、NDGR（ページ内インターセプト）が効いていれば記録は公式に近づきます。途中入室・記録OFF・非表示タブ・サイト改修・ストレージ上限のときだけ差が出ることがあります。';
     } else {
       setHiddenIfChanged(officialEl, true);
       setTextIfChanged(officialEl, '');
@@ -3049,15 +3058,6 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
   }
 
   // v0.1.627/628/685: 記録の内訳 sub 行。undefined=DOM 触らない(前回値保持)・_broadcasterCount で「配信者 N」。
-  // v0.1.2242: 内訳は記録(上の単調ゲート後の recordedNum)と同じ数字を土台にする(lib/recordBreakdownInStep.js)。
-  //   v0.1.2256: 記録と同じ行・同じ重複キーで数え、合計はいつも記録と同じ。軽い見回りは breakdownFollowsRecord で記録に合わせる。
-  const breakdownToPaint = resolveRecordBreakdownInStep(
-    _recordBreakdownInStepState,
-    watchPopupLastPaintedLiveId,
-    recordedNum,
-    breakdown,
-    { followRecord: !!(countOpts && countOpts.breakdownFollowsRecord) }
-  );
   if (breakdownToPaint !== undefined) {
     const breakdownEl = /** @type {HTMLElement|null} */ ($('liveStatCommentsBreakdown'));
     if (breakdownEl) {
@@ -14266,7 +14266,7 @@ function renderDevMonitorPanel(p) {
     } else if (gap > 0) {
       gapLabel = `${gap}（公式がこれだけ多い＝取り込めていない可能性）`;
     } else if (gap < 0) {
-      gapLabel = `${Math.abs(gap)}（記録が先行・公式表示の更新待ちのことがあります）`;
+      gapLabel = `${Math.abs(gap)}（一覧が多い・来場のお知らせを含むか、公式表示の更新待ち）`;
     } else {
       gapLabel = '0（一致）';
     }
