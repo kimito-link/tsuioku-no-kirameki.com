@@ -399,6 +399,50 @@ export function parseTtChat(payload, ctx = {}) {
 }
 
 /**
+ * 見ている本人(ログイン中の人)。ページの __UNIVERSAL_DATA_FOR_REHYDRATION__ の webapp.app-context.user(2026-12-23 実ページで項目名を確認)
+ * @param {unknown} jsonText
+ * @returns {{ userId: string, nickname: string, uniqueId: string, iconUrl: string } | null} ログインしていなければ null
+ */
+export function parseTtViewer(jsonText) {
+  /** @type {any} */
+  let u;
+  try {
+    u = obj(obj(obj(obj(JSON.parse(String(jsonText || '')))?.__DEFAULT_SCOPE__)?.['webapp.app-context'])?.user);
+  } catch {
+    return null;
+  }
+  const userId = str(u?.uid);
+  if (!/^\d{1,20}$/.test(userId) || userId === '0') return null;
+  const uniqueId = str(u.uniqueId);
+  const avatars = Array.isArray(u.avatarUri) ? u.avatarUri : [u.avatarUri];
+  return {
+    userId,
+    nickname: str(u.nickName).replace(/\s+/g, ' ').trim().slice(0, 80),
+    uniqueId: isTtUniqueId(uniqueId) ? uniqueId : '',
+    iconUrl: avatars.map((/** @type {unknown} */ a) => safeTtImageUrl(a)).find(Boolean) || '',
+  };
+}
+
+/**
+ * 自分が送ったコメント → 記録の1行(受信には返ってこないので、送信が受け付けられたときに作る)
+ * @param {{ userId: string, nickname: string, uniqueId: string, iconUrl: string }} viewer
+ * @param {{ text: string, msgId?: string, uniqueId?: string, nowMs: number }} ctx
+ */
+export function ttOwnChatRow(viewer, ctx) {
+  const text = withTtStamps(String(ctx.text || '').replace(/\s+/g, ' ').trim(), 0).slice(0, 500);
+  if (!text) return null;
+  const mid = String(ctx.msgId || '');
+  return {
+    id: /^\d{1,20}$/.test(mid) && mid !== '0' ? `tt-${mid}` : `tt-own-${viewer.userId}-${ctx.nowMs}`,
+    ...baseRow(viewer, ctx.nowMs, ctx.uniqueId || ''),
+    text,
+    kind: 'text',
+    amount: 0,
+    currency: '',
+  };
+}
+
+/**
  * コメントを捨てた理由(計器で漏れの原因を見るため)
  * @param {Uint8Array} payload
  * @param {string} msgId

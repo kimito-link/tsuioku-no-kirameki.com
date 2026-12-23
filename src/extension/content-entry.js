@@ -1,7 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
 import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
-import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
+import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js'; import { appendPageUi, keepFromPageTranslate } from '../lib/noPageTranslate.js';
 import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
@@ -3617,7 +3617,7 @@ function ensurePageFrameOverlay() {
   overlay.id = PAGE_FRAME_OVERLAY_ID;
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="nls-frame-outline"></div>`;
-  document.documentElement.appendChild(overlay);
+  appendPageUi(document.documentElement, overlay);
   return overlay;
 }
 
@@ -4164,7 +4164,7 @@ function ensureInlinePopupHost() {
    *   ★これで「同じ瞬間に3個作る」が構造的に起こらなくなる。
    */
   host = document.createElement('div');
-  host.id = INLINE_POPUP_HOST_ID;
+  host.id = INLINE_POPUP_HOST_ID; keepFromPageTranslate(host);
   /*
    * ★v0.1.1266: id を付けた【直後・DOM に入る前】に隠し属性を付ける。
    *   v0.1.1266 で CSS 既定を display:block に反転したため、属性が無い host は
@@ -6059,7 +6059,7 @@ function showToolbarOpenInstantFeedback() {
       'box-shadow:0 6px 24px rgba(15,23,42,0.18)',
       'pointer-events:none'
     ].join(';');
-    document.body.appendChild(el);
+    appendPageUi(document.body, el);
     const maxFrames = 24;
     let frames = 0;
     const finish = () => dismissToolbarOpenInstantFeedback();
@@ -8433,7 +8433,7 @@ function prewarmInlinePopupIframe() {
         host.style.height = '600px';
         host.style.pointerEvents = 'none';
         noteInlineHostMove('prewarm_offscreen', host);
-        document.body.appendChild(host);
+        appendPageUi(document.body, host);
       }
       prewarmInlinePopupDone = true;
     } catch {
@@ -13412,7 +13412,7 @@ function ensureDeepHarvestLoadingUi() {
   host.appendChild(img);
   host.appendChild(text);
   try {
-    document.documentElement.appendChild(host);
+    appendPageUi(document.documentElement, host);
   } catch {
     // no-op
   }
@@ -14342,7 +14342,7 @@ function createDevMonitorOverlay() {
     el.appendChild(mainLine);
     el.appendChild(noteLine);
     el.appendChild(wdLine);
-    document.body.appendChild(el);
+    appendPageUi(document.body, el);
     const COLORS = {
       reached: '#37d67a',
       growing: '#4aa3ff',
@@ -18476,7 +18476,7 @@ function maybeInjectHiddenOfficialIframes(liveId, opts = {}) {
       ifr.setAttribute('tabindex', '-1');
       ifr.setAttribute('data-nls-hidden-injected', '1');
       ifr.setAttribute('data-nls-warmup-state', 'warming');
-      document.body.appendChild(ifr);
+      appendPageUi(document.body, ifr);
       created.push(ifr);
     } catch {
       /* no-op */

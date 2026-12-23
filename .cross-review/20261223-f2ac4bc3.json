@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "f2ac4bc37862cbf0a1dc6d3ecb6b8ab801dbf486",
+  "base": "69f3a77685d546873aa80eb09ae1e2db69f591a1",
+  "at": "2026-12-23T12:53:05+00:00",
+  "fixedBy": "claude",
+  "what": "会場の「閉じる」を一番上の段にいつも出す・拡張がページに足す部品をページ翻訳よけにする・TikTok で送った自分のコメントを記録に1件だけ足す",
+  "why": "閉じるが畳んだ「ほか」の中で見つからない。ページ翻訳で「送信」が「応募」になる。TikTok は送った本人の接続に自分のコメントを返さないので記録に入らない",
+  "focus": "自分のコメントが二重に入る・入り損ねる・他人の行と取り違える場合がないか。fetch と XHR の差し替えがページの動きを変えないか。閉じるボタンが出ない画面がないか",
+  "files": [
+    ".pending-changelog/venue-close-translate-tiktok-own.md",
+    "extension-youtube/src/ab-content-entry.js",
+    "extension-youtube/src/tt-content-entry.js",
+    "extension-youtube/src/tt-main-entry.js",
+    "extension/comeview.html",
+    "extension/popup.html",
+    "extension/sidepanel.html",
+    "extension/venue.html",
+    "src/extension/content-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueDockLayout.js",
+    "src/lib/noPageTranslate.js",
+    "src/lib/noPageTranslate.wiring.test.js",
+    "src/lib/platform/ownCommentEcho.js",
+    "src/lib/platform/ownCommentEcho.test.js",
+    "src/lib/tiktok/ttDiag.js",
+    "src/lib/tiktok/ttParse.js",
+    "src/lib/tiktok/ttParse.test.js",
+    "src/lib/venueDockLayout.wiring.test.js",
+    "src/lib/venueOverlayHost.js",
+    "tests/e2e/tiktok-recording.spec.js",
+    "tests/e2e/venue-fit.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
