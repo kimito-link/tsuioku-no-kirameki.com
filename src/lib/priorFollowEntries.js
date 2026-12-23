@@ -33,7 +33,8 @@ export function pickPriorFollowLiveKeys(allKeys, liveId, max = PRIOR_FOLLOW_LIVE
     .sort((a, b) => numberOf(b.id) - numberOf(a.id));
   const isChannel = (/** @type {{ id: string }} */ { id }) => id.startsWith('ch');
   const channels = lives.filter(isChannel).slice(0, Math.min(PRIOR_FOLLOW_CH_MAX, max));
-  const programs = lives.filter((l) => !isChannel(l) && !(current.startsWith('lv') && numberOf(l.id) > numberOf(current)));
+  const until = !current || isChannel({ id: current }) ? Infinity : numberOf(current);
+  const programs = lives.filter((l) => !isChannel(l) && numberOf(l.id) <= until);
   return [...programs.slice(0, max - channels.length), ...channels].map(({ key }) => key);
 }
 
