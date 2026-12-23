@@ -8,7 +8,8 @@ import { test, expect } from './fixtures.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 import { OPERATOR_SECTION_ORDER } from '../../src/lib/marketingOperatorReport.js';
 import { giftAmountText, marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
-import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { KEY_MARKETING_EXPORT_MASK_LABELS, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { maskLabelForShare } from '../../src/lib/privacyDisplay.js';
 import { KEY_SUPPORTER_FIRST_SEEN_AT } from '../../src/lib/supporterAccess.js';
 import { broadcastProgramLabel, compactBroadcastLabel } from '../../src/lib/broadcastSessionRows.js';
 
@@ -274,6 +275,27 @@ test('チャンネル放送: 同じ ch… の前の週が「ch2525 12/15」の�
   ]);
   await expect(report.locator('#mkt-recent-cmp')).toContainText('直近 3 配信の比較');
   await checkShape(report);
+});
+
+// 「共有・掲載用に伏せる」を ON にすると、過去の配信をまたいだ「横断応援者ランキング」の名前も、
+//   トップコメンターと同じ伏せ字になる(旧: この表だけ実名のまま出ていた)。
+test('共有用に伏せる: 横断応援者ランキングの名前も伏せ字になる', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const ch = 'ch2526';
+  const WEEK = 7 * 86_400_000;
+  const now = Date.now();
+  const starts = [now - 2 * WEEK, now - WEEK, now - 600_000];
+  const comments = starts.flatMap((start, w) => commentPlan().slice(0, 6 + w * 4).map((p, i) => ({
+    id: `m${w}-${i}`, liveId: ch, commentNo: String(i + 1), text: `こんばんは${w}-${i}`, userId: `9100${p}`, nickname: `応援${p}`, capturedAt: start + i * 10_000,
+  })));
+  await helper.evaluate((bag) => chrome.storage.local.set(bag), { [`nls_comments_${ch}`]: comments, [KEY_MARKETING_EXPORT_MASK_LABELS]: true });
+  const report = await exportReport(context, base, { page: 'marketing-export.html', id: ch }, testInfo);
+  const cross = report.locator('#mkt-cross-supporter-ranking');
+  await expect(cross).toBeVisible();
+  const names = await cross.locator('tbody td[data-label="応援者"]').allTextContents();
+  expect(names.length, '前の週にコメントした人').toBeGreaterThan(0);
+  for (const name of names) expect(name.trim()).toBe(maskLabelForShare('応援1'));
+  expect(await cross.innerText()).not.toMatch(/応援\d/);
 });
 
 test.describe('動画・録画のレポート', () => {
