@@ -505,7 +505,7 @@ import {
   normalizeCommentText, faceForCommentRow
 } from '../lib/commentRecord.js';
 import { tailStorageKey } from '../lib/commentTailBuffer.js';
-import { extendRowsWithNewerChunks } from '../lib/commentChunkTopUp.js';
+import { createPopupHeavyCommentRead, popupStoreSummary, resolvePopupCommentStore } from '../lib/popupCommentStoreRead.js';
 import {
   summaryStorageKey,
   isCommentSummary
@@ -524,11 +524,7 @@ import {
   PANEL_METRICS_MESSAGE_TYPE,
   resolvePanelMetricsFromMessageResponse
 } from '../lib/panelMetricsExport.js';
-import {
-  chunkIndexKey,
-  isChunkIndex,
-  readChunkedComments
-} from '../lib/commentChunkStore.js';
+import { chunkIndexKey, isChunkIndex, readChunkedComments } from '../lib/commentChunkStore.js';
 import {
   isCommentDbAvailable,
   openCommentDb,
@@ -10861,6 +10857,7 @@ let _kokenLaneResult = null;
  *   頻繁な refresh で read が多重発生し追い越しレースを起こしていた主因への対処。
  *   joinCount() で合流回数(=新規 read を省けた回数)を状態速報の計器として読む。 */
 const _heavyReadSingleFlight = createSingleFlightByKey();
+const _popupHeavyRead = createPopupHeavyCommentRead(); // 横の欄の全件読み・読み足し(IDB とチャンクが両方ある配信は重ねる)
 /** 鮮度注記用の最終データ反映時刻（epoch ms）。 */
 let _giftHistoryNorthStarCapturedAtMs = 0;
 /** @type {ReturnType<typeof setTimeout>|null} */
@@ -15589,35 +15586,11 @@ async function refresh() {
   const lightChunkIndexRaw = /** @type {Record<string, unknown>} */ (lightData)[
     chunkIndexKey(lv)
   ];
-  const commentsChunked = isChunkIndex(lightChunkIndexRaw, lv);
-  // v0.1.514: SW が IDB へ書いた軽量サマリ（件数 + 直近 N 件）。これが存在する live は IDB が
-  //   正本（content はもう chrome.storage の本体/チャンク/テールへ書かない）。total を
-  //   「全件配列のバージョン印」に使い、heavy read は IDB から行う。
-  const cdbSummaryRaw = /** @type {Record<string, unknown>} */ (lightData)[
-    commentDbSummaryKey(lv)
-  ];
-  const cdbSummary =
-    cdbSummaryRaw &&
-    typeof cdbSummaryRaw === 'object' &&
-    Number(/** @type {any} */ (cdbSummaryRaw).v) === 1 &&
-    String(/** @type {any} */ (cdbSummaryRaw).liveId || '').trim().toLowerCase() === lv &&
-    Number.isFinite(Number(/** @type {any} */ (cdbSummaryRaw).total))
-      ? /** @type {{ total: number, recent: Array<Record<string, unknown>> }} */ (
-          cdbSummaryRaw
-        )
-      : null;
-  const idbMode = !!cdbSummary;
-  // v0.1.513: チャンクは追記専用なので index.total が「全件配列のバージョン印」になる。
-  //   前回の heavy read 結果（lastCommentsArr）が同じ total を映していれば、全チャンク再読み
-  //   （O(N)）を skip してキャッシュを再利用する。多タブ × 巨大放送で、テール/スナップショット
-  //   更新のたびに全チャンクを読み直して storage I/O を飽和させていた「裏ローディング継続」を
-  //   断つ。total が増えた（新チャンク追記）ときだけ読み直す。
-  // v0.1.514: IDB モードは cdbSummary.total を同じバージョン印として使う。
-  const currentChunkTotal = idbMode
-    ? Math.max(0, Number(cdbSummary.total) || 0)
-    : commentsChunked
-    ? Math.max(0, Number(/** @type {any} */ (lightChunkIndexRaw).total) || 0)
-    : null;
+  // v0.1.513/514: 「全件配列のバージョン印」= チャンクの index.total(追記専用)。チャンクが無く IDB の集計
+  //   (nls_cdb_summary_<lv>)だけの配信は集計の total。印が同じなら全件を読み直さない(裏ローディング継続の対策)。
+  // 2026-06-01 から記録は常に chrome.storage。IDB の集計とチャンクが両方ある配信(dbAlongside)は両方を重ねて読む(lib/popupCommentStoreRead.js)
+  const { commentsChunked, cdbSummary, idbMode, dbAlongside, idbTotal, currentChunkTotal } = resolvePopupCommentStore(
+    lv, /** @type {Record<string, unknown>} */ (lightData)[commentDbSummaryKey(lv)], lightChunkIndexRaw);
   const cachedHeavy = watchMetaCache.lastCommentsArr;
   // 再利用判定の歴史(正本=lib/heavyChunkReadReuse.js に全文): v0.1.625 chunkTotal 一致のみ→短い cached で
   //   「5枠だけ表示」が永続(実機 lv350676215)→80%カバー必須に厳格化。v0.1.1034 完全一致は total 増加配信で
@@ -15665,20 +15638,8 @@ async function refresh() {
         })
         .catch(() => null)
     : Promise.resolve(null);
-  const readHeavyFromStore = () =>
-    idbMode
-      ? readAllCommentsFromCommentDb(lv)
-          .then((rows) => (Array.isArray(rows) ? rows : []))
-          .catch(() => null)
-      : readChunkedComments(lv, key, (keys) =>
-          readStorageBagWithRetry(() => chrome.storage.local.get(keys), {
-            attempts: 4,
-            delaysMs: [0, 50, 120, 280],
-            perAttemptTimeoutMs: 1500
-          })
-        )
-          .then((r) => (Array.isArray(r.rows) ? r.rows : []))
-          .catch(() => null);
+  const readLocal = () => readChunkedComments(lv, key, (keys) => readStorageBagWithRetry(() => chrome.storage.local.get(keys), { attempts: 4, delaysMs: [0, 50, 120, 280], perAttemptTimeoutMs: 1500 })).then((r) => r.rows);
+  const readHeavyFromStore = () => _popupHeavyRead.readAll(lv, { idbMode, dbAlongside, idbTotal, readLocal, readDbAll: readAllCommentsFromCommentDb });
   // v0.1.962(council/liveview-open-heavy): 応援ライブビュー(INLINE_PASSIVE)は「見るだけ」=
   //   コメントは commentTimelineMirror(鏡)から描くので、開いた瞬間に 32,080件・246KB の
   //   全件 IDB cursor read(readHeavyFromStore=tab を固める storage I/O)を【走らせない】。
@@ -15699,9 +15660,8 @@ async function refresh() {
         .finally(() => { watchMetaCache.heavyReadActive = false; });
     });
   // チャンクの記録も、使い回す全件に無い新しい行だけ読み足す(lib/commentChunkTopUp.js)
-  const topUpFromChunks = (/** @type {unknown[]|null} */ rows) =>
-    extendRowsWithNewerChunks(lv, rows, currentChunkTotal, (keys) =>
-      readStorageBagWithRetry(() => chrome.storage.local.get(keys), { attempts: 2, delaysMs: [0, 120], perAttemptTimeoutMs: 1500 }));
+  const topUpFromChunks = (/** @type {unknown[]|null} */ rows) => _popupHeavyRead.topUp(lv, rows, { dbAlongside, idbTotal, total: currentChunkTotal, readAll: readHeavyFromStoreGuarded, getMany: (keys) =>
+      readStorageBagWithRetry(() => chrome.storage.local.get(keys), { attempts: 2, delaysMs: [0, 120], perAttemptTimeoutMs: 1500 }) });
   const heavyDataPromise = INLINE_PASSIVE
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
     : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
@@ -15765,13 +15725,10 @@ async function refresh() {
     commentsChunked && isChunkIndex(lightChunkIndexRaw, lv)
       ? Math.max(0, Number(/** @type {any} */ (lightChunkIndexRaw).total) || 0)
       : null;
-  // v0.1.514: IDB モードは SW が書いた cdbSummary（total + 直近 N 件）を優先して件数カード・
-  //   ticker を 0 秒描画する（従来の nls_csummary は IDB モードでは更新されない）。
-  let summaryRecordedCount = idbMode
-    ? Math.max(0, Number(cdbSummary.total) || 0)
-    : commentSummary
-    ? Math.max(0, Number(commentSummary.recordedCount) || 0)
-    : null;
+  // v0.1.514: IDB だけの配信は SW が書いた cdbSummary（total + 直近 N 件）で件数カード・ticker を 0 秒描画する。
+  //   両方ある配信は重ねた数・新しい方の集計(lib/popupCommentStoreRead.js)。
+  const storeSummary = popupStoreSummary({ idbMode, dbAlongside, cdbSummary, commentSummary, mergedCount: _popupHeavyRead.mergedCount(lv, idbTotal) });
+  let summaryRecordedCount = storeSummary.recordedCount;
   if (panelLiveSummary) {
     const panelRecorded = Math.max(0, Number(panelLiveSummary.recordedCount) || 0);
     summaryRecordedCount =
@@ -15785,11 +15742,7 @@ async function refresh() {
         ? Math.max(summaryRecordedCount, chunkIndexTotal)
         : chunkIndexTotal;
   }
-  const summaryDisplayRows = idbMode
-    ? normalizeTailRowsForDisplay(cdbSummary.recent, lv)
-    : commentSummary
-    ? normalizeTailRowsForDisplay(commentSummary.recent, lv)
-    : [];
+  const summaryDisplayRows = normalizeTailRowsForDisplay(storeSummary.recent, lv);
   /** @type {Record<string, unknown>} */
   const data = { ...lightData };
   // v0.1.481: 多タブ storage.get タイムアウトで data={} → arr=[] → 全カード「—」固定の根治。
