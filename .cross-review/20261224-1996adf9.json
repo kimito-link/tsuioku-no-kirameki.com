@@ -1,5 +1,5 @@
 {
-  "reviewedSha": "ef46381e7a9e36d170b99921a80d17b592c3733c",
+  "reviewedSha": "1996adf92ee273fb71a495911445d564fac7d4a6",
   "base": "5abdd5ffe3ffd2fa2769088bcd1947651c2fbf94",
   "at": "2026-12-23T16:12:31+00:00",
   "fixedBy": "claude",
@@ -25,7 +25,8 @@
     "src/lib/youtube/ytMergedIsolation.js",
     "src/lib/youtube/ytMergedIsolation.test.js",
     "tests/e2e/profile-cache-owner.spec.js",
-    "tests/e2e/twitch-recording.spec.js"
+    "tests/e2e/twitch-recording.spec.js",
+    "scripts/feature-map.mjs"
   ],
   "reviewers": [
     {
