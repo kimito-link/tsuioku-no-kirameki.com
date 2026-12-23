@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setFixedLabel } from './noPageTranslate.js';
-import { pageTranslateCell, pageTranslateSaver, readPageTranslate } from './pageTranslateProbe.js';
+import { installPageTranslateProbe, pageTranslateCell, pageTranslateSaver, readPageTranslate } from './pageTranslateProbe.js';
 
 const NOW = Date.UTC(2026, 11, 23);
 /** Chrome のページ翻訳が書き換えたあとの形 */
@@ -45,18 +45,61 @@ describe('状態ページのカード', () => {
 
   it('まだ見ていなければ未測定、0なら緑', () => {
     expect(pageTranslateCell(null, NOW).level).toBe('na');
-    expect(pageTranslateCell({ venue: { at: NOW, translated: true, rewritten: 0 } }, NOW)).toMatchObject({ level: 'ok', text: 'ページ翻訳中でも0か所' });
+    expect(pageTranslateCell({ venue: { pages: { a: { at: NOW, translated: true, rewritten: 0 } } } }, NOW)).toMatchObject({ level: 'ok', text: 'ページ翻訳中でも0か所' });
   });
 
   it('書き換わったら赤で、場所と文字を出す。直ったあとも1日は黄色で残す', async () => {
     const a = area();
     const save = pageTranslateSaver(a, 'k');
-    await save({ at: NOW, site: 'www.tiktok.com', translated: true, rewritten: 2, samples: ['応募', '動き'] });
-    const bad = pageTranslateCell({ venue: a.bag.k }, NOW);
-    expect(bad.level).toBe('bad');
-    expect(bad.text).toContain('会場(www.tiktok.com)で2か所。例「応募」「動き」');
-    for (let i = 1; i <= 2; i += 1) await save({ at: NOW + i, site: 'www.twitch.tv', translated: false, rewritten: 0, samples: [] });
+    const bad = { at: NOW, site: 'www.tiktok.com', translated: true, rewritten: 2, samples: ['応募', '動き'] };
+    await save({ ...bad, lastBad: bad });
+    expect(pageTranslateCell({ venue: a.bag.k }, NOW)).toMatchObject({
+      level: 'bad', text: expect.stringContaining('会場(www.tiktok.com)で2か所。例「応募」「動き」'),
+    });
+    await save({ at: NOW + 1, site: 'www.tiktok.com', translated: false, rewritten: 0, samples: [], lastBad: bad });
     expect(pageTranslateCell({ venue: a.bag.k }, NOW + 3)).toMatchObject({ level: 'warn' });
-    expect(pageTranslateCell({ venue: a.bag.k }, NOW + 25 * 3600_000).level).toBe('ok');
+    expect(pageTranslateCell({ venue: a.bag.k }, NOW + 25 * 3600_000).level).toBe('na');
+  });
+
+  it('別のタブが0か所でも、書き換わっているページは赤のまま。閉じたページは「いま」に入れない', async () => {
+    const a = area();
+    const bad = { at: NOW, site: 'www.tiktok.com', translated: true, rewritten: 5, samples: [] };
+    await pageTranslateSaver(a, 'k')({ ...bad, lastBad: bad });
+    await pageTranslateSaver(a, 'k')({ at: NOW + 1, site: 'www.youtube.com', translated: false, rewritten: 0, samples: [], lastBad: null });
+    expect(pageTranslateCell({ venue: a.bag.k }, NOW + 2)).toMatchObject({ level: 'bad', text: expect.stringContaining('www.tiktok.com') });
+    expect(pageTranslateCell({ venue: a.bag.k }, NOW + 10 * 60_000)).toMatchObject({ level: 'warn' });
+  });
+});
+
+describe('見回り', () => {
+  beforeEach(() => { vi.useFakeTimers({ now: NOW }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** 見張りは1ページに1つなので、試験ごとに新しい文書を使う */
+  const pageWith = (html) => {
+    const doc = document.implementation.createHTMLDocument('');
+    Object.defineProperty(doc, 'location', { value: { hostname: 'www.tiktok.com' } });
+    doc.body.innerHTML = html;
+    return doc;
+  };
+
+  it('書けなかったら次の見回りで書き、数が同じでも2分おきに書き直す', async () => {
+    const save = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    installPageTranslateProbe({ doc: pageWith(`<div id="nlsb-root">${translated('応募')}</div>`), wholePage: false, save });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(save).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(save).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(save.mock.lastCall[0]).toMatchObject({ at: NOW + 140_000, rewritten: 1, lastBad: { rewritten: 1 } });
+  });
+
+  it('会場を作り直しても見張りは増えない', async () => {
+    const save = vi.fn().mockResolvedValue(true);
+    const doc = pageWith('');
+    for (let i = 0; i < 3; i += 1) installPageTranslateProbe({ doc, wholePage: false, save });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });

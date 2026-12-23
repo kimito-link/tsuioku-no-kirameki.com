@@ -3167,8 +3167,8 @@ export function mountVenueBarButton(options = {}) {
   seatsHost.addEventListener('scroll', closeHoverCard);
 
   root.append(toggle, stage);
-  installPageTranslateProbe({ doc: document, wholePage: isStandalone, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_VENUE) });
   appendPageUi(parent, root); mountVenueFirstHint(toggle); // 2026-12-05 初めての人に一度だけ「記録しています・ここが会場」
+  installPageTranslateProbe({ doc: document, wholePage: isStandalone, save: pageTranslateSaver(chrome.storage.local, KEY_PAGE_TRANSLATE_DIAG_VENUE) });
 
   let open = false;
   let tucked = false;

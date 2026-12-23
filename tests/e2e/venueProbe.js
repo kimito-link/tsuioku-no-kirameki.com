@@ -41,6 +41,15 @@ export function readVenueState(page) {
 }
 
 /** 視聴ページの会場ボタンを押して開く。 */
+/** 文字の書き換わりの計器: 開いたページの控えの合計(まだ書かれていなければ undefined) */
+export function readVenueRewritten(/** @type {any} */ sw) {
+  return sw.evaluate(async () => {
+    const key = 'nls_page_translate_diag_venue_v1';
+    const pages = (await chrome.storage.local.get(key))[key]?.pages;
+    return pages && Object.values(pages).reduce((n, r) => n + r.rewritten, 0);
+  });
+}
+
 export async function openInlineVenue(page) {
   await page.bringToFront();
   await page.locator('.nlsb-toggle').click({ timeout: 30_000 });
@@ -113,6 +122,6 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await expectOwnUiKeptFromTranslate(page.context());
   await expect.poll(async () => {
     const sw = page.context().serviceWorkers().find((/** @type {any} */ w) => w.url().startsWith('chrome-extension://'));
-    return sw?.evaluate(async () => (await chrome.storage.local.get('nls_page_translate_diag_venue_v1')).nls_page_translate_diag_venue_v1?.rewritten);
+    return sw && readVenueRewritten(sw);
   }, { timeout: 10_000, message: `${label}: 文字の書き換わりの計器` }).toBe(0);
 }
