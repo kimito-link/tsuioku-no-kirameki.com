@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 211018169dd2
+// nls-sw-fingerprint: abd9f23f7eee
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -1018,8 +1018,11 @@ function ensureToolbarOpensPopupNotSidePanel() {
 async function migrateFloatingPanelToDockProfileOnce() {
   const K_PLACEMENT = 'nls_inline_panel_placement';
   const K_DONE = 'nls_inline_panel_float_to_dock_migrated';
+  // popup で自分で選んだ配置(ポップアップ風を含む)は戻さない。src/lib/migrateInlinePanelFloatToDock.js と同一の前段ガード。
+  const K_EXPLICIT = 'nls_inline_panel_placement_user_explicit_v1';
   try {
-    const bag = await chrome.storage.local.get([K_PLACEMENT, K_DONE]);
+    const bag = await chrome.storage.local.get([K_PLACEMENT, K_DONE, K_EXPLICIT]);
+    if (bag[K_EXPLICIT] === true) return;
     if (bag[K_DONE] === true) return;
     if (String(bag[K_PLACEMENT] || '').trim().toLowerCase() !== 'floating') {
       return;

@@ -558,7 +558,8 @@ function sectionToc(items) {
  */
 function sectionConcurrentTimeline(series, peak, view = null) {
   // v0.1.1854: 線を引けない（同接サンプル2点未満）ときは章ごと出さない（空の章を並べない）。
-  if (!series || series.points.length < 2) return '';
+  // 録画は視聴者数を取れず、全部 0 で並ぶ。「0人」の線は見ていた人の数ではないので出さない。
+  if (!series || series.points.length < 2 || series.maxValue <= 0) return '';
   const W = 900;
   const H = 220;
   const pad = 40;

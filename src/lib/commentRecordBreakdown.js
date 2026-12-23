@@ -88,6 +88,11 @@ export function isPaidRecordKind(kind) {
   return PAID_ROW_KINDS.has(String(kind || ''));
 }
 
+/** お金ではない知らせ(レイド・ポイント交換・連続視聴の記念・フォローなど)の kind か。 @param {unknown} kind */
+export function isEventRecordKind(kind) {
+  return kind === 'follow' || EVENT_ROW_KINDS.has(String(kind || ''));
+}
+
 /**
  * @typedef {{
  *   total: number,

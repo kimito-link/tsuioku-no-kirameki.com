@@ -43,9 +43,17 @@ describe('お礼の欄の金額: 単位の違う数を足さない', () => {
     expect(raider.giftLabel).toBe('Bits・サブスク 100 Bits');
   });
 
-  it('Twitch: レイドだけの人は件数で出す(人数を金額にしない)', () => {
+  it('Twitch: レイドだけの人は「レイド 42人」。Bits・サブスクとは呼ばない', () => {
     const [raider] = giftItems([twRow(RAID_42, 0)], 'twitch');
-    expect(raider.giftLabel).toBe('Bits・サブスク 1件');
+    expect(raider.giftLabel).toBe('レイド 42人');
+  });
+
+  it.each(['tw_milestone', 'tw_reward', 'tw_prediction', 'tw_hype', 'kk_reward', 'mx_fan', 'follow'])('%s だけの人は、贈ってくれた人に入れない', (kind) => {
+    const row = { ...twRow(RAID_42, 0), ytKind: kind };
+    expect(giftItems([row], 'twitch')).toEqual([]);
+    const model = buildOperatorReportModel({ comments: [row], liveId: 'lv900000000001', platformId: 'twitch' });
+    expect(model.kpis.some((k) => k.key === 'gifts')).toBe(false);
+    expect(model.sections.some((s) => s.key === 'gifts')).toBe(false);
   });
 
   it('Twitch: 大きなレイドが Bits を贈った人より上に来ない', () => {
