@@ -5,6 +5,7 @@
 
 import { isGenericComeviewName } from './comeviewRows.js';
 import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
+import { isBroadcastScopedPersonRow } from './commenterHistoricalAnalytics.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
@@ -485,7 +486,7 @@ export function buildMediaKitSupporters(input = {}) {
     .slice(0, topN);
 
   // ── コメント応援(直近最大12配信のサンプル・cap は呼び出し側が適用) ──
-  /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string> }>} */
+  /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string>, scoped: boolean }>} */
   const commentByUid = new Map();
   let sampledLives = 0;
   const broadcasterByLive =
@@ -500,22 +501,26 @@ export function buildMediaKitSupporters(input = {}) {
       const record = /** @type {{ userId?: unknown, nickname?: unknown, name?: unknown }} */ (row);
       const uid = cleanText(record.userId);
       if (!uid || isTcBroadcastScopedAnonComment(record)) continue;
+      // 184 の ID は番組ごとに変わる: 配信の中では ID で1人、配信をまたいでは突き合わせない(常連・割合に入れない)。
+      const scoped = isBroadcastScopedPersonRow(record);
+      const key = scoped ? `${liveId}\u0000${uid}` : uid;
       const entry =
-        commentByUid.get(uid) ||
-        { userId: uid, name: '', count: 0, lives: new Set() };
+        commentByUid.get(key) ||
+        { userId: uid, name: '', count: 0, lives: new Set(), scoped };
       entry.count += 1;
       entry.lives.add(liveId);
       const name = resolveName(uid, record.nickname ?? record.name);
       if (name) entry.name = name;
-      commentByUid.set(uid, entry);
+      commentByUid.set(key, entry);
     }
   }
   const commentTop = [...commentByUid.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, topN)
-    .map(({ lives, ...rest }) => ({ ...rest, liveCount: lives.size }));
-  const supporters = commentByUid.size;
-  const regulars = [...commentByUid.values()].filter((entry) => entry.lives.size >= 2).length;
+    .map(({ lives, scoped: _scoped, ...rest }) => ({ ...rest, liveCount: lives.size }));
+  const crossable = [...commentByUid.values()].filter((entry) => !entry.scoped);
+  const supporters = crossable.length;
+  const regulars = crossable.filter((entry) => entry.lives.size >= 2).length;
 
   return {
     giftTop,

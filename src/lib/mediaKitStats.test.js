@@ -240,15 +240,42 @@ describe('buildMediaKitSupporters(応援者が主役)', () => {
     const out = buildMediaKitSupporters({
       commentRowsByLive: {
         lv1: [
-          { userId: 'a:1', nickname: '' },
-          { userId: 'a:1', nickname: '' },
-          { userId: 'a:2', nickname: '' }
+          { userId: '101', nickname: '' },
+          { userId: '101', nickname: '' },
+          { userId: '102', nickname: '' }
         ],
-        lv2: [{ userId: 'a:1', nickname: '' }]
+        lv2: [{ userId: '101', nickname: '' }]
       }
     });
-    expect(out.commentTop[0]).toEqual({ userId: 'a:1', name: '', count: 3, liveCount: 2 });
+    expect(out.commentTop[0]).toEqual({ userId: '101', name: '', count: 3, liveCount: 2 });
     expect(out.regulars).toEqual({ sampledLives: 2, supporters: 2, regulars: 1, ratio: 0.5 });
+  });
+  // 184(匿名)の ID は番組ごとに変わる。配信の中では ID で1人に数えるが、配信をまたいで同じ人とは見ない。
+  //   常連の割合の分母(集計できた応援者)にも入れない。入れると、常連になり得ない人で割合が下がっていた。
+  it('184 の人は常連の割合に入れない。配信の中では ID で1人、配信をまたいでは別の人', () => {
+    const HASHED_SAME = 'sIEHqCaHKR_Pe1v1ZU61TnVABv8';
+    const out = buildMediaKitSupporters({
+      commentRowsByLive: {
+        lv1: [
+          { userId: '100', nickname: 'たろう', text: 'こんばんは' },
+          { userId: '200', nickname: 'はなこ', text: 'はじめまして' },
+          { userId: 'a:Qx7pLv1', nickname: '', is184: true, text: '匿名1' },
+          { userId: 'a:Qx7pLv1', nickname: '', is184: true, text: '匿名2' },
+          { userId: HASHED_SAME, nickname: '', text: '匿名3' }
+        ],
+        lv2: [
+          { userId: '100', nickname: 'たろう', text: 'また来た' },
+          { userId: 'a:Zk3mLv2', nickname: '', is184: true, text: '匿名4' },
+          { userId: HASHED_SAME, nickname: '', text: '匿名5' }
+        ]
+      }
+    });
+    expect(out.regulars).toEqual({ sampledLives: 2, supporters: 2, regulars: 1, ratio: 0.5 });
+    const anon = out.commentTop.filter((e) => !/^\d+$/.test(e.userId));
+    expect(anon.every((e) => e.liveCount === 1)).toBe(true);
+    expect(anon.find((e) => e.userId === 'a:Qx7pLv1')?.count).toBe(2);
+    expect(anon.filter((e) => e.userId === HASHED_SAME).map((e) => e.count)).toEqual([1, 1]);
+    expect(out.commentTop.find((e) => e.userId === '100')).toEqual({ userId: '100', name: 'たろう', count: 2, liveCount: 2 });
   });
   it('データ無しでも安全な空形を返す', () => {
     const out = buildMediaKitSupporters({});

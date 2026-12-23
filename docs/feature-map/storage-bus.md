@@ -36,6 +36,7 @@
 - 🔵 **KEY_BACKFILL_SW_MODE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
 - 🔵 **KEY_CALM_PANEL_MOTION** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_CDB_OFFSCREEN_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
+- 🔵 **KEY_COMMENTER_FOLLOW_CACHE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
 - 🔵 **KEY_COMMENT_IDB_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
 - 🔵 **KEY_COMMENT_PANEL_AUTO_RESTORE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
 - 🔵 **KEY_CUSTOM_SOUND_REV** — 読む人だけ（書く経路が無い疑い）: src/extension/status-entry.js
@@ -104,7 +105,7 @@
 | `KEY_CH_PROGRAM_ALIAS` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_COMEVIEW_WINDOW_GEOMETRY` | extension/comeview-entry.js | extension/comeview-entry.js |
 | `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/popup/report/htmlReportDocument.js | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js |
-| `KEY_COMMENTER_FOLLOW_CACHE` | extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
+| `KEY_COMMENTER_FOLLOW_CACHE` | — | extension/content-entry.js |
 | `KEY_COMMENT_IDB_ENABLED` | — | extension/content-entry.js |
 | `KEY_COMMENT_INGEST_LOG` | extension/content-entry.js<br>extension/popup-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_COMMENT_PANEL_AUTO_RESTORE` | — | extension/content-entry.js |
