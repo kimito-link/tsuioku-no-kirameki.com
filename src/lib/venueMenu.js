@@ -52,6 +52,7 @@ function createPopup(doc, name) {
   panel.popover = 'auto';
   button.popoverTargetElement = panel;
   // Twitch や ABEMA はページが Esc を止めるので、ブラウザ任せでは閉じない。開いている間だけ先に受けて自分で閉じる
+  const view = doc.defaultView;
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.key !== 'Escape' || e.isComposing) return;
     e.preventDefault();
@@ -59,8 +60,8 @@ function createPopup(doc, name) {
     panel.hidePopover();
   };
   panel.addEventListener('beforetoggle', (e) => {
-    if (/** @type {ToggleEvent} */ (e).newState === 'open') window.addEventListener('keydown', onKey, true);
-    else window.removeEventListener('keydown', onKey, true);
+    if (/** @type {ToggleEvent} */ (e).newState === 'open') view?.addEventListener('keydown', onKey, true);
+    else view?.removeEventListener('keydown', onKey, true);
   });
   return { button, panel };
 }
