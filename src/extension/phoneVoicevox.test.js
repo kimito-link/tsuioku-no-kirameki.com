@@ -168,4 +168,13 @@ describe('アプリの中の VOICEVOX で読み上げる', () => {
     expect(f.Voicevox.play).toHaveBeenCalledTimes(5);
     expect(f.TextToSpeech.speak.mock.calls.map(([x]) => x.text)).toEqual(['コメント6', 'コメント7', 'コメント8']);
   });
+
+  it('読み上げを切ったままでも、VOICEVOX の声を選んで聞ける', async () => {
+    const f = fakeApp();
+    const v = createNativeSpeechVoice({ cap: f.cap, Audio: null });
+    await v.changeVoice('a:x');
+    await flush();
+    expect(f.Voicevox.play).toHaveBeenCalledTimes(1);
+    expect(f.TextToSpeech.speak).not.toHaveBeenCalled();
+  });
 });

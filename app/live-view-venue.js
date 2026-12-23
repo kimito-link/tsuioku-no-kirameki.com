@@ -387,6 +387,8 @@ export function createPhoneVenue() {
   const topCells = new Map(BOARDS.map(([kind]) => [kind, new Map()]));
   /** 人ごとのコメント数とギフト(数えている形だけ)。 @type {Map<string, import('../src/lib/phoneVenueModel.js').VenuePerson>|null} */
   let people = null;
+  /** 席・応援者の札 → 描いた名前と顔。 @type {WeakMap<Element, string>} */
+  const faceOf = new WeakMap();
   /** 顔を押せる部品 → その人。 @type {WeakMap<Element, VenueWho>} */
   const whoOf = new WeakMap();
   let pickedAt = 0;
@@ -438,11 +440,15 @@ export function createPhoneVenue() {
     return capacity;
   }
 
+  /** 名前と顔が前と同じなら使い回す。あとから本名や顔が届いた人は、作り直す。 @param {HTMLElement|undefined} node @param {string} name @param {string} avatar */
+  const sameFace = (node, name, avatar) => (node && faceOf.get(node) === `${name}|${avatar}` ? node : undefined);
+
   /** @param {{ key: string, name: string, userId: string, avatarUrl: string }} seat */
   function createSeat(seat) {
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'v-seat';
+    faceOf.set(node, `${seat.name}|${seat.avatarUrl}`);
     whoOf.set(node, { key: seat.key, uid: seat.userId, name: seat.name, avatar: seat.avatarUrl });
     node.append(createFace(seat.avatarUrl, seat), textEl('span', 's-name', seat.name || '名無し'), textEl('span', 's-sub', ''));
     return node;
@@ -474,7 +480,7 @@ export function createPhoneVenue() {
       return;
     }
     const nodes = seats.map((seat) => {
-      const node = old.get(seat.key) || createSeat(seat);
+      const node = sameFace(old.get(seat.key), seat.name, seat.avatarUrl) || createSeat(seat);
       seatByKey.set(seat.key, node);
       return node;
     });
@@ -500,7 +506,7 @@ export function createPhoneVenue() {
         const who = phoneVenuePersonKey({ userId: r.uid, name: r.name });
         let key = who;
         for (let n = 2; next.has(key); n += 1) key = `${who}#${n}`;
-        next.set(key, updateTopCell(cells.get(key) || createTopCell(key, r), r, unit));
+        next.set(key, updateTopCell(sameFace(cells.get(key), r.name, topAvatar(r)) || createTopCell(key, r), r, unit));
       }
       topCells.set(kind, next);
       if (!next.size) {
@@ -520,12 +526,16 @@ export function createPhoneVenue() {
     }
   }
 
+  /** @param {any} r */
+  const topAvatar = (r) => r.avatar || phoneVenueAvatar({ userId: r.uid });
+
   /** @param {string} key @param {any} r */
   function createTopCell(key, r) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    const avatar = r.avatar || phoneVenueAvatar({ userId: r.uid });
+    const avatar = topAvatar(r);
+    faceOf.set(li, `${r.name}|${avatar}`);
     whoOf.set(b, { key, uid: r.uid || '', name: r.name, avatar });
     b.append(createFace(avatar, { userId: r.uid, key }), textEl('span', 't-rank', ''), textEl('span', 't-name', r.name || '名無し'), textEl('span', 't-point', ''));
     li.append(b);
@@ -1109,6 +1119,7 @@ export function createPhoneVenue() {
           // 声はもう鳴った(鳴っている)=待たずに出す。声が残っていればその分まで残す。
           const left = /** @type {number} */ (playedEarly.get(ev.no)) - Date.now();
           playedEarly.delete(ev.no);
+          pick(ev.personKey, ev.text, true);
           bubble(ev.personKey, ev.text, Math.max(BUBBLE_MS, left + VOICE_TAIL_MS));
         } else if (ev.no && voiceActive()) {
           // 声は PC が作って届くまで数秒遅れる=吹き出しは声が鳴った瞬間に出す。声が来なければ保険で出す。

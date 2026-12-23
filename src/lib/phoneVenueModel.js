@@ -159,6 +159,8 @@ export function createPhoneVenueGiftStandings() {
   const people = new Map();
   /** @type {{ uid: string, name: string, avatar: string, url: string, point: number }[]} */
   let nameless = [];
+  /** 公式の順位を最後に取った時刻(まだなら 0)。 */
+  let officialAt = 0;
   let loaded = false;
   const person = (/** @type {string} */ key) => {
     const p = people.get(key) || { uid: '', name: '', avatar: '', url: '', base: 0, since: 0, gifts: [] };
@@ -171,6 +173,7 @@ export function createPhoneVenueGiftStandings() {
     /** @param {any[]} rows supporterRows の gift @param {number} atMs その順位を取った時刻 */
     onOfficial(rows, atMs) {
       loaded = true;
+      officialAt = Math.max(officialAt, atMs);
       nameless = rows.filter((r) => !r.uid).map(({ name, avatar, url, point }) => ({ uid: '', name, avatar, url, point }));
       for (const p of people.values()) if (!p.uid) p.gifts = p.gifts.filter((g) => g.atMs > atMs);
       for (const r of rows) {
@@ -190,7 +193,8 @@ export function createPhoneVenueGiftStandings() {
         const p = person(key);
         p.uid ||= s(row.userId);
         p.name ||= s(row.name);
-        if (row.atMs > p.since) p.gifts.push({ point: row.point, atMs: row.atMs });
+        // ID の無い人の公式の値は nameless にあるので、取った時刻より前のギフトは足さない。
+        if (row.atMs > (p.uid ? p.since : officialAt)) p.gifts.push({ point: row.point, atMs: row.atMs });
       }
     },
     /** 順位の行。公式の順位もギフトもまだ無ければ null(取得中)。 */

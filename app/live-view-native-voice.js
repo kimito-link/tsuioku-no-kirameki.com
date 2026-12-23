@@ -209,9 +209,12 @@ export function createNativeSpeechVoice(a = {}) {
 
   /** 声の一覧は、設定で声を足すと変わるので、読み上げを始めるたびに取り直す。 */
   async function loadVoices() {
-    if (voicevox && !voicevox.isReady()) void voicevox.load().then(() => { voicevoxSettled = true; notify(); speakNext(); });
+    const app = voicevox && !voicevox.isReady() ? voicevox.load().then(() => { voicevoxSettled = true; notify(); speakNext(); }) : null;
     try { voices = japaneseVoiceIndexes((await tts.getSupportedVoices()).voices); } catch { voices = []; }
+    await app;
   }
+  /** 声を選ぶ前に読み込みが要るか(読み上げを切ったままでも、読むときと同じ声を選べるようにする)。 */
+  const needsVoices = () => !voices.length || !voicevoxSettled;
 
   /** @param {string} text @param {{ pitch: number, rate: number, voice?: number }} tone */
   const say = (text, tone) => Promise.resolve(tts.speak({ text, lang: 'ja-JP', ...tone, volume: 1.0, category: 'playback', queueStrategy: 1 }));
@@ -235,7 +238,8 @@ export function createNativeSpeechVoice(a = {}) {
     try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)); } catch { /* 覚えられなくても、開いている間は効く */ }
   }
   /** @param {string} userId */
-  const tryVoice = (userId) => {
+  const tryVoice = async (userId) => {
+    if (needsVoices()) await loadVoices();
     stopSound();
     for (const item of queue) delete item.clip; // 作っておいた声も stop で消える
     void speak({ no: '', text: 'こんな声で読みます', userId });
@@ -334,9 +338,10 @@ export function createNativeSpeechVoice(a = {}) {
     /** VOICEVOX で声1秒を作るのにかかる秒。使っていなければ null。 */
     synthRatio: () => voicevox?.ratio() ?? null,
     /** その人の声を次の声に変えて、聞かせる。 @param {string} userId */
-    changeVoice(userId) {
+    async changeVoice(userId) {
+      if (needsVoices()) await loadVoices();
       choose(userId, (styleFor(userId) + 1) % voiceCount());
-      tryVoice(userId);
+      void tryVoice(userId);
     },
     /** @param {string} userId */
     isMuted: (userId) => people[userId] === MUTED,

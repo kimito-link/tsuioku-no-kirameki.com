@@ -30,7 +30,7 @@ if (directComments) {
     numbers: {
       el: page,
       topics,
-      summary: () => [['コメント', text('[data-motion="comment"]')], ['同接', text('.now b')], ['来場', text('.stats > span b')]]
+      summary: () => [['コメント', text('.stats > span:nth-of-type(2) b')], ['同接', text('.now b')], ['来場', text('.stats > span b')]]
     }
   });
   watchPinnedLive((live, capturedAt) => {
@@ -42,5 +42,8 @@ if (directComments) {
   directComments.openVenue(venue);
   sound.wake();
   // 音を鳴らし始めるのにタップが要る端末・別のアプリから戻って止まったとき。
-  document.addEventListener('pointerdown', () => { if (!sound.isReady()) sound.wake(); });
+  document.addEventListener('pointerdown', () => {
+    if (!sound.isReady()) sound.wake();
+    directComments.voice?.wake();
+  });
 }

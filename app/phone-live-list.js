@@ -11,6 +11,7 @@ import { cacheBust, LIVE_ID_RE, sortByEstimatedConcurrent } from '../src/lib/liv
 const SHOWN = 6;
 /** 別のアプリから戻ったとき、これより古い一覧は取り直す。 */
 const STALE_MS = 60_000;
+const NO_IMAGE = '/app/images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.thumb128.png';
 
 /** @param {any} live @param {number} capturedAt */
 function liveItem(live, capturedAt) {
@@ -20,8 +21,8 @@ function liveItem(live, capturedAt) {
   const img = document.createElement('img');
   img.alt = '';
   img.referrerPolicy = 'no-referrer';
-  img.src = cacheBust(live.thumbnail?.small || live.thumbnail?.middle || live.streamer?.icon150, capturedAt);
-  img.addEventListener('error', () => { img.src = '/app/images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.thumb128.png'; }, { once: true });
+  img.addEventListener('error', () => { img.src = NO_IMAGE; }, { once: true });
+  img.src = cacheBust(live.thumbnail?.small || live.thumbnail?.middle || live.streamer?.icon150, capturedAt) || NO_IMAGE;
   const words = document.createElement('span');
   words.className = 'words';
   const title = document.createElement('span');
