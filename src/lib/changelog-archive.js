@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2573',
+    date: '2026-12-23',
+    summary: 'コメビュにも今の記録と正しい件数が出るように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '昔の保存のしかたを使っていた配信でも、コメビュの一覧に今のコメントの記録がそろって出て、件数も重なりを除いた正しい数になりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2572',
     date: '2026-12-23',
     summary: 'レポートと書き出しに今の記録がそろうように',
