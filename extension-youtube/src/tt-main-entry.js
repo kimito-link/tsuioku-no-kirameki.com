@@ -108,17 +108,33 @@
 
   // ---- 自分が送ったコメント ----
   const CHAT_RE = /\/webcast\/room\/chat\/?(?:\?|$)/;
-  /** @param {string} url @param {unknown} body @param {any} json */
-  const takeOwnChat = (url, body, json) => {
-    if (!json || Number(json.status_code) !== 0) return;
+  let chatNo = 0;
+  /**
+   * 送信が出たことを入口へ知らせ、応答の渡し口を返す。応答は受け付け(ok)・断り(refused)・読めない(unread)。
+   * 入口は unread のときだけ、画面に出たかを見て足す。
+   * @param {string} url @param {unknown} body
+   * @returns {(httpOk: boolean, json: any) => void}
+   */
+  const beginOwnChat = (url, body) => {
     const query = new URL(url, location.href).searchParams;
     let form = null;
     if (body instanceof URLSearchParams || body instanceof FormData) form = body;
     else if (typeof body === 'string') form = new URLSearchParams(body);
     const of = (/** @type {string} */ k) => String(query.get(k) || form?.get(k) || '');
-    const data = json.data || {};
-    const text = of('content') || String(data.content || '');
-    if (text) post({ t: 'ownChat', roomId: of('room_id'), text, msgId: String(data.msg_id_str || data.msg_id || '') });
+    const no = (chatNo += 1);
+    const sentText = of('content');
+    post({ t: 'ownChatSent', no, text: sentText });
+    return (httpOk, json) => {
+      const data = json?.data || {};
+      const text = sentText || String(data.content || '');
+      const code = json?.status_code;
+      let state = 'ok';
+      if (code === undefined || code === null || code === '') state = 'unread';
+      else if (!httpOk || Number(code) !== 0) state = 'refused';
+      else if (!text) state = 'unread';
+      // 数の msg_id は桁が落ちて受信の番号と合わないので、文字の番号だけ使う
+      post({ t: 'ownChat', no, state, roomId: of('room_id'), text, msgId: String(data.msg_id_str || '') });
+    };
   };
 
   const nativeFetch = window.fetch;
@@ -126,18 +142,15 @@
     window.fetch = function (/** @type {any} */ input, /** @type {any} */ init) {
       const p = nativeFetch.call(this, input, init);
       try {
-        const url = typeof input === 'string' ? input : String(input?.url || '');
+        const url = String(input instanceof Request ? input.url : input);
         if (GIFT_RE.test(url)) {
           void p
             .then((r) => r.clone().json())
             .then(takeGiftList)
             .catch(() => {});
         } else if (CHAT_RE.test(url)) {
-          const body = input instanceof Request && !init?.body ? '' : init?.body;
-          void p
-            .then((r) => r.clone().json())
-            .then((json) => takeOwnChat(url, body, json))
-            .catch(() => {});
+          const reply = beginOwnChat(url, init?.body);
+          void p.then(async (r) => reply(r.ok, await r.clone().json().catch(() => null))).catch(() => reply(false, null));
         }
       } catch {
         /* no-op */
@@ -153,12 +166,17 @@
   XMLHttpRequest.prototype.send = function (/** @type {any} */ body) {
     const url = chatUrls.get(this);
     if (url) {
-      this.addEventListener('load', () => {
+      chatUrls.delete(this);
+      const reply = beginOwnChat(url, body);
+      // loadend は中断・失敗でも必ず来る(load だけだと、使い回された XHR の次の応答で古い文を渡す)
+      this.addEventListener('loadend', () => {
+        let json = null;
         try {
-          takeOwnChat(url, body, readXhrJson(this));
+          json = readXhrJson(this);
         } catch {
           /* 読めない応答 */
         }
+        reply(this.status >= 200 && this.status < 300, json);
       }, { once: true });
     }
     return XS.apply(this, /** @type {any} */ (arguments));

@@ -150,14 +150,19 @@ const pageHtml = (socket, room, extra = '', chatRoom = room) => `<!doctype html>
     // 本物と同じく、受け付けられたらページが自分で画面に足す(ソケットには返ってこない・2026-12-23 本物のページの JS で確認)
     const q = new URLSearchParams({ aid: '1988', room_id: '${chatRoom}', content: text });
     const url = 'https://webcast.tiktok.com/webcast/room/' + (text.includes('べつの口') ? 'chat_v2' : 'chat') + '/?' + q;
-    const show = (j) => {
-      if (j.status_code !== 0) return;
+    const addRow = (who) => {
       const row = document.createElement('div');
       row.dataset.e2e = 'chat-message';
-      row.innerHTML = '<div><div data-e2e="message-owner-name">わたし</div><div></div></div>';
+      row.innerHTML = '<div><div data-e2e="message-owner-name">' + who + '</div><div></div></div>';
       row.firstChild.lastChild.textContent = text;
       document.getElementById('chat').append(row);
     };
+    const show = (j) => {
+      if (j.status_code === 0) { if (!text.includes('おくれる返事')) addRow('わたし'); }
+      // 断られた直後に、ほかの人が同じ文を書いた
+      else addRow('ほかのひと');
+    };
+    if (text.includes('おくれる返事')) addRow('わたし');
     if (window.__sent.length % 2) {
       const x = new XMLHttpRequest();
       x.open('POST', url);
@@ -252,10 +257,15 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   /** @type {Record<string, number>} 配信の情報の口を読んだ回数(名前ごと) */
   const infoCalls = {};
   await context.route(/^https:\/\/[^/]*tiktokcdn\.com\//, (route) => route.fulfill({ status: 404, body: '' }));
-  await context.route('https://webcast.tiktok.com/**', (route) => {
+  /** @type {() => void} */
+  let releaseMovedInfo = () => {};
+  /** @type {Promise<void>} */
+  const movedInfoReady = new Promise((r) => { releaseMovedInfo = r; });
+  await context.route('https://webcast.tiktok.com/**', async (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === '/webcast/gift/list/') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.tiktok.com', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(GIFT_LIST) });
     if (/^\/webcast\/room\/chat(?:_v2)?\/$/.test(u.pathname)) {
+      if (String(u.searchParams.get('content')).includes('おくれる返事')) await new Promise((r) => { setTimeout(r, 5000); });
       const refused = String(u.searchParams.get('content')).includes('ことわられる');
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(refused ? { status_code: 4003, data: { message: 'x' } } : { status_code: 0, data: {} }) });
     }
@@ -266,6 +276,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
     const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/api-live/user/room/') {
       const who = String(u.searchParams.get('uniqueId') || '');
+      if (who === MOVED) await movedInfoReady;
       infoCalls[who] = (infoCalls[who] || 0) + 1;
       const room = who === OTHER ? OTHER_ROOM : who === MOVED ? MOVED_ROOM : ROOM;
       const on = who === OTHER || who === MOVED || live;
@@ -384,11 +395,26 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   const send = (/** @type {string} */ text) => ext.evaluate((a) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: a.key, text: a.text }), { key: KEY, text });
   expect(await send('もう1回')).toMatchObject({ ok: true });
   expect(await send('ことわられる')).toMatchObject({ ok: true });
+  // 住所が変わったうえに断られた: ほかの人の同じ文が出ても自分の分にしない
+  expect(await send('べつの口でことわられる')).toMatchObject({ ok: true });
+  // 応答が画面よりおくれても1件だけ
+  expect(await send('おくれる返事')).toMatchObject({ ok: true });
+  // 取り消した送信は、同じ XHR を使い回しても入れない。URL オブジェクトの fetch も写す
+  await page.evaluate(async (room) => {
+    const base = 'https://webcast.tiktok.com/webcast';
+    const x = new XMLHttpRequest();
+    x.open('POST', `${base}/room/chat/?room_id=${room}&content=${encodeURIComponent('とりけした')}`);
+    x.send();
+    x.abort();
+    x.open('GET', `${base}/gift/list/`);
+    await new Promise((r) => { x.onloadend = r; x.send(); });
+    await fetch(new URL(`${base}/room/chat/?room_id=${room}&content=${encodeURIComponent('住所の形')}`), { method: 'POST' });
+  }, ROOM);
   // TikTok が送信の住所を変えて応答を写せなくなっても、画面に出たのを見て足す
   expect(await send('べつの口')).toMatchObject({ ok: true });
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(8000);
   const own = async () => (await readRows(sw)).filter((x) => x.includes('tt:99'));
-  await expect.poll(own, { timeout: 10_000 }).toEqual(['text:tt:99:わたし:こんにちは TikTok:0::face', 'text:tt:99:わたし:べつの口:0::face', 'text:tt:99:わたし:もう1回:0::face']);
+  await expect.poll(own, { timeout: 10_000 }).toEqual(['おくれる返事', 'こんにちは TikTok', 'べつの口', 'もう1回', '住所の形'].map((t) => `text:tt:99:わたし:${t}:0::face`));
   // 公式の欄が1.2秒おくれて作り直されても「残っています」と言わない。そのあいだに同じ文をもう一度頼んでも1回しか押さず、記録も1件
   const slow = await ext.evaluate(async (key) => {
     const again = () => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'おそい' });
@@ -435,8 +461,15 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
 
   // ページ内で配信を移った(ソケットの URL は前の配信 ROOM のまま)= 中身の部屋の番号で見分けて記録する・ログインの知らせは出さない
   await page.goto(`https://www.tiktok.com/@${MOVED}/live`);
+  // 配信の情報がまだ来ないうちに送った自分のコメントも、来たあとで1件入る
+  await page.evaluate(() => {
+    /** @type {HTMLElement} */ (document.querySelector('[data-e2e="room-chat-input-field"]')).textContent = '開いてすぐ';
+    document.getElementById('send')?.click();
+  });
+  await page.waitForTimeout(3000);
+  releaseMovedInfo();
   const readMoved = () => readRows(sw, MOVED_KEY);
-  await expect.poll(readMoved, { timeout: 40_000 }).toEqual(['text:tt:51:うつったひと:こっちの配信:0::face']);
+  await expect.poll(readMoved, { timeout: 40_000 }).toEqual(['text:tt:51:うつったひと:こっちの配信:0::face', 'text:tt:99:わたし:開いてすぐ:0::face']);
   await expect
     .poll(async () => { const d = await ttDiag(); return `${d.streamKey}|${d.stopReason}|${d.reusedSocketMsgs}|${d.otherRoomMsgs}`; }, { timeout: 30_000 })
     .toBe(`${MOVED_KEY}||1|1`);
@@ -455,5 +488,5 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await expect.poll(readMoved, { timeout: 10_000 }).toContain('text:tt:99:わたし:会場から送った:0::face');
   await expect.poll(records, { timeout: 30_000 }).toBe(before + 1);
   // 計器は2秒ごとにまとめて書く
-  await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 1, ownAdded: 1, ownNoViewer: 0 });
+  await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 2, ownAdded: 2, ownNoViewer: 0 });
 });
