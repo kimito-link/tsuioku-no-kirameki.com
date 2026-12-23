@@ -2,7 +2,8 @@
  * アプリの /live(app/live.html)の会場。応援ランキングの描画とコメントの受け取りは、先に読み込まれる
  *   live-ranking-entry.js(LP の /live/ と同じ束・公開名 TsuiokuLive)がする。
  *   アプリの中で放送の URL を貼って開いたとき(?lv=)は、PC の拡張が無くても使える会場をすぐ開き、
- *   コメントを受け取り始める。会場と、数字と順位のページ(このページ)は、どちらも右上のボタンで行き来する。
+ *   コメントを受け取り始める。このページ(数字と順位)は、会場の中の数字の箱に入れる
+ *   (分け方は拡張と同じ: 会場 = 応援者トップ・席・発言 / 数字の箱 = 数字・場の空気・公式の順位。src/lib/panelPresence.js)。
  *
  * @module live-app
  */
@@ -19,12 +20,19 @@ if (directComments) {
   const venue = createPhoneVenue();
   const sound = createPhoneSoundPlayer({ isOn: () => Boolean(directComments.voice?.isOn()) });
   mountWideLayout();
-  const toVenue = /** @type {HTMLButtonElement} */ (document.getElementById('toVenue'));
-  /** @type {HTMLElement} */ (toVenue.previousElementSibling).hidden = true;
-  /** @type {HTMLElement} */ (document.getElementById('pageTitle')).textContent = '数字と順位';
-  toVenue.hidden = false;
-  toVenue.addEventListener('click', () => { directComments.voice?.wake(); venue.open(); });
-  venue.setInfo({ closeLabel: '数字と順位', giftSound: (tier) => void sound.play(effectSoundKindForGiftTier(tier)) });
+  const page = /** @type {HTMLElement} */ (document.querySelector('.wrap'));
+  const air = page.appendChild(document.createElement('div'));
+  air.className = 'air';
+  const text = (/** @type {string} */ sel) => page.querySelector(`.is-pinned ${sel}`)?.textContent || '—';
+  venue.setInfo({
+    onClose: () => { location.href = '/phone?change=1'; },
+    giftSound: (tier) => void sound.play(effectSoundKindForGiftTier(tier)),
+    numbers: {
+      el: page,
+      air,
+      summary: () => [['コメント', text('[data-motion="comment"]')], ['同接', text('.now b')], ['', air.querySelector('.nlsb-atm__temp')?.textContent || '']]
+    }
+  });
   watchPinnedLive((live, capturedAt) => {
     const { gift, ad } = supporterRows(live);
     venue.setInfo({ title: live.title });

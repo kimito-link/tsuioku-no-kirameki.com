@@ -74,6 +74,7 @@ import { tallySupportItems, addSupportTallyRow } from '../../src/lib/platform/pl
 import { watchPlatformMetricChrome } from '../../src/lib/platform/platformMetricChrome.js';
 import { requestWatchFrameCapture } from '../../src/lib/platform/watchFrameCapture.js';
 import { createEventStandingController } from './ytEventStanding.js';
+import { stampStoryLaneInfluence } from '../../src/extension/popup/influenceLane.js';
 import { SUB_BOARD_KEY_PREFIX, subBoardToNicoadApiValue, subBoardLaneWording, subBoardCelebrationWording } from '../../src/lib/platform/platformSubBoard.js';
 // v0.1.2250: ニコ生以外の画面では、数字の ID からニコの顔 URL を組まない(Twitch・Kick の数字 ID を 404 の白丸にしない)
 setNicoUidAvatarGuessEnabled(false);
@@ -2166,6 +2167,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       lastNotified.set(lv, sig);
       /** @type {Record<string, { newValue: any }>} */
       const synth = { [`${COMMENTS_PREFIX}${lv}`]: { newValue: arr }, [`${TAIL_PREFIX}${lv}`]: { newValue: tailForContext(arr) } };
+      // 別ウィンドウの会場の記録件数も同時に知らせる。読まれたときに答えるだけでは、横の欄より15秒以上遅れた(2026-12-22 実測)
+      if (IS_VENUE_CONTEXT && !YT_SHIM_IN_PAGE) synth[panelSummaryStorageKey(lv)] = { newValue: buildPanelLiveSummary({ liveId: lv, recordedCount: arr.length }) };
       try {
         const gifts = /** @type {Record<string, any>} */ (buildYtGiftBags(arr, lv, { startedAt: ytTrustedStartedAt(summary, videoIdForPseudoLv(lv)) }));
         if (gifts && gifts.count > 0) {
@@ -3202,6 +3205,14 @@ function ensureTopFanRest() {
     }
     a.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;color:inherit;';
     li.appendChild(a);
+    const mark = { entry: { handle: name } };
+    stampStoryLaneInfluence([mark], '');
+    if (mark.influenceLabel) {
+      const tag = document.createElement('span');
+      tag.className = `nl-tl-influence${mark.influenceGold ? ' is-gold' : ''}`;
+      tag.textContent = mark.influenceLabel;
+      li.appendChild(tag);
+    }
     const xp = document.createElement('span');
     xp.textContent = `${Number(r.contribution || 0).toLocaleString('ja-JP')} XP`;
     xp.style.cssText = 'color:#64748b;flex:none;';

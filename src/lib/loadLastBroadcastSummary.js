@@ -19,6 +19,10 @@
  * - 2026-12-15: 推定同時接続だけは同じ配信の全 sample のピーク（最新 sample は帰り際の 12 人などで、
  *   マーケの同接グラフの山頂 85 人と食い違っていた）。決め方は concurrentTimelineSeries.js に任せる
  *   → summarizeLastBroadcastSession / loadLastBroadcastSession。
+ * - 2026-12-22: 来場者数・公式コメント数も同じ配信の全 sample の一番大きい値（累計は減らない）。
+ *   最新 sample は終了後に WS が止まり、ページを開いたときの来場（埋め込みの watchCount）に戻ったり null になったりして、
+ *   HTML レポート・メディアキット・マーケ（resolveBroadcastVisitorCount / resolveOfficialCommentCount.js）と食い違っていた
+ *   → lastBroadcastSessionCounts。
  */
 
 import {
@@ -26,15 +30,17 @@ import {
   BROADCAST_SUMMARY_STORE,
   listBroadcastSessionSummaryForLive
 } from './broadcastSessionSummaryDb.js';
+import { BROADCAST_CH_SESSION_GAP_MS, latestBroadcastSessionRows } from './broadcastSessionRows.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { isLiveEndedFlag, liveEndedStorageKey } from './liveEndedFlag.js';
+import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 
 /**
- * ch…（チャンネル放送）の行は同じ ch… に毎週別の番組が積まれる。最新の行から遡って
- * これより間が空いたら前の番組の行とみなす（パネルを閉じていた間の隙間より十分長く、
- * 毎週の番組の間隔より十分短い）。lv… は 1 番組 1 ID なので切らない。
+ * ch…（チャンネル放送）の行で、これより間が空いたら前の番組の行とみなす。
+ * 値と切り方の正本は broadcastSessionRows.js（HTML レポート・マーケ・メディアキットと同じ）。
  */
-export const LAST_BROADCAST_CH_SESSION_GAP_MS = 6 * 60 * 60 * 1000;
+export const LAST_BROADCAST_CH_SESSION_GAP_MS = BROADCAST_CH_SESSION_GAP_MS;
 
 /** デフォルトの「前回の配信」許容鮮度（30 日） */
 export const DEFAULT_LAST_BROADCAST_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -228,11 +234,11 @@ export function formatLastBroadcastIndicator(capturedAt, nowMs, endAt) {
   return `前回（${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 〜）`;
 }
 
-/** @typedef {{ peakConcurrent: number|null, startAt: number|null, endAt: number|null }} LastBroadcastSession */
+/** @typedef {{ peakConcurrent: number|null, startAt: number|null, endAt: number|null, visitors: number|null, officialCommentCount: number|null }} LastBroadcastSession */
 /** @returns {undefined} */
 const noBag = () => undefined;
 /** @type {LastBroadcastSession} */
-const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt: null });
+const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt: null, visitors: null, officialCommentCount: null });
 
 /**
  * 「前回の配信」カード用に、同じ配信の全 sample から
@@ -242,25 +248,21 @@ const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt
  *   各行 officialViewerCount 優先、無ければ peakConcurrentEstimate）の最大値。
  * - 終了の印（nls_live_ended_<id>）の endedAt が最初の記録以降なら、それより後の行は数えない
  *   （終了後の行は視聴者が抜けた後の数字・推定が取れない行）。最初の記録より前の印は前の番組の印なので使わない。
- * - ch… は LAST_BROADCAST_CH_SESSION_GAP_MS より間が空いたところで切り、最新の配信の行だけを使う。
+ * - ch… は前の番組の行を切り、最新の配信の行だけを使う（切り方は broadcastSessionRows.js。HTML レポート・マーケ・メディアキットと同じ）。
+ * - 来場者数・公式コメント数は累計で減らないので、その配信の行で見えた一番大きい値
+ *   （HTML レポート・メディアキット・マーケと同じ resolveBroadcastVisitorCount / resolveBroadcastOfficialCommentCount）。
+ *   終了後の行も読む（累計なので一番大きい値は変わらない・レポートも全部の行を読む）。
  *
  * @param {ReadonlyArray<Partial<Row>>|null|undefined} rows 順不同
  * @param {{ liveId?: string, endedFlag?: unknown }} [opts]
  * @returns {LastBroadcastSession}
  */
 export function summarizeLastBroadcastSession(rows, opts = {}) {
-  /** @type {Array<{ at: number, r: Partial<Row> }>} */
-  const list = (Array.isArray(rows) ? rows : [])
-    .filter((r) => r && typeof r.capturedAt === 'number' && Number.isFinite(r.capturedAt) && r.capturedAt > 0)
-    .map((r) => ({ at: /** @type {number} */ (r.capturedAt), r }))
-    .sort((a, b) => a.at - b.at);
-  if (!list.length) return { ...EMPTY_SESSION };
-  let from = 0;
-  if (String(opts.liveId || '').trim().toLowerCase().startsWith('ch')) {
-    from = list.length - 1;
-    while (from > 0 && list[from].at - list[from - 1].at <= LAST_BROADCAST_CH_SESSION_GAP_MS) from -= 1;
-  }
-  const session = list.slice(from);
+  const numeric = (Array.isArray(rows) ? rows : []).filter(
+    (r) => r && typeof r.capturedAt === 'number' && Number.isFinite(r.capturedAt) && r.capturedAt > 0
+  );
+  const session = latestBroadcastSessionRows(numeric, opts.liveId).map((r) => ({ at: /** @type {number} */ (r.capturedAt), r }));
+  if (!session.length) return { ...EMPTY_SESSION };
   const startAt = session[0].at;
   const lastAt = session[session.length - 1].at;
   const flag = /** @type {{ endedAt: number }} */ (opts.endedFlag);
@@ -269,7 +271,24 @@ export function summarizeLastBroadcastSession(rows, opts = {}) {
   return {
     peakConcurrent: series.points.length ? series.maxValue : null,
     startAt,
-    endAt: endedAt == null ? lastAt : Math.min(endedAt, lastAt)
+    endAt: endedAt == null ? lastAt : Math.min(endedAt, lastAt),
+    visitors: resolveBroadcastVisitorCount({ recordedCounts: session.map((x) => x.r.viewerCountFromDom) }),
+    officialCommentCount: resolveBroadcastOfficialCommentCount({ recordedCounts: session.map((x) => x.r.officialCommentCount) })
+  };
+}
+
+/**
+ * 「前回の配信」カードの来場者数・公式コメント数を、最新 1 行（buildLastBroadcastReviewView）と
+ * 同じ配信の全 sample（summarizeLastBroadcastSession）の一番大きい値にする（純粋）。
+ * IDB の全 sample が読めなかったとき（空の session）は最新 1 行の値のまま。
+ * @param {{ viewerCount: number|null, officialCommentCount: number|null }} view
+ * @param {Partial<LastBroadcastSession>|null|undefined} session
+ * @returns {{ viewerCount: number|null, officialCommentCount: number|null }}
+ */
+export function lastBroadcastSessionCounts(view, session) {
+  return {
+    viewerCount: resolveBroadcastVisitorCount({ recordedCounts: [view?.viewerCount, session?.visitors] }),
+    officialCommentCount: resolveBroadcastOfficialCommentCount({ recordedCounts: [view?.officialCommentCount, session?.officialCommentCount] })
   };
 }
 

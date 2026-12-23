@@ -618,13 +618,19 @@ function paintSupportTimelineMirror(snap) {
  *     - 貢献者 rooms → renderTopSupportRankStripInto を #northStarLaneBody-giftHistory へ(strip 描画)。
  *     - 投げ明細 ledgerRows → buildGiftThrowLedgerTableSectionHtml を #northStarLaneThrows-giftHistory へ(HTML は③内で組む=R-1 遵守)。
  *   ★専用署名ガード(_lastGiftHistorySig)=既存 sig と共用しない(diff-skip 機構は新設・既存不変)。
- *   ★rows/ledger 空なら該当 host を触らない(popup の空状態を上書きしない=死に画面回避)。 */
+ *   ★rows も ledger も無ければ欄ごと畳む(popup の初めの状態と同じ)。 */
 let _lastGiftHistorySig = ' init';
 function paintGiftHistoryMirror(snap) {
   const body = document.getElementById('northStarLaneBody-giftHistory');
   if (!body) return;
+  const lane = /** @type {HTMLElement|null} */ (body.closest('.nl-north-star-lane'));
+  const throws = document.getElementById('northStarLaneThrows-giftHistory');
   const m = restoreGiftHistoryMirror(snap);
-  if (!m) return; // データ無し=popup の空状態のまま(死に画面にしない)
+  // popup はこの欄を畳んだ状態で始める。データがあるときだけ開き、無い配信へ替わったら前の配信の投げ一覧ごと畳む。
+  if (lane) lane.hidden = !m;
+  if (throws) throws.hidden = !m?.ledgerRows.length;
+  body.dataset.laneState = m ? 'ok' : 'no_event';
+  if (!m) return;
   const sig = `${String(m.liveId || '')}|${Number(m.capturedAt) || 0}|${m.rooms.length}|${m.ledgerRows.length}`;
   if (sig === _lastGiftHistorySig) return;
   _lastGiftHistorySig = sig;
@@ -643,18 +649,15 @@ function paintGiftHistoryMirror(snap) {
       });
     }
     // (b) 投げ明細テーブルを ③内で組む(サーバー往復はデータのみ=R-1)。空なら host を触らない。
-    if (m.ledgerRows.length) {
-      const throws = document.getElementById('northStarLaneThrows-giftHistory');
-      if (throws) {
-        throws.innerHTML = buildGiftThrowLedgerTableSectionHtml(m.ledgerRows, {
-          totalCount: m.ledgerTotalCount,
-          shownCount: m.ledgerRows.length,
-          payloadSource: m.payloadSource
-        });
-        // 読めないアイコンは公式の既定アイコンへ(インラインの onerror は使わない=CSP)。
-        for (const img of throws.querySelectorAll('img[data-on-error-fallback="blank"]')) {
-          img.addEventListener('error', () => { img.src = NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS; }, { once: true });
-        }
+    if (throws && m.ledgerRows.length) {
+      throws.innerHTML = buildGiftThrowLedgerTableSectionHtml(m.ledgerRows, {
+        totalCount: m.ledgerTotalCount,
+        shownCount: m.ledgerRows.length,
+        payloadSource: m.payloadSource
+      });
+      // 読めないアイコンは公式の既定アイコンへ(インラインの onerror は使わない=CSP)。
+      for (const img of throws.querySelectorAll('img[data-on-error-fallback="blank"]')) {
+        img.addEventListener('error', () => { img.src = NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS; }, { once: true });
       }
     }
   } catch {
@@ -896,7 +899,7 @@ async function bootWithSnapshot(token) {
     try { if (_voice) mountPhoneVoiceUi(_voice); } catch { /* 付けられなくても閲覧は続ける */ }
     // v0.1.1741: スマホで働かない拡張専用のボタンを隠し、応援者アイコンはプロフィールを開く。
     try { mountPhoneFit(); } catch { /* 付けられなくても閲覧は続ける */ }
-    try { mountWideLayout(); } catch { /* 付けられなくても閲覧は続ける */ }
+    try { mountWideLayout(_venue); } catch { /* 付けられなくても閲覧は続ける */ }
     try {
       if (_native.isNative()) {
         const block = {

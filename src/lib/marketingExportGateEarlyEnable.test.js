@@ -42,6 +42,15 @@ describe('録画のページでマーケのボタンが点滅しない', () => {
     }
   });
 
+  it('Kick の録画でコメントが0件のあいだ、横の欄の liveId が切り替わっても押せるに戻さない(#1079)', () => {
+    const doc = panelDoc();
+    const identity = { service: 'kick', key: 'someone/abc123', card: null };
+    const btn = /** @type {HTMLButtonElement} */ (doc.getElementById('exportMarketingQuickBtn'));
+    applyMarketingExportGate(doc, { liveId: 'kkvod:other/zzz', displayCount: 229, storageCount: 229, commentReadState: 'storage_ok', pageIdentity: identity });
+    expect(btn.disabled).toBe(true);
+    expect(shouldEarlyEnableMarketingButton(btn, 'kkvod:someone/abc123', identity)).toBe(false);
+  });
+
   it('横の欄が別の liveId に変わったら、早期有効化でまた押せる(読み込み中に消さない)', () => {
     const doc = panelDoc();
     const btn = /** @type {HTMLButtonElement} */ (doc.getElementById('exportMarketingQuickBtn'));

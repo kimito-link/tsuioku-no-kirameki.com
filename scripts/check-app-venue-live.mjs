@@ -9,6 +9,8 @@
  *   arrivals = コメントの入った区切りが届いた秒と、その中のコメントが付いた時刻(どちらも開いてからの秒)。
  *     bubbleSec(吹き出しが出た秒)と並べると、空きが「コメントが無かった」のか「出し損ねた」のか分かる。
  *
+ *   numbers = 数字の箱に出ている値(スマホは「数字を見る」を押してから写す)。strip = 下の1行。
+ *
  * 使い方: npm run build のあと  node scripts/check-app-venue-live.mjs [lv…] [秒=45] [写真の置き場=.artifacts/app-venue]
  *   lv を省くと、放送中でコメントの一番多い配信を使う。
  */
@@ -22,7 +24,7 @@ import { splitLengthDelimitedMessagesWithTail } from '../src/lib/lengthDelimited
 const ORIGIN = 'https://app.tsuioku-no-kirameki.com';
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const SIZES = [['phone', 390, 844], ['tablet', 1194, 834]];
+const SIZES = [['phone', 390, 844], ['tablet', 1194, 834], ['tablet-tall', 834, 1194], ['phone-side', 844, 390]];
 
 const args = process.argv.slice(2);
 const seconds = Number(args[1]) || 45;
@@ -128,11 +130,22 @@ async function openVenue(browser, lv, [name, width, height]) {
     brokenFaces: [...document.querySelectorAll('#lvWebVenue img')].filter((i) => i.complete && !i.naturalWidth).length,
     ...globalThis.bubbles
   }));
+  const strip = page.locator('.v-strip');
+  const stripText = await strip.isVisible() ? await strip.innerText() : '';
+  if (stripText) await strip.click();
+  const numbers = page.locator('.v-numbers');
+  const numberTexts = (await numbers.locator('.now, .stats > span:not(.stats-actions)').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
+  const mood = await numbers.locator('.nlsb-atm__temp').textContent();
+  const ranked = await numbers.locator('.is-pinned .cols li').count();
+  if (stripText) {
+    await page.screenshot({ path: join(outDir, `${name}-numbers.png`) });
+    await numbers.getByRole('button', { name: '閉じる' }).click();
+  }
   await page.locator('.v-seat').first().click();
   await page.screenshot({ path: join(outDir, `${name}-person.png`) });
   const words = await page.locator('#lvWebVenue dialog li').count();
   await page.close();
-  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, words, errors, steps, arrivals };
+  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, strip: stripText, numbers: numberTexts, mood, ranked, words, errors, steps, arrivals };
 }
 
 const lv = /^lv\d+$/.test(args[0] || '') ? args[0] : await busiestLive();
@@ -141,4 +154,4 @@ const browser = await chromium.launch();
 const results = await Promise.all(SIZES.map((size) => openVenue(browser, lv, size)));
 await browser.close();
 console.log(JSON.stringify({ lv, seconds, results }, null, 2));
-if (!results.every((r) => r.seats && r.feed && r.shown && r.topMoved && r.words && !r.errors.length)) process.exitCode = 1;
+if (!results.every((r) => r.seats && r.feed && r.shown && r.topMoved && r.words && r.numbers.length === 5 && r.mood && !r.errors.length)) process.exitCode = 1;

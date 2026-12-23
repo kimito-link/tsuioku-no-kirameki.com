@@ -154,6 +154,14 @@ export const NDGR_BACKFILL_NEAR_START_MIN_HITS = 2;
 export const NDGR_BACKFILL_NO_PROGRESS_RETRY_MAX = 240;
 
 /**
+ * 番組の開始(vpos の基準)より何秒前まで探したら「もう古い区画は無い」とするか。
+ * 入口は約50秒ごとの区切りなので、時刻のずれを見て数区切りぶん余計に探してから終える(#1706)。
+ */
+export const NDGR_BACKFILL_BEFORE_START_MARGIN_SEC = 300;
+/** 番組の開始より前まで探し終えたとき、一番小さい番号がこれ以下なら先頭まで読めたとみなす。 */
+export const NDGR_BACKFILL_FIRST_NO_SLACK = 5;
+
+/**
  * v0.1.695: 空区画/入口なしリトライの間に挟む小休止（ms）。従来は最大240回を無休で連発し、
  * 若い配信(序盤が全部空区画)でSW/コンテンツのイベントループとNDGRをリクエスト嵐で圧迫していた
  * (実機: SWがメッセージ応答不能)。橋渡しの回数・順序は不変・ペースだけ毎秒数件に落とす。
@@ -377,6 +385,16 @@ function defaultIsPersistableChat(chat) {
 }
 
 /**
+ * その番組の1番のコメントが入っているか。番号は番組ごとに1から付くので、これより古いコメントは無い。
+ * 最初のコメントが開始から何分も後の番組では、下の chainLooksLikeStreamStart では先頭と分からない(#1706)。
+ * @param {import('./ndgrDecode.js').NdgrChat[]} chats
+ * @returns {boolean}
+ */
+function hasFirstComment(chats) {
+  return chats.some((c) => defaultIsPersistableChat(c) && Number(c.no) === 1);
+}
+
+/**
  * v0.1.434: この区画(chats)が「配信の開始区画」らしいかを判定する純関数。
  *
  *   真の開始区画には冒頭の低 vpos コメントが【複数】ある（配信開始直後に挨拶等で vpos≈0 が
@@ -454,6 +472,8 @@ export function chainLooksLikeStreamStart(chats, opts) {
  * @param {number} [opts.fetchGapMs] fetch 間の待機 ms。
  * @param {number} [opts.emptyReseedPauseMs] v0.1.761: 空区画/入口なしリトライ間の小休止 ms。
  *   前面タブは速度最優先で短く(BACKFILL_FOREGROUND_EMPTY_RESEED_PAUSE_MS)、裏は既定 150。
+ * @param {number} [opts.coldRetryMax] コメントが1件も取れないまま空区画を何回まで許すか。既定 NDGR_BACKFILL_COLD_RETRY_MAX。
+ *   ほかに試す view があるときは短くする(ndgrViewBasePick.js の emptyRetryMaxForViewBase)。
  * @param {number|null} [opts.programStartSec] vpos の基準の unixtime（秒）。呼び出し側は
  *   vposBase.js の基準（program.vposBaseTime → 無ければ配信開始）を渡す。区画終端での
  *   再シード時刻を「基準 + 最古コメント vpos」で精密に算出するのに使う。不明なら
@@ -498,6 +518,10 @@ export async function* crawlNdgrBackward(opts) {
     typeof opts?.emptyReseedPauseMs === 'number' && opts.emptyReseedPauseMs >= 0
       ? opts.emptyReseedPauseMs
       : NDGR_BACKFILL_EMPTY_RESEED_PAUSE_MS;
+  const coldRetryMax =
+    typeof opts?.coldRetryMax === 'number' && opts.coldRetryMax >= 0
+      ? opts.coldRetryMax
+      : NDGR_BACKFILL_COLD_RETRY_MAX;
   const signal = opts?.signal;
 
   let segmentsFetched = 0;
@@ -806,6 +830,18 @@ export async function* crawlNdgrBackward(opts) {
   }
   if (!initialBackwardUri) return done('backward_exhausted', { crawl: _crawlDiag, seek: _seekDiag.slice(0, 30), cands: seedCandidates.slice(0, 10) });
 
+  /** @type {number|null} この巡回で読んだ一番小さいコメント番号。 */
+  let oldestNo = null;
+  /**
+   * 番組の開始より前まで探し、番号も先頭のあたりまで届いているか(1番が消されている番組のため・#1706)。
+   * 番号が届いていなければ途中が抜けているかもしれないので、今までどおり探し続ける。
+   */
+  const readToStart = () =>
+    oldestNo != null &&
+    oldestNo <= NDGR_BACKFILL_FIRST_NO_SLACK &&
+    programStartSec != null &&
+    seedAtSec < programStartSec - NDGR_BACKFILL_BEFORE_START_MARGIN_SEC;
+
   // === 外側ループ: 「?at={時刻} で backward 連鎖を辿る」を、配信開始に届くまで時刻を
   //   遡らせて繰り返す。1 本の backward 連鎖は時刻区画ごとに next=N で終端する（実機で
   //   約60%で打ち切られた真因）。終端しても配信開始でなければ、これまでの最古 vpos から
@@ -857,12 +893,13 @@ export async function* crawlNdgrBackward(opts) {
           reachedStartPath: 'side'
         });
       }
+      if (readToStart()) return done('reached_start');
       noProgressStreak += 1;
       // v0.1.697: 1行も取れていない crawl は少数(COLD_RETRY_MAX)で早期に見切り、外側の
       //   transient リトライ(新鮮な seed)に任せる。前進歴ありは従来 240(疎区間橋渡し)。
       const noEntryBudget = everMadeProgress
         ? NDGR_BACKFILL_NO_PROGRESS_RETRY_MAX
-        : NDGR_BACKFILL_COLD_RETRY_MAX;
+        : coldRetryMax;
       if (noProgressStreak > noEntryBudget) {
         // v0.1.691: 一度も chat を取れていない＝入口問題として正直に報告（診断付き）。
         return done(
@@ -970,6 +1007,8 @@ export async function* crawlNdgrBackward(opts) {
         rowsSeen += chats.length;
         chainChats.push(...chats); // v0.1.434: 区画の chat を集約（開始区画らしさの判定に使う）
         const minNo = minNoOf(chats);
+        const persistedMinNo = minNoOf(chats.filter(defaultIsPersistableChat));
+        if (persistedMinNo != null && (oldestNo == null || persistedMinNo < oldestNo)) oldestNo = persistedMinNo;
         const minVpos = minVposOf(chats);
         if (minVpos != null && (chainMinVpos == null || minVpos < chainMinVpos)) {
           chainMinVpos = minVpos;
@@ -1027,7 +1066,8 @@ export async function* crawlNdgrBackward(opts) {
     //   中盤の区画に 1 件紛れても発火しない（47%/51% で『ぜんぶ届いた』誤表示の真因）。真の開始
     //   区画は冒頭の低 vpos が複数→通る。空区画（chainChats 空）は当然この判定を通らない。
     if (chainMinVpos != null &&
-        chainLooksLikeStreamStart(chainChats, { nearStartCs: NDGR_BACKFILL_NEAR_START_VPOS_CS })) {
+        (hasFirstComment(chainChats) ||
+          chainLooksLikeStreamStart(chainChats, { nearStartCs: NDGR_BACKFILL_NEAR_START_VPOS_CS }))) {
       // v0.1.443: 主経路発火時の判定根拠を診断情報として残す（実機で誤判定の真因確定用）。
       return done('reached_start', { reachedStartChats: chainChats.slice(), reachedStartPath: 'main' });
     }
@@ -1039,11 +1079,12 @@ export async function* crawlNdgrBackward(opts) {
       // v0.1.691: 旧「reseed===0 かつ空区画なら即 backward_exhausted」特例はここから撤去（上の
       //   v0.1.455 コメント参照）。初回の空区画もリトライ経路に合流させる。
       // 進めなかった／空区画だった。即終了せず、起点をさらに前へ戻してリトライする。
+      if (readToStart()) return done('reached_start');
       noProgressStreak += 1;
       // v0.1.697: 前進歴なしは少数(COLD_RETRY_MAX)で早期見切り(上の同型ガード参照)。
       const emptyBudget = everMadeProgress
         ? NDGR_BACKFILL_NO_PROGRESS_RETRY_MAX
-        : NDGR_BACKFILL_COLD_RETRY_MAX;
+        : coldRetryMax;
       if (noProgressStreak > emptyBudget) {
         // 何度戻しても古い区画に入れない＝諦める(配信開始とは限らないので reached_start とは
         // 言わない)。v0.1.691: 前進歴なしは backward_exhausted を診断付きで正直に報告。
@@ -1055,6 +1096,17 @@ export async function* crawlNdgrBackward(opts) {
       // v0.1.431: 起点を「直前の種より 1 バケット分ずつ」前へ戻す（旧 1200s×streak は配信開始を
       //   飛び越え programStart 張り付き→毎回同じ場所→偽 no_progress だった）。
       seedAtSec = nextSeedAtSec(seedAtSec - NDGR_BACKFILL_RESEED_BUCKET_STEP_SEC);
+      // 入口なしのときと同じく、探している間も知らせる。知らせが無いと、読み終えた行が保存されずに残り、
+      //   150秒の見張りが固まったと見て止めてしまう(#1706)。
+      yield {
+        chats: [],
+        segmentsFetched,
+        rowsSeen,
+        bytesFetched,
+        minCommentNo: null,
+        minVposReached: globalMinVpos,
+        bridging: true
+      };
       // v0.1.695: 空リトライ間に小休止（嵐防止・上の同型コメント参照）。
       await sleep(emptyReseedPauseMs);
       continue; // 同じ reseed 予算内で次の起点を試す

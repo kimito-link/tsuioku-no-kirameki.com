@@ -67,6 +67,19 @@ describe('ytVoiceLruResolve(最近の人だけ覚える)', () => {
     expect(v).toMatchObject({ styleId: 999, pitchOffset: 0.03, speedOffset: 0.05, added: false });
   });
 
+  it('過去分(remember: false)は声だけ決め、いま話している人を押し出さない', () => {
+    const st = createYtVoiceAssignLru({ 'yt:UCold': { styleId: 999, pitchOffset: 0, speedOffset: 0 } }, { cap: 2 });
+    ytVoiceLruResolve(st, 'UCnow', STYLES, 1000);
+    ytVoiceLruTakeWrites(st);
+    for (let i = 0; i < 100; i++) {
+      const v = ytVoiceLruResolve(st, `P${i}`, STYLES, 2000 + i, { remember: false });
+      expect(v.styleId).toBe(ytHashVoice(`yt:P${i}`, STYLES).styleId);
+    }
+    expect(ytVoiceLruResolve(st, 'UCold', STYLES, 3000, { remember: false }).styleId).toBe(999);
+    expect([...st.map.keys()]).toEqual(['yt:UCold', 'yt:UCnow']);
+    expect(ytVoiceLruHasWrites(st)).toBe(false);
+  });
+
   it('同じ人のコメントが続いても、6時間に1回しか書き出さない', () => {
     const st = createYtVoiceAssignLru({});
     const t0 = 1_800_000_000_000;
@@ -193,6 +206,7 @@ describe('配線(YouTube 版の記録係)', () => {
   const store = readFileSync(new URL('./ytSplitPersistStore.js', import.meta.url), 'utf8');
   it('コメントの声は上限つきの控えで決める', () => {
     expect(bg).toContain('ytVoiceLruResolve(voiceLru, rawItem');
+    expect(bg).toContain('remember: rawItem.skipVoice !== true');
     expect(bg).toContain('createYtVoiceAssignLru(');
     expect(bg).not.toMatch(/resolveYtVoiceForChannel\(rawItem/);
   });

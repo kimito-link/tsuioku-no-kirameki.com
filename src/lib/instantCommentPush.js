@@ -85,25 +85,56 @@ export function sanitizeInstantPushRows(raw) {
   return sanitizeIncomingArray(raw, isValidChatRow);
 }
 
+/** 0 以上の数だけ通す(無い・空・数でないものは undefined)。 @param {unknown} x @returns {number|undefined} */
+function nonNegativeNumber(x) {
+  if (x == null || x === '') return undefined;
+  const n = Number(x);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
+/**
+ * 記録の行から、横の欄へ直送する行を作る(送る項目の正本)。
+ *   過去ログの行も同じ道で届くので、書いた時刻の手がかり(vpos・capturedAt)も送る。
+ *   2026-12-23 実測: 番号・本文・人だけを送っていたため、何時間も前の行が「いま書いた」になり、
+ *   直近60秒に書いた人が2〜3人の配信で「+N件」札が約200人に付いた。
+ * @param {{ commentNo?: unknown, text?: unknown, userId?: unknown, vpos?: unknown, capturedAt?: unknown }|null|undefined} row
+ * @returns {{ commentNo: string, text: string, userId: string|null, vpos?: number, capturedAt?: number }}
+ */
+export function toInstantPushWireRow(row) {
+  const vpos = nonNegativeNumber(row?.vpos);
+  const capturedAt = nonNegativeNumber(row?.capturedAt);
+  return {
+    commentNo: String(row?.commentNo || ''),
+    text: String(row?.text || ''),
+    userId: row?.userId != null ? String(row.userId) : null,
+    ...(vpos != null ? { vpos } : {}),
+    ...(capturedAt ? { capturedAt } : {})
+  };
+}
+
 /**
  * プッシュ行1件を PopupCommentEntry 相当の「先出しエントリ」に整形する純関数。
  *   liveId を明示的に持たせ、popup 側の laneFeedEntries フィルタ(liveId 一致)を通過できるようにする。
- * @param {{ commentNo?: unknown, text?: unknown, userId?: unknown }} row
+ *   時刻は行が持つ書いた時刻を使い、無ければ(または送った時刻より後なら)送った時刻。
+ * @param {{ commentNo?: unknown, text?: unknown, userId?: unknown, vpos?: unknown, capturedAt?: unknown }} row
  * @param {string} liveId
- * @param {number} capturedAt
- * @returns {{ id: string, liveId: string, commentNo: string, text: string, userId: string|null, capturedAt: number, instantPush: true }}
+ * @param {number} sentAt 送った時刻
+ * @returns {{ id: string, liveId: string, commentNo: string, text: string, userId: string|null, capturedAt: number, vpos?: number, instantPush: true }}
  */
-export function toInstantPushDisplayEntry(row, liveId, capturedAt) {
+export function toInstantPushDisplayEntry(row, liveId, sentAt) {
   const commentNo = String(row?.commentNo || '').trim();
   const lid = String(liveId || '').trim().toLowerCase();
   const uid = row?.userId != null ? String(row.userId).trim() || null : null;
+  const sent = Number.isFinite(sentAt) ? sentAt : Date.now();
+  const vpos = nonNegativeNumber(row?.vpos);
   return {
-    id: commentNo ? `instant-push:${lid}:${commentNo}` : `instant-push:${lid}:${capturedAt}:${Math.random().toString(36).slice(2, 8)}`,
+    id: commentNo ? `instant-push:${lid}:${commentNo}` : `instant-push:${lid}:${sentAt}:${Math.random().toString(36).slice(2, 8)}`,
     liveId: lid,
     commentNo,
     text: String(row?.text || ''),
     userId: uid,
-    capturedAt: Number.isFinite(capturedAt) ? capturedAt : Date.now(),
+    capturedAt: Math.min(nonNegativeNumber(row?.capturedAt) || sent, sent),
+    ...(vpos != null ? { vpos } : {}),
     instantPush: true
   };
 }
