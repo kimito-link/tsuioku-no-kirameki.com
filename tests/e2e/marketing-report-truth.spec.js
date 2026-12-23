@@ -8,7 +8,7 @@ import { test, expect } from './fixtures.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 import { OPERATOR_SECTION_ORDER } from '../../src/lib/marketingOperatorReport.js';
 import { giftAmountText, marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
-import { KEY_MARKETING_EXPORT_MASK_LABELS, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { KEY_COMMENTER_FOLLOW_CACHE, KEY_COMMENTER_FOLLOWING_LIST_CACHE, KEY_MARKETING_EXPORT_MASK_LABELS, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { maskLabelForShare } from '../../src/lib/privacyDisplay.js';
 import { KEY_SUPPORTER_FIRST_SEEN_AT } from '../../src/lib/supporterAccess.js';
 import { broadcastProgramLabel, compactBroadcastLabel } from '../../src/lib/broadcastSessionRows.js';
@@ -296,6 +296,34 @@ test('共有用に伏せる: 横断応援者ランキングの名前も伏せ字
   expect(names.length, '前の週にコメントした人').toBeGreaterThan(0);
   for (const name of names) expect(name.trim()).toBe(maskLabelForShare('応援1'));
   expect(await cross.innerText()).not.toMatch(/応援\d/);
+});
+
+// 「共有・掲載用に伏せる」を ON にすると、埋め込み JSON に「フォロー情報の控え」(人の ID ごとの表・
+//   その人がフォローしている人の ID)を入れない(旧: このPCに控えた人の ID がそのまま JSON に残っていた)。
+test('共有用に伏せる: 埋め込み JSON にフォロー情報の控えの ID を残さない', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  const now = Date.now();
+  const OTHER = '93000099'; // このPCの控えには居るが、この配信には居ない人
+  const FOLLOWEE = '94000077'; // 視聴者がフォローしている人
+  const follow = Object.fromEntries(COUNTS.map((_, i) => [`9100${i + 1}`, { followerCount: 4321, followeeCount: 12, fetchedAt: now }]));
+  follow[OTHER] = { followerCount: 7, fetchedAt: now };
+  const following = Object.fromEntries(COUNTS.map((_, i) => [`9100${i + 1}`, { userIds: [FOLLOWEE], totalCount: 1, fetchedAt: now, status: 'ok', truncated: false, pageCount: 1 }]));
+  await helper.evaluate((bag) => chrome.storage.local.set(bag), {
+    [KEY_COMMENTER_FOLLOW_CACHE]: follow, [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: following, [KEY_MARKETING_EXPORT_MASK_LABELS]: true,
+  });
+  const report = await exportReport(context, base, target, testInfo);
+  const data = JSON.parse(await report.locator('#nl-marketing-export-v1').textContent() || '{}');
+  // 控えは読まれている(数の集計とフォロワー数は入る)
+  expect(data.maskShareLabels).toBe(true);
+  expect(data.report.followingListCoverage?.ok, 'フォロー一覧を控えた人の数').toBe(COUNTS.length);
+  expect(data.report.topUsers[0].followerCount).toBe(4321);
+  // 人の ID の表は入れない
+  expect(data.report.commenterFollowPriorEntries).toBeUndefined();
+  expect(data.report.commenterFollowingListCache).toBeUndefined();
+  for (const u of data.report.topUsers) expect(u.userId).not.toMatch(/^9100\d$/);
+  const html = await report.content();
+  for (const id of [OTHER, FOLLOWEE]) expect(html, id).not.toContain(id);
 });
 
 test.describe('動画・録画のレポート', () => {
