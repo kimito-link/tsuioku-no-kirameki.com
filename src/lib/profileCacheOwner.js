@@ -152,10 +152,7 @@ export function profileRowsChanged(local, stored) {
 
 /**
  * 画面側の送り口。送っている間に増えた分は次の1回にまとめ、送れなかった分は次に足すときに一緒に送る。
- * @param {{
- *   sendMessage: (msg: any) => Promise<unknown> | unknown, now?: () => number, retryDelaysMs?: readonly number[], timeoutMs?: number,
- *   enqueue?: (job: () => Promise<boolean>) => Promise<boolean>
- * }} deps enqueue は、同じ控えを自分でも書く画面(視聴ページの記録)が、その書き込みと同じ列に並べるための口
+ * @param {{ sendMessage: (msg: any) => Promise<unknown> | unknown, now?: () => number, retryDelaysMs?: readonly number[], timeoutMs?: number }} deps
  */
 export function createProfileCacheClient(deps) {
   const now = deps.now || (() => Date.now());
@@ -213,7 +210,7 @@ export function createProfileCacheClient(deps) {
       }
       if (!added) return Promise.resolve(true);
       if (!scheduled) {
-        scheduled = tail.then(() => (deps.enqueue ? deps.enqueue(flush) : flush())).catch(() => false);
+        scheduled = tail.then(flush);
         tail = scheduled;
       }
       return scheduled;
