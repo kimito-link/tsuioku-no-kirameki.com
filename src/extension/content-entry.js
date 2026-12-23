@@ -11946,6 +11946,10 @@ async function flushBatchViaTail(batch) {
       } catch (err) {
         if (err !== STORAGE_OP_TIMED_OUT) throw err;
       }
+    } else if (liveId === lid) {
+      // 書けなかった(容量切れなど)。新着はまだどこにも無いので、少し後にもう一度出す(#1529: 失敗が続く間に60〜90件ずつ抜けた)。
+      persistRowLiveIdTags.tag(bulkFresh, lid);
+      if (bulkFresh.length) retainPersistRowsUntilWritten(bulkFresh);
     }
     return;
   }
