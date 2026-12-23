@@ -374,9 +374,11 @@ function pumpIcons() {
       } catch (e) {
         diag.apiFail += 1;
         // 取れなかった人は、しばらくしてからもう一度聞く(iconBySlug に入れない)
-        iconFailedAt.set(slug, Date.now());
+        const limited = String(/** @type {any} */ (e)?.message || '') === 'kick_429';
+        // 429 は回数の限りに当たっただけで、その人の顔が無いのではない。次に話したらまた聞く
+        if (!limited) iconFailedAt.set(slug, Date.now());
         if (iconFailedAt.size > 5000) iconFailedAt.clear();
-        if (String(/** @type {any} */ (e)?.message || '') === 'kick_429') {
+        if (limited) {
           diag.icon429 += 1;
           // 待っている人は捨てずに、休み明けに聞く(記録は顔なしで先に出し、あとで顔を足す)
           if (askedAt > icon429At) {

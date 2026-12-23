@@ -27,6 +27,11 @@ describe('buildYtGiftBags', () => {
     ], 'lv1', { now: 5000 });
     expect(g.subApp?.history.map((h) => h.itemName)).toEqual(['サブスク', 'メンバー加入', 'メンバー歴', 'メンバー加入']);
   });
+  it('さかのぼって届いた古いギフトの顔で、新しい顔を消さない', () => {
+    const row = (/** @type {string} */ id, /** @type {number} */ at) => ({ id, userId: '8000000021', nickname: 'k', ytKind: 'superchat', ytPlatform: 'kick', ytAmount: 1, ytCurrency: 'KICKS', capturedAt: at, avatarUrl: `https://files.kick.com/images/user/${id}.webp` });
+    const g = buildYtGiftBags([row('new', 2000), row('old', 1000)], 'lv1');
+    expect(g.giftUsers[0].avatarUrl).toContain('/new.webp');
+  });
   it('有料の応援が無ければ空', () => {
     const g = buildYtGiftBags([{ id: 'x', userId: '1', ytKind: 'text' }], 'lv1');
     expect(g.count).toBe(0);

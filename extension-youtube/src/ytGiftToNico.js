@@ -237,8 +237,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
     };
     u.throwCount += 1;
     u.totalPoints += point;
+    // 行は届いた順。さかのぼって読んだ古いギフトの顔で、新しい顔を消さない
+    if (e.avatarUrl && (!u.avatarUrl || at >= u.capturedAt)) u.avatarUrl = String(e.avatarUrl);
     if (at > u.capturedAt) u.capturedAt = at;
-    if (e.avatarUrl) u.avatarUrl = String(e.avatarUrl);
     if (nickname) u.nickname = nickname;
     byUser.set(uid, u);
   }

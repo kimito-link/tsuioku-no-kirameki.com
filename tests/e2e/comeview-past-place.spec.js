@@ -80,4 +80,17 @@ test('コメビュ: 過去のギフトも書かれた時刻の場所に入り、
   expect(got.slice(-40).every((n) => n.startsWith('live')), 'いま来たコメントは下にまとまったまま').toBe(true);
   expect(got.indexOf('bits0x'), '過去のギフトは時刻の順').toBeLessThan(got.indexOf('past100'));
   expect(Math.abs((await topOf()) - before), '読んでいた行の位置(px)').toBeLessThan(4);
+
+  // 非表示を変えると、手元の控えからその場で描き直す。届いた順の控えだと、過去分が一番下に並ぶ
+  const lasts = await list.evaluate(async (el) => {
+    /** @type {string[]} */
+    const seen = [];
+    const mo = new MutationObserver(() => seen.push([...el.querySelectorAll('[data-cv-key]')].at(-1)?.textContent || ''));
+    mo.observe(el, { childList: true });
+    await chrome.storage.local.set({ nls_comeview_ng_v1: [{ key: 'tw:@nobody', name: 'nobody', addedAt: Date.now() }] });
+    await new Promise((r) => setTimeout(r, 3000));
+    mo.disconnect();
+    return seen;
+  });
+  expect(lasts.filter((t) => !t.includes('live')), '描き直した直後も一番下はいまのコメント').toEqual([]);
 });

@@ -112,6 +112,7 @@ import {
   isComeviewNearBottom,
   splitPastComeviewItems,
   placePastComeviewItems,
+  keepLatestByTime,
   buildComeviewTimeline,
   comeviewVoiceBodyOf
 } from '../lib/comeviewInstantRender.js';
@@ -1778,10 +1779,7 @@ function rerenderVisibleFromCache() {
 
 /** @param {any[]} items */
 function rememberUnfilteredTimeline(items, replace) {
-  const next = replace ? items.slice() : _unfilteredTimeline.concat(items);
-  _unfilteredTimeline = next.length > UNFILTERED_TIMELINE_MAX
-    ? next.slice(next.length - UNFILTERED_TIMELINE_MAX)
-    : next;
+  _unfilteredTimeline = keepLatestByTime(replace ? items : _unfilteredTimeline.concat(items), UNFILTERED_TIMELINE_MAX);
 }
 
 function addNg(row) {
