@@ -547,6 +547,22 @@ function countGiftItems(history, knownCounts) {
   return [...items.values()].sort((a, b) => b.count - a.count);
 }
 
+/** 種類別の投げ数の数え方の印。印の無い保存(0.1.2567 まで)は、取り直すたびに行の数を足していたので回数を信用しない。 */
+export const GIFT_ITEM_COUNT_RULE = 2;
+
+/**
+ * 保存されたギフト履歴を読む入口。古い数え方の回数は、保存されている行から数え直す。
+ * @template {any} T
+ * @param {T} payload
+ * @returns {T}
+ */
+export function withTrustedGiftItemCounts(payload) {
+  const p = /** @type {any} */ (payload);
+  if (!p || typeof p !== 'object' || p.itemCountRule === GIFT_ITEM_COUNT_RULE) return payload;
+  if (!Array.isArray(p.history) || p.history.length === 0) return payload;
+  return { ...p, totalCounts: countGiftItems(p.history, []), itemCountRule: GIFT_ITEM_COUNT_RULE };
+}
+
 /**
  * @param {any} prev
  * @param {any} next
@@ -554,12 +570,13 @@ function countGiftItems(history, knownCounts) {
  */
 function mergeGiftSubAppHistoryPayloadCore(prev, next) {
   const n = next && typeof next === 'object' ? next : null;
-  const p = prev && typeof prev === 'object' ? prev : null;
+  const p = prev && typeof prev === 'object' ? withTrustedGiftItemCounts(prev) : null;
   if (!n || !Array.isArray(n.history) || n.history.length === 0) {
     if (!p || !Array.isArray(p.history) || p.history.length === 0) return null;
     return {
       history: [...p.history],
       totalCounts: Array.isArray(p.totalCounts) ? [...p.totalCounts] : [],
+      itemCountRule: GIFT_ITEM_COUNT_RULE,
       capturedAt: Number(p.capturedAt) || Date.now(),
       source: String(p.source || 'dom-scrape'),
       liveId: String(p.liveId || '')
@@ -569,6 +586,7 @@ function mergeGiftSubAppHistoryPayloadCore(prev, next) {
     return {
       history: [...n.history],
       totalCounts: Array.isArray(n.totalCounts) ? [...n.totalCounts] : [],
+      itemCountRule: GIFT_ITEM_COUNT_RULE,
       capturedAt: Number(n.capturedAt) || Date.now(),
       source: String(n.source || 'koken-api'),
       liveId: String(n.liveId || '')
@@ -599,11 +617,8 @@ function mergeGiftSubAppHistoryPayloadCore(prev, next) {
       parseGiftStreamTimeSortKey(String(ra.time || ''));
   });
 
-  // 全件取れた公式の履歴があれば、前の保存の回数は使わない(0.1.2564 までは取り直すたびに行の数を足し、30回が 10,320回になっていた)。
-  const official = [n, p].find((o) => Number.isFinite(Number(o.officialTotalPoint ?? NaN)));
-  const historyIsComplete = official ? nonNegativeInt(official.officialRemaining) === 0 : false;
   const totalCounts = countGiftItems(history, [
-    ...(!historyIsComplete && Array.isArray(p.totalCounts) ? p.totalCounts : []),
+    ...(Array.isArray(p.totalCounts) ? p.totalCounts : []),
     ...(Array.isArray(n.totalCounts) ? n.totalCounts : [])
   ]);
 
@@ -616,6 +631,7 @@ function mergeGiftSubAppHistoryPayloadCore(prev, next) {
   return {
     history,
     totalCounts,
+    itemCountRule: GIFT_ITEM_COUNT_RULE,
     capturedAt: Math.max(Number(p.capturedAt) || 0, Number(n.capturedAt) || 0) || Date.now(),
     source,
     liveId: String(n.liveId || p.liveId || '')
