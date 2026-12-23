@@ -202,10 +202,15 @@ const openRooms = new Set();
 const seenRooms = new Set();
 /** @type {{ roomId: string, buf: ArrayBuffer }[]} 配信の情報より先に来た受信(roomId はソケットの URL の部屋) */
 let early = [];
+/** @type {{ roomId: string, text: string, msgId: string, at: number }[]} 読み取りが始まる前に受け付けられた自分のコメント */
+let earlyOwn = [];
+/** @type {{ no: number, text: string, state: string }[]} ページが出した送信と応答(state は '' = まだ・ok・refused・unread) */
+let ownSends = [];
+const EARLY_OWN_MS = 60_000;
 
 // ---- 1配信ぶんの読み取り ----
 /**
- * @typedef {{ uniqueId: string, roomId: string, key: string, startedAt: number, onFrame: (buf: ArrayBuffer, socketRoomId: string) => void, addOwn: (text: string, msgId?: string) => boolean, stop: () => void }} Reader
+ * @typedef {{ uniqueId: string, roomId: string, key: string, startedAt: number, onFrame: (buf: ArrayBuffer, socketRoomId: string) => void, addOwn: (text: string, msgId?: string, at?: number) => boolean, stop: () => void }} Reader
  */
 let current = /** @type {null | Reader} */ (null);
 /** @type {null | { count: number, rounded: boolean, source: string, noun?: string, raw?: string }} */
@@ -269,8 +274,11 @@ function startReader(uniqueId, roomId, key) {
     const now = Date.now();
     if (m.type === 'WebcastChatMessage') {
       const r = parseTtChat(m.payload, { msgId: m.msgId, uniqueId, nowMs: now });
-      if (r && ownEcho.isEcho(r.channelId, r.text, now)) diag.ownEchoed += 1;
-      else if (r) add(r);
+      if (r && seen.has(r.id)) return;
+      if (r && ownEcho.isEcho(r.channelId, r.text, now)) {
+        seen.add(r.id);
+        diag.ownEchoed += 1;
+      } else if (r) add(r);
       else {
         diag.dropped += 1;
         const why = `chat:${ttChatDropReason(m.payload, m.msgId)}`;
@@ -352,16 +360,16 @@ function startReader(uniqueId, roomId, key) {
 
   /**
    * 送信が受け付けられた自分のコメントを記録に足す。TikTok は送った本人の接続へは返さない(ページが自分で画面に足している)。
-   * @param {string} text @param {string} [msgId]
+   * @param {string} text @param {string} [msgId] @param {number} [at] 受け付けられた時刻
    */
-  const addOwn = (text, msgId) => {
+  const addOwn = (text, msgId, at = Date.now()) => {
     if (stopped) return false;
     const now = Date.now();
     const viewer = parseTtViewer(document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__')?.textContent || '');
-    const r = viewer && ttOwnChatRow(viewer, { text, msgId, uniqueId, nowMs: now });
+    const r = viewer && ttOwnChatRow(viewer, { text, msgId, uniqueId, nowMs: at });
     let added = false;
     if (!viewer) diag.ownNoViewer += 1;
-    else if (r && !seen.has(r.id) && ownEcho.shouldAdd(r.channelId, r.text, now)) {
+    else if (r && ownEcho.shouldAdd(r.channelId, r.text, now) && !seen.has(r.id)) {
       diag.ownAdded += 1;
       add(r);
       added = true;
@@ -482,10 +490,18 @@ window.addEventListener('message', (ev) => {
       diag.giftList = giftInfo.size;
       saveDiagSoon();
     }
+  } else if (d.t === 'ownChatSent') {
+    ownSends = [...ownSends.slice(-19), { no: Number(d.no), text: String(d.text || ''), state: '' }];
   } else if (d.t === 'ownChat') {
-    if (!current || (roomId && roomId !== current.roomId)) return;
-    diag.ownAccepted += 1;
-    current.addOwn(String(d.text || ''), String(d.msgId || ''));
+    const sending = ownSends.find((x) => x.no === Number(d.no));
+    if (sending) sending.state = String(d.state);
+    if (d.state !== 'ok') return;
+    const own = { roomId, text: String(d.text || ''), msgId: String(d.msgId || ''), at: Date.now() };
+    // 部屋の番号が無い応答は、今のページの配信を読んでいるときだけ受け取る(移動の途中で前の配信に入れない)
+    if (current && (roomId ? roomId === current.roomId : parseTtUniqueIdFromUrl(location.href) === current.uniqueId)) {
+      diag.ownAccepted += 1;
+      current.addOwn(own.text, own.msgId);
+    } else if (roomId) earlyOwn = [...earlyOwn.slice(-19), own];
   } else if (d.t === 'frame' && d.buf instanceof ArrayBuffer) {
     // ★ページはソケットを配信をまたいで使い回す(URL の room_id は最初の配信のまま・2026-11-12 PC)。
     //   URL の部屋では振り分けず、今の配信の読み取りに渡して中身の部屋の番号で見分ける
@@ -568,6 +584,13 @@ async function check() {
       const list = early;
       early = [];
       for (const e of list) current.onFrame(e.buf, e.roomId);
+      const owns = earlyOwn;
+      earlyOwn = [];
+      for (const o of owns) {
+        if (o.roomId !== info.roomId || Date.now() - o.at > EARLY_OWN_MS) continue;
+        diag.ownAccepted += 1;
+        current.addOwn(o.text, o.msgId, o.at);
+      }
     }
     // 部屋情報 API の視聴者数は実際より小さいことがある(2026-12-05 PC 実測: API 15・ページの初期データ 161・画面 約140)。
     //   ソケットの数が来るまでは、同じ配信のページ初期データ(SIGI_STATE)と比べて大きい方を出す
@@ -620,19 +643,28 @@ function noteSendFail(reason) {
   }
 }
 
-/** ページのコメント欄に、その文の行がいくつ出ているか @param {string} text */
-function chatRowsOf(text) {
-  const norm = (/** @type {string} */ s) => s.replace(/\s+/g, ' ').trim();
-  return [...document.querySelectorAll('[data-e2e="chat-message"] div')].filter((el) => !el.childElementCount && norm(el.textContent || '') === text).length;
+const norm = (/** @type {string | null | undefined} */ s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+/** ページのコメント欄に、自分のその文の行がいくつ出ているか(ほかの人の同じ文は数えない) @param {string} text */
+function ownRowsOf(text) {
+  const me = parseTtViewer(document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__')?.textContent || '')?.nickname;
+  if (!me) return 0;
+  return [...document.querySelectorAll('[data-e2e="chat-message"]')].filter((row) => {
+    const name = row.querySelector('[data-e2e="message-owner-name"]');
+    return norm(name?.textContent) === me && [...row.querySelectorAll('div')].some((el) => !el.childElementCount && !name?.contains(el) && norm(el.textContent) === text);
+  }).length;
 }
 
 /**
- * 送信の応答が読めなかったときの控え。ページのコメント欄に出たのを確かめてから足す(断られた送信は足さない)。
- * @param {Reader} reader @param {string} text @param {number} acceptedBefore @param {number} rowsBefore
+ * 送信の応答を写せなかったときの控え。ページのコメント欄に自分の行が増えたのを確かめてから足す。
+ * 応答を待っている間は足さない(おくれて届いた応答と二重になる)。
+ * @param {Reader} reader @param {string} text @param {number} lastNo 押す前の最後の送信の番号 @param {number} rowsBefore
  */
-async function addOwnFromPage(reader, text, acceptedBefore, rowsBefore) {
+async function addOwnFromPage(reader, text, lastNo, rowsBefore) {
   await sleep(3000);
-  if (reader !== current || diag.ownAccepted > acceptedBefore || chatRowsOf(text) <= rowsBefore) return;
+  const mine = ownSends.find((x) => x.no > lastNo && (!x.text || norm(x.text) === text));
+  for (let i = 0; mine && !mine.state && i < 30; i += 1) await sleep(1000);
+  if ((mine && mine.state !== 'unread') || reader !== current || ownRowsOf(text) <= rowsBefore) return;
   if (reader.addOwn(text)) diag.ownFromPage += 1;
 }
 
@@ -661,8 +693,8 @@ try {
       }
       await sleep(150);
       const reader = current;
-      const acceptedBefore = diag.ownAccepted;
-      const rowsBefore = chatRowsOf(text);
+      const lastNo = ownSends.at(-1)?.no || 0;
+      const rowsBefore = ownRowsOf(text);
       const btn = /** @type {HTMLElement | null} */ (document.querySelector(SEND_SEL));
       if (btn) btn.click();
       else {
@@ -679,7 +711,7 @@ try {
       if (!sent.ok) noteSendFail(sent.reason);
       else if (reader) {
         diag.ownSent += 1;
-        void addOwnFromPage(reader, text, acceptedBefore, rowsBefore);
+        void addOwnFromPage(reader, text, lastNo, rowsBefore);
       }
       return { ok: sent.ok, reason: sent.reason };
       });

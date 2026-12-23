@@ -19,6 +19,8 @@ export function venueOverlayHostNeedsReattach(root, doc) {
   if (!root || !doc || !doc.documentElement) return false;
   const parent = root.parentElement;
   if (!parent) return true;
+  // 全画面の間は、全画面の要素の中に居ないと見えない(venueBar.js の relocateRootForFullscreen が入れる)
+  if (doc.fullscreenElement?.contains(root)) return false;
   return parent !== doc.documentElement && parent !== doc.body;
 }
 

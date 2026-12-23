@@ -1008,6 +1008,43 @@ test.describe('inline panel viewport size matrix', () => {
   }
 });
 
+// ニコ生は広告の動画が文書の先頭に入る。窓の大きさが変わったときも、配信の動画の横から動かないこと。
+test('広告の動画が先頭にあっても横付きパネルは広告の枠へ移らない', async ({ context }) => {
+  await setInlinePanelModes(context, { widthMode: 'video', placement: 'beside' });
+  await setViewportWideStorage(context, { policy: 'always', onceDone: false });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(MOCK_WATCH, { waitUntil: 'load', timeout: 60_000 });
+  await page.evaluate(injectTwoColumnPlayerRowLargeBesideGap);
+  await page.evaluate(() => {
+    const ad = document.createElement('div');
+    ad.id = 'mock-ad';
+    ad.style.cssText = 'display:flex;width:900px;';
+    const video = document.createElement('video');
+    video.style.cssText = 'display:block;width:300px;height:169px;flex-shrink:0;';
+    ad.append(video);
+    document.body.prepend(ad);
+  });
+  await expect
+    .poll(() => hostPlacementMetrics(page), { timeout: 25_000 })
+    .toMatchObject({ display: 'block', parentId: 'mock-player-row', prevElementTag: 'VIDEO' });
+
+  const visited = await page.evaluate(async (hostId) => {
+    const parents = new Set();
+    const note = () => parents.add(document.getElementById(hostId)?.parentElement?.id || '');
+    const seen = new MutationObserver(note);
+    seen.observe(document.body, { childList: true, subtree: true });
+    for (let i = 0; i < 6; i++) {
+      window.dispatchEvent(new Event('resize'));
+      await new Promise((done) => setTimeout(done, 400));
+      note();
+    }
+    seen.disconnect();
+    return [...parents];
+  }, INLINE_HOST_ID);
+  expect(visited).toEqual(['mock-player-row']);
+});
+
 /*
  * ⭐ 初回表示ゲート（v0.1.303）回帰ガード。
  * niconico の視聴行(flex)が「後から」出来上がる状況を模す: 行を遅延注入し、その間
