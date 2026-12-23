@@ -168,3 +168,55 @@ describe('HTML レポート「きらめきの賞」: 過去の配信は同じ配
     expect(awardBlock(html, 'hajimari')).not.toContain('よそのひと');
   });
 });
+
+describe('HTML レポート「きらめきの賞」: 匿名(184)の ID は過去の配信と突き合わせない', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    installChromeStub();
+  });
+
+  // 保存行そのままの形: 184 は userId が a:… か a: の無い hashed ID で、raw の数値 ID が無い。番組ごとに ID が変わる。
+  const ANON_PAST = 'a:Qx7pPast184';
+  const ANON_NOW = 'a:Zk3mNow184';
+  const HASHED_SAME = 'sIEHqCaHKR_Pe1v1ZU61TnVABv8';
+
+  it('184 の人は「はじまり」にも「かよい」にも入らない。名前のある人は今までどおり', async () => {
+    await seedSummaryDb((n) => ({ broadcasterUserId: n === 1 ? A_UID : B_UID }));
+    const deps = makeDeps();
+    deps.readAllCommentsForLive = vi.fn(async (/** @type {string} */ id) => {
+      if (id !== 'lv1') return [];
+      return [
+        { userId: '2001', nickname: 'じょうれんさん', text: '前回も', capturedAt: T0 },
+        { userId: ANON_PAST, nickname: '', is184: true, text: '前回の匿名', capturedAt: T0 + 1000 },
+        { userId: HASHED_SAME, nickname: '', text: '前回の匿名2', capturedAt: T0 + 2000 }
+      ];
+    });
+    const at = T0 + 50 * 3_600_000;
+    const comments = [
+      { userId: '2001', nickname: 'じょうれんさん', text: 'こんばんは', capturedAt: at, commentNo: 1 },
+      { userId: '3001', nickname: 'はじめてさん', text: 'はじめまして', capturedAt: at + 1000, commentNo: 2 },
+      // 今回の 184 の人は前回と別の ID。同じ人かは分からない。
+      { userId: ANON_NOW, nickname: '', is184: true, text: '匿名です', capturedAt: at + 2000, commentNo: 3 },
+      { userId: ANON_NOW, nickname: '', is184: true, text: '匿名です2', capturedAt: at + 3000, commentNo: 4 },
+      // 前回と同じ文字列の hashed ID でも、184 の ID は配信をまたぐ鍵にしない。
+      { userId: HASHED_SAME, nickname: '', text: '匿名3', capturedAt: at + 4000, commentNo: 5 }
+    ];
+    const html = await buildHtmlReportDocument(
+      comments, snapshotOf({ broadcasterUserId: A_UID }), '', 'lv14',
+      'https://live.nicovideo.jp/watch/lv14', null, deps
+    );
+    const kayoi = awardBlock(html, 'kayoi');
+    const hajimari = awardBlock(html, 'hajimari');
+    expect(kayoi).toContain('じょうれんさん');
+    expect(hajimari).toContain('はじめてさん');
+    // 賞の人数は名前を出さない人も数える。184 の2人が入ると、どちらも「2人」になっていた。
+    /** @param {string} block */
+    const text = (block) => block.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(text(kayoi)).toMatch(/かよいのきらめき 1人/);
+    expect(text(hajimari)).toMatch(/はじまりのきらめき 1人/);
+    for (const [name, block] of [['kayoi', kayoi], ['hajimari', hajimari]]) {
+      expect(block, name).not.toContain(ANON_NOW);
+      expect(block, name).not.toContain(HASHED_SAME.slice(0, 6));
+    }
+  });
+});
