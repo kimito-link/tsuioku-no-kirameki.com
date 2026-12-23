@@ -8,6 +8,7 @@ import { buildYtGiftBags, ytAmountToPoints } from '../../../extension-youtube/sr
 import { ytReplayItemToRecord } from './ytReplayChatJson.js';
 import { estimateYoutubeSpendFromComments, jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
 import { aggregateGiftSubAppHistoryBySender } from '../kokenGiftHistoryApi.js';
+import { buildZeroPtSenderLabels } from './ytZeroPtGiftLabel.js';
 import { aggregateMarketingReport } from '../marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../marketingChartsHtml.js';
 
@@ -89,6 +90,11 @@ describe('円に直せない通貨のスーパーチャット(ytGiftToNico)', ()
     const agg = aggregateGiftSubAppHistoryBySender(g.subApp);
     expect(agg?.rooms[0]).toMatchObject({ nickname: '@yen_fan', count: 10000 });
     expect(agg?.pointsSumAll).toBe(10000);
+    // 円に直せない通貨だけの人も、0 pt のまま後ろに並ぶ(送り主から消えない)
+    expect(agg?.rooms.map((r) => [r.nickname, r.count])).toEqual([['@yen_fan', 10000], ['@vnd_fan', 0]]);
+    const vndOnly = buildYtGiftBags([rows[1]], 'lv900000000001', { now: T + 600_000 });
+    expect(aggregateGiftSubAppHistoryBySender(vndOnly.subApp)?.rooms.map((r) => r.nickname)).toEqual(['@vnd_fan']);
+    expect(buildZeroPtSenderLabels(g.subApp?.history ?? []).get('@vnd_fan')?.label).toBe('スーパーチャット ₫50,000');
   });
 
   it('マーケ分析「応援者とギフト」: ギフト合計は 10,000円 で、#1 は ¥10,000 の人', () => {

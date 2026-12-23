@@ -211,6 +211,8 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       publishedAt: pubSec,
       contribution: point,
       capturedAt: at,
+      // 円に直せない通貨(₫ など)は pt が 0 になる。金額の分かる応援なので、送り主の並びから外さない
+      ...(point === 0 && Number(e.ytAmount) > 0 ? { unconvertedAmount: true } : {}),
     });
 
     // 投げ一覧の行と同じ名前(金額つき)でまとめる。ニコ生版はこの名前で pt を足すので、まとめだけの 0pt の行が出ないように。

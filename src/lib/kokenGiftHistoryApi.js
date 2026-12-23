@@ -706,7 +706,7 @@ export function aggregateGiftSubAppHistoryBySender(payload, opts = {}) {
   for (const raw of history) {
     const r = /** @type {Record<string, unknown>} */ (raw || {});
     const points = nonNegativeInt(r.points);
-    if (!points && !keepZero) continue;
+    if (!points && !keepZero && r.unconvertedAmount !== true) continue;
     const uid = String(r.userId || '').trim();
     const hasUid = NUMERIC_UID_RE.test(uid);
     const nickname = String(r.senderName || '').trim() || (hasUid ? uid : '名無し');
