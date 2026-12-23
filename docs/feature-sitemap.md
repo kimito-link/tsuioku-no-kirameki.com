@@ -420,7 +420,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 423</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 424</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -842,6 +842,7 @@
 - `tests/e2e/layoutAudit.js` — 画面の崩れを窓の大きさごとに見つける計器(2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」
 - `tests/e2e/paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
 - `tests/e2e/venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
+- `tests/helpers/failInlineImg.js` — HTML に書いた onerror を、ブラウザと同じく文字列から関数にして動かす(happy-dom は実行しない)。
 - `tests/helpers/laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
 - `tests/helpers/laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
 - `tools/render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
@@ -1488,7 +1489,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 527</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 528</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1727,6 +1728,7 @@
 - `src/lib/extDocBusyCensusBoot.js` — 【層】L2 配線層(副作用あり・各拡張文書から1行 import で起動する)
 - `src/lib/externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
 - `src/lib/faceImg.js` — 顔の img に何を出すかを1か所で決める(PICK UP の顔・応援の段の顔)。
+- `src/lib/faceOnError.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/flickerMeterBoot.js` — 【層】L2 配線層(副作用あり・サイドパネルの popup から import するだけで起動する)
 - `src/lib/forbiddenWordingScan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
@@ -2024,12 +2026,11 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (5版)
+### 💾 記録件数 (4版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2575` 2026-12-23 — 横の欄の一覧にも今の記録と正しい件数が出るように
-- `v0.1.2573` 2026-12-23 — コメビュにも今の記録と正しい件数が出るように
 
 ### 📥 コメント取得 (1版)
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
@@ -2039,7 +2040,8 @@
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 - `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 
-### 🏟 会場・席 (9版)
+### 🏟 会場・席 (10版)
+- `v0.1.2593` 2026-12-24 — 顔の画像が読めない人も、ゆっくり顔で出ます
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
