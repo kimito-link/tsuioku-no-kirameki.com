@@ -12,18 +12,18 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 
 /**
  * @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how]
- * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[] }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある
+ * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)
  */
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
   await page.route('**/api/live-ranking*', (route) => route.fulfill({
-    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送 長い題名でも場の空気のゲージと閉じるボタンに重ならないことを確かめるための、とても長い番組の名前', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: true, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: live.ads || [] } }] }
+    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送 長い題名でも場の空気のゲージと閉じるボタンに重ならないことを確かめるための、とても長い番組の名前', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: !live.ended, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: live.ads || [] } }] }
   }));
   await page.routeWebSocket('wss://a.example/**', (ws) => {
     ws.onMessage(() => {});
     ws.send(JSON.stringify({ type: 'messageServer', data: { viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/a' } }));
   });
-  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false }) => {
+  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false }) => {
     const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
     const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
     const vi = (f, v) => [...ev(f << 3), ...ev(v)];
@@ -39,8 +39,11 @@ async function openApp(page, how = 'paste', live = {}) {
     let no = 0;
     window.Capacitor = {
       isNativePlatform: () => true,
-      isPluginAvailable: (n) => n === 'CapacitorHttp',
-      Plugins: { CapacitorHttp: { get: async ({ url }) => {
+      isPluginAvailable: (n) => n === 'CapacitorHttp' || (voice && n === 'TextToSpeech'),
+      Plugins: { TextToSpeech: {
+        getSupportedVoices: async () => ({ voices: [] }), stop: async () => {},
+        speak: ({ text }) => { window.spoken ??= text; return new Promise((r) => setTimeout(r, 3000)); }
+      }, CapacitorHttp: { get: async ({ url }) => {
         if (url.includes('/watch/')) return { status: 200, data: `<script id="embedded-data" data-props="${props}"></script>` };
         const now = Date.now();
         if (url.includes('/segment/')) {
@@ -219,6 +222,24 @@ test('URL を貼らなくても、放送中の番組を選ぶと会場が開く(
   await openApp(page, 'pick');
   await expect(page.locator('#lvWebVenue .v-status')).toContainText('受け取り中');
   await page.goto(`${origin}/live`);
+  // アプリの中では、入れられない拡張と、このサイトに無い順位のページへ誘わない。
+  await expect(page.locator('.ext-link, .to-total')).toHaveCount(0);
   await page.getByRole('link', { name: '会場を開く' }).click();
   await expect(page.locator('#lvWebVenue .v-status')).toContainText('受け取り中');
+});
+
+test('読み上げの1件目から、読んでいるコメントが PICK UP に出る', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, 'paste', { voice: true });
+  const spoken = await (await page.waitForFunction(() => window.spoken)).jsonValue();
+  await expect(page.locator('#lvWebVenue .p-text')).toHaveText(spoken, { timeout: 2000 });
+});
+
+test('終わった番組でもコメント数が出て、放送中の一覧へ行ける', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, 'paste', { ended: true });
+  await expect(page.locator('#lvWebVenue .v-strip')).toContainText('コメント1,234');
+  await page.getByRole('button', { name: '数字を見る' }).click();
+  await page.getByRole('link', { name: 'いま放送中のランキングを見る' }).click();
+  await expect(page).toHaveURL(`${origin}/live`);
 });

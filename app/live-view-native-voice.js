@@ -217,7 +217,8 @@ export function createNativeSpeechVoice(a = {}) {
     try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)); } catch { /* 覚えられなくても、開いている間は効く */ }
   }
   /** @param {string} userId */
-  const tryVoice = (userId) => {
+  const tryVoice = async (userId) => {
+    if (!voices.length) await loadVoices();
     try { void say('こんな声で読みます', toneFor(userId)).catch(() => {}); } catch { /* 鳴らせなくても選べる */ }
   };
 
@@ -270,10 +271,11 @@ export function createNativeSpeechVoice(a = {}) {
     },
     tryVoice,
     /** その人の声を次の声に変えて、聞かせる。 @param {string} userId */
-    changeVoice(userId) {
+    async changeVoice(userId) {
+      if (!voices.length) await loadVoices();
       const now = userId in people ? Math.max(0, people[userId]) : defaultStyleOf(userId, voices);
       choose(userId, (now + 1) % nativeVoiceStyleCount(voices));
-      tryVoice(userId);
+      void tryVoice(userId);
     },
     /** @param {string} userId */
     isMuted: (userId) => people[userId] === MUTED,

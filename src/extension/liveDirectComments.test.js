@@ -10,7 +10,7 @@ import {
   runDirectComments,
   mountDirectComments,
   giftItem,
-  directGiftLister,
+  createDirectGiftIntake, directGiftLister,
   directGiftKey,
   commentItem,
   freshDirectRows,
@@ -251,16 +251,27 @@ describe('#1334 directGiftLister(live-ranking の「💬 コメントを流す�
     expect(texts(list2)).toEqual(['🎁 匿名 さんが ギフト(500pt)']);
   });
 
+  it('★開く前の分と今の分にまたがった2件も1回。ID の無い別人の同額ギフトは、まとめない', () => {
+    const take = createDirectGiftIntake();
+    expect(take([itemless(T, 'A')]).add).toHaveLength(1);
+    const added = [];
+    directGiftLister(document.createElement('ol'), (rows) => added.push(...rows), take)([full(T + 152, 'B')]);
+    expect(added).toEqual([]);
+    const nameless = (name, itemName, id) => ({ name, itemName, point: 100, atMs: T, messageId: id });
+    expect(createDirectGiftIntake()([nameless('春', '', 'C'), nameless('夏', '花束', 'D')]).add).toHaveLength(2);
+  });
+
   it('目印はメッセージ番号(無ければ時刻・送り主・アイテム・pt)', () => {
     expect(directGiftKey(full(T, 'B'))).toBe('m:B');
     expect(directGiftKey({ name: 'x', itemName: 'y', point: 1, atMs: 5 })).toBe('5|x|y|1');
   });
 
   it('★配線: 欄のギフトは directGiftLister を通り、それは共有の決まり(giftItemlessCollapse)を使う', () => {
-    expect(src).toContain("import { collapseItemlessGiftTwins, emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
+    expect(src).toContain("import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
     expect(src).toContain('const onGifts = directGiftLister(listEl, ');
     expect(src).toMatch(/runDirectComments\(\{[^}]*onGifts/);
-    expect(src).toMatch(/export function directGiftLister[\s\S]*takeDirectGiftRows\(/);
+    expect(src).toMatch(/export function createDirectGiftIntake[\s\S]*takeDirectGiftRows\(/);
+    expect(src).toContain('takeGifts(past.gifts)');
     const lib = readFileSync('src/lib/giftItemlessCollapse.js', 'utf8');
     expect(lib).toMatch(/import \{[^}]*\bisItemlessGiftTwin\b[^}]*\} from '\.\/giftEventStore\.js'/);
     // live-ranking のページはこの欄を出す(拡張なしの形のギフトはここだけ)。

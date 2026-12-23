@@ -132,6 +132,12 @@ describe('ギフトの順位(公式の1分ごとの値に、その間に届い�
     st.onOfficial([official('', '名無し', 950), official('2', 'B', 300)], 2000);
     expect(view(st)).toEqual([[1, '名無し', 950], [2, 'B', 300]]);
   });
+  it('★名前だけの人のギフトも、公式の順位を取った時刻より前なら、後から届いても足さない', () => {
+    const st = createPhoneVenueGiftStandings();
+    st.onOfficial([official('', '春', 500)], 1000);
+    st.onGifts([gift('', '春', 500, 900)]);
+    expect(view(st)).toEqual([[1, '春', 500]]);
+  });
   it('公式の順位より先に届いたギフトも、二重に数えない', () => {
     const st = createPhoneVenueGiftStandings();
     st.onGifts([gift('1', 'A', 200, 900)]);

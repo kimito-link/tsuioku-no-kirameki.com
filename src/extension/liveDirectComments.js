@@ -25,7 +25,7 @@ import { extractEmbeddedData } from '../lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData } from '../lib/embeddedDataExtract.js';
 import { followNdgrLive } from '../lib/ndgrLiveFollow.js';
 import { createRowPacer } from './rowPacer.js';
-import { collapseItemlessGiftTwins, emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
+import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
@@ -313,20 +313,32 @@ export function giftItem(row) {
 }
 
 /**
+ * 届いたギフトを1回の投げ=1件にそろえる入口。開く前の分と今の分で同じものを使う(2件がまたがっても二重に数えない)。
+ * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => ReturnType<typeof takeDirectGiftRows>}
+ */
+export function createDirectGiftIntake() {
+  const seen = new Set();
+  let twins = emptyDirectGiftState();
+  return (all) => {
+    const r = takeDirectGiftRows(twins, freshDirectRows(all, seen, directGiftKey), directGiftKey);
+    twins = r.state;
+    return r;
+  };
+}
+
+/**
  * ギフトを並べる受け口を作る(「💬 コメントを流す」の欄の中)。
  * #1334: NDGR は1回の投げを2件(アイテム無し→50〜220ms 後にアイテム付き)で送る。拡張の保存と同じ決まり
  *   (giftItemlessCollapse → giftEventStore.isItemlessGiftTwin)で1行にする。2件が別の segment に分かれて
  *   アイテム無しの行を先に出していたら、片割れが来たときにその行を置き換える(行は増えない)。
  * @param {HTMLElement} listEl
  * @param {(added: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void} [onAdded] 新しく並べたギフト(2件が1行になった後)
- * @param {Set<string>} [seen] 並べ済みのギフトの目印
+ * @param {ReturnType<typeof createDirectGiftIntake>} [take]
  * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void}
  */
-export function directGiftLister(listEl, onAdded, seen = new Set()) {
-  let twins = emptyDirectGiftState();
+export function directGiftLister(listEl, onAdded, take = createDirectGiftIntake()) {
   return (all) => {
-    const r = takeDirectGiftRows(twins, freshDirectRows(all, seen, directGiftKey), directGiftKey);
-    twins = r.state;
+    const r = take(all);
     for (const { key, row } of r.replace) {
       const old = Array.from(listEl.children).find((li) => /** @type {HTMLElement} */ (li).dataset.giftKey === key);
       if (!old) continue;
@@ -451,15 +463,14 @@ export function mountDirectComments(a) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pacer.flush(); });
 
   // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
-  /** @type {Set<string>} */
-  const seenGifts = new Set();
+  const takeGifts = createDirectGiftIntake();
   const asGifts = (/** @type {any[]} */ rows) => dropBlockedRows(rows, readBlocklist()).map((r) => ({ ...r, kind: 'gift' }));
-  const onGifts = directGiftLister(listEl, (rows) => toVenue(asGifts(rows)), seenGifts);
+  const onGifts = directGiftLister(listEl, (rows) => toVenue(asGifts(rows)), takeGifts);
   /** 開く少し前(つなぎ直したときは、切れていた間)のコメントとギフト。読み上げない。 @type {NonNullable<Parameters<typeof followNdgrLive>[0]['onPast']>} */
   const onPast = (past) => {
     const comments = dropBlockedRows(freshDirectRows(past.comments, seenComments, directCommentKey), readBlocklist());
     recent = recent.concat(comments).sort((x, y) => x.atMs - y.atMs).slice(-DIRECT_COMMENTS_MAX);
-    toVenue([...comments.map(venueCommentRow), ...asGifts(collapseItemlessGiftTwins(freshDirectRows(past.gifts, seenGifts, directGiftKey)))], true);
+    toVenue([...comments.map(venueCommentRow), ...asGifts(takeGifts(past.gifts).add.map((x) => x.row))], true);
   };
 
   const openBlock = () => {

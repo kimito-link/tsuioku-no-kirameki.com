@@ -57,7 +57,7 @@
         container-type: inline-size;
         .wrap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 8px; width: 100%; margin: 0; padding: 12px; }
         .list, .live, .live__head, .stats { display: contents; }
-        :is(.refresh-row, .fab-refresh, .app-note, .platforms, .direct-comments, .live:not(.is-pinned), .shot, .live__info, .pulse-lane, .lanes, .ext-link) { display: none; }
+        :is(.refresh-row, .fab-refresh, .app-note, .platforms, .direct-comments, .live:not(.is-pinned), .shot, .live__info, .pulse-lane, .lanes) { display: none; }
         .wrap > *, .live > :not(.live__head, .stats) { grid-column: 1 / -1; }
         :is(.now, .stats > span:not(.stats-actions)) {
           grid-column: span 2; min-width: 0; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px;
