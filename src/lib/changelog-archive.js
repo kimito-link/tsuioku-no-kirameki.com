@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2565',
+    date: '2026-12-23',
+    summary: '円に直せない通貨の人をお礼の欄で上にしない',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'マーケ分析「声をかけてくれた人」で、₫(ベトナムドン)のように円に直せない通貨のスーパーチャットが数のまま比べられ、¥10,000 を贈った人より上に並んでいたのを直しました',
+      '₫ の人が多くても ¥10,000 を贈った人が8人の枠から外れません。₫ の人の金額の札は元の通貨のまま(例: 50,000 VND)出します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2564',
     date: '2026-12-23',
     summary: 'コメントが多い配信でも記録が遅れにくくなりました',
