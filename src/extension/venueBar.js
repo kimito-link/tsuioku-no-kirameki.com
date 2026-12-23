@@ -6801,7 +6801,7 @@ export function mountVenueBarButton(options = {}) {
     const speechReceivedAt = Date.now();
     recentRows60s.note(rows, speechReceivedAt);
     const primeBurst = !(speechState && speechState.primed === true);
-    const result = pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, now: rosterDriven && !options.statPlatform ? speechReceivedAt : 0, emoteDict: venueEmoteDict });
+    const result = pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, now: isStandalone || options.statPlatform ? 0 : speechReceivedAt, emoteDict: venueEmoteDict });
     speechState = { seenKeys: result.seenKeys, primed: result.primed, hiNo: Number(result.hiNo) || 0, primedAt: result.primedAt, openNo: result.openNo };
     const pageHidden = isPageHidden();
     if (!open || tucked || pageHidden) {

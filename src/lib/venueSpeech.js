@@ -244,12 +244,13 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   const speeches = fresh.length > maxEmit ? fresh.slice(fresh.length - maxEmit) : fresh;
 
   // seenKeys が無限に増えないよう、適度に刈る(直近の十分な数だけ保持)。
+  //   番号の差で「過去」と分かる行は覚えなくてよい。過去分が数千件届いたとき、読んだばかりのコメントを押し出さないため先に外す。
   const SEEN_CAP = 4000;
   if (seen.size > SEEN_CAP) {
-    const arr = Array.from(seen);
+    const arr = Array.from(seen).filter((key) => !(oldNoGap > 0 && key.startsWith('no:') && Number(key.slice(3)) < hiNo - oldNoGap));
     return {
       speeches,
-      seenKeys: new Set(arr.slice(arr.length - SEEN_CAP)),
+      seenKeys: new Set(arr.slice(-SEEN_CAP)),
       primed: true,
       freshCount: fresh.length,
       hiNo,
