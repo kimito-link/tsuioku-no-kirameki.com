@@ -94,7 +94,7 @@ export async function appendBroadcastSessionSummarySample(db, row) {
 }
 
 /**
- * 記録を新しい順に、時間の幅ごとにまとめて読む。
+ * 記録を新しい順に、まず最近の分、足りなければ残り全部、とまとめて読む。
  * 1行ずつ読むと1行ごとに画面の処理の順番待ちが入り、混んだ PC では 315 行に2分以上かかった(2026-12-23)。
  *
  * @param {IDBIndex} idx
@@ -130,7 +130,7 @@ export function readSummaryRowsNewestFirst(idx, opts) {
             }
           }
           if (after < 0) resolve();
-          else readWindow(after, windowMs * 4);
+          else readWindow(after, Infinity);
         };
       };
       readWindow(opts.timeOf(newest.result.key), opts.firstWindowMs);

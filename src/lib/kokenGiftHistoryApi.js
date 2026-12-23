@@ -513,6 +513,41 @@ export function mergeGiftSubAppHistoryPayload(prev, next) {
 }
 
 /**
+ * 種類別の投げ数。同じ投げを何度読んでも増えないよう、数え方ごとの最大を取り、足し合わせない。
+ * 公式 API の行と画面から読んだ行は同じ投げを指すことがあるので、別々に数える。
+ *
+ * @param {readonly object[]} history 重複を除いた行
+ * @param {readonly unknown[]} knownCounts 種類別の集計として読めた回数
+ * @returns {{ itemName: string, count: number, thumbnailUrl: string }[]}
+ */
+function countGiftItems(history, knownCounts) {
+  /** @type {Map<string, { itemName: string, count: number, thumbnailUrl: string }>} */
+  const items = new Map();
+  /** @param {unknown} raw @param {number} count */
+  const raise = (raw, count) => {
+    const r = /** @type {Record<string, unknown>} */ (raw || {});
+    const itemName = String(r.itemName || '').trim();
+    if (!itemName || !count) return;
+    const key = itemName.toLowerCase();
+    const cur = items.get(key) || { itemName, count: 0, thumbnailUrl: '' };
+    cur.count = Math.max(cur.count, count);
+    cur.thumbnailUrl = sanitizeHttpUrl(r.thumbnailUrl) || cur.thumbnailUrl;
+    items.set(key, cur);
+  };
+  for (const raw of knownCounts) raise(raw, nonNegativeInt(/** @type {any} */ (raw)?.count));
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  for (const row of history) {
+    const r = /** @type {Record<string, unknown>} */ (row);
+    const key = `${r.kokenHistoryId ? 'api' : 'dom'}\t${String(r.itemName || '').trim().toLowerCase()}`;
+    const count = (seen.get(key) || 0) + 1;
+    seen.set(key, count);
+    raise(row, count);
+  }
+  return [...items.values()].sort((a, b) => b.count - a.count);
+}
+
+/**
  * @param {any} prev
  * @param {any} next
  * @returns {any}
@@ -564,35 +599,13 @@ function mergeGiftSubAppHistoryPayloadCore(prev, next) {
       parseGiftStreamTimeSortKey(String(ra.time || ''));
   });
 
-  /** @type {Map<string, { itemName: string, count: number, thumbnailUrl: string }>} */
-  const itemMap = new Map();
-  const allCounts = [
-    ...(Array.isArray(p.totalCounts) ? p.totalCounts : []),
+  // 全件取れた公式の履歴があれば、前の保存の回数は使わない(0.1.2564 までは取り直すたびに行の数を足し、30回が 10,320回になっていた)。
+  const official = [n, p].find((o) => Number.isFinite(Number(o.officialTotalPoint ?? NaN)));
+  const historyIsComplete = official ? nonNegativeInt(official.officialRemaining) === 0 : false;
+  const totalCounts = countGiftItems(history, [
+    ...(!historyIsComplete && Array.isArray(p.totalCounts) ? p.totalCounts : []),
     ...(Array.isArray(n.totalCounts) ? n.totalCounts : [])
-  ];
-  for (const raw of allCounts) {
-    const r = /** @type {Record<string, unknown>} */ (raw || {});
-    const name = String(r.itemName || '').trim();
-    const count = nonNegativeInt(r.count);
-    if (!name || !count) continue;
-    const key = name.toLowerCase();
-    const cur = itemMap.get(key) || { itemName: name, count: 0, thumbnailUrl: '' };
-    cur.count = Math.max(cur.count, count);
-    const thumb = sanitizeHttpUrl(r.thumbnailUrl);
-    if (thumb) cur.thumbnailUrl = thumb;
-    itemMap.set(key, cur);
-  }
-  for (const row of history) {
-    const r = /** @type {Record<string, unknown>} */ (row);
-    const name = String(r.itemName || '').trim();
-    const key = name.toLowerCase();
-    if (!key) continue;
-    const cur = itemMap.get(key) || { itemName: name, count: 0, thumbnailUrl: '' };
-    cur.count += 1;
-    const thumb = sanitizeHttpUrl(r.thumbnailUrl);
-    if (thumb) cur.thumbnailUrl = thumb;
-    itemMap.set(key, cur);
-  }
+  ]);
 
   const sources = new Set([String(p.source || ''), String(n.source || '')].filter(Boolean));
   let source = 'merged';
@@ -602,7 +615,7 @@ function mergeGiftSubAppHistoryPayloadCore(prev, next) {
 
   return {
     history,
-    totalCounts: [...itemMap.values()].sort((a, b) => b.count - a.count),
+    totalCounts,
     capturedAt: Math.max(Number(p.capturedAt) || 0, Number(n.capturedAt) || 0) || Date.now(),
     source,
     liveId: String(n.liveId || p.liveId || '')

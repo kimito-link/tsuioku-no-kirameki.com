@@ -65,7 +65,7 @@ describe('listRecentUniqueBroadcastLiveIds', () => {
     expect(await listRecentUniqueBroadcastLiveIds(db)).toEqual(['lv2', 'lv1']);
     expect(await listBroadcastSessionSummaryForLive(db, 'lv1', 720)).toHaveLength(300);
     expect(step).not.toHaveBeenCalled();
-    expect(bulk.mock.calls.length).toBeLessThan(20);
+    expect(bulk.mock.calls.length).toBeLessThanOrEqual(4);
   });
 });
 
