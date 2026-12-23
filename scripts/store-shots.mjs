@@ -33,7 +33,7 @@ const playerHtml = `${pageHtml.slice(0, pageHtml.indexOf('</style>'))}
 body{background:#8ecbe8}.player{height:100vh;width:100%;aspect-ratio:auto;border-radius:0}</style><div class="player"><b>LIVE</b><img src="${face}" alt=""></div>`;
 
 const now = Date.now();
-const watchData = JSON.stringify({ program: { nicoliveProgramId: LV, title: '今日ものんびり雑談します', status: 'ON_AIR', beginTime: Math.floor(now / 1000) - 2520, statistics: { watchCount: 348, commentCount: 180 } } }).replace(/"/g, '&quot;');
+const watchData = JSON.stringify({ program: { nicoliveProgramId: LV, title: '今日ものんびり雑談します', status: 'ON_AIR', beginTime: Math.floor(now / 1000) - 2520, statistics: { watchCount: 348, commentCount: 162 } } }).replace(/"/g, '&quot;');
 const watchHtml = pageHtml.replace('</main>', `</main><script id="embedded-data" data-props="${watchData}"></script>`);
 const person = (i) => (i % 3 ? (i * 7) % people.length : (i * 7) % 8);
 const row = (i, at) => ({ id: `c${i}`, no: i + 1, commentNo: i + 1, text: texts[(i * 5) % texts.length], userId: String(20000001 + person(i)), nickname: people[person(i)], liveId: LV, capturedAt: at });
@@ -84,6 +84,13 @@ async function shootExtension() {
   await page.setViewportSize({ width: 1280 - PANEL_W, height: 800 });
   await page.goto(PAGE);
   await page.waitForTimeout(3000);
+  // 本物のページで拡張が受け取る公式の数と、いまコメントしている人(同接の推定に使う)
+  await page.evaluate((users) => {
+    const token = document.documentElement.getAttribute('data-nls-page-token');
+    const post = (m) => window.postMessage({ ...m, _token: token }, '*');
+    post({ type: 'NLS_INTERCEPT_USERID', entries: [], users });
+    post({ type: 'NLS_INTERCEPT_STATISTICS', viewers: 348, comments: 162, adPoints: 600, giftPoints: 0 });
+  }, people.map((name, i) => ({ uid: String(20000001 + i), name })));
 
   if (only.includes('1')) {
     // 配信ページの右に横の欄を並べた形(Chrome のサイドパネルと同じ幅)
