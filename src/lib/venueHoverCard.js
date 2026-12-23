@@ -22,6 +22,7 @@
  */
 
 import { isNumericNicoUserId } from '../domain/user/identity.js';
+import { showFaceOnError } from './faceOnError.js';
 import { isInternalMarketingId, operatorDisplayName } from './marketingOperatorReport.js';
 import { RECENT_TEXT_KEEP, formatRecentTexts } from './recentTextRing.js';
 import { buildVenuePresenceNote } from './venuePresenceNote.js';
@@ -326,9 +327,7 @@ export function createVenueHoverCardEl(doc) {
   avatarImg.className = 'nlsb-hover-card__avatar';
   avatarImg.alt = '';
   avatarImg.decoding = 'async';
-  avatarImg.addEventListener('error', () => {
-    avatarImg.hidden = true;
-  });
+  showFaceOnError(avatarImg);
   avatarBox.appendChild(avatarImg);
 
   const body = doc.createElement('div');
