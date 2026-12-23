@@ -5,6 +5,7 @@
  *
  * @module commentBeforeOpen
  */
+import { toEpochMs } from './timeAuthority.js';
 
 /** 声にするとき、いちばん新しい番号からこれより小さい番号は過去のコメントとみなす。 */
 export const VOICE_BACKLOG_NO_MARGIN = 30;
@@ -74,7 +75,7 @@ export function isWrittenBeforeOpen(row, open, now) {
   const no = commentNoOf(row);
   const knownNo = no > 0 && no <= open.openNo;
   const sinceOpen = now - open.primedAt;
-  const writtenAt = Number(row.capturedAt ?? row.at);
+  const writtenAt = toEpochMs(row.capturedAt ?? row.at);
   if (writtenAt > 0) return writtenAt < open.primedAt - OPEN_SLACK_MS && (knownNo || sinceOpen < OPEN_CLOCK_MS);
   return knownNo || sinceOpen < OPEN_SETTLE_MS;
 }
