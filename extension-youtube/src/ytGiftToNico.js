@@ -249,6 +249,8 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       nickname: u.nickname,
       capturedAt: u.capturedAt,
       throwCount: u.throwCount,
+      // ニコ生以外は数字IDから顔の画像を引けない。ここで渡さないと、応援レーンのギフト列だけ仮の顔になる
+      ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
     })),
     giftEvents: events,
     subApp: history.length
