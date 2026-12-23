@@ -37,9 +37,7 @@ test('チャンネル放送のページで会場を開くと、番組の記録�
   });
   await expect.poll(records, { timeout: 30_000 }).toBe(before + 1);
 
-  // コメビュも同じ番組で開く(ボタンは「ほか N件」の中)
-  const fold = page.locator('.nlsb-header-fold');
-  if (((await fold.textContent()) || '').includes('▾')) await fold.click();
+  // コメビュも同じ番組で開く
   const comeview = context.waitForEvent('page', { predicate: (p) => p.url().includes('comeview.html') });
   await page.getByTitle('読み上げ付きコメントビューア(別ウィンドウ)を開く').click();
   expect((await comeview).url()).toContain(`lv=${LV}`);

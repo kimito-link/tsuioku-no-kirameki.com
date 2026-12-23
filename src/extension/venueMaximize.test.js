@@ -11,7 +11,7 @@ it('最大化で開き直したときも、通常表示に戻すまで保存位�
   const get = async () => ({ [KEY_VENUE_MOVE_POS]: saved });
   vi.stubGlobal('chrome', { storage: { local: { get, set } } });
   const root = document.createElement('div');
-  root.innerHTML = '<div class="nlsb-seating"><div class="nlsb-toprow"></div></div>';
+  root.innerHTML = '<div class="nlsb-seating"><div class="nlsb-bar"></div></div>';
   const seating = root.firstElementChild;
   const row = seating.firstElementChild;
   const control = createVenueMaximizeControl(root, { doc: document });

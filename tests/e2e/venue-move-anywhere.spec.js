@@ -23,7 +23,7 @@ test('会場の持ち手が見え、ふちの外へ押すと別ウィンドウ�
   await expect(grip).toHaveText('⋮⋮ 動かす');
   await page.screenshot({ path: test.info().outputPath('venue-grip.png') });
 
-  await expect(page.locator('.nlsb-comeview-btn', { hasText: '↗ 別ウィンドウ' })).toHaveCount(1);
+  await expect(page.locator('.nlsb-comeview-btn', { hasText: '別ウィンドウ' })).toHaveCount(1);
   const hint = page.locator('.nlsb-move-out-hint');
   await expect(hint).toBeHidden();
 
@@ -116,7 +116,7 @@ test('覚えた位置が画面の外(外したモニター)でも、別ウィン
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
   await openInlineVenue(page);
   const popupP = context.waitForEvent('page', { timeout: 15_000 });
-  await page.locator('.nlsb-comeview-btn', { hasText: '↗ 別ウィンドウ' }).evaluate((b) => b.click());
+  await page.locator('.nlsb-comeview-btn', { hasText: '別ウィンドウ' }).evaluate((b) => b.click());
   expect((await popupP).url()).toContain('/venue.html');
 });
 
@@ -149,7 +149,7 @@ testWithRealWindow('別ウィンドウの会場は窓いっぱいに広がる(�
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
   await openInlineVenue(page);
   const popupP = context.waitForEvent('page', { timeout: 15_000 });
-  await page.locator('.nlsb-comeview-btn', { hasText: '↗ 別ウィンドウ' }).evaluate((b) => b.click());
+  await page.locator('.nlsb-comeview-btn', { hasText: '別ウィンドウ' }).evaluate((b) => b.click());
   const popup = await popupP;
   await expect(popup.locator('.nlsb-seating')).toBeVisible({ timeout: 30_000 });
   const fills = () => popup.evaluate(() => {
@@ -179,7 +179,7 @@ testWithRealWindow('別ウィンドウの持ち手でつかむと、窓ごと動
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
   await openInlineVenue(page);
   const popupP = context.waitForEvent('page', { timeout: 15_000 });
-  await page.locator('.nlsb-comeview-btn', { hasText: '↗ 別ウィンドウ' }).evaluate((b) => b.click());
+  await page.locator('.nlsb-comeview-btn', { hasText: '別ウィンドウ' }).evaluate((b) => b.click());
   const popup = await popupP;
   const grip = popup.locator('.nlsb-move-grip');
   await expect(grip).toBeVisible({ timeout: 30_000 });

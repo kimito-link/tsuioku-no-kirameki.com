@@ -308,7 +308,7 @@ export function createVenueStatStrip(doc, opts = {}) {
       atmEl.setAttribute('role', 'group');
       atmEl.setAttribute('aria-label', '場の空気バランス');
     }
-    if (el.parentNode && atmEl.parentNode !== el.parentNode) {
+    if (el.parentNode && !atmEl.parentNode) {
       el.insertAdjacentElement('afterend', atmEl);
     }
     return paintAtmosphereHost(atmEl, atmosphereSource, { slim: true, theme: 'dark' });
