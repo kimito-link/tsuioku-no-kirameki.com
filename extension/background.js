@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 6a01249685bc
+// nls-sw-fingerprint: f6e734b359ea
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -2460,6 +2460,19 @@ function buildVenueWindowOptions(url, saved, at) {
   }
   return opts;
 }
+function venueWindowPlacements(opts, at) {
+  const p = at && typeof at === 'object' ? at : {};
+  const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+  const x = int(p.x);
+  const y = int(p.y);
+  const free = { ...opts };
+  delete free.left;
+  delete free.top;
+  if (opts.left === undefined) return [free];
+  if (x === null || y === null) return [opts, free];
+  const centered = (width, height) => ({ ...free, width, height, left: Math.round(x - width / 2), top: Math.round(y - height / 2) });
+  return [opts, centered(opts.width, opts.height), centered(480, 360), free];
+}
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== OPEN_VENUE_MESSAGE_TYPE) return undefined;
@@ -2478,6 +2491,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       /* port closed */
     }
   };
+  if (Number.isInteger(msg.windowId)) {
+    // つかんだまま運んでいる会場の窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
+    const to = buildVenueWindowOptions('', null, msg.at);
+    chrome.windows
+      .update(msg.windowId, msg.drop === true ? { focused: true } : { left: to.left, top: to.top })
+      .then(() => reply({ ok: true }), (err) => reply({ ok: false, error: String(err && err.message) }));
+    return true;
+  }
   const lv = COMEVIEW_LV_RE.test(String(msg.liveId || '')) ? String(msg.liveId) : '';
   const base = chrome.runtime.getURL('venue.html');
   const url = lv ? `${base}?lv=${lv}` : base;
@@ -2492,16 +2513,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         /* 読めなければ今までの大きさ */
       }
       const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
-      try {
-        await chrome.windows.create(opts);
-      } catch (placeErr) {
-        // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かない。位置を Chrome 任せにして開き直す
-        if (opts.left === undefined) throw placeErr;
-        delete opts.left;
-        delete opts.top;
-        await chrome.windows.create(opts);
+      let win = null;
+      let placeErr = null;
+      // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かないので、次の置き方を試す
+      for (const place of venueWindowPlacements(opts, msg.at)) {
+        try {
+          // つかんだまま運んでいる間は、つかんでいる窓から操作を奪わない
+          win = await chrome.windows.create({ ...place, focused: msg.carrying !== true });
+          break;
+        } catch (err) {
+          placeErr = err;
+        }
       }
-      reply({ ok: true });
+      if (!win) throw placeErr;
+      reply({ ok: true, windowId: win.id });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
     }

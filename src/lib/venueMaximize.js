@@ -57,13 +57,9 @@ export const VENUE_MAXIMIZE_CSS = `
     gap: 0;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-safe-area,
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-move-grip,
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-residents,
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-charframe {
     display: none;
-  }
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-bar {
-    cursor: default;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating {
     align-self: stretch;
@@ -119,6 +115,8 @@ export function createVenueMaximizeControl(root, opts) {
   return {
     button: btn,
     isMaximized: () => maximized,
+    /** つかんで動かし始めたときに、元の高さへ戻す(ボタンで戻したのと同じ扱い)。 */
+    restore: () => commit(false),
     /**
      * 保存値の読み戻し。すでに利用者が押したあとには上書きしない(force=true を除く)。
      * @param {unknown} raw

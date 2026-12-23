@@ -25,6 +25,7 @@ describe('1か所だけに置く決まり', () => {
       'profile-cache-writer': 'await storageSetSafe({ [KEY_USER_COMMENT_PROFILE_CACHE]: popupUserCommentProfileMap });',
       'influence-read': 'const n = readInfluenceCount(map, key, Date.now());',
       'influence-badge': "tag.className = 'nl-influence-tag is-quiet';",
+      'face-on-error': 'img.onerror = () => { img.hidden = true; };',
     }[rule.id];
     expect(bad, 'この決まりの悪い例を足してください').toBeTruthy();
     expect(findScattered(rule, [{ file: 'src/new-screen.js', text: `\n${bad}` }])).toEqual(['src/new-screen.js:2']);

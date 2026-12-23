@@ -60,7 +60,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (39)
+- 📁 **.cross-review/** (41)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -83,8 +83,10 @@
   - `20261223-bb67296f.json`
   - `20261223-bcd3efdf.json`
   - `20261223-bd0a1757.json`
+  - `20261223-c0288b8f.json`
   - `20261223-cdae2ba6.json`
   - `20261223-cdb26b26.json`
+  - `20261223-d4979594.json`
   - `20261223-e0697194.json`
   - `20261223-e3a35c1c.json`
   - `20261223-e5e06c6f.json`
@@ -4277,7 +4279,7 @@
     - `reportUserThumb.js` — HTML レポート / マーケ分析の各ユーザー行に「最低サムネ」を必ず出すための
     - `reportUserThumb.test.js`
     - `resolveKiramekiReturningAndFirstTimeUserKeys.extra.test.js`
-    - `resolveKiramekiReturningAndFirstTimeUserKeys.js` — 「きらめきの賞」のかよい / はじまり判定用 userKey 分類（純関数）。
+    - `resolveKiramekiReturningAndFirstTimeUserKeys.js` — 過去の配信のコメントから、配信をまたいで照らせる userId を集める。
     - `resolveKiramekiReturningAndFirstTimeUserKeys.test.js`
     - `resolveOfficialCommentCount.js` — 1つの配信の「公式コメント数」と「コメント数」の単一定義(メディアキット・HTML レポート・マーケ分析・状態ページ・横の欄)。
     - `resolveOfficialCommentCount.test.js`

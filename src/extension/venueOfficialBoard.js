@@ -3,6 +3,7 @@
 //   ★新しいタイマー・Observer・通信は作らない: 会場の既存の見回り(paintStatStrip)から tick を呼び、15秒に1回だけ
 //   横の欄と同じキー(nls_koken_api_contrib_<lv>)を読む。キーが変わった知らせ(onChanged)が来たら次の見回りで読み直す。
 import { buildVenueOfficialBoardView } from '../lib/venueOfficialBoardView.js';
+import { showFaceOnError } from '../lib/faceOnError.js';
 import { KOKEN_CONTRIB_STORAGE_PREFIX, kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import { setHiddenIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
 import { createInfluenceBadge } from '../lib/influenceBadge.js';
@@ -101,11 +102,7 @@ export function createVenueOfficialBoard(deps) {
         img.alt = '';
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
-        // 外部の画像は落ちることがある(AGENTS §3.6)。落ちたらゆっくり顔、それも無ければ消す
-        img.addEventListener('error', () => {
-          if (deps.fallbackFace && img.src !== deps.fallbackFace) img.src = deps.fallbackFace;
-          else img.remove();
-        });
+        showFaceOnError(img);
         img.src = faceUrl;
         row.appendChild(img);
       }

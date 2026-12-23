@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "7bf24566057f77dcdc12285e468427c99b5fd1ac",
+  "base": "324770903d57d13ce4ff6663eaee4724c9314fa4",
+  "at": "2026-12-23T20:29:23+00:00",
+  "fixedBy": "claude",
+  "what": "共有用に伏せる設定のとき、マーケ分析HTMLの横断応援者ランキングの名前もトップコメンターと同じ伏せ字にし、本物の書き出しで確かめる画面試験を足した",
+  "why": "伏せる設定をONにしても、この表だけ実名が残ることを試験で確かめたため",
+  "focus": "ほかに伏せ忘れの表が無いか、伏せないときの表示が変わらないか、画面試験が本当にこの表を見ているか",
+  "files": [
+    ".cross-review/20261223-b33d7218.json",
+    ".pending-changelog/share-mask-cross-supporter.md",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingCrossSupporterMask.test.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
