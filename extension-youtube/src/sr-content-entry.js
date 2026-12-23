@@ -47,15 +47,14 @@ import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { srEventAndSupportUrl, parseSrEventStats, parseSrEventBoard } from '../../src/lib/platform/platformStats.js';
-import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/diagTabShare.js';
+import { createSharedDiagSaver } from './sharedDiagSaver.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromDom, followerSampleFromShowroom } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
 import { findSrCommentInput, findSrSendButton } from '../../src/lib/showroom/srCommentInput.js';
-import { readSrCommentConfirmText } from '../../src/lib/showroom/srSendConfirm.js';
-import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -108,29 +107,7 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
-/** このタブの印(計器をタブで分け合うため) */
-const TAB_TOKEN = makeDiagTabToken();
-let diagTimer = 0;
-function saveDiagSoon() {
-  if (diagTimer) return;
-  diagTimer = setTimeout(() => {
-    diagTimer = 0;
-    diag.updatedAt = Date.now();
-    const snap = { ...diag, tab: TAB_TOKEN, types: { ...diag.types } };
-    try {
-      // 記録していないタブ(配信が終わったページ等)は、別のタブが2分以内に記録中として書いた計器を上書きしない
-      //   (2026-11-09 PC 実測: 終わったタブの値で記録中の値が一時的に消えた)
-      void Promise.resolve(diag.streamKey ? null : chrome.storage.local.get('yt_diag_sr_chat'))
-        .then((bag) => {
-          if (shouldSkipDiagWrite(bag?.yt_diag_sr_chat, { tab: TAB_TOKEN, streamKey: diag.streamKey, now: Date.now() })) return;
-          return chrome.storage.local.set({ yt_diag_sr_chat: snap });
-        })
-        .catch(() => {});
-    } catch {
-      /* no-op */
-    }
-  }, 2000);
-}
+const saveDiagSoon = createSharedDiagSaver('yt_diag_sr_chat', diag);
 
 /** @param {string} url */
 async function getJson(url) {
@@ -566,6 +543,8 @@ async function srSignedOut() {
   return false;
 }
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -597,7 +576,7 @@ function clickSrSend(el) {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'SR_SEND_COMMENT') return undefined;
-    (async () => {
+    sendOnce(String(msg.text || ''), async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 50);
       if (!text) return { ok: false, reason: 'empty' };
       if (await srSignedOut()) {
@@ -643,13 +622,10 @@ try {
       }
       let via = first.via;
       let retried = false;
-      const readConfirm = () => readSrCommentConfirmText(input, findSrCommentInput(document));
-      let ok = await waitUntilEditorReflectsSubmit({
-        expectedNormalized: text,
-        readNormalized: readConfirm,
-      });
+      const confirm = () => confirmChatSent({ text, written: input, findBox: () => findSrCommentInput(document), sleep });
+      let sent = await confirm();
       // 同じ文が残っているときだけもう一度押す（遅れて消えたあとに押して二重投稿しない）。
-      if (!ok && readConfirm() === text) {
+      if (!sent.ok) {
         const again = findSrCommentInput(document) || (input.isConnected ? input : null);
         if (again) input = again;
         const second = clickSrSend(input);
@@ -659,20 +635,17 @@ try {
         }
         retried = true;
         via = second.via;
-        ok = await waitUntilEditorReflectsSubmit({
-          expectedNormalized: text,
-          readNormalized: () => readSrCommentConfirmText(input, findSrCommentInput(document)),
-        });
+        sent = await confirm();
       }
       try {
-        void chrome.storage.local.set({ yt_diag_sr_send_last: { at: Date.now(), ok, len: text.length, roomKey: diag.roomKey, via, retried } });
+        void chrome.storage.local.set({ yt_diag_sr_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, roomKey: diag.roomKey, via, retried } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;

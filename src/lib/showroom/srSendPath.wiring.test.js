@@ -26,11 +26,9 @@ describe('SHOWROOM のコメント送信経路', () => {
     expect(send).not.toContain('setInterval');
   });
 
-  it('成功確認は waitUntilEditorReflectsSubmit で今の公式の欄を読み、同じ文が残っているときだけ再クリックする', () => {
+  it('公式の欄に同じ文が残っているときだけ、もう一度押す', () => {
     const send = src.slice(src.indexOf("msg.type !== 'SR_SEND_COMMENT'"));
-    expect(send).toContain('waitUntilEditorReflectsSubmit');
-    expect(send).toContain('readSrCommentConfirmText');
-    expect(send).toContain('if (!ok && readConfirm() === text)');
-    expect(send).not.toContain('await sleep(400)');
+    expect(send).toContain('if (!sent.ok) {');
+    expect(send.match(/await confirm\(\)/g)).toHaveLength(2);
   });
 });

@@ -65,9 +65,8 @@ import {
 import { createEmoteSaver } from './pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
-import { readSlateCommentConfirmText } from '../../src/lib/chat/slateSendConfirm.js';
-import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 import { chatEditableHasExactText, findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 // 視聴者数をページに合わせるため 10 秒おき(30 秒だとページの数から遅れていた・2026-11-11 PC 計測の Twitch と同じ)
 const META_EVERY_MS = 10_000;
 const FLUSH_MS = 150;
@@ -896,6 +895,8 @@ function kkSignedOut() {
   );
 }
 
+const sendOnce = createSendOnce();
+
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
@@ -910,7 +911,7 @@ try {
     if (!msg || msg.type !== 'KICK_SEND_COMMENT') return undefined;
     // 2026-12-08: 横の欄の BAN・タイムアウト(background が正本から作ったコマンド・moderation の印つき)
     const moderation = msg.moderation === true;
-    (async () => {
+    sendOnce(`${moderation ? 'mod:' : ''}${msg.text}`, async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
       if (!text) return { ok: false, reason: 'empty' };
       if (kkSignedOut()) {
@@ -960,20 +961,16 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      // Twitch と同じ。Kick も入力欄が差し替わる・クリアが遅いことがあるので、今の欄を待ち見て判断する。
-      const ok = await waitUntilEditorReflectsSubmit({
-        expectedNormalized: text,
-        readNormalized: () => readSlateCommentConfirmText(input, findUsableChatInput(document, KK_INPUT_SEL)),
-      });
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, KK_INPUT_SEL), sleep });
       try {
-        void chrome.storage.local.set({ yt_diag_kk_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel, via: btn ? 'button' : 'enter' } });
+        void chrome.storage.local.set({ yt_diag_kk_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, channel: diag.channel, via: btn ? 'button' : 'enter' } });
       } catch {
         /* no-op */
       }
-      if (!ok) noteSendFail('still-in-box');
-      return { ok, reason: ok ? '' : 'still-in-box' };
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
-    })()
+    })
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, reason: String(e) }));
     return true;
