@@ -56,13 +56,14 @@ export function createVenueRecentRows() {
      * 鏡を書いた時刻とは比べない(行の時刻は配信サーバーのことがあり、端末の時計が10秒遅れているだけで、数え済みの行を二重に足した)。
      * 番号のあるサービスは番号で比べ、番号の無い行は足さない。番号の無いサービスは行の時刻どうしで比べる。
      * 鏡が書かれたあとに取り込んだ過去のコメントは番号が前なので、この足し算に入らない。会場が保存から集計した件数
-     * (鏡の件数と同じ数え方)の方が多ければ、そちらを出す。
+     * (鏡の件数と同じ数え方)に、集計した最後の番号より後の行を足した方が多ければ、そちらを出す。
      * @template {Record<string, any[]>} B
      * @param {B} buckets @param {number} nowMs @param {number|null|undefined} vposBaseMs
      * @param {{ capturedAt?: number, countedThrough?: import('./laneHeatTracker.js').CountedThrough }} mirror
      * @param {ReadonlyArray<{ userId?: unknown, commentCount?: unknown }>} [storedCandidates] 会場が保存から集計した人
+     * @param {number} [storedThroughNo] その集計に入っている一番後ろの公式番号(分からなければ 0 = 後の行を足さない)
      */
-    attachOverMirror(buckets, nowMs, vposBaseMs, mirror, storedCandidates) {
+    attachOverMirror(buckets, nowMs, vposBaseMs, mirror, storedCandidates, storedThroughNo = 0) {
       const stopped = nowMs - (Number(mirror.capturedAt) || 0) > MIRROR_STOPPED_MS;
       /** @type {Map<string, number>} */
       const added = new Map();
@@ -77,9 +78,11 @@ export function createVenueRecentRows() {
         stored = { list: storedCandidates, byUid: new Map(storedCandidates.map((c) => [String(c?.userId || '').trim(), Number(c?.commentCount) || 0])) };
       }
       const countOf = (/** @type {any} */ item) => {
-        const uid = String(item?.entry?.userId || '');
+        const uid = String(item?.entry?.userId || '').trim();
         const base = Number(item?.stats?.commentCount) || 0;
-        return { base, now: Math.max(base + (added.get(uid) || 0), storedCandidates ? stored.byUid.get(uid) || 0 : 0) };
+        let fromStored = (uid && storedCandidates && stored.byUid.get(uid)) || 0;
+        if (fromStored && storedThroughNo > 0) fromStored += (recentByUid.get(uid) || []).filter((r) => r.no > storedThroughNo).length;
+        return { base, now: Math.max(base + (added.get(uid) || 0), fromStored) };
       };
       const behind = (/** @type {any} */ item) => { const c = countOf(item); return c.now > c.base; };
       if (!stopped && added.size === 0 && !Object.values(buckets).some((items) => items.some(behind))) return { buckets, hot: false };
@@ -93,6 +96,8 @@ export function createVenueRecentRows() {
           return count.now > count.base ? { ...next, stats: { giftPt: null, adPt: null, ...next.stats, commentCount: count.now } } : next;
         });
       }
+      // 横の欄が動いていて新しい行も無ければ、札は鏡のまま(会場が持つ直近の行は一部だけのことがある)
+      if (!stopped && added.size === 0) return { buckets: /** @type {B} */ (out), hot: false };
       const bases = [Number(vposBaseMs), Number(through?.vposBaseMs)].filter((b) => b > 0);
       const heat = heatAt(nowMs, bases.length ? Math.min(...bases) : null);
       return { buckets: /** @type {B} */ (attachLaneTilePulse(out, heat)), hot: heat.size > 0 || (mirrorHasPulse && !stopped) };

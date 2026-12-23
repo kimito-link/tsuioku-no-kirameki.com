@@ -210,4 +210,13 @@ describe('countableRowsOfPart(増えたチャンクだけから件数を数え�
     expect(countableRowsOfPart([dom, upgrade])).toHaveLength(1);
     expect(countableRowsOfPart([upgrade, { ...dom, commentNo: '8' }]).map((r) => r.commentNo)).toEqual(['8']);
   });
+  it('番号の無い印付きの行は、番号の無い画面の行があっても数えない', () => {
+    expect(countableRowsOfPart([{ ...dom, commentNo: '' }, { ...upgrade, commentNo: '' }])).toHaveLength(1);
+  });
+  it('前のチャンクの画面の行に人の ID が無かったときは、あとの印付きの行を1件だけ数える', () => {
+    const held = new Set();
+    countableRowsOfPart([{ ...dom, userId: '' }], held);
+    expect(countableRowsOfPart([upgrade], held)).toMatchObject([{ commentNo: '7', userId: 'u1' }]);
+    expect(countableRowsOfPart([upgrade], held)).toEqual([]);
+  });
 });

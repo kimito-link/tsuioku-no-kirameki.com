@@ -361,7 +361,7 @@ import { resolveVenueHoverFacts } from '../lib/venueHoverFacts.js';
 import { hasSpeech, speechWithFallbackTexts } from '../lib/speechEvidence.js';
 import { appendPickupRows, latestPickupRow } from '../lib/venuePickupRing.js';
 import { createVenueRecentRows } from '../lib/venueRecentRows.js';
-import { countableRowsOfPart } from '../lib/ndgrSameNoUpgrade.js';
+import { countableRowsOfPart, lastOfficialNoOf } from '../lib/ndgrSameNoUpgrade.js';
 import { resolveCommentCheer } from '../lib/charaLiveCheerTrigger.js';
 import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { resolvePickupSpeaker } from '../lib/venuePickupSpeaker.js';
@@ -3466,6 +3466,8 @@ export function mountVenueBarButton(options = {}) {
   //   集約した seq の結果は不変=未処理 seq だけ読んで既存集約へマージすれば全件再読みと同じ総数に。
   /** @type {number[]} 既に集約済みのチャンク seq(この配信で) */
   let aggregatedChunkSeqs = [];
+  /** チャンクを足した分の、一番後ろの公式番号(これより後の行はまだ数えていない)と、人の ID の無かった画面の行の番号 */
+  let aggregatedThroughNo = 0, chunkNosWithoutUser = new Set();
   /** @type {import('../lib/userLaneCandidatesFromStorage.js').UserLaneCandidateFromStorage[]} 累積集約候補(userId 単位) */
   let aggregatedCandidates = [];
   // v0.1.754 ストリーム駆動在席: onLiveComments で通過毎に touch する in-memory 在席 Map。
@@ -5491,7 +5493,7 @@ export function mountVenueBarButton(options = {}) {
   const seatsHostWidth = createClientWidthCache();
   /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {Partial<import('../lib/laneMirror.js').LaneMirrorSnapshot>|null} [mirror] 鏡から作った段なら、鏡が書かれた時刻と、件数をどこまで数えたか */
   const withOwnHeat = (buckets, mirror) => {
-    const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror, aggregatedCandidates) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
+    const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror, aggregatedCandidates, aggregatedThroughNo) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
     if (own.hot && !heatRepaintTimer) {
       heatRepaintTimer = window.setTimeout(() => { heatRepaintTimer = 0; if (open && !tucked) commitDisplay(baseRows); }, 5_000);
     }
@@ -6432,7 +6434,7 @@ export function mountVenueBarButton(options = {}) {
     _supporterRankDrops = 0;
     _supporterRankOvertakes = 0;
     spokenUserIds.clear(); // 別配信の昇格匿名を持ち越さない
-    aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
+    aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
     aggregatedCandidates = [];
     recentRows60s.clear(); liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
     // v0.1.1111: 別配信の鏡/暫定(X層)を持ち越さない(鏡はliveId不一致でも弾かれるが明示クリア)。
@@ -6556,7 +6558,8 @@ export function mountVenueBarButton(options = {}) {
             const part = bag ? bag[key] : null;
             if (Array.isArray(part)) newRows = newRows.concat(part);
           }
-          timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows), liveId, LANE_OPTS);
+          timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows, chunkNosWithoutUser), liveId, LANE_OPTS);
+          aggregatedThroughNo = Math.max(aggregatedThroughNo, lastOfficialNoOf(newRows));
           // まだチャンクを1つも足していなければ、手元にあるのは移行前の全件の集計。同じ行がチャンクに入っているので足さずに置き換える
           aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
           aggregatedChunkSeqs = aggregatedChunkSeqs.concat(newSeqs);
@@ -7405,7 +7408,7 @@ export function mountVenueBarButton(options = {}) {
       //   clearDisplay は hasRenderedNonEmpty=false にするので、次に開けば再描画される
       //   (配信切替時 :5408 と同じ経路)。
       clearDisplay();
-      aggregatedChunkSeqs = [];
+      aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = [];
       aggregatedCandidates = [];
       spokenUserIds.clear();
       laneMirrorPaintSnap = null;

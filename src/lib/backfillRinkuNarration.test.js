@@ -670,6 +670,14 @@ describe('resolveOfficialComparisonDisplay（v0.1.763: 中途半端な％をや�
     expect(r.mode).toBe('fetching');
   });
 
+  it('差が数件だけの小さい放送は読み直さないので、読み終わったら「取り込み中」のままにしない', () => {
+    const r = resolveOfficialComparisonDisplay({
+      officialCount: 10, recordedCount: 4, backfillRunning: false,
+      backfillStarted: true, backfillStopReason: 'reached_start', recordingActive: true
+    });
+    expect(r.mode).toBe('complete');
+  });
+
   it('まだ走行中=「取り込み中」状態名(％で不安にさせない)', () => {
     const r = resolveOfficialComparisonDisplay({
       officialCount: 1000,

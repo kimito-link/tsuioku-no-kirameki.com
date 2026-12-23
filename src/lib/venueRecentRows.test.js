@@ -94,6 +94,19 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     const lanes = lane();
     expect(createVenueRecentRows().attachOverMirror(lanes, T + 1000, null, mirror(T, 10), [{ userId: 'u1', commentCount: 3 }]).buckets).toBe(lanes);
   });
+  it('保存の集計の方が多いときも、集計した最後の番号より後の新着はすぐ足す', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, T + 5000), no(21, T + 5000)], T + 5000);
+    const at = (through) => recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10), [{ userId: 'u1', commentCount: 12 }], through).buckets.konta[0].stats.commentCount;
+    expect(at(20)).toBe(13);
+    expect(at(21)).toBe(12);
+  });
+  it('横の欄が動いていて新着が無ければ、件数を直しても鏡の札を小さくしない', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(9, T)], T);
+    const item = recent.attachOverMirror(lane({ heat: 5 }), T + 1000, null, mirror(T + 500, 10), [{ userId: 'u1', commentCount: 12 }], 9).buckets.konta[0];
+    expect(item).toMatchObject({ stats: { commentCount: 12 }, pulse: { heat: 5 } });
+  });
   it('止まった鏡の札は消える', () => {
     const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();
