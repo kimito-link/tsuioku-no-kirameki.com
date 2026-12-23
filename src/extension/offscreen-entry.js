@@ -267,6 +267,7 @@ async function finalizeJob(job) {
     text: String(r.text ?? ''),
     userId: r.userId != null ? String(r.userId) : null,
     capturedAt: Number(r.capturedAt) || 0,
+    ...(r.vpos != null ? { vpos: Number(r.vpos) } : {}), // 書いた位置。無いと、過去ログの行が会場で「いま書いた」に見えて札が付く
     is184: r.is184 === true
   }));
   // popup/パネルへ即時 push（chrome.storage の onChanged より速く件数を反映する）。

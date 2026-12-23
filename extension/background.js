@@ -434,6 +434,7 @@ async function writeCommentDbSummaryFromValues(liveId, watchUrl, total, recentIn
     text: String(r.text ?? ''),
     userId: r.userId != null ? String(r.userId) : null,
     capturedAt: Number(r.capturedAt) || 0,
+    ...(r.vpos != null ? { vpos: Number(r.vpos) } : {}),
     is184: r.is184 === true
   }));
   const summary = { v: 1, liveId: lid, total, updatedAt: now, recent };
