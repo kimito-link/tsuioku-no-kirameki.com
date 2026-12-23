@@ -7,9 +7,10 @@
  * @module priorFollowEntries
  */
 import { isBroadcastId } from './broadcastUrl.js';
+import { commenterFollowLiveStorageKey } from './storageKeys.js';
 
-/** 配信ごとの控えのキー接頭辞(storageKeys.js commenterFollowLiveStorageKey と同じ) */
-export const FOLLOW_LIVE_PREFIX = 'nls_commenter_follow_live_';
+/** 配信ごとの控えのキー接頭辞 */
+export const FOLLOW_LIVE_PREFIX = commenterFollowLiveStorageKey('');
 /** 読む配信の数。全部は読まない(1配信で数千行あるため) */
 export const PRIOR_FOLLOW_LIVES_MAX = 20;
 
