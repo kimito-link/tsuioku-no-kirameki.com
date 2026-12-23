@@ -559,9 +559,10 @@ export function createSupportTally() {
   /** @type {Record<string, number>} */
   const amounts = {};
   const subTierCounts = { tier1: 0, tier2: 0, tier3: 0, prime: 0 };
-  const tcConsumption = { ticketJpy: 0, ticketCount: 0, confirmedPt: 0, confirmedCount: 0, unknownPaidCount: 0 };
-  const mxConsumption = { coins: 0, giftCount: 0, unknownGiftCount: 0 };
-  const ttConsumption = { coins: 0, giftCount: 0, unknownGiftCount: 0 };
+  // unknownPriceRows = 値段の分からない行の数(「ほか N件は金額不明」の N・下の「ギフト N件」と同じ1行=1件)
+  const tcConsumption = { ticketJpy: 0, ticketCount: 0, confirmedPt: 0, confirmedCount: 0, unknownPaidCount: 0, unknownPriceRows: 0 };
+  const mxConsumption = { coins: 0, giftCount: 0, unknownGiftCount: 0, unknownPriceRows: 0 };
+  const ttConsumption = { coins: 0, giftCount: 0, unknownGiftCount: 0, unknownPriceRows: 0 };
   /** そのサービスの単位の合計(SHOWROOM の pt・ふわっちの個数・ミクチャ/TikTok のコイン)。円にはしない(v0.1.2207) */
   /** @type {Record<string, number>} */
   const nativeTotals = {};
