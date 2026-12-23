@@ -8,6 +8,8 @@
  *   束ごとに1回ずつ保存すると、開いた配信が増えたとき保存が届く速さに追いつかず、遅れが伸び続ける
  *   (8本同時で約50分の遅れを計測・2026-12-24)。待っている間に届いた束は、先に並んでいる束へ足して1回で保存する。
  */
+import { isBackfilledComment } from '../commentBeforeOpen.js';
+
 
 /** 1回の保存にまとめる件数の上限。保存の仕事は20秒で打ち切られるので、遅い PC でも収まる量にする。 */
 export const YT_CHAT_SAVE_BATCH_MAX = 400;
@@ -110,7 +112,7 @@ export function createChatSaveLanes(serialize, opts = {}) {
 export function splitPastChatItems(items) {
   /** @type {{ live: any[], past: any[] }} */
   const out = { live: [], past: [] };
-  for (const item of Array.isArray(items) ? items : []) (item?.skipVoice === true ? out.past : out.live).push(item);
+  for (const item of Array.isArray(items) ? items : []) (isBackfilledComment(item) ? out.past : out.live).push(item);
   return out;
 }
 
