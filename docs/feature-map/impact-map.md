@@ -726,6 +726,7 @@
 | `src/lib/liveviewCurrentLive.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/lpChangelogLink.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/memoryPressureProbe.js` | 2 | 記録エンジン(watchページ常駐) / 状態速報ページ |
+| `src/lib/mergeCommentDbRowsWithLocal.js` | 2 | コメビュ(別窓) / ポップアップ(応援レーン) |
 | `src/lib/metricConfidence.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/milestoneEffectDiag.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/milestoneEffectDiagKey.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
@@ -986,6 +987,7 @@
 | `src/lib/cleanNdgrChatRows.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/cloakFailsafeMarker.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/coalescedRepaintScheduler.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/comeviewCanonicalRead.js` | 1 | コメビュ(別窓) |
 | `src/lib/comeviewInstantRender.js` | 1 | コメビュ(別窓) |
 | `src/lib/comeviewTimelineDiff.js` | 1 | コメビュ(別窓) |
 | `src/lib/comeviewWindowGeometry.js` | 1 | コメビュ(別窓) |
@@ -1203,7 +1205,6 @@
 | `src/lib/mcpBridge/validateLiveMcpSnapshot.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/mcpDiagDumpServices.js` | 1 | 状態速報ページ |
 | `src/lib/mediaKitEmbed.js` | 1 | ポップアップ(応援レーン) |
-| `src/lib/mergeCommentDbRowsWithLocal.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/mergeGiftHistoryThrows.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/mergeTailRowsIntoDisplay.js` | 1 | ポップアップ(応援レーン) |
