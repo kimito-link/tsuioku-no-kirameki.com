@@ -23,6 +23,7 @@ describe('1か所だけに置く決まり', () => {
       'shared-diag-save': 'void chrome.storage.local.set({ yt_diag_zz_chat: snap });',
       'comment-before-open': 'if (row.skipVoice === true) return false;',
       'profile-cache-writer': 'await storageSetSafe({ [KEY_USER_COMMENT_PROFILE_CACHE]: popupUserCommentProfileMap });',
+      'face-on-error': 'img.onerror = () => { img.hidden = true; };',
     }[rule.id];
     expect(bad, 'この決まりの悪い例を足してください').toBeTruthy();
     expect(findScattered(rule, [{ file: 'src/new-screen.js', text: `\n${bad}` }])).toEqual(['src/new-screen.js:2']);

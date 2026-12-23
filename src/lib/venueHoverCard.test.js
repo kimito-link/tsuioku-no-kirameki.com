@@ -9,6 +9,7 @@ import {
   resolveVenueHoverCardPlacement,
   formatVenueHoverRelativeTime
 } from './venueHoverCard.js';
+import { avatarFallbackFaceForUrl } from './avatarFallbackFromUrl.js';
 
 /**
  * venueHoverCard.js — 会場アイコンのホバープレビューカード(純ロジック+DOMビルダー)。
@@ -342,6 +343,31 @@ describe('createVenueHoverCardEl / renderVenueHoverCard', () => {
     });
     renderVenueHoverCard(cardEl, model);
     expect(cardEl.querySelector('.nlsb-hover-card__avatar').hidden).toBe(true);
+  });
+
+  it('読めない顔は正本のゆっくり顔になり、別の人へ使い回しても前の失敗は残らない', () => {
+    const urlA = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/12345.jpg';
+    const urlB = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/34/67890.jpg';
+    const cardEl = createVenueHoverCardEl(document);
+    const img = cardEl.querySelector('.nlsb-hover-card__avatar');
+    renderVenueHoverCard(cardEl, buildVenueHoverCardModel({
+      uid: '12345', displayName: 'A', count: 1, hasGift: false, giftCount: 0, venueRank: 0,
+      thumb: { src: urlA, kind: 'real-http', load: 'ok' }
+    }));
+    img.dispatchEvent(new Event('error'));
+    expect(img.hidden).toBe(false);
+    expect(img.src).toBe(avatarFallbackFaceForUrl(urlA));
+    renderVenueHoverCard(cardEl, buildVenueHoverCardModel({
+      uid: '67890', displayName: 'B', count: 1, hasGift: false, giftCount: 0, venueRank: 0,
+      thumb: { src: urlB, kind: 'real-http', load: 'ok' }
+    }));
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toBe(avatarFallbackFaceForUrl(urlB));
+    renderVenueHoverCard(cardEl, buildVenueHoverCardModel({
+      uid: '1', displayName: 'C', count: 0, hasGift: false, giftCount: 0, venueRank: 0,
+      thumb: { src: '', kind: 'none', load: 'loading' }
+    }));
+    expect(img.hidden).toBe(true);
   });
 
   it('2回目のrenderでノードを再生成しない(同一要素の中身差し替え)', () => {
