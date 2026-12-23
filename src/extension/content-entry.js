@@ -498,6 +498,7 @@ import {
   describeEmbeddedProgramElapsed,
   pickApiProgramLvForBroadcastId,
   pickEndedProgramEndAt,
+  pickEndedProgramTimes,
   pickProgramStatus
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
@@ -1671,11 +1672,12 @@ function writeLiveEndedFlagOnce(endedLv, now) {
   if (endedFlagCheckedFor === checkedFor) return;
   endedFlagCheckedFor = checkedFor;
   // 終わったあとで開いたページは、見た時刻ではなく番組の終了時刻を入れる
-  const programEndAtMs = pickEndedProgramEndAt(extractEmbeddedDataProps(document));
+  const times = pickEndedProgramTimes(extractEmbeddedDataProps(document), programLv);
+  const beginAtMs = programBeginAtMs || times.beginAtMs;
   const flag = buildLiveEndedFlagOnEnd({
     liveId: endedLv,
-    nowMs: programEndAtMs ? Math.min(programEndAtMs, now) : now,
-    programBeginAtMs,
+    nowMs: times.endAtMs ? Math.min(times.endAtMs, now) : now,
+    programBeginAtMs: beginAtMs,
     programLv
   });
   if (!flag) return;
@@ -1683,7 +1685,7 @@ function writeLiveEndedFlagOnce(endedLv, now) {
   chrome.storage.local
     .get(key)
     .then((bag) => {
-      if (!shouldWriteLiveEndedFlag(bag?.[key], { programLv, programBeginAtMs })) return undefined;
+      if (!shouldWriteLiveEndedFlag(bag?.[key], { programLv, programBeginAtMs: beginAtMs })) return undefined;
       return chrome.storage.local.set({ [key]: flag });
     })
     .catch(() => {

@@ -2141,11 +2141,11 @@ async function maybePlaySupportCelebration(liveId, spec) {
   }
   const sessionKey = `${lid}:${spec.dedupeKey}`;
   if (_celebrationSessionDedupe.has(sessionKey)) return;
+  _celebrationSessionDedupe.add(sessionKey); // 保存の確認を待つ間に同じお祝いが来ても2回出さない
 
   const blocked = await isSupportCelebrationStorageBlocked(lid, spec.dedupeKey);
   if (blocked) return;
 
-  _celebrationSessionDedupe.add(sessionKey);
   popupCelebrationGate.logCelebrationDebug('support', {
     kind: spec.kind,
     dedupeKey: spec.dedupeKey,
@@ -2289,9 +2289,9 @@ function noteCommentMilestoneHighWater(liveId, appRecordCount) {
   }
   const next = Math.floor(appRecordCount);
   const prev = _prevMilestoneCommentHighWater;
-  if (prev != null && next > prev) {
-    void maybeCelebrateFromCommentCount(lid, prev, next);
-  }
+  // 描画が重なると、数え終わった古い件数があとから届く。小さい値へ戻すと同じ節目をまた越えたことになる
+  if (prev != null && next <= prev) return;
+  if (prev != null) void maybeCelebrateFromCommentCount(lid, prev, next);
   _prevMilestoneCommentHighWater = next;
 }
 
