@@ -44,7 +44,12 @@ export function mergeVideoRecordedRows(previous, incoming) {
     if (old) { rows.delete(old); legacy.delete(bodyKey(r)); }
     const prev = rows.get(id);
     if (!prev) rows.set(id, { ...r, id });
-    else if (!prev.iconUrl && r.iconUrl) rows.set(id, { ...prev, iconUrl: r.iconUrl });
+    else {
+      const icon = !prev.iconUrl && r.iconUrl ? { iconUrl: r.iconUrl } : null;
+      // 前の版の控えは読み込んだ時刻が入っている。書かれた時刻が分かったら入れ替える
+      const time = !prev.writtenAtKnown && r.writtenAtKnown ? { recordedAt: r.recordedAt, postedAtMs: r.postedAtMs, writtenAtKnown: true } : null;
+      if (icon || time) rows.set(id, { ...prev, ...icon, ...time });
+    }
   }
   return [...rows.values()];
 }

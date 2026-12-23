@@ -232,3 +232,36 @@ describe('動画の札の呼び名(各サービス・v0.1.2297)', () => {
     expect(buckets.link[0].meta.idLine).not.toContain('ギフト');
   });
 });
+
+describe('動画のカードを描き直しても、顔は作り直さない', () => {
+  const boardOf = (/** @type {number} */ likes, extra = []) => buildViewerBehaviorBoard({
+    nowMs: NOW, historyReady: false, historyById: {}, platform: 'kick', contentKind: 'video',
+    visiblePeople: [
+      { id: 'kk:@aaa', name: 'aaa', commentCount: 1, comments: [{ id: 'c1', text: 'こんにちは', likeCount: likes }] },
+      { id: 'kk:@bbb', name: 'bbb', commentCount: 1, comments: [{ id: 'c2', text: 'やあ' }] },
+      ...extra,
+    ],
+  });
+  const paint = (/** @type {HTMLElement} */ host, /** @type {any} */ board) => {
+    host.innerHTML = viewerBehaviorBoardInnerHtml(board); // 件数の文字が変わると、カードの HTML は丸ごと入れ替わる
+    hydrateViewerBehaviorLiveLayout(host, board, { document });
+    return Object.fromEntries([...host.querySelectorAll('.nl-story-userlane-cell')].map((c) => [c.getAttribute('data-user-key'), /** @type {HTMLElement} */ (c)]));
+  };
+
+  it('前からいる人の顔は同じ要素のまま。新しい人だけ足し、いいねの数と説明は新しくなる', async () => {
+    const host = document.createElement('div');
+    document.body.replaceChildren(host);
+    const first = paint(host, boardOf(2));
+    expect(first['u:kk:@aaa'].textContent).toContain('👍2');
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    const second = paint(host, boardOf(5, [{ id: 'kk:@ccc', name: 'ccc', commentCount: 1, comments: [{ id: 'c3', text: 'どうも' }] }]));
+    expect(Object.keys(second)).toHaveLength(3);
+    expect(second['u:kk:@aaa']).toBe(first['u:kk:@aaa']);
+    expect(second['u:kk:@aaa'].querySelector('img')).toBe(first['u:kk:@aaa'].querySelector('img'));
+    expect(second['u:kk:@bbb']).toBe(first['u:kk:@bbb']);
+    expect(second['u:kk:@aaa'].querySelectorAll('.nl-story-userlane-reactions')).toHaveLength(1);
+    expect(second['u:kk:@aaa'].textContent).toContain('👍5');
+    expect(second['u:kk:@aaa'].getAttribute('title')).toContain('いいね 5');
+    expect(second['u:kk:@aaa'].getAttribute('title')).not.toContain('いいね 2');
+  });
+});
