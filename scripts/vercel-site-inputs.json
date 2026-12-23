@@ -558,6 +558,7 @@
     "src/lib/popupBooleanSettingsRegistry.js",
     "src/lib/popupCelebrationGate.js",
     "src/lib/popupCloakRevealTiming.js",
+    "src/lib/popupCommentStoreRead.js",
     "src/lib/popupConcurrentEstimateGate.js",
     "src/lib/popupContextBarModel.js",
     "src/lib/popupDiagAutoPublish.js",
