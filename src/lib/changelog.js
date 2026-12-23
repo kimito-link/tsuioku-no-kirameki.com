@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2594',
+    date: '2026-12-24',
+    summary: '記録中に名前や顔の控えが古く戻るのを防ぐ',
+    items: Object.freeze([
+      '同じ配信を何枚も開いているとき、コメントの保存が別のタブで覚えた名前や顔の画像を古い内容で上書きすることがなくなりました。',
+      'マーケ分析レポートを共有・掲載用に伏せる設定で書き出したとき、表計算向け JSON にフォロー情報の控え(人の ID ごとの表と、その人がフォローしている人の ID)がそのまま入っていたのを、入れないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2593',
     date: '2026-12-24',
     summary: '顔の画像が読めない人も、ゆっくり顔で出ます',
@@ -252,16 +261,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       '昔の保存のしかたを使っていた配信をもう一度記録したとき、横の欄のコメントの一覧に今のコメントがそろって出て、件数も重なりを除いた数になりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2574',
-    date: '2026-12-23',
-    summary: '昔の記録と重ねても応援者の名前と顔が消えない',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '昔の保存先と今の保存先の両方にある同じコメントで、今の側に無い人の ID・名前・アイコン・184 の印・時刻の位置を昔の側から補うようにしました',
-      '昔の保存先にある来場のお知らせが、今の保存先の同じお知らせと二重に数えられないようにしました',
     ]),
   })
 ]);

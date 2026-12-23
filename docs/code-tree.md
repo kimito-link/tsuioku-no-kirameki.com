@@ -60,7 +60,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (45)
+- 📁 **.cross-review/** (47)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -71,6 +71,7 @@
   - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
+  - `20261223-4baed575.json`
   - `20261223-79dcc4d8.json`
   - `20261223-7bf24566.json`
   - `20261223-7fdb5bda.json`
@@ -100,6 +101,7 @@
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-5cd1f677.json`
   - `20261224-86d000f7.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
@@ -1381,7 +1383,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3738)
+- 📁 **src/** (3739)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1872,7 +1874,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3264)
+  - 📁 **lib/** (3265)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3718,6 +3720,7 @@
     - `marketingCrossSupporterMask.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
+    - `marketingEmbedFollowCacheMask.test.js`
     - `marketingEmotionColors.test.js`
     - `marketingExportAdObsWiring.test.js`
     - `marketingExportErrorText.js` — 分析レポート（マーケ出力）のタブが失敗したとき、画面に出す一文と「もう一度実行」を出すかを返す。
