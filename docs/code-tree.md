@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1747 件
+## ⚠️ 役割コメントが無いソース 20 / 1751 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (22)
+- 📁 **.cross-review/** (28)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -69,11 +69,13 @@
   - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
+  - `20261223-79dcc4d8.json`
   - `20261223-7fdb5bda.json`
   - `20261223-92c403f5.json`
   - `20261223-9f703aca.json`
   - `20261223-aeb66955.json`
   - `20261223-af16c3ab.json`
+  - `20261223-b84c0899.json`
   - `20261223-ba1d98b9.json`
   - `20261223-bb67296f.json`
   - `20261223-bd0a1757.json`
@@ -82,8 +84,12 @@
   - `20261223-e0697194.json`
   - `20261223-e3a35c1c.json`
   - `20261223-e5e06c6f.json`
+  - `20261223-e5eeddec.json`
+  - `20261223-efa94c5b.json`
   - `20261223-f2ac4bc3.json`
   - `20261223-ff934a8e.json`
+  - `20261224-aa492f73.json`
+  - `20261224-b32eb13f.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1359,7 +1365,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3716)
+- 📁 **src/** (3724)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1396,7 +1402,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (265)
+  - 📁 **extension/** (266)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1485,7 +1491,8 @@
     - `giftHistoryLaneStateWiring.test.js`
     - `heavyReuseNotDoubleGated.wiring.test.js`
     - `hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
-    - `influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
+    - `influence-cache-sw-entry.js` — 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする(lib/influenceCacheOwner.js)。
+    - `influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
     - `influenceCacheClient.test.js`
     - `influenceVisible.test.js`
     - `ingestHeartbeatAgo.wiring.test.js`
@@ -1847,7 +1854,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3245)
+  - 📁 **lib/** (3252)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2202,7 +2209,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (233)
+    - 📁 **youtube/** (235)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2302,6 +2309,7 @@
       - `ytMembershipGift.js` — YouTube のメンバーシップギフト(贈った人のお知らせ)の件数を読む純関数。
       - `ytMembershipGift.test.js`
       - `ytMembershipGiftTally.test.js`
+      - `ytMembershipOnceComeview.test.js`
       - `ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
       - `ytMergedIsolation.test.js`
       - `ytNicoShim.test.js`
@@ -2320,6 +2328,7 @@
       - `ytPaidAmountCurrencyTable.test.js`
       - `ytPaidAmountOnlyBody.test.js`
       - `ytPaidCommentAmountLocale.test.js`
+      - `ytPaidMessageOnceComeview.test.js`
       - `ytPanelExportTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytPanelExportTarget.test.js`
       - `ytPanelRoute.js` — 本体のサイドパネル(グローバル・1枚)の中身を、YouTube のタブでは YouTube 版に切り替える決まり(2026-11-05 本体統合)。
@@ -3329,6 +3338,9 @@
     - `inFlightGuard.test.js`
     - `inferBroadcasterUserIdFromComments.js` — snapshot の broadcasterUserId が空のとき、保存済みコメント内の表示名から
     - `inferBroadcasterUserIdFromComments.test.js`
+    - `influenceCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influenceCacheOwner.test.js`
+    - `influenceCacheSingleWriter.wiring.test.js`
     - `influenceMomentAnalytics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influenceMomentAnalytics.test.js`
     - `influenceMomentSection.extra.test.js`
@@ -3943,6 +3955,8 @@
     - `pageCaptureGauge.test.js`
     - `pageColorSchemeGate.test.js`
     - `pageScrollKeyTyping.test.js`
+    - `pageTranslateProbe.js` — 拡張の部品の文字が、ページ翻訳などで書き換わっていないかを見る計器。
+    - `pageTranslateProbe.test.js`
     - `pageWatchScheduler.js` — 全配信サービスの視聴ページで共有する「ページ監視・定期チェック」スケジューラ。
     - `pageWatchScheduler.test.js`
     - `pageWatchScheduler.wiring.test.js`
@@ -5166,7 +5180,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (181)
+- 📁 **tests/** (184)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5180,7 +5194,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (163)
+  - 📁 **e2e/** (166)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5195,6 +5209,7 @@
       - `renderedContrast.js` — 画面に実際に出ている文字を全部拾い、文字色と(受け継いだ)地の色を読む。
     - `abema-caster-thumb.spec.js`
     - `abema-column-pickup.spec.js`
+    - `abema-open-comment-chip.spec.js`
     - `acquisition-dashboard-render.spec.js`
     - `ad-ranking-card-no-clip.spec.js`
     - `arrival-notice-recorded-once.spec.js`
@@ -5259,6 +5274,8 @@
     - `open-comment-asset-picker.spec.js`
     - `operator-gift-sort-unconverted-currency.spec.js`
     - `page-frame.spec.js`
+    - `page-translate.spec.js`
+    - `pageTranslateGuard.js` — 拡張が実際に出した部品が、ページ翻訳の対象から外れているかを、どの試験の終わりにも見る。
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
     - `panel-vanish-debounce.spec.js`
