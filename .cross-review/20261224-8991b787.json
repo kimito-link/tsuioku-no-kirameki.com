@@ -1,6 +1,6 @@
 {
-  "reviewedSha": "467b7521b87bc6aa29760ff8c5abb83b5744026e",
-  "base": "a0bc9d9a8b244f461ed0192dac00fe7857df91a7",
+  "reviewedSha": "8991b78735e42e7ed95803acf0cb446529c0a167",
+  "base": "314579eab2a9d9778f06c5a73ddef9e49e005ffb",
   "at": "2026-12-23T21:42:31+00:00",
   "fixedBy": "claude",
   "what": "分析レポートの読めない顔を head に1つ置くスクリプトで描き、表彰・コメント一覧・よく書いた人・配信者・ギフトの表にも付けた。会場の公式の順位は blank.jpg をその人のゆっくり顔に替えた。CI の e2e を5台に分けた",
@@ -24,6 +24,7 @@
     "src/lib/marketingChartsHtml.js",
     "src/lib/marketingChartsHtml.test.js",
     "src/lib/mediaKitHtml.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
     "src/lib/platform/marketingLiveMaster2265.snapshot.json",
     "src/lib/reportCommentsTableSection.js",
     "src/lib/reportThumbedUsersSectionHtml.js",
