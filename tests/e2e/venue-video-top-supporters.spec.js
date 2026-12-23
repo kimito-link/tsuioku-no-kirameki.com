@@ -113,12 +113,11 @@ test('動画の会場は、コメントがあとから届いても一番上に�
         title: document.querySelector('.nlsb-title').textContent,
         top: Array.from(document.querySelectorAll('.nlsb-topbar-cell')).slice(0, 3).filter((el) => full(el, list)).length,
         gauge: (() => {
-          const g = document.querySelector('.nlsb-seating > .nlsb-atm');
+          const g = document.querySelector('.nlsb-bar > .nlsb-atm');
           const needle = g?.querySelector('.nlsb-atm__needle')?.getBoundingClientRect();
           if (!needle) return 'ゲージが無い';
           const r = g.getBoundingClientRect();
-          const bar = document.querySelector('.nlsb-toprow').getBoundingClientRect();
-          if (r.top < bar.bottom - 1 || r.bottom > seats.top + 1) return '応援者トップと席の間に無い';
+          if (r.bottom > document.querySelector('.nlsb-toprow').getBoundingClientRect().top + 1) return '応援者トップの上に無い';
           if (r.height > 34) return `1行でない(${Math.round(r.height)}px)`;
           const hit = document.elementFromPoint(needle.left + needle.width / 2, needle.top + needle.height / 2);
           return hit?.classList.contains('nlsb-atm__needle') ? 'ok' : `針の上に ${hit?.className} がある`;

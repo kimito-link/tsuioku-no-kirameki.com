@@ -44,15 +44,6 @@ async function extId(context) {
 
 const valOf = (page, key) => page.locator(`.nlsb-stat-strip [data-stat="${key}"] .nlsb-stat__val`);
 
-/** 数字の帯は既定で「ほか N件」にしまってある。中身を見る試験は先に開く。 */
-async function openVenueHeaderExtras(page) {
-  const fold = page.locator('.nlsb-header-fold');
-  await expect(fold).toBeVisible({ timeout: 30_000 });
-  const label = (await fold.textContent()) || '';
-  if (label.includes('▾')) await fold.click();
-  await expect(page.locator('.nlsb-stat-strip')).toBeVisible();
-}
-
 test('会場の数字の帯: パネルと同じ数字が出て、変われば追従し、古くなれば薄く・経過は「—」', async ({ context }) => {
   const id = await extId(context);
   const page = await context.newPage();
@@ -60,7 +51,6 @@ test('会場の数字の帯: パネルと同じ数字が出て、変われば追
   await page.goto(`chrome-extension://${id}/venue.html?lv=${LV}`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(([k, v]) => chrome.storage.local.set({ [k]: v }), [KEY, mirror(Date.now())]);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await openVenueHeaderExtras(page);
 
   const strip = page.locator('.nlsb-stat-strip');
   await expect(strip).toBeVisible({ timeout: 30_000 });
@@ -98,7 +88,6 @@ test('YouTube 版の会場(yt-venue.html)でも数字の帯が出る(保存場�
   await page.goto(`chrome-extension://${id}/status.html`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(([k, v]) => chrome.storage.local.set({ [k]: v }), [`ytm:${KEY}`, mirror(Date.now(), { recordsText: '42', official: null })]);
   await page.goto(`chrome-extension://${id}/yt-venue.html?lv=${LV}`, { waitUntil: 'domcontentloaded' });
-  await openVenueHeaderExtras(page);
   await expect(valOf(page, 'records')).toHaveText('42');
   await expect(valOf(page, 'concurrent')).toHaveText('108');
   await expect(valOf(page, 'streamAge')).toHaveText('—');
@@ -193,6 +182,5 @@ test('終わった配信の会場(鏡なし・他サービス): 記録は保存�
   const page = await context.newPage();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`chrome-extension://${id}/yt-venue.html?vid=${vid}`, { waitUntil: 'domcontentloaded' });
-  await openVenueHeaderExtras(page);
   await expect(valOf(page, 'records')).toHaveText('37', { timeout: 30_000 });
 });

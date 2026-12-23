@@ -76,12 +76,12 @@ describe('JS: setTucked とボタン・トグルの配線', () => {
     expect(body).toContain('closeHoverCard()');
   });
 
-  it('★ヘッダーに「しまう」ボタン(別窓の会場には出さない)', () => {
-    expect(src).toContain("tuckBtn.textContent = '✍ しまう';");
+  it('★ヘッダーに「最小化」ボタン(別窓の会場には出さない)', () => {
+    expect(src).toContain("tuckBtn.textContent = '最小化';");
     const a = src.indexOf('let tuckBtn = null;');
     expect(a).toBeGreaterThan(0);
     expect(src.slice(a, a + 400)).toContain('if (!isStandalone) {');
-    expect(src).toContain('...(tuckBtn ? [tuckBtn] : []), rosterBtn,'); // v0.1.1870 前に「🎁 ギフト」が並ぶ
+    expect(src).toContain('windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []),');
   });
 
   it('★トグルを押したとき、しまい中・送りの通過中なら戻す(会場の開閉より優先)', () => {

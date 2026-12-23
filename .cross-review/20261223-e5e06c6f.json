@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "e5e06c6fc44df3d1d4fbed00e6b2536a864d847c",
+  "base": "bca352ae733036bdbcecba9dc455d2b642f1de92",
+  "at": "2026-12-23T14:02:59+00:00",
+  "fixedBy": "claude",
+  "what": "iPad のシミュレータの検査で、Safari につながるまで5回まで頼み直す(PR #1726 と同じ直し)",
+  "why": "起動直後の Safari が safaridriver の待ち時間に間に合わず、画面を確かめる前に落ちる",
+  "focus": "頼み直しが、画面の確かめの赤を隠さないか。つながらないときに必ず落ちるか",
+  "files": [
+    "scripts/check-ipad-simulator.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

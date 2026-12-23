@@ -48,21 +48,27 @@ export async function openInlineVenue(page) {
 }
 
 /**
- * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない。閉じるは「ほか」をたたんだまま窓の中に見えて押せる。
+ * 2026-12-23 りんく(TikTok): 「ほか」を押さないと閉じるボタンが出ず誰も気づかない。
+ *   ボタンは何も開かないうちから見えて押せる。入りきらない分はメニューにあり、閉じると読み上げは必ず外に残る。
  * @returns {Promise<string[]>} おかしい所(空なら合格)
  */
 export function readVenueChromeProblems(page) {
   return page.evaluate(() => {
     /** @type {string[]} */
     const bad = [];
-    if (document.querySelector('.nlsb-seating')?.classList.contains('is-extras-open')) bad.push('「ほか」が開いている');
-    const close = document.querySelector('#nlsb-venue-root .nlsb-close-btn');
-    const r = close?.getBoundingClientRect();
-    if (!close || !r?.width) bad.push('閉じるボタンが見えない');
-    else {
-      if (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight) bad.push('閉じるボタンが窓の外にある');
-      if (!close.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) bad.push('閉じるボタンの上に別の物が重なっている');
+    const shown = Array.from(document.querySelectorAll('.nlsb-window-buttons > button, .nlsb-tools > button:not([hidden])'));
+    for (const el of shown) {
+      const name = el.textContent;
+      const r = el.getBoundingClientRect();
+      if (!r.width) bad.push(`${name} が見えない`);
+      else if (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight) bad.push(`${name} が窓の外にある`);
+      else if (!el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) bad.push(`${name} の上に別の物が重なっている`);
     }
+    const inMenu = Array.from(document.querySelectorAll('.nlsb-menu > button'));
+    if (inMenu.length && document.querySelector('.nlsb-menu-btn')?.hidden) bad.push('メニューに入れたボタンがあるのに、メニューが出ていない');
+    const all = [...shown, ...inMenu].map((el) => el.textContent).join('|');
+    for (const word of ['大きさ', '最大化', '閉じる', '読み上げ', 'コメント一覧', '参加者', '診断']) if (!all.includes(word)) bad.push(`${word} がどこにも無い`);
+    if (!shown.some((el) => el.classList.contains('nlsb-close-btn'))) bad.push('閉じるがメニューに隠れている');
     return bad;
   });
 }
@@ -87,7 +93,7 @@ export async function readGiftEffectDiag(sw) {
  */
 export async function expectVenueBasics(page, expect, { label, minSeats }) {
   await openInlineVenue(page);
-  expect(await readVenueChromeProblems(page), `${label}: 閉じるボタン`).toEqual([]);
+  expect(await readVenueChromeProblems(page), `${label}: ボタンが押せる`).toEqual([]);
   await expect.poll(async () => (await readVenueState(page)).seatCount, { timeout: 15_000, message: `${label}: 席に人が座る` }).toBeGreaterThanOrEqual(minSeats);
   // 帯の記録件数は会場が視聴ページから15秒に1回まで作り直す(venueStatCardsSelf.js)。移った直後は前の値のことがある
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));

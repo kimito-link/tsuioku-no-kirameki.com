@@ -28,7 +28,7 @@ describe('会場と POP の分担', () => {
 
   it('会場では数字・空気・公式の順位をしまい、応援者トップと席は残す', () => {
     const hidden = VENUE_PANEL_OPEN_CSS.split('display: none')[0];
-    for (const c of ['.nlsb-stat-strip', '.nlsb-atm', '.nlsb-topbar-official']) expect(hidden).toContain(c);
+    for (const c of ['.nlsb-header', '.nlsb-atm', '.nlsb-topbar-official']) expect(hidden).toContain(c);
     expect(hidden).not.toMatch(/\.nlsb-(topbar-list|topbar|seats|compose)[\s,{]/);
   });
 

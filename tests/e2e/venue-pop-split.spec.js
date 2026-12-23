@@ -85,9 +85,8 @@ test('両方出すと分担し、会場を閉じる・しまうと POP に全部
   await shot(panel, 'both-pop');
   await shot(page, 'both-venue');
 
-  // 会場をしまう(発言のために脇へよける)と POP に戻り、出し直すと分担に戻る
-  await page.locator('.nlsb-header-fold').click();
-  await page.getByRole('button', { name: '✍ しまう' }).click();
+  // 会場を最小化する(発言のために脇へよける)と POP に戻り、出し直すと分担に戻る
+  await page.getByRole('button', { name: '最小化' }).click();
   await everythingInPop();
   await page.locator('.nlsb-toggle').click();
   await expect(inPop.seats).toBeHidden();
@@ -140,7 +139,6 @@ test('別ウィンドウの会場と POP の記録の件数がずれない', asy
   const venue = await context.newPage();
   await venue.setViewportSize({ width: 1280, height: 800 });
   await venue.goto(`${base}/venue.html?lv=${LV}`);
-  await venue.locator('.nlsb-header-fold').click({ timeout: 30_000 });
   const inVenue = venue.locator('.nlsb-stat-strip [data-stat="records"] .nlsb-stat__val');
   await expect(inVenue).toHaveText(/\d/, { timeout: 30_000 });
   // 別ウィンドウの会場は全部出すので、POP もしまわない
@@ -201,8 +199,7 @@ for (const [service, key, stream] of SERVICES) {
     const venue = await context.newPage();
     await venue.setViewportSize({ width: 1280, height: 800 });
     await venue.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(key)}`);
-    await venue.locator('.nlsb-header-fold').click({ timeout: 30_000 });
-    const inVenue = venue.locator('.nlsb-stat-strip [data-stat="records"] .nlsb-stat__val');
+      const inVenue = venue.locator('.nlsb-stat-strip [data-stat="records"] .nlsb-stat__val');
     const inPop = pop.locator('#liveStatComments');
     await expect(inVenue).toHaveText('12', { timeout: 30_000 });
     await expect(inPop).toHaveText('12', { timeout: 30_000 });
