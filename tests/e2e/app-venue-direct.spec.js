@@ -44,7 +44,8 @@ async function openApp(page, how = 'paste', live = {}) {
         load: async () => ({ loadMs: 1 }),
         prepare: async (o) => ({ id: window.voicevoxCalls.push(o), durationMs: 400, synthMs: 100 }),
         play: () => new Promise((done) => { setTimeout(done, 400); }),
-        stop: async () => {}
+        stop: async () => {},
+        unload: async () => {}
       }
     };
     window.Capacitor = {
@@ -194,6 +195,14 @@ for (const [name, width, height] of SIZES) {
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
     expect(bar.y + bar.height).toBeLessThanOrEqual(height);
     await page.screenshot({ path: info.outputPath(`credit-${width}.png`) });
+    if (!(await venue.locator('.v-strip').isVisible())) return;
+    await venue.locator('.v-strip').click();
+    await expect(venue.locator('.v-numbers')).toBeVisible();
+    expect(await credit.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.bottom <= innerHeight && e.scrollHeight <= e.clientHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e;
+    }), '数字の板を上げても、クレジットが全部見える').toBe(true);
+    await page.screenshot({ path: info.outputPath(`credit-numbers-${width}.png`) });
   });
 }
 

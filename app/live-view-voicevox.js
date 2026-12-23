@@ -38,6 +38,7 @@ export function createVoicevox(plugin) {
   /** @type {Promise<void>|null} */
   let loading = null;
   let ready = false;
+  let used = false;
   /** @type {VoicevoxClip[]} 速さを見るための、直近に作った声 */
   let recent = [];
   /** 声1秒を作るのにかかる秒。まだ1つも作っていなければ null。 */
@@ -50,17 +51,22 @@ export function createVoicevox(plugin) {
       return /** @type {Promise<void>} */ (loading);
     },
     isReady: () => ready,
+    /** この声を鳴らしたか、これから鳴らす(クレジットを出す)。 */
+    isUsed: () => ready || used,
     ratio,
     /** @param {string} text @param {number|null} voice @returns {Promise<VoicevoxClip>} */
     async prepare(text, voice) {
       const clip = await plugin.prepare({ text, ...voicevoxToneOf(voice) });
       recent = [...recent, clip].slice(-SPEED_SAMPLES);
+      used = true;
       if (recent.length === SPEED_SAMPLES && /** @type {number} */ (ratio()) > TOO_SLOW) ready = false;
       return clip;
     },
     /** 鳴り終わるまで待つ。 @param {VoicevoxClip} clip @returns {Promise<void>} */
     play: (clip) => plugin.play({ id: clip.id }),
     /** @returns {Promise<void>} */
-    stop: () => plugin.stop()
+    stop: () => plugin.stop(),
+    /** もう使わない声のメモリを返す。 @returns {Promise<void>} */
+    unload: () => plugin.unload()
   };
 }

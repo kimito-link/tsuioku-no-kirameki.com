@@ -7,6 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.UUID;
 import jp.hiroshiba.voicevoxcore.AccelerationMode;
 import jp.hiroshiba.voicevoxcore.AudioQuery;
 import jp.hiroshiba.voicevoxcore.blocking.Onnxruntime;
@@ -21,6 +22,7 @@ final class VoicevoxEngine {
     private static final String DATA_VERSION = "1";
 
     private final Synthesizer synthesizer;
+    private final UUID modelId;
 
     VoicevoxEngine(Context context, int threads) throws Exception {
         File root = unpack(context);
@@ -29,6 +31,7 @@ final class VoicevoxEngine {
         synthesizer = Synthesizer.builder(runtime, jtalk).accelerationMode(AccelerationMode.CPU).cpuNumThreads(threads).build();
         try (VoiceModelFile model = new VoiceModelFile(new File(root, "0.vvm").getAbsolutePath())) {
             synthesizer.loadVoiceModel(model).perform();
+            modelId = model.id;
         }
     }
 
@@ -38,6 +41,11 @@ final class VoicevoxEngine {
         query.speedScale = speed;
         query.pitchScale = pitch;
         return synthesizer.synthesis(query, styleId).perform();
+    }
+
+    /** 音声モデルのメモリを返す。残りは CORE の finalize が片づける(Synthesizer と OpenJtalk に閉じる関数は無い)。 */
+    void close() {
+        synthesizer.unloadVoiceModel(modelId);
     }
 
     /** CORE はファイルの場所を要るので、アプリの中の辞書と音声モデルを1回だけ端末に展開する。 */

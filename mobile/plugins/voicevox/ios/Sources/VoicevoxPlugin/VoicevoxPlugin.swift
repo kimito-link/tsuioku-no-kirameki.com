@@ -12,7 +12,8 @@ public class VoicevoxPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate 
         CAPPluginMethod(name: "load", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unload", returnType: CAPPluginReturnPromise)
     ]
 
     private static let clipsMax = 8
@@ -24,6 +25,17 @@ public class VoicevoxPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate 
     private var clips: [(id: Int, player: AVAudioPlayer)] = []
     private var nextId = 1
     private var playing: (player: AVAudioPlayer, call: CAPPluginCall)?
+
+    /// 電話や Siri に音を取られると、鳴り終わりの知らせが来ない。そこで終わりにして、読み上げを止めない。
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    @objc private func interrupted(_ note: Notification) {
+        guard note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue else { return }
+        DispatchQueue.main.async { self.finish() }
+    }
 
     @objc func load(_ call: CAPPluginCall) {
         let threads = call.getInt("threads") ?? 2
@@ -82,7 +94,6 @@ public class VoicevoxPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate 
 
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.playing?.player.stop()
             self.finish()
             self.clips.removeAll()
             call.resolve()
@@ -95,7 +106,20 @@ public class VoicevoxPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate 
         }
     }
 
+    public func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        audioPlayerDidFinishPlaying(player, successfully: false)
+    }
+
+    /// 声を作るのをやめて、メモリを返す。
+    @objc func unload(_ call: CAPPluginCall) {
+        queue.async {
+            self.engine = nil
+            call.resolve()
+        }
+    }
+
     private func finish() {
+        playing?.player.stop()
         playing?.call.resolve()
         playing = nil
     }

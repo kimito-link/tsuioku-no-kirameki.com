@@ -57,7 +57,7 @@ public class VoicevoxPlugin extends Plugin {
             try {
                 if (engine == null) engine = new VoicevoxEngine(getContext(), threads);
                 call.resolve(new JSObject().put("loadMs", SystemClock.elapsedRealtime() - from));
-            } catch (Exception | LinkageError e) {
+            } catch (Exception | LinkageError | OutOfMemoryError e) {
                 call.reject(String.valueOf(e.getMessage()));
             }
         });
@@ -83,7 +83,7 @@ public class VoicevoxPlugin extends Plugin {
                     clips.put(id, wav);
                     call.resolve(new JSObject().put("id", id).put("durationMs", durationMs(wav)).put("synthMs", synthMs));
                 });
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 call.reject(String.valueOf(e.getMessage()));
             }
         });
@@ -99,29 +99,64 @@ public class VoicevoxPlugin extends Plugin {
                 return;
             }
             finish();
-            int bytes = wav.length - WAV_HEADER;
-            track = new AudioTrack.Builder()
-                .setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build())
-                .setAudioFormat(new AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(SAMPLE_RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build())
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(bytes)
-                .build();
-            playing = call;
-            AudioTrack mine = track;
-            mine.write(wav, WAV_HEADER, bytes);
-            mine.setVolume(call.getFloat("volume", 1f));
-            mine.play();
-            main.postDelayed(() -> {
-                if (track == mine) finish();
-            }, durationMs(wav));
+            try {
+                start(wav, call.getFloat("volume", 1f));
+                playing = call;
+            } catch (RuntimeException e) {
+                finish();
+                call.reject(String.valueOf(e.getMessage()));
+            }
         });
+    }
+
+    private void start(byte[] wav, float volume) {
+        int bytes = wav.length - WAV_HEADER;
+        track = new AudioTrack.Builder()
+            .setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build())
+            .setAudioFormat(new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build())
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(bytes)
+            .build();
+        AudioTrack mine = track;
+        mine.write(wav, WAV_HEADER, bytes);
+        mine.setVolume(volume);
+        Runnable end = () -> {
+            if (track == mine) finish();
+        };
+        // 語尾を切らないよう、最後まで鳴った知らせで終える。知らせが来ない端末では、少し待って終える。
+        mine.setNotificationMarkerPosition(bytes / 2);
+        mine.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
+            @Override
+            public void onMarkerReached(AudioTrack done) {
+                end.run();
+            }
+
+            @Override
+            public void onPeriodicNotification(AudioTrack ignored) {}
+        }, main);
+        mine.play();
+        main.postDelayed(end, durationMs(wav) + 500);
+    }
+
+    /** 声を作るのをやめて、メモリを返す。 */
+    @PluginMethod
+    public void unload(PluginCall call) {
+        worker.execute(() -> {
+            closeEngine();
+            call.resolve();
+        });
+    }
+
+    private void closeEngine() {
+        if (engine != null) engine.close();
+        engine = null;
     }
 
     @PluginMethod
@@ -136,6 +171,8 @@ public class VoicevoxPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         finish();
+        clips.clear();
+        worker.execute(this::closeEngine);
         worker.shutdown();
     }
 

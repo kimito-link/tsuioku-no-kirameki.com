@@ -197,6 +197,11 @@ const STYLE = `
   #lvWebVenue .v-strip .st-open{flex:none;font-weight:600}
   #lvWebVenue[data-numbers] .v-numbers{position:absolute;inset:42% 0 0;z-index:4;padding-bottom:env(safe-area-inset-bottom,0px);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgb(0 0 0 / 40%)}
 }
+/* 数字の板を上げても、鳴っている声のクレジットは板の下に残す(VOICEVOX の利用規約)。 */
+@media (360px <= width < 600px) and (height >= 640px){
+  #lvWebVenue[data-numbers]:has(.v-credit:not([hidden])) .v-numbers{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+  #lvWebVenue[data-numbers] .v-credit{position:absolute;inset:auto 0 0;z-index:5;padding:4px 12px calc(4px + env(safe-area-inset-bottom,0px));background:#fffaf4;color:#1a1208;line-height:16px;opacity:1}
+}
 @media (width < 360px), (width < 600px) and (height < 640px){
   #lvWebVenue[data-with-numbers] .v-strip{display:none}
   #lvWebVenue[data-with-numbers] .v-tabs{display:flex;margin:8px 12px 0;border:1px solid rgb(255 255 255 / 30%);border-radius:10px;overflow:hidden}

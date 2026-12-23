@@ -13,7 +13,8 @@ function fakeApp(o = {}) {
     load: vi.fn(o.load || (async () => ({ loadMs: 1 }))),
     prepare: vi.fn(o.prepare || (async () => ({ id: (id += 1), durationMs: 1000, synthMs: o.synthMs ?? 300 }))),
     play: vi.fn(() => new Promise((done) => ends.push(done))),
-    stop: vi.fn(async () => { ends.splice(0).forEach((f) => f()); })
+    stop: vi.fn(async () => { ends.splice(0).forEach((f) => f()); }),
+    unload: vi.fn(async () => {})
   };
   const TextToSpeech = { getSupportedVoices: async () => ({ voices: [] }), speak: vi.fn(async () => {}), stop: async () => {} };
   const cap = { isNativePlatform: () => true, isPluginAvailable: () => true, Plugins: { TextToSpeech, Voicevox } };
@@ -96,6 +97,8 @@ describe('アプリの中の VOICEVOX で読み上げる', () => {
     }
     expect(f.Voicevox.prepare).toHaveBeenCalledTimes(5);
     expect(f.TextToSpeech.speak).toHaveBeenCalledTimes(2);
+    expect(f.Voicevox.unload).toHaveBeenCalledTimes(1);
+    expect(v.credit()).toContain('VOICEVOX:ずんだもん'); // ここまでに鳴らした声の分
   });
 
   it('読み上げを切ると、作りかけの声も鳴らない', async () => {
@@ -110,5 +113,37 @@ describe('アプリの中の VOICEVOX で読み上げる', () => {
     expect(f.Voicevox.play).not.toHaveBeenCalled();
     expect(f.TextToSpeech.speak).not.toHaveBeenCalled();
     expect(f.Voicevox.stop).toHaveBeenCalled();
+  });
+
+  it('★読み上げ中に「声を聞く」を押すと、聞かせ終わってから次のコメントを読む', async () => {
+    const f = fakeApp();
+    const v = await start(f);
+    v.onRows([row(1), row(2)]);
+    await flush();
+    v.tryVoice('a:x');
+    await flush();
+    expect(f.Voicevox.play).toHaveBeenCalledTimes(2);
+    await f.end(); // 途中で止まった1件目
+    expect(f.Voicevox.play).toHaveBeenCalledTimes(2);
+    await f.end(); // 聞かせた声
+    expect(f.Voicevox.play).toHaveBeenCalledTimes(3);
+  });
+
+  it('★切ってすぐ入れ直しても、切る前のコメントは読まず、新しいコメントは読む', async () => {
+    const makes = [];
+    const f = fakeApp({ prepare: () => new Promise((ok) => makes.push(ok)) });
+    const v = await start(f);
+    v.onRows([row(1)]);
+    await flush();
+    v.toggle();
+    v.toggle();
+    makes[0]({ id: 1, durationMs: 1000, synthMs: 1 });
+    await flush();
+    expect(f.Voicevox.play).not.toHaveBeenCalled();
+    v.onRows([row(1), row(2)]);
+    makes[1]({ id: 2, durationMs: 1000, synthMs: 1 });
+    await flush();
+    expect(f.Voicevox.play.mock.calls).toEqual([[{ id: 2 }]]);
+    expect(f.TextToSpeech.speak).not.toHaveBeenCalled();
   });
 });
