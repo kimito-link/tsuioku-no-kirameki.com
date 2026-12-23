@@ -42,6 +42,7 @@ graph LR
   n_comeview --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_comeview --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
   n_comeview --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
+  n_comeview --> n_src_lib_comeviewCanonicalRead_js["lib/comeviewCanonicalRead.js"]
   n_comeview --> n_src_lib_comeviewInstantRender_js["lib/comeviewInstantRender.js"]
   n_comeview --> n_src_lib_comeviewLivePush_js["lib/comeviewLivePush.js"]:::shared
   n_comeview --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_comeview --> n_src_lib_commentChunkStore_js["lib/commentChunkStore.js"]:::shared
   n_comeview --> n_src_lib_commentDb_js["lib/commentDb.js"]:::shared
   n_comeview --> n_src_lib_commentEmotionHeatmap_js["lib/commentEmotionHeatmap.js"]:::shared
-  n_comeview --> n_src_lib_commentKindnessNudge_js["lib/commentKindnessNudge.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 104 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 106 ファイル省略（全件は storage-bus.md / metafile 参照）。

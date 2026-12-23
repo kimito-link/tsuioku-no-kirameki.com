@@ -6036,6 +6036,18 @@
       ]
     },
     {
+      "file": "src/lib/mergeCommentDbRowsWithLocal.js",
+      "featureCount": 2,
+      "features": [
+        "comeview",
+        "popup"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/metricConfidence.js",
       "featureCount": 2,
       "features": [
@@ -8876,6 +8888,16 @@
       ]
     },
     {
+      "file": "src/lib/comeviewCanonicalRead.js",
+      "featureCount": 1,
+      "features": [
+        "comeview"
+      ],
+      "labels": [
+        "コメビュ(別窓)"
+      ]
+    },
+    {
       "file": "src/lib/comeviewInstantRender.js",
       "featureCount": 1,
       "features": [
@@ -11037,16 +11059,6 @@
     },
     {
       "file": "src/lib/mediaKitEmbed.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/mergeCommentDbRowsWithLocal.js",
       "featureCount": 1,
       "features": [
         "popup"
