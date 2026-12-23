@@ -348,7 +348,7 @@ describe('うしろに足された行だけ数える(2026-12-05・大きな記�
     ];
     const b = resolveRecordBreakdownInStep(st, 'lv1', 2, { rows });
     expect(b?.interestArrival).toBe(1);
-    expect(recordAheadOfOfficialNote(st, 'lv1')).toBe('記録には来場のお知らせ 1 件も入っています');
+    expect(recordAheadOfOfficialNote(st, 'lv1')).toBe('記録は来場 1 件込み');
     expect(recordAheadOfOfficialNote(st, 'lv2')).toContain('公式表示の更新待ち');
     expect(recordAheadOfOfficialNote(createRecordBreakdownInStepState(), 'lv1')).toContain('公式表示の更新待ち');
   });

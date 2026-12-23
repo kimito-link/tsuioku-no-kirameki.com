@@ -319,6 +319,6 @@ export function resolveRecordBreakdownInStep(state, lv, recorded, seen, opts = {
  */
 export function recordAheadOfOfficialNote(state, lv) {
   const arrivals = state.lv === normalizeMonotonicLiveId(lv) ? state.known.interestArrival : 0;
-  if (arrivals > 0) return `記録には来場のお知らせ ${arrivals.toLocaleString('ja-JP')} 件も入っています`;
+  if (arrivals > 0) return `記録は来場 ${arrivals.toLocaleString('ja-JP')} 件込み`;
   return '記録が先行（公式表示の更新待ちのことがあります）';
 }

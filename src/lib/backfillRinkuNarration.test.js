@@ -662,6 +662,14 @@ describe('resolveOfficialComparisonDisplay（v0.1.763: 中途半端な％をや�
     expect(r.mode).toBe('complete');
   });
 
+  it('reached_start でも公式の半分に届かなければ「取り込み済み」と言わない(2026-12-23 実ページ: 記録361・公式738)', () => {
+    const r = resolveOfficialComparisonDisplay({
+      officialCount: 738, recordedCount: 361, backfillRunning: false,
+      backfillStarted: true, backfillStopReason: 'reached_start', recordingActive: true
+    });
+    expect(r.mode).toBe('fetching');
+  });
+
   it('まだ走行中=「取り込み中」状態名(％で不安にさせない)', () => {
     const r = resolveOfficialComparisonDisplay({
       officialCount: 1000,
