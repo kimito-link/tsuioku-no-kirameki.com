@@ -3,7 +3,7 @@
 // 2026-12-23 りんく(TikTok の会場で送っても自分のコメントが数に入らない)「計器がなければいれてちゃんとこんぽんからなおして」。
 // 本物の配信には何も送らない。ページ・API は route、チャットの口は手元の TLS の WebSocket で、
 // 各サービスの *-recording.spec.js と同じ形(PC で本物を見て写した形)の返事をする。
-// サービスを足したら SERVICES に1つ足す。自分のコメントをサーバーが流し返さないサービスは echo で何もしない(TikTok がそう)。
+// サービスを足したら SERVICES に1つ足す。自分のコメントをサーバーが流し返さない TikTok は tiktok-recording.spec.js、ニコ生は venue-own-comment-nico.spec.js で見る。
 import { test as base, chromium, expect } from '@playwright/test';
 import path from 'node:path';
 import fs from 'node:fs';
