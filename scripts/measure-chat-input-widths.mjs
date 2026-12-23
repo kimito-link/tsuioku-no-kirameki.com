@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { browserWindow } from './lib/browser-window.mjs';
 
 /** 各入口が実際に使っているセレクタ(入口のコードと同じ。変えたらここも) */
 const SELECTORS = {
@@ -90,7 +91,7 @@ function probe(sel) {
   };
 }
 
-const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(out, 'profile-')), { headless: false, viewport: null, args: ['--window-size=1500,1000'] });
+const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(out, 'profile-')), { ...browserWindow(), viewport: null, args: ['--window-size=1500,1000'] });
 const page = ctx.pages()[0] || (await ctx.newPage());
 const summary = [];
 for (const [svc, url] of targets) {

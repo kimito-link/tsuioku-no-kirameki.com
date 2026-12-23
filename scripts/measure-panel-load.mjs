@@ -25,6 +25,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const PANEL = process.env.PANEL || 'kick';
 const extDir = resolve(process.env.EXT_DIR || 'extension');
@@ -44,7 +45,7 @@ const KICK_URL = 'https://kick.com/benchch';
 
 const swPort = 9400 + Math.floor(Math.random() * 500);
 const context = await chromium.launchPersistentContext('', {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: 420, height: 900 },
   args: [
     `--disable-extensions-except=${extDir}`,

@@ -9,6 +9,7 @@
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.argv[2] || process.env.EXT_DIR || 'extension');
 const PEOPLE = 40;
@@ -60,7 +61,7 @@ function ytHtml() {
 async function main() {
   const face = png();
   const context = await chromium.launchPersistentContext('', {
-    headless: false,
+    ...browserWindow(),
     viewport: { width: 1280, height: 900 },
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
   });

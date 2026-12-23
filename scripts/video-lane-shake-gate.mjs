@@ -10,6 +10,7 @@
 // 終了コード: 0 合格 / 1 段の高さが往復した / 2 測れない
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.argv[2] || process.env.EXT_DIR || 'extension');
 const WIDTHS = [440, 360];
@@ -49,7 +50,7 @@ function ytHtml() {
 /** @param {number} width */
 async function measure(width) {
   const context = await chromium.launchPersistentContext('', {
-    headless: false,
+    ...browserWindow(),
     viewport: { width: 1280, height: 900 },
     args: [
       // 横の欄は裏のタブになるので、間引かれないようにする(実際の横の欄は表に出ている)

@@ -4,13 +4,14 @@ import { chromium } from 'playwright';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { browserWindow } from './lib/browser-window.mjs';
 if (!process.argv[2]) { console.error('拡張フォルダを指定してください'); process.exit(2); }
 const src = resolve(process.argv[2]);
 const url = process.argv[3] || 'https://www.youtube.com/watch?v=-iZVhJ6NTvA';
 const ext = mkdtempSync(join(tmpdir(), 'nl-face-ext-'));
 cpSync(src, ext, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const ctx = await chromium.launchPersistentContext('', { headless: false, viewport: { width: 1400, height: 950 }, locale: 'ja-JP', args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--window-position=-32000,-32000', '--mute-audio'] });
+const ctx = await chromium.launchPersistentContext('', { ...browserWindow(), viewport: { width: 1400, height: 950 }, locale: 'ja-JP', args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--window-position=-32000,-32000', '--mute-audio'] });
 const failedReq = [];
 ctx.on('requestfailed', (r) => { if (/ggpht|googleusercontent/.test(r.url())) failedReq.push(r.url().slice(0, 90) + ' ' + (r.failure()?.errorText || '')); });
 ctx.on('response', (r) => { if (/ggpht|googleusercontent/.test(r.url()) && r.status() >= 400) failedReq.push(r.status() + ' ' + r.url().slice(0, 90)); });

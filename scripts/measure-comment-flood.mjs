@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 6);
@@ -33,7 +34,7 @@ async function throttleTarget(target, rateValue) {
 }
 
 const context = await chromium.launchPersistentContext('', {
-  headless: false,
+  ...browserWindow(),
   args: [
     `--disable-extensions-except=${extDir}`,
     `--load-extension=${extDir}`,

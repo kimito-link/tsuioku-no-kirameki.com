@@ -4,13 +4,14 @@
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const out = process.env.OUT || resolve('.artifacts/panel-rewrites.json');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
 const PLAT = process.env.PLAT || 'kick';
 const KEYS = { kick: ['kk.benchch.777', 'https://kick.com/benchch'], twitch: ['tw.benchch.777', 'https://www.twitch.tv/benchch'], youtube: ['benchvid0001', 'https://www.youtube.com/watch?v=benchvid0001'] };
 const [key, url] = KEYS[PLAT];
-const ctx = await chromium.launchPersistentContext('', { headless: false, args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run'] });
+const ctx = await chromium.launchPersistentContext('', { ...browserWindow(), args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run'] });
 let sw = ctx.serviceWorkers()[0];
 for (let i = 0; !sw && i < 300; i++) { await new Promise((r) => setTimeout(r, 100)); sw = ctx.serviceWorkers()[0]; }
 const extId = new URL(sw.url()).host;

@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { compareSemver } from '../src/lib/changelog.js';
+import { browserWindow } from './lib/browser-window.mjs';
 
 if (process.platform !== 'linux' || process.getuid?.() !== 0) {
   console.error('Linux の root で動かしてください(企業ポリシーを置くため)');
@@ -79,7 +80,7 @@ try {
   writeFileSync(policyFile, JSON.stringify({ ExtensionInstallForcelist: [`${id};${base}/update.xml`], DeveloperToolsAvailability: 1 }));
   ctx = await chromium.launchPersistentContext(join(work, 'profile'), {
     executablePath: exe,
-    headless: false,
+    ...browserWindow(),
     args: ['--headless=new', '--no-sandbox'],
     ignoreDefaultArgs: ['--disable-extensions', '--disable-background-networking', '--disable-component-extensions-with-background-pages'],
     viewport: { width: 420, height: 800 },

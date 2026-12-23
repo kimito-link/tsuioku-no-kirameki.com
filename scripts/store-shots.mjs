@@ -7,6 +7,7 @@ import path from 'node:path';
 import { VID, routeDemoVideo } from './lib/demo-video-page.mjs';
 import { aggregateMarketingReport } from '../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../src/lib/marketingChartsHtml.js';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const out = process.argv[2] || 'build/store-shots';
 const only = (process.argv[3] || '1,2,3,4,5').split(',');
@@ -50,7 +51,7 @@ async function sideBySide(ctx, page, panel, name) {
 }
 
 async function shootExtension() {
-  const ctx = await chromium.launchPersistentContext('', { headless: false, viewport: { width: 1280, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+  const ctx = await chromium.launchPersistentContext('', { ...browserWindow(), viewport: { width: 1280, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
   await ctx.route(/^https?:\/\//, (r) => {
     const u = r.request().url();
     if (u === PAGE) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: watchHtml });
@@ -121,7 +122,7 @@ async function shootExtension() {
 }
 
 async function shootVideo() {
-  const ctx = await chromium.launchPersistentContext('', { headless: false, viewport: { width: 1280 - PANEL_W, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+  const ctx = await chromium.launchPersistentContext('', { ...browserWindow(), viewport: { width: 1280 - PANEL_W, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
   const head = pageHtml.slice(pageHtml.indexOf('<style>')).replace('<b>LIVE</b>', '').replace('配信ページ（見本）', '動画ページ（見本）').replace('今日ものんびり雑談します', '歌ってみたの裏側を話します').replace('</html>', '');
   await routeDemoVideo(ctx, `${head}<style>#comments{display:none}</style>`);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');

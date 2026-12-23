@@ -30,6 +30,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -99,7 +100,7 @@ if (!fs.existsSync(EXT_DIR)) {
 }
 
 const context = await chromium.launchPersistentContext(args.userDataDir, {
-  headless: false,
+  ...browserWindow(),
   args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`]
 });
 

@@ -25,6 +25,7 @@ import http from 'node:http';
 import os from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { computePseudoLvForVideoId } from '../src/lib/youtube/ytPseudoLv.js';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const target = process.env.MEASURE_TARGET === 'yt' ? 'yt' : 'nico';
 const extSrc = resolve(process.env.EXT_DIR || 'extension');
@@ -104,7 +105,7 @@ cpSync(extSrc, extDir, { recursive: true });
 })(extDir);
 
 const context = await chromium.launchPersistentContext('', {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: 420, height: 720 },
   args: [
     `--disable-extensions-except=${extDir}`,

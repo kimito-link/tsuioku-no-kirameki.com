@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from './scripts/lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /**
@@ -39,8 +40,8 @@ export default defineConfig({
     //   強制してはならない（2026-08-18〜9-1の20連続CI失敗の根本原因だった。
     //   headless: true だと Chromium の拡張機能ロード・service worker起動・
     //   iframe描画のタイミングがheaded実行と系統的にずれ、9件のE2Eが軒並み
-    //   タイムアウトしていた）。headlessにしたい場合のみ明示的にPW_HEADLESS=1を渡す。
-    headless: process.env.PW_HEADLESS === '1',
+    //   タイムアウトしていた）。窓を出すかは scripts/lib/browser-window.mjs の1か所で決める。
+    headless: browserWindow().headless,
     reducedMotion: 'reduce',
     trace: 'on-first-retry'
   },

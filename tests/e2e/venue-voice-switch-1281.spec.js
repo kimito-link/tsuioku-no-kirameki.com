@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EXTENSION_PATH = path.resolve(__dirname, '../../extension');
@@ -109,7 +110,7 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
     const userData = fs.mkdtempSync(path.join(os.tmpdir(), `pw-1281-r${run}-`));
     const context = await chromium.launchPersistentContext(userData, {
       channel: 'chromium',
-      headless: process.env.PW_HEADLESS === '1',
+      ...browserWindow(),
       args: [
         `--disable-extensions-except=${EXTENSION_PATH}`,
         `--load-extension=${EXTENSION_PATH}`,

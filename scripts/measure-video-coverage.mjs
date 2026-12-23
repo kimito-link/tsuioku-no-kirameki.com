@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const args = process.argv.slice(2);
 const videoUrl = args.find((a) => /^https?:\/\//.test(a) && args[args.indexOf(a) - 1] !== '--live');
@@ -46,7 +47,7 @@ function stageExtension() {
 async function measure(url, ext) {
   const profile = mkdtempSync(join(tmpdir(), 'nl-cov-prof-'));
   const ctx = await chromium.launchPersistentContext(profile, {
-    headless: false, viewport: { width: 1500, height: 1000 }, locale: 'ja-JP',
+    ...browserWindow(), viewport: { width: 1500, height: 1000 }, locale: 'ja-JP',
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--window-position=-32000,-32000', '--mute-audio'],
   });
   try {

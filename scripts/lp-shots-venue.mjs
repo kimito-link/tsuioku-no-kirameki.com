@@ -4,11 +4,12 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 const ext = path.resolve('extension');
 const LV = 'lv348888888';
 const out = process.argv[2] || 'build/lp-shots';
 fs.mkdirSync(out, { recursive: true });
-const ctx = await chromium.launchPersistentContext('', { headless:false, viewport:{width:1280,height:800}, args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`] });
+const ctx = await chromium.launchPersistentContext('', { ...browserWindow(), viewport:{width:1280,height:800}, args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`] });
 const speakers = [['ずんだもん',3],['四国めたん',2],['春日部つむぎ',8],['雨晴はう',10],['玄野武宏',11]].map(([name,id])=>({name,speaker_uuid:'u'+id,styles:[{name:'ノーマル',id}],version:'0.0.0'}));
 await ctx.route(/^https?:\/\//, r => {
   const u = r.request().url();

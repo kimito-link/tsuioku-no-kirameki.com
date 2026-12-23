@@ -1,6 +1,7 @@
 // ニコ生タイムシフト: 実際のcontent→snapshot→パネル/会場の接続。サイトへの通信は全てfixtureで遮断する。
 import { test, expect, chromium } from '@playwright/test';
 import path from 'node:path';
+import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 
 const ID = 'lv888888888';
 const extension = path.resolve('extension');
@@ -10,7 +11,7 @@ const pageHtml = (id, status) => {
 };
 
 test('終了済み番組の本文・番号参照・応援をパネルと会場へ、ライブ/不明には追加しない', async () => {
-  const context = await chromium.launchPersistentContext('', { channel: 'chromium', headless: false,
+  const context = await chromium.launchPersistentContext('', { channel: 'chromium', ...browserWindow(),
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   try {
     await context.route('**/*', async (route) => {

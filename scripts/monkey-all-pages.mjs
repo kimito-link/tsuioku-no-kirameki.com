@@ -16,6 +16,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { computePseudoLvForVideoId } from '../src/lib/youtube/ytPseudoLv.js';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const steps = Number(process.env.MONKEY_STEPS || 60);
@@ -117,7 +118,7 @@ const ALLOW = [/nicolive-share-keys\.json/, /sound\/custom\/manifest\.json/, /:5
 
 async function open() {
   const context = await chromium.launchPersistentContext('', {
-    channel: 'chromium', headless: false, viewport: { width: 1100, height: 800 }, reducedMotion: 'no-preference',
+    channel: 'chromium', ...browserWindow(), viewport: { width: 1100, height: 800 }, reducedMotion: 'no-preference',
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--no-first-run', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   await context.route(/^https?:\/\//, (route) => {

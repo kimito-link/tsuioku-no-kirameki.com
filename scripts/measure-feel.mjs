@@ -23,6 +23,7 @@
 import { chromium } from 'playwright';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
@@ -189,7 +190,7 @@ const readTiles = (frame) => frame.evaluate(() => [...document.querySelectorAll(
 
 async function oneRun(runNo) {
   const context = await chromium.launchPersistentContext('', {
-    headless: false,
+    ...browserWindow(),
     viewport: { width: 420, height: 900 },
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run', '--no-default-browser-check'],
   });

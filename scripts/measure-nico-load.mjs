@@ -25,6 +25,7 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
@@ -58,7 +59,7 @@ if (!(await fixtureUp())) {
 
 const debugPort = 9300 + Math.floor(Math.random() * 600);
 const context = await chromium.launchPersistentContext('', {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: 1400, height: 860 },
   args: [
     `--disable-extensions-except=${extDir}`,

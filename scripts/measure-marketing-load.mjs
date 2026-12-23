@@ -22,6 +22,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
@@ -38,7 +39,7 @@ const LV = 'lv345678901';
 const YT_VIDEO = 'mktBench0001';
 
 const context = await chromium.launchPersistentContext('', {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: 1400, height: 900 },
   acceptDownloads: true,
   args: [
