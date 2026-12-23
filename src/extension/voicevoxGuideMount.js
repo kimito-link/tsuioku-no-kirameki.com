@@ -18,10 +18,9 @@ import {
 } from '../lib/voicevoxGuide.js';
 
 const VENUE_GUIDE_CSS = [
-  '.nlsb-voicevox-guide{margin-left:8px;color:#243044;font-size:12px;font-weight:400;line-height:1.4;pointer-events:auto}',
-  '.nlsb-voicevox-guide a{margin-left:6px;color:#0f6f9e;white-space:nowrap}',
-  '.nlsb-voicevox-guide button{margin-left:6px;padding:0;border:0;background:transparent;color:#243044;font:inherit;cursor:pointer;pointer-events:auto}',
-  '.nlsb-voicevox-guide a:focus-visible,.nlsb-voicevox-guide button:focus-visible{outline:2px solid #0f6f9e;outline-offset:2px}'
+  '.nlsb-voicevox-guide{display:block}',
+  '.nlsb-voicevox-guide a{display:block;color:#8dc8ff}',
+  '.nlsb-voicevox-guide a:focus-visible{outline:2px solid #8dc8ff;outline-offset:2px}'
 ].join('');
 
 /** @param {Document | null | undefined} doc */
@@ -35,7 +34,7 @@ function ensureVenueGuideStyle(doc) {
 
 /**
  * @param {HTMLElement} host 中身を入れる既存の要素。最初は隠しておく。
- * @param {{ storage?: { get?: (key: string) => any, set?: (patch: Record<string, true>) => any } | null }} [opts]
+ * @param {{ storage?: { get?: (key: string) => any, set?: (patch: Record<string, true>) => any } | null, closable?: boolean }} [opts]
  * @returns {{ paint: (diag: { engineMissingLight?: boolean, lightVoiceActive?: boolean } | null | undefined) => void }}
  */
 export function mountVoicevoxGuide(host, opts = {}) {
@@ -50,7 +49,7 @@ export function mountVoicevoxGuide(host, opts = {}) {
   const close = doc.createElement('button');
   close.type = 'button';
   close.textContent = VOICEVOX_GUIDE_CLOSE_LABEL;
-  host.replaceChildren(text, link, close);
+  host.replaceChildren(text, link, ...(opts.closable === false ? [] : [close]));
   host.title = VOICEVOX_GUIDE_TEXT;
   host.hidden = true;
 
@@ -120,10 +119,10 @@ export function mountVoicevoxGuide(host, opts = {}) {
 
 /**
  * 会場の遅れの一言の中に案内を置く。文言の更新は setNotice。
+ * 読み上げボタンの横の「PCの声 ?」を押したときだけ見える所なので、「閉じる」は付けず、いつでも入手先へ行ける。
  * @param {HTMLElement} voiceLag
- * @param {{ storage?: { get?: (key: string) => any, set?: (patch: Record<string, true>) => any } | null }} [opts]
  */
-export function attachVoiceLagGuide(voiceLag, opts = {}) {
+export function attachVoiceLagGuide(voiceLag) {
   ensureVenueGuideStyle(voiceLag.ownerDocument);
   const text = voiceLag.ownerDocument.createElement('span');
   text.className = 'nlsb-voice-lag__text';
@@ -131,7 +130,7 @@ export function attachVoiceLagGuide(voiceLag, opts = {}) {
   host.className = 'nlsb-voicevox-guide';
   host.hidden = true;
   voiceLag.append(text, host);
-  const guide = mountVoicevoxGuide(host, opts);
+  const guide = mountVoicevoxGuide(host, { closable: false });
   return {
     /**
      * @param {string} notice
@@ -139,7 +138,6 @@ export function attachVoiceLagGuide(voiceLag, opts = {}) {
      */
     setNotice(notice, diag) {
       text.textContent = notice;
-      text.title = notice;
       voiceLag.hidden = !notice;
       guide.paint(diag);
     }

@@ -52,7 +52,7 @@ test('PICK UP: A＋で大きく、最大で窓いっぱい(はみ出さない)�
   expect(bigger.font).toBeGreaterThan(27); // 18 × 1.25 × 1.25 ≈ 28
   expect(bigger.w).toBeGreaterThan(base.w);
 
-  await page.getByRole('button', { name: '最大' }).click();
+  await page.getByRole('button', { name: '最大', exact: true }).click();
   const max = await measure(page);
   console.log('[pickup-size] max', JSON.stringify(max));
   expect(max.font).toBeGreaterThan(bigger.font * 1.5);
