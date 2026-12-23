@@ -1488,7 +1488,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 523</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 527</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1649,6 +1649,7 @@
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
 - `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
 - `src/extension/popup/wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
+- `src/extension/profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
 - `src/extension/self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
 - `src/extension/self-update.d.ts` — self-update.js(キットの写し・無改変)の型。写しを型検査から外し、ここで形だけ示す。
 - `src/extension/self-update.js` — 開発中（展開して読み込んだ）拡張が、作業フォルダの新しい版に自分で入れ替わる。
@@ -1811,6 +1812,7 @@
 - `src/lib/opSoundDirector.js` — 操作音(パチンコの「玉の打ち出し」比喩・council/operation-sound-SYNTHESIS.md Phase D1)の
 - `src/lib/orphanTabAutoReload.js` — 拡張が入れ替わった後、開いたままの放送ページが古い版のまま止まるのを、ページ自身が見つけて読み込み直す。
 - `src/lib/ouenBannerDom.js` — 応援動画バナーを DOM に反映する。
+- `src/lib/ownerMessage.js` — 「書き手は裏方1人」の控えへ、画面から頼みを送る共通の送り方。
 - `src/lib/pageCaptureGauge.js` — このページの取り込み計器(v0.1.2275)。
 - `src/lib/pageWatchScheduler.js` — 全配信サービスの視聴ページで共有する「ページ監視・定期チェック」スケジューラ。
 - `src/lib/panelActivity.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1856,6 +1858,8 @@
 - `src/lib/popupWindowEmptyHeight.js` — 0.1.71 (BA): popup window の高さを「state（active watch / empty+history /
 - `src/lib/prefersReducedMotion.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
 - `src/lib/prewarmCoordinator.js` — 複数 watch タブで popup.html の prewarm が同時に走るのを防ぐ
+- `src/lib/profileCacheChainWriter.js` — nvapi で名前・顔・フォロワー数を取った結果(maybeResolveNamedUserProfilesOnce)の書き分け。
+- `src/lib/profileCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/profileCacheWritePace.js` — 横の欄が「名前・顔の控え」(nls_user_comment_profile_v1)を書く間隔(v0.1.1976)。
 - `src/lib/profileResolveState.js` — v0.1.720 PR-T2: プロフィール解決の状態管理（純関数）。
 - `src/lib/protobufVarint.js` — Protobuf の非負 varint を読み取る（length-delimited の長さ用）。
@@ -2042,9 +2046,8 @@
 - `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
 
-### 🎈 吹き出し (2版)
+### 🎈 吹き出し (1版)
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
-- `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
 
 ### 🎁 ギフト (9版)
 - `v0.1.2589` 2026-12-24 — ギフト履歴の種類別の合計を個数で数えます
@@ -2057,7 +2060,7 @@
 - `v0.1.2580` 2026-12-23 — メディアキットで途中が消えた古い番組を数えない
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 
-### 🔊 読み上げ (8版)
+### 🔊 読み上げ (7版)
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
@@ -2065,7 +2068,6 @@
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
 - `v0.1.2571` 2026-12-23 — 自動バックアップに今の記録が入るように
-- `v0.1.2570` 2026-12-23 — 海外のスパチャの金額を「5ドル」のように読む
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
@@ -2073,7 +2075,8 @@
 ### 🩺 診断・状態速報 (1版)
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
-### その他 (4版)
+### その他 (5版)
+- `v0.1.2590` 2026-12-24 — 覚えた名前と顔が、消えにくくなりました
 - `v0.1.2586` 2026-12-24 — 文字の書き換わりをページごとに見張る
 - `v0.1.2581` 2026-12-23 — コメントの送信が速くなり、自分の印も付きます
 - `v0.1.2579` 2026-12-23 — レポートのコメントCSVの日時を日本時間で書きます
