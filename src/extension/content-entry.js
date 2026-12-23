@@ -81,7 +81,7 @@ import {
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
 import { applyResolvedProfilesToBag, createProfileCacheChainWriter, resolvedProfileRows } from '../lib/profileCacheChainWriter.js';
-import { createProfileCacheClient, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
+import { createProfileCacheClient, profileRowsChanged, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
 import { SELF_POST_NATIVE_DEDUPE_MS, sendSelfPostedRecentsOps } from '../lib/selfPostedRecentsOwner.js';
 import {
   pickLargestVisibleVideo,
@@ -10864,24 +10864,17 @@ function enrichRowsWithInterceptedUserIds(rows) {
 
 /** NDGR・MutationObserver・deep harvest が同時に来ても storage の merge が壊れないよう直列化 */
 let persistCommentRowsChain = Promise.resolve();
-/** 記録の列に1件並べて、その結果を返す */
-const enqueueAfterPersist = (/** @type {() => Promise<any>} */ job) => {
-  const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
-  persistCommentRowsChain = run.catch(() => {});
-  return run;
-};
-/**
- * 名前・顔とフォロワー数の控えへは、覚えた人だけを裏方へ送る(lib/profileCacheOwner.js)。
- * 記録(persistCommentRowsImpl)は同じ控えを自分で書くので、その列に並べて送る。裏方が答えないときは、記録を待たせないよう短くあきらめる。
- */
-const profileCacheClient = createProfileCacheClient({
-  sendMessage: (m) => chrome.runtime.sendMessage(m), enqueue: enqueueAfterPersist, retryDelaysMs: [250], timeoutMs: 2000
-});
-/** 名前の解決状態と、チャンク化前の記録の行も、記録と同じ列で読み直して足す */
+/** 名前・顔とフォロワー数の控えを書くのは裏方だけ(lib/profileCacheOwner.js)。ここからは覚えた人だけを送る。 */
+const profileCacheClient = createProfileCacheClient({ sendMessage: (m) => chrome.runtime.sendMessage(m) });
+/** 名前の解決状態と、チャンク化前の記録の行は記録(persistCommentRowsImpl)と同じチェーンで読み直して足す */
 const profileCacheWriter = createProfileCacheChainWriter({
   get: (keys) => chrome.storage.local.get(keys),
   set: (items) => chrome.storage.local.set(items),
-  enqueue: enqueueAfterPersist
+  enqueue: (job) => {
+    const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
+    persistCommentRowsChain = run.catch(() => {});
+    return run;
+  }
 });
 
 /**
@@ -12881,10 +12874,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
                 at: Date.now()
               },
               [KEY_AUTO_BACKUP_STATE]: autoBackupState,
-              ...(ingestLogPayload ? { [KEY_COMMENT_INGEST_LOG]: ingestLogPayload } : {}),
-              ...(cacheTouched
-                ? { [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap }
-                : {})
+              ...(ingestLogPayload ? { [KEY_COMMENT_INGEST_LOG]: ingestLogPayload } : {})
             }),
           INGEST_TIMING.persistWriteTimeoutMs
         );
@@ -12905,24 +12895,10 @@ async function persistCommentRowsImpl(rows, opts = {}) {
         }
         throw err;
       }
-    } else if (cacheTouched) {
-      try {
-        await runStorageOpWithTimeout(
-          () =>
-            chrome.storage.local.set({
-              [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap
-            }),
-          INGEST_TIMING.persistWriteTimeoutMs
-        );
-      } catch (err) {
-        if (err === STORAGE_OP_TIMED_OUT) {
-          // cache のみの書き込み。新規行は無い（added=0＝rows は既にメインに在る）ので
-          //   compaction はバッファを除去してよい（profile cache の更新だけ取りこぼす）。
-          console.debug(formatPipelinePhase('write_timeout', { op: 'cache_set' }));
-          return { ok: true, wrote: false, count: effectiveTotalCount };
-        }
-        throw err;
-      }
+    }
+    // 名前・顔の控えを書くのは裏方だけ。行を書けてから覚えた人だけを送り、返事は待たない(記録を待たせない)。
+    if (cacheTouched) {
+      void profileCacheClient.add({ profiles: profileRowsChanged(profileMap, bag[KEY_USER_COMMENT_PROFILE_CACHE]) });
     }
     try {
       await runStorageOpWithTimeout(
@@ -12933,7 +12909,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       if (err !== STORAGE_OP_TIMED_OUT) throw err;
       // remove の timeout は無害（次回 persist で再度クリアされる）。チェーンは解放済み。
     }
-    const keysWritten = (storageTouched || pendingTouched ? 2 : 0) + (cacheTouched ? 1 : 0) + (ingestLogPayload ? 1 : 0);
+    const keysWritten = (storageTouched || pendingTouched ? 2 : 0) + (ingestLogPayload ? 1 : 0);
     console.debug(formatPipelinePhase('commit', { keysWritten }));
     console.debug(formatPipelinePhase('done', {
       totalCount: effectiveTotalCount,
