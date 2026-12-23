@@ -2,6 +2,7 @@
 // @layer L0 — 純粋計算（副作用・ブラウザ API なし）
 
 import { resolveVoiceForUser } from '../voiceAssignment.js';
+import { isBackfilledComment } from '../commentBeforeOpen.js';
 import { safeSlice } from '../htmlText.js';
 import { VOICE_CAPPED_STYLE_IDS, VOICE_NARROW_STYLE_IDS } from '../voiceNarrowing.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel } from './ytMembershipEvent.js';
@@ -95,7 +96,7 @@ export function resolveYtVoiceForChannel(channelId, opts = {}) {
 export function shouldReadYtComment(item, opts = {}) {
   if (!item || typeof item !== 'object') return false;
   // 画面に出ていた過去分（ABEMA の最初の一覧など）。記録はするが読まない。
-  if (item.skipVoice === true) return false;
+  if (isBackfilledComment(item)) return false;
   const kind = String(item.kind || 'text').toLowerCase();
   const text = String(item.text || '').trim();
   const isSupportEvent =
