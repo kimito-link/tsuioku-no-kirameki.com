@@ -200,6 +200,22 @@ export function pickEndedProgramTimes(props, programLv) {
 }
 
 /**
+ * 埋め込みデータが、いま開いている放送とは別の番組のものか。ID が書かれていて食い違うときだけ true
+ * (書かれていなければ判断できないので false)。
+ * @param {Record<string, any> | null | undefined} props
+ * @param {unknown} broadcastId タブの放送 ID(lv… / ch…)
+ * @returns {boolean}
+ */
+export function embeddedPropsAreForOtherProgram(props, broadcastId) {
+  const id = String(broadcastId ?? '').trim().toLowerCase();
+  if (!isBroadcastId(id)) return false;
+  const declared = String(
+    (id.startsWith('ch') ? props?.socialGroup?.id : props?.program?.nicoliveProgramId || props?.program?.id) || ''
+  ).trim().toLowerCase();
+  return isBroadcastId(declared) && declared !== id;
+}
+
+/**
  * 外部 API(koken・nicoad の貢献度ランキング)に渡す番組 ID(lv…)を、タブの放送 ID から決める。
  *
  * チャンネル放送は `watch/ch…` の URL でも開ける。拡張はその ch… を放送 ID として保存キーに使うが、
