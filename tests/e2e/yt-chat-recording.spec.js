@@ -42,6 +42,25 @@ const test = base.extend({
   }
 });
 
+/** @param {import('@playwright/test').Worker} sw @returns {Promise<string[]>} 記録の行の id(並びは問わない) */
+const savedIds = (sw) =>
+  sw.evaluate(async (videoId) => {
+    if (!(await indexedDB.databases()).some((d) => d.name === 'yt_kirameki_db')) return [];
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('yt_kirameki_db');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const store = [...db.objectStoreNames].find((name) => name.includes('comments'));
+    const rows = await new Promise((resolve, reject) => {
+      const req = db.transaction(store).objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return rows.filter((row) => row.videoId === videoId).map((row) => String(row.id)).sort();
+  }, VID);
+
 /** @param {import('@playwright/test').BrowserContext} context */
 async function openChat(context) {
   const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
@@ -54,24 +73,7 @@ async function openChat(context) {
   await page.goto(`https://www.youtube.com/watch?v=${VID}`);
   const chat = page.frame({ url: /live_chat/ });
   await chat.evaluate(() => window.addRow('first', '@さくら', 'こんばんは'));
-  /** @returns {Promise<string[]>} 記録の行の id(並びは問わない) */
-  const saved = () =>
-    sw.evaluate(async (videoId) => {
-      if (!(await indexedDB.databases()).some((d) => d.name === 'yt_kirameki_db')) return [];
-      const db = await new Promise((resolve, reject) => {
-        const req = indexedDB.open('yt_kirameki_db');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      const store = [...db.objectStoreNames].find((name) => name.includes('comments'));
-      const rows = await new Promise((resolve, reject) => {
-        const req = db.transaction(store).objectStore(store).getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      db.close();
-      return rows.filter((row) => row.videoId === videoId).map((row) => String(row.id)).sort();
-    }, VID);
+  const saved = () => savedIds(sw);
   await expect.poll(saved, { timeout: 30_000 }).toEqual(['first']);
   return { page, chat, saved };
 }
@@ -127,4 +129,44 @@ test('横の欄のギフトの履歴は、スーパーチャットの額を pt �
   const history = panel.locator('#giftSubAppHistoryMount');
   await expect(history).toContainText(/1,?000円/, { timeout: 30_000 });
   await expect(history).not.toContainText(/\d\s*pt/);
+});
+
+// 本物の形(2026-12-25 会社PC で確認): 視聴ページの切り替えの続きには動画の番号が無く、送ると 400。最初の返事の切り替えの続きなら「全部」を読める
+test('終わった配信の記録の抜けは、アーカイブのチャット(全部)から埋まる', async ({ context }) => {
+  test.setTimeout(120_000);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
+  const header = (/** @type {string} */ top, /** @type {string} */ all) => ({
+    liveChatHeaderRenderer: { viewSelector: { sortFilterSubMenuRenderer: { subMenuItems: [['上位のチャットのリプレイ', top], ['チャットのリプレイ', all]].map(([title, continuation]) => ({ title, continuation: { reloadContinuationData: { continuation } } })) } } }
+  });
+  const reply = (/** @type {string[]} */ ids, /** @type {string} */ next) => ({
+    continuationContents: {
+      liveChatContinuation: {
+        header: header('TOP', 'ALL'),
+        continuations: next ? [{ liveChatReplayContinuationData: { continuation: next } }] : [],
+        actions: ids.map((id) => ({ replayChatItemAction: { actions: [{ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorExternalChannelId: `UC${id.padStart(22, 'x')}`, authorName: { simpleText: `@${id}` }, message: { runs: [{ text: `コメント ${id}` }] }, timestampUsec: String((Date.now() - 1_200_000) * 1000) } } } }] } }))
+      }
+    }
+  });
+  /** @type {Record<string, any>} */
+  const replies = { TOP: reply(['first', 'top'], ''), ALL: reply(['before', 'first'], 'ALL-2'), 'ALL-2': reply(['hidden', 'top'], '') };
+  const page = `<script>var ytInitialData = ${JSON.stringify({ liveChatRenderer: { continuations: [{ reloadContinuationData: { continuation: 'TOP' } }], header: header('short', 'short'), isReplay: true } })};var c = {"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.2026"};</script>`;
+  await context.route(/^https?:/, (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/get_live_chat_replay')) {
+      const json = replies[route.request().postDataJSON().continuation];
+      return route.fulfill(json ? { json } : { status: 400, json: {} });
+    }
+    if (url.hostname !== 'www.youtube.com' || !['/', '/watch'].includes(url.pathname)) return route.fulfill({ status: 204, body: '' });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: url.pathname === '/watch' ? page : '<!doctype html><title>YouTube</title>' });
+  });
+  const helper = await context.newPage();
+  await helper.goto(`${sw.url().replace(/\/[^/]*$/, '')}/status.html`, { waitUntil: 'domcontentloaded' });
+  const tell = (/** @type {any} */ message) => helper.evaluate((m) => chrome.runtime.sendMessage(m), message);
+  await tell({ type: 'YT_CHAT_ITEMS', payload: { videoId: VID, claimActive: true, items: [{ id: 'first', channelId: `UC${'first'.padStart(22, 'x')}`, name: '@first', text: 'コメント first', kind: 'text', postedAtMs: Date.now() - 1_200_000 }] } });
+  await tell({ type: 'YT_STREAM_META', payload: { videoId: VID, title: 'テスト配信', endedAt: Date.now() - 600_000 } });
+  await expect.poll(() => savedIds(sw), { timeout: 30_000 }).toEqual(['first']);
+
+  await (await context.newPage()).goto('https://www.youtube.com/');
+  await expect.poll(() => savedIds(sw), { timeout: 60_000 }).toEqual(['before', 'first', 'hidden', 'top']);
+  await expect.poll(async () => (await sw.evaluate(() => chrome.storage.local.get('yt_backfill_state'))).yt_backfill_state?.[VID]?.status, { timeout: 15_000 }).toBe('done');
 });

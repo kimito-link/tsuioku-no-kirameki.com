@@ -1212,7 +1212,8 @@ function pickBackfillVideo(summaries, state, now) {
     if (now - endedAt > 7 * 24 * 3600_000) continue; // 1週間より前の配信は追わない
     const st = state[vid] || {};
     if (st.status === 'done') continue;
-    if (Number(st.tries || 0) >= 48) continue;
+    // 0.1.2622 まではどの配信も 400 で断られていた(readYtReplayChat の直し)。使い切った分もやり直せるよう、その分だけ多く試す
+    if (Number(st.tries || 0) >= (/http_400/.test(String(st.reason || '')) ? 96 : 48)) continue;
     const wait = st.status === 'running' ? 600_000 : 900_000;
     if (st.lastTryAt && now - Number(st.lastTryAt) < wait) continue;
     if (endedAt > bestEnded) {
