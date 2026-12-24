@@ -77,9 +77,14 @@ test('映像が会場の箱に隠れる位置でも、PICK UP は箱の上に出
 for (const [width, height] of [[1280, 783], [700, 783]]) {
   test(`最大化中も、PICK UP は応援者トップと窓のボタンを隠さず、コメントは操作の案内に重ならない(${width}x${height})`, async ({ context }) => {
     test.setTimeout(120_000);
+    // フォロワーの多い人の札は、名前を引いたあとに遅れて付いて吹き出しが高くなる
+    await context.route('https://nvapi.nicovideo.jp/v1/users/*', (route) => {
+      const uid = Number(route.request().url().split('/').pop());
+      return route.fulfill({ json: { meta: { status: 200 }, data: { user: { id: uid, nickname: `ユーザー${uid}`, icons: { small: '', large: '' }, followerCount: 25_000 } } } });
+    });
     const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
     const rows = Array.from({ length: 400 }, (_, i) => ({ id: `c${i}`, commentNo: String(i + 1), text: `こんにちは ${i}`, liveId: LV, userId: String(100000 + i), nickname: `ユーザー${i}`, capturedAt: Date.now() - (400 - i) * 1000 }));
-    const save = () => sw.evaluate((items) => chrome.storage.local.set(items), { [`nls_comments_${LV}`]: rows, [`nls_ctail_${LV}`]: rows.slice(-60) });
+    const save = () => sw.evaluate((items) => chrome.storage.local.set(items), { nls_voice_reading_enabled_v1: false, [`nls_comments_${LV}`]: rows, [`nls_ctail_${LV}`]: rows.slice(-60) });
     await save();
     const page = await context.newPage();
     await page.setViewportSize({ width, height });
@@ -89,7 +94,27 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
     await page.locator('.nlsb-venue-maximize').evaluate((b) => b.click());
     await expect(page.locator('.nlsb-seats-hint')).toBeVisible();
 
-    // 席が下に隠れている人たちが書き続ける
+    // 席が下に隠れている人たちが書き続ける。読み上げは切ってあるので、PICK UP はコメントに合わせて替わり、高さも変わる
+    // コマごとに測る。書いてから描くまでの途中に当たることがあるので、2コマ続けて重なったものだけを数える
+    await page.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.pickupDrawn = { frames: 0, bad: [], heights: [] };
+      let last = 0;
+      const after = new MessageChannel();
+      after.port1.onmessage = () => {
+        const p = document.querySelector('.nlsb-pickup').getBoundingClientRect();
+        const b = document.querySelector('.nlsb-seating').getBoundingClientRect();
+        if (p.height > 0) {
+          w.pickupDrawn.frames += 1;
+          const px = Math.round(Math.min(p.bottom + 20, b.bottom) - Math.max(p.top, b.top));
+          if (px > 0 && last > 0) w.pickupDrawn.bad.push({ px, pickH: Math.round(p.height) });
+          last = px;
+          if (!w.pickupDrawn.heights.includes(Math.round(p.height))) w.pickupDrawn.heights.push(Math.round(p.height));
+        }
+        requestAnimationFrame(() => after.port2.postMessage(0));
+      };
+      requestAnimationFrame(() => after.port2.postMessage(0));
+    });
     let bubbles = 0;
     let onHint = 0;
     for (let i = 0; i < 24; i += 1) {
@@ -113,7 +138,12 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
       await page.screenshot({ path: `${SHOTS}/maximized-${width}.png` });
     }
     await expect(page.locator('.nlsb-pickup')).toBeVisible();
-    expect((await overlap(page)).px).toBeLessThanOrEqual(0);
+    const drawn = await page.evaluate(() => /** @type {any} */ (window).pickupDrawn);
+    console.log('[maximized] drawn', width, JSON.stringify(drawn));
+    expect(drawn.frames).toBeGreaterThan(100);
+    expect(drawn.heights.length).toBeGreaterThan(1);
+    expect(drawn.bad).toEqual([]);
+    await expect.poll(async () => (await overlap(page)).px, { timeout: 5_000 }).toBeLessThanOrEqual(0);
     expect((await overlap(page)).pickTop).toBeGreaterThanOrEqual(0);
     expect(bubbles).toBeGreaterThan(0);
     expect(onHint).toBe(0);

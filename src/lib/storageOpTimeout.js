@@ -75,3 +75,23 @@ export function startStorageOpWithTimeout(opFn, timeoutMs, sentinel = STORAGE_OP
   });
   return { race, op };
 }
+
+/**
+ * 読んで当てる。時間内に届かなければ待つのをやめ、あとから届いた値を late=true で当てる(読み直しはしない)。
+ * @template T
+ * @param {() => Promise<T>} opFn
+ * @param {number} timeoutMs
+ * @param {(value: T, late: boolean) => void} apply
+ * @returns {Promise<boolean>} 時間内に当てたか。読みの失敗は、時間内なら投げる
+ */
+export async function readOrApplyLate(opFn, timeoutMs, apply) {
+  const { race, op } = startStorageOpWithTimeout(opFn, timeoutMs);
+  try {
+    apply(await race, false);
+    return true;
+  } catch (err) {
+    if (err !== STORAGE_OP_TIMED_OUT) throw err;
+    op.then((value) => apply(value, true)).catch(() => {});
+    return false;
+  }
+}

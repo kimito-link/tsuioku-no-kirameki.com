@@ -113,10 +113,6 @@ test.describe('popup monkey', () => {
         }
       },
       async () => {
-        const loc = popup.locator('#voiceAutoSend');
-        if (await loc.isVisible()) await loc.click({ timeout: 3000 });
-      },
-      async () => {
         const loc = popup.locator('select#thumbInterval');
         if (await loc.isVisible()) {
           const opts = await loc.locator('option').count();

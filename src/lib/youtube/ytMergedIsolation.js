@@ -22,12 +22,13 @@ import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, broadcasterProfileStorageKey } from '../storageKeys.js';
+import { KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
 import { followerSamplesStorageKey } from '../platform/followerSampleStore.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
 import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
 import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '../pageTranslateProbe.js';
 import { PANEL_PRESENCE_HELLO } from '../panelPresence.js';
+import { installOrphanErrorQuiet } from '../orphanErrorQuiet.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
@@ -100,8 +101,9 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 // 会場の PICK UP の大きさも素のキー1つ(目の悪い人が一度決めたら、どのサービスの会場でも同じ大きさ)。
 // 会場の別ウィンドウの形も、開く側(SW)と覚える側(画面)で同じ置き場にする。
 // 自分の投稿の控えは裏方1人が素のキーに書く(selfPostedRecentsOwner.js)。配信番号で分かれるので、サービスが混ざっても取り違えない。
+// ミュートと音声入力の印も素のキー1つ(1回押せば、開いている全部のサービスの音が止まる)。
 // 文字の書き換わりの計器は、状態ページ1枚で全サービスを読むので素のキー。
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL]);
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK]);
 
 /** @param {string} s */
 function isSharedKey(s) {
@@ -210,6 +212,14 @@ function settle(p, cb) {
 }
 
 /**
+ * 版が替わったあとの古いページでは、chrome.* は reject でなくその場で投げ、呼んだ側の処理が途中で止まる
+ * (会場のボタンを押すとエラー欄に出ていた)。必ず promise の失敗にそろえる。
+ * @param {() => any} fn
+ * @returns {Promise<any>}
+ */
+const attempt = async (fn) => fn();
+
+/**
  * chrome.storage.local を仕切る。
  * @param {any} area chrome.storage.local
  */
@@ -223,16 +233,16 @@ function isolateStorageArea(area) {
       cb = keys;
       keys = null;
     }
-    return settle(Promise.resolve(get(mapGetKeys(keys))).then((bag) => unmapRequestedBag(keys, bag)), cb);
+    return settle(attempt(() => get(mapGetKeys(keys))).then((bag) => unmapRequestedBag(keys, bag)), cb);
   };
   area.set = (/** @type {any} */ items, /** @type {any} */ cb) => {
     /** @type {Record<string, any>} */
     const out = {};
     for (const [k, v] of Object.entries(items || {})) out[ytMergedStorageKey(k)] = v;
-    return settle(Promise.resolve(set(out)), cb);
+    return settle(attempt(() => set(out)), cb);
   };
   if (remove) {
-    area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(Promise.resolve(remove(mapGetKeys(keys))), cb);
+    area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(attempt(() => remove(mapGetKeys(keys))), cb);
   }
   if (bytes) {
     area.getBytesInUse = (/** @type {any} */ keys, /** @type {any} */ cb) => {
@@ -240,13 +250,13 @@ function isolateStorageArea(area) {
         cb = keys;
         keys = null;
       }
-      return settle(Promise.resolve(bytes(mapGetKeys(keys))), cb);
+      return settle(attempt(() => bytes(mapGetKeys(keys))), cb);
     };
   }
   // 全部消す = YouTube 版の分だけ消す(ニコ生版の記録・設定は残す)
   area.clear = (/** @type {any} */ cb) =>
     settle(
-      Promise.resolve(get(null)).then((bag) => {
+      attempt(() => get(null)).then((bag) => {
         const mine = Object.keys(bag || {}).filter((k) => ytMergedVisibleKey(k) != null);
         return mine.length && remove ? remove(mine) : undefined;
       }),
@@ -327,7 +337,7 @@ function isolateRuntime(runtime) {
       }
       const a = args.slice();
       a[idx] = next;
-      return send(...a);
+      return cb ? send(...a) : attempt(() => send(...a));
     };
   }
 }
@@ -352,5 +362,6 @@ export function installYtMergedIsolation(env) {
   isolateOnChanged(c.storage?.onChanged, false);
   isolateIndexedDb(env.indexedDB);
   isolateRuntime(c.runtime);
+  installOrphanErrorQuiet();
   return true;
 }

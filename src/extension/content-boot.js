@@ -4,6 +4,9 @@ import { needsNicoEngineFrame, shouldPollNicoEngine, needsNicoVideoWatchFrame } 
 import { startPageStallWatch } from '../lib/stallTrace.js';
 import { onPageMove } from './onPageMove.js';
 import { needsYtVenue } from '../lib/youtube/ytVenueBoot.js';
+import { installOrphanErrorQuiet } from '../lib/orphanErrorQuiet.js';
+
+installOrphanErrorQuiet();
 
 const root = /** @type {any} */ (typeof globalThis !== 'undefined' ? globalThis : window);
 if (!root.__NLS_BOOT_ASKED__) {

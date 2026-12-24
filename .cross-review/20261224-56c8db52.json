@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "56c8db52bf01ebb67649560c04fd0b54c10b14ca",
+  "base": "ab9d830879ebd5c7ebe8b98688af54085206285d",
+  "at": "2026-12-24T07:25:00+00:00",
+  "fixedBy": "claude",
+  "what": "公式の応援ランキング(横の欄・会場)の人の顔を頭文字の丸にした。順位表の人は利用者 ID が無いので、順位つきの鍵を personFaceKey が名前だけの鍵にそろえ、会場と横の欄が同じ丸になる。流れる最新コメントの顔も、描く前に名前を知らせる",
+  "why": "2026-12-24 本物の Kick で確かめたとき、KICKs ランキングの10人だけ前の顔の絵のまま、会場の3人は全員同じこん太の絵だった",
+  "focus": "名無し・匿名の行に丸を出さず、行ごとに違う顔のままにすること/順位が動いても同じ人の丸が変わらないこと/影響力の札を引く鍵(userId)を変えないこと",
+  "files": [
+    ".pending-changelog/rank-letter-face.md",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueOfficialBoard.js",
+    "src/lib/officialDomRankingRowsToStripRooms.js",
+    "src/lib/personFaceKey.js",
+    "src/lib/topSupportRankStripLines.js",
+    "src/lib/topSupportRankStripLines.test.js",
+    "src/lib/venueOfficialBoardView.js",
+    "src/lib/venueOfficialBoardView.test.js",
+    "tests/e2e/kick-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は上限に達し 12/27 10:09 JST まで使えない(12/24 0:07 りんくの画面)"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity は枠を使い切っている(12/24 確認・約125時間)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "会社PC の Grok は実装の担当に割り当てていて、レビューには使っていない"
+    }
+  ],
+  "note": "外部のレビュー役は使えないため、Claude が差分を読み直し、Kick の配信の試験(会場と横の欄)と単体試験で確かめた。"
+}

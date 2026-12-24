@@ -70,8 +70,8 @@ export function officialDomRankingRowsToStripRooms(ranking, opts = {}) {
     const anonKey = kind === 'ad' ? `__anon_ad_${i}` : `__anon_contrib_${i}`;
     const namedKey =
       kind === 'ad'
-        ? `__ad_${i}_${displayName.slice(0, 12)}`
-        : `__contrib_${i}_${displayName.slice(0, 12)}`;
+        ? `__ad_${i}_${displayName}`
+        : `__contrib_${i}_${displayName}`;
     return {
       userKey: officialUid || (isAnonymous ? anonKey : namedKey),
       nickname: displayName,

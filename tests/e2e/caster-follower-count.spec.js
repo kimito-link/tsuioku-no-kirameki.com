@@ -111,4 +111,16 @@ test('YouTube ライブ: 配信者カードの名前の横に、箱と同じ登�
       return banner && !banner.hidden && el && !el.hidden ? el.textContent : `banner:${banner ? (banner.hidden ? 'hidden' : 'shown') : 'none'} count:${el ? (el.hidden ? 'hidden' : el.textContent) : 'none'}`;
     }), { timeout: 15_000, message: '配信者カードの名前の横に登録者数' })
     .toBe('チャンネル登録者 63.9万人');
+  // 狭い欄でも、人数とボタンが名前を押しつぶさない(0.1.2604 は 320px で名前の幅が 0 になった)
+  for (const width of [320, 360]) {
+    await ext.setViewportSize({ width, height: 900 });
+    const box = await ext.evaluate(() => {
+      const name = document.getElementById('casterBannerName');
+      name.textContent = 'なまえのながいテスト配信者チャンネル';
+      const right = (id) => document.getElementById(id).getBoundingClientRect().right;
+      return { name: name.getBoundingClientRect().width, countRight: right('casterBannerCount'), followLeft: document.getElementById('casterBannerFollow').getBoundingClientRect().left };
+    });
+    expect(box.name, `${width}px の名前の幅`).toBeGreaterThan(120);
+    expect(box.countRight, `${width}px の人数がボタンに重ならない`).toBeLessThanOrEqual(box.followLeft);
+  }
 });

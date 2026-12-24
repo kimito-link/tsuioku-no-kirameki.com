@@ -35,7 +35,7 @@ export function venueComposeResultText(res, reasonText) {
 
 /**
  * @param {(text: string) => Promise<VenuePostResult>} post
- * @param {{ doc?: Document, platform?: string, reasonText?: (reason: string, note: string) => string }} [opts]
+ * @param {{ doc?: Document, platform?: string, reasonText?: (reason: string, note: string) => string, mountVoiceInput?: (parts: { field: HTMLElement, input: HTMLInputElement, showError: (text: string) => void }) => void }} [opts]
  * @returns {HTMLFormElement}
  */
 export function createVenueComposeBox(post, opts = {}) {
@@ -135,6 +135,7 @@ export function createVenueComposeBox(post, opts = {}) {
   });
   field.append(input, counter, status);
   form.append(field, btn);
+  opts.mountVoiceInput?.({ field, input, showError: (text) => show({ ok: false, text }) });
   return form;
 }
 

@@ -184,6 +184,14 @@ function rig(responses, opts = {}) {
 describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => {
 
 
+  it('最初の続きを待つあいだに同じ動画の移動の知らせが来ても、届いたコメントを捨てない', async () => {
+    const { feed, posts, flush } = rig([YT_NEXT_FIRST]);
+    feed.onSignal(`all:${VID}`);
+    feed.onNavigate();
+    await flush();
+    expect(posts.at(-1).comments.length).toBeGreaterThan(0);
+  });
+
   it('開いただけ・YouTube 自身の応答を読むだけでは何も送らない(横読み)', async () => {
     const { feed, posts, calls } = rig([]);
     feed.onNextResponse(YT_NEXT_FIRST);

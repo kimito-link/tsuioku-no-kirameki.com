@@ -4,6 +4,7 @@ import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isBackfilledComment, isOldCo
 import { giftThrowIdentityKey } from './giftEventStore.js';
 import { buildSupportActivityTimeline } from './supportActivityTimeline.js';
 import { isYtGiftOnlyCommentRow, isPaidRowWithoutMessage, isPaidRowMessageOnGiftCard } from './youtube/ytGiftOnlyRow.js';
+import { isUnvoicedVisitNotice } from './visitNoticeVoice.js';
 
 /** @param {unknown} value @param {number} max */
 function clippedText(value, max) {
@@ -348,13 +349,14 @@ export function buildComeviewTimeline(comments, gifts, minLimit) {
 }
 
 /**
- * コメビュの読み上げで声にする本文(名前は付けない)。ギフトは「ギフト、○○を贈りました。一言」、コメントは本文。
+ * コメビュの読み上げで声にする本文(名前は付けない)。ギフトは「ギフト、○○を贈りました。一言」、コメントは本文、来場のお知らせは空。
  * @param {any} item 一覧の1件(TimelineItem)
  * @returns {string}
  */
 export function comeviewVoiceBodyOf(item) {
   if (!item || typeof item !== 'object') return '';
-  if (item.kind !== 'gift') return String(item.text || '').trim();
+  // 来場のお知らせは一覧に出すが読まない(会場と同じ決まり・visitNoticeVoice.js)。空なら読む列に入れず「鳴らない」と知らせる。
+  if (item.kind !== 'gift') return isUnvoicedVisitNotice(item) ? '' : String(item.text || '').trim();
   const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';
   // 2026-12-05: 一覧(応援タイムライン)のギフトは itemName / message に名前と一言を持つ(gift.name は無い)。
   //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。

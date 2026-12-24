@@ -70,6 +70,24 @@ async function extWorker(context) {
   }
 }
 
+/** YouTube の続きの応答を、1 ページ 21 件・人も本文の番号も別にして作る @param {number} page */
+function nextPage(page) {
+  const out = structuredClone(YT_NEXT_FIRST);
+  const items = out.onResponseReceivedEndpoints[1].reloadContinuationItemsCommand.continuationItems;
+  const mutations = out.frameworkUpdates.entityBatchUpdate.mutations;
+  const threadsOf = items.slice(0, 3);
+  const cont = items[3];
+  const entities = mutations.filter((m) => m.payload.commentEntityPayload);
+  const renumber = (v, n) => JSON.parse(JSON.stringify(v)
+    .replace(/"(K\d)"/g, `"$1-${n}"`)
+    .replace(/(Ug[\w-]{14})[\w-]{4}(?=AaABAg)/g, `$1${String(n).padStart(4, '0')}`)
+    .replace(/(UC[\w-]{18})[\w-]{4}/g, `$1${String(n).padStart(4, '0')}`));
+  const copies = [...Array(7).keys()].map((i) => page * 7 + i);
+  items.splice(0, items.length, ...copies.flatMap((n) => renumber(threadsOf, n)), cont);
+  mutations.splice(0, mutations.length, ...copies.flatMap((n) => renumber(entities, n)));
+  return out;
+}
+
 /** @param {any} sw */
 const readCard = (sw) => sw.evaluate(async () => (await chrome.storage.local.get('yt_video_watch_card_v1')).yt_video_watch_card_v1 || null);
 
@@ -125,17 +143,26 @@ var ytInitialData = ${JSON.stringify(data)}; var ytInitialPlayerResponse = ${JSO
     }));
     await context.route('https://www.youtube.com/youtubei/v1/next**', async (route) => {
       asked += 1;
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(YT_NEXT_FIRST) });
+      // 本物の YouTube は、開いた直後の読み込み中に、同じ動画のまま移動の知らせを出す
+      if (asked === 1) await route.request().frame().evaluate(() => { window.dispatchEvent(new CustomEvent('yt-navigate-finish', { detail: {} })); });
+      if (asked === 1) await new Promise((r) => setTimeout(r, 4000)); // 0件の欄が先に描かれる
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(nextPage(asked)) });
     });
     const sw = await extWorker(context);
     await sw.evaluate(() => chrome.storage.local.set({ nls_recording_consent_v1: 'agreed' }));
     const panel = await context.newPage();
-    await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    await panel.setViewportSize({ width: 420, height: 860 });
+    await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`);
     const page = await context.newPage();
     await page.goto(`https://www.youtube.com/watch?v=${id}`);
     await expect.poll(async () => (await readCard(sw))?.videoId || '', { timeout: 30_000 }).toBe(id);
     await expect.poll(() => asked, { timeout: 20_000 }).toBeGreaterThan(0);
-    await expect.poll(() => panel.evaluate(() => Number(document.querySelector('.nl-live-stat-card--comments .nl-live-stat-value')?.textContent)), { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect.poll(() => panel.frames().find((x) => /yt-sidepanel/.test(x.url()))?.evaluate(() => Number(document.querySelector('.nl-live-stat-card--comments .nl-live-stat-value')?.textContent)), { timeout: 20_000 }).toBeGreaterThan(0);
+    // 動かしていないのに、コメントが増えたぶん下へ動いて題名や件数が隠れない
+    await page.waitForTimeout(8000);
+    const main = panel.frames().find((x) => /yt-sidepanel/.test(x.url())).locator('.nl-main');
+    expect(await main.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(1000);
+    expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
   });
 
   test('ライブから読み直さずに動画へ移っても、ライブ扱いにせず動画のカードになる', async ({ context }) => {

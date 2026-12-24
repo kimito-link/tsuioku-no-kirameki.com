@@ -230,8 +230,12 @@ export const KEY_THUMB_AUTO = 'nls_thumb_auto_enabled';
 /** サムネ取得間隔（ミリ秒）。0 はオフ扱い */
 export const KEY_THUMB_INTERVAL_MS = 'nls_thumb_interval_ms';
 
-/** 音声入力: 認識終了後に自動でコメント送信するか */
-export const KEY_VOICE_AUTOSEND = 'nls_voice_autosend';
+/** 読み上げと効果音のミュート(全サービス・全画面で共通) */
+export const KEY_SOUND_MUTED = 'nls_sound_muted';
+/** マイクで聞き取り中の印。この時刻(ms)まで読み上げを止める */
+export const KEY_MIC_LISTENING_UNTIL = 'nls_mic_listening_until';
+/** 音声入力: 声が Google に送られることを見て、本人が始めたことがあるか */
+export const KEY_VOICE_INPUT_OK = 'nls_voice_input_ok';
 
 /** ポップアップコメント欄: Enter のみでも送信するか（ニコ生互換。既定オン） */
 export const KEY_COMMENT_ENTER_SEND = 'nls_comment_enter_send';

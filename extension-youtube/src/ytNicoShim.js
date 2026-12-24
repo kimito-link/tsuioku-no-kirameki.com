@@ -2667,7 +2667,7 @@ function fixTextNode(node) {
   // 額の pt を、そのサービスのギフトの単位に(ツイキャスは🍡スコア。YouTube のスーパーチャットは円に直した額なので円)
   if (/pt|ポイント/.test(next)) {
     const p = screenPlatformBase();
-    const lanes = p ? '[data-lane="giftHistory"]' : '[data-lane="giftHistory"], [data-lane="contributionRanking"]';
+    const lanes = p ? '[data-lane="giftHistory"], #giftSubAppHistoryMount' : '[data-lane="giftHistory"], [data-lane="contributionRanking"], #giftSubAppHistoryMount';
     if (node.parentElement?.closest(lanes)) next = ytGiftUnitWording(next, p ? String(p.giftUnit || '') : '円');
   }
   if (next !== v) node.nodeValue = next;

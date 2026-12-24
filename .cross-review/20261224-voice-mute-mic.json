@@ -1,0 +1,125 @@
+{
+ "reviewedSha": "0232d6dfa82f2ec2cb7006587c551d398e760813",
+ "base": "03b169679f0227358636a6c361f5a400436bfbac",
+ "at": "2026-12-24T07:40:00+00:00",
+ "fixedBy": "claude",
+ "what": "読み上げのミュートと、マイクで話して入力する入口(会場・横の欄・コメント一覧)を付け、古い自動送信のマイクを消した",
+ "why": "りんくの依頼。急に人が来たとき声をすぐ消したい・マイクで入力できると分かるようにしたい",
+ "focus": "ミュートの抜け・勝手に送信されないこと・聞き取りの止め忘れ・拡張の入れ替え直後の例外・動画ページで隠しすぎていないか",
+ "files": [
+  ".pending-changelog/mute-and-mic.md",
+  "extension/popup.html",
+  "scripts/build.mjs",
+  "scripts/check-ipad-simulator.mjs",
+  "scripts/repo-tree-map.mjs",
+  "src/extension/comeview-entry.js",
+  "src/extension/content-entry.js",
+  "src/extension/installStyleOnce.js",
+  "src/extension/muteButton.js",
+  "src/extension/popup-entry.js",
+  "src/extension/popup/wireMicQuickButton.js",
+  "src/extension/popup/wirePanelVoiceReadingButton.js",
+  "src/extension/selfExplanatoryControls.test.js",
+  "src/extension/soundHush.js",
+  "src/extension/venueBar.js",
+  "src/extension/videoBoardSafety2263.test.js",
+  "src/extension/viewerBehaviorBoardPaint.js",
+  "src/extension/voice-input-entry.js",
+  "src/extension/voiceInputAndMute.test.js",
+  "src/extension/voiceInputButton.js",
+  "src/extension/voiceInputRemote.js",
+  "src/extension/voiceInputSession.js",
+  "src/lib/effectSoundPlayer.js",
+  "src/lib/flickerSameValue2308.wiring.test.js",
+  "src/lib/influenceFaceAudit.js",
+  "src/lib/noPageTranslate.wiring.test.js",
+  "src/lib/panelPresence.js",
+  "src/lib/storageKeys.js",
+  "src/lib/venueComposeBox.js",
+  "src/lib/venueMenu.js",
+  "src/lib/videoWatch/videoBoardContract2263.test.js",
+  "src/lib/voiceButtonLabel.extra.test.js",
+  "src/lib/voiceButtonLabel.js",
+  "src/lib/voicePlayer.js",
+  "src/lib/youtube/ytMergedIsolation.js",
+  "tests/contract/popupEntryFunctionBudget.test.js",
+  "tests/e2e/mic-voice-input.spec.js",
+  "tests/e2e/popup-monkey.spec.js",
+  "tests/e2e/venue-pop-split.spec.js",
+  "tests/e2e/venueProbe.js",
+  "tests/e2e/voice-all-platforms.spec.js"
+ ],
+ "reviewers": [
+  {
+   "name": "grok",
+   "status": "violated",
+   "reason": "レビュー中に別の作業の fetch でタグ known-good/0.1.2604 が増え、道具が ref の変更として数えた",
+   "findings": [
+    {
+     "severity": "高",
+     "file": "src/extension/soundHush.js",
+     "reason": "起動直後に読んだ古い保存値が、直前に押したミュートを上書きする",
+     "handled": "直した: 押した値や知らせで来た値があれば、最初の読み込みでは上書きしない。単体試験を足した"
+    },
+    {
+     "severity": "高",
+     "file": "src/extension/soundHush.js",
+     "reason": "保存値を読み終える前に来たコメントを読んでしまう",
+     "handled": "見送り: 読み終わり次第すぐ止まり、その間は声の合成より短い"
+    },
+    {
+     "severity": "高",
+     "file": "src/extension/voiceInputButton.js",
+     "reason": "拡張の入れ替え直後に押すと、保存の読み取りで例外になり何も起きない",
+     "handled": "直した: ページを読み込み直す案内を出す。単体試験を足した"
+    },
+    {
+     "severity": "中",
+     "file": "src/extension/soundHush.js",
+     "reason": "2つの画面で同時に聞き取ると、片方を止めたとき最大3秒読み上げが戻る",
+     "handled": "見送り: 2画面で同時に話したときだけで、3秒ごとの更新で止まり直す"
+    },
+    {
+     "severity": "中",
+     "file": "src/extension/voiceInputButton.js",
+     "reason": "マイクを素早く2回押すと聞き取りが2本始まる",
+     "handled": "直した: 確かめている間の2回目を受けない。単体試験を足した"
+    },
+    {
+     "severity": "中",
+     "file": "src/extension/voiceInputButton.js",
+     "reason": "入れ替え直後の保存の書き込みの失敗が見えない",
+     "handled": "直した: 上と同じ案内を出す"
+    },
+    {
+     "severity": "中",
+     "file": "src/extension/voiceInputSession.js",
+     "reason": "聞き取りの開始が例外になると、聞き取り中の表示のまま残る",
+     "handled": "直した: 案内を出して終わる。単体試験を足した"
+    },
+    {
+     "severity": "中",
+     "file": "src/extension/viewerBehaviorBoardPaint.js",
+     "reason": "録画とニコ動の動画で、スクショと再読み込みのボタンが消える",
+     "handled": "直した: 前と同じ薄い表示に戻した。videoBoardContract2263 に確認を足した"
+    }
+   ]
+  },
+  {
+   "name": "grok",
+   "status": "unavailable",
+   "reason": "直した後の ba8c5cb5d の取り直し。時間切れ (1200秒)。やり直しは会社PC の入力のじゃまになるため途中で止めた"
+  },
+  {
+   "name": "codex",
+   "status": "unavailable",
+   "reason": "12/27 10:09 JST まで使用量の上限"
+  },
+  {
+   "name": "neon",
+   "status": "unavailable",
+   "reason": "Antigravity はブラウザを開かない指定ができず、会社 PC で窓を出す恐れがあるため使わない"
+  }
+ ],
+ "note": "指摘の文は要約(道具の出力の原文は会社PC にある)。レビュー後に足した変更(上の直し・会場と横の欄を両方出したとき横の欄のミュートを隠す・iPad の検査の接続)は、別の AI は見ていない。CI の単体試験と画面試験で確かめた。"
+}
