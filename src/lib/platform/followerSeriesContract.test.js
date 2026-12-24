@@ -110,7 +110,7 @@ describe('人数の正本は能力表の一つ', () => {
     const twHide = tw.slice(tw.lastIndexOf("addEventListener('pagehide'"));
     expect(twHide).not.toContain('requestTwFollowers');
     expect(twHide).not.toContain('followerSample:');
-    expect(tw).toContain('requestTwFollowers(login, endedKey, { force: true })');
+    expect(tw).toContain('requestTwFollowers(current.login, endedKey, { force: true })');
     expect(tw).toContain('signal: platformFetchTimeoutSignal()');
     expect(tw).not.toContain('YT_FOLLOWER_END_');
     for (const file of ['sr', 'ww']) {
