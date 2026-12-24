@@ -91,7 +91,7 @@ describe('buildLiveOgHtml', () => {
     const html = buildLiveOgHtml({ lv: 'lv1234567', live });
     // 出る: 来場・ギフト合計(桁区切り済み)が description に。
     expect(html).toContain('来場70,001');
-    expect(html).toContain('ギフト80,002pt');
+    expect(html).toContain('ギフト貢献度80,002');
     // 出ない: 支援者名・本文・個別ポイント・uid・件数。
     expect(html).not.toContain('ギフト太郎');
     expect(html).not.toContain('広告花子');

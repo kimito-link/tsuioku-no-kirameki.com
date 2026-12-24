@@ -15,7 +15,8 @@
  */
 
 import { escapeHtml as esc, formatNumberJa as num } from './htmlText.js';
-import { formatPtDelta, formatCountDelta, spanText } from './liveGiftPulse.js';
+import { spanText } from './liveGiftPulse.js';
+import { supportDeltaText } from './supportAmount.js';
 import { toEpochMs } from './timeAuthority.js';
 
 /** これより古い「前回の集計から増えた」は出さない(持ち越された古い集計を「いま」と言わない)。 */
@@ -136,8 +137,8 @@ export function buildMoversHtml(o) {
       ? `<img class="ava" src="${esc(m.avatar)}" alt="" width="22" height="22" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
       : '<span class="ava"></span>';
     const mark = m.kind === 'gift' ? '🎁' : '💬';
-    const delta = m.kind === 'gift' ? formatPtDelta(m.delta) : formatCountDelta(m.delta);
-    const label = `${m.name}：${m.kind === 'gift' ? 'ギフト' : 'コメント'} ${delta}`;
+    const delta = supportDeltaText(m.kind, m.delta);
+    const label = `${m.name}：${m.kind === 'gift' ? 'ギフト貢献度' : 'コメント'} ${delta}`;
     const body = `${ava}<span class="mv-name">${esc(m.name)}</span><span class="mv-delta">${mark}${esc(delta)}</span>`;
     const inner = m.url
       ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}">${body}</a>`
