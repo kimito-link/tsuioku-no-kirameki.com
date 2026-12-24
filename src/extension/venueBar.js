@@ -426,7 +426,7 @@ import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; impor
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 
 bindEmotionColorOverrideStorage();
@@ -2140,9 +2140,8 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
   }
   .nlsb-empty-message {
     display: none;
-    color: rgba(255, 255, 255, 0.52);
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    color: rgb(255 255 255 / 80%);
+    font-size: 13px;
   }
   .nlsb-seats.nlsb-mode-empty .nlsb-empty-message {
     display: block;
@@ -2315,7 +2314,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_MENU_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_MOVE_DRAG_CSS + VENUE_TEXT_BAND_CSS + VENUE_PANEL_OPEN_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS + VENUE_MAXIMIZE_CSS; // 窓の大きさに合わせる決まりは後ろ、最大化はさらに上書きする
+  style.textContent = VENUE_CSS + PAGE_CONSENT_CSS + VENUE_STAT_STRIP_CSS + VENUE_MENU_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_MOVE_DRAG_CSS + VENUE_TEXT_BAND_CSS + VENUE_PANEL_OPEN_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS + VENUE_MAXIMIZE_CSS; // 窓の大きさに合わせる決まりは後ろ、最大化はさらに上書きする
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2739,9 +2738,7 @@ export function mountVenueBarButton(options = {}) {
   /** @type {ReturnType<typeof createSeatNode>[]} */
   const seatNodes = [];
 
-  const emptyMessage = document.createElement('div');
-  emptyMessage.className = 'nlsb-empty-message';
-  emptyMessage.textContent = 'まだ名前付きの参加者がいません';
+  const emptyMessage = createVenueEmptyMessage(document);
   seatsHost.appendChild(emptyMessage);
 
   // 左ドラッグで会場を送る。掴み方は venueSeatDrag.js。短いタップは席の詳細のまま。
