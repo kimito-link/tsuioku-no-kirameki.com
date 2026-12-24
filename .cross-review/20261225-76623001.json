@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "766230010660949fd98f3a5f3cfcdbc676a587e0",
+  "base": "e6ac136fbdd86cf3fe8c65388b0342a7ea33304d",
+  "at": "2026-12-24T19:10:00+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄を開いたまま YouTube の動画のページを再読み込みすると、コメントの自動の読み込みが再開しない件を直した",
+  "why": "横の欄は1本の動画に1回しか合図を送らず、ページだけが読みかけを捨てて止まっていたため",
+  "focus": "人が止めた動画を勝手に再開しないか。ほかの動画の再読み込みで余計に送らないか",
+  "files": [
+    ".pending-changelog/youtube-video-reload-read.md",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/youtube/ytVideoAutoFeed.js",
+    "src/lib/youtube/ytVideoAutoFeed.test.js",
+    "tests/e2e/youtube-video-board-2263.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ(12/29 18:30 JST ごろまで)のため走らせていない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "枠切れ(12/27 10:09 JST まで)のため走らせていない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "会社PC の自動モードが、差分を外部の AI へ送る起動を2回止めた(12/24)。止められた操作を別の形で行わないため、今回は走らせていない"
+    }
+  ],
+  "note": "ほかの AI は差分を読んでいない。単体試験・画面の試験と、直しを外すと新しい試験が赤になることだけで確かめた"
+}
