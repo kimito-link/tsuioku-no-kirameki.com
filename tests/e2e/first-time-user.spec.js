@@ -50,15 +50,18 @@ for (const { name, url, prepare } of PAGES) {
   });
 }
 
-test('コメント一覧で、読めない顔は壊れた絵のまま残らない', async ({ context }) => {
+test('コメント一覧で、読めない顔だけが代わりの顔になる', async ({ context }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   await context.route(/nimg\.jp|nicovideo\.jp/, (r) => r.fulfill({ status: 404, body: '' }));
+  await context.route(/20000001\.jpg/, (r) => r.fulfill({ contentType: 'image/png', body: png }));
   const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   await sw.evaluate(() => chrome.storage.local.set({
-    nls_comments_lv888888888: [1, 2, 3].map((n) => ({ id: `c${n}`, commentNo: String(n), text: `こんばんは${n}`, liveId: 'lv888888888', userId: String(20000000 + n), nickname: `ひと${n}`, capturedAt: Date.now() - n * 1000 }))
+    nls_comments_lv888888888: [1, 2, 3].map((n) => ({ id: `c${n}`, commentNo: String(n), text: `こんばんは${n}`, liveId: 'lv888888888', userId: String(20000000 + n), nickname: `ひと${n}`, avatarUrl: `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/2000/${20000000 + n}.jpg`, capturedAt: Date.now() - n * 1000 }))
   }));
   const page = await context.newPage();
   await page.goto(`${new URL('.', sw.url()).href}comeview.html?lv=lv888888888`);
   const faces = page.locator('#cvList img.nl-tl-row__avatar');
   await expect(faces).toHaveCount(3);
   await expect.poll(() => faces.evaluateAll((els) => els.filter((el) => el.complete && el.naturalWidth > 0).length)).toBe(3);
+  await expect(page.locator('#cvList img[src$="/20000001.jpg"]'), '読める顔は本人のまま').toHaveCount(1);
 });
