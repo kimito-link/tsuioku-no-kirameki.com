@@ -4,12 +4,24 @@ import '../lib/extDocBusyCensusBoot.js';
 // 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
 import './anonNumberClientBoot.js';
 import { mountVenueStandalone } from './venueBar.js';
+import { focusOrOpenWatchTab } from './venueWindowVideo.js';
+import { watchUrlForLive } from '../lib/watchLink.js';
+import { watchUrlMatchesBroadcastId } from '../lib/broadcastUrl.js';
+import { KEY_CH_PROGRAM_ALIAS } from '../lib/storageKeys.js';
 
 function main() {
   const searchParams = new URLSearchParams(location.search);
   const liveId = searchParams.get('lv');
   if (liveId) {
-    mountVenueStandalone(liveId);
+    // ニコ生の公式の埋め込みは番組の案内カードだけで映像が無いので、枠は出さない
+    mountVenueStandalone(liveId, {
+      windowPage: {
+        openWatch: async () => {
+          const alias = (await chrome.storage.local.get(KEY_CH_PROGRAM_ALIAS))[KEY_CH_PROGRAM_ALIAS];
+          await focusOrOpenWatchTab(watchUrlForLive(liveId) || '', (url) => watchUrlMatchesBroadcastId(url, liveId, alias, Date.now()));
+        }
+      }
+    });
   }
 }
 

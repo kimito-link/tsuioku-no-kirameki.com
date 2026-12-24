@@ -46,7 +46,7 @@
     "http://localhost:3456/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; frame-src 'self' https://*.nicovideo.jp https://www.youtube.com;"
+    "extension_pages": "script-src 'self'; object-src 'self'; frame-src 'self' https://app.tsuioku-no-kirameki.com https://player.kick.com https://twitcasting.tv;"
   },
   "background": {
     "service_worker": "background.js"
