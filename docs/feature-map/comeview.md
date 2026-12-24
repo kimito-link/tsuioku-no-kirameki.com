@@ -21,6 +21,7 @@ graph LR
   n_comeview --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
   n_comeview --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_comeview --> n_src_extension_installStyleOnce_js["extension/installStyleOnce.js"]:::shared
+  n_comeview --> n_src_extension_moodPrefsStorage_js["extension/moodPrefsStorage.js"]:::shared
   n_comeview --> n_src_extension_muteButton_js["extension/muteButton.js"]:::shared
   n_comeview --> n_src_extension_soundHush_js["extension/soundHush.js"]:::shared
   n_comeview --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_comeview --> n_src_lib_comeviewCanonicalRead_js["lib/comeviewCanonicalRead.js"]
   n_comeview --> n_src_lib_comeviewInstantRender_js["lib/comeviewInstantRender.js"]
   n_comeview --> n_src_lib_comeviewLivePush_js["lib/comeviewLivePush.js"]:::shared
-  n_comeview --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 148 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 150 ファイル省略（全件は storage-bus.md / metafile 参照）。

@@ -4935,6 +4935,49 @@
       .nl-north-star-lane[data-lane='giftHistory'] .nl-north-star-lane__body {
         max-height: none;
       }
+      .nl-gift-kinds {
+        margin: 0 0 8px;
+        font-size: 12px;
+        color: var(--nl-text);
+      }
+      .nl-gift-kinds summary {
+        padding: 4px 0;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gift-breakdown {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .gift-breakdown li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+      }
+      .gift-breakdown img,
+      .gift-breakdown__noimg {
+        width: 32px;
+        height: 32px;
+        flex: none;
+        border-radius: 5px;
+        object-fit: contain;
+        background: color-mix(in srgb, var(--nl-bg-soft) 70%, #fff 30%);
+      }
+      .gift-breakdown__name {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .gift-breakdown small {
+        margin-left: 8px;
+      }
+      .gift-breakdown b {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
       .nl-gift-ledger-section {
         margin: 0;
         min-width: 0;
@@ -12542,6 +12585,10 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
             </div>
             <fieldset class="nl-panel-calm-motion nl-mood-prefs">
               <legend>場の空気（赤＝ポジティブ・青＝ネガティブ）</legend>
+              <label for="moodShowNegativeComments">
+                <input type="checkbox" id="moodShowNegativeComments" checked />
+                <span>ネガティブなコメントも表示する。外すと、会場・この欄・コメント一覧に出さず、読み上げもしません（記録には残ります）</span>
+              </label>
               <label for="moodLightNegative">
                 <input type="checkbox" id="moodLightNegative" checked />
                 <span>軽い辛口・いじり（「下手」「帰れ」など）もネガティブに数える。外すと強い言葉だけが青になります</span>

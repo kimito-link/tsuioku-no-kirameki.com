@@ -331,6 +331,12 @@ const targets = [
     entryPoints: ['src/extension/live-total-entry.js'],
     outfile: 'app/dist/live-total.js',
     target: 'es2020'
+  },
+  {
+    // 2026-12-24 /live/gifts/ 新しく出たギフト(ニコ生)。
+    entryPoints: ['src/extension/live-gifts-entry.js'],
+    outfile: 'app/dist/live-gifts.js',
+    target: 'es2020'
   }
 ];
 
