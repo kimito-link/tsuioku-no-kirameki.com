@@ -531,7 +531,8 @@ import {
   parseNdgrViewBaseCandidates,
   pickNdgrViewBase,
   emptyRetryMaxForViewBase,
-  shouldMarkNdgrViewBaseDead
+  shouldMarkNdgrViewBaseDead,
+  chProgramSwitchMessage
 } from '../lib/ndgrViewBasePick.js';
 import {
   shouldActivateForwardForDeadEntry,
@@ -1542,6 +1543,8 @@ function maybeSwitchChProgramOnPatrol(lid, programLv) {
   if (!chStorageState || chStorageState.ch !== lid || !chStorageUrlStable) return;
   const d = decideChStorageLiveId({ urlId: lid, programLv, state: chStorageState, nowMs: Date.now() });
   chStorageState = d.state;
+  // URL が替わらないので page-intercept にも知らせる(前の番組の view の入口・通信の残りを次の番組に使わせない)
+  if (d.kind === 'program_change') window.postMessage(chProgramSwitchMessage(lid, d.storageId, readNlsPageToken()), '*');
   if (d.kind === 'program_change') syncLiveIdFromLocation();
 }
 
