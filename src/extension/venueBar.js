@@ -6416,7 +6416,7 @@ export function mountVenueBarButton(options = {}) {
   const switchVenueLive = (liveId) => {
     resetVenueForLive(liveId);
     panelSummarySnap = null;
-    statCardsSelfSnap = null;
+    statCardsSelfSnap = null; statSelfPoller.poke(); // 前の配信の「15秒に1回」を引き継がず、すぐ数字を取る
     laneMirrorSnap = null;
     _laneReceiptFromPopup = null;
     cheerPrevCount = null;
