@@ -10,6 +10,7 @@ import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/vid
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
+import { personFaceKey } from './personFaceKey.js';
 
 /** 「新しい」の段に入れる古さの上限(7日) */
 export const VIDEO_GRID_NEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -109,6 +110,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   key: string,
  *   userId: string,
  *   tileUserId: string,
+ *   faceKey: string,
  *   channelId?: string,
  *   handle?: string,
  *   login?: string,
@@ -269,6 +271,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       key: `u:${String(r.id).trim()}`,
       userId: String(r.id).trim(),
       tileUserId: tileUserIdOf(r),
+      faceKey: personFaceKey(r.id), // 札の id はハンドルなので、顔は横の欄・コメビュと同じ鍵で決める
       name: String(r.name || '').trim(),
       avatarUrl: /^https?:/i.test(String(r.avatarUrl || '')) ? String(r.avatarUrl).trim() : '',
       // v0.1.2308: 顔と名前から、その人のアカウントへ飛べるように(ライブの席と同じ。https だけ・描く側でサービスごとに安全か確かめる)

@@ -562,7 +562,7 @@ const venueLanePickCtx = {
  * 匿名の顔(identicon)は popup と同じ正本を通す=バー側で opts を渡し忘れて匿名の顔が崩れる
  * (handoff 地雷#3)を構造的に防ぐ。タイル本体は buildPersonTileEl(personTileDom.js)一本。
  *
- * @param {{ userId?: string, name?: string, avatar?: string, key?: string }} participant
+ * @param {{ userId?: string, faceKey?: string, name?: string, avatar?: string, key?: string }} participant
  * @param {string} [fallbackLabel] userId も key も無いときの表示名(席番号など)
  * @param {string} [platformId] 画面のサービス
  * @returns {HTMLElement}
@@ -576,7 +576,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId 
   );
   if (item) {
     return buildPersonTileEl(
-      { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
+      { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, faceKey: item.faceKey, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
       venuePersonTileIo
     );
   }
