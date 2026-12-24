@@ -15,6 +15,7 @@
         PC の拡張が無くても使える。中身は LP の /live/(tsuioku-no-kirameki/live/index.html)と同じ:
         - 見た目は共有の tsuioku-no-kirameki/assets/css/live-ranking.css(2箇所目を書かない)
         - 描画は app/dist/live-ranking.js(src/extension/live-ranking-entry.js)・データは /api/live-ranking
+        - アプリの中で開く会場は app/dist/live-app.js(app/live-app.js)。LP では読まない
         LP のヘッダー/フッター・Chrome 拡張の案内は付けず、アプリの開始画面(/phone)へ戻れる上の帯だけにする。
     -->
     <link rel="stylesheet" href="/tsuioku-no-kirameki/assets/css/live-ranking.css" />
@@ -34,6 +35,8 @@
       }
       .appbar h1 { flex: 1; margin: 0; font-size: 1rem; text-align: center; }
       .appbar .spacer { min-width: 44px; }
+      .appbar .btn { min-height: 44px; }
+      .live__info > .btn { display: flex; width: fit-content; min-height: 44px; margin-top: 8px; }
       .wrap { padding-top: 10px; }
       .app-note { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-soft); font-size: .8rem; color: var(--ink-sub); }
       .app-note p { margin: 0 0 6px; }
@@ -43,12 +46,46 @@
       .direct-head { display: flex; gap: 8px; flex-wrap: wrap; }
       .direct-head .btn { min-height: 44px; }
       .direct-state { margin: 8px 0 6px; font-size: .8rem; color: var(--ink-sub); }
-      .direct-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; font-size: .9rem; }
+      .direct-list { list-style: none; margin: 0; padding: 0; max-height: 11rem; overflow-y: auto; font-size: .9rem; }
       .direct-list li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
       .direct-name { font-weight: 700; color: var(--navy); margin-right: 4px; }
       .direct-icon { width: 24px; height: 24px; border-radius: 50%; vertical-align: middle; margin-right: 6px; object-fit: cover; }
       a.direct-name { text-decoration: none; }
       .direct-list li.direct-gift { background: rgb(255 196 0 / 14%); border-radius: 8px; padding: 6px 8px; }
+      /* 会場の中の数字の箱(app/live-app.js)。選んだ番組の数字・場の空気・公式の順位だけを、上から並べる。 */
+      .v-numbers {
+        container-type: inline-size;
+        .wrap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 8px; width: 100%; margin: 0; padding: 12px; }
+        .list, .live, .live__head, .stats { display: contents; }
+        :is(.refresh-row, .fab-refresh, .app-note, .platforms, .direct-comments, .live:not(.is-pinned), .shot, .live__info, .pulse-lane, .lanes) { display: none; }
+        .wrap > *, .live > :not(.live__head, .stats) { grid-column: 1 / -1; }
+        :is(.now, .stats > span:not(.stats-actions)) {
+          grid-column: span 2; min-width: 0; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px;
+          background: var(--card); color: var(--ink-sub); font-size: 11px; line-height: 1.5; text-align: center;
+        }
+        :is(.now, .stats > span:not(.stats-actions)) > b { display: block; font-size: 17px; }
+        .now { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+        .stats > span:nth-of-type(n + 3):not(.stats-actions) { grid-column: span 3; }
+        @container (width < 300px) {
+          :is(.now, .stats > span:not(.stats-actions)) { grid-column: span 3; }
+          .stats > span:nth-of-type(4):not(.stats-actions) { grid-column: 1 / -1; }
+        }
+        .rate { display: block; }
+        .topics { order: 1; }
+        .topics .nlsb-topics { margin: 0; }
+        /* スマホ横: 低い箱に数字5つが全部入るように、1行ずつ並べる。 */
+        @media (width >= 600px) and (height < 640px) {
+          .wrap { gap: 2px; padding: 8px 12px; }
+          .live :is(.now, .stats > span:not(.stats-actions)) { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; font-size: 12px; line-height: 20px; }
+          .live :is(.now, .stats > span:not(.stats-actions)) > b { order: 1; margin-left: auto; font-size: 15px; }
+        }
+        .nlsb-topics__honest { display: none; } /* 「このPCの中だけ」は端末の画面では合わない */
+        :is(.movers, .cols, .ended-note) { order: 2; margin: 0; }
+        .cols { grid-template-columns: minmax(0, 1fr); }
+        .stats-actions { order: 3; }
+        .rank-top { order: 4; margin: 0; }
+      }
+      body:has(.v-numbers) .recent-card { z-index: 100000; }
     </style>
   </head>
   <body>
@@ -78,5 +115,6 @@
       </div>
     </div>
     <script src="/app/dist/live-ranking.js" defer></script>
+    <script src="/app/dist/live-app.js" defer></script>
   </body>
 </html>

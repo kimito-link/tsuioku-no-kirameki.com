@@ -10,7 +10,7 @@ import {
   runDirectComments,
   mountDirectComments,
   giftItem,
-  directGiftLister,
+  createDirectGiftIntake, directGiftLister,
   directGiftKey,
   commentItem,
   freshDirectRows,
@@ -76,14 +76,28 @@ const fakeWs = (viewUri) =>
     close() {}
   };
 
+/** 終わった配信の watch ページ(番組の情報はあるが、視聴の接続先が無い)。 */
+const ENDED_HTML = watchHtml('');
+
 describe('startDirectComments', () => {
   it('終わった配信(接続先が無い)は ended にして、ニコニコの view を叩かない', async () => {
     const urls = [];
-    const http = { get: async (o) => { urls.push(o.url); return { status: 200, data: '<html></html>' }; } };
+    const http = { get: async (o) => { urls.push(o.url); return { status: 200, data: ENDED_HTML }; } };
     const states = [];
     await startDirectComments({ lv: 'lv1234567', http, signal: new AbortController().signal, onComments: () => {}, onState: (s) => states.push(s) });
     expect(states).toEqual(['connecting', 'ended']);
     expect(urls).toEqual(['https://live.nicovideo.jp/watch/lv1234567']);
+  });
+
+  it.each([
+    [405, '<html>Human Verification</html>', 'failed'],
+    [503, '', 'failed'],
+    [200, '<html></html>', 'failed'],
+    [404, '<html></html>', 'ended']
+  ])('ページが読めないとき(%i)は、終わった配信と決めつけない', async (status, data, last) => {
+    const states = [];
+    await startDirectComments({ lv: 'lv1234567', http: { get: async () => ({ status, data }) }, signal: new AbortController().signal, onComments: () => {}, onState: (s) => states.push(s) });
+    expect(states).toEqual(['connecting', last]);
   });
 
   it('watch ページは PC の名乗りで取る(Android の名乗りだとスマホ版へ飛ばされ接続先が無い)', async () => {
@@ -140,7 +154,7 @@ describe('runDirectComments(切れたらつなぎ直す)', () => {
 
   it('配信が終わっていたら(ended)つなぎ直さない', async () => {
     const states = [];
-    const http = { get: async () => ({ status: 200, data: '<html></html>' }) };
+    const http = { get: async () => ({ status: 200, data: ENDED_HTML }) };
     await runDirectComments({ lv: 'lv1234567', http, signal: new AbortController().signal, onComments: () => {}, onState: (s) => states.push(s), sleep: async () => { throw new Error('待たない'); } });
     expect(states).toEqual(['connecting', 'ended']);
   });
@@ -161,15 +175,15 @@ describe('mountDirectComments', () => {
   it('アプリの外(LP の /live/・ブラウザ)では何も出さない', () => {
     document.body.innerHTML = '<main id="list"></main>';
     const ok = mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap: undefined });
-    expect(ok).toBe(false);
+    expect(ok).toBeNull();
     expect(document.querySelector('.direct-comments')).toBeNull();
   });
 
   it('アプリの中で ?lv= があるときだけ「💬 コメントを流す」を出す', () => {
     document.body.innerHTML = '<main id="list"></main>';
     const cap = nativeCap({ get: async () => ({ status: 200, data: '' }) });
-    expect(mountDirectComments({ lv: '', mountBefore: document.getElementById('list'), cap })).toBe(false);
-    expect(mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap })).toBe(true);
+    expect(mountDirectComments({ lv: '', mountBefore: document.getElementById('list'), cap })).toBeNull();
+    expect(mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap })).toBeTruthy();
     expect(document.querySelector('[data-direct-toggle]')?.textContent).toContain('コメントを流す');
   });
 });
@@ -183,7 +197,7 @@ describe('v0.1.1910: 拡張なしの形でも 🚩 で隠せる', () => {
     expect(document.querySelector('[data-direct-block]')?.textContent).toBe('🚩');
   });
   it('★隠した人は並べないし読まない(並べる前・読み上げに渡す前に抜く)', () => {
-    expect(src).toContain('const rows = dropBlockedRows(freshDirectRows(all, seenComments, (r) => r.no), readBlocklist());');
+    expect(src).toContain('const rows = dropBlockedRows(freshDirectRows(all, seenComments, directCommentKey), readBlocklist());');
     expect(src).toMatch(/dropBlockedRows[\s\S]*if \(voice\) voice\.onRows\(rows\);/);
   });
 });
@@ -237,6 +251,16 @@ describe('#1334 directGiftLister(live-ranking の「💬 コメントを流す�
     expect(texts(list2)).toEqual(['🎁 匿名 さんが ギフト(500pt)']);
   });
 
+  it('★開く前の分と今の分にまたがった2件も1回。ID の無い別人の同額ギフトは、まとめない', () => {
+    const take = createDirectGiftIntake();
+    expect(take([itemless(T, 'A')]).add).toHaveLength(1);
+    const added = [];
+    directGiftLister(document.createElement('ol'), (rows) => added.push(...rows), take)([full(T + 152, 'B')]);
+    expect(added).toEqual([]);
+    const nameless = (name, itemName, id) => ({ name, itemName, point: 100, atMs: T, messageId: id });
+    expect(createDirectGiftIntake()([nameless('春', '', 'C'), nameless('夏', '花束', 'D')]).add).toHaveLength(2);
+  });
+
   it('目印はメッセージ番号(無ければ時刻・送り主・アイテム・pt)', () => {
     expect(directGiftKey(full(T, 'B'))).toBe('m:B');
     expect(directGiftKey({ name: 'x', itemName: 'y', point: 1, atMs: 5 })).toBe('5|x|y|1');
@@ -244,14 +268,15 @@ describe('#1334 directGiftLister(live-ranking の「💬 コメントを流す�
 
   it('★配線: 欄のギフトは directGiftLister を通り、それは共有の決まり(giftItemlessCollapse)を使う', () => {
     expect(src).toContain("import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
-    expect(src).toContain('const onGifts = directGiftLister(listEl);');
+    expect(src).toContain('const onGifts = directGiftLister(listEl, ');
     expect(src).toMatch(/runDirectComments\(\{[^}]*onGifts/);
-    expect(src).toMatch(/export function directGiftLister[\s\S]*takeDirectGiftRows\(/);
+    expect(src).toMatch(/export function createDirectGiftIntake[\s\S]*takeDirectGiftRows\(/);
+    expect(src).toContain('takeGifts(past.gifts)');
     const lib = readFileSync('src/lib/giftItemlessCollapse.js', 'utf8');
     expect(lib).toMatch(/import \{[^}]*\bisItemlessGiftTwin\b[^}]*\} from '\.\/giftEventStore\.js'/);
     // live-ranking のページはこの欄を出す(拡張なしの形のギフトはここだけ)。
     const entry = readFileSync('src/extension/live-ranking-entry.js', 'utf8');
-    expect(entry).toContain("import { mountDirectComments } from './liveDirectComments.js';");
+    expect(entry).toMatch(/import \{ mountDirectComments\b.*from '\.\/liveDirectComments\.js';/);
   });
 });
 
@@ -340,8 +365,8 @@ describe('freshDirectRows(つなぎ直しで同じコメントを二重に並べ
 
   it('覚える件数には上限がある', () => {
     const seen = new Set();
-    freshDirectRows(Array.from({ length: 700 }, (_, i) => ({ no: String(i) })), seen, (r) => r.no);
-    expect(seen.size).toBe(600);
+    freshDirectRows(Array.from({ length: 3100 }, (_, i) => ({ no: String(i) })), seen, (r) => r.no);
+    expect(seen.size).toBe(3000);
   });
 });
 
