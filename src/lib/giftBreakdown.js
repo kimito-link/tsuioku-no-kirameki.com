@@ -35,6 +35,8 @@ export function giftBreakdownOf(payload) {
     byName.set(key, item);
     return item;
   };
+  /** pt がどの個数ぶんか。 @type {Map<GiftBreakdownItem, number>} */
+  const covered = new Map();
   // 公式 API の行と画面から読んだ行は同じ投げを指すことがある。別々に数え、大きい方を使う(countGiftItems と同じ決まり)。
   for (const fromApi of [true, false]) {
     /** @type {Map<GiftBreakdownItem, { count: number, points: number }>} */
@@ -50,17 +52,18 @@ export function giftBreakdownOf(payload) {
     }
     for (const [item, sum] of seen) {
       item.count = Math.max(item.count, sum.count);
-      item.points = Math.max(item.points, sum.points);
+      if (sum.points < item.points) continue;
+      covered.set(item, sum.points > item.points ? sum.count : Math.max(covered.get(item) || 0, sum.count));
+      item.points = sum.points;
     }
   }
-  const bundled = history.some((/** @type {any} */ row) => String(row?.kokenHistoryId || '').startsWith('yt:'));
   for (const row of Array.isArray(p?.totalCounts) ? p.totalCounts : []) {
     const item = itemOf(row);
-    const count = whole(/** @type {any} */ (row).count);
-    if (!item || count <= item.count) continue;
-    // ニコ生の1行は1個ぶんの pt なので、画面の回数のほうが多ければ残りの pt は分からない。ほかのサービスの行(yt:)は個数ぶんの pt を持つ。
-    if (item.points > 0 && !bundled) item.atLeast = true;
-    item.count = count;
+    if (item) item.count = Math.max(item.count, whole(/** @type {any} */ (row).count));
+  }
+  // ニコ生の1行は1個ぶんの pt なので、個数のほうが多ければ残りの pt は分からない。ほかのサービスの行(yt:)は個数ぶんの pt を持つ。
+  if (!history.some((/** @type {any} */ row) => String(row?.kokenHistoryId || '').startsWith('yt:'))) {
+    for (const item of byName.values()) if (item.points > 0 && item.count > (covered.get(item) || 0)) item.atLeast = true;
   }
   const items = [...byName.values()].filter((i) => i.count > 0)
     .sort((a, b) => b.points - a.points || b.count - a.count);
@@ -93,7 +96,7 @@ export function giftBreakdownHeadHtml(b) {
   const total = `<b>${formatNumberJa(b.officialPoints)}pt</b>`;
   return b.officialPoints > b.points
     ? `<p class="gift-breakdown__sum">${total}</p><p>公式が出しているのは新しい分だけです。下は ${formatNumberJa(b.points)}pt ぶん（${giftBreakdownCountText(b)}）の内訳です。</p>`
-    : `<p class="gift-breakdown__sum">${total}${giftBreakdownCountText(b)}</p>`;
+    : `<p class="gift-breakdown__sum">${total} ${giftBreakdownCountText(b)}</p>`;
 }
 
 /**

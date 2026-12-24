@@ -793,8 +793,8 @@ async function openGiftDialog(lv) {
     if (res.ok) {
       const { breakdown: b } = await res.json();
       html = b
-        ? `${giftBreakdownHeadHtml(b)}<p>順位は pt ではなく、公式の貢献度で並んでいます。</p>${giftBreakdownListHtml(b.items)}`
-        : '<p>まだギフトは届いていません。</p>';
+        ? `${giftBreakdownHeadHtml(b)}<p>支えた人の順位は、この pt ではなく公式の貢献度で決まります。</p>${giftBreakdownListHtml(b.items)}`
+        : '<p>内訳に出せるギフトはまだありません。</p>';
     } else if (res.status === 429) {
       const { retryAfterSec } = await res.json();
       html = `<p>続けて開ける回数の上限です。あと約${Math.max(1, Math.ceil(Number(retryAfterSec) / 60) || 1)}分で、また開けます。</p>`;

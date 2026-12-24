@@ -18,7 +18,7 @@ describe('giftBreakdown', () => {
     expect(b.items.map((i) => [i.name, i.count, i.points])).toEqual([['ツリー', 1, 600], ['花束', 2, 200]]);
     expect(giftBreakdownCountText(b)).toBe('2種類・3個');
     expect(b.officialPoints).toBe(800);
-    expect(giftBreakdownHeadHtml(b)).toBe('<p class="gift-breakdown__sum"><b>800pt</b>2種類・3個</p>');
+    expect(giftBreakdownHeadHtml(b)).toBe('<p class="gift-breakdown__sum"><b>800pt</b> 2種類・3個</p>');
   });
 
   it('公式が古い分を返さないときは、何 pt ぶんの内訳かを書く', () => {
@@ -39,6 +39,12 @@ describe('giftBreakdown', () => {
     const html = giftBreakdownListHtml(b.items);
     expect(html).toContain('<b>10pt以上</b>');
     expect(html).toContain('<small>2個</small></span><b></b>');
+  });
+
+  it('公式と画面で個数と pt の多い方が違うときも、確かな pt に見せない', () => {
+    const dom = { itemName: '花束', points: 10 };
+    const b = giftBreakdownOf({ itemCountRule: 2, history: [{ itemName: '花束', points: 100, kokenHistoryId: '1' }, dom, dom, dom], totalCounts: [] });
+    expect(b.items).toMatchObject([{ count: 3, points: 100, atLeast: true }]);
   });
 
   it('ギフトが無い・形が違うときは null', () => {
