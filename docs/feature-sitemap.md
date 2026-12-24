@@ -1290,6 +1290,12 @@
   - `src/lib/platform/streamPlatform.js`
   - `tests/e2e/twitcasting-recording.spec.js`
   - `council/twitcasting-support-PLAN.md`
+- **Instagram の投稿・リールのコメント** — 投稿・リールのページで、ページ自身の世界の写し役(ig-main)がページの受け取ったコメントと投稿の JSON を写し、録画・動画の入口が横の欄・会場・記録へ渡す。Instagram へ自分では取りに行かない。続きは人が押したときだけページのボタンを押す
+  - `extension-youtube/src/ig-main-entry.js`
+  - `src/extension/igPostFeed.js`
+  - `src/lib/instagram/igParse.js`
+  - `src/extension/vod-video-watch-entry.js`
+  - `tests/e2e/instagram-post.spec.js`
 - **ABEMA の配信を記録(本体に同梱)** — ABEMA の放送ページ(now-on-air / live-event / video/episode / channels/slots)で、ページ自身の世界の写し役(ab-main)がページの受け取ったコメント JSON を縮めて渡し、入口(ab-content)が画面に出ている分を全部 YouTube 版と同じ記録へ渡す。読み上げは新しい端の約20秒だけ。番組詳細が開いていてもコメントのタブや吹き出しを、コメントが届くまで押す。チャンネルを切り替えたらやり直す。PICK UP はニコ生と同じ venuePickupPlacement と venuePickupDisplayWidth だけ（配信ごとの幅の分岐は無い）。窓が細くなっても広がっても幅を計算し直す。コメント欄を見つけたか諦めたあとはボタンを見ず、ページの移動かチャンネルの切り替えのときだけ探す。見えているタブだけがいまの配信を書く。名前は本文の上、本文は1行。経過は番組表の放送中の枠の開始時刻。コメント本文へ空白は足さない。サイドパネルの配信者カードは、他の配信と同じ保存欄 broadcasterIconUrl に公開のチャンネルロゴ（image.p-c2-x.abema-tv.com の logo.png）を入れ、同じ円（画像全体を収める）で出す。番組表の放送中の枠の視聴数は、同じカードに「視聴数」として出す。コメントした人の絵は応答に無いので生成の顔のまま。配信キー ab.<login>.<チャット>・計器 yt_diag_ab_chat。別のコメント用ホストは宣言しない
   - `extension-youtube/src/ab-main-entry.js`
   - `extension-youtube/src/ab-content-entry.js`
@@ -1515,7 +1521,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 561</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 560</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1701,7 +1707,6 @@
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
 - `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
 - `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
-- `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
@@ -2103,6 +2108,7 @@
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 
 ### 🏟 会場・席 (14版)
+- `v0.1.2619` 2026-12-25 — Instagram の投稿のコメントが見られます
 - `v0.1.2618` 2026-12-25 — 配信者ページの放送でも記録と送信が動く
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
@@ -2116,14 +2122,12 @@
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2602` 2026-12-24 — 別ウィンドウの会場で席が窓いっぱいに広がります
 - `v0.1.2601` 2026-12-24 — 顔の画像が読めない人も同じ顔で出ます
-- `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎈 吹き出し (3版)
+### 🎈 吹き出し (2版)
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
-- `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (8版)
 - `v0.1.2613` 2026-12-24 — 新しく出たギフトの一覧をサイトに作りました
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
 - `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
@@ -2132,7 +2136,6 @@
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
-- `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
 ### 🔊 読み上げ (6版)
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
