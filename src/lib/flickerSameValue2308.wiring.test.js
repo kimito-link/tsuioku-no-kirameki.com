@@ -81,7 +81,7 @@ describe('配線: 横の欄の動画カードと会場の件数の行は同値�
     const f = v.slice(v.indexOf('const paintFeedBar'), v.indexOf('const showMoreSeats'));
     expect(f).toContain('if (sig === videoGridFeedSig) return;');
     expect(f).not.toMatch(/videoGridMore\.textContent\s*=/);
-    expect(f).toContain('setTextIfChanged(videoGridMore');
+    expect(f).toContain('setTextWithLoading(videoGridMore');
     const t = v.slice(v.indexOf('const syncVenueTitle'), v.indexOf('const setVideoGridOn'));
     expect(t).not.toMatch(/el\.textContent\s*=/);
   });

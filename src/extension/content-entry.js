@@ -1,7 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
 import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
-import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js'; import { appendPageUi, keepFromPageTranslate } from '../lib/noPageTranslate.js';
+import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js'; import { appendPageUi, keepFromPageTranslate } from '../lib/noPageTranslate.js'; import { LOADING_MARK_CSS, createLoadingMark } from '../lib/loadingMark.js';
 import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
@@ -3581,6 +3581,8 @@ function ensurePageFrameStyle() {
       #${INLINE_POPUP_HOST_ID} .nls-inline-loading__bubble,
       #${INLINE_POPUP_HOST_ID} .nls-inline-loading__char { transition: none; }
     }
+    #${INLINE_POPUP_HOST_ID} { --nl-loading-color: #0a74b4; }
+    ${LOADING_MARK_CSS}
   `;
   document.head.appendChild(style);
 }
@@ -3785,6 +3787,7 @@ function ensureInlineLoadingPlaceholder(host) {
   submsg.textContent = '一度開くと次からの取り込みがはやくなるよ';
 
   layer.appendChild(charsRow);
+  layer.appendChild(createLoadingMark(document, 'panel', '読み込み中'));
   layer.appendChild(bubble);
   layer.appendChild(submsg);
   // iframe より前に挿入（iframe は z-index:2 で上に来る）。
@@ -13353,7 +13356,7 @@ function ensureDeepHarvestLoadingUi() {
   const text = document.createElement('div');
   text.style.cssText = 'min-width:0';
   text.innerHTML =
-    '<div style="font-weight:600;margin:0 0 2px">読み込み中…</div>' +
+    '<div data-nl-loading="text" style="font-weight:600;margin:0 0 2px">読み込み中…</div>' +
     '<div style="font-size:12px;opacity:0.78;margin:0;line-height:1.35">' +
     'コメント記録の準備をしています。もう少し待っててね！' +
     '</div>';

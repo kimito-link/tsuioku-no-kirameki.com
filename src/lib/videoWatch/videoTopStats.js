@@ -11,6 +11,7 @@
  *   id は付けない(ライブの札 #liveStatCards とぶつけない)。印は data-nl-video-top-stats。
  */
 
+import { loadingAttrHtml } from '../loadingMark.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
@@ -247,7 +248,7 @@ function videoLoadStateHtml(card, m = null) {
   if (s.state === 'none') return '';
   const t = videoLoadProgressText(card, m);
   return (
-    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(t.label)}</div>` +
+    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}"${loadingAttrHtml(t.label)}>${esc(t.label)}</div>` +
     (t.hint ? `<div class="nl-live-stat-sub nl-video-stat-load-hint" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35">${t.hint.split('。').filter(Boolean).map((x) => esc(x)).join('。<br>')}</div>` : '')
   );
 }

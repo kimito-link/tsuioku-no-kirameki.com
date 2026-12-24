@@ -13,6 +13,8 @@
  * @module statCardsMirrorDom
  */
 
+import { isLoadingText, markLoading } from './loadingMark.js';
+
 /**
  * @typedef {{ getElementById: (id: string) => (HTMLElement|null) }} DomRoot
  */
@@ -38,6 +40,7 @@ export function paintStatCardsMirrorValues(root, snap) {
     if (!el) return;
     if (el.textContent !== text) el.textContent = text;
     el.classList.toggle('is-placeholder', isPlaceholder === true);
+    markLoading(el, isLoadingText(text) ? 'text' : '');
   };
   /** sub 行(公式行/取り込み/内訳): テキスト有なら表示・空なら hidden(popup と同じ畳み方)。 */
   const setSub = (/** @type {string} */ id, /** @type {string} */ text) => {
@@ -46,6 +49,7 @@ export function paintStatCardsMirrorValues(root, snap) {
     const t = String(text || '');
     if (el.textContent !== t) el.textContent = t;
     el.hidden = t.length === 0;
+    markLoading(el, isLoadingText(t) ? 'text' : '');
   };
 
   // 記録カード(値+プレースホルダ+3つの sub 行)。

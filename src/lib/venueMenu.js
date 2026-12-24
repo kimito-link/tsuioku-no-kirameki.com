@@ -8,6 +8,7 @@
  * 2026-12-23 りんく「他11件を押すと初めて閉じるボタンあるなんてだれもきづかない」「これに関してはデフォルトですぐだすべきでは？」:
  *   ボタンと数字は最初から見せる。入りきらない分だけを「メニュー」に入れる。全サービス・ライブと動画で同じ。
  */
+import { setTextWithLoading } from './loadingMark.js';
 import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
 
 /** 会場の箱がこの幅(px)以下なら、発言欄の右の ギフト・コメント一覧・参加者・診断 をメニューへ入れる。 */
@@ -122,7 +123,7 @@ export function createVenueControls(seating, parts) {
       const label = doc.createElement('dt');
       label.textContent = c.querySelector('.nlsb-stat__label')?.textContent || '';
       const value = doc.createElement('dd');
-      value.textContent = `${c.querySelector('.nlsb-stat__val')?.textContent || ''}${c.querySelector('.nlsb-stat__unit')?.textContent || ''}`;
+      setTextWithLoading(value, `${c.querySelector('.nlsb-stat__val')?.textContent || ''}${c.querySelector('.nlsb-stat__unit')?.textContent || ''}`);
       return [label, value];
     }));
   };

@@ -4,6 +4,7 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
+import { markLoading, setTextWithLoading } from '../lib/loadingMark.js';
 import { likeCountLabel } from '../lib/likeText.js';
 import { beginVenueTiles, noteVenueTile } from './venueInfluenceMark.js';
 import { boxVenueSeatFace } from './venueSeatFaceBox.js';
@@ -257,6 +258,7 @@ export function videoGridFeedExhausted(st) {
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
  *   syncLiveHeadcount?: () => void,
+ *   onLoadChange?: () => void,
  *   commentFeed?: { getState: () => any, request: (mode: 'more' | 'all' | 'stop') => void, onChange?: (cb: () => void) => void, alsoReread?: boolean },
  * }} deps
  */
@@ -356,7 +358,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     /** @param {string} text @param {string} kind */
     const show = (text, kind) => {
-      setTextIfChanged(videoGridMore, text);
+      setTextWithLoading(videoGridMore, text);
       if (videoGridMore.dataset.vgridMore !== kind) videoGridMore.dataset.vgridMore = kind;
       setHiddenIfChanged(videoGridMore, false);
     };
@@ -492,6 +494,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     const loading = !!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full);
     videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : hint));
+    markLoading(videoGridCaption, loading ? 'text' : '');
     videoGridCaption.dataset.guide = 'hint';
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
@@ -504,6 +507,7 @@ export function createVenueVideoGrid(deps) {
       document.createTextNode(VIDEO_GRID_LEGEND)
     );
     videoGridCaption.dataset.guide = 'legend';
+    markLoading(videoGridCaption, '');
   };
   /** 描いた席の上限ではなく、読み込んだ人の数。 */
   const videoGridHeadCount = () => Math.max(videoGridSeatCount, videoGridTotal);
@@ -945,6 +949,7 @@ export function createVenueVideoGrid(deps) {
     });
     // 読み込んだ数が変わったら、その1行とボタンだけ描き直す(席はカードが変わったときに読み直す)
     deps.commentFeed?.onChange?.(() => {
+      deps.onLoadChange?.();
       if (!videoGridOn) return;
       paintFeedBar();
       paintMoreButton();
@@ -980,6 +985,8 @@ export function createVenueVideoGrid(deps) {
      *   ライブ(種類が video / live_replay 以外)では null を返し、ライブの帯は今までどおりレーンの鏡で描く。
      */
     lastBoard: () => (isVideoVenueContentKind(videoGridLastKind) ? videoGridLastBoard : null),
+    /** 会場の「読み込み中」(venueLoadingSign.js)に渡す、いまの読み込みの様子 */
+    loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
     /** テスト・診断用 */
     isOn: () => videoGridOn,
     /** いま描いている席の数（最初は 60）。見出しの人数には使わない。 */

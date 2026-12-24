@@ -22,6 +22,7 @@
  * @module venueStatStrip
  */
 
+import { setTextWithLoading } from './loadingMark.js';
 import { ageMsOf } from './timeAuthority.js';
 import { resolveRecordsCountForDisplay } from './displayRecordedCount.js';
 import { venueItemsForPlatform } from './platform/platformMetrics.js';
@@ -334,7 +335,7 @@ export function createVenueStatStrip(doc, opts = {}) {
         const c = cells.get(it.key);
         if (!c) continue;
         if (c.label.textContent !== it.label) c.label.textContent = it.label;
-        if (c.val.textContent !== it.text) c.val.textContent = it.text;
+        setTextWithLoading(c.val, it.text);
         c.val.classList.toggle('is-placeholder', it.isPlaceholder || it.text === PH);
         c.cell.hidden = statTextHasNoObtainableNumber(it.text);
         if (c.unit.textContent !== it.unit) c.unit.textContent = it.unit;
