@@ -107,8 +107,8 @@ function pathOf(href) {
 }
 
 /**
- * ページの頭(og・JSON-LD・説明文)が、いま見ている録画のものか。ABEMA・Twitch はページの中で録画へ移っても
- * 頭を書き換えず、前のページの題や説明が残る(2026-12-24 本物のページで確認)。タブの題は書き換わる。
+ * ページの頭(og・JSON-LD・説明文)が、いま見ている録画のものか。ページの中で録画へ移ると、Twitch は
+ * 前のページの題や説明が残り、ABEMA は頭が消えることがある(2026-12-24 本物のページで確認)。タブの題は書き換わる。
  * @param {Document | null | undefined} doc
  * @param {string | undefined} loadedHref この文書を読み込んだときの URL
  */
@@ -867,6 +867,15 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
 }
 
 /**
+ * ABEMA のページの題から、後ろの「 - 本編 (ニュース) | 無料動画・見逃し配信を見るなら | ABEMA」を外す。
+ * h1 は話の題と番組名の間に区切りが無く、つながって読めるので使わない(2026-12-24 本物のページで確認)。
+ * @param {string} title
+ */
+function abemaTitle(title) {
+  return title.replace(/(\s+-\s+本編)?(\s+\([^()]*\))?\s+\|\s+無料動画.*$/, '').replace(/\s+\|\s+ABEMA$/, '');
+}
+
+/**
  * @param {Document | null | undefined} doc
  * @param {string} platform
  * @param {boolean} headOk ページの頭がこの録画のものか(headIsCurrent)
@@ -881,10 +890,9 @@ function titleFromDoc(doc, platform, headOk) {
   const ld = headOk ? jsonLdVideos(doc)[0] : null;
   // Twitch の録画は og:title が「Twitch」だけで、h1 は配信者の名前(2026-12-07 PC 実測)。題はタブの題から「 - Twitch」を外したもの
   if (platform === 'twitch') return text(ld?.name) || text(doc?.title).replace(/\s+-\s+Twitch$/, '');
-  // ABEMA の h1 は話の題と番組名がつながっているので、タブの題から決まり文句を外す
-  if (platform === 'abema' && !headOk) return text(doc?.title).replace(/\s+\|\s.*$/, '').replace(/\s+-\s+本編(\s+\(.*\))?$/, '');
   // Kick の og:title は「題 - <チャンネル> VOD on KICK」。末尾は名前の繰り返しなので外す
   const ogTitle = headOk ? og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') : '';
+  if (platform === 'abema') return text(ld?.name) || abemaTitle(ogTitle || text(doc?.title));
   return text(ld?.name) || ogTitle || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
 }
 

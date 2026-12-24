@@ -257,6 +257,14 @@ describe('一覧からページの中で録画へ移ったとき(ページの頭
     expect(r.description).toBeUndefined();
   });
 
+  it.each([
+    ['台湾総統「平和守るには実力必要」 - 最新の国際ニュース【随時更新】 (ニュース)', '台湾総統「平和守るには実力必要」 - 最新の国際ニュース【随時更新】'],
+    ['#1：絶叫！最果ての沼地 - 世界の果てに、くるま置いてきた - season3 (バラエティ)', '#1：絶叫！最果ての沼地 - 世界の果てに、くるま置いてきた - season3'],
+  ])('ABEMA: 頭が消えたページでも、つながった h1 を使わずタブの題を読む(%s)', (title, shown) => {
+    const doc = pageOf(episode, `<title>${title} | 無料動画・見逃し配信を見るなら | ABEMA</title>`, '<h1><span>話の題</span><span>番組名</span></h1>');
+    expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: 'https://abema.tv/' }).title).toBe(shown);
+  });
+
   it('頭がこの録画のものなら今までどおり頭から読む', () => {
     const doc = pageOf(episode, head(episode, 'この録画の題'));
     expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: list }).title).toBe('この録画の題');
