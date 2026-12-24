@@ -613,18 +613,19 @@ function readRelativeStartedAt() {
   }
 }
 
-/** ページに埋まった startTimestamp。見つかるまで毎回探す。 @type {number | null} */
+/** ページに埋まった、その動画の startTimestamp。見つかるまで毎回探す(動画ごと)。 @type {{ vid: string, ms: number } | null} */
 let scriptStartedAt = null;
-function readStartFromScripts() {
-  if (scriptStartedAt) return scriptStartedAt;
+/** @param {string} videoId */
+function readStartFromScripts(videoId) {
+  if (scriptStartedAt?.vid === videoId) return scriptStartedAt.ms;
   try {
     const nodes = document.querySelectorAll('script');
     for (let i = 0; i < nodes.length; i += 1) {
       const text = String(nodes[i].textContent || '');
       if (!text.includes('startTimestamp')) continue;
-      const ms = startMsFromTimestampBlob(text, Date.now());
+      const ms = startMsFromTimestampBlob(text, Date.now(), videoId);
       if (ms) {
-        scriptStartedAt = ms;
+        scriptStartedAt = { vid: videoId, ms };
         return ms;
       }
     }
@@ -717,7 +718,7 @@ function endedAtFields(videoId) {
  * @param {string} videoId
  */
 function startedAtFields(videoId, isLive = false) {
-  const exact = readStreamStartedAt(videoId) || readStartFromScripts();
+  const exact = readStreamStartedAt(videoId) || readStartFromScripts(videoId);
   if (exact) return { startedAt: exact };
   const fetched = fetchedStartedAt.get(videoId);
   if (fetched) return { startedAt: fetched };
