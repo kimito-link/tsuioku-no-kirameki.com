@@ -211,6 +211,19 @@ export function viewCountFromPlayerVideoDetails(player, wantId) {
 }
 
 /**
+ * 画面に出してよい再生回数。通常の動画と録画だけ。
+ * 終わったばかりの配信には、集計が済むまで仮の 0 が入る。見ている人がいるので「再生 0 回」とは出さない。
+ * @param {unknown} contentKind
+ * @param {unknown} viewCount
+ * @returns {number | null}
+ */
+export function ytPlaybackCountForKind(contentKind, viewCount) {
+  if (contentKind !== 'video' && contentKind !== 'live_replay') return null;
+  if (typeof viewCount !== 'number' || !Number.isFinite(viewCount) || viewCount < 0) return null;
+  return contentKind === 'live_replay' && viewCount === 0 ? null : viewCount;
+}
+
+/**
  * プレーヤー応答の整数の再生回数。空や別の動画なら null（0 を作らない）。
  * @param {unknown} raw
  * @returns {number | null}
