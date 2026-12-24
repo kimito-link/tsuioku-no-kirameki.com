@@ -53,7 +53,6 @@ export const VENUE_OFFICIAL_BOARD_CSS = `  /* 2026-12-06: 会場の「応援者�
  * @param {{
  *   liveKey: () => string,
  *   read: (key: string) => Promise<Record<string, unknown>>,
- *   fallbackFace?: string,
  *   markFor?: (entry: { userId: string, handle: string }) => { label: string, gold: boolean } | null,
  *   doc?: Document,
  * }} deps
@@ -97,17 +96,14 @@ export function createVenueOfficialBoard(deps) {
       rank.className = 'nlsb-topbar-official-rank';
       rank.textContent = `${r.rank}.`;
       row.appendChild(rank);
-      const faceUrl = r.thumbnailUrl || deps.fallbackFace || '';
-      if (faceUrl) {
-        const img = doc.createElement('img');
-        img.className = 'nlsb-topbar-official-face';
-        img.alt = '';
-        img.loading = 'lazy';
-        img.referrerPolicy = 'no-referrer';
-        showFaceOnError(img, r.userId || r.name);
-        img.src = faceUrl;
-        row.appendChild(img);
-      }
+      const img = doc.createElement('img');
+      img.className = 'nlsb-topbar-official-face';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      showFaceOnError(img, r.faceKey);
+      img.src = r.thumbnailUrl;
+      row.appendChild(img);
       const name = doc.createElement('span');
       name.className = 'nlsb-topbar-official-name';
       name.textContent = r.name;
