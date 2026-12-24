@@ -28,7 +28,7 @@ it('投稿ごとにためる。番号の無い返信は、親コメントのあ�
 
 it('続きはページのボタンを押して、届いたら true', async () => {
   const feed = createIgPostFeed({ onChange: () => {} });
-  document.body.innerHTML = '<button id="more"><svg aria-label="他のコメントを見る"></svg></button>';
+  document.body.innerHTML = '<div role="dialog">会場の枠</div><button id="more"><svg aria-label="他のコメントを見る"></svg></button>';
   const click = vi.fn(() => setTimeout(() => comments('100', [row('2')], { hasMore: false }), 200));
   document.getElementById('more')?.addEventListener('click', click);
   comments('100', [row('1')]);

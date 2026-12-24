@@ -25,12 +25,12 @@ function trim(map) {
 
 /**
  * ページのコメント欄(送れる箱)。書いた人のプロフィールへのリンクから上へたどる。
- * @param {ParentNode} root @param {readonly IgComment[]} rows
+ * @param {readonly IgComment[]} rows
  * @returns {Element | null}
  */
-function commentScroller(root, rows) {
+function commentScroller(rows) {
   for (const r of rows.slice(-8).reverse()) {
-    for (const a of root.querySelectorAll(`a[href="/${r.username}/"]`)) {
+    for (const a of document.querySelectorAll(`a[href="/${r.username}/"]`)) {
       for (let el = a.parentElement; el && el !== document.body; el = el.parentElement) {
         if (el.scrollHeight > el.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
       }
@@ -113,9 +113,9 @@ export function createIgPostFeed({ onChange }) {
       const gap = MORE_GAP_MS - (Date.now() - s.askedAt);
       if (gap > 0) await new Promise((r) => setTimeout(r, gap));
       s.askedAt = Date.now();
-      const root = document.querySelector('[role="dialog"]') || document;
-      const button = root.querySelector(MORE_BUTTON)?.closest('button, [role="button"]');
-      const box = button ? null : commentScroller(root, [...s.rows.values()]);
+      // 投稿の窓は後から足されるので最後の1つ。[role=dialog] では探さない(会場の枠もそう名乗る)
+      const button = [...document.querySelectorAll(MORE_BUTTON)].at(-1)?.closest('button, [role="button"]');
+      const box = button ? null : commentScroller([...s.rows.values()]);
       if (button || box) {
         const arrived = new Promise((r) => {
           const done = () => { waiting.delete(done); r(undefined); };
