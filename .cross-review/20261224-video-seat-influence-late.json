@@ -10,6 +10,7 @@
     "src/extension/venueInfluenceMark.js",
     "src/extension/venueInfluenceMark.test.js",
     "src/extension/venueVideoGrid.js",
+    "tests/e2e/youtube-video-reply-thread.spec.js",
     ".pending-changelog/video-seat-influence-late.md"
   ],
   "reviewers": [
@@ -24,5 +25,5 @@
       "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない"
     }
   ],
-  "note": "使えるレビュー役が無いので報告に書いて進める。直す前のコードで新しい単体試験が赤になること(失敗の確認)を確かめた。"
+  "note": "使えるレビュー役が無いので報告に書いて進める。直す前のコードで新しい単体試験が赤になること(失敗の確認)を確かめた。 e2e(youtube-video-reply-thread)に、動画の席を描いたあと人数を書き換えると札が変わる確認を足し、直す前は「1960万」のまま(赤)・直した後は「7777」(緑)を確かめた。"
 }
