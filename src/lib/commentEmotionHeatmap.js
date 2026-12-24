@@ -12,7 +12,7 @@
  */
 import { getMoodPrefs } from './moodPrefs.js';
 import { activeEmotionKindOverride, onEmotionColorOverrideChange } from './emotionColorOverride.js';
-import { EMOTION_CUES as CUES } from './emotionLexicon.js';
+import { AS_WRITTEN, EMOTION_CUES as CUES } from './emotionLexicon.js';
 const TEMPERATURE_TABLE = Object.freeze([
   Object.freeze({ score: 0.82, name: '赤', hex: '#f2545b' }),
   Object.freeze({ score: 0.41, name: '薄い赤', hex: '#ef8589' }),
@@ -137,6 +137,7 @@ const CUE_EXEC_FOLDED = Object.freeze(Object.fromEntries(
   Object.entries(CUE_EXEC).map(([kind, regs]) => [
     kind,
     regs.map((re) => {
+      if (AS_WRITTEN.has(re.source)) return re;
       const src = foldReading(re.source);
       // えっ を え まで潰すと、えー微妙 の「え」まで驚きになる。2文字未満には潰さない。
       const kana = src.replace(/[^ぁ-ん]/g, '');
@@ -283,8 +284,8 @@ function makeResult(kind, score) {
   };
 }
 
-/** 相手を傷つける命令。何が混ざっていても打ち消さない。 */
-const ABUSE = /(?:死|氏)ね(?![るなばま])|消えろ/;
+/** 相手を傷つける言葉。ほめ・驚きの語が混ざっていても打ち消さない。 */
+const ABUSE = /(?:死|(?<!彼)氏)ね(?![るなばま])|消えろ|(?:きもい|キモい|キモイ|うざい|ウザい|ウザイ)(?!くらい|ぐらい|ほど)/;
 
 /** @type {Map<string, CommentEmotion>} */
 const _emotionClassifyCache = new Map();

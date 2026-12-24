@@ -4,6 +4,7 @@ import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
 import { ITEMS } from '../../eval/comment-emotion/set.mjs';
 import { ITEMS as HOLDOUT } from '../../eval/comment-emotion/holdout.mjs';
 import { ITEMS as NEUTRAL } from '../../eval/comment-emotion/neutral.mjs';
+import { ABUSE, EVERYDAY } from '../../eval/comment-emotion/everyday.mjs';
 import { OWN_WORDS } from './emotionLexicon.js';
 
 /** @param {string} kind */
@@ -59,9 +60,9 @@ describe('辞書に足した語で付け間違いが増えない', () => {
     expect(r.correct).toBeGreaterThanOrEqual(152);
     expect(r.wrongColor).toBeLessThanOrEqual(2);
   });
-  it('中立57文: 赤か青になるのは17件以下', () => {
+  it('中立57文: 赤か青になるのは5件以下', () => {
     expect(NEUTRAL.length).toBe(57);
-    expect(score(NEUTRAL).wrongColor).toBeLessThanOrEqual(17);
+    expect(score(NEUTRAL).wrongColor).toBeLessThanOrEqual(5);
   });
   it('決めごと: かわいい・888は赤、下手・馬鹿は青、疑問は青にしない', () => {
     for (const t of ['かわいい', '888', '８８８']) expect(threeOf(classifyCommentEmotion(t).kind)).toBe('positive');
@@ -74,8 +75,13 @@ describe('辞書に足した語で付け間違いが増えない', () => {
     for (const t of ['死ね', 'マジで死ねよ', 'すごい消えろ', 'は？']) expect(classifyCommentEmotion(t).kind, t).toBe('harsh');
     for (const t of ['次の配信は？', '今日は寒いね', '死ねるほど好き', '最低限の装備で行く']) expect(threeOf(classifyCommentEmotion(t).kind), t).not.toBe('negative');
   });
+  it('ふだんの文は1つも青にせず、悪口は全部青にする', () => {
+    const blue = (/** @type {string} */ t) => threeOf(classifyCommentEmotion(t).kind) === 'negative';
+    expect(EVERYDAY.filter(blue)).toEqual([]);
+    expect(ABUSE.filter((t) => !blue(t))).toEqual([]);
+  });
   it('自前の語は、どれも評価セットのどこかの文に当たる(試す文なしで語を足さない)', () => {
-    const texts = [...ITEMS, ...HOLDOUT].map((i) => i.text.normalize('NFKC'));
+    const texts = [...[...ITEMS, ...HOLDOUT].map((i) => i.text), ...ABUSE].map((t) => t.normalize('NFKC'));
     const unused = OWN_WORDS.filter((w) => !texts.some((t) => new RegExp(w.re.source, w.re.flags.replace('g', '')).test(t)));
     expect(unused.map((w) => String(w.re))).toEqual([]);
   });
