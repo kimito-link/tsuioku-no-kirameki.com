@@ -412,6 +412,15 @@ describe('buildVoiceReadingText', () => {
   it('左の腕が ヽ の顔文字だけのコメントは名前も読まない(前: 「たろう、ヽ」を読みに回していた)', () => {
     expect(buildVoiceReadingText({ name: 'たろう', text: 'ヽ(・∀・)ﾉ' })).toBe('');
   });
+
+  it('ほかの腕(و・ʅ ʃ・m9・ε≡≡ヘ)の顔文字だけのコメントも読まず、本文つきは本文だけ読む(前: 「たろう、و」「たろう、m9」)', () => {
+    for (const text of ['٩(ˊᗜˋ*)و', 'ʅ(´-ω-`)ʃ', 'm9(^Д^)', 'ε≡≡ﾍ( ´Д`)ﾉ']) {
+      expect(buildVoiceReadingText({ name: 'たろう', text })).toBe('');
+    }
+    expect(buildVoiceReadingText({ name: 'たろう', text: 'はい論破 m9(^Д^)' })).toBe('たろう、はい論破');
+    expect(buildVoiceReadingText({ name: '', text: 'にげろε≡≡ﾍ( ´Д`)ﾉ' })).toBe('にげろ');
+    expect(buildVoiceReadingText({ name: '', text: '3m先のm9a' })).toBe('3m先のm9a');
+  });
 });
 
 describe('buildMergedVoiceText', () => {
