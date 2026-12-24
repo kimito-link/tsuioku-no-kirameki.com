@@ -31,6 +31,7 @@ import { SPEECH_EVIDENCE_GATE_ENABLED, hasSpeech, speechEvidence } from './speec
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
 import { safeSlice } from './htmlText.js';
+import { isNegativeHidden, withoutHiddenNegative } from './negativeVisibility.js';
 import { isDrawnFaceSrc } from './smallFace.js';
 
 /**
@@ -272,7 +273,8 @@ export function buildVenueHoverCardModel(input) {
   //   投擲段(広告/ギフト)は発言由来ではないので出さない=「発言していないのに本文が出る」嘘を作らない。
   // 証拠があるとき(sp)は段名で本文を隠さない(2026-10-16・ユーザー確認済み: 広告/ギフト段の人でも発言の証拠があれば本文を出す)。
   const isThrowTier = !sp && (tier === 'ad' || tier === 'gift');
-  const rawLastText = String(sp ? (sp.texts[0] || '') : (i.lastText || '')).replace(/\s+/g, ' ').trim();
+  const saidLast = sp ? (withoutHiddenNegative(sp.texts, (t) => t)[0] || '') : (i.lastText || '');
+  const rawLastText = isNegativeHidden(saidLast) ? '' : String(saidLast).replace(/\s+/g, ' ').trim();
   const lastText =
     isThrowTier || !rawLastText
       ? ''
@@ -305,7 +307,7 @@ export function buildVenueHoverCardModel(input) {
     // v0.1.1218(ユーザー要望): ホバーだけでその人の発言を数件読めるようにする。
     //   既存データ(在席の記録)から来るので storage の追加読みはゼロ。
     //   投擲段(広告/ギフト)は発言由来ではないので出さない=lastText と同じ扱い。
-    recentTexts: isThrowTier ? [] : formatRecentTexts(sp ? sp.texts : i.recentTexts, { max: RECENT_TEXT_KEEP, maxChars: HOVER_LAST_TEXT_MAX }),
+    recentTexts: isThrowTier ? [] : formatRecentTexts(withoutHiddenNegative(sp ? sp.texts : (Array.isArray(i.recentTexts) ? i.recentTexts : []), (t) => t), { max: RECENT_TEXT_KEEP, maxChars: HOVER_LAST_TEXT_MAX }),
     thumbStatusLabel: diagMode ? resolveThumbStatusLabel(thumbKind, thumbLoad) : '',
     thumbKind,
     thumbLoad

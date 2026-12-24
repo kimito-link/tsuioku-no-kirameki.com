@@ -188,8 +188,9 @@ export function buildYtVideoWatchCardModel(input) {
   });
 
   const feedSrc = src.commentFeed && typeof src.commentFeed === 'object' ? src.commentFeed : {};
-  const feedLine = videoCommentFeedLine(feedSrc, { unreadReplies });
-  const feedMore = videoCommentFeedMore(feedSrc);
+  const pageTotal = normalizeVideoFacts(src.facts).commentTotal;
+  const feedLine = videoCommentFeedLine(feedSrc, { unreadReplies, pageTotal });
+  const feedMore = videoCommentFeedMore(feedSrc, { pageTotal });
 
   return {
     videoId: String(src.videoId || '').trim(),

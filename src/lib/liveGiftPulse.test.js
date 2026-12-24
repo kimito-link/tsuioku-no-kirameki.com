@@ -4,7 +4,7 @@ import {
   PULSE_MAX_GAP_MS,
   createGiftPulseRegistry,
   diffGiftRows,
-  formatPtDelta,
+  formatDelta,
   pulseRowKey,
   spanText
 } from './liveGiftPulse.js';
@@ -104,8 +104,8 @@ describe('liveGiftPulse', () => {
     registry.pulseFor('lv1', [row('101', 100)], 1_700_000_000_000);
     registry.end();
     expect(registry.size()).toBe(1);
-    expect(formatPtDelta(1_200)).toBe('+1,200pt');
-    expect(formatPtDelta(0)).toBe('');
+    expect(formatDelta(1_200)).toBe('+1,200');
+    expect(formatDelta(0)).toBe('');
     expect(spanText(62_000)).toBe('直近 62 秒');
     expect(spanText(180_000)).toBe('直近 3 分');
   });

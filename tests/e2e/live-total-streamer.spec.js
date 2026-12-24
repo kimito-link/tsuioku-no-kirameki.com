@@ -53,6 +53,11 @@ const LIVES = {
   }]
 };
 
+const GIFTS = {
+  count: 3, points: 800, officialPoints: 800,
+  items: [{ name: 'ツリー', count: 1, points: 600, img: '' }, { name: '花束', count: 2, points: 200, img: '' }]
+};
+
 function mapPath(pathname) {
   if (pathname === '/live' || pathname === '/live/') return 'tsuioku-no-kirameki/live/index.html';
   if (pathname === '/live/total' || pathname === '/live/total/') return 'tsuioku-no-kirameki/live/total/index.html';
@@ -72,6 +77,7 @@ function startServer() {
       const url = new URL(req.url || '/', 'http://127.0.0.1');
       if (url.pathname === '/api/live-ranking') {
         const q = url.searchParams;
+        if (q.has('gifts')) return json(res, 200, { ok: true, liveId: q.get('gifts'), breakdown: GIFTS });
         if (q.get('total') === '1') {
           if (q.get('streamers') === '1') return json(res, 200, STREAMERS);
           const sid = q.get('streamer');
@@ -192,4 +198,19 @@ test('期間は URL に残り、?period= で開くとその期間で出て、シ
   expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
   await page.locator('label:has-text("今週")').click();
   expect(new URL(page.url()).searchParams.get('period')).toBeNull();
+});
+
+test('/live/ でギフトの内訳を開くと、種類ごとの個数と pt が出て、一覧を更新しても閉じない', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`${base}/live/`);
+  await page.getByRole('button', { name: '届いたギフトの内訳を見る' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading')).toHaveText('配信者あかね に届いたギフト');
+  await expect(dialog).toContainText('800pt 2種類・3個');
+  await expect(dialog.locator('li')).toHaveText([/ツリー1個600pt/, /花束2個200pt/]);
+  await page.locator('[data-refresh]').first().evaluate((b) => /** @type {HTMLElement} */ (b).click());
+  await expect(page.locator('[data-refresh]').first()).toBeEnabled();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: '閉じる' }).click();
+  await expect(dialog).toBeHidden();
 });

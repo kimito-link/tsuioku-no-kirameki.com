@@ -3,6 +3,7 @@
  * /live/ 用「支えた人ランキング」の収集・配信 Vercel Serverless Function。
  *
  *   GET /api/live-ranking            保存済みの集計を返す(公開ページが叩く)
+ *   GET /api/live-ranking?gifts=lvN  その配信に届いたギフトの種類ごとの内訳(押されたときだけ取りに行く)
  *   GET /api/live-ranking?refresh=1  収集し直して保存する(x-share-key 認証・cron/手動用)
  *
  * ■ 設計（api/status.js と同じ流儀。★npm 依存ゼロ・fetch と Upstash REST だけ）
@@ -27,6 +28,9 @@
  *   MAX_LIVES は実測(30本OK)の範囲内に収める。★実測していない数字へ広げない。
  */
 
+import { giftBreakdownFromKokenJson } from '../src/lib/giftBreakdown.js';
+import { freshGifts, giftSightingsOf, mergeNewGifts, NEW_GIFT_DAYS } from '../src/lib/newGifts.js';
+import { buildKokenGiftHistoryUrl, isLikelyKokenGiftHistoryShape } from '../src/lib/kokenGiftHistoryApi.js';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 import { cachedRead } from '../src/server/upstashReadCache.js';
 import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
@@ -93,6 +97,13 @@ const TOTAL_BOARDS_KEY = 'live:total:boards';
  *   ★1回の収集で増えるのは HMGET×2・HSET×1(落とす配信者がいれば HDEL×1)。
  */
 export const TOTAL_STREAMER_KEY = 'live:total:streamer';
+/**
+ * ★2026-12-24 新しく出たギフト(判定は src/lib/newGifts.js)。
+ *   - GIFTS_KNOWN_KEY: 見たことのあるギフトの控え(セット・中身は画像の名前)。期限なし。
+ *   - NEW_GIFTS_KEY: 画面に出す一覧。収集が7日止まったら消える。
+ */
+const GIFTS_KNOWN_KEY = 'live:gifts:known';
+const NEW_GIFTS_KEY = 'live:gifts:new';
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 /**
  * ★1回の収集で【中身まで取る】配信数。
@@ -407,6 +418,41 @@ async function handleOne(req, res) {
   }
 }
 
+/** 内訳を取り直さずに返す長さ。CDN とインスタンスのメモリの両方。 */
+const GIFTS_CACHE_MS = 60_000;
+/** 内訳を取りに行く回数の上限(送信元ごと・1時間)。 */
+export const GIFTS_HOURLY_LIMIT = 240;
+
+/** GET /api/live-ranking?gifts=lvNNN — ギフトが無い配信は breakdown: null。 */
+async function handleGifts(req, res) {
+  const lv = String(req.query?.gifts || '').trim().toLowerCase();
+  if (!/^lv\d{6,15}$/.test(lv)) {
+    res.status(400).json({ ok: false, error: 'bad live id' });
+    return;
+  }
+  const rl = await clientRateLimit({ req, bucket: 'live-gifts', limit: GIFTS_HOURLY_LIMIT, windowSec: 3600, upstash });
+  if (!rl.allow) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ ok: false, error: 'too many requests', retryAfterSec: rl.retryAfterSec });
+    return;
+  }
+  let json;
+  try {
+    // 取れなかった応答は置かない(押し直したらすぐ取り直す)。
+    ({ value: json } = await cachedRead(`gifts:${lv}`, async () => {
+      const got = await fetchJsonSafe(buildKokenGiftHistoryUrl(lv));
+      if (!isLikelyKokenGiftHistoryShape(got)) throw new Error('gift history unavailable');
+      return got;
+    }, { ttlMs: GIFTS_CACHE_MS, staleMs: 0 }));
+  } catch {
+    // 取れなかったのを「ギフトが無い」と見せない。
+    res.status(502).json({ ok: false, error: 'gift history unavailable' });
+    return;
+  }
+  res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${GIFTS_CACHE_MS / 1000}`);
+  res.status(200).json({ ok: true, liveId: lv, breakdown: giftBreakdownFromKokenJson(json) });
+}
+
 /** ★export はローカル検証用(node から実データを1回集めて画面に流す)。Vercel は default export しか見ない。 */
 export async function collect() {
   const html = await fetchTextSafe('https://live.nicovideo.jp/ranking');
@@ -703,6 +749,40 @@ async function handleStreamerTotal(req, res) {
   });
 }
 
+/**
+ * ギフトの届いている配信の履歴を見て、新しく出たギフトの一覧を更新する。cron(鍵つき)の収集のときだけ。
+ * @param {any} payload collect() の結果
+ * @returns {Promise<{ seen: number, listed: number }>}
+ */
+export async function updateNewGifts(payload) {
+  const lives = payload.lives.filter((/** @type {any} */ l) => l.giftTotal > 0);
+  const found = await mapPool(lives, FETCH_CONCURRENCY, async (l) => giftSightingsOf(l, await fetchJsonSafe(buildKokenGiftHistoryUrl(l.liveId))));
+  const sightings = found.flat().filter(Boolean);
+  const keys = [...new Set(sightings.map((s) => s.key))];
+  const [prevRaw, flags] = await Promise.all([
+    upstash(['GET', NEW_GIFTS_KEY]),
+    keys.length ? upstash(['SMISMEMBER', GIFTS_KNOWN_KEY, ...keys]) : []
+  ]);
+  const unseen = new Set(keys.filter((_, i) => Number(flags[i]) === 0));
+  const next = mergeNewGifts(parseJsonOrNull(prevRaw), sightings, unseen, Date.now());
+  // 一覧を先に書く。控えだけ書けて一覧に失敗すると、そのギフトが二度と載らない。
+  await upstash(['SET', NEW_GIFTS_KEY, JSON.stringify(next), 'EX', String(NEW_GIFT_DAYS * 86400)]);
+  if (unseen.size) await upstash(['SADD', GIFTS_KNOWN_KEY, ...unseen]);
+  return { seen: keys.length, listed: next.gifts.length };
+}
+
+/** GET /api/live-ranking?newgifts=1 — 新しく出たギフトの一覧。 */
+async function handleNewGifts(res) {
+  const data = parseJsonOrNull((await cachedRead(NEW_GIFTS_KEY, () => upstash(['GET', NEW_GIFTS_KEY]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value);
+  if (!data) {
+    res.status(404).json({ ok: false, error: 'not collected yet' });
+    return;
+  }
+  res.setHeader('Cache-Control', PUBLIC_READ_CDN);
+  // 収集が止まっていても、7日を過ぎたものは出さない。
+  res.status(200).json({ ok: true, ...data, gifts: freshGifts(data.gifts, Date.now()) });
+}
+
 /** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
 async function handleTotal(res) {
   const raw = (await cachedRead(TOTAL_BOARDS_KEY + ':boards', () => upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
@@ -810,6 +890,16 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (String(req.query?.newgifts || '') === '1') {
+      await handleNewGifts(res);
+      return;
+    }
+
+    if (req.query?.gifts !== undefined) {
+      await handleGifts(req, res);
+      return;
+    }
+
     // ★増分集計の状態を返す(tally スクリプトだけが x-share-key で読む・閲覧者には出さない)。
     //   ★これは「次 run の続きの起点」であって表示用ではない。閲覧者向け GET(下)とは別。
     if (String(req.query?.state || '') === 'comments') {
@@ -881,13 +971,13 @@ export default async function handler(req, res) {
         return;
       }
       // ★総合ランキングへの足し算は収集の後ろに付けるだけ。失敗しても収集の保存は済んでいる(巻き添えで赤にしない)。
-      let totals = null;
-      try {
-        totals = await updateTotals(payload);
-      } catch (e) {
-        totals = { error: String((e && e.message) || e).slice(0, 120) };
-      }
-      res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length, totals });
+      //   新しく出たギフトも同じ。互いの置き場に触らないので、並べて走らせて待ち時間を足さない。
+      const failed = (/** @type {any} */ e) => ({ error: String((e && e.message) || e).slice(0, 120) });
+      const [totals, newGifts] = await Promise.all([
+        updateTotals(payload).catch(failed),
+        updateNewGifts(payload).catch(failed)
+      ]);
+      res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length, totals, newGifts });
       return;
     }
 

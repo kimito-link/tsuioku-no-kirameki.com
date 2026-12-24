@@ -10,6 +10,7 @@
  *   そこで、同じ席の作り(buildVideoVenueGridModel)・気持ちの色(commentEmotionHeatmap.js)・小さな1行(commentMetaLine.js)を
  *   横の欄のカードの中に出す。描いた席の数と色は計器(pageCaptureGauge.js)へ「出ている数」として渡す(作った数ではない)。
  */
+import { withoutHiddenNegative } from '../negativeVisibility.js';
 import { buildVideoVenueGridModel, videoSeatEligibleAuthorCount, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
 import { EMOTION_COMPACT_CLASS, isGrayEmotionDisplay } from '../commentEmotionHeatmap.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
@@ -88,7 +89,9 @@ export function buildNicoVideoVenue(board, opts = {}) {
  * @returns {string}
  */
 export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
-  if (!venue || !venue.seats.length) return '';
+  // カードに載った席(ページ側で作った分)も、この画面の設定でもう一度絞る
+  const shownSeats = venue ? withoutHiddenNegative(venue.seats) : [];
+  if (!venue || !shownSeats.length) return '';
   const strip = venue.moodColors.map((c) => `<span style="flex:1;min-width:0;background:${esc(c)}"></span>`).join('');
   const seatHtml = (/** @type {any} */ s) => {
     const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, platform);
@@ -103,7 +106,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
       : `<span class="nlsb-nvv__name">${esc(s.name || '名無しさん')}</span>`;
     const meta = [s.timeLabel, s.recentMetas?.[0] || s.likeLabel].filter(Boolean).join(' ・ ');
     const ink = s.emotion.light ? '#3a2a10' : '#fff';
-    const repliesList = Array.isArray(s.replies) ? s.replies : [];
+    const repliesList = withoutHiddenNegative(Array.isArray(s.replies) ? s.replies : []);
     const replyTotal = Number(s.replyCount) > 0 ? Math.floor(Number(s.replyCount)) : repliesList.length;
     const repliesHtml = replyTotal > 0
       ? `<div class="nlsb-nvv__replies nl-reply-surface" aria-label="このコメントへの返信">` +
@@ -135,11 +138,11 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
       `</div></li>`
     );
   };
-  const seats = venue.seats.map(seatHtml).join('');
+  const seats = shownSeats.map(seatHtml).join('');
   // v0.1.2354: 会場と同じ「▼ 続きを見る（あと N 人）」。全部出したら同じ行で「すべて表示しました」(行は増やさない)
   const more = venue.hiddenCount > 0
     ? `<p class="nlsb-nvv__more"><button type="button" data-nl-nvv-more="1">${nicoVideoVenueMoreLabel(venue.hiddenCount)}</button></p>`
-    : (venue.seats.length > 0 ? `<p class="nlsb-nvv__more nlsb-nvv__more--done">すべて表示しました</p>` : '');
+    : (shownSeats.length > 0 ? `<p class="nlsb-nvv__more nlsb-nvv__more--done">すべて表示しました</p>` : '');
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +
     `<div class="nlsb-nvv__mood"><div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +

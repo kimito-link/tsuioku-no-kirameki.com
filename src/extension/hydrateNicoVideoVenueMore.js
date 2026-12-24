@@ -2,6 +2,7 @@
 // 最初の 24 人はカードの HTML。続きは「続きを見る」で 24 人ずつ。全員を一度に DOM へ入れない。
 // 新しい Observer・タイマー・通信は使わない。覚えておく人数は、消えない枠(ホスト)に置く。
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, nicoVideoVenueMoreLabel, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
+import { negativeVisibilitySig } from '../lib/moodPrefs.js';
 import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 
 /** @type {WeakMap<Element, number>} */
@@ -13,7 +14,7 @@ const shownByHost = new WeakMap();
  */
 function sigOf(shown, venue) {
   const first = venue?.seats?.[0]?.key || '';
-  return `${shown}:${venue?.hiddenCount || 0}:${first}:${venue?.seats?.length || 0}`;
+  return `${shown}:${venue?.hiddenCount || 0}:${first}:${venue?.seats?.length || 0}${negativeVisibilitySig()}`;
 }
 
 /**

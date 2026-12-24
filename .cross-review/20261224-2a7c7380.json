@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "2a7c7380ddc2704f0e43d38b1cc7405546fade5d",
+  "base": "ca652024d9ac04143980bbc53fc11cc7a0b03142",
+  "at": "2026-12-24T08:17:12+00:00",
+  "fixedBy": "claude",
+  "what": "アプリの「見たくない人を隠す」を、コメントの流れと応援レーンに加えて応援者ランキング(topSupporters)・投げ一覧(giftHistoryMirror)・公式の貢献度/広告ランキング(northStarMirror)にも当てる(applyPhoneBlocklist の判定を personIdOf 1つにまとめる)",
+  "why": "隠す板は「隠した人のコメントと顔は、この端末の画面に出なくなり」と約束しているのに、ランキングと投げ一覧には名前と顔が残っていた(PR #1903 の報告・本物の組み立て関数のまとめでテストが落ちた)",
+  "focus": "隠していない人まで消していないか(userKey や userPageUrl の取り違え・匿名の合成キー)、元のまとめ(PC の記録)を書き換えていないか、隠す人がいないとき同じものを返すか",
+  "files": [
+    ".pending-changelog/phone-block-everywhere.md",
+    "src/lib/phoneBlocklist.js",
+    "src/lib/phoneBlocklistEverywhere.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -11,6 +11,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { windowAllowed } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const measureMs = Number(process.env.MEASURE_MS || 120000);
@@ -57,7 +58,7 @@ function gaugeState() {
 const headed = process.env.HEADED === '1';
 const ctx = await chromium.launchPersistentContext('', {
   channel: 'chromium',
-  headless: !headed,
+  headless: !(headed && windowAllowed()),
   viewport: { width: 1400, height: 1000 },
   args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(headed ? ['--window-position=-2400,0', '--start-minimized'] : [])],
 });

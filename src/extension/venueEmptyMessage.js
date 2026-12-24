@@ -29,6 +29,8 @@ export function createVenueEmptyMessage(doc, storage = globalThis.chrome?.storag
   /** @type {Record<string, unknown>} */
   const state = {};
   const paint = () => {
+    // 記録していないときは、待ってもコメントは出ない(venueLoadingSign.js が見る)
+    el.dataset.paused = String(state[KEY_RECORDING_CONSENT] === 'pending' || state[KEY_RECORDING] === false);
     text.textContent = venueEmptyText(state[KEY_RECORDING_CONSENT], state[KEY_RECORDING]);
     renderRecordingConsent(box, state[KEY_RECORDING_CONSENT] === 'pending' ? 'pending' : null, () => agreeToRecording(storage));
   };

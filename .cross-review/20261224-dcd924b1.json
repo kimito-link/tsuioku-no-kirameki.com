@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "dcd924b18866e4bd003c93327f48cb3299cc7bdd",
+  "base": "809e045606b02aebba919e0d3819080d702b5610",
+  "at": "2026-12-24T09:35:25+00:00",
+  "fixedBy": "claude",
+  "what": "同じタブで別の配信へ移ったとき、前の動画の <script> に残った startTimestamp を次の配信の開始時刻にしない",
+  "why": "移った先の配信の開始時刻が分からないまま・または前の動画の値になり、経過時間が出ない・ずれる",
+  "focus": "videoDetails の videoId の見分けが本物のページで外れないか・最初に開いた動画では今までどおり読めるか",
+  "files": [
+    ".pending-changelog/yt-spa-start-time.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "src/lib/youtube/ytStreamStart.js",
+    "src/lib/youtube/ytStreamStartSpaScript.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

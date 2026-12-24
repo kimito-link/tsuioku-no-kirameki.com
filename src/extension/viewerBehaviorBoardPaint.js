@@ -8,6 +8,7 @@ import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
 import { createArchiveReadPacer, createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
+import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
@@ -405,14 +406,15 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   //   (v0.1.2288: ニコ動の動画のマーケHTML は、動画のカードから作れるので押せる。押せるかは marketingExportGate.js だけが決める・v0.1.2290)
   //   (v0.1.2291: 録画も同じ。マーケHTML のボタンは CSS で押せなくしない＝押せる/押せないは disabled だけ)
   //   (どれもライブの watch・記録の行を前提にしている)。押せない見た目にして、「0件です」や前の配信の画面を開かない。
-  // 読み上げは「いま来たコメント」を読むもの。動画のコメントは過去のものなので、どの動画ページでも押せない見た目にする(ON に見えて何も読まないのをやめる)。
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabPanelBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #openComeviewVoiceBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}`;
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}` +
+  // 動画では横の欄の発言欄を出さないので、右下の鉛筆と「話して入力」も出さない
+  ['#composeQuickOpenBtn', '#micQuickOpenBtn', '.nl-comment-compose__field'].map((x) => `html[${VIDEO_WATCH_ROOT_ATTR}="1"] ${x}`).join(',') +
+  '{display:none !important;}';
 
 /**
  * 横の欄の根元に「動画ページを見ている」印を付け外しする(印が変わるときだけ DOM を触る)。
@@ -636,6 +638,8 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       /* 同上 */
     }
   };
+
+  onNegativeVisibilityChange(refresh);
 
   /**
    * 既存の refresh()(横の欄の定期の見回り・可視復帰)が問い合わせた前面タブを受け取る。

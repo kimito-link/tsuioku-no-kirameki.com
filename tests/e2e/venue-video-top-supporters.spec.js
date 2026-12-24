@@ -96,6 +96,15 @@ test('動画の会場は、コメントがあとから届いても一番上に�
   const names = await cells.evaluateAll((els) => els.map((el) => el.textContent || ''));
   for (let i = 0; i < 3; i += 1) expect(names[i]).toContain(WANT_TOP3[i]);
 
+  // アイコンが無い人の顔は、席でも応援者トップでも同じ丸(名前の頭文字)
+  const faces = (/** @type {string} */ sel) => page.locator(sel).evaluateAll((els) => els.map((el) => [
+    /@?([a-z]+)/.exec(el.textContent)?.[1], decodeURIComponent(el.querySelector('img.nl-story-userlane-avatar')?.src || '')
+  ]));
+  await expect.poll(async () => (await faces('.nlsb-vgrid-unit .nl-story-userlane-cell')).filter(([, src]) => src.includes('<text')).length, { timeout: 8000 }).toBe(PEOPLE.length);
+  const seatFaces = Object.fromEntries(await faces('.nlsb-vgrid-unit .nl-story-userlane-cell'));
+  expect(new Set(Object.values(seatFaces)).size, '人ごとに違う丸').toBe(PEOPLE.length);
+  for (const [name, src] of await faces('.nlsb-topbar-cell')) expect(src, `${name} の応援者トップの顔`).toBe(seatFaces[name]);
+
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(600);

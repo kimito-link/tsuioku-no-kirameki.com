@@ -4,14 +4,16 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
+import { markLoading, setTextWithLoading } from '../lib/loadingMark.js';
 import { likeCountLabel } from '../lib/likeText.js';
 import { beginVenueTiles, noteVenueTile } from './venueInfluenceMark.js';
 import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
+import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
-import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { videoCommentFeedMore, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
@@ -217,6 +219,8 @@ export const VIDEO_GRID_PAGE_SEATS = 60;
 /** v0.1.2354: 会場の下端のボタン(押しても・下まで送っても同じ)。全部出したら「すべて表示しました」 */
 export const VIDEO_GRID_MORE_SEATS_PREFIX = '▼ 続きを見る';
 export const VIDEO_GRID_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
+/** 読み損ねて止まった(横の欄の「続きを読めませんでした」と同じ意味)。押せば読み直す */
+export const VIDEO_GRID_MORE_FAILED = '▼ 続きを読めませんでした。もう一度読む';
 export const VIDEO_GRID_MORE_DONE = 'すべて表示しました';
 export const VIDEO_GRID_MORE_LOADING = '読み込み中…';
 /** v0.1.2354: 会場を開いて最初のコメントを読んでいるあいだの一言 */
@@ -257,6 +261,7 @@ export function videoGridFeedExhausted(st) {
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
  *   syncLiveHeadcount?: () => void,
+ *   onLoadChange?: () => void,
  *   commentFeed?: { getState: () => any, request: (mode: 'more' | 'all' | 'stop') => void, onChange?: (cb: () => void) => void, alsoReread?: boolean },
  * }} deps
  */
@@ -330,6 +335,7 @@ export function createVenueVideoGrid(deps) {
       return null;
     }
   };
+  const pageTotal = () => videoGridLastBoard?.commentTotal;
   /** v0.1.2329: 描き終わったあとに呼ぶ(スクロールで続きを足す仕組みが、目印がまだ見えているか確かめる) */
   let afterVideoGridPaint = () => {};
   /** 読み込んだ数とボタン(コメントの続きはページの世界が取りに行く・ここは合図を送るだけ) */
@@ -338,7 +344,7 @@ export function createVenueVideoGrid(deps) {
   const paintFeedBar = () => {
     if (!deps.commentFeed) return;
     const st = videoGridOn ? feedState() : null;
-    const sig = st != null ? videoCommentFeedBarHtml(st, { actionAttr: 'data-vgrid-feed', wrap: false }) : '';
+    const sig = st != null ? videoCommentFeedBarHtml(st, { actionAttr: 'data-vgrid-feed', wrap: false, pageTotal: pageTotal() }) : '';
     if (sig === videoGridFeedSig) return;
     videoGridFeedSig = sig;
     if (!sig) {
@@ -356,7 +362,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     /** @param {string} text @param {string} kind */
     const show = (text, kind) => {
-      setTextIfChanged(videoGridMore, text);
+      setTextWithLoading(videoGridMore, text);
       if (videoGridMore.dataset.vgridMore !== kind) videoGridMore.dataset.vgridMore = kind;
       setHiddenIfChanged(videoGridMore, false);
     };
@@ -364,9 +370,15 @@ export function createVenueVideoGrid(deps) {
     if (videoGridOn && rest > 0) {
       show(`${VIDEO_GRID_MORE_SEATS_PREFIX}（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
-      const moreLine = videoCommentFeedMore(st);
-      if (moreLine) show(st && st.loading === true ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
-      else if (videoGridPainted.length > 0) show(VIDEO_GRID_MORE_DONE, 'done'); // v0.1.2354: 同じ行で「すべて表示しました」
+      const moreLine = videoCommentFeedMore(st, { pageTotal: pageTotal() });
+      const reading = !!st && !videoGridFeedExhausted(st) && (st.loading === true || st.retrying === true);
+      if (moreLine || reading) show(reading ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
+      // 読み終わったときだけ「すべて表示しました」。読み損ねて止まったら、押せば続きを読める
+      else if (videoGridPainted.length > 0) {
+        if (videoGridFeedExhausted(st)) show(VIDEO_GRID_MORE_DONE, 'done');
+        else show(st && st.error ? VIDEO_GRID_MORE_FAILED : VIDEO_GRID_MORE_FEED, 'feed');
+      }
+      else if (videoHasNoComments(st, pageTotal())) show(VIDEO_NO_COMMENTS_TEXT, 'done');
       else setHiddenIfChanged(videoGridMore, true);
     } else if (videoGridOn && videoGridPainted.length > 0) {
       show(VIDEO_GRID_MORE_DONE, 'done'); // commentFeed が無い動画(ニコ動・録画)も全部出したら同じ一言
@@ -439,6 +451,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     if (!st) return -1;
     if (videoGridFeedExhausted(st)) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯・上の階の読み終わりも)ときだけ止める
+    if (st.retrying === true) return -1; // 間をあけて自分で読み直すところ。ここで頼むと待ちが縮んで、また断られる
     if (st.loading) { feedSawLoading = feedAskLoaded >= 0 || feedSawLoading; return -1; }
     const loaded = Number(st.loaded) || 0;
     if (feedAskLoaded >= 0) {
@@ -473,7 +486,7 @@ export function createVenueVideoGrid(deps) {
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch { /* 合図が届かなくても、ページ側はクリック・可視復帰で読む */ }
   };
-  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown, platform?: unknown } | null | undefined} */ board) => {
+  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown, platform?: unknown, commentTotal?: unknown } | null | undefined} */ board) => {
     videoGridSig = 'empty';
     videoGridSeatCount = 0;
     videoGridPainted = [];
@@ -490,8 +503,10 @@ export function createVenueVideoGrid(deps) {
     });
     // v0.1.2354: 開いた直後に最初の 1 ページを読んでいるあいだは「読み込み中」。読めなかったときだけ今までの案内(ショートの「コメントボタンを押す」等)
     const st = feedState();
-    const loading = !!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full);
-    videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : hint));
+    const none = videoHasNoComments(st, board?.commentTotal);
+    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
+    videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint));
+    markLoading(videoGridCaption, loading ? 'text' : '');
     videoGridCaption.dataset.guide = 'hint';
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
@@ -504,6 +519,7 @@ export function createVenueVideoGrid(deps) {
       document.createTextNode(VIDEO_GRID_LEGEND)
     );
     videoGridCaption.dataset.guide = 'legend';
+    markLoading(videoGridCaption, '');
   };
   /** 描いた席の上限ではなく、読み込んだ人の数。 */
   const videoGridHeadCount = () => Math.max(videoGridSeatCount, videoGridTotal);
@@ -575,11 +591,11 @@ export function createVenueVideoGrid(deps) {
     } else {
       bubble.appendChild(text);
     }
-    const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
+    const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, faceKey: seat.faceKey, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
     // 2026-12-17/18: 動画の会場の席にも、分かっている登録者数・フォロワー数を付ける（ライブの席と同じ箱・控え・札）
     if (tile instanceof HTMLElement) {
       boxVenueSeatFace(tile);
-      noteVenueTile(tile, copyPersonIdentityFields({ userId: seat.tileUserId, channelId: seat.channelId || seat.userId }, seat));
+      noteVenueTile(tile, copyPersonIdentityFields({ userId: seat.tileUserId, channelId: seat.channelId || seat.userId }, seat), 'video');
     }
     const metaLine = [seat.timeLabel, seat.likeLabel].filter(Boolean).join(' ');
     if (metaLine) {
@@ -724,7 +740,7 @@ export function createVenueVideoGrid(deps) {
       else syncVenueTitle();
       return;
     }
-    beginVenueTiles(); // 席を全部作り直すので、捨てた席を人数の札の控えに残さない
+    beginVenueTiles('video'); // 席を全部作り直すので、捨てた席を人数の札の控えに残さない
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
       const wrap = document.createElement('div');
@@ -945,6 +961,7 @@ export function createVenueVideoGrid(deps) {
     });
     // 読み込んだ数が変わったら、その1行とボタンだけ描き直す(席はカードが変わったときに読み直す)
     deps.commentFeed?.onChange?.(() => {
+      deps.onLoadChange?.();
       if (!videoGridOn) return;
       paintFeedBar();
       paintMoreButton();
@@ -956,6 +973,7 @@ export function createVenueVideoGrid(deps) {
       if (typeof document !== 'undefined' && document.addEventListener) {
         document.addEventListener('nlsb-video-board-changed', invalidateVideoGrid);
       }
+      onNegativeVisibilityChange(invalidateVideoGrid);
       const storageOnChanged = typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null;
       storageOnChanged?.addListener?.((/** @type {any} */ changes, /** @type {string} */ area) => {
         if (area !== 'local') return;
@@ -980,6 +998,8 @@ export function createVenueVideoGrid(deps) {
      *   ライブ(種類が video / live_replay 以外)では null を返し、ライブの帯は今までどおりレーンの鏡で描く。
      */
     lastBoard: () => (isVideoVenueContentKind(videoGridLastKind) ? videoGridLastBoard : null),
+    /** 会場の「読み込み中」(venueLoadingSign.js)に渡す、いまの読み込みの様子 */
+    loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
     /** テスト・診断用 */
     isOn: () => videoGridOn,
     /** いま描いている席の数（最初は 60）。見出しの人数には使わない。 */

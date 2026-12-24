@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "7882aebd7da47842ac56ef519ad69f88e638c699",
+  "base": "23781d5929b88c3205ef8d554a54ce50a406b5ca",
+  "at": "2026-12-24T09:05:57+00:00",
+  "fixedBy": "claude",
+  "what": "一覧からページの中で録画へ移ったとき、前のページの題・説明が横の欄に残る件",
+  "why": "会社PCの本物の ABEMA で、一覧の題が45秒たっても残っていた",
+  "focus": "普通に開いた録画で題や再生数を落としていないか",
+  "files": [
+    ".pending-changelog/vod-title-after-move.md",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "tests/e2e/sidepanel-stream-follow.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

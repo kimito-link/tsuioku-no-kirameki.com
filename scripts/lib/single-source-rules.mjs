@@ -95,12 +95,40 @@ export const SINGLE_SOURCE_RULES = [
     allowed: {},
   },
   {
+    id: 'negative-visibility',
+    what: 'コメントの本文を画面と声に出す前に、ネガティブを出さない設定を通す決まり(元の一覧を直に読む場所を増やさない)',
+    canonical: 'src/lib/negativeVisibility.js',
+    pattern: /(?<!function )\b(?:pickNewVenueSpeech|buildSupportActivityTimeline|videoRepliesReceivedBy|restoreCommentTimelineRows|pickLatestCommentEntry)\(/,
+    allowed: {
+      'src/extension/venueBar.js': '会場。届いた発言を withoutHiddenNegative で絞ってから吹き出し・PICK UP・声へ渡す',
+      'src/extension/popup-entry.js': '横の欄。一覧は withoutHiddenNegative、最新コメントは pickTickerHighlightEntry が絞る',
+      'src/lib/videoVenueGrid.js': '動画の席。コメントと返信を withoutHiddenNegative で絞る',
+      'src/lib/pickTickerHighlight.js': '最新コメント・PICK UP の選び方。ここで絞る',
+      'src/lib/comeviewInstantRender.js': 'コメント一覧。filterVisibleComeviewTimeline が絞る',
+      'src/lib/liveviewPublishSelfDiag.js': '計器。件数だけを数える',
+      'src/lib/pickLatestComment.js': '選ぶ関数そのもの',
+      'src/lib/commentTimelineMirror.js': '戻す関数そのもの(スマホへ送る分は shownTimelineMirror が絞る)',
+    },
+  },
+  {
     id: 'face-person-key',
     what: '読めない顔を利用者 ID で決める決まり(ID を渡さないと、画面ごとに別の顔になる)',
     canonical: 'src/lib/supportGrowthAvatarLoad.js',
     pattern: /\b(?:pickDisplaySrc|showFaceOnError|faceOnErrorAttr|avatarFallbackFaceForUrl|faceBackgroundStyleAttr)\(\s*[^,()]+\)|\bnoteRemoteAttempt\(\s*[^,()]+,\s*[^,()]+\)/,
     allowed: {
       'src/lib/venueHoverCard.js': '席の顔を写すだけ(読めたと分かった顔か、席で決まったゆっくり顔)',
+    },
+  },
+  {
+    id: 'loading-mark',
+    what: '「読み込み中」の見た目(回る輪と流れる線。文字だけで書くと、止まって見えて気づかれない)',
+    canonical: 'src/lib/loadingMark.js',
+    pattern: /rotate\(360deg\)|\.textContent = ['"`][^'"`\n]*(?:読み込み中|読み込んでいます|取得中|接続中)|setTextIfChanged\([^\n]*(?:読み込み中|読み込んでいます|取得中|接続中)|<(?:p|div|span|b|strong)\b(?![^>\n]*(?:data-nl-loading|loadingAttrHtml))[^>\n]*>[^<'"`\n]*(?:読み込み中|読み込んでいます|取得中|接続中)/,
+    allowed: {
+      'src/extension/venueLoadingSign.js': '部品で作った表示の文字に、進み具合の%を書き足すだけ',
+      'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
+      'src/extension/live-total-entry.js': 'サイトの総合ランキングのページ（拡張の画面ではない）',
+      'src/extension/comeview-entry.js': '別ウィンドウのコメント一覧（今回の対象外）',
     },
   },
 ];

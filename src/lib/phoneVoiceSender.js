@@ -8,9 +8,11 @@
 import { pickNewVoiceRows } from './phoneVoice.js';
 import { resolveVoiceForUser, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import { buildVoiceReadingText } from './voicevoxClient.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 import { isVoiceItemNgMuted } from './voiceNgMute.js';
 import { voicePersonModeForItem } from './voicePersonMode.js';
 import { setVoiceSymbolSkip } from './voiceReadingNormalize.js';
+import { isUnvoicedVisitNotice } from './visitNoticeVoice.js';
 
 /** 声の一覧(styleIds)を取り直す間隔。VOICEVOX を後から起動しても拾えるように。 */
 const STYLE_RETRY_MS = 30_000;
@@ -45,14 +47,15 @@ export function bytesToBase64(u8) {
 }
 
 /**
- * 鏡の行のうち、コメントなのに番号が無い行の数(番号が無いと声にできない)。
+ * 鏡の行のうち、コメントなのに番号が無い行の数(番号が無いと声にできない)。来場のお知らせは元から読まないので数えない。
  * @param {unknown} rows
  */
 function countRowsWithoutNumber(rows) {
   if (!Array.isArray(rows)) return 0;
   let n = 0;
   for (const r of rows) {
-    if (r && typeof r === 'object' && /** @type {any} */ (r).kind !== 'gift' && !/^\d{1,10}$/.test(String(/** @type {any} */ (r).no ?? ''))) n += 1;
+    if (!r || typeof r !== 'object' || isUnvoicedVisitNotice(r)) continue;
+    if (/** @type {any} */ (r).kind !== 'gift' && !/^\d{1,10}$/.test(String(/** @type {any} */ (r).no ?? ''))) n += 1;
   }
   return n;
 }
@@ -123,9 +126,11 @@ export function createPhoneVoiceSender(deps) {
     // 2026-12-23: 覚えるだけの回は、番号付きのコメントが届いた回にする(切り替え直後の空の鏡で済ませると、
     //   次の回に届いた過去のコメントを新着として読んでいた)。
     if (seen || r.seen.size) ({ seen, open } = r);
-    counts.picked += r.picks.length;
+    // 来場のお知らせは読まない(会場・コメビュと同じ決まり・visitNoticeVoice.js)。既読には入ったので次の回にも拾わない。
+    const picks = r.picks.filter((p) => !isUnvoicedVisitNotice(p));
+    counts.picked += picks.length;
     counts.noNumber = countRowsWithoutNumber(a.rows);
-    const merged = pending.concat(r.picks);
+    const merged = pending.concat(picks);
     counts.overflow += Math.max(0, merged.length - PHONE_VOICE_BACKLOG_MAX);
     pending = merged.slice(-PHONE_VOICE_BACKLOG_MAX);
     if (busy || !pending.length) return 0;
@@ -150,6 +155,7 @@ export function createPhoneVoiceSender(deps) {
         const p = /** @type {{ no: string, userId: string, name: string, text: string }} */ (pending.shift());
         // v0.1.1812: コメビュで NG にした人は声にしない(PC の会場・コメビュと同じ)。
         if (isVoiceItemNgMuted(p, settings.ngKeys)) continue;
+        if (isNegativeHidden(p.text)) continue;
         // 2026-12-05 聞き分け: 「読まない」にした人も声にしない(PC の会場・コメビュと同じ)。
         if (voicePersonModeForItem(p, settings.personModes) === 'mute') continue;
         const voice = resolveVoiceForUser(voiceSpeakerKeyForItem(p), settings.assignments, styleIds) // 会場・コメビュと同じ人=同じ声;

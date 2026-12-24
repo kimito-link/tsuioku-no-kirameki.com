@@ -178,7 +178,7 @@ const kkVodSeed = createKkVodCommentSeed({
     const url = kickChannelApiUrl(channelSlug);
     const ch = url ? parseKickChannel(await kickPageJson(url).catch(/** @returns {null} */ () => null)) : null;
     if (!ch || !/^\d{1,20}$/.test(ch.channelId)) return null;
-    const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId)), videoId);
+    const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId), { 'x-app-platform': 'web' }), videoId);
     if (!v) return null;
     return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean) };
   },
@@ -200,6 +200,9 @@ const vodFeedReaders = {
   tiktok: { more: (p) => ttVodFeed.more(p.videoId), feedState: (p) => ttVodFeed.feedState(p.videoId) },
   ...(igFeed ? { instagram: { more: (p) => igFeed.more(igMediaIdFromShortcode(p.videoId)), feedState: (p) => igFeed.feedState(igMediaIdFromShortcode(p.videoId)) } } : {}),
 };
+
+/** この文書を読み込んだときの URL。ページの中で録画へ移ると、ページの頭の題や説明は前のページのまま残ることがある */
+const LOADED_HREF = location.href;
 
 function refresh() {
   const href = watchPageUrl();
@@ -225,7 +228,7 @@ function refresh() {
   if (isTtVideo) void ttVodFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
   const isWwArchive = page.platform === 'whowatch';
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
-  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
+  const read = readVodWatchDom(document, { ...page, loadedHref: LOADED_HREF }, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
   // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
   if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
   if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);

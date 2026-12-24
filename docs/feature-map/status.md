@@ -20,6 +20,7 @@ graph LR
   n_status --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
   n_status --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_status --> n_src_extension_liveEventsPublisher_js["extension/liveEventsPublisher.js"]
+  n_status --> n_src_extension_moodPrefsStorage_js["extension/moodPrefsStorage.js"]:::shared
   n_status --> n_src_extension_phonePostRelay_js["extension/phonePostRelay.js"]
   n_status --> n_src_extension_phoneVoicePublisher_js["extension/phoneVoicePublisher.js"]
   n_status --> n_src_extension_popup_influenceLane_js["extension/popup/influenceLane.js"]:::shared
@@ -39,6 +40,7 @@ graph LR
   n_status --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_status --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_status --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_status --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_status --> n_src_lib_autoPublishDecision_js["lib/autoPublishDecision.js"]
   n_status --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
   n_status --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_status --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
   n_status --> n_src_lib_backfillRinkuNarration_js["lib/backfillRinkuNarration.js"]:::shared
   n_status --> n_src_lib_backgroundWatchTab_js["lib/backgroundWatchTab.js"]
-  n_status --> n_src_lib_blackScreenOwnerCells_js["lib/blackScreenOwnerCells.js"]
-  n_status --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 231 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 244 ファイル省略（全件は storage-bus.md / metafile 参照）。

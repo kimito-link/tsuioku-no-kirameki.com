@@ -129,6 +129,8 @@ const targets = [
   { entryPoints: ['src/extension/welcome-entry.js'], outfile: 'extension/dist/welcome.js', target: 'chrome111' },
   // 話した内容を文字にする。横の欄が押したときだけ配信タブへ executeScript で入れる(manifest には載せない)。
   { entryPoints: ['src/extension/speech-capture-entry.js'], outfile: 'extension/dist/speech-capture.js', target: 'chrome111' },
+  // マイクの音声入力。横の欄のマイクを押したときだけ配信タブへ入れる(manifest には載せない)。
+  { entryPoints: ['src/extension/voice-input-entry.js'], outfile: 'extension/dist/voice-input.js', target: 'chrome111' },
   {
     // v0.1.1802: 開発版が新しい版に自分で入れ替わる(キット extension-self-update)。background.js が importScripts で読む。
     entryPoints: ['src/extension/self-update-sw-entry.js'],
@@ -328,6 +330,12 @@ const targets = [
     // 2026-12-10 /live/total/ 総合ランキング(ギフト・広告・コメントを配信をまたいで足した順位)。
     entryPoints: ['src/extension/live-total-entry.js'],
     outfile: 'app/dist/live-total.js',
+    target: 'es2020'
+  },
+  {
+    // 2026-12-24 /live/gifts/ 新しく出たギフト(ニコ生)。
+    entryPoints: ['src/extension/live-gifts-entry.js'],
+    outfile: 'app/dist/live-gifts.js',
     target: 'es2020'
   }
 ];

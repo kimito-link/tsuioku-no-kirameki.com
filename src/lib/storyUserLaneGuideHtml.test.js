@@ -96,7 +96,7 @@ describe('storyUserLaneGuideHtml', () => {
     expect(withLegend.startsWith(buildStoryUserLaneGuideFootHtml(3, 5))).toBe(true);
     expect(withLegend.endsWith(base.slice(buildStoryUserLaneGuideFootHtml(3, 5).length))).toBe(true);
     expect(withLegend).toContain('nl-story-userlane-guide__legend');
-    expect(withLegend).toContain('公式の公開pt');
+    expect(withLegend).toContain('公式の公開値');
     expect(withLegend).toContain('拡張が記録した件数');
   });
 

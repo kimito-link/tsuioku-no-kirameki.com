@@ -236,7 +236,7 @@ function ytPanelPrePaint(html) {
     .replace(htmlTag, `${htmlTag} data-nl-page-count-only="1"`)
     // 見出しはサービスが分かってから付ける(ニコ生の「推定同時接続」を一瞬も出さない)
     .replace(label, '<div class="nl-live-stat-label"></div>')
-    .replace(est, '<div class="nl-live-stat-value is-placeholder" id="watchConcurrentEst">読み込み中</div>')
+    .replace(est, '<div class="nl-live-stat-value is-placeholder" id="watchConcurrentEst" data-nl-loading="text">読み込み中</div>')
     .replace('</head>', `${css}</head>`);
 }
 

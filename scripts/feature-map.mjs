@@ -169,7 +169,7 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   読み手は content-entry.js・popup-entry.js・htmlReportDocument.js など。書いて残ることは profileCacheOwner.test.js と e2e の profile-cache-owner.spec.js が見る。
   'KEY_COMMENTER_FOLLOW_CACHE', 'KEY_USER_COMMENT_PROFILE_CACHE',
   // 2026-12-09 場の空気の設定: 書き手は src/extension/popup/wireMoodPrefsControls.js(set の鍵が計算式)・読み手は lib の moodPrefs.js。片側に見える偽陽性。
-  'KEY_MOOD_SHOW_NEGATIVE_PEOPLE',
+  'KEY_MOOD_LIGHT_NEGATIVE', 'KEY_MOOD_SHOW_NEGATIVE_PEOPLE', 'KEY_MOOD_SHOW_NEGATIVE_COMMENTS',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',
   'KEY_BACKFILL_AUTO_DISABLED', 'KEY_BACKFILL_BG_KICK_ENABLED', 'KEY_BACKFILL_SW_MODE',
   'KEY_CALM_PANEL_MOTION', 'KEY_CDB_OFFSCREEN_ENABLED',

@@ -1,9 +1,9 @@
 import { videoLoadState, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   createKkVodCommentSeed, kickVodHistoryUrl, parseKickVideo, kickVodRowsFromHistory,
   kickChannelVideosUrl, parseKickChannelVideo,
-  KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS, KK_VOD_RETRY_GAP_MS, KK_VOD_AUTO_RETRY_MAX,
+  KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS, KK_VOD_STEADY_GAP_MS, KK_VOD_RETRY_GAP_MS, KK_VOD_AUTO_RETRY_MAX, kickVodFetchJson, kkVodRetryGapMs,
 } from './kkVodCommentSeed.js';
 
 const START = Date.parse('2026-12-01T10:00:00Z');
@@ -188,7 +188,7 @@ describe('最初の回の途中で読み損ねたら、自分で続きを読み�
     const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson, sleep: async () => {}, now: () => t, later: (fn) => timers.push(fn) });
     await seed.ensure('vid');
     const after1 = calls;
-    for (let i = 0; i < KK_VOD_AUTO_RETRY_MAX + 3; i += 1) { t += KK_VOD_RETRY_GAP_MS; await seed.ensure('vid'); }
+    for (let i = 0; i < KK_VOD_AUTO_RETRY_MAX + 3; i += 1) { t += kkVodRetryGapMs(i); await seed.ensure('vid'); }
     expect(calls - after1).toBe(KK_VOD_AUTO_RETRY_MAX);
     expect(seed.feedState('vid').error).toBe('failed');
     const card = { platform: 'kick', commentFeed: seed.feedState('vid') };
@@ -223,4 +223,67 @@ it('置いた合図が来れば、ページ側の合図が無くても続きを�
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
   expect(seed.rows('vid').map((r) => r.commentId)).toEqual(['1', '2']);
+});
+
+it('続けて読む口には独自のヘッダーを付けない(事前確認が窓ごとに増えて Kick に断られる)', async () => {
+  const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const seed = createKkVodCommentSeed({ resolve: meta(5) });
+    await seed.ensure('vid');
+    expect(fetchMock.mock.calls.length).toBe(1);
+    expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(['accept']);
+    await kickVodFetchJson('https://web.kick.com/api/v1/channels/1/videos', { 'x-app-platform': 'web' });
+    expect(fetchMock.mock.calls[1][1].headers['x-app-platform']).toBe('web');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('断られたら、だんだん長く待って読み直す(最後は 60 秒)。続きを頼んだときの読み損ねも自分で読み直す', async () => {
+  const s = server([]);
+  let t = 0;
+  let fail = false;
+  const timers = [];
+  const seed = createKkVodCommentSeed({
+    resolve: meta(600), sleep: async () => {}, now: () => t, later: (fn, ms) => timers.push(ms),
+    fetchJson: async (url) => { if (fail) throw new Error('429'); return s.fetchJson(url); },
+  });
+  await seed.ensure('vid');
+  fail = true;
+  await seed.more('vid');
+  for (const ms of [10_000, 30_000, 60_000]) {
+    expect(timers.at(-1)).toBe(ms);
+    t += ms;
+    await seed.ensure('vid');
+  }
+  expect(timers).toEqual([10_000, 30_000, 60_000]);
+  expect(seed.feedState('vid').retrying).toBeUndefined();
+});
+
+it('コメントの無い区間が続く長い録画で時々断られても、最後まで読む', async () => {
+  const s = server([msg('1', 3595)]);
+  let t = 0;
+  let calls = 0;
+  const seed = createKkVodCommentSeed({
+    resolve: meta(3600), sleep: async () => {}, now: () => t, later: () => {},
+    fetchJson: async (url) => { calls += 1; if (calls % 90 === 0) throw new Error('429'); return s.fetchJson(url); },
+  });
+  await seed.ensure('vid');
+  for (let i = 0; i < 100 && !seed.feedState('vid').done; i += 1) {
+    t += 60_000;
+    if (seed.feedState('vid').error) await seed.ensure('vid');
+    else await seed.more('vid');
+  }
+  expect(seed.feedState('vid')).toMatchObject({ done: true, loaded: 1 });
+});
+
+it('最初の 1 回分のあとは 1 秒ずつあけて読む(続けて読むと Kick のページ自身のチャットまで断られる)', async () => {
+  const s = server([]);
+  const gaps = [];
+  const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson: s.fetchJson, sleep: async (ms) => { gaps.push(ms); }, windowsPerMore: 3 });
+  await seed.ensure('vid');
+  await seed.more('vid');
+  expect(KK_VOD_STEADY_GAP_MS).toBeGreaterThanOrEqual(1000);
+  expect(gaps).toEqual([KK_VOD_GAP_MS, KK_VOD_GAP_MS, ...Array(2).fill(KK_VOD_STEADY_GAP_MS)]);
 });

@@ -21,7 +21,8 @@ import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
-import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
+import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPeople, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
+import { deletedCommentsKey } from '../../src/lib/deletedComments.js';
 import { isNicoLiveWatchUrl } from '../../src/lib/broadcastUrl.js';
 import { panelNumberForPerson } from '../../src/lib/personFaceKey.js';
 import { makeYtStoredExportReader, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
@@ -1630,6 +1631,21 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     const bag = await Promise.resolve(realGet(key)).catch(() => null);
     return countYtStreamComments(vid, ytChatDeletedHintPks(bag?.[key]));
   };
+  /** 消されたコメントとその人(もう出している画面から外す・deletedComments.js)。数字IDは記録の行と同じ付け方 @param {string} lv */
+  const deletedCommentsOfLv = async (lv) => {
+    const vid = videoIdForPseudoLv(lv);
+    const key = ytChatDeletedHintKey(vid);
+    const bag = await realGet(key);
+    return {
+      commentIds: ytChatDeletedHintPks(bag?.[key]).map((pk) => pk.slice(`${vid}::`.length)),
+      // 名前しか無い行は、同じ名前の UC… が見つかるとその人にまとまる(buildYtPersonResolver)。控えは別の配信の名前も覚えているので両方を入れる
+      userIds: ytChatDeletedHintPeople(bag?.[key]).flatMap((person) => {
+        const name = normName(person.replace(/^(?:handle|name):/, ''));
+        const uc = ucByNameHint.get(name);
+        return [person.startsWith('name:') ? `name:${name}` : person, ...(uc ? [uc] : [])].map(numericUidForYtKey);
+      })
+    };
+  };
   // 前に開いた配信の疑似 lv(nls_last_watch_url 等に残る)も引けるよう、記録のある配信を先に全部登録しておく
   const knownVideosReady = Promise.resolve(realGet([KEY_YT_SUMMARIES, YT_LAST_STREAM_URL_KEY, KEY_VOD_VIDEO_WATCH_CARD]))
     .then(async (bag) => {
@@ -1803,6 +1819,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
               lastFullAnswered.set(lv, arr);
             }
           }
+          continue;
+        }
+        if (k.startsWith(deletedCommentsKey(''))) {
+          const lv = k.slice(deletedCommentsKey('').length);
+          if (videoIdForPseudoLv(lv)) bag[k] = await deletedCommentsOfLv(lv);
           continue;
         }
         // ★v0.1.1978: 件数だけの軽い控え(nls_csummary_<lv>)にも答える。ニコ生版の横の欄は、開いた直後にこれで
@@ -2377,10 +2398,14 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         const vid = String(msg.videoId || '');
         if (!vid) return;
         recordCountCache.delete(vid);
-        if (!ytDropRowsFromLiveCache(inPageCommentCache.get(vid), msg.pks)) return;
         const lv = pseudoLvForVideoId(vid);
-        lastNotified.delete(lv);
-        void notifyLv(lv, undefined);
+        const dropped = ytDropRowsFromLiveCache(inPageCommentCache.get(vid), msg.pks);
+        if (dropped) lastNotified.delete(lv);
+        // 消えたあとの記録が画面に渡ってから知らせる(先に知らせると、消える前の記録で数え直してしまう)
+        void (dropped || commentsCache.has(lv) ? notifyLv(lv, undefined) : Promise.resolve()).then(async () => {
+          const synth = { [deletedCommentsKey(lv)]: { newValue: await deletedCommentsOfLv(lv) } };
+          for (const fn of listeners) fn(synth, 'local');
+        });
       });
     }
     if (YT_SHIM_IN_PAGE && real.runtime?.onMessage?.addListener) {

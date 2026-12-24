@@ -6,10 +6,12 @@ import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { parseLikeText, sumCommentLikes } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
+import { withoutHiddenNegative } from './negativeVisibility.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
+import { personFaceKey } from './personFaceKey.js';
 
 /** 「新しい」の段に入れる古さの上限(7日) */
 export const VIDEO_GRID_NEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -93,7 +95,13 @@ export function isVideoSeatEligibleAuthor(row) {
  * @param {any} row
  */
 export function isVideoSeatAuthor(row) {
-  return isVideoSeatEligibleAuthor(row) && !isVideoReplyOnlyAuthor(row);
+  return isVideoSeatEligibleAuthor(row) && !isVideoReplyOnlyAuthor(row) && !hasOnlyHiddenTexts(row);
+}
+
+/** 本文のあるコメントが、いまの設定では1件も出ない人か。空の席が残ると「何か隠れている」と分かるので席を作らない。 */
+function hasOnlyHiddenTexts(/** @type {any} */ row) {
+  const said = (Array.isArray(row.comments) ? row.comments : []).filter((/** @type {any} */ c) => String(c?.text || '').trim());
+  return said.length > 0 && withoutHiddenNegative(said).length === 0;
 }
 
 /**
@@ -111,6 +119,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   key: string,
  *   userId: string,
  *   tileUserId: string,
+ *   faceKey: string,
  *   channelId?: string,
  *   handle?: string,
  *   login?: string,
@@ -255,7 +264,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   /** @type {VideoGridBand[]} */
   const bands = [];
   for (const r of rows) {
-    const comments = Array.isArray(r.comments) ? r.comments : [];
+    const comments = withoutHiddenNegative(Array.isArray(r.comments) ? r.comments : []);
     // 席の吹き出しは、その人が自分で書いたコメント(返信でないもの)を先に。返信は親の席の下に出ている
     const c = comments.find((/** @type {any} */ x) => String(x?.text || '').trim() && !String(x?.parentId || '').trim())
       || comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
@@ -271,6 +280,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       key: `u:${String(r.id).trim()}`,
       userId: String(r.id).trim(),
       tileUserId: tileUserIdOf(r),
+      faceKey: personFaceKey(r.id), // 札の id はハンドルなので、顔は横の欄・コメビュと同じ鍵で決める
       name: String(r.name || '').trim(),
       avatarUrl: /^https?:/i.test(String(r.avatarUrl || '')) ? String(r.avatarUrl).trim() : '',
       // v0.1.2308: 顔と名前から、その人のアカウントへ飛べるように(ライブの席と同じ。https だけ・描く側でサービスごとに安全か確かめる)
@@ -290,7 +300,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       ...(() => {
         // 2026-12-09(りんく「返信は親の下にぶらさげる」「本人のサムネ・アカウント情報も」): 受けた返信を古い順に1つの一覧にし、
         //   返した人の顔・@ハンドル・✓・チャンネルの住所も持たせる(videoReplyAuthor.js が描く)
-        const allReplies = videoRepliesReceivedBy(r).map((/** @type {any} */ x) => ({
+        const allReplies = withoutHiddenNegative(videoRepliesReceivedBy(r)).map((/** @type {any} */ x) => ({
           id: String(x.channelId || x.id || '').trim(),
           name: String(x.name || '').trim() || String(x.handle || '').replace(/^@/, '') || '視聴者',
           text: safeSlice(String(x.text || '').replace(/\s+/g, ' ').trim(), 140),

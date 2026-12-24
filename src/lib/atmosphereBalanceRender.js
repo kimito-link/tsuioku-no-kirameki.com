@@ -10,7 +10,7 @@
 import { emotionColorOf, emotionMetaOf, scoreToHeatColor, MOOD_THERMO_CSS } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
 import { reusedRuntimeUrl } from './intlReuse.js';
-import { getMoodPrefs } from './moodPrefs.js';
+import { getMoodPrefs, negativeVisibilitySig } from './moodPrefs.js';
 import { negativeLeaningPeople } from './moodPeople.js';
 import { moderationPlanOf, MODERATION_TIMEOUT_MIN } from './moderationActions.js';
 import { moderationTargetOf } from './moderationTarget.js';
@@ -715,11 +715,11 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       officialTotal: opts.officialTotal,
     });
     const slim = Boolean(opts.slim);
-    const negativePeople = !slim && opts.peopleRows && getMoodPrefs().showNegativePeople
+    const negativePeople = !slim && opts.peopleRows && getMoodPrefs().showNegativePeople && getMoodPrefs().showNegativeComments
       ? negativeLeaningPeople(recentAtmosphereRows(opts.peopleRows))
       : null;
     const peopleSig = negativePeople ? negativePeople.map((p) => `${p.userId}:${p.neg}`).join(',') : '-';
-    const sig = `${bal.sig}|t:${topics.sig}|s:${slim ? 1 : 0}|p:${peopleSig}`;
+    const sig = `${bal.sig}|t:${topics.sig}|s:${slim ? 1 : 0}|p:${peopleSig}${negativeVisibilitySig()}`;
     // 送信欄の一言は、この描画が決めた温度だけを読む(もう一度数えない)。同じ値なら属性は書き直さない。
     const tempAttr = String(bal.temp);
     if (host.getAttribute('data-mood-temp') !== tempAttr) host.setAttribute('data-mood-temp', tempAttr);

@@ -7,7 +7,9 @@
  *     同じ形で答え、`venueBoard: { heading, unit }` を付ける。公式が無い配信(記録から数えた合計順)には付けない。
  *   ★記録から数えた順位を「公式」と書かない(数字を作らない)。疑似 lv で印が無いものは出さない。
  */
+import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { faceInsteadOfSilhouette } from './avatarFallbackFromUrl.js';
+import { noteFaceName } from './letterFace.js';
 import { pickKokenStorageRows } from './officialContributionRankingResolver.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 
@@ -16,7 +18,7 @@ export const NICO_OFFICIAL_BOARD_HEADING = 'ニコ生 公式のギフト貢献�
 export const NICO_OFFICIAL_BOARD_UNIT = '貢';
 
 /**
- * @typedef {{ rank: number, name: string, value: string, thumbnailUrl: string, userId: string }} VenueOfficialRow
+ * @typedef {{ rank: number, name: string, value: string, thumbnailUrl: string, userId: string, faceKey: string }} VenueOfficialRow
  * @typedef {{ heading: string, rows: VenueOfficialRow[], sig: string }} VenueOfficialBoardView
  */
 
@@ -54,13 +56,16 @@ export function buildVenueOfficialBoardView(data, liveId, opts = {}) {
     const value = Number.isFinite(n) && n > 0 ? `${n.toLocaleString('ja-JP')}${unit && /^[A-Za-z]/.test(unit) ? ' ' : ''}${unit}` : '';
     // 影響力の札を引くための本人の手がかり(ユーザーページの数字か @ハンドル)。無ければ空
     const userId = (String(r.userPageUrl || '').match(/\/user\/(\d+)/) || [])[1] || (name.startsWith('@') ? name : '');
+    const faceKey = /^\d+$/.test(userId) ? userId : `name:${name}`; // 横の欄の順位表と同じ顔にする(personFaceKey.js)
+    noteFaceName(faceKey, name);
     const thumb = String(r.thumbnailUrl || '');
     out.push({
       rank: Number(r.rank) > 0 ? Number(r.rank) : out.length + 1,
       name,
       value,
-      thumbnailUrl: /^https:\/\//.test(thumb) ? faceInsteadOfSilhouette(thumb, userId || name) : '',
+      thumbnailUrl: /^https:\/\//.test(thumb) ? faceInsteadOfSilhouette(thumb, faceKey) : anonymousIdenticonDataUrl(faceKey),
       userId,
+      faceKey,
     });
   }
   if (!out.length) return null;

@@ -522,11 +522,11 @@ describe('タイル pulse 属性(data-pulse / is-gifted)', () => {
   const withPulse = (c, pulse) => ({ ...c, pulse });
   const lane = (items) => ({ link: items, gift: [], ad: [], konta: [], tanu: [] });
 
-  it('gift の pulse は cell に data-pulse="+1,200pt"・data-pulse-tier・is-gifted が付く', () => {
+  it('gift の pulse は cell に data-pulse="+1,200"・data-pulse-tier・is-gifted が付く', () => {
     const els = makeEls();
     paint(els, lane([withPulse(LINK[0], GIFT)]));
     const c = els.laneLink.firstElementChild;
-    expect(c.getAttribute('data-pulse')).toBe('+1,200pt');
+    expect(c.getAttribute('data-pulse')).toBe('+1,200');
     expect(c.getAttribute('data-pulse-tier')).toBe('large');
     expect(c.classList.contains('is-gifted')).toBe(true);
   });
@@ -547,7 +547,7 @@ describe('タイル pulse 属性(data-pulse / is-gifted)', () => {
     const before = getStoryLaneRepaintCounts();
     paint(els, lane([withPulse(LINK[0], GIFT)]));
     expect(els.laneLink.firstElementChild).toBe(c);
-    expect(c.getAttribute('data-pulse')).toBe('+1,200pt');
+    expect(c.getAttribute('data-pulse')).toBe('+1,200');
     expect(c.classList.contains('is-gifted')).toBe(true);
     paint(els, lane([LINK[0]]));
     expect(c.hasAttribute('data-pulse')).toBe(false);
@@ -571,7 +571,7 @@ describe('タイル pulse 属性(data-pulse / is-gifted)', () => {
     paint(els, lane([LINK[0]]));
     const c = els.laneLink.firstElementChild;
     syncStoryUserLaneStatsInPlace(els, lane([withPulse(LINK[0], GIFT)]));
-    expect(c.getAttribute('data-pulse')).toBe('+1,200pt');
+    expect(c.getAttribute('data-pulse')).toBe('+1,200');
     expect(c.classList.contains('is-gifted')).toBe(true);
   });
 });
@@ -611,7 +611,7 @@ describe('熱い人バッジ(is-hot・v0.1.1566)', () => {
     const els = makeEls();
     paint(els, lane([wp(LINK[0], { giftDelta: 500, giftTier: 'large', ...HOT })]));
     const c = els.laneLink.firstElementChild;
-    expect(c.getAttribute('data-pulse')).toBe('+500pt');
+    expect(c.getAttribute('data-pulse')).toBe('+500');
     expect(c.classList.contains('is-gifted')).toBe(true);
     expect(c.classList.contains('is-hot')).toBe(false);
     paint(els, lane([wp(LINK[0], HOT)]));
@@ -989,7 +989,7 @@ describe('タイル stats/pulse — 同じ値のタイルは読みも書きも�
     expect(tile.getAttribute('data-pulse')).toBe('+4件');
     expect(tile.classList.contains('is-hot')).toBe(true);
     syncStoryUserLaneStatsInPlace(els, { link: [withSP(LINK[0], { ...S, commentCount: 13 }, { giftDelta: 500, giftTier: 'mega' })], gift: [], ad: [], konta: [], tanu: [] });
-    expect(tile.getAttribute('data-pulse')).toBe('+500pt');
+    expect(tile.getAttribute('data-pulse')).toBe('+500');
     expect(tile.getAttribute('data-pulse-tier')).toBe('mega');
     expect(tile.classList.contains('is-gifted')).toBe(true);
     expect(tile.classList.contains('is-hot')).toBe(false);

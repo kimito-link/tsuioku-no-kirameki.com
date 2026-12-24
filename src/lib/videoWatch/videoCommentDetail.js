@@ -1,4 +1,5 @@
 import { commentTopicTagHtml } from '../commentTopicTag.js';
+import { withoutHiddenNegative } from '../negativeVisibility.js';
 import { videoAuthorLineHtml } from './videoReplyAuthor.js';
 
 /**
@@ -286,7 +287,7 @@ export function videoCommentRepliesHtml(c, platform = 'youtube') {
     (r.text ? `<span class="nlsb-person-detail__reply-body">${esc(r.text)}</span>` : '') +
     (r.timeText || r.likes ? ` <span class="nlsb-person-detail__comment-meta">${esc([r.timeText, r.likes ? `👍 ${r.likes}` : ''].filter(Boolean).join(' ・ '))}</span>` : '') +
     `</li>`;
-  const ordered = c.replies.map((r, i) => ({ r, i })).sort((x, y) => (x.r.at && y.r.at ? x.r.at - y.r.at : x.i - y.i)).map((x) => x.r);
+  const ordered = withoutHiddenNegative(c.replies).map((r, i) => ({ r, i })).sort((x, y) => (x.r.at && y.r.at ? x.r.at - y.r.at : x.i - y.i)).map((x) => x.r);
   const shown = ordered.slice(0, VIDEO_REPLIES_SHOWN_FIRST).map(line).join('');
   const rest = ordered.slice(VIDEO_REPLIES_SHOWN_FIRST);
   const restHtml = rest.length
@@ -308,7 +309,7 @@ export function videoCommentRepliesHtml(c, platform = 'youtube') {
 export function videoCommentsDetailHtml(comments, opts = {}) {
   const platform = String(opts?.platform || 'youtube');
   const topicOf = opts && typeof opts.topicOf === 'function' ? opts.topicOf : null; // v0.1.2369: コメントごとの話題(小さな印・無ければ出さない)
-  const list = (Array.isArray(comments) ? comments : []).map(normalizeVideoComment).filter((c) => c.text || c.id);
+  const list = withoutHiddenNegative((Array.isArray(comments) ? comments : []).map(normalizeVideoComment).filter((c) => c.text || c.id));
   if (!list.length) return '';
   const item = (/** @type {VideoCommentDetail} */ c) => {
     const meta = videoCommentMetaParts(c);

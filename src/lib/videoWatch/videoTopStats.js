@@ -11,6 +11,8 @@
  *   id は付けない(ライブの札 #liveStatCards とぶつけない)。印は data-nl-video-top-stats。
  */
 
+import { loadingAttrHtml } from '../loadingMark.js';
+import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
@@ -163,7 +165,7 @@ export function videoRecordedHowTo(card, recorded) {
     const wall = videoFeedWallText(platform, cf);
     if (wall) return wall;
     if (cf.loading === true) return '続きを読み込み中…';
-    if (cf.error && cf.retrying === true) return '少し待って続きを読みます';
+    if (cf.error && cf.retrying === true) return VIDEO_FEED_RETRYING_TEXT;
     if (cf.error) return '続きの取得に失敗しました';
     if (cf.full === true) return '読み込み上限まで到達';
     if (cf.done === true) {
@@ -175,6 +177,7 @@ export function videoRecordedHowTo(card, recorded) {
     }
     // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
     if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : '💬を開くと増える';
+    if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
   }
@@ -219,6 +222,10 @@ export function videoLoadState(card) {
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
+  if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
+  // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
+  if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
   if (cf.auto === false) return { state: 'none', label: '' };
   return { state: 'waiting', label: '読み込み中…' };
 }
@@ -240,7 +247,7 @@ export function videoLoadProgressText(card, m) {
   const got = m?.recorded ?? null;
   if (total == null || total <= 0 || got == null) return { label: s.label, hint: '' };
   const pct = Math.max(0, Math.min(99, Math.floor((got / total) * 100)));
-  const hint = total >= VIDEO_LOAD_SLOW_TOTAL ? '数分かかります。終わると音が鳴ります' : '';
+  const hint = total >= VIDEO_LOAD_SLOW_TOTAL && s.label === '読み込み中…' ? '数分かかります。終わると音が鳴ります' : '';
   return { label: `${s.label} ${pct}%`, hint };
 }
 
@@ -250,7 +257,7 @@ function videoLoadStateHtml(card, m = null) {
   if (s.state === 'none') return '';
   const t = videoLoadProgressText(card, m);
   return (
-    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(t.label)}</div>` +
+    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}"${loadingAttrHtml(t.label)}>${esc(t.label)}</div>` +
     (t.hint ? `<div class="nl-live-stat-sub nl-video-stat-load-hint" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35">${t.hint.split('。').filter(Boolean).map((x) => esc(x)).join('。<br>')}</div>` : '')
   );
 }

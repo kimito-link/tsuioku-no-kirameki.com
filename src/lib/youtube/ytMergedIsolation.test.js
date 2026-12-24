@@ -175,6 +175,12 @@ describe('installYtMergedIsolation', () => {
 });
 
 describe('ytMergedIsolation: サポーターのキーは共有(v0.1.1893 課金)', () => {
+  it('「ネガティブなコメントも表示する」は、はじめにページで1回選べば全サービスに効く', async () => {
+    const { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } = await import('../moodPrefs.js');
+    expect(ytMergedStorageKey(KEY_MOOD_LIGHT_NEGATIVE)).toBe(KEY_MOOD_LIGHT_NEGATIVE);
+    expect(ytMergedStorageKey(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)).toBe(KEY_MOOD_SHOW_NEGATIVE_COMMENTS);
+    expect(ytMergedVisibleKey(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)).toBe(KEY_MOOD_SHOW_NEGATIVE_COMMENTS);
+  });
   it('nls_supporter_ はそのまま通す=ニコ生版で入れたコードが YouTube 版のマーケ HTML でも使える', async () => {
     const { ytMergedStorageKey, ytMergedVisibleKey, YT_MERGED_SHARED_KEY_PREFIXES } = await import('./ytMergedIsolation.js');
     const { KEY_SUPPORTER_CODE, SUPPORTER_SHARED_KEY_PREFIX } = await import('../supporterAccess.js');
@@ -194,5 +200,28 @@ describe('ytMergedIsolation: 配信者の人数の標本は素のキー1つ(2026
       expect(ytMergedStorageKey(key)).toBe(key);
       expect(ytMergedVisibleKey(key)).toBe(key);
     }
+  });
+});
+
+describe('版が替わったあとの古いページ', () => {
+  const dead = new Error('Extension context invalidated.');
+  const boom = () => { throw dead; };
+
+  it('その場で投げず、promise の失敗で返す(呼んだ側の処理を途中で止めない)', async () => {
+    const c = { runtime: { sendMessage: boom }, storage: { local: { get: boom, set: boom, remove: boom, getBytesInUse: boom } } };
+    installYtMergedIsolation({ chrome: c });
+    const local = /** @type {any} */ (c.storage.local);
+    for (const call of [
+      () => local.get('a'), () => local.set({ a: 1 }), () => local.remove('a'), () => local.getBytesInUse(null), () => local.clear(),
+      () => /** @type {any} */ (c.runtime).sendMessage({ type: 'YT_X' }),
+    ]) {
+      await expect(call()).rejects.toBe(dead);
+    }
+  });
+
+  it('callback で呼んだときは undefined を渡す', async () => {
+    const c = { runtime: {}, storage: { local: { get: boom, set: boom } } };
+    installYtMergedIsolation({ chrome: c });
+    await expect(new Promise((r) => /** @type {any} */ (c.storage.local).get('a', r))).resolves.toBeUndefined();
   });
 });

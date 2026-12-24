@@ -237,3 +237,45 @@ describe('録画の持ち主をページから読む(2026-12-07 PC 実測の形)
     expect(r.ownerId).toBeUndefined();
   });
 });
+
+describe('一覧からページの中で録画へ移ったとき(ページの頭が前のページのまま)', () => {
+  /** @param {string} href @param {string} head @param {string} [body] */
+  const pageOf = (href, head, body = '') => {
+    const win = new Window({ url: href });
+    win.document.documentElement.innerHTML = `<head>${head}</head><body>${body}</body>`;
+    return /** @type {any} */ (win.document);
+  };
+  const list = 'https://abema.tv/video/genre/news';
+  const episode = 'https://abema.tv/video/episode/89-78_s10_p305';
+  const tab = '<title>わたしらしく、生きる - テレメンタリー2026 - 本編 (ニュース) | 無料動画・見逃し配信を見るなら | ABEMA</title>';
+  const head = (/** @type {string} */ url, /** @type {string} */ title) =>
+    `${tab}<meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta name="description" content="${title}の説明">`;
+
+  it('ABEMA: 前のページの題と説明を使わず、タブの題を使う', () => {
+    const r = readVodWatchDom(pageOf(episode, head(list, 'ニュース | 無料動画')), { platform: 'abema', loadedHref: list });
+    expect(r.title).toBe('わたしらしく、生きる - テレメンタリー2026');
+    expect(r.description).toBeUndefined();
+  });
+
+  it.each([
+    ['台湾総統「平和守るには実力必要」 - 最新の国際ニュース【随時更新】 (ニュース)', '台湾総統「平和守るには実力必要」 - 最新の国際ニュース【随時更新】'],
+    ['#1：絶叫！最果ての沼地 - 世界の果てに、くるま置いてきた - season3 (バラエティ)', '#1：絶叫！最果ての沼地 - 世界の果てに、くるま置いてきた - season3'],
+  ])('ABEMA: 頭が消えたページでも、つながった h1 を使わずタブの題を読む(%s)', (title, shown) => {
+    const doc = pageOf(episode, `<title>${title} | 無料動画・見逃し配信を見るなら | ABEMA</title>`, '<h1><span>話の題</span><span>番組名</span></h1>');
+    expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: 'https://abema.tv/' }).title).toBe(shown);
+  });
+
+  it('頭がこの録画のものなら今までどおり頭から読む', () => {
+    const doc = pageOf(episode, head(episode, 'この録画の題'));
+    expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: list }).title).toBe('この録画の題');
+    expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: `${episode}?a=1` }).title).toBe('この録画の題');
+  });
+
+  it('録画から別の録画へ移ったら、前の録画の JSON-LD(題・再生数・説明)を使わない', () => {
+    const ld = { '@type': 'VideoObject', name: '前の録画', description: '前の説明', interactionStatistic: { interactionType: 'WatchAction', userInteractionCount: 99 } };
+    const doc = pageOf('https://www.twitch.tv/videos/222', `<title>次の録画 - Twitch</title><meta property="og:url" content="https://www.twitch.tv/videos/111?lang=ja"><script type="application/ld+json">${JSON.stringify(ld)}</script>`);
+    const r = readVodWatchDom(doc, { platform: 'twitch', loadedHref: 'https://www.twitch.tv/videos/111' });
+    expect(r).toMatchObject({ title: '次の録画', viewCount: null });
+    expect(r.description).toBeUndefined();
+  });
+});

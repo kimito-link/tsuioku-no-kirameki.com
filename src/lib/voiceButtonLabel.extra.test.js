@@ -24,6 +24,9 @@ function makeBtn(initial = {}) {
     removeAttribute(name) {
       attrs.delete(name);
     },
+    querySelector() {
+      return null;
+    },
   };
 }
 
@@ -347,6 +350,7 @@ describe('syncVoiceButtonLabel: 文字種・巨大な値・非文字列', () => 
         return name === 'data-nl-voice-label' ? 12345 : null;
       },
       setAttribute: (name, value) => written.set(name, value),
+      querySelector: () => null,
     };
     syncVoiceButtonLabel(btn);
     expect(written.get('title')).toBe('12345');
@@ -363,6 +367,7 @@ describe('syncVoiceButtonLabel: 文字種・巨大な値・非文字列', () => 
         return name === 'data-nl-voice-label' ? raw : null;
       },
       setAttribute: (name, value) => written.set(name, value),
+      querySelector: () => null,
     };
     syncVoiceButtonLabel(btn);
     expect(written.get('title')).toBe('合成オブジェクトラベル');

@@ -461,3 +461,27 @@ footer.foot img { width: 120px; height: auto; display: block; margin: 0 auto 6px
 .total-head { margin: 0; padding: 10px 14px; font-size: 1rem; color: var(--navy-deep); border-bottom: 1px solid var(--line); }
 .total-head small { margin-left: 8px; font-size: .82rem; font-weight: 400; color: var(--ink-sub); }
 .period label:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* 届いたギフトの内訳(部品は src/lib/giftBreakdown.js) */
+.gift-open { min-height: 44px; padding: 0; border: 0; background: none; color: var(--navy); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+.gift-dialog { width: min(100% - 24px, 440px); max-height: 80dvh; padding: 0 16px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); }
+.gift-dialog::backdrop { background: rgb(20 55 92 / 50%); }
+.gift-dialog form { position: sticky; top: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0 8px; background: var(--card); }
+.gift-dialog h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.05rem; color: var(--navy-deep); overflow-wrap: anywhere; }
+.gift-dialog form button { padding: 8px 0; border: 0; background: none; color: var(--navy); font: inherit; white-space: nowrap; cursor: pointer; }
+.gift-dialog__body > p { margin: 0 0 8px; font-size: .82rem; color: var(--ink-sub); }
+.gift-breakdown__sum b { margin-right: 12px; font-size: 1.2rem; color: var(--ink); }
+.gift-breakdown { list-style: none; margin: 0; padding: 0; }
+.gift-breakdown li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dotted var(--line); }
+.gift-breakdown img, .gift-breakdown__noimg { width: 48px; height: 48px; flex: none; border-radius: 6px; object-fit: contain; background: var(--bg-soft); }
+.gift-breakdown__name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.gift-breakdown small { display: block; font-weight: 400; color: var(--ink-sub); }
+.gift-breakdown b { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--navy-deep); }
+
+/* 新しく出たギフト(/live/gifts/・部品は src/lib/newGifts.js) */
+.new-gifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.new-gifts li { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.new-gifts img { width: 72px; height: 72px; flex: none; border-radius: 6px; object-fit: contain; background: var(--bg-soft); }
+.new-gifts div { min-width: 0; overflow-wrap: anywhere; }
+.new-gifts p { margin: 4px 0 0; font-size: .82rem; color: var(--ink-sub); }
+.new-gifts a { color: var(--navy); }

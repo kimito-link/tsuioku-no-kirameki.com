@@ -124,8 +124,10 @@ async function seedYtSynthetic(sw, { videoId, platform, title, streamUrl, startI
   );
 }
 
+/** 画面に描かれた後の位置を読む。中身が伸びた直後・描かれる前の位置は、読み手の目に入らない */
 async function readScrollState(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
     const main = document.querySelector('.nl-main');
     const dev = document.getElementById('devMonitorDetails');
     const mr = main.getBoundingClientRect();
@@ -220,6 +222,7 @@ test.describe('POP スクロール位置の保護', () => {
     const midTarget = Math.floor(after2.maxScrollTop * 0.5);
     await page.evaluate((y) => {
       const main = document.querySelector('.nl-main');
+      main.dispatchEvent(new Event('wheel', { bubbles: true }));
       main.scrollTop = y;
     }, midTarget);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -251,6 +254,54 @@ test.describe('POP スクロール位置の保護', () => {
 
     await page.close();
     await watch.close();
+  });
+
+  test('yt-sidepanel: refresh を待たずに中身が伸びても底に付き、途中へ動かしたら底へ戻さない', async ({ context }) => {
+    const sw = await getSw(context);
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 420, height: 800 });
+    await page.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html?inline=1&dock=sidepanel&site=youtube`, { waitUntil: 'domcontentloaded' });
+    /** 伸ばした後、2フレーム待って位置を読む @param {{ grow: number, moveTo?: 'bottom' | 'middle' }} opts */
+    const growAndMove = (opts) =>
+      page.evaluate(async ({ grow, moveTo }) => {
+        const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const main = document.querySelector('.nl-main');
+        const filler = document.getElementById('e2eFiller') || document.createElement('div');
+        filler.id = 'e2eFiller';
+        filler.style.height = `${(filler.offsetHeight || 0) + grow}px`;
+        document.getElementById('nlPopupPrimary').append(filler);
+        await frames();
+        if (moveTo) main.scrollTop = main.scrollHeight * (moveTo === 'bottom' ? 1 : 0.4);
+        await frames();
+        return { top: main.scrollTop, fromBottom: main.scrollHeight - main.clientHeight - main.scrollTop };
+      }, opts);
+
+    await page.waitForFunction(() => !document.querySelector('.nl-main')?.hidden && document.getElementById('nlPopupPrimary')?.offsetHeight > 0);
+    await expect.poll(async () => (await growAndMove({ grow: 1000, moveTo: 'bottom' })).fromBottom).toBeLessThanOrEqual(1);
+    expect((await growAndMove({ grow: 400 })).fromBottom).toBeLessThanOrEqual(24);
+    expect(
+      await page.evaluate(async () => {
+        const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
+        const main = document.querySelector('.nl-main');
+        const fromBottom = () => main.scrollHeight - main.clientHeight - main.scrollTop;
+        const primary = document.getElementById('nlPopupPrimary');
+        // 列を描き直す間だけ中身が画面より短くなり、また伸びる
+        primary.style.display = 'none';
+        await frames();
+        primary.style.display = '';
+        await frames();
+        const afterRepaint = fromBottom();
+        // あとから直下へ足した部品が伸びる
+        const late = document.createElement('div');
+        main.append(late);
+        await frames();
+        late.style.height = '300px';
+        await frames();
+        return Math.max(afterRepaint, fromBottom());
+      })
+    ).toBeLessThanOrEqual(24);
+    expect((await growAndMove({ grow: 400, moveTo: 'middle' })).fromBottom).toBeGreaterThan(300);
+    await page.close();
   });
 
   test('standalone popup.html (INLINE_MODE=false): 自動 refresh で上へ連れ戻さず、手動開閉補助は維持する', async ({ context }) => {

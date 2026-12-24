@@ -42,6 +42,7 @@ import {
   VOICE_CHORUS_MAX_MEMBERS,
   voiceChorusMatchKey
 } from './voiceChorus.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 import { COMEVIEW_NG_STORAGE_KEY, isVoiceItemNgMuted, voiceNgKeySet } from './voiceNgMute.js';
 import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from './voicePersonMode.js';
 import { KEY_VOICE_SKIP_SYMBOLS } from './voiceKeys.js';
@@ -217,6 +218,8 @@ export class VoicePlayer {
     this.enabled = false;
     /** ボタンに出す意思。エンジンが居なくても ON のまま(enabled は声を出してよいときだけ true)。 */
     this.readingWanted = false;
+    /** ミュート中・マイクで聞き取り中。読み上げは ON のまま、届いた分は読まずに捨てる(soundHush.js)。 */
+    this.hushed = false;
     this._intentSerial = 0;
     /** v0.1.2265: このページで声を出してよいか(動画のページでは false)。意思(readingWanted)とは別。 */
     this.pageAllowed = true;
@@ -652,6 +655,20 @@ export class VoicePlayer {
     return 'not-queued';
   }
 
+  /** 「ネガティブなコメントも表示する」を外したとき、まだ鳴っていない声のうち、出さないコメントの分を外す(鳴り始めた声は最後まで)。 */
+  dropHiddenNegative() {
+    const hidden = this.queue.filter((q) => isNegativeHidden(q.commentText));
+    this.queue = this.queue.filter((q) => !hidden.includes(q));
+    for (const item of hidden) {
+      if (this.prefetches.get(item)?.settled) this.prefetches.delete(item);
+      if (typeof item.onPlayStart === 'function') item.onPlayStart();
+      this._notifyDropped(item);
+    }
+    const cur = this._current;
+    if (cur?.item && !cur.audioStarted && isNegativeHidden(cur.item.commentText)) cur.cancelled = true;
+    this._updateLagNotice();
+  }
+
   /** 合成時間÷声の長さ(3件以上測れていれば・無ければ 0)。 */
   _synthRtf() {
     const rtfSamples = Number(this.diag.warmRtfSamples) || 0;
@@ -712,6 +729,16 @@ export class VoicePlayer {
     }
     if (dropped.length > 0) this._showSkipped(dropped.length);
     return dropped.length;
+  }
+
+  /** いま鳴っている声も待ちの分もすぐ止める。解いたら、そのあと届いた分から読む。 @param {boolean} on */
+  setHushed(on) {
+    if (this.hushed === on) return;
+    this.hushed = on;
+    if (!on) return;
+    this.stop();
+    this._lastVoiceInputAt = 0; // 黙っているのは故障ではない(無音からの立て直しを働かせない)
+    this._silenceStartedAt = 0;
   }
 
   disable({ persist = true } = {}) {
@@ -2229,6 +2256,10 @@ export class VoicePlayer {
 
   enqueue(items) {
     if (!this.enabled || this.isObsMode() || !Array.isArray(items)) return;
+    if (this.hushed) {
+      for (const item of items) this._notifyDropped(item);
+      return;
+    }
     let droppedCount = 0;
     for (const item of items) {
       if (!item || (item.kind !== 'comment' && item.kind !== 'gift')) continue;
@@ -2238,6 +2269,8 @@ export class VoicePlayer {
         this._notifyDropped(item);
         continue;
       }
+      // ネガティブを出さない設定のとき、画面に出さないコメントは声にもしない。
+      if (item.kind === 'comment' && isNegativeHidden(item.text)) { this._notifyDropped(item); continue; }
       // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(吹き出し・記録はそのまま=NG と違って画面から消さない)。
       const personMode = this.personModeOf(item);
       if (personMode === 'mute') {
@@ -2333,6 +2366,7 @@ export class VoicePlayer {
         userKey,
         name,
         body,
+        commentText: item.kind === 'comment' ? body : '',
         count: 1,
         enqueuedAt: Date.now(),
         priority: voicePriorityForImportance(importance),

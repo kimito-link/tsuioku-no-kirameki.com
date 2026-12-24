@@ -18,7 +18,6 @@
 - 🟠 **data-nl-score-final** — 書く人だけ: lib/broadcastScoreHtml.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
-- 🟠 **data-nl-video-metric** — 書く人だけ: lib/videoWatch/videoTopStats.js
 - 🟠 **data-nl-yt-comment-count-init** — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-comment-count-init-video-id** — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-content-kind** — 書く人だけ: lib/youtube/ytPageViewerReader.js
@@ -64,6 +63,7 @@
 | `data-nl-gift-rank-metric` | lib/paintTopSupportRankStyleIntoElement.js | extension/popup-entry.js<br>lib/paintTopSupportRankStyleIntoElement.js |
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
+| `data-nl-loading` | extension/content-entry.js<br>extension/popup/eventLiveBoardPopup.js | extension/popup-entry.js<br>extension/venueLoadingSign.js<br>lib/loadingMark.js |
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-mkt-gate-disabled` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-gate-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
@@ -114,7 +114,7 @@
 | `data-nl-usage-terms-ack` | extension/popup-entry.js<br>lib/cloakNotForSidePanel.js | — |
 | `data-nl-user-detail-wired` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-video-hidden` | extension/vod-video-watch-entry.js | extension/vod-video-watch-entry.js |
-| `data-nl-video-metric` | lib/videoWatch/videoTopStats.js | — |
+| `data-nl-video-metric` | lib/videoWatch/videoTopStats.js | lib/marketingExportGate.js |
 | `data-nl-video-page` | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |

@@ -24,6 +24,11 @@ const serveCliJs = path.join(__dirname, 'node_modules', 'serve', 'build', 'main.
  */
 const e2eNoWebServer = process.env.E2E_NO_WEBSERVER === '1';
 
+// --headed は下の headless より強い。人が使っている Windows で直に付けると、窓が開くたびに入力の先を奪う。
+if (process.platform === 'win32' && process.env.NL_QUIET_DESKTOP !== '1' && process.argv.some((a) => a === '--headed' || a === '--debug')) {
+  throw new Error('窓を出す試験は node scripts/run-e2e.mjs --headed … で動かしてください(人の画面と別のデスクトップで動きます)。');
+}
+
 export default defineConfig({
   testDir: 'tests/e2e',
   globalSetup: path.join(__dirname, 'tests', 'e2e', 'global-setup.js'),

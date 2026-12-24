@@ -100,6 +100,28 @@ function og(doc, prop) {
   }
 }
 
+/** @param {unknown} href */
+function pathOf(href) {
+  try {
+    return new URL(String(href || '')).pathname.replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * ページの頭(og・JSON-LD・説明文)が、いま見ている録画のものか。ページの中で録画へ移ると、Twitch は
+ * 前のページの題や説明が残り、ABEMA は頭が消えることがある(2026-12-24 本物のページで確認)。タブの題は書き換わる。
+ * @param {Document | null | undefined} doc
+ * @param {string | undefined} loadedHref この文書を読み込んだときの URL
+ */
+function headIsCurrent(doc, loadedHref) {
+  const here = pathOf(doc?.location?.href);
+  if (!loadedHref || !here || pathOf(loadedHref) === here) return true;
+  const headUrl = og(doc, 'og:url') || String(doc?.querySelector('link[rel="canonical"]')?.getAttribute('href') || '');
+  return !headUrl || pathOf(headUrl) === here;
+}
+
 /** @param {Document | null | undefined} doc */
 function jsonLdVideos(doc) {
   /** @type {any[]} */
@@ -855,21 +877,33 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
 }
 
 /**
- * @param {Document | null | undefined} doc
- * @param {string} [platform]
+ * ABEMA のページの題から、後ろの「 - 本編 (ニュース) | 無料動画・見逃し配信を見るなら | ABEMA」を外す。
+ * h1 は話の題と番組名の間に区切りが無く、つながって読めるので使わない(2026-12-24 本物のページで確認)。
+ * @param {string} title
  */
-function titleFromDoc(doc, platform) {
+function abemaTitle(title) {
+  return title.replace(/(\s+-\s+本編)?(\s+\([^()]*\))?\s+\|\s+無料動画.*$/, '').replace(/\s+\|\s+ABEMA$/, '');
+}
+
+/**
+ * @param {Document | null | undefined} doc
+ * @param {string} platform
+ * @param {boolean} headOk ページの頭がこの録画のものか(headIsCurrent)
+ */
+function titleFromDoc(doc, platform, headOk) {
   // TikTok のおすすめは、ページの題が動画ごとに変わらない。画面に出ている説明文を使う
   if (platform === 'tiktok') {
     const desc = text(doc?.querySelector('[data-e2e="anchoring-description-layer"] [data-e2e="video-desc"]')?.textContent);
     if (desc) return desc.slice(0, 300);
     if (isTtFeedUrl(doc?.location?.href)) return '';
   }
-  const ld = jsonLdVideos(doc)[0];
+  const ld = headOk ? jsonLdVideos(doc)[0] : null;
   // Twitch の録画は og:title が「Twitch」だけで、h1 は配信者の名前(2026-12-07 PC 実測)。題はタブの題から「 - Twitch」を外したもの
   if (platform === 'twitch') return text(ld?.name) || text(doc?.title).replace(/\s+-\s+Twitch$/, '');
   // Kick の og:title は「題 - <チャンネル> VOD on KICK」。末尾は名前の繰り返しなので外す
-  return text(ld?.name) || og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
+  const ogTitle = headOk ? og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') : '';
+  if (platform === 'abema') return text(ld?.name) || abemaTitle(ogTitle || text(doc?.title));
+  return text(ld?.name) || ogTitle || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
 }
 
 /**
@@ -1035,7 +1069,7 @@ function readInstagramPost(doc, code, rows, post) {
 
 /**
  * @param {Document | null | undefined} doc
- * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
+ * @param {{ platform?: string, ownerId?: string, videoId?: string, loadedHref?: string }} page loadedHref: この文書を読み込んだときの URL
  * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
@@ -1048,11 +1082,12 @@ export function readVodWatchDom(doc, page, extra) {
     return broadcasterCount ? { ...read, broadcasterCount } : read;
   }
   if (platform === 'instagram') return readInstagramPost(doc, String(page?.videoId || ''), extra?.igRows || [], extra?.igPost || null);
-  const ld = jsonLdVideos(doc)[0];
+  const headOk = headIsCurrent(doc, page?.loadedHref);
+  const ld = headOk ? jsonLdVideos(doc)[0] : null;
   const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
   const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
   const ownerName = text(ld?.author?.name) || pageOwner.name;
-  const title = titleFromDoc(doc, platform) || (feed && ownerName ? `${ownerName}の動画` : '');
+  const title = titleFromDoc(doc, platform, headOk) || (feed && ownerName ? `${ownerName}の動画` : '');
   const ldImg = typeof ld?.author?.image === 'string'
     ? ld.author.image
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
@@ -1060,7 +1095,7 @@ export function readVodWatchDom(doc, page, extra) {
   const rawOwnerIcon = String(ldImg || pageOwner.iconUrl || '').trim();
   const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
-  const rawDesc = String(ld?.description || (feed ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';
   let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */

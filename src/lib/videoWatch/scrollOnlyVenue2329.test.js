@@ -155,7 +155,8 @@ describe('空の ticker(動画のページ)', () => {
   it('動画のページの印があれば「コメント欄まで下へスクロールしてね」、ライブは「コメントが来ると、ここに出ます」', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(`${process.cwd()}/src/extension/popup-entry.js`, 'utf8');
-    expect(src).toContain("document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'コメントが来ると、ここに出ます'");
+    expect(src).toContain("document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' :");
+    expect(src).toContain("const TICKER_EMPTY_TEXT = 'コメントが来ると、ここに出ます';");
   });
 });
 

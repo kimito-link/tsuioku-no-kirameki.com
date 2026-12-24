@@ -458,6 +458,20 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     expect(t.more().dataset.vgridMore).toBe('done');
   });
 
+  it('読み直しを待つ間・読み損ねて止まったときは「すべて表示しました」と言わない', async () => {
+    const t = setup({ people: 20, feedState: { loaded: 20, hasMore: true, error: 'failed', retrying: true } });
+    t.grid.sync('video');
+    await flush();
+    expect(t.more().textContent).toBe('読み込み中…');
+    expect(t.feedBar().textContent).toContain('少し待って続きを読みます');
+    t.cur.feed = { loaded: 20, hasMore: true, error: 'failed' };
+    for (const cb of t.feedListeners) cb();
+    await flush();
+    expect(t.more().textContent).toBe('▼ 続きを読めませんでした。もう一度読む');
+    t.more().click();
+    expect(t.request).toHaveBeenCalledWith('more');
+  });
+
   it('commentFeed がある(YouTube)ページは合図を送らない', async () => {
     const sendMessage = vi.fn(() => Promise.resolve());
     vi.stubGlobal('chrome', { runtime: { sendMessage } });

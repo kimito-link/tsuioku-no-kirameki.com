@@ -38,6 +38,7 @@ const influenceStamps = new WeakMap();
  *   title: string,
  *   meta: { idLine: string, nameLine: string },
  *   entry: { userId?: string },
+ *   faceKey?: string 顔を決める鍵(entry.userId が表示用の名前のとき)
  *   pageUrl?: string
  * }} PersonTileItem
  */
@@ -100,17 +101,18 @@ export function buildPersonTileEl(p, io) {
     cell.classList.add('nl-story-userlane-cell--linkable');
   }
 
+  const faceKey = p.faceKey || fullUid;
   const img = document.createElement('img');
   img.className = 'nl-story-userlane-avatar';
   const requestedLane = p.displaySrc;
-  const displayLane = io.storyAvatarLoadGuard.pickDisplaySrc(requestedLane, fullUid);
+  const displayLane = io.storyAvatarLoadGuard.pickDisplaySrc(requestedLane, faceKey);
   // v0.1.1685: 合成済みの顔(PNG)がメモリにあれば、最初から顔を出す(SVG の仮の顔→PNG の差し替えちらつきを出さない)。
   //   匿名の仮の顔(SVG)が要求されたときだけ。本物のアイコン URL・会場(注入しない)は従来どおり。
   const cachedFace =
-    fullUid &&
+    faceKey &&
     requestedLane.startsWith('data:image/svg+xml') &&
     typeof io.cachedAnonymousFace === 'function'
-      ? io.cachedAnonymousFace(fullUid)
+      ? io.cachedAnonymousFace(faceKey)
       : '';
   // v0.1.2010: 人の多い段(横の欄)では、画面から遠いマスの画像は近くに来てから読む(io.deferFarImages)。
   //   開いた直後に 2,000 人分の仮の顔と本物の顔の確かめ(1人につき画像2〜3回)が一度に走り、
@@ -134,7 +136,7 @@ export function buildPersonTileEl(p, io) {
   //   io.scheduleImageSrc があれば(会場)、SVG の顔だけ少しずつ入れる(slicedImageSrc.js)。それ以外は今までどおりその場で。
   const firstSrc = cachedFace || displayLane;
   if (!directFar && typeof io.scheduleImageSrc === 'function' && firstSrc.startsWith('data:image/svg+xml')) {
-    io.scheduleImageSrc(img, firstSrc, requestedLane.startsWith('data:image/svg+xml') && !faceLetterOf(fullUid) ? fullUid : '');
+    io.scheduleImageSrc(img, firstSrc, requestedLane.startsWith('data:image/svg+xml') && !faceLetterOf(faceKey) ? faceKey : '');
   } else {
     img.src = firstSrc;
   }
@@ -142,10 +144,10 @@ export function buildPersonTileEl(p, io) {
     // 本物の顔の確かめ(隠し画像での読み込み試験)は、マスが画面の近くに来てから始める。
     void Promise.resolve(io.whenNearViewport(img)).then((near) => {
       if (!near || img.isConnected === false) return;
-      io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane, fullUid);
+      io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane, faceKey);
     }).catch(() => { /* 待ちの失敗で描画を止めない */ });
   } else {
-    io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane, fullUid);
+    io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane, faceKey);
   }
   img.classList.toggle(
     'nl-avatar--tv-fallback',
@@ -166,11 +168,11 @@ export function buildPersonTileEl(p, io) {
     img.referrerPolicy = 'no-referrer';
   }
   if (
-    fullUid &&
+    faceKey &&
     requestedLane.startsWith('data:image/svg+xml') &&
     typeof io.upgradeAnonymousAvatarImage === 'function'
   ) {
-    io.upgradeAnonymousAvatarImage(img, fullUid, 64);
+    io.upgradeAnonymousAvatarImage(img, faceKey, 64);
   }
 
   const metaEl = document.createElement('span');

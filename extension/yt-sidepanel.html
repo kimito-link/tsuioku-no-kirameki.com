@@ -216,6 +216,10 @@
         opacity: 0;
         pointer-events: none;
         animation: none;
+        /* 消えた幕の裏で、顔の揺れと読み込み中の輪を回し続けない */
+        & *,
+        & *::before,
+        & *::after { animation: none !important; }
       }
 
       /*
@@ -2871,11 +2875,13 @@
 
       .nl-caster-banner__name-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
-        gap: 8px;
+        gap: 0 8px;
         min-width: 0;
       }
 
+      /* 名前と人数が1行に入らない幅では、人数を次の行へ送る(名前を押しつぶさない) */
       .nl-caster-banner__name {
         font-size: clamp(12px, calc(var(--nl-base-font, 14px) * 0.95), 15px);
         font-weight: 700;
@@ -2883,15 +2889,15 @@
         overflow: hidden;
         text-overflow: ellipsis;
         min-width: 0;
-        flex: 1;
+        max-width: 100%;
       }
 
       .nl-caster-banner__count {
-        flex-shrink: 0;
+        min-width: 0;
         color: var(--nl-text-sub);
         font-size: 11px;
         line-height: 1.3;
-        white-space: nowrap;
+        word-break: keep-all;
         font-variant-numeric: tabular-nums;
       }
 
@@ -2930,6 +2936,23 @@
 
       .nl-caster-banner__follow:hover {
         opacity: 0.85;
+      }
+
+      /* 狭い欄ではボタンの文字を2行にして、名前と人数の幅を空ける */
+      @media (width <= 400px) {
+        .nl-caster-banner,
+        .nl-caster-banner__link {
+          gap: 8px;
+        }
+
+        .nl-caster-banner__follow {
+          max-width: 5.4em;
+          padding: 4px;
+          box-sizing: content-box;
+          line-height: 1.25;
+          text-align: center;
+          white-space: normal;
+        }
       }
 
       /*
@@ -2989,6 +3012,13 @@
         color: var(--nl-text);
         font-variant-numeric: tabular-nums;
         line-height: 1.15;
+      }
+
+      .nl-official-nico-stats__unit {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--nl-muted);
+        line-height: 1.2;
       }
 
       .nl-official-nico-stats__val.is-placeholder {
@@ -3227,44 +3257,6 @@
         line-height: 1.2;
       }
 
-      .nl-concurrent-loading__title-dots {
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 2px;
-        height: 1em;
-        padding-bottom: 0.12em;
-      }
-
-      .nl-concurrent-loading__dot {
-        width: clamp(2px, 0.55vw, 3px);
-        height: clamp(2px, 0.55vw, 3px);
-        border-radius: 999px;
-        background: currentcolor;
-        opacity: 0.4;
-        animation: nl-concurrent-dot-hop 0.65s ease-in-out infinite;
-      }
-
-      .nl-concurrent-loading__dot:nth-child(2) {
-        animation-delay: 0.1s;
-      }
-
-      .nl-concurrent-loading__dot:nth-child(3) {
-        animation-delay: 0.2s;
-      }
-
-      @keyframes nl-concurrent-dot-hop {
-        0%,
-        100% {
-          transform: translateY(0);
-          opacity: 0.35;
-        }
-
-        45% {
-          transform: translateY(-4px);
-          opacity: 1;
-        }
-      }
-
       .nl-concurrent-loading__hint {
         font-size: 10px;
         font-weight: 600;
@@ -3290,11 +3282,6 @@
         .nl-concurrent-loading__link {
           animation: none;
           transform: none;
-        }
-
-        .nl-concurrent-loading__dot {
-          animation: none;
-          opacity: 0.7;
         }
 
         .nl-concurrent-loading__hint {
@@ -4947,6 +4934,49 @@
       }
       .nl-north-star-lane[data-lane='giftHistory'] .nl-north-star-lane__body {
         max-height: none;
+      }
+      .nl-gift-kinds {
+        margin: 0 0 8px;
+        font-size: 12px;
+        color: var(--nl-text);
+      }
+      .nl-gift-kinds summary {
+        padding: 4px 0;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gift-breakdown {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .gift-breakdown li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+      }
+      .gift-breakdown img,
+      .gift-breakdown__noimg {
+        width: 32px;
+        height: 32px;
+        flex: none;
+        border-radius: 5px;
+        object-fit: contain;
+        background: color-mix(in srgb, var(--nl-bg-soft) 70%, #fff 30%);
+      }
+      .gift-breakdown__name {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .gift-breakdown small {
+        margin-left: 8px;
+      }
+      .gift-breakdown b {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
       }
       .nl-gift-ledger-section {
         margin: 0;
@@ -7044,11 +7074,6 @@
         transform: none;
       }
 
-      html.nl-calm-motion .nl-concurrent-loading__dot {
-        animation: none;
-        opacity: 0.7;
-      }
-
       html.nl-calm-motion .nl-concurrent-loading__hint {
         animation: none;
         opacity: 0.85;
@@ -8783,20 +8808,18 @@
       .nl-compose-quick-toolbar #captureScreenshot,
       .nl-compose-quick-toolbar #reloadWatchTabBtn,
       .nl-compose-quick-toolbar #openComeviewBtn,
-      .nl-compose-quick-toolbar #openComeviewVoiceBtn {
+      .nl-compose-quick-toolbar #openComeviewVoiceBtn,
+      .nl-compose-quick-toolbar .nl-mute-btn {
         width: auto;
-        flex: 1 1 auto;
+        /* 5つが1段に入る幅なら1段、入らない幅なら必ず3つ+2つ。読み上げだけが次の段に落ちないようにする。
+           中の幅で決まるので「大きさ」を変えても同じ */
+        flex: 1 1 clamp(16%, calc((5 * (6.2em + 10px) + 20px - 100%) * 999), 28%);
         min-width: 0;
         max-width: 100%;
         box-sizing: border-box;
         min-height: 40px;
         padding: 4px;
         font-size: clamp(12px, calc(var(--nl-base-font) * 0.88), 15px);
-      }
-
-      /* ON と OFF で字の幅が違っても、隣のボタンの位置が動かないようにする */
-      .nl-compose-quick-toolbar #openComeviewVoiceBtn {
-        flex-basis: calc(6.5em + 10px);
       }
 
       .nl-compose-qbtn__row {
@@ -8835,31 +8858,6 @@
         flex-wrap: wrap;
         gap: 10px;
         align-items: center;
-      }
-
-      #voiceCommentBtn {
-        border: 1px solid var(--nl-border);
-        border-radius: 10px;
-        background: var(--nl-bg-soft);
-        color: var(--nl-text);
-        padding: 9px 14px;
-        min-height: 40px;
-        font-size: clamp(12px, calc(var(--nl-base-font) * 0.92), 16px);
-        font-weight: 700;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
-
-      #voiceCommentBtn:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-      }
-
-      #voiceCommentBtn.is-listening {
-        background: #fecdd3;
-        border-color: #fb7185;
-        color: #9f1239;
-        box-shadow: 0 0 0 2px rgb(251 113 133 / 35%);
       }
 
       .nl-voice-autosend {
@@ -8980,42 +8978,6 @@
         color: #b91c1c;
       }
 
-      .nl-voice-level-row {
-        margin-top: 8px;
-        width: 100%;
-        min-width: 0;
-      }
-
-      .nl-voice-level-label {
-        display: block;
-        font-size: clamp(11px, calc(var(--nl-base-font) * 0.8), 14px);
-        font-weight: 700;
-        color: var(--nl-muted);
-        margin-bottom: 5px;
-      }
-
-      .nl-voice-level-track {
-        height: clamp(14px, calc(var(--nl-base-font) * 1.05), 22px);
-        min-height: 14px;
-        border-radius: 999px;
-        background: var(--nl-bg-soft);
-        border: 1px solid var(--nl-border);
-        overflow: hidden;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-      }
-
-      .nl-voice-level-fill {
-        height: 100%;
-        width: 0%;
-        min-width: 0;
-        max-width: 100%;
-        border-radius: inherit;
-        background: linear-gradient(90deg, #34d399, #fbbf24, #f97316);
-        transition: width 0.06s linear;
-      }
-
       #postCommentBtn {
         border: none;
         border-radius: 10px;
@@ -9043,7 +9005,8 @@
 
       #reloadWatchTabBtn,
       #openComeviewBtn,
-      #openComeviewVoiceBtn {
+      #openComeviewVoiceBtn,
+      .nl-compose-quick-toolbar .nl-mute-btn {
         border: 1px solid var(--nl-border);
         border-radius: 10px;
         background: var(--nl-bg-soft);
@@ -9353,14 +9316,6 @@
         font-weight: 600;
         color: var(--nl-muted);
         line-height: 1.4;
-      }
-
-      html.nl-inline body .nl-voice-guide-summary__context--popup-only {
-        display: none;
-      }
-
-      html:not(.nl-inline) body .nl-voice-guide-summary__context--inline-only {
-        display: none;
       }
 
       .nl-voice-guide-details .nl-voice-os-guide-body {
@@ -10427,8 +10382,6 @@
 
       body.nl-tight .nl-voice-device-row,
       body.nl-tight #voiceDeviceCheckStatus,
-      body.nl-tight .nl-voice-level-row,
-      body.nl-tight #voiceCommentBtn,
       body.nl-tight .nl-voice-autosend {
         display: none;
       }
@@ -10473,16 +10426,12 @@
 
       body.nl-compact .nl-voice-device-row,
       body.nl-compact #voiceDeviceCheckStatus,
-      body.nl-compact .nl-voice-level-row,
-      body.nl-compact #voiceCommentBtn,
       body.nl-compact .nl-voice-autosend {
         display: none;
       }
 
       html:not(.nl-inline) body .nl-voice-device-row,
       html:not(.nl-inline) body #voiceDeviceCheckStatus,
-      html:not(.nl-inline) body .nl-voice-level-row,
-      html:not(.nl-inline) body #voiceCommentBtn,
       html:not(.nl-inline) body .nl-voice-autosend {
         display: none;
       }
@@ -11082,6 +11031,67 @@
         border: none;
         box-shadow: none;
       }
+
+/* 「読み込み中」の見た目。src/lib/loadingMark.js の LOADING_MARK_CSS の写し(loadingMark.test.js が突き合わせる) */
+:root { --nl-loading-color: var(--nl-accent); }
+[data-nl-loading][data-nl-loading]:not(button) { color: var(--nl-loading-color, currentcolor); }
+:is([data-nl-loading='text'], [data-nl-loading='panel'])::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  border: 0.18em solid color-mix(in srgb, currentcolor 25%, transparent);
+  border-top-color: currentcolor;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  animation: nl-loading-spin 0.8s linear infinite;
+}
+[data-nl-loading='panel'] {
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  padding: 0 12px 14px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+[data-nl-loading='panel']::before {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 10px;
+  border-width: 4px;
+}
+[data-nl-loading='line'] {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-nl-loading='panel']::after,
+[data-nl-loading='line']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, currentcolor, transparent) 0 0 / 40% 100% no-repeat;
+  animation: nl-loading-flow 1.2s ease-in-out infinite;
+}
+[data-nl-loading][hidden] { display: none; }
+@keyframes nl-loading-spin { to { transform: rotate(360deg); } }
+@keyframes nl-loading-flow { from { transform: translateX(-40%); } to { transform: translateX(100%); } }
+@keyframes nl-loading-blink { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-nl-loading]::before,
+  [data-nl-loading]::after { animation: nl-loading-blink 2s linear infinite; }
+}
     </style>
     <!--
       ★v0.1.1354: 幕(cloak)を外す【最速の保険】。dist/popup.js(2.3MB)より前に必ず走る。
@@ -11129,6 +11139,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           fetchpriority="high"
         />
       </div>
+      <div data-nl-loading="panel">読み込み中</div>
       <div class="nl-init-shade__msg">
         <span class="nl-init-shade__speaker" id="nlInitShadeSpeaker"></span><span id="nlInitShadeSerif">りんく こん太 たぬ姉が いまからよみこむよー</span>
       </div>
@@ -11502,7 +11513,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <span class="nl-live-stat-card__char-load-msg">よみこんでいるよ…</span>
+              <span class="nl-live-stat-card__char-load-msg" data-nl-loading="text">読み込み中</span>
             </div>
           </div>
         </div>
@@ -11522,7 +11533,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           <div class="nl-live-stat-label"></div>
           <div class="nl-concurrent-body">
             <div id="watchConcurrentReady" class="nl-concurrent-ready">
-              <div class="nl-live-stat-value is-placeholder" id="watchConcurrentEst">読み込み中</div>
+              <div class="nl-live-stat-value is-placeholder" id="watchConcurrentEst" data-nl-loading="text">読み込み中</div>
               <div class="nl-live-stat-unit" id="watchConcurrentSub">人</div>
             </div>
             <div
@@ -11538,13 +11549,8 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <div class="nl-concurrent-loading__title">
-                ローディング
-                <span class="nl-concurrent-loading__title-dots" aria-hidden="true">
-                  <span class="nl-concurrent-loading__dot"></span>
-                  <span class="nl-concurrent-loading__dot"></span>
-                  <span class="nl-concurrent-loading__dot"></span>
-                </span>
+              <div class="nl-concurrent-loading__title" data-nl-loading="text">
+                読み込み中
               </div>
               <div class="nl-concurrent-loading__hint">データがそろうまで待っています</div>
             </div>
@@ -11562,7 +11568,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <span class="nl-live-stat-card__char-load-msg">よみこんでいるよ…</span>
+              <span class="nl-live-stat-card__char-load-msg" data-nl-loading="text">読み込み中</span>
             </div>
           </div>
         </div>
@@ -11589,7 +11595,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <span class="nl-live-stat-card__char-load-msg">よみこんでいるよ…</span>
+              <span class="nl-live-stat-card__char-load-msg" data-nl-loading="text">読み込み中</span>
             </div>
           </div>
         </div>
@@ -12579,6 +12585,10 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
             </div>
             <fieldset class="nl-panel-calm-motion nl-mood-prefs">
               <legend>場の空気（赤＝ポジティブ・青＝ネガティブ）</legend>
+              <label for="moodShowNegativeComments">
+                <input type="checkbox" id="moodShowNegativeComments" checked />
+                <span>ネガティブなコメントも表示する。外すと、会場・この欄・コメント一覧に出さず、読み上げもしません（記録には残ります）</span>
+              </label>
               <label for="moodLightNegative">
                 <input type="checkbox" id="moodLightNegative" checked />
                 <span>軽い辛口・いじり（「下手」「帰れ」など）もネガティブに数える。外すと強い言葉だけが青になります</span>
@@ -13355,22 +13365,15 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
               <span class="nl-voice-guide-summary__title"
                 >たぬ姉より：OS の音声入力（Windows / Mac）</span
               >
-              <span
-                class="nl-voice-guide-summary__context nl-voice-guide-summary__context--popup-only"
-              >
-                ツールバーのポップアップではマイク行は出ません。watch の<strong>ページ内パネル</strong>でマイク設定と「音声入力」が使えます。詳細は開いてね。
-              </span>
-              <span
-                class="nl-voice-guide-summary__context nl-voice-guide-summary__context--inline-only"
-              >
-                下のマイク設定と「音声入力」とあわせて使えます。手順の詳細は開いてね。
+              <span class="nl-voice-guide-summary__context">
+                Chrome のマイクボタンは、上のコメント欄の右端にあります。OS の音声入力を使う手順は開いてね。
               </span>
             </span>
           </summary>
           <div class="nl-voice-os-guide-body">
             <p>
               上のコメント欄をクリックしてフォーカスしてから話すと、OS
-              の音声入力で文字が入りやすいです。ブラウザの「音声入力」より安定することがあります。
+              の音声入力で文字が入りやすいです。コメント欄のマイクボタンより安定することがあります。
             </p>
             <ul>
               <li>
@@ -13384,9 +13387,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
               </li>
             </ul>
             <p>
-              拡張の「音声入力」ボタンが画面に無いレイアウトでも、OS の音声入力だけで入力できます。
-            </p>
-            <p>
               音声で送りたいときは「Enter でも送信」にチェック。キーボード中心なら
               <kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac は <kbd>Cmd</kbd>+<kbd>Enter</kbd>）が便利です。
             </p>
@@ -13398,7 +13398,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
             id="voiceInputDevice"
             class="nl-voice-device-select"
             aria-labelledby="voiceInputDeviceLabel"
-            aria-label="音声入力で使うマイク"
+            aria-label="入力確認で使うマイク"
           >
             <option value="">既定（システムデフォルト）</option>
           </select>
@@ -13413,28 +13413,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           </button>
         </div>
         <p id="voiceDeviceCheckStatus" class="nl-voice-device-status" aria-live="polite"></p>
-        <div class="nl-voice-level-row" id="voiceLevelRow">
-          <span class="nl-voice-level-label" id="voiceLevelLabel">入力レベル（音声入力中）</span>
-          <div
-            class="nl-voice-level-track"
-            id="voiceLevelTrack"
-            role="meter"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="0"
-            aria-labelledby="voiceLevelLabel"
-          >
-            <div class="nl-voice-level-fill" id="voiceLevelFill"></div>
-          </div>
-        </div>
         <div class="nl-compose-actions">
-          <button type="button" id="voiceCommentBtn" title="押してから話すと、声をコメントの文字にします" disabled aria-pressed="false">
-            音声入力
-          </button>
-          <label class="nl-voice-autosend">
-            <input type="checkbox" id="voiceAutoSend" checked />
-            認識後に送信
-          </label>
           <label
             class="nl-voice-autosend"
             title="IME 変換中の Enter は送信しません。Ctrl+Enter / Cmd+Enter は常に送信できます。"
@@ -13819,6 +13798,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
       </form>
     </dialog>
 
+    <button id="micQuickOpenBtn" type="button" class="nl-mic-fab" translate="no" title="マイクで話して入力します" hidden></button>
     <button type="button" id="composeQuickOpenBtn" class="nl-compose-fab" title="コメントを書く" aria-label="コメントを書く">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>
     </button>

@@ -7,11 +7,12 @@
  * ■ 値の出どころ(推測ゼロ)
  *   タイル 3 行目の文字列(`[data-stats]` = formatLaneTileStats の出力・例 "🎁1,234 📣10 💬5")をそのまま読む。
  *   新しい取得はしない・別の集計を作らない=タイルと同じ値になる(同じ人が画面ごとに違う数字にならない)。
- *   ★1回ごとの明細は出さない: 公式の公開値は「人ごとの合計 pt」で、数値 uid つきの 1 回ごとの記録は無い
+ *   ★1回ごとの明細は出さない: 公式の公開値は「人ごとの合計」で、数値 uid つきの 1 回ごとの記録は無い
  *   (保存済みの投げ明細は送り主名ベースで uid に結びつかない)。無いものを作らない。
  * ■ 不明は null(0 を捏造しない)。
  */
 import { commentTopicTagHtml } from './commentTopicTag.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 
 /** @typedef {{ gift: number|null, ad: number|null, comments: number|null }} TileStatsParsed */
 
@@ -43,13 +44,15 @@ function ja(n) {
 /**
  * 発言パネルに足す一行の本文(プレーン文字列・エスケープは呼び出し側)。ギフトも広告も無ければ ''。
  * 発言(💬)は見出しの「ここまで N 回」がすでに出しているので、ここには出さない。
+ * ギフトの数はニコ生では公式の貢献度、ほかはそのサービスの単位なので、pt とは書かない。
  * @param {unknown} text タイルの data-stats
+ * @param {string} [giftWord] ニコ生は「ギフト貢献度」
  * @returns {string}
  */
-export function speechSupportLine(text) {
+export function speechSupportLine(text, giftWord = 'ギフト') {
   const p = parseTileStatsText(text);
   const parts = [];
-  if (p.gift != null) parts.push(`🎁 ギフト ${ja(p.gift)}pt`);
+  if (p.gift != null) parts.push(`🎁 ${giftWord} ${ja(p.gift)}`);
   if (p.ad != null) parts.push(`📣 広告 ${ja(p.ad)}pt`);
   return parts.join(' ・ ');
 }
@@ -63,10 +66,11 @@ export function speechSupportLine(text) {
  *   ・読めなかった(拡張が切れた/時間切れ)ときはそう言う
  *   ・タイルに 💬 がある人には「ギフト・広告のみ」と言わない
  * @param {unknown} text タイルの data-stats
- * @param {{ contextLost?: boolean, readFailed?: boolean }} [read] 保存した記録を読めたか
+ * @param {{ contextLost?: boolean, readFailed?: boolean, noneShown?: boolean }} [read] 保存した記録を読めたか・読めたが出す発言が無いか
  * @returns {string}
  */
 export function speechEmptyMessage(text, read = {}) {
+  if (read && read.noneShown) return '表示できる発言はありません';
   if (read && read.contextLost) {
     return '拡張が更新されたため、このタブからは保存した記録を読めません。ページを再読み込み(F5)すると出ます';
   }
@@ -113,7 +117,7 @@ export function speechFallbackListHtml(texts, read, esc, max = 1000, metas, topi
   const metaList = Array.isArray(metas) && Array.isArray(texts) && metas.length === texts.length ? metas : [];
   const rows = (Array.isArray(texts) ? texts : [])
     .map((t, i) => ({ t: String(t ?? '').trim(), m: String(metaList[i] ?? '').trim() }))
-    .filter((r) => r.t)
+    .filter((r) => r.t && !isNegativeHidden(r.t))
     .slice(0, max);
   if (!rows.length) return '';
   return (

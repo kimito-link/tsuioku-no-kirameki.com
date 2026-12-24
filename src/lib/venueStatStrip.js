@@ -22,6 +22,7 @@
  * @module venueStatStrip
  */
 
+import { isLoadingText, setTextWithLoading } from './loadingMark.js';
 import { ageMsOf } from './timeAuthority.js';
 import { resolveRecordsCountForDisplay } from './displayRecordedCount.js';
 import { venueItemsForPlatform } from './platform/platformMetrics.js';
@@ -39,6 +40,8 @@ export const VENUE_STAT_STRIP_FACE_PATHS = Object.freeze({
 });
 
 export const VENUE_STAT_STRIP_STALE_MS = 60_000;
+/** 数字の「読み込み中」を出す上限。過ぎたら隠し、数が来たら出す */
+export const VENUE_STAT_WAIT_MAX_MS = 30_000;
 
 /** 古いときの説明(title)。 */
 export const VENUE_STAT_STRIP_STALE_TITLE =
@@ -241,7 +244,7 @@ export function venueStatStripSignature(model) {
  *
  * @param {Document} doc
  * @param {{ platform?: string, faces?: { link?: string, konta?: string, tanu?: string } }} [opts]
- * @returns {{ el: HTMLElement, paint: (model: VenueStatStripModel, atmosphereSource?: unknown) => boolean }}
+ * @returns {{ el: HTMLElement, restart: () => void, paint: (model: VenueStatStripModel, atmosphereSource?: unknown) => boolean }}
  *   paint は実際に描き直したら true(署名が同じなら false)。第2引数があれば場の空気を既存の帯の下へ出す。
  */
 export function createVenueStatStrip(doc, opts = {}) {
@@ -294,6 +297,15 @@ export function createVenueStatStrip(doc, opts = {}) {
   mountCells(buildVenueStatStripModel(null, { platform: opts.platform }).items);
 
   let sig = '';
+  /** 「読み込み中」を出し始めた時刻(欄ごと) @type {Map<string, number>} */
+  const waitingSince = new Map();
+  /** @param {VenueStatItem} it 待っても数が来ない欄(配信していないページなど)は「—」に戻して隠す。数が来たらまた出る */
+  const settle = (it) => {
+    if (!isLoadingText(it.text)) { waitingSince.delete(it.key); return it; }
+    const since = waitingSince.get(it.key) ?? Date.now();
+    waitingSince.set(it.key, since);
+    return Date.now() - since < VENUE_STAT_WAIT_MAX_MS ? it : { ...it, text: PH, unit: '' };
+  };
   /** @type {HTMLElement | null} */
   let atmEl = null;
   /**
@@ -315,9 +327,12 @@ export function createVenueStatStrip(doc, opts = {}) {
   };
   return {
     el,
-    paint(model, atmosphereSource) {
+    /** 別の配信へ移った: 待つ時間を数え直す */
+    restart: () => waitingSince.clear(),
+    paint(raw, atmosphereSource) {
       const atmChanged = paintAtmosphere(atmosphereSource);
-      if (!model) return atmChanged;
+      if (!raw) return atmChanged;
+      const model = { ...raw, items: raw.items.map(settle) };
       const next = venueStatStripSignature(model);
       if (next === sig) return atmChanged;
       sig = next;
@@ -334,7 +349,7 @@ export function createVenueStatStrip(doc, opts = {}) {
         const c = cells.get(it.key);
         if (!c) continue;
         if (c.label.textContent !== it.label) c.label.textContent = it.label;
-        if (c.val.textContent !== it.text) c.val.textContent = it.text;
+        setTextWithLoading(c.val, it.text);
         c.val.classList.toggle('is-placeholder', it.isPlaceholder || it.text === PH);
         c.cell.hidden = statTextHasNoObtainableNumber(it.text);
         if (c.unit.textContent !== it.unit) c.unit.textContent = it.unit;

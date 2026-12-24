@@ -1,0 +1,99 @@
+{
+  "reviewedSha": "ce631d04c999374d07a34c2fa9038a69505f0a8a",
+  "base": "aaa3740bc7062c7939656b0dc8168e177588bbfe",
+  "at": "2026-12-24T08:22:56+00:00",
+  "fixedBy": "claude",
+  "what": "窓が要る試験を Windows の別デスクトップで動かし(quiet-run.mjs・quiet-desktop.ps1)、人の画面に出た窓を名指しする計器(window-watch.mjs)を足した。窓ありの入口をそこへ集めた",
+  "why": "会社PC で確認用の窓が開くたびに、文字入力とマウスの邪魔になったため",
+  "focus": "Windows API の構造体の大きさとハンドルの扱い・引数の囲み方・途中で止めたときに子が残らないか・失敗を成功と返さないか・Linux の CI の動きが変わっていないか",
+  "files": [
+    "AGENTS.md",
+    "package.json",
+    "playwright.config.js",
+    "scripts/lib/browser-window.mjs",
+    "scripts/lib/browser-window.test.js",
+    "scripts/measure-atmosphere-gauge.mjs",
+    "scripts/measure-lane-pulse.mjs",
+    "scripts/measure-yt-voice-repeat.mjs",
+    "scripts/quiet-desktop.ps1",
+    "scripts/quiet-run.mjs",
+    "scripts/quiet-run.test.js",
+    "scripts/run-e2e.mjs",
+    "scripts/window-watch.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 936,
+      "log": "20261224-170711-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "scripts/quiet-run.mjs",
+          "line": 26,
+          "reason": "`node` と `.exe` 以外は `cmd.exe /d /s /c \"…\"` に渡している。`quoteArg` は空白か `\"` がある引数だけを CommandLineToArgvW の規則で囲むので、`a&b` のような引数は素通しになり、`/s` が外側の引用符を外したあと `&|<>^` が別コマンドになる。`%VAR%` も cmd が展開し、`\"` を含む引数は `\\\"` のまま残る（cmd は `\\` を引用符のエスケープにしない）。",
+          "handled": "直した: 会社PC で再現した。cmd.exe を挟むのをやめ、npm・npx は中の JS を node で直接動かす。.cmd・.bat は断る"
+        },
+        {
+          "severity": "高",
+          "file": "scripts/quiet-desktop.ps1",
+          "line": 76,
+          "reason": "子は `KILL_ON_JOB_CLOSE`（`flags = 0x2000`）のジョブに入るが、`CloseHandle(job)` は `WaitForSingleObject(pi.process, 0xFFFFFFFF)` が戻ったあと（78行）だけ。この待ちはネイティブ呼び出しのままなので、Ctrl+C で終わらない GUI 子のあいだ PowerShell は戻らない。`quiet-run.mjs:33` の `spawnSync` は PowerShell をジョブに入れず、親の node が先に終了してもジョブハンドルは開いたまま残る。",
+          "handled": "直した: 会社PC では親を止めると1秒後に全部消えたが、消える理由がコードに無かった。呼び出し元の終了も待ち、先に終わったらジョブを閉じる"
+        },
+        {
+          "severity": "高",
+          "file": "scripts/window-watch.mjs",
+          "line": 46,
+          "reason": "コマンドと見張りを `spawn` したあと、子の `exit` のあと 49 行目で `watch.kill()` するだけ。ここに来る前に親が止まると、子も見張りもジョブに入っていないので残る。コマンドありの既定秒数は 29 行目で 3600。",
+          "handled": "直した: 見張りは呼び出し元が終わると自分も終わる。動かしたコマンドのほうは普通の子プロセスのまま(片付けは quiet-run の役目)"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/quiet-desktop.ps1",
+          "line": 77,
+          "reason": "`GetExitCodeProcess` の戻り値を見ずに `out` の `code` を `exit` に渡している。呼び出しが失敗したとき P/Invoke の `out uint` は 0 のままなので、終了コード 0 になる。",
+          "handled": "直した: 失敗したら例外にして 0 を返さない"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/measure-lane-pulse.mjs",
+          "line": 39,
+          "reason": "`headless` は `!headed || browserWindow().headless`。`browser-window.mjs:7` は `NL_SHOW_WINDOW` と `NL_QUIET_DESKTOP` が両方 `'1'` のときだけ窓を許可し、`quiet-run.mjs:35` が足すのは `NL_QUIET_DESKTOP` だけ。`HEADED=1` でも `headless` が true のまま計測が終わり、終了コードは計測側のまま。",
+          "handled": "直した: 窓ありの指定と「別のデスクトップの中か」(windowAllowed) だけで決め、NL_SHOW_WINDOW を要らなくした"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/measure-atmosphere-gauge.mjs",
+          "line": 61,
+          "reason": "上と同じ式。`HEADED=1` だけでは `browserWindow().headless` が true のままなので、窓を出さずに計測が終了する。",
+          "handled": "直した: 窓ありの指定と「別のデスクトップの中か」(windowAllowed) だけで決め、NL_SHOW_WINDOW を要らなくした"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/measure-yt-voice-repeat.mjs",
+          "line": 154,
+          "reason": "`--headed` は `HEADED` になり、式は `!HEADED || browserWindow().headless`。`quiet-run` は `NL_SHOW_WINDOW` を立てないので、Windows では headless のまま終わる。",
+          "handled": "直した: 窓ありの指定と「別のデスクトップの中か」(windowAllowed) だけで決め、NL_SHOW_WINDOW を要らなくした"
+        },
+        {
+          "severity": "低",
+          "file": "scripts/quiet-desktop.ps1",
+          "line": 74,
+          "reason": "`AssignProcessToJobObject` が失敗したとき `TerminateProcess` の戻り値を見ず、待たずに例外で抜けている。`TerminateProcess` が失敗すると、そのプロセスはジョブの外に止まったまま残る。親の終了では Windows は子を閉じない。",
+          "handled": "見送り: 自分で作った直後のプロセスのハンドルなので止める権限が必ずある。停止中のまま何も動かず、窓も出ない"
+        },
+        {
+          "severity": "低",
+          "file": "scripts/window-watch.mjs",
+          "line": 54,
+          "reason": "`process.exitCode = code || (shown.length ? 1 : 0)`。子の `exit` の `code` が `null` のとき、窓の行が無ければ 0 になる。",
+          "handled": "直した: null は 1 として扱う"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
