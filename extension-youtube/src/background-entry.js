@@ -212,11 +212,11 @@ function publishVideoWatchCard(parts) {
   const videoId = String(parts?.videoId || '').trim();
   if (!videoId) return;
   // v0.1.2303: 中身が前回と同じなら書かない(コメントが1万件あると札が数 MB になる。5秒ごとに書き直さない)。
-  //   配信の記録(recorded・livePeople)の変化は 60 秒ごとの書き直しで拾う。
+  //   配信の記録(recorded・livePeople・chatRecorded の件数)の変化は 60 秒ごとの書き直しで拾う。
   //   「全部読む」の読み込み中は 15 秒に 1 回まで(札が大きくなるので、毎回書くと低スペック機で重い)。終わったら最後の分を書く。
   const loadingAll = !!(parts.commentFeed && parts.commentFeed.loading === true && parts.commentFeed.mode === 'all');
   const sig = JSON.stringify([
-    videoId, parts.title || '', parts.viewCount ?? null, parts.chatRecorded || 0, parts.facts || null,
+    videoId, parts.title || '', parts.viewCount ?? null, parts.chatRecorded > 0, parts.facts || null,
     loadingAll ? `loading:${Math.floor(Date.now() / 15_000)}` : (parts.listsVersion || 0),
     loadingAll ? null : (parts.commentFeed || null), parts.pageSignals || null, Math.floor(Date.now() / 60_000),
     (parts.related || []).map((/** @type {any} */ r) => r?.videoId).join(','), parts.head || null, // v0.1.2308: 関連動画・頭が変わったら書く

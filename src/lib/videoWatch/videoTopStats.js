@@ -301,7 +301,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-card nl-live-stat-card--comments" title="${chatOnly ? 'この配信のチャットを、このPCに記録した件数です。' : 'この動画のページから、いま読み込んだコメントの件数です。'}">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
-    (chatOnly ? '' : videoLoadStateHtml(card, m)) +
+    (chatOnly && videoLoadState(card).state !== 'stopped' ? '' : videoLoadStateHtml(card, m)) +
     `<div class="nl-live-stat-value${m.recorded == null && !chatOnly ? ' is-placeholder' : ''}">${esc(fmt(chatOnly ? m.chatRecorded : m.recorded))}</div>` +
     `<div class="nl-live-stat-unit">${chatOnly ? '件のチャット' : '件読んだ'}</div>` +
     replySplit +

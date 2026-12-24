@@ -15,6 +15,7 @@ describe('終わった配信に、配信中に記録したチャットがある�
     expect(html).toContain('>472<');
     expect(html).toContain('件のチャット');
     expect(html).not.toContain('読み込み中');
+    expect(videoTopStatsHtml(buildYtVideoWatchCardModel({ videoId: 'v', chatRecorded: 472, commentFeed: { ...feed, error: 'x' } }))).toContain('止まりました');
   });
   it('コメント欄を読めたら、その件数とチャットの件数を分けて出す', () => {
     const videoComments = [{ id: 'c1', text: 'よかった', handle: '@a', name: '@a' }];
