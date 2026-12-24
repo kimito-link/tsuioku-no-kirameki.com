@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "ea5d8addc75fd2c48a5adb42d90e6bd4a0829edb",
-  "base": "71c5d84470808558eb1b8966f46e2dd84d0bc15f",
-  "at": "2026-12-24T05:20:00+00:00",
+  "reviewedSha": "41473b95d2d219eedbdad6c19321910779a13732",
+  "base": "754c46704d3600be3a69e24e6cfa3e321cdb4c52",
+  "at": "2026-12-24T05:40:00+00:00",
   "fixedBy": "claude",
   "what": "アイコンがない人の顔を、名前がある人は頭文字の丸(letterFace.js)、名前がない人は横の欄と同じ絵(smallFace.js)にそろえた。顔を出す所は anonymousIdenticonDataUrl を呼ぶだけで、名前を読む所が noteFaceName で知らせる",
   "why": "2026-12-24 りんく: 会場と横の欄で同じ人が違う絵になる。丸の中にアカウント名を入れる案を、画像を見て「名前の頭1文字の丸」に決めた",
@@ -47,6 +47,7 @@
     "src/lib/venueSpeechCensusWiring.wiring.test.js",
     "src/lib/videoWatch/videoReplyAuthor.js",
     "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/face-on-error.spec.js",
     "tests/e2e/same-face-venue-and-panel.spec.js",
     "tests/e2e/twitch-recording.spec.js"
   ],
