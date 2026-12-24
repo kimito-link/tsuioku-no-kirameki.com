@@ -175,6 +175,17 @@ export function classifyRecordRow(row) {
 }
 
 /**
+ * 人の発言ではない知らせの行か(ニコ生の来場のお知らせ・フォロー・レイドや連続視聴の記念などの知らせ・運営のお知らせ)。
+ *   記録の内訳(classifyRecordRow)で「通常」でも「有料」でもない行。保存した行は書き換えない。
+ * @param {unknown} row
+ * @returns {boolean}
+ */
+export function isNoticeRecordRow(row) {
+  const k = classifyRecordRow(row);
+  return k !== 'normal' && k !== 'paid';
+}
+
+/**
  * 内訳を popup の sub 行用テキストに整形する。0 件カテゴリは省略。
  * v0.1.628: 「全部 normal なら空文字」設計を撤廃(ユーザー証言「何処に反映されているか
  *   わからない」)。total > 0 なら常に「内訳: 通常 N」だけでも出して、機能の有無を
