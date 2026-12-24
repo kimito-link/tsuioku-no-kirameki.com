@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 21 / 1820 件
+## ⚠️ 役割コメントが無いソース 21 / 1821 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (136)
+- 📁 **.cross-review/** (138)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -125,6 +125,7 @@
   - `20261224-3661addb.json`
   - `20261224-38f008d5.json`
   - `20261224-41473b95.json`
+  - `20261224-42461552.json`
   - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
   - `20261224-568291b7.json`
@@ -140,6 +141,7 @@
   - `20261224-6ce23b5f.json`
   - `20261224-6ce52fe0.json`
   - `20261224-6d17b757.json`
+  - `20261224-743a79da.json`
   - `20261224-7882aebd.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
@@ -1496,7 +1498,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3839)
+- 📁 **src/** (3842)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2021,7 +2023,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3328)
+  - 📁 **lib/** (3331)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4887,6 +4889,8 @@
     - `topSupportRankStripStableKey.extra.test.js`
     - `topSupportRankStripStableKey.js` — 応援ランキングストリップの DOM を組み直す必要があるか判定するキー。
     - `topSupportRankStripStableKey.test.js`
+    - `topSupporterFaces.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `topSupporterFaces.test.js`
     - `topSupportersMirror.js` — 応援者ランキング(🥇🥈🥉)鏡の純関数(v0.1.1024)。
     - `topSupportersMirror.test.js`
     - `topSupportersMirrorProvisional.wiring.test.js`
@@ -5083,6 +5087,7 @@
     - `venuePresenceNote.test.js`
     - `venueRecentRows.js` — 会場だけを開いている(横の欄の鏡が無い・横の欄を閉じて鏡が止まった)ときの「+N件」札の元になる、直近に届いた行の控え。
     - `venueRecentRows.test.js`
+    - `venueReopenNoticeOnlySeed.test.js`
     - `venueResidents.js` — 会場モードの常駐3キャラ(りんく・こん太・たぬ姉)の描画モデル(純関数)。
     - `venueResidents.test.js`
     - `venueRevealOfficialComposer.js` — 会場モードから公式のコメント欄へ送るとき、公式の欄へ操作を通す。
