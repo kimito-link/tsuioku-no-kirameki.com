@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (52)
+- 📁 **.cross-review/** (53)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -77,6 +77,7 @@
   - `20261223-79dcc4d8.json`
   - `20261223-7bf24566.json`
   - `20261223-7fdb5bda.json`
+  - `20261223-853876ef.json`
   - `20261223-8ce67f38.json`
   - `20261223-92c403f5.json`
   - `20261223-9f703aca.json`
@@ -1391,7 +1392,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3747)
+- 📁 **src/** (3748)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1882,7 +1883,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3273)
+  - 📁 **lib/** (3274)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3686,6 +3687,7 @@
     - `loadLastBroadcastSummary.js` — 0.1.69 (AY): empty state（配信なし）popup で「前回の配信」cards を復元するために、
     - `loadLastBroadcastSummary.session.test.js`
     - `loadLastBroadcastSummary.test.js`
+    - `loadLastBroadcastSummary.title.test.js`
     - `loadLastBroadcastSummary.visitors.test.js`
     - `longTaskTracker.extra.test.js`
     - `longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
@@ -5229,7 +5231,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (195)
+- 📁 **tests/** (196)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5243,7 +5245,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (176)
+  - 📁 **e2e/** (177)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5345,6 +5347,7 @@
     - `popup-compose-visibility.spec.js`
     - `popup-double-scroll.spec.js`
     - `popup-empty-state-window-height.spec.js`
+    - `popup-last-broadcast-title.spec.js`
     - `popup-layout.spec.js`
     - `popup-live-stat-cards.spec.js`
     - `popup-monkey.spec.js`
