@@ -42,8 +42,14 @@ describe('placeVenueDock の並び', () => {
 });
 
 describe('狭い窓', () => {
-  it('道具のボタンを次の行へ送り、発言欄は送信ボタン以外の幅を使う(500px で打てなかった)', () => {
-    const narrow = VENUE_DOCK_LAYOUT_CSS.split('@media (width <= 720px)')[1] || '';
+  it('480〜660px では道具のボタンを数字の行の右に置き、段を増やさない(席の顔が隠れた)', () => {
+    const mid = (VENUE_DOCK_LAYOUT_CSS.split('@media (480px <= width <= 660px)')[1] || '').split('@media')[0];
+    expect(mid).toMatch(/\.nlsb-compose > \.nlsb-tools \{ position: absolute;/);
+    expect(mid).not.toContain('flex-wrap: wrap');
+  });
+
+  it('480px 未満では道具のボタンを次の行へ送り、発言欄は送信ボタン以外の幅を使う', () => {
+    const narrow = VENUE_DOCK_LAYOUT_CSS.split('@media (width < 480px) {')[1] || '';
     expect(narrow).toMatch(/\.nlsb-compose \{ flex-wrap: wrap; \}/);
     expect(narrow).toMatch(/\.nlsb-compose-field \{ flex-basis: calc\(100% - 80px\); \}/);
   });

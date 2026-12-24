@@ -34,8 +34,8 @@ export const VENUE_KEY_SCROLL_CSS = `
     font-size: 11px;
     line-height: 1.3;
   }
-  /* 低い窓では数字の行に譲る */
-  @media (height >= 700px) {
+  /* 低い窓では数字の行に、480〜660px の窓ではそこに並ぶ道具のボタン(venueDockLayout.js)に譲る */
+  @media (height >= 700px) and ((width < 480px) or (width > 660px)) {
     .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) {
       display: block;
     }
