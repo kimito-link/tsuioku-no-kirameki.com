@@ -9278,7 +9278,8 @@ function clearWatchMetaCard(opts = {}) {
   // ただし取得失敗(error あり・非 inflight)のときは「読み込み中」で上書きせず「—」と理由を出す。
   const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
   const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
-  const gate = pageCountOnly
+  const gate = opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' }
+    : pageCountOnly
     ? (pageCountFetchFailed
       ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
       : { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' })
@@ -15313,7 +15314,7 @@ async function refresh() {
     const pinnedStream = new URLSearchParams(location.search).get('stream') || '';
     if (liveEl) liveEl.textContent = pinnedStream ? 'この配信の記録がありません' : '（ニコ生watchを開いてください）';
     if (pinnedStream) { const trend = $('devMonitorExportTrendStatus'); if (trend) trend.textContent = 'この配信の記録がありません'; }
-    setCountDisplay('（この配信は未取得）');
+    setCountDisplay('（まだありません）');
     if (exportBtn.dataset.liveId !== '') exportBtn.dataset.liveId = '';
     renderCommentTicker([]);
     exportBtn.disabled = true;
@@ -15327,7 +15328,7 @@ async function refresh() {
     watchMetaCache.snapshot = null;
     watchMetaCache.fetchInflight = false;
     watchMetaCache.fetchError = '';
-    clearWatchMetaCard();
+    clearWatchMetaCard({ noBroadcast: true });
     popupUserCommentProfileMap = null;
     syncStorySourceEntries('', [], null, { provisional: false, origin: LANE_SUPPLY_ORIGIN.RESET_NO_WATCH });
     resetStoryAvatarDiagState();
@@ -15427,7 +15428,7 @@ async function refresh() {
   if (!lv) {
     if (!isFreshRefresh()) return;
     resetPerBroadcastPopupCachesIfLiveIdChanged('');
-    setCountDisplay('（この配信は未取得）');
+    setCountDisplay('（まだありません）');
     renderCommentTicker([]);
     exportBtn.disabled = true;
     if (exportBtn.dataset.watchUrl !== '') exportBtn.dataset.watchUrl = '';
@@ -15440,7 +15441,7 @@ async function refresh() {
     watchMetaCache.snapshot = null;
     watchMetaCache.fetchInflight = false;
     watchMetaCache.fetchError = '';
-    clearWatchMetaCard();
+    clearWatchMetaCard({ noBroadcast: true });
     popupUserCommentProfileMap = null;
     syncStorySourceEntries('', [], null, { provisional: false, origin: LANE_SUPPLY_ORIGIN.RESET_NO_WATCH });
     resetStoryAvatarDiagState();

@@ -99,7 +99,7 @@
     return img;
   }
 
-  function fillMeta(label) {
+  function fillMeta(label, ended) {
     var meta = document.getElementById('official-meta');
     if (!meta) return;
     meta.textContent = '';
@@ -113,12 +113,20 @@
     var text = el('span');
     text.appendChild(document.createTextNode('最終の公式更新 '));
     text.appendChild(el('b', '', label || '—'));
-    text.appendChild(document.createTextNode('。公式は1日1回更新です。'));
+    text.appendChild(document.createTextNode(ended ? '。イベントは終了しました。' : '。公式は1日1回更新です。'));
     meta.appendChild(text);
   }
 
+  // 終わったイベントは「いま支えている人」の下へ(/live/ だけ。順位ページには一覧が無い)
+  function moveEndedBelowList(data) {
+    var section = document.getElementById('kouhaku');
+    var list = document.getElementById('list');
+    if (data.ended && section && list) list.after(section);
+  }
+
   function renderBoard(data) {
-    fillMeta(data.officialUpdateLabel);
+    moveEndedBelowList(data);
+    fillMeta(data.officialUpdateLabel, data.ended);
     applyChrome(data);
     root.textContent = '';
     var columns = Array.isArray(data.columns) && data.columns.length
@@ -195,7 +203,7 @@
 
   function renderProfile(data) {
     var entry = data.entry || {};
-    fillMeta(data.officialUpdateLabel);
+    fillMeta(data.officialUpdateLabel, data.ended);
     applyChrome(data);
     if (entry.displayName) document.title = entry.displayName + ' ' + (entry.teamLabel || '') + ' ' + entry.rank + '位 ― ' + (data.eventName || 'イベントpt応援ランキング');
     root.textContent = '';

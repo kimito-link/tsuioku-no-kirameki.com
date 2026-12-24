@@ -18,6 +18,11 @@ describe('noWatchHintFor', () => {
     expect(noWatchHintFor('twitcasting').lead).toContain('ツイキャス');
     expect(noWatchHintFor('tiktok').links[0].href).toBe('https://www.tiktok.com/live');
   });
+  it('エラーではなく、開けば記録が出ることを先に言う', () => {
+    for (const id of NO_WATCH_HINT_SITES) {
+      expect(noWatchHintFor(id).lead).toMatch(/を開くと、ここに記録が出ます$/);
+    }
+  });
   it('分からないときは YouTube', () => {
     expect(noWatchHintFor('')).toBe(noWatchHintFor('youtube'));
     expect(noWatchHintFor('nope')).toBe(noWatchHintFor('youtube'));

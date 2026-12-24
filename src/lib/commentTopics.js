@@ -67,6 +67,12 @@ const WEAK_WORDS = new Set([
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
   // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
   'スタンプ',
+  // 英語の機能語と、動画の感想ならどこでも出る言葉(2026-12-24 YouTube の動画で this / the / video が並んだ)
+  'the', 'this', 'that', 'these', 'those', 'there', 'here', 'and', 'but', 'for', 'with', 'from', 'about', 'into', 'than', 'then',
+  'you', 'your', 'he', 'she', 'his', 'her', 'him', 'it', 'its', 'we', 'our', 'us', 'they', 'them', 'their', 'me', 'my', 'who', 'what',
+  'when', 'where', 'why', 'how', 'which', 'is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did', 'has', 'have', 'had',
+  'can', 'could', 'will', 'would', 'should', 'not', 'no', 'yes', 'so', 'if', 'or', 'as', 'at', 'by', 'in', 'of', 'on', 'to', 'up', 'an',
+  'all', 'just', 'like', 'very', 'more', 'still', 'one', 'some', 'any', 'im', 'dont', 'video', 'videos',
   // Instagram の GIF だけのコメントは「[GIF]」と書く(igParse.js)
   'gif',
 ]);

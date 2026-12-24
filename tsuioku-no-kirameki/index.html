@@ -294,12 +294,6 @@
       }
       .lp-record-transparency-list li + li{margin-top:10px}
       .lp-record-cta__actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px}
-      .lp-record-cta__note{
-        margin-top:16px;
-        color:var(--text-secondary);
-        line-height:var(--lh-body);
-        font-size:clamp(.9rem,2.5vw,.96rem)
-      }
     </style>
     <!-- ★ゆっくり吹き出しは共有コンポーネント(assets/css/yukkuri-thread.css)。/live/ と共用。
          ★元の inline 定義と【同じ位置】で読む: 前後の同じ詳細度のセレクタ(.hero-thread 等)との勝ち負けを変えないため。
@@ -898,15 +892,6 @@
         color:#f8fbff;
         text-shadow:0 1px 0 rgb(0 0 0 / 40%);
       }
-      .tanabata-preview p.tanabata-preview__foot{
-        margin-top:12px;
-        padding-top:10px;
-        border-top:1px dashed rgb(255 255 255 / 44%);
-        font-size:.9rem;
-        color:#f8fbff;
-        line-height:1.78;
-        text-shadow:0 1px 0 rgb(0 0 0 / 32%);
-      }
       @media (width <= 760px){
         .tanabata-preview{padding:var(--space-md)}
         .tanabata-preview__scene{padding:12px}
@@ -915,7 +900,6 @@
         .tanabata-preview__star-card{padding:10px}
         .tanabata-preview p.tanabata-preview__intro{font-size:clamp(.95rem,3.3vw,1rem)}
         .tanabata-preview__star-card p{font-size:clamp(.9rem,3.05vw,.98rem)}
-        .tanabata-preview p.tanabata-preview__foot{font-size:.9rem}
       }
       @media (width <= 460px){
         .tanabata-preview__milkyway{
@@ -3847,9 +3831,6 @@
         .lp-worldview__metaphor-whisper__line{opacity:.88;color:#4f4338}
         .lp-worldview__metaphor-whisper__sub{opacity:.78;color:#5c524a}
       }
-      .lp-worldview__body .lp-worldview__event{
-        margin-top:1.25em;font-weight:700;color:var(--ink)
-      }
       .lp-worldview__body .lp-worldview__credit{
         margin-top:1.15em;padding-top:1.05em;
         border-top:1px solid rgb(88 62 28 / 12%);
@@ -4500,21 +4481,6 @@
         color:var(--text-secondary);
         letter-spacing:.02em
       }
-      .lp-worldview__brand-note{
-        box-sizing:border-box;margin:var(--space-md) auto 0;width:100%;max-width:min(100%,42rem);
-        padding:12px clamp(12px,3.5vw,16px);border-radius:var(--r3);
-        text-align:center;text-wrap:balance;
-        font-size:.82rem;line-height:var(--lh-body);
-        color:var(--text-secondary);
-        background:rgb(0 66 123 / 4%);
-        border:1px solid rgb(0 66 123 / 10%);
-        overflow-wrap:anywhere;word-break:normal;line-break:strict
-      }
-      .lp-worldview__brand-note__keep{white-space:nowrap}
-      .lp-worldview__brand-note a{
-        color:#1f568d;font-weight:600
-      }
-      .lp-worldview__brand-note a:hover,.lp-worldview__brand-note a:focus-visible{color:#153d66}
       
 
       /* 前半：銀河 → 夜明け（天の川がふわっと流れる）＋ヒーローでコメントが「むくむ」 */
@@ -4961,7 +4927,6 @@
       .lp-dawn-arc .lp-worldview__body .lp-worldview__product-constellation .lp-worldview__product-tagline{
         text-shadow:0 2px 14px rgb(0 8 24 / 60%),0 0 18px rgb(120 180 255 / 12%),0 0 1px rgb(0 0 0 / 45%)
       }
-      .lp-dawn-arc .lp-worldview__body .lp-worldview__event{color:#fff4e8}
       .lp-dawn-arc .lp-worldview__body .lp-worldview__credit{
         color:rgb(235 226 214 / 88%);
         border-top-color:rgb(255 255 255 / 12%)
@@ -5019,17 +4984,6 @@
         background:radial-gradient(ellipse 68% 100% at 50% 0%,rgb(255 252 248 / 40%) 0%,rgb(255 248 250 / 22%) 40%,rgb(255 236 245 / 10%) 56%,transparent 74%);
         opacity:.92
       }
-      .lp-dawn-arc .lp-worldview__brand-note{
-        color:rgb(232 224 212 / 90%);
-        background:transparent;
-        border:1px solid rgb(255 255 255 / 12%);
-        border-top:2px solid rgb(79 172 254 / 42%);
-        box-shadow:none;
-        text-align:center
-      }
-      .lp-dawn-arc .lp-worldview__panel .lp-worldview__brand-note{text-align:center}
-      .lp-dawn-arc .lp-worldview__brand-note a{color:#b8e0ff}
-      .lp-dawn-arc .lp-worldview__brand-note a:hover,.lp-dawn-arc .lp-worldview__brand-note a:focus-visible{color:#e0f2ff}
       
       .lp-dawn-arc .lp-worldview__metaphor-whisper__line{color:rgb(255 248 236 / 78%);opacity:.9}
       .lp-dawn-arc .lp-worldview__metaphor-whisper__sub{color:rgb(255 240 220 / 55%);opacity:1}
@@ -5610,6 +5564,10 @@
           contain-intrinsic-size:auto 500px auto 1100px
         }
       }
+      /* ページ内リンクで飛ぶとき(下の lp-jump)は、先に全部の高さを確定させて一度で着ける。
+         高さが仮のまま滑らせると、通り過ぎる節が伸びて、目的の節より上で止まる。 */
+      html.lp-jump{scroll-behavior:auto}
+      html.lp-jump main section{content-visibility:visible!important}
       /* 会場モードの実機デモ動画（一緒に過ごしている感） */
       .venue-demo{margin:22px auto 6px;max-width:520px}
       .venue-demo__frame{
@@ -5746,6 +5704,8 @@
       .lp-sb-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
       .lp-sb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;
         font-weight:800;text-decoration:none;font-size:1.02rem}
+      .lp-touch-only{display:none!important}
+      @media (hover: none) and (pointer: coarse){.lp-pc-only{display:none!important}.lp-touch-only{display:inline-flex!important}p.lp-touch-only{display:block!important}}
       .lp-sb-btn--main{background:linear-gradient(135deg,#3f7fa3,#2f6688);color:#fff;box-shadow:0 8px 22px rgb(47 102 136 / 28%)}
       .lp-sb-btn--main:hover,.lp-sb-btn--main:focus-visible{background:linear-gradient(135deg,#356f90,#255673)}
       .lp-sb-btn--sub{background:#fff;border:1px solid rgb(88 62 28 / 16%);color:var(--ink)}
@@ -5831,6 +5791,12 @@
       .hero-copy h2.hero-h1{margin:clamp(16px,3vw,24px) 0 clamp(10px,1.8vw,16px);font-size:clamp(1.7rem,3.8vw,3.4rem);line-height:1.2}
       .hero-copy h2.hero-h1 strong{color:#8f2f2a}
     </style>
+    <script>
+      if (location.hash.length > 1) document.documentElement.classList.add('lp-jump');
+      addEventListener('click', (e) => {
+        if (e.target.closest?.('a[href^="#"]')) document.documentElement.classList.add('lp-jump');
+      }, true);
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">メインコンテンツへ</a>
@@ -5863,13 +5829,15 @@
             </ul>
             <div class="lp-sb-act">
               <div class="lp-sb-cta">
-                <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
+                <a class="lp-sb-btn lp-sb-btn--main lp-pc-only" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
+                <a class="lp-sb-btn lp-sb-btn--main lp-touch-only" href="#smartphone" data-lp-cta="sb-hero-phone">スマホで使う（無料）</a>
                 <a class="lp-sb-btn lp-sb-btn--sub" href="#lp-sb-benefits">できることを画面で見る</a>
               </div>
               <ul class="lp-sb-micro">
                 <li>アカウント登録なし</li>
-                <li>記録はこのパソコンの中</li>
+                <li>記録は自分のパソコンの中</li>
               </ul>
+              <p class="lp-sb-pf lp-touch-only">コメントを記録する拡張は、パソコンの Chrome で使います。</p>
               <p class="lp-sb-pf"><a href="#supported-platforms">対応</a>: ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA</p>
             </div>
             <figure class="lp-sb-shot">
@@ -5961,7 +5929,8 @@
               </article>
             </div>
             <div class="lp-sb-cta">
-              <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-benefits">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--main lp-pc-only" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-benefits">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--main lp-touch-only" href="#smartphone" data-lp-cta="sb-benefits-phone">スマホで使う（無料）</a>
               <a class="lp-sb-btn lp-sb-btn--sub" href="#difference">ほかのコメントツールとの違い</a>
             </div>
           </section>
@@ -6028,7 +5997,8 @@
               </article>
             </div>
             <div class="lp-sb-cta">
-              <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-new">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--main lp-pc-only" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-new">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--main lp-touch-only" href="#smartphone" data-lp-cta="sb-new-phone">スマホで使う（無料）</a>
               <a class="lp-sb-btn lp-sb-btn--sub" href="/changelog.html">更新の記録をすべて見る</a>
             </div>
             <p class="lp-sb-new-note">ここに書いた機能は新しい版に入ったものです。Chrome ウェブストアの版には審査が済みしだい届き、入れてある拡張は Chrome が自動で新しくします。</p>
@@ -6084,7 +6054,8 @@
             <h2>来てくれた人の名前を次の配信で呼べます</h2>
             <p>入れるのは 1 回だけ。あとは、いつもどおり配信するだけです。</p>
             <div class="lp-sb-cta">
-              <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-final">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--main lp-pc-only" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-final">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--main lp-touch-only" href="#smartphone" data-lp-cta="sb-final-phone">スマホで使う（無料）</a>
               <a class="lp-sb-btn lp-sb-btn--sub" href="#worldview">この拡張が生まれた理由を読む</a>
             </div>
           </div>
@@ -6505,7 +6476,6 @@
                 </p>
               </div>
 
-              <p class="lp-worldview__event">いよいよ、ニコニコ超会議。</p>
               <p>この想いを、カタチにして届けるよ。</p>
               <p class="lp-worldview__credit">
                 ちなみにね、<br>
@@ -6661,11 +6631,6 @@
                 <figcaption class="lp-worldview__logo-band__cap">クリエイタークロス参加（ニコニ・コモンズ）</figcaption>
               </figure>
             </div>
-            <p class="lp-worldview__brand-note" role="note">
-              ビジュアルの空間・星・流れ星は、<a href="https://kimito-link.com/" rel="noopener noreferrer">Kimito-Link Project（キミトリンクプロジェクト）</a>
-              の世界観（夜空・銀河・温かい光）に寄せています。ロゴや<span class="lp-worldview__brand-note__keep">表記</span>の正式ルールは、Kimito-Link リポジトリのブランドガイド
-              <span lang="en">251016_logo_guide_kimitolink_ol.pdf</span>（正本）に準拠してください。
-            </p>
           </article>
         </div>
       </section>
@@ -6716,9 +6681,6 @@
                   </div>
                 </div>
               </div>
-              <p class="tanabata-preview__foot">
-                この枠は世界観の完成見本です。実運用では、星・天の川の表現を維持しつつ、各セクションの文脈に合わせて比喩の濃度を調整できます。
-              </p>
             </div>
           </div>
         </div>
@@ -7312,7 +7274,8 @@
             </article>
           </div>
             <div class="lp-cta-row">
-              <a class="btn primary" href="https://chromewebstore.google.com/detail/%E5%90%9B%E6%96%97%E3%82%8A%E3%82%93%E3%81%8F%E3%81%AE%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D/cjbabignmmodaickpeckiojjabnlogdb" target="_blank" rel="noopener noreferrer">Chrome ウェブストアで入手（無料）</a>
+              <a class="btn primary lp-pc-only" href="https://chromewebstore.google.com/detail/%E5%90%9B%E6%96%97%E3%82%8A%E3%82%93%E3%81%8F%E3%81%AE%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D/cjbabignmmodaickpeckiojjabnlogdb" target="_blank" rel="noopener noreferrer">Chrome ウェブストアで入手（無料）</a>
+              <a class="btn primary lp-touch-only" href="#smartphone">スマホで使う（無料）</a>
               <a class="btn secondary" href="https://app.tsuioku-no-kirameki.com/supporter" target="_blank" rel="noopener noreferrer">サポーター（マーケ分析）を見る</a>
             </div>
           </div>
@@ -7438,6 +7401,7 @@
             <div data-app-store-badges data-place="middle"></div>
             <p><strong>iPhone 版: 準備中</strong> — テスト配信で動作を確かめているところです。</p>
             <p><strong>アプリが出るまでも使えます</strong> — スマホのブラウザで <a href="https://app.tsuioku-no-kirameki.com/phone" target="_blank" rel="noopener noreferrer">app.tsuioku-no-kirameki.com/phone</a> を開くと、同じ画面を使えます（下の「アプリだけ」と書いた機能を除きます）。</p>
+            <p><a class="btn primary" href="https://app.tsuioku-no-kirameki.com/phone" target="_blank" rel="noopener noreferrer">スマホのブラウザで開く</a></p>
           </div>
           <div class="lp-phone-shots fade d2" aria-label="スマホアプリの画面（作り物のデモ用データ）">
             <figure>
@@ -7555,19 +7519,15 @@
               <h2 id="record-cta-heading">導入前に、試用判断に必要なところだけ見る</h2>
               <p>
                 導入イメージと、実際に何がどこまで残るかを先に確認できます。
-                誇張ではなく、使い始める前に把握しておきたい要点へすぐ飛べる CTA にしています。
               </p>
             </div>
             <div class="lp-record-cta__actions">
-              <a class="btn primary" href="https://chromewebstore.google.com/detail/%E5%90%9B%E6%96%97%E3%82%8A%E3%82%93%E3%81%8F%E3%81%AE%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D/cjbabignmmodaickpeckiojjabnlogdb" target="_blank" rel="noopener noreferrer">Chrome Web Store でインストール</a>
+              <a class="btn primary lp-pc-only" href="https://chromewebstore.google.com/detail/%E5%90%9B%E6%96%97%E3%82%8A%E3%82%93%E3%81%8F%E3%81%AE%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D/cjbabignmmodaickpeckiojjabnlogdb" target="_blank" rel="noopener noreferrer">Chrome Web Store でインストール</a>
+              <a class="btn primary lp-touch-only" href="#smartphone">スマホで使う（無料）</a>
               <a class="btn secondary" href="#extension-visual">導入イメージを見る</a>
               <a class="btn secondary" href="#extension-guide">試用前に記録の流れを見る</a>
             </div>
             <div data-app-store-badges data-place="footer" data-lead="スマホでは、アプリ「ライブビュー」で見られます"></div>
-            <p class="lp-record-cta__note">
-              価格ページのようなディレクトリ導線を増やす前でも、LP 内で
-              「何が強くなったか」「どこがまだ改善中か」「どこから試すか」を迷わず追える構成です。
-            </p>
           </div>
         </div>
       </section>
@@ -7944,7 +7904,7 @@
           </div>
 
           <p class="x-voices-note">
-            ブランドロゴ・UI はイメージです。実サービス名の表記は避け、拡張の訴求と心理描写の補助に使っています。
+            ブランドロゴ・UI はイメージです。
           </p>
         </div>
       </section>
@@ -8020,7 +7980,7 @@
             aria-labelledby="lp-pseudo-flow-heading"
           >
             <div class="lp-pseudo-flow__decor" aria-hidden="true"></div>
-            <h3 id="lp-pseudo-flow-heading">流れ星のように流れる横の時間を、手元で拾う（見本の導線）</h3>
+            <h3 id="lp-pseudo-flow-heading">流れ星のように流れる横の時間を、手元で拾う</h3>
             <p class="lp-pseudo-flow__lead">
               配信画面の応援コメントは、チャットに流れていき、すぐ見えなくなっていきます（<strong>流れ星</strong>のように見えることもあります）。
               この拡張は、応援コメントを<strong>この PC に記録</strong>し、あとから見直しや可視化につなげるためのものです。
@@ -11354,7 +11314,7 @@
           <div class="footer-card fade">
             <div>
               <h2>応援が消えやすい時代に、まずは手元の記録から守る。</h2>
-              <p>この LP は、推し活を「もっと投稿しろ」という方向ではなく、<strong>消えやすい応援をどう残すか</strong>に寄せて再構成したプレビューです。<strong>配信者＝りんく</strong>、<strong>ファン＝こん太</strong>、<strong>まとめ＝たぬ姉</strong>の役割で吹き出しを振り、問題提起から解決まで一直線につなげています。</p>
+              <p>配信が終わっても、だれがどんなコメントで支えてくれたかを自分のパソコンで見返せます。</p>
             </div>
             <div class="footer-actions">
               <a class="btn primary" href="#problem">問題から見直す</a>

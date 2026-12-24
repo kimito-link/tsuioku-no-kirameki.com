@@ -2816,6 +2816,8 @@ function applyNoWatchHintOnce() {
     sec.setAttribute('aria-label', hint.label);
     const lead = sec.querySelector('.nl-no-watch-hint__lead');
     if (lead) lead.textContent = hint.lead;
+    const group = sec.querySelector('.nl-no-watch-hint__group');
+    if (group) group.textContent = hint.label;
     const items = [...sec.querySelectorAll('.nl-no-watch-hint__links > li')];
     items.forEach((li, i) => {
       const link = hint.links[i];

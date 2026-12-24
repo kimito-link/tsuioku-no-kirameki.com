@@ -5,6 +5,7 @@ import {
   boardPath,
   eventCatalog,
   getEvent,
+  isEventEnded,
   isRegisteredSource,
   personPath,
   selectEvent,
@@ -21,6 +22,13 @@ describe('イベント順位のレジストリ', () => {
     expect(event && event.id).toBe('kouhaku-2026');
     expect(boardPath(event)).toBe('/live/event/kouhaku-2026/');
     expect(personPath(event, '144158487')).toBe('/live/event/kouhaku-2026/u/144158487/');
+  });
+
+  it('取得期間の最終日までは続いていて、翌日(日本時間)から終わった扱いにする', () => {
+    const event = getEvent('kouhaku-2026');
+    expect(isEventEnded(event, new Date('2026-12-02T14:59:00.000Z'))).toBe(false);
+    expect(isEventEnded(event, new Date('2026-12-02T15:00:00.000Z'))).toBe(true);
+    expect(isEventEnded(null, new Date())).toBe(false);
   });
 
   it('期間のあとでも、終わったイベントを過去として残す', () => {

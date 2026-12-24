@@ -143,6 +143,17 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex: 1 1 auto; }
   /* 広い窓で送信ボタンが入力欄と同じ幅まで伸びていた */
   .nlsb-seating > .nlsb-compose > .nlsb-compose-send { flex: none; min-width: 72px; }
+  /* 狭い窓では道具のボタンを発言欄から出す。数字の行の右に置いて段を増やさない(段を増やすと席の顔が隠れた) */
+  @media (480px <= width <= 660px) {
+    .nlsb-seating:has(> .nlsb-compose > .nlsb-tools) { grid-template-rows: auto auto minmax(0, 1fr) minmax(40px, auto) auto; }
+    .nlsb-seating > .nlsb-compose { position: relative; }
+    .nlsb-seating > .nlsb-compose > .nlsb-tools { position: absolute; z-index: 1; right: 14px; bottom: calc(100% + 3px); }
+    .nlsb-seating:has(> .nlsb-compose > .nlsb-tools) > .nlsb-header { padding-right: 330px; }
+  }
+  @media (width < 480px) {
+    .nlsb-seating > .nlsb-compose { flex-wrap: wrap; }
+    .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex-basis: calc(100% - 80px); }
+  }
   /* 発言欄の無いページ(ニコ動の動画など)では、ボタンだけが下の端に並ぶ */
   .nlsb-seating > .nlsb-tools {
     grid-area: compose;

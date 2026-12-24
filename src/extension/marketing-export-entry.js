@@ -841,7 +841,7 @@ async function readArchivedVideoExportComments(lid) {
 /** @param {string} lid */
 async function runExport(lid) {
   if (!lid) {
-    showErrorStage('URLに ?lv=lv×××××× が指定されていません。\n拡張のポップアップから開き直してください。');
+    showErrorStage('どの配信のレポートか分かりません。\n配信ページを開いて、拡張のポップアップからレポートを開いてください。');
     return;
   }
   if (!(await passSupporterGate())) {
@@ -1300,7 +1300,7 @@ async function runExport(lid) {
     playReportCompleteVoiceSequence();
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nこのタブは閉じて大丈夫です。`
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`
     );
   } catch (e) {
     const msg = String(

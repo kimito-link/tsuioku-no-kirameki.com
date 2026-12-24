@@ -1114,6 +1114,20 @@ function showError(msg) {
   el.textContent = msg;
 }
 
+/** リンクの後ろが欠けているとき。読み込み中の幕を残さず、次の行き先を出す。 */
+function showNoToken() {
+  const note = document.createElement('p');
+  note.textContent =
+    'ここは、パソコンの拡張から「スマホへ送信」したリンクで開く画面です。拡張で出たリンクを、もう一度そのまま開いてください。';
+  const link = document.createElement('a');
+  link.href = '/phone';
+  link.textContent = '配信の URL を貼って応援を見る';
+  const box = document.createElement('main');
+  box.style.cssText = 'max-width:32rem;margin:0 auto;padding:24px 16px;font:16px/1.8 system-ui,sans-serif;';
+  box.append(note, link);
+  document.body.replaceChildren(box);
+}
+
 function hideError() {
   const el = document.getElementById('lvWebErrorBox');
   if (el) el.hidden = true;
@@ -1155,7 +1169,7 @@ function bootstrap() {
 
   const token = new URLSearchParams(location.search).get('v') || '';
   if (!token) {
-    showError('URL に閲覧トークン（?v=...）がありません。PC の拡張の状態速報ページから「📱 スマホへ送信」してください。');
+    showNoToken();
     return;
   }
   // v0.1.1734: 投稿用の鍵(#pk=)は popup を起動する【前に】口として置く(popup の送信ボタンがこれを使う)。

@@ -129,6 +129,16 @@ export function selectEvent(now, events = EVENTS) {
 }
 
 /**
+ * 公式の順位がもう更新されないか(取得期間を過ぎたか)。
+ * @param {RankingEvent|null|undefined} event
+ * @param {Date} now
+ * @returns {boolean}
+ */
+export function isEventEnded(event, now) {
+  return Boolean(event) && jstDateString(now) > event.fetchUntil;
+}
+
+/**
  * @param {RankingEvent[]} events
  * @param {'fetchStart'|'fetchUntil'} key
  * @returns {RankingEvent}
