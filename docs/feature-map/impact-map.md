@@ -1175,7 +1175,7 @@
 | `src/lib/inlinePanelPlacementStorage.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/inlinePanelShowGate.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/inlinePanelViewportWide.js` | 1 | 記録エンジン(watchページ常駐) |
-| `src/lib/inlinePlacementQuickbar.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/inlinePlacementNarrowHint.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/inlinePopupHostPrimaryPick.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/inlinePopupIframeVisibilityPolicy.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/interceptAvatarHydration.js` | 1 | 記録エンジン(watchページ常駐) |

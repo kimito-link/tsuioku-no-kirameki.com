@@ -10680,7 +10680,7 @@
       ]
     },
     {
-      "file": "src/lib/inlinePlacementQuickbar.js",
+      "file": "src/lib/inlinePlacementNarrowHint.js",
       "featureCount": 1,
       "features": [
         "popup"

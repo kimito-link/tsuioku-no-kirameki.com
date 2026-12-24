@@ -349,7 +349,7 @@
     "src/lib/inlinePanelLayout.js",
     "src/lib/inlinePanelPlacementStorage.js",
     "src/lib/inlinePanelToolbarDock.js",
-    "src/lib/inlinePlacementQuickbar.js",
+    "src/lib/inlinePlacementNarrowHint.js",
     "src/lib/instantCommentPush.js",
     "src/lib/instantPushDiag.js",
     "src/lib/instantPushDiagKey.js",

@@ -623,7 +623,7 @@
 - `src/lib/inlinePanelShowGate.js` — 「パネルを出してよいか / 消してよいか」を決める純関数。
 - `src/lib/inlinePanelToolbarDock.js` — 埋め込みパネルのボタン列が画面の外に落ちたとき、画面下へ戻す判定。
 - `src/lib/inlinePanelViewportWide.js` — インラインパネルを「タブ幅に近い」まで広げる幅の純粋計算（content-entry から利用）。
-- `src/lib/inlinePlacementQuickbar.js` — ヘッダーの「パネル位置」クイックバー用 純関数（v0.1.334）。
+- `src/lib/inlinePlacementNarrowHint.js` — 画面が狭くて「横付き」が下に出ているときの説明(詳細設定の「位置」の中に出す)。
 - `src/lib/inlinePopupHostPrimaryPick.js` — 複数 `#nls-inline-popup-host` が `isConnected` なとき、どれを primary として残すか。
 - `src/lib/inlinePopupIframeVisibilityPolicy.js` — `ensureInlinePopupIframe` の early-return 経路で iframe を再表示するか（DOM 非依存の判定部）。
 - `src/lib/interceptAvatarHydration.js` — profile cache の強い avatar を intercept avatar map へ補完する。
@@ -1496,7 +1496,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 534</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 535</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1602,6 +1602,7 @@
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
 - `scripts/lib/demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
+- `scripts/lib/influence-flow.mjs` — 重さの計器(measure-*-load.mjs)で共用: コメントした人の人数(フォロワー数)が次々届く配信を再現する。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
 - `scripts/lib/single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
@@ -2053,6 +2054,7 @@
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
 ### 🏟 会場・席 (11版)
+- `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2602` 2026-12-24 — 別ウィンドウの会場で席が窓いっぱいに広がります
 - `v0.1.2601` 2026-12-24 — 顔の画像が読めない人も同じ顔で出ます
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
@@ -2063,12 +2065,12 @@
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
-- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
 ### 🎁 ギフト (11版)
+- `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 - `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
@@ -2079,19 +2081,14 @@
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
-- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
-### 🔊 読み上げ (4版)
+### 🔊 読み上げ (3版)
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
-- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
-
-### 🩺 診断・状態速報 (1版)
-- `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
 ### その他 (3版)
 - `v0.1.2598` 2026-12-24 — 途中から見たときのレポートの時刻を直しました
