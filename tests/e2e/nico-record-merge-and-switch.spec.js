@@ -7,15 +7,15 @@ import { readAllCommentsForLive } from '../../src/lib/readAllCommentsForLive.js'
 
 const POLL = { timeout: 20_000 };
 
-/** @param {string} id */
-function watchHtml(id) {
+/** @param {string} id @param {number} [beginTime] Unix 秒 */
+function watchHtml(id, beginTime = 1700000000) {
   const data = {
     program: {
       nicoliveProgramId: id,
       status: 'ON_AIR',
       title: 'テスト配信',
-      beginTime: 1700000000,
-      endTime: 1700003600
+      beginTime,
+      endTime: beginTime + 3600
     }
   };
   return `<!doctype html><html><head><title>テスト</title></head><body>
@@ -25,7 +25,7 @@ function watchHtml(id) {
 }
 
 /** 視聴ページだけ手元のHTML。それ以外の http は空で返し、本物のサイトへ出さない。 */
-async function routeWatchOnly(context) {
+async function routeWatchOnly(context, beginTime) {
   await context.route('**/*', async (route) => {
     const u = new URL(route.request().url());
     if (!/^https?:$/.test(u.protocol)) return route.continue();
@@ -35,7 +35,7 @@ async function routeWatchOnly(context) {
       route.request().resourceType() === 'document'
     ) {
       const id = u.pathname.split('/')[2];
-      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: watchHtml(id) });
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: watchHtml(id, beginTime) });
     }
     return route.fulfill({ status: 204, body: '' });
   });
@@ -289,4 +289,32 @@ test('保存を待っている行は、同じタブで別の配信へ切り替�
       (row) => row?.text === 'テスト' && String(row?.commentNo ?? '').trim() === '11'
     )
   ).toBe(true);
+});
+
+test('同じタブで別の番組へ移ったあと、残っている前の番組の開始時刻でコメントの時刻をずらさない', async ({ context }) => {
+  const liveA = 'lv153300011';
+  const liveB = 'lv153300012';
+  await routeWatchOnly(context, Math.floor(Date.now() / 1000) - 300); // 前の番組は5分前に始まった
+  const sw = await extWorker(context);
+  const page = await openWatch(context, liveA);
+  await addDomRows(page, [{ no: '10', text: 'りんく' }]);
+  await expect.poll(async () => rowsOfNo(everyRow(await readPlaces(sw, liveA)), '10').length, POLL).toBeGreaterThan(0);
+
+  await page.evaluate((url) => {
+    document.getElementById('mock-table').replaceChildren();
+    history.pushState({}, '', url);
+  }, `https://live.nicovideo.jp/watch/${liveB}`);
+  await expect.poll(async () => String((await pageDiagnostics(sw, liveB))?.liveId || ''), POLL).toBe(liveB);
+
+  const sentAt = Date.now();
+  await page.evaluate(() => {
+    const token = document.documentElement.getAttribute('data-nls-page-token') || '';
+    window.postMessage(
+      { type: 'NLS_INTERCEPT_CHAT_ROWS', _token: token, rows: [{ commentNo: '1', text: 'つぎの配信', vpos: 100 }] },
+      '*'
+    );
+  });
+  await expect.poll(async () => rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1').length, POLL).toBeGreaterThan(0);
+  const [row] = rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1');
+  expect(Math.abs(Number(row.capturedAt) - sentAt)).toBeLessThan(60_000);
 });

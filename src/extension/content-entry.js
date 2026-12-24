@@ -499,6 +499,7 @@ import {
   pickApiProgramLvForBroadcastId,
   pickEndedProgramEndAt,
   pickEndedProgramTimes,
+  embeddedPropsAreForOtherProgram,
   pickProgramStatus
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
@@ -2256,6 +2257,12 @@ function resetOfficialCommentSamplingState() {
   //   syncLiveIdFromLocation の liveIdSwitched 分岐で forgetMonotonicCommentCountForLive(旧lv) する。
 }
 
+/** 記録の時刻と視聴中の番組の情報に使う埋め込みデータ。同じタブで配信を移ったあと残っている前の番組のものは使わない。 */
+function embeddedPropsForRecording() {
+  const props = extractEmbeddedDataProps(document);
+  return embeddedPropsAreForOtherProgram(props, liveId) ? null : props;
+}
+
 /** `#embedded-data` の遅延出現後に programBeginAt を一度だけ埋める（L3 補助） */
 function maybeFillProgramBeginFromEmbeddedData() {
   if (
@@ -2265,7 +2272,7 @@ function maybeFillProgramBeginFromEmbeddedData() {
   ) {
     return;
   }
-  const props = extractEmbeddedDataProps(document);
+  const props = embeddedPropsForRecording();
   if (!props) return;
   const t = pickProgramBeginAt(props);
   if (t != null && Number.isFinite(t) && t > 0) {
@@ -2276,7 +2283,7 @@ function maybeFillProgramBeginFromEmbeddedData() {
 /** vpos(1/100 秒)を実時刻に直す基準: 埋め込みデータの vposBaseTime → 無ければ配信開始(lib/vposBase.js)。 */
 function currentVposBaseMs() {
   if (!(Number(vposBaseAtMs) > 0)) {
-    const t = pickEmbeddedVposBaseAt(extractEmbeddedDataProps(document));
+    const t = pickEmbeddedVposBaseAt(embeddedPropsForRecording());
     if (t != null) vposBaseAtMs = t;
   }
   maybeFillProgramBeginFromEmbeddedData();
@@ -9259,7 +9266,7 @@ function collectWatchPageSnapshot() {
    * 視聴者が画面で見る名前に合わせるため embedded-data を最優先にする。
    */
   const embeddedProps = (() => {
-    try { return extractEmbeddedDataProps(document); } catch { return null; }
+    try { return embeddedPropsForRecording(); } catch { return null; } // 前の番組のものは使わない
   })();
   /*
    * 0.1.40 (V): 公式チャンネル放送（運営・業者）の broadcaster メタを抽出。
