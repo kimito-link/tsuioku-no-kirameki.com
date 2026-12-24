@@ -36,10 +36,11 @@ async function watchLoading(page) {
 }
 
 async function expectAllMarked(page) {
+  // 開いた直後に数えると、見張りがまだ1回も回っていないことがある
+  await expect.poll(() => page.evaluate(() => window.__loading.shown.length), { message: '「読み込み中」が一度も見えなかった', timeout: 3_000 }).toBeGreaterThan(0);
   const seen = await page.evaluate(() => window.__loading);
   expect(seen.missed, '部品(loadingMark.js)を通っていない「読み込み中」').toEqual([]);
   expect(seen.still, '止まって見える「読み込み中」').toEqual([]);
-  expect(seen.shown.length, '「読み込み中」が一度も見えなかった').toBeGreaterThan(0);
   return seen;
 }
 
