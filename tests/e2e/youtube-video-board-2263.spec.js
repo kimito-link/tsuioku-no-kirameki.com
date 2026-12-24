@@ -125,6 +125,8 @@ var ytInitialData = ${JSON.stringify(data)}; var ytInitialPlayerResponse = ${JSO
     }));
     await context.route('https://www.youtube.com/youtubei/v1/next**', async (route) => {
       asked += 1;
+      // 本物の YouTube は、開いた直後の読み込み中に、同じ動画のまま移動の知らせを出す
+      if (asked === 1) await route.request().frame().evaluate(() => { window.dispatchEvent(new CustomEvent('yt-navigate-finish', { detail: {} })); });
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(YT_NEXT_FIRST) });
     });
     const sw = await extWorker(context);
