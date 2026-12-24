@@ -14,6 +14,7 @@ import { isMarketingSupportRow, paceFromViewerComments } from './viewerCommentPa
 export { isMarketingSupportRow };
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { accountKind, strongerAccountStatus } from './accountStatusKind.js';
+import { MARKETING_THUMB_GRID_MAX_PER_KIND, pickThumbGridCandidates } from './userThumbGrid.js';
 
 /**
  * accountStatus は accountStatusKind.js の読み方(1=プレミアム / 0=一般 / 無し=不明)。
@@ -99,6 +100,7 @@ import { accountKind, strongerAccountStatus } from './accountStatusKind.js';
  *   durationMinutes: number,
  *   commentsPerMinute: number,
  *   topUsers: UserCommentProfile[],
+ *   thumbGridUsers?: UserCommentProfile[],
  *   allNumericCommenters: UserCommentProfile[],
  *   commenterFollowDataset?: import('./commenterFollowCache.js').CommenterFollowLiveSnapshot|null,
  *   commenterFollowPriorEntries?: Record<string, unknown>,
@@ -394,6 +396,8 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
     durationMinutes,
     commentsPerMinute: pace.commentsPerMinute,
     topUsers: users.slice(0, 30),
+    // アイコン付きユーザー一覧は種別ごとに件数の多い 60 名まで(上位 30 人だけで作ると合わせて 30 人で切れる)
+    thumbGridUsers: pickThumbGridCandidates(users, MARKETING_THUMB_GRID_MAX_PER_KIND, { broadcasterUserId: broadcasterUid }),
     allNumericCommenters: users.filter((u) => /^\d{1,18}$/.test(String(u.userId || ''))),
     timeline,
     segmentCounts: { heavy, mid, light, once },
