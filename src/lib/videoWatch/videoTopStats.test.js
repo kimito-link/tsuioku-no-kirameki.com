@@ -9,6 +9,26 @@ import { paintViewerBehaviorBoardEl, planViewerBehaviorBoardPaint } from '../../
 
 const authors = Array.from({ length: 3 }, (_, i) => ({ channelId: `UC${String(i).padStart(22, 'a')}`, name: `人${i}`, commentCount: 1 }));
 
+describe('終わった配信に、配信中に記録したチャットがあるとき', () => {
+  const feed = { loading: false, done: false, loaded: 0 };
+  it('コメント欄をまだ読めていなくても、記録したチャットの件数を出す', () => {
+    const html = videoTopStatsHtml(buildYtVideoWatchCardModel({ videoId: 'v', chatRecorded: 472, commentFeed: feed }));
+    expect(html).toContain('>472<');
+    expect(html).toContain('件のチャット');
+    expect(html).not.toContain('読み込み中');
+    expect(videoTopStatsHtml(buildYtVideoWatchCardModel({ videoId: 'v', chatRecorded: 472, commentFeed: { ...feed, error: 'x' } }))).toContain('止まりました');
+  });
+  it('コメント欄を読めたら、その件数とチャットの件数を分けて出す', () => {
+    const videoComments = [{ id: 'c1', text: 'よかった', handle: '@a', name: '@a' }];
+    const html = videoTopStatsHtml(buildYtVideoWatchCardModel({ videoId: 'v', chatRecorded: 472, commentFeed: feed, videoComments }));
+    expect(html).toContain('件読んだ');
+    expect(html).toContain('チャットの記録 472 件');
+  });
+  it('記録したチャットが無ければ、今までどおり読み込み中と出す', () => {
+    expect(videoTopStatsHtml(buildYtVideoWatchCardModel({ videoId: 'v', commentFeed: feed }))).toContain('読み込み中');
+  });
+});
+
 describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の欄と同じ形)', () => {
   it('YouTube の通常動画: 記録(読み込んだコメント)・再生数・公式のコメント数・高評価・投稿・長さ', () => {
     const card = buildYtVideoWatchCardModel({

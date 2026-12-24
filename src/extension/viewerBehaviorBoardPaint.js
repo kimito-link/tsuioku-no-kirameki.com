@@ -500,7 +500,8 @@ export function planViewerBehaviorBoardPaint(input) {
 function mirrorVideoRecordedToHeroCount(doc, card) {
   const el = doc?.getElementById?.('count');
   if (!el) return;
-  const recorded = videoTopStatsModel(card)?.recorded;
+  const m = videoTopStatsModel(card);
+  const recorded = m?.recorded ?? (m?.chatRecorded || null);
   if (recorded == null || !Number.isFinite(recorded)) return;
   const text = String(Math.max(0, Math.floor(recorded)));
   if (el.textContent !== text) el.textContent = text;
@@ -702,6 +703,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
    *   (描き直しの間引き・取得中の見送り)、同じタブでページを移っても動画カードが塗られなかった。
    *   外枠(sidepanel-iframe-boot-entry.js)と同じ仕組み・同じ条件(このウィンドウの前面タブだけ)。タイマー・Observer・通信は足さない。
    */
+  let takeFrontTab = () => {};
   const tabsApi = opts.tabs;
   if (tabsApi && typeof tabsApi.query === 'function') {
     try {
@@ -740,8 +742,10 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           notePageTab(tab, true);
         }
       });
-      // 開いた瞬間の前面タブ(1回だけ)
-      void Promise.resolve(tabsApi.query({ active: true, currentWindow: true })).then((ts) => take(Array.isArray(ts) ? ts[0] : null), () => {});
+      takeFrontTab = () => {
+        void Promise.resolve(tabsApi.query({ active: true, currentWindow: true })).then((ts) => take(Array.isArray(ts) ? ts[0] : null), () => {});
+      };
+      takeFrontTab(); // 開いた瞬間の前面タブ
     } catch {
       /* 知らせが取れなくても refresh() からの受け取りで照合する */
     }
@@ -754,6 +758,8 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       const ytSumChanged = pageTabService === 'youtube' && !!pageTabKey
         && Object.keys(changes || {}).some((k) => videoIdFromSummaryStorageKey(k) === pageTabKey);
       if (!changes?.[KEY_VIEWER_BEHAVIOR_BOARD] && !changes?.[KEY_YT_VIDEO_WATCH_CARD] && !changes?.[KEY_NICO_VIDEO_WATCH_CARD] && !changes?.[KEY_VOD_VIDEO_WATCH_CARD] && !ytSumChanged) return;
+      // TikTok のおすすめは、動画を送ってもタブの URL が変わらない。書いたタブが前面なら、その動画へ付け替える
+      if (changes?.[KEY_VOD_VIDEO_WATCH_CARD]?.newValue?.feedTabId != null) takeFrontTab();
       refresh();
     });
   } catch {

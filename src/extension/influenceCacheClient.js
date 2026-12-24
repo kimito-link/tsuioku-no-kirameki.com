@@ -187,6 +187,7 @@ export function scheduleWwArchiveCommenterFollowers(authors) {
       const url = wwUserProfileUrl(uid);
       if (!url) return null;
       const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      if (res.status === 404) return null;
       if (!res.ok) throw new Error('ww_profile');
       return followerCountFromWwProfile(await res.json(), uid);
     }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
@@ -295,7 +296,12 @@ export function scheduleTtCommenterFollowers(entries) {
       if (!res.ok) throw new Error(`tt_profile_${res.status}`);
       const parsed = parseTtUserProfileHtml(await res.text(), uniqueId, uid);
       if (parsed === undefined) return undefined;
-      if (!parsed) return null;
+      if (!parsed) {
+        // 本人と確かめられない応答。数字の ID で引く顔にも「人数は無い」と控える(取りに行けていない顔と分ける)
+        const uk = uid ? influenceCacheKey('tt', uid) : '';
+        if (uk) void rememberInfluenceCounts([{ key: uk, count: null }]);
+        return null;
+      }
       const resolvedUid = parsed.userId || uid;
       if (resolvedUid) {
         const uk = influenceCacheKey('tt', resolvedUid);

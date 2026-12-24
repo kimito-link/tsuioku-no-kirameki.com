@@ -3,7 +3,11 @@ import { openYtCommentsDb, getYtStreamCommentsByVideoId } from './ytIdbStore.js'
 import { createVideoRecordedCardStore, VIDEO_RECORD_PREFIX } from '../../src/lib/videoWatch/videoRecordedCard.js';
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
-import { vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { isTtFeedUrl } from '../../src/lib/tiktok/ttFeedVideo.js';
+import { vodWatchPageFromUrl, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
+
+/** そのページで開いている動画か。TikTok のおすすめは URL に動画が無いので、ページが読んだ番号を受け取る @param {unknown} url @param {unknown} key */
+const pageShowsVideo = (url, key) => vodWatchPageFromUrl(url)?.pageKey === key || (isTtFeedUrl(url) && /^ttvid:/.test(String(key)));
 
 /** @param {string} key @param {any} wrap */
 async function load(key, wrap) {
@@ -36,7 +40,8 @@ async function save(key, data, previous) {
 export const store = createVideoRecordedCardStore({ load, save, cacheValid: async (key, card) => (await readVideoRecordedCard(key))?.card?.recordRevision === card.recordRevision, publish: async wrap => {
   if (wrap.sourceTabId != null) {
     const tab = await chrome.tabs.get(wrap.sourceTabId);
-    if (vodWatchPageFromUrl(tab.url || '')?.pageKey !== wrap.videoId) return;
+    if (!pageShowsVideo(tab.url, wrap.videoId)) return;
+    if (isTtFeedUrl(tab.url)) wrap = { ...wrap, feedTabId: wrap.sourceTabId };
   }
   const published = { ...wrap }; delete published.sourceTabId;
   await chrome.storage.local.set({ [KEY_VOD_VIDEO_WATCH_CARD]: published });
@@ -45,11 +50,11 @@ export const store = createVideoRecordedCardStore({ load, save, cacheValid: asyn
 export async function storeVideoRecordedCard(message, sender) {
   if (await isRecordingConsentPending()) throw new Error('recording_consent_pending');
   const wrap = message.wrap;
-  const page = vodWatchPageFromUrl(sender?.url || '');
-  if (!page || wrap?.videoId !== page.pageKey || wrap?.card?.videoId !== page.pageKey || wrap?.card?.platform !== page.platform || !Array.isArray(message.rows)) throw new Error('video_record_identity_mismatch');
+  const page = vodIdentityFromPageKey(wrap?.videoId);
+  if (!page || !pageShowsVideo(sender?.url, page.pageKey) || wrap?.card?.videoId !== page.pageKey || wrap?.card?.platform !== page.platform || !Array.isArray(message.rows)) throw new Error('video_record_identity_mismatch');
   if (sender.tab?.id != null) {
     const tab = await chrome.tabs.get(sender.tab.id);
-    if (vodWatchPageFromUrl(tab.url || '')?.pageKey !== page.pageKey) throw new Error('video_record_navigation_changed');
+    if (!pageShowsVideo(tab.url, page.pageKey)) throw new Error('video_record_navigation_changed');
   }
   return store({ ...wrap, sourceTabId: sender.tab?.id }, message.rows);
 }

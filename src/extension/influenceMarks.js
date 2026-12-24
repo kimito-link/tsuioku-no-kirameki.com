@@ -1,0 +1,247 @@
+/**
+ * 【層】L2 配線(chrome.storage を読む)
+ * 【この箱に入るもの】影響力の人数の「読み出し」の正本。1つの画面(横の欄・会場・コメビュ)に1つ。
+ *   - コメントした人の人数: 控え nls_influence_v1(書くのは裏方1人・influenceCacheOwner.js)
+ *   - 配信者の人数: 標本 nls_follower_samples_<lv>(全サービス共通の置き場・素のキー)
+ * 【この箱に入らないもの】人数を取りに行く通信(influenceCacheClient.js)・札の描き方(influenceBadge.js / personTileDom.js)
+ *
+ * 2026-12-24 りんく「影響力の数字とか機能でコンポーネントの方針」: 会場・横の欄・コメビュ・配信者の顔が、
+ *   それぞれ自分で控えと標本を読み、YouTube などの画面だけ配信者の人数を読めずにいた。読み出しをここ1か所にする。
+ *   ほかの場所で readInfluenceCount を呼ぶと single-source-rules の influence-read が赤になる。
+ */
+import {
+  INFLUENCE_CACHE_KEY,
+  applyPopInfluenceLabels,
+  followerCountMark,
+  influenceKeysForPerson,
+  influenceMissingText,
+  normalizeInfluenceCache,
+  readInfluenceCount,
+} from '../lib/influentialViewer.js';
+import { followerSampleForDisplay } from '../lib/platform/followerCountSample.js';
+import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
+
+/**
+ * @typedef {{ label: string, gold: boolean }} InfluenceMark
+ */
+
+/**
+ * 控えから、その人の人数の札を作る。無ければ null。
+ * @param {unknown} map
+ * @param {unknown} person
+ * @param {unknown} streamerCount
+ * @param {number} now
+ * @returns {InfluenceMark | null}
+ */
+export function influenceMarkFromMap(map, person, streamerCount, now) {
+  for (const key of influenceKeysForPerson(person)) {
+    const n = readInfluenceCount(map, key, now);
+    if (typeof n === 'number') return followerCountMark(n, streamerCount);
+  }
+  return null;
+}
+
+/**
+ * @param {{ storage?: { get: (keys: string[]) => Promise<Record<string, unknown>> }, onChanged?: { addListener: (fn: (changes: Record<string, { newValue?: unknown }>, area: string) => void) => void } | null, now?: () => number }} [deps]
+ */
+export function createInfluenceMarks(deps = {}) {
+  const storage = deps.storage || (typeof chrome !== 'undefined' ? chrome.storage?.local : undefined);
+  const onChanged = deps.onChanged !== undefined ? deps.onChanged : (typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null);
+  const now = deps.now || (() => Date.now());
+  /** @type {Record<string, { count: number | null, at: number }>} */
+  let map = {};
+  let mapRevision = 0;
+  let loaded = false;
+  let ready = false;
+  let liveId = '';
+  let samplesRevision = 0;
+  /** @type {unknown} */
+  let storedSamples = null;
+  /** @type {unknown} */
+  let pageSamples = null;
+  /** @type {((keys: string[]) => void) | null} */
+  let readUnread = null;
+  /** @param {unknown} person */
+  const askIfUnread = (person) => {
+    // 控えを読み終える前は全員が未読に見える。読み終えてから聞く
+    if (!readUnread || !ready || !person) return;
+    const keys = influenceKeysForPerson(person);
+    if (keys.length && keys.every((key) => readInfluenceCount(map, key, now()) === undefined)) readUnread(keys);
+  };
+  /** @type {Set<() => void>} */
+  const listeners = new Set();
+  let watching = false;
+
+  const notify = () => {
+    for (const fn of listeners) {
+      try { fn(); } catch { /* 画面が無い */ }
+    }
+  };
+
+  const streamerSample = () => followerSampleForDisplay(storedSamples) || followerSampleForDisplay(pageSamples);
+  const streamerCount = () => {
+    const s = streamerSample();
+    return s && Number.isInteger(s.count) ? s.count : null;
+  };
+
+  const read = (/** @type {string[]} */ keys) => {
+    if (!storage || typeof storage.get !== 'function') return;
+    const revision = mapRevision;
+    const sRevision = samplesRevision;
+    const lid = liveId;
+    try {
+      storage.get(keys).then((bag) => {
+        let dirty = false;
+        if (keys.includes(INFLUENCE_CACHE_KEY)) ready = true;
+        if (keys.includes(INFLUENCE_CACHE_KEY) && revision === mapRevision) {
+          map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+          mapRevision += 1;
+          dirty = true;
+        }
+        const sk = lid ? followerSamplesStorageKey(lid) : '';
+        if (sk && keys.includes(sk) && lid === liveId && sRevision === samplesRevision) {
+          storedSamples = bag?.[sk] ?? null;
+          dirty = true;
+        }
+        if (dirty) notify();
+      }).catch(() => {});
+    } catch { /* 拡張が無い */ }
+  };
+
+  /** @param {Record<string, { newValue?: unknown }> | null | undefined} changes @returns {boolean} */
+  const noteChanges = (changes) => {
+    if (!changes) return false;
+    let dirty = false;
+    if (changes[INFLUENCE_CACHE_KEY]) {
+      ready = true;
+      map = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+      mapRevision += 1;
+      dirty = true;
+    }
+    const sk = liveId ? followerSamplesStorageKey(liveId) : '';
+    if (sk && changes[sk]) {
+      storedSamples = changes[sk].newValue ?? null;
+      samplesRevision += 1;
+      dirty = true;
+    }
+    return dirty;
+  };
+
+  const watch = () => {
+    if (watching || !onChanged || typeof onChanged.addListener !== 'function') return;
+    watching = true;
+    try {
+      onChanged.addListener((changes, area) => {
+        if (area === 'local' && noteChanges(changes)) notify();
+      });
+    } catch { /* 拡張が無い */ }
+  };
+
+  const ensureLoaded = () => {
+    watch();
+    if (loaded) return;
+    loaded = true;
+    read(liveId ? [INFLUENCE_CACHE_KEY, followerSamplesStorageKey(liveId)] : [INFLUENCE_CACHE_KEY]);
+  };
+
+  return {
+    /** いま見ている配信(配信者の人数を読む)。変わったら読み直す。 @param {unknown} lid */
+    setLiveId(lid) {
+      const next = String(lid || '').trim().toLowerCase();
+      ensureLoaded();
+      if (next === liveId) return;
+      liveId = next;
+      storedSamples = null;
+      pageSamples = null;
+      samplesRevision += 1;
+      if (next) read([followerSamplesStorageKey(next)]);
+    },
+    /**
+     * storage の変化を受け取る(この口の見張りが呼ぶ。試験からも呼べる)。
+     * @param {Record<string, { newValue?: unknown }> | null | undefined} changes
+     * @returns {boolean} 控えか配信者の人数が変わった
+     */
+    noteChanges(changes) {
+      return noteChanges(changes);
+    },
+    /** 控えの中身を先に持っている画面・試験用。 @param {unknown} value */
+    noteCache(value) {
+      ready = true;
+      map = normalizeInfluenceCache(value);
+      mapRevision += 1;
+    },
+    /** 配信者の人数(整数)。無ければ null。 */
+    streamerCount() {
+      ensureLoaded();
+      return streamerCount();
+    },
+    /**
+     * 並べる人に札の文字(influenceLabel / influenceGold)を付ける。
+     * @param {Array<{ entry?: unknown, influenceLabel?: string, influenceGold?: boolean }> | null | undefined} picked
+     */
+    stampPeople(picked) {
+      ensureLoaded();
+      for (const p of Array.isArray(picked) ? picked : []) askIfUnread(p?.entry);
+      applyPopInfluenceLabels(picked, (key) => readInfluenceCount(map, key, now()), streamerCount());
+    },
+    /** 画面が先に持っている配信者の人数の標本(開いた瞬間に出すため)。 @param {unknown} samples */
+    notePageSamples(samples) {
+      pageSamples = Array.isArray(samples) && samples.length ? samples : null;
+    },
+    /** 配信者の人数の標本(顔の横に出す)。無ければ null。 */
+    streamerSample() {
+      ensureLoaded();
+      return streamerSample();
+    },
+    /** コメントした人の札。無ければ null。 @param {unknown} person @returns {InfluenceMark | null} */
+    markFor(person) {
+      ensureLoaded();
+      const mark = influenceMarkFromMap(map, person, streamerCount(), now());
+      if (!mark) askIfUnread(person);
+      return mark;
+    },
+    /**
+     * 札を出す顔の人数をまだ一度も取りに行っていないとき、その鍵で呼ぶ(画面ごとの読み手を渡す)。
+     * 2026-12-24: タイムシフトの顔など、記録の経路を通らない顔は誰も人数を聞いていなかった。
+     * @param {((keys: string[]) => void) | null} fn
+     */
+    readUnreadWith(fn) {
+      readUnread = typeof fn === 'function' ? fn : null;
+    },
+    /** 金色の札(影響力のある人)だけ。 @param {unknown} person */
+    goldLabelFor(person) {
+      const mark = this.markFor(person);
+      return mark && mark.gold ? mark.label : '';
+    },
+    /** 鍵1つの人数(未読 undefined・無し null)。 @param {string} key */
+    countOf(key) {
+      ensureLoaded();
+      return readInfluenceCount(map, key, now());
+    },
+    /** 読み終えて人数が無いと分かった人の一言。 @param {unknown} person */
+    missingText(person) {
+      ensureLoaded();
+      return influenceMissingText(person, map, now());
+    },
+    /** 計器(influenceFaceAudit)に渡す控え。 */
+    cacheMap() {
+      ensureLoaded();
+      return map;
+    },
+    /** 控えか配信者の人数が変わったら呼ぶ。 @param {() => void} fn */
+    subscribe(fn) {
+      ensureLoaded();
+      if (typeof fn === 'function') listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}
+
+/** @type {ReturnType<typeof createInfluenceMarks> | null} */
+let shared = null;
+
+/** この画面の読み出し口(1つだけ)。 */
+export function influenceMarks() {
+  if (!shared) shared = createInfluenceMarks();
+  return shared;
+}

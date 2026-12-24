@@ -21,6 +21,7 @@ import { expectVenueBasics, readVenueState } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -81,10 +82,9 @@ const seq = (/** @type {number} */ viewers) => [
   ...fv(3, viewers),
 ];
 /** @param {[string, number[], number][]} msgs 型・中身・msgId */
-const frame = (msgs) => {
-  const body = msgs.flatMap(([type, payload, id]) => fb(1, [...fb(1, type), ...fb(2, payload), ...fv(3, id)]));
-  return Buffer.from([...fv(1, 1), ...fv(2, 99), ...fb(6, 'pb'), ...fb(7, 'msg'), ...fb(8, zlib.gzipSync(Buffer.from(body)))]);
-};
+const responseBody = (msgs) => Buffer.from(msgs.flatMap(([type, payload, id]) => fb(1, [...fb(1, type), ...fb(2, payload), ...fv(3, id)])));
+/** @param {[string, number[], number][]} msgs */
+const frame = (msgs) => Buffer.from([...fv(1, 1), ...fv(2, 99), ...fb(6, 'pb'), ...fb(7, 'msg'), ...fb(8, zlib.gzipSync(responseBody(msgs)))]);
 /** 部屋の番号(common 1.3)つきのコメント */
 const roomChat = (/** @type {string} */ room, /** @type {string} */ uid, /** @type {string} */ nick, /** @type {string} */ text, /** @type {number} */ ms) => [...fb(1, [...fv(3, BigInt(room)), ...fv(4, ms)]), ...fb(2, user(uid, nick, `u${uid}`)), ...fb(3, text)];
 const MOVED_FRAMES = [
@@ -116,6 +116,14 @@ const FRAMES = [
     ['WebcastChatMessage', [...common(T0 + 5100), ...fb(2, user('13', 'ファンC', 'u13')), ...fb(13, [...fv(1, 0), ...fb(2, [...fb(1, '7300000000000000001'), ...fb(2, fb(1, GIMG))])])], 5003],
   ]),
 ];
+// 開いた瞬間に出ている直近のコメント(/webcast/im/fetch/ の応答)。ソケットにも来た同じコメント(1001)は重ねない
+const HISTORY = {
+  [ROOM]: responseBody([
+    ['WebcastChatMessage', roomChat(ROOM, '14', 'まえからいた人', '開く前のコメント', T0 - 60_000), 901],
+    ['WebcastChatMessage', roomChat(ROOM, '11', 'ファンA', 'わこつ', T0 + 1000), 1001],
+  ]),
+  [MOVED_ROOM]: responseBody([['WebcastChatMessage', roomChat(MOVED_ROOM, '53', 'さきにいた人', '移る前のコメント', T0 - 30_000), 902]]),
+};
 const GIFT_LIST = {
   data: {
     gifts: [
@@ -131,6 +139,7 @@ const WANT_ROWS = [
   'text:tt:11:ファンA:わこつ:0::face',
   'text:tt:12:ファンB:こんばんは:0::face',
   'text:tt:13:ファンC:[スタンプ]:0::face',
+  'text:tt:14:まえからいた人:開く前のコメント:0::face',
 ];
 
 /** @param {boolean} socket ログイン済み(ページがコメントのソケットを開く) @param {string} room ソケットの URL の room_id @param {string} [extra] @param {string} [chatRoom] コメントの送り先の部屋 */
@@ -170,6 +179,9 @@ const pageHtml = (socket, room, extra = '', chatRoom = room) => `<!doctype html>
       x.send();
     } else fetch(url, { method: 'POST' }).then((res) => res.json()).then(show);
   });
+  // 直近のコメントは、1つ目の配信では fetch・移った先では XHR で読む(どちらの読み方でも写す)
+  ${socket && chatRoom === room ? `fetch('https://webcast.tiktok.com/webcast/im/fetch/?aid=1988&history_comment_count=6&room_id=${chatRoom}&X-Bogus=x').then((r) => r.arrayBuffer());` : ''}
+  ${socket && chatRoom !== room ? `{ const h = new XMLHttpRequest(); h.open('GET', 'https://webcast.tiktok.com/webcast/im/fetch/?aid=1988&history_comment_count=6&room_id=${chatRoom}&X-Bogus=x'); h.responseType = 'arraybuffer'; h.send(); }` : ''}
   ${socket ? `fetch('https://webcast.tiktok.com/webcast/gift/list/?aid=1988&room_id=${room}&X-Bogus=x', { credentials: 'include' })
     .then((r) => r.json())
     .then(() => {
@@ -264,6 +276,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await context.route('https://webcast.tiktok.com/**', async (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === '/webcast/gift/list/') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.tiktok.com', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(GIFT_LIST) });
+    if (u.pathname === '/webcast/im/fetch/') return route.fulfill({ status: 200, contentType: 'application/protobuffer', headers: { 'access-control-allow-origin': '*' }, body: HISTORY[String(u.searchParams.get('room_id'))] });
     if (/^\/webcast\/room\/chat(?:_v2)?\/$/.test(u.pathname)) {
       if (String(u.searchParams.get('content')).includes('おくれる返事')) await new Promise((r) => { setTimeout(r, 5000); });
       const refused = String(u.searchParams.get('content')).includes('ことわられる');
@@ -274,6 +287,13 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await context.route('https://www.tiktok.com/**', async (route) => {
     const u = new URL(route.request().url());
     const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    // コメントした人の公開プロフィール(本物と同じ webapp.user-detail の形)。人数は uniqueId の長さから作る
+    const person = /^\/@([A-Za-z0-9_.]+)$/.exec(u.pathname);
+    if (person && route.request().resourceType() !== 'document') {
+      const id = /^u(\d+)$/.exec(person[1])?.[1] || '';
+      const detail = { userInfo: { user: { id, uniqueId: person[1] }, stats: { followerCount: person[1].length * 1000 } } };
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.user-detail': detail } })}</script>` });
+    }
     if (u.pathname === '/api-live/user/room/') {
       const who = String(u.searchParams.get('uniqueId') || '');
       if (who === MOVED) await movedInfoReady;
@@ -349,9 +369,9 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await expect
     .poll(async () => {
       const d = await ttDiag();
-      return { wsState: d.wsState, giftCoin: d.giftCoin, giftList: d.giftList, boardRows: d.boardRows, comboTimeouts: d.comboTimeouts, gzipFail: d.gzipFail, stopReason: d.stopReason, chats: d.types?.WebcastChatMessage, noText: d.dropReasons?.['chat:no-text'] || 0 };
+      return { wsState: d.wsState, giftCoin: d.giftCoin, giftList: d.giftList, boardRows: d.boardRows, comboTimeouts: d.comboTimeouts, gzipFail: d.gzipFail, stopReason: d.stopReason, chats: d.types?.WebcastChatMessage, noText: d.dropReasons?.['chat:no-text'] || 0, historyLoads: d.historyLoads };
     }, { timeout: 15_000 })
-    .toEqual({ wsState: 'open', giftCoin: 513, giftList: 2, boardRows: 2, comboTimeouts: 1, gzipFail: 0, stopReason: '', chats: 4 + 8, noText: 0 });
+    .toEqual({ wsState: 'open', giftCoin: 513, giftList: 2, boardRows: 2, comboTimeouts: 1, gzipFail: 0, stopReason: '', chats: 4 + 8 + 2, noText: 0, historyLoads: 1 });
 
   // 配信中の視聴者の順位(score つき)が YouTube のトップファンと同じ置き場に入る
   const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);
@@ -433,6 +453,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  await expectInfluenceFacesShown(ext, expect, { label: 'TikTok' });
   expect(await shownText()).not.toMatch(/tt:\d|tt\.some|スパチャ|スーパーチャット|ギフトサブ/);
   await expect
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 30_000 })
@@ -469,7 +490,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await page.waitForTimeout(3000);
   releaseMovedInfo();
   const readMoved = () => readRows(sw, MOVED_KEY);
-  await expect.poll(readMoved, { timeout: 40_000 }).toEqual(['text:tt:51:うつったひと:こっちの配信:0::face', 'text:tt:99:わたし:開いてすぐ:0::face']);
+  await expect.poll(readMoved, { timeout: 40_000 }).toEqual(['text:tt:51:うつったひと:こっちの配信:0::face', 'text:tt:53:さきにいた人:移る前のコメント:0::face', 'text:tt:99:わたし:開いてすぐ:0::face']);
   await expect
     .poll(async () => { const d = await ttDiag(); return `${d.streamKey}|${d.stopReason}|${d.reusedSocketMsgs}|${d.otherRoomMsgs}`; }, { timeout: 30_000 })
     .toBe(`${MOVED_KEY}||1|1`);

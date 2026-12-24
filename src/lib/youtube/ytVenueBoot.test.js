@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { needsYtVenue, shouldPollYtVenue } from './ytVenueBoot.js';
+import { needsYtVenue } from './ytVenueBoot.js';
 
 describe('ytVenueBoot: 会場は配信の視聴ページだけに載せる', () => {
   it('YouTube は視聴ページだけ', () => {
@@ -13,7 +13,6 @@ describe('ytVenueBoot: 会場は配信の視聴ページだけに載せる', () 
     expect(needsYtVenue('https://abema.tv/video/episode/194-25_s2_p1')).toBe(true); // v0.1.2322: 見逃しにも会場のボタン
     expect(needsYtVenue('https://abema.tv/')).toBe(false);
     expect(needsYtVenue('https://abema.tv/timetable')).toBe(false);
-    expect(shouldPollYtVenue('https://abema.tv/')).toBe(true);
   });
   it('他のサービスの配信ページ', () => {
     expect(needsYtVenue('https://kick.com/testkick')).toBe(true);

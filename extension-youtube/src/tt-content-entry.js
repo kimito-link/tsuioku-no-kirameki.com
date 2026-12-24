@@ -86,6 +86,8 @@ const diag = {
   otherRoomMsgs: 0,
   /** URL の部屋は違うが、中身が今の配信だったので読んだメッセージ(使い回しのソケット) */
   reusedSocketMsgs: 0,
+  /** 開いた瞬間に出ている直近のコメント(/webcast/im/fetch/ の応答)を受け取った回数 */
+  historyLoads: 0,
   gzipFail: 0,
   /** @type {Record<string, number>} 型ごとの数(知らない型に気づくため) */
   types: {},
@@ -200,7 +202,7 @@ let giftInfo = new Map();
 const openRooms = new Set();
 /** @type {Set<string>} 一度でも開いた部屋 */
 const seenRooms = new Set();
-/** @type {{ roomId: string, buf: ArrayBuffer }[]} 配信の情報より先に来た受信(roomId はソケットの URL の部屋) */
+/** @type {{ roomId: string, buf: ArrayBuffer, history: boolean }[]} 配信の情報より先に来た受信(roomId は URL の部屋・history は直近のコメントの応答) */
 let early = [];
 /** @type {{ roomId: string, text: string, msgId: string, at: number }[]} 読み取りが始まる前に受け付けられた自分のコメント */
 let earlyOwn = [];
@@ -210,7 +212,7 @@ const EARLY_OWN_MS = 60_000;
 
 // ---- 1配信ぶんの読み取り ----
 /**
- * @typedef {{ uniqueId: string, roomId: string, key: string, startedAt: number, onFrame: (buf: ArrayBuffer, socketRoomId: string) => void, addOwn: (text: string, msgId?: string, at?: number) => boolean, stop: () => void }} Reader
+ * @typedef {{ uniqueId: string, roomId: string, key: string, startedAt: number, onFrame: (buf: ArrayBuffer, socketRoomId: string, history: boolean) => void, addOwn: (text: string, msgId?: string, at?: number) => boolean, stop: () => void }} Reader
  */
 let current = /** @type {null | Reader} */ (null);
 /** @type {null | { count: number, rounded: boolean, source: string, noun?: string, raw?: string }} */
@@ -315,22 +317,30 @@ function startReader(uniqueId, roomId, key) {
     }
   };
 
-  /** @param {ArrayBuffer} buf @param {string} socketRoomId ソケットの URL の部屋(使い回しのときは前の配信のまま) */
-  const onFrame = (buf, socketRoomId) => {
+  /** ソケットの受信 → 本体(読めなければ null) @param {Uint8Array} raw */
+  const unwrapFrame = async (raw) => {
+    diag.frames += 1;
+    const f = parseTtPushFrame(raw);
+    if (!f?.gzip) return f && f.payload;
+    try {
+      return await gunzip(f.payload);
+    } catch {
+      diag.gzipFail += 1;
+      return null;
+    }
+  };
+
+  /**
+   * @param {ArrayBuffer} buf @param {string} socketRoomId URL の部屋(使い回しのソケットでは前の配信のまま)
+   * @param {boolean} history 直近のコメントの応答か(包みが無く、本体がそのまま入っている)
+   */
+  const onFrame = (buf, socketRoomId, history) => {
     chain = chain.then(async () => {
       if (stopped) return;
-      diag.frames += 1;
-      const f = parseTtPushFrame(new Uint8Array(buf));
-      if (!f) return;
-      let body = f.payload;
-      if (f.gzip) {
-        try {
-          body = await gunzip(f.payload);
-        } catch {
-          diag.gzipFail += 1;
-          return;
-        }
-      }
+      if (history) diag.historyLoads += 1;
+      const raw = new Uint8Array(buf);
+      const body = history ? raw : await unwrapFrame(raw);
+      if (!body) return;
       let keptForNext = false;
       for (const m of parseTtResponse(body)) {
         // どの部屋のメッセージかは中身(common の部屋の番号)で見分ける。中身に無いときだけ URL の部屋で
@@ -340,14 +350,15 @@ function startReader(uniqueId, roomId, key) {
           // 別の配信へ移った直後(配信の情報を読む前)の分かもしれないので、次の読み取りのためにためる
           if (msgRoom && !keptForNext) {
             keptForNext = true;
-            early.push({ roomId: socketRoomId, buf });
+            early.push({ roomId: socketRoomId, buf, history });
             if (early.length > 400) early.shift();
           }
           continue;
         }
         if (msgRoom && socketRoomId !== roomId) diag.reusedSocketMsgs += 1;
         // この配信のメッセージが届いた=ソケットはこの配信を運んでいる(ログインの知らせを出さない)
-        seenRooms.add(roomId);
+        //   直近のコメントの応答だけでは、新しいコメントが届くかは分からない
+        if (!history) seenRooms.add(roomId);
         try {
           onMessage(m);
         } catch {
@@ -502,15 +513,16 @@ window.addEventListener('message', (ev) => {
       diag.ownAccepted += 1;
       current.addOwn(own.text, own.msgId);
     } else if (roomId) earlyOwn = [...earlyOwn.slice(-19), own];
-  } else if (d.t === 'frame' && d.buf instanceof ArrayBuffer) {
+  } else if ((d.t === 'frame' || d.t === 'history') && d.buf instanceof ArrayBuffer) {
     // ★ページはソケットを配信をまたいで使い回す(URL の room_id は最初の配信のまま・2026-11-12 PC)。
     //   URL の部屋では振り分けず、今の配信の読み取りに渡して中身の部屋の番号で見分ける
+    const history = d.t === 'history';
     if (current) {
-      if (current.roomId !== roomId) diag.otherRoomFrames += 1;
-      current.onFrame(d.buf, roomId);
+      if (!history && current.roomId !== roomId) diag.otherRoomFrames += 1;
+      current.onFrame(d.buf, roomId, history);
     } else {
       // 配信の情報より先に来た分は、読み取りが始まるまでためる
-      early.push({ roomId, buf: d.buf });
+      early.push({ roomId, buf: d.buf, history });
       if (early.length > 400) early.shift();
     }
   }
@@ -583,7 +595,7 @@ async function check() {
       // 先に来ていた受信を渡す(どの部屋かは中身で見分ける)
       const list = early;
       early = [];
-      for (const e of list) current.onFrame(e.buf, e.roomId);
+      for (const e of list) current.onFrame(e.buf, e.roomId, e.history);
       const owns = earlyOwn;
       earlyOwn = [];
       for (const o of owns) {

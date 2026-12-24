@@ -13,6 +13,7 @@ import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
 import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../lib/supportGrowthTileSrc.js';
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
+import { supportRowText } from '../lib/supportAmount.js';
 import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
@@ -28,10 +29,11 @@ const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 const TITLE_SUFFIX = '― 追憶のきらめき';
 
 const IMG_BASE = '/extension/images/yukkuri-charactore-english/';
+/** @type {{ kind: import('../lib/supportAmount.js').SupportKind, title: string, face: string }[]} */
 const COLS = [
-  { kind: 'gift', title: 'ギフト', unit: 'pt', face: IMG_BASE + 'konta/kitsune-yukkuri-smile-mouth-open.thumb128.png' },
-  { kind: 'ad', title: '広告', unit: 'pt', face: IMG_BASE + 'tanunee/tanuki-yukkuri-normal-mouth-open.thumb128.png' },
-  { kind: 'comment', title: 'コメント', unit: '件', face: IMG_BASE + 'link/link-yukkuri-smile-mouth-open.thumb128.png' }
+  { kind: 'gift', title: 'ギフト貢献度', face: IMG_BASE + 'konta/kitsune-yukkuri-smile-mouth-open.thumb128.png' },
+  { kind: 'ad', title: '広告', face: IMG_BASE + 'tanunee/tanuki-yukkuri-normal-mouth-open.thumb128.png' },
+  { kind: 'comment', title: 'コメント', face: IMG_BASE + 'link/link-yukkuri-smile-mouth-open.thumb128.png' }
 ];
 const EMPTY_FACE = IMG_BASE + 'tanunee/tanuki-yukkuri-half-eyes-mouth-closed.thumb128.png';
 /** @type {Record<string, string>} */
@@ -59,14 +61,14 @@ function periodNote(period, board) {
   return totalPeriodNote(period, board && board.key, data.since);
 }
 
-/** @param {{ rank: number, uid: string, name: string, value: number }} r @param {string} unit */
-function rowHtml(r, unit) {
+/** @param {{ rank: number, uid: string, name: string, value: number }} r @param {import('../lib/supportAmount.js').SupportKind} kind */
+function rowHtml(r, kind) {
   const ava = deriveAvatarUrlFromUid(r.uid);
   const img = ava
     ? `<img class="ava" src="${esc(ava)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : `<img class="ava" src="${NICO_BLANK_ICON}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
   const inner = `<span class="no${r.rank <= 3 ? ' top' : ''}">${r.rank}</span>${img}`
-    + `<span class="nm">${esc(r.name || r.uid)}</span><span class="pt">${num(r.value)}${unit}</span>`;
+    + `<span class="nm">${esc(r.name || r.uid)}</span><span class="pt">${supportRowText(kind, r.value)}</span>`;
   const url = nicoUserPageUrl(r.uid);
   return `<li>${url ? `<a class="rank-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner}</li>`;
 }
@@ -78,7 +80,7 @@ function render(period) {
     const head = `<h3><img src="${esc(c.face)}" alt="" loading="lazy" decoding="async">${c.title}`
       + `<span class="sum">${num(board.people)}人</span></h3>`;
     const body = board.rows.length
-      ? `<ol class="rank">${board.rows.map((/** @type {any} */ r) => rowHtml(r, c.unit)).join('')}</ol>`
+      ? `<ol class="rank">${board.rows.map((/** @type {any} */ r) => rowHtml(r, c.kind)).join('')}</ol>`
       : `<p class="empty"><img src="${esc(EMPTY_FACE)}" alt="" loading="lazy" decoding="async">まだいません</p>`;
     return `<div class="col">${head}${body}</div>`;
   }).join('');

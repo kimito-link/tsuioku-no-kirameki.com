@@ -6,6 +6,8 @@ import { buildVenueOfficialBoardView } from '../lib/venueOfficialBoardView.js';
 import { showFaceOnError } from '../lib/faceOnError.js';
 import { KOKEN_CONTRIB_STORAGE_PREFIX, kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import { setHiddenIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
+import { createInfluenceBadge } from '../lib/influenceBadge.js';
+import { noteInfluenceFace } from '../lib/personTileDom.js';
 
 export const VENUE_OFFICIAL_BOARD_READ_MS = 15000;
 
@@ -90,6 +92,7 @@ export function createVenueOfficialBoard(deps) {
     view.rows.forEach((r, i) => {
       const row = doc.createElement('div');
       row.className = 'nlsb-topbar-official-row';
+      noteInfluenceFace(row, r.userId ? { userId: r.userId, handle: r.userId } : null);
       const rank = doc.createElement('span');
       rank.className = 'nlsb-topbar-official-rank';
       rank.textContent = `${r.rank}.`;
@@ -109,12 +112,8 @@ export function createVenueOfficialBoard(deps) {
       name.className = 'nlsb-topbar-official-name';
       name.textContent = r.name;
       row.appendChild(name);
-      if (marks[i]) {
-        const tag = doc.createElement('span');
-        tag.className = marks[i].gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
-        tag.textContent = marks[i].label;
-        row.appendChild(tag);
-      }
+      const tag = createInfluenceBadge(doc, marks[i], 'name');
+      if (tag) row.appendChild(tag);
       if (r.value) {
         const v = doc.createElement('span');
         v.className = 'nlsb-topbar-official-value';
