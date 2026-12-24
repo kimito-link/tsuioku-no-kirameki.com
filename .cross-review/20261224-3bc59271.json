@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "3bc5927124e5403354e4baa6dcd508196b7b6251",
+  "base": "fd7436ef39540c723af5b0cd9477931ff7991665",
+  "at": "2026-12-24T10:42:44+00:00",
+  "fixedBy": "claude",
+  "what": "会場の応援者トップを、あとから届いた本人のアイコンでも描き直す(正本 topSupporterFaces.js)。初回の吹き出しの位置を会場モードのボタンに合わせる。名前の「@@」と、りんくの段の案内の言葉を直す",
+  "why": "Kick の実ページで、席には本人のアイコンが出ているのに応援者トップだけ頭文字の丸のままだった。吹き出しは会場モードのボタンを隠していた",
+  "focus": "帯の描き直しが増えて明滅しないか・番号から組み立てた仮の URL を本人のアイコンと取り違えないか・配信が変わったときに忘れるか・ニコ生の会場の動きが変わらないか",
+  "files": [
+    ".pending-changelog/venue-top-late-icon.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueFirstHint.js",
+    "src/lib/topSupporterFaces.js",
+    "src/lib/topSupporterFaces.test.js",
+    "src/lib/youtube/ytNicoShimHandleFirst.test.js",
+    "src/lib/youtube/ytWording.js",
+    "src/lib/youtube/ytWording.test.js",
+    "tests/e2e/kick-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}
