@@ -861,11 +861,18 @@
 > 🦊こん太: 順番待ちや年齢のチェックもするのだ。
 > 🦝たぬ姉: 読みすぎないよう上限も決めてるのだ。
 
+- **読み上げのミュートとマイクの音声入力** — ミュートは会場・横の欄・コメント一覧の同じボタンで、全画面の読み上げと効果音をすぐ止める。発言欄のマイク(りんくの顔)は話した言葉を欄に入れるだけで送信しない。横の欄からは押したときだけ配信タブに dist/voice-input.js を入れる
+  - `src/extension/soundHush.js`
+  - `src/extension/muteButton.js`
+  - `src/extension/voiceInputButton.js`
+  - `src/extension/voiceInputSession.js`
+  - `src/extension/voiceInputRemote.js`
+  - `src/extension/voice-input-entry.js`
 - **読み上げ(再生/キュー/年齢ゲート)** — コメント読み上げの再生・キュー上限・年齢ゲート・ロード状態
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 90</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 91</summary>
 
 - `app/live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
 - `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
@@ -910,6 +917,7 @@
 - `src/lib/venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
 - `src/lib/venuePickupSpeaker.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/visitNoticeVoice.js` — 来場のお知らせ(「「○○」が好きな1人が来場しました」)を声にしない決まり。
 - `src/lib/voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
 - `src/lib/voiceAssignmentPrefetch.js` — 未再生の作り置きだけ捨てる。再生中の音声はこの表から既に外れている。
 - `src/lib/voiceBubbleRealtimeParity.js` — 「読み上げ」と「吹き出し(画面表示)」が
@@ -1499,7 +1507,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 551</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 554</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1659,6 +1667,7 @@
 - `src/extension/influence-cache-sw-entry.js` — 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする(lib/influenceCacheOwner.js)。
 - `src/extension/influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
 - `src/extension/influenceFaceAuditHook.js` — 画面の顔のうち「人数の控えがあるのに札が出ていない顔」「人数を取りに行けていない顔」を、場所ごとに数える計器の入口。
+- `src/extension/installStyleOnce.js` — 部品の見た目を、その画面に1回だけ足す。
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
 - `src/extension/onPageMove.js` — ページを読み直さずに URL が変わったら、すぐ知らせる(L1・視聴ページの入口が共通で使う)。
@@ -1666,6 +1675,7 @@
 - `src/extension/popup/eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
 - `src/extension/popup/init/frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
 - `src/extension/popup/wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
+- `src/extension/popup/wireMicQuickButton.js` — POP の右下、鉛筆の隣に置く「話して入力」(りんくの顔とマイク)。
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
 - `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
 - `src/extension/popup/wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
@@ -1836,6 +1846,7 @@
 - `src/lib/oggOpusMux.js` — v0.1.1740: Opus の音のかたまり(パケット)を Ogg に包む(純関数)。
 - `src/lib/openingFiveMinuteCorrelation.js` — L13: 冒頭 5 分の予兆 → ピーク CPM 相関（散布図用）。
 - `src/lib/opSoundDirector.js` — 操作音(パチンコの「玉の打ち出し」比喩・council/operation-sound-SYNTHESIS.md Phase D1)の
+- `src/lib/orphanErrorQuiet.js` — 拡張の版が替わったあと、開いたままのページに残った古い読み取りが投げる「Extension context invalidated」だけを、
 - `src/lib/orphanTabAutoReload.js` — 拡張が入れ替わった後、開いたままの放送ページが古い版のまま止まるのを、ページ自身が見つけて読み込み直す。
 - `src/lib/ouenBannerDom.js` — 応援動画バナーを DOM に反映する。
 - `src/lib/ownerMessage.js` — 「書き手は裏方1人」の控えへ、画面から頼みを送る共通の送り方。
@@ -2076,7 +2087,8 @@
 - `v0.1.2592` 2026-12-24 — 匿名の人を賞と常連の割合で過去と照らさない
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
-### 🏟 会場・席 (12版)
+### 🏟 会場・席 (13版)
+- `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
@@ -2096,6 +2108,7 @@
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
 ### 🎁 ギフト (9版)
+- `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2607` 2026-12-24 — 横の欄が狭くても配信者の名前が出ます
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
@@ -2104,9 +2117,9 @@
 - `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
 - `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
 - `v0.1.2594` 2026-12-24 — コメビュの時刻が10分ずれて並ぶのを直しました
-- `v0.1.2589` 2026-12-24 — ギフト履歴の種類別の合計を個数で数えます
 
-### 🔊 読み上げ (2版)
+### 🔊 読み上げ (3版)
+- `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
 
