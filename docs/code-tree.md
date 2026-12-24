@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 21 / 1817 件
+## ⚠️ 役割コメントが無いソース 21 / 1820 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (126)
+- 📁 **.cross-review/** (130)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -105,6 +105,7 @@
   - `20261223-f2ac4bc3.json`
   - `20261223-fb121de0.json`
   - `20261223-ff934a8e.json`
+  - `20261224-027b1dfc.json`
   - `20261224-04587a3a.json`
   - `20261224-091f3014.json`
   - `20261224-0e6ffa5d.json`
@@ -130,6 +131,7 @@
   - `20261224-56c8db52.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
+  - `20261224-5d1073f0.json`
   - `20261224-61848ee5.json`
   - `20261224-6283b138.json`
   - `20261224-642a3410.json`
@@ -188,6 +190,8 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
+  - `20261225-a10a4a8b.json`
+  - `20261225-cb7de674.json`
   - `20261225-d84bbefb.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -959,7 +963,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (169)
+- 📁 **extension-youtube/** (170)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1083,7 +1087,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (40)
+  - 📁 **src/** (41)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1091,6 +1095,7 @@
     - `comeview-nico-entry.js` — ニコ生版のコメビュ(本物 comeview-entry.js)を YouTube の記録で動かす入口。
     - `content-chat-entry.js` — YouTube Live チャット欄 DOM の監視・コメント取得 Content Script
     - `content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
+    - `ig-main-entry.js` — Instagram のページ自身の世界(MAIN)で動く小さな写し役。
     - `kick-content-entry.js` — Kick の視聴ページ(kick.com/<チャンネル>)で、チャットを読んで記録に渡す入口。
     - `marketing-export-nico-entry.js` — ニコ生版のマーケ画面(本物 marketing-export-entry.js)を YouTube の記録で動かす入口。
     - `mx-content-entry.js` — ミクチャの配信ページ(mixch.tv/u/<番号>/live)で、コメントとギフトを読んで記録に渡す入口。
@@ -1485,7 +1490,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3831)
+- 📁 **src/** (3836)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1522,7 +1527,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (300)
+  - 📁 **extension/** (302)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1612,6 +1617,8 @@
     - `giftHistoryLaneStateWiring.test.js`
     - `heavyReuseNotDoubleGated.wiring.test.js`
     - `hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+    - `igPostFeed.js` — Instagram の投稿・リールのコメント。ページが自分で受け取った分(ig-main-entry.js の写し)をためる。
+    - `igPostFeed.test.js`
     - `influence-cache-sw-entry.js` — 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする(lib/influenceCacheOwner.js)。
     - `influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
     - `influenceCacheClient.test.js`
@@ -2008,7 +2015,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3323)
+  - 📁 **lib/** (3326)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2037,6 +2044,10 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
+    - 📁 **instagram/** (3)
+      - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `igParse.test.js`
+      - `igPostCard.test.js`
     - 📁 **kick/** (10)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
@@ -5407,7 +5418,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (218)
+- 📁 **tests/** (219)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5421,7 +5432,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (198)
+  - 📁 **e2e/** (199)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5487,6 +5498,7 @@
     - `inline-panel-align.spec.js`
     - `inline-panel-realtime-refresh.spec.js`
     - `inline-panel-visibility-recover.spec.js`
+    - `instagram-post.spec.js`
     - `kick-recording.spec.js`
     - `known-flakes.json`
     - `lane-wait-honest.spec.js`
