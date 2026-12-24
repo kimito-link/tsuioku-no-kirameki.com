@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "daf3c54bbfea063daa48c94c257936d1cc10ac8c",
+  "base": "aaa3740bc7062c7939656b0dc8168e177588bbfe",
+  "at": "2026-12-24T08:34:43+00:00",
+  "fixedBy": "claude",
+  "what": "遅い PC で、横の欄の読んでいる位置が勝手に動くのを直す(中身が伸びても底から離れない・途中へ動かしたら底へ戻さない)。",
+  "why": "CI の試験 popup-scroll-preserve が落ち、CPU を6倍遅くすると16回中10回落ちたため。中身が伸びただけではスクロールの知らせが来ず、動かした知らせの前に更新が終わると取り違えていた。",
+  "focus": "利用者が動かしている最中に位置を奪わないか。中身が縮んで伸びたときに、底にいたのに外れないか。ResizeObserver が回り続けたり重くなったりしないか。ブラウザ・Playwright・拡張の起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    ".pending-changelog/scroll-stay-slow-pc.md",
+    "src/extension/popup/nlMainScrollGuard.js",
+    "tests/e2e/popup-scroll-preserve.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 853,
+      "log": "20261224-172026-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/popup/nlMainScrollGuard.js",
+          "line": 104,
+          "reason": "底から24px以内のscrollで86行目がgestureUntilMsを0にし、37行目はNL_MAIN_BOTTOM_STICK_PX以内の上移動を操作としない。伸びると103行目を通り、底からの距離が1を超えるとsetProgrammaticTopが最下端へ書き、64行目から80msはそのscrollをプログラム操作として捨てる。90行目は距離がNL_MAIN_BOTTOM_STICK_PXを超えるまで書かない。",
+          "handled": "直した: 底の近くでも上へ動いているあいだは操作の途中と見て、操作の印を消さない。印があるあいだは、中身が伸びても底へ戻さない"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/popup/nlMainScrollGuard.js",
+          "line": 102,
+          "reason": "縮んだときlastSeenScrollHeightだけを先に新しい高さへ更新するので、続くscrollの60行目のlayoutShiftはfalseになる。縮んだ高さがclientHeight+8以下だとisNlMainNearBottomがfalse（src/lib/nlMainScrollReveal.js:36）で、nextPinnedToBottomが貼り付きを外す。その後伸びても103行目はpinnedToBottomがfalseのため底へ戻さない。",
+          "handled": "直した: 動かせる幅が無いあいだは、底にいたかを決め直さない。中身が短くなってまた伸びる試験を足し、直す前のコードで落ちることを確かめた"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup/nlMainScrollGuard.js",
+          "line": 106,
+          "reason": "監視対象はattach時の子だけで、42行目のwired以降は増えない。popup-entry.js:19450のattachのあと13110行目で.nl-main直下へ移した応援タイムラインだけが後から伸びても、監視中の子の大きさが変わらなければコールバックは呼ばれない。",
+          "handled": "直した: 直下に部品が増えたら、その部品も見る。あとから足した部品が伸びる試験を足した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

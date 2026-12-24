@@ -279,6 +279,27 @@ test.describe('POP スクロール位置の保護', () => {
     await page.waitForFunction(() => !document.querySelector('.nl-main')?.hidden && document.getElementById('nlPopupPrimary')?.offsetHeight > 0);
     await expect.poll(async () => (await growAndMove({ grow: 1000, moveTo: 'bottom' })).fromBottom).toBeLessThanOrEqual(1);
     expect((await growAndMove({ grow: 400 })).fromBottom).toBeLessThanOrEqual(24);
+    expect(
+      await page.evaluate(async () => {
+        const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
+        const main = document.querySelector('.nl-main');
+        const fromBottom = () => main.scrollHeight - main.clientHeight - main.scrollTop;
+        const primary = document.getElementById('nlPopupPrimary');
+        // 列を描き直す間だけ中身が画面より短くなり、また伸びる
+        primary.style.display = 'none';
+        await frames();
+        primary.style.display = '';
+        await frames();
+        const afterRepaint = fromBottom();
+        // あとから直下へ足した部品が伸びる
+        const late = document.createElement('div');
+        main.append(late);
+        await frames();
+        late.style.height = '300px';
+        await frames();
+        return Math.max(afterRepaint, fromBottom());
+      })
+    ).toBeLessThanOrEqual(24);
     expect((await growAndMove({ grow: 400, moveTo: 'middle' })).fromBottom).toBeGreaterThan(300);
     await page.close();
   });

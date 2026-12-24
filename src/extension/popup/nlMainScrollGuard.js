@@ -59,6 +59,7 @@ export function createNlMainScrollGuard() {
         const seenScrollHeight = state.lastSeenScrollHeight;
         const layoutShift = main.scrollHeight !== seenScrollHeight;
         const movedUp = readerMovedUp(main);
+        const goingUp = main.scrollTop < state.lastSeenTop;
         state.lastSeenScrollHeight = main.scrollHeight;
         state.lastSeenTop = main.scrollTop;
         if (
@@ -70,6 +71,8 @@ export function createNlMainScrollGuard() {
           return;
         }
         state.programmaticTop = null;
+        // 列を描き直す間、中身が画面より短くなることがある。動かせる幅が無い間は、底にいたかを決め直さない
+        if (main.scrollHeight - main.clientHeight <= 8) return;
         // 底へ動かした瞬間に列が伸びると、今の高さでは底に見えない。読み手が見ていた高さでも比べる
         const nearBottom = isNlMainNearBottom({
           scrollTop: main.scrollTop,
@@ -83,7 +86,8 @@ export function createNlMainScrollGuard() {
           userGesture,
           layoutShift
         });
-        if (nearBottom) state.gestureUntilMs = 0;
+        // 上へ動かし始めたところなら、まだ操作の途中。中身の伸びで底へ引き戻さない
+        if (nearBottom && !goingUp) state.gestureUntilMs = 0;
         if (main.scrollTop > 0) state.userMoved = true;
         // アイコン列の伸びはブラウザの位置合わせが拾わないことがある。
         // 底を見ていたなら、その伸びで空いた分だけ底へ戻す。
@@ -103,7 +107,12 @@ export function createNlMainScrollGuard() {
       if (!state.pinnedToBottom || Date.now() <= state.gestureUntilMs) return;
       if (distanceFromBottom(main) > 1) setProgrammaticTop(main, main.scrollHeight - main.clientHeight);
     });
-    for (const child of main.children) sizeWatcher.observe(child);
+    const watchChildren = () => {
+      for (const child of main.children) sizeWatcher.observe(child);
+    };
+    watchChildren();
+    // 応援タイムラインのように、あとから直下へ移ってくる部品もある
+    new MutationObserver(watchChildren).observe(main, { childList: true });
   };
 
   /** @param {HTMLElement|null} main @param {{ inlineMode: boolean, wasInitialRefresh: boolean }} opts */
