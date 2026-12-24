@@ -1,0 +1,28 @@
+{
+  "reviewedSha": "35b2eb88f340ed2675f9deedf5e23a20610ca8e6",
+  "base": "bd60e82d9478b9d78f2b6109f7857e15aab5c5d3",
+  "at": "2026-12-24T06:42:31+00:00",
+  "fixedBy": "claude",
+  "what": "狭い横の欄で配信者の名前が登録者数に押されて消えるのを直す。YouTube の「ギフトの履歴」に残る pt を円にする。",
+  "why": "会社PC の実ページで、320px のとき名前の幅が 0 になり、ギフトの履歴の4件が pt のままだったため。",
+  "focus": "広い幅や YouTube 以外のサービスの配信者カードが崩れないか。ギフトの履歴の中の、コメント本文や商品名まで書き換えないか。ツイキャスなど円でないサービスの単位が正しいか。",
+  "files": [
+    ".pending-changelog/panel-caster-name-narrow.md",
+    ".pending-changelog/yt-gift-history-yen.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/popup.html",
+    "tests/e2e/caster-follower-count.spec.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 591,
+      "log": "20261224-153233-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

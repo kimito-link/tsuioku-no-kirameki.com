@@ -5,15 +5,13 @@
  */
 import { LANE_HEAT_WINDOW_MS, laneHeatFromRows } from './laneHeatTracker.js';
 import { attachLaneTilePulse, heatPulseByUid } from './laneTileStats.js';
-import { LANE_MIRROR_WRITE_FLOOR_MS } from './laneMirrorWriteGate.js';
+import { isLaneMirrorStopped } from './laneMirrorWriteGate.js';
 import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
 import { VENUE_LANE_MIRROR_HARD_WINDOW_MS } from './venueLaneParity.js';
 import { venueSpeechKey } from './venueSpeech.js';
 
 /** 札の窓より長く持つ(窓の外かどうかは laneHeatFromRows が決める)。 */
 const KEEP_MS = LANE_HEAT_WINDOW_MS * 2;
-/** 動いている横の欄は、中身が同じでも60秒に1回は鏡を書く。それより古い鏡は止まっている。 */
-const MIRROR_STOPPED_MS = LANE_MIRROR_WRITE_FLOOR_MS + 10_000;
 
 export function createVenueRecentRows() {
   /** @type {Map<string, { row: any, seenAt: number }>} */
@@ -69,7 +67,7 @@ export function createVenueRecentRows() {
      * @param {number} [storedThroughNo] その集計に入っている一番後ろの公式番号(分からなければ 0 = 後の行を足さない)
      */
     attachOverMirror(buckets, nowMs, vposBaseMs, mirror, storedCandidates, storedThroughNo = 0) {
-      const stopped = nowMs - (Number(mirror.capturedAt) || 0) > MIRROR_STOPPED_MS;
+      const stopped = isLaneMirrorStopped(mirror, nowMs);
       /** @type {Map<string, number>} */
       const added = new Map();
       const through = mirror.countedThrough;

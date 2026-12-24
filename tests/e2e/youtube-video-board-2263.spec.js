@@ -6,6 +6,7 @@ import { test as base, chromium, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { YT_INITIAL_DATA_WITH_COMMENTS, YT_NEXT_FIRST } from '../../src/lib/youtube/fixtures/ytNextComments2026-11-30.js';
 import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +22,13 @@ const player = (id, live) => ({
   videoDetails: { videoId: id, isLive: live, isLiveContent: live, viewCount: '6781234', lengthSeconds: '754' },
   microformat: { playerMicroformatRenderer: { likeCount: '12345', publishDate: '2026-11-13T05:00:00-08:00' } },
 });
-const initial = (id) => ({ currentVideoEndpoint: { watchEndpoint: { videoId: id } } });
+const FACE = 'https://yt3.ggpht.com/video-owner=s176-c-k';
+const initial = (id) => ({
+  currentVideoEndpoint: { watchEndpoint: { videoId: id } },
+  contents: { twoColumnWatchNextResults: { results: { results: { contents: [
+    { videoSecondaryInfoRenderer: { owner: { videoOwnerRenderer: { thumbnail: { thumbnails: [{ url: FACE }] } } } } },
+  ] } } } },
+});
 
 function pageHtml(id) {
   // 最初に開いたページはライブ(前のページの印が残る形)。2 本目へはページを読み直さずに移る。
@@ -92,11 +99,43 @@ test.describe('YouTube の通常動画(v0.1.2263)', () => {
     expect(wrap.card.videoRows.length).toBeGreaterThan(0);
     // 動画そのもののいいね・投稿日・長さは player の値だけ
     expect(wrap.card.facts).toMatchObject({ likes: 12345, publishedText: '2026/11/13', lengthText: '12:34' });
+    // ページに投稿者の画像が無くても(幅が狭いとき)、投稿者の顔がカードに載る
+    expect(JSON.stringify(wrap.card)).toContain(FACE);
     const ext = await context.newPage();
     await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/status.html`).catch(() => {});
     const res = await ext.evaluate((vid) => chrome.runtime.sendMessage({ type: 'YT_GET_STREAM_COMMENTS', videoId: vid }), VID);
     expect(res.ok).toBe(true);
     expect(res.items.some((r) => /200万再生ありがとう/.test(r.text))).toBe(true);
+  });
+
+  test('コメント欄まで送らず、会場も開かなくても、横の欄を開くだけでコメントを読み始める', async ({ context }) => {
+    const id = 'neverscroll';
+    const data = structuredClone(YT_INITIAL_DATA_WITH_COMMENTS);
+    data.currentVideoEndpoint = { watchEndpoint: { videoId: id } };
+    let asked = 0;
+    await context.route('https://www.youtube.com/watch?v=neverscroll', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html><head><meta charset="utf-8"><title>テスト - YouTube</title></head><body><h1>テスト</h1>
+<ytd-watch-flexy video-id="${id}"></ytd-watch-flexy>
+<div id="owner"><ytd-video-owner-renderer><ytd-channel-name id="channel-name"><a href="/@caster">投稿者</a></ytd-channel-name></ytd-video-owner-renderer></div>
+<script>window.ytcfg = { get: () => ({ client: { clientName: 'WEB', clientVersion: '2.0' } }) };
+var ytInitialData = ${JSON.stringify(data)}; var ytInitialPlayerResponse = ${JSON.stringify(player(id, false))};</script>
+<div id="comments"></div></body></html>`,
+    }));
+    await context.route('https://www.youtube.com/youtubei/v1/next**', async (route) => {
+      asked += 1;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(YT_NEXT_FIRST) });
+    });
+    const sw = await extWorker(context);
+    await sw.evaluate(() => chrome.storage.local.set({ nls_recording_consent_v1: 'agreed' }));
+    const panel = await context.newPage();
+    await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    const page = await context.newPage();
+    await page.goto(`https://www.youtube.com/watch?v=${id}`);
+    await expect.poll(async () => (await readCard(sw))?.videoId || '', { timeout: 30_000 }).toBe(id);
+    await expect.poll(() => asked, { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect.poll(() => panel.evaluate(() => Number(document.querySelector('.nl-live-stat-card--comments .nl-live-stat-value')?.textContent)), { timeout: 20_000 }).toBeGreaterThan(0);
   });
 
   test('ライブから読み直さずに動画へ移っても、ライブ扱いにせず動画のカードになる', async ({ context }) => {

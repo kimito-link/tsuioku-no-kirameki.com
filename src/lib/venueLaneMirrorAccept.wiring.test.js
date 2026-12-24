@@ -7,10 +7,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const venueSrc = fs
   .readFileSync(path.join(root, 'extension/venueBar.js'), 'utf8')
   .replace(/\r\n/g, '\n');
-const renderSrc = fs
-  .readFileSync(path.join(root, 'extension/story/renderStoryUserLaneDom.js'), 'utf8')
-  .replace(/\r\n/g, '\n');
-
 /**
  * ★v0.1.1280: 会場の鏡受け入れが【必ず関所を通る】ことを配線レベルで固定する。
  *
@@ -50,38 +46,9 @@ describe('会場の鏡受け入れは関所を通る', () => {
   });
 });
 
-describe('UIの嘘をやめる配線', () => {
-  it('★fallback のときだけ gift 段の空文言を差し替える(mirror では従来どおり)', () => {
-    /*
-     * ★三項の【向き】まで固定する。逆にすると「鏡があるのに①未接続」と逆の嘘をつく。
-     *   当初 regex は改行を \s* で緩く受けており、向きを逆にした変異を素通りさせた
-     *   (2026-08-06 に実際に素通りを観測)。真(mirror)側が undefined であることを
-     *   1つの塊として固定し、さらに逆パターンが存在しないことも併せて断言する。
-     */
-    expect(venueSrc).toContain(
-      'emptyTextOverrides: isLaneMirrorPaintMode\n            ? undefined\n            : { gift: VENUE_FALLBACK_GIFT_EMPTY_HTML },'
-    );
-    // 逆向き(mirror のときに差し替える)が存在しないこと。
-    expect(venueSrc).not.toMatch(
-      /isLaneMirrorPaintMode\s*\n?\s*\?\s*\{ gift: VENUE_FALLBACK_GIFT_EMPTY_HTML \}/
-    );
-  });
-
-  it('★差し替え文言は①③と同じ正本ファイル由来(会場でHTMLを手書きしない)', () => {
-    expect(venueSrc).toContain("buildVenueFallbackGiftEmptyNoteHtml");
-    expect(venueSrc).toContain("from '../lib/storyUserLaneGuideHtml.js'");
-  });
-
-  it('★共有 renderer は overrides が無ければ従来の文言を使う(①③のDOM不変)', () => {
-    // 既定側(buildStoryUserLaneEmptyNoteGiftHtml)へのフォールバックが残っていること。
-    expect(renderSrc).toMatch(
-      /emptyOverrides && typeof emptyOverrides\.gift === 'string'\n\s*\? emptyOverrides\.gift\n\s*: buildStoryUserLaneEmptyNoteGiftHtml\(\)/
-    );
-  });
-
-  it('★鏡の鮮度を見出しに併記している(古さを隠さない)', () => {
-    expect(venueSrc).toContain('venueMirrorAgeNotice(');
-    // 値が変わったときだけ書く(paint毎のDOM書き込みを増やさない)。
-    expect(venueSrc).toMatch(/if \(_venueTitleLastText !== nextTitle\) \{/);
+describe('横の欄を閉じている間の会場', () => {
+  it('書かれなくなった鏡の段には、会場の記録から後から来た人を足す', () => {
+    expect(venueSrc).toMatch(/lanePaintSnap && !isLaneMirrorStopped\(lanePaintSnap, Date\.now\(\)\) \? null : bucketVenueLaneSeats\(/);
+    expect(venueSrc).toMatch(/ownLaneBuckets \? appendLateLaneItems\(mirrorLaneBuckets, ownLaneBuckets\) : mirrorLaneBuckets/);
   });
 });

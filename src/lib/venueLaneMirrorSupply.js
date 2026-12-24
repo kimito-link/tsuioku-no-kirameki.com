@@ -254,31 +254,24 @@ export function venueSeatIndexByUid(visibleSeats) {
 }
 
 /**
- * ★v0.1.1280: 会場に「①の鏡がどれくらい古いか」を出すための文言(純関数)。
+ * 横の欄を閉じたあとに来た人を、鏡の段の末尾へ足す。
+ *   鏡は横の欄を閉じると止まるので、足さないと、それ以後に来た人が最大15分(HARD 窓)どの段にも出ない。
+ *   鏡にいる人の段と順番は動かさない。発言者の3段は、鏡のどれかの段にいれば足さない(同じ人が2つの段に出ない)。
  *
- * ■ なぜ要るか(2026-08-06 の実測)
- *   会場と①の中身がずれる最大の原因は【鏡の陳腐化】だった。鏡は①が描画したときにしか
- *   更新されない(publishLaneMirror の呼び出しは renderStoryUserLane 内の1箇所のみ)。
- *   Side Panel 移行(v0.1.1275)で「①を閉じたまま会場を見る」が普通になり、実測で 656秒
- *   古い鏡をそのまま描いていた。SOFT(180s)〜HARD(900s)は「ちらつき防止のため意図的に
- *   古い鏡を使い続ける」帯域なので、**降格させずに事実だけ伝える**のが正しい扱い。
- *
- * ■ 何を返すか(表示しないときは空文字)
- *   fresh    : ''                      … 何も出さない(通常)
- *   stale    : '①の鏡 N分前（…）'       … 使い続けているが古い
- *   fallback : '①パネル未接続'          … 鏡を使っていない(席から組んでいる)
- *
- * @param {'mirror'|'fallback'|string} mode 会場が実際に使った供給経路
- * @param {number} mirrorAgeSec 鏡の年齢(秒)。負値/非有限は不明扱い
- * @param {number} [softWindowSec=180] SOFT 窓(秒)。既定は VENUE_LANE_MIRROR_SOFT_WINDOW_MS と同値
- * @returns {string}
+ * @typedef {{ link: any[], gift: any[], ad: any[], konta: any[], tanu: any[] }} LaneBuckets
+ * @param {LaneBuckets} mirror composeVenueLaneBuckets の buckets
+ * @param {LaneBuckets} own 会場が自分の記録から組んだ段(composeVenueFallbackLaneBuckets)
+ * @returns {LaneBuckets}
  */
-export function venueMirrorAgeNotice(mode, mirrorAgeSec, softWindowSec = 180) {
-  if (String(mode) === 'fallback') return '①パネル未接続';
-  const sec = Number(mirrorAgeSec);
-  if (!Number.isFinite(sec) || sec < 0) return '';
-  const soft = Number.isFinite(Number(softWindowSec)) ? Number(softWindowSec) : 180;
-  if (sec <= soft) return '';
-  const min = Math.max(1, Math.round(sec / 60));
-  return `①の鏡 ${min}分前（①パネルを開くと更新）`;
+export function appendLateLaneItems(mirror, own) {
+  const keyOf = (/** @type {any} */ it) => String(it?.entry?.userId || '').trim() || String(it?.title || '').trim();
+  const speakers = new Set([...mirror.link, ...mirror.konta, ...mirror.tanu].map(keyOf));
+  const late = (/** @type {any[]} */ items, /** @type {Set<string>} */ seen) => items.filter((it) => !seen.has(keyOf(it)));
+  return {
+    link: [...mirror.link, ...late(own.link, speakers)],
+    gift: [...mirror.gift, ...late(own.gift, new Set(mirror.gift.map(keyOf)))],
+    ad: [...mirror.ad, ...late(own.ad, new Set(mirror.ad.map(keyOf)))],
+    konta: [...mirror.konta, ...late(own.konta, speakers)],
+    tanu: [...mirror.tanu, ...late(own.tanu, speakers)]
+  };
 }
