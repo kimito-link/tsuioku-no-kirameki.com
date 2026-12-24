@@ -21,6 +21,8 @@
  *     新しい token は死亡集合に無いので自動的に最優先になる(生放送のローテーションを壊さない)。
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 /** 属性に出す観測 view base の上限(最新順)。タイムシフトは 2 本、生放送のローテーションで +α。 */
 export const NDGR_VIEW_BASE_RECENT_MAX = 4;
 
@@ -170,4 +172,53 @@ export function ndgrViewBaseOwnerOnPage(heldLiveId, pageLiveId) {
  */
 export function ndgrFetchIsOfOtherProgram(fetchLiveId, pageLiveId) {
   return ndgrViewBaseOwnerOnPage(fetchLiveId, pageLiveId).drop;
+}
+
+/** content → page-intercept: ch のタブで同じ URL のまま次の番組(枠)へ替わった知らせ。 */
+export const NLS_CH_PROGRAM_SWITCH = 'NLS_CH_PROGRAM_SWITCH';
+
+/**
+ * チャンネル放送(watch/ch…)のタブは、次の枠が始まっても URL が替わらないので、page-intercept は URL では番組の
+ * 替わり目が分からない(前の番組の view の入口・通信の残りが次の番組の記録に入る)。番組が替わったと分かるのは
+ * content の見回り(src/lib/chStorageLiveId.js の program_change)だけなので、content がこの知らせで今の番組を渡す。
+ * @param {unknown} ch タブの URL の ch…
+ * @param {unknown} liveId 替わった先の番組(lv…)
+ * @param {unknown} token page-intercept の token(src/lib/nlsInterceptAuth.js)
+ * @returns {{ type: string, ch: string, liveId: string, _token: string }}
+ */
+export function chProgramSwitchMessage(ch, liveId, token) {
+  return {
+    type: NLS_CH_PROGRAM_SWITCH,
+    ch: String(ch ?? '').trim().toLowerCase(),
+    liveId: String(liveId ?? '').trim().toLowerCase(),
+    _token: String(token ?? '')
+  };
+}
+
+/**
+ * page-intercept が受けた知らせを読む。token が合わない・形が違うものは null(ほかのスクリプトの偽の知らせを弾く)。
+ * @param {unknown} data
+ * @param {string} token
+ * @returns {{ ch: string, lv: string } | null}
+ */
+export function readChProgramSwitch(data, token) {
+  const d = /** @type {{ type?: unknown, ch?: unknown, liveId?: unknown, _token?: unknown } | null} */ (
+    data && typeof data === 'object' ? data : null
+  );
+  if (!d || d.type !== NLS_CH_PROGRAM_SWITCH || !token || d._token !== token) return null;
+  const ch = String(d.ch ?? '').trim().toLowerCase();
+  const lv = String(d.liveId ?? '').trim().toLowerCase();
+  // ch: タブの URL の ch… / lv: 番組(放送 ID で ch… でないもの)。決め方は src/lib/chStorageLiveId.js と同じ
+  return isBroadcastId(ch) && ch.startsWith('ch') && isBroadcastId(lv) && !lv.startsWith('ch') ? { ch, lv } : null;
+}
+
+/**
+ * 今のページの番組。ch のタブで content から番組が替わったと知らされていれば、その URL のままの間は知らされた番組
+ * (content が書いている保存 ID と同じ: src/lib/chStorageLiveId.js の storageIdForUrlId)。それ以外は URL の番組。
+ * @param {string | null} urlLiveId URL の放送 ID
+ * @param {{ ch: string, lv: string } | null} chProgram content から知らされた番組
+ * @returns {string | null}
+ */
+export function pageLiveIdWithChProgram(urlLiveId, chProgram) {
+  return chProgram && urlLiveId === chProgram.ch ? chProgram.lv : urlLiveId;
 }

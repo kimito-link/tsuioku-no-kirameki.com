@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chProgramSwitchMessage,
+  pageLiveIdWithChProgram,
+  readChProgramSwitch,
   NDGR_VIEW_BASE_RECENT_MAX,
   parseNdgrViewBaseCandidates,
   pickNdgrViewBase,
@@ -143,5 +146,27 @@ describe('ndgrFetchIsOfOtherProgram(移る前の番組の通信の残りを今�
     expect(ndgrFetchIsOfOtherProgram('lv345678901', 'LV345678901')).toBe(false);
     expect(ndgrFetchIsOfOtherProgram('', 'lv345678999')).toBe(false);
     expect(ndgrFetchIsOfOtherProgram('lv345678901', null)).toBe(false);
+  });
+});
+
+describe('ch のタブの番組の替わり目(content → page-intercept の知らせ)', () => {
+  const T = '0123456789abcdef0123456789abcdef';
+  it('content が作った知らせを、同じ token なら番組として読む(大文字は小文字にそろえる)', () => {
+    expect(readChProgramSwitch(chProgramSwitchMessage('CH2526361', 'LV345678999', T), T)).toEqual({ ch: 'ch2526361', lv: 'lv345678999' });
+  });
+  it('token が違う・無い、形が違う(lv… でない番組・ch… でない URL)知らせは読まない', () => {
+    expect(readChProgramSwitch(chProgramSwitchMessage('ch2526361', 'lv345678999', 'other'), T)).toBeNull();
+    expect(readChProgramSwitch(chProgramSwitchMessage('ch2526361', 'lv345678999', ''), '')).toBeNull();
+    expect(readChProgramSwitch(chProgramSwitchMessage('ch2526361', 'ch2526361', T), T)).toBeNull();
+    expect(readChProgramSwitch(chProgramSwitchMessage('lv345678901', 'lv345678999', T), T)).toBeNull();
+    expect(readChProgramSwitch({ type: 'NLS_SPA_NAVIGATION', _token: T }, T)).toBeNull();
+    expect(readChProgramSwitch(null, T)).toBeNull();
+  });
+  it('今のページの番組: 知らされた ch の URL のままなら知らされた番組、別の URL・知らせ無しなら URL の番組', () => {
+    const chProgram = { ch: 'ch2526361', lv: 'lv345678999' };
+    expect(pageLiveIdWithChProgram('ch2526361', chProgram)).toBe('lv345678999');
+    expect(pageLiveIdWithChProgram('lv345678901', chProgram)).toBe('lv345678901');
+    expect(pageLiveIdWithChProgram('ch2526361', null)).toBe('ch2526361');
+    expect(pageLiveIdWithChProgram(null, chProgram)).toBeNull();
   });
 });

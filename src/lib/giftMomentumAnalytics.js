@@ -7,6 +7,7 @@
  * 検知時刻を近似値として使う。
  */
 import { giftAmountText } from './platform/marketingPlatformPlan.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 import { programStartBeforeRecordMs } from './viewerRetentionEstimate.js';
 
@@ -105,6 +106,9 @@ function normalizeThrowCount(v) {
   const n = Math.trunc(Number(v));
   return Number.isFinite(n) && n >= 1 ? n : 1;
 }
+
+/** 名前も番号も無いまま届く匿名のギフト。公式履歴の「名無し」と同じ人としてまとめる。 */
+const ANONYMOUS_SENDER = Object.freeze({ key: 'name:名無し', userId: '', label: '名無し', isAnonymous: true });
 
 /**
  * @param {unknown} raw
@@ -268,7 +272,7 @@ function roughTokens(text) {
   return normalized
     .split(/\s+/)
     .map((w) => w.trim())
-    .filter((w) => w.length >= 2 && w.length <= 24 && !stop.has(w))
+    .filter((w) => w.length >= 2 && w.length <= 24 && !stop.has(w) && !isForeignFunctionWord(w))
     .slice(0, 40);
 }
 
@@ -375,8 +379,7 @@ export function analyzeGiftMomentum(input, options = {}) {
   const approxEvents = [];
 
   for (const raw of giftEvents) {
-    const id = identifySender(raw);
-    if (!id) continue;
+    const id = identifySender(raw) || ANONYMOUS_SENDER;
     const agg = getAgg(senderMap, id);
     const point = nonNegativeNumber(raw?.point);
     const at = positiveTimestamp(raw?.capturedAt);

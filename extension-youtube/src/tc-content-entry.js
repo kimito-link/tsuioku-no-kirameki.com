@@ -455,6 +455,8 @@ async function check() {
     if (!key) return saveDiagSoon();
     if (!current || current.key !== key) {
       current?.stop();
+      // 前の配信で読んだサポーター数を新しい配信に持ち越さない(読めないまま終わる・離れると、前の数が force の1回に入る・TikTok と同じ)
+      lastTcFollow = null;
       current = { user, key, stop: startReader(user, info.movieId, key) };
       diag.streamKey = key;
       diag.movieId = info.movieId;

@@ -647,6 +647,8 @@ export function analyzeCommenterFolloweeProfile(rows) {
   const withFollowee = rows.filter((row) => typeof row.followeeCount === 'number');
   const withLevel = rows.filter((row) => typeof row.userLevel === 'number' && row.userLevel > 0);
   const premiumCount = rows.filter((row) => row.isPremium === true).length;
+  // 会員の種類がまだ取れていない人を「一般」に数えない(0名と言い切らない)
+  const knownCount = rows.filter((row) => typeof row.isPremium === 'boolean').length;
   const followeeValues = withFollowee.map((row) => Number(row.followeeCount));
 
   /** @type {CommenterFollowProfileBucket[]} */
@@ -699,14 +701,14 @@ export function analyzeCommenterFolloweeProfile(rows) {
       );
     }
   }
-  if (rows.length) {
-    insightLines.push(`プレミアム会員は ${premiumCount}名（${pctOf(premiumCount, rows.length)}%）。`);
+  if (knownCount) {
+    insightLines.push(`会員の種類が分かる ${knownCount}名のうち、プレミアム会員は ${premiumCount}名（${pctOf(premiumCount, knownCount)}%）。`);
   }
 
   return {
     sampleSize: withFollowee.length,
     medianFolloweeCount: followeeValues.length ? Math.round(computePercentile(followeeValues, 50)) : 0,
-    premiumPct: pctOf(premiumCount, rows.length),
+    premiumPct: pctOf(premiumCount, knownCount),
     levelBuckets,
     followeeBuckets,
     insightLines

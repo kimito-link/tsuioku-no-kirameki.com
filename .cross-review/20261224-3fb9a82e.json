@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "3fb9a82ef27dcfb0d93c048266a24b235881d3b5",
+  "base": "fd8dc0ac82454aa153d94d209d69b96e4ed0f78c",
+  "at": "2026-12-24T21:02:06+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch で配信していないチャンネルへ移ったとき、前の記録の終わりのフォロワー数を current.login で読む",
+  "why": "URL の login(移った先)で読んでいたため、移った先の人数が前の記録に force で入っていた",
+  "focus": "current.login が null にならない順序・他の呼び出しへの影響",
+  "files": [
+    ".pending-changelog/tw-channel-switch-follower.md",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/lib/platform/followerEndRead.test.js",
+    "src/lib/platform/followerSeriesContract.test.js",
+    "src/lib/twitch/twChannelSwitchFollowerEnd.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

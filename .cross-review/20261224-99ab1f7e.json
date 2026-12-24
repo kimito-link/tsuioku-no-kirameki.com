@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "99ab1f7e330d83f132e0e4e8b584ef7368e3c364",
+  "base": "0ae236b93ec2e0823619f9727d327e2df2a16a5c",
+  "at": "2026-12-24T19:46:45+00:00",
+  "fixedBy": "claude",
+  "what": "録画のタブの題が替わった知らせで、横の欄がページに読み直しを頼む。ABEMA の題の並びをそろえる",
+  "why": "録画へ移ったあとの題の書き換わりを、3秒ごとの見回りまで拾えず、前の題が残っていた",
+  "focus": "題が何度も替わるページで読み直しが増えすぎないか",
+  "files": [
+    ".pending-changelog/video-title-now.md",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/videoWatch/videoPanel2244.test.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

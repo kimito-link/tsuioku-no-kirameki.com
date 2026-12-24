@@ -11,6 +11,7 @@
 
 import { seriesBucketMs } from './marketingTimeSpan.js';
 import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 
 /**
  * @typedef {{ capturedAt?: any, userId?: any, text?: any, selfPosted?: any }} CulturalCommentInput
@@ -214,7 +215,7 @@ export function tokenizeSimple(text) {
   /** @type {string[]} */
   const tokens = [];
   // 連続する hira/kata/kanji/letters/digits を 1 token にする
-  const re = /([ぁ-んー]+|[ァ-ヴー]+|[一-龥]+|[a-zA-Z0-9ｗＷ]+)/gu;
+  const re = /([ぁ-んー]+|[ァ-ヴー]+|[一-龥]+|(?:[\p{Script=Latin}0-9]|(?<=[A-Za-z])['’](?=[A-Za-z]))+)/gu;
   let m;
   while ((m = re.exec(s)) !== null) {
     const t = m[1];
@@ -261,7 +262,7 @@ export function suggestUniqueWords(input) {
   const out = [];
   for (const [t, n] of allCount) {
     if (n < minOccurrence) continue;
-    if (selfTokens.has(t)) continue;
+    if (selfTokens.has(t) || isForeignFunctionWord(t)) continue;
     out.push({ word: t, count: n });
   }
   out.sort((a, b) => b.count - a.count);

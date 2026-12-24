@@ -813,8 +813,9 @@ async function check() {
     if (info && !info.live) {
       if (current) {
         const endedKey = current.key;
-        // ページはまだ開いている。終わりの1回は、ここから時間切れ付きで読む。
-        requestTwFollowers(login, endedKey, { force: true });
+        // ページはまだ開いている。終わりの1回は、ここから時間切れ付きで読む。読むのはその記録を始めたチャンネル
+        //   (別のチャンネルへ移ったときの login は移った先。SHOWROOM の current.roomId と同じ決まり)
+        requestTwFollowers(current.login, endedKey, { force: true });
         current.stop();
         current = null;
         safeSendMessage({

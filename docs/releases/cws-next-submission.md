@@ -1,7 +1,7 @@
 # ★次の版の準備（2026-12-24・まだ申請しない）
 
 - **公開中**: 0.1.2569（2026-12-24 公開）。申請する版と時期は、りんくの OK をもらって決める。
-- **権限**: master 0.1.2602 の時点で、0.1.2569 から permissions・ホスト・差し込み先の増減なし。変わったのは `frame-src`（YouTube を外し、中継ページ・Kick・ツイキャスのプレーヤーを足した）。
+- **権限**: 0.1.2569 から、permissions は `declarativeNetRequestWithHostAccess` が減り、ホストは Instagram が増えた（下）。ほかに変わったのは `frame-src`（YouTube を外し、中継ページ・Kick・ツイキャスのプレーヤーを足した）。
 
 - **★ホスト権限が1つ増えた**: `https://www.instagram.com/*`（投稿・リールのコメント）。ZIP は最初からダッシュボードで手アップロードし、ホスト権限の欄を [cws-submission-texts.md](cws-submission-texts.md) §2-8z で貼り替える。
 
@@ -16,7 +16,7 @@
 
 ## 申請の前に直すこと
 
-- **使わなくなった権限が残っている**: `declarativeNetRequestWithHostAccess` は、拡張の画面に YouTube を直接埋め込むときの参照元を付けるためのもの。0.1.2602 から中継ページを通すようになり、拡張の画面の `frame-src` にも YouTube が無いので、この規則が当たる埋め込みはもう無い。使わない権限は却下の理由になる。`extension-youtube/src/background-entry.js` の `setupEmbedReferer` と権限を外し、別ウィンドウの会場で YouTube の映像が出ることを確かめる。`privacy.html` の参照元の行と、`cws-submission-texts.md` §2-8g も一緒に外す。
+- 使わなくなった権限 `declarativeNetRequestWithHostAccess` は外した（YouTube の埋め込みが中継ページ経由になり、規則の当たる相手がいなくなったため）。ダッシュボードにこの権限の理由欄が残っていたら、空のままでよいか見る。
 - 提出する版の `update-notes.json` の一言。0.1.2569 には更新の案内が入っているので、次の版が公開されると、古い版の人に初めて案内が出る。
 
 ## 貼り替える欄

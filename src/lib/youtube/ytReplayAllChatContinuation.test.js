@@ -1,125 +1,111 @@
 import { describe, it, expect } from 'vitest';
-import { pickYtReplayAllChatContinuation } from './ytReplayAllChatContinuation.js';
-
-// 終わった配信の視聴ページ(https://www.youtube.com/watch?v=…)の HTML を小さく作る。
-//   ★リポに本物の視聴ページの HTML は無いので、形は公開の実装(chat-downloader の youtube.py が読む
-//   conversationBar.liveChatRenderer.header.liveChatHeaderRenderer.viewSelector.sortFilterSubMenuRenderer.subMenuItems)
-//   に合わせて作った。並びは YouTube と同じ「上位(選ばれている)→全部」。
-/**
- * @param {{ items?: any[] | null, top?: string, isReplay?: boolean }} [o]
- */
-function watchHtml({ items = null, top = 'TOP', isReplay = true } = {}) {
-  /** @type {any} */
-  const lcr = {
-    continuations: [{ reloadContinuationData: { continuation: top, clickTrackingParams: 'CAEQl98BIhMI' } }],
-    clientMessages: { reconnectMessage: { runs: [{ text: 'チャットが切断されました。{再接続}' }] } },
-    isReplay,
-    initialDisplayState: 'LIVE_CHAT_DISPLAY_STATE_EXPANDED',
-  };
-  if (items) {
-    lcr.header = {
-      liveChatHeaderRenderer: {
-        viewSelector: {
-          sortFilterSubMenuRenderer: {
-            subMenuItems: items,
-            accessibility: { accessibilityData: { label: 'チャットのモードの選択' } },
-          },
-        },
-      },
-    };
-  }
-  const data = {
-    contents: { twoColumnWatchNextResults: { conversationBar: { liveChatRenderer: lcr } } },
-    // コメント欄の並べ替え(人気順/新しい順)にも subMenuItems がある。これを拾ってはいけない
-    engagementPanels: [
-      {
-        engagementPanelSectionListRenderer: {
-          header: {
-            engagementPanelTitleHeaderRenderer: {
-              menu: {
-                sortFilterSubMenuRenderer: {
-                  subMenuItems: [
-                    { title: '人気順', selected: true, serviceEndpoint: { continuationCommand: { token: 'CMT-TOP' } } },
-                    { title: '新しい順', selected: false, serviceEndpoint: { continuationCommand: { token: 'CMT-NEW' } } },
-                  ],
-                },
-              },
-            },
-          },
-        },
-      },
-    ],
-  };
-  // ページの初めの方には部品の名前だけの一覧がある(content-chat-entry.js 0.1.43 の注)
-  return `<html><script>var names=["liveChatRenderer","liveChatHeaderRenderer"];</script><script nonce="x">var ytInitialData = ${JSON.stringify(data)};</script></html>`;
-}
+import { allYtReplayContinuation, firstYtReplayContinuation, readYtReplayChat } from './ytReplayAllChatContinuation.js';
 
 /** @param {string} title @param {boolean} selected @param {string} cont */
 const item = (title, selected, cont) => ({
   title,
   selected,
   continuation: { reloadContinuationData: { continuation: cont, clickTrackingParams: 'CAEQxqYCIhMI' } },
-  accessibility: { accessibilityData: { label: title } },
-  subtitle: selected ? '一部のメッセージ（不適切な可能性があるものなど）を非表示にします' : 'すべてのメッセージが表示されます',
+});
+/** @param {any[]} subMenuItems */
+const menu = (subMenuItems) => ({ liveChatHeaderRenderer: { viewSelector: { sortFilterSubMenuRenderer: { subMenuItems } } } });
+
+// 視聴ページの形(2026-12-25 会社PC で本物を確認): 最初の続きは長く(160字)、一覧の続きは短くて(32字)動画の番号が無い
+const watchHtml = (/** @type {any} */ header) =>
+  `<script>var names=["liveChatRenderer"];</script><script>var ytInitialData = ${JSON.stringify({
+    conversationBar: { liveChatRenderer: { continuations: [{ reloadContinuationData: { continuation: 'TOP-0' } }], header, isReplay: true } },
+  })};</script>`;
+
+/** @param {string[]} ids @param {string} next @param {any} [header] */
+const reply = (ids, next, header) => ({
+  continuationContents: {
+    liveChatContinuation: {
+      header,
+      continuations: next ? [{ liveChatReplayContinuationData: { continuation: next } }] : [],
+      actions: ids.map((id) => ({
+        replayChatItemAction: {
+          actions: [{ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorExternalChannelId: `UC${id}`, authorName: { simpleText: id }, message: { runs: [{ text: id }] }, timestampUsec: '1766600000000000' } } } }],
+        },
+      })),
+    },
+  },
 });
 
-describe('pickYtReplayAllChatContinuation: アーカイブの抜け埋めは「チャットのリプレイ」(全部)を読む', () => {
-  it('上位(選ばれている)と全部が並んでいれば全部の続きを返す(日本語)', () => {
-    const html = watchHtml({ items: [item('上位のチャットのリプレイ', true, 'TOP'), item('チャットのリプレイ', false, 'ALL')] });
-    expect(pickYtReplayAllChatContinuation(html)).toBe('ALL');
-  });
+const replayMenu = menu([item('上位のチャットのリプレイ', true, 'TOP-0'), item('チャットのリプレイ', false, 'ALL-0')]);
 
-  it('英語の画面でも全部を返す', () => {
-    const html = watchHtml({ items: [item('Top chat replay', true, 'TOP'), item('Live chat replay', false, 'ALL')] });
-    expect(pickYtReplayAllChatContinuation(html)).toBe('ALL');
+/** @param {Record<string, any>} pages 知らない続きは本物と同じく 400 で断る @param {string} [refused] */
+async function read(pages, refused = 'http_400') {
+  /** @type {string[]} */
+  const sent = [];
+  /** @type {string[]} */
+  const ids = [];
+  await readYtReplayChat('TOP-0', {
+    send: async (c) => {
+      sent.push(c);
+      if (!pages[c]) throw new Error(refused);
+      return pages[c];
+    },
+    onItems: async (items) => void ids.push(...items.map((x) => x.id)),
   });
+  return { sent, ids };
+}
 
-  it('配信中のページ(チャット/Live chat)でも全部を返す', () => {
-    expect(pickYtReplayAllChatContinuation(watchHtml({ isReplay: false, items: [item('上位のチャット', true, 'TOP'), item('チャット', false, 'ALL')] }))).toBe('ALL');
-    expect(pickYtReplayAllChatContinuation(watchHtml({ isReplay: false, items: [item('Top chat', true, 'TOP'), item('Live chat', false, 'ALL')] }))).toBe('ALL');
+describe('firstYtReplayContinuation: 視聴ページからは最初の続きだけを取る', () => {
+  it('一覧にある短い続き(送ると 400)は取らない', () => {
+    expect(firstYtReplayContinuation(watchHtml(menu([item('上位のチャットのリプレイ', true, 'short-top'), item('チャットのリプレイ', false, 'short-all')])))).toBe('TOP-0');
   });
-
-  it('全部の方が選ばれていても全部を返す(選ばれている方ではなく名前で決める)', () => {
-    const html = watchHtml({ top: 'ALL', items: [item('上位のチャットのリプレイ', false, 'TOP'), item('チャットのリプレイ', true, 'ALL')] });
-    expect(pickYtReplayAllChatContinuation(html)).toBe('ALL');
-  });
-
-  it('知らない言葉の名前なら、YouTube の並び(上位→全部)の 2 つ目を返す', () => {
-    const html = watchHtml({ items: [item('인기 채팅 다시보기', true, 'TOP'), item('실시간 채팅 다시보기', false, 'ALL')] });
-    expect(pickYtReplayAllChatContinuation(html)).toBe('ALL');
-  });
-
-  it('2 つ目が上位の名前なら 2 つ目は使わない', () => {
-    const html = watchHtml({ items: [item('チャットのリプレイ?', true, 'X'), item('上位のチャットのリプレイ', false, 'TOP')] });
-    expect(pickYtReplayAllChatContinuation(html)).toBe('TOP');
-  });
-
-  it('切り替えの一覧が無ければ今までどおり最初の続き(上位)を返す', () => {
-    expect(pickYtReplayAllChatContinuation(watchHtml())).toBe('TOP');
-  });
-
-  it('一覧の続きが空なら今までどおり最初の続きを返す', () => {
-    const bad = { ...item('チャットのリプレイ', false, ''), continuation: {} };
-    expect(pickYtReplayAllChatContinuation(watchHtml({ items: [item('上位のチャットのリプレイ', true, 'TOP'), bad] }))).toBe('TOP');
-  });
-
-  it('途中で切れた HTML でも最初の続きは読む(JSON として読めなくても今までの読み方に戻る)', () => {
-    const full = watchHtml({ items: [item('上位のチャットのリプレイ', true, 'TOP'), item('チャットのリプレイ', false, 'ALL')] });
-    const cut = full.slice(0, full.indexOf('"header"'));
-    expect(pickYtReplayAllChatContinuation(cut)).toBe('TOP');
-  });
-
   it('チャットが無いページは空', () => {
-    expect(pickYtReplayAllChatContinuation('<html>"liveChatRenderer","x"</html>')).toBe('');
-    expect(pickYtReplayAllChatContinuation('')).toBe('');
-    expect(pickYtReplayAllChatContinuation(/** @type {any} */ (null))).toBe('');
+    expect(firstYtReplayContinuation('<html>"liveChatRenderer","x"</html>')).toBe('');
+    expect(firstYtReplayContinuation(/** @type {any} */ (null))).toBe('');
   });
+});
 
-  it('文字列の中の { } や \\" に惑わされない', () => {
-    const html = watchHtml({ items: [item('上位のチャットのリプレイ', true, 'TOP'), item('チャットのリプレイ', false, 'ALL')] }).replace(
-      'チャットが切断されました。{再接続}',
-      'a}\\"}]{b'
-    );
-    expect(pickYtReplayAllChatContinuation(html)).toBe('ALL');
+describe('allYtReplayContinuation: 最初の返事から「全部」の続きを選ぶ', () => {
+  it.each([
+    ['日本語', [item('上位のチャットのリプレイ', true, 'TOP'), item('チャットのリプレイ', false, 'ALL')], 'ALL'],
+    ['英語', [item('Top chat replay', true, 'TOP'), item('Live chat replay', false, 'ALL')], 'ALL'],
+    ['選ばれている方ではなく名前で決める', [item('上位のチャットのリプレイ', false, 'TOP'), item('チャットのリプレイ', true, 'ALL')], 'ALL'],
+    ['知らない言葉は2つ目', [item('인기 채팅 다시보기', true, 'TOP'), item('실시간 채팅 다시보기', false, 'ALL')], 'ALL'],
+    ['2つ目が上位の名前なら使わない', [item('X', true, 'X'), item('上位のチャットのリプレイ', false, 'TOP')], ''],
+    ['続きが空', [item('上位のチャットのリプレイ', true, 'TOP'), { title: 'チャットのリプレイ' }], ''],
+  ])('%s', (_name, items, want) => {
+    expect(allYtReplayContinuation(reply([], '', menu(items)))).toBe(want);
+  });
+  it('一覧が無ければ空', () => {
+    expect(allYtReplayContinuation(reply([], ''))).toBe('');
+    expect(allYtReplayContinuation(null)).toBe('');
+  });
+});
+
+describe('readYtReplayChat: 終わった配信のチャットを最初から最後まで読む', () => {
+  it('最初の返事の「全部」に切り替えて頭から読む', async () => {
+    const r = await read({ 'TOP-0': reply(['a', 'c'], 'TOP-1', replayMenu), 'ALL-0': reply(['a', 'b', 'c'], 'ALL-1', replayMenu), 'ALL-1': reply(['d'], '') });
+    expect(r).toEqual({ sent: ['TOP-0', 'ALL-0', 'ALL-1'], ids: ['a', 'b', 'c', 'd'] });
+  });
+  it('「全部」が断られたら上位のまま最後まで読む', async () => {
+    const r = await read({ 'TOP-0': reply(['a', 'c'], 'TOP-1', replayMenu), 'TOP-1': reply(['d'], '') });
+    expect(r).toEqual({ sent: ['TOP-0', 'ALL-0', 'TOP-1'], ids: ['a', 'c', 'd'] });
+  });
+  it('一覧が無ければそのまま読む', async () => {
+    expect((await read({ 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': reply(['b'], 'TOP-0') })).ids).toEqual(['a', 'b']);
+  });
+  it('「全部」が 400 以外で読めなければ、上位で済ませず失敗として返す', async () => {
+    await expect(read({ 'TOP-0': reply(['a'], '', replayMenu) }, 'http_503')).rejects.toThrow('http_503');
+  });
+  it('ジュエルのギフトは、始まりの時刻が後の返事で分かっても落とさず、最後に1回で渡す', async () => {
+    const gift = { replayChatItemAction: { videoOffsetTimeMsec: '1000', actions: [{ addChatItemAction: { item: { giftMessageViewModel: { id: 'g', authorName: { content: '@さくら ' }, text: { content: 'ハイ を送信しました' } } } } }] } };
+    const first = reply([], 'TOP-1');
+    first.continuationContents.liveChatContinuation.actions = /** @type {any} */ ([gift, gift]);
+    const second = reply(['b'], '');
+    Object.assign(second.continuationContents.liveChatContinuation.actions[0].replayChatItemAction, { videoOffsetTimeMsec: '5000' });
+    /** @type {any[][]} */
+    const got = [];
+    /** @type {Record<string, any>} */
+    const pages = { 'TOP-0': first, 'TOP-1': second };
+    await readYtReplayChat('TOP-0', { send: async (c) => pages[c], onItems: async (items) => void got.push(items) });
+    expect(got.map((g) => g.map((x) => [x.id, x.postedAtMs]))).toEqual([[['b', 1766600000000]], [['g', 1766599996000]]]);
+  });
+  it('途中で断られたら失敗として返す(済みにしない)', async () => {
+    await expect(read({ 'TOP-0': reply(['a'], 'TOP-1') })).rejects.toThrow('http_400');
   });
 });

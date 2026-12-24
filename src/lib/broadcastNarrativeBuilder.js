@@ -9,6 +9,7 @@
 
 import { marketingSpanDisplay } from './marketingTimeSpan.js';
 import { safeSlice } from './htmlText.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 
 /**
  * @typedef {import('./marketingAggregate.js').MarketingReport} MarketingReport
@@ -138,7 +139,7 @@ export function tokenizeComment(text) {
     if (lower.includes(token.toLowerCase())) out.push(token);
   }
 
-  const chunks = src.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z0-9ー]{2,24}/gu) || [];
+  const chunks = src.match(/(?:[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}0-9ー]|(?<=[A-Za-z])['’](?=[A-Za-z])){2,24}/gu) || [];
   for (const raw of chunks) {
     const token = raw.trim();
     if (!token || STOPWORDS.has(token)) continue;
@@ -178,6 +179,7 @@ function topKeywords(rows, limit) {
   const counts = new Map();
   for (const row of rows) {
     for (const token of tokenizeComment(row.text)) {
+      if (isForeignFunctionWord(token)) continue;
       counts.set(token, (counts.get(token) || 0) + 1);
     }
   }
