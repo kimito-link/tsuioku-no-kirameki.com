@@ -1,4 +1,7 @@
-import { isNlMainNearBottom, decideNlMainScrollAfterRefresh, nextPinnedToBottom } from '../../lib/nlMainScrollReveal.js';
+import { NL_MAIN_BOTTOM_STICK_PX, isNlMainNearBottom, decideNlMainScrollAfterRefresh, nextPinnedToBottom } from '../../lib/nlMainScrollReveal.js';
+
+/** @param {HTMLElement} main */
+const distanceFromBottom = (main) => main.scrollHeight - main.clientHeight - main.scrollTop;
 
 /**
  * `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
@@ -41,7 +44,8 @@ export function createNlMainScrollGuard() {
       'scroll',
       () => {
         const now = Date.now();
-        const layoutShift = main.scrollHeight !== state.lastSeenScrollHeight;
+        const seenScrollHeight = state.lastSeenScrollHeight;
+        const layoutShift = main.scrollHeight !== seenScrollHeight;
         state.lastSeenScrollHeight = main.scrollHeight;
         if (
           state.programmaticTop != null &&
@@ -52,9 +56,10 @@ export function createNlMainScrollGuard() {
           return;
         }
         state.programmaticTop = null;
+        // 底へ動かした瞬間に列が伸びると、今の高さでは底に見えない。読み手が見ていた高さでも比べる
         const nearBottom = isNlMainNearBottom({
           scrollTop: main.scrollTop,
-          scrollHeight: main.scrollHeight,
+          scrollHeight: Math.min(main.scrollHeight, seenScrollHeight),
           clientHeight: main.clientHeight
         });
         const userGesture = now <= state.gestureUntilMs;
@@ -68,12 +73,21 @@ export function createNlMainScrollGuard() {
         if (main.scrollTop > 0) state.userMoved = true;
         // アイコン列の伸びはブラウザの位置合わせが拾わないことがある。
         // 底を見ていたなら、その伸びで空いた分だけ底へ戻す。
-        if (state.pinnedToBottom && !nearBottom) {
+        if (state.pinnedToBottom && distanceFromBottom(main) > NL_MAIN_BOTTOM_STICK_PX) {
           setProgrammaticTop(main, main.scrollHeight - main.clientHeight);
         }
       },
       { passive: true }
     );
+    // 中身が伸びただけではスクロールの知らせが来ない。遅いPCでは次の refresh まで底から離れたままになり、
+    // そのあと読み手が動かしたのも「伸びたせい」と取り違えて底へ戻していた。伸びた時点で底へそろえ、見えている高さも覚え直す。
+    const sizeWatcher = new ResizeObserver(() => {
+      if (main.scrollHeight === state.lastSeenScrollHeight) return;
+      state.lastSeenScrollHeight = main.scrollHeight;
+      if (!state.pinnedToBottom || Date.now() <= state.gestureUntilMs) return;
+      if (distanceFromBottom(main) > 1) setProgrammaticTop(main, main.scrollHeight - main.clientHeight);
+    });
+    for (const child of main.children) sizeWatcher.observe(child);
   };
 
   /** @param {HTMLElement|null} main @param {{ inlineMode: boolean, wasInitialRefresh: boolean }} opts */
