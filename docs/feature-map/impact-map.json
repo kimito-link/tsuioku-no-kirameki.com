@@ -7430,6 +7430,18 @@
       ]
     },
     {
+      "file": "src/lib/topSupporterFaces.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/twitcasting/tcPageInfo.js",
       "featureCount": 2,
       "features": [
@@ -8103,6 +8115,18 @@
     },
     {
       "file": "src/lib/venueTileCountCensus.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueToggleClearance.js",
       "featureCount": 2,
       "features": [
         "content",
