@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "9b980a325fd554cc5408368b2e0a3e9bd9498ce6",
+  "base": "099f6a128479fbdc25b43caed292924b2da705e1",
+  "at": "2026-12-24T23:43:50+00:00",
+  "fixedBy": "claude",
+  "what": "page-intercept の WebSocket・XHR・EventSource に、開いたときの番組を覚えさせ、同じタブで別の番組へ移ったあとに届いた前の番組の分を読まないようにした(fetch と同じ ndgrFetchIsOfOtherProgram)",
+  "why": "移ったあとに届いた前の番組の statistics・番号と userId・NDGR コメントを content が今の番組に焼き込んでいた",
+  "focus": "同じ番組のまま(?ref=top・番組不明の枠)で落としすぎていないか、Blob の非同期読みで番組の持ち越しが正しいか、ch のタブの知らせとの関係",
+  "files": [
+    ".pending-changelog/nico-non-fetch-program-switch.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptNonFetchLiveSwitch.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
