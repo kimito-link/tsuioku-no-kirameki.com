@@ -18,10 +18,10 @@ describe('liveOgStatItems', () => {
   it('4 つ揃うと来場・コメント・ギフト(pt)・広告(pt)を整形して返す', () => {
     const items = liveOgStatItems(liveWith());
     expect(items).toEqual([
-      { key: 'watch', label: '来場', text: '8,368', unit: '' },
-      { key: 'comment', label: 'コメント', text: '12,324', unit: '' },
-      { key: 'gift', label: 'ギフト', text: '117,280', unit: 'pt' },
-      { key: 'ad', label: '広告', text: '1,275,956', unit: 'pt' }
+      { key: 'watch', label: '来場', text: '8,368' },
+      { key: 'comment', label: 'コメント', text: '12,324' },
+      { key: 'gift', label: 'ギフト貢献度', text: '117,280' },
+      { key: 'ad', label: '広告', text: '1,275,956pt' }
     ]);
   });
 
@@ -44,7 +44,7 @@ describe('liveOgStatItems', () => {
 describe('liveOgStatsSentence', () => {
   it('項目を「・」で連結し、pt は単位付き', () => {
     expect(liveOgStatsSentence(liveOgStatItems(liveWith()))).toBe(
-      '来場8,368・コメント12,324・ギフト117,280pt・広告1,275,956pt'
+      '来場8,368・コメント12,324・ギフト貢献度117,280・広告1,275,956pt'
     );
   });
 
@@ -57,7 +57,7 @@ describe('liveOgDescription', () => {
   it('数字あり: liveShareText。 + 数字文。', () => {
     const desc = liveOgDescription(liveWith());
     expect(desc).toBe(
-      'テスト配信者の配信「テスト配信」を、いま支えている人。来場8,368・コメント12,324・ギフト117,280pt・広告1,275,956pt。'
+      'テスト配信者の配信「テスト配信」を、いま支えている人。来場8,368・コメント12,324・ギフト貢献度117,280・広告1,275,956pt。'
     );
   });
 

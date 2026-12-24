@@ -4,7 +4,7 @@
 import { appendPageUi } from '../lib/noPageTranslate.js';
 import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
+import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluencePersonFor, venueSpeechFaceAttr, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { influenceBadgeHtml } from '../lib/influenceBadge.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
@@ -256,7 +256,7 @@ import { isNumericNicoUserId } from '../domain/user/identity.js';
 // person-tile-unify 第3コミット(2026-06-22): 会場の席タイルを popup の本物ビルダーで描く。
 //   独自DOM生成をやめ、popup「アイコン列・グリッド・診断」と同じ顔ぶれ・見た目にする。
 //   依存(io)も popup と同じ本物を会場が生成・import する(スタブ化しない)。
-import { buildPersonTileEl } from '../lib/personTileDom.js'; import { createSlicedImageSrcQueue } from '../lib/slicedImageSrc.js'; import { boxVenueSeatFace, VENUE_SEAT_FACE_BOX_CSS } from './venueSeatFaceBox.js'; // 席の顔を少しずつ・顔の箱(2026-12-05)
+import { buildPersonTileEl, noteInfluenceFace } from '../lib/personTileDom.js'; import { createSlicedImageSrcQueue } from '../lib/slicedImageSrc.js'; import { boxVenueSeatFace, VENUE_SEAT_FACE_BOX_CSS } from './venueSeatFaceBox.js'; // 席の顔を少しずつ・顔の箱(2026-12-05)
 import { seatTitleFor, seatLinkFor } from '../lib/personDisplayResolver.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import {
@@ -3016,6 +3016,7 @@ export function mountVenueBarButton(options = {}) {
     } catch { /* 計器失敗はカードを止めない */ }
     renderVenueHoverCard(hoverCardEl, model);
     const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
+    noteInfluenceFace(hoverCardEl, venueInfluencePersonFor(String(data.uid || '')));
     const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
     if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` ${influenceBadgeHtml(hoverMark, 'name')}`);
     hoverCardEl.querySelector('.nlsb-hover-card__none')?.remove(); // カードは使い回すので前の人の一言を消す
@@ -4042,7 +4043,7 @@ export function mountVenueBarButton(options = {}) {
       ? `<span class="nlsb-roster-note">${escapeHtml(note)}</span>`
       : '';
     return (
-      `<div class="nlsb-roster-head">` +
+      `<div class="nlsb-roster-head"${venueSpeechFaceAttr(uid)}>` +
       avatar +
       `<span class="nlsb-roster-title">${linked}${venueSpeechCountHtml(uid)} の発言${escapeHtml(countNote || '')}</span>` +
       noteHtml +

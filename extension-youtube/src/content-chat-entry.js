@@ -28,6 +28,7 @@ import {
   YT_DOM_SCAN_CHUNK,
   readYtWatchIndicators, ytWatchDomIsFor, ytWatchDomVideoIds, ytCommentCountFromDom,
   concurrentViewersIsViewCountLeak,
+  ytPlaybackCountForKind,
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate, ytCommentScanSignature } from '../../src/lib/youtube/ytCommentScanGate.js';
@@ -919,6 +920,7 @@ function setupWatchPageMetaObserver() {
       hasLiveChat,
       hasLiveChatReplay,
     });
+    const playbackCount = ytPlaybackCountForKind(contentKind, viewCount);
     // v0.1.2247: 画面に出ていない投稿者の顔は img が空。ページの世界に1回合図して、本物の URL を属性に写してから読む
     // v0.1.2249: 同じ動画で裏タブ、またはコメントの並びが前回と同じなら、前回の読み取りを使う(ytCommentScanGate.js)
     // v0.1.2265: 画面の枠がまだ前の動画なら、前の動画のコメント・人を新しい動画に付けない(次の読み取りで拾う)
@@ -1036,7 +1038,7 @@ function setupWatchPageMetaObserver() {
         isLive: isLiveFlag,
         isLiveContent: isLiveContentFlag,
         // v0.1.2265: アーカイブ(live_replay)も再生数を渡す(会場の帯が「再生 読み込み中」のまま止まった)
-        ...((contentKind === 'video' || contentKind === 'live_replay') && viewCount != null ? { slotViewCount: viewCount } : {}),
+        ...(playbackCount != null ? { slotViewCount: playbackCount } : {}),
         ...(collectVideoComments && commentCount != null ? { slotCommentCount: commentCount } : {}),
         ...(collectVideoComments
           ? (listsSame ? { videoListsSame: true, pageSignals } : { videoAuthors, videoComments, pageSignals })

@@ -126,7 +126,8 @@ test('配信者を選ぶと、その配信者の応援者だけの順位に変�
   await sel.selectOption('91000001');
   await expect(page.locator('.total-head')).toContainText('配信者あかねの応援者');
   await expect(page.locator('#total-root')).toContainText('あかね推し');
-  await expect(page.locator('#total-root')).toContainText('1,200pt');
+  await expect(page.locator('#total-root')).toContainText('ギフト貢献度');
+  await expect(page.locator('#total-root .col').first().locator('.pt').first()).toHaveText('1,200');
   await expect(page.locator('#total-root')).not.toContainText('全体の一番');
   expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
   await page.locator('label:has-text("全期間")').click();

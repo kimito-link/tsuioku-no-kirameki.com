@@ -493,7 +493,8 @@ export function planViewerBehaviorBoardPaint(input) {
 function mirrorVideoRecordedToHeroCount(doc, card) {
   const el = doc?.getElementById?.('count');
   if (!el) return;
-  const recorded = videoTopStatsModel(card)?.recorded;
+  const m = videoTopStatsModel(card);
+  const recorded = m?.recorded ?? (m?.chatRecorded || null);
   if (recorded == null || !Number.isFinite(recorded)) return;
   const text = String(Math.max(0, Math.floor(recorded)));
   if (el.textContent !== text) el.textContent = text;

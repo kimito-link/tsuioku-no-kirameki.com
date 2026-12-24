@@ -728,7 +728,7 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       // ABEMA は番組情報欄の「視聴数」「コメント数」(ページに出ている数そのもの・#608 がまとめに入れる)
       // v0.1.2263: YouTube の動画は、動画のカードの再生数を先に使う(横の欄と会場の帯で同じ数・通常動画で帯に「再生」が出なかった)
       viewCount: videoCardViewCount(videoCardWrap, videoId)
-        ?? (typeof sum?.slotViewCount === 'number' && sum.slotViewCount >= 0 ? sum.slotViewCount : null),
+        ?? (typeof sum?.slotViewCount === 'number' && sum.slotViewCount > 0 ? sum.slotViewCount : null),
       // v0.1.2263: コメント数も、同じ動画のカードの「ページのコメント数」を先に(横の欄と同じ正本)
       commentCount: videoCardCommentTotal(videoCardWrap, videoId)
         ?? (typeof sum?.slotCommentCount === 'number' && sum.slotCommentCount >= 0 ? sum.slotCommentCount : null),

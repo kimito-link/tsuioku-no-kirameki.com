@@ -7,6 +7,7 @@ import { showFaceOnError } from '../lib/faceOnError.js';
 import { KOKEN_CONTRIB_STORAGE_PREFIX, kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import { setHiddenIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
 import { createInfluenceBadge } from '../lib/influenceBadge.js';
+import { noteInfluenceFace } from '../lib/personTileDom.js';
 
 export const VENUE_OFFICIAL_BOARD_READ_MS = 15000;
 
@@ -91,6 +92,7 @@ export function createVenueOfficialBoard(deps) {
     view.rows.forEach((r, i) => {
       const row = doc.createElement('div');
       row.className = 'nlsb-topbar-official-row';
+      noteInfluenceFace(row, r.userId ? { userId: r.userId, handle: r.userId } : null);
       const rank = doc.createElement('span');
       rank.className = 'nlsb-topbar-official-rank';
       rank.textContent = `${r.rank}.`;

@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "(このコミット)",
+  "base": "97f93b6bd531d3d775fa47dde27a1ed08b5c2882",
+  "at": "2026-12-24T04:30:00+00:00",
+  "fixedBy": "claude",
+  "what": "顔を出す場所がすべて札の部品を通るようにし、通っていない顔を数えて赤にする計器(会場の発言見出し・ティッカー・来場カード・公式ボード・コメビュ詳細・動画の返信者・ニコ動の席)",
+  "why": "2026-12-24 りんく: YouTube 別窓の会場で札が1席だけ・発言見出しに数字なし。『計器を入れてコンポーネント化できてないからでは』",
+  "focus": "DOM に ID を書かないこと(data-nl-face は連番)・返信の札を席の札として数えないこと・顔の class の一覧から漏れた画像があると単体試験が赤になること",
+  "files": [
+    "scripts/audit/dead-selector-baseline.json",
+    "scripts/venue-check.mjs",
+    "src/extension/comeview-entry.js",
+    "src/extension/influenceFaceAuditHook.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueInfluenceMark.js",
+    "src/extension/venueOfficialBoard.js",
+    "src/lib/commentTickerLatestHtml.js",
+    "src/lib/commentTickerLatestHtml.test.js",
+    "src/lib/influenceFaceAudit.js",
+    "src/lib/influenceFaceAudit.test.js",
+    "src/lib/niconico/nicoVideoVenueHtml.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.js",
+    "src/lib/personTileDom.js",
+    "src/lib/roomCardInnerHtml.js",
+    "src/lib/topSupportRankLinesHtml.js",
+    "src/lib/videoWatch/videoReplyAuthor.js",
+    "tests/e2e/influenceFaces.js",
+    "tests/e2e/venue-person-page.spec.js",
+    ".pending-changelog/influence-every-face.md"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は 12/27 10:09 JST まで上限"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない"
+    }
+  ],
+  "note": "使えるレビュー役が無いので報告に書いて進める。代わりに、ティッカーの部品を外すと Kick の e2e が『commentTickerSegA nl-ticker-latest__avatar』で赤になること(失敗の確認)を Playwright で確かめた。"
+}
