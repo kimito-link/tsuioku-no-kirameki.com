@@ -15,7 +15,7 @@
       "name": "grok",
       "model": "grok-build",
       "seconds": 321,
-      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261224-104717-review-grok.log",
+      "log": "20261224-104717-review-grok.log",
       "status": "ran",
       "findings": []
     }
