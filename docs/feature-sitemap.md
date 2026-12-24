@@ -422,7 +422,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 427</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 428</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -488,6 +488,7 @@
 - `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
 - `src/extension/popup/wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
 - `src/extension/popup/wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
+- `src/extension/small-face-sw-entry.js` — 会場に出す小さい代わりの顔を、裏方で描いて返す(lib/smallFace.js)。
 - `src/extension/statCardsLive.js` — 横の欄の数字カードを、別ウィンドウの会場へその場で渡す。
 - `src/extension/story/laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
 - `src/extension/story/virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
@@ -1498,7 +1499,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 542</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 551</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1603,7 +1604,10 @@
 - `scripts/lib/browser-window.mjs` — 試験や計測で開くブラウザに窓を出すかを決める1か所。
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
 - `scripts/lib/demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
+- `scripts/lib/discover-target.mjs` — demo-check-targets.mjs の1件から、いま開けるページを1つ選ぶ(通し確認の計器の共通部品)。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
+- `scripts/lib/fake-yt-faces.mjs` — 重さの計器(measure-*-load.mjs)で共用: 顔画像を本物に近い形(64x64 の JPEG)で配る(MEASURE_FAKE_AVATAR=1)。
+- `scripts/lib/hold-video.mjs` — 短い動画は見ている間に終わり、YouTube が次の動画へ自動で移る(確かめている動画が変わる)。止めておく
 - `scripts/lib/influence-flow.mjs` — 重さの計器(measure-*-load.mjs)で共用: コメントした人の人数(フォロワー数)が次々届く配信を再現する。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
 - `scripts/lib/single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
@@ -1620,6 +1624,8 @@
 - `scripts/measure-yt-video-faces.mjs` — 調査用: 本物の YouTube 動画で、横の欄の顔が本物か・ゆっくり顔か・確かめに失敗したかを数える。
 - `scripts/meeting-roles.mjs` — meeting.mjs の役割注入版。
 - `scripts/meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
+- `scripts/open-speed-check.mjs` — 全サービスの本物のページで「開いてすぐ使えるか」を秒数と件数で測る計器(見るだけ)。
+- `scripts/open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
 - `scripts/perf-ab/boot-profile.mjs` — パネル(popup)の【起動の瞬間】のメインスレッド CPU プロファイル。「押した瞬間の黒い幕」の原因探し用。
 - `scripts/perf-ab/common.mjs` — perf-ab 共通部品: 拡張を読み込んだ Chromium の起動・後片付け・拡張プロセスの CPU/メモリ採取。
 - `scripts/perf-ab/cpu-timeline.mjs` — 拡張プロセス(--extension-process)の CPU%・メモリが、ページを開くたびにどう積み上がるかを時系列で見る。
@@ -1702,6 +1708,7 @@
 - `src/lib/captureErrors.js` — 「📷 スクショ」が撮れなかったときの理由コードの決まりと、利用者に出す日本語。
 - `src/lib/catchingUpVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/charaLiveCensus.js` — 「キャラライブが本当に画面に出ているか」を **実測** して1行にする計器。
+- `src/lib/charaLiveFloat.js` — 3人のふわふわを、画面を描く側(コンポジタ)に任せる。
 - `src/lib/charaLiveState.js` — 「キャラライブ」= 画面に常駐する 3 キャラ(りんく/こん太/たぬ姉)が、ふわふわ浮遊しながら
 - `src/lib/chat/slateEditableInsert.js` — Slate(contenteditable) へ、公式チャットと同じ経路で文字を入れる。
 - `src/lib/chikuranHeaderDom.js` — 「ちくらん風」配信者カードのヘッダー DOM ビルダー。
@@ -1780,6 +1787,7 @@
 - `src/lib/kouhaku/time.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/lastWatchUrlAdoption.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/lengthDelimitedStream.js` — length-delimited（varint 長 + ペイロード）の連続を分割する。
+- `src/lib/letterFace.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/liveElapsedExtrapolate.js` — v0.1.1738: スマホ(WEB版)で「経過」「最終取り込み」が止まって見えるのを防ぐ。
 - `src/lib/liveEndedFlag.js` — 配信終了フラグ。
 - `src/lib/liveEventBatch.js` — 【層】L0 判定層(純粋関数)
@@ -1915,6 +1923,7 @@
 - `src/lib/silentFailureCells.js` — 【無音で死ぬ】故障を画面に出すセル(純関数)。
 - `src/lib/singleFlightByKey.js` — key 単位の single-flight 実行器(純関数コア)。
 - `src/lib/slicedImageSrc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/smallFace.js` — 【層】L0 判定層(純粋関数・送り方は deps で注入)
 - `src/lib/speechEvidence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/standalonePopupClose.js` — v0.1.433: 別ウィンドウ POP（standalone popup window）を「配信に飛ばしたら閉じる」判定（純ロジック）。
 - `src/lib/storageErrorState.js` — ストレージ書き込みエラーをポップアップ向けにシリアライズする純関数
@@ -2035,6 +2044,7 @@
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
 - `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
+- `tests/setup/animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
 - `tests/setup/isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
 - `tools/mcp-nicolive/server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
@@ -2049,21 +2059,25 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
+### 💾 記録件数 (3版)
+- `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 
-### 📥 コメント取得 (3版)
+### 📥 コメント取得 (4版)
+- `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 - `v0.1.2596` 2026-12-24 — 前回の配信のタイトルが出ないことがあるのを直しました
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
-### 🙂 匿名(184) (3版)
+### 🙂 匿名(184) (4版)
+- `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 - `v0.1.2592` 2026-12-24 — 匿名の人を賞と常連の割合で過去と照らさない
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
-### 🏟 会場・席 (12版)
+### 🏟 会場・席 (13版)
+- `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
@@ -2100,7 +2114,6 @@
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 
-### その他 (3版)
+### その他 (2版)
 - `v0.1.2598` 2026-12-24 — 途中から見たときのレポートの時刻を直しました
 - `v0.1.2590` 2026-12-24 — 覚えた名前と顔が、消えにくくなりました
-- `v0.1.2586` 2026-12-24 — 文字の書き換わりをページごとに見張る

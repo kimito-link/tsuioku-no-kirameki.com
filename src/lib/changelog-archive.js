@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2586',
+    date: '2026-12-24',
+    summary: '文字の書き換わりをページごとに見張る',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '状態ページの「文字の書き換わり」が、別のタブの結果で消えないようにしました。書き換わっているページがあれば、開いている間は赤で出ます。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2585',
     date: '2026-12-24',
     summary: '一度出た人の影響力の数字が消えないように',

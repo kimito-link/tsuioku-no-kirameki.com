@@ -20,6 +20,7 @@ describe('openSpeedVerdict', () => {
   it('確かめられなかったものを ○ にしない', () => {
     expect(marks({ live: true, blocked: '人の確認が出た' })).toBe('———————');
     expect(marks({ ...good, firstRecordSec: null, records: 0, noChat: 'チャットが出ない', casterFace: '' })).toBe('○—○○○——');
+    expect(marks({ ...good, covered: 'お知らせ', opened: false, closed: false, reopened: false })).toBe('○○○○——○');
     expect(marks({ ...good, live: false, firstRecordSec: null, records: null })).toBe('○—○○○—○');
   });
 });

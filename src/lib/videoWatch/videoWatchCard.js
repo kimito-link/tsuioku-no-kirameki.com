@@ -233,8 +233,8 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
     descHtml +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
-    views +
-    videoFactsLineHtml(model.facts) +
+    // 横の欄では同じ数字が一番上の札(videoTopStats.js)に出ているので、ここでは繰り返さない
+    (opts.head === false ? '' : views + videoFactsLineHtml(model.facts)) +
     `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +
     `</section>`
   );

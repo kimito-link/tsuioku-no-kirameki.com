@@ -33,7 +33,8 @@ const only = arg('only', '').split(',').filter(Boolean);
 const urlOverrides = Object.fromEntries(argv.flatMap((a, i) => (a === '--url' ? [[argv[i + 1].split('=')[0], argv[i + 1].slice(argv[i + 1].indexOf('=') + 1)]] : [])));
 const outDir = resolve(arg('out', join('.artifacts', 'open-speed', new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16))));
 const version = JSON.parse(readFileSync(join(extDir, 'manifest.json'), 'utf8')).version;
-const targets = TARGETS.filter((t) => (!only.length || only.includes(t.id)) && (!topSec || (t.listUrl && !t.fromLive)));
+const topOf = (t) => t.topUrl || t.listUrl;
+const targets = TARGETS.filter((t) => (!only.length || only.includes(t.id)) && (!topSec || (topOf(t) && !t.fromLive)));
 mkdirSync(outDir, { recursive: true });
 
 const siteOf = (url) => ytPanelSiteOfUrl(url) || (/nicovideo\.jp\//.test(url) ? 'niconico' : '');
@@ -51,6 +52,14 @@ const entryVisible = (page) => page.evaluate(() => {
   const el = document.querySelector('.nlsb-toggle');
   const r = el?.getBoundingClientRect();
   return !!r && r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+}).catch(() => false);
+
+/** サービス自身のお知らせが画面を覆い、入口を押せない。人は閉じてから押すので、追憶の不具合と混ぜない */
+const entryCovered = (page) => page.evaluate(() => {
+  const el = document.querySelector('.nlsb-toggle');
+  const r = el?.getBoundingClientRect();
+  const hit = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!hit && !el.contains(hit) && !hit.closest('[class*="nlsb-"]');
 }).catch(() => false);
 
 /** YouTube は確認用のブラウザにチャット欄を出さないことがある。追憶の不具合と混ぜない */
@@ -129,7 +138,7 @@ async function openTarget(ctx, t, top) {
   await page.bringToFront();
   const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.href));
   const index = hrefs.findIndex((h) => isTargetLink(t, h));
-  if (index < 0) return { page, blocked: `一覧に配信が見つからない(${t.listUrl})` };
+  if (index < 0) return { page, blocked: `一覧に配信が見つからない(${topOf(t)})` };
   const t0 = Date.now();
   await page.evaluate((i) => {
     window.__nlSamePage = true;
@@ -179,6 +188,7 @@ async function runTarget(ctx, panel, t, prev, top) {
     const click = (sel) => page.locator(sel).first().click({ timeout: 5000 }).catch(() => {});
     await click('.nlsb-toggle');
     raw.opened = await until(() => venueOpen(page), 5000);
+    if (!raw.opened && await entryCovered(page)) raw.covered = 'ページのお知らせが入口の上に被さっている';
     if (raw.opened) {
       await until(async () => (raw.venuePeople = await venuePeople(page)) > 0, 10_000);
     }
@@ -220,7 +230,7 @@ try {
   if (topSec) {
     for (const t of targets) {
       const page = await ctx.newPage();
-      await page.goto(t.listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => {});
+      await page.goto(topOf(t), { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => {});
       tops.set(t.id, { page });
     }
     console.log(`一覧のページで ${topSec} 秒置く`);

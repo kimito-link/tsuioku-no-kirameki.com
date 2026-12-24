@@ -153,12 +153,15 @@ test('「動かす」のダブルクリックで元の位置に戻り、最大�
   await openInlineVenue(page);
   const seating = page.locator('.nlsb-seating');
   const grip = page.locator('.nlsb-move-grip');
-  const b = await grip.boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(b.x + b.width / 2, b.y - 150, { steps: 5 });
-  await page.mouse.up();
-  expect(await seating.evaluate((el) => el.style.translate)).not.toBe('');
+  // 開いた直後は中身が入って箱が伸び、持ち手が 84px 上へ動く。測った位置を押しても外れることがあるので、つかめるまでやり直す
+  await expect(async () => {
+    const b = await grip.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y - 150, { steps: 5 });
+    await page.mouse.up();
+    expect(await seating.evaluate((el) => el.style.translate)).not.toBe('');
+  }).toPass({ timeout: 10_000 });
   await grip.dblclick();
   expect(await seating.evaluate((el) => el.style.translate)).toBe('');
 

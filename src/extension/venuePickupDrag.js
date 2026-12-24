@@ -86,6 +86,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   if (boxObserver) {
     if (root.ownerDocument?.documentElement) boxObserver.observe(root.ownerDocument.documentElement);
     boxObserver.observe(layoutEl);
+    // 発言が替わって吹き出しが高くなったら、描く前にその場で置き直す(次のコマまで待つと、伸びた分が1コマだけ会場に重なって見える)
+    new ResizeObserver(relayout).observe(root);
   }
 
   // ★りんく「ドラッグでうごかせますとユーザーがわかるようにしてほしい」: つまみ(⠿)を常に出し、
