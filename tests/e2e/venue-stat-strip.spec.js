@@ -136,7 +136,8 @@ test('パネルを開かなくても: 別窓の会場(venue.html)が視聴タブ
   const page = await context.newPage();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`chrome-extension://${id}/venue.html?lv=${MOCK_LV}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('.nlsb-stat-strip')).toHaveAttribute('data-source', 'self', { timeout: 20_000 });
+  // 視聴ページの隠れた欄が続けて2回書くと、鏡は最後の書き込みから25秒は「動いている」(VENUE_STAT_MIRROR_LIVE_GAP_MS)。会場が自分で聞くのはそのあと
+  await expect(page.locator('.nlsb-stat-strip')).toHaveAttribute('data-source', 'self', { timeout: 50_000 });
   const st = await stripState(page);
   console.log('[stat-strip standalone self]', JSON.stringify(st));
   expect(Object.values(st.vals).filter((v) => v && v !== '—').length).toBeGreaterThan(0);
