@@ -387,6 +387,17 @@ ${omit}`;
 }
 
 const MOMENT_LIST_CAP = 6;
+/**
+ * 書き出す回を選ぶ。まとめ贈りは件数の多い回から、ほかは早い順。並びは時刻の順。
+ * @param {Array<{ at: number, tag: string, units: number }>} times
+ */
+function pickMoments(times) {
+  return [...times]
+    .sort((a, b) => b.units - a.units || a.at - b.at)
+    .slice(0, MOMENT_LIST_CAP)
+    .sort((a, b) => a.at - b.at);
+}
+
 const RAID_CAP = 3;
 const RAID_WINDOW_MS = 15 * 60_000;
 
@@ -454,7 +465,7 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
   const tracks = plan.tracks.map(() => ({
     /** @type {Map<string, Map<number, { sum: number, n: number }>>} */
     byCur: new Map(),
-    /** @type {Array<{ at: number, tag: string }>} */
+    /** @type {Array<{ at: number, tag: string, units: number }>} */
     times: [],
     /** @type {Array<{ at: number, text: string }>} */
     texts: [],
@@ -491,12 +502,13 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         if (Number.isFinite(amt) && amt > 0) prev.sum += amt;
         prev.n += 1;
         bucket.set(minute, prev);
-      } else if (spec.mode === 'times' && slot.times.length < MOMENT_LIST_CAP) {
+      } else if (spec.mode === 'times') {
         let tag = spec.label;
+        let units = 0;
         if (kind === 'membership_gift') {
           // 加入(YouTube「メンバー」・Kick「サブスク」)と分ける。まとめ贈りの1行は件数も書く(横の欄・「この配信の記録」と同じ数)
           const word = view?.id === 'youtube' ? 'メンバーギフト' : 'ギフトサブ';
-          const units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
+          units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
           tag = units > 0 ? `${word} ${units.toLocaleString('ja-JP')}件` : word;
         } else if (view?.id === 'youtube') {
           if (isYtMemberMilestoneRow(c)) tag = ytMembershipRowLabel(c);
@@ -505,7 +517,7 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
           if (ev === 'sub') tag = '新しいサブスク';
           else if (ev === 'resub') tag = '継続のサブスク';
         }
-        slot.times.push({ at, tag });
+        slot.times.push({ at, tag, units });
       } else if (spec.mode === 'text' && slot.texts.length < 4) {
         const text = String(c.text || '').trim().slice(0, 40);
         if (text) slot.texts.push({ at, text });
@@ -555,7 +567,8 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         lines.push(body + aside);
       }
     }
-    for (const ev of slot.times) lines.push(`${clock(ev.at)} ${ev.tag}（記録）`);
+    for (const ev of pickMoments(slot.times)) lines.push(`${clock(ev.at)} ${ev.tag}（記録）`);
+    if (slot.times.length > MOMENT_LIST_CAP) lines.push(`${spec.label}はほかに ${(slot.times.length - MOMENT_LIST_CAP).toLocaleString('ja-JP')}回`);
     for (const ev of slot.texts) lines.push(`${clock(ev.at)} ${ev.text}`);
   }
   if (raids.length) {

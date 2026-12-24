@@ -40,6 +40,7 @@ export function ytRecordWriteErrorMessage(err) {
   if (name === 'QuotaExceededError' || /quota/i.test(msg)) {
     return 'コメントを記録できませんでした: 保存できる容量が足りません';
   }
+  if (msg === 'job_timeout') return 'コメントを記録できませんでした: 書き込みに時間がかかりすぎています';
   const why = (name && name !== 'Error' ? name : msg).slice(0, 80);
   return why ? `コメントを記録できませんでした: ${why}` : 'コメントを記録できませんでした';
 }

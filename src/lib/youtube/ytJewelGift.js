@@ -21,8 +21,6 @@ export function parseYtJewelGiftText(text) {
 
 /** 記録した時刻が、書かれた時刻より早く見えてよい幅(時計のずれ) */
 const EARLY_MS = 10_000;
-/** 記録した時刻が、書かれた時刻より遅れてよい幅(チャット欄を開いたときに残っていた行は、開いた時刻で記録される) */
-const LATE_MS = 600_000;
 
 /** 人の名前とギフトの絵。文は画面の言葉で変わるので使わない @param {any} r */
 const giftKey = (r) => `${String(r?.name || '').trim()} ${String(r?.giftImageUrl || '').split('/').pop()?.split('=')[0]}`;
@@ -32,7 +30,8 @@ const timeOf = (r) => Number(r?.postedAtMs) || Number(r?.recordedAt) || 0;
 /**
  * アーカイブから読んだ行のうち、配信中に記録したジュエルのギフトと同じものを外す。
  * ギフトだけは配信中とアーカイブで id が違うので、id の重なりでは見分けられない。
- * 記録の新しい方から1件ずつ、それより前に贈られた一番近い1個と組にする。組は配信のギフト全部で決めるので、
+ * 記録の新しい方から1件ずつ、それより前に贈られた一番近い1個と組にする。どれだけ遅れていてもよい
+ * (チャット欄に残っていた行は開いた時刻で記録される。静かな配信では何十分も前の行が残っている)。組は配信のギフト全部で決めるので、
  * items には1回で全部渡す(分けて渡すと、記録1件が何個も外してしまう)。
  * @param {any[]} items アーカイブから読んだ行
  * @param {any[]} rows その配信の記録済みの行
@@ -46,7 +45,7 @@ export function withoutRecordedJewelGifts(items, rows) {
   for (const row of live) {
     const at = left.findIndex((x) => {
       const late = timeOf(row) - timeOf(x);
-      return giftKey(x) === giftKey(row) && late >= -EARLY_MS && late <= LATE_MS;
+      return giftKey(x) === giftKey(row) && late >= -EARLY_MS;
     });
     if (at >= 0) recorded.add(left.splice(at, 1)[0]);
   }

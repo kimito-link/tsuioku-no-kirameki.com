@@ -87,7 +87,8 @@ import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { isTtFeedUrl } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
-import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
+import { readYtRecordingEnabled, ytRecordingStorageKey } from '../../src/lib/youtube/ytRecordingSetting.js';
+import { STORAGE_MIRROR_WAIT_MS, createStorageMirror, waitAtMost } from '../../src/lib/storageMirror.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
 import { isWwApiUrl } from '../../src/lib/whowatch/wwParse.js';
@@ -148,7 +149,12 @@ const mxGiftImages = createMxGiftImageResolver({
 /* global NL_YT_MERGED */
 const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
 /** 横の欄の「記録を ON / OFF」(OFF＝見るだけ・保存しない)。読めなければ ON(ytRecordingSetting.js) */
-const ytRecordingOn = () => readYtRecordingEnabled((k) => chrome.storage.local.get(k), YT_MERGED);
+const ytRecordingOn = () => readYtRecordingEnabled(() => chatSaveSettings.get(), YT_MERGED);
+/** コメントを保存するたびに要る設定。chrome.storage が返ってこなくなっても保存を止めないよう、手元の控えを使う(storageMirror.js) */
+const chatSaveSettings = createStorageMirror([ytRecordingStorageKey(YT_MERGED), 'yt_voice_settings'], (keys) => chrome.storage.local.get(keys));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local') chatSaveSettings.apply(changes);
+});
 
 // 2026-12-15「100年後も安全」: 横の欄・会場(ニコ生版の写し)が配信ごとに書く写し・計器(応援レーンの鏡 1つ最大 512KB など)は、
 //   ニコ生版の掃除(視聴ページの content)に当たらず、見た配信の数だけ増え続けていた。コメントが届く口から 10 分に1回だけ、
@@ -414,9 +420,11 @@ function scheduleVoiceAssignFlush() {
 }
 
 /** 並列メッセージによる storage / IndexedDB 競合を防ぐ直列化キュー */
-let storageJobChain = Promise.resolve();
+const runSerialized = createSerialJobs();
+/** コメントの保存だけの列。chrome.storage を待つ仕事(まとめ・声・取り込み)の後ろに並ばせない(2026-12-25) */
+const runChatSave = createSerialJobs();
 const ytChatSaveBatches = createYtChatSaveBatches();
-const chatSaveLanes = createChatSaveLanes(runSerialized);
+const chatSaveLanes = createChatSaveLanes(runChatSave);
 
 /**
  * 会場からの記録の読み出しは1つずつ。同時に走ると、保存の書き込みがその全部の順番待ちになる。
@@ -457,6 +465,13 @@ let activeVideoSetAt = 0;
  * @param {any} sender
  * @param {string} videoId
  */
+let claimBusy = false;
+/** 保存の列から呼ぶとき用。待たない(chrome.tabs・chrome.storage が返ってこなくても保存を止めない)。前のが終わるまで次は頼まない。 */
+function claimActiveVideoLater(sender, videoId) {
+  if (claimBusy) return;
+  claimBusy = true;
+  void claimActiveVideo(sender, videoId).catch(() => {}).finally(() => { claimBusy = false; });
+}
 async function claimActiveVideo(sender, videoId) {
   const nextId = String(videoId || '').trim();
   if (!nextId || nextId === 'live_default') return false;
@@ -781,19 +796,23 @@ function scheduleYtChatSummaryFlush(patch) {
   }, wait);
 }
 
-function runSerialized(fn) {
-  // 1つの仕事が返ってこなくても(保存の待ちが固まる等)、後ろの仕事を止めない。20秒で次へ進む。
-  const guarded = () =>
-    Promise.race([
-      Promise.resolve().then(fn),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('job_timeout')), 20000)),
-    ]);
-  const next = /** @type {Promise<any>} */ (storageJobChain.then(guarded, guarded));
-  storageJobChain = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  return next;
+/** 仕事を1つずつ順に走らせる列を作る。 @returns {(fn: () => any) => Promise<any>} */
+function createSerialJobs() {
+  let chain = Promise.resolve();
+  return (fn) => {
+    // 1つの仕事が返ってこなくても(保存の待ちが固まる等)、後ろの仕事を止めない。20秒で次へ進む。
+    const guarded = () =>
+      Promise.race([
+        Promise.resolve().then(fn),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('job_timeout')), 20000)),
+      ]);
+    const next = /** @type {Promise<any>} */ (chain.then(guarded, guarded));
+    chain = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  };
 }
 
 /**
@@ -2050,8 +2069,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         // 「記録 N 件」の速い数のための控え(行を読まずに数える数から引く・ytIdbStore.countYtStreamComments)
         try {
           const key = ytChatDeletedHintKey(vid);
-          const bag = await chrome.storage.local.get(key);
-          await chrome.storage.local.set({ [key]: ytMergeChatDeletedHint(bag?.[key], pks, Date.now(), hidden.map(ytPersonKeyOfRow)) });
+          // 保存と同じ列なので、返ってこなければ待つのをやめる
+          await waitAtMost(
+            chrome.storage.local.get(key).then((bag) => chrome.storage.local.set({ [key]: ytMergeChatDeletedHint(bag?.[key], pks, Date.now(), hidden.map(ytPersonKeyOfRow)) })),
+            STORAGE_MIRROR_WAIT_MS,
+          );
         } catch {
           /* 控えが書けなくても印は付いている(速い数が多めに出るだけ) */
         }
@@ -2110,7 +2132,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // 横の欄で記録を OFF にしている間は保存しない(会場へ先に届けた行はそのまま見える=「見るだけ」)。
       //   どの配信を見ているかだけは今までどおり覚える(横の欄が今の配信を見失わないように)。
       if (!(await ytRecordingOn())) {
-        if (payload.claimActive !== false) await claimActiveVideo(sender, videoId);
+        if (payload.claimActive !== false) claimActiveVideoLater(sender, videoId);
         return { ok: true, addedCount: 0, totalCount: 0, videoId, recording: false };
       }
 
@@ -2126,20 +2148,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
       }
 
-      const data = await chrome.storage.local.get([
-        ...(BACKGROUND_READER_ENABLED ? [STORAGE_KEYS.STREAM_SUMMARIES] : []),
-        STORAGE_KEYS.ACTIVE_VIDEO_ID,
-        STORAGE_KEYS.VOICE_SETTINGS,
+      // 設定は手元の控えから。chrome.storage を束ごとに読むのは、読み上げをここで行う版と、古い声の塊を移す最初の1回だけ
+      const saveSettings = await chatSaveSettings.get();
+      const extraKeys = [
+        ...(BACKGROUND_READER_ENABLED ? [STORAGE_KEYS.STREAM_SUMMARIES, STORAGE_KEYS.VOICE_QUEUE, STORAGE_KEYS.VOICE_STATE] : []),
         ...(voiceAssignMem ? [] : [STORAGE_KEYS.VOICE_ASSIGNMENTS]),
-        ...(BACKGROUND_READER_ENABLED ? [STORAGE_KEYS.VOICE_QUEUE, STORAGE_KEYS.VOICE_STATE] : []),
-      ]);
+      ];
+      const data = (extraKeys.length ? await waitAtMost(chrome.storage.local.get(extraKeys), STORAGE_MIRROR_WAIT_MS) : null) || {};
 
       const summaries = data[STORAGE_KEYS.STREAM_SUMMARIES] || {};
       const prevSummary = summaries[videoId] || null;
 
       const settings = {
         ...DEFAULT_VOICE_SETTINGS,
-        ...(data[STORAGE_KEYS.VOICE_SETTINGS] || {}),
+        ...(saveSettings[STORAGE_KEYS.VOICE_SETTINGS] || {}),
       };
       if (!voiceAssignMem) {
         voiceAssignDiag.memMissReads++;
@@ -2153,7 +2175,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         try {
           const migrated = await putVoicePeople(legacyAssignments);
           if (verifiedBeforeRetire(migrated)) {
-            await chrome.storage.local.remove(STORAGE_KEYS.VOICE_ASSIGNMENTS);
+            await waitAtMost(chrome.storage.local.remove(STORAGE_KEYS.VOICE_ASSIGNMENTS), STORAGE_MIRROR_WAIT_MS);
           }
         } catch {
           /* 読み戻せなければ古い塊は残す */
@@ -2267,7 +2289,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       // コメント本文は IndexedDB に全件残す。配信一覧の要約は束ごとに書かず、間隔を空けてまとめる。
       // 読み上げが止まっているときは、声の列を毎回書き直さない(書くたびに画面が組み立て直される)。
-      if (payload.claimActive !== false) await claimActiveVideo(sender, videoId);
+      if (payload.claimActive !== false) claimActiveVideoLater(sender, videoId);
       scheduleYtChatSummaryFlush({
         videoId,
         chatFilterLabel,
@@ -2292,7 +2314,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (past.length) saves.push(ytChatSaveBatches.add(`past:${batchKey}`, past, saveOn(chatSaveLanes.past)));
     Promise.all(saves)
       .then((parts) => sendResponse(mergeChatSaveResults(parts)))
-      .catch((err) => sendResponse({ ok: false, error: String(err) }));
+      .catch((err) => {
+        if (err?.message === 'job_timeout') noteYtRecordWriteFailed(err); // 書き込みが返ってこない。横の欄の「保存に失敗しました」に出す
+        sendResponse({ ok: false, error: String(err) });
+      });
     return true;
   }
 

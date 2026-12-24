@@ -154,7 +154,7 @@ describe('twUsersIconLookup（Twitch ライブと録画で同じ公開顔取得�
     expect(tw).toContain('fetchTwUsersFaceBundle');
     expect(tw).toContain('bundle.icons');
     expect(tw).toContain(`const TW_LATE_ICONS_KEY = '${TW_LIVE_ICONS_KEY}';`);
-    expect(tw).toMatch(/if \(rememberLiveIcon\(lateIcons, l, url\)\) saveLateIconsSoon\(late \? TW_LATE_SAVE_MS : TW_KEEP_SAVE_MS\)/);
+    expect(tw).toContain('if (url) iconSaver.remember(l, url, late);');
     const manifest = readFileSync(join(ROOT, '../extension/manifest.json'), 'utf8');
     expect(manifest).not.toContain('gql.twitch.tv');
   });

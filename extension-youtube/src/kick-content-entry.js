@@ -47,7 +47,7 @@ import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
-import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
+import { createLiveIconSaver } from './liveIconSaver.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { createThrottledSnapshotWriter } from '../../src/lib/diagFlushThrottle.js';
@@ -278,12 +278,8 @@ const iconQueue = createIconLookupQueue(ICON_QUEUE_MAX);
 let iconRunning = 0;
 // 待ちに間に合わず顔なしで記録した人の顔を storage(yt_kk_icons)に置き、画面が描くときに埋める。
 // v0.1.2260: 間に合った人の顔も同じ場所に置く(録画の Kick の顔 twVodLiveIcons.js が引く。今までは遅れた人だけで録画が全員ゆっくり顔)。
-//   Twitch(v0.1.2254・tw-content-entry.js)と同じ: 遅れた人は今までどおり1.5秒で書く。間に合った人は急がず30秒まとめて1回・
-//   タブを隠したとき・離れたときに書く。上限 3000 を超えたら古い順に捨てる(liveIconStore.js)。
+//   いつ書くかは Twitch と同じ部品(liveIconSaver.js)。タブを隠したとき・離れたときは待たずに書く。
 const LATE_ICONS_KEY = 'yt_kk_icons';
-const LATE_ICONS_MAX = 3000;
-const LATE_SAVE_MS = 1500;
-const KEEP_SAVE_MS = 30_000;
 /** @type {Set<string>} */
 const lateWanted = new Set();
 /** @type {Set<string>} 前に分かった顔が storage にある人。画面はもう出せているので、聞くのは最後でよい */
@@ -291,40 +287,7 @@ let savedFaces = new Set();
 void chrome.storage.local.get(LATE_ICONS_KEY).then((bag) => {
   savedFaces = new Set(Object.keys(bag?.[LATE_ICONS_KEY] || {}));
 }, () => {});
-/** @type {Record<string, string>} このタブで分かった顔(新しい順) */
-let lateIcons = {};
-let lateDirty = false;
-let lateTimer = 0;
-let lateDueAt = 0;
-async function writeLateIconsNow() {
-  if (lateTimer) clearTimeout(lateTimer);
-  lateTimer = 0;
-  lateDueAt = 0;
-  if (!lateDirty) return;
-  lateDirty = false;
-  try {
-    if (!isExtensionContextAlive() || await isRecordingConsentPending()) return;
-    // ほかのタブ(別のチャンネル)が書いた分を消さないよう、書く直前に読んで合わせる
-    const old = (await chrome.storage.local.get(LATE_ICONS_KEY))?.[LATE_ICONS_KEY];
-    const merged = mergeLiveIconStore(old, lateIcons, LATE_ICONS_MAX);
-    lateIcons = mergeLiveIconStore(null, lateIcons, LATE_ICONS_MAX);
-    void chrome.storage.local.set({ [LATE_ICONS_KEY]: merged });
-  } catch {
-    /* 拡張が入れ替わった直後 */
-  }
-}
-/** @param {number} [delayMs] */
-function saveLateIconsSoon(delayMs = LATE_SAVE_MS) {
-  lateDirty = true;
-  const due = Date.now() + delayMs;
-  if (lateTimer && lateDueAt <= due) return;
-  if (lateTimer) clearTimeout(lateTimer);
-  lateDueAt = due;
-  lateTimer = setTimeout(() => {
-    lateTimer = 0;
-    void writeLateIconsNow();
-  }, delayMs);
-}
+const iconSaver = createLiveIconSaver(LATE_ICONS_KEY, async () => isExtensionContextAlive() && !(await isRecordingConsentPending()));
 
 /** @type {Set<() => void>} */
 const iconWaiters = new Set();
@@ -380,7 +343,7 @@ function pumpIcons() {
         }
         const late = lateWanted.delete(slug) && !!url;
         if (late) diag.iconLate += 1;
-        if (rememberLiveIcon(lateIcons, slug, url)) saveLateIconsSoon(late ? LATE_SAVE_MS : KEEP_SAVE_MS);
+        if (url) iconSaver.remember(slug, url, late);
         if (askedAt > icon429At) iconPauseMs = 0;
       } catch (e) {
         diag.apiFail += 1;
@@ -1066,10 +1029,10 @@ const resumeKickWatch = () => {
 };
 document.addEventListener('visibilitychange', () => {
   if (!isVenuePageHidden(document)) resumeKickWatch();
-  else void writeLateIconsNow(); // v0.1.2260: 隠す前に、まだ書いていない顔を置く(録画で使う)
+  else void iconSaver.flush(); // v0.1.2260: 隠す前に、まだ書いていない顔を置く(録画で使う)
 });
 window.addEventListener('pagehide', () => {
-  void writeLateIconsNow();
+  void iconSaver.flush();
   kickWatchSched.stop();
   current?.stop();
   current = null;

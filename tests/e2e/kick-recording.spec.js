@@ -317,12 +317,12 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   //   連続した同じ Kicks(tx-2・tx-3)は1件に潰さない。名前だけのサブスクは、チャットで見た本物の id にそろう
   await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS));
 
-  // 計器: イベントの数・ギフトサブの件数・Kicks・間に合わなかった顔(yt_kk_icons)
+  // 計器: イベントの数・ギフトサブの件数・Kicks・間に合わなかった顔(yt_kk_icons_late)
   await expect
     .poll(async () => {
-      const b = await sw.evaluate(async () => chrome.storage.local.get(['yt_diag_kk_chat', 'yt_kk_icons']));
+      const b = await sw.evaluate(async () => chrome.storage.local.get(['yt_diag_kk_chat', 'yt_kk_icons_late']));
       const d = b.yt_diag_kk_chat || {};
-      return { gifts: d.gifts, subs: d.subs, kicks: d.kicks, wsState: d.wsState, late: b.yt_kk_icons?.['late-fan'] || '', provider: d.provider, deleted: d.deleted, rewards: d.rewards, subscribed: d.subscribed, boardFrom: d.boardFrom };
+      return { gifts: d.gifts, subs: d.subs, kicks: d.kicks, wsState: d.wsState, late: b.yt_kk_icons_late?.['late-fan'] || '', provider: d.provider, deleted: d.deleted, rewards: d.rewards, subscribed: d.subscribed, boardFrom: d.boardFrom };
     }, { timeout: 15_000 })
     .toEqual({ gifts: 5, subs: 2, kicks: 502, wsState: 'open', late: LATE_ICON, provider: 'centrifugo', deleted: 1, rewards: 1, subscribed: 4, boardFrom: 'socket' });
 

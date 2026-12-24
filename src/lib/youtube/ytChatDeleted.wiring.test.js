@@ -18,7 +18,7 @@ describe('消されたコメント: 配線', () => {
   it('裏方: 保存と同じ列(runSerialized)で印を付ける', () => {
     const src = read('extension-youtube/src/background-entry.js');
     expect(src).toMatch(/message\.type === 'YT_CHAT_DELETED'[\s\S]{0,600}chatSaveLanes\.remove\([\s\S]{0,400}markYtStreamCommentsDeletedIdb\(/);
-    expect(src).toContain('const chatSaveLanes = createChatSaveLanes(runSerialized);');
+    expect(src).toContain('const chatSaveLanes = createChatSaveLanes(runChatSave);');
   });
 });
 

@@ -18,9 +18,9 @@ describe('ytNicoShim: 組み立て結果の使い回し', () => {
     expect(shim).toContain('cur.ver = (Number(cur.ver) || 0) + 1;');
   });
   it('顔の控え(順位表・@名前・後から引いた顔・文字アイコンの見分け)が変わったら使い回さない', () => {
-    expect(shim).toContain("k.startsWith('yt_leaderboard_') || k === 'yt_handle_icons' || /^yt_[a-z]{2}_icons$/.test(k) || k === YT_DEFAULT_ICON_STORE_KEY");
+    expect(shim).toContain("k.startsWith('yt_leaderboard_') || k === 'yt_handle_icons' || /^yt_[a-z]{2}_icons(_late)?$/.test(k) || k === YT_DEFAULT_ICON_STORE_KEY");
     expect(shim).toContain('noteBuildSideKeysChanged(Object.keys(changes));');
-    for (const k of ['yt_tw_icons', 'yt_kk_icons', 'yt_ww_icons', 'yt_sr_icons', 'yt_mx_icons', 'yt_tt_icons']) expect(/^yt_[a-z]{2}_icons$/.test(k)).toBe(true);
+    for (const k of ['yt_tw_icons', 'yt_kk_icons', 'yt_ww_icons', 'yt_sr_icons', 'yt_mx_icons', 'yt_tt_icons', 'yt_tw_icons_late', 'yt_kk_icons_late']) expect(/^yt_[a-z]{2}_icons(_late)?$/.test(k)).toBe(true);
   });
   it('アーカイブの行がある配信は使い回さない(開始時刻が他の配信のまとめにも左右される)', () => {
     expect(shim).toContain('if (memoCache && memoVer >= 0 && !replayVideoIds.has(vid)) builtMemo.set(lv,');
