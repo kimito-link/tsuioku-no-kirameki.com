@@ -29,6 +29,7 @@ graph LR
   n_content --> n_src_extension_panelPresence_js["extension/panelPresence.js"]:::shared
   n_content --> n_src_extension_popScrollKeyForwarders_js["extension/popScrollKeyForwarders.js"]:::shared
   n_content --> n_src_extension_recordingConsentGate_js["extension/recordingConsentGate.js"]:::shared
+  n_content --> n_src_extension_recordingConsentUi_js["extension/recordingConsentUi.js"]:::shared
   n_content --> n_src_extension_statCardsLive_js["extension/statCardsLive.js"]:::shared
   n_content --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_content --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -38,6 +39,7 @@ graph LR
   n_content --> n_src_extension_venueBubbleSeatWait_js["extension/venueBubbleSeatWait.js"]:::shared
   n_content --> n_src_extension_venueClientWidthCache_js["extension/venueClientWidthCache.js"]:::shared
   n_content --> n_src_extension_venueDockLayout_js["extension/venueDockLayout.js"]:::shared
+  n_content --> n_src_extension_venueEmptyMessage_js["extension/venueEmptyMessage.js"]:::shared
   n_content --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
   n_content --> n_src_extension_venueInfluenceMark_js["extension/venueInfluenceMark.js"]:::shared
   n_content --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_content --> n_src_extension_venueSeatFaceBox_js["extension/venueSeatFaceBox.js"]:::shared
   n_content --> n_src_extension_venueSeatingBackdropDom_js["extension/venueSeatingBackdropDom.js"]:::shared
   n_content --> n_src_extension_venueUserScale_js["extension/venueUserScale.js"]:::shared
-  n_content --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
-  n_content --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 569 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 577 ファイル省略（全件は storage-bus.md / metafile 参照）。
