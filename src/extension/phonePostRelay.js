@@ -105,15 +105,16 @@ export async function disablePhonePost(creds) {
  * @template T
  * @param {Promise<T>} p
  * @param {number} ms
- * @param {T} fallback
+ * @param {T} fallback 時間切れのとき
+ * @param {T} [onReject] 届かなかった(受け手がいない)とき。省略時は fallback
  * @returns {Promise<T>}
  */
-function withTimeout(p, ms, fallback) {
+function withTimeout(p, ms, fallback, onReject = fallback) {
   return new Promise((resolve) => {
     const t = setTimeout(() => resolve(fallback), ms);
     p.then(
       (v) => { clearTimeout(t); resolve(v); },
-      () => { clearTimeout(t); resolve(fallback); }
+      () => { clearTimeout(t); resolve(onReject); }
     );
   });
 }
@@ -191,6 +192,9 @@ export async function postCommentToLiveTab(text, lv) {
       const res = await withTimeout(
         chrome.tabs.sendMessage(tabId, { type: 'NLS_POST_COMMENT', text, fastSubmit: true }, { frameId }),
         POST_TIMEOUT_MS,
+        // 時間切れ=そのフレームが受け取って返事を保留中(コメント欄の無いフレームは即答する)。背景のタブでは
+        // 文字を入れたまま止まり、前に出てから押すことがある=あとで流れうる。受け手がいない失敗だけ次へ進む。
+        { ok: false, error: 'timeout', pending: true },
         { ok: false, error: 'timeout' }
       );
       if (res && res.ok === true) return { ok: true, error: '' };
