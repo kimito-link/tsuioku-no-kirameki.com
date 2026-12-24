@@ -292,3 +292,26 @@ export function voiceSpeakerKeysOfRows(rows, voicing = []) {
 function commentNoOf(row) {
   return row && typeof row === 'object' ? String(/** @type {{ commentNo?: unknown }} */ (row).commentNo ?? '').trim() : '';
 }
+
+/**
+ * 会場の参加者(記録から集めた人)のうち、rows に自分の行(知らせ isNoticeRecordRow ではない行)がある人の鍵。
+ *   参加者には行の種類が無い(差分の集計 mergeUserLaneAggregates は ytKind を落とし、全件の集計は最初の行の ytKind を写すだけ)。
+ *   参加者だけで覚えると、レイドだけした人を「もうコメントした人」とし、開き直したあとの本当の1件目が初めてにならなかった。
+ * @param {Iterable<unknown>|null|undefined} participants 参加者(userLaneCandidatesFromStorage・mergeUserLaneAggregates)
+ * @param {Iterable<unknown>|null|undefined} rows 今回読んだ記録の行(参加者を集めた行)
+ * @returns {string[]}
+ */
+export function voiceSpeakerKeysOfParticipants(participants, rows) {
+  const spoke = new Set();
+  for (const row of rows || []) {
+    if (row && typeof row === 'object' && !isNoticeRecordRow(row)) spoke.add(String(/** @type {{ userId?: unknown }} */ (row).userId ?? '').trim());
+  }
+  /** @type {string[]} */
+  const keys = [];
+  for (const p of participants || []) {
+    const r = /** @type {{ userId?: unknown, nickname?: unknown }} */ (p || {});
+    const userId = String(r.userId ?? '').trim();
+    if (userId && spoke.has(userId)) keys.push(voiceSpeakerKeyForItem({ userId, nickname: String(r.nickname ?? '').trim() }));
+  }
+  return keys;
+}
