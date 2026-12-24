@@ -63,7 +63,15 @@ export const VENUE_LOADING_SIGN_CSS = `
   /* 「続きを見る」は輪の真下に来る。画面に入ると続きを読む目印でもあるので、場所は残して見えなくする */
   .nlsb-seats.nlsb-is-loading .nlsb-vgrid-more { visibility: hidden; }
   /* 席が無いと会場の箱が1行まで縮むので、読み込み中の表示が入る高さを取る */
-  .nlsb-seats.nlsb-is-loading { min-height: 140px; }
+  .nlsb-seats.nlsb-is-loading {
+    overflow: hidden;
+    /* min-height にすると、低い窓で箱からはみ出して切れる。中身の高さにして、足りなければ縮ませる */
+    &::before {
+      content: '';
+      display: block;
+      height: 140px;
+    }
+  }
   @container (height <= 130px) {
     .nlsb-loading-center > [data-nl-loading='panel']::before {
       display: inline-block;

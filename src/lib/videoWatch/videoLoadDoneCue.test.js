@@ -47,6 +47,10 @@ describe('videoLoadProgressText', () => {
     });
     expect(videoLoadProgressText(loading, { recorded: 40, officialComments: 120 })).toEqual({ label: '読み込み中… 33%', hint: '' });
   });
+  it('読むのを止めた動画は、読み込み中と言わない', () => {
+    const paused = { commentFeed: { loading: false, mode: '', hasMore: true } };
+    expect(videoLoadProgressText(paused, { recorded: 1005, officialComments: 3080 })).toEqual({ label: '途中まで読みました 32%', hint: '' });
+  });
   it('公式の件数が無い・読み終わったときは%を足さない(100%を超えない)', () => {
     expect(videoLoadProgressText({ commentFeed: { loading: true } }, { recorded: 10, officialComments: null }).label).toBe('読み込み中…');
     expect(videoLoadProgressText({ commentFeed: { loading: true } }, { recorded: 500, officialComments: 400 }).label).toBe('読み込み中… 99%');

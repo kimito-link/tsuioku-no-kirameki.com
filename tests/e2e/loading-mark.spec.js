@@ -73,7 +73,7 @@ test('配信ページの中の会場: 席が無くて低い箱でも、読み込
   const page = await context.newPage();
   await page.route('https://live.nicovideo.jp/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<title>e2e</title><h1>e2e</h1>' }));
   await watchLoading(page);
-  for (const height of [800, 520]) {
+  for (const height of [800, 520, 400, 340]) {
     await page.setViewportSize({ width: 1280, height });
     await page.goto('https://live.nicovideo.jp/watch/lv888888888');
     await page.locator('.nlsb-toggle').click({ timeout: 30_000 });
@@ -81,7 +81,8 @@ test('配信ページの中の会場: 席が無くて低い箱でも、読み込
     const cut = await page.evaluate(() => {
       const panel = document.querySelector('.nlsb-loading-center > *').getBoundingClientRect();
       const seats = document.querySelector('.nlsb-seats').getBoundingClientRect();
-      return panel.top < seats.top || panel.bottom > seats.bottom;
+      const box = document.querySelector('.nlsb-seating').getBoundingClientRect();
+      return panel.top < seats.top || panel.bottom > Math.min(seats.bottom, box.bottom, innerHeight);
     });
     await shot(page, `inline-venue-${height}`);
     expect(cut, `高さ ${height}`).toBe(false);

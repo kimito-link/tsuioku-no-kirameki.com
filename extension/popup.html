@@ -215,6 +215,10 @@
         opacity: 0;
         pointer-events: none;
         animation: none;
+        /* 消えた幕の裏で、顔の揺れと読み込み中の輪を回し続けない */
+        & *,
+        & *::before,
+        & *::after { animation: none !important; }
       }
 
       /*
