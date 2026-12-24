@@ -6,6 +6,7 @@
 //   依存は既存 lib（htmlEscape / supportGrowthTileSrc）のみ＝循環 import なし。
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
 import { influenceBadgeHtml } from './influenceBadge.js';
+import { influenceFaceAttr } from './personTileDom.js';
 import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
 
 /**
@@ -75,7 +76,7 @@ export function buildTopSupportRankLinesHtml(models, opts = {}) {
         : '';
       const innerHtml = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count}件</span>
-        <span class="nl-top-support-rank__thumb-wrap">
+        <span class="nl-top-support-rank__thumb-wrap"${influenceFaceAttr({ userId: m.userKey })}>
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceHtml}
         </span>
         ${idBlock}

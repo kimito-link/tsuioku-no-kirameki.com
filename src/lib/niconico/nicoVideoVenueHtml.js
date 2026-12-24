@@ -15,6 +15,7 @@ import { EMOTION_COMPACT_CLASS, isGrayEmotionDisplay } from '../commentEmotionHe
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { COMMENT_TOPICS_CSS } from '../commentTopics.js';
+import { influenceFaceAttr } from '../personTileDom.js';
 import { videoAuthorLineHtml, videoAuthorFaceInitial, videoInfluenceTagHtml, VIDEO_REPLY_AUTHOR_CSS } from '../videoWatch/videoReplyAuthor.js';
 
 /** 横の欄は狭いので、席は一度にこの数だけ描く。続きはボタンで同じ数ずつ足す(全員を一度に DOM にしない) */
@@ -122,7 +123,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
         `</div>`
       : '';
     return (
-      `<li class="nlsb-nvv__seat${isGrayEmotionDisplay(s.emotion) ? ` ${EMOTION_COMPACT_CLASS}` : ''}" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}">` +
+      `<li class="nlsb-nvv__seat${isGrayEmotionDisplay(s.emotion) ? ` ${EMOTION_COMPACT_CLASS}` : ''}" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}"${influenceFaceAttr(s)}>` +
       face +
       `<div class="nlsb-nvv__bubble" style="--tone:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +

@@ -4,8 +4,8 @@
  * 数える規則は lib/influenceFaceAudit.js、顔の集め方は lib/personTileDom.js(タイル)と、各画面が足す集め方(コメビュの行など)。
  */
 import { INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
-import { auditInfluenceFaces } from '../lib/influenceFaceAudit.js';
-import { collectInfluenceFaces } from '../lib/personTileDom.js';
+import { PERSON_FACE_IMG_SELECTOR, auditInfluenceFaces } from '../lib/influenceFaceAudit.js';
+import { collectInfluenceFaces, collectUnregisteredFaces } from '../lib/personTileDom.js';
 
 /** @type {Set<() => Array<{ where: string, keys: string, hasBadge: boolean }>>} */
 const extraSources = new Set();
@@ -23,10 +23,13 @@ export function installInfluenceFaceAudit() {
   if (typeof document === 'undefined') return;
   /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit = async () => {
     const bag = await chrome.storage.local.get(INFLUENCE_CACHE_KEY);
-    const faces = collectInfluenceFaces(document);
+    /** @type {Array<{ where: string, keys: string, hasBadge: boolean }>} */
+    const extra = [];
+    // 先に足す側を呼ぶ(行に人数の鍵を覚えさせる画面がある=コメビュ)
     for (const collect of extraSources) {
-      try { faces.push(...collect()); } catch { /* 計器は画面を止めない */ }
+      try { extra.push(...collect()); } catch { /* 計器は画面を止めない */ }
     }
-    return auditInfluenceFaces(faces, bag?.[INFLUENCE_CACHE_KEY], Date.now());
+    const faces = [...collectInfluenceFaces(document), ...extra];
+    return auditInfluenceFaces(faces, bag?.[INFLUENCE_CACHE_KEY], Date.now(), collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR));
   };
 }
