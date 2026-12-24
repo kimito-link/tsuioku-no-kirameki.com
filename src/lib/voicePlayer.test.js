@@ -454,6 +454,31 @@ describe('VoicePlayer', () => {
     expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
   });
 
+  it('2026-12-24: 途中で出さない設定にしたら、待っているネガティブな声だけ外す(ギフトの一言は残す)', async () => {
+    await player.initialize();
+    await player.enable({ persist: false });
+    const bad = vi.fn();
+    const good = vi.fn();
+    player.queue = [
+      { commentText: 'きもい消えろ', body: 'きもい消えろ', onDropped: bad },
+      { commentText: 'かわいい', body: 'かわいい', onDropped: good },
+      { commentText: '', body: 'ギフト、花を贈りました。きもい消えろ', onDropped: good }
+    ];
+    player._current = { item: { commentText: 'きもい消えろ' }, audioStarted: false, cancelled: false };
+    try {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: false });
+      player.dropHiddenNegative();
+      expect(player.queue.map((q) => q.commentText)).toEqual(['かわいい', '']);
+      expect(bad).toHaveBeenCalledTimes(1);
+      expect(good).not.toHaveBeenCalled();
+      expect(player._current.cancelled).toBe(true);
+    } finally {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true });
+      player.queue = [];
+      player._current = null;
+    }
+  });
+
   it('2026-12-13: コメビュで名前読みを切り替えたら、開いたままの会場も次の声から追従する', async () => {
     let listener = null;
     player.storageOnChanged = { addListener: (fn) => { listener = fn; } };

@@ -70,3 +70,20 @@ test('投げ一覧が無い配信では欄を出さない', async ({ page }) => 
   await expect(page.locator('#liveStatCards')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.nl-north-star-lane[data-lane="giftHistory"]')).toBeHidden();
 });
+
+test('PC でネガティブを出さない設定にして全部外れたら、前に出ていたコメントも片づく', async ({ page }) => {
+  let hidden = false;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await servePhoneDemo(page);
+  await page.context().route('**/api/status?**', (route) => {
+    const at = Date.now();
+    const rows = [{ at, name: '試験の人', text: 'この配信きもい消えろ', avatarUrl: '', userId: '1', kind: 'comment' }];
+    return route.fulfill({ json: { ok: true, data: { ...snapshot(false), commentTimelineMirror: { liveId: LV, capturedAt: at, totalSeen: 1, rows: hidden ? [] : rows, ...(hidden ? { negativeHidden: { lightNegative: true }, allHidden: true } : {}) } } } });
+  });
+  await page.goto(`${origin}/live-view?v=e2etoken0001`);
+  await expect(page.locator('#commentTickerSegA')).toContainText('きもい消えろ', { timeout: 15_000 });
+  await expect(page.locator('#supportTimelineBody')).toContainText('きもい消えろ');
+  hidden = true;
+  await expect(page.locator('#commentTickerSegA')).not.toContainText('きもい消えろ', { timeout: 60_000 });
+  await expect(page.locator('#supportTimelineBody')).not.toContainText('きもい消えろ');
+});

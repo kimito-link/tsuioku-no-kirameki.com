@@ -99,7 +99,9 @@ describe('出す場所ごと', () => {
   });
 
   it('スマホへ送る一覧', () => {
-    expect(shownTimelineMirror({ liveId: 'lv1', rows: [{ text: HARSH }, { text: GOOD }] })).toEqual({ liveId: 'lv1', rows: [{ text: GOOD }] });
+    expect(shownTimelineMirror({ liveId: 'lv1', rows: [{ text: HARSH }, { text: GOOD }] })).toEqual({ liveId: 'lv1', rows: [{ text: GOOD }], negativeHidden: { lightNegative: true } });
+    expect(shownTimelineMirror({ liveId: 'lv1', rows: [{ text: HARSH }] })).toEqual({ liveId: 'lv1', rows: [], negativeHidden: { lightNegative: true }, allHidden: true });
+    expect(shownTimelineMirror({ liveId: 'lv1', rows: [] })).toEqual({ liveId: 'lv1', rows: [], negativeHidden: { lightNegative: true } });
     expect(shownTimelineMirror(null)).toBeNull();
   });
 });

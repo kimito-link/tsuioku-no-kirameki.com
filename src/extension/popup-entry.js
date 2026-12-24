@@ -7173,6 +7173,14 @@ async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
  *   描画は app/live-view.js:paintCommentTimelineMirror と同型=本物 buildCommentTickerLatestHtml を再利用(似せて自作しない)。
  *   storage read のみ=passive 原則を守る(書かない/注入しない/fetch しない)。重い heavy read に依存しない=軽い。
  */
+let _tickerPassiveShownText = '';
+/** 出ているコメントが「出さない」に変わり、代わりに出すものも無いとき、最初の案内へ戻す。 */
+function clearHiddenPassiveTicker() {
+  if (!isNegativeHidden(_tickerPassiveShownText)) return;
+  _tickerPassiveShownText = '';
+  _commentTimelineMirrorPassiveSig = '';
+  renderCommentTicker([]);
+}
 async function applyCommentTimelineMirrorForPassive() {
   if (!INLINE_PASSIVE || !hasExtensionContext()) return;
   const segA = $('commentTickerSegA');
@@ -7186,12 +7194,12 @@ async function applyCommentTimelineMirrorForPassive() {
   }
   if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const rows = restoreCommentTimelineRows(snap);
-  if (!rows.length) return; // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
+  if (!rows.length) { clearHiddenPassiveTicker(); return; } // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
   // v0.1.1226: ①と同一の純関数で選ぶ。バケット丸めが決定的=同じ7秒窓なら①と同じ1件になる。
   const _picked = pickTickerHighlightEntry(rows, Date.now());
   recordTickerPick(_tickerPickDiag, _picked);
   const latest = _picked.entry;
-  if (!latest) return;
+  if (!latest) { clearHiddenPassiveTicker(); return; }
   // v0.1.1022(明滅根治): sig から capturedAt を外す。v0.1.1226: 選定キーを混ぜる。
   const sig = `${String(snap && snap.liveId ? snap.liveId : '')}|${rows.length}|${tickerHighlightKey(_picked)}`;
   if (sig === _commentTimelineMirrorPassiveSig) return;
@@ -7213,6 +7221,7 @@ async function applyCommentTimelineMirrorForPassive() {
       avatarSrc: String(latest.avatarUrl || ''),
       isHttpUrl: isHttpOrHttpsUrl
     });
+    _tickerPassiveShownText = String(latest.text || '');
   } catch {
     /* no-op: ティッカーは best-effort(壊れても他レーンを巻き込まない) */
   }

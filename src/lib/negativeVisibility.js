@@ -34,10 +34,16 @@ export function withoutHiddenNegative(rows, textOf = (row) => /** @type {any} */
 
 /**
  * スマホへ送るコメントの一覧。スマホの画面と声はこの一覧だけから作るので、送る前にここで絞る。
+ * 出さない設定のときは negativeHidden を付ける(スマホに先に届いている分も、同じ設定で外すため)。
+ * 全部出さないときは allHidden も付ける(前に出したコメントを片づける合図。空の一覧だけだと読み込み前と見分けられない)。
  * @param {any} mirror
  */
 export function shownTimelineMirror(mirror) {
-  return mirror && Array.isArray(mirror.rows) ? { ...mirror, rows: withoutHiddenNegative(mirror.rows) } : mirror || null;
+  if (!mirror || !Array.isArray(mirror.rows)) return mirror || null;
+  const { showNegativeComments, lightNegative } = getMoodPrefs();
+  if (showNegativeComments) return mirror;
+  const rows = withoutHiddenNegative(mirror.rows);
+  return { ...mirror, rows, negativeHidden: { lightNegative }, ...(mirror.rows.length && !rows.length ? { allHidden: true } : {}) };
 }
 
 /** コメント本文を出している要素の class。本文を出す場所を足したら、ここへも足す。 */

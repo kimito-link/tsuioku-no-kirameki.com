@@ -653,6 +653,20 @@ export class VoicePlayer {
     return 'not-queued';
   }
 
+  /** 「ネガティブなコメントも表示する」を外したとき、まだ鳴っていない声のうち、出さないコメントの分を外す(鳴り始めた声は最後まで)。 */
+  dropHiddenNegative() {
+    const hidden = this.queue.filter((q) => isNegativeHidden(q.commentText));
+    this.queue = this.queue.filter((q) => !hidden.includes(q));
+    for (const item of hidden) {
+      if (this.prefetches.get(item)?.settled) this.prefetches.delete(item);
+      if (typeof item.onPlayStart === 'function') item.onPlayStart();
+      this._notifyDropped(item);
+    }
+    const cur = this._current;
+    if (cur?.item && !cur.audioStarted && isNegativeHidden(cur.item.commentText)) cur.cancelled = true;
+    this._updateLagNotice();
+  }
+
   /** 合成時間÷声の長さ(3件以上測れていれば・無ければ 0)。 */
   _synthRtf() {
     const rtfSamples = Number(this.diag.warmRtfSamples) || 0;
@@ -2336,6 +2350,7 @@ export class VoicePlayer {
         userKey,
         name,
         body,
+        commentText: item.kind === 'comment' ? body : '',
         count: 1,
         enqueuedAt: Date.now(),
         priority: voicePriorityForImportance(importance),

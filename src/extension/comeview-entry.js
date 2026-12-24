@@ -86,6 +86,7 @@ import {
 } from '../lib/comeviewActions.js';
 import { buildNoSpeechNote } from '../lib/noSpeechNote.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
+import { isNegativeHidden } from '../lib/negativeVisibility.js';
 import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { USER_SPEECH_ROWS_MAX } from '../lib/comeviewUserDetailLink.js';
 import {
@@ -1343,7 +1344,8 @@ async function drainVoiceQueue() {
         !wav ||
         !_voiceReadingEnabled ||
         generation !== _voiceGeneration ||
-        isObsMode()
+        isObsMode() ||
+        isNegativeHidden(item.commentText) // 声を作っている間に、出さない設定へ変えた
       ) {
         markVoicePhase('skip_after_synth'); // v0.1.895: 世代変更/無効化等で読まずにスキップした。
         notifyVoiceItemDropped(item);
@@ -1572,6 +1574,7 @@ function enqueueVoiceTimelineItems(items) {
     // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(一覧はそのまま・会場 VoicePlayer と同じ部品)。
     const personMode = voicePersonModeForItem(item, _voicePersonModes);
     if (personMode === 'mute') { notifyVoiceItemDropped(item); continue; }
+    if (item.kind === 'comment' && isNegativeHidden(item.text)) { notifyVoiceItemDropped(item); continue; } // 一覧に出さないコメントは声にもしない
     // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。名前は一覧と同じくニックネームを先に(comeviewVoiceReadName)。
     const name = _voiceReadNameEnabled ? comeviewVoiceReadName(item, noteForTimelineItem(item)) : '';
     const body = comeviewVoiceBodyOf(item); // ギフトは「ギフト、○○を贈りました。一言」(comeviewInstantRender.js)
@@ -1614,6 +1617,7 @@ function enqueueVoiceTimelineItems(items) {
       userKey,
       name,
       body,
+      commentText: item.kind === 'comment' ? String(item.text || '') : '',
       count: 1,
       enqueuedAt: Date.now(),
       priority: voicePriorityForImportance(importance),
@@ -2994,6 +2998,13 @@ function wireStorageChanges() {
     return [];
   });
   onNegativeVisibilityChange(() => {
+    const hidden = _voiceQueue.filter((q) => isNegativeHidden(q.commentText)); // 声の番を待っている分も読まない
+    _voiceQueue = _voiceQueue.filter((q) => !hidden.includes(q));
+    for (const item of hidden) {
+      _voicePrefetches.get(item)?.abort?.abort();
+      _voicePrefetches.delete(item);
+      notifyVoiceItemDropped(item);
+    }
     closePanel();
     rerenderVisibleFromCache();
     void requestFullRefresh();

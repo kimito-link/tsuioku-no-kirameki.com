@@ -4292,7 +4292,7 @@ export function mountVenueBarButton(options = {}) {
    * @typedef {{ bubbleKey?: number|string, seatIndex: number, fallbackAnchor?: {x:number,y:number}|null,
    *   element: HTMLDivElement, fadeTimer: number, removeTimer: number, removed: boolean,
    *   voiceState?: string, createdAt?: number, flowLifetimeMs?: number, reducedMotion?: boolean,
-   *   speakingCapTimer?: number, _box?: {left:number,top:number,right:number,bottom:number}, _side?: any, speakerKey?: string, streakCount?: number, text?: string, emotion?: any, _seatWaitSince?: number }} VenueBubble
+   *   speakingCapTimer?: number, _box?: {left:number,top:number,right:number,bottom:number}, _side?: any, speakerKey?: string, streakCount?: number, text?: string, said?: string, emotion?: any, _seatWaitSince?: number }} VenueBubble
    */
   /** @type {Map<number|string, VenueBubble>} */
   const bubbleBySeat = new Map();
@@ -4493,7 +4493,7 @@ export function mountVenueBarButton(options = {}) {
       createdAt: now,
       flowLifetimeMs: lifetimeMs,
       reducedMotion,
-      speakingCapTimer: 0, speakerKey: speech.speakerKey, streakCount: streak.count, text, emotion: bubbleEmotion // 席待ちの後で席に置くとき用
+      speakingCapTimer: 0, speakerKey: speech.speakerKey, streakCount: streak.count, text, said: speech.text, emotion: bubbleEmotion // 席待ちの後で席に置くとき用
     };
     bubbleBySeat.set(bubbleKey, bubble);
     activeBubbles.push(bubble);
@@ -5294,7 +5294,8 @@ export function mountVenueBarButton(options = {}) {
   };
   // 「ネガティブなコメントも表示する」を切り替えたら、出ているものをその場で合わせる
   onNegativeVisibilityChange(() => {
-    for (const bubble of activeBubbles.filter((b) => isNegativeHidden(b.text))) removeBubble(bubble);
+    voicePlayer.dropHiddenNegative(); // 声の番を待っている分も。読み始めると PICK UP に戻ってくる
+    for (const bubble of activeBubbles.filter((b) => isNegativeHidden(b.said))) removeBubble(bubble); // text は途中で切った文なので全文で見る
     closeHoverCard();
     if (!speechPanel.hidden) closeSpeechPanel();
     showPickup(pickTickerHighlightEntry(pickupRing, Date.now()));
