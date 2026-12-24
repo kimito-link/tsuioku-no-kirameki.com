@@ -61,7 +61,6 @@ import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
-import { buildYtVenueVideoFallback } from './ytVenueVideoFallback.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardReadComments, videoCardViewCount, videoCardWrapForKey, videoRecordedCountHint } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import {
@@ -3528,47 +3527,6 @@ if (YT_VENUE_WINDOW_ENABLED && typeof document !== 'undefined' && /\/(?:yt-)?sid
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryVenue, { once: true });
   else tryVenue();
-}
-
-// 会場モードの真ん中の映像は、ニコ生版ではニコ生の埋め込みプレイヤー。YouTube 版はその動画の YouTube の埋め込みにする。
-if (typeof document !== 'undefined' && /\/(?:yt-)?venue\.html$/.test(String(location.pathname || ''))) {
-  const swapEmbed = (/** @type {Element} */ el, tries = 0) => {
-    if (!(el instanceof HTMLIFrameElement)) return;
-    const m = String(el.getAttribute('src') || '').match(/^https:\/\/live\.nicovideo\.jp\/embed\/(lv\d+)/i);
-    if (!m) return;
-    // 視聴ページの上に重ねた会場では、真ん中はページの本物のプレーヤーが映る(埋め込みは使わない=152-4 が出ない)
-    if (/[?&]overlay=1\b/.test(String(location.search || ''))) {
-      el.remove();
-      return;
-    }
-    const vid = videoIdForPseudoLv(m[1].toLowerCase());
-    // 疑似 lv と動画の対応は記録を読んでから決まる。まだなら少し待って試し直す
-    if (!vid) {
-      if (tries < 20) setTimeout(() => swapEmbed(el, tries + 1), 300);
-      else el.remove(); // v0.1.2294: 分からないまま、ニコ生の埋め込み(別のエラー画面)を残さない
-      return;
-    }
-    // Twitch・Kick・ふわっちの配信に YouTube の埋め込みを作ると、YouTube のエラー(152-4)が映る(2026-11-08 PC 実測)。
-    //   そのサービスの映像は外へ埋め込めないので、枠ごと外す(視聴ページに重ねた会場と同じ)
-    if (platformOfStreamKey(vid)) {
-      el.remove();
-      return;
-    }
-    // v0.1.2294: YouTube は拡張の画面からの埋め込みを、どの動画でも「再生できません(152-4)」で止める(2026-11-30 実測・3本すべて)。
-    //   エラー画面を出さず、最初から「元のタブで見る」の案内に置き換える(ytVenueVideoFallback.js)。
-    const fallback = buildYtVenueVideoFallback(document, vid);
-    const area = el.parentElement;
-    if (fallback && area) {
-      area.removeAttribute('aria-hidden'); // 押せる案内を置くので、読み上げからも見えるようにする
-      el.replaceWith(fallback);
-    } else {
-      el.remove();
-    }
-  };
-  const scan = (/** @type {ParentNode} */ root) => root.querySelectorAll?.('iframe').forEach((f) => swapEmbed(f));
-  new MutationObserver((muts) => {
-    for (const m of muts) for (const n of m.addedNodes) if (n instanceof Element) { swapEmbed(n); scan(n); }
-  }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
 // ちらつき対策: ニコ生版は顔を描くたびに、数字IDから作ったニコニコの顔の場所(nicoaccount/usericon/…)を src に入れる。

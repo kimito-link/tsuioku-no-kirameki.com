@@ -636,6 +636,9 @@ export const KEY_VENUE_USER_SCALE = 'nls_venue_user_scale_v1';
 /** 会場を高さ全部に広げる最大化フラグ。true = 最大化。未保存と false は既定の高さ。 */
 export const KEY_VENUE_MAXIMIZED = 'nls_venue_maximized_v1';
 
+/** 別ウィンドウの会場に映像を出すか。true = 出す。未保存と false は出さず、席を広げる。 */
+export const KEY_VENUE_WINDOW_VIDEO = 'nls_venue_window_video_v1';
+
 /** @param {unknown} raw */
 export function isVenueButtonVisible(raw) {
   return raw !== false;

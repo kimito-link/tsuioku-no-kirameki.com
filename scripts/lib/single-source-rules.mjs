@@ -56,7 +56,6 @@ export const SINGLE_SOURCE_RULES = [
       'extension-youtube/src/sidepanelNicoView.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
       'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
       'extension-youtube/src/ytNicoShim.js': 'トップファンは頭文字に戻すため画像を消す。ギフト表の絵と絵文字の先読みは人の顔の差し替えではない',
-      'extension-youtube/src/ytVenueVideoFallback.js': '動画のサムネ。読めなければ消す（人の顔ではない）',
       'src/extension/live-ranking-entry.js': '順位の顔は灰色アイコンかキャラの絵へ戻し、読めないサムネの行は外す',
       'src/extension/live-total-entry.js': '順位の顔は未設定の灰色アイコンへ戻す（今回の対象外）',
       'src/extension/liveDirectComments.js': '直コメントの数値IDは、その場で作ったゆっくり顔へ戻す',
