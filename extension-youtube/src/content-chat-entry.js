@@ -1552,6 +1552,9 @@ function setupLiveChatObserver() {
     }
   });
   window.addEventListener('pagehide', () => {
+    // 閉じる直前に出た行も、まとめて送るのを待たずに渡す
+    scanAllExisting(document);
+    if (pendingBatch.length) flushBatch();
     chatHub.detach();
     chatScanSched.stop();
   });
