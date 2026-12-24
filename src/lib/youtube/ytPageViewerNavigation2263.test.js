@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest';
 import * as meta from './ytVideoWatchMeta.js';
+import { ytOwnerIconFromRoot } from './ytPageMeta.js';
 import { startYtPageViewerReader } from './ytPageViewerReader.js';
 
 it('mix navigation uses the matching player and page data independently', async () => {
@@ -57,10 +58,11 @@ it('writes the owner icon of the current video and drops it when moving on', asy
     await new Promise((resolve) => setTimeout(resolve, 5));
   };
   await move('EEEEEEEEEEE', 'faceE');
-  expect(root.getAttribute('data-nl-yt-owner-icon')).toBe('https://yt3.ggpht.com/faceE=s176-c-k');
-  expect(root.getAttribute('data-nl-yt-owner-icon-video-id')).toBe('EEEEEEEEEEE');
+  expect(ytOwnerIconFromRoot(root, 'EEEEEEEEEEE')).toBe('https://yt3.ggpht.com/faceE=s176-c-k');
+  expect(ytOwnerIconFromRoot(root, 'AAAAAAAAAAA')).toBe('');
   await move('FFFFFFFFFFF', '');
-  expect(root.hasAttribute('data-nl-yt-owner-icon')).toBe(false);
+  expect(ytOwnerIconFromRoot(root, 'EEEEEEEEEEE')).toBe('');
+  expect(ytOwnerIconFromRoot(root, 'FFFFFFFFFFF')).toBe('');
 });
 
 it('official ordinary video flags beat a stale replay frame', () => {

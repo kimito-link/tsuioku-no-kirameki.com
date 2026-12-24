@@ -162,3 +162,13 @@ export function ytOwnerIconFromInitialData(data) {
   }
   return '';
 }
+
+/**
+ * ページの世界(ytPageViewerReader.js)が書いた配信者の顔。別の動画のものは使わない。
+ * @param {Element | null | undefined} root
+ * @param {string} videoId
+ */
+export function ytOwnerIconFromRoot(root, videoId) {
+  if (!videoId || root?.getAttribute('data-nl-yt-owner-icon-video-id') !== videoId) return '';
+  return root.getAttribute('data-nl-yt-owner-icon') || '';
+}

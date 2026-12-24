@@ -17,6 +17,7 @@ import {
   parseYtVideoIdFromUrl,
   isYtWatchLikeUrl,
   pickYtBroadcasterIconUrl,
+  ytOwnerIconFromRoot,
 } from '../../src/lib/youtube/ytPageMeta.js';
 import {
   classifyYtWatchContentKind,
@@ -306,12 +307,8 @@ function readBroadcasterIconUrl(videoId = '') {
     '#upload-info #avatar img',
     'ytd-channel-name ~ * img',
   ];
-  const candidates = [];
-  // 幅が狭いと YouTube は配信者の画像を読み込まない。ページの初期データにある住所を先に見る(ytPageViewerReader.js が書く)
-  const root = document.documentElement;
-  if (videoId && root?.getAttribute('data-nl-yt-owner-icon-video-id') === videoId) {
-    candidates.push(root.getAttribute('data-nl-yt-owner-icon'));
-  }
+  // 幅が狭いと YouTube は配信者の画像を読み込まない。ページの初期データにある住所を先に見る
+  const candidates = [ytOwnerIconFromRoot(document.documentElement, videoId)];
   for (const sel of selectors) {
     try {
       document.querySelectorAll(sel).forEach((img) => {
