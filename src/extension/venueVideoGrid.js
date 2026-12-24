@@ -579,7 +579,7 @@ export function createVenueVideoGrid(deps) {
     // 2026-12-17/18: 動画の会場の席にも、分かっている登録者数・フォロワー数を付ける（ライブの席と同じ箱・控え・札）
     if (tile instanceof HTMLElement) {
       boxVenueSeatFace(tile);
-      noteVenueTile(tile, copyPersonIdentityFields({ userId: seat.tileUserId, channelId: seat.channelId || seat.userId }, seat));
+      noteVenueTile(tile, copyPersonIdentityFields({ userId: seat.tileUserId, channelId: seat.channelId || seat.userId }, seat), 'video');
     }
     const metaLine = [seat.timeLabel, seat.likeLabel].filter(Boolean).join(' ');
     if (metaLine) {
@@ -724,7 +724,7 @@ export function createVenueVideoGrid(deps) {
       else syncVenueTitle();
       return;
     }
-    beginVenueTiles(); // 席を全部作り直すので、捨てた席を人数の札の控えに残さない
+    beginVenueTiles('video'); // 席を全部作り直すので、捨てた席を人数の札の控えに残さない
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
       const wrap = document.createElement('div');

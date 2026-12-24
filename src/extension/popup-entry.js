@@ -724,7 +724,7 @@ import { mergeSupporterLinkCandidates } from '../lib/laneLinkTier.js';
 import { formatLaneCountOrderLine, makeLaneCountOrderState, orderLaneCandidatesByCount } from '../lib/laneCountOrder.js';
 // 人物タイルの ID 行・名前行の正本(person-tile-unify 第3コミット)。popup と会場で共有。
 import { storyUserLaneMetaLines } from '../lib/storyUserLaneMeta.js';
-import { noteFaceNamesFromProfiles } from '../lib/letterFace.js';
+import { noteFaceName, noteFaceNamesFromProfiles } from '../lib/letterFace.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, identiconFallbackForAvatarUrl, isSiteDefaultSilhouetteUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
 import { watchMarkedFaces } from '../lib/faceOnError.js';
@@ -5379,6 +5379,7 @@ function storyGrowthAvatarSrcCandidate(entry, liveId, entries = STORY_SOURCE_STA
 function storyGrowthTileSrcForEntry(entry, liveId, entries = STORY_SOURCE_STATE.entries) {
   const candidate = storyGrowthAvatarSrcCandidate(entry, liveId, entries);
   const uid = String(entry?.userId || '').trim();
+  noteFaceName(uid, entry?.nickname);
   const raw = String(entry?.avatarUrl || '').trim();
   const merged = userLaneHttpForTilePick(uid, candidate, raw);
   if (merged && !isSiteDefaultSilhouetteUrl(merged)) return merged; // v0.1.2259: 灰色の既定アイコンは下の顔へ。ID の無い行は記録の重なりの鍵ごとのゆっくり顔
@@ -11736,7 +11737,7 @@ async function computeGiftRankStripRoomsContext(liveId) {
   if (giftHistory && giftHistory.length > 0) {
     const aggregated = aggregateGiftHistoryByUser(giftHistory);
     const rooms = aggregated.map((a, i) => ({
-      userKey: a.isAnonymous ? `__anon_gift_${i}` : `__gift_${i}_${String(a.name || '').slice(0, 12)}`,
+      userKey: a.isAnonymous ? `__anon_gift_${i}` : `__gift_${i}_${String(a.name || '')}`,
       nickname: String(a.name || ''),
       count: Number(a.totalPoints) || 0,
       avatarUrl: String(a.advertiserAvatarUrl || '').trim()
@@ -11870,7 +11871,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
   if (giftHistory && giftHistory.length > 0) {
     const aggregated = aggregateGiftHistoryByUser(giftHistory);
     const rooms = aggregated.map((a, i) => ({
-      userKey: a.isAnonymous ? `__anon_gift_${i}` : `__gift_${i}_${String(a.name || '').slice(0, 12)}`,
+      userKey: a.isAnonymous ? `__anon_gift_${i}` : `__gift_${i}_${String(a.name || '')}`,
       nickname: String(a.name || ''),
       count: Number(a.totalPoints) || 0,
       avatarUrl: String(a.advertiserAvatarUrl || '').trim()

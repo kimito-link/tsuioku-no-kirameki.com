@@ -104,8 +104,11 @@ export function createVenueInfluenceMark(hooks) {
   let speechUid = '';
   /** @type {unknown} */
   let speechEntry = null;
-  /** @type {{ tile: HTMLElement, person: unknown }[]} */
-  let tileRefs = [];
+  // 席の持ち主ごとの控え。ライブの席と動画の席は別々に描き直すので、片方の作り直しでもう片方を捨てない
+  // (2026-12-24 本物の YouTube 動画で、人数が後から届いた 14 人の札が出なかった真因)
+  /** @type {Map<string, { tile: HTMLElement, person: unknown }[]>} */
+  const tileRefsByOwner = new Map();
+  const allTileRefs = () => [...tileRefsByOwner.values()].flat();
   /** @type {Array<{ tile: HTMLElement, person: unknown }>} */
   let topTileRefs = [];
   /** レーンの行は YouTube の UC… などの ID を持つ。応援者トップの人は持たないので、同じ人の行から借りる */
@@ -124,7 +127,7 @@ export function createVenueInfluenceMark(hooks) {
    */
   const entryForSpeech = (uid) => {
     if (!uid) return null;
-    for (const ref of tileRefs) {
+    for (const ref of allTileRefs()) {
       const person = ref?.person;
       const source = person && typeof person === 'object' && /** @type {{ entry?: unknown }} */ (person).entry
         ? /** @type {{ entry?: unknown }} */ (person).entry
@@ -209,8 +212,9 @@ export function createVenueInfluenceMark(hooks) {
       const id = String(uid || '');
       return influenceBadgeHtml(id ? markFor(api.personForUid(id)) : null, 'name');
     },
-    beginTiles() {
-      tileRefs = [];
+    /** @param {string} [owner] 席を作り直す側(ライブの席 'seats'・動画の席 'video') */
+    beginTiles(owner = 'seats') {
+      tileRefsByOwner.set(owner, []);
     },
     /** @param {Array<{ tile: HTMLElement, person: unknown }>} refs 応援者トップの顔(席とは別に作り直される) */
     setTopTiles(refs) {
@@ -223,11 +227,14 @@ export function createVenueInfluenceMark(hooks) {
      *   (2026-12-23 の計測で、にぎわう放送の会場の処理の約45%がこれだった)。
      * @param {HTMLElement} tile
      * @param {unknown} person
+     * @param {string} [owner]
      */
-    noteTile(tile, person) {
+    noteTile(tile, person, owner = 'seats') {
       if (!(tile instanceof HTMLElement)) return;
       const ref = { tile, person };
-      tileRefs.push(ref);
+      const refs = tileRefsByOwner.get(owner);
+      if (refs) refs.push(ref);
+      else tileRefsByOwner.set(owner, [ref]);
       patchInfluenceTiles([/** @type {any} */ (ref)], markFor);
     },
     /**
@@ -236,7 +243,7 @@ export function createVenueInfluenceMark(hooks) {
      */
     paintCounts(panel) {
       refreshSpeechCount(panel, speechUid, markFor, speechEntry);
-      patchInfluenceTiles(tileRefs, markFor);
+      patchInfluenceTiles(allTileRefs(), markFor);
       patchInfluenceTiles(topRefsWithLaneIds(), markFor);
     },
     /**
@@ -379,16 +386,18 @@ export function noteVenueTopTiles(refs) {
   venueMark().setTopTiles(refs);
 }
 
-export function beginVenueTiles() {
-  venueMark().beginTiles();
+/** @param {string} [owner] */
+export function beginVenueTiles(owner) {
+  venueMark().beginTiles(owner);
 }
 
 /**
  * @param {HTMLElement} tile
  * @param {unknown} person
+ * @param {string} [owner]
  */
-export function noteVenueTile(tile, person) {
-  venueMark().noteTile(tile, person);
+export function noteVenueTile(tile, person, owner) {
+  venueMark().noteTile(tile, person, owner);
 }
 
 /**

@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "9facadeaf983524ea40110efde962d5ee2158700",
+  "base": "bd60e82d9478b9d78f2b6109f7857e15aab5c5d3",
+  "at": "2026-12-24T07:19:51+00:00",
+  "fixedBy": "claude",
+  "what": "版上げのとき、元の画面から消した部品だけを写しの画面(yt-*.html)の削除として宣言する",
+  "why": "PR 1932 の削除が版上げの PR で宣言の無い削除になり、0.1.2603 が出なかったため",
+  "focus": "前回の指摘2件が直っているか、0.1.2603 のような正しい削除の宣言が出なくなる場面は無いか。目印でない文章だけの消え方が残る穴は承知済み",
+  "files": [
+    "scripts/release-removal-notes.mjs",
+    "scripts/release-removal-notes.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1687,
+      "log": "20261224-155135-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "scripts/release-removal-notes.mjs",
+          "line": 80,
+          "reason": "ファイル宣言は、写しから消えた行がすべて元の画面から消えた行と文字列まで一致するときだけ付く。`writeYtMergedHtml` は開始タグ・「推定同時接続」・`#watchConcurrentEst`・script の src・`</head>` を別の文へ置換し、popup.html:1 と yt-sidepanel.html:1、popup.html:11516 と yt-sidepanel.html:11522 は現に一致しない。その行が前回の写し以降に変わると 79 行の一致が崩れてこの宣言は出ない。77 行の id 宣言はパスを含まないので、検査の「大きな削除」（削除 80 行以上かつ追加の 3 倍超、キーはファイルパス）を通せず、元の画面と同じ削除でも版上げが赤になる。",
+          "handled": "見送り: 止めすぎる側で、消し忘れは通さない。過去の版上げを画面ごとに43件見て重なった例が無い。止まったら版上げの PR に手で宣言する"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

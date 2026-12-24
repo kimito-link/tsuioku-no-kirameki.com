@@ -7,6 +7,7 @@ import {
 import { UNKNOWN_USER_KEY } from './userRooms.js';
 import { niconicoDefaultUserIconUrl } from './supportGrowthTileSrc.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
+import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { topSupportRankLineModels } from './topSupportRankStripLines.js';
 
 const DEF_THUMB = 'images/yukkuri-default.png';
@@ -445,6 +446,13 @@ describe('topSupportRankLineModels', () => {
   });
 });
 
+/** 名前だけが分かる人の頭文字の丸(行を描いたあとに呼ぶ) @param {string} name */
+const letterFaceOf = (name) => {
+  const face = anonymousIdenticonDataUrl(`name:${name}`);
+  expect(decodeURIComponent(face)).toContain(`>${name[0].toUpperCase()}</text>`);
+  return face;
+};
+
 describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () => {
   /** @param {number} n */
   const adRows = (n) =>
@@ -455,7 +463,7 @@ describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () =
       avatarUrl: ''
     }));
 
-  it('cond3 一意性: 空サムネ広告5行が全行ユニークなゆっくり顔（Set=行数）', () => {
+  it('cond3 一意性: 空サムネ広告5行が全行ユニークな頭文字の丸（Set=行数）', () => {
     const models = topSupportRankLineModels(adRows(5), {
       defaultThumbSrc: DEF_THUMB
       // anonymousIdenticonResolver 無し（トグル OFF 相当）
@@ -463,13 +471,13 @@ describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () =
     const thumbs = models.map((m) => m.thumbSrc);
     expect(new Set(thumbs).size).toBe(5);
     for (const [i, thumb] of thumbs.entries()) {
-      expect(thumb).toBe(faceForRowKey(`__ad_${i}_advertiser${i}`));
+      expect(thumb).toBe(letterFaceOf(`advertiser${i}`));
       expect(thumb.includes('%E6%9C%AA%E5%8F%96%E5%BE%97')).toBe(false);
       expect(thumb).not.toBe(DEF_THUMB);
     }
   });
 
-  it('cond1 トグル分離: resolver 有無で結果が同一（トグル非依存のゆっくり顔）', () => {
+  it('cond1 トグル分離: resolver 有無で結果が同一（トグル非依存の頭文字の丸）', () => {
     const off = topSupportRankLineModels(adRows(4), {
       defaultThumbSrc: DEF_THUMB
     }).map((m) => m.thumbSrc);
@@ -481,7 +489,7 @@ describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () =
     expect(on.every((thumb) => !thumb.includes('%E6%9C%AA%E5%8F%96%E5%BE%97'))).toBe(
       true
     );
-    expect(off[0]).toBe(faceForRowKey('__ad_0_advertiser0'));
+    expect(off[0]).toBe(letterFaceOf('advertiser0'));
   });
 
   it('cond2a 退行ゼロ: 実 http サムネ行は最優先で不変', () => {
@@ -514,7 +522,7 @@ describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () =
     expect(unk.thumbSrc.startsWith('data:image/svg+xml,')).toBe(false);
   });
 
-  it('貢献度 __contrib_ も同様に行別のゆっくり顔（旧かぶり→解消）', () => {
+  it('貢献度 __contrib_ も同様に行別の頭文字の丸（旧かぶり→解消）', () => {
     const rows = Array.from({ length: 3 }, (_, i) => ({
       userKey: `__contrib_${i}_user${i}`,
       nickname: `user${i}`,
@@ -525,10 +533,15 @@ describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () =
       defaultThumbSrc: DEF_THUMB
     }).map((m) => m.thumbSrc);
     expect(new Set(thumbs).size).toBe(3);
-    expect(thumbs[0]).toBe(faceForRowKey('__contrib_0_user0'));
+    expect(thumbs[0]).toBe(letterFaceOf('user0'));
     expect(thumbs.every((thumb) => !thumb.includes('%E6%9C%AA%E5%8F%96%E5%BE%97'))).toBe(
       true
     );
+  });
+
+  it('「名無し」の行は頭文字の丸にせず、行ごとのゆっくり顔のまま', () => {
+    const [m] = topSupportRankLineModels([{ userKey: '__ad_0_名無し', nickname: '名無し', count: 1, avatarUrl: '' }], { defaultThumbSrc: DEF_THUMB });
+    expect(m.thumbSrc).toBe(faceForRowKey('__ad_0_名無し'));
   });
 
   it('順位番号が同値でも userKey ごとのゆっくり顔で byte 一意（匿名広告行）', () => {
@@ -552,7 +565,7 @@ describe('公式DOMランキング サムネかぶり対策（v0.1.282）', () =
 describe('公式DOMランキング 同一実URL重複の解消（v0.1.282 実機 1-3位かぶり）', () => {
   const DUP = 'https://example.com/scrape-artifact.jpg';
 
-  it('上位3行が同一実URL（scrapeアーティファクト）→ 全てゆっくり顔・実URL不採用', () => {
+  it('上位3行が同一実URL（scrapeアーティファクト）→ 全て頭文字の丸・実URL不採用', () => {
     const rows = [
       { userKey: '__ad_0_a', nickname: 'a', count: 21200, avatarUrl: DUP },
       { userKey: '__ad_1_b', nickname: 'b', count: 6600, avatarUrl: DUP },
@@ -565,9 +578,9 @@ describe('公式DOMランキング 同一実URL重複の解消（v0.1.282 実機
     }).map((m) => m.thumbSrc);
     // 重複実URLは1つも採用されない
     for (const thumb of thumbs) expect(thumb).not.toBe(DUP);
-    // 全行が行ごとのゆっくり顔（灰色の未取得札ではない）かつ全行ユニーク
-    expect(thumbs[0]).toBe(faceForRowKey('__ad_0_a'));
-    expect(thumbs[3]).toBe(faceForRowKey('__ad_3_d'));
+    // 全行がその人の頭文字の丸（灰色の未取得札ではない）かつ全行ユニーク
+    expect(thumbs[0]).toBe(letterFaceOf('a'));
+    expect(thumbs[3]).toBe(letterFaceOf('d'));
     expect(thumbs.every((thumb) => !thumb.includes('%E6%9C%AA%E5%8F%96%E5%BE%97'))).toBe(
       true
     );
@@ -588,8 +601,8 @@ describe('公式DOMランキング 同一実URL重複の解消（v0.1.282 実機
     const thumbs = topSupportRankLineModels(rows, {
       defaultThumbSrc: DEF_THUMB
     }).map((m) => m.thumbSrc);
-    expect(thumbs[0]).toBe(faceForRowKey('__ad_0_a')); // 重複はゆっくり顔
-    expect(thumbs[1]).toBe(faceForRowKey('__ad_1_b'));
+    expect(thumbs[0]).toBe(letterFaceOf('a')); // 重複は頭文字の丸
+    expect(thumbs[1]).toBe(letterFaceOf('b'));
     expect(thumbs[2]).toBe('https://example.com/unique-real.jpg'); // 一意は実URL維持
   });
 

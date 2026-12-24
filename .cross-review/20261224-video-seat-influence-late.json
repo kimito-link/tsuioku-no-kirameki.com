@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "(このコミット)",
+  "base": "bd60e82d9478b9d78f2b6109f7857e15aab5c5d3",
+  "at": "2026-12-24T06:50:00+00:00",
+  "fixedBy": "claude",
+  "what": "会場の席の札の控え(tileRefs)を席の持ち主ごと(ライブの席・動画の席)に分ける",
+  "why": "2026-12-24 会社PC の本物の YouTube 動画(0.1.2604)で、人数が分かっている36人のうち14人の席に札が無かった。ライブの席の描き直し(venueBar の beginVenueTiles)が動画の席の控えを毎回捨て、後から届いた人数で描き直されなかった",
+  "focus": "持ち主を渡さない呼び出しは従来どおり 'seats'・席数の2乗にしない(noteTile は1席だけ塗る)",
+  "files": [
+    "src/extension/venueInfluenceMark.js",
+    "src/extension/venueInfluenceMark.test.js",
+    "src/extension/venueVideoGrid.js",
+    "tests/e2e/youtube-video-reply-thread.spec.js",
+    ".pending-changelog/video-seat-influence-late.md"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は 12/27 10:09 JST まで上限"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない"
+    }
+  ],
+  "note": "使えるレビュー役が無いので報告に書いて進める。直す前のコードで新しい単体試験が赤になること(失敗の確認)を確かめた。 e2e(youtube-video-reply-thread)に、動画の席を描いたあと人数を書き換えると札が変わる確認を足し、直す前は「1960万」のまま(赤)・直した後は「7777」(緑)を確かめた。"
+}
