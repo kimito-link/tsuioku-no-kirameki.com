@@ -97,6 +97,28 @@ function og(doc, prop) {
   }
 }
 
+/** @param {unknown} href */
+function pathOf(href) {
+  try {
+    return new URL(String(href || '')).pathname.replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * ページの頭(og・JSON-LD・説明文)が、いま見ている録画のものか。ABEMA・Twitch はページの中で録画へ移っても
+ * 頭を書き換えず、前のページの題や説明が残る(2026-12-24 本物のページで確認)。タブの題は書き換わる。
+ * @param {Document | null | undefined} doc
+ * @param {string | undefined} loadedHref この文書を読み込んだときの URL
+ */
+function headIsCurrent(doc, loadedHref) {
+  const here = pathOf(doc?.location?.href);
+  if (!loadedHref || !here || pathOf(loadedHref) === here) return true;
+  const headUrl = og(doc, 'og:url') || String(doc?.querySelector('link[rel="canonical"]')?.getAttribute('href') || '');
+  return !headUrl || pathOf(headUrl) === here;
+}
+
 /** @param {Document | null | undefined} doc */
 function jsonLdVideos(doc) {
   /** @type {any[]} */
@@ -846,20 +868,24 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
 
 /**
  * @param {Document | null | undefined} doc
- * @param {string} [platform]
+ * @param {string} platform
+ * @param {boolean} headOk ページの頭がこの録画のものか(headIsCurrent)
  */
-function titleFromDoc(doc, platform) {
+function titleFromDoc(doc, platform, headOk) {
   // TikTok のおすすめは、ページの題が動画ごとに変わらない。画面に出ている説明文を使う
   if (platform === 'tiktok') {
     const desc = text(doc?.querySelector('[data-e2e="anchoring-description-layer"] [data-e2e="video-desc"]')?.textContent);
     if (desc) return desc.slice(0, 300);
     if (isTtFeedUrl(doc?.location?.href)) return '';
   }
-  const ld = jsonLdVideos(doc)[0];
+  const ld = headOk ? jsonLdVideos(doc)[0] : null;
   // Twitch の録画は og:title が「Twitch」だけで、h1 は配信者の名前(2026-12-07 PC 実測)。題はタブの題から「 - Twitch」を外したもの
   if (platform === 'twitch') return text(ld?.name) || text(doc?.title).replace(/\s+-\s+Twitch$/, '');
+  // ABEMA の h1 は話の題と番組名がつながっているので、タブの題から決まり文句を外す
+  if (platform === 'abema' && !headOk) return text(doc?.title).replace(/\s+\|\s.*$/, '').replace(/\s+-\s+本編(\s+\(.*\))?$/, '');
   // Kick の og:title は「題 - <チャンネル> VOD on KICK」。末尾は名前の繰り返しなので外す
-  return text(ld?.name) || og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
+  const ogTitle = headOk ? og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') : '';
+  return text(ld?.name) || ogTitle || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
 }
 
 /**
@@ -980,7 +1006,7 @@ function readTiktokUnverified(doc, seedRows) {
 
 /**
  * @param {Document | null | undefined} doc
- * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
+ * @param {{ platform?: string, ownerId?: string, videoId?: string, loadedHref?: string }} page loadedHref: この文書を読み込んだときの URL
  * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
@@ -992,11 +1018,12 @@ export function readVodWatchDom(doc, page, extra) {
     const broadcasterCount = doc ? followerSampleFromTcDocument(doc) : null;
     return broadcasterCount ? { ...read, broadcasterCount } : read;
   }
-  const ld = jsonLdVideos(doc)[0];
+  const headOk = headIsCurrent(doc, page?.loadedHref);
+  const ld = headOk ? jsonLdVideos(doc)[0] : null;
   const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
   const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
   const ownerName = text(ld?.author?.name) || pageOwner.name;
-  const title = titleFromDoc(doc, platform) || (feed && ownerName ? `${ownerName}の動画` : '');
+  const title = titleFromDoc(doc, platform, headOk) || (feed && ownerName ? `${ownerName}の動画` : '');
   const ldImg = typeof ld?.author?.image === 'string'
     ? ld.author.image
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
@@ -1004,7 +1031,7 @@ export function readVodWatchDom(doc, page, extra) {
   const rawOwnerIcon = String(ldImg || pageOwner.iconUrl || '').trim();
   const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
-  const rawDesc = String(ld?.description || (feed ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';
   let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */
