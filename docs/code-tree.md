@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (135)
+- 📁 **.cross-review/** (136)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -138,6 +138,7 @@
   - `20261224-65297653.json`
   - `20261224-67a7b9b6.json`
   - `20261224-6ce23b5f.json`
+  - `20261224-6ce52fe0.json`
   - `20261224-6d17b757.json`
   - `20261224-7882aebd.json`
   - `20261224-8508eea9.json`
@@ -1495,7 +1496,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3838)
+- 📁 **src/** (3839)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2020,7 +2021,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3327)
+  - 📁 **lib/** (3328)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4118,6 +4119,7 @@
     - `northStarMirrorPublishRace.js` — 北極星鏡publish取りこぼしの実害確定計器(診断先行アプローチ)。
     - `northStarMirrorPublishRace.test.js`
     - `northStarTickThrottle.wiring.test.js`
+    - `noticeRowsNotComments.test.js`
     - `numberConsistency.js` — 状態速報の「数字の自己矛盾」を自動検知する純関数(v0.1.859)。
     - `numberConsistency.test.js`
     - `objectUrlRevokeQueue.js` — `URL.createObjectURL` で作った blob URL を、メモリ滞留を抑えながら revoke する
