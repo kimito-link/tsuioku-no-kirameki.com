@@ -18,6 +18,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   aggregationBroadcasterUserId,
+  broadcasterUserIdForRows,
   excludeBroadcasterFromCommentEntries
 } from './excludeBroadcasterFromCommentEntries.js';
 
@@ -131,5 +132,23 @@ describe('aggregationBroadcasterUserId', () => {
   it('無い・null なら空（＝誰も除かない）', () => {
     expect(aggregationBroadcasterUserId(null)).toBe('');
     expect(aggregationBroadcasterUserId({})).toBe('');
+  });
+});
+
+describe('broadcasterUserIdForRows', () => {
+  const rows = [
+    { userId: 'UCmod', badges: ['moderator'] },
+    { userId: 'UCowner', badges: ['owner'] },
+    { userId: 'UCa' }
+  ];
+  it('配信の情報に ID が無い・行と合わないときは、配信者の印の付いた行の ID', () => {
+    expect(broadcasterUserIdForRows({}, rows)).toBe('UCowner');
+    expect(broadcasterUserIdForRows(null, rows)).toBe('UCowner');
+    expect(broadcasterUserIdForRows({ broadcasterUserId: '8000000001' }, rows)).toBe('UCowner');
+  });
+  it('ID が行と合えばそれを使い、印も無ければ今までどおり', () => {
+    expect(broadcasterUserIdForRows({ broadcasterUserId: 'UCa' }, rows)).toBe('UCa');
+    expect(broadcasterUserIdForRows({ broadcasterUserId: '12345' }, [{ userId: 'UCa' }])).toBe('12345');
+    expect(broadcasterUserIdForRows({}, [])).toBe('');
   });
 });

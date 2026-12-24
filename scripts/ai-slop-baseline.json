@@ -42,9 +42,6 @@
   "extension-youtube/src/ytDefaultIcon.js": {
     "supported-fallback": 1
   },
-  "extension-youtube/src/ytVenueVideoFallback.js": {
-    "color-comma": 1
-  },
   "extension/comeview.html": {
     "fine-duration": 2
   },

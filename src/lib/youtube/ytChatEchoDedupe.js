@@ -6,12 +6,32 @@
 //
 // 見分け方: 同じ人・同じ文・短い間(既定30秒)に、id だけ違う行が来て、しかも前の行が
 //   (a) 同じ要素(id が書き換わった) か (b) もう画面から外れている(差し替えられた) とき、同じコメントとみなす。
+//   流れの速いチャットでは、差し替えでなくても古い行が上から順に外れる。そのときは前の行より上にあった行も
+//   もう無いので、差し替えとはみなさない(みなすと、同じ人が続けて書いた短い文の2回目が記録から落ちる)。
 //   前の行がまだ画面にあるときは1秒ほど待って見直し、それでも残っていれば本当に2回書いた(連投)として両方記録する。
 //
-// 純粋部品(DOM に触らない)。要素は呼び出し側が渡し、isConnected だけ見る。
+// 純粋部品(DOM に触らない)。要素は呼び出し側が渡し、isConnected と previousElementSibling だけ見る。
 
 export const YT_ECHO_WINDOW_MS = 30000;
 const MAX_KEYS = 400;
+const ROWS_ABOVE = 5;
+
+/** すぐ上にある行(近い順・最大 ROWS_ABOVE)。 @param {any} el @returns {any[]} */
+function rowsAbove(el) {
+  const out = [];
+  for (let up = el?.previousElementSibling; up && out.length < ROWS_ABOVE; up = up.previousElementSibling) out.push(up);
+  return out;
+}
+
+/**
+ * 前の行が差し替えで外れたか。上にあった行も全部無ければ、古い行として流れて消えただけ。
+ * @param {{ el: any, above: any[] }} prev
+ */
+function wasReplaced(prev) {
+  if (!prev.el) return true;
+  if (prev.el.isConnected !== false) return false;
+  return !prev.above.length || prev.above.some((up) => up.isConnected !== false);
+}
 
 /** @param {{ channelId?: string, name?: string, text?: string, kind?: string }} p */
 export function ytEchoKey(p) {
@@ -26,7 +46,7 @@ export function ytEchoKey(p) {
  */
 export function createYtEchoDedupe(o = {}) {
   const windowMs = Number(o.windowMs) > 0 ? Number(o.windowMs) : YT_ECHO_WINDOW_MS;
-  /** @type {Map<string, { id: string, el: any, at: number }>} */
+  /** @type {Map<string, { id: string, el: any, above: any[], at: number }>} */
   const last = new Map();
   return {
     /**
@@ -36,7 +56,7 @@ export function createYtEchoDedupe(o = {}) {
      *            もう一度呼ぶ(waited=true)。そのときもまだあれば本当の連投として 'new'。
      *   'new'  = 別のコメント。送る。
      * @param {{ id: string, channelId?: string, name?: string, text?: string, kind?: string }} parsed
-     * @param {any} el その行の要素(isConnected を見る)
+     * @param {any} el その行の要素(isConnected と、上に並ぶ行を見る)
      * @param {{ now?: number, waited?: boolean }} [o]
      * @returns {'echo'|'wait'|'new'}
      */
@@ -48,11 +68,11 @@ export function createYtEchoDedupe(o = {}) {
       /** @type {'echo'|'wait'|'new'} */
       let verdict = 'new';
       if (prev && prev.id !== String(parsed.id) && now - prev.at <= windowMs) {
-        if (prev.el === el || !prev.el || prev.el.isConnected === false) verdict = 'echo';
-        else if (!o.waited) return 'wait'; // 覚え直さない(前の行のまま、後でもう一度見る)
+        if (prev.el === el || wasReplaced(prev)) verdict = 'echo';
+        else if (prev.el.isConnected !== false && !o.waited) return 'wait'; // 覚え直さない(前の行のまま、後でもう一度見る)
       }
       last.delete(key);
-      last.set(key, { id: String(parsed.id), el, at: now });
+      last.set(key, { id: String(parsed.id), el, above: rowsAbove(el), at: now });
       if (last.size > MAX_KEYS) {
         const first = last.keys().next().value;
         if (first !== undefined) last.delete(first);

@@ -175,6 +175,21 @@ function unmapBag(bag) {
 }
 
 /**
+ * 読んだ束を、画面が頼んだ名前で返す。`ytm:` 付きで頼んだ鍵を外した名前だけで返すと、頼んだ側が見つけられない。
+ * @param {any} keys 画面が get に渡した鍵
+ * @param {Record<string, any> | null | undefined} bag
+ */
+function unmapRequestedBag(keys, bag) {
+  const out = unmapBag(bag);
+  const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys || {});
+  for (const name of names) {
+    const s = String(name);
+    if (s.startsWith(YT_MERGED_KEY_PREFIX) && bag && s in bag) out[s] = bag[s];
+  }
+  return out;
+}
+
+/**
  * promise でも callback でも呼べる形にする(chrome.* と同じ)
  * @param {Promise<any>} p
  * @param {any} cb
@@ -201,7 +216,7 @@ function isolateStorageArea(area) {
       cb = keys;
       keys = null;
     }
-    return settle(Promise.resolve(get(mapGetKeys(keys))).then(unmapBag), cb);
+    return settle(Promise.resolve(get(mapGetKeys(keys))).then((bag) => unmapRequestedBag(keys, bag)), cb);
   };
   area.set = (/** @type {any} */ items, /** @type {any} */ cb) => {
     /** @type {Record<string, any>} */

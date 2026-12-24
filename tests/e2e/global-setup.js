@@ -3,13 +3,16 @@
  * Playwright の webServer 起動より先に serve を立てる。
  *
  * Windows 等で webServer 子プロセスだけが不安定になるケースの回避。
- * CI（CI=true / GITHUB_ACTIONS=true）では何もせず、従来どおり webServer に任せる。
+ * CI（CI=true / GITHUB_ACTIONS=true）では立てず、従来どおり webServer に任せる。
+ * CI では代わりに、Chromium で画面の写しが撮れるようになるまで待つ。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
 import { ensureDistFresh } from '../../scripts/ensure-dist-fresh.mjs';
+import { browserWindow } from '../../scripts/lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
@@ -46,11 +49,37 @@ function clearStalePidFile() {
   }
 }
 
+/**
+ * 新しい Linux で最初に立ち上げた Chromium は「Unable to capture screenshot」を返すことがあり、
+ * 組の最初の試験だけが落ちていた。試験の前に一度立ち上げ、写しが撮れるのを確かめる(上限1分)。
+ */
+async function waitForScreenshots() {
+  const deadline = Date.now() + 60_000;
+  for (let i = 1; ; i += 1) {
+    const browser = await chromium.launch(browserWindow());
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<p>写しの確認</p>');
+      await page.screenshot({ timeout: 10_000 });
+      console.log(`[e2e] 写しが撮れた(${i}回目)`);
+      return;
+    } catch (error) {
+      console.log(`[e2e] 写しが撮れない(${i}回目) ${error.message.split('\n')[0]}`);
+      if (Date.now() > deadline) throw error;
+    } finally {
+      await browser.close();
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 export default async function globalSetup() {
   ensureDistFresh({ root: repoRoot });
+  const ci = process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true';
+  if (ci) await waitForScreenshots();
 
   if (process.env.E2E_NO_WEBSERVER === '1') return;
-  if (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') return;
+  if (ci) return;
 
   if (await urlRespondsOk()) return;
 

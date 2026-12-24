@@ -61,7 +61,7 @@ import {
   normalizeMarketingExportMaskLabels
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
-import { aggregationBroadcasterUserId } from '../lib/excludeBroadcasterFromCommentEntries.js';
+import { broadcasterUserIdForRows } from '../lib/excludeBroadcasterFromCommentEntries.js';
 import { adObservationStorageKey } from '../lib/adObservationLog.js';
 import { speechStorageKey } from '../lib/platform/speechTranscript.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
@@ -964,7 +964,7 @@ async function runExport(lid) {
     }
     mktProf.mark('read');
     const heavyMkt = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
-    const reportBroadcasterUid = aggregationBroadcasterUserId(snapshot); // ポップアップ・HTML レポートと同じ配信者の決め方
+    const reportBroadcasterUid = broadcasterUserIdForRows(snapshot, comments); // ポップアップ・HTML レポートと同じ配信者の決め方(YouTube は行の印も見る)
     // スナップショットが無い(配信中に横の欄を開かなかった)ときは、記録の行のサービスで決める(Twitch 等を YouTube の言葉で出さない)
     const platformHint = String(snapshot?.platform || (isYtPseudoLvShape(lid) ? platformIdFromExportRows(comments) || 'youtube' : '')).trim();
     const marketingView = marketingViewFor(platformHint || undefined);
@@ -1235,7 +1235,7 @@ async function runExport(lid) {
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,
       liveIcons,
-      broadcasterUserId: String(snapshot?.broadcasterUserId || '').trim(),
+      broadcasterUserId: reportBroadcasterUid,
       sessionSummaryRows,
       // v0.1.1708: 分析の入力は全件(旧: heavy のとき2,500件の均等サンプル=速度・沈黙・笑い・疲労・離脱・出席などが無注記で縮んだ)。
       commentsForAnalytics: comments,
