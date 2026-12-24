@@ -261,6 +261,7 @@ export function createSupportAvatarLoadGuard(options) {
      *   後から届いたら本物の顔に差し替える(届かずに error になったときだけ失敗で確定)。全部の欄がこの1か所を通る。
      */
     let timedOut = false;
+    const startedAt = Date.now();
     /** @param {'timeout'|'error'} kind */
     const applyFailed = (kind) => {
       if (settled) return;
@@ -273,7 +274,8 @@ export function createSupportAvatarLoadGuard(options) {
       const prev = failedKeys.get(key);
       failedKeys.set(key, {
         kind,
-        failCount: (prev?.failCount || 0) + 1,
+        // 同じ人の顔が何か所かに並ぶと確かめも同時に走る。その全部の失敗を1回と数える(別々に数えると、すぐ読み直しの上限になる)
+        failCount: prev && prev.lastFailAt >= startedAt ? prev.failCount : (prev?.failCount || 0) + 1,
         lastFailAt: Date.now()
       });
       // venue-avatar-stale-mirror-DESIGN.md §C-1b: 初回失敗時点で再試行対象の刻印を刻む
