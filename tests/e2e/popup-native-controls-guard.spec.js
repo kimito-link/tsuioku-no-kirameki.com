@@ -153,7 +153,7 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
     expect(invisible, '背景に溶けて読めない文字').toEqual([]);
   });
 
-  for (const width of [400, 320]) {
+  for (const width of [520, 420, 360, 320]) {
     test(`上部の操作ボタン列は幅 ${width}px で2行以内・高さがそろう`, async ({ context }) => {
       const popup = await openPaintedPopup(context, width);
       const toolbar = popup.locator('.nl-compose-quick-toolbar');
@@ -173,6 +173,8 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
       ]);
       const rows = [...new Set(rects.map((r) => r.top))];
       expect(rows.length, `行数 ${JSON.stringify(rects)}`).toBeLessThanOrEqual(2);
+      // 1つだけ次の段に落ちて横いっぱいにならない(3つ+2つ か 5つ)
+      if (rows.length === 2) expect(rows.map((top) => rects.filter((r) => r.top === top).length)).toEqual([3, 2]);
       for (const top of rows) {
         const heights = new Set(rects.filter((r) => r.top === top).map((r) => r.height));
         expect(heights.size, `同じ行の高さ ${JSON.stringify(rects)}`).toBe(1);

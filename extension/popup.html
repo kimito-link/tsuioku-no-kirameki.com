@@ -2990,6 +2990,13 @@
         line-height: 1.15;
       }
 
+      .nl-official-nico-stats__unit {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--nl-muted);
+        line-height: 1.2;
+      }
+
       .nl-official-nico-stats__val.is-placeholder {
         font-size: clamp(10.5px, 2.6vw, 12px);
         font-weight: 700;
@@ -8784,18 +8791,15 @@
       .nl-compose-quick-toolbar #openComeviewBtn,
       .nl-compose-quick-toolbar #openComeviewVoiceBtn {
         width: auto;
-        flex: 1 1 auto;
+        /* 5つが1段に入る幅なら1段、入らない幅なら必ず3つ+2つ。読み上げだけが次の段に落ちないようにする。
+           中の幅で決まるので「大きさ」を変えても同じ */
+        flex: 1 1 clamp(16%, calc((5 * (6.2em + 10px) + 20px - 100%) * 999), 28%);
         min-width: 0;
         max-width: 100%;
         box-sizing: border-box;
         min-height: 40px;
         padding: 4px;
         font-size: clamp(12px, calc(var(--nl-base-font) * 0.88), 15px);
-      }
-
-      /* ON と OFF で字の幅が違っても、隣のボタンの位置が動かないようにする */
-      .nl-compose-quick-toolbar #openComeviewVoiceBtn {
-        flex-basis: calc(6.5em + 10px);
       }
 
       .nl-compose-qbtn__row {

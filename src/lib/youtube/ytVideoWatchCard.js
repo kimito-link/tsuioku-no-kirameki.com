@@ -323,8 +323,11 @@ export function ytVideoWatchCardInnerHtml(model, opts = {}) {
     viewerBehaviorBoardInnerHtml(model.behavior) +
     nicoVideoVenueInnerHtml(buildNicoVideoVenue(model.behavior) || model.venue || null, 'youtube') +
     `<h2 class="nlsb-video-watch-card__title">${esc(YT_VIDEO_WATCH_CARD_TITLE)}</h2>` +
-    `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
-    videoFactsLineHtml(model.facts) +
+    // 横の欄では同じ数字が一番上の札(videoTopStats.js)に出ているので、ここでは繰り返さない
+    (opts.head === false
+      ? ''
+      : `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
+        videoFactsLineHtml(model.facts)) +
     ytRelatedVideosHtml(/** @type {any} */ (model).related) +
     (model.recordedSummary ? `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` : '') +
     (model.matchSummary ? `<p class="nlsb-video-watch-card__match">${esc(model.matchSummary)}</p>` : '') +
