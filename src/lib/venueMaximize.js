@@ -53,7 +53,7 @@ export const VENUE_MAXIMIZE_CSS = `
     padding: 8px 12px;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-stage-layout {
-    grid-template-rows: 0 minmax(0, 1fr);
+    grid-template-rows: var(--nlsb-pickup-room, 0) minmax(0, 1fr); /* PICK UP が出ている間だけ、その分を上に空ける */
     gap: 0;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-safe-area,

@@ -164,10 +164,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* 数字の行の右端。席の上に置くと、コメントの吹き出しが重なって読めなかった */
   .nlsb-seating > .nlsb-seats-hint {
-    grid-area: seats;
-    align-self: end;
-    justify-self: start;
+    grid-area: dock;
+    align-self: center;
+    justify-self: end;
     width: auto;
     pointer-events: none;
   }

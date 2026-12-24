@@ -194,6 +194,20 @@ describe('venuePickupTopClearOf(会場の箱に重ねない)', () => {
   });
 });
 
+describe('venuePickupMaximizedRoom(最大化中に上を空ける)', () => {
+  it('名前の行の有無で空ける高さが変わらず、吹き出しは尻尾ごとその中に入る', async () => {
+    const { venuePickupMaximizedRoom } = await import('./venuePickupBanner.js');
+    expect(venuePickupMaximizedRoom(66, 783)).toEqual({ room: 109, top: 19 });
+    expect(venuePickupMaximizedRoom(85, 783)).toEqual({ room: 109, top: 0 });
+    expect(venuePickupMaximizedRoom(200, 783)).toEqual({ room: 224, top: 0 });
+  });
+  it('窓の4割より大きいとき・まだ測れないときは空けない', async () => {
+    const { venuePickupMaximizedRoom } = await import('./venuePickupBanner.js');
+    expect(venuePickupMaximizedRoom(400, 783).room).toBe(0);
+    expect(venuePickupMaximizedRoom(0, 783).room).toBe(0);
+  });
+});
+
 describe('venuePickupPlacement(PICK UP を映像の上端中央へ)', () => {
   it('映像の中心に合わせ、幅は映像から余白を引いた分まで', async () => {
     const { venuePickupPlacement } = await import('./venuePickupBanner.js');
