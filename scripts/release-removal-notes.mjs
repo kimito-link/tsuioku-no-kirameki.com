@@ -55,12 +55,13 @@ function removedLines(before, after) {
 }
 
 /**
- * @param {{ source: string, copy: string, sourceBefore: string, sourceAfter: string, copyBefore: string, copyAfter: string }} input
+ * @param {{ copy: string, sourceBefore: string, sourceAfter: string, copyBefore: string, copyAfter: string }} input
  *   Before は写しを前に作り直した版上げの時点、After は今回の中身。
  * @returns {string[]}
  */
-export function copiedPageRemovalNotes({ source, copy, sourceBefore, sourceAfter, copyBefore, copyAfter }) {
-  const reason = `（理由: ${copy} は ${source} の写しで、元の画面から消した分がそのまま写った。消した PR で宣言済み）`;
+export function copiedPageRemovalNotes({ copy, sourceBefore, sourceAfter, copyBefore, copyAfter }) {
+  // 検査は宣言の文のどこかにファイル名があると、そのファイルの削除を全部通す。理由にファイル名を書かない
+  const reason = '（理由: 写しの画面なので、元の画面から消した分がそのまま写った。消した PR で宣言済み）';
   const had = idsOf(sourceBefore);
   const has = idsOf(sourceAfter);
   const kept = idsOf(copyAfter);
@@ -68,8 +69,8 @@ export function copiedPageRemovalNotes({ source, copy, sourceBefore, sourceAfter
     .filter((id) => !kept.has(id) && had.has(id) && !has.has(id))
     .map((id) => `消してよい: ${id}${reason}`);
   const lost = removedLines(copyBefore, copyAfter);
-  const lostInSource = new Set(removedLines(sourceBefore, sourceAfter));
-  if (lost.length && lost.every((line) => lostInSource.has(line))) notes.push(`消してよい: ${copy}${reason}`);
+  const lostOnlyInCopy = removedLines(lost.join('\n'), removedLines(sourceBefore, sourceAfter).join('\n'));
+  if (lost.length && !lostOnlyInCopy.length) notes.push(`消してよい: ${copy}${reason}`);
   return notes;
 }
 
@@ -85,7 +86,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   for (const [source, copy] of COPIED_PAGES) {
     const madeAt = git('log', '-1', '--format=%H', 'HEAD', '--', copy).trim();
     notes.push(...copiedPageRemovalNotes({
-      source,
       copy,
       sourceBefore: git('show', `${madeAt}:${source}`),
       sourceAfter: now(source),

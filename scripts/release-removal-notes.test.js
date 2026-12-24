@@ -29,13 +29,16 @@ describe('版上げで作り直す写しの画面から消えた分の宣言', (
   const html = (/** @type {string[]} */ ...ids) => ids.map((id) => `<p id="${id}"></p>`).join('\n');
   const carry = (/** @type {string[][]} */ [sourceBefore, sourceAfter, copyBefore, copyAfter]) =>
     copiedPageRemovalNotes({
-      source: 'popup.html',
       copy: 'yt.html',
       sourceBefore: html(...sourceBefore),
       sourceAfter: html(...sourceAfter),
       copyBefore: html(...copyBefore),
       copyAfter: html(...copyAfter)
-    }).map((line) => line.match(/^消してよい: (\S+?)（理由: .+）$/)?.[1]);
+    }).map((line) => {
+      const [, name, reason] = line.match(/^消してよい: (\S+?)（理由: (.+)）$/) ?? [];
+      expect(reason).not.toMatch(/html/); // 理由にファイル名があると、検査がそのファイルの削除を全部通す
+      return name;
+    });
 
   it('元の画面から消した部品は、部品とファイルの宣言を付ける', () => {
     expect(carry([['a', 'b'], ['a'], ['a', 'b', 'yt'], ['a', 'yt']])).toEqual(['b', 'yt.html']);
@@ -48,5 +51,7 @@ describe('版上げで作り直す写しの画面から消えた分の宣言', (
   it('元の画面に残っている部品が写しからだけ消えたら宣言しない(作り直しの失敗を通さない)', () => {
     expect(carry([['a', 'b'], ['a'], ['a', 'b', 'yt'], ['yt']])).toEqual(['b']);
     expect(carry([['a'], ['a'], ['a', 'yt'], ['a']])).toEqual([]);
+    // 同じ行を、元の画面より多く消したとき
+    expect(carry([['a', 'a', 'b'], ['a'], ['a', 'a', 'b'], []])).toEqual(['b']);
   });
 });
