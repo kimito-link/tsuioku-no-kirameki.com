@@ -1,10 +1,11 @@
 /** open-speed-verdict.mjs — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
  *  —は「確かめられなかった」。理由を必ず書き、○に数えない。 */
 
-/** 開いてから、ここまでに出ていれば○(秒)。会社PC の本物のページで測った値に余裕を足した上限 */
-export const LIMITS = Object.freeze({ entry: 10, record: 20, panel: 5 });
+/** 開いてから、ここまでに出ていれば○(秒)。会社PC の本物のページで測った値に余裕を足した上限。
+ *  site は横の欄がそのサービスへ替わるまで、panel は題名か配信者名まで出るまで(ページ自身の読み込みを含む) */
+export const LIMITS = Object.freeze({ entry: 10, record: 20, site: 5, panel: 10, back: 5 });
 
-export const CHECKS = Object.freeze(['会場の入口', '記録', '横の欄', '前のタブへ戻る', '開く・閉じる']);
+export const CHECKS = Object.freeze(['会場の入口', '記録', '横の欄', '前のタブへ戻る', '開く・閉じる', '出ている人', '配信者の顔']);
 
 const sec = (/** @type {number} */ n) => `${n.toFixed(1)} 秒`;
 
@@ -26,7 +27,8 @@ export function panelShowsPage(panel, page) {
  * @param {{
  *   blocked?: string, live: boolean,
  *   entrySec?: number | null, firstRecordSec?: number | null, records?: number | null, endSec?: number,
- *   panelSec?: number | null, panelSeen?: string, returnSec?: number | null, returnFrom?: string,
+ *   siteSec?: number | null, panelSec?: number | null, panelSeen?: string, returnSec?: number | null, returnFrom?: string,
+ *   noChat?: string, people?: number, venuePeople?: number, casterFace?: string,
  *   opened?: boolean, closed?: boolean, reopened?: boolean,
  * }} raw
  * @returns {Record<string, { mark: '○' | '×' | '—', detail: string }>}
@@ -44,10 +46,19 @@ export function openSpeedVerdict(raw) {
   out['会場の入口'] = within(raw.entrySec, LIMITS.entry, `${raw.endSec} 秒待っても出ない`);
   out['記録'] = within(raw.firstRecordSec, LIMITS.record, `${raw.endSec} 秒で 0 件`);
   if (raw.firstRecordSec != null) out['記録'].detail += `で最初の記録・${raw.endSec} 秒で ${raw.records} 件`;
+  else if (raw.noChat) out['記録'] = { mark: '—', detail: raw.noChat };
   else if (!raw.live) out['記録'] = { mark: '—', detail: `${raw.endSec} 秒で 0 件(動画にコメントがあるかは画面で確かめる)` };
   out['横の欄'] = within(raw.panelSec, LIMITS.panel, `このページの中身にならない(${raw.panelSeen || '何も出ない'})`);
-  out['前のタブへ戻る'] = raw.returnFrom ? within(raw.returnSec, LIMITS.panel, `${raw.returnFrom} の中身に戻らない`) : { mark: '—', detail: '最初の1件で、戻る先が無い' };
+  if (raw.panelSec != null && Number(raw.siteSec) > LIMITS.site) out['横の欄'] = { mark: '×', detail: `サービスが替わるまで ${sec(Number(raw.siteSec))}` };
+  out['前のタブへ戻る'] = raw.returnFrom ? within(raw.returnSec, LIMITS.back, `${raw.returnFrom} の中身に戻らない`) : { mark: '—', detail: '最初の1件で、戻る先が無い' };
   const steps = [['開く', raw.opened], ['閉じる', raw.closed], ['もう一度開く', raw.reopened]].filter(([, ok]) => !ok).map(([n]) => n);
   out['開く・閉じる'] = raw.entrySec == null ? { mark: '—', detail: '入口が出ない' } : { mark: steps.length ? '×' : '○', detail: steps.length ? `できない: ${steps.join('・')}` : '' };
+  // 件数だけ増えて、書いた人が1人も出ない不具合を見逃さない
+  if (!raw.records) out['出ている人'] = { mark: '—', detail: '記録が無い' };
+  else {
+    const empty = !raw.people || (raw.opened && !raw.venuePeople);
+    out['出ている人'] = { mark: empty ? '×' : raw.opened ? '○' : '—', detail: `横の欄 ${raw.people ?? 0} 人・会場 ${raw.opened ? `${raw.venuePeople ?? 0} 人` : '開けない'}` };
+  }
+  out['配信者の顔'] = raw.casterFace ? { mark: raw.casterFace === '本人' ? '○' : '×', detail: raw.casterFace === '本人' ? '' : '「未取得」のまま' } : { mark: '—', detail: '配信者のカードが出ていない' };
   return out;
 }

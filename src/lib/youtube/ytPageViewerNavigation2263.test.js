@@ -39,6 +39,30 @@ it('mix navigation uses the matching player and page data independently', async 
   expect(root.getAttribute('data-nl-yt-like-count')).toBe('21');
 });
 
+it('writes the owner icon of the current video and drops it when moving on', async () => {
+  const root = document.documentElement;
+  const page = (videoId, icon) => ({
+    currentVideoEndpoint: { watchEndpoint: { videoId } },
+    contents: { twoColumnWatchNextResults: { results: { results: { contents: [
+      { videoPrimaryInfoRenderer: {} },
+      { videoSecondaryInfoRenderer: { owner: { videoOwnerRenderer: { thumbnail: { thumbnails: icon ? [
+        { url: `https://yt3.ggpht.com/${icon}=s48-c-k`, width: 48 },
+        { url: `https://yt3.ggpht.com/${icon}=s88-c-k`, width: 88 },
+      ] : [] } } } } },
+    ] } } } },
+  });
+  const move = async (id, icon) => {
+    history.pushState(null, '', '/watch?v=' + id);
+    window.dispatchEvent(new CustomEvent('yt-navigate-finish', { detail: { response: { response: page(id, icon) } } }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  };
+  await move('EEEEEEEEEEE', 'faceE');
+  expect(root.getAttribute('data-nl-yt-owner-icon')).toBe('https://yt3.ggpht.com/faceE=s176-c-k');
+  expect(root.getAttribute('data-nl-yt-owner-icon-video-id')).toBe('EEEEEEEEEEE');
+  await move('FFFFFFFFFFF', '');
+  expect(root.hasAttribute('data-nl-yt-owner-icon')).toBe(false);
+});
+
 it('official ordinary video flags beat a stale replay frame', () => {
   expect(meta.classifyYtWatchContentKind({
     isLive: false, isLiveContent: false, hasLiveChatReplay: true,

@@ -6575,7 +6575,7 @@ function renderStoryUserLane() {
       broadcasterUserId: broadcasterUid, inOwnPostedSet: ownPostedUidSet.has(uidRaw), rows: storageCtx, liveId });
     // 配信者ID未確定で numeric userId 段を出すと配信者/周辺ユーザーを誤表示するので匿名段に倒す。
     // v0.1.775: own-posted(=自分)は確実に本人なので numeric でも通す(自分をアイコン列に出す)。
-    if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw)) continue;
+    if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw) && !isForeignPseudoUid(uidRaw)) continue; // 仮の番号の人(ほかのサービス)は落とさない(POP だけ開くと列が空だった)
     /** @type {PopupCommentEntry} */
     const e = {
       id: `nl-lane:${uidRaw}`,
@@ -7796,7 +7796,7 @@ function buildStoryGiftThrowerLanePicks(giftUsers, liveId, storageCtx, limit) {
     //   6633行と同じ本人免除の思想)。
     const ownPostedForUid =
       giftOwnPostedUidSet.has(uidRaw) || (Boolean(viewerUid) && uidRaw === viewerUid);
-    if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw)) continue;
+    if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw) && !isForeignPseudoUid(uidRaw)) continue; // 仮の番号の人(ほかのサービス)は落とさない(POP だけ開くと列が空だった)
     if (
       shouldSkipStoryUserLaneCandidateByContamination({
         candidateUserId: uidRaw,

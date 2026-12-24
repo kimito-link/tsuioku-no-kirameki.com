@@ -295,7 +295,7 @@ function collectImgUrlCandidates(img) {
 }
 
 /** 配信者アイコン（チャンネル画像）を探す。YouTube は画面構成が何度も変わるので候補を広く見る。 */
-function readBroadcasterIconUrl() {
+function readBroadcasterIconUrl(videoId = '') {
   const selectors = [
     'ytd-watch-metadata ytd-video-owner-renderer #avatar img',
     'ytd-watch-metadata #owner yt-img-shadow img',
@@ -307,6 +307,11 @@ function readBroadcasterIconUrl() {
     'ytd-channel-name ~ * img',
   ];
   const candidates = [];
+  // 幅が狭いと YouTube は配信者の画像を読み込まない。ページの初期データにある住所を先に見る(ytPageViewerReader.js が書く)
+  const root = document.documentElement;
+  if (videoId && root?.getAttribute('data-nl-yt-owner-icon-video-id') === videoId) {
+    candidates.push(root.getAttribute('data-nl-yt-owner-icon'));
+  }
   for (const sel of selectors) {
     try {
       document.querySelectorAll(sel).forEach((img) => {
@@ -1025,7 +1030,7 @@ function setupWatchPageMetaObserver() {
         broadcasterName,
         broadcasterChannelId,
         broadcasterHandle,
-        broadcasterIconUrl: readBroadcasterIconUrl(),
+        broadcasterIconUrl: readBroadcasterIconUrl(videoId),
         concurrentViewers: contentKind === 'video' ? undefined : viewersForKind,
         ...(contentKind !== 'video' && viewers === null ? { viewersRead: false } : {}),
         sourceUrl: String(location.href || ''),

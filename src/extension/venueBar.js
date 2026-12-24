@@ -208,8 +208,6 @@ import {
   observeVenueMirrorAccept,
   formatVenueMirrorIntakeLine
 } from '../lib/venueMirrorIntakeDiag.js';
-// fallback 経路で取得済みソースが空のときの案内(①③と同じ正本ファイル)。
-import { buildVenueFallbackGiftEmptyNoteHtml } from '../lib/storyUserLaneGuideHtml.js';
 // v0.1.1111 会場=①レーン鏡映(メンバー完全一致): ①の実paint鏡(KEY_LANE_MIRROR)を会場の正本に昇格。
 //   設計正本=memory/reference_pop_venue_parity_SYNTHESIS.md(P層=鏡そのまま/T層=cap溢れの尾/X層=直近発言者)。
 // ★v0.1.1300: 配信ごとキー(v2)を優先し、無ければ旧グローバルキーへ落ちる。
@@ -226,10 +224,10 @@ import {
   composeVenueLaneBuckets,
   isLaneMirrorUsableForVenue,
   decideVenueMirrorAdoption,
-  venueMirrorAgeNotice,
+  appendLateLaneItems,
   venueRowsFromLaneMirror,
   venueSeatIndexByUid
-} from '../lib/venueLaneMirrorSupply.js';
+} from '../lib/venueLaneMirrorSupply.js'; import { isLaneMirrorStopped } from '../lib/laneMirrorWriteGate.js';
 import {
   buildVenueLaneParity,
   toVenueLaneParityDiag,
@@ -463,7 +461,6 @@ const VENUE_LAYOUT_CLASSES = [
 // v0.1.1127 Patch B: mirror mode の会場は①POP完全一致のため、v0.1.1120で外した
 // キャラ案内帯/空段ノート/フッターを意図的に戻す。不要ならこの1行を false に戻す。
 const VENUE_LANE_GUIDES_EXACT_COPY = true;
-const VENUE_FALLBACK_GIFT_EMPTY_HTML = buildVenueFallbackGiftEmptyNoteHtml();
 
 /**
  * 会場の席タイル(buildPersonTileEl)に渡す avatar load guard と I/O。
@@ -3480,10 +3477,8 @@ export function mountVenueBarButton(options = {}) {
    *   「段img 19 − 席16 = 3」を説明済みの差分にするための数値(新しい観測系統は作らない)。
    */
   let _venueUnseatedCount = 0;
-  /** 見出しの人数だけの基準文(鏡の鮮度は後段で併記する)。 */
+  /** 見出しの人数の文。 */
   let _venueTitleBaseText = '', _liveHeadcountText = '会場参加者 0人';
-  /** 直近に書いた見出し文(値が変わったときだけ DOM に書くため)。 */
-  let _venueTitleLastText = '';
   /**
    * ★v0.1.1534: 会場が最後に【実タイルを描いた】liveId(小文字trim)。①popup の
    *   _storyUserLaneLastTiledLid と同役。空keepガードの判定入力に使う(会場にだけ無かった)。
@@ -5625,8 +5620,8 @@ export function mountVenueBarButton(options = {}) {
     //   P層=鏡の5段そのまま(集合も順序も①と同一・広告/ギフト段も鏡から出る=未配線の欠落が直る)。
     //   鏡なしなら従来どおり(fallback)。v0.1.1138(2026-07-14 会場独自受け皿の撤去): 会場独自の
     //   受け皿は持たない=①のcap外・匿名は会場のどこにも表示しない(①に載った瞬間、次の鏡で現れる)。
-    const lanePaintSnap = laneMirrorPaintSnap; // 2026-12-06: 鏡があるときは席からの段(fallback)を作らない(使わないのに 1倍で45秒 約0.27秒)
-    const fallbackLaneBuckets = lanePaintSnap ? null : bucketVenueLaneSeats(visibleSeats, {
+    const lanePaintSnap = laneMirrorPaintSnap; // 2026-12-06: 横の欄が生きている鏡なら席からの段(fallback)を作らない(使わないのに 1倍で45秒 約0.27秒)
+    const fallbackLaneBuckets = lanePaintSnap && !isLaneMirrorStopped(lanePaintSnap, Date.now()) ? null : bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
       pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
@@ -5643,9 +5638,12 @@ export function mountVenueBarButton(options = {}) {
       venueFallbackSupportPicks.liveId === String(activeLiveId || '').trim().toLowerCase()
         ? venueFallbackSupportPicks
         : null;
-    const laneBuckets = laneComposed
-      ? withOwnHeat(laneComposed.buckets, lanePaintSnap)
-      : withOwnHeat(composeVenueFallbackLaneBuckets(fallbackLaneBuckets, fallbackSupport));
+    // 札と件数は先に付ける(あとから足す人の件数は会場の数=鏡の続きとして足すと二重になる)
+    const mirrorLaneBuckets = laneComposed && withOwnHeat(laneComposed.buckets, lanePaintSnap);
+    const ownLaneBuckets = fallbackLaneBuckets && withOwnHeat(composeVenueFallbackLaneBuckets(fallbackLaneBuckets, fallbackSupport));
+    const laneBuckets = mirrorLaneBuckets
+      ? (ownLaneBuckets ? appendLateLaneItems(mirrorLaneBuckets, ownLaneBuckets) : mirrorLaneBuckets)
+      : ownLaneBuckets;
     const visibleLaneItems = flattenVenueLaneBuckets(laneBuckets);
     // v0.1.1207: 会場が実際に描いた瞬間と、そのとき人が居たかを刻む。
     //   「出ない」報告が仕様(匿名主体で0人)か不具合かを、体感でなく数字で分けるため。
@@ -5676,30 +5674,6 @@ export function mountVenueBarButton(options = {}) {
       }
     }
     const isLaneMirrorPaintMode = Boolean(lanePaintSnap);
-    /*
-     * ★v0.1.1280: 鏡がどれくらい古いかを見出しに併記する(既存の title 要素に足すだけ・新規DOMなし)。
-     *
-     *   会場と①がずれる最大の原因は【鏡の陳腐化】だった。鏡は①が描画したときにしか
-     *   更新されないので、①を閉じたまま会場を見ると古いまま止まる(実測 656秒)。
-     *   SOFT〜HARD の帯域は「ちらつき防止のため意図的に古い鏡を使い続ける」設計なので、
-     *   降格はさせず【事実だけ伝える】。ユーザーが初めて「なぜずれるか」を画面で知れる。
-     *   ★値が変わったときだけ書く(paint 毎の DOM 書き込みを増やさない)。
-     */
-    try {
-      const nowForAge = Date.now();
-      const ageSec = lanePaintSnap && Number(lanePaintSnap.capturedAt) > 0
-        ? Math.round((nowForAge - Number(lanePaintSnap.capturedAt)) / 1000)
-        : -1;
-      const notice = venueMirrorAgeNotice(
-        isLaneMirrorPaintMode ? 'mirror' : 'fallback',
-        ageSec
-      );
-      const nextTitle = notice && !videoGrid.isOn() ? `${_venueTitleBaseText} ・ ${notice}` : _venueTitleBaseText;
-      if (_venueTitleLastText !== nextTitle) {
-        _venueTitleLastText = nextTitle;
-        title.textContent = nextTitle;
-      }
-    } catch { /* 表示の失敗は描画を止めない */ }
     emptyMessage.hidden = visibleLaneItems.length > 0;
     if (visibleLaneItems.length === 0) {
       // ★v0.1.1534: 同一配信の一瞬空(backfill 谷間・鏡の陳腐化)では既存タイルを畳まない。
@@ -5763,11 +5737,6 @@ export function mountVenueBarButton(options = {}) {
           // v0.1.1133: fallback でも同じ共有rendererの案内文言を出す。fallback は件数だけ
           //   seating.participantCount に差し替え、a:匿名ルール等の説明文は①POPと同じ正本に揃える。
           guides: VENUE_LANE_GUIDES_EXACT_COPY,
-          // mirror がない間もギフト・広告は storage から独立して供給する。
-          // 空案内は mirror と違い、会場が利用できる記録・公式ランキングが無い場合に限る。
-          emptyTextOverrides: isLaneMirrorPaintMode
-            ? undefined
-            : { gift: VENUE_FALLBACK_GIFT_EMPTY_HTML },
           wrapTileEl: (tileEl, item) => {
             boxVenueSeatFace(tileEl); const laneItem = /** @type {{ _venueSeatIndex?: unknown }} */ (item || {});
             // v0.1.1111: 席を持たないアイテム(鏡由来の uid 無し広告主セル等)は _venueSeatIndex=-1

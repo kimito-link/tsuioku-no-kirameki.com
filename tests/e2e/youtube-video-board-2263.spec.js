@@ -21,7 +21,13 @@ const player = (id, live) => ({
   videoDetails: { videoId: id, isLive: live, isLiveContent: live, viewCount: '6781234', lengthSeconds: '754' },
   microformat: { playerMicroformatRenderer: { likeCount: '12345', publishDate: '2026-11-13T05:00:00-08:00' } },
 });
-const initial = (id) => ({ currentVideoEndpoint: { watchEndpoint: { videoId: id } } });
+const FACE = 'https://yt3.ggpht.com/video-owner=s176-c-k';
+const initial = (id) => ({
+  currentVideoEndpoint: { watchEndpoint: { videoId: id } },
+  contents: { twoColumnWatchNextResults: { results: { results: { contents: [
+    { videoSecondaryInfoRenderer: { owner: { videoOwnerRenderer: { thumbnail: { thumbnails: [{ url: FACE }] } } } } },
+  ] } } } },
+});
 
 function pageHtml(id) {
   // 最初に開いたページはライブ(前のページの印が残る形)。2 本目へはページを読み直さずに移る。
@@ -92,6 +98,8 @@ test.describe('YouTube の通常動画(v0.1.2263)', () => {
     expect(wrap.card.videoRows.length).toBeGreaterThan(0);
     // 動画そのもののいいね・投稿日・長さは player の値だけ
     expect(wrap.card.facts).toMatchObject({ likes: 12345, publishedText: '2026/11/13', lengthText: '12:34' });
+    // ページに投稿者の画像が無くても(幅が狭いとき)、投稿者の顔がカードに載る
+    expect(JSON.stringify(wrap.card)).toContain(FACE);
     const ext = await context.newPage();
     await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/status.html`).catch(() => {});
     const res = await ext.evaluate((vid) => chrome.runtime.sendMessage({ type: 'YT_GET_STREAM_COMMENTS', videoId: vid }), VID);

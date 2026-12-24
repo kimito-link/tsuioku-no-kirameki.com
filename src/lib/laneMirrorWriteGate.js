@@ -29,6 +29,11 @@ import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
 
 /** 同内容でも書く間隔の下限[ms]。会場の鏡の有効窓(180秒)より十分小さく。 */
 export const LANE_MIRROR_WRITE_FLOOR_MS = 60_000;
+
+/** 横の欄が閉じて、鏡がもう書かれていないか(動いていれば中身が同じでも上の間隔で書く)。 @param {{ capturedAt?: unknown }} mirror @param {number} nowMs */
+export function isLaneMirrorStopped(mirror, nowMs) {
+  return nowMs - (Number(mirror.capturedAt) || 0) > LANE_MIRROR_WRITE_FLOOR_MS + 10_000;
+}
 /** ゲートが覚える配信の最大数(配信を渡り歩いても太らない)。 */
 const DEFAULT_MAX_LIVES = 8;
 

@@ -91,3 +91,43 @@ for (const [service, key] of [['kick', 'kk.testkick.9001'], ['youtube', 'vAbCdEf
     await expect.poll(read, { timeout: 20_000 }).toEqual(Array(5).fill('💬3 +3件'));
   });
 }
+
+// ニコ生は、横の欄を閉じてもページの中に隠れた横の欄が残って写しを書き続ける。ほかのサービスでは写しが止まる。
+test('横の欄を閉じたあとに来た人も、会場の段に出る。使う人に分からない言葉を見出しに出さない', async ({ context }) => {
+  test.setTimeout(120_000);
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const base = sw.url().replace(/\/[^/]*$/, '');
+  const key = 'kk.testkick.9002';
+  const helper = await context.newPage();
+  await helper.goto(`${base}/status.html`, { waitUntil: 'domcontentloaded' });
+  const send = (/** @type {number[]} */ people) => helper.evaluate(({ videoId, items }) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId, chatFilterLabel: '', items, claimActive: true } }), {
+    videoId: key,
+    items: people.map((i) => ({ id: `late-${i}`, channelId: `kk:${9100 + i}`, name: `ファン${i}番`, login: `fan${i}`, iconUrl: '', badges: [], ts: '', text: `こんにちは ${i}`, kind: 'text', amount: 0, currency: '', postedAtMs: Date.now() }))
+  });
+  await sw.evaluate((k) => chrome.storage.local.set({ yt_last_stream_url: { url: 'https://kick.com/testkick', key: k, at: Date.now() } }), key);
+  await send([0, 1, 2, 3, 4]);
+
+  const openVenue = async () => {
+    const venue = await context.newPage();
+    await venue.setViewportSize({ width: 1280, height: 800 });
+    await venue.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(key)}`);
+    return venue;
+  };
+  const first = await openVenue();
+  // 横の欄を開いて段の写しを書かせ、閉じる。写しは5分前のものにする(閉じて5分たった形)
+  const panel = await context.newPage();
+  await panel.goto(`${base}/yt-sidepanel.html`);
+  const readMirrors = () => sw.evaluate(async () => Object.entries(await chrome.storage.local.get(null)).filter(([k, v]) => /nls_lane_mirror/.test(k) && v?.capturedAt));
+  await expect.poll(async () => (await readMirrors()).map(([, v]) => [...v.link, ...v.konta, ...v.tanu].length), { timeout: 40_000 }).toContain(5);
+  await panel.close();
+  await first.close();
+  await sw.evaluate((items) => chrome.storage.local.set(items), Object.fromEntries((await readMirrors()).map(([k, v]) => [k, { ...v, capturedAt: Date.now() - 300_000 }])));
+
+  const venue = await openVenue();
+  const people = () => venue.locator('.nlsb-venue-lane-stack .nl-story-userlane-cell').evaluateAll((els) => els.map((c) => /ファン\d+番/.exec(c.textContent)?.[0]));
+  await expect.poll(async () => (await people()).length, { timeout: 40_000 }).toBe(5);
+  const before = await people();
+  await send([77]);
+  await expect.poll(people, { timeout: 15_000 }).toEqual([...before, 'ファン77番']);
+  expect(await venue.locator('.nlsb-title').textContent()).toMatch(/^会場参加者 6人$/);
+});

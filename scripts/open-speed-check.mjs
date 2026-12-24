@@ -40,7 +40,9 @@ const siteOf = (url) => ytPanelSiteOfUrl(url) || (/nicovideo\.jp\//.test(url) ? 
 /** ログインや人の確認が前に出て、配信が見えないページ */
 const blockedBy = (page) => page.evaluate(() => {
   const text = `${document.title} ${(document.body?.innerText || '').slice(0, 1500)}`;
-  if (/captcha|verify you are human|人間であること|ロボットではない|Just a moment|アクセスが集中/i.test(text) || document.querySelector('iframe[src*="captcha"], #captcha-verify-container')) return '人の確認が出た';
+  if (/captcha|verify you are human|人間であること|ロボットではない|Just a moment|アクセスが集中/i.test(text) 
+    // 見えない部品としてだけ置いてあるページがある(ミクチャ)
+    || [...document.querySelectorAll('iframe[src*="captcha"], #captcha-verify-container')].some((el) => el.getBoundingClientRect().height > 100 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))) return '人の確認が出た';
   return '';
 }).catch(() => '');
 
@@ -49,6 +51,19 @@ const entryVisible = (page) => page.evaluate(() => {
   const r = el?.getBoundingClientRect();
   return !!r && r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
 }).catch(() => false);
+
+/** YouTube は確認用のブラウザにチャット欄を出さないことがある。追憶の不具合と混ぜない */
+const chatRefused = async (page) => {
+  for (const frame of page.frames().filter((f) => /\/live_chat/.test(f.url()))) {
+    const text = await frame.evaluate(() => document.body?.innerText || '').catch(() => '');
+    if (/ブラウザのバージョンが古い|チャットをご利用いただけません/.test(text)) return '確認用のブラウザには YouTube がチャットを出さない';
+  }
+  return '';
+};
+
+/** 開いた会場に出ている人の数 */
+const venuePeople = (page) => page.evaluate(() =>
+  [...document.querySelectorAll('.nl-story-userlane-cell, .nlsb-topbar-cell, .nlsb-vgrid-unit')].filter((el) => el.getClientRects().length).length).catch(() => 0);
 
 const venueOpen = (page) => page.evaluate(() => document.documentElement.classList.contains('nlsb-venue-open')).catch(() => false);
 
@@ -67,16 +82,16 @@ async function readPanel(panel) {
   if (!frame) return null;
   const src = frame.url();
   const seen = await frame.evaluate(() => {
-    const text = (id) => {
-      const el = document.getElementById(id);
-      const s = String(el?.textContent || '').trim();
-      return el && el.getClientRects().length && s !== '-' ? s : '';
-    };
-    const first = (...ids) => ids.map(text).find(Boolean) || '';
+    // ライブと動画で別の部品が同じ class で出る。隠れているほうは数えない
+    const shown = (sel) => [...document.querySelectorAll(sel)].find((el) => el.getClientRects().length);
+    const first = (...sels) => sels.map((sel) => String(shown(sel)?.textContent || '').trim()).find((s) => s && s !== '-') || '';
+    const icon = /** @type {HTMLImageElement | undefined} */ (shown('.nl-caster-banner__icon'));
     return {
-      title: first('casterBannerTitle', 'watchTitle'),
-      name: first('casterBannerName', 'watchBroadcaster'),
-      count: text('count'),
+      title: first('.nl-caster-banner__title', '#watchTitle'),
+      name: first('.nl-caster-banner__name', '#watchBroadcaster'),
+      count: first('.nl-live-stat-card--comments .nl-live-stat-value', '#count'),
+      people: [...document.querySelectorAll('.nl-story-userlane-cell')].filter((el) => el.getClientRects().length).length,
+      casterFace: !icon ? '' : /^https:/.test(icon.currentSrc || icon.src) && icon.naturalWidth > 0 ? '本人' : '仮',
     };
   }).catch(() => null);
   if (!seen) return null;
@@ -122,7 +137,7 @@ async function openTarget(ctx, t, top) {
 
 async function runTarget(ctx, panel, t, prev, top) {
   /** @type {any} */
-  const raw = { live: !t.quietOk, endSec: watchSec, entrySec: null, firstRecordSec: null, records: null, panelSec: null, returnSec: null };
+  const raw = { live: !t.quietOk, endSec: watchSec, entrySec: null, firstRecordSec: null, records: null, siteSec: null, panelSec: null, returnSec: null };
   const opened = await openTarget(ctx, t, top).catch((e) => ({ blocked: `開けない: ${String(e.message || e).slice(0, 80)}` }));
   const { page, t0 } = opened;
   raw.url = opened.url || '';
@@ -132,10 +147,13 @@ async function runTarget(ctx, panel, t, prev, top) {
     const at = (Date.now() - t0) / 1000;
     if (raw.entrySec == null && await entryVisible(page)) raw.entrySec = at;
     const seen = await readPanel(panel);
+    if (seen && seen.site === siteOf(page.url())) raw.siteSec ??= at;
     // ページの文字を読むのは重いので、合ったあとはサービスだけを見る
     if (seen && (raw.panelSec == null ? panelShowsPage(seen, await pageFacts(page)) : seen.site === siteOf(page.url()))) {
       raw.panelSec ??= at;
       raw.records = seen.count;
+      raw.people = seen.people;
+      raw.casterFace = seen.casterFace;
       if (seen.count > 0) raw.firstRecordSec ??= at;
     }
     raw.panelSeen = seen ? `${seen.site || 'サービス不明'}・記録 ${seen.count ?? '—'}` : '何も出ない';
@@ -143,10 +161,14 @@ async function runTarget(ctx, panel, t, prev, top) {
   }
   raw.samePage = top ? await page.evaluate(() => window.__nlSamePage === true).catch(() => false) : undefined;
   raw.blocked = raw.entrySec == null || raw.firstRecordSec == null ? await blockedBy(page) : '';
+  raw.noChat = raw.firstRecordSec == null ? await chatRefused(page) : '';
   if (raw.entrySec != null) {
     const click = (sel) => page.locator(sel).first().click({ timeout: 5000 }).catch(() => {});
     await click('.nlsb-toggle');
     raw.opened = await until(() => venueOpen(page), 5000);
+    if (raw.opened) {
+      await until(async () => (raw.venuePeople = await venuePeople(page)) > 0, 10_000);
+    }
     await page.screenshot({ path: join(outDir, `${t.id}-venue.png`) }).catch(() => {});
     await click('.nlsb-close-btn');
     raw.closed = raw.opened && await until(async () => !(await venueOpen(page)), 5000);

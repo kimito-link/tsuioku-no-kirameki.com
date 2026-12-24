@@ -146,3 +146,19 @@ export function pickYtBroadcasterIconUrl(candidates) {
   }
   return '';
 }
+
+/**
+ * ページの初期データにある、いま開いている動画の配信者の顔。
+ * 横の欄を開いて幅が狭いと YouTube は配信者の画像を読み込まず、<img> からは取れない。
+ * @param {any} data ytInitialData か、移動の応答
+ * @returns {string}
+ */
+export function ytOwnerIconFromInitialData(data) {
+  const rows = data?.contents?.twoColumnWatchNextResults?.results?.results?.contents;
+  if (!Array.isArray(rows)) return '';
+  for (const row of rows) {
+    const thumbs = row?.videoSecondaryInfoRenderer?.owner?.videoOwnerRenderer?.thumbnail?.thumbnails;
+    if (Array.isArray(thumbs)) return pickYtBroadcasterIconUrl(thumbs.map((t) => t?.url).reverse());
+  }
+  return '';
+}
