@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "642a3410f9ca37b2f5167d02f31b801fc26a53b8",
+  "base": "4181fc444c8879e9a1937d788c46a77ec881cb48",
+  "at": "2026-12-24T01:25:10+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析「ギフトが飛んだタイミング」の「開始から約N分」と5分の区切りを、途中から記録したとき番組の開始から数えるようにした",
+  "why": "40分たってから開いた配信で、45分目のギフトが「開始から約5分」と出て、5分の区切りも開いた時刻から切られていたため",
+  "focus": "番組の開始を使う条件(記録より後の値・取れないとき)が次回メモ・視聴維持率と同じ programStartBeforeRecordMs だけで決まっているか、ギフトがコメントより先に記録されたとき、マーケの書き出しから programStartAtMs が届いているか",
+  "files": [
+    ".pending-changelog/gift-timing-program-start.md",
+    "src/lib/giftMomentumAnalytics.js",
+    "src/lib/giftMomentumProgramStart.test.js",
+    "src/lib/marketingChartsHtml.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
