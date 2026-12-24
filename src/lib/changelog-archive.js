@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2601',
+    date: '2026-12-24',
+    summary: '顔の画像が読めない人も同じ顔で出ます',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'アイコンが読めない人も、横の欄・会場・コメビュ・マーケ分析レポートで同じゆっくり顔になります',
+      'コメビュの行と最新コメントの欄で、読めない顔の画像がこわれた絵のまま残らないようにしました',
+      '配信中に初めてコメントした人の名前と顔も、その場で覚えるようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2600',
     date: '2026-12-24',
     summary: 'ギフトの一覧で匿名の人は名前だけ出ます',
