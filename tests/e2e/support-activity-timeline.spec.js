@@ -25,6 +25,8 @@ async function swOf(context) {
 }
 
 test('応援タイムライン: コメントとギフトが時刻順に混在して描画される', async ({ context }) => {
+  // 顔は読めたことにする(読めないときはゆっくり顔に替わる=face-on-error.spec.js)
+  await context.route(/usericon/, (route) => route.fulfill({ path: 'extension/images/logo/kimito-rinku-app-icon-32.png' }));
   const sw = await swOf(context);
   const extensionId = new URL(sw.url()).hostname;
 

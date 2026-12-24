@@ -31,7 +31,6 @@
 import { pickLatestCommentEntry } from './pickLatestComment.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
-import { showFaceOnError } from './faceOnError.js';
 
 /** バケット幅(=最小表示秒数)。これ未満の頻度では切り替わらない。 */
 export const TICKER_BUCKET_MS = 7000;
@@ -410,10 +409,7 @@ export function decorateTickerLine(segA, opts = {}) {
     );
     const src = String(opts.avatarSrc || '');
     const ok = typeof opts.isHttpUrl === 'function' ? opts.isHttpUrl(src) : /^https?:\/\//i.test(src);
-    if (avatar && ok) {
-      avatar.referrerPolicy = 'no-referrer';
-      showFaceOnError(avatar);
-    }
+    if (avatar && ok) avatar.referrerPolicy = 'no-referrer';
   } catch { /* 仕上げの失敗は描画本体を壊さない */ }
 }
 
@@ -424,7 +420,7 @@ export function decorateTickerLine(segA, opts = {}) {
  * @param {{ name?: unknown, avatarUrl?: unknown, text?: unknown, userId?: unknown }|null|undefined} row
  * @param {string} [userPageHref] 純Webは '' 固定(referrer 露出を避ける)
  * @param {number} [maxChars]
- * @returns {{ label: string, avatarSrc: string, textShown: string, userPageHref: string }}
+ * @returns {{ label: string, avatarSrc: string, textShown: string, userPageHref: string, userId: string }}
  */
 export function tickerArgsFromMirrorRow(row, userPageHref = '', maxChars = 72) {
   // v0.1.1717: 鏡は匿名 identicon を載せない(容量)ので、顔が空で匿名の userId なら、同じ絵を userId から作る(見た目は従来どおり)。
@@ -435,6 +431,7 @@ export function tickerArgsFromMirrorRow(row, userPageHref = '', maxChars = 72) {
     label: String(row?.name ?? ''),
     avatarSrc,
     textShown: String(row?.text ?? '').slice(0, maxChars),
-    userPageHref: String(userPageHref || '')
+    userPageHref: String(userPageHref || ''),
+    userId: uid
   };
 }

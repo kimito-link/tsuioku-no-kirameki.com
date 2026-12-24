@@ -231,7 +231,7 @@ export function buildBroadcasterProfileMarketingCardHtml(model, opts = {}) {
   const followerNoun = broadcasterFollowerNoun(opts?.platformId);
   const href = profileHref(m);
   const avatar = m.avatarUrl
-    ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(m.avatarUrl)}>`
+    ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(m.avatarUrl, m.userId)}>`
     : '<span class="mkt-bcaster__avatar mkt-bcaster__avatar--empty" aria-hidden="true">配</span>';
 
   /** @type {string[]} */

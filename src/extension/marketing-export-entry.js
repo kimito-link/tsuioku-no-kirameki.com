@@ -101,6 +101,7 @@ import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { exportWaitLinesForKind, resolveHtmlReportBuildTimeoutMs } from '../lib/exportWaitNarration.js';
 import { EXPORT_COMMENT_READ_TIMEOUT_MS, readCommentsForExport } from '../lib/readAllCommentsForLive.js';
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
+import { personFaceKey } from '../lib/personFaceKey.js';
 import { alignGiftSenderIds, readStoredExportComments, exportCommentsFromStoredRows } from '../lib/youtube/exportStoredComments.js';
 import { yieldToBrowserPaint as waitForPaint } from '../lib/yieldToBrowserPaint.js';
 import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/videoCommentArchive.js';
@@ -367,7 +368,7 @@ function getCachedAnonymousIdenticonDataUrl(userId) {
   if (!u || !isAnonymousStyleNicoUserId(u)) return '';
   const hit = anonymousIdenticonDataUrlCache.get(u);
   if (hit) return hit;
-  const gen = anonymousIdenticonDataUrl(u);
+  const gen = anonymousIdenticonDataUrl(personFaceKey(u));
   if (gen) {
     anonymousIdenticonDataUrlCache.set(u, gen);
     if (anonymousIdenticonDataUrlCache.size > ANON_IDENTICON_CACHE_MAX) {

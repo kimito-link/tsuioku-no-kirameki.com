@@ -58,7 +58,7 @@ export function buildEventRankingSectionHtml(eventRankingModel, broadcasterProfi
           // model 側で http/https のみに正規化済み。出力時も二重で scheme 検証（S-2）。
           const thumb = /^https?:\/\//i.test(String(r.thumbnailUrl || '')) ? String(r.thumbnailUrl) : '';
           const imgInner = thumb
-            ? `<img class="event-rank__thumb" src="${escapeAttr(thumb)}" alt="" width="28" height="28" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumb)} />`
+            ? `<img class="event-rank__thumb" src="${escapeAttr(thumb)}" alt="" width="28" height="28" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumb, rowUid)} />`
             : `<span class="event-rank__thumb event-rank__thumb--none" aria-hidden="true"></span>`;
           const img = /^\d{1,18}$/.test(rowUid)
             ? `<a href="https://www.nicovideo.jp/user/${encodeURIComponent(rowUid)}" target="_blank" rel="noopener noreferrer" class="nl-user-thumb-link">${imgInner}</a>`
