@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "f6875fba5cbbcf3aeba0890d27e378f76e7eb14f",
+  "base": "4df19148b76f9784b0364a181e9e8a4cbdef48ea",
+  "at": "2026-12-24T17:05:11+00:00",
+  "fixedBy": "claude",
+  "what": "場の空気の帯で、他サービスの知らせ(TikTokのフォロー・Twitchのレイド/連続視聴の記念・Kickのホスト等)を、ニコ生の来場のお知らせと同じくコメントに数えないようにした(isNoticeRecordRow)",
+  "why": "知らせの決まった文が本文のあるコメントとして気持ちの分類・話題・人の広がりに入っていた",
+  "focus": "知らせの範囲(内訳の event に入るポイント交換の本文も外れる)・ニコ生の行への影響・性能",
+  "files": [
+    ".pending-changelog/atmosphere-other-notices.md",
+    "src/lib/atmosphereBalance.js",
+    "src/lib/atmosphereNoticeRows.test.js",
+    "src/lib/commentRecordBreakdown.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
