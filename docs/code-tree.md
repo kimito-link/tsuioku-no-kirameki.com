@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 21 / 1803 件
+## ⚠️ 役割コメントが無いソース 21 / 1811 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (101)
+- 📁 **.cross-review/** (107)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -106,6 +106,7 @@
   - `20261223-fb121de0.json`
   - `20261223-ff934a8e.json`
   - `20261224-04587a3a.json`
+  - `20261224-091f3014.json`
   - `20261224-0e6ffa5d.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
@@ -125,13 +126,16 @@
   - `20261224-56c8db52.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
+  - `20261224-6283b138.json`
   - `20261224-642a3410.json`
   - `20261224-67a7b9b6.json`
   - `20261224-6ce23b5f.json`
   - `20261224-6d17b757.json`
+  - `20261224-7882aebd.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
   - `20261224-8991b787.json`
+  - `20261224-89cb8ef1.json`
   - `20261224-8c5d5467.json`
   - `20261224-8cb01580.json`
   - `20261224-90a3fb8f.json`
@@ -150,6 +154,7 @@
   - `20261224-be274b17.json`
   - `20261224-c2dbe5a5.json`
   - `20261224-c95ca72d.json`
+  - `20261224-ce631d04.json`
   - `20261224-db7a7193.json`
   - `20261224-e325c463.json`
   - `20261224-e9e9571b.json`
@@ -157,6 +162,7 @@
   - `20261224-eb4e11ee.json`
   - `20261224-eb5b72d3.json`
   - `20261224-f1a0e5c0.json`
+  - `20261224-f1acb129.json`
   - `20261224-f24cb19c.json`
   - `20261224-f52b713b.json`
   - `20261224-influence-components.json`
@@ -768,8 +774,9 @@
   - `video-recorded-card.md`
   - `visual-explainer.md`
   - `voice-quality-pipeline-flow.html`
-- 📁 **eval/** (3)
-  - 📁 **comment-emotion/** (3)
+- 📁 **eval/** (4)
+  - 📁 **comment-emotion/** (4)
+    - `everyday.mjs` — ふだんの文と悪口（自作・2026-12-24）。
     - `holdout.mjs` — コメント感情の検証用セット（自作 165 件・2026-12-09）。
     - `neutral.mjs` — 中立文の罠 57 件（自作・2026-12-09）。
     - `set.mjs` — コメント感情の評価セット（自作・2026-12-08）。
@@ -1202,7 +1209,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (221)
+- 📁 **scripts/** (227)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1380,11 +1387,16 @@
   - `meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
   - `migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
   - `monkey-all-pages.mjs` — 拡張の全画面 × 全サービスを、意地悪な記録(長い名前・絵文字・HTML・空・巨大な本文)を入れてでたらめに操作し、壊れないかを見る計器(2026-12-23)。
+  - `negative-check.mjs` — 「ネガティブなコメントも表示する」を外したとき、本物のページの会場と横の欄に
+  - `negative-hide-eval.mjs` — 「ネガティブなコメントも表示する」を外したときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
   - `open-speed-check.mjs` — 全サービスの本物のページで「開いてすぐ使えるか」を秒数と件数で測る計器(見るだけ)。
   - `open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
   - `open-speed-verdict.test.js`
   - `pick-live-for-check.mjs` — 検証に使う実配信を【自動で1つ選ぶ】。
   - `probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
+  - `quiet-desktop.ps1`
+  - `quiet-run.mjs` — 人が使っている Windows で、窓が出る物を動かしても文字入力とマウスを奪わないようにする1か所。
+  - `quiet-run.test.js`
   - `record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
   - `record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
   - `release-from-pending.mjs` — .pending-changelog/ のメモを集めて、次の 0.1.N を 1 回だけ付ける。
@@ -1426,6 +1438,7 @@
   - `video-surface-gate.test.js`
   - `vitest-ensure-dist.mjs` — Vitest globalSetup: dist 依存テストが古い/未生成の dist を読まないよう、
   - `voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
+  - `window-watch.mjs` — 人の画面に窓を出した物・前面を取った物を、起動した親までたどって名指しする計器(Windows)。
   - `write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
   - `youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - 📁 **sound-src/** (23)
@@ -1453,7 +1466,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3804)
+- 📁 **src/** (3811)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1490,7 +1503,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (292)
+  - 📁 **extension/** (293)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1523,7 +1536,7 @@
       - `wireMicQuickButton.js` — POP の右下、鉛筆の隣に置く「話して入力」(りんくの顔とマイク)。
       - `wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
       - `wireModerationActions.test.js`
-      - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
+      - `wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「ネガティブなコメントも表示する」は「はじめに」ページにも置く。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
       - `wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
       - `wirePopHelpers.test.js`
@@ -1606,6 +1619,7 @@
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
     - `marketingAdPoints.wiring.test.js`
+    - `moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
     - `muteButton.js` — 読み上げのミュートボタン(会場・横の欄・コメント一覧で同じ部品)。
     - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
     - `ndgrChatCapturedAt.wiring.test.js`
@@ -1968,7 +1982,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3306)
+  - 📁 **lib/** (3311)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2077,7 +2091,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (101)
+    - 📁 **platform/** (102)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2156,6 +2170,7 @@
       - `speechReactionChapter.test.js`
       - `speechTranscript.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `speechTranscript.test.js`
+      - `srWwUnpricedGiftUnits.test.js`
       - `stopFinalFlush.wiring.test.js`
       - `streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
       - `streamEmotes.names.test.js`
@@ -3321,6 +3336,8 @@
     - `giftBahamutCelebration.extra.test.js`
     - `giftBahamutCelebration.js` — ギフト到着時の「画面ズームイン」演出 spec（純関数）。
     - `giftBahamutCelebration.test.js`
+    - `giftBreakdown.js` — 1配信に届いたギフトを、種類ごとの「名前・個数・pt・絵」にまとめて描く部品の正本(純関数)。
+    - `giftBreakdown.test.js`
     - `giftCommentThrowKey.dom.test.js`
     - `giftCommentThrowKey.js` — ギフトのコメント本文「○○さんがギフト「…（Npt）」を贈りました」を、1回の投げごとに1件として数えるための鍵。
     - `giftCommentThrowKey.test.js`
@@ -3683,7 +3700,7 @@
     - `laneTileOscillation.test.js`
     - `laneTilePresentation.parity.test.js`
     - `laneTilePresentation.wiring.test.js`
-    - `laneTileStats.js` — 応援レーンのタイル 3 行目「🎁pt / 📣pt / 💬件」の合成(純関数・DOM 非依存)。
+    - `laneTileStats.js` — 応援レーンのタイル 3 行目「🎁 / 📣pt / 💬件」の合成(純関数・DOM 非依存)。
     - `laneTileStats.test.js`
     - `laneTileStatsBeyondTop10.test.js`
     - `laneWindowVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3971,6 +3988,8 @@
     - `ndgrUnknownSamplesBudget.test.js`
     - `ndgrViewBasePick.js` — ndgrViewBasePick — 過去ログ一括取得(backfill)が使う NDGR view base の選び方(純関数・v0.1.1560)。
     - `ndgrViewBasePick.test.js`
+    - `negativeVisibility.js` — 「ネガティブなコメントも表示する」を外したとき、どのコメントを出さないか。正本はここ1か所(2026-12-24 りんく)。
+    - `negativeVisibility.test.js`
     - `networkErrorProbe.js` — v0.1.201: 拡張の network 層異常を診断 JSON 用に集約する純関数。
     - `networkErrorProbe.test.js`
     - `newVsRepeatBasis.extra.test.js`
@@ -5300,7 +5319,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (32)
+  - 📁 **server/** (33)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -5319,6 +5338,7 @@
     - `kouhakuSeed.js` — ⚠️ 役割コメント無し
     - `liveEventsApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `liveEventsApi.test.js`
+    - `liveRankingGifts.test.js`
     - `liveRankingOne.test.js`
     - `nicoliveGuest.js` — ニコ生の「ゲスト視聴」で必要な素の I/O だけを持つ Node 側の共有部品。
     - `nicoliveGuest.test.js`
@@ -5348,7 +5368,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (214)
+- 📁 **tests/** (216)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5362,7 +5382,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (194)
+  - 📁 **e2e/** (196)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5416,6 +5436,7 @@
     - `fixtures.js` — e2e テスト共通の土台(拡張をロードした Chromium 起動・test/expect の再エクスポート)。
     - `gift-history-live-source.spec.js`
     - `gift-history-points-ranking.spec.js`
+    - `gift-kinds-breakdown.spec.js`
     - `gift-label-units.spec.js`
     - `gift-lane-face.spec.js`
     - `global-setup.js` — ローカル（CI 以外）でモック watch 用の静的サーバが未起動のとき、
@@ -5448,6 +5469,7 @@
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
     - `multitab-storage-contention.spec.js`
+    - `negative-comments-toggle.spec.js`
     - `nico-program-ended.spec.js`
     - `nico-record-merge-and-switch.spec.js`
     - `nico-timeshift-parity.spec.js`
