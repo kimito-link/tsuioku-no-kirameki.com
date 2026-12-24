@@ -23,7 +23,7 @@ import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBa
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
-import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
+import { summaryStorageKey, videoIdFromSummaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
 import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
 import { createYtVideoAutoFeedController } from '../lib/youtube/ytVideoAutoFeed.js';
 import { syncVoiceButtonLabel } from '../lib/voiceButtonLabel.js';
@@ -743,8 +743,10 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   try {
     storage.onChanged?.addListener?.((/** @type {any} */ changes, /** @type {string} */ area) => {
       if (area !== 'local') return;
-      const ytSumKey = pageTabService === 'youtube' && pageTabKey ? summaryStorageKey(pageTabKey) : '';
-      if (!changes?.[KEY_VIEWER_BEHAVIOR_BOARD] && !changes?.[KEY_YT_VIDEO_WATCH_CARD] && !changes?.[KEY_NICO_VIDEO_WATCH_CARD] && !changes?.[KEY_VOD_VIDEO_WATCH_CARD] && !(ytSumKey && changes?.[ytSumKey])) return;
+      // 同梱の画面には ytm: を外した鍵で変化が届く。鍵の文字ではなく動画 ID で比べる
+      const ytSumChanged = pageTabService === 'youtube' && !!pageTabKey
+        && Object.keys(changes || {}).some((k) => videoIdFromSummaryStorageKey(k) === pageTabKey);
+      if (!changes?.[KEY_VIEWER_BEHAVIOR_BOARD] && !changes?.[KEY_YT_VIDEO_WATCH_CARD] && !changes?.[KEY_NICO_VIDEO_WATCH_CARD] && !changes?.[KEY_VOD_VIDEO_WATCH_CARD] && !ytSumChanged) return;
       refresh();
     });
   } catch {
