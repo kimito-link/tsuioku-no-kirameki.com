@@ -14,6 +14,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const measureMs = Number(process.env.MEASURE_MS || 240000);
@@ -31,11 +32,11 @@ async function pickLive(page) {
   return href.split('?')[0];
 }
 
-// 既定は画面を出さない(新しい headless は拡張が動く)。見たいときだけ HEADED=1(画面外に置く)。
+// 既定は画面を出さない(新しい headless は拡張が動く)。窓ありで測るときだけ HEADED=1(Windows は scripts/quiet-run.mjs の中でだけ効く)。
 const headed = process.env.HEADED === '1';
 const ctx = await chromium.launchPersistentContext('', {
   channel: 'chromium',
-  headless: !headed,
+  headless: !headed || browserWindow().headless,
   viewport: { width: 1400, height: 1000 },
   args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(headed ? ['--window-position=-2400,0', '--start-minimized'] : [])],
 });

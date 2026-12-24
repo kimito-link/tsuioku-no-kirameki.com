@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -150,7 +151,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const extPath = copyExtension();
 const ctx = await chromium.launchPersistentContext('', {
   channel: 'chromium',
-  headless: !HEADED,
+  headless: !HEADED || browserWindow().headless,
   ignoreHTTPSErrors: FAKE,
   viewport: { width: 1400, height: 900 },
   ...(FAKE ? { env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(?:https?|all)_proxy$/i.test(k))) } : {}),
