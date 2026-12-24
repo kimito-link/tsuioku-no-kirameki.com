@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractCommentTopics, isBlockedTopicWord, tokensForTopic } from './commentTopics.js';
-import { suggestUniqueWords } from './commenterCulturalAnalytics.js';
+import { suggestUniqueWords, tokenizeSimple } from './commenterCulturalAnalytics.js';
+import { tokenizeComment } from './broadcastNarrativeBuilder.js';
 import { isForeignFunctionWord } from './foreignFunctionWords.js';
 
 const rowsOf = (/** @type {string[]} */ texts) => texts.map((text, i) => ({ userId: `u${i}`, name: `n${i}`, text }));
@@ -23,13 +24,14 @@ describe('外国語のどの話でも出る語を話題にしない', () => {
   });
 
   it('中身のある語と日本語は残す', () => {
-    for (const w of ['sorteo', 'juego', 'booyah', "l'équipe", 'spiel', 'игра', '게임', '游戏', 'uno', 'war', 'ai', 'hija', 'google', 'ガチャ', 'パパ', '現在', '可能'])
+    for (const w of ['sorteo', 'juego', 'booyah', "l'équipe", 'spiel', 'игра', '게임', '游戏', 'uno', 'war', 'ai', 'hija', 'google', 'Ben', 'KO', 'ガチャ', 'パパ', '現在', '可能'])
       expect(isForeignFunctionWord(w), w).toBe(false);
   });
 
   it('アクセント記号や縮約の入った語を途中で切らない', () => {
     expect(tokensForTopic('compañero está')).toEqual(['compañero', 'está']);
     expect(tokensForTopic("don't stop")).toEqual(['stop', "don't"]);
+    for (const tokenize of [tokenizeSimple, tokenizeComment]) expect(tokenize("compañero está don't")).toEqual(['compañero', 'está', "don't"]);
   });
 
   it('レポートのよく出る言葉からも外す', () => {

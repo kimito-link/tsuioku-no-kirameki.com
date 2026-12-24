@@ -2047,8 +2047,9 @@ function setupArchiveBackfillRunner() {
           return res.json();
         },
         onItems: async (items) => {
-          for (let i = 0; i < items.length; i += 200) {
-            const r = await ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + 200) } });
+          const size = items[0].kind === 'yt_gift' ? items.length : 200; // ギフトは照らし合わせるので分けない(ytJewelGift.js)
+          for (let i = 0; i < items.length; i += size) {
+            const r = await ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + size) } });
             added += Number(r?.added || 0);
           }
         },

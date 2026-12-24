@@ -139,7 +139,7 @@ export function tokenizeComment(text) {
     if (lower.includes(token.toLowerCase())) out.push(token);
   }
 
-  const chunks = src.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z0-9ー]{2,24}/gu) || [];
+  const chunks = src.match(/(?:[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}0-9ー]|(?<=[A-Za-z])['’](?=[A-Za-z])){2,24}/gu) || [];
   for (const raw of chunks) {
     const token = raw.trim();
     if (!token || STOPWORDS.has(token)) continue;

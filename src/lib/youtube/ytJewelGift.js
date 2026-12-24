@@ -19,8 +19,10 @@ export function parseYtJewelGiftText(text) {
   return { giftName: sent ? sent[1] : '', giftCount: 0 };
 }
 
-/** 同じ1個とみなす時刻の差。画面から記録した時刻は、書かれた時刻より遅れる */
-const SAME_GIFT_MS = 60_000;
+/** 記録した時刻が、書かれた時刻より早く見えてよい幅(時計のずれ) */
+const EARLY_MS = 10_000;
+/** 記録した時刻が、書かれた時刻より遅れてよい幅(チャット欄を開いたときに残っていた行は、開いた時刻で記録される) */
+const LATE_MS = 600_000;
 
 /** 人の名前とギフトの絵。文は画面の言葉で変わるので使わない @param {any} r */
 const giftKey = (r) => `${String(r?.name || '').trim()} ${String(r?.giftImageUrl || '').split('/').pop()?.split('=')[0]}`;
@@ -30,18 +32,23 @@ const timeOf = (r) => Number(r?.postedAtMs) || Number(r?.recordedAt) || 0;
 /**
  * アーカイブから読んだ行のうち、配信中に記録したジュエルのギフトと同じものを外す。
  * ギフトだけは配信中とアーカイブで id が違うので、id の重なりでは見分けられない。
+ * 記録の新しい方から1件ずつ、それより前に贈られた一番近い1個と組にする。組は配信のギフト全部で決めるので、
+ * items には1回で全部渡す(分けて渡すと、記録1件が何個も外してしまう)。
  * @param {any[]} items アーカイブから読んだ行
  * @param {any[]} rows その配信の記録済みの行
  * @returns {any[]}
  */
 export function withoutRecordedJewelGifts(items, rows) {
   const savedIds = new Set(rows.map((r) => r.id));
-  const live = rows.filter((r) => r.kind === 'yt_gift' && !r.backfill);
-  return items.filter((item) => {
-    if (item.kind !== 'yt_gift' || savedIds.has(item.id)) return true;
-    const at = live.findIndex((r) => giftKey(r) === giftKey(item) && Math.abs(timeOf(r) - timeOf(item)) <= SAME_GIFT_MS);
-    if (at < 0) return true;
-    live.splice(at, 1);
-    return false;
-  });
+  const left = items.filter((x) => x.kind === 'yt_gift' && !savedIds.has(x.id)).sort((a, b) => timeOf(b) - timeOf(a));
+  const recorded = new Set();
+  const live = rows.filter((r) => r.kind === 'yt_gift' && !r.backfill).sort((a, b) => timeOf(b) - timeOf(a));
+  for (const row of live) {
+    const at = left.findIndex((x) => {
+      const late = timeOf(row) - timeOf(x);
+      return giftKey(x) === giftKey(row) && late >= -EARLY_MS && late <= LATE_MS;
+    });
+    if (at >= 0) recorded.add(left.splice(at, 1)[0]);
+  }
+  return items.filter((x) => !recorded.has(x));
 }

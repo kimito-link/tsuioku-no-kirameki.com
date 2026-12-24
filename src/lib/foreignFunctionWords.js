@@ -29,8 +29,8 @@ const LIST = {
   pl: `nie jest sie co jak czy ale tak`,
   id: `yang ini itu apa ada aku kamu dia kita di ke dari dan atau tidak gak ga nggak bisa mau udah sudah lagi juga aja saja buat untuk
     dengan kok kak sih dong`,
-  tl: `ang ng sa mga ako ikaw ka ko mo po yung lang naman hindi ito`,
-  tr: `bir bu ve ile icin cok ne mu var yok ben sen ama gibi daha`,
+  tl: `ang ng sa mga ako ikaw ka mo po yung lang naman hindi ito`, // ko は格闘ゲームの KO と同じ字なので入れない
+  tr: `bir bu ve ile icin cok ne mu var yok sen ama gibi daha`, // ben(私)は人の名前と同じ字なので入れない
   vi: `khong cua nay cho voi duoc oi va co`,
   ru: `что это как не на так все он она они мы вы ты для но по за от из же бы да нет уже еще или мне меня тебя тут там кто где когда почему
     привет`,

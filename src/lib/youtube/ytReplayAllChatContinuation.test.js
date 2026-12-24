@@ -33,8 +33,8 @@ const reply = (ids, next, header) => ({
 
 const replayMenu = menu([item('上位のチャットのリプレイ', true, 'TOP-0'), item('チャットのリプレイ', false, 'ALL-0')]);
 
-/** @param {Record<string, any>} pages 知らない続きは本物と同じく 400 で断る */
-async function read(pages) {
+/** @param {Record<string, any>} pages 知らない続きは本物と同じく 400 で断る @param {string} [refused] */
+async function read(pages, refused = 'http_400') {
   /** @type {string[]} */
   const sent = [];
   /** @type {string[]} */
@@ -42,7 +42,7 @@ async function read(pages) {
   await readYtReplayChat('TOP-0', {
     send: async (c) => {
       sent.push(c);
-      if (!pages[c]) throw new Error('http_400');
+      if (!pages[c]) throw new Error(refused);
       return pages[c];
     },
     onItems: async (items) => void ids.push(...items.map((x) => x.id)),
@@ -88,6 +88,22 @@ describe('readYtReplayChat: 終わった配信のチャットを最初から最�
   });
   it('一覧が無ければそのまま読む', async () => {
     expect((await read({ 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': reply(['b'], 'TOP-0') })).ids).toEqual(['a', 'b']);
+  });
+  it('「全部」が 400 以外で読めなければ、上位で済ませず失敗として返す', async () => {
+    await expect(read({ 'TOP-0': reply(['a'], '', replayMenu) }, 'http_503')).rejects.toThrow('http_503');
+  });
+  it('ジュエルのギフトは、始まりの時刻が後の返事で分かっても落とさず、最後に1回で渡す', async () => {
+    const gift = { replayChatItemAction: { videoOffsetTimeMsec: '1000', actions: [{ addChatItemAction: { item: { giftMessageViewModel: { id: 'g', authorName: { content: '@さくら ' }, text: { content: 'ハイ を送信しました' } } } } }] } };
+    const first = reply([], 'TOP-1');
+    first.continuationContents.liveChatContinuation.actions = /** @type {any} */ ([gift, gift]);
+    const second = reply(['b'], '');
+    Object.assign(second.continuationContents.liveChatContinuation.actions[0].replayChatItemAction, { videoOffsetTimeMsec: '5000' });
+    /** @type {any[][]} */
+    const got = [];
+    /** @type {Record<string, any>} */
+    const pages = { 'TOP-0': first, 'TOP-1': second };
+    await readYtReplayChat('TOP-0', { send: async (c) => pages[c], onItems: async (items) => void got.push(items) });
+    expect(got.map((g) => g.map((x) => [x.id, x.postedAtMs]))).toEqual([[['b', 1766600000000]], [['g', 1766599996000]]]);
   });
   it('途中で断られたら失敗として返す(済みにしない)', async () => {
     await expect(read({ 'TOP-0': reply(['a'], 'TOP-1') })).rejects.toThrow('http_400');

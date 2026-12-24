@@ -71,7 +71,8 @@ const MAX_EMPTY = 20;
 
 /**
  * アーカイブのチャットを最初から最後まで読む。最初の返事に「全部」の続きがあれば、そちらで頭から読み直す。
- * 「全部」が断られたら、最初の返事(上位)の続きをそのまま読む。
+ * 「全部」が断られたら(HTTP 400)、最初の返事(上位)の続きをそのまま読む。ほかの失敗は投げて、あとで試し直してもらう。
+ * ジュエルのギフトは、配信中の記録と1つずつ照らし合わせるので、最後にまとめて1回で渡す。
  * @param {string} first firstYtReplayContinuation の答え
  * @param {{ send: (continuation: string) => Promise<any>, onItems: (items: any[]) => Promise<void>, onCall?: () => void }} io
  * @returns {Promise<void>}
@@ -88,20 +89,23 @@ export async function readYtReplayChat(first, { send, onItems, onCall }) {
   if (all && !seen.has(all)) {
     try {
       json = await call(all);
-    } catch {
-      // 「全部」が読めないときは上位のまま読む
+    } catch (err) {
+      if (!/http_400/.test(String(err))) throw err;
     }
   }
   let empty = 0;
   let start = 0;
+  /** @type {Map<string, { offsetMs: number, record: any }>} */
+  const allGifts = new Map();
   for (;;) {
-    const { items, next, startMs } = ytReplayResponseToRecords(json, start);
-    start = startMs;
-    if (items.length) {
-      empty = 0;
-      await onItems(items);
-    } else if (++empty > MAX_EMPTY) return;
-    if (!next || seen.has(next) || seen.size >= MAX_CALLS) return;
+    const { items, gifts, next, startMs } = ytReplayResponseToRecords(json);
+    start ||= startMs;
+    for (const g of gifts) allGifts.set(g.record.id, g);
+    if (items.length) await onItems(items);
+    empty = items.length || gifts.length ? 0 : empty + 1;
+    if (empty > MAX_EMPTY || !next || seen.has(next) || seen.size >= MAX_CALLS) break;
     json = await call(next);
   }
+  // コメントが1件も無い配信は始まりの時刻が分からないので、ギフトも入れられない
+  if (start && allGifts.size) await onItems([...allGifts.values()].map((g) => ({ ...g.record, postedAtMs: start + g.offsetMs })));
 }

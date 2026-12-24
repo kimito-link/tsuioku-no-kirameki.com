@@ -215,7 +215,7 @@ export function tokenizeSimple(text) {
   /** @type {string[]} */
   const tokens = [];
   // 連続する hira/kata/kanji/letters/digits を 1 token にする
-  const re = /([ぁ-んー]+|[ァ-ヴー]+|[一-龥]+|[a-zA-Z0-9ｗＷ]+)/gu;
+  const re = /([ぁ-んー]+|[ァ-ヴー]+|[一-龥]+|(?:[\p{Script=Latin}0-9]|(?<=[A-Za-z])['’](?=[A-Za-z]))+)/gu;
   let m;
   while ((m = re.exec(s)) !== null) {
     const t = m[1];

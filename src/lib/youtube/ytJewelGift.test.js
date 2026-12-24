@@ -49,34 +49,36 @@ describe('parseYtJewelGiftText', () => {
 });
 
 describe('アーカイブのジュエルのギフト', () => {
-  it('流れの順のまま、同じ返事のコメントから分かる時刻で入る', () => {
-    const { items, startMs } = ytReplayResponseToRecords(res([jewel('g1', 1000), chat('c1', 2000), jewel('g2', 3000)]));
-    expect(items.map((x) => [x.id, x.postedAtMs])).toEqual([['g1', START + 1000], ['c1', START + 2000], ['g2', START + 3000]]);
+  it('人・絵・名前・個数を読み、時刻の代わりに再生位置を付ける', () => {
+    const { items, gifts, startMs } = ytReplayResponseToRecords(res([jewel('g1', 1000), chat('c1', 2000)]));
+    expect(items.map((x) => x.id)).toEqual(['c1']);
     expect(startMs).toBe(START);
-    expect(items[0]).toMatchObject({
-      name: '@さくら', kind: 'yt_gift', giftName: 'サモサ', giftCount: 5, backfill: true,
-      iconUrl: 'https://yt4.ggpht.com/a=s64', giftImageUrl: `https:${IMG}=w640-h640`,
-    });
-  });
-  it('コメントの無い返事では前の返事の時刻を使い、それも無ければ入れない', () => {
-    expect(ytReplayResponseToRecords(res([jewel('g1', 1000)]), START).items[0].postedAtMs).toBe(START + 1000);
-    expect(ytReplayResponseToRecords(res([jewel('g1', 1000)])).items).toEqual([]);
+    expect(gifts).toMatchObject([{
+      offsetMs: 1000,
+      record: { id: 'g1', name: '@さくら', kind: 'yt_gift', giftName: 'サモサ', giftCount: 5, backfill: true, iconUrl: 'https://yt4.ggpht.com/a=s64', giftImageUrl: `https:${IMG}=w640-h640` },
+    }]);
   });
 });
 
 describe('withoutRecordedJewelGifts: 配信中に記録したギフトを二重に足さない', () => {
-  const { items } = ytReplayResponseToRecords(res([jewel('g1', 1000), jewel('g2', 9000), jewel('g3', 900_000), chat('c1', 5000)]));
+  const gift = (/** @type {string} */ id, /** @type {number} */ at) => ({ id, kind: 'yt_gift', name: '@さくら', giftImageUrl: `https:${IMG}=w640-h640`, postedAtMs: START + at, backfill: true });
   const live = (/** @type {number} */ at) => ({ id: `live-${at}`, kind: 'yt_gift', name: '@さくら', giftImageUrl: `https:${IMG}=w480-h480`, recordedAt: START + at });
+  const items = [gift('g1', 0), gift('g2', 30_000), gift('g3', 900_000), { id: 'c1', kind: 'text' }];
   const ids = (/** @type {any[]} */ rows) => withoutRecordedJewelGifts(items, rows).map((x) => x.id);
 
-  it('記録1件につき1件だけ外す(同じ人が続けて贈った分は残る)', () => {
-    expect(ids([live(3000)])).toEqual(['g2', 'g3', 'c1']);
-    expect(ids([live(3000), live(11_000)])).toEqual(['g3', 'c1']);
+  it('60秒以内に続いたギフトも、時刻の近い1個だけを外す', () => {
+    expect(ids([live(1000)])).toEqual(['g2', 'g3', 'c1']);
+    expect(ids([live(31_000)])).toEqual(['g1', 'g3', 'c1']);
+    expect(ids([live(1000), live(31_000)])).toEqual(['g3', 'c1']);
   });
-  it('人・絵・時刻のどれかが違えば足す', () => {
-    expect(ids([{ ...live(3000), name: '@こはる' }, { ...live(3000), giftImageUrl: 'https://www.gstatic.com/x/yes_jp.png' }, live(300_000)])).toEqual(['g1', 'g2', 'g3', 'c1']);
+  it('チャット欄を開いたときに残っていた行(開いた時刻で記録される)も同じものとみなす', () => {
+    expect(ids([live(240_000), live(240_001)])).toEqual(['g3', 'c1']);
   });
-  it('前に足した分は id の重なりに任せる(ほかの行を外す材料にしない)', () => {
+  it('人・絵が違う・時刻が離れている・ギフトより前の記録なら足す', () => {
+    expect(ids([{ ...live(1000), name: '@こはる' }, { ...live(1000), giftImageUrl: 'https://www.gstatic.com/x/yes_jp.png' }, live(880_000), live(-60_000)])).toEqual(['g1', 'g2', 'g3', 'c1']);
+  });
+  it('前に足した分は id の重なりに任せ、残りだけを照らし合わせる', () => {
     expect(ids(items)).toEqual(['g1', 'g2', 'g3', 'c1']);
+    expect(ids([gift('g2', 30_000), live(31_000)])).toEqual(['g2', 'g3', 'c1']);
   });
 });
