@@ -69,6 +69,9 @@ it('コメントが0件の動画は、読み終わったあとも待ち続けな
   document.body.innerHTML = videoTopStatsHtml(card({}));
   expect(document.querySelector('.nl-video-stat-load')?.textContent).toBe('コメントはまだありません');
   expect(document.querySelector('[data-nl-loading]')).toBeNull();
+  // ニコニコ動画・ツイキャスの読み始める前: 続きがあると分かっている間は「ない」と言わない
+  document.body.innerHTML = videoTopStatsHtml(card({ commentFeed: { loaded: 0, loading: false, hasMore: true } }));
+  expect(document.querySelector('.nl-video-stat-load')?.textContent).toContain('読み込み中');
   document.body.innerHTML = videoTopStatsHtml(card({ facts: { commentTotal: 3 } }));
   expect(document.querySelector('.nl-video-stat-load')?.getAttribute('data-nl-loading')).toBe('text');
 });
