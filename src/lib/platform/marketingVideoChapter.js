@@ -17,6 +17,7 @@ import { safeSlice } from '../htmlText.js';
 import {
   OFFICIAL_METRIC_EXTRA_KEYS,
   OFFICIAL_METRIC_KEYS,
+  likesLabelFor,
   OFFICIAL_METRIC_LABELS,
   OFFICIAL_METRIC_UNITS,
   VIDEO_OFFICIAL_CONCEPTS,
@@ -106,6 +107,7 @@ export function videoOfficialMetricRows(platformId, facts) {
  */
 function metricRow(key, value, platform = '') {
   let label = String(/** @type {any} */ (OFFICIAL_METRIC_LABELS)[key] || key);
+  if (key === 'likes') label = likesLabelFor(platform);
   if (key === 'followers') label = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || label;
   if (value == null) {
     // 取り込み計器(pageCaptureGauge.js)と同じ言い方(ページの数も取れた数も無い=「未取得」)

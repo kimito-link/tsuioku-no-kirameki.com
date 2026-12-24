@@ -1,7 +1,7 @@
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
  * 【この箱に入るもの】Twitch / Kick / ツイキャス / ABEMA / TikTok / SHOWROOM プレミアムタイムシフト /
- *   ミクチャ配信アーカイブ / ふわっち配信履歴 の通常動画（VOD）URL の判定
+ *   ミクチャ配信アーカイブ / ふわっち配信履歴 / Instagram の投稿・リール の通常動画（VOD）URL の判定
  * 【この箱に入らないもの】fetch / storage / DOM / chrome.* / ライブ配信の判定
  * 【書けるstorageキー】なし
  * 【正本宣言】これらのサービスの「通常動画ページ」URL はこのファイルだけが決める
@@ -16,11 +16,12 @@ import { isTtUniqueId } from '../tiktok/ttParse.js';
 import { isSrRoomKey } from '../showroom/srParse.js';
 import { isMxUserId } from '../mixch/mxParse.js';
 import { isWwLiveId } from '../whowatch/wwParse.js';
+import { igShortcodeFromUrl, isIgShortcode } from '../instagram/igParse.js';
 import { nicoVideoIdFromUrl } from '../niconico/nicoVideoWatchMeta.js';
 
 /**
  * @typedef {{
- *   platform: 'twitch' | 'kick' | 'twitcasting' | 'abema' | 'tiktok' | 'showroom' | 'mixch' | 'whowatch',
+ *   platform: 'twitch' | 'kick' | 'twitcasting' | 'abema' | 'tiktok' | 'showroom' | 'mixch' | 'whowatch' | 'instagram',
  *   videoId: string,
  *   pageKey: string,
  *   ownerId: string,
@@ -181,6 +182,16 @@ export function parseWhowatchArchiveFromUrl(raw) {
   return { platform: 'whowatch', videoId: m[1], pageKey: `wwarc:${m[1]}`, ownerId: '', href: u.href };
 }
 
+/**
+ * Instagram の投稿（画像・動画・リール）: https://www.instagram.com/p/<code>/ ・ /reel/ ・ /reels/ ・ /<user>/p/<code>/
+ *   同じ投稿は、どの形の URL でも同じ鍵になる。投稿した人は URL に無いことがあるので空。
+ * @param {unknown} raw
+ * @returns {VodWatchPage | null}
+ */
+export function parseInstagramPostFromUrl(raw) {
+  const videoId = igShortcodeFromUrl(raw);
+  return videoId ? { platform: 'instagram', videoId, pageKey: `igpost:${videoId}`, ownerId: '', href: String(raw) } : null;
+}
 
 /**
  * 通常動画ページならその情報。ライブ配信や一覧ページなら null。
@@ -196,7 +207,8 @@ export function vodWatchPageFromUrl(raw) {
     parseTiktokVideoFromUrl(raw) ||
     parseShowroomPremiumLiveFromUrl(raw) ||
     parseMixchArchiveFromUrl(raw) ||
-    parseWhowatchArchiveFromUrl(raw)
+    parseWhowatchArchiveFromUrl(raw) ||
+    parseInstagramPostFromUrl(raw)
   );
 }
 
@@ -215,7 +227,7 @@ export function isVodVideoWatchUrl(raw) {
  *     サービスを足すときは vodWatchPageFromUrl に足すだけで、会場のボタンも自動で出る(足し忘れが起きない形)。
  *   ★ニコニコ動画(sm/so/nm)は録画ではないので vodWatchPageFromUrl には入れず、ここでだけ足す(鍵は横の欄と同じ sm9 など)。
  */
-export const VOD_WATCH_PLATFORMS = Object.freeze(/** @type {const} */ (['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']));
+export const VOD_WATCH_PLATFORMS = Object.freeze(/** @type {const} */ (['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch', 'instagram']));
 export const VENUE_VIDEO_PLATFORMS = Object.freeze(/** @type {const} */ ([...VOD_WATCH_PLATFORMS, 'niconico']));
 
 /**
@@ -260,6 +272,8 @@ export function vodIdentityFromPageKey(key) {
   if (m && m[1].toLowerCase() !== 'series') return { platform: 'mixch', videoId: m[1], pageKey: k, ownerId: '' };
   m = /^wwarc:(\d{1,20})$/.exec(k);
   if (m && isWwLiveId(m[1])) return { platform: 'whowatch', videoId: m[1], pageKey: k, ownerId: '' };
+  m = /^igpost:(.+)$/.exec(k);
+  if (m && isIgShortcode(m[1])) return { platform: 'instagram', videoId: m[1], pageKey: k, ownerId: '' };
   return null;
 }
 
@@ -295,5 +309,6 @@ export function vodPageHrefFromPageKey(key) {
     return p.ownerId ? `https://mixch.tv/u/${p.ownerId}/live_archives/${p.videoId}` : '';
   }
   if (p.platform === 'whowatch') return `https://whowatch.tv/archives/${p.videoId}`;
+  if (p.platform === 'instagram') return `https://www.instagram.com/p/${p.videoId}/`;
   return '';
 }

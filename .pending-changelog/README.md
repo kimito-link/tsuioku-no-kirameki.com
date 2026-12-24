@@ -15,7 +15,7 @@ platforms: youtube
 ```
 
 - `summary`: 35 字以内。開発者の言葉（race・fail-open など）を使わない
-- `platforms`: 任意。特定のサービスだけの変更なら ID を並べる（`niconico, youtube, twitch, kick, abema, showroom, mixch, whowatch, twitcasting, tiktok`）。
+- `platforms`: 任意。特定のサービスだけの変更なら ID を並べる（`niconico, youtube, twitch, kick, abema, showroom, mixch, whowatch, twitcasting, tiktok, instagram`）。
   全サービス共通なら書かない。一言にサービス名が出るが中身は全サービス向けなら `all` だけ
 - 項目（`- ` で始まる行）: 1 つ以上。それぞれ 20 字以上、HTML なし
 - `accept-<指標>: 理由`: 任意。その版で指標が悪くなるのを認めるときだけ書く(例 `accept-bundle-kb: 録画の新しい画面を足した分`)。

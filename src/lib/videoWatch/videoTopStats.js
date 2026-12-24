@@ -12,9 +12,9 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
-import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
+import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
@@ -108,7 +108,7 @@ export function videoTopStatsModel(card) {
     chips.push({ key: 'replies', label: '返信', value: replyCount, unit: '件', title: 'このPCに読み込んだコメントのうち、返信の件数です。' });
   }
   const extra = [
-    ['likes', '高評価'],
+    ['likes', likesLabelFor(platform)],
     ['hype', 'ハイプ'],
     ['bookmarks', bookmarkLabel],
     ['gifts', 'ギフト'],
@@ -175,6 +175,8 @@ export function videoRecordedHowTo(card, recorded) {
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
     }
+    // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
+    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : '💬を開くと増える';
     if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
@@ -198,6 +200,7 @@ export function videoRecordedHowTo(card, recorded) {
  * @param {any} cf
  */
 export function videoFeedWallText(platform, cf) {
+  if (cf.error === VIDEO_FEED_SIGNED_OUT) return VIDEO_FEED_SIGNED_OUT_TEXT;
   if (platform === 'niconico') {
     if (cf.error === 'login') return 'ログインすると古いコメントも読めます';
     if (cf.error === 'premium') return '古いコメントはプレミアム会員だけ読めます';
@@ -216,7 +219,8 @@ export function videoFeedWallText(platform, cf) {
 export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
-  if (!cf) return { state: 'none', label: '' };
+  // ログインが要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
+  if (!cf || cf.error === VIDEO_FEED_SIGNED_OUT) return { state: 'none', label: '' };
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
@@ -224,6 +228,7 @@ export function videoLoadState(card) {
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
   if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
+  if (cf.auto === false) return { state: 'none', label: '' };
   return { state: 'waiting', label: '読み込み中…' };
 }
 
@@ -291,6 +296,11 @@ function recordedProgress(m) {
 export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
+  // Instagram の写真の投稿には再生数が無い。ページと同じく「いいね」を大きく出し、下の並びでは繰り返さない
+  const likes = m.views == null && card.platform === 'instagram' ? m.chips.find((c) => c.key === 'likes') : undefined;
+  const second = likes
+    ? { title: 'この投稿のページが出している公式の数です。', label: likes.label, value: likes.value, unit: '件' }
+    : { title: '動画のページが出している公式の再生回数です。', label: '再生数', value: m.views, unit: '回' };
   // 終わった配信: コメント欄をまだ読めていなくても、配信中に記録したチャットはこのPCにある。その件数を先に出す
   const chatOnly = m.recorded == null && m.chatRecorded > 0;
   const chatNote = m.recorded != null && m.chatRecorded > 0
@@ -320,14 +330,14 @@ export function videoTopStatsHtml(card) {
     official +
     recordedProgress(m) +
     `</div>` +
-    `<div class="nl-live-stat-card nl-live-stat-card--concurrent" title="動画のページが出している公式の再生回数です。">` +
+    `<div class="nl-live-stat-card nl-live-stat-card--concurrent" title="${esc(second.title)}">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/konta/kitsune-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
-    `<div class="nl-live-stat-label">再生数</div>` +
-    `<div class="nl-live-stat-value${m.views == null ? ' is-placeholder' : ''}">${esc(fmt(m.views))}</div>` +
-    `<div class="nl-live-stat-unit">回</div>` +
+    `<div class="nl-live-stat-label">${esc(second.label)}</div>` +
+    `<div class="nl-live-stat-value${second.value == null ? ' is-placeholder' : ''}">${esc(typeof second.value === 'string' ? second.value : fmt(second.value))}</div>` +
+    `<div class="nl-live-stat-unit">${second.unit}</div>` +
     `</div>` +
     `<div class="nl-official-nico-stats__row" role="group" aria-label="この動画の公式の数字">` +
-    m.chips.map((c) => chip(c.key, c.label, c.value, c.unit, c.title)).join('') +
+    m.chips.filter((c) => c !== likes).map((c) => chip(c.key, c.label, c.value, c.unit, c.title)).join('') +
     `</div>` +
     `</div>`
   );

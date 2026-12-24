@@ -360,7 +360,8 @@ def verify_zip(zip_path: Path) -> None:
         'dist/yt-sr-content.js',
         'dist/yt-mx-content.js',
         'dist/yt-tt-main.js',
-        'dist/yt-tt-content.js'
+        'dist/yt-tt-content.js',
+        'dist/yt-ig-main.js',
     }
     with zipfile.ZipFile(zip_path, 'r') as zf:
         names = set(zf.namelist())

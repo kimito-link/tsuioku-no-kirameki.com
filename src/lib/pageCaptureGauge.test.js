@@ -662,3 +662,9 @@ describe('公式指標の行', () => {
   });
 });
 
+
+it('公式のいいねの行は、ページと同じ呼び方にする', () => {
+  const html = (/** @type {string} */ platform) => pageCaptureGaugeInnerHtml(buildPageCaptureGauge({ platform, contentKind: 'video', officialLikes: { page: 12, captured: 12, shown: 12 } }));
+  expect(html('instagram')).toContain('<td>いいね</td>');
+  expect(html('youtube')).toContain('<td>高評価</td>');
+});

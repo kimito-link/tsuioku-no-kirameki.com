@@ -39,6 +39,7 @@
     "https://mixch.tv/*",
     "https://www.tiktok.com/*",
     "https://abema.tv/*",
+    "https://www.instagram.com/*",
     "https://twitcasting.tv/*",
     "https://d2uqarpmf42qy0.cloudfront.net/*",
     "http://127.0.0.1:50021/*",
@@ -234,11 +235,33 @@
     },
     {
       "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "dist/yt-ig-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "dist/yt-page-boot.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
         "https://www.twitch.tv/*",
         "https://kick.com/*",
         "https://twitcasting.tv/*",
         "https://www.tiktok.com/*",
         "https://abema.tv/*",
+        "https://www.instagram.com/*",
         "https://www.showroom-live.com/premium_live/*",
         "https://mixch.tv/*",
         "https://whowatch.tv/*"
@@ -309,6 +332,7 @@
         "https://mixch.tv/*",
         "https://www.tiktok.com/*",
         "https://abema.tv/*",
+        "https://www.instagram.com/*",
         "https://twitcasting.tv/*"
       ]
     }

@@ -18,6 +18,7 @@ const PLATFORM_HOSTS = [
   ['mixch', ['mixch.tv']],
   ['tiktok', ['tiktok.com']],
   ['abema', ['abema.tv']],
+  ['instagram', ['instagram.com']],
 ];
 
 const LIMIT_ATTRIBUTES = ['maxlength', 'data-maxlength', 'data-max-length', 'data-max-characters'];
@@ -116,7 +117,7 @@ function normalizedPlatform(platform, doc) {
     ww: 'whowatch',
   };
   if (aliases[raw]) return aliases[raw];
-  if (/^(niconico|youtube|twitch|kick|twitcasting|whowatch|showroom|mixch|tiktok|abema)$/.test(raw)) return raw;
+  if (/^(niconico|youtube|twitch|kick|twitcasting|whowatch|showroom|mixch|tiktok|abema|instagram)$/.test(raw)) return raw;
   const host = String(doc?.location?.hostname || '').toLowerCase();
   for (const [id, domains] of PLATFORM_HOSTS) {
     if (domains.some((domain) => host === domain || host.endsWith(`.${domain}`))) return id;

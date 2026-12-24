@@ -49,6 +49,8 @@ describe('メディアキットは書き出す配信のサービスだけ', () =
   it('能力表の全サービスを、同時に記録したキーとして持っている', () => {
     for (const id of PLATFORM_METRIC_IDS) {
       if (id === 'niconico') continue;
+      // Instagram は投稿・リールだけで、配信のキーを持たない
+      if (id === 'instagram') continue;
       expect(RECORDED_KEYS[id], id).toBeTruthy();
       const plat = platformOfStreamKey(RECORDED_KEYS[id]);
       if (id === 'youtube') expect(plat).toBeNull();

@@ -130,7 +130,7 @@ describe('ほかのページ', () => {
     expect(needsYtVenue('https://abema.tv/video/episode/90-1888_s1_p1')).toBe(true);
     expect(venueVideoPageFromUrl('https://www.twitch.tv/kimito_link')).toBe(null);
     expect(venueVideoPageFromUrl('https://kick.com/xqc')).toBe(null);
-    expect([...VENUE_VIDEO_PLATFORMS]).toEqual(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch', 'niconico']);
+    expect([...VENUE_VIDEO_PLATFORMS]).toEqual(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch', 'instagram', 'niconico']);
   });
   it('本文の並びは新しい人から・同じ人は新しい本文から', () => {
     expect(vodCommentsInPageOrder(authors).map((c) => c.text)).toEqual(['草', 'すごい', 'はじめまして']);

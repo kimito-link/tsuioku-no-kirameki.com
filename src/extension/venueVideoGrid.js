@@ -13,7 +13,7 @@ import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
-import { videoCommentFeedMore, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { videoCommentFeedMore, VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
@@ -376,6 +376,7 @@ export function createVenueVideoGrid(deps) {
       // 読み終わったときだけ「すべて表示しました」。読み損ねて止まったら、押せば続きを読める
       else if (videoGridPainted.length > 0) {
         if (videoGridFeedExhausted(st)) show(VIDEO_GRID_MORE_DONE, 'done');
+        else if (st?.error === VIDEO_FEED_SIGNED_OUT) show(VIDEO_FEED_SIGNED_OUT_TEXT, 'done');
         else show(st && st.error ? VIDEO_GRID_MORE_FAILED : VIDEO_GRID_MORE_FEED, 'feed');
       }
       else if (videoHasNoComments(st, pageTotal())) show(VIDEO_NO_COMMENTS_TEXT, 'done');
@@ -451,6 +452,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     if (!st) return -1;
     if (videoGridFeedExhausted(st)) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯・上の階の読み終わりも)ときだけ止める
+    if (st.error === VIDEO_FEED_SIGNED_OUT) return -1; // 待っても頼んでも、ログインするまで変わらない
     if (st.retrying === true) return -1; // 間をあけて自分で読み直すところ。ここで頼むと待ちが縮んで、また断られる
     if (st.loading) { feedSawLoading = feedAskLoaded >= 0 || feedSawLoading; return -1; }
     const loaded = Number(st.loaded) || 0;

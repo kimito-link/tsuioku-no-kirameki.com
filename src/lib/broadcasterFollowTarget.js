@@ -67,13 +67,13 @@ function clean(v) {
 }
 
 /**
- * ニコニコ以外の配信者のページへのボタンの言葉。TikTok は「チャンネル」でなくプロフィール(2026-12-05 PC 実ページ)。
+ * ニコニコ以外の配信者のページへのボタンの言葉。TikTok・Instagram は「チャンネル」でなくプロフィール(2026-12-05 PC 実ページ)。
  * @param {string} pageUrl
  */
 function foreignPageFollowLabel(pageUrl) {
   try {
     const host = new URL(pageUrl).hostname.toLowerCase();
-    if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'プロフィールを見る';
+    if (/(^|\.)(tiktok|instagram)\.com$/.test(host)) return 'プロフィールを見る';
   } catch {
     /* 壊れた URL は既定の言葉 */
   }

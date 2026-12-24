@@ -13,6 +13,7 @@
 
 import { ytAuthorsFromCommentRows, unifyYtCommentPersonIds } from '../youtube/ytCommentFeedStore.js';
 import { attachVideoCommentsToPeople } from './videoCommentDetail.js';
+import { igProfileUrl } from '../instagram/igParse.js';
 import { storedVideoCommentTimeText } from './videoCommentRows.js';
 import { buildViewerBehaviorBoard, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 
@@ -75,6 +76,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     text: r.text || '',
   })));
   if (!authors.length) return card.behavior || null;
+  const platform = String(card.behavior?.platform || card.platform || 'youtube');
   const nowMs = Date.now();
   const comments = list.map((r) => ({
     ...r,
@@ -95,9 +97,9 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     at: Number(a.postedAtMs || a.at) > 0 ? Math.floor(Number(a.postedAtMs || a.at)) : 0,
     handle: String(a.handle || '').trim(),
     channelId: String(a.channelId || '').trim(),
+    ...(platform === 'instagram' ? { channelUrl: igProfileUrl(a.handle) } : {}),
     ...(a.verified === true ? { verified: true } : {}),
   })), comments);
-  const platform = String(card.behavior?.platform || card.platform || 'youtube');
   return buildViewerBehaviorBoard({
     cap: Math.max(VIEWER_BEHAVIOR_GRID_CAP, people.length),
     visiblePeople: people,
