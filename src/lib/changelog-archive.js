@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2596',
+    date: '2026-12-24',
+    summary: '前回の配信のタイトルが出ないことがあるのを直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '配信が無いときに出る「前回の配信」で、最後の記録にタイトルが無いと、同じ配信の前の記録にタイトルがあっても「タイトル未取得」と出ていました。同じ配信の記録から一番新しいタイトルを出します',
+      'チャンネル放送は今の番組の記録だけを見るので、先週の番組のタイトルが出ることはありません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2595',
     date: '2026-12-24',
     summary: '最大化した会場のボタンが絵で隠れません',
