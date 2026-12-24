@@ -26,14 +26,23 @@ describe('createVenueEntryQueue — 受け入れ条件', () => {
     expect(r.seat).toHaveLength(0);
   });
 
-  it('[条件3] 30人同時でも同時に飛ぶのは上限まで、残りは順次 or 直接着席', () => {
+  it('[条件3] 同時に飛ぶのは上限まで、残りは順次', () => {
     const q = createVenueEntryQueue();
     q.tick({ keys: ['seed'], liveId: 'lv1', nowMs: 0 });
-    const r = q.tick({ keys: ['seed', ...keysOf(30)], liveId: 'lv1', nowMs: 100 });
-    expect(r.fly.length).toBeLessThanOrEqual(VENUE_ENTRY_MAX_CONCURRENT);
-    // 30人 = 飛ぶ + キュー待ち + 直接着席 のどれかに必ず含まれる
-    expect(r.fly.length + r.seat.length).toBeGreaterThan(0);
-    expect(q.stats().queued + r.fly.length + r.seat.length).toBe(30);
+    const r1 = q.tick({ keys: ['seed', ...keysOf(4)], liveId: 'lv1', nowMs: 100 });
+    const r2 = q.tick({ keys: ['seed', ...keysOf(8)], liveId: 'lv1', nowMs: 200 });
+    expect(r1.fly.length + r2.fly.length).toBe(VENUE_ENTRY_MAX_CONCURRENT);
+    expect(q.stats().queued).toBe(8 - VENUE_ENTRY_MAX_CONCURRENT);
+  });
+
+  it('[条件3-b] 一度に大勢増えたとき(記録の読み込み)は誰も飛ばず、次に来た1人は飛ぶ', () => {
+    const q = createVenueEntryQueue();
+    q.tick({ keys: keysOf(91), liveId: 'lv1', nowMs: 0 });
+    const bulk = q.tick({ keys: keysOf(179), liveId: 'lv1', nowMs: 100 });
+    expect(bulk.fly).toEqual([]);
+    expect(bulk.seat).toHaveLength(88);
+    expect(q.stats().queued).toBe(0);
+    expect(q.tick({ keys: keysOf(180), liveId: 'lv1', nowMs: 200 }).fly).toEqual(['u179']);
   });
 
   it('[条件4] ★飛ばなかった人も必ず席に居る(演出の間引き ≠ 表示の間引き)', () => {
@@ -51,11 +60,16 @@ describe('createVenueEntryQueue — 受け入れ条件', () => {
   it('[条件4-b] キュー上限を超えた分は捨てずに直接着席へ回る', () => {
     const q = createVenueEntryQueue();
     q.tick({ keys: ['seed'], liveId: 'lv1', nowMs: 0 });
-    const many = keysOf(100);
-    const r = q.tick({ keys: ['seed', ...many], liveId: 'lv1', nowMs: 100 });
-    expect(r.seat.length).toBeGreaterThan(0); // 溢れた人が居る
+    let fly = 0;
+    let seat = 0;
+    for (let n = 5; n <= 100; n += 5) {
+      const r = q.tick({ keys: ['seed', ...keysOf(n)], liveId: 'lv1', nowMs: n });
+      fly += r.fly.length;
+      seat += r.seat.length;
+    }
+    expect(seat).toBeGreaterThan(0); // 溢れた人が居る
     expect(q.stats().queued).toBeLessThanOrEqual(VENUE_ENTRY_QUEUE_LIMIT);
-    expect(r.fly.length + r.seat.length + q.stats().queued).toBe(100);
+    expect(fly + seat + q.stats().queued).toBe(100);
   });
 
   it('[条件6] 配信を切り替えたら前配信の人が飛ばない', () => {
@@ -80,7 +94,7 @@ describe('createVenueEntryQueue — 受け入れ条件', () => {
   it('飛行が終わるまで同時数の枠は空かない', () => {
     const q = createVenueEntryQueue();
     q.tick({ keys: ['seed'], liveId: 'lv1', nowMs: 0 });
-    const r1 = q.tick({ keys: ['seed', ...keysOf(10)], liveId: 'lv1', nowMs: 100 });
+    const r1 = q.tick({ keys: ['seed', ...keysOf(6)], liveId: 'lv1', nowMs: 100 });
     expect(r1.fly).toHaveLength(VENUE_ENTRY_MAX_CONCURRENT);
     // 飛行中のまま次の tick を回しても、枠が空いていないので増えない
     const r2 = q.tick({ keys: ['seed', ...keysOf(10)], liveId: 'lv1', nowMs: 1200 });
