@@ -34,7 +34,8 @@ export function createEmoteSaver(storageKey) {
       const rest = Object.fromEntries(Object.entries(saved).filter(([name]) => !mine.has(name)));
       await chrome.storage.local.set({ [storageKey]: mergeEmoteDict(rest, [...mine].map(([name, url]) => ({ name, url }))) });
     } catch {
-      /* 拡張が入れ替わった直後 */
+      // 書けなかった分は、次に絵文字が使われたときに一緒に書く
+      used = new Map([...mine, ...used]);
     }
   };
   return {

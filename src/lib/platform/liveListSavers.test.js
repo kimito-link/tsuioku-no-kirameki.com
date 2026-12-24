@@ -81,6 +81,18 @@ describe('createEmoteSaver', () => {
     expect(Object.keys(disk.yt_kk_emotes)).toHaveLength(10);
   });
 
+  it('書けなかった絵文字は、次に絵文字が使われたときに一緒に書く', async () => {
+    const s = createEmoteSaver('yt_kk_emotes');
+    const ok = chrome.storage.local.set;
+    chrome.storage.local.set = /** @type {any} */ (async () => { throw new Error('x'); });
+    s.takeFrom([{ emotes: [emote('KEKW', 1)] }]);
+    await vi.advanceTimersByTimeAsync(EMOTE_FIRST_SAVE_MS);
+    chrome.storage.local.set = ok;
+    s.takeFrom([{ emotes: [emote('POG', 2)] }]);
+    await vi.advanceTimersByTimeAsync(EMOTE_SAVE_GAP_MS);
+    expect(Object.keys(disk.yt_kk_emotes)).toEqual(['KEKW', 'POG']);
+  });
+
   it('同じ絵文字だけなら書かず、別のタブに押し出されていたら1分以内に書き戻す', async () => {
     const s = createEmoteSaver('yt_kk_emotes');
     s.takeFrom([{ emotes: [emote('KEKW', 1)] }]);

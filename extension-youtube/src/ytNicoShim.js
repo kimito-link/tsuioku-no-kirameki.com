@@ -1455,7 +1455,7 @@ async function buildCommentsForLvUncached(lv) {
   const handleIcons = handleIconsRaw && typeof handleIconsRaw === 'object' ? handleIconsRaw : {};
   // Twitch/Kick: 記録のときに顔が間に合わなかった人の顔(視聴ページがあとで引いたもの・tw-/kick-content-entry.js)
   /** @type {Record<string, string>} */
-  const twLateIcons = vidPlat ? { ...lateIconsRaw, ...justLateIconsRaw } : {};
+  const twLateIcons = vidPlat ? { ...justLateIconsRaw, ...lateIconsRaw } : {};
   /** @type {Set<string>} 顔を引きに行く @名前 */
   const wantHandles = new Set();
   const canExtend =

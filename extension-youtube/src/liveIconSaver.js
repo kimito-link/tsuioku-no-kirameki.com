@@ -42,7 +42,8 @@ export function createLiveIconSaver(key, canWrite) {
     return {
       /** @param {string} name @param {string} url */
       add(name, url) {
-        if (rememberLiveIcon(fresh, name, url) && !timer) timer = /** @type {any} */ (setTimeout(() => void flush(), gapMs));
+        rememberLiveIcon(fresh, name, url);
+        if (!timer && Object.keys(fresh).length) timer = /** @type {any} */ (setTimeout(() => void flush(), gapMs));
       },
       flush,
     };

@@ -184,19 +184,22 @@ let ytRecordWriteErrorMaybeShown = true;
 /** 帯の印を最後に書いた時刻(束ごとに書き直すと、そのたびに画面が描き直すので 30 秒に1回まで) */
 let ytRecordWriteErrorAt = 0;
 /** @param {unknown} err */
+/** 帯の書き込み。消すのは必ずこれが終わってから @type {Promise<unknown>} */
+let ytRecordWriteErrorSaved = Promise.resolve();
 function noteYtRecordWriteFailed(err) {
   ytRecordWriteErrorMaybeShown = true;
   const now = Date.now();
   if (now - ytRecordWriteErrorAt < 30_000 && now >= ytRecordWriteErrorAt) return;
   ytRecordWriteErrorAt = now;
-  void Promise.resolve(chrome.storage.local.set({ [ytStorageWriteErrorKey(YT_MERGED)]: buildYtRecordWriteError(err) })).catch(() => {});
+  ytRecordWriteErrorSaved = Promise.resolve(chrome.storage.local.set({ [ytStorageWriteErrorKey(YT_MERGED)]: buildYtRecordWriteError(err) })).catch(() => {});
 }
 function noteYtRecordWriteOk() {
   if (!ytRecordWriteErrorMaybeShown) return;
   ytRecordWriteErrorMaybeShown = false;
   ytRecordWriteErrorAt = 0;
   const key = ytStorageWriteErrorKey(YT_MERGED);
-  void Promise.resolve(chrome.storage.local.get(key))
+  void ytRecordWriteErrorSaved
+    .then(() => chrome.storage.local.get(key))
     .then((bag) => (isYtRecordWriteError(bag?.[key]) ? chrome.storage.local.remove(key) : undefined))
     .catch(() => {});
 }
@@ -466,11 +469,11 @@ let activeVideoSetAt = 0;
  * @param {string} videoId
  */
 let claimBusy = false;
-/** 保存の列から呼ぶとき用。待たない(chrome.tabs・chrome.storage が返ってこなくても保存を止めない)。前のが終わるまで次は頼まない。 */
+/** 保存の列から呼ぶとき用。待たない(chrome.tabs・chrome.storage が返ってこなくても保存を止めない)。前のが終わるか20秒たつまで次は頼まない。 */
 function claimActiveVideoLater(sender, videoId) {
   if (claimBusy) return;
   claimBusy = true;
-  void claimActiveVideo(sender, videoId).catch(() => {}).finally(() => { claimBusy = false; });
+  void waitAtMost(claimActiveVideo(sender, videoId), 20_000).then(() => { claimBusy = false; });
 }
 async function claimActiveVideo(sender, videoId) {
   const nextId = String(videoId || '').trim();
@@ -769,9 +772,9 @@ function scheduleYtChatSummaryFlush(patch) {
   chatFlushTimer = setTimeout(() => {
     chatFlushTimer = 0;
     chatFlushNotBefore = Date.now() + YT_CHAT_STORAGE_FLUSH_MS;
-    const batch = [...pendingChatFlush.entries()];
-    pendingChatFlush.clear();
     void runSerialized(async () => {
+      const batch = [...pendingChatFlush.entries()];
+      pendingChatFlush.clear();
       if (!batch.length) return;
       const summaries = await ensureSummaryMem();
       /** @type {Record<string, any>} */
@@ -1954,11 +1957,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       let items = incoming
         .filter((x) => x && x.id)
         .map((x) => ({ ...x, recordedAt: Number(x.postedAtMs) > 0 ? Number(x.postedAtMs) : Date.now() }));
-      if (items.some((x) => x.kind === 'yt_gift')) items = withoutRecordedJewelGifts(items, await getYtStreamCommentsByVideoId(videoId));
-      if (!items.length) return { added: 0 };
       // ★0.1.1915: アーカイブはその配信自身のチャット=本物。別の配信に紛れ込んでいた同じコメントは消して取り戻す
       //   (それまでは入口の確認が無く、同じコメントが2つの配信に残っていた・2026-11-07 実データ83件)。
-      const res = await appendYtStreamCommentsIdb(videoId, items, { claimFromOthers: true });
+      //   保存の列で行う(ギフトの照らし合わせと書き込みの間に、配信中の保存を挟まない)
+      const res = await runChatSave(async () => {
+        if (items.some((x) => x.kind === 'yt_gift')) items = withoutRecordedJewelGifts(items, await getYtStreamCommentsByVideoId(videoId));
+        return items.length ? appendYtStreamCommentsIdb(videoId, items, { claimFromOthers: true }) : null;
+      });
+      if (!res) return { added: 0 };
+      // まだ書いていないまとめの件数が古ければ、いまの件数にそろえる
+      const waitingFlush = pendingChatFlush.get(videoId);
+      if (waitingFlush) waitingFlush.itemCount = res.totalCount;
       rememberYtCommentOwners(videoId, { newlyAdded: res.newlyAdded });
       // ライブ／取り込み中に索引や行動ボードを storage へ書くと、横の欄の全体更新が走って内訳がちらつく。ライブでは書かない。
       const reclaimed = Array.isArray(res.reclaimed) ? res.reclaimed : [];
@@ -2038,9 +2047,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         // 「記録 N 件」の速い数のための控え(行を読まずに数える数から引く・ytIdbStore.countYtStreamComments)
         try {
           const key = ytChatDeletedHintKey(vid);
-          // 保存と同じ列なので、返ってこなければ待つのをやめる
+          // 保存と同じ列なので、返ってこなければ待つのをやめる。控えの読み書きは1つずつ(後から着いた古い控えで戻さない)
           await waitAtMost(
-            chrome.storage.local.get(key).then((bag) => chrome.storage.local.set({ [key]: ytMergeChatDeletedHint(bag?.[key], pks, Date.now(), hidden.map(ytPersonKeyOfRow)) })),
+            runSerialized(async () => {
+              const bag = await chrome.storage.local.get(key);
+              await chrome.storage.local.set({ [key]: ytMergeChatDeletedHint(bag?.[key], pks, Date.now(), hidden.map(ytPersonKeyOfRow)) });
+            }),
             STORAGE_MIRROR_WAIT_MS,
           );
         } catch {
