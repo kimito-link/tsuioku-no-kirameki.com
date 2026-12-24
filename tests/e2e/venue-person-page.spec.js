@@ -3,6 +3,7 @@
  * 席・応援者トップ・PICK UP のどれを押しても、開いたタブの住所がその人の正解(personPages.js)と同じ。
  * ページが無い人(匿名・SHOWROOM・ABEMA)にはリンクを出さない。
  */
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +76,7 @@ for (const s of PERSON_PAGES) {
     const page = await context.newPage();
     await page.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(s.key)}`);
     await checkEveryone(page, s.people, s.service);
+    await expectInfluenceFacesShown(page, expect, { label: `${s.service} 会場`, unread: false });
   });
 }
 
@@ -89,6 +91,7 @@ test('niconico: 会場の席・応援者トップ・PICK UP から、その人�
   const page = await context.newPage();
   await page.goto(`${base}/venue.html?lv=${LV}`);
   await checkEveryone(page, NICO_PEOPLE, 'niconico');
+  await expectInfluenceFacesShown(page, expect, { label: 'ニコ生 会場', unread: false });
 });
 
 test('YouTube の動画: 席からも応援者トップからも、その人のチャンネルが開く', async ({ context }) => {

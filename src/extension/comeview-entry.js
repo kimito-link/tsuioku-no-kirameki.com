@@ -65,7 +65,7 @@ import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelin
 import { influenceMarks } from './influenceMarks.js';
 import { createInfluenceBadge } from '../lib/influenceBadge.js';
 import { addInfluenceFaceSource } from './influenceFaceAuditHook.js';
-import { influenceFaceKeysValue } from '../lib/influenceFaceAudit.js';
+import { noteInfluenceFace } from '../lib/personTileDom.js';
 import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
 import {
   normalizeUserCommentProfileMap,
@@ -1918,6 +1918,7 @@ async function showUserDetail(row) {
   // --- ヘッダ: サムネ・名前・ID・リンクは「分かる限りセット」で出す ---
   const head = document.createElement('div');
   head.className = 'cv-detail-head';
+  noteInfluenceFace(head, row);
   const avatarUrl = resolveComeviewAvatarUrl(row);
   if (avatarUrl) {
     const av = document.createElement('img');
@@ -2994,10 +2995,13 @@ function wireStorageChanges() {
   // 影響力の人数は読み出しの口(influenceMarks.js)が控えを見張り、変わったら知らせる
   influenceMarks().subscribe(() => refreshRenderedRowNotes());
   // 計器: コメビュの行の顔にも、人数の控えがある人の札が出ているか(influenceFaceAuditHook.js)
-  addInfluenceFaceSource(() => Array.from(document.querySelectorAll('[data-cv-key]')).flatMap((el) => {
-    const item = _timelineItemsByKey.get(/** @type {HTMLElement} */ (el).dataset.cvKey || '');
-    return item ? [{ where: 'comeview', keys: influenceFaceKeysValue(item), hasBadge: !!el.querySelector('.nl-tl-influence') }] : [];
-  }));
+  addInfluenceFaceSource(() => {
+    for (const el of document.querySelectorAll('[data-cv-key]')) {
+      const item = _timelineItemsByKey.get(/** @type {HTMLElement} */ (el).dataset.cvKey || '');
+      if (item) noteInfluenceFace(el, item);
+    }
+    return [];
+  });
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local') return;
     // ★キーは固定しない(配信が変わっても同じ listener で追従できる)。
