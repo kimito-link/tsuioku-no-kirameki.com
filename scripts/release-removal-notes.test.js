@@ -49,9 +49,16 @@ describe('版上げで作り直す写しの画面から消えた分の宣言', (
   });
 
   it('元の画面に残っている部品が写しからだけ消えたら宣言しない(作り直しの失敗を通さない)', () => {
-    expect(carry([['a', 'b'], ['a'], ['a', 'b', 'yt'], ['yt']])).toEqual(['b']);
+    expect(carry([['a', 'b'], ['a'], ['a', 'b', 'yt'], ['yt']])).toEqual([]);
     expect(carry([['a'], ['a'], ['a', 'yt'], ['a']])).toEqual([]);
     // 同じ行を、元の画面より多く消したとき
-    expect(carry([['a', 'a', 'b'], ['a'], ['a', 'a', 'b'], []])).toEqual(['b']);
+    expect(carry([['a', 'a', 'b'], ['a'], ['a', 'a', 'b'], []])).toEqual([]);
+    // 消した部品の名前が、残っている部品の名前を含むとき(検査は名前の一部でも通す)
+    expect(carry([['edit', 'editLink'], ['edit'], ['edit', 'editLink'], []])).toEqual([]);
+    // 元の画面では書き換えただけの部品が、写しから消えたとき
+    const before = html('edit');
+    expect(copiedPageRemovalNotes({
+      copy: 'yt.html', sourceBefore: before, sourceAfter: '<p id="edit" class="n"></p>', copyBefore: before, copyAfter: ''
+    })).toEqual([]);
   });
 });

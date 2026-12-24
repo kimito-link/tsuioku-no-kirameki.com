@@ -42,7 +42,13 @@ const COPIED_PAGES = [
   ['extension/venue.html', 'extension/yt-venue.html']
 ];
 
-const idsOf = (/** @type {string} */ html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+/** before にあって after に無い目印(部品の名前・リンク先・試験の目印)。 @param {string} before @param {string} after */
+function removedMarks(before, after) {
+  const marksOf = (/** @type {string} */ html) => new Set(html.match(/(?<=\s)(?:id|href|data-testid)="[^"]+"/g) ?? []);
+  const kept = marksOf(after);
+  return [...marksOf(before)].filter((mark) => !kept.has(mark));
+}
+
 /** before にあって after に無い行(同じ行が減った分も数える)。 @param {string} before @param {string} after */
 function removedLines(before, after) {
   const left = new Map();
@@ -62,12 +68,13 @@ function removedLines(before, after) {
 export function copiedPageRemovalNotes({ copy, sourceBefore, sourceAfter, copyBefore, copyAfter }) {
   // 検査は宣言の文のどこかにファイル名があると、そのファイルの削除を全部通す。理由にファイル名を書かない
   const reason = '（理由: 写しの画面なので、元の画面から消した分がそのまま写った。消した PR で宣言済み）';
-  const had = idsOf(sourceBefore);
-  const has = idsOf(sourceAfter);
-  const kept = idsOf(copyAfter);
-  const notes = [...idsOf(copyBefore)]
-    .filter((id) => !kept.has(id) && had.has(id) && !has.has(id))
-    .map((id) => `消してよい: ${id}${reason}`);
+  const lostInSource = new Set(removedMarks(sourceBefore, sourceAfter));
+  const lostMarks = removedMarks(copyBefore, copyAfter);
+  // 元の画面では消えていない目印が写しから消えていたら、作り直しの失敗。検査は名前の一部でも通すので、1つでもあれば何も宣言しない
+  if (!lostMarks.every((mark) => lostInSource.has(mark))) return [];
+  const notes = lostMarks
+    .filter((mark) => mark.startsWith('id='))
+    .map((mark) => `消してよい: ${mark.slice(4, -1)}${reason}`);
   const lost = removedLines(copyBefore, copyAfter);
   const lostOnlyInCopy = removedLines(lost.join('\n'), removedLines(sourceBefore, sourceAfter).join('\n'));
   if (lost.length && !lostOnlyInCopy.length) notes.push(`消してよい: ${copy}${reason}`);
