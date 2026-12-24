@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "128ed864d6b1458ba1bd0405213ccdd3457c9a87",
+  "base": "dca44ece3b977871d44f1c57d2dbf769de8948c9",
+  "at": "2026-12-24T11:22:48+00:00",
+  "fixedBy": "claude",
+  "what": "ABEMA の録画の題を h1 からではなくタブの題から読む",
+  "why": "h1 は話の題と番組名の間に区切りが無く、つながって出ていた",
+  "focus": "題の後ろを外す正規表現が、題そのものを削らないか",
+  "files": [
+    ".pending-changelog/abema-title-joined.md",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "tests/e2e/sidepanel-stream-follow.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
