@@ -13,9 +13,10 @@
     font-size: 12px;
   }
 `,VENUE_ABSENT=Object.freeze({open:!1,live:"",compose:!1});var POP_SPLIT_CLASS="nl-venue-split",POP_SPLIT_COMPOSE_CLASS="nl-venue-split-compose",POP_SPLIT_ROW_ID="nlVenueSplitRow",LIVE_POP=`html.${POP_SPLIT_CLASS}:not([data-nl-video-watch="1"])`,LIVE_POP_COMPOSE=`html.${POP_SPLIT_CLASS}.${POP_SPLIT_COMPOSE_CLASS}:not([data-nl-video-watch="1"])`,NO_DRAFT=":has(#commentInput:placeholder-shown)",POP_SPLIT_CSS=`
-  ${LIVE_POP} :is(#topSupportRankStrip, #sceneStoryUserLaneGuideTop, #sceneStoryUserLaneStack, #sceneStoryUserLaneGuideBottom),
+  ${LIVE_POP} :is(#topSupportRankStrip, #sceneStoryUserLaneGuideTop, #sceneStoryUserLaneStack, #sceneStoryUserLaneGuideBottom, .nl-mute-btn),
   ${LIVE_POP_COMPOSE} .nl-comment-compose--primary${NO_DRAFT} :is(.nl-comment-compose__field, .nl-cheer-palette-wrapper, #postCommentBtn),
-  ${LIVE_POP_COMPOSE}${NO_DRAFT} #composeQuickOpenBtn {
+  ${LIVE_POP_COMPOSE}${NO_DRAFT} #composeQuickOpenBtn,
+  ${LIVE_POP_COMPOSE}${NO_DRAFT} #micQuickOpenBtn {
     display: none !important;
   }
   /* \u925B\u7B46\u304C\u7121\u3044\u9593\u3001\u300CTOP\u3078\u300D\u306F\u53F3\u4E0B\u306E\u89D2\u3078\u3002 */

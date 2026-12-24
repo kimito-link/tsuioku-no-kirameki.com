@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1791 件
+## ⚠️ 役割コメントが無いソース 20 / 1801 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (94)
+- 📁 **.cross-review/** (97)
   - `2026-12-24-35b2eb88.json`
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
@@ -108,10 +108,12 @@
   - `20261224-1402700b.json`
   - `20261224-17f129fe.json`
   - `20261224-1996adf9.json`
+  - `20261224-1cc11712.json`
   - `20261224-1e45fe5f.json`
   - `20261224-20a0db97.json`
   - `20261224-220e5224.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-3661addb.json`
   - `20261224-38f008d5.json`
   - `20261224-41473b95.json`
   - `20261224-499b8671.json`
@@ -156,6 +158,7 @@
   - `20261224-influence-every-face.json`
   - `20261224-influence-face-audit.json`
   - `20261224-video-seat-influence-late.json`
+  - `20261224-voice-mute-mic.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1445,7 +1448,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3785)
+- 📁 **src/** (3798)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1482,8 +1485,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (280)
-    - 📁 **popup/** (44)
+  - 📁 **extension/** (289)
+    - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1512,6 +1515,7 @@
       - `wireInfluenceAnnounce.js` — 影響力のある視聴者の人数を読み上げるか。既定はオフ。
       - `wireLaneUserDetailOpen.js` — 応援レーン(story user lane)のタイルを押したら、その人の「この配信での発言一覧」を
       - `wireLaneUserDetailOpen.test.js`
+      - `wireMicQuickButton.js` — POP の右下、鉛筆の隣に置く「話して入力」(りんくの顔とマイク)。
       - `wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
       - `wireModerationActions.test.js`
       - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
@@ -1581,6 +1585,7 @@
     - `ingestHeartbeatAgo.wiring.test.js`
     - `inlineHostMoveProbe.wiring.test.js`
     - `inputAccessibleName.wiring.test.js`
+    - `installStyleOnce.js` — 部品の見た目を、その画面に1回だけ足す。
     - `laneInfluenceIdentity.wiring.test.js`
     - `laneMirrorRecordsLastTiled.wiring.test.js`
     - `live-ranking-entry.js` — `/live/`「追憶のきらめき ランキング」(tsuioku-no-kirameki/live/index.html)の描画。
@@ -1596,6 +1601,7 @@
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
     - `marketingAdPoints.wiring.test.js`
+    - `muteButton.js` — 読み上げのミュートボタン(会場・横の欄・コメント一覧で同じ部品)。
     - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
     - `ndgrChatCapturedAt.wiring.test.js`
     - `ndgrFlushRowAttrs.wiring.test.js`
@@ -1664,6 +1670,7 @@
     - `sidepanel-iframe-boot-entry.js` — サイドパネルの iframe(中の popup)を「親の最初の描画のあと」に読み込ませ、見せる配信を決める【極小エントリ】。v0.1.1693 / v0.1.1696
     - `small-face-sw-entry.js` — 会場に出す小さい代わりの顔を、裏方で描いて返す(lib/smallFace.js)。
     - `smartphoneFreshness.wiring.test.js`
+    - `soundHush.js` — 追憶の音を今すぐ止める(読み上げのミュートと、マイクで聞き取っているあいだの静けさ)。
     - `speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
     - `speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
     - `statCardsLive.js` — 横の欄の数字カードを、別ウィンドウの会場へその場で渡す。
@@ -1746,7 +1753,12 @@
     - `viewerBehaviorLiveLayout.test.js`
     - `viewerBehaviorRelationLabel2246.test.js`
     - `vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
+    - `voice-input-entry.js` — 横の欄のマイクボタンを押したときだけ配信ページに入る(manifest には載せない)。
     - `voice-native-guide-entry.js` — ⚠️ 役割コメント無し
+    - `voiceInputAndMute.test.js`
+    - `voiceInputButton.js` — 発言欄の右端のマイクボタン(会場と横の欄で同じ部品)。
+    - `voiceInputRemote.js` — 横の欄から、配信ページの中で音声入力を動かす。
+    - `voiceInputSession.js` — マイクの声を文字にする(配信ページの中で動く・全サービス共通)。
     - `voicePersonSelect.js` — 同じ画面で続けて選んでも、後の保存が先の保存を追い越さない。
     - `voicePersonSelect.test.js`
     - `voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
@@ -1948,7 +1960,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3299)
+  - 📁 **lib/** (3303)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4064,6 +4076,8 @@
     - `opaqueCanvasNoBlack.wiring.test.js`
     - `openingFiveMinuteCorrelation.js` — L13: 冒頭 5 分の予兆 → ピーク CPM 相関（散布図用）。
     - `openingFiveMinuteCorrelation.test.js`
+    - `orphanErrorQuiet.js` — 拡張の版が替わったあと、開いたままのページに残った古い読み取りが投げる「Extension context invalidated」だけを、
+    - `orphanErrorQuiet.test.js`
     - `orphanTabAutoReload.js` — 拡張が入れ替わった後、開いたままの放送ページが古い版のまま止まるのを、ページ自身が見つけて読み込み直す。
     - `orphanTabAutoReload.test.js`
     - `ouenBanner.extra.test.js`
@@ -5094,6 +5108,8 @@
     - `virtualFaceGrid.extra.test.js`
     - `virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
     - `virtualFaceGrid.test.js`
+    - `visitNoticeVoice.js` — 来場のお知らせ(「「○○」が好きな1人が来場しました」)を声にしない決まり。
+    - `visitNoticeVoice.test.js`
     - `visitorCountRuleParity.test.js`
     - `voiceAgeGate.js` — 読み上げアイテムが鮮度切れかどうか判定する純関数。
     - `voiceAgeGate.test.js`
@@ -5321,7 +5337,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (211)
+- 📁 **tests/** (213)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5335,7 +5351,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (191)
+  - 📁 **e2e/** (193)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5382,6 +5398,7 @@
     - `event-current-rank-display.spec.js`
     - `extension-interaction.spec.js`
     - `extension-recording.spec.js`
+    - `extension-swap-no-errors.spec.js`
     - `face-flicker-gate.spec.js`
     - `face-on-error.spec.js`
     - `first-time-user.spec.js`
@@ -5412,6 +5429,7 @@
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
     - `media-kit-gift-units.spec.js`
+    - `mic-voice-input.spec.js`
     - `mixch-recording.spec.js`
     - `mood-prefs-toggle.spec.js`
     - `mood-thermo-demo.spec.js`

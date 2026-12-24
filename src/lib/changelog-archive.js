@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2589',
+    date: '2026-12-24',
+    summary: 'ギフト履歴の種類別の合計を個数で数えます',
+    platforms: Object.freeze(['youtube', 'tiktok', 'showroom', 'mixch', 'whowatch', 'twitcasting']),
+    items: Object.freeze([
+      'ギフト履歴の「アイテム種類別の合計」が、バラ ×10 を1個ではなく10個と数えるようになりました。マーケ分析の「ギフトの内訳」と同じ数になります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2588',
     date: '2026-12-24',
     summary: '非表示を変えても今のコメントが残るように',

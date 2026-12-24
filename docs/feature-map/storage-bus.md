@@ -141,6 +141,7 @@
 | `KEY_LIVE_EVENTS_TAIL` | extension/content-entry.js | — |
 | `KEY_LIVE_EVENTS_WANTED` | extension/liveEventsPublisher.js | extension/content-entry.js |
 | `KEY_MARKETING_EXPORT_MASK_LABELS` | — | extension/marketing-export-entry.js<br>extension/popup-entry.js |
+| `KEY_MIC_LISTENING_UNTIL` | extension/soundHush.js | extension/soundHush.js |
 | `KEY_MILESTONE_EFFECT_DIAG` | extension/popup-entry.js | extension/status-entry.js |
 | `KEY_MOOD_LIGHT_NEGATIVE` | extension/popup/wireMoodPrefsControls.js | extension/marketing-export-entry.js |
 | `KEY_MOOD_SHOW_NEGATIVE_PEOPLE` | extension/popup/wireMoodPrefsControls.js | — |
@@ -167,6 +168,7 @@
 | `KEY_SELF_POSTED_RECENTS` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_SHARE_KEYS_SEEDED` | extension/status-entry.js | extension/status-entry.js |
 | `KEY_SIDEPANEL_SELF_DIAG` | extension/sidepanel-entry.js | — |
+| `KEY_SOUND_MUTED` | extension/soundHush.js | extension/soundHush.js |
 | `KEY_SOURCE_PROVENANCE` | extension/status-entry.js | extension/status-entry.js |
 | `KEY_STATUS_DEVICE_CRED` | extension/statusDeviceCred.js | extension/statusDeviceCred.js |
 | `KEY_STATUS_FAST_DIAG_LITE` | extension/content-entry.js | extension/status-entry.js |
@@ -194,6 +196,7 @@
 | `KEY_VOICE_ASSIGNMENTS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_DIAG` | extension/comeview-entry.js<br>extension/venueBar.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_VOICE_INPUT_DEVICE` | extension/popup-entry.js | extension/popup-entry.js |
+| `KEY_VOICE_INPUT_OK` | extension/voiceInputButton.js | extension/voiceInputButton.js |
 | `KEY_VOICE_NARROW_MODE` | — | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
 | `KEY_VOICE_NATIVE_ENABLED` | — | extension/native-voice-sw-entry.js |
 | `KEY_VOICE_PERSON_MODES` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
