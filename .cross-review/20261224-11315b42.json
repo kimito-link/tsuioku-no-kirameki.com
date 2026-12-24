@@ -1,0 +1,64 @@
+{
+  "reviewedSha": "11315b42fc340a44c793e3a33a55ffa201d35fa9",
+  "base": "686232fa8e3c205f3717dd68990ec3421b198a3c",
+  "at": "2026-12-24T04:55:00+00:00",
+  "fixedBy": "claude",
+  "what": "アイコンがない人の顔を、名前がある人は頭文字の丸(letterFace.js)、名前がない人は横の欄と同じ絵(smallFace.js)にそろえた。顔を出す所は anonymousIdenticonDataUrl を呼ぶだけで、名前を読む所が noteFaceName で知らせる",
+  "why": "2026-12-24 りんく: 会場と横の欄で同じ人が違う絵になる。丸の中にアカウント名を入れる案を、画像を見て「名前の頭1文字の丸」に決めた",
+  "focus": "ニコニコの匿名の人と、補った呼び名(匿名12・u/123)に丸を出さないこと/共有用に伏せるレポートに頭文字を出さないこと/名前が後から来たとき丸の文字が行き来しないこと/書き出したレポートの中でも同じ絵になること",
+  "files": [
+    "extension/background.js",
+    "scripts/build.mjs",
+    "src/extension/liveDirectComments.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/small-face-sw-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/viewerBehaviorLiveLayout.js",
+    "src/lib/adLanePicksFromRooms.js",
+    "src/lib/anonymousIdenticon.js",
+    "src/lib/avatarFaceRender.js",
+    "src/lib/avatarPartsComposer.js",
+    "src/lib/comeviewActions.js",
+    "src/lib/faceOnError.js",
+    "src/lib/laneMirror.js",
+    "src/lib/letterFace.js",
+    "src/lib/letterFace.test.js",
+    "src/lib/liveLaneBuckets.js",
+    "src/lib/liveMotion.js",
+    "src/lib/liveRankingView.js",
+    "src/lib/mediaKitExportWiring.wiring.test.js",
+    "src/lib/personTileDom.js",
+    "src/lib/phoneVenueModel.js",
+    "src/lib/smallFace.js",
+    "src/lib/smallFace.test.js",
+    "src/lib/storyUserLaneRowModel.js",
+    "src/lib/supportGrowthTileSrc.js",
+    "src/lib/supportTimelineHtml.js",
+    "src/lib/venueAvatarSvgOnly.wiring.test.js",
+    "src/lib/venueHoverCard.js",
+    "src/lib/venuePickupSpeaker.js",
+    "src/lib/venueSpeechCensusWiring.wiring.test.js",
+    "src/lib/videoWatch/videoReplyAuthor.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/same-face-venue-and-panel.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は上限に達し 12/27 10:09 JST まで使えない(12/24 0:07 りんくの画面)"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity は枠を使い切っている(12/24 確認・約125時間)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "会社PC の Grok は週の枠の中で実装に使っており、クラウドからは呼べない"
+    }
+  ],
+  "note": "使えるレビュー役が無いので決まり7どおり報告に書いて進める。代わりに、横の欄・会場・コメビュで同じ人が同じ文字と色になることを実ブラウザの試験(same-face-venue-and-panel)で確かめ、レポートの中のスクリプトを試験で動かして同じ絵になることを確かめた。"
+}
