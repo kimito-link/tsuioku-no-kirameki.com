@@ -153,6 +153,8 @@ const ytRecordingOn = () => readYtRecordingEnabled((k) => chrome.storage.local.g
 //   今の配信を守って古い分を消す(src/lib/youtube/ytDerivedCachePrune.js)。コメントの記録・配信のまとめは対象外。
 let ytDerivedPruneAt = 0;
 let ytDerivedPruneBusy = false;
+/** 掃除の続き(上限 400 件より多いとき、次の回は前の回に読んだ最後のキーの次から・2026-12-24) */
+const ytDerivedPruneSweep = { after: /** @type {string|null} */ (null) };
 /** @param {string} videoId コメントが届いた配信(守る) */
 function maybePruneYtDerivedCaches(videoId) {
   const now = Date.now();
@@ -160,7 +162,7 @@ function maybePruneYtDerivedCaches(videoId) {
   ytDerivedPruneAt = now;
   ytDerivedPruneBusy = true;
   const protectedLiveIds = [videoId, activeVideoMem].filter(Boolean).map((v) => computePseudoLvForVideoId(String(v)));
-  void pruneYtDerivedCaches(chrome.storage.local, { merged: YT_MERGED, protectedLiveIds, nowMs: now })
+  void pruneYtDerivedCaches(chrome.storage.local, { merged: YT_MERGED, protectedLiveIds, nowMs: now, sweep: ytDerivedPruneSweep })
     .catch(() => [])
     .finally(() => {
       ytDerivedPruneBusy = false;

@@ -62,10 +62,38 @@ async function openHelper(context) {
   return { base, helper };
 }
 
+/** 本人の顔の画像。ギフトだけの人(9人目)にもある */
+const faceOf = (svc, p) => `https://faces.${svc}.example/${p}.png`;
+
+/** メディアキットの章の材料(横の欄が1分ごとに控える配信の行)。拡張の部品と同じ形の DB に書く */
+async function seedSummary(helper, liveId, row) {
+  await helper.evaluate(async ({ names, rows }) => {
+    for (const name of names) {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(name, 1);
+        req.onupgradeneeded = () => {
+          const s = req.result.createObjectStore('samples', { keyPath: 'id', autoIncrement: true });
+          s.createIndex('byLiveCaptured', ['liveId', 'capturedAt']);
+          s.createIndex('byCapturedAt', 'capturedAt');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const tx = db.transaction('samples', 'readwrite');
+      for (const r of rows) tx.objectStore('samples').add(r);
+      await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+      db.close();
+    }
+  }, {
+    names: ['nls_broadcast_summary_v1', 'ytm:nls_broadcast_summary_v1'],
+    rows: [600_000, 60_000].map((ago) => ({ liveId, capturedAt: Date.now() - ago, commentStorageCount: COMMENTS, ...row })),
+  });
+}
+
 /** ニコ生以外のライブ。本物と同じ入口(YT_CHAT_ITEMS)から記録する */
 async function seedForeignLive(helper, [svc, key, currency, person]) {
   const now = Date.now();
-  const row = (id, p, extra) => ({ id: `${svc}-${id}`, channelId: person(p), name: `応援${p}`, text: '', kind: 'text', amount: 0, currency: '', iconUrl: '', badges: [], ts: '', ...extra });
+  const row = (id, p, extra) => ({ id: `${svc}-${id}`, channelId: person(p), name: `応援${p}`, text: '', kind: 'text', amount: 0, currency: '', iconUrl: faceOf(svc, p), badges: [], ts: '', ...extra });
   const items = commentPlan().map((p, i) => row(i, p, { text: `こんばんは${i}`, postedAtMs: now - 600_000 + i * 10_000 }));
   if (currency) {
     GIFTS.forEach(([p, amount], g) => items.push(row(`g${g}`, p, {
@@ -77,6 +105,7 @@ async function seedForeignLive(helper, [svc, key, currency, person]) {
   }
   await helper.evaluate((payload) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload }), { videoId: key, items });
   const lv = computePseudoLvForVideoId(key);
+  await seedSummary(helper, lv, { broadcasterName: '配信者テスト', broadcasterIconUrl: faceOf(svc, 'caster') });
   return { page: 'yt-marketing-export.html', id: lv };
 }
 
@@ -97,6 +126,7 @@ async function seedNicoLive(helper) {
     [`nls_gift_subapp_history_${lv}`]: { liveId: lv, capturedAt: now, source: 'koken-api', history, totalCounts: [], officialTotalPoint: total, officialRemaining: 0 },
     [`nls_gift_users_${lv}`]: GIFTS.map(([p]) => ({ userId: `9100${p}`, nickname: `応援${p}`, capturedAt: now, throwCount: 1 })),
   });
+  await seedSummary(helper, lv, { broadcasterName: '配信者テスト', broadcasterUserId: '91009' });
   return { page: 'marketing-export.html', id: lv };
 }
 
@@ -239,6 +269,21 @@ async function checkBrokenFaces(report) {
   await expect.poll(broken, '読めないまま残った画像').toEqual([]);
 }
 
+/** メディアキットの応援者と配信者の顔。ニコ生以外は記録にある本人の画像で、番号からニコニコの住所やページを作らない。gifts=ギフトだけの人も載るか */
+async function checkKitFaces(report, svc, gifts) {
+  const kit = report.locator('#mkt-media-kit');
+  const seen = await kit.locator('.s-row').evaluateAll((rows) => rows.map((row) => ({
+    name: row.querySelector('.s-name')?.textContent.trim(), face: row.querySelector('.s-avatar')?.getAttribute('style') || '',
+  })));
+  expect(new Set(seen.map((r) => r.name)).size, 'メディアキットの応援者').toBe(gifts ? PEOPLE : COUNTS.length);
+  const want = (p) => (svc === 'niconico' ? `/usericon/s/9/9100${p}.jpg` : faceOf(svc, p));
+  for (const { name, face } of seen) expect(face, name).toContain(want(Number(name.replace('応援', ''))));
+  if (svc === 'niconico') return;
+  expect(await kit.locator('.avatar').getAttribute('style')).toContain(faceOf(svc, 'caster'));
+  const wrong = await report.locator('a[href*="nicovideo.jp/user"],img[src*="usericon"],[style*="usericon"]').evaluateAll((xs) => xs.map((x) => x.outerHTML.slice(0, 160)));
+  expect(wrong, 'ニコニコの顔・ページ').toEqual([]);
+}
+
 async function checkAll(report, view, gifts) {
   const text = await checkShape(report);
   await checkBrokenFaces(report);
@@ -253,12 +298,16 @@ test.describe('ライブのレポート', () => {
   test('niconico', async ({ context }, testInfo) => {
     const { base, helper } = await openHelper(context);
     const target = await seedNicoLive(helper);
-    await checkAll(await exportReport(context, base, target, testInfo), null, true);
+    const report = await exportReport(context, base, target, testInfo);
+    await checkAll(report, null, true);
+    await checkKitFaces(report, 'niconico', false);
   });
   for (const live of LIVES) test(live[0], async ({ context }, testInfo) => {
     const { base, helper } = await openHelper(context);
     const target = await seedForeignLive(helper, live);
-    await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(live[0]), !!live[2]);
+    const report = await exportReport(context, base, target, testInfo);
+    await checkAll(report, marketingViewFor(live[0]), !!live[2]);
+    await checkKitFaces(report, live[0], !!live[2]);
   });
 });
 

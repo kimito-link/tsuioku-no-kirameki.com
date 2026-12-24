@@ -996,7 +996,9 @@ export async function buildHtmlReportDocument(
       comments,
       giftUsers,
       broadcasterUserId: reportBroadcasterUserId,
-      maskShareLabels: false
+      maskShareLabels: false,
+      // 「開始から約 N分」を番組の開始から数える(途中から開いても開いた時刻からにならない)。マーケの書き出しと同じ値
+      programStartAtMs: Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined
     });
     // v0.1.811: memo の算出は entry に残し、純粋な HTML 組み立ては buildReportNextMemoSectionHtml(src/lib)へ。
     nextMemoSectionHtml = buildReportNextMemoSectionHtml(memo, {

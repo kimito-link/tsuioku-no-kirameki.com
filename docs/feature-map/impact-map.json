@@ -922,6 +922,24 @@
       ]
     },
     {
+      "file": "src/lib/effectSoundPlayer.js",
+      "featureCount": 5,
+      "features": [
+        "content",
+        "live-ranking",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/estimatedViewerSpend.js",
       "featureCount": 5,
       "features": [
@@ -1719,22 +1737,6 @@
     },
     {
       "file": "src/lib/derivedCachePrune.js",
-      "featureCount": 4,
-      "features": [
-        "content",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/effectSoundPlayer.js",
       "featureCount": 4,
       "features": [
         "content",
@@ -3714,6 +3716,20 @@
       ]
     },
     {
+      "file": "src/lib/giftThrowProjectile.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "live-ranking",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/giftUsersArchive.js",
       "featureCount": 3,
       "features": [
@@ -4536,6 +4552,20 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueBubbleVoiceHold.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "live-ranking",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
         "会場モード(standalone)"
       ]
     },
@@ -5912,18 +5942,6 @@
       ]
     },
     {
-      "file": "src/lib/giftThrowProjectile.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/globalBackfillQueue.js",
       "featureCount": 2,
       "features": [
@@ -6837,18 +6855,6 @@
     },
     {
       "file": "src/lib/venueBubbleLifecycle.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/venueBubbleVoiceHold.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -8193,6 +8199,16 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/rowPacer.js",
+      "featureCount": 1,
+      "features": [
+        "live-ranking"
+      ],
+      "labels": [
+        "Web版 追憶のきらめき ランキング(/live/)"
       ]
     },
     {
@@ -11943,6 +11959,26 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/phoneSoundCues.js",
+      "featureCount": 1,
+      "features": [
+        "live-ranking"
+      ],
+      "labels": [
+        "Web版 追憶のきらめき ランキング(/live/)"
+      ]
+    },
+    {
+      "file": "src/lib/phoneVenueModel.js",
+      "featureCount": 1,
+      "features": [
+        "live-ranking"
+      ],
+      "labels": [
+        "Web版 追憶のきらめき ランキング(/live/)"
       ]
     },
     {
