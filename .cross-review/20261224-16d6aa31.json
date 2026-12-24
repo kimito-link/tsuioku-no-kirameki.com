@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "16d6aa319af508f05332132ee18b9fe797e0a985",
+  "base": "46149b08a32af7e0df17e0f63bdcf6612ae92e71",
+  "at": "2026-12-24T05:59:41+00:00",
+  "fixedBy": "claude",
+  "what": "stripKaomoji: 顔文字の左の腕に ヽ を足す(ヽ(・∀・)ﾉ を腕ごと消す)",
+  "why": "左の腕に ヾ はあったが ヽ が無く、「ヽ(・∀・)ﾉ」は ヽ だけ残り、文字として数えられて顔文字だけのコメントでも「たろう、ヽ」と読みに回していた",
+  "focus": "ヽ が顔文字の直前以外(普通の文の繰り返し記号)で消えないか、右の腕ﾉ・ノとの組み合わせ、2回通しても同じ(冪等)か",
+  "files": [
+    ".pending-changelog/voice-kaomoji-left-arm.md",
+    "src/lib/voiceReadingNormalize.js",
+    "src/lib/voiceReadingNormalize.test.js",
+    "src/lib/voicevoxClient.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
