@@ -6,7 +6,7 @@
  * 動きの正本は charaLiveState.resolveCharaFloat のまま。ここは先の動きを読み出して渡すだけ。
  * しゃべる・考えるなど idle 以外の姿勢は、従来どおり charaLiveStage が1コマずつ書く。
  */
-import { resolveCharaFloat } from './charaLiveState.js';
+import { charaFloatPeriodMs, resolveCharaFloat } from './charaLiveState.js';
 
 /** 1回に渡す長さと、姿勢を読み出す間隔(揺れの1往復は3.6〜5.2秒)。 */
 export const FLOAT_CHUNK_MS = 12000;
@@ -20,37 +20,65 @@ const FLOAT_RENEW_BEFORE_MS = 2000;
 /** @param {{ x: number, y: number, rotateDeg: number, scale: number }} p */
 const poseTransform = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.rotateDeg.toFixed(2)}deg) scale(${p.scale.toFixed(4)})`;
 
+/**
+ * 揺れの拍。3人が同じ拍で動き、盛り上がりは拍が替わるときだけ取り込む。
+ * ★周期を変えるときは位相(floatMs / 周期)を引き継ぐ。時刻から直に求めると、
+ *   盛り上がりが 0.01 違うだけで別の姿勢へ跳ぶ(時刻が Date.now() なので位相が大きくずれる)。
+ * @typedef {{ at: number, floatMs: number, heatLevel: number }} FloatBeat
+ */
+
 export function createCharaFloatPlayer() {
-  /** @type {Map<Element, { anim: Animation, heat: number, until: number }>} */
+  /** @type {FloatBeat|null} */
+  let beat = null;
+  /** @type {Map<Element, { anim: Animation, beat: FloatBeat, easing: string }>} */
   const playing = new Map();
+
+  /** 渡し終えた先は最後の姿勢で止まっている。 @param {FloatBeat} b @param {number} timeMs */
+  const floatMsAt = (b, timeMs) => b.floatMs + Math.min(timeMs - b.at, FLOAT_CHUNK_MS);
+  /** @param {FloatBeat} b @param {number} timeMs @param {string} charaId */
+  const poseAt = (b, timeMs, charaId) => resolveCharaFloat(floatMsAt(b, timeMs), charaId, { heatLevel: b.heatLevel });
+
   return {
+    /** 描くたびに最初に呼ぶ。 @param {number} timeMs @param {number} heatLevel */
+    advance(timeMs, heatLevel) {
+      if (beat && timeMs < beat.at + FLOAT_CHUNK_MS - FLOAT_RENEW_BEFORE_MS) return;
+      const floatMs = beat
+        ? (floatMsAt(beat, timeMs) / charaFloatPeriodMs(beat.heatLevel)) * charaFloatPeriodMs(heatLevel)
+        : timeMs;
+      beat = { at: timeMs, floatMs, heatLevel };
+    },
+    /** しゃべる・考える間に1コマずつ描く姿勢。 @param {number} timeMs @param {string} charaId */
+    pose: (timeMs, charaId) => poseAt(/** @type {FloatBeat} */ (beat), timeMs, charaId),
     /**
      * @param {HTMLElement} el
      * @param {string} charaId
      * @param {number} timeMs
-     * @param {number} heatLevel
      * @param {number} frameGapMs
      */
-    play(el, charaId, timeMs, heatLevel, frameGapMs) {
+    play(el, charaId, timeMs, frameGapMs) {
+      const b = /** @type {FloatBeat} */ (beat);
       const cur = playing.get(el);
-      if (cur && timeMs < cur.until - FLOAT_RENEW_BEFORE_MS) return;
       const easing = floatEasing(frameGapMs);
-      const keyframes = [];
-      for (let ms = 0; ms <= FLOAT_CHUNK_MS; ms += FLOAT_STEP_MS) {
-        // 最初の姿勢は今出ている姿勢。盛り上がりが変わると揺れの位相も変わるので、つながないと跳ぶ
-        const pose = ms === 0 && cur
-          ? resolveCharaFloat(Math.min(timeMs, cur.until), charaId, { heatLevel: cur.heat })
-          : resolveCharaFloat(timeMs + ms, charaId, { heatLevel });
-        keyframes.push({ transform: poseTransform(pose), easing });
+      if (cur?.beat === b && cur.easing === easing) return;
+      const duration = b.at + FLOAT_CHUNK_MS - timeMs;
+      const count = Math.ceil(duration / FLOAT_STEP_MS);
+      // 拍が替わると揺れの幅も変わるので、今出ている姿勢から始める
+      const keyframes = [{ transform: poseTransform(poseAt(cur?.beat ?? b, timeMs, charaId)), easing }];
+      for (let i = 1; i <= count; i += 1) {
+        keyframes.push({ transform: poseTransform(poseAt(b, timeMs + (duration * i) / count, charaId)), easing });
       }
-      const anim = el.animate(keyframes, { duration: FLOAT_CHUNK_MS, fill: 'forwards' });
+      const anim = el.animate(keyframes, { duration, fill: 'forwards' });
       cur?.anim.cancel();
-      playing.set(el, { anim, heat: heatLevel, until: timeMs + FLOAT_CHUNK_MS });
+      playing.set(el, { anim, beat: b, easing });
     },
     /** @param {HTMLElement} el */
     stop(el) {
       playing.get(el)?.anim.cancel();
       playing.delete(el);
+    },
+    stopAll() {
+      for (const { anim } of playing.values()) anim.cancel();
+      playing.clear();
     }
   };
 }

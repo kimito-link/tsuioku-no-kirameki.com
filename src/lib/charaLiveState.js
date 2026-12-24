@@ -95,6 +95,9 @@ function clamp01(v) {
 /** 浮遊 1 往復の基準ミリ秒。venueCrowdMotion の BASE_PERIOD_MS より遅い=ゆったり漂う。 */
 export const FLOAT_BASE_PERIOD_MS = 5200;
 
+/** 盛り上がるほど少しだけ速く(5200ms → 3600ms)。 @param {number|undefined} heatLevel */
+export const charaFloatPeriodMs = (heatLevel) => FLOAT_BASE_PERIOD_MS - clamp01(heatLevel) * 1600;
+
 /**
  * キャラ 1 体の浮遊オフセット。
  *
@@ -127,9 +130,7 @@ export function resolveCharaFloat(timeMs, charaId, opts = {}) {
   const idx = CHARA_LIVE_IDS.indexOf(/** @type {any} */ (charaId));
   const evenPhase = idx >= 0 ? idx / CHARA_LIVE_IDS.length : 0;
   const phaseSeed = (evenPhase + charaHashUnit(`float:${charaId}`) * 0.08) % 1;
-  // 盛り上がるほど少しだけ速く(5200ms → 3600ms 程度)。
-  const period = Math.max(1200, FLOAT_BASE_PERIOD_MS - heat * 1600);
-  const base = (t / period) * Math.PI * 2 + phaseSeed * Math.PI * 2;
+  const base = (t / charaFloatPeriodMs(heat)) * Math.PI * 2 + phaseSeed * Math.PI * 2;
 
   // 縦: 主成分。ゆっくり大きく上下(ふわふわの本体)。
   const y = Math.sin(base) * (5 + heat * 3);

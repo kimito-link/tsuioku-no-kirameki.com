@@ -216,9 +216,14 @@ export function startCharaLive(deps) {
     expireCharaModes(state, t);
     const heatLevel = getHeat();
     const model = buildCharaLiveRenderModel(state, { timeMs: t, heatLevel, reducedMotion });
+    floatPlayer.advance(t, heatLevel);
     for (const item of model) {
-      if (item.floating) floatPlayer.play(nodes[item.charaId].el, item.charaId, t, heatLevel, frameGap());
-      else floatPlayer.stop(nodes[item.charaId].el);
+      if (item.floating) {
+        floatPlayer.play(nodes[item.charaId].el, item.charaId, t, frameGap());
+      } else {
+        floatPlayer.stop(nodes[item.charaId].el);
+        if (!reducedMotion) item.float = floatPlayer.pose(t, item.charaId);
+      }
     }
     applyCharaLiveFrame(nodes, model, resolveUrl);
     frameId = raf(tick);
@@ -240,6 +245,7 @@ export function startCharaLive(deps) {
       if (on === visible) return;
       visible = on;
       root.hidden = !on;
+      if (!on) floatPlayer.stopAll();
       if (on && !frameId && !destroyed) {
         frameId = raf(tick);
       }
@@ -365,6 +371,7 @@ export function startCharaLive(deps) {
       destroyed = true;
       if (frameId) caf(frameId);
       frameId = 0;
+      floatPlayer.stopAll();
       root.remove();
     }
   };

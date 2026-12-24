@@ -42,14 +42,6 @@ function makeHarness(extraDeps = {}) {
   };
 }
 
-// happy-dom は finished を読まなくても作るので、cancel すると誰も受けない失敗になる(ブラウザでは起きない)。
-const nativeAnimate = Element.prototype.animate;
-Element.prototype.animate = function (...args) {
-  const anim = nativeAnimate.apply(this, args);
-  anim.finished.catch(() => {});
-  return anim;
-};
-
 beforeEach(() => {
   document.body.innerHTML = '';
   document.head.innerHTML = '';
@@ -89,6 +81,7 @@ describe('常駐ステージ', () => {
 
     h.live.setVisible(false);
     expect(h.live.root.hidden).toBe(true);
+    expect(el.getAnimations()).toHaveLength(0);
     // 非表示中はフレームが進んでも描き変わらない。
     h.advance(FLOAT_CHUNK_MS * 2);
     expect(animate).not.toHaveBeenCalled();
@@ -127,17 +120,21 @@ describe('常駐アニメーション', () => {
     h.live.destroy();
   });
 
-  it('盛り上がりが変わっても、次の動きは今の姿勢から始まる(跳ばない)', () => {
-    let heat = 0;
+  it('盛り上がりが変わっても、描くのが遅れても跳ばない', () => {
+    let heat = 0.3;
     const h = makeHarness({ getHeatLevel: () => heat });
-    const animate = vi.spyOn(h.live.root.querySelector('.nlcl-chara'), 'animate');
-    h.advance(0);
-    heat = 1;
-    h.advance(FLOAT_CHUNK_MS);
+    const el = h.live.root.querySelector('.nlcl-chara');
+    const animate = vi.spyOn(el, 'animate');
+    h.advance(1_798_000_000_000); // 本物は Date.now()
+    heat = 0.31;
+    h.advance(FLOAT_CHUNK_MS * 3); // タブが裏にいて描けなかった間は、最後の姿勢で止まっている
     const [first, second] = animate.mock.calls.map((c) => c[0]);
     expect(second[0].transform).toBe(first.at(-1).transform);
-    expect(h.live.root.querySelector('.nlcl-chara').getAnimations()).toHaveLength(1);
+    const y = second.map((k) => Number(k.transform.match(/, (-?[\d.]+)px/)[1]));
+    for (let i = 1; i < y.length; i += 1) expect(Math.abs(y[i] - y[i - 1])).toBeLessThan(2);
+    expect(el.getAnimations()).toHaveLength(1);
     h.live.destroy();
+    expect(el.getAnimations()).toHaveLength(0);
   });
 
   it('相槌を打つ子だけ、ふわふわを止めて1コマずつ描く', () => {
@@ -176,15 +173,16 @@ describe('v0.1.2218 描く間隔を呼び出し側が決める(renderCadence)', 
     expect(h.getHeatLevel).toHaveBeenCalledTimes(2);
     h.live.destroy();
   });
-  it('コマを減らす間は、まとめて渡すふわふわのコマも減らす', () => {
-    const steps = (/** @type {number} */ gap) => {
-      const h = drawn({ frameGapMs: () => gap });
-      const animate = vi.spyOn(h.live.root.querySelector('.nlcl-chara'), 'animate');
-      h.advance(0);
-      h.live.destroy();
-      return animate.mock.calls[0][0][0].easing;
-    };
-    expect([steps(56), steps(500)]).toEqual(['steps(4)', 'steps(1)']);
+  it('混み始めたら、まとめて渡したふわふわのコマもすぐ減らす', () => {
+    let gap = 56;
+    const h = drawn({ frameGapMs: () => gap });
+    const animate = vi.spyOn(h.live.root.querySelector('.nlcl-chara'), 'animate');
+    h.advance(0);
+    gap = 500;
+    h.advance(500);
+    h.advance(500);
+    expect(animate.mock.calls.map((c) => c[0][0].easing)).toEqual(['steps(4)', 'steps(1)']);
+    h.live.destroy();
   });
   it('おかしな値・例外は従来の間隔に戻す', () => {
     const h = drawn({ frameGapMs: () => { throw new Error('x'); } });
