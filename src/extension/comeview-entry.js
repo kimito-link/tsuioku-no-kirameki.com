@@ -1573,6 +1573,17 @@ function enqueueLiveVoiceItems(items) {
   });
 }
 
+/** 「ネガティブなコメントも表示する」を外したとき、声の番を待っている分も読まない。 */
+function dropHiddenVoiceItems() {
+  const hidden = _voiceQueue.filter((q) => isNegativeHidden(q.commentText));
+  _voiceQueue = _voiceQueue.filter((q) => !hidden.includes(q));
+  for (const item of hidden) {
+    _voicePrefetches.get(item)?.abort?.abort();
+    _voicePrefetches.delete(item);
+    notifyVoiceItemDropped(item);
+  }
+}
+
 function enqueueVoiceTimelineItems(items) {
   if (!_voiceReadingEnabled || isObsMode() || !Array.isArray(items)) return;
   if (_voiceHushed) {
@@ -3009,13 +3020,7 @@ function wireStorageChanges() {
     return [];
   });
   onNegativeVisibilityChange(() => {
-    const hidden = _voiceQueue.filter((q) => isNegativeHidden(q.commentText)); // 声の番を待っている分も読まない
-    _voiceQueue = _voiceQueue.filter((q) => !hidden.includes(q));
-    for (const item of hidden) {
-      _voicePrefetches.get(item)?.abort?.abort();
-      _voicePrefetches.delete(item);
-      notifyVoiceItemDropped(item);
-    }
+    dropHiddenVoiceItems();
     closePanel();
     rerenderVisibleFromCache();
     void requestFullRefresh();
