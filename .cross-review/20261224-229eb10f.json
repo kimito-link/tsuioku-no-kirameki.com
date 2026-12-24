@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "229eb10fa1d998f23964e8b96a333c3689f862f0",
+  "base": "a276467038ed6f1ccfdf5e845895467c4114ad10",
+  "at": "2026-12-24T15:49:30+00:00",
+  "fixedBy": "claude",
+  "what": "スマホからのコメントを PC の放送タブへ投稿する中継係で、10秒の時間切れ(フレームが受け取ったまま返事を保留)では別のタブで送り直さない",
+  "why": "背景のタブは文字を入れたまま止まり前に出てから押すため、2つめのタブで送った文と合わせて放送に2回流れうる",
+  "focus": "受け手がいない失敗は今まで通り次のタブへ進むか・時間切れで止めすぎて届かなくならないか",
+  "files": [
+    ".pending-changelog/phone-post-no-double-after-timeout.md",
+    "src/extension/phonePostRelay.js",
+    "src/extension/phonePostRelayNoDouble.test.js",
+    "src/lib/commentPostRetriable.js",
+    "src/lib/commentPostRetriable.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

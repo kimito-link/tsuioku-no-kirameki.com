@@ -49,3 +49,34 @@ describe('スマホのコメントを PC の放送タブへ: 押したあとの�
     expect(r).toEqual({ ok: true, error: '' });
   });
 });
+
+// 背景のタブは requestAnimationFrame が止まるため、content script は文字を入れたまま待ち、
+// タブが前に出てから送信ボタンを押すことがある。送信係の10秒の時間切れで次のタブへ送ると、同じ文が2回流れる。
+describe('スマホのコメントを PC の放送タブへ: 時間切れでも別のタブで送り直さない', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('★1つめのタブの返事が10秒を過ぎてから届く(実は送れていた)=2つめのタブには送らない', async () => {
+    vi.useFakeTimers();
+    const posted = stubChrome((tabId) =>
+      tabId === 11 ? new Promise((resolve) => setTimeout(() => resolve({ ok: true }), 15_000)) : { ok: true }
+    );
+    const pending = postCommentToLiveTab('おつかれさま', 'lv345678901');
+    await vi.advanceTimersByTimeAsync(20_000);
+    const r = await pending;
+    expect(posted.map((p) => p.tabId)).toEqual([11]);
+    // スマホには今までどおり「届かなかった」を返す(放送に流れていれば ✓✓ に変わる)
+    expect(r).toEqual({ ok: false, error: 'timeout' });
+  });
+
+  it('1つめのタブに送信係がいない(届かなかった)ときは、次のタブで送る', async () => {
+    const posted = stubChrome((tabId) => {
+      if (tabId === 11) throw new Error('Could not establish connection. Receiving end does not exist.');
+      return { ok: true };
+    });
+    const r = await postCommentToLiveTab('こんにちは', 'lv345678901');
+    expect(posted.map((p) => p.tabId)).toEqual([11, 22]);
+    expect(r).toEqual({ ok: true, error: '' });
+  });
+});
