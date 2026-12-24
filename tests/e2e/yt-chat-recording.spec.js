@@ -109,3 +109,22 @@ test('ページを閉じる直前に出た行も記録に入る', async ({ conte
   await page.waitForURL('about:blank');
   await expect.poll(saved, { timeout: 15_000 }).toContain('closing');
 });
+
+test('横の欄のギフトの履歴は、スーパーチャットの額を pt でなく円で出す', async ({ context }) => {
+  const { page, chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    const row = document.createElement('yt-live-chat-paid-message-renderer');
+    row.id = 'paid';
+    row.innerHTML = '<span id="author-name">@こはる</span><span id="purchase-amount">¥1,000</span><span id="message">おめでとう</span>';
+    document.getElementById('items').append(row);
+  });
+  await expect.poll(saved).toContain('paid');
+  const panel = await context.newPage();
+  const sw = context.serviceWorkers().find((w) => w.url().includes('/background'));
+  await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+  await page.bringToFront();
+  await panel.reload();
+  const history = panel.locator('#giftSubAppHistoryMount');
+  await expect(history).toContainText(/1,?000円/, { timeout: 30_000 });
+  await expect(history).not.toContainText(/\d\s*pt/);
+});
