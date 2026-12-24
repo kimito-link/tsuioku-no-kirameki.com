@@ -6,7 +6,8 @@ import {
   pushRecentNdgrViewBase,
   shouldMarkNdgrViewBaseDead,
   emptyRetryMaxForViewBase,
-  NDGR_VIEW_BASE_TRY_EMPTY_MAX
+  NDGR_VIEW_BASE_TRY_EMPTY_MAX,
+  ndgrViewBaseOwnerOnPage
 } from './ndgrViewBasePick.js';
 
 // v0.1.1560: タイムシフトではプレイヤーが NDGR view を 2 本開き、片方は本文ゼロ(backward 0 byte)。
@@ -115,5 +116,20 @@ describe('emptyRetryMaxForViewBase(#1706)', () => {
     expect(emptyRetryMaxForViewBase([A], new Set(), A, false)).toBeUndefined();
     expect(emptyRetryMaxForViewBase([A, B], new Set([A]), B, false)).toBeUndefined();
     expect(emptyRetryMaxForViewBase([A, B], new Set(), A, true)).toBeUndefined();
+  });
+});
+
+describe('ndgrViewBaseOwnerOnPage(同じタブで別の番組へ移ったら前の番組の view を捨てる)', () => {
+  it('別の番組のページへ移ったら捨て、これからは移った先の番組のものとして持つ', () => {
+    expect(ndgrViewBaseOwnerOnPage('lv345678901', 'lv345678999')).toEqual({ liveId: 'lv345678999', drop: true });
+    expect(ndgrViewBaseOwnerOnPage('ch2525', 'lv345678999')).toEqual({ liveId: 'lv345678999', drop: true });
+  });
+  it('同じ番組のまま(大文字小文字の違いだけも)・初めて持つときは捨てない', () => {
+    expect(ndgrViewBaseOwnerOnPage('lv345678901', 'LV345678901')).toEqual({ liveId: 'lv345678901', drop: false });
+    expect(ndgrViewBaseOwnerOnPage('', 'lv345678901')).toEqual({ liveId: 'lv345678901', drop: false });
+  });
+  it('今のページの放送 ID が分からない(about:blank の枠など)ときは捨てず、持っている番組のまま', () => {
+    expect(ndgrViewBaseOwnerOnPage('lv345678901', null)).toEqual({ liveId: 'lv345678901', drop: false });
+    expect(ndgrViewBaseOwnerOnPage('lv345678901', '')).toEqual({ liveId: 'lv345678901', drop: false });
   });
 });
