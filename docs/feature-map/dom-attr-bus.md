@@ -57,6 +57,7 @@
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-detail-hover-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-err-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
+| `data-nl-face` | lib/personTileDom.js | lib/personTileDom.js |
 | `data-nl-foreign-wording` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-gauge-subject` | extension/pageCaptureGaugePaint.js | extension/pageCaptureGaugePaint.js |
 | `data-nl-gift-has` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |

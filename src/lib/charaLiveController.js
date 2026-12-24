@@ -31,6 +31,7 @@ import {
   buildCharaLiveRenderModel,
   REACT_MIN_MS
 } from './charaLiveState.js';
+import { createCharaFloatPlayer } from './charaLiveFloat.js';
 import { cheerLabel } from './charaLiveCheerTrigger.js';
 import {
   buildCharaLiveStageDom,
@@ -187,6 +188,8 @@ export function startCharaLive(deps) {
   /** お祝いの終了時刻(0=していない)。tick が見て畳む(timer を増やさない)。 */
   let cheerUntilMs = 0;
 
+  const floatPlayer = createCharaFloatPlayer();
+
   // ---- 毎フレーム ----------------------------------------------------------
   const tick = () => {
     if (destroyed) return;
@@ -211,11 +214,17 @@ export function startCharaLive(deps) {
       badge.hidden = true;
     }
     expireCharaModes(state, t);
-    const model = buildCharaLiveRenderModel(state, {
-      timeMs: t,
-      heatLevel: getHeat(),
-      reducedMotion
-    });
+    const heatLevel = getHeat();
+    const model = buildCharaLiveRenderModel(state, { timeMs: t, heatLevel, reducedMotion });
+    floatPlayer.advance(t, heatLevel);
+    for (const item of model) {
+      if (item.floating) {
+        floatPlayer.play(nodes[item.charaId].el, item.charaId, t, frameGap());
+      } else {
+        floatPlayer.stop(nodes[item.charaId].el);
+        if (!reducedMotion) item.float = floatPlayer.pose(t, item.charaId);
+      }
+    }
     applyCharaLiveFrame(nodes, model, resolveUrl);
     frameId = raf(tick);
   };
@@ -236,6 +245,7 @@ export function startCharaLive(deps) {
       if (on === visible) return;
       visible = on;
       root.hidden = !on;
+      if (!on) floatPlayer.stopAll();
       if (on && !frameId && !destroyed) {
         frameId = raf(tick);
       }
@@ -361,6 +371,7 @@ export function startCharaLive(deps) {
       destroyed = true;
       if (frameId) caf(frameId);
       frameId = 0;
+      floatPlayer.stopAll();
       root.remove();
     }
   };

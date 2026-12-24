@@ -73,6 +73,8 @@ function ensureBaseFontSize() {
 }
 
 let mountedVid = '';
+/** 録画・動画の入口へ最後に知らせた動画 */
+let shownVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
 // 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
 const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
@@ -277,6 +279,11 @@ function sync() {
     paintViewerBehaviorBoard('');
     return;
   }
+  // 会場のボタンを出さない設定でも、横の欄の材料(動画のカード)は今の動画に合わせる
+  if (vid !== shownVid) {
+    shownVid = vid;
+    document.dispatchEvent(new CustomEvent(WATCH_VIDEO_CHANGED_EVENT));
+  }
   setRootShown(true);
   paintVideoWatchCard(vid);
   paintViewerBehaviorBoard(vid);
@@ -286,7 +293,6 @@ function sync() {
   if (vid !== mountedVid) {
   __ytSetVenueLiveId(pseudoLvForVideoId(vid));
   mountedVid = vid;
-  document.dispatchEvent(new CustomEvent(WATCH_VIDEO_CHANGED_EVENT));
   ensureBaseFontSize();
   }
   // 会場から発言(ニコ生版 v0.1.1867 と同じ入力欄)。送り方はサイドパネルの「コメント送信」と同じ YT_SEND_COMMENT。

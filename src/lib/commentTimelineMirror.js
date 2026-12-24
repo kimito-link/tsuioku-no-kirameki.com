@@ -45,11 +45,15 @@ function s(v) {
  */
 export function pickRowWallMs(row, vposBaseMs) {
   if (!row || typeof row !== 'object') return 0;
-  for (const v of [row.at, row.date, row.capturedAt]) {
-    const n = v == null || v === '' ? NaN : Number(v);
-    if (Number.isFinite(n) && n > 0) return n;
-  }
-  return vposToWallMs(row.vpos, vposBaseMs) ?? 0;
+  // 記録の全行に毎回かかる。3つを配列に入れて回すと、2万行の YouTube で20秒に576MBのごみが出た(2026-12-24 計測)。
+  return positiveMs(row.at) || positiveMs(row.date) || positiveMs(row.capturedAt) || (vposToWallMs(row.vpos, vposBaseMs) ?? 0);
+}
+
+/** 正の有限な数ならその値、それ以外は 0。 */
+function positiveMs(v) {
+  if (v == null || v === '') return 0;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 /** コメント1件 → 鏡 row(最小フィールド)。表示名/本文/顔/時刻のみ。null は捨てる。 */

@@ -58,7 +58,10 @@ function userIdFromNicoUserIconHttpUrl(url) {
  * @param {unknown} value
  */
 export function normalizeCommentText(value) {
-  const text = String(value || '')
+  const raw = String(value || '');
+  // ほとんどのコメントは1行。記録の全行の重複判定で毎回通るので、1行なら行に分けない(結果は同じ)。
+  if (!raw.includes('\n')) return safeSlice(raw.trim(), COMMENT_TEXT_MAX_CHARS);
+  const text = raw
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((l) => l.trim())

@@ -100,7 +100,7 @@ describe('ピックアップ枠の入力(2026-10-17)', () => {
     const tail = venueSrc.slice(at, at + 700);
     // 発言者のサムネ・ハンドル名・ID・リンクをセットで(§3.5)。観測済みのプロフィールのサムネを渡す
     expect(tail).toContain('resolveSpeaker: pickupSpeakerOf');
-    expect(venueSrc).toMatch(/const pickupSpeakerOf = \(sp\) => resolvePickupSpeaker\(sp, \{ profileAvatarUrl: profileAvatarMap.*profileNickname: profileAvatarMap/);
+    expect(venueSrc).toMatch(/const pickupSpeakerOf = \(sp\) => withSmallFace\(resolvePickupSpeaker\(sp, \{ profileAvatarUrl: profileAvatarMap.*profileNickname: profileAvatarMap/);
     expect(tail).toContain('updatePickupBanner(null);');
   });
   it('★commitDisplay は枠を updatePickupBanner(表示行は空のときだけの従来入力)で更新し、枠を直接 pick しない', () => {

@@ -1,6 +1,7 @@
 import {
   supporterRows, identifiedSupporters, identifiedSupportersByName, commentRows, isBlankIcon
 } from './liveRankingView.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { formatNumberJa as fmt } from './htmlText.js';
 
@@ -51,6 +52,7 @@ export function laneBuckets(live, opts = {}) {
   // ギフト: koken 上位10のうち uid がある人(りんく/こん太との両在籍を許す=拡張と同じ)。
   const giftRows = supporterRows(live).gift;
   const gift = giftRows.filter((r) => r.uid).map((r) => {
+    noteFaceName(r.uid, r.name);
     const real = !!r.avatar && !isBlankIcon(r.avatar);
     return {
       uid: r.uid, name: r.name, url: r.url, point: r.point,

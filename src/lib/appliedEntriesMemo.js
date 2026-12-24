@@ -23,8 +23,40 @@ import { BIG_RECORD_YIELD_MIN_ROWS } from './bigRecordYield.js';
 /** 結果を使い回す長さ(控えの時間による刈り込みを遅らせすぎない) */
 export const APPLIED_ENTRIES_MEMO_TTL_MS = 60_000;
 
+/** 人ごとの指紋を覚えておく人数の上限(控えの上限 5,000人より多め)。 */
+const PERSON_PRINT_MAX = 8000;
+/** @type {Map<string, { updatedAt: unknown, nickname: unknown, avatarUrl: unknown, h1: number, h2: number }>} */
+const personPrints = new Map();
+
 /**
- * 控えの中身の指紋(人・更新時刻・名前・顔)。5,000人で数ミリ秒。キーの並び順も含む(並びが違えば別物として扱う＝安全側)。
+ * 1人ぶんの指紋。前と同じ値なら、文字を読み直さずに前の指紋を返す
+ *   (顔の URL まで毎回5,000人ぶん読んでいた=YouTube の横の欄で一番重い計算・2026-12-24 計測)。
+ * @param {string} uid
+ * @param {ProfileEntry|undefined} p
+ */
+function personPrint(uid, p) {
+  const hit = personPrints.get(uid);
+  if (hit && hit.updatedAt === p?.updatedAt && hit.nickname === p?.nickname && hit.avatarUrl === p?.avatarUrl) return hit;
+  let h1 = 0x811c9dc5;
+  let h2 = 5381;
+  for (const v of [uid, p?.updatedAt, p?.nickname, p?.avatarUrl]) {
+    const s = String(v ?? '');
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = (Math.imul(h2, 33) + c) | 0;
+    }
+    h1 = Math.imul(h1 ^ 0x1f, 0x01000193);
+    h2 = (Math.imul(h2, 33) + 0x1f) | 0;
+  }
+  if (!hit && personPrints.size >= PERSON_PRINT_MAX) personPrints.clear();
+  const print = { updatedAt: p?.updatedAt, nickname: p?.nickname, avatarUrl: p?.avatarUrl, h1, h2 };
+  personPrints.set(uid, print);
+  return print;
+}
+
+/**
+ * 控えの中身の指紋(人・更新時刻・名前・顔)。キーの並び順も含む(並びが違えば別物として扱う＝安全側)。
  * @param {Record<string, ProfileEntry>|null|undefined} map
  * @returns {string}
  */
@@ -33,23 +65,11 @@ export function userCommentProfileMapFingerprint(map) {
   let h1 = 0x811c9dc5;
   let h2 = 5381;
   let n = 0;
-  /** @param {string} s */
-  const feed = (s) => {
-    for (let i = 0; i < s.length; i++) {
-      const c = s.charCodeAt(i);
-      h1 = Math.imul(h1 ^ c, 0x01000193);
-      h2 = (Math.imul(h2, 33) + c) | 0;
-    }
-    h1 = Math.imul(h1 ^ 0x1f, 0x01000193);
-    h2 = (Math.imul(h2, 33) + 0x1f) | 0;
-  };
   for (const uid in map) {
-    const p = map[uid];
+    const p = personPrint(uid, map[uid]);
     n += 1;
-    feed(uid);
-    feed(String(p?.updatedAt ?? ''));
-    feed(String(p?.nickname ?? ''));
-    feed(String(p?.avatarUrl ?? ''));
+    h1 = Math.imul(h1 ^ p.h1, 0x01000193);
+    h2 = (Math.imul(h2, 33) + p.h2) | 0;
   }
   return `${n}:${h1 >>> 0}:${h2 >>> 0}`;
 }

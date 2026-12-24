@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2584',
+    date: '2026-12-24',
+    summary: 'コメビュで応援の一言を二重に出さない',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick']),
+    items: Object.freeze([
+      'コメビュで一言つきのスーパーチャット・言葉を添えたチア・一言つきの Kicks が、コメントの行とギフトのカードの2か所に出ていたのを、カードの1か所にまとめました',
+      '読み上げも同じ一言を2回読まず、「ギフト、100 Bitsを贈りました。がんばれ」のようにカードの1回だけ読みます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2583',
     date: '2026-12-23',
     summary: 'チアだけ・Kicksだけの応援を二重に出さない',

@@ -13,6 +13,7 @@
 import { isNumericNicoUserId } from '../domain/user/identity.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
+import { noteFaceName } from './letterFace.js';
 
 /**
  * room.userKey が公式由来の数値 uid(officialDomRankingRowsToStripRooms が記名行に採用)か判定する。
@@ -100,6 +101,7 @@ export function adLanePicksFromRooms(rooms, io) {
      *   ②(観測済みの実サムネ)は残す=公式が知らない実サムネを拡張が観測できていれば、それは本物。
      */
     const faceKey = uid || String(room.userKey || `ad${i}`);
+    noteFaceName(faceKey, name);
     const hasNoIcon = room.hasNoIcon === true;
     const resolvedIcon = uid && typeof io?.resolveAvatarForUid === 'function'
       ? String(io.resolveAvatarForUid(uid) || '').trim()
