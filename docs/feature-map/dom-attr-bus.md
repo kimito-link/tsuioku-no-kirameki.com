@@ -37,6 +37,7 @@
 - 🟠 **data-nls-warmup-state** — 書く人だけ: extension/content-entry.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
+- 🔵 **data-nl-timeshift** — 読む人だけ: lib/replayCompose.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
@@ -106,6 +107,7 @@
 | `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-timeline-docked` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-timeshift` | — | lib/replayCompose.js |
 | `data-nl-toolbar-only` | extension/popup-entry.js | — |
 | `data-nl-trio-overall` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-trio-slot` | — | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
