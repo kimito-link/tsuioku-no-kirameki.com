@@ -136,6 +136,8 @@
 | `data-nl-yt-kind-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |
 | `data-nl-yt-length-sec` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-like-count` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-owner-icon` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageMeta.js |
+| `data-nl-yt-owner-icon-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageMeta.js |
 | `data-nl-yt-publish-date` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-subscribers` | lib/youtube/ytPageViewerReader.js | lib/platform/followerCountSample.js |
 | `data-nl-yt-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |

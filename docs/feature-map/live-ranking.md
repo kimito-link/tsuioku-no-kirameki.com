@@ -42,6 +42,7 @@ graph LR
   n_live_ranking --> n_src_lib_kickLivestreams_js["lib/kickLivestreams.js"]
   n_live_ranking --> n_src_lib_kokenContributionRankingApi_js["lib/kokenContributionRankingApi.js"]:::shared
   n_live_ranking --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
+  n_live_ranking --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
   n_live_ranking --> n_src_lib_liveGiftPulse_js["lib/liveGiftPulse.js"]:::shared
   n_live_ranking --> n_src_lib_liveLaneBuckets_js["lib/liveLaneBuckets.js"]:::shared
   n_live_ranking --> n_src_lib_liveMotion_js["lib/liveMotion.js"]
@@ -52,8 +53,7 @@ graph LR
   n_live_ranking --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
   n_live_ranking --> n_src_lib_ndgrLiveFollow_js["lib/ndgrLiveFollow.js"]:::shared
   n_live_ranking --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
-  n_live_ranking --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 21 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 22 ファイル省略（全件は storage-bus.md / metafile 参照）。

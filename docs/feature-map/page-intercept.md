@@ -27,6 +27,7 @@ graph LR
   n_page_intercept --> n_src_lib_interceptVisitorProbeDebug_js["lib/interceptVisitorProbeDebug.js"]
   n_page_intercept --> n_src_lib_jaCompoundCount_js["lib/jaCompoundCount.js"]:::shared
   n_page_intercept --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
+  n_page_intercept --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
   n_page_intercept --> n_src_lib_ndgrChatRows_js["lib/ndgrChatRows.js"]:::shared
   n_page_intercept --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
   n_page_intercept --> n_src_lib_ndgrMessageDedupe_js["lib/ndgrMessageDedupe.js"]

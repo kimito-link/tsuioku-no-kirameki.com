@@ -33,6 +33,7 @@ graph LR
   n_backfill_sw --> n_src_lib_htmlText_js["lib/htmlText.js"]:::shared
   n_backfill_sw --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
   n_backfill_sw --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
+  n_backfill_sw --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrBackfillCrawl_js["lib/ndgrBackfillCrawl.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrChatRows_js["lib/ndgrChatRows.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
