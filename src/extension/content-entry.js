@@ -221,7 +221,7 @@ import {
 } from '../lib/officialEventDomBundle.js';
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
-import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram } from '../lib/liveEndedFlag.js';
+import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram, shouldWriteLiveEndedFlag } from '../lib/liveEndedFlag.js';
 import { mergeChProgramAlias, shouldWriteChProgramAlias } from '../lib/chProgramAlias.js';
 import {
   scrapeContributionRankingFromDom,
@@ -498,6 +498,7 @@ import {
   describeEmbeddedProgramElapsed,
   pickApiProgramLvForBroadcastId,
   pickEndedProgramEndAt,
+  pickEndedProgramTimes,
   pickProgramStatus
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
@@ -681,7 +682,7 @@ import {
 //   mergeStoredCommentsWithIntercept は本番 hot path で不要になった。
 //   ライブラリ自体は残し(unit test と将来の手動 enrich 用途のため)、import だけ外す。
 import {
-  isWatchProgramEndedText,
+  isWatchProgramEndedInPage,
   shouldRunEndedBulkHarvest
 } from '../lib/watchProgramEndState.js';
 import { hydrateInterceptAvatarMapFromProfile } from '../lib/interceptAvatarHydration.js';
@@ -1643,26 +1644,53 @@ function clearInterceptReconcilePending() {
   }
 }
 
-/**
- * 視聴ページから「配信終了」らしき文言を軽量に拾う。
- * @returns {boolean}
- */
+/** 前の見回りで終了の表示を見た配信。2回続けて見たときだけ終了とする(配信を移った直後に残った前の番組の表示で決めない)。 */
+let endedSeenForLiveId = '';
+
+/** @returns {boolean} 今の配信が終わったか */
 function detectWatchProgramEndedFromDom() {
-  const candidates = [];
-  const pushText = (v) => {
-    const s = String(v || '').trim();
-    if (!s) return;
-    candidates.push(s.slice(0, 600));
-  };
-  try {
-    pushText(document.querySelector('[class*="program" i] [class*="status" i]')?.textContent);
-    pushText(document.querySelector('[class*="timeshift" i]')?.textContent);
-    pushText(document.querySelector('main')?.textContent);
-  } catch {
-    // no-op
-  }
-  if (!candidates.length) return false;
-  return candidates.some((t) => isWatchProgramEndedText(t));
+  const seen = isWatchProgramEndedInPage(document) ? String(liveId || '') : '';
+  const ended = seen !== '' && seen === endedSeenForLiveId;
+  endedSeenForLiveId = seen;
+  return ended;
+}
+
+/** 終了の印を確かめ済みの番組(`配信|lv…`) */
+let endedFlagCheckedFor = '';
+
+/**
+ * 終了の印を1番組につき1回だけ書く。
+ * @param {string} endedLv
+ * @param {number} now
+ */
+function writeLiveEndedFlagOnce(endedLv, now) {
+  if (!isBroadcastId(endedLv)) return;
+  // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
+  //   どの番組(lv…)が終わったかも入れる(ch… のキーは毎週別の番組を指すため)。
+  const programLv = endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv;
+  const checkedFor = `${endedLv}|${programLv}`;
+  if (endedFlagCheckedFor === checkedFor) return;
+  endedFlagCheckedFor = checkedFor;
+  // 終わったあとで開いたページは、見た時刻ではなく番組の終了時刻を入れる
+  const times = pickEndedProgramTimes(extractEmbeddedDataProps(document), programLv);
+  const beginAtMs = times.beginAtMs || programBeginAtMs; // 番組 ID を確かめた時刻を先に使う
+  const flag = buildLiveEndedFlagOnEnd({
+    liveId: endedLv,
+    nowMs: times.endAtMs ? Math.min(times.endAtMs, now) : now,
+    programBeginAtMs: beginAtMs,
+    programLv
+  });
+  if (!flag) return;
+  const key = liveEndedStorageKey(endedLv);
+  chrome.storage.local
+    .get(key)
+    .then((bag) => {
+      if (!shouldWriteLiveEndedFlag(bag?.[key], { programLv, programBeginAtMs: beginAtMs })) return undefined;
+      return chrome.storage.local.set({ [key]: flag });
+    })
+    .catch(() => {
+      endedFlagCheckedFor = '';
+    });
 }
 
 /** ch タブで「前の番組の終了の印」を確かめ済みの番組(`ch…|lv…`)。同じ番組では 1 回だけ読む。 */
@@ -1801,24 +1829,7 @@ function maybeRunEndedBulkHarvest() {
   // 配信終了を検知したら status / Web版向けに終了フラグを1回書く(タブを閉じない限り
   //   tabs.query には残るため、「視聴中」で更新が止まった終了枠を区別できるようにする)。
   if (endedDetected) {
-    const endedLv = String(liveId || '').trim().toLowerCase();
-    if (isBroadcastId(endedLv)) {
-      // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
-      //   どの番組(lv…)が終わったかも入れる(ch… のキーは毎週別の番組を指すため)。
-      const endedFlag = buildLiveEndedFlagOnEnd({
-        liveId: endedLv,
-        nowMs: now,
-        programBeginAtMs,
-        programLv: endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv
-      });
-      if (endedFlag) {
-        try {
-          chrome.storage.local.set({ [liveEndedStorageKey(endedLv)]: endedFlag }).catch(() => {});
-        } catch {
-          /* context invalidated 時は無視 */
-        }
-      }
-    }
+    writeLiveEndedFlagOnce(String(liveId || '').trim().toLowerCase(), now);
   } else {
     maybeDropEarlierProgramEndedMarker();
   }

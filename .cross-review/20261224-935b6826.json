@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "935b6826ff6771f657625cd521e4a34e671e6119",
+  "base": "f24ae19964287e4a5fe5b6305d7242d3baca5cb9",
+  "at": "2026-12-23T23:19:28+00:00",
+  "fixedBy": "claude",
+  "what": "見直しの指摘の直し(終了の印の開始時刻と番組 ID の確認、お祝いの重なり止め、件数を小さい値へ戻さない)",
+  "why": "経過時間が伸び続ける場面と、お祝いが2回出る場面をなくすため",
+  "focus": "writeLiveEndedFlagOnce で開始と終了の時刻が別の番組のものになる場面(配信を移った直後に前の番組の埋め込みデータが残るとき、チャンネル放送)、maybePlaySupportCelebration で重なり止めを先に入れたことでお祝いが出なくなる場面、noteCommentMilestoneHighWater で件数を下げないことで節目が出なくなる場面",
+  "files": [
+    ".cross-review/20261224-6ce23b5f.json",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/embeddedDataExtract.js",
+    "src/lib/platform/followerAfterEnd.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 130h25m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 848,
+      "log": "20261224-080517-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 1670,
+          "reason": "ch の `programLv` は `resolveApiProgramLvForLiveId` が埋め込みデータから決める。`pickEndedProgramTimes`（src/lib/embeddedDataExtract.js:197–198）はその ID と一致するかしか見ない。`pickApiProgramLvForBroadcastId` は `socialGroup.id` がその ch なら通す（src/lib/embeddedDataExtract.js:223–228）ので、同じチャンネルの前の番組データが残っていると拒否されず、その開始と終了が今の終了印になる。",
+          "handled": "見送り: 番組が分かっていれば放送 ID は lv… になる。ch… のまま動き、同じチャンネルの前の番組のデータが残り、さらに次の番組が終わったときだけ起きる。ページにある情報では前の番組のデータかどうかを見分けられない"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 1673,
+          "reason": "`endedFlagCheckedFor` を時刻が揃うより先に立て、失敗時以外は戻さない（1692 行だけ戻す）。ID が一致せず `times` が null で `programBeginAtMs` も null だと、`buildLiveEndedFlagOnEnd` は `elapsedSecAtEnd` を付けない（src/lib/liveEndedFlag.js:73–75）。同じ番組の印は `shouldWriteLiveEndedFlag` が false で書き直さない（src/lib/liveEndedFlag.js:121–122）。`resolveDisplayElapsedSec` は `elapsedSecAtEnd` が null だとライブの経過を返す（src/lib/frozenElapsedOnEnd.js:26–36）。",
+          "handled": "見送り: 開始時刻が不明なら経過を止めないのは liveEndedFlag.js に書いてある今の仕様。開始時刻は放送中から数秒ごとに読んでいて、終わったあとで初めて分かる場面は確かめられていない"
+        }
+      ]
+    }
+  ],
+  "note": "記録の形に入らなかった指摘が1件ある: 番組 ID を見ていない programBeginAtMs を先に使うと開始だけ別の番組になる(content-entry.js:1676)。直した: 番組 ID を確かめた times.beginAtMs を先に使う(8c0a73867)"
+}

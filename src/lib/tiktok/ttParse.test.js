@@ -272,6 +272,10 @@ describe('ギフト', () => {
     t.push(p(2, '12'), 100);
     expect(t.push(p(3, '13'), 200).map((g) => g.count)).toEqual([3]);
   });
+  it('連打の番号が 0 で届いたギフトは、番号なしとして扱う', () => {
+    const zero = new Uint8Array([...gift({ giftId: 5655, count: 1, group: 0 }), ...fv(11, 0)]);
+    expect(parseTtGift(zero, { gifts })?.groupId).toBe('');
+  });
   it('連打の番号が無い連打を、同じ人が間を空けてもう一度贈ると2回目も数える', () => {
     const t = createTtComboTracker({ waitMs: 8000 });
     const p = (/** @type {number} */ n, /** @type {number} */ at) =>

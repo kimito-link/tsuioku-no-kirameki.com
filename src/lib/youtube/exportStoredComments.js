@@ -132,7 +132,7 @@ function exportPublicUserId(row) {
  * 同じ人は同じ番号。画面用の衝突表は使わない（書き出しの件数は行数で決まる）。
  * @param {string} key
  */
-function exportUserId(key) {
+export function exportUserId(key) {
   if (!key) return '';
   let h1 = 0x9e3779b1 >>> 0;
   let h2 = 0x85ebca77 >>> 0;

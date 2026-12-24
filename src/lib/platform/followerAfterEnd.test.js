@@ -7,7 +7,7 @@ import {
 } from './followerCountSample.js';
 import { mergeYtStreamSummary } from '../youtube/ytStreamStorePolicy.js';
 import { saveBroadcasterProfileAndFollowerSample, followerSamplesStorageKey } from './followerSampleStore.js';
-import { pickEndedProgramEndAt } from '../embeddedDataExtract.js';
+import { pickEndedProgramEndAt, pickEndedProgramTimes } from '../embeddedDataExtract.js';
 
 const START = Date.parse('2026-12-01T11:00:00.000Z'); // 20:00 JST
 const END = START + 60 * 60 * 1000; // 21:00 JST
@@ -100,5 +100,13 @@ describe('終わった番組の終了時刻', () => {
     expect(pickEndedProgramEndAt({ program: { status: 'ONAIR', endTime: END / 1000 } })).toBeNull();
     expect(pickEndedProgramEndAt({ program: { status: 'ENDED' } })).toBeNull();
     expect(pickEndedProgramEndAt(null)).toBeNull();
+  });
+
+  it('終わった番組の開始と終了は、埋め込みデータがその番組のもののときだけ使う', () => {
+    const program = { nicoliveProgramId: 'lv200', status: 'ENDED', beginTime: END / 1000 - 1800, endTime: END / 1000 };
+    expect(pickEndedProgramTimes({ program }, 'lv200')).toEqual({ beginAtMs: END - 1_800_000, endAtMs: END });
+    // 配信を移った直後に残っている前の番組のデータ
+    expect(pickEndedProgramTimes({ program }, 'lv201')).toEqual({ beginAtMs: null, endAtMs: null });
+    expect(pickEndedProgramTimes(null, 'lv200')).toEqual({ beginAtMs: null, endAtMs: null });
   });
 });

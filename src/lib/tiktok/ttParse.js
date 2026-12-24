@@ -512,7 +512,8 @@ export function parseTtGift(payload, ctx = {}) {
   return {
     user: u,
     giftId,
-    groupId: m.idStr(11),
+    // 0 は「番号なし」と同じ(そのまま番号にすると、2回目の連打を1回目の続きとして捨てる)
+    groupId: m.idStr(11).replace(/^0$/, ''),
     // 連打の番号(groupId)が無いギフトは、受信の番号で1件ずつ見分ける(同じ人が同じギフトを2回贈っても2件)
     msgId: /^\d{1,20}$/.test(String(ctx.msgId || '')) ? String(ctx.msgId) : '',
     count: Math.min(100000, Math.max(1, m.num(5) || 1)),

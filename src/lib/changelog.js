@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2595',
+    date: '2026-12-24',
+    summary: '最大化した会場のボタンが絵で隠れません',
+    items: Object.freeze([
+      '会場を最大化したとき、右上の「閉じる」などのボタンに3人の絵が重ならないようにしました',
+      '「動かす」をダブルクリックすると、会場が元の位置へ戻るようになりました',
+      '横の欄のギフト(Twitch は「サブスク・ギフトサブ」の欄)で送り主ごとの額を、Twitch の Bits・Kick の KICKs・ミクチャのコイン・ふわっちの点まで「pt」と書いていたのを、そのサービスの単位(Bits・KICKs・コイン・点)で出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2594',
     date: '2026-12-24',
     summary: 'コメビュの時刻が10分ずれて並ぶのを直しました',
@@ -264,15 +274,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: 'PICK UP の案内が応援者の顔に重ならなくなりました',
     items: Object.freeze([
       '会場の PICK UP を応援者トップや席のそばへ動かして触れると、「ドラッグで移動」の案内が人の顔に重なっていたのを直し、上か下の空いているほうに出すようにしました。どちらにも空きがないときは出しません',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2575',
-    date: '2026-12-23',
-    summary: '横の欄の一覧にも今の記録と正しい件数が出るように',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '昔の保存のしかたを使っていた配信をもう一度記録したとき、横の欄のコメントの一覧に今のコメントがそろって出て、件数も重なりを除いた数になりました',
     ]),
   })
 ]);

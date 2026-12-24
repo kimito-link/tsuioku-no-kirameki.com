@@ -15,6 +15,7 @@ import { buildMediaKitHtml } from './mediaKitHtml.js';
 import { summarizeRecordedCommenters } from './liveCommenterStats.js';
 import { broadcasterProfileStorageKey } from './storageKeys.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from './giftEventsArchive.js';
+import { alignGiftSenderIds } from './youtube/exportStoredComments.js';
 
 /** メディアキットが遡る配信数の上限。 */
 export const MEDIA_KIT_LIVE_LIMIT = 60;
@@ -116,6 +117,7 @@ export async function buildMediaKitDocument(deps) {
   const storageKeys = liveIds.flatMap((liveId) => [
     broadcasterProfileStorageKey(liveId),
     `nls_gift_events_${liveId}`,
+    `nls_gift_users_${liveId}`,
     giftEventsArchiveKey(liveId) // 500 件からあふれた古い分の置き場
   ]);
   const bag = storageKeys.length ? await deps.storageGet(storageKeys) : {};
@@ -195,16 +197,27 @@ export async function buildMediaKitDocument(deps) {
   } catch {
     profileMap = {};
   }
+  // ニコ生以外のギフトの記録は、送り主が画面用の番号で入っている。コメントの行と同じ ID にそろえ、同じ人の顔と名前を使う
+  const isNico = (deps.platformId || 'niconico') === 'niconico';
+  const readComments = isNico ? [] : /** @type {Array<Record<string, unknown>>} */ (Object.values(commentRowsByLive).flat());
+  /** @param {(liveId: string) => unknown} rowsOf @returns {Record<string, unknown[]>} */
+  const giftRowsByLive = (rowsOf) =>
+    Object.fromEntries(liveIds.map((liveId) => {
+      const rows = rowsOf(liveId);
+      const list = /** @type {Array<Record<string, any>>} */ (Array.isArray(rows) ? rows : []);
+      return [liveId, isNico ? list : alignGiftSenderIds(readComments, list)];
+    }));
   const supporters = buildMediaKitSupporters({
     liveIds,
-    giftEventsByLive,
+    giftEventsByLive: giftRowsByLive((liveId) => giftEventsByLive[liveId]),
+    giftUsersByLive: giftRowsByLive((liveId) => bag[`nls_gift_users_${liveId}`]),
     commentRowsByLive,
     broadcasterUserIdByLive: { ...broadcasterUserIdByLive, ...broadcasterUserIdByProgram },
     profileMap
   });
 
   // v0.1.682: 配信者アイコンの fetch→data URL 化は廃止(host permission の無い CDN への fetch は CORS で拒否されエラーログに残る)。
-  //   応援者サムネと同じく HTML 側が img で直接参照する(CSP で当該 CDN のみ許可)。
+  //   応援者サムネと同じく HTML 側が画像を直接参照する。
   const html = buildMediaKitHtml(/** @type {any} */ ({ ...stats, supporters }), {
     generatedAtMs: nowMs,
     sourceLiveLimit: MEDIA_KIT_LIVE_LIMIT,

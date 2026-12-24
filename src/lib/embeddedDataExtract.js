@@ -187,6 +187,19 @@ export function pickEndedProgramEndAt(props) {
 }
 
 /**
+ * 終わった番組の開始と終了の時刻。埋め込みデータがその番組のものでなければ、どちらも null
+ * (同じタブで配信を移ると、前の番組の埋め込みデータが残っていることがある)。
+ * @param {Record<string, any> | null | undefined} props
+ * @param {string} programLv 終わった番組(lv…)
+ * @returns {{ beginAtMs: number|null, endAtMs: number|null }}
+ */
+export function pickEndedProgramTimes(props, programLv) {
+  const declared = String(props?.program?.nicoliveProgramId || props?.program?.id || '').trim().toLowerCase();
+  if (!declared || declared !== programLv) return { beginAtMs: null, endAtMs: null };
+  return { beginAtMs: pickProgramBeginAt(props), endAtMs: pickEndedProgramEndAt(props) };
+}
+
+/**
  * 外部 API(koken・nicoad の貢献度ランキング)に渡す番組 ID(lv…)を、タブの放送 ID から決める。
  *
  * チャンネル放送は `watch/ch…` の URL でも開ける。拡張はその ch… を放送 ID として保存キーに使うが、
