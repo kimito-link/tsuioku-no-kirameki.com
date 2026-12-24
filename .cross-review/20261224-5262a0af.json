@@ -1,15 +1,16 @@
 {
-  "reviewedSha": "2592c8e23927f9a806499d58d35856ca94cf23d6",
-  "base": "8a34eca365a71b8ee51e4fd41004e3862e099e84",
-  "at": "2026-12-24T05:38:10+00:00",
+  "reviewedSha": "5262a0af90cc855ec8baeb2c8c0dfa3140a4275b",
+  "base": "bd60e82d9478b9d78f2b6109f7857e15aab5c5d3",
+  "at": "2026-12-24T06:18:39+00:00",
   "fixedBy": "claude",
-  "what": "動画の横の欄の数字の重なりをやめ、ボタン列の折り返しを直し、いまの話題と場の空気を一番上の数字のすぐ下へ移した。終わった配信のチャット件数の直しと合わせた。iPad の試験の通信を毎回つなぎ直す",
-  "why": "話題と場の空気が動画の横の欄の一番下にあり、りんくが「すぐみれたほうがいい」と言った。読み上げボタンだけが次の段に落ち、再生数などが上下に2回出ていた",
-  "focus": "描き直しても話題と空気が1つだけで位置が変わらないこと・チャットだけ記録がある録画の表示・レポートのボタンの0件の見分け",
+  "what": "動画の横の欄で数字・話題・場の空気を上に集め、会場の PICK UP が高くなった瞬間の重なりをなくす",
+  "why": "初めて使う人が開いてすぐ見たい物が下に埋もれていた。PICK UP は発言が替わって高くなると置き直しが1コマ遅れた",
+  "focus": "並び順・幅・ResizeObserver の往復が起きないか",
   "files": [
     ".pending-changelog/video-panel-tidy.md",
     "extension/popup.html",
     "scripts/check-ipad-simulator.mjs",
+    "src/extension/venuePickupDrag.js",
     "src/extension/viewerBehaviorBoardPaint.js",
     "src/extension/viewerBehaviorLiveLayout.js",
     "src/lib/marketingExportGate.js",
@@ -20,7 +21,8 @@
     "src/lib/videoWatch/videoTopStats.test.js",
     "src/lib/videoWatch/videoWatchCard.js",
     "src/lib/youtube/ytVideoWatchCard.js",
-    "tests/e2e/popup-native-controls-guard.spec.js"
+    "tests/e2e/popup-native-controls-guard.spec.js",
+    "tests/e2e/venue-pickup-clear-of-seats.spec.js"
   ],
   "reviewers": [
     {
