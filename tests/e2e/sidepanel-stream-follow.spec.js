@@ -88,7 +88,7 @@ test('YouTube を見たあとにほかのサービスの配信でないページ
       if (reopen) await panel.reload();
       await tab.bringToFront();
       const src = () => panel.evaluate(() => String(document.querySelector('iframe[data-nl-src]')?.getAttribute('src') || ''));
-      await expect.poll(src, { timeout: 15_000 }).toMatch(new RegExp(`yt-sidepanel\\.html\\?.*site=${site}$`));
+      await expect.poll(src, { timeout: 15_000 }).toMatch(new RegExp(`yt-sidepanel[.]html[?].*site=${site}$`));
       await panel.waitForTimeout(5000);
       expect(await innerText(), `${site} ${reopen ? '開き直し' : '移動'}`).not.toMatch(/前の応援者|前に見た配信|前の配信者/);
     }
