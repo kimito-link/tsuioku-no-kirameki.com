@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1778 件
+## ⚠️ 役割コメントが無いソース 20 / 1781 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (80)
+- 📁 **.cross-review/** (82)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -122,6 +122,8 @@
   - `20261224-86d000f7.json`
   - `20261224-8991b787.json`
   - `20261224-8c5d5467.json`
+  - `20261224-8cb01580.json`
+  - `20261224-90a3fb8f.json`
   - `20261224-935b6826.json`
   - `20261224-94641222.json`
   - `20261224-aa492f73.json`
@@ -1425,7 +1427,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3773)
+- 📁 **src/** (3778)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1462,7 +1464,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (277)
+  - 📁 **extension/** (279)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1589,6 +1591,7 @@
     - `noSpeechNote.wiring.test.js`
     - `officialPoints.wiring.test.js`
     - `offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
+    - `onPageMove.js` — ページを読み直さずに URL が変わったら、すぐ知らせる(L1・視聴ページの入口が共通で使う)。
     - `orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
     - `page-intercept-entry.js` — MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
     - `pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
@@ -1736,6 +1739,7 @@
     - `voicevoxGuideMount.test.js`
     - `vposBase.wiring.test.js`
     - `vposElapsed.wiring.test.js`
+    - `watchPageUrl.js` — 視聴ページの入口・会場が共通で使う「いま見ている配信・動画の住所」(L1)。
     - `welcome-entry.js` — はじめにページ(extension/welcome.html)。記録の説明と同意のボタンを出す。
     - `whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
     - `whatsNewNoticeUi.test.js`
@@ -1925,7 +1929,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3290)
+  - 📁 **lib/** (3293)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2143,9 +2147,11 @@
       - `srParse.js` — SHOWROOM の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `srParse.test.js`
       - `srSendPath.wiring.test.js`
-    - 📁 **tiktok/** (9)
+    - 📁 **tiktok/** (11)
       - `ttDiag.js` — TikTok の計器(yt_diag_tt_chat)のうち「配信ごと」の数を、配信が変わったときに0へ戻す(純関数)
       - `ttDiag.test.js`
+      - `ttFeedVideo.js` — TikTok の「おすすめ」など、動画を縦に送って見る画面で「いま見ている動画」を決める。
+      - `ttFeedVideo.test.js`
       - `ttParse.js` — TikTok LIVE の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `ttParse.real.test.js`
       - `ttParse.test.js`
@@ -4477,6 +4483,7 @@
     - `sidepanelSelfDiagKey.js` — サイドパネル自己診断の storage キー。
     - `sidepanelSelfDiagOverlay.wiring.test.js`
     - `sidepanelSelfDiagPipeline.test.js`
+    - `sidepanelTabMoveMatrix.test.js`
     - `sidepanelThemeColorParity.test.js`
     - `sidepanelVisibilityCatchup.wiring.test.js`
     - `sidepanelZeroArea.test.js`
@@ -5289,7 +5296,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (208)
+- 📁 **tests/** (209)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5303,7 +5310,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (189)
+  - 📁 **e2e/** (190)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5456,6 +5463,7 @@
     - `support-timeline-persist-open.spec.js`
     - `supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
     - `thumbnail-capture.spec.js`
+    - `tiktok-foryou.spec.js`
     - `tiktok-recording.spec.js`
     - `timeline-fill-standalone-window.spec.js`
     - `twitcasting-recording.spec.js`
