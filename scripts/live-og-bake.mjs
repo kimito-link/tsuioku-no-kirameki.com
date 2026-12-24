@@ -122,7 +122,7 @@ function planStringsFor(live, now) {
   const items = liveOgStatItems(live);
   if (!items.length) return null; // 全 0 は焼かない(数字帯に出すものが無い)。
   const by = {};
-  for (const it of items) by[it.key] = `${it.label} ${it.text}${it.unit || ''}`;
+  for (const it of items) by[it.key] = `${it.label} ${it.text}`;
   // 行1: 来場・コメント / 行2: ギフト・広告(0 省略済み。空行は落とす)。
   const line1 = [by.watch, by.comment].filter(Boolean).join('   ');
   const line2 = [by.gift, by.ad].filter(Boolean).join('   ');
