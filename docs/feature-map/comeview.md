@@ -13,10 +13,13 @@
 ```mermaid
 graph LR
   n_comeview["コメビュ(別窓)"]
+  n_comeview --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_comeview --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_comeview --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_comeview --> n_src_extension_chProgramReadIdStore_js["extension/chProgramReadIdStore.js"]:::shared
   n_comeview --> n_src_extension_comeviewLivePushClient_js["extension/comeviewLivePushClient.js"]
+  n_comeview --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
+  n_comeview --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_comeview --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   n_comeview --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   n_comeview --> n_src_extension_voicePersonSelect_js["extension/voicePersonSelect.js"]:::shared
@@ -24,6 +27,7 @@ graph LR
   n_comeview --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_comeview --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   n_comeview --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
+  n_comeview --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   n_comeview --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
   n_comeview --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_comeview --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
@@ -49,11 +53,7 @@ graph LR
   n_comeview --> n_src_lib_comeviewTimelineDiff_js["lib/comeviewTimelineDiff.js"]
   n_comeview --> n_src_lib_comeviewUserDetailLink_js["lib/comeviewUserDetailLink.js"]:::shared
   n_comeview --> n_src_lib_comeviewUserNotes_js["lib/comeviewUserNotes.js"]:::shared
-  n_comeview --> n_src_lib_comeviewWindowGeometry_js["lib/comeviewWindowGeometry.js"]
-  n_comeview --> n_src_lib_commentBeforeOpen_js["lib/commentBeforeOpen.js"]:::shared
-  n_comeview --> n_src_lib_commentChunkStore_js["lib/commentChunkStore.js"]:::shared
-  n_comeview --> n_src_lib_commentDb_js["lib/commentDb.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 114 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 139 ファイル省略（全件は storage-bus.md / metafile 参照）。
