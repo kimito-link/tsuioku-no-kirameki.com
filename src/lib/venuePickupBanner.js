@@ -134,6 +134,19 @@ export const VENUE_PICKUP_CSS = `
     zoom: 1 !important;
     transform: none !important;
   }
+  /* 狭い窓では大きさのボタンを本文に重ね、触れたときだけ出す(本文の幅を取らない) */
+  @media (width <= 720px) {
+    .nlsb-pickup__size {
+      position: absolute;
+      right: 2.4em;
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+    .nlsb-pickup:is(:hover, :focus-within) .nlsb-pickup__size {
+      opacity: 1 !important;
+      pointer-events: auto;
+    }
+  }
   .nlsb-pickup__body {
     flex: 1 1 auto;
     min-width: 0;

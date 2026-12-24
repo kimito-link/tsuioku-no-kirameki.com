@@ -661,6 +661,10 @@ describe('resolveOfficialComparisonDisplay（v0.1.763: 中途半端な％をや�
     });
     expect(r.mode).toBe('complete');
     expect(r.text).toContain('ニコ生から届かない番号があります');
+    const few = resolveOfficialComparisonDisplay({
+      officialCount: 10, recordedCount: 4, backfillRunning: false, backfillStarted: true, backfillStopReason: 'reached_start', recordingActive: true
+    });
+    expect(few).toEqual({ mode: 'complete', text: '最新まで取り込み済み ✨' });
   });
 
   it('reached_start でも公式の半分に届かなければ「取り込み済み」と言わない(2026-12-23 実ページ: 記録361・公式738)', () => {

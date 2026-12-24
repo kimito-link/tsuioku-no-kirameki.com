@@ -41,6 +41,14 @@ describe('placeVenueDock の並び', () => {
   });
 });
 
+describe('狭い窓', () => {
+  it('道具のボタンを次の行へ送り、発言欄は送信ボタン以外の幅を使う(500px で打てなかった)', () => {
+    const narrow = VENUE_DOCK_LAYOUT_CSS.split('@media (width <= 720px)')[1] || '';
+    expect(narrow).toMatch(/\.nlsb-compose \{ flex-wrap: wrap; \}/);
+    expect(narrow).toMatch(/\.nlsb-compose-field \{ flex-basis: calc\(100% - 80px\); \}/);
+  });
+});
+
 describe('場の空気', () => {
   it('コメントが来るまでは「まだコメントなし」、本物が来たら入れ替わって1つだけ', async () => {
     const v = build();

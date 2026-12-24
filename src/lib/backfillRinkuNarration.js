@@ -335,8 +335,11 @@ export function resolveOfficialComparisonDisplay(args) {
   }
   // 先頭まで読み切っても公式より少ない配信がある。連投の多い所でニコ生の応答に入っていない番号がある
   //   (2026-12-24 実測 lv352076574: 応答そのものに無い 2,976 件・応答にあって記録に無い 0 件)。
+  //   数件だけの差は、読み終わりと数え方のずれか区別できないので理由を言わない。
   if (explicitComplete) {
-    return { mode: 'complete', text: '届いた分は取り込み済み（ニコ生から届かない番号があります）' };
+    return official - rec < OFFICIAL_GAP_DEEP_TIMING.minGapFloorSmall
+      ? { mode: 'complete', text: '最新まで取り込み済み ✨' }
+      : { mode: 'complete', text: '届いた分は取り込み済み（ニコ生から届かない番号があります）' };
   }
 
   const running = !!(args && args.backfillRunning);

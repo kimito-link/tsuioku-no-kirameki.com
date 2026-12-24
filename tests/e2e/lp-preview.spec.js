@@ -150,11 +150,13 @@ test.describe('lp-preview', () => {
     await expect(transparency).toContainText(/アイコン列の精度は改善中/);
 
     const cta = page.locator('#record-cta');
+    // 主ボタンはパソコン用とスマホ用の2つがあり、見えるのは片方だけ
+    const shown = cta.locator('a.btn:visible');
     await cta.scrollIntoViewIfNeeded();
-    await expect(cta.locator('a.btn')).toHaveCount(3);
-    await expect(cta.locator('a.btn').nth(0)).toHaveAttribute('href', /chromewebstore/);
-    await expect(cta.locator('a.btn').nth(1)).toHaveAttribute('href', '#extension-visual');
-    await expect(cta.locator('a.btn').nth(2)).toHaveAttribute('href', '#extension-guide');
+    await expect(shown).toHaveCount(3);
+    await expect(shown.nth(0)).toHaveAttribute('href', /chromewebstore/);
+    await expect(shown.nth(1)).toHaveAttribute('href', '#extension-visual');
+    await expect(shown.nth(2)).toHaveAttribute('href', '#extension-guide');
     const ctaNoOverflow = await cta.evaluate((el) => el.scrollWidth <= el.clientWidth + 2);
     expect(ctaNoOverflow).toBe(true);
   });

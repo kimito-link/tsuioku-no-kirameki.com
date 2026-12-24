@@ -33,7 +33,7 @@ export function ogSpecForEntry(entry, officialUpdateLabel) {
     gap: entry && entry.gapLabel ? entry.gapLabel : '',
     delta: entry && entry.deltaLabel ? entry.deltaLabel : '',
     updated: officialUpdateLabel ? `最終の公式更新 ${officialUpdateLabel}` : '公式は1日1回更新',
-    footer: '公式は1日1回更新  ·  tsuioku-no-kirameki.com/live/kouhaku/'
+    footer: 'tsuioku-no-kirameki.com/live/kouhaku/'
   };
 }
 
@@ -52,6 +52,6 @@ export function ogSpecForBoard(officialUpdateLabel) {
     gap: '次の順位まで、あと何ptか',
     delta: '前回の公式更新からの伸び',
     updated: officialUpdateLabel ? `最終の公式更新 ${officialUpdateLabel}` : '公式は1日1回更新',
-    footer: '公式は1日1回更新  ·  tsuioku-no-kirameki.com/live/kouhaku/'
+    footer: 'tsuioku-no-kirameki.com/live/kouhaku/'
   };
 }

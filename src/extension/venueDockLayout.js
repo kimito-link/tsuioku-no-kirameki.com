@@ -137,6 +137,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex: 1 1 auto; }
   /* 広い窓で送信ボタンが入力欄と同じ幅まで伸びていた */
   .nlsb-seating > .nlsb-compose > .nlsb-compose-send { flex: none; min-width: 72px; }
+  /* 狭い窓では道具のボタンを次の行へ送り、発言欄をつぶさない */
+  @media (width <= 720px) {
+    .nlsb-seating > .nlsb-compose { flex-wrap: wrap; }
+    .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex-basis: calc(100% - 80px); }
+  }
   /* 発言欄の無いページ(ニコ動の動画など)では、ボタンだけが下の端に並ぶ */
   .nlsb-seating > .nlsb-tools {
     grid-area: compose;

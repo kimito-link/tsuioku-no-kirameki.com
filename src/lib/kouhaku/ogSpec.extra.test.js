@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ogSpecForEntry, ogSpecForBoard } from './ogSpec.js';
 
-const FOOTER = '公式は1日1回更新  ·  tsuioku-no-kirameki.com/live/kouhaku/';
+const FOOTER = 'tsuioku-no-kirameki.com/live/kouhaku/';
 const TITLE = '紅白歌枠合戦2026';
 
 describe('ogSpecForEntry', () => {
