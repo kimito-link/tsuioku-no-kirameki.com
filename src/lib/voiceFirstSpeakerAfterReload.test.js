@@ -133,7 +133,7 @@ describe('配線(会場・コメビュが記録にいる人を覚える)', () =>
   const read = (/** @type {string} */ rel) => readFileSync(path.join(repoRoot, rel), 'utf8');
   it('会場: 参加者を集めたあとに覚える', () => {
     const venue = read('src/extension/venueBar.js');
-    expect(venue).toContain('voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfRows(aggregatedCandidates));');
+    expect(venue).toContain('voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfParticipants(aggregatedCandidates, seedRows));');
   });
   it('コメビュ: 全体を描き直したとき、読む前に覚える', () => {
     const cv = read('src/extension/comeview-entry.js');

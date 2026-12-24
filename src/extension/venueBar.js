@@ -338,7 +338,7 @@ import {
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
 import { VoicePlayer } from '../lib/voicePlayer.js'; import { mountMuteButton } from './muteButton.js'; import { setSoundMuted, watchSoundHush } from './soundHush.js'; import { mountVoiceInput } from './voiceInputButton.js'; import { startVoiceInputSession } from './voiceInputSession.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
-import { voiceSpeakerKeysOfRows } from '../lib/voiceBusyPriority.js';
+import { voiceSpeakerKeysOfParticipants } from '../lib/voiceBusyPriority.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
@@ -6543,6 +6543,7 @@ export function mountVenueBarButton(options = {}) {
         broadcasterUid: _bcUidForExclude,
         broadcasterIconUrl: _bcUsable ? _bcCtx.iconUrl : ''
       };
+      /** @type {unknown[]} */ let seedRows = []; // 今回読んだ行(知らせだけの人を覚えないため・voiceSpeakerKeysOfParticipants)
       if (isChunkIndex(index, liveId) && Array.isArray(/** @type {any} */ (index).seqs)) {
         // --- チャンク化済み: 差分(新規 seq)だけ集約してマージ ---
         const allSeqs = /** @type {number[]} */ (/** @type {any} */ (index).seqs);
@@ -6559,7 +6560,8 @@ export function mountVenueBarButton(options = {}) {
           // チャンクと索引は1回の書き込みで一緒に保存される。索引にあるのに無いチャンクは後からも読めないので、待たずに飛ばす
           for (const key of keys) if (Array.isArray(bag?.[key])) newRows = newRows.concat(bag[key]);
           timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' });
-          const newCandidates = userLaneCandidatesFromStorage(countableRowsOfPart(newRows, chunkNosWithoutUser), liveId, LANE_OPTS);
+          seedRows = countableRowsOfPart(newRows, chunkNosWithoutUser);
+          const newCandidates = userLaneCandidatesFromStorage(seedRows, liveId, LANE_OPTS);
           aggregatedThroughNo = Math.max(aggregatedChunkSeqs.length ? aggregatedThroughNo : 0, lastOfficialNoOf(newRows));
           // まだチャンクを1つも足していなければ、手元にあるのは移行前の全件の集計。同じ行がチャンクに入っているので足さずに置き換える
           aggregatedCandidates = mergeUserLaneAggregates(aggregatedChunkSeqs.length ? aggregatedCandidates : [], newCandidates);
@@ -6580,15 +6582,15 @@ export function mountVenueBarButton(options = {}) {
           8000
         );
         if (!open || liveIdFromPathname() !== liveId) return;
-        timeshift.update({ liveId, rows: result.rows, readState: result.rows.length || (result.fromChunks && result.complete) ? 'storage_ok' : 'missing' }); const candidates = userLaneCandidatesFromStorage(result.rows, liveId, LANE_OPTS);
+        timeshift.update({ liveId, rows: result.rows, readState: result.rows.length || (result.fromChunks && result.complete) ? 'storage_ok' : 'missing' }); const candidates = userLaneCandidatesFromStorage(seedRows = result.rows, liveId, LANE_OPTS);
         // v0.1.1111: 鏡更新時の再供給(scheduleLaneMirrorRecommit)が同じ候補で組み直せるよう保持
         //   (frozen/readonly の候補をミュータブル配列へコピー=chunk移行後の merge とも整合)。
         aggregatedCandidates = Array.from(candidates);
         aggregatedThroughNo = lastOfficialNoOf(result.rows);
         baseRows = composeVenueBaseRows(candidates, venueRowsFromUserLaneCandidates(candidates));
       }
-      // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・開き直しのあとも混雑中に読まない)。
-      voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfRows(aggregatedCandidates));
+      // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・開き直しのあとも混雑中に読まない)。知らせ(レイド等)だけの人は覚えない。
+      voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfParticipants(aggregatedCandidates, seedRows));
       // パネルと同じ低頻度キャッシュで実サムネを補強し、会場だけ顔が欠ける差をなくす。
       const profileBag = await runStorageOpWithTimeout(
         () => chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE),
