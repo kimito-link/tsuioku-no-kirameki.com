@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "c116270ac2ad25109fdad1daed22319714a19280",
+  "base": "38c38988ab06dfef3f7f6beb3bfd7420de611ddb",
+  "at": "2026-12-24T22:09:09+00:00",
+  "fixedBy": "claude",
+  "what": "ニコニコ動画の会場の席と応援者トップで、番号や gift:名前 の代わりに分かっている名前を出す。マーケHTML へは顔も渡す。",
+  "why": "実ページ(sm9)で、ギフトを贈った人の名前が gift:ななみ や数字だけで出ていたため。",
+  "focus": "videoRows の name が空でなくなったことで、マーケHTML・コメビュ・記録の箱の表示や集計が変わらないか。gift: / sup: 以外の ID の表示が変わらないか。",
+  "files": [
+    ".pending-changelog/video-gift-name.md",
+    "src/lib/nicoAnonymousDisplay.js",
+    "src/lib/niconico/nicoVideoComments.js",
+    "src/lib/niconico/nicoVideoComments.test.js",
+    "src/lib/niconico/nicoVideoMarketingSource.test.js",
+    "src/lib/personTileDom.js",
+    "src/lib/storyUserLaneMeta.js",
+    "src/lib/storyUserLaneMeta.test.js",
+    "src/lib/videoWatch/videoCardMarketingSource.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 107h22m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 4,
+      "log": "20261225-070855-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
