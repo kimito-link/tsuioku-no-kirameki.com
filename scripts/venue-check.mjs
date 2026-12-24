@@ -41,6 +41,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { TARGETS } from './demo-check-targets.mjs';
 import { browserWindow } from './lib/browser-window.mjs';
+import { agreeToRecordingForCheck, discoverTarget } from './lib/discover-target.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -57,6 +58,8 @@ const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
 const outDir = resolve(arg('out', join('.artifacts', 'venue-check', stamp)));
 mkdirSync(outDir, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(extDir, 'manifest.json'), 'utf8'));
+/** @type {Map<string, string>} */
+const foundUrls = new Map();
 const targets = TARGETS.filter((t) => !only.length || only.includes(t.id));
 if (argv.includes('--list')) {
   for (const t of TARGETS) console.log(`${t.id}\t${t.label}`);
@@ -114,25 +117,6 @@ async function clearGiftDiag(ctx) {
   }).catch(() => {});
 }
 
-async function discoverUrl(ctx, t) {
-  if (urlOverrides[t.id]) return { url: urlOverrides[t.id], how: '指定' };
-  if (t.url) return { url: t.url, how: '固定' };
-  if (t.pick) return t.pick();
-  const p = await ctx.newPage();
-  try {
-    await p.goto(t.listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await p.waitForTimeout(t.listWaitMs ?? 5000);
-    const re = new RegExp(t.linkPattern);
-    const hrefs = await p.$$eval('a[href]', (as) => as.map((a) => a.href));
-    const hit = hrefs.find((h) => re.test(h) && !(t.linkExclude && new RegExp(t.linkExclude).test(h)));
-    return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${t.listUrl})` };
-  } catch (e) {
-    return { url: null, how: `一覧が開けない: ${String(e.message || e).slice(0, 80)}` };
-  } finally {
-    await p.close().catch(() => {});
-  }
-}
-
 /** 一度座った人が別の席へ移った回数(同じ名前の人が2人いる席は数えない) */
 function orderSwaps(prev, next) {
   const uniq = (/** @type {[string,string][]} */ a) => {
@@ -154,7 +138,7 @@ const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持�
 async function runTarget(ctx, t, index) {
   const checks = Object.fromEntries(CHECKS.map((n) => [n, { mark: '—', detail: '' }]));
   const set = (n, mark, detail = '') => { checks[n] = { mark, detail }; };
-  const found = await discoverUrl(ctx, t);
+  const found = await discoverTarget(ctx, t, { urlOverrides, foundUrls });
   if (!found.url) {
     for (const n of CHECKS) set(n, '—', found.how);
     return { id: t.id, label: t.label, url: null, how: found.how, checks, raw: null };
@@ -347,7 +331,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
 });
 const results = [];
 try {
-  if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 60_000 }).catch(() => {});
+  await agreeToRecordingForCheck(ctx);
   let i = 1;
   for (const t of targets) {
     console.log(`[${i}/${targets.length}] ${t.label}`);

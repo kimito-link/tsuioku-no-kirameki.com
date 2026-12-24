@@ -48,6 +48,7 @@ import { TARGETS } from './demo-check-targets.mjs';
 import { recordCheckVerdict } from './demo-check-verdict.mjs';
 import { nextSidepanelIframeSrc } from '../src/lib/sidepanelIframeSrc.js';
 import { browserWindow } from './lib/browser-window.mjs';
+import { agreeToRecordingForCheck, discoverTarget } from './lib/discover-target.mjs';
 
 // ───────────────────────── 引数 ─────────────────────────
 const argv = process.argv.slice(2);
@@ -228,33 +229,6 @@ async function readCount(f) {
   return Number.isFinite(n) && /\d/.test(String(txt)) ? n : null;
 }
 
-/** 一覧ページから、いま配信中のページを1つ選ぶ(リンクの形で判定) */
-async function discoverUrl(ctx, t) {
-  if (urlOverrides[t.id]) return { url: urlOverrides[t.id], how: '指定' };
-  if (t.url) return { url: t.url, how: '固定' };
-  if (t.pick) return t.pick();
-  let listUrl = t.listUrl;
-  if (t.fromLive) {
-    // 録画: 先に選んだライブのチャンネルの録画一覧から拾う(demo-check-targets.mjs の fromLive)
-    const live = foundUrls.get(t.fromLive);
-    if (!live) return { url: null, how: `先に ${t.fromLive} のライブが選べなかった` };
-    listUrl = t.listFromLive(live);
-  }
-  const p = await ctx.newPage();
-  try {
-    await p.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await p.waitForTimeout(t.listWaitMs ?? 5000);
-    const re = new RegExp(t.linkPattern);
-    const hrefs = await p.$$eval('a[href]', (as) => as.map((a) => a.href));
-    const hit = hrefs.find((h) => re.test(h) && !(t.linkExclude && new RegExp(t.linkExclude).test(h)));
-    return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${listUrl})` };
-  } catch (e) {
-    return { url: null, how: `一覧が開けない: ${String(e.message || e).slice(0, 80)}` };
-  } finally {
-    await p.close().catch(() => {});
-  }
-}
-
 /** 選べたページ(録画の対象がライブのチャンネルを使う) @type {Map<string, string>} */
 const foundUrls = new Map();
 
@@ -271,8 +245,7 @@ async function runTarget(ctx, t, index, segments) {
     if (page) await verdictToast(page, mark, name, detail);
   };
 
-  const found = await discoverUrl(ctx, t);
-  if (found.url) foundUrls.set(t.id, found.url);
+  const found = await discoverTarget(ctx, t, { urlOverrides, foundUrls });
   if (!found.url) {
     for (const n of NAMES) checks.push({ name: n, mark: '—', detail: found.how });
     console.log(`  — ${found.how}`);
@@ -617,7 +590,7 @@ const segments = [];
 const results = [];
 try {
   // 拡張が起きるのを待つ
-  if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 60_000 }).catch(() => {});
+  await agreeToRecordingForCheck(ctx);
 
   await card(ctx, `<h1>君斗りんくの追憶のきらめき</h1><p>実物デモ 兼 動作チェック</p>` +
     `<p>版 ${esc(manifest.version)} ・ ${esc(new Date().toLocaleString('ja-JP'))}</p>` +
