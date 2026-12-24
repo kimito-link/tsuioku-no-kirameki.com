@@ -234,7 +234,7 @@ export function formatLastBroadcastIndicator(capturedAt, nowMs, endAt) {
   return `前回（${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 〜）`;
 }
 
-/** @typedef {{ peakConcurrent: number|null, startAt: number|null, endAt: number|null, visitors: number|null, officialCommentCount: number|null }} LastBroadcastSession */
+/** @typedef {{ peakConcurrent: number|null, startAt: number|null, endAt: number|null, visitors: number|null, officialCommentCount: number|null, broadcastTitle?: string }} LastBroadcastSession */
 /** @returns {undefined} */
 const noBag = () => undefined;
 /** @type {LastBroadcastSession} */
@@ -252,6 +252,9 @@ const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt
  * - 来場者数・公式コメント数は累計で減らないので、その配信の行で見えた一番大きい値
  *   （HTML レポート・メディアキット・マーケと同じ resolveBroadcastVisitorCount / resolveBroadcastOfficialCommentCount）。
  *   終了後の行も読む（累計なので一番大きい値は変わらない・レポートも全部の行を読む）。
+ * - 2026-12-23: タイトル（broadcastTitle）はその配信の行で一番新しい、空でないもの。無ければ項目ごと持たない。
+ *   視聴スナップショットが取れず横の欄の要約から作った代わりの値で書いた行（watchSnapshotFromPanelSummary）にはタイトルが無いので、
+ *   最新の 1 行だけ見ると、前の行にタイトルがあっても「（タイトル未取得）」になっていた。
  *
  * @param {ReadonlyArray<Partial<Row>>|null|undefined} rows 順不同
  * @param {{ liveId?: string, endedFlag?: unknown }} [opts]
@@ -268,12 +271,14 @@ export function summarizeLastBroadcastSession(rows, opts = {}) {
   const flag = /** @type {{ endedAt: number }} */ (opts.endedFlag);
   const endedAt = isLiveEndedFlag(flag) && flag.endedAt >= startAt ? flag.endedAt : null;
   const series = buildConcurrentTimelineSeries(session.filter((x) => endedAt == null || x.at <= endedAt).map((x) => x.r));
+  const broadcastTitle = session.map((x) => (typeof x.r.broadcastTitle === 'string' ? x.r.broadcastTitle.trim() : '')).filter(Boolean).pop();
   return {
     peakConcurrent: series.points.length ? series.maxValue : null,
     startAt,
     endAt: endedAt == null ? lastAt : Math.min(endedAt, lastAt),
     visitors: resolveBroadcastVisitorCount({ recordedCounts: session.map((x) => x.r.viewerCountFromDom) }),
-    officialCommentCount: resolveBroadcastOfficialCommentCount({ recordedCounts: session.map((x) => x.r.officialCommentCount) })
+    officialCommentCount: resolveBroadcastOfficialCommentCount({ recordedCounts: session.map((x) => x.r.officialCommentCount) }),
+    ...(broadcastTitle ? { broadcastTitle } : {})
   };
 }
 
@@ -281,14 +286,18 @@ export function summarizeLastBroadcastSession(rows, opts = {}) {
  * 「前回の配信」カードの来場者数・公式コメント数を、最新 1 行（buildLastBroadcastReviewView）と
  * 同じ配信の全 sample（summarizeLastBroadcastSession）の一番大きい値にする（純粋）。
  * IDB の全 sample が読めなかったとき（空の session）は最新 1 行の値のまま。
- * @param {{ viewerCount: number|null, officialCommentCount: number|null }} view
+ * 2026-12-23: 最新 1 行にタイトルが無いときだけ、同じ配信の行のタイトル（summarizeLastBroadcastSession）も返す
+ *   （popup は戻り値を view に重ねるので、返さなければ今のタイトルのまま）。
+ * @param {{ viewerCount: number|null, officialCommentCount: number|null, broadcastTitle?: string }} view
  * @param {Partial<LastBroadcastSession>|null|undefined} session
- * @returns {{ viewerCount: number|null, officialCommentCount: number|null }}
+ * @returns {{ viewerCount: number|null, officialCommentCount: number|null, broadcastTitle?: string }}
  */
 export function lastBroadcastSessionCounts(view, session) {
+  const sessionTitle = !String(view?.broadcastTitle ?? '').trim() && typeof session?.broadcastTitle === 'string' ? session.broadcastTitle.trim() : '';
   return {
     viewerCount: resolveBroadcastVisitorCount({ recordedCounts: [view?.viewerCount, session?.visitors] }),
-    officialCommentCount: resolveBroadcastOfficialCommentCount({ recordedCounts: [view?.officialCommentCount, session?.officialCommentCount] })
+    officialCommentCount: resolveBroadcastOfficialCommentCount({ recordedCounts: [view?.officialCommentCount, session?.officialCommentCount] }),
+    ...(sessionTitle ? { broadcastTitle: sessionTitle } : {})
   };
 }
 

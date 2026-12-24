@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "853876ef4bfe72a0335514b640321df6319fb934",
+  "base": "7edc4db3b6bac9b7b462513b7e66d10f80fd6ea5",
+  "at": "2026-12-23T23:32:53+00:00",
+  "fixedBy": "claude",
+  "what": "前回の配信カードのタイトルを、最新の行に無いとき同じ配信の行の一番新しいタイトルで補う",
+  "why": "横の欄の要約から作った代わりのスナップショットで書いた最後の行にタイトルが無く、カードが「タイトル未取得」になっていた",
+  "focus": "ch… で先週の番組のタイトルが混ざらないか、既存の戻り値の形を壊していないか、popup の描く順",
+  "files": [
+    ".pending-changelog/last-broadcast-title.md",
+    "src/lib/loadLastBroadcastSummary.js",
+    "src/lib/loadLastBroadcastSummary.title.test.js",
+    "tests/e2e/popup-last-broadcast-title.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
