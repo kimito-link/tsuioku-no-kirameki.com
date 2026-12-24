@@ -263,3 +263,12 @@ describe('createLiveAggregateComments', () => {
     expect(live.diag.rebuilt).toBe(2);
   });
 });
+
+describe('名前だけで届いたギフト・広告の人', () => {
+  it('内部の番号(gift:ななみ)を表に出さず、名前だけ出す', () => {
+    expect(displayUserLabel('gift:ななみ', 'ななみ')).toBe('ななみ');
+    expect(displayUserLabel('sup:wis', '')).toBe('wis');
+    expect(shortUserKeyDisplay('gift:ななみ')).toBe('');
+    expect(displayUserLabel('5428353', '○●丸')).toBe('○●丸（5428353）');
+  });
+});

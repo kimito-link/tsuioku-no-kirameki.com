@@ -61,7 +61,7 @@ import {
   buildBroadcasterProfileMarketingCardHtml,
   BROADCASTER_PROFILE_MARKETING_CSS
 } from './broadcasterProfileCard.js';
-import { UNKNOWN_USER_KEY } from './userRooms.js';
+import { UNKNOWN_USER_KEY, isNameOnlyPersonKey } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid, MARKETING_THUMB_GRID_MAX_PER_KIND } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
@@ -1904,8 +1904,8 @@ function giftLedgerUserIdentityCells(identity, maskShare, identiconResolver = un
     : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
   const thumbCell = wrapThumbWithProfileLink(uid, thumbInner, maskShare);
   const idInner =
-    maskShare || !uid
-      ? escapeHtml(maskShare ? '—' : uid || '—')
+    maskShare || !uid || isNameOnlyPersonKey(uid)
+      ? '—'
       : /^\d{1,18}$/.test(uid)
         ? buildUserProfileLinkedLabelHtml(uid, uid)
         : escapeHtml(uid);
