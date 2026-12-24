@@ -134,7 +134,7 @@ export function buildVodVideoWatchCardModel(input) {
     ownerId: String(src.ownerId || '').trim(),
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
     ownerIconUrl: /^https:\/\//.test(String(src.ownerIconUrl || '').trim())
-      ? String(src.ownerIconUrl).trim().slice(0, 500)
+      ? String(src.ownerIconUrl).trim().slice(0, 2048) // Instagram の署名付きの住所は 500 字を超える。切ると 403 になる
       : '',
     broadcasterCount,
     videoAuthorCount: authors.length,

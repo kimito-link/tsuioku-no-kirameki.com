@@ -1093,7 +1093,7 @@ export function readVodWatchDom(doc, page, extra) {
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
   // 投稿者の顔は JSON-LD の作者画像だけ。ページ内の「最初の avatar 画像」は上の自分のアカウントや横のおすすめの顔を拾うので使わない
   const rawOwnerIcon = String(ldImg || pageOwner.iconUrl || '').trim();
-  const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
+  const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 2048) : '';
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
   const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';

@@ -111,6 +111,11 @@ describe('コメントの応答', () => {
     }
   });
 
+  it('GIF だけのコメントも人が消えないように [GIF] で出す。中身の無い行は捨てる', () => {
+    const json = { child_comments: [row('18000001', 'gif.sample', '', { giphy_media_info: { first_party_cdn_proxied_images: {} } }), row('18000002', 'empty.sample', '')] };
+    expect(igCommentPageFromApi(json, { mediaId: MEDIA_ID, parentId: '18000009' }).rows.map((r) => r.text)).toEqual(['[GIF]']);
+  });
+
   it('graphql: 一覧でない応答の、ほかの投稿の見出しのコメントは入れない', () => {
     const json = { data: { feed: [{ code: 'x', comment_count: 2, preview_comments: [row('18000071', 'c.sample', 'よその投稿')] }], replies: [row('18000072', 'd.sample', '返信', { parent_comment_id: '18000001' })] } };
     expect(igCommentPageFromGraphql(json, MEDIA_ID)).toMatchObject({ mediaId: '', hasMore: null, rows: [{ commentId: '18000072' }] });

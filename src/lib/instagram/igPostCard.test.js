@@ -4,10 +4,11 @@ import { venueItemsForPlatform } from '../platform/platformMetrics.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 import { videoIdentityFromUrl } from '../videoWatch/videoIdentity.js';
 import { accumulatedVideoCard, videoRecordedCommentId } from '../videoWatch/videoRecordedCard.js';
-import { videoTopStatsModel, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
+import { videoTopStatsHtml, videoTopStatsModel, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
 import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../videoWatch/videoWatchCard.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 import { vodPageHrefFromPageKey, vodWatchPageFromUrl } from '../videoWatch/vodWatchUrl.js';
+import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
 import { videoGridEmptyHint } from '../videoVenueGrid.js';
 import { influenceKeysForPerson } from '../influentialViewer.js';
 import { igMediaIdFromShortcode } from './igParse.js';
@@ -64,6 +65,24 @@ it('続きは自動で読まないので、待っていれば増えるとは言�
   const feed = (hasMore) => ({ platform: 'instagram', commentFeed: { loaded: 15, hasMore, done: !hasMore, auto: false } });
   expect(videoRecordedHowTo(feed(true), 15)).toBe('会場の「続きを見る」で増える');
   expect(videoRecordedHowTo(feed(false), 15)).toBe('最後まで読み込み済み');
+});
+
+it('ログインしていなくて続きが出ないときは、そう言う。もう一度読むとは勧めない', () => {
+  const commentFeed = { loaded: 8, hasMore: true, done: false, auto: false, error: 'signed-out' };
+  expect(videoRecordedHowTo({ platform: 'instagram', commentFeed }, 8)).toBe('ログインすると続きも読めます');
+  expect(videoCommentFeedLine(commentFeed)).toMatchObject({ status: 'ログインすると続きも読めます', action: '' });
+});
+
+it('再生数の無い写真の投稿は、いいねを大きく1回だけ出す。再生数があれば再生数を出す', () => {
+  const labels = (/** @type {any} */ p) => [...videoTopStatsHtml(cardOf([comment('18000001', 'aoi.sample', 'いい')], p).card).matchAll(/(?:stat-label|stats__label)">([^<]+)/g)].map((m) => m[1]);
+  expect(labels(post)).not.toContain('再生数');
+  expect(labels(post).filter((l) => l === 'いいね')).toHaveLength(1);
+  expect(labels({ ...post, views: 5000 })).toEqual(expect.arrayContaining(['再生数', 'いいね']));
+});
+
+it('投稿者の顔の住所が長くても切らない(切ると表示できない)', () => {
+  const avatarUrl = `https://a.cdninstagram.com/o.jpg?x=${'a'.repeat(700)}`;
+  expect(cardOf([comment('18000001', 'aoi.sample', 'いい')], { ...post, avatarUrl }).card.ownerIconUrl).toBe(avatarUrl);
 });
 
 it('人数を取れないサービスなので、影響力の控えを引く鍵を作らない(同じ名前の YouTube の人とも取り違えない)', () => {

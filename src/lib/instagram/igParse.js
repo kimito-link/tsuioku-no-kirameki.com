@@ -19,7 +19,7 @@ const WALK_DEPTH = 12;
 /**
  * @typedef {{ commentId: string, parentId: string, username: string, name: string, avatarUrl: string, text: string,
  *   postedAtMs: number, likeCount: number | null, replyCount: number | null, verified: boolean }} IgComment
- * @typedef {{ mediaId: string, rows: IgComment[], hasMore: boolean | null, total: number | null }} IgCommentPage
+ * @typedef {{ mediaId: string, rows: IgComment[], hasMore: boolean | null, total: number | null, signedOut?: boolean }} IgCommentPage
  * @typedef {{ code: string, mediaId: string, caption: string, postedAtMs: number, views: number | null, likes: number | null,
  *   comments: number | null, username: string, name: string, avatarUrl: string }} IgPost
  */
@@ -124,14 +124,16 @@ export function igMediaIdFromGraphqlBody(body) {
 function commentOf(c, parentId) {
   const user = obj(c?.user);
   const commentId = String(c?.pk || c?.id || '');
-  if (!user || typeof c.text !== 'string' || !msOf(c.created_at) || !/^\d{5,30}$/.test(commentId) || !isIgUsername(user.username)) return null;
+  // GIF だけのコメントは本文が空で届く(2026-12-25 本物のページ)。一覧から人が消えないように印を出す
+  const text = [String(c?.text ?? '').trim(), obj(c?.giphy_media_info) ? '[GIF]' : ''].filter(Boolean).join(' ');
+  if (!user || !text || !msOf(c.created_at) || !/^\d{5,30}$/.test(commentId) || !isIgUsername(user.username)) return null;
   return {
     commentId,
     parentId: String(c.parent_comment_id || parentId || ''),
     username: String(user.username),
     name: String(user.full_name || '').trim(),
     avatarUrl: safeIgImageUrl(user.profile_pic_url),
-    text: c.text.slice(0, 2300),
+    text: text.slice(0, 2300),
     postedAtMs: msOf(c.created_at),
     likeCount: count(c.comment_like_count),
     replyCount: count(c.child_comment_count),
@@ -221,15 +223,15 @@ export function igCommentPageFromGraphql(json, mediaId) {
 export function igCommentPagesIn(json) {
   /** @type {IgCommentPage[]} */
   const out = [];
-  /** @param {any} node @param {number} depth */
-  const walk = (node, depth) => {
+  /** @param {any} node @param {number} depth @param {boolean} [signedOut] */
+  const walk = (node, depth, signedOut = false) => {
     if (!node || typeof node !== 'object' || depth > 24) return;
     if (obj(node.comments_connection)) {
       const page = igCommentPageFromGraphql({ data: { comments_media: node } }, '');
-      if (page?.mediaId) out.push(page);
+      if (page?.mediaId) out.push({ ...page, signedOut });
       return;
     }
-    for (const v of Array.isArray(node) ? node : Object.values(node)) walk(v, depth + 1);
+    for (const [k, v] of Object.entries(node)) walk(v, depth + 1, k === 'xig_polaris_media');
   };
   walk(json, 0);
   return out;

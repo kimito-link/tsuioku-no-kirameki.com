@@ -5,6 +5,7 @@
  * 【書けるstorageキー】なし
  */
 import { igCommentPagesIn, igPostsIn, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+import { VIDEO_FEED_SIGNED_OUT } from '../lib/videoWatch/videoCommentFeedBar.js';
 
 /** ためておく投稿の数(リールは前後も先に届く) */
 const MAX_POSTS = 60;
@@ -16,7 +17,7 @@ const MORE_BUTTON = 'svg[aria-label="他のコメントを見る"], svg[aria-lab
 
 /** @typedef {import('../lib/instagram/igParse.js').IgComment} IgComment */
 /** @typedef {import('../lib/instagram/igParse.js').IgPost} IgPost */
-/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean | null, total: number | null, loading: boolean, askedAt: number }} IgSlot */
+/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean | null, total: number | null, loading: boolean, askedAt: number, signedOut: boolean, walled: boolean }} IgSlot */
 
 /** 古いものから捨てる @param {Map<string, any>} map */
 function trim(map) {
@@ -76,7 +77,7 @@ export function createIgPostFeed({ onChange }) {
   /** @param {string} mediaId */
   const slotOf = (mediaId) => {
     let s = slots.get(mediaId);
-    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: null, total: null, loading: false, askedAt: 0 }));
+    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: null, total: null, loading: false, askedAt: 0, signedOut: false, walled: false }));
     trim(slots);
     return s;
   };
@@ -94,6 +95,7 @@ export function createIgPostFeed({ onChange }) {
           for (const r of page.rows) if (!s.rows.has(r.commentId)) s.rows.set(r.commentId, r);
           // 通信で続きが届いたあとなら、「続きがあるか」はそちらが新しい
           s.hasMore ??= page.hasMore;
+          if (page.signedOut) s.signedOut = true;
         }
       } catch {
         /* 壊れた1つは飛ばす */
@@ -151,12 +153,12 @@ export function createIgPostFeed({ onChange }) {
     feedState(mediaId) {
       const s = slots.get(mediaId);
       if (!s) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false };
-      return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore === true, done: s.hasMore === false, auto: false, ...(s.total !== null ? { total: s.total } : {}) };
+      return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore === true, done: s.hasMore === false, auto: false, ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
     },
     /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
     async more(mediaId) {
       const s = slots.get(mediaId);
-      if (!s || s.loading || !s.hasMore) return false;
+      if (!s || s.loading || !s.hasMore || s.walled) return false;
       const before = s.rows.size;
       s.loading = true;
       onChange();
@@ -177,6 +179,8 @@ export function createIgPostFeed({ onChange }) {
         await arrived;
       }
       s.loading = false;
+      // ログインしていないと、Instagram は続きの代わりに登録の案内を出す(2026-12-25 本物のページ)。何度も押さない
+      if (s.signedOut && s.rows.size === before) s.walled = true;
       onChange();
       return s.rows.size > before;
     },

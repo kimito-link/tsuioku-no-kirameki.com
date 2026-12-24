@@ -96,3 +96,22 @@ it('返信だけの通信が先に届いても、埋め込みの「続きあり�
   expect(feed.rows('1000001')).toHaveLength(2);
   expect(feed.feedState('1000001')).toMatchObject({ hasMore: true, done: false });
 });
+
+it('ログインしていない投稿で続きが届かなければ、ログインが要ると伝えて、もう押さない', async () => {
+  const list = { id: 'x', pk: '1000001', comments_connection: { edges: [{ node: { pk: '18000001', text: 'いい', created_at: 1_798_000_000, user: { username: 'aoi' } } }], page_info: { has_next_page: true } } };
+  const open = async (key) => {
+    document.body.innerHTML = `<script type="application/json">${JSON.stringify({ data: { [key]: list } })}</script><button id="more"><svg aria-label="他のコメントを見る"></svg></button>`;
+    const click = vi.fn();
+    document.getElementById('more')?.addEventListener('click', click);
+    const feed = createIgPostFeed({ onChange: () => {} });
+    feed.rows('1000001');
+    for (let i = 0; i < 2; i += 1) {
+      const more = feed.more('1000001');
+      await vi.runAllTimersAsync();
+      expect(await more).toBe(false);
+    }
+    return { error: feed.feedState('1000001').error, clicks: click.mock.calls.length };
+  };
+  expect(await open('xig_polaris_media')).toEqual({ error: 'signed-out', clicks: 1 });
+  expect(await open('comments_media')).toEqual({ error: undefined, clicks: 2 });
+});
