@@ -1,6 +1,7 @@
 import { firstGrapheme } from '../letterFace.js';
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
+import { igProfileUrl } from '../instagram/igParse.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
 import { influenceBadgeHtml } from '../influenceBadge.js';
 import { influenceFaceAttr } from '../personTileDom.js';
@@ -50,6 +51,7 @@ function replyAuthorHref(r, platform) {
     if (uc) url = `https://www.youtube.com/channel/${uc}`;
     else if (/^@[^\s/?#]+$/.test(handle)) url = `https://www.youtube.com/${encodeURI(handle)}`;
   }
+  if (!url && platform === 'instagram') url = igProfileUrl(r?.handle);
   return isSafeForeignProfileUrl(url, platform) ? url : '';
 }
 

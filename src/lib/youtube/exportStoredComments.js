@@ -49,6 +49,7 @@ function inferPlatformFromChannelId(channelId) {
   if (ch.startsWith('tt:')) return 'tiktok';
   if (ch.startsWith('ww:')) return 'whowatch';
   if (ch.startsWith('ab:')) return 'abema';
+  if (ch.startsWith('ig:')) return 'instagram';
   return '';
 }
 

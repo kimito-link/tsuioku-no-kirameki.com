@@ -72,7 +72,8 @@ const HOSTS = {
   whowatch: ['whowatch.tv', 'www.whowatch.tv'],
   mixch: ['mixch.tv', 'www.mixch.tv'],
   tiktok: ['www.tiktok.com', 'tiktok.com'],
-  abema: ['abema.tv', 'www.abema.tv']
+  abema: ['abema.tv', 'www.abema.tv'],
+  instagram: ['www.instagram.com', 'instagram.com']
 };
 
 /**

@@ -78,7 +78,7 @@ let mountedVid = '';
 let shownVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
 // 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
-const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico', 'instagram']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。

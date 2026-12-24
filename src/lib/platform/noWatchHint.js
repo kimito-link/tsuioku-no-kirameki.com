@@ -54,6 +54,11 @@ const HINTS = {
     lead: 'ツイキャスの配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://twitcasting.tv/', text: '📺 ツイキャス トップ' }],
   },
+  instagram: {
+    label: 'Instagram の投稿を開く',
+    lead: '🔎 投稿のページが見つかりません。Instagram の投稿かリールを開くと、コメントを書いた人が並びます。',
+    links: [{ href: 'https://www.instagram.com/', text: '📷 Instagram トップ' }],
+  },
 };
 
 /**

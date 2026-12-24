@@ -19,7 +19,7 @@ const COUNT_MAX = 2_000_000_000;
 export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt']);
 const PLATFORMS = new Set(INFLUENCE_PLATFORM_CODES);
 const PLATFORM_PREFIX_RE = /^(nico|yt|tw|ww|sr|mx|kk|tc|tt):/i;
-const FOREIGN_PLATFORM_PREFIX_RE = /^(?:yt|tw|ww|sr|mx|kk|tc|tt|ab):/i;
+const FOREIGN_PLATFORM_PREFIX_RE = /^(?:yt|tw|ww|sr|mx|kk|tc|tt|ab|ig):/i;
 const LOWERCASE_PLATFORMS = new Set(['tw', 'kk', 'tc', 'tt']);
 const PERSON_IDENTITY_FIELDS = Object.freeze(['ytChannelId', 'channelId', 'login', 'handle', 'ytKind', 'ytPlatform']);
 
@@ -353,7 +353,8 @@ export function influenceKeysForPerson(entry) {
   const absorb = (/** @type {unknown} */ raw) => {
     const s = String(raw ?? '').trim();
     if (!s) return;
-    if (/^ab:/i.test(s)) {
+    // ABEMA は人のページが無い。Instagram はコメントの応答に人数が無く、プロフィールは取りに行かない
+    if (/^(?:ab|ig):/i.test(s)) {
       sawForeignPrefix = true;
       return;
     }

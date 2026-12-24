@@ -12,7 +12,7 @@ import { isYtWatchLikeUrl, parseYtVideoIdFromUrl } from './youtube/ytPageMeta.js
 import { platformChannelOfUrl, platformOfStreamKey } from './platform/streamPlatform.js';
 import { vodWatchPageFromUrl } from './videoWatch/vodWatchUrl.js';
 
-const PLATFORM_PERSON_ID_RE = /^(tw|kk|sr|mx|tt|ww|tc|ab):[^\s]{1,80}$/i;
+const PLATFORM_PERSON_ID_RE = /^(tw|kk|sr|mx|tt|ww|tc|ab|ig):[^\s]{1,80}$/i;
 const YT_CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
 
 /**

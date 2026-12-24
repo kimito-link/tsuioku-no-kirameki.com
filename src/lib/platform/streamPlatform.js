@@ -14,6 +14,7 @@ import { isTtStreamKey, ttUniqueIdOfStreamKey, parseTtUniqueIdFromUrl, isTtUniqu
 import { isWwStreamKey, wwLiveIdOfStreamKey, parseWwLiveIdFromUrl, isWwLiveId, isWwUserPath, wwPageUrl, buildWwStreamKey } from '../whowatch/wwParse.js';
 import { isTcStreamKey, tcUserOfStreamKey, parseTcUserFromUrl, isTcUser, tcUserUrl, buildTcStreamKey } from '../twitcasting/tcParse.js';
 import { isAbStreamKey, abLoginOfStreamKey, parseAbLoginFromUrl, isAbLogin, abPageUrl, buildAbStreamKey, abChannelLogoUrl } from '../abema/abParse.js';
+import { igProfileUrl, isIgUsername } from '../instagram/igParse.js';
 import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
 
 export const KK_STREAM_KEY_PREFIX = 'kk.';
@@ -47,7 +48,7 @@ function kickSlugOfStreamKey(key) {
 
 /**
  * @typedef {{
- *   id: 'twitch' | 'kick' | 'whowatch' | 'showroom' | 'mixch' | 'tiktok' | 'abema' | 'twitcasting', name: string, keyHead: string, personHead: string, paid: string, paidCurrency: string,
+ *   id: 'twitch' | 'kick' | 'whowatch' | 'showroom' | 'mixch' | 'tiktok' | 'abema' | 'twitcasting' | 'instagram', name: string, keyHead: string, personHead: string, paid: string, paidCurrency: string,
  *   tabUrl: string, sendType: string, lateIconsKey: string, emotesKey: string, rankSentence: string, officialBoard?: string,
  *   isStreamKey: (k: unknown) => boolean, loginOfStreamKey: (k: unknown) => string, channelFromUrl: (u: unknown) => string,
  *   isLogin: (l: unknown) => boolean, channelUrl: (login: string) => string, thumbUrl: (login: string) => string,
@@ -66,7 +67,7 @@ function kickSlugOfStreamKey(key) {
  */
 const withGiftUnit = (p) => Object.freeze({ ...p, giftUnit: nativeCurrencyUnitWord(p.paidCurrency) });
 
-/** @type {Record<'twitch' | 'kick' | 'whowatch' | 'showroom' | 'mixch' | 'tiktok' | 'abema' | 'twitcasting', StreamPlatform>} */
+/** @type {Record<'twitch' | 'kick' | 'whowatch' | 'showroom' | 'mixch' | 'tiktok' | 'abema' | 'twitcasting' | 'instagram', StreamPlatform>} */
 export const STREAM_PLATFORMS = Object.freeze({
   twitch: withGiftUnit({
     id: /** @type {'twitch'} */ ('twitch'),
@@ -269,9 +270,34 @@ export const STREAM_PLATFORMS = Object.freeze({
     casterIconUrl: (/** @type {string} */ l) => abChannelLogoUrl(l),
     buildStreamKey: (/** @type {string} */ a, /** @type {any} */ opts) => buildAbStreamKey(a, opts),
   }),
+  // Instagram。いまは投稿・リールのコメントだけ(vodWatchUrl.js)。ライブは読まないので、配信のキーもチャンネルの URL も無い
+  instagram: withGiftUnit({
+    id: /** @type {'instagram'} */ ('instagram'),
+    name: 'Instagram',
+    keyHead: 'ig.',
+    personHead: 'ig:',
+    // ギフトは無いが、空にすると言葉の置き換え(ytWording.js)がどの文字にも当たって終わらなくなる
+    paid: 'ギフト',
+    paidCurrency: '',
+    tabUrl: 'https://www.instagram.com/*',
+    sendType: '',
+    lateIconsKey: '',
+    emotesKey: '',
+    rankSentence: 'このPCに記録したコメントから数えます。',
+    noSubs: true,
+    isStreamKey: () => false,
+    loginOfStreamKey: () => '',
+    channelFromUrl: () => '',
+    isLogin: isIgUsername,
+    channelUrl: igProfileUrl,
+    // 人の鍵は ig:<ユーザー名>
+    personUrl: (/** @type {string} */ login, /** @type {string} */ id) => igProfileUrl(login || id),
+    thumbUrl: () => '',
+    buildStreamKey: () => '',
+  }),
 });
 
-const LIST = [STREAM_PLATFORMS.twitch, STREAM_PLATFORMS.kick, STREAM_PLATFORMS.whowatch, STREAM_PLATFORMS.showroom, STREAM_PLATFORMS.mixch, STREAM_PLATFORMS.tiktok, STREAM_PLATFORMS.abema, STREAM_PLATFORMS.twitcasting];
+const LIST = [STREAM_PLATFORMS.twitch, STREAM_PLATFORMS.kick, STREAM_PLATFORMS.whowatch, STREAM_PLATFORMS.showroom, STREAM_PLATFORMS.mixch, STREAM_PLATFORMS.tiktok, STREAM_PLATFORMS.abema, STREAM_PLATFORMS.twitcasting, STREAM_PLATFORMS.instagram];
 
 /** 配信キー → サービス(YouTube なら null) @param {unknown} key */
 export function platformOfStreamKey(key) {
@@ -337,6 +363,7 @@ export function platformOfHostname(hostname) {
   if (/^(?:www\.)?tiktok\.com$/.test(h)) return STREAM_PLATFORMS.tiktok;
   if (/^(?:www\.)?abema\.tv$/.test(h)) return STREAM_PLATFORMS.abema;
   if (/^(?:www\.)?twitcasting\.tv$/.test(h)) return STREAM_PLATFORMS.twitcasting;
+  if (/^(?:www\.)?instagram\.com$/.test(h)) return STREAM_PLATFORMS.instagram;
   return null;
 }
 

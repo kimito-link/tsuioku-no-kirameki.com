@@ -51,7 +51,7 @@ const SUPPORT_ROW_LABEL = /** @type {Readonly<Record<string, Readonly<Record<str
 
 /** channelId の頭の印 → サービス(exportStoredComments.js と同じ印) */
 const CHANNEL_PREFIX_PLATFORM = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
-  mx: 'mixch', tc: 'twitcasting', tw: 'twitch', kk: 'kick', sr: 'showroom', tt: 'tiktok', ww: 'whowatch', ab: 'abema',
+  mx: 'mixch', tc: 'twitcasting', tw: 'twitch', kk: 'kick', sr: 'showroom', tt: 'tiktok', ww: 'whowatch', ab: 'abema', ig: 'instagram',
 }));
 
 /**

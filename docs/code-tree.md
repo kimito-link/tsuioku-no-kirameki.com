@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 21 / 1814 件
+## ⚠️ 役割コメントが無いソース 21 / 1815 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (120)
+- 📁 **.cross-review/** (124)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -125,6 +125,7 @@
   - `20261224-41473b95.json`
   - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
+  - `20261224-568291b7.json`
   - `20261224-56c8db52.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
@@ -151,6 +152,7 @@
   - `20261224-94b7387b.json`
   - `20261224-980a7480.json`
   - `20261224-9cb3a6a1.json`
+  - `20261224-9e6c7fe8.json`
   - `20261224-9facadea.json`
   - `20261224-a752991f.json`
   - `20261224-aa492f73.json`
@@ -164,6 +166,7 @@
   - `20261224-be274b17.json`
   - `20261224-c2dbe5a5.json`
   - `20261224-c95ca72d.json`
+  - `20261224-cdfb6bdd.json`
   - `20261224-ce631d04.json`
   - `20261224-db7a7193.json`
   - `20261224-dcd924b1.json`
@@ -183,6 +186,7 @@
   - `20261224-influence-face-audit.json`
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
+  - `20261225-0ae3de49.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1400,8 +1404,8 @@
   - `meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
   - `migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
   - `monkey-all-pages.mjs` — 拡張の全画面 × 全サービスを、意地悪な記録(長い名前・絵文字・HTML・空・巨大な本文)を入れてでたらめに操作し、壊れないかを見る計器(2026-12-23)。
-  - `negative-check.mjs` — 「ネガティブなコメントも表示する」を外したとき、本物のページの会場と横の欄に
-  - `negative-hide-eval.mjs` — 「ネガティブなコメントも表示する」を外したときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
+  - `negative-check.mjs` — 「見守り機能」を ON にしたとき、本物のページの会場と横の欄に
+  - `negative-hide-eval.mjs` — 「見守り機能」を ON にしたときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
   - `open-speed-check.mjs` — 全サービスの本物のページで「開いてすぐ使えるか」を秒数と件数で測る計器(見るだけ)。
   - `open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
   - `open-speed-verdict.test.js`
@@ -1479,7 +1483,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3823)
+- 📁 **src/** (3827)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1516,7 +1520,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (297)
+  - 📁 **extension/** (300)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1549,7 +1553,7 @@
       - `wireMicQuickButton.js` — POP の右下、鉛筆の隣に置く「話して入力」(りんくの顔とマイク)。
       - `wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
       - `wireModerationActions.test.js`
-      - `wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「ネガティブなコメントも表示する」は「はじめに」ページにも置く。
+      - `wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「見守り機能」は詳細設定の上のほうと「はじめに」ページに置く。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
       - `wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
       - `wirePopHelpers.test.js`
@@ -1672,6 +1676,7 @@
     - `phonePost.wiring.test.js`
     - `phonePostRelay.js` — 【層】L2 拡張の配線(chrome.* と fetch。判定は src/lib/phonePost.js)
     - `phonePostRelay.test.js`
+    - `phonePostRelayNoDouble.test.js`
     - `phonePostRetry.test.js`
     - `phoneSound.wiring.test.js`
     - `phoneStartInput.test.js`
@@ -1809,6 +1814,8 @@
     - `voicevoxGuideMount.test.js`
     - `vposBase.wiring.test.js`
     - `vposElapsed.wiring.test.js`
+    - `watchOverUi.js` — 「見守り機能」(ON = ネガティブなコメントを出さない)の、使い始めに一度だけ聞く札と、会場のメニューの切り替え。
+    - `watchOverUi.test.js`
     - `watchPageUrl.js` — 視聴ページの入口・会場が共通で使う「いま見ている配信・動画の住所」(L1)。
     - `welcome-entry.js` — はじめにページ(extension/welcome.html)。記録の説明と同意のボタンを出す。
     - `whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
@@ -1999,7 +2006,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3318)
+  - 📁 **lib/** (3319)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4010,7 +4017,7 @@
     - `ndgrUnknownSamplesBudget.test.js`
     - `ndgrViewBasePick.js` — ndgrViewBasePick — 過去ログ一括取得(backfill)が使う NDGR view base の選び方(純関数・v0.1.1560)。
     - `ndgrViewBasePick.test.js`
-    - `negativeVisibility.js` — 「ネガティブなコメントも表示する」を外したとき、どのコメントを出さないか。正本はここ1か所(2026-12-24 りんく)。
+    - `negativeVisibility.js` — 「見守り機能」を ON にしたとき、どのコメントを出さないか。正本はここ1か所(2026-12-24 りんく)。
     - `negativeVisibility.test.js`
     - `networkErrorProbe.js` — v0.1.201: 拡張の network 層異常を診断 JSON 用に集約する純関数。
     - `networkErrorProbe.test.js`
@@ -5201,6 +5208,7 @@
     - `voiceFailureTaxonomy.extra.test.js`
     - `voiceFailureTaxonomy.js` — 【層】L0 判定層（純粋関数・I/O禁止）
     - `voiceFirstSpeakerAfterReload.test.js`
+    - `voiceFirstSpeakerAfterTimeout.test.js`
     - `voiceForeignAmount.js` — 読み上げる本文の中の円以外の金額(「$5.00」「€2,00」「₩10,000」「CA$5.00」)を、
     - `voiceForeignAmount.test.js`
     - `voiceInputDevices.js` — マイク確認でサンプルする時間（ms）

@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "5d1073f0167b5269380ff0ab7be63343bca1b5bd",
+  "base": "0acba42eabc8cab22786afc09c3100ed9cd6180c",
+  "at": "2026-12-24T16:24:52+00:00",
+  "fixedBy": "claude",
+  "what": "スマホのコメントを PC の放送タブへ投稿する中継係で、コメント欄の問い合わせ(NLS_PING_COMMENT_FRAME)を3秒で見切り、返事をしないタブには送らず次のタブへ進む",
+  "why": "固まったタブ(凍結・重い)が返事をしないと中継係がそこで待ち続け、そのコメントもあとのコメントも全部流れなかった",
+  "focus": "問い合わせの時間切れで最上位フレームへの送信もしないことが二重投稿防止(#2010/#2012)と矛盾しないか・健康なタブで止めすぎないか",
+  "files": [
+    ".pending-changelog/phone-post-frozen-tab-no-stall.md",
+    "src/extension/phonePostRelay.js",
+    "src/extension/phonePostRelayNoDouble.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

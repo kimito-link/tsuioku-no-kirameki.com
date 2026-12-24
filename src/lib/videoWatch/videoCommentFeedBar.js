@@ -37,6 +37,9 @@ function esc(s) {
 export const VIDEO_NO_COMMENTS_TEXT = 'コメントはまだありません';
 /** 読み損ねたあと、間をあけて自分で読み直すまで(止まったのではない) */
 export const VIDEO_FEED_RETRYING_TEXT = '少し待って続きを読みます';
+/** 続きを頼んだが、ログインしていないのでサービスが出さなかった(commentFeed.error の値と、画面の一言) */
+export const VIDEO_FEED_SIGNED_OUT = 'signed-out';
+export const VIDEO_FEED_SIGNED_OUT_TEXT = 'ログインすると続きも読めます';
 
 /**
  * 公式の件数が0件で、読む続きも無い。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
@@ -108,6 +111,9 @@ export function videoCommentFeedLine(state, opts = {}) {
   }
   if (s && s.error && s.retrying === true) {
     return { ...base, text, status: `読み込み中… ${VIDEO_FEED_RETRYING_TEXT}`, action: '', actionLabel: '', busy: true };
+  }
+  if (s && s.error === VIDEO_FEED_SIGNED_OUT) {
+    return { ...base, text, status: VIDEO_FEED_SIGNED_OUT_TEXT, action: '', actionLabel: '', busy: false };
   }
   if (s && s.error) {
     return { ...base, text, status: '続きを読めませんでした', action: 'all', actionLabel: 'もう一度読む', busy: false };

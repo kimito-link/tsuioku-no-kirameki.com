@@ -88,12 +88,13 @@ export function normalizeVideoFacts(src) {
  *   お茶爆はアイテムの内訳なので、アイテムもあるときは「うちお茶爆」、アイテムが無いときだけ「お茶爆」。
  *   読めていない項目(null / undefined)は出さない(0 件と混ぜない)。0 は読めた数として出す。
  * @param {{ likes?: number | null, hype?: number | null, bookmarks?: number | null, gifts?: number | null, ads?: number | null, shares?: number | null, supporters?: number | null, items?: number | null, teaBombs?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
+ * @param {string} [likesLabel] ページに書いてある呼び方
  * @returns {string} HTML(エスケープ済み)
  */
-export function videoFactsLineHtml(facts) {
+export function videoFactsLineHtml(facts, likesLabel = '高評価') {
   const f = facts || {};
   const parts = [];
-  if (f.likes != null) parts.push(`高評価 ${Number(f.likes).toLocaleString('ja-JP')}`);
+  if (f.likes != null) parts.push(`${likesLabel} ${Number(f.likes).toLocaleString('ja-JP')}`);
   if (f.hype != null) parts.push(`ハイプポイント ${Number(f.hype).toLocaleString('ja-JP')}`);
   if (f.bookmarks != null) parts.push(`マイリスト ${Number(f.bookmarks).toLocaleString('ja-JP')}`);
   if (f.gifts != null) parts.push(`ギフト ${Number(f.gifts).toLocaleString('ja-JP')}`);

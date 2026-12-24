@@ -18,7 +18,7 @@ function addBounded(set, key) {
  * @returns {{
  *   onUserStop: (videoId: string) => void,
  *   onUserResume: (videoId: string) => void,
- *   shouldAutoStep: (input: { videoId?: string, readerState?: { loading?: boolean, done?: boolean, full?: boolean, error?: string, hasMore?: boolean } | null }) => boolean,
+ *   shouldAutoStep: (input: { videoId?: string, readerState?: { loading?: boolean, done?: boolean, full?: boolean, error?: string, hasMore?: boolean, auto?: boolean } | null }) => boolean,
  * }}
  */
 export function createVodAutoFeedGuard() {
@@ -40,7 +40,7 @@ export function createVodAutoFeedGuard() {
       const st = input?.readerState && typeof input.readerState === 'object' ? input.readerState : null;
       if (!st) return false;
       if (st.loading === true || st.done === true || st.full === true) return false;
-      if (st.error) return false;
+      if (st.auto === false || st.error) return false;
       if (st.hasMore === false) return false;
       return true;
     },

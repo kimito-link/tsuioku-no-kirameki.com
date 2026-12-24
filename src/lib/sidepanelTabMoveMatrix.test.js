@@ -62,6 +62,11 @@ const PAGES = {
     video: ['https://abema.tv/video/episode/19-174_s1_p1', ''],
     top: ['https://abema.tv/', ''],
   },
+  instagram: {
+    post: ['https://www.instagram.com/p/DSampleAb1_/', ''],
+    reel: ['https://www.instagram.com/reels/DSampleAb2_/', ''],
+    top: ['https://www.instagram.com/', ''],
+  },
 };
 
 const ALL = Object.entries(PAGES).flatMap(([service, pages]) => Object.entries(pages).map(([kind, [url, key]]) => ({ service, kind, url, key })));

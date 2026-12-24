@@ -9,7 +9,7 @@ import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudo
 import { vodIdentityFromPageKey } from './videoWatch/vodWatchUrl.js';
 import { videoSeatEligibleAuthorCount } from './videoVenueGrid.js';
 import { officialMetricsFromFacts, officialMetricValue } from './videoWatch/videoOfficialMetrics.js';
-import { OFFICIAL_METRIC_LABELS } from './videoWatch/videoOfficialMetrics.js';
+import { likesLabelFor, OFFICIAL_METRIC_LABELS } from './videoWatch/videoOfficialMetrics.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -263,7 +263,7 @@ export function buildPageCaptureGauge(input) {
   const reply = { page: numOrNull(replyIn.page), captured: numOrNull(replyIn.captured), shown: numOrNull(replyIn.shown), ...replyDrop };
   const likes = { page: numOrNull(likesIn.page), captured: numOrNull(likesIn.captured), shown: numOrNull(likesIn.shown), ...likesDrop };
   const gifts = { page: numOrNull(giftsIn.page), captured: numOrNull(giftsIn.captured), shown: numOrNull(giftsIn.shown), ...giftsDrop };
-  const officialLikes = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.likes, src.officialLikes, 'このサービスに動画の高評価は無い') : undefined;
+  const officialLikes = contentKind === 'video' ? officialStage(likesLabelFor(platform), src.officialLikes, 'このサービスに動画の高評価は無い') : undefined;
   const officialHype = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.hype, src.officialHype, 'このサービスにハイプポイントは無い') : undefined;
   const officialBookmarks = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.bookmarks, src.officialBookmarks, 'このサービスに動画のマイリストは無い') : undefined;
   const officialGifts = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.gifts, src.officialGifts, 'このサービスに動画の公式ギフト数は無い') : undefined;
@@ -350,7 +350,7 @@ export function pageCaptureGaugeInnerHtml(gauge) {
     `<table><thead><tr><th>項目</th><th class="num">画面</th><th class="arrow"></th><th class="num">取れた</th><th class="arrow"></th><th class="num">出ている</th><th>途中で落ちたところ</th></tr></thead><tbody>` +
     row('顔', gauge.faces) + orderRow + row('本文', gauge.text) + row('返信先', gauge.reply) +
     row('👍', gauge.likes) + row('ギフト', gauge.gifts) + sentRow + headRow +
-    (gauge.officialLikes ? row(OFFICIAL_METRIC_LABELS.likes, gauge.officialLikes) : '') +
+    (gauge.officialLikes ? row(likesLabelFor(gauge.platform), gauge.officialLikes) : '') +
     (gauge.officialHype ? row(OFFICIAL_METRIC_LABELS.hype, gauge.officialHype) : '') +
     (gauge.officialBookmarks ? row(OFFICIAL_METRIC_LABELS.bookmarks, gauge.officialBookmarks) : '') +
     (gauge.officialGifts ? row(OFFICIAL_METRIC_LABELS.gifts, gauge.officialGifts) : '') +
@@ -364,7 +364,7 @@ function kindLabel(platform, kind) {
   const p = ({
     youtube: 'YouTube', niconico: 'ニコニコ', twitch: 'Twitch', kick: 'Kick',
     twitcasting: 'ツイキャス', showroom: 'SHOWROOM', mixch: 'ミクチャ',
-    tiktok: 'TikTok', abema: 'ABEMA', whowatch: 'ふわっち',
+    tiktok: 'TikTok', abema: 'ABEMA', whowatch: 'ふわっち', instagram: 'Instagram',
   })[platform] || platform;
   const k = kind === 'video' ? '通常動画' : kind === 'live_replay' ? 'アーカイブ' : kind === 'live' ? 'ライブ' : kind;
   return [p, k].filter(Boolean).join('・');

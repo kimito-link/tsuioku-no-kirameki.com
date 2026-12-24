@@ -194,6 +194,9 @@ export function ytBuildTargets({ merged, define }) {
       banner: { js: '// ab-main.js — ABEMA の放送ページ自身の世界で、ページが受け取ったコメントの JSON を写して入口へ渡すバンドル\n/* eslint-disable */' } });
     list.push({ entryPoints: [src('ab-content-entry.js')], outfile: out('ab-content.js'), target: 'chrome114', define: def, ...page,
       banner: { js: '// ab-content.js — ABEMA の放送ページでコメント(ページ自身の応答の写し)を読み、記録へ渡すバンドル\n/* eslint-disable */' } });
+    // Instagram のページ自身の世界の写し役。受け取る側は録画・動画の入口(vod-video-watch.js)
+    list.push({ entryPoints: [src('ig-main-entry.js')], outfile: out('ig-main.js'), target: 'chrome114', define: def,
+      banner: { js: '// ig-main.js — Instagram のページ自身の世界で、ページが受け取ったコメントと投稿の JSON を写して入口へ渡すバンドル\n/* eslint-disable */' } });
     list.push({ entryPoints: [src('content-chat-main-entry.js')], outfile: out('content-chat-main.js'), target: 'chrome114', define: def });
   }
   // offscreen は1つしか持てないので、本体向けには作らない(本体の offscreen を使う・YouTube の読み上げはコメビュ)
