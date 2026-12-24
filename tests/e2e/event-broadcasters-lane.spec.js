@@ -89,7 +89,7 @@ test('参加配信者レーン: スコアランキングカード表示・記名
 
   // スコアが表示されている
   const text = await body.innerText();
-  expect(text).toContain('123456');
+  expect(text).toContain('123,456');
 
   // レーンを画面内に送ってから撮る
   await lane.scrollIntoViewIfNeeded().catch(() => {});
