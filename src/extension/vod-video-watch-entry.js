@@ -30,11 +30,13 @@ import { createWwArchiveCommentSeed } from '../lib/whowatch/wwArchiveSeed.js';
 import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting/tcVodCommentWalk.js';
+import { isTtFeedUrl } from '../lib/tiktok/ttFeedVideo.js';
 import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
 import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
+import { watchPageUrl, WATCH_VIDEO_CHANGED_EVENT } from './watchPageUrl.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -93,7 +95,7 @@ const twVodIconLookup = createTwVodIconLookup({
   },
   onApplied: (merged) => {
     liveIcons = merged;
-    if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
+    if (isVodVideoWatchUrl(watchPageUrl())) refresh();
   },
 });
 
@@ -103,7 +105,7 @@ const twVodIconLookup = createTwVodIconLookup({
  */
 const twVodSeed = createTwVodCommentSeed({
   gql: (body) => postTwGql(body),
-  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+  onLoaded: () => { if (isVodVideoWatchUrl(watchPageUrl())) refresh(); },
   onState: () => publishTwFeedState(),
 });
 
@@ -111,7 +113,7 @@ const twVodSeed = createTwVodCommentSeed({
 function publishTwFeedState() {
   // 2026-12-05: 読み込み(ensure)が終わる前にページ(試験の環境)が片づくと location が無い=何もしない(未処理の失敗を出さない)。
   if (typeof location === 'undefined' || typeof document === 'undefined') return;
-  const page = vodWatchPageFromUrl(String(location.href || ''));
+  const page = vodWatchPageFromUrl(watchPageUrl());
   const reader = page ? vodFeedReaders[page.platform] : null;
   if (!page || !reader) return;
   publishVodFeedState(document, page.videoId, reader.feedState(page));
@@ -121,7 +123,7 @@ function publishTwFeedState() {
 const vodAutoFeed = createVodAutoFeedGuard();
 let twMoreAll = false;
 async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
-  const page = vodWatchPageFromUrl(String(location.href || ''));
+  const page = vodWatchPageFromUrl(watchPageUrl());
   const reader = page ? vodFeedReaders[page.platform] : null;
   if (!page || !reader) return;
   if (mode === 'stop') { twMoreAll = false; vodAutoFeed.onUserStop(page.videoId); return; }
@@ -143,7 +145,7 @@ onVodFeedRequest(document, (mode) => { void twVodReadMore(mode); });
  *   ページから直接読む(ライブの入口と同じ・資格情報なし)。タイマー・Observer は使わない。
  */
 const wwArchiveSeed = createWwArchiveCommentSeed({
-  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+  onLoaded: () => { if (isVodVideoWatchUrl(watchPageUrl())) refresh(); },
 });
 
 /** URL の ?t=1h2m3s(再生位置) を秒に。無ければ 0 @param {string} href */
@@ -178,7 +180,7 @@ const kkVodSeed = createKkVodCommentSeed({
     if (!v) return null;
     return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean) };
   },
-  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+  onLoaded: () => { if (isVodVideoWatchUrl(watchPageUrl())) refresh(); },
   onState: () => publishTwFeedState(),
 });
 
@@ -194,7 +196,7 @@ const vodFeedReaders = {
 };
 
 function refresh() {
-  const href = String(location.href || '');
+  const href = watchPageUrl();
   const page = vodWatchPageFromUrl(href);
   if (!page) {
     hideVenueModeForVideoPage(false);
@@ -278,7 +280,7 @@ function refresh() {
  *   (会場を隠すのは録画の URL のときだけ・ライブへ戻れば自分が隠した会場だけ戻す)。
  */
 {
-  if (isVodVideoWatchUrl(String(location.href || ''))) hideVenueModeForVideoPage(!venueVideoPageFromUrl(String(location.href || '')));
+  if (isVodVideoWatchUrl(watchPageUrl())) hideVenueModeForVideoPage(!venueVideoPageFromUrl(watchPageUrl()));
   refresh();
   if (LIVE_ICONS_KEY) {
     try {
@@ -289,18 +291,21 @@ function refresh() {
         const v = bag?.[LIVE_ICONS_KEY];
         liveIcons = v && typeof v === 'object' ? /** @type {Record<string, unknown>} */ (v) : {};
         twVodIconLookup.setIcons(liveIcons);
-        if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
+        if (isVodVideoWatchUrl(watchPageUrl())) refresh();
       }, () => { /* 読めなければ今までどおり */ });
     } catch { /* 同上 */ }
   }
   try {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') refresh();
+      if (document.visibilityState !== 'visible') return;
+      if (isTtFeedUrl(location.href)) lastSig = ''; // 横の欄は最後に書いたタブの動画を見せるので、前面に戻ったら書き直す
+      refresh();
     });
   } catch { /* 初回だけで足りる */ }
   try {
     document.addEventListener('click', () => refresh(), { passive: true });
   } catch { /* 同上 */ }
+  document.addEventListener(WATCH_VIDEO_CHANGED_EVENT, () => refresh());
   try {
     window.addEventListener('pageshow', () => refresh());
   } catch { /* 同上 */ }
@@ -311,8 +316,8 @@ function refresh() {
       if (!msg || msg.type !== VIDEO_WATCH_REREAD_MESSAGE) return;
       if (msg.more === true) {
         void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)。v0.1.2375: Kick・ツイキャスも同じ振り分けで
-      } else if (msg.autoMore === true && !twMoreAll) {
-        const page = vodWatchPageFromUrl(String(location.href || ''));
+      } else if (msg.autoMore === true && !twMoreAll && !isTtFeedUrl(location.href)) {
+        const page = vodWatchPageFromUrl(watchPageUrl());
         const reader = page ? vodFeedReaders[page.platform] : null;
         if (page && reader && vodAutoFeed.shouldAutoStep({ videoId: page.videoId, readerState: reader.feedState(page) })) {
           void reader.more(page).then(() => { publishTwFeedState(); refresh(); }); // 状態(読み込み済みなど)もカードに書き直す
@@ -329,10 +334,10 @@ function refresh() {
         const v = changes[LIVE_ICONS_KEY].newValue;
         liveIcons = v && typeof v === 'object' ? /** @type {Record<string, unknown>} */ (v) : null;
         twVodIconLookup.setIcons(liveIcons);
-        if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
+        if (isVodVideoWatchUrl(watchPageUrl())) refresh();
       }
       if (area !== 'local' || !changes?.[KEY_VOD_VIDEO_WATCH_CARD]) return;
-      const href = String(location.href || '');
+      const href = watchPageUrl();
       // 別のタブの録画カードが書かれても、このページがライブなら会場は隠さない。
       // v0.1.2263 以降、Twitch・Kick・ツイキャス・TikTok の録画は会場を出すので、書いたカードで隠さない。
       // ABEMA の見逃しだけ、今までどおり隠す。

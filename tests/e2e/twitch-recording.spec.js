@@ -22,6 +22,7 @@ import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows } from './readRecordRows.js';
 import { expectInfluenceFacesShown } from './influenceFaces.js';
 import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
+import { noteFaceName } from '../../src/lib/letterFace.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -570,7 +571,7 @@ const faceFan = (/** @type {number} */ i) =>
 
 test.describe('同じ人の顔と名前の控え', () => {
   test.use({ ircLines: [0, 1, 2].map(faceFan) });
-  test('読めない顔は横の欄・コメビュ・会場で同じゆっくり顔になり、配信中に来た人の名前も控えに入る', async ({ context, irc }) => {
+  test('読めない顔は横の欄・コメビュ・会場で同じ頭文字の丸になり、配信中に来た人の名前も控えに入る', async ({ context, irc }) => {
     await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
     await context.route('https://gql.twitch.tv/**', (route) => {
       const body = String(route.request().postData() || '');
@@ -601,7 +602,9 @@ test.describe('同じ人の顔と名前の控え', () => {
 
     const fanId = await sw.evaluate(async (k) => Object.entries((await chrome.storage.local.get(k))[k]).find(([, p]) => p.nickname === '顔ファン0')?.[0], 'ytm:nls_user_comment_profile_v1');
     expect(fanId).toBeTruthy();
+    noteFaceName(fanId, '顔ファン0');
     const want = anonymousIdenticonDataUrl(fanId, 64);
+    expect(decodeURIComponent(want)).toContain('>顔</text>');
     const comeview = await context.newPage();
     await comeview.goto(`${base}/yt-comeview.html`);
     const row = comeview.locator('.nl-tl-row', { hasText: 'コメント0です' });

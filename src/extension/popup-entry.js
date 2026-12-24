@@ -724,6 +724,7 @@ import { mergeSupporterLinkCandidates } from '../lib/laneLinkTier.js';
 import { formatLaneCountOrderLine, makeLaneCountOrderState, orderLaneCandidatesByCount } from '../lib/laneCountOrder.js';
 // 人物タイルの ID 行・名前行の正本(person-tile-unify 第3コミット)。popup と会場で共有。
 import { storyUserLaneMetaLines } from '../lib/storyUserLaneMeta.js';
+import { noteFaceNamesFromProfiles } from '../lib/letterFace.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, identiconFallbackForAvatarUrl, isSiteDefaultSilhouetteUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
 import { watchMarkedFaces } from '../lib/faceOnError.js';
@@ -3206,7 +3207,8 @@ function renderCommentTickerImpl(comments) {
   const { textShown, tip } = buildTickerTextAndTip(latest, label, truncateText, 72);
   const userPageHref = buildCommentTickerNameHref(latest.userId);
   // v0.1.1226 diff-skip: 同じ選定結果ならDOMを書き換えない(「消す側」も同じ機構を通す)。
-  const _tickerKey = tickerHighlightKey(_picked);
+  const tickerInfluence = influenceMarkOfEntry(latest);
+  const _tickerKey = `${tickerHighlightKey(_picked)}|${tickerInfluence ? tickerInfluence.label : ''}`;
   if (segA.dataset.nlTickerKey === _tickerKey) return;
   segA.dataset.nlTickerKey = _tickerKey;
   _tickerLastUser.noteShown(latest.userId);
@@ -3216,7 +3218,9 @@ function renderCommentTickerImpl(comments) {
     avatarSrc,
     textShown,
     userPageHref,
-    userId: String(latest.userId || '')
+    userId: String(latest.userId || ''),
+    person: latest,
+    influence: tickerInfluence
   });
   decorateTickerLine(segA, { tip, avatarSrc, isHttpUrl: isHttpOrHttpsUrl });
 }
@@ -7196,9 +7200,11 @@ async function applyCommentTimelineMirrorForPassive() {
     if (segB && segB.firstChild) segB.innerHTML = '';
     setClassFlag(viewport, 'is-empty', false);
     // 数値 ID のユーザーは niconico ユーザーページへリンク(匿名/ハッシュ風は '' で span のまま)。
-    segA.innerHTML = buildCommentTickerLatestHtml(
-      tickerArgsFromMirrorRow(latest, buildCommentTickerNameHref(latest.userId))
-    );
+    segA.innerHTML = buildCommentTickerLatestHtml({
+      ...tickerArgsFromMirrorRow(latest, buildCommentTickerNameHref(latest.userId)),
+      person: latest,
+      influence: influenceMarkOfEntry(latest)
+    });
     decorateTickerLine(segA, {
       avatarSrc: String(latest.avatarUrl || ''),
       isHttpUrl: isHttpOrHttpsUrl
@@ -13685,7 +13691,8 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       isUnknown,
       maxTotal,
       maxRecent,
-      compactRooms
+      compactRooms,
+      influence: isUnknown ? null : influenceMarkOfEntry({ userId: r.userKey })
     });
     return { html, thumbSrc, uidForThumb };
   });
@@ -15794,6 +15801,7 @@ async function refresh() {
   popupUserCommentProfileMap = normalizeUserCommentProfileMap(
     data[KEY_USER_COMMENT_PROFILE_CACHE]
   );
+  noteFaceNamesFromProfiles(popupUserCommentProfileMap);
   const applyStoredCommentEntries = async (nextArr, allowWrite) => {
     let applied = nextArr;
     const normalizedStored = _appliedEntriesMemo.normalize(/** @type {PopupCommentEntry[]} */ (applied));

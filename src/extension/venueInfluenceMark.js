@@ -8,7 +8,7 @@ import {
   influenceAnnounceText,
   noteInfluenceHighlight,
 } from '../lib/influentialViewer.js';
-import { syncPersonTileInfluence } from '../lib/personTileDom.js';
+import { influenceFaceAttr, noteInfluenceFace, syncPersonTileInfluence } from '../lib/personTileDom.js';
 import { influenceMarks } from './influenceMarks.js';
 import { createInfluenceBadge, influenceBadgeHtml, syncInfluenceBadge, syncNameInfluenceBadge } from '../lib/influenceBadge.js';
 import { installInfluenceFaceAudit } from './influenceFaceAuditHook.js';
@@ -153,7 +153,7 @@ export function createVenueInfluenceMark(hooks) {
     handle: speech?.handle,
   });
 
-  return {
+  const api = {
     /**
      * @param {Record<string, { newValue?: unknown }> | null | undefined} changes
      * @returns {boolean} 人数の控えか配信者の人数が変わった
@@ -184,6 +184,13 @@ export function createVenueInfluenceMark(hooks) {
       const id = String(uid || '');
       return id ? markFor(entryForSpeech(id) || { userId: id, channelId: id }) : null;
     },
+    /** @param {unknown} uid その uid の札を引くときの人(席の本人の行・無ければ uid だけ) */
+    personForUid(uid) {
+      const id = String(uid || '');
+      if (!id) return null;
+      if (id === speechUid && speechEntry) return speechEntry;
+      return entryForSpeech(id) || { userId: id, channelId: id };
+    },
     /** @param {unknown} uid */
     missingForUid(uid) {
       const id = String(uid || '');
@@ -200,8 +207,7 @@ export function createVenueInfluenceMark(hooks) {
      */
     speechCountHtml(uid) {
       const id = String(uid || '');
-      const entry = id && id === speechUid && speechEntry ? speechEntry : { userId: id, channelId: id };
-      return influenceBadgeHtml(markFor(entry), 'name');
+      return influenceBadgeHtml(id ? markFor(api.personForUid(id)) : null, 'name');
     },
     beginTiles() {
       tileRefs = [];
@@ -277,6 +283,7 @@ export function createVenueInfluenceMark(hooks) {
       }
     },
   };
+  return api;
 }
 
 const INFLUENCE_STYLE_ID = 'nlsb-influence-style';
@@ -304,7 +311,15 @@ export function noteVenueSpeechUid(uid) {
   venueMark().noteSpeechUid(uid);
 }
 
-/** @param {unknown} uid */
+/** 発言一覧の見出しの箱に付ける印(札と同じ人で、計器が数える) @param {unknown} uid */
+export function venueSpeechFaceAttr(uid) {
+  return influenceFaceAttr(venueMark().personForUid(uid));
+}
+
+/**
+ * @param {unknown} uid
+ * @returns {string}
+ */
 export function venueSpeechCountHtml(uid) {
   return venueMark().speechCountHtml(uid);
 }
@@ -316,6 +331,19 @@ export function venueSpeechCountHtml(uid) {
  */
 export function venueInfluenceMissingFor(uid) {
   return venueMark().missingForUid(uid);
+}
+
+/**
+ * 札を引くときの人(venueInfluenceMarkFor と同じ選び方)。計器が顔に覚えさせる。
+ * @param {unknown} entry
+ * @returns {unknown}
+ */
+export function venueInfluencePersonFor(entry) {
+  if (typeof entry === 'string') return venueMark().personForUid(entry);
+  if (!entry || typeof entry !== 'object') return null;
+  if (venueMark().markFor(entry)) return entry;
+  const uid = String(/** @type {{ userId?: unknown }} */ (entry).userId || '');
+  return uid ? venueMark().personForUid(uid) : entry;
 }
 
 /**
@@ -337,6 +365,7 @@ export function venueInfluenceMarkFor(entry) {
  * @param {unknown} entry
  */
 export function markVenuePickup(nameEl, entry) {
+  noteInfluenceFace(nameEl?.closest('.nlsb-pickup'), venueInfluencePersonFor(entry));
   syncNameInfluenceBadge(nameEl, venueInfluenceMarkFor(entry));
 }
 

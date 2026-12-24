@@ -10,6 +10,7 @@
  * @module phoneVenueModel
  */
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { identiconFallbackForAvatarUrl } from './avatarFallbackFromUrl.js';
 import { isBlankIcon, uidFromUserPageUrl } from './liveRankingView.js';
@@ -53,9 +54,10 @@ export function phoneVenueRowKey(row) {
  */
 export function phoneVenueAvatar(row) {
   const r = row && typeof row === 'object' ? row : {};
+  const uid = s(r.userId);
+  noteFaceName(uid, r.name);
   const url = s(r.avatarUrl);
   if (url) return url;
-  const uid = s(r.userId);
   if (/^\d{2,15}$/.test(uid)) return deriveAvatarUrlFromUid(uid);
   return uid ? anonymousIdenticonDataUrl(uid, 64) : '';
 }

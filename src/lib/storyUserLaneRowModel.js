@@ -16,6 +16,7 @@
  *   から引き続き受け取り、`hasNonCanonicalPersonalUrl` として新 policy に渡す。
  */
 
+import { noteFaceName } from './letterFace.js';
 import { explainSupportGridDisplayTier } from './supportGridDisplayTier.js';
 import { userLaneResolvedThumbScore } from './supportGrowthTileSrc.js';
 import {
@@ -78,6 +79,7 @@ export function buildStoryUserLaneCandidateRow(
 ) {
   const uidRaw = String(entry?.userId || '').trim();
   if (!uidRaw) return null;
+  noteFaceName(uidRaw, entry?.nickname);
   const rawAvStored = String(entry?.avatarUrl || '').trim();
   const httpTrim = String(httpFromGrowth ?? '').trim();
   const httpForLane = userLaneHttpForTilePick(uidRaw, httpTrim, rawAvStored);

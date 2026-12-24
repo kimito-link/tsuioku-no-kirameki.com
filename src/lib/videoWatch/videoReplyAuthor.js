@@ -1,7 +1,9 @@
+import { firstGrapheme } from '../letterFace.js';
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
 import { influenceBadgeHtml } from '../influenceBadge.js';
+import { influenceFaceAttr } from '../personTileDom.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -77,18 +79,13 @@ export function videoReplyAuthorOf(raw, platform = 'youtube') {
 /**
  * 顔の絵が無い・読めないときに丸に出す頭文字(先頭の @ は外す)。
  * 2026-12-13: `slice(0, 1)` は絵文字(2つで1文字)の半分だけを残し、「🍓いちご」さんの顔が「�」に化けていた。
- *   文字の区切り(Intl.Segmenter。無ければコードポイント)で最初の1文字を取る。空なら「?」。
+ *   文字の区切り(firstGrapheme)で最初の1文字を取る。空なら「?」。
  * @param {unknown} name
  * @returns {string}
  */
 export function videoAuthorFaceInitial(name) {
   const t = String(name ?? '').trim().replace(/^@/, '').trim();
-  if (!t) return '?';
-  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-    const first = new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(t)[Symbol.iterator]().next();
-    if (!first.done && first.value.segment) return first.value.segment;
-  }
-  return Array.from(t)[0] || '?';
+  return firstGrapheme(t) || '?';
 }
 
 /** @type {((person: any) => { label: string, gold?: boolean } | null) | null} */
@@ -136,7 +133,7 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
     ? `<a class="nl-reply-author__name" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer">${esc(shown)}</a>`
     : `<span class="nl-reply-author__name">${esc(shown)}</span>`;
   return (
-    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}">` +
+    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}"${influenceFaceAttr(raw)}>` +
     face +
     nameHtml +
     videoInfluenceTagHtml(raw) +

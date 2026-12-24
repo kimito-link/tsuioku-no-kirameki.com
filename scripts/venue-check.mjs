@@ -34,6 +34,9 @@
  *   席の並び     : 一度座った人が別の席へ移らない(来てくれた人の見せ方・#769)
  *   発言パネル   : 席を押すとその人の発言パネルが開く
  *   拡張のエラー : 拡張(chrome-extension://)から出たエラーが0件
+ *   影響力の札(会場)/(POP): 発言パネルを開いた状態で、顔の計器(__nlsInfluenceFaceAudit・src/lib/influenceFaceAudit.js)を読む。
+ *                  人数が分かっているのに札が無い顔・札の部品を通っていない顔が1つでもあれば ×。
+ *                  まだ人数を読みに行っている途中の顔(未読)は数だけ出す
  */
 import { chromium } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
@@ -149,7 +152,35 @@ function orderSwaps(prev, next) {
   return moved;
 }
 
-const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '拡張のエラー'];
+const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '拡張のエラー'];
+
+/**
+ * 顔の計器を読む。会場は視聴ページの拡張の世界(content script)にいるので、裏方から同じ世界で呼ぶ。POP は拡張のページの枠。
+ * @returns {Promise<{ venue: any, pop: any }>}
+ */
+async function readInfluenceAudit(ctx, page) {
+  const sw = ctx.serviceWorkers()[0];
+  const venue = sw ? await sw.evaluate(async (u) => {
+    const tabs = await chrome.tabs.query({});
+    const tab = tabs.find((t) => t.url === u) || tabs.find((t) => t.url && t.url.split('#')[0] === u.split('#')[0]);
+    if (!tab || tab.id == null) return { error: 'タブが見つからない' };
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit?.() ?? null });
+    return r?.result ?? null;
+  }, page.url()).catch((e) => ({ error: String(e.message || e).slice(0, 100) })) : null;
+  const frame = page.frames().find((f) => /\/(yt-sidepanel|popup)\.html/.test(f.url()));
+  const pop = frame ? await frame.evaluate(() => /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit?.() ?? null).catch((e) => ({ error: String(e.message || e).slice(0, 100) })) : null;
+  return { venue, pop };
+}
+
+/** @param {any} a 計器の結果 */
+function influenceMark(a) {
+  if (!a) return { mark: '—', detail: '計器が無い(この画面は開いていない)' };
+  if (a.error) return { mark: '×', detail: `計器を読めない: ${a.error}` };
+  const where = Object.entries(a.byWhere || {}).map(([w, t]) => `${w} ${t.faces}顔/人数${t.withCount}/札なし${t.missing}/人数なし${t.noCount}/未読${t.unread}/部品外${t.unregistered}`).join('、');
+  const detail = `顔 ${a.faces}・人数あり ${a.withCount}(札なし ${a.missing})・人数を出していない ${a.noCount}・未読 ${a.unread}・ID なし ${a.noKeys}・部品を通っていない ${a.unregistered}` +
+    (a.missingKeys?.length ? `・札なしの人 ${a.missingKeys.slice(0, 5).join(' ')}` : '') + (a.unregisteredAt?.length ? `・部品外 ${a.unregisteredAt.slice(0, 5).join('、')}` : '') + (where ? `【場所ごと】${where}` : '');
+  return { mark: a.faces === 0 ? '—' : a.missing || a.unregistered ? '×' : '○', detail };
+}
 
 async function runTarget(ctx, t, index) {
   const checks = Object.fromEntries(CHECKS.map((n) => [n, { mark: '—', detail: '' }]));
@@ -305,6 +336,8 @@ async function runTarget(ctx, t, index) {
         return !!p && !p.hidden && p.getBoundingClientRect().height > 0;
       }, null, { timeout: 4000 }).then(() => true).catch(() => false);
       set('発言パネル', opened ? '○' : '×', opened ? '' : `席の顔を押しても開かない(押した点: ${seatPick.inSeat ? '席の中' : seatPick.hit})`);
+      await page.waitForTimeout(1500);
+      raw.influence = await readInfluenceAudit(ctx, page);
       await page.keyboard.press('Escape').catch(() => {});
     } else {
       const seen = await page.evaluate(() => {
@@ -313,6 +346,11 @@ async function runTarget(ctx, t, index) {
       }).catch(() => null);
       raw.seatSeen = seen;
       set('発言パネル', '—', `画面に見えている席・顔が無い(${JSON.stringify(seen)})`);
+    }
+    raw.influence ??= await readInfluenceAudit(ctx, page);
+    for (const [n, a] of [['影響力の札(会場)', raw.influence.venue], ['影響力の札(POP)', raw.influence.pop]]) {
+      const m = influenceMark(a);
+      set(n, m.mark, m.detail);
     }
     await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});
   } catch (e) {

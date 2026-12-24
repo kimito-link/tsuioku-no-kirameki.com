@@ -85,6 +85,7 @@ globalThis.__nlsMcpDiagServices = {
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { isTtFeedUrl } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
@@ -860,6 +861,8 @@ async function nudgeOffscreenDrain() {
  * @returns {string}
  */
 function extractVideoIdFromSender(sender) {
+  // 上の枠の sender.url は読み込んだときの URL のまま。動画を移ったあとは前の動画になるので、タブの今の URL を使う
+  if (sender?.frameId === 0) return parseYtVideoIdFromUrl(String(sender.tab?.url || sender.url || ''));
   return parseYtVideoIdFromUrl(String(sender?.url || '')) || parseYtVideoIdFromUrl(String(sender?.tab?.url || ''));
 }
 
@@ -970,7 +973,7 @@ async function relayToVideoCommentTab(videoKey, text) {
     return null;
   }
   const hits = tabs
-    .filter((t) => typeof t.id === 'number' && videoIdentityFromUrl(String(t.url || ''))?.key === videoKey)
+    .filter((t) => typeof t.id === 'number' && (videoIdentityFromUrl(String(t.url || ''))?.key === videoKey || (videoKey.startsWith('ttvid:') && isTtFeedUrl(t.url))))
     .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
   for (const t of hits) {
     try {

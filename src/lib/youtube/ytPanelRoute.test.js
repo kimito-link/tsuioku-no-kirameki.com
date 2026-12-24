@@ -35,7 +35,7 @@ describe('ytPanelRoute', () => {
     // 0.1.1949: YouTube 系どうしでも別の配信になったら読み込み直す(配信キーで比べる)
     const lib = readFileSync('src/lib/sidepanelIframeSrc.js', 'utf8');
     expect(lib).toContain('k !== readYtPanelStreamKey(currentSrc)');
-    expect(lib).toContain('return buildYtPanelSrc(k, ytPanelSiteOfUrl(tabUrl))');
+    expect(lib).toContain('buildYtPanelSrc(k, site)');
     const sw = readFileSync('extension/background.js', 'utf8');
     expect(sw).toContain("importScripts('dist/yt-background.js')");
   });
@@ -83,8 +83,8 @@ describe('ytPanelRoute', () => {
   });
   it('0.1.2103: 記録の無い配信・配信外のタブは、タブのサービスの言葉で描く(shim の配線)', () => {
     const shim = readFileSync('extension-youtube/src/ytNicoShim.js', 'utf8');
-    expect(shim).toContain('const PANEL_TAB_PLATFORM = (() => {');
+    expect(shim).toContain('const PANEL_TAB_PLATFORM = PANEL_STREAM_KEY');
     expect(shim).toContain('return vid ? platformOfRecordKey(vid) : PANEL_TAB_PLATFORM;');
-    expect(shim).toContain('if (PANEL_STREAM_KEY || PANEL_TAB_PLATFORM) return PANEL_TAB_PLATFORM;');
+    expect(shim).toContain('if (PANEL_STREAM_KEY || PANEL_SITE) return PANEL_TAB_PLATFORM;');
   });
 });

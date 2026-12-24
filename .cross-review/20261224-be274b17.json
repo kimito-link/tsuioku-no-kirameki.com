@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "be274b17467faffd5fdacad4fbaaa6123e15d429",
+  "base": "8a34eca365a71b8ee51e4fd41004e3862e099e84",
+  "at": "2026-12-24T05:31:02+00:00",
+  "fixedBy": "claude",
+  "what": "一覧からページの中で録画へ移ったときの保存・移ったあとの件数・おすすめの読みすぎ",
+  "why": "画面内の移動で録画の情報が保存されていなかった(sender.url が読み込み時のまま)",
+  "focus": "別のタブや別の動画の記録が混ざらないか",
+  "files": [
+    ".pending-changelog/tiktok-feed-followup.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/venue-inline-entry.js",
+    "extension-youtube/src/videoRecordedCardStore.js",
+    "extension/manifest.json",
+    "src/extension/venueBar.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/videoWatch/videoPanel2244.test.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "tests/e2e/sidepanel-stream-follow.spec.js",
+    "tests/e2e/tiktok-foryou.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -2,6 +2,7 @@
 // トップや広告の iframe で解析すると、低スペックの PC で Chrome が固まる。
 import { needsNicoEngineFrame, shouldPollNicoEngine, needsNicoVideoWatchFrame } from '../lib/nicoEngineBoot.js';
 import { startPageStallWatch } from '../lib/stallTrace.js';
+import { onPageMove } from './onPageMove.js';
 import { needsYtVenue } from '../lib/youtube/ytVenueBoot.js';
 
 const root = /** @type {any} */ (typeof globalThis !== 'undefined' ? globalThis : window);
@@ -77,14 +78,16 @@ if (!root.__NLS_BOOT_ASKED__) {
   const tickVideoWatch = () => {
     try { document.dispatchEvent(new CustomEvent('nlsb-nico-video-tick')); } catch { /* 入口がまだでも落とさない */ }
   };
-  ask();
-  askVideoWatch();
-  askVideoVenue();
+  const askAll = () => {
+    ask();
+    askVideoWatch();
+    askVideoVenue();
+  };
+  askAll();
+  if (isTop()) onPageMove(askAll);
   if (!root.__NLS_BOOT_ASKED__ && shouldPollNicoEngine(String(location.href || ''), isTop())) {
     const timer = setInterval(() => {
-      ask();
-      askVideoWatch();
-      askVideoVenue();
+      askAll();
       if (root.__NLS_VIDEO_WATCH_ASKED__) tickVideoWatch();
       if (root.__NLS_BOOT_ASKED__) clearInterval(timer);
     }, 1000);

@@ -23,6 +23,7 @@ import { venuePagePlatformId } from '../../src/lib/platform/venuePagePlatform.js
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
+import { watchPageUrl, WATCH_VIDEO_CHANGED_EVENT } from '../../src/extension/watchPageUrl.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
@@ -52,7 +53,7 @@ applyVenueToggleClearance(document, PAGE_PLATFORM?.id);
 
 /** @returns {string} 視聴ページの配信キー(YouTube は動画 id・Twitch は記録のある配信キー)。視聴ページでなければ '' */
 function currentVideoId() {
-  const href = String(location.href || '');
+  const href = watchPageUrl();
   // v0.1.2263: 録画・動画のページ(Twitch・Kick・ツイキャス・TikTok)は、チャンネルの配信の鍵でなく録画・動画の鍵(pageKey)。
   //   会場のコメント・帯の再生数が、そのチャンネルのライブでなく開いている録画のものになる(videoCardWrapForKey と同じ鍵)
   const vod = venueVideoPageFromUrl(href);
@@ -72,6 +73,8 @@ function ensureBaseFontSize() {
 }
 
 let mountedVid = '';
+/** 録画・動画の入口へ最後に知らせた動画 */
+let shownVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
 // 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
 const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
@@ -80,7 +83,7 @@ const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVide
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
  *  v0.1.2375: Kick・ツイキャスの録画も同じ形(動画の id は録画の入口が書くのと同じ vodWatchPageFromUrl から)。ほかのサービスでは使わない */
 const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, {
-  getVideoId: () => (IS_NICO_VIDEO_PAGE ? (videoIdentityFromUrl(location.href)?.key || '') : (vodWatchPageFromUrl(location.href)?.videoId || '')),
+  getVideoId: () => (IS_NICO_VIDEO_PAGE ? (videoIdentityFromUrl(location.href)?.key || '') : (vodWatchPageFromUrl(watchPageUrl())?.videoId || '')),
 }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
@@ -206,7 +209,7 @@ function isCurrentWatchLiveNow() {
  * @returns {import('../../src/lib/videoWatch/videoIdentity.js').VideoIdentity | null}
  */
 function videoCommentTarget() {
-  const id = videoIdentityFromUrl(location.href);
+  const id = videoIdentityFromUrl(watchPageUrl());
   if (!id) return null;
   if (id.service === 'youtube' && isCurrentWatchLiveNow()) return null;
   return id;
@@ -275,6 +278,11 @@ function sync() {
     paintVideoWatchCard('');
     paintViewerBehaviorBoard('');
     return;
+  }
+  // 会場のボタンを出さない設定でも、横の欄の材料(動画のカード)は今の動画に合わせる
+  if (vid !== shownVid) {
+    shownVid = vid;
+    document.dispatchEvent(new CustomEvent(WATCH_VIDEO_CHANGED_EVENT));
   }
   setRootShown(true);
   paintVideoWatchCard(vid);
@@ -350,7 +358,7 @@ const PREFETCH = [
 void Promise.all([ytPrefetchLocalAssets(PREFETCH), readVenueButtonAllowed()]).then(() => {
   const venueSyncSched = createPageWatchScheduler({
     baseTickMs: 1000,
-    getUrl: () => String(location.href || ''),
+    getUrl: watchPageUrl,
     isHidden: () => isVenuePageHidden(document),
     isAlive: () => isExtensionContextAlive(),
   });
