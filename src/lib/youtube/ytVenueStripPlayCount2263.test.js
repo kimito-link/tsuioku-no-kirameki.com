@@ -51,7 +51,7 @@ describe('会場の帯の「再生」は動画のカードから (単一の正�
     const venue = readFileSync(new URL('../../../extension-youtube/src/venue-inline-entry.js', import.meta.url), 'utf8');
     const fn = venue.slice(venue.indexOf('async function statCardsSource'), venue.indexOf('let watchKeyMissingSince'));
     // v0.1.2322: 置き場の並びは VIDEO_WATCH_CARD_KEYS の1つ(YouTube・ニコ動・録画)
-    expect(fn).toContain("chrome.storage.local.get(['yt_stream_summaries', ...VIDEO_WATCH_CARD_KEYS])");
+    expect(fn).toContain("chrome.storage.local.get(['yt_stream_summaries', deletedKey, ...VIDEO_WATCH_CARD_KEYS])");
     expect(fn).toContain('videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid)');
     const shim = readFileSync(new URL('../../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
     const ex = shim.slice(shim.indexOf("if (type === 'NLS_EXPORT_WATCH_SNAPSHOT')"), shim.indexOf("if (type === 'NLS_CAPTURE_SCREENSHOT')"));
