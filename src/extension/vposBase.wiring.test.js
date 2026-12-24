@@ -28,6 +28,13 @@ describe('content-entry: vpos の基準は currentVposBaseMs() の1か所', () =
     expect(b).toMatch(/maybeFillProgramBeginFromEmbeddedData\(\)/);
     expect(b).toMatch(/resolveVposBaseMs\(vposBaseAtMs, programBeginAtMs\)/);
   });
+  it('残っている前の番組の埋め込みデータは時刻の基準に使わない', () => {
+    for (const head of ['function currentVposBaseMs(', 'function maybeFillProgramBeginFromEmbeddedData(']) {
+      const b = block(content, head);
+      expect(b).toMatch(/embeddedPropsForRecording\(\)/);
+      expect(b).not.toMatch(/extractEmbeddedDataProps\(/);
+    }
+  });
   it('番組が替わったら vposBaseAtMs も消す（programBeginAtMs と同じ所）', () => {
     const resets = content.match(/programBeginAtMs = null;\n\s*vposBaseAtMs = null;/g) || [];
     expect(resets.length).toBe((content.match(/^\s+programBeginAtMs = null;/gm) || []).length);
