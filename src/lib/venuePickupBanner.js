@@ -351,6 +351,21 @@ export function venuePickupTopClearOf(top, height, box, floor, minTop = 20) {
 }
 
 /**
+ * 会場の最大化中に、吹き出しのために会場の上で空ける高さ。最大化は窓いっぱいに広がり、空けないと応援者トップの顔や窓のボタンに重なる。
+ *   名前の行の有無で会場が上下しないよう、背の高い形(85px)を下限にする。
+ *   「A＋」で窓の4割より大きくした吹き出しには空けない(席が残らない)。
+ * @param {number} height 吹き出しの高さ(尻尾は含めない)
+ * @param {number} windowHeight
+ * @returns {{ room: number, top: number }} room=空ける高さ・top=吹き出しの上端(会場の親の中)。room 0 は空けない
+ */
+export function venuePickupMaximizedRoom(height, windowHeight) {
+  const under = 24; // 尻尾 20px と、箱とのすき間 4px
+  const room = Math.round(Math.max(height, 85) + under);
+  if (!(height > 0) || room > windowHeight * 0.4) return { room: 0, top: 0 };
+  return { room, top: Math.round(room - under - height) };
+}
+
+/**
  * 今の窓と映像から、吹き出しに書く幅。細くも太くも、呼ぶたびに今の大きさだけを返す。
  * 前に書いた px は見ない。サイドパネルを開いて窓が細くなったあと、閉じたときに窓が広がれば元の幅へ戻る。
  * 480px 未満の video（コメント欄）は使わない。本編映像が窓より細いときだけ、映像の幅までにする。
