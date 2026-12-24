@@ -602,10 +602,15 @@ function danmakuKeyOf(rawText) {
   return key;
 }
 
+/** 絵の代わりの印([スタンプ]・[GIF])だけの行か。中身は別々なので、同じ一文・同じ話題と数えない @param {string} text */
+function isPictureMarkOnly(text) {
+  return /^(?:\[(?:スタンプ|GIF)\] ?)+$/.test(text);
+}
+
 /** @param {string} raw */
 function danmakuKeyUncached(raw) {
   const text = raw.replace(/\s+/g, ' ').trim();
-  if (/^(?:\[(?:スタンプ|GIF)\] ?)+$/.test(text)) return null; // 絵の代わりの印。中身は別々なので、同じ一文ではない
+  if (isPictureMarkOnly(text)) return null;
   if (text.length < 2 || text.length > COMMENT_DANMAKU_MAX_LEN) return null;
   const key = fold(text);
   if (isReactionOnly(key) || isRepeatedChar(key) || isHarshTopicToken(key)) return null;
@@ -642,7 +647,7 @@ function topicKeysForText(rawText) {
   if (hit) return hit;
   const text = raw.replace(/\s+/g, ' ').trim();
   const phrase = fold(text);
-  const phraseKey = phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN ? fold(phrase) : null;
+  const phraseKey = !isPictureMarkOnly(text) && phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN ? fold(phrase) : null;
   /** @type {Set<string>} */
   const seen = new Set();
   /** @type {string[]} */

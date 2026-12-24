@@ -180,6 +180,10 @@ it('絵の代わりの印だけの行は、何人いても弾幕・話題にし�
   for (const text of ['[GIF]', '[スタンプ][スタンプ]']) {
     const r = extractCommentTopics(Array.from({ length: 6 }, (_, i) => ({ text, userId: `u${i}`, name: `n${i}` })));
     expect(r.danmaku).toEqual([]);
-    expect(JSON.stringify(r.topics || [])).not.toMatch(/gif|スタンプ/i);
+    // ほかの話題が並ぶときも、印は話題に入らない
+    const others = ['夕焼けがきれい', '夕焼けの海だ', '夕焼け最高です', '花火も見たい', '花火の音がする', '花火は夏だね'];
+    const mixed = extractCommentTopics([...others, ...Array(6).fill(text)].map((t, i) => ({ text: t, userId: `u${i}`, name: `n${i}` })));
+    expect(mixed.topics.length).toBeGreaterThan(0);
+    expect(JSON.stringify(mixed.topics)).not.toMatch(/gif|スタンプ/i);
   }
 });
