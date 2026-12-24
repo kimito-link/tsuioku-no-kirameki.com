@@ -1,4 +1,5 @@
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { storyUserLaneMetaLines } from './storyUserLaneMeta.js';
 import { bucketStoryUserLanePicks } from './storyUserLaneBuckets.js';
@@ -35,7 +36,7 @@ const TIER_PROFILE = { link: 3, konta: 2, tanu: 1 };
  *   数値ID未解決=①と同一の合成URL(404時は①と同じ tv-fallback 様式=パリティ上「正」)。
  *   ★_venueIsVip だけは旧式据え置き(このpatchで金縁の顔ぶれを変えない=1変更1patch)。
  *
- * @param {{ seatIndex?: number, participant?: { key?: string, userId?: string, name?: string, avatar?: string, lastAt?: number, count?: number, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }, venueRank?: number }} seatEntry
+ * @param {{ seatIndex?: number, participant?: { key?: string, userId?: string, faceKey?: string, name?: string, avatar?: string, lastAt?: number, count?: number, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }, venueRank?: number }} seatEntry
  * @param {{ fallbackLabel?: string,
  *           pickCtx?: { yukkuriSrc?: string, tvSrc?: string, anonymousIdenticonEnabled?: boolean } }} [opts]
  *   - pickCtx: ①の lanePickCtx 相当(拡張アセットURL等)。lib既定は①既定と同値
@@ -45,6 +46,7 @@ const TIER_PROFILE = { link: 3, konta: 2, tanu: 1 };
  *   profileTier: number,
  *   thumbScore: number,
  *   displaySrc: string,
+ *   faceKey: string,
  *   title: string,
  *   entry: { userId: string, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string },
  *   meta: { idLine: string, nameLine: string },
@@ -66,9 +68,11 @@ export function venueSeatEntryToLaneItem(seatEntry, opts = {}) {
   if (!participant) return null;
 
   const uid = String(participant.userId || '').trim();
+  const faceKey = String(participant.faceKey || uid);
   const key = String(participant.key || (uid ? `u:${uid}` : '')).trim();
   if (!uid && !key) return null;
 
+  noteFaceName(faceKey, participant.name);
   const seatIndex = Math.max(0, Math.floor(Number(seatEntry.seatIndex) || 0));
   const fallbackLabel = String(opts.fallbackLabel || `会場${seatIndex + 1}`);
   const rawName = String(participant.name || '').trim();
@@ -108,7 +112,7 @@ export function venueSeatEntryToLaneItem(seatEntry, opts = {}) {
           tvSrc: String(pickCtxIn.tvSrc || NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS),
           anonymousIdenticonEnabled: pickCtxIn.anonymousIdenticonEnabled !== false,
           // ①の getCachedAnonymousIdenticonDataUrl と同条件(匿名系IDのみ生成)。
-          anonymousIdenticonDataUrl: isAnonymousStyleNicoUserId(uid) ? anonymousIdenticonDataUrl(uid) : ''
+          anonymousIdenticonDataUrl: isAnonymousStyleNicoUserId(uid) ? anonymousIdenticonDataUrl(faceKey) : ''
         }
       );
     } catch {
@@ -119,7 +123,7 @@ export function venueSeatEntryToLaneItem(seatEntry, opts = {}) {
   const displaySrc = row
     ? row.displaySrc
     : uid
-      ? anonymousIdenticonDataUrl(uid, 64)
+      ? anonymousIdenticonDataUrl(faceKey, 64)
       : anonymousIdenticonDataUrl(key || fallbackLabel, 64);
   // 旧式の推測URL(deriveNicoUserIconUrl)は displaySrc からは撤去。VIP判定(金縁の顔ぶれ)と
   //   委譲失敗時の thumbScore だけ旧式のまま=このpatchの挙動変更を displaySrc に閉じる。
@@ -147,6 +151,7 @@ export function venueSeatEntryToLaneItem(seatEntry, opts = {}) {
     profileTier: row ? row.profileTier : TIER_PROFILE[legacyTierName] || 1,
     thumbScore: row ? row.thumbScore : userLaneResolvedThumbScore(uid, legacyHttpAvatar),
     displaySrc,
+    faceKey,
     title: displayName,
     entry,
     meta,

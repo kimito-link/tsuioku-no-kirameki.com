@@ -28,7 +28,8 @@ const FILLED_IN_NAME_RE = /^(?:匿名\d*(?:·.*)?|u\/.*|[（(]未取得[）)]|gu
  */
 export function letterOfName(name, userId) {
   const s = String(name || '').trim();
-  if (!s || s === String(userId || '').trim() || isNiconicoAnonymousUserId(userId)) return '';
+  // 名前が ID のままの人は本人の名前が分からない人。@ハンドルは本人が付けた名前なので使う
+  if (!s || (s === String(userId || '').trim() && !s.startsWith('@')) || isNiconicoAnonymousUserId(userId)) return '';
   if (FILLED_IN_NAME_RE.test(s) || isGenericComeviewName(s) || isNiconicoGuestPlaceholderNickname(s) || isNiconicoAutoUserPlaceholderNickname(s)) return '';
   return firstGrapheme(s.replace(/^[^\p{L}\p{N}]+/u, '') || s).toUpperCase();
 }

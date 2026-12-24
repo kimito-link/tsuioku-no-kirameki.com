@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (88)
+- 📁 **.cross-review/** (94)
   - `2026-12-24-35b2eb88.json`
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
@@ -106,7 +106,7 @@
   - `20261224-0e6ffa5d.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
-  - `20261224-16d6aa31.json`
+  - `20261224-17f129fe.json`
   - `20261224-1996adf9.json`
   - `20261224-1e45fe5f.json`
   - `20261224-20a0db97.json`
@@ -116,9 +116,11 @@
   - `20261224-41473b95.json`
   - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
+  - `20261224-56c8db52.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
   - `20261224-642a3410.json`
+  - `20261224-67a7b9b6.json`
   - `20261224-6ce23b5f.json`
   - `20261224-6d17b757.json`
   - `20261224-8508eea9.json`
@@ -129,6 +131,9 @@
   - `20261224-90a3fb8f.json`
   - `20261224-935b6826.json`
   - `20261224-94641222.json`
+  - `20261224-980a7480.json`
+  - `20261224-9cb3a6a1.json`
+  - `20261224-9facadea.json`
   - `20261224-aa492f73.json`
   - `20261224-ad90391d.json`
   - `20261224-aeff15c5.json`
@@ -150,6 +155,7 @@
   - `20261224-influence-components.json`
   - `20261224-influence-every-face.json`
   - `20261224-influence-face-audit.json`
+  - `20261224-video-seat-influence-late.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1439,7 +1445,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3784)
+- 📁 **src/** (3785)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1942,7 +1948,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3298)
+  - 📁 **lib/** (3299)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2202,7 +2208,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (97)
+    - 📁 **videoWatch/** (98)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2217,6 +2223,7 @@
       - `reactionHeat.js` — 顔のタイルに「反応の温度」(いいね・返信の多さ)を枠の濃さで付ける(全サービス共通)。
       - `reactionHeat.test.js`
       - `readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
+      - `readSavedVideoCard.test.js`
       - `scrollOnlyVenue2329.test.js`
       - `tcKickVodParity2280.test.js`
       - `tcVodReport2291.test.js`
