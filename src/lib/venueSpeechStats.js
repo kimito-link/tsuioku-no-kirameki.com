@@ -12,6 +12,7 @@
  * ■ 不明は null(0 を捏造しない)。
  */
 import { commentTopicTagHtml } from './commentTopicTag.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 
 /** @typedef {{ gift: number|null, ad: number|null, comments: number|null }} TileStatsParsed */
 
@@ -63,10 +64,11 @@ export function speechSupportLine(text) {
  *   ・読めなかった(拡張が切れた/時間切れ)ときはそう言う
  *   ・タイルに 💬 がある人には「ギフト・広告のみ」と言わない
  * @param {unknown} text タイルの data-stats
- * @param {{ contextLost?: boolean, readFailed?: boolean }} [read] 保存した記録を読めたか
+ * @param {{ contextLost?: boolean, readFailed?: boolean, noneShown?: boolean }} [read] 保存した記録を読めたか・読めたが出す発言が無いか
  * @returns {string}
  */
 export function speechEmptyMessage(text, read = {}) {
+  if (read && read.noneShown) return '表示できる発言はありません';
   if (read && read.contextLost) {
     return '拡張が更新されたため、このタブからは保存した記録を読めません。ページを再読み込み(F5)すると出ます';
   }
@@ -113,7 +115,7 @@ export function speechFallbackListHtml(texts, read, esc, max = 1000, metas, topi
   const metaList = Array.isArray(metas) && Array.isArray(texts) && metas.length === texts.length ? metas : [];
   const rows = (Array.isArray(texts) ? texts : [])
     .map((t, i) => ({ t: String(t ?? '').trim(), m: String(metaList[i] ?? '').trim() }))
-    .filter((r) => r.t)
+    .filter((r) => r.t && !isNegativeHidden(r.t))
     .slice(0, max);
   if (!rows.length) return '';
   return (

@@ -283,6 +283,9 @@ function makeResult(kind, score) {
   };
 }
 
+/** 相手を傷つける命令。何が混ざっていても打ち消さない。 */
+const ABUSE = /(?:死|氏)ね(?![るなばま])|消えろ/;
+
 /** @type {Map<string, CommentEmotion>} */
 const _emotionClassifyCache = new Map();
 onEmotionColorOverrideChange(() => { _emotionClassifyCache.clear(); });
@@ -337,7 +340,8 @@ export function classifyCommentEmotion(text) {
       kind = 'plain';
     } else if (hasHarsh) {
       // Warm + harsh is a conflict; harsh with only ask (or alone / with sad) is harsh.
-      kind = hasWarm ? 'plain' : 'harsh';
+      // 「マジ死ね」のような暴言は、ほめ・驚きの語が混ざっていても harsh のまま。
+      kind = hasWarm && !ABUSE.test(stripped) ? 'plain' : 'harsh';
     } else if (
       hits.wow > 0 && hasAsk && !hasSad &&
       !SUBSTANTIVE_ASK.some((re) => re.test(stripped))

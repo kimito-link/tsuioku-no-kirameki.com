@@ -12,6 +12,7 @@
 //   - NG リスト(追加/解除/正規化/上限)と行の非表示判定
 //   - アーカイブ行から特定ユーザーの発言だけを抽出
 
+import { withoutHiddenNegative } from './negativeVisibility.js';
 import { normalizeComeviewRow, isGenericComeviewName } from './comeviewRows.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { noteFaceName } from './letterFace.js';
@@ -214,7 +215,7 @@ export function isComeviewRowHidden(row, ngKeys, hiddenIds) {
  * @param {unknown} rawRows チャンクを連結した生コメント配列(昇順想定)
  * @param {string} userKey comeviewUserKeyForRow の形式('u:…'/'n:…')
  * @param {number} [max] 返す行数の上限(既定 200)
- * @returns {{ rows: ReturnType<typeof normalizeComeviewRow>[], total: number }}
+ * @returns {{ rows: ReturnType<typeof normalizeComeviewRow>[], total: number, noneShown?: boolean }} noneShown=発言はあるが、いまの設定で出すものが無い
  */
 export function extractUserCommentRows(rawRows, userKey, max = 200) {
   const key = String(userKey || '').trim();
@@ -228,8 +229,10 @@ export function extractUserCommentRows(rawRows, userKey, max = 200) {
     if (comeviewUserKeyForRow(n) !== key) continue;
     hits.push(n);
   }
+  const shown = withoutHiddenNegative(hits);
   return {
-    rows: hits.length > cap ? hits.slice(hits.length - cap) : hits,
-    total: hits.length
+    rows: shown.length > cap ? shown.slice(shown.length - cap) : shown,
+    total: shown.length,
+    ...(hits.length > 0 && shown.length === 0 ? { noneShown: true } : {})
   };
 }

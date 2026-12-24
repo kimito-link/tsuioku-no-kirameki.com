@@ -9,6 +9,7 @@ import { beginVenueTiles, noteVenueTile } from './venueInfluenceMark.js';
 import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
+import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
@@ -956,6 +957,7 @@ export function createVenueVideoGrid(deps) {
       if (typeof document !== 'undefined' && document.addEventListener) {
         document.addEventListener('nlsb-video-board-changed', invalidateVideoGrid);
       }
+      onNegativeVisibilityChange(invalidateVideoGrid);
       const storageOnChanged = typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null;
       storageOnChanged?.addListener?.((/** @type {any} */ changes, /** @type {string} */ area) => {
         if (area !== 'local') return;

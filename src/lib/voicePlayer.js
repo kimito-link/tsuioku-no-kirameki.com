@@ -42,6 +42,7 @@ import {
   VOICE_CHORUS_MAX_MEMBERS,
   voiceChorusMatchKey
 } from './voiceChorus.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 import { COMEVIEW_NG_STORAGE_KEY, isVoiceItemNgMuted, voiceNgKeySet } from './voiceNgMute.js';
 import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from './voicePersonMode.js';
 import { KEY_VOICE_SKIP_SYMBOLS } from './voiceKeys.js';
@@ -2238,6 +2239,8 @@ export class VoicePlayer {
         this._notifyDropped(item);
         continue;
       }
+      // ネガティブを出さない設定のとき、画面に出さないコメントは声にもしない。
+      if (item.kind === 'comment' && isNegativeHidden(item.text)) { this._notifyDropped(item); continue; }
       // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(吹き出し・記録はそのまま=NG と違って画面から消さない)。
       const personMode = this.personModeOf(item);
       if (personMode === 'mute') {

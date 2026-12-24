@@ -14,6 +14,7 @@ import { detectCommentKindnessNudge } from './commentKindnessNudge.js';
 import { isHarshTopicToken, KEYWORD_BAR_KINDS, cueKindsInText } from './commentEmotionHeatmap.js';
 import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { safeSlice } from './htmlText.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 
 export const COMMENT_TOPICS_MAX_TEXTS = ATMOSPHERE_LIVE_TEXT_CAP;
 export const COMMENT_TOPICS_MAX_KEYS = 400;
@@ -287,7 +288,7 @@ export function peekPrecomputedTopics(source) {
         : [];
       const danmaku = Array.isArray(raw.danmaku)
         ? raw.danmaku
-          .filter((/** @type {any} */ x) => x && typeof x.text === 'string' && x.text)
+          .filter((/** @type {any} */ x) => x && typeof x.text === 'string' && x.text && !isNegativeHidden(x.text))
           .slice(0, COMMENT_DANMAKU_MAX_SHOW)
           .map((/** @type {any} */ x) => ({ text: String(x.text), people: Number(x.people) || 0 }))
         : [];
@@ -298,7 +299,7 @@ export function peekPrecomputedTopics(source) {
         : [];
       const questions = Array.isArray(raw.questions)
         ? raw.questions
-          .filter((/** @type {any} */ x) => x && typeof x.text === 'string' && x.text)
+          .filter((/** @type {any} */ x) => x && typeof x.text === 'string' && x.text && !isNegativeHidden(x.text))
           .slice(0, COMMENT_QUESTIONS_MAX_SHOW)
           .map((/** @type {any} */ x) => ({ text: String(x.text), people: Number(x.people) || 0 }))
         : [];
@@ -690,7 +691,7 @@ export function extractCommentTopics(source, opts = {}) {
   const usedPlaybackWindow = rows !== beforeWindow;
 
   // ギフト等の行(本文はギフトの名前・hammer など)は話題にしない(2026-12-05 TikTok 実ページ)
-  const withTextAll = rows.filter((c) => str(c.text).trim() && c.paid !== true);
+  const withTextAll = rows.filter((c) => str(c.text).trim() && c.paid !== true && !isNegativeHidden(c.text));
   const start = withTextAll.length > maxTexts ? withTextAll.length - maxTexts : 0;
   const used = withTextAll.slice(start);
   const loaded = used.length;

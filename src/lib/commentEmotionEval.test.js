@@ -70,6 +70,10 @@ describe('辞書に足した語で付け間違いが増えない', () => {
       expect(threeOf(classifyCommentEmotion(t).kind)).not.toBe('negative');
     }
   });
+  it('暴言は、ほめや驚きの語が混ざっても青。文の終わりの「〜は？」と天気の寒さは青にしない(2026-12-24)', () => {
+    for (const t of ['死ね', 'マジで死ねよ', 'すごい消えろ', 'は？']) expect(classifyCommentEmotion(t).kind, t).toBe('harsh');
+    for (const t of ['次の配信は？', '今日は寒いね', '死ねるほど好き', '最低限の装備で行く']) expect(threeOf(classifyCommentEmotion(t).kind), t).not.toBe('negative');
+  });
   it('自前の語は、どれも評価セットのどこかの文に当たる(試す文なしで語を足さない)', () => {
     const texts = [...ITEMS, ...HOLDOUT].map((i) => i.text.normalize('NFKC'));
     const unused = OWN_WORDS.filter((w) => !texts.some((t) => new RegExp(w.re.source, w.re.flags.replace('g', '')).test(t)));

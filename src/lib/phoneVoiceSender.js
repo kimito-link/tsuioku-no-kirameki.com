@@ -8,6 +8,7 @@
 import { pickNewVoiceRows } from './phoneVoice.js';
 import { resolveVoiceForUser, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import { buildVoiceReadingText } from './voicevoxClient.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 import { isVoiceItemNgMuted } from './voiceNgMute.js';
 import { voicePersonModeForItem } from './voicePersonMode.js';
 import { setVoiceSymbolSkip } from './voiceReadingNormalize.js';
@@ -150,6 +151,7 @@ export function createPhoneVoiceSender(deps) {
         const p = /** @type {{ no: string, userId: string, name: string, text: string }} */ (pending.shift());
         // v0.1.1812: コメビュで NG にした人は声にしない(PC の会場・コメビュと同じ)。
         if (isVoiceItemNgMuted(p, settings.ngKeys)) continue;
+        if (isNegativeHidden(p.text)) continue;
         // 2026-12-05 聞き分け: 「読まない」にした人も声にしない(PC の会場・コメビュと同じ)。
         if (voicePersonModeForItem(p, settings.personModes) === 'mute') continue;
         const voice = resolveVoiceForUser(voiceSpeakerKeyForItem(p), settings.assignments, styleIds) // 会場・コメビュと同じ人=同じ声;

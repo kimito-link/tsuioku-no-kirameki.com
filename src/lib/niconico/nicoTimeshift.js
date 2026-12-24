@@ -4,6 +4,7 @@ import { pickEmbeddedVposBaseAt, vposToElapsedSinceBeginMs } from '../vposBase.j
 import { normalizeVideoComment } from '../videoWatch/videoCommentDetail.js';
 import { classifyCommentEmotion, summarizeVenueMood } from '../commentEmotionHeatmap.js';
 import { commentSentiment } from '../commentSentiment.js';
+import { isNegativeHidden } from '../negativeVisibility.js';
 import { isNiconicoAnonymousUserId } from '../nicoAnonymousDisplay.js';
 import { anonymousDisplayLabel, nicoUserPageUrl } from '../nicoUserPage.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
@@ -83,7 +84,7 @@ export function buildNicoTimeshiftModel(input) {
   for (const r of source.slice(-TIMESHIFT_ROWS_CAP)) {
     if (!r || typeof r !== 'object' || (r.liveId && r.liveId !== id)) continue;
     const text = typeof r.text === 'string' ? r.text.trim() : '';
-    if (!text) continue;
+    if (!text || isNegativeHidden(text)) continue;
     const person = personOf(r);
     const uid = person.id;
     const no = String(r.commentNo || '');

@@ -430,8 +430,12 @@ import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMa
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
+import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
+import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
+import { isNegativeHidden, isNegativeKindHidden, withoutHiddenNegative } from '../lib/negativeVisibility.js';
 
 bindEmotionColorOverrideStorage();
+bindMoodPrefsStorage();
 
 const ROOT_ID = 'nlsb-venue-root';
 const STYLE_ID = 'nlsb-venue-style';
@@ -4117,7 +4121,7 @@ export function mountVenueBarButton(options = {}) {
     /** @type {Array<{ text?: unknown, capturedAt?: unknown }>} */
     let rows = [];
     let total = 0;
-    let readState = { readFailed: false, contextLost: false }; let rawTexts = /** @type {string[]} */ ([]);
+    let readState = /** @type {{ readFailed: boolean, contextLost: boolean, noneShown?: boolean }} */ ({ readFailed: false, contextLost: false }); let rawTexts = /** @type {string[]} */ ([]);
     try {
       const lid = String(activeLiveId || liveIdFromPathname() || '');
       const { rows: raw, ...st } = await readVenueCommentRowsForSpeech(lid);
@@ -4134,6 +4138,7 @@ export function mountVenueBarButton(options = {}) {
       const picked = extractUserCommentRows(raw, userKey && uid ? userKey : comeviewUserKeyForRow({ name }), VENUE_SPEECH_PANEL_MAX);
       rows = picked.rows;
       total = picked.total;
+      if (picked.noneShown) readState = { ...readState, noneShown: true };
     } catch {
       rows = [];
       total = 0;
@@ -5287,6 +5292,15 @@ export function mountVenueBarButton(options = {}) {
     else pickupVoice.noteBubble(sp); // 開いてすぐは最初の声を待つ
     return bubble;
   };
+  // 「ネガティブなコメントも表示する」を切り替えたら、出ているものをその場で合わせる
+  onNegativeVisibilityChange(() => {
+    for (const bubble of activeBubbles.filter((b) => isNegativeHidden(b.text))) removeBubble(bubble);
+    closeHoverCard();
+    if (!speechPanel.hidden) closeSpeechPanel();
+    showPickup(pickTickerHighlightEntry(pickupRing, Date.now()));
+    timeshift.update({ liveId: String(activeLiveId || liveIdFromPathname() || '') });
+    if (open && !tucked) commitDisplay(baseRows);
+  });
   /**
    * 表示行を「新鮮優先・空なら前回保持」で確定してから席を描く(空っぽ・消える根治の入口)。
    * 集計/poll はここを通すことで、一瞬0件や storage 失敗でも会場が空で再描画されない。
@@ -5846,7 +5860,7 @@ export function mountVenueBarButton(options = {}) {
         node.next.title = displayName;
         node.next.empty = false;
         node.next.aria = 'false';
-        node.next.vip = item?._venueIsVip === true; node.next.emotion = seatEmotionKindFor(participant.lastText, Array.isArray(participant.recentTexts) && participant.recentTexts.length ? participant.recentTexts : item?.recentTexts); // 2026-12-05: 席の色は最後の発言から毎回(吹き出しが出た席だけ=4〜8席だった)
+        node.next.vip = item?._venueIsVip === true; node.next.emotion = seatEmotionKindFor(participant.lastText, Array.isArray(participant.recentTexts) && participant.recentTexts.length ? participant.recentTexts : item?.recentTexts); if (isNegativeKindHidden(node.next.emotion)) node.next.emotion = ''; // 2026-12-05: 席の色は最後の発言から毎回(吹き出しが出た席だけ=4〜8席だった)
       }
       const venueRank = Math.max(0, Math.floor(Number(entry.venueRank || item?._venueRank) || 0));
       // 2026-07-24(局所diff-skip): この席(node.seat)へ最後に書き込んだ順位と同じなら何もしない。
@@ -6758,6 +6772,8 @@ export function mountVenueBarButton(options = {}) {
     const primeBurst = !(speechState && speechState.primed === true);
     const result = pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, now: isStandalone || options.statPlatform ? 0 : speechReceivedAt, emoteDict: venueEmoteDict });
     speechState = { seenKeys: result.seenKeys, primed: result.primed, hiNo: Number(result.hiNo) || 0, primedAt: result.primedAt, openNo: result.openNo };
+    const allSpeeches = result.speeches; // 席と在席の名簿は全部で作る。吹き出し・PICK UP・声は出してよい分だけ
+    result.speeches = withoutHiddenNegative(allSpeeches);
     const pageHidden = isPageHidden();
     if (!open || tucked || pageHidden) {
       voicePlayer.diag.venueGate = resolveVenueSpeechPaintSkip({
@@ -6800,7 +6816,7 @@ export function mountVenueBarButton(options = {}) {
     }
     // 隠れたタブで開いた・しまっていた等で直近の発言を出しそびれても、枠が空なら記録の一番新しいコメントを出す。
     if (pickupEmpty()) {
-      const last = latestPickupRow(rows);
+      const last = latestPickupRow(withoutHiddenNegative(rows));
       const seed = last ? pickNewVenueSpeech([last], {}, { primeEmit: 1, emoteDict: venueEmoteDict }).speeches : [];
       if (seed.length > 0) {
         pickupRing = appendPickupRows(pickupRing, seed, Date.now(), { resolveSpeaker: pickupSpeakerOf });
@@ -6810,10 +6826,10 @@ export function mountVenueBarButton(options = {}) {
     // ユーザー方針「しゃべった人を席に出して吹かせる」: 新着発言者を会場行にマージして
     //   先に席を作り直す(buildVenueSeating が capturedAt=now で上位席へ出す)。その後で
     //   吹き出しを出すと、しゃべった人の席が必ず存在するので吹き出しが宙に浮かない。
-    if (result.speeches.length > 0) {
+    if (allSpeeches.length > 0) {
       // しゃべった人(匿名含む)の userId を昇格集合へ。次の renderSeats でアリーナ席に座り
       //   吹き出しが席の頭上に出る(ニコ生実況は匿名主体なのでこれが無いと吹き出さない)。
-      for (const speech of result.speeches) {
+      for (const speech of allSpeeches) {
         const uid = String(speech.userId || '').trim();
         if (uid) spokenUserIds.add(uid);
       }
@@ -6822,7 +6838,7 @@ export function mountVenueBarButton(options = {}) {
       //   席の無い人の吹き出しを今出すときだけ、その場で作り直してから出す(showBubble の包み)=声を待つ吹き出しは枠の作り直しに乗る。
       const nowMs = Date.now();
       if (rosterDriven) {
-        for (const speech of result.speeches) {
+        for (const speech of allSpeeches) {
           touchRoster(liveRoster, { userId: speech.userId, name: speech.name, text: speech.text }, nowMs);
         }
         baseRows = rosterToVenueRows(liveRoster);
@@ -6833,14 +6849,14 @@ export function mountVenueBarButton(options = {}) {
         //   鏡に現れたら composeVenueBaseRows が記録を消す(=①と同化した)。
         if (laneMirrorPaintSnap) {
           const wallNow = Date.now();
-          for (const speech of result.speeches) {
+          for (const speech of allSpeeches) {
             const uid = String(speech.userId || '').trim();
             if (!uid) continue;
             const k = `u:${uid}`;
             if (!venueTransientFirstSeen.has(k)) venueTransientFirstSeen.set(k, wallNow);
           }
         }
-        baseRows = mergeSpeakersIntoVenueRows(baseRows, result.speeches, nowMs);
+        baseRows = mergeSpeakersIntoVenueRows(baseRows, allSpeeches, nowMs);
       }
       seatCommitOwed = true;
       venuePaint.schedule(() => { if (open && !tucked && seatCommitOwed) commitDisplay(baseRows); });
@@ -6877,6 +6893,8 @@ export function mountVenueBarButton(options = {}) {
       // 2026-07-06: 来場システムメッセージならパチンコ入賞演出(保留玉が入る)として投げる。
       maybeThrowArrivalFromSpeech(speech);
     }
+    // 本文を出さない発言でも、ギフトと来場の演出は出す
+    for (const speech of allSpeeches) if (!result.speeches.includes(speech)) { maybeThrowGiftFromSpeech(speech); maybeThrowArrivalFromSpeech(speech); }
     // 2026-11-04 計器(観測のみ): この束で何件吹いたか・経路・取り込み元・その時の配信の流量。
     try {
       observeVenueSpeechBatch(_bubbleBurst, {

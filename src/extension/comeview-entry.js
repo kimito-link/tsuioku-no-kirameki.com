@@ -85,6 +85,8 @@ import {
   COMEVIEW_NG_STORAGE_KEY
 } from '../lib/comeviewActions.js';
 import { buildNoSpeechNote } from '../lib/noSpeechNote.js';
+import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
+import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { USER_SPEECH_ROWS_MAX } from '../lib/comeviewUserDetailLink.js';
 import {
   normalizeComeviewUserNotes,
@@ -2074,13 +2076,13 @@ async function showUserDetail(row) {
     partial = true;
   }
 
-  const { rows, total } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
+  const { rows, total, noneShown } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
   loading.remove();
   const countNote = document.createElement('div');
   countNote.className = 'cv-panel-note';
   countNote.textContent = total
     ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}${partial ? '(記録の読み込みが混んでいるため直近の分だけ)' : ''}`
-    : buildNoSpeechNote(row);
+    : noneShown ? '表示できる発言はありません' : buildNoSpeechNote(row);
   bodyEl.appendChild(countNote);
   const frag = document.createDocumentFragment();
   for (const r of rows) {
@@ -2991,6 +2993,12 @@ function wireStorageChanges() {
     }
     return [];
   });
+  onNegativeVisibilityChange(() => {
+    closePanel();
+    rerenderVisibleFromCache();
+    void requestFullRefresh();
+  });
+  bindMoodPrefsStorage();
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local') return;
     // ★キーは固定しない(配信が変わっても同じ listener で追従できる)。

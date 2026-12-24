@@ -6,6 +6,7 @@ import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { parseLikeText, sumCommentLikes } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
+import { withoutHiddenNegative } from './negativeVisibility.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { safeSlice } from './htmlText.js';
@@ -91,7 +92,13 @@ export function isVideoSeatEligibleAuthor(row) {
  * @param {any} row
  */
 export function isVideoSeatAuthor(row) {
-  return isVideoSeatEligibleAuthor(row) && !isVideoReplyOnlyAuthor(row);
+  return isVideoSeatEligibleAuthor(row) && !isVideoReplyOnlyAuthor(row) && !hasOnlyHiddenTexts(row);
+}
+
+/** 本文のあるコメントが、いまの設定では1件も出ない人か。空の席が残ると「何か隠れている」と分かるので席を作らない。 */
+function hasOnlyHiddenTexts(/** @type {any} */ row) {
+  const said = (Array.isArray(row.comments) ? row.comments : []).filter((/** @type {any} */ c) => String(c?.text || '').trim());
+  return said.length > 0 && withoutHiddenNegative(said).length === 0;
 }
 
 /**
@@ -253,7 +260,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   /** @type {VideoGridBand[]} */
   const bands = [];
   for (const r of rows) {
-    const comments = Array.isArray(r.comments) ? r.comments : [];
+    const comments = withoutHiddenNegative(Array.isArray(r.comments) ? r.comments : []);
     // 席の吹き出しは、その人が自分で書いたコメント(返信でないもの)を先に。返信は親の席の下に出ている
     const c = comments.find((/** @type {any} */ x) => String(x?.text || '').trim() && !String(x?.parentId || '').trim())
       || comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
@@ -288,7 +295,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       ...(() => {
         // 2026-12-09(りんく「返信は親の下にぶらさげる」「本人のサムネ・アカウント情報も」): 受けた返信を古い順に1つの一覧にし、
         //   返した人の顔・@ハンドル・✓・チャンネルの住所も持たせる(videoReplyAuthor.js が描く)
-        const allReplies = videoRepliesReceivedBy(r).map((/** @type {any} */ x) => ({
+        const allReplies = withoutHiddenNegative(videoRepliesReceivedBy(r)).map((/** @type {any} */ x) => ({
           id: String(x.channelId || x.id || '').trim(),
           name: String(x.name || '').trim() || String(x.handle || '').replace(/^@/, '') || '視聴者',
           text: safeSlice(String(x.text || '').replace(/\s+/g, ' ').trim(), 140),

@@ -182,7 +182,7 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 // 北極星レーン鏡(公式値レーン): popup→storage(KEY_NORTH_STAR_MIRROR)を status が読んで純Webへ相乗り送信。
 import { KEY_NORTH_STAR_MIRROR } from '../lib/northStarMirrorKey.js';
 // コメントタイムライン鏡(第2段): 純Webで「コメントが進む」ため popup が publish した最新N件を jsonBlob に相乗り。
-import { KEY_COMMENT_TIMELINE_MIRROR } from '../lib/commentTimelineMirrorKey.js';
+import { KEY_COMMENT_TIMELINE_MIRROR } from '../lib/commentTimelineMirrorKey.js'; import { shownTimelineMirror } from '../lib/negativeVisibility.js'; import { bindMoodPrefsStorage } from './moodPrefsStorage.js'; bindMoodPrefsStorage();
 import { avatarFallbackFaceForUrl, createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { isHttpOrHttpsUrl, NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS } from '../lib/supportGrowthTileSrc.js';
 import { storyTileUsesYukkuriTvStyle } from '../lib/storyTileTvStyle.js';
@@ -2258,7 +2258,7 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
       : null,
     // 第2段(council/liveview-wholesale-root-SYNTHESIS.md): コメントタイムライン鏡(最新N件)。純Webで
     //   「コメントが進む動き」を出す。popup が KEY_COMMENT_TIMELINE_MIRROR へ publish→ここで相乗り→純Webが貼る。
-    commentTimelineMirror: commentTimelineMirror || null,
+    commentTimelineMirror: shownTimelineMirror(commentTimelineMirror),
     // ③WEB投げ一覧丸写し(第2号・reference_full_mirror_SYNTHESIS.md B2-5): 北極星 giftHistory レーン
     //   (貢献者 rooms + 個別投げ明細 ledgerRows)の鏡。popup が KEY_GIFT_HISTORY_MIRROR へ publish→
     //   extras(12秒間引き)で読む→ここで相乗り→純Web③が本物 lib(strip + ledger table)で描く。

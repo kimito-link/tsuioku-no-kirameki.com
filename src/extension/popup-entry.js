@@ -559,6 +559,8 @@ import { buildCommentTickerLatestHtml } from '../lib/commentTickerLatestHtml.js'
 import { buildCommentTimelineMirrorSnapshot, restoreCommentTimelineRows } from '../lib/commentTimelineMirror.js';
 import { writeMirrorPayloadKeepingNewerTimeline } from '../lib/mirrorPayloadWrite.js'; // v0.1.1753: 古いコメント鏡で巻き戻さない
 import { KEY_COMMENT_TIMELINE_MIRROR } from '../lib/commentTimelineMirrorKey.js';
+import { negativeVisibilitySig, onNegativeVisibilityChange } from '../lib/moodPrefs.js';
+import { isNegativeHidden, withoutHiddenNegative } from '../lib/negativeVisibility.js';
 import { createCommentMirrorPublishGate } from '../lib/commentMirrorPublishGate.js';
 import { createBooleanSettingController } from '../lib/popupBooleanSettingController.js';
 import { createBooleanSettingsRegistry } from '../lib/popupBooleanSettingsRegistry.js';
@@ -7187,7 +7189,8 @@ async function applyCommentTimelineMirrorForPassive() {
   // v0.1.1226: ①と同一の純関数で選ぶ。バケット丸めが決定的=同じ7秒窓なら①と同じ1件になる。
   const _picked = pickTickerHighlightEntry(rows, Date.now());
   recordTickerPick(_tickerPickDiag, _picked);
-  const latest = _picked.entry || rows[rows.length - 1];
+  const latest = _picked.entry;
+  if (!latest) return;
   // v0.1.1022(明滅根治): sig から capturedAt を外す。v0.1.1226: 選定キーを混ぜる。
   const sig = `${String(snap && snap.liveId ? snap.liveId : '')}|${rows.length}|${tickerHighlightKey(_picked)}`;
   if (sig === _commentTimelineMirrorPassiveSig) return;
@@ -8265,19 +8268,19 @@ function renderStoryCommentDetailPanelImpl() {
   } else {
     userMetaEl.textContent = 'ID未取得（DOMに投稿者情報なし）';
   }
-  textEl.textContent = String(entry.text || '').trim() || '（コメント本文なし）';
+  textEl.textContent = isNegativeHidden(entry.text) ? '' : String(entry.text || '').trim() || '（コメント本文なし）';
   const commentNo = String(entry.commentNo || '').trim() || '-';
   const at = formatDateTime(entry.capturedAt || 0);
   const liveId = String(entry.liveId || STORY_SOURCE_STATE.liveId || '').trim() || '-';
   const modeLabel = pinned ? '固定' : 'プレビュー';
   metaEl.textContent = `${modeLabel} · No.${commentNo} / ${at} / ${liveId}`;
 
-  const recent = storyDetailRecentEntries(
+  const recent = withoutHiddenNegative(storyDetailRecentEntries(
     STORY_SOURCE_STATE.entries,
     entry,
     lidForOwn,
     { limit: 5 }
-  );
+  ));
   listEl.innerHTML = '';
   listEl.hidden = recent.length === 0;
   for (const row of recent) {
@@ -8745,7 +8748,7 @@ function applyStoryGrowthIconAttributes(img, index, isNew, accent) {
   }
 
   const userLabel = storyGrowthDisplayLabel(entry, STORY_SOURCE_STATE.liveId);
-  const text = truncateText(entry?.text || '', 26);
+  const text = isNegativeHidden(entry?.text) ? '' : truncateText(entry?.text || '', 26);
   setAttrIfChanged(img, 'data-comment-index', String(index));
   if (stable) setAttrIfChanged(img, 'data-comment-id', stable);
   else removeAttrIfPresent(img, 'data-comment-id');
@@ -8790,7 +8793,7 @@ const STORY_GROWTH_CELL_MEMO = createElementValuesMemo();
 /** マスに書く中身を決める値。最後の2つは「いまの class・src」。 @returns {unknown[]} */
 function storyGrowthCellMemoValues(img, entry, index, isNew, accent, stable, selected, requestedTile, displayTile) {
   return [entry ? 1 : 0, index, isNew, stable, selected, requestedTile, displayTile, accent ? accent.ordinal : -1, accent ? accent.total : -1,
-    (STORY_GROWTH_STATE.sourceOffset || 0) > 0, storyHoverPreviewEnabled(), STORY_SOURCE_STATE.liveId, entry?.commentNo, entry?.userId, entry?.text,
+    (STORY_GROWTH_STATE.sourceOffset || 0) > 0, storyHoverPreviewEnabled(), STORY_SOURCE_STATE.liveId, entry?.commentNo, entry?.userId, entry?.text, negativeVisibilitySig(),
     storyGrowthDisplayLabel(entry, STORY_SOURCE_STATE.liveId), img.className, img.getAttribute('src') || ''];
 }
 
@@ -13015,7 +13018,7 @@ async function refreshSupportActivityTimeline(liveId) {
     comments = applyUserCommentProfileMapToEntries(comments, timelineProfileMap).next;
   }
 
-  const timeline = buildSupportActivityTimeline(comments, giftEventsEnriched, {
+  const timeline = buildSupportActivityTimeline(withoutHiddenNegative(comments), giftEventsEnriched, {
     order: 'desc',
     limit: 120
   });
@@ -13684,7 +13687,7 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       displayThumb,
       count: r.count,
       recentCount: r.recentCount,
-      lastText: r.lastText,
+      lastText: isNegativeHidden(r.lastText) ? '' : r.lastText,
       isUnknown,
       maxTotal,
       maxRecent,
@@ -20214,6 +20217,10 @@ async function initPopup() {
   });
 
   wireMoodPrefsControls(document);
+  onNegativeVisibilityChange(() => {
+    safeRefresh();
+    void applyCommentTimelineMirrorForPassive();
+  });
   wireEmotionColorControls(document);
   // 2026-12-08: ネガティブ寄りの人の BAN・タイムアウト(正本 moderationActions.js)。配信のタブの入口へ渡す(YouTube 系は ytNicoShim が受ける)
   wireModerationActions(document, {
