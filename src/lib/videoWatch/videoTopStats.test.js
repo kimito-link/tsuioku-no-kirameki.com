@@ -5,7 +5,7 @@ import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
 import { buildVodVideoWatchCardModel } from './videoWatchCard.js';
 import { applyPlatformMetricChrome } from '../platform/platformMetricChrome.js';
 import { applyMarketingExportGate } from '../marketingExportGate.js';
-import { planViewerBehaviorBoardPaint } from '../../extension/viewerBehaviorBoardPaint.js';
+import { paintViewerBehaviorBoardEl, planViewerBehaviorBoardPaint } from '../../extension/viewerBehaviorBoardPaint.js';
 
 const authors = Array.from({ length: 3 }, (_, i) => ({ channelId: `UC${String(i).padStart(22, 'a')}`, name: `人${i}`, commentCount: 1 }));
 
@@ -80,6 +80,27 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
       expect(btn.disabled).toBe(true);
       expect(btn.title).toMatch(/** @type {RegExp} */ (title));
       document.documentElement.removeAttribute('data-nl-video-watch');
+    }
+  });
+
+  it('いまの話題と場の空気は、どのサービスの動画でも一番上の数字のすぐ下に1つだけ出る', () => {
+    const people = Array.from({ length: 6 }, (_, i) => ({ channelId: `UC${String(i).padStart(22, 'b')}`, id: `u${i}`, name: `人${i}`, commentCount: 1 }));
+    const videoComments = people.map((a, i) => ({ commentId: `c${i}`, channelId: a.channelId, id: a.id, name: a.name, text: 'ピアノの演奏が好きです' }));
+    const cases = [
+      ['https://www.youtube.com/watch?v=qDrbNNuRuHI', { ytCard: { videoId: 'qDrbNNuRuHI', card: buildYtVideoWatchCardModel({ videoId: 'qDrbNNuRuHI', viewCount: 5, videoAuthors: people, videoComments }) } }],
+      ['https://www.twitch.tv/videos/1234567890', { vodCard: { videoId: 'twvod:1234567890', card: buildVodVideoWatchCardModel({ videoId: 'twvod:1234567890', platform: 'twitch', viewCount: 5, videoAuthors: people, videoComments }) } }],
+    ];
+    for (const [url, cards] of cases) {
+      document.body.innerHTML = '';
+      const plan = planViewerBehaviorBoardPaint({ url, .../** @type {object} */ (cards) });
+      expect(plan.html, String(url)).not.toBe('');
+      // 描き直しても位置と数が変わらない
+      for (let i = 0; i < 2; i += 1) paintViewerBehaviorBoardEl({ document, ...plan, placement: 'flow' });
+      const hosts = document.querySelectorAll('[data-atmosphere-host]');
+      expect(hosts.length, String(url)).toBe(1);
+      expect(hosts[0].previousElementSibling?.hasAttribute(VIDEO_TOP_STATS_ATTR), String(url)).toBe(true);
+      expect(hosts[0].textContent).toContain('いまの話題');
+      expect(hosts[0].textContent).toContain('場の空気');
     }
   });
 

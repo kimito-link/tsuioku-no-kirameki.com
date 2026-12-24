@@ -49,6 +49,9 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-video-watch-card__title{margin:0 0 4px;font-size:13px;font-weight:700;}' +
     // v0.1.2313: 一番上の数字(ライブと同じ部品)と顔の一覧のあいだを少しあける
     rootSel + ' [data-nl-video-top-stats]{margin:0 0 8px;grid-template-columns:repeat(2,minmax(0,1fr));}' +
+    // 数字のすぐ下の話題と場の空気。何件読んだかは真上の「記録」の札が言うので、ここでは繰り返さない
+    rootSel + ' [data-nl-video-top-stats] + .nlsb-atm--light{margin:0 0 8px;}' +
+    rootSel + ' [data-nl-video-top-stats] + .nlsb-atm .nlsb-topics__honest{display:none;}' +
     // 小さい数字は中身の幅で並べ、余った幅を分け合う(「長さ」だけ次の段に落ちない)
     rootSel + ' .nl-official-nico-stats__row{display:flex;flex-wrap:wrap;}' +
     rootSel + ' .nl-official-nico-stats__chip{flex:1 1 auto;min-width:0;}' +
