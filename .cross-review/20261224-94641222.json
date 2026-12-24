@@ -1,11 +1,11 @@
 {
-  "reviewedSha": "98efc19729a39dfe98dfddb606ede9bc0724c2b9",
+  "reviewedSha": "94641222d54aba6de054bbcf59976074115da142",
   "base": "500712d48956704c288d2a307f2dcd0677ce842a",
-  "at": "2026-12-24T00:35:13+00:00",
+  "at": "2026-12-24T00:57:42+00:00",
   "fixedBy": "claude",
   "what": "初めて使う人向けに、記録の同意を配信ページと会場でも押せるようにし、説明の言葉を短くする",
   "why": "最初の案内の×が押せず、会場では記録が止まっている理由が見えなかったため",
-  "focus": "同意の前に記録が始まらないか、案内を閉じた後も会場から同意できるか",
+  "focus": "同意の前に記録が始まらないか、読める顔が本人のまま残るか",
   "files": [
     ".pending-changelog/first-time-user.md",
     "app/live-view.html",
@@ -21,6 +21,8 @@
     "src/extension/venueFirstHint.js",
     "src/extension/venueVideoGrid.js",
     "src/lib/buildWatchMetaCardAudienceViewModel.js",
+    "src/lib/faceOnError.js",
+    "src/lib/faceOnError.test.js",
     "src/lib/pickTickerHighlight.js",
     "src/lib/storageKeys.js",
     "src/lib/storyUserLaneGuideHtml.js",
