@@ -6,7 +6,7 @@ import { appendPageUi, setFixedLabel } from './noPageTranslate.js';
 
 /** 配信ページの中で動く入口 */
 const PAGE_ENTRIES = [
-  ...['content-entry', 'content-boot', 'yt-page-boot', 'page-intercept-entry', 'speech-capture-entry'].map((f) => `src/extension/${f}.js`),
+  ...['content-entry', 'content-boot', 'yt-page-boot', 'page-intercept-entry', 'speech-capture-entry', 'voice-input-entry'].map((f) => `src/extension/${f}.js`),
   ...readdirSync('src/extension').filter((f) => /video-watch.*entry\.js$/.test(f)).map((f) => `src/extension/${f}`),
   ...readdirSync('extension-youtube/src')
     .filter((f) => /(?:content|main).*entry\.js$|^venue-inline-entry\.js$/.test(f))

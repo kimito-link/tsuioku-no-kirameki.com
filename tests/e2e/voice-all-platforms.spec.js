@@ -108,6 +108,25 @@ async function engineOf(page, needle) {
   return 'none';
 }
 
+/**
+ * ミュート: 押すと届いたコメントを読まず、もう一度押すとそのあと届いた分から読む。
+ * @param {import('@playwright/test').Page} page @param {string} id @param {(text: string) => Promise<unknown>} say
+ */
+async function checkMute(page, id, say) {
+  const mute = page.locator('.nl-mute-btn');
+  await expect(mute, `${id}: ミュートボタンが見えない`).toBeVisible();
+  await mute.click();
+  await expect(mute).toHaveText('ミュート中');
+  await say(`消音中${id}`);
+  await new Promise((r) => setTimeout(r, 3000));
+  expect(await engineOf(page, `消音中${id}`), `${id}: ミュート中に読まれた`).toBe('none');
+  await mute.click();
+  await expect(mute).toHaveText('ミュート');
+  await say(`消音のあと${id}`);
+  await expect.poll(() => engineOf(page, `消音のあと${id}`), { timeout: 30_000, message: `${id}: ミュートを解いても読まれない` }).not.toBe('none');
+  expect(await engineOf(page, `消音中${id}`), `${id}: 解いたあとに古い分が読まれた`).toBe('none');
+}
+
 // ---------------- ニコ生 ----------------
 test('ニコ生: 会場(venue.html)が新しいコメントを読み上げる', async ({ context }) => {
   await stubPcVoice(context);
@@ -138,6 +157,13 @@ test('ニコ生: 会場(venue.html)が新しいコメントを読み上げる', 
 
   await expect.poll(async () => (await engineOf(page, NEEDLE)) !== 'none', { timeout: 30_000, message: `ニコ生: 「${NEEDLE}」が読み上げに来ない` }).toBe(true);
   console.log('[voice-all] niconico engine=', await engineOf(page, NEEDLE));
+
+  await checkMute(page, 'niconico', (text) => {
+    rows.push(mk(rows.length + 1, text));
+    return sw.evaluate(async ({ lv, rows }) => {
+      await chrome.storage.local.set({ [`nls_comments_${lv}`]: rows, [`nls_ctail_${lv}`]: rows });
+    }, { lv: LV, rows });
+  });
 
   // 2026-12-05: ニコ生の会場もギフトのお知らせを声で読む(コメビュと同じ)。開く前の古いギフトは読まない。
   const gift = (/** @type {string} */ itemName, /** @type {number} */ at) => ({ userId: '10000001', nickname: 'なまえ1', itemId: '', itemName, point: 30, message: '', contributionRank: null, capturedAt: at });
@@ -229,6 +255,9 @@ for (const p of PLATFORMS) {
       console.log(`[voice-all] ${p.id} lv=${lv} engine=${engine} queries=${JSON.stringify(audioQueries.filter((t) => t !== 'あ').slice(-6))} diag=${JSON.stringify(diag).slice(0, 200)}`);
     }
     expect(engine, `${p.id}: 「${NEEDLE}」が読み上げに来ない`).not.toBe('none');
+
+    let no = 100;
+    await checkMute(page, p.id, (text) => sendChatItems(helper, p.key, [chatItem(p, (no += 1), text)]));
 
     // 対照: 会場を閉じたあとのコメントは誰も読まない(=読んだのは会場。裏方の読み手ではない)
     await page.close();

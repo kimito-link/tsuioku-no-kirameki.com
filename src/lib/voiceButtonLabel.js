@@ -9,6 +9,9 @@
 export const VOICE_LABEL_VIDEO = '動画のページでは読み上げは使えません（ライブ配信で、いま届くコメントを読みます）';
 export const VOICE_LABEL_REPLAY = 'アーカイブでは読み上げは使えません（ライブ配信で、いま届くコメントを読みます）';
 
+/** 押せないときにボタンに出す言葉。「読み上げON」のままだと、読んでいるのか押せないのか分からない */
+export const VOICE_WORD_LIVE_ONLY = '読み上げはライブで';
+
 /** @param {boolean} on */
 export function voiceButtonLabelFor(on) {
   return on ? '読み上げを止めます' : '読み上げを始めます。VOICEVOX が必要です。';
@@ -26,6 +29,11 @@ export function syncVoiceButtonLabel(btn) {
       ? VOICE_LABEL_REPLAY
       : String(btn.getAttribute('data-nl-voice-label') || '');
   if (!label) return;
+  const word = btn.querySelector('.nl-compose-qbtn__word');
+  const text = label === VOICE_LABEL_VIDEO || label === VOICE_LABEL_REPLAY
+    ? VOICE_WORD_LIVE_ONLY
+    : btn.getAttribute('aria-pressed') === 'true' ? '読み上げON' : '読み上げOFF';
+  if (word && word.textContent !== text) word.textContent = text;
   if (btn.getAttribute('title') !== label) btn.setAttribute('title', label);
   if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
 }

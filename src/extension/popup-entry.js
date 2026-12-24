@@ -254,7 +254,6 @@ import {
   KEY_STORY_GROWTH_COLLAPSED,
   KEY_SUPPORT_TIMELINE_OPEN,
   KEY_USAGE_TERMS_ACK,
-  KEY_VOICE_AUTOSEND,
   KEY_VOICE_INPUT_DEVICE,
   KEY_DEV_MONITOR_TREND_PREFIX,
   INLINE_PANEL_WIDTH_PLAYER_ROW,
@@ -493,6 +492,10 @@ import {
   probeMicrophoneLevel
 } from '../lib/voiceInputDevices.js';
 import { wireSpeechTranscriptPanel } from './speechTranscriptPanel.js';
+import { VENUE_STAT_STRIP_FACE_PATHS } from '../lib/venueStatStrip.js';
+import { mountVoiceInput } from './voiceInputButton.js';
+import { wireMicQuickButton } from './popup/wireMicQuickButton.js';
+import { startVoiceInputInTab } from './voiceInputRemote.js';
 import { buildScreenshotFilename } from '../lib/videoCapture.js';
 import { screenshotErrorMessage } from '../lib/captureErrors.js';
 import { isThumbAutoEnabled, normalizeThumbIntervalMs } from '../lib/thumbSettings.js';
@@ -1077,15 +1080,10 @@ function $(id) {
   return document.getElementById(id);
 }
 
-function syncVoiceCommentButton() {
+function syncVoiceSrCheckButton() {
   if (!hasExtensionContext()) return;
-  const voice = /** @type {HTMLButtonElement|null} */ ($('voiceCommentBtn'));
   const srCheck = /** @type {HTMLButtonElement|null} */ ($('voiceSrCheck'));
-  if (!voice) return;
-  // v0.1.2308: title は言い換え(ytNicoShim の fixTitleAttr)の前の値で比べる(同じなら書かない・往復をやめる)
-  setAttrFromSourceIfChanged(voice, 'title', '聞き取りは watch ページ上で行います（タップで開始・もう一度で停止）');
   const dis = !canUseCommentPostWatchTools();
-  if (voice.disabled !== dis) voice.disabled = dis;
   if (srCheck) {
     if (srCheck.disabled !== dis) srCheck.disabled = dis;
     setAttrFromSourceIfChanged(
@@ -3483,7 +3481,7 @@ function paintCommentComposeUi() {
     COMMENT_POST_UI_STATE.notice
   );
   setPostStatus(statusMessage, statusKind);
-  syncVoiceCommentButton();
+  syncVoiceSrCheckButton();
 }
 
 // 0.1.38 (AM): EXTENSION_RELOAD_USER_GUIDE_JA / withCommentSendTroubleshootHint
@@ -4627,18 +4625,6 @@ const foldAnonymousInRankStripSettingController = popupBooleanSettingsRegistry.r
       }
       foldAnonymousInRankStripRuntimeEnabled = value;
     }
-  })
-);
-
-/**
- * 音声コメントの自動送信トグル（runtime 変数なし。checkbox.checked を直接参照）。
- */
-popupBooleanSettingsRegistry.register(
-  createBooleanSettingController({
-    key: KEY_VOICE_AUTOSEND,
-    // 既定 true（`raw !== false`）: 既存実装と互換
-    normalize: (raw) => raw !== false,
-    getCheckbox: () => /** @type {HTMLInputElement|null} */ ($('voiceAutoSend'))
   })
 );
 
@@ -15250,7 +15236,7 @@ async function refresh() {
       showFloatingAnchorOpts ? 'false' : 'true'
     );
   }
-  syncVoiceCommentButton();
+  syncVoiceSrCheckButton();
 
   /*
    * ランキング導線（noWatchRankingHint）:
@@ -19401,8 +19387,6 @@ async function initPopup() {
   const captureStatus = $('captureStatus');
   const thumbIntervalSel = /** @type {HTMLSelectElement|null} */ ($('thumbInterval'));
   const postBtn = /** @type {HTMLButtonElement} */ ($('postCommentBtn'));
-  const voiceBtn = /** @type {HTMLButtonElement|null} */ ($('voiceCommentBtn'));
-  const voiceAutoSend = /** @type {HTMLInputElement|null} */ ($('voiceAutoSend'));
   const anonymousIdenticonEnabled = /** @type {HTMLInputElement|null} */ (
     $('anonymousIdenticonEnabled')
   );
@@ -19415,12 +19399,23 @@ async function initPopup() {
   const voiceMicCheckBtn = /** @type {HTMLButtonElement|null} */ ($('voiceMicCheck'));
   const voiceSrCheckBtn = /** @type {HTMLButtonElement|null} */ ($('voiceSrCheck'));
   const voiceDeviceCheckStatusEl = $('voiceDeviceCheckStatus');
-  const voiceLevelFill = /** @type {HTMLDivElement|null} */ ($('voiceLevelFill'));
-  const voiceLevelTrack = /** @type {HTMLDivElement|null} */ ($('voiceLevelTrack'));
   const commentInput = /** @type {HTMLTextAreaElement} */ ($('commentInput'));
   const dismissErr = $('dismissStorageError');
+  let stopVoiceInput = () => {};
   // 話した内容を文字にする(既定 OFF・押したときだけ配信タブで動く・speechTranscriptPanel.js)
   if (!webCommentRelay()) {
+    const voiceInput = mountVoiceInput({
+      field: /** @type {HTMLElement} */ (commentInput.parentElement),
+      input: commentInput,
+      faceUrl: VENUE_STAT_STRIP_FACE_PATHS.link,
+      showError: (text) => {
+        setCommentPostNotice(text, 'error');
+        paintCommentComposeUi();
+      },
+      start: (on) => startVoiceInputInTab(() => findWatchTabIdForVoice(exportBtn.dataset.watchUrl || ''), on)
+    });
+    stopVoiceInput = voiceInput.stop;
+    if (voiceInput.button) wireMicQuickButton(document, voiceInput.button);
     wireSpeechTranscriptPanel({
       getLiveId: () => watchPopupLastPaintedLiveId,
       getWatchUrl: () => exportBtn.dataset.watchUrl || '',
@@ -20425,6 +20420,7 @@ async function initPopup() {
   //   devMonitorExport.wireDevMonitorExport(上で 1 回呼ぶ)へ移設(挙動不変)。
 
   async function submitComment() {
+    stopVoiceInput();
     const text = String(commentInput?.value || '').trim();
     const watchUrl = exportBtn.dataset.watchUrl || (webCommentRelay() ? INLINE_OWN_WATCH_URL : ''); // v0.1.1734: WEB版は URL の lv
     if (!text) {
@@ -20612,55 +20608,6 @@ async function initPopup() {
     }
   }
 
-  let voiceListeningUi = false;
-
-  /** @param {number} level 0〜1 */
-  const setVoiceLevelMeter = (level) => {
-    const pct = Math.max(0, Math.min(100, Math.round(Number(level) * 100)));
-    if (voiceLevelFill) voiceLevelFill.style.width = `${pct}%`;
-    if (voiceLevelTrack) voiceLevelTrack.setAttribute('aria-valuenow', String(pct));
-  };
-
-  /** @param {boolean} on */
-  const setVoiceListeningUi = (on) => {
-    voiceListeningUi = on;
-    if (voiceBtn) {
-      voiceBtn.classList.toggle('is-listening', on);
-      voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-    if (!on) setVoiceLevelMeter(0);
-  };
-
-  window.addEventListener('pagehide', () => {
-    const w = exportBtn.dataset.watchUrl || '';
-    if (!w || !voiceListeningUi) return;
-    findWatchTabIdForVoice(w)
-      .then((tabId) => {
-        if (tabId == null) return;
-        return chrome.scripting.executeScript({
-          target: { tabId },
-          func: () => {
-            const st = globalThis.__NLS_VOICE_STOP__;
-            if (typeof st === 'function') st();
-          }
-        });
-      })
-      .catch(() => {});
-    setVoiceListeningUi(false);
-  });
-
-  voiceAutoSend?.addEventListener('change', async () => {
-    try {
-      await storageSetSafe({
-        [KEY_VOICE_AUTOSEND]: voiceAutoSend.checked
-      });
-      // Phase D1(操作音・§1.2): 音声コメント自動送信トグルON/OFF=コイン投入/返却の比喩。
-      triggerOpSound(voiceAutoSend.checked ? 'op_toggle_on' : 'op_toggle_off');
-    } catch {
-      //
-    }
-  });
-
   commentEnterSend?.addEventListener('change', async () => {
     try {
       await storageSetSafe({
@@ -20810,127 +20757,6 @@ async function initPopup() {
           '認識テストを実行できませんでした。',
           'error'
         );
-      }
-    })();
-  });
-
-  /** 埋め込み iframe 等で runtime が無いとここで落ち、以降の loadPopupFrameSettings / safeRefresh が一切走らない */
-  try {
-    const onMsg = chrome?.runtime?.onMessage;
-    if (onMsg && typeof onMsg.addListener === 'function') {
-      // v0.1.281: popup unload で removeListener する。inline iframe 再生成や
-      // 長時間運用で voice listener が積み上がる leak を防ぐ。
-      const onRuntimeMessage = (msg) => {
-        if (!msg || msg.type !== 'NLS_VOICE_TO_POPUP') return;
-        if (typeof msg.level === 'number') {
-          setVoiceLevelMeter(msg.level);
-          return;
-        }
-          if ('partial' in msg && commentInput) {
-            commentInput.value = String(msg.partial || '').slice(0, commentInput.maxLength);
-            paintCommentComposeUi();
-            return;
-          }
-        if (msg.error === true) {
-          setVoiceListeningUi(false);
-          setPostStatus(String(msg.message || '音声入力に失敗しました。'), 'error');
-          return;
-        }
-        if (msg.done === true) {
-          setVoiceListeningUi(false);
-          const text = String(msg.text || '').trim();
-          if (commentInput) commentInput.value = text.slice(0, commentInput.maxLength);
-          paintCommentComposeUi();
-          if (!text) {
-            clearCommentPostNotice();
-            paintCommentComposeUi();
-            return;
-          }
-          if (voiceAutoSend?.checked) {
-            submitComment().catch(() => {
-              setCommentPostNotice(
-                withCommentSendTroubleshootHint('送信に失敗しました。'),
-                'error'
-              );
-              paintCommentComposeUi();
-            });
-          } else {
-            setCommentPostNotice(
-              '内容を確認して「コメント送信」を押してください。',
-              'success'
-            );
-            paintCommentComposeUi();
-          }
-        }
-      };
-      onMsg.addListener(onRuntimeMessage);
-      window.addEventListener(
-        'pagehide',
-        () => {
-          try {
-            onMsg.removeListener(onRuntimeMessage);
-          } catch {
-            // best-effort
-          }
-        },
-        { once: true }
-      );
-    }
-  } catch {
-    // no-op
-  }
-
-  voiceBtn?.addEventListener('click', () => {
-    void (async () => {
-      if (!commentInput || !voiceBtn || voiceBtn.disabled) return;
-      const watchUrl = exportBtn.dataset.watchUrl || '';
-      if (!watchUrl) {
-        setPostStatus('watchページを開いてから使ってください。', 'error');
-        return;
-      }
-      const sessionBase = String(commentInput.value || '');
-      const tabId = await findWatchTabIdForVoice(watchUrl);
-      if (tabId == null) {
-        setPostStatus(
-          '音声入力: 対象のwatchタブを前面に出すか、ページを再読み込みしてから試してください。',
-          'error'
-        );
-        return;
-      }
-      const deviceId = String(voiceDeviceSel?.value || '');
-      try {
-        const exec = await chrome.scripting.executeScript({
-          target: { tabId },
-          func: async (base, dev) => {
-            const fn = globalThis.__NLS_VOICE_TOGGLE__;
-            if (typeof fn !== 'function') {
-              return {
-                ok: false,
-                error:
-                  '拡張のスクリプトが古いです。watchページを再読み込みしてください。'
-              };
-            }
-            return await fn(base, dev);
-          },
-          args: [sessionBase, deviceId]
-        });
-        const r = /** @type {{ ok?: boolean, listening?: boolean, error?: string }|undefined} */ (
-          exec?.[0]?.result
-        );
-        if (!r || r.ok === false) {
-          setVoiceListeningUi(false);
-          setPostStatus(r?.error || '音声入力を切り替えられませんでした。', 'error');
-          return;
-        }
-        if (r.listening === true) {
-          setVoiceListeningUi(true);
-          setPostStatus('聞いています… 終わったらもう一度「音声入力」', 'idle');
-        } else {
-          setVoiceListeningUi(false);
-        }
-      } catch {
-        setVoiceListeningUi(false);
-        setPostStatus('音声入力を開始できませんでした。', 'error');
       }
     })();
   });

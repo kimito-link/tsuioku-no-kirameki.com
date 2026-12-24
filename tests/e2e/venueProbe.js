@@ -153,6 +153,10 @@ export async function expectOwnCommentCounted(page, expect, { label, sent, echo,
       return same;
     }, { timeout: 60_000, intervals: [4000], message: `${label}: 帯の記録件数が落ち着く` })
     .toBe(true);
+  // 発言欄のマイク(りんくの顔)は、どのサービスの会場でも見えて押せる
+  await expect(page.locator('.nlsb-compose .nl-mic-btn'), `${label}: 発言欄のマイクが見える`).toBeVisible();
+  await page.locator('.nl-mic-btn').click({ trial: true });
+  expect(await page.locator('.nl-mic-btn img').evaluate((/** @type {HTMLImageElement} */ i) => i.naturalWidth), `${label}: マイクの横のりんくの顔が出る`).toBeGreaterThan(0);
   await page.locator('.nlsb-compose-input').fill(text);
   await page.locator('.nlsb-compose-send').click({ timeout: 10_000 });
   await expect.poll(sent, { timeout: 15_000, message: `${label}: 会場から送った文が公式の欄に届く` }).toContain(text);
