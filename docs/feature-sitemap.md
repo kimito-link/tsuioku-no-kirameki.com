@@ -422,7 +422,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 428</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 429</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -483,7 +483,6 @@
 - `src/extension/panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
 - `src/extension/popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
 - `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
-- `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
 - `src/extension/popup/wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
@@ -503,6 +502,7 @@
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
+- `src/extension/venueLoadingSign.js` — 会場の「読み込み中」。見た目は lib の loadingMark.js、ここは出す・消すの決まりと置き場所だけ。
 - `src/extension/venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
 - `src/extension/venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
@@ -659,6 +659,7 @@
 - `src/lib/likeText.js` — コメントの「高評価」の表示(「4」「1.2万」「1.5K」など)を数にする(純関数・通信なし)。
 - `src/lib/liveAudienceDom.js` — watch ページ DOM から「同時接続（ページ表示）」に近い視聴者数を読む（純関数・ベストエフォート）
 - `src/lib/liveStatValuePlaceholder.js` — `.nl-live-stat-value` 向け: 数字表示かプレースホルダー文言かを判定（0.1.68 の極太フォント切替と共通）。
+- `src/lib/loadingMark.js` — 「読み込み中」の見た目の正本(会場・横の欄・視聴ページの中の欄・全サービス共通)。
 - `src/lib/marketingGiftThrowLedger.js` — マーケ分析 HTML 用: 「誰が・どのアイテムを・いくら投げたか」の投げ履歴台帳を組み立てる純関数。
 - `src/lib/marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
 - `src/lib/mergeGiftHistoryThrows.js` — v0.1.216: 公式ギフト sub-app DOM (`ul.gift-history-list`) から scrape した
@@ -2087,7 +2088,8 @@
 - `v0.1.2592` 2026-12-24 — 匿名の人を賞と常連の割合で過去と照らさない
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
-### 🏟 会場・席 (13版)
+### 🏟 会場・席 (14版)
+- `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
@@ -2107,7 +2109,8 @@
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (10版)
+- `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2607` 2026-12-24 — 横の欄が狭くても配信者の名前が出ます
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
@@ -2123,6 +2126,5 @@
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
 
-### その他 (2版)
+### その他 (1版)
 - `v0.1.2598` 2026-12-24 — 途中から見たときのレポートの時刻を直しました
-- `v0.1.2590` 2026-12-24 — 覚えた名前と顔が、消えにくくなりました

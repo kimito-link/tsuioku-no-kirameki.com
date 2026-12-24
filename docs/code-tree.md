@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1801 件
+## ⚠️ 役割コメントが無いソース 21 / 1803 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -36,6 +36,7 @@
 - `scripts/check-absolute-paths.mjs`
 - `scripts/lib/absolute-path-policy.mjs`
 - `scripts/lib/e2e-flake-policy.mjs`
+- `src/extension/popup/nlMainScrollGuard.js`
 - `src/extension/statusOtherServicesDump.js`
 - `src/extension/voice-native-guide-entry.js`
 - `src/lib/commentCharacterLimit.js`
@@ -61,8 +62,10 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (97)
+- 📁 **.cross-review/** (101)
   - `2026-12-24-35b2eb88.json`
+  - `2026-12-24-daf3c54b.json`
+  - `2026-12-24-ef084cb1.json`
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -113,6 +116,7 @@
   - `20261224-20a0db97.json`
   - `20261224-220e5224.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-2a7c7380.json`
   - `20261224-3661addb.json`
   - `20261224-38f008d5.json`
   - `20261224-41473b95.json`
@@ -142,6 +146,7 @@
   - `20261224-b1db8a16.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
+  - `20261224-bb15f326.json`
   - `20261224-be274b17.json`
   - `20261224-c2dbe5a5.json`
   - `20261224-c95ca72d.json`
@@ -1448,7 +1453,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3798)
+- 📁 **src/** (3804)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1485,7 +1490,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (289)
+  - 📁 **extension/** (292)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1505,7 +1510,7 @@
       - `influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
       - `nicoEstimatedSpendChip.js` — ニコ生横欄（.nl-official-nico-stats__row）へ「推定（視聴者の購入額）」チップを同期する。
       - `nicoEstimatedSpendChip.test.js`
-      - `nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
+      - `nlMainScrollGuard.js` — ⚠️ 役割コメント無し
       - `renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
       - `renderAcquisitionDashboard.test.js`
       - `videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
@@ -1714,6 +1719,8 @@
     - `venueInfluenceMark.test.js`
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
+    - `venueLoadingSign.js` — 会場の「読み込み中」。見た目は lib の loadingMark.js、ここは出す・消すの決まりと置き場所だけ。
+    - `venueLoadingSign.test.js`
     - `venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
     - `venueMaximize.test.js`
     - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
@@ -1746,6 +1753,7 @@
     - `venueWindowVideo.js` — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
     - `videoBoardSafety2263.test.js`
     - `videoLanePressWhileRepaint.test.js`
+    - `videoSeatFace.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
     - `viewerBehaviorLiveLayout.allComments2302.test.js`
@@ -1960,7 +1968,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3303)
+  - 📁 **lib/** (3306)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3780,6 +3788,8 @@
     - `loadLastBroadcastSummary.test.js`
     - `loadLastBroadcastSummary.title.test.js`
     - `loadLastBroadcastSummary.visitors.test.js`
+    - `loadingMark.js` — 「読み込み中」の見た目の正本(会場・横の欄・視聴ページの中の欄・全サービス共通)。
+    - `loadingMark.test.js`
     - `longTaskTracker.extra.test.js`
     - `longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
     - `longTaskTracker.test.js`
@@ -4172,6 +4182,7 @@
     - `phoneBlocklist.extra.test.js`
     - `phoneBlocklist.js` — スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
     - `phoneBlocklist.test.js`
+    - `phoneBlocklistEverywhere.test.js`
     - `phoneFetchErrorText.js` — スマホのライブビュー・概要ページが /api/status を読めなかったときに出す一文。
     - `phoneFetchErrorText.test.js`
     - `phoneNativeCues.extra.test.js`
@@ -5337,7 +5348,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (213)
+- 📁 **tests/** (214)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5351,7 +5362,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (193)
+  - 📁 **e2e/** (194)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5425,6 +5436,7 @@
     - `live-kouhaku-teams.spec.js`
     - `live-total-streamer.spec.js`
     - `live-view-gift-history.spec.js`
+    - `loading-mark.spec.js`
     - `lp-preview.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`

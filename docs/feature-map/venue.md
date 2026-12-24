@@ -44,6 +44,7 @@ graph LR
   n_venue --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
   n_venue --> n_src_extension_venueInfluenceMark_js["extension/venueInfluenceMark.js"]:::shared
   n_venue --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
+  n_venue --> n_src_extension_venueLoadingSign_js["extension/venueLoadingSign.js"]:::shared
   n_venue --> n_src_extension_venueMaximize_js["extension/venueMaximize.js"]:::shared
   n_venue --> n_src_extension_venueMoveDrag_js["extension/venueMoveDrag.js"]:::shared
   n_venue --> n_src_extension_venueOfficialBoard_js["extension/venueOfficialBoard.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_extension_venuePopToggleMessage_js["extension/venuePopToggleMessage.js"]:::shared
   n_venue --> n_src_extension_venueSeatDrag_js["extension/venueSeatDrag.js"]:::shared
   n_venue --> n_src_extension_venueSeatFaceBox_js["extension/venueSeatFaceBox.js"]:::shared
-  n_venue --> n_src_extension_venueSeatingBackdropDom_js["extension/venueSeatingBackdropDom.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 390 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 394 ファイル省略（全件は storage-bus.md / metafile 参照）。

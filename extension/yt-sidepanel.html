@@ -216,6 +216,10 @@
         opacity: 0;
         pointer-events: none;
         animation: none;
+        /* 消えた幕の裏で、顔の揺れと読み込み中の輪を回し続けない */
+        & *,
+        & *::before,
+        & *::after { animation: none !important; }
       }
 
       /*
@@ -3253,44 +3257,6 @@
         line-height: 1.2;
       }
 
-      .nl-concurrent-loading__title-dots {
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 2px;
-        height: 1em;
-        padding-bottom: 0.12em;
-      }
-
-      .nl-concurrent-loading__dot {
-        width: clamp(2px, 0.55vw, 3px);
-        height: clamp(2px, 0.55vw, 3px);
-        border-radius: 999px;
-        background: currentcolor;
-        opacity: 0.4;
-        animation: nl-concurrent-dot-hop 0.65s ease-in-out infinite;
-      }
-
-      .nl-concurrent-loading__dot:nth-child(2) {
-        animation-delay: 0.1s;
-      }
-
-      .nl-concurrent-loading__dot:nth-child(3) {
-        animation-delay: 0.2s;
-      }
-
-      @keyframes nl-concurrent-dot-hop {
-        0%,
-        100% {
-          transform: translateY(0);
-          opacity: 0.35;
-        }
-
-        45% {
-          transform: translateY(-4px);
-          opacity: 1;
-        }
-      }
-
       .nl-concurrent-loading__hint {
         font-size: 10px;
         font-weight: 600;
@@ -3316,11 +3282,6 @@
         .nl-concurrent-loading__link {
           animation: none;
           transform: none;
-        }
-
-        .nl-concurrent-loading__dot {
-          animation: none;
-          opacity: 0.7;
         }
 
         .nl-concurrent-loading__hint {
@@ -7068,11 +7029,6 @@
       html.nl-calm-motion .nl-concurrent-loading__link {
         animation: none;
         transform: none;
-      }
-
-      html.nl-calm-motion .nl-concurrent-loading__dot {
-        animation: none;
-        opacity: 0.7;
       }
 
       html.nl-calm-motion .nl-concurrent-loading__hint {
@@ -11032,6 +10988,67 @@
         border: none;
         box-shadow: none;
       }
+
+/* 「読み込み中」の見た目。src/lib/loadingMark.js の LOADING_MARK_CSS の写し(loadingMark.test.js が突き合わせる) */
+:root { --nl-loading-color: var(--nl-accent); }
+[data-nl-loading][data-nl-loading]:not(button) { color: var(--nl-loading-color, currentcolor); }
+:is([data-nl-loading='text'], [data-nl-loading='panel'])::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  border: 0.18em solid color-mix(in srgb, currentcolor 25%, transparent);
+  border-top-color: currentcolor;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  animation: nl-loading-spin 0.8s linear infinite;
+}
+[data-nl-loading='panel'] {
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  padding: 0 12px 14px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+[data-nl-loading='panel']::before {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 10px;
+  border-width: 4px;
+}
+[data-nl-loading='line'] {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-nl-loading='panel']::after,
+[data-nl-loading='line']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, currentcolor, transparent) 0 0 / 40% 100% no-repeat;
+  animation: nl-loading-flow 1.2s ease-in-out infinite;
+}
+[data-nl-loading][hidden] { display: none; }
+@keyframes nl-loading-spin { to { transform: rotate(360deg); } }
+@keyframes nl-loading-flow { from { transform: translateX(-40%); } to { transform: translateX(100%); } }
+@keyframes nl-loading-blink { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-nl-loading]::before,
+  [data-nl-loading]::after { animation: nl-loading-blink 2s linear infinite; }
+}
     </style>
     <!--
       ★v0.1.1354: 幕(cloak)を外す【最速の保険】。dist/popup.js(2.3MB)より前に必ず走る。
@@ -11079,6 +11096,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           fetchpriority="high"
         />
       </div>
+      <div data-nl-loading="panel">読み込み中</div>
       <div class="nl-init-shade__msg">
         <span class="nl-init-shade__speaker" id="nlInitShadeSpeaker"></span><span id="nlInitShadeSerif">りんく こん太 たぬ姉が いまからよみこむよー</span>
       </div>
@@ -11452,7 +11470,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <span class="nl-live-stat-card__char-load-msg">よみこんでいるよ…</span>
+              <span class="nl-live-stat-card__char-load-msg" data-nl-loading="text">読み込み中</span>
             </div>
           </div>
         </div>
@@ -11472,7 +11490,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           <div class="nl-live-stat-label"></div>
           <div class="nl-concurrent-body">
             <div id="watchConcurrentReady" class="nl-concurrent-ready">
-              <div class="nl-live-stat-value is-placeholder" id="watchConcurrentEst">読み込み中</div>
+              <div class="nl-live-stat-value is-placeholder" id="watchConcurrentEst" data-nl-loading="text">読み込み中</div>
               <div class="nl-live-stat-unit" id="watchConcurrentSub">人</div>
             </div>
             <div
@@ -11488,13 +11506,8 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <div class="nl-concurrent-loading__title">
-                ローディング
-                <span class="nl-concurrent-loading__title-dots" aria-hidden="true">
-                  <span class="nl-concurrent-loading__dot"></span>
-                  <span class="nl-concurrent-loading__dot"></span>
-                  <span class="nl-concurrent-loading__dot"></span>
-                </span>
+              <div class="nl-concurrent-loading__title" data-nl-loading="text">
+                読み込み中
               </div>
               <div class="nl-concurrent-loading__hint">データがそろうまで待っています</div>
             </div>
@@ -11512,7 +11525,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <span class="nl-live-stat-card__char-load-msg">よみこんでいるよ…</span>
+              <span class="nl-live-stat-card__char-load-msg" data-nl-loading="text">読み込み中</span>
             </div>
           </div>
         </div>
@@ -11539,7 +11552,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 alt=""
                 decoding="async"
               />
-              <span class="nl-live-stat-card__char-load-msg">よみこんでいるよ…</span>
+              <span class="nl-live-stat-card__char-load-msg" data-nl-loading="text">読み込み中</span>
             </div>
           </div>
         </div>

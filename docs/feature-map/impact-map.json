@@ -2250,6 +2250,22 @@
       ]
     },
     {
+      "file": "src/lib/domWriteIfChanged.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/emotionColorOverride.js",
       "featureCount": 4,
       "features": [
@@ -2533,6 +2549,22 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/loadingMark.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
@@ -3952,20 +3984,6 @@
       ]
     },
     {
-      "file": "src/lib/domWriteIfChanged.js",
-      "featureCount": 3,
-      "features": [
-        "content",
-        "popup",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/effectDirector.js",
       "featureCount": 3,
       "features": [
@@ -4513,6 +4531,20 @@
     },
     {
       "file": "src/lib/panelPresence.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/pickCountToShow.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -5240,6 +5272,20 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoTopStats.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/videoWatch/vodWatchUrl.js",
       "featureCount": 3,
       "features": [
@@ -5759,6 +5805,18 @@
     },
     {
       "file": "src/extension/venueKeyScroll.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/venueLoadingSign.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -12484,16 +12542,6 @@
       ]
     },
     {
-      "file": "src/lib/pickCountToShow.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/platform/marketingPlatformChapters.js",
       "featureCount": 1,
       "features": [
@@ -14205,16 +14253,6 @@
     },
     {
       "file": "src/lib/videoWatch/videoSurfaceRoster.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/videoWatch/videoTopStats.js",
       "featureCount": 1,
       "features": [
         "popup"
