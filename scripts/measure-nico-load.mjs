@@ -26,6 +26,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { browserWindow } from './lib/browser-window.mjs';
+import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
@@ -289,6 +290,13 @@ try {
   }
   report.prefillStored = await storedQuick();
   report.prefillMs = Date.now() - t0;
+  // 人数が次々届く配信の再現(MEASURE_INFLUENCE のときだけ・拡張の空のページから頼む)
+  const influencePage = process.env.MEASURE_INFLUENCE ? await context.newPage() : null;
+  if (influencePage) {
+    await influencePage.goto(`chrome-extension://${extId}/manifest.json`);
+    report.influenceSeed = await seedInfluence(influencePage, 'nico');
+    await watch.bringToFront();
+  }
 
   // 2) CPU を遅く(watch・SW・会場)
   const wcdp = await context.newCDPSession(watch);
@@ -369,6 +377,7 @@ try {
   const wSince = await watch.evaluate(() => performance.now());
   const vSince = venue ? await venue.evaluate(() => performance.now()) : 0;
   const floodStart = Date.now();
+  const influenceFlow = influencePage ? flowInfluence(influencePage, 'nico', floodMs) : null;
   report.setupBeforeFloodMs = floodStart - t0;
   let lastSample = floodStart;
   let pendingSend = Promise.resolve();
@@ -406,6 +415,7 @@ try {
   }
   clearInterval(tick);
   await pendingSend;
+  if (influenceFlow) report.influence = await influenceFlow;
   const sentTotal = next - startNo;
   report.sent = sentTotal;
   const sendEnd = Date.now();

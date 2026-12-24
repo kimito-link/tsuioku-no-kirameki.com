@@ -18,7 +18,7 @@ import {
   venuePickupTopClearOf
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
-import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
+import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
@@ -2795,7 +2795,7 @@ export function mountVenueBarButton(options = {}) {
   function showPickup(picked) {
     applyVenuePickupView(pickupEls, buildVenuePickupView(picked));
     markVenuePickup(pickupEls.meta, picked?.entry);
-    placePickup();
+    pickupDrag.placeSoon();
   }
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
@@ -5291,7 +5291,7 @@ export function mountVenueBarButton(options = {}) {
     renderSeats(resolved.rows);
     // v0.1.1230: ピックアップ枠を更新(2026-10-17: 入力は発言のリング。空のときだけ従来の表示行)。
     //   ①POPと【同一の純関数】で選ぶので、7秒バケットが同じなら同じ1件になる。diff-skip 済み=同じ内容なら DOM を書き換えない。
-    updatePickupBanner(resolved.rows); syncSeatingBackdrop(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
+    updatePickupBanner(resolved.rows); syncSeatingBackdropSoon(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
     bubbleSeatWait.settleAll(); // 2026-12-06: 席待ちの吹き出しを、できた席の頭上へ
   };
 

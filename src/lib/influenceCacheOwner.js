@@ -55,34 +55,62 @@ export function applyInfluencePairs(rawMap, pairs, now) {
 }
 
 /**
- * 裏方側: 届いた人数を1本の列で「読み直す→当てる→書く」。
+ * 控えがこの人数を超えたら、書く間隔を空ける。
+ * 控えは丸ごと書くので、1人足すたびに全員ぶんの新旧2つが、開いている拡張の画面と配信タブの全部へ配られる
+ *   (2026-12-24 計測: 3,000人の控えに毎秒3人で、横の欄1枚につき30秒あたり約2秒)。
+ */
+export const INFLUENCE_WRITE_FREE_PEOPLE = 200;
+/** 大きい控えを書く最短間隔(ms)。画面側があきらめる時間(OWNER_TIMEOUT_MS)より十分短くする。 */
+export const INFLUENCE_WRITE_GAP_MS = 2000;
+
+/**
+ * 裏方側: 届いた人数を1本の列で「読み直す→当てる→書く」。待っている間に届いた分は1回の書き込みにまとめる。
  * @param {{
  *   get: (key: string) => Promise<Record<string, unknown>>,
  *   set: (items: Record<string, unknown>) => Promise<void>,
  *   consentPending?: () => Promise<boolean>,
- *   now?: () => number
+ *   now?: () => number,
+ *   wait?: (ms: number) => Promise<unknown>
  * }} deps
  */
 export function createInfluenceCacheOwner(deps) {
+  const now = deps.now || (() => Date.now());
+  const wait = deps.wait || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   /** @type {Promise<unknown>} */
   let tail = Promise.resolve();
-  const now = deps.now || (() => Date.now());
+  /** @type {Array<{ key?: unknown, count?: unknown }>} */
+  let waiting = [];
+  /** @type {Promise<boolean | null> | null} */
+  let scheduled = null;
+  let nextWriteAt = 0;
+
+  const run = async () => {
+    const restMs = Math.min(nextWriteAt - now(), INFLUENCE_WRITE_GAP_MS);
+    if (restMs > 0) await wait(restMs);
+    const pairs = waiting;
+    waiting = [];
+    scheduled = null;
+    if (deps.consentPending && await deps.consentPending().catch(() => false)) return null;
+    const bag = (await deps.get(INFLUENCE_CACHE_KEY)) || {};
+    const map = applyInfluencePairs(bag[INFLUENCE_CACHE_KEY], pairs, now());
+    if (!map) return false;
+    await deps.set({ [INFLUENCE_CACHE_KEY]: map });
+    nextWriteAt = Object.keys(map).length > INFLUENCE_WRITE_FREE_PEOPLE ? now() + INFLUENCE_WRITE_GAP_MS : 0;
+    return true;
+  };
+
   return {
     /**
      * @param {Array<{ key?: unknown, count?: unknown }>} pairs
-     * @returns {Promise<boolean | null>} 書いたら true・変わらなければ false・同意前で受け取らなかったら null
+     * @returns {Promise<boolean | null>} 控えが変わったら true・変わらなければ false・同意前で受け取らなかったら null
      */
     apply(pairs) {
-      const run = tail.then(async () => {
-        if (deps.consentPending && await deps.consentPending().catch(() => false)) return null;
-        const bag = (await deps.get(INFLUENCE_CACHE_KEY)) || {};
-        const map = applyInfluencePairs(bag[INFLUENCE_CACHE_KEY], pairs, now());
-        if (!map) return false;
-        await deps.set({ [INFLUENCE_CACHE_KEY]: map });
-        return true;
-      });
-      tail = run.catch(() => {});
-      return run;
+      waiting.push(...pairs);
+      if (!scheduled) {
+        scheduled = tail.then(run);
+        tail = scheduled.catch(() => {});
+      }
+      return scheduled;
     },
   };
 }
