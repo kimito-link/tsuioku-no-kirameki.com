@@ -1638,9 +1638,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     const bag = await realGet(key);
     return {
       commentIds: ytChatDeletedHintPks(bag?.[key]).map((pk) => pk.slice(`${vid}::`.length)),
-      userIds: ytChatDeletedHintPeople(bag?.[key]).map((person) => {
+      // 名前しか無い行は、同じ名前の UC… が見つかるとその人にまとまる(buildYtPersonResolver)。控えは別の配信の名前も覚えているので両方を入れる
+      userIds: ytChatDeletedHintPeople(bag?.[key]).flatMap((person) => {
         const name = normName(person.replace(/^(?:handle|name):/, ''));
-        return numericUidForYtKey(ucByNameHint.get(name) || (person.startsWith('name:') ? `name:${name}` : person));
+        const uc = ucByNameHint.get(name);
+        return [person.startsWith('name:') ? `name:${name}` : person, ...(uc ? [uc] : [])].map(numericUidForYtKey);
       })
     };
   };
@@ -2229,12 +2231,15 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       notifyRunning.set(lv, st);
       return st.p;
     };
-    /** @param {string} lv @param {any} summary */
-    const notifyLvOnce = async (lv, summary) => {
-      // 0.1.1964: 組み立て中のものがあれば終わるのを待ってから作り直す(2本同時に走らせない)
+    /** 組み立てた記録を捨てる。0.1.1964: 組み立て中なら終わるのを待つ(2本同時に走らせない) @param {string} lv */
+    const forgetBuiltComments = async (lv) => {
       const running = commentsCache.get(lv);
       if (running && !running.done) await running.p.catch(() => undefined);
       commentsCache.delete(lv);
+    };
+    /** @param {string} lv @param {any} summary */
+    const notifyLvOnce = async (lv, summary) => {
+      await forgetBuiltComments(lv);
       const arr = await buildCommentsForLv(lv).catch(() => undefined);
       if (!arr) return;
       // 組み立ての最後と描画を同じ仕事に載せると、4倍遅くした条件で 100ms を超える。
@@ -2400,7 +2405,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         const dropped = ytDropRowsFromLiveCache(inPageCommentCache.get(vid), msg.pks);
         if (dropped) lastNotified.delete(lv);
         // 消えたあとの記録が画面に渡ってから知らせる(先に知らせると、消える前の記録で数え直してしまう)
-        void (dropped ? notifyLv(lv, undefined) : Promise.resolve()).then(async () => {
+        void (dropped ? notifyLv(lv, undefined) : forgetBuiltComments(lv)).then(async () => {
           const synth = { [deletedCommentsKey(lv)]: { newValue: await deletedCommentsOfLv(lv) } };
           for (const fn of listeners) fn(synth, 'local');
         });
