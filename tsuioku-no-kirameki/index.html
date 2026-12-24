@@ -5969,7 +5969,7 @@
           <!-- 載せるのは公開中の版で動くものだけ。アプリでできることが増えたら、表のアプリの列を直す。画像は scripts/lp-shots-inpage.mjs で撮る。 -->
           <section class="lp-sb-sec" id="lp-sb-ext" aria-labelledby="lp-sb-ext-heading" data-lp-feature="sb-ext">
             <h2 id="lp-sb-ext-heading">PC の Chrome 拡張だからできること</h2>
-            <p class="lp-sb-sub">スマホのアプリだけでもニコ生の応援は見られます。PC に拡張を入れると、いつもの配信ページがそのまま会場になります。</p>
+            <p class="lp-sb-sub">スマホのアプリだけでもニコ生の会場を開けます。PC に拡張を入れると、いつもの配信ページがそのまま会場になります。</p>
             <article class="lp-fx-row">
               <div>
                 <h3>配信を見ているページの中に会場が開く</h3>
@@ -5988,9 +5988,9 @@
             <table class="lp-ext-table">
               <thead><tr><td></td><th scope="col">スマホのアプリ</th><th scope="col">PC の Chrome 拡張</th></tr></thead>
               <tbody>
-                <tr><th scope="row">始め方</th><td>放送の URL を貼る</td><td>配信ページを開く</td></tr>
+                <tr><th scope="row">始め方</th><td>放送中の一覧から選ぶ・放送の URL を貼る</td><td>配信ページを開く</td></tr>
                 <tr><th scope="row">対応</th><td>ニコニコ生放送</td><td><a href="#supported-platforms">対応10サービス</a></td></tr>
-                <tr><th scope="row">内容</th><td>応援している人の顔ぶれと順位</td><td>顔ぶれと順位に加えて、全員のコメント・場の空気・人ごとの声</td></tr>
+                <tr><th scope="row">内容</th><td>会場の席・応援の順位・コメント・ギフト・場の空気・人ごとの声</td><td>アプリの内容に加えて、コメントの送信・記録・レポート</td></tr>
                 <tr><th scope="row">見る場所</th><td>どこでもスマホの画面で</td><td>配信ページの中の会場・横の POP モード・OBS の配信画面</td></tr>
                 <tr><th scope="row">終了後</th><td>最後の順位表を見る</td><td>保存したコメントとギフトを何度でも見返す</td></tr>
               </tbody>
@@ -7427,7 +7427,7 @@
             <h2 id="smartphone-heading">📱 スマホアプリ「追憶のきらめき ライブビュー」（Android は Google Play で配信中）</h2>
             <p>
               PC の拡張が記録している配信の様子を、<strong>スマホでも同じ画面のまま</strong>見られるようになりました。
-              PC を持っていない人も、<strong>ニコ生の放送 URL を貼るだけ</strong>で、その配信を応援している人の顔ぶれを見られます。
+              PC を持っていない人も、<strong>ニコ生の放送 URL を貼るだけ</strong>で、その配信の会場を開けます。
             </p>
           </div>
           <div class="board fade d1" aria-labelledby="smartphone-status-heading">
@@ -7443,6 +7443,10 @@
               <figcaption>放送の URL を貼って開く</figcaption>
             </figure>
             <figure>
+              <img src="images/lp/phone/phone-venue.webp" width="360" height="640" loading="lazy" decoding="async" alt="アプリの会場。応援者トップと、来てくれた人の席、コメントの吹き出しが出ている">
+              <figcaption>会場（デモ用データ）</figcaption>
+            </figure>
+            <figure>
               <img src="images/lp/phone/phone-supporters.webp" width="360" height="640" loading="lazy" decoding="async" alt="応援者の並び。顔アイコンとギフトのポイント・コメント数">
               <figcaption>応援者の並び（デモ用の作り物データ）</figcaption>
             </figure>
@@ -7450,6 +7454,7 @@
           <div class="board fade d2" style="margin-top:var(--space-md)" aria-labelledby="smartphone-features-heading">
             <h3 id="smartphone-features-heading">スマホでできること</h3>
             <p><strong>🏆 PC が無くても応援が見える（v0.1.1822）</strong> — 放送の URL（ニコ生アプリやブラウザの「共有」→「コピー」）を貼ると、その配信を<strong>ギフト・広告で応援している人</strong>と番組の情報が出ます。終わった配信は最後の順位表を出します。いま配信中の応援ランキングも見られます。</p>
+            <p><strong>会場を開く（アプリだけ）</strong> — 放送中の一覧から番組を選ぶか URL を貼ると、来てくれた人の席・ギフトとコメントの応援者トップ・場の空気が出ます。コメントは席の吹き出しに出て、ギフトが届くと順位がその場で入れ替わります。映像はニコニコの画面で見ます。</p>
             <p><strong>💬 コメントを流す（アプリだけ・v0.1.1824〜1847）</strong> — PC も配信者の協力も無しに、アプリがニコニコから<strong>直接その配信のコメントを受け取って</strong>並べます（数秒遅れ）。コメントの横には顔アイコンが出て、<strong>ギフトも色付き</strong>で並びます。通信が切れても自動でつなぎ直し、流している間はスマホの画面が消えません。受け取ったコメントは<strong>スマホの中だけ</strong>で使い、当サイトのサーバーへは送りません。</p>
             <p><strong>🗣 読み上げ</strong> — 新しいコメントを<strong>スマホの声</strong>で読み上げます。人ごとに声の高さと速さが変わるので、誰のコメントか聞き分けられます（同じ人はいつも同じ声）。</p>
             <p><strong>🔔 ギフトの通知（アプリだけ）</strong> — ギフトが届いたら、通知と振動でお知らせします。</p>
