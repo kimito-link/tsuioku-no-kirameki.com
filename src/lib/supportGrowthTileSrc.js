@@ -46,23 +46,6 @@ export function dropNicoUserIconOffNico(url) {
   return /nicoaccount\/usericon\/(?:[sm]\/)?\d/i.test(String(url || '')) ? '' : url;
 }
 
-/** @type {Map<string, string>} */
-const nonNicoFaceCache = new Map();
-/** @param {string} uid */
-function nonNicoNumericFace(uid) {
-  const hit = nonNicoFaceCache.get(uid);
-  if (hit) return hit;
-  const face = anonymousIdenticonDataUrl(uid) || '';
-  if (face) {
-    nonNicoFaceCache.set(uid, face);
-    if (nonNicoFaceCache.size > 4000) {
-      const k = nonNicoFaceCache.keys().next().value;
-      if (k) nonNicoFaceCache.delete(k);
-    }
-  }
-  return face;
-}
-
 /**
  * 数字のユーザーIDから、ニコニコで広く使われる usericon CDN の URL を組み立てる。
  * DOM に img が無い行でも ID だけ取れていればタイルに他者アイコンを出せる。
@@ -178,7 +161,7 @@ export function pickSupportGrowthFallbackTileSrc(
   // v0.1.2250: ニコ生以外の数字 ID は、全員同じ絵でなくその人ごとのゆっくり顔
   if (!nicoUidAvatarGuessEnabled) {
     const u = String(userId || '').trim();
-    const face = /^\d{5,14}$/.test(u) ? nonNicoNumericFace(u) : '';
+    const face = /^\d{5,14}$/.test(u) ? anonymousIdenticonDataUrl(u) : '';
     if (face) return face;
   }
   return y || t;
@@ -224,7 +207,7 @@ export function pickSupportGrowthTileWithOptionalIdenticon(
   }
   // v0.1.2250: ニコ生以外(数字 ID でもニコの URL を組まない画面)は、その人ごとのゆっくり顔(白丸・全員同じ絵にしない)
   if (!nicoUidAvatarGuessEnabled && /^\d{5,14}$/.test(uid) && identiconOpts?.anonymousIdenticonEnabled !== false) {
-    const face = nonNicoNumericFace(uid);
+    const face = anonymousIdenticonDataUrl(uid);
     if (face) return face;
   }
   // 注: pickSupportGrowthFallbackTileSrc が数値ID→公式CDN usericon を既に導出する

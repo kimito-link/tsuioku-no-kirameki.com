@@ -14,6 +14,7 @@
 
 import { normalizeComeviewRow, isGenericComeviewName } from './comeviewRows.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { nicoUserPageUrl } from './nicoUserPage.js';
 
@@ -41,7 +42,7 @@ export const COMEVIEW_DEFAULT_AVATAR_URL =
  *   取り込み済みの avatar URL > userId から確定パターン生成(popup と同じ
  *   deriveAvatarUrlFromUid・v0.1.203 実機確認済) > 匿名(a:…)は公式の既定アイコン。
  *   いずれも無ければ ''=呼び出し側のフォールバック(色付き丸)に委ねる。
- * @param {{ avatar?: string, userId?: string }|null|undefined} row
+ * @param {{ avatar?: string, userId?: string, name?: string }|null|undefined} row
  * @returns {string}
  */
 export function resolveComeviewAvatarUrl(row) {
@@ -49,6 +50,7 @@ export function resolveComeviewAvatarUrl(row) {
   const direct = String(row.avatar || '').trim();
   if (direct) return direct;
   const uid = String(row.userId || '').trim();
+  noteFaceName(uid, row.name);
   const derived = deriveAvatarUrlFromUid(uid);
   if (derived) return derived;
   // v0.1.674: 匿名はパネルの応援タイムラインと同じ identicon(ユーザーごとに違う幾何学模様・

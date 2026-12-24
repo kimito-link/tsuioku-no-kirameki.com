@@ -6,8 +6,9 @@
  * 【正本宣言】顔画像の失敗時の差し替えはこのファイルのみ
  */
 import { escapeAttr } from '../shared/html/escape.js';
-import { createIdenticonSvg, identiconDataUrlFromSeed, identiconSeed } from './anonymousIdenticon.js';
+import { createIdenticonSvg, identiconDataUrlFromSeed, identiconSeed, letterFaceDataUrl } from './anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, avatarFallbackKey, noAvatarFace } from './avatarFallbackFromUrl.js';
+import { faceLetterOf, letterFaceSvg } from './letterFace.js';
 import { personFaceKey } from './personFaceKey.js';
 
 /** 書き出す HTML で、読めなければゆっくり顔に替える <img> の印 */
@@ -52,7 +53,7 @@ export function showFaceOnError(img, personKey) {
 /**
  * 書き出す HTML の顔の <img> に付ける印。読めなかったときは faceOnErrorScriptHtml() がゆっくり顔に替える。
  * 埋め込みの絵(data:)は読み込みに失敗しないので付けない。
- * 印の値はその人の顔を決める数字(利用者 ID は書かない。URL から分かるニコの人は省く)。
+ * 印の値はその人の顔を決める数字(利用者 ID は書かない。URL から分かるニコの人は省く)。頭文字の丸の人は「数字:文字」。
  * @param {unknown} src
  * @param {unknown} [personKey]
  * @returns {string}
@@ -61,7 +62,10 @@ export function faceOnErrorAttr(src, personKey) {
   if (isDataSrc(src)) return '';
   const url = String(src || '');
   const person = personFaceKey(personKey);
-  return avatarFallbackKey(url, person) === avatarFallbackKey(url) ? FACE_MARK : `${FACE_MARK}="${identiconSeed(person)}"`;
+  const key = avatarFallbackKey(url, person);
+  const letter = faceLetterOf(key);
+  if (letter) return `${FACE_MARK}="${identiconSeed(key)}:${escapeAttr(letter)}"`;
+  return key === avatarFallbackKey(url) ? FACE_MARK : `${FACE_MARK}="${identiconSeed(person)}"`;
 }
 
 /**
@@ -70,7 +74,8 @@ export function faceOnErrorAttr(src, personKey) {
  * @returns {string}
  */
 export function faceForMarkedImg(img) {
-  const seed = img.getAttribute(FACE_MARK);
+  const [seed, letter] = (img.getAttribute(FACE_MARK) || '').split(/:(.*)/s);
+  if (letter) return letterFaceDataUrl(letter, Number(seed));
   return seed ? identiconDataUrlFromSeed(Number(seed)) : faceForFailedSrc(img.currentSrc || img.src);
 }
 
@@ -81,14 +86,15 @@ export function faceForMarkedImg(img) {
 export function faceOnErrorScriptHtml() {
   return `<script>(function(){
 var draw=(${createIdenticonSvg})().draw;
+var letterFace=${letterFaceSvg};
 var keyOf=${avatarFallbackKey};
 document.addEventListener('error',function(e){
 var img=e.target;
 if(!img||img.tagName!=='IMG'||!img.hasAttribute('${FACE_MARK}'))return;
 var src=img.getAttribute('src')||'';
 if(/^data:/i.test(src))return;
-var seed=img.getAttribute('${FACE_MARK}');
-img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(draw(seed?Number(seed):keyOf(src),64));
+var mark=img.getAttribute('${FACE_MARK}'),seed=mark.split(':')[0],letter=mark.slice(seed.length+1);
+img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(letter?letterFace(letter,Number(seed)):draw(seed?Number(seed):keyOf(src),64));
 },true);
 })();</script>`;
 }

@@ -160,6 +160,12 @@ var draw=(function createIdenticonSvg() {
   };
   return { seedOf: hashString, draw };
 })().draw;
+var letterFace=function letterFaceSvg(letter, seed) {
+  const colors = ['#a13a32', '#9c4a1a', '#7d5a12', '#4f6b1f', '#23703f', '#1b6f68', '#1f6690', '#33539e', '#5b46a0', '#84398f', '#a0356a', '#5c5f66'];
+  const text = letter.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${colors[seed % colors.length]}"/>` +
+    `<text x="32" y="33" fill="#fff" font-family="sans-serif" font-size="36" font-weight="700" text-anchor="middle" dominant-baseline="central">${text}</text></svg>`;
+};
 var keyOf=function avatarFallbackKey(src, personKey) {
   const m = /\/usericon\/(?:[sm]\/)?\d+\/(\d{1,14})\.jpg/i.exec(src);
   if (m) return m[1];
@@ -172,8 +178,8 @@ var img=e.target;
 if(!img||img.tagName!=='IMG'||!img.hasAttribute('data-face-on-error'))return;
 var src=img.getAttribute('src')||'';
 if(/^data:/i.test(src))return;
-var seed=img.getAttribute('data-face-on-error');
-img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(draw(seed?Number(seed):keyOf(src),64));
+var mark=img.getAttribute('data-face-on-error'),seed=mark.split(':')[0],letter=mark.slice(seed.length+1);
+img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(letter?letterFace(letter,Number(seed)):draw(seed?Number(seed):keyOf(src),64));
 },true);
 })();</script>
 <style>

@@ -98,6 +98,7 @@ import { isCommentDbAvailable, openCommentDb, countCommentsForLive, readAllComme
 import { readStorageBagWithRetry, normalizeUserCommentProfileMap } from '../lib/userCommentProfileCache.js';
 import { isAnonymousStyleNicoUserId } from '../lib/supportGrowthTileSrc.js';
 import { anonymousIdenticonDataUrl, identiconKeysByUrl } from '../lib/anonymousIdenticon.js';
+import { noteFaceName } from '../lib/letterFace.js';
 import { createSmallFaceClient, swapFacesInHtml } from '../lib/smallFace.js';
 import { exportWaitLinesForKind, resolveHtmlReportBuildTimeoutMs } from '../lib/exportWaitNarration.js';
 import { EXPORT_COMMENT_READ_TIMEOUT_MS, readCommentsForExport } from '../lib/readAllCommentsForLive.js';
@@ -1158,6 +1159,7 @@ async function runExport(lid) {
     } catch {
       maskShareLabels = true;
     }
+    if (!maskShareLabels) for (const c of comments) noteFaceName(c.userId, c.nickname);
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);

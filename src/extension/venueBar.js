@@ -202,6 +202,7 @@ import { buildVenueMirrorAvatarMap, enrichVenueRowsWithMirrorAvatars } from '../
 import { sanitizeLaneMirrorForRead } from '../lib/laneMirrorContract.js';
 // ★v0.1.1318: アイコン未設定(404)の人を白丸でなく「その人ごとのゆっくり顔」にするため。
 import { avatarFallbackFaceForUrl } from '../lib/avatarFallbackFromUrl.js';
+import { faceLetterOf } from '../lib/letterFace.js';
 import {
   createVenueMirrorIntakeState,
   observeVenueMirrorChange,
@@ -520,7 +521,7 @@ const venuePersonTileIo = {
   } };
 /** PICK UP の顔も席と同じ絵にする。まだ描けていなければ、描けたときに枠の顔を替える。 @param {any} sp @param {HTMLElement} faceImg */
 const withSmallFace = (sp, faceImg) => {
-  if (!sp?.uid || sp.avatar !== sp.fallbackAvatar) return sp; // 本人のアイコンがある
+  if (!sp?.uid || sp.avatar !== sp.fallbackAvatar || faceLetterOf(sp.uid)) return sp; // 本人のアイコンか頭文字の丸がある
   const face = venueSmallFaces.get(sp.uid);
   if (face) return { ...sp, avatar: face, fallbackAvatar: face };
   void venueSmallFaces.request(sp.uid).then((url) => { if (url && faceImg.getAttribute('src') === sp.avatar) faceImg.setAttribute('src', url); });

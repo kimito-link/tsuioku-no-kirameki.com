@@ -64,3 +64,51 @@ test('アイコンの無い人の顔は、横の欄と会場で同じ絵', async
   // 別の人どうしは別の絵(比べ方が甘くて何でも同じに見えていないか)
   expect(gap(inVenue[both[0]].px, inPanel[both[1]].px)).toBeGreaterThan(12);
 });
+
+/** 頭文字の丸が出ている人: 名前 → 色と文字 @param {import('@playwright/test').Page | import('@playwright/test').Frame} page @param {string} cell @param {string[]} names */
+const readLetters = (page, cell, names) => page.evaluate(([sel, list]) => {
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const el of document.querySelectorAll(sel)) {
+    const name = list.find((n) => `${el.getAttribute('title') || ''} ${el.textContent}`.includes(n));
+    for (const img of name ? el.querySelectorAll('img') : []) {
+      const m = /fill="(#\w+)".*>([^<]+)<\/text>/.exec(img.src.startsWith('data:image/svg+xml') ? decodeURIComponent(img.src) : '');
+      if (m) out[name] = `${m[2]} ${m[1]}`;
+    }
+  }
+  return out;
+}, /** @type {[string, string[]]} */ ([cell, names]));
+
+test('アイコンが読めない名前のある人は、横の欄・会場・コメビュで同じ頭文字の丸', async ({ context }) => {
+  test.setTimeout(90_000);
+  await context.route(/nimg\.jp|nicoprofile/, (route) => route.fulfill({ status: 404, body: '' }));
+  const names = ['もちねこ', 'Kaito-0412', 'さくらもち', 'moonlight77', 'たけのこ派', 'mint-choco'];
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const base = sw.url().split('/').slice(0, 3).join('/');
+  const now = Date.now();
+  const comments = Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, commentNo: String(i + 1), text: `こんにちは ${i}`, liveId: LV, userId: String(71234500 + (i % 6)), nickname: names[i % 6], capturedAt: now - (30 - i) * 1000 }));
+  await sw.evaluate((items) => chrome.storage.local.set(items), { [`nls_comments_${LV}`]: comments, nls_last_watch_url: E2E_MOCK_WATCH_URL });
+
+  const watch = await context.newPage();
+  await watch.setViewportSize({ width: 1280, height: 800 });
+  await watch.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await openInlineVenue(watch);
+  const inVenue = () => readLetters(watch, '.nlsb-seats .nl-story-userlane-cell', names);
+  await expect.poll(async () => Object.keys(await inVenue()).length, { timeout: 30_000 }).toBe(names.length);
+  const venue = await inVenue();
+  if (SHOTS) await watch.screenshot({ path: path.join(SHOTS, 'letters-venue.png') });
+  expect(Object.fromEntries(Object.entries(venue).map(([n, v]) => [n, v[0]]))).toEqual({ もちねこ: 'も', 'Kaito-0412': 'K', さくらもち: 'さ', moonlight77: 'M', たけのこ派: 'た', 'mint-choco': 'M' });
+
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 2400 });
+  await panel.goto(`${base}/sidepanel.html`, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => panel.frames().some((f) => f.url().includes('popup.html')), { timeout: 30_000 }).toBe(true);
+  const pop = panel.frames().find((f) => f.url().includes('popup.html'));
+  await expect.poll(() => readLetters(pop, '#sceneStoryUserLaneStack .nl-story-userlane-cell', names), { timeout: 60_000 }).toEqual(venue);
+  if (SHOTS) await pop.locator('#sceneStoryUserLaneStack').screenshot({ path: path.join(SHOTS, 'letters-panel.png') });
+
+  const comeview = await context.newPage();
+  await comeview.goto(`${base}/comeview.html?lv=${LV}`, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => readLetters(comeview, '.nl-tl-row', names), { timeout: 30_000 }).toEqual(venue);
+  if (SHOTS) await comeview.screenshot({ path: path.join(SHOTS, 'letters-comeview.png') });
+});
