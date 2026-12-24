@@ -2123,7 +2123,10 @@ async function isSupportCelebrationStorageBlocked(liveId, dedupeKey) {
 async function maybePlaySupportCelebration(liveId, spec) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !spec) return;
-  if (popupCelebrationGate.isCelebrationPlaybackBlocked()) {
+  const blockedByGate = spec.kind === 'comment_milestone'
+    ? !popupCelebrationGate.canNoteCommentMilestoneHighWater()
+    : popupCelebrationGate.isCelebrationPlaybackBlocked();
+  if (blockedByGate) {
     popupCelebrationGate.logCelebrationDebug('support', {
       blocked: true,
       kind: spec.kind,
@@ -2137,11 +2140,11 @@ async function maybePlaySupportCelebration(liveId, spec) {
   }
   const sessionKey = `${lid}:${spec.dedupeKey}`;
   if (_celebrationSessionDedupe.has(sessionKey)) return;
+  _celebrationSessionDedupe.add(sessionKey); // 保存の確認を待つ間に同じお祝いが来ても2回出さない
 
   const blocked = await isSupportCelebrationStorageBlocked(lid, spec.dedupeKey);
   if (blocked) return;
 
-  _celebrationSessionDedupe.add(sessionKey);
   popupCelebrationGate.logCelebrationDebug('support', {
     kind: spec.kind,
     dedupeKey: spec.dedupeKey,
@@ -2285,9 +2288,9 @@ function noteCommentMilestoneHighWater(liveId, appRecordCount) {
   }
   const next = Math.floor(appRecordCount);
   const prev = _prevMilestoneCommentHighWater;
-  if (prev != null && next > prev) {
-    void maybeCelebrateFromCommentCount(lid, prev, next);
-  }
+  // 描画が重なると、数え終わった古い件数があとから届く。小さい値へ戻すと同じ節目をまた越えたことになる
+  if (prev != null && next <= prev) return;
+  if (prev != null) void maybeCelebrateFromCommentCount(lid, prev, next);
   _prevMilestoneCommentHighWater = next;
 }
 
@@ -14937,9 +14940,7 @@ async function refresh() {
   const refreshGen = ++watchPopupRefreshGeneration;
   // v0.1.1544: 完走を待たず【開始した時点で】即座に立てる(理由は定義側コメント参照)。
   refreshEverStarted = true;
-  popupCelebrationGate.beginPopupRefresh(watchPopupLastPaintedLiveId || '', {
-    refreshSessionKey: String(refreshGen)
-  });
+  popupCelebrationGate.beginPopupRefresh(watchPopupLastPaintedLiveId || '');
   const isFreshRefresh = () => refreshGen === watchPopupRefreshGeneration;
 
   const liveEl = $('liveId');
@@ -16047,16 +16048,18 @@ async function refresh() {
     const deferCelebrationScans = shouldDeferCelebrationsUntilHeavySettled(
       !watchPopupHeavyCommentsSettled
     );
-    if (!deferCelebrationScans && hasReliableFullArray) {
+    if (!deferCelebrationScans && commentReadState === 'storage_ok') {
       void popupCelebrationGate
-        .runAfterPrime(async () => {
-          await ensureCommentMilestonePrimedForCount(lv, countToShow);
-        })
-        .then(() => {
+        .runAfterPrime(() => ensureCommentMilestonePrimedForCount(lv, countToShow))
+        .then(async () => {
           if (refreshGen !== watchPopupRefreshGeneration) return;
-          if (!popupCelebrationGate.canFireCelebrations()) return;
-          scanCommentsForNicoadCelebrations(arr, lv, { reliableFull: true });
-          scanCommentsForGiftBahamut(arr, lv, { reliableFull: true });
+          // 過去のコメントをまとめて取り込むと件数が大きく跳ぶ。その分は祝わず、跳んだあとの件数から数え直す
+          await ensureCommentMilestonePrimedForCount(lv, countToShow);
+          if (refreshGen !== watchPopupRefreshGeneration) return;
+          if (popupCelebrationGate.canFireCelebrations()) {
+            scanCommentsForNicoadCelebrations(arr, lv, { reliableFull: true });
+            scanCommentsForGiftBahamut(arr, lv, { reliableFull: true });
+          }
           if (popupCelebrationGate.canNoteCommentMilestoneHighWater()) {
             popupCelebrationGate.logCelebrationDebug('comment_milestone', { countToShow });
             noteCommentMilestoneHighWater(lv, countToShow);
@@ -16297,7 +16300,7 @@ async function refresh() {
   // 放送切替を検知して、直前放送に紐付くキャッシュ（rank strip の再描画抑止キー、
   // 直近コメント数・視聴者数の差分比較用値）を強制リセットする。paintWatchPopupUi より前で
   // 呼ぶことで、最初の描画から新しい放送のデータのみが画面に乗るようにする。
-  popupCelebrationGate.beginPopupRefresh(lv, { refreshSessionKey: String(refreshGen) });
+  popupCelebrationGate.beginPopupRefresh(lv);
   resetWatchPopupLoadDiagnostics(lv);
   resetPerBroadcastPopupCachesIfLiveIdChanged(lv);
 

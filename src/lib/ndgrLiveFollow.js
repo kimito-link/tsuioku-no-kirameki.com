@@ -37,6 +37,21 @@ export const NDGR_FOLLOW_RETRY_MS = 2000;
 export const NDGR_FOLLOW_LIMITED_MS = 10_000;
 /** 続けて失敗したらあきらめる回数。 */
 export const NDGR_FOLLOW_MAX_FAILS = 5;
+/**
+ * onPast があるとき、at=now が返す next から何秒戻って追い始めるか。
+ *   at=now の応答には next しか入っていない(過去は載らない)。過ぎた時刻の view はすぐ返り、これからの時刻の view は
+ *   区切りまで最長約16秒待つ(2026-12-22 実測)。戻って1本で辿れば、待たずに過去が出て、同じ segment も2回読まない。
+ */
+export const NDGR_FOLLOW_PAST_LAG_SEC = 104;
+/** 1つの segment の長さ。next からこれだけ戻った時刻より前のコメントを「開く前」とする(端末の時計に頼らない)。 */
+const SEGMENT_SEC = 16;
+/**
+ * 次の view を、next から何秒手前で頼むか(= 最後の segment の真ん中)。
+ *   view の応答には segment が2本(計32秒ぶん)入り、2本目の半ばまで返らない。next どおりに頼むと1本目を知るのが
+ *   終わったあとになり、8秒と24秒の交互に届く(2026-12-22 実測)。1本ずつ重ねて頼めば、どの segment も終わる前に
+ *   読みに行けて、約16秒ごとに届く。重なった segment は seen が1回にする。
+ */
+const VIEW_OVERLAP_SEC = SEGMENT_SEC / 2;
 /** 覚えておく segment の数(同じ segment を2回読まない)。 */
 const SEEN_MAX = 200;
 
@@ -209,13 +224,15 @@ function viewAt(viewUri, at) {
 }
 
 /**
- * view を next.at で辿り、新しい segment を読んでコメントを渡し続ける。止まるまで resolve しない。
+ * view を next.at の少し手前で重ねながら辿り、新しい segment を読んでコメントを渡し続ける。止まるまで resolve しない。
+ *   onPast があれば、少し戻った所から追い、開く前の分だけ別に渡す(読み上げや吹き出しに混ぜないため)。
  *
  * @param {{
  *   viewUri: string,
  *   fetchBytes: (url: string) => Promise<{ status: number, bytes: Uint8Array }>,
  *   onComments: (rows: { no: string, text: string, name: string, userId: string, atMs: number }[]) => void,
  *   onGifts?: (rows: NdgrGiftRow[]) => void,
+ *   onPast?: (past: { comments: ReturnType<typeof ndgrCommentsFromSegment>, gifts: NdgrGiftRow[] }) => void,
  *   signal?: AbortSignal,
  *   sleep?: (ms: number) => Promise<void>
  * }} opts
@@ -233,16 +250,22 @@ export async function followNdgrLive(opts) {
   const inflight = new Set();
   let fails = 0;
 
+  /** 開く前との境目(ms)。0 = 分けない。 */
+  let openedMs = 0;
+
   const readSegment = async (/** @type {string} */ uri) => {
     try {
       const r = await fetchBytes(uri);
       if (stopped() || r.status !== 200 || !r.bytes?.length) return;
-      const rows = ndgrCommentsFromSegment(r.bytes);
-      if (rows.length) opts.onComments(rows);
-      if (typeof opts.onGifts === 'function') {
-        const gifts = ndgrGiftsFromSegment(r.bytes);
-        if (gifts.length) opts.onGifts(gifts);
-      }
+      const comments = ndgrCommentsFromSegment(r.bytes);
+      const gifts = ndgrGiftsFromSegment(r.bytes);
+      const before = (/** @type {{ atMs: number }} */ x) => x.atMs > 0 && x.atMs < openedMs;
+      const past = { comments: comments.filter(before), gifts: gifts.filter(before) };
+      if (past.comments.length || past.gifts.length) opts.onPast?.(past);
+      const live = comments.filter((x) => !before(x));
+      if (live.length) opts.onComments(live);
+      const liveGifts = gifts.filter((x) => !before(x));
+      if (liveGifts.length) opts.onGifts?.(liveGifts);
     } catch {
       /* 1本読めなくても追うのは止めない */
     }
@@ -250,6 +273,8 @@ export async function followNdgrLive(opts) {
 
   /** @type {string|number} */
   let at = 'now';
+  /** 戻って辿っている間の、at=now が返した next。追いつくか、戻った先が読めなければ 0 にして今へ進む。 */
+  let liveAt = 0;
   while (!stopped()) {
     /** @type {{ status: number, bytes: Uint8Array }} */
     let r;
@@ -265,6 +290,11 @@ export async function followNdgrLive(opts) {
       await sleep(NDGR_FOLLOW_LIMITED_MS);
       continue;
     }
+    if (liveAt && (r.status !== 200 || !r.bytes?.length)) {
+      at = liveAt;
+      liveAt = 0;
+      continue;
+    }
     if (r.status !== 200 || !r.bytes?.length) {
       fails += 1;
       if (fails >= NDGR_FOLLOW_MAX_FAILS) return 'too_many_errors';
@@ -276,15 +306,23 @@ export async function followNdgrLive(opts) {
     for (const fr of splitLengthDelimitedMessagesWithTail(r.bytes).frames) {
       const ent = readNdgrViewEntry(fr);
       if (ent.kind === 'next' && ent.at > 0) nextAt = ent.at;
-      // previous(直近の過去)は読まない=開いた時点より前のコメントを読み上げに混ぜない。
-      if (ent.kind !== 'segment' || !ent.uri || seen.has(ent.uri)) continue;
+      // previous(直近の過去)は onPast があるときだけ読む。
+      if ((ent.kind !== 'segment' && !(openedMs && ent.kind === 'previous')) || !ent.uri || seen.has(ent.uri)) continue;
       seen.add(ent.uri);
       if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value);
       while (inflight.size >= NDGR_FOLLOW_MAX_INFLIGHT) await Promise.race(inflight);
       const p = readSegment(ent.uri).finally(() => inflight.delete(p));
       inflight.add(p);
     }
-    if (nextAt > 0) at = nextAt;
+    if (at === 'now' && nextAt > 0 && opts.onPast) {
+      liveAt = nextAt;
+      openedMs = (nextAt - SEGMENT_SEC) * 1000;
+      at = nextAt - NDGR_FOLLOW_PAST_LAG_SEC;
+      continue;
+    }
+    if (liveAt && nextAt <= Number(at)) nextAt = liveAt;
+    if (nextAt >= liveAt) liveAt = 0;
+    if (nextAt > 0) at = nextAt - VIEW_OVERLAP_SEC > Number(at) ? nextAt - VIEW_OVERLAP_SEC : nextAt;
     else await sleep(NDGR_FOLLOW_RETRY_MS);
   }
   return 'aborted';

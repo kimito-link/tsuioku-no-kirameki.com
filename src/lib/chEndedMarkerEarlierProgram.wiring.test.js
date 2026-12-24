@@ -24,8 +24,9 @@ function bodyOf(name) {
 
 describe('チャンネル放送: 前の番組の終了の印を今日の番組に持ち越さない', () => {
   it('終了を検知したら、印にどの番組(lv…)が終わったかを入れる', () => {
-    const b = bodyOf('maybeRunEndedBulkHarvest');
-    expect(b).toContain("programLv: endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv");
+    const b = bodyOf('writeLiveEndedFlagOnce');
+    expect(b).toContain("const programLv = endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv;")
+    expect(bodyOf('maybeRunEndedBulkHarvest')).toContain('writeLiveEndedFlagOnce(');
   });
 
   it('終了していない間は、前の番組の印を確かめに行く', () => {

@@ -24,6 +24,7 @@ import { escapeHtml as esc } from '../lib/htmlText.js';
 import { extractEmbeddedData } from '../lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData } from '../lib/embeddedDataExtract.js';
 import { followNdgrLive } from '../lib/ndgrLiveFollow.js';
+import { createRowPacer } from './rowPacer.js';
 import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
@@ -31,6 +32,9 @@ import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { anonymousNumberedDisplayName } from '../lib/nicoAnonymousDisplay.js';
 import { dropBlockedRows } from '../lib/phoneBlocklist.js';
+import { createPhoneVenueGiftStandings, tallyPhoneVenuePeople, topPhoneVenueCommenters } from '../lib/phoneVenueModel.js';
+import { parseArrivalCommentText } from '../lib/parseArrivalComment.js';
+import { VENUE_BUBBLE_VOICE_HOLD_MS } from '../lib/venueBubbleVoiceHold.js';
 import { openPhoneBlockSheet, readBlocklist } from '../../app/live-view-block.js';
 
 /**
@@ -99,6 +103,7 @@ export function nativeFetchBytes(http) {
  *   lv: string, http: any, signal: AbortSignal,
  *   onComments: (rows: { no: string, text: string, name: string, userId: string, atMs: number }[]) => void,
  *   onGifts?: (rows: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void,
+ *   onPast?: Parameters<typeof followNdgrLive>[0]['onPast'],
  *   onState: (state: 'connecting'|'live'|'ended'|'failed'|'retrying') => void,
  *   WebSocketImpl?: any
  * }} a
@@ -111,7 +116,9 @@ export async function startDirectComments(a) {
     const props = html ? extractEmbeddedData(html) : null;
     const wsUrl = props ? pickWsUrlFromEmbeddedData(props) : '';
     if (!wsUrl) {
-      a.onState('ended'); // 終わった配信・非公開の配信は視聴の接続先が無い
+      // 終わった配信・非公開の配信は、ページは読めるが視聴の接続先が無い。
+      // ページそのものが読めないとき(混み合ったときの確認画面 405・サーバーの不調)は、放送中かもしれないのでつなぎ直す。
+      a.onState(props || r?.status === 404 ? 'ended' : 'failed');
       return;
     }
     const opts = a.WebSocketImpl !== undefined ? { timeoutMs: 8000, WebSocketImpl: a.WebSocketImpl } : { timeoutMs: 8000 };
@@ -121,7 +128,7 @@ export async function startDirectComments(a) {
       return;
     }
     a.onState('live');
-    const end = await followNdgrLive({ viewUri, fetchBytes: nativeFetchBytes(a.http), onComments: a.onComments, onGifts: a.onGifts, signal: a.signal });
+    const end = await followNdgrLive({ viewUri, fetchBytes: nativeFetchBytes(a.http), onComments: a.onComments, onGifts: a.onGifts, onPast: a.onPast, signal: a.signal });
     if (end !== 'aborted') a.onState('failed');
   } catch {
     if (!a.signal.aborted) a.onState('failed');
@@ -171,10 +178,10 @@ function abortableSleep(ms, signal) {
 }
 
 const STATE_TEXT = {
-  idle: 'PC が無くても、このアプリがニコニコから直接コメントを受け取って流します(受け取ったコメントは iPhone の中だけ)。',
+  idle: 'PC が無くても、このアプリがニコニコから直接コメントを受け取って流します(受け取ったコメントはこの端末の中だけ)。',
   connecting: 'つないでいます…',
-  live: '受け取り中(数秒遅れで届きます)',
-  retrying: '通信が切れました。つなぎ直しています…',
+  live: '受け取り中(少し遅れて届きます)',
+  retrying: 'うまくつながりません。つなぎ直しています…',
   ended: 'この配信は終わっているか、見られない配信です。',
   failed: 'うまく受け取れませんでした。もう一度押してください。'
 };
@@ -216,8 +223,14 @@ export function createScreenHold(a = {}) {
   };
 }
 
+/** 会場に渡すコメントの行。「〇人が来場しました」は人の発言ではないので、お知らせにする。 @param {any} r */
+const venueCommentRow = (r) => ({ ...r, kind: !r.userId && parseArrivalCommentText(r.text) ? 'notice' : 'comment' });
+
+/** 会場に渡す行の数(席と新着の元)。 */
+const VENUE_ROWS_MAX = 300;
+
 /** 同じ行を2回並べないために覚えておく件数(古い方から忘れる)。 */
-const DIRECT_SEEN_MAX = 600;
+const DIRECT_SEEN_MAX = 3000;
 
 /**
  * ギフト1行の目印(同じ1件が2回届いたら1回だけ並べる・あとから片割れで置き換える行を探す)。
@@ -227,6 +240,9 @@ const DIRECT_SEEN_MAX = 600;
 export function directGiftKey(r) {
   return r.messageId ? `m:${r.messageId}` : `${r.atMs}|${r.name}|${r.itemName}|${r.point}`;
 }
+
+/** コメント1行の目印。番号の無いお知らせは、時刻と文で見分ける。 @param {any} r */
+const directCommentKey = (r) => r.no || `${r.atMs}|${r.text}`;
 
 /**
  * まだ並べていない行だけを返す。つなぎ直すと view は「いま」から読み直すので、
@@ -251,6 +267,15 @@ export function freshDirectRows(rows, seen, keyOf) {
 }
 
 /**
+ * 画面に出す名前。名前の無い匿名(184)は会場・コメビュと同じ「匿名NNN」(同じ人は同じ番号)。
+ * @param {{ name: string, userId?: string }} row
+ */
+function directName(row) {
+  const uid = String(row.userId || '');
+  return anonymousNumberedDisplayName(uid, row.name) || row.name || (/^[0-9]+$/.test(uid) ? uid : '匿名');
+}
+
+/**
  * コメント1件の行。人が出る場所は「サムネ・ID・名前・リンク」をそろえる(AGENTS.md §3.5)。
  *   数値 ID … CDN のアイコン(404 ならその人のゆっくり顔)+名前は本人のページへのリンク
  *   匿名 ID … その人ごとのゆっくり顔(一律の灰色にしない)
@@ -262,8 +287,7 @@ export function commentItem(row) {
   const numeric = /^[0-9]+$/.test(uid);
   const face = anonymousIdenticonDataUrl(uid, 64);
   const src = (numeric && deriveAvatarUrlFromUid(uid)) || face;
-  // 2026-12-05: 名前の無い匿名(184)は会場・コメビュと同じ「匿名NNN」(同じ人は同じ番号)。
-  const label = anonymousNumberedDisplayName(uid, row.name) || row.name || (uid && !numeric ? '匿名' : uid) || '匿名';
+  const label = directName(row);
   const nameHtml = numeric
     ? `<a class="direct-name" href="https://www.nicovideo.jp/user/${uid}" target="_blank" rel="noopener">${esc(label)}</a>`
     : `<span class="direct-name">${esc(label)}</span>`;
@@ -289,20 +313,32 @@ export function giftItem(row) {
 }
 
 /**
- * ギフトを並べる受け口を作る(「💬 コメントを流す」の欄の中)。
- * #1334: NDGR は1回の投げを2件(アイテム無し→50〜220ms 後にアイテム付き)で送る。拡張の保存と同じ決まり
- *   (giftItemlessCollapse → giftEventStore.isItemlessGiftTwin)で1行にする。2件が別の segment に分かれて
- *   アイテム無しの行を先に出していたら、片割れが来たときにその行を置き換える(行は増えない)。
- * @param {HTMLElement} listEl
- * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void}
+ * 届いたギフトを1回の投げ=1件にそろえる入口。開く前の分と今の分で同じものを使う(2件がまたがっても二重に数えない)。
+ * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => ReturnType<typeof takeDirectGiftRows>}
  */
-export function directGiftLister(listEl) {
-  /** @type {Set<string>} */
+export function createDirectGiftIntake() {
   const seen = new Set();
   let twins = emptyDirectGiftState();
   return (all) => {
     const r = takeDirectGiftRows(twins, freshDirectRows(all, seen, directGiftKey), directGiftKey);
     twins = r.state;
+    return r;
+  };
+}
+
+/**
+ * ギフトを並べる受け口を作る(「💬 コメントを流す」の欄の中)。
+ * #1334: NDGR は1回の投げを2件(アイテム無し→50〜220ms 後にアイテム付き)で送る。拡張の保存と同じ決まり
+ *   (giftItemlessCollapse → giftEventStore.isItemlessGiftTwin)で1行にする。2件が別の segment に分かれて
+ *   アイテム無しの行を先に出していたら、片割れが来たときにその行を置き換える(行は増えない)。
+ * @param {HTMLElement} listEl
+ * @param {(added: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void} [onAdded] 新しく並べたギフト(2件が1行になった後)
+ * @param {ReturnType<typeof createDirectGiftIntake>} [take]
+ * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void}
+ */
+export function directGiftLister(listEl, onAdded, take = createDirectGiftIntake()) {
+  return (all) => {
+    const r = take(all);
     for (const { key, row } of r.replace) {
       const old = Array.from(listEl.children).find((li) => /** @type {HTMLElement} */ (li).dataset.giftKey === key);
       if (!old) continue;
@@ -316,18 +352,21 @@ export function directGiftLister(listEl) {
       listEl.insertBefore(li, listEl.firstChild);
     }
     while (listEl.children.length > DIRECT_COMMENTS_MAX) listEl.lastChild?.remove();
+    if (r.add.length) onAdded?.(r.add.map((x) => x.row));
   };
 }
 
 /**
  * /live?lv= の上に「💬 コメントを流す」の欄を出す。アプリの外では何もしない。
  * @param {{ lv: string, mountBefore: Element|null, cap?: any }} a
- * @returns {boolean} 欄を出したら true
+ * @returns {{ openVenue: (venue: Venue) => void, onOfficialGifts: (rows: any[], atMs: number) => void, voice: ReturnType<typeof createNativeSpeechVoice> }|null}
+ *   欄を出さなかったら null。openVenue = 会場を開いて受け取り始める・onOfficialGifts = 公式のギフト順位が届くたびに渡す
+ * @typedef {ReturnType<typeof import('../../app/live-view-venue.js').createPhoneVenue>} Venue
  */
 export function mountDirectComments(a) {
   const cap = a.cap !== undefined ? a.cap : /** @type {any} */ (globalThis).Capacitor;
   const http = nativeHttpOf(cap);
-  if (!http || !a.lv || !a.mountBefore || !a.mountBefore.parentNode) return false;
+  if (!http || !a.lv || !a.mountBefore || !a.mountBefore.parentNode) return null;
 
   const box = document.createElement('section');
   box.className = 'direct-comments';
@@ -356,6 +395,31 @@ export function mountDirectComments(a) {
     voiceBtn.addEventListener('click', () => { voice.toggle(); paintVoice(); });
   }
 
+  /** @type {Venue|null} */
+  let venue = null;
+  /** 会場に渡している行(古→新)。 @type {any[]} */
+  let venueRows = [];
+  /** 受け取った分の、人ごとのコメント数とギフト。 @type {Map<string, import('../lib/phoneVenueModel.js').VenuePerson>} */
+  const people = new Map();
+  const gifts = createPhoneVenueGiftStandings();
+  /** @param {any[]} rows @param {boolean} [past] 開く前の分(席と数にだけ入れて、吹き出しや音は出さない) */
+  const toVenue = (rows, past = false) => {
+    if (!venue || !rows.length) return;
+    const added = rows.map((r) => ({ ...r, at: r.atMs, name: r.kind === 'notice' ? 'お知らせ' : directName(r) }));
+    venueRows = venueRows.concat(added);
+    if (past) venueRows.sort((x, y) => x.at - y.at);
+    venueRows = venueRows.slice(-VENUE_ROWS_MAX);
+    tallyPhoneVenuePeople(people, added);
+    gifts.onGifts(added.filter((r) => r.kind === 'gift'));
+    paintVenue(past);
+  };
+  const paintVenue = (past = false) => {
+    venue?.onPeople(people);
+    venue?.onSupporters({ gift: gifts.rows(), comment: topPhoneVenueCommenters(people) });
+    venue?.onAtmosphere({ rows: venueRows });
+    venue?.onRows(venueRows, { past });
+  };
+
   /** @type {AbortController|null} */
   let ac = null;
   const screen = createScreenHold();
@@ -366,6 +430,8 @@ export function mountDirectComments(a) {
     void screen.set(running);
     toggleBtn.textContent = running ? '⏹ 止める' : '💬 コメントを流す';
     if (!running) ac = null;
+    const text = s === 'idle' ? '止めています' : STATE_TEXT[s];
+    venue?.setStatus({ text, waiting: s === 'live' ? 'コメントを待っています' : text, onRetry: running || s === 'ended' ? null : start });
   };
   setState('idle');
 
@@ -373,13 +439,13 @@ export function mountDirectComments(a) {
   const seenComments = new Set();
   /**
    * v0.1.1910: 🚩 の「隠す」候補にする最近のコメント(古→新)。並べた行の data-uid と組で、隠したら画面からも消す。
-   * @type {{ no: string, text: string, name: string, userId: string }[]}
+   * @type {{ no: string, text: string, name: string, userId: string, atMs: number }[]}
    */
   let recent = [];
-  /** @param {{ no: string, text: string, name: string, userId: string }[]} all */
+  /** @param {{ no: string, text: string, name: string, userId: string, atMs: number }[]} all */
   const onComments = (all) => {
     // v0.1.1910: 🚩 で隠した人は並べないし読まない(PC とつなぐ形と同じ・この端末の中だけ)。
-    const rows = dropBlockedRows(freshDirectRows(all, seenComments, (r) => r.no), readBlocklist());
+    const rows = dropBlockedRows(freshDirectRows(all, seenComments, directCommentKey), readBlocklist());
     if (!rows.length) return;
     recent = recent.concat(rows).slice(-DIRECT_COMMENTS_MAX);
     for (const row of rows) {
@@ -389,12 +455,25 @@ export function mountDirectComments(a) {
     }
     while (listEl.children.length > DIRECT_COMMENTS_MAX) listEl.lastChild?.remove();
     if (voice) voice.onRows(rows);
+    toVenue(rows.map(venueCommentRow));
   };
 
-  // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
-  const onGifts = directGiftLister(listEl);
+  /** 会場を開いているときは、まとまって届いた分を元の間隔で流す(ギフトは2件で1回の組があるので分けない)。 */
+  const pacer = createRowPacer(onComments);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pacer.flush(); });
 
-  blockBtn.addEventListener('click', () => {
+  // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
+  const takeGifts = createDirectGiftIntake();
+  const asGifts = (/** @type {any[]} */ rows) => dropBlockedRows(rows, readBlocklist()).map((r) => ({ ...r, kind: 'gift' }));
+  const onGifts = directGiftLister(listEl, (rows) => toVenue(asGifts(rows)), takeGifts);
+  /** 開く少し前(つなぎ直したときは、切れていた間)のコメントとギフト。読み上げない。 @type {NonNullable<Parameters<typeof followNdgrLive>[0]['onPast']>} */
+  const onPast = (past) => {
+    const comments = dropBlockedRows(freshDirectRows(past.comments, seenComments, directCommentKey), readBlocklist());
+    recent = recent.concat(comments).sort((x, y) => x.atMs - y.atMs).slice(-DIRECT_COMMENTS_MAX);
+    toVenue([...comments.map(venueCommentRow), ...asGifts(takeGifts(past.gifts).add.map((x) => x.row))], true);
+  };
+
+  const openBlock = () => {
     openPhoneBlockSheet({
       getRows: () => recent,
       onChange: () => {
@@ -403,21 +482,46 @@ export function mountDirectComments(a) {
         for (const li of Array.from(listEl.querySelectorAll('li[data-uid]'))) {
           if (blocked.has(/** @type {HTMLElement} */ (li).dataset.uid || '')) li.remove();
         }
+        venueRows = dropBlockedRows(venueRows, [...blocked]);
+        paintVenue();
       }
     });
-  });
+  };
+  blockBtn.addEventListener('click', openBlock);
 
-  toggleBtn.addEventListener('click', () => {
-    if (voice) voice.wake();
-    if (ac) {
-      ac.abort();
-      setState('idle');
-      return;
-    }
+  function start() {
+    voice?.wake();
+    voice?.onRows([]); // 過去の分は onPast で分けて届く=最初の1件から読む
     const mine = new AbortController();
     ac = mine;
-    void runDirectComments({ lv: a.lv, http, signal: mine.signal, onComments, onGifts, onState: (s) => { if (ac === mine) setState(/** @type {any} */ (s)); } });
+    void runDirectComments({ lv: a.lv, http, signal: mine.signal, onComments: venue ? pacer.push : onComments, onGifts, onPast: venue ? onPast : undefined, onState: (s) => { if (ac === mine) setState(/** @type {any} */ (s)); } });
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (!ac) return start();
+    ac.abort();
+    pacer.flush();
+    setState('idle');
   });
   paintVoice();
-  return true;
+  return {
+    voice,
+    onOfficialGifts(rows, atMs) {
+      gifts.onOfficial(rows, atMs);
+      venue?.onSupporters({ gift: gifts.rows() });
+    },
+    openVenue(v) {
+      venue = v;
+      voice?.onByDefault(); // 拡張の会場と同じく、開いたら読み上げる(前に自分で切った人は切れたまま)
+      v.setInfo({ watchUrl: `https://live.nicovideo.jp/watch/${a.lv}`, voice, onBlock: openBlock });
+      if (voice) {
+        // 読み上げ中は、声が鳴った瞬間にその人の吹き出しを出す。
+        v.setVoiceActive(() => voice.isOn(), VENUE_BUBBLE_VOICE_HOLD_MS);
+        voice.onPlay((no, ms) => v.onVoicePlay(no, ms));
+      }
+      paintVenue();
+      v.open();
+      start();
+    }
+  };
 }

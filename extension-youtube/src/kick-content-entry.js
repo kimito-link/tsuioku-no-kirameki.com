@@ -43,6 +43,7 @@ import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClien
 import { followerSampleFromDom, followerSampleFromKickChannel, followerSampleFromKickEvent } from '../../src/lib/platform/followerCountSample.js';
 import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform/streamEmotes.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
@@ -472,30 +473,37 @@ function startReader(slug, key, ids) {
   /** 過去の分のさかのぼりは、送った行が保存されてから次のページへ進む(saveAck.js) */
   const saveAck = createSaveAck();
 
-  const flush = async () => {
-    flushTimer = 0;
-    if (stopped || !pending.length) return;
-    const batch = pending;
-    pending = [];
-    const saved = saveAck.take();
-    const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
-    for (const r of batch) {
-      if (!r.login) continue;
-      const uid = idBySlug.get(r.login) || (/^kk:(\d{1,20})$/.exec(String(r.channelId || ''))?.[1] || '');
-      if (uid) iconExpectedUserId.set(r.login, uid);
-    }
-    if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
-    const countOnly = [...new Set(batch.map((r) => r.login).filter((l) => l && iconBySlug.has(l) && !profileAsked.has(l)))];
-    if (countOnly.length) void lookupIcons(countOnly);
-    if (profileAsked.size > 20000) profileAsked.clear();
-    if (need.length) await lookupIcons(need);
-    const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
+  /** 束を記録へ送る。まだ分からない顔は空のまま送り、あとで埋める @param {{ rows: any[], saved: () => void }} batch */
+  const sendBatch = ({ rows, saved }) => {
+    const items = rows.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
     for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
     if (lateWanted.size > 5000) lateWanted.clear();
     diag.items += items.length;
     diag.emotes = emoteSaver.takeFrom(items);
     safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
     saveDiagSoon();
+  };
+  const waitingBatches = createWaitingBatches(sendBatch);
+
+  const flush = () => {
+    flushTimer = 0;
+    if (stopped || !pending.length) return;
+    const rows = pending;
+    pending = [];
+    const batch = { rows, saved: saveAck.take() };
+    const need = [...new Set(rows.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
+    for (const r of rows) {
+      if (!r.login) continue;
+      const uid = idBySlug.get(r.login) || (/^kk:(\d{1,20})$/.exec(String(r.channelId || ''))?.[1] || '');
+      if (uid) iconExpectedUserId.set(r.login, uid);
+    }
+    if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
+    // 顔は分かっていても人数をまだ聞いていない人(チャットに顔が載っていた人)も聞く
+    const countOnly = [...new Set(rows.map((r) => r.login).filter((l) => l && iconBySlug.has(l) && !profileAsked.has(l)))];
+    if (countOnly.length) void lookupIcons(countOnly);
+    if (profileAsked.size > 20000) profileAsked.clear();
+    if (need.length) void waitingBatches.sendAfter(batch, lookupIcons(need));
+    else sendBatch(batch);
   };
 
   const send = (/** @type {any} */ obj) => {
@@ -547,7 +555,7 @@ function startReader(slug, key, ids) {
     else if (r.kind === 'kk_host') diag.hosts += 1;
     else if (r.kind === 'kk_reward') diag.rewards += 1;
     pending.push(opts.skipVoice ? { ...r, skipVoice: true } : r);
-    if (!flushTimer) flushTimer = setTimeout(() => void flush(), FLUSH_MS);
+    if (!flushTimer) flushTimer = setTimeout(() => flush(), FLUSH_MS);
   };
 
   const chans = kickRealtimeChannels(ids.chatroomId, ids.channelId);
@@ -832,7 +840,8 @@ function startReader(slug, key, ids) {
   return () => {
     // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
     if (flushTimer) clearTimeout(flushTimer);
-    void flush();
+    flush();
+    waitingBatches.sendAllNow();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     clearInterval(pingTimer);

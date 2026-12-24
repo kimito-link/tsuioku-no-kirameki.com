@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1761 件
+## ⚠️ 役割コメントが無いソース 20 / 1766 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (50)
+- 📁 **.cross-review/** (59)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -69,6 +69,7 @@
   - `20261223-1b441989.json`
   - `20261223-1fa58604.json`
   - `20261223-20164b57.json`
+  - `20261223-26b3f0ec.json`
   - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
@@ -76,6 +77,7 @@
   - `20261223-79dcc4d8.json`
   - `20261223-7bf24566.json`
   - `20261223-7fdb5bda.json`
+  - `20261223-853876ef.json`
   - `20261223-8ce67f38.json`
   - `20261223-92c403f5.json`
   - `20261223-9f703aca.json`
@@ -102,14 +104,21 @@
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
+  - `20261224-20a0db97.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-4dd8fc6b.json`
+  - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
+  - `20261224-6ce23b5f.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
   - `20261224-8991b787.json`
+  - `20261224-8c5d5467.json`
+  - `20261224-935b6826.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
+  - `20261224-e325c463.json`
   - `20261224-eb5b72d3.json`
   - `20261224-f1a0e5c0.json`
 - 📁 **.pending-changelog/** (1)
@@ -134,7 +143,7 @@
   - `live-recent-comments.js` — /api/live-recent-comments — `/live/` の「コメントで応援した人」にホバーしたとき、
   - `post.js` — スマホからのコメントの受け渡し口(v0.1.1734・スマホからコメントを届ける)。
   - `status.js` — status 受け口 Vercel Serverless Function。
-- 📁 **app/** (131)
+- 📁 **app/** (133)
   - 📁 **audio-test/** (7)
     - `t-opus.mp4`
     - `t.caf`
@@ -258,6 +267,7 @@
   - `audio-test.html`
   - `changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
   - `index.html`
+  - `live-app.js` — アプリの /live(app/live.html)の会場。応援ランキングの描画とコメントの受け取りは、先に読み込まれる
   - `live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
   - `live-view-demo-feed.js` — スマホ版(app/live-view)の「デモ」= PC が無くても動く作り物の配信(純関数)。
   - `live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
@@ -275,6 +285,7 @@
   - `live-view.html`
   - `live-view.js` — global NL_BUILD_ID
   - `live.html`
+  - `phone-live-list.js` — 開始画面(/phone)の「いま放送中の番組」。放送の URL を探して貼らなくても、選ぶだけで開ける。
   - `phone.html`
   - `phone.js` — スマホの開始画面(/phone・iPhone アプリが最初に開くページ)。
   - `referral-attribution.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1146,7 +1157,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (213)
+- 📁 **scripts/** (214)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1220,6 +1231,7 @@
   - `check-absolute-paths.mjs` — ⚠️ 役割コメント無し
   - `check-agent-bootstrap.mjs` — CLAUDE.md の1行目が `@AGENTS.md` の import であることを機械で守る。
   - `check-ai-slop.mjs` — AI っぽいコード(docs/policies/NO-AI-SLOP.md の「機械で見る項目」)が増えていないか。
+  - `check-app-venue-live.mjs` — アプリだけの会場(/live?lv=)に、本物の放送のコメントが流れるかを確かめる計器(ニコニコへ届く PC で動かす)。
   - `check-bot-generated-not-in-pr.mjs` — PR が版上げ bot の生成物(地図)を変えていないか確かめる。変えていたら赤。
   - `check-chrome-load-path.mjs` — Chrome が拡張を「同期フォルダ配下から」読み込んでいないか検査する(リロード固着の再発防止・v0.1.1529)。
   - `check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
@@ -1389,7 +1401,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3746)
+- 📁 **src/** (3754)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1426,7 +1438,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (268)
+  - 📁 **extension/** (270)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1591,6 +1603,8 @@
     - `recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
     - `repaintLoopGuard.wiring.test.js`
     - `reputationQueryIme.wiring.test.js`
+    - `rowPacer.js` — まとまって届いたコメントを、付いた時刻の間隔どおりに少しずつ渡す。
+    - `rowPacer.test.js`
     - `self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
     - `self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
     - `self-update.d.ts` — self-update.js(キットの写し・無改変)の型。写しを型検査から外し、ここで形だけ示す。
@@ -1880,7 +1894,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3272)
+  - 📁 **lib/** (3278)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1989,7 +2003,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (98)
+    - 📁 **platform/** (101)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2014,6 +2028,7 @@
       - `followerReadAfterEnd.test.js`
       - `followerSampleStore.js` — ニコ生の配信者プロフィール（すでに取っている nvapi）と、そのフォロワー数の標本を一緒に書く。
       - `followerSeriesContract.test.js`
+      - `giftHistoryLaneUnits.test.js`
       - `historyBackfill.js` — 配信中コメントの過去分さかのぼり(ページ送り・リトライ・上限判定)の共通純粋ロジック
       - `historyBackfill.test.js`
       - `iconLookupQueue.js` — 顔を1人ずつ聞く順番待ち(聞ける回数に限りのあるサービス用)。いま話した人を先に聞き、手元に顔がある人は最後に回す。
@@ -2085,6 +2100,8 @@
       - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
       - `venuePagePlatform.test.js`
       - `venuePlatformOfLiveId2376.test.js`
+      - `waitingBatches.js` — 顔を聞いている間、手元に持っているコメントの束の台帳(Twitch・Kick)。
+      - `waitingBatches.test.js`
       - `watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
@@ -3683,6 +3700,7 @@
     - `loadLastBroadcastSummary.js` — 0.1.69 (AY): empty state（配信なし）popup で「前回の配信」cards を復元するために、
     - `loadLastBroadcastSummary.session.test.js`
     - `loadLastBroadcastSummary.test.js`
+    - `loadLastBroadcastSummary.title.test.js`
     - `loadLastBroadcastSummary.visitors.test.js`
     - `longTaskTracker.extra.test.js`
     - `longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
@@ -3778,6 +3796,7 @@
     - `mediaKitExport.js` — ⚠️ 役割コメント無し
     - `mediaKitExport.test.js`
     - `mediaKitExportWiring.wiring.test.js`
+    - `mediaKitFaces.test.js`
     - `mediaKitGiftUnits.test.js`
     - `mediaKitHeadlineParity.test.js`
     - `mediaKitHtml.js` — 追憶メディアキットの共有用 single-file HTML。
@@ -4009,6 +4028,7 @@
     - `paintPerfLog.test.js`
     - `paintTopSupportRankStyleIntoElement.js` — 応援帯・公式値レーン（貢献度等）で共通の `nl-top-support-rank` ブロック描画。
     - `paintTopSupportRankStyleIntoElement.test.js`
+    - `paintTopicsHost.test.js`
     - `panelActivity.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `panelActivity.test.js`
     - `panelActivityWiring.test.js`
@@ -5226,7 +5246,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (195)
+- 📁 **tests/** (200)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5240,7 +5260,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (176)
+  - 📁 **e2e/** (181)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5258,6 +5278,7 @@
     - `abema-open-comment-chip.spec.js`
     - `acquisition-dashboard-render.spec.js`
     - `ad-ranking-card-no-clip.spec.js`
+    - `app-venue-direct.spec.js`
     - `arrival-notice-recorded-once.spec.js`
     - `avatar-load-diag.spec.js`
     - `backfill-auto-toggle.spec.js`
@@ -5271,6 +5292,7 @@
     - `comeview-past-place.spec.js`
     - `comeview-voice-backfill.spec.js`
     - `comment-compose-responsive.spec.js`
+    - `comment-milestone-celebration.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`
@@ -5319,6 +5341,8 @@
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
     - `multitab-storage-contention.spec.js`
+    - `nico-program-ended.spec.js`
+    - `nico-record-merge-and-switch.spec.js`
     - `nico-timeshift-parity.spec.js`
     - `nico-user-profile-resolve.spec.js`
     - `nico-video-past-log-walk.spec.js`
@@ -5342,6 +5366,7 @@
     - `popup-compose-visibility.spec.js`
     - `popup-double-scroll.spec.js`
     - `popup-empty-state-window-height.spec.js`
+    - `popup-last-broadcast-title.spec.js`
     - `popup-layout.spec.js`
     - `popup-live-stat-cards.spec.js`
     - `popup-monkey.spec.js`

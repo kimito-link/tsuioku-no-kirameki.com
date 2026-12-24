@@ -44,6 +44,7 @@ import {
 import { fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
 import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler, shouldReconnectSilentSocket } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
@@ -369,17 +370,9 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
   /** 過去の分のさかのぼりは、送った行が保存されてから次のページへ進む(saveAck.js) */
   const saveAck = createSaveAck();
 
-  const flush = async () => {
-    flushTimer = 0;
-    if (stopped || !pending.length) return;
-    const batch = pending;
-    pending = [];
-    const saved = saveAck.take();
-    const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconByLogin.has(l)))];
-    if (need.length) {
-      await Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]);
-    }
-    const items = batch.map((r) => ({ ...r, iconUrl: iconByLogin.get(r.login) || '' }));
+  /** 束を記録へ送る。まだ分からない顔は空のまま送り、あとで埋める @param {{ rows: any[], saved: () => void }} batch */
+  const sendBatch = ({ rows, saved }) => {
+    const items = rows.map((r) => ({ ...r, iconUrl: iconByLogin.get(r.login) || '' }));
     for (const r of items) {
       if (!r.iconUrl && r.login && !iconByLogin.has(r.login)) lateWanted.add(r.login);
     }
@@ -388,6 +381,18 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
     diag.emotes = emoteSaver.takeFrom(items);
     safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
     saveDiagSoon();
+  };
+  const waitingBatches = createWaitingBatches(sendBatch);
+
+  const flush = () => {
+    flushTimer = 0;
+    if (stopped || !pending.length) return;
+    const rows = pending;
+    pending = [];
+    const batch = { rows, saved: saveAck.take() };
+    const need = [...new Set(rows.map((r) => r.login).filter((l) => l && !iconByLogin.has(l)))];
+    if (need.length) void waitingBatches.sendAfter(batch, Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]));
+    else sendBatch(batch);
   };
 
   /** @param {string} line */
@@ -430,7 +435,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
     else if (r.kind === 'tw_reward') diag.rewards += 1;
     else if (r.kind === 'tw_milestone') diag.milestones += 1;
     pending.push(r);
-    if (!flushTimer) flushTimer = setTimeout(() => void flush(), FLUSH_MS);
+    if (!flushTimer) flushTimer = setTimeout(() => flush(), FLUSH_MS);
   };
 
   // つなぎ直しのたびに最初から読み直さない(1配信1回)
@@ -690,7 +695,8 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
   return () => {
     // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
     if (flushTimer) clearTimeout(flushTimer);
-    void flush();
+    flush();
+    waitingBatches.sendAllNow();
     stopped = true;
     hermesRewardsOk = false;
     if (hTimer) clearTimeout(hTimer);

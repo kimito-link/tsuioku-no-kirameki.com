@@ -67,16 +67,29 @@
       #linkMsg { font-size: 13px; margin: 8px 0 0; min-height: 1em; }
       #linkMsg[data-kind='error'] { color: #9a2c2c; }
       ul.features { margin: 0; padding-left: 1.2em; font-size: 13.5px; }
-      /* 広い画面(iPad・タブレット)は2列。左に URL を貼るカード、右にそれ以外。 */
+      #liveList {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        a { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--nl-border); color: inherit; text-decoration: none; }
+        img { flex: none; width: 96px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--nl-border); }
+        .words { flex: 1; min-width: 0; }
+        .title, .by { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .title { font-size: 14px; font-weight: 700; }
+        .by { font-size: 12.5px; color: var(--nl-text-soft); }
+      }
+      #liveListMsg:empty { display: none; }
+      /* 広い画面(iPad・タブレット)は2列。左に放送中の番組、右に URL を貼るカードとできること。 */
       @media (width >= 740px) {
-        main { max-width: 960px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr auto; column-gap: 16px; align-items: start; }
+        main { max-width: 960px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr auto auto; column-gap: 16px; align-items: start; }
         .hero, #resumeCard, .foot { grid-column: 1 / -1; }
         .hero { grid-row: 1; }
         #resumeCard { grid-row: 2; }
-        #linkCard { grid-column: 1; grid-row: 3 / span 2; }
-        #noPcCard { grid-column: 2; grid-row: 3; }
+        #noPcCard { grid-column: 1; grid-row: 3 / span 2; }
+        #linkCard { grid-column: 2; grid-row: 3; }
         #featureCard { grid-column: 2; grid-row: 4; }
-        .foot { grid-row: 5; }
+        #pcCard { grid-column: 1 / -1; grid-row: 5; }
+        .foot { grid-row: 6; }
         .hero img { width: 128px; height: 128px; }
         h1 { font-size: 26px; }
         .lead { font-size: 16px; }
@@ -106,10 +119,18 @@
         <div class="row"><button type="button" id="resumeRanking">🏆 いま配信中の応援ランキングを見る</button></div>
       </section>
 
+      <section class="card" id="noPcCard">
+        <h2>いま放送中の番組</h2>
+        <p>番組を選ぶと、その配信を応援している人を見られます。アプリなら、コメントが流れる会場が開きます。</p>
+        <ul id="liveList"></ul>
+        <p id="liveListMsg" role="status"></p>
+        <div class="row"><button type="button" id="rankingBtn">放送中の番組をぜんぶ見る</button></div>
+      </section>
+
       <section class="card" id="linkCard">
         <h2>見たい配信の URL を貼る</h2>
-        <p><b>PC が無くても</b>、ニコ生の放送の URL(アプリやブラウザの「共有」→「コピー」)を貼れば、その配信をギフト・広告で応援している人を見られます。</p>
-        <p>PC の Chrome 拡張「君斗りんくの追憶のきらめき」を使っている人は、状態画面の「📱 スマホへ送信」で出たリンクを貼ると、コメント・読み上げまで追えます。</p>
+        <p>一覧に無い番組も、ニコ生の放送の URL(アプリやブラウザの「共有」→「コピー」)で開けます。</p>
+        <p>PC の Chrome 拡張「君斗りんくの追憶のきらめき」を使っている人は、状態画面の「📱 スマホへ送信」で出たリンクを貼ると、PC で開いている配信の画面と声をこの端末で追えます。</p>
         <input id="linkInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
           placeholder="https://live.nicovideo.jp/watch/lv…" aria-label="放送の URL か、スマホ用のリンク" />
         <div class="row">
@@ -119,23 +140,30 @@
         <p id="linkMsg" role="status"></p>
       </section>
 
-      <section class="card" id="noPcCard">
-        <h2>PC が無くても見られます</h2>
-        <p>ニコニコ生放送でいま放送中の配信ごとに、ギフト・広告・コメントで応援している人を並べて見られます。</p>
-        <div class="row"><button type="button" class="primary" id="rankingBtn">🏆 いま配信中の応援ランキング</button></div>
+      <section class="card" id="featureCard">
+        <h2>アプリでできること</h2>
+        <ul class="features">
+          <li>番組を選ぶと会場が開き、コメント・ギフト・場の空気がその場で動く</li>
+          <li>いま配信中の応援ランキング</li>
+          <li>ギフトが届いたら通知と振動でお知らせ</li>
+          <li>この端末の声でコメントを読み上げ。画面を閉じても続けて聞ける</li>
+          <li>見ている配信を共有シートで送る</li>
+        </ul>
         <p style="margin-top:12px">作り物の配信で、コメントの流れ・ギフト・応援者の並びも試せます。</p>
         <div class="row"><button type="button" id="demoBtn">デモを見る</button></div>
       </section>
 
-      <section class="card" id="featureCard">
-        <h2>アプリでできること</h2>
+      <section class="card" id="pcCard">
+        <h2>PC でも楽しむ</h2>
+        <p>このアプリだけで会場を楽しめます。PC の Chrome 拡張(無料)を入れると、次のこともできます。</p>
         <ul class="features">
-          <li>🏆 貼った配信と、いま配信中の応援ランキング(PC 無しで見られます)</li>
-          <li>🔔 ギフトが届いたら通知と振動でお知らせ</li>
-          <li>🗣 この端末の声でコメントを読み上げ。画面を閉じても続けて聞ける</li>
-          <li>📤 見ている配信を共有シートで送る</li>
-          <li>✍️ この端末から配信にコメント(PC の拡張が届けます)</li>
+          <li>配信ページの中に会場を開く</li>
+          <li>YouTube や Twitch など、ほかの配信サービスでも使う</li>
+          <li>コメントとギフトを PC に残して、あとで見返す</li>
+          <li>VOICEVOX の声で、人ごとに声を変えて読み上げる</li>
+          <li>PC の画面と声をこの端末に送り、ここからコメントする</li>
         </ul>
+        <p style="margin:10px 0 0">PC の Chrome で「追憶のきらめき」を検索すると見つかります。</p>
       </section>
 
       <p class="foot">
