@@ -116,7 +116,7 @@ export const TARGETS = [
   },
   {
     id: 'twitcasting-video', label: 'ツイキャス(録画)', quietOk: true, fromLive: 'twitcasting-live',
-    listFromLive: (u) => `${u.replace(/\/$/, '')}/show/`,
+    listFromLive: (u) => `${u.replace(/(\/movie\/\d+)?\/?$/, '')}/show/`,
     linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+/movie/\\d+',
     listWaitMs: 4000,
   },
