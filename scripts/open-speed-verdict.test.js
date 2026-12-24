@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CHECKS, openSpeedVerdict, panelShowsPage } from './open-speed-verdict.mjs';
+import { CHECKS, exitCodeOf, openSpeedVerdict, panelShowsPage, venuePeopleOf } from './open-speed-verdict.mjs';
 
 const good = { live: true, entrySec: 2, firstRecordSec: 3, records: 12, endSec: 30, siteSec: 1, panelSec: 1, people: 8, venuePeople: 8, casterFace: '本人', returnSec: 1, returnFrom: 'Kick', opened: true, closed: true, reopened: true };
 const marks = (raw) => CHECKS.map((n) => openSpeedVerdict(raw)[n].mark).join('');
@@ -23,6 +23,23 @@ describe('openSpeedVerdict', () => {
     expect(marks({ ...good, covered: 'お知らせ', opened: false, closed: false, reopened: false })).toBe('○○○○——○');
     expect(marks({ ...good, live: false, firstRecordSec: null, records: null })).toBe('○—○○○—○');
   });
+});
+
+describe('exitCodeOf', () => {
+  const code = (...raws) => exitCodeOf(raws.map(openSpeedVerdict));
+  const first = { ...good, returnFrom: undefined, returnSec: null };
+  it('1件目に戻る先が無いのは、確かめ残しに数えない', () => expect(code(first, good)).toBe(0));
+  it('確かめられなかったものがあれば 2、×があれば 1', () => {
+    expect(code(first, { live: true, blocked: '人の確認が出た' })).toBe(2);
+    expect(code({ live: true, blocked: '人の確認が出た' }, { ...good, people: 0 })).toBe(1);
+  });
+});
+
+it('会場の見出しから、ほかの人数とつなげずに参加者だけを読む', () => {
+  expect(venuePeopleOf('会場参加者 52人 ・ ほか 20人')).toBe(52);
+  expect(venuePeopleOf('会場参加者 0人 ・ ほか 5人')).toBe(0);
+  expect(venuePeopleOf('会場参加者 1,234人')).toBe(1234);
+  expect(venuePeopleOf('')).toBe(0);
 });
 
 describe('panelShowsPage', () => {
