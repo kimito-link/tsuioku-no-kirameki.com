@@ -27,6 +27,23 @@ describe('createYtVideoAutoFeedController (動画ページで待っていれば�
     expect(sendSignal).toHaveBeenLastCalledWith(VID1, 'all');
   });
 
+  it('同じ動画のページを読み込み直したら、もう一度送る。止めた動画と、ほかの動画の再読み込みでは送らない', () => {
+    const sendSignal = vi.fn();
+    const ctrl = createYtVideoAutoFeedController({ sendSignal, isVisible: () => true });
+    ctrl.maybeAutoStart({ videoId: VID1, hasActionAll: true });
+
+    ctrl.onPageReload(VID2);
+    expect(ctrl.maybeAutoStart({ videoId: VID1, hasActionAll: true })).toBe(false);
+    ctrl.onPageReload(VID1);
+    expect(ctrl.maybeAutoStart({ videoId: VID1, hasActionAll: true, loading: true })).toBe(false);
+    expect(ctrl.maybeAutoStart({ videoId: VID1, hasActionAll: true })).toBe(true);
+    expect(sendSignal).toHaveBeenCalledTimes(2);
+
+    ctrl.onUserSignal(VID1, 'stop');
+    ctrl.onPageReload(VID1);
+    expect(ctrl.maybeAutoStart({ videoId: VID1, hasActionAll: true })).toBe(false);
+  });
+
   it('ユーザーが「止める」を押した動画は自動で再開しない', () => {
     const sendSignal = vi.fn();
     const ctrl = createYtVideoAutoFeedController({ sendSignal, isVisible: () => true });
