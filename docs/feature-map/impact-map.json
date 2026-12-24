@@ -12122,6 +12122,16 @@
       ]
     },
     {
+      "file": "src/lib/niconico/nicoUserWatchUrl.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/niconico/nicoVideoMarketingSource.js",
       "featureCount": 1,
       "features": [
@@ -13203,6 +13213,16 @@
     },
     {
       "file": "src/lib/replayClassAnimation.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/replayCompose.js",
       "featureCount": 1,
       "features": [
         "popup"

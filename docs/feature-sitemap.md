@@ -1515,7 +1515,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 559</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 561</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1841,6 +1841,7 @@
 - `src/lib/nicoCommentPanelAssetLauncher.js` — ニコ生 watch のコメント欄付近から「ギフト / アイテム / スタンプ」等の起動ボタンを推定する。
 - `src/lib/nicoEngineBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoFiberScanGate.js` — ページの React の中からコメントした人を拾う「fiber の見回り」を、その URL で回すか。
+- `src/lib/niconico/nicoUserWatchUrl.js` — 【層】L1 純関数。配信者ごとの watch URL(/watch/user/<数字>)を、その番組の watch URL(/watch/lv…)へ引き直す。
 - `src/lib/niconico/nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1929,6 +1930,7 @@
 - `src/lib/refreshStageClock.js` — 描き直し1回(refresh)が「いまどの段にいるか・各段に何ミリ秒かかったか」を残す計器(純関数)。
 - `src/lib/refreshTaskGuard.js` — v0.1.437: popup の `refresh()` で chrome API が永久 pending になっても全カード「—」固定にしない
 - `src/lib/replayClassAnimation.js` — v0.1.2223: CSS の一発アニメ(クラスを付けると1回動く)を、レイアウトを強制せずに鳴らす。
+- `src/lib/replayCompose.js` — 録画・タイムシフトではコメントを送れないので、横の欄の発言欄をしまう。
 - `src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.js` — 過去の配信のコメントから、配信をまたいで照らせる userId を集める。
 - `src/lib/resolveOfficialPoints.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/roomHeatMirror.js` — 室温(ルーム熱度・5分増減)の「鏡」スナップショット純関数
@@ -2100,7 +2102,8 @@
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 
-### 🏟 会場・席 (13版)
+### 🏟 会場・席 (14版)
+- `v0.1.2618` 2026-12-25 — 配信者ページの放送でも記録と送信が動く
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
@@ -2142,7 +2145,6 @@
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
-### その他 (3版)
+### その他 (2版)
 - `v0.1.2614` 2026-12-24 — ABEMA の録画の題を読みやすくしました
 - `v0.1.2612` 2026-12-24 — YouTube で配信を移ったときの開始時刻を直しました
-- `v0.1.2598` 2026-12-24 — 途中から見たときのレポートの時刻を直しました
