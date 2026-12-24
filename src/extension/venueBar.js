@@ -221,6 +221,7 @@ import { KEY_STORY_DIAG_MIRROR } from '../lib/storyDiagMirrorKey.js';
 import { panelSummaryStorageKey } from '../lib/panelLiveSummary.js';
 // ★v0.1.1300: isReceiptComparable = 受領証と鏡が同じ内容を指すときだけ比較を許す関所。
 import { isReceiptComparable, restoreLaneMirrorBuckets } from '../lib/laneMirror.js';
+import { createDeletedComments, laneMirrorWithoutGone } from '../lib/deletedComments.js';
 import {
   composeVenueLaneBuckets,
   isLaneMirrorUsableForVenue,
@@ -6285,6 +6286,13 @@ export function mountVenueBarButton(options = {}) {
    */
   const composeVenueBaseRows = (candidates, fallbackRows) => {
     const liveId = String(activeLiveId || liveIdFromPathname() || '');
+    /** @type {Map<string, any>} */
+    const byUid = new Map();
+    for (const c of Array.isArray(candidates) ? candidates : []) {
+      const uid = String(/** @type {any} */ (c)?.userId || '').trim();
+      if (uid && !byUid.has(uid)) byUid.set(uid, c);
+    }
+    laneMirrorSnap = laneMirrorWithoutGone(laneMirrorSnap, (uid) => deletedComments.hasPerson(uid) && !byUid.has(uid));
     const usable = isLaneMirrorUsableForVenue(laneMirrorSnap, liveId, Date.now());
     const staleButUsable = !usable.usable && usable.reason === 'stale';
     if (!usable.usable && !staleButUsable) {
@@ -6305,12 +6313,6 @@ export function mountVenueBarButton(options = {}) {
         venueAvatarLoadGuard.clearTimedOutFailures();
       }
     } catch { /* no-op: 計器/再試行の失敗は描画を止めない */ }
-    /** @type {Map<string, any>} */
-    const byUid = new Map();
-    for (const c of Array.isArray(candidates) ? candidates : []) {
-      const uid = String(/** @type {any} */ (c)?.userId || '').trim();
-      if (uid && !byUid.has(uid)) byUid.set(uid, c);
-    }
     const mirrorRows = venueRowsFromLaneMirror(laneMirrorPaintSnap, byUid);
     /** @type {Set<string>} */
     const inMirror = new Set();
@@ -6461,6 +6463,11 @@ export function mountVenueBarButton(options = {}) {
     paintStatStrip();
   };
 
+  /** コメントが消されたら、記録を読み直して席から外す(走っている集計は消える前の記録を読んでいるので待つ) */
+  const deletedComments = createDeletedComments({
+    onChange: () => { if (open) void Promise.resolve(aggregateInFlightDone).then(aggregateParticipants); }
+  });
+
   const aggregateParticipants = async () => {
     // 前の配信の集計がまだ走っている間に配信を移ったら、終わるのを待ってから新しい配信で集計する
     //   (待たずに抜けると、開いたとき1回きりの取り直しが空振りして席の catch-up が抜ける)。
@@ -6479,6 +6486,7 @@ export function mountVenueBarButton(options = {}) {
     aggregateInFlightDone = new Promise((resolve) => { _aggregateDone = resolve; });
     try {
       if (activeLiveId !== liveId) resetVenueForLive(liveId);
+      deletedComments.follow(liveId);
       // v0.1.754 3時間安定化: まず安いインデックス1キーだけ読む。チャンク化済みなら【新規 seq の
       //   チャンクだけ】読んで差分集約→既存集約へマージ(O(新規分))。全件再読み(O(N)・数万件で
       //   メインスレッド圧迫・8秒timeout超で会場停止)をやめる。チャンクは append-only なので等価。
@@ -6863,7 +6871,7 @@ export function mountVenueBarButton(options = {}) {
       //   吹き出しが席の頭上に出る(ニコ生実況は匿名主体なのでこれが無いと吹き出さない)。
       for (const speech of allSpeeches) {
         const uid = String(speech.userId || '').trim();
-        if (uid) spokenUserIds.add(uid);
+        if (uid) { spokenUserIds.add(uid); deletedComments.personWrote(uid); }
       }
       // v0.1.757: 吹き出しの前に発言者を必ず座らせる(声は席に関係なく鳴るので、席が無いと吹き出しだけ落ちる)。
       // 2026-12-05(遅い PC): 席の作り直しは束ごとに同期でせず「借り」にして次の枠でまとめて1回。

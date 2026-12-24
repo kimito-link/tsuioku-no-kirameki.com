@@ -431,11 +431,11 @@ export async function getYtStreamCommentsSince(videoId, afterRecordedAt = 0, chu
 /**
  * チャット欄で消されたコメントに印(deletedAt)を付ける。行は消さない(読み出しで外す・ytChatDeleted.js)。
  *   記録に無い id・もう印のある行は何もしない。印を付けた件数を返す。
- *   hiddenOut を渡すと、印を付けて読み出しから外れる行(お金の無い行)の pk を足す(速い数の控え・画面への知らせ用)。
+ *   hiddenOut を渡すと、印を付けて読み出しから外れる行(お金の無い行)を足す(速い数の控え・画面への知らせ用)。
  * @param {string} videoId
  * @param {string[]} ids
  * @param {number} at
- * @param {string[]} [hiddenOut]
+ * @param {any[]} [hiddenOut]
  * @returns {Promise<number>}
  */
 export async function markYtStreamCommentsDeletedIdb(videoId, ids, at, hiddenOut) {
@@ -454,7 +454,7 @@ export async function markYtStreamCommentsDeletedIdb(videoId, ids, at, hiddenOut
         if (!next) return;
         store.put(next);
         marked += 1;
-        if (Array.isArray(hiddenOut) && ytIsHiddenDeletedRow(next)) hiddenOut.push(String(next.pk));
+        if (Array.isArray(hiddenOut) && ytIsHiddenDeletedRow(next)) hiddenOut.push(next);
       };
     }
     tx.oncomplete = () => resolve(marked);
@@ -469,7 +469,7 @@ export async function markYtStreamCommentsDeletedIdb(videoId, ids, at, hiddenOut
  * @param {string} videoId
  * @param {string[]} channelIds
  * @param {number} at
- * @param {string[]} [hiddenOut]
+ * @param {any[]} [hiddenOut]
  * @returns {Promise<number>}
  */
 export async function markYtStreamCommentsDeletedByChannelIdb(videoId, channelIds, at, hiddenOut) {
@@ -491,7 +491,7 @@ export async function markYtStreamCommentsDeletedByChannelIdb(videoId, channelId
         if (next) {
           cur.update(next);
           marked += 1;
-          if (Array.isArray(hiddenOut) && ytIsHiddenDeletedRow(next)) hiddenOut.push(String(next.pk));
+          if (Array.isArray(hiddenOut) && ytIsHiddenDeletedRow(next)) hiddenOut.push(next);
         }
       }
       cur.continue();

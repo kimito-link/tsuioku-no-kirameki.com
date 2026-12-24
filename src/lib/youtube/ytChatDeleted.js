@@ -80,21 +80,68 @@ export function ytChatDeletedHintPks(value) {
 }
 
 /**
- * 控えに pk を足す(同じ pk は1つ・上限を超えたら古い方から落とす)。
- * @param {any} prev
- * @param {string[]} pks
- * @param {number} at
- * @returns {{ pks: string[], at: number }}
+ * 配信のまとめの記録件数(itemCount)は、印の付いた行も数えている。画面に出す前に、読み出しから外した行の分を引く。
+ * @template {Record<string, any>} T
+ * @param {T} summary
+ * @param {any} hint 控えの値
+ * @returns {T}
  */
-export function ytMergeChatDeletedHint(prev, pks, at) {
-  const seen = new Set(ytChatDeletedHintPks(prev));
-  for (const k of Array.isArray(pks) ? pks : []) {
+export function ytSummaryWithoutDeleted(summary, hint) {
+  const hidden = ytChatDeletedHintPks(hint).length;
+  const count = Number(summary?.itemCount);
+  return hidden && count > 0 ? { ...summary, itemCount: Math.max(0, count - hidden) } : summary;
+}
+
+/**
+ * 控えの値から、コメントを消された人の鍵(UC… / handle:… / name:…)を取り出す。
+ * @param {any} value
+ * @returns {string[]}
+ */
+export function ytChatDeletedHintPeople(value) {
+  const people = value && Array.isArray(value.people) ? value.people : [];
+  return people.filter((/** @type {any} */ k) => typeof k === 'string' && k.length > 0);
+}
+
+/**
+ * 記録の行を書いた人の鍵。
+ * @param {any} row
+ * @returns {string}
+ */
+export function ytPersonKeyOfRow(row) {
+  const channelId = String(row?.channelId || '').trim();
+  const name = String(row?.name || '').trim();
+  return channelId || (name ? `name:${name}` : '');
+}
+
+/**
+ * 一覧の末尾へ足す(同じ物は1つ・上限を超えたら古い方から落とす)。
+ * @param {string[]} prev
+ * @param {string[]} added
+ */
+function appendRecent(prev, added) {
+  const seen = new Set(prev);
+  for (const k of Array.isArray(added) ? added : []) {
     if (typeof k !== 'string' || !k) continue;
     seen.delete(k);
     seen.add(k);
   }
-  const all = [...seen];
-  return { pks: all.length > YT_CHAT_DELETED_HINT_MAX ? all.slice(-YT_CHAT_DELETED_HINT_MAX) : all, at: Number(at) || 0 };
+  return [...seen].slice(-YT_CHAT_DELETED_HINT_MAX);
+}
+
+/**
+ * 控えに pk と人を足す。
+ * @param {any} prev
+ * @param {string[]} pks
+ * @param {number} at
+ * @param {string[]} [people]
+ * @returns {{ pks: string[], people: string[], at: number }}
+ */
+export function ytMergeChatDeletedHint(prev, pks, at, people = []) {
+  return {
+    pks: appendRecent(ytChatDeletedHintPks(prev), pks),
+    people: appendRecent(ytChatDeletedHintPeople(prev), people),
+    at: Number(at) || 0
+  };
 }
 
 /**

@@ -80,7 +80,9 @@ export function makeLaneRosterKeeperState() {
  *   (sort 後に足すと表示順契約 popup=venue を壊す)。
  *
  * @param {ReturnType<typeof makeLaneRosterKeeperState>} state
- * @param {{ liveId?: unknown, candidates?: readonly LaneCandidateRow[] }} args
+ * - コメントを消されて外す人(isGone・deletedComments.js)は復活させない。候補に居る間は描く。
+ *
+ * @param {{ liveId?: unknown, candidates?: readonly LaneCandidateRow[], isGone?: (userId: string) => boolean }} args
  * @returns {{ merged: LaneCandidateRow[], revivedCount: number }}
  */
 export function applyLaneRosterKeeper(state, args) {
@@ -118,7 +120,9 @@ export function applyLaneRosterKeeper(state, args) {
     /** @type {LaneCandidateRow[]} */
     const revived = [];
     for (const [uid, row] of state.rows) {
-      if (!presentUids.has(uid)) revived.push(row);
+      if (presentUids.has(uid)) continue;
+      if (args?.isGone?.(uid)) state.rows.delete(uid);
+      else revived.push(row);
     }
 
     // 名簿を現行候補の最新行で上書き(段昇格・アイコン後着観測を反映)。

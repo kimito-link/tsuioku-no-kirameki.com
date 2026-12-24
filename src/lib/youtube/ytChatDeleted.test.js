@@ -12,6 +12,9 @@ import {
   ytChatDeletedHintKey,
   ytChatDeletedHintPks,
   ytMergeChatDeletedHint,
+  ytChatDeletedHintPeople,
+  ytPersonKeyOfRow,
+  ytSummaryWithoutDeleted,
   YT_CHAT_DELETED_HINT_MAX,
 } from './ytChatDeleted.js';
 
@@ -109,9 +112,10 @@ describe('「記録 N 件」の速い数: 読み出しと同じ決まりで印�
     const hidden = [];
     expect(await s.markYtStreamCommentsDeletedIdb('vidCnt', ['m2', 'm3'], 1765000000000, hidden)).toBe(2);
     // 数から外れるのはお金の無い行だけ(読み出しと同じ決まり)
-    expect(hidden).toEqual(['vidCnt::m2']);
-    expect(await s.countYtStreamComments('vidCnt', hidden)).toBe(2);
-    expect(await s.countYtStreamComments('vidCnt', hidden)).toBe((await s.getYtStreamCommentsByVideoId('vidCnt')).length);
+    const pks = hidden.map((row) => row.pk);
+    expect(pks).toEqual(['vidCnt::m2']);
+    expect(await s.countYtStreamComments('vidCnt', pks)).toBe(2);
+    expect(await s.countYtStreamComments('vidCnt', pks)).toBe((await s.getYtStreamCommentsByVideoId('vidCnt')).length);
     // 控えに無い・別の配信の・印の無い pk を渡しても引かない(控えは手がかりで、数は記録で確かめる)
     expect(await s.countYtStreamComments('vidCnt', ['vidCnt::m1', 'vidCnt::m3', 'other::m2', 'vidCnt::nope'])).toBe(3);
     // 二重に渡しても1回だけ引く
@@ -131,6 +135,19 @@ describe('「記録 N 件」の速い数: 読み出しと同じ決まりで印�
     expect(ytChatDeletedHintPks(c).at(-1)).toBe(`v::${YT_CHAT_DELETED_HINT_MAX + 4}`);
     expect(ytChatDeletedHintPks(null)).toEqual([]);
     expect(ytChatDeletedHintPks({ pks: ['ok', 3, ''] })).toEqual(['ok']);
+  });
+
+  it('控えには消された人の鍵も残す。人の無い古い控えも読める', () => {
+    const rows = [{ channelId: 'UCa', name: '@a' }, { name: 'なまえ' }, { channelId: 'UCa' }];
+    const hint = ytMergeChatDeletedHint({ pks: ['v::old'], at: 1 }, ['v::a'], 2, rows.map(ytPersonKeyOfRow));
+    expect(hint).toEqual({ pks: ['v::old', 'v::a'], people: ['name:なまえ', 'UCa'], at: 2 });
+    expect(ytChatDeletedHintPeople({ pks: ['v::old'] })).toEqual([]);
+  });
+
+  it('配信のまとめの記録件数から、外した行の分を引く', () => {
+    const sum = { videoId: 'v', itemCount: 1205 };
+    expect(ytSummaryWithoutDeleted(sum, { pks: Array.from({ length: 16 }, (_, i) => `v::${i}`) })).toEqual({ videoId: 'v', itemCount: 1189 });
+    expect(ytSummaryWithoutDeleted(sum, undefined)).toBe(sum);
   });
 });
 
