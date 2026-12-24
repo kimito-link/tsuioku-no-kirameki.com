@@ -252,19 +252,15 @@ function videoLoadStateHtml(card, m = null) {
   );
 }
 
-/** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
- * @param {{ recorded: number | null, officialComments: number | null }} m
+/**
+ * 札の上の「読み込み中… 31%」「✓ 読み込み完了」と同じことを言うだけの一言か。同じ札で2回言わない。
+ * @param {any} card
  * @param {string} howTo
  */
-function recordedSubHtml(m, howTo) {
-  const tail = esc(howTo);
-  if (m.officialComments != null && m.recorded != null) {
-    return `${esc(fmt(m.officialComments))} 件中<br>${tail}`;
-  }
-  if (m.officialComments != null) {
-    return `公式 ${esc(fmt(m.officialComments))} 件<br>${tail}`;
-  }
-  return tail;
+function howToRepeatsLoadState(card, howTo) {
+  const { state } = videoLoadState(card);
+  if (state === 'loading' || state === 'waiting') return howTo === '続きを読み込み中…' || howTo === '待っていると自動で増える';
+  return state === 'done' && howTo === '最後まで読み込み済み';
 }
 
 /** @param {{ recorded: number | null, officialComments: number | null }} m */
@@ -293,9 +289,16 @@ export function videoTopStatsHtml(card) {
   const chatNote = m.recorded != null && m.chatRecorded > 0
     ? `<div class="nl-live-stat-sub">チャットの記録 ${esc(fmt(m.chatRecorded))} 件</div>`
     : '';
-  const official = chatOnly ? '' : `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
+  const howTo = videoRecordedHowTo(card, m.recorded);
+  const official = chatOnly || howToRepeatsLoadState(card, howTo)
+    ? ''
+    : `<div class="nl-live-stat-sub nl-live-stat-sub--official">${esc(howTo)}</div>`;
+  // 数のすぐ下で「何件のうちか」まで言い切る
+  const unit = m.officialComments != null && m.recorded != null
+    ? `件読んだ（全${esc(fmt(m.officialComments))}件）`
+    : '件読んだ';
   const replySplit = m.parentCount != null
-    ? `<div class="nl-live-stat-sub nl-video-stat-reply-split">コメント ${esc(fmt(m.parentCount))} 件・返信 ${esc(fmt(m.replyCount))} 件</div>`
+    ? `<div class="nl-live-stat-sub nl-live-stat-sub--breakdown nl-video-stat-reply-split">コメント ${esc(fmt(m.parentCount))} 件・返信 ${esc(fmt(m.replyCount))} 件</div>`
     : '';
   return (
     `<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1" role="group" aria-label="この動画の数字">` +
@@ -304,7 +307,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-label">記録</div>` +
     (chatOnly && videoLoadState(card).state !== 'stopped' ? '' : videoLoadStateHtml(card, m)) +
     `<div class="nl-live-stat-value${m.recorded == null && !chatOnly ? ' is-placeholder' : ''}">${esc(fmt(chatOnly ? m.chatRecorded : m.recorded))}</div>` +
-    `<div class="nl-live-stat-unit">${chatOnly ? '件のチャット' : '件読んだ'}</div>` +
+    `<div class="nl-live-stat-unit">${chatOnly ? '件のチャット' : unit}</div>` +
     replySplit +
     chatNote +
     official +

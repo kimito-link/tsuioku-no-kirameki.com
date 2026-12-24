@@ -49,7 +49,13 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-viewer-behavior__title,' +
     rootSel + ' .nlsb-video-watch-card__title{margin:0 0 4px;font-size:13px;font-weight:700;}' +
     // v0.1.2313: 一番上の数字(ライブと同じ部品)と顔の一覧のあいだを少しあける
-    rootSel + ' [data-nl-video-top-stats]{margin:0 0 8px;}' +
+    rootSel + ' [data-nl-video-top-stats]{margin:0 0 8px;grid-template-columns:repeat(2,minmax(0,1fr));}' +
+    // 数字のすぐ下の話題と場の空気。何件読んだかは真上の「記録」の札が言うので、ここでは繰り返さない
+    rootSel + ' [data-nl-video-top-stats] + .nlsb-atm--light{margin:0 0 8px;}' +
+    rootSel + ' [data-nl-video-top-stats] + .nlsb-atm .nlsb-topics__honest{display:none;}' +
+    // 小さい数字は中身の幅で並べ、余った幅を分け合う(「長さ」だけ次の段に落ちない)
+    rootSel + ' .nl-official-nico-stats__row{display:flex;flex-wrap:wrap;}' +
+    rootSel + ' .nl-official-nico-stats__chip{flex:1 1 auto;min-width:0;}' +
     rootSel + ' .nlsb-video-watch-card__unread{margin:-2px 0 6px;font-size:11px;line-height:1.35;color:#8a5a00;}' +
     rootSel + ' p{margin:0 0 6px;}' +
     rootSel + ' p:last-child{margin-bottom:0;}' +
@@ -62,7 +68,8 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-viewer-behavior__tile .nlsb-viewer-behavior__jump{display:none;}' +
     rootSel + ' .nlsb-viewer-behavior__tile--anon{display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;font-weight:700;}' +
     rootSel + ' .nlsb-viewer-behavior__anon-badge{font-size:14px;}' +
-    rootSel + ' .nlsb-viewer-behavior__pending-toggle{margin:0 0 6px;padding:2px 8px;font:inherit;font-size:12px;}' +
+    rootSel + ' .nlsb-viewer-behavior__pending-toggle{margin:0 0 6px;padding:6px 14px;font:inherit;font-size:12px;font-weight:700;color:#5a4a32;background:#fff8ee;border:1px solid rgb(80 60 20 / 30%);border-radius:999px;cursor:pointer;}' +
+    rootSel + ' .nlsb-viewer-behavior__pending-toggle[aria-pressed="true"]{color:#fff;background:#5a4a32;}' +
     rootSel + ' .nlsb-viewer-behavior__detail{margin:6px 0 0;padding:6px 0 0;border-top:1px solid rgba(80,60,20,.12);font-size:12px;}' +
     rootSel + ' .nlsb-person-detail{margin:0;}' +
     rootSel + ' .nlsb-person-detail p{margin:0 0 4px;}' +

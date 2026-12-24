@@ -53,7 +53,7 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(model.bands.map((b) => b.band)).toEqual([0]);
     expect(model.bands[0].hint).toBe('新しい順です。4人');
     expect(model.legend).toBe(VIDEO_GRID_LEGEND);
-    expect(VIDEO_GRID_LEGEND).toContain('枠の色は気持ちの温度');
+    expect(VIDEO_GRID_LEGEND).toContain('枠の色と印はコメントの気持ち');
     const s0 = model.bands[0].seats[0];
     expect(s0).toMatchObject({ timeLabel: '1:05', timeKind: 'play', likeLabel: '', sentiment: 'neutral' });
     const s1 = model.bands[0].seats[1];
