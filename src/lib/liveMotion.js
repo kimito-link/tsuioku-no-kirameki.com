@@ -1,6 +1,7 @@
 import { toEpochMs } from './timeAuthority.js';
 import { commentRows, supporterRows, isBlankIcon } from './liveRankingView.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { noteFaceName } from './letterFace.js';
 import { pulseRowKey } from './liveGiftPulse.js';
 import { tierForCommentDelta } from './commentDeltaTier.js';
 
@@ -195,11 +196,13 @@ export function supporterChipsFromLive(live, heat = null) {
   const { gift, ad } = supporterRows(live);
   for (const r of gift) {
     if (!r.name) continue;
+    noteFaceName(r.uid, r.name);
     const avatar = r.avatar && !isBlankIcon(r.avatar) ? r.avatar : anonymousIdenticonDataUrl(r.uid || r.name, 64);
     out.push({ key: `g:${r.uid || r.name}`, kind: 'gift', name: r.name, avatar, url: r.url || '', heat: 0, tier: null });
   }
   for (const r of ad) {
     if (!r.name) continue;
+    noteFaceName(r.uid, r.name);
     const avatar = r.avatar && !isBlankIcon(r.avatar) ? r.avatar : anonymousIdenticonDataUrl(r.uid || r.name, 64);
     out.push({ key: `a:${r.uid || r.name}`, kind: 'ad', name: r.name, avatar, url: r.url || '', heat: 0, tier: null });
   }

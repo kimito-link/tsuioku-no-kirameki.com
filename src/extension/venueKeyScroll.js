@@ -40,7 +40,7 @@ export const VENUE_KEY_SCROLL_CSS = `
       display: block;
     }
     .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) ~ .nlsb-header > .nlsb-stat-strip {
-      margin-right: 300px;
+      margin-right: 336px; /* 案内の幅は字の形しだいで 300〜319px。右の余白 14px もあける */
     }
   }
 `;

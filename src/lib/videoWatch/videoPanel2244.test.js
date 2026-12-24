@@ -424,9 +424,9 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
       'https://www.tiktok.com/*',
       'https://abema.tv/*',
       'https://www.showroom-live.com/premium_live/*',
-      'https://mixch.tv/u/*/live_archives*',
-      'https://mixch.tv/official/archive/*',
-      'https://whowatch.tv/archives/*',
+      // ミクチャとふわっちは録画へ画面の中で移る。SHOWROOM は読み込み直す(2026-12-24 本物のページで確認)
+      'https://mixch.tv/*',
+      'https://whowatch.tv/*',
     ]);
     for (const host of cs.matches) {
       const covered = m.host_permissions.some((p) => p === host || (typeof p === 'string' && p.endsWith('/*') && host.startsWith(p.slice(0, -1))));

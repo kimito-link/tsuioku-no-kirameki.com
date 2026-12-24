@@ -29,6 +29,7 @@ import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCol
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
+import { noteFaceName } from '../lib/letterFace.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { anonymousNumberedDisplayName } from '../lib/nicoAnonymousDisplay.js';
 import { dropBlockedRows } from '../lib/phoneBlocklist.js';
@@ -285,6 +286,7 @@ export function commentItem(row) {
   const li = document.createElement('li');
   const uid = String(row.userId || '');
   const numeric = /^[0-9]+$/.test(uid);
+  noteFaceName(uid, row.name);
   const face = anonymousIdenticonDataUrl(uid, 64);
   const src = (numeric && deriveAvatarUrlFromUid(uid)) || face;
   const label = directName(row);

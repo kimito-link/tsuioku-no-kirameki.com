@@ -418,12 +418,12 @@ export function applyCharaLiveFrame(nodes, model, resolveUrl) {
       }
     }
 
-    // ② 位置と姿勢。1 本の transform にまとめる(個別指定の上書き事故を防ぐ)。
+    // ② 位置と姿勢。1 本の transform にまとめる(個別指定の上書き事故を防ぐ)。ふわふわ中は charaLiveFloat.js が動かす。
     const { x, y, rotateDeg, scale } = item.float;
     const speaking = item.mode === 'react' || item.mode === 'answer';
     // 喋っている子はほんの少し大きく前に出す。
     const emphasise = speaking ? 1.06 : 1;
-    const transform =
+    const transform = item.floating ? '' :
       `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) ` +
       `rotate(${(rotateDeg + item.tiltDeg).toFixed(1)}deg) ` +
       `scale(${(scale * emphasise).toFixed(3)})`;

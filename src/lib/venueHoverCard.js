@@ -31,6 +31,7 @@ import { SPEECH_EVIDENCE_GATE_ENABLED, hasSpeech, speechEvidence } from './speec
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
 import { safeSlice } from './htmlText.js';
+import { isDrawnFaceSrc } from './smallFace.js';
 
 /**
  * @typedef {{ src: string, kind: 'real-http'|'identicon'|'tv-fallback'|'none',
@@ -53,7 +54,7 @@ export function readVenueTileThumbState(cellEl) {
   let kind = /** @type {VenueTileThumbState['kind']} */ ('none');
   if (img.classList && img.classList.contains('nl-avatar--tv-fallback')) {
     kind = 'tv-fallback';
-  } else if (src.startsWith('data:image/svg+xml')) {
+  } else if (isDrawnFaceSrc(src)) {
     kind = 'identicon';
   } else if (/^https?:/i.test(src)) {
     kind = 'real-http';

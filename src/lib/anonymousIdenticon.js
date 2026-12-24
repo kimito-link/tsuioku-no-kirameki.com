@@ -10,6 +10,9 @@
  *   肌4×髪色12×髪型4×目3×口3×アクセント3 ≈ 5,184通りを userId ハッシュから決定論導出。
  */
 
+import { faceLetterOf, letterFaceSvg } from './letterFace.js';
+import { personFaceKey } from './personFaceKey.js';
+
 /**
  * 顔の SVG を描く関数を作る。書き出したレポートの中でも同じ顔を描けるよう、この関数の文字列をそのまま埋め込む
  * (faceOnError.js)。だから、この関数の外にある物を使わない。
@@ -181,6 +184,19 @@ const svgDataUrl = (key, n) => `data:image/svg+xml;charset=utf-8,${encodeURIComp
 /** @param {number} seed */
 export const identiconDataUrlFromSeed = (seed) => svgDataUrl(seed, 64);
 
+/** 頭文字の丸(文字と色の組は少ない)。 @type {Map<string, string>} */
+const letterFaceCache = new Map();
+/** @param {string} letter @param {number} seed */
+export function letterFaceDataUrl(letter, seed) {
+  const svg = letterFaceSvg(letter, seed);
+  let url = letterFaceCache.get(svg);
+  if (!url) {
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    letterFaceCache.set(svg, url);
+  }
+  return url;
+}
+
 /** 使い回しの上限(1件 約3KB → 約6MB)。1配信の匿名の人数(数百〜2千)を覆い、無限には増えない。 */
 // v0.1.1965: 2000 → 6000。古い順に捨てる表は、描き直しで毎回なめる人数が上限を超えると1件も当たらなくなる
 //   (Kick の大きな配信でりんく段だけで 2,046人・PC プロファイルで毎回作り直していた)。1件は約2.5KB=6000件で約15MB。
@@ -189,6 +205,7 @@ const IDENTICON_CACHE_MAX = 6000;
 const identiconCache = new Map();
 
 /**
+ * アイコンの無い人の顔。名前が分かっている人は頭文字の丸(letterFace.js)、それ以外はその人ごとの顔の絵。
  * @param {unknown} userId
  * @param {number} [sizePx]
  * @returns {string} 空 userId のとき空文字
@@ -196,6 +213,8 @@ const identiconCache = new Map();
 export function anonymousIdenticonDataUrl(userId, sizePx = 64) {
   const s = String(userId || '').trim();
   if (!s) return '';
+  const letter = faceLetterOf(s);
+  if (letter) return letterFaceDataUrl(letter, identicon.seedOf(personFaceKey(s)));
 
   const n = Math.max(16, Math.min(128, Number(sizePx) || 64));
   // ★v0.1.1605: 純関数(同じ入力→同じ文字列)なので結果を使い回す。実データ入りのプロファイルで、描き直し1回あたり
@@ -215,6 +234,11 @@ export function anonymousIdenticonDataUrl(userId, sizePx = 64) {
     identiconCache.delete(oldest);
   }
   return out;
+}
+
+/** 使い回しにある顔の絵 → その人の鍵。 @returns {Map<string, string>} */
+export function identiconKeysByUrl() {
+  return new Map([...identiconCache].map(([k, url]) => [url, k.slice(k.indexOf('|') + 1)]));
 }
 
 /** テスト用: 使い回しを空にする。 */

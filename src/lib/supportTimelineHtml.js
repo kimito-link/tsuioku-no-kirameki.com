@@ -10,6 +10,7 @@
 
 import { formatRelativeTimeJa } from './supportActivityTimeline.js';
 import { influenceBadgeHtml } from './influenceBadge.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isGenericComeviewName } from './comeviewRows.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
@@ -40,11 +41,12 @@ export function timelineDisplayName(item) {
  *   defaultAvatar(りんく)に倒していたため「りんくだらけ」になっていた。応援者一覧と同じ
  *   identicon にして、匿名でもユーザーごとに見分けられる(ユーザー実機要望)。userId も
  *   無いときだけ defaultAvatar にフォールバック。
- * @param {{ avatarUrl?: unknown, userId?: unknown }} item
+ * @param {{ avatarUrl?: unknown, userId?: unknown, nickname?: unknown }} item
  * @param {string} defaultAvatar
  * @returns {{ src: string, upgradeUserKey: string }}
  */
 function resolveTimelineAvatar(item, defaultAvatar) {
+  noteFaceName(item?.userId, item?.nickname); // 顔の URL がある人も。読めなかったときに頭文字の丸を出す
   const real = String(item?.avatarUrl || '').trim();
   if (real) return { src: real, upgradeUserKey: '' };
   const id = String(item?.userId || '').trim();

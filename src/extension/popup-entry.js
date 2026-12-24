@@ -724,6 +724,7 @@ import { mergeSupporterLinkCandidates } from '../lib/laneLinkTier.js';
 import { formatLaneCountOrderLine, makeLaneCountOrderState, orderLaneCandidatesByCount } from '../lib/laneCountOrder.js';
 // 人物タイルの ID 行・名前行の正本(person-tile-unify 第3コミット)。popup と会場で共有。
 import { storyUserLaneMetaLines } from '../lib/storyUserLaneMeta.js';
+import { noteFaceNamesFromProfiles } from '../lib/letterFace.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, identiconFallbackForAvatarUrl, isSiteDefaultSilhouetteUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
 import { watchMarkedFaces } from '../lib/faceOnError.js';
@@ -15797,6 +15798,7 @@ async function refresh() {
   popupUserCommentProfileMap = normalizeUserCommentProfileMap(
     data[KEY_USER_COMMENT_PROFILE_CACHE]
   );
+  noteFaceNamesFromProfiles(popupUserCommentProfileMap);
   const applyStoredCommentEntries = async (nextArr, allowWrite) => {
     let applied = nextArr;
     const normalizedStored = _appliedEntriesMemo.normalize(/** @type {PopupCommentEntry[]} */ (applied));

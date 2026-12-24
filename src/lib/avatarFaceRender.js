@@ -76,7 +76,7 @@ function loadPart(url, deps) {
 
 /**
  * 顔を1枚作って PNG の data URL を返す。
- * @param {{ baseUrl: string, files: { hair: string, eyes: string, mouth: string, cheek: string|null }, hairHue: number }} msg
+ * @param {{ baseUrl: string, files: { hair: string, eyes: string, mouth: string, cheek: string|null }, hairHue: number, size?: number, type?: string }} msg size と type は会場用の小さい絵だけが渡す
  * @param {FaceRenderDeps} deps
  * @returns {Promise<string>}
  */
@@ -92,7 +92,7 @@ export async function renderAvatarFace(msg, deps) {
     loadPart(base + files.mouth, deps),
     files.cheek ? loadPart(base + files.cheek, deps) : Promise.resolve(null)
   ]);
-  const size = AVATAR_PART_ANCHORS.canvasSize;
+  const size = msg.size || AVATAR_PART_ANCHORS.canvasSize;
   const canvas = deps.makeCanvas(size, size);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2d canvas is unavailable');
@@ -123,6 +123,6 @@ export async function renderAvatarFace(msg, deps) {
   hairCtx.globalCompositeOperation = 'source-over';
   ctx.drawImage(hairCanvas, 0, 0);
 
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const blob = await canvas.convertToBlob({ type: msg.type || 'image/png' });
   return deps.blobToDataUrl(blob);
 }

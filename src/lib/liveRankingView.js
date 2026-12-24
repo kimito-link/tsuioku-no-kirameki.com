@@ -24,6 +24,7 @@ import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { safeHttpUrl } from './htmlText.js';
 // ★匿名(184)の見せ方も既存の正本を呼ぶ(「匿名NNN」と似顔絵をここで作り直さない)。
 import { nicoUserPageUrl, anonymousDisplayLabel } from './nicoUserPage.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 // ★時点(capturedAt)の解釈は timeAuthority.js に委ねる(独自に Number(x.capturedAt) しない。
 //   timeAuthorityRegistry の祖父条項=「時点フィールドを独自に持つファイルを増やさない」)。
@@ -390,6 +391,7 @@ export function identifiedSupportersByName(live) {
     put(r.uid, r.name, r.url, r.point, 'commentCount');
   }
 
+  for (const s of byUid.values()) noteFaceName(s.uid, s.name);
   return Array.from(byUid.values())
     .map((s) => ({
       uid: s.uid,

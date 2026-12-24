@@ -28,7 +28,7 @@ test('TikTok のおすすめを開いた瞬間に会場の入口が出て、動�
     if (u.pathname === '/api/comment/list/') {
       const v = VIDEOS.find((x) => x.id === u.searchParams.get('aweme_id'));
       asked.push(String(v?.id));
-      return r.fulfill({ json: { status_code: 0, total: 1, has_more: 0, cursor: 1, comments: [{ cid: `9${v?.id}`, text: v?.text, create_time: 1_798_000_000, user: { uid: `1${v?.id}`, unique_id: `c.${v?.user}`, nickname: v?.by } }] } });
+      return r.fulfill({ json: { status_code: 0, total: 40, has_more: 1, cursor: 1, comments: [{ cid: `9${v?.id}`, text: v?.text, create_time: 1_798_000_000, user: { uid: `1${v?.id}`, unique_id: `c.${v?.user}`, nickname: v?.by } }] } });
     }
     return r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: PAGE }) : r.abort();
   });
@@ -66,6 +66,9 @@ test('TikTok のおすすめを開いた瞬間に会場の入口が出て、動�
   await expect.poll(panelText, { timeout: 30_000 }).toContain('にばんさん');
   expect(await panelText()).not.toMatch(/一本目|いちばんさん/);
   expect(await venueText()).not.toContain('いちばんさん');
-  // 1本につきコメントの一覧は1回だけ読む
+  // 数字の帯の件数は、前の動画の「15秒に1回」を待たずに出る
+  await expect.poll(() => page.locator('#nlsb-venue-root .nlsb-stat--records').innerText(), { timeout: 4000 }).toMatch(/1\s*件/);
+  // 次々に送る画面なので、続きがあっても1本につきコメントの一覧は1回だけ読む
+  await page.waitForTimeout(4000);
   expect(asked).toEqual(VIDEOS.map((v) => v.id));
 });
