@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (120)
+- 📁 **.cross-review/** (121)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -151,6 +151,7 @@
   - `20261224-94b7387b.json`
   - `20261224-980a7480.json`
   - `20261224-9cb3a6a1.json`
+  - `20261224-9e6c7fe8.json`
   - `20261224-9facadea.json`
   - `20261224-a752991f.json`
   - `20261224-aa492f73.json`
@@ -1479,7 +1480,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3823)
+- 📁 **src/** (3824)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1999,7 +2000,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3318)
+  - 📁 **lib/** (3319)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5201,6 +5202,7 @@
     - `voiceFailureTaxonomy.extra.test.js`
     - `voiceFailureTaxonomy.js` — 【層】L0 判定層（純粋関数・I/O禁止）
     - `voiceFirstSpeakerAfterReload.test.js`
+    - `voiceFirstSpeakerAfterTimeout.test.js`
     - `voiceForeignAmount.js` — 読み上げる本文の中の円以外の金額(「$5.00」「€2,00」「₩10,000」「CA$5.00」)を、
     - `voiceForeignAmount.test.js`
     - `voiceInputDevices.js` — マイク確認でサンプルする時間（ms）
