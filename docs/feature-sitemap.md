@@ -421,10 +421,11 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 423</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 426</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
+- `app/youtube-player.js` — 拡張の別ウィンドウの会場から読む、YouTube 公式の埋め込みだけのページ。
 - `extension-youtube/comeview.js` — ニコ生版 comeview-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/comeview-nico-entry.js` — ニコ生版のコメビュ(本物 comeview-entry.js)を YouTube の記録で動かす入口。
 - `extension-youtube/src/venue-inline-entry.js` — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
@@ -435,7 +436,7 @@
 - `extension-youtube/src/ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
 - `extension-youtube/src/ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
 - `extension-youtube/src/ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
-- `extension-youtube/src/ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
+- `extension-youtube/src/ytVenueWindowPage.js` — 別ウィンドウの会場(yt-venue.html)へ渡す、元の配信のタブと映像の枠。
 - `extension-youtube/venue-inline.js` — ニコ生版の視聴ページの会場モード(venueBar.js 本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/venue.js` — ニコ生版 venue-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension/yt-loading-boot.js` — 横の欄の最初の描画。拡張の CSP は inline script を止めるので、このファイルを <head> で読む。
@@ -511,6 +512,7 @@
 - `src/extension/venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
 - `src/extension/venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
 - `src/extension/venueWindowRemember.js` — 別ウィンドウの会場が、置かれた場所と大きさを覚える配線。判定は lib の venueWindowGeometry.js。
+- `src/extension/venueWindowVideo.js` — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
 - `src/extension/viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
 - `src/extension/wireVideoLanePersonDetail.js` — 通常動画のサムネイルを押したとき、横の欄の中にその人の行動を出す。
@@ -806,6 +808,7 @@
 - `src/lib/venueViewport.js` — v0.1.715: 会場モードの「映像セーフエリア」と「同時表示人数」を決める純関数。
 - `src/lib/venueWatchPageVisibility.js` — 視聴ページ判定が一瞬でも外れると会場を閉じていたのを防ぐ。
 - `src/lib/venueWindowGeometry.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/venueWindowVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueYukkuriNamedCensus.js` — 「名前ありゆっくり顔」実害確定計器(診断先行アプローチ)。
 - `src/lib/verifiedAvatarRegistry.js` — 「推測URLだが**実際に画像が出た**」を覚えて、次から本物として扱う純関数群。
 - `src/lib/videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
@@ -2036,9 +2039,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
+### 💾 記録件数 (1版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
-- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 
 ### 📥 コメント取得 (3版)
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
@@ -2051,6 +2053,7 @@
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
 ### 🏟 会場・席 (11版)
+- `v0.1.2602` 2026-12-24 — 別ウィンドウの会場で席が窓いっぱいに広がります
 - `v0.1.2601` 2026-12-24 — 顔の画像が読めない人も同じ顔で出ます
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 - `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
@@ -2061,12 +2064,11 @@
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
-- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎁 ギフト (12版)
+### 🎁 ギフト (11版)
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 - `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
@@ -2078,14 +2080,12 @@
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
-- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 
-### 🔊 読み上げ (5版)
+### 🔊 読み上げ (4版)
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 - `v0.1.2584` 2026-12-24 — コメビュで応援の一言を二重に出さない
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
-- `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない

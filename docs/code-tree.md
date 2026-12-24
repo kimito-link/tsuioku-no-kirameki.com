@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1768 件
+## ⚠️ 役割コメントが無いソース 20 / 1771 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (66)
+- 📁 **.cross-review/** (68)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -105,8 +105,10 @@
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
+  - `20261224-1e45fe5f.json`
   - `20261224-20a0db97.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
@@ -150,7 +152,7 @@
   - `live-recent-comments.js` — /api/live-recent-comments — `/live/` の「コメントで応援した人」にホバーしたとき、
   - `post.js` — スマホからのコメントの受け渡し口(v0.1.1734・スマホからコメントを届ける)。
   - `status.js` — status 受け口 Vercel Serverless Function。
-- 📁 **app/** (133)
+- 📁 **app/** (135)
   - 📁 **audio-test/** (7)
     - `t-opus.mp4`
     - `t.caf`
@@ -300,6 +302,8 @@
   - `supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
   - `supporter.html`
   - `supporter.js` — 追憶のきらめき サポーター(v0.1.1893・課金 第1段)。素の JS(ビルドなし)。受け口は /api/billing。
+  - `youtube-player.html`
+  - `youtube-player.js` — 拡張の別ウィンドウの会場から読む、YouTube 公式の埋め込みだけのページ。
 - 📁 **council-scout/** (26)
   - 📁 **briefs/** (26)
     - `2026-07-16.md`
@@ -1058,7 +1062,7 @@
     - `ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
     - `ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
     - `ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
-    - `ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
+    - `ytVenueWindowPage.js` — 別ウィンドウの会場(yt-venue.html)へ渡す、元の配信のタブと映像の枠。
     - `ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
   - `background.js` — YouTube Live コメントのローカル記録・読み上げキュー管理バンドル
   - `cloak-failsafe.js` — ⚠️ 役割コメント無し
@@ -1408,7 +1412,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3759)
+- 📁 **src/** (3762)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1445,7 +1449,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (272)
+  - 📁 **extension/** (273)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1693,6 +1697,7 @@
     - `venueVoicePerson.js` — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
     - `venueVoicePerson.test.js`
     - `venueWindowRemember.js` — 別ウィンドウの会場が、置かれた場所と大きさを覚える配線。判定は lib の venueWindowGeometry.js。
+    - `venueWindowVideo.js` — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
     - `videoBoardSafety2263.test.js`
     - `videoLanePressWhileRepaint.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
@@ -1903,7 +1908,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3281)
+  - 📁 **lib/** (3283)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4987,6 +4992,8 @@
     - `venueWatchPageVisibility.wiring.test.js`
     - `venueWindowGeometry.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueWindowGeometry.test.js`
+    - `venueWindowVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueWindowVideo.test.js`
     - `venueYukkuriNamedCensus.js` — 「名前ありゆっくり顔」実害確定計器(診断先行アプローチ)。
     - `venueYukkuriNamedCensus.test.js`
     - `vercelCsp.test.js`
@@ -5258,7 +5265,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (202)
+- 📁 **tests/** (206)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5272,7 +5279,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (183)
+  - 📁 **e2e/** (187)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5332,6 +5339,7 @@
     - `header-placement-quickbar.spec.js`
     - `hidden-iframe-audition-only.spec.js`
     - `html-report-event-ranking.spec.js`
+    - `ime-compose.spec.js`
     - `inline-panel-align.spec.js`
     - `inline-panel-realtime-refresh.spec.js`
     - `inline-panel-visibility-recover.spec.js`
@@ -5449,6 +5457,7 @@
     - `venue-video-top-supporters.spec.js`
     - `venue-voice-person.spec.js`
     - `venue-voice-switch-1281.spec.js`
+    - `venue-window-video.spec.js`
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
     - `viewer-surge-panel-note.spec.js`
     - `voice-all-platforms.spec.js`
@@ -5459,8 +5468,10 @@
     - `watch-messaging.spec.js`
     - `whowatch-recording.spec.js`
     - `youtube-concurrent-viewers.spec.js`
+    - `youtube-replay-to-live.spec.js`
     - `youtube-video-board-2263.spec.js`
     - `youtube-video-reply-thread.spec.js`
+    - `yt-chat-recording.spec.js`
     - `yt-gift-unconverted-currency.spec.js`
   - 📁 **helpers/** (6)
     - `countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
