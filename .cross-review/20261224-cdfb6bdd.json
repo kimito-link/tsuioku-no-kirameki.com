@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "cdfb6bdd60bb082d3e025ea1616112d1fe2e9132",
+  "base": "d47056a417f3a40b25370f1a8b4dde37fbad513e",
+  "at": "2026-12-24T14:48:21+00:00",
+  "fixedBy": "claude",
+  "what": "会場と横の欄を開いたとき見守り機能を ON にするか一度だけ聞き、会場のメニューと詳細設定で切り替えられるようにする",
+  "why": "はじめにページと詳細設定だけでは使っている人が気づけない",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/watch-over.md",
+    "app/live-view.js",
+    "extension/popup.html",
+    "extension/welcome.html",
+    "scripts/negative-check.mjs",
+    "scripts/negative-hide-eval.mjs",
+    "src/extension/comeview-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/wireMoodPrefsControls.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueDockLayout.js",
+    "src/extension/watchOverUi.js",
+    "src/extension/watchOverUi.test.js",
+    "src/lib/moodPrefs.js",
+    "src/lib/negativeVisibility.js",
+    "src/lib/venueMenu.js",
+    "src/lib/venueMenu.test.js",
+    "src/lib/voicePlayer.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytMergedIsolation.test.js",
+    "tests/e2e/negative-comments-toggle.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1419,
+      "log": "20261224-232435-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
