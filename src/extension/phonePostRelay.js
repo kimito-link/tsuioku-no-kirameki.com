@@ -28,6 +28,11 @@ import {
 const RELAY_BACKOFF_MS = 60_000;
 /** 1件の投稿を待つ上限(ms)。PC の送信の総締切(5秒)より長め=フレーム探しを含む。 */
 const POST_TIMEOUT_MS = 10_000;
+/**
+ * コメント欄の問い合わせ1つを待つ上限(ms)。content script はその場で答える=ふつうは一瞬。
+ * 固まったタブ(背景で凍結・重くて動けない)は返事をしないので、上限が無いと送信係がそこで止まり続ける。
+ */
+const PING_TIMEOUT_MS = 3_000;
 
 /** @param {string} appOrigin */
 export function postApiUrl(appOrigin) {
@@ -155,17 +160,28 @@ async function findLiveTabs(lv) {
 async function rankCommentFrames(tabId) {
   /** @type {{ frameId: number, score: number }[]} */
   const scored = [];
+  // 最上位が問い合わせに答えなかった(固まっている)ときは、最上位へも送らない=送ると返事を待てないまま
+  // 文が置き去りになり、あとで流れうる(時間切れの送信は次のタブへ進めない)。まだ何も送っていないので次のタブへ進める。
+  let topTimedOut = false;
+  const timedOut = Symbol('ping_timeout');
   try {
     const frames = await chrome.webNavigation.getAllFrames({ tabId });
     await Promise.all(
       (frames || []).map(async (f) => {
-        try {
-          const res = await chrome.tabs.sendMessage(tabId, { type: 'NLS_PING_COMMENT_FRAME' }, { frameId: f.frameId });
-          const score = res && typeof res.score === 'number' ? res.score : 0;
-          if (score > 0) scored.push({ frameId: f.frameId, score });
-        } catch {
-          /* content script の無いフレーム */
+        const res = await withTimeout(
+          Promise.resolve().then(() => chrome.tabs.sendMessage(tabId, { type: 'NLS_PING_COMMENT_FRAME' }, { frameId: f.frameId })),
+          PING_TIMEOUT_MS,
+          /** @type {unknown} */ (timedOut),
+          null // content script の無いフレーム
+        );
+        if (res === timedOut) {
+          if (f.frameId === 0) topTimedOut = true;
+          return;
         }
+        const score = res && typeof (/** @type {{ score?: unknown }} */ (res)).score === 'number'
+          ? Number((/** @type {{ score: number }} */ (res)).score)
+          : 0;
+        if (score > 0) scored.push({ frameId: f.frameId, score });
       })
     );
   } catch {
@@ -173,7 +189,7 @@ async function rankCommentFrames(tabId) {
   }
   scored.sort((a, b) => b.score - a.score);
   const ids = scored.map((s) => s.frameId);
-  if (!ids.includes(0)) ids.push(0);
+  if (!ids.includes(0) && !topTimedOut) ids.push(0);
   return ids;
 }
 
