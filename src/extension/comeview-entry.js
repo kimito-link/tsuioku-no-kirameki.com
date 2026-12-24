@@ -1,6 +1,6 @@
 // @ts-nocheck — comeview UI: read-only DOM/Chrome API。popup と独立。
 import { invalidateVoiceAssignmentPrefetches } from '../lib/voiceAssignmentPrefetch.js';
-import { showFaceOnError } from '../lib/faceOnError.js';
+import { showFaceOnError, watchMarkedFaces } from '../lib/faceOnError.js';
 import { createVoicePersonSelect } from './voicePersonSelect.js';
 /**
  * v0.1.652: 独自コメビュ「KIRAMEKI Comment View」(comeview.html)。
@@ -482,6 +482,8 @@ function recordVoiceSynthFailureReason(info) {
     bag[reason] = (Number(bag[reason]) || 0) + 1;
   } catch { /* 計器の失敗は読み上げを止めない */ }
 }
+
+watchMarkedFaces(document);
 
 /** @type {Array<{key:string,name:string,at:number}>} ユーザーNG リスト(storage 永続)。 */
 let _ngList = [];
@@ -1919,7 +1921,7 @@ async function showUserDetail(row) {
     if (avatarUrl.startsWith('data:image/svg+xml') && row.userId) {
       upgradeAnonymousAvatarImage(av, row.userId, 64);
     }
-    showFaceOnError(av);
+    showFaceOnError(av, row.userId);
     head.appendChild(av);
   } else {
     const fb = document.createElement('div');
@@ -2134,7 +2136,7 @@ function showNgPanel() {
       if (avatarUrl.startsWith('data:image/svg+xml') && uid) {
         upgradeAnonymousAvatarImage(av, uid, 64);
       }
-      showFaceOnError(av);
+      showFaceOnError(av, uid);
       line.appendChild(av);
     }
     const nm = document.createElement('span');
