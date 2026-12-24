@@ -4801,7 +4801,7 @@ export function mountVenueBarButton(options = {}) {
    */
   const launchEntryFlight = (key, /** @type {ReturnType<typeof entrySeatPoint>} */ pre = null) => {
     if (!open) return false;
-    const seat = pre || entrySeatPoint(key); // 2026-12-05: 先にまとめて測った席(下の runEntryEffects)
+    const seat = pre || entrySeatPoint(key); // 2026-12-05: 先にまとめて測った席(下の playEntryEffects)
     if (!seat) {
       _entryEffectDiag.noSeat += 1;
       return false; // 席が見つからない=演出だけ諦める(その人は席に居る)
@@ -4874,7 +4874,7 @@ export function mountVenueBarButton(options = {}) {
    * ★人は絶対に消さない。演出を間引くだけ(SPEC §4)。
    * @param {string} liveId
    */
-  const runEntryEffects = (liveId) => {
+  const playEntryEffects = (liveId) => {
     try {
       const keys = Array.from(seatByKey.keys()).map((k) => String(k));
       const r = entryQueue.tick({ keys, liveId: String(liveId || '') });
@@ -4884,6 +4884,13 @@ export function mountVenueBarButton(options = {}) {
       const pts = open ? r.fly.map((k) => entrySeatPoint(k)) : []; // 2026-12-05: 席の位置は飛ばす前にまとめて読む(1人ごとにレイアウトをやらせない)
       r.fly.forEach((key, i) => { if (!launchEntryFlight(key, pts[i] || null)) entryQueue.onFlightDone(key); }); // 飛ばせなくても枠は返す
     } catch { /* 演出の失敗は会場の描画を止めない */ }
+  };
+
+  let entryEffectsRaf = 0;
+  /** 席を書いた直後に位置を読まず、次に描く直前(会場の並べ直しが済んだあと)に1回だけ飛ばす。 */
+  const runEntryEffects = (/** @type {string} */ liveId) => {
+    cancelAnimationFrame(entryEffectsRaf);
+    entryEffectsRaf = requestAnimationFrame(() => playEntryEffects(liveId));
   };
 
   /** speech.text からギフト/広告を検出して投げる。 @param {{ text?: unknown, speakerKey?: string }} speech */
@@ -5443,6 +5450,8 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const seatsHostWidth = createClientWidthCache();
+  const tileWidth = createClientWidthCache({ read: (el) => el.offsetWidth });
+  const tileHeight = createClientWidthCache({ read: (el) => el.offsetHeight });
   /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets @param {Partial<import('../lib/laneMirror.js').LaneMirrorSnapshot>|null} [mirror] 鏡から作った段なら、鏡が書かれた時刻と、件数をどこまで数えたか */
   const withOwnHeat = (buckets, mirror) => {
     const own = mirror ? recentRows60s.attachOverMirror(buckets, Date.now(), options.getVposBaseMs?.(), mirror, aggregatedCandidates, aggregatedThroughNo) : recentRows60s.attach(buckets, Date.now(), options.getVposBaseMs?.());
@@ -5961,6 +5970,7 @@ export function mountVenueBarButton(options = {}) {
               tanu: venueLaneEls.laneTanu
             },
             stackEl: venueLaneEls.stack,
+            tileSize: (tile) => ({ w: tileWidth.width(tile), h: tileHeight.width(tile) }), // 席を書いた直後なので、大きさは変わった時だけ測る
             extras: {
               charFrameLayer,
               crowdOn: totalAnonymous > 0,

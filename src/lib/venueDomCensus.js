@@ -73,10 +73,13 @@ function emptySectionCount() {
   };
 }
 
-function countVisibleTile(tile, out) {
+const readTileSize = (tile) => ({ w: tile.offsetWidth, h: tile.offsetHeight });
+
+function countVisibleTile(tile, out, tileSize) {
   if (out.visible === 0) {
-    out.tileW = nonNegativeDimension(tile.offsetWidth);
-    out.tileH = nonNegativeDimension(tile.offsetHeight);
+    const size = tileSize(tile);
+    out.tileW = nonNegativeDimension(size.w);
+    out.tileH = nonNegativeDimension(size.h);
     out.tileKey = String((tile.dataset && tile.dataset.userKey) || '').trim();
   }
   out.visible += 1;
@@ -99,7 +102,7 @@ function countVisibleTile(tile, out) {
  * @param {Element|null|undefined} rootEl
  * @returns {{ visible:number, tileW:number, tileH:number, ghost:number, bare:number, visibleEmpty:number, unkeyed:number, keys:string[] }}
  */
-function countSection(rootEl) {
+function countSection(rootEl, tileSize) {
   const out = emptySectionCount();
   if (!rootEl || typeof rootEl.querySelectorAll !== 'function') return out;
   const kids = rootEl.children;
@@ -114,16 +117,16 @@ function countSection(rootEl) {
         } else {
           const inner = ch.firstElementChild;
           if (ch.childElementCount === 1 && inner && inner.classList?.contains('nl-story-userlane-cell')) {
-            countVisibleTile(inner, out);
+            countVisibleTile(inner, out, tileSize);
           } else {
             const tiles = ch.querySelectorAll(TILE_SELECTOR);
             if (!tiles.length) out.visibleEmpty += 1;
-            else for (const t of tiles) countVisibleTile(t, out);
+            else for (const t of tiles) countVisibleTile(t, out, tileSize);
           }
         }
       } else if (cl && cl.contains('nl-story-userlane-cell')) {
         out.bare += 1;
-        countVisibleTile(ch, out);
+        countVisibleTile(ch, out, tileSize);
       } else {
         fastOk = false;
         break;
@@ -138,7 +141,7 @@ function countSection(rootEl) {
     const inSeat = !!(seat && rootEl.contains(seat));
     if (inSeat && seat.classList.contains(SEAT_EMPTY_CLASS)) continue;
     if (!inSeat) full.bare += 1;
-    countVisibleTile(tile, full);
+    countVisibleTile(tile, full, tileSize);
   }
   for (const seat of rootEl.querySelectorAll(SEAT_SELECTOR)) {
     if (seat.classList.contains(SEAT_EMPTY_CLASS)) {
@@ -155,6 +158,7 @@ function countSection(rootEl) {
  * @param {{
  *   laneEls?: Partial<Record<'link'|'gift'|'ad'|'konta'|'tanu', Element|null>>,
  *   stackEl?: Element|null,
+ *   tileSize?: (tile: any) => { w: number, h: number },
  *   extras?: { charFrameLayer?: Element|null, crowdOn?: boolean, crowdCount?: number,
  *              avatarProbe?: { usericonSucceeded?: number, usericonFailed?: number }|null }
  * }} input
@@ -174,7 +178,7 @@ export function collectVenueLaneDomCensus(input) {
   /** @type {Record<string, ReturnType<typeof emptySectionCount>>} */
   const perSection = {};
   for (const sec of VENUE_CENSUS_SECTIONS) {
-    perSection[sec] = countSection(laneEls[sec]);
+    perSection[sec] = countSection(laneEls[sec], inp.tileSize || readTileSize);
   }
   // 迷子: stack 配下だが5段(.nl-story-userlane)のどれにも属さないタイル(居場所の無い消し残り)。
   let strays = 0;

@@ -31,6 +31,7 @@ import {
   buildCharaLiveRenderModel,
   REACT_MIN_MS
 } from './charaLiveState.js';
+import { createCharaFloatPlayer } from './charaLiveFloat.js';
 import { cheerLabel } from './charaLiveCheerTrigger.js';
 import {
   buildCharaLiveStageDom,
@@ -187,6 +188,8 @@ export function startCharaLive(deps) {
   /** お祝いの終了時刻(0=していない)。tick が見て畳む(timer を増やさない)。 */
   let cheerUntilMs = 0;
 
+  const floatPlayer = createCharaFloatPlayer();
+
   // ---- 毎フレーム ----------------------------------------------------------
   const tick = () => {
     if (destroyed) return;
@@ -211,11 +214,12 @@ export function startCharaLive(deps) {
       badge.hidden = true;
     }
     expireCharaModes(state, t);
-    const model = buildCharaLiveRenderModel(state, {
-      timeMs: t,
-      heatLevel: getHeat(),
-      reducedMotion
-    });
+    const heatLevel = getHeat();
+    const model = buildCharaLiveRenderModel(state, { timeMs: t, heatLevel, reducedMotion });
+    for (const item of model) {
+      if (item.floating) floatPlayer.play(nodes[item.charaId].el, item.charaId, t, heatLevel, frameGap());
+      else floatPlayer.stop(nodes[item.charaId].el);
+    }
     applyCharaLiveFrame(nodes, model, resolveUrl);
     frameId = raf(tick);
   };

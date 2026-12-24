@@ -366,6 +366,7 @@ export function resolveThinkingTilt(elapsedMs) {
  *   mouthOpen: boolean,
  *   imagePath: string,
  *   float: { x: number, y: number, rotateDeg: number, scale: number },
+ *   floating: boolean,
  *   tiltDeg: number
  * }}
  */
@@ -420,6 +421,7 @@ export function resolveCharaLiveLook(input) {
     // konta の normal 単独ファイル問題は yukkuriCharacterImagePath が吸収済み。
     imagePath: yukkuriCharacterImagePath(charaId, expression, mouthOpen),
     float,
+    floating: mode === 'idle' && !reducedMotion,
     tiltDeg
   };
 }
