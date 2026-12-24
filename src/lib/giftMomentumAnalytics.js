@@ -106,6 +106,9 @@ function normalizeThrowCount(v) {
   return Number.isFinite(n) && n >= 1 ? n : 1;
 }
 
+/** 名前も番号も無いまま届く匿名のギフト。公式履歴の「名無し」と同じ人としてまとめる。 */
+const ANONYMOUS_SENDER = Object.freeze({ key: 'name:名無し', userId: '', label: '名無し', isAnonymous: true });
+
 /**
  * @param {unknown} raw
  * @returns {{ key: string, userId: string, label: string, isAnonymous: boolean }|null}
@@ -375,8 +378,7 @@ export function analyzeGiftMomentum(input, options = {}) {
   const approxEvents = [];
 
   for (const raw of giftEvents) {
-    const id = identifySender(raw);
-    if (!id) continue;
+    const id = identifySender(raw) || ANONYMOUS_SENDER;
     const agg = getAgg(senderMap, id);
     const point = nonNegativeNumber(raw?.point);
     const at = positiveTimestamp(raw?.capturedAt);
