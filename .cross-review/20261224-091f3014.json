@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "091f30149777f6d4469917876a54b1213605b770",
+  "base": "2c11a5d9234646f2f84e2f1efd6f797f7b9a1646",
+  "at": "2026-12-24T08:59:27+00:00",
+  "fixedBy": "claude",
+  "what": "SHOWROOM の一覧に無いギフト・ふわっちの点の出ないアイテム(kind=text・金額0・名前あり)も、集計(addSupportTallyRow)の paidGiftCount/paidGiftUnits に 1行=1件・個数 giftCount で足す",
+  "why": "横の欄と会場の帯の「ギフト 3件」の説明が「個数にすると 10 個」(値段の分かる分だけ)で、同じ配信のギフト履歴の種類別の合計とマーケのギフトの内訳(21 個)と食い違っていた。ミクチャ/TikTok の値段の分からないギフトは前から個数に入っていた",
+  "focus": "ふつうのコメントやほかのサービスの行を数えていないか、pt・点の合計や件数(3件)が変わっていないか、無料の星・種を数えていないか",
+  "files": [
+    ".pending-changelog/sr-ww-unpriced-gift-units.md",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/srWwUnpricedGiftUnits.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
