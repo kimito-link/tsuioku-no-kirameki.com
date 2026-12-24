@@ -6,6 +6,7 @@
  * DOM は引数の root だけを触る。src/lib 直下の純粋性検査の対象外(platform/)。
  */
 
+import { setTextWithLoading } from '../loadingMark.js';
 import { statTextHasNoObtainableNumber } from '../liveStatValuePlaceholder.js';
 import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
 import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
@@ -423,10 +424,10 @@ function paintSidePanelCount(root, plan, facts) {
     setAttrIfDiff(concIcon, 'aria-label', concText);
   }
   if (decision.kind === 'playback' && est && decision.text && est.textContent !== decision.text) {
-    est.textContent = decision.text;
+    setTextWithLoading(est, decision.text);
     if (est.classList.contains('is-placeholder')) est.classList.remove('is-placeholder');
   } else if (decision.kind === 'empty' && est && est.textContent !== '') {
-    est.textContent = '';
+    setTextWithLoading(est, '');
     if (!est.classList.contains('is-placeholder')) est.classList.add('is-placeholder');
   }
   if (decision.kind === 'empty' && sub && sub.textContent !== '') sub.textContent = '';
@@ -477,7 +478,7 @@ export function applyPlatformMetricChrome(root, state) {
       ? CHANNEL_OFFLINE_TITLE
       : (curTitle === SNAPSHOT_FETCH_FAILED_TITLE ? SNAPSHOT_FETCH_FAILED_TITLE : VIEWERS_UNAVAILABLE_TITLE);
     if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中') || (stopLoading && t === LOADING)) {
-      if (est.textContent !== wait) est.textContent = wait;
+      setTextWithLoading(est, wait);
       if (!est.classList.contains('is-placeholder')) est.classList.add('is-placeholder');
       if (stopLoading) setAttrIfDiff(est, 'title', reasonTitle);
       else if (est.hasAttribute('title')) est.removeAttribute('title');

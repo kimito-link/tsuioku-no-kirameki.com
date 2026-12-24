@@ -11,6 +11,7 @@
  *   id は付けない(ライブの札 #liveStatCards とぶつけない)。印は data-nl-video-top-stats。
  */
 
+import { loadingAttrHtml } from '../loadingMark.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
@@ -217,6 +218,8 @@ export function videoLoadState(card) {
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
+  if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
   return { state: 'waiting', label: '読み込み中…' };
 }
 
@@ -237,7 +240,7 @@ export function videoLoadProgressText(card, m) {
   const got = m?.recorded ?? null;
   if (total == null || total <= 0 || got == null) return { label: s.label, hint: '' };
   const pct = Math.max(0, Math.min(99, Math.floor((got / total) * 100)));
-  const hint = total >= VIDEO_LOAD_SLOW_TOTAL ? '数分かかります。終わると音が鳴ります' : '';
+  const hint = total >= VIDEO_LOAD_SLOW_TOTAL && s.label === '読み込み中…' ? '数分かかります。終わると音が鳴ります' : '';
   return { label: `${s.label} ${pct}%`, hint };
 }
 
@@ -247,7 +250,7 @@ function videoLoadStateHtml(card, m = null) {
   if (s.state === 'none') return '';
   const t = videoLoadProgressText(card, m);
   return (
-    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(t.label)}</div>` +
+    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}"${loadingAttrHtml(t.label)}>${esc(t.label)}</div>` +
     (t.hint ? `<div class="nl-live-stat-sub nl-video-stat-load-hint" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35">${t.hint.split('。').filter(Boolean).map((x) => esc(x)).join('。<br>')}</div>` : '')
   );
 }

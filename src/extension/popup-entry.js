@@ -737,6 +737,7 @@ import {
 } from './popup/broadcasterCasterThumb.js';
 import { cachedAnonymousFace, getAvatarComposeStats, hydrateRecentAnonymousFaces, isAnonymousFaceShown, upgradeAnonymousAvatarImage, upgradeAnonymousAvatarImageFromFallback, upgradeAnonymousAvatarImages } from '../lib/avatarPartsComposer.js';
 import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setHiddenIfChanged, setInnerHtmlIfChanged, setPropIfChanged, setTextFromSourceIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
+import { isLoadingText, loadingAttrHtml, setTextWithLoading } from '../lib/loadingMark.js';
 import { buildHtmlReportDownloadFilename } from '../lib/exportDownloadFilename.js';
 import {
   createExportStageProfiler,
@@ -2897,7 +2898,7 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
   const visitorEl = $('watchViewerDom');
   // 公式統計の来場者数が先に届き、カードの本文だけ遅れたときは、その値で埋める。
   if (visitorEl instanceof HTMLElement && _officialVisitorChip && isLiveStatValueAwaitingData(visitorEl.textContent)) {
-    setTextIfChanged(visitorEl, _officialVisitorChip.text);
+    setTextWithLoading(visitorEl, _officialVisitorChip.text);
     setClassFlag(visitorEl, 'is-placeholder', false);
   }
 
@@ -2990,7 +2991,10 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
 
   const countEl = $('count');
   if (countEl) {
-    setTextIfChanged(countEl, text);
+    setTextWithLoading(countEl, text);
+    // 0件のまま読み終わったとき、コメントの帯だけ「読み込み中」で残さない
+    const tickerWait = isLoadingText(text) ? null : document.querySelector('.nl-ticker-latest[data-nl-loading]');
+    if (tickerWait) setTextWithLoading(tickerWait, TICKER_EMPTY_TEXT);
     countEl.classList.toggle(
       'is-placeholder',
       text === '-' || text === '' || text === '—'
@@ -2998,7 +3002,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
   }
   const liveStatEl = $('liveStatComments');
   if (liveStatEl) {
-    setTextIfChanged(liveStatEl, text);
+    setTextWithLoading(liveStatEl, text);
     liveStatEl.classList.toggle(
       'is-placeholder',
       isStatValuePlaceholderText(text)
@@ -3163,6 +3167,8 @@ const _tickerPickDiag = makeTickerPickDiag();
 // v0.1.2228: 「直前の人」は7秒バケット単位(同じバケットの中で A↔B を交互に書き直さない)。
 const _tickerLastUser = createTickerLastUserTracker();
 
+const TICKER_EMPTY_TEXT = 'コメントが来ると、ここに出ます';
+
 /** @param {PopupCommentEntry[]} comments */
 function renderCommentTicker(comments) {
   // ★v0.1.1459: 区間名を付けて呼ぶ(コメントごとに走るので停止の常連候補)。
@@ -3181,8 +3187,9 @@ function renderCommentTickerImpl(comments) {
   const _picked = pickTickerHighlightEntry(list, _tickerNow, { lastUserId: _tickerLastUser.lastUserIdFor(_tickerNow) });
   recordTickerPick(_tickerPickDiag, _picked);
   const latest = /** @type {PopupCommentEntry|null} */ (_picked.entry);
+  const waitText = document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : isLoadingText($('count')?.textContent) ? 'コメントを読み込み中' : TICKER_EMPTY_TEXT;
   const placeholder =
-    `<span class="nl-ticker-item nl-ticker-latest">${document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'コメントが来ると、ここに出ます'}</span>`;
+    `<span class="nl-ticker-item nl-ticker-latest"${loadingAttrHtml(waitText)}>${waitText}</span>`;
 
   // 0.1.2132: 同じ値の classList.add/innerHTML='' も変化の記録になるので、変わる時だけ書く。
   setClassFlag(scroll, 'is-paused', true); setClassFlag(scroll, 'is-latest-only', true);
@@ -4194,7 +4201,7 @@ async function renderGiftSubAppHistoryPanel(liveId) {
   if (!summary.hasData) {
     // ★0.1.2375〜: 同じ案内文を毎回入れ直さない(ニコ生以外ではずっとこの状態)
     setInnerHtmlIfChanged(mount,
-      '<p class="nl-sub">koken 公式 API からギフト履歴を自動取得中です（記録開始後、数十秒以内に表示されます）。公式サイドバーの「履歴」タブを開くと、一覧の追記が速くなる場合があります。</p>');
+      '<p class="nl-sub">koken 公式 API からギフト履歴を自動で取得します（記録開始後、数十秒以内に表示されます）。公式サイドバーの「履歴」タブを開くと、一覧の追記が速くなる場合があります。</p>');
     return;
   }
   // C-7 pure refactor: history/totalCounts→ブロック HTML 組み立ては giftSubAppHistoryBlocksHtml.js に
@@ -9254,11 +9261,11 @@ function clearWatchMetaCard(opts = {}) {
       : { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' })
     : gate0;
   if (viewerDomEl) {
-    setTextIfChanged(viewerDomEl, gate.viewerLabel);
+    setTextWithLoading(viewerDomEl, gate.viewerLabel);
     setClassFlag(viewerDomEl, 'is-placeholder', isStatValuePlaceholderText(gate.viewerLabel));
   }
   if (concurrentEstEl) {
-    setTextIfChanged(concurrentEstEl, gate.concurrentLabel);
+    setTextWithLoading(concurrentEstEl, gate.concurrentLabel);
     setClassFlag(concurrentEstEl, 'is-placeholder', isStatValuePlaceholderText(gate.concurrentLabel));
     if (pageCountFetchFailed) {
       if (concurrentEstEl.getAttribute('title') !== SNAPSHOT_FETCH_FAILED_TITLE) {
@@ -9934,7 +9941,7 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   );
 
   if (viewerDomEl) {
-    setTextIfChanged(viewerDomEl, audienceVm.visitor.text);
+    setTextWithLoading(viewerDomEl, audienceVm.visitor.text);
     setClassFlag(viewerDomEl, 'is-placeholder', audienceVm.visitor.isPlaceholder);
   }
   if (audienceVm.visitor.charReactionDelta != null && viewerDomEl) {
@@ -9947,7 +9954,7 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     });
   }
   if (concurrentEstEl) {
-    setTextIfChanged(concurrentEstEl, audienceVm.concurrent.estText);
+    setTextWithLoading(concurrentEstEl, audienceVm.concurrent.estText);
     setClassFlag(concurrentEstEl, 'is-placeholder', audienceVm.concurrent.estIsPlaceholder);
     if (audienceVm.concurrent.estTitle != null) {
       setAttrFromSourceIfChanged(concurrentEstEl, 'title', String(audienceVm.concurrent.estTitle));
@@ -14041,7 +14048,7 @@ async function applyStoryGrowthCollapsedFromStorage() {
 /** @param {HTMLElement|null} el @param {string} text @param {'idle'|'error'|'success'} [kind] */
 function setVoiceDeviceCheckStatus(el, text, kind = 'idle') {
   if (!el) return;
-  el.textContent = text;
+  setTextWithLoading(el, text);
   el.classList.remove('error', 'success');
   if (kind === 'error') el.classList.add('error');
   if (kind === 'success') el.classList.add('success');
@@ -19533,9 +19540,9 @@ async function initPopup() {
     if (!btn) return;
     const originalText = btn.textContent || '';
     btn.disabled = true;
-    btn.textContent = '取得中…';
+    setTextWithLoading(btn, '取得中…');
     const setStatus = (s) => {
-      if (stEl) stEl.textContent = s;
+      setTextWithLoading(stEl, s);
     };
     try {
       // 画面が読んでいる配信の ID を使う。チャンネル放送(watch/ch…)の snapshot は ch… だが、記録は今の番組の lv… にある(#1383)
@@ -19563,7 +19570,7 @@ async function initPopup() {
       );
     } finally {
       btn.disabled = false;
-      btn.textContent = originalText;
+      setTextWithLoading(btn, originalText);
     }
   });
 

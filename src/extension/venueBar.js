@@ -428,7 +428,7 @@ import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; impor
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 
 bindEmotionColorOverrideStorage();
@@ -2319,7 +2319,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + PAGE_CONSENT_CSS + VENUE_STAT_STRIP_CSS + VENUE_MENU_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_MOVE_DRAG_CSS + VENUE_TEXT_BAND_CSS + VENUE_PANEL_OPEN_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS + VENUE_MAXIMIZE_CSS + VENUE_WINDOW_VIDEO_CSS; // 窓の大きさに合わせる決まりは後ろ、最大化はさらに上書きする
+  style.textContent = VENUE_CSS + PAGE_CONSENT_CSS + VENUE_STAT_STRIP_CSS + VENUE_MENU_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_MOVE_DRAG_CSS + VENUE_TEXT_BAND_CSS + VENUE_PANEL_OPEN_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS + VENUE_MAXIMIZE_CSS + VENUE_WINDOW_VIDEO_CSS + LOADING_MARK_CSS + VENUE_LOADING_SIGN_CSS; // 窓の大きさに合わせる決まりは後ろ、最大化はさらに上書きする
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2834,6 +2834,23 @@ export function mountVenueBarButton(options = {}) {
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
   placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox, controls });
+  /** 開いて最初の記録の読み取りが(読めても読めなくても)終わったか */
+  let venueReadDone = false;
+  const loadingSign = createVenueLoadingSign({
+    title,
+    seatsHost,
+    read: () => {
+      const video = videoGrid.loadState();
+      return {
+        video: video.on,
+        feed: video.feed,
+        seats: Boolean(emptyMessage.hidden) || video.seats,
+        paused: emptyMessage.dataset.paused === 'true',
+        readDone: venueReadDone,
+        recordedCount: panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null,
+      };
+    },
+  });
   // 上の持ち手で会場ごと動かす。別ウィンドウは窓いっぱいなので、中で箱を動かさず窓そのものを動かす
   if (isStandalone) {
     rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
@@ -3589,6 +3606,7 @@ export function mountVenueBarButton(options = {}) {
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } controls.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       try { if (composeBox) paintVenueComposeWarmInvite(composeBox, readPaintedMoodTemp(seating), Date.now(), typeof options.isLivePage !== 'function' || options.isLivePage() !== false); } catch { /* 一言で帯を止めない */ }
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
+      loadingSign.paint();
       if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
     } catch { /* 帯の失敗で会場を止めない */ }
   };
@@ -4116,7 +4134,7 @@ export function mountVenueBarButton(options = {}) {
     const gen = (speechOpenGen += 1); noteVenueSpeechUid(uid);
     const pageUrl = venuePersonPageUrl({ uid, channelUrl: who?.channelUrl, platformId: String(options.statPlatform || '') });
     const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '', pageUrl);
-    speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
+    speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty"${loadingAttrHtml('読み込み中')}>読み込み中…</div></div>`;
     speechPanel.hidden = false;
     const closeBtnEl = speechPanel.querySelector('.nlsb-roster-close');
     if (closeBtnEl) closeBtnEl.addEventListener('click', () => closeSpeechPanel());
@@ -5317,7 +5335,7 @@ export function mountVenueBarButton(options = {}) {
       lastGoodRows
     );
     lastGoodRows = resolved.nextLastGood;
-    renderSeats(resolved.rows);
+    renderSeats(resolved.rows); loadingSign.paint();
     // v0.1.1230: ピックアップ枠を更新(2026-10-17: 入力は発言のリング。空のときだけ従来の表示行)。
     //   ①POPと【同一の純関数】で選ぶので、7秒バケットが同じなら同じ1件になる。diff-skip 済み=同じ内容なら DOM を書き換えない。
     updatePickupBanner(resolved.rows); syncSeatingBackdropSoon(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
@@ -5333,7 +5351,7 @@ export function mountVenueBarButton(options = {}) {
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
     getVideoBoard: options.getVideoBoard, renderTopSupporters: (list) => renderTopBar(list), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
     buildTile: (p) => buildVenuePersonTile(p, '視聴者', String(options.statPlatform || '')), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
-    syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
+    onLoadChange: () => loadingSign.paint(), syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
   const clearDisplay = () => {
     lastGoodRows = []; seatCommitOwed = false; bubbleSeatWait.clear();
@@ -5344,7 +5362,7 @@ export function mountVenueBarButton(options = {}) {
     _lastTopBarSig = '';
     topBar.hidden = true;
     topBarList.replaceChildren(); officialBoard.reset();
-    renderSeats([]);
+    renderSeats([]); loadingSign.paint();
   };
 
   let residentsRendered = false;
@@ -6405,6 +6423,7 @@ export function mountVenueBarButton(options = {}) {
     venueTransientFirstSeen.clear();
     // 配信切替は意図的な空表示(前配信を持ち越さない)。clearDisplay で lastGood も破棄。
     clearDisplay();
+    venueReadDone = false; loadingSign.restart();
   };
   /**
    * 会場を開いたまま、ページの中で別の配信へ移った(YouTube・TikTok などは移ってもページを読み込み直さない)。
@@ -6577,6 +6596,7 @@ export function mountVenueBarButton(options = {}) {
       }
     } finally {
       aggregateInFlight = false;
+      venueReadDone = true; loadingSign.paint();
       aggregateInFlightDone = null;
       _aggregateDone();
     }
@@ -7344,6 +7364,7 @@ export function mountVenueBarButton(options = {}) {
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
       renderResidents();
       renderCharFrame(); // v0.1.777 額縁フレーム(四辺を3キャラで囲む)
+      venueReadDone = false; loadingSign.restart();
       startAggregation();
       startSpeechPolling();
     } else {

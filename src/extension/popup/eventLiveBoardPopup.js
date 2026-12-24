@@ -92,7 +92,7 @@ function evbRenderFullList() {
   if (!(head instanceof HTMLElement) || !(list instanceof HTMLElement) || !(foot instanceof HTMLElement)) return;
   const ev = evbSelectedEvent();
   if (!ev || !_evbFull || _evbFull.key !== ev.key) {
-    head.innerHTML = '<p class="nl-evb__muted">ニコニコの公式から取得中…</p>';
+    head.innerHTML = '<p class="nl-evb__muted" data-nl-loading="text">ニコニコの公式から取得中…</p>';
     list.innerHTML = '';
     foot.innerHTML = '';
     return;

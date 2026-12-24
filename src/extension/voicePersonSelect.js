@@ -1,3 +1,4 @@
+import { setTextWithLoading } from '../lib/loadingMark.js';
 import { KEY_VOICE_ASSIGNMENTS } from '../lib/voiceKeys.js';
 import { voiceAssignmentMap, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
 import { listVoicevoxStyles } from '../lib/voicevoxClient.js';
@@ -26,13 +27,13 @@ export function createVoicePersonSelect(who, deps = {}) {
   auto.textContent = '自動';
   select.append(auto);
   const note = doc.createElement('span');
-  note.textContent = '話者一覧を取得中';
+  setTextWithLoading(note, '話者一覧を取得中');
   label.append(select, note);
   /** @type {{ id: number, name: string }[]} */
   let styles = [];
   void Promise.resolve().then(() => Promise.all([loadStyles(), storageGet(KEY_VOICE_ASSIGNMENTS)])).then(([available, bag]) => {
     styles = available.filter((s) => s && Number.isInteger(s.id) && s.id >= 0 && typeof s.name === 'string' && s.name.trim());
-    if (!styles.length) { note.textContent = 'VOICEVOXの話者一覧を取得できません'; return; }
+    if (!styles.length) { setTextWithLoading(note, 'VOICEVOXの話者一覧を取得できません'); return; }
     const saved = voiceAssignmentMap(bag?.[KEY_VOICE_ASSIGNMENTS])[key];
     for (const style of styles) {
       const option = doc.createElement('option');
@@ -43,20 +44,20 @@ export function createVoicePersonSelect(who, deps = {}) {
     const selected = styles.some((s) => s.id === saved?.styleId);
     select.value = selected ? String(saved.styleId) : '';
     select.disabled = false;
-    note.textContent = saved && !selected ? '指定した声が見つかりません' : '';
-  }).catch(() => { note.textContent = 'VOICEVOXの話者一覧を取得できません'; });
+    setTextWithLoading(note, saved && !selected ? '指定した声が見つかりません' : '');
+  }).catch(() => { setTextWithLoading(note, 'VOICEVOXの話者一覧を取得できません'); });
   select.addEventListener('change', () => {
     const value = select.value;
     if (value !== '' && !styles.some((s) => String(s.id) === value)) return;
-    note.textContent = '保存中';
+    setTextWithLoading(note, '保存中');
     writes = writes.catch(() => {}).then(async () => {
       const bag = await storageGet(KEY_VOICE_ASSIGNMENTS);
       const assignments = { ...voiceAssignmentMap(bag?.[KEY_VOICE_ASSIGNMENTS]) };
       if (value === '') delete assignments[key];
       else assignments[key] = { styleId: Number(value), pitchOffset: 0, speedOffset: 0 };
       await storageSet({ [KEY_VOICE_ASSIGNMENTS]: assignments });
-      note.textContent = '';
-    }).catch(() => { note.textContent = '声を保存できませんでした'; });
+      setTextWithLoading(note, '');
+    }).catch(() => { setTextWithLoading(note, '声を保存できませんでした'); });
   });
   return label;
 }
