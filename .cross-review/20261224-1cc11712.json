@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "1cc11712fd3563f4cd2e3d76531af55b8e500d8f",
+  "base": "116f9eb0df3940624a351b853104810e2f500a71",
+  "at": "2026-12-24T08:06:37+00:00",
+  "fixedBy": "claude",
+  "what": "版が替わったあとの古いページで会場を触ると出るエラーと、会場のギフトの集計が5秒で打ち切られる件",
+  "why": "りんくの会社PCで拡張のエラー欄に2件出ていた",
+  "focus": "本当のエラーまで隠していないか・遅れて届いた値を別の配信に当てないか",
+  "files": [
+    ".pending-changelog/swap-no-errors.md",
+    "src/extension/content-boot.js",
+    "src/extension/venueBar.js",
+    "src/lib/orphanErrorQuiet.js",
+    "src/lib/orphanErrorQuiet.test.js",
+    "src/lib/storageOpTimeout.js",
+    "src/lib/storageOpTimeout.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytMergedIsolation.test.js",
+    "tests/e2e/extension-swap-no-errors.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
