@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2590',
+    date: '2026-12-24',
+    summary: '覚えた名前と顔が、消えにくくなりました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '横の欄と配信ページを同時に開いていても、覚えた名前・顔・フォロワー数を互いに消し合わないようにしました',
+      '名前や顔を取りに行って保存できなかったときは、次の機会に取り直すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2589',
     date: '2026-12-24',
     summary: 'ギフト履歴の種類別の合計を個数で数えます',

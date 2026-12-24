@@ -63,6 +63,7 @@
 | `data-nl-gift-rank-metric` | lib/paintTopSupportRankStyleIntoElement.js | extension/popup-entry.js<br>lib/paintTopSupportRankStyleIntoElement.js |
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
+| `data-nl-loading` | extension/content-entry.js<br>extension/popup/eventLiveBoardPopup.js | extension/popup-entry.js<br>extension/venueLoadingSign.js<br>lib/loadingMark.js |
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-mkt-gate-disabled` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-gate-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |

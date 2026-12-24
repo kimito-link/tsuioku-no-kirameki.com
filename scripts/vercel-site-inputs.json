@@ -440,6 +440,7 @@
     "src/lib/liveviewErrorReport.js",
     "src/lib/liveviewSnapshotFreshness.js",
     "src/lib/loadLastBroadcastSummary.js",
+    "src/lib/loadingMark.js",
     "src/lib/lpChangelogLink.js",
     "src/lib/mainThreadBlockerBoot.js",
     "src/lib/mainThreadBlockerCensus.js",

@@ -48,12 +48,12 @@ graph LR
   n_content --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
   n_content --> n_src_extension_venueInfluenceMark_js["extension/venueInfluenceMark.js"]:::shared
   n_content --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
+  n_content --> n_src_extension_venueLoadingSign_js["extension/venueLoadingSign.js"]:::shared
   n_content --> n_src_extension_venueMaximize_js["extension/venueMaximize.js"]:::shared
   n_content --> n_src_extension_venueMoveDrag_js["extension/venueMoveDrag.js"]:::shared
   n_content --> n_src_extension_venueOfficialBoard_js["extension/venueOfficialBoard.js"]:::shared
   n_content --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
-  n_content --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 593 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 597 ファイル省略（全件は storage-bus.md / metafile 参照）。
