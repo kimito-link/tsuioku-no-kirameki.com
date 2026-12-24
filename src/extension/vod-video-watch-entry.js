@@ -176,7 +176,7 @@ const kkVodSeed = createKkVodCommentSeed({
     const url = kickChannelApiUrl(channelSlug);
     const ch = url ? parseKickChannel(await kickPageJson(url).catch(/** @returns {null} */ () => null)) : null;
     if (!ch || !/^\d{1,20}$/.test(ch.channelId)) return null;
-    const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId)), videoId);
+    const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId), { 'x-app-platform': 'web' }), videoId);
     if (!v) return null;
     return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean) };
   },
