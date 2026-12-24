@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (107)
+- 📁 **.cross-review/** (109)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -156,8 +156,10 @@
   - `20261224-c95ca72d.json`
   - `20261224-ce631d04.json`
   - `20261224-db7a7193.json`
+  - `20261224-dcd924b1.json`
   - `20261224-e325c463.json`
   - `20261224-e9e9571b.json`
+  - `20261224-e9f63ceb.json`
   - `20261224-ea0269f3.json`
   - `20261224-eb4e11ee.json`
   - `20261224-eb5b72d3.json`
@@ -1466,7 +1468,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3811)
+- 📁 **src/** (3812)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1982,7 +1984,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3311)
+  - 📁 **lib/** (3312)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2348,7 +2350,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (238)
+    - 📁 **youtube/** (239)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2527,6 +2529,7 @@
       - `ytStreamStart.extra.test.js`
       - `ytStreamStart.js` — 配信ページの「いつ始まったか」を時刻にする純粋関数。
       - `ytStreamStart.test.js`
+      - `ytStreamStartSpaScript.test.js`
       - `ytStreamStorePolicy.js` — YouTube Live 配信コメントの保存要約・IndexedDB レコード正規化・差分更新状態計算（純関数）
       - `ytStreamStorePolicy.test.js`
       - `ytSuperChatTier.extra.test.js`
