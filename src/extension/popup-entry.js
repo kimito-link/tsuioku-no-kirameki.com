@@ -6494,6 +6494,9 @@ function renderStoryUserLane() {
     _lanePublishSkipDiag.entriesEmpty += 1;
     _lanePublishSkipDiag.lastSkipAt = Date.now();
     _lanePublishSkipDiag.lastSkipReason = 'entriesEmpty';
+    // 顔の列は読み込みの間だけ前のまま残すが、話題と場の空気は配信が替わったらすぐ消す
+    const _emptyLid = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
+    if (_emptyLid && _emptyLid !== _storyUserLaneLastTiledLid) paintLiveStatCardsAtmosphere(document, []);
     // ★v1041: 同一配信 backfill 谷間の一瞬空では既存タイルを畳まない(タイル出入り根治・判定は lib 集約)。
     if (shouldKeepStoryUserLaneTilesOnEmpty(els, STORY_SOURCE_STATE.liveId, _storyUserLaneLastTiledLid, STORY_SOURCE_STATE.entriesProvisional)) { recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, { domTilesPainted: countStoryUserLaneDomTiles(els) }); return; }
     recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.ENTRIES_EMPTY_RETURN, {
@@ -10360,7 +10363,7 @@ function applyGiftRankingFetchPromptLabel(enabled) {
   if (text) {
     setTextIfChanged(text, enabled
       ? 'ギフトランキング取得は ON です。停止すると次の F5 から自動オープンしません（広告ランキング除外と「お困りの方はこちら」抑制も停止）。'
-      : 'ギフトランキング・累計・履歴は、配信者によっては取得に失敗してサイドバーが一瞬開く副作用が出るため、初期状態では取得しません。');
+      : '公式のギフトの順位と履歴は、ボタンを押すと取りに行きます。配信ページのギフト欄が一瞬開くことがあります。');
   }
   if (btn) {
     setTextIfChanged(btn, enabled ? 'ギフトランキング取得を停止' : 'ギフトランキング取得を開始（β）');

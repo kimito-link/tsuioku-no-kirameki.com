@@ -278,7 +278,8 @@ test('横の欄(POP)を開いている間は、同じ数字を会場で繰り返
   test.setTimeout(120_000);
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
-  await sw.evaluate((items) => chrome.storage.local.set(items), seed(Date.now()));
+  // 席の動かし方の案内は初めの一度だけ1行を使う。動かしたあとの、ふだんの広さで比べる
+  await sw.evaluate((items) => chrome.storage.local.set(items), { ...seed(Date.now()), nls_venue_scroll_hint_seen: true });
   const page = await context.newPage();
   await page.setViewportSize({ width: 702, height: 783 }); // りんくのスクショ(POP を広げた YouTube)
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });

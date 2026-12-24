@@ -10,7 +10,8 @@ import {
   pickProgramEndAt,
   pickProgramStatus,
   describeEmbeddedProgramElapsed,
-  pickApiProgramLvForBroadcastId
+  pickApiProgramLvForBroadcastId,
+  embeddedPropsAreForOtherProgram
 } from './embeddedDataExtract.js';
 
 const SAMPLE_PROPS = JSON.stringify({
@@ -272,5 +273,22 @@ describe('pickApiProgramLvForBroadcastId(貢献度ランキング API に渡す�
     document.body.innerHTML = `<script id="embedded-data" data-props='${JSON.stringify(chProps)}'></script>`;
     expect(pickApiProgramLvForBroadcastId(extractEmbeddedDataProps(document), 'ch2646436')).toBe('lv349876543');
     document.body.innerHTML = '';
+  });
+});
+
+describe('embeddedPropsAreForOtherProgram: 残っている前の番組の埋め込みデータを見分ける', () => {
+  const props = { program: { nicoliveProgramId: 'lv100', beginTime: 1700000000 }, socialGroup: { id: 'ch7' } };
+  it('番組 ID が食い違うときだけ別の番組とみなす', () => {
+    expect(embeddedPropsAreForOtherProgram(props, 'lv200')).toBe(true);
+    expect(embeddedPropsAreForOtherProgram(props, 'LV100')).toBe(false);
+  });
+  it('チャンネル放送はチャンネルの ID で比べる', () => {
+    expect(embeddedPropsAreForOtherProgram(props, 'ch7')).toBe(false);
+    expect(embeddedPropsAreForOtherProgram(props, 'ch8')).toBe(true);
+  });
+  it('ID が書かれていない・放送 ID が無いときは判断しない', () => {
+    expect(embeddedPropsAreForOtherProgram({ program: {} }, 'lv200')).toBe(false);
+    expect(embeddedPropsAreForOtherProgram(null, 'lv200')).toBe(false);
+    expect(embeddedPropsAreForOtherProgram(props, '')).toBe(false);
   });
 });

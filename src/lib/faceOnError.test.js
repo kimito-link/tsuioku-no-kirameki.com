@@ -50,6 +50,13 @@ describe('showFaceOnError', () => {
     expect(img.src).toBe(avatarFallbackFaceForUrl(NICO));
   });
 
+  it('<template> の中でまだ読み込んでいない img は、本人の顔のまま残す', () => {
+    const img = imgWith(NICO, true);
+    Object.defineProperty(img, 'ownerDocument', { configurable: true, get: () => ({ defaultView: null }) });
+    showFaceOnError(img);
+    expect(String(img.src)).toContain('12345.jpg');
+  });
+
   it('src を別の人に替えたあとの失敗では、その人の顔になる', () => {
     const img = imgWith(NICO, false);
     showFaceOnError(img);

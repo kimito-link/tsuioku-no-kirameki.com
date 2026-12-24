@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "94641222d54aba6de054bbcf59976074115da142",
+  "base": "500712d48956704c288d2a307f2dcd0677ce842a",
+  "at": "2026-12-24T00:57:42+00:00",
+  "fixedBy": "claude",
+  "what": "初めて使う人向けに、記録の同意を配信ページと会場でも押せるようにし、説明の言葉を短くする",
+  "why": "最初の案内の×が押せず、会場では記録が止まっている理由が見えなかったため",
+  "focus": "同意の前に記録が始まらないか、読める顔が本人のまま残るか",
+  "files": [
+    ".pending-changelog/first-time-user.md",
+    "app/live-view.html",
+    "extension/popup.html",
+    "extension/status.html",
+    "scripts/ai-slop-baseline.json",
+    "src/extension/comeview-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/recordingConsentUi.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueEmptyMessage.js",
+    "src/extension/venueEmptyMessage.test.js",
+    "src/extension/venueFirstHint.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/buildWatchMetaCardAudienceViewModel.js",
+    "src/lib/faceOnError.js",
+    "src/lib/faceOnError.test.js",
+    "src/lib/pickTickerHighlight.js",
+    "src/lib/storageKeys.js",
+    "src/lib/storyUserLaneGuideHtml.js",
+    "src/lib/storyUserLaneGuideHtml.test.js",
+    "src/lib/venueBusyCalm.test.js",
+    "src/lib/venueStoryDiagMirrorPanel.js",
+    "src/lib/venueStoryDiagMirrorPanel.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytWording.js",
+    "src/lib/youtube/ytWording.test.js",
+    "tests/e2e/first-time-user.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}

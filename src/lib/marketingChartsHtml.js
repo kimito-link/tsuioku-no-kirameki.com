@@ -3544,7 +3544,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     officialPointsSnapshot: opts.officialPointsSnapshot || null
   }, {
     broadcasterUserId,
-    view
+    view,
+    programStartAtMs: typeof opts.programStartAtMs === 'number' ? opts.programStartAtMs : undefined
   });
   yield;
   const giftThrowLedger = buildMarketingGiftThrowLedger({

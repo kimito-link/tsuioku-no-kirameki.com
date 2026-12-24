@@ -39,6 +39,7 @@ import {
   parseTwLiveVod,
   buildTwVodCommentsQuery,
   parseTwVodComments,
+  nextTwVodOffset,
   shouldStopTwVodBackfill,
 } from '../../src/lib/twitch/twGql.js';
 import { fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
@@ -484,15 +485,16 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
             }
             if (!r.ok) return { ok: false, retryable: false, status: r.status, reason: `http_${r.status}` };
             const parsed = parseTwVodComments(await r.json(), login);
+            const nextOffsetSeconds = nextTwVodOffset(parsed, offsetSeconds);
             const stopReason = shouldStopTwVodBackfill({
               count: parsed.items.length,
-              nextOffsetSeconds: parsed.nextOffsetSeconds,
+              nextOffsetSeconds,
               prevOffsetSeconds: offsetSeconds,
               lastCreatedAtMs: parsed.lastCreatedAtMs,
               cutoffMs,
               lengthSeconds: vod.lengthSeconds,
             });
-            return { ok: true, items: parsed.items, nextCursor: parsed.nextOffsetSeconds, stopReason };
+            return { ok: true, items: parsed.items, nextCursor: nextOffsetSeconds, stopReason };
           } catch {
             return { ok: false, retryable: true, reason: 'network' };
           }

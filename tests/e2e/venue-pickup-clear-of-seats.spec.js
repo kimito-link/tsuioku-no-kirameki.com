@@ -73,3 +73,53 @@ test('映像が会場の箱に隠れる位置でも、PICK UP は箱の上に出
   console.log('[pickup-clear] moved', JSON.stringify(moved));
   expect(moved.pickTop).toBeGreaterThanOrEqual(moved.boxBottom);
 });
+
+for (const [width, height] of [[1280, 783], [700, 783]]) {
+  test(`最大化中も、PICK UP は応援者トップと窓のボタンを隠さず、コメントは操作の案内に重ならない(${width}x${height})`, async ({ context }) => {
+    test.setTimeout(120_000);
+    const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
+    const rows = Array.from({ length: 400 }, (_, i) => ({ id: `c${i}`, commentNo: String(i + 1), text: `こんにちは ${i}`, liveId: LV, userId: String(100000 + i), nickname: `ユーザー${i}`, capturedAt: Date.now() - (400 - i) * 1000 }));
+    const save = () => sw.evaluate((items) => chrome.storage.local.set(items), { [`nls_comments_${LV}`]: rows, [`nls_ctail_${LV}`]: rows.slice(-60) });
+    await save();
+    const page = await context.newPage();
+    await page.setViewportSize({ width, height });
+    await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+    await openInlineVenue(page);
+    await expect(page.locator('.nlsb-topbar-cell').first()).toBeVisible({ timeout: 30_000 });
+    await page.locator('.nlsb-venue-maximize').evaluate((b) => b.click());
+    await expect(page.locator('.nlsb-seats-hint')).toBeVisible();
+
+    // 席が下に隠れている人たちが書き続ける
+    let bubbles = 0;
+    let onHint = 0;
+    for (let i = 0; i < 24; i += 1) {
+      const n = 400 + i;
+      rows.push({ id: `c${n}`, commentNo: String(n + 1), text: `下のほうの席から書いています ${i}`, liveId: LV, userId: String(100000 + 180 + i * 7), nickname: `ユーザー${180 + i * 7}`, capturedAt: Date.now() });
+      await save();
+      await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        // 吹き出し・見えている数字のどちらとも重ならない
+        const h = document.querySelector('.nlsb-seats-hint').getBoundingClientRect();
+        const all = Array.from(document.querySelectorAll('.nlsb-bubble:not(.nlsb-is-leaving)'), (b) => b.getBoundingClientRect()).filter((b) => b.width > 0);
+        const strip = document.querySelector('.nlsb-stat-strip').getBoundingClientRect();
+        return { all: all.length, hit: [...all, strip].filter((b) => b.left < h.right - 1 && b.right > h.left + 1 && b.top < h.bottom - 1 && b.bottom > h.top + 1).length };
+      });
+      bubbles += r.all;
+      onHint += r.hit;
+    }
+    console.log('[maximized]', width, JSON.stringify({ bubbles, onHint, ...await overlap(page) }));
+    if (SHOTS) {
+      fs.mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/maximized-${width}.png` });
+    }
+    await expect(page.locator('.nlsb-pickup')).toBeVisible();
+    expect((await overlap(page)).px).toBeLessThanOrEqual(0);
+    expect((await overlap(page)).pickTop).toBeGreaterThanOrEqual(0);
+    expect(bubbles).toBeGreaterThan(0);
+    expect(onHint).toBe(0);
+
+    // 元に戻しても、吹き出しと会場は重ならない
+    await page.locator('.nlsb-venue-maximize').evaluate((b) => b.click());
+    await expect.poll(async () => (await overlap(page)).px, { timeout: 5_000 }).toBeLessThanOrEqual(0);
+  });
+}

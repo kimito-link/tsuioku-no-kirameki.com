@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "c2dbe5a5ab054043d94a35127f2a9a41014c5700",
+  "base": "500712d48956704c288d2a307f2dcd0677ce842a",
+  "at": "2026-12-24T01:10:26+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch の過去コメントが混んだ所で止まる・記録0件の配信へ移ると前の配信の話題が残る・匿名の __anon_ 記号が一覧に出る・ニコ生で同じタブのまま別の番組へ移ると前の番組の開始時刻で記録の時刻がずれる、の4つを直した",
+  "why": "使う人の記録の抜けと表示の間違いをなくす",
+  "focus": "過去コメントの取りこぼしと止まらない場面、配信を移ったときに話題や時刻が前の配信のものになる場面、匿名の人の表示。差分と、その呼び出し元だけを読む",
+  "files": [
+    ".pending-changelog/gift-list-anon-name.md",
+    ".pending-changelog/nico-switch-time.md",
+    ".pending-changelog/panel-topics-switch.md",
+    ".pending-changelog/tw-history-stall.md",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/vposBase.wiring.test.js",
+    "src/lib/embeddedDataExtract.js",
+    "src/lib/embeddedDataExtract.test.js",
+    "src/lib/giftQuickStatsHtml.js",
+    "src/lib/giftQuickStatsHtml.test.js",
+    "src/lib/twitch/twGql.js",
+    "src/lib/twitch/twGql.test.js",
+    "tests/e2e/nico-record-merge-and-switch.spec.js",
+    "tests/e2e/panel-topics-cleared-on-switch.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 863,
+      "log": "20261224-095559-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/twitch/twGql.js",
+          "line": 349,
+          "reason": "続きがあるとき次の位置は `Math.max(page.nextOffsetSeconds, offsetSeconds + 1)` です。混んだ配信では束が要求秒の手前で終わり、`parseTwVodComments` の `nextOffsetSeconds`（334行、最大秒+1）が要求秒と一致するため毎ページ1秒しか進みません。`tw-content-entry.js:469` は `maxPages` を渡さず、`historyBackfill.js:5` の1000ページで止まり、同ファイル451行の `vodBackfillStarted` が真のままなのでその接続では残りを読み直しません。",
+          "handled": "見送り: ページ数の上限(1,000)より先に件数の上限(20,000件)に当たる。1ページは実測36件で、1秒ずつ進む混んだ区間でも約550ページで件数の上限になる。直す前は同じ所で止まり、その先を1件も読めなかった。"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 9648,
+          "reason": "記録の基準は `embeddedPropsForRecording` が前の番組を拒んでも、スナップショットの `vposBaseAtMs` は9268行の生の `extractEmbeddedDataProps` を優先します。`programBeginAtMs` が null のときは9646行がその `beginTime` を `programStartAtMs` に入れ、レポートの時間軸はこの値を使います。",
+          "handled": "直した: スナップショットも embeddedPropsForRecording から読み、番組の ID が違う埋め込みデータは時刻にも配信者の情報にも使わないようにした。"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/embeddedDataExtract.js",
+          "line": 213,
+          "reason": "放送IDが `ch` のとき比べるのは `socialGroup.id` だけで、空や放送IDでないときは false です。`program.nicoliveProgramId` が別の lv でも `embeddedPropsForRecording`（content-entry.js:2263）は props を返し、`currentVposBaseMs`（2286行）がその開始時刻を記録の基準にします。",
+          "handled": "見送り: watch/ch… の URL は同じチャンネルの次の番組でも変わらないので、同じチャンネルの別の番組の埋め込みデータかどうかを、この関数の材料(URL の ID)では決められない。決められないときは今までどおり使う。ほかのチャンネルへ移ったときは socialGroup.id で見分ける。"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup-entry.js",
+          "line": 6498,
+          "reason": "記録0件の切替では16130行が provisional を true にします（heavy 未完了、初回4秒の `_zeroSettling`、または `fetchInflight`）。`shouldKeepStoryUserLaneTilesOnEmpty` が true のときここで return し、6506行の `paintLiveStatCardsAtmosphere(document, [])` が走らず前の話題が残ります。",
+          "handled": "直した: 顔の列を残す判定より前で、配信が替わっていれば話題と場の空気だけ先に消す。"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/giftQuickStatsHtml.js",
+          "line": 30,
+          "reason": "隠すのは `startsWith('__anon_')` だけです。人数は非数値IDを匿名に数えます（marketingSupportParticipationCounts.js:41-42、テストの `a:hash`）。`a:hash` は `<code>` に出ます。",
+          "handled": "見送り: a: で始まる ID はニコ生が付ける本物の匿名 ID で、同じ人を見分けるために今までどおり出す。隠すのは拡張が内部で作る __anon_ だけ。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
