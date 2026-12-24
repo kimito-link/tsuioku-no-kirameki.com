@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "bb15f3263e42d53aa8e4b4324dba3e676f318790",
+  "base": "ca652024d9ac04143980bbc53fc11cc7a0b03142",
+  "at": "2026-12-24T08:16:30+00:00",
+  "fixedBy": "claude",
+  "what": "動画の会場の席と応援者トップの顔を、横の欄と同じ鍵(faceKey)で決める。@ハンドルが ID の人も頭文字の丸にする",
+  "why": "席の表示用のハンドルを顔の鍵にも使っていて、横の欄・コメビュと丸の色が違っていた",
+  "focus": "faceKey を渡さないライブの席・横の欄の顔が変わらないか、ID がそのまま名前になっている人の扱い",
+  "files": [
+    ".pending-changelog/video-venue-letter-face.md",
+    "src/extension/venueBar.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/videoSeatFace.test.js",
+    "src/lib/letterFace.js",
+    "src/lib/letterFace.test.js",
+    "src/lib/personTileDom.js",
+    "src/lib/venueLaneBuckets.js",
+    "src/lib/videoVenueGrid.js",
+    "tests/e2e/venue-video-top-supporters.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に CLI が無い。会社PC は文字入力の不具合を調べているあいだ動かさない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に CLI が無い。会社PC は文字入力の不具合を調べているあいだ動かさない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に CLI が無い。会社PC は文字入力の不具合を調べているあいだ動かさない"
+    }
+  ]
+}
