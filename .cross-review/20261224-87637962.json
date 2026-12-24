@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "87637962538b002cdc877629d0f2abd9edb782d1",
+  "base": "0d43cdc31f0bb4904eca7d413e303ba013f6b2d0",
+  "at": "2026-12-24T11:23:28+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生で同じタブのまま別の番組へ移ったとき、前の番組の NDGR view の入口を page-intercept が捨て、過去ログ取り込みに使わせない",
+  "why": "前の番組の過去コメントが移った先の番組の記録に書かれる",
+  "focus": "別の番組のページへ移ったときだけ入口を捨てるか・同じ番組の中の URL の書き換えや view の token のローテーションでは今までどおりか・about:blank の枠で捨てないか",
+  "files": [
+    ".pending-changelog/nico-spa-backfill-view.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptViewBaseLiveSwitch.test.js",
+    "src/lib/ndgrViewBasePick.js",
+    "src/lib/ndgrViewBasePick.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
