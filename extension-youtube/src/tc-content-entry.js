@@ -22,11 +22,12 @@ import {
   parseTcEvent,
   buildTcStreamKey,
 } from '../../src/lib/twitcasting/tcParse.js';
-import { readTcPageInfo, parseTcSupporterDoc, tcSupporterUrl, tcMovieCommentUrl, parseTcMovieCommentDoc } from '../../src/lib/twitcasting/tcPageInfo.js';
+import { readTcPageInfo, parseTcSupporterDoc, tcSupporterUrl, tcMovieCommentUrl, parseTcMovieCommentDoc, tcFollowerOwnerMarks } from '../../src/lib/twitcasting/tcPageInfo.js';
 import { createInfoPollGate } from '../../src/lib/platform/infoPollGate.js';
 import { createSharedDiagSaver } from './sharedDiagSaver.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromTcDocument } from '../../src/lib/platform/followerCountSample.js';
+import { createPageFollowerOwnerGate } from '../../src/lib/platform/pageFollowerOwnerGate.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
@@ -380,9 +381,11 @@ let metaAt = 0;
 /** 配信の情報(名前・題・開始時刻・ページに出ている数)を送る @param {string} user @param {string} key */
 /** @type {null | { count: number, rounded: boolean, source: string, noun?: string }} */
 let lastTcFollow = null;
+// ページ内で配信者を移った直後、上の欄がまだ前の配信者の数のあいだは読まない(pageFollowerOwnerGate.js)
+const followerGate = createPageFollowerOwnerGate();
 function sendMeta(user, key) {
   const page = readTcPageInfo(document, user);
-  const supporters = followerSampleFromTcDocument(document);
+  const supporters = followerGate.accept(followerSampleFromTcDocument(document), user, tcFollowerOwnerMarks(document));
   if (supporters) lastTcFollow = supporters;
   diag.pageStats = Object.keys(page.stats || {});
   safeSendMessage({

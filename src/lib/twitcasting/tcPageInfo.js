@@ -129,6 +129,36 @@ export function readTcPageInfo(doc, user) {
 }
 
 /**
+ * ページの上の欄のサポーター数が、どの配信者のものかを示す印(配信者の id・小文字)。
+ *   #comment-list-app の data-broadcaster-screen-name と、欄の「サポーター」のリンク先 /<user>/backers/(2026-12-18 実測)。
+ *   ページ内で配信者を移った直後は、どちらもまだ前の配信者を指していることがある。印が無ければ [](決めつけない)。
+ * @param {ParentNode | null | undefined} doc
+ * @returns {string[]}
+ */
+export function tcFollowerOwnerMarks(doc) {
+  /** @type {string[]} */
+  const marks = [];
+  const add = (/** @type {unknown} */ raw) => {
+    let s = String(raw ?? '').trim();
+    try {
+      s = decodeURIComponent(s);
+    } catch {
+      /* そのまま */
+    }
+    if (s) marks.push(s.toLowerCase());
+  };
+  try {
+    add(doc?.querySelector?.('#comment-list-app')?.getAttribute('data-broadcaster-screen-name'));
+    /** @type {ArrayLike<Element>} */
+    const links = doc?.querySelectorAll?.('.tw-user-nav-stat a[href*="/backers"], .tw-user-nav2-secondary-item a[href*="/backers"], a.tw-user-nav2-secondary-item[href*="/backers"]') || [];
+    for (const a of Array.from(links).slice(0, 4)) add(/^\/([^/?#]+)\/backers\/?(?:[?#]|$)/.exec(String(a.getAttribute('href') || ''))?.[1]);
+  } catch {
+    /* 印が読めなければ [] */
+  }
+  return marks;
+}
+
+/**
  * 配信者のサポーターランキング(/<user>/supporter・サーバーが描いた HTML)→ 公式の順位表の行。
  *   形は 2026-11-12 の PC 実測(ログインなし・fetch で同じ行が読める):
  *   上位3人 section.tw-top-supporters > div.tw-top-supporter[data-rank]・4位から div.tw-supporter-row(.tw-supporter-number)。
