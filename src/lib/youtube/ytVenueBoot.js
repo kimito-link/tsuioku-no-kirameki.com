@@ -51,30 +51,3 @@ export function needsYtVenue(href) {
   if (host === 'abema.tv' || host === 'www.abema.tv') return !!parseAbLoginFromUrl(url.href);
   return false;
 }
-
-/**
- * @param {string} href
- * @returns {boolean}
- */
-export function shouldPollYtVenue(href) {
-  let url;
-  try {
-    url = new URL(String(href || ''));
-  } catch {
-    return false;
-  }
-  const host = url.hostname.toLowerCase();
-  return (
-    host === 'www.youtube.com' ||
-    host === 'www.twitch.tv' ||
-    host === 'kick.com' ||
-    host === 'whowatch.tv' ||
-    host.endsWith('.whowatch.tv') ||
-    host === 'www.showroom-live.com' ||
-    host === 'mixch.tv' ||
-    host === 'www.tiktok.com' ||
-    host === 'tiktok.com' ||
-    host === 'abema.tv' ||
-    host === 'www.abema.tv'
-  );
-}
