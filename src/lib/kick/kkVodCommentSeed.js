@@ -11,7 +11,7 @@
  *   ★独自のヘッダー(x-app-platform)を付けない。付けると窓ごとに事前確認(OPTIONS)が 1 回増え、200ms おきの 42 回目で 429 になった。
  *     外すと同じ応答が返り、約 90 回まで続けて読めた。それでも 429 は来るので、間をあけた読み直しとセットで最後まで読める(2026-12-24 実ページで実測)。
  *   1 回の応答は start_time から 5 秒の窓の分(プレイヤーも再生の 5 秒ごとに同じ口を呼ぶ)。start_time があると cursor は無視される。
- *   ここでは「続きを読んで」の合図 1 回につき、続く 5 秒の窓を 24 個(2 分ぶん)順番に読む(1 回ごとに 200ms 以上あける)。
+ *   ここでは「続きを読んで」の合図 1 回につき、続く 5 秒の窓を 24 個(2 分ぶん)順番に読む(最初の 1 回分は 200ms、そのあとは 1 秒ずつあける)。
  *   録画の終わり・行の上限(20,000)で止める。別の録画へ移ったら読みかけを捨てる(メモリを増やし続けない)。
  *   ★<id> はチャンネルの id(2026-12-04 実測: adinross はチャンネル 875396・chatroom 875062 で、再生チャットは chat/875396/history を呼んだ。
  *     xqc は両方 668 で区別できなかった)。ライブの過去ログ(kickApi.js kickChatHistoryUrl)もチャンネルの id。
@@ -26,8 +26,13 @@ import { safeSlice } from '../htmlText.js';
 export const KK_VOD_WINDOW_SEC = 5;
 /** 合図 1 回で読む窓の数(24 × 5 秒 = 2 分ぶん) */
 export const KK_VOD_WINDOWS_PER_MORE = 24;
-/** 窓ごとにあける間(ミリ秒) */
+/** 最初の 1 回分で窓ごとにあける間(ミリ秒)。開いてすぐ席を出すため、ここだけ速い */
 export const KK_VOD_GAP_MS = 200;
+/**
+ * 2 回目からの間。Kick は同じ人の取得をまとめて数えるので、200ms で読み続けると約 25 秒で 429 になり、
+ * ページ自身の Chat Replay まで約 30 秒止まった(2026-12-24 実ページで実測)。プレイヤーの分を残す速さにする。
+ */
+export const KK_VOD_STEADY_GAP_MS = 1000;
 /** 1 本の録画で持つ行の上限(重くならない上限) */
 export const KK_VOD_MAX_ROWS = 20_000;
 /** 長さが分からない録画で、空の回がこれだけ続いたら終わりとみなす */
@@ -281,7 +286,7 @@ export function createKkVodCommentSeed(deps) {
           added += 1;
         }
         st.cursorSec += KK_VOD_WINDOW_SEC;
-        if (w + 1 < perMore) await sleep(gapMs);
+        if (w + 1 < perMore) await sleep(st.cursorSec < perMore * KK_VOD_WINDOW_SEC ? gapMs : Math.max(gapMs, KK_VOD_STEADY_GAP_MS));
       }
       st.autoRetries = 0; // 1 回分を読み切れたら、次に読み損ねたときの回数は数え直す(コメントの無い区間が続いても止まらない)
       if (added === 0 && !(meta.durationSec > 0)) {

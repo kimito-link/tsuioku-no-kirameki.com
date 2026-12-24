@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   createKkVodCommentSeed, kickVodHistoryUrl, parseKickVideo, kickVodRowsFromHistory,
   kickChannelVideosUrl, parseKickChannelVideo,
-  KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS, KK_VOD_RETRY_GAP_MS, KK_VOD_AUTO_RETRY_MAX, kickVodFetchJson, kkVodRetryGapMs,
+  KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS, KK_VOD_STEADY_GAP_MS, KK_VOD_RETRY_GAP_MS, KK_VOD_AUTO_RETRY_MAX, kickVodFetchJson, kkVodRetryGapMs,
 } from './kkVodCommentSeed.js';
 
 const START = Date.parse('2026-12-01T10:00:00Z');
@@ -276,4 +276,14 @@ it('コメントの無い区間が続く長い録画で時々断られても、�
     else await seed.more('vid');
   }
   expect(seed.feedState('vid')).toMatchObject({ done: true, loaded: 1 });
+});
+
+it('最初の 1 回分のあとは 1 秒ずつあけて読む(続けて読むと Kick のページ自身のチャットまで断られる)', async () => {
+  const s = server([]);
+  const gaps = [];
+  const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson: s.fetchJson, sleep: async (ms) => { gaps.push(ms); }, windowsPerMore: 3 });
+  await seed.ensure('vid');
+  await seed.more('vid');
+  expect(KK_VOD_STEADY_GAP_MS).toBeGreaterThanOrEqual(1000);
+  expect(gaps).toEqual([KK_VOD_GAP_MS, KK_VOD_GAP_MS, ...Array(2).fill(KK_VOD_STEADY_GAP_MS)]);
 });
