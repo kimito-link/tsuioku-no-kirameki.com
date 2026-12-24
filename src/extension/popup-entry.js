@@ -9277,11 +9277,12 @@ function clearWatchMetaCard(opts = {}) {
   // ただし取得失敗(error あり・非 inflight)のときは「読み込み中」で上書きせず「—」と理由を出す。
   const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
   const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
-  const gate = pageCountOnly
+  const gate = opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' }
+    : pageCountOnly
     ? (pageCountFetchFailed
       ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
       : { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' })
-    : opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' } : gate0;
+    : gate0;
   if (viewerDomEl) {
     setTextWithLoading(viewerDomEl, gate.viewerLabel);
     setClassFlag(viewerDomEl, 'is-placeholder', isStatValuePlaceholderText(gate.viewerLabel));

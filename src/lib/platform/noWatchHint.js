@@ -11,47 +11,47 @@
 const HINTS = {
   youtube: {
     label: 'YouTube の配信を探す',
-    lead: '🔎 配信ページが見つかりません。YouTube のライブ配信を開くと記録が始まります。',
+    lead: 'YouTube のライブ配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://www.youtube.com/live', text: '📺 YouTube のライブ' }],
   },
   twitch: {
     label: 'Twitch の配信を探す',
-    lead: '🔎 配信ページが見つかりません。Twitch の配信を開くと記録が始まります。',
+    lead: 'Twitch の配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://www.twitch.tv/directory', text: '📺 Twitch のカテゴリ一覧' }],
   },
   kick: {
     label: 'Kick の配信を探す',
-    lead: '🔎 配信ページが見つかりません。Kick の配信を開くと記録が始まります。',
+    lead: 'Kick の配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://kick.com/browse', text: '📺 Kick の配信一覧' }],
   },
   whowatch: {
     label: 'ふわっちの配信を探す',
-    lead: '🔎 配信ページが見つかりません。ふわっちの配信を開くと記録が始まります。',
+    lead: 'ふわっちの配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://whowatch.tv/', text: '📺 ふわっち トップ' }],
   },
   showroom: {
     label: 'SHOWROOM の配信を探す',
-    lead: '🔎 配信ページが見つかりません。SHOWROOM の部屋を開くと記録が始まります。',
+    lead: 'SHOWROOM の部屋を開くと、ここに記録が出ます',
     links: [{ href: 'https://www.showroom-live.com/', text: '📺 SHOWROOM トップ' }],
   },
   mixch: {
     label: 'ミクチャの配信を探す',
-    lead: '🔎 配信ページが見つかりません。ミクチャの配信を開くと記録が始まります。',
+    lead: 'ミクチャの配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://mixch.tv/', text: '📺 ミクチャ トップ' }],
   },
   tiktok: {
     label: 'TikTok LIVE の配信を探す',
-    lead: '🔎 配信ページが見つかりません。TikTok LIVE の配信を開くと記録が始まります。',
+    lead: 'TikTok LIVE の配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://www.tiktok.com/live', text: '📺 TikTok LIVE' }],
   },
   abema: {
     label: 'ABEMA の放送を探す',
-    lead: '🔎 放送ページが見つかりません。ABEMA の放送を開くと記録が始まります。',
+    lead: 'ABEMA の放送を開くと、ここに記録が出ます',
     links: [{ href: 'https://abema.tv/now-on-air/', text: '📺 ABEMA の放送中の番組' }],
   },
   twitcasting: {
     label: 'ツイキャスの配信を探す',
-    lead: '🔎 配信ページが見つかりません。ツイキャスの配信を開くと記録が始まります。',
+    lead: 'ツイキャスの配信を開くと、ここに記録が出ます',
     links: [{ href: 'https://twitcasting.tv/', text: '📺 ツイキャス トップ' }],
   },
 };
