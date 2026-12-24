@@ -180,6 +180,7 @@ import {
   chunkMigratedKey,
   isChunkIndex,
   planMigrateMainToChunks,
+  migrateMainToChunksForSeed,
   planAppendRowsAsChunks,
   readChunkedComments
 } from '../lib/commentChunkStore.js';
@@ -11204,24 +11205,12 @@ async function seedTailFromMain(lid) {
       // 未移行: 従来 main を読んで、読めたら冪等にチャンクへ移行する。
       const bag = await chunkGetMany([mainKey]);
       main = Array.isArray(bag[mainKey]) ? bag[mainKey] : [];
-      const plan = planMigrateMainToChunks(lid, main);
-      await runStorageOpWithTimeout(
-        () =>
-          chrome.storage.local.set({
-            ...plan.writes,
-            [chunkIndexKey(lid)]: plan.index,
-            [chunkMigratedKey(lid)]: true
-          }),
-        INGEST_TIMING.persistWriteTimeoutMs
-      );
-      liveChunkIndex = plan.index;
-      liveChunkMigrated = true;
-      console.debug(
-        formatPipelinePhase('chunk_migrated', {
-          chunks: plan.index.seqs.length,
-          total: plan.index.total
-        })
-      );
+      // 移す set が容量切れなどで失敗しても投げない(投げると seed ごと失敗し、届いていた束が消えた)。
+      const moved = await migrateMainToChunksForSeed(lid, main, (plan) => runStorageOpWithTimeout(() => chrome.storage.local.set({ ...plan.writes, [chunkIndexKey(lid)]: plan.index, [chunkMigratedKey(lid)]: true }), INGEST_TIMING.persistWriteTimeoutMs), (e) => e === STORAGE_OP_TIMED_OUT);
+      liveChunkIndex = /** @type {any} */ (moved.index);
+      liveChunkMigrated = moved.chunkMode;
+      if (moved.error) reportSilentErrorToStorage('chunkMigrate', moved.error);
+      else console.debug(formatPipelinePhase('chunk_migrated', { chunks: moved.index?.seqs.length, total: moved.index?.total }));
     }
   } catch (err) {
     if (err !== STORAGE_OP_TIMED_OUT) throw err;
