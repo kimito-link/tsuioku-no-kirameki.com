@@ -256,10 +256,10 @@ describe('venueItemsForPlatform', () => {
     expect(support.firstRecordedAt).toBe(t0);
     const items = venueItemsForPlatform('twitch', bag({ viewers: 10, support }));
     const since = items.find((i) => i.key === 'countSince');
-    expect(since.label).toBe('数え始め');
+    expect(since.label).toBe('記録の開始');
     expect(since.text).toBe('13:02〜');
     expect(since.title).toContain('Twitch が過去の分を出していない');
-    expect(items.map((i) => i.label).at(-1)).toBe('数え始め');
+    expect(items.map((i) => i.label).at(-1)).toBe('記録の開始');
   });
 
   it('TikTok も数え始めた時刻を出す(ソケットをつないだ後の分しか来ない)', () => {

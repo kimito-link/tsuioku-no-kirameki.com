@@ -19,8 +19,7 @@ function mount() {
         <div id="watchViewerDom">（数字非公開）</div>
       </div>
       <div class="nl-official-nico-stats__row" aria-label="公式視聴統計の一覧">
-        <div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">来場</span><span id="officialStatNicoViewers">108</span></div>
-        <div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">本家コメ</span><span id="officialStatNicoComments">—</span><span id="officialStatNicoCommentsRate"></span></div>
+        <div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">公式コメント</span><span id="officialStatNicoComments">—</span><span id="officialStatNicoCommentsRate"></span></div>
         <div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">経過</span><span id="officialStatNicoStreamAge">15分</span></div>
         <div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">広告pt</span><span id="officialStatNicoAdPts">—</span></div>
         <div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">ギフトpt</span><span id="officialStatNicoGiftPts">—</span></div>
@@ -132,7 +131,6 @@ describe('applyPlatformMetricChrome', () => {
     expect(root.querySelector('.nl-live-stat-card--visitors').hidden).toBe(true);
     expect(root.querySelector('#watchConcurrentCard .nl-live-stat-label').textContent).toBe('同時視聴者数');
     expect(root.querySelector('#officialStatNicoAdPts').parentElement.hidden).toBe(true);
-    expect(root.querySelector('#officialStatNicoViewers').parentElement.hidden).toBe(true);
     expect(root.querySelector('#officialStatNicoComments').parentElement.hidden).toBe(true);
     expect(root.querySelector('#officialStatNicoGiftPts').parentElement.hidden).toBe(true);
     expect(root.querySelector('#officialStatNicoStreamAge').parentElement.hidden).toBe(false);
@@ -412,10 +410,9 @@ describe('applyPlatformMetricChrome', () => {
   });
 
 describe('開いた瞬間の CSS', () => {
-  it('ニコ生の視聴ページだけで効く設定(パネル位置・自動表示・取り込み・巡回)は他のサービスで出さない', () => {
+  it('ニコ生の視聴ページだけで効く設定(パネルの位置・自動表示・取り込み・巡回)は他のサービスで出さない', () => {
     const css = buildForeignCapabilityCss();
     for (const sel of [
-      '#nlPlacementQuickbar',
       '#inlinePanelWidthLegend',
       '.nl-settings-panel-layout>.nl-panel-width-radios',
       '.nl-settings-panel-layout>.nl-floating-anchor-wrap',

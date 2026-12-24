@@ -164,7 +164,6 @@ export function buildForeignCapabilityCss() {
   }).join('');
   return [
     'html.nl-cap-foreign .nl-live-stat-card--visitors{display:none!important;}',
-    'html.nl-cap-foreign .nl-official-nico-stats__chip:has(#officialStatNicoViewers),',
     'html.nl-cap-foreign .nl-official-nico-stats__chip:has(#officialStatNicoComments),',
     'html.nl-cap-foreign .nl-official-nico-stats__chip:has(#officialStatNicoAdPts),',
     'html.nl-cap-foreign .nl-official-nico-stats__chip:has(#officialStatNicoGiftPts),',
@@ -203,7 +202,7 @@ export function buildForeignCapabilityCss() {
     'html.nl-cap-foreign #devMonitorForceRefetchCommenterFollowBtn{display:none!important;}',
     // ニコ生の視聴ページだけで効く設定(読むのはニコ生の content-entry.js・巡回だけ)。他のサービスでは押しても何も変わらないので出さない。
     //   視聴ページ内パネルの位置・幅/パネル自動表示/一覧の取り込み/途中からの自動取り込み/自動巡回と較正データ。
-    'html.nl-cap-foreign #nlPlacementQuickbar,html.nl-cap-foreign #inlinePanelWidthLegend,',
+    'html.nl-cap-foreign #inlinePanelWidthLegend,',
     'html.nl-cap-foreign .nl-settings-panel-layout>.nl-panel-width-radios,html.nl-cap-foreign .nl-settings-panel-layout>.nl-floating-anchor-wrap,',
     'html.nl-cap-foreign .nl-record-sub:has(#deepHarvestQuietUiToggle),html.nl-cap-foreign .nl-record-sub:has(#backfillAutoStartToggle),',
     'html.nl-cap-foreign .nl-record-sub:has(#inlinePanelAutoshowToggle),html.nl-cap-foreign .nl-record-sub:has(#autopatrolEnabled){display:none!important;}',
@@ -491,7 +490,7 @@ export function applyPlatformMetricChrome(root, state) {
     if (st === '直接値' || st === '材料待ち' || st === '回' || st.includes('推定')) sub.textContent = '';
   }
 
-  for (const id of ['officialStatNicoViewers', 'officialStatNicoComments', 'officialStatNicoAdPts', 'officialStatNicoGiftPts']) {
+  for (const id of ['officialStatNicoComments', 'officialStatNicoAdPts', 'officialStatNicoGiftPts']) {
     const val = root.querySelector(`#${id}`);
     const chip = val && val.parentElement;
     if (chip) hideEl(chip);
