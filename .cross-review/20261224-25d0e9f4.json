@@ -1,6 +1,6 @@
 {
-  "reviewedSha": "faffe5803af876b4f4724883721a1aa86f3f8a99",
-  "base": "e220cd6969bc2204382cc175001406c2a72a48db",
+  "reviewedSha": "25d0e9f4628b129af63145e54ce9ff07b91e45dc",
+  "base": "67c43537f110e8057cbbf2a614d1e4d2b4ba25e9",
   "at": "2026-12-24T00:33:55+00:00",
   "fixedBy": "claude",
   "what": "顔の代わりの絵を人の番号1つから決め、横の欄・会場・コメビュ・レポートで同じにする。配信中に来た人の名前と顔も控えに入れる",
@@ -59,6 +59,7 @@
     "src/lib/viewerRetentionSectionHtml.js",
     "src/lib/youtube/exportStoredComments.js",
     "tests/e2e/comeview-all-platforms.spec.js",
+    "tests/e2e/support-activity-timeline.spec.js",
     "tests/e2e/twitch-recording.spec.js"
   ],
   "reviewers": [
