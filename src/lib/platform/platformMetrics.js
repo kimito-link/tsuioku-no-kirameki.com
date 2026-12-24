@@ -616,6 +616,14 @@ function addTallyPaid(t, units) {
   t.paidGiftUnits += units;
 }
 
+/** SHOWROOM・ふわっちの、値段(pt・点)の無い名前つきのギフトの行か(投げの演出が出る行・isSupportEventRow と同じ決まり) @param {Record<string, unknown>} rec */
+function isUnpricedSrWwGiftRow(rec) {
+  const plat = String(rec.ytPlatform || rec.platform || '').trim().toLowerCase();
+  const ch = String(rec.channelId || '').trim().toLowerCase();
+  if (!(plat === 'showroom' || plat === 'whowatch' || (!plat && (ch.startsWith('sr:') || ch.startsWith('ww:'))))) return false;
+  return isSupportEventRow(rec);
+}
+
 /** @param {any} subTierCounts @param {unknown} rawTier @param {number} n */
 function addTallySubTier(subTierCounts, rawTier, n) {
   if (n <= 0) return;
@@ -652,6 +660,11 @@ export function addSupportTallyRow(t, item) {
       const gc = Number(rec.giftCount);
       addTallyPaid(t, currency === 'WWITEM' ? Math.floor(amount) : (Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1));
     }
+  } else if (!(amount > 0) && isUnpricedSrWwGiftRow(rec)) {
+    // SHOWROOM の一覧に無いギフト・ふわっちの点の出ないアイテム(kind=text・金額0・名前あり)も、ミクチャ/TikTok の
+    //   値段の分からないギフトと同じく1行=1件・個数は giftCount。前は数えず「3件・個数にすると 10 個」と値段の分かる分だけの個数だった
+    const gc = Number(rec.giftCount);
+    addTallyPaid(t, Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1);
   }
   if (
     currency === 'TCSCORE' ||
