@@ -20,6 +20,7 @@ import { buildRecentCardHtml } from '../lib/liveRecentHoverCard.js';
 import { createGiftPulseRegistry, pulseRowKey, spanText } from '../lib/liveGiftPulse.js';
 import { supportAmountText, supportDeltaText, supportRowText } from '../lib/supportAmount.js';
 import { giftBreakdownHeadHtml, giftBreakdownListHtml } from '../lib/giftBreakdown.js';
+import { LOADING_MARK_CSS, createLoadingMark } from '../lib/loadingMark.js';
 import { laneBuckets, laneTileKey, laneMoreText, LANES } from '../lib/liveLaneBuckets.js';
 import {
   createMotionRegistry, sampleFromLive, lifetimeCommentRatePerMin, pulseIntervalMs, pulseIsBand, formatRatePerMin,
@@ -770,7 +771,7 @@ function renderRecentCard(li, rec, uid) {
  */
 const giftDialog = document.createElement('dialog');
 giftDialog.className = 'gift-dialog';
-giftDialog.innerHTML = '<form method="dialog"><h2></h2><button>閉じる</button></form><div class="gift-dialog__body"></div>';
+giftDialog.innerHTML = `<style>${LOADING_MARK_CSS}</style><form method="dialog"><h2></h2><button>閉じる</button></form><div class="gift-dialog__body"></div>`;
 giftDialog.addEventListener('click', (ev) => { if (ev.target === giftDialog) giftDialog.close(); });
 // 絵が読めなかったギフトは、壊れた絵の印を出さない。
 giftDialog.addEventListener('error', (ev) => { /** @type {HTMLElement} */ (ev.target).style.visibility = 'hidden'; }, true);
@@ -785,7 +786,7 @@ async function openGiftDialog(lv) {
   const body = /** @type {HTMLElement} */ (giftDialog.querySelector('.gift-dialog__body'));
   _giftDialogLv = lv;
   title.textContent = `${String(live?.streamer?.name || '').trim() || '配信者'} に届いたギフト`;
-  body.innerHTML = '<p>読み込み中…</p>';
+  body.replaceChildren(createLoadingMark(document, 'text', '読み込み中…'));
   giftDialog.showModal();
   let html = '<p>内訳を読み込めませんでした。少し待ってから、もう一度押してください。</p>';
   try {
