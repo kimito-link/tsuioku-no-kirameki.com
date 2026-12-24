@@ -772,6 +772,8 @@ const giftDialog = document.createElement('dialog');
 giftDialog.className = 'gift-dialog';
 giftDialog.innerHTML = '<form method="dialog"><h2></h2><button>閉じる</button></form><div class="gift-dialog__body"></div>';
 giftDialog.addEventListener('click', (ev) => { if (ev.target === giftDialog) giftDialog.close(); });
+// 絵が読めなかったギフトは、壊れた絵の印を出さない。
+giftDialog.addEventListener('error', (ev) => { /** @type {HTMLElement} */ (ev.target).style.visibility = 'hidden'; }, true);
 document.body.appendChild(giftDialog);
 /** 開いている配信。先に押した配信の応答が後から届いても、いまの窓に混ぜない。 */
 let _giftDialogLv = '';

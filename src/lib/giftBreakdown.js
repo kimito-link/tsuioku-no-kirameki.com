@@ -92,7 +92,7 @@ export function giftBreakdownHeadHtml(b) {
 export function giftBreakdownListHtml(items) {
   return `<ul class="gift-breakdown">${items.map((i) => '<li>'
     + (i.img
-      ? `<img src="${escapeHtml(i.img)}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+      ? `<img src="${escapeHtml(i.img)}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-on-error-hide="1">`
       : '<span class="gift-breakdown__noimg"></span>')
     + `<span class="gift-breakdown__name">${escapeHtml(i.name)}<small>${formatNumberJa(i.count)}個</small></span>`
     + `<b>${i.points > 0 ? `${formatNumberJa(i.points)}pt` : ''}</b></li>`).join('')}</ul>`;
