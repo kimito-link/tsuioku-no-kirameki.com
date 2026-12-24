@@ -13,7 +13,7 @@ import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrSta
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { createNdgrMessageDedupe } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
-import { pushRecentNdgrViewBase } from '../lib/ndgrViewBasePick.js';
+import { ndgrViewBaseOwnerOnPage, pushRecentNdgrViewBase } from '../lib/ndgrViewBasePick.js';
 import {
   collectInterceptSignalsFromObject,
   extractLearnUsersFromNicoUserIconUrlsInString
@@ -473,9 +473,10 @@ import {
   /**
    * `/watch/lvXXXXX` / `/embed/lvXXXXX` から liveId を抽出。
    * about:blank / blob: などで unknown のときは null。
+   * @param {string} [pathname] 既定は読み込んだときのパス(SPA で移ったあとの今のパスを見るときは location.pathname を渡す)
    */
-  function extractLiveIdFromHref() {
-    const m = String(path || '').match(/^\/(?:watch|embed)\/(lv\d+|ch\d+)/i);
+  function extractLiveIdFromHref(pathname = path) {
+    const m = String(pathname || '').match(/^\/(?:watch|embed)\/(lv\d+|ch\d+)/i);
     if (m && m[1]) return m[1].toLowerCase();
     // about:blank の場合は ref（親 watch ページ）から拾う
     if (ref && ref.pathname) {
@@ -546,7 +547,17 @@ import {
   //   ニコ生プレイヤーが叩く `api/view/v4` を傍受した時に、その base URL と観測回数を
   //   data 属性へ一度だけ露出して、実機 PoC（?at=過去 が本当に遡れるか）の足場にする。
   //   ⛔ ここでは「観測（属性に出す）」だけで、自前 fetch も巡回も行わない（hot path 非干渉）。
-  const _ndgrViewUri = { base: '', firstBase: '', count: 0, recent: /** @type {string[]} */ ([]) };
+  const _ndgrViewUri = { base: '', firstBase: '', count: 0, recent: /** @type {string[]} */ ([]), lv: '' };
+  /** 同じタブのまま別の番組のページへ移っていたら、前の番組で観測した view base を捨てる(ndgrViewBaseOwnerOnPage)。 */
+  function forgetNdgrViewBasesOfOtherProgram() {
+    const owner = ndgrViewBaseOwnerOnPage(_ndgrViewUri.lv, extractLiveIdFromHref(String(window.location?.pathname || '')));
+    _ndgrViewUri.lv = owner.liveId;
+    if (!owner.drop) return;
+    _ndgrViewUri.base = '';
+    _ndgrViewUri.recent = [];
+    const root = document.documentElement;
+    if (root) for (const a of ['data-nls-ndgr-view-uri', 'data-nls-ndgr-view-uri-recent']) root.removeAttribute(a);
+  }
   /** @param {string} rawUrl */
   function observeNdgrViewUri(rawUrl) {
     try {
@@ -555,6 +566,7 @@ import {
       if (!/\/view\/v\d\//.test(u)) return;
       const base = u.split('?')[0];
       if (!base) return;
+      forgetNdgrViewBasesOfOtherProgram();
       _ndgrViewUri.count += 1;
       // v0.1.762「途中で止まって%が残る」根治(実機 fastDiag で確定):
       //   旧実装は「初回観測の base を保持（同一配信中は不変）」と仮定して if(!base) で固定して
@@ -1624,6 +1636,7 @@ import {
       const cur = String(window.location.href || '');
       if (cur === prev) return;
       lastNotifiedHref = cur;
+      try { forgetNdgrViewBasesOfOtherProgram(); } catch { /* 入口の片付けはページの移動を止めない */ }
       postNlsIntercept({ type: 'NLS_SPA_NAVIGATION', url: cur, prevUrl: prev });
     };
     const origPushState = history.pushState;
