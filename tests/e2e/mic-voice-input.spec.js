@@ -138,7 +138,7 @@ for (const [name, url] of [['nico', E2E_MOCK_WATCH_URL], ['youtube', YT_URL]]) {
   });
 }
 
-test('YouTube 動画の POP: 書き込めないので「話して入力」・鉛筆・ミュートを出さず、読み上げはライブだけと分かる', async ({ context }) => {
+test('YouTube 動画の POP: 発言欄が無いので「話して入力」・鉛筆・ミュートを出さず、読み上げはライブだけと分かる', async ({ context }) => {
   const { sw, id } = await setup(context);
   const video = { videoDetails: { videoId: VID, isLive: false, isLiveContent: false, viewCount: '19390', lengthSeconds: '2691' } };
   await context.route('https://www.youtube.com/watch**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><html><head><meta charset="utf-8"><link rel="canonical" href="${YT_URL}"><title>テスト動画 - YouTube</title></head><body><h1>テスト動画</h1><ytd-watch-flexy video-id="${VID}"></ytd-watch-flexy><script>var ytInitialData = ${JSON.stringify({ currentVideoEndpoint: { watchEndpoint: { videoId: VID } } })}; var ytInitialPlayerResponse = ${JSON.stringify(video)};</script><div id="comments"></div></body></html>` }));
