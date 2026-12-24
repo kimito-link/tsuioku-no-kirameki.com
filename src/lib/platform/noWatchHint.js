@@ -56,7 +56,7 @@ const HINTS = {
   },
   instagram: {
     label: 'Instagram の投稿を開く',
-    lead: '🔎 投稿のページが見つかりません。Instagram の投稿かリールを開くと、コメントを書いた人が並びます。',
+    lead: 'Instagram の投稿かリールを開くと、ここに記録が出ます',
     links: [{ href: 'https://www.instagram.com/', text: '📷 Instagram トップ' }],
   },
 };
