@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "e1c71f968f835bf96148acb997556bc553dbc10f",
+  "base": "85d69132306003a217b07b3a63a65c33a1c44d44",
+  "at": "2026-12-24T22:52:42+00:00",
+  "fixedBy": "claude",
+  "what": "ニコニコ動画の会場とレポートで、番号や gift:名前 の代わりに分かっている名前を出す。レポートへは顔も渡す。",
+  "why": "実ページ(sm9)で、ギフトを贈った人の名前が gift:ななみ や数字だけで出ていたため。",
+  "focus": "差分は小さい。videoRows の name が空でなくなったことで、マーケHTML・コメビュ・記録の箱の表示や集計が変わらないか。shortUserKeyDisplay / displayUserLabel が gift: / sup: 以外の ID で今までと同じか。",
+  "files": [
+    ".cross-review/20261225-2a523962.json",
+    ".cross-review/20261225-c116270a.json",
+    ".pending-changelog/video-gift-name.md",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/nicoAnonymousDisplay.js",
+    "src/lib/niconico/nicoVideoComments.js",
+    "src/lib/niconico/nicoVideoComments.test.js",
+    "src/lib/niconico/nicoVideoMarketingSource.test.js",
+    "src/lib/personTileDom.js",
+    "src/lib/storyUserLaneMeta.js",
+    "src/lib/storyUserLaneMeta.test.js",
+    "src/lib/topSupportRankStripLines.js",
+    "src/lib/userRooms.js",
+    "src/lib/userRooms.test.js",
+    "src/lib/videoWatch/videoCardMarketingSource.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1381,
+      "log": "20261225-072933-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/topSupportRankStripLines.js",
+          "line": 312,
+          "reason": "nickname が空の `gift:` / `sup:` は 94 行で id 行だけ空になり、nameLine は `formatNicknameWithUidFallback`（src/lib/giftDisplayNickname.js:384）が `u/` とキー先頭 20 文字を返すので `u/gift:ななみ` になる。同じ空 nickname は src/lib/storyUserLaneMeta.js:53 と src/lib/userRooms.js:37 ではキーから名前だけを返す。",
+          "handled": "直した: 共通の formatNicknameWithUidFallback(src/lib/giftDisplayNickname.js)で gift: / sup: のときは名前だけを返すようにし、試験を userRooms.test.js に足した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
