@@ -1,5 +1,5 @@
 /**
- * 「ネガティブなコメントも表示する」(2026-12-24 りんく: ふだんは両方・外したら跡も残さず出さない)を実際の画面で確かめる。
+ * 「見守り機能」(2026-12-24 りんく: ふだんは OFF で両方・ON なら跡も残さず出さない)を実際の画面で確かめる。
  * 会場・横の欄・コメント一覧のどこにもネガティブな本文が無いこと(文字の検索)と、戻すと出ることを見る。
  */
 import path from 'node:path';
@@ -35,29 +35,82 @@ async function openPanel(context, sw, frameName, after = async () => {}) {
   return { panel, pop: panel.frames().find((f) => f.url().includes(frameName)) };
 }
 
-test('はじめにページと詳細設定: ふだんは ON・外すと残る', async ({ context }) => {
+test('はじめにページと詳細設定: ふだんは OFF・ON にすると残る', async ({ context }) => {
   const sw = await worker(context);
   const welcome = await context.newPage();
   await welcome.goto(`${baseOf(sw)}welcome.html`);
-  const box = welcome.getByLabel('ネガティブなコメントも表示する');
-  await expect(box).toBeChecked();
+  const box = welcome.getByLabel('見守り機能を ON にする');
+  await expect(box).not.toBeChecked();
   if (SHOTS) await welcome.locator('.choice').scrollIntoViewIfNeeded();
   await shot(welcome, 'welcome');
-  await box.uncheck();
+  await box.check();
   await expect.poll(() => sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], KEY)).toBe(false);
   await welcome.reload();
-  await expect(box).not.toBeChecked();
+  await expect(box).toBeChecked();
 
   const popup = await context.newPage();
   await popup.goto(`${baseOf(sw)}popup.html`, { waitUntil: 'domcontentloaded' });
   await dismissExtensionUsageTermsGate(popup);
   await openNlPopupSettings(popup);
-  await expect(popup.locator('#moodShowNegativeComments')).not.toBeChecked();
-  await popup.locator('#moodShowNegativeComments').check();
-  await expect(box, '開いたままのページにも伝わる').toBeChecked();
+  await expect(popup.locator('#moodWatchOver')).toBeChecked();
+  await popup.locator('#moodWatchOver').uncheck();
+  await expect(box, '開いたままのページにも伝わる').not.toBeChecked();
 });
 
-test('ライブ: 外すと会場・横の欄・コメント一覧のどこにも出ず、戻すと出る', async ({ context }) => {
+// 会場と横の欄は同じ部品(watchOverUi.js)。どちらで選んでも、両方から消えて次からは出ない
+for (const [service, frame] of [['ニコ生', 'popup.html'], ['YouTube の動画', 'yt-sidepanel']]) {
+  test(`${service}: 開いたときに一度だけ、見守り機能を ON にするか選べる`, async ({ context }) => {
+    test.setTimeout(120_000);
+    const nico = frame === 'popup.html';
+    if (!nico) await routeDemoVideo(context);
+    const sw = await worker(context);
+    const url = nico ? E2E_MOCK_WATCH_URL : `https://www.youtube.com/watch?v=${VID}`;
+    if (nico) await sw.evaluate((u) => chrome.storage.local.set({ nls_last_watch_url: u }), url);
+    const venue = await context.newPage();
+    await venue.setViewportSize({ width: 1280, height: 800 });
+    const { panel, pop } = await openPanel(context, sw, frame, async () => { await venue.goto(url, { waitUntil: 'domcontentloaded' }); await openInlineVenue(venue); });
+    const cards = [venue.locator('.nlsb-toprow > .nl-watch-over-choice'), pop.locator('#watchOverChoice')];
+    for (const card of cards) await expect(card).toBeVisible({ timeout: 30_000 });
+    await panel.setViewportSize({ width: 420, height: 800 });
+    await panel.bringToFront();
+    await cards[1].getByRole('button', { name: 'ONにする' }).click({ trial: true, timeout: 60_000 }); // 読み込み中の幕が消えて押せる
+    if (SHOTS) await pop.evaluate(() => scrollTo(0, 0));
+    await shot(panel, `choice-panel-${nico ? 'nico' : 'yt'}`);
+
+    // 会場の幅を変えても、ボタンが席や上の帯に隠れず押せる
+    await venue.bringToFront();
+    for (const width of [1280, 640, 400]) {
+      await venue.setViewportSize({ width, height: 800 });
+      await cards[0].getByRole('button', { name: 'ONにする' }).click({ trial: true });
+      await shot(venue, `choice-venue-${nico ? 'nico' : 'yt'}-${width}`);
+    }
+    await cards[0].getByRole('button', { name: 'ONにする' }).click();
+    for (const card of cards) await expect(card).toBeHidden();
+    await venue.bringToFront();
+    expect(await sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], KEY)).toBe(false);
+
+    await venue.reload({ waitUntil: 'domcontentloaded' });
+    await openInlineVenue(venue);
+    await expect(cards[0]).toBeHidden();
+
+    // あとからは会場の「メニュー」で切り替える。広い窓でも狭い窓でも中にあり、横の欄の詳細設定にも伝わる
+    const saved = () => sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], KEY);
+    let on = true;
+    for (const width of [1280, 400]) {
+      await venue.setViewportSize({ width, height: 800 });
+      await venue.getByRole('button', { name: 'メニュー', exact: true }).click();
+      await venue.getByRole('button', { name: `見守り機能: ${on ? 'ON' : 'OFF'}` }).click();
+      on = !on;
+      await expect(venue.getByRole('button', { name: `見守り機能: ${on ? 'ON' : 'OFF'}` })).toBeVisible();
+      await shot(venue, `menu-${nico ? 'nico' : 'yt'}-${width}`);
+      expect(await saved()).toBe(!on);
+      await expect.poll(() => pop.locator('#moodWatchOver').isChecked()).toBe(on);
+      await venue.keyboard.press('Escape');
+    }
+  });
+}
+
+test('ライブ: ON にすると会場・横の欄・コメント一覧のどこにも出ず、OFF に戻すと出る', async ({ context }) => {
   test.setTimeout(150_000);
   const sw = await worker(context);
   const now = Date.now();
@@ -108,7 +161,7 @@ test('ライブ: 外すと会場・横の欄・コメント一覧のどこにも
   await expect.poll(async () => (await found(pop, HARSH)).length, { timeout: 20_000 }).toBeGreaterThan(0);
 });
 
-test('動画: 外すと会場と横の欄のコメントに出ず、戻すと出る', async ({ context }) => {
+test('動画: ON にすると会場と横の欄のコメントに出ず、OFF に戻すと出る', async ({ context }) => {
   test.setTimeout(150_000);
   await routeDemoVideo(context);
   await context.route(/^https:\/\/www\.youtube\.com\/watch/, (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: demoVideoPageHtml('<h1>デモ動画</h1>').split('BGM何ですか？').join(HARSH) }));
@@ -138,7 +191,7 @@ test('動画: 外すと会場と横の欄のコメントに出ず、戻すと出
 
 // ニコ生以外は保存場所が仕切られている。はじめにページで外した設定が、ほかのサービスの画面にも届くことを見る
 for (const [service, key] of [['YouTube', 'abcdEFGH123'], ['Twitch', 'tw.testchan.41234567890']]) {
-  test(`${service}のライブ: はじめにページで外すと、会場とコメント一覧に出ない`, async ({ context }) => {
+  test(`${service}のライブ: はじめにページで ON にすると、会場とコメント一覧に出ない`, async ({ context }) => {
     const sw = await worker(context);
     const base = baseOf(sw);
     const welcome = await context.newPage();
@@ -156,14 +209,14 @@ for (const [service, key] of [['YouTube', 'abcdEFGH123'], ['Twitch', 'tw.testcha
     await expect.poll(async () => (await found(list, HARSH)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect(venue.locator('.nlsb-venue-lane-stack .nl-story-userlane-cell').first()).toBeVisible({ timeout: 40_000 });
 
-    await welcome.getByLabel('ネガティブなコメントも表示する').uncheck();
+    await welcome.getByLabel('見守り機能を ON にする').check();
     await expect.poll(() => found(list, HARSH), { timeout: 20_000 }).toEqual([]);
     await send([LATE, `${GOOD}の続き`]);
     await expect.poll(async () => (await found(list, `${GOOD}の続き`)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect.poll(async () => (await found(venue, `${GOOD}の続き`)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     for (const page of [list, venue]) for (const text of [HARSH, LATE]) expect(await found(page, text)).toEqual([]);
 
-    await welcome.getByLabel('ネガティブなコメントも表示する').check();
+    await welcome.getByLabel('見守り機能を ON にする').uncheck();
     await expect.poll(async () => (await found(list, LATE)).length, { timeout: 20_000 }).toBeGreaterThan(0);
   });
 }

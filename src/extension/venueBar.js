@@ -429,7 +429,7 @@ import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; impor
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createWatchOverButton } from './watchOverUi.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
@@ -2709,7 +2709,7 @@ export function mountVenueBarButton(options = {}) {
   const controls = createVenueControls(seating, {
     windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, close],
     windowMenuButtons: [venueScaleButton, venueMaximize.button, ...windowOnly],
-    tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn],
+    tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn], menuButtons: [createWatchOverButton(document)],
     voiceButton: voiceBtn,
     muteButton: mute.button,
     voiceNotes: { status: voiceStatus, lag: voiceLag, gpuTip: voiceGpuTip },
@@ -5321,7 +5321,7 @@ export function mountVenueBarButton(options = {}) {
     else pickupVoice.noteBubble(sp); // 開いてすぐは最初の声を待つ
     return bubble;
   };
-  // 「ネガティブなコメントも表示する」を切り替えたら、出ているものをその場で合わせる
+  // 「見守り機能」を切り替えたら、出ているものをその場で合わせる
   onNegativeVisibilityChange(() => {
     voicePlayer.dropHiddenNegative(); // 声の番を待っている分も。読み始めると PICK UP に戻ってくる
     for (const bubble of activeBubbles.filter((b) => isNegativeHidden(b.said))) removeBubble(bubble); // text は途中で切った文なので全文で見る

@@ -1573,7 +1573,7 @@ function enqueueLiveVoiceItems(items) {
   });
 }
 
-/** 「ネガティブなコメントも表示する」を外したとき、声の番を待っている分も読まない。 */
+/** 「見守り機能」を ON にしたとき、声の番を待っている分も読まない。 */
 function dropHiddenVoiceItems() {
   const hidden = _voiceQueue.filter((q) => isNegativeHidden(q.commentText));
   _voiceQueue = _voiceQueue.filter((q) => !hidden.includes(q));

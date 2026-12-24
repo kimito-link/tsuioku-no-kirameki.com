@@ -1,5 +1,5 @@
 /**
- * negative-hide-eval.mjs — 「ネガティブなコメントも表示する」を外したときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
+ * negative-hide-eval.mjs — 「見守り機能」を ON にしたときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
  *   node scripts/negative-hide-eval.mjs <labels.jsonl> <texts.jsonl>
  * labels.jsonl = PC の中のモデルが付けた印({ text, label })、texts.jsonl = その文が何回出たか({ text, seen })。
  */

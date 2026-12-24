@@ -10,7 +10,7 @@ const btn = (/** @type {string} */ text, cls = '') => mk('button', `nlsb-comevie
 /** ブラウザが配置を計算し終えたあとの「大きさが変わった」の知らせ */
 let notifySizes = () => {};
 
-function build(width) {
+function build(width, menuButtons = /** @type {HTMLElement[]} */ ([])) {
   let reads = 0;
   const seating = mk('div', 'nlsb-seating');
   let w = width;
@@ -32,6 +32,7 @@ function build(width) {
     windowButtons: [size, btn('最小化'), max, win, btn('✕ 閉じる', 'nlsb-close-btn')],
     windowMenuButtons: [size, max, win],
     tools: [btn('🎁 ギフト'), btn('コメント一覧'), btn('参加者'), btn('診断')],
+    menuButtons,
     voiceButton: btn('🔊 読み上げ: ON'),
     voiceNotes: { status: mk('span', 'nlsb-voice-status'), lag, gpuTip: mk('span', 'nlsb-voice-gpu-tip') },
     statStrip
@@ -87,6 +88,19 @@ describe('窓の幅とメニュー', () => {
     v.statStrip.lastElementChild?.remove();
     notifySizes();
     expect(v.tools()).not.toContain('メニュー');
+  });
+
+  it('いつもメニューに入れるボタンは、広い窓でも中にあり、押してもメニューは開いたまま', () => {
+    const v = build(1400, [btn('見守り機能: OFF', 'nlsb-watch-over-btn')]);
+    v.statStrip.lastElementChild?.remove();
+    notifySizes();
+    expect(v.tools()).toContain('メニュー');
+    expect(v.menu()).toEqual(['見守り機能: OFF']);
+    v.resize(536);
+    expect(v.menu().at(-1)).toBe('見守り機能: OFF');
+    const menu = /** @type {HTMLElement} */ (v.seating.querySelector('.nlsb-menu'));
+    /** @type {HTMLElement} */ (menu.querySelector('.nlsb-watch-over-btn')).click();
+    expect(menu.dataset.open).toBeUndefined();
   });
 
   it('どの幅でも 読み上げ・最小化・閉じる は外に残り、ボタンは1つも消えない', () => {

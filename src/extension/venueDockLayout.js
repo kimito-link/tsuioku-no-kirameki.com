@@ -1,5 +1,6 @@
 // 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 // 箱の高さの上限は venueFit.js、ボタンと数字のうち「メニュー」に入れるものは venueMenu.js。
+import { mountWatchOverChoice } from './watchOverUi.js';
 
 export const VENUE_DOCK_LAYOUT_CSS = `
   /* 一番上の細い1行: 動かす・参加者・場の空気・窓のボタン(閉じるは右端) */
@@ -56,6 +57,9 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     border-bottom: 1px solid rgb(255 255 255 / 8%);
     background: rgb(14 19 27 / 55%);
   }
+  /* 使い始めの選択(watchOverUi.js)は、応援者トップの上に1行取る */
+  .nlsb-toprow:has(> .nl-watch-over-choice:not([hidden])) { flex-wrap: wrap; }
+  .nlsb-toprow > .nl-watch-over-choice { flex: 0 0 calc(100% - 16px); margin: 6px 8px; }
   .nlsb-toprow > .nlsb-topbar {
     flex: 1 1 auto;
     min-width: 0;
@@ -194,7 +198,9 @@ export function placeVenueDock(parts) {
   bar.append(parts.title, parts.controls.windowHost);
   const toprow = doc.createElement('div');
   toprow.className = 'nlsb-toprow';
-  toprow.append(parts.topBar);
+  const choice = doc.createElement('section');
+  mountWatchOverChoice(choice);
+  toprow.append(choice, parts.topBar);
   parts.composeBox?.append(parts.controls.toolsHost);
   parts.seating.append(bar, toprow, parts.seatsHost, ...parts.scrollBits, parts.header, parts.composeBox || parts.controls.toolsHost);
   keepMoodInBar(bar, parts.header);

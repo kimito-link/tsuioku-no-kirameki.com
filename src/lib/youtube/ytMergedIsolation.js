@@ -103,7 +103,7 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 // 会場の別ウィンドウの形も、開く側(SW)と覚える側(画面)で同じ置き場にする。
 // 自分の投稿の控えは裏方1人が素のキーに書く(selfPostedRecentsOwner.js)。配信番号で分かれるので、サービスが混ざっても取り違えない。
 // ミュートと音声入力の印も素のキー1つ(1回押せば、開いている全部のサービスの音が止まる)。
-// 「ネガティブなコメントも表示する」と、その範囲を決める「軽い辛口も数える」は、1回選べば全サービスに効くように素のキー1つ。
+// 「見守り機能」と、その範囲を決める「軽い辛口も数える」は、1回選べば全サービスに効くように素のキー1つ。
 // 文字の書き換わりの計器は、状態ページ1枚で全サービスを読むので素のキー。
 export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, KEY_MOOD_SHOW_NEGATIVE_COMMENTS, KEY_MOOD_LIGHT_NEGATIVE]);
 
