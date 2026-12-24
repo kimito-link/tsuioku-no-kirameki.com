@@ -190,9 +190,15 @@ export function igCommentPageFromApi(json, api) {
  */
 export function igCommentPageFromGraphql(json, mediaId) {
   const conn = obj(json?.data?.comments_media?.comments_connection);
-  const rows = igCommentsIn(conn || json?.data);
-  if (!conn && !rows.length) return null;
-  return { mediaId, rows, hasMore: conn ? conn.page_info?.has_next_page === true : null, total: null };
+  if (conn) {
+    const rows = igCommentsIn(conn);
+    // 返信だけの一覧の「続き」は、投稿の続きではない
+    const parents = !!mediaId && (!rows.length || rows.some((r) => !r.parentId));
+    return { mediaId, rows, hasMore: parents ? conn.page_info?.has_next_page === true : null, total: null };
+  }
+  // 一覧でない応答には、ほかの投稿の見出しのコメントも入る。返信だけを番号なしで渡し、親を知っている投稿に足す
+  const replies = igCommentsIn(json?.data).filter((r) => r.parentId);
+  return replies.length ? { mediaId: '', rows: replies, hasMore: null, total: null } : null;
 }
 
 /** @param {any} m @returns {IgPost | null} */

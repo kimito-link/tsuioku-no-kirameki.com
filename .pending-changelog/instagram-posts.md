@@ -1,6 +1,6 @@
 ---
 summary: Instagram の投稿のコメントが見られます
-platforms: instagram
+platforms: all
 ---
 - Instagram の投稿やリールを開くと、コメントを書いた人とコメントが横の欄と会場に並び、PC の中に記録されます
 - コメントの続きは会場の「続きを見る」を押したときに読み込みます

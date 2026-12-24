@@ -48,12 +48,13 @@ const MAX_TEXT = 4_000_000;
 
   const nativeFetch = window.fetch;
   window.fetch = function igFetch(...args) {
-    const ret = nativeFetch.apply(this, args);
     const input = args[0];
     const url = input instanceof Request ? input.url : String(input);
-    if (wanted(url)) {
-      ret.then((res) => res.clone().text()).then((text) => consider(url, args[1]?.body, text)).catch(() => {});
-    }
+    if (!wanted(url)) return nativeFetch.apply(this, args);
+    // Request で渡されたときの本文は、送る前に写さないと読めない
+    const body = args[1]?.body ?? (input instanceof Request && !input.bodyUsed ? input.clone().text() : '');
+    const ret = nativeFetch.apply(this, args);
+    Promise.all([body, ret.then((res) => res.clone().text())]).then(([sent, text]) => consider(url, sent, text)).catch(() => {});
     return ret;
   };
 

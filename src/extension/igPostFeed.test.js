@@ -49,3 +49,29 @@ it('ボタンが無いとき、何も押さずに終わる', async () => {
   expect(await more).toBe(false);
   expect(feed.feedState('100')).toMatchObject({ loading: false, hasMore: true });
 });
+
+it('続きのボタンが2つあるとき、この投稿のコメントのそばの物を押す', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  const list = (id, user) => `<ul><li><a href="/${user}/">x</a></li><li><button id="${id}"><svg aria-label="他のコメントを見る"></svg></button></li></ul>`;
+  document.body.innerHTML = `<div>${list('mine', 'u1')}</div><div>${list('other', 'someone')}</div>`;
+  const pressed = [];
+  for (const id of ['mine', 'other']) document.getElementById(id)?.addEventListener('click', () => pressed.push(id));
+  comments('100', [row('1')]);
+  const more = feed.more('100');
+  await vi.runAllTimersAsync();
+  await more;
+  expect(pressed).toEqual(['mine']);
+});
+
+it('番号の無い応答では、親を知っている返信だけを足す', () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments('100', [row('1')]);
+  comments('', [row('2', { parentId: '1' }), row('3', { parentId: '999' })], { hasMore: null, total: null });
+  expect(feed.rows('100').map((r) => r.commentId)).toEqual(['1', '2']);
+});
+
+it('埋め込みの JSON が壊れていても落ちない', () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  document.body.innerHTML = '<script type="application/json">{"code":"DSampleAb1_",</script>';
+  expect(feed.post('DSampleAb1_')).toBeNull();
+});

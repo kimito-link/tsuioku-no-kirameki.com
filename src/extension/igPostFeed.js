@@ -39,6 +39,28 @@ function commentScroller(rows) {
   return null;
 }
 
+/**
+ * この投稿の「続き」のボタン。ほかの投稿のボタンも残っていることがあるので、読めたコメントを書いた人のリンクに一番近い物を選ぶ。
+ * @param {readonly IgComment[]} rows
+ * @returns {HTMLElement | null}
+ */
+function moreButton(rows) {
+  const buttons = [...document.querySelectorAll(MORE_BUTTON)]
+    .map((svg) => /** @type {HTMLElement | null} */ (svg.closest('button, [role="button"]')))
+    .filter((b) => b !== null);
+  if (buttons.length < 2) return buttons[0] || null;
+  const mine = new Set(rows.map((r) => `/${r.username}/`));
+  const steps = buttons.map((b) => {
+    let n = 0;
+    for (let el = b.parentElement; el; el = el.parentElement, n += 1) {
+      if ([...el.querySelectorAll('a[href]')].some((a) => mine.has(String(a.getAttribute('href'))))) return n;
+    }
+    return Infinity;
+  });
+  const best = Math.min(...steps);
+  return best === Infinity ? null : buttons[steps.lastIndexOf(best)];
+}
+
 /** @param {{ onChange: () => void }} deps */
 export function createIgPostFeed({ onChange }) {
   /** @type {Map<string, IgSlot>} 投稿の番号 → コメント */
@@ -70,7 +92,7 @@ export function createIgPostFeed({ onChange }) {
       const mediaId = page.mediaId || [...slots].find(([, s]) => page.rows.some((/** @type {IgComment} */ r) => s.rows.has(r.parentId)))?.[0];
       if (!mediaId) return;
       const s = slotOf(mediaId);
-      for (const r of page.rows) s.rows.set(r.commentId, r);
+      for (const r of page.rows) if (page.mediaId || s.rows.has(r.parentId)) s.rows.set(r.commentId, r);
       if (typeof page.hasMore === 'boolean') s.hasMore = page.hasMore;
       if (page.total !== null) s.total = page.total;
       waiting.forEach((done) => done());
@@ -92,7 +114,11 @@ export function createIgPostFeed({ onChange }) {
         for (const el of document.querySelectorAll('script[type="application/json"]')) {
           const text = el.textContent || '';
           if (!text.includes(`"code":"${code}"`)) continue;
-          for (const p of igPostsIn(JSON.parse(text))) posts.set(p.code, mergeIgPost(posts.get(p.code), p));
+          try {
+            for (const p of igPostsIn(JSON.parse(text))) posts.set(p.code, mergeIgPost(posts.get(p.code), p));
+          } catch {
+            /* 壊れた1つは飛ばす。コメントは題が無くても出す */
+          }
         }
       }
       return posts.get(code) || null;
@@ -113,16 +139,16 @@ export function createIgPostFeed({ onChange }) {
       const gap = MORE_GAP_MS - (Date.now() - s.askedAt);
       if (gap > 0) await new Promise((r) => setTimeout(r, gap));
       s.askedAt = Date.now();
-      // 投稿の窓は後から足されるので最後の1つ。[role=dialog] では探さない(会場の枠もそう名乗る)
-      const button = [...document.querySelectorAll(MORE_BUTTON)].at(-1)?.closest('button, [role="button"]');
-      const box = button ? null : commentScroller([...s.rows.values()]);
+      const known = [...s.rows.values()];
+      const button = moreButton(known);
+      const box = button ? null : commentScroller(known);
       if (button || box) {
         const arrived = new Promise((r) => {
           const done = () => { waiting.delete(done); r(undefined); };
           waiting.add(done);
           setTimeout(done, MORE_WAIT_MS);
         });
-        if (button) /** @type {HTMLElement} */ (button).click();
+        if (button) button.click();
         else if (box) box.scrollTop = box.scrollHeight;
         await arrived;
       }

@@ -90,6 +90,19 @@ describe('コメントの応答', () => {
     expect(igCommentPageFromGraphql({ data: { viewer: {} } }, '')).toBeNull();
   });
 
+  it('graphql: 返信だけの一覧の終わりを、投稿の終わりにしない', () => {
+    const reply = row('18000006', 'b.sample', 'うん', { parent_comment_id: '18000001' });
+    const page = (node, id) => igCommentPageFromGraphql({ data: { comments_media: { comments_connection: { edges: [{ node }], page_info: { has_next_page: false } } } } }, id);
+    expect(page(reply, MEDIA_ID)?.hasMore).toBeNull();
+    expect(page(reply, '')?.hasMore).toBeNull();
+    expect(page(row('18000001', 'aoi.sample', 'いい'), MEDIA_ID)?.hasMore).toBe(false);
+  });
+
+  it('graphql: 一覧でない応答の、ほかの投稿の見出しのコメントは入れない', () => {
+    const json = { data: { feed: [{ code: 'x', comment_count: 2, preview_comments: [row('18000071', 'c.sample', 'よその投稿')] }], replies: [row('18000072', 'd.sample', '返信', { parent_comment_id: '18000001' })] } };
+    expect(igCommentPageFromGraphql(json, MEDIA_ID)).toMatchObject({ mediaId: '', hasMore: null, rows: [{ commentId: '18000072' }] });
+  });
+
   it('形の違う応答・壊れた1件は捨てて、残りを読む', () => {
     expect(igCommentPageFromApi({ status: 'fail', message: 'login_required' }, { mediaId: MEDIA_ID, parentId: '' })).toBeNull();
     const page = igCommentPageFromApi({ comments: [null, { pk: '18000001' }, row('18000002', '../x', 'だめ'), row('18000003', 'ok.sample', 'よし')] }, { mediaId: MEDIA_ID, parentId: '' });
