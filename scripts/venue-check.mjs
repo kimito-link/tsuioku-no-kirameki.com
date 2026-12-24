@@ -171,6 +171,37 @@ async function readInfluenceAuditSettled(ctx, page, maxMs = 45_000) {
   return { ...r, waitedMs: Date.now() - started };
 }
 
+/**
+ * POP(横の欄)の顔の計器を読む。視聴ページの中には POP が無いので、横の欄と同じ sidepanel.html を別のページで開き、
+ * 中の枠(popup.html / yt-sidepanel.html)の計器を読む。横の欄は前面のタブの配信を映すので、視聴ページを前面に戻してから読み直す。
+ * 未読が残るあいだは会場と同じく最大45秒待つ。
+ */
+async function readPopAuditSettled(ctx, page, maxMs = 45_000) {
+  const sw = ctx.serviceWorkers()[0];
+  if (!sw) return { error: '裏方が見つからない' };
+  const panel = await ctx.newPage();
+  try {
+    await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`, { waitUntil: 'domcontentloaded' });
+    await page.bringToFront();
+    await panel.reload({ waitUntil: 'domcontentloaded' });
+    const read = async () => {
+      const frame = panel.frames().find((f) => /\/(yt-sidepanel|popup)\.html/.test(f.url()));
+      return frame ? frame.evaluate(() => /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit?.() ?? null).catch(() => null) : null;
+    };
+    const started = Date.now();
+    let a = await read();
+    while ((!a || !a.faces || Number(a.unread) > 0) && Date.now() - started < maxMs) {
+      await page.waitForTimeout(3000);
+      a = await read();
+    }
+    return a ? { ...a, waitedMs: Date.now() - started } : null;
+  } catch (e) {
+    return { error: String(e.message || e).slice(0, 100) };
+  } finally {
+    await panel.close().catch(() => {});
+  }
+}
+
 /** @param {any} a 計器の結果 */
 function influenceMark(a) {
   if (!a) return { mark: '—', detail: '計器が無い(この画面は開いていない)' };
@@ -347,6 +378,7 @@ async function runTarget(ctx, t, index) {
       set('発言パネル', '—', `画面に見えている席・顔が無い(${JSON.stringify(seen)})`);
     }
     raw.influence ??= await readInfluenceAuditSettled(ctx, page);
+    if (!raw.influence.pop) raw.influence.pop = await readPopAuditSettled(ctx, page);
     for (const [n, a] of [['影響力の札(会場)', raw.influence.venue], ['影響力の札(POP)', raw.influence.pop]]) {
       const m = influenceMark(a);
       set(n, m.mark, m.detail);
