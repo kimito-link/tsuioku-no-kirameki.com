@@ -8793,6 +8793,11 @@
         font-size: clamp(12px, calc(var(--nl-base-font) * 0.88), 15px);
       }
 
+      /* ON と OFF で字の幅が違っても、隣のボタンの位置が動かないようにする */
+      .nl-compose-quick-toolbar #openComeviewVoiceBtn {
+        flex-basis: calc(6.5em + 10px);
+      }
+
       .nl-compose-qbtn__row {
         display: inline-flex;
         align-items: center;
