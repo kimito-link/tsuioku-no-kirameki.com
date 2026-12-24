@@ -485,9 +485,19 @@ import {
     }
     return null;
   }
-  /** @type {string|null} */
-  const _liveId = extractLiveIdFromHref();
+  /** @type {string|null} 重複を見分ける番組。同じタブで別の番組へ移ったら移った先に替える(followNdgrDedupeToPageProgram)。 */
+  let _liveId = extractLiveIdFromHref();
   if (_liveId) _ndgrDedupe.resetForLive(_liveId);
+  /**
+   * 同じタブのまま別の番組のページへ移っていたら、重複よけを今の番組で見分ける(view の入口と同じ決め方 ndgrViewBaseOwnerOnPage)。
+   * 読み込んだときの番組のままだと、次の枠で同じ人が同じ番号で同じ本文を打つと前の枠の再送として落ちていた。
+   */
+  function followNdgrDedupeToPageProgram() {
+    const owner = ndgrViewBaseOwnerOnPage(_liveId, extractLiveIdFromHref(String(window.location?.pathname || '')));
+    if (!owner.liveId || owner.liveId === _liveId) return;
+    _liveId = owner.liveId;
+    _ndgrDedupe.resetForLive(_liveId);
+  }
 
   /**
    * NDGR chat 行に dedupe を適用し、初出のみ通す。
@@ -662,6 +672,7 @@ import {
 
   function handleNdgrResult(result) {
     if (!result) return;
+    followNdgrDedupeToPageProgram();
     mergeNdgrTagHistogram(result.tagHistogram);
     mergeNdgrUnknownSamples(result.unknownSamples);
     if (result.stats && ndgrStatisticsHasWireSignal(result.stats)) {
