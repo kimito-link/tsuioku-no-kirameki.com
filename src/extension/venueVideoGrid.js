@@ -11,7 +11,7 @@ import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
-import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
+import { buildVideoVenueGridModel, videoSeatSig, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoCommentFeedMore, VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
@@ -259,6 +259,7 @@ export function videoGridFeedExhausted(st) {
  *   hoverDataByEl: WeakMap<object, any>,
  *   closeHoverCard: () => void,
  *   buildTile: (participant: any) => HTMLElement,
+ *   retryFaces?: () => void,
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
  *   syncLiveHeadcount?: () => void,
@@ -308,6 +309,8 @@ export function createVenueVideoGrid(deps) {
   let videoGridShown = VIDEO_GRID_PAGE_SEATS;
   /** @type {string[]} */
   let videoGridPainted = [];
+  /** 描いた席の要素と中身。席を足すときに、中身が変わった席(アイコンが後から届いた人など)を見つける @type {Map<string, { unit: HTMLElement, sig: string }>} */
+  const videoGridUnits = new Map();
   let videoGridTotal = 0;
   const VIDEO_GRID_READ_GAP_MS = 5000;
   // 人がまだ居ない冷開きだけ短くする。人が出たあとは 5 秒のまま。
@@ -707,6 +710,7 @@ export function createVenueVideoGrid(deps) {
     }
     applyReactionHeat(tile, videoGridHeatStep(seatHeatScore(seat)));
     unit.append(bubble, tile);
+    videoGridUnits.set(seat.key, { unit, sig: videoSeatSig(seat) });
     return unit;
   };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
@@ -726,6 +730,10 @@ export function createVenueVideoGrid(deps) {
     const appendOnly = !!curLane && model.bands.length === 1 && videoGridPainted.length > 0
       && keys.length > videoGridPainted.length && videoGridPainted.every((k, i) => keys[i] === k);
     if (appendOnly && curLane) {
+      for (const seat of seats.slice(0, videoGridPainted.length)) {
+        const old = videoGridUnits.get(seat.key);
+        if (old && old.sig !== videoSeatSig(seat)) old.unit.replaceWith(buildVideoGridUnit(seat));
+      }
       const add = document.createDocumentFragment();
       for (const seat of seats.slice(videoGridPainted.length)) add.appendChild(buildVideoGridUnit(seat));
       curLane.appendChild(add);
@@ -736,6 +744,7 @@ export function createVenueVideoGrid(deps) {
       else syncVenueTitle();
       return;
     }
+    videoGridUnits.clear();
     beginVenueTiles('video'); // 席を全部作り直すので、捨てた席を人数の札の控えに残さない
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
@@ -806,6 +815,7 @@ export function createVenueVideoGrid(deps) {
           return;
         }
         paintVideoGrid(model);
+        deps.retryFaces?.(); // 一度読めなかった顔は、間をあけて読み直す(ライブの席と同じ)
         deps.renderTopSupporters?.(buildVideoTopSupporters(board)); // 応援者トップも席と同じボードから
       })
       .catch(() => { /* 動画の席の失敗で会場を止めない */ })

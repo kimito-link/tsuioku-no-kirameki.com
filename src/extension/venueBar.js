@@ -5369,6 +5369,7 @@ export function mountVenueBarButton(options = {}) {
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
     getVideoBoard: options.getVideoBoard, renderTopSupporters: (list) => renderTopBar(list), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
     buildTile: (p) => buildVenuePersonTile(p, '視聴者', String(options.statPlatform || '')), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
+    retryFaces: () => { venueAvatarLoadGuard.retrySweep(root, Date.now()); },
     onLoadChange: () => loadingSign.paint(), syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
   const clearDisplay = () => {
@@ -5955,7 +5956,7 @@ export function mountVenueBarButton(options = {}) {
       //   min-gap)に相乗り(新規タイマーを作らない=hot path保護)。TTL+バックオフを経過した
       //   失敗記録だけを再プローブする(観測のみのcensusと違い実際にimg.srcを叩き得る副作用)。
       try {
-        venueAvatarLoadGuard.retrySweep(venueLaneEls.stack, laneWallNow);
+        venueAvatarLoadGuard.retrySweep(root, laneWallNow);
       } catch { /* 計器/再試行の失敗は描画を止めない */ }
       // 診断(観測のみ・この3秒期日の中だけ・データだけを見る=DOM走査ゼロ): カードに出せる発言が名簿/鏡のどちらにあるか。
       try {

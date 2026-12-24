@@ -245,6 +245,15 @@ export function videoRowReactions(r) {
 }
 
 /**
+ * 席に描く中身を比べるための文字列。lastAt は読み直しのたびに ms で動くので1時間単位にする。
+ * @param {VideoGridSeat} seat
+ * @returns {string}
+ */
+export function videoSeatSig(seat) {
+  return JSON.stringify({ ...seat, lastAt: Math.floor(seat.lastAt / 3600000) });
+}
+
+/**
  * 横の欄と同じ動画のボード(buildViewerBehaviorBoard の結果・contentKind:'video')から、会場の席と吹き出しを作る。
  * 動画のボードでなければ null(ライブでは使わない)。
  * @param {any} board
@@ -336,7 +345,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   const moodColors = [...emotions].sort((a, b) => compareEmotionWarmFirst(a, b)).map((e) => e.color);
   // いまの話題は場の空気の帯（atmosphere compact）だけに出す。ここでは出さない（二重表示を防ぐ）。
   const sig = JSON.stringify({
-    seats: bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })),
+    seats: bands.map((b) => ({ ...b, seats: b.seats.map(videoSeatSig) })),
     mood: mood.summaryLabel,
   });
   return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig, mood, moodColors };
