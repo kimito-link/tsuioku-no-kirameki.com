@@ -21,7 +21,8 @@ export function buildVenueHeadlessVoiceItem(speech, context) {
     text: typeof speech?.voiceText === 'string' ? speech.voiceText : speech?.text,
     receivedAt: toEpochMs(speech?.capturedAt) || toEpochMs(context?.receivedAt) || Date.now(),
     liveId: String(context?.liveId || ''),
-    broadcasterUid: String(context?.broadcasterUid || '')
+    broadcasterUid: String(context?.broadcasterUid || ''),
+    ...(speech?.notice === true ? { notice: true } : {})
   };
 }
 

@@ -85,6 +85,7 @@ import {
   noteVoiceSpeakerInLive,
   noteVoiceVoiced,
   seedVoiceSpeakersInLive,
+  isVoiceNoticeItem,
   isVoiceQuestionText,
   scoreVoiceWhenBusy,
   shouldSkipVoiceWhenBusy,
@@ -1078,7 +1079,7 @@ export class VoicePlayer {
     if (this.externalImportance(item)) return true;
     const userKey = this._voiceUserKeyForItem(item);
     const liveId = String(item?.liveId || '').trim().toLowerCase();
-    const firstInLive = !!userKey && (
+    const firstInLive = !!userKey && !isVoiceNoticeItem(item) && (
       liveId !== this._firstSpeakerState.liveId || !this._firstSpeakerState.seen.has(userKey)
     );
     return !!classifyVoiceImportance({
@@ -2320,7 +2321,8 @@ export class VoicePlayer {
         userId: item.userId,
         isModerator: item.isModerator,
         broadcasterUid: item.broadcasterUid,
-        firstInLive: noteVoiceSpeakerInLive(this._firstSpeakerState, item.liveId, userKey)
+        // 知らせの件(レイド等)は初めてにせず、覚えもしない(その人の次の本当のコメントを初めてにする)
+        firstInLive: !isVoiceNoticeItem(item) && noteVoiceSpeakerInLive(this._firstSpeakerState, item.liveId, userKey)
       });
       const importance = applyVoicePersonModeImportance(this.externalImportance(item) || baseImportance, personMode);
       if (personMode === 'first') this.diag.personFirstTotal = (Number(this.diag.personFirstTotal) || 0) + 1;

@@ -198,6 +198,7 @@ import {
   isVoiceNeverVoiced,
   markVoiceSpeakersSeededInLive,
   noteVoiceFirstInLiveAfterSeed,
+  isVoiceNoticeItem,
   noteVoiceVoiced,
   scoreVoiceWhenBusy,
   seedVoiceSpeakersInLive,
@@ -1623,7 +1624,7 @@ function enqueueVoiceTimelineItems(items) {
       userId: item.userId,
       isModerator: item.isModerator,
       broadcasterUid: broadcasterUidForVoice(),
-      firstInLive: noteVoiceFirstInLiveAfterSeed(_voiceFirstSpeakerState, _liveId, userKey)
+      firstInLive: !isVoiceNoticeItem(item) && noteVoiceFirstInLiveAfterSeed(_voiceFirstSpeakerState, _liveId, userKey) // 知らせ(レイド等)は初めてにしない
     }), personMode);
     // 2026-12-05: 会場と同じく、配信者への質問・この配信でまだ一度も読まれていない人は混雑中でも読む(点数)。
     const busyScore = scoreVoiceWhenBusy({

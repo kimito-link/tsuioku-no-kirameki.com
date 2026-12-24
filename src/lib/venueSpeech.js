@@ -14,6 +14,7 @@
 
 import { advanceOpenState, isOldComment, isWrittenBeforeOpen } from './commentBeforeOpen.js';
 import { bubbleEmotePlan } from './platform/streamEmotes.js';
+import { isNoticeRecordRow } from './commentRecordBreakdown.js';
 
 /**
  * 行に付いた絵文字と、覚えてある名前→画像を合わせる。
@@ -104,7 +105,7 @@ export function liveFeedSpeechRows(rows) {
  *   seenKeys=既に処理済みのコメントキー集合 / primed=初回シード済みか(false なら初回=吹き出さない)
  * @param {{ maxEmit?: number, primeEmit?: number, oldNoGap?: number, now?: number, emoteDict?: Record<string, string> }} [opts] now=今の時刻(渡すと、開く前に書かれたコメントを2束目以降も新着にしない)/ maxEmit=1回の抽出で返す最大件数(同時多発の洪水を防ぐ・既定8)/ primeEmit=初回に出す直近件数(既定0=初回無音)。emoteDict=覚えた絵文字(名前を文字に戻さない)
  * @returns {{
- *   speeches: Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>,
+ *   speeches: Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number, notice?: boolean }>,
  *   seenKeys: Set<string>,
  *   primed: boolean,
  *   freshCount?: number,
@@ -185,7 +186,7 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   }
 
   // 2回目以降(or 初回の直近 N 件): まだ見ていないキーだけを新着として返す。
-  /** @type {Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>} */
+  /** @type {Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number, notice?: boolean }>} */
   const fresh = [];
   for (const s of speakable) {
     if (seen.has(s.key)) continue;
@@ -204,7 +205,9 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
       voiceText: s.voiceText,
       segments: s.segments,
       // 2026-10-22計器(P1): 受信時刻。読み上げの「受信→キュー」の遅れを測るために渡す(0=不明)。
-      capturedAt: Number(s.row.capturedAt) > 0 ? Number(s.row.capturedAt) : 0
+      capturedAt: Number(s.row.capturedAt) > 0 ? Number(s.row.capturedAt) : 0,
+      // 知らせの行(レイド・連続視聴の記念等)の印。読み上げが「この配信で初めて」にしない(voiceBusyPriority.isVoiceNoticeItem)
+      ...(isNoticeRecordRow(s.row) ? { notice: true } : {})
     });
   }
 

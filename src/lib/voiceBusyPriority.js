@@ -10,6 +10,7 @@
 
 import { parseGiftCommentText, parseNicoadCommentText } from './parseGiftComment.js';
 import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
+import { isNoticeRecordRow } from './commentRecordBreakdown.js';
 
 /** 読み上げ待ちがこの件数以上なら「混雑」。 */
 export const VOICE_BUSY_QUEUE_MIN = 2;
@@ -252,7 +253,19 @@ export function noteVoiceFirstInLiveAfterSeed(state, liveId, userKey) {
 }
 
 /**
- * 記録の行(コメビュの記録の行・会場の参加者)から人の鍵を並べる。鍵は読み上げと同じ(人の ID・無ければ名前)。
+ * 知らせの件か(Twitch のレイド・連続視聴の記念・フォロー等・記録の行では isNoticeRecordRow)。
+ *   会場の発言(venueSpeech.js)とコメビュの一覧の件(supportActivityTimeline.js)が印 notice を付ける。
+ *   知らせはその人の発言ではないので「この配信で初めてのコメント」にせず、覚えもしない
+ *   (前はレイドの件を初めてとして大事扱いにし、レイドした人が次に書いた本当のコメントは2回目になっていた)。
+ * @param {unknown} item
+ * @returns {boolean}
+ */
+export function isVoiceNoticeItem(item) {
+  return !!item && typeof item === 'object' && /** @type {{ notice?: unknown }} */ (item).notice === true;
+}
+
+/**
+ * 記録の行(コメビュの記録の行・会場の参加者)から人の鍵を並べる。知らせの行(isNoticeRecordRow)の人は入れない。鍵は読み上げと同じ(人の ID・無ければ名前)。
  *   人の ID も名前も無い行は入れない(読み上げでは行ごとの鍵になり、人として覚えられない)。
  * @param {Iterable<unknown>|null|undefined} rows
  * @param {Iterable<unknown>} [voicing] これから読み上げに回す行。同じ行・同じコメント番号の行は入れない(その行で初めてかを決める)
@@ -264,7 +277,7 @@ export function voiceSpeakerKeysOfRows(rows, voicing = []) {
   /** @type {string[]} */
   const keys = [];
   for (const row of rows || []) {
-    if (!row || typeof row !== 'object' || skipRows.has(row)) continue;
+    if (!row || typeof row !== 'object' || skipRows.has(row) || isNoticeRecordRow(row)) continue;
     const no = commentNoOf(row);
     if (no && skipNos.has(no)) continue;
     const r = /** @type {{ userId?: unknown, nickname?: unknown }} */ (row);
