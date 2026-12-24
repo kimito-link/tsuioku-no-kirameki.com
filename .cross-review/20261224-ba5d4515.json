@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "ba5d45153d704d93366fd481e1b9598be380f804",
+  "base": "ca241f278544d3a74e95daa83908390692dd4f3b",
+  "at": "2026-12-24T13:43:19+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析のアイコン付きユーザー一覧を上位30人で切らず、種別ごと件数の多い60名までの候補を集計で選んで渡す",
+  "why": "画面は各カテゴリ最大60名と書くのに上位30人だけで作っていて、大きな配信では31位より下の人が絞り込みでも見つからなかった",
+  "focus": "候補の選び方が categorizeUsersForThumbGrid の判定と食い違わないか・配信者本人の除外・埋め込み JSON に候補を入れていないか・人数の上限",
+  "files": [
+    ".pending-changelog/marketing-thumb-grid-60.md",
+    "src/lib/marketingAggregate.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingReportEmbed.js",
+    "src/lib/marketingThumbGridBeyondTop30.test.js",
+    "src/lib/userThumbGrid.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
