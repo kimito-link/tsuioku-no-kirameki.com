@@ -1,0 +1,50 @@
+{
+  "reviewedSha": "036a8c4395ed4639820a4cc872260b39afa9567c",
+  "base": "2b91ebc7e34b3384cd63dd43e416816595b40388",
+  "at": "2026-12-24T02:21:33+00:00",
+  "fixedBy": "claude",
+  "what": "別ウィンドウの会場から静止画と案内の大きな場所をなくして席を広げ、映像は出せるサービスだけボタンで出す",
+  "why": "映像の出ない場所が窓の上半分を占め、席が狭かったため",
+  "focus": "埋め込みの住所と CSP の範囲・映像の上に何も重ならないか・元のタブの見つけ方",
+  "files": [
+    ".pending-changelog/venue-window-video.md",
+    "app/youtube-player.html",
+    "app/youtube-player.js",
+    "extension-youtube/src/venue-nico-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension-youtube/src/ytVenueVideoFallback.js",
+    "extension-youtube/src/ytVenueWindowPage.js",
+    "extension/manifest.json",
+    "scripts/ai-slop-baseline.json",
+    "scripts/lib/single-source-rules.mjs",
+    "src/extension/venue-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueWindowVideo.js",
+    "src/lib/storageKeys.js",
+    "src/lib/venueWindowVideo.js",
+    "src/lib/venueWindowVideo.test.js",
+    "src/lib/youtube/ytVenueStandaloneVideo.js",
+    "src/lib/youtube/ytVideoVenueBodies2294.test.js",
+    "tests/e2e/venue-window-video.spec.js",
+    "tsuioku-no-kirameki/privacy.html",
+    "vercel.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "どの AI も実際には読んでいない"
+}
