@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { applyStoredMoodPrefs, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from './moodPrefs.js';
 import { createPhoneVoiceSender, bytesToBase64, PHONE_VOICE_BACKLOG_MAX } from './phoneVoiceSender.js';
 
 const deps = (over = {}) => ({
@@ -39,6 +40,19 @@ describe('createPhoneVoiceSender', () => {
     expect(await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2, 3) })).toBe(1);
     expect(d.synth).toHaveBeenCalledTimes(1);
     expect(d.synth.mock.calls[0][0]).toBe('c3');
+  });
+  it('2026-12-24: ネガティブを出さない設定のときは、スマホへも声を送らない', async () => {
+    const d = deps();
+    const s = createPhoneVoiceSender(d);
+    applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: false });
+    try {
+      await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1) });
+      const r = [...rows(1), { no: '2', text: 'きもい消えろ', userId: 'u2', name: 'N2' }, ...rows(3)];
+      expect(await s.tick({ wanted: true, liveId: 'lv1', rows: r })).toBe(1);
+      expect(d.synth.mock.calls.map((c) => c[0])).toEqual(['c3']);
+    } finally {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true });
+    }
   });
   it('2026-12-05 聞き分け: 「読まない」にした人は声にしない・記号の設定も同じに', async () => {
     const d = deps({ loadSettings: async () => ({ personModes: new Map([['u:u2', 'mute']]), skipSymbols: true }) });

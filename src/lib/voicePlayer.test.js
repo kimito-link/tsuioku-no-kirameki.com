@@ -1,6 +1,7 @@
 import { resolveVoiceForUser } from './voiceAssignment.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VoicePlayer, VOICE_ALIVE_RETRY_BACKOFF_MS } from './voicePlayer.js';
+import { applyStoredMoodPrefs, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from './moodPrefs.js';
 import { StreamedVoice } from './voiceStream.js';
 
 describe('VoicePlayer', () => {
@@ -430,6 +431,25 @@ describe('VoicePlayer', () => {
     expect(player.diag.personMutedTotal).toBe(1);
     listener({ nls_voice_person_modes_v1: { newValue: {} } }, 'local');
     player.enqueue([{ kind: 'comment', userId: 'm1', nickname: 'M', text: 'こんにちは' }]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
+  });
+
+  it('2026-12-24: ネガティブを出さない設定のときは、画面に出さないコメントを声にもしない', async () => {
+    await player.initialize();
+    await player.enable({ persist: false });
+    player.fetchSynthesizeVoice.mockClear();
+    const onDropped = vi.fn();
+    try {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: false });
+      player.enqueue([{ kind: 'comment', userId: 'n1', nickname: 'N', text: 'きもい消えろ', onDropped }]);
+      await new Promise(r => setTimeout(r, 50));
+      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(player.fetchSynthesizeVoice).not.toHaveBeenCalled();
+    } finally {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true });
+    }
+    player.enqueue([{ kind: 'comment', userId: 'n1', nickname: 'N', text: 'きもい消えろ' }]);
     await new Promise(r => setTimeout(r, 50));
     expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
   });

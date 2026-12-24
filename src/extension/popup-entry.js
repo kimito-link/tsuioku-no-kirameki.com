@@ -20218,6 +20218,8 @@ async function initPopup() {
 
   wireMoodPrefsControls(document);
   onNegativeVisibilityChange(() => {
+    const growth = $('sceneStoryGrowth');
+    if (growth) patchStoryGrowthIconsFromSource(growth, { pulseLast: false }); // マスの読み上げ用の説明文にも本文が入っている
     safeRefresh();
     void applyCommentTimelineMirrorForPassive();
   });
