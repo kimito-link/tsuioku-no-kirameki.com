@@ -110,6 +110,7 @@
     "src/extension/viewerBehaviorLiveLayout.js",
     "src/extension/voiceInputButton.js",
     "src/extension/voiceInputRemote.js",
+    "src/extension/watchOverUi.js",
     "src/extension/whatsNewNoticeUi.js",
     "src/extension/wireVideoLanePersonDetail.js",
     "src/lib/abema/abParse.js",

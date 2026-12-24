@@ -3684,6 +3684,20 @@
       ]
     },
     {
+      "file": "src/extension/watchOverUi.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/accountStatusKind.js",
       "featureCount": 3,
       "features": [
@@ -6389,6 +6403,18 @@
     },
     {
       "file": "src/lib/commentPostDiagKey.js",
+      "featureCount": 2,
+      "features": [
+        "popup",
+        "status"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)",
+        "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/commentPostRetriable.js",
       "featureCount": 2,
       "features": [
         "popup",
@@ -9853,16 +9879,6 @@
       ],
       "labels": [
         "記録エンジン(watchページ常駐)"
-      ]
-    },
-    {
-      "file": "src/lib/commentPostRetriable.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
       ]
     },
     {
