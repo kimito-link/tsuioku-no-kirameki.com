@@ -289,6 +289,9 @@ build/                 ← .gitignore 対象。CWS 提出用 ZIP + 生成アセ�
 
 - **★りんくの PC でブラウザの窓を出さない（2026-12-23）**: 確認用の窓が開くたびに入力先を奪い、りんくが文字を打てなくなった。画面の外に置いた窓でも奪う。
   試験・計測・使い捨ての script は `...browserWindow()`（`scripts/lib/browser-window.mjs`）で起動する。`headless: false` を直に書かない。外部 AI に頼むときも同じことを書いて渡す。
+  - **窓が要る物(窓ありのブラウザ・Android エミュレーター・別のアプリ)は `node scripts/quiet-run.mjs <コマンド>` で動かす。** 人の画面と別のデスクトップで開くので、前面にも入力の先にも来ない。終わると開いた物も閉じる。画面の外に置く・最小化する方法は使わない。
+  - 窓を出した物を探すときは `node scripts/window-watch.mjs --seconds 60`、自分の script が窓を出さないかは `node scripts/window-watch.mjs -- node <script>`(出したら赤)。
+  - 普段の Chrome と computer use(マウスとキーボードの操作)は、りんくが頼んだときだけ使う。
 - **★拡張を変えたら、報告の前に `npm run verify:extension` を自分で走らせる。人に「拡張を再読み込みして開き直して」と頼んで確認を代わりにさせない**
   （全拡張共通ルール・2026-10-25。正本は `../web-ios-android/CLAUDE.md`「Chrome拡張は AI が読み込んで自分で確かめる」）。
   拡張を Chromium に読み込み、service worker・全画面（sidepanel/popup/status/venue/comeview/live-view/marketing-export/offscreen）・
