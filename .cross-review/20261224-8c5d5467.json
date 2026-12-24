@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "8c5d54679124922b4430aa3168ca04eb7a1e6e1f",
+  "base": "bac4ad88ff44d28932a13efdaced948c2245e565",
+  "at": "2026-12-23T23:55:28+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートのメディアキットの章で、ニコ生以外の応援者と配信者に本人の顔を出す",
+  "why": "ニコ生以外では顔が仮の絵になり、本人と分からなかった",
+  "focus": "別人の顔やニコニコのリンクが出ないか、伏せる設定で名前・顔・リンクが漏れないか、ニコ生の見え方が変わらないか",
+  "files": [
+    ".pending-changelog/media-kit-faces.md",
+    "src/lib/mediaKitExport.js",
+    "src/lib/mediaKitFaces.test.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/mediaKitStats.js",
+    "src/lib/youtube/exportStoredComments.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 129h34m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の利用上限 (12/27 10:09 JST に戻る)。起動していない。手で書き足した"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "起動前に PC の自動モードの検査に2回止められた。Grok は1度も動いていない。手で書き足した"
+    }
+  ],
+  "note": "別の AI のレビューは受けられていない。指摘0件は、問題が無いと確かめた意味ではない"
+}
