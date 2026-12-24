@@ -1,6 +1,6 @@
 // ytVideoAutoFeed.js — POP を開いて YouTube 動画を見ているあいだ、ライブ配信と同様にコメントの続きを自動で進める制御(純関数)。
 // 決まり:
-//  - 同じ videoId には 1 回だけ 'all' を送る(連続送信・多重起動しない)
+//  - 同じ動画を見ているあいだは 1 回だけ 'all' を送る(連続送信・多重起動しない)。別の動画を見て戻ったら、もう一度送る
 //  - ユーザーが「止める」を押した動画は自動で再開しない
 //  - POP が非表示のあいだ・読み込み中・完了・上限・エラー時は送らない
 //  - 実際の取得は視聴ページ側の ytCommentFeedPage.js(2秒間隔・429/2回失敗停止・最大20,000件)に委ねる
@@ -24,8 +24,7 @@ function addBounded(set, val) {
  * }} deps
  */
 export function createYtVideoAutoFeedController(deps) {
-  /** @type {Set<string>} */
-  const autoStarted = new Set();
+  let autoStarted = '';
   /** @type {Set<string>} */
   const userStopped = new Set();
   const isVisible = typeof deps?.isVisible === 'function' ? deps.isVisible : () => true;
@@ -63,10 +62,10 @@ export function createYtVideoAutoFeedController(deps) {
       const vid = String(state.videoId || '').trim();
       if (!YT_VID_RE.test(vid)) return false;
       if (!isVisible()) return false;
-      if (userStopped.has(vid) || autoStarted.has(vid)) return false;
+      if (userStopped.has(vid) || autoStarted === vid) return false;
       if (state.loading === true || state.done === true || state.full === true || state.error === true) return false;
       if (state.hasActionAll !== true) return false;
-      addBounded(autoStarted, vid);
+      autoStarted = vid;
       deps.sendSignal(vid, 'all');
       return true;
     },

@@ -28,7 +28,7 @@ export function panelShowsPage(panel, page) {
  *   blocked?: string, live: boolean,
  *   entrySec?: number | null, firstRecordSec?: number | null, records?: number | null, endSec?: number,
  *   siteSec?: number | null, panelSec?: number | null, panelSeen?: string, returnSec?: number | null, returnFrom?: string,
- *   noChat?: string, people?: number, venuePeople?: number, casterFace?: string,
+ *   noChat?: string, covered?: string, people?: number, venuePeople?: number, casterFace?: string,
  *   opened?: boolean, closed?: boolean, reopened?: boolean,
  * }} raw
  * @returns {Record<string, { mark: '○' | '×' | '—', detail: string }>}
@@ -52,7 +52,7 @@ export function openSpeedVerdict(raw) {
   if (raw.panelSec != null && Number(raw.siteSec) > LIMITS.site) out['横の欄'] = { mark: '×', detail: `サービスが替わるまで ${sec(Number(raw.siteSec))}` };
   out['前のタブへ戻る'] = raw.returnFrom ? within(raw.returnSec, LIMITS.back, `${raw.returnFrom} の中身に戻らない`) : { mark: '—', detail: '最初の1件で、戻る先が無い' };
   const steps = [['開く', raw.opened], ['閉じる', raw.closed], ['もう一度開く', raw.reopened]].filter(([, ok]) => !ok).map(([n]) => n);
-  out['開く・閉じる'] = raw.entrySec == null ? { mark: '—', detail: '入口が出ない' } : { mark: steps.length ? '×' : '○', detail: steps.length ? `できない: ${steps.join('・')}` : '' };
+  out['開く・閉じる'] = raw.entrySec == null ? { mark: '—', detail: '入口が出ない' } : raw.covered ? { mark: '—', detail: raw.covered } : { mark: steps.length ? '×' : '○', detail: steps.length ? `できない: ${steps.join('・')}` : '' };
   // 件数だけ増えて、書いた人が1人も出ない不具合を見逃さない
   if (!raw.records) out['出ている人'] = { mark: '—', detail: '記録が無い' };
   else {

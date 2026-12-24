@@ -40,7 +40,8 @@ execFileSync('xcrun', ['simctl', 'bootstatus', ipad.udid, '-b'], { stdio: 'inher
 execFileSync('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', ipad.udid]);
 
 async function wd(method, url, body) {
-  const res = await fetch(DRIVER + url, { method, body: body && JSON.stringify(body) });
+  // つなぎっぱなしにすると、間が空いた次の1回が「read ECONNRESET」で切れることがある。毎回つなぎ直す。
+  const res = await fetch(DRIVER + url, { method, body: body && JSON.stringify(body), headers: { connection: 'close' } });
   const { value } = await res.json();
   if (!res.ok) throw new Error(`${method} ${url}: ${value.error} ${value.message}`);
   return value;
