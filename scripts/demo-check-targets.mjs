@@ -87,7 +87,13 @@ export const TARGETS = [
   },
   // 2026-12-05 PC: kick.com/browse は中身が出ず、リンクの形だけで拾うと kick.com/cookie-policy を選んでいた。
   //   ページが使っている配信一覧の口(ログイン不要)から、視聴者の多い日本語の配信を選ぶ。
-  { id: 'kick-live', label: 'Kick', pick: pickKick },
+  {
+    id: 'kick-live', label: 'Kick', pick: pickKick,
+    // トップから移る確認だけで使う(open-speed-check.mjs --from-top)
+    topUrl: 'https://kick.com/',
+    linkPattern: '^https://kick\\.com/[a-z0-9_-]+$',
+    linkExclude: '/(browse|following|clips|categories|dashboard|search|about|careers|[a-z]+-(policy|guidelines|service|notice)|terms.*|privacy.*|community.*)$',
+  },
   {
     id: 'twitcasting-live', label: 'ツイキャス',
     // 2026-12-05 PC: indexrecommend.php は 404 になった。トップのおすすめから拾う
@@ -135,5 +141,8 @@ export const TARGETS = [
     linkPattern: '^https://www\\.tiktok\\.com/@[\\w.]+/live',
     listWaitMs: 8000,
   },
-  { id: 'abema-live', label: 'ABEMA', url: 'https://abema.tv/now-on-air/abema-news' },
+  {
+    id: 'abema-live', label: 'ABEMA', url: 'https://abema.tv/now-on-air/abema-news',
+    topUrl: 'https://abema.tv/', linkPattern: '^https://abema\\.tv/now-on-air/[a-z0-9-]+$',
+  },
 ];

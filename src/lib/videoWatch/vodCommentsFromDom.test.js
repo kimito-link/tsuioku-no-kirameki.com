@@ -62,12 +62,13 @@ describe('VOD ページの DOM から題とコメント投稿者を読む', () =
   it('ツイキャスは、既に描かれているコメント一覧（実測の形）から投稿者を読む', () => {
     const doc = docOf(
       `<meta property="og:title" content="Romi の録画">` +
-      `<div id="comment-list-app" data-broadcaster-name="Romi" data-broadcaster-screen-name="romi_lele" data-movie-id="843382496"></div>` +
+      `<div id="comment-list-app" data-broadcaster-name="Romi" data-broadcaster-screen-name="romi_lele" data-broadcaster-profile-image="https://imagegw02.twitcasting.tv/image3s/pbs.twimg.com/a.jpg" data-movie-id="843382496"></div>` +
       TC_MOVIE_COMMENTS,
     );
     const read = readVodWatchDom(doc, { platform: 'twitcasting', ownerId: 'romi_lele' });
     expect(read.title).toBe('Romi の録画');
     expect(read.ownerName).toBe('Romi');
+    expect(read.ownerIconUrl).toBe('https://imagegw02.twitcasting.tv/image3s/pbs.twimg.com/a.jpg');
     expect(read.commentsVerified).toBe(true);
     expect(read.authors.map((a) => a.id).sort()).toEqual(['tc:___a01desu', 'tc:c:tw1']);
     expect(read.authors.find((a) => a.id === 'tc:___a01desu')?.name).toContain('ﾆｼ');

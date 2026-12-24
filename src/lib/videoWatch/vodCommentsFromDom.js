@@ -790,6 +790,7 @@ function readTwitcasting(doc, user, walkedRows) {
   return {
     title,
     ownerName: text(info.name),
+    ...(info.iconUrl ? { ownerIconUrl: info.iconUrl } : {}),
     viewCount,
     // v0.1.2263: ページに出ているコメント総数(#comment-count)。無ければ出さない
     ...(Object.keys(facts).length ? { facts } : {}),
