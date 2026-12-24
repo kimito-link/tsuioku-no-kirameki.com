@@ -139,7 +139,8 @@ describe('配線(コメビュ)', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const cv = readFileSync(path.join(repoRoot, 'src/extension/comeview-entry.js'), 'utf8');
   it('声の件は「全部読んで覚えたあと」の判定を使う', () => {
-    expect(cv).toContain('firstInLive: noteVoiceFirstInLiveAfterSeed(_voiceFirstSpeakerState, _liveId, userKey)');
+    // 知らせの件(レイド等)は初めてにしない印を前に置く(noticeRowsNotComments.test.js)
+    expect(cv).toContain('firstInLive: !isVoiceNoticeItem(item) && noteVoiceFirstInLiveAfterSeed(_voiceFirstSpeakerState, _liveId, userKey)');
     expect(cv).not.toContain('firstInLive: noteVoiceSpeakerInLive(');
   });
   it('時間切れでテールだけのときは印を付けない・覚えたあと読む前に印を付ける', () => {

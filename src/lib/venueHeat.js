@@ -11,6 +11,9 @@
 //   - コメント速度(件/分 相当)を 0..1 の heat level に正規化(log で怒涛を青天井にしない)
 //   - heat level → 暖色 CSS 色(涼→暖)に写す
 // venueBar 側は heat level / 色を CSS 変数(--nlsb-heat 等)に注入するだけ。
+// 人の発言ではない知らせの行(ニコ生の来場のお知らせ・Twitch のレイド等・isNoticeRecordRow)は速さに数えない。
+
+import { isNoticeRecordRow } from './commentRecordBreakdown.js';
 
 /** 熱量を測る時間窓(ミリ秒)。直近この時間に来たコメントの密度で速さを見る。 */
 export const VENUE_HEAT_WINDOW_MS = 20_000;
@@ -46,7 +49,7 @@ export function resolveVenueHeatLevel(rows, opts = {}) {
     if (!Number.isFinite(at)) continue;
     // 未来の時刻(時計ずれ)は now にクランプして数える(窓には入れる)。
     const t = at > now ? now : at;
-    if (t >= since) countInWindow += 1;
+    if (t >= since && !isNoticeRecordRow(r)) countInWindow += 1;
   }
   if (countInWindow <= 0) return 0;
 

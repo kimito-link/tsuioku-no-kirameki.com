@@ -216,7 +216,8 @@ export function startVenueSpeechBubbleVoice(state, speech, ctx) {
   const failing = (Number(state.failStreak) || 0) >= VENUE_BUBBLE_VOICE_FAIL_STREAK_MAX;
   const probeDue = failing && now() - (Number(state.lastProbeAt) || 0) >= VENUE_BUBBLE_VOICE_PROBE_MS;
   const itemBase = {
-    ...(ctx.itemFields || {}), kind: 'comment', userId: speech.userId, nickname: speech.name, key: speech.key, text: voiceBody
+    ...(ctx.itemFields || {}), kind: 'comment', userId: speech.userId, nickname: speech.name, key: speech.key, text: voiceBody,
+    ...(speech.notice === true ? { notice: true } : {})
   };
   const important = typeof vp?.previewImportant === 'function' && vp.previewImportant(itemBase) === true;
   const holdForVoice = shouldHoldBubbleForVoiceSync({ voiceEnabled: !!vp?.enabled, primeBurst: ctx.primeBurst, failStreak: state.failStreak, probeDue, important });
