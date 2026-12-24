@@ -11,6 +11,7 @@
 
 import { seriesBucketMs } from './marketingTimeSpan.js';
 import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 
 /**
  * @typedef {{ capturedAt?: any, userId?: any, text?: any, selfPosted?: any }} CulturalCommentInput
@@ -261,7 +262,7 @@ export function suggestUniqueWords(input) {
   const out = [];
   for (const [t, n] of allCount) {
     if (n < minOccurrence) continue;
-    if (selfTokens.has(t)) continue;
+    if (selfTokens.has(t) || isForeignFunctionWord(t)) continue;
     out.push({ word: t, count: n });
   }
   out.sort((a, b) => b.count - a.count);

@@ -7,6 +7,7 @@
  * 検知時刻を近似値として使う。
  */
 import { giftAmountText } from './platform/marketingPlatformPlan.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 import { programStartBeforeRecordMs } from './viewerRetentionEstimate.js';
 
@@ -268,7 +269,7 @@ function roughTokens(text) {
   return normalized
     .split(/\s+/)
     .map((w) => w.trim())
-    .filter((w) => w.length >= 2 && w.length <= 24 && !stop.has(w))
+    .filter((w) => w.length >= 2 && w.length <= 24 && !stop.has(w) && !isForeignFunctionWord(w))
     .slice(0, 40);
 }
 

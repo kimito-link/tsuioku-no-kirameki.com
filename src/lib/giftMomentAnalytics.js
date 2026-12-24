@@ -18,6 +18,7 @@ export const GIFT_MOMENT_FORBIDDEN_WORDS = Object.freeze(['が原因', 'すれ�
 
 import { toEpochMs } from './timeAuthority.js';
 import { reusedSegmenter } from './intlReuse.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 
 const WINDOW_MS = 5 * 60_000;
 const CHAIN_GAP_MS = 60_000;
@@ -104,7 +105,7 @@ function topWords(texts) {
       const w = part.segment.trim();
       if (w.length < 2) continue;
       if (/^[0-9a-z_-]+$/i.test(w) && w.length < 4) continue; // 短い英数字(w・数字)は話題語にしない
-      if (/^(.)\1+$/.test(w)) continue; // 「ああああ」「wwww」
+      if (/^(.)\1+$/.test(w) || isForeignFunctionWord(w)) continue; // 「ああああ」「wwww」と外国語の機能語
       counts.set(w, (counts.get(w) || 0) + 1);
     }
   }

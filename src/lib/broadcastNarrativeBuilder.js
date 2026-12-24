@@ -9,6 +9,7 @@
 
 import { marketingSpanDisplay } from './marketingTimeSpan.js';
 import { safeSlice } from './htmlText.js';
+import { isForeignFunctionWord } from './foreignFunctionWords.js';
 
 /**
  * @typedef {import('./marketingAggregate.js').MarketingReport} MarketingReport
@@ -178,6 +179,7 @@ function topKeywords(rows, limit) {
   const counts = new Map();
   for (const row of rows) {
     for (const token of tokenizeComment(row.text)) {
+      if (isForeignFunctionWord(token)) continue;
       counts.set(token, (counts.get(token) || 0) + 1);
     }
   }
