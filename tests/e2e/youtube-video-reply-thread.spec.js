@@ -165,4 +165,16 @@ test('返信は親の下に、返した人の顔・@ハンドル・✓つきで�
   expect(face.faceHref).toMatch(/^https:\/\/www\.youtube\.com\//);
   expect(face.faceHref).toBe(face.nameHref);
   await shot(unitEl, 'a-venue.png');
+
+  // 2026-12-24(会社PC の実ページで動画の席 14 人に札が無かった): 席を描いたあとに届いた人数も席の札に出る。
+  //   ライブの席の描き直しが動画の席の控えを捨てていたので、描き直しの間を空けてから人数を書き換える
+  await page.waitForTimeout(3000);
+  await sw.evaluate(async () => {
+    const key = 'nls_influence_v1';
+    const cur = (await chrome.storage.local.get(key))[key] || {};
+    const at = Date.now();
+    await chrome.storage.local.set({ [key]: { ...cur, 'yt:@hikakintv': { count: 7777, at }, 'yt:UCHikakinTVxxxxxxxxxxxxx': { count: 7777, at } } });
+  });
+  const hkTag = page.locator('.nlsb-vgrid-unit[data-vgrid-name*="HikakinTV"] .nl-influence-tag').first();
+  await expect(hkTag).toHaveText('7777', { timeout: 10_000 });
 });
