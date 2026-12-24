@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { videoLoadProgressText } from './videoWatch/videoTopStats.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LOADING_MARK_CSS, createLoadingMark, isLoadingText, loadingAttrHtml, setTextWithLoading } from './loadingMark.js';
@@ -54,4 +55,11 @@ describe('横の欄と POP の画面(popup.html)', () => {
     expect(missed).toEqual([]);
     expect(body.querySelectorAll('[data-nl-loading]').length).toBeGreaterThan(4);
   });
+});
+
+it('読むのを止めた動画は、読み込み中と言わない(輪も付かない)', () => {
+  const paused = { commentFeed: { loading: false, mode: '', hasMore: true } };
+  const t = videoLoadProgressText(paused, { recorded: 1005, officialComments: 3080 });
+  expect(t).toEqual({ label: '途中まで読みました 32%', hint: '' });
+  expect(loadingAttrHtml(t.label)).toBe('');
 });
