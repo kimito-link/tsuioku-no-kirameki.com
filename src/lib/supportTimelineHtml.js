@@ -14,6 +14,7 @@ import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isGenericComeviewName } from './comeviewRows.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
 import { escapeHtml } from './htmlText.js';
+import { faceOnErrorAttr } from './faceOnError.js';
 import { commentTopicTagHtml } from './commentTopicTag.js';
 import { buildCommentTopicLabeler } from './commentTopicLabel.js';
 
@@ -143,7 +144,7 @@ export function buildTimelineRowHtml(item, opts) {
       : '';
     const avatarBlock = gAvatar.src
       ? `<span class="nl-tl-gift__avatar-wrap">` +
-        `<img class="nl-tl-gift__avatar" src="${escapeAttr(gAvatar.src)}" alt="" decoding="async"${gAvRp}${gAvUpgrade} />` +
+        `<img class="nl-tl-gift__avatar" src="${escapeAttr(gAvatar.src)}" alt="" decoding="async"${gAvRp}${gAvUpgrade} ${faceOnErrorAttr(gAvatar.src, item.userId)}>` +
         `<span class="nl-tl-gift__badge" aria-hidden="true">🎁</span>` +
         `</span>`
       : `<span class="nl-tl-gift__icon" aria-hidden="true">🎁</span>`;
@@ -172,7 +173,7 @@ export function buildTimelineRowHtml(item, opts) {
     ? ` data-nl-anonymous-avatar-key="${escapeAttr(avatar.upgradeUserKey)}"`
     : '';
   const avBlock = avatar.src
-    ? `<img class="nl-tl-row__avatar" src="${escapeAttr(avatar.src)}" alt="" decoding="async"${avRp}${avUpgrade} />`
+    ? `<img class="nl-tl-row__avatar" src="${escapeAttr(avatar.src)}" alt="" decoding="async"${avRp}${avUpgrade} ${faceOnErrorAttr(avatar.src, item.userId)}>`
     : '';
   // v0.1.2272(TNKC-49): 返信先・👍・一言つきのギフトの小さな 1 行。中身があるときだけ(空の行は作らない)
   const metaText = opts?.showMeta === true ? String(item.meta || '').trim() : '';

@@ -167,6 +167,10 @@ export function roleOf(name) {
   //  下の汎用 openrouter 判定(weight3)に落ちる前にここで lead が確定する。
   if (n.includes("ling-3.0-flash")) return "lead";
   if (n.includes("nemotron-3-ultra")) return "lead";
+  // ★2026-12-24: nemotron-3-ultra が NVIDIA・OpenRouter の両方で 404（配信終了）になり名簿から外したので、
+  //  lead の主力を nemotron-3.5-super（weight2・12/05 昇格・12/24 も 9.5秒で OK）に移す。generalist は lite・3-flash-preview・
+  //  lightning・sakura/glm の4体が残る。下の "gemini-4-hydrogen"→lead と合わせて lead は2系譜（NVIDIA・Google）。
+  if (n.includes("nemotron-3.5-super")) return "lead";
   // llama-4(scout/maverick) は軽快な新顔 → 速い視点。汎用 llama-3.3 と同枠。
   if (n.includes("llama-4") || n.includes("scout") || n.includes("maverick")) return "fast";
   if (n.includes("groq") || n.includes("llama-3.3")) return "fast";

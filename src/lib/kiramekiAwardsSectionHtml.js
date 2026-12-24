@@ -100,7 +100,7 @@ function buildRecipientHtml(recipient, { escapeAttr }) {
   // 数値 ID の受賞者はニックネームをユーザーページへリンク化（匿名/ハッシュ系は素のテキスト）。
   const nicknameHtml = buildUserProfileLinkedLabelHtml(recipient.userKey, recipient.nickname);
   const avatarHtml = recipient.avatarSrc
-    ? `<img src="${escapeAttr(recipient.avatarSrc)}" alt="${escapeAttr(recipient.nickname)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="kirameki-award__avatar" ${faceOnErrorAttr(recipient.avatarSrc)}>`
+    ? `<img src="${escapeAttr(recipient.avatarSrc)}" alt="${escapeAttr(recipient.nickname)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="kirameki-award__avatar" ${faceOnErrorAttr(recipient.avatarSrc, recipient.userKey)}>`
     : '<span class="kirameki-award__avatar kirameki-award__avatar--empty"></span>';
 
   return `<li class="kirameki-award__recipient">

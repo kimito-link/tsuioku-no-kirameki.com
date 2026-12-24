@@ -32,7 +32,7 @@ import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTil
  *     本番は抽出前と同一の resolver を渡してバイト一致を保つ。
  *
  * @param {TopSupportRankLineModel[]} models
- * @param {{ resolveDisplayThumb?: (thumbSrc: string) => string }} [opts]
+ * @param {{ resolveDisplayThumb?: (thumbSrc: string, userKey?: string) => string }} [opts]
  * @returns {string} 連結済みの行 HTML
  */
 export function buildTopSupportRankLinesHtml(models, opts = {}) {
@@ -48,7 +48,7 @@ export function buildTopSupportRankLinesHtml(models, opts = {}) {
           ? `<span class="nl-top-support-rank__place" aria-hidden="true">${m.placeNumber}</span>`
           : `<span class="nl-top-support-rank__place nl-top-support-rank__place--empty" aria-hidden="true"></span>`;
       const full = escapeAttr(m.fullLabelForTitle);
-      const displayThumb = resolveDisplayThumb(m.thumbSrc);
+      const displayThumb = resolveDisplayThumb(m.thumbSrc, m.userKey);
       const thumbRp = isHttpOrHttpsUrl(displayThumb) ? ' referrerpolicy="no-referrer"' : '';
       const idText = escapeHtml(m.idShort);
       const nameText = escapeHtml(m.nameLine);

@@ -17,6 +17,7 @@
  * @module avatarFallbackFromUrl
  */
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { personFaceKey } from './personFaceKey.js';
 
 /**
  * 失敗した usericon の URL から uid を取り出し、その人ごとのゆっくり顔(identicon の data URL)を返す。
@@ -37,30 +38,33 @@ export function identiconFallbackForAvatarUrl(requestedSrc) {
 }
 
 /**
- * v0.1.2248: 失敗したサムネの代替顔(全サービス共通)。ニコの usericon は uid のゆっくり顔、
- *   それ以外(Twitch・YouTube など)は URL ごとのゆっくり顔。公式の既定アイコン(白い丸)にはしない。
- *   ライブの横の欄・会場・状態ページ・動画の顔の列が同じこの1関数を使う。
+ * v0.1.2248: 失敗したサムネの代替顔(全サービス共通)。公式の既定アイコン(白い丸)にはしない。
+ *   ライブの横の欄・会場・コメビュ・レポート・動画の顔の列が同じこの1関数を使う。
+ *   personKey(利用者 ID)を渡すと、顔の URL が無いときと同じ「その人の顔」になる。画像の大きさや新旧で URL が違っても顔は変わらない。
  * @param {unknown} requestedSrc
+ * @param {unknown} [personKey]
  * @returns {string}
  */
-export function avatarFallbackFaceForUrl(requestedSrc) {
+export function avatarFallbackFaceForUrl(requestedSrc, personKey) {
   try {
     const s = String(requestedSrc || '').trim();
-    return s ? anonymousIdenticonDataUrl(avatarFallbackKey(s), 64) : '';
+    return s ? anonymousIdenticonDataUrl(avatarFallbackKey(s, personFaceKey(personKey)), 64) : '';
   } catch {
     return '';
   }
 }
 
 /**
- * 読めなかった顔の URL から、ゆっくり顔を決める鍵を出す。ニコは uid、公式の灰色の既定アイコンは共通、ほかは URL そのもの。
+ * 読めなかった顔のゆっくり顔を決める鍵。ニコの URL の uid → 利用者 ID → 公式の灰色の既定アイコンは共通 → 誰か分からなければ URL。
  * 書き出すレポートへ文字列のまま埋め込む(faceOnError.js)ので、この関数の外にある物を使わない。
  * @param {string} src
+ * @param {string} [personKey]
  * @returns {string}
  */
-export function avatarFallbackKey(src) {
+export function avatarFallbackKey(src, personKey) {
   const m = /\/usericon\/(?:[sm]\/)?\d+\/(\d{1,14})\.jpg/i.exec(src);
   if (m) return m[1];
+  if (personKey && personKey !== '__unknown__') return personKey;
   // v0.1.2259: 公式の灰色の既定アイコンは「顔が無い」と同じ。URL だけでは誰か分からないので、共通のゆっくり顔(灰色にはしない)
   return /\/usericon\/defaults\//i.test(src) ? 'nl-no-avatar' : src;
 }
@@ -119,7 +123,7 @@ export function faceInsteadOfSilhouette(src, personKey) {
   const s = String(src || '').trim();
   if (!isSiteDefaultSilhouetteUrl(s)) return s;
   try {
-    const k = String(personKey || '').trim();
+    const k = personFaceKey(personKey);
     const face = k ? anonymousIdenticonDataUrl(k, 64) : '';
     return face || noAvatarFace() || s;
   } catch {

@@ -6,6 +6,7 @@
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSiteDefaultSilhouetteUrl, faceForRowKey } from './avatarFallbackFromUrl.js';
+import { faceOnErrorAttr } from './faceOnError.js';
 import { buildNiconicoDefaultUserIconUrl } from './reportUserThumb.js';
 import { faceForCommentRow } from './commentRecord.js';
 import { emotionColorOf } from './commentEmotionHeatmap.js';
@@ -203,25 +204,16 @@ function avHttpSrc(p, platformId) {
   return '';
 }
 
-function avImg(src, queue) {
-  const rest = (Array.isArray(queue) ? queue : [queue]).map((u) => String(u || '').trim()).filter((u) => u && u !== src);
-  const uniq = [];
-  for (const u of rest) {
-    if (!uniq.includes(u)) uniq.push(u);
-  }
-  const fbAttr = uniq.length ? ` data-mkt-av-fb="${escapeAttr(uniq.join('\t'))}"` : '';
-  const onerr = ` onerror="(function(el){var q=(el.getAttribute('data-mkt-av-fb')||'').split('\t').filter(Boolean);if(!q.length){el.onerror=null;return;}el.setAttribute('data-mkt-av-fb',q.slice(1).join('\t'));el.src=q[0];})(this)"`;
-  return `<img class="mkt-op-av" src="${escapeAttr(src)}" alt="" width="36" height="36" referrerpolicy="no-referrer" decoding="async"${fbAttr}${onerr}>`;
+function avImg(src, personKey) {
+  return `<img class="mkt-op-av" src="${escapeAttr(src)}" alt="" width="36" height="36" referrerpolicy="no-referrer" decoding="async" ${faceOnErrorAttr(src, personKey)}>`;
 }
 
 function avHtml(p, ctx = {}) {
   if (ctx.maskShare) {
     return `<div class="mkt-op-av" style="background:${avColor('')}">?</div>`;
   }
-  const identicon = avFallbackSrc(p, ctx);
-  const http = avHttpSrc(p, String(ctx.platformId || ''));
-  if (http) return avImg(http, identicon);
-  if (identicon) return avImg(identicon, []);
+  const src = avHttpSrc(p, String(ctx.platformId || '')) || avFallbackSrc(p, ctx);
+  if (src) return avImg(src, avPersonKey(p));
   const name = String(p?.name || '');
   return `<div class="mkt-op-av" style="background:${avColor(name)}">${escapeHtml(initialOf(name))}</div>`;
 }

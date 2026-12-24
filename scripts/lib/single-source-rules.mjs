@@ -49,9 +49,9 @@ export const SINGLE_SOURCE_RULES = [
   },
   {
     id: 'face-on-error',
-    what: '顔の画像が読めないとき、同じ URL なら同じゆっくり顔にする決まり',
+    what: '顔の画像が読めないとき、同じ人なら同じゆっくり顔にする決まり',
     canonical: 'src/lib/faceOnError.js',
-    pattern: /onerror="(?:this\.onerror=null;)?this\.style|onerror="this\.onerror=null;this\.src=|\b(?:avatarImg|thumb|face|img|av)\.onerror\s*=|\b(?:avatarImg|thumb|face|img|av)\.addEventListener\(\s*['"]error['"]/,
+    pattern: /onerror="(?!this\.onerror=null;this\.remove\(\)")|\b(?:avatarImg|thumb|face|img|av)\.onerror\s*=|\b(?:avatarImg|thumb|face|img|av)\.addEventListener\(\s*['"]error['"]/,
     allowed: {
       'extension-youtube/src/sidepanelNicoView.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
       'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
@@ -94,6 +94,15 @@ export const SINGLE_SOURCE_RULES = [
     canonical: 'src/lib/influenceBadge.js',
     pattern: /(?:class="|['"`])(?:nl-influence-tag|nlsb-influence-tag|nlsb-speech-count|nl-tl-influence)/,
     allowed: {},
+  },
+  {
+    id: 'face-person-key',
+    what: '読めない顔を利用者 ID で決める決まり(ID を渡さないと、画面ごとに別の顔になる)',
+    canonical: 'src/lib/supportGrowthAvatarLoad.js',
+    pattern: /\b(?:pickDisplaySrc|showFaceOnError|faceOnErrorAttr|avatarFallbackFaceForUrl|faceBackgroundStyleAttr)\(\s*[^,()]+\)|\bnoteRemoteAttempt\(\s*[^,()]+,\s*[^,()]+\)/,
+    allowed: {
+      'src/lib/venueHoverCard.js': '席の顔を写すだけ(読めたと分かった顔か、席で決まったゆっくり顔)',
+    },
   },
 ];
 

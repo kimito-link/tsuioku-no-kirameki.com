@@ -22,6 +22,8 @@ import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
+import { isNicoLiveWatchUrl } from '../../src/lib/broadcastUrl.js';
+import { panelNumberForPerson } from '../../src/lib/personFaceKey.js';
 import { makeYtStoredExportReader, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
 import { buildPanelLiveSummary, panelSummaryStorageKey } from '../../src/lib/panelLiveSummary.js';
@@ -253,13 +255,15 @@ try {
 
 /**
  * YouTube の視聴タブなら、url をニコ生 watch URL(疑似 lv)に差し替えた写しを返す。
+ * 本物のニコ生の視聴タブは、視聴ページでないタブとして返す(ニコ生の人の名前と顔が、ほかのサービスの控えに入らないように)。
  * @template {{ url?: string, pendingUrl?: string, title?: string }} T
  * @param {T} tab
  * @returns {T}
  */
-function mapTab(tab) {
+export function mapTab(tab) {
   if (!tab || typeof tab !== 'object') return tab;
   const url = String(tab.url || tab.pendingUrl || '');
+  if (isNicoLiveWatchUrl(url)) return { ...tab, url: 'https://live.nicovideo.jp/', pendingUrl: undefined };
   if (!isWatchLikeTabUrl(url)) return tab;
   const vid = streamKeyForWatchUrl(url);
   if (!vid) {
@@ -383,19 +387,10 @@ export function numericUidForYtKey(ytKey) {
   if (!key) return '';
   const known = numericUidByYtKey.get(key);
   if (known) return known;
-  let h1 = 0x9e3779b1;
-  let h2 = 0x85ebca77;
-  for (let i = 0; i < key.length; i += 1) {
-    const c = key.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ c, 0xc2b2ae3d) >>> 0;
-  }
-  let n = ((h1 % 100000) * 10000 + (h2 % 10000)) % 1000000000;
-  let uid = String(8000000000 + n);
+  let uid = panelNumberForPerson(key);
   // まれに別の人と同じ数字になったら、ずらして空いている数字にする
   while (ytKeyByNumericUid.has(uid) && ytKeyByNumericUid.get(uid) !== key) {
-    n = (n + 1) % 1000000000;
-    uid = String(8000000000 + n);
+    uid = String(8000000000 + ((Number(uid) - 8000000000 + 1) % 1000000000));
   }
   numericUidByYtKey.set(key, uid);
   ytKeyByNumericUid.set(uid, key);

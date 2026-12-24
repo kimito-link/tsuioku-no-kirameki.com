@@ -21,6 +21,7 @@ import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows } from './readRecordRows.js';
 import { expectInfluenceFacesShown } from './influenceFaces.js';
+import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -89,6 +90,8 @@ function startFakeIrc(lines = LINES, lateLines = LATE_LINES) {
   const received = [];
   /** @type {string[]} Hermes で受けた1通 */
   const hermes = [];
+  /** @type {Set<import('ws').WebSocket>} チャンネルに入ったつながり(あとから行を流す相手) */
+  const joined = new Set();
   wss.on('connection', (ws, req) => {
     if (String(req.url || '').startsWith('/v1')) {
       // Hermes の役: welcome → 購読に ok → リワードの交換を1件
@@ -109,6 +112,7 @@ function startFakeIrc(lines = LINES, lateLines = LATE_LINES) {
       const text = String(data);
       received.push(text);
       if (text.startsWith(`JOIN #${LOGIN}`)) {
+        joined.add(ws);
         ws.send(`:justinfan!justinfan@justinfan.tmi.twitch.tv JOIN #${LOGIN}\r\n`);
         setTimeout(() => ws.send(lines.join('\r\n') + '\r\n'), 300);
         if (lateLines.length) setTimeout(() => ws.send(lateLines.join('\r\n') + '\r\n'), 2500);
@@ -120,7 +124,7 @@ function startFakeIrc(lines = LINES, lateLines = LATE_LINES) {
       const port = /** @type {any} */ (server.address()).port;
       // 自分で作った証明書を、この試験の Chromium にだけ信じさせる(--ignore-certificate-errors-spki-list)
       const spki = execFileSync('sh', ['-c', `openssl x509 -in '${cert}' -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`]).toString().trim();
-      resolve({ port, spki, received, hermes, close: () => new Promise((r) => { wss.close(); server.close(() => r(undefined)); }) });
+      resolve({ port, spki, received, hermes, say: (/** @type {string[]} */ rows) => joined.forEach((ws) => ws.send(rows.join('\r\n') + '\r\n')), close: () => new Promise((r) => { wss.close(); server.close(() => r(undefined)); }) });
     });
   });
 }
@@ -556,5 +560,56 @@ test.describe('直近の質問', () => {
     expect((await line.textContent()) || '').not.toContain('次の配信いつ');
     await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-questions.png' });
     await ext.locator('[data-atmosphere-host]').screenshot({ path: 'test-results/pop-questions.png' });
+  });
+});
+
+// 2026-12-24: 顔の画像が読めない人が、画面ごとに別のゆっくり顔になっていた(横の欄は URL、顔の無い人は利用者 ID で決めていた)。
+//   配信中にはじめて書いた人の名前と顔も、横の欄を開き直すまで控えに入らなかった。
+const faceFan = (/** @type {number} */ i) =>
+  `@badges=;color=;display-name=顔ファン${i};id=face-${i};room-id=99;tmi-sent-ts=${Date.now()};user-id=${3000 + i} :face_${i}!face_${i}@face_${i}.tmi.twitch.tv PRIVMSG #${LOGIN} :コメント${i}です`;
+
+test.describe('同じ人の顔と名前の控え', () => {
+  test.use({ ircLines: [0, 1, 2].map(faceFan) });
+  test('読めない顔は横の欄・コメビュ・会場で同じゆっくり顔になり、配信中に来た人の名前も控えに入る', async ({ context, irc }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://gql.twitch.tv/**', (route) => {
+      const body = String(route.request().postData() || '');
+      const logins = [...new Set(body.match(/face_\d+/g) || [])];
+      const json = body.includes('ChannelLeaderboards')
+        ? { data: {} }
+        : body.includes('users(logins')
+          ? { data: { users: logins.map((login) => ({ login, profileImageURL: `https://static-cdn.jtvnw.net/jtv_user_pictures/${login}-70x70.png` })) } }
+          : { data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } };
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(json) });
+    });
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    const sw = await extWorker(context);
+    const base = sw.url().replace(/\/[^/]*$/, '');
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    const panel = await context.newPage();
+    await panel.goto(`${base}/yt-sidepanel.html`);
+    await page.bringToFront();
+
+    const known = () => sw.evaluate(async (k) => Object.values((await chrome.storage.local.get(k))[k] || {}).map((p) => p.nickname), 'ytm:nls_user_comment_profile_v1');
+    await expect.poll(known, { timeout: 30_000 }).toContain('顔ファン0');
+    for (let i = 3; i < 9; i += 1) {
+      irc.say([faceFan(i)]);
+      await page.waitForTimeout(1000);
+    }
+    await expect.poll(known, { timeout: 40_000 }).toEqual(expect.arrayContaining(['顔ファン3', '顔ファン8']));
+
+    const fanId = await sw.evaluate(async (k) => Object.entries((await chrome.storage.local.get(k))[k]).find(([, p]) => p.nickname === '顔ファン0')?.[0], 'ytm:nls_user_comment_profile_v1');
+    expect(fanId).toBeTruthy();
+    const want = anonymousIdenticonDataUrl(fanId, 64);
+    const comeview = await context.newPage();
+    await comeview.goto(`${base}/yt-comeview.html`);
+    const row = comeview.locator('.nl-tl-row', { hasText: 'コメント0です' });
+    await expect(row.locator('.nl-tl-row__avatar')).toHaveAttribute('src', want, { timeout: 30_000 });
+    await row.locator('.nl-tl-row__name').click();
+    await expect(comeview.locator('img.cv-detail-avatar')).toHaveAttribute('src', want);
+    await expect(panel.locator('.nl-story-userlane-cell', { hasText: '顔ファン0' }).locator('img.nl-story-userlane-avatar')).toHaveAttribute('src', want, { timeout: 30_000 });
+    await openInlineVenue(page);
+    await expect(page.locator('.nlsb-seat', { hasText: '顔ファン0' }).locator('img').first()).toHaveAttribute('src', want, { timeout: 30_000 });
   });
 });
