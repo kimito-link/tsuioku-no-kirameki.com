@@ -38,6 +38,7 @@ import { createSharedDiagSaver } from './sharedDiagSaver.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
 import { findPageButton, isOwnExtensionUi } from '../../src/lib/platform/pageControlPick.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
+import { createPageFollowerOwnerGate } from '../../src/lib/platform/pageFollowerOwnerGate.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
@@ -85,6 +86,9 @@ let pageLogin = '';
 let streamKey = '';
 /** @type {null | { count: number, rounded: boolean, source: string, noun?: string, raw?: string }} */
 let lastAbFollow = null;
+// ページ内でチャンネルを移った直後、画面がまだ前のチャンネルの数のあいだは読まない(pageFollowerOwnerGate.js)。
+//   ABEMA のフォロワー数の欄には、どのチャンネルの数かを示す印が無いので、数が前のチャンネルのままかだけで決める
+const followerGate = createPageFollowerOwnerGate();
 let chatId = '';
 let sawPayload = false;
 let denied = false;
@@ -315,7 +319,7 @@ function sendMeta(forceClaim) {
     payload.startedAt = program.startedAtMs;
     payload.startedAtApprox = false;
   }
-  const abFollow = followerSampleFromDom(document, 'abema');
+  const abFollow = followerGate.accept(followerSampleFromDom(document, 'abema'), pageLogin);
   if (abFollow) {
     lastAbFollow = abFollow;
     payload.followerSample = { ...abFollow, at: Date.now() };

@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect } from 'vitest';
-import { readTcPageInfo, tcFractionOf, tcIntOf, parseTcSupporterDoc, tcSupporterUrl, tcUserProfileUrl, supporterCountFromTcProfileHtml, tcMovieCommentUrl, parseTcMovieCommentDoc } from './tcPageInfo.js';
+import { readTcPageInfo, tcFractionOf, tcIntOf, parseTcSupporterDoc, tcSupporterUrl, tcUserProfileUrl, supporterCountFromTcProfileHtml, tcMovieCommentUrl, parseTcMovieCommentDoc, tcFollowerOwnerMarks } from './tcPageInfo.js';
 import { parseTcEvent } from './tcParse.js';
 
 // 2026-11-12 の PC 実測の形(値は差し替え)
@@ -149,5 +149,17 @@ describe('ツイキャスの放送開始からのコメント一覧', () => {
   it('読めない配信・範囲外のページは empty', () => {
     const doc = new DOMParser().parseFromString('<div class="tw-comment-history"><div class="tw-empty-state"><div class="tw-empty-state-title">Comments are not available for this video</div></div></div>', 'text/html');
     expect(parseTcMovieCommentDoc(doc)).toEqual({ rows: [], empty: true });
+  });
+});
+
+describe('tcFollowerOwnerMarks', () => {
+  it('配信者の印とサポーターのリンク先の id を小文字で返し、印が無ければ空', () => {
+    const doc = new DOMParser().parseFromString(
+      '<div id="comment-list-app" data-broadcaster-screen-name="C:Yuucho311"></div><ul class="tw-user-nav-stat"><li><a href="/c%3Ayuucho311/backers/">サポーター<span>1,234</span></a></li><li><a href="/c:yuucho311/followers">フォロワー 9</a></li></ul>',
+      'text/html',
+    );
+    expect(tcFollowerOwnerMarks(doc)).toEqual(['c:yuucho311', 'c:yuucho311']);
+    expect(tcFollowerOwnerMarks(new DOMParser().parseFromString('<ul class="tw-user-nav-stat"><li>サポーター 1,234</li></ul>', 'text/html'))).toEqual([]);
+    expect(tcFollowerOwnerMarks(null)).toEqual([]);
   });
 });
