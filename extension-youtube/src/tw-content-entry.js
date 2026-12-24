@@ -42,7 +42,7 @@ import {
   nextTwVodOffset,
   shouldStopTwVodBackfill,
 } from '../../src/lib/twitch/twGql.js';
-import { fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
+import { chunkTwLogins, fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
 import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
@@ -235,6 +235,11 @@ function saveLateIconsSoon(delayMs = TW_LATE_SAVE_MS) {
 
 /** @param {string[]} logins */
 async function lookupIcons(logins) {
+  await Promise.all(chunkTwLogins(logins).map(askIcons));
+}
+
+/** @param {string[]} logins 100人まで */
+async function askIcons(logins) {
   const q = planTwUsersIconQuery(logins, (l) => iconByLogin.has(l) || iconPending.has(l));
   if (!q.logins.length) return;
   for (const l of q.logins) iconPending.add(l);
