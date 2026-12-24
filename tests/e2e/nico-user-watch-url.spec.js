@@ -7,10 +7,11 @@ const extension = path.resolve('extension');
 const PROGRAMS = { 111: ['lv888888888', 'ENDED'], 222: ['lv777777777', 'ON_AIR'] };
 const pageHtml = ([id, status]) => {
   const data = { program: { nicoliveProgramId: id, status, title: '検証', beginTime: 1700000000, endTime: 1700003600, statistics: { watchCount: 100, commentCount: 2 }, supplier: { name: '配信者', programProviderId: '111' } } };
-  return `<!doctype html><html><head><title>検証</title></head><body><script id="embedded-data" data-props='${JSON.stringify(data)}'></script><h1>検証</h1></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>検証</title></head><body><script id="embedded-data" data-props='${JSON.stringify(data)}'></script><h1>検証</h1><form id="e2e-comment-form" onsubmit="event.preventDefault(); document.title = this.querySelector('textarea').value; this.reset()"><textarea placeholder="コメントを入力" name="comment" rows="2"></textarea><button type="submit">コメント</button></form></body></html>`;
 };
 
-test('配信者ごとの URL: タイムシフトは理由だけ、生放送は送信欄が使える', async () => {
+test('配信者ごとの URL: タイムシフトは理由だけ、生放送は送信した文がページへ渡る', async () => {
+  test.setTimeout(240_000);
   const context = await chromium.launchPersistentContext('', { channel: 'chromium', ...browserWindow(),
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   try {
@@ -51,6 +52,8 @@ test('配信者ごとの URL: タイムシフトは理由だけ、生放送は�
     await panel.locator('#commentInput').fill('こんにちは', { timeout: 45000, force: true });
     await expect(panel.locator('#postCommentBtn')).toBeEnabled({ timeout: 45000 });
     await panel.screenshot({ path: '.artifacts/user-watch-live.png' });
+    await panel.locator('#postCommentBtn').click();
+    await expect(watch).toHaveTitle('こんにちは', { timeout: 30000 });
     await watch.bringToFront();
     await watch.getByRole('button', { name: '会場モード' }).click();
     await expect(watch.locator('.nlsb-compose')).toBeVisible({ timeout: 45000 });
