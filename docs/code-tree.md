@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1823 件
+## ⚠️ 役割コメントが無いソース 22 / 1824 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (149)
+- 📁 **.cross-review/** (151)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -172,6 +172,7 @@
   - `20261224-ad90391d.json`
   - `20261224-aeff15c5.json`
   - `20261224-b1db8a16.json`
+  - `20261224-b28ce31f.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
   - `20261224-ba5d4515.json`
@@ -203,6 +204,7 @@
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
   - `20261225-2029beed.json`
+  - `20261225-57b56e38.json`
   - `20261225-5c1eb8c7.json`
   - `20261225-76623001.json`
   - `20261225-9364ea08.json`
@@ -1510,7 +1512,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3855)
+- 📁 **src/** (3859)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2037,19 +2039,20 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3342)
+  - 📁 **lib/** (3346)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
       - `marketing-twitch-baseline.html`
       - `marketing-youtube-baseline.html`
-    - 📁 **abema/** (7)
+    - 📁 **abema/** (8)
       - `abCommentFallbackId.test.js`
       - `abCommentPanel.js` — ABEMA のコメント本文は、コメント欄が開いているときだけ届く。
       - `abCommentPanel.test.js`
       - `abCommentPanelOwnUi.test.js`
       - `abParse.js` — ABEMA の放送ページが受け取ったコメント JSON を、YouTube 版の記録と同じ形にする(純関数)
       - `abParse.test.js`
+      - `abSpaStaleFollower.test.js`
       - `abStreamSwitchFollowerEnd.test.js`
     - 📁 **chat/** (8)
       - `chatEditableInsertAsync.test.js`
@@ -2155,7 +2158,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (102)
+    - 📁 **platform/** (104)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2212,6 +2215,8 @@
       - `ownCommentEcho.test.js`
       - `pageControlPick.js` — 配信ページの「公式の」入力欄・送信ボタンを探す(追憶が自分でページに置いた部品を除く)。
       - `pageControlPick.test.js`
+      - `pageFollowerOwnerGate.js` — ページの欄から読んだフォロワー数(サポーター数)を、いまの配信者の数として受け取ってよいかを決める小さな門
+      - `pageFollowerOwnerGate.test.js`
       - `panelReplay2265.test.js`
       - `platformMetricChrome.js` — 横の欄の数字を、配信サービスに合わせて出し分ける。
       - `platformMetricChrome.test.js`
@@ -2278,7 +2283,7 @@
       - `ttProto.test.js`
       - `ttVodCommentFeed.js` — 【責務】TikTok の動画(録画)のコメントを、ページと同じ一覧の口(/api/comment/list/)から 20 件ずつ読む。
       - `ttVodCommentFeed.test.js`
-    - 📁 **twitcasting/** (13)
+    - 📁 **twitcasting/** (14)
       - 📁 **__fixtures__/** (3)
         - `anon-comments-5.html`
         - `named-comments-5.html`
@@ -2290,6 +2295,7 @@
       - `tcPageInfo.test.js`
       - `tcParse.js` — ツイキャス(twitcasting.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `tcParse.test.js`
+      - `tcSpaStaleFollower.test.js`
       - `tcStreamSwitchFollowerEnd.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
@@ -5457,7 +5463,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (219)
+- 📁 **tests/** (220)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5471,7 +5477,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (199)
+  - 📁 **e2e/** (200)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5658,6 +5664,7 @@
     - `venue-pop-split.spec.js`
     - `venue-pulse-badge.spec.js`
     - `venue-stat-strip.spec.js`
+    - `venue-video-late-faces.spec.js`
     - `venue-video-top-supporters.spec.js`
     - `venue-voice-person.spec.js`
     - `venue-voice-switch-1281.spec.js`
