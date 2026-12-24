@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (50)
+- 📁 **.cross-review/** (52)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -69,6 +69,7 @@
   - `20261223-1b441989.json`
   - `20261223-1fa58604.json`
   - `20261223-20164b57.json`
+  - `20261223-26b3f0ec.json`
   - `20261223-2f7b60ad.json`
   - `20261223-31c4a3d2.json`
   - `20261223-36c47bc7.json`
@@ -103,6 +104,7 @@
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
@@ -1389,7 +1391,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3746)
+- 📁 **src/** (3747)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1880,7 +1882,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3272)
+  - 📁 **lib/** (3273)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1989,7 +1991,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (98)
+    - 📁 **platform/** (99)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2014,6 +2016,7 @@
       - `followerReadAfterEnd.test.js`
       - `followerSampleStore.js` — ニコ生の配信者プロフィール（すでに取っている nvapi）と、そのフォロワー数の標本を一緒に書く。
       - `followerSeriesContract.test.js`
+      - `giftHistoryLaneUnits.test.js`
       - `historyBackfill.js` — 配信中コメントの過去分さかのぼり(ページ送り・リトライ・上限判定)の共通純粋ロジック
       - `historyBackfill.test.js`
       - `iconLookupQueue.js` — 顔を1人ずつ聞く順番待ち(聞ける回数に限りのあるサービス用)。いま話した人を先に聞き、手元に顔がある人は最後に回す。
