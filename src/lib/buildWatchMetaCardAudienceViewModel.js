@@ -408,10 +408,9 @@ export function buildWatchMetaCardAudienceViewModel(snapshot, opts) {
         resolved.freshnessMs != null
           ? `${Math.round(resolved.freshnessMs / 1000)}秒前から補間`
           : '補間';
-    } else if (base.method === 'combined') {
-      subText = `${base.activeCommenters}人×${base.multiplier} + 滞留${base.retentionPct}%`;
     } else {
-      subText = `5分内 ${base.activeCommenters}人×${base.multiplier}`;
+      // 計算の式は title の詳細に出す
+      subText = '人';
     }
 
     /** @type {number|null} */

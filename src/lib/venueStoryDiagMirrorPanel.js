@@ -51,14 +51,14 @@ export function storyDiagMirrorStatus(snap, liveId, nowMs) {
 function buildVenueStoryDiagMirrorHtml(snap, nowMs) {
   const s = /** @type {import('./storyAvatarDiagLine.js').StoryAvatarDiagSnapshot & { liveId?: string, capturedAt?: number }} */ (snap);
   const compactHtml = buildStoryAvatarDiagHtml(s);
-  if (compactHtml == null) return { html: null, sig: '__hidden__' };
+  if (compactHtml == null || !(finiteNumberOrZero(s?.total) > 0)) return { html: null, sig: '__hidden__' };
   const sampledAt = Number(s?.breakdown?.sampledAt);
   const ageLabel = formatAgeLabel(storyDiagAgeSec(sampledAt > 0 ? sampledAt : s?.capturedAt, nowMs));
   const sig = `${normalizeLiveId(s?.liveId)}|${finiteNumberOrZero(s?.capturedAt)}|${sampledAt}|${compactHtml}`;
   return {
     sig,
     html:
-      `<div class="nlsb-story-diag__head">①の診断 (${ageLabel})</div>` +
+      `<div class="nlsb-story-diag__head">記録の状態 (${ageLabel})</div>` +
       compactHtml
   };
 }
@@ -84,7 +84,7 @@ function buildVenueStoryDiagPanelOnlyHtml(resolved) {
   const sig = `panelOnly|${totalNum}`;
   return {
     sig,
-    html: `<div class="nlsb-story-diag__head">①の診断${ageLabel}</div>` + compactHtml
+    html: `<div class="nlsb-story-diag__head">記録の状態${ageLabel}</div>` + compactHtml
   };
 }
 
@@ -101,7 +101,8 @@ function tryBuildPanelOnlyFallback(opts) {
     fallbackTotal: 0,
     nowMs: finiteNumberOrZero(opts.nowMs)
   });
-  if (resolved.source !== 'panel') return null;
+  // 0件の間は箱を出さない(会場の案内 venueEmptyMessage.js が同じ場所に出る)
+  if (resolved.source !== 'panel' || !(resolved.total > 0)) return null;
   return buildVenueStoryDiagPanelOnlyHtml(resolved);
 }
 

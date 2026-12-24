@@ -22,7 +22,7 @@ describe('venueBusyCalm', () => {
   });
   it('会場がこの CSS を入れ、熱量の書き込みと同じ場所で印を付け外しする(新しいタイマーなし)', () => {
     const src = fs.readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
-    expect(src).toMatch(/VENUE_CSS \+ VENUE_STAT_STRIP_CSS \+ VENUE_MENU_CSS \+ VENUE_BUSY_CALM_CSS/);
+    expect(src).toMatch(/VENUE_CSS \+ PAGE_CONSENT_CSS \+ VENUE_STAT_STRIP_CSS \+ VENUE_MENU_CSS \+ VENUE_BUSY_CALM_CSS/);
     const i = src.indexOf('const applyVenueHeat');
     const body = src.slice(i, src.indexOf('};', i));
     expect(body).toContain('applyVenueBusyCalm(stage, level)');

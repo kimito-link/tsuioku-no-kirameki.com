@@ -9078,7 +9078,7 @@
         text-transform: uppercase;
       }
 
-      html:not(.nl-inline) body h2 {
+      html:not(.nl-inline) body h2:not(.nl-recording-consent h2) {
         display: none;
       }
 
@@ -10333,12 +10333,12 @@
         <ul class="nl-no-watch-hint__links">
           <li>
             <a href="https://live.nicovideo.jp/" target="_blank" rel="noopener noreferrer">
-              🏠 ニコニコ生放送 トップ
+              ニコニコ生放送 トップ
             </a>
           </li>
           <li>
             <a href="https://live.nicovideo.jp/ranking" target="_blank" rel="noopener noreferrer">
-              📊 生放送ランキング
+              生放送ランキング
             </a>
           </li>
           <!--
@@ -10348,12 +10348,12 @@
           -->
           <li>
             <a href="https://www.chikuwachan.com/live/NCU/" target="_blank" rel="noopener noreferrer">
-              🎯 ちくらん（コミュニティ生放送ランキング）
+              ちくらん（コミュニティ生放送ランキング）
             </a>
           </li>
           <li>
             <a href="https://live.nicovideo.jp/recent" target="_blank" rel="noopener noreferrer">
-              🆕 開始したばかりの放送（recent）
+              開始したばかりの放送
             </a>
           </li>
         </ul>
@@ -10889,7 +10889,7 @@
                   title="ニコ生プレイヤー表示の番組ギフト累計pt。下の一覧合計（履歴API）とは別指標です"
                 ><span class="nl-north-star-lane__program-pt-label">公式累計</span> <b class="nl-north-star-lane__program-pt-num">—</b><small class="nl-north-star-lane__program-pt-unit">pt</small></span></p>
               <p class="nl-north-star-lane__sublabel">
-                ユーザー別（多い順・最大10）。履歴が無いときはコメント観測の「投げ回数」で代替。
+                ユーザー別（多い順・最大10）
               </p>
             </div>
             <div class="nl-north-star-lane__shell">
@@ -11123,7 +11123,7 @@
           aria-hidden="true"
         >
           <p class="nl-gift-ranking-prompt__text">
-            ギフトランキング・累計・履歴は、配信者によっては取得に失敗してサイドバーが一瞬開く副作用が出るため、初期状態では取得しません。
+            公式のギフトの順位と履歴は、ボタンを押すと取りに行きます。配信ページのギフト欄が一瞬開くことがあります。
           </p>
           <button
             type="button"
@@ -11138,7 +11138,7 @@
       </div>
 
       <p class="nl-record-nav-hint">
-        <strong>応援コメントの記録</strong>の ON/OFF は、下の「<strong>詳細設定</strong>」を開くと<strong>先頭</strong>にあります（ファーストビューを広く保つための配置です）。
+        <strong>応援コメントの記録</strong>の ON/OFF は、下の「<strong>詳細設定</strong>」を開くと<strong>先頭</strong>にあります。
       </p>
 
       <details id="nlPopupSettings" class="nl-popup-settings">
@@ -11584,8 +11584,8 @@
                 type="button"
                 id="reloadWatchTabBtn"
                 disabled
-                title="対象の watch タブを再読み込みします（F5 と同じ）"
-                aria-label="対象の watch タブを再読み込みします（F5 と同じ）"
+                title="配信ページを再読み込みします（F5 と同じ）"
+                aria-label="配信ページを再読み込みします（F5 と同じ）"
               >
                 <span class="nl-compose-qbtn__row">
                   <span class="nl-compose-qbtn__emoji" aria-hidden="true">↻</span>
@@ -11595,11 +11595,11 @@
               <button
                 type="button"
                 id="openComeviewBtn"
-                title="コメビュを別ウィンドウで開く（コピー・ピン留め・非表示・名前付けはこちら）"
-                aria-label="コメビュを別ウィンドウで開く。コメントのコピー・ピン留め・非表示・匿名さんへの名前付けができる専用ウィンドウです。"
+                title="コメント一覧を別ウィンドウで開く（コピー・ピン留め・非表示・名前付けはこちら）"
+                aria-label="コメント一覧を別ウィンドウで開く。コメントのコピー・ピン留め・非表示・匿名さんへの名前付けができる専用ウィンドウです。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__word">コメビュ</span>
+                  <span class="nl-compose-qbtn__word">コメント一覧</span>
                 </span>
               </button>
               <button
@@ -11846,7 +11846,7 @@
                           class="nl-story-userlane-tier-hint"
                           hidden
                         >
-                          この段は「表示名と個人サムネがそろった人」だけ。いまの記録では該当者がいないので、下の段に並んでいます。
+                          この段は「名前と自分のアイコンがある人」だけ。いまの記録では該当者がいないので、下の段に並んでいます。
                         </p>
                       </div>
                       <div

@@ -2278,7 +2278,9 @@ function influenceForTimelineItem(item) {
 }
 
 function rememberTimelineElement(element, item, animate) {
-  if (!(element instanceof HTMLElement) || !item?.key) return;
+  if (!(element instanceof HTMLElement)) return;
+  for (const img of element.querySelectorAll('img.nl-tl-row__avatar, img.nl-tl-gift__avatar')) showFaceOnError(/** @type {HTMLImageElement} */ (img));
+  if (!item?.key) return;
   element.dataset.cvKey = item.key;
   if (animate) element.classList.add('cv-row-in');
   _renderedKeys.add(item.key);
