@@ -1,0 +1,24 @@
+{
+  "reviewedSha": "9517e4861c1d8f3ab697d61e4d476d04fe7ca067",
+  "base": "500712d48956704c288d2a307f2dcd0677ce842a",
+  "at": "2026-12-24T01:30:57+00:00",
+  "fixedBy": "claude",
+  "what": "紹介ページの、アプリの説明の書き直し",
+  "why": "アプリの中で会場を開けるようになった",
+  "focus": "書いてあることが app の実際の動きと合っているか、HTML の崩れ、画像の大きさと代わりの文",
+  "files": [
+    "tsuioku-no-kirameki/images/lp/phone/phone-venue.webp",
+    "tsuioku-no-kirameki/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-4.7-build",
+      "status": "ran",
+      "seconds": 588,
+      "log": "out.ndjson",
+      "method": "cross_review.py ではなく grok を直接起動。origin とつながらない git archive の写しと差分全文を渡し、使える道具は読む・探すだけ。シェル・編集・Web・MCP は不許可。写しの全ファイル(6,034個)のハッシュは前後で同じ",
+      "findings": []
+    }
+  ]
+}
