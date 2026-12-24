@@ -25,12 +25,27 @@ bootstrap();
 function bootstrap() {
   const token = new URLSearchParams(location.search).get('v') || '';
   if (!token) {
-    showError('URL に閲覧トークン(?v=...)がありません。PC の拡張から「スマホへ送信」してください。');
+    showNoToken();
     return;
   }
   wireLiveViewLink(token);
   refresh(token);
   startPolling(token);
+}
+
+/** リンクの後ろが欠けたまま開いた人に、ここで何ができるかと次の行き先を出す。 */
+function showNoToken() {
+  showError('ここは、パソコンの拡張から「スマホへ送信」したリンクで開く画面です。拡張で出たリンクを、もう一度そのまま開いてください。');
+  for (const id of ['livesLane', 'statusNote', 'metaLastUpdate']) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  }
+  const link = document.getElementById('liveViewLink');
+  if (!link) return;
+  link.href = '/phone';
+  link.textContent = '配信の URL を貼って応援を見る →';
+  link.hidden = false;
+  document.getElementById('overviewBody')?.closest('section')?.after(link);
 }
 
 /** 共有診断から応援ライブビュー(ちくらん)へ飛ぶリンクを、同じ閲覧トークンで張る。 */

@@ -367,3 +367,10 @@ describe('ギフト等の行は話題にしない(2026-12-05 TikTok 実ページ
     expect(words.some((w) => w.includes('ハンマー') || w.includes('誓い'))).toBe(false);
   });
 });
+
+describe('英語の機能語', () => {
+  it('the・this・video は話題にせず、中身のある語は残す', () => {
+    for (const w of ['the', 'This', 'video', 'you']) expect(isBlockedTopicWord(w)).toBe(true);
+    for (const w of ['elephant', 'google', 'listening']) expect(isBlockedTopicWord(w)).toBe(false);
+  });
+});

@@ -123,8 +123,8 @@ function tileHtml(t, cls, hoverAttr) {
 }
 
 const LANE_HEAD = {
-  link: { face: FACE.linkSmile, label: 'サムネ付きで応援した人', hint: '数値ID＋個人サムネが揃った人' },
-  konta: { face: FACE.kontaSmile, label: '名前で応援した人', hint: 'サムネ未確定・名前は分かる人' },
+  link: { face: FACE.linkSmile, label: 'サムネ付きで応援した人', hint: 'ログインしていて、アイコンがある人' },
+  konta: { face: FACE.kontaSmile, label: '名前で応援した人', hint: '名前は分かるが、アイコンが届いていない人' },
   gift: { face: FACE.kontaHalf, label: 'ギフトを投げた人', hint: 'ニコ生公開の上位10人' },
   tanu: { face: FACE.tanuNormal, label: '匿名で応援した人', hint: '匿名（184）のコメント。番組内だけの番号と似顔絵' }
 };

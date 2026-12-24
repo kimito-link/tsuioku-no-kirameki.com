@@ -3,7 +3,7 @@
  * Redis が空、または鍵が無いときは、リポジトリの初期スナップショットを返す。
  */
 
-import { getEvent } from '../lib/eventRanking/registry.js';
+import { getEvent, isEventEnded } from '../lib/eventRanking/registry.js';
 import seedJson from './kouhakuSeed.js';
 import { confirmedAt, presentBoard, presentProfile } from '../lib/kouhaku/board.js';
 import { sanitizeSnapshot, sanitizeState } from '../lib/kouhaku/model.js';
@@ -135,7 +135,7 @@ export function createRedisStore(upstash, event) {
  * @param {import('../lib/kouhaku/model.js').SnapshotStore|null} store
  * @param {import('../lib/eventRanking/registry.js').RankingEvent|null} [event]
  */
-export async function readBoard(store, event) {
+async function loadBoard(store, event) {
   const known = event || getEvent('kouhaku-2026');
   const seed = seedFor(known);
   if (!known) return { ok: false, found: false };
@@ -163,7 +163,7 @@ export async function readBoard(store, event) {
  * @param {string} userId
  * @param {import('../lib/eventRanking/registry.js').RankingEvent|null} [event]
  */
-export async function readProfile(store, userId, event) {
+async function loadProfile(store, userId, event) {
   const known = event || getEvent('kouhaku-2026');
   const seed = seedFor(known);
   if (!/^\d{1,16}$/.test(userId) || !known) return { ok: true, found: false };
@@ -201,4 +201,23 @@ export async function readProfile(store, userId, event) {
     const profile = presentProfile(seed, null, userId, null, true, known);
     return profile ? { ok: true, ...profile } : { ok: true, found: false };
   }
+}
+
+/**
+ * @param {import('../lib/kouhaku/model.js').SnapshotStore|null} store
+ * @param {import('../lib/eventRanking/registry.js').RankingEvent|null} [event]
+ * @param {Date} [now]
+ */
+export async function readBoard(store, event, now = new Date()) {
+  return { ...(await loadBoard(store, event)), ended: isEventEnded(event || getEvent('kouhaku-2026'), now) };
+}
+
+/**
+ * @param {import('../lib/kouhaku/model.js').SnapshotStore|null} store
+ * @param {string} userId
+ * @param {import('../lib/eventRanking/registry.js').RankingEvent|null} [event]
+ * @param {Date} [now]
+ */
+export async function readProfile(store, userId, event, now = new Date()) {
+  return { ...(await loadProfile(store, userId, event)), ended: isEventEnded(event || getEvent('kouhaku-2026'), now) };
 }

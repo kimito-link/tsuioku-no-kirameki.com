@@ -581,6 +581,8 @@ function paintCvLiveMeta() {
   if (!meta) return;
   const lv = _liveId;
   meta.textContent = lv ? lv : '配信を探しています…';
+  const waiting = document.getElementById('cvEmpty');
+  if (waiting) waiting.textContent = lv ? 'コメントを待っています…' : '配信のページを開くと、ここにコメントが流れます。';
   const titleOf = /** @type {any} */ (globalThis).__nlLiveTitleOf;
   if (!lv || typeof titleOf !== 'function') return;
   Promise.resolve()
