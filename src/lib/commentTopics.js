@@ -12,6 +12,7 @@ import { REACTION_TOKENS, STOPWORDS, tokenizeComment } from './broadcastNarrativ
 import { STOP_WORDS, tokenizeSimple } from './commenterCulturalAnalytics.js';
 import { detectCommentKindnessNudge } from './commentKindnessNudge.js';
 import { isHarshTopicToken, KEYWORD_BAR_KINDS, cueKindsInText } from './commentEmotionHeatmap.js';
+import { isForeignFunctionWord, withoutCutWords } from './foreignFunctionWords.js';
 import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { safeSlice } from './htmlText.js';
 import { isNegativeHidden } from './negativeVisibility.js';
@@ -67,12 +68,8 @@ const WEAK_WORDS = new Set([
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
   // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
   'スタンプ',
-  // 英語の機能語と、動画の感想ならどこでも出る言葉(2026-12-24 YouTube の動画で this / the / video が並んだ)
-  'the', 'this', 'that', 'these', 'those', 'there', 'here', 'and', 'but', 'for', 'with', 'from', 'about', 'into', 'than', 'then',
-  'you', 'your', 'he', 'she', 'his', 'her', 'him', 'it', 'its', 'we', 'our', 'us', 'they', 'them', 'their', 'me', 'my', 'who', 'what',
-  'when', 'where', 'why', 'how', 'which', 'is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did', 'has', 'have', 'had',
-  'can', 'could', 'will', 'would', 'should', 'not', 'no', 'yes', 'so', 'if', 'or', 'as', 'at', 'by', 'in', 'of', 'on', 'to', 'up', 'an',
-  'all', 'just', 'like', 'very', 'more', 'still', 'one', 'some', 'any', 'im', 'dont', 'video', 'videos',
+  // 動画の感想ならどこでも出る言葉(外国語の機能語は foreignFunctionWords.js)
+  'video', 'videos',
   // Instagram の GIF だけのコメントは「[GIF]」と書く(igParse.js)
   'gif',
 ]);
@@ -131,6 +128,7 @@ function isBlockedTopicWordUncached(w) {
   if (!f) return true;
   if (f.length < 2 || f.length > COMMENT_TOPICS_MAX_WORD_LEN) return true;
   if (STOP.has(f) || STOP.has(w) || WEAK_WORDS.has(f) || WEAK_WORDS.has(w)) return true;
+  if (isForeignFunctionWord(f)) return true;
   if (/^https?:/i.test(f) || /www\./i.test(f) || /\.(com|net|jp|tv|be)\b/i.test(f)) return true;
   if (isUrlOrVideoIdToken(f)) return true;
   if (/^\d+$/.test(f)) return true;
@@ -216,8 +214,9 @@ export function tokensForTopic(text) {
   if (!src.trim()) return [];
   /** @type {Set<string>} */
   const set = new Set();
-  for (const t of tokenizeComment(src)) set.add(fold(t) || t);
-  for (const t of tokenizeSimple(src)) set.add(fold(t) || t);
+  const uncut = withoutCutWords(src);
+  for (const t of tokenizeComment(uncut)) set.add(fold(t) || t);
+  for (const t of tokenizeSimple(uncut)) set.add(fold(t) || t);
   try {
     for (const t of segmentJapaneseWords(src)) set.add(fold(t) || t);
   } catch {

@@ -78,7 +78,7 @@ function otherFixture(kind, platform) {
     id: `o${i}`,
     liveId: 'lv900000000001',
     commentNo: String(i + 1),
-    text: i === 5 ? (kind === 'superchat' ? 'スーパーチャット' : 'レイドで来ました') : `hello ${i}`,
+    text: i === 5 ? (kind === 'superchat' ? 'スーパーチャット' : 'レイドで来ました') : `ramen ${i}`,
     userId: String(8000000000 + (i % 3)),
     nickname: `viewer-${i % 3}`,
     avatarUrl: '',

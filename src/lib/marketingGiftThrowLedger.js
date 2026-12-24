@@ -470,7 +470,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
       if (skipNdgrLedger) continue;
       const r = /** @type {Record<string, unknown>} */ (raw || {});
       const userId = String(r.userId || '').trim();
-      const senderLabel = String(r.nickname || r.senderName || userId || '').trim();
+      const senderLabel = String(r.nickname || r.senderName || userId || '').trim() || '名無し'; // 匿名は名前も番号も無いまま届く
       const itemName = String(r.itemName || r.giftName || '').trim();
       const points = positivePoints(r.point ?? r.points);
       const capturedAt = Number(r.capturedAt);
@@ -482,7 +482,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
               second: '2-digit'
             })
           : '—';
-      if (!senderLabel || (!points && !opts.keepNoAmount)) continue;
+      if (!points && !opts.keepNoAmount) continue;
       const row = {
         timeLabel,
         sortKey: Number.isFinite(capturedAt) && capturedAt > 0 ? capturedAt : 0,

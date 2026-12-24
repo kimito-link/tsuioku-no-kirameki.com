@@ -1,0 +1,161 @@
+{
+  "reviewedSha": "d7f44e625c152ab6737a1c8757e710448ff7717f",
+  "base": "38c38988ab06dfef3f7f6beb3bfd7420de611ddb",
+  "at": "2026-12-24T21:36:26+00:00",
+  "fixedBy": "claude",
+  "what": "終わった YouTube 配信の抜け埋めが 400 で全部失敗する不具合の直し(最初の続き→返事の「全部」)、ジュエルのギフトの読み足しと二重の見分け、いまの話題とレポートから外国語の機能語を外す、レポートの匿名ギフトと会員割合の直し",
+  "why": "終わった配信4本とも、視聴ページから取った「全部」の続きが HTTP 400 で断られ、開く前のコメントが1件も足されなかった。スペイン語のライブで、いまの話題に el / que が出た",
+  "focus": "抜け埋めが途中で止まる・終わらない・二重に足す条件。ギフトの時刻の求め方と、同じ1個の見分けの取りこぼし。機能語の一覧が意味のある語(ゲーム名・人名・日本語)まで外していないか。対象は差分の29ファイル全部(試験と見本の HTML も含む)",
+  "files": [
+    ".pending-changelog/report-anonymous-gift.md",
+    ".pending-changelog/topic-foreign-words.md",
+    ".pending-changelog/yt-replay-fill.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/broadcastNarrativeBuilder.js",
+    "src/lib/commentTopics.js",
+    "src/lib/commenterCulturalAnalytics.js",
+    "src/lib/commenterFollowAnalytics.js",
+    "src/lib/commenterFollowAnalytics.test.js",
+    "src/lib/foreignFunctionWords.js",
+    "src/lib/foreignFunctionWords.test.js",
+    "src/lib/giftAnonymousInReport.test.js",
+    "src/lib/giftMomentAnalytics.js",
+    "src/lib/giftMomentumAnalytics.js",
+    "src/lib/marketingChartsHtml.snapshot.test.js",
+    "src/lib/marketingGiftThrowLedger.js",
+    "src/lib/youtube/ytChatParse.js",
+    "src/lib/youtube/ytChatParse.test.js",
+    "src/lib/youtube/ytJewelGift.js",
+    "src/lib/youtube/ytJewelGift.test.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.test.js",
+    "src/lib/youtube/ytReplayChatJson.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ(12/29 18:30 JST ごろまで)のため走らせていない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "枠切れ(12/27 10:09 JST まで)のため走らせていない"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 3383,
+      "log": "20261225-053948-review-grok.log",
+      "status": "unavailable",
+      "reason": "時間切れ (2400秒)",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/youtube/ytJewelGift.js",
+          "line": 28,
+          "reason": "配信中の行は受信時刻しか持たず、チャット欄を開いたときに見えていたギフトは書かれた時刻と60秒を超えてずれるので、一致せず二重に残る。",
+          "handled": "直した: 記録が遅れてよい幅を10分にし、記録より前に贈られた一番近い1個と組にする。開いたときに残っていた行の試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/youtube/ytJewelGift.js",
+          "line": 44,
+          "reason": "塊ごとに記録済みの行を読み直すので、記録1件が別の塊のギフトまで落とす。",
+          "handled": "直した: ギフトは最後まで読んでから1回で渡し、全部で組を決める"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/youtube/ytJewelGift.js",
+          "line": 42,
+          "reason": "60秒以内の最初の行を外すので、同じ人が同じギフトを続けると、時刻の近い方ではなく先の行が落ちる。",
+          "handled": "直した: 時刻の近い1個と組にする。30秒差の2個で、近い方だけが外れる試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytReplayChatJson.js",
+          "line": 177,
+          "reason": "再生位置0の時刻が分かる前の返事にあるギフトは落ちたまま done になる。",
+          "handled": "直した: ギフトは再生位置と一緒に持ち、最後に時刻を付ける。始まりの時刻が後の返事で分かる試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytReplayAllChatContinuation.js",
+          "line": 91,
+          "reason": "「全部」の失敗を何でも握りつぶし、上位だけで done にする。",
+          "handled": "直した: 上位で読むのは 400 で断られたときだけにし、ほかは失敗として返して試し直す。503 の試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 1217,
+          "reason": "400 の理由が別の理由に替わると、48回を超えた配信は選ばれない。",
+          "handled": "直した: 回数の上乗せをやめ、読み方の版(BACKFILL_READER)が古い記録は最初から読み直す"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/giftMomentumAnalytics.js",
+          "line": 382,
+          "reason": "公式履歴の「名無し」と記録の匿名ギフトが同じ鍵になり、合計は出典ごとの最大値だけが残る。",
+          "handled": "見送り: 同じギフトが両方の出典に載るので、足すと二重になる。名前のある人も同じ決まり(出典ごとの合計の大きい方)で、匿名だけを変えない"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 38,
+          "reason": "中国語の「所以」「一個」が日本語でも外れる。",
+          "handled": "見送り: 「一個」は日本語でも話題にならない語、「所以」は配信のコメントではほぼ中国語。中国語の配信で必ず上に来る語なので残す"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 33,
+          "reason": "トルコ語の ben が人名の Ben も外す。",
+          "handled": "直した: 一覧から外し、Ben が残る試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 32,
+          "reason": "タガログ語の ko がゲームの KO も外す。",
+          "handled": "直した: 一覧から外し、KO が残る試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 24,
+          "reason": "ドイツ語の die が英語の die も外す。",
+          "handled": "見送り: ドイツ語の配信では冠詞の die が必ず一番上に来る。英語の die だけが話題になる場面より害が大きい"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/broadcastNarrativeBuilder.js",
+          "line": 181,
+          "reason": "英字だけを拾うので compañero が compa と ero に分かれる。",
+          "handled": "直した: アクセント記号の入った字と縮約の ' も1語として拾う。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/commenterCulturalAnalytics.js",
+          "line": 257,
+          "reason": "同じく、アクセントのある語は切れた断片の件数になる。",
+          "handled": "直した: 上と同じ拾い方にした。試験を足した"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 47,
+          "reason": "笑い声の式が ji だけの語も外す。",
+          "handled": "見送り: 2文字の ji・ha・hi・he は話題として意味を持たない。1文字違いの hija は残ることを試験で確かめている"
+        }
+      ]
+    }
+  ],
+  "note": "Grok は時間切れだが、ログに14件の指摘が残っていたので、全部をコードで確かめて対応を書いた(reason は要約)。最後まで見終えたかは分からない"
+}

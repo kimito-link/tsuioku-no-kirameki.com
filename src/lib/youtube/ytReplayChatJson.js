@@ -6,6 +6,7 @@
 import { parsePurchaseAmount } from './ytChatParse.js';
 import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
+import { parseYtJewelGiftText } from './ytJewelGift.js';
 
 /** @param {any} t */
 function plainText(t) {
@@ -112,10 +113,43 @@ export function ytReplayItemToRecord(item) {
   return null;
 }
 
+/** @param {any} image 絵の一覧の最後(いちばん大きい絵) */
+const lastSourceUrl = (image) => lastThumbUrl({ thumbnails: image?.sources });
+
+/**
+ * ジュエルのギフト。チャンネルの番号と書かれた時刻は入っていない(2026-12-25 会社PC・6TrC8f5NSSU の31件)。
+ * 時刻は再生位置から出す(ytReplayAllChatContinuation.js)。
+ * @param {any} g giftMessageViewModel
+ */
+function jewelGiftToRecord(g) {
+  const id = String(g?.id || '').trim();
+  const name = String(g?.authorName?.content || '').trim();
+  const text = String(g?.text?.content || '').trim();
+  if (!id || !name) return null;
+  const { giftName, giftCount } = parseYtJewelGiftText(text);
+  return {
+    id,
+    channelId: '',
+    name,
+    iconUrl: lastSourceUrl(g.authorAvatar?.avatarViewModel?.image),
+    text,
+    kind: 'yt_gift',
+    amount: 0,
+    currency: '',
+    badges: /** @type {string[]} */ ([]),
+    ts: '',
+    backfill: true,
+    giftName,
+    giftImageUrl: lastSourceUrl(g.giftImage),
+    ...(giftCount > 0 ? { giftCount } : {}),
+  };
+}
+
 /**
  * get_live_chat_replay の返事から、記録の形の配列と次の続き番号を取り出す。
+ * ジュエルのギフトは時刻が入っていないので、再生位置と一緒に gifts で返す。startMs は再生位置 0 の時刻(分からなければ 0)。
  * @param {any} json
- * @returns {{ items: any[], next: string, lastOffsetMs: number }}
+ * @returns {{ items: any[], gifts: Array<{ offsetMs: number, record: any }>, next: string, lastOffsetMs: number, startMs: number }}
  */
 export function ytReplayResponseToRecords(json) {
   const cont = json?.continuationContents?.liveChatContinuation || {};
@@ -123,14 +157,25 @@ export function ytReplayResponseToRecords(json) {
   /** @type {any[]} */
   const items = [];
   let lastOffsetMs = 0;
+  let startMs = 0;
+  /** @type {Array<{ offsetMs: number, record: any }>} */
+  const gifts = [];
   for (const a of actions) {
     const rep = a?.replayChatItemAction;
     if (!rep) continue;
     const off = Number(rep.videoOffsetTimeMsec || 0);
     if (Number.isFinite(off) && off > lastOffsetMs) lastOffsetMs = off;
     for (const inner of Array.isArray(rep.actions) ? rep.actions : []) {
-      const rec = ytReplayItemToRecord(inner?.addChatItemAction?.item);
-      if (rec) items.push(rec);
+      const item = inner?.addChatItemAction?.item;
+      if (item?.giftMessageViewModel) {
+        const record = jewelGiftToRecord(item.giftMessageViewModel);
+        if (record) gifts.push({ offsetMs: off, record });
+        continue;
+      }
+      const rec = ytReplayItemToRecord(item);
+      if (!rec) continue;
+      items.push(rec);
+      if (!startMs && off > 0 && rec.postedAtMs > 0) startMs = rec.postedAtMs - off;
     }
   }
   let next = '';
@@ -142,5 +187,5 @@ export function ytReplayResponseToRecords(json) {
       break;
     }
   }
-  return { items, next, lastOffsetMs };
+  return { items, gifts, next, lastOffsetMs, startMs };
 }
