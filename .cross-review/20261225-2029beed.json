@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "2029beed8cca371e25f83d5ad08df54018d43065",
+  "base": "640f3a38f725aa5cbdba4c7a8783e0f04256533b",
+  "at": "2026-12-24T16:39:25+00:00",
+  "fixedBy": "claude",
+  "what": "狭い窓の PICK UP の大きさのボタンを、指で触る画面では下の段に出したままにし、その試験を足した",
+  "why": "触る画面ではボタンが隠れて押せなかったため",
+  "focus": "hover:none と hover:hover の分け方で、どちらでもボタンが使えるか",
+  "files": [
+    ".cross-review/20261225-9364ea08.json",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 402,
+      "log": "20261225-013236-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
