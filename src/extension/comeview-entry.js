@@ -203,6 +203,8 @@ import {
   voicePriorityForImportance,
   applyVoicePersonModeImportance
 } from '../lib/voiceBusyPriority.js';
+import { mountMuteButton } from './muteButton.js';
+import { setSoundMuted, watchSoundHush } from './soundHush.js';
 import { diffComeviewTimeline } from '../lib/comeviewTimelineDiff.js';
 import {
   shouldRenderLoading,
@@ -666,11 +668,16 @@ function isObsMode() {
   }
 }
 
+/** @type {ReturnType<typeof mountMuteButton> | null} */
+let _cvMute = null;
+let _voiceHushed = false;
+
 function updateVoiceToggle() {
   const button = document.getElementById('cvBtnVoice');
   if (!button) return;
   button.disabled = false;
   button.setAttribute('aria-busy', _voiceToggleBusy ? 'true' : 'false');
+  _cvMute?.setReading(_voiceReadingWanted);
   button.classList.toggle('is-on', _voiceReadingWanted);
   button.setAttribute('aria-pressed', String(_voiceReadingWanted));
   button.textContent = _voiceReadingWanted ? '🔊 読み上げ: ON' : '🔈 読み上げ: OFF';
@@ -1564,6 +1571,10 @@ function enqueueLiveVoiceItems(items) {
 
 function enqueueVoiceTimelineItems(items) {
   if (!_voiceReadingEnabled || isObsMode() || !Array.isArray(items)) return;
+  if (_voiceHushed) {
+    items.forEach(notifyVoiceItemDropped);
+    return;
+  }
   let droppedCount = 0;
   for (const item of items) {
     if (!item || (item.kind !== 'comment' && item.kind !== 'gift')) continue;
@@ -3073,8 +3084,14 @@ function wireButtons() {
         disableVoiceReading();
         setVoiceStatus('');
       } else {
+        setSoundMuted(false);
         void enableVoiceReading();
       }
+    });
+    _cvMute = mountMuteButton(btnVoice);
+    watchSoundHush(({ quiet }) => {
+      if (quiet && !_voiceHushed) stopVoicePlayback();
+      _voiceHushed = quiet;
     });
   }
   // v0.1.699: 名前読みトグル(既定OFF・読み上げON時のみ表示)。

@@ -38,7 +38,7 @@ export const NOT_PERSON_FACE_IMG_CLASSES = Object.freeze([
   // 配信者の顔(人数はカードの文字で出す)
   'nl-caster-banner__icon', 'nl-top-support-rank__caster-thumb', 'nl-reputation__avatar', 'mkt-bcaster__avatar',
   // キャラ・飾り・ギフトや動画の絵
-  'nl-story-userlane-guide__face', 'nl-story-growth-icon', 'nl-live-stat-icon', 'nl-evb__guide-face', 'nl-evb__brand-mark', 'nl-event-self__rinku',
+  'nl-story-userlane-guide__face', 'nl-story-growth-icon', 'nl-live-stat-icon', 'nl-evb__guide-face', 'nl-evb__brand-mark', 'nl-event-self__rinku', 'nl-mic-face',
   'nl-manga-face', 'nl-yukkuri-face', 'nlcl-chara__img', 'nls-inline-loading__char', 'nlsb-charframe-tile', 'nlsb-resident-img', 'nlsb-stat__face',
   'nlsb-gift-proj-img', 'nlsb-speech-gifts__img', 'nl-celebration-drop', 'nl-gift-bahamut__img', 'nlsb-related__thumb', 'yt-venue-video-fallback__thumb', 'thumbnail',
   'nl-gift-ledger-thumb', 'nl-gift-ledger-row__thumb', 'mkt-gift-thumb', 'mkt-gift-ledger-item__thumb', 'mkt-gift-ledger-row__thumb', 'mkt-cf-thumb', 'mkt-spd-thumb',

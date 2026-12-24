@@ -478,11 +478,8 @@ import {
 } from '../lib/inlineHostBesideSizing.js';
 import { findBelowWideRowInsertAfterElement } from '../lib/inlineBelowWideRowInsert.js';
 import {
-  applyRecognitionResult,
-  isVoiceCommentSupported,
-  VOICE_COMMENT_MAX_CHARS
+  isVoiceCommentSupported
 } from '../lib/voiceComment.js';
-import { audioConstraintsForDevice } from '../lib/voiceInputDevices.js';
 import { pollUntil } from '../lib/pollUntil.js';
 import {
   isInlinePanelHostReadyForFocus,
@@ -941,228 +938,6 @@ let thumbIntervalMs = 0;
 /** @type {ReturnType<typeof setInterval>|null} */
 let thumbTimerId = null;
 
-/** ポップアップから scripting / メッセージで操作（watch ページ上で Speech API を実行） */
-/** @type {InstanceType<NonNullable<typeof window.webkitSpeechRecognition>> | null} */
-let nlsVoiceRec = null;
-let nlsVoiceSessionBase = '';
-let nlsVoiceSessionFinals = '';
-let nlsVoiceLastDisplay = '';
-/** ユーザーが「音声入力」ONのまま続行したいとき true（Chrome は文ごとに onend が出る） */
-let nlsVoiceUserWantsListen = false;
-
-/** @type {number|null} */
-let nlsVoiceMeterRaf = null;
-/** @type {MediaStream|null} */
-let nlsVoiceMeterStream = null;
-/** @type {AudioContext|null} */
-let nlsVoiceMeterCtx = null;
-let nlsVoiceMeterSmoothed = 0;
-let nlsVoiceMeterLastSent = 0;
-
-function nlsVoiceNotifyPopup(/** @type {Record<string, unknown>} */ payload) {
-  if (!hasExtensionContext()) return;
-  chrome.runtime
-    .sendMessage({ type: 'NLS_VOICE_TO_POPUP', ...payload })
-    .catch(() => {});
-}
-
-function nlsVoiceStopMeter() {
-  if (nlsVoiceMeterRaf != null) {
-    cancelAnimationFrame(nlsVoiceMeterRaf);
-    nlsVoiceMeterRaf = null;
-  }
-  if (nlsVoiceMeterStream) {
-    nlsVoiceMeterStream.getTracks().forEach((t) => t.stop());
-    nlsVoiceMeterStream = null;
-  }
-  if (nlsVoiceMeterCtx) {
-    nlsVoiceMeterCtx.close().catch(() => {});
-    nlsVoiceMeterCtx = null;
-  }
-  nlsVoiceMeterSmoothed = 0;
-  nlsVoiceNotifyPopup({ level: 0 });
-}
-
-/**
- * 音声入力中のみマイクレベルをポップアップへ送る（SpeechRecognition とは別ストリーム）
- * @param {string} deviceId
- */
-async function nlsVoiceStartMeter(deviceId) {
-  nlsVoiceStopMeter();
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia(
-      audioConstraintsForDevice(deviceId)
-    );
-  } catch {
-    return;
-  }
-  nlsVoiceMeterStream = stream;
-  const AC =
-    window.AudioContext ||
-    /** @type {typeof window & { webkitAudioContext?: typeof AudioContext }} */ (
-      window
-    ).webkitAudioContext;
-  if (typeof AC !== 'function') {
-    nlsVoiceStopMeter();
-    return;
-  }
-  let ctx;
-  try {
-    ctx = new AC();
-  } catch {
-    nlsVoiceStopMeter();
-    return;
-  }
-  nlsVoiceMeterCtx = ctx;
-  const src = ctx.createMediaStreamSource(stream);
-  const analyser = ctx.createAnalyser();
-  analyser.fftSize = 1024;
-  analyser.smoothingTimeConstant = 0.55;
-  src.connect(analyser);
-  const timeBuf = new Uint8Array(analyser.fftSize);
-  nlsVoiceMeterLastSent = 0;
-
-  const tick = () => {
-    if (!nlsVoiceMeterStream) return;
-    nlsVoiceMeterRaf = requestAnimationFrame(tick);
-    analyser.getByteTimeDomainData(timeBuf);
-    let sum = 0;
-    for (let i = 0; i < timeBuf.length; i++) {
-      const v = (timeBuf[i] - 128) / 128;
-      sum += v * v;
-    }
-    const rms = Math.sqrt(sum / timeBuf.length);
-    const instant = Math.min(1, rms * 4.2);
-    nlsVoiceMeterSmoothed = nlsVoiceMeterSmoothed * 0.72 + instant * 0.28;
-    const now = Date.now();
-    if (now - nlsVoiceMeterLastSent >= 48) {
-      nlsVoiceMeterLastSent = now;
-      nlsVoiceNotifyPopup({ level: nlsVoiceMeterSmoothed });
-    }
-  };
-  nlsVoiceMeterRaf = requestAnimationFrame(tick);
-}
-
-function nlsVoiceForceStop() {
-  nlsVoiceUserWantsListen = false;
-  nlsVoiceStopMeter();
-  const r = nlsVoiceRec;
-  nlsVoiceRec = null;
-  if (!r) return;
-  try {
-    r.stop();
-  } catch {
-    //
-  }
-}
-
-/**
- * @param {string} sessionBase
- * @param {string} deviceId 空なら既定マイク
- * @returns {Promise<{ ok: boolean, listening?: boolean, error?: string }>}
- */
-async function nlsVoiceToggleOnPage(sessionBase, deviceId) {
-  if (!isNicoLiveWatchUrl(window.location.href)) {
-    return { ok: false, error: 'watchページ以外では音声入力できません。' };
-  }
-  if (nlsVoiceRec) {
-    nlsVoiceForceStop();
-    return { ok: true, listening: false };
-  }
-  if (!isVoiceCommentSupported()) {
-    return { ok: false, error: 'このブラウザでは音声入力に対応していません。' };
-  }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (typeof SR !== 'function') {
-    return { ok: false, error: '音声認識APIを利用できません。' };
-  }
-  const id = String(deviceId || '').trim();
-  nlsVoiceSessionBase = String(sessionBase || '');
-  nlsVoiceSessionFinals = '';
-  nlsVoiceLastDisplay = nlsVoiceSessionBase.trim().slice(0, VOICE_COMMENT_MAX_CHARS);
-  nlsVoiceUserWantsListen = true;
-
-  const rec = new SR();
-  nlsVoiceRec = rec;
-  rec.lang = 'ja-JP';
-  rec.continuous = true;
-  rec.interimResults = true;
-  rec.maxAlternatives = 1;
-
-  rec.onresult = (/** @type {SpeechRecognitionEvent} */ e) => {
-    const applied = applyRecognitionResult(
-      nlsVoiceSessionBase,
-      nlsVoiceSessionFinals,
-      e
-    );
-    nlsVoiceSessionFinals = applied.sessionFinals;
-    nlsVoiceLastDisplay = applied.display;
-    nlsVoiceNotifyPopup({ partial: applied.display });
-  };
-
-  rec.onerror = (/** @type {SpeechRecognitionErrorEvent} */ ev) => {
-    const code = ev.error || '';
-    if (code === 'aborted') {
-      nlsVoiceRec = null;
-      return;
-    }
-    if (code === 'no-speech') return;
-    nlsVoiceUserWantsListen = false;
-    nlsVoiceRec = null;
-    nlsVoiceStopMeter();
-    nlsVoiceNotifyPopup({
-      error: true,
-      code,
-      message:
-        code === 'not-allowed'
-          ? 'マイクが拒否されました。タブの鍵アイコンからマイクを許可してください。'
-          : `音声エラー: ${code}`
-    });
-  };
-
-  rec.onend = () => {
-    const sameSession = nlsVoiceRec === rec;
-    if (sameSession) {
-      nlsVoiceRec = null;
-    }
-    if (nlsVoiceUserWantsListen) {
-      nlsVoiceRec = rec;
-      window.setTimeout(() => {
-        if (!nlsVoiceUserWantsListen || nlsVoiceRec !== rec) return;
-        try {
-          rec.start();
-        } catch {
-          nlsVoiceUserWantsListen = false;
-          nlsVoiceRec = null;
-          nlsVoiceStopMeter();
-          nlsVoiceNotifyPopup({
-            done: true,
-            text: nlsVoiceLastDisplay
-          });
-        }
-      }, 0);
-      return;
-    }
-    nlsVoiceStopMeter();
-    nlsVoiceNotifyPopup({
-      done: true,
-      text: nlsVoiceLastDisplay
-    });
-  };
-
-  try {
-    rec.start();
-    void nlsVoiceStartMeter(id);
-    return { ok: true, listening: true };
-  } catch {
-    nlsVoiceUserWantsListen = false;
-    nlsVoiceRec = null;
-    nlsVoiceStopMeter();
-    return { ok: false, error: '音声入力を開始できませんでした。' };
-  }
-}
-
 /**
  * 音声認識が1文取れるかの簡易テスト（watch 上・ユーザージェスチャ連動）
  * @param {string} _deviceId
@@ -1171,9 +946,6 @@ async function nlsVoiceToggleOnPage(sessionBase, deviceId) {
 async function nlsVoiceQuickSrProbe(_deviceId) {
   if (!isNicoLiveWatchUrl(window.location.href)) {
     return { ok: false, error: 'watchページで実行してください。' };
-  }
-  if (nlsVoiceRec) {
-    return { ok: false, error: '音声入力中は使えません。先に停止してください。' };
   }
   if (!isVoiceCommentSupported()) {
     return { ok: false, error: 'このブラウザでは音声認識に対応していません。' };
@@ -1253,13 +1025,7 @@ async function nlsVoiceQuickSrProbe(_deviceId) {
 }
 
 // ポップアップのボタン（ユーザージェスチャ）から executeScript で呼ぶ
-globalThis.__NLS_VOICE_TOGGLE__ = nlsVoiceToggleOnPage;
-globalThis.__NLS_VOICE_STOP__ = nlsVoiceForceStop;
 globalThis.__NLS_VOICE_PROBE_SR__ = nlsVoiceQuickSrProbe;
-
-window.addEventListener('pagehide', () => {
-  nlsVoiceForceStop();
-});
 
 /** page-intercept-entry.js (MAIN world) がキャプチャした commentNo→{userId, nickname} */
 /** @type {Map<string, { uid?: string, name?: string, av?: string }>} */
