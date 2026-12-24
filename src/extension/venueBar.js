@@ -429,7 +429,7 @@ import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; impor
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createWatchOverButton } from './watchOverUi.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createTopSupporterFaces } from '../lib/topSupporterFaces.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createWatchOverButton } from './watchOverUi.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
@@ -3656,6 +3656,7 @@ export function mountVenueBarButton(options = {}) {
   const _bubbleBurst = createVenueBubbleBurstState();
   // 応援者トップNバーの状態(renderTopBar / clearDisplay が触る・宣言はここ=TDZ 回避)。
   let _lastTopBarSig = '';
+  const topSupporterFaces = createTopSupporterFaces();
   let _topBarShownOnce = false;
   // 2026-07-24: RANKバッジ(dataset.venueRank)の局所diff-skip用。renderSeats全体のsig-skipは
   //   v0.1.1032で実機ちらつき回帰を招き撤回済みの地雷なので導入しない。DOM要素(node.seat)単位で
@@ -5373,10 +5374,10 @@ export function mountVenueBarButton(options = {}) {
   const clearDisplay = () => {
     lastGoodRows = []; seatCommitOwed = false; bubbleSeatWait.clear();
     hasRenderedNonEmpty = false;
-    videoGrid.reset(); // v0.1.2270: 動画の席も前の動画を持ち越さない
-    // 配信切替は意図的クリア=トップNバーも畳んで前配信の応援者を持ち越さない。
+    videoGrid.reset(); // 動画の席
+    // 配信切替: トップNバーも前配信の応援者を持ち越さない。
     _topBarShownOnce = false;
-    _lastTopBarSig = '';
+    _lastTopBarSig = ''; topSupporterFaces.reset();
     topBar.hidden = true;
     topBarList.replaceChildren(); officialBoard.reset();
     renderSeats([]); loadingSign.paint();
@@ -5457,15 +5458,14 @@ export function mountVenueBarButton(options = {}) {
   //   状態フラグは clearDisplay(先に定義)からも触るため、宣言は関数より前(下の hasRenderedNonEmpty 付近)。
   /** @param {Array<{ rank:number, sig?: string, participant:{ key?:string, userId?:string, name?:string, count?:number, hasGift?:boolean, giftCount?:number, lastAt?:number, lastText?:string, channelUrl?:string, recentTexts?:string[], speech?:import('../lib/speechEvidence.js').SpeechEvidence } }>} topSupporters */
   const renderTopBar = (topSupporters) => {
-    const list = Array.isArray(topSupporters) ? topSupporters : [];
+    const { sig, list } = topSupporterFaces.resolve(Array.isArray(topSupporters) ? topSupporters : []);
     // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。
     if (list.length === 0) {
       if (!_topBarShownOnce) topBar.hidden = true;
       return;
     }
     // sig=上位の key と順位の並び(capturedAt など時刻は入れない=v0.1.1022 明滅の教訓)。
-    //   名前は入れる(あとから届いた名前が、順位が変わるまで出なかった)。
-    const sig = list.map((x) => `${x.rank}:${x.participant?.key || ''}:${x.participant?.name || ''}:${x.sig || ''}`).join('|');
+    //   名前とアイコンの有無は入れる(あとから届いた分が、順位が変わるまで出なかった。topSupporterFaces.js)。
     if (sig === _lastTopBarSig && _topBarShownOnce) return;
     _lastTopBarSig = sig;
     const frag = document.createDocumentFragment();
