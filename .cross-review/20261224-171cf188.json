@@ -1,11 +1,11 @@
 {
-  "reviewedSha": "28948a45d56d85aef562e445e2648b87df138d41",
+  "reviewedSha": "171cf188cbd1396b70e0f9c875a83fe6bb401b46",
   "base": "aa6b98269e80b495b198f525a7148bb1d5ea4dbe",
-  "at": "2026-12-24T02:37:45+00:00",
+  "at": "2026-12-24T02:53:04+00:00",
   "fixedBy": "claude",
-  "what": "横の欄の並び替えの追加の直し(読み上げボタンの幅を固定・合計の試験の期待値を桁区切りに・iPad の試験のつなぎ直し)",
-  "why": "ON/OFF で隣のボタンが動く・古い期待値・残った接続で次の接続が断られる",
-  "focus": "ボタン列が幅320pxで2行に収まるか・safaridriver の立て直しで止まらないか",
+  "what": "横の欄の並び替えの追加の直し(読み上げボタンの幅を固定・合計の試験の期待値を桁区切りに・iPad の試験は Safari の準備を待つ)",
+  "why": "ON/OFF で隣のボタンが動く・古い期待値・起動直後の Safari が接続の待ち時間に間に合わない",
+  "focus": "ボタン列が幅320pxで2行に収まるか・Safari が開かないときも先へ進むか",
   "files": [
     ".pending-changelog/panel-top-order.md",
     "app/live-view-phone-fit.js",
