@@ -85,6 +85,7 @@ globalThis.__nlsMcpDiagServices = {
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { isTtFeedUrl } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
@@ -969,7 +970,7 @@ async function relayToVideoCommentTab(videoKey, text) {
     return null;
   }
   const hits = tabs
-    .filter((t) => typeof t.id === 'number' && videoIdentityFromUrl(String(t.url || ''))?.key === videoKey)
+    .filter((t) => typeof t.id === 'number' && (videoIdentityFromUrl(String(t.url || ''))?.key === videoKey || (videoKey.startsWith('ttvid:') && isTtFeedUrl(t.url))))
     .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
   for (const t of hits) {
     try {

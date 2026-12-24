@@ -10,6 +10,7 @@
  */
 
 import { parseAbLoginFromUrl } from '../abema/abParse.js';
+import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
 import { parseKickVodFromUrl, venueVideoPageFromUrl } from '../videoWatch/vodWatchUrl.js';
 
 /**
@@ -46,7 +47,7 @@ export function needsYtVenue(href) {
   if (host === 'whowatch.tv' || host.endsWith('.whowatch.tv')) return /\/viewer\//.test(path);
   if (host === 'www.showroom-live.com') return /\/r\//.test(path);
   if (host === 'mixch.tv') return /\/live/.test(path);
-  if (host === 'www.tiktok.com' || host === 'tiktok.com') return /\/live(\/|$)/.test(path);
+  if (host === 'www.tiktok.com' || host === 'tiktok.com') return isTtFeedUrl(url.href) || /\/live(\/|$)/.test(path);
   // ABEMA(#608): 放送中のチャンネル・ライブイベントの視聴ページ。見逃し（/video/episode）は上の録画・動画の判定で載る(v0.1.2322)。
   if (host === 'abema.tv' || host === 'www.abema.tv') return !!parseAbLoginFromUrl(url.href);
   return false;

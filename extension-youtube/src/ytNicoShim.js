@@ -63,7 +63,8 @@ import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js'
 import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
-import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { isTtFeedVideoOfTab } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardReadComments, videoCardViewCount, videoCardWrapForKey, videoRecordedCountHint } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import {
@@ -258,6 +259,16 @@ try {
   /* 明示キーが読めなくても、従来の最後に見た配信への追従で起動する */
 }
 
+/** 録画・動画の入口が最後に書いたカード(TikTok のおすすめで、いま見ている動画を知るため) @type {any} */
+let lastVodCard = null;
+/**
+ * TikTok のおすすめは URL に動画が無い。ページが知らせた動画の住所を、そのタブの URL として扱う。
+ * @template T
+ * @param {T} tab
+ * @returns {T}
+ */
+const withFeedVideo = (tab) => (isTtFeedVideoOfTab(/** @type {any} */ (tab), lastVodCard) ? { ...tab, url: watchUrlForStreamKey(lastVodCard.videoId) } : tab);
+
 /**
  * YouTube の視聴タブなら、url をニコ生 watch URL(疑似 lv)に差し替えた写しを返す。
  * 本物のニコ生の視聴タブは、視聴ページでないタブとして返す(ニコ生の人の名前と顔が、ほかのサービスの控えに入らないように)。
@@ -267,6 +278,7 @@ try {
  */
 export function mapTab(tab) {
   if (!tab || typeof tab !== 'object') return tab;
+  tab = withFeedVideo(tab);
   const url = String(tab.url || tab.pendingUrl || '');
   if (isNicoLiveWatchUrl(url)) return { ...tab, url: 'https://live.nicovideo.jp/', pendingUrl: undefined };
   if (!isWatchLikeTabUrl(url)) return tab;
@@ -1619,7 +1631,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     return countYtStreamComments(vid, ytChatDeletedHintPks(bag?.[key]));
   };
   // 前に開いた配信の疑似 lv(nls_last_watch_url 等に残る)も引けるよう、記録のある配信を先に全部登録しておく
-  const knownVideosReady = Promise.resolve(realGet([KEY_YT_SUMMARIES, YT_LAST_STREAM_URL_KEY]))
+  const knownVideosReady = Promise.resolve(realGet([KEY_YT_SUMMARIES, YT_LAST_STREAM_URL_KEY, KEY_VOD_VIDEO_WATCH_CARD]))
     .then(async (bag) => {
       let fromSw = null;
       try {
@@ -1629,6 +1641,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       }
       knownSummaries = (fromSw && fromSw.ok && fromSw.summaries) || (bag && bag[KEY_YT_SUMMARIES]) || {};
       lastStreamValue = (bag && bag[YT_LAST_STREAM_URL_KEY]) || null;
+      lastVodCard = bag?.[KEY_VOD_VIDEO_WATCH_CARD] || null;
       for (const vid of Object.keys(knownSummaries)) pseudoLvForVideoId(vid);
       registerBroadcastersFromSummaries();
     })
@@ -1987,7 +2000,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
   };
   // 写す前の本物(YouTube の URL のまま)を控えておく
   const realTabsGetFn = real.tabs.get.bind(real.tabs);
-  const realTabsGet = (/** @type {number} */ id) => Promise.resolve(realTabsGetFn(id));
+  const realTabsGet = (/** @type {number} */ id) => Promise.resolve(realTabsGetFn(id)).then(withFeedVideo);
   // 計器: 前面タブの問い合わせ({active:true})の結果と時間(MAP §4-2・PC 仮説 H-a の裏取り)。結果は変えない
   const realTabsQueryFn = real.tabs.query.bind(real.tabs);
   const measuredTabsQuery = (/** @type {any[]} */ ...args) => {
@@ -2283,6 +2296,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           }
         });
       }
+      if (changes[KEY_VOD_VIDEO_WATCH_CARD]) lastVodCard = changes[KEY_VOD_VIDEO_WATCH_CARD].newValue || null;
       if (changes[YT_LAST_STREAM_URL_KEY]) {
         lastStreamValue = changes[YT_LAST_STREAM_URL_KEY].newValue || null;
         announceLastWatch(lvToFollow(), 'page');
