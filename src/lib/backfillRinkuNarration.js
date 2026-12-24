@@ -338,7 +338,7 @@ export function resolveOfficialComparisonDisplay(args) {
   //   数件だけの差は、読み終わりと数え方のずれか区別できないので理由を言わない。
   if (explicitComplete) {
     return official - rec < OFFICIAL_GAP_DEEP_TIMING.minGapFloorSmall
-      ? { mode: 'complete', text: '最新まで取り込み済み ✨' }
+      ? { mode: 'complete', text: '届いた分は取り込み済み' }
       : { mode: 'complete', text: '届いた分は取り込み済み（ニコ生から届かない番号があります）' };
   }
 
