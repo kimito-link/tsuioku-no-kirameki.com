@@ -18,7 +18,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { TARGETS } from './demo-check-targets.mjs';
-import { CHECKS, openSpeedVerdict, panelShowsPage } from './open-speed-verdict.mjs';
+import { CHECKS, exitCodeOf, openSpeedVerdict, panelShowsPage, venuePeopleOf } from './open-speed-verdict.mjs';
 import { browserWindow } from './lib/browser-window.mjs';
 import { holdVideo } from './lib/hold-video.mjs';
 import { agreeToRecordingForCheck, discoverTarget, isTargetLink } from './lib/discover-target.mjs';
@@ -71,11 +71,11 @@ const chatRefused = async (page) => {
   return '';
 };
 
-/** 開いた会場の「会場参加者 N人」。席に1人も出ていなければ 0(同じ人が応援者トップと席の2か所に出るので、席の数は足さない) */
-const venuePeople = (page) => page.evaluate(() => {
+/** 開いた会場の参加者の人数。席に1人も出ていなければ 0(同じ人が応援者トップと席の2か所に出るので、席の数は足さない) */
+const venuePeople = async (page) => venuePeopleOf(await page.evaluate(() => {
   const seated = [...document.querySelectorAll('.nl-story-userlane-cell, .nlsb-topbar-cell, .nlsb-vgrid-unit')].some((el) => el.getClientRects().length);
-  return seated ? Number(String(document.querySelector('.nlsb-title')?.textContent || '').replace(/[^\d]/g, '')) : 0;
-}).catch(() => 0);
+  return seated ? document.querySelector('.nlsb-title')?.textContent : '';
+}).catch(() => ''));
 
 const venueOpen = (page) => page.evaluate(() => document.documentElement.classList.contains('nlsb-venue-open')).catch(() => false);
 
@@ -257,5 +257,4 @@ const md = `# 開いてすぐ使えるか(版 ${version}${topSec ? `・一覧で
 writeFileSync(join(outDir, 'result.md'), md);
 writeFileSync(join(outDir, 'result.json'), JSON.stringify({ at: new Date().toISOString(), version, topSec, results }, null, 2));
 console.log(`\n${md}\n${join(outDir, 'result.md')}`);
-const has = (mark) => results.some((r) => CHECKS.some((n) => r.checks[n].mark === mark));
-process.exit(has('×') ? 1 : has('—') ? 2 : 0);
+process.exit(exitCodeOf(results.map((r) => r.checks)));
