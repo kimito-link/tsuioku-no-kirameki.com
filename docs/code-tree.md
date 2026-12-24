@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1767 件
+## ⚠️ 役割コメントが無いソース 20 / 1768 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (65)
+- 📁 **.cross-review/** (66)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -101,6 +101,7 @@
   - `20261223-f2ac4bc3.json`
   - `20261223-fb121de0.json`
   - `20261223-ff934a8e.json`
+  - `20261224-04587a3a.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
@@ -1407,7 +1408,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3757)
+- 📁 **src/** (3759)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1902,7 +1903,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3279)
+  - 📁 **lib/** (3281)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4092,6 +4093,8 @@
     - `personDisplayMemo.test.js`
     - `personDisplayResolver.extra.test.js`
     - `personDisplayResolver.js` — v0.1.2268: ニコ生以外のサービス(YouTube・Twitch・Kick・TwitCasting・SHOWROOM …)の人物タイルに、
+    - `personFaceKey.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `personFaceKey.test.js`
     - `personProfiles.js` — 人物プロファイル畳み込み（person-tile-unify 第1コミット・2026-06-17）。
     - `personProfiles.test.js`
     - `personTileDom.js` — 人物タイル(丸サムネ＋ID＋ニックネーム)の DOM ビルダー（person-tile-unify 第2コミット・2026-06-17）。

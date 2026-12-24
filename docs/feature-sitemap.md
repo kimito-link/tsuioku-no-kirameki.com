@@ -1493,7 +1493,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 533</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 534</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1835,6 +1835,7 @@
 - `src/lib/parseEmbeddedDataViewerInfo.js` — v0.1.203 Patch 3: niconico watch ページの `<script id="embedded-data" data-props='{...}'>`
 - `src/lib/parseInterestArrivalComment.js` — ニコ生の興味タグ来場システムコメントをパースする純関数。
 - `src/lib/passiveMirrorLiveIdGuard.js` — 受動ビュー(status 埋め込み / live-view)が「別配信の古い鏡」を貼らないための判定。
+- `src/lib/personFaceKey.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/phoneBlocklist.js` — スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
 - `src/lib/phoneFetchErrorText.js` — スマホのライブビュー・概要ページが /api/status を読めなかったときに出す一文。
 - `src/lib/phoneNativeCues.js` — iPhone アプリ(mobile/)だけの「ギフトが届いたら通知・振動」の判定(純関数)。
@@ -2049,7 +2050,8 @@
 - `v0.1.2592` 2026-12-24 — 匿名の人を賞と常連の割合で過去と照らさない
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (11版)
+- `v0.1.2601` 2026-12-24 — 顔の画像が読めない人も同じ顔で出ます
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 - `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
 - `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
@@ -2091,8 +2093,7 @@
 ### 🩺 診断・状態速報 (1版)
 - `v0.1.2583` 2026-12-23 — チアだけ・Kicksだけの応援を二重に出さない
 
-### その他 (4版)
+### その他 (3版)
 - `v0.1.2598` 2026-12-24 — 途中から見たときのレポートの時刻を直しました
 - `v0.1.2590` 2026-12-24 — 覚えた名前と顔が、消えにくくなりました
 - `v0.1.2586` 2026-12-24 — 文字の書き換わりをページごとに見張る
-- `v0.1.2581` 2026-12-23 — コメントの送信が速くなり、自分の印も付きます

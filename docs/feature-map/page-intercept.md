@@ -42,6 +42,7 @@ graph LR
   n_page_intercept --> n_src_lib_officialStatsSource_js["lib/officialStatsSource.js"]:::shared
   n_page_intercept --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
   n_page_intercept --> n_src_lib_parseGiftComment_js["lib/parseGiftComment.js"]:::shared
+  n_page_intercept --> n_src_lib_personFaceKey_js["lib/personFaceKey.js"]:::shared
   n_page_intercept --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared
   n_page_intercept --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared
   n_page_intercept --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
