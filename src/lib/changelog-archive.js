@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2607',
+    date: '2026-12-24',
+    summary: '横の欄が狭くても配信者の名前が出ます',
+    items: Object.freeze([
+      '横の欄の幅が狭いとき、配信者の名前が登録者数に押されて消えていたのを直しました。人数は名前の下の行に出ます。',
+      'YouTube の横の欄で「ギフトの履歴」を開くと、スーパーチャットの額が pt と出ていたのを円に直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2606',
     date: '2026-12-24',
     summary: 'Kick の録画で、読み直す間に「止まりました」と出ません',

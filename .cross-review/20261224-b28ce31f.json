@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "b28ce31fc5c5b0621cd4e885235ab341fa2fc3b5",
+  "base": "85d69132306003a217b07b3a63a65c33a1c44d44",
+  "at": "2026-12-24T22:31:16+00:00",
+  "fixedBy": "claude",
+  "what": "ツイキャスとABEMAで、ページ内で配信者AからBへ移った直後に欄がまだAの数を出しているあいだ、その数をBの記録に入れない門を足した",
+  "why": "Aのサポーター数・フォロワー数がBの開始の数・推移・終わりのforceに入っていた",
+  "focus": "ふつうにページを開いたときと同じ配信者の次の配信で数が入らなくならないか、印(data-broadcaster-screen-name・backersのリンク)の読み違いで正しい数を捨てないか",
+  "files": [
+    ".pending-changelog/tc-ab-spa-stale-follower.md",
+    "extension-youtube/src/ab-content-entry.js",
+    "extension-youtube/src/tc-content-entry.js",
+    "src/lib/abema/abSpaStaleFollower.test.js",
+    "src/lib/platform/pageFollowerOwnerGate.js",
+    "src/lib/platform/pageFollowerOwnerGate.test.js",
+    "src/lib/twitcasting/tcPageInfo.js",
+    "src/lib/twitcasting/tcPageInfo.test.js",
+    "src/lib/twitcasting/tcSpaStaleFollower.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
