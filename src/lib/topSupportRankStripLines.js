@@ -15,6 +15,8 @@ import {
   displayUserLabel
 } from './userRooms.js';
 import { isSiteDefaultSilhouetteUrl, faceInsteadOfSilhouette, faceForRowKey } from './avatarFallbackFromUrl.js';
+import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { faceLetterOf, noteFaceName } from './letterFace.js';
 import { anonymousNumberedDisplayName, isNiconicoGuestPlaceholderNickname } from './nicoAnonymousDisplay.js';
 import {
   formatNicknameWithUidFallback,
@@ -222,6 +224,7 @@ export function topSupportRankLineModels(stripRooms, opts) {
     const rawAv = String(dropNicoUserIconOffNico(r?.avatarUrl) || '').trim();
     const uidForThumb = isUnknown ? '' : userKey;
     const isOfficialRank = isOfficialDomRankUserKey(userKey);
+    noteFaceName(uidForThumb, r?.nickname);
     // 公式DOMランクで同一 http URL が複数行に重複 = scrape アーティファクト。
     // 実URL を採用せず中立バッジへ（1-3 位かぶりの本丸）。
     const rawAvDuplicatedOfficial =
@@ -240,7 +243,7 @@ export function topSupportRankLineModels(stripRooms, opts) {
       // 名無しで URL が空の行を含む）は、灰色の「未取得」順位札ではなく、ほかの行と
       // 同じ共有の顔（faceForRowKey＝行ごとのゆっくり顔）。一意な実 http サムネと、
       // 灰色ではない公式の既定アイコンは上の分岐のまま。トグルには依存しない。
-      thumbSrc = faceForRowKey(uidForThumb || userKey);
+      thumbSrc = faceLetterOf(userKey) ? anonymousIdenticonDataUrl(userKey) : faceForRowKey(userKey);
     } else if (
       idnResolver &&
       uidForThumb &&

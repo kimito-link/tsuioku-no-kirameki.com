@@ -25,12 +25,15 @@ export function panelNumberForPerson(key) {
 
 const SERVICE_PERSON_KEY_RE = /^(?:UC[\w-]{22}$|[a-z]{2}:|login:|name:)/;
 
+/** 公式の順位表の行の鍵(__contrib_0_名前)。利用者 ID が無い人なので、順位が動いても同じ顔になるよう名前で決める。 */
+const RANK_ROW_KEY_RE = /^__(?:ad|contrib|gift)_\d+_(?!(?:匿名|名無し)(?:さん)?$)(?=.)/;
+
 /**
  * ゆっくり顔を決める鍵。横の欄・会場・コメビュは番号、レポートと動画の欄はサービスの ID で人を持つので、番号にそろえる。
  * @param {unknown} userId
  * @returns {string}
  */
 export function personFaceKey(userId) {
-  const s = String(userId || '').trim();
+  const s = String(userId || '').trim().replace(RANK_ROW_KEY_RE, 'name:');
   return SERVICE_PERSON_KEY_RE.test(s) ? panelNumberForPerson(s) : s;
 }
