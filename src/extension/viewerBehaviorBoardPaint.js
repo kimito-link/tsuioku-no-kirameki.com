@@ -5,7 +5,7 @@ import { readSavedVideoCard } from '../lib/videoWatch/readSavedVideoCard.js';
  * 新しいタイマー・Observer・通信は使わない。会場の数字は触らない。
  */
 import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_LAST_WATCH_URL } from '../lib/storageKeys.js';
-import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
+import { hydrateViewerBehaviorLiveLayout, onVideoInfluenceChange } from './viewerBehaviorLiveLayout.js';
 import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
 import { createArchiveReadPacer, createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
@@ -775,6 +775,13 @@ export function installViewerBehaviorBoardFromStorage(opts) {
     });
   } catch {
     /* 監視できなくても初回の塗で足りる */
+  }
+  // 2026-12-25: 動画の会場の席・返信した人の札は、カードを文字に直すときの人数で付く。あとから届いた人数でも
+  //   描き直す(会社PC の YouTube 動画で、POP のこの欄だけ人数があるのに札が無い人が9人いた)。レーンと同じ 1.2 秒まとめに乗せる
+  try {
+    onVideoInfluenceChange(refresh);
+  } catch {
+    /* 人数が読めなくても塗りは続く */
   }
   if (embeddedVideoKey) notePageTab({ url: bakedUrl }, true);
   refresh();

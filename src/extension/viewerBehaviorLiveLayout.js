@@ -448,10 +448,29 @@ function watchVideoLaneInfluence(host) {
   influenceMarks().subscribe(scheduleVideoLaneInfluencePaint);
 }
 
+/** @type {Set<() => void>} 控えが増えたときに、レーンと同じまとめで呼ぶ(動画の横の欄のカード全体の描き直し) */
+const videoInfluenceRepaints = new Set();
+
+/**
+ * 2026-12-25: 動画の横の欄のカード(会場の席・返信した人)も、あとから届いた人数で描き直す。
+ *   新しいタイマーは足さず、レーンの描き直しと同じ 1.2 秒まとめに乗せる。
+ * @param {() => void} fn
+ */
+export function onVideoInfluenceChange(fn) {
+  if (typeof fn !== 'function') return;
+  videoInfluenceRepaints.add(fn);
+  if (videoLaneWatchStarted) return;
+  videoLaneWatchStarted = true;
+  influenceMarks().subscribe(scheduleVideoLaneInfluencePaint);
+}
+
 function scheduleVideoLaneInfluencePaint() {
   if (videoLaneWatchTimer) return;
   videoLaneWatchTimer = setTimeout(() => {
     videoLaneWatchTimer = 0;
+    for (const fn of videoInfluenceRepaints) {
+      try { fn(); } catch { /* 次の描き直し */ }
+    }
     for (const h of Array.from(document.querySelectorAll('[data-live-lane-host]'))) {
       let box = h;
       while (box && !videoLaneHosts.has(box)) box = box.parentElement;
