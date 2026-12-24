@@ -534,6 +534,7 @@
     "src/lib/pastSameBroadcasterLiveIds.js",
     "src/lib/perfDiag.js",
     "src/lib/personDisplayResolver.js",
+    "src/lib/personFaceKey.js",
     "src/lib/personTileDom.js",
     "src/lib/phoneBlocklist.js",
     "src/lib/phoneFetchErrorText.js",
