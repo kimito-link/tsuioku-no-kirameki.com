@@ -8,7 +8,8 @@ const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 export const origin = 'https://app.tsuioku-no-kirameki.com';
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const vercel = JSON.parse(await readFile(resolve(root, 'vercel.json'), 'utf8'));
-const csp = vercel.headers.find(x => x.source === '/(.*)').headers.find(x => x.key === 'Content-Security-Policy').value;
+// 最初の CSP が全ページ共通のもの(後ろに、別ウィンドウの会場に映像を出すページだけの CSP がある)
+const csp = vercel.headers.flatMap(x => x.headers).find(x => x.key === 'Content-Security-Policy').value;
 
 export async function servePhoneDemo(page) {
     let missingVoiceRequests = 0;
