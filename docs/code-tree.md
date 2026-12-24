@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (145)
+- 📁 **.cross-review/** (147)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -126,6 +126,7 @@
   - `20261224-2a7c7380.json`
   - `20261224-3661addb.json`
   - `20261224-38f008d5.json`
+  - `20261224-3fb9a82e.json`
   - `20261224-41473b95.json`
   - `20261224-42461552.json`
   - `20261224-499b8671.json`
@@ -151,6 +152,7 @@
   - `20261224-87637962.json`
   - `20261224-8991b787.json`
   - `20261224-89cb8ef1.json`
+  - `20261224-8bb64f0b.json`
   - `20261224-8c5d5467.json`
   - `20261224-8cb01580.json`
   - `20261224-8d3c522a.json`
@@ -1506,7 +1508,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3845)
+- 📁 **src/** (3846)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2033,7 +2035,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3332)
+  - 📁 **lib/** (3333)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2285,7 +2287,8 @@
       - `tcParse.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (15)
+    - 📁 **twitch/** (16)
+      - `twChannelSwitchFollowerEnd.test.js`
       - `twGiftSubMarketingParity.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`

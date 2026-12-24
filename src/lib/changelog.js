@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2627',
+    date: '2026-12-25',
+    summary: '使わなくなった権限を1つ外しました',
+    platforms: Object.freeze(['youtube', 'twitch']),
+    items: Object.freeze([
+      '会場の YouTube の映像に昔使っていた「通信の参照元を書きかえる権限」を外しました。会場の映像は今までどおり出ます',
+      '同じタブのまま配信していないチャンネルへ移ったとき、前のチャンネルの記録の終わりのフォロワー数に、移った先のチャンネルのフォロワー数が入っていたのを直しました',
+      '前のチャンネルの記録のフォロワーの増え方(マーケ分析のグラフ・数)が、移った先のチャンネルの人数で大きくずれることがなくなりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2626',
     date: '2026-12-25',
     summary: '動画の横の欄で、あとから分かった人数の札も出るように',
@@ -248,15 +259,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'ツイキャスの録画でも、配信者の顔が出ます。',
       '動画のコメントが増えても、横の欄がひとりでに下へ動きません。',
       'Kick・ツイキャス・TikTok の録画をいくつか開いているときも、会場に書いた人が並びます。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2607',
-    date: '2026-12-24',
-    summary: '横の欄が狭くても配信者の名前が出ます',
-    items: Object.freeze([
-      '横の欄の幅が狭いとき、配信者の名前が登録者数に押されて消えていたのを直しました。人数は名前の下の行に出ます。',
-      'YouTube の横の欄で「ギフトの履歴」を開くと、スーパーチャットの額が pt と出ていたのを円に直しました。',
     ]),
   })
 ]);
