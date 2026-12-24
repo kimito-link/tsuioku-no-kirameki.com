@@ -4,6 +4,7 @@ import {
 } from './giftBreakdown.js';
 import { buildYtGiftBags } from '../../extension-youtube/src/ytGiftToNico.js';
 import { buildGiftHistoryNorthStarViewModel } from './giftHistoryViewModel.js';
+import { buildGiftSubAppPayloadFromKokenJson, mergeGiftSubAppHistoryPayload } from './kokenGiftHistoryApi.js';
 import { ytGiftUnitWording } from './youtube/ytWording.js';
 
 const row = (id, itemName, point) => ({
@@ -23,7 +24,13 @@ describe('giftBreakdown', () => {
   it('公式が古い分を返さないときは、何 pt ぶんの内訳かを書く', () => {
     const b = giftBreakdownFromKokenJson(koken([row(1, '花束', 100)], 5000));
     expect(b.officialPoints).toBe(5000);
-    expect(giftBreakdownHeadHtml(b)).toContain('100pt ぶん');
+    expect(giftBreakdownHeadHtml(b)).toBe('<p class="gift-breakdown__sum"><b>5,000pt</b></p><p>公式が出しているのは新しい分だけです。下は 100pt ぶん（1種類・1個）の内訳です。</p>');
+  });
+
+  it('画面から読んだ行が公式の行と重なっても、個数も pt も二重に数えない', () => {
+    const api = buildGiftSubAppPayloadFromKokenJson(koken([row(1, 'わこちゅ', 10), row(2, 'わこちゅ', 10)], 20), { now: 1, liveId: 'lv1' });
+    const dom = { source: 'dom-scrape', history: [{ itemName: 'わこちゅ', senderName: 'a', points: 10, time: '0:16' }], totalCounts: [] };
+    expect(giftBreakdownOf(mergeGiftSubAppHistoryPayload(api, dom))).toMatchObject({ count: 2, points: 20, officialPoints: 20 });
   });
 
   it('ギフトが無い・形が違うときは null', () => {

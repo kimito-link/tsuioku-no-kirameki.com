@@ -35,11 +35,23 @@ export function giftBreakdownOf(payload) {
     byName.set(key, item);
     return item;
   };
-  for (const row of history) {
-    const item = itemOf(row);
-    if (!item) continue;
-    item.count += 1;
-    item.points += whole(/** @type {any} */ (row).points);
+  // 公式 API の行と画面から読んだ行は同じ投げを指すことがある。別々に数え、大きい方を使う(countGiftItems と同じ決まり)。
+  for (const fromApi of [true, false]) {
+    /** @type {Map<GiftBreakdownItem, { count: number, points: number }>} */
+    const seen = new Map();
+    for (const row of history) {
+      if (Boolean(row?.kokenHistoryId) !== fromApi) continue;
+      const item = itemOf(row);
+      if (!item) continue;
+      const sum = seen.get(item) || { count: 0, points: 0 };
+      sum.count += 1;
+      sum.points += whole(row.points);
+      seen.set(item, sum);
+    }
+    for (const [item, sum] of seen) {
+      item.count = Math.max(item.count, sum.count);
+      item.points = Math.max(item.points, sum.points);
+    }
   }
   for (const row of Array.isArray(p?.totalCounts) ? p.totalCounts : []) {
     const item = itemOf(row);
@@ -71,18 +83,12 @@ export function giftBreakdownCountText(b) {
   return `${formatNumberJa(b.items.length)}種類・${formatNumberJa(b.count)}個`;
 }
 
-/** 取れた分が公式の合計に届かないときの一言。全部そろっていれば ''。 @param {GiftBreakdown} b */
-function giftBreakdownPartialText(b) {
-  return b.officialPoints > b.points
-    ? `公式が出しているのは新しい分だけです。下は ${formatNumberJa(b.points)}pt ぶんの内訳です。`
-    : '';
-}
-
-/** 合計と個数。取れていない分があればその一言も。 @param {GiftBreakdown} b */
+/** 合計と個数。公式が古い分を返していないときは、個数がどこまでの分かを書く。 @param {GiftBreakdown} b */
 export function giftBreakdownHeadHtml(b) {
-  const partial = giftBreakdownPartialText(b);
-  return `<p class="gift-breakdown__sum"><b>${formatNumberJa(b.officialPoints)}pt</b>${giftBreakdownCountText(b)}</p>`
-    + (partial ? `<p>${partial}</p>` : '');
+  const total = `<b>${formatNumberJa(b.officialPoints)}pt</b>`;
+  return b.officialPoints > b.points
+    ? `<p class="gift-breakdown__sum">${total}</p><p>公式が出しているのは新しい分だけです。下は ${formatNumberJa(b.points)}pt ぶん（${giftBreakdownCountText(b)}）の内訳です。</p>`
+    : `<p class="gift-breakdown__sum">${total}${giftBreakdownCountText(b)}</p>`;
 }
 
 /**
