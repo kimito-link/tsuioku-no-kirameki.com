@@ -1,6 +1,7 @@
 // quiet-run.test.js — Windows で窓が出る物を、人の画面と別のデスクトップへ回すこと。
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { win32 } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { HELPER, quietRun, quoteArg, resolveCommand } from './quiet-run.mjs';
 import { parseRow, windowsFrom } from './window-watch.mjs';
@@ -10,9 +11,11 @@ it('引数を Windows の決まりで囲む', () => {
 });
 
 it('npm・npx も cmd.exe を挟まずに動かす', () => {
-  const on = { platform: 'win32', node: 'nodejs\\node.exe' };
-  expect(resolveCommand(['node', 'x.mjs', 'a&b'], on)).toEqual(['nodejs\\node.exe', 'x.mjs', 'a&b']);
-  expect(resolveCommand(['npx', 'playwright', '%OS%'], on)).toEqual(['nodejs\\node.exe', 'nodejs\\node_modules\\npm\\bin\\npx-cli.js', 'playwright', '%OS%']);
+  const node = win32.join('nodejs', 'node.exe');
+  const npx = win32.join('nodejs', 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  const on = { platform: 'win32', node };
+  expect(resolveCommand(['node', 'x.mjs', 'a&b'], on)).toEqual([node, 'x.mjs', 'a&b']);
+  expect(resolveCommand(['npx', 'playwright', '%OS%'], on)).toEqual([node, npx, 'playwright', '%OS%']);
   expect(resolveCommand(['npx', 'a'], { platform: 'linux' })).toEqual(['npx', 'a']);
   expect(() => resolveCommand(['x.cmd'], on)).toThrow('x.cmd');
 });
