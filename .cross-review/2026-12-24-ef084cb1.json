@@ -1,0 +1,71 @@
+{
+  "reviewedSha": "ef084cb1d492cf741847bfde10a5580c68bafa72",
+  "base": "ab9d830879ebd5c7ebe8b98688af54085206285d",
+  "at": "2026-12-24T08:18:33+00:00",
+  "fixedBy": "claude",
+  "what": "会場・横の欄・POP の読み込み中を、共通の部品 loadingMark.js で動く印にする",
+  "why": "会場は読み込み中でも空の案内しか出ず、横の欄は止まった文字だけで気づけなかった",
+  "focus": "読むだけにしてください。ブラウザや画面を操作する道具(chrome-devtools など)と新しい窓は使わないでください。見てほしい所: 読み終わったあとも輪が残る・回り続ける所がないか。会場の低い箱で切れないか。コメント本文に印が付かないか。毎秒の描き直しで DOM を書き続けないか",
+  "files": [
+    ".pending-changelog/loading-mark.md",
+    "extension/popup.html",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "scripts/youtube-build.mjs",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/eventLiveBoardPopup.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueEmptyMessage.js",
+    "src/extension/venueLoadingSign.js",
+    "src/extension/venueLoadingSign.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/voicePersonSelect.js",
+    "src/lib/flickerSameValue2308.wiring.test.js",
+    "src/lib/loadingMark.js",
+    "src/lib/loadingMark.test.js",
+    "src/lib/panelSameValue2375.wiring.test.js",
+    "src/lib/platform/platformMetricChrome.js",
+    "src/lib/statCardsMirrorDom.js",
+    "src/lib/venueLaneParity.wiring.test.js",
+    "src/lib/venueMenu.js",
+    "src/lib/venueStatStrip.js",
+    "src/lib/videoWatch/scrollOnlyVenue2329.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "tests/e2e/loading-mark.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1328,
+      "log": "20261224-165618-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/videoWatch/videoTopStats.js",
+          "line": 251,
+          "reason": "`videoLoadState` は `loading === true` でなくても `done` でも `full` でもなければ `waiting` のまま label を `読み込み中…` にする（221行）。`loadingAttrHtml` はそれに `data-nl-loading=\"text\"` を付けるので、`ytCommentFeedPage.js` が1ページ読み終えて `mode === 'more'` を `''` に戻したあと（260行、`loading` は false）も、`done === true` になるまで輪の `animation` が infinite のまま残る。",
+          "handled": "直した: 読むのを止めた・1ページだけ読んだ動画は「途中まで読みました」と出し、輪を付けない(videoLoadState・試験を追加)"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venueLoadingSign.js",
+          "line": 53,
+          "reason": "読み込み中の輪は `min-height: 140px` の席（61行）の中央に置き、短いときの詰めは center 自身の高さ `<= 130px` のときだけ（62行）。親 `.nlsb-seating` は `overflow: hidden` と `grid-template-rows` の席行 `minmax(0, 1fr)`（venueBar.js:872）で、映像の最低高さやバーを引いた残りが約111px未満だと140pxの箱の下側を切る。center のレイアウト高は約132pxのままなので詰めが効かず、中央の文字が可視範囲の外に出る。",
+          "handled": "直した: min-height をやめて中身の高さにし、箱が低いときは縮んで横並びになるようにした。e2e に高さ400と340の窓を足した"
+        },
+        {
+          "severity": "低",
+          "file": "extension/popup.html",
+          "line": 11158,
+          "reason": "幕を閉じる `.nl-init-shade--done` は `opacity: 0` と要素自身の `animation: none` だけ（214行）。中の `[data-nl-loading=\"panel\"]::before` の `nl-loading-spin` は打ち消されず、幕を外したあとも輪のアニメーションが残る。",
+          "handled": "直した: 幕を閉じたら中の要素と ::before / ::after のアニメーションも止める"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

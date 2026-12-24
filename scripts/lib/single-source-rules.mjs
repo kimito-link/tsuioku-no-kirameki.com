@@ -103,6 +103,18 @@ export const SINGLE_SOURCE_RULES = [
       'src/lib/venueHoverCard.js': '席の顔を写すだけ(読めたと分かった顔か、席で決まったゆっくり顔)',
     },
   },
+  {
+    id: 'loading-mark',
+    what: '「読み込み中」の見た目(回る輪と流れる線。文字だけで書くと、止まって見えて気づかれない)',
+    canonical: 'src/lib/loadingMark.js',
+    pattern: /rotate\(360deg\)|\.textContent = ['"`][^'"`\n]*(?:読み込み中|読み込んでいます|取得中|接続中)|setTextIfChanged\([^\n]*(?:読み込み中|読み込んでいます|取得中|接続中)|<(?:p|div|span|b|strong)\b(?![^>\n]*(?:data-nl-loading|loadingAttrHtml))[^>\n]*>[^<'"`\n]*(?:読み込み中|読み込んでいます|取得中|接続中)/,
+    allowed: {
+      'src/extension/venueLoadingSign.js': '部品で作った表示の文字に、進み具合の%を書き足すだけ',
+      'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
+      'src/extension/live-total-entry.js': 'サイトの総合ランキングのページ（拡張の画面ではない）',
+      'src/extension/comeview-entry.js': '別ウィンドウのコメント一覧（今回の対象外）',
+    },
+  },
 ];
 
 /**

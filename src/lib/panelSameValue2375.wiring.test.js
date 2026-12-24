@@ -79,7 +79,7 @@ describe('横の欄の見回りで毎回通る所は部品経由(0.1.2375)', () 
   it('イベントの帯を隠す・記録カード・コメント欄', () => {
     expect(fnBody(pe, 'function paintOfficialEventBannerCard(')).toContain('setHiddenIfChanged(card, true)');
     const count = fnBody(pe, 'function setCountDisplay(');
-    expect(count).toContain('setTextIfChanged(countEl, text)');
+    expect(count).toContain('setTextWithLoading(countEl, text)');
     expect(count).not.toMatch(/officialEl\.hidden\s*=/);
     const compose = fnBody(pe, 'function paintCommentComposeUi(');
     expect(compose).toContain("setPropIfChanged(postBtn, 'disabled'");

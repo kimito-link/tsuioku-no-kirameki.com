@@ -207,8 +207,10 @@ describe('会場=①レーン鏡映の配線(配線忘れ=CI赤)', () => {
   });
 
   it('venueBar に loading/spinner/skeleton の新規出現を増やさない(Patch A ローディング禁止)', () => {
+    // 2026-12-24 りんく「会場モードだとよみこみ中がわかりづらい」「ローディング感がほしい」: 読み込み中の部品(venueLoadingSign.js)だけは通す
+    const own = venueBarSrc.replace(/\bloadingSign\b|\bloadingAttrHtml\b|loadingMark\.js/g, '');
     const counts = {
-      loading: (venueBarSrc.match(/loading/g) || []).length,
+      loading: (own.match(/loading/g) || []).length,
       spinner: (venueBarSrc.match(/spinner/g) || []).length,
       skeleton: (venueBarSrc.match(/skeleton/g) || []).length
     };

@@ -3,6 +3,8 @@
 // v0.1.2321: 「全 N 件のうち M 件を読み込みました」を「M / N 件 読み込み済み」+ 細い進捗に。横の欄の「記録」と同じ数字。
 //   主ボタンは「全部読む」、副ボタンは「続きを読む」。たたまれた返信の注記は短く進捗の下へ。
 
+import { loadingAttrHtml } from '../loadingMark.js';
+
 /**
  * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, unreadReplies?: unknown }} VideoCommentFeedState
  * @typedef {{
@@ -155,7 +157,7 @@ export function videoCommentFeedBarHtml(state, opts = {}) {
       `<span style="width:${esc(Math.round((ratio || 0) * 1000) / 10)}%"></span></div>`
     : '';
   const textHtml = text ? `<p class="nlsb-feed-progress__text">${esc(text)}</p>` : '';
-  const statusHtml = status ? `<p class="nlsb-feed-progress__status">${esc(status)}</p>` : '';
+  const statusHtml = status ? `<p class="nlsb-feed-progress__status"${loadingAttrHtml(status)}>${esc(status)}</p>` : '';
   const moreLabel = more && opts.moreLabel !== undefined && opts.moreLabel !== null && String(opts.moreLabel) !== ''
     ? String(opts.moreLabel)
     : (more?.label || '');
