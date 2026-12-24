@@ -7,6 +7,7 @@ import { applyRecognitionResult } from '../lib/voiceComment.js';
 /** 声がこれだけ途切れたら自分で止まる(切り忘れて話し声を送り続けない) */
 const IDLE_STOP_MS = 15_000;
 
+const STOPPED_TEXT = '音声入力が止まりました。もう一度押してください。';
 const BLOCKED_TEXT = 'このページはマイクを使えません。ページを読み込み直してから押してください。';
 /** @type {Record<string, string>} */
 const ERROR_TEXT = {
@@ -59,10 +60,17 @@ export function startVoiceInputSession(on) {
     on.onText(next.display);
   };
   rec.onerror = (/** @type {{ error: string }} */ e) => {
-    if (e.error !== 'no-speech') end(e.error === 'aborted' ? '' : ERROR_TEXT[e.error] || '音声入力が止まりました。もう一度押してください。');
+    if (e.error !== 'no-speech') end(e.error === 'aborted' ? '' : ERROR_TEXT[e.error] || STOPPED_TEXT);
   };
-  rec.onend = () => { if (!ended) rec.start(); }; // Chrome は文の切れ目で終わるので、続きを聞く
+  const listen = () => {
+    try {
+      rec.start();
+    } catch {
+      end(STOPPED_TEXT);
+    }
+  };
+  rec.onend = () => { if (!ended) listen(); }; // Chrome は文の切れ目で終わるので、続きを聞く
   window.addEventListener('pagehide', stop);
-  rec.start();
+  listen();
   return { stop };
 }

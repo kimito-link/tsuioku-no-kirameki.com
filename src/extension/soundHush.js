@@ -9,7 +9,9 @@ import { KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL } from '../lib/storageKeys.js'
 const LISTENING_LEASE_MS = 8000;
 const LISTENING_RENEW_MS = 3000;
 
-const state = { muted: false, listeningUntil: 0 };
+/** undefined は、保存値をまだ読んでいない印。読む前に押されたり知らせが来たりしたら、そちらが新しい */
+/** @type {{ muted: boolean | undefined, listeningUntil: number | undefined }} */
+const state = { muted: undefined, listeningUntil: undefined };
 /** @type {Set<(hush: { muted: boolean, quiet: boolean }) => void>} */
 const watchers = new Set();
 let started = false;
@@ -26,12 +28,13 @@ async function share(write) {
 }
 
 function current() {
-  return { muted: state.muted, quiet: state.muted || state.listeningUntil > Date.now() };
+  const muted = state.muted === true;
+  return { muted, quiet: muted || (state.listeningUntil ?? 0) > Date.now() };
 }
 
 function apply() {
   clearTimeout(expireTimer);
-  const left = state.listeningUntil - Date.now();
+  const left = (state.listeningUntil ?? 0) - Date.now();
   if (left > 0) expireTimer = setTimeout(apply, left + 50);
   const hush = current();
   setEffectSoundsHushed(hush.quiet);
@@ -48,8 +51,8 @@ function start() {
     apply();
   });
   Promise.resolve(chrome.storage.local.get([KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL])).then((bag) => {
-    state.muted = bag?.[KEY_SOUND_MUTED] === true;
-    state.listeningUntil = Number(bag?.[KEY_MIC_LISTENING_UNTIL]) || 0;
+    state.muted ??= bag?.[KEY_SOUND_MUTED] === true;
+    state.listeningUntil ??= Number(bag?.[KEY_MIC_LISTENING_UNTIL]) || 0;
     apply();
   }).catch(() => { /* 拡張の入れ替え直後は読めない。音は今までどおり */ });
 }

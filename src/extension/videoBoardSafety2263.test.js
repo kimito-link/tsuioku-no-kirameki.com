@@ -1,7 +1,7 @@
 import { Window } from 'happy-dom';
 import { expect, it, vi } from 'vitest';
 import { resolveViewerBehaviorAvatarUrl } from '../lib/viewerBehavior.js';
-import { KEY_YT_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
+import { KEY_SOUND_MUTED, KEY_YT_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import { buildYtVideoWatchCardModel } from '../lib/youtube/ytVideoWatchCard.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { applyVideoWatchRootMark, installViewerBehaviorBoardFromStorage } from './viewerBehaviorBoardPaint.js';
@@ -58,7 +58,8 @@ it('blocks reading activation in video, including an already queued click, and r
     expect(button.disabled).toBe(false);
     button.click();
     reads.shift()({});
-    expect(set).toHaveBeenCalledTimes(1);
+    // 読み上げを ON にするとミュートも解く(その保存は数えない)
+    expect(set.mock.calls.filter(([bag]) => !(KEY_SOUND_MUTED in bag))).toHaveLength(1);
   } finally {
     vi.unstubAllGlobals();
   }

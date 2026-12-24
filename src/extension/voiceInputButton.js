@@ -10,6 +10,9 @@ import { setMicListening } from './soundHush.js';
 
 const MIC_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
 
+/** 拡張が新しい版に入れ替わったあと、開いたままのページで押したとき */
+const STALE_TEXT = '拡張が新しくなりました。ページを読み込み直してから押してください。';
+
 /**
  * @param {{
  *   field: HTMLElement,
@@ -50,6 +53,7 @@ export function mountVoiceInput({ field, input, faceUrl, showError, start }) {
   /** @type {{ stop: () => void } | null} */
   let session = null;
   let written = '';
+  let asking = false;
 
   const paint = () => {
     field.classList.toggle('is-listening', !!session);
@@ -95,17 +99,29 @@ export function mountVoiceInput({ field, input, faceUrl, showError, start }) {
       stop();
       return;
     }
-    const bag = await chrome.storage.local.get(KEY_VOICE_INPUT_OK);
-    if (bag[KEY_VOICE_INPUT_OK] === true) begin();
-    else intro.showPopover();
+    if (asking) return;
+    asking = true;
+    try {
+      const bag = await chrome.storage.local.get(KEY_VOICE_INPUT_OK);
+      if (bag[KEY_VOICE_INPUT_OK] === true) begin();
+      else intro.showPopover();
+    } catch {
+      showError(STALE_TEXT);
+    } finally {
+      asking = false;
+    }
   });
-  intro.addEventListener('click', (e) => {
+  intro.addEventListener('click', async (e) => {
     const choice = e.target instanceof HTMLButtonElement ? e.target : null;
     if (!choice) return;
     intro.hidePopover();
     if (choice.value !== 'ok') return;
-    void chrome.storage.local.set({ [KEY_VOICE_INPUT_OK]: true });
-    begin();
+    try {
+      await chrome.storage.local.set({ [KEY_VOICE_INPUT_OK]: true });
+      if (!session) begin();
+    } catch {
+      showError(STALE_TEXT);
+    }
   });
   // 手で直したとき・送って欄が空になったときは、聞き取りの続きで上書きしない
   input.addEventListener('input', () => {

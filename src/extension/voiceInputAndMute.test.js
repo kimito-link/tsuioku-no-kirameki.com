@@ -66,6 +66,19 @@ describe('ミュート', () => {
     expect(seen.at(-1)).toBe(false);
   });
 
+  it('保存値を読み終える前に押したミュートを、あとから届いた古い値で戻さない', async () => {
+    const { watchSoundHush, setSoundMuted } = await import('./soundHush.js');
+    /** @type {(bag: object) => void} */
+    let answer = () => {};
+    chrome.storage.local.get = () => new Promise((r) => { answer = r; });
+    const seen = [];
+    watchSoundHush((h) => seen.push(h.muted));
+    setSoundMuted(true);
+    answer({ [KEY_SOUND_MUTED]: false });
+    await flush();
+    expect(seen.at(-1)).toBe(true);
+  });
+
   it('聞き取りの印は、消す人がいなくなっても8秒で切れる', async () => {
     vi.useFakeTimers();
     const { watchSoundHush } = await import('./soundHush.js');
@@ -151,6 +164,7 @@ describe('音声入力', () => {
     expect(intro.textContent).toContain('Google に送られます');
     expect(recs).toHaveLength(0);
     intro.querySelector('[value=ok]').click();
+    await flush();
     expect(recs).toHaveLength(1);
     expect(chrome.data[KEY_VOICE_INPUT_OK]).toBe(true);
   });
@@ -205,6 +219,32 @@ describe('音声入力', () => {
     expect(recs).toHaveLength(1);
     expect(showError.mock.lastCall[0]).toContain('マイクを使えません');
     expect(document.querySelector('.is-listening')).toBeNull();
+  });
+
+  it('素早く2回押しても、聞き取りは1本だけ', async () => {
+    chrome.data[KEY_VOICE_INPUT_OK] = true;
+    const { button } = await mount();
+    button.click();
+    button.click();
+    await flush();
+    expect(recs).toHaveLength(1);
+  });
+
+  it('拡張の入れ替え直後に押したら理由を出し、聞き取りが始まらなかったときは終わりにする', async () => {
+    chrome.data[KEY_VOICE_INPUT_OK] = true;
+    const { showError, button } = await mount();
+    const { local } = chrome.storage;
+    chrome.storage.local = undefined;
+    button.click();
+    await flush();
+    expect(showError.mock.lastCall[0]).toContain('拡張が新しくなりました');
+    chrome.storage.local = local;
+    vi.spyOn(FakeRecognition.prototype, 'start').mockImplementation(() => { throw new Error('InvalidStateError'); });
+    button.click();
+    await flush();
+    expect(showError.mock.lastCall[0]).toContain('もう一度押してください');
+    expect(document.querySelector('.is-listening')).toBeNull();
+    vi.restoreAllMocks();
   });
 
   it('15秒だまると自分で止まる', async () => {

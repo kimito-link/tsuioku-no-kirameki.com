@@ -367,6 +367,7 @@ describe('7. 動画の数字(ある値だけ)と、ライブだけの枠を隠�
       expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain(`="${src}"] #openComeviewBtn`);
     }
     expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain('="youtube-video"] #openComeviewBtn');
+    expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).toMatch(/="niconico-video"\] #reloadWatchTabPanelBtn\{opacity:\.4/);
     // 読み上げは disabled(applyVideoWatchRootMark)と「読み上げはライブで」の文字で伝えるので、CSS で薄くしない
     expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain('#openComeviewVoiceBtn');
   });
