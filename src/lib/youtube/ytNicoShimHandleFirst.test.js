@@ -33,4 +33,10 @@ describe('人物タイルは @ハンドルを先・ID を後に(0.1.97 りんく
     expect(id.textContent).toBe('@only-handle');
     expect(nm.textContent).toBe('@only-handle');
   });
+
+  it('名前そのものが @ で始まる人も @ は1つだけ', () => {
+    const { id, nm } = tile(numericUidForYtKey('kk:@@streamablerun'), '@StreamableRun');
+    __fixTextNodeForTest(/** @type {Text} */ (id.firstChild));
+    expect(`${id.textContent} ${nm.textContent}`).toBe('@StreamableRun @streamablerun');
+  });
 });

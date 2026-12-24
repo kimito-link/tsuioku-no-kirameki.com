@@ -7,8 +7,7 @@ import {
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
-import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
-import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
+import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
@@ -2026,40 +2025,34 @@ function setupArchiveBackfillRunner() {
       // ★ページの初めの方に部品の名前だけが並ぶ一覧("liveChatRenderer","…")があるので、中身の付いた所を探す(0.1.43)
       const at = html.indexOf('"liveChatRenderer":{');
       const tail = at >= 0 ? html.slice(at, at + 20000) : '';
-      // ★「上位のチャットのリプレイ」ではなく「チャットのリプレイ」(全部)の続きを使う。ライブの記録(setupAutoAllChat)とそろえ、
-      //   YouTube が上位で隠したメッセージも埋める。一覧が読めなければ今までどおり最初の続き。
-      let cont = pickYtReplayAllChatContinuation(html);
+      const cont = firstYtReplayContinuation(html);
       if (!cont || !/"isReplay":true/.test(tail) || !clientVersion) {
         // 終わった直後はアーカイブの処理中でチャットがまだ無い→あとで試し直す
         await ask({ type: 'YT_BACKFILL_DONE', payload: { videoId, status: 'not_ready', calls, added, reason: cont ? 'no_replay' : 'no_continuation' } });
         return;
       }
       const context = { client: { clientName: 'WEB', clientVersion, hl: 'ja', gl: 'JP' } };
-      const seen = new Set();
-      let emptyStreak = 0;
-      while (cont && calls < 3000) {
-        if (seen.has(cont)) break;
-        seen.add(cont);
-        calls += 1;
-        const url = `https://www.youtube.com/youtubei/v1/live_chat/get_live_chat_replay?prettyPrint=false${apiKey ? `&key=${encodeURIComponent(apiKey)}` : ''}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ context, continuation: cont }),
-        });
-        if (!res.ok) throw new Error(`http_${res.status}`);
-        const { items, next } = ytReplayResponseToRecords(await res.json());
-        if (items.length) {
-          emptyStreak = 0;
+      const url = `https://www.youtube.com/youtubei/v1/live_chat/get_live_chat_replay?prettyPrint=false${apiKey ? `&key=${encodeURIComponent(apiKey)}` : ''}`;
+      await readYtReplayChat(cont, {
+        onCall: () => { calls += 1; },
+        send: async (continuation) => {
+          if (calls > 1) await sleep(700); // YouTube に負担をかけないよう間をあける
+          const res = await fetch(url, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ context, continuation }),
+          });
+          if (!res.ok) throw new Error(`http_${res.status}`);
+          return res.json();
+        },
+        onItems: async (items) => {
           for (let i = 0; i < items.length; i += 200) {
             const r = await ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + 200) } });
             added += Number(r?.added || 0);
           }
-        } else if (++emptyStreak > 20) break;
-        cont = next;
-        await sleep(700); // YouTube に負担をかけないよう間をあける
-      }
+        },
+      });
       await ask({ type: 'YT_BACKFILL_DONE', payload: { videoId, status: 'done', calls, added } });
     } catch (err) {
       await ask({ type: 'YT_BACKFILL_DONE', payload: { videoId, status: 'error', calls, added, reason: String(err) } });

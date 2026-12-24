@@ -5,6 +5,7 @@ import { safeHttpUrl } from '../htmlText.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
+import { parseYtJewelGiftText } from './ytJewelGift.js';
 import { parsePurchaseAmount } from '../purchaseAmount.js';
 
 // 金額の文字の読み方(記号の表)は読み上げでも使うので ../purchaseAmount.js に置く。ここからも今まで通り読める
@@ -389,6 +390,7 @@ export function parseYtChatElement(el) {
     //   後者をメンバーシップギフトとして数えると取り違える(2026-11-04 MasuoTV の配信で実物を確認)。
     let giftName = '';
     let giftImageUrl = '';
+    let jewelCount = 0;
     if (tag === 'yt-gift-message-view-model') {
       const imgs = el.querySelectorAll?.('img') || [];
       for (let i = 0; i < imgs.length; i += 1) {
@@ -398,10 +400,11 @@ export function parseYtChatElement(el) {
           break;
         }
       }
-      const sent = text.match(/^(.+?)\s*を送信しました/) || text.match(/^sent\s+(.+?)\s*$/i);
-      if (giftImageUrl || (sent && !/メンバーシップ|membership/i.test(text))) {
+      const jewel = parseYtJewelGiftText(text);
+      if (giftImageUrl || (jewel.giftName && !/メンバーシップ|membership/i.test(text))) {
         kind = 'yt_gift';
-        giftName = sent ? sent[1].trim() : '';
+        giftName = jewel.giftName;
+        jewelCount = jewel.giftCount;
       }
     }
 
@@ -409,7 +412,7 @@ export function parseYtChatElement(el) {
     const giftCount = kind === 'membership_gift'
       ? parseYtMembershipGiftCount(text) ||
         parseYtMembershipGiftCount(el.querySelector?.('#primary-text, #header-primary-text')?.textContent)
-      : 0;
+      : jewelCount;
 
     let amount = 0;
     let currency = '';

@@ -196,6 +196,13 @@ describe('commenterFollowAnalytics', () => {
     expect(timing.buckets[0].commenterCount).toBe(1);
   });
 
+  it('会員の種類が分からない人を一般会員に数えない', () => {
+    const rows = normalizeCommenterFollowAnalyticsRows([USERS[0], ...USERS.map((u, i) => ({ ...u, userId: `9${i}`, isPremium: undefined }))]);
+    expect(analyzeCommenterFolloweeProfile(rows)).toMatchObject({ premiumPct: 100 });
+    const unknown = analyzeCommenterFolloweeProfile(rows.filter((row) => row.userId !== '1'));
+    expect(unknown.insightLines.join('')).not.toContain('プレミアム');
+  });
+
   it('配信者フォロー率と共通フォロー先を集計する', () => {
     const rows = normalizeCommenterFollowAnalyticsRows(USERS);
     const listMap = {

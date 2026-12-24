@@ -1,48 +1,25 @@
-// ytReplayAllChatContinuation.js — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読むための続き(continuation)を選ぶ純関数。
+// ytReplayAllChatContinuation.js — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読む。
 //
 // ★なぜ: 配信が終わったあとの抜け埋め(content-chat-entry.js setupArchiveBackfillRunner)は、
 //   liveChatRenderer の中で最初に出てくる reloadContinuationData を使っていた。それは YouTube が最初に選んでいる
 //   「上位のチャットのリプレイ」(Top chat replay)の続きで、YouTube が隠したメッセージは読まれず埋まらなかった。
 //   ライブの記録係はわざわざ「チャット」(すべて)に切り替えている(setupAutoAllChat)ので、抜け埋めもそろえる。
-// 【この箱に入るもの】HTML の文字列から続きの文字列を選ぶこと。
+// 【この箱に入るもの】続きの文字列を選ぶことと、読む順番。
 // 【この箱に入らないもの】ページの取得・get_live_chat_replay の送信(呼び出し側)・リプレイの中身の読み取り(ytReplayChatJson.js)。
-// 形: liveChatRenderer.header.liveChatHeaderRenderer.viewSelector.sortFilterSubMenuRenderer.subMenuItems に
+// 形: 視聴ページの liveChatRenderer と、get_live_chat_replay の最初の返事の両方に、同じ切り替えの一覧がある。
+//   header.liveChatHeaderRenderer.viewSelector.sortFilterSubMenuRenderer.subMenuItems に
 //   [{ title:'上位のチャットのリプレイ', selected:true, continuation:{ reloadContinuationData:{ continuation } } }, { title:'チャットのリプレイ', … }]
-//   と並ぶ(公開の chat-downloader も同じ所を読む)。名前で「全部」を選び、知らない言葉なら YouTube の並び(上位→全部)の 2 つ目。
-//   どれも読めなければ今までどおり最初の reloadContinuationData を返す。
+//   名前で「全部」を選び、知らない言葉なら YouTube の並び(上位→全部)の 2 つ目。
+// ★視聴ページの一覧の続きは短く、動画の番号が入っていない。送ると 400 で断られる(2026-12-25 会社PC・FST6y_b9j68。
+//   12/16 からここを使い、終わった配信の抜けが1件も埋まっていなかった)。視聴ページからは最初の続きだけを取り、
+//   「全部」の続きは最初の返事の一覧から取る。
+
+import { ytReplayResponseToRecords } from './ytReplayChatJson.js';
 
 const ALL_TITLES = new Set(['チャットのリプレイ', 'Live chat replay', 'チャット', 'Live chat']);
 const TOP_TITLES = new Set(['上位のチャットのリプレイ', 'Top chat replay', '上位のチャット', 'Top chat']);
 const ANCHOR = '"liveChatRenderer":{';
 const WINDOW = 20000;
-const MAX_OBJECT = 200000;
-
-/**
- * s[start] が '{' のとき、対応する '}' までを返す(文字列の中の括弧と \" は数えない)。閉じなければ ''。
- * @param {string} s
- * @param {number} start
- * @returns {string}
- */
-function balancedObjectAt(s, start) {
-  let depth = 0;
-  let inStr = false;
-  const end = Math.min(s.length, start + MAX_OBJECT);
-  for (let i = start; i < end; i += 1) {
-    const c = s.charCodeAt(i);
-    if (inStr) {
-      if (c === 92) i += 1; // \ の次の 1 文字は飛ばす
-      else if (c === 34) inStr = false;
-      continue;
-    }
-    if (c === 34) inStr = true;
-    else if (c === 123) depth += 1;
-    else if (c === 125) {
-      depth -= 1;
-      if (depth === 0) return s.slice(start, i + 1);
-    }
-  }
-  return '';
-}
 
 /** @param {any} it @returns {string} */
 const contOf = (it) => {
@@ -67,27 +44,64 @@ function pickFromItems(items) {
 }
 
 /**
- * 視聴ページの HTML から、チャットを全部読むための続きを返す。チャットが無ければ ''。
+ * 視聴ページの HTML から、リプレイを読み始める最初の続きを返す。チャットが無ければ ''。
  * @param {string} html
  * @returns {string}
  */
-export function pickYtReplayAllChatContinuation(html) {
+export function firstYtReplayContinuation(html) {
   const s = typeof html === 'string' ? html : '';
   const at = s.indexOf(ANCHOR);
   if (at < 0) return '';
-  const objText = balancedObjectAt(s, at + ANCHOR.length - 1);
-  if (objText) {
+  return (s.slice(at, at + WINDOW).match(/"reloadContinuationData":\{"continuation":"([^"]+)"/) || [])[1] || '';
+}
+
+/**
+ * get_live_chat_replay の返事から、チャットを全部読むための続きを返す。一覧が無ければ ''。
+ * @param {any} json
+ * @returns {string}
+ */
+export function allYtReplayContinuation(json) {
+  const items = json?.continuationContents?.liveChatContinuation?.header?.liveChatHeaderRenderer
+    ?.viewSelector?.sortFilterSubMenuRenderer?.subMenuItems;
+  return Array.isArray(items) ? pickFromItems(items) : '';
+}
+
+const MAX_CALLS = 3000;
+const MAX_EMPTY = 20;
+
+/**
+ * アーカイブのチャットを最初から最後まで読む。最初の返事に「全部」の続きがあれば、そちらで頭から読み直す。
+ * 「全部」が断られたら、最初の返事(上位)の続きをそのまま読む。
+ * @param {string} first firstYtReplayContinuation の答え
+ * @param {{ send: (continuation: string) => Promise<any>, onItems: (items: any[]) => Promise<void>, onCall?: () => void }} io
+ * @returns {Promise<void>}
+ */
+export async function readYtReplayChat(first, { send, onItems, onCall }) {
+  const seen = new Set();
+  const call = (/** @type {string} */ c) => {
+    seen.add(c);
+    onCall?.();
+    return send(c);
+  };
+  let json = await call(first);
+  const all = allYtReplayContinuation(json);
+  if (all && !seen.has(all)) {
     try {
-      const lcr = JSON.parse(objText);
-      const items = lcr?.header?.liveChatHeaderRenderer?.viewSelector?.sortFilterSubMenuRenderer?.subMenuItems;
-      if (Array.isArray(items)) {
-        const all = pickFromItems(items);
-        if (all) return all;
-      }
+      json = await call(all);
     } catch {
-      // 読めなければ下の今までの読み方に戻る
+      // 「全部」が読めないときは上位のまま読む
     }
   }
-  const tail = s.slice(at, at + WINDOW);
-  return (tail.match(/"reloadContinuationData":\{"continuation":"([^"]+)"/) || [])[1] || '';
+  let empty = 0;
+  let start = 0;
+  for (;;) {
+    const { items, next, startMs } = ytReplayResponseToRecords(json, start);
+    start = startMs;
+    if (items.length) {
+      empty = 0;
+      await onItems(items);
+    } else if (++empty > MAX_EMPTY) return;
+    if (!next || seen.has(next) || seen.size >= MAX_CALLS) return;
+    json = await call(next);
+  }
 }

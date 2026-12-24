@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics } from './venueProbe.js';
+import { expectVenueBasics, openInlineVenue } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { expectInfluenceFacesShown } from './influenceFaces.js';
@@ -505,4 +505,53 @@ test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む
   await page.waitForTimeout(100);
   await page.close();
   await expect.poll(async () => (await readRows(sw)).filter((/** @type {string} */ r) => r.includes('とじる直前')), { timeout: 15_000 }).toEqual(['text:kk:2000:LastFan:とじる直前:0::-']);
+});
+
+test('会場を開いたあとに届いた本人のアイコンが、応援者トップにも出る', async ({ context }) => {
+  const asked = [];
+  await routeRealtimeApi(context, 'centrifugo', asked);
+  /** @type {(v?: any) => void} */
+  let sendIcon = () => {};
+  const venueShown = new Promise((r) => { sendIcon = r; });
+  const ICON = 'https://files.kick.com/images/user/1007/profile_image/n.webp';
+  await context.route('https://kick.com/**', async (route) => {
+    const m = new URL(route.request().url()).pathname.match(/^\/api\/v2\/channels\/([^/]+)$/);
+    if (!m) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML });
+    if (m[1] === SLUG) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: CHANNEL_ID, user_id: 66, slug: SLUG, chatroom: { id: CHATROOM }, user: { username: 'テストきっく' }, livestream: { id: Number(STREAM_ID), is_live: true, session_title: 'テスト配信', viewer_count: 12, start_time: '2026-11-08 09:00:00' } }),
+      });
+    }
+    if (m[1] === 'new_sub') await venueShown;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slug: m[1], user_id: m[1] === 'new_sub' ? 1007 : 1, chatroom: { id: 1 }, user: { id: m[1] === 'new_sub' ? 1007 : 1, username: m[1], profile_pic: m[1] === 'new_sub' ? ICON : null } }) });
+  });
+  await context.route('https://files.kick.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') }));
+  await extWorker(context);
+  const page = await context.newPage();
+  await page.goto(`https://kick.com/${SLUG}`);
+
+  // 初めての人への吹き出しは、上へずらした会場モードのボタンの上に出る(ボタンを隠さない)
+  const hint = page.locator('#nlsb-first-hint');
+  await expect(hint).toBeVisible({ timeout: 20_000 });
+  await expect.poll(async () => {
+    const [h, t] = [await hint.boundingBox(), await page.locator('.nlsb-toggle').boundingBox()];
+    return !!h && !!t && h.y + h.height <= t.y;
+  }, { timeout: 10_000, message: '吹き出しが会場モードのボタンに重ならない' }).toBe(true);
+
+  await openInlineVenue(page);
+  const face = page.locator('.nlsb-topbar-cell', { hasText: '@new_sub' }).locator('img.nl-story-userlane-avatar');
+  await expect(face, '届くまでは頭文字の丸').toHaveAttribute('src', /^data:image\/svg/, { timeout: 30_000 });
+  // 開いた直後は人が増えるたびに帯が描き直される。3秒動かなくなってから届ける
+  await page.evaluate(() => new Promise((done) => {
+    /** @type {any} */
+    let timer = 0;
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => { mo.disconnect(); done(null); }, 3_000); };
+    const mo = new MutationObserver((ms) => { if (ms.some((m) => /** @type {Element} */ (m.target).querySelector?.(':scope > .nlsb-topbar-cell'))) arm(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    arm();
+  }));
+  sendIcon();
+  await expect(face, '届いたら本人のアイコン').toHaveAttribute('src', ICON, { timeout: 40_000 });
 });

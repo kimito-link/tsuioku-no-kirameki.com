@@ -429,6 +429,19 @@ describe('ytChatParse', () => {
     expect(parsed.giftImageUrl).toBe('https://www.gstatic.com/youtube/img/pdg/gift/assets/yes_jp.png');
   });
 
+  it('reads the name and the number of jewel gifts sent in a row', () => {
+    const el = htmlToElement(`
+      <yt-gift-message-view-model id="ChwKGkNGiftJewel2">
+        <div id="content">
+          <span id="author-name-v2">@冬川雪音サブ垢</span>
+          <span id="message-v2">ジュエル 10 個のサモサを 5 個組み合わせました</span>
+          <img src="https://www.gstatic.com/youtube/img/pdg/gift/assets/samosa.png" alt="">
+        </div>
+      </yt-gift-message-view-model>
+    `);
+    expect(parseYtChatElement(el)).toMatchObject({ kind: 'yt_gift', giftName: 'サモサ', giftCount: 5 });
+  });
+
   it('extracts concurrent viewer count from watch page strings', () => {
     expect(extractYtWatchConcurrentViewersFromText('1,234 人が視聴中')).toBe(1234);
     // 数字の連なり・あり得ない桁は読まない(2026-11-03 実機)

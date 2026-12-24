@@ -210,7 +210,8 @@ describe('3段の案内と「該当者なし」の文にニコ生の数値ID・�
   it.each(htmls.map((h, i) => [i, h]))('文 %i', (_i, h) => {
     // 正本の文が最初からどのサービスでも通じる=言い換えの表に頼らない
     expect(String(h)).not.toMatch(/数値|a:|サムネ|ニコ|設計|優先/);
-    expect(ytWording(String(h))).toBe(String(h));
+    // りんくの段の並び方だけは、サービスで本当に違う(ほかのサービスはアイコンの無い人も並ぶ)
+    expect(ytWording(String(h))).toBe(String(h).replace('名前と自分のアイコンがある人', '名前が分かる人'));
   });
   it('コメント本文の「数値」は変えない', () => {
     expect(ytWording('数値が大きいね a:）')).toBe('数値が大きいね a:）');
@@ -236,6 +237,12 @@ describe('0.1.2102 ギフトサイドバー(ニコ生だけの部品)の言葉',
     const { ytWording } = await import('./ytWording.js');
     expect(ytWording('ギフトサイドバー履歴（未取得）')).toBe('ギフトの履歴（未取得）');
     expect(ytWording('ギフトサイドバー履歴（12件・3種類）')).toBe('ギフトの履歴（12件・3種類）');
+  });
+});
+
+describe('りんくの段の案内(2026-12-24 Kick 実ページ)', () => {
+  it('アイコンが無い人も並ぶので「名前が分かる人」と書く', () => {
+    expect(ytWording('りんく: 名前と自分のアイコンがある人が並ぶよ。')).toBe('りんく: 名前が分かる人が並ぶよ。');
   });
 });
 

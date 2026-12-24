@@ -127,6 +127,7 @@ import { swStaleDecision } from '../../src/lib/swStaleCheck.js';
 import { pruneYtDerivedCaches } from '../../src/lib/youtube/ytDerivedCachePrune.js';
 import { shouldRunDerivedCachePrune } from '../../src/lib/derivedCachePrune.js';
 import { buildYtRecordWriteError, isYtRecordWriteError, ytStorageWriteErrorKey } from '../../src/lib/youtube/ytRecordWriteError.js';
+import { withoutRecordedJewelGifts } from '../../src/lib/youtube/ytJewelGift.js';
 /** @type {Map<string, string>} 配信 → 最後に書いた公式ランキングの指紋(0.1.1959) */
 const lastLeaderboardSig = new Map();
 /** @type {Map<string, string>} 配信キー → 前に置いた2つめの順位表の印 */
@@ -1212,7 +1213,8 @@ function pickBackfillVideo(summaries, state, now) {
     if (now - endedAt > 7 * 24 * 3600_000) continue; // 1週間より前の配信は追わない
     const st = state[vid] || {};
     if (st.status === 'done') continue;
-    if (Number(st.tries || 0) >= 48) continue;
+    // 0.1.2622 まではどの配信も 400 で断られていた(readYtReplayChat の直し)。使い切った分もやり直せるよう、その分だけ多く試す
+    if (Number(st.tries || 0) >= (/http_400/.test(String(st.reason || '')) ? 96 : 48)) continue;
     const wait = st.status === 'running' ? 600_000 : 900_000;
     if (st.lastTryAt && now - Number(st.lastTryAt) < wait) continue;
     if (endedAt > bestEnded) {
@@ -1958,9 +1960,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const incoming = Array.isArray(payload.items) ? payload.items : [];
       if (!videoId || !incoming.length) return { added: 0 };
       // 記録した時刻=書かれた時刻にする(時刻の順に並び、コメビュの読み上げは古いものとして読まない)
-      const items = incoming
+      let items = incoming
         .filter((x) => x && x.id)
         .map((x) => ({ ...x, recordedAt: Number(x.postedAtMs) > 0 ? Number(x.postedAtMs) : Date.now() }));
+      if (items.some((x) => x.kind === 'yt_gift')) items = withoutRecordedJewelGifts(items, await getYtStreamCommentsByVideoId(videoId));
+      if (!items.length) return { added: 0 };
       // ★0.1.1915: アーカイブはその配信自身のチャット=本物。別の配信に紛れ込んでいた同じコメントは消して取り戻す
       //   (それまでは入口の確認が無く、同じコメントが2つの配信に残っていた・2026-11-07 実データ83件)。
       const res = await appendYtStreamCommentsIdb(videoId, items, { claimFromOthers: true });
