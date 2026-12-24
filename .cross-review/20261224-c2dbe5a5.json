@@ -44,7 +44,7 @@
           "file": "src/extension/content-entry.js",
           "line": 9648,
           "reason": "記録の基準は `embeddedPropsForRecording` が前の番組を拒んでも、スナップショットの `vposBaseAtMs` は9268行の生の `extractEmbeddedDataProps` を優先します。`programBeginAtMs` が null のときは9646行がその `beginTime` を `programStartAtMs` に入れ、レポートの時間軸はこの値を使います。",
-          "handled": "直した: スナップショットの開始時刻・vpos の基準・経過分も、番組の ID が違う埋め込みデータを使わないようにした。"
+          "handled": "直した: スナップショットも embeddedPropsForRecording から読み、番組の ID が違う埋め込みデータは時刻にも配信者の情報にも使わないようにした。"
         },
         {
           "severity": "高",
