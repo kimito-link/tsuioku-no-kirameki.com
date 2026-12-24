@@ -137,7 +137,7 @@ const CUE_EXEC_FOLDED = Object.freeze(Object.fromEntries(
   Object.entries(CUE_EXEC).map(([kind, regs]) => [
     kind,
     regs.map((re) => {
-      if (AS_WRITTEN.has(re.source)) return re;
+      if (AS_WRITTEN.has(re.source)) return null;
       const src = foldReading(re.source);
       // えっ を え まで潰すと、えー微妙 の「え」まで驚きになる。2文字未満には潰さない。
       const kana = src.replace(/[^ぁ-ん]/g, '');
@@ -201,19 +201,19 @@ function boundaryBlocks(stem, after, before) {
  */
 function negationFlips(stemRaw, afterRaw) {
   const tail = foldReading(`${String(stemRaw).slice(-1)}${afterRaw}`).slice(0, 8);
-  const clipped = tail.replace(/くない[?？]/g, '').replace(/じゃない[?？]/g, '');
+  const clipped = tail.replace(/(?:くない|じゃない)[?？か]/g, '');
   return clipped.includes('くない') || clipped.includes('じゃない');
 }
 
 /**
- * @param {RegExp} re @param {RegExp} foldRe @param {string} text @param {string} folded
+ * @param {RegExp} re @param {RegExp|null} foldRe 読みを揃えた本文に当てる形(null=書いてあるとおりだけ) @param {string} text @param {string} folded
  * @returns {'same' | 'flip' | 'miss'}
  */
 function cueEffect(re, foldRe, text, folded) {
-  const passes = folded === text ? 1 : 2;
+  const passes = folded === text || !foldRe ? 1 : 2;
   for (let s = 0; s < passes; s += 1) {
     const src = s === 0 ? text : folded;
-    const reg = s === 0 ? re : foldRe;
+    const reg = s === 0 || !foldRe ? re : foldRe;
     reg.lastIndex = 0;
     let match = reg.exec(src);
     while (match) {
@@ -285,7 +285,7 @@ function makeResult(kind, score) {
 }
 
 /** 相手を傷つける言葉。ほめ・驚きの語が混ざっていても打ち消さない。 */
-const ABUSE = /(?:死|(?<!彼)氏)ね(?![るなばま])|消えろ|(?:きもい|キモい|キモイ|うざい|ウザい|ウザイ)(?!くらい|ぐらい|ほど)/;
+const ABUSE = /(?:死|(?<!彼)氏)ね(?![るなばま])|消えろ|(?<![おこごそとどのほぼもよろ])うぜ[えぇ]|(?:きもい|キモい|キモイ|うざい|ウザい|ウザイ)(?!くらい|ぐらい|ほど)/;
 
 /** @type {Map<string, CommentEmotion>} */
 const _emotionClassifyCache = new Map();
