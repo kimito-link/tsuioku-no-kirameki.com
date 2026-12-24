@@ -428,9 +428,16 @@ async function handleGifts(req, res) {
     res.status(429).json({ ok: false, error: 'too many requests', retryAfterSec: rl.retryAfterSec });
     return;
   }
-  const { value: json } = await cachedRead(`gifts:${lv}`, () => fetchJsonSafe(buildKokenGiftHistoryUrl(lv)), { ttlMs: GIFTS_CACHE_MS });
-  // 取れなかったのを「ギフトが無い」と見せない。
-  if (!isLikelyKokenGiftHistoryShape(json)) {
+  let json;
+  try {
+    // 取れなかった応答は置かない(押し直したらすぐ取り直す)。
+    ({ value: json } = await cachedRead(`gifts:${lv}`, async () => {
+      const got = await fetchJsonSafe(buildKokenGiftHistoryUrl(lv));
+      if (!isLikelyKokenGiftHistoryShape(got)) throw new Error('gift history unavailable');
+      return got;
+    }, { ttlMs: GIFTS_CACHE_MS, staleMs: 0 }));
+  } catch {
+    // 取れなかったのを「ギフトが無い」と見せない。
     res.status(502).json({ ok: false, error: 'gift history unavailable' });
     return;
   }

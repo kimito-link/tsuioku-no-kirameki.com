@@ -10,7 +10,7 @@
 import { escapeHtml, formatNumberJa, safeHttpUrl } from './htmlText.js';
 import { buildGiftSubAppPayloadFromKokenJson, withTrustedGiftItemCounts } from './kokenGiftHistoryApi.js';
 
-/** @typedef {{ name: string, count: number, points: number, img: string }} GiftBreakdownItem */
+/** @typedef {{ name: string, count: number, points: number, img: string, atLeast?: boolean }} GiftBreakdownItem pt が一部の個数ぶんしか分からないとき atLeast */
 /** @typedef {{ items: GiftBreakdownItem[], count: number, points: number, officialPoints: number }} GiftBreakdown */
 
 /** @param {unknown} v */
@@ -53,9 +53,14 @@ export function giftBreakdownOf(payload) {
       item.points = Math.max(item.points, sum.points);
     }
   }
+  const bundled = history.some((/** @type {any} */ row) => String(row?.kokenHistoryId || '').startsWith('yt:'));
   for (const row of Array.isArray(p?.totalCounts) ? p.totalCounts : []) {
     const item = itemOf(row);
-    if (item) item.count = Math.max(item.count, whole(/** @type {any} */ (row).count));
+    const count = whole(/** @type {any} */ (row).count);
+    if (!item || count <= item.count) continue;
+    // ニコ生の1行は1個ぶんの pt なので、画面の回数のほうが多ければ残りの pt は分からない。ほかのサービスの行(yt:)は個数ぶんの pt を持つ。
+    if (item.points > 0 && !bundled) item.atLeast = true;
+    item.count = count;
   }
   const items = [...byName.values()].filter((i) => i.count > 0)
     .sort((a, b) => b.points - a.points || b.count - a.count);
@@ -83,7 +88,7 @@ export function giftBreakdownCountText(b) {
   return `${formatNumberJa(b.items.length)}種類・${formatNumberJa(b.count)}個`;
 }
 
-/** 合計と個数。公式が古い分を返していないときは、個数がどこまでの分かを書く。 @param {GiftBreakdown} b */
+/** サイトの窓の合計と個数(公式の行だけで作った内訳に使う)。公式が古い分を返していないときは、個数がどこまでの分かを書く。 @param {GiftBreakdown} b */
 export function giftBreakdownHeadHtml(b) {
   const total = `<b>${formatNumberJa(b.officialPoints)}pt</b>`;
   return b.officialPoints > b.points
@@ -101,5 +106,5 @@ export function giftBreakdownListHtml(items) {
       ? `<img src="${escapeHtml(i.img)}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-on-error-hide="1">`
       : '<span class="gift-breakdown__noimg"></span>')
     + `<span class="gift-breakdown__name">${escapeHtml(i.name)}<small>${formatNumberJa(i.count)}個</small></span>`
-    + `<b>${i.points > 0 ? `${formatNumberJa(i.points)}pt` : ''}</b></li>`).join('')}</ul>`;
+    + `<b>${i.points > 0 ? `${formatNumberJa(i.points)}pt${i.atLeast ? '以上' : ''}` : ''}</b></li>`).join('')}</ul>`;
 }

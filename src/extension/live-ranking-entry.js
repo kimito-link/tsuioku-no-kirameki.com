@@ -795,6 +795,9 @@ async function openGiftDialog(lv) {
       html = b
         ? `${giftBreakdownHeadHtml(b)}<p>順位は pt ではなく、公式の貢献度で並んでいます。</p>${giftBreakdownListHtml(b.items)}`
         : '<p>まだギフトは届いていません。</p>';
+    } else if (res.status === 429) {
+      const { retryAfterSec } = await res.json();
+      html = `<p>続けて開ける回数の上限です。あと約${Math.max(1, Math.ceil(Number(retryAfterSec) / 60) || 1)}分で、また開けます。</p>`;
     }
   } catch { /* 上の案内を出す */ }
   if (_giftDialogLv === lv) body.innerHTML = html;

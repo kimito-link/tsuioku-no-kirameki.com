@@ -260,4 +260,9 @@ test('会場の数字の箱からも、ギフトの内訳の窓が会場の上�
   await dialog.getByRole('button', { name: '閉じる' }).click();
   await expect(page.locator('.gift-dialog')).toBeHidden();
   await expect(page.locator('#lvWebVenue')).toBeVisible();
+
+  // 開ける回数の上限に来たときは、いつ開けるかを書く。
+  await page.route('**/api/live-ranking?gifts=*', (r) => r.fulfill({ status: 429, json: { ok: false, retryAfterSec: 600 } }));
+  await page.locator('#lvWebVenue').getByRole('button', { name: '届いたギフトの内訳を見る' }).click();
+  await expect(dialog).toContainText('あと約10分で、また開けます。');
 });

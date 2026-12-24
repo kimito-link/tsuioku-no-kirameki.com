@@ -33,6 +33,14 @@ describe('giftBreakdown', () => {
     expect(giftBreakdownOf(mergeGiftSubAppHistoryPayload(api, dom))).toMatchObject({ count: 2, points: 20, officialPoints: 20 });
   });
 
+  it('画面の回数のほうが多いときは、分かっている pt を「以上」と書く', () => {
+    const b = giftBreakdownOf({ itemCountRule: 2, history: [{ itemName: 'わこちゅ', points: 10 }], totalCounts: [{ itemName: 'わこちゅ', count: 40 }, { itemName: '花', count: 2 }] });
+    expect(b.items).toMatchObject([{ count: 40, points: 10, atLeast: true }, { count: 2, points: 0 }]);
+    const html = giftBreakdownListHtml(b.items);
+    expect(html).toContain('<b>10pt以上</b>');
+    expect(html).toContain('<small>2個</small></span><b></b>');
+  });
+
   it('ギフトが無い・形が違うときは null', () => {
     expect(giftBreakdownFromKokenJson(koken([], 0))).toBeNull();
     expect(giftBreakdownFromKokenJson({})).toBeNull();
@@ -70,6 +78,6 @@ describe('ギフトの内訳が全サービスで出る', () => {
 
   it('まとめて贈られたギフトは個数で数える(TikTok のバラ ×10)', () => {
     const { subApp } = buildYtGiftBags([{ id: '1', userId: 'u', nickname: 'a', capturedAt: 1700000000000, ytPlatform: 'tiktok', ytKind: 'superchat', ytAmount: 10, ytCurrency: 'TTCOIN', ytGiftName: 'バラ', ytGiftCount: 10 }], 'lv900000000201');
-    expect(giftBreakdownOf(subApp)?.items).toMatchObject([{ name: 'バラ', count: 10, points: 10 }]);
+    expect(giftBreakdownListHtml(giftBreakdownOf(subApp).items)).toContain('<small>10個</small></span><b>10pt</b>');
   });
 });

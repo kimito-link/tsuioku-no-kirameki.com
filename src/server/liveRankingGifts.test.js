@@ -44,6 +44,14 @@ describe('/api/live-ranking?gifts= (届いたギフトの内訳)', () => {
     expect((await get('lv223456789')).code).toBe(502);
   });
 
+  it('取れなかった直後に押し直すと、すぐ取り直す', async () => {
+    const ok = koken;
+    koken = null;
+    expect((await get('lv123456789')).code).toBe(502);
+    koken = ok;
+    expect((await get('lv123456789')).code).toBe(200);
+  });
+
   it('放送の番号以外は取りに行かない', async () => {
     expect((await get('https://x.example')).code).toBe(400);
     expect(calls).toEqual([]);
