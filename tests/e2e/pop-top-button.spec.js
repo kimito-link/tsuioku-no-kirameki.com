@@ -10,6 +10,18 @@ const VIEWPORTS = [
 ];
 
 // popup.html は横の欄の中と同じ開き方にする(素で開くと幅 340px 固定で、左右の余白はスクロールしない)
+// 証拠の写真。CI の重い回では、開いた直後のタブがまだ描かれておらず
+// 「Unable to capture screenshot」で落ちることがある(12/24 master と各 PR の e2e-part (4) で続いた)。前に出して1回だけ撮り直す
+async function shot(page) {
+  await page.bringToFront();
+  try {
+    return await page.screenshot();
+  } catch {
+    await page.waitForTimeout(500);
+    return page.screenshot();
+  }
+}
+
 for (const path of ['popup.html?inline=1&dock=sidepanel', 'yt-sidepanel.html']) {
   test(`${path}: 「TOPへ」は下へ進んでも見えていて、押すと一番上へ戻る`, async ({ context }, testInfo) => {
     const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
@@ -28,11 +40,11 @@ for (const path of ['popup.html?inline=1&dock=sidepanel', 'yt-sidepanel.html']) 
         el.prepend(filler);
       });
       await expect(top).toBeHidden();
-      await testInfo.attach(`${viewport.width}-top`, { body: await page.screenshot(), contentType: 'image/png' });
+      await testInfo.attach(`${viewport.width}-top`, { body: await shot(page), contentType: 'image/png' });
 
       await main.evaluate((el) => { el.scrollTop = 900; });
       await expect(top).toBeInViewport({ ratio: 1 });
-      await testInfo.attach(`${viewport.width}-down`, { body: await page.screenshot(), contentType: 'image/png' });
+      await testInfo.attach(`${viewport.width}-down`, { body: await shot(page), contentType: 'image/png' });
       const a = await top.boundingBox();
       const b = await page.locator('#composeQuickOpenBtn').boundingBox();
       expect(a.y + a.height).toBeLessThanOrEqual(b.y);
