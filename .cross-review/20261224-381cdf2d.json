@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "381cdf2da7e9156897c354e2b54b765ebefc898c",
+  "base": "bd9ce731c736a18b8857c88c8ae98eaf030451b5",
+  "at": "2026-12-24T23:06:48+00:00",
+  "fixedBy": "claude",
+  "what": "stripKaomoji: 顔文字の目印(ᴗ❛❜˃˂꒳)・中の っ ゝ・走る線 ε= の連続と ┏┐ の腕・顔の無い走る線・OTL",
+  "why": "٩(๑❛ᴗ❛๑)۶→٩(๑ ᴗ ๑)۶・にげろε=ε=→ε=ε= が残り、۶ や = を読んでいた",
+  "focus": "1=1・ε=0.1・a=b=c・۶ 単独・ハングル・(ちょっと)・(っ) のような普通の文が消えないか、2回通しても同じ(冪等)か",
+  "files": [
+    ".pending-changelog/voice-kaomoji-run-lines.md",
+    "src/lib/voiceReadingNormalize.js",
+    "src/lib/voiceReadingNormalize.test.js",
+    "src/lib/voicevoxClient.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
