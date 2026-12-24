@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (131)
+- 📁 **.cross-review/** (135)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -191,6 +191,10 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
+  - `20261225-2029beed.json`
+  - `20261225-9364ea08.json`
+  - `20261225-96c46110.json`
+  - `20261225-96ee1fa5.json`
   - `20261225-a10a4a8b.json`
   - `20261225-cb7de674.json`
   - `20261225-d84bbefb.json`
@@ -1491,7 +1495,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3837)
+- 📁 **src/** (3838)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -5370,7 +5374,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (34)
+  - 📁 **server/** (35)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -5385,6 +5389,7 @@
     - `kickApi.test.js`
     - `kouhakuOfficialPage.js` — 公式15106へ GET する唯一の場所。
     - `kouhakuOfficialPage.test.js`
+    - `kouhakuRead.ended.test.js`
     - `kouhakuRead.js` — 保存済みスナップショットを読む。公式ページへは行かない。
     - `kouhakuSeed.js` — ⚠️ 役割コメント無し
     - `liveEventsApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
