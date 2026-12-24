@@ -113,6 +113,15 @@ describe('nicoVideoComments(ニコ動のコメント・ギフト・ニコニ広�
     expect(out.comments.find((c) => c.commentId === 'no100')).toMatchObject({ likeCount: 160, timeText: '6:01' });
   });
 
+  it('1件ごとの行にも、分かっている名前を付ける(付けないと会場の席に内部の番号が名前として出る)', () => {
+    const r = nicoVideoPeopleAndComments({
+      rows: [{ no: 1, text: 'わこつ', userId: 'nvc:abc', nicoru: 0, vposMs: 0, postedAtMs: 1, fork: 'main' }],
+      support: { gifts: [{ userId: '', name: 'ななみ', avatarUrl: '', itemName: 'あじさい', point: 0 }], supporters: [{ role: 'adTop', userId: '11215673', name: '奴隷獣タカ' }], totalGiftPoint: null },
+      nowMs: 1,
+    });
+    expect(r.comments.map((c) => c.name)).toEqual(['名無しさん', 'ななみ', '奴隷獣タカ']);
+  });
+
   it('カード: 本文・👍・>>番号・ギフトが横の欄の人に付き、会場の席と空気の帯が出る。計器も本文・返信・👍・ギフト・席を数える', () => {
     const rows = nicoVideoCommentRowsFromNvcommentJson(NV);
     const support = unpackNicoVideoSupport(mergeNicoVideoSupportAttr('', { gifts: [{ userId: '143729831', name: '7728F', avatarUrl: '', itemName: 'マカロン', point: 300 }], totalGiftPoint: 38200 }));

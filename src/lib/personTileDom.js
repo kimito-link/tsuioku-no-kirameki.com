@@ -25,6 +25,7 @@ import { isNumericNicoUserId } from '../domain/user/identity.js';
 import { nicoUserPageUrl } from './nicoUserPage.js';
 import { identiconFallbackForAvatarUrl } from './avatarFallbackFromUrl.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
+import { isNameOnlyPersonKey } from './nicoAnonymousDisplay.js';
 import { INFLUENCE_FACE_BADGE_SELECTOR, influenceFaceKeysValue } from './influenceFaceAudit.js';
 import { influenceBadgeClass } from './influenceBadge.js';
 import { faceLetterOf } from './letterFace.js';
@@ -156,7 +157,7 @@ export function buildPersonTileEl(p, io) {
   img.alt = '';
   const tip = foreign
     ? foreign.title
-    : fullUid && fullUid !== p.meta.idLine ? `${p.title} | ${fullUid}` : p.title;
+    : fullUid && fullUid !== p.meta.idLine && !isNameOnlyPersonKey(fullUid) ? `${p.title} | ${fullUid}` : p.title;
   img.title = tip;
   cell.title = tip;
   img.decoding = 'async';
