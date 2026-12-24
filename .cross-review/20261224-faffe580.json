@@ -1,6 +1,6 @@
 {
-  "reviewedSha": "aba47458ddaf9b385dab3e8801501549068a9747",
-  "base": "a14bea81a7e303a2dce8933b9dc4de242df81c2b",
+  "reviewedSha": "faffe5803af876b4f4724883721a1aa86f3f8a99",
+  "base": "e220cd6969bc2204382cc175001406c2a72a48db",
   "at": "2026-12-24T00:33:55+00:00",
   "fixedBy": "claude",
   "what": "顔の代わりの絵を人の番号1つから決め、横の欄・会場・コメビュ・レポートで同じにする。配信中に来た人の名前と顔も控えに入れる",
@@ -36,6 +36,7 @@
     "src/lib/marketingChartsHtml.js",
     "src/lib/marketingOperatorReport.test.js",
     "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/mediaKitFaces.test.js",
     "src/lib/mediaKitHtml.js",
     "src/lib/paintTopSupportRankStyleIntoElement.js",
     "src/lib/personFaceKey.js",
