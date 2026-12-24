@@ -55,6 +55,18 @@ export function formatRecordingWindowNote(programStartMs, startMs, endMs) {
 }
 
 /**
+ * 番組の開始時刻を「開始から」の起点に使えるか(1か所の決まり)。分かっていて、記録の最初と同じかそれより前なら
+ * その時刻、違えば 0(=記録の最初から数える今までのやり方)。記録より後の値は別の番組か取り違えなので使わない。
+ * @param {unknown} programStartAtMs 番組の開始(epoch ms)
+ * @param {number} firstRecordedMs 記録のいちばん早い時刻(epoch ms)
+ * @returns {number}
+ */
+export function programStartBeforeRecordMs(programStartAtMs, firstRecordedMs) {
+  const p = Number(programStartAtMs);
+  return Number.isFinite(p) && p > 0 && firstRecordedMs > 0 && p <= firstRecordedMs ? p : 0;
+}
+
+/**
  * @typedef {{
  *   userId: string,
  *   nickname: string,
@@ -146,8 +158,8 @@ export function estimateViewerRetention(comments, opts = {}) {
     }
   }
 
-  const programStart = Number(opts?.programStartAtMs);
-  const programKnown = Number.isFinite(programStart) && programStart > 0 && firstAll > 0 && programStart <= firstAll;
+  const programStart = programStartBeforeRecordMs(opts?.programStartAtMs, firstAll);
+  const programKnown = programStart > 0;
   const recordedMs = firstAll > 0 && lastAll >= firstAll ? lastAll - firstAll : 0;
   const prefixMs = programKnown ? Math.max(0, firstAll - programStart) : 0;
   // 記録開始が番組開始より6分以上遅れ、かつその遅れが記録できた長さ以上なら「途中からの記録」。
