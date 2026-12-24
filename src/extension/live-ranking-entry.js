@@ -25,7 +25,7 @@ import {
 } from '../lib/liveMotion.js';
 import { toEpochMs } from '../lib/timeAuthority.js';
 import { buildPlatformSectionHtml, platformsErrorHtml } from '../lib/livePlatformsHtml.js';
-import { mountDirectComments } from './liveDirectComments.js';
+import { mountDirectComments, nativeHttpOf } from './liveDirectComments.js';
 import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../lib/supportGrowthTileSrc.js';
 import { ShownError, shownErrorMessage } from '../lib/shownError.js';
 import { pickMovers, buildMoversHtml, recentCommentPulse } from '../lib/liveMovers.js';
@@ -80,8 +80,21 @@ function liveIdFromQuery() {
   }
 }
 const PINNED_LV = liveIdFromQuery();
+/** アプリの中(コメントを直接受け取れる)なら、配信ごとに「会場を開く」を出す。 */
+const CAN_OPEN_VENUE = Boolean(nativeHttpOf(/** @type {any} */ (globalThis).Capacitor));
 // iPhone アプリの中だけ: その配信のコメントを端末が直接受け取って流す欄(アプリの外では何も出さない)。
-mountDirectComments({ lv: PINNED_LV, mountBefore: document.getElementById('list') });
+/** アプリの中で ?lv= を開いたときだけ中身がある(会場をつなぐのは app/live-app.js)。 */
+export const directComments = mountDirectComments({ lv: PINNED_LV, mountBefore: document.getElementById('list') });
+
+/** @type {((live: any, capturedAt: number) => void)|null} */
+let onPinnedLive = null;
+/**
+ * 貼られた配信(?lv=)の情報が届くたびに呼ぶ。
+ * @param {(live: any, capturedAt: number) => void} fn
+ */
+export function watchPinnedLive(fn) {
+  onPinnedLive = fn;
+}
 
 /**
  * 1 配信ぶんの「X でシェア」リンクの href。空なら呼び出し側はリンクを描かない。
@@ -284,12 +297,12 @@ function renderHead(l, rankNo, capturedAt, nowMs) {
 
   // ★2026-12-13 その配信者の応援者順位(/live/total/?streamer=)へ。ID が数字の配信者だけ。
   const sid = String(s.id || '');
-  const toTotal = /^[1-9]\d{0,17}$/.test(sid)
+  const toTotal = !CAN_OPEN_VENUE && /^[1-9]\d{0,17}$/.test(sid)
     ? `<a class="to-total" href="/live/total/?streamer=${esc(sid)}">応援者順位</a>`
     : '';
   return `<div class="live__head">${shot}<div class="live__info"><div class="streamer">${iconHtml}${nameHtml}${toTotal}</div>`
     + `<h2><a href="${esc(wurl)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.liveId)}</a></h2>`
-    + `${times}${urlHtml}</div>${nowHtml}</div>`;
+    + `${times}${urlHtml}${CAN_OPEN_VENUE && !ended && l.liveId !== PINNED_LV ? `<a class="btn btn--primary" href="/live?lv=${esc(l.liveId)}">会場を開く</a>` : ''}</div>${nowHtml}</div>`;
 }
 
 /** @param {any} data /api/live-ranking の応答 */
@@ -306,6 +319,7 @@ function render(data) {
   // ★合成順序は「賑わい順を作ってから 1 件を先頭へ」(逆だと sort が pin を壊す)。
   const { lives: ordered, found } = pinLiveFirst(sortByEstimatedConcurrent(lives, nowMs), PINNED_LV);
   const missing = !!PINNED_LV && !found;
+  if (found) onPinnedLive?.(ordered[0], toEpochMs(ordered[0].capturedAt ?? data.capturedAt));
   // ★v0.1.1822: 貼られた配信は終わっていても出す(onAir:false)。放送中の数には入れない。
   const pinnedEnded = found && ordered[0] && ordered[0].onAir === false;
   const onAirCount = lives.filter((/** @type {any} */ l) => !(l && l.onAir === false)).length;
@@ -365,9 +379,9 @@ function render(data) {
     const endedNote = ended
       ? `<div class="ended-note"><img src="${esc(FACE.tanuHalf)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
         + `この配信は${jstClock(l.endTime) ? ` ${esc(jstClock(l.endTime))} に` : ''}終わっています。下は最後の順位表よ。`
-        + ' <a href="./">いま放送中のランキングを見る</a></div>'
+        + ` <a href="${esc(location.pathname)}">いま放送中のランキングを見る</a></div>`
       : '';
-    return `<section class="live${ended ? ' is-ended' : ''}" data-lv="${esc(l.liveId)}">`
+    return `<section class="live${ended ? ' is-ended' : ''}${l.liveId === PINNED_LV ? ' is-pinned' : ''}" data-lv="${esc(l.liveId)}">`
       + renderHead(l, i + 1, data.capturedAt, nowMs)
       // ★読む順(いちばん知りたいことを先に): 配信が何かが分かった直後に「いま誰が動いたか」。
       + (ended ? endedNote : moversHtml)
@@ -383,7 +397,7 @@ function render(data) {
       // ★本体(Chrome 拡張)への導線。配信ごとに「この配信を拡張で記録する」を置く。
       // ★🧩(本体への導線)と X でシェアは一塊で右端へ(.stats が折り返しても離ればなれにならない)。
       + '<span class="stats-actions">'
-      + `<a class="ext-link" href="${esc(STORE_URL)}" target="_blank" rel="noopener noreferrer" title="Chrome 拡張を入れると、この配信の応援コメント・ギフトを配信中にそのまま記録できます">🧩 この配信を拡張で記録する</a>`
+      + (CAN_OPEN_VENUE ? '' : `<a class="ext-link" href="${esc(STORE_URL)}" target="_blank" rel="noopener noreferrer" title="Chrome 拡張を入れると、この配信の応援コメント・ギフトを配信中にそのまま記録できます">🧩 この配信を拡張で記録する</a>`)
       + (sx ? `<a class="share-x" href="${esc(sx)}" target="_blank" rel="noopener noreferrer" title="X（旧 Twitter）の投稿画面が新しいタブで開くだけよ。押したことも含めて、当サイトは何も記録しないわ">X でシェア</a>` : '')
       + '</span>'
       + '</div>'
@@ -473,7 +487,8 @@ async function withPinnedLive(data) {
       if (r.status === 503) { await new Promise((ok) => setTimeout(ok, PINNED_RETRY_MS)); continue; }
       if (!r.ok) break;
       const one = await r.json();
-      return mergePinnedLive(data, one && one.live);
+      // 一覧とは別の時刻に取った値なので、いつの値かを付ける(会場が、入っているギフトをもう一度足さないように)。
+      return mergePinnedLive(data, one?.live && { ...one.live, capturedAt: one.capturedAt });
     } catch {
       break;
     }

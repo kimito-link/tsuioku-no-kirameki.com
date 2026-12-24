@@ -347,6 +347,13 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   await expect
     .poll(() => ext.evaluate(() => String(document.querySelector('[data-lane="contributionRanking"] .nl-north-star-lane__label')?.textContent || '').trim()), { timeout: 10_000 })
     .toBe('Twitch 公式の Bits ランキング');
+  // 「この番組へのギフト履歴」の欄: Cheer500 の送り主の額は Bits の数なので「500 Bits」(「500pt」と書かない・streamPlatform.js の giftUnit)
+  const giftLane = () => ext.evaluate(() => {
+    const body = document.getElementById('northStarLaneBody-giftHistory');
+    return [...(body?.querySelectorAll('[role="listitem"]') || [])].map((li) => String(li.textContent || '').replace(/\s+/g, ' ').trim()).join(' / ');
+  });
+  await expect.poll(giftLane, { timeout: 30_000 }).toMatch(/500 Bits/);
+  expect(await giftLane()).not.toMatch(/\d\s*pt\b/);
 
   // 絵文字(Kappa)は名前 → 画像の対応を覚え、一覧では画像だけにする。印の名前は文字に残さない。
   await expect

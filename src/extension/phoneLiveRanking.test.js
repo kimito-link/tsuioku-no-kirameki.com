@@ -51,5 +51,8 @@ describe('PC が無くても放送の URL を貼れば見られる(v0.1.1822)', 
     expect(entry).toContain('.then(withPinnedLive)');
     expect(entry).toContain('/api/live-ranking?lv=${encodeURIComponent(PINNED_LV)}');
     expect(entry).toContain('if (r.status === 404 && PINNED_LV) return null;');
+    // 一覧と別に取った値の時刻を会場へ渡す(古い一覧の時刻だと、公式に入っているギフトをもう一度足す)。
+    expect(entry).toContain('{ ...one.live, capturedAt: one.capturedAt }');
+    expect(entry).toContain('toEpochMs(ordered[0].capturedAt ?? data.capturedAt)');
   });
 });

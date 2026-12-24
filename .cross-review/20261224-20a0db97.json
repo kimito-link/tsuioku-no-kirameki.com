@@ -1,0 +1,187 @@
+{
+  "reviewedSha": "20a0db97ab48f20c0d4bddf9be73dcf25e131974",
+  "base": "80da7e43a417eea92a034e890843938b976ee930",
+  "at": "2026-12-23T20:21:00+00:00",
+  "fixedBy": "claude",
+  "what": "アプリの中でニコ生の番組を選ぶと、拡張と同じ並びの会場が開く。コメントとギフトを直接受け取って席・応援者トップ・場の空気・数字を動かす",
+  "why": "拡張も PC も無しで、スマホとタブレットで会場を使えるようにする",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "app/live-app.js",
+    "app/live-view-demo-feed.js",
+    "app/live-view-demo-voice.js",
+    "app/live-view-native-voice.js",
+    "app/live-view-sound.js",
+    "app/live-view-venue.js",
+    "app/live-view-wide.js",
+    "app/live-view.js",
+    "app/live.html",
+    "app/phone-live-list.js",
+    "app/phone.html",
+    "app/phone.js",
+    "scripts/audit/static-dead-selectors.mjs",
+    "scripts/build.mjs",
+    "scripts/check-app-venue-live.mjs",
+    "scripts/repo-tree-map.mjs",
+    "src/extension/live-ranking-entry.js",
+    "src/extension/liveDirectComments.js",
+    "src/extension/liveDirectComments.test.js",
+    "src/extension/phoneNativeVoice.test.js",
+    "src/extension/phoneVoice.wiring.test.js",
+    "src/extension/rowPacer.js",
+    "src/extension/rowPacer.test.js",
+    "src/extension/venueBubblePlacement.wiring.test.js",
+    "src/lib/atmosphereBalanceRender.js",
+    "src/lib/ndgrLiveFollow.js",
+    "src/lib/ndgrLiveFollow.test.js",
+    "src/lib/paintTopicsHost.test.js",
+    "src/lib/phoneBlocklist.test.js",
+    "src/lib/phoneVenueModel.js",
+    "src/lib/phoneVenueModel.test.js",
+    "tests/e2e/app-venue-direct.spec.js",
+    "tests/e2e/helpers/phoneDemoPage.js",
+    "tests/e2e/phone-wide-layout.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 396,
+      "log": "20261224-051311-review-neon.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "app/live-view-venue.js",
+          "line": 1098,
+          "reason": "liveDirectComments.js:445-446 で voice.onRows(rows) を toVenue(...) より先に呼ぶため、発話が始まると同期的に onVoicePlay が走り、lastRows 未更新で latestRow が空になり pick() がスキップされて playedEarly に入る。直後の onRows は bubble() を呼ぶが、読み上げ中は pick() を呼ばず、発話中のコメントが PICK UP 欄に表示されない",
+          "handled": "直した: 声が先に鳴ったコメントが届いたときにも PICK UP へ出す。試験「読み上げの1件目から…」(直しを外すと落ちることも確かめた)"
+        },
+        {
+          "severity": "高",
+          "file": "app/live-app.js",
+          "line": 45,
+          "reason": "openVenue 内の voice?.onByDefault() と start() 内の voice?.wake() はユーザー操作外に走るため、モバイル WebView では無音の Audio.play() が失敗して keepAliveOk が false のままになる。pointerdown は sound.wake() しか呼ばず、バックグラウンドの読み上げ維持が動かない",
+          "handled": "直した: 画面を押したときに voice.wake() も呼ぶ(OFF のとき・もう鳴っているときは何もしない)。実機では未確認"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/liveDirectComments.js",
+          "line": 462,
+          "reason": "onPast が eventOf を渡さず collapseItemlessGiftTwins を呼ぶため、userId が欠けたギフト同士は送り主が常に一致と誤判定され、別人の同額ギフトを誤統合する。onPast ごとに状態を持たないため、segment をまたぐ組が二重計上される",
+          "handled": "直した: 開く前の分と今の分で同じ入口 createDirectGiftIntake を使う。試験「開く前の分と今の分にまたがった2件も1回…」"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/live-ranking-entry.js",
+          "line": 322,
+          "reason": "withPinnedLive が ?lv= の応答の capturedAt を捨てるため、古い一覧の時刻(または 0)が onOfficial に渡り、公式順位に既に含まれるギフトが二重加算される",
+          "handled": "直した: 1配信だけ取った値には、その値の capturedAt を付けて会場へ渡す"
+        },
+        {
+          "severity": "中",
+          "file": "app/live.html",
+          "line": 83,
+          "reason": ".ended-note の「いま放送中のランキングを見る」が相対リンク ./ のため、アプリの /live?lv=... では / へ遷移し、一覧へ戻れない",
+          "handled": "直した: いまのページのパス(アプリは /live・LP は /live/)へのリンクにした。試験「終わった番組でもコメント数が出て、放送中の一覧へ行ける」"
+        },
+        {
+          "severity": "中",
+          "file": "app/live.html",
+          "line": 60,
+          "reason": "拡張ストアへの .ext-link を .v-numbers の中だけで非表示にしているため、アプリの /live 一覧に拡張の案内と、アプリのドメインには無い /live/total/ へのリンクが残る",
+          "handled": "直した: アプリの中(CAN_OPEN_VENUE)では、どちらも出さない。試験で0件を見る"
+        },
+        {
+          "severity": "中",
+          "file": "app/live-view-venue.js",
+          "line": 535,
+          "reason": "updateTopCell は順位と pt しか更新せず、名前なしのギフトで札が作られた後に onOfficial で本名やサムネが届いても「名無し」のまま固定される。席も同じ",
+          "handled": "直した: 名前か顔が変わった人の札と席は作り直す。専用の試験は足していない"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/phoneVenueModel.js",
+          "line": 175,
+          "reason": "uid 無しの人は since を更新しないため、onOfficial より後に onPast で公式取得時刻より前の匿名ギフトが届くと、nameless と二重に計上される",
+          "handled": "直した: ID の無い人は、公式を取った時刻より前のギフトを足さない。試験「名前だけの人のギフトも…」"
+        },
+        {
+          "severity": "低",
+          "file": "app/live-app.js",
+          "line": 33,
+          "reason": "終了配信では data-motion=\"comment\" が付かないため、下の1行のコメント数が — になる",
+          "handled": "直した: 数字の並びの位置で読む。試験「終わった番組でも…」"
+        },
+        {
+          "severity": "低",
+          "file": "app/live-view-native-voice.js",
+          "line": 273,
+          "reason": "読み上げ OFF のまま「声を聞く」「別の声にする」を押すと voices が空のまま試聴・保存され、あとから番号の意味がずれて別の声に変わる",
+          "handled": "直した: 声の一覧が空なら、読み込んでから試聴・変更する。専用の試験は足していない"
+        },
+        {
+          "severity": "低",
+          "file": "app/phone-live-list.js",
+          "line": 23,
+          "reason": "画像の無い配信で img.src = \"\" となり不要なリクエストが出る。error リスナーの登録も src の代入より後",
+          "handled": "直した: 画像が無ければ最初から代わりの絵を出し、error の受け口を先に付ける"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 9,
+      "log": "20261224-043042-review-codex.log",
+      "status": "unavailable",
+      "reason": "残高切れ (rc=1 Your workspace is out of credits)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1153,
+      "log": "20261224-043043-review-grok.log",
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/liveDirectComments.js",
+          "line": 462,
+          "reason": "開く前のギフトは、2件に分かれた1投げを束をまたいでまとめない。pt が二重に足され、公式値が追いついても残る",
+          "handled": "直した: neon の3件目と同じ"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/phoneVenueModel.js",
+          "line": 198,
+          "reason": "公式の順位が無くても、直接受け取ったギフトが1件あると部分的な順位を返し、「取得中」にならない",
+          "handled": "見送り: わざとそうしている。公式が取れないときも、届いたギフトを出すほうが役に立つ。公式が届けば入れ替わる"
+        },
+        {
+          "severity": "中",
+          "file": "app/live-view-venue.js",
+          "line": 978,
+          "reason": "「映像を開く」が別タブでニコ生を開き、ログイン後に会場へ戻る先が無い",
+          "handled": "見送り: ニコ生はアプリの中に映像を出させないので外で開く。会場はアプリに残っていて、アプリを切り替えれば戻れる"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/live-ranking-entry.js",
+          "line": 304,
+          "reason": "アプリのランキングでも番組名がニコ生への別タブのリンクのまま",
+          "handled": "見送り: 番組名はニコ生のページへの案内。会場へ行く「会場を開く」のボタンが同じ札にある"
+        },
+        {
+          "severity": "低",
+          "file": "app/live-view-venue.js",
+          "line": 571,
+          "reason": "名前がニコニコのユーザーページへの別タブのリンク",
+          "handled": "見送り: 人の名前には本人のページへのリンクを付ける決まり(AGENTS.md 3.5)"
+        }
+      ]
+    }
+  ],
+  "note": "grok の「violated」は、同じ PC で別の作業のコミットと ref が動いた時間と重なる。誤判定の可能性があるが、確かめられていないので道具の判定のまま残し、指摘は参考として見た。指摘を直した後の版は、別の AI のレビューをまだ受けていない"
+}

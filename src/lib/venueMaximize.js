@@ -58,6 +58,7 @@ export const VENUE_MAXIMIZE_CSS = `
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-safe-area,
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-residents,
+  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlcl-stage,
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-charframe {
     display: none;
   }

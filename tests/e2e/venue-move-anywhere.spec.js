@@ -145,6 +145,31 @@ testWithRealWindow('細い窓・最大化のままの他サービス(ABEMA)で�
   await expect(popup.locator('.nlsb-seating')).toBeVisible({ timeout: 30_000 });
 });
 
+test('「動かす」のダブルクリックで元の位置に戻り、最大化中は3人の絵が窓のボタンに重ならない', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 783 });
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await openInlineVenue(page);
+  const seating = page.locator('.nlsb-seating');
+  const grip = page.locator('.nlsb-move-grip');
+  const b = await grip.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y - 150, { steps: 5 });
+  await page.mouse.up();
+  expect(await seating.evaluate((el) => el.style.translate)).not.toBe('');
+  await grip.dblclick();
+  expect(await seating.evaluate((el) => el.style.translate)).toBe('');
+
+  const faces = page.locator('.nlcl-stage');
+  await expect(faces).toBeVisible();
+  await page.locator('.nlsb-venue-maximize').click();
+  await expect(faces).toBeHidden();
+  await page.locator('.nlsb-venue-maximize').click();
+  await expect(faces).toBeVisible();
+});
+
 test('覚えた位置が画面の外(外したモニター)でも、別ウィンドウは開く', async ({ context }) => {
   test.setTimeout(120_000);
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));

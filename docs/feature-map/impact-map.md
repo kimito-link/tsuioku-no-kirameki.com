@@ -1326,6 +1326,7 @@
 | `src/lib/prefersReducedMotion.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/previewHeavyHint.js` | 1 | 状態速報ページ |
 | `src/lib/prewarmCoordinator.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/priorFollowEntries.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/privacyDisplay.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/probeRecommendedLiveSection.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/probeWatchPageDomStructure.js` | 1 | 記録エンジン(watchページ常駐) |

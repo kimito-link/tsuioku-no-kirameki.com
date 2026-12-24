@@ -263,7 +263,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 132</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 133</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -362,6 +362,7 @@
 - `src/lib/popupConcurrentEstimateGate.js` — ポップアップ「推定同時接続」カードでローディングを解除するかどうか。
 - `src/lib/popupWatchMetaConcurrentGate.js` — popup の同時視聴者数推定を「出してよいか」判定するゲート(DOM/公式値/直近アクティブから)。
 - `src/lib/popupWatchUrlResolveMultiTab.js` — popup が参照する watch URL を「複数の候補ソース」から決める純粋関数。
+- `src/lib/priorFollowEntries.js` — レポートの「フォロー増減」で比べる前の値を、前に見た配信の控え(nls_commenter_follow_live_<lv|ch>)から作る。
 - `src/lib/rankingPatrolMessages.js` — ランキング巡回(「次の上位配信へ」/ 自動巡回トグル)の共有定数と純関数。
 - `src/lib/rankingVisibleRetryDecision.js` — 「タブが可視に復帰したとき、貢献度ランキング取得を再試行すべきか」を決める純関数。
 - `src/lib/rankOrderMeter.js` — 応援ランキング(上位10人)の【並びが変わった回数】を数える計器(2026-10-20)。
@@ -420,7 +421,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 424</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 423</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -842,7 +843,6 @@
 - `tests/e2e/layoutAudit.js` — 画面の崩れを窓の大きさごとに見つける計器(2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」
 - `tests/e2e/paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
 - `tests/e2e/venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
-- `tests/helpers/failInlineImg.js` — HTML に書いた onerror を、ブラウザと同じく文字列から関数にして動かす(happy-dom は実行しない)。
 - `tests/helpers/laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
 - `tests/helpers/laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
 - `tools/render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
@@ -1489,7 +1489,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 528</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 531</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1591,6 +1591,7 @@
 - `scripts/layer-config.mjs` — ★どのリポでも使えるように「設定」を読む部分だけを切り出す。
 - `scripts/lib/ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
 - `scripts/lib/bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
+- `scripts/lib/browser-window.mjs` — 試験や計測で開くブラウザに窓を出すかを決める1か所。
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
 - `scripts/lib/demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
@@ -1842,6 +1843,7 @@
 - `src/lib/platform/nativeCurrencyUnits.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。
 - `src/lib/platform/platformStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/platform/saveAck.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
 - `src/lib/platform/speechTranscript.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
 - `src/lib/platform/supportArrival.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1971,6 +1973,7 @@
 - `src/lib/youtube/ytActiveVideoId.js` — 「いま見ている配信」(yt_active_video_id) を書いてよいか。
 - `src/lib/youtube/ytChatContinuationVideoId.js` — チャット欄(/live_chat?continuation=…)の URL から、そのチャットが「どの配信のものか」を読む純関数。
 - `src/lib/youtube/ytChatInputBlock.js` — YouTube のチャット欄に入力欄が無いとき、その理由を見分ける(content-chat-entry の「ここから発言」用)。
+- `src/lib/youtube/ytChatSaveBatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytCommentFeedPage.js` — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2303)。
 - `src/lib/youtube/ytCommentFeedStore.js` — 隔離された世界(content script)で、YouTube 動画のコメントを全部ためておく入れ物。
 - `src/lib/youtube/ytCommentFeedTabSignal.js` — 「コメントを全部読む/続き/止める」の合図を、その動画を開いている YouTube のタブへ送る(v0.1.2308)。
@@ -2026,21 +2029,21 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (4版)
+### 💾 記録件数 (3版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
 - `v0.1.2582` 2026-12-23 — TikTok と ABEMA の送信結果が正しく出ます
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
-- `v0.1.2575` 2026-12-23 — 横の欄の一覧にも今の記録と正しい件数が出るように
 
 ### 📥 コメント取得 (1版)
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
-### 🙂 匿名(184) (3版)
+### 🙂 匿名(184) (2版)
 - `v0.1.2592` 2026-12-24 — 匿名の人を賞と常連の割合で過去と照らさない
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
-- `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (11版)
+- `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
+- `v0.1.2594` 2026-12-24 — コメビュの時刻が10分ずれて並ぶのを直しました
 - `v0.1.2593` 2026-12-24 — 顔の画像が読めない人も、ゆっくり顔で出ます
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
@@ -2050,9 +2053,10 @@
 - `v0.1.2578` 2026-12-23 — 記録の数と公式の数のちがいを正しく表示
 - `v0.1.2577` 2026-12-23 — チャンネル放送の過去の番組を日付つきで比べる
 - `v0.1.2576` 2026-12-23 — PICK UP の案内が応援者の顔に重ならなくなりました
-- `v0.1.2574` 2026-12-23 — 昔の記録と重ねても応援者の名前と顔が消えない
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (11版)
+- `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
+- `v0.1.2594` 2026-12-24 — コメビュの時刻が10分ずれて並ぶのを直しました
 - `v0.1.2589` 2026-12-24 — ギフト履歴の種類別の合計を個数で数えます
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
