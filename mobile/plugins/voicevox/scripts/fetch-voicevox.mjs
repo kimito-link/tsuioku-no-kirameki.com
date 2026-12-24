@@ -84,7 +84,8 @@ async function ios() {
   const ort = extract(await download(`${ORT}/voicevox_onnxruntime-ios-xcframework-1.23.2.zip`,
     'c9c33b2653125441d6a2475194ed7971a908687c0d99d8944337b0ca85ea646d'));
   // CFBundleIdentifier に「_」があると App Store の検査に通らない(onnxruntime-builder #136)。
-  for (const slice of ['ios-arm64', 'ios-arm64_x86_64-simulator']) {
+  const slices = ['ios-arm64', 'ios-arm64_x86_64-simulator'];
+  for (const slice of slices) {
     const plist = path.join(ort, 'voicevox_onnxruntime.xcframework', slice, 'voicevox_onnxruntime.framework', 'Info.plist');
     const before = readFileSync(plist, 'utf8');
     const after = before.replace('<string>jp.hiroshiba.voicevox.voicevox_onnxruntime</string>', '<string>jp.hiroshiba.voicevox.voicevox-onnxruntime</string>');
@@ -95,6 +96,11 @@ async function ios() {
   rmSync(dest, { recursive: true, force: true });
   for (const [from, name] of [[core, 'voicevox_core.xcframework'], [ort, 'voicevox_onnxruntime.xcframework']]) {
     cpSync(path.join(from, name), path.join(dest, name), { recursive: true, verbatimSymlinks: true });
+    // 配布元の署名の名前(libvoicevox_onnxruntime.1)は CFBundleIdentifier と違い、App Store に断られる(90334)。
+    // Xcode は署名し直しても名前を引き継ぐので、先に CFBundleIdentifier の名前で署名しておく(証明書は要らない)。
+    for (const slice of slices) {
+      execFileSync('codesign', ['--force', '--sign', '-', path.join(dest, name, slice, name.replace('.xcframework', '.framework'))]);
+    }
   }
   await placeData(at('ios', 'Sources', 'VoicevoxPlugin', 'Resources', 'voicevox'));
 }

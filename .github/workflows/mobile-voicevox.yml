@@ -37,8 +37,11 @@ jobs:
         run: |
           set -euo pipefail
           DEVICE="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices; console.log(Object.entries(d).filter(([k])=>k.includes("iOS")).flatMap(([,v])=>v).filter(x=>x.name.startsWith("iPad")).at(-1).udid)')"
-          # 署名の無い(または中身を書き換えた)部品は、シミュレータでも起動した瞬間に止められる。証明書の要らない署名を付ける。
-          codesign --force --sign - ios/Frameworks/*.xcframework/ios-arm64_x86_64-simulator/*.framework
+          # 署名の名前が CFBundleIdentifier と違うと、App Store に上げるときに断られる。
+          for f in ios/Frameworks/*.xcframework/ios-arm64/*.framework; do
+            id="$(plutil -extract CFBundleIdentifier raw "$f/Info.plist")"
+            codesign -dv "$f" 2>&1 | grep -Fx "Identifier=$id"
+          done
           xcodebuild test -scheme TsuiokuVoicevox -destination "id=$DEVICE" CODE_SIGN_IDENTITY=-
       - name: Show crash reports
         if: failure()
