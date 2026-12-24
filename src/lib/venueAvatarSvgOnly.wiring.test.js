@@ -4,27 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * 会場の匿名アバターを SVG のまま使う配線ガード(v0.1.1238)。
- *
- * 【なぜ必要か】
- * 司令塔がブラウザで実測:
- *   会場内img 228枚 / ユニーク177種 / **1件 29,262バイトの PNG(128x128)**
- *   文字列だけで 5.05MB・デコード後ビットマップ推定 11MB
- *   一方、席の実表示は **22px**(venueBar.js の [data-thumb="0"])= 過剰
- *
- * 匿名の顔は `anonymousIdenticonDataUrl`(SVG・約2.5KB)で即時表示された後、
- * `upgradeAnonymousAvatarImage` が canvas で実素材PNGを合成して差し替えていた。
- * PNG は 128px 固定(`avatarPartsComposer.js` の canvasSize)で、
- * `composeAvatarPartsDataUrl(userKey)` は **size 引数を受け取らない**。
- *
- * ★ユーザー確定: 「席は SVG で十分」(22px 表示では実素材との差が見えない)
- * ★ホバーカード(72px)も席の img.src を流用するが、`readVenueTileThumbState`
- *   (venueHoverCard.js:48)が `data:image/svg+xml` を identicon として扱う分岐を既に持つ。
- *   SVG はベクタなので拡大しても劣化しない=むしろ従来の PNG(128px)より鮮明。
- *
- * ★popup / comeview / status の注入は**変更しない**(会場だけの最適化)。
- *
- * 正本: ~/.claude/plans/groovy-doodling-russell.md (Patch 2)
+ * 会場に重い顔(1枚約30KBの PNG)を並べない配線の見張り(v0.1.1238)。
+ * 2026-12-24 から、アイコンの無い人の顔は横の欄と同じ絵の小さい版(lib/smallFace.js)。軽い SVG は、もらえないときの控え。
  */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(path.join(repoRoot, rel), 'utf8');
@@ -55,8 +36,15 @@ describe('会場の匿名アバターSVG化の配線(メモリ約16MB削減=CI�
     expect(tileSrc).toMatch(/typeof io\.upgradeAnonymousAvatarImage === 'function'/);
   });
 
-  it('ホバーカードは SVG を identicon として扱える(拡大表示が壊れない根拠)', () => {
-    expect(hoverSrc).toMatch(/src\.startsWith\('data:image\/svg\+xml'\)/);
+  it('アイコンの無い人の顔は小さい絵を頼み、もらえなければ SVG を少しずつ入れる', () => {
+    expect(venueIoBlock()).toMatch(/if \(faceKey\) venueSmallFaces\.paint\(img, faceKey, \(\) => venueFaceSrcQueue\.set\(img, src\)\);/);
+    expect(read('extension/background.js')).toContain("importScripts('dist/small-face-sw.js')");
+    expect(read('scripts/build.mjs')).toContain("outfile: 'extension/dist/small-face-sw.js'");
+    expect(read('src/lib/youtube/ytMergedIsolation.js')).toMatch(/^  SMALL_FACE_MSG,/m);
+  });
+
+  it('ホバーカードは SVG も小さい絵も identicon として扱える', () => {
+    expect(hoverSrc).toMatch(/isDrawnFaceSrc\(src\)/);
     expect(hoverSrc).toMatch(/kind = 'identicon'/);
   });
 

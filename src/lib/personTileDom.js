@@ -48,7 +48,7 @@ const influenceStamps = new WeakMap();
  *   cachedAnonymousFace?: (userKey: string) => string,
  *   deferFarImages?: boolean,
  *   whenNearViewport?: (img: HTMLImageElement) => Promise<boolean>,
- *   scheduleImageSrc?: (img: HTMLImageElement, src: string) => void
+ *   scheduleImageSrc?: (img: HTMLImageElement, src: string, faceKey: string) => void faceKey はアイコンの無い人の鍵(それ以外は '')
  * }} PersonTileIo
  */
 
@@ -131,7 +131,7 @@ export function buildPersonTileEl(p, io) {
   //   io.scheduleImageSrc があれば(会場)、SVG の顔だけ少しずつ入れる(slicedImageSrc.js)。それ以外は今までどおりその場で。
   const firstSrc = cachedFace || displayLane;
   if (!directFar && typeof io.scheduleImageSrc === 'function' && firstSrc.startsWith('data:image/svg+xml')) {
-    io.scheduleImageSrc(img, firstSrc);
+    io.scheduleImageSrc(img, firstSrc, requestedLane.startsWith('data:image/svg+xml') ? fullUid : '');
   } else {
     img.src = firstSrc;
   }

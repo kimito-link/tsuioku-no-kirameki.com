@@ -263,8 +263,8 @@ import {
   removeStoryAvatarTvFallbackClass
 } from '../lib/storyAvatarTvFallbackClass.js';
 import { storyTileUsesYukkuriTvStyle } from '../lib/storyTileTvStyle.js';
-// ★v0.1.1238: 会場は匿名の顔をSVGのまま使うため upgradeAnonymousAvatarImage を import しない
-//   (venuePersonTileIo のコメント参照)。popup/comeview/status は従来どおり合成PNGを使う。
+// アイコンの無い人の顔は横の欄と同じ絵(venuePersonTileIo のコメント参照)
+import { createSmallFaceClient } from '../lib/smallFace.js';
 import {
   isHttpOrHttpsUrl,
   NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS
@@ -504,23 +504,27 @@ const venueAvatarLoadGuard = createSupportAvatarLoadGuard({
 /**
  * buildPersonTileEl(p, io) の io 引数。popup の laneDomIo(popup-entry.js:5232)と同形。
  *
- * ★v0.1.1238: 会場では `upgradeAnonymousAvatarImage` を**注入しない**(匿名の顔はSVGのまま)。
- *   実測(ブラウザ): 会場内img 228枚・ユニーク177種で、匿名の顔は1件 29,262バイトの
- *   PNG(128x128)だった。文字列だけで 5.05MB・デコード後ビットマップ推定 11MB。
- *   一方、席の実表示は 22px(下の [data-thumb="0"] のCSS)= 5.8倍の過剰。
- *   SVG(anonymousIdenticonDataUrl・約2.5KB)なら約1/12で済む。
- *   ★ホバーカード(72px)も席の img.src を流用するが、readVenueTileThumbState
- *     (venueHoverCard.js:48)が data:image/svg+xml を identicon として扱う分岐を持つ。
- *     SVGはベクタなので拡大しても劣化しない=従来のPNG(128px)より鮮明になる。
- *   ★popup/comeview/status の注入は変更していない(会場だけの最適化)。
- *   personTileDom.js は凍結ファイルなので触らず、io の有無で制御する
- *   (:95 の `typeof io.upgradeAnonymousAvatarImage === 'function'` が分岐点)。
+ * ★会場では `upgradeAnonymousAvatarImage` を注入しない(1枚約30KBの PNG を数百席に並べない・v0.1.1238)。
+ *   アイコンの無い人は、横の欄と同じ絵を小さくしたものを裏方からもらう(lib/smallFace.js)。
+ *   もらえないとき・本人のアイコンを確かめている間は、軽い SVG の顔。
  */
 const venueFaceSrcQueue = createSlicedImageSrcQueue({ budgetMs: 30, immediatePerTask: 40 }); // ★2026-12-05 SVG の顔は1枚ごとに小さな文書を作る=500席一度で4倍遅く約3.3秒止まった
+const venueSmallFaces = createSmallFaceClient({ send: (msg) => chrome.runtime.sendMessage(msg) });
 const venuePersonTileIo = {
   storyAvatarLoadGuard: venueAvatarLoadGuard,
   isHttpOrHttpsUrl,
-  storyTileUsesYukkuriTvStyle, scheduleImageSrc: (/** @type {HTMLImageElement} */ img, /** @type {string} */ src) => venueFaceSrcQueue.set(img, src) };
+  storyTileUsesYukkuriTvStyle, scheduleImageSrc: (/** @type {HTMLImageElement} */ img, /** @type {string} */ src, /** @type {string} */ faceKey) => {
+    if (faceKey) venueSmallFaces.paint(img, faceKey, () => venueFaceSrcQueue.set(img, src));
+    else venueFaceSrcQueue.set(img, src);
+  } };
+/** PICK UP の顔も席と同じ絵にする。まだ描けていなければ、描けたときに枠の顔を替える。 @param {any} sp @param {HTMLElement} faceImg */
+const withSmallFace = (sp, faceImg) => {
+  if (!sp?.uid || sp.avatar !== sp.fallbackAvatar) return sp; // 本人のアイコンがある
+  const face = venueSmallFaces.get(sp.uid);
+  if (face) return { ...sp, avatar: face, fallbackAvatar: face };
+  void venueSmallFaces.request(sp.uid).then((url) => { if (url && faceImg.getAttribute('src') === sp.avatar) faceImg.setAttribute('src', url); });
+  return sp;
+};
 
 const STORY_GUIDE_FACE_LINK =
   'images/yukkuri-charactore-english/link/link-yukkuri-half-eyes-mouth-closed.png';
@@ -2779,7 +2783,7 @@ export function mountVenueBarButton(options = {}) {
   let heatRepaintTimer = 0;
   const pickupEmpty = () => pickupEls.root.hasAttribute('data-empty');
   /** 発言者のサムネ・ハンドル名・ID・リンクをセットで(§3.5)。サムネは観測済みのプロフィール > uid から導出 > 匿名は identicon。 @param {any} sp */
-  const pickupSpeakerOf = (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname });
+  const pickupSpeakerOf = (sp) => withSmallFace(resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname }), pickupEls.face);
   /** 読み上げ ON のあいだは、届いた順では枠を変えない。声が鳴り始めた件だけ変える(声が鳴らない間は吹き出しに合わせる)。 */
   let pickupVoice = { follows: () => false, silent: (/** @type {boolean} */ _empty) => false, noteBubble(/** @type {any} */ _speech) {}, show(/** @type {any} */ _speech) {}, noteWanted(/** @type {boolean} */ _wanted) {}, onSpoken(/** @type {any} */ _speech) {} };
   /** @param {ReadonlyArray<any>|null} fallbackRows リングが空のときの従来入力(表示行) @param {boolean} [withBubble] 吹き出しを出した直後か */
@@ -3014,6 +3018,10 @@ export function mountVenueBarButton(options = {}) {
       });
     } catch { /* 計器失敗はカードを止めない */ }
     renderVenueHoverCard(hoverCardEl, model);
+    // 席の顔がまだ描けていなければ、描けたときにカードにも出す
+    if (imgEl instanceof HTMLImageElement && !imgEl.hasAttribute('src')) imgEl.addEventListener('load', () => {
+      if (_hoverCardOpenFor === anchorEl) renderVenueHoverCard(hoverCardEl, { ...model, avatarSrc: imgEl.src });
+    }, { once: true });
     const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
     const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
     if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` <span class="nlsb-speech-count${hoverMark.gold ? ' is-gold' : ''}">${escapeHtml(hoverMark.label)}</span>`);

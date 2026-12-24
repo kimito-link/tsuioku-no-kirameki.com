@@ -217,6 +217,11 @@ export function anonymousIdenticonDataUrl(userId, sizePx = 64) {
   return out;
 }
 
+/** 使い回しにある顔の絵 → その人の鍵。 @returns {Map<string, string>} */
+export function identiconKeysByUrl() {
+  return new Map([...identiconCache].map(([k, url]) => [url, k.slice(k.indexOf('|') + 1)]));
+}
+
 /** テスト用: 使い回しを空にする。 */
 export function clearAnonymousIdenticonCacheForTest() {
   identiconCache.clear();
