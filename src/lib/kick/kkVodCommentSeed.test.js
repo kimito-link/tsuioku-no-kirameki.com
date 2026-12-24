@@ -260,3 +260,20 @@ it('断られたら、だんだん長く待って読み直す(最後は 60 秒)�
   expect(timers).toEqual([10_000, 30_000, 60_000]);
   expect(seed.feedState('vid').retrying).toBeUndefined();
 });
+
+it('コメントの無い区間が続く長い録画で時々断られても、最後まで読む', async () => {
+  const s = server([msg('1', 3595)]);
+  let t = 0;
+  let calls = 0;
+  const seed = createKkVodCommentSeed({
+    resolve: meta(3600), sleep: async () => {}, now: () => t, later: () => {},
+    fetchJson: async (url) => { calls += 1; if (calls % 90 === 0) throw new Error('429'); return s.fetchJson(url); },
+  });
+  await seed.ensure('vid');
+  for (let i = 0; i < 100 && !seed.feedState('vid').done; i += 1) {
+    t += 60_000;
+    if (seed.feedState('vid').error) await seed.ensure('vid');
+    else await seed.more('vid');
+  }
+  expect(seed.feedState('vid')).toMatchObject({ done: true, loaded: 1 });
+});

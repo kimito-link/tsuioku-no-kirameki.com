@@ -283,7 +283,7 @@ export function createKkVodCommentSeed(deps) {
         st.cursorSec += KK_VOD_WINDOW_SEC;
         if (w + 1 < perMore) await sleep(gapMs);
       }
-      if (added > 0) st.autoRetries = 0; // 続きが読めたら、次に読み損ねたときの回数は数え直す
+      st.autoRetries = 0; // 1 回分を読み切れたら、次に読み損ねたときの回数は数え直す(コメントの無い区間が続いても止まらない)
       if (added === 0 && !(meta.durationSec > 0)) {
         st.emptyBatches += 1;
         if (st.emptyBatches >= KK_VOD_MAX_EMPTY_BATCHES) st.exhausted = true;
