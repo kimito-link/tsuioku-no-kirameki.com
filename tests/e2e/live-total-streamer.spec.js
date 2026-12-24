@@ -206,7 +206,7 @@ test('/live/ でギフトの内訳を開くと、種類ごとの個数と pt が
   await page.getByRole('button', { name: '届いたギフトの内訳を見る' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading')).toHaveText('配信者あかね に届いたギフト');
-  await expect(dialog).toContainText('800pt2種類・3個');
+  await expect(dialog).toContainText('800pt 2種類・3個');
   await expect(dialog.locator('li')).toHaveText([/ツリー1個600pt/, /花束2個200pt/]);
   await page.locator('[data-refresh]').first().evaluate((b) => /** @type {HTMLElement} */ (b).click());
   await expect(page.locator('[data-refresh]').first()).toBeEnabled();
