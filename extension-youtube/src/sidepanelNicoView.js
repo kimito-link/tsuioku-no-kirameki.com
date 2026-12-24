@@ -194,6 +194,8 @@ export function paintStatCards(summary, total, ranking, incState) {
   const cv = Number(summary?.concurrentViewers);
   // 前の版が保存した壊れた値(数字が回るアニメの 0〜9 を全部つなげた巨大な数)は表示でも捨てる
   const concurrent = summary?.concurrentViewers != null && isPlausibleViewers(cv) ? cv : null;
+  const peakRaw = Number(summary?.peakConcurrentViewers);
+  const peak = isPlausibleViewers(peakRaw) ? peakRaw : NaN;
 
   setStatValue('liveStatComments', total > 0 || summary ? formatNumberJa(total) : '—');
   setStatValue('watchConcurrentEst', concurrent !== null ? formatNumberJa(concurrent) : '—');
@@ -209,6 +211,7 @@ export function paintStatCards(summary, total, ranking, incState) {
     breakdown.hidden = !text;
   }
 
+  setStatValue('officialStatNicoViewers', Number.isFinite(peak) && peak > 0 ? formatNumberJa(peak) : '—');
   setStatValue('officialStatNicoComments', total > 0 ? formatNumberJa(total) : '—');
   const rate = $('officialStatNicoCommentsRate');
   const startMs =
