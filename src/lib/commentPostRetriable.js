@@ -24,10 +24,12 @@ export function commentPostErrorWarrantsFrameDiscovery(detail) {
 }
 
 /**
- * 公式の送信ボタンをもう押した失敗か。押したあとに別のフレームやタブで送り直すと、同じ文が2回流れる。
- * @param {{ ok?: boolean, error?: string, pressed?: boolean } | null | undefined} res pressed は他サービスの口(ytNicoShim.js)が付ける
+ * 公式の送信ボタンをもう押した(またはこれから押しうる)失敗か。別のフレームやタブで送り直すと、同じ文が2回流れる。
+ * @param {{ ok?: boolean, error?: string, pressed?: boolean, pending?: boolean } | null | undefined} res
+ *   pressed は他サービスの口(ytNicoShim.js)が付ける。pending はスマホの送信係(phonePostRelay.js)が付ける
+ *   =コメント欄のあるフレームが受け取ったまま時間切れになった(あとで押されうる)
  * @returns {boolean}
  */
 export function commentPostMayHaveLanded(res) {
-  return !!res && !res.ok && (res.pressed === true || /コメント送信を確認できませんでした/.test(String(res.error || '')));
+  return !!res && !res.ok && (res.pressed === true || res.pending === true || /コメント送信を確認できませんでした/.test(String(res.error || '')));
 }

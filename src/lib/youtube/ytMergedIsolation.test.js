@@ -175,7 +175,7 @@ describe('installYtMergedIsolation', () => {
 });
 
 describe('ytMergedIsolation: サポーターのキーは共有(v0.1.1893 課金)', () => {
-  it('「ネガティブなコメントも表示する」は、はじめにページで1回選べば全サービスに効く', async () => {
+  it('「見守り機能」は、はじめにページで1回選べば全サービスに効く', async () => {
     const { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } = await import('../moodPrefs.js');
     expect(ytMergedStorageKey(KEY_MOOD_LIGHT_NEGATIVE)).toBe(KEY_MOOD_LIGHT_NEGATIVE);
     expect(ytMergedStorageKey(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)).toBe(KEY_MOOD_SHOW_NEGATIVE_COMMENTS);

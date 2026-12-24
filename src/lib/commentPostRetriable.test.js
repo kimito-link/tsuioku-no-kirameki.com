@@ -33,4 +33,9 @@ describe('commentPostMayHaveLanded', () => {
     expect(commentPostMayHaveLanded({ ok: true })).toBe(false);
     expect(commentPostMayHaveLanded(null)).toBe(false);
   });
+
+  it('コメント欄のあるフレームが受け取ったまま時間切れ(pending)も true・受け手がいない時間切れは false', () => {
+    expect(commentPostMayHaveLanded({ ok: false, error: 'timeout', pending: true })).toBe(true);
+    expect(commentPostMayHaveLanded({ ok: false, error: 'timeout' })).toBe(false);
+  });
 });

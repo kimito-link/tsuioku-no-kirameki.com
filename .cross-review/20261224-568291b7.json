@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "568291b7017bb05f77af6dd0de7dfc8efe3ef23b",
+  "base": "a96bec4a764729605d570c6bb5e55b7f6baaa660",
+  "at": "2026-12-24T15:12:08+00:00",
+  "fixedBy": "claude",
+  "what": "スマホからのコメントを PC の放送タブへ投稿する中継係で、送信ボタンを押したあとの失敗では別のフレーム・タブで送り直さない",
+  "why": "同じ放送を2タブで開いていると、確かめられなかった1件を2つめのタブでも送り、放送に同じコメントが2回流れていた",
+  "focus": "送り直しを止めすぎて届かなくならないか・押していない失敗は今まで通り次のタブへ進むか",
+  "files": [
+    ".pending-changelog/phone-post-no-double-after-press.md",
+    "src/extension/phonePostRelay.js",
+    "src/extension/phonePostRelayNoDouble.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

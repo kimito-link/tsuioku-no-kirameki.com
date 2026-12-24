@@ -1,3 +1,4 @@
+import { REPLAY_COMPOSE_SELECTORS } from '../lib/replayCompose.js';
 import { readSavedVideoCard } from '../lib/videoWatch/readSavedVideoCard.js';
 /**
  * 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
@@ -413,7 +414,7 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}` +
   // 動画では横の欄の発言欄を出さないので、右下の鉛筆と「話して入力」も出さない
-  ['#composeQuickOpenBtn', '#micQuickOpenBtn', '.nl-comment-compose__field'].map((x) => `html[${VIDEO_WATCH_ROOT_ATTR}="1"] ${x}`).join(',') +
+  REPLAY_COMPOSE_SELECTORS.map((x) => `html[${VIDEO_WATCH_ROOT_ATTR}="1"] ${x}`).join(',') +
   '{display:none !important;}';
 
 /**
