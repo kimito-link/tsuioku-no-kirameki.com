@@ -9,6 +9,7 @@
 
 import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from './videoFacts.js';
+import { likesLabelFor } from './videoOfficialMetrics.js';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
@@ -242,7 +243,7 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     // 横の欄では同じ数字が一番上の札(videoTopStats.js)に出ているので、ここでは繰り返さない
-    (opts.head === false ? '' : views + videoFactsLineHtml(model.facts, model.platform === 'instagram' ? 'いいね' : undefined)) +
+    (opts.head === false ? '' : views + videoFactsLineHtml(model.facts, likesLabelFor(model.platform))) +
     `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +
     `</section>`
   );

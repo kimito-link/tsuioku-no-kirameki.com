@@ -75,3 +75,16 @@ it('埋め込みの JSON が壊れていても落ちない', () => {
   document.body.innerHTML = '<script type="application/json">{"code":"DSampleAb1_",</script>';
   expect(feed.post('DSampleAb1_')).toBeNull();
 });
+
+it('直接開いた投稿は、埋め込みの最初のコメントを出す。通信で続きが届いたら、続きの有無はそちらを使う', () => {
+  const node = (pk) => ({ pk, text: 'いい', created_at: 1_798_000_000, user: { username: `u${pk}` } });
+  document.body.innerHTML = `<script type="application/json">${JSON.stringify({ a: { comments_media: { id: 'POLARIS_1000001', comments_connection: { edges: [{ node: node('18000001') }], page_info: { has_next_page: true } } } } })}</script>`;
+  const opened = createIgPostFeed({ onChange: () => {} });
+  expect(opened.rows('1000001').map((r) => r.commentId)).toEqual(['18000001']);
+  expect(opened.feedState('1000001').hasMore).toBe(true);
+
+  const late = createIgPostFeed({ onChange: () => {} });
+  comments('1000001', [row('18000002')], { hasMore: false });
+  expect(late.rows('1000001')).toHaveLength(2);
+  expect(late.feedState('1000001').hasMore).toBe(false);
+});

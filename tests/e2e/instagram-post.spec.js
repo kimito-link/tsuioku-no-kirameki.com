@@ -13,6 +13,7 @@ const comment = (n) => row(`1800000${n}`, `person.${n}`, `${n}番目のコメン
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram</title></head><body>
 <script type="application/json">${JSON.stringify({ require: [[{ items: [media(POST, '夕方の海', 3), media(REEL, '朝の山', 1)] }]] })}</script>
+<script type="application/json">${JSON.stringify({ require: [[{ data: { comments_media: { id: `POLARIS_${POST.id}`, comments_connection: { edges: [{ node: row('18000008', 'embedded.person', '埋め込みのコメント') }], page_info: { has_next_page: true } } } } }]] })}</script>
 <main id="main"></main>
 <script>
   const get = (url, body) => new Promise((r) => { const x = new XMLHttpRequest(); x.open(body ? 'POST' : 'GET', url); x.onload = () => r(JSON.parse(x.responseText)); x.send(body); });
@@ -71,6 +72,11 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await button.click();
   const venueText = () => page.locator('#nlsb-venue-root').innerText();
   await expect.poll(venueText, { timeout: 30_000 }).toContain('person.2');
+
+  // 直接開いた投稿の最初のコメントは、通信ではなくページに埋め込まれている
+  expect(await venueText()).toContain('embedded.person');
+  expect(await panelText()).toContain('いいね');
+  expect(await panelText()).not.toContain('高評価');
 
   // 待っていても、拡張がページのボタンを勝手に押すことはない
   await page.waitForTimeout(4000);

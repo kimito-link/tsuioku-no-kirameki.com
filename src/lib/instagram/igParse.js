@@ -189,7 +189,10 @@ export function igCommentPageFromApi(json, api) {
  * @returns {IgCommentPage | null}
  */
 export function igCommentPageFromGraphql(json, mediaId) {
-  const conn = obj(json?.data?.comments_media?.comments_connection);
+  const media = json?.data?.comments_media;
+  const conn = obj(media?.comments_connection);
+  // 応答の側にも番号がある(comments_media.id = "POLARIS_<番号>"。2026-12-24 本物のページ)
+  mediaId ||= /^POLARIS_(\d{5,30})$/.exec(String(media?.id || ''))?.[1] || '';
   if (conn) {
     const rows = igCommentsIn(conn);
     // 返信だけの一覧の「続き」は、投稿の続きではない
@@ -199,6 +202,27 @@ export function igCommentPageFromGraphql(json, mediaId) {
   // 一覧でない応答には、ほかの投稿の見出しのコメントも入る。返信だけを番号なしで渡し、親を知っている投稿に足す
   const replies = igCommentsIn(json?.data).filter((r) => r.parentId);
   return replies.length ? { mediaId: '', rows: replies, hasMore: null, total: null } : null;
+}
+
+/**
+ * ページに埋め込まれた JSON の中の、最初のコメントの一覧。投稿を直接開くと、最初の分は通信で届かずここにある。
+ * @param {unknown} json @returns {IgCommentPage[]}
+ */
+export function igCommentPagesIn(json) {
+  /** @type {IgCommentPage[]} */
+  const out = [];
+  /** @param {any} node @param {number} depth */
+  const walk = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 24) return;
+    if (obj(node.comments_media)) {
+      const page = igCommentPageFromGraphql({ data: node }, '');
+      if (page?.mediaId) out.push(page);
+      return;
+    }
+    for (const v of Array.isArray(node) ? node : Object.values(node)) walk(v, depth + 1);
+  };
+  walk(json, 0);
+  return out;
 }
 
 /** @param {any} m @returns {IgPost | null} */

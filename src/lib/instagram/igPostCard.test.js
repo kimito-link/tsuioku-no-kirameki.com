@@ -1,5 +1,6 @@
 // Instagram の投稿が、ほかのサービスの動画と同じ共通部品を通ってカードになるか(読み取り → 記録の行 → 控えから戻したカード)。
 import { expect, it } from 'vitest';
+import { venueItemsForPlatform } from '../platform/platformMetrics.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 import { videoIdentityFromUrl } from '../videoWatch/videoIdentity.js';
 import { accumulatedVideoCard, videoRecordedCommentId } from '../videoWatch/videoRecordedCard.js';
@@ -67,4 +68,11 @@ it('続きは自動で読まないので、待っていれば増えるとは言�
 
 it('人数を取れないサービスなので、影響力の控えを引く鍵を作らない(同じ名前の YouTube の人とも取り違えない)', () => {
   expect(influenceKeysForPerson({ userId: 'ig:aoi.sample', handle: '@aoi.sample', login: 'aoi.sample' })).toEqual([]);
+});
+
+it('会場の帯も、ページと同じ「いいね」と呼ぶ', () => {
+  const bag = { records: { text: '', isPlaceholder: true }, concurrent: { text: '', isPlaceholder: true }, streamAge: { text: '', isPlaceholder: true }, facts: { contentKind: 'video', likes: 1200 } };
+  const label = (/** @type {string} */ id) => venueItemsForPlatform(id, bag)?.find((i) => i.key === 'likes')?.label;
+  expect(label('instagram')).toBe('いいね');
+  expect(label('youtube')).toBe('高評価');
 });

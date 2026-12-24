@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  igCommentPagesIn,
   igCommentPageFromApi,
   igCommentPageFromGraphql,
   igCommentsApiOf,
@@ -96,6 +97,11 @@ describe('コメントの応答', () => {
     expect(page(reply, MEDIA_ID)?.hasMore).toBeNull();
     expect(page(reply, '')?.hasMore).toBeNull();
     expect(page(row('18000001', 'aoi.sample', 'いい'), MEDIA_ID)?.hasMore).toBe(false);
+  });
+
+  it('投稿を直接開いたとき、最初のコメントは埋め込みの JSON にある(番号は comments_media.id)', () => {
+    const json = { require: [[{ __bbox: { result: { data: { comments_media: { id: `POLARIS_${MEDIA_ID}`, comments_connection: { edges: [{ node: row('18000001', 'aoi.sample', 'いい') }], page_info: { has_next_page: true } } } } } } }]] };
+    expect(igCommentPagesIn(json)).toMatchObject([{ mediaId: MEDIA_ID, hasMore: true, rows: [{ commentId: '18000001' }] }]);
   });
 
   it('graphql: 一覧でない応答の、ほかの投稿の見出しのコメントは入れない', () => {

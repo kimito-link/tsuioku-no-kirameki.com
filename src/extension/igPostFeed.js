@@ -4,7 +4,7 @@
  *     ページに読ませる。押すのは、人が会場・横の欄で続きを読んだときだけ。
  * 【書けるstorageキー】なし
  */
-import { igPostsIn, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+import { igCommentPagesIn, igPostsIn, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
 
 /** ためておく投稿の数(リールは前後も先に届く) */
 const MAX_POSTS = 60;
@@ -69,6 +69,7 @@ export function createIgPostFeed({ onChange }) {
   const posts = new Map();
   /** @type {Set<string>} 埋め込みの JSON を見終わった投稿 */
   const searched = new Set();
+  let embeddedRead = false;
   /** @type {Set<() => void>} */
   const waiting = new Set();
 
@@ -78,6 +79,27 @@ export function createIgPostFeed({ onChange }) {
     if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: false, total: null, loading: false, askedAt: 0 }));
     trim(slots);
     return s;
+  };
+
+  /** ページに埋め込まれた最初のコメント。文書につき1回だけ見る */
+  const readEmbedded = () => {
+    if (embeddedRead || document.readyState !== 'complete') return;
+    embeddedRead = true;
+    for (const el of document.querySelectorAll('script[type="application/json"]')) {
+      const text = el.textContent || '';
+      if (!text.includes('"comments_connection"')) continue;
+      try {
+        for (const page of igCommentPagesIn(JSON.parse(text))) {
+          const live = slots.get(page.mediaId);
+          const s = slotOf(page.mediaId);
+          for (const r of page.rows) if (!s.rows.has(r.commentId)) s.rows.set(r.commentId, r);
+          // 通信で続きが届いたあとなら、「続きがあるか」はそちらが新しい
+          if (!live && page.hasMore !== null) s.hasMore = page.hasMore;
+        }
+      } catch {
+        /* 壊れた1つは飛ばす */
+      }
+    }
   };
 
   window.addEventListener('message', (ev) => {
@@ -103,7 +125,10 @@ export function createIgPostFeed({ onChange }) {
 
   return {
     /** @param {string} mediaId */
-    rows: (mediaId) => [...(slots.get(mediaId)?.rows.values() || [])],
+    rows(mediaId) {
+      readEmbedded();
+      return [...(slots.get(mediaId)?.rows.values() || [])];
+    },
     /**
      * 投稿の情報。直接開いたリールは通信で届かず、ページに埋め込まれた JSON にある。
      * @param {string} code

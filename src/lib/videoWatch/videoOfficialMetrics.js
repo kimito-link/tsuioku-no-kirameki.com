@@ -76,6 +76,9 @@ export const OFFICIAL_METRIC_LABELS = Object.freeze({
   followers: 'フォロワー',
 });
 
+/** Instagram だけは、ページに書いてある呼び方が「いいね」 @param {unknown} platform */
+export const likesLabelFor = (platform) => (platform === 'instagram' ? 'いいね' : OFFICIAL_METRIC_LABELS.likes);
+
 export const OFFICIAL_METRIC_UNITS = Object.freeze({
   views: '回',
   comments: '件',

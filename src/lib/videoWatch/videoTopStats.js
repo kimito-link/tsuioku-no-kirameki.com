@@ -14,7 +14,7 @@
 import { loadingAttrHtml } from '../loadingMark.js';
 import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
-import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
+import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
@@ -108,7 +108,7 @@ export function videoTopStatsModel(card) {
     chips.push({ key: 'replies', label: '返信', value: replyCount, unit: '件', title: 'このPCに読み込んだコメントのうち、返信の件数です。' });
   }
   const extra = [
-    ['likes', platform === 'instagram' ? 'いいね' : '高評価'],
+    ['likes', likesLabelFor(platform)],
     ['hype', 'ハイプ'],
     ['bookmarks', bookmarkLabel],
     ['gifts', 'ギフト'],
