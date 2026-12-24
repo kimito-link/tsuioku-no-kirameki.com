@@ -10365,7 +10365,7 @@ function applyGiftRankingFetchPromptLabel(enabled) {
   if (text) {
     setTextIfChanged(text, enabled
       ? 'ギフトランキング取得は ON です。停止すると次の F5 から自動オープンしません（広告ランキング除外と「お困りの方はこちら」抑制も停止）。'
-      : 'ギフトランキング・累計・履歴は、配信者によっては取得に失敗してサイドバーが一瞬開く副作用が出るため、初期状態では取得しません。');
+      : '公式のギフトの順位と履歴は、ボタンを押すと取りに行きます。配信ページのギフト欄が一瞬開くことがあります。');
   }
   if (btn) {
     setTextIfChanged(btn, enabled ? 'ギフトランキング取得を停止' : 'ギフトランキング取得を開始（β）');
