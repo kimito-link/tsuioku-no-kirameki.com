@@ -138,9 +138,10 @@ test('一覧から録画へページの中で移っても、録画の情報が�
     const page = await context.newPage();
     await page.goto(top);
     await page.waitForTimeout(1500);
-    // ABEMA・Twitch は、移っても og が前のページのまま残る。ツイキャスは録画へ移るとページごと読み込み直す(2026-12-24 本物で確認)
+    // Twitch は、移っても og が前のページのまま残る。ABEMA は頭が消え、h1 は話の題と番組名がつながっている。ツイキャスは録画へ移るとページごと読み込み直す(2026-12-24 本物で確認)
     await page.evaluate((p) => {
-      if (location.host !== 'twitcasting.tv') document.head.insertAdjacentHTML('beforeend', `<meta property="og:url" content="${location.href}"><meta property="og:title" content="前のページの題">`);
+      if (location.host === 'abema.tv') document.body.insertAdjacentHTML('beforeend', '<h1><span>録画の</span><span>番組名</span></h1>');
+      else if (location.host !== 'twitcasting.tv') document.head.insertAdjacentHTML('beforeend', `<meta property="og:url" content="${location.href}"><meta property="og:title" content="前のページの題">`);
       document.title = '録画の題';
       history.pushState({}, '', p);
     }, path);
