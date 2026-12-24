@@ -30,8 +30,10 @@ graph LR
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared
   n_live_ranking --> n_src_lib_concurrentEstimate_js["lib/concurrentEstimate.js"]:::shared
   n_live_ranking --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
+  n_live_ranking --> n_src_lib_domWriteIfChanged_js["lib/domWriteIfChanged.js"]:::shared
   n_live_ranking --> n_src_lib_effectSoundPlayer_js["lib/effectSoundPlayer.js"]:::shared
   n_live_ranking --> n_src_lib_embeddedDataExtract_js["lib/embeddedDataExtract.js"]:::shared
+  n_live_ranking --> n_src_lib_giftBreakdown_js["lib/giftBreakdown.js"]:::shared
   n_live_ranking --> n_src_lib_giftDeltaFallback_js["lib/giftDeltaFallback.js"]:::shared
   n_live_ranking --> n_src_lib_giftDisplayNickname_js["lib/giftDisplayNickname.js"]:::shared
   n_live_ranking --> n_src_lib_giftEventStore_js["lib/giftEventStore.js"]:::shared
@@ -41,6 +43,7 @@ graph LR
   n_live_ranking --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
   n_live_ranking --> n_src_lib_kickLivestreams_js["lib/kickLivestreams.js"]
   n_live_ranking --> n_src_lib_kokenContributionRankingApi_js["lib/kokenContributionRankingApi.js"]:::shared
+  n_live_ranking --> n_src_lib_kokenGiftHistoryApi_js["lib/kokenGiftHistoryApi.js"]:::shared
   n_live_ranking --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
   n_live_ranking --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
   n_live_ranking --> n_src_lib_liveGiftPulse_js["lib/liveGiftPulse.js"]:::shared
@@ -50,10 +53,7 @@ graph LR
   n_live_ranking --> n_src_lib_livePlatformsHtml_js["lib/livePlatformsHtml.js"]
   n_live_ranking --> n_src_lib_liveRankingView_js["lib/liveRankingView.js"]:::shared
   n_live_ranking --> n_src_lib_liveRecentHoverCard_js["lib/liveRecentHoverCard.js"]
-  n_live_ranking --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
-  n_live_ranking --> n_src_lib_ndgrLiveFollow_js["lib/ndgrLiveFollow.js"]:::shared
-  n_live_ranking --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 22 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 26 ファイル省略（全件は storage-bus.md / metafile 参照）。

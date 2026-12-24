@@ -5,7 +5,7 @@
 
 ## storage の出入り
 
-- 書くキー: `KEY_AI_SHARE_POPUP_DIAG`, `KEY_BACKFILL_ENABLED`, `KEY_BACKFILL_PROGRESS`, `KEY_CHEER_RECENT_V1`, `KEY_COMMENTER_FOLLOWING_LIST_CACHE`, `KEY_COMMENT_INGEST_LOG`, `KEY_COMMENT_POST_DIAG`, `KEY_CONCURRENT_CALIBRATION_RING_V1`, `KEY_GIFT_RANKING_LANE_ENABLED`, `KEY_LANE_DIAG`, `KEY_LAST_WATCH_URL`, `KEY_MIC_LISTENING_UNTIL`, `KEY_MILESTONE_EFFECT_DIAG`, `KEY_MOOD_LIGHT_NEGATIVE`, `KEY_MOOD_SHOW_NEGATIVE_PEOPLE`, `KEY_OP_SOUND_EFFECT_DIAG`, `KEY_PAINT_PERF_RING_V1`, `KEY_PANEL_WAKE_CURTAIN_DIAG`, `KEY_POPUP_FRAME`, `KEY_POPUP_FRAME_CUSTOM`, `KEY_POP_KEEP_ALL`, `KEY_POP_USER_SCALE`, `KEY_PREVIEW_RENDER_ACK`, `KEY_REPORT_PREVIEW`, `KEY_SCORE_ANNOUNCE_DIAG`, `KEY_SOUND_MUTED`, `KEY_STORAGE_WRITE_ERROR`, `KEY_VOICE_INPUT_DEVICE`, `KEY_VOICE_INPUT_OK`, `KEY_VOICE_READING_ENABLED`, `fn:broadcasterProfileStorageKey`, `fn:commenterFollowLiveStorageKey`, `fn:perfDiagStorageKey`
+- 書くキー: `KEY_AI_SHARE_POPUP_DIAG`, `KEY_BACKFILL_ENABLED`, `KEY_BACKFILL_PROGRESS`, `KEY_CHEER_RECENT_V1`, `KEY_COMMENTER_FOLLOWING_LIST_CACHE`, `KEY_COMMENT_INGEST_LOG`, `KEY_COMMENT_POST_DIAG`, `KEY_CONCURRENT_CALIBRATION_RING_V1`, `KEY_GIFT_RANKING_LANE_ENABLED`, `KEY_LANE_DIAG`, `KEY_LAST_WATCH_URL`, `KEY_MIC_LISTENING_UNTIL`, `KEY_MILESTONE_EFFECT_DIAG`, `KEY_OP_SOUND_EFFECT_DIAG`, `KEY_PAINT_PERF_RING_V1`, `KEY_PANEL_WAKE_CURTAIN_DIAG`, `KEY_POPUP_FRAME`, `KEY_POPUP_FRAME_CUSTOM`, `KEY_POP_KEEP_ALL`, `KEY_POP_USER_SCALE`, `KEY_PREVIEW_RENDER_ACK`, `KEY_REPORT_PREVIEW`, `KEY_SCORE_ANNOUNCE_DIAG`, `KEY_SOUND_MUTED`, `KEY_STORAGE_WRITE_ERROR`, `KEY_VOICE_INPUT_DEVICE`, `KEY_VOICE_INPUT_OK`, `KEY_VOICE_READING_ENABLED`, `fn:broadcasterProfileStorageKey`, `fn:commenterFollowLiveStorageKey`, `fn:perfDiagStorageKey`
 - 読むキー: `KEY_AI_SHARE_FAST_DIAG`, `KEY_ANONYMOUS_IDENTICON_ENABLED`, `KEY_AUTOPATROL_ENABLED`, `KEY_AUTOPATROL_STATE`, `KEY_BACKFILL_AUTO_DISABLED`, `KEY_BACKFILL_PROGRESS`, `KEY_CALM_PANEL_MOTION`, `KEY_CHEER_RECENT_V1`, `KEY_CH_PROGRAM_ALIAS`, `KEY_COMMENTER_FOLLOWING_LIST_CACHE`, `KEY_COMMENT_INGEST_LOG`, `KEY_COMMENT_PANEL_STATUS`, `KEY_COMMENT_TIMELINE_MIRROR`, `KEY_CONCURRENT_CALIBRATION_RING_V1`, `KEY_DEEP_HARVEST_QUIET_UI`, `KEY_FOLD_ANONYMOUS_IN_RANK_STRIP`, `KEY_GIFT_EFFECT_DIAG`, `KEY_GIFT_RANKING_LANE_ENABLED`, `KEY_INLINE_FLOATING_ANCHOR`, `KEY_INLINE_PANEL_AUTOSHOW_ENABLED`, `KEY_INLINE_PANEL_PLACEMENT`, `KEY_INLINE_PANEL_PLACEMENT_USER_EXPLICIT`, `KEY_INLINE_PANEL_VIEWPORT_WIDE_ONCE_DONE`, `KEY_INLINE_PANEL_VIEWPORT_WIDE_POLICY`, `KEY_INLINE_PANEL_WIDTH_MODE`, `KEY_LAST_WATCH_URL`, `KEY_MARKETING_EXPORT_MASK_LABELS`, `KEY_MIC_LISTENING_UNTIL`, `KEY_NORTH_STAR_MIRROR`, `KEY_OP_SOUND_ENABLED`, `KEY_POPUP_FRAME`, `KEY_POPUP_FRAME_CUSTOM`, `KEY_POP_KEEP_ALL`, `KEY_POP_USER_SCALE`, `KEY_PREVIEW_RENDER_ACK`, `KEY_RECORDING`, `KEY_RECORDING_WATCHDOG`, `KEY_REPORT_PREVIEW`, `KEY_SELF_POSTED_RECENTS`, `KEY_SOUND_MUTED`, `KEY_STAT_CARDS_MIRROR`, `KEY_STORAGE_WRITE_ERROR`, `KEY_STORY_GROWTH_COLLAPSED`, `KEY_SUPPORT_CELEBRATION_STATE`, `KEY_THUMB_AUTO`, `KEY_THUMB_INTERVAL_MS`, `KEY_TOP_SUPPORTERS_MIRROR`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_BUTTON_VISIBLE`, `KEY_VOICE_DIAG`, `KEY_VOICE_INPUT_DEVICE`, `KEY_VOICE_INPUT_OK`, `KEY_VOICE_READING_ENABLED`, `fn:broadcasterProfileStorageKey`, `fn:chunkIndexKey`, `fn:commentDbSummaryKey`, `fn:commenterFollowLiveStorageKey`, `fn:eventDomStorageKey`, `fn:eventParticipationStorageKey`, `fn:eventScoreRankingStorageKey`, `fn:eventVotingRankingStorageKey`, `fn:giftHistoryThrowsStorageKey`, `fn:giftSubAppHistoryStorageKey`, `fn:giftUsersStorageKey`, `fn:iframeOfficialDomStorageKey`, `fn:kokenContribStorageKey`, `fn:panelSummaryStorageKey`, `fn:summaryStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`, `nls_mcp_live_latest_v1`
 
 ## 構成ファイル（import 到達・最大40件表示）
@@ -35,6 +35,7 @@ graph LR
   n_popup --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
   n_popup --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_popup --> n_src_extension_installStyleOnce_js["extension/installStyleOnce.js"]:::shared
+  n_popup --> n_src_extension_moodPrefsStorage_js["extension/moodPrefsStorage.js"]:::shared
   n_popup --> n_src_extension_muteButton_js["extension/muteButton.js"]:::shared
   n_popup --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_popup --> n_src_extension_pageCaptureGaugePaint_js["extension/pageCaptureGaugePaint.js"]
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_viewerSurgeNote_js["extension/popup/viewerSurgeNote.js"]
   n_popup --> n_src_extension_popup_wireEmotionColorControls_js["extension/popup/wireEmotionColorControls.js"]
   n_popup --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]:::shared
-  n_popup --> n_src_extension_popup_wireLaneUserDetailOpen_js["extension/popup/wireLaneUserDetailOpen.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 730 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 733 ファイル省略（全件は storage-bus.md / metafile 参照）。
