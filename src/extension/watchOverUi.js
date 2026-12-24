@@ -22,6 +22,15 @@ export function shouldAskWatchOver(bag) {
   return typeof bag[KEY_MOOD_SHOW_NEGATIVE_COMMENTS] !== 'boolean' && bag[KEY_RECORDING_CONSENT] !== 'pending';
 }
 
+/** @param {any} storage @param {boolean} show */
+async function save(storage, show) {
+  try {
+    await storage.local.set({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: show });
+  } catch {
+    // 拡張の更新後に残った古いページでは保存できない。札も切り替えも元のまま残る
+  }
+}
+
 /**
  * @param {HTMLElement|null} box
  * @param {any} [storage]
@@ -36,7 +45,7 @@ export function mountWatchOverChoice(box, storage = globalThis.chrome?.storage) 
   const button = (/** @type {string} */ label, /** @type {boolean} */ show) => {
     const el = make('button', label);
     /** @type {HTMLButtonElement} */ (el).type = 'button';
-    el.addEventListener('click', () => { void storage.local.set({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: show }); });
+    el.addEventListener('click', () => { void save(storage, show); });
     return el;
   };
   const text = make('p', '');
@@ -70,7 +79,7 @@ export function createWatchOverButton(doc, storage = globalThis.chrome?.storage)
     button.textContent = `見守り機能: ${on ? 'ON' : 'OFF'}`;
   };
   paint(undefined);
-  button.addEventListener('click', () => { void storage?.local?.set({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: on }); });
+  button.addEventListener('click', () => { void save(storage, on); });
   storage?.onChanged?.addListener((/** @type {any} */ changes, /** @type {string} */ area) => {
     if (area === 'local' && KEY_MOOD_SHOW_NEGATIVE_COMMENTS in changes) paint(changes[KEY_MOOD_SHOW_NEGATIVE_COMMENTS].newValue);
   });

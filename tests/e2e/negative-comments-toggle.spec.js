@@ -79,11 +79,17 @@ for (const [service, frame] of [['ニコ生', 'popup.html'], ['YouTube の動画
 
     // 会場の幅を変えても、ボタンが席や上の帯に隠れず押せる
     await venue.bringToFront();
-    for (const width of [1280, 640, 400]) {
+    for (const width of [1280, 640, 480]) {
       await venue.setViewportSize({ width, height: 800 });
       await cards[0].getByRole('button', { name: 'ONにする' }).click({ trial: true });
       await shot(venue, `choice-venue-${nico ? 'nico' : 'yt'}-${width}`);
     }
+    // 席の場所が無くなる小さい窓では会場に出さない(横の欄では選べる)
+    for (const [width, height] of [[1280, 590], [470, 800]]) {
+      await venue.setViewportSize({ width, height });
+      await expect(cards[0]).toBeHidden();
+    }
+    await venue.setViewportSize({ width: 1280, height: 800 });
     await cards[0].getByRole('button', { name: 'ONにする' }).click();
     for (const card of cards) await expect(card).toBeHidden();
     await venue.bringToFront();

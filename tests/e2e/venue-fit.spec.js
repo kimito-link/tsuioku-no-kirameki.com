@@ -18,6 +18,10 @@ import { VENUE_FIT_COMPACT_BOTTOM_GAP_PX, findVenueClippings, findVenueOverlaps,
 
 const LV = 'lv888888888';
 const SIZES = [
+  [480, 520], // 見守り機能の案内が場所を取って、席の顔が1つも見えなかった大きさ
+  [400, 600],
+  [400, 760],
+  [480, 700], // 狭い窓で案内が出るいちばん小さい大きさ
   [480, 800],
   [560, 800], // 12/13 Twitch 実ページで席の顔が1つも見えなかった大きさ
   [700, 700],

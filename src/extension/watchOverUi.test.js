@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { KEY_MOOD_SHOW_NEGATIVE_COMMENTS as KEY } from '../lib/moodPrefs.js';
 import { KEY_RECORDING_CONSENT } from '../lib/storageKeys.js';
-import { mountWatchOverChoice } from './watchOverUi.js';
+import { createWatchOverButton, mountWatchOverChoice } from './watchOverUi.js';
 
 /** @param {Record<string, unknown>} bag */
 function fakeStorage(bag) {
@@ -64,5 +64,18 @@ describe('使い始めに、見守り機能を ON にするか選ぶ', () => {
     window.name = '';
     expect(box.hidden).toBe(true);
     expect(box.childElementCount).toBe(0);
+  });
+
+  // 受け止めないと、vitest が未処理のエラーとして赤にする
+  it('拡張の更新後に残った古いページでは、保存できなくてもエラーを出さず、選んだことにもしない', async () => {
+    const storage = fakeStorage({});
+    storage.local.set = async () => { throw new Error('Extension context invalidated.'); };
+    const box = await mount(storage);
+    press(box, 'ONにする');
+    const toggle = createWatchOverButton(document, storage);
+    toggle.click();
+    await settle();
+    expect(box.hidden).toBe(false);
+    expect(toggle.textContent).toBe('見守り機能: OFF');
   });
 });

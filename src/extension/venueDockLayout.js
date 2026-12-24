@@ -60,8 +60,8 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   /* 使い始めの選択(watchOverUi.js)は、応援者トップの上に1行取る */
   .nlsb-toprow:has(> .nl-watch-over-choice:not([hidden])) { flex-wrap: wrap; }
   .nlsb-toprow > .nl-watch-over-choice { flex: 0 0 calc(100% - 16px); margin: 6px 8px; }
-  /* 低い窓では席の場所が無くなるので会場では聞かない(横の欄とメニューで選べる) */
-  @media (height <= 500px) { .nlsb-toprow > .nl-watch-over-choice { display: none; } }
+  /* 低い窓・狭い窓では席の場所が無くなるので会場では聞かない(横の欄とメニューで選べる) */
+  @media (height < 600px) or (width < 480px) or ((width < 600px) and (height < 700px)) { .nlsb-toprow > .nl-watch-over-choice { display: none; } }
   .nlsb-toprow > .nlsb-topbar {
     flex: 1 1 auto;
     min-width: 0;
