@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "11315b42fc340a44c793e3a33a55ffa201d35fa9",
-  "base": "686232fa8e3c205f3717dd68990ec3421b198a3c",
-  "at": "2026-12-24T04:55:00+00:00",
+  "reviewedSha": "ea5d8addc75fd2c48a5adb42d90e6bd4a0829edb",
+  "base": "71c5d84470808558eb1b8966f46e2dd84d0bc15f",
+  "at": "2026-12-24T05:20:00+00:00",
   "fixedBy": "claude",
   "what": "アイコンがない人の顔を、名前がある人は頭文字の丸(letterFace.js)、名前がない人は横の欄と同じ絵(smallFace.js)にそろえた。顔を出す所は anonymousIdenticonDataUrl を呼ぶだけで、名前を読む所が noteFaceName で知らせる",
   "why": "2026-12-24 りんく: 会場と横の欄で同じ人が違う絵になる。丸の中にアカウント名を入れる案を、画像を見て「名前の頭1文字の丸」に決めた",
@@ -47,7 +47,8 @@
     "src/lib/venueSpeechCensusWiring.wiring.test.js",
     "src/lib/videoWatch/videoReplyAuthor.js",
     "src/lib/youtube/ytMergedIsolation.js",
-    "tests/e2e/same-face-venue-and-panel.spec.js"
+    "tests/e2e/same-face-venue-and-panel.spec.js",
+    "tests/e2e/twitch-recording.spec.js"
   ],
   "reviewers": [
     {
@@ -66,5 +67,5 @@
       "reason": "会社PC の Grok は実装の担当に割り当てていて、レビューには使っていない"
     }
   ],
-  "note": "使えるレビュー役が無いので決まり7どおり報告に書いて進める。代わりに、横の欄・会場・コメビュで同じ人が同じ文字と色になることを実ブラウザの試験(same-face-venue-and-panel)で確かめ、レポートの中のスクリプトを試験で動かして同じ絵になることを確かめた。"
+  "note": "使えるレビュー役が無いので決まり7どおり報告に書いて進める。代わりに、横の欄・会場・コメビュで同じ人が同じ文字と色になることを実ブラウザの試験(same-face-venue-and-panel)で確かめ、レポートの中のスクリプトを試験で動かして同じ絵になることを確かめた。 追加: 自動検査の Twitch の試験で、アイコンの URL はあるのに読めない人の名前をコメビュが控えていない抜けが見つかり、URL を見る前に名前を控える形に直した。"
 }
