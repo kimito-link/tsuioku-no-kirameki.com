@@ -57,6 +57,15 @@ export function giftSightingsOf(live, json) {
 }
 
 /**
+ * 一覧に出してよいのは、作ったのも見つけたのも7日以内のものだけ。集計と読み出しの両方で通す。
+ * @param {unknown} gifts @param {number} nowMs @returns {NewGift[]}
+ */
+export function freshGifts(gifts, nowMs) {
+  const oldest = nowMs - NEW_GIFT_DAYS * DAY_MS;
+  return (Array.isArray(gifts) ? gifts : []).filter((g) => g.firstAt >= oldest && g.madeAt >= oldest);
+}
+
+/**
  * @param {NewGiftsStore|null} prev 前回の一覧
  * @param {readonly GiftSighting[]} sightings 今回見たギフト(配信をまたいで重複してよい)
  * @param {ReadonlySet<string>} unseen 控えに無かったギフトの key
@@ -68,9 +77,7 @@ export function mergeNewGifts(prev, sightings, unseen, nowMs) {
   const oldest = nowMs - NEW_GIFT_DAYS * DAY_MS;
   /** @type {Map<string, NewGift>} */
   const byKey = new Map();
-  for (const g of Array.isArray(prev?.gifts) ? prev.gifts : []) {
-    if (g.firstAt >= oldest) byKey.set(g.key, { ...g, onAir: false });
-  }
+  for (const g of freshGifts(prev?.gifts, nowMs)) byKey.set(g.key, { ...g, onAir: false });
   for (const s of sightings) {
     const cur = byKey.get(s.key);
     if (cur) {

@@ -29,7 +29,7 @@
  */
 
 import { giftBreakdownFromKokenJson } from '../src/lib/giftBreakdown.js';
-import { giftSightingsOf, mergeNewGifts } from '../src/lib/newGifts.js';
+import { freshGifts, giftSightingsOf, mergeNewGifts, NEW_GIFT_DAYS } from '../src/lib/newGifts.js';
 import { buildKokenGiftHistoryUrl, isLikelyKokenGiftHistoryShape } from '../src/lib/kokenGiftHistoryApi.js';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 import { cachedRead } from '../src/server/upstashReadCache.js';
@@ -100,7 +100,7 @@ export const TOTAL_STREAMER_KEY = 'live:total:streamer';
 /**
  * ★2026-12-24 新しく出たギフト(判定は src/lib/newGifts.js)。
  *   - GIFTS_KNOWN_KEY: 見たことのあるギフトの控え(セット・中身は画像の名前)。期限なし。
- *   - NEW_GIFTS_KEY: 画面に出す一覧。
+ *   - NEW_GIFTS_KEY: 画面に出す一覧。収集が7日止まったら消える。
  */
 const GIFTS_KNOWN_KEY = 'live:gifts:known';
 const NEW_GIFTS_KEY = 'live:gifts:new';
@@ -766,7 +766,7 @@ export async function updateNewGifts(payload) {
   const unseen = new Set(keys.filter((_, i) => Number(flags[i]) === 0));
   const next = mergeNewGifts(parseJsonOrNull(prevRaw), sightings, unseen, Date.now());
   // 一覧を先に書く。控えだけ書けて一覧に失敗すると、そのギフトが二度と載らない。
-  await upstash(['SET', NEW_GIFTS_KEY, JSON.stringify(next)]);
+  await upstash(['SET', NEW_GIFTS_KEY, JSON.stringify(next), 'EX', String(NEW_GIFT_DAYS * 86400)]);
   if (unseen.size) await upstash(['SADD', GIFTS_KNOWN_KEY, ...unseen]);
   return { seen: keys.length, listed: next.gifts.length };
 }
@@ -779,7 +779,8 @@ async function handleNewGifts(res) {
     return;
   }
   res.setHeader('Cache-Control', PUBLIC_READ_CDN);
-  res.status(200).json({ ok: true, ...data });
+  // 収集が止まっていても、7日を過ぎたものは出さない。
+  res.status(200).json({ ok: true, ...data, gifts: freshGifts(data.gifts, Date.now()) });
 }
 
 /** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
@@ -970,18 +971,12 @@ export default async function handler(req, res) {
         return;
       }
       // ★総合ランキングへの足し算は収集の後ろに付けるだけ。失敗しても収集の保存は済んでいる(巻き添えで赤にしない)。
-      let totals = null;
-      try {
-        totals = await updateTotals(payload);
-      } catch (e) {
-        totals = { error: String((e && e.message) || e).slice(0, 120) };
-      }
-      let newGifts = null;
-      try {
-        newGifts = await updateNewGifts(payload);
-      } catch (e) {
-        newGifts = { error: String((e && e.message) || e).slice(0, 120) };
-      }
+      //   新しく出たギフトも同じ。互いの置き場に触らないので、並べて走らせて待ち時間を足さない。
+      const failed = (/** @type {any} */ e) => ({ error: String((e && e.message) || e).slice(0, 120) });
+      const [totals, newGifts] = await Promise.all([
+        updateTotals(payload).catch(failed),
+        updateNewGifts(payload).catch(failed)
+      ]);
       res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length, totals, newGifts });
       return;
     }

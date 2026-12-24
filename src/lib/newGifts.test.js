@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { giftSightingsOf, mergeNewGifts, newGiftsListHtml } from './newGifts.js';
+import { freshGifts, giftSightingsOf, mergeNewGifts, newGiftsListHtml } from './newGifts.js';
 
 const NOW = Date.UTC(2026, 11, 24, 3);
 const DAY = 86_400_000;
@@ -46,6 +46,13 @@ describe('mergeNewGifts', () => {
     const later = mergeNewGifts(again, [], new Set(), NOW + 2 * DAY);
     expect(later).toMatchObject({ since: NOW, gifts: [{ onAir: false }] });
     expect(mergeNewGifts(later, [], new Set(), NOW + 8 * DAY).gifts).toEqual([]);
+  });
+  it('見つけたのが遅くても、作ってから7日で消す', () => {
+    const s = sight(row('user5_1_cgs', '6日前の', NOW - 6 * DAY));
+    const first = mergeNewGifts(null, s, all(s), NOW);
+    expect(first.gifts).toHaveLength(1);
+    expect(mergeNewGifts(first, s, new Set(), NOW + 2 * DAY).gifts).toEqual([]);
+    expect(freshGifts(first.gifts, NOW + 2 * DAY)).toEqual([]);
   });
 });
 

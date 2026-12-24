@@ -49,6 +49,16 @@ describe('/api/live-ranking 新しく出たギフト', () => {
     expect(res.body.gifts[0]).toMatchObject({ name: '手作り', makerName: 'りんご', liveId: 'lv123456789' });
   });
 
+  it('収集が止まっても、7日を過ぎたギフトは返さない', async () => {
+    await updateNewGifts(payload);
+    vi.useFakeTimers({ now: Date.now() + 7 * 86_400_000, toFake: ['Date'] });
+    clearReadCache();
+    const res = await get();
+    vi.useRealTimers();
+    expect(res.code).toBe(200);
+    expect(res.body.gifts).toEqual([]);
+  });
+
   it('一覧の保存に失敗したギフトは「見た」ことにせず、次の回で載る', async () => {
     failSet = true;
     await expect(updateNewGifts(payload)).rejects.toThrow();

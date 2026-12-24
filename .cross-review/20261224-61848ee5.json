@@ -1,0 +1,100 @@
+{
+  "reviewedSha": "61848ee5356c31ce0b9791d430d43712e5daca39",
+  "base": "4053a99d62c8881ebf6be179aa946e29fbf35d15",
+  "at": "2026-12-24T10:04:43+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生で新しく出たギフトの一覧ページ /live/gifts/ を足した。判定と HTML の正本は src/lib/newGifts.js、集計は api/live-ranking.js の鍵つき収集の後ろ(updateNewGifts)、読み出しは ?newgifts=1",
+  "why": "りんくの依頼",
+  "focus": "新しいと数える条件の間違い(古いギフトが混ざる・新しいギフトが漏れる)・途中で失敗したときの一覧と控えの食い違い・5分おきの収集や総合ランキングへの影響・置き場の使用量・HTML の無害化・個人情報(贈った人を保存しないこと)と privacy.html の記述の一致",
+  "files": [
+    ".pending-changelog/new-gifts.md",
+    "api/live-ranking.js",
+    "docs/site-health.md",
+    "scripts/audit/static-dead-selectors.mjs",
+    "scripts/build.mjs",
+    "src/extension/live-gifts-entry.js",
+    "src/lib/newGifts.js",
+    "src/lib/newGifts.test.js",
+    "src/server/liveRankingNewGifts.test.js",
+    "tsuioku-no-kirameki/assets/css/live-ranking.css",
+    "tsuioku-no-kirameki/live/gifts/index.html",
+    "tsuioku-no-kirameki/live/index.html",
+    "tsuioku-no-kirameki/privacy.html",
+    "tsuioku-no-kirameki/sitemap.xml"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 709,
+      "log": "20261224-185247-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "tsuioku-no-kirameki/live/gifts/index.html",
+          "line": 39,
+          "reason": "参照先の `app/dist/live-gifts.js` はこのコミットに無く、`vercel.json` の `buildCommand` は null でデプロイ時にも生成されない。script が 404 になり、一覧を描く `load()` が実行されない。",
+          "handled": "見送り: dist は PR に入れず、マージ後に版上げの bot が scripts/build.mjs で作ってコミットする決まり(#922)。live-total.js と live-app.js も同じ。版が出て本番に反映されてから実ページで確かめる"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/newGifts.js",
+          "line": 46,
+          "reason": "`updatedAt` が正の数でない画像 URL はここで捨てる。実機相当の履歴サンプル `src/lib/kokenGiftHistoryApi.test.js:34` の `itemThumbnailUrl` には `updatedAt` が無く、そのギフトは sightings に入らないので一覧にも控えにも残らない。",
+          "handled": "見送り: 試験の見本は 2026-06 の形。2026-12-24 に見た公式の応答には updatedAt が付いている。作った日が分からない絵は新しいと言えないので載せない"
+        },
+        {
+          "severity": "高",
+          "file": "api/live-ranking.js",
+          "line": 770,
+          "reason": "`unseen` のキーを、一覧に入れたかどうかに関係なく `SADD` する。`mergeNewGifts`（`src/lib/newGifts.js:78`）は記録開始から3日未満の公式ギフト（`makerId` が空）を一覧へ入れない。控えに入った公式ギフトは次から `unseen` にならず、3日後も載らない。`tsuioku-no-kirameki/live/gifts/index.html:35` は、公式ギフトは記録開始の3日後から入ると書いている。",
+          "handled": "直した: 前からある公式ギフトを覚えるための3日なので動きはそのままにし、ページの説明を「最初の3日に見つけたものは入りません」に改めた"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/newGifts.js",
+          "line": 82,
+          "reason": "条件を満たすギフトが60件を超えると `slice` で一覧から落ち、同じ `unseen` が `api/live-ranking.js:770` で控えに入る。落ちたキーは以後 `unseen` にならず、表示枠が空いても戻らない。",
+          "handled": "直した: 新しい順に60個までの一覧として、ページの説明に上限を書いた。落ちるのは古いほうからなので戻さない"
+        },
+        {
+          "severity": "中",
+          "file": "api/live-ranking.js",
+          "line": 759,
+          "reason": "配信ごとに `buildKokenGiftHistoryUrl` を1回だけ呼ぶ。URL は `limit=100` 固定（`src/lib/kokenGiftHistoryApi.js:111`）で、`nextCount` の続きは読まない。最新100件の外の投げは sighting にならない。",
+          "handled": "直した: 公式への問い合わせを増やさないため1回のままにし、見るのは1配信につき最新の100件だとページの説明に書いた"
+        },
+        {
+          "severity": "中",
+          "file": "api/live-ranking.js",
+          "line": 758,
+          "reason": "見る配信を `giftTotal > 0` に限る。`giftTotal` はランキング上位の `contribution` 合計（`api/live-ranking.js:324`）なので、ランカーがいても合計が0の配信の履歴は取りに行かない。",
+          "handled": "見送り: 合計0でギフトが届いている配信の実例が無い。ギフトの無い配信まで5分おきに問い合わせないための条件"
+        },
+        {
+          "severity": "中",
+          "file": "api/live-ranking.js",
+          "line": 769,
+          "reason": "`NEW_GIFTS_KEY` の `SET` に期限が無く、`handleNewGifts` は保存 JSON を日数で切り直さない。7日の削除は次の `mergeNewGifts` が成功したときだけ動く（`src/lib/newGifts.js:72`）。収集が止まると、作った人のユーザー ID と表示名が7日を超えて公開されたまま残る。`privacy.html:879` は最長7日間表示と書いている。",
+          "handled": "直した: 読み出しでも freshGifts で7日を過ぎたものを落とし、保存にも7日の期限を付けた。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/newGifts.js",
+          "line": 72,
+          "reason": "一度載ったギフトは `madeAt` を見ずに `firstAt` が7日以内なら残す。発見が画像更新から6日目だと、作ってから7日を過ぎたあとも一覧に残る。`tsuioku-no-kirameki/live/gifts/index.html:35` は作ってから7日以内だけと書いている。",
+          "handled": "直した: freshGifts で作った日時も7日以内かを見て落とす。試験を足した"
+        },
+        {
+          "severity": "低",
+          "file": "api/live-ranking.js",
+          "line": 981,
+          "reason": "総合ランキングを保存したあと、同じリクエストの応答前に `updateNewGifts` が履歴を最大20本、各最大8秒、同時12で取る。この待ちが関数の制限時間か workflow の `curl --max-time 60` に当たると refresh が失敗し、`needs: refresh` のコメント集計がその回は走らない。総合のキーはこの関数では書いていない。",
+          "handled": "直した: 総合ランキングの集計と並べて走らせ、待ち時間を足さないようにした。直近の収集は全部で9秒"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
