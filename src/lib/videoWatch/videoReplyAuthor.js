@@ -1,4 +1,6 @@
-import { firstGrapheme } from '../letterFace.js';
+import { firstGrapheme, noteFaceName } from '../letterFace.js';
+import { anonymousIdenticonDataUrl } from '../anonymousIdenticon.js';
+import { faceOnErrorAttr } from '../faceOnError.js';
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { igProfileUrl } from '../instagram/igParse.js';
@@ -90,6 +92,20 @@ export function videoAuthorFaceInitial(name) {
   return firstGrapheme(t) || '?';
 }
 
+/**
+ * 動画の欄の顔の <img> の src と、読めなかったときの印。絵が無い人・読めない人は、席・段・コメビュと同じ頭文字の丸(letterFace.js)。
+ * @param {string} avatarUrl
+ * @param {unknown} personId チャンネル・利用者の ID(無ければ名前で決める)
+ * @param {unknown} name
+ * @returns {string} 属性の文字列
+ */
+export function videoFaceImgAttrs(avatarUrl, personId, name) {
+  const key = String(personId || '').trim() || `name:${String(name || '').trim()}`;
+  noteFaceName(key, name);
+  const src = avatarUrl || anonymousIdenticonDataUrl(key);
+  return `src="${esc(src)}" ${faceOnErrorAttr(src, key)}`;
+}
+
 /** @type {((person: any) => { label: string, gold?: boolean } | null) | null} */
 let videoInfluenceOf = null;
 
@@ -113,7 +129,7 @@ export function videoInfluenceTagHtml(person) {
 
 /**
  * 返信した人の1行(顔・名前・@ハンドル・✓・投稿者)。名前が @ハンドルと同じなら @ハンドルを1回だけ出す。
- * 顔が読めない(404)ときは wireVideoLanePersonDetail / venueVideoGrid が頭文字に差し替える(class で見分ける)。
+ * 顔が読めない(404)ときは wireVideoLanePersonDetail / venueVideoGrid が頭文字の丸に差し替える。
  * @param {any} raw
  * @param {string} [platform]
  * @returns {string} HTML
@@ -123,9 +139,7 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
   const label = a.name || a.handle.replace(/^@/, '') || '視聴者';
   const sameAsHandle = !!a.handle && label.replace(/^@/, '') === a.handle.replace(/^@/, '');
   const shown = sameAsHandle ? a.handle : label;
-  const faceInner = a.avatarUrl
-    ? `<img class="nl-reply-author__face" src="${esc(a.avatarUrl)}" alt="" width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-    : `<span class="nl-reply-author__face" aria-hidden="true">${esc(videoAuthorFaceInitial(label))}</span>`;
+  const faceInner = `<img class="nl-reply-author__face" ${videoFaceImgAttrs(a.avatarUrl, raw?.channelId || raw?.id || a.handle, a.name || a.handle)} alt="" width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
   // 2026-12-19(りんく「会場モードみたいにそのアカウントにとべるように」): 顔も名前と同じ住所へ(席の顔と同じ)。
   //   名前のリンクと同じ行き先なので、キーボードで2回止まらないよう顔の方は tabindex="-1"
   const face = a.href

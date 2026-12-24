@@ -265,6 +265,13 @@ describe('一覧からページの中で録画へ移ったとき(ページの頭
     expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: 'https://abema.tv/' }).title).toBe(shown);
   });
 
+  it('ABEMA: 直接開いても、ページの中で移っても、題は同じ並びになる', () => {
+    const ld = `<script type="application/ld+json">${JSON.stringify({ '@type': 'VideoObject', name: 'テレメンタリー2026 - わたしらしく、生きる' })}</script>`;
+    const direct = readVodWatchDom(pageOf(episode, tab + ld), { platform: 'abema', loadedHref: episode }).title;
+    const moved = readVodWatchDom(pageOf(episode, tab), { platform: 'abema', loadedHref: list }).title;
+    expect([direct, moved]).toEqual(Array(2).fill('わたしらしく、生きる - テレメンタリー2026'));
+  });
+
   it('頭がこの録画のものなら今までどおり頭から読む', () => {
     const doc = pageOf(episode, head(episode, 'この録画の題'));
     expect(readVodWatchDom(doc, { platform: 'abema', loadedHref: list }).title).toBe('この録画の題');

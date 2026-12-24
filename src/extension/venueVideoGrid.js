@@ -19,7 +19,8 @@ import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { placeVideoGridChrome } from './venueDockLayout.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
-import { videoAuthorLineHtml, videoAuthorFaceInitial, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
+import { faceForMarkedImg } from '../lib/faceOnError.js';
+import { videoAuthorLineHtml, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
 /** 横の欄と同じ合図(viewerBehaviorBoardPaint.js / nico-video-watch-entry.js / vod-video-watch-entry.js と同じ文字列) */
@@ -670,15 +671,8 @@ export function createVenueVideoGrid(deps) {
           body.textContent = r.text;
           line.appendChild(body);
         }
-        const img = line.querySelector('img.nl-reply-author__face');
-        if (img) {
-          img.addEventListener('error', () => {
-            const fallback = document.createElement('span');
-            fallback.className = 'nl-reply-author__face';
-            fallback.textContent = videoAuthorFaceInitial(r.name);
-            img.replaceWith(fallback);
-          }, { once: true });
-        }
+        const img = /** @type {HTMLImageElement | null} */ (line.querySelector('img.nl-reply-author__face'));
+        img?.addEventListener('error', () => { img.src = faceForMarkedImg(img); }, { once: true });
         // 名前のリンクを押しても席の「押したら発言パネル」にしない
         for (const a of line.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
         repBox.appendChild(line);

@@ -616,3 +616,28 @@ test.describe('同じ人の顔と名前の控え', () => {
     await expect(page.locator('.nlsb-seat', { hasText: '顔ファン0' }).locator('img').first()).toHaveAttribute('src', want, { timeout: 30_000 });
   });
 });
+
+test.describe('一度に大勢が書いたとき', () => {
+  test.use({ ircLines: Array.from({ length: 150 }, (_, i) => faceFan(i)) });
+  test('100人を超えても、全員の顔を聞く', async ({ context }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    /** @type {Set<string>} */
+    const asked = new Set();
+    await context.route('https://gql.twitch.tv/**', (route) => {
+      const body = String(route.request().postData() || '');
+      const logins = body.includes('users(logins') ? [...new Set(body.match(/face_\d+/g) || [])] : [];
+      for (const l of logins) asked.add(l);
+      const json = body.includes('ChannelLeaderboards')
+        ? { data: {} }
+        : logins.length
+          ? { data: { users: logins.map((login) => ({ login, profileImageURL: `https://static-cdn.jtvnw.net/jtv_user_pictures/${login}-70x70.png` })) } }
+          : { data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } };
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(json) });
+    });
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    await expect.poll(() => asked.size, { timeout: 30_000 }).toBe(150);
+  });
+});

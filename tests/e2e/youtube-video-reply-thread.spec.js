@@ -177,4 +177,7 @@ test('返信は親の下に、返した人の顔・@ハンドル・✓つきで�
   });
   const hkTag = page.locator('.nlsb-vgrid-unit[data-vgrid-name*="HikakinTV"] .nl-influence-tag').first();
   await expect(hkTag).toHaveText('7777', { timeout: 10_000 });
+  // 2026-12-25(会社PC の実ページで POP の動画の欄だけ札が9人抜けた): 横の欄の会場の席も、あとから届いた人数で札が変わる
+  const panelSeat = ext.locator('.nlsb-nvv__seat', { hasText: 'HikakinTV' }).first();
+  await expect(panelSeat.locator('.nl-tl-influence').first()).toHaveText('7777', { timeout: 10_000 });
 });

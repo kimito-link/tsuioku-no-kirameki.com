@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "50901b009219b4d38ac3094fba84b5cf5bbebbf7",
+  "base": "761b9fe73e6d870a7b32f2b341e965bcf35fc197",
+  "at": "2026-12-24T20:24:15+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生のチャンネル放送(watch/ch…)で同じ URL のまま次の枠へ替わったとき、content の見回りが決めた番組の替わり目を NLS_CH_PROGRAM_SWITCH で page-intercept に知らせ、前の枠の NDGR view の入口・通信の残り・まとめ送り・重複よけを URL で移ったときと同じ決め方(ndgrViewBaseOwnerOnPage)で替える",
+  "why": "URL が替わらないので #1997/#2000/#2002 の片付けが働かず、前の枠の view の入口が候補に残り、次の枠の入口が死亡判定されると前の枠のコメントを次の枠の記録に取り込んでいた",
+  "focus": "src/extension/page-intercept-entry.js の message 受け口(token 確認)と pageLiveIdNow、src/lib/ndgrViewBasePick.js の readChProgramSwitch / pageLiveIdWithChProgram、content-entry.js の maybeSwitchChProgramOnPatrol の 1 行。最初の lv 決定では知らせない(開いたときの枠の入口を捨てない)こと",
+  "files": [
+    ".pending-changelog/nico-ch-next-slot-ndgr.md",
+    "src/extension/content-entry.js",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptChProgramSwitch.test.js",
+    "src/lib/ndgrViewBasePick.js",
+    "src/lib/ndgrViewBasePick.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
