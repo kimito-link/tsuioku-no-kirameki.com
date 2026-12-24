@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "6ce52fe0a68f95327065dee483358a98e3b66533",
+  "base": "577fd77928b5818e99929978e54e4a1a736c21ed",
+  "at": "2026-12-24T17:51:11+00:00",
+  "fixedBy": "claude",
+  "what": "知らせの行(isNoticeRecordRow: Twitchのレイド・連続視聴の記念・ニコ生の来場のお知らせ等)を、読み上げの「この配信で初めて」・会場の熱量の色温度・マーケのフォロワーが増えた時間のコメント数から外した",
+  "why": "レイドの件が初めて扱いで大事にされ、レイドした人の本当の初コメが2回目になっていた。熱量と増えた時間のコメント数に来場のお知らせが入っていた",
+  "focus": "notice の印の通り道(会場の発言→声の件・コメビュの一覧の件)・有料の応援(再サブ・Bits)が変わらないこと・熱量の計算の性能",
+  "files": [
+    ".pending-changelog/notice-rows-not-comments.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/noticeRowsNotComments.test.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/supportActivityTimeline.js",
+    "src/lib/venueBubbleVoiceSync.js",
+    "src/lib/venueHeadlessVoiceItem.js",
+    "src/lib/venueHeat.js",
+    "src/lib/venueSpeech.js",
+    "src/lib/voiceBusyPriority.js",
+    "src/lib/voiceFirstSpeakerAfterTimeout.test.js",
+    "src/lib/voicePlayer.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
