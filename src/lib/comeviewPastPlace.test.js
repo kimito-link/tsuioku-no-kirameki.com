@@ -2,7 +2,7 @@
  * コメビュ: さかのぼって読み足した過去分は、一番下ではなく書かれた時刻の場所に入れる(2026-12-23)。
  */
 import { describe, expect, it } from 'vitest';
-import { placePastComeviewItems, splitPastComeviewItems } from './comeviewInstantRender.js';
+import { keepLatestByTime, placePastComeviewItems, splitPastComeviewItems } from './comeviewInstantRender.js';
 
 const item = (/** @type {number} */ at, extra = {}) => /** @type {any} */ ({ kind: 'comment', key: `k${at}`, at, ...extra });
 const past = (/** @type {number[]} */ ...ats) => ats.map((at) => item(at, { skipVoice: true }));
@@ -36,5 +36,11 @@ describe('placePastComeviewItems', () => {
   });
   it('一覧より多く届いても limit 件まで', () => {
     expect(places([], past(1, 2, 3, 4), 2)).toEqual([[3, 0], [4, 0]]);
+  });
+});
+
+describe('keepLatestByTime', () => {
+  it('過去分が後から届いても、いまのコメントを残す', () => {
+    expect(keepLatestByTime([item(10), item(11), ...past(1, 2, 3)], 3).map((i) => i.at)).toEqual([3, 10, 11]);
   });
 });

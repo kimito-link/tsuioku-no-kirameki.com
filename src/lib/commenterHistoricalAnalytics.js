@@ -11,6 +11,7 @@
  */
 
 import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 
 /**
  * @typedef {{ userId?: string|null, nickname?: string|null, name?: string|null, channelId?: string|null, ytChannelId?: string|null, login?: string|null, badges?: string[]|null, isAnonymous?: boolean }} HistoricalCommentInput
@@ -32,11 +33,21 @@ function cleanUid(v) {
   return String(v).trim();
 }
 
-/** 配信をまたいだ人の集計から、ツイキャス匿名の仮IDを外す。 @param {HistoricalCommentInput|null|undefined} c */
+/**
+ * その配信の中だけで通じる仮の ID の行か(配信をまたいで同じ人か分からない)。
+ * ツイキャス匿名の仮 ID と、ニコ生の匿名(184)。184 の ID は番組ごとに変わる(src/server/supporterTotals.js と同じ決まり)。
+ * 配信の中で人をまとめるのには使ってよいが、過去の配信と突き合わせる鍵には使わない。
+ * @param {unknown} c
+ */
+export function isBroadcastScopedPersonRow(c) {
+  return isTcBroadcastScopedAnonComment(c) || isStoredComment184(c);
+}
+
+/** 配信をまたいだ人の集計から、配信の中だけの仮 ID を外す。 @param {HistoricalCommentInput|null|undefined} c */
 function personUid(c) {
   const uid = cleanUid(c?.userId);
   if (!uid) return '';
-  if (isTcBroadcastScopedAnonComment(c)) return '';
+  if (isBroadcastScopedPersonRow(c)) return '';
   return uid;
 }
 

@@ -12,6 +12,7 @@ import os from 'node:os';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from '../lib/browser-window.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -64,7 +65,7 @@ export async function launchWithExtension({ extDir = path.join(REPO_ROOT, 'exten
   ];
   if (debugPort) args.push(`--remote-debugging-port=${debugPort}`);
   args.push(...extraArgs);
-  const ctx = await chromium.launchPersistentContext(userDataDir, { headless: false, args });
+  const ctx = await chromium.launchPersistentContext(userDataDir, { ...browserWindow(), args });
   const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 60000 }));
   const extId = new URL(sw.url()).hostname;
   return { ctx, sw, extId, userDataDir };

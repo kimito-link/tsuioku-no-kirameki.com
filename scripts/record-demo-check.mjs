@@ -47,6 +47,7 @@ import { spawnSync } from 'node:child_process';
 import { TARGETS } from './demo-check-targets.mjs';
 import { recordCheckVerdict } from './demo-check-verdict.mjs';
 import { nextSidepanelIframeSrc } from '../src/lib/sidepanelIframeSrc.js';
+import { browserWindow } from './lib/browser-window.mjs';
 
 // ───────────────────────── 引数 ─────────────────────────
 const argv = process.argv.slice(2);
@@ -593,7 +594,7 @@ async function hideStrayWindows() {
 
 const profile = mkdtempSync(join(tmpdir(), 'nl-demo-profile-'));
 const ctx = await chromium.launchPersistentContext(profile, {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: W, height: H },
   locale: 'ja-JP',
   recordVideo: { dir: outDir, size: { width: W, height: H } },

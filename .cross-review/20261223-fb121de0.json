@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "fb121de07640bb3ed14646922115eb1653e14b65",
+  "base": "47b32e02838fa8431a1ddf00b9c4630c7beacbf9",
+  "at": "2026-12-23T21:53:38+00:00",
+  "fixedBy": "claude",
+  "what": "メディアキットのギフトの額(ギフト（累計）・🎁 ギフト応援)を、マーケの章と同じ giftAmountText でそのサービスの単位(Bits・コイン・円 など)にした。ニコ生は N pt のまま",
+  "why": "Twitch の 300 + 100 Bits が「400 pt / 2 件」と出ることを試験で確かめたため",
+  "focus": "ニコ生の書き方が変わっていないか、額の無い期間が - のままか、ほかに pt と書く所が残っていないか",
+  "files": [
+    ".pending-changelog/with-unit-media-kit-gifts.md",
+    "src/lib/mediaKitGiftUnits.test.js",
+    "src/lib/mediaKitHtml.js",
+    "tests/e2e/media-kit-gift-units.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

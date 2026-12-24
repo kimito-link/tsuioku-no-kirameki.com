@@ -80,7 +80,8 @@ import {
   KEY_PROFILE_RESOLVE_STATE
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
-import { applyFollowEntriesToBag, applyResolvedProfilesToBag, createProfileCacheChainWriter } from '../lib/profileCacheChainWriter.js';
+import { applyResolvedProfilesToBag, createProfileCacheChainWriter, resolvedProfileRows } from '../lib/profileCacheChainWriter.js';
+import { createProfileCacheClient, profileRowsChanged, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
 import { SELF_POST_NATIVE_DEDUPE_MS, sendSelfPostedRecentsOps } from '../lib/selfPostedRecentsOwner.js';
 import {
   pickLargestVisibleVideo,
@@ -188,9 +189,7 @@ import {
   applyUserCommentProfileMapToEntries,
   normalizeUserCommentProfileMap,
   pruneUserCommentProfileMap,
-  readStorageBagWithRetry,
   upsertUserCommentProfileFromEntry,
-  upsertUserCommentProfileFromIntercept
 } from '../lib/userCommentProfileCache.js';
 import { shouldResolveProfile } from '../lib/profileResolveState.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
@@ -222,7 +221,7 @@ import {
 } from '../lib/officialEventDomBundle.js';
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
-import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram } from '../lib/liveEndedFlag.js';
+import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram, shouldWriteLiveEndedFlag } from '../lib/liveEndedFlag.js';
 import { mergeChProgramAlias, shouldWriteChProgramAlias } from '../lib/chProgramAlias.js';
 import {
   scrapeContributionRankingFromDom,
@@ -499,6 +498,7 @@ import {
   describeEmbeddedProgramElapsed,
   pickApiProgramLvForBroadcastId,
   pickEndedProgramEndAt,
+  pickEndedProgramTimes,
   pickProgramStatus
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
@@ -682,7 +682,7 @@ import {
 //   mergeStoredCommentsWithIntercept は本番 hot path で不要になった。
 //   ライブラリ自体は残し(unit test と将来の手動 enrich 用途のため)、import だけ外す。
 import {
-  isWatchProgramEndedText,
+  isWatchProgramEndedInPage,
   shouldRunEndedBulkHarvest
 } from '../lib/watchProgramEndState.js';
 import { hydrateInterceptAvatarMapFromProfile } from '../lib/interceptAvatarHydration.js';
@@ -1644,26 +1644,53 @@ function clearInterceptReconcilePending() {
   }
 }
 
-/**
- * 視聴ページから「配信終了」らしき文言を軽量に拾う。
- * @returns {boolean}
- */
+/** 前の見回りで終了の表示を見た配信。2回続けて見たときだけ終了とする(配信を移った直後に残った前の番組の表示で決めない)。 */
+let endedSeenForLiveId = '';
+
+/** @returns {boolean} 今の配信が終わったか */
 function detectWatchProgramEndedFromDom() {
-  const candidates = [];
-  const pushText = (v) => {
-    const s = String(v || '').trim();
-    if (!s) return;
-    candidates.push(s.slice(0, 600));
-  };
-  try {
-    pushText(document.querySelector('[class*="program" i] [class*="status" i]')?.textContent);
-    pushText(document.querySelector('[class*="timeshift" i]')?.textContent);
-    pushText(document.querySelector('main')?.textContent);
-  } catch {
-    // no-op
-  }
-  if (!candidates.length) return false;
-  return candidates.some((t) => isWatchProgramEndedText(t));
+  const seen = isWatchProgramEndedInPage(document) ? String(liveId || '') : '';
+  const ended = seen !== '' && seen === endedSeenForLiveId;
+  endedSeenForLiveId = seen;
+  return ended;
+}
+
+/** 終了の印を確かめ済みの番組(`配信|lv…`) */
+let endedFlagCheckedFor = '';
+
+/**
+ * 終了の印を1番組につき1回だけ書く。
+ * @param {string} endedLv
+ * @param {number} now
+ */
+function writeLiveEndedFlagOnce(endedLv, now) {
+  if (!isBroadcastId(endedLv)) return;
+  // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
+  //   どの番組(lv…)が終わったかも入れる(ch… のキーは毎週別の番組を指すため)。
+  const programLv = endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv;
+  const checkedFor = `${endedLv}|${programLv}`;
+  if (endedFlagCheckedFor === checkedFor) return;
+  endedFlagCheckedFor = checkedFor;
+  // 終わったあとで開いたページは、見た時刻ではなく番組の終了時刻を入れる
+  const times = pickEndedProgramTimes(extractEmbeddedDataProps(document), programLv);
+  const beginAtMs = times.beginAtMs || programBeginAtMs; // 番組 ID を確かめた時刻を先に使う
+  const flag = buildLiveEndedFlagOnEnd({
+    liveId: endedLv,
+    nowMs: times.endAtMs ? Math.min(times.endAtMs, now) : now,
+    programBeginAtMs: beginAtMs,
+    programLv
+  });
+  if (!flag) return;
+  const key = liveEndedStorageKey(endedLv);
+  chrome.storage.local
+    .get(key)
+    .then((bag) => {
+      if (!shouldWriteLiveEndedFlag(bag?.[key], { programLv, programBeginAtMs: beginAtMs })) return undefined;
+      return chrome.storage.local.set({ [key]: flag });
+    })
+    .catch(() => {
+      endedFlagCheckedFor = '';
+    });
 }
 
 /** ch タブで「前の番組の終了の印」を確かめ済みの番組(`ch…|lv…`)。同じ番組では 1 回だけ読む。 */
@@ -1802,24 +1829,7 @@ function maybeRunEndedBulkHarvest() {
   // 配信終了を検知したら status / Web版向けに終了フラグを1回書く(タブを閉じない限り
   //   tabs.query には残るため、「視聴中」で更新が止まった終了枠を区別できるようにする)。
   if (endedDetected) {
-    const endedLv = String(liveId || '').trim().toLowerCase();
-    if (isBroadcastId(endedLv)) {
-      // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
-      //   どの番組(lv…)が終わったかも入れる(ch… のキーは毎週別の番組を指すため)。
-      const endedFlag = buildLiveEndedFlagOnEnd({
-        liveId: endedLv,
-        nowMs: now,
-        programBeginAtMs,
-        programLv: endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv
-      });
-      if (endedFlag) {
-        try {
-          chrome.storage.local.set({ [liveEndedStorageKey(endedLv)]: endedFlag }).catch(() => {});
-        } catch {
-          /* context invalidated 時は無視 */
-        }
-      }
-    }
+    writeLiveEndedFlagOnce(String(liveId || '').trim().toLowerCase(), now);
   } else {
     maybeDropEarlierProgramEndedMarker();
   }
@@ -1983,53 +1993,12 @@ async function runInterceptReconcile(entries, users) {
   //   過去 comments への patch は popup 側の applyUserCommentProfileMapToEntries
   //   (popup-entry.js:4062, 10013)に委ねる。chunk/tail/incremental dedupe の
   //   防御策と整合し、毎回 O(N) の structured clone が消える。
-  // v0.1.502: persistCommentRowsChain で直列化＋ guard timeout で必ず settle。
-  //   best-effort なので timeout 時は次回 reconcile で再実行される。
-  const job = persistCommentRowsChain.then(() =>
-    runStorageOpWithTimeout(async () => {
-    const bag = await readStorageBagWithRetry(
-      () => chrome.storage.local.get([KEY_USER_COMMENT_PROFILE_CACHE]),
-      { attempts: 4, delaysMs: [0, 50, 120, 280] }
-    );
-    let profileMap = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
-    let cacheTouched = false;
-    // 0.1.82: 永続キャッシュ書き込み時に broadcaster icon の取り違えを防ぐ
-    const broadcasterCtx = {
-      broadcasterUid: broadcasterUidCache,
-      broadcasterIconUrl: broadcasterIconUrlCache
-    };
-    for (const it of mergedItems) {
-      if (upsertUserCommentProfileFromIntercept(profileMap, { uid: it.uid, name: it.name, av: it.av }, broadcasterCtx)) {
-        cacheTouched = true;
-      }
-    }
-    for (const u of mergedUsers) {
-      if (upsertUserCommentProfileFromIntercept(profileMap, u, broadcasterCtx)) {
-        cacheTouched = true;
-      }
-    }
-    const pruned = pruneUserCommentProfileMap(profileMap);
-    if (Object.keys(pruned).length !== Object.keys(profileMap).length) {
-      profileMap = pruned;
-      cacheTouched = true;
-    }
-    if (!cacheTouched) return;
-    await chrome.storage.local.set({
-      [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap
-    });
-    }, INGEST_TIMING.persistWriteTimeoutMs * 4).catch((err) => {
-      if (err === STORAGE_OP_TIMED_OUT) {
-        reportSilentErrorToStorage(
-          'interceptReconcileTimeout',
-          new Error('intercept reconcile exceeded guard timeout')
-        );
-        return;
-      }
-      throw err;
-    })
-  );
-  persistCommentRowsChain = job.catch((err) => reportSilentErrorToStorage('interceptReconcile', err));
-  await job;
+  await profileCacheClient.add({
+    profiles: profileRowsFromEntries(
+      [...mergedItems, ...mergedUsers].map((u) => ({ userId: u.uid, nickname: u.name, avatarUrl: u.av })),
+      { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache }
+    )
+  });
 }
 
 /**
@@ -2197,9 +2166,8 @@ async function flushInterceptViewerJoin(viewers) {
     }
   }
   try {
-    // 記録チェーンに並べて読み直してから足す(並走した入室・コメント記録・解決の分を古い地図で消さない)。
     const entries = applied.map((v) => ({ userId: String(v.userId || '').trim(), nickname: String(v.nickname || '').trim(), avatarUrl: isHttpAvatarUrl(v.iconUrl) ? String(v.iconUrl || '').trim() : '' }));
-    await profileCacheWriter.upsertProfiles(entries, { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache });
+    await profileCacheClient.add({ profiles: profileRowsFromEntries(entries, { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache }) });
     await chrome.storage.local.remove(KEY_STORAGE_WRITE_ERROR);
   } catch (err) {
     if (err === STORAGE_OP_TIMED_OUT || isContextInvalidatedError(err) || !hasExtensionContext()) return;
@@ -10907,7 +10875,9 @@ function enrichRowsWithInterceptedUserIds(rows) {
 
 /** NDGR・MutationObserver・deep harvest が同時に来ても storage の merge が壊れないよう直列化 */
 let persistCommentRowsChain = Promise.resolve();
-/** 名前・アイコン/フォロー/解決状態のキャッシュは記録(persistCommentRowsImpl)も書くので、同じチェーンで読み直して足す */
+/** 名前・顔とフォロワー数の控えを書くのは裏方だけ(lib/profileCacheOwner.js)。ここからは覚えた人だけを送る。 */
+const profileCacheClient = createProfileCacheClient({ sendMessage: (m) => chrome.runtime.sendMessage(m) });
+/** 名前の解決状態と、チャンク化前の記録の行は記録(persistCommentRowsImpl)と同じチェーンで読み直して足す */
 const profileCacheWriter = createProfileCacheChainWriter({
   get: (keys) => chrome.storage.local.get(keys),
   set: (items) => chrome.storage.local.set(items),
@@ -11953,14 +11923,14 @@ async function flushBatchViaTail(batch) {
   //   経由させずチャンク追記へ直行する。テールは小さな高頻度RTバッチのO(N)緩和装置で、
   //   数千行のバーストを通すとクランプで古い行が黙って消え、既知キーだけが残り再取得も
   //   門前払い=38〜43%で固定(実機 crawl42,078行/保存15,094行で確定)。直行はO(追加分)。
-  //   timeout時はimpl内のrequeueが再投入する(__noRequeueを渡さない)。
+  //   書けなかったときの再投入は下の else の1か所だけ(impl にも任せると同じ束が2回戻る)。
   // v0.1.2230: 直行でもテール⊥メインを保つ(今のテールを同じ書き込みに載せ、成功したら外し、直行行のキーを既知へ足す=「記録」二重計上の根治)。
   if (batch.length >= TAIL_BULK_BYPASS_MIN_ROWS) {
     const plan = planMainWriteWithTailFold(batch, tailRowsBuffer);
     const foldedTail = tailRowsBuffer.slice(0, plan.foldLen);
     // 直行分のうちメイン∪テールに無かった行(=新着)。成功後の直近リングと軽量サマリ用。
     const bulkFresh = selectNewTailRows(lid, enrichRowsWithInterceptedUserIds(batch), tailKnownCommentNoKeys).fresh;
-    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countTailRecordRows(foldedTail) });
+    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __noRequeue: true, __tailFoldCount: countTailRecordRows(foldedTail) });
     if (liveId === lid && result && result.ok === true && lastImplMainCount >= 0) {
       tailMainCount = lastImplMainCount;
       const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, foldedRows: foldedTail, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
@@ -11980,6 +11950,10 @@ async function flushBatchViaTail(batch) {
       } catch (err) {
         if (err !== STORAGE_OP_TIMED_OUT) throw err;
       }
+    } else if (liveId === lid) {
+      // 書けなかった(容量切れなど)。新着はまだどこにも無いので、少し後にもう一度出す(#1529: 失敗が続く間に60〜90件ずつ抜けた)。
+      persistRowLiveIdTags.tag(bulkFresh, lid);
+      if (bulkFresh.length) retainPersistRowsUntilWritten(bulkFresh);
     }
     return;
   }
@@ -12915,10 +12889,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
                 at: Date.now()
               },
               [KEY_AUTO_BACKUP_STATE]: autoBackupState,
-              ...(ingestLogPayload ? { [KEY_COMMENT_INGEST_LOG]: ingestLogPayload } : {}),
-              ...(cacheTouched
-                ? { [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap }
-                : {})
+              ...(ingestLogPayload ? { [KEY_COMMENT_INGEST_LOG]: ingestLogPayload } : {})
             }),
           INGEST_TIMING.persistWriteTimeoutMs
         );
@@ -12939,24 +12910,10 @@ async function persistCommentRowsImpl(rows, opts = {}) {
         }
         throw err;
       }
-    } else if (cacheTouched) {
-      try {
-        await runStorageOpWithTimeout(
-          () =>
-            chrome.storage.local.set({
-              [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap
-            }),
-          INGEST_TIMING.persistWriteTimeoutMs
-        );
-      } catch (err) {
-        if (err === STORAGE_OP_TIMED_OUT) {
-          // cache のみの書き込み。新規行は無い（added=0＝rows は既にメインに在る）ので
-          //   compaction はバッファを除去してよい（profile cache の更新だけ取りこぼす）。
-          console.debug(formatPipelinePhase('write_timeout', { op: 'cache_set' }));
-          return { ok: true, wrote: false, count: effectiveTotalCount };
-        }
-        throw err;
-      }
+    }
+    // 名前・顔の控えを書くのは裏方だけ。行を書けてから覚えた人だけを送り、返事は待たない(記録を待たせない)。
+    if (cacheTouched) {
+      void profileCacheClient.add({ profiles: profileRowsChanged(profileMap, bag[KEY_USER_COMMENT_PROFILE_CACHE]) });
     }
     try {
       await runStorageOpWithTimeout(
@@ -12967,7 +12924,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       if (err !== STORAGE_OP_TIMED_OUT) throw err;
       // remove の timeout は無害（次回 persist で再度クリアされる）。チェーンは解放済み。
     }
-    const keysWritten = (storageTouched || pendingTouched ? 2 : 0) + (cacheTouched ? 1 : 0) + (ingestLogPayload ? 1 : 0);
+    const keysWritten = (storageTouched || pendingTouched ? 2 : 0) + (ingestLogPayload ? 1 : 0);
     console.debug(formatPipelinePhase('commit', { keysWritten }));
     console.debug(formatPipelinePhase('done', {
       totalCount: effectiveTotalCount,
@@ -16026,12 +15983,14 @@ async function maybeResolveNamedUserProfilesOnce() {
     }
     const curLid = String(liveId || '').trim().toLowerCase();
     if (curLid !== lid) return;
-    // 通信の前に読んだ地図は古い(その間にコメント記録・入室が足した分がある)。記録チェーンの中で
-    //   名前・アイコン/フォロー/解決状態を読み直して、取れた分だけ足して書く(profileCacheChainWriter.js)。
+    // 先に名前・顔とフォロワー数を裏方へ渡す。渡せなかったら「取得済み」にしない(24時間取り直さなくなるため)。
+    const handed = await profileCacheClient.add(resolvedProfileRows(results, broadcasterCtx));
+    if (!handed) return;
+    // 解決状態は記録チェーンの中で読み直して、取れた分だけ足して書く(profileCacheChainWriter.js)。
     //   v0.1.1701: チャンクから読んだ配列は本体キー(複製)へ書き戻さない=本体キーはチャンク化前の配信だけ読み直す。
     const commentsKeyToPatch = chunkRead?.fromChunks !== true ? commentsKey : null;
     await profileCacheWriter.rmw(
-      [KEY_USER_COMMENT_PROFILE_CACHE, KEY_COMMENTER_FOLLOW_CACHE, KEY_PROFILE_RESOLVE_STATE, ...(commentsKeyToPatch ? [commentsKeyToPatch] : [])],
+      [KEY_PROFILE_RESOLVE_STATE, ...(commentsKeyToPatch ? [commentsKeyToPatch] : [])],
       (fresh) => applyResolvedProfilesToBag(fresh, { results, ctx: broadcasterCtx, commentsKey: commentsKeyToPatch, now: Date.now() })
     );
   } catch (err) {
@@ -16140,8 +16099,7 @@ async function maybeFetchCommenterFollowBatchOnce() {
     if (!snapshot) return;
 
     await chrome.storage.local.set({ [commenterFollowLiveStorageKey(lid)]: snapshot });
-    // 同時に走る名前解決もフォローキャッシュを書くので、記録チェーンの中で読み直して取れた分だけ足す。
-    if (fetched.length) await profileCacheWriter.rmw([KEY_COMMENTER_FOLLOW_CACHE], (fresh) => applyFollowEntriesToBag(fresh, fetched));
+    if (fetched.length) await profileCacheClient.add({ follows: fetched });
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */

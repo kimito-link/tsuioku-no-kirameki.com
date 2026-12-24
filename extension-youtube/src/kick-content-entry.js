@@ -43,6 +43,8 @@ import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClien
 import { followerSampleFromDom, followerSampleFromKickChannel, followerSampleFromKickEvent } from '../../src/lib/platform/followerCountSample.js';
 import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform/streamEmotes.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
+import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
@@ -141,14 +143,15 @@ const diag = {
   updatedAt: 0,
 };
 
-function safeSendMessage(/** @type {any} */ msg) {
+function safeSendMessage(/** @type {any} */ msg, done = () => {}) {
   try {
-    if (!chrome?.runtime?.id) return;
+    if (!chrome?.runtime?.id) return done();
     chrome.runtime.sendMessage(msg, () => {
       void chrome.runtime.lastError;
+      done();
     });
   } catch {
-    /* 拡張が入れ替わった直後 */
+    done(); // 拡張が入れ替わった直後
   }
 }
 
@@ -374,9 +377,11 @@ function pumpIcons() {
       } catch (e) {
         diag.apiFail += 1;
         // 取れなかった人は、しばらくしてからもう一度聞く(iconBySlug に入れない)
-        iconFailedAt.set(slug, Date.now());
+        const limited = String(/** @type {any} */ (e)?.message || '') === 'kick_429';
+        // 429 は回数の限りに当たっただけで、その人の顔が無いのではない。次に話したらまた聞く
+        if (!limited) iconFailedAt.set(slug, Date.now());
         if (iconFailedAt.size > 5000) iconFailedAt.clear();
-        if (String(/** @type {any} */ (e)?.message || '') === 'kick_429') {
+        if (limited) {
           diag.icon429 += 1;
           // 待っている人は捨てずに、休み明けに聞く(記録は顔なしで先に出し、あとで顔を足す)
           if (askedAt > icon429At) {
@@ -457,26 +462,36 @@ function startReader(slug, key, ids) {
   /** @type {Map<string, string>} チャットで見た人の slug → user id(サブスク等の通知は名前だけなので同じ人にそろえる) */
   const idBySlug = new Map();
 
-  const flush = async () => {
+  /** 過去の分のさかのぼりは、送った行が保存されてから次のページへ進む(saveAck.js) */
+  const saveAck = createSaveAck();
+
+  /** 束を記録へ送る。まだ分からない顔は空のまま送り、あとで埋める @param {{ rows: any[], saved: () => void }} batch */
+  const sendBatch = ({ rows, saved }) => {
+    const items = rows.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
+    for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
+    if (lateWanted.size > 5000) lateWanted.clear();
+    diag.items += items.length;
+    diag.emotes = emoteSaver.takeFrom(items);
+    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
+    saveDiagSoon();
+  };
+  const waitingBatches = createWaitingBatches(sendBatch);
+
+  const flush = () => {
     flushTimer = 0;
     if (stopped || !pending.length) return;
-    const batch = pending;
+    const rows = pending;
     pending = [];
-    const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
-    for (const r of batch) {
+    const batch = { rows, saved: saveAck.take() };
+    const need = [...new Set(rows.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
+    for (const r of rows) {
       if (!r.login) continue;
       const uid = idBySlug.get(r.login) || (/^kk:(\d{1,20})$/.exec(String(r.channelId || ''))?.[1] || '');
       if (uid) iconExpectedUserId.set(r.login, uid);
     }
     if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
-    if (need.length) await lookupIcons(need);
-    const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
-    for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
-    if (lateWanted.size > 5000) lateWanted.clear();
-    diag.items += items.length;
-    diag.emotes = emoteSaver.takeFrom(items);
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
-    saveDiagSoon();
+    if (need.length) void waitingBatches.sendAfter(batch, lookupIcons(need));
+    else sendBatch(batch);
   };
 
   const send = (/** @type {any} */ obj) => {
@@ -528,7 +543,7 @@ function startReader(slug, key, ids) {
     else if (r.kind === 'kk_host') diag.hosts += 1;
     else if (r.kind === 'kk_reward') diag.rewards += 1;
     pending.push(opts.skipVoice ? { ...r, skipVoice: true } : r);
-    if (!flushTimer) flushTimer = setTimeout(() => void flush(), FLUSH_MS);
+    if (!flushTimer) flushTimer = setTimeout(() => flush(), FLUSH_MS);
   };
 
   const chans = kickRealtimeChannels(ids.chatroomId, ids.channelId);
@@ -650,9 +665,10 @@ function startReader(slug, key, ids) {
             return { ok: false, retryable: true, reason: 'network' };
           }
         },
-        onItems: (events) => {
+        onItems: async (events) => {
           if (stopped) return 0;
-          const before = diag.items + pending.length;
+          const queued = pending.length;
+          const before = diag.items + queued;
           const startMs = Number(ids.startedAtMs) || 0;
           for (const f of events) {
             // 最後のページには配信開始より前(前の配信)のコメントも混ざる=この配信の記録に入れない
@@ -664,6 +680,7 @@ function startReader(slug, key, ids) {
           if (full) diag.historyPages += 1;
           diag.historyItems += added;
           saveDiagSoon();
+          if (pending.length > queued) await saveAck.wait();
           return added;
         },
       });
@@ -811,7 +828,8 @@ function startReader(slug, key, ids) {
   return () => {
     // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
     if (flushTimer) clearTimeout(flushTimer);
-    void flush();
+    flush();
+    waitingBatches.sendAllNow();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     clearInterval(pingTimer);

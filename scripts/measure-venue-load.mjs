@@ -14,6 +14,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
@@ -26,7 +27,7 @@ const shotPath = resolve(process.env.MEASURE_SHOT || '.artifacts/venue-load.png'
 const videoId = process.env.MEASURE_VIDEO || 'venueBench1';
 
 const context = await chromium.launchPersistentContext('', {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: 1600, height: 900 },
   args: [
     `--disable-extensions-except=${extDir}`,

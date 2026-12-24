@@ -40,6 +40,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { TARGETS } from './demo-check-targets.mjs';
+import { browserWindow } from './lib/browser-window.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -332,7 +333,7 @@ function tableMd(results) {
 
 const profile = mkdtempSync(join(tmpdir(), 'nl-venue-check-'));
 const ctx = await chromium.launchPersistentContext(profile, {
-  headless: false,
+  ...browserWindow(),
   viewport: { width: 1600, height: 900 },
   locale: 'ja-JP',
   args: [

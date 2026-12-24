@@ -7,10 +7,12 @@
  * 直す前の時刻(10 分遅い)のまま居座っていた。直す材料の印(timeKey)も記憶の鍵に入れる。
  *   印はメモリ上のスナップショットから作るだけ(保存場所は読まない)。
  * 表示用の行は自分の送信の控えからも仮の行「送信中」を足すので、その印(displayEntriesSelfKey)も鍵に入れる。
+ * 配信者本人のコメントも除くので、配信者の印(displayEntriesBroadcasterKey)も鍵に入れる。
  */
 
 import { beginBasedVposFixFromSnapshot } from './vposBase.js';
 import { isUnconfirmedSelfPostedRecentExpired } from './selfPostedMatcher.js';
+import { inferBroadcasterUserIdDetailed } from './inferBroadcasterUserIdFromComments.js';
 
 /**
  * 表示用の行の時刻の直し方の印。直す材料が無ければ ''。
@@ -51,15 +53,31 @@ export function displayEntriesSelfKey(recents, liveId, snapshot, now) {
 }
 
 /**
- * 表示用の行の記憶の鍵(時刻の直し方の印 + 自分の送信の仮の行の印)。
+ * 配信者本人のコメントを除く(resolveBroadcasterUidSticky → excludeBroadcasterFromCommentEntries)ときの配信者の印。
+ *   配信者の ID はスナップショットの ID・配信者ページの URL、無ければ配信者の名前とコメントの名前の一致で決まる。
+ *   スナップショットが最初の描画より後から届くと、配列が同じあいだ配信者のコメントが一覧に残っていた。
+ *   ID・URL・名前はスナップショットから読むだけ(行は数えない)。trackedUid は他の描画の箇所が確定させた値。
+ * @param {unknown} snapshot watchMetaCache.snapshot
+ * @param {unknown} trackedUid _broadcasterUidTracker.current().uid
+ * @returns {string}
+ */
+export function displayEntriesBroadcasterKey(snapshot, trackedUid) {
+  const s = /** @type {{ broadcasterName?: unknown } | null | undefined} */ (snapshot);
+  const fromSnapshot = inferBroadcasterUserIdDetailed([], /** @type {any} */ (snapshot)).uid; // 行を渡さない=ID・URL だけ
+  return `${fromSnapshot}|${String(s?.broadcasterName ?? '').replace(/\s+/g, ' ').trim()}|${String(trackedUid ?? '')}`;
+}
+
+/**
+ * 表示用の行の記憶の鍵(時刻の直し方の印 + 自分の送信の仮の行の印 + 配信者の印)。
  * @param {unknown} snapshot watchMetaCache.snapshot
  * @param {unknown} liveId
  * @param {unknown} recents selfPostedRecentsCache
  * @param {number} now epoch ms
+ * @param {unknown} [trackedUid] _broadcasterUidTracker.current().uid
  * @returns {string}
  */
-export function displayEntriesMemoKey(snapshot, liveId, recents, now) {
-  return `${displayEntriesTimeKey(snapshot, liveId)}#${displayEntriesSelfKey(recents, liveId, snapshot, now)}`;
+export function displayEntriesMemoKey(snapshot, liveId, recents, now, trackedUid) {
+  return `${displayEntriesTimeKey(snapshot, liveId)}#${displayEntriesSelfKey(recents, liveId, snapshot, now)}#${displayEntriesBroadcasterKey(snapshot, trackedUid)}`;
 }
 
 /**

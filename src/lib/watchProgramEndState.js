@@ -32,3 +32,25 @@ export function shouldRunEndedBulkHarvest(p) {
   const last = String(p?.lastTriggeredLiveId || '').trim();
   return liveId !== last;
 }
+
+/**
+ * 視聴ページで「番組が終わった」と書かれる場所。
+ * 2026-12-24 に本物のページで見た終了の案内は class に program-end-guide を含む要素で、main 要素は無かった。
+ */
+const PROGRAM_END_SELECTORS = [
+  '[class*="program-end-guide" i]',
+  '[class*="program" i] [class*="status" i]',
+  '[class*="timeshift" i]',
+  'main'
+];
+
+/**
+ * 視聴ページに番組の終了が書かれているか。
+ * @param {ParentNode} root
+ * @returns {boolean}
+ */
+export function isWatchProgramEndedInPage(root) {
+  return PROGRAM_END_SELECTORS.some((sel) =>
+    isWatchProgramEndedText(String(root.querySelector(sel)?.textContent || '').trim().slice(0, 600))
+  );
+}

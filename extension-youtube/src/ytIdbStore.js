@@ -4,7 +4,7 @@
 import { buildYtCommentPrimaryKey, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { createKnownRowTotals } from '../../src/lib/knownRowTotals.js';
 import { readYtRowsInChunks } from '../../src/lib/youtube/ytChunkedRead.js';
-import { YT_IDB_APPEND_CHUNK } from '../../src/lib/youtube/ytLiveRowOrder.js';
+import { ytIdbAppendChunk } from '../../src/lib/youtube/ytLiveRowOrder.js';
 import { ytIsHiddenDeletedRow, ytMarkRowDeleted, ytRowsWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 
 const DB_NAME = 'yt_kirameki_db';
@@ -259,9 +259,10 @@ export async function appendYtStreamCommentsIdb(videoId, incomingItems, opts = {
   /** @type {Array<{ id: string, from: string, row: any }>} */
   const reclaimed = [];
   let totalCount = 0;
-  for (let i = 0; i < records.length; i += YT_IDB_APPEND_CHUNK) {
-    const last = i + YT_IDB_APPEND_CHUNK >= records.length;
-    const part = await appendYtChunkTx(db, vid, records.slice(i, i + YT_IDB_APPEND_CHUNK), opts, last);
+  const chunk = ytIdbAppendChunk(records.length);
+  for (let i = 0; i < records.length; i += chunk) {
+    const last = i + chunk >= records.length;
+    const part = await appendYtChunkTx(db, vid, records.slice(i, i + chunk), opts, last);
     newlyAdded.push(...part.newlyAdded);
     rejected.push(...part.rejected);
     reclaimed.push(...part.reclaimed);
@@ -275,9 +276,10 @@ export async function appendYtStreamCommentsIdb(videoId, incomingItems, opts = {
  * 指定された配信（`videoId`）の保存済みコメントを IndexedDB から全件取得する（初回オープン・配信切替時のみ使用）。
  *
  * @param {string} videoId
+ * @param {number} [chunkRows] 1回に取り出す行数。画面の無い裏方だけが大きくする(省くと画面を止めない小さな数)
  * @returns {Promise<any[]>}
  */
-export async function getYtStreamCommentsByVideoId(videoId) {
+export async function getYtStreamCommentsByVideoId(videoId, chunkRows) {
   const vid = String(videoId || '').trim();
   if (!vid) return [];
 
@@ -289,6 +291,7 @@ export async function getYtStreamCommentsByVideoId(videoId) {
       // ★v0.1.1977: 5,000行ずつ取り出して合間に手を放す(8万行を1回で取り出すと遅い PC で約48秒返事が無かった)。
       //   読む行と順番は同じ(src/lib/youtube/ytChunkedRead.js)。区切りごとに別の transaction を開く。
       readYtRowsInChunks({
+        chunk: chunkRows,
         readChunk: (lower, count) => new Promise((res, rej) => {
           const t0 = performance.now();
           const req = db.transaction([STORE_COMMENTS], 'readonly').objectStore(STORE_COMMENTS)
@@ -373,9 +376,10 @@ export async function countYtStreamComments(videoId, hiddenPks = []) {
  *
  * @param {string} videoId
  * @param {number} afterRecordedAt
+ * @param {number} [chunkRows] getYtStreamCommentsByVideoId と同じ
  * @returns {Promise<any[]>}
  */
-export async function getYtStreamCommentsSince(videoId, afterRecordedAt = 0) {
+export async function getYtStreamCommentsSince(videoId, afterRecordedAt = 0, chunkRows) {
   const vid = String(videoId || '').trim();
   if (!vid) return [];
   const lower =
@@ -402,6 +406,7 @@ export async function getYtStreamCommentsSince(videoId, afterRecordedAt = 0) {
   }
   // ★v0.1.2050: 新着のつもりが全件返っても、200行ずつ手を放す(1回の getAll が約1秒画面を止めていた)。
   return readYtRowsInChunks({
+    chunk: chunkRows,
     startAt: lower,
     readChunk: (from, count) => new Promise((res, rej) => {
       const t0 = performance.now();

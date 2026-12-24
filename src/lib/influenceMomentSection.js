@@ -9,6 +9,7 @@
  */
 
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
+import { faceOnErrorAttr } from './faceOnError.js';
 import { formatInfluencePace, INFLUENCE_MOMENT_WINDOW_MS } from './influenceMomentAnalytics.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSafeForeignProfileUrl } from './personDisplayResolver.js';
@@ -95,7 +96,7 @@ export function renderInfluenceMomentSection(analysis, opts = {}) {
         platformId,
       });
     const thumb = thumbSrc
-      ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.style.visibility='hidden'">`
+      ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
       : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
     const lines = [`${noun} ${m.followerCount.toLocaleString('ja-JP')}`];
     const change = m.change;

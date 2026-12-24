@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "59fdfe3f87fbc971c765308da84c64acee95667a",
+  "base": "b971e3e56ce2955f6715c819255584b86fcb91ec",
+  "at": "2026-12-23T23:05:00+00:00",
+  "fixedBy": "claude",
+  "what": "「動かす」のダブルクリックで元の位置に戻し、最大化中は3人の絵を隠す",
+  "why": "本物の Twitch で、ダブルクリックが効かず、最大化中に絵が閉じるボタンに重なっていたため",
+  "focus": "ダブルクリックが持ち手の上だけで効くか、最大化を戻すと絵が戻るか",
+  "files": [
+    ".pending-changelog/venue-grip-dblclick.md",
+    "src/extension/venueMoveDrag.js",
+    "src/lib/venueMaximize.js",
+    "tests/e2e/venue-move-anywhere.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}

@@ -15,6 +15,7 @@
  *   （displayUserLabel / buildUserProfileLinkedLabelHtml）を用いるため循環 import なし。
  */
 
+import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeAttr } from './htmlEscape.js';
 import { displayUserLabel } from './userRooms.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
@@ -28,7 +29,7 @@ function reportThumbCellHtml(u) {
   const label = displayUserLabel(u.userId, u.nickname || '');
   const labelHtml = buildUserProfileLinkedLabelHtml(u.userId, label);
   return `<li class="report-thumb-grid__cell">
-        <span class="report-thumb-grid__avatar-wrap"><img class="report-thumb-grid__avatar" src="${escapeAttr(u.thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>
+        <span class="report-thumb-grid__avatar-wrap"><img class="report-thumb-grid__avatar" src="${escapeAttr(u.thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(u.thumbSrc)}></span>
         <span class="report-thumb-grid__label">${labelHtml}</span>
         <span class="report-thumb-grid__count">${u.count}件</span>
       </li>`;

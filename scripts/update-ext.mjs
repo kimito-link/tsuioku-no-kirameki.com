@@ -61,8 +61,8 @@ export async function updateOnce({ repository = root, destination, requireClosed
     const env = { ...(existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {}), ...process.env };
     execute(process.execPath, [join(checkout, 'scripts/build.mjs')], checkout, false, env);
     fresh(checkout);
-    // fetch/buildの間にmasterが進んだら、その版を配らず次回やり直す。
-    if (remoteHead() !== revision) throw new Error(pinned ? `ビルド中にタグ ${target.ref} が動きました。印は動かさない決まりです。確認してください。` : 'ビルド中にmasterが進みました。次回、最新版からやり直します。');
+    // ビルドが長い PC では、マージが続くと「進んだらやり直す」が終わらない。組んだ版は配布先より新しいので配り、残りは次回に取る。
+    if (pinned && remoteHead() !== revision) throw new Error(`ビルド中にタグ ${target.ref} が動きました。印は動かさない決まりです。確認してください。`);
     checkClosed();
     // 固定中は「この版へ戻す」の印を入れる。動いている新しい版はこの印があるときだけ古い版へ読み直す(self-update.js)。
     if (pinned) writeFileSync(join(checkout, 'extension/revert-to.json'), `${JSON.stringify({ version: target.version, ref: target.ref })}\n`);

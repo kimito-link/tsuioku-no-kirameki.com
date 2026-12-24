@@ -3,10 +3,12 @@
  * chrome.* / DOM に依存せず、外部リソースも参照しない。
  */
 
+import { faceBackgroundStyleAttr } from './faceOnError.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { mediaKitServiceCopy } from './platform/platformMetrics.js';
+import { giftAmountText, marketingViewFor } from './platform/marketingPlatformPlan.js';
 
 const RASTER_DATA_URL_RE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
 
@@ -56,12 +58,23 @@ function formatVisitors(visitors) {
   return `累計 ${formatInteger(total)} / 配信平均 ${formatDecimal(average)}`;
 }
 
-/** @param {unknown} points @param {unknown} count */
-function formatGifts(points, count) {
+/**
+ * ギフトの額。ニコ生以外の記録の額は ytGiftToNico.js がそのサービスの数(Bits・コイン 等)や円にしたおよその額で入れるので、
+ *   マーケの章と同じ giftAmountText でそのサービスの単位を付ける(以前は Twitch の 300 Bits も「300 pt」)。ニコ生(view が null)は「300 pt」のまま。
+ * @param {unknown} points
+ * @param {ReturnType<typeof marketingViewFor>} view
+ */
+function formatGiftAmount(points, view) {
+  if (finiteNumber(points) == null) return '-';
+  return view ? giftAmountText(points, view) : `${formatInteger(points)} pt`;
+}
+
+/** @param {unknown} points @param {unknown} count @param {ReturnType<typeof marketingViewFor>} view */
+function formatGifts(points, count, view) {
   const p = finiteNumber(points);
   const c = finiteNumber(count);
   if (p == null && c == null) return '-';
-  return `${formatInteger(p)} pt / ${formatInteger(c)} 件`;
+  return `${formatGiftAmount(p, view)} / ${formatInteger(c)} 件`;
 }
 
 /** @param {unknown} value */
@@ -125,11 +138,11 @@ function broadcasterAvatarHtml(broadcaster, iconDataUrl) {
   }
   const remote = String(broadcaster?.iconUrl ?? '').trim();
   if (REMOTE_ICON_RE.test(remote)) {
-    return `<img class="avatar" src="${escapeAttr(remote)}" alt="" width="88" height="88" loading="lazy">`;
+    return `<span class="avatar" ${faceBackgroundStyleAttr(remote)}></span>`;
   }
   const derived = deriveAvatarUrlFromUid(String(broadcaster?.userId ?? '').trim());
   if (derived) {
-    return `<img class="avatar" src="${escapeAttr(derived)}" alt="" width="88" height="88" loading="lazy">`;
+    return `<span class="avatar" ${faceBackgroundStyleAttr(derived)}></span>`;
   }
   const initial = Array.from(name || '配')[0] || '配';
   return `<div class="avatar avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</div>`;
@@ -166,7 +179,7 @@ function supporterAvatarHtml(entry, displayName) {
   const uid = String(entry?.userId ?? '').trim();
   const url = deriveAvatarUrlFromUid(uid);
   if (url) {
-    return `<img class="s-avatar" src="${escapeAttr(url)}" alt="" width="40" height="40" loading="lazy">`;
+    return `<span class="s-avatar" ${faceBackgroundStyleAttr(url)}></span>`;
   }
   const initial = Array.from(displayName || '応')[0] || '応';
   return `<span class="s-avatar s-avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
@@ -211,8 +224,9 @@ function supporterListHtml(entries, valueLabel, masked = false) {
  * @param {unknown} supportersRaw
  * @param {boolean} [masked]
  * @param {string} [supportLead]
+ * @param {ReturnType<typeof marketingViewFor>} [giftView]
  */
-function supportersSectionHtml(supportersRaw, masked = false, supportLead = '') {
+function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', giftView = null) {
   if (!supportersRaw || typeof supportersRaw !== 'object') return '';
   const supporters = /** @type {{ giftTop?: unknown, commentTop?: unknown, regulars?: unknown }} */ (
     supportersRaw
@@ -243,7 +257,7 @@ function supportersSectionHtml(supportersRaw, masked = false, supportLead = '') 
         <div class="s-grid">
           <div class="s-col">
             <h3>🎁 ギフト応援</h3>
-            ${supporterListHtml(giftTop, (entry) => `${formatInteger(entry.points)} pt・${formatInteger(entry.count)} 件`, masked)}
+            ${supporterListHtml(giftTop, (entry) => `${formatGiftAmount(entry.points, giftView)}・${formatInteger(entry.count)} 件`, masked)}
           </div>
           <div class="s-col">
             <h3>💬 コメント応援</h3>
@@ -312,6 +326,7 @@ export function buildMediaKitHtml(stats, options = {}) {
   const sourceLiveLimitReached = options.sourceLiveLimitReached === true;
   const omitVisitorTotal = options.omitVisitorTotal === true;
   const serviceCopy = mediaKitServiceCopy(options.platformId || 'niconico');
+  const giftView = marketingViewFor(options.platformId);
 
   const followerLabels =
     stats && typeof stats === 'object' && /** @type {{ followerLabels?: { countLabel?: string, gainLabel?: string } }} */ (stats).followerLabels;
@@ -331,7 +346,7 @@ export function buildMediaKitHtml(stats, options = {}) {
     ['コメント数（累計）', (window) => formatInteger(window.comments)],
     ['チャット率', (window) => formatChatRate(window.chatRatePerMin)],
     ['応援者数（ユニーク目安）', (window) => formatPeople(window.uniqueSupporters)],
-    ['ギフト（累計）', (window) => formatGifts(window.giftPoints, window.giftCount)],
+    ['ギフト（累計）', (window) => formatGifts(window.giftPoints, window.giftCount, giftView)],
     ['配信頻度', (window) => formatFrequency(window.broadcastsPerWeek)],
     ['集計配信数', (window) => formatInteger(window.liveCount)]
   ];
@@ -474,6 +489,7 @@ export function buildMediaKitHtml(stats, options = {}) {
     .s-row:last-child { border-bottom: 0; }
     .s-rank { flex: 0 0 1.8em; text-align: center; font-weight: 800; color: var(--nl-sub); }
     .s-avatar { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--nl-accent-soft); border: 1px solid var(--nl-line); }
+    span.avatar, span.s-avatar { background-position: center; background-size: cover; print-color-adjust: exact; }
     .s-avatar--fallback { display: grid; place-items: center; color: var(--nl-accent); font-weight: 800; font-size: 17px; }
     .s-name { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
     .s-value { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--nl-sub); font-weight: 700; font-size: 13px; }
@@ -523,7 +539,7 @@ export function buildMediaKitHtml(stats, options = {}) {
           </tbody>
         </table>
       </div>
-      ${supportersSectionHtml(/** @type {any} */ (stats)?.supporters, options.maskSupporters === true, serviceCopy.supportLead)}
+      ${supportersSectionHtml(/** @type {any} */ (stats)?.supporters, options.maskSupporters === true, serviceCopy.supportLead, giftView)}
       <aside class="sources">
         <h2>データの出所</h2>
         <p><strong>以下の統計データは、追憶のきらめきが配信中にこのPCへ記録した公式値・実測値です。</strong></p>

@@ -56,6 +56,25 @@ export function buildVenueWindowOptions(url, saved, at) {
 }
 
 /**
+ * 離した点に開くときの置き方の候補(先頭から試す)。Chrome は窓の半分以上が画面に入らない位置を断るので、
+ * そのときは点を真ん中にし、それでもだめなら小さくする。どれも同じ点の上=ほかのモニターで離したのに元のモニターへ開かない。
+ * @param {ReturnType<typeof buildVenueWindowOptions>} opts
+ * @param {unknown} [at] { x, y }(画面の座標)
+ */
+export function venueWindowPlacements(opts, at) {
+  const p = at && typeof at === 'object' ? /** @type {Record<string, unknown>} */ (at) : {};
+  const x = int(p.x);
+  const y = int(p.y);
+  const free = { ...opts };
+  delete free.left;
+  delete free.top;
+  if (opts.left === undefined) return [free];
+  if (x === null || y === null) return [opts, free];
+  const centered = (/** @type {number} */ width, /** @type {number} */ height) => ({ ...free, width, height, left: Math.round(x - width / 2), top: Math.round(y - height / 2) });
+  return [opts, centered(opts.width, opts.height), centered(480, 360), free];
+}
+
+/**
  * 今の窓の形。覚える値として妥当でなければ null。
  * @param {{ outerWidth: number, outerHeight: number, screenX: number, screenY: number }} win
  */
@@ -66,14 +85,22 @@ export function readVenueWindowGeometry(win) {
 }
 
 /**
- * 画面上の点が窓(ブラウザのウィンドウ)の外か。会場を窓の外で離したかの判定。
+ * 画面上の点が窓(ブラウザのウィンドウ)の外か。会場を窓の外まで引っぱったかの判定。
+ * 同じモニターの下や右のタスクバーの上は外に数えない(最大化した窓で会場を下へ寄せただけで別の窓にしない)。
  * @param {{ x: number, y: number }} pt screenX / screenY
- * @param {{ outerWidth: number, outerHeight: number, screenX: number, screenY: number }} win
+ * @param {{ outerWidth: number, outerHeight: number, screenX: number, screenY: number, screen?: { width: number, height: number, availWidth: number, availHeight: number, availLeft?: number, availTop?: number } }} win
  */
 export function isOutsideVenueWindow(pt, win) {
   const x = Number(pt?.x);
   const y = Number(pt?.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const s = win.screen;
+  if (s) {
+    const dx = x - (s.availLeft ?? 0);
+    const dy = y - (s.availTop ?? 0);
+    const onScreen = dx >= 0 && dy >= 0 && dx < s.width && dy < s.height;
+    if (onScreen && (dx >= s.availWidth || dy >= s.availHeight)) return false;
+  }
   return x < win.screenX || y < win.screenY || x >= win.screenX + win.outerWidth || y >= win.screenY + win.outerHeight;
 }
 

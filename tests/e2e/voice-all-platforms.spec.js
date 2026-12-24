@@ -266,10 +266,13 @@ for (const paid of PAID) {
     await page.goto(`chrome-extension://${id}/yt-venue.html?lv=${lv}`, { waitUntil: 'domcontentloaded' });
     await page.mouse.click(640, 400).catch(() => {});
     await waitVoiceReady(hitsBefore);
-    // 3人とも一度は声で読まれた状態にする(「まだ読まれていない人」「初めての人」は混雑でも読む決まりなので、
-    //   それに当たらない=応援だから読まれた、を確かめるため)
-    await sendChatItems(helper, key, [0, 1, 2].map((n) => chatItem(p, 10 + n, `あいさつ${p.id}${n}`)));
-    await expect.poll(() => [0, 1, 2].every((n) => voicevoxGot(`あいさつ${p.id}${n}`)), { timeout: 30_000, message: `${p.id}: あいさつが読まれない` }).toBe(true);
+    // 3人とも一度は声で読まれた状態にする(「まだ読まれていない人」は混雑でも読む決まりなので、
+    //   それに当たらない=応援だから読まれた、を確かめるため)。3人は開く前に「むかし」を書いた=記録に居るので
+    //   「初めての人」ではない(voiceBusyPriority.js seedVoiceSpeakersInLive)。待ちを積ませないよう1件ずつ読ませる。
+    for (const n of [0, 1, 2]) {
+      await sendChatItems(helper, key, [chatItem(p, 10 + n, `あいさつ${p.id}${n}`)]);
+      await expect.poll(() => voicevoxGot(`あいさつ${p.id}${n}`), { timeout: 30_000, message: `${p.id}: あいさつが読まれない` }).toBe(true);
+    }
     synthDelayMs = 1500;
     try {
       // ふつうのコメントを一気に(同じ3人)→待ちが積もる

@@ -13,7 +13,7 @@ import {
 /** 記録件数と配列長 / 公式 chunk total の許容差（軽量→heavy ジャンプ検知と同スケール） */
 export const RECORD_OFFICIAL_ALIGN_MAX_GAP = COMMENT_MILESTONE_REPRIME_MIN_JUMP;
 
-/** パネル／refresh 開始直後の演出禁止（INLINE 中継含む） */
+/** パネルを開いた直後・放送が替わった直後の演出禁止（INLINE 中継含む） */
 export const POPUP_CELEBRATION_OPEN_COOLDOWN_MS = 3000;
 
 /**
@@ -44,41 +44,29 @@ export function createPopupCelebrationGate(deps = {}) {
   let officialChunkTotal = null;
   let hasReliableFullArray = false;
   let openCooldownUntil = 0;
-  /** @type {string} */
-  let lastRefreshSessionKey = '';
   /** @type {Promise<void>|null} */
   let primeInFlight = null;
   let debugEnabled = false;
 
   /**
-   * liveId が変わったときだけ内部フェーズをリセット。同一配信の再開だけではリセットしない。
+   * 放送が替わったときだけ、読み込みの段階を最初に戻して開幕の演出止めを始める。
+   * 描き直しは1〜3秒ごとに来るので、描き直しのたびに止めを延ばすと演出が出る時が無くなる。
    *
    * @param {string} nextLiveId
-   * @param {{ refreshSessionKey?: string|number }} [opts]
    */
-  function beginPopupRefresh(nextLiveId, opts = {}) {
+  function beginPopupRefresh(nextLiveId) {
     const lid = String(nextLiveId || '').trim().toLowerCase();
-    if (lid && lid !== liveId) {
-      liveId = lid;
-      heavySettled = false;
-      primeComplete = false;
-      recordCount = null;
-      arrayLength = null;
-      officialChunkTotal = null;
-      hasReliableFullArray = false;
-      primeInFlight = null;
-    }
-    const sessionKey =
-      opts.refreshSessionKey != null ? String(opts.refreshSessionKey) : '';
-    if (sessionKey && sessionKey !== lastRefreshSessionKey) {
-      lastRefreshSessionKey = sessionKey;
-      openCooldownUntil = now() + POPUP_CELEBRATION_OPEN_COOLDOWN_MS;
-      logCelebrationDebug('gate', {
-        event: 'session_open',
-        liveId: lid || liveId,
-        cooldownMs: POPUP_CELEBRATION_OPEN_COOLDOWN_MS
-      });
-    }
+    if (!lid || lid === liveId) return;
+    liveId = lid;
+    heavySettled = false;
+    primeComplete = false;
+    recordCount = null;
+    arrayLength = null;
+    officialChunkTotal = null;
+    hasReliableFullArray = false;
+    primeInFlight = null;
+    openCooldownUntil = now() + POPUP_CELEBRATION_OPEN_COOLDOWN_MS;
+    logCelebrationDebug('gate', { event: 'session_open', cooldownMs: POPUP_CELEBRATION_OPEN_COOLDOWN_MS });
   }
 
   /**
@@ -148,10 +136,14 @@ export function createPopupCelebrationGate(deps = {}) {
   }
 
   /**
+   * コメント数の節目のお祝いを出してよいか。件数だけで決まるので、全件の配列がそろうのは待たない
+   * (新しい配信は分割して保存するため、配列がそろったとみなせる時が来ない)。
    * @returns {boolean}
    */
   function canNoteCommentMilestoneHighWater() {
-    return canFireCelebrations();
+    if (!liveId || !heavySettled || !primeComplete || recordCount == null) return false;
+    if (isWithinOpeningCooldown()) return false;
+    return officialChunkTotal == null || Math.abs(recordCount - officialChunkTotal) <= RECORD_OFFICIAL_ALIGN_MAX_GAP;
   }
 
   /**

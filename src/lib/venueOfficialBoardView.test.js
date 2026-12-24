@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildVenueOfficialBoardView, NICO_OFFICIAL_BOARD_HEADING } from './venueOfficialBoardView.js';
+import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { venueOfficialBoardWords } from './youtube/ytWording.js';
 import { STREAM_PLATFORMS } from './platform/streamPlatform.js';
 
@@ -12,6 +13,15 @@ const rows = [
 ];
 
 describe('buildVenueOfficialBoardView', () => {
+  it('アイコン未設定の人の白い丸(blank.jpg)は、席と同じその人のゆっくり顔に替える', () => {
+    const blank = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/defaults/blank.jpg';
+    const v = buildVenueOfficialBoardView({ liveId: 'lv351952736', rows: [
+      { rank: 1, name: 'たろう', contribution: 1, thumbnailUrl: blank, userPageUrl: 'https://www.nicovideo.jp/user/4046119' },
+      { rank: 2, name: 'はなこ', contribution: 1, thumbnailUrl: blank }
+    ] }, 'lv351952736');
+    expect(v?.rows.map((r) => r.thumbnailUrl)).toEqual([anonymousIdenticonDataUrl('4046119', 64), anonymousIdenticonDataUrl('はなこ', 64)]);
+  });
+
   it('ニコ生(本物の lv)は公式のギフト貢献度として上位3人を出す・「ゲスト」はそのまま', () => {
     const v = buildVenueOfficialBoardView({ liveId: 'lv351952736', rows }, 'lv351952736');
     expect(v?.heading).toBe(NICO_OFFICIAL_BOARD_HEADING);

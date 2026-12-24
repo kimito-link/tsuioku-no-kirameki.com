@@ -8,6 +8,7 @@ import { defineConfig } from '@playwright/test';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { browserWindow } from './scripts/lib/browser-window.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,7 +20,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   use: {
-    headless: process.env.CI === 'true' || process.env.PW_HEADLESS === '1',
+    headless: process.env.CI === 'true' || browserWindow().headless,
     reducedMotion: 'reduce',
     trace: 'on-first-retry'
   }

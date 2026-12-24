@@ -65,6 +65,7 @@ import { UNKNOWN_USER_KEY } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
+import { faceOnErrorAttr, faceOnErrorScriptHtml } from './faceOnError.js';
 import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { recordedOfficialCommentCountOf, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
@@ -202,14 +203,6 @@ function marketingIdenticonSrc(userId) {
   }
   const face = faceForRowKey(uid || 'unknown');
   return face && /^data:/i.test(face) ? face : '';
-}
-
-/** ユーザー顔が壊れたときの控え。ニコの灰色既定アイコンは使わない。 */
-/** @param {unknown} userId */
-function marketingUserFaceOnerrorAttr(userId) {
-  const fb = marketingIdenticonSrc(userId);
-  if (!fb) return `onerror="this.onerror=null;this.style.visibility='hidden'"`;
-  return `onerror="this.onerror=null;this.src='${escapeAttr(fb)}'"`;
 }
 
 /** ギフト商品サムネなど、人の顔ではない画像。 */
@@ -972,7 +965,7 @@ function sectionDepartedHeavy(departed, maskShare, identiconResolver, view = nul
       const thumbCell = wrapThumbWithProfileLink(
         d.userId,
         thumbSrc
-          ? `<img class="mkt-departed-thumb" src="${escapeHtml(thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(d.userId)}>`
+          ? `<img class="mkt-departed-thumb" src="${escapeHtml(thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
           : '<span class="mkt-departed-thumb mkt-departed-thumb--empty"></span>'
       );
       return `<tr>
@@ -1024,7 +1017,7 @@ function sectionAttendanceMatrix(matrix, maskShare, identiconResolver, view = nu
       const thumbCell = wrapThumbWithProfileLink(
         u.userId,
         thumbSrc
-          ? `<img class="mkt-departed-thumb" src="${escapeHtml(thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(u.userId)}>`
+          ? `<img class="mkt-departed-thumb" src="${escapeHtml(thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
           : '<span class="mkt-departed-thumb mkt-departed-thumb--empty"></span>'
       );
       const cells = u.attendance
@@ -1542,7 +1535,7 @@ function sectionAdObserved(obs, adRows, maskShare, identiconResolver = undefined
         ? ''
         : resolveReportUserThumbSrc({ userId: uid, avatarUrl: row && row.thumbnailUrl ? String(row.thumbnailUrl) : '', identiconResolver });
       const thumbImg = thumbSrc
-        ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(uid)}>`
+        ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
         : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
       const thumbCell = wrapThumbWithProfileLink(uid, thumbImg, maskShare);
       const last =
@@ -1616,7 +1609,7 @@ function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = 
             ? ''
             : resolveReportUserThumbSrc({ userId: g.userId || '', avatarUrl: g.avatarUrl || '', identiconResolver });
           const thumbImg = thumbSrc
-            ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(g.userId)}>`
+            ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
             : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
           const thumbCell = wrapThumbWithProfileLink(g.userId, thumbImg, maskShare);
           return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(g.itemName || '(名称未取得)')}</span><span class="mkt-gm-pt">${escapeHtml(giftAmountText(g.points, view))}</span></li>`;
@@ -1738,7 +1731,7 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined,
             identiconResolver
           });
       const thumbImg = thumbSrc
-        ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(row.userId)}>`
+        ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
         : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
       const thumbCell = wrapThumbWithProfileLink(row.userId, thumbImg, maskShare);
       return `<tr>
@@ -1907,7 +1900,7 @@ function giftLedgerUserIdentityCells(identity, maskShare, identiconResolver = un
         identiconResolver
       });
   const thumbInner = thumbSrc
-    ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(uid)}>`
+    ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
     : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
   const thumbCell = wrapThumbWithProfileLink(uid, thumbInner, maskShare);
   const idInner =
@@ -1978,7 +1971,8 @@ function sectionGiftThrowLedger(ledger, maskShare, identiconResolver = undefined
       ? `<h3 class="mkt-subhead">送り主別（誰が・何を・合計いくら）</h3>
 <p class="mkt-note">${view ? escapeHtml(`送り主ごとに、よく投げた${view.giftWord}と回数・${unit}をまとめています。${view.anonLabel ? `${view.anonLabel}のギフトは「名無し」にまとまることがあります。` : ''}`) : '送り主ごとに、よく投げたアイテムと回数・pt をまとめています。ニコ生の匿名ギフトは「名無し」にまとまることがあります。'}</p>
 <p class="mkt-spec-note">※ 表示名・${escapeHtml(mktFaceWord(view))}は取得時点のもの。${view ? '' : '数値 ID はクリックでユーザーページへ移動します。'}</p>
-<div class="mkt-table-scroll"><table class="mkt-rank mkt-gift-sender-table">
+${ledger.uniqueSenders > ledger.senderAggregates.length ? `<p class="mkt-note">表示は合計の多い順に ${ledger.senderAggregates.length} 名まで（全 ${formatEventRankingNumber(ledger.uniqueSenders)} 名）。</p>
+` : ''}<div class="mkt-table-scroll"><table class="mkt-rank mkt-gift-sender-table">
 <thead><tr><th>#</th><th>${escapeHtml(mktFaceWord(view))}</th><th>アカウント</th><th>ID</th><th>投げたアイテム</th><th>回数</th><th>合計${escapeHtml(unit)}</th></tr></thead>
 <tbody>${senderRows}</tbody>
 </table></div>`
@@ -2784,7 +2778,7 @@ function supporterChikuranAvatarHtml(row, rank, maskShare, identiconResolver) {
   return wrapThumbWithProfileLink(
     row.userId,
     thumbSrc
-      ? `<img class="mkt-supporter-avatar" src="${escapeAttr(thumbSrc)}" alt="" width="34" height="34" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(row.userId)}>`
+      ? `<img class="mkt-supporter-avatar" src="${escapeAttr(thumbSrc)}" alt="" width="34" height="34" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
       : `<span class="mkt-supporter-avatar mkt-supporter-avatar--empty" aria-hidden="true">${rank}</span>`
   );
 }
@@ -2921,14 +2915,15 @@ ${view ? '' : `<td data-label="広告pt">${escapeHtml(adLabel)}</td>`}
  *
  * @param {ReturnType<typeof buildCrossSupporterRanking>} rows
  * @param {number} pastBroadcastCount 横断対象にした過去配信の枠数(0件表示の分岐用)
+ * @param {boolean} [maskShare] 共有用に伏せる: トップコメンター(sectionTopUsers)と同じ maskLabelForShare で名前を伏せる
  */
-function sectionCrossSupporterRanking(rows, pastBroadcastCount) {
+function sectionCrossSupporterRanking(rows, pastBroadcastCount, maskShare = false) {
   if (!Array.isArray(rows) || rows.length === 0) return '';
   const rowHtml = rows
     .map(
       (row) => `<tr>
 <td data-label="#">${row.rank}</td>
-<td data-label="応援者">${escapeHtml(row.name)}</td>
+<td data-label="応援者">${escapeHtml(maskShare ? maskLabelForShare(row.name) : row.name)}</td>
 <td data-label="コメント(横断合計)" class="mkt-num">${row.count}</td>
 <td data-label="横断配信数" class="mkt-num">${row.broadcastCount}</td>
 </tr>`
@@ -3898,7 +3893,7 @@ ${sectionTalentPeak(talentPeaks)}`;
 ${idWrap('mkt-top-users', sectionTopUsers(r, maskShare, identiconResolver, broadcasterUserId))}
 ${idWrap('mkt-segment', sectionSegment(r))}
 ${sectionSupporterChikuranBeta(supporterChikuran, maskShare, identiconResolver, view)}
-${sectionCrossSupporterRanking(crossSupporterRanking, pastBroadcastsForLayer.length)}
+${sectionCrossSupporterRanking(crossSupporterRanking, pastBroadcastsForLayer.length, maskShare)}
 ${sectionFirstSecondLatency(firstSecondLatency)}
 ${sectionKeyboardTypes(keyboardTypes)}`;
   yield;
@@ -3986,6 +3981,7 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(pageTitle)}</title>
 ${buildSectionRevealBootScriptHtml()}
+${faceOnErrorScriptHtml()}
 <style>${CSS_BODY}${ATMOSPHERE_REPORT_CSS}${OPERATOR_REPORT_CSS}${SUPPORTERS_GIFTS_CSS}${BROADCASTER_PROFILE_MARKETING_CSS}${yukkuriBroadcastSummaryEmbeddedCss()}${mangaBroadcastSummaryEmbeddedCss()}</style>
 </head>
 <body class="mkt-shell--warm">
@@ -4200,7 +4196,7 @@ function sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcaster
     const labelHtml = buildUserProfileLinkedLabelHtml(uidForLabel, rawLabel);
     const countText = `${u.count}件`;
     const followHtml = followerInlineHtml(followByUid.get(String(u.userId || '')) || { userId: u.userId }, maskShare);
-    const avatarInner = `<span class="mkt-thumb-grid__avatar-wrap"><img class="mkt-thumb-grid__avatar" src="${escapeHtml(u.thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(u.userId)}></span>`;
+    const avatarInner = `<span class="mkt-thumb-grid__avatar-wrap"><img class="mkt-thumb-grid__avatar" src="${escapeHtml(u.thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(u.thumbSrc)}></span>`;
     // 2026-07-31(ユーザー要望): 名前とIDで絞り込めるようにする。「あの人を探したいのに
     //   アイコンが並んでいるだけで見つけられない」という指摘への回答。
     //   HTMLレポート側の検索(htmlReportDocument.js:1610)と同じ data-search 方式に揃える。
@@ -4384,7 +4380,7 @@ function sectionEventRanking(eventRanking, maskShare, broadcasterProfile) {
       const thumbHtml = wrapThumbWithProfileLink(
         rowUid,
         thumbSrc
-          ? `<img class="mkt-event-rank__thumb" src="${escapeAttr(thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.hidden=true">`
+          ? `<img class="mkt-event-rank__thumb" src="${escapeAttr(thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
           : '<span class="mkt-event-rank__thumb mkt-event-rank__thumb--empty"></span>'
       );
       const anon = row?.isAnonymous === true
@@ -4730,7 +4726,7 @@ function sectionCommenterFollowDirectory(
             identiconResolver
           });
       const thumbInner = thumbSrc
-        ? `<img class="mkt-cf-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(u.userId)}>`
+        ? `<img class="mkt-cf-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
         : '<span class="mkt-cf-thumb mkt-cf-thumb--empty"></span>';
       const thumbCell = wrapThumbWithProfileLink(u.userId, thumbInner, maskShare);
       const followers =
@@ -4803,16 +4799,8 @@ function commenterFollowScatterSvg(analytics) {
   const padB = 46;
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
-  const maxX = Math.max(
-    1,
-    analytics.thresholds.followerCount.threshold,
-    ...points.map((p) => p.followerCount)
-  );
-  const maxY = Math.max(
-    1,
-    analytics.thresholds.commentCount.threshold,
-    ...points.map((p) => p.commentCount)
-  );
+  const maxX = Math.max(analytics.thresholds.followerCount.threshold, maxOfList(points.map((p) => p.followerCount)));
+  const maxY = Math.max(analytics.thresholds.commentCount.threshold, maxOfList(points.map((p) => p.commentCount)));
   /** @param {number} v */
   const xOf = (v) => padL + (Math.max(0, Math.min(maxX, v)) / maxX) * innerW;
   /** @param {number} v */
@@ -5063,8 +5051,8 @@ function commenterFollowDeltaPanelHtml(deltas, timing) {
     : '';
 
   return `<div class="mkt-cfa-delta">
-<h3 class="mkt-subhead">フォロー増減（前回キャッシュ比較）</h3>
-<p class="mkt-note">配信前後の差分は横断キャッシュと今回スナップショットの比較です。配信内のリアルタイム増減ではありません。</p>
+<h3 class="mkt-subhead">フォロー増減（前に見た配信との比較）</h3>
+<p class="mkt-note">前に見た配信で控えた人数と、今回の人数を比べています。配信中に増減した数ではありません。</p>
 ${insights}
 ${incRows || decRows ? `<div class="mkt-cfa-delta-grid">
 ${incRows ? `<div><h4 class="mkt-cfa-delta__title">増えた人 TOP</h4>
@@ -5503,7 +5491,7 @@ function sectionSupporterPowerDiagnostic(
           identiconResolver
         });
     const thumbInner = thumbSrc
-      ? `<img class="mkt-spd-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(row.userId)}>`
+      ? `<img class="mkt-spd-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
       : '<span class="mkt-spd-thumb mkt-spd-thumb--empty"></span>';
     const thumbCell = wrapThumbWithProfileLink(row.userId, thumbInner, maskShare);
 
@@ -5585,7 +5573,7 @@ function sectionTopUsers(r, maskShare = false, identiconResolver = undefined, br
         u.userId,
         !resolvedAvatar
           ? '<span class="mkt-rank-av mkt-rank-av--empty"></span>'
-          : `<img src="${escapeHtml(resolvedAvatar)}" class="mkt-rank-av" alt="" loading="lazy" referrerpolicy="no-referrer">`,
+          : `<img src="${escapeHtml(resolvedAvatar)}" class="mkt-rank-av" alt="" loading="lazy" referrerpolicy="no-referrer" ${faceOnErrorAttr(resolvedAvatar)}>`,
         maskShare
       );
       // ランキング内で複数の匿名 (a:xxxx) ユーザーがすべて「匿名」と表示されて

@@ -1,4 +1,7 @@
+import { Window } from 'happy-dom';
 import { describe, it, expect } from 'vitest';
+import { failInlineImg } from '../../tests/helpers/failInlineImg.js';
+import { avatarFallbackFaceForUrl } from './avatarFallbackFromUrl.js';
 import { estimateViewerRetention, formatRecordingWindowNote, VIEWER_RETENTION_MIN_DURATION_MS } from './viewerRetentionEstimate.js';
 import { buildViewerRetentionSectionHtml, VIEWER_RETENTION_OPEN_ROWS } from './viewerRetentionSectionHtml.js';
 
@@ -113,12 +116,30 @@ describe('視聴維持率の表はどのサービスでも表示名と identicon
       expect(html, platform).not.toContain('usericon/defaults');
       expect(html, platform).not.toContain('a:abcdefg');
       expect(html, platform).not.toContain('（tw:');
-      expect(html, platform).toMatch(/onerror="this\.onerror=null;this\.src='data:image/);
+      expect(html, platform).toContain('data-face-on-error');
       const visibleNames = [...html.matchAll(/<td>([\s\S]*?)<\/td>/g)]
         .map((m) => m[1].replace(/<[^>]+>/g, ''))
         .filter((t) => t && !/^\d+$/.test(t) && !/分|始まり|最後|途中/.test(t));
       expect(visibleNames.some((n) => /a:|（tw:|login:/.test(n)), `${platform} names=${visibleNames.join('|')}`).toBe(false);
     }
+  });
+
+  it('読めない顔は、その画像の URL のゆっくり顔になる', async () => {
+    const src = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/12345.jpg';
+    const comments = [
+      { userId: '12345', capturedAt: T0, text: 'hi', nickname: 'のどか', avatarUrl: src },
+      { userId: '12345', capturedAt: T0 + 60 * MIN, text: 'bye', nickname: 'のどか', avatarUrl: src }
+    ];
+    const html = buildViewerRetentionSectionHtml(estimateViewerRetention(comments), { platformId: 'niconico' });
+    const window = new Window();
+    const holder = window.document.createElement('div');
+    holder.innerHTML = html;
+    window.document.body.appendChild(holder);
+    const img = holder.querySelector('img.mkt-vr__av');
+    expect(img).toBeTruthy();
+    failInlineImg(img);
+    expect(img.getAttribute('src')).toBe(avatarFallbackFaceForUrl(src));
+    await window.happyDOM.close();
   });
 });
 

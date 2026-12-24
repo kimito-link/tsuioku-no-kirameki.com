@@ -1,4 +1,8 @@
+import { Window } from 'happy-dom';
 import { describe, it, expect } from 'vitest';
+import { failInlineImg } from '../../tests/helpers/failInlineImg.js';
+import { avatarFallbackFaceForUrl } from './avatarFallbackFromUrl.js';
+import { faceOnErrorAttr } from './faceOnError.js';
 import {
   collectIdAttrValues,
   buildMarketingDashboardHtml,
@@ -310,10 +314,29 @@ describe('buildMarketingDashboardHtml', () => {
     });
     expect(html).toContain('https://example.test/safe.jpg');
     expect(html).not.toContain('data:image/png;base64,evil');
-    expect(html).toContain('onerror="this.onerror=null;this.hidden=true"');
+    expect(html).toContain(faceOnErrorAttr('https://example.test/safe.jpg'));
     expect(html).toContain('悪い&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).toContain('&lt;b&gt;危険サムネ&lt;/b&gt;');
     expect(html).not.toContain('悪い<script>alert(1)</script>');
+  });
+
+  it('イベント順位の読めない顔は、その画像の URL のゆっくり顔になる', async () => {
+    const src = 'https://example.test/safe.jpg';
+    const html = buildMarketingDashboardHtml(minimal(), {
+      eventRanking: eventRankingFixture({
+        rows: [{ rank: 1, score: 50, name: '安全サムネ', isAnonymous: false, thumbnailUrl: src }]
+      })
+    });
+    const window = new Window();
+    const holder = window.document.createElement('div');
+    holder.innerHTML = html;
+    window.document.body.appendChild(holder);
+    const img = holder.querySelector('img.mkt-event-rank__thumb');
+    expect(img).toBeTruthy();
+    expect(img.getAttribute('src')).toBe(src);
+    failInlineImg(img);
+    expect(img.getAttribute('src')).toBe(avatarFallbackFaceForUrl(src));
+    await window.happyDOM.close();
   });
 
   it('maskShareLabels=true でも公開イベントランキングの配信者名は伏せない', () => {
@@ -1027,7 +1050,7 @@ describe('buildMarketingDashboardHtml', () => {
     expect(html).toContain('class="mkt-rank-av"');
     expect(html).toContain('mkt-section--thumb-grid');
     expect(html).toContain('class="mkt-thumb-grid__avatar"');
-    expect(html).toMatch(/onerror="this\.onerror=null;this\.src='data:image\//);
+    expect(html).toMatch(/class="mkt-rank-av"[^>]* data-face-on-error>/);
     expect(html).not.toContain('usericon/defaults/blank.jpg');
   });
 
@@ -1376,7 +1399,7 @@ describe('段B: 横断応援者ランキング(buildMarketingDashboardHtml統合
     expect(withoutPast).not.toContain('横断応援者ランキングβ');
   });
 
-  it('匿名userIdは「匿名」として表示される(集約キーには使うが表示名として漏らさない)', () => {
+  it('匿名(184)の userId は番組ごとの ID なので横断ランキングに入れず、内部 ID も漏らさない', () => {
     const base = Date.now() - 600_000;
     const comments = [
       { id: 'c1', liveId: 'lv123', commentNo: '1', text: 'hi', userId: '100', nickname: 'A', capturedAt: base, vpos: 0, is184: false, selfPosted: false }
@@ -1384,11 +1407,12 @@ describe('段B: 横断応援者ランキング(buildMarketingDashboardHtml統合
     const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'lv123'), {
       commentsForAnalytics: comments,
       pastBroadcasts: [
-        { liveId: 'lv121', comments: [{ userId: 'a:anonhash', nickname: '' }] }
+        { liveId: 'lv121', comments: [{ userId: 'a:anonhash', nickname: '' }, { userId: '100', nickname: 'A' }] }
       ]
     });
     const section = html.match(/<section class="mkt-section mkt-section--cross-supporter-ranking"[\s\S]*?<\/section>/)?.[0] || '';
-    expect(section).toContain('>匿名<');
+    expect(section).toContain('>A<');
+    expect(section).not.toContain('>匿名<');
     expect(section).not.toContain('anonhash');
   });
 });

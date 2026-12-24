@@ -1,5 +1,6 @@
 // @ts-nocheck — comeview UI: read-only DOM/Chrome API。popup と独立。
 import { invalidateVoiceAssignmentPrefetches } from '../lib/voiceAssignmentPrefetch.js';
+import { showFaceOnError } from '../lib/faceOnError.js';
 import { createVoicePersonSelect } from './voicePersonSelect.js';
 /**
  * v0.1.652: 独自コメビュ「KIRAMEKI Comment View」(comeview.html)。
@@ -32,7 +33,7 @@ import {
   KEY_USER_COMMENT_PROFILE_CACHE,
   watchSnapshotStorageKey
 } from '../lib/storageKeys.js';
-import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
+import { beginBasedVposFixFromSnapshot, correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
 import {
   KEY_VOICE_ASSIGNMENTS,
   KEY_VOICE_READ_NAME_ENABLED,
@@ -112,6 +113,7 @@ import {
   isComeviewNearBottom,
   splitPastComeviewItems,
   placePastComeviewItems,
+  keepLatestByTime,
   buildComeviewTimeline,
   comeviewVoiceBodyOf
 } from '../lib/comeviewInstantRender.js';
@@ -198,6 +200,8 @@ import {
   noteVoiceSpeakerInLive,
   noteVoiceVoiced,
   scoreVoiceWhenBusy,
+  seedVoiceSpeakersInLive,
+  voiceSpeakerKeysOfRows,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   voicePriorityForImportance,
@@ -299,6 +303,16 @@ let _fullRefreshRunning = false;
 let _tailRows = [];
 /** その配信の視聴スナップショット(テールの時刻を読むときだけ vposBaseTime 基準に直す・保存は書き換えない) */
 let _watchSnapshot = null;
+/** 時刻の基準が変わったので、次の描き直しは同じ行でも作り直す(行の鍵は同じなので差分では時刻が直らない) */
+let _timeBasisChanged = false;
+/** @param {unknown} next @returns {boolean} 時刻の基準が変わったか */
+function setWatchSnapshot(next) {
+  const before = beginBasedVposFixFromSnapshot(_watchSnapshot, _liveId)?.key;
+  _watchSnapshot = next || null;
+  const changed = beginBasedVposFixFromSnapshot(_watchSnapshot, _liveId)?.key !== before;
+  if (changed) _timeBasisChanged = true;
+  return changed;
+}
 /** @param {unknown[]} rows */
 const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(/** @type {any[]} */ (rows), _watchSnapshot, _liveId);
 /** @type {Array<Record<string, unknown>>} */
@@ -1778,10 +1792,7 @@ function rerenderVisibleFromCache() {
 
 /** @param {any[]} items */
 function rememberUnfilteredTimeline(items, replace) {
-  const next = replace ? items.slice() : _unfilteredTimeline.concat(items);
-  _unfilteredTimeline = next.length > UNFILTERED_TIMELINE_MAX
-    ? next.slice(next.length - UNFILTERED_TIMELINE_MAX)
-    : next;
+  _unfilteredTimeline = keepLatestByTime(replace ? items : _unfilteredTimeline.concat(items), UNFILTERED_TIMELINE_MAX);
 }
 
 function addNg(row) {
@@ -1908,13 +1919,7 @@ async function showUserDetail(row) {
     if (avatarUrl.startsWith('data:image/svg+xml') && row.userId) {
       upgradeAnonymousAvatarImage(av, row.userId, 64);
     }
-    av.onerror = () => {
-      const fb = document.createElement('div');
-      fb.className = 'cv-avatar-fallback cv-detail-avatar';
-      fb.style.background = avatarColor(row.userId || row.name);
-      fb.textContent = initial(label);
-      av.replaceWith(fb);
-    };
+    showFaceOnError(av);
     head.appendChild(av);
   } else {
     const fb = document.createElement('div');
@@ -2129,7 +2134,7 @@ function showNgPanel() {
       if (avatarUrl.startsWith('data:image/svg+xml') && uid) {
         upgradeAnonymousAvatarImage(av, uid, 64);
       }
-      av.onerror = () => av.remove();
+      showFaceOnError(av);
       line.appendChild(av);
     }
     const nm = document.createElement('span');
@@ -2313,6 +2318,11 @@ function renderFullTimeline(timeline, forceBottom = false) {
   );
   const domKeys = rows.map((element) => element.dataset.cvKey || '');
   const items = Array.isArray(timeline) ? timeline : [];
+  if (_timeBasisChanged) {
+    _timeBasisChanged = false;
+    rebuildFullTimeline(listEl, items, forceBottom);
+    return;
+  }
   const diff = domKeys.every((k) => k) ? diffComeviewTimeline(domKeys, items) : null;
 
   // ★何も変わっていない = 触らない(ここが効くとちらつきが消える)。
@@ -2596,7 +2606,7 @@ async function performFullRefresh(forceBottom) {
 
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
-  _watchSnapshot = bag[snapKey] || null;
+  setWatchSnapshot(bag[snapKey]);
   _tailRows = fixTailTimes(Array.isArray(bag[tKey]) ? bag[tKey] : []);
   _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
@@ -2662,17 +2672,17 @@ async function performFullRefresh(forceBottom) {
     rememberSeenCommentNo(commentNoOfComeviewRow(item));
   }
 
+  // コメビュ起動直後に無音にならないよう、直近3件を読み上げる（primeEmit）
+  const primes = _initialVoicesPrimed ? [] : timeline.slice(Math.max(0, timeline.length - 3));
+  // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・途中から開いたあとも混雑中に読まない)。
+  if (_liveId === lv) seedVoiceSpeakersInLive(_voiceFirstSpeakerState, lv, voiceSpeakerKeysOfRows(comments, [...refreshVoiceItems, ...primes]));
   if (refreshVoiceItems.length) {
     _voiceDiag.refreshVoicedTotal = (Number(_voiceDiag.refreshVoicedTotal) || 0) + refreshVoiceItems.length;
     enqueueLiveVoiceItems(refreshVoiceItems);
   }
   if (!_initialVoicesPrimed) {
     _initialVoicesPrimed = true;
-    if (timeline.length > 0) {
-      // コメビュ起動直後に無音にならないよう、直近3件を読み上げる（primeEmit）
-      const primes = timeline.slice(Math.max(0, timeline.length - 3));
-      enqueueLiveVoiceItems(primes);
-    }
+    if (primes.length) enqueueLiveVoiceItems(primes);
   }
 
   pickUnseenComeviewGifts(_giftRows, _seenGiftAtBySig);
@@ -2987,7 +2997,8 @@ function wireStorageChanges() {
     const giftKey = _liveId ? `nls_gift_events_${_liveId}` : '';
     const pinKey = _liveId ? comeviewPinStorageKey(_liveId) : '';
     const snapKey = _liveId ? watchSnapshotStorageKey(_liveId) : '';
-    if (snapKey && changes[snapKey]) _watchSnapshot = changes[snapKey].newValue || null;
+    // 時刻の基準が後から届いた: 描き終えた行も直す(新着だけ直すと、前の行と10分ずれて並ぶ)
+    if (snapKey && changes[snapKey] && setWatchSnapshot(changes[snapKey].newValue)) void requestFullRefresh();
     // 配信切替に追従(?lv= 明示窓は固定)。watch タブが別配信へ移ったら自動で新配信を読む。
     if (!_explicitLiveId && changes[KEY_LAST_WATCH_URL]) {
       const next = comeviewLiveIdFromUrl(changes[KEY_LAST_WATCH_URL].newValue);
