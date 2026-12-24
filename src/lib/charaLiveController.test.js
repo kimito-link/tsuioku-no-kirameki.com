@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { FLOAT_CHUNK_MS } from './charaLiveFloat.js';
 import { startCharaLive, REACTION_MIN_GAP_MS } from './charaLiveController.js';
 import {
   listCharaLiveImagePaths,
@@ -76,19 +77,20 @@ describe('常駐ステージ', () => {
     h.advance(0);
     const el = h.live.root.querySelector('.nlcl-chara');
     h.advance(500);
-    const before = el.style.transform;
+    const animate = vi.spyOn(el, 'animate');
 
     h.live.setVisible(false);
     expect(h.live.root.hidden).toBe(true);
+    expect(el.getAnimations()).toHaveLength(0);
     // 非表示中はフレームが進んでも描き変わらない。
-    h.advance(5000);
-    expect(el.style.transform).toBe(before);
+    h.advance(FLOAT_CHUNK_MS * 2);
+    expect(animate).not.toHaveBeenCalled();
 
     // 戻せば再び動き出す。
     h.live.setVisible(true);
     expect(h.live.root.hidden).toBe(false);
-    h.advance(1500);
-    expect(el.style.transform).not.toBe(before);
+    h.advance(100);
+    expect(animate).toHaveBeenCalledTimes(1);
     h.live.destroy();
   });
 
@@ -101,46 +103,92 @@ describe('常駐ステージ', () => {
 });
 
 describe('常駐アニメーション', () => {
-  it('時間が進むと立ち絵の位置が変わる(止まって見えない)', () => {
+  it('ふわふわは先の動きをまとめて渡し、1コマごとに書かない(会場の重ね順を作り直させない)', async () => {
+    const h = makeHarness();
+    const el = h.live.root.querySelector('.nlcl-chara');
+    const animate = vi.spyOn(el, 'animate');
+    const wrote = vi.fn();
+    const mo = new MutationObserver(wrote);
+    mo.observe(el, { attributes: true, attributeFilter: ['style'] });
+    for (let i = 0; i < 50; i += 1) h.advance(100);
+    await Promise.resolve();
+    expect(wrote).not.toHaveBeenCalled();
+    expect(animate).toHaveBeenCalledTimes(1);
+    const poses = new Set(animate.mock.calls[0][0].map((k) => k.transform));
+    expect(poses.size).toBeGreaterThan(40);
+    mo.disconnect();
+    h.live.destroy();
+  });
+
+  it('盛り上がりが変わっても、描くのが遅れても跳ばない', () => {
+    let heat = 0.3;
+    const h = makeHarness({ getHeatLevel: () => heat });
+    const el = h.live.root.querySelector('.nlcl-chara');
+    const animate = vi.spyOn(el, 'animate');
+    h.advance(1_798_000_000_000); // 本物は Date.now()
+    heat = 0.31;
+    h.advance(FLOAT_CHUNK_MS * 3); // タブが裏にいて描けなかった間は、最後の姿勢で止まっている
+    const [first, second] = animate.mock.calls.map((c) => c[0]);
+    expect(second[0].transform).toBe(first.at(-1).transform);
+    const y = second.map((k) => Number(k.transform.match(/, (-?[\d.]+)px/)[1]));
+    for (let i = 1; i < y.length; i += 1) expect(Math.abs(y[i] - y[i - 1])).toBeLessThan(2);
+    expect(el.getAnimations()).toHaveLength(1);
+    h.live.destroy();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('相槌を打つ子だけ、ふわふわを止めて1コマずつ描く', () => {
     const h = makeHarness();
     h.advance(0);
-    const first = h.live.root.querySelector('.nlcl-chara').style.transform;
-    h.advance(1500);
-    const later = h.live.root.querySelector('.nlcl-chara').style.transform;
-    expect(first).toBeTruthy();
-    expect(later).not.toBe(first);
+    h.live.onCommentSpoken({ commentKey: 'no:1' });
+    h.advance(50);
+    const chars = [...h.live.root.querySelectorAll('.nlcl-chara')];
+    expect(chars.map((c) => c.getAnimations().length).sort()).toEqual([0, 1, 1]);
+    expect(chars.filter((c) => c.style.transform)).toHaveLength(1);
     h.live.destroy();
   });
 });
 
 describe('v0.1.2218 描く間隔を呼び出し側が決める(renderCadence)', () => {
-  const tf = (h) => h.live.root.querySelector('.nlcl-chara').style.transform;
-  it('渡さなければ従来どおり約18fps(100ms 後には動く)', () => {
-    const h = makeHarness();
+  /** 描いた回数=盛り上がりを読んだ回数。 */
+  const drawn = (deps = {}) => {
+    const getHeatLevel = vi.fn(() => 0.3);
+    return { ...makeHarness({ ...deps, getHeatLevel }), getHeatLevel };
+  };
+  it('渡さなければ従来どおり約18fps(100ms 後には描く)', () => {
+    const h = drawn();
     h.advance(0);
-    const a = tf(h);
     h.advance(100);
-    expect(tf(h)).not.toBe(a);
+    expect(h.getHeatLevel).toHaveBeenCalledTimes(2);
     h.live.destroy();
   });
   it('500ms と言われたら、その間は描かない(コマを減らす)', () => {
-    const h = makeHarness({ frameGapMs: () => 500 });
+    const h = drawn({ frameGapMs: () => 500 });
     h.advance(0);
-    const a = tf(h);
     h.advance(100);
     h.advance(100);
     h.advance(100);
-    expect(tf(h)).toBe(a);
+    expect(h.getHeatLevel).toHaveBeenCalledTimes(1);
     h.advance(250);
-    expect(tf(h)).not.toBe(a);
+    expect(h.getHeatLevel).toHaveBeenCalledTimes(2);
+    h.live.destroy();
+  });
+  it('混み始めたら、まとめて渡したふわふわのコマもすぐ減らす', () => {
+    let gap = 56;
+    const h = drawn({ frameGapMs: () => gap });
+    const animate = vi.spyOn(h.live.root.querySelector('.nlcl-chara'), 'animate');
+    h.advance(0);
+    gap = 500;
+    h.advance(500);
+    h.advance(500);
+    expect(animate.mock.calls.map((c) => c[0][0].easing)).toEqual(['steps(4)', 'steps(1)']);
     h.live.destroy();
   });
   it('おかしな値・例外は従来の間隔に戻す', () => {
-    const h = makeHarness({ frameGapMs: () => { throw new Error('x'); } });
+    const h = drawn({ frameGapMs: () => { throw new Error('x'); } });
     h.advance(0);
-    const a = tf(h);
     h.advance(100);
-    expect(tf(h)).not.toBe(a);
+    expect(h.getHeatLevel).toHaveBeenCalledTimes(2);
     h.live.destroy();
   });
 });
@@ -386,11 +434,10 @@ describe('★しゃべらない設定(talk:false)=浮かぶだけ(2026-10-12 ユ
   it('★浮遊は続く(しゃべらなくても立ち絵が止まらない)', () => {
     const h = makeHarness({ talk: false });
     h.advance(0);
-    const before = [...h.live.root.querySelectorAll('.nlcl-chara')].map((c) => c.style.transform);
+    h.live.onCommentSpoken({ commentKey: 'no:1' });
     h.advance(700);
-    const after = [...h.live.root.querySelectorAll('.nlcl-chara')].map((c) => c.style.transform);
-    expect(after).not.toEqual(before);
-    expect(h.live.root.querySelectorAll('.nlcl-chara')).toHaveLength(3);
+    const chars = [...h.live.root.querySelectorAll('.nlcl-chara')];
+    expect(chars.map((c) => c.getAnimations().length)).toEqual([1, 1, 1]);
     h.live.destroy();
   });
 

@@ -27,6 +27,7 @@ import { identiconFallbackForAvatarUrl } from './avatarFallbackFromUrl.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
 import { INFLUENCE_FACE_BADGE_SELECTOR, influenceFaceKeysValue } from './influenceFaceAudit.js';
 import { influenceBadgeClass } from './influenceBadge.js';
+import { faceLetterOf } from './letterFace.js';
 
 /** 使い回したタイルで、人数が同じなら DOM を触らない。 */
 const influenceStamps = new WeakMap();
@@ -50,7 +51,7 @@ const influenceStamps = new WeakMap();
  *   cachedAnonymousFace?: (userKey: string) => string,
  *   deferFarImages?: boolean,
  *   whenNearViewport?: (img: HTMLImageElement) => Promise<boolean>,
- *   scheduleImageSrc?: (img: HTMLImageElement, src: string) => void
+ *   scheduleImageSrc?: (img: HTMLImageElement, src: string, faceKey: string) => void faceKey は顔の絵を出す人の鍵(本人のアイコンか頭文字の丸の人は '')
  * }} PersonTileIo
  */
 
@@ -133,7 +134,7 @@ export function buildPersonTileEl(p, io) {
   //   io.scheduleImageSrc があれば(会場)、SVG の顔だけ少しずつ入れる(slicedImageSrc.js)。それ以外は今までどおりその場で。
   const firstSrc = cachedFace || displayLane;
   if (!directFar && typeof io.scheduleImageSrc === 'function' && firstSrc.startsWith('data:image/svg+xml')) {
-    io.scheduleImageSrc(img, firstSrc);
+    io.scheduleImageSrc(img, firstSrc, requestedLane.startsWith('data:image/svg+xml') && !faceLetterOf(fullUid) ? fullUid : '');
   } else {
     img.src = firstSrc;
   }

@@ -16,6 +16,7 @@
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
 import { INFLUENCE_CACHE_WRITE_MSG } from '../influenceCacheOwner.js';
+import { SMALL_FACE_MSG } from '../smallFace.js';
 import { PROFILE_CACHE_WRITE_MSG } from '../profileCacheOwner.js';
 import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
@@ -62,6 +63,8 @@ const PASS_MESSAGE_TYPES = new Set([
   PANEL_PRESENCE_HELLO,
   // 影響力の人数を書くのは裏方だけ(lib/influenceCacheOwner.js)。通さないと Twitch・Kick・TikTok 等の配信ページの人数が控えに入らない
   INFLUENCE_CACHE_WRITE_MSG,
+  // 会場に出す小さい代わりの顔。通さないと他サービスの会場だけ軽い絵のままになる
+  SMALL_FACE_MSG,
   // 自分の投稿の控え。通さないと、送るたびに送り直しで1秒以上待ち、「自分のコメント」の印も付かなかった(2026-12-23 Kick の試験で実測)
   SELF_POSTED_RECENTS_OPS_MSG,
 ]);

@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "8cb01580f698ec925c125a88850b0953ccc3f814",
+  "base": "71c5d84470808558eb1b8966f46e2dd84d0bc15f",
+  "at": "2026-12-24T05:24:43+00:00",
+  "fixedBy": "claude",
+  "what": "normalizeVoiceReadingBody: URL の言い換えで「www.」は前が英数字でなく後ろが「名前.名前」の時だけ URL とみなす",
+  "why": "以前は「www.」の後ろを空白まで全部 URL とみなしたので、笑いの「それなwww.まじで」「まじかwww...」が「URL省略」と読まれ、後ろの本文も消えていた",
+  "focus": "本物の URL(www.example.com・www.youtube.com/…・大文字の WWW.)が今までどおり URL省略になるか、笑いの w がそのあと「わらわら」になるか、2回通しても同じ(冪等)か",
+  "files": [
+    ".pending-changelog/voice-laugh-www-dot.md",
+    "src/lib/voiceReadingNormalize.js",
+    "src/lib/voiceReadingNormalize.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

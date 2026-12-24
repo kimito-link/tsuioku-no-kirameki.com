@@ -26,6 +26,15 @@ describe('userCommentProfileMapFingerprint', () => {
     );
     expect(userCommentProfileMapFingerprint(null)).toBe('0:0:0');
   });
+  it('同じ人の時刻・名前・顔のどれが変わっても別物になり、戻せば元の値に戻る(人ごとの覚えが古いまま残らない)', () => {
+    const base = { u1: { updatedAt: 1, nickname: 'a', avatarUrl: 'x' }, u2: { updatedAt: 1, nickname: 'b' } };
+    const fp = userCommentProfileMapFingerprint(base);
+    for (const change of [{ updatedAt: 2 }, { nickname: 'c' }, { avatarUrl: 'y' }, { avatarUrl: undefined }]) {
+      expect(userCommentProfileMapFingerprint({ ...base, u1: { ...base.u1, ...change } })).not.toBe(fp);
+    }
+    expect(userCommentProfileMapFingerprint({ u2: base.u2, u1: base.u1 })).not.toBe(fp);
+    expect(userCommentProfileMapFingerprint(structuredClone(base))).toBe(fp);
+  });
 });
 
 describe('createAppliedEntriesMemo', () => {

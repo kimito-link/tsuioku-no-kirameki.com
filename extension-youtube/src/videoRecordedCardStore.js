@@ -51,11 +51,10 @@ export async function storeVideoRecordedCard(message, sender) {
   if (await isRecordingConsentPending()) throw new Error('recording_consent_pending');
   const wrap = message.wrap;
   const page = vodIdentityFromPageKey(wrap?.videoId);
-  if (!page || !pageShowsVideo(sender?.url, page.pageKey) || wrap?.card?.videoId !== page.pageKey || wrap?.card?.platform !== page.platform || !Array.isArray(message.rows)) throw new Error('video_record_identity_mismatch');
-  if (sender.tab?.id != null) {
-    const tab = await chrome.tabs.get(sender.tab.id);
-    if (!pageShowsVideo(tab.url, page.pageKey)) throw new Error('video_record_navigation_changed');
-  }
+  if (!page || wrap?.card?.videoId !== page.pageKey || wrap?.card?.platform !== page.platform || !Array.isArray(message.rows)) throw new Error('video_record_identity_mismatch');
+  // sender.url は文書を読み込んだときの URL のまま(ページの中で一覧から録画へ移っても変わらない)。いまの URL はタブに聞く
+  const url = sender?.tab?.id != null ? (await chrome.tabs.get(sender.tab.id)).url : sender?.url;
+  if (!pageShowsVideo(url, page.pageKey)) throw new Error('video_record_navigation_changed');
   return store({ ...wrap, sourceTabId: sender.tab?.id }, message.rows);
 }
 

@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "b1db8a167da6ad70c3680bafff17b59999c0764e",
+  "base": "9e40b69c485418e6d20eab098c16a84613ba6820",
+  "at": "2026-12-24T05:36:27+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の会場と横の欄を軽くする(3人の揺れを先にまとめて渡す・控えの見比べを変わった人だけに・全行の使い捨て配列をなくす・席の幅は大きさが変わったときだけ測る・最大化中の数字と案内の重なり)",
+  "why": "遅いPCで YouTube の会場と横の欄が重いため",
+  "focus": "覚えた値が古いまま残る場面、揺れの動きが止まらない・跳ぶ場面、本文の正規化と時刻の選び方の結果が前と同じか。前回の指摘への答え: venueClientWidthCache の控えが census の席の寸法に1回古く入る件は見送り(理由: 影響は診断の数字だけで、次の計測で直る)",
+  "files": [
+    ".pending-changelog/lighter-youtube.md",
+    "scripts/lib/fake-yt-faces.mjs",
+    "scripts/measure-nico-load.mjs",
+    "scripts/measure-panel-load.mjs",
+    "scripts/measure-venue-load.mjs",
+    "src/extension/venueBar.js",
+    "src/extension/venueClientWidthCache.js",
+    "src/extension/venueClientWidthCache.test.js",
+    "src/extension/venueKeyScroll.js",
+    "src/lib/appliedEntriesMemo.js",
+    "src/lib/appliedEntriesMemo.test.js",
+    "src/lib/charaLiveController.js",
+    "src/lib/charaLiveController.test.js",
+    "src/lib/charaLiveFloat.js",
+    "src/lib/charaLiveStage.js",
+    "src/lib/charaLiveState.js",
+    "src/lib/commentRecord.js",
+    "src/lib/commentTimelineMirror.js",
+    "src/lib/venueDomCensus.js",
+    "tests/setup/animationCancel.js",
+    "vitest.config.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1237,
+      "log": "20261224-141540-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "直す前の 5af9f97e の見直しで4件の指摘があり、3件(揺れが跳ぶ・閉じても動きが残る・混み始めてもコマ数がすぐ減らない)は b1db8a16 で直し、1件は focus に書いた理由で見送り。5af9f97e と b1db8a16 の1回目の実行は、同じ PC の別の作業の fetch と重なって道具が無効(violated)としたので記録に使わず、独立した写しで取り直した(1回目は時間切れ、上限を延ばした2回目がこの記録)。"
+}

@@ -16,6 +16,7 @@ import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensure
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
+import { noteFaceName } from '../lib/letterFace.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 import { videoRowReactions } from '../lib/videoVenueGrid.js';
@@ -42,8 +43,9 @@ const laneAvatarGuard = createSupportAvatarLoadGuard({
  */
 export function viewerBehaviorLaneFaceSrc(row, platform = '') {
   const resolved = resolveViewerBehaviorAvatarUrl(row?.isAnonymous ? '' : row?.id, row?.avatarUrl, platform);
-  if (resolved && /^https?:/i.test(resolved) && !isSiteDefaultSilhouetteUrl(resolved)) return resolved;
   const key = String((row?.isAnonymous ? '' : row?.id) || row?.name || '').trim();
+  noteFaceName(key, row?.name);
+  if (resolved && /^https?:/i.test(resolved) && !isSiteDefaultSilhouetteUrl(resolved)) return resolved;
   return anonymousIdenticonDataUrl(personFaceKey(key), 64) || VIEWER_BEHAVIOR_FALLBACK_AVATAR;
 }
 
