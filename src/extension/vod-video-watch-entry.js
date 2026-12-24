@@ -316,7 +316,7 @@ function refresh() {
       if (!msg || msg.type !== VIDEO_WATCH_REREAD_MESSAGE) return;
       if (msg.more === true) {
         void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)。v0.1.2375: Kick・ツイキャスも同じ振り分けで
-      } else if (msg.autoMore === true && !twMoreAll) {
+      } else if (msg.autoMore === true && !twMoreAll && !isTtFeedUrl(location.href)) {
         const page = vodWatchPageFromUrl(watchPageUrl());
         const reader = page ? vodFeedReaders[page.platform] : null;
         if (page && reader && vodAutoFeed.shouldAutoStep({ videoId: page.videoId, readerState: reader.feedState(page) })) {

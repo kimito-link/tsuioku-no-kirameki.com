@@ -118,3 +118,28 @@ test('トップから配信へページの中で移っても、会場の入口�
     await page.close();
   }
 });
+
+test('一覧から録画へページの中で移っても、録画の情報が横の欄に届く', async ({ context }) => {
+  test.setTimeout(120_000);
+  await context.route(/^https:\/\/(?!127)/, (r) =>
+    r.request().resourceType() === 'document' ? r.fulfill({ status: 200, contentType: 'text/html', body: FAKE }) : r.abort(),
+  );
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
+  for (const [top, path, key] of [
+    ['https://www.twitch.tv/', '/videos/2942148710', 'twvod:2942148710'],
+    ['https://kick.com/', '/someone/videos/01a20f53-1234-4abc-8def-0123456789ab', 'kkvod:someone/01a20f53-1234-4abc-8def-0123456789ab'],
+    ['https://twitcasting.tv/', '/someone/movie/843584323', 'tcmov:someone/843584323'],
+    ['https://abema.tv/', '/video/episode/90-979_s1_p1', 'abep:90-979_s1_p1'],
+    ['https://www.tiktok.com/explore', '/@someone/video/7282612548646554922', 'ttvid:someone/7282612548646554922'],
+    ['https://whowatch.tv/', '/archives/77835643', 'wwarc:77835643'],
+    ['https://mixch.tv/', '/u/17526391/live_archives/987654321', 'mxarc:17526391/987654321'],
+    ['https://mixch.tv/', '/official/archive/1234', 'mxoff:1234'],
+  ]) {
+    const page = await context.newPage();
+    await page.goto(top);
+    await page.waitForTimeout(1500);
+    await page.evaluate((p) => { history.pushState({}, '', p); document.title = '録画の題'; }, path);
+    await expect.poll(() => sw.evaluate(async () => (await chrome.storage.local.get('nls_vod_video_watch_card_v1')).nls_vod_video_watch_card_v1?.videoId), { timeout: 15_000 }).toBe(key);
+    await page.close();
+  }
+});

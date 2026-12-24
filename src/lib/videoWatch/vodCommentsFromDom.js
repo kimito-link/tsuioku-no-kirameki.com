@@ -24,6 +24,7 @@ import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
+import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
 import { normalizeTwitchVodComment, summarizeTwitchVodCapture, dropTwitchVodMassGiftRecipients } from '../twitchVodReplayParser.js';
@@ -851,6 +852,7 @@ function titleFromDoc(doc, platform) {
   if (platform === 'tiktok') {
     const desc = text(doc?.querySelector('[data-e2e="anchoring-description-layer"] [data-e2e="video-desc"]')?.textContent);
     if (desc) return desc.slice(0, 300);
+    if (isTtFeedUrl(doc?.location?.href)) return '';
   }
   const ld = jsonLdVideos(doc)[0];
   // Twitch の録画は og:title が「Twitch」だけで、h1 は配信者の名前(2026-12-07 PC 実測)。題はタブの題から「 - Twitch」を外したもの
@@ -990,9 +992,10 @@ export function readVodWatchDom(doc, page, extra) {
     return broadcasterCount ? { ...read, broadcasterCount } : read;
   }
   const ld = jsonLdVideos(doc)[0];
-  const title = titleFromDoc(doc, platform);
+  const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
   const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
   const ownerName = text(ld?.author?.name) || pageOwner.name;
+  const title = titleFromDoc(doc, platform) || (feed && ownerName ? `${ownerName}の動画` : '');
   const ldImg = typeof ld?.author?.image === 'string'
     ? ld.author.image
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
@@ -1000,7 +1003,7 @@ export function readVodWatchDom(doc, page, extra) {
   const rawOwnerIcon = String(ldImg || pageOwner.iconUrl || '').trim();
   const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
-  const rawDesc = String(ld?.description || metaDesc || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const rawDesc = String(ld?.description || (feed ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';
   let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */

@@ -240,9 +240,8 @@
         "https://www.tiktok.com/*",
         "https://abema.tv/*",
         "https://www.showroom-live.com/premium_live/*",
-        "https://mixch.tv/u/*/live_archives*",
-        "https://mixch.tv/official/archive/*",
-        "https://whowatch.tv/archives/*"
+        "https://mixch.tv/*",
+        "https://whowatch.tv/*"
       ],
       "js": [
         "dist/vod-video-watch.js"
