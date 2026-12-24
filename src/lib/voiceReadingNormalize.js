@@ -204,7 +204,8 @@ export function normalizeVoiceReadingBody(text, opts = {}) {
     .replace(/[@＠]user-[a-z0-9]{4,}/gi, ' ')
     .replace(/[@＠]([A-Za-z][A-Za-z0-9]*)(?:[_.-]?[0-9]+)?(?![A-Za-z0-9])/g, '$1')
     .replace(/[@＠](?=\S)/g, '');
-  s = s.replace(/(?:https?:\/\/|www\.)[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
+  // 2026-12-24: 「www.」は後ろが「名前.名前」の時だけ URL(前: 笑いの「それなwww.まじで」「まじかwww...」が「URL省略」になり後ろの本文が消えた)。
+  s = s.replace(/(?:https?:\/\/|(?<![A-Za-z0-9])www\.(?=[A-Za-z0-9-]+\.[A-Za-z0-9]))[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
   // 2026-12-05 TikTok: 絵のスタンプは記録で「[スタンプ]」にしている(画面では絵)。声では読まない(PC 実測で「[スタンプ][スタンプ]…」と読んでいた)
   s = s.replace(/\[スタンプ\]/g, ' ');
   if (typeof opts.skipSymbols === 'boolean' ? opts.skipSymbols : symbolSkipDefault) s = normalizeVoiceSymbols(stripKaomoji(s));
