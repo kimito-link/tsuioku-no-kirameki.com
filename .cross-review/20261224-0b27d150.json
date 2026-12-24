@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "0b27d15031598b7c3aa2aeb7213741cc1c5e02c8",
+  "base": "87a5d652312ad4ee866c37dfb45f1db307d1684f",
+  "at": "2026-12-24T19:32:34+00:00",
+  "fixedBy": "claude",
+  "what": "会場の差分集計 mergeUserLaneAggregates で、名前・顔・直近の発言・liveId の前後をチャンクの順でなく _laneSortAt(最新発言時刻)で決める",
+  "why": "ニコ生の過去コメントの読み足しは古い行をあとのチャンクに足すので、全件の集計と違い、ホバーカードの最後の発言が古い過去コメントになっていた",
+  "focus": "同時刻の扱い・件数や並びが変わっていないか・既存テストの意味",
+  "files": [
+    ".pending-changelog/venue-backfill-last-remark.md",
+    "src/lib/venueAggregateParity.test.js",
+    "src/lib/venueIncrementalAggregate.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

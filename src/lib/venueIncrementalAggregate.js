@@ -58,7 +58,8 @@ export function selectNewChunkSeqs(allSeqs, processedSeqs) {
  *   - avatarObserved は OR(片方でも実観測済みなら true)
  *   - nickname は pickBetterInterceptNickname(空でない・より良い方)
  *   - avatarUrl は pickStrongestAvatarUrlForUser(スコア最強・実サムネ後着を拾う)
- *   - liveId は新規優先(同一配信内なので同じ想定)
+ *   - liveId は新しい側優先(同一配信内なので同じ想定)
+ *   - 名前・顔・本文・liveId の「前と後」は _laneSortAt で決める(チャンクの順ではない・全件の集計と同じ時刻の順)
  * 結果は _laneSortAt 降順にソート(最新発言が上位席=会場の並びと一致)。
  *
  * @param {ReadonlyArray<UserLaneCandidate>|null|undefined} existing
@@ -93,20 +94,31 @@ export function mergeUserLaneAggregates(existing, incoming) {
         continue;
       }
       // 同一ユーザー: 加算・max・OR・ベター選択でマージ。
+      // 2026-12-24: 名前・顔・本文は全件まとめた集計(userLaneCandidatesFromStorage)と同じく【時刻の古い方から】選ぶ。
+      //   チャンクの順は時刻の順とは限らない(ニコ生の過去コメントの読み足しは古い行をあとのチャンクに足す)ので、
+      //   最新発言時刻(_laneSortAt)が古い側を前として扱う(同時刻は従来どおり incoming を後とする)。
+      const cAt = Math.max(0, Number(c._laneSortAt) || 0);
+      const incomingIsOlder = cAt < (prev._laneSortAt || 0);
+      const cNick = String(c.nickname || '');
+      const cAvatar = String(c.avatarUrl || '');
       prev.commentCount =
         (prev.commentCount || 0) + Math.max(0, Math.floor(Number(c.commentCount) || 0));
       prev.giftCount =
         (prev.giftCount || 0) + Math.max(0, Math.floor(Number(c.giftCount) || 0));
-      prev._laneSortAt = Math.max(prev._laneSortAt || 0, Math.max(0, Number(c._laneSortAt) || 0));
-      // incoming は後から来た(新しい)チャンク=本文は incoming を先頭に合流(追記専用チャンクの昇順前提)。
-      prev.recentTexts = mergeRecentTexts(c.recentTexts, prev.recentTexts);
+      prev._laneSortAt = Math.max(prev._laneSortAt || 0, cAt);
+      // 本文は新しい側を先頭に合流(ホバーカードの1行目=その人の最後の発言)。
+      prev.recentTexts = incomingIsOlder
+        ? mergeRecentTexts(prev.recentTexts, c.recentTexts)
+        : mergeRecentTexts(c.recentTexts, prev.recentTexts);
       prev.avatarObserved = prev.avatarObserved || Boolean(c.avatarObserved);
-      prev.nickname = pickBetterInterceptNickname(uid, prev.nickname, String(c.nickname || ''));
-      // avatarUrl は両候補を強さスコアで比較(空は無視・実URL後着を拾う)。
-      const stronger = pickStrongestAvatarUrlForUser(uid, [prev.avatarUrl, String(c.avatarUrl || '')]);
+      prev.nickname = incomingIsOlder
+        ? pickBetterInterceptNickname(uid, cNick, prev.nickname)
+        : pickBetterInterceptNickname(uid, prev.nickname, cNick);
+      // avatarUrl は両候補を強さスコアで比較(空は無視・同じ強さは古い方=全件の集計と同じ)。
+      const stronger = pickStrongestAvatarUrlForUser(uid, incomingIsOlder ? [cAvatar, prev.avatarUrl] : [prev.avatarUrl, cAvatar]);
       if (stronger) prev.avatarUrl = stronger;
       const nextLid = String(c.liveId || '').trim();
-      if (nextLid) prev.liveId = nextLid;
+      if (nextLid && (!incomingIsOlder || !prev.liveId)) prev.liveId = nextLid;
     }
   };
 

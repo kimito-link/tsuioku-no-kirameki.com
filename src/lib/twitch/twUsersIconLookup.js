@@ -28,6 +28,20 @@ export function planTwUsersIconQuery(logins, skip) {
   return buildTwUsersIconQuery(want);
 }
 
+/** 1回で聞ける人数(buildTwUsersIconQuery の上限) */
+const TW_USERS_PER_ASK = 100;
+
+/**
+ * 100人を超えたら分けて全員ぶん聞く。開いた直後にまとめて届く過去の発言は100人を超え、残りの人は次に書くまで顔が無かった(2026-12-24)。
+ * @param {string[]} logins
+ * @returns {string[][]}
+ */
+export function chunkTwLogins(logins) {
+  const out = [];
+  for (let i = 0; i < logins.length; i += TW_USERS_PER_ASK) out.push(logins.slice(i, i + TW_USERS_PER_ASK));
+  return out;
+}
+
 /**
  * 録画カードの人から、顔が無くキャッシュにも無い tw:<login> を集める（純関数）。
  * @param {{ id?: string, avatarUrl?: string }[] | null | undefined} authors

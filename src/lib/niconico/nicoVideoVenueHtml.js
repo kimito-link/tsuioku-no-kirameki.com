@@ -17,7 +17,7 @@ import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { COMMENT_TOPICS_CSS } from '../commentTopics.js';
 import { influenceFaceAttr } from '../personTileDom.js';
-import { videoAuthorLineHtml, videoAuthorFaceInitial, videoInfluenceTagHtml, VIDEO_REPLY_AUTHOR_CSS } from '../videoWatch/videoReplyAuthor.js';
+import { videoAuthorLineHtml, videoFaceImgAttrs, videoInfluenceTagHtml, VIDEO_REPLY_AUTHOR_CSS } from '../videoWatch/videoReplyAuthor.js';
 
 /** 横の欄は狭いので、席は一度にこの数だけ描く。続きはボタンで同じ数ずつ足す(全員を一度に DOM にしない) */
 export const NICO_VIDEO_VENUE_SEATS_SHOWN = 24;
@@ -95,9 +95,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   const strip = venue.moodColors.map((c) => `<span style="flex:1;min-width:0;background:${esc(c)}"></span>`).join('');
   const seatHtml = (/** @type {any} */ s) => {
     const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, platform);
-    const faceImg = avatar
-      ? `<img class="nlsb-nvv__face" src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="28" height="28">`
-      : `<span class="nlsb-nvv__face nlsb-nvv__face--none" aria-hidden="true">${esc(videoAuthorFaceInitial(s.name))}</span>`;
+    const faceImg = `<img class="nlsb-nvv__face" ${videoFaceImgAttrs(/^https?:/i.test(avatar) ? avatar : '', s.userId, s.name)} alt="" loading="lazy" referrerpolicy="no-referrer" width="28" height="28">`;
     // v0.1.2308: ライブの席と同じく、顔と名前を押すとその人のアカウントを開く(サービスごとに安全な住所だけ)
     const href = seatProfileHref(s, platform);
     const face = href ? `<a class="nlsb-nvv__face-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(s.name || '')}">${faceImg}</a>` : faceImg;

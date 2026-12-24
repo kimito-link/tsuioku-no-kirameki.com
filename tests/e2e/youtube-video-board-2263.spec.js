@@ -163,6 +163,10 @@ var ytInitialData = ${JSON.stringify(data)}; var ytInitialPlayerResponse = ${JSO
     const main = panel.frames().find((x) => /yt-sidepanel/.test(x.url())).locator('.nl-main');
     expect(await main.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(1000);
     expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
+    // 横の欄を開いたままページを読み込み直しても、続きを読み始める
+    await page.reload();
+    const before = asked;
+    await expect.poll(() => asked, { timeout: 25_000 }).toBeGreaterThan(before + 1);
   });
 
   test('ライブから読み直さずに動画へ移っても、ライブ扱いにせず動画のカードになる', async ({ context }) => {

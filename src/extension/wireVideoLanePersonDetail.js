@@ -6,7 +6,7 @@
 import { buildComeviewUserDetailPath, laneTileUserDetailTarget } from '../lib/comeviewUserDetailLink.js';
 import { buildViewerBehaviorPersonDetail, viewerBehaviorPersonDetailInnerHtml } from '../lib/viewerBehavior.js';
 import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
-import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
+import { faceForMarkedImg } from '../lib/faceOnError.js';
 
 /**
  * @param {any} box 動画カード（.nlsb-video-watch-card またはその器）
@@ -26,13 +26,9 @@ export function wireVideoLanePersonDetail(box, opts = {}) {
   // キャプチャ段階で止める。document の live 用リスナー（wireLaneUserDetailOpen）が窓を開かないようにする。
   box.addEventListener('error', (/** @type {Event} */ ev) => {
     const img = /** @type {HTMLImageElement|null} */ (ev.target);
-    // 返信した人・本人の顔(videoReplyAuthor.js)が 404 のときは頭文字にする
-    if (!img?.matches?.('img.nl-reply-author__face')) return;
-    const fallback = img.ownerDocument.createElement('span');
-    fallback.className = 'nl-reply-author__face';
-    fallback.setAttribute('aria-hidden', 'true');
-    fallback.textContent = videoAuthorFaceInitial(img.closest?.('.nl-reply-author')?.querySelector?.('.nl-reply-author__name')?.textContent);
-    img.replaceWith(fallback);
+    // 返信した人・本人・席の顔(videoReplyAuthor.js)が 404 のときは頭文字の丸にする
+    if (!img?.matches?.('img.nl-reply-author__face, img.nlsb-nvv__face') || /^data:/i.test(img.src)) return;
+    img.src = faceForMarkedImg(img);
   }, true);
   box.addEventListener('click', (/** @type {any} */ ev) => {
     if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
