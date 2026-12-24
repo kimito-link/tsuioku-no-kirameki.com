@@ -5,6 +5,8 @@
 //   依存は既存 lib（htmlEscape / supportGrowthTileSrc）のみ＝循環 import なし。
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
+import { influenceBadgeHtml } from './influenceBadge.js';
+import { influenceFaceAttr } from './personTileDom.js';
 
 /**
  * ルームカード1枚の inner HTML を返す（popup の li.innerHTML にそのまま入る）。
@@ -20,6 +22,7 @@ import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
  * @param {number} input.maxTotal     表示中ルームの最大 count（バー幅の分母・>=1）
  * @param {number} input.maxRecent    表示中ルームの最大 recentCount（バー幅の分母・>=1）
  * @param {boolean} input.compactRooms compact 表示か（true なら棒グラフ行を出さない）
+ * @param {{ label: string, gold?: boolean } | null} [input.influence] 顔の右下の人数の札(ほかの顔と同じ部品)
  * @returns {string} li.innerHTML 文字列
  */
 export function buildRoomCardInnerHtml(input) {
@@ -38,7 +41,8 @@ export function buildRoomCardInnerHtml(input) {
   const compactRooms = r.compactRooms === true;
 
   const thumbRp = isHttpOrHttpsUrl(displayThumb) ? ' referrerpolicy="no-referrer"' : '';
-  const avatarImgHtml = `<img class="nl-ticker-latest__avatar room-card__avatar" alt="" src="${escapeAttr(displayThumb)}" decoding="async" data-on-error-fallback="blank"${thumbRp}>`;
+  const influence = /** @type {{ label: string, gold?: boolean } | null} */ (r.influence || null);
+  const avatarImgHtml = `<span class="nl-influence-face"${influenceFaceAttr({ userId: userKey })}><img class="nl-ticker-latest__avatar room-card__avatar" alt="" src="${escapeAttr(displayThumb)}" decoding="async" data-on-error-fallback="blank"${thumbRp}>${influenceBadgeHtml(influence, 'face')}</span>`;
   // 原則「サムネ・ハンドル・ID はひとかたまり」: 数値 ID はサムネ+名前を同じアンカーで括る。
   const roomLinkable = !isUnknown && /^\d{1,18}$/.test(userKey);
   const aOpen = (/** @type {string} */ cls) => `<a class="${cls}" href="https://www.nicovideo.jp/user/${encodeURIComponent(userKey)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(label)} のユーザーページを開く">`;

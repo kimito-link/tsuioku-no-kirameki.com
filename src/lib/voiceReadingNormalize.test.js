@@ -15,6 +15,14 @@ describe('normalizeVoiceReadingBody', () => {
     expect(normalizeVoiceReadingBody('www.example.com 見て')).toBe('URL省略 見て');
     expect(normalizeVoiceReadingBody('ok w')).toBe('ok w');
   });
+  it('不具合: 笑いの w のすぐ後ろの「.」を URL の「www.」と見なさない(後ろの本文を消さない)', () => {
+    // 前: 「それなwww.まじで」→「それなURL省略」(まじで が消えた)・「まじかwww...」→「まじかURL省略」
+    expect(normalizeVoiceReadingBody('それなwww.まじで')).toBe('それなわらわら.まじで');
+    expect(normalizeVoiceReadingBody('まじかwww...')).toBe('まじかわらわら...');
+    // 本物の URL は今までどおり
+    expect(normalizeVoiceReadingBody('見てwww.youtube.com/watch?v=1')).toBe('見てURL省略');
+    expect(normalizeVoiceReadingBody('www.example.com 見て')).toBe('URL省略 見て');
+  });
   it('2026-12-13: 空白で区切った笑いの w(「w w w w」)も、続けて書いた w と同じ「わら」にする', () => {
     // 前: 「w w w」に縮めただけで、VOICEVOX が「ダブリュー ダブリュー ダブリュー」と読んでいた
     expect(normalizeVoiceReadingBody('w w w w w w w w')).toBe('わらわら');

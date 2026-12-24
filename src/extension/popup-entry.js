@@ -3206,7 +3206,8 @@ function renderCommentTickerImpl(comments) {
   const { textShown, tip } = buildTickerTextAndTip(latest, label, truncateText, 72);
   const userPageHref = buildCommentTickerNameHref(latest.userId);
   // v0.1.1226 diff-skip: 同じ選定結果ならDOMを書き換えない(「消す側」も同じ機構を通す)。
-  const _tickerKey = tickerHighlightKey(_picked);
+  const tickerInfluence = influenceMarkOfEntry(latest);
+  const _tickerKey = `${tickerHighlightKey(_picked)}|${tickerInfluence ? tickerInfluence.label : ''}`;
   if (segA.dataset.nlTickerKey === _tickerKey) return;
   segA.dataset.nlTickerKey = _tickerKey;
   _tickerLastUser.noteShown(latest.userId);
@@ -3216,7 +3217,9 @@ function renderCommentTickerImpl(comments) {
     avatarSrc,
     textShown,
     userPageHref,
-    userId: String(latest.userId || '')
+    userId: String(latest.userId || ''),
+    person: latest,
+    influence: tickerInfluence
   });
   decorateTickerLine(segA, { tip, avatarSrc, isHttpUrl: isHttpOrHttpsUrl });
 }
@@ -7196,9 +7199,11 @@ async function applyCommentTimelineMirrorForPassive() {
     if (segB && segB.firstChild) segB.innerHTML = '';
     setClassFlag(viewport, 'is-empty', false);
     // 数値 ID のユーザーは niconico ユーザーページへリンク(匿名/ハッシュ風は '' で span のまま)。
-    segA.innerHTML = buildCommentTickerLatestHtml(
-      tickerArgsFromMirrorRow(latest, buildCommentTickerNameHref(latest.userId))
-    );
+    segA.innerHTML = buildCommentTickerLatestHtml({
+      ...tickerArgsFromMirrorRow(latest, buildCommentTickerNameHref(latest.userId)),
+      person: latest,
+      influence: influenceMarkOfEntry(latest)
+    });
     decorateTickerLine(segA, {
       avatarSrc: String(latest.avatarUrl || ''),
       isHttpUrl: isHttpOrHttpsUrl
@@ -13682,7 +13687,8 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       isUnknown,
       maxTotal,
       maxRecent,
-      compactRooms
+      compactRooms,
+      influence: isUnknown ? null : influenceMarkOfEntry({ userId: r.userKey })
     });
     return { html, thumbSrc, uidForThumb };
   });

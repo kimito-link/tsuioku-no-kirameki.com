@@ -2,10 +2,10 @@
  * liveOgStats.js — 配信ごと OGP カードの og:description に載せる「応援の数字」を組み立てる純関数(v0.1.1518)。
  *
  * ★DOM も fetch も持たない。1 配信ぶんの保存データ(api/live-ranking.js が SET したもの)を渡すと、
- *   来場・コメント・ギフト pt・広告 pt の 4 つを整形した文と、それを含む og:description 文字列を返すだけ。
+ *   来場・コメント・ギフト貢献度・広告 pt の 4 つを整形した文と、それを含む og:description 文字列を返すだけ。
  *
  * ■ 何を出すか / 出さないか(設計 §10・§11)
- *   - 出す: 来場(watchCount)・コメント(commentCount)・ギフト pt(giftTotal・上位10名合計)・広告 pt(adTotal)。
+ *   - 出す: 来場(watchCount)・コメント(commentCount)・ギフト貢献度(giftTotal・上位10名合計)・広告 pt(adTotal)。
  *     いずれもニコ生が番組ページ / 公開ランキングで公開している集計値で、/live/ が既に同じ語・同じ整形で出している。
  *   - 出さない: 支援者名・コメント本文・個別ポイント。ここには合計 4 つの数字しか材料が無い。
  *   - 値は Number() して「有限かつ >0」のものだけ載せる(0・NaN・欠落は省く=数字を発明しない)。
@@ -18,6 +18,7 @@
  */
 
 import { formatNumberJa } from './htmlText.js';
+import { supportRowText } from './supportAmount.js';
 import { liveShareText } from './liveRankingView.js';
 
 /** live なしのときの og:description(liveOgHtml.js の定数と同文・そちらが正本)。 */
@@ -27,7 +28,7 @@ const LIVE_OG_DESCRIPTION_FALLBACK =
 /** 数字部が空のときに続ける一言(前半だけでは尻切れなので補う)。 */
 const NO_STATS_TAIL = '追憶のきらめき ランキングで、支えている人を配信ごとに。';
 
-/** @typedef {{ key: string, label: string, text: string, unit: string }} LiveOgStatItem */
+/** @typedef {{ key: string, label: string, text: string }} LiveOgStatItem */
 
 /**
  * 有限かつ >0 の数だけ返す(0・NaN・欠落は null)。
@@ -46,32 +47,32 @@ function positiveNumberOrNull(v) {
  */
 export function liveOgStatItems(live) {
   const l = live && typeof live === 'object' ? live : null;
-  /** @type {ReadonlyArray<{ key: string, label: string, value: unknown, unit: string }>} */
+  /** @type {ReadonlyArray<{ key: string, label: string, value: unknown, text: (n: number) => string }>} */
   const spec = [
-    { key: 'watch', label: '来場', value: l ? l.watchCount : null, unit: '' },
-    { key: 'comment', label: 'コメント', value: l ? l.commentCount : null, unit: '' },
-    { key: 'gift', label: 'ギフト', value: l ? l.giftTotal : null, unit: 'pt' },
-    { key: 'ad', label: '広告', value: l ? l.adTotal : null, unit: 'pt' }
+    { key: 'watch', label: '来場', value: l ? l.watchCount : null, text: formatNumberJa },
+    { key: 'comment', label: 'コメント', value: l ? l.commentCount : null, text: formatNumberJa },
+    { key: 'gift', label: 'ギフト貢献度', value: l ? l.giftTotal : null, text: (n) => supportRowText('gift', n) },
+    { key: 'ad', label: '広告', value: l ? l.adTotal : null, text: (n) => supportRowText('ad', n) }
   ];
   /** @type {LiveOgStatItem[]} */
   const out = [];
   for (const s of spec) {
     const n = positiveNumberOrNull(s.value);
     if (n == null) continue;
-    out.push({ key: s.key, label: s.label, text: formatNumberJa(n), unit: s.unit });
+    out.push({ key: s.key, label: s.label, text: s.text(n) });
   }
   return out;
 }
 
 /**
- * items を「来場8,368・コメント12,324・ギフト117,280pt・広告1,275,956pt」の 1 文にする。
+ * items を「来場8,368・コメント12,324・ギフト貢献度117,280・広告1,275,956pt」の 1 文にする。
  * @param {LiveOgStatItem[]} items
  * @returns {string} 空配列なら ''
  */
 export function liveOgStatsSentence(items) {
   const arr = Array.isArray(items) ? items : [];
   if (!arr.length) return '';
-  return arr.map((it) => `${it.label}${it.text}${it.unit || ''}`).join('・');
+  return arr.map((it) => `${it.label}${it.text}`).join('・');
 }
 
 /**

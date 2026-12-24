@@ -17,7 +17,8 @@ import {
 } from '../lib/liveRankingView.js';
 import { buildXIntentUrl } from '../lib/xIntentUrl.js';
 import { buildRecentCardHtml } from '../lib/liveRecentHoverCard.js';
-import { createGiftPulseRegistry, pulseRowKey, formatPtDelta, formatCountDelta, spanText } from '../lib/liveGiftPulse.js';
+import { createGiftPulseRegistry, pulseRowKey, spanText } from '../lib/liveGiftPulse.js';
+import { supportAmountText, supportDeltaText, supportRowText } from '../lib/supportAmount.js';
 import { laneBuckets, laneTileKey, laneMoreText, LANES } from '../lib/liveLaneBuckets.js';
 import {
   createMotionRegistry, sampleFromLive, lifetimeCommentRatePerMin, pulseIntervalMs, pulseIsBand, formatRatePerMin,
@@ -143,7 +144,7 @@ function renderLanes(b, liveId, gp) {
       const rp = lane === 'gift' && gp ? gp.byKey.get(`u:${t.uid}`) : undefined;
       const cls = [laneTracker.classFor(laneTileKey(liveId, lane, t), t.point), rp ? `is-gifted tier-${rp.tier}` : ''].filter(Boolean).join(' ');
       const hoverAttr = t.hover ? ` data-uid="${esc(t.uid)}" data-lv="${esc(liveId)}"` : '';
-      const tile = tileHtml({ ...t, pts: rp ? `${t.pts} ${formatPtDelta(rp.delta)}` : t.pts }, cls, hoverAttr);
+      const tile = tileHtml({ ...t, pts: rp ? `${t.pts} ${supportDeltaText('gift', rp.delta)}` : t.pts }, cls, hoverAttr);
       return tile;
     }).join('')}</ul>`;
   }).join('')}</div>`;
@@ -178,10 +179,10 @@ function renderRows(rows, liveId, kind, pulse = null) {
     //   読み込み失敗の面倒は bindImgFallback が見る。
     // アイコン未設定の人は本家と同じ灰色の未設定アイコン(空の丸にしない)。
     const ava = `<img class="ava" src="${esc(r.avatar && !isBlankIcon(r.avatar) ? r.avatar : NICO_BLANK_ICON)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
-    const deltaText = kind === 'comment' ? formatCountDelta(rp?.delta) : formatPtDelta(rp?.delta);
+    const deltaText = supportDeltaText(kind, rp?.delta);
     const inner = `<span class="no${n > 0 && n <= 3 ? ' top' : ''}">${n || '-'}</span>`
       + `${ava}<span class="nm">${esc(r.name)}</span>`
-      + `<span class="pt">${num(r.point)}${kind === 'comment' ? '件' : 'pt'}</span>`
+      + `<span class="pt">${supportRowText(kind, r.point)}</span>`
       + (rp ? `<span class="delta" title="前回の取得（${esc(spanText(pulse.spanMs))}）からの増分">${esc(deltaText)}</span>` : '');
     // ★comment 列だけ data-uid/data-lv を付ける(数値 uid・匿名 uid とも=ホバー対象)。
     const hoverAttr = (kind === 'comment' && r.uid) ? ` data-uid="${esc(r.uid)}" data-lv="${esc(liveId)}"` : '';
@@ -392,8 +393,8 @@ function render(data) {
         : `<span>💬 コメント <b data-motion="comment" aria-hidden="true">${num(shownComment)}</b>`
           + `<span class="visually-hidden">${num(l.commentCount)}</span>`
           + `<span class="rate" data-rate="comment" title="直近の実測 2 回の差から求めた速度">${esc(formatRatePerMin(rate0))}</span></span>`)
-      + `<span>🎁 ギフト <b>${num(l.giftTotal)}pt</b></span>`
-      + `<span>📣 広告 <b>${num(l.adTotal)}pt</b></span>`
+      + `<span>🎁 ギフト <b>${supportAmountText('gift', l.giftTotal)}</b></span>`
+      + `<span>📣 広告 <b>${supportAmountText('ad', l.adTotal)}</b></span>`
       // ★本体(Chrome 拡張)への導線。配信ごとに「この配信を拡張で記録する」を置く。
       // ★🧩(本体への導線)と X でシェアは一塊で右端へ(.stats が折り返しても離ればなれにならない)。
       + '<span class="stats-actions">'
@@ -408,8 +409,8 @@ function render(data) {
         : '')
       + renderLanes(buckets, l.liveId, gp)
       + '<div class="cols">'
-      + `<div class="col"><h3><img src="${esc(FACE.kontaSmile)}" alt="" loading="lazy" decoding="async">ギフトで支えた人 <span class="sum">${num(l.giftTotal)}pt${gp.sum > 0 ? ` <span class="sum-delta">${esc(formatPtDelta(gp.sum))}</span>` : ''}</span></h3>${renderRows(rows.gift, l.liveId, 'gift', gp)}</div>`
-      + `<div class="col"><h3><img src="${esc(FACE.tanuNormal)}" alt="" loading="lazy" decoding="async">広告で支えた人 <span class="sum">${num(l.adTotal)}pt</span></h3>${renderRows(rows.ad, l.liveId, 'ad')}</div>`
+      + `<div class="col"><h3><img src="${esc(FACE.kontaSmile)}" alt="" loading="lazy" decoding="async">ギフトで支えた人 <span class="sum">${supportAmountText('gift', l.giftTotal)}${gp.sum > 0 ? ` <span class="sum-delta">${esc(supportDeltaText('gift', gp.sum))}</span>` : ''}</span></h3>${renderRows(rows.gift, l.liveId, 'gift', gp)}</div>`
+      + `<div class="col"><h3><img src="${esc(FACE.tanuNormal)}" alt="" loading="lazy" decoding="async">広告で支えた人 <span class="sum">${supportAmountText('ad', l.adTotal)}</span></h3>${renderRows(rows.ad, l.liveId, 'ad')}</div>`
       + renderCommentCol(l, cp)
       + '</div></section>';
   }).join('');

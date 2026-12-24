@@ -240,6 +240,69 @@ export function syncPersonTileInfluence(tileEl, person, source = person) {
 }
 
 /**
+ * タイル以外の顔(発言パネルの見出し・PICK UP・吹き出しなど)も、札を描いたところで人数の鍵を覚える。
+ * 覚えた顔は collectInfluenceFaces が数え、覚えていない顔の画像は collectUnregisteredFaces が「部品を通っていない顔」として数える。
+ * @param {Element | null | undefined} el 顔と札を含む箱
+ * @param {unknown} source 人数の鍵を引く人
+ */
+export function noteInfluenceFace(el, source) {
+  if (!el) return;
+  influenceFaceKeys.set(el, source && typeof source === 'object' ? influenceFaceKeysValue(source) : '');
+}
+
+/** HTML の文字列で描く顔の番号 → 人数の鍵。番号は画面の中だけの通し番号(人の ID は DOM に書かない)。 */
+const faceKeysById = new Map();
+const faceIdByKeys = new Map();
+
+/**
+ * HTML の文字列で描く顔の箱に付ける属性。札と同じ部品を通ったことの印で、計器が人数の鍵を引く。
+ * @param {unknown} source 人数の鍵を引く人
+ * @returns {string} ` data-nl-face="N"`
+ */
+export function influenceFaceAttr(source) {
+  const keys = source && typeof source === 'object' ? influenceFaceKeysValue(source) : '';
+  let id = faceIdByKeys.get(keys);
+  if (id === undefined) {
+    id = faceKeysById.size + 1;
+    faceKeysById.set(id, keys);
+    faceIdByKeys.set(keys, id);
+  }
+  return ` data-nl-face="${id}"`;
+}
+
+/** @param {Element} el @returns {string | undefined} */
+function noteKeysOf(el) {
+  const k = influenceFaceKeys.get(el);
+  if (k !== undefined) return k;
+  const id = el.getAttribute ? el.getAttribute('data-nl-face') : null;
+  return id === null ? undefined : (faceKeysById.get(Number(id)) ?? '');
+}
+
+/** @param {Element} node @returns {Element | null} いちばん近い、部品を通った顔の箱 */
+function nearestNoted(node) {
+  for (let el = /** @type {Element | null} */ (node); el; el = el.parentElement) if (noteKeysOf(el) !== undefined) return el;
+  return null;
+}
+
+/**
+ * 顔の画像のうち、noteInfluenceFace / syncPersonTileInfluence / influenceFaceAttr を通った箱の中に無いもの。
+ * @param {ParentNode | null | undefined} root
+ * @param {string} selector 人の顔の画像(influenceFaceAudit.js の PERSON_FACE_IMG_SELECTOR)
+ * @returns {Array<{ where: string, cls: string }>}
+ */
+export function collectUnregisteredFaces(root, selector) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  /** @type {Array<{ where: string, cls: string }>} */
+  const out = [];
+  for (const img of root.querySelectorAll(selector)) {
+    if (!img.getAttribute('src') || nearestNoted(img)) continue; // 顔がまだ入っていない画像(使い回すカードの空きなど)は数えない
+    const box = img.parentElement ? img.parentElement.closest('[id]') : null;
+    out.push({ where: box ? box.id : 'unknown', cls: String(img.getAttribute('class') || img.tagName.toLowerCase()) });
+  }
+  return out;
+}
+
+/**
  * 画面にある顔(syncPersonTileInfluence を通ったタイル)を集める。場所はいちばん近い id の付いた箱の名前。
  * auditInfluenceFaces(influenceFaceAudit.js)へ渡す。確かめるときだけ呼ぶ(全要素を見る)。
  * @param {ParentNode | null | undefined} root
@@ -250,13 +313,14 @@ export function collectInfluenceFaces(root) {
   /** @type {Array<{ where: string, keys: string, hasBadge: boolean }>} */
   const out = [];
   for (const el of root.querySelectorAll('*')) {
-    const keys = influenceFaceKeys.get(el);
+    const keys = noteKeysOf(el);
     if (keys === undefined) continue;
     const box = el.parentElement ? el.parentElement.closest('[id]') : null;
     out.push({
       where: box ? box.id : 'unknown',
       keys,
-      hasBadge: Boolean(el.querySelector(INFLUENCE_FACE_BADGE_SELECTOR)),
+      // 中に別の人の顔(返信した人など)があるときは、その人の札を数えない
+      hasBadge: Array.from(el.querySelectorAll(INFLUENCE_FACE_BADGE_SELECTOR)).some((badge) => nearestNoted(badge) === el),
     });
   }
   return out;
