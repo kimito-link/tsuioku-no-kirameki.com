@@ -36,7 +36,7 @@ describe('★メディアキット生成の共有化と統合', () => {
     expect(mkt).toContain('maskSupporters: maskShareLabels');
     const call = mkt.slice(mkt.indexOf('const html = await buildMarketingDashboardHtmlAsync(report, {'));
     expect(call.slice(0, 200)).toContain('mediaKitHtml,');
-    expect(mkt).toContain('new Blob([html]');
+    expect(mkt).toContain('new Blob([htmlWithFaces]');
   });
 
   it('メディアキットの生成が失敗・打ち切りでも分析レポートは必ず出す(fail-soft)', () => {
