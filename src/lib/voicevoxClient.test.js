@@ -421,6 +421,15 @@ describe('buildVoiceReadingText', () => {
     expect(buildVoiceReadingText({ name: '', text: 'にげろε≡≡ﾍ( ´Д`)ﾉ' })).toBe('にげろ');
     expect(buildVoiceReadingText({ name: '', text: '3m先のm9a' })).toBe('3m先のm9a');
   });
+
+  it('٩(๑❛ᴗ❛๑)۶・ε=ε= の顔文字だけのコメントも読まず、本文つきは本文だけ読む(前: 「たろう、٩(๑ ᴗ ๑)۶」「たろう、ε=ε=」)', () => {
+    for (const text of ['٩(๑❛ᴗ❛๑)۶', 'ε=ε=', 'ε=ε=┏(・_・)┛', '(っ´ω`c)', 'OTL']) {
+      expect(buildVoiceReadingText({ name: 'たろう', text })).toBe('');
+    }
+    expect(buildVoiceReadingText({ name: 'たろう', text: 'できた٩(๑❛ᴗ❛๑)۶' })).toBe('たろう、できた');
+    expect(buildVoiceReadingText({ name: '', text: 'にげろε=ε=' })).toBe('にげろ');
+    expect(buildVoiceReadingText({ name: '', text: '1=1です' })).toBe('1=1です');
+  });
 });
 
 describe('buildMergedVoiceText', () => {
