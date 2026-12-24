@@ -48,3 +48,19 @@ export function excludeBroadcasterFromCommentEntries(entries, broadcasterUid) {
 export function aggregationBroadcasterUserId(snapshot) {
   return String(snapshot?.broadcasterUserId ?? '').trim();
 }
+
+/**
+ * 記録の行も見て決める「配信者本人」の userId（マーケ分析）。
+ *   YouTube は配信の情報にチャンネルの ID が無いことがあり、そのときスナップショットの ID は行の ID と合わない。
+ *   その ID の行が1つも無ければ、配信者の印（owner）が付いた行の ID を使う。
+ *
+ * @param {{ broadcasterUserId?: unknown }|null|undefined} snapshot
+ * @param {Array<{ userId?: unknown, badges?: unknown }>} rows
+ * @returns {string}
+ */
+export function broadcasterUserIdForRows(snapshot, rows) {
+  const uid = aggregationBroadcasterUserId(snapshot);
+  if (uid && rows.some((row) => String(row?.userId ?? '').trim() === uid)) return uid;
+  const owner = rows.find((row) => Array.isArray(row?.badges) && row.badges.includes('owner') && String(row.userId ?? '').trim());
+  return owner ? String(owner.userId).trim() : uid;
+}
