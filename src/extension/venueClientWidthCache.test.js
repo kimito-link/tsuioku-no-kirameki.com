@@ -11,7 +11,7 @@ function fakeRO() {
 }
 
 describe('venueClientWidthCache', () => {
-  it('2回目からは clientWidth を読まず控えを返し、大きさが変わった知らせで測り直す', () => {
+  it('2回目からは clientWidth を読まず控えを返し、大きさが変わった知らせの中で測り直す', () => {
     const ro = fakeRO();
     let reads = 0;
     let w = 900;
@@ -23,8 +23,9 @@ describe('venueClientWidthCache', () => {
     expect(ro.inst.targets).toEqual([el]);
     w = 700;
     ro.fire(el);
-    expect(c.width(el)).toBe(700);
     expect(reads).toBe(2);
+    expect(c.width(el)).toBe(700);
+    expect(reads).toBe(2); // 測り直しは知らせの中の1回だけ
     expect(ro.inst.targets.length).toBe(1); // 見張りは1回だけ
   });
   it('0 は控えない(まだ並んでいない時は次も測る)・ResizeObserver が無ければ毎回測る', () => {

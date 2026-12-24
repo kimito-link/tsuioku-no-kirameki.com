@@ -3,6 +3,7 @@
 //
 // 使い方(クラウドは画面が無いので xvfb-run を付ける):
 //   PANEL=kick EXT_DIR=extension CPU_THROTTLE=4 xvfb-run -a node scripts/measure-panel-load.mjs
+//   PANEL=yt ...     (YouTube の配信。流し方は kick と同じ)
 //   PANEL=nico ...   (sidepanel.html。記録は NLS_CDB_APPEND で種まき・流し込み=視聴タブと同じ経路)
 //   PANEL=popup ...  (popup.html を単独で開く。記録はニコ生と同じ)
 // 主な環境変数:
@@ -26,6 +27,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { browserWindow } from './lib/browser-window.mjs';
+import { fakeYtFaceParts, serveFakeYtFaces } from './lib/fake-yt-faces.mjs';
 import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
 
 const PANEL = process.env.PANEL || 'kick';
@@ -41,8 +43,9 @@ const wantAlloc = String(process.env.MEASURE_ALLOC || '') === '1';
 const outPath = resolve(process.env.MEASURE_OUT || `.artifacts/panel-load-${PANEL}.json`);
 const isNico = PANEL === 'nico' || PANEL === 'popup';
 const LV = 'lv349990001';
-const KICK_KEY = 'kk.benchch.777';
-const KICK_URL = 'https://kick.com/benchch';
+const isYt = PANEL === 'yt';
+const KICK_KEY = isYt ? 'panelBench1' : 'kk.benchch.777';
+const KICK_URL = isYt ? `https://www.youtube.com/watch?v=${KICK_KEY}` : 'https://kick.com/benchch';
 
 const swPort = 9400 + Math.floor(Math.random() * 500);
 const context = await chromium.launchPersistentContext('', {
@@ -59,6 +62,8 @@ const context = await chromium.launchPersistentContext('', {
     ...(process.env.MEASURE_SW_PROFILE === '1' ? [`--remote-debugging-port=${swPort}`] : []),
   ],
 });
+
+await serveFakeYtFaces(context);
 
 /** @type {Record<string, any>} */
 const report = { at: new Date().toISOString(), PANEL, extDir, throttle, floodMs, prefill, people, rate };
@@ -178,7 +183,7 @@ try {
   const seed = await context.newPage();
   await seed.goto(`chrome-extension://${extId}/status.html`, { waitUntil: 'domcontentloaded' });
   const t0 = Date.now();
-  report.prefillRes = await seed.evaluate(async ({ n, ppl, isNico, LV, KICK_KEY, KICK_URL }) => {
+  report.prefillRes = await seed.evaluate(async ({ n, ppl, isNico, isYt, face, LV, KICK_KEY, KICK_URL }) => {
     const now = Date.now();
     let last = null;
     if (isNico) {
@@ -193,20 +198,20 @@ try {
       }
     } else {
       await chrome.storage.local.set({ yt_last_stream_url: { url: KICK_URL, key: KICK_KEY, at: now } });
-      await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId: KICK_KEY, title: 'ベンチの配信タイトル', broadcasterName: 'ベンチ配信者', broadcasterChannelId: 'kk:99999', broadcasterHandle: 'benchch', broadcasterIconUrl: '', concurrentViewers: 1234, startedAt: now - 3600_000, startedAtApprox: false } });
+      await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId: KICK_KEY, title: 'ベンチの配信タイトル', broadcasterName: 'ベンチ配信者', broadcasterChannelId: isYt ? `UC${'z'.repeat(22)}` : 'kk:99999', broadcasterHandle: 'benchch', broadcasterIconUrl: '', concurrentViewers: 1234, startedAt: now - 3600_000, startedAtApprox: false } });
       for (let i = 0; i < n; i += 500) {
         const items = [];
         for (let j = i; j < Math.min(n, i + 500); j += 1) {
           const u = j % ppl;
-          items.push({ id: `pre${j}`, channelId: `kk:${100000 + u}`, name: `user${u}`, login: `user${u}`, text: `こんにちは ${j}`, iconUrl: '', badges: [], ts: '', channel: '', color: '', amount: 0, currency: '', postedAtMs: now - (n - j) * 150 });
+          items.push({ id: `pre${j}`, channelId: isYt ? `UC${String(u).padStart(22, 'a')}` : `kk:${100000 + u}`, name: `user${u}`, login: `user${u}`, text: `こんにちは ${j}`, iconUrl: isYt && face ? `${face[0]}${u}${face[1]}` : '', badges: [], ts: '', channel: '', color: '', amount: 0, currency: '', postedAtMs: now - (n - j) * 150 });
         }
         last = await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: KICK_KEY, chatFilterLabel: '', items } });
       }
     }
     return { last: JSON.stringify(last).slice(0, 200) };
-  }, { n: prefill, ppl: people, isNico, LV, KICK_KEY, KICK_URL });
+  }, { n: prefill, ppl: people, isNico, isYt, face: fakeYtFaceParts, LV, KICK_KEY, KICK_URL });
   report.prefillMs = Date.now() - t0;
-  report.influenceSeed = await seedInfluence(seed, isNico ? 'nico' : 'kk');
+  report.influenceSeed = await seedInfluence(seed, isNico ? 'nico' : isYt ? 'yt' : 'kk');
 
   // 2) 横の欄を開く(遅い PC の条件で)
   const page = await context.newPage();
@@ -274,7 +279,7 @@ try {
     await cdp.send('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
   }
   // MEASURE_NOPANEL=1: 横の欄を開かずに流す(記録側だけの速さ=横の欄が記録を遅らせていないかの対照)
-  const url = process.env.MEASURE_NOPANEL === '1' ? 'manifest.json' : PANEL === 'nico' ? 'sidepanel.html' : PANEL === 'popup' ? 'popup.html' : `yt-sidepanel.html?stream=kick:benchch`;
+  const url = process.env.MEASURE_NOPANEL === '1' ? 'manifest.json' : PANEL === 'nico' ? 'sidepanel.html' : PANEL === 'popup' ? 'popup.html' : isYt ? `yt-sidepanel.html?video=${KICK_KEY}` : 'yt-sidepanel.html?stream=kick:benchch';
   const openAt = Date.now();
   await page.goto(`chrome-extension://${extId}/${url}`, { waitUntil: 'domcontentloaded' });
   // 中身(popup.html)を持つフレーム。sidepanel.html は iframe の中。
@@ -330,7 +335,7 @@ try {
     await sw2.send('Profiler.setSamplingInterval', { interval: 1000 });
     await sw2.send('Profiler.start');
   }
-  const flood = seed.evaluate(async ({ ms, perSec, ppl, isNico, LV, KICK_KEY, startAt }) => {
+  const flood = seed.evaluate(async ({ ms, perSec, ppl, isNico, isYt, face, LV, KICK_KEY, startAt }) => {
     const perTick = Math.max(1, Math.round(perSec * 0.25));
     let n = startAt;
     let fail = 0;
@@ -350,7 +355,7 @@ try {
           const u = id % 10 < 7 ? id % ppl : ppl + id;
           rows.push(isNico
             ? { commentNo: id + 1, text: `ライブ ${id} おめでとう`, userId: String(10000000 + u), nickname: `応援${u}`, avatarUrl: '', vpos: id * 50, is184: false, capturedAt: now }
-            : { id: `live${id}`, channelId: `kk:${100000 + u}`, name: `user${u}`, login: `user${u}`, text: `ライブ ${id} おめでとう`, iconUrl: '', badges: [], ts: '', channel: '', color: '', amount: 0, currency: '', postedAtMs: now });
+            : { id: `live${id}`, channelId: isYt ? `UC${String(u).padStart(22, 'a')}` : `kk:${100000 + u}`, name: `user${u}`, login: `user${u}`, text: `ライブ ${id} おめでとう`, iconUrl: isYt && face ? `${face[0]}${u}${face[1]}` : '', badges: [], ts: '', channel: '', color: '', amount: 0, currency: '', postedAtMs: now });
         }
         const msg = isNico
           ? { type: 'NLS_CDB_APPEND', mode: 'offscreen', liveId: LV, rawRows: rows, watchUrl: `https://live.nicovideo.jp/watch/${LV}` }
@@ -368,9 +373,9 @@ try {
     lat.sort((a, b) => a - b);
     const q = (p) => (lat.length ? Math.round(lat[Math.min(lat.length - 1, Math.floor(lat.length * p))]) : -1);
     return { sent: n - startAt, fail, ackP50: q(0.5), ackP90: q(0.9), ackMax: q(1), maxInflight, inflightEnd: inflight };
-  }, { ms: floodMs, perSec: rate, ppl: people, isNico, LV, KICK_KEY, startAt: prefill });
+  }, { ms: floodMs, perSec: rate, ppl: people, isNico, isYt, face: fakeYtFaceParts, LV, KICK_KEY, startAt: prefill });
   const ticker = setInterval(() => { snapAll(`flood`).then((s) => samples.push(s)).catch(() => {}); }, sampleMs);
-  const influenceFlow = flowInfluence(seed, isNico ? 'nico' : 'kk', floodMs);
+  const influenceFlow = flowInfluence(seed, isNico ? 'nico' : isYt ? 'yt' : 'kk', floodMs);
   report.flood = await flood;
   report.influence = await influenceFlow;
   if (sw2) {

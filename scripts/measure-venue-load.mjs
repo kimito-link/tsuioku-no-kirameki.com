@@ -9,12 +9,14 @@
 //   MEASURE_RATE      流し込む 1秒あたりの件数(既定 30)
 //   MEASURE_MS        流し込む時間(既定 60000)
 //   MEASURE_OUT       結果 JSON の置き場(既定 .artifacts/venue-load.json)
+//   MEASURE_FAKE_AVATAR 1 で本物に近い顔画像を配る(lib/fake-yt-faces.mjs)
 //   MEASURE_SHOT      画面の写真(既定 .artifacts/venue-load.png)
 // 出るもの: 長い仕事(50ms 超)の数・合計・最長、rAF の途切れ、DOM の数、関数ごとの自分時間 上位。
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { browserWindow } from './lib/browser-window.mjs';
+import { fakeYtFaceParts, serveFakeYtFaces } from './lib/fake-yt-faces.mjs';
 import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
@@ -39,6 +41,8 @@ const context = await chromium.launchPersistentContext('', {
     '--no-default-browser-check',
   ],
 });
+
+await serveFakeYtFaces(context);
 
 /** @type {Record<string, any>} */
 const report = { at: new Date().toISOString(), extDir, throttle, floodMs, prefill, people, rate };
@@ -193,7 +197,7 @@ try {
   const seed = await context.newPage();
   await seed.goto(`chrome-extension://${extId}/yt-venue.html`, { waitUntil: 'domcontentloaded' });
   const t0 = Date.now();
-  report.prefillRes = await seed.evaluate(async ({ n, ppl, vid }) => {
+  report.prefillRes = await seed.evaluate(async ({ n, ppl, vid, face }) => {
     const batch = 200;
     let added = 0;
     for (let i = 0; i < n; i += batch) {
@@ -205,6 +209,7 @@ try {
           name: `応援${u}`,
           text: `コメント ${j} ${'わこつ'.repeat(1 + (j % 4))}`,
           channelId: `UC${String(u).padStart(22, 'a')}`,
+          iconUrl: face ? `${face[0]}${u}${face[1]}` : '',
           postedAtMs: Date.now() - (n - j) * 150,
         });
       }
@@ -212,7 +217,7 @@ try {
       added += Number(res?.addedCount || 0);
     }
     return { added };
-  }, { n: prefill, ppl: people, vid: videoId });
+  }, { n: prefill, ppl: people, vid: videoId, face: fakeYtFaceParts });
   report.prefillMs = Date.now() - t0;
   report.influenceSeed = await seedInfluence(seed, 'yt');
 
@@ -282,7 +287,7 @@ try {
   await page.goto(`chrome-extension://${extId}/yt-venue.html?vid=${encodeURIComponent(videoId)}`, { waitUntil: 'domcontentloaded' });
 
   // 3) コメントを流し続ける(種まきページから・会場とは別の窓)
-  const flood = seed.evaluate(async ({ ms, perSec, ppl, vid, startAt }) => {
+  const flood = seed.evaluate(async ({ ms, perSec, ppl, vid, startAt, face }) => {
     const perTick = Math.max(1, Math.round(perSec * 0.25));
     let n = startAt;
     const t = performance.now();
@@ -299,6 +304,7 @@ try {
             name: `応援${u}`,
             text: `ライブ ${id} おめでとう`,
             channelId: `UC${String(u).padStart(22, 'a')}`,
+          iconUrl: face ? `${face[0]}${u}${face[1]}` : '',
             postedAtMs: Date.now(),
           });
         }
@@ -310,7 +316,7 @@ try {
       }, 250);
     });
     return { sent: n - startAt };
-  }, { ms: floodMs, perSec: rate, ppl: people, vid: videoId, startAt: prefill });
+  }, { ms: floodMs, perSec: rate, ppl: people, vid: videoId, startAt: prefill, face: fakeYtFaceParts });
   const influenceFlow = flowInfluence(seed, 'yt', floodMs);
   report.flood = await flood;
   report.influence = await influenceFlow;
