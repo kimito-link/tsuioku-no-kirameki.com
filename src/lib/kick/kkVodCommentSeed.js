@@ -7,9 +7,11 @@
  * v0.1.2375(りんく「動画の会場も横の欄も、スクロールするほど人数もコメント数も増え続けて」・Twitch 録画と同じ形に):
  *   Kick 録画の再生チャットは、再生位置の分しか描かないので、会場・横の欄はいつまでも数人のままだった。
  *   2026-12-04 実ページで測った口: GET https://web.kick.com/api/v1/chat/<id>/history?start_time=<ISO8601>
- *   (accept: application/json・x-app-platform: web・kick.com のページの中から credentials:'omit' で 200。ブラウザの外の curl は 403)。
+ *   (accept: application/json・kick.com のページの中から credentials:'omit' で 200。ブラウザの外の curl は 403)。
+ *   ★独自のヘッダー(x-app-platform)を付けない。付けると窓ごとに事前確認(OPTIONS)が 1 回増え、200ms おきの 42 回目で 429 になった。
+ *     外すと同じ応答が返り、約 90 回まで続けて読めた。それでも 429 は来るので、間をあけた読み直しとセットで最後まで読める(2026-12-24 実ページで実測)。
  *   1 回の応答は start_time から 5 秒の窓の分(プレイヤーも再生の 5 秒ごとに同じ口を呼ぶ)。start_time があると cursor は無視される。
- *   ここでは「続きを読んで」の合図 1 回につき、続く 5 秒の窓を 24 個(2 分ぶん)順番に読む(1 回ごとに 200ms 以上あける)。
+ *   ここでは「続きを読んで」の合図 1 回につき、続く 5 秒の窓を 24 個(2 分ぶん)順番に読む(最初の 1 回分は 200ms、そのあとは 1 秒ずつあける)。
  *   録画の終わり・行の上限(20,000)で止める。別の録画へ移ったら読みかけを捨てる(メモリを増やし続けない)。
  *   ★<id> はチャンネルの id(2026-12-04 実測: adinross はチャンネル 875396・chatroom 875062 で、再生チャットは chat/875396/history を呼んだ。
  *     xqc は両方 668 で区別できなかった)。ライブの過去ログ(kickApi.js kickChatHistoryUrl)もチャンネルの id。
@@ -24,8 +26,13 @@ import { safeSlice } from '../htmlText.js';
 export const KK_VOD_WINDOW_SEC = 5;
 /** 合図 1 回で読む窓の数(24 × 5 秒 = 2 分ぶん) */
 export const KK_VOD_WINDOWS_PER_MORE = 24;
-/** 窓ごとにあける間(ミリ秒) */
+/** 最初の 1 回分で窓ごとにあける間(ミリ秒)。開いてすぐ席を出すため、ここだけ速い */
 export const KK_VOD_GAP_MS = 200;
+/**
+ * 2 回目からの間。Kick は同じ人の取得をまとめて数えるので、200ms で読み続けると約 25 秒で 429 になり、
+ * ページ自身の Chat Replay まで約 30 秒止まった(2026-12-24 実ページで実測)。プレイヤーの分を残す速さにする。
+ */
+export const KK_VOD_STEADY_GAP_MS = 1000;
 /** 1 本の録画で持つ行の上限(重くならない上限) */
 export const KK_VOD_MAX_ROWS = 20_000;
 /** 長さが分からない録画で、空の回がこれだけ続いたら終わりとみなす */
@@ -38,6 +45,12 @@ export const KK_VOD_RETRY_GAP_MS = 10_000;
  * 「もう一度読む」を押すまで止まっていた(ensure が cursorSec>0 で戻るため)。押せば読めるので、間をあけて数回だけ自分で続ける。
  */
 export const KK_VOD_AUTO_RETRY_MAX = 3;
+/** 読み直しまでの間。読みすぎで断られると 30 秒後もまだ断られ、60 秒後に読めた(2026-12-24 実測)ので、だんだん長く待つ */
+const KK_VOD_AUTO_RETRY_GAPS_MS = [KK_VOD_RETRY_GAP_MS, 30_000, 60_000];
+/** @param {number} tries 済んだ読み直しの回数 */
+export function kkVodRetryGapMs(tries) {
+  return KK_VOD_AUTO_RETRY_GAPS_MS[Math.min(tries, KK_VOD_AUTO_RETRY_GAPS_MS.length - 1)];
+}
 
 /** @param {unknown} v */
 function obj(v) {
@@ -151,10 +164,10 @@ export function kickVodRowsFromHistory(json, vodStartMs) {
   return out;
 }
 
-/** kick.com のページの中から、資格情報なしで読む(実測の形) @param {string} url */
-export async function kickVodFetchJson(url) {
+/** kick.com のページの中から、資格情報なしで読む @param {string} url @param {Record<string, string>} [headers] 独自のヘッダーは事前確認が増えるので、続けて読む口には付けない */
+export async function kickVodFetchJson(url, headers = {}) {
   const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10_000) : undefined;
-  const res = await fetch(url, { credentials: 'omit', headers: { accept: 'application/json', 'x-app-platform': 'web' }, ...(signal ? { signal } : {}) });
+  const res = await fetch(url, { credentials: 'omit', headers: { accept: 'application/json', ...headers }, ...(signal ? { signal } : {}) });
   if (!res.ok) throw new Error(`kk_vod_${res.status}`);
   return await res.json();
 }
@@ -273,9 +286,9 @@ export function createKkVodCommentSeed(deps) {
           added += 1;
         }
         st.cursorSec += KK_VOD_WINDOW_SEC;
-        if (w + 1 < perMore) await sleep(gapMs);
+        if (w + 1 < perMore) await sleep(st.cursorSec < perMore * KK_VOD_WINDOW_SEC ? gapMs : Math.max(gapMs, KK_VOD_STEADY_GAP_MS));
       }
-      if (added > 0) st.autoRetries = 0; // 続きが読めたら、次に読み損ねたときの回数は数え直す
+      st.autoRetries = 0; // 1 回分を読み切れたら、次に読み損ねたときの回数は数え直す(コメントの無い区間が続いても止まらない)
       if (added === 0 && !(meta.durationSec > 0)) {
         st.emptyBatches += 1;
         if (st.emptyBatches >= KK_VOD_MAX_EMPTY_BATCHES) st.exhausted = true;
@@ -297,10 +310,10 @@ export function createKkVodCommentSeed(deps) {
 
   /** @type {any} */
   let api = null;
-  /** 読み損ねたあと、10 秒後に 1 回だけ ensure を呼ぶ(上限まで) @param {string} id @param {KkSlot} st */
+  /** 読み損ねたあと、間をあけて 1 回だけ ensure を呼ぶ(上限まで) @param {string} id @param {KkSlot} st */
   const retryLater = (id, st) => {
     if (st.autoRetries >= KK_VOD_AUTO_RETRY_MAX) return;
-    try { later(() => { if (byVideo.get(id) === st) void api?.ensure(id); }, KK_VOD_RETRY_GAP_MS); } catch { /* 合図が置けなければ「もう一度読む」で */ }
+    try { later(() => { if (byVideo.get(id) === st) void api?.ensure(id); }, kkVodRetryGapMs(st.autoRetries)); } catch { /* 合図が置けなければ「もう一度読む」で */ }
   };
 
   api = {
@@ -314,8 +327,8 @@ export function createKkVodCommentSeed(deps) {
       const st = slotOf(id);
       if (st.inFlight || st.exhausted) return;
       if (st.cursorSec > 0) {
-        // 最初の回の途中で読み損ねた: 10 秒あけて、上限の回数だけ続き(失敗した窓)から自分で読み直す
-        if (!st.moreError || st.autoRetries >= KK_VOD_AUTO_RETRY_MAX || now() - st.failedAt < KK_VOD_RETRY_GAP_MS) return;
+        // 途中で読み損ねた: 間をあけて、上限の回数だけ続き(失敗した窓)から自分で読み直す
+        if (!st.moreError || st.autoRetries >= KK_VOD_AUTO_RETRY_MAX || now() - st.failedAt < kkVodRetryGapMs(st.autoRetries)) return;
         st.autoRetries += 1;
         await readBatch(id, st);
         if (st.moreError) retryLater(id, st);
@@ -336,7 +349,9 @@ export function createKkVodCommentSeed(deps) {
       const id = String(videoId || '').trim();
       const st = byVideo.get(id);
       if (!st || !st.meta) return false;
-      return (await readBatch(id, st)) > 0;
+      const added = await readBatch(id, st);
+      if (st.moreError) retryLater(id, st);
+      return added > 0;
     },
     /** 会場・横の欄の「続きを読む」に渡す状態(Twitch 録画と同じ形) @param {string} videoId */
     feedState(videoId) {
@@ -349,7 +364,7 @@ export function createKkVodCommentSeed(deps) {
         done: st.exhausted,
         full: st.rows.length >= maxRows,
         ...(st.moreError || (!st.meta && st.metaFailedAt) ? { error: 'failed' } : {}),
-        // 続きを読み損ねただけなら、10 秒後に自分で読み直す(止まったのではない)
+        // 続きを読み損ねただけなら、間をあけて自分で読み直す(止まったのではない)
         ...(st.moreError && st.cursorSec > 0 && st.autoRetries < KK_VOD_AUTO_RETRY_MAX ? { retrying: true } : {}),
       };
     },

@@ -54,6 +54,8 @@ export function videoBoardFromWatchCard(card) {
   const emptyHint = (storedHint === VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL ? VIDEO_GRID_EMPTY_HINT : storedHint) || videoGridEmptyHint({ sourceUrl, isShorts: card.isShorts === true });
   const isShorts = card.isShorts === true || emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS;
   // 通常動画は behavior をそのまま返す（別窓の同一性の回帰を守る）。Shorts だけ空案内を載せる。
-  if (!isShorts && emptyHint === VIDEO_GRID_EMPTY_HINT) return behavior;
-  return { ...behavior, sourceUrl, isShorts, emptyHint };
+  // 公式の件数が0件と分かっている動画だけ、件数も載せる(会場が「コメントはまだありません」と言えるように)
+  const noComments = card.facts?.commentTotal === 0 ? { commentTotal: 0 } : null;
+  if (!isShorts && !noComments && emptyHint === VIDEO_GRID_EMPTY_HINT) return behavior;
+  return { ...behavior, sourceUrl, isShorts, emptyHint, ...noComments };
 }

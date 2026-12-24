@@ -6440,7 +6440,7 @@ export function mountVenueBarButton(options = {}) {
     venueTransientFirstSeen.clear();
     // 配信切替は意図的な空表示(前配信を持ち越さない)。clearDisplay で lastGood も破棄。
     clearDisplay();
-    venueReadDone = false; loadingSign.restart();
+    venueReadDone = false; loadingSign.restart(); statStrip.restart();
   };
   /**
    * 会場を開いたまま、ページの中で別の配信へ移った(YouTube・TikTok などは移ってもページを読み込み直さない)。
@@ -7391,7 +7391,7 @@ export function mountVenueBarButton(options = {}) {
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
       renderResidents();
       renderCharFrame(); // v0.1.777 額縁フレーム(四辺を3キャラで囲む)
-      venueReadDone = false; loadingSign.restart();
+      venueReadDone = false; loadingSign.restart(); statStrip.restart();
       startAggregation();
       startSpeechPolling();
     } else {

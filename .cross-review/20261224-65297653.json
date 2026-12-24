@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "652976538e49d12c37b9e196ca644f254d9bce02",
+  "base": "e69dea98ad9cc7cc9daf3d3be1bc4b7e3dea25cf",
+  "at": "2026-12-24T12:33:12+00:00",
+  "fixedBy": "claude",
+  "what": "録画の続きを待っている間に、会場の一番下で「すべて表示しました」と言わない",
+  "why": "読み損ねると続きが無い扱いになり、席があれば読み終わったとみなしていた。横の欄は「読み込み中」なので食い違った",
+  "focus": "読むだけにする。ブラウザや画面を操作する道具と新しい窓は使わない。見てほしい所: 読み直しを待つ間・読み損ねて止まったとき・全部読む(mode all)の途中・読み終わった後で、会場の一番下の行と横の欄の文が合っているか/読み直しを待つ間にスクロールで余計な取得を頼まないか/YouTube・Twitch・ツイキャスの既存の動きを変えていないか。",
+  "files": [
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/kick/kkVodCommentSeed.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoTopStats.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 685,
+      "log": "20261224-212142-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/venueVideoGrid.js",
+          "line": 377,
+          "reason": "読み損ねて `retrying` が無いとき（`error` あり、`loading` でも `retrying` でもなく、`videoGridFeedExhausted` は false）は一番下が `VIDEO_GRID_MORE_FEED`「▼ 続きを見る（コメントの続きを読み込みます）」になる。横の欄は `videoTopStats.js:220` の `videoLoadState` が `error` かつ `retrying !== true` で「止まりました」、同ファイル169行の `videoRecordedHowTo` が「続きの取得に失敗しました」、`videoCommentFeedBar.js:113` が「続きを読めませんでした」。`kkVodCommentSeed.js:363` は `autoRetries` が上限未満のときだけ `retrying` を付けるので上限後もこの分岐で、`retrying` を付けない YouTube の `error`（`ytCommentFeedPage.js:209`）と Twitch・ツイキャスの `moreError` も同じ食い違いになる。",
+          "handled": "直した: 917442890 で、読み損ねて止まったら会場の一番下にも「▼ 続きを読めませんでした。もう一度読む」と出す"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
