@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 21 / 1813 件
+## ⚠️ 役割コメントが無いソース 21 / 1814 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (112)
+- 📁 **.cross-review/** (119)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -111,6 +111,7 @@
   - `20261224-128ed864.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
+  - `20261224-17060303.json`
   - `20261224-17f129fe.json`
   - `20261224-1996adf9.json`
   - `20261224-1cc11712.json`
@@ -130,23 +131,28 @@
   - `20261224-61848ee5.json`
   - `20261224-6283b138.json`
   - `20261224-642a3410.json`
+  - `20261224-65297653.json`
   - `20261224-67a7b9b6.json`
   - `20261224-6ce23b5f.json`
   - `20261224-6d17b757.json`
   - `20261224-7882aebd.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
+  - `20261224-87637962.json`
   - `20261224-8991b787.json`
   - `20261224-89cb8ef1.json`
   - `20261224-8c5d5467.json`
   - `20261224-8cb01580.json`
   - `20261224-8d3c522a.json`
   - `20261224-90a3fb8f.json`
+  - `20261224-91744289.json`
   - `20261224-935b6826.json`
   - `20261224-94641222.json`
+  - `20261224-94b7387b.json`
   - `20261224-980a7480.json`
   - `20261224-9cb3a6a1.json`
   - `20261224-9facadea.json`
+  - `20261224-a752991f.json`
   - `20261224-aa492f73.json`
   - `20261224-ad90391d.json`
   - `20261224-aeff15c5.json`
@@ -161,6 +167,7 @@
   - `20261224-db7a7193.json`
   - `20261224-dcd924b1.json`
   - `20261224-e325c463.json`
+  - `20261224-e69dea98.json`
   - `20261224-e9e9571b.json`
   - `20261224-e9f63ceb.json`
   - `20261224-ea0269f3.json`
@@ -1471,7 +1478,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3817)
+- 📁 **src/** (3822)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1508,7 +1515,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (294)
+  - 📁 **extension/** (297)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1647,7 +1654,10 @@
     - `pageCaptureGaugePaint.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
+    - `pageInterceptNdgrDedupeLiveSwitch.test.js`
+    - `pageInterceptNdgrInFlightLiveSwitch.test.js`
     - `pageInterceptPastSegment.wiring.test.js`
+    - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
@@ -1988,7 +1998,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3315)
+  - 📁 **lib/** (3317)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3148,6 +3158,8 @@
     - `deepHarvestReason.extra.test.js`
     - `deepHarvestReason.js` — 深掘り収穫(deep harvest)の発動理由(起動/記録ON/配信切替/タブ可視)の定義と判定。
     - `deepHarvestReason.test.js`
+    - `deletedComments.js` — 配信で消されたコメント(本人の取り消し・配信者の削除や非表示)を、もう出している画面から外す。
+    - `deletedComments.test.js`
     - `deriveAvatarUrlFromUid.equivalence.test.js`
     - `deriveAvatarUrlFromUid.js` — v0.1.203 Patch 1: niconico ユーザー UID から avatar URL を確定パターンで生成する純関数。
     - `deriveAvatarUrlFromUid.test.js`
@@ -5379,7 +5391,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (216)
+- 📁 **tests/** (217)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5393,7 +5405,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (196)
+  - 📁 **e2e/** (197)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5558,6 +5570,7 @@
     - `twitcasting-recording.spec.js`
     - `twitch-recording.spec.js`
     - `venue-channel-program.spec.js`
+    - `venue-deleted-person.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-fit.spec.js`
     - `venue-gift-throw-repeat.spec.js`

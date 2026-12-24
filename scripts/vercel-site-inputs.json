@@ -252,6 +252,7 @@
     "src/lib/consoleErrorBuffer.js",
     "src/lib/crossSupporterRanking.js",
     "src/lib/customSoundStore.js",
+    "src/lib/deletedComments.js",
     "src/lib/deriveAvatarUrlFromUid.js",
     "src/lib/derivedCachePrune.js",
     "src/lib/devMarketingUnlock.js",
