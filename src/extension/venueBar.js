@@ -14,6 +14,7 @@ import {
   VENUE_PICKUP_CSS,
   venuePickupDisplayWidth,
   venuePickupPlacement,
+  venuePickupMaximizedRoom,
   venuePickupTopClearOf
 } from '../lib/venuePickupBanner.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
@@ -2810,15 +2811,18 @@ export function mountVenueBarButton(options = {}) {
   }
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
-    if (pickupEmpty()) return;
+    if (pickupEmpty()) { root.style.removeProperty('--nlsb-pickup-room'); return; }
     const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const layout = stageLayout.getBoundingClientRect();
-    const at = venuePickupPlacement(video, layout);
+    let at = venuePickupPlacement(video, layout);
     const width = pickupDrag.scaleWidth(venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth)); // 大きさのボタンで広げた分(venuePickupDrag.js)
     if (width > 0) pickupEls.root.style.setProperty('width', `${width}px`, 'important');
     else pickupEls.root.style.removeProperty('width');
-    if (at) { // 幅を書いたあとの高さで測り、会場の箱に掛かるなら箱の外へ
+    const up = venueMaximize.isMaximized() && !pickupDrag.moved() ? venuePickupMaximizedRoom(pickupEls.root.offsetHeight, window.innerHeight) : { room: 0, top: 0 };
+    root.style.setProperty('--nlsb-pickup-room', `${up.room}px`);
+    if (up.room) at = { left: Math.round(layout.width / 2), top: up.top, width };
+    else if (at) { // 幅を書いたあとの高さで測り、会場の箱に掛かるなら箱の外へ
       const box = seating.getBoundingClientRect();
       at.top = venuePickupTopClearOf(at.top, pickupEls.root.offsetHeight, { top: box.top - layout.top, bottom: box.bottom - layout.top }, window.innerHeight - layout.top);
     }
