@@ -18,6 +18,13 @@ let expireTimer;
 /** @type {ReturnType<typeof setInterval> | undefined} */
 let renewTimer;
 
+/** ほかの画面へ保存で知らせる。 @param {() => Promise<void>} write */
+async function share(write) {
+  try {
+    await write();
+  } catch { /* 拡張の入れ替え直後は書けない。この画面では効いている */ }
+}
+
 function current() {
   return { muted: state.muted, quiet: state.muted || state.listeningUntil > Date.now() };
 }
@@ -47,14 +54,6 @@ function start() {
   }).catch(() => { /* 拡張の入れ替え直後は読めない。音は今までどおり */ });
 }
 
-/** この画面はすぐ止め、ほかの画面へは保存で知らせる。 @param {Record<string, unknown>} bag */
-function applyAndShare(bag) {
-  apply();
-  try {
-    void Promise.resolve(chrome.storage.local.set(bag)).catch(() => {});
-  } catch { /* 拡張の入れ替え直後は書けない。この画面では効いている */ }
-}
-
 /** @param {(hush: { muted: boolean, quiet: boolean }) => void} fn 今の状態ですぐ1回呼び、変わるたびに呼ぶ */
 export function watchSoundHush(fn) {
   start();
@@ -62,11 +61,12 @@ export function watchSoundHush(fn) {
   fn(current());
 }
 
-/** @param {boolean} on */
+/** この画面はすぐ止め、ほかの画面へは保存で知らせる。 @param {boolean} on */
 export function setSoundMuted(on) {
   if (state.muted === on) return;
   state.muted = on;
-  applyAndShare({ [KEY_SOUND_MUTED]: on });
+  apply();
+  void share(() => chrome.storage.local.set({ [KEY_SOUND_MUTED]: on }));
 }
 
 /** マイクで聞き取っているあいだ、読み上げの声をマイクが拾わないように止める。 @param {boolean} on */
@@ -74,7 +74,8 @@ export function setMicListening(on) {
   clearInterval(renewTimer);
   const mark = () => {
     state.listeningUntil = on ? Date.now() + LISTENING_LEASE_MS : 0;
-    applyAndShare({ [KEY_MIC_LISTENING_UNTIL]: state.listeningUntil });
+    apply();
+    void share(() => chrome.storage.local.set({ [KEY_MIC_LISTENING_UNTIL]: state.listeningUntil }));
   };
   mark();
   if (on) renewTimer = setInterval(mark, LISTENING_RENEW_MS);
