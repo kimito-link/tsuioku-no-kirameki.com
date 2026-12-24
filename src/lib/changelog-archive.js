@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2579',
+    date: '2026-12-23',
+    summary: 'レポートのコメントCSVの日時を日本時間で書きます',
+    items: Object.freeze([
+      'レポートの「CSV をダウンロード」で、コメントの記録時刻を世界標準時ではなく日本時間で書くようにしました',
+      '日本の0時〜8時59分に記録したコメントの日付が、CSV では前の日になっていたのを直しました。指す時刻は同じなので、読み込むソフトでもずれません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2578',
     date: '2026-12-23',
     summary: '記録の数と公式の数のちがいを正しく表示',

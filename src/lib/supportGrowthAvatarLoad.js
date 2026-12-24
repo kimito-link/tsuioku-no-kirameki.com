@@ -77,7 +77,7 @@ const LATE_FACE_WAITERS_PER_KEY = 16;
 /**
  * @param {{
  *   fallbackSrc: string,
- *   fallbackSrcFor?: ((requestedSrc: string) => string)|null,
+ *   fallbackSrcFor?: ((requestedSrc: string, personKey?: string) => string)|null,
  *   urlKey?: (s: string) => string,
  *   onFallbackApplied?: (img: HTMLImageElement) => void,
  *   onRemoteSuccess?: (img: HTMLImageElement) => void,
@@ -106,21 +106,22 @@ export function createSupportAvatarLoadGuard(options) {
    * 失敗時に出す代替 src を決める。個別解決器があればそれを優先し、
    * 空を返したら共通の fallbackSrc に倒す(必ず何かを返す=壊れ画像にしない)。
    * @param {string} requestedSrc
+   * @param {string} [personKey]
    * @returns {string}
    */
-  const resolveFallbackRaw = (requestedSrc) => {
+  const resolveFallbackRaw = (requestedSrc, personKey) => {
     if (!fallbackSrcFor) return fallbackSrc;
     try {
-      const s = String(fallbackSrcFor(String(requestedSrc || '')) || '').trim();
+      const s = String(fallbackSrcFor(String(requestedSrc || ''), personKey) || '').trim();
       return s || fallbackSrc;
     } catch {
       return fallbackSrc; // 解決器の失敗で画像を壊さない
     }
   };
   // v0.1.2259: 代わりの顔が公式の灰色の既定アイコン(blank.jpg)になるときは、共通のゆっくり顔にする(灰色を出さない)。
-  /** @param {string} requestedSrc */
-  const resolveFallback = (requestedSrc) => {
-    const s = resolveFallbackRaw(requestedSrc);
+  /** @param {string} requestedSrc @param {string} [personKey] */
+  const resolveFallback = (requestedSrc, personKey) => {
+    const s = resolveFallbackRaw(requestedSrc, personKey);
     if (!isSiteDefaultSilhouetteUrl(s)) return s;
     return noAvatarFace() || s;
   };
@@ -167,6 +168,9 @@ export function createSupportAvatarLoadGuard(options) {
   /** その img にいちばん最後に頼んだ顔の URL(時間切れのあとに届いた顔を、別の人の img に貼らない) */
   /** @type {WeakMap<HTMLImageElement, string>} */
   const latestReq = new WeakMap();
+  /** その img の利用者 ID(あとからの再試行でも同じ人の顔を出す) */
+  /** @type {WeakMap<HTMLImageElement, string>} */
+  const personOf = new WeakMap();
   // venue-avatar-stale-mirror-DESIGN.md §C-1b: retryPolicy有効時にfailedKeys経由で
   //   再プローブが実際に発行された累計(§D計器のretriedTotalの実体)。
   let retriedTotal = 0;
@@ -174,30 +178,33 @@ export function createSupportAvatarLoadGuard(options) {
   /**
    * 未確認の HTTP URL にはフォールバックを返す（フリッカー防止）。
    * @param {string} requestedSrc
+   * @param {string} [personKey] 利用者 ID。読めないときに、顔の URL が無いときと同じ顔を出す
    * @returns {string}
    */
-  function pickDisplaySrc(requestedSrc) {
+  function pickDisplaySrc(requestedSrc, personKey) {
     const req = String(requestedSrc || '').trim();
-    if (!req) return resolveFallback(req);
+    if (!req) return resolveFallback(req, personKey);
     if (!isHttpOrHttpsUrl(req)) return req;
     // v0.1.2259: 公式の灰色の既定アイコンは読み込めてしまうので、確かめる前に「顔が無い」として代わりの顔へ(全部の欄で共通)
-    if (isSiteDefaultSilhouetteUrl(req)) return resolveFallback(req);
+    if (isSiteDefaultSilhouetteUrl(req)) return resolveFallback(req, personKey);
     if (req === fallbackSrc) return req;
     const key = urlKeyFn(req);
     // ★失敗が確定している URL は、その人ごとの代替顔へ倒す(全員同じ白丸にしない)。
-    if (key && failedKeys.has(key)) return resolveFallback(req);
+    if (key && failedKeys.has(key)) return resolveFallback(req, personKey);
     if (key && succeededKeys.has(key)) return req;
-    return resolveFallback(req);
+    return resolveFallback(req, personKey);
   }
 
   /**
    * バックグラウンドプローブ: 隠し Image で読み込みテストし、成功時のみ可視 img.src を差し替え。
    * @param {HTMLImageElement} img
    * @param {string} requestedSrc
+   * @param {string} [personKey] 利用者 ID(pickDisplaySrc と同じ)
    * @returns {HTMLImageElement|null} プローブ Image（テスト用）。プローブ不要なら null。
    */
-  function noteRemoteAttempt(img, requestedSrc) {
+  function noteRemoteAttempt(img, requestedSrc, personKey) {
     if (!(img instanceof HTMLImageElement)) return null;
+    personOf.set(img, String(personKey || ''));
     const req = String(requestedSrc || '').trim();
     if (!isHttpOrHttpsUrl(req)) return null;
     if (req === fallbackSrc) return null;
@@ -280,7 +287,7 @@ export function createSupportAvatarLoadGuard(options) {
        *   ★fallbackSrcFor が無い呼び出し元では resolveFallback が従来の
        *     fallbackSrc を返すので、実質的な見え方は変わらない(加法)。
        */
-      const alt = resolveFallback(req);
+      const alt = resolveFallback(req, personKey);
       if (alt && img.getAttribute('src') !== alt) {
         try { img.src = alt; } catch { /* no-op: 非DOM環境等 */ }
       }
@@ -418,7 +425,7 @@ export function createSupportAvatarLoadGuard(options) {
       }
       if (!isProbeRetryEligible(rec, nowMs, retryPolicy)) continue;
       if (activeProbes.has(img)) continue; // 進行中プローブへの二重発行を避ける
-      noteRemoteAttempt(img, req);
+      noteRemoteAttempt(img, req, personOf.get(img));
       result.retried += 1;
     }
     return result;

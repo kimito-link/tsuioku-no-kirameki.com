@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildYtGiftBags } from '../../extension-youtube/src/ytGiftToNico.js';
 import { buildMediaKitDocument } from './mediaKitExport.js';
-import { exportCommentsFromStoredRows, exportUserId } from './youtube/exportStoredComments.js';
+import { exportCommentsFromStoredRows } from './youtube/exportStoredComments.js';
+import { panelNumberForPerson } from './personFaceKey.js';
 
 // メディアキットの応援者と配信者の顔。ニコ生以外は記録にある本人の画像を出し、番号からニコニコの住所を作らない。
 
@@ -70,7 +71,7 @@ describe('メディアキットの顔: 記録にある本人の画像を使う',
     const [svc, person] = service;
     it(svc, async () => {
       const rows = await foreignRows(service);
-      const panelIds = new Map([1, 2, 3, 4].map((n) => [person(n), exportUserId(person(n))]));
+      const panelIds = new Map([1, 2, 3, 4].map((n) => [person(n), panelNumberForPerson(person(n))]));
       const out = await kit({
         platformId: svc, comments: rows, store: giftStore(rows, panelIds),
         broadcaster: { broadcasterName: '配信者', broadcasterUserId: '8000000099', broadcasterIconUrl: face(svc, 'caster') },

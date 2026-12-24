@@ -22,6 +22,7 @@ import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 import { videoRowReactions } from '../lib/videoVenueGrid.js';
 import { likeCountLabel } from '../lib/likeText.js';
+import { personFaceKey } from '../lib/personFaceKey.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -45,14 +46,14 @@ export function viewerBehaviorLaneFaceSrc(row, platform = '') {
   const resolved = resolveViewerBehaviorAvatarUrl(row?.isAnonymous ? '' : row?.id, row?.avatarUrl, platform);
   if (resolved && /^https?:/i.test(resolved) && !isSiteDefaultSilhouetteUrl(resolved)) return resolved;
   const key = String((row?.isAnonymous ? '' : row?.id) || row?.name || '').trim();
-  return anonymousIdenticonDataUrl(key && platform ? platform + ':' + key : key, 64) || VIEWER_BEHAVIOR_FALLBACK_AVATAR;
+  return anonymousIdenticonDataUrl(personFaceKey(key), 64) || VIEWER_BEHAVIOR_FALLBACK_AVATAR;
 }
 
 const LANE_IO = {
   storyAvatarLoadGuard: {
-    pickDisplaySrc: (/** @type {string} */ s) => laneAvatarGuard.pickDisplaySrc(s),
-    noteRemoteAttempt: (/** @type {HTMLImageElement} */ img, /** @type {string} */ s) => {
-      try { laneAvatarGuard.noteRemoteAttempt(img, s); } catch { /* 確かめられない環境では、最初に出した顔(必ず何か)のまま */ }
+    pickDisplaySrc: (/** @type {string} */ s, /** @type {string | undefined} */ personKey) => laneAvatarGuard.pickDisplaySrc(s, personKey),
+    noteRemoteAttempt: (/** @type {HTMLImageElement} */ img, /** @type {string} */ s, /** @type {string | undefined} */ personKey) => {
+      try { laneAvatarGuard.noteRemoteAttempt(img, s, personKey); } catch { /* 確かめられない環境では、最初に出した顔(必ず何か)のまま */ }
     },
   },
   isHttpOrHttpsUrl: (/** @type {unknown} */ u) => /^https?:/i.test(String(u || '')),

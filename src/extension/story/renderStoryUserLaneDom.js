@@ -95,7 +95,7 @@ import {
 
 /**
  * @typedef {{
- *   storyAvatarLoadGuard: { pickDisplaySrc: (s: string) => string, noteRemoteAttempt: (img: HTMLImageElement, requested: string) => void },
+ *   storyAvatarLoadGuard: { pickDisplaySrc: (s: string, personKey?: string) => string, noteRemoteAttempt: (img: HTMLImageElement, requested: string, personKey?: string) => void },
  *   isHttpOrHttpsUrl: (u: unknown) => boolean,
  *   storyTileUsesYukkuriTvStyle: (requested: string, display: string) => boolean,
  *   upgradeAnonymousAvatarImage?: (img: HTMLImageElement, userKey: string, sizePx?: number) => unknown,
@@ -705,7 +705,7 @@ function withCompactLaneAvatars(io) {
     ...io,
     storyAvatarLoadGuard: {
       ...guard,
-      pickDisplaySrc: (/** @type {string} */ s) => guard.pickDisplaySrc(compactLaneAvatarUrl(s)),
+      pickDisplaySrc: (/** @type {string} */ s, /** @type {string | undefined} */ personKey) => guard.pickDisplaySrc(compactLaneAvatarUrl(s), personKey),
     },
   };
 }

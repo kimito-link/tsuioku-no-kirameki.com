@@ -153,7 +153,7 @@ function broadcasterAvatarHtml(broadcaster, iconDataUrl, platformId) {
   }
   const url = personFaceUrl({ userId: broadcaster?.userId, url: broadcaster?.iconUrl, platformId });
   if (url) {
-    return `<span class="avatar" ${faceBackgroundStyleAttr(url)}></span>`;
+    return `<span class="avatar" ${faceBackgroundStyleAttr(url, broadcaster?.userId)}></span>`;
   }
   const initial = Array.from(name || '配')[0] || '配';
   return `<div class="avatar avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</div>`;
@@ -183,7 +183,7 @@ function supporterDisplayName(entry, platformId) {
 function supporterAvatarHtml(entry, displayName, platformId) {
   const url = personFaceUrl({ userId: entry?.userId, url: entry?.avatarUrl, platformId });
   if (url) {
-    return `<span class="s-avatar" ${faceBackgroundStyleAttr(url)}></span>`;
+    return `<span class="s-avatar" ${faceBackgroundStyleAttr(url, entry?.userId)}></span>`;
   }
   const initial = Array.from(displayName || '応')[0] || '応';
   return `<span class="s-avatar s-avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;

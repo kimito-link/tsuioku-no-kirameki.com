@@ -97,6 +97,18 @@ const rowsOf = (page) =>
   );
 
 /**
+ * 行にマウスを載せて出るボタンを押す。
+ * 仮想画面には本物の矢印も居て、窓が出た直後に「一覧から出た」知らせが割り込みボタンが消えることがある。載せ直して押す。
+ * @param {import('@playwright/test').Page} page @param {string} text @param {string} action @param {() => Promise<void>} worked 押した結果が画面に出たか
+ */
+const clickRowAction = (page, text, action, worked) =>
+  expect(async () => {
+    await page.locator('#cvList .nl-tl-row', { hasText: text }).hover({ timeout: 2000 });
+    await page.locator(`.cv-hover-actions button[data-cv-action="${action}"]`).click({ timeout: 1000 });
+    await worked();
+  }).toPass({ timeout: 30_000 });
+
+/**
  * 1 サービスぶんの通し確認。データを入れたあとの画面(page)で呼ぶ。
  * @param {{ page: import('@playwright/test').Page, sw: any, service: string, nico: boolean, addComment: (who: string, name: string, text: string) => Promise<void> }} o
  */
@@ -158,10 +170,8 @@ async function exerciseComeview({ page, sw, service, nico, addComment }) {
   await page.locator('#cvPanelClose').click();
 
   // 5. 非表示 → NG 管理 → 解除
-  const row2 = page.locator('#cvList .nl-tl-row', { hasText: 'はじめまして' });
-  await row2.hover();
-  await page.locator('.cv-hover-actions button[data-cv-action="block"]').click();
-  await expect(page.locator('#cvList .nl-tl-row', { hasText: 'はじめまして' }), `${tag} 非表示で消える`).toHaveCount(0);
+  await clickRowAction(page, 'はじめまして', 'block', () =>
+    expect(page.locator('#cvList .nl-tl-row', { hasText: 'はじめまして' }), `${tag} 非表示で消える`).toHaveCount(0));
   await page.locator('#cvBtnNg').click();
   const ngText = await page.locator('#cvPanelBody').innerText();
   expect(ngText, `${tag} NG 管理に名前`).toContain('ひと2');
@@ -171,9 +181,8 @@ async function exerciseComeview({ page, sw, service, nico, addComment }) {
   await expect(page.locator('#cvList .nl-tl-row', { hasText: 'はじめまして' }), `${tag} 解除で戻る`).toHaveCount(1);
 
   // 6. コメピタ
-  await page.locator('#cvList .nl-tl-row', { hasText: 'ゲーム楽しい' }).hover();
-  await page.locator('.cv-hover-actions button[data-cv-action="pin"]').click();
-  await expect(page.locator('#cvPinBar'), `${tag} コメピタ`).toContainText('ゲーム楽しい');
+  await clickRowAction(page, 'ゲーム楽しい', 'pin', () =>
+    expect(page.locator('#cvPinBar'), `${tag} コメピタ`).toContainText('ゲーム楽しい'));
 
   // 7. 読み上げ
   if (voicevoxUp) {
@@ -210,9 +219,8 @@ test('コメビュ(ニコ生): 表示・匿名番号・人の詳細・人ごと�
   // 匿名は「匿名NNNN」(ID 全体から決まる番号)
   await expect.poll(async () => (await rowsOf(page)).find((r) => /匿名から/.test(r.text))?.name || '', { timeout: 30_000 }).toMatch(/^匿名\d{1,4}$/);
   // ここから共通の手順は匿名を除く3件で数えるため、匿名の行を隠す(行を隠すの確認も兼ねる)
-  await page.locator('#cvList .nl-tl-row', { hasText: '匿名から' }).hover();
-  await page.locator('.cv-hover-actions button[data-cv-action="trash"]').click();
-  await expect(page.locator('#cvList .nl-tl-row', { hasText: '匿名から' })).toHaveCount(0);
+  await clickRowAction(page, '匿名から', 'trash', () =>
+    expect(page.locator('#cvList .nl-tl-row', { hasText: '匿名から' })).toHaveCount(0));
 
   let n = 10;
   await exerciseComeview({
@@ -299,9 +307,8 @@ for (const service of ['tiktok', 'whowatch']) {
     });
 
     const nameRows = page.locator('#cvList .nl-tl-row', { hasText: 'ひと2' });
-    await page.locator('#cvList .nl-tl-row', { hasText: 'はじめまして' }).hover();
-    await page.locator('.cv-hover-actions button[data-cv-action="block"]').click();
-    await expect(nameRows, `[${service}] 混んでいても非表示はその場で消える`).toHaveCount(0, { timeout: 3000 });
+    await clickRowAction(page, 'はじめまして', 'block', () =>
+      expect(nameRows, `[${service}] 混んでいても非表示はその場で消える`).toHaveCount(0, { timeout: 3000 }));
     await page.locator('#cvBtnNg').click();
     await page.locator('#cvPanelBody button', { hasText: '解除' }).click();
     await page.locator('#cvPanelClose').click();
