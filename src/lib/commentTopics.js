@@ -41,6 +41,8 @@ export const COMMENT_TOPICS_TOKEN_MEMO_MAX = 4000;
 const _tokenMemo = new Map();
 /** @type {Map<string, boolean>} */
 const _blockedMemo = new Map();
+/** 本文 → 弾幕の鍵。コメントが数件増えるたびに500件ぶん2回ずつ作り直していた(2026-12-24 遅い PC の計測)。 @type {Map<string, string | null>} */
+const _danmakuKeyMemo = new Map();
 
 export const COMMENT_TOPICS_EMPTY_TITLE = 'まだ話題が見えません';
 export const COMMENT_TOPICS_EMPTY_WHY = 'コメントが増えると、よく出る言葉がここに並びます。';
@@ -588,7 +590,18 @@ function personOf(c, i) {
  * @returns {string | null}
  */
 function danmakuKeyOf(rawText) {
-  const text = str(rawText).replace(/\s+/g, ' ').trim();
+  const raw = str(rawText);
+  const hit = _danmakuKeyMemo.get(raw);
+  if (hit !== undefined) return hit;
+  const key = danmakuKeyUncached(raw);
+  if (_danmakuKeyMemo.size >= COMMENT_TOPICS_TOKEN_MEMO_MAX) _danmakuKeyMemo.clear();
+  _danmakuKeyMemo.set(raw, key);
+  return key;
+}
+
+/** @param {string} raw */
+function danmakuKeyUncached(raw) {
+  const text = raw.replace(/\s+/g, ' ').trim();
   if (text.length < 2 || text.length > COMMENT_DANMAKU_MAX_LEN) return null;
   const key = fold(text);
   if (isReactionOnly(key) || isRepeatedChar(key) || isHarshTopicToken(key)) return null;

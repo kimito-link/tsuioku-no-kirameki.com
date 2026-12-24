@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2581',
+    date: '2026-12-23',
+    summary: 'コメントの送信が速くなり、自分の印も付きます',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '横の欄から送ると1秒以上待たされ「自分のコメント」の印も付かなかったのを直しました',
+      '公式の入力欄が空になるのが遅いとき、届いているのに「文字が残っています」と出ていたのを直しました',
+      '押したあと入力欄に文が残ったとき、同じ文をもう一度送り直して二重に流すことがないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2580',
     date: '2026-12-23',
     summary: 'メディアキットで途中が消えた古い番組を数えない',

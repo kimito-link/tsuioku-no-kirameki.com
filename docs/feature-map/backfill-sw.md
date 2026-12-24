@@ -40,6 +40,7 @@ graph LR
   n_backfill_sw --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_backfill_sw --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
   n_backfill_sw --> n_src_lib_parseGiftComment_js["lib/parseGiftComment.js"]:::shared
+  n_backfill_sw --> n_src_lib_personFaceKey_js["lib/personFaceKey.js"]:::shared
   n_backfill_sw --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared
   n_backfill_sw --> n_src_lib_storageKeys_js["lib/storageKeys.js"]:::shared
   n_backfill_sw --> n_src_lib_storageRefreshTriggerKey_js["lib/storageRefreshTriggerKey.js"]:::shared

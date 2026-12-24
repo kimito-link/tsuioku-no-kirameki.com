@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "ea0269f39bb5f5b6ec963d94356a68be8f89f59f",
+  "base": "d39b67acd4b4472562c56a8157796dbb92cbeffc",
+  "at": "2026-12-24T02:06:30+00:00",
+  "fixedBy": "claude",
+  "what": "popup「同じイベントに参加中の配信者」の欄が読む💎順位行を、ギフト欄のタブから scrape して持ち越された bundle.eventRanking より、取り直し続けている nls_event_score_ranking_<lv> の行を先に使うようにした(pickEventLaneScoreRows)",
+  "why": "タブを一度開くと、閉じた後もその時点の古い並びが「公式ランキング上位10名（リアルタイム）」の下に出続け、💎ボードやレポートの順位と食い違っていたため",
+  "focus": "storage に行が無いときの scrape 行への戻り方と本人ステータスの扱いが前と同じか、popup-entry.js の読み方の変更で他のレーンや旧ヘッダの表示が変わらないか、e2e が直す前の決まりで落ちるか",
+  "files": [
+    ".pending-changelog/event-lane-stored-rows-first.md",
+    "src/extension/popup-entry.js",
+    "src/lib/eventScoreRankingRelay.js",
+    "src/lib/eventScoreRankingRelay.test.js",
+    "tests/e2e/event-broadcasters-lane.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "f24cb19cb0829fdcc6948eb2f71463f4db5178ef",
+  "base": "9ca2ffd94d66b1a566d66703d23c5ab60a36e81e",
+  "at": "2026-12-24T02:54:26+00:00",
+  "fixedBy": "claude",
+  "what": "会場のボタンと PICK UP の測り直しを減らし、影響力の人数の保存を2秒に1回へまとめ、話題の言葉の判定を覚える",
+  "why": "影響力の札と会場のボタンが増えてから、遅いPCで会場と横の欄が重くなったため",
+  "focus": "保存の取りこぼし、位置が古いまま残る場面、覚えた控えの増えすぎ",
+  "files": [
+    ".pending-changelog/lighter-influence-and-venue.md",
+    "scripts/lib/influence-flow.mjs",
+    "scripts/measure-comeview-load.mjs",
+    "scripts/measure-nico-load.mjs",
+    "scripts/measure-panel-load.mjs",
+    "scripts/measure-venue-load.mjs",
+    "src/extension/influenceCacheClient.js",
+    "src/extension/venueBar.js",
+    "src/extension/venuePickupDrag.js",
+    "src/extension/venueSeatingBackdropDom.js",
+    "src/extension/venueSeatingBackdropDom.test.js",
+    "src/lib/commentEmotionHeatmap.js",
+    "src/lib/commentTopics.js",
+    "src/lib/influenceCacheOwner.js",
+    "src/lib/influenceCacheOwner.test.js",
+    "src/lib/venueMenu.js",
+    "src/lib/venueMenu.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 126h57m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261224-113456-review-codex.log",
+      "status": "unavailable",
+      "reason": "Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1159,
+      "log": "20261224-113456-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
