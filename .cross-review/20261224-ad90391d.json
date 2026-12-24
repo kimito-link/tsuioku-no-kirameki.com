@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "ad90391d96126414d43c93d2705aa3afce05b0de",
+  "base": "97f93b6bd531d3d775fa47dde27a1ed08b5c2882",
+  "at": "2026-12-24T04:46:15+00:00",
+  "fixedBy": "claude",
+  "what": "サイトの /live/・/live/total/・いま動いた人・シェアのカードで、ニコ生のギフト順位の値(公式の contribution)を「pt」と書いていたのを「貢献度」に直し、単位の正本を src/lib/supportAmount.js 1か所にまとめた。値・順位・保存の形は変えていない",
+  "why": "実測で配信の表示 58,500pt に対し公式の合計は 5,850pt。倍率はギフトごとに違い(多くは10倍・牛丼は1倍)、割り算では戻せないため",
+  "focus": "単位の書き漏れ・広告(pt)やコメント(件)まで変えていないか・総合ランキングの保存済みデータの読み方が変わっていないか・シェアカードの文字数上限・HTML の文字の無害化",
+  "files": [
+    ".pending-changelog/site-gift-contribution.md",
+    "scripts/live-og-bake.mjs",
+    "src/extension/live-ranking-entry.js",
+    "src/extension/live-total-entry.js",
+    "src/lib/liveMovers.js",
+    "src/lib/liveMovers.test.js",
+    "src/lib/liveOgHtml.test.js",
+    "src/lib/liveOgStats.js",
+    "src/lib/liveOgStats.test.js",
+    "src/lib/supportAmount.js",
+    "src/lib/supportAmount.test.js",
+    "src/server/supporterTotals.js",
+    "tests/e2e/live-total-streamer.spec.js",
+    "tsuioku-no-kirameki/live/index.html",
+    "tsuioku-no-kirameki/live/total/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 415,
+      "log": "20261224-133913-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
