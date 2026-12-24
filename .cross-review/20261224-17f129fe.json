@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "17f129fe6430826810bc017b6c6382655a33b0b8",
+  "base": "d817641523be46b324ff4d0c1db9d5aa8e00bdf3",
+  "at": "2026-12-24T06:36:31+00:00",
+  "fixedBy": "claude",
+  "what": "stripKaomoji: 顔文字の腕を足す(左 ʅ・m9・ヘ・ε≡≡ヘ、右 ʃ・و)",
+  "why": "٩(ˊᗜˋ*)و→و・ʅ(´-ω-`)ʃ→ʅ ʃ・m9(^Д^)→m9・ε≡≡ﾍ( ´Д`)ﾉ→ε≡≡ヘ が残り、顔文字だけのコメントでも名前ごと読みに回していた",
+  "focus": "腕の字(m・9・ε・ヘ・ʅ・ʃ・و)が顔文字の括弧のすぐ外以外で消えないか(m9a・3m・ε・カナの言葉の終わりのヘ)、2回通しても同じ(冪等)か",
+  "files": [
+    ".pending-changelog/voice-kaomoji-more-arms.md",
+    "src/lib/voiceReadingNormalize.js",
+    "src/lib/voiceReadingNormalize.test.js",
+    "src/lib/voicevoxClient.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
