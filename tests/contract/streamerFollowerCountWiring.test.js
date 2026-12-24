@@ -4,6 +4,7 @@ import { FOLLOWER_NOUN } from '../../src/lib/platform/followerCountSample.js';
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const popup = source('../../src/extension/popup-entry.js');
+const marks = source('../../src/extension/influenceMarks.js');
 const popupHtml = source('../../extension/popup.html');
 const sidepanelHtml = source('../../extension/yt-sidepanel.html');
 const commonHead = source('../../src/lib/broadcasterHead.js');
@@ -14,9 +15,11 @@ const nicoVodCard = source('../../src/lib/niconico/nicoVideoWatchCard.js');
 
 describe('配信者人数の配線契約', () => {
   it('ライブ POP/サイドパネルは保存済み標本を読み、変更を監視して同じカードへ描く', () => {
-    expect(popup).toContain("followerSamplesStorageKey(liveId)");
-    expect(popup).toContain('followerSampleForDisplay(casterFollowerSamples.samples)');
-    expect(popup).toContain('changes[casterFollowerSamples.key].newValue');
+    // 2026-12-24: 読み出しと監視は人数の部品(influenceMarks.js)1か所。横の欄はその部品から受け取って描く
+    expect(marks).toContain('followerSamplesStorageKey(liveId)');
+    expect(marks).toContain('followerSampleForDisplay(storedSamples)');
+    expect(marks).toContain('chrome.storage?.onChanged');
+    expect(popup).toContain('marks.streamerSample()');
     expect(popup).toContain('broadcasterCountText(followerSample');
     expect(popupHtml).toContain('id="casterBannerCount"');
     expect(sidepanelHtml).toContain('id="casterBannerCount"');

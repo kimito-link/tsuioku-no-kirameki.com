@@ -1,0 +1,32 @@
+/**
+ * 画面の顔のうち「人数の控えがあるのに札が出ていない顔」「人数を取りに行けていない顔」を、場所ごとに数える計器の入口。
+ * 横の欄・会場・コメビュから `await globalThis.__nlsInfluenceFaceAudit()` で呼べる(e2e と会社 PC の確認で使う)。
+ * 数える規則は lib/influenceFaceAudit.js、顔の集め方は lib/personTileDom.js(タイル)と、各画面が足す集め方(コメビュの行など)。
+ */
+import { INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
+import { auditInfluenceFaces } from '../lib/influenceFaceAudit.js';
+import { collectInfluenceFaces } from '../lib/personTileDom.js';
+
+/** @type {Set<() => Array<{ where: string, keys: string, hasBadge: boolean }>>} */
+const extraSources = new Set();
+
+/**
+ * タイル以外の顔(コメビュの行など)を計器に足す。
+ * @param {() => Array<{ where: string, keys: string, hasBadge: boolean }>} collect
+ */
+export function addInfluenceFaceSource(collect) {
+  if (typeof collect === 'function') extraSources.add(collect);
+  installInfluenceFaceAudit();
+}
+
+export function installInfluenceFaceAudit() {
+  if (typeof document === 'undefined') return;
+  /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit = async () => {
+    const bag = await chrome.storage.local.get(INFLUENCE_CACHE_KEY);
+    const faces = collectInfluenceFaces(document);
+    for (const collect of extraSources) {
+      try { faces.push(...collect()); } catch { /* 計器は画面を止めない */ }
+    }
+    return auditInfluenceFaces(faces, bag?.[INFLUENCE_CACHE_KEY], Date.now());
+  };
+}

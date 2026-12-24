@@ -2,7 +2,7 @@
  * 会場モードの「数字の帯」(2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」)。
  *
  * 横の欄(パネル)の上にある数字カード=記録・推定同時接続・来場者数と、公式の5つのチップ
- * (来場・本家コメ・経過・広告pt・ギフトpt)を、会場のヘッダーに1行で出す。
+ * (公式コメント・経過・広告pt・ギフトpt)を、会場のヘッダーに1行で出す。
  *
  * ★値は数え直さない(似せて自作しない)。パネルが描いた値をそのまま保存している
  *   「数字カードの鏡」(KEY_STAT_CARDS_MIRROR・statCardsMirror.js)を読んで、同じ文字を出すだけ。
@@ -154,9 +154,10 @@ export function buildVenueStatStripModel(snap, opts = {}) {
   const conc = usable && s.concurrent && typeof s.concurrent === 'object' ? s.concurrent : {};
   const concurrent = chipOf({ text: conc.estText, isPlaceholder: conc.estIsPlaceholder });
   const vis = usable && s.visitor && typeof s.visitor === 'object' ? s.visitor : {};
-  const visitor = chipOf(vis);
   const off = usable && s.official && typeof s.official === 'object' ? s.official : null;
-  const viewers = chipOf(off?.viewers);
+  // 来場者数は1つだけ出す。カードの値がまだのときは、公式統計の値で埋める。
+  const cardVisitor = chipOf(vis);
+  const visitor = cardVisitor.isPlaceholder ? chipOf(off?.viewers) : cardVisitor;
   const comments = chipOf(off?.comments);
   // 経過は時刻なので、古い鏡の値はずれている=出さない。
   const streamAge = stale ? { text: PH, isPlaceholder: true } : chipOf(off?.streamAge);
@@ -187,8 +188,7 @@ export function buildVenueStatStripModel(snap, opts = {}) {
       { key: 'records', label: '記録', ...records, unit: unitOf(records, '件'), face: 'link' },
       { key: 'concurrent', label: '推定同時接続', ...concurrent, unit: unitOf(concurrent, concUnit), face: 'konta' },
       { key: 'visitor', label: '来場者数', ...visitor, unit: unitOf(visitor, '人'), face: 'tanu' },
-      { key: 'viewers', label: '来場', ...viewers, unit: '', face: '' },
-      { key: 'comments', label: '本家コメ', ...comments, unit: '', face: '' },
+      { key: 'comments', label: '公式コメント', ...comments, unit: '', face: '' },
       { key: 'streamAge', label: '経過', ...streamAge, unit: '', face: '' },
       { key: 'adPts', label: '広告pt', ...adPts, unit: '', face: '' },
       { key: 'giftPts', label: 'ギフトpt', ...giftPts, unit: '', face: '' }

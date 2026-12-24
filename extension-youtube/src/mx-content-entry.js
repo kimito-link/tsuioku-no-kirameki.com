@@ -350,6 +350,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
         const url = mxUserUrl(uid);
         if (!url) return null;
         const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+        if (res.status === 404) return null; // その人のページが無い=人数は無い
         if (!res.ok) throw new Error('mx_user');
         return followerCountFromMxUser(await res.json(), uid);
       }, { busy: () => profileInFlight >= 4 });

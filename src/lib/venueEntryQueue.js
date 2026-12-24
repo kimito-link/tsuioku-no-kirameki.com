@@ -131,8 +131,11 @@ export function createVenueEntryQueue(nowFn = Date.now) {
 
       /** @type {string[]} */
       const seat = [];
+      // 一度に大勢増えたのは、記録の読み込みが追いついた分。いま来た人ではないので飛ばさない
+      //   (本物の Twitch で会場を開いた直後に 91→179人となり、顔が続けて飛んで席の名前を隠した)。
+      const bulk = fresh.length > VENUE_ENTRY_MAX_CONCURRENT;
       for (const k of fresh) {
-        if (queue.length >= VENUE_ENTRY_QUEUE_LIMIT) seat.push(k); // 溢れは直接着席
+        if (bulk || queue.length >= VENUE_ENTRY_QUEUE_LIMIT) seat.push(k); // 溢れは直接着席
         else queue.push(k);
       }
       // ★新規が居なくてもキューが残っていれば流す。

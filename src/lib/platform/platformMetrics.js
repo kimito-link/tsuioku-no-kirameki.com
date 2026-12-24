@@ -915,7 +915,7 @@ function countSinceChip(id, support) {
   const svc = SERVICE_NAME[/** @type {keyof typeof SERVICE_NAME} */ (id)] || 'この配信サービス';
   return [{
     key: 'countSince',
-    label: '数え始め',
+    label: '記録の開始',
     text: `${hm}〜`,
     unit: '',
     placeholder: false,

@@ -19,6 +19,7 @@ import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -184,6 +185,11 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
         });
       case '/api/live/polling':
         return json({ online_user_num: 77, is_login: signedIn });
+      case '/api/user/profile': {
+        // 部屋がある人だけ room_profile に follower_num(2026-12-16 PC 実測の形)
+        const id = Number(u.searchParams.get('user_id'));
+        return json({ user_id: id, name: `user${id}`, room_profile: id === 13 ? { follower_num: 4200 } : null });
+      }
       case '/api/current_user':
         return json(signedIn ? { user_id: 500, is_login: true } : { user_id: 0, is_login: false });
       default:
@@ -243,6 +249,7 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   for (const want of ['ファンA', 'テストのへや', 'ハート']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  await expectInfluenceFacesShown(ext, expect, { label: 'SHOWROOM' });
   const text = await shownText();
   expect(text).not.toMatch(/sr:\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 

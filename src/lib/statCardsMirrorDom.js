@@ -78,14 +78,12 @@ export function paintStatCardsMirrorValues(root, snap) {
   /** @type {Record<string, { text?: string, isPlaceholder?: boolean }>} */
   const chip = off
     ? {
-        officialStatNicoViewers: off.viewers,
         officialStatNicoComments: off.comments,
         officialStatNicoStreamAge: off.streamAge,
         officialStatNicoAdPts: off.adPts,
         officialStatNicoGiftPts: off.giftPts
       }
     : {
-        officialStatNicoViewers: PH,
         officialStatNicoComments: PH,
         officialStatNicoStreamAge: PH,
         officialStatNicoAdPts: PH,

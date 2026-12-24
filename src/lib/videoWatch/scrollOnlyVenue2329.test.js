@@ -152,10 +152,10 @@ describe('動画のページの「同時視聴者数」は「再生数」に', (
 });
 
 describe('空の ticker(動画のページ)', () => {
-  it('動画のページの印があれば「コメント欄まで下へスクロールしてね」、ライブは今までどおり', async () => {
+  it('動画のページの印があれば「コメント欄まで下へスクロールしてね」、ライブは「コメントが来ると、ここに出ます」', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(`${process.cwd()}/src/extension/popup-entry.js`, 'utf8');
-    expect(src).toContain("document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'まだ応援コメントがないのだ… 記録ONでたまるよ'");
+    expect(src).toContain("document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'コメントが来ると、ここに出ます'");
   });
 });
 

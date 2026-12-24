@@ -1,0 +1,69 @@
+{
+  "reviewedSha": "f52b713b8b1b38300e2f29b84c7ba847b61d96e8",
+  "base": "d85281a5b3b7e596e28180fa12c79c425880cebd",
+  "at": "2026-12-24T03:16:56+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄の並び替えの追加の直し(読み上げボタンの幅を固定・合計の試験の期待値を桁区切りに・iPad の試験は Safari の準備を待つ)",
+  "why": "ON/OFF で隣のボタンが動く・古い期待値・起動直後の Safari が接続の待ち時間に間に合わない",
+  "focus": "ボタン列が幅320pxで2行に収まるか・Safari が開かないときも先へ進むか",
+  "files": [
+    ".pending-changelog/panel-top-order.md",
+    "app/live-view-phone-fit.js",
+    "app/live-view.html",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/popup.html",
+    "extension/status.html",
+    "extension/yt-loading-boot.js",
+    "scripts/check-ipad-simulator.mjs",
+    "src/extension/phoneFit.wiring.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/wirePopHelpers.js",
+    "src/extension/popup/wirePopHelpers.test.js",
+    "src/lib/commentTopicLabel.js",
+    "src/lib/commentTopicLabel2369.test.js",
+    "src/lib/giftHistoryMirror.test.js",
+    "src/lib/giftHistoryViewModel.js",
+    "src/lib/giftThrowLedgerTableHtml.js",
+    "src/lib/giftThrowLedgerTableHtml.test.js",
+    "src/lib/inlinePlacementNarrowHint.js",
+    "src/lib/inlinePlacementNarrowHint.test.js",
+    "src/lib/inlinePlacementQuickbar.js",
+    "src/lib/inlinePlacementQuickbar.test.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.js",
+    "src/lib/platform/eventStandingView.js",
+    "src/lib/platform/eventStandingView.test.js",
+    "src/lib/platform/giftHistoryLaneUnits.test.js",
+    "src/lib/platform/platformMetricChrome.js",
+    "src/lib/platform/platformMetricChrome.test.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/platformMetrics.test.js",
+    "src/lib/statCardsMirrorDom.js",
+    "src/lib/statCardsMirrorDom.test.js",
+    "src/lib/venueStatStrip.js",
+    "src/lib/venueStatStrip.test.js",
+    "src/lib/videoWatch/scrollOnlyVenue2329.test.js",
+    "src/lib/youtube/ytWording.js",
+    "tests/e2e/event-broadcasters-lane.spec.js",
+    "tests/e2e/header-placement-quickbar-narrow-hint.spec.js",
+    "tests/e2e/header-placement-quickbar.spec.js",
+    "tests/e2e/placement-narrow-hint.spec.js",
+    "tests/e2e/popup-multitab-empty-dash-rescue.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}

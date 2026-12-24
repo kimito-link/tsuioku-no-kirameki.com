@@ -22,7 +22,6 @@ const attempted = new Set();
 let mem = null;
 /** @type {Promise<Record<string, { count: number | null, at: number }> | null> | null} */
 let loading = null;
-let writeChain = Promise.resolve();
 let running = false;
 
 function storeOrNull() {
@@ -31,42 +30,27 @@ function storeOrNull() {
   return store;
 }
 
-/** 読みと書きを同じ列に並べ、読みの結果で直前の書きを消さない。 */
+/** 控えを1度だけ読む。 */
 function currentMap() {
   if (mem) return Promise.resolve(mem);
   if (!loading) {
-    const job = writeChain.then(async () => {
-      if (mem) return mem;
+    loading = (async () => {
       const store = storeOrNull();
-      if (!store) {
-        mem = {};
-        return mem;
-      }
-      const bag = await store.get(INFLUENCE_CACHE_KEY);
-      if (!mem) mem = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+      const bag = store ? await store.get(INFLUENCE_CACHE_KEY) : null;
+      mem = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
       return mem;
-    });
-    writeChain = job.then(() => {}, () => {});
-    loading = job.finally(() => { loading = null; });
+    })().finally(() => { loading = null; });
   }
   return loading;
 }
 
 /**
+ * 書くのは裏方だけ(lib/influenceCacheOwner.js)。ここは人数を送り、手元の控えにも同じ規則で当てる。
+ * 裏方は届いた分を1回の書き込みにまとめるので、前の返事を待たずに送る。
  * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
  * @returns {Promise<boolean>} 裏方が全部受け取ったら true
  */
-export function rememberInfluenceCounts(pairs) {
-  const job = writeChain.then(() => writePairs(pairs));
-  writeChain = job.then(() => {}, () => {});
-  return job;
-}
-
-/**
- * 書くのは裏方だけ(lib/influenceCacheOwner.js)。ここは人数を送り、手元の控えにも同じ規則で当てる。
- * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
- */
-async function writePairs(pairs) {
+export async function rememberInfluenceCounts(pairs) {
   const list = (Array.isArray(pairs) ? pairs : [])
     .filter((row) => row && String(row.key || ''))
     .map((row) => ({ key: String(row.key), count: typeof row.count === 'number' ? row.count : null }));
@@ -81,6 +65,8 @@ async function writePairs(pairs) {
       all = false;
       continue;
     }
+    // 読み込みの途中なら終わりを待つ。先に当てると、書く前に読んだ控えで上書きされる
+    if (loading) await loading.catch(() => {});
     if (mem) mem = applyInfluencePairs(mem, chunk, Date.now()) || mem;
   }
   return all;
@@ -135,8 +121,9 @@ async function drain() {
           continue;
         }
         // 裏方へ送れなかったら、次に見かけたときに読み直す(試した印を外す)
-        const saved = await rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]);
-        if (!saved) attempted.delete(job.key);
+        void rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]).then((saved) => {
+          if (!saved) attempted.delete(job.key);
+        });
       } catch {
         /* 失敗した人はこのページでは読み直さない。数は作らない */
       }
@@ -200,6 +187,7 @@ export function scheduleWwArchiveCommenterFollowers(authors) {
       const url = wwUserProfileUrl(uid);
       if (!url) return null;
       const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      if (res.status === 404) return null;
       if (!res.ok) throw new Error('ww_profile');
       return followerCountFromWwProfile(await res.json(), uid);
     }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
@@ -308,7 +296,12 @@ export function scheduleTtCommenterFollowers(entries) {
       if (!res.ok) throw new Error(`tt_profile_${res.status}`);
       const parsed = parseTtUserProfileHtml(await res.text(), uniqueId, uid);
       if (parsed === undefined) return undefined;
-      if (!parsed) return null;
+      if (!parsed) {
+        // 本人と確かめられない応答。数字の ID で引く顔にも「人数は無い」と控える(取りに行けていない顔と分ける)
+        const uk = uid ? influenceCacheKey('tt', uid) : '';
+        if (uk) void rememberInfluenceCounts([{ key: uk, count: null }]);
+        return null;
+      }
       const resolvedUid = parsed.userId || uid;
       if (resolvedUid) {
         const uk = influenceCacheKey('tt', resolvedUid);

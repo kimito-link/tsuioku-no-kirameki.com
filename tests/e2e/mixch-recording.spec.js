@@ -20,6 +20,7 @@ import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -171,6 +172,8 @@ test.describe(() => {
       if (u.pathname === `/api-web/lives/${A}/messages`) return json(MESSAGES);
       if (u.pathname === '/items/available' || u.pathname === '/api-web/items/available') return u.searchParams.get('live_session_id') === String(SESSION) ? json(ITEMS) : route.fulfill({ status: 400, body: '' });
       if (u.pathname === `/api-web/users/${A}/fans/ranking/monthly`) return json({ month: 11, superfans: [{ id: 15, name: 'おおもの', score: 90000, profile_image_url: ICON }, { id: 13, name: 'ギフトさん', score: 500 }] });
+      const person = /^\/api-web\/users\/(\d+)$/.exec(u.pathname);
+      if (person) return json({ id: Number(person[1]), fan: ({ 11: 2500, 13: 40, 14: 0, 15: 120000, 16: 7 })[person[1]] ?? 0 });
       if (u.pathname === '/api-web/login-status') return route.fulfill({ status: 200, contentType: 'application/json', body: signedIn ? JSON.stringify({ user_id: 500 }) : 'null' });
       if (u.pathname.startsWith('/api-web/') || u.pathname.startsWith('/items/')) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML });
@@ -241,6 +244,7 @@ test.describe(() => {
     for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
       await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
     }
+    await expectInfluenceFacesShown(ext, expect, { label: 'ミクチャ' });
     const text = await shownText();
     expect(text).not.toMatch(/mx:\d|mx\.\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 

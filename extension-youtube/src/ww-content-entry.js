@@ -401,6 +401,7 @@ function startReader(liveId) {
           const url = wwUserProfileUrl(uid);
           if (!url) return null;
           const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+          if (res.status === 404) return null;
           if (!res.ok) throw new Error('ww_profile');
           return followerCountFromWwProfile(await res.json(), uid);
         }, { busy: () => document.hidden === true });

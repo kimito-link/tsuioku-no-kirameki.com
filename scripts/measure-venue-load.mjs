@@ -15,6 +15,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { browserWindow } from './lib/browser-window.mjs';
+import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
@@ -213,6 +214,7 @@ try {
     return { added };
   }, { n: prefill, ppl: people, vid: videoId });
   report.prefillMs = Date.now() - t0;
+  report.influenceSeed = await seedInfluence(seed, 'yt');
 
   // 2) 会場を開く(遅い PC の条件で)
   const page = await context.newPage();
@@ -309,7 +311,9 @@ try {
     });
     return { sent: n - startAt };
   }, { ms: floodMs, perSec: rate, ppl: people, vid: videoId, startAt: prefill });
+  const influenceFlow = flowInfluence(seed, 'yt', floodMs);
   report.flood = await flood;
+  report.influence = await influenceFlow;
   await page.waitForTimeout(2000);
 
   const { profile } = await cdp.send('Profiler.stop');

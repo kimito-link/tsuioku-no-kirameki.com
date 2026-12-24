@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VENUE_MENU_CSS, createVenueControls, venueControlsFit, venueVoiceNoteLabel } from './venueMenu.js';
 import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
 import { voiceEngineDeviceNote } from './voiceLoadingState.js';
@@ -7,10 +7,14 @@ import { voiceEngineDeviceNote } from './voiceLoadingState.js';
 const mk = (/** @type {string} */ tag, /** @type {string} */ cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const btn = (/** @type {string} */ text, cls = '') => mk('button', `nlsb-comeview-btn ${cls}`, text);
 
+/** ブラウザが配置を計算し終えたあとの「大きさが変わった」の知らせ */
+let notifySizes = () => {};
+
 function build(width) {
+  let reads = 0;
   const seating = mk('div', 'nlsb-seating');
   let w = width;
-  Object.defineProperty(seating, 'clientWidth', { get: () => w });
+  Object.defineProperty(seating, 'clientWidth', { get: () => { reads += 1; return w; } });
   const size = btn('大きさ 普通', 'nlsb-venue-scale');
   const max = btn('最大化');
   const win = btn('別ウィンドウ');
@@ -34,11 +38,12 @@ function build(width) {
   });
   seating.append(controls.windowHost, statStrip, controls.toolsHost);
   document.body.replaceChildren(seating);
-  controls.paint();
+  notifySizes();
   const texts = (/** @type {string} */ sel) => [...seating.querySelectorAll(sel)].map((b) => b.textContent);
   return {
     controls, seating, lag, statStrip,
-    resize: (/** @type {number} */ next) => { w = next; controls.paint(); },
+    layoutReads: () => reads,
+    resize: (/** @type {number} */ next) => { w = next; notifySizes(); },
     bar: () => texts('.nlsb-window-buttons > button'),
     tools: () => texts('.nlsb-tools > button:not([hidden])'),
     menu: () => texts('.nlsb-menu > button'),
@@ -49,9 +54,26 @@ function build(width) {
 beforeEach(() => {
   // happy-dom に popover の開閉は無い
   HTMLElement.prototype.hidePopover = function hidePopover() { this.dataset.open = 'no'; };
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(/** @type {() => void} */ cb) { notifySizes = cb; }
+    observe() {}
+    disconnect() {}
+  });
 });
 
+afterEach(() => { vi.unstubAllGlobals(); });
+
 describe('窓の幅とメニュー', () => {
+  it('描き直しでは会場の幅や位置を読まない(読むと会場全体の配置を計算し直す)。メニューの数字は新しくなる', () => {
+    const v = build(1400);
+    const before = v.layoutReads();
+    const val = /** @type {HTMLElement} */ (v.statStrip.lastElementChild?.querySelector('.nlsb-stat__val'));
+    val.textContent = '72,141人';
+    v.controls.paint();
+    expect(v.numbers()).toEqual(['フォロワー', '72,141人']);
+    expect(v.layoutReads()).toBe(before);
+  });
+
   it('広い窓では、ボタンを全部そのまま出す', () => {
     const v = build(1400);
     expect(v.bar()).toEqual(['大きさ 普通', '最小化', '最大化', '別ウィンドウ', '✕ 閉じる']);
@@ -63,7 +85,7 @@ describe('窓の幅とメニュー', () => {
     const v = build(1400);
     expect(v.numbers()).toEqual(['フォロワー', '72,140人']);
     v.statStrip.lastElementChild?.remove();
-    v.controls.paint();
+    notifySizes();
     expect(v.tools()).not.toContain('メニュー');
   });
 

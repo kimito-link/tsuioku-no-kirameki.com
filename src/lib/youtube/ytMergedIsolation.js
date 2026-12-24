@@ -21,7 +21,8 @@ import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE } from '../storageKeys.js';
+import { KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, broadcasterProfileStorageKey } from '../storageKeys.js';
+import { followerSamplesStorageKey } from '../platform/followerSampleStore.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
 import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
 import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '../pageTranslateProbe.js';
@@ -74,7 +75,10 @@ export const YT_MERGED_RENAMED_MESSAGES = Object.freeze({
  * ニコ生版と YouTube 版で共有するキーの頭(v0.1.1893 課金: サポーターのコード・証明書は1人1つ)。
  */
 // 話した内容(nls_speech_…)は配信タブに差し込む文字起こし(仕切りの外)が書き、横の欄と書き出しが読む。素のキー1つに決める。
-export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY_PREFIX, SPEECH_STORAGE_PREFIX]);
+// 2026-12-24: 配信者の人数の標本(nls_follower_samples_<lv>)とプロフィール(nls_broadcaster_profile_<lv>)も素のキー1つ。
+//   書くのは裏方(素のキー)なのに、YouTube 版の画面と会場は「ytm:」付きを読み、配信者の顔の横の登録者数・
+//   影響力の金色・会場の吹き出しの札が、ニコ生以外の全サービスで出なかった(caster-follower-count.spec.js)。
+export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY_PREFIX, SPEECH_STORAGE_PREFIX, followerSamplesStorageKey(''), broadcasterProfileStorageKey('')]);
 
 /**
  * ニコ生版の画面と YouTube 版の画面の両方が読む、通常動画のカードの置き場(v0.1.2241)。

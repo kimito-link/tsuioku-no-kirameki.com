@@ -4,6 +4,7 @@
 //   2) 人ごとの欄: 見出しに本人の顔と ✓、返信は「詳しく」を開かなくても見える
 //   3) 視聴ページの会場: 同じく返信だけの人の席が無く、親の吹き出しの下に返した人の顔が出る
 //   本物の YouTube には繋がない(ページは route で返す)。
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 import { test as base, chromium, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +29,7 @@ const pageHtml = `<!doctype html><html><head><meta charset="utf-8">
 <title>テスト - YouTube</title></head><body>
 <h1>テスト</h1>
 <ytd-watch-flexy video-id="${VID}"></ytd-watch-flexy>
+<script>var ytcfg = { set() {} }; ytcfg.set({"INNERTUBE_API_KEY":"test-key","INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20261201.00.00"});</script>
 <script>var ytInitialData = ${JSON.stringify({ currentVideoEndpoint: { watchEndpoint: { videoId: VID } } })}; var ytInitialPlayerResponse = ${JSON.stringify(player)};</script>
 <div id="comments">${threads}</div>
 </body></html>`;
@@ -70,6 +72,19 @@ async function shot(p, name) {
 
 test('返信は親の下に、返した人の顔・@ハンドル・✓つきで出る(横の欄・人ごとの欄・会場)', async ({ context }) => {
   await context.route(/https:\/\/www\.youtube\.com\/.*/, async (route) => {
+    // コメントした人の登録者数(本物と同じ resolve_url → browse の形)。HikakinTV だけ数があり、KviBaba はページに出ていない人
+    const u = new URL(route.request().url());
+    const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const ucOf = (/** @type {string} */ handle) => `UC${handle.replace(/[^A-Za-z0-9]/g, '').padEnd(22, 'x').slice(0, 22)}`;
+    if (u.pathname === '/youtubei/v1/navigation/resolve_url') {
+      const handle = /youtube\.com\/(@[^"?/]+)/.exec(route.request().postData() || '')?.[1] || '';
+      return json(handle ? { endpoint: { browseEndpoint: { browseId: ucOf(decodeURIComponent(handle)) } } } : {});
+    }
+    if (u.pathname === '/youtubei/v1/browse') {
+      const browseId = String(JSON.parse(route.request().postData() || '{}').browseId || '');
+      const rows = browseId === ucOf('@HikakinTV') ? [{ metadataParts: [{ text: { content: 'チャンネル登録者数 1960万人' } }] }] : [];
+      return json({ metadata: { channelMetadataRenderer: { externalId: browseId } }, header: { pageHeaderRenderer: { content: { pageHeaderViewModel: { metadata: { contentMetadataViewModel: { metadataRows: rows } } } } } } });
+    }
     if (route.request().resourceType() !== 'document') {
       await route.fulfill({ status: 204, body: '' });
       return;
@@ -106,6 +121,7 @@ test('返信は親の下に、返した人の顔・@ハンドル・✓つきで�
   // 返信 54 件のうち書いた行は1つ=残りは 53 件(書いた行の数だけ引く・会場と同じ数え方)
   expect(hk?.more).toContain('ほか 53 件');
   await shot(ext.locator('.nlsb-nvv').first(), 'b-panel.png');
+  await expectInfluenceFacesShown(ext, expect, { label: 'YouTube 動画' });
 
   // 2) 人ごとの欄(HikakinTV の顔を押す)
   await ext.locator('.nl-story-userlane-cell[data-user-key^="u:"]', { hasText: 'HikakinTV' }).first().click();

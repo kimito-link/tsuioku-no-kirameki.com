@@ -31,6 +31,12 @@ function fold(w) {
   return String(w || '').normalize('NFKC').trim().toLowerCase();
 }
 
+/** 本文から話題の語を除いた残りの文字数(記号・絵文字・空白は数えない) @param {string} text @param {string} word */
+function restLength(text, word) {
+  const letters = [...fold(text).replaceAll(word, '')].filter((c) => /[\p{L}\p{N}]/u.test(c));
+  return letters.length;
+}
+
 /** @type {{ sig: string, df: Map<string, number> } | null} */
 let _memo = null;
 
@@ -103,6 +109,8 @@ export function buildCommentTopicLabeler(texts, names) {
       if (n < COMMENT_TOPIC_LABEL_MIN_COMMENTS) continue;
       if (n > bestN || (n === bestN && f.length > best.length)) { best = f; bestN = n; }
     }
+    // 本文がその語だけのとき(「こんばんは！」)は、同じ言葉が2回並ぶだけなので付けない
+    if (best && restLength(raw, best) <= 2) best = '';
     cache.set(raw, best);
     return best;
   };
