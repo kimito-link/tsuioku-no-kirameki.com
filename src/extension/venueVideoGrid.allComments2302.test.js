@@ -30,6 +30,7 @@ function setup({ people = 150, feedState = /** @type {any} */ ({}), withFeed = t
   /** @type {(() => void)[]} */
   const feedListeners = [];
   const request = vi.fn();
+  const retryFaces = vi.fn();
   const grid = createVenueVideoGrid({
     seatsHost, topBarList, getRoot: () => root, isOpen: () => true, liveKey: () => 'lv1',
     getVideoBoard: async () => cur.board, hoverDataByEl: new WeakMap(), closeHoverCard: () => {},
@@ -38,15 +39,16 @@ function setup({ people = 150, feedState = /** @type {any} */ ({}), withFeed = t
       el.className = 'nl-story-userlane-cell';
       el.innerHTML = '<span class="nl-story-userlane-meta"></span>';
       el.dataset.name = p.name;
+      el.dataset.avatar = p.avatar;
       return el;
     },
-    displayName: (n) => n, platformId: 'youtube',
+    displayName: (n) => n, platformId: 'youtube', retryFaces,
     ...(withFeed ? { commentFeed: { getState: () => cur.feed, request, onChange: (/** @type {() => void} */ cb) => feedListeners.push(cb) } } : {}),
   });
   const units = () => seatsHost.querySelectorAll('.nlsb-vgrid-unit');
   const more = () => /** @type {HTMLButtonElement} */ (seatsHost.querySelector('.nlsb-vgrid-more'));
   const feedBar = () => /** @type {HTMLElement} */ (seatsHost.querySelector('.nlsb-vgrid-feed'));
-  return { root, title, seatsHost, grid, cur, request, units, more, feedBar, feedListeners };
+  return { root, title, seatsHost, grid, cur, request, retryFaces, units, more, feedBar, feedListeners };
 }
 const flush = async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); };
 
@@ -81,6 +83,27 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     expect(t.request).not.toHaveBeenCalled();
     t.more().click();
     expect(t.request).toHaveBeenCalledWith('more');
+  });
+
+  it('席を足すときに、先に描いた人のアイコンが届いていれば、その席だけ描き直す', async () => {
+    const t = setup({ people: 150 });
+    t.grid.sync('video');
+    await flush();
+    const [first, second] = t.units();
+    t.cur.board.rows[1].avatarUrl = 'https://yt3.ggpht.com/late=s88';
+    t.more().click();
+    await flush();
+    expect(t.units()).toHaveLength(120);
+    expect(t.units()[0]).toBe(first);
+    expect(t.units()[1]).not.toBe(second);
+    expect(t.units()[1].querySelector('[data-avatar]').dataset.avatar).toBe('https://yt3.ggpht.com/late=s88');
+  });
+
+  it('席を読み直すたびに、読めなかった顔の見回りを頼む', async () => {
+    const t = setup({ people: 5 });
+    t.grid.sync('video');
+    await flush();
+    expect(t.retryFaces).toHaveBeenCalledTimes(1);
   });
 
   it('v0.1.2329/2354: 下端の一言が見えたら、押さなくても続きの席を足す。通信は人がスクロールしてから・止まらず続ける', async () => {

@@ -397,6 +397,19 @@ describe('createSupportAvatarLoadGuard', () => {
       expect(g.pickDisplaySrc(REMOTE)).toBe(REMOTE);
     });
 
+    it('同じ顔が何か所かに並んで同時に失敗しても1回と数え、30秒後に読み直す', () => {
+      vi.useFakeTimers();
+      const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, retryPolicy: { baseMs: 30_000, maxMs: 600_000, maxAttempts: 5 } });
+      const imgs = Array.from({ length: 5 }, () => document.createElement('img'));
+      const probes = imgs.map((img) => g.noteRemoteAttempt(img, REMOTE));
+      for (const probe of probes) {
+        vi.advanceTimersByTime(10);
+        probe.dispatchEvent(new Event('error'));
+      }
+      vi.advanceTimersByTime(30_001);
+      expect(g.noteRemoteAttempt(imgs[0], REMOTE)).toBeInstanceOf(HTMLImageElement);
+    });
+
     it('noteRemoteAttemptは失敗キーへの再試行時、img.dataset.nlsbAvatarRetrySrcを刻む', () => {
       vi.useFakeTimers();
       const g = createSupportAvatarLoadGuard({

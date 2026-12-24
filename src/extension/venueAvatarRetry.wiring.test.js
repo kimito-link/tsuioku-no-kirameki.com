@@ -28,7 +28,11 @@ describe('venue avatar retry wiring (venueBar.js §C-1b/1c/1d)', () => {
     const ifDiagDueIdx = venueBarSrc.indexOf('if (diagDue) {', diagDueIdx);
     expect(ifDiagDueIdx).toBeGreaterThan(diagDueIdx);
     const after = venueBarSrc.slice(ifDiagDueIdx, ifDiagDueIdx + 400);
-    expect(after).toContain('venueAvatarLoadGuard.retrySweep(venueLaneEls.stack, laneWallNow)');
+    expect(after).toContain('venueAvatarLoadGuard.retrySweep(root, laneWallNow)');
+  });
+
+  it('動画の席も、読み直しのたびに同じ見回りを通る', () => {
+    expect(venueBarSrc).toContain('retryFaces: () => { venueAvatarLoadGuard.retrySweep(root, Date.now()); }');
   });
 
   it('composeVenueBaseRowsが鏡capturedAt前進時にclearTimedOutFailures(timeout種別のみ)を呼ぶ', () => {

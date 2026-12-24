@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "57b56e381f9a3f4e73b82919239ad86c81bdccfe",
+  "base": "8f7f62faf769c12dbb932563aae3783c45c6f0f2",
+  "at": "2026-12-24T22:07:18+00:00",
+  "fixedBy": "claude",
+  "what": "動画の会場で席を足すとき、中身が変わった席(videoSeatSig)だけ描き直す。読めなかった顔の見回り(retrySweep)を会場全体と動画の席に広げ、同じ顔の同時の失敗は1回と数える",
+  "why": "本物の YouTube 動画の会場で、記録に本人のアイコンの URL がある13人が頭文字の丸のまま残っていた",
+  "focus": "描き直す席が増えすぎないか・404 の人へ読み直しが続かないか・ライブの席の動きが変わらないか",
+  "files": [
+    ".pending-changelog/venue-video-late-faces.md",
+    "src/extension/venueAvatarRetry.wiring.test.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/supportGrowthAvatarLoad.js",
+    "src/lib/supportGrowthAvatarLoad.test.js",
+    "src/lib/videoVenueGrid.js",
+    "tests/e2e/venue-video-late-faces.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
