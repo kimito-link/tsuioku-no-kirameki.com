@@ -2459,7 +2459,7 @@ const LIVEVIEW_PUBLISH_MIN_GAP_MS = 12000;
 let _autoPublishInFlight = false;
 // 重さ根治 P4(2026-07-06): 直近 set 時のシグネチャ(buildLiveViewPublishSignature)。3秒 min-gap
 //   通過後、内容が前回 set と同じなら約131KB級の chrome.storage.local.set を省略する。
-let _liveViewPublishPayloadLastSig = '';
+let _liveViewPublishPayloadLastSig = ''; onNegativeVisibilityChange(() => { _liveViewPublishPayloadLastWriteAt = 0; _liveViewPublishPayloadLastSig = ''; }); // 出すコメントが変わったら、間隔を待たずスマホへ置き直す
 /** Phase 1 MVP: prune(容量削り)発動の累計回数。消す側にも計器を置く鉄則(story-userlane-churn-v1039)。 */
 let _liveViewPublishPruneCount = 0;
 /**
@@ -2502,12 +2502,6 @@ function publishLiveViewPublishPayload(jsonBlob) {
     /* no-op */
   }
 }
-
-// 出すコメントの設定が変わったら、12秒の間隔を待たずに次の更新でスマホへ置き直す(前の本文を残さない)
-onNegativeVisibilityChange(() => {
-  _liveViewPublishPayloadLastWriteAt = 0;
-  _liveViewPublishPayloadLastSig = '';
-});
 
 /** Phase 1 MVP: prune 発動の累計回数を状態速報へ出すためのアクセサ(消す側の計器)。 */
 export function getLiveViewPublishPruneCount() {
