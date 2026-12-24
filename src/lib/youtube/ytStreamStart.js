@@ -43,12 +43,18 @@ export function relativeStreamStartedAtMs(text, nowMs) {
 
 /**
  * ページに埋まった "startTimestamp":"..." をミリ秒にする。未来や壊れた値は null。
+ * videoId を渡すと、その動画のプレーヤーの応答("videoDetails":{"videoId":"…")の中の値だけを使う。
+ *   ページを読み直さずに別の動画へ移っても、最初に開いた動画の <script> はページに残る。それを読むと
+ *   前の動画の開始時刻が次の配信に移り、取り寄せ(正確な値)へ進まなかった。
  * @param {string} raw
  * @param {number} nowMs
+ * @param {string} [videoId]
  * @returns {number | null}
  */
-export function startMsFromTimestampBlob(raw, nowMs) {
-  const m = String(raw || '').match(/"startTimestamp":"([^"]+)"/);
+export function startMsFromTimestampBlob(raw, nowMs, videoId) {
+  const text = String(raw || '');
+  if (videoId !== undefined && (text.match(/"videoDetails"\s*:\s*\{\s*"videoId"\s*:\s*"([^"]+)"/) || [])[1] !== String(videoId)) return null;
+  const m = text.match(/"startTimestamp":"([^"]+)"/);
   if (!m) return null;
   const ms = Date.parse(m[1]);
   if (!Number.isFinite(ms) || ms <= 0 || !(nowMs > 0) || ms > nowMs) return null;
