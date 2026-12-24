@@ -16,7 +16,7 @@ const MORE_BUTTON = 'svg[aria-label="他のコメントを見る"], svg[aria-lab
 
 /** @typedef {import('../lib/instagram/igParse.js').IgComment} IgComment */
 /** @typedef {import('../lib/instagram/igParse.js').IgPost} IgPost */
-/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean, total: number | null, loading: boolean, askedAt: number }} IgSlot */
+/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean | null, total: number | null, loading: boolean, askedAt: number }} IgSlot */
 
 /** 古いものから捨てる @param {Map<string, any>} map */
 function trim(map) {
@@ -76,7 +76,7 @@ export function createIgPostFeed({ onChange }) {
   /** @param {string} mediaId */
   const slotOf = (mediaId) => {
     let s = slots.get(mediaId);
-    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: false, total: null, loading: false, askedAt: 0 }));
+    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: null, total: null, loading: false, askedAt: 0 }));
     trim(slots);
     return s;
   };
@@ -90,11 +90,10 @@ export function createIgPostFeed({ onChange }) {
       if (!text.includes('"comments_connection"')) continue;
       try {
         for (const page of igCommentPagesIn(JSON.parse(text))) {
-          const live = slots.get(page.mediaId);
           const s = slotOf(page.mediaId);
           for (const r of page.rows) if (!s.rows.has(r.commentId)) s.rows.set(r.commentId, r);
           // 通信で続きが届いたあとなら、「続きがあるか」はそちらが新しい
-          if (!live && page.hasMore !== null) s.hasMore = page.hasMore;
+          s.hasMore ??= page.hasMore;
         }
       } catch {
         /* 壊れた1つは飛ばす */
@@ -152,7 +151,7 @@ export function createIgPostFeed({ onChange }) {
     feedState(mediaId) {
       const s = slots.get(mediaId);
       if (!s) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false };
-      return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore, done: !s.hasMore, auto: false, ...(s.total !== null ? { total: s.total } : {}) };
+      return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore === true, done: s.hasMore === false, auto: false, ...(s.total !== null ? { total: s.total } : {}) };
     },
     /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
     async more(mediaId) {

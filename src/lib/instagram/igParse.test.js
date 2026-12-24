@@ -104,6 +104,13 @@ describe('コメントの応答', () => {
     expect(igCommentPagesIn(json)).toMatchObject([{ mediaId: MEDIA_ID, hasMore: true, rows: [{ commentId: '18000001' }] }]);
   });
 
+  it('ログインしていないときの置き場所(xig_polaris_media)からも読む', () => {
+    const conn = { edges: [{ node: row('18000001', 'aoi.sample', 'いい') }], page_info: { has_next_page: true } };
+    for (const id of [{ id: `${MEDIA_ID}_123456` }, { pk: MEDIA_ID, id: 'x' }]) {
+      expect(igCommentPagesIn({ result: { data: { xig_polaris_media: { ...id, comments_connection: conn } } } })).toMatchObject([{ mediaId: MEDIA_ID, rows: [{ commentId: '18000001' }] }]);
+    }
+  });
+
   it('graphql: 一覧でない応答の、ほかの投稿の見出しのコメントは入れない', () => {
     const json = { data: { feed: [{ code: 'x', comment_count: 2, preview_comments: [row('18000071', 'c.sample', 'よその投稿')] }], replies: [row('18000072', 'd.sample', '返信', { parent_comment_id: '18000001' })] } };
     expect(igCommentPageFromGraphql(json, MEDIA_ID)).toMatchObject({ mediaId: '', hasMore: null, rows: [{ commentId: '18000072' }] });

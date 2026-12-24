@@ -183,6 +183,15 @@ export function igCommentPageFromApi(json, api) {
   };
 }
 
+/** 一覧を持つ物体の、投稿の番号。"POLARIS_<番号>"・"<番号>_<持ち主>"・短い符号のどれか @param {any} media */
+function mediaIdOf(media) {
+  for (const v of [media?.pk, media?.id]) {
+    const m = /^(?:POLARIS_)?(\d{5,30})(?:_\d+)?$/.exec(String(v || ''));
+    if (m) return m[1];
+  }
+  return isIgShortcode(media?.code) ? igMediaIdFromShortcode(media.code) : '';
+}
+
 /**
  * graphql の応答。コメントが無ければ null。
  * @param {any} json @param {string} mediaId 要求の本文から分かった投稿の番号(返信の応答では '' のことがある)
@@ -192,7 +201,7 @@ export function igCommentPageFromGraphql(json, mediaId) {
   const media = json?.data?.comments_media;
   const conn = obj(media?.comments_connection);
   // 応答の側にも番号がある(comments_media.id = "POLARIS_<番号>"。2026-12-24 本物のページ)
-  mediaId ||= /^POLARIS_(\d{5,30})$/.exec(String(media?.id || ''))?.[1] || '';
+  mediaId ||= mediaIdOf(media);
   if (conn) {
     const rows = igCommentsIn(conn);
     // 返信だけの一覧の「続き」は、投稿の続きではない
@@ -206,6 +215,7 @@ export function igCommentPageFromGraphql(json, mediaId) {
 
 /**
  * ページに埋め込まれた JSON の中の、最初のコメントの一覧。投稿を直接開くと、最初の分は通信で届かずここにある。
+ * 置き場所はログイン中が comments_media、ログインしていないときが xig_polaris_media(2026-12-24 本物のページ)なので、一覧の名前で探す。
  * @param {unknown} json @returns {IgCommentPage[]}
  */
 export function igCommentPagesIn(json) {
@@ -214,8 +224,8 @@ export function igCommentPagesIn(json) {
   /** @param {any} node @param {number} depth */
   const walk = (node, depth) => {
     if (!node || typeof node !== 'object' || depth > 24) return;
-    if (obj(node.comments_media)) {
-      const page = igCommentPageFromGraphql({ data: node }, '');
+    if (obj(node.comments_connection)) {
+      const page = igCommentPageFromGraphql({ data: { comments_media: node } }, '');
       if (page?.mediaId) out.push(page);
       return;
     }

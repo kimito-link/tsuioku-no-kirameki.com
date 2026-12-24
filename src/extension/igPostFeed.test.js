@@ -88,3 +88,11 @@ it('直接開いた投稿は、埋め込みの最初のコメントを出す。�
   expect(late.rows('1000001')).toHaveLength(2);
   expect(late.feedState('1000001').hasMore).toBe(false);
 });
+
+it('返信だけの通信が先に届いても、埋め込みの「続きあり」を捨てない', () => {
+  document.body.innerHTML = `<script type="application/json">${JSON.stringify({ comments_media: { id: 'POLARIS_1000001', comments_connection: { edges: [{ node: { pk: '18000001', text: 'いい', created_at: 1_798_000_000, user: { username: 'aoi' } } }], page_info: { has_next_page: true } } } })}</script>`;
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments('1000001', [row('18000009', { parentId: '18000001' })], { hasMore: null, total: null });
+  expect(feed.rows('1000001')).toHaveLength(2);
+  expect(feed.feedState('1000001')).toMatchObject({ hasMore: true, done: false });
+});
