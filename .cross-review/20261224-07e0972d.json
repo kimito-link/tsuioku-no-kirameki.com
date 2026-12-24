@@ -1,0 +1,68 @@
+{
+  "reviewedSha": "07e0972d37a39bac80e644fc6d945149a2327b84",
+  "base": "18860ae66c5034399591795ec4da1b5ee327004e",
+  "at": "2026-12-24T01:51:09+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄の先頭を、ボタン2段・数字が上の並びに変えた。来場者数の重複を消し、YouTube の額を円で出す。話題の札が本文と同じ言葉だけなら出さない",
+  "why": "りんくが見本を見て「おすすめの並びに変える」を選んだため。初めて使う人が数字と言葉で迷わないように",
+  "focus": "popup-entry.js の来場者数の埋め方、ytNicoShim.js の円の言い換え範囲、commentTopicLabel.js の札を消す条件",
+  "files": [
+    ".pending-changelog/panel-top-order.md",
+    "app/live-view-phone-fit.js",
+    "app/live-view.html",
+    "extension-youtube/src/sidepanelNicoView.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/popup.html",
+    "extension/status.html",
+    "extension/yt-loading-boot.js",
+    "src/extension/phoneFit.wiring.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/wirePopHelpers.js",
+    "src/extension/popup/wirePopHelpers.test.js",
+    "src/lib/commentTopicLabel.js",
+    "src/lib/commentTopicLabel2369.test.js",
+    "src/lib/giftHistoryMirror.test.js",
+    "src/lib/giftHistoryViewModel.js",
+    "src/lib/giftThrowLedgerTableHtml.js",
+    "src/lib/giftThrowLedgerTableHtml.test.js",
+    "src/lib/inlinePlacementNarrowHint.js",
+    "src/lib/inlinePlacementNarrowHint.test.js",
+    "src/lib/inlinePlacementQuickbar.js",
+    "src/lib/inlinePlacementQuickbar.test.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.js",
+    "src/lib/platform/eventStandingView.js",
+    "src/lib/platform/eventStandingView.test.js",
+    "src/lib/platform/giftHistoryLaneUnits.test.js",
+    "src/lib/platform/platformMetricChrome.js",
+    "src/lib/platform/platformMetricChrome.test.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/platformMetrics.test.js",
+    "src/lib/statCardsMirrorDom.js",
+    "src/lib/statCardsMirrorDom.test.js",
+    "src/lib/venueStatStrip.js",
+    "src/lib/venueStatStrip.test.js",
+    "src/lib/videoWatch/scrollOnlyVenue2329.test.js",
+    "src/lib/youtube/ytWording.js",
+    "tests/e2e/header-placement-quickbar-narrow-hint.spec.js",
+    "tests/e2e/header-placement-quickbar.spec.js",
+    "tests/e2e/placement-narrow-hint.spec.js",
+    "tests/e2e/popup-multitab-empty-dash-rescue.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}
