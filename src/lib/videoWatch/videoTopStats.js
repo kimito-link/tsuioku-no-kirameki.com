@@ -56,7 +56,7 @@ function chip(key, label, value, unit = '', title = '') {
 /**
  * 動画のカード(YouTube・ニコ動・録画のどれでも)から、一番上の数字を決める。
  * @param {any} card
- * @returns {{ recorded: number | null, parentCount: number | null, replyCount: number, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
+ * @returns {{ recorded: number | null, chatRecorded: number, parentCount: number | null, replyCount: number, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
  */
 export function videoTopStatsModel(card) {
   if (!card || typeof card !== 'object') return null;
@@ -137,7 +137,7 @@ export function videoTopStatsModel(card) {
   const relLiveFromCard = Array.isArray(card.related) ? card.related.filter((/** @type {any} */ r) => r && r.isLive === true).length : 0;
   const relLive = count(f.relatedLiveCount) ?? (relLiveFromCard > 0 ? relLiveFromCard : null);
   if (relLive != null && relLive > 0) chips.push({ key: 'relatedLive', label: '関連でライブ中', value: relLive, unit: '件' });
-  return { recorded, parentCount, replyCount, officialComments, views, chips };
+  return { recorded, chatRecorded: count(card.chatRecorded) ?? 0, parentCount, replyCount, officialComments, views, chips };
 }
 
 /** v0.1.2329: 録画のチャットが読めるサービス(再生すると増える) */
@@ -287,19 +287,25 @@ function recordedProgress(m) {
 export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
-  const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
+  // 終わった配信: コメント欄をまだ読めていなくても、配信中に記録したチャットはこのPCにある。その件数を先に出す
+  const chatOnly = m.recorded == null && m.chatRecorded > 0;
+  const chatNote = m.recorded != null && m.chatRecorded > 0
+    ? `<div class="nl-live-stat-sub">チャットの記録 ${esc(fmt(m.chatRecorded))} 件</div>`
+    : '';
+  const official = chatOnly ? '' : `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
   const replySplit = m.parentCount != null
     ? `<div class="nl-live-stat-sub nl-video-stat-reply-split">コメント ${esc(fmt(m.parentCount))} 件・返信 ${esc(fmt(m.replyCount))} 件</div>`
     : '';
   return (
     `<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1" role="group" aria-label="この動画の数字">` +
-    `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。">` +
+    `<div class="nl-live-stat-card nl-live-stat-card--comments" title="${chatOnly ? 'この配信のチャットを、このPCに記録した件数です。' : 'この動画のページから、いま読み込んだコメントの件数です。'}">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
-    videoLoadStateHtml(card, m) +
-    `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +
-    `<div class="nl-live-stat-unit">件読んだ</div>` +
+    (chatOnly ? '' : videoLoadStateHtml(card, m)) +
+    `<div class="nl-live-stat-value${m.recorded == null && !chatOnly ? ' is-placeholder' : ''}">${esc(fmt(chatOnly ? m.chatRecorded : m.recorded))}</div>` +
+    `<div class="nl-live-stat-unit">${chatOnly ? '件のチャット' : '件読んだ'}</div>` +
     replySplit +
+    chatNote +
     official +
     recordedProgress(m) +
     `</div>` +

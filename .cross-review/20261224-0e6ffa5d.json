@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "0e6ffa5df0bd0ce77dd553a84157f30662823225",
+  "base": "d85281a5b3b7e596e28180fa12c79c425880cebd",
+  "at": "2026-12-24T04:22:12+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の終わったばかりの配信で、集計前の仮の 0 を「再生 0 回」と出さない。通常の動画の 0 は本物なので残す",
+  "why": "会社PC の実ページで、見た人がいる配信に「再生 0 回」と出たため",
+  "focus": "正しい再生数や同時視聴者数まで消える道がないか。保存済みの 0 が残っている記録でも出ないか。ライブから録画に変わる途中の扱い。差分と、その呼び出し元だけを読む",
+  "files": [
+    ".pending-changelog/yt-ended-zero-views.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/youtube/ytVideoWatchMeta.js",
+    "src/lib/youtube/ytVideoWatchMeta.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 551,
+      "log": "20261224-131256-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/ytNicoShim.js",
+          "line": 707,
+          "reason": "`videoCardViewCount` はカードの `viewCount` が 0 でも 0 を返す（src/lib/youtube/ytVideoWatchCard.js:358 の `n >= 0`）。`??` は左が 0 だと右を見ないので 708 行の `slotViewCount > 0` には進まず、保存済みカードの 0 が `platformFacts.viewCount` になる。`num`（src/lib/platform/platformMetrics.js:519）も 0 を通し、`videoVenueItems`（1407行）が「再生」と「回」を出す。まとめに正の `slotViewCount` があってもカードの 0 が先に出る。",
+          "handled": "直した: カードを書く所(background-entry.js)で ytPlaybackCountForKind を通し、終わった配信の 0 をカードに入れない"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 1830,
+          "reason": "`videoListsSame` が真で `lists` が無いと、ここで return して 1843 行の `publishVideoWatchCard` を実行しない。1749 行でまとめに入った再生数は、カードに残っている `viewCount` 0 を上書きしない。",
+          "handled": "見送り: needLists を返すと、ページ側が次の見回りで中身ごと送り直し、そのときカードを書く。0 はもうカードに入らない"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/videoWatch/videoTopStats.js",
+          "line": 100,
+          "reason": "横の欄の再生数はカードの `viewCount` を `count`（33行、`n >= 0`）で読む。0 は `fmt`（38行）で「0」になり、309行の「再生数」と 310行の「回」になる。`ytPlaybackCountForKind` も `ytNicoShim.js` の `> 0` も通らない。",
+          "handled": "直した: 1つ目と同じ。終わった配信のカードの再生数は 0 でなく空になり、横の欄は「—」を出す"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
