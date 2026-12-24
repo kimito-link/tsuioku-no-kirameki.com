@@ -93,8 +93,10 @@ export async function readYtReplayChat(first, { send, onItems, onCall }) {
     }
   }
   let empty = 0;
+  let start = 0;
   for (;;) {
-    const { items, next } = ytReplayResponseToRecords(json);
+    const { items, next, startMs } = ytReplayResponseToRecords(json, start);
+    start = startMs;
     if (items.length) {
       empty = 0;
       await onItems(items);

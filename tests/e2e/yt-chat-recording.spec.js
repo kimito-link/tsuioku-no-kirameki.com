@@ -143,12 +143,14 @@ test('終わった配信の記録の抜けは、アーカイブのチャット(�
       liveChatContinuation: {
         header: header('TOP', 'ALL'),
         continuations: next ? [{ liveChatReplayContinuationData: { continuation: next } }] : [],
-        actions: ids.map((id) => ({ replayChatItemAction: { actions: [{ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorExternalChannelId: `UC${id.padStart(22, 'x')}`, authorName: { simpleText: `@${id}` }, message: { runs: [{ text: `コメント ${id}` }] }, timestampUsec: String((Date.now() - 1_200_000) * 1000) } } } }] } }))
+        actions: ids.map((id) => ({ replayChatItemAction: { videoOffsetTimeMsec: '500', actions: [{ addChatItemAction: { item: { liveChatTextMessageRenderer: { id, authorExternalChannelId: `UC${id.padStart(22, 'x')}`, authorName: { simpleText: `@${id}` }, message: { runs: [{ text: `コメント ${id}` }] }, timestampUsec: String((Date.now() - 1_200_000) * 1000) } } } }] } }))
       }
     }
   });
+  const jewel = { replayChatItemAction: { videoOffsetTimeMsec: '1000', actions: [{ addChatItemAction: { item: { giftMessageViewModel: { id: 'jewel', authorName: { content: '@こはる ' }, text: { content: 'ハイ を送信しました' }, giftImage: { sources: [{ url: '//www.gstatic.com/youtube/img/pdg/gift/assets/yes_jp.png=w640-h640' }] } } } } }] } };
   /** @type {Record<string, any>} */
   const replies = { TOP: reply(['first', 'top'], ''), ALL: reply(['before', 'first'], 'ALL-2'), 'ALL-2': reply(['hidden', 'top'], '') };
+  replies['ALL-2'].continuationContents.liveChatContinuation.actions.push(jewel);
   const page = `<script>var ytInitialData = ${JSON.stringify({ liveChatRenderer: { continuations: [{ reloadContinuationData: { continuation: 'TOP' } }], header: header('short', 'short'), isReplay: true } })};var c = {"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.2026"};</script>`;
   await context.route(/^https?:/, (route) => {
     const url = new URL(route.request().url());
@@ -167,6 +169,6 @@ test('終わった配信の記録の抜けは、アーカイブのチャット(�
   await expect.poll(() => savedIds(sw), { timeout: 30_000 }).toEqual(['first']);
 
   await (await context.newPage()).goto('https://www.youtube.com/');
-  await expect.poll(() => savedIds(sw), { timeout: 60_000 }).toEqual(['before', 'first', 'hidden', 'top']);
+  await expect.poll(() => savedIds(sw), { timeout: 60_000 }).toEqual(['before', 'first', 'hidden', 'jewel', 'top']);
   await expect.poll(async () => (await sw.evaluate(() => chrome.storage.local.get('yt_backfill_state'))).yt_backfill_state?.[VID]?.status, { timeout: 15_000 }).toBe('done');
 });

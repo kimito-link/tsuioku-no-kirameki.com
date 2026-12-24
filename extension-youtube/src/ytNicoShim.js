@@ -561,8 +561,8 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
             : {}),
           ...(r?.giftPartOf ? { giftPartOf: String(r.giftPartOf) } : {})
         }
-      : // YouTube のメンバーシップギフトも、まとめて贈った件数を持つ(ytMembershipGift.js)
-        r?.kind === 'membership_gift' && Number(r?.giftCount) > 0
+      : // YouTube のメンバーシップギフトとジュエルのギフトも、まとめて贈った数を持つ(ytMembershipGift.js・ytJewelGift.js)
+        (r?.kind === 'membership_gift' || r?.kind === 'yt_gift') && Number(r?.giftCount) > 0
         ? { ytGiftCount: Math.floor(Number(r.giftCount)) }
         : {}),
     ...(r?.giftName ? { ytGiftName: String(r.giftName) } : {}),
