@@ -634,6 +634,7 @@
     "src/lib/renderCadence.js",
     "src/lib/repaintReasonCensus.js",
     "src/lib/replayClassAnimation.js",
+    "src/lib/replayCompose.js",
     "src/lib/reportCommentsCsv.js",
     "src/lib/reportCommentsTableSection.js",
     "src/lib/reportCompleteVoice.js",

@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2598',
+    date: '2026-12-24',
+    summary: '途中から見たときのレポートの時刻を直しました',
+    items: Object.freeze([
+      '配信を途中から開いたとき、HTMLレポートの次回メモの「開始から約何分」が、開いた時刻から数えて短く出ていたのを、番組の開始から数えるように直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2597',
     date: '2026-12-24',
     summary: 'コメント数の節目のお祝いがまた出ます',
