@@ -1,17 +1,20 @@
 /**
  * スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
  *   見たくない人を隠せること・報告できることが要る)に合わせて、この端末だけで隠す人を覚える。
- *   隠すのは画面に出す前(コメントの流れと応援レーン)。PC の記録やサーバーには何も書かない。
+ *   隠すのは画面に出す前(コメントの流れ・応援レーン・応援者ランキング・投げ一覧・公式の貢献度/広告ランキング)。
+ *   PC の記録やサーバーには何も書かない。
  *
  * @module phoneBlocklist
  */
 
 import { safeSlice } from './htmlText.js';
+import { uidFromUserPageUrl } from './liveRankingView.js';
 
 export const PHONE_BLOCKLIST_KEY = 'nls_phone_blocklist_v1';
 /** 覚えておく人数の上限。 */
 export const PHONE_BLOCKLIST_MAX = 200;
 const LANE_TIERS = ['link', 'konta', 'tanu', 'gift', 'ad'];
+const NORTH_STAR_LANES = ['contributionRanking', 'adRanking'];
 
 /** @param {unknown} raw @returns {string[]} */
 export function parseBlocklist(raw) {
@@ -31,23 +34,43 @@ export function parseBlocklist(raw) {
 }
 
 /**
+ * 行が誰のものか。欄ごとに持ち方が違う(コメント・レーン=userId、レーンの札=entry.userId、
+ *   投げ一覧の送り主=userKey、公式の貢献度/広告ランキング=userPageUrl の数字)ので、1か所でそろえる。
+ * @param {any} r
+ */
+function personIdOf(r) {
+  if (!r || typeof r !== 'object') return '';
+  return String(r.userId || r.entry?.userId || r.userKey || uidFromUserPageUrl(r.userPageUrl) || '');
+}
+
+/**
  * まとめから隠す人の行を抜く。隠す人がいなければ同じものを返す(余計に作り直さない)。
+ *   2026-12-24: 応援者ランキング・投げ一覧・公式の貢献度/広告ランキングからも抜く
+ *   (板の約束「隠した人のコメントと顔は、この端末の画面に出なくなり」に、顔の出る欄の全部を合わせる)。
  * @param {any} jsonBlob
  * @param {string[]} blocked
  */
 export function applyPhoneBlocklist(jsonBlob, blocked) {
   if (!jsonBlob || typeof jsonBlob !== 'object' || !Array.isArray(blocked) || blocked.length === 0) return jsonBlob;
   const set = new Set(blocked);
-  const keep = (/** @type {any} */ r) => !(r && set.has(String(r.userId || r.entry?.userId || '')));
+  const keep = (/** @type {any} */ r) => !set.has(personIdOf(r));
+  /** @param {any} obj @param {string[]} keys 抜く配列のキー */
+  const filterKeys = (obj, keys) => {
+    const next = { ...obj };
+    for (const k of keys) if (Array.isArray(obj[k])) next[k] = obj[k].filter(keep);
+    return next;
+  };
   const out = { ...jsonBlob };
   const ctm = jsonBlob.commentTimelineMirror;
   if (ctm && Array.isArray(ctm.rows)) out.commentTimelineMirror = { ...ctm, rows: ctm.rows.filter(keep) };
   const lane = jsonBlob.laneMirror;
-  if (lane && typeof lane === 'object') {
-    const next = { ...lane };
-    for (const t of LANE_TIERS) if (Array.isArray(lane[t])) next[t] = lane[t].filter(keep);
-    out.laneMirror = next;
-  }
+  if (lane && typeof lane === 'object') out.laneMirror = filterKeys(lane, LANE_TIERS);
+  const top = jsonBlob.topSupporters;
+  if (top && typeof top === 'object') out.topSupporters = filterKeys(top, ['rows']);
+  const gift = jsonBlob.giftHistoryMirror;
+  if (gift && typeof gift === 'object') out.giftHistoryMirror = filterKeys(gift, ['rooms', 'ledgerRows']);
+  const lanes = jsonBlob.northStarMirror?.lanes;
+  if (lanes && typeof lanes === 'object') out.northStarMirror = { ...jsonBlob.northStarMirror, lanes: filterKeys(lanes, NORTH_STAR_LANES) };
   return out;
 }
 
