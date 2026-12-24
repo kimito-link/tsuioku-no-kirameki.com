@@ -340,7 +340,7 @@ export function parseTwVodComments(json, channelLogin) {
 /**
  * 録画のコメントを次に読む位置(秒)。
  * 返る束は指定した秒の少し前から始まる。混んだ配信では束が指定した秒の手前で終わり、「最後の秒 + 1」が進まない。
- * 続きがあるなら1秒だけ進める(次の束は前の束の終わりと重なるので、抜けは出ない)。
+ * 続きがあるなら1秒だけ進める(実測では、次の束は前の束の終わりと重なっていた)。
  * @param {{ nextOffsetSeconds: number, hasNextPage: boolean }} page
  * @param {number} offsetSeconds いま読んだ位置
  * @returns {number}
