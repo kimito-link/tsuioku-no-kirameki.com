@@ -182,7 +182,7 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 // 北極星レーン鏡(公式値レーン): popup→storage(KEY_NORTH_STAR_MIRROR)を status が読んで純Webへ相乗り送信。
 import { KEY_NORTH_STAR_MIRROR } from '../lib/northStarMirrorKey.js';
 // コメントタイムライン鏡(第2段): 純Webで「コメントが進む」ため popup が publish した最新N件を jsonBlob に相乗り。
-import { KEY_COMMENT_TIMELINE_MIRROR } from '../lib/commentTimelineMirrorKey.js'; import { shownTimelineMirror } from '../lib/negativeVisibility.js'; import { bindMoodPrefsStorage } from './moodPrefsStorage.js'; bindMoodPrefsStorage();
+import { KEY_COMMENT_TIMELINE_MIRROR } from '../lib/commentTimelineMirrorKey.js'; import { shownTimelineMirror } from '../lib/negativeVisibility.js'; import { onNegativeVisibilityChange } from '../lib/moodPrefs.js'; import { bindMoodPrefsStorage } from './moodPrefsStorage.js'; bindMoodPrefsStorage();
 import { avatarFallbackFaceForUrl, createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { isHttpOrHttpsUrl, NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS } from '../lib/supportGrowthTileSrc.js';
 import { storyTileUsesYukkuriTvStyle } from '../lib/storyTileTvStyle.js';
@@ -2502,6 +2502,12 @@ function publishLiveViewPublishPayload(jsonBlob) {
     /* no-op */
   }
 }
+
+// 出すコメントの設定が変わったら、12秒の間隔を待たずに次の更新でスマホへ置き直す(前の本文を残さない)
+onNegativeVisibilityChange(() => {
+  _liveViewPublishPayloadLastWriteAt = 0;
+  _liveViewPublishPayloadLastSig = '';
+});
 
 /** Phase 1 MVP: prune 発動の累計回数を状態速報へ出すためのアクセサ(消す側の計器)。 */
 export function getLiveViewPublishPruneCount() {

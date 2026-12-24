@@ -1,0 +1,103 @@
+{
+  "reviewedSha": "f1acb1294d6d9960c4f953bd252764ac031bd302",
+  "base": "0c8d6284d0dec5697b153474e7769a314aa8ca92",
+  "at": "2026-12-24T08:56:14+00:00",
+  "fixedBy": "claude",
+  "what": "「ネガティブなコメントも表示する」設定を足し、外すと会場・横の欄・コメント一覧・読み上げに出さない",
+  "why": "きつい言葉を見たくない人のため。伏せ字も出さず、記録は消さない",
+  "focus": "本文が出る場所・読む場所の抜け漏れ、切り替えたあとの描き直し、設定が全サービスに伝わるか",
+  "files": [
+    ".pending-changelog/negative-comments-toggle.md",
+    "app/live-view.js",
+    "eval/comment-emotion/everyday.mjs",
+    "extension/popup.html",
+    "extension/welcome.html",
+    "scripts/feature-map.mjs",
+    "scripts/lib/demo-video-page.mjs",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "scripts/negative-check.mjs",
+    "scripts/negative-hide-eval.mjs",
+    "src/extension/comeview-entry.js",
+    "src/extension/hydrateNicoVideoVenueMore.js",
+    "src/extension/moodPrefsStorage.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/wireMoodPrefsControls.js",
+    "src/extension/status-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/extension/welcome-entry.js",
+    "src/lib/atmosphereBalanceRender.js",
+    "src/lib/comeviewActions.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/commentEmotionEval.test.js",
+    "src/lib/commentEmotionHeatmap.js",
+    "src/lib/commentTopics.js",
+    "src/lib/emotionLexicon.js",
+    "src/lib/moodPeople.test.js",
+    "src/lib/moodPrefs.js",
+    "src/lib/negativeVisibility.js",
+    "src/lib/negativeVisibility.test.js",
+    "src/lib/niconico/nicoTimeshift.js",
+    "src/lib/niconico/nicoVideoVenueHtml.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/phoneVoiceSender.test.js",
+    "src/lib/pickTickerHighlight.js",
+    "src/lib/venueHoverCard.js",
+    "src/lib/venueSpeechStats.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/videoCommentDetail.js",
+    "src/lib/voicePlayer.js",
+    "src/lib/voicePlayer.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytMergedIsolation.test.js",
+    "tests/e2e/live-view-gift-history.spec.js",
+    "tests/e2e/negative-comments-toggle.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 120h49m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 888,
+      "log": "20261224-174122-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/comeview-entry.js",
+          "line": 2555,
+          "reason": "`renderPin` は `pin.text` を `cv-pin-text` にそのまま書き、`isNegativeHidden` を通さない。切り替え時の `requestFullRefresh` は 2634 行で `renderPin` を呼ぶが、2532 行でピンの JSON が同じだと return するため、出ている本文が残る。`cv-pin-text` は `COMMENT_TEXT_CLASSES` に無い。",
+          "handled": "見送り: ピン留めは本人が自分で選んで貼ったコメント。言葉からの自動判定で消えると、選んだものが勝手に無くなって困るので対象外と決めた(✕ですぐ外せる)"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/liveDirectComments.js",
+          "line": 296,
+          "reason": "アプリが直接受け取るコメントは `commentItem` が本文を出し、459 行の `voice.onRows(rows)` が読む。`isNegativeHidden` も `shownTimelineMirror` も通らない。",
+          "handled": "見送り: PC の拡張とつながずにアプリだけで見る形で、拡張の設定が届かない。アプリに設定を足すかはアプリ版の作業で決める(PC とつないだスマホの画面には効く)"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytMergedIsolation.js",
+          "line": 107,
+          "reason": "素のキーで共有しているのは `KEY_MOOD_SHOW_NEGATIVE_COMMENTS` だけで、隠す範囲を決める `KEY_MOOD_LIGHT_NEGATIVE` は一覧に無い。仕切りが `ytm:` 付きの別キーにするため、ニコ生で「軽い辛口も数える」を外しても他サービスは既定の true のまま、`isNegativeKindHidden` が sad を隠す。",
+          "handled": "直した: KEY_MOOD_LIGHT_NEGATIVE も素のキー1つにして、全サービスで同じ値を読む"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/status-entry.js",
+          "line": 2477,
+          "reason": "設定変更で `shownTimelineMirror` の中身が変わっても、直前の送信から `LIVEVIEW_PUBLISH_MIN_GAP_MS`（12000）未満だと `publishLiveViewPublishPayload` が return する。スマホの鏡は次の送信まで前の本文のままで、設定変更で送り直す処理は無い。",
+          "handled": "直した: 設定が変わったら間隔と同値の印を捨て、次の更新ですぐ置き直す"
+        }
+      ]
+    }
+  ],
+  "note": "2回目のレビュー。1回目(c6b14c87)の指摘6件は、待っている読み上げの取り消し・全文での判定・スマホに残る本文などを直してからこの版を見てもらった。files は報告で省かれていたので、base と reviewedSha の差分から同じ一覧を作った。レビューのあと、本物のコメントで見つかった語の誤り(遊ぼうぜ など)も見たファイルの中で直した。"
+}
