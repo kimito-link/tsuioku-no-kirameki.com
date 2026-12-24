@@ -6,7 +6,7 @@ import { KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../lib/moodPrefs.js';
 import { KEY_RECORDING_CONSENT } from '../lib/storageKeys.js';
 
 const CSS = `
-.nl-watch-over-choice{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:2px solid #ff8fb1;border-radius:12px;background:#fff;color:#2b2b38;font:13px/1.5 system-ui,sans-serif;text-align:left}
+.nl-watch-over-choice{box-sizing:border-box;margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:2px solid #ff8fb1;border-radius:12px;background:#fff;color:#2b2b38;font:13px/1.5 system-ui,sans-serif;text-align:left}
 .nl-watch-over-choice[hidden]{display:none}
 .nl-watch-over-choice p{flex:1 1 220px;margin:0}
 .nl-watch-over-choice b{display:block;color:#d6336c}
