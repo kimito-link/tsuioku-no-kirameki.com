@@ -28,6 +28,7 @@ import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
 import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
 import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '../pageTranslateProbe.js';
 import { PANEL_PRESENCE_HELLO } from '../panelPresence.js';
+import { installOrphanErrorQuiet } from '../orphanErrorQuiet.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
@@ -210,6 +211,14 @@ function settle(p, cb) {
 }
 
 /**
+ * 版が替わったあとの古いページでは、chrome.* は reject でなくその場で投げ、呼んだ側の処理が途中で止まる
+ * (会場のボタンを押すとエラー欄に出ていた)。必ず promise の失敗にそろえる。
+ * @param {() => any} fn
+ * @returns {Promise<any>}
+ */
+const attempt = async (fn) => fn();
+
+/**
  * chrome.storage.local を仕切る。
  * @param {any} area chrome.storage.local
  */
@@ -223,16 +232,16 @@ function isolateStorageArea(area) {
       cb = keys;
       keys = null;
     }
-    return settle(Promise.resolve(get(mapGetKeys(keys))).then((bag) => unmapRequestedBag(keys, bag)), cb);
+    return settle(attempt(() => get(mapGetKeys(keys))).then((bag) => unmapRequestedBag(keys, bag)), cb);
   };
   area.set = (/** @type {any} */ items, /** @type {any} */ cb) => {
     /** @type {Record<string, any>} */
     const out = {};
     for (const [k, v] of Object.entries(items || {})) out[ytMergedStorageKey(k)] = v;
-    return settle(Promise.resolve(set(out)), cb);
+    return settle(attempt(() => set(out)), cb);
   };
   if (remove) {
-    area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(Promise.resolve(remove(mapGetKeys(keys))), cb);
+    area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(attempt(() => remove(mapGetKeys(keys))), cb);
   }
   if (bytes) {
     area.getBytesInUse = (/** @type {any} */ keys, /** @type {any} */ cb) => {
@@ -240,13 +249,13 @@ function isolateStorageArea(area) {
         cb = keys;
         keys = null;
       }
-      return settle(Promise.resolve(bytes(mapGetKeys(keys))), cb);
+      return settle(attempt(() => bytes(mapGetKeys(keys))), cb);
     };
   }
   // 全部消す = YouTube 版の分だけ消す(ニコ生版の記録・設定は残す)
   area.clear = (/** @type {any} */ cb) =>
     settle(
-      Promise.resolve(get(null)).then((bag) => {
+      attempt(() => get(null)).then((bag) => {
         const mine = Object.keys(bag || {}).filter((k) => ytMergedVisibleKey(k) != null);
         return mine.length && remove ? remove(mine) : undefined;
       }),
@@ -327,7 +336,7 @@ function isolateRuntime(runtime) {
       }
       const a = args.slice();
       a[idx] = next;
-      return send(...a);
+      return cb ? send(...a) : attempt(() => send(...a));
     };
   }
 }
@@ -352,5 +361,6 @@ export function installYtMergedIsolation(env) {
   isolateOnChanged(c.storage?.onChanged, false);
   isolateIndexedDb(env.indexedDB);
   isolateRuntime(c.runtime);
+  installOrphanErrorQuiet();
   return true;
 }
