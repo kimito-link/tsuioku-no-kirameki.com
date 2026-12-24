@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "efebc362487da5cc352968c08e638c17169d5987",
+  "base": "0a5e188e8211186fe04eb822594343cc3b720e3a",
+  "at": "2026-12-24T04:19:11+00:00",
+  "fixedBy": "claude",
+  "what": "動画の横の欄の数字の重なりをやめ、ボタン列が1つだけ次の段に落ちないようにした。iPad の試験の通信を毎回つなぎ直す",
+  "why": "幅340〜420pxで読み上げボタンだけが次の段で横いっぱいになり、再生数・投稿日が上下に2回出ていた",
+  "focus": "レポートのボタンの0件の見分け(marketingExportGate)が一番上の札を読むこと・ショートの案内が消えないこと",
+  "files": [
+    ".pending-changelog/video-panel-tidy.md",
+    "extension/popup.html",
+    "scripts/check-ipad-simulator.mjs",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/marketingExportGate.js",
+    "src/lib/niconico/nicoVideoWatchCard.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoVenueGrid.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopStats.test.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/youtube/ytVideoWatchCard.js",
+    "tests/e2e/popup-native-controls-guard.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}
