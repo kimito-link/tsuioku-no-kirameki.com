@@ -905,6 +905,8 @@ async function check() {
     if (!key) return;
     if (!current || current.key !== key) {
       current?.stop();
+      // 前の配信で読んだフォロワー数を新しい配信に持ち越さない(読めないまま終わると、前の数が終わりの1回に入る・TikTok と同じ)
+      lastKickFollow = null;
       current = { slug, key, stop: startReader(slug, key, { chatroomId: info.chatroomId, channelId: info.channelId, userId: info.userId, startedAtMs: info.startedAtMs }) };
       diag.streamKey = key;
     }
