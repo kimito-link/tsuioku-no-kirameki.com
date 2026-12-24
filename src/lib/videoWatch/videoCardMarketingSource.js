@@ -72,7 +72,7 @@ export function videoCardExportComments(wrap, liveId, opts = {}) {
   if (!card) return [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (Array.isArray(card.videoRows) && card.videoRows.length) {
-    // 2026-12-17: ニコニコ動画の videoRows は名前が空で、投稿者は nvc: の番号しか持たない。
+    // 2026-12-17: 前の版で保存したニコニコ動画の videoRows は名前が空で、投稿者は nvc: の番号しか持たない。
     //   同じカードの人ごとの行(behavior.rows)が持つ名前と数字の ID を、コメントの番号で引き当てる（横の欄と同じ名前）。
     const byComment = new Map();
     for (const p of Array.isArray(card.behavior?.rows) ? card.behavior.rows : []) {
@@ -91,8 +91,9 @@ export function videoCardExportComments(wrap, liveId, opts = {}) {
       .slice(-VIDEO_ROWS_CAP)
       .map((/** @type {any} */ r, /** @type {number} */ i) => {
         const out = exportCommentFromStoredRow(r, i, lid);
-        if (String(out.nickname || '').trim()) return out;
         const p = byComment.get(String(r.id || '').trim());
+        const face = !out.avatarUrl && /^https:\/\//i.test(String(p?.avatarUrl || '')) ? { avatarUrl: String(p.avatarUrl) } : {};
+        if (String(out.nickname || '').trim()) return { ...out, ...face };
         // 人ごとの行に無い古いコメントも、投稿者がハッシュ(nvc:)なら画面と同じ「名無しさん」
         if (!p) return /^nvc:/.test(String(r.channelId || '')) ? { ...out, nickname: '名無しさん', name: '名無しさん' } : out;
         const name = String(p.name || '').trim().slice(0, 80);
@@ -101,7 +102,7 @@ export function videoCardExportComments(wrap, liveId, opts = {}) {
           ...out,
           ...(name ? { nickname: name, name } : {}),
           ...(/^\d{1,18}$/.test(pid) ? { userId: pid, channelId: pid } : {}),
-          ...(!out.avatarUrl && /^https:\/\//i.test(String(p.avatarUrl || '')) ? { avatarUrl: String(p.avatarUrl) } : {}),
+          ...face,
         };
       });
   }
