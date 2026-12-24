@@ -1,3 +1,4 @@
+import { videoAuthorLineHtml } from '../lib/videoWatch/videoReplyAuthor.js';
 import { Window } from 'happy-dom';
 import { expect, it, vi } from 'vitest';
 import { resolveViewerBehaviorAvatarUrl } from '../lib/viewerBehavior.js';
@@ -16,17 +17,15 @@ it('keeps numeric IDs inside their own service and replaces default silhouettes'
   }
 });
 
-it('replaces a broken reply image with an accessible neutral placeholder', () => {
+it('読めない返信者の顔は、頭文字の丸に差し替える', () => {
   const win = new Window();
   const doc = win.document;
   const box = doc.createElement('section');
-  const img = doc.createElement('img');
-  img.className = 'nl-reply-author__face';
-  box.append(img);
+  box.innerHTML = videoAuthorLineHtml({ id: 'UCreplierAAAAAAAAAAAAAAA', name: 'かなこ', avatarUrl: 'https://yt3.ggpht.com/none' });
+  const img = box.querySelector('img');
   wireVideoLanePersonDetail(box, { document: doc });
   img.dispatchEvent(new win.Event('error', { bubbles: true }));
-  expect(box.querySelector('img')).toBeNull();
-  expect(box.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  expect(decodeURIComponent(img.src)).toContain('>か</text>');
 });
 
 it('blocks reading activation in video, including an already queued click, and restores it on live', () => {

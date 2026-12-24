@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "5c1eb8c75b15fc6ccff9cd3e7befb5a0c9d3b189",
+  "base": "0ae236b93ec2e0823619f9727d327e2df2a16a5c",
+  "at": "2026-12-24T19:25:49+00:00",
+  "fixedBy": "claude",
+  "what": "動画の返信と横の欄の席の顔を、ほかの画面と同じ人の鍵の頭文字の丸(letterFace.js)で出す。Twitch の顔の問い合わせを100人ずつに分けて全員ぶん聞く",
+  "why": "動画の返信だけ灰色の頭文字で、横の欄の席は別の絵だった。Twitch は1回の問い合わせが100人で切れ、残りの人は次に書くまでアイコンが出なかった",
+  "focus": "人の鍵の取り違え(コメントの番号を人の鍵にしないか)・名前の無い人の絵・読めなかった顔の差し替えのくり返し・Twitch への問い合わせが増えすぎないか",
+  "files": [
+    ".pending-changelog/video-reply-faces-tw-icons.md",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/videoBoardSafety2263.test.js",
+    "src/extension/wireVideoLanePersonDetail.js",
+    "src/lib/niconico/nicoVideoVenueHtml.js",
+    "src/lib/twitch/twUsersIconLookup.js",
+    "src/lib/videoWatch/videoAuthorFaceInitial.test.js",
+    "src/lib/videoWatch/videoReplyAuthor.js",
+    "src/lib/videoWatch/videoReplyAuthor.test.js",
+    "tests/e2e/twitch-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}
