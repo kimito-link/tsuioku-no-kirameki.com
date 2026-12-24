@@ -14,6 +14,7 @@ import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } fr
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { isOldestBroadcastSessionCut, splitBroadcastSessionRows } from './broadcastSessionRows.js';
 import { toEpochMs } from './timeAuthority.js';
+import { isAvatarUrlForUserId } from '../shared/avatar/avatarUrlGuard.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -422,14 +423,16 @@ export function buildMediaKitStats(input = {}) {
  *   giftEventsByLive?: Record<string, unknown[]>|Map<string, unknown[]>,
  *   commentRowsByLive?: Record<string, unknown[]>,
  *   broadcasterUserIdByLive?: Record<string, string>,
+ *   giftUsersByLive?: Record<string, unknown[]>,
  *   profileMap?: Record<string, { nickname?: unknown }>,
  *   topN?: number
  * }} input
  *   broadcasterUserIdByLive: 配信ごとの配信者本人の userId。その人のコメントはコメント応援・常連に数えない
  *     (配信者は応援される側。HTML レポート・マーケ分析と同じ決まり)。無い配信は誰も除かない。
+ *   giftUsersByLive: 配信ごとのギフトの送り主(顔の画像を持つ)。ギフトの1件ずつの記録には顔が無い。
  * @returns {{
- *   giftTop: Array<{ userId: string, name: string, points: number, count: number }>,
- *   commentTop: Array<{ userId: string, name: string, count: number, liveCount: number }>,
+ *   giftTop: Array<{ userId: string, name: string, points: number, count: number, avatarUrl?: string }>,
+ *   commentTop: Array<{ userId: string, name: string, count: number, liveCount: number, avatarUrl?: string }>,
  *   regulars: { sampledLives: number, supporters: number, regulars: number, ratio: number|null }
  * }}
  */
@@ -455,6 +458,26 @@ export function buildMediaKitSupporters(input = {}) {
     const nick = cleanText(/** @type {any} */ (profileMap[uid])?.nickname);
     if (nick && !isGenericComeviewName(nick)) return nick;
     return '';
+  };
+
+  // 人ごとの一番新しい顔。コメントの行とギフトの送り主のどちらに載っていても、両方の並びで使う
+  /** @type {Map<string, { url: string, at: number }>} */
+  const faces = new Map();
+  for (const rows of [...Object.values(commentRowsByLive), ...Object.values(input.giftUsersByLive || {})]) {
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const { userId, avatarUrl, capturedAt } = /** @type {{ userId?: unknown, avatarUrl?: unknown, capturedAt?: unknown }} */ (row || {});
+      const url = cleanText(avatarUrl);
+      if (!url) continue;
+      const uid = cleanText(userId);
+      const at = toEpochMs(capturedAt);
+      const known = faces.get(uid);
+      if ((!known || at >= known.at) && isAvatarUrlForUserId(url, uid)) faces.set(uid, { url, at });
+    }
+  }
+  /** @template {{ userId: string }} T @param {T} entry @returns {T & { avatarUrl?: string }} */
+  const withFace = (entry) => {
+    const face = faces.get(entry.userId);
+    return face ? { ...entry, avatarUrl: face.url } : entry;
   };
 
   // ── ギフト応援(期間内の全配信ぶん・安価) ──
@@ -483,7 +506,8 @@ export function buildMediaKitSupporters(input = {}) {
   }
   const giftTop = [...giftByUid.values()]
     .sort((a, b) => b.points - a.points || b.count - a.count)
-    .slice(0, topN);
+    .slice(0, topN)
+    .map(withFace);
 
   // ── コメント応援(直近最大12配信のサンプル・cap は呼び出し側が適用) ──
   /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string>, scoped: boolean }>} */
@@ -517,7 +541,7 @@ export function buildMediaKitSupporters(input = {}) {
   const commentTop = [...commentByUid.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, topN)
-    .map(({ lives, scoped: _scoped, ...rest }) => ({ ...rest, liveCount: lives.size }));
+    .map(({ lives, scoped: _scoped, ...rest }) => withFace({ ...rest, liveCount: lives.size }));
   const crossable = [...commentByUid.values()].filter((entry) => !entry.scoped);
   const supporters = crossable.length;
   const regulars = crossable.filter((entry) => entry.lives.size >= 2).length;

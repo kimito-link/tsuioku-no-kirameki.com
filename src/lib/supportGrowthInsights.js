@@ -16,6 +16,7 @@ import { detectCommentPropagation, detectCommentSyncBursts } from './commentEcho
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { analyzeConcurrentPeak } from './concurrentPeakAnalysis.js';
 import { safeSlice } from './htmlText.js';
+import { programStartBeforeRecordMs } from './viewerRetentionEstimate.js';
 
 /**
  * @typedef {import('./marketingAggregate.js').MarketingReport} MarketingReport
@@ -167,8 +168,9 @@ function safeCommentSnippet(text, mask) {
  *   sessionSummaryRows?: import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[],
  *   pastBroadcasts?: import('./commenterHistoricalAnalytics.js').BroadcastBundle[],
  *   broadcasterUserId?: string,
- *   maskShareLabels?: boolean
- * }} opts
+ *   maskShareLabels?: boolean,
+ *   programStartAtMs?: number
+ * }} opts programStartAtMs: 番組の開始(epoch ms)。分かれば「開始から約 N分」を番組の開始から数える
  */
 export function buildSupportGrowthInsights(opts) {
   const report = opts.report;
@@ -180,6 +182,8 @@ export function buildSupportGrowthInsights(opts) {
   const sessionSummaryRows = Array.isArray(opts.sessionSummaryRows) ? opts.sessionSummaryRows : [];
   const pastBroadcasts = Array.isArray(opts.pastBroadcasts) ? opts.pastBroadcasts : [];
 
+  // 「開始から約 N分」の起点。途中から記録したときに記録の最初から数えると、開いた時刻ぶん早く出る。
+  //   番組の開始が分かれば番組の開始(viewerRetentionEstimate と同じ決まり)、分からなければ記録の最初。
   const streamStart = (() => {
     let min = 0;
     for (const c of comments) {
@@ -187,7 +191,7 @@ export function buildSupportGrowthInsights(opts) {
       if (typeof at !== 'number' || !Number.isFinite(at)) continue;
       if (!min || at < min) min = at;
     }
-    return min;
+    return programStartBeforeRecordMs(opts.programStartAtMs, min) || min;
   })();
 
   const total = comments.length;
@@ -241,7 +245,8 @@ export function buildSupportGrowthInsights(opts) {
       effect: 'コメントが増えやすい（安心の合図）'
     });
   } else {
-    if (velocity.peakMinute != null && velocity.peakMinute <= 4) {
+    const peakAt = velocity.buckets.find((b) => b.minute === velocity.peakMinute)?.atStart;
+    if (peakAt != null && streamStart && peakAt - streamStart < 5 * 60_000) {
       nextActions.push({
         phase: '冒頭',
         line: '「初見さんも、一言だけでも挨拶だけ置いてってね」と軽く呼ぶ',
@@ -323,14 +328,17 @@ export function buildSupportGrowthInsights(opts) {
   const vb = velocity.buckets || [];
   let bestV = -1;
   let bestVm = -1;
+  let bestVAt = 0;
   for (const b of vb) {
     if (b.count > bestV) {
       bestV = b.count;
       bestVm = b.minute;
+      bestVAt = b.atStart;
     }
   }
   if (bestVm >= 0 && bestV > 0) {
-    const at = streamStart ? streamStart + bestVm * 60_000 : 0;
+    // 時刻は桶の始まり(atStart)。桶の番号は記録の最初から数えるので、起点(streamStart)に足すと番組の開始からずれる
+    const at = streamStart ? bestVAt : 0;
     supportWindows.push({
       label: 'みんなが乗っていた時間',
       timeHint: streamStart ? formatOffsetClock(at, streamStart) : '記録の前半〜中盤',
@@ -341,15 +349,17 @@ export function buildSupportGrowthInsights(opts) {
   const lb = laughter.buckets || [];
   let bestL = -1;
   let bestLm = -1;
+  let bestLAt = 0;
   for (const b of lb) {
     const c = b.count ?? 0;
     if (c > bestL) {
       bestL = c;
       bestLm = b.minute;
+      bestLAt = b.atStart;
     }
   }
   if (bestLm >= 0 && bestL > 0) {
-    const at = streamStart ? streamStart + bestLm * 30_000 : 0;
+    const at = streamStart ? bestLAt : 0;
     supportWindows.push({
       label: '笑いやリアクションが集まった時間',
       timeHint: streamStart ? formatOffsetClock(at, streamStart) : '中盤付近',
