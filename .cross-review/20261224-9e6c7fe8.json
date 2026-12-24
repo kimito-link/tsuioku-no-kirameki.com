@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "9e6c7fe834276e20c212332e12762c0fab8d85e1",
+  "base": "9f137db071d080915679fa7f6eb6d4e6c1fbf66d",
+  "at": "2026-12-24T14:27:07+00:00",
+  "fixedBy": "claude",
+  "what": "コメビュを開いた直後の記録の読みが時間切れ(テールだけ)のとき、記録を全部読んで覚えるまで誰も「この配信で初めて」と判定しない",
+  "why": "時間切れでテールの人しか覚えられず、チャンクにだけ居る前からの人の次の1件を初めてとみなして混雑中も読んでいた",
+  "focus": "時間切れの判定(canonicalReadDone)が既存の前の件数を保つ守りと食い違わないか・配信が変わったときに印が消えるか・会場(VoicePlayer)の判定を変えていないか",
+  "files": [
+    ".pending-changelog/comeview-voice-first-after-timeout.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/voiceBusyPriority.js",
+    "src/lib/voiceFirstSpeakerAfterTimeout.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
