@@ -1,0 +1,56 @@
+{
+  "reviewedSha": "9364ea08b640affd1d8815f406a9c8aeec4695e1",
+  "base": "d06438f47478de830d2c34a6d34965cb2b43ddf7",
+  "at": "2026-12-24T16:23:10+00:00",
+  "fixedBy": "claude",
+  "what": "狭い窓の会場の発言欄とピックアップ、取り込み済みの文、終わったイベントの注記、スマホの主ボタンの残りを直した",
+  "why": "ユーザー目線の点検で見つかった、切れる文字・つぶれる欄・合わない案内を無くすため",
+  "focus": "venueDockLayout と venuePickupBanner の 720px 以下の CSS が機能を消していないか、resolveOfficialComparisonDisplay の文の分け方",
+  "files": [
+    ".cross-review/20261225-96ee1fa5.json",
+    ".pending-changelog/user-eye-2026-12-24.md",
+    "extension/popup.html",
+    "src/extension/venueDockLayout.extra.test.js",
+    "src/extension/venueDockLayout.js",
+    "src/lib/backfillRinkuNarration.js",
+    "src/lib/backfillRinkuNarration.test.js",
+    "src/lib/kouhaku/ogSpec.extra.test.js",
+    "src/lib/kouhaku/ogSpec.js",
+    "src/lib/venuePickupBanner.js",
+    "tests/e2e/lp-preview.spec.js",
+    "tsuioku-no-kirameki/index.html",
+    "tsuioku-no-kirameki/live/event/u/index.html",
+    "tsuioku-no-kirameki/live/kouhaku/u/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 715,
+      "log": "20261225-011111-review-grok.log",
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた",
+      "changed": [
+        "元のリポ の ref に増えた: refs/heads/claude/project-thread-3yiyyf bac910e033988d36d875f5c7797721b1f4d45d3f"
+      ],
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/venuePickupBanner.js",
+          "line": 142,
+          "reason": "720px 以下では、触る画面で大きさのボタンが出ず押せない",
+          "handled": "直した: 実ページ(タッチ設定・幅500)で1回タップしても出ないことを確かめ、触る画面では下の段に出したままにした。A＋ が押せて大きさが 1.25 になる"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/backfillRinkuNarration.js",
+          "line": 340,
+          "reason": "記録が公式の40%でも「最新まで取り込み済み」と出る",
+          "handled": "直した: 数件だけ少ないときは「届いた分は取り込み済み」にした"
+        }
+      ],
+      "note": "除外の理由になった ref は、同じ時刻に別のスレッドが作ったブランチ (claude/project-thread-3yiyyf) で grok の変更ではない。指摘はログから写し、コードで確かめた"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

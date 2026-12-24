@@ -134,8 +134,13 @@ export const VENUE_PICKUP_CSS = `
     zoom: 1 !important;
     transform: none !important;
   }
-  /* 狭い窓では大きさのボタンを本文に重ね、触れたときだけ出す(本文の幅を取らない) */
-  @media (width <= 720px) {
+  /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら重ねて触れたときだけ出す */
+  @media (width <= 720px) and (hover: none) {
+    .nlsb-pickup { flex-wrap: wrap; }
+    .nlsb-pickup__main { flex: 1 1 0; }
+    .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
+  }
+  @media (width <= 720px) and (hover: hover) {
     .nlsb-pickup__size {
       position: absolute;
       right: 2.4em;
