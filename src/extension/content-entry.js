@@ -9268,6 +9268,7 @@ function collectWatchPageSnapshot() {
   const embeddedProps = (() => {
     try { return extractEmbeddedDataProps(document); } catch { return null; }
   })();
+  const timeProps = embeddedPropsAreForOtherProgram(embeddedProps, liveId) ? null : embeddedProps; // 時刻の欄は前の番組のものを使わない
   /*
    * 0.1.40 (V): 公式チャンネル放送（運営・業者）の broadcaster メタを抽出。
    *   一般ユーザー放送と embedded-data の構造が違い、`supplier.name` は提供
@@ -9643,12 +9644,12 @@ function collectWatchPageSnapshot() {
     ...watchProgramPointsSnapshotFields(lastOfficialEventDomBundle?.programStats), // 広告pt・ギフトpt の watch の値(状態ページ・会場・マーケ・タイムシフトが resolveOfficialPoints の決まりで読む)
     ...nicoTimeshiftSnapshotFields(embeddedProps, url, { commentCount: officialCommentCount, updatedAt: officialCommentStatsUpdatedAt }),
     totalComments: wsCommentCount,
-    programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = embeddedProps ? pickProgramBeginAt(embeddedProps) : null; return b > 0 ? b : null; })()),
+    programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = timeProps ? pickProgramBeginAt(timeProps) : null; return b > 0 ? b : null; })()),
     // vpos の基準(vposBaseTime)。分からなければ null(画面は今までどおり)。「配信開始から何分」を vpos から出す所が使う
-    vposBaseAtMs: (embeddedProps ? pickEmbeddedVposBaseAt(embeddedProps) : null) ?? (Number(vposBaseAtMs) > 0 ? vposBaseAtMs : null),
+    vposBaseAtMs: (timeProps ? pickEmbeddedVposBaseAt(timeProps) : null) ?? (Number(vposBaseAtMs) > 0 ? vposBaseAtMs : null),
     streamAgeMin: (() => {
       // v0.1.1557: 終了済み枠(タイムシフト)は「開始〜終了」で固定。null は「—」(endTime 欠落)。
-      const ended = describeEmbeddedProgramElapsed(embeddedProps);
+      const ended = describeEmbeddedProgramElapsed(timeProps);
       if (ended.ended) return ended.elapsedMin;
       // Priority 1: WebSocket schedule message
       if (programBeginAtMs != null && Number.isFinite(programBeginAtMs)) {

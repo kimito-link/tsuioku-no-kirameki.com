@@ -6494,6 +6494,9 @@ function renderStoryUserLane() {
     _lanePublishSkipDiag.entriesEmpty += 1;
     _lanePublishSkipDiag.lastSkipAt = Date.now();
     _lanePublishSkipDiag.lastSkipReason = 'entriesEmpty';
+    // 顔の列は読み込みの間だけ前のまま残すが、話題と場の空気は配信が替わったらすぐ消す
+    const _emptyLid = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
+    if (_emptyLid && _emptyLid !== _storyUserLaneLastTiledLid) paintLiveStatCardsAtmosphere(document, []);
     // ★v1041: 同一配信 backfill 谷間の一瞬空では既存タイルを畳まない(タイル出入り根治・判定は lib 集約)。
     if (shouldKeepStoryUserLaneTilesOnEmpty(els, STORY_SOURCE_STATE.liveId, _storyUserLaneLastTiledLid, STORY_SOURCE_STATE.entriesProvisional)) { recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, { domTilesPainted: countStoryUserLaneDomTiles(els) }); return; }
     recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.ENTRIES_EMPTY_RETURN, {
@@ -6503,7 +6506,6 @@ function renderStoryUserLane() {
     storyUserLaneLastRenderSig = '';
     Object.assign(STORY_AVATAR_DIAG_STATE, { userLaneDeduped: 0, userLaneTier3: 0, userLaneTier2: 0, userLaneTier1: 0, userLaneStrongNick: 0, userLanePersonalThumb: 0 });
     resetStoryUserLaneDom(els);
-    paintLiveStatCardsAtmosphere(document, []); // 前の配信の話題と場の空気も残さない
     if (guideTop) guideTop.hidden = true;
     if (guideLinesTop) guideLinesTop.innerHTML = '';
     if (guideBottom) guideBottom.hidden = true;
