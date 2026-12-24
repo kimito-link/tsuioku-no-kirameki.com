@@ -67,11 +67,11 @@ describe('eventStandingView', () => {
     expect(v).toContain('1,000pt');
     expect(v).not.toContain('もっと見る');
   });
-  it('イベント順位の無いサービスの一言(数は作らない)', () => {
-    expect(noEventRankingNote('twitch')).toContain('イベント順位がありません');
+  it('イベント順位が無いサービスでは何も出さない・読めないサービスだけ一言', () => {
+    for (const id of ['youtube', 'twitch', 'kick', 'abema']) expect(buildNoEventRankingHtml(id)).toBe('');
     expect(noEventRankingNote('tiktok')).toContain('まだ読めていません');
     expect(noEventRankingNote('whowatch')).toBe('');
-    expect(buildNoEventRankingHtml('twitch')).toContain('りんく: Twitch には');
+    expect(buildNoEventRankingHtml('tiktok')).toContain('りんく: TikTok LIVE');
     expect(buildNoEventRankingHtml('showroom')).toBe('');
     for (const id of ['twitch', 'kick', 'youtube', 'abema', 'tiktok', 'twitcasting']) expect(noEventRankingNote(id)).not.toMatch(/LINE|紹介|有料/);
   });

@@ -303,7 +303,7 @@ export function ytGiftUnitWording(text, unit) {
   // SHOWROOM のギフトはもともと pt(nativeCurrencyUnits.js)。直す所が無い
   if (!u || u === 'pt' || !/pt|ポイント/.test(v)) return v;
   return v
-    .replace(/^(\s*[\d,]+)\s*pt(\s*)$/, `$1 ${u}$2`)
+    .replace(/^(\s*[\d,]+)\s*pt(\s*)$/, u === '円' ? '$1円$2' : `$1 ${u}$2`)
     .replace(/^(\s*)pt(\s*)$/, `$1${u}$2`)
     .replace(/累計\s?pt/g, `累計${u}`)
     .replace(/累計ポイント/g, `累計${u}`);

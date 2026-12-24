@@ -29,6 +29,7 @@ graph LR
   n_offscreen --> n_src_lib_knownRowTotals_js["lib/knownRowTotals.js"]
   n_offscreen --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_offscreen --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
+  n_offscreen --> n_src_lib_personFaceKey_js["lib/personFaceKey.js"]:::shared
   n_offscreen --> n_src_lib_storageKeys_js["lib/storageKeys.js"]:::shared
   n_offscreen --> n_src_lib_storageRefreshTriggerKey_js["lib/storageRefreshTriggerKey.js"]:::shared
   n_offscreen --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared

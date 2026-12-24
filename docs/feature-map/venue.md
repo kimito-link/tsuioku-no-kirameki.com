@@ -5,8 +5,8 @@
 
 ## storage の出入り
 
-- 書くキー: `KEY_GIFT_EFFECT_DIAG`, `KEY_VENUE_EFFECT_SOUND_PRESENCE`, `KEY_VENUE_LIVE_OPEN`, `KEY_VENUE_MAXIMIZED`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_PICKUP_SCALE`, `KEY_VENUE_SEATS_DIAG`, `KEY_VENUE_USER_SCALE`, `KEY_VOICE_DIAG`
-- 読むキー: `KEY_EFFECT_SOUND_ENABLED`, `KEY_LANE_MIRROR`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_MAXIMIZED`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_PICKUP_SCALE`, `KEY_VENUE_USER_SCALE`, `KEY_VOICE_QUALITY`, `fn:adObservationStorageKey`, `fn:giftSubAppHistoryStorageKey`, `fn:officialGiftPointsAggregateStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
+- 書くキー: `KEY_GIFT_EFFECT_DIAG`, `KEY_VENUE_EFFECT_SOUND_PRESENCE`, `KEY_VENUE_LIVE_OPEN`, `KEY_VENUE_MAXIMIZED`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_PICKUP_SCALE`, `KEY_VENUE_SEATS_DIAG`, `KEY_VENUE_USER_SCALE`, `KEY_VENUE_WINDOW_VIDEO`, `KEY_VOICE_DIAG`
+- 読むキー: `KEY_CH_PROGRAM_ALIAS`, `KEY_EFFECT_SOUND_ENABLED`, `KEY_LANE_MIRROR`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_MAXIMIZED`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_PICKUP_SCALE`, `KEY_VENUE_USER_SCALE`, `KEY_VENUE_WINDOW_VIDEO`, `KEY_VOICE_QUALITY`, `fn:adObservationStorageKey`, `fn:giftSubAppHistoryStorageKey`, `fn:officialGiftPointsAggregateStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -52,8 +52,8 @@ graph LR
   n_venue --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_venue --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   n_venue --> n_src_extension_venueWindowRemember_js["extension/venueWindowRemember.js"]:::shared
-  n_venue --> n_src_extension_voicePersonSelect_js["extension/voicePersonSelect.js"]:::shared
+  n_venue --> n_src_extension_venueWindowVideo_js["extension/venueWindowVideo.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 371 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 376 ファイル省略（全件は storage-bus.md / metafile 参照）。

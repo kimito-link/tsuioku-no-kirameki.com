@@ -26,6 +26,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { browserWindow } from './lib/browser-window.mjs';
+import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
 
 const PANEL = process.env.PANEL || 'kick';
 const extDir = resolve(process.env.EXT_DIR || 'extension');
@@ -205,6 +206,7 @@ try {
     return { last: JSON.stringify(last).slice(0, 200) };
   }, { n: prefill, ppl: people, isNico, LV, KICK_KEY, KICK_URL });
   report.prefillMs = Date.now() - t0;
+  report.influenceSeed = await seedInfluence(seed, isNico ? 'nico' : 'kk');
 
   // 2) 横の欄を開く(遅い PC の条件で)
   const page = await context.newPage();
@@ -368,7 +370,9 @@ try {
     return { sent: n - startAt, fail, ackP50: q(0.5), ackP90: q(0.9), ackMax: q(1), maxInflight, inflightEnd: inflight };
   }, { ms: floodMs, perSec: rate, ppl: people, isNico, LV, KICK_KEY, startAt: prefill });
   const ticker = setInterval(() => { snapAll(`flood`).then((s) => samples.push(s)).catch(() => {}); }, sampleMs);
+  const influenceFlow = flowInfluence(seed, isNico ? 'nico' : 'kk', floodMs);
   report.flood = await flood;
+  report.influence = await influenceFlow;
   if (sw2) {
     const r = /** @type {any} */ (await sw2.send('Profiler.stop'));
     report.swUrl = sw2.url;

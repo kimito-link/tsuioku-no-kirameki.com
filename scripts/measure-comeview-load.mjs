@@ -26,6 +26,7 @@ import os from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { computePseudoLvForVideoId } from '../src/lib/youtube/ytPseudoLv.js';
 import { browserWindow } from './lib/browser-window.mjs';
+import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
 
 const target = process.env.MEASURE_TARGET === 'yt' ? 'yt' : 'nico';
 const extSrc = resolve(process.env.EXT_DIR || 'extension');
@@ -294,6 +295,7 @@ try {
     }, { n: prefill, ppl: people, lid: lv });
   }
   report.prefillMs = Date.now() - t0;
+  report.influenceSeed = await seedInfluence(seed, target === 'yt' ? 'yt' : 'nico');
 
   // 2) コメビュを開く(遅い PC の条件で・読み上げ ON)
   const page = await context.newPage();
@@ -481,7 +483,9 @@ try {
       await takeSample('flood');
     }
   }
+  const influenceFlow = flowInfluence(seed, target === 'yt' ? 'yt' : 'nico', floodMs);
   report.flood = await floodP;
+  report.influence = await influenceFlow;
   await sleep(8000); // 最後の分が画面に出るのを待つ
   await takeSample('end+8s');
   report.samples = samples;

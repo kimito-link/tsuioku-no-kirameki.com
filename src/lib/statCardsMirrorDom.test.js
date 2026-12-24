@@ -27,7 +27,6 @@ function buildDom() {
       <div id="watchConcurrentEst"></div>
       <div id="watchConcurrentSub"></div>
       <div id="watchViewerDom"></div>
-      <div id="officialStatNicoViewers"></div>
       <div id="officialStatNicoComments"></div>
       <div id="officialStatNicoStreamAge"></div>
       <div id="officialStatNicoAdPts"></div>
@@ -78,12 +77,10 @@ describe('paintStatCardsMirrorValues', () => {
   it('公式統計チップ5つを本物の値で入れる', () => {
     buildDom();
     paintStatCardsMirrorValues(document, FULL_SNAP);
-    expect($('officialStatNicoViewers').textContent).toBe('1,293');
     expect($('officialStatNicoComments').textContent).toBe('1,557');
     expect($('officialStatNicoStreamAge').textContent).toBe('1時間29分');
     expect($('officialStatNicoAdPts').textContent).toBe('10,200');
     expect($('officialStatNicoGiftPts').textContent).toBe('6,650');
-    expect($('officialStatNicoViewers').classList.contains('is-placeholder')).toBe(false);
   });
 
   it('空 sub 行は hidden になる(setSub の畳み方)', () => {
@@ -98,7 +95,7 @@ describe('paintStatCardsMirrorValues', () => {
   it('ネガコン: official=null で公式チップ全て「—」+ is-placeholder', () => {
     buildDom();
     paintStatCardsMirrorValues(document, { ...FULL_SNAP, official: null });
-    for (const id of ['officialStatNicoViewers', 'officialStatNicoComments', 'officialStatNicoStreamAge', 'officialStatNicoAdPts', 'officialStatNicoGiftPts']) {
+    for (const id of ['officialStatNicoComments', 'officialStatNicoStreamAge', 'officialStatNicoAdPts', 'officialStatNicoGiftPts']) {
       expect($(id).textContent).toBe('—');
       expect($(id).classList.contains('is-placeholder')).toBe(true);
     }

@@ -29,7 +29,7 @@ describe('横の欄の補助ボタン', () => {
     expect(btns.map((b) => b.textContent)).toEqual([
       '大きさ 普通',
       '閉じる',
-      '会場モードのみにする',
+      '会場だけにする',
     ]);
     expect(btns.every((b) => !b.hasAttribute('role'))).toBe(true);
 

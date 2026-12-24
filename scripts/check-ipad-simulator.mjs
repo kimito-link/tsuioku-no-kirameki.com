@@ -12,7 +12,9 @@ const DRIVER = 'http://localhost:4455';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+let safariReady = false;
 const server = http.createServer((req, res) => {
+  if (req.url === '/safari-ready') safariReady = true;
   const { pathname } = new URL(req.url, 'http://localhost');
   const file = path.join(ROOT, pathname === '/live-view' ? 'app/live-view.html' : decodeURIComponent(pathname));
   try {
@@ -42,6 +44,16 @@ async function wd(method, url, body) {
   const { value } = await res.json();
   if (!res.ok) throw new Error(`${method} ${url}: ${value.error} ${value.message}`);
   return value;
+}
+
+// 起動した直後の Safari は重く、safaridriver の待ち時間(約1分)に間に合わない。先に開いて、ページを取りに来るまで待つ。
+async function openSafari() {
+  safariReady = false;
+  for (let i = 0; !safariReady && i < 90; i += 1) {
+    if (i % 30 === 0) spawnSync('xcrun', ['simctl', 'openurl', ipad.udid, `${origin}/safari-ready`], { stdio: 'inherit' });
+    await sleep(2000);
+  }
+  console.log(`[ipad] Safari ${safariReady ? 'がページを開いた' : 'がページを開かないまま進む'}`);
 }
 
 let failed = 0;
@@ -76,7 +88,7 @@ try {
       await sleep(1000);
     }
   }
-  // 起動した直後の Safari は重く、safaridriver の待ち時間(約1分)に間に合わないことがある。つながるまで頼み直す。
+  await openSafari();
   for (let i = 1; !session; i += 1) {
     try {
       ({ sessionId: session } = await wd('POST', '/session', { capabilities: { alwaysMatch: {
@@ -84,7 +96,10 @@ try {
       } } }));
     } catch (error) {
       console.log(`[ipad] Safari につながらない(${i}回目) ${error.message}`);
-      if (i === 10) throw error;
+      if (i === 5) throw error;
+      // 時間切れになった接続は Safari に残り、次から「already paired」で断られる。Safari ごと閉じて開き直す。
+      spawnSync('xcrun', ['simctl', 'terminate', ipad.udid, 'com.apple.mobilesafari'], { stdio: 'inherit' });
+      await openSafari();
     }
   }
   const s = `/session/${session}`;

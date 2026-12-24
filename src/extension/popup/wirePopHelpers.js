@@ -3,7 +3,7 @@
  *   TOPへ … いちばん上へすぐ戻る。列は中身と一緒に流れて見えなくなるので、これだけ右下に浮かせ、
  *            下へ進んだときだけ出す(2026-12-22 りんく。「ゆっくり上へ/下へ」は流れて消えるので廃止)。
  *   閉じる … POP を閉じる(サイドパネル・ページ内パネル・別窓)。
- *   会場モードのみにする … POP を閉じて、ページの会場モードだけを開く。
+ *   会場だけにする … POP を閉じて、ページの会場モードだけを開く。
  *   大きさ … 小・普通・大 を順に回る。開き直しても残る。
  * TOPへ以外はボタン列(.nl-compose-quick-toolbar)の最後に入れ、列ごと上部へ移るので一緒に上に出る。
  * popup-entry の行数を増やさないため、ここへ出す。
@@ -221,7 +221,7 @@ export function wirePopHelpers() {
   close.textContent = '閉じる';
   close.title = 'この横の欄(POP)を閉じる';
   const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn');
-  venueOnly.textContent = '会場モードのみにする';
+  venueOnly.textContent = '会場だけにする';
   venueOnly.title = 'この横の欄を閉じて、ページの会場モードだけを開く';
   row.append(size, close, venueOnly);
   toolbar.appendChild(row);

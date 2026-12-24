@@ -161,7 +161,7 @@ import { buildRoomHeatMirrorSnapshot } from '../lib/roomHeatMirror.js';
 //   が paint に使った rows(IDB read 済み)をそのまま渡すだけ=publish 経路に新規 storage read を足さない。
 import { buildSessionSummaryMirrorSnapshot } from '../lib/sessionSummaryMirror.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
-import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
+import { eventScoreRankingStorageKey, pickEventLaneScoreRows } from '../lib/eventScoreRankingRelay.js';
 import { eventVotingRankingStorageKey } from '../lib/auditionEventRankingApi.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
@@ -441,7 +441,7 @@ import {
   backfillRecordCardHintDomState,
   resolveOfficialComparisonDisplay
 } from '../lib/backfillRinkuNarration.js';
-import { buildPlacementQuickbarModel } from '../lib/inlinePlacementQuickbar.js';
+import { giftSenderNote } from '../lib/giftHistoryViewModel.js'; import { placementNarrowHint } from '../lib/inlinePlacementNarrowHint.js';
 import { effectiveInlinePanelPlacement } from '../lib/inlinePanelLayout.js';
 import {
   buildSupportActivityTimeline,
@@ -2897,17 +2897,9 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
   const concEst = $('watchConcurrentEst');
   const concLoad = $('watchConcurrentLoading');
   const visitorEl = $('watchViewerDom');
-  const visitorChip = $('officialStatNicoViewers');
-  // 5 チップが先に数値確定し、来場カード本文だけ置き換えが遅れた瞬間に重ねが付き直される
-  // レースを潰す（記録は本家コメと意味が違うのでミラーしない）。
-  if (
-    visitorChip instanceof HTMLElement &&
-    visitorEl instanceof HTMLElement &&
-    !visitorChip.classList.contains('is-placeholder') &&
-    !isLiveStatValueAwaitingData(visitorChip.textContent) &&
-    isLiveStatValueAwaitingData(visitorEl.textContent)
-  ) {
-    setTextIfChanged(visitorEl, visitorChip.textContent);
+  // 公式統計の来場者数が先に届き、カードの本文だけ遅れたときは、その値で埋める。
+  if (visitorEl instanceof HTMLElement && _officialVisitorChip && isLiveStatValueAwaitingData(visitorEl.textContent)) {
+    setTextIfChanged(visitorEl, _officialVisitorChip.text);
     setClassFlag(visitorEl, 'is-placeholder', false);
   }
 
@@ -3192,7 +3184,7 @@ function renderCommentTickerImpl(comments) {
   recordTickerPick(_tickerPickDiag, _picked);
   const latest = /** @type {PopupCommentEntry|null} */ (_picked.entry);
   const placeholder =
-    `<span class="nl-ticker-item nl-ticker-latest">${document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'まだ応援コメントがないのだ… 記録ONでたまるよ'}</span>`;
+    `<span class="nl-ticker-item nl-ticker-latest">${document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'コメントが来ると、ここに出ます'}</span>`;
 
   // 0.1.2132: 同じ値の classList.add/innerHTML='' も変化の記録になるので、変わる時だけ書く。
   setClassFlag(scroll, 'is-paused', true); setClassFlag(scroll, 'is-latest-only', true);
@@ -9604,7 +9596,7 @@ function watchMetaSnapshotMergedWithBundleProgramStats(snapshot) {
 }
 
 /**
- * 上段 5 チップ（来場・本家コメ・経過・広告pt・ギフトpt）を描画する。
+ * 公式の数字の段（公式コメント・経過・広告pt・ギフトpt）を描画する。
  * `_lastOfficialEventDomBundle.programStats` があればそちらを優先（公式 DOM 正本）。
  * 無ければ snapshot 経由の NDGR 値にフォールバック。
  * snapshot が null / liveId 不明のときは「—」プレースホルダに戻す。
@@ -9613,6 +9605,8 @@ function watchMetaSnapshotMergedWithBundleProgramStats(snapshot) {
 /** v0.1.1567: 公式「本家コメ」の速さ(件/分)。2 つの実測の差だけを使う(補間しない)。配信が変わったら捨てる。 */
 const _officialCommentRate = createCommentRateTrack();
 let _officialCommentRateLid = '';
+/** @type {{ text: string, isPlaceholder: boolean }|null} 今の配信の公式統計の来場者数(まだ無ければ null) */
+let _officialVisitorChip = null;
 
 function paintOfficialNicoStatsStrip(snapshot) {
   /** @param {string} id @param {{ text: string, isPlaceholder: boolean }} chip */
@@ -9624,7 +9618,6 @@ function paintOfficialNicoStatsStrip(snapshot) {
   };
   const PH = { text: '—', isPlaceholder: true };
   const ids = [
-    'officialStatNicoViewers',
     'officialStatNicoComments',
     'officialStatNicoStreamAge',
     'officialStatNicoAdPts',
@@ -9632,6 +9625,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
   ];
   const RATE_ID = 'officialStatNicoCommentsRate';
   const RATE_PH = { text: '', isPlaceholder: true };
+  _officialVisitorChip = null;
   if (!snapshot || !String(snapshot.liveId || '').trim()) {
     for (const id of ids) applyChip(id, PH);
     applyChip(RATE_ID, RATE_PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), null);
@@ -9669,14 +9663,13 @@ function paintOfficialNicoStatsStrip(snapshot) {
   applyChip('officialStatNicoStreamAge', digest.streamAge);
   if (foreignStats) {
     // ニコ生の来場・本家コメ・広告pt・ギフトpt は、他のサービスの数字で埋めない。
-    applyChip('officialStatNicoViewers', PH);
     applyChip('officialStatNicoComments', PH);
     applyChip(RATE_ID, RATE_PH);
     applyChip('officialStatNicoAdPts', PH);
     applyChip('officialStatNicoGiftPts', PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), null);
     return;
   }
-  applyChip('officialStatNicoViewers', digest.viewers);
+  _officialVisitorChip = digest.viewers.isPlaceholder ? null : digest.viewers;
   applyChip('officialStatNicoComments', digest.comments);
   // v0.1.1567: 本家コメの速さ「+66/分」。標本は【値が変わったときだけ】(同値の再描画では積まない)。出せない間は空。
   if (!digest.comments.isPlaceholder && typeof augmented.officialCommentCount === 'number') {
@@ -11245,7 +11238,7 @@ function paintNorthStarGiftHistorySummaryGadget(body, rooms, unitSuffix, totals 
   const numEl = summary.querySelector('.nl-north-star-lane__summary-pt-num');
   const unitEl = summary.querySelector('.nl-north-star-lane__summary-pt-unit');
   const noteEl = summary.querySelector('.nl-north-star-lane__summary-note');
-  if (numEl instanceof HTMLElement) numEl.textContent = String(showPts);
+  if (numEl instanceof HTMLElement) numEl.textContent = showPts.toLocaleString('ja-JP');
   if (unitEl instanceof HTMLElement) unitEl.textContent = suf;
   if (noteEl instanceof HTMLElement) {
     if (resolved.usesOfficialSummary) {
@@ -11254,7 +11247,7 @@ function paintNorthStarGiftHistorySummaryGadget(body, rooms, unitSuffix, totals 
           ? `公式番組累計（内訳に履歴未取得 ${resolved.gapPoints.toLocaleString('ja-JP')}pt を含む）`
           : '公式番組累計（プレイヤー表示と同じ）';
     } else if (allPts > showPts) {
-      noteEl.textContent = `表示中${rooms.length}名の合計（全${allPts}pt）`;
+      noteEl.textContent = `表示中${rooms.length}名の合計（全${allPts.toLocaleString('ja-JP')}pt）`;
     } else {
       noteEl.textContent = '履歴一覧からの合計';
     }
@@ -11741,7 +11734,7 @@ async function computeGiftRankStripRoomsContext(liveId) {
       kind: 'ok',
       rooms,
       noteText:
-        '公式サイドバー「履歴」DOMから取得。ユーザー別の累計pt順（番組累計ポイントのティッカー値とは別指標です）',
+        '送った人ごとの合計（多い順）',
       unitSuffix: 'pt',
       ariaLabel: 'ギフト履歴のユーザー別集計'
     };
@@ -11774,7 +11767,7 @@ async function computeGiftRankStripRoomsContext(liveId) {
       kind: 'ok',
       rooms,
       noteText:
-        '保存済みの公式履歴タブ情報からユーザー別の累計pt順（番組累計ポイントとは別指標です）',
+        '送った人ごとの合計（多い順）',
       unitSuffix: 'pt',
       ariaLabel: '公式サイドバー履歴のユーザー別集計'
     };
@@ -11827,8 +11820,6 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
         const shownN = vm.rooms.length;
         const rankCap =
           shownN < senderN ? `（表示${shownN}名・上位${GIFT_HISTORY_LANE_MAX}まで）` : '';
-        const srcLabel =
-          vm.source === 'koken-api' ? 'koken 公式 API' : 'ギフトサイドバー履歴';
         subAppCtx = {
           rooms: vm.rooms.map((r) => {
             const userKey = String(r.userKey || '');
@@ -11841,7 +11832,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
               avatarUrl: String(r.avatarUrl || '').trim()
             };
           }),
-          noteText: `${srcLabel}の個別履歴（history）から送り主別累計pt順。送り主${senderN}名・投げ${vm.throwCount}件${rankCap}（番組累計ポイントとは別指標）`,
+          noteText: giftSenderNote(senderN, vm.throwCount, rankCap),
           ariaLabel: 'koken 公式ギフト履歴の送り主別集計',
           capturedAt: vm.capturedAt,
           pointsSumAll: vm.pointsSumAll,
@@ -11877,7 +11868,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
     const throwM = aggregated.reduce((s, a) => s + (Number(a.giftCount) || 0), 0);
     iframeCtx = {
       rooms,
-      noteText: `公式履歴DOM由来のユーザー別累計pt順。送り主${senderN}名・履歴${throwM}件（番組累計ポイントとは別指標）`,
+      noteText: giftSenderNote(senderN, throwM),
       ariaLabel: 'この番組へのギフト履歴のユーザー別集計',
       capturedAt: typeof bundle?.capturedAt === 'number' ? bundle.capturedAt : 0
     };
@@ -11915,7 +11906,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
       }
       iframeCtx = {
         rooms,
-        noteText: `保存済み公式履歴からユーザー別累計pt順。送り主${senderN}名・投げ${throwM}件（番組累計ポイントとは別指標）`,
+        noteText: giftSenderNote(senderN, throwM),
         ariaLabel: '公式サイドバー履歴のユーザー別集計',
         capturedAt: capMax
       };
@@ -11960,7 +11951,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
       });
       liveCtx = {
         rooms,
-        noteText: `ライブ受信したギフトの送り主別 累計pt順。送り主${senderN}名・投げ${throwM}件（番組累計ポイントや貢献度ランキングとは別指標）`,
+        noteText: giftSenderNote(senderN, throwM),
         ariaLabel: 'ライブ受信ギフトの送り主別 累計ポイントが多い順',
         latestAt,
         pointsSumAll: totalPtSum,
@@ -12368,33 +12359,18 @@ async function refreshNorthStarEventBroadcastersLaneAsync(liveId) {
   if (!(body instanceof HTMLElement)) return;
   const lid = String(liveId || '').trim().toLowerCase();
 
-  const bundle = _lastOfficialEventDomBundle;
-  let eventScoreRows = Array.isArray(bundle?.eventRanking) && bundle.eventRanking.length > 0 
-    ? bundle.eventRanking 
-    : null;
-
-  /** @type {{rank?:number|null,score?:number|null,diffToNext?:number|null,eventName?:string,broadcasterName?:string}|null} */
-  let selfStatus = null;
-  if (!eventScoreRows && /^lv\d{1,15}$/.test(lid)) {
+  /** @type {unknown} */
+  let storedScore = null;
+  if (/^lv\d{1,15}$/.test(lid)) {
     try {
       const sKey = eventScoreRankingStorageKey(lid);
-      const bag = await chrome.storage.local.get([sKey]);
-      const sv = bag[sKey];
-      if (
-        sv &&
-        typeof sv === 'object' &&
-        Array.isArray(sv.rows) &&
-        sv.rows.length > 0
-      ) {
-        eventScoreRows = sv.rows;
-      }
-      if (sv && typeof sv === 'object' && sv.selfStatus && typeof sv.selfStatus === 'object') {
-        selfStatus = sv.selfStatus;
-      }
+      storedScore = (await chrome.storage.local.get([sKey]))[sKey];
     } catch {
       /* no-op */
     }
   }
+  // 取り直し続けている storage の行が先。ギフト欄のタブから scrape した行（時刻なし・持ち越し）は無いときだけ。
+  const { rows: eventScoreRows, selfStatus } = pickEventLaneScoreRows(_lastOfficialEventDomBundle?.eventRanking, storedScore);
 
   const pretext = buildEventBroadcasterLaneCurrentRankPretext();
   // 配信者名は richview からは正しく取れない（「を応援しよう！」を拾う）ため、
@@ -20154,18 +20130,12 @@ async function initPopup() {
     wrap.hidden = !show;
     wrap.setAttribute('aria-hidden', show ? 'false' : 'true');
   };
-  // v0.1.334: ラジオ変更時もヘッダークイックバーを追従させる（双方向同期）。
-  //   refreshPlacementQuickbar は同スコープ後方の const だが、リスナ発火は実行時
-  //   （初期化後）なので TDZ にならない。?.() で未定義時も安全。
-  const syncQuickbarAfterRadioChange = () => {
-    void refreshPlacementQuickbar();
-  };
   radioPlacementDockBottomEl?.addEventListener('change', (e) => {
     const t = e.target;
     if (t instanceof HTMLInputElement && t.checked) {
       syncFloatingAnchorWrapFromPlacementRadios();
       void saveInlinePanelPlacement(INLINE_PANEL_PLACEMENT_DOCK_BOTTOM);
-      syncQuickbarAfterRadioChange();
+      void refreshPlacementNarrowHint();
     }
   });
   radioPlacementBelowEl?.addEventListener('change', (e) => {
@@ -20173,7 +20143,7 @@ async function initPopup() {
     if (t instanceof HTMLInputElement && t.checked) {
       syncFloatingAnchorWrapFromPlacementRadios();
       void saveInlinePanelPlacement(INLINE_PANEL_PLACEMENT_BELOW);
-      syncQuickbarAfterRadioChange();
+      void refreshPlacementNarrowHint();
     }
   });
   radioPlacementBesideEl?.addEventListener('change', (e) => {
@@ -20181,7 +20151,7 @@ async function initPopup() {
     if (t instanceof HTMLInputElement && t.checked) {
       syncFloatingAnchorWrapFromPlacementRadios();
       void saveInlinePanelPlacement(INLINE_PANEL_PLACEMENT_BESIDE);
-      syncQuickbarAfterRadioChange();
+      void refreshPlacementNarrowHint();
     }
   });
   radioPlacementFloatingEl?.addEventListener('change', (e) => {
@@ -20189,102 +20159,27 @@ async function initPopup() {
     if (t instanceof HTMLInputElement && t.checked) {
       syncFloatingAnchorWrapFromPlacementRadios();
       void saveInlinePanelPlacement(INLINE_PANEL_PLACEMENT_FLOATING);
-      syncQuickbarAfterRadioChange();
+      void refreshPlacementNarrowHint();
     }
   });
 
-  /*
-   * v0.1.334: ヘッダーの「パネル位置」クイックバー。
-   * v0.1.2033: 状態テキストは選択と実配置が食い違うときだけ出す（一致時は隠す）。
-   * - 横付き/下は既存 saveInlinePanelPlacement を直接呼ぶ（storage キーを増やさない）。
-   *   dock_bottom/floating 選択時は両チップ非アクティブ。aria-pressed は保存値のまま。
-   * - 「詳細」は設定 details を開いて配置セクションへスクロール（4状態すべて触れる導線）。
-   */
-  const quickbarEl = $('nlPlacementQuickbar');
-  const quickbarValueEl = $('nlPlacementQuickValue');
-  const quickbarBesideEl = $('nlPlacementQuickBeside');
-  const quickbarBelowEl = $('nlPlacementQuickBelow');
-  const quickbarMoreEl = $('nlPlacementQuickMore');
-  const quickbarHintEl = $('nlPlacementQuickHint');
-  const refreshPlacementQuickbar = async () => {
-    if (!(quickbarEl instanceof HTMLElement)) return;
-    let placement = INLINE_PANEL_PLACEMENT_DOCK_BOTTOM;
-    try {
-      const bag = await chrome.storage.local.get(KEY_INLINE_PANEL_PLACEMENT);
-      placement = normalizeInlinePanelPlacement(bag[KEY_INLINE_PANEL_PLACEMENT]);
-    } catch {
-      /* best-effort: 既定のまま */
-    }
-    // v0.1.336: 「横付きを押しても変わらない」誤解の解。
-    //   実効配置（狭ウィンドウで beside→below 降格）は `window.innerWidth` で決まるが、
-    //   その幅が「視聴ページの幅」と一致するのは INLINE_MODE（ページ内 iframe）だけ。
-    //   action popup / 別ウィンドウでは popup 自身の幅（狭い）になり実効を誤判定するので、
-    //   effectivePlacement は INLINE_MODE のときだけ計算して渡す（それ以外は未指定＝
-    //   降格ヒントを出さない＝誤誘導しない）。
-    let effectivePlacement;
-    if (INLINE_MODE) {
-      effectivePlacement = effectiveInlinePanelPlacement(placement, window.innerWidth);
-    }
-    const model = buildPlacementQuickbarModel({ placement, effectivePlacement });
-    if (quickbarValueEl instanceof HTMLElement) {
-      quickbarValueEl.textContent = model.statusText;
-      quickbarValueEl.hidden = model.statusText === '';
-    }
-    if (quickbarBesideEl instanceof HTMLElement) {
-      quickbarBesideEl.setAttribute('aria-pressed', model.besideActive ? 'true' : 'false');
-    }
-    if (quickbarBelowEl instanceof HTMLElement) {
-      quickbarBelowEl.setAttribute('aria-pressed', model.belowActive ? 'true' : 'false');
-    }
-    if (quickbarHintEl instanceof HTMLElement) {
-      const hint = model.besideNarrowHint || '';
-      quickbarHintEl.textContent = hint;
-      quickbarHintEl.hidden = hint === '';
-    }
+  // 横付きを選んでも画面が狭くて下に出ているとき、その理由を位置の設定の中に出す。
+  //   幅が視聴ページの幅と一致するのはページ内の枠(INLINE_MODE)だけ。ほかでは出さない。
+  const narrowHintEl = $('nlPlacementNarrowHint');
+  const refreshPlacementNarrowHint = async () => {
+    if (!INLINE_MODE || !(narrowHintEl instanceof HTMLElement)) return;
+    const bag = await chrome.storage.local.get(KEY_INLINE_PANEL_PLACEMENT).catch(() => ({}));
+    const placement = normalizeInlinePanelPlacement(bag[KEY_INLINE_PANEL_PLACEMENT]);
+    const hint = placementNarrowHint(placement, effectiveInlinePanelPlacement(placement, window.innerWidth));
+    narrowHintEl.textContent = hint;
+    narrowHintEl.hidden = hint === '';
   };
-  quickbarBesideEl?.addEventListener('click', () => {
-    void (async () => {
-      await saveInlinePanelPlacement(INLINE_PANEL_PLACEMENT_BESIDE);
-      await refreshPlacementQuickbar();
-    })();
-  });
-  quickbarBelowEl?.addEventListener('click', () => {
-    void (async () => {
-      await saveInlinePanelPlacement(INLINE_PANEL_PLACEMENT_BELOW);
-      await refreshPlacementQuickbar();
-    })();
-  });
-  quickbarMoreEl?.addEventListener('click', () => {
-    const settings = $('nlPopupSettings');
-    if (settings instanceof HTMLDetailsElement) settings.open = true;
-    const target = $('inlinePanelPlacementDockBottom');
-    const section =
-      target instanceof HTMLElement ? target.closest('.nl-panel-width') : null;
-    if (section instanceof HTMLElement) {
-      section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-    // フォーカスは現在チェック中のラジオへ（キーボード操作の連続性）。
-    const checked = /** @type {HTMLElement|null} */ (
-      document.querySelector('input[name="inlinePanelPlacement"]:checked')
-    );
-    if (checked && typeof checked.focus === 'function') checked.focus();
-  });
-  // watch を扱える文脈（inline / side panel / standalone window / action popup）で表示。
-  // 非 watch（タブ未特定）でも保存自体は可能なので、ここでは常時表示しつつ初期値を反映。
-  if (quickbarEl instanceof HTMLElement) {
-    quickbarEl.hidden = false;
-    void refreshPlacementQuickbar();
-  }
-  // v0.1.336: INLINE_MODE ではウィンドウ幅で横付き降格ヒントが変わるので、リサイズ時にも
-  //   追従させる（広げた瞬間にヒントが消え、狭めた瞬間に出る）。同期計算＋DOM 更新のみで
-  //   storage I/O は走らせない（描画ホットパスに await を足さない方針）。debounce で過剰更新回避。
-  if (quickbarEl instanceof HTMLElement && INLINE_MODE) {
-    let quickbarResizeTimer = 0;
+  void refreshPlacementNarrowHint();
+  if (INLINE_MODE) {
+    let narrowHintTimer = 0;
     window.addEventListener('resize', () => {
-      if (quickbarResizeTimer) window.clearTimeout(quickbarResizeTimer);
-      quickbarResizeTimer = window.setTimeout(() => {
-        void refreshPlacementQuickbar();
-      }, 150);
+      window.clearTimeout(narrowHintTimer);
+      narrowHintTimer = window.setTimeout(() => void refreshPlacementNarrowHint(), 150);
     });
   }
 
