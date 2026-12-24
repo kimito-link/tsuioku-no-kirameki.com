@@ -1,0 +1,76 @@
+{
+  "reviewedSha": "96c4611078ad7e0c1f77aa2e56732cba341b67c7",
+  "base": "da49606f2a72ab878a79ad68195baf47f26cd816",
+  "at": "2026-12-24T17:50:47+00:00",
+  "fixedBy": "claude",
+  "what": "幅480〜660pxの会場で、道具のボタンを発言欄の段から数字の行の右へ移した",
+  "why": "発言欄を2段にしたら席が40px減り、席の顔が隠れたため",
+  "focus": "発言欄が無いページや数字が無いときに、ボタンが席や発言欄に重ならないか",
+  "files": [
+    ".dist-fingerprint.json",
+    ".pending-changelog/nico-user-watch-timeshift.md",
+    ".pending-changelog/phone-post-no-double-after-timeout.md",
+    ".pending-changelog/user-eye-2026-12-24.md",
+    "app/dist/live-view.js",
+    "app/dist/phone.js",
+    "docs/code-tree.html",
+    "docs/code-tree.md",
+    "docs/feature-map/content.md",
+    "docs/feature-map/dom-attr-bus.md",
+    "docs/feature-map/impact-map.json",
+    "docs/feature-map/impact-map.md",
+    "docs/feature-map/popup.md",
+    "docs/feature-sitemap.html",
+    "docs/feature-sitemap.md",
+    "docs/layer-map.html",
+    "docs/repo-tree-map.html",
+    "docs/repo-tree-map.md",
+    "extension/background.js",
+    "extension/dist/content.js",
+    "extension/dist/popup.js",
+    "extension/dist/self-update-sw.js",
+    "extension/dist/status.js",
+    "extension/dist/venue.js",
+    "extension/dist/yt-background.js",
+    "extension/dist/yt-sidepanel.js",
+    "extension/dist/yt-venue-inline.js",
+    "extension/dist/yt-venue.js",
+    "extension/manifest.json",
+    "package.json",
+    "scripts/vercel-site-inputs.json",
+    "src/extension/venueDockLayout.extra.test.js",
+    "src/extension/venueDockLayout.js",
+    "src/extension/venueKeyScroll.js",
+    "src/lib/changelog-archive.js",
+    "src/lib/changelog.js",
+    "src/lib/improvementHistory.js",
+    "tsuioku-no-kirameki/changelog.html",
+    "tsuioku-no-kirameki/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 815,
+      "log": "20261225-023705-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension/dist/content.js",
+          "line": 1561,
+          "reason": "注入される束は送信ボタン規則の次が「発言欄の無いページ」のままで、`src/extension/venueDockLayout.js:147` の `@media (480px <= width <= 660px)` が無い。`extension/dist/content.js:533` の案内も `@media (height >= 700px)` のままで、`src/extension/venueKeyScroll.js:38` の幅の除外が無い。同じ欠落が `extension/dist/venue.js:1561`、`extension/dist/yt-venue.js:670`、`extension/dist/yt-venue-inline.js:1729` にある。",
+          "handled": "見送り: extension/dist は PR に入れず、master に入ったあと版上げ bot が作り直す決まり。手元のビルドでは入っていて、実ページで効いているのを見た"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venueDockLayout.js",
+          "line": 150,
+          "reason": "数字が無いとき header は166行で `display: none` になるが、150行の absolute は `.nlsb-compose > .nlsb-tools` にそのまま効く。ボタンは content-box（`src/extension/venueBar.js:2268`）で `min-height: 32px`（`src/lib/venueMenu.js:204`）に `padding: 4px` と `border: 1px` が外側へ足されて42px、`bottom: calc(100% + 3px)` で compose の padding 上端より3px上に出る。148行の dock は中身が無いと40px、compose の `border-top: 1px`（76行）を引くと席までの空きは38pxなので、席の下端に約4px重なり、`z-index: 1` で席より前に描かれる。数字があっても header の中身は strip の `height: 24px`（169行）+ `padding-block: 4px`（165行）+ border 1px",
+          "handled": "見送り: button 要素の box-sizing は既定で border-box なので高さは 32px。Twitch の実ページの画面でもボタンは 746〜778px の 32px で、席の下端(741px)に重ならない。数字の行が無いときも 32+3=35px で、空き 38px に収まる"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

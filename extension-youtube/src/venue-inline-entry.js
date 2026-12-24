@@ -36,6 +36,7 @@ import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { canPostVideoComment, postVideoComment } from '../../src/lib/videoWatch/videoCommentPost.js';
 import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { ytChatDeletedHintKey, ytSummaryWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
@@ -77,7 +78,7 @@ let mountedVid = '';
 let shownVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
 // 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
-const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico', 'instagram']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
@@ -94,13 +95,15 @@ async function statCardsSource() {
   if (!vid) return null;
   // v0.1.2263: 再生数は動画のカード(横の欄と同じ正本)から。同じ1回の読みで一緒に取る(通常動画で帯に「再生」が出なかった)
   //   YouTube もほかのサービスの録画・動画も、同じ読み口(videoCardWrapForKey)で鍵の合うカードだけ使う
-  const bag = await chrome.storage.local.get(['yt_stream_summaries', ...VIDEO_WATCH_CARD_KEYS]);
+  const deletedKey = ytChatDeletedHintKey(vid);
+  const bag = await chrome.storage.local.get(['yt_stream_summaries', deletedKey, ...VIDEO_WATCH_CARD_KEYS]);
   const all = (bag && bag.yt_stream_summaries) || {};
   const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
   // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
   let sum = venueVideoSummarySeed(vid, all, card);
   if (!sum) return null;
+  sum = ytSummaryWithoutDeleted(sum, bag?.[deletedKey]);
   if (/^[A-Za-z0-9_-]{11}$/.test(vid)) {
     const rootEl = document.documentElement;
     const kindVid = String(rootEl?.getAttribute('data-nl-yt-kind-video-id') || '');

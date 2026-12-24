@@ -91,6 +91,7 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
   margin: 0 auto;
   box-sizing: border-box;
 }
+.nlsb-compose[hidden] { display: none; }
 .nlsb-compose-field {
   position: relative;
   display: flex;

@@ -15,6 +15,7 @@
 import { KEY_PHONE_POST } from '../lib/storageKeys.js';
 import { isNicoLiveWatchUrl, watchUrlMatchesBroadcastId } from '../lib/broadcastUrl.js';
 import { loadChProgramAliasBag } from './chProgramReadIdStore.js';
+import { commentPostMayHaveLanded } from '../lib/commentPostRetriable.js';
 import {
   PHONE_POST_PULL_IDLE_MS,
   classifyRelayError,
@@ -27,6 +28,11 @@ import {
 const RELAY_BACKOFF_MS = 60_000;
 /** 1件の投稿を待つ上限(ms)。PC の送信の総締切(5秒)より長め=フレーム探しを含む。 */
 const POST_TIMEOUT_MS = 10_000;
+/**
+ * コメント欄の問い合わせ1つを待つ上限(ms)。content script はその場で答える=ふつうは一瞬。
+ * 固まったタブ(背景で凍結・重くて動けない)は返事をしないので、上限が無いと送信係がそこで止まり続ける。
+ */
+const PING_TIMEOUT_MS = 3_000;
 
 /** @param {string} appOrigin */
 export function postApiUrl(appOrigin) {
@@ -104,15 +110,16 @@ export async function disablePhonePost(creds) {
  * @template T
  * @param {Promise<T>} p
  * @param {number} ms
- * @param {T} fallback
+ * @param {T} fallback 時間切れのとき
+ * @param {T} [onReject] 届かなかった(受け手がいない)とき。省略時は fallback
  * @returns {Promise<T>}
  */
-function withTimeout(p, ms, fallback) {
+function withTimeout(p, ms, fallback, onReject = fallback) {
   return new Promise((resolve) => {
     const t = setTimeout(() => resolve(fallback), ms);
     p.then(
       (v) => { clearTimeout(t); resolve(v); },
-      () => { clearTimeout(t); resolve(fallback); }
+      () => { clearTimeout(t); resolve(onReject); }
     );
   });
 }
@@ -153,17 +160,28 @@ async function findLiveTabs(lv) {
 async function rankCommentFrames(tabId) {
   /** @type {{ frameId: number, score: number }[]} */
   const scored = [];
+  // 最上位が問い合わせに答えなかった(固まっている)ときは、最上位へも送らない=送ると返事を待てないまま
+  // 文が置き去りになり、あとで流れうる(時間切れの送信は次のタブへ進めない)。まだ何も送っていないので次のタブへ進める。
+  let topTimedOut = false;
+  const timedOut = Symbol('ping_timeout');
   try {
     const frames = await chrome.webNavigation.getAllFrames({ tabId });
     await Promise.all(
       (frames || []).map(async (f) => {
-        try {
-          const res = await chrome.tabs.sendMessage(tabId, { type: 'NLS_PING_COMMENT_FRAME' }, { frameId: f.frameId });
-          const score = res && typeof res.score === 'number' ? res.score : 0;
-          if (score > 0) scored.push({ frameId: f.frameId, score });
-        } catch {
-          /* content script の無いフレーム */
+        const res = await withTimeout(
+          Promise.resolve().then(() => chrome.tabs.sendMessage(tabId, { type: 'NLS_PING_COMMENT_FRAME' }, { frameId: f.frameId })),
+          PING_TIMEOUT_MS,
+          /** @type {unknown} */ (timedOut),
+          null // content script の無いフレーム
+        );
+        if (res === timedOut) {
+          if (f.frameId === 0) topTimedOut = true;
+          return;
         }
+        const score = res && typeof (/** @type {{ score?: unknown }} */ (res)).score === 'number'
+          ? Number((/** @type {{ score: number }} */ (res)).score)
+          : 0;
+        if (score > 0) scored.push({ frameId: f.frameId, score });
       })
     );
   } catch {
@@ -171,7 +189,7 @@ async function rankCommentFrames(tabId) {
   }
   scored.sort((a, b) => b.score - a.score);
   const ids = scored.map((s) => s.frameId);
-  if (!ids.includes(0)) ids.push(0);
+  if (!ids.includes(0) && !topTimedOut) ids.push(0);
   return ids;
 }
 
@@ -190,10 +208,15 @@ export async function postCommentToLiveTab(text, lv) {
       const res = await withTimeout(
         chrome.tabs.sendMessage(tabId, { type: 'NLS_POST_COMMENT', text, fastSubmit: true }, { frameId }),
         POST_TIMEOUT_MS,
+        // 時間切れ=そのフレームが受け取って返事を保留中(コメント欄の無いフレームは即答する)。背景のタブでは
+        // 文字を入れたまま止まり、前に出てから押すことがある=あとで流れうる。受け手がいない失敗だけ次へ進む。
+        { ok: false, error: 'timeout', pending: true },
         { ok: false, error: 'timeout' }
       );
       if (res && res.ok === true) return { ok: true, error: '' };
       if (res && res.error) lastError = String(res.error);
+      // 送信ボタンを押したあとの失敗=別のフレーム・タブで送り直すと同じ文が2回流れる(PC の送信と同じ判定)。
+      if (commentPostMayHaveLanded(res)) return { ok: false, error: lastError };
     }
   }
   return { ok: false, error: lastError };

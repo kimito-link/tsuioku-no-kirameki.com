@@ -128,7 +128,8 @@ async function tryJson(url) {
 }
 
 // ---- 1配信ぶんの読み取り ----
-let current = /** @type {null | { roomKey: string, key: string, stop: () => void }} */ (null);
+// roomId は読み取りを始めた部屋の番号。ページ内で別の部屋へ移ると diag.roomId は先に移った先になるので、前の記録の分はこちらで頼む
+let current = /** @type {null | { roomKey: string, roomId: string, key: string, stop: () => void }} */ (null);
 /** @type {null | { count: number, rounded: boolean, source: string, noun?: string, raw?: string }} */
 const slowSrFollow = createSlowFollowerFetch();
 
@@ -441,15 +442,15 @@ let endHintAt = 0;
 let checking = false;
 
 async function check() {
-  if (current?.key && diag.roomId) {
-    armSrFollowerEnd(diag.roomId, current.roomKey, current.key);
-    requestSrFollowers(diag.roomId, current.key);
+  if (current?.key && current.roomId) {
+    armSrFollowerEnd(current.roomId, current.roomKey, current.key);
+    requestSrFollowers(current.roomId, current.key);
   }
   if (checking) return;
   const roomKey = parseSrRoomKeyFromUrl(location.href);
   if (!roomKey) {
     if (current) {
-      askSrFollowerEnd(diag.roomId, current.roomKey, current.key);
+      askSrFollowerEnd(current.roomId, current.roomKey, current.key);
       current.stop();
       current = null;
     }
@@ -471,7 +472,7 @@ async function check() {
     if (!st.isLive) {
       if (current) {
         const endedKey = current.key;
-        askSrFollowerEnd(st.roomId, current.roomKey, endedKey);
+        askSrFollowerEnd(current.roomId, current.roomKey, endedKey);
         current.stop();
         current = null;
         safeSendMessage({
@@ -489,10 +490,10 @@ async function check() {
     const key = buildSrStreamKey(roomKey, { liveId });
     if (!key) return saveDiagSoon();
     if (!current || current.key !== key) {
-      if (current?.key && current.key !== key) askSrFollowerEnd(diag.roomId, current.roomKey, current.key);
+      if (current?.key && current.key !== key) askSrFollowerEnd(current.roomId, current.roomKey, current.key);
       current?.stop();
       const bc = li ? { bcsvrHost: li.bcsvrHost, bcsvrKey: li.bcsvrKey } : { bcsvrHost: st.bcsvrHost, bcsvrKey: st.bcsvrKey };
-      current = { roomKey, key, stop: startReader(st.roomId, key, bc) };
+      current = { roomKey, roomId: st.roomId, key, stop: startReader(st.roomId, key, bc) };
       diag.streamKey = key;
     }
     armSrFollowerEnd(st.roomId, roomKey, key);

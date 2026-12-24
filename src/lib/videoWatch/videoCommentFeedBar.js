@@ -6,7 +6,7 @@
 import { loadingAttrHtml } from '../loadingMark.js';
 
 /**
- * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, unreadReplies?: unknown }} VideoCommentFeedState
+ * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, retrying?: unknown, unreadReplies?: unknown }} VideoCommentFeedState
  * @typedef {{
  *   text: string,
  *   status: string,
@@ -34,6 +34,23 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
+export const VIDEO_NO_COMMENTS_TEXT = 'コメントはまだありません';
+/** 読み損ねたあと、間をあけて自分で読み直すまで(止まったのではない) */
+export const VIDEO_FEED_RETRYING_TEXT = '少し待って続きを読みます';
+/** 続きを頼んだが、ログインしていないのでサービスが出さなかった(commentFeed.error の値と、画面の一言) */
+export const VIDEO_FEED_SIGNED_OUT = 'signed-out';
+export const VIDEO_FEED_SIGNED_OUT_TEXT = 'ログインすると続きも読めます';
+
+/**
+ * 公式の件数が0件で、読む続きも無い。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
+ * @param {VideoCommentFeedState | null | undefined} state
+ * @param {unknown} pageTotal ページの見出しの件数
+ */
+export function videoHasNoComments(state, pageTotal) {
+  if (pageTotal == null || pageTotal === '' || Number(pageTotal) !== 0) return false;
+  return state?.loading !== true && state?.hasMore !== true && !(Number(state?.loaded) > 0);
+}
+
 /** @param {number} n @param {number | null} total */
 export function videoCommentFeedProgressText(n, total) {
   const loaded = Math.max(0, Math.floor(n) || 0);
@@ -59,7 +76,7 @@ export function videoCommentFeedLine(state, opts = {}) {
   const s = state && typeof state === 'object' ? state : null;
   const loaded = s ? count(s.loaded) : null;
   const total = (s ? count(s.total) : null) ?? count(opts.pageTotal);
-  if (!s) return null;
+  if (!s || videoHasNoComments(s, opts.pageTotal)) return null;
   const ratio = loaded != null && total != null && total > 0 ? Math.max(0, Math.min(1, loaded / total)) : null;
   const base = {
     loaded,
@@ -92,6 +109,12 @@ export function videoCommentFeedLine(state, opts = {}) {
       busy: false,
     };
   }
+  if (s && s.error && s.retrying === true) {
+    return { ...base, text, status: `読み込み中… ${VIDEO_FEED_RETRYING_TEXT}`, action: '', actionLabel: '', busy: true };
+  }
+  if (s && s.error === VIDEO_FEED_SIGNED_OUT) {
+    return { ...base, text, status: VIDEO_FEED_SIGNED_OUT_TEXT, action: '', actionLabel: '', busy: false };
+  }
   if (s && s.error) {
     return { ...base, text, status: '続きを読めませんでした', action: 'all', actionLabel: 'もう一度読む', busy: false };
   }
@@ -113,11 +136,12 @@ export function videoCommentFeedLine(state, opts = {}) {
  * 上の階の続きが無いと分かったあと、読み込み中の全部読む、上限・失敗のあとは出さない。
  * まだ何も無い {} は出す(会場がコメント欄を開く前にボタンだけ出すのと同じ)。
  * @param {VideoCommentFeedState | null | undefined} state
+ * @param {{ pageTotal?: unknown }} [opts]
  * @returns {{ action: 'more', label: string } | null}
  */
-export function videoCommentFeedMore(state) {
+export function videoCommentFeedMore(state, opts = {}) {
   if (!state || typeof state !== 'object') return null;
-  if (state.done === true || state.error || state.full === true || state.mode === 'all') return null;
+  if (state.done === true || state.error || state.full === true || state.mode === 'all' || videoHasNoComments(state, opts.pageTotal)) return null;
   if (state.loading === true) return { action: 'more', label: '続きを読み込み中…' };
   const loaded = count(state.loaded);
   // hasMore は上の階の続きだけ。false かつ一度は読んだなら、返信が残っていても「続きを読む」は出さない(返信は全部読む)
@@ -141,7 +165,7 @@ export function videoCommentFeedMore(state) {
  */
 export function videoCommentFeedBarHtml(state, opts = {}) {
   const line = opts.line !== undefined ? opts.line : videoCommentFeedLine(state, opts);
-  const more = state ? videoCommentFeedMore(state) : (opts.moreLabel ? { action: 'more', label: String(opts.moreLabel) } : null);
+  const more = state ? videoCommentFeedMore(state, opts) : (opts.moreLabel ? { action: 'more', label: String(opts.moreLabel) } : null);
   const unread = videoUnreadRepliesText(opts.unreadReplies);
   if (!line && !unread && !opts.moreLabel) return '';
   const text = line?.text || '';

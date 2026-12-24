@@ -81,6 +81,7 @@ export const MODERATION_RULES = Object.freeze({
   showroom: { how: 'open-page', name: 'SHOWROOM', note: 'その人のページを開きます。ブロックや通報はそのページのメニューから。' },
   mixch: { how: 'open-page', name: 'ミクチャ', note: 'その人のページを開きます。ブロックや通報はそのページのメニューから。' },
   whowatch: { how: 'open-page', name: 'ふわっち', note: 'その人のページを開きます。ブロックや通報はそのページのメニューから。' },
+  instagram: { how: 'open-page', name: 'Instagram', note: 'その人のページを開きます。ブロックや報告はそのページのメニューから。' },
   abema: { how: 'none', name: 'ABEMA', note: '' },
 });
 

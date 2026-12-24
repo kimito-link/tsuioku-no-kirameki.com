@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
+import { videoCommentFeedBarHtml, videoCommentFeedMore } from './videoWatch/videoCommentFeedBar.js';
+import { createVenueStatStrip, VENUE_STAT_WAIT_MAX_MS } from './venueStatStrip.js';
 import { videoLoadProgressText, videoTopStatsHtml } from './videoWatch/videoTopStats.js';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LOADING_MARK_CSS, createLoadingMark, isLoadingText, loadingAttrHtml, setTextWithLoading } from './loadingMark.js';
 
 const popup = readFileSync('extension/popup.html', 'utf8');
@@ -79,4 +81,40 @@ it('コメントが0件の動画は、読み終わったあとも待ち続けな
 it('途中で止めた動画は、続きの読み方を言う', () => {
   const card = { kind: 'video', platform: 'youtube', videoId: 'qDrbNNuRuHI', viewCount: 5, facts: { commentTotal: 100 }, commentFeed: { loading: false, mode: '', hasMore: true, loaded: 34 } };
   expect(videoTopStatsHtml(card)).toContain('「全部読む」で続きを読めます');
+});
+
+it('コメントが0件の動画には、続きを読むボタンを出さない', () => {
+  expect(videoCommentFeedMore({}, { pageTotal: 0 })).toBeNull();
+  expect(videoCommentFeedBarHtml({}, { pageTotal: 0 })).toBe('');
+  // 件数が分からない・1件以上・続きがあると分かっているときは今までどおり
+  for (const [state, pageTotal] of [[{}, null], [{}, 3], [{ hasMore: true, loaded: 0 }, 0], [{ loaded: 2 }, 0]]) {
+    expect(videoCommentFeedMore(state, { pageTotal })?.label).toBe('続きを読む');
+    expect(videoCommentFeedBarHtml(state, { pageTotal })).toContain('全部読む');
+  }
+});
+
+it('会場の数字の「読み込み中」は上限で隠れ、数が来たらまた出る', () => {
+  vi.useFakeTimers();
+  try {
+    const strip = createVenueStatStrip(document, { platform: 'tiktok' });
+    const paint = (text) => strip.paint({ source: 'none', stale: false, ageMs: null, contentKind: '', items: [{ key: 'concurrent', label: '視聴者数', text, unit: '', isPlaceholder: !/\d/.test(text), face: '' }] });
+    const cell = () => strip.el.querySelector('[data-stat="concurrent"]');
+    paint('読み込み中');
+    expect(cell().querySelector('[data-nl-loading]')).not.toBeNull();
+    vi.advanceTimersByTime(VENUE_STAT_WAIT_MAX_MS);
+    paint('読み込み中');
+    expect(cell().hidden).toBe(true);
+    expect(strip.el.querySelector('[data-nl-loading]')).toBeNull();
+    paint('120');
+    expect(cell().hidden).toBe(false);
+    vi.advanceTimersByTime(VENUE_STAT_WAIT_MAX_MS * 2);
+    paint('読み込み中');
+    expect(cell().hidden).toBe(false);
+    vi.advanceTimersByTime(VENUE_STAT_WAIT_MAX_MS);
+    strip.restart();
+    paint('読み込み中');
+    expect(cell().hidden).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

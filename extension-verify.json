@@ -143,6 +143,16 @@
       "expect": "(() => !!globalThis.__nlStallWatch || 'TikTok 動画の差し込みが動いていない')()"
     },
     {
+      "url": "https://www.instagram.com/p/SampleCode1/",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'Instagram の投稿の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.instagram.com/reels/SampleCode2/",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'Instagram のリールの差し込みが動いていない')()"
+    },
+    {
       "url": "https://abema.tv/now-on-air/samplech",
       "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
       "expect": "(() => !!(globalThis.__nlStallWatch || globalThis.__NLS_YT_VENUE_BOOT_ASKED__) || 'ABEMA 放送の差し込みが動いていない')()"

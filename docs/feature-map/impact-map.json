@@ -1316,6 +1316,24 @@
       ]
     },
     {
+      "file": "src/lib/instagram/igParse.js",
+      "featureCount": 5,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/kick/kickChatParse.js",
       "featureCount": 5,
       "features": [
@@ -3684,6 +3702,20 @@
       ]
     },
     {
+      "file": "src/extension/watchOverUi.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/accountStatusKind.js",
       "featureCount": 3,
       "features": [
@@ -4021,6 +4053,20 @@
     },
     {
       "file": "src/lib/compactLaneAvatarUrl.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/deletedComments.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -4804,6 +4850,20 @@
       ]
     },
     {
+      "file": "src/lib/reportUserThumb.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/selfPostedMatcher.js",
       "featureCount": 3,
       "features": [
@@ -5085,6 +5145,20 @@
     },
     {
       "file": "src/lib/userProfileLinkHtml.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/userThumbGrid.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -6347,6 +6421,18 @@
     },
     {
       "file": "src/lib/commentPostDiagKey.js",
+      "featureCount": 2,
+      "features": [
+        "popup",
+        "status"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)",
+        "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/commentPostRetriable.js",
       "featureCount": 2,
       "features": [
         "popup",
@@ -9814,16 +9900,6 @@
       ]
     },
     {
-      "file": "src/lib/commentPostRetriable.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/commentPostStatusPresentation.js",
       "featureCount": 1,
       "features": [
@@ -12064,6 +12140,16 @@
       ]
     },
     {
+      "file": "src/lib/niconico/nicoUserWatchUrl.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/niconico/nicoVideoMarketingSource.js",
       "featureCount": 1,
       "features": [
@@ -13154,6 +13240,16 @@
       ]
     },
     {
+      "file": "src/lib/replayCompose.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/reportCommentsCsv.js",
       "featureCount": 1,
       "features": [
@@ -13255,16 +13351,6 @@
     },
     {
       "file": "src/lib/reportUserRoomTableHtml.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/reportUserThumb.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -14175,16 +14261,6 @@
     },
     {
       "file": "src/lib/userSupportGridAccent.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/userThumbGrid.js",
       "featureCount": 1,
       "features": [
         "popup"

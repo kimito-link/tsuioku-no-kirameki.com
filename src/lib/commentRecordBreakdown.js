@@ -51,7 +51,7 @@ const SUPPORT_ROW_LABEL = /** @type {Readonly<Record<string, Readonly<Record<str
 
 /** channelId の頭の印 → サービス(exportStoredComments.js と同じ印) */
 const CHANNEL_PREFIX_PLATFORM = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
-  mx: 'mixch', tc: 'twitcasting', tw: 'twitch', kk: 'kick', sr: 'showroom', tt: 'tiktok', ww: 'whowatch', ab: 'abema',
+  mx: 'mixch', tc: 'twitcasting', tw: 'twitch', kk: 'kick', sr: 'showroom', tt: 'tiktok', ww: 'whowatch', ab: 'abema', ig: 'instagram',
 }));
 
 /**
@@ -172,6 +172,17 @@ export function classifyRecordRow(row) {
   if (EVENT_ROW_KINDS.has(kind)) return 'event';
   if (c.commentType === 'generalSystemMessage' || c.isSystem === true) return 'otherSystem';
   return 'normal';
+}
+
+/**
+ * 人の発言ではない知らせの行か(ニコ生の来場のお知らせ・フォロー・レイドや連続視聴の記念などの知らせ・運営のお知らせ)。
+ *   記録の内訳(classifyRecordRow)で「通常」でも「有料」でもない行。保存した行は書き換えない。
+ * @param {unknown} row
+ * @returns {boolean}
+ */
+export function isNoticeRecordRow(row) {
+  const k = classifyRecordRow(row);
+  return k !== 'normal' && k !== 'paid';
 }
 
 /**

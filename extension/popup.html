@@ -3553,14 +3553,7 @@
 
       .nl-live-stat-sub--official {
         white-space: normal;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
-        line-clamp: 3;
-        text-overflow: ellipsis;
-        hyphens: auto;
-        word-break: break-word;
+        overflow-wrap: anywhere;
       }
 
       /* 件数の内訳は途中で切らず折り返す(来場の件数が「興味…」で隠れていた) */
@@ -11233,6 +11226,8 @@
       </aside>
       <!-- 記録の説明と同意(recordingConsentUi.js)。まだ同意していない人と、記録するものが増えたことを知らせる人にだけ出る -->
       <section id="recordingConsent" class="nl-recording-consent" hidden></section>
+      <!-- 使い始めに一度だけ、見守り機能を ON にするか選んでもらう(watchOverUi.js)。選ぶと消える -->
+      <section id="watchOverChoice" hidden></section>
       <!--
         v0.1.2216: 新しい版に更新したあと、一度だけ「この版で変わったこと」を出す。
         v0.1.2229: 中は「版番号＋一言」だけ。版番号と「詳しく」は紹介ページのその版を新しいタブで開く。
@@ -12120,7 +12115,7 @@
             ★「入れたのに届いていない」型。中身を増やすのではなく【名前を出す】ことで直す。
         -->
         <summary class="nl-popup-settings__summary">
-          詳細設定（記録のON/OFF・なふだ・取り込み・パネル位置・動き・表示トラブル）
+          詳細設定（記録のON/OFF・見守り機能・なふだ・取り込み・パネル位置・動き・表示トラブル）
         </summary>
         <div class="nl-popup-settings__body">
           <div class="nl-record nl-record--in-settings">
@@ -12162,6 +12157,17 @@
             </div>
           </div>
 
+          <!-- 見守り機能(watchOverUi.js)。会場では「メニュー」の中に同じ切り替えがある -->
+          <div class="nl-record-sub">
+            <label for="moodWatchOver" class="nl-record-sub__label">
+              <input type="checkbox" id="moodWatchOver" />
+              <span>
+                見守り機能を ON にする
+                <span class="nl-record-sub__hint"
+                  >ON にすると、ネガティブなコメントを会場・この欄・コメント一覧に出さず、読み上げもしません。記録には残るので、OFF に戻せばまた見えます。</span>
+              </span>
+            </label>
+          </div>
           <div class="nl-record-sub">
             <label for="deepHarvestQuietUiToggle" class="nl-record-sub__label">
               <input
@@ -12579,10 +12585,6 @@
             </div>
             <fieldset class="nl-panel-calm-motion nl-mood-prefs">
               <legend>場の空気（赤＝ポジティブ・青＝ネガティブ）</legend>
-              <label for="moodShowNegativeComments">
-                <input type="checkbox" id="moodShowNegativeComments" checked />
-                <span>ネガティブなコメントも表示する。外すと、会場・この欄・コメント一覧に出さず、読み上げもしません（記録には残ります）</span>
-              </label>
               <label for="moodLightNegative">
                 <input type="checkbox" id="moodLightNegative" checked />
                 <span>軽い辛口・いじり（「下手」「帰れ」など）もネガティブに数える。外すと強い言葉だけが青になります</span>

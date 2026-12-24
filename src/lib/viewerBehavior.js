@@ -37,6 +37,7 @@ const VIDEO_GIFT_BADGE = Object.freeze({
   showroom: 'ギフト',
   tiktok: 'ギフト',
   abema: '',
+  instagram: '',
 });
 
 /**

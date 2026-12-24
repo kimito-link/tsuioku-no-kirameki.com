@@ -148,9 +148,9 @@ describe('保存の層: 人ごとの削除で、もう記録したその人の�
     /** @type {string[]} */
     const hidden = [];
     expect(await s.markYtStreamCommentsDeletedByChannelIdb('vidBan', [BANNED], 1765000000000, hidden)).toBe(3);
-    expect(hidden.sort()).toEqual(['vidBan::b1', 'vidBan::b3']);
+    expect(hidden.map((row) => row.pk).sort()).toEqual(['vidBan::b1', 'vidBan::b3']);
     expect((await s.getYtStreamCommentsByVideoId('vidBan')).map((r) => r.id)).toEqual(['f1', 'b2']);
-    expect(await s.countYtStreamComments('vidBan', hidden)).toBe(2);
+    expect(await s.countYtStreamComments('vidBan', hidden.map((row) => row.pk))).toBe(2);
     expect((await s.getYtStreamCommentsByVideoId('vidOther')).map((r) => r.id)).toEqual(['b9']);
     // 行そのものは残る(印だけ)
     expect((await s.getYtCommentsByPks(['vidBan::b1']))[0]).toMatchObject({ text: '宣伝1', deletedAt: 1765000000000 });
@@ -182,6 +182,6 @@ describe('配線: ページの世界の知らせ → 記録係 → 裏方の印'
     const at = src.indexOf("message.type === 'YT_CHAT_DELETED'");
     const block = src.slice(at, at + 2800);
     expect(block).toMatch(/chatSaveLanes\.remove\([\s\S]{0,600}markYtStreamCommentsDeletedByChannelIdb\(vid, channelIds, now, hidden\)/);
-    expect(block).toMatch(/ytMergeChatDeletedHint\(bag\?\.\[key\], hidden,/);
+    expect(block).toMatch(/ytMergeChatDeletedHint\(bag\?\.\[key\], pks,/);
   });
 });

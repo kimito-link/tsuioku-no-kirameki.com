@@ -16,6 +16,7 @@
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 import { safeSlice } from './htmlText.js';
+import { isNoticeRecordRow } from './commentRecordBreakdown.js';
 
 /** @param {any} c */
 function metaLineOrEmpty(c) {
@@ -43,6 +44,7 @@ function metaLineOrEmpty(c) {
  *   avatarUrl: string,
  *   selfPosted: boolean,
  *   skipVoice?: boolean,
+ *   notice?: boolean,
  *   meta?: string
  * }} TimelineCommentItem
  *
@@ -106,6 +108,8 @@ function normalizeComments(comments) {
       // 2026-12-23: さかのぼって読み足した過去分・開いた時に画面に出ていた分(skipVoice)の印を残す。
       //   落とすとコメビュの読み上げが「いま来たコメント」と見分けられず、数時間前の発言を読んでいた。
       ...(c.skipVoice === true ? { skipVoice: true } : {}),
+      // 知らせの行(レイド・連続視聴の記念・来場等)の印。コメビュの読み上げが「この配信で初めて」にしない(voiceBusyPriority.isVoiceNoticeItem)
+      ...(isNoticeRecordRow(c) ? { notice: true } : {}),
       // v0.1.2272(TNKC-49): コメントの下の小さな 1 行(返信先・👍・一言つきのギフト)。無ければ付けない
       ...(metaLineOrEmpty(c) ? { meta: metaLineOrEmpty(c) } : {})
     }, c));

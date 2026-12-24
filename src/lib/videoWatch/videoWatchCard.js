@@ -3,12 +3,13 @@
  * 【この箱に入るもの】YouTube・ニコ動以外の通常動画ページに出すカードの文言と HTML
  * 【この箱に入らないもの】fetch / storage / chrome.* / 新しい Observer
  * 【書けるstorageキー】なし
- * 【正本宣言】Twitch/Kick/ツイキャス/ABEMA/TikTok/SHOWROOM/ミクチャ/ふわっち の通常動画カードに出す言葉はこのファイル
+ * 【正本宣言】Twitch/Kick/ツイキャス/ABEMA/TikTok/SHOWROOM/ミクチャ/ふわっち/Instagram の通常動画カードに出す言葉はこのファイル
  *   （視聴者の行動は viewerBehavior.js。YouTube・ニコ動のカード関数は変えない）
  */
 
 import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from './videoFacts.js';
+import { likesLabelFor } from './videoOfficialMetrics.js';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
@@ -22,7 +23,7 @@ export function vodVideoWatchCardTitle(platform) {
   return `この${videoPageWordFor(platform)}のデータ`;
 }
 
-const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch', 'instagram']);
 
 /**
  * v0.1.2280: 詳しい状況の計器で「このサービスには無い」と書く項目(0件・未取得と書かない)。
@@ -56,6 +57,7 @@ function vodHandleOf(id) {
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, followers?: unknown },
  *   pageSignals?: any,
  *   access?: string,
+ *   emptyHint?: string,
  *   nowMs?: number,
  * }} input
  */
@@ -79,7 +81,7 @@ export function buildVodVideoWatchCardModel(input) {
     id: String(a?.id || a?.userId || a?.channelId || '').trim(),
     name: String(a?.name || '').trim(),
     // v0.1.2280: ツイキャス・Kick の録画はハンドル(@screen / @slug)が分かる。計器の並び比べと詳細に使う
-    ...(platform === 'twitcasting' || platform === 'kick' ? (vodHandleOf(a?.id) ? { handle: vodHandleOf(a?.id) } : {}) : {}),
+    ...(platform === 'twitcasting' || platform === 'kick' || platform === 'instagram' ? (vodHandleOf(a?.id) ? { handle: vodHandleOf(a?.id) } : {}) : {}),
     ...(a?.login ? { login: String(a.login).trim() } : {}),
     ...(a?.channelId ? { channelId: String(a.channelId).trim() } : {}),
     avatarUrl: String(a?.avatarUrl || '').trim(),
@@ -111,12 +113,9 @@ export function buildVodVideoWatchCardModel(input) {
   });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
   const loadedCommentCount = Math.max(Array.isArray(src.videoComments) ? src.videoComments.length : 0, videoRows.length);
-  let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
-  if (authors.length > 0 && loadedCommentCount > authors.length) {
-    recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
-  }
+  let recordedSummary = authorsSummary('いま見えている', authors.length, loadedCommentCount);
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
-  const emptyHint = authors.length === 0 && src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : '';
+  const emptyHint = authors.length > 0 ? '' : src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : String(src.emptyHint || '');
   if (authors.length === 0) {
     recordedSummary = videoGridEmptyHint({ platform, emptyHint });
   }
@@ -132,7 +131,7 @@ export function buildVodVideoWatchCardModel(input) {
     ownerId: String(src.ownerId || '').trim(),
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
     ownerIconUrl: /^https:\/\//.test(String(src.ownerIconUrl || '').trim())
-      ? String(src.ownerIconUrl).trim().slice(0, 500)
+      ? String(src.ownerIconUrl).trim().slice(0, 2048) // Instagram の署名付きの住所は 500 字を超える。切ると 403 になる
       : '',
     broadcasterCount,
     videoAuthorCount: authors.length,
@@ -147,6 +146,12 @@ export function buildVodVideoWatchCardModel(input) {
     // 録画の帯は 再生・コメント だけ。記録の件数は readComments を置かず、案内文(recordedSummary)に出す。
     videoRows,
   };
+}
+
+/** @param {string} which @param {number} people @param {number} comments */
+function authorsSummary(which, people, comments) {
+  const more = people > 0 && comments > people ? `読み込み済み ${comments.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。` : '';
+  return `${which}コメントの投稿者は ${people.toLocaleString('ja-JP')} 人です。${more}`;
 }
 
 /**
@@ -171,12 +176,19 @@ export function vodCommentsInPageOrder(authors) {
         text,
         replayTimeText: String(c?.timeText || ''),
         channelId: id,
+        ...(id.startsWith('ig:') ? { handle: vodHandleOf(id) } : {}),
         name: String(a?.name || '').trim(),
         avatarUrl: String(a?.avatarUrl || '').trim(),
         postedAtMs: Number(a?.postedAtMs) > 0 ? Math.floor(Number(a.postedAtMs)) : 0,
         ...(Number(c?.writtenAtMs) > 0 ? { writtenAtMs: Math.floor(Number(c.writtenAtMs)) } : {}),
         ...(c?.replyToName ? { replyToName: String(c.replyToName), replyLevel: 1, parentId: String(c.parentId || '') } : {}),
         ...(c?.paid || c?.giftName ? { paid: true, giftName: String(c.giftName || ''), amount: Number(c.amount) > 0 ? Number(c.amount) : 0 } : {}),
+        ...(c?.parentId ? { parentId: c.parentId } : {}),
+        ...(c?.likeCount != null ? { likeCount: c.likeCount } : {}),
+        ...(c?.replyCount != null ? { replyCount: c.replyCount } : {}),
+        ...(c?.isCreator ? { isCreator: true } : {}),
+        ...(c?.verified ? { verified: true } : {}),
+        ...(c?.postedAtKnown ? { postedAtKnown: true } : {}),
       });
     }
   }
@@ -227,6 +239,9 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
   const descHtml = model.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
     : '';
+  // 前に開いたときの記録も足したカード(videoRecordedCard.js)は、上の「記録」・会場と同じ全部の人数で言う
+  const card = /** @type {any} */ (model);
+  const summary = card.recordKey && model.videoAuthorCount > 0 ? authorsSummary('このPCに記録した', model.videoAuthorCount, Number(card.readComments) || 0) : model.recordedSummary;
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
     (opts.head === false ? '' : vodVideoWatchCardHeadHtml(model)) +
@@ -234,8 +249,8 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     // 横の欄では同じ数字が一番上の札(videoTopStats.js)に出ているので、ここでは繰り返さない
-    (opts.head === false ? '' : views + videoFactsLineHtml(model.facts)) +
-    `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +
+    (opts.head === false ? '' : views + videoFactsLineHtml(model.facts, likesLabelFor(model.platform))) +
+    `<p class="nlsb-video-watch-card__recorded">${esc(summary)}</p>` +
     `</section>`
   );
 }

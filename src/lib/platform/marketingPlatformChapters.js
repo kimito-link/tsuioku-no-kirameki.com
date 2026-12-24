@@ -12,6 +12,7 @@ import {
 } from '../estimatedViewerSpend.js';
 import { maskLabelForShare } from '../privacyDisplay.js';
 import { isMarketingSupportRow } from '../marketingAggregate.js';
+import { isNoticeRecordRow } from '../commentRecordBreakdown.js';
 import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
@@ -691,11 +692,12 @@ function followerWindowTimes(input) {
   const commentAts = [];
   const comments = Array.isArray(input?.comments) ? input.comments : [];
   for (const c of comments) {
-    const row = /** @type {{ capturedAt?: unknown, text?: unknown, isSystem?: unknown, commentType?: unknown }} */ (c);
+    const row = /** @type {{ capturedAt?: unknown, text?: unknown }} */ (c);
     const at = Number(row?.capturedAt);
     if (!(at > 0)) continue;
     if (isMarketingSupportRow(c)) supportAts.push(at);
-    else if (String(row.text || '').trim() && row.isSystem !== true && row.commentType !== 'followNotice') commentAts.push(at);
+    // 知らせの行(ニコ生の来場のお知らせ・フォロー・運営のお知らせ等・isNoticeRecordRow)はコメントに数えない
+    else if (String(row.text || '').trim() && !isNoticeRecordRow(c)) commentAts.push(at);
   }
   if ((input?.platformId || 'niconico') === 'niconico') {
     const gifts = Array.isArray(input?.giftEvents) ? input.giftEvents : [];

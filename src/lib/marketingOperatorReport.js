@@ -176,7 +176,7 @@ export function isInternalMarketingId(value, platformId) {
   const s = String(value || '').trim();
   if (!s) return true;
   if (/^a:[A-Za-z0-9_-]+$/i.test(s)) return true;
-  if (/^(tw|kk|tc|sr|tt|mx|ww|ab):/i.test(s)) return true;
+  if (/^(tw|kk|tc|sr|tt|mx|ww|ab|ig):/i.test(s)) return true;
   if (/^(login|name):/i.test(s)) return true;
   if (s.startsWith('__row:') || s === '__unknown__') return true;
   if (/^stored_\d+$/i.test(s)) return true;
@@ -198,6 +198,7 @@ export function operatorServiceLabel(platformId, contentKind) {
   if (id === 'mixch') return 'ミクチャ';
   if (id === 'tiktok') return video ? 'TikTok' : 'TikTok LIVE';
   if (id === 'abema') return 'ABEMA';
+  if (id === 'instagram') return 'Instagram';
   if (id === 'whowatch') return 'ふわっち';
   const view = marketingViewFor(id);
   return view?.id || 'ニコニコ生放送';
@@ -509,6 +510,7 @@ function inferIconPlatform(row) {
   if (ch.startsWith('mx:')) return 'mixch';
   if (ch.startsWith('ww:')) return 'whowatch';
   if (ch.startsWith('ab:')) return 'abema';
+  if (ch.startsWith('ig:')) return 'instagram';
   if (/^UC[A-Za-z0-9_-]{22}$/.test(ch)) return 'youtube';
   return '';
 }
@@ -542,6 +544,7 @@ export function inferOperatorPlatform(input) {
     if (ch.startsWith('mx:')) return 'mixch';
     if (ch.startsWith('ww:')) return 'whowatch';
     if (ch.startsWith('ab:')) return 'abema';
+    if (ch.startsWith('ig:')) return 'instagram';
     return '';
   };
   const rows = Array.isArray(input?.comments) ? input.comments : [];

@@ -39,7 +39,7 @@ export function otherServiceNames(tabs) {
 
 const OTHER_SERVICE_LABEL = Object.freeze({
   youtube: 'YouTube', twitch: 'Twitch', kick: 'Kick', whowatch: 'ふわっち', showroom: 'SHOWROOM',
-  mixch: 'ミクチャ', twitcasting: 'ツイキャス', tiktok: 'TikTok', abema: 'ABEMA',
+  mixch: 'ミクチャ', twitcasting: 'ツイキャス', tiktok: 'TikTok', abema: 'ABEMA', instagram: 'Instagram',
 });
 
 /**

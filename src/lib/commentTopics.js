@@ -67,6 +67,14 @@ const WEAK_WORDS = new Set([
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
   // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
   'スタンプ',
+  // 英語の機能語と、動画の感想ならどこでも出る言葉(2026-12-24 YouTube の動画で this / the / video が並んだ)
+  'the', 'this', 'that', 'these', 'those', 'there', 'here', 'and', 'but', 'for', 'with', 'from', 'about', 'into', 'than', 'then',
+  'you', 'your', 'he', 'she', 'his', 'her', 'him', 'it', 'its', 'we', 'our', 'us', 'they', 'them', 'their', 'me', 'my', 'who', 'what',
+  'when', 'where', 'why', 'how', 'which', 'is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did', 'has', 'have', 'had',
+  'can', 'could', 'will', 'would', 'should', 'not', 'no', 'yes', 'so', 'if', 'or', 'as', 'at', 'by', 'in', 'of', 'on', 'to', 'up', 'an',
+  'all', 'just', 'like', 'very', 'more', 'still', 'one', 'some', 'any', 'im', 'dont', 'video', 'videos',
+  // Instagram の GIF だけのコメントは「[GIF]」と書く(igParse.js)
+  'gif',
 ]);
 
 /** 自傷・自死に関わる言葉。見出しに並べない。 */
@@ -600,9 +608,15 @@ function danmakuKeyOf(rawText) {
   return key;
 }
 
+/** 絵の代わりの印([スタンプ]・[GIF])だけの行か。中身は別々なので、同じ一文・同じ話題と数えない @param {string} text */
+function isPictureMarkOnly(text) {
+  return /^(?:\[(?:スタンプ|GIF)\] ?)+$/.test(text);
+}
+
 /** @param {string} raw */
 function danmakuKeyUncached(raw) {
   const text = raw.replace(/\s+/g, ' ').trim();
+  if (isPictureMarkOnly(text)) return null;
   if (text.length < 2 || text.length > COMMENT_DANMAKU_MAX_LEN) return null;
   const key = fold(text);
   if (isReactionOnly(key) || isRepeatedChar(key) || isHarshTopicToken(key)) return null;
@@ -639,7 +653,7 @@ function topicKeysForText(rawText) {
   if (hit) return hit;
   const text = raw.replace(/\s+/g, ' ').trim();
   const phrase = fold(text);
-  const phraseKey = phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN ? fold(phrase) : null;
+  const phraseKey = !isPictureMarkOnly(text) && phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN ? fold(phrase) : null;
   /** @type {Set<string>} */
   const seen = new Set();
   /** @type {string[]} */

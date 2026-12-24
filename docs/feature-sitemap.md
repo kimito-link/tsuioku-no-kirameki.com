@@ -423,7 +423,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 434</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 435</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -457,8 +457,7 @@
 - `scripts/measure-lane-pulse.mjs` — 横の欄(popup.html?inline=1&dock=sidepanel)の応援マスで、顔の「+N件」札(data-pulse)と描き直しを数える計器(2026-12-07)。
 - `scripts/measure-nico-load.mjs` — ニコ生の記録経路(watch ページの content script → 保存)と、ニコ生会場(venue.html)を、
 - `scripts/measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
-- `scripts/negative-check.mjs` — 「ネガティブなコメントも表示する」を外したとき、本物のページの会場と横の欄に
-- `scripts/negative-hide-eval.mjs` — 「ネガティブなコメントも表示する」を外したときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
+- `scripts/negative-check.mjs` — 「見守り機能」を ON にしたとき、本物のページの会場と横の欄に
 - `scripts/perf-ab/lane-import-diff.mjs` — lane-import-diff — 「/live/ の集計を拡張へ輸入したら、いまの応援レーンと何が違うか」を数字にする(読み取り専用)。
 - `scripts/perf-ab/parity.mjs` — 会場(venue.html)が「POP(popup.html)の鏡の投影」になっているかを、時系列で測る。
 - `scripts/split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
@@ -481,6 +480,7 @@
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+- `src/extension/live-gifts-entry.js` — `/live/gifts/` 新しく出たギフト(ニコ生)の画面。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
@@ -488,7 +488,6 @@
 - `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
-- `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「ネガティブなコメントも表示する」は「はじめに」ページにも置く。
 - `src/extension/popup/wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
 - `src/extension/popup/wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
 - `src/extension/small-face-sw-entry.js` — 会場に出す小さい代わりの顔を、裏方で描いて返す(lib/smallFace.js)。
@@ -521,6 +520,7 @@
 - `src/extension/venueWindowVideo.js` — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
 - `src/extension/viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
+- `src/extension/watchOverUi.js` — 「見守り機能」(ON = ネガティブなコメントを出さない)の、使い始めに一度だけ聞く札と、会場のメニューの切り替え。
 - `src/extension/watchPageUrl.js` — 視聴ページの入口・会場が共通で使う「いま見ている配信・動画の住所」(L1)。
 - `src/extension/wireVideoLanePersonDetail.js` — 通常動画のサムネイルを押したとき、横の欄の中にその人の行動を出す。
 - `src/extension/yt-page-boot.js` — 会場(yt-venue-inline.js・約800KB)を配信の視聴ページだけに載せる。
@@ -568,6 +568,7 @@
 - `src/lib/commentTickerNameLink.js` — 最新コメントティッカーの名前部分に、ニコ動ユーザーページへのリンクを張るかの判定。
 - `src/lib/compactLaneAvatarUrl.js` — 横の欄・応援レーンの顔画像を、表示サイズ（40px）に近い小さな URL にする。
 - `src/lib/contentViewerNicoadCelebration.js` — watch ページ（content）上で、自分のニコニ広告を DOM から即検知して演出する。
+- `src/lib/deletedComments.js` — 配信で消されたコメント(本人の取り消し・配信者の削除や非表示)を、もう出している画面から外す。
 - `src/lib/deriveAvatarUrlFromUid.js` — v0.1.203 Patch 1: niconico ユーザー UID から avatar URL を確定パターンで生成する純関数。
 - `src/lib/devMonitorAvatarStats.js` — 開発者向け監視: storage コメント配列からアバター／userId の集計（PII なし・件数のみ）
 - `src/lib/devMonitorPaintGate.js` — v0.1.637: 開発者診断パネル(dev monitor)の重い集計を「パネルが開いているときだけ」走らせる
@@ -674,7 +675,7 @@
 - `src/lib/mixch/mxCommentInput.js` — ミクチャの公式コメント欄を探す(会場の「ここから発言」は拾わない)。
 - `src/lib/mixch/mxGiftImages.js` — ミクチャのギフトの絵を resource_id から引く(バックグラウンドで使う・council/mixch-support-PLAN.md)。
 - `src/lib/nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
-- `src/lib/negativeVisibility.js` — 「ネガティブなコメントも表示する」を外したとき、どのコメントを出さないか。正本はここ1か所(2026-12-24 りんく)。
+- `src/lib/newGifts.js` — ニコ生で新しく出たギフトの一覧(/live/gifts/)の正本(純関数)。集計と HTML の両方。
 - `src/lib/nicoadCelebrationKey.js` — ニコ広/ギフトのシステムコメント演出を「同じコメントで二度光らせない」ための
 - `src/lib/nicoAnonymousDisplay.js` — ニコ生の匿名ユーザーID（a: で始まる内部ID）向けの表示補完。
 - `src/lib/niconico/nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1289,6 +1290,12 @@
   - `src/lib/platform/streamPlatform.js`
   - `tests/e2e/twitcasting-recording.spec.js`
   - `council/twitcasting-support-PLAN.md`
+- **Instagram の投稿・リールのコメント** — 投稿・リールのページで、ページ自身の世界の写し役(ig-main)がページの受け取ったコメントと投稿の JSON を写し、録画・動画の入口が横の欄・会場・記録へ渡す。Instagram へ自分では取りに行かない。続きは人が押したときだけページのボタンを押す
+  - `extension-youtube/src/ig-main-entry.js`
+  - `src/extension/igPostFeed.js`
+  - `src/lib/instagram/igParse.js`
+  - `src/extension/vod-video-watch-entry.js`
+  - `tests/e2e/instagram-post.spec.js`
 - **ABEMA の配信を記録(本体に同梱)** — ABEMA の放送ページ(now-on-air / live-event / video/episode / channels/slots)で、ページ自身の世界の写し役(ab-main)がページの受け取ったコメント JSON を縮めて渡し、入口(ab-content)が画面に出ている分を全部 YouTube 版と同じ記録へ渡す。読み上げは新しい端の約20秒だけ。番組詳細が開いていてもコメントのタブや吹き出しを、コメントが届くまで押す。チャンネルを切り替えたらやり直す。PICK UP はニコ生と同じ venuePickupPlacement と venuePickupDisplayWidth だけ（配信ごとの幅の分岐は無い）。窓が細くなっても広がっても幅を計算し直す。コメント欄を見つけたか諦めたあとはボタンを見ず、ページの移動かチャンネルの切り替えのときだけ探す。見えているタブだけがいまの配信を書く。名前は本文の上、本文は1行。経過は番組表の放送中の枠の開始時刻。コメント本文へ空白は足さない。サイドパネルの配信者カードは、他の配信と同じ保存欄 broadcasterIconUrl に公開のチャンネルロゴ（image.p-c2-x.abema-tv.com の logo.png）を入れ、同じ円（画像全体を収める）で出す。番組表の放送中の枠の視聴数は、同じカードに「視聴数」として出す。コメントした人の絵は応答に無いので生成の顔のまま。配信キー ab.<login>.<チャット>・計器 yt_diag_ab_chat。別のコメント用ホストは宣言しない
   - `extension-youtube/src/ab-main-entry.js`
   - `extension-youtube/src/ab-content-entry.js`
@@ -1514,7 +1521,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 556</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 560</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1640,6 +1647,7 @@
 - `scripts/measure-yt-video-faces.mjs` — 調査用: 本物の YouTube 動画で、横の欄の顔が本物か・ゆっくり顔か・確かめに失敗したかを数える。
 - `scripts/meeting-roles.mjs` — meeting.mjs の役割注入版。
 - `scripts/meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
+- `scripts/negative-hide-eval.mjs` — 「見守り機能」を ON にしたときの外れやすさを、実際の配信の文で測る(PC の中だけ・出力は数字だけ)。
 - `scripts/open-speed-check.mjs` — 全サービスの本物のページで「開いてすぐ使えるか」を秒数と件数で測る計器(見るだけ)。
 - `scripts/open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
 - `scripts/perf-ab/boot-profile.mjs` — パネル(popup)の【起動の瞬間】のメインスレッド CPU プロファイル。「押した瞬間の黒い幕」の原因探し用。
@@ -1687,6 +1695,7 @@
 - `src/extension/popup/wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
 - `src/extension/popup/wireMicQuickButton.js` — POP の右下、鉛筆の隣に置く「話して入力」(りんくの顔とマイク)。
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
+- `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「見守り機能」は詳細設定の上のほうと「はじめに」ページに置く。
 - `src/extension/popup/wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
 - `src/extension/profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
 - `src/extension/rowPacer.js` — まとまって届いたコメントを、付いた時刻の間隔どおりに少しずつ渡す。
@@ -1698,7 +1707,6 @@
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
 - `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
 - `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
-- `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
@@ -1834,9 +1842,11 @@
 - `src/lib/moveNodePreservingState.js` — 【層】L1 DOM 小道具(chrome.* 非依存・テスト可能)
 - `src/lib/mutationObserverHub.js` — 全配信サービスのチャット・DOM 監視で共有する MutationObserver ハブ。
 - `src/lib/nameplateToggleBoot.js` — ①POP の「なふだ」ボタンを配線する(副作用モジュール)。
+- `src/lib/negativeVisibility.js` — 「見守り機能」を ON にしたとき、どのコメントを出さないか。正本はここ1か所(2026-12-24 りんく)。
 - `src/lib/nicoCommentPanelAssetLauncher.js` — ニコ生 watch のコメント欄付近から「ギフト / アイテム / スタンプ」等の起動ボタンを推定する。
 - `src/lib/nicoEngineBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoFiberScanGate.js` — ページの React の中からコメントした人を拾う「fiber の見回り」を、その URL で回すか。
+- `src/lib/niconico/nicoUserWatchUrl.js` — 【層】L1 純関数。配信者ごとの watch URL(/watch/user/<数字>)を、その番組の watch URL(/watch/lv…)へ引き直す。
 - `src/lib/niconico/nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1925,6 +1935,7 @@
 - `src/lib/refreshStageClock.js` — 描き直し1回(refresh)が「いまどの段にいるか・各段に何ミリ秒かかったか」を残す計器(純関数)。
 - `src/lib/refreshTaskGuard.js` — v0.1.437: popup の `refresh()` で chrome API が永久 pending になっても全カード「—」固定にしない
 - `src/lib/replayClassAnimation.js` — v0.1.2223: CSS の一発アニメ(クラスを付けると1回動く)を、レイアウトを強制せずに鳴らす。
+- `src/lib/replayCompose.js` — 録画・タイムシフトではコメントを送れないので、横の欄の発言欄をしまう。
 - `src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.js` — 過去の配信のコメントから、配信をまたいで照らせる userId を集める。
 - `src/lib/resolveOfficialPoints.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/roomHeatMirror.js` — 室温(ルーム熱度・5分増減)の「鏡」スナップショット純関数
@@ -2079,22 +2090,27 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (3版)
+### 💾 記録件数 (5版)
+- `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
+- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 
-### 📥 コメント取得 (3版)
+### 📥 コメント取得 (2版)
+- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
-- `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
-- `v0.1.2596` 2026-12-24 — 前回の配信のタイトルが出ないことがあるのを直しました
 
-### 🙂 匿名(184) (3版)
+### 🙂 匿名(184) (2版)
+- `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
-- `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
-- `v0.1.2592` 2026-12-24 — 匿名の人を賞と常連の割合で過去と照らさない
 
 ### 🏟 会場・席 (15版)
+- `v0.1.2620` 2026-12-25 — 場の空気にフォローやレイドの知らせを数えない
+- `v0.1.2619` 2026-12-25 — Instagram の投稿のコメントが見られます
+- `v0.1.2618` 2026-12-25 — 配信者ページの放送でも記録と送信が動く
+- `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
+- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
 - `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
@@ -2105,35 +2121,31 @@
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2602` 2026-12-24 — 別ウィンドウの会場で席が窓いっぱいに広がります
 - `v0.1.2601` 2026-12-24 — 顔の画像が読めない人も同じ顔で出ます
-- `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
-- `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
-- `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
-- `v0.1.2594` 2026-12-24 — コメビュの時刻が10分ずれて並ぶのを直しました
-- `v0.1.2593` 2026-12-24 — 顔の画像が読めない人も、ゆっくり顔で出ます
 
-### 🎈 吹き出し (3版)
+### 🎈 吹き出し (2版)
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
-- `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎁 ギフト (11版)
+### 🎁 ギフト (7版)
+- `v0.1.2613` 2026-12-24 — 新しく出たギフトの一覧をサイトに作りました
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
 - `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2607` 2026-12-24 — 横の欄が狭くても配信者の名前が出ます
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
-- `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
-- `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
-- `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
-- `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
-- `v0.1.2594` 2026-12-24 — コメビュの時刻が10分ずれて並ぶのを直しました
 
-### 🔊 読み上げ (4版)
+### 🔊 読み上げ (6版)
+- `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
+- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
 
-### その他 (1版)
-- `v0.1.2598` 2026-12-24 — 途中から見たときのレポートの時刻を直しました
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
+
+### その他 (2版)
+- `v0.1.2614` 2026-12-24 — ABEMA の録画の題を読みやすくしました
+- `v0.1.2612` 2026-12-24 — YouTube で配信を移ったときの開始時刻を直しました

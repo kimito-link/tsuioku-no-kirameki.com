@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "94b7387bff5464089a976e6647b6d52eb5707559",
+  "base": "226101bbc050ae5e8db9983b4d3633a7765e1d91",
+  "at": "2026-12-24T12:48:35+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生で同じタブのまま別の番組へ移ったあとに届いた前の番組の NDGR 通信の残り(segment の続き・過去ログの束・80ms のまとめ送り)を、移った先の番組のコメントとして content へ送らない",
+  "why": "page-intercept が送る行には番組が無く、content-entry.js が受け取ったときの番組(capturedLid)を焼き込むので、前の番組のコメントが移った先の番組の記録・件数・会場・読み上げに入っていた",
+  "focus": "通信を始めたときの番組の覚え方(fetch を呼んだ時点)・同じ番組の中の URL の書き換えで落とさないか・放送 ID が分からない枠で落とさないか・#2000 の移った先のコメントの記録を壊していないか",
+  "files": [
+    ".pending-changelog/nico-spa-ndgr-late-rows.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptNdgrInFlightLiveSwitch.test.js",
+    "src/lib/ndgrViewBasePick.js",
+    "src/lib/ndgrViewBasePick.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

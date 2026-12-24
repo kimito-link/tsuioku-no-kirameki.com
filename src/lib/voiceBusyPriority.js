@@ -10,6 +10,7 @@
 
 import { parseGiftCommentText, parseNicoadCommentText } from './parseGiftComment.js';
 import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
+import { isNoticeRecordRow } from './commentRecordBreakdown.js';
 
 /** 読み上げ待ちがこの件数以上なら「混雑」。 */
 export const VOICE_BUSY_QUEUE_MIN = 2;
@@ -171,15 +172,15 @@ export function applyVoicePersonModeImportance(importance, personMode) {
   return importance === 'gift' || importance === 'ad' ? importance : 'favorite';
 }
 
-/** @returns {{ liveId: string, seen: Set<string> }} */
+/** @returns {{ liveId: string, seen: Set<string>, seededLiveId?: string }} */
 export function createVoiceFirstSpeakerState() {
-  return { liveId: '', seen: new Set() };
+  return { liveId: '', seen: new Set(), seededLiveId: '' };
 }
 
 /**
  * この配信でその人の初めてのコメントかを返し、覚える(state を書き換える)。
  * 配信が変わったら数え直す。人のキーが空なら「初めて」とは言わない。
- * @param {{ liveId: string, seen: Set<string> }} state
+ * @param {{ liveId: string, seen: Set<string>, seededLiveId?: string }} state
  * @param {unknown} liveId
  * @param {unknown} userKey
  * @returns {boolean}
@@ -190,6 +191,7 @@ export function noteVoiceSpeakerInLive(state, liveId, userKey) {
   if (lv !== state.liveId) {
     state.liveId = lv;
     state.seen.clear();
+    state.seededLiveId = '';
   }
   const key = String(userKey ?? '').trim();
   if (!key) return false;
@@ -219,7 +221,51 @@ export function seedVoiceSpeakersInLive(state, liveId, userKeys) {
 }
 
 /**
- * 記録の行(コメビュの記録の行・会場の参加者)から人の鍵を並べる。鍵は読み上げと同じ(人の ID・無ければ名前)。
+ * コメビュ: 記録を全部読めて覚えたら印を付ける(seedVoiceSpeakersInLive のあとに呼ぶ)。
+ *   遅い PC で開いた直後の全体読みが時間切れになると、テールの人しか覚えられない。そのまま
+ *   前からコメントしている人の次の1件を「初めて」とみなし、混雑中も読んでいた。
+ * @param {{ liveId: string, seen: Set<string>, seededLiveId?: string }} state
+ * @param {unknown} liveId
+ */
+export function markVoiceSpeakersSeededInLive(state, liveId) {
+  if (!state || !(state.seen instanceof Set)) return;
+  const lv = String(liveId ?? '').trim().toLowerCase();
+  if (!lv) return;
+  if (lv !== state.liveId) {
+    // 記録が空の配信(覚える人が0人)でも、全部読めたなら印を付ける
+    state.liveId = lv;
+    state.seen.clear();
+  }
+  state.seededLiveId = lv;
+}
+
+/**
+ * noteVoiceSpeakerInLive と同じく覚えるが、記録を全部読んで覚える前(markVoiceSpeakersSeededInLive の前)は
+ *   誰も「初めて」とは言わない(読み上げそのものは止めない・大事扱いにしないだけ)。
+ * @param {{ liveId: string, seen: Set<string>, seededLiveId?: string }} state
+ * @param {unknown} liveId
+ * @param {unknown} userKey
+ * @returns {boolean}
+ */
+export function noteVoiceFirstInLiveAfterSeed(state, liveId, userKey) {
+  const first = noteVoiceSpeakerInLive(state, liveId, userKey);
+  return first && !!state.seededLiveId && state.seededLiveId === state.liveId;
+}
+
+/**
+ * 知らせの件か(Twitch のレイド・連続視聴の記念・フォロー等・記録の行では isNoticeRecordRow)。
+ *   会場の発言(venueSpeech.js)とコメビュの一覧の件(supportActivityTimeline.js)が印 notice を付ける。
+ *   知らせはその人の発言ではないので「この配信で初めてのコメント」にせず、覚えもしない
+ *   (前はレイドの件を初めてとして大事扱いにし、レイドした人が次に書いた本当のコメントは2回目になっていた)。
+ * @param {unknown} item
+ * @returns {boolean}
+ */
+export function isVoiceNoticeItem(item) {
+  return !!item && typeof item === 'object' && /** @type {{ notice?: unknown }} */ (item).notice === true;
+}
+
+/**
+ * 記録の行(コメビュの記録の行・会場の参加者)から人の鍵を並べる。知らせの行(isNoticeRecordRow)の人は入れない。鍵は読み上げと同じ(人の ID・無ければ名前)。
  *   人の ID も名前も無い行は入れない(読み上げでは行ごとの鍵になり、人として覚えられない)。
  * @param {Iterable<unknown>|null|undefined} rows
  * @param {Iterable<unknown>} [voicing] これから読み上げに回す行。同じ行・同じコメント番号の行は入れない(その行で初めてかを決める)
@@ -231,7 +277,7 @@ export function voiceSpeakerKeysOfRows(rows, voicing = []) {
   /** @type {string[]} */
   const keys = [];
   for (const row of rows || []) {
-    if (!row || typeof row !== 'object' || skipRows.has(row)) continue;
+    if (!row || typeof row !== 'object' || skipRows.has(row) || isNoticeRecordRow(row)) continue;
     const no = commentNoOf(row);
     if (no && skipNos.has(no)) continue;
     const r = /** @type {{ userId?: unknown, nickname?: unknown }} */ (row);

@@ -87,6 +87,30 @@ test.describe('lp-preview', () => {
     expect(noOverflow).toBe(true);
   });
 
+  test('ページ内リンクは、下のほうの節でも目的の節の頭に着く', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(lpHref, { waitUntil: 'load' });
+    await page.evaluate(() => {
+      const link = [...document.querySelectorAll('a[href="#smartphone"]')].find((a) => a.getClientRects().length);
+      /** @type {HTMLElement} */ (link).click();
+    });
+    await expect
+      .poll(() => page.evaluate(() => Math.abs(document.getElementById('smartphone').getBoundingClientRect().top)))
+      .toBeLessThan(120);
+  });
+
+  test('スマホでは「スマホで使う」、パソコンでは「Chrome に追加する」を主ボタンにする', async ({ page, browser }) => {
+    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-lp-cta="sb-hero"]')).toBeVisible();
+    await expect(page.locator('[data-lp-cta="sb-hero-phone"]')).toBeHidden();
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const tab = await phone.newPage();
+    await tab.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await expect(tab.locator('[data-lp-cta="sb-hero"]')).toBeHidden();
+    await expect(tab.locator('[data-lp-cta="sb-hero-phone"]')).toBeVisible();
+    await phone.close();
+  });
+
   test('hero-copy: 390幅でカード横はみ出しなし・context-scaleにstats表示', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
@@ -126,11 +150,13 @@ test.describe('lp-preview', () => {
     await expect(transparency).toContainText(/アイコン列の精度は改善中/);
 
     const cta = page.locator('#record-cta');
+    // 主ボタンはパソコン用とスマホ用の2つがあり、見えるのは片方だけ
+    const shown = cta.locator('a.btn:visible');
     await cta.scrollIntoViewIfNeeded();
-    await expect(cta.locator('a.btn')).toHaveCount(3);
-    await expect(cta.locator('a.btn').nth(0)).toHaveAttribute('href', /chromewebstore/);
-    await expect(cta.locator('a.btn').nth(1)).toHaveAttribute('href', '#extension-visual');
-    await expect(cta.locator('a.btn').nth(2)).toHaveAttribute('href', '#extension-guide');
+    await expect(shown).toHaveCount(3);
+    await expect(shown.nth(0)).toHaveAttribute('href', /chromewebstore/);
+    await expect(shown.nth(1)).toHaveAttribute('href', '#extension-visual');
+    await expect(shown.nth(2)).toHaveAttribute('href', '#extension-guide');
     const ctaNoOverflow = await cta.evaluate((el) => el.scrollWidth <= el.clientWidth + 2);
     expect(ctaNoOverflow).toBe(true);
   });

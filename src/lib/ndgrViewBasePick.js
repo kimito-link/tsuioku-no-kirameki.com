@@ -141,3 +141,33 @@ export function shouldMarkNdgrViewBaseDead(p) {
   const reason = String(p?.stopReason || '').trim();
   return NDGR_VIEW_BASE_DEAD_STOP_REASONS.includes(/** @type {any} */ (reason));
 }
+
+/**
+ * 観測した view base は、観測したときのページの番組(放送 ID)のもの。同じタブのまま別の番組のページへ移ったら
+ * (ページの中のリンク・「次の放送」・戻る/進む = SPA の移動)、前の番組の view base は捨てる。
+ * view base の URL(…/api/view/v4/<token>)には番組 ID が入っていないので、残すと過去ログの取り込みが
+ * 前の番組の入口を今の番組のものとして掘り、前の番組のコメントを今の番組の記録に書く。
+ * 放送 ID が分からない(about:blank の枠など)ときは捨てない。
+ * @param {unknown} heldLiveId 持っている view base を観測したページの放送 ID('' = まだ無い)
+ * @param {unknown} pageLiveId 今のページの放送 ID(lv… / ch…)
+ * @returns {{ liveId: string, drop: boolean }} liveId: これから持つ放送 ID / drop: 持っている view base を捨てるか
+ */
+export function ndgrViewBaseOwnerOnPage(heldLiveId, pageLiveId) {
+  const held = String(heldLiveId ?? '').trim().toLowerCase();
+  const page = String(pageLiveId ?? '').trim().toLowerCase();
+  if (!page) return { liveId: held, drop: false };
+  return { liveId: page, drop: !!held && held !== page };
+}
+
+/**
+ * NDGR の通信(コメントの流れ・過去ログの束)は、通信を始めたときのページの番組のもの。同じタブのまま別の番組へ
+ * 移ったあとに届いた残りは、今の番組のコメントではない(ndgrViewBaseOwnerOnPage と同じ決め方)。
+ * page-intercept が content へ送る行には番組が付かず、content-entry.js は受け取ったときの番組を焼き込むので、
+ * 残りを送ると前の番組のコメントが今の番組の記録に入る。どちらかの番組が分からないときは今までどおり送る。
+ * @param {unknown} fetchLiveId 通信を始めたときのページの放送 ID('' = 分からない)
+ * @param {unknown} pageLiveId 今のページの放送 ID
+ * @returns {boolean} true: 前の番組の通信の残りなので送らない
+ */
+export function ndgrFetchIsOfOtherProgram(fetchLiveId, pageLiveId) {
+  return ndgrViewBaseOwnerOnPage(fetchLiveId, pageLiveId).drop;
+}

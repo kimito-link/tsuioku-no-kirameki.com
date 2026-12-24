@@ -25,11 +25,13 @@ import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
+import { igMediaIdFromShortcode, isIgReelsUrl } from '../instagram/igParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
 import { normalizeTwitchVodComment, summarizeTwitchVodCapture, dropTwitchVodMassGiftRecipients } from '../twitchVodReplayParser.js';
 import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform/followerCountSample.js';
 import { safeSlice } from '../htmlText.js';
+import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 /**
  * @typedef {{
@@ -45,6 +47,7 @@ import { safeSlice } from '../htmlText.js';
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
+ *   emptyHint?: string,
  * }} VodDomRead
  *
  * v0.1.2280: 詳しい状況の計器(pageCaptureGauge.js)の「画面」の列。ページに描かれている件数だけ(名前は持たない)。
@@ -107,8 +110,8 @@ function pathOf(href) {
 }
 
 /**
- * ページの頭(og・JSON-LD・説明文)が、いま見ている録画のものか。ABEMA・Twitch はページの中で録画へ移っても
- * 頭を書き換えず、前のページの題や説明が残る(2026-12-24 本物のページで確認)。タブの題は書き換わる。
+ * ページの頭(og・JSON-LD・説明文)が、いま見ている録画のものか。ページの中で録画へ移ると、Twitch は
+ * 前のページの題や説明が残り、ABEMA は頭が消えることがある(2026-12-24 本物のページで確認)。タブの題は書き換わる。
  * @param {Document | null | undefined} doc
  * @param {string | undefined} loadedHref この文書を読み込んだときの URL
  */
@@ -173,6 +176,7 @@ function viewCountFromLd(video) {
  *   replyTo?: string, replyToName?: string, replyToAuthor?: string,
  *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
  *   userId?: string, login?: string, followerCount?: number, writtenAtMs?: number,
+ *   parentId?: string, likeCount?: number | null, replyCount?: number | null, isCreator?: boolean, verified?: boolean, postedAtKnown?: boolean,
  * }[]} rows  writtenAtMs: その 1 件が書かれた時刻(postedAtMs は人の並びに使う。再生チャットは再生位置で並べるので 0 のまま)
  */
 function mergeAuthors(rows) {
@@ -199,6 +203,12 @@ function mergeAuthors(rows) {
         giftName: text(row.giftName || row.giftLabel).slice(0, 40),
         amount: Number(row.giftAmount || row.amount) > 0 ? Number(row.giftAmount || row.amount) : 0,
       } : {}),
+      ...(row.parentId ? { parentId: row.parentId } : {}),
+      ...(row.likeCount != null ? { likeCount: row.likeCount } : {}),
+      ...(row.replyCount != null ? { replyCount: row.replyCount } : {}),
+      ...(row.isCreator ? { isCreator: true } : {}),
+      ...(row.verified ? { verified: true } : {}),
+      ...(row.postedAtKnown ? { postedAtKnown: true } : {}),
     } : null;
     const off = replayOffsetSec(row.timeText);
     if (!cur) {
@@ -867,6 +877,15 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
 }
 
 /**
+ * ABEMA のページの題から、後ろの「 - 本編 (ニュース) | 無料動画・見逃し配信を見るなら | ABEMA」を外す。
+ * h1 は話の題と番組名の間に区切りが無く、つながって読めるので使わない(2026-12-24 本物のページで確認)。
+ * @param {string} title
+ */
+function abemaTitle(title) {
+  return title.replace(/(\s+-\s+本編)?(\s+\([^()]*\))?\s+\|\s+無料動画.*$/, '').replace(/\s+\|\s+ABEMA$/, '');
+}
+
+/**
  * @param {Document | null | undefined} doc
  * @param {string} platform
  * @param {boolean} headOk ページの頭がこの録画のものか(headIsCurrent)
@@ -881,10 +900,9 @@ function titleFromDoc(doc, platform, headOk) {
   const ld = headOk ? jsonLdVideos(doc)[0] : null;
   // Twitch の録画は og:title が「Twitch」だけで、h1 は配信者の名前(2026-12-07 PC 実測)。題はタブの題から「 - Twitch」を外したもの
   if (platform === 'twitch') return text(ld?.name) || text(doc?.title).replace(/\s+-\s+Twitch$/, '');
-  // ABEMA の h1 は話の題と番組名がつながっているので、タブの題から決まり文句を外す
-  if (platform === 'abema' && !headOk) return text(doc?.title).replace(/\s+\|\s.*$/, '').replace(/\s+-\s+本編(\s+\(.*\))?$/, '');
   // Kick の og:title は「題 - <チャンネル> VOD on KICK」。末尾は名前の繰り返しなので外す
   const ogTitle = headOk ? og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') : '';
+  if (platform === 'abema') return text(ld?.name) || abemaTitle(ogTitle || text(doc?.title));
   return text(ld?.name) || ogTitle || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
 }
 
@@ -1005,9 +1023,54 @@ function readTiktokUnverified(doc, seedRows) {
 }
 
 /**
+ * Instagram の投稿・リール。題も数もコメントも、ページが自分で受け取った分(igPostFeed.js)だけから。
+ * @param {Document | null | undefined} doc
+ * @param {string} code
+ * @param {readonly import('../instagram/igParse.js').IgComment[]} rows
+ * @param {import('../instagram/igParse.js').IgPost | null} post
+ * @returns {VodDomRead}
+ */
+function readInstagramPost(doc, code, rows, post) {
+  const mediaId = igMediaIdFromShortcode(code);
+  const known = post?.mediaId === mediaId ? post : null;
+  const usernameOf = new Map(rows.map((r) => [r.commentId, r.username]));
+  const authors = mergeAuthors(rows.map((r) => ({
+    id: `ig:${r.username}`,
+    name: r.name || r.username,
+    login: r.username,
+    avatarUrl: r.avatarUrl,
+    postedAtMs: r.postedAtMs,
+    postedAtKnown: true,
+    commentId: r.commentId,
+    text: r.text,
+    // 親の番号は、記録の行の番号(人の id + コメントの番号)にそろえる
+    parentId: usernameOf.has(r.parentId) ? `ig:${usernameOf.get(r.parentId)}#c${r.parentId}` : '',
+    likeCount: r.likeCount,
+    replyCount: r.replyCount,
+    verified: r.verified,
+    isCreator: r.username === known?.username,
+  })).sort((a, b) => a.postedAtMs - b.postedAtMs));
+  const ownerName = known ? known.name || known.username : '';
+  const caption = known?.caption || '';
+  const emptyHint = known?.comments === 0 ? VIDEO_GRID_EMPTY_HINT_POST : isIgReelsUrl(doc?.location?.href) ? VIDEO_GRID_EMPTY_HINT_SHORTS : '';
+  return {
+    title: safeSlice(text(caption.split('\n').find((l) => l.trim())), 120) || (ownerName ? `${ownerName}の投稿` : ''),
+    ownerName,
+    ...(known ? { ownerId: known.username, ownerIconUrl: known.avatarUrl } : {}),
+    ...(caption ? { description: caption.slice(0, 1500) } : {}),
+    viewCount: known?.views ?? null,
+    authors,
+    commentsFound: authors.length > 0,
+    commentsVerified: authors.length > 0,
+    ...(known ? { facts: { commentTotal: known.comments, likes: known.likes, publishDate: known.postedAtMs ? new Date(known.postedAtMs).toISOString() : '' } } : {}),
+    ...(emptyHint ? { emptyHint } : {}),
+  };
+}
+
+/**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string, loadedHref?: string }} page loadedHref: この文書を読み込んだときの URL
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -1018,6 +1081,7 @@ export function readVodWatchDom(doc, page, extra) {
     const broadcasterCount = doc ? followerSampleFromTcDocument(doc) : null;
     return broadcasterCount ? { ...read, broadcasterCount } : read;
   }
+  if (platform === 'instagram') return readInstagramPost(doc, String(page?.videoId || ''), extra?.igRows || [], extra?.igPost || null);
   const headOk = headIsCurrent(doc, page?.loadedHref);
   const ld = headOk ? jsonLdVideos(doc)[0] : null;
   const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
@@ -1029,7 +1093,7 @@ export function readVodWatchDom(doc, page, extra) {
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
   // 投稿者の顔は JSON-LD の作者画像だけ。ページ内の「最初の avatar 画像」は上の自分のアカウントや横のおすすめの顔を拾うので使わない
   const rawOwnerIcon = String(ldImg || pageOwner.iconUrl || '').trim();
-  const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
+  const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 2048) : '';
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
   const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';

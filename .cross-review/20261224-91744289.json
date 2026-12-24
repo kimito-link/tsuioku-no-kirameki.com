@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "91744289082e3d136aced78142f10689457d93f6",
+  "base": "652976538e49d12c37b9e196ca644f254d9bce02",
+  "at": "2026-12-24T12:51:30+00:00",
+  "fixedBy": "claude",
+  "what": "Kick の録画のコメントを、最初の1回分は200ms、そのあとは1秒ずつあけて読む。コメントの無い区間が続いても読み直しの回数を使い切らない。読み損ねて止まったら会場の一番下に「続きを読めませんでした。もう一度読む」と出す",
+  "why": "200msで読み続けると約25秒で429になり、Kickのページ自身のチャットまで約30秒止まった。コメントが増えたときだけ回数を0に戻していたので途中で止まった。失敗しても会場は「続きを見る」のままで横の欄と食い違った",
+  "focus": "読むだけにする。ブラウザや画面を操作する道具と新しい窓は使わない。見てほしい所: 間隔の切り替わりが最初の1回分のあとで正しく起きるか、読み直しのあとも1秒のままか/1回分と次の1回分の間も1秒あくか/同じ所で断られ続けたら今までどおり3回で止まるか、読み直しが回り続けないか/失敗の文が読み直しを待つ間や読み終わった後に出ないか/試験が直す前の動きで失敗し、直した後で通る内容か。",
+  "files": [
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/kick/kkVodCommentSeed.js",
+    "src/lib/kick/kkVodCommentSeed.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 684,
+      "log": "20261224-214002-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/lib/kick/kkVodCommentSeed.js",
+          "line": 289,
+          "reason": "`sleep` は `w + 1 < perMore` のときだけなので、1回分の最後の窓のあとでは呼ばれない。次の `readBatch` は 273行の `fetchJson` から始まり、その前に待たない。1回分の最後の取得と次の1回分の最初の取得の間に `KK_VOD_STEADY_GAP_MS` は入らない。`src/lib/kick/kkVodCommentSeed.test.js:288` の期待値も `[200, 200, 1000, 1000]` で、この境目を見ていない。",
+          "handled": "見送り: 境目が1秒より短くなるのは24回に1回で、実ページの2本（拡張400回・プレイヤー95回の取得）で429は0回だった。全体の速さは1分に約46回で、狙いの1秒に1回を超えていない"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

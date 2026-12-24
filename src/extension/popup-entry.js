@@ -93,7 +93,7 @@ import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/story
 import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from '../lib/selfWrittenStorageKeys.js';
 import { isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
-import { deriveCommentPostUiState } from '../lib/commentPostUi.js';
+import { deriveCommentPostUiState } from '../lib/commentPostUi.js'; import { applyTimeshiftComposeMark } from '../lib/replayCompose.js';
 import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
 import {
   resolveCommentPostStatus,
@@ -482,7 +482,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { mountRecordingConsent } from './recordingConsentUi.js';
+import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { wireUpdateReadyNotice } from './updateReadyNoticeUi.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -725,6 +725,7 @@ import { LANE_SUPPLY_ORIGIN, createLaneSupplyOriginDiag, noteLaneSupplyShrink, n
 import { snapshotLanePublishSkipDiag } from '../lib/lanePublishSkipDiag.js';
 // v0.1.1232 lane-never-drop: 「一度出た人」を覚える名簿(Phase2 蓄積器)。計器とは別モジュール。
 import { applyLaneRosterKeeper, makeLaneRosterKeeperState } from '../lib/laneRosterKeeper.js';
+import { createDeletedComments } from '../lib/deletedComments.js';
 import { mergeSupporterLinkCandidates } from '../lib/laneLinkTier.js';
 import { formatLaneCountOrderLine, makeLaneCountOrderState, orderLaneCandidatesByCount } from '../lib/laneCountOrder.js';
 // 人物タイルの ID 行・名前行の正本(person-tile-unify 第3コミット)。popup と会場で共有。
@@ -3457,11 +3458,12 @@ function paintCommentComposeUi() {
   const kindnessView = paintCommentKindnessUi(rawText);
   let baseState = deriveCommentPostUiState({
     hasWatchUrl: Boolean(COMMENT_POST_UI_STATE.watchUrl),
-    hasLiveId: Boolean(COMMENT_POST_UI_STATE.liveId),
+    hasLiveId: Boolean(COMMENT_POST_UI_STATE.liveId), isTimeshift: isConfirmedNicoTimeshift(watchMetaCache.snapshot, COMMENT_POST_UI_STATE.liveId),
     hasText: Boolean(rawText.trim()),
     isSubmitting: COMMENT_POST_UI_STATE.submitting,
     panelStatusCode: COMMENT_POST_UI_STATE.panelStatusCode
   });
+  applyTimeshiftComposeMark(document, baseState.mode === 'timeshift'); // 録画と同じく発言欄をしまい、理由だけ出す
   // v0.1.1734: スマホの WEB版は PC とつながっている間だけ送れる(理由は入力欄の上の帯に出る)。
   const relay = webCommentRelay();
   if (relay && !relay.canSend() && !COMMENT_POST_UI_STATE.submitting) {
@@ -6111,6 +6113,13 @@ const _lightSupplyGuardDiag = { skipCount: 0, observedCount: 0, worst: null, pai
 const _laneSupplyOriginDiag = createLaneSupplyOriginDiag();
 /** v0.1.1232 Phase2: 「一度出た人」を覚える名簿(描画に使う・計器とは別物)。 */
 const _laneRosterKeeperState = makeLaneRosterKeeperState();
+/** 消されたコメント。使い回している全件から行を除き、その人を名簿から復活させない(このあとの描き直しは、同じ知らせで動く safeRefresh がする) */
+const _deletedComments = createDeletedComments({
+  onChange: () => {
+    const held = watchMetaCache.lastCommentsArr;
+    if (held) watchMetaCache.lastCommentsArr = { ...held, arr: _deletedComments.strip(held.arr) };
+  }
+});
 /** v0.1.1620: レーン内の並び(件数の多い順・取り直しは60秒に1回・新しい人は末尾に足すだけ)。 */
 const _laneCountOrderState = makeLaneCountOrderState();
 /** v0.1.1233 出口4: 縮小keepが続きすぎたら非常口を開くための時計(永久stale防止)。 */
@@ -6668,9 +6677,11 @@ function renderStoryUserLane() {
   // v0.1.1232 lane-never-drop Phase2: 「一度出た人」を名簿から復活合流させる。上限撤廃だけでは
   //   「候補集合そのものから人が落ちた」場合に消える(候補は毎paint再構築=名簿が唯一の記憶・MAP §4.1)。
   //   ★必ず sort の前。後に足すと復活行が段末尾に固まり表示順契約(popup=venue)を壊す(SPEC §7-1)。
+  _deletedComments.follow(STORY_SOURCE_STATE.liveId);
   const { merged: rosteredCandidates } = applyLaneRosterKeeper(_laneRosterKeeperState, {
     liveId: STORY_SOURCE_STATE.liveId,
-    candidates
+    candidates,
+    isGone: _deletedComments.hasPerson
   });
 
   // v0.1.1620: 件数の多い順(/live/ と同じ)。v0.1.2299: 最初の流し込みのあとは並べ直さない(新しい人は段の末尾・段が変わった人は新しい段の末尾)。
@@ -9267,7 +9278,8 @@ function clearWatchMetaCard(opts = {}) {
   // ただし取得失敗(error あり・非 inflight)のときは「読み込み中」で上書きせず「—」と理由を出す。
   const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
   const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
-  const gate = pageCountOnly
+  const gate = opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' }
+    : pageCountOnly
     ? (pageCountFetchFailed
       ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
       : { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' })
@@ -15302,7 +15314,7 @@ async function refresh() {
     const pinnedStream = new URLSearchParams(location.search).get('stream') || '';
     if (liveEl) liveEl.textContent = pinnedStream ? 'この配信の記録がありません' : '（ニコ生watchを開いてください）';
     if (pinnedStream) { const trend = $('devMonitorExportTrendStatus'); if (trend) trend.textContent = 'この配信の記録がありません'; }
-    setCountDisplay('（この配信は未取得）');
+    setCountDisplay('（まだありません）');
     if (exportBtn.dataset.liveId !== '') exportBtn.dataset.liveId = '';
     renderCommentTicker([]);
     exportBtn.disabled = true;
@@ -15316,7 +15328,7 @@ async function refresh() {
     watchMetaCache.snapshot = null;
     watchMetaCache.fetchInflight = false;
     watchMetaCache.fetchError = '';
-    clearWatchMetaCard();
+    clearWatchMetaCard({ noBroadcast: true });
     popupUserCommentProfileMap = null;
     syncStorySourceEntries('', [], null, { provisional: false, origin: LANE_SUPPLY_ORIGIN.RESET_NO_WATCH });
     resetStoryAvatarDiagState();
@@ -15416,7 +15428,7 @@ async function refresh() {
   if (!lv) {
     if (!isFreshRefresh()) return;
     resetPerBroadcastPopupCachesIfLiveIdChanged('');
-    setCountDisplay('（この配信は未取得）');
+    setCountDisplay('（まだありません）');
     renderCommentTicker([]);
     exportBtn.disabled = true;
     if (exportBtn.dataset.watchUrl !== '') exportBtn.dataset.watchUrl = '';
@@ -15429,7 +15441,7 @@ async function refresh() {
     watchMetaCache.snapshot = null;
     watchMetaCache.fetchInflight = false;
     watchMetaCache.fetchError = '';
-    clearWatchMetaCard();
+    clearWatchMetaCard({ noBroadcast: true });
     popupUserCommentProfileMap = null;
     syncStorySourceEntries('', [], null, { provisional: false, origin: LANE_SUPPLY_ORIGIN.RESET_NO_WATCH });
     resetStoryAvatarDiagState();
@@ -15668,11 +15680,12 @@ async function refresh() {
   // チャンクの記録も、使い回す全件に無い新しい行だけ読み足す(lib/commentChunkTopUp.js)
   const topUpFromChunks = (/** @type {unknown[]|null} */ rows) => _popupHeavyRead.topUp(lv, rows, { dbAlongside, idbTotal, total: currentChunkTotal, readAll: readHeavyFromStoreGuarded, getMany: (keys) =>
       readStorageBagWithRetry(() => chrome.storage.local.get(keys), { attempts: 2, delaysMs: [0, 120], perAttemptTimeoutMs: 1500 }) });
-  const heavyDataPromise = INLINE_PASSIVE
+  const heavyDataPromise = (INLINE_PASSIVE
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
     : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
     ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : topUpFromChunks(/** @type {unknown[]} */ (cachedHeavy.arr)))
-    : sessionCachePromise.then((sessArr) => rowsFromSessionCommentCacheHit({ sessionRows: sessArr, idbMode, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id), readAll: readHeavyFromStoreGuarded })).then((rows) => (idbMode ? rows : topUpFromChunks(rows))); // 写しより新しい行も足す(lib/commentDb.js)
+    : sessionCachePromise.then((sessArr) => rowsFromSessionCommentCacheHit({ sessionRows: sessArr, idbMode, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id), readAll: readHeavyFromStoreGuarded })).then((rows) => (idbMode ? rows : topUpFromChunks(rows))) // 写しより新しい行も足す(lib/commentDb.js)
+  ).then(_deletedComments.strip); // 読み始めたあとに消された行・写しに残っている行
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の
   //   early-return とは独立に、heavy 配列が取れた時点で必ず1回 persist する(描画経路に
@@ -16394,7 +16407,7 @@ async function refresh() {
         currentSnapshot: watchMetaCache.snapshot,
         fetchedSnapshot: snapResult.snapshot,
         merge: mergeWatchSnapshotPreservingBroadcaster
-      });
+      }); paintCommentComposeUi(); // タイムシフトと分かった時点で発言欄をしまう
       // v0.1.407: cached-first render 用に write-through。次回 boot で即描画できるよう、
       //   lv 一致の確定 snapshot を chrome.storage.local に保存（fire-and-forget・無害失敗は無視）。
       try {
@@ -21080,6 +21093,7 @@ async function initPopup() {
   }
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void wireUpdateReadyNotice().catch(() => {});
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void mountRecordingConsent($('recordingConsent'), { onAgreed: safeRefresh }).catch(() => {});
+  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) mountWatchOverChoice($('watchOverChoice'));
   void wireWhatsNewNotice({ document, surfaceFlags: { embedWatch: INLINE_EMBED_WATCH, embedLiveView: INLINE_EMBED_LIVEVIEW, passive: INLINE_PASSIVE } }).catch(() => {});
 
   loadPopupFrameSettings((id) => $(id), document)

@@ -15,6 +15,7 @@ import {
 import {
   OFFICIAL_METRIC_KEYS,
   OFFICIAL_METRIC_LABELS,
+  likesLabelFor,
   VIDEO_OFFICIAL_CONCEPTS,
   VIDEO_OFFICIAL_EXTRA_CONCEPTS,
 } from '../videoWatch/videoOfficialMetrics.js';
@@ -135,7 +136,7 @@ describe.each(PLATFORMS)('%s: 公式の数の表', (platform) => {
     expect(html).toContain(`id="${VIDEO_CHAPTER_ID}"`);
     const chapter = html.slice(html.indexOf(`id="${VIDEO_CHAPTER_ID}"`));
     for (const key of wantKeys) {
-      expect(chapter, key).toContain(`<th>${/** @type {any} */ (OFFICIAL_METRIC_LABELS)[key]}</th>`);
+      expect(chapter, key).toContain(`<th>${key === 'likes' ? likesLabelFor(platform) : /** @type {any} */ (OFFICIAL_METRIC_LABELS)[key]}</th>`);
     }
     expect(html).toContain(`この${videoPageWordFor(platform)}の公式の数字と気持ち`);
     // 折りたたみ(詳しい分析)の外に置き、目次からも飛べる

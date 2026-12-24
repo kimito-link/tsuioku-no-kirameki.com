@@ -1,0 +1,72 @@
+{
+  "reviewedSha": "a752991f7c099ec42173ac9b996812827019d5d9",
+  "base": "fd7436ef39540c723af5b0cd9477931ff7991665",
+  "at": "2026-12-24T11:14:22+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の配信で消されたコメントの人を、会場の席と横の欄の応援レーンから外す。会場の「記録」からも消えた分を引く。",
+  "why": "横の欄は読んだ記録を使い回し、応援レーンの名簿と会場の写しは一度出た人を外さないため、消された人が残り続けた。",
+  "focus": "(1) src/lib/deletedComments.js の控えの読み方と、配信を移ったときの持ち越し (2) ほかのコメントが残る人・また書いた人・同じ名前の別人を誤って外さないか (3) src/extension/venueBar.js の数え直しが重なったときや閉じたとき (4) src/extension/popup-entry.js で件数が減って見える、または毎回読み直しになって重くならないか (5) extension-youtube/src/ytIdbStore.js・background-entry.js・ytNicoShim.js の行と鍵の受け渡し (6) ニコ生など控えを書かないサービスで動きが変わらないか。ブラウザ・Playwright・拡張の起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    ".pending-changelog/deleted-people-leave.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/venue-inline-entry.js",
+    "extension-youtube/src/ytIdbStore.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/deletedComments.js",
+    "src/lib/deletedComments.test.js",
+    "src/lib/laneRosterKeeper.js",
+    "src/lib/youtube/ytChatDeleted.js",
+    "src/lib/youtube/ytChatDeleted.test.js",
+    "src/lib/youtube/ytChatRemoval.test.js",
+    "src/lib/youtube/ytVenueStripPlayCount2263.test.js",
+    "tests/e2e/venue-deleted-person.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1532,
+      "log": "20261224-194846-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/ytNicoShim.js",
+          "line": 1643,
+          "reason": "`deletedCommentsOfLv` は人の鍵から `handle:` と `name:` を外して `normName` し、`ucByNameHint`（495行で作り、883行で毎回上書き、`clear` も `delete` も無い）にあればその UC の数字IDを返す。席の `keyOf`（863–869行）は行自身の UC、無ければ今の配列の最初の UC、無ければ `channelId` か `name:` 正規化名。別配信で同名の UC が残っていると、消された `name:` の席 uid と `userIds` がずれ、`hasPerson` は別人の uid だけを真にする。会場は `hasPerson` が真で `byUid` に無い uid を鏡から外し（venueBar.js:6295）、名簿は候補に居ない `isGone` の uid を消す（laneRosterKeeper.js:124）。候補に居る人は残る。消された本人の席 uid が `userIds` に無ければ 125行で復活する。",
+          "handled": "直した: 名前から引いた UC… だけでなく、行そのものの鍵(name:… / handle:…)の数字IDも入れる。別の配信の同名の人が居ても、本人の席が外れる。UC… の側は、いまの記録の候補に居れば残る"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/deletedComments.js",
+          "line": 54,
+          "reason": "`take` は `commentIds` が1件でもあれば `userIds` を控えの配列で置き換える。控えの `people` は `ytMergeChatDeletedHint` が足すだけで、また書いた人を落とさない。`personWrote`（74行）の `delete` は次の `take` で戻る。会場は発言ごとに `personWrote` を呼び（venueBar.js:6874）、`onChange` で集計し直す。新しいコメントがまだ候補に無いとき `hasPerson` が真に戻り、venueBar.js:6295 の条件で席が外れる。",
+          "handled": "見送り: また書いた直後に別の人のコメントが消されたときだけ起き、新しいコメントが記録の候補に入る次の数え直しで席が戻る。同じ人がもう一度消された場合と見分けるには控えに時刻が要り、この短い間のために控えを増やさない"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/venue-inline-entry.js",
+          "line": 106,
+          "reason": "`ytSummaryWithoutDeleted` は `itemCount` から控えの pk 数を引く。帯の記録は `ytSummaryToNicoSnapshot` の `recordedCountHint`（ytNicoShim.js:697）で、`videoRecordedCountHint` はカードの `readComments` が 0 より大きいとその数を返し `itemCount` を見ない（ytVideoWatchCard.js:423–424）。カードがある配信では引いた件数が帯に出ない。",
+          "handled": "見送り: カード(readComments)は動画ページの下のコメント欄を読んだ数で、ライブのチャットの行は入らない。控えに入るのはチャットで消された行なので、カードの数から引くと少なくなりすぎる"
+        },
+        {
+          "severity": "低",
+          "file": "extension-youtube/src/ytNicoShim.js",
+          "line": 2403,
+          "reason": "`ytDropRowsFromLiveCache` が 0（拡張画面は `YT_SHIM_IN_PAGE` が偽で、`inPageCommentCache` に pk が無い）のとき `notifyLv` を呼ばず、`commentsCache`（1008行、1.5秒）を残したまま `nls_deleted_comments_` を配る。会場の数え直しはその配列を候補にするため、消された人が `byUid` に居て venueBar.js:6295 の条件に入らず席に残る。次の組み立てか 30秒間隔の集計（venueBar.js:6796）まで残る。",
+          "handled": "直した: 外した行が無い画面でも、その配信の記録を組み立ててあれば、作り直してから知らせる"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytChatDeleted.js",
+          "line": 128,
+          "reason": "`people` は 2000件を超えると古い鍵から落ちる。落ちた人は次の `take` で `userIds` から消え、`isGone` が偽になり、候補に居なければ laneRosterKeeper.js:125 が名簿から復活させる。行の `deletedAt` はそのままなので、読み出しには戻らない人がレーンに戻る。",
+          "handled": "見送り: 名簿から外した人は state.rows からも消すので、あとで控えから落ちても名簿からは戻らない。1つの配信で 2000 人が消される場面もまず無い"
+        }
+      ]
+    }
+  ]
+}

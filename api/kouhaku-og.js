@@ -6,7 +6,7 @@
  *   GET /api/kouhaku-og?user=数字
  */
 import { upstash } from './live-ranking.js';
-import { getEvent, selectEvent } from '../src/lib/eventRanking/registry.js';
+import { getEvent, isEventEnded, selectEvent } from '../src/lib/eventRanking/registry.js';
 import { boardOgCard, buildKouhakuOgHtml, profileOgCard } from '../src/lib/kouhaku/ogHtml.js';
 import { createRedisStore, readBoard, readProfile } from '../src/server/kouhakuRead.js';
 
@@ -25,18 +25,19 @@ export default async function handler(req, res) {
   const query = req.query || {};
   const userId = String(query.user || '');
   const event = (query.event && getEvent(String(query.event))) || selectEvent(new Date());
-  let card = boardOgCard(event ? { eventId: event.id, eventName: event.name } : {});
+  const fallback = event ? { eventId: event.id, eventName: event.name, ended: isEventEnded(event, new Date()) } : {};
+  let card = boardOgCard(fallback);
   try {
     const store = storeOrNull(event);
     if (userId) {
       const profile = await readProfile(store, userId, event);
-      card = profile && profile.found && profile.entry ? profileOgCard(profile) : boardOgCard(event ? { eventId: event.id, eventName: event.name } : {});
+      card = profile && profile.found && profile.entry ? profileOgCard(profile) : boardOgCard(fallback);
     } else {
       const board = await readBoard(store, event);
       card = boardOgCard(board);
     }
   } catch {
-    card = boardOgCard(event ? { eventId: event.id, eventName: event.name } : {});
+    card = boardOgCard(fallback);
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.status(200).end(buildKouhakuOgHtml(card));

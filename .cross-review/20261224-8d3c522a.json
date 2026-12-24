@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "8d3c522a99d800aacd6f356cbc7b43830ff7c53f",
+  "base": "1aee7388421be12207d6dd8a9cfe485349cfdf1b",
+  "at": "2026-12-24T10:10:16+00:00",
+  "fixedBy": "claude",
+  "what": "同じタブで SHOWROOM の部屋を移ったとき、前の部屋の記録の終わりのフォロワー数を移った先の部屋の番号で頼まない",
+  "why": "前の部屋の記録に移った先の部屋のフォロワー数が入り、フォロワーの増え方が大きくずれる",
+  "focus": "current.roomId が前の記録の部屋の番号のままか・同じ部屋の新しい配信や部屋を離れたときの読みが今までどおりか",
+  "files": [
+    ".pending-changelog/sr-room-switch-follower.md",
+    "extension-youtube/src/sr-content-entry.js",
+    "src/lib/showroom/srRoomSwitchFollowerEnd.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

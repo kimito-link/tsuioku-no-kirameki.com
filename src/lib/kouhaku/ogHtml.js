@@ -65,7 +65,16 @@ export function buildKouhakuOgHtml(card) {
 }
 
 /**
- * @param {{ officialUpdateLabel?: string, eventId?: string, eventName?: string }} board
+ * 更新の案内。終わったイベントに「1日1回更新」と書かない。
+ * @param {boolean|undefined} ended
+ * @returns {string}
+ */
+function cadenceText(ended) {
+  return ended ? 'イベントは終了しました。' : '公式は1日1回更新です。';
+}
+
+/**
+ * @param {{ officialUpdateLabel?: string, eventId?: string, eventName?: string, ended?: boolean }} board
  * @returns {{ path: string, title: string, description: string, imagePath: string }}
  */
 export function boardOgCard(board) {
@@ -77,8 +86,8 @@ export function boardOgCard(board) {
     path: event ? boardPath(event) : '/live/event/',
     title: `${name} イベントpt応援ランキング`,
     description: label
-      ? `${groupText}の公式順位です。最終の公式更新は${label}。公式は1日1回更新です。`
-      : `${groupText}の公式順位です。公式は1日1回更新です。`,
+      ? `${groupText}の公式順位です。最終の公式更新は${label}。${cadenceText(board.ended)}`
+      : `${groupText}の公式順位です。${cadenceText(board && board.ended)}`,
     imagePath: `/api/kouhaku-og-image?event=${encodeURIComponent(event ? event.id : 'kouhaku-2026')}&kind=board`
   };
 }
@@ -88,7 +97,8 @@ export function boardOgCard(board) {
  *   entry: { teamLabel: string, rank: number, displayName: string, scoreLabel: string, gapLabel: string, deltaLabel: string, userId: string },
  *   officialUpdateLabel?: string,
  *   eventId?: string,
- *   eventName?: string
+ *   eventName?: string,
+ *   ended?: boolean
  * }} profile
  * @returns {{ path: string, title: string, description: string, imagePath: string }}
  */
@@ -96,11 +106,11 @@ export function profileOgCard(profile) {
   const entry = profile.entry;
   const event = getEvent(profile.eventId || 'kouhaku-2026') || getEvent('kouhaku-2026');
   const name = profile.eventName || (event && event.name) || '';
-  const label = profile.officialUpdateLabel ? `公式更新: ${profile.officialUpdateLabel}` : '公式は1日1回更新です';
+  const label = profile.officialUpdateLabel ? `公式更新: ${profile.officialUpdateLabel}。` : '';
   return {
     path: event ? personPath(event, entry.userId) : `/live/event/kouhaku-2026/u/${entry.userId}/`,
     title: `${entry.displayName} ${entry.teamLabel} ${entry.rank}位`,
-    description: `${name} ${entry.teamLabel} ${entry.rank}位。公式 ${entry.scoreLabel}。${entry.gapLabel}。${entry.deltaLabel}。${label}。公式は1日1回更新です。`,
+    description: `${name} ${entry.teamLabel} ${entry.rank}位。公式 ${entry.scoreLabel}。${entry.gapLabel}。${entry.deltaLabel}。${label}${cadenceText(profile.ended)}`,
     imagePath: `/api/kouhaku-og-image?event=${encodeURIComponent(event ? event.id : 'kouhaku-2026')}&user=${encodeURIComponent(entry.userId)}`
   };
 }

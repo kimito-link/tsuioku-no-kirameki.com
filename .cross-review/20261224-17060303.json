@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "170603034b1b0841bb37beed07888138d43e363f",
+  "base": "e823de417e687a24e86b3b70c4597177af39187a",
+  "at": "2026-12-24T12:07:19+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生で同じタブのまま別の番組へ移ったとき、page-intercept の NDGR 重複よけを今のページの番組(ndgrViewBaseOwnerOnPage)で見分ける",
+  "why": "読み込んだときの番組のままだと、次の枠で同じ人が同じ番号で同じ本文を打つと前の枠の再送として落ち、記録に残らない",
+  "focus": "別の番組のページへ移ったときだけ見分ける番組を替えるか・同じ番組の中の再送は今までどおり落とすか・about:blank の枠で替えないか・前の番組の分を消していないか",
+  "files": [
+    ".pending-changelog/nico-spa-ndgr-dedupe.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptNdgrDedupeLiveSwitch.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

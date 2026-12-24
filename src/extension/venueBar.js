@@ -221,6 +221,7 @@ import { KEY_STORY_DIAG_MIRROR } from '../lib/storyDiagMirrorKey.js';
 import { panelSummaryStorageKey } from '../lib/panelLiveSummary.js';
 // ★v0.1.1300: isReceiptComparable = 受領証と鏡が同じ内容を指すときだけ比較を許す関所。
 import { isReceiptComparable, restoreLaneMirrorBuckets } from '../lib/laneMirror.js';
+import { createDeletedComments, laneMirrorWithoutGone } from '../lib/deletedComments.js';
 import {
   composeVenueLaneBuckets,
   isLaneMirrorUsableForVenue,
@@ -428,7 +429,7 @@ import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; impor
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createTopSupporterFaces } from '../lib/topSupporterFaces.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { createTopSupporterFaces } from '../lib/topSupporterFaces.js'; import { createVenueEmptyMessage } from './venueEmptyMessage.js'; import { createWatchOverButton } from './watchOverUi.js'; import { createVenueLoadingSign, VENUE_LOADING_SIGN_CSS } from './venueLoadingSign.js'; import { LOADING_MARK_CSS, loadingAttrHtml } from '../lib/loadingMark.js'; import { PAGE_CONSENT_CSS } from './recordingConsentUi.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
@@ -2708,7 +2709,7 @@ export function mountVenueBarButton(options = {}) {
   const controls = createVenueControls(seating, {
     windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, close],
     windowMenuButtons: [venueScaleButton, venueMaximize.button, ...windowOnly],
-    tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn],
+    tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn], menuButtons: [createWatchOverButton(document)],
     voiceButton: voiceBtn,
     muteButton: mute.button,
     voiceNotes: { status: voiceStatus, lag: voiceLag, gpuTip: voiceGpuTip },
@@ -3608,6 +3609,7 @@ export function mountVenueBarButton(options = {}) {
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } controls.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
+      if (composeBox) composeBox.hidden = timeshift.isTimeshift();
       try { if (composeBox) paintVenueComposeWarmInvite(composeBox, readPaintedMoodTemp(seating), Date.now(), typeof options.isLivePage !== 'function' || options.isLivePage() !== false); } catch { /* 一言で帯を止めない */ }
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       loadingSign.paint();
@@ -5321,7 +5323,7 @@ export function mountVenueBarButton(options = {}) {
     else pickupVoice.noteBubble(sp); // 開いてすぐは最初の声を待つ
     return bubble;
   };
-  // 「ネガティブなコメントも表示する」を切り替えたら、出ているものをその場で合わせる
+  // 「見守り機能」を切り替えたら、出ているものをその場で合わせる
   onNegativeVisibilityChange(() => {
     voicePlayer.dropHiddenNegative(); // 声の番を待っている分も。読み始めると PICK UP に戻ってくる
     for (const bubble of activeBubbles.filter((b) => isNegativeHidden(b.said))) removeBubble(bubble); // text は途中で切った文なので全文で見る
@@ -6285,6 +6287,13 @@ export function mountVenueBarButton(options = {}) {
    */
   const composeVenueBaseRows = (candidates, fallbackRows) => {
     const liveId = String(activeLiveId || liveIdFromPathname() || '');
+    /** @type {Map<string, any>} */
+    const byUid = new Map();
+    for (const c of Array.isArray(candidates) ? candidates : []) {
+      const uid = String(/** @type {any} */ (c)?.userId || '').trim();
+      if (uid && !byUid.has(uid)) byUid.set(uid, c);
+    }
+    laneMirrorSnap = laneMirrorWithoutGone(laneMirrorSnap, (uid) => deletedComments.hasPerson(uid) && !byUid.has(uid));
     const usable = isLaneMirrorUsableForVenue(laneMirrorSnap, liveId, Date.now());
     const staleButUsable = !usable.usable && usable.reason === 'stale';
     if (!usable.usable && !staleButUsable) {
@@ -6305,12 +6314,6 @@ export function mountVenueBarButton(options = {}) {
         venueAvatarLoadGuard.clearTimedOutFailures();
       }
     } catch { /* no-op: 計器/再試行の失敗は描画を止めない */ }
-    /** @type {Map<string, any>} */
-    const byUid = new Map();
-    for (const c of Array.isArray(candidates) ? candidates : []) {
-      const uid = String(/** @type {any} */ (c)?.userId || '').trim();
-      if (uid && !byUid.has(uid)) byUid.set(uid, c);
-    }
     const mirrorRows = venueRowsFromLaneMirror(laneMirrorPaintSnap, byUid);
     /** @type {Set<string>} */
     const inMirror = new Set();
@@ -6438,7 +6441,7 @@ export function mountVenueBarButton(options = {}) {
     venueTransientFirstSeen.clear();
     // 配信切替は意図的な空表示(前配信を持ち越さない)。clearDisplay で lastGood も破棄。
     clearDisplay();
-    venueReadDone = false; loadingSign.restart();
+    venueReadDone = false; loadingSign.restart(); statStrip.restart();
   };
   /**
    * 会場を開いたまま、ページの中で別の配信へ移った(YouTube・TikTok などは移ってもページを読み込み直さない)。
@@ -6461,6 +6464,11 @@ export function mountVenueBarButton(options = {}) {
     paintStatStrip();
   };
 
+  /** コメントが消されたら、記録を読み直して席から外す(走っている集計は消える前の記録を読んでいるので待つ) */
+  const deletedComments = createDeletedComments({
+    onChange: () => { if (open) void Promise.resolve(aggregateInFlightDone).then(aggregateParticipants); }
+  });
+
   const aggregateParticipants = async () => {
     // 前の配信の集計がまだ走っている間に配信を移ったら、終わるのを待ってから新しい配信で集計する
     //   (待たずに抜けると、開いたとき1回きりの取り直しが空振りして席の catch-up が抜ける)。
@@ -6479,6 +6487,7 @@ export function mountVenueBarButton(options = {}) {
     aggregateInFlightDone = new Promise((resolve) => { _aggregateDone = resolve; });
     try {
       if (activeLiveId !== liveId) resetVenueForLive(liveId);
+      deletedComments.follow(liveId);
       // v0.1.754 3時間安定化: まず安いインデックス1キーだけ読む。チャンク化済みなら【新規 seq の
       //   チャンクだけ】読んで差分集約→既存集約へマージ(O(新規分))。全件再読み(O(N)・数万件で
       //   メインスレッド圧迫・8秒timeout超で会場停止)をやめる。チャンクは append-only なので等価。
@@ -6863,7 +6872,7 @@ export function mountVenueBarButton(options = {}) {
       //   吹き出しが席の頭上に出る(ニコ生実況は匿名主体なのでこれが無いと吹き出さない)。
       for (const speech of allSpeeches) {
         const uid = String(speech.userId || '').trim();
-        if (uid) spokenUserIds.add(uid);
+        if (uid) { spokenUserIds.add(uid); deletedComments.personWrote(uid); }
       }
       // v0.1.757: 吹き出しの前に発言者を必ず座らせる(声は席に関係なく鳴るので、席が無いと吹き出しだけ落ちる)。
       // 2026-12-05(遅い PC): 席の作り直しは束ごとに同期でせず「借り」にして次の枠でまとめて1回。
@@ -7383,7 +7392,7 @@ export function mountVenueBarButton(options = {}) {
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
       renderResidents();
       renderCharFrame(); // v0.1.777 額縁フレーム(四辺を3キャラで囲む)
-      venueReadDone = false; loadingSign.restart();
+      venueReadDone = false; loadingSign.restart(); statStrip.restart();
       startAggregation();
       startSpeechPolling();
     } else {

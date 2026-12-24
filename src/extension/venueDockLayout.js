@@ -1,5 +1,6 @@
 // 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 // 箱の高さの上限は venueFit.js、ボタンと数字のうち「メニュー」に入れるものは venueMenu.js。
+import { mountWatchOverChoice } from './watchOverUi.js';
 
 export const VENUE_DOCK_LAYOUT_CSS = `
   /* 一番上の細い1行: 動かす・参加者・場の空気・窓のボタン(閉じるは右端) */
@@ -56,6 +57,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     border-bottom: 1px solid rgb(255 255 255 / 8%);
     background: rgb(14 19 27 / 55%);
   }
+  /* 使い始めの選択(watchOverUi.js)は、応援者トップの上に1行取る */
+  .nlsb-toprow:has(> .nl-watch-over-choice:not([hidden])) { flex-wrap: wrap; }
+  .nlsb-toprow > .nl-watch-over-choice { flex: 0 0 calc(100% - 16px); margin: 6px 8px; }
+  /* 低い窓・狭い窓では席の場所が無くなるので会場では聞かない(横の欄とメニューで選べる) */
+  @media (height < 600px) or (width < 480px) or ((width < 600px) and (height < 700px)) { .nlsb-toprow > .nl-watch-over-choice { display: none; } }
   .nlsb-toprow > .nlsb-topbar {
     flex: 1 1 auto;
     min-width: 0;
@@ -137,6 +143,17 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex: 1 1 auto; }
   /* 広い窓で送信ボタンが入力欄と同じ幅まで伸びていた */
   .nlsb-seating > .nlsb-compose > .nlsb-compose-send { flex: none; min-width: 72px; }
+  /* 狭い窓では道具のボタンを発言欄から出す。数字の行の右に置いて段を増やさない(段を増やすと席の顔が隠れた) */
+  @media (480px <= width <= 660px) {
+    .nlsb-seating:has(> .nlsb-compose > .nlsb-tools) { grid-template-rows: auto auto minmax(0, 1fr) minmax(40px, auto) auto; }
+    .nlsb-seating > .nlsb-compose { position: relative; }
+    .nlsb-seating > .nlsb-compose > .nlsb-tools { position: absolute; z-index: 1; right: 14px; bottom: calc(100% + 3px); }
+    .nlsb-seating:has(> .nlsb-compose > .nlsb-tools) > .nlsb-header { padding-right: 330px; }
+  }
+  @media (width < 480px) {
+    .nlsb-seating > .nlsb-compose { flex-wrap: wrap; }
+    .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex-basis: calc(100% - 80px); }
+  }
   /* 発言欄の無いページ(ニコ動の動画など)では、ボタンだけが下の端に並ぶ */
   .nlsb-seating > .nlsb-tools {
     grid-area: compose;
@@ -194,7 +211,9 @@ export function placeVenueDock(parts) {
   bar.append(parts.title, parts.controls.windowHost);
   const toprow = doc.createElement('div');
   toprow.className = 'nlsb-toprow';
-  toprow.append(parts.topBar);
+  const choice = doc.createElement('section');
+  mountWatchOverChoice(choice);
+  toprow.append(choice, parts.topBar);
   parts.composeBox?.append(parts.controls.toolsHost);
   parts.seating.append(bar, toprow, parts.seatsHost, ...parts.scrollBits, parts.header, parts.composeBox || parts.controls.toolsHost);
   keepMoodInBar(bar, parts.header);

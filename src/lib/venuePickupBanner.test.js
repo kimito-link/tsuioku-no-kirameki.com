@@ -140,6 +140,14 @@ describe('applyVenuePickupView — diff-skip', () => {
 });
 
 describe('PICK UP の見た目は1つ', () => {
+  it('狭い窓で大きさのボタンを隠すのはマウスのときだけ。指で触る画面では下の段に出したまま', async () => {
+    const { VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');
+    const touch = VENUE_PICKUP_CSS.split('and (hover: none) {')[1].split('@media')[0];
+    expect(touch).toContain('flex: 0 0 100% !important');
+    expect(touch).not.toMatch(/opacity: 0|pointer-events: none/);
+    expect(VENUE_PICKUP_CSS.split('opacity: 0 !important')[0]).toMatch(/and \(hover: hover\) \{[^@]*$/);
+  });
+
   it('幅は窓。欄へ縮める関数も配信ごとの分岐も無い', async () => {
     const { readFileSync } = await import('node:fs');
     const { VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');

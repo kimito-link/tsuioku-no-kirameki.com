@@ -1,0 +1,50 @@
+{
+  "reviewedSha": "d84bbefbfb46049adba3da2c51f9873002317458",
+  "base": "9f137db071d080915679fa7f6eb6d4e6c1fbf66d",
+  "at": "2026-12-24T15:03:20+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生の配信者ごとの URL(/watch/user/数字)を埋め込みデータの番組IDで /watch/lv… に引き直し、タイムシフトでは横の欄と会場の発言欄を隠す",
+  "why": "URL に放送IDが無く、記録・公式の数字・コメント送信が全部動かなかった",
+  "focus": "生放送で発言欄が誤って隠れないか・別の番組へ移ったとき印や snapshot が残らないか・URL の引き直しがページ本体や既存の記録を壊さないか・動画の印の CSS への影響",
+  "files": [
+    ".pending-changelog/nico-user-watch-timeshift.md",
+    "scripts/feature-map.mjs",
+    "src/extension/content-entry.js",
+    "src/extension/nico-timeshift-surface.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/commentComposeLayout.js",
+    "src/lib/commentPostStatusPresentation.js",
+    "src/lib/commentPostUi.js",
+    "src/lib/niconico/nicoUserWatchUrl.js",
+    "src/lib/niconico/nicoUserWatchUrl.test.js",
+    "src/lib/replayCompose.js",
+    "src/lib/replayCompose.test.js",
+    "tests/e2e/nico-user-watch-url.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 114h58m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 355,
+      "log": "20261224-234720-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 954,
+      "log": "20261224-234720-review-grok.log",
+      "status": "unavailable",
+      "reason": "時間切れ (900秒)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

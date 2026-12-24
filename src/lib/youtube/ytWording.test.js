@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ytWording, ytWordingPlatformFixed } from './ytWording.js';
+import { ytWording, ytWordingForPlatform, ytWordingPlatformFixed } from './ytWording.js';
 import { STREAM_PLATFORMS } from '../platform/streamPlatform.js';
 
 describe('ytWording', () => {
@@ -251,4 +251,15 @@ describe('取得率の札の見出し(2026-12-05 TikTok 実ページ)', () => {
     expect(ytWording('公式DOM待ち')).toBe('読み込み中');
     expect(ytWording('公式DOM待ち', { topFans: false })).toBe('読み込み中');
   });
+});
+
+it('どのサービスの言葉も、2回目の置き換えでは変わらない(変わり続けると横の欄が固まる)', () => {
+  const titles = ['ギフト貢献度', 'スーパーチャット・ギフトの合計の順位', 'トップファン', 'コメントのタイムライン', '広告ランキングのレーンへ移動'];
+  for (const p of Object.values(STREAM_PLATFORMS)) {
+    for (const t of titles) {
+      const once = ytWordingPlatformFixed(ytWordingForPlatform(ytWording(t, { topFans: false }), p), p);
+      expect(ytWordingPlatformFixed(once, p), `${p.id}: ${t}`).toBe(once);
+    }
+    expect(p.paid, p.id).not.toBe('');
+  }
 });

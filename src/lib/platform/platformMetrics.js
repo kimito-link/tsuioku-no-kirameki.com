@@ -10,7 +10,7 @@
  */
 
 import { NATIVE_TOTAL_CURRENCY_CODES, nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
-import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS, youtubeHypeRankChip } from '../videoWatch/videoOfficialMetrics.js';
+import { likesLabelFor, officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS, youtubeHypeRankChip } from '../videoWatch/videoOfficialMetrics.js';
 import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
@@ -37,7 +37,7 @@ import {
 } from '../estimatedViewerSpend.js';
 
 /** 能力表を持つサービス。ABEMA は記録の実装が別の変更にあるので、数字の枠だけを先に置く。 */
-export const PLATFORM_METRIC_IDS = Object.freeze(['niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']);
+export const PLATFORM_METRIC_IDS = Object.freeze(['niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok', 'instagram']);
 
 /**
  * 能力表の「人数」の列。章と KPI はここ以外の書き方を使わない。
@@ -54,6 +54,7 @@ export const FOLLOWER_NOTATION = Object.freeze({
   whowatch: 'exact',
   twitcasting: 'exact',
   tiktok: 'exact',
+  instagram: 'exact',
 });
 
 /**
@@ -279,6 +280,19 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     // ABEMA のページにギフトは出さない（視聴数とコメント数だけ。streamPlatform の paid は使わない）。
     paidLabel: '',
     timelineLabel: '応援タイムライン（コメント）',
+    giftUsersLabel: '',
+  }),
+  // Instagram: 投稿・リールのページだけ(ライブは読まない)。ギフトは無い
+  instagram: Object.freeze({
+    native: false,
+    pageNoun: '投稿のページ',
+    concurrentLabel: '視聴者数',
+    countUnit: '',
+    visitorCard: false,
+    chips: Object.freeze([]),
+    hideSections: Object.freeze(['contributionRanking', 'giftHistory']),
+    paidLabel: '',
+    timelineLabel: 'コメントのタイムライン',
     giftUsersLabel: '',
   }),
 });
@@ -755,7 +769,7 @@ export function resolvePlatformId(input) {
   const src = typeof input === 'string' ? { platform: input } : (input || {});
   const explicit = String(src.platform || src.id || '').trim().toLowerCase();
   if (explicit === 'niconico' || explicit === 'youtube' || explicit === 'twitch' || explicit === 'kick' || explicit === 'abema'
-    || explicit === 'whowatch' || explicit === 'showroom' || explicit === 'mixch' || explicit === 'tiktok' || explicit === 'twitcasting') {
+    || explicit === 'whowatch' || explicit === 'showroom' || explicit === 'mixch' || explicit === 'tiktok' || explicit === 'twitcasting' || explicit === 'instagram') {
     return explicit;
   }
   const key = String(src.streamKey || src.videoId || '');
@@ -1325,7 +1339,7 @@ export function venueItemsForPlatform(platformId, bag) {
   // v0.1.2263(りんく「全部のサービスで」): 動画・録画のページの会場は、どのサービスも同じ形(再生・コメントだけ・動画のカードの数)。
   //   ライブ・アーカイブは下の今までの形のまま。
   // いま配信中でない動画・アーカイブは、チャットリプレイの有無に関係なく動画の帯(再生・コメント)。ライブの帯は変えない
-  if (isVideoVenueContentKind(facts.contentKind)) return videoVenueItems(facts);
+  if (isVideoVenueContentKind(facts.contentKind)) return videoVenueItems(facts, id);
   const cap = platformCapability(id);
   // 視聴数のサービスは、同時接続(viewers)で視聴数の欄を埋めない。
   // YouTube の通常動画だけ、同じ欄を「再生」にして総再生を出す（ライブの同時視聴者数は変えない）。
@@ -1412,8 +1426,9 @@ export function venueItemsForPlatform(platformId, bag) {
  *   記録が無いときは記録の欄を出さない（公式のコメント数で埋めない）。
  *   読めない数は出さない(「再生 読み込み中」のまま止めない・動画の再生数は1回読めば変わらないので、待っても埋まらないことがある)。
  * @param {any} facts
+ * @param {string} [platformId]
  */
-export function videoVenueItems(facts) {
+export function videoVenueItems(facts, platformId = facts?.platform) {
   /** @type {Array<{ key: string, label: string, text: string, unit: string, isPlaceholder: boolean, face: ''|'link'|'konta'|'tanu', title: string }>} */
   const items = [];
   const views = num(facts?.viewCount);
@@ -1450,12 +1465,12 @@ export function videoVenueItems(facts) {
   if (likeN != null) {
     items.push({
       key: 'likes',
-      label: OFFICIAL_METRIC_LABELS.likes,
+      label: likesLabelFor(platformId),
       text: formatInt(likeN),
       unit: OFFICIAL_METRIC_UNITS.likes,
       isPlaceholder: false,
       face: '',
-      title: 'ページに出ている公式の高評価です（このPCの記録ではありません）。',
+      title: `ページに出ている公式の${likesLabelFor(platformId)}です（このPCの記録ではありません）。`,
     });
   }
   // v0.1.2375: 公式のハイプ ランクがあるときは、ポイントの代わりに順位を出す(無ければ今までどおりポイント)
