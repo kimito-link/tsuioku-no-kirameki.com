@@ -33,11 +33,18 @@ function mirror(over = {}) {
 const byKey = (m) => Object.fromEntries(m.items.map((i) => [i.key, i]));
 
 describe('buildVenueStatStripModel', () => {
-  it('新しい鏡ならパネルと同じ文字をそのまま出す(8つ・順番も横の欄と同じ)', () => {
+  it('来場者数は1つだけ。カードの値がまだのときは公式統計の値で埋める', () => {
+    const snap = mirror();
+    snap.visitor = { text: '—', isPlaceholder: true };
+    const m = buildVenueStatStripModel(snap, { liveId: 'LV123', nowMs: NOW });
+    expect(m.items.filter((i) => i.label.startsWith('来場')).map((i) => i.text)).toEqual(['1,234']);
+  });
+
+  it('新しい鏡ならパネルと同じ文字をそのまま出す(7つ・順番も横の欄と同じ)', () => {
     const m = buildVenueStatStripModel(mirror(), { liveId: 'LV123', nowMs: NOW, recordedCount: 999 });
     expect(m.source).toBe('mirror');
     expect(m.stale).toBe(false);
-    expect(m.items.map((i) => i.label)).toEqual(['記録', '推定同時接続', '来場者数', '来場', '本家コメ', '経過', '広告pt', 'ギフトpt', '推定（視聴者の購入額）', '推定（配信者の受取）']);
+    expect(m.items.map((i) => i.label)).toEqual(['記録', '推定同時接続', '来場者数', '公式コメント', '経過', '広告pt', 'ギフトpt', '推定（視聴者の購入額）', '推定（配信者の受取）']);
     // 受取: ニコ生は奨励金の計算が非公開なので金額を作らない(v0.1.2227)
     expect(byKey(m).estimatedStreamerTakeHome.text).toBe('—（公式の率が非公開）');
     const k = byKey(m);
@@ -45,7 +52,6 @@ describe('buildVenueStatStripModel', () => {
     expect(k.concurrent.text).toBe('108');
     expect(k.concurrent.unit).toBe('直接値');
     expect(k.visitor.text).toBe('350');
-    expect(k.viewers.text).toBe('1,234');
     expect(k.comments.text).toBe('567');
     expect(k.streamAge.text).toBe('2時間36分');
     expect(k.giftPts.text).toBe('1,200');
@@ -91,7 +97,7 @@ describe('buildVenueStatStripModel', () => {
 
   it('壊れた鏡(フィールドが無い・型違い)でも落ちない', () => {
     const m = buildVenueStatStripModel({ liveId: 'lv123', capturedAt: NOW, concurrent: 'x', official: 5 }, { liveId: 'lv123', nowMs: NOW });
-    expect(m.items).toHaveLength(9);
+    expect(m.items).toHaveLength(8);
     expect(byKey(m).concurrent.text).toBe('—');
   });
 });
@@ -156,7 +162,7 @@ describe('createVenueStatStrip', () => {
     expect(strip.el.querySelector('[data-stat="records"] .nlsb-stat__val').textContent).toBe('81');
     expect(strip.el.querySelector('[data-stat="streamAge"] .nlsb-stat__val').textContent).toBe('2時間36分');
     expect(strip.el.dataset.source).toBe('mirror');
-    expect(strip.el.querySelectorAll('.nlsb-stat')).toHaveLength(10);
+    expect(strip.el.querySelectorAll('.nlsb-stat')).toHaveLength(9);
     expect(strip.paint(buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW + 1000 }))).toBe(false);
   });
 
@@ -214,7 +220,7 @@ describe('パネルを開かなくても数字が付く(会場が自分で作っ
     expect(old.source).toBe('none');
   });
 
-  it('YouTube の鏡では来場者数・来場・本家コメ・広告pt・ギフトpt を出さない', () => {
+  it('YouTube の鏡では来場者数・公式コメント・広告pt・ギフトpt を出さない', () => {
     const snap = mirror();
     snap.platform = 'youtube';
     snap.platformFacts = { viewers: 80, streamAgeProvenance: 'official', support: null };
@@ -228,7 +234,7 @@ describe('パネルを開かなくても数字が付く(会場が自分で作っ
     expect(strip.el.querySelector('[data-stat="adPts"]')).toBeNull();
     expect(strip.el.querySelector('[data-stat="concurrent"] .nlsb-stat__label').textContent).toBe('同時視聴者数');
     expect(strip.paint(buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW }))).toBe(true);
-    expect(strip.el.querySelectorAll('.nlsb-stat')).toHaveLength(10);
+    expect(strip.el.querySelectorAll('.nlsb-stat')).toHaveLength(9);
   });
 
   it('YouTube の会場は、ニコ生の形の鏡が同じ配信でも来場や広告ptを出さない', () => {

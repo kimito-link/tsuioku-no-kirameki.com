@@ -59,19 +59,11 @@ export function sameJson(a, b) {
 }
 
 /**
- * イベントの順位を持たないサービスの一言(作らない数は出さない)。
+ * イベントの順位はあるが、この拡張では読めないサービスの一言。公式のイベント順位が無いサービスでは何も出さない。
  * @param {string} platformId
  */
 export function noEventRankingNote(platformId) {
   switch (platformId) {
-    case 'twitch':
-      return 'Twitch には公式のイベント順位がありません。いちばん近い公式の数字は、Bits ランキングとハイプトレインです。';
-    case 'kick':
-      return 'Kick には公式のイベント順位がありません。いちばん近い公式の数字は、KICKs とギフトサブのランキングです。';
-    case 'youtube':
-      return 'YouTube には公式のイベント順位がありません。いちばん近い公式の数字は、トップファン(チャットでの参加の順位)です。';
-    case 'abema':
-      return 'ABEMA には公式のイベント順位がありません。';
     case 'tiktok':
       return 'TikTok LIVE のイベント順位はアプリの中だけで公開されていて、この拡張ではまだ読めていません。';
     case 'twitcasting':

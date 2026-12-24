@@ -74,7 +74,15 @@ export function buildGiftHistoryThrowsTableHtml(
   if (!rows.length) return '';
   return buildGiftThrowLedgerTableSectionHtml(rows, {
     totalCount,
-    shownCount,
-    payloadSource
+    shownCount
   });
+}
+
+/**
+ * 「この番組へのギフト履歴」の説明。単位は数字のほうに付くので、ここには書かない。
+ * @param {number} senders @param {number} gifts @param {string} [cap] 一部だけ出しているときの補足
+ * @returns {string}
+ */
+export function giftSenderNote(senders, gifts, cap = '') {
+  return `送った人ごとの合計（多い順）。${senders}人・${gifts}件${cap}`;
 }

@@ -207,7 +207,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
           ? ''
           : `<span class="nl-top-support-rank__id" title="${idTitle}">${idText}</span>`;
       const inner = `${placeHtml}
-        <span class="nl-top-support-rank__count">${m.count}${escapeHtml(unitSuffix)}</span>
+        <span class="nl-top-support-rank__count">${m.count.toLocaleString('ja-JP')}${escapeHtml(unitSuffix)}</span>
         <span class="nl-top-support-rank__thumb-wrap">
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceTagHtml(m)}
         </span>

@@ -6,7 +6,7 @@
 import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeHtml } from './htmlEscape.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
-import { displayUserLabel } from './userRooms.js';
+import { anonymousNumberedDisplayName } from './userRooms.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
 import { safeHttpUrl as sanitizeHttpUrl } from './htmlText.js';
 
@@ -42,10 +42,8 @@ function wrapThumbWithProfileLink(userId, innerHtml, maskShare = false) {
 export function buildGiftLedgerUserIdentityCells(identity, opts = {}) {
   const maskShare = opts.maskShare === true;
   const uid = String(identity.userId || '').trim();
-  const rawLabel =
-    uid && /^\d{1,18}$/.test(uid)
-      ? displayUserLabel(uid, identity.senderLabel || '')
-      : String(identity.senderLabel || '').trim() || '（不明）';
+  // ID は隣の列に出るので、ここは名前だけにする
+  const rawLabel = anonymousNumberedDisplayName(uid, identity.senderLabel || '') || uid || '（不明）';
   const accountHtml =
     uid && /^\d{1,18}$/.test(uid)
       ? buildUserProfileLinkedLabelHtml(uid, rawLabel)
@@ -99,7 +97,7 @@ export function buildGiftLedgerItemThumbHtml(thumbnailUrl, size = 28) {
 /**
  * @param {GiftThrowLedgerDisplayRow} row
  * @param {number} index 0-based
- * @param {{ identiconResolver?: (uid: string) => string, showSource?: boolean }} [opts]
+ * @param {{ identiconResolver?: (uid: string) => string }} [opts]
  */
 export function buildGiftThrowLedgerTableRowHtml(row, index, opts = {}) {
   const idCells = buildGiftLedgerUserIdentityCells(
@@ -112,10 +110,6 @@ export function buildGiftThrowLedgerTableRowHtml(row, index, opts = {}) {
   );
   const itemThumbInner = buildGiftLedgerItemThumbHtml(row.thumbnailUrl, 28);
   const points = `${formatLedgerNumber(row.points)} pt`;
-  const sourceCol =
-    opts.showSource !== false
-      ? `<td data-label="出典" class="nl-gift-ledger-evidence">${escapeHtml(formatGiftThrowSourceLabel(row.source))}</td>`
-      : '';
   return `<tr>
 <td data-label="#">${index + 1}</td>
 <td data-label="時刻" class="nl-gift-ledger-time">${escapeHtml(row.timeLabel || '—')}</td>
@@ -124,47 +118,30 @@ export function buildGiftThrowLedgerTableRowHtml(row, index, opts = {}) {
 <td data-label="アカウント" class="nl-gift-ledger-sender">${idCells.accountHtml}</td>
 <td data-label="ID">${idCells.idHtml}</td>
 <td data-label="pt" class="nl-num">${escapeHtml(points)}</td>
-${sourceCol}
 </tr>`;
-}
-
-/** @param {unknown} source */
-function formatGiftThrowSourceLabel(source) {
-  const s = String(source || '').trim();
-  if (s === 'koken-api') return 'koken API';
-  if (s === 'dom-scrape') return '公式DOM';
-  if (s === 'merged') return '統合';
-  if (s === 'gift-sub-app') return '履歴タブ';
-  return s || '—';
 }
 
 /**
  * @param {readonly GiftThrowLedgerDisplayRow[]} rows
- * @param {{ totalCount: number, shownCount: number, payloadSource?: string, showSource?: boolean }} meta
+ * @param {{ totalCount: number, shownCount: number }} meta
  * @param {{ identiconResolver?: (uid: string) => string }} [opts]
  */
 export function buildGiftThrowLedgerTableSectionHtml(rows, meta, opts = {}) {
   if (!rows.length) return '';
   const totalCount = Math.max(0, Math.floor(Number(meta.totalCount) || rows.length));
   const shownCount = Math.max(0, Math.floor(Number(meta.shownCount) || rows.length));
-  const showSource = meta.showSource !== false;
   const caption =
     totalCount > shownCount
       ? `投げ一覧（${totalCount} 件中 新しい ${shownCount} 件）`
       : `投げ一覧（${totalCount} 件）`;
   const tableRows = rows
-    .map((row, i) => buildGiftThrowLedgerTableRowHtml(row, i, { ...opts, showSource }))
+    .map((row, i) => buildGiftThrowLedgerTableRowHtml(row, i, opts))
     .join('');
-  const sourceNote = meta.payloadSource
-    ? `<p class="nl-gift-ledger-spec-note">データ源: ${escapeHtml(formatGiftThrowSourceLabel(meta.payloadSource))}</p>`
-    : '';
-  const headSource = showSource ? '<th>出典</th>' : '';
   return (
     `<section class="nl-gift-ledger-section" aria-label="個別ギフト投げ一覧">` +
     `<h3 class="nl-gift-ledger-head">${escapeHtml(caption)}</h3>` +
-    sourceNote +
     `<div class="nl-gift-ledger-scroll"><table class="nl-gift-ledger-table">` +
-    `<thead><tr><th>#</th><th>時刻</th><th>アイテム</th><th>サムネ</th><th>アカウント</th><th>ID</th><th>pt</th>${headSource}</tr></thead>` +
+    `<thead><tr><th>#</th><th>時刻</th><th>アイテム</th><th>サムネ</th><th>アカウント</th><th>ID</th><th>pt</th></tr></thead>` +
     `<tbody>${tableRows}</tbody></table></div></section>`
   );
 }

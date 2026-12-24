@@ -104,7 +104,6 @@ test.describe('standalone popup multitab empty-dash 根治 (v0.1.414/424)', () =
         return el ? (el.textContent || '').trim() : null;
       };
       const chips = [
-        'officialStatNicoViewers',
         'officialStatNicoComments',
         'officialStatNicoStreamAge',
         'officialStatNicoAdPts',
