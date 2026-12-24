@@ -167,16 +167,6 @@ export function buildStoryUserLaneEmptyNoteGiftHtml() {
   );
 }
 
-/**
- * 会場fallbackが利用できる記録済みギフト・公式ランキングを表示できない場合の案内。
- */
-export function buildVenueFallbackGiftEmptyNoteHtml() {
-  return storyUserLaneEmptyNoteTwoLines(
-    'ギフト記録・公式ランキングをまだ表示できていません。',
-    '記録または公式ランキングに応援者が含まれると、ここに表示されます。'
-  );
-}
-
 /** こん太段・件数 0 */
 export function buildStoryUserLaneEmptyNoteKontaHtml() {
   return storyUserLaneEmptyNoteTwoLines(
