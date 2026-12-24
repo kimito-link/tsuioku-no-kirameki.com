@@ -2870,11 +2870,13 @@
 
       .nl-caster-banner__name-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
-        gap: 8px;
+        gap: 0 8px;
         min-width: 0;
       }
 
+      /* 名前と人数が1行に入らない幅では、人数を次の行へ送る(名前を押しつぶさない) */
       .nl-caster-banner__name {
         font-size: clamp(12px, calc(var(--nl-base-font, 14px) * 0.95), 15px);
         font-weight: 700;
@@ -2882,15 +2884,15 @@
         overflow: hidden;
         text-overflow: ellipsis;
         min-width: 0;
-        flex: 1;
+        max-width: 100%;
       }
 
       .nl-caster-banner__count {
-        flex-shrink: 0;
+        min-width: 0;
         color: var(--nl-text-sub);
         font-size: 11px;
         line-height: 1.3;
-        white-space: nowrap;
+        word-break: keep-all;
         font-variant-numeric: tabular-nums;
       }
 
@@ -2929,6 +2931,23 @@
 
       .nl-caster-banner__follow:hover {
         opacity: 0.85;
+      }
+
+      /* 狭い欄ではボタンの文字を2行にして、名前と人数の幅を空ける */
+      @media (width <= 400px) {
+        .nl-caster-banner,
+        .nl-caster-banner__link {
+          gap: 8px;
+        }
+
+        .nl-caster-banner__follow {
+          max-width: 5.4em;
+          padding: 4px;
+          box-sizing: content-box;
+          line-height: 1.25;
+          text-align: center;
+          white-space: normal;
+        }
       }
 
       /*
@@ -2988,6 +3007,13 @@
         color: var(--nl-text);
         font-variant-numeric: tabular-nums;
         line-height: 1.15;
+      }
+
+      .nl-official-nico-stats__unit {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--nl-muted);
+        line-height: 1.2;
       }
 
       .nl-official-nico-stats__val.is-placeholder {
@@ -8785,18 +8811,15 @@
       .nl-compose-quick-toolbar #openComeviewVoiceBtn,
       .nl-compose-quick-toolbar .nl-mute-btn {
         width: auto;
-        flex: 1 1 auto;
+        /* 5つが1段に入る幅なら1段、入らない幅なら必ず3つ+2つ。読み上げだけが次の段に落ちないようにする。
+           中の幅で決まるので「大きさ」を変えても同じ */
+        flex: 1 1 clamp(16%, calc((5 * (6.2em + 10px) + 20px - 100%) * 999), 28%);
         min-width: 0;
         max-width: 100%;
         box-sizing: border-box;
         min-height: 40px;
         padding: 4px;
         font-size: clamp(12px, calc(var(--nl-base-font) * 0.88), 15px);
-      }
-
-      /* ON と OFF で字の幅が違っても、隣のボタンの位置が動かないようにする */
-      .nl-compose-quick-toolbar #openComeviewVoiceBtn {
-        flex-basis: calc(6.5em + 10px);
       }
 
       .nl-compose-qbtn__row {

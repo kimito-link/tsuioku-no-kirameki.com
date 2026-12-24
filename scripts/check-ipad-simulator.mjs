@@ -40,8 +40,8 @@ execFileSync('xcrun', ['simctl', 'bootstatus', ipad.udid, '-b'], { stdio: 'inher
 execFileSync('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', ipad.udid]);
 
 async function wd(method, url, body) {
-  // 撮影や回転で数秒止まる間に、使い回しの接続は safaridriver が切る(ECONNRESET)。毎回つなぎ直す。
-  const res = await fetch(DRIVER + url, { method, headers: { connection: 'close' }, body: body && JSON.stringify(body) });
+  // つなぎっぱなしにすると、間が空いた次の1回が「read ECONNRESET」で切れることがある。毎回つなぎ直す。
+  const res = await fetch(DRIVER + url, { method, body: body && JSON.stringify(body), headers: { connection: 'close' } });
   const { value } = await res.json();
   if (!res.ok) throw new Error(`${method} ${url}: ${value.error} ${value.message}`);
   return value;

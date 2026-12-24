@@ -470,6 +470,10 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
       return el && !(/** @type {HTMLElement} */ (el).hidden) ? String(el.textContent || '') : '';
     }), { timeout: 30_000, message: 'kick: 会場の公式ランキング' })
     .toMatch(/Kick 公式の KICKs ランキング（累計）[\s\S]*KICKs/);
+  // 順位表の人は名前しか分からないので、頭文字の丸
+  const rankFaces = await page.locator('.nlsb-topbar-official-face').evaluateAll((els) => els.map((e) => decodeURIComponent(/** @type {HTMLImageElement} */ (e).src)));
+  expect(rankFaces.length).toBeGreaterThan(0);
+  for (const src of rankFaces) expect(src).toContain('</text>');
 });
 
 test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む', async ({ context, rt }) => {

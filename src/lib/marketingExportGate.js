@@ -104,7 +104,9 @@ export function applyMarketingExportGate(doc, p = {}) {
   // 動画のパネル(YouTube・ニコ動など)は、コメント欄をまだ読んでいないだけで記録が0件のことがある。
   //   0件と言ってよいのは、ページに出ている総数(「コメント 0 件」)が0のときだけ(プレミア公開前・コメント無効など)。
   if (doc?.documentElement?.getAttribute?.('data-nl-video-watch') === '1') {
-    const facts = String(doc.querySelector?.('.nlsb-video-watch-card__facts')?.textContent || '');
+    // 横の欄では一番上の札「コメント N 件」(videoTopStats.js)が総数。札が無いときはカードの1行を読む
+    const facts = String((doc.querySelector?.('[data-nl-video-metric="comments"]')
+      || doc.querySelector?.('.nlsb-video-watch-card__facts'))?.textContent || '');
     const total = facts.match(/コメント\s*([\d,]+)\s*件/);
     commentsKnown = !!total;
     if (total) commentCount = Number(total[1].replace(/,/g, '')) || 0;

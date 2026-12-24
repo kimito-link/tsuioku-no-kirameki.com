@@ -11,6 +11,7 @@ import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 setVideoInfluenceOf((/** @type {unknown} */ person) => influenceMarks().markFor(person));
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
+import { VIDEO_TOP_STATS_ATTR } from '../lib/videoWatch/videoTopStats.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
@@ -371,6 +372,9 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
     if (atm && !atm.classList.contains(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS)) {
       atm.classList.add(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS);
     }
+    // 話題と場の空気は、一番上の数字のすぐ下(ライブの #liveStatCards と同じ位置)。下まで送らなくても見える
+    const topStats = host.querySelector(`[${VIDEO_TOP_STATS_ATTR}]`);
+    if (atm && topStats && topStats.nextElementSibling !== atm) topStats.after(atm);
     const vpos = Number(/** @type {any} */ (board).playbackVposMs);
     paintAtmosphereHost(atm, board, { playbackVposMs: vpos > 0 ? vpos : undefined });
   }

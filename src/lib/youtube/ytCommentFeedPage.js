@@ -336,9 +336,9 @@ export function createYtCommentFeedPage(deps) {
       errors = 0;
       if (!inFlight && timer == null) step();
     },
-    /** 別の動画へ移った(読みかけを止める) */
+    /** ページを移った。別の動画なら読みかけを捨てる。YouTube は最初の表示でも移動の知らせを出すので、同じ動画なら読み続ける */
     onNavigate() {
-      resetFor('');
+      sync();
     },
     /** 計器・テスト用 */
     snapshot: () => ({ vid, token, api, ownStarted, inFlight, mode, errors, loaded, total, done, error, replyQueued: replyQueue.length }),

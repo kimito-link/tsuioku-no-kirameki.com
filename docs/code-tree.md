@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1781 件
+## ⚠️ 役割コメントが無いソース 20 / 1791 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (82)
+- 📁 **.cross-review/** (87)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -105,12 +105,14 @@
   - `20261224-0e6ffa5d.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
+  - `20261224-16d6aa31.json`
   - `20261224-1996adf9.json`
   - `20261224-1e45fe5f.json`
   - `20261224-20a0db97.json`
   - `20261224-220e5224.json`
   - `20261224-24cfe9d3.json`
   - `20261224-38f008d5.json`
+  - `20261224-41473b95.json`
   - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
   - `20261224-59fdfe3f.json`
@@ -128,8 +130,11 @@
   - `20261224-94641222.json`
   - `20261224-aa492f73.json`
   - `20261224-ad90391d.json`
+  - `20261224-aeff15c5.json`
+  - `20261224-b1db8a16.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
+  - `20261224-be274b17.json`
   - `20261224-c2dbe5a5.json`
   - `20261224-c95ca72d.json`
   - `20261224-db7a7193.json`
@@ -1182,13 +1187,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (215)
+- 📁 **scripts/** (221)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (19)
+  - 📁 **lib/** (22)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1197,10 +1202,13 @@
     - `council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
     - `council-scout-dir.test.js`
     - `demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
+    - `discover-target.mjs` — demo-check-targets.mjs の1件から、いま開けるページを1つ選ぶ(通し確認の計器の共通部品)。
     - `dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
     - `e2e-flake-policy.mjs` — ⚠️ 役割コメント無し
+    - `fake-yt-faces.mjs` — 重さの計器(measure-*-load.mjs)で共用: 顔画像を本物に近い形(64x64 の JPEG)で配る(MEASURE_FAKE_AVATAR=1)。
     - `follow-target.mjs` — 配布先がどの版を追うかの設定1か所。普段は master、戻すときだけ known-good/<版> に固定する。
     - `follow-target.test.js`
+    - `hold-video.mjs` — 短い動画は見ている間に終わり、YouTube が次の動画へ自動で移る(確かめている動画が変わる)。止めておく
     - `influence-flow.mjs` — 重さの計器(measure-*-load.mjs)で共用: コメントした人の人数(フォロワー数)が次々届く配信を再現する。
     - `instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
     - `single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
@@ -1357,6 +1365,9 @@
   - `meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
   - `migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
   - `monkey-all-pages.mjs` — 拡張の全画面 × 全サービスを、意地悪な記録(長い名前・絵文字・HTML・空・巨大な本文)を入れてでたらめに操作し、壊れないかを見る計器(2026-12-23)。
+  - `open-speed-check.mjs` — 全サービスの本物のページで「開いてすぐ使えるか」を秒数と件数で測る計器(見るだけ)。
+  - `open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
+  - `open-speed-verdict.test.js`
   - `pick-live-for-check.mjs` — 検証に使う実配信を【自動で1つ選ぶ】。
   - `probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
   - `record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
@@ -1427,7 +1438,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3778)
+- 📁 **src/** (3784)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1464,7 +1475,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (279)
+  - 📁 **extension/** (280)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1644,6 +1655,7 @@
     - `selfExplanatoryControls.test.js`
     - `sidepanel-entry.js` — サイドパネルの自己診断だけを担う極小エントリ。
     - `sidepanel-iframe-boot-entry.js` — サイドパネルの iframe(中の popup)を「親の最初の描画のあと」に読み込ませ、見せる配信を決める【極小エントリ】。v0.1.1693 / v0.1.1696
+    - `small-face-sw-entry.js` — 会場に出す小さい代わりの顔を、裏方で描いて返す(lib/smallFace.js)。
     - `smartphoneFreshness.wiring.test.js`
     - `speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
     - `speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
@@ -1929,7 +1941,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3293)
+  - 📁 **lib/** (3298)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2841,6 +2853,7 @@
     - `charaLiveCheerWiring.wiring.test.js`
     - `charaLiveController.js` — 「キャラライブ」の配線係。charaLiveState(判断) と charaLiveStage(描画) を繋ぎ、
     - `charaLiveController.test.js`
+    - `charaLiveFloat.js` — 3人のふわふわを、画面を描く側(コンポジタ)に任せる。
     - `charaLiveFloatOnly.wiring.test.js`
     - `charaLiveStage.js` — 「キャラライブ」の描画層。charaLiveState.js が決めた状態を DOM に落とすだけ。
     - `charaLiveStageHiddenCss.test.js`
@@ -3651,6 +3664,8 @@
     - `lastWatchUrlAdoption.test.js`
     - `lengthDelimitedStream.js` — length-delimited（varint 長 + ペイロード）の連続を分割する。
     - `lengthDelimitedStream.test.js`
+    - `letterFace.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `letterFace.test.js`
     - `libAgentsDoc.test.js`
     - `lightSupplyGuard.wiring.test.js`
     - `lightSupplyOverwriteGuard.js` — 軽い供給(summary+tail)が完全描画を上書きするのを止める判定(純関数)。
@@ -4499,6 +4514,8 @@
     - `siteMobileOverflow.wiring.test.js`
     - `slicedImageSrc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `slicedImageSrc.test.js`
+    - `smallFace.js` — 【層】L0 判定層(純粋関数・送り方は deps で注入)
+    - `smallFace.test.js`
     - `sourceProvenance.js` — 値を「**どの経路で取れたか**」で記録し、経路の劣化を検出する(純関数)。
     - `sourceProvenance.test.js`
     - `specializedCells.wiring.test.js`
@@ -4904,6 +4921,7 @@
     - `venueLaneParity.js` — 会場レーンのパリティ計器(純関数)。会場が実際に paint した段割当列を、①POP の実描画鏡
     - `venueLaneParity.test.js`
     - `venueLaneParity.wiring.test.js`
+    - `venueLateLaneItems.test.js`
     - `venueLiveCommentRoute.extra.test.js`
     - `venueLiveCommentRoute.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
     - `venueLiveCommentRoute.test.js`
@@ -4918,7 +4936,6 @@
     - `venueMenu.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueMenu.test.js`
     - `venueMirrorAdoptWiring.test.js`
-    - `venueMirrorAgeNotice.test.js`
     - `venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
     - `venueMirrorAvatarEnrich.test.js`
     - `venueMirrorIntakeDiag.js` — venueMirrorIntakeDiag — 会場が鏡を「受け取れているか」を経路ごとに数える純関数(v0.1.1317)。
@@ -5296,7 +5313,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (209)
+- 📁 **tests/** (211)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5310,7 +5327,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (190)
+  - 📁 **e2e/** (191)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5440,6 +5457,7 @@
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `reopened-program-count.spec.js`
+    - `same-face-venue-and-panel.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `screen-readability.spec.js`
     - `self-posted-burst-mark.spec.js`
@@ -5514,7 +5532,8 @@
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
     - `wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
-  - 📁 **setup/** (1)
+  - 📁 **setup/** (2)
+    - `animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
     - `isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
 - 📁 **tools/** (8)
   - 📁 **mcp-nicolive/** (3)

@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "980a7480b5feafb5194d9d3847883ed4de151c82",
+  "base": "0b98439b7af9ad8e0bd94ebf159ea9a7d9e029b1",
+  "at": "2026-12-24T06:54:40+00:00",
+  "fixedBy": "claude",
+  "what": "動画の横の欄で数字・話題・場の空気を上に集め、会場の PICK UP が高くなった瞬間の重なりをなくす",
+  "why": "初めて使う人が開いてすぐ見たい物が下に埋もれていた。PICK UP は発言が替わって高くなると置き直しが1コマ遅れた",
+  "focus": "並び順・幅・ResizeObserver の往復が起きないか",
+  "files": [
+    ".pending-changelog/video-panel-tidy.md",
+    "extension/popup.html",
+    "scripts/check-ipad-simulator.mjs",
+    "src/extension/venuePickupDrag.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/extension/viewerBehaviorLiveLayout.js",
+    "src/lib/marketingExportGate.js",
+    "src/lib/niconico/nicoVideoWatchCard.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoVenueGrid.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopStats.test.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/youtube/ytVideoWatchCard.js",
+    "tests/e2e/popup-native-controls-guard.spec.js",
+    "tests/e2e/venue-move-anywhere.spec.js",
+    "tests/e2e/venue-pickup-clear-of-seats.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ]
+}

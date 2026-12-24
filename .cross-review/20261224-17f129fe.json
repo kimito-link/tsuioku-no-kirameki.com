@@ -1,13 +1,13 @@
 {
-  "reviewedSha": "16d6aa319af508f05332132ee18b9fe797e0a985",
-  "base": "46149b08a32af7e0df17e0f63bdcf6612ae92e71",
-  "at": "2026-12-24T05:59:41+00:00",
+  "reviewedSha": "17f129fe6430826810bc017b6c6382655a33b0b8",
+  "base": "d817641523be46b324ff4d0c1db9d5aa8e00bdf3",
+  "at": "2026-12-24T06:36:31+00:00",
   "fixedBy": "claude",
-  "what": "stripKaomoji: 顔文字の左の腕に ヽ を足す(ヽ(・∀・)ﾉ を腕ごと消す)",
-  "why": "左の腕に ヾ はあったが ヽ が無く、「ヽ(・∀・)ﾉ」は ヽ だけ残り、文字として数えられて顔文字だけのコメントでも「たろう、ヽ」と読みに回していた",
-  "focus": "ヽ が顔文字の直前以外(普通の文の繰り返し記号)で消えないか、右の腕ﾉ・ノとの組み合わせ、2回通しても同じ(冪等)か",
+  "what": "stripKaomoji: 顔文字の腕を足す(左 ʅ・m9・ヘ・ε≡≡ヘ、右 ʃ・و)",
+  "why": "٩(ˊᗜˋ*)و→و・ʅ(´-ω-`)ʃ→ʅ ʃ・m9(^Д^)→m9・ε≡≡ﾍ( ´Д`)ﾉ→ε≡≡ヘ が残り、顔文字だけのコメントでも名前ごと読みに回していた",
+  "focus": "腕の字(m・9・ε・ヘ・ʅ・ʃ・و)が顔文字の括弧のすぐ外以外で消えないか(m9a・3m・ε・カナの言葉の終わりのヘ)、2回通しても同じ(冪等)か",
   "files": [
-    ".pending-changelog/voice-kaomoji-left-arm.md",
+    ".pending-changelog/voice-kaomoji-more-arms.md",
     "src/lib/voiceReadingNormalize.js",
     "src/lib/voiceReadingNormalize.test.js",
     "src/lib/voicevoxClient.test.js"
