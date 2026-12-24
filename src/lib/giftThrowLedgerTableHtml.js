@@ -56,7 +56,7 @@ export function buildGiftLedgerUserIdentityCells(identity, opts = {}) {
         identiconResolver: opts.identiconResolver
       });
   const thumbInner = thumbSrc
-    ? `<img class="nl-gift-ledger-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${DEFAULT_USERICON_ONERROR_ATTR} ${faceOnErrorAttr(thumbSrc)}>`
+    ? `<img class="nl-gift-ledger-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc, uid)}>`
     : '<span class="nl-gift-ledger-thumb nl-gift-ledger-thumb--empty"></span>';
   const thumbCell = wrapThumbWithProfileLink(uid, thumbInner, maskShare);
   const idInner =

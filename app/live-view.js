@@ -84,6 +84,7 @@ import { buildCommentTickerLatestHtml } from '../src/lib/commentTickerLatestHtml
 //   ①拡張と同じ本物 lib(似せて自作しない)で #supportTimelineBody に複数行のタイムラインを描く。
 //   データは既存の commentTimelineMirror(jsonBlob 同梱済み)を再利用=新規送信ゼロ。
 import { buildSupportTimelineBodyHtml } from '../src/lib/supportTimelineHtml.js';
+import { watchMarkedFaces } from '../src/lib/faceOnError.js';
 import { summarizeTimelineGifts } from '../src/lib/supportActivityTimeline.js';
 // ③WEB投げ一覧丸写し(第2号・reference_full_mirror_SYNTHESIS.md B2-7)。①拡張の北極星 giftHistory レーンと
 //   同じ本物 lib(似せて自作しない)で、貢献者 strip(#northStarLaneBody-giftHistory)+投げ明細テーブル
@@ -134,6 +135,8 @@ import {
 // ★v0.1.1736(第2段): 15秒→5秒。取りに来ること自体が「いま開いている」の目印になり、PC はその間だけ5秒で送る。
 //   画面が裏にある間は取りに行かない(visibilitychange)=目印も30秒で消え、PC はふだんの間隔に戻る。
 const POLL_INTERVAL_MS = 5_000;
+
+watchMarkedFaces(document);
 /** 最後に受け取った版の ETag。次の取得で If-None-Match に載せる(同じなら 304=本文なし)。 */
 let _lastEtag = '';
 /** 2026-10-21: いま映している配信の lv(起動時に決める)。まとめの配信が変わったら取り直す。 */

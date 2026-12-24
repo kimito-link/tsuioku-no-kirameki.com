@@ -138,7 +138,7 @@ ${recordingNote}
           || (typeof opts.identiconResolver === 'function' ? opts.identiconResolver(u.userId, 24) : '')
           || faceForRowKey(String(u.userId || ''));
       const thumbHtml = thumb
-        ? `<img class="mkt-vr__av" src="${escapeAttr(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumb)}>`
+        ? `<img class="mkt-vr__av" src="${escapeAttr(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumb, u.userId)}>`
         : '<span class="mkt-vr__av mkt-vr__av--empty"></span>';
       const verdict = u.stayedToEnd
         ? '<span class="mkt-vr__tag mkt-vr__tag--stay">最後まで</span>'

@@ -41,7 +41,7 @@ const influenceStamps = new WeakMap();
 
 /**
  * @typedef {{
- *   storyAvatarLoadGuard: { pickDisplaySrc: (s: string) => string, noteRemoteAttempt: (img: HTMLImageElement, requested: string) => void },
+ *   storyAvatarLoadGuard: { pickDisplaySrc: (s: string, personKey?: string) => string, noteRemoteAttempt: (img: HTMLImageElement, requested: string, personKey?: string) => void },
  *   isHttpOrHttpsUrl: (u: unknown) => boolean,
  *   storyTileUsesYukkuriTvStyle: (requested: string, display: string) => boolean,
  *   upgradeAnonymousAvatarImage?: (img: HTMLImageElement, userKey: string, sizePx?: number) => unknown,
@@ -100,7 +100,7 @@ export function buildPersonTileEl(p, io) {
   const img = document.createElement('img');
   img.className = 'nl-story-userlane-avatar';
   const requestedLane = p.displaySrc;
-  const displayLane = io.storyAvatarLoadGuard.pickDisplaySrc(requestedLane);
+  const displayLane = io.storyAvatarLoadGuard.pickDisplaySrc(requestedLane, fullUid);
   // v0.1.1685: 合成済みの顔(PNG)がメモリにあれば、最初から顔を出す(SVG の仮の顔→PNG の差し替えちらつきを出さない)。
   //   匿名の仮の顔(SVG)が要求されたときだけ。本物のアイコン URL・会場(注入しない)は従来どおり。
   const cachedFace =
@@ -139,10 +139,10 @@ export function buildPersonTileEl(p, io) {
     // 本物の顔の確かめ(隠し画像での読み込み試験)は、マスが画面の近くに来てから始める。
     void Promise.resolve(io.whenNearViewport(img)).then((near) => {
       if (!near || img.isConnected === false) return;
-      io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane);
+      io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane, fullUid);
     }).catch(() => { /* 待ちの失敗で描画を止めない */ });
   } else {
-    io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane);
+    io.storyAvatarLoadGuard.noteRemoteAttempt(img, requestedLane, fullUid);
   }
   img.classList.toggle(
     'nl-avatar--tv-fallback',

@@ -70,7 +70,7 @@ export function buildReportCommentTableRowHtml(c, idx, ctx) {
     });
   }
   const avatarInlineHtml = avatarSrc
-    ? `<img class="report-comment-av" src="${escapeAttr(avatarSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(avatarSrc)}>`
+    ? `<img class="report-comment-av" src="${escapeAttr(avatarSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(avatarSrc, userKey)}>`
     : '<span class="report-comment-av report-comment-av--empty"></span>';
   const searchClass =
     ctx.includeInSearch === false ? 'nl-comment-row nl-comment-row--overflow' : 'search-item nl-comment-row';

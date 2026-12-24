@@ -145,7 +145,7 @@ describe('buildPersonTileEl', () => {
     const cell = buildPersonTileEl(makeItem({ displaySrc: 'https://origin.test/req.png' }), io);
     const img = cell.querySelector('img');
     expect(img?.getAttribute('src')).toBe('https://cdn.test/display.png');
-    expect(note).toHaveBeenCalledWith(img, 'https://origin.test/req.png');
+    expect(note).toHaveBeenCalledWith(img, 'https://origin.test/req.png', '123456');
   });
 
   it('tv-fallback 判定が true のとき nl-avatar--tv-fallback class が付く', () => {
@@ -272,7 +272,7 @@ describe('buildPersonTileEl: 遠いマスの画像は近くに来てから読む
     resolveNear(true);
     await Promise.resolve(); await Promise.resolve();
     expect(io.storyAvatarLoadGuard.noteRemoteAttempt).toHaveBeenCalledTimes(1);
-    expect(io.storyAvatarLoadGuard.noteRemoteAttempt).toHaveBeenCalledWith(img, 'https://example.test/a.png');
+    expect(io.storyAvatarLoadGuard.noteRemoteAttempt).toHaveBeenCalledWith(img, 'https://example.test/a.png', makeItem().entry.userId);
     cell.remove();
   });
 

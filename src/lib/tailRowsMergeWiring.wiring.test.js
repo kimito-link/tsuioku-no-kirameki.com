@@ -12,8 +12,9 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/
 
 // popup の全件読み(readAllCommentsForLive)は共有の lib/readAllCommentsForLive.js へ任せた(取り置きも足す)ので、
 //   その1か所は lib 側で数える(合計 6 か所は変わらない)。
+//   popup の描き直しの2か所は withTailRows(控えを覚えてから足す)1つにまとめたので、生の呼び出しは 2 か所。
 const SITES = [
-  { file: 'src/extension/popup-entry.js', min: 3 },
+  { file: 'src/extension/popup-entry.js', min: 2 },
   { file: 'src/lib/readAllCommentsForLive.js', min: 3 }
 ];
 
@@ -25,6 +26,7 @@ describe('テールの連結は mergeTailRowsIntoDisplay を通す', () => {
       expect(src).toContain("from '../lib/mergeTailRowsIntoDisplay.js'".replace('../lib/', file.startsWith('src/lib/') ? './' : '../lib/'));
       const uses = src.match(/mergeTailRowsIntoDisplay\(/g) || [];
       expect(uses.length).toBeGreaterThanOrEqual(min);
+      if (file.endsWith('popup-entry.js')) expect((src.match(/arr = withTailRows\(arr\)/g) || []).length).toBe(2);
     });
   }
 
