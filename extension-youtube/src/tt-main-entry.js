@@ -6,6 +6,7 @@
 //   - 送ったり、ページの受信を変えたり止めたりはしない(写すだけ)。
 //   - ギフトの日本語の名前のため、ページが自分で読む gift/list の応答も写す(必要な欄だけに縮めて渡す)。
 //   - 自分が送ったコメントは受信に返ってこないので、送信(/webcast/room/chat/)が受け付けられたら文と番号だけ渡す。
+//   - 開いた瞬間に出ている直近のコメントはソケットには来ず、ページが読む /webcast/im/fetch/ の応答に入っている。その応答も写す。
 //   - 入口(document_idle)が来る前の受信は、入口が「hello」と言うまで最大 400 通ためておく。
 
 (() => {
@@ -106,6 +107,14 @@
   };
   const GIFT_RE = /\/webcast\/gift\/list\//;
 
+  // ---- 開いた瞬間に出ている直近のコメント(中身はソケットの本体と同じ形)----
+  //   2026-12-24 本物のページ: XHR・arraybuffer。最初の 6 件が im/fetch/、さかのぼる 20 件が im/fetch/history/
+  const HISTORY_RE = /\/webcast\/im\/fetch\/(?:history\/)?(?:\?|$)/;
+  /** @param {string} url @param {ArrayBuffer} buf */
+  const takeHistory = (url, buf) => {
+    if (buf.byteLength) post({ t: 'history', roomId: String(new URL(url, location.href).searchParams.get('room_id') || ''), buf });
+  };
+
   // ---- 自分が送ったコメント ----
   const CHAT_RE = /\/webcast\/room\/chat\/?(?:\?|$)/;
   let chatNo = 0;
@@ -147,6 +156,11 @@
           void p
             .then((r) => r.clone().json())
             .then(takeGiftList)
+            .catch(() => {});
+        } else if (HISTORY_RE.test(url)) {
+          void p
+            .then((r) => r.clone().arrayBuffer())
+            .then((buf) => takeHistory(url, buf))
             .catch(() => {});
         } else if (CHAT_RE.test(url)) {
           const reply = beginOwnChat(url, init?.body);
@@ -193,6 +207,11 @@
             /* 読めない応答 */
           }
         });
+      }
+      if (HISTORY_RE.test(String(url || ''))) {
+        this.addEventListener('load', () => {
+          if (this.response instanceof ArrayBuffer) takeHistory(String(url), this.response);
+        }, { once: true });
       }
       chatUrls.set(this, CHAT_RE.test(String(url || '')) ? String(url) : '');
     } catch {
