@@ -46,7 +46,7 @@ const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @returns {{ scaleWidth: (px: number) => number, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
+ * @returns {{ scaleWidth: (px: number) => number, placeSoon: () => void, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   /** @type {{ cx:number, top:number } | null} */
@@ -63,11 +63,14 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   // サイドパネルの開閉は窓の幅を変える。resize が1回で終わることがあり、細く書いた幅が残る。
   // 窓・visualViewport・html・今の映像を見て、細くなったときも広がったときも placePickup をやり直す。
   let relayoutRaf = 0;
-  const relayoutSoon = () => {
-    relayout();
-    if (typeof requestAnimationFrame !== 'function') return;
+  /** 次に描く直前に1回だけ置き直す。席を書いた直後にその場で測ると、会場全体の並べ直しを待つことになる(遅いPC)。 */
+  const placeSoon = () => {
     if (relayoutRaf) return;
     relayoutRaf = requestAnimationFrame(() => { relayoutRaf = 0; relayout(); });
+  };
+  const relayoutSoon = () => {
+    relayout();
+    placeSoon();
   };
   const viewportBounds = (/** @type {DOMRect} */ L) => venuePickupViewportBounds(L, { width: window.innerWidth, height: window.innerHeight });
   void safeStorageLocalGet(KEY_VENUE_PICKUP_POS).then((bag) => {
@@ -296,6 +299,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   return {
     /** 映像に合わせた幅を今の大きさに広げる(venueBar の placePickup が書く幅)。 */
     scaleWidth: (px) => venuePickupScaledWidth(px, scale, window.innerWidth),
+    placeSoon,
     /** 映像（別窓は中央の枠）の大きさが変わったら幅を計算し直す。同じ要素は一度だけ見る。 */
     watch(el) {
       if (!boxObserver || !el || el === watched) return;

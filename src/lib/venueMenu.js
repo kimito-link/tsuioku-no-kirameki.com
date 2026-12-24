@@ -112,15 +112,13 @@ export function createVenueControls(seating, parts) {
     menu.panel.prepend(...(fit === 'wide' ? [] : parts.tools), ...inMenu);
   };
 
-  /** 1行に入らず下へ折り返した数字(帯は1行ぶんの高さなので見えない)をメニューに並べる。 */
+  /** 1行に入らず下へ折り返した数字(帯は1行ぶんの高さなので見えない)。 @type {HTMLElement[]} */
+  let wrapped = [];
   const listHiddenNumbers = () => {
-    const cells = /** @type {HTMLElement[]} */ ([...parts.statStrip.querySelectorAll('.nlsb-stat:not([hidden])')]);
-    const top = Math.min(...cells.map((c) => c.offsetTop));
-    const rest = cells.filter((c) => c.offsetTop > top + c.offsetHeight / 2);
-    const text = rest.map((c) => c.textContent).join('|');
+    const text = wrapped.map((c) => c.textContent).join('|');
     if (numbers.dataset.text === text) return;
     numbers.dataset.text = text;
-    numbers.replaceChildren(...rest.flatMap((c) => {
+    numbers.replaceChildren(...wrapped.flatMap((c) => {
       const label = doc.createElement('dt');
       label.textContent = c.querySelector('.nlsb-stat__label')?.textContent || '';
       const value = doc.createElement('dd');
@@ -139,12 +137,27 @@ export function createVenueControls(seating, parts) {
     });
     if (voice.button.textContent !== label) voice.button.textContent = label;
     voice.button.hidden = !label;
-    if (seating.clientWidth) arrange(venueControlsFit(seating.clientWidth));
     listHiddenNumbers();
     menu.button.hidden = seating.dataset.controls === 'wide' && !numbers.childElementCount
       && !menu.panel.querySelector('.nlsb-vgrid-meta:not([hidden])') && parts.giftStrip?.style.display !== 'inline-flex';
   };
-  new ResizeObserver(paint).observe(seating);
+
+  // 幅と位置は、大きさが変わった知らせの中でだけ読む(ブラウザが配置を計算し終えた直後)。
+  //   paint は吹き出しや席を書いた直後にも呼ばれるので、そこで読むと毎回会場全体の配置を計算し直させる
+  //   (2026-12-24 計測: ニコ生の会場で 37秒のうち 3.9秒)。
+  const sizes = new ResizeObserver(() => {
+    if (seating.clientWidth) arrange(venueControlsFit(seating.clientWidth));
+    const cells = /** @type {HTMLElement[]} */ ([...parts.statStrip.querySelectorAll('.nlsb-stat:not([hidden])')]);
+    const top = Math.min(...cells.map((c) => c.offsetTop));
+    wrapped = cells.filter((c) => c.offsetTop > top + c.offsetHeight / 2);
+    paint();
+  });
+  const watchSizes = () => {
+    sizes.disconnect();
+    for (const el of [seating, parts.statStrip, ...parts.statStrip.children]) sizes.observe(el);
+  };
+  new MutationObserver(watchSizes).observe(parts.statStrip, { childList: true });
+  watchSizes();
 
   return {
     windowHost,

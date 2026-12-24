@@ -290,6 +290,8 @@ const _EMOTION_CACHE_MAX = 4000;
 
 /** @type {Map<string, readonly string[]>} */
 const _cueKindsCache = new Map();
+/** @type {Map<string, boolean>} */
+const _harshTokenCache = new Map();
 
 /**
  * @param {unknown} text
@@ -474,9 +476,14 @@ export function cueKindsInText(text) {
  * @returns {boolean}
  */
 export function isHarshTopicToken(token) {
-  const w = String(token ?? '').normalize('NFKC').trim();
-  if (!w) return false;
-  return tallyCueHits(w).harsh > 0;
+  const raw = String(token ?? '');
+  const hit = _harshTokenCache.get(raw);
+  if (hit !== undefined) return hit;
+  const w = raw.normalize('NFKC').trim();
+  const harsh = w !== '' && tallyCueHits(w).harsh > 0;
+  if (_harshTokenCache.size >= _EMOTION_CACHE_MAX) _harshTokenCache.clear();
+  _harshTokenCache.set(raw, harsh);
+  return harsh;
 }
 
 /** @type {WeakMap<unknown[], { len: number, first: unknown, last: unknown, counts: { cheer: number, moved: number, wow: number, fun: number, plain: number, sad: number, ask: number, harsh: number }, total: number, scoreSum: number }>} */

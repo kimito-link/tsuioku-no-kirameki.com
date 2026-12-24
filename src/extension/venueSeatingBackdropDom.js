@@ -42,15 +42,12 @@ const watched = new WeakMap();
 export function syncSeatingBackdrop(seating, active) {
   let w = watched.get(seating);
   if (!active) {
-    if (w) { w.ro.disconnect(); w.video = null; }
+    if (w) { w.ro.disconnect(); w.video = null; cancelAnimationFrame(w.frame); w.frame = 0; }
     return;
   }
   const videoEl = largestVisibleVideo();
   if (!w) {
-    w = { video: /** @type {Element | null} */ (null), frame: 0, ro: new ResizeObserver(() => {
-      if (w.frame) return;
-      w.frame = requestAnimationFrame(() => { w.frame = 0; syncSeatingBackdrop(seating, true); });
-    }) };
+    w = { video: /** @type {Element | null} */ (null), frame: 0, ro: new ResizeObserver(() => syncSeatingBackdropSoon(seating, true)) };
     watched.set(seating, w);
   }
   if (w.video !== videoEl) {
@@ -66,4 +63,16 @@ export function syncSeatingBackdrop(seating, active) {
     const next = `${v}px`;
     if (seating.style.getPropertyValue(`--nlsb-hole-${k}`) !== next) seating.style.setProperty(`--nlsb-hole-${k}`, next);
   }
+}
+
+/**
+ * 次に描く直前に1回だけ合わせ直す。席を書いた直後にその場で測ると、会場全体の並べ直しを待つことになる(遅いPC)。
+ * @param {HTMLElement} seating
+ * @param {boolean} active
+ */
+export function syncSeatingBackdropSoon(seating, active) {
+  const w = watched.get(seating);
+  if (!w || !active) { syncSeatingBackdrop(seating, active); return; }
+  if (w.frame) return;
+  w.frame = requestAnimationFrame(() => { w.frame = 0; syncSeatingBackdrop(seating, true); });
 }
