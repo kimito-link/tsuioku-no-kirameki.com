@@ -13,6 +13,7 @@
  */
 
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { anonymousDisplayLabel, nicoUserPageUrl } from './nicoUserPage.js';
 import { isNumericNicoUserId } from '../domain/user/identity.js';
@@ -35,6 +36,7 @@ export function resolvePickupSpeaker(speech, ctx = {}) {
   const uid = String(speech?.userId ?? '').trim();
   // ハンドルネーム: 発言行の名前 > 観測済みプロフィール(NDGR の発言は名前を持たないことが多い)。
   const rawName = String(speech?.name ?? '').replace(/\s+/g, ' ').trim() || String(ctx.profileNickname ?? '').replace(/\s+/g, ' ').trim();
+  noteFaceName(uid, rawName);
   if (uid && isNumericNicoUserId(uid)) {
     const observed = isHttpUrl(ctx.profileAvatarUrl) ? String(ctx.profileAvatarUrl).trim() : '';
     return {

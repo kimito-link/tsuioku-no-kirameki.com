@@ -14,6 +14,7 @@
 
 import { normalizeComeviewRow, isGenericComeviewName } from './comeviewRows.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { nicoUserPageUrl } from './nicoUserPage.js';
 
@@ -41,11 +42,12 @@ export const COMEVIEW_DEFAULT_AVATAR_URL =
  *   取り込み済みの avatar URL > userId から確定パターン生成(popup と同じ
  *   deriveAvatarUrlFromUid・v0.1.203 実機確認済) > 匿名(a:…)は公式の既定アイコン。
  *   いずれも無ければ ''=呼び出し側のフォールバック(色付き丸)に委ねる。
- * @param {{ avatar?: string, userId?: string }|null|undefined} row
+ * @param {{ avatar?: string, userId?: string, name?: string }|null|undefined} row
  * @returns {string}
  */
 export function resolveComeviewAvatarUrl(row) {
   if (!row || typeof row !== 'object') return '';
+  noteFaceName(row.userId, row.name);
   const direct = String(row.avatar || '').trim();
   if (direct) return direct;
   const uid = String(row.userId || '').trim();

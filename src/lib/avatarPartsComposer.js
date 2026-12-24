@@ -1,5 +1,6 @@
 // avatarPartsComposer.js — 匿名ユーザー用アバターのパーツ(髪/目/口など)定義と組み合わせ合成。
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { faceLetterOf } from './letterFace.js';
 import { getDefaultAvatarFaceStore } from './avatarFaceStore.js';
 import { AVATAR_PART_ANCHORS } from './avatarPartAnchors.js';
 import { createAvatarFaceWorkerClient } from './avatarFaceWorkerClient.js';
@@ -449,7 +450,7 @@ export function anonymousAvatarDataUrlUpgrade(userKey, sizePx = 64) {
   }
   return {
     immediate,
-    promise: composeAvatarPartsDataUrl(key).catch(() => immediate)
+    promise: faceLetterOf(key) ? Promise.resolve(immediate) : composeAvatarPartsDataUrl(key).catch(() => immediate)
   };
 }
 
@@ -463,6 +464,12 @@ export function upgradeAnonymousAvatarImage(img, userKey, sizePx = 64) {
   const key = normalizeUserKey(userKey);
   const immediate = key ? anonymousIdenticonDataUrl(key, sizePx) : '';
   if (!img || !key || !immediate) return anonymousAvatarDataUrlUpgrade(key, sizePx);
+  if (faceLetterOf(key)) {
+    // 頭文字の丸はこれで出来上がり。前に出した顔の絵が残っていれば替える
+    if (img.dataset.nlAnonymousAvatarKey !== key) img.dataset.nlAnonymousAvatarKey = key;
+    if (img.getAttribute('src') !== immediate) img.src = immediate;
+    return { immediate, promise: Promise.resolve(immediate) };
+  }
   // ★合成は画面の近くに来てから・同時3つまで(上の説明)。最終的な画像は従来と同じ。
   const upgrade = { immediate, promise: composeWhenNear(img, key, immediate) };
 
@@ -489,7 +496,7 @@ export function upgradeAnonymousAvatarImage(img, userKey, sizePx = 64) {
  */
 export function cachedAnonymousFace(userKey) {
   const key = normalizeUserKey(userKey);
-  return key ? avatarDataUrlCache.get(key) || '' : '';
+  return key && !faceLetterOf(key) ? avatarDataUrlCache.get(key) || '' : '';
 }
 
 /**
@@ -507,7 +514,7 @@ export function isAnonymousFaceShown(img, userKey, nextSrc) {
   if (!img || typeof img.getAttribute !== 'function') return false;
   const key = normalizeUserKey(userKey);
   if (!key) return false;
-  if (!String(nextSrc || '').startsWith('data:image/svg+xml')) return false;
+  if (!String(nextSrc || '').startsWith('data:image/svg+xml') || faceLetterOf(key)) return false;
   if ((img.dataset && img.dataset.nlAnonymousAvatarKey) !== key) return false;
   return String(img.getAttribute('src') || '').startsWith('data:image/png;base64,');
 }

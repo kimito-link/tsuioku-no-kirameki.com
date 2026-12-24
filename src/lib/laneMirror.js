@@ -43,6 +43,7 @@
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 // v0.1.1137(lanescene-structural-review MVP): 一致証明の contentHash は capturedAt 確定前の
 //   確定フィールド(userId/displaySrc/title)のみで計算する(揺れるフィールドを混ぜない=既知地雷)。
+import { noteFaceName } from './letterFace.js';
 import { laneSceneContentHash } from './laneSceneEnvelope.js';
 import { isInfluencePrefixedId } from './influentialViewer.js';
 
@@ -364,6 +365,7 @@ export function restoreLaneMirrorBuckets(snap) {
     (Array.isArray(arr) ? arr : []).map((c) => {
       const cell = /** @type {LaneMirrorCell} */ (c && typeof c === 'object' ? c : {});
       const userId = String(cell.userId || '').trim();
+      noteFaceName(userId, cell.nameLine);
       // v0.1.1112 B-1: displaySrc 空+uid有り=スリム化された匿名セル→①と同じ顔を再生成(冪等)。
       const displaySrc =
         String(cell.displaySrc || '') || (userId ? anonymousIdenticonDataUrl(userId, 64) : '');

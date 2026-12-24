@@ -97,7 +97,9 @@ import { supporterLockPitch, supporterStatusNotice } from '../lib/supporterUpsel
 import { isCommentDbAvailable, openCommentDb, countCommentsForLive, readAllCommentsForLive as readAllCommentsFromDb } from '../lib/commentDb.js';
 import { readStorageBagWithRetry, normalizeUserCommentProfileMap } from '../lib/userCommentProfileCache.js';
 import { isAnonymousStyleNicoUserId } from '../lib/supportGrowthTileSrc.js';
-import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
+import { anonymousIdenticonDataUrl, identiconKeysByUrl } from '../lib/anonymousIdenticon.js';
+import { noteFaceName } from '../lib/letterFace.js';
+import { createSmallFaceClient, swapFacesInHtml } from '../lib/smallFace.js';
 import { exportWaitLinesForKind, resolveHtmlReportBuildTimeoutMs } from '../lib/exportWaitNarration.js';
 import { EXPORT_COMMENT_READ_TIMEOUT_MS, readCommentsForExport } from '../lib/readAllCommentsForLive.js';
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
@@ -1157,6 +1159,7 @@ async function runExport(lid) {
     } catch {
       maskShareLabels = true;
     }
+    if (!maskShareLabels) for (const c of comments) noteFaceName(c.userId, c.nickname);
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);
@@ -1270,7 +1273,10 @@ async function runExport(lid) {
     setWaitStageText(`DL開始: ${mktFilename}`, 95);
     // 仕上げ(画像の埋め込み)とファイル作り(YouTube などは言葉の直しもここで走る)を別の固まりにする。
     await yieldBetweenMarketingSteps();
-    await downloadBlobViaChromeDownloads(new Blob([html], { type: 'text/html;charset=utf-8' }), mktFilename);
+    // アイコンの無い人の顔を、横の欄・会場と同じ絵にする
+    const smallFaces = createSmallFaceClient({ send: (msg) => chrome.runtime.sendMessage(msg) });
+    const htmlWithFaces = await swapFacesInHtml(html, identiconKeysByUrl(), smallFaces.request);
+    await downloadBlobViaChromeDownloads(new Blob([htmlWithFaces], { type: 'text/html;charset=utf-8' }), mktFilename);
     mktProf.mark('download');
     const mktDone = mktProf.finish('マーケ');
     logExportStageProfileIfEnabled('マーケ', mktDone.rows);
