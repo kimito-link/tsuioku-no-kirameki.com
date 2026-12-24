@@ -212,6 +212,21 @@ describe('会場の人数', () => {
     expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('40');
   });
 
+  it('ライブの席を作り直しても、動画の席の人数は後から届いたときに付く', () => {
+    // 2026-12-24 本物の YouTube 動画で、人数が後から届いた 14 人の席に札が出なかった(ライブの席の描き直しが動画の席の控えを捨てていた)
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    const videoTile = faceTile().cell;
+    mark.beginTiles('video');
+    mark.noteTile(videoTile, { userId: '8123456789', channelId: 'UCvideoseatvideoseatvide' }, 'video');
+    mark.beginTiles();
+    mark.noteTile(faceTile().cell, { entry: { userId: '40' } });
+    expect(videoTile.querySelector('.nl-influence-tag')).toBeNull();
+    mark.noteStorage({ [INFLUENCE_CACHE_KEY]: { newValue: { 'yt:UCvideoseatvideoseatvide': { count: 5300, at: now } } } });
+    mark.paintCounts(null);
+    expect(videoTile.querySelector('.nl-influence-tag')?.textContent).toBe('5300');
+  });
+
   it('応援者トップは、レーンの行が入れ替わったら付け直す', () => {
     const now = Date.now();
     const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
