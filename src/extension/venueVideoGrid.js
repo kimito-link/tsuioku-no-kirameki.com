@@ -369,8 +369,13 @@ export function createVenueVideoGrid(deps) {
       show(`${VIDEO_GRID_MORE_SEATS_PREFIX}（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
       const moreLine = videoCommentFeedMore(st, { pageTotal: pageTotal() });
-      if (moreLine) show(st && st.loading === true ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
-      else if (videoGridPainted.length > 0) show(VIDEO_GRID_MORE_DONE, 'done'); // v0.1.2354: 同じ行で「すべて表示しました」
+      const reading = !!st && !videoGridFeedExhausted(st) && (st.loading === true || st.retrying === true);
+      if (moreLine || reading) show(reading ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
+      // 読み終わったときだけ「すべて表示しました」。読み損ねて止まったら、押せば続きを読める
+      else if (videoGridPainted.length > 0) {
+        if (videoGridFeedExhausted(st)) show(VIDEO_GRID_MORE_DONE, 'done');
+        else show(VIDEO_GRID_MORE_FEED, 'feed');
+      }
       else if (videoHasNoComments(st, pageTotal())) show(VIDEO_NO_COMMENTS_TEXT, 'done');
       else setHiddenIfChanged(videoGridMore, true);
     } else if (videoGridOn && videoGridPainted.length > 0) {
@@ -444,6 +449,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     if (!st) return -1;
     if (videoGridFeedExhausted(st)) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯・上の階の読み終わりも)ときだけ止める
+    if (st.retrying === true) return -1; // 間をあけて自分で読み直すところ。ここで頼むと待ちが縮んで、また断られる
     if (st.loading) { feedSawLoading = feedAskLoaded >= 0 || feedSawLoading; return -1; }
     const loaded = Number(st.loaded) || 0;
     if (feedAskLoaded >= 0) {

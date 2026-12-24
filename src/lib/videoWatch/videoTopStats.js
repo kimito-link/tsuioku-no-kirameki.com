@@ -12,7 +12,7 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoHasNoComments, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
@@ -165,7 +165,7 @@ export function videoRecordedHowTo(card, recorded) {
     const wall = videoFeedWallText(platform, cf);
     if (wall) return wall;
     if (cf.loading === true) return '続きを読み込み中…';
-    if (cf.error && cf.retrying === true) return '少し待って続きを読みます';
+    if (cf.error && cf.retrying === true) return VIDEO_FEED_RETRYING_TEXT;
     if (cf.error) return '続きの取得に失敗しました';
     if (cf.full === true) return '読み込み上限まで到達';
     if (cf.done === true) {
