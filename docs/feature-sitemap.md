@@ -423,7 +423,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 434</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 436</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -481,6 +481,7 @@
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+- `src/extension/live-gifts-entry.js` — `/live/gifts/` 新しく出たギフト(ニコ生)の画面。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
@@ -675,6 +676,7 @@
 - `src/lib/mixch/mxGiftImages.js` — ミクチャのギフトの絵を resource_id から引く(バックグラウンドで使う・council/mixch-support-PLAN.md)。
 - `src/lib/nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
 - `src/lib/negativeVisibility.js` — 「ネガティブなコメントも表示する」を外したとき、どのコメントを出さないか。正本はここ1か所(2026-12-24 りんく)。
+- `src/lib/newGifts.js` — ニコ生で新しく出たギフトの一覧(/live/gifts/)の正本(純関数)。集計と HTML の両方。
 - `src/lib/nicoadCelebrationKey.js` — ニコ広/ギフトのシステムコメント演出を「同じコメントで二度光らせない」ための
 - `src/lib/nicoAnonymousDisplay.js` — ニコ生の匿名ユーザーID（a: で始まる内部ID）向けの表示補完。
 - `src/lib/niconico/nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2093,7 +2095,7 @@
 - `v0.1.2606` 2026-12-24 — Kick の録画で、読み直す間に「止まりました」と出ません
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (14版)
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
 - `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
@@ -2108,14 +2110,14 @@
 - `v0.1.2597` 2026-12-24 — コメント数の節目のお祝いがまた出ます
 - `v0.1.2595` 2026-12-24 — 最大化した会場のボタンが絵で隠れません
 - `v0.1.2594` 2026-12-24 — コメビュの時刻が10分ずれて並ぶのを直しました
-- `v0.1.2593` 2026-12-24 — 顔の画像が読めない人も、ゆっくり顔で出ます
 
 ### 🎈 吹き出し (3版)
 - `v0.1.2608` 2026-12-24 — 公式ランキングの人も頭文字の丸に
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎁 ギフト (11版)
+### 🎁 ギフト (12版)
+- `v0.1.2613` 2026-12-24 — 新しく出たギフトの一覧をサイトに作りました
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
 - `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 - `v0.1.2609` 2026-12-24 — 読み上げのミュートと、マイクで話して入力
