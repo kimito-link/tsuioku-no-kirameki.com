@@ -59,7 +59,6 @@ const CASES = {
     'voiceDeviceRefresh',
     'voiceMicCheck',
     'voiceSrCheck',
-    'voiceCommentBtn',
     'speechTranscriptToggle',
     'saveCustomFrame',
     'resetCustomFrame',

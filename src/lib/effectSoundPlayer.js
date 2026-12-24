@@ -195,6 +195,14 @@ const _lastPlayedAt = Object.create(null);
 const _audioCache = new Map();
 const AUDIO_CACHE_MAX = 48; // 全効果音ファイル数(現在30前後)より十分大きい安全弁
 
+let _hushed = false;
+
+/** ミュート中・聞き取り中は鳴らさない。鳴っている音もすぐ止める。 @param {boolean} on */
+export function setEffectSoundsHushed(on) {
+  _hushed = on;
+  if (on) for (const audio of _audioCache.values()) audio.pause();
+}
+
 /** @param {string} url @returns {HTMLAudioElement} */
 function cachedAudioFactory(url) {
   const cached = _audioCache.get(url);
@@ -230,6 +238,7 @@ export function playEffectSound(kind, deps = {}) {
     //   無い種類は従来どおり EFFECT_SOUND_PATHS の単一パス(後方互換)。
     const path = resolveEffectSoundPath(kind, deps);
     if (!path) return 'no-path';
+    if (_hushed) return 'guarded';
 
     const nowMs = typeof deps.nowMs === 'number' ? deps.nowMs : Date.now();
     const guardMs = typeof deps.guardMs === 'number' ? deps.guardMs : EFFECT_SOUND_GUARD_MS;
@@ -250,6 +259,7 @@ export function playEffectSound(kind, deps = {}) {
         : defaultVolumeForEffectSoundKind(kind);
 
     const play = (/** @type {string} */ url) => {
+      if (_hushed) return; // 音を読み込んでいるあいだにミュートされた
       const audio = audioFactory(url);
       if (audio && typeof audio.volume === 'number') audio.volume = volume;
       const p = audio.play && audio.play();

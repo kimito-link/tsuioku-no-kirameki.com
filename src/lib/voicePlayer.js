@@ -218,6 +218,8 @@ export class VoicePlayer {
     this.enabled = false;
     /** ボタンに出す意思。エンジンが居なくても ON のまま(enabled は声を出してよいときだけ true)。 */
     this.readingWanted = false;
+    /** ミュート中・マイクで聞き取り中。読み上げは ON のまま、届いた分は読まずに捨てる(soundHush.js)。 */
+    this.hushed = false;
     this._intentSerial = 0;
     /** v0.1.2265: このページで声を出してよいか(動画のページでは false)。意思(readingWanted)とは別。 */
     this.pageAllowed = true;
@@ -727,6 +729,16 @@ export class VoicePlayer {
     }
     if (dropped.length > 0) this._showSkipped(dropped.length);
     return dropped.length;
+  }
+
+  /** いま鳴っている声も待ちの分もすぐ止める。解いたら、そのあと届いた分から読む。 @param {boolean} on */
+  setHushed(on) {
+    if (this.hushed === on) return;
+    this.hushed = on;
+    if (!on) return;
+    this.stop();
+    this._lastVoiceInputAt = 0; // 黙っているのは故障ではない(無音からの立て直しを働かせない)
+    this._silenceStartedAt = 0;
   }
 
   disable({ persist = true } = {}) {
@@ -2244,6 +2256,10 @@ export class VoicePlayer {
 
   enqueue(items) {
     if (!this.enabled || this.isObsMode() || !Array.isArray(items)) return;
+    if (this.hushed) {
+      for (const item of items) this._notifyDropped(item);
+      return;
+    }
     let droppedCount = 0;
     for (const item of items) {
       if (!item || (item.kind !== 'comment' && item.kind !== 'gift')) continue;
