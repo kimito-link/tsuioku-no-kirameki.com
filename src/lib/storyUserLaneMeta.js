@@ -11,7 +11,7 @@
 
 import { isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
-import { compactNicoLaneUserId, anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
+import { compactNicoLaneUserId, anonymousNumberedDisplayName, isNameOnlyPersonKey } from './nicoAnonymousDisplay.js';
 import { shortUserKeyDisplay } from './userRooms.js';
 import { formatNicknameWithUidFallback } from './giftDisplayNickname.js';
 
@@ -49,6 +49,8 @@ export function storyUserLaneMetaLines(entry, httpCandidate, userLaneDedupeKey =
     }
     return { idLine: '—', nameLine: 'ID未取得' };
   }
+
+  if (isNameOnlyPersonKey(uid)) return { idLine: '', nameLine: nick || uid.replace(/^\w+:/, '') };
 
   if (isAnonymousStyleNicoUserId(uid)) {
     const idLine = compactNicoLaneUserId(uid);

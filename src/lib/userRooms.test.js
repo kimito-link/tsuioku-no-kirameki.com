@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { formatNicknameWithUidFallback } from './giftDisplayNickname.js';
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import {
   UNKNOWN_USER_KEY,
@@ -261,5 +262,15 @@ describe('createLiveAggregateComments', () => {
     expect(out.map((r) => r.userKey).sort()).toEqual(['u1', 'u3']);
     expect(live.diag.reused).toBe(0);
     expect(live.diag.rebuilt).toBe(2);
+  });
+});
+
+describe('名前だけで届いたギフト・広告の人', () => {
+  it('内部の番号(gift:ななみ)を表に出さず、名前だけ出す', () => {
+    expect(displayUserLabel('gift:ななみ', 'ななみ')).toBe('ななみ');
+    expect(displayUserLabel('sup:wis', '')).toBe('wis');
+    expect(shortUserKeyDisplay('gift:ななみ')).toBe('');
+    expect(formatNicknameWithUidFallback('gift:ななみ', '')).toBe('ななみ');
+    expect(displayUserLabel('5428353', '○●丸')).toBe('○●丸（5428353）');
   });
 });

@@ -363,5 +363,11 @@ export function nicoVideoPeopleAndComments(input) {
       ...(isAd ? { giftName: 'ニコニ広告' } : {}),
     });
   });
+  // 1件ごとの行にも、上で分かった名前と顔を付ける。付けないと会場が番号(nvc:…・gift:…)を名前として出す
+  for (const c of comments) {
+    const p = people.get(c.userId);
+    c.name = p.name;
+    if (p.avatarUrl) c.avatarUrl = p.avatarUrl;
+  }
   return { authors: [...people.values()], comments, replyCount, nicoruCount, giftCount, adCount };
 }

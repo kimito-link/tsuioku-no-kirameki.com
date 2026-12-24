@@ -92,6 +92,12 @@ describe('ニコ動の動画でマーケHTML を開く ID', () => {
   it.each([['sm9', true], ['so123', true], ['nm45', true], ['SM9', true], ['lv1', false], ['ch1', false], ['', false], ['sm', false]])('%s → %s', (id, want) => {
     expect(isNicoVideoMarketingId(id)).toBe(want);
   });
+  it('行に名前が入っていても、数字の ID の人の顔はレポートに渡る', () => {
+    const rows = nicoVideoExportCommentsFromCard(storedNicoCardWrap(), 'sm9').filter((c) => /^\d+$/.test(c.userId));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const c of rows) expect(c.avatarUrl, c.userId).toMatch(/^https:/);
+  });
+
   it('前面のページの身元がニコ動の動画なら、その動画ID(前のライブの lv を開かない)', () => {
     const id = videoIdentityFromUrl('https://www.nicovideo.jp/watch/sm9');
     expect(nicoVideoMarketingIdOf(id)).toBe('sm9');

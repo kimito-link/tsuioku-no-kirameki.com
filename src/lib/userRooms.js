@@ -3,13 +3,13 @@
  */
 
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
-import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
+import { anonymousNumberedDisplayName, isNameOnlyPersonKey } from './nicoAnonymousDisplay.js';
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
 import { commentRowsAppendIndex, commentRowsSameIds } from './laneAggregatesMemo.js';
 import { safeSlice } from './htmlText.js';
 
 /** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
-export { anonymousNumberedDisplayName };
+export { anonymousNumberedDisplayName, isNameOnlyPersonKey };
 
 export const UNKNOWN_USER_KEY = '__unknown__';
 
@@ -19,7 +19,7 @@ export const UNKNOWN_USER_KEY = '__unknown__';
  * @returns {string}
  */
 export function shortUserKeyDisplay(userKey) {
-  if (!userKey || userKey === UNKNOWN_USER_KEY) return '';
+  if (!userKey || userKey === UNKNOWN_USER_KEY || isNameOnlyPersonKey(userKey)) return '';
   const s = String(userKey);
   return s.length <= 18 ? s : `${s.slice(0, 8)}…${s.slice(-6)}`;
 }
@@ -34,6 +34,7 @@ export function displayUserLabel(userKey, nickname) {
   }
   // 2026-12-05: 名前の無い匿名は「匿名」ではなく会場・コメビュと同じ「匿名NNN」。
   const name = anonymousNumberedDisplayName(userKey, nickname);
+  if (isNameOnlyPersonKey(userKey)) return name || userKey.replace(/^\w+:/, '');
   const shortId = shortUserKeyDisplay(userKey);
   if (name) return `${name}（${shortId}）`;
   return shortId;

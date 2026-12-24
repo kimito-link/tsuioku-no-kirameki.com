@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "5aaccab0bad65edb1cff9de85dd91aeab4059790",
+  "base": "e1c71f968f835bf96148acb997556bc553dbc10f",
+  "at": "2026-12-24T23:11:53+00:00",
+  "fixedBy": "claude",
+  "what": "formatNicknameWithUidFallback が、名前の無い gift:名前 / sup:名前 の人に u/gift:名前 ではなく名前を返すようにした2行の直し。",
+  "why": "前のレビューの指摘(応援者トップで u/gift:ななみ になる)への対応。",
+  "focus": "差分は src/lib/giftDisplayNickname.js の2行と試験1行だけ。gift: / sup: 以外の ID の返り値が変わらないか、呼び出し元で困らないか。",
+  "files": [
+    ".cross-review/20261225-e1c71f96.json",
+    "src/lib/giftDisplayNickname.js",
+    "src/lib/userRooms.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 611,
+      "log": "20261225-080134-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -28,6 +28,11 @@ describe('storyUserLaneMetaLines', () => {
     });
   });
 
+  it('名前だけで届いたギフト・広告の人 → 内部の番号を ID の行に出さない', () => {
+    expect(storyUserLaneMetaLines({ userId: 'gift:ななみ', nickname: 'ななみ' }, '', '')).toEqual({ idLine: '', nameLine: 'ななみ' });
+    expect(storyUserLaneMetaLines({ userId: 'sup:wis', nickname: '' }, '', '')).toEqual({ idLine: '', nameLine: 'wis' });
+  });
+
   it('匿名スタイルの userId → compact ID + 匿名ニックネームフォールバック', () => {
     const r = storyUserLaneMetaLines({ userId: 'a:anon123', nickname: '' }, '', '');
     // idLine/nameLine は空でも '—' で埋まる

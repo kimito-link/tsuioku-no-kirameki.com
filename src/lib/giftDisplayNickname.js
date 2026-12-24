@@ -378,6 +378,8 @@ export function formatNicknameWithUidFallback(userId, resolvedNickname) {
   // 匿名（a:xxx と、タイムシフトの a: 無し hashed 形）は空を返して既存の匿名表示経路へ
   //   （v0.1.1558: 判定は正本 isNiconicoAnonymousUserId。a: 直書きだと hashed が u/<生ID> で画面に漏れる）
   if (isNiconicoAnonymousUserId(uid)) return '';
+  // 名前だけで届いた動画のギフト・広告の人(gift:ななみ)は、番号ではなく名前を返す
+  if (/^(gift|sup):/.test(uid)) return uid.replace(/^\w+:/, '');
   // 数値 uid なら `u/4814023` 形式（ニコ生の URL 形式に合わせる）
   if (/^\d+$/.test(uid)) return `u/${uid}`;
   // それ以外（予期しない形式）は uid をそのまま slice

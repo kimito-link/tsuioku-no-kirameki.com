@@ -17,7 +17,7 @@ import {
 import { isSiteDefaultSilhouetteUrl, faceInsteadOfSilhouette, faceForRowKey } from './avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { faceLetterOf, noteFaceName } from './letterFace.js';
-import { anonymousNumberedDisplayName, isNiconicoGuestPlaceholderNickname } from './nicoAnonymousDisplay.js';
+import { anonymousNumberedDisplayName, isNameOnlyPersonKey, isNiconicoGuestPlaceholderNickname } from './nicoAnonymousDisplay.js';
 import {
   formatNicknameWithUidFallback,
   scrubGiftRankingNickname
@@ -91,7 +91,7 @@ function isAnonymousOfficialDomRankUserKey(userKey) {
  * @returns {boolean}
  */
 function isSyntheticGiftSenderKey(userKey) {
-  return /^__(?:anon_gift|gift)_/.test(String(userKey || ''));
+  return /^__(?:anon_gift|gift)_/.test(String(userKey || '')) || isNameOnlyPersonKey(userKey);
 }
 
 /**
