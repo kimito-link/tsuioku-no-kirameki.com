@@ -29,6 +29,7 @@
  */
 
 import { giftBreakdownFromKokenJson } from '../src/lib/giftBreakdown.js';
+import { giftSightingsOf, mergeNewGifts } from '../src/lib/newGifts.js';
 import { buildKokenGiftHistoryUrl, isLikelyKokenGiftHistoryShape } from '../src/lib/kokenGiftHistoryApi.js';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 import { cachedRead } from '../src/server/upstashReadCache.js';
@@ -96,6 +97,13 @@ const TOTAL_BOARDS_KEY = 'live:total:boards';
  *   ★1回の収集で増えるのは HMGET×2・HSET×1(落とす配信者がいれば HDEL×1)。
  */
 export const TOTAL_STREAMER_KEY = 'live:total:streamer';
+/**
+ * ★2026-12-24 新しく出たギフト(判定は src/lib/newGifts.js)。
+ *   - GIFTS_KNOWN_KEY: 見たことのあるギフトの控え(セット・中身は画像の名前)。期限なし。
+ *   - NEW_GIFTS_KEY: 画面に出す一覧。
+ */
+const GIFTS_KNOWN_KEY = 'live:gifts:known';
+const NEW_GIFTS_KEY = 'live:gifts:new';
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 /**
  * ★1回の収集で【中身まで取る】配信数。
@@ -741,6 +749,39 @@ async function handleStreamerTotal(req, res) {
   });
 }
 
+/**
+ * ギフトの届いている配信の履歴を見て、新しく出たギフトの一覧を更新する。cron(鍵つき)の収集のときだけ。
+ * @param {any} payload collect() の結果
+ * @returns {Promise<{ seen: number, listed: number }>}
+ */
+export async function updateNewGifts(payload) {
+  const lives = payload.lives.filter((/** @type {any} */ l) => l.giftTotal > 0);
+  const found = await mapPool(lives, FETCH_CONCURRENCY, async (l) => giftSightingsOf(l, await fetchJsonSafe(buildKokenGiftHistoryUrl(l.liveId))));
+  const sightings = found.flat().filter(Boolean);
+  const keys = [...new Set(sightings.map((s) => s.key))];
+  const [prevRaw, flags] = await Promise.all([
+    upstash(['GET', NEW_GIFTS_KEY]),
+    keys.length ? upstash(['SMISMEMBER', GIFTS_KNOWN_KEY, ...keys]) : []
+  ]);
+  const unseen = new Set(keys.filter((_, i) => Number(flags[i]) === 0));
+  const next = mergeNewGifts(parseJsonOrNull(prevRaw), sightings, unseen, Date.now());
+  // 一覧を先に書く。控えだけ書けて一覧に失敗すると、そのギフトが二度と載らない。
+  await upstash(['SET', NEW_GIFTS_KEY, JSON.stringify(next)]);
+  if (unseen.size) await upstash(['SADD', GIFTS_KNOWN_KEY, ...unseen]);
+  return { seen: keys.length, listed: next.gifts.length };
+}
+
+/** GET /api/live-ranking?newgifts=1 — 新しく出たギフトの一覧。 */
+async function handleNewGifts(res) {
+  const data = parseJsonOrNull((await cachedRead(NEW_GIFTS_KEY, () => upstash(['GET', NEW_GIFTS_KEY]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value);
+  if (!data) {
+    res.status(404).json({ ok: false, error: 'not collected yet' });
+    return;
+  }
+  res.setHeader('Cache-Control', PUBLIC_READ_CDN);
+  res.status(200).json({ ok: true, ...data });
+}
+
 /** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
 async function handleTotal(res) {
   const raw = (await cachedRead(TOTAL_BOARDS_KEY + ':boards', () => upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
@@ -848,6 +889,11 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (String(req.query?.newgifts || '') === '1') {
+      await handleNewGifts(res);
+      return;
+    }
+
     if (req.query?.gifts !== undefined) {
       await handleGifts(req, res);
       return;
@@ -930,7 +976,13 @@ export default async function handler(req, res) {
       } catch (e) {
         totals = { error: String((e && e.message) || e).slice(0, 120) };
       }
-      res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length, totals });
+      let newGifts = null;
+      try {
+        newGifts = await updateNewGifts(payload);
+      } catch (e) {
+        newGifts = { error: String((e && e.message) || e).slice(0, 120) };
+      }
+      res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length, totals, newGifts });
       return;
     }
 

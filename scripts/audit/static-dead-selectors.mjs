@@ -669,8 +669,8 @@ const SURFACES = [
     label: '/live/ (tsuioku-no-kirameki/live/index.html)',
     entries: ['src/extension/live-ranking-entry.js'],
     // ★/live/total/(総合ランキング)も live-ranking.css を共用する=その画面の部品も作り手に数える。 app/live.html は会場(live-app.js)も読む。
-    extraProducerFiles: ['tsuioku-no-kirameki/assets/js/site-chrome-lp.js', 'tsuioku-no-kirameki/assets/js/kouhaku-board.js', 'src/extension/live-total-entry.js', 'app/live-app.js', 'app/live-view-venue.js'],
-    htmls: ['tsuioku-no-kirameki/live/index.html', 'app/live.html', 'tsuioku-no-kirameki/live/total/index.html'],
+    extraProducerFiles: ['tsuioku-no-kirameki/assets/js/site-chrome-lp.js', 'tsuioku-no-kirameki/assets/js/kouhaku-board.js', 'src/extension/live-total-entry.js', 'src/extension/live-gifts-entry.js', 'src/lib/newGifts.js', 'app/live-app.js', 'app/live-view-venue.js'],
+    htmls: ['tsuioku-no-kirameki/live/index.html', 'app/live.html', 'tsuioku-no-kirameki/live/total/index.html', 'tsuioku-no-kirameki/live/gifts/index.html'],
     cssFiles: ['tsuioku-no-kirameki/assets/css/yukkuri-thread.css', 'tsuioku-no-kirameki/assets/css/site-chrome-lp.css', 'tsuioku-no-kirameki/assets/css/live-ranking.css'],
     sharedCss: new Set(['tsuioku-no-kirameki/assets/css/yukkuri-thread.css', 'tsuioku-no-kirameki/assets/css/site-chrome-lp.css']),
     jsCssFiles: [],
