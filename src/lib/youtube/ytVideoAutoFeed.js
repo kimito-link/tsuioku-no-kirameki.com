@@ -1,6 +1,6 @@
 // ytVideoAutoFeed.js — POP を開いて YouTube 動画を見ているあいだ、ライブ配信と同様にコメントの続きを自動で進める制御(純関数)。
 // 決まり:
-//  - 同じ動画を見ているあいだは 1 回だけ 'all' を送る(連続送信・多重起動しない)。別の動画を見て戻ったら、もう一度送る
+//  - 同じ動画を見ているあいだは 1 回だけ 'all' を送る(連続送信・多重起動しない)。別の動画を見て戻ったら・ページを読み込み直したら、もう一度送る
 //  - ユーザーが「止める」を押した動画は自動で再開しない
 //  - POP が非表示のあいだ・読み込み中・完了・上限・エラー時は送らない
 //  - 実際の取得は視聴ページ側の ytCommentFeedPage.js(2秒間隔・429/2回失敗停止・最大20,000件)に委ねる
@@ -43,6 +43,11 @@ export function createYtVideoAutoFeedController(deps) {
       } else if (mode === 'all' || mode === 'more') {
         userStopped.delete(vid);
       }
+    },
+
+    /** 視聴ページが読み込み直された。ページは読みかけを捨てているので、もう一度送れるようにする @param {string} videoId */
+    onPageReload(videoId) {
+      if (videoId === autoStarted) autoStarted = '';
     },
 
     /**

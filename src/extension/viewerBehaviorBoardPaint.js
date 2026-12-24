@@ -27,6 +27,7 @@ import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey, videoIdFromSummaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
 import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
+import { youtubeVideoIdFromUrl } from '../lib/youtube/youtubeExportTabMatch.js';
 import { createYtVideoAutoFeedController } from '../lib/youtube/ytVideoAutoFeed.js';
 import { syncVoiceButtonLabel } from '../lib/voiceButtonLabel.js';
 
@@ -126,6 +127,10 @@ const ytVideoAutoFeed = createYtVideoAutoFeedController({
     }
   },
   isVisible: () => (typeof document === 'undefined' ? false : document.visibilityState === 'visible'),
+});
+// 住所が変わらない読み込み = 同じ動画のページの再読み込み(ページの中の移動なら change.url が付く)
+globalThis.chrome?.tabs?.onUpdated?.addListener((_tabId, change, tab) => {
+  if (change.status === 'loading' && !change.url) ytVideoAutoFeed.onPageReload(youtubeVideoIdFromUrl(/** @type {any} */ (tab).__ytUrl || tab.url || ''));
 });
 
 /**
