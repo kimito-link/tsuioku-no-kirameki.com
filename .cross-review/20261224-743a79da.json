@@ -1,6 +1,6 @@
 {
-  "reviewedSha": "3bc5927124e5403354e4baa6dcd508196b7b6251",
-  "base": "fd7436ef39540c723af5b0cd9477931ff7991665",
+  "reviewedSha": "743a79da8591320340c57f5b3e9aa1d6f474bbbf",
+  "base": "e6ac136fbdd86cf3fe8c65388b0342a7ea33304d",
   "at": "2026-12-24T10:42:44+00:00",
   "fixedBy": "claude",
   "what": "会場の応援者トップを、あとから届いた本人のアイコンでも描き直す(正本 topSupporterFaces.js)。初回の吹き出しの位置を会場モードのボタンに合わせる。名前の「@@」と、りんくの段の案内の言葉を直す",
