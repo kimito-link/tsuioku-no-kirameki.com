@@ -19,6 +19,14 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -197,7 +205,7 @@
       "destination": "/tsuioku-no-kirameki/live/event/index.html"
     },
     {
-      "source": "/:path((?!tsuioku-no-kirameki/|app/|extension/|api/|_next/).*)",
+      "source": "/:path((?!tsuioku-no-kirameki/|app/|extension/|api/|_next/|\\.well-known/).*)",
       "missing": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }],
       "destination": "/tsuioku-no-kirameki/:path"
     }
