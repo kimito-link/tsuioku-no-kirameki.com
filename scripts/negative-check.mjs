@@ -6,7 +6,8 @@
  *   node scripts/negative-check.mjs --ext extension --out .artifacts/negative-check --url youtube-video=https://www.youtube.com/watch?v=…
  *   対象の一覧は demo-check-targets.mjs。--only で絞る(既定 youtube-live,youtube-video)。
  *
- * 合格: 外した状態で、青い本文(leaked)が会場・横の欄とも 0。ふだん(両方出す)に青い本文が見えていた件数も並べる。
+ * 合格: ふだん青い印が見えていたページで、外すと青い本文(leaked)が会場・横の欄とも 0。
+ *   青い印が1つも無かった・途中で別のページへ移ったときは measured: false(測れていない)。
  */
 import { chromium } from 'playwright';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -63,8 +64,10 @@ try {
     const page = await ctx.newPage();
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.locator('.nlsb-toggle').click({ timeout: 40_000 });
-    for (const y of [900, 1800, 2700, 3600]) { await page.waitForTimeout(watchMs / 5); await page.evaluate((top) => scrollTo(0, top), y); }
-    await page.evaluate(() => scrollTo(0, 0));
+    for (const y of [900, 1800, 2700, 3600]) { await page.waitForTimeout(watchMs / 5); await page.evaluate((top) => { scrollTo(0, top); for (const v of document.querySelectorAll('video')) if (Number.isFinite(v.duration)) v.pause(); }, y); }
+    // 再生が終わると次の動画へ移り、ON と OFF で別のページを比べてしまう
+    await page.evaluate(() => { scrollTo(0, 0); for (const v of document.querySelectorAll('video')) v.pause(); });
+    r.at = page.url();
     await page.waitForTimeout(watchMs / 5);
     r.on = { blueInVenue: await blueCount(page), venue: await auditVenue(sw, page.url()), panel: await auditPanel(panel) };
     await page.screenshot({ path: join(out, `${target.id}-venue-on.png`) });
@@ -74,7 +77,9 @@ try {
     r.off = { blueInVenue: await blueCount(page), venue: await auditVenue(sw, page.url()), panel: await auditPanel(panel) };
     await page.screenshot({ path: join(out, `${target.id}-venue-off.png`) });
     await panel.screenshot({ path: join(out, `${target.id}-panel-off.png`) });
-    r.ok = r.off.venue?.leaked === 0 && r.off.panel?.leaked === 0;
+    // コメントが読めていない・途中で別のページへ移ったときは、漏れ 0 でも合格にしない
+    r.measured = page.url() === r.at && r.on.blueInVenue > 0 && (r.off.venue?.shown || 0) + (r.off.panel?.shown || 0) > 0;
+    r.ok = r.measured && r.off.venue?.leaked === 0 && r.off.panel?.leaked === 0;
     await page.close();
     await panel.close();
   }

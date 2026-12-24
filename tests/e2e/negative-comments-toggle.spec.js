@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test, expect, dismissExtensionUsageTermsGate, openNlPopupSettings } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
 import { openInlineVenue } from './venueProbe.js';
+import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 import { VID, demoVideoPageHtml, routeDemoVideo } from '../../scripts/lib/demo-video-page.mjs';
 
 const KEY = 'nls_mood_show_negative_comments_v1';
@@ -134,3 +135,35 @@ test('動画: 外すと会場と横の欄のコメントに出ず、戻すと出
   await expect.poll(async () => (await found(venue, HARSH)).length, { timeout: 20_000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await found(pop, HARSH)).length, { timeout: 20_000 }).toBeGreaterThan(0);
 });
+
+// ニコ生以外は保存場所が仕切られている。はじめにページで外した設定が、ほかのサービスの画面にも届くことを見る
+for (const [service, key] of [['YouTube', 'abcdEFGH123'], ['Twitch', 'tw.testchan.41234567890']]) {
+  test(`${service}のライブ: はじめにページで外すと、会場とコメント一覧に出ない`, async ({ context }) => {
+    const sw = await worker(context);
+    const base = baseOf(sw);
+    const welcome = await context.newPage();
+    await welcome.goto(`${base}welcome.html`);
+    const list = await context.newPage();
+    await list.goto(`${base}yt-comeview.html`);
+    const send = (/** @type {string[]} */ texts) => list.evaluate(([k, items]) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: k, claimActive: true, items } }), [key, texts.map((text, i) => ({
+      id: `m-${text}-${i}`, channelId: `person-${i}`, name: `ファン${i}`, login: `fan${i}`, iconUrl: '', badges: [], ts: '', text, kind: 'text', amount: 0, currency: '', postedAtMs: Date.now() }))]);
+    await list.evaluate((k) => chrome.storage.local.set({ yt_last_stream_url: { url: k.startsWith('tw.') ? 'https://www.twitch.tv/testchan' : `https://www.youtube.com/watch?v=${k}`, key: k, at: Date.now() } }), key);
+    await send([GOOD, HARSH, 'こんにちは']);
+    await list.reload();
+    const venue = await context.newPage();
+    await venue.setViewportSize({ width: 1280, height: 900 });
+    await venue.goto(`${base}yt-venue.html?lv=${computePseudoLvForVideoId(key)}`);
+    await expect.poll(async () => (await found(list, HARSH)).length, { timeout: 30_000 }).toBeGreaterThan(0);
+    await expect(venue.locator('.nlsb-venue-lane-stack .nl-story-userlane-cell').first()).toBeVisible({ timeout: 40_000 });
+
+    await welcome.getByLabel('ネガティブなコメントも表示する').uncheck();
+    await expect.poll(() => found(list, HARSH), { timeout: 20_000 }).toEqual([]);
+    await send([LATE, `${GOOD}の続き`]);
+    await expect.poll(async () => (await found(list, `${GOOD}の続き`)).length, { timeout: 30_000 }).toBeGreaterThan(0);
+    await expect.poll(async () => (await found(venue, `${GOOD}の続き`)).length, { timeout: 30_000 }).toBeGreaterThan(0);
+    for (const page of [list, venue]) for (const text of [HARSH, LATE]) expect(await found(page, text)).toEqual([]);
+
+    await welcome.getByLabel('ネガティブなコメントも表示する').check();
+    await expect.poll(async () => (await found(list, LATE)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  });
+}
