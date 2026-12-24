@@ -1,3 +1,4 @@
+import { videoLoadState, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
 import { describe, it, expect } from 'vitest';
 import {
   createKkVodCommentSeed, kickVodHistoryUrl, parseKickVideo, kickVodRowsFromHistory,
@@ -165,6 +166,10 @@ describe('最初の回の途中で読み損ねたら、自分で続きを読み�
     expect(seed.rows('vid').map((r) => r.commentId)).toEqual(['1']);
     // ページ側の合図が来なくても、10 秒後に 1 回だけ読み直しの合図を自分で置く
     expect(timers.map((x) => x.ms)).toEqual([KK_VOD_RETRY_GAP_MS]);
+    // 自分で読み直す間は「止まりました・失敗しました」と言わない
+    const card = () => ({ platform: 'kick', commentFeed: seed.feedState('vid') });
+    expect(videoLoadState(card()).state).toBe('waiting');
+    expect(videoRecordedHowTo(card(), 1)).toBe('少し待って続きを読みます');
     expect(seed.feedState('vid').error).toBe('failed');
     t += KK_VOD_RETRY_GAP_MS - 1;
     await seed.ensure('vid'); // まだ 10 秒たっていない
@@ -186,6 +191,9 @@ describe('最初の回の途中で読み損ねたら、自分で続きを読み�
     for (let i = 0; i < KK_VOD_AUTO_RETRY_MAX + 3; i += 1) { t += KK_VOD_RETRY_GAP_MS; await seed.ensure('vid'); }
     expect(calls - after1).toBe(KK_VOD_AUTO_RETRY_MAX);
     expect(seed.feedState('vid').error).toBe('failed');
+    const card = { platform: 'kick', commentFeed: seed.feedState('vid') };
+    expect(videoLoadState(card).state).toBe('stopped');
+    expect(videoRecordedHowTo(card, 1)).toBe('続きの取得に失敗しました');
     expect(timers.length).toBe(KK_VOD_AUTO_RETRY_MAX); // 合図も上限まで(続けて回らない)
   });
   it('失敗していなければ 2 回目の ensure は何もしない(続きは下まで送ったとき)', async () => {

@@ -9,7 +9,7 @@ import {
   subscriberCountTextInInnertube,
   videoIdFromYtInitialData,
 } from './ytConcurrentViewers.js';
-import { parseYtVideoIdFromUrl } from './ytPageMeta.js';
+import { parseYtVideoIdFromUrl, ytOwnerIconFromInitialData } from './ytPageMeta.js';
 import {
   classifyYtWatchContentKind,
   viewCountFromPlayerResponse,
@@ -149,6 +149,11 @@ export function startYtPageViewerReader() {
     if (subText) document.documentElement?.setAttribute('data-nl-yt-subscribers', subText);
     if (count != null) publish(id, count);
     else flushPending();
+    const ownerIcon = ytOwnerIconFromInitialData(data);
+    if (ownerIcon) {
+      document.documentElement?.setAttribute('data-nl-yt-owner-icon', ownerIcon);
+      document.documentElement?.setAttribute('data-nl-yt-owner-icon-video-id', id);
+    }
     publishVodSignals(data, player, id);
   };
 
@@ -431,6 +436,8 @@ export function startYtPageViewerReader() {
     root?.removeAttribute('data-nl-yt-viewers');
     root?.removeAttribute('data-nl-yt-video-id');
     root?.removeAttribute('data-nl-yt-view-count');
+    root?.removeAttribute('data-nl-yt-owner-icon');
+    root?.removeAttribute('data-nl-yt-owner-icon-video-id');
     root?.removeAttribute('data-nl-yt-view-count-video-id');
     root?.removeAttribute('data-nl-yt-is-live');
     root?.removeAttribute('data-nl-yt-is-live-content');

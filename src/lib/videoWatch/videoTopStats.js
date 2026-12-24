@@ -163,6 +163,7 @@ export function videoRecordedHowTo(card, recorded) {
     const wall = videoFeedWallText(platform, cf);
     if (wall) return wall;
     if (cf.loading === true) return '続きを読み込み中…';
+    if (cf.error && cf.retrying === true) return '少し待って続きを読みます';
     if (cf.error) return '続きの取得に失敗しました';
     if (cf.full === true) return '読み込み上限まで到達';
     if (cf.done === true) {
@@ -213,7 +214,7 @@ export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
   if (!cf) return { state: 'none', label: '' };
-  if (cf.error) return { state: 'stopped', label: '止まりました' };
+  if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
   return { state: 'waiting', label: '読み込み中…' };

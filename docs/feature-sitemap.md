@@ -422,7 +422,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 426</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 427</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -516,6 +516,7 @@
 - `src/extension/venueWindowVideo.js` — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
 - `src/extension/viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
+- `src/extension/watchPageUrl.js` — 視聴ページの入口・会場が共通で使う「いま見ている配信・動画の住所」(L1)。
 - `src/extension/wireVideoLanePersonDetail.js` — 通常動画のサムネイルを押したとき、横の欄の中にその人の行動を出す。
 - `src/extension/yt-page-boot.js` — 会場(yt-venue-inline.js・約800KB)を配信の視聴ページだけに載せる。
 - `src/lib/adLanePicksFromRooms.js` — 広告ランキング行(officialDomRankingRowsToStripRooms の room)を、popup/会場の人物タイル
@@ -1497,7 +1498,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 540</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 542</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1654,6 +1655,7 @@
 - `src/extension/influenceFaceAuditHook.js` — 画面の顔のうち「人数の控えがあるのに札が出ていない顔」「人数を取りに行けていない顔」を、場所ごとに数える計器の入口。
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
+- `src/extension/onPageMove.js` — ページを読み直さずに URL が変わったら、すぐ知らせる(L1・視聴ページの入口が共通で使う)。
 - `src/extension/orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
 - `src/extension/popup/eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
 - `src/extension/popup/init/frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
@@ -1932,6 +1934,7 @@
 - `src/lib/swStaleCheck.js` — service worker が古い中身のまま動いていないかを確かめ、古ければ1回だけ拡張を読み込み直す(v0.1.1972)。
 - `src/lib/symptomVerdicts.js` — 「症状名でそのまま引ける」特化判定を**複数**出す純関数。
 - `src/lib/tabLeaderLock.js` — PR1-b/PR2（feat/multitab-scale-ultraC）: 同一 origin の複数タブのうち「1タブだけ」が
+- `src/lib/tiktok/ttFeedVideo.js` — TikTok の「おすすめ」など、動画を縦に送って見る画面で「いま見ている動画」を決める。
 - `src/lib/tiktok/ttVodCommentFeed.js` — 【責務】TikTok の動画(録画)のコメントを、ページと同じ一覧の口(/api/comment/list/)から 20 件ずつ読む。
 - `src/lib/timeAuthority.js` — timeAuthority — 「その値がいつ真だったか」と「その値は判定に使えるか」の【唯一の正本】。
 - `src/lib/timeAuthorityRegistry.js` — timeAuthorityRegistry — 「独自に時点フィールドを持つファイル」の凍結リスト(祖父条項)。
@@ -2061,6 +2064,7 @@
 - `v0.1.2591` 2026-12-24 — 匿名の人を「この配信が初めて」と書かない
 
 ### 🏟 会場・席 (12版)
+- `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2602` 2026-12-24 — 別ウィンドウの会場で席が窓いっぱいに広がります
@@ -2072,13 +2076,12 @@
 - `v0.1.2593` 2026-12-24 — 顔の画像が読めない人も、ゆっくり顔で出ます
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
-- `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 
 ### 🎈 吹き出し (2版)
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2599` 2026-12-24 — 初めて使う人に分かる言葉と案内にしました
 
-### 🎁 ギフト (11版)
+### 🎁 ギフト (10版)
 - `v0.1.2604` 2026-12-24 — 保存できない間に届いたギフトが消えるのを直しました
 - `v0.1.2603` 2026-12-24 — 参加配信者の欄に古い順位が残るのを直しました
 - `v0.1.2600` 2026-12-24 — ギフトの一覧で匿名の人は名前だけ出ます
@@ -2089,11 +2092,10 @@
 - `v0.1.2589` 2026-12-24 — ギフト履歴の種類別の合計を個数で数えます
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
-- `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 
 ### 🔊 読み上げ (2版)
+- `v0.1.2605` 2026-12-24 — TikTok の開いてすぐのコメントを記録・横の欄の追従を修正
 - `v0.1.2588` 2026-12-24 — 非表示を変えても今のコメントが残るように
-- `v0.1.2585` 2026-12-24 — 一度出た人の影響力の数字が消えないように
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2587` 2026-12-24 — 広告の動画が流れてもパネルが動かない
