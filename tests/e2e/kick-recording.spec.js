@@ -136,7 +136,9 @@ function startFakeRealtime() {
     server.listen(0, '127.0.0.1', () => {
       const port = /** @type {any} */ (server.address()).port;
       const spki = execFileSync('sh', ['-c', `openssl x509 -in '${cert}' -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`]).toString().trim();
-      resolve({ port, spki, received, urls, close: () => new Promise((r) => { wss.close(); server.close(() => r(undefined)); }) });
+      // あとから流す1件(タブを閉じる直前のコメントが残るかを見る)
+      const broadcast = (/** @type {string} */ text) => wss.clients.forEach((c) => c.send(text));
+      resolve({ port, spki, received, urls, broadcast, close: () => new Promise((r) => { wss.close(); server.close(() => r(undefined)); }) });
     });
   });
 }
@@ -491,4 +493,10 @@ test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む
   const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat;
   expect(d).toMatchObject({ provider: 'pusher', pusherKey: PUSHER_FALLBACK_KEY, wsState: 'open' });
   expect(/** @type {any} */ (rt).urls[0]).toMatch(new RegExp(`^/app/${PUSHER_FALLBACK_KEY}\\?protocol=7`));
+
+  // 初めて書いた人は顔を聞き終わるまで手元で待たせる。その間にタブを閉じても、コメントは記録に残る(#1094)
+  /** @type {any} */ (rt).broadcast(asPusher(chat('last-1', 2000, 'LastFan', 'last-fan', 'とじる直前')));
+  await page.waitForTimeout(100);
+  await page.close();
+  await expect.poll(async () => (await readRows(sw)).filter((/** @type {string} */ r) => r.includes('とじる直前')), { timeout: 15_000 }).toEqual(['text:kk:2000:LastFan:とじる直前:0::-']);
 });
