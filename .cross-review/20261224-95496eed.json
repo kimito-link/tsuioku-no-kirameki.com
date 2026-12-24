@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "95496eed489b81c33cf0ea67e2e29c1d45083f08",
+  "base": "12fd2249e7be20c3b575c8635fd977662b2c6d13",
+  "at": "2026-12-24T21:52:40+00:00",
+  "fixedBy": "claude",
+  "what": "Kick・ツイキャス・ミクチャ・ABEMA の入口で、配信の鍵が変わったら最後に読んだフォロワー数を空にする",
+  "why": "同じタブで配信 A→B に移り B の人数が読めないまま B が終わる/離れると、A の人数が B の記録の force の1回に入っていた",
+  "focus": "鍵が変わる所の取りこぼし・同じ配信の途中で空にしてしまわないか",
+  "files": [
+    ".pending-changelog/four-platform-switch-follower.md",
+    "extension-youtube/src/ab-content-entry.js",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/mx-content-entry.js",
+    "extension-youtube/src/tc-content-entry.js",
+    "src/lib/abema/abStreamSwitchFollowerEnd.test.js",
+    "src/lib/kick/kkStreamSwitchFollowerEnd.test.js",
+    "src/lib/mixch/mxStreamSwitchFollowerEnd.test.js",
+    "src/lib/twitcasting/tcStreamSwitchFollowerEnd.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
