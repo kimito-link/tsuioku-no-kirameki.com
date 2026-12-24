@@ -1,6 +1,7 @@
 import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout } from './storageOpTimeout.js';
 import { appendGiftEventsArchive, giftEventsArchiveKeyForEventsKey } from './giftEventsArchive.js';
 import { appendGiftUsersArchive, giftUsersArchiveKeyForUsersKey } from './giftUsersArchive.js';
+import { isContextInvalidatedError } from './reportSilentError.js';
 
 /** あふれた分の置き場: 鍵ごとに置き場の鍵と足し方(個別ギフト 500 件・送り主一覧 2,000 人)。 */
 const ARCHIVES = [
@@ -10,6 +11,9 @@ const ARCHIVES = [
 
 /** 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。 */
 export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
+
+/** 書けなかったギフトを、次のギフトを待たずに書き直すまでの待ち(ms)。最後の値で書けるまで繰り返す。 */
+export const GIFT_UNWRITTEN_RETRY_DELAYS_MS = Object.freeze([5000, 15000, 60000]);
 
 /**
  * ギフトの storage 更新(get→merge→set)を有界化する共通ヘルパー(content-entry から移設)。
@@ -38,11 +42,19 @@ export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
  *   送り主一覧(nls_gift_users_<lv>)の 2,000 人からあふれた古い人も同じく置き場(nls_giftusr_old_<lv>・
  *   giftUsersArchive.js)へ移す。
  *
+ * 2026-12-24: 書き込みが失敗した(容量切れ「Resource::kQuotaBytes quota exceeded」等で set が断られた・読み込みが
+ *   時間切れのまま)ギフトは、以前は onError に知らせるだけで二度と書かなかった(NDGR は同じ番号を二度送らない=
+ *   失敗している間のギフトは跡形もなく消えた)。断られた set は何も書いていないので、その更新(mergeFn)をキーごとに
+ *   覚えておき、次にそのキーを書くときに先に足し直す。次のギフトが来なくても unwrittenRetryDelaysMs の間隔で
+ *   書き直す(書けるまで・捨てない)。足し直しは appendGiftEvents / mergeGiftUsers を通すので、番号(messageId)・
+ *   通知の回(noticeKey)・送り主の鍵で二重にならない。set の timeout は持ち越さない(後で書かれ得る・上の理由)。
+ *
  * @param {{
  *   get: (key: string) => Promise<Record<string, unknown>>,
  *   set: (items: Record<string, unknown>) => Promise<void>,
  *   timeoutMs: number,
- *   readRetryDelaysMs?: number[]
+ *   readRetryDelaysMs?: number[],
+ *   unwrittenRetryDelaysMs?: number[]
  * }} deps
  * @returns {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }, onError?: (err: unknown) => void) => Promise<void>}
  */
@@ -50,6 +62,11 @@ export function createGiftStorageRmw(deps) {
   /** @type {Map<string, Promise<void>>} キーごとの列の末尾 */
   const tails = new Map();
   const retryDelays = Array.isArray(deps.readRetryDelaysMs) ? deps.readRetryDelaysMs : GIFT_READ_RETRY_DELAYS_MS;
+  const unwrittenDelays = Array.isArray(deps.unwrittenRetryDelaysMs) && deps.unwrittenRetryDelaysMs.length
+    ? deps.unwrittenRetryDelaysMs
+    : GIFT_UNWRITTEN_RETRY_DELAYS_MS;
+  /** @type {Map<string, { steps: Array<(existing: any[]) => any>, onError?: (err: unknown) => void, attempt: number, timer: any }>} キーごとの書けなかった更新 */
+  const unwritten = new Map();
 
   /** @param {string} storageKey @returns {Promise<Record<string, unknown>>} */
   const readWithRetry = async (storageKey) => {
@@ -85,22 +102,74 @@ export function createGiftStorageRmw(deps) {
     }
   };
 
-  /** @type {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }, onError?: (err: unknown) => void) => Promise<void>} */
+  /**
+   * 書けなかった更新を覚え、次のギフトを待たずに書き直す予約をする(同じキーの更新は1本の列なので、覚えている分は runOnce の始めに必ず取り出し済み)。
+   * @param {string} storageKey @param {Array<(existing: any[]) => any>} steps @param {((err: unknown) => void)|undefined} onError
+   * @param {number} attempt @param {unknown} err
+   */
+  const keepUnwritten = (storageKey, steps, onError, attempt, err) => {
+    if (!steps.length) return;
+    const entry = { steps, onError, attempt, timer: /** @type {any} */ (null) };
+    unwritten.set(storageKey, entry);
+    // 拡張が入れ替わった古いタブでは何度やっても書けない(覚えておくだけで書き直しは予約しない)
+    if (isContextInvalidatedError(err)) return;
+    const wait = Math.max(0, Number(unwrittenDelays[Math.min(attempt, unwrittenDelays.length - 1)]) || 0);
+    entry.timer = setTimeout(() => {
+      entry.timer = null;
+      if (unwritten.get(storageKey) === entry) void giftStorageRmw(storageKey, null, undefined);
+    }, wait);
+  };
+
+  /**
+   * 覚えていた更新と今回の更新を、読んだ配列へ順に足す。あふれた分は順につなぐ。
+   * @param {any[]} existing @param {Array<(existing: any[]) => any>} steps @param {(err: unknown) => void} report
+   * @returns {{ next: any[], storageTouched: boolean, overflow?: any[] }}
+   */
+  const applySteps = (existing, steps, report) => {
+    let next = existing;
+    let storageTouched = false;
+    /** @type {any[]} */
+    let overflow = [];
+    for (const step of steps) {
+      try {
+        const r = step(next);
+        next = r.next;
+        if (r.storageTouched) storageTouched = true;
+        if (Array.isArray(r.overflow) && r.overflow.length) overflow = overflow.concat(r.overflow);
+      } catch (err) {
+        report(err);
+      }
+    }
+    return overflow.length ? { next, storageTouched, overflow } : { next, storageTouched };
+  };
+
+  /** @type {(storageKey: string, mergeFn: ((existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }) | null, onError?: (err: unknown) => void) => Promise<void>} */
   const runOnce = async (storageKey, mergeFn, onError) => {
+    const held = unwritten.get(storageKey);
+    unwritten.delete(storageKey);
+    if (held?.timer) clearTimeout(held.timer);
+    const steps = (held ? held.steps : []).concat(mergeFn ? [mergeFn] : []);
+    const report = typeof onError === 'function' ? onError : held?.onError;
+    if (!steps.length) return;
     try {
       const bag = await readWithRetry(storageKey);
       const existing = Array.isArray(bag?.[storageKey]) ? bag[storageKey] : [];
-      const { next, storageTouched, overflow } = mergeFn(/** @type {any[]} */ (existing));
+      const { next, storageTouched, overflow } = applySteps(/** @type {any[]} */ (existing), steps, (err) => {
+        if (typeof report === 'function') report(err);
+      });
       if (!storageTouched) return;
       const items = await withArchive(storageKey, next, overflow);
       await runStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
     } catch (err) {
       if (err === STORAGE_OP_TIMED_OUT) return;
-      if (typeof onError === 'function') onError(err);
+      // 読めなかった・断られた=何も書いていない。消さずに覚えておき、次に書けたときに書く。
+      keepUnwritten(storageKey, steps, report, held ? held.attempt + 1 : 0, err);
+      if (typeof report === 'function') report(err);
     }
   };
 
-  return function giftStorageRmw(storageKey, mergeFn, onError) {
+  /** @type {(storageKey: string, mergeFn: ((existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }) | null, onError?: (err: unknown) => void) => Promise<void>} */
+  const giftStorageRmw = (storageKey, mergeFn, onError) => {
     const prev = tails.get(storageKey) ?? Promise.resolve();
     const run = prev.catch(() => {}).then(() => runOnce(storageKey, mergeFn, onError));
     tails.set(storageKey, run);
@@ -111,4 +180,6 @@ export function createGiftStorageRmw(deps) {
       .catch(() => {});
     return run;
   };
+
+  return /** @type {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }, onError?: (err: unknown) => void) => Promise<void>} */ (giftStorageRmw);
 }
