@@ -4818,6 +4818,20 @@
       ]
     },
     {
+      "file": "src/lib/reportUserThumb.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/selfPostedMatcher.js",
       "featureCount": 3,
       "features": [
@@ -5099,6 +5113,20 @@
     },
     {
       "file": "src/lib/userProfileLinkHtml.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/userThumbGrid.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -13278,16 +13306,6 @@
       ]
     },
     {
-      "file": "src/lib/reportUserThumb.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.js",
       "featureCount": 1,
       "features": [
@@ -14189,16 +14207,6 @@
     },
     {
       "file": "src/lib/userSupportGridAccent.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/userThumbGrid.js",
       "featureCount": 1,
       "features": [
         "popup"
