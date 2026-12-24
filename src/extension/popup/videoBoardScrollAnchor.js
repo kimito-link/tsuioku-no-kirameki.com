@@ -30,7 +30,8 @@ export function shouldAnchorBelowVideoVenue(scroller, host) {
   const top = Number(scroller.scrollTop) || 0;
   const sh = Number(scroller.scrollHeight) || 0;
   const ch = Number(scroller.clientHeight) || 0;
-  if (sh <= ch + 2) return false;
+  // いちばん上は題名と件数を見ているところ。中身が少ないうちは最下部でもあるので、先に外す
+  if (top <= 0 || sh <= ch + 2) return false;
   if (isNlMainNearBottom({ scrollTop: top, scrollHeight: sh, clientHeight: ch })) return true;
   const more = host?.querySelector?.('.nlsb-nvv__more');
   if (more && typeof more.getBoundingClientRect === 'function' && typeof scroller.getBoundingClientRect === 'function') {

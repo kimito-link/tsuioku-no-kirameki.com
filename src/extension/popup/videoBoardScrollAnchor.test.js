@@ -37,4 +37,15 @@ describe('videoBoardScrollAnchor (動画コメント追記時に下の閲覧位�
 
     expect(main.scrollTop).toBe(400);
   });
+
+  it('いちばん上にいるときは、中身が少なくて最下部でもあっても動かさない', () => {
+    document.body.innerHTML = '<main id="nlPopupPrimary"><div id="nlsb-viewer-behavior-board"></div></main>';
+    const main = /** @type {HTMLElement} */ (document.getElementById('nlPopupPrimary'));
+    let scrollH = 515;
+    Object.defineProperty(main, 'clientHeight', { configurable: true, get: () => 500 });
+    Object.defineProperty(main, 'scrollHeight', { configurable: true, get: () => scrollH });
+    main.scrollTop = 0;
+    withVideoBoardScrollAnchor(document.getElementById('nlsb-viewer-behavior-board'), () => { scrollH = 3000; });
+    expect(main.scrollTop).toBe(0);
+  });
 });
