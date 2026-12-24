@@ -13,7 +13,7 @@ import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrSta
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { createNdgrMessageDedupe } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
-import { ndgrViewBaseOwnerOnPage, pushRecentNdgrViewBase } from '../lib/ndgrViewBasePick.js';
+import { ndgrFetchIsOfOtherProgram, ndgrViewBaseOwnerOnPage, pushRecentNdgrViewBase } from '../lib/ndgrViewBasePick.js';
 import {
   collectInterceptSignalsFromObject,
   extractLearnUsersFromNicoUserIconUrlsInString
@@ -154,6 +154,8 @@ import {
   let ndgrChatRowsBatch = [];
   /** @type {ReturnType<typeof setTimeout>|null} */
   let ndgrChatRowsTimer = null;
+  /** まとめ送りを待っている行の番組(dropNdgrChatRowsOfOtherProgram)。 */
+  let ndgrChatRowsBatchLiveId = '';
   /**
    * MAIN world での NDGR chat 行バッチ間隔。
    * 短すぎると postMessage / structured clone のオーバーヘッドが増える。
@@ -181,8 +183,13 @@ import {
     pump();
   }
 
-  function scheduleNdgrChatRowsPost(rows) {
+  /**
+   * @param {unknown[]} rows
+   * @param {string|null} liveId 行の番組
+   */
+  function scheduleNdgrChatRowsPost(rows, liveId) {
     if (!rows?.length) return;
+    ndgrChatRowsBatchLiveId = String(liveId || '');
     ndgrChatRowsBatch.push(...rows);
     if (ndgrChatRowsTimer != null) return;
     ndgrChatRowsTimer = setTimeout(() => {
@@ -191,6 +198,17 @@ import {
       ndgrChatRowsBatch = [];
       if (payload.length) postNdgrChatRowsChunks(payload);
     }, NDGR_CHAT_ROWS_BATCH_MS);
+  }
+  /**
+   * 別の番組のページへ移ったら、まとめ送りを待っている前の番組の行は送らない。content は移った知らせ(NLS_SPA_NAVIGATION)で
+   * 番組を替え、そのあと届いた行を今の番組のものとして保存するため(移る前に受け取って待たせている行も content は捨てる)。
+   * @param {string|null} pageLiveId 今のページの番組
+   */
+  function dropNdgrChatRowsOfOtherProgram(pageLiveId) {
+    if (!ndgrFetchIsOfOtherProgram(ndgrChatRowsBatchLiveId, pageLiveId)) return;
+    ndgrChatRowsBatch = [];
+    if (ndgrChatRowsTimer != null) clearTimeout(ndgrChatRowsTimer);
+    ndgrChatRowsTimer = null;
   }
 
   /** @type {Map<string, { uid?: string, name?: string, av?: string }>} */
@@ -485,6 +503,8 @@ import {
     }
     return null;
   }
+  /** 今のページの番組(SPA で移ったあとも今のパスで見る)。 */
+  const pageLiveIdNow = () => extractLiveIdFromHref(String(window.location?.pathname || ''));
   /** @type {string|null} 重複を見分ける番組。同じタブで別の番組へ移ったら移った先に替える(followNdgrDedupeToPageProgram)。 */
   let _liveId = extractLiveIdFromHref();
   if (_liveId) _ndgrDedupe.resetForLive(_liveId);
@@ -493,7 +513,7 @@ import {
    * 読み込んだときの番組のままだと、次の枠で同じ人が同じ番号で同じ本文を打つと前の枠の再送として落ちていた。
    */
   function followNdgrDedupeToPageProgram() {
-    const owner = ndgrViewBaseOwnerOnPage(_liveId, extractLiveIdFromHref(String(window.location?.pathname || '')));
+    const owner = ndgrViewBaseOwnerOnPage(_liveId, pageLiveIdNow());
     if (!owner.liveId || owner.liveId === _liveId) return;
     _liveId = owner.liveId;
     _ndgrDedupe.resetForLive(_liveId);
@@ -560,7 +580,7 @@ import {
   const _ndgrViewUri = { base: '', firstBase: '', count: 0, recent: /** @type {string[]} */ ([]), lv: '' };
   /** 同じタブのまま別の番組のページへ移っていたら、前の番組で観測した view base を捨てる(ndgrViewBaseOwnerOnPage)。 */
   function forgetNdgrViewBasesOfOtherProgram() {
-    const owner = ndgrViewBaseOwnerOnPage(_ndgrViewUri.lv, extractLiveIdFromHref(String(window.location?.pathname || '')));
+    const owner = ndgrViewBaseOwnerOnPage(_ndgrViewUri.lv, pageLiveIdNow());
     _ndgrViewUri.lv = owner.liveId;
     if (!owner.drop) return;
     _ndgrViewUri.base = '';
@@ -670,9 +690,28 @@ import {
     );
   }
 
+  /** 読んでいる NDGR の通信を始めたときのページの番組(withNdgrFetchLiveId)。'' = 分からない。 */
+  let _ndgrFetchLiveId = '';
+  /**
+   * 通信を始めたときの番組を付けて読む。読むのは同期なので、その間に届いた結果はこの番組の通信のもの。
+   * @param {string|null} fetchLiveId
+   * @param {() => void} read
+   */
+  function withNdgrFetchLiveId(fetchLiveId, read) {
+    const prev = _ndgrFetchLiveId;
+    _ndgrFetchLiveId = String(fetchLiveId || '');
+    try {
+      read();
+    } finally {
+      _ndgrFetchLiveId = prev;
+    }
+  }
+
   function handleNdgrResult(result) {
     if (!result) return;
     followNdgrDedupeToPageProgram();
+    // 同じタブで別の番組へ移ったあとに届いた前の番組の通信の残り(コメント・ギフト・数)は、今の番組のものとして送らない。
+    if (ndgrFetchIsOfOtherProgram(_ndgrFetchLiveId, _liveId)) return;
     mergeNdgrTagHistogram(result.tagHistogram);
     mergeNdgrUnknownSamples(result.unknownSamples);
     if (result.stats && ndgrStatisticsHasWireSignal(result.stats)) {
@@ -771,7 +810,7 @@ import {
     }
     // v0.1.239: dedupe を decode 直後に適用（post 前で drop）
     const dedupedChats = applyNdgrDedupe(result.chats);
-    scheduleNdgrChatRowsPost(ndgrChatsToMergeRows(dedupedChats, Date.now()));
+    scheduleNdgrChatRowsPost(ndgrChatsToMergeRows(dedupedChats, Date.now()), _liveId);
     publishNdgrDedupeDiag();
   }
 
@@ -996,6 +1035,7 @@ import {
   const origFetch = window.fetch;
   if (typeof origFetch === 'function') {
     window.fetch = function (...args) {
+      const fetchLiveId = pageLiveIdNow(); // 通信を始めたときの番組(届き終える前に別の番組へ移ることがある)
       let p;
       try {
         p = origFetch.apply(this, args);
@@ -1120,8 +1160,10 @@ import {
                   const { done, value } = await reader.read();
                   if (done) break;
                   if (value) {
-                    if (pastParts) pastParts.push(value);
-                    else tryProcessBinaryBuffer(value, ldAcc);
+                    withNdgrFetchLiveId(fetchLiveId, () => {
+                      if (pastParts) pastParts.push(value);
+                      else tryProcessBinaryBuffer(value, ldAcc);
+                    });
                     extractFromBinaryText(dec.decode(value));
                     const text = dec.decode(value, { stream: true });
                     if (text.length > 3 && text.length < 500000) {
@@ -1136,7 +1178,9 @@ import {
                 }
               } catch { /* stream end / abort */ } finally {
                 if (pastParts?.length) {
-                  processPastNdgrSegment(concatUint8Arrays(pastParts));
+                  withNdgrFetchLiveId(fetchLiveId, () => {
+                    processPastNdgrSegment(concatUint8Arrays(pastParts));
+                  });
                   _ndgr.decoded++;
                   publishNdgrDecodeDiag();
                 }
@@ -1147,7 +1191,10 @@ import {
               }
             })();
           } else {
-            try { tryProcess(await clone.arrayBuffer()); } catch { /* no-op */ }
+            try {
+              const ab = await clone.arrayBuffer();
+              withNdgrFetchLiveId(fetchLiveId, () => tryProcess(ab));
+            } catch { /* no-op */ }
           }
         } catch {
           /* fetch rejection — ignore */
@@ -1648,6 +1695,7 @@ import {
       if (cur === prev) return;
       lastNotifiedHref = cur;
       try { forgetNdgrViewBasesOfOtherProgram(); } catch { /* 入口の片付けはページの移動を止めない */ }
+      try { dropNdgrChatRowsOfOtherProgram(pageLiveIdNow()); } catch { /* 同上 */ }
       postNlsIntercept({ type: 'NLS_SPA_NAVIGATION', url: cur, prevUrl: prev });
     };
     const origPushState = history.pushState;

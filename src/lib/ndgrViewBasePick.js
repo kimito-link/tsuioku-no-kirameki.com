@@ -158,3 +158,16 @@ export function ndgrViewBaseOwnerOnPage(heldLiveId, pageLiveId) {
   if (!page) return { liveId: held, drop: false };
   return { liveId: page, drop: !!held && held !== page };
 }
+
+/**
+ * NDGR の通信(コメントの流れ・過去ログの束)は、通信を始めたときのページの番組のもの。同じタブのまま別の番組へ
+ * 移ったあとに届いた残りは、今の番組のコメントではない(ndgrViewBaseOwnerOnPage と同じ決め方)。
+ * page-intercept が content へ送る行には番組が付かず、content-entry.js は受け取ったときの番組を焼き込むので、
+ * 残りを送ると前の番組のコメントが今の番組の記録に入る。どちらかの番組が分からないときは今までどおり送る。
+ * @param {unknown} fetchLiveId 通信を始めたときのページの放送 ID('' = 分からない)
+ * @param {unknown} pageLiveId 今のページの放送 ID
+ * @returns {boolean} true: 前の番組の通信の残りなので送らない
+ */
+export function ndgrFetchIsOfOtherProgram(fetchLiveId, pageLiveId) {
+  return ndgrViewBaseOwnerOnPage(fetchLiveId, pageLiveId).drop;
+}

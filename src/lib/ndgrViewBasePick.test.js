@@ -7,6 +7,7 @@ import {
   shouldMarkNdgrViewBaseDead,
   emptyRetryMaxForViewBase,
   NDGR_VIEW_BASE_TRY_EMPTY_MAX,
+  ndgrFetchIsOfOtherProgram,
   ndgrViewBaseOwnerOnPage
 } from './ndgrViewBasePick.js';
 
@@ -131,5 +132,16 @@ describe('ndgrViewBaseOwnerOnPage(同じタブで別の番組へ移ったら前�
   it('今のページの放送 ID が分からない(about:blank の枠など)ときは捨てず、持っている番組のまま', () => {
     expect(ndgrViewBaseOwnerOnPage('lv345678901', null)).toEqual({ liveId: 'lv345678901', drop: false });
     expect(ndgrViewBaseOwnerOnPage('lv345678901', '')).toEqual({ liveId: 'lv345678901', drop: false });
+  });
+});
+
+describe('ndgrFetchIsOfOtherProgram(移る前の番組の通信の残りを今の番組として送らない)', () => {
+  it('通信を始めたときの番組と今のページの番組が違えば送らない', () => {
+    expect(ndgrFetchIsOfOtherProgram('lv345678901', 'lv345678999')).toBe(true);
+  });
+  it('同じ番組・どちらかが分からないときは今までどおり送る', () => {
+    expect(ndgrFetchIsOfOtherProgram('lv345678901', 'LV345678901')).toBe(false);
+    expect(ndgrFetchIsOfOtherProgram('', 'lv345678999')).toBe(false);
+    expect(ndgrFetchIsOfOtherProgram('lv345678901', null)).toBe(false);
   });
 });
