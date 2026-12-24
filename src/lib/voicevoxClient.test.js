@@ -408,6 +408,10 @@ describe('buildVoiceReadingText', () => {
   it('空本文は名前があっても空文字', () => {
     expect(buildVoiceReadingText({ name: 'りすなー', text: '  ' })).toBe('');
   });
+
+  it('左の腕が ヽ の顔文字だけのコメントは名前も読まない(前: 「たろう、ヽ」を読みに回していた)', () => {
+    expect(buildVoiceReadingText({ name: 'たろう', text: 'ヽ(・∀・)ﾉ' })).toBe('');
+  });
 });
 
 describe('buildMergedVoiceText', () => {
