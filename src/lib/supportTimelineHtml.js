@@ -46,11 +46,11 @@ export function timelineDisplayName(item) {
  * @returns {{ src: string, upgradeUserKey: string }}
  */
 function resolveTimelineAvatar(item, defaultAvatar) {
+  noteFaceName(item?.userId, item?.nickname); // 顔の URL がある人も。読めなかったときに頭文字の丸を出す
   const real = String(item?.avatarUrl || '').trim();
   if (real) return { src: real, upgradeUserKey: '' };
   const id = String(item?.userId || '').trim();
   if (id) {
-    noteFaceName(id, item?.nickname);
     const identicon = anonymousIdenticonDataUrl(id, 64);
     if (identicon) return { src: identicon, upgradeUserKey: id };
   }

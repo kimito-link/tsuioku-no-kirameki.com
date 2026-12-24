@@ -47,10 +47,10 @@ export const COMEVIEW_DEFAULT_AVATAR_URL =
  */
 export function resolveComeviewAvatarUrl(row) {
   if (!row || typeof row !== 'object') return '';
+  noteFaceName(row.userId, row.name);
   const direct = String(row.avatar || '').trim();
   if (direct) return direct;
   const uid = String(row.userId || '').trim();
-  noteFaceName(uid, row.name);
   const derived = deriveAvatarUrlFromUid(uid);
   if (derived) return derived;
   // v0.1.674: 匿名はパネルの応援タイムラインと同じ identicon(ユーザーごとに違う幾何学模様・

@@ -42,9 +42,9 @@ const laneAvatarGuard = createSupportAvatarLoadGuard({
  */
 export function viewerBehaviorLaneFaceSrc(row, platform = '') {
   const resolved = resolveViewerBehaviorAvatarUrl(row?.isAnonymous ? '' : row?.id, row?.avatarUrl, platform);
-  if (resolved && /^https?:/i.test(resolved) && !isSiteDefaultSilhouetteUrl(resolved)) return resolved;
   const key = String((row?.isAnonymous ? '' : row?.id) || row?.name || '').trim();
   noteFaceName(key, row?.name);
+  if (resolved && /^https?:/i.test(resolved) && !isSiteDefaultSilhouetteUrl(resolved)) return resolved;
   return anonymousIdenticonDataUrl(personFaceKey(key), 64) || VIEWER_BEHAVIOR_FALLBACK_AVATAR;
 }
 
