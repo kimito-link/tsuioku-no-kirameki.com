@@ -902,7 +902,8 @@ function titleFromDoc(doc, platform, headOk) {
   if (platform === 'twitch') return text(ld?.name) || text(doc?.title).replace(/\s+-\s+Twitch$/, '');
   // Kick の og:title は「題 - <チャンネル> VOD on KICK」。末尾は名前の繰り返しなので外す
   const ogTitle = headOk ? og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') : '';
-  if (platform === 'abema') return text(ld?.name) || abemaTitle(ogTitle || text(doc?.title));
+  // JSON-LD は「番組名 - 話の題」と順が逆。ページの中で移ると消えるので、題の並びがそろうほうを先に使う
+  if (platform === 'abema') return abemaTitle(ogTitle || text(doc?.title)) || text(ld?.name);
   return text(ld?.name) || ogTitle || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
 }
 

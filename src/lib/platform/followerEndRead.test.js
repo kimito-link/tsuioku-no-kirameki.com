@@ -97,7 +97,7 @@ describe('記録の終わりの人数', () => {
     const hideAt = tw.indexOf("addEventListener('pagehide'");
     expect(tw.slice(hideAt, hideAt + 180)).not.toContain('requestTwFollowers');
     const endedAt = tw.indexOf('!info.live');
-    expect(tw.slice(endedAt, endedAt + 320)).toContain('requestTwFollowers(login, endedKey, { force: true })');
+    expect(tw.slice(endedAt, endedAt + 320)).toContain('requestTwFollowers(current.login, endedKey, { force: true })');
     expect(tw).toContain('signal: platformFetchTimeoutSignal()');
     for (const file of ['sr-content-entry.js', 'ww-content-entry.js']) {
       const src = readFileSync(new URL(`../../../extension-youtube/src/${file}`, import.meta.url), 'utf8');

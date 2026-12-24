@@ -17,6 +17,7 @@ graph LR
   n_page_intercept --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_page_intercept --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_page_intercept --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
+  n_page_intercept --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_page_intercept --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_page_intercept --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_page_intercept --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared

@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 21 / 1821 件
+## ⚠️ 役割コメントが無いソース 22 / 1821 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -47,6 +47,7 @@
 - `src/lib/mediaKitExport.js`
 - `src/lib/reportPreviewPublish.js`
 - `src/lib/venueStoryDiagMirrorPanel.js`
+- `src/lib/videoWatch/videoReplyAuthor.js`
 - `src/server/kouhakuSeed.js`
 - `tests/helpers/failInlineImg.js`
 
@@ -62,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (138)
+- 📁 **.cross-review/** (144)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -108,6 +109,7 @@
   - `20261224-027b1dfc.json`
   - `20261224-04587a3a.json`
   - `20261224-091f3014.json`
+  - `20261224-0b27d150.json`
   - `20261224-0e6ffa5d.json`
   - `20261224-128ed864.json`
   - `20261224-131abd54.json`
@@ -128,6 +130,7 @@
   - `20261224-42461552.json`
   - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
+  - `20261224-50901b00.json`
   - `20261224-568291b7.json`
   - `20261224-56c8db52.json`
   - `20261224-59fdfe3f.json`
@@ -157,6 +160,7 @@
   - `20261224-94641222.json`
   - `20261224-94b7387b.json`
   - `20261224-980a7480.json`
+  - `20261224-99ab1f7e.json`
   - `20261224-9cb3a6a1.json`
   - `20261224-9e6c7fe8.json`
   - `20261224-9facadea.json`
@@ -174,6 +178,7 @@
   - `20261224-c95ca72d.json`
   - `20261224-cdfb6bdd.json`
   - `20261224-ce631d04.json`
+  - `20261224-d416bcae.json`
   - `20261224-db7a7193.json`
   - `20261224-dcd924b1.json`
   - `20261224-e325c463.json`
@@ -195,6 +200,8 @@
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
   - `20261225-2029beed.json`
+  - `20261225-5c1eb8c7.json`
+  - `20261225-76623001.json`
   - `20261225-9364ea08.json`
   - `20261225-96c46110.json`
   - `20261225-96ee1fa5.json`
@@ -1498,7 +1505,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3842)
+- 📁 **src/** (3844)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1535,7 +1542,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (302)
+  - 📁 **extension/** (303)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1674,6 +1681,7 @@
     - `page-intercept-entry.js` — MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
     - `pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
     - `pageCaptureGaugePaint.test.js`
+    - `pageInterceptChProgramSwitch.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
     - `pageInterceptNdgrDedupeLiveSwitch.test.js`
@@ -2023,7 +2031,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3331)
+  - 📁 **lib/** (3332)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2356,7 +2364,7 @@
       - `videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
       - `videoRecordedCard.test.js`
       - `videoRecordedCardIdb.test.js`
-      - `videoReplyAuthor.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoReplyAuthor.js` — ⚠️ 役割コメント無し
       - `videoReplyAuthor.test.js`
       - `videoReplyFaceLink.test.js`
       - `videoReplyTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4939,6 +4947,7 @@
     - `usericonUrlGuard.test.js`
     - `validateLiveMcpSnapshot.extra.test.js`
     - `venueAdTierWrap.wiring.test.js`
+    - `venueAggregateParity.test.js`
     - `venueAvatar.js` — v0.1.712: 会場モードのアバター解決(サムネ補強)純関数。
     - `venueAvatar.test.js`
     - `venueAvatarDiagLine.js` — 会場モード(venueBar.js)の「🩺 会場の状態」診断ブロックを組み立てる純関数群。

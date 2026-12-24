@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "(このコミット)",
+  "base": "e6ac136fb",
+  "at": "2026-12-25T04:10:00+00:00",
+  "fixedBy": "claude",
+  "what": "venue-check の影響力の札の計器を、未読(人数を取りに行っている途中)の顔が残るあいだは最大45秒待って読み直す。POP は視聴ページに無いので、横の欄と同じ sidepanel.html を別のページで開いて中の枠の計器を読む。あわせて、動画の横の欄(viewerBehaviorBoardPaint)が人数の控えの変化でも描き直すようにした",
+  "why": "2026-12-24 会社PC の 0.1.2609 で会場の顔71のうち20が未読のまま数えられ、読み終わったあとに札が出るかが分からなかった。POP は venue-check が開かず「計器が無い」のままだった。POP を数えたら、YouTube 動画の横の欄の会場だけ、人数があるのに札が無い人が9人いた(カードが変わらないと描き直されなかった)",
+  "focus": "計測用 script だけの変更で拡張の動きは変えない。未読が0なら待たずに1回で読む。描き直しは新しいタイマーを足さず、レーンの既存の1.2秒まとめ(viewerBehaviorLiveLayout)に乗せる・中身が同じなら innerHTML を書き換えない(既存)",
+  "files": [
+    "scripts/venue-check.mjs",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/extension/viewerBehaviorBoardInfluence.test.js",
+    "tests/e2e/youtube-video-reply-thread.spec.js",
+    ".pending-changelog/video-board-influence-late.md",
+    "src/extension/viewerBehaviorLiveLayout.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は 12/27 10:09 JST まで上限"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない"
+    }
+  ],
+  "note": "使えるレビュー役が無いので報告に書いて進める。 新しい単体試験は直す前のコードで赤、直した後は緑を確かめた。"
+}

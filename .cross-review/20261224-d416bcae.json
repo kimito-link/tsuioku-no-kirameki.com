@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "d416bcaeba7062e014c0776c014751d6e61e0ac2",
+  "base": "0ae236b93ec2e0823619f9727d327e2df2a16a5c",
+  "at": "2026-12-24T20:14:17+00:00",
+  "fixedBy": "claude",
+  "what": "録画を移ったときページの題が替わったらすぐ横の欄に読み直させる。会場の別窓の数字の試験の待ちを50秒にする",
+  "why": "題の更新が最大3秒おくれていた。試験は写しを生きているとみなす25秒より短い20秒しか待っていなかった",
+  "focus": "tests/e2e/venue-stat-strip.spec.js の待ち時間と、onUpdated の題だけの読み直し",
+  "files": [
+    ".cross-review/20261224-99ab1f7e.json",
+    ".pending-changelog/video-title-now.md",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/videoWatch/videoPanel2244.test.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "tests/e2e/venue-stat-strip.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

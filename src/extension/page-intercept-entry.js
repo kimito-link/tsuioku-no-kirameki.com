@@ -13,7 +13,13 @@ import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrSta
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { createNdgrMessageDedupe } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
-import { ndgrFetchIsOfOtherProgram, ndgrViewBaseOwnerOnPage, pushRecentNdgrViewBase } from '../lib/ndgrViewBasePick.js';
+import {
+  ndgrFetchIsOfOtherProgram,
+  ndgrViewBaseOwnerOnPage,
+  pageLiveIdWithChProgram,
+  pushRecentNdgrViewBase,
+  readChProgramSwitch
+} from '../lib/ndgrViewBasePick.js';
 import {
   collectInterceptSignalsFromObject,
   extractLearnUsersFromNicoUserIconUrlsInString
@@ -503,8 +509,11 @@ import {
     }
     return null;
   }
-  /** 今のページの番組(SPA で移ったあとも今のパスで見る)。 */
-  const pageLiveIdNow = () => extractLiveIdFromHref(String(window.location?.pathname || ''));
+  /** ch のタブで同じ URL のまま次の枠へ替わったとき、content から知らされた今の番組(NLS_CH_PROGRAM_SWITCH)。 */
+  let _chProgram = /** @type {{ ch: string, lv: string } | null} */ (null);
+  /** 今のページの番組(SPA で移ったあとも今のパスで見る。ch のタブは content から知らされた番組)。 */
+  const pageLiveIdNow = () =>
+    pageLiveIdWithChProgram(extractLiveIdFromHref(String(window.location?.pathname || '')), _chProgram);
   /** @type {string|null} 重複を見分ける番組。同じタブで別の番組へ移ったら移った先に替える(followNdgrDedupeToPageProgram)。 */
   let _liveId = extractLiveIdFromHref();
   if (_liveId) _ndgrDedupe.resetForLive(_liveId);
@@ -1711,6 +1720,19 @@ import {
       return result;
     };
     window.addEventListener('popstate', notifySpaNavigation);
+  } catch { /* no-op */ }
+
+  // ch のタブは次の枠が始まっても URL が替わらないので、content の見回りが決めた番組の替わり目を知らせてもらい、
+  //   URL で移ったときと同じ片付けをする(前の番組の view の入口・まとめ送りに残った行を捨てる。通信の残りと重複よけは
+  //   pageLiveIdNow を通して同じ決め方 ndgrViewBaseOwnerOnPage で替わる)。
+  try {
+    window.addEventListener('message', (e) => {
+      const next = readChProgramSwitch(e.data, NLS_AUTH_TOKEN); // token が合う知らせだけ(src/lib/nlsInterceptAuth.js)
+      if (!next) return;
+      _chProgram = next;
+      try { forgetNdgrViewBasesOfOtherProgram(); } catch { /* 入口の片付けはページを止めない */ }
+      try { dropNdgrChatRowsOfOtherProgram(pageLiveIdNow()); } catch { /* 同上 */ }
+    });
   } catch { /* no-op */ }
 
   /*
