@@ -103,7 +103,7 @@
 | `KEY_CALM_PANEL_MOTION` | — | extension/popup-entry.js |
 | `KEY_CDB_OFFSCREEN_ENABLED` | — | extension/content-entry.js |
 | `KEY_CHEER_RECENT_V1` | extension/popup-entry.js | extension/popup-entry.js |
-| `KEY_CH_PROGRAM_ALIAS` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
+| `KEY_CH_PROGRAM_ALIAS` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js<br>extension/venue-entry.js |
 | `KEY_COMEVIEW_WINDOW_GEOMETRY` | extension/comeview-entry.js | extension/comeview-entry.js |
 | `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/popup/report/htmlReportDocument.js | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js |
 | `KEY_COMMENTER_FOLLOW_CACHE` | — | extension/content-entry.js |
@@ -189,6 +189,7 @@
 | `KEY_VENUE_PICKUP_SCALE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
 | `KEY_VENUE_USER_SCALE` | extension/venueUserScale.js | extension/venueUserScale.js |
+| `KEY_VENUE_WINDOW_VIDEO` | extension/venueWindowVideo.js | extension/venueWindowVideo.js |
 | `KEY_VOD_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
 | `KEY_VOICE_ASSIGNMENTS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_DIAG` | extension/comeview-entry.js<br>extension/venueBar.js | extension/popup-entry.js<br>extension/status-entry.js |

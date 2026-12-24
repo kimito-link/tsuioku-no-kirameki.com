@@ -20,6 +20,7 @@ import { expectVenueBasics, openInlineVenue } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows } from './readRecordRows.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -190,10 +191,16 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
       : body.includes('users(logins')
       ? {
           data: {
+            // 本物と同じく、聞いた人ごとに id と followers が返る
             users: [
-              { login: 'fan_a', profileImageURL: 'https://static-cdn.jtvnw.net/jtv_user_pictures/fan_a-70x70.png' },
-              ...(body.includes('late_fan') ? [{ login: 'late_fan', profileImageURL: LATE_ICON }] : []),
-            ],
+              ['fan_a', '1001', 2500, 'https://static-cdn.jtvnw.net/jtv_user_pictures/fan_a-70x70.png'],
+              ['bitter', '1002', 120000, ''],
+              ['newsub', '1003', 0, ''],
+              ['giver', '1005', 40, ''],
+              ['late_fan', '1006', 30, LATE_ICON],
+            ]
+              .filter(([login]) => body.includes(login))
+              .map(([login, id, totalCount, profileImageURL]) => ({ id, login, profileImageURL, followers: { totalCount } })),
           },
         }
       : {
@@ -290,6 +297,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
     // 人の見分けは @ログイン名(tw:数字 を出さない)
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  await expectInfluenceFacesShown(ext, expect, { label: 'Twitch' });
   // 覚えた名前は、他サービスの画面の置き場へ裏方が書く(ニコ生の控えに混ぜない・profileCacheOwner.js)
   const knownNames = (/** @type {string} */ key) => sw.evaluate(async (k) => Object.values((await chrome.storage.local.get(k))[k] || {}).map((p) => p.nickname), key);
   await expect.poll(() => knownNames('ytm:nls_user_comment_profile_v1'), { timeout: 15_000 }).toContain('ファンA');

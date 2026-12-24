@@ -15,6 +15,7 @@
  */
 
 import { topSupportRankLineModels } from './topSupportRankStripLines.js';
+import { influenceBadgeHtml } from './influenceBadge.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
 import {
@@ -164,7 +165,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
   const influenceTagHtml = (/** @type {{ userKey: string, isBroadcaster?: boolean }} */ m) => {
     if (m.isBroadcaster || typeof influenceOf !== 'function') return '';
     const mark = influenceOf(m.userKey);
-    return mark && mark.label ? `<span class="nl-influence-tag${mark.gold ? '' : ' is-quiet'}">${escapeHtml(mark.label)}</span>` : '';
+    return influenceBadgeHtml(mark, 'face');
   };
   if (typeof onModels === 'function') onModels(models);
   const html = models
@@ -207,7 +208,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
           ? ''
           : `<span class="nl-top-support-rank__id" title="${idTitle}">${idText}</span>`;
       const inner = `${placeHtml}
-        <span class="nl-top-support-rank__count">${m.count}${escapeHtml(unitSuffix)}</span>
+        <span class="nl-top-support-rank__count">${m.count.toLocaleString('ja-JP')}${escapeHtml(unitSuffix)}</span>
         <span class="nl-top-support-rank__thumb-wrap">
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceTagHtml(m)}
         </span>

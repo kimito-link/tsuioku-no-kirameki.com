@@ -21,8 +21,7 @@ describe('giftThrowLedgerTableHtml', () => {
     expect(row).not.toBeNull();
     const html = buildGiftThrowLedgerTableSectionHtml([row], {
       totalCount: 1,
-      shownCount: 1,
-      payloadSource: 'koken-api'
+      shownCount: 1
     });
     expect(html).toContain('nl-gift-ledger-table');
     expect(html).toContain('投げ一覧');
@@ -31,7 +30,10 @@ describe('giftThrowLedgerTableHtml', () => {
     expect(html).toContain('nl-gift-ledger-thumb');
     expect(html).toContain('12345');
     expect(html).toContain('乾杯');
-    expect(html).toContain('koken API');
+    expect(html).toContain('テスト');
+    expect(html).not.toContain('テスト（'); // 名前の横に ID を重ねない
+    // 記録の取り方(koken API・DOM など)は、見る人には要らない言葉なので出さない
+    expect(html).not.toMatch(/koken|データ源|出典/);
     // ★拡張画面の CSP はインラインのイベント属性を止める(毎回エラーが積もる)=印だけ付ける
     expect(html).not.toMatch(/\son[a-z]+=/i);
     expect(html).toContain('data-on-error-fallback="blank"');

@@ -89,9 +89,18 @@ describe('話題の語の覚え書き(2026-12-05 遅い PC)は、毎回分かち
         if (n < 2) continue;
         if (n > bestN || (n === bestN && f.length > best.length)) { best = f; bestN = n; }
       }
-      return best;
+      // 本文がほぼその語だけなら付けない
+      const rest = fold(raw).split(best).join('').replace(/[^\p{L}\p{N}]/gu, '');
+      return best && [...rest].length <= 2 ? '' : best;
     };
   }
+  it('本文がその語だけのときは付けない(同じ言葉を2回並べない)', () => {
+    const texts = ['こんばんは！', 'こんばんは', 'こんばんは、今日の歌枠も楽しみ'];
+    const topicOf = buildCommentTopicLabeler(texts);
+    expect(topicOf('こんばんは！')).toBe('');
+    expect(topicOf('こんばんは🎉')).toBe('');
+    expect(topicOf('こんばんは、今日の歌枠も楽しみ')).toBe('こんばんは');
+  });
   it('並びを変えながら何度作っても一致する', () => {
     const words = ['わこつ', '歌枠', 'ゲーム', 'かわいい', 'すごい', '初見です', 'ナイス', 'おめでとう', 'Apex', 'ＡＰＥＸ', '草', 'りんく'];
     let seed = 7;

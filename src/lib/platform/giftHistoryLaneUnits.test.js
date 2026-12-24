@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseTwChatLine } from '../twitch/twIrcParse.js';
 import { exportCommentFromStoredRow } from '../youtube/exportStoredComments.js';
 import { buildYtGiftBags } from '../../../extension-youtube/src/ytGiftToNico.js';
-import { buildGiftHistoryNorthStarViewModel } from '../giftHistoryViewModel.js';
+import { buildGiftHistoryNorthStarViewModel, giftSenderNote } from '../giftHistoryViewModel.js';
 import { renderTopSupportRankStripInto } from '../paintTopSupportRankStyleIntoElement.js';
 import { ytGiftUnitWording } from '../youtube/ytWording.js';
 import { STREAM_PLATFORMS } from './streamPlatform.js';
@@ -43,7 +43,7 @@ function laneText(rows, giftUnit) {
     vm.rooms.map((r) => ({ userKey: String(r.userKey || ''), nickname: String(r.nickname || ''), count: Number(r.count) || 0, avatarUrl: '' })),
     {
       // popup-entry.js(computeGiftHistoryNorthStarRoomsContext)と同じ単位と文
-      noteText: `ギフトサイドバー履歴の個別履歴（history）から送り主別累計pt順。送り主${vm.senderCount}名・投げ${vm.throwCount}件（番組累計ポイントとは別指標）`,
+      noteText: giftSenderNote(vm.senderCount, vm.throwCount),
       unitSuffix: 'pt',
       ariaLabel: 'koken 公式ギフト履歴の送り主別集計',
       isNorthStarBody: true,
@@ -78,8 +78,7 @@ describe('ギフト履歴の欄の額: そのサービスの単位で書く', ()
     expect(rows[0]).toMatchObject({ ytKind: 'superchat', ytAmount: 300, ytCurrency: 'BITS', ytPlatform: 'twitch' });
     const lane = laneText(rows, STREAM_PLATFORMS.twitch.giftUnit);
     expect(lane.counts).toEqual(['300 Bits', '100 Bits']);
-    expect(lane.note).toContain('送り主別累計Bits順');
-    expect(lane.note).not.toMatch(/累計pt/);
+    expect(lane.note).toBe('送った人ごとの合計（多い順）。2人・2件。');
   });
 
   it.each([
@@ -92,6 +91,10 @@ describe('ギフト履歴の欄の額: そのサービスの単位で書く', ()
     const p = STREAM_PLATFORMS[/** @type {keyof typeof STREAM_PLATFORMS} */ (platform)];
     expect(p.paidCurrency).toBe(currency);
     expect(laneText(paidRows(platform, currency), p.giftUnit).counts).toEqual([`300 ${unit}`, `100 ${unit}`]);
+  });
+
+  it('YouTube のスーパーチャットは円で書く', () => {
+    expect(laneText(paidRows('youtube', 'JPY'), '円').counts).toEqual(['300円', '100円']);
   });
 
   it('SHOWROOM のギフトはもともと pt なので今までどおり「300pt」', () => {

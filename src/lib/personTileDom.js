@@ -25,6 +25,8 @@ import { isNumericNicoUserId } from '../domain/user/identity.js';
 import { nicoUserPageUrl } from './nicoUserPage.js';
 import { identiconFallbackForAvatarUrl } from './avatarFallbackFromUrl.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
+import { INFLUENCE_FACE_BADGE_SELECTOR, influenceFaceKeysValue } from './influenceFaceAudit.js';
+import { influenceBadgeClass } from './influenceBadge.js';
 
 /** 使い回したタイルで、人数が同じなら DOM を触らない。 */
 const influenceStamps = new WeakMap();
@@ -189,13 +191,22 @@ export function buildPersonTileEl(p, io) {
 }
 
 /**
+ * タイル → その人の人数の鍵(空白区切り)。DOM には書かない(席に内部の番号を出さない・v0.1.2268)。
+ * collectInfluenceFaces が「控えがあるのに札が無い顔」を数えるときに読む。
+ */
+const influenceFaceKeys = new WeakMap();
+
+/**
  * 使い回したタイルの人数だけを追従する。顔の img は取り替えない。
  * 人数が無いときは札を外すだけ(顔の包みは動かさない)。
+ * 顔ごとにその人の人数の鍵も覚える(influenceFaceAudit.js が「控えがあるのに札が無い顔」を数える)。
  * @param {HTMLElement | null | undefined} tileEl
  * @param {{ influenceLabel?: unknown, influenceGold?: unknown } | null | undefined} person
+ * @param {unknown} [source] 人数の鍵を引く人(省くと person)
  */
-export function syncPersonTileInfluence(tileEl, person) {
+export function syncPersonTileInfluence(tileEl, person, source = person) {
   if (!tileEl || typeof tileEl.querySelector !== 'function') return;
+  influenceFaceKeys.set(tileEl, source && typeof source === 'object' ? influenceFaceKeysValue(source) : '');
   const label = String(person?.influenceLabel || '').trim();
   const gold = person?.influenceGold === true && label !== '';
   const stamp = label ? (gold ? `g:${label}` : `q:${label}`) : '';
@@ -206,7 +217,7 @@ export function syncPersonTileInfluence(tileEl, person) {
     if (tag) tag.remove();
     return;
   }
-  const cls = gold ? 'nl-influence-tag' : 'nl-influence-tag is-quiet';
+  const cls = influenceBadgeClass({ label, gold }, 'face');
   if (tag) {
     if (tag.textContent !== label) tag.textContent = label;
     if (tag.className !== cls) tag.className = cls;
@@ -226,4 +237,27 @@ export function syncPersonTileInfluence(tileEl, person) {
   el.className = cls;
   el.textContent = label;
   face.appendChild(el);
+}
+
+/**
+ * 画面にある顔(syncPersonTileInfluence を通ったタイル)を集める。場所はいちばん近い id の付いた箱の名前。
+ * auditInfluenceFaces(influenceFaceAudit.js)へ渡す。確かめるときだけ呼ぶ(全要素を見る)。
+ * @param {ParentNode | null | undefined} root
+ * @returns {Array<{ where: string, keys: string, hasBadge: boolean }>}
+ */
+export function collectInfluenceFaces(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  /** @type {Array<{ where: string, keys: string, hasBadge: boolean }>} */
+  const out = [];
+  for (const el of root.querySelectorAll('*')) {
+    const keys = influenceFaceKeys.get(el);
+    if (keys === undefined) continue;
+    const box = el.parentElement ? el.parentElement.closest('[id]') : null;
+    out.push({
+      where: box ? box.id : 'unknown',
+      keys,
+      hasBadge: Boolean(el.querySelector(INFLUENCE_FACE_BADGE_SELECTOR)),
+    });
+  }
+  return out;
 }

@@ -105,7 +105,7 @@ describe('restoreGiftHistoryMirror', () => {
     // 実 lib に流して例外なくHTMLが返ることで「形が合っている」ことを回帰
     const { buildGiftThrowLedgerTableSectionHtml } = await import('./giftThrowLedgerTableHtml.js');
     const r = restoreGiftHistoryMirror(buildGiftHistoryMirrorSnapshot(vm(), { liveId: 'lv1', nowMs: NOW }));
-    const html = buildGiftThrowLedgerTableSectionHtml(r.ledgerRows, { totalCount: r.ledgerTotalCount, shownCount: r.ledgerRows.length, payloadSource: r.payloadSource });
+    const html = buildGiftThrowLedgerTableSectionHtml(r.ledgerRows, { totalCount: r.ledgerTotalCount, shownCount: r.ledgerRows.length });
     expect(html).toContain('投げ一覧');
     expect(html).toContain('でますか？');
   });

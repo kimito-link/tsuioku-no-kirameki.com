@@ -138,3 +138,39 @@ test('[条件5] reduced-motion では飛ばないが【消えない】(演出は
       'none だと入場が観測できず、この演出の計器としての価値が失われる'
   ).toBe('nlsb-entry-fade');
 });
+
+test('入場演出: いま来た人だけが席の顔と同じ大きさで飛び、まとめて増えた人と見えない席の人は飛ばない', async ({ context }) => {
+  test.setTimeout(120_000);
+  const LV = 'lv348888888';
+  const page = await openVenue(context);
+  /** @type {any[]} */
+  const rows = [];
+  const add = async (/** @type {number} */ count) => {
+    for (let i = 0; i < count; i += 1) {
+      const n = rows.length;
+      rows.push({ id: `c${n}`, no: n + 1, commentNo: n + 1, text: `こんにちは ${n}`, liveId: LV, userId: String(100000 + n), nickname: `ユーザー${n}`, capturedAt: Date.now() });
+    }
+    await page.evaluate(({ LV, rows }) => chrome.storage.local.set({ [`nls_comments_${LV}`]: rows, [`nls_ctail_${LV}`]: rows.slice(-60) }), { LV, rows });
+    await expect.poll(() => page.locator('.nlsb-title').textContent(), { timeout: 15_000 }).toContain(`${rows.length}人`);
+    await page.waitForTimeout(1500);
+  };
+  const flown = () => page.evaluate(() => /** @type {any} */ (window).__flown.splice(0));
+  await add(5);
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.__flown = [];
+    new MutationObserver((ms) => {
+      for (const { target } of ms) {
+        const el = /** @type {HTMLElement} */ (target);
+        if (el.matches('.nlsb-entry-proj.is-flying')) w.__flown.push(el.offsetWidth);
+      }
+    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await add(1);
+  const face = await page.locator('.nlsb-seats .nl-story-userlane-avatar').first().evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  expect(await flown(), 'いま来た1人').toEqual([face]);
+  await add(300);
+  expect(await flown(), 'まとめて増えた300人').toEqual([]);
+  await add(1);
+  expect(await flown(), '席が一覧の下に隠れている1人').toEqual([]);
+});
