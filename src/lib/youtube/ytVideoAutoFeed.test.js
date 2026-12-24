@@ -21,6 +21,10 @@ describe('createYtVideoAutoFeedController (動画ページで待っていれば�
     expect(ctrl.maybeAutoStart({ videoId: VID2, hasActionAll: true })).toBe(true);
     expect(sendSignal).toHaveBeenCalledTimes(2);
     expect(sendSignal).toHaveBeenLastCalledWith(VID2, 'all');
+
+    // 前の動画へ戻ると、ページは読みかけを捨てているので、もう一度送る
+    expect(ctrl.maybeAutoStart({ videoId: VID1, hasActionAll: true })).toBe(true);
+    expect(sendSignal).toHaveBeenLastCalledWith(VID1, 'all');
   });
 
   it('ユーザーが「止める」を押した動画は自動で再開しない', () => {

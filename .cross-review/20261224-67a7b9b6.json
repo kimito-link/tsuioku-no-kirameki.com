@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "67a7b9b68301ee0dff0895ff8c66bd09da1e5a1d",
+  "base": "0b98439b7af9ad8e0bd94ebf159ea9a7d9e029b1",
+  "at": "2026-12-24T06:41:31+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の動画で最初のコメントを捨てて0件で止まる件、横の欄がひとりでに下へ動く件、録画を続けて開くと会場が0人になる件(Kick・ツイキャス・TikTok)を直した。ツイキャスの録画で配信者の顔を出す。開く速さの計器に Kick と ABEMA のトップを足した",
+  "why": "左の腕に ヾ はあったが ヽ が無く、「ヽ(・∀・)ﾉ」は ヽ だけ残り、文字として数えられて顔文字だけのコメントでも「たろう、ヽ」と読みに回していた",
+  "focus": "別の動画へ移ったときに前の動画のコメントや人が混ざらないか、下を見ている人の位置が今までどおり保たれるか",
+  "files": [
+    ".pending-changelog/youtube-video-first-comments.md",
+    "scripts/demo-check-targets.mjs",
+    "scripts/open-speed-check.mjs",
+    "scripts/open-speed-verdict.mjs",
+    "scripts/open-speed-verdict.test.js",
+    "src/extension/popup/videoBoardScrollAnchor.js",
+    "src/extension/popup/videoBoardScrollAnchor.test.js",
+    "src/lib/videoWatch/readSavedVideoCard.js",
+    "src/lib/videoWatch/readSavedVideoCard.test.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedPage.js",
+    "src/lib/youtube/ytVideoAutoFeed.js",
+    "src/lib/youtube/ytVideoAutoFeed.test.js",
+    "tests/e2e/youtube-video-board-2263.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
