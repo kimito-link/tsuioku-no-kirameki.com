@@ -156,6 +156,21 @@ async function readInfluenceAudit(ctx, page) {
   return { venue, pop };
 }
 
+/**
+ * 人数を取りに行っている途中(未読)の顔が残っているあいだは、読み終わるまで待って読み直す。
+ * 未読のまま数えると「読み終わったあとに札が出るか」が分からないため(2026-12-24 0.1.2609 で未読 20)。
+ * @returns {Promise<{ venue: any, pop: any, waitedMs: number }>}
+ */
+async function readInfluenceAuditSettled(ctx, page, maxMs = 45_000) {
+  const started = Date.now();
+  let r = await readInfluenceAudit(ctx, page);
+  while ((Number(r.venue?.unread) > 0 || Number(r.pop?.unread) > 0) && Date.now() - started < maxMs) {
+    await page.waitForTimeout(3000);
+    r = await readInfluenceAudit(ctx, page);
+  }
+  return { ...r, waitedMs: Date.now() - started };
+}
+
 /** @param {any} a 計器の結果 */
 function influenceMark(a) {
   if (!a) return { mark: '—', detail: '計器が無い(この画面は開いていない)' };
@@ -321,7 +336,7 @@ async function runTarget(ctx, t, index) {
       }, null, { timeout: 4000 }).then(() => true).catch(() => false);
       set('発言パネル', opened ? '○' : '×', opened ? '' : `席の顔を押しても開かない(押した点: ${seatPick.inSeat ? '席の中' : seatPick.hit})`);
       await page.waitForTimeout(1500);
-      raw.influence = await readInfluenceAudit(ctx, page);
+      raw.influence = await readInfluenceAuditSettled(ctx, page);
       await page.keyboard.press('Escape').catch(() => {});
     } else {
       const seen = await page.evaluate(() => {
@@ -331,7 +346,7 @@ async function runTarget(ctx, t, index) {
       raw.seatSeen = seen;
       set('発言パネル', '—', `画面に見えている席・顔が無い(${JSON.stringify(seen)})`);
     }
-    raw.influence ??= await readInfluenceAudit(ctx, page);
+    raw.influence ??= await readInfluenceAuditSettled(ctx, page);
     for (const [n, a] of [['影響力の札(会場)', raw.influence.venue], ['影響力の札(POP)', raw.influence.pop]]) {
       const m = influenceMark(a);
       set(n, m.mark, m.detail);
