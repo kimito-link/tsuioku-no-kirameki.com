@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2595',
+    date: '2026-12-24',
+    summary: '最大化した会場のボタンが絵で隠れません',
+    items: Object.freeze([
+      '会場を最大化したとき、右上の「閉じる」などのボタンに3人の絵が重ならないようにしました',
+      '「動かす」をダブルクリックすると、会場が元の位置へ戻るようになりました',
+      '横の欄のギフト(Twitch は「サブスク・ギフトサブ」の欄)で送り主ごとの額を、Twitch の Bits・Kick の KICKs・ミクチャのコイン・ふわっちの点まで「pt」と書いていたのを、そのサービスの単位(Bits・KICKs・コイン・点)で出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2594',
     date: '2026-12-24',
     summary: 'コメビュの時刻が10分ずれて並ぶのを直しました',
