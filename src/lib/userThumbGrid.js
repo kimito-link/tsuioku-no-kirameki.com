@@ -58,6 +58,50 @@ function isAnonymousLikeUserId(userId) {
   return false;
 }
 
+/** マーケ分析の「アイコン付きユーザー一覧」の種別ごとの上限(画面の「各カテゴリ最大 60 名」と同じ数) */
+export const MARKETING_THUMB_GRID_MAX_PER_KIND = 60;
+
+/**
+ * 件数の多い順の全員から、一覧に並びうる人だけを先に選ぶ(数値 ID・匿名それぞれ件数の多い perKind 人)。
+ *   マーケ分析は上位 30 人(topUsers)だけで一覧を作っていたので、大きな配信では「各カテゴリ最大 60 名」のはずが
+ *   2 つ合わせて 30 人までになり、31 位より下の人は検索しても見つからなかった。
+ *   匿名はアイコン(identicon)を作れないときアイコンの URL がある人だけが並ぶので、URL のある人も perKind 人まで残す。
+ *   選ぶだけで並べ方・表示の判定は categorizeUsersForThumbGrid のまま(人数は perKind の 3 倍まで=全員は持たない)。
+ * @template {RawThumbGridUser} T
+ * @param {readonly T[] | null | undefined} users 件数の多い順
+ * @param {number} perKind
+ * @param {{ broadcasterUserId?: string }} [opts]
+ * @returns {T[]}
+ */
+export function pickThumbGridCandidates(users, perKind, opts = {}) {
+  if (!Array.isArray(users)) return [];
+  const max = Math.max(0, Math.floor(Number(perKind) || 0));
+  const broadcasterUid = String(opts.broadcasterUserId || '').trim();
+  let numeric = 0;
+  let anonymous = 0;
+  let anonymousWithUrl = 0;
+  /** @type {T[]} */
+  const out = [];
+  for (const u of users) {
+    if (numeric >= max && anonymous >= max && anonymousWithUrl >= max) break;
+    const userId = String(u?.userId || '').trim();
+    if (!userId || userId === '__unknown__' || (broadcasterUid && userId === broadcasterUid)) continue;
+    if (isNumericNicoUserId(userId)) {
+      if (numeric < max) {
+        numeric += 1;
+        out.push(u);
+      }
+    } else if (isAnonymousLikeUserId(userId)) {
+      const withUrl = /^https?:\/\//i.test(String(u?.avatarUrl || '').trim());
+      const keep = anonymous < max || (withUrl && anonymousWithUrl < max);
+      if (anonymous < max) anonymous += 1;
+      if (withUrl && anonymousWithUrl < max) anonymousWithUrl += 1;
+      if (keep) out.push(u);
+    }
+  }
+  return out;
+}
+
 /**
  * 入力ユーザー配列を「数値 ID（個人サムネ or ニコ既定アイコン）」と
  * 「匿名（identicon）」の 2 カテゴリに分ける。サムネが解決できないものは
