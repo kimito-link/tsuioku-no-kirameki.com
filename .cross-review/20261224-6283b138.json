@@ -1,0 +1,77 @@
+{
+  "reviewedSha": "6283b1382a417a089cacd7be31a2505f5080ae1d",
+  "base": "d817641523be46b324ff4d0c1db9d5aa8e00bdf3",
+  "at": "2026-12-24T08:37:50+00:00",
+  "fixedBy": "claude",
+  "what": "届いたギフトの種類ごとの内訳(名前・個数・pt)をサイトの /live/ の窓と拡張の横の欄に出した。集計と HTML の正本は src/lib/giftBreakdown.js、サイトの口は api/live-ranking.js の ?gifts=lv。拡張でニコ生のギフト貢献度を pt と書いていた所もやめた",
+  "why": "りんくの依頼",
+  "focus": "個数と pt の数え間違い・HTML の無害化・読み込みの競合(別の配信を続けて押す)・回数制限とキャッシュ・取れなかったときに「無い」と見せないか・ニコ生以外のサービスの単位(Bits・コイン等)・ストア版の権限が増えていないか",
+  "files": [
+    ".pending-changelog/gift-breakdown.md",
+    "api/live-ranking.js",
+    "extension/popup.html",
+    "src/extension/live-ranking-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/story/renderStoryUserLaneDom.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/formatNumberJaCached.test.js",
+    "src/lib/giftBreakdown.js",
+    "src/lib/giftBreakdown.test.js",
+    "src/lib/giftHistoryViewModel.js",
+    "src/lib/laneTilePresentation.parity.test.js",
+    "src/lib/laneTileStats.js",
+    "src/lib/laneTileStats.test.js",
+    "src/lib/liveGiftPulse.js",
+    "src/lib/liveGiftPulse.test.js",
+    "src/lib/storyUserLaneGuideHtml.test.js",
+    "src/lib/supportAmount.test.js",
+    "src/lib/venueSpeechStats.js",
+    "src/lib/venueSpeechStats.test.js",
+    "src/lib/venueSpeechSupport.wiring.test.js",
+    "src/server/liveRankingGifts.test.js",
+    "tests/e2e/app-venue-direct.spec.js",
+    "tests/e2e/gift-kinds-breakdown.spec.js",
+    "tests/e2e/live-total-streamer.spec.js",
+    "tsuioku-no-kirameki/assets/css/live-ranking.css"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1818,
+      "log": "20261224-170725-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/giftBreakdown.js",
+          "line": 52,
+          "reason": "公式の行と画面の行で、個数と pt を別々に `Math.max` している（53行も）。個数だけ画面側・pt だけ公式側でも、62行の `atLeast` は `totalCounts` で個数を上げたときしか付かないので、どちらにも無い組（例: 公式1件100pt・画面3件合計30pt → 3個・100pt）が確定値になる。",
+          "handled": "直した: 採用した pt が何個ぶんかを持ち、個数のほうが多ければ「100pt以上」と書く。同じ例の試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/live-ranking-entry.js",
+          "line": 796,
+          "reason": "窓は「順位は pt ではなく、公式の貢献度で並んでいます」と書くが、並びは src/lib/giftBreakdown.js:66 の `points` 降順で `contribution` は読んでいない。src/lib/giftBreakdown.test.js:16 も「貢献度は使わない」としており、src/lib/supportAmount.js:4-6 のとおり貢献度と pt の倍率は一定ではない。",
+          "handled": "直した: 窓の外の順位の話だと分かるよう「支えた人の順位は、この pt ではなく公式の貢献度で決まります。」にした"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/live-ranking-entry.js",
+          "line": 797,
+          "reason": "`breakdown` が null だと「まだギフトは届いていません」になる。ボタンは 414 行でギフト順位があるときだけ出る。null は履歴が空のときだけでなく、src/lib/kokenGiftHistoryApi.js:263 が point 0 の行を捨て 291 行で null を返したときも 200 になり、api/live-ranking.js:434 がその JSON を 60 秒置く。502 の失敗とは別で「無い」になる。",
+          "handled": "直した: 届いていないと言い切らず「内訳に出せるギフトはまだありません。」にした"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/giftBreakdown.js",
+          "line": 96,
+          "reason": "合計と個数を `<b>800pt</b>2種類・3個` と空白も区切りも無しでつなぐ。src/lib/giftBreakdown.test.js:21 がその文字列を期待している。",
+          "handled": "直した: 間に空白を入れた(見た目の間は前から CSS で空けている)"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

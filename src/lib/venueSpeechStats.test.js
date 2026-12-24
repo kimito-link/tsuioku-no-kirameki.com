@@ -20,8 +20,8 @@ describe('parseTileStatsText', () => {
 
 describe('speechSupportLine', () => {
   it('ギフトと広告を出す(発言は見出しが出すので入れない)', () => {
-    expect(speechSupportLine('🎁10 📣4,857 💬6')).toBe('🎁 ギフト 10pt ・ 📣 広告 4,857pt');
-    expect(speechSupportLine('🎁10')).toBe('🎁 ギフト 10pt');
+    expect(speechSupportLine('🎁10 📣4,857 💬6')).toBe('🎁 ギフト 10 ・ 📣 広告 4,857pt');
+    expect(speechSupportLine('🎁10', 'ギフト貢献度')).toBe('🎁 ギフト貢献度 10');
     expect(speechSupportLine('📣3')).toBe('📣 広告 3pt');
   });
   it('ギフトも広告も無ければ空', () => {

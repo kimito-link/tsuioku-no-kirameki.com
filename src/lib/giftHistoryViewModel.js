@@ -4,6 +4,7 @@
  */
 
 import { aggregateGiftSubAppHistoryBySender } from './kokenGiftHistoryApi.js';
+import { giftBreakdownCountText, giftBreakdownListHtml, giftBreakdownOf } from './giftBreakdown.js';
 import {
   buildGiftThrowLedgerTableSectionHtml,
   giftThrowRowFromSubAppHistory
@@ -46,13 +47,23 @@ export function buildGiftHistoryNorthStarViewModel(payload, opts = {}) {
     ledgerRows,
     ledgerTotalCount: history.length,
     payloadSource,
-    throwsTableHtml: buildGiftHistoryThrowsTableHtml(
+    throwsTableHtml: buildGiftKindsHtml(payload) + buildGiftHistoryThrowsTableHtml(
       history,
       history.length,
       maxThrows,
       payloadSource
     )
   };
+}
+
+/**
+ * 投げ一覧の上に置く「種類ごとの内訳」。閉じておき、押すと開く。
+ * @param {any} payload
+ */
+function buildGiftKindsHtml(payload) {
+  const b = giftBreakdownOf(payload);
+  if (!b) return '';
+  return `<details class="nl-gift-kinds"><summary>ギフトの内訳（${giftBreakdownCountText(b)}）</summary>${giftBreakdownListHtml(b.items)}</details>`;
 }
 
 /**

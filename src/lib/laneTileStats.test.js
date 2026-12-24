@@ -121,7 +121,7 @@ describe('attachLaneTileStats', () => {
 
 describe('laneTileStatsLegendText', () => {
   it('公式pt と 拡張記録件数 の区別を述べる', () => {
-    expect(laneTileStatsLegendText()).toBe('🎁📣は公式の公開pt・💬は拡張が記録した件数');
+    expect(laneTileStatsLegendText()).toBe('🎁📣は公式の公開値・💬は拡張が記録した件数');
   });
 });
 
@@ -173,8 +173,8 @@ describe('ギフト増分バッジ(v0.1.1565)', () => {
     expect(attachLaneTilePulse(b, new Map()).link[0]).toBe(b.link[0]); // 増分なしの item は同じ参照のまま
   });
 
-  it('formatLaneTilePulse: gift は「+N pt」・不正/なしは空', () => {
-    expect(formatLaneTilePulse({ giftDelta: 1200, giftTier: 'large' })).toEqual({ text: '+1,200pt', kind: 'gift', tier: 'large' });
+  it('formatLaneTilePulse: gift は「+N」・不正/なしは空', () => {
+    expect(formatLaneTilePulse({ giftDelta: 1200, giftTier: 'large' })).toEqual({ text: '+1,200', kind: 'gift', tier: 'large' });
     expect(formatLaneTilePulse({ giftDelta: 0 })).toEqual({ text: '', kind: '', tier: '' });
     expect(formatLaneTilePulse(undefined)).toEqual({ text: '', kind: '', tier: '' });
   });
@@ -199,7 +199,7 @@ describe('熱い人バッジ(v0.1.1566)', () => {
 
   it('formatLaneTilePulse: gift が無ければ「+N件」(hot)。gift があれば gift を優先し同時には出さない', () => {
     expect(formatLaneTilePulse({ heat: 12, heatTier: 'mega' })).toEqual({ text: '+12件', kind: 'hot', tier: 'mega' });
-    expect(formatLaneTilePulse({ giftDelta: 500, giftTier: 'large', heat: 12, heatTier: 'mega' })).toEqual({ text: '+500pt', kind: 'gift', tier: 'large' });
+    expect(formatLaneTilePulse({ giftDelta: 500, giftTier: 'large', heat: 12, heatTier: 'mega' })).toEqual({ text: '+500', kind: 'gift', tier: 'large' });
     expect(formatLaneTilePulse({ heat: 0 })).toEqual({ text: '', kind: '', tier: '' });
   });
 

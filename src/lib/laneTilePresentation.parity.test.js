@@ -155,12 +155,12 @@ describe('stats は ①直描画 / ③鏡復元 / ②会場 で同一 DOM にな
   it('ギフト増分バッジ(v0.1.1565)が 3 経路で一致し、実際に付いている', () => {
     const a = paint1();
     const c = a.laneGift.querySelector('.nl-story-userlane-cell');
-    expect(c.getAttribute('data-pulse')).toBe('+500pt');
+    expect(c.getAttribute('data-pulse')).toBe('+500');
     expect(c.getAttribute('data-pulse-tier')).toBe('large');
     expect(c.classList.contains('is-gifted')).toBe(true);
     for (const els of [paint3(), paint2()]) {
       const x = els.laneGift.querySelector('.nl-story-userlane-cell');
-      expect(x.getAttribute('data-pulse')).toBe('+500pt');
+      expect(x.getAttribute('data-pulse')).toBe('+500');
       expect(x.classList.contains('is-gifted')).toBe(true);
       // 増分の無い人には付かない
       expect(els.laneLink.querySelector('.nl-story-userlane-cell').hasAttribute('data-pulse')).toBe(false);

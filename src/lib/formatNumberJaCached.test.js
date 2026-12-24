@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { formatNumberJa } from './htmlText.js';
-import { formatCountDelta, formatPtDelta } from './liveGiftPulse.js';
+import { formatCountDelta, formatDelta } from './liveGiftPulse.js';
 
 // v0.1.2226: 桁区切りは整形係を使い回す。出る文字は toLocaleString('ja-JP') と1文字も変わらないこと。
 describe('formatNumberJa — 使い回しの整形係でも表示は同じ', () => {
@@ -15,10 +15,10 @@ describe('formatNumberJa — 使い回しの整形係でも表示は同じ', () 
   });
   it('増分バッジも同じ文字', () => {
     for (const v of [1, 12, 1234, 98765]) {
-      expect(formatPtDelta(v)).toBe(`+${v.toLocaleString('ja-JP')}pt`);
+      expect(formatDelta(v)).toBe(`+${v.toLocaleString('ja-JP')}`);
       expect(formatCountDelta(v)).toBe(`+${v.toLocaleString('ja-JP')}件`);
     }
-    expect(formatPtDelta(0)).toBe('');
+    expect(formatDelta(0)).toBe('');
     expect(formatCountDelta(-3)).toBe('');
   });
   it('呼ぶたびに toLocaleString で整形係を作り直さない(タイルごと・描き直しごとに呼ばれる)', () => {
@@ -27,7 +27,7 @@ describe('formatNumberJa — 使い回しの整形係でも表示は同じ', () 
     expect(html).toMatch(/JA_NUMBER_FORMAT \? JA_NUMBER_FORMAT\.format\(x\)/);
     const pulse = fs.readFileSync(new URL('./liveGiftPulse.js', import.meta.url), 'utf8');
     const body = (name) => pulse.slice(pulse.indexOf(`export function ${name}(`), pulse.indexOf('\n}', pulse.indexOf(`export function ${name}(`)));
-    for (const fn of ['formatPtDelta', 'formatCountDelta']) {
+    for (const fn of ['formatDelta', 'formatCountDelta']) {
       expect(body(fn)).toContain('formatNumberJa(n)');
       expect(body(fn)).not.toContain('toLocaleString');
     }

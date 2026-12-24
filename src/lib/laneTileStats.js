@@ -1,8 +1,8 @@
 /**
- * 応援レーンのタイル 3 行目「🎁pt / 📣pt / 💬件」の合成(純関数・DOM 非依存)。
+ * 応援レーンのタイル 3 行目「🎁 / 📣pt / 💬件」の合成(純関数・DOM 非依存)。
  *
  * ■ 値の出どころ(推測ゼロ・AGENTS §3.6)
- *   💬 = 拡張が記録した集約行の commentCount / 🎁 = 公式 koken 貢献度の公開 pt /
+ *   💬 = 拡張が記録した集約行の commentCount / 🎁 = 公式 koken の貢献度(pt ではない・supportAmount.js) /
  *   📣 = 公式 nicoad 貢献度の公開 pt。uid は officialDomRankingRowsToStripRooms が
  *   userPageUrl から取り出した数値だけを採用(合成キー・匿名は誰にも付けない)。
  * ■ 不明は null(0 を捏造しない)。全部不明なら stats 自体を付けない=属性が付かない。
@@ -10,7 +10,7 @@
  */
 import { formatNumberJa } from './htmlText.js';
 import { officialDomRankingRowsToStripRooms } from './officialDomRankingRowsToStripRooms.js';
-import { formatCountDelta, formatPtDelta } from './liveGiftPulse.js';
+import { formatCountDelta, formatDelta } from './liveGiftPulse.js';
 
 /** @typedef {{ commentCount: number|null, giftPt: number|null, adPt: number|null }} LaneTileStats */
 
@@ -140,7 +140,7 @@ export function formatLaneTileStats(stats) {
 
 /** 脚注(誠実な注記): 公式値と拡張記録の区別。 */
 export function laneTileStatsLegendText() {
-  return '🎁📣は公式の公開pt・💬は拡張が記録した件数';
+  return '🎁📣は公式の公開値・💬は拡張が記録した件数';
 }
 
 /**
@@ -239,7 +239,7 @@ export function attachLaneTilePulse(buckets, pulseByUid) {
  * @returns {{ text: string, kind: ''|'gift'|'hot', tier: string }}
  */
 export function formatLaneTilePulse(pulse) {
-  const gift = formatPtDelta(pulse && pulse.giftDelta);
+  const gift = formatDelta(pulse && pulse.giftDelta);
   if (gift) return { text: gift, kind: 'gift', tier: String((pulse && pulse.giftTier) || '') };
   const hot = formatCountDelta(pulse && pulse.heat);
   if (hot) return { text: hot, kind: 'hot', tier: String((pulse && pulse.heatTier) || '') };

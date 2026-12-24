@@ -250,3 +250,19 @@ test('終わった番組でもコメント数が出て、放送中の一覧へ�
   await page.getByRole('link', { name: 'いま放送中のランキングを見る' }).click();
   await expect(page).toHaveURL(`${origin}/live`);
 });
+
+test('会場の数字の箱からも、ギフトの内訳の窓が会場の上に開いて閉じられる', async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await openApp(page);
+  await page.locator('#lvWebVenue').getByRole('button', { name: '届いたギフトの内訳を見る' }).click();
+  const dialog = page.locator('.gift-dialog');
+  await expect(dialog).toContainText('配信する人 に届いたギフト');
+  await dialog.getByRole('button', { name: '閉じる' }).click();
+  await expect(page.locator('.gift-dialog')).toBeHidden();
+  await expect(page.locator('#lvWebVenue')).toBeVisible();
+
+  // 開ける回数の上限に来たときは、いつ開けるかを書く。
+  await page.route('**/api/live-ranking?gifts=*', (r) => r.fulfill({ status: 429, json: { ok: false, retryAfterSec: 600 } }));
+  await page.locator('#lvWebVenue').getByRole('button', { name: '届いたギフトの内訳を見る' }).click();
+  await expect(dialog).toContainText('あと約10分で、また開けます。');
+});

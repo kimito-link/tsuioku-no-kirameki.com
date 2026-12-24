@@ -12660,7 +12660,10 @@ function paintNorthStarGiftThrowsPanel(html) {
   }
   if (trimmed === _giftHistoryThrowsPanelHtmlKey) return;
   _giftHistoryThrowsPanelHtmlKey = trimmed;
+  // 内訳を開いて見ている間に新しいギフトが届いても、閉じない
+  const kindsOpen = panel.querySelector('details.nl-gift-kinds')?.hasAttribute('open');
   panel.innerHTML = trimmed;
+  if (kindsOpen) panel.querySelector('details.nl-gift-kinds')?.setAttribute('open', '');
   panel.hidden = false;
   panel.removeAttribute('aria-hidden');
   bindOnErrorHandlersWithin(panel);

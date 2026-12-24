@@ -7,7 +7,7 @@
  * ■ 値の出どころ(推測ゼロ)
  *   タイル 3 行目の文字列(`[data-stats]` = formatLaneTileStats の出力・例 "🎁1,234 📣10 💬5")をそのまま読む。
  *   新しい取得はしない・別の集計を作らない=タイルと同じ値になる(同じ人が画面ごとに違う数字にならない)。
- *   ★1回ごとの明細は出さない: 公式の公開値は「人ごとの合計 pt」で、数値 uid つきの 1 回ごとの記録は無い
+ *   ★1回ごとの明細は出さない: 公式の公開値は「人ごとの合計」で、数値 uid つきの 1 回ごとの記録は無い
  *   (保存済みの投げ明細は送り主名ベースで uid に結びつかない)。無いものを作らない。
  * ■ 不明は null(0 を捏造しない)。
  */
@@ -44,13 +44,15 @@ function ja(n) {
 /**
  * 発言パネルに足す一行の本文(プレーン文字列・エスケープは呼び出し側)。ギフトも広告も無ければ ''。
  * 発言(💬)は見出しの「ここまで N 回」がすでに出しているので、ここには出さない。
+ * ギフトの数はニコ生では公式の貢献度、ほかはそのサービスの単位なので、pt とは書かない。
  * @param {unknown} text タイルの data-stats
+ * @param {string} [giftWord] ニコ生は「ギフト貢献度」
  * @returns {string}
  */
-export function speechSupportLine(text) {
+export function speechSupportLine(text, giftWord = 'ギフト') {
   const p = parseTileStatsText(text);
   const parts = [];
-  if (p.gift != null) parts.push(`🎁 ギフト ${ja(p.gift)}pt`);
+  if (p.gift != null) parts.push(`🎁 ${giftWord} ${ja(p.gift)}`);
   if (p.ad != null) parts.push(`📣 広告 ${ja(p.ad)}pt`);
   return parts.join(' ・ ');
 }
