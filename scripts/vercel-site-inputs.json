@@ -705,6 +705,7 @@
     "src/lib/streamerTotalOgHtml.js",
     "src/lib/summarizeDevMonitorGiftRanking.js",
     "src/lib/supportActivityTimeline.js",
+    "src/lib/supportAmount.js",
     "src/lib/supportCelebration.js",
     "src/lib/supportGridDisplayTier.js",
     "src/lib/supportGrowthAvatarLoad.js",

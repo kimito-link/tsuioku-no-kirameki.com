@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1777 件
+## ⚠️ 役割コメントが無いソース 20 / 1778 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (75)
+- 📁 **.cross-review/** (80)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -102,6 +102,7 @@
   - `20261223-fb121de0.json`
   - `20261223-ff934a8e.json`
   - `20261224-04587a3a.json`
+  - `20261224-0e6ffa5d.json`
   - `20261224-131abd54.json`
   - `20261224-1402700b.json`
   - `20261224-1996adf9.json`
@@ -109,12 +110,14 @@
   - `20261224-20a0db97.json`
   - `20261224-220e5224.json`
   - `20261224-24cfe9d3.json`
+  - `20261224-38f008d5.json`
   - `20261224-499b8671.json`
   - `20261224-4dd8fc6b.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
   - `20261224-642a3410.json`
   - `20261224-6ce23b5f.json`
+  - `20261224-6d17b757.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
   - `20261224-8991b787.json`
@@ -122,6 +125,7 @@
   - `20261224-935b6826.json`
   - `20261224-94641222.json`
   - `20261224-aa492f73.json`
+  - `20261224-ad90391d.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
   - `20261224-c2dbe5a5.json`
@@ -136,6 +140,7 @@
   - `20261224-f24cb19c.json`
   - `20261224-f52b713b.json`
   - `20261224-influence-components.json`
+  - `20261224-influence-every-face.json`
   - `20261224-influence-face-audit.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1420,7 +1425,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3770)
+- 📁 **src/** (3773)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1920,7 +1925,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3287)
+  - 📁 **lib/** (3290)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3332,6 +3337,7 @@
     - `giftSidebarRankTabPick.test.js`
     - `giftStorageRmw.js` — あふれた分の置き場: 鍵ごとに置き場の鍵と足し方(個別ギフト 500 件・送り主一覧 2,000 人)。
     - `giftStorageRmw.test.js`
+    - `giftStorageRmwWriteFailure.test.js`
     - `giftStoredTwinRead.test.js`
     - `giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
     - `giftSubAppFrameSource.test.js`
@@ -4645,6 +4651,8 @@
     - `summarizeGiftSubAppHistoryDiag.test.js`
     - `supportActivityTimeline.js` — 応援タイムライン: コメントとギフト着弾を時刻順に統合する純関数（v0.1.340）。
     - `supportActivityTimeline.test.js`
+    - `supportAmount.js` — サイト(/live/・/live/total/・シェアのカード)に出すニコ生の「支えた量」の単位の正本(純関数)。
+    - `supportAmount.test.js`
     - `supportCelebration.js` — 配信中のマイルストーン演出（コメント件数・イベント順位 UP・ギフト件数）の判定。
     - `supportCelebration.test.js`
     - `supportGridDisplayTier.js` — 応援ユーザーの「表示の立ち位置」（LP モック・ユーザーレーン並びの共通ルール）
