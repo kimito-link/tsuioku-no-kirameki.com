@@ -576,7 +576,7 @@ export function createVenueVideoGrid(deps) {
     } else {
       bubble.appendChild(text);
     }
-    const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
+    const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, faceKey: seat.faceKey, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
     // 2026-12-17/18: 動画の会場の席にも、分かっている登録者数・フォロワー数を付ける（ライブの席と同じ箱・控え・札）
     if (tile instanceof HTMLElement) {
       boxVenueSeatFace(tile);

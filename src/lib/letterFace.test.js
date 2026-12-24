@@ -15,6 +15,7 @@ describe('letterFace', () => {
     expect(letterOfName('mochi_neko', id)).toBe('M');
     expect(letterOfName('さくらもち', id)).toBe('さ');
     expect(letterOfName('@kaito', id)).toBe('K');
+    expect(letterOfName('@kaito', '@kaito')).toBe('K');
   });
 
   it('記号で始まる名前は最初の文字、記号や絵文字だけの名前は壊れない1文字', () => {

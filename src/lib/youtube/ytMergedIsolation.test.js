@@ -202,3 +202,26 @@ describe('ytMergedIsolation: 配信者の人数の標本は素のキー1つ(2026
     }
   });
 });
+
+describe('版が替わったあとの古いページ', () => {
+  const dead = new Error('Extension context invalidated.');
+  const boom = () => { throw dead; };
+
+  it('その場で投げず、promise の失敗で返す(呼んだ側の処理を途中で止めない)', async () => {
+    const c = { runtime: { sendMessage: boom }, storage: { local: { get: boom, set: boom, remove: boom, getBytesInUse: boom } } };
+    installYtMergedIsolation({ chrome: c });
+    const local = /** @type {any} */ (c.storage.local);
+    for (const call of [
+      () => local.get('a'), () => local.set({ a: 1 }), () => local.remove('a'), () => local.getBytesInUse(null), () => local.clear(),
+      () => /** @type {any} */ (c.runtime).sendMessage({ type: 'YT_X' }),
+    ]) {
+      await expect(call()).rejects.toBe(dead);
+    }
+  });
+
+  it('callback で呼んだときは undefined を渡す', async () => {
+    const c = { runtime: {}, storage: { local: { get: boom, set: boom } } };
+    installYtMergedIsolation({ chrome: c });
+    await expect(new Promise((r) => /** @type {any} */ (c.storage.local).get('a', r))).resolves.toBeUndefined();
+  });
+});

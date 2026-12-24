@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   STORAGE_OP_TIMED_OUT,
   runStorageOpWithTimeout,
-  startStorageOpWithTimeout
+  startStorageOpWithTimeout,
+  readOrApplyLate
 } from './storageOpTimeout.js';
 
 beforeEach(() => {
@@ -106,5 +107,34 @@ describe('startStorageOpWithTimeout（2026-07-14 診断ページ608秒固まり�
     await vi.runAllTimersAsync();
     await expect(raceSettled).resolves.toBe('sync boom');
     await expect(opSettled).resolves.toBe('sync boom');
+  });
+});
+
+describe('readOrApplyLate', () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('時間内に届いたら1回だけ当てる', async () => {
+    const got = [];
+    expect(await readOrApplyLate(async () => 'a', 50, (v, late) => got.push([v, late]))).toBe(true);
+    expect(got).toEqual([['a', false]]);
+  });
+
+  it('時間を過ぎたら先に戻り、届いたときに当てる(読みは1回)', async () => {
+    const got = [];
+    let calls = 0;
+    let done = (/** @type {string} */ _v) => {};
+    const read = () => { calls += 1; return new Promise((r) => { done = r; }); };
+    expect(await readOrApplyLate(read, 5, (v, late) => got.push([v, late]))).toBe(false);
+    expect(got).toEqual([]);
+    done('b');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(got).toEqual([['b', true]]);
+    expect(calls).toBe(1);
+  });
+
+  it('時間内の読みの失敗は投げる', async () => {
+    await expect(readOrApplyLate(async () => { throw new Error('x'); }, 50, () => {})).rejects.toThrow('x');
   });
 });

@@ -121,7 +121,7 @@ const VENUE_ROSTER_ENABLED = false;
 const VENUE_SPEECH_PANEL_MAX = 1000;
 import { resolveDisplayRows } from '../lib/venueDisplayRows.js';
 import { createVenueEntryQueue, VENUE_ENTRY_FLIGHT_MS } from '../lib/venueEntryQueue.js';
-import { runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpTimeout.js';
+import { readOrApplyLate, runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpTimeout.js';
 import { buildVenueResidents } from '../lib/venueResidents.js';
 import {
   commentDbSummaryKey,
@@ -566,7 +566,7 @@ const venueLanePickCtx = {
  * 匿名の顔(identicon)は popup と同じ正本を通す=バー側で opts を渡し忘れて匿名の顔が崩れる
  * (handoff 地雷#3)を構造的に防ぐ。タイル本体は buildPersonTileEl(personTileDom.js)一本。
  *
- * @param {{ userId?: string, name?: string, avatar?: string, key?: string }} participant
+ * @param {{ userId?: string, faceKey?: string, name?: string, avatar?: string, key?: string }} participant
  * @param {string} [fallbackLabel] userId も key も無いときの表示名(席番号など)
  * @param {string} [platformId] 画面のサービス
  * @returns {HTMLElement}
@@ -580,7 +580,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId 
   );
   if (item) {
     return buildPersonTileEl(
-      { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
+      { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, faceKey: item.faceKey, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
       venuePersonTileIo
     );
   }
@@ -6348,11 +6348,7 @@ export function mountVenueBarButton(options = {}) {
     const seq = ++venueFallbackSupportReadSeq;
     const adKey = `nls_nicoad_api_ranking_${lid}`;
     const keys = [...giftThrowerStorageKeys(lid), kokenContribStorageKey(lid), adKey];
-    try {
-      const bag = await runStorageOpWithTimeout(
-        () => chrome.storage.local.get(keys),
-        5000
-      );
+    const apply = (/** @type {any} */ bag, /** @type {boolean} */ paint) => {
       if (!open || seq !== venueFallbackSupportReadSeq || liveIdFromPathname() !== lid) return;
       const sources = giftThrowerSourcesFromBag(bag, lid);
       const adValue = bag?.[adKey];
@@ -6380,7 +6376,12 @@ export function mountVenueBarButton(options = {}) {
           adLimit: NICOAD_CONTRIB_DEFAULT_LIMIT
         })
       };
-      if (repaint) scheduleLaneMirrorRecommit();
+      if (paint) scheduleLaneMirrorRecommit();
+    };
+    // 他サービスはギフトの集計にコメント全件を組み立てるので、件数が多いと5秒を超える。席の描画は待たせず、届いたら当てる
+    try {
+      const inTime = await readOrApplyLate(() => chrome.storage.local.get(keys), 5000, (bag, late) => apply(bag, late || repaint));
+      if (!inTime && !hasVenueExtensionContext()) markContextInvalidated();
     } catch (err) {
       if (isContextInvalidatedError(err) || !hasVenueExtensionContext()) {
         markContextInvalidated();
