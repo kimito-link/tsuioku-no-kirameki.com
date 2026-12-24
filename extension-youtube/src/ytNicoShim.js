@@ -6,6 +6,7 @@
 //   WEB版(app/live-view.js)が本物の popup-entry を chrome シムで動かしているのと同じ型。
 //
 // このモジュールは popup-entry より【先に】評価されること(sidepanel-nico-entry.js の import 順で保証)。
+import { setPseudoUidKeyResolver } from '../../src/lib/influentialViewer.js';
 // やること:
 //   1. URL に ?inline=1&dock=sidepanel を足す(ニコ生版のサイドパネルと同じ起動モード)。
 //   2. chrome.tabs の結果に出る YouTube の視聴タブを、ニコ生の watch URL(疑似 lv)に見せる。
@@ -76,7 +77,8 @@ import { tallySupportItems, addSupportTallyRow } from '../../src/lib/platform/pl
 import { watchPlatformMetricChrome } from '../../src/lib/platform/platformMetricChrome.js';
 import { requestWatchFrameCapture } from '../../src/lib/platform/watchFrameCapture.js';
 import { createEventStandingController } from './ytEventStanding.js';
-import { stampStoryLaneInfluence } from '../../src/extension/popup/influenceLane.js';
+import { influenceMarks } from '../../src/extension/influenceMarks.js';
+import { createInfluenceBadge } from '../../src/lib/influenceBadge.js';
 import { SUB_BOARD_KEY_PREFIX, subBoardToNicoadApiValue, subBoardLaneWording, subBoardCelebrationWording } from '../../src/lib/platform/platformSubBoard.js';
 // v0.1.2250: ニコ生以外の画面では、数字の ID からニコの顔 URL を組まない(Twitch・Kick の数字 ID を 404 の白丸にしない)
 setNicoUidAvatarGuessEnabled(false);
@@ -399,6 +401,8 @@ export function numericUidForYtKey(ytKey) {
 export function ytKeyForNumericUid(uid) {
   return ytKeyByNumericUid.get(String(uid || '')) || '';
 }
+// 人数の控えは元の鍵(kk:1002・UC…)で引く。仮の数字のままだと誰の人数も引けない
+setPseudoUidKeyResolver(ytKeyForNumericUid);
 
 /**
  * 数字ID → その人の YouTube のページ(チャンネルが分かる人だけ)
@@ -3184,14 +3188,8 @@ function ensureTopFanRest() {
     }
     a.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;color:inherit;';
     li.appendChild(a);
-    const mark = { entry: { handle: name } };
-    stampStoryLaneInfluence([mark], '');
-    if (mark.influenceLabel) {
-      const tag = document.createElement('span');
-      tag.className = `nl-tl-influence${mark.influenceGold ? ' is-gold' : ''}`;
-      tag.textContent = mark.influenceLabel;
-      li.appendChild(tag);
-    }
+    const tag = createInfluenceBadge(document, influenceMarks().markFor({ handle: name }), 'line');
+    if (tag) li.appendChild(tag);
     const xp = document.createElement('span');
     xp.textContent = `${Number(r.contribution || 0).toLocaleString('ja-JP')} XP`;
     xp.style.cssText = 'color:#64748b;flex:none;';

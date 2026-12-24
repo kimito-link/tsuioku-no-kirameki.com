@@ -1,7 +1,8 @@
 // @ts-nocheck — popup UI; DOM/Chrome API が広く any 相当
 // popup-entry.js — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
-import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
+import { copyPersonIdentityFields, isForeignPseudoUid } from '../lib/influentialViewer.js';
+import { isConfirmedNicoTimeshift } from '../lib/niconico/nicoTimeshift.js';
 import { createShortLivedMemo } from '../lib/shortLivedMemo.js';
 import { replayClassAnimation } from '../lib/replayClassAnimation.js';
 import { createElementValuesMemo } from '../lib/elementValuesMemo.js';
@@ -125,8 +126,6 @@ import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { buildOfficialNicoStatsStripDigest } from '../lib/officialNicoStatsStripDigest.js';
 import { resolveSnapshotOfficialCommentCount } from '../lib/resolveOfficialCommentCount.js';
 import { resolveSnapshotVisitorCount } from '../lib/resolveVisitorCount.js';
-import { followerSampleForDisplay } from '../lib/platform/followerCountSample.js';
-import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
 import { broadcasterCountText, casterTitleText } from '../lib/broadcasterHead.js';
 
 import { GIFT_HISTORY_LANE_MAX } from '../lib/giftRankStripConfig.js';
@@ -985,7 +984,7 @@ import { wireVoiceVolumeSlider } from './popup/wireVoiceVolumeSlider.js';
 import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
-import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js'; import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
+import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js'; import { influenceMarks } from './influenceMarks.js'; import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
@@ -3661,7 +3660,6 @@ const watchMetaCache = {
   /** @type {{ lv: string, arr: unknown[], chunkTotal: number|null, readAtMs?: number }|null} */
   lastCommentsArr: null
 };
-let casterFollowerSamples = { liveId: '', key: '', samples: null, requestId: 0 };
 let casterFollowerStorageWatchStarted = false;
 
 // v0.1.649 スクロール根治 PR6: displayEntries 構築(buildDisplayCommentEntries +
@@ -10053,22 +10051,18 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   syncLiveStatThreeCardsCharLoadingOverlays();
 }
 
+/**
+ * 配信者の人数の標本(顔の横に出す)。読み出しは画面に1つの口(influenceMarks.js)。
+ * まとめが先に持っている標本(YouTube などの snapshot.followerSamples)も渡し、開いた瞬間に出す。
+ * @param {any} snapshot
+ */
 function ensureCasterFollowerSamples(snapshot) {
   const liveId = String(snapshot?.liveId || '').trim().toLowerCase();
   if (!liveId) return null;
-  const key = followerSamplesStorageKey(liveId);
-  if (casterFollowerSamples.liveId !== liveId || casterFollowerSamples.key !== key) {
-    const requestId = casterFollowerSamples.requestId + 1;
-    casterFollowerSamples = { liveId, key, samples: null, requestId };
-    void safeStorageLocalGet(key).then((bag) => {
-      if (casterFollowerSamples.liveId !== liveId || casterFollowerSamples.requestId !== requestId) return;
-      casterFollowerSamples.samples = bag?.[key] ?? null;
-      rerenderCasterFollowerCount(liveId);
-    }).catch((error) => {
-      console.warn('[popup] 配信者人数の保存データを読めませんでした', error);
-    });
-  }
-  return followerSampleForDisplay(casterFollowerSamples.samples);
+  const marks = influenceMarks();
+  marks.setLiveId(liveId);
+  marks.notePageSamples(snapshot?.followerSamples);
+  return marks.streamerSample();
 }
 
 function rerenderCasterFollowerCount(liveId) {
@@ -10083,15 +10077,17 @@ function rerenderCasterFollowerCount(liveId) {
 function watchCasterFollowerSamplesOnce() {
   if (casterFollowerStorageWatchStarted) return;
   casterFollowerStorageWatchStarted = true;
-  try {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'local' || !casterFollowerSamples.key || !changes[casterFollowerSamples.key]) return;
-      casterFollowerSamples.samples = changes[casterFollowerSamples.key].newValue ?? null;
-      rerenderCasterFollowerCount(casterFollowerSamples.liveId);
-    });
-  } catch (error) {
-    console.warn('[popup] 配信者人数の更新監視を開始できませんでした', error);
-  }
+  const marks = influenceMarks();
+  // 控えはコメントした人の人数が届くたびに変わる。カードを描き直すのは配信者の人数が変わったときだけ
+  //   (毎回描き直すと、手元の古いまとめで来場者数が一瞬戻り、会場へもその値が流れていた)
+  let shown = JSON.stringify(marks.streamerSample() ?? null);
+  marks.subscribe(() => {
+    const next = JSON.stringify(marks.streamerSample() ?? null);
+    if (next === shown) return;
+    shown = next;
+    const lid = String(watchMetaCache.snapshot?.liveId || '').trim().toLowerCase();
+    if (lid) rerenderCasterFollowerCount(lid);
+  });
 }
 
 /** @param {string} viewerLiveId 現在表示中の lv（小文字想定）・無ければ空 */
@@ -10257,13 +10253,22 @@ function rankEntryByUid() {
  * @returns {{ label: string, gold: boolean } | null}
  */
 function influenceMarkOfEntry(entry) {
-  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry });
-  stampStoryLaneInfluence([row], STORY_SOURCE_STATE.liveId);
-  return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+  const marks = influenceMarks();
+  const lid = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
+  if (lid) marks.setLiveId(lid);
+  return marks.markFor(entry);
 }
 
 // 動画の席・返信者の名前の横にも同じ札(人数の控えはこの画面が持つ)
 setVideoInfluenceOf(influenceMarkOfEntry);
+// タイムシフト(終わった番組)の顔は記録の経路を通らず、誰も人数を聞かない。ここで読む。
+// 配信中はページ側が聞くので、ここからは聞かない(ニコニコへの問い合わせを増やさない)
+influenceMarks().readUnreadWith((keys) => {
+  const snap = watchMetaCache.snapshot;
+  if (!isConfirmedNicoTimeshift(snap, String(snap?.liveId || ''))) return;
+  const uid = keys.find((key) => key.startsWith('nico:'))?.slice(5) || '';
+  if (uid) readMissingRankInfluence([{ userKey: uid }]);
+});
 
 /**
  * 鏡から描くレーンにも、主の描画と同じく札を付ける。
@@ -10281,7 +10286,7 @@ function readMissingRankInfluence(models) {
   if (INLINE_PASSIVE) return;
   for (const m of models) {
     const uid = String(m.userKey || '').trim();
-    if (!/^\d{1,18}$/.test(uid)) continue;
+    if (!/^\d{1,18}$/.test(uid) || isForeignPseudoUid(uid)) continue;
     // 読めなかった人はこの画面では読み直さない(reject)。人数が無いと分かった人は null で控える
     scheduleInfluenceRead(`nico:${uid}`, () => new Promise((resolve, reject) => {
       try {

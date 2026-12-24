@@ -248,6 +248,10 @@ async function lookupIcons(logins) {
       if (row.id) influencePairs.push({ key: `tw:${row.id}`, count: row.count });
       if (row.login) influencePairs.push({ key: `tw:@${row.login}`, count: row.count });
     }
+    // 聞いたのに返ってこなかった人(退会・停止)は、人数が無いと控える(取りに行けていない顔と分ける)
+    if (bundle.answered) {
+      for (const l of bundle.logins) if (!bundle.followers.has(l)) influencePairs.push({ key: `tw:@${l}`, count: null });
+    }
     if (influencePairs.length) void rememberInfluenceCounts(influencePairs);
     for (const l of q.logins) {
       const url = found.get(l) || '';
