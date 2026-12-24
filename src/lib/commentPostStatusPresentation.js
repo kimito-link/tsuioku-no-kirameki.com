@@ -26,7 +26,7 @@ export function resolveCommentPostStatus(baseState, notice) {
   let kind = /** @type {'idle'|'error'|'success'} */ (base.statusKind || 'idle');
 
   const baseOverridesNotice =
-    base.mode === 'no_watch' || base.mode === 'no_live_id' || base.mode === 'submitting';
+    base.mode === 'no_watch' || base.mode === 'no_live_id' || base.mode === 'timeshift' || base.mode === 'submitting';
 
   const n = notice && typeof notice === 'object' ? notice : null;
   if (n && n.message && !baseOverridesNotice) {

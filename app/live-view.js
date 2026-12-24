@@ -871,7 +871,7 @@ function isHiddenPersonVoiceNo(no) {
 }
 /** @param {any} jsonBlob 隠す前のまとめ */
 function rememberAuthorsAndBlock(jsonBlob) {
-  const off = jsonBlob?.commentTimelineMirror?.negativeHidden; // PC の「ネガティブなコメントも表示する」に合わせる
+  const off = jsonBlob?.commentTimelineMirror?.negativeHidden; // PC の「見守り機能」に合わせる
   applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: !off, [KEY_MOOD_LIGHT_NEGATIVE]: off?.lightNegative !== false });
   try { rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || []); } catch { /* 覚えられなくても表示は続ける */ }
   return applyPhoneBlocklist(jsonBlob, readBlocklist());

@@ -93,7 +93,7 @@ import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/story
 import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from '../lib/selfWrittenStorageKeys.js';
 import { isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
-import { deriveCommentPostUiState } from '../lib/commentPostUi.js';
+import { deriveCommentPostUiState } from '../lib/commentPostUi.js'; import { applyTimeshiftComposeMark } from '../lib/replayCompose.js';
 import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
 import {
   resolveCommentPostStatus,
@@ -482,7 +482,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { mountRecordingConsent } from './recordingConsentUi.js';
+import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { wireUpdateReadyNotice } from './updateReadyNoticeUi.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -3458,11 +3458,12 @@ function paintCommentComposeUi() {
   const kindnessView = paintCommentKindnessUi(rawText);
   let baseState = deriveCommentPostUiState({
     hasWatchUrl: Boolean(COMMENT_POST_UI_STATE.watchUrl),
-    hasLiveId: Boolean(COMMENT_POST_UI_STATE.liveId),
+    hasLiveId: Boolean(COMMENT_POST_UI_STATE.liveId), isTimeshift: isConfirmedNicoTimeshift(watchMetaCache.snapshot, COMMENT_POST_UI_STATE.liveId),
     hasText: Boolean(rawText.trim()),
     isSubmitting: COMMENT_POST_UI_STATE.submitting,
     panelStatusCode: COMMENT_POST_UI_STATE.panelStatusCode
   });
+  applyTimeshiftComposeMark(document, baseState.mode === 'timeshift'); // 録画と同じく発言欄をしまい、理由だけ出す
   // v0.1.1734: スマホの WEB版は PC とつながっている間だけ送れる(理由は入力欄の上の帯に出る)。
   const relay = webCommentRelay();
   if (relay && !relay.canSend() && !COMMENT_POST_UI_STATE.submitting) {
@@ -16406,7 +16407,7 @@ async function refresh() {
         currentSnapshot: watchMetaCache.snapshot,
         fetchedSnapshot: snapResult.snapshot,
         merge: mergeWatchSnapshotPreservingBroadcaster
-      });
+      }); paintCommentComposeUi(); // タイムシフトと分かった時点で発言欄をしまう
       // v0.1.407: cached-first render 用に write-through。次回 boot で即描画できるよう、
       //   lv 一致の確定 snapshot を chrome.storage.local に保存（fire-and-forget・無害失敗は無視）。
       try {
@@ -21092,6 +21093,7 @@ async function initPopup() {
   }
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void wireUpdateReadyNotice().catch(() => {});
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void mountRecordingConsent($('recordingConsent'), { onAgreed: safeRefresh }).catch(() => {});
+  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) mountWatchOverChoice($('watchOverChoice'));
   void wireWhatsNewNotice({ document, surfaceFlags: { embedWatch: INLINE_EMBED_WATCH, embedLiveView: INLINE_EMBED_LIVEVIEW, passive: INLINE_PASSIVE } }).catch(() => {});
 
   loadPopupFrameSettings((id) => $(id), document)

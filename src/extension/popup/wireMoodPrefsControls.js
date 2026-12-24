@@ -1,12 +1,12 @@
 /**
- * 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「ネガティブなコメントも表示する」は「はじめに」ページにも置く。
+ * 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「見守り機能」は詳細設定の上のほうと「はじめに」ページに置く。
  * @module wireMoodPrefsControls
  */
 import { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS, KEY_MOOD_SHOW_NEGATIVE_PEOPLE } from '../../lib/moodPrefs.js';
 import { bindMoodPrefsStorage } from '../moodPrefsStorage.js';
 
 const CONTROLS = [
-  { id: 'moodShowNegativeComments', key: KEY_MOOD_SHOW_NEGATIVE_COMMENTS, fallback: true },
+  { id: 'moodWatchOver', key: KEY_MOOD_SHOW_NEGATIVE_COMMENTS, fallback: true, inverted: true }, // 見守り機能 ON = 出さない
   { id: 'moodLightNegative', key: KEY_MOOD_LIGHT_NEGATIVE, fallback: true },
   { id: 'moodShowNegativePeople', key: KEY_MOOD_SHOW_NEGATIVE_PEOPLE, fallback: false }
 ];
@@ -17,12 +17,12 @@ const CONTROLS = [
  */
 export function wireMoodPrefsControls(doc) {
   bindMoodPrefsStorage();
-  for (const { id, key, fallback } of CONTROLS) {
+  for (const { id, key, fallback, inverted = false } of CONTROLS) {
     const box = /** @type {HTMLInputElement|null} */ (doc.getElementById(id));
     if (!box) continue;
-    const show = (/** @type {unknown} */ value) => { box.checked = typeof value === 'boolean' ? value : fallback; };
+    const show = (/** @type {unknown} */ value) => { box.checked = (typeof value === 'boolean' ? value : fallback) !== inverted; };
     chrome.storage.local.get(key).then((bag) => show(bag[key]), () => {});
     chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && key in ch) show(ch[key].newValue); });
-    box.addEventListener('change', () => { void chrome.storage.local.set({ [key]: box.checked }).catch(() => {}); });
+    box.addEventListener('change', () => { void chrome.storage.local.set({ [key]: box.checked !== inverted }).catch(() => {}); });
   }
 }
