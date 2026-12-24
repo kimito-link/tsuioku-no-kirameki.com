@@ -24,6 +24,8 @@ graph LR
   n_content --> n_src_extension_comeviewLivePushHost_js["extension/comeviewLivePushHost.js"]
   n_content --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_content --> n_src_extension_influenceCacheClient_js["extension/influenceCacheClient.js"]:::shared
+  n_content --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
+  n_content --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_content --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
   n_content --> n_src_extension_panelPresence_js["extension/panelPresence.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_content --> n_src_extension_venuePopToggleMessage_js["extension/venuePopToggleMessage.js"]:::shared
   n_content --> n_src_extension_venueSeatDrag_js["extension/venueSeatDrag.js"]:::shared
   n_content --> n_src_extension_venueSeatFaceBox_js["extension/venueSeatFaceBox.js"]:::shared
-  n_content --> n_src_extension_venueSeatingBackdropDom_js["extension/venueSeatingBackdropDom.js"]:::shared
-  n_content --> n_src_extension_venueUserScale_js["extension/venueUserScale.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 581 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 585 ファイル省略（全件は storage-bus.md / metafile 参照）。
