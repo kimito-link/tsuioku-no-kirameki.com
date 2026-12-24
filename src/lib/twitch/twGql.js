@@ -338,6 +338,18 @@ export function parseTwVodComments(json, channelLogin) {
 }
 
 /**
+ * 録画のコメントを次に読む位置(秒)。
+ * 返る束は指定した秒の少し前から始まる。混んだ配信では束が指定した秒の手前で終わり、「最後の秒 + 1」が進まない。
+ * 続きがあるなら1秒だけ進める(実測では、次の束は前の束の終わりと重なっていた)。
+ * @param {{ nextOffsetSeconds: number, hasNextPage: boolean }} page
+ * @param {number} offsetSeconds いま読んだ位置
+ * @returns {number}
+ */
+export function nextTwVodOffset(page, offsetSeconds) {
+  return page.hasNextPage ? Math.max(page.nextOffsetSeconds, offsetSeconds + 1) : page.nextOffsetSeconds;
+}
+
+/**
  * Twitch VOD バックフィルの停止判定。続行なら ''。
  * @param {{ count: number, nextOffsetSeconds: number, prevOffsetSeconds: number, lastCreatedAtMs: number, cutoffMs: number, lengthSeconds?: number }} ctx
  */

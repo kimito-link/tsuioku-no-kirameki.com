@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1766 件
+## ⚠️ 役割コメントが無いソース 20 / 1767 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (59)
+- 📁 **.cross-review/** (65)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -109,16 +109,22 @@
   - `20261224-4dd8fc6b.json`
   - `20261224-59fdfe3f.json`
   - `20261224-5cd1f677.json`
+  - `20261224-642a3410.json`
   - `20261224-6ce23b5f.json`
   - `20261224-8508eea9.json`
   - `20261224-86d000f7.json`
   - `20261224-8991b787.json`
   - `20261224-8c5d5467.json`
   - `20261224-935b6826.json`
+  - `20261224-94641222.json`
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
+  - `20261224-c2dbe5a5.json`
+  - `20261224-c95ca72d.json`
+  - `20261224-db7a7193.json`
   - `20261224-e325c463.json`
+  - `20261224-e9e9571b.json`
   - `20261224-eb5b72d3.json`
   - `20261224-f1a0e5c0.json`
 - 📁 **.pending-changelog/** (1)
@@ -1401,7 +1407,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3754)
+- 📁 **src/** (3757)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1438,7 +1444,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (270)
+  - 📁 **extension/** (272)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1650,6 +1656,8 @@
     - `venueClientWidthCache.test.js`
     - `venueDockLayout.extra.test.js`
     - `venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
+    - `venueEmptyMessage.js` — 会場にまだ誰もいないときの案内。同意がまだなら、その場で「同意して始める」を出す。
+    - `venueEmptyMessage.test.js`
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
     - `venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
@@ -1894,7 +1902,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3278)
+  - 📁 **lib/** (3279)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3284,6 +3292,7 @@
     - `giftMomentAnalytics.test.js`
     - `giftMomentumAnalytics.js` — HTML マーケ分析向けのギフト深掘り集計。
     - `giftMomentumAnalytics.test.js`
+    - `giftMomentumProgramStart.test.js`
     - `giftNoticeReload.test.js`
     - `giftPanelShape.js` — ニコ生の公式ギフト欄(番組ギフト)の作りを、読み取りだけで記録する計器(v0.1.1871)。
     - `giftPanelShape.test.js`
@@ -5246,7 +5255,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (200)
+- 📁 **tests/** (202)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5260,7 +5269,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (181)
+  - 📁 **e2e/** (183)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5308,6 +5317,7 @@
     - `extension-recording.spec.js`
     - `face-flicker-gate.spec.js`
     - `face-on-error.spec.js`
+    - `first-time-user.spec.js`
     - `fixtures.js` — e2e テスト共通の土台(拡張をロードした Chromium 起動・test/expect の再エクスポート)。
     - `gift-history-live-source.spec.js`
     - `gift-history-points-ranking.spec.js`
@@ -5354,6 +5364,7 @@
     - `pageTranslateGuard.js` — 拡張が実際に出した部品が、ページ翻訳の対象から外れているかを、どの試験の終わりにも見る。
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
+    - `panel-topics-cleared-on-switch.spec.js`
     - `panel-vanish-debounce.spec.js`
     - `person-links.spec.js`
     - `personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。

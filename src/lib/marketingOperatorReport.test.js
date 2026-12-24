@@ -340,7 +340,7 @@ describe('運営者レポートの顔', () => {
     const html = renderOperatorReportHtml(model);
     expect(html).toContain('src="https://static-cdn.jtvnw.net/jtv_user_pictures/lantern-profile.png"');
     expect(html).toContain('referrerpolicy="no-referrer"');
-    expect(html).toContain('data-mkt-av-fb=');
+    expect(html).toMatch(/lantern-profile\.png"[^>]*data-face-on-error/);
   });
 
   it('アイコンが無いときはゆっくり顔で、灰色の既定アイコンは出さない', () => {
@@ -623,8 +623,7 @@ describe('顔の控えはサービスごとに分ける', () => {
       ],
     });
     const html = renderOperatorReportHtml(model);
-    expect(html).toContain('data-mkt-av-fb=');
-    expect(html).toMatch(/data-mkt-av-fb="data:image\//);
+    expect(html).toMatch(/broken\.png"[^>]*data-face-on-error="[^"]/);
     expect(html).not.toContain('usericon/defaults/');
     expect(html).not.toContain('this.remove()');
   });

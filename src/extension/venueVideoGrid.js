@@ -26,13 +26,18 @@ const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
      段・タイルは上のレーンの CSS(.nlsb-venue-lane-stack)をそのまま使い、吹き出しは席の上に小さく常に出す。 */
   .nlsb-vgrid-on .nlsb-seats > .nlsb-venue-lane-stack:not(.nlsb-vgrid),
-  .nlsb-vgrid-on .nlsb-seats > .nlsb-empty-message,
+  .nlsb-vgrid-on .nlsb-seats > .nlsb-empty-message:not(:has(> .nlsb-consent:not([hidden]))),
   .nlsb-vgrid-on .nlsb-seats > .nlsb-story-diag,
   .nlsb-vgrid-on .nlsb-bubble-layer {
     display: none !important;
   }
   .nlsb-vgrid-on .nlsb-seats.nlsb-mode-empty {
     display: block;
+  }
+  /* 記録の同意がまだなら、動画でも「同意して始める」を席の上に出す */
+  .nlsb-vgrid-on .nlsb-seats > .nlsb-empty-message:has(> .nlsb-consent:not([hidden])) {
+    display: block;
+    margin-bottom: 8px;
   }
   .nlsb-venue-lane-stack.nlsb-vgrid {
     gap: 6px;

@@ -12,6 +12,7 @@ import {
   parseTwLiveVod,
   buildTwVodCommentsQuery,
   parseTwVodComments,
+  nextTwVodOffset,
   shouldStopTwVodBackfill,
 } from './twGql.js';
 import { buildTwStreamKey, isTwStreamKey, twLoginOfStreamKey, twChannelUrlOfStreamKey } from './twStreamKey.js';
@@ -202,5 +203,17 @@ describe('Twitch 公式の応援ランキング(ChannelLeaderboards・2026-11-08
     expect(shouldStopTwVodBackfill({
       count: 1, nextOffsetSeconds: 16, prevOffsetSeconds: 0, lastCreatedAtMs: 2500, cutoffMs: 2000, lengthSeconds: 6500,
     })).toBe('reached-irc');
+  });
+
+  it('混んだ配信で束が指定した秒の手前で終わっても、続きがあれば1秒進めて読み続ける', () => {
+    // 2026-12-24 に本物の録画で確認: 329秒を指定すると 325〜328秒の36件だけが返り、続きはある
+    const page = { nextOffsetSeconds: 329, hasNextPage: true };
+    const next = nextTwVodOffset(page, 329);
+    expect(next).toBe(330);
+    const stop = { count: 36, prevOffsetSeconds: 329, lastCreatedAtMs: 0, cutoffMs: 0, lengthSeconds: 28_768 };
+    expect(shouldStopTwVodBackfill({ ...stop, nextOffsetSeconds: next })).toBe('');
+    expect(nextTwVodOffset({ nextOffsetSeconds: 65, hasNextPage: true }, 60)).toBe(65);
+    // 続きが無ければ進めずに止まる
+    expect(shouldStopTwVodBackfill({ ...stop, nextOffsetSeconds: nextTwVodOffset({ ...page, hasNextPage: false }, 329) })).toBe('loop');
   });
 });

@@ -84,7 +84,7 @@ try {
       } } }));
     } catch (error) {
       console.log(`[ipad] Safari につながらない(${i}回目) ${error.message}`);
-      if (i === 5) throw error;
+      if (i === 10) throw error;
     }
   }
   const s = `/session/${session}`;
@@ -100,6 +100,8 @@ try {
 
   let last = '';
   for (let turn = 0; turn < 2; turn += 1) {
+    // Mac が重いと、回す合図から画面が回るまで何十秒もかかる。向きが変わるのを待ってから、並びが落ち着く間をおく。
+    for (let i = 0; i < 60 && (await run("return innerWidth > innerHeight ? '横' : '縦'")) === last; i += 1) await sleep(1000);
     await sleep(6000);
     const m = await run(MEASURE);
     const way = m.win.w > m.win.h ? '横' : '縦';

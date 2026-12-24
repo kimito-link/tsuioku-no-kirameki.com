@@ -17,10 +17,8 @@ import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from './ytVideo
 import { ytVideoCommentAuthorsFromDom, ytVideoCommentsFromDom } from './ytVideoWatchMeta.js';
 import { computePseudoLvForVideoId } from './ytPseudoLv.js';
 import {
-  pickYtWatchTabForVideoId,
   videoBoardOfCardWrap,
   videoCardWrapForPseudoLv,
-  ytWatchUrlForVideoId,
 } from './ytVenueStandaloneVideo.js';
 import { buildVideoVenueGridModel } from '../videoVenueGrid.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from '../niconico/nicoVideoVenueHtml.js';
@@ -142,44 +140,5 @@ describe('1・2. 別窓の会場: 動画の席の材料を渡す', () => {
     expect(src).not.toMatch(/setInterval|setTimeout|MutationObserver|fetch\(/);
     const bar = read('src/extension/venueBar.js');
     expect(bar).toContain('mountVenueBarButton({ ...extra, standalone: true });');
-    // ニコ生版の別窓は今までどおり(何も渡さない)
-    expect(read('src/extension/venue-entry.js')).toContain('mountVenueStandalone(liveId);');
-  });
-});
-
-describe('3. 会場の動画枠: 152-4 のエラー画面のまま放置しない', () => {
-  it('YouTube の埋め込みを作らず、「元のタブで見る」の案内に置き換える', () => {
-    const shim = read('extension-youtube/src/ytNicoShim.js');
-    const swap = shim.slice(shim.indexOf('const swapEmbed ='), shim.indexOf('const scan ='));
-    expect(swap).not.toContain('youtube.com/embed/');
-    expect(swap).toContain('buildYtVenueVideoFallback(document, vid)');
-    // Twitch 等は今までどおり枠ごと外す・視聴ページに重ねた会場は本物のプレーヤー
-    expect(swap).toContain('if (platformOfStreamKey(vid))');
-    expect(swap).toContain('overlay=1');
-    const fb = read('extension-youtube/src/ytVenueVideoFallback.js');
-    expect(fb).toContain('▶ 元のタブで見る');
-    expect(fb).not.toMatch(/setInterval|setTimeout|MutationObserver|fetch\(/);
-  });
-
-  it('元の動画のページの住所は YouTube の動画 id のときだけ(ニコ生 lv・ニコ動 sm・録画の鍵は作らない)', () => {
-    expect(ytWatchUrlForVideoId('dQw4w9WgXcQ')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-    for (const k of ['lv345195632', 'sm9', 'twvod:2400000001', '12345678901', '', 'a b']) {
-      expect(ytWatchUrlForVideoId(k)).toBe('');
-    }
-  });
-
-  it('その動画を開いているタブを選ぶ(watch・live・shorts・m.youtube)。別の動画や別サイトは選ばない', () => {
-    const tabs = [
-      { id: 1, url: 'https://www.youtube.com/watch?v=otherVideo1' },
-      { id: 2, url: 'https://evil.example/watch?v=dQw4w9WgXcQ' },
-      { id: 3, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s' },
-    ];
-    expect(pickYtWatchTabForVideoId(tabs, 'dQw4w9WgXcQ')?.id).toBe(3);
-    expect(pickYtWatchTabForVideoId([{ id: 4, url: 'https://m.youtube.com/watch?v=dQw4w9WgXcQ' }], 'dQw4w9WgXcQ')?.id).toBe(4);
-    expect(pickYtWatchTabForVideoId([{ id: 5, url: 'https://www.youtube.com/live/dQw4w9WgXcQ' }], 'dQw4w9WgXcQ')?.id).toBe(5);
-    expect(pickYtWatchTabForVideoId([{ id: 6, url: 'https://www.youtube.com/shorts/dQw4w9WgXcQ' }], 'dQw4w9WgXcQ')?.id).toBe(6);
-    expect(pickYtWatchTabForVideoId(tabs.slice(0, 2), 'dQw4w9WgXcQ')).toBe(null);
-    expect(pickYtWatchTabForVideoId([{ id: 7, url: 'not a url' }], 'dQw4w9WgXcQ')).toBe(null);
-    expect(pickYtWatchTabForVideoId(tabs, 'sm9')).toBe(null);
   });
 });

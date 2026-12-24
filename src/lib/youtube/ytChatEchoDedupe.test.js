@@ -53,4 +53,36 @@ describe('ytChatEchoDedupe(自分の送ったコメントの仮の行→本物�
     expect(ytEchoKey({ text: '' })).toBe('');
     expect(createYtEchoDedupe().classify({ id: 'x', text: '' }, {}, { now: 0 })).toBe('new');
   });
+  describe('流れの速いチャット(古い行が上から外れる)', () => {
+    /** 上から順に並んだ行 */
+    const list = (n) => {
+      const els = Array.from({ length: n }, () => ({ isConnected: true, previousElementSibling: null }));
+      els.forEach((el, i) => { el.previousElementSibling = els[i - 1] || null; });
+      return els;
+    };
+    it('前の行が上の行ごと流れて消えたあとの同じ文は、別のコメント', () => {
+      const d = createYtEchoDedupe();
+      const els = list(8);
+      expect(d.classify(row('a', '888'), els[6], { now: 1000 })).toBe('new');
+      els.slice(0, 7).forEach((el) => { el.isConnected = false; });
+      expect(d.classify(row('b', '888'), els[7], { now: 9000 })).toBe('new');
+    });
+    it('上の行が残っているのに前の行だけ外れたら、差し替え', () => {
+      const d = createYtEchoDedupe();
+      const els = list(8);
+      d.classify(row('tmp', '888'), els[6], { now: 1000 });
+      els[6].isConnected = false;
+      expect(d.classify(row('real', '888'), els[7], { now: 1800 })).toBe('echo');
+    });
+    it('続けて送った2件が順に差し替わっても、どちらも1件ずつ', () => {
+      const d = createYtEchoDedupe();
+      const els = list(8);
+      d.classify(row('tmp1', 'ア'), els[5], { now: 1000 });
+      d.classify(row('tmp2', 'イ'), els[6], { now: 1200 });
+      els[5].isConnected = false;
+      expect(d.classify(row('real1', 'ア'), { isConnected: true }, { now: 1800 })).toBe('echo');
+      els[6].isConnected = false;
+      expect(d.classify(row('real2', 'イ'), { isConnected: true }, { now: 2000 })).toBe('echo');
+    });
+  });
 });

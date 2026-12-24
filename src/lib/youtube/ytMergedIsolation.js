@@ -21,7 +21,7 @@ import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_RECORDING_CONSENT, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE } from '../storageKeys.js';
+import { KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE } from '../storageKeys.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
 import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
 import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '../pageTranslateProbe.js';
@@ -94,7 +94,7 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 // 会場の別ウィンドウの形も、開く側(SW)と覚える側(画面)で同じ置き場にする。
 // 自分の投稿の控えは裏方1人が素のキーに書く(selfPostedRecentsOwner.js)。配信番号で分かれるので、サービスが混ざっても取り違えない。
 // 文字の書き換わりの計器は、状態ページ1枚で全サービスを読むので素のキー。
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL]);
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL]);
 
 /** @param {string} s */
 function isSharedKey(s) {
@@ -175,6 +175,21 @@ function unmapBag(bag) {
 }
 
 /**
+ * 読んだ束を、画面が頼んだ名前で返す。`ytm:` 付きで頼んだ鍵を外した名前だけで返すと、頼んだ側が見つけられない。
+ * @param {any} keys 画面が get に渡した鍵
+ * @param {Record<string, any> | null | undefined} bag
+ */
+function unmapRequestedBag(keys, bag) {
+  const out = unmapBag(bag);
+  const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys || {});
+  for (const name of names) {
+    const s = String(name);
+    if (s.startsWith(YT_MERGED_KEY_PREFIX) && bag && s in bag) out[s] = bag[s];
+  }
+  return out;
+}
+
+/**
  * promise でも callback でも呼べる形にする(chrome.* と同じ)
  * @param {Promise<any>} p
  * @param {any} cb
@@ -201,7 +216,7 @@ function isolateStorageArea(area) {
       cb = keys;
       keys = null;
     }
-    return settle(Promise.resolve(get(mapGetKeys(keys))).then(unmapBag), cb);
+    return settle(Promise.resolve(get(mapGetKeys(keys))).then((bag) => unmapRequestedBag(keys, bag)), cb);
   };
   area.set = (/** @type {any} */ items, /** @type {any} */ cb) => {
     /** @type {Record<string, any>} */

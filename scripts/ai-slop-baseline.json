@@ -15,7 +15,7 @@
     "color-comma": 2
   },
   "app/live-view-venue.js": {
-    "color-comma": 7
+    "color-comma": 4
   },
   "app/live-view-voice.js": {
     "color-comma": 2
@@ -41,9 +41,6 @@
   },
   "extension-youtube/src/ytDefaultIcon.js": {
     "supported-fallback": 1
-  },
-  "extension-youtube/src/ytVenueVideoFallback.js": {
-    "color-comma": 1
   },
   "extension/comeview.html": {
     "fine-duration": 2
@@ -81,7 +78,7 @@
     "supported-fallback": 1
   },
   "src/extension/venueBar.js": {
-    "color-comma": 85,
+    "color-comma": 77,
     "fine-duration": 6,
     "fine-scale": 2,
     "media-minmax": 1
@@ -92,15 +89,12 @@
   "src/extension/venueClientWidthCache.js": {
     "supported-fallback": 1
   },
-  "src/extension/venueFirstHint.js": {
-    "color-comma": 1
-  },
   "src/extension/venuePickupDrag.js": {
     "supported-fallback": 1,
     "color-comma": 2
   },
   "src/extension/venueVideoGrid.js": {
-    "color-comma": 18,
+    "color-comma": 15,
     "supported-fallback": 1
   },
   "src/extension/venueVoicePerson.js": {

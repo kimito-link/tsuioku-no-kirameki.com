@@ -420,7 +420,7 @@ export function decorateTickerLine(segA, opts = {}) {
  * @param {{ name?: unknown, avatarUrl?: unknown, text?: unknown, userId?: unknown }|null|undefined} row
  * @param {string} [userPageHref] 純Webは '' 固定(referrer 露出を避ける)
  * @param {number} [maxChars]
- * @returns {{ label: string, avatarSrc: string, textShown: string, userPageHref: string }}
+ * @returns {{ label: string, avatarSrc: string, textShown: string, userPageHref: string, userId: string }}
  */
 export function tickerArgsFromMirrorRow(row, userPageHref = '', maxChars = 72) {
   // v0.1.1717: 鏡は匿名 identicon を載せない(容量)ので、顔が空で匿名の userId なら、同じ絵を userId から作る(見た目は従来どおり)。
@@ -431,6 +431,7 @@ export function tickerArgsFromMirrorRow(row, userPageHref = '', maxChars = 72) {
     label: String(row?.name ?? ''),
     avatarSrc,
     textShown: String(row?.text ?? '').slice(0, maxChars),
-    userPageHref: String(userPageHref || '')
+    userPageHref: String(userPageHref || ''),
+    userId: uid
   };
 }

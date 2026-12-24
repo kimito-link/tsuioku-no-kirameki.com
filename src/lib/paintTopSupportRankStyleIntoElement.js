@@ -93,7 +93,7 @@ function defaultColorScheme() {
  *   defaultThumbSrc: string;
  *   anonymousFallbackThumbSrc: string;
  *   anonymousIdenticonResolver?: (uid: string) => string;
- *   avatarLoadGuard?: { pickDisplaySrc: (s: string) => string; noteRemoteAttempt: (img: HTMLImageElement, s: string) => void };
+ *   avatarLoadGuard?: { pickDisplaySrc: (s: string, personKey?: string) => string; noteRemoteAttempt: (img: HTMLImageElement, s: string, personKey?: string) => void };
  *   teardownWaitingUi?: (el: HTMLElement) => void;
  *   setLaneHidden?: (laneId: string, hidden: boolean) => void;
  *   syncLaneGadget?: (el: HTMLElement) => void;
@@ -177,12 +177,12 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
       const displayThumb = m.isBroadcaster
         ? pickBroadcasterDisplaySrc({
             requestedSrc: m.thumbSrc,
-            guardDisplaySrc: avatarLoadGuard.pickDisplaySrc(m.thumbSrc),
+            guardDisplaySrc: avatarLoadGuard.pickDisplaySrc(m.thumbSrc, m.userKey),
             lastKnownSrc: lastKnownBroadcasterAvatar(m.userKey),
             placeNumber: m.placeNumber,
             userKey: m.userKey
           })
-        : avatarLoadGuard.pickDisplaySrc(m.thumbSrc);
+        : avatarLoadGuard.pickDisplaySrc(m.thumbSrc, m.userKey);
       if (m.isBroadcaster && isHttpOrHttpsUrl(displayThumb)) {
         rememberBroadcasterAvatar(m.userKey, displayThumb);
       }
@@ -253,7 +253,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
       const img = thumbs[i];
       if (!(img instanceof HTMLImageElement)) return;
       if (isHttpOrHttpsUrl(m.thumbSrc)) {
-        avatarLoadGuard.noteRemoteAttempt(img, m.thumbSrc);
+        avatarLoadGuard.noteRemoteAttempt(img, m.thumbSrc, m.userKey);
       }
       if (!m.isBroadcaster && typeof upgradeAnon === 'function') {
         upgradeAnon(img, m.userKey, m.thumbSrc, 64);

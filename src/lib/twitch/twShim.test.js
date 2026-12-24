@@ -7,6 +7,7 @@ import {
   isWatchLikeTabUrl,
   streamKeyForWatchUrl,
   pseudoLvForVideoId,
+  mapTab,
 } from '../../../extension-youtube/src/ytNicoShim.js';
 import { parseTwChatLine } from './twIrcParse.js';
 
@@ -49,6 +50,14 @@ describe('Twitch の記録 → ニコ生版の画面(ytNicoShim)', () => {
     expect(watchUrlForStreamKey('tw.kimito_link.1')).toBe('https://www.twitch.tv/kimito_link');
     expect(watchUrlForStreamKey('dQw4w9WgXcQ')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   });
+});
+
+it('ほかのサービスの画面からは、本物のニコ生の視聴タブを配信として見ない(ニコ生の人を控えに混ぜない)', () => {
+  const nico = { id: 3, active: true, url: 'https://live.nicovideo.jp/watch/lv352077097' };
+  expect(mapTab(nico)).toMatchObject({ id: 3, active: true, url: 'https://live.nicovideo.jp/' });
+  expect(mapTab({ id: 4, url: '', pendingUrl: nico.url })).toMatchObject({ url: 'https://live.nicovideo.jp/', pendingUrl: undefined });
+  const other = { id: 5, url: 'https://example.com/' };
+  expect(mapTab(other)).toBe(other);
 });
 
 describe('Twitch の有料の応援 → ギフトの記録', async () => {

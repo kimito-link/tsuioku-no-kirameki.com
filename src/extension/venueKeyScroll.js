@@ -3,7 +3,7 @@
 //   2本指スクロールは会場(.nlsb-seats)の overflow-y:auto のまま効く。ここで足すのは2つ:
 //   - 会場を押したあと、矢印キー・PageUp/Down・Home/End で動かす(ページ側のショートカット=YouTube の矢印で早送り等へは渡さない)
 //   - 下へ進んだら「先頭へ戻る」ボタンを出す
-//   - 席が溢れているとき、席の下に動かし方の案内を1行出す(席に重ねない)。一度自分で動かしたら次からは出さない(りんく「操作指示がわかりやすくないと気がつかない」)
+//   - 席が溢れているとき、席の下の数字の行に動かし方の案内を出す(席に重ねない)。一度自分で動かしたら次からは出さない(りんく「操作指示がわかりやすくないと気がつかない」)
 //   動かす量の決まりは venueDragScroll.js の venueKeyScrollDelta(ドラッグと同じ正本ファイル)。
 import { venueKeyScrollDelta, VENUE_KEY_STEP_PX } from '../lib/venueDragScroll.js';
 
@@ -25,7 +25,7 @@ export const VENUE_KEY_SCROLL_CSS = `
     display: none;
     flex: none;
     z-index: 2;
-    margin: 0 0 6px 12px;
+    margin: 0 14px 0 0;
     padding: 3px 10px;
     border: 1px solid rgb(255 255 255 / 20%);
     border-radius: 999px;
@@ -34,12 +34,14 @@ export const VENUE_KEY_SCROLL_CSS = `
     font-size: 11px;
     line-height: 1.3;
   }
-  .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) {
-    display: block;
-  }
-  /* 低い窓では席が1段ぶんしか無いので、案内の1行に席を譲る */
-  @media (height < 700px) {
-    .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) { display: none; }
+  /* 低い窓では数字の行に譲る */
+  @media (height >= 700px) {
+    .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) {
+      display: block;
+    }
+    .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) ~ .nlsb-header > .nlsb-stat-strip {
+      margin-right: 300px;
+    }
   }
 `;
 

@@ -55,7 +55,7 @@ describe('renderVenueStoryDiagMirrorPanel', () => {
     expect(second.changed).toBe(false);
     expect(host.hidden).toBe(false);
     expect(host.innerHTML).toBe(html);
-    expect(host.textContent).toContain('①の診断 (4秒前)');
+    expect(host.textContent).toContain('記録の状態 (4秒前)');
     expect(host.innerHTML).toContain('nl-story-diag--compact');
     expect(host.innerHTML).not.toContain('nl-story-diag--verbose');
     expect(host.textContent).not.toContain('ユーザーレーンの候補');

@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createSupportAvatarLoadGuard, isProbeRetryEligible } from './supportGrowthAvatarLoad.js';
+import { avatarFallbackFaceForUrl, createSupportAvatarLoadGuard, isProbeRetryEligible } from './supportGrowthAvatarLoad.js';
+import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS } from './supportGrowthTileSrc.js';
 
 // v0.1.2259: 公式の灰色の既定アイコン(blank.jpg)はガードが代わりの顔に替えるので、仕組みの確かめには別の既定画像を使う
@@ -574,5 +575,22 @@ describe('createSupportAvatarLoadGuard', () => {
       const r2 = g.retrySweep(root, Date.now());
       expect(r2.retried).toBe(0);
     });
+  });
+
+  it('利用者 ID を渡すと、大きさ違いの URL でも、再試行のあとでも、その人の顔になる', () => {
+    vi.useFakeTimers();
+    const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, fallbackSrcFor: avatarFallbackFaceForUrl, retryPolicy: {} });
+    const face = anonymousIdenticonDataUrl('8793814177', 64);
+    const root = document.createElement('div');
+    const img = document.createElement('img');
+    root.appendChild(img);
+    expect(g.pickDisplaySrc('https://yt4.ggpht.com/a=s40', '8793814177')).toBe(face);
+    expect(g.pickDisplaySrc('https://yt4.ggpht.com/a=s88', '8793814177')).toBe(face);
+    g.noteRemoteAttempt(img, 'https://yt4.ggpht.com/a=s88', '8793814177')?.dispatchEvent(new Event('error'));
+    expect(img.src).toBe(face);
+    vi.advanceTimersByTime(30_001);
+    expect(g.retrySweep(root, Date.now()).retried).toBe(1);
+    vi.advanceTimersByTime(3001);
+    expect(img.src).toBe(face);
   });
 });
