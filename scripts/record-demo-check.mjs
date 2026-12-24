@@ -47,6 +47,7 @@ import { spawnSync } from 'node:child_process';
 import { TARGETS } from './demo-check-targets.mjs';
 import { recordCheckVerdict } from './demo-check-verdict.mjs';
 import { nextSidepanelIframeSrc } from '../src/lib/sidepanelIframeSrc.js';
+import { holdVideo } from './lib/hold-video.mjs';
 import { browserWindow } from './lib/browser-window.mjs';
 import { agreeToRecordingForCheck, discoverTarget } from './lib/discover-target.mjs';
 
@@ -211,15 +212,6 @@ async function seedOldLiveSummary(url) {
       startedAt: now - 434_820_000, createdAt: now - 434_820_000, updatedAt: now - 3_600_000, itemCount: 0 };
     await chrome.storage.local.set({ yt_stream_summaries: cur });
   }, v).catch(() => {});
-}
-
-/** 短い動画は見ている間に終わり、YouTube が次の動画へ自動で移る(確かめている動画が変わる)。止めておく */
-async function holdVideo(page) {
-  await page.evaluate(() => {
-    const stop = () => { const v = document.querySelector('video'); if (v && !v.paused) v.pause(); };
-    stop();
-    setInterval(stop, 1000);
-  }).catch(() => {});
 }
 
 async function readCount(f) {

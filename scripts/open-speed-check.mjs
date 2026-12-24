@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { TARGETS } from './demo-check-targets.mjs';
 import { CHECKS, openSpeedVerdict, panelShowsPage } from './open-speed-verdict.mjs';
 import { browserWindow } from './lib/browser-window.mjs';
+import { holdVideo } from './lib/hold-video.mjs';
 import { agreeToRecordingForCheck, discoverTarget, isTargetLink } from './lib/discover-target.mjs';
 import { ytPanelSiteOfUrl } from '../src/lib/youtube/ytPanelRoute.js';
 
@@ -61,9 +62,11 @@ const chatRefused = async (page) => {
   return '';
 };
 
-/** 開いた会場に出ている人の数 */
-const venuePeople = (page) => page.evaluate(() =>
-  [...document.querySelectorAll('.nl-story-userlane-cell, .nlsb-topbar-cell, .nlsb-vgrid-unit')].filter((el) => el.getClientRects().length).length).catch(() => 0);
+/** 開いた会場の「会場参加者 N人」。席に1人も出ていなければ 0(同じ人が応援者トップと席の2か所に出るので、席の数は足さない) */
+const venuePeople = (page) => page.evaluate(() => {
+  const seated = [...document.querySelectorAll('.nl-story-userlane-cell, .nlsb-topbar-cell, .nlsb-vgrid-unit')].some((el) => el.getClientRects().length);
+  return seated ? Number(String(document.querySelector('.nlsb-title')?.textContent || '').replace(/[^\d]/g, '')) : 0;
+}).catch(() => 0);
 
 const venueOpen = (page) => page.evaluate(() => document.documentElement.classList.contains('nlsb-venue-open')).catch(() => false);
 
@@ -141,7 +144,12 @@ async function runTarget(ctx, panel, t, prev, top) {
   const opened = await openTarget(ctx, t, top).catch((e) => ({ blocked: `開けない: ${String(e.message || e).slice(0, 80)}` }));
   const { page, t0 } = opened;
   raw.url = opened.url || '';
+  if (t.holdVideo && !opened.blocked) await holdVideo(page);
   if (opened.blocked) return { raw: { ...raw, blocked: opened.blocked }, page };
+  const feedCalls = [];
+  page.on('response', (res) => {
+    if (/\/youtubei\/v1\/next/.test(res.url())) feedCalls.push(res.status());
+  });
   // 前のページの記録が残っている間の件数を、このページの記録に数えない
   while (Date.now() - t0 < watchSec * 1000) {
     const at = (Date.now() - t0) / 1000;
@@ -161,6 +169,11 @@ async function runTarget(ctx, panel, t, prev, top) {
   }
   raw.samePage = top ? await page.evaluate(() => window.__nlSamePage === true).catch(() => false) : undefined;
   raw.blocked = raw.entrySec == null || raw.firstRecordSec == null ? await blockedBy(page) : '';
+  // 動画なのに0件のとき、どこで止まったかを残す(合図が届いていない・断られた・読み終わりと決めた)
+  if (!raw.live && raw.firstRecordSec == null) {
+    raw.feed = await panel.evaluate(async () => (await chrome.storage.local.get('yt_video_watch_card_v1')).yt_video_watch_card_v1?.commentFeed ?? null).catch(() => null);
+    raw.feedCalls = feedCalls;
+  }
   raw.noChat = raw.firstRecordSec == null ? await chatRefused(page) : '';
   if (raw.entrySec != null) {
     const click = (sel) => page.locator(sel).first().click({ timeout: 5000 }).catch(() => {});

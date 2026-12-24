@@ -275,6 +275,7 @@ export function createKkVodCommentSeed(deps) {
         st.cursorSec += KK_VOD_WINDOW_SEC;
         if (w + 1 < perMore) await sleep(gapMs);
       }
+      if (added > 0) st.autoRetries = 0; // 続きが読めたら、次に読み損ねたときの回数は数え直す
       if (added === 0 && !(meta.durationSec > 0)) {
         st.emptyBatches += 1;
         if (st.emptyBatches >= KK_VOD_MAX_EMPTY_BATCHES) st.exhausted = true;
@@ -348,6 +349,8 @@ export function createKkVodCommentSeed(deps) {
         done: st.exhausted,
         full: st.rows.length >= maxRows,
         ...(st.moreError || (!st.meta && st.metaFailedAt) ? { error: 'failed' } : {}),
+        // 続きを読み損ねただけなら、10 秒後に自分で読み直す(止まったのではない)
+        ...(st.moreError && st.cursorSec > 0 && st.autoRetries < KK_VOD_AUTO_RETRY_MAX ? { retrying: true } : {}),
       };
     },
     /** @param {string} videoId @returns {KkVodSeedRow[]} */
