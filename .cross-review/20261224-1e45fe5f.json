@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "1e45fe5f5411ca942bbde69a2f61adc1571a11c3",
+  "base": "78fa13ca7e96be7c64fc4aa54e34f6a715584567",
+  "at": "2026-12-24T02:39:33+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の不具合4件(録画→ライブで横の欄が空・同じ短文の連投が記録から落ちる・閉じる直前の行が記録に入らない・マーケ分析に配信者本人が入る)と、CI の2つの検査が時々落ちるのを直した",
+  "why": "同梱画面では保存の鍵から ytm: が外れて返るため、配信のまとめを読めていなかった、など。詳しくは PR 本文",
+  "focus": "直しで新しく壊れる所。ytMergedIsolation の get を使う他の呼び出し元、echo の判定が本当の重複を2件にしないか、行の配信者の印の取り違え。差分と、その呼び出し元だけを読む",
+  "files": [
+    ".pending-changelog/yt-repeat-comment.md",
+    ".pending-changelog/yt-replay-to-live.md",
+    ".pending-changelog/yt-report-owner.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "scripts/check-ipad-simulator.mjs",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/excludeBroadcasterFromCommentEntries.js",
+    "src/lib/excludeBroadcasterFromCommentEntries.test.js",
+    "src/lib/youtube/ytChatEchoDedupe.js",
+    "src/lib/youtube/ytChatEchoDedupe.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytMergedIsolation.test.js",
+    "tests/e2e/global-setup.js",
+    "tests/e2e/ime-compose.spec.js",
+    "tests/e2e/youtube-replay-to-live.spec.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1430,
+      "log": "20261224-111535-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "指摘なし。途中で差分が切れて見えたため、Grok は判定の本体と呼び出し元を読み直してから答えた。17件を1行ずつ全部読んだとは限らない"
+}

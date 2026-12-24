@@ -18,6 +18,7 @@ import {
   venuePickupMaximizedRoom,
   venuePickupTopClearOf
 } from '../lib/venuePickupBanner.js';
+import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
@@ -2316,7 +2317,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + PAGE_CONSENT_CSS + VENUE_STAT_STRIP_CSS + VENUE_MENU_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_MOVE_DRAG_CSS + VENUE_TEXT_BAND_CSS + VENUE_PANEL_OPEN_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS + VENUE_MAXIMIZE_CSS; // 窓の大きさに合わせる決まりは後ろ、最大化はさらに上書きする
+  style.textContent = VENUE_CSS + PAGE_CONSENT_CSS + VENUE_STAT_STRIP_CSS + VENUE_MENU_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_MOVE_DRAG_CSS + VENUE_TEXT_BAND_CSS + VENUE_PANEL_OPEN_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS + VENUE_MAXIMIZE_CSS + VENUE_WINDOW_VIDEO_CSS; // 窓の大きさに合わせる決まりは後ろ、最大化はさらに上書きする
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2471,7 +2472,7 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string, getVposBaseMs?: () => number|null }} options
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string, getVposBaseMs?: () => number|null, windowPage?: Parameters<typeof createVenueWindowVideo>[1]['page'] }} options windowPage: 別ウィンドウの会場だけ(元のタブを前に出す・映像の枠)
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
@@ -2682,6 +2683,7 @@ export function mountVenueBarButton(options = {}) {
   const composeBox = !isStandalone && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { platform: options.statPlatform || '', reasonText: options.postReasonText }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
   const venueMaximize = mountVenueMaximize(root, document, hasVenueExtensionContext);
   const venueScaleButton = mountVenueUserScale(seating, document);
+  const windowVideo = options.windowPage && !isObsCapture ? createVenueWindowVideo(root, { page: options.windowPage, maximize: venueMaximize }) : null;
   // 2026-11-09: パネルの数字カードと同じ数字の帯(ヘッダーの2行目・値は数字カードの鏡をそのまま出す=lib の venueStatStrip.js)。
   const statStrip = createVenueStatStrip(document, {
     platform: options.statPlatform,
@@ -2693,7 +2695,7 @@ export function mountVenueBarButton(options = {}) {
   });
   header.append(statStrip.el);
   // ボタンは最初から見せ、入りきらない分だけ「メニュー」へ(venueMenu.js)。OBS のときの閉じるは display:none 済みなので出ない
-  const windowOnly = venueWindowBtn ? [venueWindowBtn] : [];
+  const windowOnly = [...(venueWindowBtn ? [venueWindowBtn] : []), ...(windowVideo?.buttons || [])];
   const controls = createVenueControls(seating, {
     windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, close],
     windowMenuButtons: [venueScaleButton, venueMaximize.button, ...windowOnly],
@@ -2746,21 +2748,10 @@ export function mountVenueBarButton(options = {}) {
   // 左ドラッグで会場を送る。掴み方は venueSeatDrag.js。短いタップは席の詳細のまま。
   bindVenueSeatDrag(seatsHost);
 
-  // 中央の映像セーフエリア(UI を置かず、配信映像を常に見せる)。
-  const safeArea = document.createElement('div');
+  // 中央の映像セーフエリア(UI を置かず、配信映像を常に見せる)。別ウィンドウでは映像を出したときだけ場所を取る
+  const safeArea = windowVideo?.safeArea || document.createElement('div');
   safeArea.className = 'nlsb-safe-area';
-  safeArea.setAttribute('aria-hidden', 'true');
-
-  if (isStandalone && liveIdFromPathname()) {
-    const iframe = document.createElement('iframe');
-    iframe.src = `https://live.nicovideo.jp/embed/${liveIdFromPathname()}`;
-    iframe.style.width = '100%';
-    iframe.style.height = '100%';
-    iframe.style.border = 'none';
-    iframe.style.pointerEvents = 'auto'; // 操作可能にする
-    safeArea.appendChild(iframe);
-    safeArea.style.pointerEvents = 'auto';
-  }
+  const pickupHost = windowVideo?.pickupSlot || safeArea;
 
   // 3キャラ常駐レイヤー(ユーザーアイデア): 会場を開いた瞬間から りんく・こん太・たぬ姉 が
   //   最前列中央に居て、集計が一瞬0件でも「無人/ローディング」に見えない最後の砦。
@@ -2810,7 +2801,7 @@ export function mountVenueBarButton(options = {}) {
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
     if (pickupEmpty()) { root.style.removeProperty('--nlsb-pickup-room'); return; }
-    const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
+    const videoEl = largestVisibleVideo(isStandalone ? [pickupHost] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const layout = stageLayout.getBoundingClientRect();
     let at = venuePickupPlacement(video, layout);
@@ -2845,7 +2836,7 @@ export function mountVenueBarButton(options = {}) {
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
-  stageLayout.append(crowdCanvas, safeArea, charFrameLayer, seating, center, residentsLayer, pickupEls.root);
+  stageLayout.append(crowdCanvas, ...new Set([pickupHost, safeArea]), charFrameLayer, seating, center, residentsLayer, pickupEls.root);
   // 吹き出し専用の最上位レイヤー(会議確定A): 席コンテナの overflow:hidden の外に置くことで
   //   セリフがクリップされず・アバターに潜らない。席の座標を測ってこの上に頭上配置する。
   const bubbleLayer = document.createElement('div');
@@ -4619,11 +4610,11 @@ export function mountVenueBarButton(options = {}) {
     }
     return crowdBubbleAnchor(speakerKey); // 席無し/匿名/座標不能はフォールバック
   };
-  /** 中央映像(safeArea)の中心を bubbleLayer ローカル座標で。 */
+  /** 中央映像(別ウィンドウでは映像に重ねず、PICK UP の段)の中心を bubbleLayer ローカル座標で。 */
   const giftThrowTarget = () => {
     try {
       const layerRect = bubbleLayer.getBoundingClientRect();
-      const r = safeArea.getBoundingClientRect();
+      const r = pickupHost.getBoundingClientRect();
       if (r.width > 0) {
         return { x: r.left - layerRect.left + r.width / 2, y: r.top - layerRect.top + r.height / 2 };
       }

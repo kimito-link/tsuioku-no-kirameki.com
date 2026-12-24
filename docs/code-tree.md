@@ -61,7 +61,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (63)
+- 📁 **.cross-review/** (65)
   - `20261223-0690752a.json`
   - `20261223-111ab034.json`
   - `20261223-13f8cb03.json`
@@ -120,7 +120,9 @@
   - `20261224-aa492f73.json`
   - `20261224-b32eb13f.json`
   - `20261224-b8228141.json`
+  - `20261224-c2dbe5a5.json`
   - `20261224-c95ca72d.json`
+  - `20261224-db7a7193.json`
   - `20261224-e325c463.json`
   - `20261224-e9e9571b.json`
   - `20261224-eb5b72d3.json`
@@ -5253,7 +5255,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (201)
+- 📁 **tests/** (202)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5267,7 +5269,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (182)
+  - 📁 **e2e/** (183)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5362,6 +5364,7 @@
     - `pageTranslateGuard.js` — 拡張が実際に出した部品が、ページ翻訳の対象から外れているかを、どの試験の終わりにも見る。
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
+    - `panel-topics-cleared-on-switch.spec.js`
     - `panel-vanish-debounce.spec.js`
     - `person-links.spec.js`
     - `personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。

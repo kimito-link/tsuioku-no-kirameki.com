@@ -125,6 +125,14 @@ describe('installYtMergedIsolation', () => {
     await chrome.storage.local.clear();
     expect(store).toEqual({ nls_voice_settings: { nico: true } });
   });
+  it('ytm: 付きの名前で頼んだ鍵は、その名前でも返す(配信のまとめを読めず、ライブか分からなかった)', async () => {
+    const { chrome, store } = fakeChrome();
+    installYtMergedIsolation({ chrome });
+    store['ytm:sum:v1:abc'] = { contentKind: 'live' };
+    expect((await chrome.storage.local.get('ytm:sum:v1:abc'))['ytm:sum:v1:abc']).toEqual({ contentKind: 'live' });
+    expect((await chrome.storage.local.get(['sum:v1:abc', 'ytm:sum:v1:none']))).toEqual({ 'sum:v1:abc': { contentKind: 'live' } });
+    expect(Object.keys(await chrome.storage.local.get(null))).toEqual(['sum:v1:abc']);
+  });
   it('変化の知らせはニコ生版のキーを落とし、ytm: を外して渡す', () => {
     const { chrome, changeFns } = fakeChrome();
     installYtMergedIsolation({ chrome });

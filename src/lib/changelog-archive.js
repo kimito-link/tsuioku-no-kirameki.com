@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2580',
+    date: '2026-12-23',
+    summary: 'メディアキットで途中が消えた古い番組を数えない',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'メディアキットで、記録の上限で前の方が消えたチャンネル放送のいちばん古い番組を、短い1回の配信として数えないようにしました',
+      'そのため配信数・平均同時視聴者数・ギフトの合計が、残りの番組だけでそろって出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2579',
     date: '2026-12-23',
     summary: 'レポートのコメントCSVの日時を日本時間で書きます',
