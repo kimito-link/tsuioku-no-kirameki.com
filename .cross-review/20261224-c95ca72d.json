@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "c95ca72d0a5bcb0271800f7f1034cab59f60e54b",
+  "base": "e220cd6969bc2204382cc175001406c2a72a48db",
+  "at": "2026-12-24T01:05:00+00:00",
+  "fixedBy": "claude",
+  "what": "最大化中は PICK UP の分だけ会場の上を空け、席の動かし方の案内を数字の行へ移す",
+  "why": "本物の Twitch で、最大化すると応援者トップの4人目から先と案内が隠れていたため",
+  "focus": "PICK UP が空のとき・動かしたあと・元に戻したときに空きが残らないか",
+  "files": [
+    ".pending-changelog/venue-maximized-overlap.md",
+    "src/extension/venueBar.js",
+    "src/extension/venueDockLayout.js",
+    "src/extension/venueKeyScroll.js",
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venueMaximize.js",
+    "src/lib/venueMaximize.test.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-fit.spec.js",
+    "tests/e2e/venue-pickup-clear-of-seats.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity (agy) がこの環境に無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex CLI がこの環境に無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "Grok Build がこの環境に無い"
+    }
+  ]
+}
