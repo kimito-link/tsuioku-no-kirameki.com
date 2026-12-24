@@ -7,6 +7,7 @@
   "why": "2026-12-24 りんく: 会場と横の欄で同じ人が違う絵になる。丸の中にアカウント名を入れる案を、画像を見て「名前の頭1文字の丸」に決めた",
   "focus": "ニコニコの匿名の人と、補った呼び名(匿名12・u/123)に丸を出さないこと/共有用に伏せるレポートに頭文字を出さないこと/名前が後から来たとき丸の文字が行き来しないこと/書き出したレポートの中でも同じ絵になること",
   "files": [
+    ".pending-changelog/same-face-drawing.md",
     "extension/background.js",
     "scripts/build.mjs",
     "src/extension/liveDirectComments.js",
@@ -15,6 +16,10 @@
     "src/extension/small-face-sw-entry.js",
     "src/extension/venueBar.js",
     "src/extension/viewerBehaviorLiveLayout.js",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
     "src/lib/adLanePicksFromRooms.js",
     "src/lib/anonymousIdenticon.js",
     "src/lib/avatarFaceRender.js",
@@ -30,6 +35,7 @@
     "src/lib/mediaKitExportWiring.wiring.test.js",
     "src/lib/personTileDom.js",
     "src/lib/phoneVenueModel.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
     "src/lib/smallFace.js",
     "src/lib/smallFace.test.js",
     "src/lib/storyUserLaneRowModel.js",
@@ -57,7 +63,7 @@
     {
       "name": "grok",
       "status": "unavailable",
-      "reason": "会社PC の Grok は週の枠の中で実装に使っており、クラウドからは呼べない"
+      "reason": "会社PC の Grok は実装の担当に割り当てていて、レビューには使っていない"
     }
   ],
   "note": "使えるレビュー役が無いので決まり7どおり報告に書いて進める。代わりに、横の欄・会場・コメビュで同じ人が同じ文字と色になることを実ブラウザの試験(same-face-venue-and-panel)で確かめ、レポートの中のスクリプトを試験で動かして同じ絵になることを確かめた。"
