@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyTimeshiftComposeMark, TIMESHIFT_COMPOSE_ATTR } from './replayCompose.js';
 import { deriveCommentPostUiState } from './commentPostUi.js';
@@ -22,6 +23,17 @@ describe('タイムシフトの発言欄', () => {
     expect(document.head.textContent).not.toContain('#postStatus');
     applyTimeshiftComposeMark(document, false);
     expect(document.documentElement.hasAttribute(TIMESHIFT_COMPOSE_ATTR)).toBe(false);
+  });
+
+  it.each(['popup.html', 'yt-sidepanel.html'])('%s で理由の文とレポートの待ち表示を巻き込まない', (file) => {
+    applyTimeshiftComposeMark(document, true);
+    const hidden = /:is\((.+)\)\{/.exec(document.head.textContent || '')?.[1] || '';
+    const page = new DOMParser().parseFromString(readFileSync(`extension/${file}`, 'utf8'), 'text/html');
+    expect(page.querySelector('#postCommentBtn')?.closest(hidden)).toBeTruthy();
+    for (const id of ['#postStatus', '#nlExportWaitPanel']) {
+      expect(page.querySelector(id)).toBeTruthy();
+      expect(page.querySelector(id)?.closest(hidden)).toBeNull();
+    }
   });
 
   it('本文があっても送信できず、古い通知より理由を優先する', () => {

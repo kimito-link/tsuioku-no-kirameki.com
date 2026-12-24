@@ -34,6 +34,7 @@ test('配信者ごとの URL: タイムシフトは理由だけ、生放送は�
     await watch.bringToFront();
     await panel.goto(`${base}/popup.html?inline=1&dock=sidepanel`);
     await expect(panel.locator('#postStatus')).toHaveText('タイムシフトではコメントを送れません。', { timeout: 45000 });
+    await expect(panel.locator('#postStatus')).toBeVisible();
     for (const id of ['#commentInput', '#postCommentBtn', '#composeQuickOpenBtn', '#micQuickOpenBtn', '#composeQuickSheet']) {
       await expect(panel.locator(id)).toBeHidden();
     }

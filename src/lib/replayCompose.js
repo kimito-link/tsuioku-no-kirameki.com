@@ -8,8 +8,8 @@ const STYLE_ID = 'nl-timeshift-compose-hide';
 /** 右下の鉛筆・「話して入力」・本文欄・鉛筆で開く下の欄 */
 export const REPLAY_COMPOSE_SELECTORS = ['#composeQuickOpenBtn', '#micQuickOpenBtn', '.nl-comment-compose__field', '#composeQuickSheet'];
 
-/** 送信ボタンの行・応援の定型文・言い換えの案内。#postStatus は理由を出すので隠さない。 */
-const TIMESHIFT_ONLY_SELECTORS = ['.nl-compose-send-row', '.nl-cheer-palette-wrapper', '#commentKindnessPopover'];
+/** 送信ボタン・応援の定型文・言い換えの案内。送信ボタンの行ごと隠さない(理由を出す #postStatus とレポートの待ち表示が中にある)。 */
+const TIMESHIFT_ONLY_SELECTORS = ['#postCommentBtn', '.nl-cheer-palette-wrapper', '#commentKindnessPopover'];
 
 /**
  * @param {Document} doc
