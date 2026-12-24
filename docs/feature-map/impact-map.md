@@ -5,7 +5,7 @@
 > **波及機能数(blast radius)が多いファイルほど、変更時の影響が大きい**(共有部品)。
 > 実装前にここで「触るファイルが何に波及するか」を確認すると誤前提を潰せる。
 
-## ⚠️ 影響大（3機能以上に波及・352 ファイル）
+## ⚠️ 影響大（3機能以上に波及・354 ファイル）
 
 ここを変えると複数の実行コンテキストに影響する。変更時は各 feature の動作確認を。
 
@@ -298,6 +298,7 @@
 - `src/lib/recentTextRing.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/recordingConsent.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/renderCadence.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
+- `src/lib/reportUserThumb.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/selfPostedMatcher.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/selfPostedRecentsOwner.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/smallFace.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
@@ -319,6 +320,7 @@
 - `src/lib/userLaneCandidatesFromStorage.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/userLaneMergeGiftThrowers.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/userProfileLinkHtml.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
+- `src/lib/userThumbGrid.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/venueBubbleVoiceHold.js` → **3 機能**: 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / 会場モード(standalone)
 - `src/lib/venueCrowdFramePolicy.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/venueDomCensus.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
@@ -655,6 +657,7 @@
 | `src/lib/recentTextRing.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/recordingConsent.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/renderCadence.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
+| `src/lib/reportUserThumb.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/selfPostedMatcher.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/selfPostedRecentsOwner.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/smallFace.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
@@ -676,6 +679,7 @@
 | `src/lib/userLaneCandidatesFromStorage.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/userLaneMergeGiftThrowers.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/userProfileLinkHtml.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
+| `src/lib/userThumbGrid.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/venueBubbleVoiceHold.js` | 3 | 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / 会場モード(standalone) |
 | `src/lib/venueCrowdFramePolicy.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/venueDomCensus.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
@@ -1434,7 +1438,6 @@
 | `src/lib/reportSelfPostedRowsHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportThumbedUsersSectionHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportUserRoomTableHtml.js` | 1 | ポップアップ(応援レーン) |
-| `src/lib/reportUserThumb.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/roomCardInnerHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/roomHeatMirror.js` | 1 | ポップアップ(応援レーン) |
@@ -1526,7 +1529,6 @@
 | `src/lib/userEntryAvatarResolve.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/userLaneDiagSnapshot.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/userSupportGridAccent.js` | 1 | ポップアップ(応援レーン) |
-| `src/lib/userThumbGrid.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/venueAvatarReport.js` | 1 | 状態速報ページ |
 | `src/lib/venueModeCensus.js` | 1 | 状態速報ページ |
 | `src/lib/venueOpenCache.js` | 1 | ポップアップ(応援レーン) |

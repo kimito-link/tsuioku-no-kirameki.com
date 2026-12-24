@@ -196,7 +196,8 @@ import {
   createVoiceFirstSpeakerState,
   createVoiceVoicedState,
   isVoiceNeverVoiced,
-  noteVoiceSpeakerInLive,
+  markVoiceSpeakersSeededInLive,
+  noteVoiceFirstInLiveAfterSeed,
   noteVoiceVoiced,
   scoreVoiceWhenBusy,
   seedVoiceSpeakersInLive,
@@ -1620,7 +1621,7 @@ function enqueueVoiceTimelineItems(items) {
       userId: item.userId,
       isModerator: item.isModerator,
       broadcasterUid: broadcasterUidForVoice(),
-      firstInLive: noteVoiceSpeakerInLive(_voiceFirstSpeakerState, _liveId, userKey)
+      firstInLive: noteVoiceFirstInLiveAfterSeed(_voiceFirstSpeakerState, _liveId, userKey)
     }), personMode);
     // 2026-12-05: 会場と同じく、配信者への質問・この配信でまだ一度も読まれていない人は混雑中でも読む(点数)。
     const busyScore = scoreVoiceWhenBusy({
@@ -2640,6 +2641,7 @@ async function performFullRefresh(forceBottom) {
   let comments = [];
   /** 全件を読んだときの行数(IndexedDB は数えるだけ・行は新しい側だけ読む) */
   let canonicalTotal = 0;
+  let canonicalReadDone = true; // 時間切れでテールだけなら false(その人たちだけ覚えても「初めて」は決めない)
   try {
     const res = await runStorageOpWithTimeout(
       () => readCanonicalCommentsWithTotal(lv, FULL_REFRESH_RECENT_DB_ROWS),
@@ -2662,6 +2664,7 @@ async function performFullRefresh(forceBottom) {
     }
     comments = [];
     canonicalTotal = 0;
+    canonicalReadDone = false;
   }
   // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
   //   commentNo dedupe 付きで合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
@@ -2695,6 +2698,7 @@ async function performFullRefresh(forceBottom) {
   const primes = _initialVoicesPrimed ? [] : timeline.slice(Math.max(0, timeline.length - 3));
   // 記録にもう居る人は「この配信で初めてのコメント」ではない(読み直し・途中から開いたあとも混雑中に読まない)。
   if (_liveId === lv) seedVoiceSpeakersInLive(_voiceFirstSpeakerState, lv, voiceSpeakerKeysOfRows(comments, [...refreshVoiceItems, ...primes]));
+  if (_liveId === lv && canonicalReadDone) markVoiceSpeakersSeededInLive(_voiceFirstSpeakerState, lv);
   if (refreshVoiceItems.length) {
     _voiceDiag.refreshVoicedTotal = (Number(_voiceDiag.refreshVoicedTotal) || 0) + refreshVoiceItems.length;
     enqueueLiveVoiceItems(refreshVoiceItems);

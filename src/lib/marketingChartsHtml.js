@@ -63,7 +63,7 @@ import {
 } from './broadcasterProfileCard.js';
 import { UNKNOWN_USER_KEY } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
-import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
+import { categorizeUsersForThumbGrid, MARKETING_THUMB_GRID_MAX_PER_KIND } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
 import { faceOnErrorAttr, faceOnErrorScriptHtml } from './faceOnError.js';
 import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
@@ -4168,12 +4168,14 @@ function sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcaster
   if (maskShare) return '';
   if (!Array.isArray(r.topUsers) || r.topUsers.length === 0) return '';
 
+  // 件数の多い順に種別ごと 60 名まで(集計で選んだ人。古い形のレポートは上位の人)
+  const gridUsers = Array.isArray(r.thumbGridUsers) && r.thumbGridUsers.length ? r.thumbGridUsers : r.topUsers;
   const { numericIdUsers, anonymousUsers } = categorizeUsersForThumbGrid(
-    r.topUsers,
+    gridUsers,
     {
       identiconResolver,
-      maxNumeric: 60,
-      maxAnonymous: 60,
+      maxNumeric: MARKETING_THUMB_GRID_MAX_PER_KIND,
+      maxAnonymous: MARKETING_THUMB_GRID_MAX_PER_KIND,
       broadcasterUserId
     }
   );

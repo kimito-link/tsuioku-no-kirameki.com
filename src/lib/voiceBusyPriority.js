@@ -171,15 +171,15 @@ export function applyVoicePersonModeImportance(importance, personMode) {
   return importance === 'gift' || importance === 'ad' ? importance : 'favorite';
 }
 
-/** @returns {{ liveId: string, seen: Set<string> }} */
+/** @returns {{ liveId: string, seen: Set<string>, seededLiveId?: string }} */
 export function createVoiceFirstSpeakerState() {
-  return { liveId: '', seen: new Set() };
+  return { liveId: '', seen: new Set(), seededLiveId: '' };
 }
 
 /**
  * この配信でその人の初めてのコメントかを返し、覚える(state を書き換える)。
  * 配信が変わったら数え直す。人のキーが空なら「初めて」とは言わない。
- * @param {{ liveId: string, seen: Set<string> }} state
+ * @param {{ liveId: string, seen: Set<string>, seededLiveId?: string }} state
  * @param {unknown} liveId
  * @param {unknown} userKey
  * @returns {boolean}
@@ -190,6 +190,7 @@ export function noteVoiceSpeakerInLive(state, liveId, userKey) {
   if (lv !== state.liveId) {
     state.liveId = lv;
     state.seen.clear();
+    state.seededLiveId = '';
   }
   const key = String(userKey ?? '').trim();
   if (!key) return false;
@@ -216,6 +217,38 @@ export function seedVoiceSpeakersInLive(state, liveId, userKeys) {
   let added = 0;
   for (const key of userKeys || []) if (noteVoiceSpeakerInLive(state, liveId, key)) added += 1;
   return added;
+}
+
+/**
+ * コメビュ: 記録を全部読めて覚えたら印を付ける(seedVoiceSpeakersInLive のあとに呼ぶ)。
+ *   遅い PC で開いた直後の全体読みが時間切れになると、テールの人しか覚えられない。そのまま
+ *   前からコメントしている人の次の1件を「初めて」とみなし、混雑中も読んでいた。
+ * @param {{ liveId: string, seen: Set<string>, seededLiveId?: string }} state
+ * @param {unknown} liveId
+ */
+export function markVoiceSpeakersSeededInLive(state, liveId) {
+  if (!state || !(state.seen instanceof Set)) return;
+  const lv = String(liveId ?? '').trim().toLowerCase();
+  if (!lv) return;
+  if (lv !== state.liveId) {
+    // 記録が空の配信(覚える人が0人)でも、全部読めたなら印を付ける
+    state.liveId = lv;
+    state.seen.clear();
+  }
+  state.seededLiveId = lv;
+}
+
+/**
+ * noteVoiceSpeakerInLive と同じく覚えるが、記録を全部読んで覚える前(markVoiceSpeakersSeededInLive の前)は
+ *   誰も「初めて」とは言わない(読み上げそのものは止めない・大事扱いにしないだけ)。
+ * @param {{ liveId: string, seen: Set<string>, seededLiveId?: string }} state
+ * @param {unknown} liveId
+ * @param {unknown} userKey
+ * @returns {boolean}
+ */
+export function noteVoiceFirstInLiveAfterSeed(state, liveId, userKey) {
+  const first = noteVoiceSpeakerInLive(state, liveId, userKey);
+  return first && !!state.seededLiveId && state.seededLiveId === state.liveId;
 }
 
 /**

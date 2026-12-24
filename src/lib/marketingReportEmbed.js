@@ -14,6 +14,8 @@ import { buildCommenterFollowCsvRows } from './commenterFollowAnalytics.js';
  */
 export function cloneReportForJsonEmbed(report, maskShareLabels) {
   const r = /** @type {MarketingReport} */ (JSON.parse(JSON.stringify(report)));
+  // アイコン付きユーザー一覧の候補(種別ごと 60 名・集計で選んだ人)は画面を組み立てる材料。JSON には入れない(上位の人は topUsers にある)
+  delete r.thumbGridUsers;
   if (!maskShareLabels) return r;
   /** @param {import('./marketingAggregate.js').UserCommentProfile} u */
   const maskUser = (u) => ({
