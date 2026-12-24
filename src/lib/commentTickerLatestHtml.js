@@ -1,5 +1,7 @@
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
 import { faceOnErrorAttr } from './faceOnError.js';
+import { influenceBadgeHtml } from './influenceBadge.js';
+import { influenceFaceAttr } from './personTileDom.js';
 
 /**
  * コメントティッカー（最新 1 件）の表示 HTML を組み立てる純関数。
@@ -18,8 +20,10 @@ import { faceOnErrorAttr } from './faceOnError.js';
  *   avatarSrc?: string,
  *   textShown?: string,
  *   userPageHref?: string,
- *   userId?: string
- * }} input
+ *   userId?: string,
+ *   person?: unknown,
+ *   influence?: { label: string, gold?: boolean } | null
+ * }} input person・influence: 顔の右下の人数の札(ほかの顔と同じ部品)
  * @returns {string} segA に入れる innerHTML（`<a>` または `<span>` のラッパ）
  */
 export function buildCommentTickerLatestHtml(input) {
@@ -35,7 +39,7 @@ export function buildCommentTickerLatestHtml(input) {
 
   const rowInnerHtml =
     `<span class="nl-ticker-latest__row">` +
-    `<img class="nl-ticker-latest__avatar" alt="" src="${escapeHtml(avatarSrc)}" ${faceOnErrorAttr(avatarSrc, input?.userId)}>` +
+    `<span class="nl-influence-face"${influenceFaceAttr(input?.person)}><img class="nl-ticker-latest__avatar" alt="" src="${escapeHtml(avatarSrc)}" ${faceOnErrorAttr(avatarSrc, input?.userId)}>${influenceBadgeHtml(input?.influence, 'face')}</span>` +
     labelHtml +
     `<span class="nl-ticker-latest__text">${escapeHtml(textShown)}</span>` +
     `</span>`;

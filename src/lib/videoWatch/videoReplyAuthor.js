@@ -2,6 +2,7 @@ import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
 import { influenceBadgeHtml } from '../influenceBadge.js';
+import { influenceFaceAttr } from '../personTileDom.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -136,7 +137,7 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
     ? `<a class="nl-reply-author__name" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer">${esc(shown)}</a>`
     : `<span class="nl-reply-author__name">${esc(shown)}</span>`;
   return (
-    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}">` +
+    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}"${influenceFaceAttr(raw)}>` +
     face +
     nameHtml +
     videoInfluenceTagHtml(raw) +
