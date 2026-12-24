@@ -6,11 +6,11 @@ import { HELPER, quietRun, quoteArg, windowsCommand } from './quiet-run.mjs';
 import { parseRow, windowsFrom } from './window-watch.mjs';
 
 it('引数を Windows の決まりで囲む', () => {
-  expect(['a', '', 'a b', 'a"b', 'C:\\x y\\', 'a\\"b'].map(quoteArg)).toEqual(['a', '""', '"a b"', '"a\\"b"', '"C:\\x y\\\\"', '"a\\\\\\"b"']);
+  expect(['a', '', 'a b', 'a"b', '..\\x y\\', 'a\\"b'].map(quoteArg)).toEqual(['a', '""', '"a b"', '"a\\"b"', '"..\\x y\\\\"', '"a\\\\\\"b"']);
 });
 
 it('node は直接、npx は cmd.exe から呼ぶ', () => {
-  expect(windowsCommand(['node', 'x.mjs', 'a b'], 'C:\\Program Files\\node.exe')).toBe('"C:\\Program Files\\node.exe" x.mjs "a b"');
+  expect(windowsCommand(['node', 'x.mjs', 'a b'], 'Program Files\\node.exe')).toBe('"Program Files\\node.exe" x.mjs "a b"');
   expect(windowsCommand(['npx', 'playwright', 'test'])).toBe('cmd.exe /d /s /c "npx playwright test"');
 });
 
