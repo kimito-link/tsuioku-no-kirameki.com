@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "e9f63cebf44aaf880e490c0eb9c7338a82ba5719",
+  "base": "47beb4a03ba4c0ab454ded34aff53e3c1ca4fe03",
+  "at": "2026-12-24T09:36:00+00:00",
+  "fixedBy": "claude",
+  "what": "開く速さの計器の2つの間違いを直した。会場の人数を「ほか N人」とつなげて読まない。1件目に戻る先が無いのを確かめ残しに数えない",
+  "why": "会社PC で流したとき、会場が 52020人 と出て、全部○でも終了コードが 2 になったため",
+  "focus": "本当に確かめられなかったものを見落とさないか",
+  "files": [
+    "scripts/open-speed-check.mjs",
+    "scripts/open-speed-verdict.mjs",
+    "scripts/open-speed-verdict.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ(12/29 18:30 JST ごろまで)のため走らせていない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "枠切れ(12/27 10:09 JST まで)のため走らせていない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "会社PC の自動モードが、差分を外部の AI へ送る起動を2回止めた(12/24)。止められた操作を別の形で行わないため、今回は走らせていない"
+    }
+  ],
+  "note": "ほかの AI は差分を読んでいない。単体試験と Chromium での読み取りだけで確かめた"
+}
