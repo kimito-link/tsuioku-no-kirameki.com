@@ -13,7 +13,7 @@
 /**
  * 顔の SVG を描く関数を作る。書き出したレポートの中でも同じ顔を描けるよう、この関数の文字列をそのまま埋め込む
  * (faceOnError.js)。だから、この関数の外にある物を使わない。
- * @returns {(s: string, n: number) => string}
+ * @returns {{ seedOf: (key: string) => number, draw: (key: string | number, n: number) => string }} draw は人の鍵か、その種(seedOf の数字)を受け取る
  */
 export function createIdenticonSvg() {
   /**
@@ -131,8 +131,9 @@ export function createIdenticonSvg() {
     return `rgb(${c(m[1])},${c(m[2])},${c(m[3])})`;
   }
 
-  return (s, n) => {
-    const h = hashString(s);
+  /** @param {string | number} key @param {number} n */
+  const draw = (key, n) => {
+    const h = typeof key === 'number' ? key : hashString(key);
 
     const hue = (h >>> 15) % 360;
     const bg = `hsl(${hue},55%,90%)`;
@@ -166,9 +167,19 @@ export function createIdenticonSvg() {
       `</g></svg>`
     );
   };
+  return { seedOf: hashString, draw };
 }
 
-const identiconSvg = createIdenticonSvg();
+const identicon = createIdenticonSvg();
+
+/** 顔を決める数字。書き出すファイルに利用者 ID そのものを書かずに、同じ顔を描くため。 @param {string} key */
+export const identiconSeed = (key) => identicon.seedOf(key);
+
+/** @param {string | number} key @param {number} n */
+const svgDataUrl = (key, n) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(identicon.draw(key, n))}`;
+
+/** @param {number} seed */
+export const identiconDataUrlFromSeed = (seed) => svgDataUrl(seed, 64);
 
 /** 使い回しの上限(1件 約3KB → 約6MB)。1配信の匿名の人数(数百〜2千)を覆い、無限には増えない。 */
 // v0.1.1965: 2000 → 6000。古い順に捨てる表は、描き直しで毎回なめる人数が上限を超えると1件も当たらなくなる
@@ -196,8 +207,7 @@ export function anonymousIdenticonDataUrl(userId, sizePx = 64) {
     identiconCache.set(cacheKey, hit);
     return hit;
   }
-  const svg = identiconSvg(s, n);
-  const out = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const out = svgDataUrl(s, n);
   identiconCache.set(cacheKey, out);
   while (identiconCache.size > IDENTICON_CACHE_MAX) {
     const oldest = identiconCache.keys().next().value;

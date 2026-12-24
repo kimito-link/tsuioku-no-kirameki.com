@@ -138,7 +138,7 @@ function broadcasterAvatarHtml(broadcaster, iconDataUrl) {
   }
   const remote = String(broadcaster?.iconUrl ?? '').trim();
   if (REMOTE_ICON_RE.test(remote)) {
-    return `<span class="avatar" ${faceBackgroundStyleAttr(remote)}></span>`;
+    return `<span class="avatar" ${faceBackgroundStyleAttr(remote, broadcaster?.userId)}></span>`;
   }
   const derived = deriveAvatarUrlFromUid(String(broadcaster?.userId ?? '').trim());
   if (derived) {

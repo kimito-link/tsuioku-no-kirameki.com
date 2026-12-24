@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, noAvatarFace } from './avatarFallbackFromUrl.js';
-import { faceBackgroundStyleAttr, faceOnErrorAttr, faceOnErrorScriptHtml, showFaceOnError } from './faceOnError.js';
+import { faceBackgroundStyleAttr, faceOnErrorAttr, faceOnErrorScriptHtml, showFaceOnError, watchMarkedFaces } from './faceOnError.js';
+import { personFaceKey } from './personFaceKey.js';
 
 const NICO = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/12345.jpg';
 const NICO_B = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/34/67890.jpg';
@@ -88,6 +89,27 @@ describe('書き出す HTML の顔(faceOnErrorAttr と faceOnErrorScriptHtml)', 
 
   it.each([NICO, BLANK, 'https://yt4.ggpht.com/abc=s64', "https://example.invalid/a'b.jpg?x=1"])('%s は画面と同じゆっくり顔になる', (src) => {
     expect(failInReport(src, faceOnErrorAttr(src))).toBe(avatarFallbackFaceForUrl(src));
+  });
+
+  it.each(['UCabcdefghijklmnopqrstuv', 'tw:3000', '8793814177'])('%s の人は、URL が違っても画面の番号と同じ顔になる(ID は書かない)', (id) => {
+    const src = 'https://yt4.ggpht.com/abc=s64';
+    const attr = faceOnErrorAttr(src, id);
+    expect(attr).not.toContain(id);
+    const face = anonymousIdenticonDataUrl(personFaceKey(id), 64);
+    expect(failInReport(src, attr)).toBe(face);
+    expect(avatarFallbackFaceForUrl('https://yt4.ggpht.com/abc=s40', id)).toBe(face);
+    const img = imgWith(src, true);
+    showFaceOnError(img, id);
+    expect(img.src).toBe(face);
+  });
+
+  it('画面では、あとから足した行の読めない顔も1つの見張りで替わる', () => {
+    watchMarkedFaces(document);
+    const holder = document.createElement('div');
+    document.body.appendChild(holder);
+    holder.innerHTML = `<img alt="" src="https://yt4.ggpht.com/abc=s64" ${faceOnErrorAttr('https://yt4.ggpht.com/abc=s64', 'tw:3000')}>`;
+    holder.firstElementChild.dispatchEvent(new Event('error'));
+    expect(holder.firstElementChild.getAttribute('src')).toBe(anonymousIdenticonDataUrl(personFaceKey('tw:3000'), 64));
   });
 
   it('印の無い絵(配信のサムネやギフト)は替えない', () => {

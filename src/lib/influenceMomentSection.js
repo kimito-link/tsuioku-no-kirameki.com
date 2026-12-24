@@ -96,7 +96,7 @@ export function renderInfluenceMomentSection(analysis, opts = {}) {
         platformId,
       });
     const thumb = thumbSrc
-      ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc)}>`
+      ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc, m.userId)}>`
       : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
     const lines = [`${noun} ${m.followerCount.toLocaleString('ja-JP')}`];
     const change = m.change;

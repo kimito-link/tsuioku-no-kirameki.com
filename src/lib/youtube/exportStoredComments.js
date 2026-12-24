@@ -4,6 +4,7 @@
  * ニコ生の書き出し束はこの登録を使わない（登録が無ければ null）。
  */
 
+import { panelNumberForPerson } from '../personFaceKey.js';
 import { parseYtReplayOffsetSec, ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt } from './ytPostedAt.js';
 
 /** この件数ごとに画面へ制御を返す。10万件でも低スペックのPCを固めない。 */
@@ -125,24 +126,7 @@ function exportPublicUserId(row) {
   if (channel) return channel;
   const login = String(row?.login || '').trim();
   if (login) return `login:${login.toLowerCase()}`;
-  return exportUserId(exportPersonKey(row));
-}
-
-/**
- * 同じ人は同じ番号。画面用の衝突表は使わない（書き出しの件数は行数で決まる）。
- * @param {string} key
- */
-function exportUserId(key) {
-  if (!key) return '';
-  let h1 = 0x9e3779b1 >>> 0;
-  let h2 = 0x85ebca77 >>> 0;
-  for (let i = 0; i < key.length; i += 1) {
-    const c = key.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ c, 0xc2b2ae3d) >>> 0;
-  }
-  const n = (h1 % 100000) * 10000 + (h2 % 10000);
-  return String(8000000000 + (n % 1000000000));
+  return panelNumberForPerson(exportPersonKey(row));
 }
 
 /**
@@ -235,7 +219,7 @@ export function alignGiftSenderIds(comments, giftRows) {
   for (const c of Array.isArray(comments) ? comments : []) {
     const uid = String(c?.userId || '').trim();
     const key = exportPersonKey(c);
-    if (uid && key) publicIdByPanelId.set(exportUserId(key), uid);
+    if (uid && key) publicIdByPanelId.set(panelNumberForPerson(key), uid);
   }
   return giftRows.map((row) => {
     const uid = publicIdByPanelId.get(String(row?.userId || '').trim());

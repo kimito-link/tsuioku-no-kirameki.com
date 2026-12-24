@@ -62,7 +62,7 @@ export function safeYtChannelHref(url) {
  * @param {{
  *   countTextAt: (index: number) => string,
  *   hrefFor?: (userKey: string, index: number) => string,
- *   resolveDisplayThumb?: (thumbSrc: string) => string
+ *   resolveDisplayThumb?: (thumbSrc: string, userKey?: string) => string
  * }} opts
  * @returns {string}
  */
@@ -81,7 +81,7 @@ export function buildYtRankLinesHtml(models, opts) {
           ? `<span class="nl-top-support-rank__place" aria-hidden="true">${m.placeNumber}</span>`
           : `<span class="nl-top-support-rank__place nl-top-support-rank__place--empty" aria-hidden="true"></span>`;
       const full = escapeAttr(m.fullLabelForTitle);
-      const displayThumb = resolveDisplayThumb(m.thumbSrc);
+      const displayThumb = resolveDisplayThumb(m.thumbSrc, m.userKey);
       const thumbRp = isHttpOrHttpsUrl(displayThumb) ? ' referrerpolicy="no-referrer"' : '';
       const nameText = escapeHtml(m.nameLine);
       const idTitle = m.isUnknown ? '' : escapeAttr(m.idTitle);

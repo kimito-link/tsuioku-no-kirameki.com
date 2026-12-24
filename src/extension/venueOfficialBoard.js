@@ -101,7 +101,7 @@ export function createVenueOfficialBoard(deps) {
         img.alt = '';
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
-        showFaceOnError(img);
+        showFaceOnError(img, r.userId || r.name);
         img.src = faceUrl;
         row.appendChild(img);
       }

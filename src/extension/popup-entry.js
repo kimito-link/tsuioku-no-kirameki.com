@@ -727,6 +727,7 @@ import { formatLaneCountOrderLine, makeLaneCountOrderState, orderLaneCandidatesB
 import { storyUserLaneMetaLines } from '../lib/storyUserLaneMeta.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, identiconFallbackForAvatarUrl, isSiteDefaultSilhouetteUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
+import { watchMarkedFaces } from '../lib/faceOnError.js';
 import {
   bindCasterThumbElement,
   bindNeutralAvatarError
@@ -3220,7 +3221,8 @@ function renderCommentTickerImpl(comments) {
     label,
     avatarSrc,
     textShown,
-    userPageHref
+    userPageHref,
+    userId: String(latest.userId || '')
   });
   decorateTickerLine(segA, { tip, avatarSrc, isHttpUrl: isHttpOrHttpsUrl });
 }
@@ -5014,6 +5016,11 @@ function sendProfileCacheChanges() {
   return _profileCacheClient.add({ profiles: profileRowsChanged(popupUserCommentProfileMap, _profileCacheMemo.get()) });
 }
 
+/** 覚えた人が増えたら送る(人数の多い控えは間隔をあける)。 */
+function offerProfileCacheChanges() {
+  if (_profileCacheWritePacer.offer(Object.keys(popupUserCommentProfileMap || {}).length)) void sendProfileCacheChanges();
+}
+
 /**
  * プロフィール cache の生の値を返す。記憶が新しければ get しない。無ければ従来どおり get して記憶する。
  * @param {() => Promise<Record<string, any>>} [readBag] 従来の読み方(リトライ付きなど)
@@ -5712,6 +5719,7 @@ function flushReceivedDiagFlushersNow() {
 }
 
 window.addEventListener('pagehide', flushReceivedDiagFlushersNow);
+watchMarkedFaces(document);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flushReceivedDiagFlushersNow();
 });
@@ -8192,9 +8200,9 @@ function renderStoryCommentDetailPanelImpl() {
       entry,
       String(entry.liveId || STORY_SOURCE_STATE.liveId || '')
     );
-    const displayDetail = storyAvatarLoadGuard.pickDisplaySrc(requestedDetail);
+    const displayDetail = storyAvatarLoadGuard.pickDisplaySrc(requestedDetail, entry.userId);
     img.src = displayDetail;
-    storyAvatarLoadGuard.noteRemoteAttempt(img, requestedDetail);
+    storyAvatarLoadGuard.noteRemoteAttempt(img, requestedDetail, entry.userId);
     upgradeAnonymousAvatarImageFromFallback(img, entry.userId, requestedDetail, 64);
     img.classList.toggle(
       'nl-story-detail-img--tv-fallback',
@@ -8694,14 +8702,14 @@ function applyStoryGrowthIconAttributes(img, index, isNew, accent) {
   const requestedTile = storyGrowthTileSrcForEntry(entry, STORY_SOURCE_STATE.liveId);
   // v0.1.1691: 匿名の仮の顔(SVG)が要求されたとき、メモリに合成済みの顔(PNG)があれば最初からそれを出す(作り直したマスでも仮顔→本顔の差し替えが出ない。レーンと同じ型)。
   const cachedFace = requestedTile.startsWith('data:image/svg+xml') ? cachedAnonymousFace(entry?.userId) : '';
-  const displayTile = cachedFace || storyAvatarLoadGuard.pickDisplaySrc(requestedTile);
+  const displayTile = cachedFace || storyAvatarLoadGuard.pickDisplaySrc(requestedTile, entry?.userId);
   // v0.1.2228 STORY_GROWTH_CELL_MEMO: 書く中身を決める値(顔の読み込み結果・いまの src も含む)が前回と全部同じマスは何も書かない。
   const memoVals = storyGrowthCellMemoValues(img, entry, index, isNew, accent, stable, selected, requestedTile, displayTile);
   if (accent && STORY_GROWTH_CELL_MEMO.same(img, memoVals)) return; // accent 無し(窓全体に依存)は毎回書く
   // v0.1.1683: 同じ人の合成済みの顔(PNG)が出ているマスは、SVG の仮の顔へ戻して差し替え直さない(無駄な代入とちらつきを止める)。
   if (!isAnonymousFaceShown(img, entry?.userId, displayTile)) {
     storyGrowthImgAssignSrc(img, displayTile);
-    storyAvatarLoadGuard.noteRemoteAttempt(img, requestedTile);
+    storyAvatarLoadGuard.noteRemoteAttempt(img, requestedTile, entry?.userId);
     upgradeAnonymousAvatarImageFromFallback(img, entry?.userId, requestedTile, 64);
   }
   // v0.1.1688: class は最終の形を1回だけ組み立て、違うときだけ代入する(同値の書き直しを止める)。
@@ -10189,7 +10197,7 @@ function bindOnErrorHandlersWithin(root) {
       }, { once: true });
     } else if (node.dataset.onErrorFallback === 'blank') {
       node.addEventListener('error', () => {
-        try { node.src = avatarFallbackFaceForUrl(node.currentSrc || node.src) || noAvatarFace() || node.src; } catch { /* ignore */ } // v0.1.2259: 灰色の既定アイコンにしない
+        try { node.src = avatarFallbackFaceForUrl(node.currentSrc || node.src, '') || noAvatarFace() || node.src; } catch { /* ignore */ } // v0.1.2259: 灰色の既定アイコンにしない
       }, { once: true });
     }
   });
@@ -10325,7 +10333,7 @@ function renderTopSupportRankStrip(stripRooms) {
   // C-7 pure refactor: models→行 HTML 組み立ては topSupportRankLinesHtml.js に抽出（挙動不変・test 済）。
   //   サムネ表示 src 解決(storyAvatarLoadGuard.pickDisplaySrc)は注入し、生成後の DOM 配線は popup に残す。
   const html = buildTopSupportRankLinesHtml(models, {
-    resolveDisplayThumb: (src) => storyAvatarLoadGuard.pickDisplaySrc(src)
+    resolveDisplayThumb: (src, userKey) => storyAvatarLoadGuard.pickDisplaySrc(src, userKey)
   });
   const listInner = html;
   if (!setInnerHtmlIfChanged(strip, `<p class="nl-top-support-rank__note">記録内・ユーザー別の応援件数が多い順です。</p><div class="nl-top-support-rank__list" role="list">${listInner}</div>`)) return;
@@ -10335,7 +10343,7 @@ function renderTopSupportRankStrip(stripRooms) {
     const img = thumbs[i];
     if (!(img instanceof HTMLImageElement)) return;
     if (isHttpOrHttpsUrl(m.thumbSrc)) {
-      storyAvatarLoadGuard.noteRemoteAttempt(img, m.thumbSrc);
+      storyAvatarLoadGuard.noteRemoteAttempt(img, m.thumbSrc, m.userKey);
     }
     upgradeAnonymousAvatarImageFromFallback(img, m.userKey, m.thumbSrc, 64);
   });
@@ -13035,14 +13043,6 @@ async function refreshSupportActivityTimeline(liveId) {
   });
   upgradeAnonymousAvatarImages(body);
   bindOnErrorHandlersWithin(body);
-  // 実 http アバターは load guard 経由で差し替え(フリッカ防止・コメント/ギフト両行)。
-  body
-    .querySelectorAll('img.nl-tl-row__avatar, img.nl-tl-gift__avatar')
-    .forEach((img) => {
-      if (!(img instanceof HTMLImageElement)) return;
-      const src = img.getAttribute('src') || '';
-      if (isHttpOrHttpsUrl(src)) storyAvatarLoadGuard.noteRemoteAttempt(img, src);
-    });
 
   // ヘッダにギフト要約（件数・合計pt）を出す。ギフト 0 件なら非表示。
   if (meta instanceof HTMLElement) {
@@ -13682,7 +13682,7 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
     const isUnknown = r.userKey === UNKNOWN_USER_KEY;
     const uidForThumb = isUnknown ? '' : r.userKey;
     const thumbSrc = pickSupportGrowthTileForStory(uidForThumb, r.avatarUrl);
-    const displayThumb = storyAvatarLoadGuard.pickDisplaySrc(thumbSrc);
+    const displayThumb = storyAvatarLoadGuard.pickDisplaySrc(thumbSrc, uidForThumb);
     // C-7 pure refactor: 「確定値 → カード inner HTML」部分は roomCardInnerHtml.js に抽出（挙動不変・test 済）。
     //   サムネ解決(pickSupportGrowthTileForStory / load guard)と生成後の DOM 配線は popup に残す。
     const html = buildRoomCardInnerHtml({
@@ -13712,7 +13712,7 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
     ul.appendChild(li);
     const avImg = li.querySelector('img.room-card__avatar');
     if (!(avImg instanceof HTMLImageElement)) continue;
-    if (isHttpOrHttpsUrl(c.thumbSrc)) storyAvatarLoadGuard.noteRemoteAttempt(avImg, c.thumbSrc);
+    if (isHttpOrHttpsUrl(c.thumbSrc)) storyAvatarLoadGuard.noteRemoteAttempt(avImg, c.thumbSrc, c.uidForThumb);
     upgradeAnonymousAvatarImageFromFallback(avImg, c.uidForThumb, c.thumbSrc, 64);
   }
   if (restText) {
@@ -15831,9 +15831,7 @@ async function refresh() {
       ) {
         save[key] = applied;
       }
-      if (profAfterNormalize.cacheTouched && _profileCacheWritePacer.offer(Object.keys(popupUserCommentProfileMap || {}).length)) {
-        void sendProfileCacheChanges();
-      }
+      if (profAfterNormalize.cacheTouched) offerProfileCacheChanges();
       if (Object.keys(save).length) {
         // v0.1.437: storage.set 多タブ stall で永久 pending → 全カード「—」固定再発の根治。
         await refreshTaskGuarded(
@@ -15846,15 +15844,18 @@ async function refresh() {
     }
     return applied;
   };
+  // まだ本体に畳み込まれていない新着を足す(書き戻しは本体だけなので二重に残らない)。
+  //   配信中にはじめて書いた人は、しばらくここにしか居ない。名前と顔もここで覚える。
+  const withTailRows = (/** @type {PopupCommentEntry[]} */ rows) => {
+    if (!tailDisplayRows.length) return rows;
+    const learned = popupMergeUserCommentProfileCache(tailDisplayRows);
+    if (learned.cacheTouched) offerProfileCacheChanges();
+    return mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv });
+  };
   _refreshStageClock.enter('apply', Date.now());
   arr = await applyStoredCommentEntries(arr, readCommentsOk);
   _refreshStageClock.enter('paint', Date.now());
-  // v0.1.505: メイン書き戻し後にテール（未畳み込み新着）を表示用に concat。書き戻しは
-  //   メインのみなので、テールがメインへ二重永続することはない。
-  if (tailDisplayRows.length) {
-    // v0.1.1678: summary 由来の arr と tail は同じ直近コメントを指す=重複を畳む(25+25=50 の二重を防ぐ)。
-    arr = mergeTailRowsIntoDisplay(arr, tailDisplayRows, { liveId: lv });
-  }
+  arr = withTailRows(arr); // v0.1.1678: summary 由来の arr と tail は同じ直近コメントを指す=重複を畳む(25+25=50 の二重を防ぐ)。
   // v0.1.117x(story-diag-realtime-sync設計 §E-箇所2): 件数の正本はnls_panel_summary_<lv>
   //   (content-entry.jsのpopup非依存publish)。不在時のみarr.lengthへfallback(§12.8: maxで
   //   混ぜない)。panelLiveSummaryは16048行目でrefresh内に既に読み込み・検証済み。
@@ -16275,10 +16276,7 @@ async function refresh() {
     if (_bigRecord) await yieldToMainThread();
     arr = await applyStoredCommentEntries(arr, true);
     if (_bigRecord) await yieldToMainThread();
-    // v0.1.505: heavy 再描画でもテール（未畳み込み新着）を表示用に concat（書き戻しはメインのみ）。
-    if (tailDisplayRows.length) {
-      arr = mergeTailRowsIntoDisplay(arr, tailDisplayRows, { liveId: lv });
-    }
+    arr = withTailRows(arr);
     watchPopupHeavyCommentsSettled = true;
     recordStoryUserLaneHeavySettle(_storyUserLaneRenderProbe, STORY_USER_LANE_HEAVY_SETTLE.SETTLED);
     if (wasHeavyPending) {

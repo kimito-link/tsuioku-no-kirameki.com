@@ -6,18 +6,20 @@
  * 【正本宣言】顔画像の失敗時の差し替えはこのファイルのみ
  */
 import { escapeAttr } from '../shared/html/escape.js';
-import { createIdenticonSvg } from './anonymousIdenticon.js';
+import { createIdenticonSvg, identiconDataUrlFromSeed, identiconSeed } from './anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, avatarFallbackKey, noAvatarFace } from './avatarFallbackFromUrl.js';
+import { personFaceKey } from './personFaceKey.js';
 
 /** 書き出す HTML で、読めなければゆっくり顔に替える <img> の印 */
 const FACE_MARK = 'data-face-on-error';
 
 /**
  * @param {unknown} src
+ * @param {unknown} [personKey]
  * @returns {string}
  */
-function faceForFailedSrc(src) {
-  return avatarFallbackFaceForUrl(src) || noAvatarFace();
+function faceForFailedSrc(src, personKey) {
+  return avatarFallbackFaceForUrl(src, personKey) || noAvatarFace();
 }
 
 /**
@@ -30,14 +32,15 @@ function isDataSrc(src) {
 
 /**
  * @param {HTMLImageElement} img
+ * @param {unknown} [personKey] 利用者 ID
  */
-export function showFaceOnError(img) {
+export function showFaceOnError(img, personKey) {
   if (!img || typeof img.addEventListener !== 'function') return;
   const apply = () => {
     const src = String(img.src || '');
     // data: の顔でまた error になっても差し替えない
     if (isDataSrc(src)) return;
-    const face = faceForFailedSrc(src);
+    const face = faceForFailedSrc(src, personKey);
     if (!face || face === src) return;
     img.src = face;
   };
@@ -48,11 +51,26 @@ export function showFaceOnError(img) {
 /**
  * 書き出す HTML の顔の <img> に付ける印。読めなかったときは faceOnErrorScriptHtml() がゆっくり顔に替える。
  * 埋め込みの絵(data:)は読み込みに失敗しないので付けない。
+ * 印の値はその人の顔を決める数字(利用者 ID は書かない。URL から分かるニコの人は省く)。
  * @param {unknown} src
+ * @param {unknown} [personKey]
  * @returns {string}
  */
-export function faceOnErrorAttr(src) {
-  return isDataSrc(src) ? '' : FACE_MARK;
+export function faceOnErrorAttr(src, personKey) {
+  if (isDataSrc(src)) return '';
+  const url = String(src || '');
+  const person = personFaceKey(personKey);
+  return avatarFallbackKey(url, person) === avatarFallbackKey(url) ? FACE_MARK : `${FACE_MARK}="${identiconSeed(person)}"`;
+}
+
+/**
+ * 印の付いた <img>(拡張の画面に出すもの)の、読めなかったときの顔。
+ * @param {HTMLImageElement} img
+ * @returns {string}
+ */
+export function faceForMarkedImg(img) {
+  const seed = img.getAttribute(FACE_MARK);
+  return seed ? identiconDataUrlFromSeed(Number(seed)) : faceForFailedSrc(img.currentSrc || img.src);
 }
 
 /**
@@ -61,24 +79,38 @@ export function faceOnErrorAttr(src) {
  */
 export function faceOnErrorScriptHtml() {
   return `<script>(function(){
-var draw=(${createIdenticonSvg})();
+var draw=(${createIdenticonSvg})().draw;
 var keyOf=${avatarFallbackKey};
 document.addEventListener('error',function(e){
 var img=e.target;
 if(!img||img.tagName!=='IMG'||!img.hasAttribute('${FACE_MARK}'))return;
 var src=img.getAttribute('src')||'';
 if(/^data:/i.test(src))return;
-img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(draw(keyOf(src),64));
+var seed=img.getAttribute('${FACE_MARK}');
+img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(draw(seed?Number(seed):keyOf(src),64));
 },true);
 })();</script>`;
 }
 
 /**
+ * 拡張の画面で、印の付いた <img> の読み込み失敗を1か所で受ける(あとから足した行にも効く)。
+ * @param {Document} doc
+ */
+export function watchMarkedFaces(doc) {
+  doc.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.hasAttribute(FACE_MARK) || isDataSrc(img.src)) return;
+    img.src = faceForMarkedImg(img);
+  }, true);
+}
+
+/**
  * スクリプトを使えない HTML(メディアキット)の顔。背景に2枚重ね、上の画像が読めなければ下のゆっくり顔が見える。
  * @param {string} src
+ * @param {unknown} [personKey]
  * @returns {string} style 属性
  */
-export function faceBackgroundStyleAttr(src) {
-  const layers = [src, faceForFailedSrc(src)].map((u) => `url("${u.replace(/["\\\n]/g, encodeURIComponent)}")`);
+export function faceBackgroundStyleAttr(src, personKey) {
+  const layers = [src, faceForFailedSrc(src, personKey)].map((u) => `url("${u.replace(/["\\\n]/g, encodeURIComponent)}")`);
   return `style="background-image:${escapeAttr(layers.join(','))}"`;
 }

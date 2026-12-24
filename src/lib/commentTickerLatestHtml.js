@@ -1,4 +1,5 @@
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
+import { faceOnErrorAttr } from './faceOnError.js';
 
 /**
  * コメントティッカー（最新 1 件）の表示 HTML を組み立てる純関数。
@@ -16,7 +17,8 @@ import { escapeHtml, escapeAttr } from './htmlEscape.js';
  *   label?: string,
  *   avatarSrc?: string,
  *   textShown?: string,
- *   userPageHref?: string
+ *   userPageHref?: string,
+ *   userId?: string
  * }} input
  * @returns {string} segA に入れる innerHTML（`<a>` または `<span>` のラッパ）
  */
@@ -33,7 +35,7 @@ export function buildCommentTickerLatestHtml(input) {
 
   const rowInnerHtml =
     `<span class="nl-ticker-latest__row">` +
-    `<img class="nl-ticker-latest__avatar" alt="" src="${escapeHtml(avatarSrc)}" data-on-error-fallback="blank">` +
+    `<img class="nl-ticker-latest__avatar" alt="" src="${escapeHtml(avatarSrc)}" ${faceOnErrorAttr(avatarSrc, input?.userId)}>` +
     labelHtml +
     `<span class="nl-ticker-latest__text">${escapeHtml(textShown)}</span>` +
     `</span>`;
