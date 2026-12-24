@@ -1,6 +1,7 @@
 import { resolveVoiceForUser } from './voiceAssignment.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VoicePlayer, VOICE_ALIVE_RETRY_BACKOFF_MS } from './voicePlayer.js';
+import { applyStoredMoodPrefs, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from './moodPrefs.js';
 import { StreamedVoice } from './voiceStream.js';
 
 describe('VoicePlayer', () => {
@@ -432,6 +433,50 @@ describe('VoicePlayer', () => {
     player.enqueue([{ kind: 'comment', userId: 'm1', nickname: 'M', text: 'こんにちは' }]);
     await new Promise(r => setTimeout(r, 50));
     expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
+  });
+
+  it('2026-12-24: ネガティブを出さない設定のときは、画面に出さないコメントを声にもしない', async () => {
+    await player.initialize();
+    await player.enable({ persist: false });
+    player.fetchSynthesizeVoice.mockClear();
+    const onDropped = vi.fn();
+    try {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: false });
+      player.enqueue([{ kind: 'comment', userId: 'n1', nickname: 'N', text: 'きもい消えろ', onDropped }]);
+      await new Promise(r => setTimeout(r, 50));
+      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(player.fetchSynthesizeVoice).not.toHaveBeenCalled();
+    } finally {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true });
+    }
+    player.enqueue([{ kind: 'comment', userId: 'n1', nickname: 'N', text: 'きもい消えろ' }]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
+  });
+
+  it('2026-12-24: 途中で出さない設定にしたら、待っているネガティブな声だけ外す(ギフトの一言は残す)', async () => {
+    await player.initialize();
+    await player.enable({ persist: false });
+    const bad = vi.fn();
+    const good = vi.fn();
+    player.queue = [
+      { commentText: 'きもい消えろ', body: 'きもい消えろ', onDropped: bad },
+      { commentText: 'かわいい', body: 'かわいい', onDropped: good },
+      { commentText: '', body: 'ギフト、花を贈りました。きもい消えろ', onDropped: good }
+    ];
+    player._current = { item: { commentText: 'きもい消えろ' }, audioStarted: false, cancelled: false };
+    try {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: false });
+      player.dropHiddenNegative();
+      expect(player.queue.map((q) => q.commentText)).toEqual(['かわいい', '']);
+      expect(bad).toHaveBeenCalledTimes(1);
+      expect(good).not.toHaveBeenCalled();
+      expect(player._current.cancelled).toBe(true);
+    } finally {
+      applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true });
+      player.queue = [];
+      player._current = null;
+    }
   });
 
   it('2026-12-13: コメビュで名前読みを切り替えたら、開いたままの会場も次の声から追従する', async () => {

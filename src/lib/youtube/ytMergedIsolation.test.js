@@ -175,6 +175,12 @@ describe('installYtMergedIsolation', () => {
 });
 
 describe('ytMergedIsolation: サポーターのキーは共有(v0.1.1893 課金)', () => {
+  it('「ネガティブなコメントも表示する」は、はじめにページで1回選べば全サービスに効く', async () => {
+    const { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } = await import('../moodPrefs.js');
+    expect(ytMergedStorageKey(KEY_MOOD_LIGHT_NEGATIVE)).toBe(KEY_MOOD_LIGHT_NEGATIVE);
+    expect(ytMergedStorageKey(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)).toBe(KEY_MOOD_SHOW_NEGATIVE_COMMENTS);
+    expect(ytMergedVisibleKey(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)).toBe(KEY_MOOD_SHOW_NEGATIVE_COMMENTS);
+  });
   it('nls_supporter_ はそのまま通す=ニコ生版で入れたコードが YouTube 版のマーケ HTML でも使える', async () => {
     const { ytMergedStorageKey, ytMergedVisibleKey, YT_MERGED_SHARED_KEY_PREFIXES } = await import('./ytMergedIsolation.js');
     const { KEY_SUPPORTER_CODE, SUPPORTER_SHARED_KEY_PREFIX } = await import('../supporterAccess.js');

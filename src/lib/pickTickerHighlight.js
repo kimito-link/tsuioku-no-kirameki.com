@@ -28,6 +28,7 @@
  * @module pickTickerHighlight
  */
 
+import { isNegativeHidden, withoutHiddenNegative } from './negativeVisibility.js';
 import { pickLatestCommentEntry } from './pickLatestComment.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
@@ -152,7 +153,9 @@ export function pickTickerHighlightEntry(list, nowMs, opts = {}) {
     filteredSameUser: 0
   };
   const fallback = () => {
-    const latest = pickLatestCommentEntry(/** @type {any} */ (rows));
+    let latest = /** @type {any} */ (pickLatestCommentEntry(/** @type {any} */ (rows)));
+    // 出さないコメントが最新なら、末尾の出せる中から選ぶ(全件は見直さない)
+    if (isNegativeHidden(latest?.text)) latest = pickLatestCommentEntry(/** @type {any} */ (withoutHiddenNegative(rows.slice(-TICKER_SCAN_MAX))));
     return {
       entry: latest || null,
       why: /** @type {'fallback'|'none'} */ (latest ? 'fallback' : 'none'),
@@ -187,7 +190,7 @@ export function pickTickerHighlightEntry(list, nowMs, opts = {}) {
     if (ordered && ts <= windowFrom) break;
     if (ts <= windowFrom || ts > windowTo) continue;
     const c = toCandidate(row);
-    if (!c) continue;
+    if (!c || (c.kind !== 'gift' && isNegativeHidden(c.text))) continue;
     inWindow.push(c);
   }
   inWindow.reverse();

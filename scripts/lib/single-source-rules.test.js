@@ -25,6 +25,7 @@ describe('1か所だけに置く決まり', () => {
       'profile-cache-writer': 'await storageSetSafe({ [KEY_USER_COMMENT_PROFILE_CACHE]: popupUserCommentProfileMap });',
       'influence-read': 'const n = readInfluenceCount(map, key, Date.now());',
       'influence-badge': "tag.className = 'nl-influence-tag is-quiet';",
+      'negative-visibility': 'const items = buildSupportActivityTimeline(comments, gifts);',
       'face-on-error': 'img.onerror = () => { img.hidden = true; };',
       'loading-mark': "status.textContent = '読み込み中…';",
       'face-person-key': 'img.src = guard.pickDisplaySrc(row.avatarUrl);',

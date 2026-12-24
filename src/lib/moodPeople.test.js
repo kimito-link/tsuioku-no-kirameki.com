@@ -17,7 +17,7 @@ const rows = [
 
 describe('設定(moodPrefs): 既定は 辛口もネガティブに数える・ネガティブ寄りの人は出さない', () => {
   it('既定値', () => {
-    expect(getMoodPrefs()).toEqual({ lightNegative: true, showNegativePeople: false });
+    expect(getMoodPrefs()).toEqual({ lightNegative: true, showNegativePeople: false, showNegativeComments: true });
   });
   it('匿名の人は「匿名」だけでなく、全画面共通の「匿名N」で出す', () => {
     const anon = say('a:Xy12AbCdEf34GhIj', '匿名', ['つまらん', '下手', '帰れ', '飽きた', 'へえ']);

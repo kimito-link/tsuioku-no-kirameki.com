@@ -118,6 +118,8 @@ import { createNativeSpeechVoice } from './live-view-native-voice.js';
 import { createDemoDeviceVoice } from './live-view-demo-voice.js';
 // PC が無くても試せるデモ(/live-view?v=demo)。作り物の配信を端末の中だけで流す(サーバーに取りに行かない)。
 import { createDemoSource, isDemoToken } from './live-view-demo.js';
+import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../src/lib/moodPrefs.js';
+import { shownTimelineMirror } from '../src/lib/negativeVisibility.js';
 // iPhone アプリの「🚩 見たくない人を隠す・報告する」(審査 1.2)。隠すのはこの端末の画面だけ。
 import { mountPhoneBlockUi, openPhoneBlockSheet, readBlocklist } from './live-view-block.js';
 import { applyPhoneBlocklist, isBlockedCommentNo, rememberCommentAuthors } from '../src/lib/phoneBlocklist.js';
@@ -560,7 +562,11 @@ function paintCommentTimelineMirror(snap) {
   const viewport = document.getElementById('commentTickerViewport');
   if (!segA) return;
   const rows = restoreCommentTimelineRows(snap);
-  if (!rows.length) return; // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
+  if (!rows.length) {
+    // データ無し=popup の空状態(placeholder)のまま。PC で「出さない」にして全部外れたときだけ、前のコメントを片づける
+    if (snap?.allHidden && _lastTimelineSig !== 'hidden') { segA.textContent = ''; viewport?.classList.add('is-empty'); _lastTimelineSig = 'hidden'; }
+    return;
+  }
   // v0.1.1226: ①②と【同一の純関数】で選ぶ。バケット丸めが決定的なので、
   //   3画面が別タイミングで呼んでも同じ7秒窓なら同じ1件になる(鏡への新フィールド追加ゼロ)。
   const picked = pickTickerHighlightEntry(rows, Date.now());
@@ -590,7 +596,11 @@ function paintSupportTimelineMirror(snap) {
   const body = document.getElementById('supportTimelineBody');
   if (!body) return;
   const items = restoreTimelineItemsForHtml(snap); // 新しい順(desc)・空行除去済み
-  if (!items.length) return; // データ無し=popup の空文言 paint を上書きしない(死に画面回避・:465 と同流儀)
+  if (!items.length) {
+    // データ無し=popup の空文言 paint を上書きしない(死に画面回避・:465 と同流儀)。全部出さない設定になったときだけ空の文へ戻す
+    if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; }
+    return;
+  }
   const sig = `${String(snap?.liveId || '')}|${Number(snap?.capturedAt) || 0}|${items.length}|${String(items[0]?.key || '')}`;
   if (sig === _lastSupportTimelineSig) return;
   _lastSupportTimelineSig = sig;
@@ -861,6 +871,8 @@ function isHiddenPersonVoiceNo(no) {
 }
 /** @param {any} jsonBlob 隠す前のまとめ */
 function rememberAuthorsAndBlock(jsonBlob) {
+  const off = jsonBlob?.commentTimelineMirror?.negativeHidden; // PC の「ネガティブなコメントも表示する」に合わせる
+  applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: !off, [KEY_MOOD_LIGHT_NEGATIVE]: off?.lightNegative !== false });
   try { rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || []); } catch { /* 覚えられなくても表示は続ける */ }
   return applyPhoneBlocklist(jsonBlob, readBlocklist());
 }
@@ -1005,7 +1017,7 @@ let _realtimeRows = [];
 function withRealtimeRows(jsonBlob) {
   if (!_realtimeRows.length || !jsonBlob || !_shownLiveId) return jsonBlob;
   const merged = mergeLiveRowsIntoMirror(jsonBlob.commentTimelineMirror || null, _realtimeRows, { liveId: _shownLiveId });
-  return merged === jsonBlob.commentTimelineMirror ? jsonBlob : { ...jsonBlob, commentTimelineMirror: merged };
+  return merged === jsonBlob.commentTimelineMirror ? jsonBlob : { ...jsonBlob, commentTimelineMirror: shownTimelineMirror(merged) }; // 設定を変える前に届いた分も外す
 }
 /** @param {string} liveId @param {any[]} rows */
 function onRealtimeRows(liveId, rows) {

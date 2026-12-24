@@ -8,6 +8,7 @@ import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
 import { createArchiveReadPacer, createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
+import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
@@ -637,6 +638,8 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       /* 同上 */
     }
   };
+
+  onNegativeVisibilityChange(refresh);
 
   /**
    * 既存の refresh()(横の欄の定期の見回り・可視復帰)が問い合わせた前面タブを受け取る。

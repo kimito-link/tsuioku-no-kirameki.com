@@ -1,6 +1,7 @@
 // comeviewInstantRender.js — コメビュ別窓で行を即時描画する純ロジック(本文の切り詰め・行の隠し判定など)。
 import { comeviewUserKeyForRow } from './comeviewActions.js';
 import { VOICE_BACKLOG_NO_MARGIN, advanceOpenState, isBackfilledComment, isOldComment } from './commentBeforeOpen.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 import { giftThrowIdentityKey } from './giftEventStore.js';
 import { buildSupportActivityTimeline } from './supportActivityTimeline.js';
 import { isYtGiftOnlyCommentRow, isPaidRowWithoutMessage, isPaidRowMessageOnGiftCard } from './youtube/ytGiftOnlyRow.js';
@@ -28,7 +29,7 @@ export function comeviewTimelineItemSignature(item) {
 }
 
 /**
- * NG と「この行を隠す」をタイムラインへ適用する。
+ * NG・「この行を隠す」・ネガティブを出さない設定をタイムラインへ適用する。
  * @param {readonly import('./supportActivityTimeline.js').TimelineItem[]|unknown} timeline
  * @param {Set<string>} ngKeys
  * @param {Set<string>} hiddenSigs
@@ -40,6 +41,7 @@ export function filterVisibleComeviewTimeline(timeline, ngKeys, hiddenSigs) {
   const hidden = hiddenSigs instanceof Set ? hiddenSigs : new Set();
   return timeline.filter((item) => {
     if (!item || typeof item !== 'object') return false;
+    if (item.kind === 'comment' && isNegativeHidden(item.text)) return false;
     const sig = comeviewTimelineItemSignature(item);
     if (sig && hidden.has(sig)) return false;
     const userKey = comeviewUserKeyForRow({

@@ -562,6 +562,8 @@ import { buildCommentTickerLatestHtml } from '../lib/commentTickerLatestHtml.js'
 import { buildCommentTimelineMirrorSnapshot, restoreCommentTimelineRows } from '../lib/commentTimelineMirror.js';
 import { writeMirrorPayloadKeepingNewerTimeline } from '../lib/mirrorPayloadWrite.js'; // v0.1.1753: 古いコメント鏡で巻き戻さない
 import { KEY_COMMENT_TIMELINE_MIRROR } from '../lib/commentTimelineMirrorKey.js';
+import { negativeVisibilitySig, onNegativeVisibilityChange } from '../lib/moodPrefs.js';
+import { isNegativeHidden, withoutHiddenNegative } from '../lib/negativeVisibility.js';
 import { createCommentMirrorPublishGate } from '../lib/commentMirrorPublishGate.js';
 import { createBooleanSettingController } from '../lib/popupBooleanSettingController.js';
 import { createBooleanSettingsRegistry } from '../lib/popupBooleanSettingsRegistry.js';
@@ -7164,6 +7166,14 @@ async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
  *   描画は app/live-view.js:paintCommentTimelineMirror と同型=本物 buildCommentTickerLatestHtml を再利用(似せて自作しない)。
  *   storage read のみ=passive 原則を守る(書かない/注入しない/fetch しない)。重い heavy read に依存しない=軽い。
  */
+let _tickerPassiveShownText = '';
+/** 出ているコメントが「出さない」に変わり、代わりに出すものも無いとき、最初の案内へ戻す。 */
+function clearHiddenPassiveTicker() {
+  if (!isNegativeHidden(_tickerPassiveShownText)) return;
+  _tickerPassiveShownText = '';
+  _commentTimelineMirrorPassiveSig = '';
+  renderCommentTicker([]);
+}
 async function applyCommentTimelineMirrorForPassive() {
   if (!INLINE_PASSIVE || !hasExtensionContext()) return;
   const segA = $('commentTickerSegA');
@@ -7177,11 +7187,12 @@ async function applyCommentTimelineMirrorForPassive() {
   }
   if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const rows = restoreCommentTimelineRows(snap);
-  if (!rows.length) return; // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
+  if (!rows.length) { clearHiddenPassiveTicker(); return; } // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
   // v0.1.1226: ①と同一の純関数で選ぶ。バケット丸めが決定的=同じ7秒窓なら①と同じ1件になる。
   const _picked = pickTickerHighlightEntry(rows, Date.now());
   recordTickerPick(_tickerPickDiag, _picked);
-  const latest = _picked.entry || rows[rows.length - 1];
+  const latest = _picked.entry;
+  if (!latest) { clearHiddenPassiveTicker(); return; }
   // v0.1.1022(明滅根治): sig から capturedAt を外す。v0.1.1226: 選定キーを混ぜる。
   const sig = `${String(snap && snap.liveId ? snap.liveId : '')}|${rows.length}|${tickerHighlightKey(_picked)}`;
   if (sig === _commentTimelineMirrorPassiveSig) return;
@@ -7203,6 +7214,7 @@ async function applyCommentTimelineMirrorForPassive() {
       avatarSrc: String(latest.avatarUrl || ''),
       isHttpUrl: isHttpOrHttpsUrl
     });
+    _tickerPassiveShownText = String(latest.text || '');
   } catch {
     /* no-op: ティッカーは best-effort(壊れても他レーンを巻き込まない) */
   }
@@ -8259,19 +8271,19 @@ function renderStoryCommentDetailPanelImpl() {
   } else {
     userMetaEl.textContent = 'ID未取得（DOMに投稿者情報なし）';
   }
-  textEl.textContent = String(entry.text || '').trim() || '（コメント本文なし）';
+  textEl.textContent = isNegativeHidden(entry.text) ? '' : String(entry.text || '').trim() || '（コメント本文なし）';
   const commentNo = String(entry.commentNo || '').trim() || '-';
   const at = formatDateTime(entry.capturedAt || 0);
   const liveId = String(entry.liveId || STORY_SOURCE_STATE.liveId || '').trim() || '-';
   const modeLabel = pinned ? '固定' : 'プレビュー';
   metaEl.textContent = `${modeLabel} · No.${commentNo} / ${at} / ${liveId}`;
 
-  const recent = storyDetailRecentEntries(
+  const recent = withoutHiddenNegative(storyDetailRecentEntries(
     STORY_SOURCE_STATE.entries,
     entry,
     lidForOwn,
     { limit: 5 }
-  );
+  ));
   listEl.innerHTML = '';
   listEl.hidden = recent.length === 0;
   for (const row of recent) {
@@ -8739,7 +8751,7 @@ function applyStoryGrowthIconAttributes(img, index, isNew, accent) {
   }
 
   const userLabel = storyGrowthDisplayLabel(entry, STORY_SOURCE_STATE.liveId);
-  const text = truncateText(entry?.text || '', 26);
+  const text = isNegativeHidden(entry?.text) ? '' : truncateText(entry?.text || '', 26);
   setAttrIfChanged(img, 'data-comment-index', String(index));
   if (stable) setAttrIfChanged(img, 'data-comment-id', stable);
   else removeAttrIfPresent(img, 'data-comment-id');
@@ -8784,7 +8796,7 @@ const STORY_GROWTH_CELL_MEMO = createElementValuesMemo();
 /** マスに書く中身を決める値。最後の2つは「いまの class・src」。 @returns {unknown[]} */
 function storyGrowthCellMemoValues(img, entry, index, isNew, accent, stable, selected, requestedTile, displayTile) {
   return [entry ? 1 : 0, index, isNew, stable, selected, requestedTile, displayTile, accent ? accent.ordinal : -1, accent ? accent.total : -1,
-    (STORY_GROWTH_STATE.sourceOffset || 0) > 0, storyHoverPreviewEnabled(), STORY_SOURCE_STATE.liveId, entry?.commentNo, entry?.userId, entry?.text,
+    (STORY_GROWTH_STATE.sourceOffset || 0) > 0, storyHoverPreviewEnabled(), STORY_SOURCE_STATE.liveId, entry?.commentNo, entry?.userId, entry?.text, negativeVisibilitySig(),
     storyGrowthDisplayLabel(entry, STORY_SOURCE_STATE.liveId), img.className, img.getAttribute('src') || ''];
 }
 
@@ -13009,7 +13021,7 @@ async function refreshSupportActivityTimeline(liveId) {
     comments = applyUserCommentProfileMapToEntries(comments, timelineProfileMap).next;
   }
 
-  const timeline = buildSupportActivityTimeline(comments, giftEventsEnriched, {
+  const timeline = buildSupportActivityTimeline(withoutHiddenNegative(comments), giftEventsEnriched, {
     order: 'desc',
     limit: 120
   });
@@ -13678,7 +13690,7 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       displayThumb,
       count: r.count,
       recentCount: r.recentCount,
-      lastText: r.lastText,
+      lastText: isNegativeHidden(r.lastText) ? '' : r.lastText,
       isUnknown,
       maxTotal,
       maxRecent,
@@ -20217,6 +20229,12 @@ async function initPopup() {
   });
 
   wireMoodPrefsControls(document);
+  onNegativeVisibilityChange(() => {
+    const growth = $('sceneStoryGrowth');
+    if (growth) patchStoryGrowthIconsFromSource(growth, { pulseLast: false }); // マスの読み上げ用の説明文にも本文が入っている
+    safeRefresh();
+    void applyCommentTimelineMirrorForPassive();
+  });
   wireEmotionColorControls(document);
   // 2026-12-08: ネガティブ寄りの人の BAN・タイムアウト(正本 moderationActions.js)。配信のタブの入口へ渡す(YouTube 系は ytNicoShim が受ける)
   wireModerationActions(document, {

@@ -42,6 +42,7 @@ import {
   VOICE_CHORUS_MAX_MEMBERS,
   voiceChorusMatchKey
 } from './voiceChorus.js';
+import { isNegativeHidden } from './negativeVisibility.js';
 import { COMEVIEW_NG_STORAGE_KEY, isVoiceItemNgMuted, voiceNgKeySet } from './voiceNgMute.js';
 import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from './voicePersonMode.js';
 import { KEY_VOICE_SKIP_SYMBOLS } from './voiceKeys.js';
@@ -652,6 +653,20 @@ export class VoicePlayer {
       return 'cancelled';
     }
     return 'not-queued';
+  }
+
+  /** 「ネガティブなコメントも表示する」を外したとき、まだ鳴っていない声のうち、出さないコメントの分を外す(鳴り始めた声は最後まで)。 */
+  dropHiddenNegative() {
+    const hidden = this.queue.filter((q) => isNegativeHidden(q.commentText));
+    this.queue = this.queue.filter((q) => !hidden.includes(q));
+    for (const item of hidden) {
+      if (this.prefetches.get(item)?.settled) this.prefetches.delete(item);
+      if (typeof item.onPlayStart === 'function') item.onPlayStart();
+      this._notifyDropped(item);
+    }
+    const cur = this._current;
+    if (cur?.item && !cur.audioStarted && isNegativeHidden(cur.item.commentText)) cur.cancelled = true;
+    this._updateLagNotice();
   }
 
   /** 合成時間÷声の長さ(3件以上測れていれば・無ければ 0)。 */
@@ -2254,6 +2269,8 @@ export class VoicePlayer {
         this._notifyDropped(item);
         continue;
       }
+      // ネガティブを出さない設定のとき、画面に出さないコメントは声にもしない。
+      if (item.kind === 'comment' && isNegativeHidden(item.text)) { this._notifyDropped(item); continue; }
       // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(吹き出し・記録はそのまま=NG と違って画面から消さない)。
       const personMode = this.personModeOf(item);
       if (personMode === 'mute') {
@@ -2349,6 +2366,7 @@ export class VoicePlayer {
         userKey,
         name,
         body,
+        commentText: item.kind === 'comment' ? body : '',
         count: 1,
         enqueuedAt: Date.now(),
         priority: voicePriorityForImportance(importance),
