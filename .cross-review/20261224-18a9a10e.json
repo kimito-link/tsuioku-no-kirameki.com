@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "18a9a10e20074c62bfb22328ae111914a9d8f918",
+  "base": "686232fa8e3c205f3717dd68990ec3421b198a3c",
+  "at": "2026-12-24T04:57:35+00:00",
+  "fixedBy": "claude",
+  "what": "TikTok の開いた瞬間のコメントを記録・横の欄の追従・会場の入口",
+  "why": "im/fetch の応答を読んでいなかった・配信の番号が無いページでサービスを比べていなかった・見回りが2分で止まっていた",
+  "focus": "tt-main-entry の XHR 写し、ytNicoShim の panelSiteAccepts、onPageMove",
+  "files": [
+    ".pending-changelog/tiktok-open-and-panel-follow.md",
+    "extension-youtube/src/tt-content-entry.js",
+    "extension-youtube/src/tt-main-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/content-boot.js",
+    "src/extension/onPageMove.js",
+    "src/extension/yt-page-boot.js",
+    "src/lib/nicoEngineBoot.test.js",
+    "src/lib/sidepanelIframeSrc.js",
+    "src/lib/sidepanelTabMoveMatrix.test.js",
+    "src/lib/videoWatch/videoPanel2244.test.js",
+    "src/lib/youtube/pfLastStreamUrl.test.js",
+    "src/lib/youtube/ytPanelRoute.test.js",
+    "src/lib/youtube/ytVenueBoot.js",
+    "src/lib/youtube/ytVenueBoot.test.js",
+    "tests/e2e/sidepanel-stream-follow.spec.js",
+    "tests/e2e/tiktok-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
