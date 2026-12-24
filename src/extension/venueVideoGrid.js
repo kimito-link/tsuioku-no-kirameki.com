@@ -219,6 +219,8 @@ export const VIDEO_GRID_PAGE_SEATS = 60;
 /** v0.1.2354: 会場の下端のボタン(押しても・下まで送っても同じ)。全部出したら「すべて表示しました」 */
 export const VIDEO_GRID_MORE_SEATS_PREFIX = '▼ 続きを見る';
 export const VIDEO_GRID_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
+/** 読み損ねて止まった(横の欄の「続きを読めませんでした」と同じ意味)。押せば読み直す */
+export const VIDEO_GRID_MORE_FAILED = '▼ 続きを読めませんでした。もう一度読む';
 export const VIDEO_GRID_MORE_DONE = 'すべて表示しました';
 export const VIDEO_GRID_MORE_LOADING = '読み込み中…';
 /** v0.1.2354: 会場を開いて最初のコメントを読んでいるあいだの一言 */
@@ -374,7 +376,7 @@ export function createVenueVideoGrid(deps) {
       // 読み終わったときだけ「すべて表示しました」。読み損ねて止まったら、押せば続きを読める
       else if (videoGridPainted.length > 0) {
         if (videoGridFeedExhausted(st)) show(VIDEO_GRID_MORE_DONE, 'done');
-        else show(VIDEO_GRID_MORE_FEED, 'feed');
+        else show(st && st.error ? VIDEO_GRID_MORE_FAILED : VIDEO_GRID_MORE_FEED, 'feed');
       }
       else if (videoHasNoComments(st, pageTotal())) show(VIDEO_NO_COMMENTS_TEXT, 'done');
       else setHiddenIfChanged(videoGridMore, true);

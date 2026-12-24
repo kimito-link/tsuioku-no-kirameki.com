@@ -467,7 +467,7 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     t.cur.feed = { loaded: 20, hasMore: true, error: 'failed' };
     for (const cb of t.feedListeners) cb();
     await flush();
-    expect(t.more().textContent).toBe('▼ 続きを見る（コメントの続きを読み込みます）');
+    expect(t.more().textContent).toBe('▼ 続きを読めませんでした。もう一度読む');
     t.more().click();
     expect(t.request).toHaveBeenCalledWith('more');
   });
