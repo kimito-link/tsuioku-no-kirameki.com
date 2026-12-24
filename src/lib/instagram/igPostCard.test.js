@@ -4,8 +4,8 @@ import { venueItemsForPlatform } from '../platform/platformMetrics.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 import { videoIdentityFromUrl } from '../videoWatch/videoIdentity.js';
 import { accumulatedVideoCard, videoRecordedCommentId } from '../videoWatch/videoRecordedCard.js';
-import { videoTopStatsHtml, videoTopStatsModel, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
-import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../videoWatch/videoWatchCard.js';
+import { videoLoadState, videoTopStatsHtml, videoTopStatsModel, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
+import { buildVodVideoWatchCardModel, vodCommentsInPageOrder, vodVideoWatchCardInnerHtml } from '../videoWatch/videoWatchCard.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 import { vodPageHrefFromPageKey, vodWatchPageFromUrl } from '../videoWatch/vodWatchUrl.js';
 import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
@@ -70,7 +70,16 @@ it('続きは自動で読まないので、待っていれば増えるとは言�
 it('ログインしていなくて続きが出ないときは、そう言う。もう一度読むとは勧めない', () => {
   const commentFeed = { loaded: 8, hasMore: true, done: false, auto: false, error: 'signed-out' };
   expect(videoRecordedHowTo({ platform: 'instagram', commentFeed }, 8)).toBe('ログインすると続きも読めます');
+  expect(videoLoadState({ platform: 'instagram', commentFeed }).label).toBe('');
+  expect(videoLoadState({ platform: 'youtube', commentFeed: { ...commentFeed, error: 'busy' } }).label).toBe('止まりました');
   expect(videoCommentFeedLine(commentFeed)).toMatchObject({ status: 'ログインすると続きも読めます', action: '' });
+});
+
+it('開き直して前の記録が足されたら、下の文も全部の人数で言う', () => {
+  const before = cardOf([comment('18000001', 'aoi.sample', 'いい')], post);
+  const now = cardOf([comment('18000002', 'midori_sample', '行きたい')], post);
+  const card = accumulatedVideoCard(before.card, now.card, [...before.rows, ...now.rows], 'vrec:x');
+  expect(vodVideoWatchCardInnerHtml(card, { head: false })).toContain('このPCに記録したコメントの投稿者は 2 人です。');
 });
 
 it('再生数の無い写真の投稿は、いいねを大きく1回だけ出す。再生数があれば再生数を出す', () => {

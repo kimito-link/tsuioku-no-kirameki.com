@@ -113,10 +113,7 @@ export function buildVodVideoWatchCardModel(input) {
   });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
   const loadedCommentCount = Math.max(Array.isArray(src.videoComments) ? src.videoComments.length : 0, videoRows.length);
-  let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
-  if (authors.length > 0 && loadedCommentCount > authors.length) {
-    recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
-  }
+  let recordedSummary = authorsSummary('いま見えている', authors.length, loadedCommentCount);
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
   const emptyHint = authors.length > 0 ? '' : src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : String(src.emptyHint || '');
   if (authors.length === 0) {
@@ -149,6 +146,12 @@ export function buildVodVideoWatchCardModel(input) {
     // 録画の帯は 再生・コメント だけ。記録の件数は readComments を置かず、案内文(recordedSummary)に出す。
     videoRows,
   };
+}
+
+/** @param {string} which @param {number} people @param {number} comments */
+function authorsSummary(which, people, comments) {
+  const more = people > 0 && comments > people ? `読み込み済み ${comments.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。` : '';
+  return `${which}コメントの投稿者は ${people.toLocaleString('ja-JP')} 人です。${more}`;
 }
 
 /**
@@ -236,6 +239,9 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
   const descHtml = model.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
     : '';
+  // 前に開いたときの記録も足したカード(videoRecordedCard.js)は、上の「記録」・会場と同じ全部の人数で言う
+  const card = /** @type {any} */ (model);
+  const summary = card.recordKey && model.videoAuthorCount > 0 ? authorsSummary('このPCに記録した', model.videoAuthorCount, Number(card.readComments) || 0) : model.recordedSummary;
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
     (opts.head === false ? '' : vodVideoWatchCardHeadHtml(model)) +
@@ -244,7 +250,7 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     // 横の欄では同じ数字が一番上の札(videoTopStats.js)に出ているので、ここでは繰り返さない
     (opts.head === false ? '' : views + videoFactsLineHtml(model.facts, likesLabelFor(model.platform))) +
-    `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +
+    `<p class="nlsb-video-watch-card__recorded">${esc(summary)}</p>` +
     `</section>`
   );
 }

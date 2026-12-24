@@ -67,6 +67,8 @@ const WEAK_WORDS = new Set([
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
   // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
   'スタンプ',
+  // Instagram の GIF だけのコメントは「[GIF]」と書く(igParse.js)
+  'gif',
 ]);
 
 /** 自傷・自死に関わる言葉。見出しに並べない。 */
@@ -603,6 +605,7 @@ function danmakuKeyOf(rawText) {
 /** @param {string} raw */
 function danmakuKeyUncached(raw) {
   const text = raw.replace(/\s+/g, ' ').trim();
+  if (/^(?:\[(?:スタンプ|GIF)\] ?)+$/.test(text)) return null; // 絵の代わりの印。中身は別々なので、同じ一文ではない
   if (text.length < 2 || text.length > COMMENT_DANMAKU_MAX_LEN) return null;
   const key = fold(text);
   if (isReactionOnly(key) || isRepeatedChar(key) || isHarshTopicToken(key)) return null;

@@ -175,3 +175,11 @@ it('空気と広がりが同じ言葉(質問が多め)なら1回だけ書く', (
   const line = formatAtmosphereVoiceLine(computeAtmosphereBalance(rows), extractCommentTopics(rows));
   expect(line.split('質問が多め').length - 1).toBeLessThanOrEqual(1);
 });
+
+it('絵の代わりの印だけの行は、何人いても弾幕・話題にしない', () => {
+  for (const text of ['[GIF]', '[スタンプ][スタンプ]']) {
+    const r = extractCommentTopics(Array.from({ length: 6 }, (_, i) => ({ text, userId: `u${i}`, name: `n${i}` })));
+    expect(r.danmaku).toEqual([]);
+    expect(JSON.stringify(r.topics || [])).not.toMatch(/gif|スタンプ/i);
+  }
+});

@@ -219,7 +219,8 @@ export function videoFeedWallText(platform, cf) {
 export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
-  if (!cf) return { state: 'none', label: '' };
+  // ログインが要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
+  if (!cf || cf.error === VIDEO_FEED_SIGNED_OUT) return { state: 'none', label: '' };
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
