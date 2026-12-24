@@ -17,8 +17,9 @@ describe('VOD_VIDEO_SERVICES', () => {
       'showroom',
       'mixch',
       'whowatch',
+      'instagram',
     ]);
-    expect(VOD_VIDEO_SERVICES.length).toBe(8);
+    expect(VOD_VIDEO_SERVICES.length).toBe(9);
     expect(Object.isFrozen(VOD_VIDEO_SERVICES)).toBe(true);
   });
 

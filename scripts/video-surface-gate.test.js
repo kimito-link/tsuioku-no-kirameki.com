@@ -7,6 +7,6 @@ describe('video-surface-gate(振る舞い)', () => {
     expect(r.videoSurfaceMiss).toBe(0);
     expect(r.videoScrollMiss).toBe(0);
     expect(r.marketingRepaints).toBe(0);
-    expect(r.rows.length).toBe(20);
+    expect(r.rows.length).toBe(22);
   });
 });

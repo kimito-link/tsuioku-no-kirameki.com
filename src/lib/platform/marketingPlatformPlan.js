@@ -30,6 +30,7 @@ const GIFT_WORD = Object.freeze({
   tiktok: 'ギフト',
   twitcasting: 'アイテム',
   abema: '',
+  instagram: '',
 });
 
 /** 台帳の金額列。円にそろえた合計は推定と書く。 */
@@ -38,12 +39,14 @@ const POINT_COLUMN = Object.freeze({
   youtube: '円換算（推定）',
   ...Object.fromEntries(Object.values(NATIVE_CURRENCY_UNITS).filter((u) => !u.legacy).map((u) => [u.platform, u.unit])),
   abema: '',
+  instagram: '',
 });
 
 /** @type {Readonly<Record<string, string>>} */
 const PROGRAM_WORD = Object.freeze({
   tiktok: 'LIVE',
   abema: '番組',
+  instagram: '投稿',
 });
 
 /** ページに累計の数があるサービスだけ。同時接続の数は入れない。 */
@@ -65,6 +68,7 @@ const SEARCH_PLACEHOLDER = Object.freeze({
   tiktok: '例: @uniqueId',
   twitcasting: '例: screenName',
   abema: '例: 名前',
+  instagram: '例: @ユーザー名',
 });
 
 /** @type {Readonly<Record<string, string>>} */
@@ -78,6 +82,7 @@ const SERVICE_PAGE = Object.freeze({
   tiktok: 'TikTok',
   twitcasting: 'ツイキャス',
   abema: '',
+  instagram: 'Instagram',
 });
 
 /**
@@ -92,6 +97,7 @@ const VIDEO_PAGE_WORD = Object.freeze({
   kick: 'VOD',
   abema: '見逃し視聴',
   tiktok: '動画',
+  instagram: '投稿',
 });
 
 /** @param {string} platform @returns {string} */
@@ -294,7 +300,7 @@ export function marketingViewFor(platformId) {
 }
 
 /** 記録の行(ytPlatform)から決めてよいサービス。ニコ生・YouTube の行は ytPlatform が空なので入らない。 */
-const ROW_PLATFORM_IDS = Object.freeze(new Set(['twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'twitcasting', 'abema']));
+const ROW_PLATFORM_IDS = Object.freeze(new Set(['twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'twitcasting', 'abema', 'instagram']));
 
 /**
  * 疑似 lv(YouTube 以外のサービスも同じ形)のマーケHTML で、配信のスナップショット(横の欄が保存する nls_watch_snapshot_*)が

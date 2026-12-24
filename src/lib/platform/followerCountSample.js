@@ -32,6 +32,7 @@ export const FOLLOWER_NOUN = Object.freeze({
   whowatch: 'フォロワー',
   mixch: 'ファン',
   abema: 'フォロワー',
+  instagram: 'フォロワー',
 });
 
 /** 増えた人数の見出し。能力表の語から外れた言い方は、ここにだけ置く。 */

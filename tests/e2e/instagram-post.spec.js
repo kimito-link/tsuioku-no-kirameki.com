@@ -1,0 +1,92 @@
+// instagram-post.spec.js — Instagram の投稿を開くと横の欄と会場にコメントが並び、続きはページのボタンで足され、
+//   文書を読み直さずにリールへ移っても付いてくるか。Instagram へは拡張から何も取りに行かない。
+//   画面と応答の形は 2026-12-24 の本物のページから(値は作りもの)。
+import { test, expect } from './fixtures.js';
+import { igMediaIdFromShortcode } from '../../src/lib/instagram/igParse.js';
+
+const POST = { code: 'DSampleAb1_', id: igMediaIdFromShortcode('DSampleAb1_') };
+const REEL = { code: 'DSampleAb2_', id: igMediaIdFromShortcode('DSampleAb2_') };
+
+const media = ({ code, id }, text, comments) => ({ code, pk: id, taken_at: 1_797_900_000, like_count: 1200, comment_count: comments, caption: { text }, user: { username: 'owner.san', full_name: 'おーなー', profile_pic_url: '' } });
+const row = (pk, username, text, over = {}) => ({ pk, text, created_at: 1_798_000_000, comment_like_count: 3, child_comment_count: 0, user: { username, full_name: '', is_verified: false, profile_pic_url: '' }, ...over });
+const comment = (n) => row(`1800000${n}`, `person.${n}`, `${n}番目のコメント`);
+
+const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram</title></head><body>
+<script type="application/json">${JSON.stringify({ require: [[{ items: [media(POST, '夕方の海', 3), media(REEL, '朝の山', 1)] }]] })}</script>
+<main id="main"></main>
+<script>
+  const get = (url, body) => new Promise((r) => { const x = new XMLHttpRequest(); x.open(body ? 'POST' : 'GET', url); x.onload = () => r(JSON.parse(x.responseText)); x.send(body); });
+  const main = document.getElementById('main');
+  const show = (d) => {
+    const more = d.has_more_headload_comments ? '<li><button id="more"><svg aria-label="他のコメントを見る" width="20" height="20"></svg></button></li>' : '';
+    main.innerHTML = '<ul>' + d.comments.map((c) => '<li><a href="/' + c.user.username + '/">' + c.user.username + '</a> ' + c.text + '</li>').join('') + more + '</ul>';
+    document.getElementById('more')?.addEventListener('click', () => get('/api/v1/media/${POST.id}/comments/?min_id=2').then(show));
+  };
+  get('/api/v1/media/${POST.id}/comments/').then(show);
+  window.__toReel = () => {
+    history.pushState({}, '', '/reels/${REEL.code}/');
+    main.innerHTML = '';
+    get('/api/graphql', new URLSearchParams({ variables: JSON.stringify({ media_id: '${REEL.id}' }) }).toString());
+  };
+</script></body></html>`;
+
+test('Instagram の投稿のコメントが横の欄と会場に並び、続きが足され、リールへ移ると付いてくる', async ({ context }) => {
+  test.setTimeout(150_000);
+  /** @type {string[]} */
+  const asked = [];
+  await context.route(/^https:\/\/(?!127)/, (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname.startsWith('/api/')) {
+      asked.push(u.pathname + u.search);
+      if (u.pathname === '/api/graphql') {
+        return r.fulfill({ json: { data: { comments_media: { comments_connection: { edges: [{ node: row('18000090', 'reel.person', 'リールのコメント') }], page_info: { has_next_page: false } } } } } });
+      }
+      const next = u.searchParams.has('min_id');
+      const first = row('18000001', 'person.1', '1番目のコメント', { child_comment_count: 1, preview_child_comments: [row('18000009', 'owner.san', '投稿した人の返信')] });
+      return r.fulfill({ json: { comment_count: 4, has_more_comments: false, has_more_headload_comments: !next, comments: next ? [comment(3)] : [first, comment(2)] } });
+    }
+    return r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: PAGE }) : r.abort();
+  });
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
+  const base = sw.url().replace(/\/[^/]*$/, '');
+
+  const page = await context.newPage();
+  await page.goto(`https://www.instagram.com/p/${POST.code}/`);
+  const button = page.locator('#nlsb-venue-root .nlsb-toggle');
+  await expect(button).toBeVisible({ timeout: 10_000 });
+
+  const card = () => sw.evaluate(async () => {
+    const wrap = (await chrome.storage.local.get('nls_vod_video_watch_card_v1')).nls_vod_video_watch_card_v1;
+    return { key: wrap?.videoId, title: wrap?.card?.title, owner: wrap?.card?.ownerName };
+  });
+  await expect.poll(card, { timeout: 15_000 }).toEqual({ key: `igpost:${POST.code}`, title: '夕方の海', owner: 'おーなー' });
+
+  const panel = await context.newPage();
+  await panel.goto(`${base}/sidepanel.html`);
+  await page.bringToFront();
+  const panelText = () => panel.frameLocator('iframe[data-nl-src]').locator('body').innerText();
+  await expect.poll(panelText, { timeout: 30_000 }).toContain('夕方の海');
+  await expect.poll(panelText, { timeout: 30_000 }).toContain('person.1');
+
+  await button.click();
+  const venueText = () => page.locator('#nlsb-venue-root').innerText();
+  await expect.poll(venueText, { timeout: 30_000 }).toContain('person.2');
+
+  // 待っていても、拡張がページのボタンを勝手に押すことはない
+  await page.waitForTimeout(4000);
+  expect(asked).toHaveLength(1);
+
+  // 会場の「続きを見る」で、ページの「他のコメントを見る」が押されて足される
+  await page.locator('#nlsb-venue-root').getByRole('button', { name: '続きを見る' }).click();
+  await expect.poll(venueText, { timeout: 30_000 }).toContain('person.3');
+  await expect.poll(panelText, { timeout: 30_000 }).toContain('person.3');
+
+  await page.evaluate(() => /** @type {any} */ (window).__toReel());
+  await expect.poll(card, { timeout: 15_000 }).toEqual({ key: `igpost:${REEL.code}`, title: '朝の山', owner: 'おーなー' });
+  await expect.poll(venueText, { timeout: 30_000 }).toContain('reel.person');
+  await expect.poll(panelText, { timeout: 30_000 }).toContain('reel.person');
+  expect(await venueText()).not.toContain('person.1');
+  expect(await panelText()).not.toContain('夕方の海');
+  // ページが取りに行った3回だけ
+  expect(asked).toHaveLength(3);
+});

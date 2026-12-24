@@ -36,9 +36,9 @@ describe('配信者人数の配線契約', () => {
     expect(vodRead).toContain('followerSampleFromTcDocument(doc)');
   });
 
-  it('10 サービスの呼称は共有ヘッダーの1か所で管理する', () => {
+  it('11 サービスの呼称は共有ヘッダーの1か所で管理する', () => {
     expect(Object.keys(FOLLOWER_NOUN).sort()).toEqual([
-      'abema', 'kick', 'mixch', 'niconico', 'showroom', 'tiktok', 'twitcasting', 'twitch', 'whowatch', 'youtube',
+      'abema', 'instagram', 'kick', 'mixch', 'niconico', 'showroom', 'tiktok', 'twitcasting', 'twitch', 'whowatch', 'youtube',
     ]);
   });
 });

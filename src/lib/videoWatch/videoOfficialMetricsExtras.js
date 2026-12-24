@@ -196,6 +196,7 @@ export function normalizeOfficialPlatform(platform) {
     twitcasting: 'twitcasting',
     twicas: 'twitcasting',
     tiktok: 'tiktok',
+    instagram: 'instagram',
     kick: 'kick',
     twitch: 'twitch',
     abema: 'abema',

@@ -423,6 +423,7 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
       'https://twitcasting.tv/*',
       'https://www.tiktok.com/*',
       'https://abema.tv/*',
+      'https://www.instagram.com/*',
       'https://www.showroom-live.com/premium_live/*',
       // ミクチャとふわっちは録画へ画面の中で移る。SHOWROOM は読み込み直す(2026-12-24 本物のページで確認)
       'https://mixch.tv/*',

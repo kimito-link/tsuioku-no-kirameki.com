@@ -37,7 +37,7 @@ import {
 } from '../estimatedViewerSpend.js';
 
 /** 能力表を持つサービス。ABEMA は記録の実装が別の変更にあるので、数字の枠だけを先に置く。 */
-export const PLATFORM_METRIC_IDS = Object.freeze(['niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']);
+export const PLATFORM_METRIC_IDS = Object.freeze(['niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok', 'instagram']);
 
 /**
  * 能力表の「人数」の列。章と KPI はここ以外の書き方を使わない。
@@ -54,6 +54,7 @@ export const FOLLOWER_NOTATION = Object.freeze({
   whowatch: 'exact',
   twitcasting: 'exact',
   tiktok: 'exact',
+  instagram: 'exact',
 });
 
 /**
@@ -279,6 +280,19 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     // ABEMA のページにギフトは出さない（視聴数とコメント数だけ。streamPlatform の paid は使わない）。
     paidLabel: '',
     timelineLabel: '応援タイムライン（コメント）',
+    giftUsersLabel: '',
+  }),
+  // Instagram: 投稿・リールのページだけ(ライブは読まない)。ギフトは無い
+  instagram: Object.freeze({
+    native: false,
+    pageNoun: '投稿のページ',
+    concurrentLabel: '視聴者数',
+    countUnit: '',
+    visitorCard: false,
+    chips: Object.freeze([]),
+    hideSections: Object.freeze(['contributionRanking', 'giftHistory']),
+    paidLabel: '',
+    timelineLabel: 'コメントのタイムライン',
     giftUsersLabel: '',
   }),
 });
@@ -742,7 +756,7 @@ export function resolvePlatformId(input) {
   const src = typeof input === 'string' ? { platform: input } : (input || {});
   const explicit = String(src.platform || src.id || '').trim().toLowerCase();
   if (explicit === 'niconico' || explicit === 'youtube' || explicit === 'twitch' || explicit === 'kick' || explicit === 'abema'
-    || explicit === 'whowatch' || explicit === 'showroom' || explicit === 'mixch' || explicit === 'tiktok' || explicit === 'twitcasting') {
+    || explicit === 'whowatch' || explicit === 'showroom' || explicit === 'mixch' || explicit === 'tiktok' || explicit === 'twitcasting' || explicit === 'instagram') {
     return explicit;
   }
   const key = String(src.streamKey || src.videoId || '');

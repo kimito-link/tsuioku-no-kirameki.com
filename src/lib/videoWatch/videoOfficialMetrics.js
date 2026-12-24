@@ -104,6 +104,7 @@ export const VIDEO_OFFICIAL_CONCEPTS = Object.freeze({
   kick: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   twitcasting: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
   tiktok: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: false }),
+  instagram: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: false, gifts: false, ads: false }),
   abema: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   // SHOWROOM タイムシフトにはコメント・ギフトが出ない(公式案内)。再生は項目として受け皿だけ。
   showroom: Object.freeze({ views: true, comments: false, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),

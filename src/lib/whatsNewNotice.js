@@ -223,6 +223,7 @@ export const WHATS_NEW_SITE_NAMES = Object.freeze([
   { site: 'whowatch', re: /ふわっち/ },
   { site: 'showroom', re: /SHOWROOM/i },
   { site: 'mixch', re: /ミクチャ/ },
+  { site: 'instagram', re: /Instagram|インスタ/i },
 ]);
 
 /**

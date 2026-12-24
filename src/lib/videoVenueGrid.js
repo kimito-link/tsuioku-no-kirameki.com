@@ -36,6 +36,8 @@ export const VIDEO_GRID_EMPTY_HINT_UNREAD = 'この動画のコメントは、�
 export const VIDEO_GRID_EMPTY_HINT_MEMBERS = 'メンバーシップ限定の録画なので、入会していないとコメントは読めません。';
 /** v0.1.2329: ニコニコ動画(ページを開いた時点で読める分は読み込み済み) */
 export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメントがありません。';
+/** Instagram の投稿(コメントの数が 0 と分かっているとき) */
+export const VIDEO_GRID_EMPTY_HINT_POST = 'この投稿には、まだコメントがありません。';
 const REPLAY_PLATFORMS = new Set(['twitch', 'kick']);
 const UNREAD_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
 /** Shorts（/shorts/）でコメントパネルがまだ開いていないときの案内 */
@@ -50,7 +52,7 @@ export function videoGridEmptyHint(input) {
   const src = input && typeof input === 'object' ? input : {};
   const preset = String(src.emptyHint || '').trim();
   if (preset === VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL && src.isShorts !== true) return VIDEO_GRID_EMPTY_HINT;
-  if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT || preset === VIDEO_GRID_EMPTY_HINT_MEMBERS) return preset;
+  if ([VIDEO_GRID_EMPTY_HINT_SHORTS, VIDEO_GRID_EMPTY_HINT, VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_POST].includes(preset)) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
   const platform = String(src.platform || '').trim().toLowerCase();
   if (platform === 'niconico') return VIDEO_GRID_EMPTY_HINT_NICO;

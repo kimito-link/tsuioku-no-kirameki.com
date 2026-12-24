@@ -64,6 +64,7 @@ export function vodOwnerPage(platform, ownerId) {
     case 'kick': return { pageUrl: `https://kick.com/${p}`, followLabel: 'チャンネルを見る' };
     case 'twitcasting': return { pageUrl: `https://twitcasting.tv/${p}`, followLabel: 'チャンネルを見る' };
     case 'tiktok': return { pageUrl: `https://www.tiktok.com/@${p}`, followLabel: 'プロフィールを見る' };
+    case 'instagram': return { pageUrl: `https://www.instagram.com/${p}/`, followLabel: 'プロフィールを見る' };
     case 'showroom': return { pageUrl: `https://www.showroom-live.com/r/${p}`, followLabel: 'ルームを見る' };
     case 'mixch': return /^\d+$/.test(id) ? { pageUrl: `https://mixch.tv/u/${p}`, followLabel: 'プロフィールを見る' } : none;
     case 'niconico': return /^\d+$/.test(id) ? { pageUrl: `https://www.nicovideo.jp/user/${p}`, followLabel: 'フォロー' } : none;

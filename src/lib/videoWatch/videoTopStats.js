@@ -106,7 +106,7 @@ export function videoTopStatsModel(card) {
     chips.push({ key: 'replies', label: '返信', value: replyCount, unit: '件', title: 'このPCに読み込んだコメントのうち、返信の件数です。' });
   }
   const extra = [
-    ['likes', '高評価'],
+    ['likes', platform === 'instagram' ? 'いいね' : '高評価'],
     ['hype', 'ハイプ'],
     ['bookmarks', bookmarkLabel],
     ['gifts', 'ギフト'],
@@ -173,6 +173,8 @@ export function videoRecordedHowTo(card, recorded) {
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
     }
+    // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
+    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : '💬を開くと増える';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
   }
@@ -217,6 +219,7 @@ export function videoLoadState(card) {
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  if (cf.auto === false) return { state: 'none', label: '' };
   return { state: 'waiting', label: '読み込み中…' };
 }
 

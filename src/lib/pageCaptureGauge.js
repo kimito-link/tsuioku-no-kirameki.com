@@ -364,7 +364,7 @@ function kindLabel(platform, kind) {
   const p = ({
     youtube: 'YouTube', niconico: 'ニコニコ', twitch: 'Twitch', kick: 'Kick',
     twitcasting: 'ツイキャス', showroom: 'SHOWROOM', mixch: 'ミクチャ',
-    tiktok: 'TikTok', abema: 'ABEMA', whowatch: 'ふわっち',
+    tiktok: 'TikTok', abema: 'ABEMA', whowatch: 'ふわっち', instagram: 'Instagram',
   })[platform] || platform;
   const k = kind === 'video' ? '通常動画' : kind === 'live_replay' ? 'アーカイブ' : kind === 'live' ? 'ライブ' : kind;
   return [p, k].filter(Boolean).join('・');

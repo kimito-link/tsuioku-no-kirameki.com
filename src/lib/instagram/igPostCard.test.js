@@ -1,0 +1,70 @@
+// Instagram の投稿が、ほかのサービスの動画と同じ共通部品を通ってカードになるか(読み取り → 記録の行 → 控えから戻したカード)。
+import { expect, it } from 'vitest';
+import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
+import { videoIdentityFromUrl } from '../videoWatch/videoIdentity.js';
+import { accumulatedVideoCard, videoRecordedCommentId } from '../videoWatch/videoRecordedCard.js';
+import { videoTopStatsModel, videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
+import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../videoWatch/videoWatchCard.js';
+import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
+import { vodPageHrefFromPageKey, vodWatchPageFromUrl } from '../videoWatch/vodWatchUrl.js';
+import { videoGridEmptyHint } from '../videoVenueGrid.js';
+import { influenceKeysForPerson } from '../influentialViewer.js';
+import { igMediaIdFromShortcode } from './igParse.js';
+
+const CODE = 'DSampleAb1_';
+const URL_ = `https://www.instagram.com/p/${CODE}/`;
+const DAY = 86_400_000;
+const comment = (commentId, username, text, over = {}) => ({ commentId, parentId: '', username, name: '', avatarUrl: 'https://a.cdninstagram.com/a.jpg', text, postedAtMs: Date.now() - 3 * DAY - 1000, likeCount: 2, replyCount: 0, verified: false, ...over });
+const post = { code: CODE, mediaId: igMediaIdFromShortcode(CODE), caption: '\n夕方の海\n二行目', postedAtMs: Date.now() - 5 * DAY, views: null, likes: 1200, comments: 3, username: 'owner.san', name: 'おーなー', avatarUrl: 'https://a.cdninstagram.com/o.jpg' };
+
+function cardOf(igRows, igPost, url = URL_) {
+  const page = vodWatchPageFromUrl(url);
+  const read = readVodWatchDom(/** @type {any} */ ({ location: { href: url } }), page, { igRows, igPost });
+  const model = buildVodVideoWatchCardModel({ ...read, platform: 'instagram', videoId: page.videoId, pageKey: page.pageKey, videoAuthors: read.authors });
+  const rows = videoCommentRowsForStore(vodCommentsInPageOrder(read.authors), { videoId: page.pageKey, platform: 'instagram' })
+    .map((r) => ({ ...r, id: videoRecordedCommentId({ officialId: r.id }), ...(r.parentId ? { parentId: videoRecordedCommentId({ officialId: r.parentId }) } : {}) }));
+  return { rows, card: accumulatedVideoCard(null, model, rows, 'vrec:x') };
+}
+
+it('同じ投稿は URL の形が違っても同じ鍵で、鍵から投稿のページへ戻れる', () => {
+  const key = `igpost:${CODE}`;
+  expect(videoIdentityFromUrl(URL_)).toEqual({ service: 'instagram', videoId: CODE, key });
+  expect(videoIdentityFromUrl(`https://www.instagram.com/owner.san/reel/${CODE}/`)?.key).toBe(key);
+  expect(vodPageHrefFromPageKey(key)).toBe(URL_);
+});
+
+it('題・数・人・返信・時期が共通のカードに入る', () => {
+  const { card } = cardOf([
+    comment('18000001', 'aoi.sample', 'きれいですね', { replyCount: 1 }),
+    comment('18000002', 'owner.san', 'ありがとう', { parentId: '18000001', postedAtMs: Date.now() - 2 * DAY - 1000 }),
+    comment('18000003', 'midori_sample', '行ってみたい', { name: 'みどり', verified: true }),
+  ], post);
+  expect(card).toMatchObject({ title: '夕方の海', ownerName: 'おーなー', ownerId: 'owner.san', readComments: 3 });
+  const stats = videoTopStatsModel(card);
+  expect(stats).toMatchObject({ recorded: 3, replyCount: 1, parentCount: 2, officialComments: 3, views: null });
+  expect(stats?.chips.find((c) => c.key === 'likes')).toMatchObject({ label: 'いいね', value: 1200 });
+
+  const people = new Map(card.behavior.rows.map((/** @type {any} */ r) => [r.id, r]));
+  const aoi = people.get('ig:aoi.sample');
+  expect(aoi).toMatchObject({ name: 'aoi.sample', handle: '@aoi.sample', channelUrl: 'https://www.instagram.com/aoi.sample/' });
+  expect(aoi.comments[0]).toMatchObject({ text: 'きれいですね', timeText: '3 日前', likeCount: 2 });
+  expect(aoi.comments[0].replies[0]).toMatchObject({ text: 'ありがとう', isCreator: true, handle: '@owner.san' });
+  expect(people.get('ig:midori_sample')).toMatchObject({ name: 'みどり', verified: true });
+});
+
+it('コメントがまだ無いとき、本当の理由だけを言う', () => {
+  const reels = `https://www.instagram.com/reels/${CODE}/`;
+  expect(videoGridEmptyHint(cardOf([], { ...post, comments: 0 }).card)).toBe('この投稿には、まだコメントがありません。');
+  expect(videoGridEmptyHint(cardOf([], post, reels).card)).toContain('コメントボタンを押すと');
+  expect(cardOf([], null).card).toMatchObject({ title: '', viewCount: null });
+});
+
+it('続きは自動で読まないので、待っていれば増えるとは言わない', () => {
+  const feed = (hasMore) => ({ platform: 'instagram', commentFeed: { loaded: 15, hasMore, done: !hasMore, auto: false } });
+  expect(videoRecordedHowTo(feed(true), 15)).toBe('会場の「続きを見る」で増える');
+  expect(videoRecordedHowTo(feed(false), 15)).toBe('最後まで読み込み済み');
+});
+
+it('人数を取れないサービスなので、影響力の控えを引く鍵を作らない(同じ名前の YouTube の人とも取り違えない)', () => {
+  expect(influenceKeysForPerson({ userId: 'ig:aoi.sample', handle: '@aoi.sample', login: 'aoi.sample' })).toEqual([]);
+});

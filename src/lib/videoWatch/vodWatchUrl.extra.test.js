@@ -200,6 +200,7 @@ describe('会場を出すサービスの並び', () => {
       'showroom',
       'mixch',
       'whowatch',
+      'instagram',
     ]);
     expect(VENUE_VIDEO_PLATFORMS).toEqual([...VOD_WATCH_PLATFORMS, 'niconico']);
     expect(VENUE_VIDEO_PLATFORMS).toEqual([
@@ -211,6 +212,7 @@ describe('会場を出すサービスの並び', () => {
       'showroom',
       'mixch',
       'whowatch',
+      'instagram',
       'niconico',
     ]);
     expect(Object.isFrozen(VOD_WATCH_PLATFORMS)).toBe(true);

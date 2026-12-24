@@ -25,11 +25,13 @@ import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
+import { igMediaIdFromShortcode, isIgReelsUrl } from '../instagram/igParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
 import { normalizeTwitchVodComment, summarizeTwitchVodCapture, dropTwitchVodMassGiftRecipients } from '../twitchVodReplayParser.js';
 import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform/followerCountSample.js';
 import { safeSlice } from '../htmlText.js';
+import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 /**
  * @typedef {{
@@ -45,6 +47,7 @@ import { safeSlice } from '../htmlText.js';
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
+ *   emptyHint?: string,
  * }} VodDomRead
  *
  * v0.1.2280: 詳しい状況の計器(pageCaptureGauge.js)の「画面」の列。ページに描かれている件数だけ(名前は持たない)。
@@ -151,6 +154,7 @@ function viewCountFromLd(video) {
  *   replyTo?: string, replyToName?: string, replyToAuthor?: string,
  *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
  *   userId?: string, login?: string, followerCount?: number, writtenAtMs?: number,
+ *   parentId?: string, likeCount?: number | null, replyCount?: number | null, isCreator?: boolean, verified?: boolean, postedAtKnown?: boolean,
  * }[]} rows  writtenAtMs: その 1 件が書かれた時刻(postedAtMs は人の並びに使う。再生チャットは再生位置で並べるので 0 のまま)
  */
 function mergeAuthors(rows) {
@@ -177,6 +181,12 @@ function mergeAuthors(rows) {
         giftName: text(row.giftName || row.giftLabel).slice(0, 40),
         amount: Number(row.giftAmount || row.amount) > 0 ? Number(row.giftAmount || row.amount) : 0,
       } : {}),
+      ...(row.parentId ? { parentId: row.parentId } : {}),
+      ...(row.likeCount != null ? { likeCount: row.likeCount } : {}),
+      ...(row.replyCount != null ? { replyCount: row.replyCount } : {}),
+      ...(row.isCreator ? { isCreator: true } : {}),
+      ...(row.verified ? { verified: true } : {}),
+      ...(row.postedAtKnown ? { postedAtKnown: true } : {}),
     } : null;
     const off = replayOffsetSec(row.timeText);
     if (!cur) {
@@ -978,9 +988,54 @@ function readTiktokUnverified(doc, seedRows) {
 }
 
 /**
+ * Instagram の投稿・リール。題も数もコメントも、ページが自分で受け取った分(igPostFeed.js)だけから。
+ * @param {Document | null | undefined} doc
+ * @param {string} code
+ * @param {readonly import('../instagram/igParse.js').IgComment[]} rows
+ * @param {import('../instagram/igParse.js').IgPost | null} post
+ * @returns {VodDomRead}
+ */
+function readInstagramPost(doc, code, rows, post) {
+  const mediaId = igMediaIdFromShortcode(code);
+  const known = post?.mediaId === mediaId ? post : null;
+  const usernameOf = new Map(rows.map((r) => [r.commentId, r.username]));
+  const authors = mergeAuthors(rows.map((r) => ({
+    id: `ig:${r.username}`,
+    name: r.name || r.username,
+    login: r.username,
+    avatarUrl: r.avatarUrl,
+    postedAtMs: r.postedAtMs,
+    postedAtKnown: true,
+    commentId: r.commentId,
+    text: r.text,
+    // 親の番号は、記録の行の番号(人の id + コメントの番号)にそろえる
+    parentId: usernameOf.has(r.parentId) ? `ig:${usernameOf.get(r.parentId)}#c${r.parentId}` : '',
+    likeCount: r.likeCount,
+    replyCount: r.replyCount,
+    verified: r.verified,
+    isCreator: r.username === known?.username,
+  })).sort((a, b) => a.postedAtMs - b.postedAtMs));
+  const ownerName = known ? known.name || known.username : '';
+  const caption = known?.caption || '';
+  const emptyHint = known?.comments === 0 ? VIDEO_GRID_EMPTY_HINT_POST : isIgReelsUrl(doc?.location?.href) ? VIDEO_GRID_EMPTY_HINT_SHORTS : '';
+  return {
+    title: safeSlice(text(caption.split('\n').find((l) => l.trim())), 120) || (ownerName ? `${ownerName}の投稿` : ''),
+    ownerName,
+    ...(known ? { ownerId: known.username, ownerIconUrl: known.avatarUrl } : {}),
+    ...(caption ? { description: caption.slice(0, 1500) } : {}),
+    viewCount: known?.views ?? null,
+    authors,
+    commentsFound: authors.length > 0,
+    commentsVerified: authors.length > 0,
+    ...(known ? { facts: { commentTotal: known.comments, likes: known.likes, publishDate: known.postedAtMs ? new Date(known.postedAtMs).toISOString() : '' } } : {}),
+    ...(emptyHint ? { emptyHint } : {}),
+  };
+}
+
+/**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -991,6 +1046,7 @@ export function readVodWatchDom(doc, page, extra) {
     const broadcasterCount = doc ? followerSampleFromTcDocument(doc) : null;
     return broadcasterCount ? { ...read, broadcasterCount } : read;
   }
+  if (platform === 'instagram') return readInstagramPost(doc, String(page?.videoId || ''), extra?.igRows || [], extra?.igPost || null);
   const ld = jsonLdVideos(doc)[0];
   const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
   const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));

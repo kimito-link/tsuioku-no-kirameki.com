@@ -3,7 +3,7 @@
  * 【この箱に入るもの】YouTube・ニコ動以外の通常動画ページに出すカードの文言と HTML
  * 【この箱に入らないもの】fetch / storage / chrome.* / 新しい Observer
  * 【書けるstorageキー】なし
- * 【正本宣言】Twitch/Kick/ツイキャス/ABEMA/TikTok/SHOWROOM/ミクチャ/ふわっち の通常動画カードに出す言葉はこのファイル
+ * 【正本宣言】Twitch/Kick/ツイキャス/ABEMA/TikTok/SHOWROOM/ミクチャ/ふわっち/Instagram の通常動画カードに出す言葉はこのファイル
  *   （視聴者の行動は viewerBehavior.js。YouTube・ニコ動のカード関数は変えない）
  */
 
@@ -22,7 +22,7 @@ export function vodVideoWatchCardTitle(platform) {
   return `この${videoPageWordFor(platform)}のデータ`;
 }
 
-const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch', 'instagram']);
 
 /**
  * v0.1.2280: 詳しい状況の計器で「このサービスには無い」と書く項目(0件・未取得と書かない)。
@@ -56,6 +56,7 @@ function vodHandleOf(id) {
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, followers?: unknown },
  *   pageSignals?: any,
  *   access?: string,
+ *   emptyHint?: string,
  *   nowMs?: number,
  * }} input
  */
@@ -79,7 +80,7 @@ export function buildVodVideoWatchCardModel(input) {
     id: String(a?.id || a?.userId || a?.channelId || '').trim(),
     name: String(a?.name || '').trim(),
     // v0.1.2280: ツイキャス・Kick の録画はハンドル(@screen / @slug)が分かる。計器の並び比べと詳細に使う
-    ...(platform === 'twitcasting' || platform === 'kick' ? (vodHandleOf(a?.id) ? { handle: vodHandleOf(a?.id) } : {}) : {}),
+    ...(platform === 'twitcasting' || platform === 'kick' || platform === 'instagram' ? (vodHandleOf(a?.id) ? { handle: vodHandleOf(a?.id) } : {}) : {}),
     ...(a?.login ? { login: String(a.login).trim() } : {}),
     ...(a?.channelId ? { channelId: String(a.channelId).trim() } : {}),
     avatarUrl: String(a?.avatarUrl || '').trim(),
@@ -116,7 +117,7 @@ export function buildVodVideoWatchCardModel(input) {
     recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
   }
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
-  const emptyHint = authors.length === 0 && src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : '';
+  const emptyHint = authors.length > 0 ? '' : src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : String(src.emptyHint || '');
   if (authors.length === 0) {
     recordedSummary = videoGridEmptyHint({ platform, emptyHint });
   }
@@ -171,12 +172,19 @@ export function vodCommentsInPageOrder(authors) {
         text,
         replayTimeText: String(c?.timeText || ''),
         channelId: id,
+        ...(id.startsWith('ig:') ? { handle: vodHandleOf(id) } : {}),
         name: String(a?.name || '').trim(),
         avatarUrl: String(a?.avatarUrl || '').trim(),
         postedAtMs: Number(a?.postedAtMs) > 0 ? Math.floor(Number(a.postedAtMs)) : 0,
         ...(Number(c?.writtenAtMs) > 0 ? { writtenAtMs: Math.floor(Number(c.writtenAtMs)) } : {}),
         ...(c?.replyToName ? { replyToName: String(c.replyToName), replyLevel: 1, parentId: String(c.parentId || '') } : {}),
         ...(c?.paid || c?.giftName ? { paid: true, giftName: String(c.giftName || ''), amount: Number(c.amount) > 0 ? Number(c.amount) : 0 } : {}),
+        ...(c?.parentId ? { parentId: c.parentId } : {}),
+        ...(c?.likeCount != null ? { likeCount: c.likeCount } : {}),
+        ...(c?.replyCount != null ? { replyCount: c.replyCount } : {}),
+        ...(c?.isCreator ? { isCreator: true } : {}),
+        ...(c?.verified ? { verified: true } : {}),
+        ...(c?.postedAtKnown ? { postedAtKnown: true } : {}),
       });
     }
   }
@@ -234,7 +242,7 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     views +
-    videoFactsLineHtml(model.facts) +
+    videoFactsLineHtml(model.facts, model.platform === 'instagram' ? 'いいね' : undefined) +
     `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +
     `</section>`
   );

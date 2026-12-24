@@ -31,6 +31,8 @@ import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js'
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting/tcVodCommentWalk.js';
 import { isTtFeedUrl } from '../lib/tiktok/ttFeedVideo.js';
+import { igMediaIdFromShortcode } from '../lib/instagram/igParse.js';
+import { createIgPostFeed } from './igPostFeed.js';
 import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
 import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
@@ -184,15 +186,19 @@ const kkVodSeed = createKkVodCommentSeed({
   onState: () => publishTwFeedState(),
 });
 
+/** Instagram の投稿・リール。ページが受け取ったコメントをためる(igPostFeed.js・Instagram のページでだけ聞く) */
+const igFeed = /(^|\.)instagram\.com$/.test(location.hostname) ? createIgPostFeed({ onChange: () => refresh() }) : null;
+
 /**
  * v0.1.2375: 「続きを読む」の読み手をサービスごとに 1 つ(more は新しい行が足されたら true)。ここに無いサービスは続きを読まない。
- * @type {Record<string, { more: (page: { videoId: string, ownerId: string }) => Promise<boolean>, feedState: (page: { videoId: string, ownerId: string }) => { loaded?: number, loading?: boolean, hasMore?: boolean, done?: boolean, full?: boolean, error?: string } }>}
+ * @type {Record<string, { more: (page: { videoId: string, ownerId: string }) => Promise<boolean>, feedState: (page: { videoId: string, ownerId: string }) => { loaded?: number, loading?: boolean, hasMore?: boolean, done?: boolean, full?: boolean, error?: string, auto?: boolean } }>}
  */
 const vodFeedReaders = {
   twitch: { more: (p) => twVodSeed.more(p.videoId), feedState: (p) => twVodSeed.feedState(p.videoId) },
   kick: { more: (p) => kkVodSeed.more(p.videoId), feedState: (p) => kkVodSeed.feedState(p.videoId) },
   twitcasting: { more: (p) => tcVodWalk.more(p.ownerId, p.videoId), feedState: (p) => tcVodWalk.feedState(p.ownerId, p.videoId) },
   tiktok: { more: (p) => ttVodFeed.more(p.videoId), feedState: (p) => ttVodFeed.feedState(p.videoId) },
+  ...(igFeed ? { instagram: { more: (p) => igFeed.more(igMediaIdFromShortcode(p.videoId)), feedState: (p) => igFeed.feedState(igMediaIdFromShortcode(p.videoId)) } } : {}),
 };
 
 function refresh() {
@@ -219,7 +225,7 @@ function refresh() {
   if (isTtVideo) void ttVodFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
   const isWwArchive = page.platform === 'whowatch';
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
-  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : undefined);
+  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
   // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
   if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
   if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);
@@ -250,6 +256,7 @@ function refresh() {
     facts: read.facts,
     pageSignals: read.pageSignals,
     ...(read.access ? { access: read.access } : {}),
+    ...(read.emptyHint ? { emptyHint: read.emptyHint } : {}),
     nowMs: Date.now(),
   });
   // 2026-12-07(りんく「全部プラットフォームがいいです」): 続きを読む読み手があるサービスは、読み込みの状態をカードに載せる
@@ -260,7 +267,7 @@ function refresh() {
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
   const textN = read.authors.reduce((n, a) => n + (Array.isArray(/** @type {any} */ (a).comments) ? /** @type {any} */ (a).comments.length : 0), 0);
   const ps = read.pageSignals;
-  const observed = videoCommentRowsForStore(vodCommentsInPageOrder(read.authors), { videoId: key, platform: page.platform, cap: Number.MAX_SAFE_INTEGER }).map(r => ({ ...r, id: videoRecordedCommentId({ author: r.channelId, time: r.replayTimeText, text: r.text, officialId: r.id }) }));
+  const observed = videoCommentRowsForStore(vodCommentsInPageOrder(read.authors), { videoId: key, platform: page.platform, cap: Number.MAX_SAFE_INTEGER }).map(r => ({ ...r, id: videoRecordedCommentId({ author: r.channelId, time: r.replayTimeText, text: r.text, officialId: r.id }), ...(r.parentId ? { parentId: videoRecordedCommentId({ officialId: r.parentId }) } : {}) }));
   const sig = `${feedNow ? JSON.stringify(feedNow) : ''}:${observed.map(r => r.id).join(',')}:${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
   if (sig === lastSig) return;
   lastSig = sig;

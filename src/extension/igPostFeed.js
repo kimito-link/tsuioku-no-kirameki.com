@@ -1,0 +1,134 @@
+/**
+ * igPostFeed.js — Instagram の投稿・リールのコメント。ページが自分で受け取った分(ig-main-entry.js の写し)をためる。
+ *   ★Instagram へ自分では取りに行かない。続きは、ページの「他のコメントを見る」を押すか、ページのコメント欄を下まで送って、
+ *     ページに読ませる。押すのは、人が会場・横の欄で続きを読んだときだけ。
+ * 【書けるstorageキー】なし
+ */
+import { igPostsIn, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+
+/** ためておく投稿の数(リールは前後も先に届く) */
+const MAX_POSTS = 60;
+/** ページが続きを受け取るまで待つ長さ */
+const MORE_WAIT_MS = 8000;
+/** 続きを続けて頼むときの間 */
+const MORE_GAP_MS = 1500;
+const MORE_BUTTON = 'svg[aria-label="他のコメントを見る"], svg[aria-label="Load more comments"]';
+
+/** @typedef {import('../lib/instagram/igParse.js').IgComment} IgComment */
+/** @typedef {import('../lib/instagram/igParse.js').IgPost} IgPost */
+/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean, total: number | null, loading: boolean, askedAt: number }} IgSlot */
+
+/** 古いものから捨てる @param {Map<string, any>} map */
+function trim(map) {
+  while (map.size > MAX_POSTS) map.delete(/** @type {string} */ (map.keys().next().value));
+}
+
+/**
+ * ページのコメント欄(送れる箱)。書いた人のプロフィールへのリンクから上へたどる。
+ * @param {ParentNode} root @param {readonly IgComment[]} rows
+ * @returns {Element | null}
+ */
+function commentScroller(root, rows) {
+  for (const r of rows.slice(-8).reverse()) {
+    for (const a of root.querySelectorAll(`a[href="/${r.username}/"]`)) {
+      for (let el = a.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollHeight > el.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+      }
+    }
+  }
+  return null;
+}
+
+/** @param {{ onChange: () => void }} deps */
+export function createIgPostFeed({ onChange }) {
+  /** @type {Map<string, IgSlot>} 投稿の番号 → コメント */
+  const slots = new Map();
+  /** @type {Map<string, IgPost>} */
+  const posts = new Map();
+  /** @type {Set<string>} 埋め込みの JSON を見終わった投稿 */
+  const searched = new Set();
+  /** @type {Set<() => void>} */
+  const waiting = new Set();
+
+  /** @param {string} mediaId */
+  const slotOf = (mediaId) => {
+    let s = slots.get(mediaId);
+    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: false, total: null, loading: false, askedAt: 0 }));
+    trim(slots);
+    return s;
+  };
+
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || ev.data?.source !== 'nl-ig-main') return;
+    const { t, page, posts: list } = ev.data;
+    if (t === 'posts' && Array.isArray(list)) {
+      for (const p of list) if (isIgShortcode(p?.code)) posts.set(p.code, mergeIgPost(posts.get(p.code), p));
+      trim(posts);
+    }
+    if (t === 'comments' && Array.isArray(page?.rows)) {
+      // 返信の応答は投稿の番号を持たないことがある。親コメントのある投稿に足す
+      const mediaId = page.mediaId || [...slots].find(([, s]) => page.rows.some((/** @type {IgComment} */ r) => s.rows.has(r.parentId)))?.[0];
+      if (!mediaId) return;
+      const s = slotOf(mediaId);
+      for (const r of page.rows) s.rows.set(r.commentId, r);
+      if (typeof page.hasMore === 'boolean') s.hasMore = page.hasMore;
+      if (page.total !== null) s.total = page.total;
+      waiting.forEach((done) => done());
+    }
+    onChange();
+  });
+  window.postMessage({ source: 'nl-ig-iso' }, location.origin);
+
+  return {
+    /** @param {string} mediaId */
+    rows: (mediaId) => [...(slots.get(mediaId)?.rows.values() || [])],
+    /**
+     * 投稿の情報。直接開いたリールは通信で届かず、ページに埋め込まれた JSON にある。
+     * @param {string} code
+     */
+    post(code) {
+      if (!posts.has(code) && !searched.has(code) && document.readyState === 'complete') {
+        searched.add(code);
+        for (const el of document.querySelectorAll('script[type="application/json"]')) {
+          const text = el.textContent || '';
+          if (!text.includes(`"code":"${code}"`)) continue;
+          for (const p of igPostsIn(JSON.parse(text))) posts.set(p.code, mergeIgPost(posts.get(p.code), p));
+        }
+      }
+      return posts.get(code) || null;
+    },
+    /** @param {string} mediaId */
+    feedState(mediaId) {
+      const s = slots.get(mediaId);
+      if (!s) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false };
+      return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore, done: !s.hasMore, auto: false, ...(s.total !== null ? { total: s.total } : {}) };
+    },
+    /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
+    async more(mediaId) {
+      const s = slots.get(mediaId);
+      if (!s || s.loading || !s.hasMore) return false;
+      const before = s.rows.size;
+      s.loading = true;
+      onChange();
+      const gap = MORE_GAP_MS - (Date.now() - s.askedAt);
+      if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+      s.askedAt = Date.now();
+      const root = document.querySelector('[role="dialog"]') || document;
+      const button = root.querySelector(MORE_BUTTON)?.closest('button, [role="button"]');
+      const box = button ? null : commentScroller(root, [...s.rows.values()]);
+      if (button || box) {
+        const arrived = new Promise((r) => {
+          const done = () => { waiting.delete(done); r(undefined); };
+          waiting.add(done);
+          setTimeout(done, MORE_WAIT_MS);
+        });
+        if (button) /** @type {HTMLElement} */ (button).click();
+        else if (box) box.scrollTop = box.scrollHeight;
+        await arrived;
+      }
+      s.loading = false;
+      onChange();
+      return s.rows.size > before;
+    },
+  };
+}

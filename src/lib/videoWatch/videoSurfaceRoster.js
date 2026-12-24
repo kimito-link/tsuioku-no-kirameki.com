@@ -22,6 +22,7 @@ export const VIDEO_SURFACE_PLATFORMS = Object.freeze([
   'showroom',
   'mixch',
   'whowatch',
+  'instagram',
 ]);
 
 /**

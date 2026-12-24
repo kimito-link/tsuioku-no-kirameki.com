@@ -164,7 +164,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       recordedAt: at,
       postedAtMs: at,
       ...(written > 0 ? { writtenAtKnown: true } : {}),
-      ...(posted > 0 && isAgeText(timeText) ? { postedAtKnown: true } : {}),
+      ...(posted > 0 && (c.postedAtKnown === true || isAgeText(timeText)) ? { postedAtKnown: true } : {}),
       // 本文の中の動画の時刻(「1:03」)。席では投稿の時期より先に出す
       ...(Array.isArray(c.timeMarks) && c.timeMarks.length ? { timeMarks: c.timeMarks.slice(0, 5) } : {}),
       kind: 'text',

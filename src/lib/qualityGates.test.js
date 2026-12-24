@@ -49,12 +49,14 @@ describe('差し込み確認の見本（全サービス）', () => {
     ['tiktok live', 'https://www.tiktok.com/@sample_user/live'],
     ['tiktok video', 'https://www.tiktok.com/@sample_user/video/1234567890'],
     ['abema live', 'https://abema.tv/now-on-air/samplech'],
-    ['abema episode', 'https://abema.tv/video/episode/sampleep']
+    ['abema episode', 'https://abema.tv/video/episode/sampleep'],
+    ['instagram video', 'https://www.instagram.com/p/SampleCode1/'],
+    ['instagram reel video', 'https://www.instagram.com/reels/SampleCode2/']
   ];
 
-  it('対応サービスは PLATFORM_METRIC_IDS の10個', () => {
+  it('対応サービスは PLATFORM_METRIC_IDS の11個', () => {
     expect(PLATFORM_METRIC_IDS).toEqual([
-      'niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok'
+      'niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok', 'instagram'
     ]);
   });
 
