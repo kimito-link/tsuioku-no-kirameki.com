@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { needsNicoEngineFrame, shouldPollNicoEngine, needsNicoVideoWatchFrame } from './nicoEngineBoot.js';
-import { needsYtVenue, shouldPollYtVenue } from './youtube/ytVenueBoot.js';
+import { readFileSync } from 'node:fs';
+import { needsYtVenue } from './youtube/ytVenueBoot.js';
 
 describe('needsNicoEngineFrame', () => {
   it('生放送の視聴だけ載せる', () => {
@@ -52,8 +53,9 @@ describe('needsYtVenue', () => {
     expect(needsYtVenue('https://www.tiktok.com/@name')).toBe(false);
   });
 
-  it('対応ホストでは視聴へ移るまで URL を見る', () => {
-    expect(shouldPollYtVenue('https://www.youtube.com/')).toBe(true);
-    expect(shouldPollYtVenue('https://example.com/')).toBe(false);
+  it('視聴ページの入口は、開いてから何分たっても URL の移動を受け取る(2 分で止めない)', () => {
+    for (const file of ['src/extension/yt-page-boot.js', 'src/extension/content-boot.js']) {
+      expect(readFileSync(file, 'utf8')).toMatch(/onPageMove\(/);
+    }
   });
 });

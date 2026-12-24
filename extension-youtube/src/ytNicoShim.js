@@ -63,7 +63,8 @@ import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js'
 import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
-import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { isTtFeedVideoOfTab } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardReadComments, videoCardViewCount, videoCardWrapForKey, videoRecordedCountHint } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import {
@@ -184,6 +185,14 @@ const PANEL_STREAM_KEY = (() => {
     return '';
   }
 })();
+/** 外枠が src に焼いた、前面タブのサービス('youtube' / 'tiktok' など)。横の欄でなければ '' */
+const PANEL_SITE = (() => {
+  try {
+    return /\/(?:yt-)?sidepanel\.html$/.test(String(location.pathname || '')) ? readYtPanelSite(location.search) : '';
+  } catch {
+    return '';
+  }
+})();
 /** @param {string} key 外枠の配信キー → サービス(YouTube は null=言葉を変えない) */
 function platformOfPanelStreamKey(key) {
   const id = String(key || '').split(':')[0];
@@ -194,16 +203,14 @@ const LIST_PLATFORMS = Object.values(STREAM_PLATFORMS);
  * パネルを開いたタブのサービス(YouTube なら null)。外枠が src に焼いた配信キー → 無ければタブのサービス(&site=・0.1.2102)。
  *   配信ページでないタブ(TikTok の /live 等)や記録の無い配信でも、そのサービスの言葉で描くために使う。
  */
-const PANEL_TAB_PLATFORM = (() => {
-  if (PANEL_STREAM_KEY) return platformOfPanelStreamKey(PANEL_STREAM_KEY);
-  try {
-    if (!/\/(?:yt-)?sidepanel\.html$/.test(String(location.pathname || ''))) return null;
-    const site = readYtPanelSite(location.search);
-    return site && site !== 'youtube' ? LIST_PLATFORMS.find((p) => p.id === site) || null : null;
-  } catch {
-    return null;
-  }
-})();
+const PANEL_TAB_PLATFORM = PANEL_STREAM_KEY
+  ? platformOfPanelStreamKey(PANEL_STREAM_KEY)
+  : LIST_PLATFORMS.find((p) => p.id === PANEL_SITE) || null;
+/**
+ * 配信を焼いていない横の欄(サービスのトップ・TikTok のおすすめ等)で、その記録を見せてよいか。別のサービスの記録は見せない。
+ * @param {string} key 記録の鍵
+ */
+const panelSiteAccepts = (key) => PANEL_STREAM_KEY !== '' || PANEL_SITE === '' || serviceOfStreamKey(key) === PANEL_SITE;
 
 // ---- 2. videoId ⇔ 疑似 lv ----
 /** @type {Map<string, string>} lv → videoId */
@@ -252,6 +259,16 @@ try {
   /* 明示キーが読めなくても、従来の最後に見た配信への追従で起動する */
 }
 
+/** 録画・動画の入口が最後に書いたカード(TikTok のおすすめで、いま見ている動画を知るため) @type {any} */
+let lastVodCard = null;
+/**
+ * TikTok のおすすめは URL に動画が無い。ページが知らせた動画の住所を、そのタブの URL として扱う。
+ * @template T
+ * @param {T} tab
+ * @returns {T}
+ */
+const withFeedVideo = (tab) => (isTtFeedVideoOfTab(/** @type {any} */ (tab), lastVodCard) ? { ...tab, url: watchUrlForStreamKey(lastVodCard.videoId) } : tab);
+
 /**
  * YouTube の視聴タブなら、url をニコ生 watch URL(疑似 lv)に差し替えた写しを返す。
  * 本物のニコ生の視聴タブは、視聴ページでないタブとして返す(ニコ生の人の名前と顔が、ほかのサービスの控えに入らないように)。
@@ -261,6 +278,7 @@ try {
  */
 export function mapTab(tab) {
   if (!tab || typeof tab !== 'object') return tab;
+  tab = withFeedVideo(tab);
   const url = String(tab.url || tab.pendingUrl || '');
   if (isNicoLiveWatchUrl(url)) return { ...tab, url: 'https://live.nicovideo.jp/', pendingUrl: undefined };
   if (!isWatchLikeTabUrl(url)) return tab;
@@ -271,6 +289,7 @@ export function mapTab(tab) {
   }
   // 横の欄は一つの配信を焼いて開く。別のサービスのタブをニコ生の視聴タブに見せると、書き出しがそちらになる。
   if (PANEL_STREAM_KEY && !streamKeyMatchesPanel(PANEL_STREAM_KEY, vid)) return tab;
+  if (!panelSiteAccepts(vid)) return tab;
   const lv = pseudoLvForVideoId(vid);
   return { ...tab, url: `https://live.nicovideo.jp/watch/${lv}`, pendingUrl: undefined, __ytUrl: url };
 }
@@ -1612,7 +1631,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     return countYtStreamComments(vid, ytChatDeletedHintPks(bag?.[key]));
   };
   // 前に開いた配信の疑似 lv(nls_last_watch_url 等に残る)も引けるよう、記録のある配信を先に全部登録しておく
-  const knownVideosReady = Promise.resolve(realGet([KEY_YT_SUMMARIES, YT_LAST_STREAM_URL_KEY]))
+  const knownVideosReady = Promise.resolve(realGet([KEY_YT_SUMMARIES, YT_LAST_STREAM_URL_KEY, KEY_VOD_VIDEO_WATCH_CARD]))
     .then(async (bag) => {
       let fromSw = null;
       try {
@@ -1622,6 +1641,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       }
       knownSummaries = (fromSw && fromSw.ok && fromSw.summaries) || (bag && bag[KEY_YT_SUMMARIES]) || {};
       lastStreamValue = (bag && bag[YT_LAST_STREAM_URL_KEY]) || null;
+      lastVodCard = bag?.[KEY_VOD_VIDEO_WATCH_CARD] || null;
       for (const vid of Object.keys(knownSummaries)) pseudoLvForVideoId(vid);
       registerBroadcastersFromSummaries();
     })
@@ -1689,6 +1709,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     const key = url ? streamKeyForWatchUrl(url) : '';
     return key ? pseudoLvForVideoId(key) : '';
   };
+  /** この画面が追う「最後に見た配信」。横の欄は、前面タブと別のサービスの配信を追わない */
+  const lvToFollow = () => {
+    const lv = lvOfLastStream(lastStreamValue);
+    return lv && panelSiteAccepts(videoIdForPseudoLv(lv)) ? lv : '';
+  };
   const lastWatchUrl = async () => {
     await knownVideosReady;
     // 焼いた配信がある欄は、その記録だけ。最後に更新された別のサービスや、閉じたあとの全局の「最後に見た配信」は使わない。
@@ -1698,7 +1723,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       panelDiag.lastWatch(vid ? 'panel' : 'none', pinnedLv);
       return pinnedLv ? `https://live.nicovideo.jp/watch/${pinnedLv}` : '';
     }
-    const lv = lvOfLastStream(lastStreamValue);
+    const lv = lvToFollow();
     if (lv) {
       panelDiag.lastWatch('page', lv);
       if (!lastAnnouncedLv) lastAnnouncedLv = lv;
@@ -1706,7 +1731,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     }
     // まだどのページも書いていない(入れたばかり)ときだけ、最近更新された配信を使う(計器 source:'newest' に出る)
     const sums = /** @type {Record<string, any>} */ (await summariesBag())?.[KEY_YT_SUMMARIES];
-    const vid = newestVideoIdOf(sums);
+    const vid = newestVideoIdOf(Object.fromEntries(Object.entries(sums || {}).filter(([k]) => panelSiteAccepts(k))));
     panelDiag.lastWatch(vid ? 'newest' : 'none', vid ? pseudoLvForVideoId(vid) : '');
     return vid ? `https://live.nicovideo.jp/watch/${pseudoLvForVideoId(vid)}` : '';
   };
@@ -1975,7 +2000,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
   };
   // 写す前の本物(YouTube の URL のまま)を控えておく
   const realTabsGetFn = real.tabs.get.bind(real.tabs);
-  const realTabsGet = (/** @type {number} */ id) => Promise.resolve(realTabsGetFn(id));
+  const realTabsGet = (/** @type {number} */ id) => Promise.resolve(realTabsGetFn(id)).then(withFeedVideo);
   // 計器: 前面タブの問い合わせ({active:true})の結果と時間(MAP §4-2・PC 仮説 H-a の裏取り)。結果は変えない
   const realTabsQueryFn = real.tabs.query.bind(real.tabs);
   const measuredTabsQuery = (/** @type {any[]} */ ...args) => {
@@ -2271,9 +2296,10 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           }
         });
       }
+      if (changes[KEY_VOD_VIDEO_WATCH_CARD]) lastVodCard = changes[KEY_VOD_VIDEO_WATCH_CARD].newValue || null;
       if (changes[YT_LAST_STREAM_URL_KEY]) {
         lastStreamValue = changes[YT_LAST_STREAM_URL_KEY].newValue || null;
-        announceLastWatch(lvOfLastStream(lastStreamValue), 'page');
+        announceLastWatch(lvToFollow(), 'page');
       }
       for (const [ckey, change] of Object.entries(changes)) {
         const vid = videoIdFromSummaryStorageKey(ckey);
@@ -2281,9 +2307,9 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         const one = change.newValue;
         if (one && typeof one === 'object') knownSummaries[vid] = one;
         const lvOf = pseudoLvForVideoId(vid);
-        if (!lastAnnouncedLv && !lvOfLastStream(lastStreamValue)) announceLastWatch(lvOf, 'newest');
+        if (!lastAnnouncedLv && !lvToFollow() && panelSiteAccepts(vid)) announceLastWatch(lvOf, 'newest');
         // 配信の最初の記録より先に開いた画面は、部屋の仮のキー(末尾 .00000)を見ている。本物のキーが決まったら知らせ直す
-        if (lastAnnouncedLv) announceLastWatch(lvOfLastStream(lastStreamValue), 'resolve');
+        if (lastAnnouncedLv) announceLastWatch(lvToFollow(), 'resolve');
         if (!isWatchedByThisScreen(lvOf)) {
           panelDiag.notify(false);
           continue;
@@ -2299,7 +2325,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       // 見ている配信が変わったら「最後に見ていた配信」も変わったと知らせる(コメビュが新しい配信へ追従する)
       // 0.1.1948: 記録の更新で「最後に見た配信が変わった」とは知らせない(裏のタブの記録で別の配信へ飛ばない・PC 計測 1946: 362回)。
       //   例外は1つ: いま見ている部屋の引き当てが変わったとき(記録の無かった部屋が配信を始めた=仮のキー→本物のキー)
-      if (lastAnnouncedLv) announceLastWatch(lvOfLastStream(lastStreamValue), 'resolve');
+      if (lastAnnouncedLv) announceLastWatch(lvToFollow(), 'resolve');
       for (const vid of Object.keys(next)) {
         if (prev[vid] && Number(prev[vid].updatedAt || 0) === Number(next[vid]?.updatedAt || 0)) continue;
         // 0.1.1953: この画面が見ていない配信の記録は組み立てない(裏のタブの全件を IndexedDB から毎回組み、
@@ -2700,7 +2726,7 @@ function screenPlatformBase() {
   }
   // 画面がまだコメントを聞いてくる前(最初の描画)は、外枠が src に焼いた配信のサービス(0.1.1949)→ タブのサービス(0.1.2103)。
   //   無ければ最近記録が増えた配信
-  if (PANEL_STREAM_KEY || PANEL_TAB_PLATFORM) return PANEL_TAB_PLATFORM;
+  if (PANEL_STREAM_KEY || PANEL_SITE) return PANEL_TAB_PLATFORM;
   return platformOfRecordKey(newestVideoIdOf(knownSummaries));
 }
 
