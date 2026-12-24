@@ -318,3 +318,36 @@ export async function readChunkedComments(liveId, mainKey, getMany) {
     complete: Array.isArray(main) || main == null
   };
 }
+
+/**
+ * まだチャンクになっていない配信(新しい配信・古い形 `nls_comments_<lv>` だけの配信)を、記録の開始時に
+ * チャンクへ移す(index・移行済みの印・チャンク本体を1回の set で書く)。
+ *
+ * ★書けなかったとき(容量切れ・`runtime.lastError` など、時間切れ以外で set が失敗したとき)に投げない。
+ *   以前は投げていたので、記録の開始(テールの seed)ごと失敗し、そのとき届いていたコメントの束が
+ *   テールにもチャンクにも入らずに消えた。seed は束ごとにやり直されるので、書けない間は束が毎回消えた。
+ *   - 元の記録が空(新しい配信): 何も書けていなくても困らない。空の index を手元に持ってチャンク運用を続ける
+ *     (最初の追記が index とチャンクを同じ set で書く。時間切れの経路と同じ扱い)。
+ *   - 元の記録に行がある: 手元の index は使わない(書けていないチャンクを指す index を後で書くと、
+ *     読み手はチャンクだけを読むので元の行が見えなくなる)。元の配列を正本のまま使い、次の seed で移し直す。
+ * 時間切れ(isTimeout が true)だけは今までどおり投げる(呼び出し側の時間切れの扱いに任せる)。
+ *
+ * @param {string} liveId
+ * @param {Array<unknown>} main 読めた元の配列(無ければ [])
+ * @param {(plan: ReturnType<typeof planMigrateMainToChunks>) => Promise<unknown>} write 計画を1回の set で書く
+ *   (呼び出し側が chrome.storage.local.set({ ...plan.writes, [index]: plan.index, [移行済み]: true }) を書く)
+ * @param {(err: unknown) => boolean} isTimeout
+ * @returns {Promise<{ chunkMode: boolean, index: ReturnType<typeof buildChunkIndex>|null, error: unknown }>}
+ */
+export async function migrateMainToChunksForSeed(liveId, main, write, isTimeout) {
+  const rows = Array.isArray(main) ? main : [];
+  const plan = planMigrateMainToChunks(liveId, rows);
+  try {
+    await write(plan);
+    return { chunkMode: true, index: plan.index, error: null };
+  } catch (err) {
+    if (isTimeout(err)) throw err;
+    if (rows.length === 0) return { chunkMode: true, index: plan.index, error: err };
+    return { chunkMode: false, index: null, error: err };
+  }
+}

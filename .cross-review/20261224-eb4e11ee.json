@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "eb4e11eeb5cecf6ebc0145ebc4c9088c17c0ebbc",
+  "base": "b32e8e2ef013ba27783bace4492e8ca0f89e45cd",
+  "at": "2026-12-24T04:07:31+00:00",
+  "fixedBy": "claude",
+  "what": "記録の開始(seedTailFromMain)で未移行の配信をチャンクへ移す set が時間切れ以外(容量切れ・runtime.lastError)で失敗しても投げないようにした(commentChunkStore.js の migrateMainToChunksForSeed)。元が空なら手元の空 index でチャンク運用、行があれば元の配列を正本のまま使う",
+  "why": "投げると seed ごと失敗し、そのとき届いたコメントの束がテールにもチャンクにも入らずに消えた(seed は束ごとにやり直され、書けない間は毎回消えた)",
+  "focus": "元の記録に行があるとき丸ごと書き戻し運用になる影響、index が書けていないチャンクを指さないか、時間切れの扱いが前と同じか、e2e が直す前に落ちるか",
+  "files": [
+    ".pending-changelog/seed-save-failure-no-loss.md",
+    "src/extension/content-entry.js",
+    "src/lib/commentChunkSeedMigrateFailure.test.js",
+    "src/lib/commentChunkStore.js",
+    "tests/e2e/storage-failure-at-start-no-loss.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
