@@ -1,0 +1,99 @@
+/**
+ * 1配信に届いたギフトを、種類ごとの「名前・個数・pt・絵」にまとめて描く部品の正本(純関数)。
+ *
+ * サイトの内訳の窓(/live/)と、拡張の「この番組へのギフト履歴」の中の内訳が、同じ集計と同じ HTML を使う。
+ *   入力は nls_gift_subapp_history_<lv> の形(kokenGiftHistoryApi.js・ほかのサービスは ytGiftToNico.js が同じ形で作る)。
+ *   個数は totalCounts(TikTok のバラ ×10 は 10 個)、pt は history の合計。金額の出ないギフトは pt を書かない。
+ *
+ * @module giftBreakdown
+ */
+import { escapeHtml, formatNumberJa, safeHttpUrl } from './htmlText.js';
+import { buildGiftSubAppPayloadFromKokenJson, withTrustedGiftItemCounts } from './kokenGiftHistoryApi.js';
+
+/** @typedef {{ name: string, count: number, points: number, img: string }} GiftBreakdownItem */
+/** @typedef {{ items: GiftBreakdownItem[], count: number, points: number, officialPoints: number }} GiftBreakdown */
+
+/** @param {unknown} v */
+const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+
+/**
+ * @param {any} payload 保存の形のギフト履歴
+ * @returns {GiftBreakdown|null} ギフトが無ければ null
+ */
+export function giftBreakdownOf(payload) {
+  const p = withTrustedGiftItemCounts(payload);
+  const history = Array.isArray(p?.history) ? p.history : [];
+  /** @type {Map<string, GiftBreakdownItem>} */
+  const byName = new Map();
+  /** @param {any} row */
+  const itemOf = (row) => {
+    const name = String(row?.itemName || '').trim();
+    if (!name) return null;
+    const key = name.toLowerCase();
+    const item = byName.get(key) || { name, count: 0, points: 0, img: '' };
+    item.img ||= safeHttpUrl(row.thumbnailUrl);
+    byName.set(key, item);
+    return item;
+  };
+  for (const row of history) {
+    const item = itemOf(row);
+    if (!item) continue;
+    item.count += 1;
+    item.points += whole(/** @type {any} */ (row).points);
+  }
+  for (const row of Array.isArray(p?.totalCounts) ? p.totalCounts : []) {
+    const item = itemOf(row);
+    if (item) item.count = Math.max(item.count, whole(/** @type {any} */ (row).count));
+  }
+  const items = [...byName.values()].filter((i) => i.count > 0)
+    .sort((a, b) => b.points - a.points || b.count - a.count);
+  if (!items.length) return null;
+  const points = items.reduce((sum, i) => sum + i.points, 0);
+  return {
+    items,
+    count: items.reduce((sum, i) => sum + i.count, 0),
+    points,
+    officialPoints: Math.max(points, whole(p.officialTotalPoint))
+  };
+}
+
+/**
+ * 公式のギフト履歴の応答から内訳を作る(サイトのサーバー用)。
+ * @param {unknown} json
+ * @returns {GiftBreakdown|null}
+ */
+export function giftBreakdownFromKokenJson(json) {
+  return giftBreakdownOf(buildGiftSubAppPayloadFromKokenJson(json));
+}
+
+/** 「10種類・16個」 @param {GiftBreakdown} b */
+export function giftBreakdownCountText(b) {
+  return `${formatNumberJa(b.items.length)}種類・${formatNumberJa(b.count)}個`;
+}
+
+/** 取れた分が公式の合計に届かないときの一言。全部そろっていれば ''。 @param {GiftBreakdown} b */
+function giftBreakdownPartialText(b) {
+  return b.officialPoints > b.points
+    ? `公式が出しているのは新しい分だけです。下は ${formatNumberJa(b.points)}pt ぶんの内訳です。`
+    : '';
+}
+
+/** 合計と個数。取れていない分があればその一言も。 @param {GiftBreakdown} b */
+export function giftBreakdownHeadHtml(b) {
+  const partial = giftBreakdownPartialText(b);
+  return `<p class="gift-breakdown__sum"><b>${formatNumberJa(b.officialPoints)}pt</b>${giftBreakdownCountText(b)}</p>`
+    + (partial ? `<p>${partial}</p>` : '');
+}
+
+/**
+ * 種類ごとの行。pt の文字は、ほかのサービスの単位(Bits・コイン)に直せるよう1つの文字の節にする。
+ * @param {readonly GiftBreakdownItem[]} items
+ */
+export function giftBreakdownListHtml(items) {
+  return `<ul class="gift-breakdown">${items.map((i) => '<li>'
+    + (i.img
+      ? `<img src="${escapeHtml(i.img)}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+      : '<span class="gift-breakdown__noimg"></span>')
+    + `<span class="gift-breakdown__name">${escapeHtml(i.name)}<small>${formatNumberJa(i.count)}個</small></span>`
+    + `<b>${i.points > 0 ? `${formatNumberJa(i.points)}pt` : ''}</b></li>`).join('')}</ul>`;
+}

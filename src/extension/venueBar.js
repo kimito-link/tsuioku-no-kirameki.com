@@ -4184,7 +4184,7 @@ export function mountVenueBarButton(options = {}) {
       buildSpeechPanelHeadHtml(uid, name, avatarSrc, presenceNote, total ? note : '', pageUrl) + venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer) +
       // v0.1.1658: ギフト・広告の応援の一行(タイルと同じ値)。
       (speechSupportLine(statsText)
-        ? `<div class="nlsb-speech-support">${escapeHtml(speechSupportLine(statsText))}</div>`
+        ? `<div class="nlsb-speech-support">${escapeHtml(speechSupportLine(statsText, venuePlatformOfLiveId(String(activeLiveId || liveIdFromPathname() || '')) ? 'ギフト' : 'ギフト貢献度'))}</div>`
         : '') +
       `<div class="nlsb-roster-list">${listHtml || `<div class="nlsb-roster-empty">${escapeHtml(speechEmptyMessage(statsText, readState))}</div>`}</div>`;
     const closeBtn2 = speechPanel.querySelector('.nlsb-roster-close');

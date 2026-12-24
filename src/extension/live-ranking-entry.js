@@ -19,6 +19,7 @@ import { buildXIntentUrl } from '../lib/xIntentUrl.js';
 import { buildRecentCardHtml } from '../lib/liveRecentHoverCard.js';
 import { createGiftPulseRegistry, pulseRowKey, spanText } from '../lib/liveGiftPulse.js';
 import { supportAmountText, supportDeltaText, supportRowText } from '../lib/supportAmount.js';
+import { giftBreakdownHeadHtml, giftBreakdownListHtml } from '../lib/giftBreakdown.js';
 import { laneBuckets, laneTileKey, laneMoreText, LANES } from '../lib/liveLaneBuckets.js';
 import {
   createMotionRegistry, sampleFromLive, lifetimeCommentRatePerMin, pulseIntervalMs, pulseIsBand, formatRatePerMin,
@@ -409,7 +410,8 @@ function render(data) {
         : '')
       + renderLanes(buckets, l.liveId, gp)
       + '<div class="cols">'
-      + `<div class="col"><h3><img src="${esc(FACE.kontaSmile)}" alt="" loading="lazy" decoding="async">ギフトで支えた人 <span class="sum">${supportAmountText('gift', l.giftTotal)}${gp.sum > 0 ? ` <span class="sum-delta">${esc(supportDeltaText('gift', gp.sum))}</span>` : ''}</span></h3>${renderRows(rows.gift, l.liveId, 'gift', gp)}</div>`
+      + `<div class="col"><h3><img src="${esc(FACE.kontaSmile)}" alt="" loading="lazy" decoding="async">ギフトで支えた人 <span class="sum">${supportAmountText('gift', l.giftTotal)}${gp.sum > 0 ? ` <span class="sum-delta">${esc(supportDeltaText('gift', gp.sum))}</span>` : ''}</span></h3>${renderRows(rows.gift, l.liveId, 'gift', gp)}`
+      + (rows.gift.length ? `<button type="button" class="gift-open" data-gifts="${esc(l.liveId)}">届いたギフトの内訳を見る</button>` : '') + '</div>'
       + `<div class="col"><h3><img src="${esc(FACE.tanuNormal)}" alt="" loading="lazy" decoding="async">広告で支えた人 <span class="sum">${supportAmountText('ad', l.adTotal)}</span></h3>${renderRows(rows.ad, l.liveId, 'ad')}</div>`
       + renderCommentCol(l, cp)
       + '</div></section>';
@@ -761,6 +763,46 @@ function renderRecentCard(li, rec, uid) {
     : buildRecentCardHtml({ phase: 'empty' });
   showCardFor(li, html);
 }
+
+/*
+ * 届いたギフトの内訳。押されたときだけ取りに行く(全配信ぶんを先に取らない)。
+ *   窓は1つを使い回し、#list の外に置く(60秒ごとの描き直しで閉じないように)。
+ */
+const giftDialog = document.createElement('dialog');
+giftDialog.className = 'gift-dialog';
+giftDialog.innerHTML = '<form method="dialog"><h2></h2><button>閉じる</button></form><div class="gift-dialog__body"></div>';
+giftDialog.addEventListener('click', (ev) => { if (ev.target === giftDialog) giftDialog.close(); });
+document.body.appendChild(giftDialog);
+/** 開いている配信。先に押した配信の応答が後から届いても、いまの窓に混ぜない。 */
+let _giftDialogLv = '';
+
+/** @param {string} lv */
+async function openGiftDialog(lv) {
+  const live = (_lastData?.lives || []).find((/** @type {any} */ l) => l.liveId === lv);
+  const title = /** @type {HTMLElement} */ (giftDialog.querySelector('h2'));
+  const body = /** @type {HTMLElement} */ (giftDialog.querySelector('.gift-dialog__body'));
+  _giftDialogLv = lv;
+  title.textContent = `${String(live?.streamer?.name || '').trim() || '配信者'} に届いたギフト`;
+  body.innerHTML = '<p>読み込み中…</p>';
+  giftDialog.showModal();
+  let html = '';
+  try {
+    const res = await fetch(`/api/live-ranking?gifts=${encodeURIComponent(lv)}`);
+    if (!res.ok) throw new Error(String(res.status));
+    const { breakdown: b } = await res.json();
+    html = b
+      ? `${giftBreakdownHeadHtml(b)}<p>順位は pt ではなく、公式の貢献度で並んでいます。</p>${giftBreakdownListHtml(b.items)}`
+      : '<p>まだギフトは届いていません。</p>';
+  } catch {
+    html = '<p>内訳を読み込めませんでした。少し待ってから、もう一度押してください。</p>';
+  }
+  if (_giftDialogLv === lv) body.innerHTML = html;
+}
+
+elList.addEventListener('click', (ev) => {
+  const btn = /** @type {HTMLElement} */ (ev.target).closest('[data-gifts]');
+  if (btn) void openGiftDialog(String(btn.getAttribute('data-gifts')));
+});
 
 /** @param {string} lv */
 async function prewarmOne(lv) {

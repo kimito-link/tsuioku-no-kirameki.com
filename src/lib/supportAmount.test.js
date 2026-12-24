@@ -22,7 +22,7 @@ describe('supportAmount', () => {
     for (const f of ['../extension/live-ranking-entry.js', '../extension/live-total-entry.js', './liveMovers.js', './liveOgStats.js']) {
       const src = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
       expect(src, f).toContain('supportAmount.js');
-      expect(src, f).not.toMatch(/\}pt\b|'pt'(?!\w)|formatPtDelta/);
+      expect(src, f).not.toMatch(/\}pt\b|'pt'(?!\w)/);
     }
   });
 });

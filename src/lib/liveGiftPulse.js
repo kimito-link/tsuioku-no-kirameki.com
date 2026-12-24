@@ -105,10 +105,10 @@ export function createGiftPulseRegistry(tierFor = tierForGiftDeltaPoints) {
   };
 }
 
-/** 「+1,200pt」。0以下は空文字。 @param {unknown} d */
-export function formatPtDelta(d) {
+/** 「+1,200」。0以下は空文字。ギフトの増分用(ニコ生は貢献度・ほかは各サービスの単位なので、単位を書かない)。 @param {unknown} d */
+export function formatDelta(d) {
   const n = Math.floor(Number(d) || 0);
-  return n > 0 ? `+${formatNumberJa(n)}pt` : ''; // v0.1.2226: 整形係を使い回す(htmlText.js・出る文字は同じ)
+  return n > 0 ? `+${formatNumberJa(n)}` : ''; // v0.1.2226: 整形係を使い回す(htmlText.js・出る文字は同じ)
 }
 
 /** 「+12件」。0以下は空文字。コメント件数の増分用(ptとは単位が違う)。 @param {unknown} d */

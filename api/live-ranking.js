@@ -3,6 +3,7 @@
  * /live/ 用「支えた人ランキング」の収集・配信 Vercel Serverless Function。
  *
  *   GET /api/live-ranking            保存済みの集計を返す(公開ページが叩く)
+ *   GET /api/live-ranking?gifts=lvN  その配信に届いたギフトの種類ごとの内訳(押されたときだけ取りに行く)
  *   GET /api/live-ranking?refresh=1  収集し直して保存する(x-share-key 認証・cron/手動用)
  *
  * ■ 設計（api/status.js と同じ流儀。★npm 依存ゼロ・fetch と Upstash REST だけ）
@@ -27,6 +28,8 @@
  *   MAX_LIVES は実測(30本OK)の範囲内に収める。★実測していない数字へ広げない。
  */
 
+import { giftBreakdownFromKokenJson } from '../src/lib/giftBreakdown.js';
+import { buildKokenGiftHistoryUrl, isLikelyKokenGiftHistoryShape } from '../src/lib/kokenGiftHistoryApi.js';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 import { cachedRead } from '../src/server/upstashReadCache.js';
 import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
@@ -405,6 +408,34 @@ async function handleOne(req, res) {
   } finally {
     try { await upstash(['DEL', ONE_LOCK_PREFIX + lv]); } catch { /* TTL で消える */ }
   }
+}
+
+/** 内訳を取り直さずに返す長さ。CDN とインスタンスのメモリの両方。 */
+const GIFTS_CACHE_MS = 60_000;
+/** 内訳を取りに行く回数の上限(送信元ごと・1時間)。 */
+export const GIFTS_HOURLY_LIMIT = 240;
+
+/** GET /api/live-ranking?gifts=lvNNN — ギフトが無い配信は breakdown: null。 */
+async function handleGifts(req, res) {
+  const lv = String(req.query?.gifts || '').trim().toLowerCase();
+  if (!/^lv\d{6,15}$/.test(lv)) {
+    res.status(400).json({ ok: false, error: 'bad live id' });
+    return;
+  }
+  const rl = await clientRateLimit({ req, bucket: 'live-gifts', limit: GIFTS_HOURLY_LIMIT, windowSec: 3600, upstash });
+  if (!rl.allow) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ ok: false, error: 'too many requests', retryAfterSec: rl.retryAfterSec });
+    return;
+  }
+  const { value: json } = await cachedRead(`gifts:${lv}`, () => fetchJsonSafe(buildKokenGiftHistoryUrl(lv)), { ttlMs: GIFTS_CACHE_MS });
+  // 取れなかったのを「ギフトが無い」と見せない。
+  if (!isLikelyKokenGiftHistoryShape(json)) {
+    res.status(502).json({ ok: false, error: 'gift history unavailable' });
+    return;
+  }
+  res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${GIFTS_CACHE_MS / 1000}`);
+  res.status(200).json({ ok: true, liveId: lv, breakdown: giftBreakdownFromKokenJson(json) });
 }
 
 /** ★export はローカル検証用(node から実データを1回集めて画面に流す)。Vercel は default export しか見ない。 */
@@ -807,6 +838,11 @@ export default async function handler(req, res) {
     // ★v0.1.1822: 1配信だけ(PC の拡張が無い人が放送の URL を貼ったとき)。
     if (req.query?.lv !== undefined) {
       await handleOne(req, res);
+      return;
+    }
+
+    if (req.query?.gifts !== undefined) {
+      await handleGifts(req, res);
       return;
     }
 
