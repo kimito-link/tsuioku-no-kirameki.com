@@ -31,6 +31,7 @@ export function mountVoiceInput({ field, input, faceUrl, showError, start }) {
   button.innerHTML = `${MIC_ICON}<span>話して入力</span>`;
   const face = doc.createElement('img');
   face.src = faceUrl;
+  face.className = 'nl-mic-face';
   face.alt = '';
   button.prepend(face);
   const note = doc.createElement('span');
