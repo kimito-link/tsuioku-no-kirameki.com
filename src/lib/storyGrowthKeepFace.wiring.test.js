@@ -22,7 +22,7 @@ describe('成長アイコンは出ている顔を上書きしない', () => {
     expect(guard).toBeGreaterThan(-1);
     const block = body.slice(guard, guard + 420);
     expect(block).toContain('storyGrowthImgAssignSrc(img, displayTile);');
-    expect(block).toContain('storyAvatarLoadGuard.noteRemoteAttempt(img, requestedTile);');
+    expect(block).toContain('storyAvatarLoadGuard.noteRemoteAttempt(img, requestedTile, entry?.userId);');
     expect(block).toContain('upgradeAnonymousAvatarImageFromFallback(img, entry?.userId, requestedTile, 64);');
   });
 
@@ -30,7 +30,7 @@ describe('成長アイコンは出ている顔を上書きしない', () => {
     const f = src.indexOf('function applyStoryGrowthIconAttributes');
     const body = src.slice(f, f + 1900);
     expect(body).toMatch(/const cachedFace = requestedTile\.startsWith\('data:image\/svg\+xml'\) \? cachedAnonymousFace\(entry\?\.userId\) : '';/);
-    expect(body).toContain('const displayTile = cachedFace || storyAvatarLoadGuard.pickDisplaySrc(requestedTile);');
+    expect(body).toContain('const displayTile = cachedFace || storyAvatarLoadGuard.pickDisplaySrc(requestedTile, entry?.userId);');
     expect(src).toMatch(/import \{[^}]*cachedAnonymousFace[^}]*\} from '\.\.\/lib\/avatarPartsComposer\.js';/);
   });
 
