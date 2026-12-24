@@ -655,7 +655,7 @@ export class VoicePlayer {
     return 'not-queued';
   }
 
-  /** 「ネガティブなコメントも表示する」を外したとき、まだ鳴っていない声のうち、出さないコメントの分を外す(鳴り始めた声は最後まで)。 */
+  /** 「見守り機能」を ON にしたとき、まだ鳴っていない声のうち、出さないコメントの分を外す(鳴り始めた声は最後まで)。 */
   dropHiddenNegative() {
     const hidden = this.queue.filter((q) => isNegativeHidden(q.commentText));
     this.queue = this.queue.filter((q) => !hidden.includes(q));

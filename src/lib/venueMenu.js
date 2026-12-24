@@ -80,12 +80,13 @@ export function closePopoverOnEscape(panel) {
  *   windowButtons: HTMLElement[],
  *   windowMenuButtons: HTMLElement[],
  *   tools: HTMLElement[],
+ *   menuButtons?: HTMLElement[],
  *   voiceButton: HTMLElement,
  *   muteButton: HTMLElement,
  *   voiceNotes: { status: HTMLElement, lag: HTMLElement, gpuTip: HTMLElement },
  *   giftStrip?: HTMLElement | null,
  *   statStrip: HTMLElement
- * }} parts windowButtons は一番上の右端の並び。windowMenuButtons はそのうち狭い窓でメニューへ入れるもの
+ * }} parts windowButtons は一番上の右端の並び。windowMenuButtons はそのうち狭い窓でメニューへ入れるもの。menuButtons はいつもメニューの中
  */
 export function createVenueControls(seating, parts) {
   const doc = seating.ownerDocument;
@@ -103,11 +104,12 @@ export function createVenueControls(seating, parts) {
   menu.button.textContent = 'メニュー';
   const numbers = doc.createElement('dl');
   numbers.className = 'nlsb-menu-stats';
-  menu.panel.append(...(parts.giftStrip ? [parts.giftStrip] : []), numbers);
+  const menuButtons = parts.menuButtons || [];
+  menu.panel.append(...menuButtons, ...(parts.giftStrip ? [parts.giftStrip] : []), numbers);
   menu.panel.addEventListener('click', (e) => {
-    // 別の画面や欄を開くボタンなら、メニューは役目を終えて閉じる。大きさは続けて押すので開いたまま
+    // 別の画面や欄を開くボタンなら、メニューは役目を終えて閉じる。大きさは続けて押し、見守り機能は変わったのを見るので開いたまま
     const btn = e.target instanceof Element ? e.target.closest('.nlsb-comeview-btn') : null;
-    if (btn && !btn.matches('.nlsb-venue-scale, .nlsb-gift-item')) menu.panel.hidePopover();
+    if (btn && !btn.matches('.nlsb-venue-scale, .nlsb-gift-item, .nlsb-watch-over-btn')) menu.panel.hidePopover();
   });
 
   toolsHost.append(parts.voiceButton, parts.muteButton, voice.button, voice.panel, ...parts.tools, menu.button, menu.panel);
@@ -147,7 +149,7 @@ export function createVenueControls(seating, parts) {
     if (voice.button.textContent !== label) voice.button.textContent = label;
     voice.button.hidden = !label;
     listHiddenNumbers();
-    menu.button.hidden = seating.dataset.controls === 'wide' && !numbers.childElementCount
+    menu.button.hidden = seating.dataset.controls === 'wide' && !menuButtons.length && !numbers.childElementCount
       && !menu.panel.querySelector('.nlsb-vgrid-meta:not([hidden])') && parts.giftStrip?.style.display !== 'inline-flex';
   };
 
