@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1821 件
+## ⚠️ 役割コメントが無いソース 22 / 1823 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (147)
+- 📁 **.cross-review/** (149)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -161,6 +161,7 @@
   - `20261224-935b6826.json`
   - `20261224-94641222.json`
   - `20261224-94b7387b.json`
+  - `20261224-95496eed.json`
   - `20261224-980a7480.json`
   - `20261224-99ab1f7e.json`
   - `20261224-9cb3a6a1.json`
@@ -209,6 +210,7 @@
   - `20261225-96ee1fa5.json`
   - `20261225-a10a4a8b.json`
   - `20261225-cb7de674.json`
+  - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
   - `20261225-venue-check-unread-settle.json`
 - 📁 **.pending-changelog/** (1)
@@ -1508,7 +1510,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3846)
+- 📁 **src/** (3855)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2035,19 +2037,20 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3333)
+  - 📁 **lib/** (3342)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
       - `marketing-twitch-baseline.html`
       - `marketing-youtube-baseline.html`
-    - 📁 **abema/** (6)
+    - 📁 **abema/** (7)
       - `abCommentFallbackId.test.js`
       - `abCommentPanel.js` — ABEMA のコメント本文は、コメント欄が開いているときだけ届く。
       - `abCommentPanel.test.js`
       - `abCommentPanelOwnUi.test.js`
       - `abParse.js` — ABEMA の放送ページが受け取ったコメント JSON を、YouTube 版の記録と同じ形にする(純関数)
       - `abParse.test.js`
+      - `abStreamSwitchFollowerEnd.test.js`
     - 📁 **chat/** (8)
       - `chatEditableInsertAsync.test.js`
       - `chatInsertSharedPath.wiring.test.js`
@@ -2068,7 +2071,7 @@
       - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `igParse.test.js`
       - `igPostCard.test.js`
-    - 📁 **kick/** (10)
+    - 📁 **kick/** (11)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
       - `kickChatParse.js` — Kick のチャット(ページ自身が使う Pusher)の1件を、YouTube 版の記録と同じ形にする(純関数)
@@ -2077,6 +2080,7 @@
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
       - `kickSubEventParity.test.js`
+      - `kkStreamSwitchFollowerEnd.test.js`
       - `kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `kkVodCommentSeed.test.js`
     - 📁 **kouhaku/** (24)
@@ -2116,7 +2120,7 @@
       - `schema.test.js`
       - `validateAndMerge.test.js`
       - `validateLiveMcpSnapshot.js` — Canonical Snapshot の構造検証。schema.js の isCanonicalLiveSnapshot より詳細な
-    - 📁 **mixch/** (7)
+    - 📁 **mixch/** (8)
       - `mxCommentInput.js` — ミクチャの公式コメント欄を探す(会場の「ここから発言」は拾わない)。
       - `mxCommentInput.test.js`
       - `mxGiftImages.js` — ミクチャのギフトの絵を resource_id から引く(バックグラウンドで使う・council/mixch-support-PLAN.md)。
@@ -2124,6 +2128,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
+      - `mxStreamSwitchFollowerEnd.test.js`
     - 📁 **niconico/** (23)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
@@ -2273,7 +2278,7 @@
       - `ttProto.test.js`
       - `ttVodCommentFeed.js` — 【責務】TikTok の動画(録画)のコメントを、ページと同じ一覧の口(/api/comment/list/)から 20 件ずつ読む。
       - `ttVodCommentFeed.test.js`
-    - 📁 **twitcasting/** (12)
+    - 📁 **twitcasting/** (13)
       - 📁 **__fixtures__/** (3)
         - `anon-comments-5.html`
         - `named-comments-5.html`
@@ -2285,6 +2290,7 @@
       - `tcPageInfo.test.js`
       - `tcParse.js` — ツイキャス(twitcasting.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `tcParse.test.js`
+      - `tcStreamSwitchFollowerEnd.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
     - 📁 **twitch/** (16)
@@ -2409,7 +2415,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (239)
+    - 📁 **youtube/** (241)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2494,6 +2500,8 @@
       - `ytIdbStoreChunkedRead.test.js`
       - `ytIdbStoreKnownTotal.test.js`
       - `ytIdbStoreOwner.test.js`
+      - `ytJewelGift.js` — YouTube のジュエルで贈る「ギフト」(スタンプ)の文を読むことと、記録済みのギフトを見分けること。
+      - `ytJewelGift.test.js`
       - `ytLaneAssign.extra.test.js`
       - `ytLaneAssign.js` — YouTube Live コメントの 3 レーン（りんく・こん太・たぬ姉）振り分け・集計（純関数）
       - `ytLaneAssign.test.js`
@@ -2554,7 +2562,7 @@
       - `ytRelatedChipSnapshot.test.js`
       - `ytRelatedVideos.js` — YouTube の動画ページ右の「関連動画(おすすめ)」を読んで、横の欄に出す(v0.1.2308)。
       - `ytRelatedVideos.test.js`
-      - `ytReplayAllChatContinuation.js` — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読むための続き(continuation)を選ぶ純関数。
+      - `ytReplayAllChatContinuation.js` — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読む。
       - `ytReplayAllChatContinuation.test.js`
       - `ytReplayChatJson.js` — アーカイブのチャットのリプレイ(get_live_chat_replay の返事)を、
       - `ytReplayChatJson.test.js`
@@ -3376,6 +3384,8 @@
     - `followingListReadsChunks.wiring.test.js`
     - `forbiddenWordingScan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `forceRefetchFollowReadId.wiring.test.js`
+    - `foreignFunctionWords.js` — 外国語の「どの話でも出る語」(冠詞・代名詞・前置詞・あいさつ・笑い声)の正本。
+    - `foreignFunctionWords.test.js`
     - `formatDateTime.extra.test.js`
     - `formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
     - `formatDateTime.test.js`
@@ -3398,6 +3408,7 @@
     - `giftAdPicksCarryWiring.wiring.test.js`
     - `giftAdPipelineCensus.js` — ギフト/広告が「取れて→出て→鳴る」まで通っているかを
     - `giftAdPipelineCensus.test.js`
+    - `giftAnonymousInReport.test.js`
     - `giftBahamutCelebration.extra.test.js`
     - `giftBahamutCelebration.js` — ギフト到着時の「画面ズームイン」演出 spec（純関数）。
     - `giftBahamutCelebration.test.js`
