@@ -57,7 +57,7 @@
           "file": "extension-youtube/src/ytNicoShim.js",
           "line": 2403,
           "reason": "`ytDropRowsFromLiveCache` が 0（拡張画面は `YT_SHIM_IN_PAGE` が偽で、`inPageCommentCache` に pk が無い）のとき `notifyLv` を呼ばず、`commentsCache`（1008行、1.5秒）を残したまま `nls_deleted_comments_` を配る。会場の数え直しはその配列を候補にするため、消された人が `byUid` に居て venueBar.js:6295 の条件に入らず席に残る。次の組み立てか 30秒間隔の集計（venueBar.js:6796）まで残る。",
-          "handled": "直した: 外した行が無いときも、組み立てた記録を捨ててから知らせる(組み立て中なら終わるのを待つ)"
+          "handled": "直した: 外した行が無い画面でも、その配信の記録を組み立ててあれば、作り直してから知らせる"
         },
         {
           "severity": "低",

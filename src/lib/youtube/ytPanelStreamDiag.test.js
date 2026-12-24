@@ -262,12 +262,11 @@ describe('0.1.1964: 記録の組み立てを重ねて走らせない', () => {
     expect(body).toContain('void p.then(finish, finish);');
   });
   it('新着の知らせで作り直すときも、組み立て中のものが終わってから', () => {
-    const once = shim.slice(shim.indexOf('const forgetBuiltComments = async (lv) => {'));
+    const once = shim.slice(shim.indexOf('const notifyLvOnce = async (lv, summary) => {'));
     const wait = once.indexOf('if (running && !running.done) await running.p.catch(() => undefined);');
     const del = once.indexOf('commentsCache.delete(lv);');
     expect(wait).toBeGreaterThan(0);
     expect(del).toBeGreaterThan(wait);
-    expect(once.slice(once.indexOf('const notifyLvOnce = async (lv, summary) => {'))).toMatch(/^.*\n\s*await forgetBuiltComments\(lv\);/);
   });
 });
 
