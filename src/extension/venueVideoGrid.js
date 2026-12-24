@@ -13,7 +13,7 @@ import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
-import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { videoCommentFeedMore, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
@@ -333,6 +333,7 @@ export function createVenueVideoGrid(deps) {
       return null;
     }
   };
+  const pageTotal = () => videoGridLastBoard?.commentTotal;
   /** v0.1.2329: 描き終わったあとに呼ぶ(スクロールで続きを足す仕組みが、目印がまだ見えているか確かめる) */
   let afterVideoGridPaint = () => {};
   /** 読み込んだ数とボタン(コメントの続きはページの世界が取りに行く・ここは合図を送るだけ) */
@@ -341,7 +342,7 @@ export function createVenueVideoGrid(deps) {
   const paintFeedBar = () => {
     if (!deps.commentFeed) return;
     const st = videoGridOn ? feedState() : null;
-    const sig = st != null ? videoCommentFeedBarHtml(st, { actionAttr: 'data-vgrid-feed', wrap: false }) : '';
+    const sig = st != null ? videoCommentFeedBarHtml(st, { actionAttr: 'data-vgrid-feed', wrap: false, pageTotal: pageTotal() }) : '';
     if (sig === videoGridFeedSig) return;
     videoGridFeedSig = sig;
     if (!sig) {
@@ -367,9 +368,10 @@ export function createVenueVideoGrid(deps) {
     if (videoGridOn && rest > 0) {
       show(`${VIDEO_GRID_MORE_SEATS_PREFIX}（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
-      const moreLine = videoCommentFeedMore(st);
+      const moreLine = videoCommentFeedMore(st, { pageTotal: pageTotal() });
       if (moreLine) show(st && st.loading === true ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
       else if (videoGridPainted.length > 0) show(VIDEO_GRID_MORE_DONE, 'done'); // v0.1.2354: 同じ行で「すべて表示しました」
+      else if (videoHasNoComments(st, pageTotal())) show(VIDEO_NO_COMMENTS_TEXT, 'done');
       else setHiddenIfChanged(videoGridMore, true);
     } else if (videoGridOn && videoGridPainted.length > 0) {
       show(VIDEO_GRID_MORE_DONE, 'done'); // commentFeed が無い動画(ニコ動・録画)も全部出したら同じ一言
@@ -476,7 +478,7 @@ export function createVenueVideoGrid(deps) {
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch { /* 合図が届かなくても、ページ側はクリック・可視復帰で読む */ }
   };
-  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown, platform?: unknown } | null | undefined} */ board) => {
+  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown, platform?: unknown, commentTotal?: unknown } | null | undefined} */ board) => {
     videoGridSig = 'empty';
     videoGridSeatCount = 0;
     videoGridPainted = [];
@@ -493,8 +495,9 @@ export function createVenueVideoGrid(deps) {
     });
     // v0.1.2354: 開いた直後に最初の 1 ページを読んでいるあいだは「読み込み中」。読めなかったときだけ今までの案内(ショートの「コメントボタンを押す」等)
     const st = feedState();
-    const loading = !!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full);
-    videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : hint));
+    const none = videoHasNoComments(st, board?.commentTotal);
+    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
+    videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint));
     markLoading(videoGridCaption, loading ? 'text' : '');
     videoGridCaption.dataset.guide = 'hint';
     if (!videoGridOn) setVideoGridOn(true);

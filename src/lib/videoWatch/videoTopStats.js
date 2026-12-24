@@ -12,6 +12,7 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
+import { videoHasNoComments, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
@@ -220,7 +221,7 @@ export function videoLoadState(card) {
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
-  if (count(c.facts?.commentTotal) === 0 && !(Number(cf.loaded) > 0) && cf.hasMore !== true) return { state: 'waiting', label: 'コメントはまだありません' };
+  if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
   if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
   return { state: 'waiting', label: '読み込み中…' };

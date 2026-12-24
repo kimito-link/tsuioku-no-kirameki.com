@@ -153,7 +153,16 @@ test('コメントが0件の動画の横の欄: 読み込み中が回り続け�
   await expect(panel.locator('.nl-video-stat-load')).toHaveText('コメントはまだありません', { timeout: 30_000 });
   await expect(panel.locator('.nl-video-stat-load[data-nl-loading]')).toHaveCount(0);
   await expect(panel.locator('#nlInitialLoadShade')).toBeHidden({ timeout: 20_000 });
+  await expect(panel.locator('[data-yt-feed]')).toHaveCount(0);
   await shot(panel, 'youtube-video-zero-pop');
+  await page.locator('.nlsb-toggle').click();
+  await expect(venueLoading(page)).toBeHidden({ timeout: 30_000 });
+  const zero = page.locator('.nlsb-vgrid-more');
+  await expect(zero).toHaveText('コメントはまだありません', { timeout: 30_000 });
+  await expect(zero).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.nlsb-vgrid-caption')).toHaveText('コメントはまだありません');
+  await expect(page.locator('[data-vgrid-feed]')).toHaveCount(0);
+  await shot(page, 'youtube-video-zero-venue');
 });
 
 for (const [name, path] of [['niconico', 'popup.html?inline=1&dock=sidepanel'], ['youtube', 'yt-sidepanel.html']]) {
