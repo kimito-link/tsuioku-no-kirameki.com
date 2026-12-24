@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { browserWindow } from './browser-window.mjs';
+import { browserWindow, windowAllowed } from './browser-window.mjs';
 
 it('Windows は窓を出さず、拡張を読める channel を返す', () => {
   expect(browserWindow({}, 'win32')).toEqual({ headless: true, channel: 'chromium' });
@@ -11,6 +11,7 @@ it('Windows は窓を出さず、拡張を読める channel を返す', () => {
 it('Windows で窓を出せるのは、人の画面と別のデスクトップの中だけ', () => {
   expect(browserWindow({ NL_SHOW_WINDOW: '1' }, 'win32').headless).toBe(true);
   expect(browserWindow({ NL_SHOW_WINDOW: '1', NL_QUIET_DESKTOP: '1' }, 'win32')).toEqual({ headless: false });
+  expect([windowAllowed({}, 'win32'), windowAllowed({ NL_QUIET_DESKTOP: '1' }, 'win32'), windowAllowed({}, 'linux')]).toEqual([false, true, true]);
 });
 
 it('CI(Linux の xvfb)は今までどおり窓あり。PW_HEADLESS=1 はどこでも窓なし', () => {
@@ -20,11 +21,11 @@ it('CI(Linux の xvfb)は今までどおり窓あり。PW_HEADLESS=1 はどこ�
 
 /** 窓を出すかを browserWindow() を通さずに決めている行 */
 const decidesAlone = (line) => !/^\s*(\/\/|\*)/.test(line)
-  && /headless:/.test(line.replace(/headless:\s*true\b/g, '')) && !/browserWindow\(\)\.headless/.test(line);
+  && /headless:/.test(line.replace(/headless:\s*true\b/g, '')) && !/browserWindow\(\)\.headless|&& windowAllowed\(\)\)/.test(line);
 
 it('窓を出すかを自分で決める書き方を見つける', () => {
   for (const line of ['  headless: false,', '  headless: !headed,', "  headless: process.env.CI === 'true',"]) expect(decidesAlone(line)).toBe(true);
-  for (const line of ['  headless: true,', '  headless: !headed || browserWindow().headless,', '// headless: false']) expect(decidesAlone(line)).toBe(false);
+  for (const line of ['  headless: true,', '  headless: !(headed && windowAllowed()),', '// headless: false']) expect(decidesAlone(line)).toBe(false);
 });
 
 it('リポの中のブラウザ起動は、窓を出すかを browser-window.mjs だけで決める', () => {

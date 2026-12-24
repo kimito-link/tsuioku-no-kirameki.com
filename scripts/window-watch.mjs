@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { POWERSHELL_ARGS } from './quiet-run.mjs';
+import { POWERSHELL_ARGS, resolveCommand } from './quiet-run.mjs';
 
 export function parseRow(line) {
   const [kind, at, rect, chain] = line.split('\t');
@@ -29,7 +29,7 @@ async function main() {
   const seconds = at >= 0 && (split < 0 || at < split) ? Number(argv[at + 1]) : command.length ? 3600 : 60;
   if (!(seconds > 0)) throw new Error('--seconds は正の数にしてください。');
 
-  const watch = spawn('powershell.exe', [...POWERSHELL_ARGS, '-Mode', 'watch', '-Seconds', String(seconds)], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  const watch = spawn('powershell.exe', [...POWERSHELL_ARGS, '-Mode', 'watch', '-Seconds', String(seconds), '-Parent', String(process.pid)], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
   const rows = [];
   let ready;
   const started = new Promise((done, fail) => { ready = done; watch.once('exit', (code) => fail(new Error(`見張りが始まりませんでした(exit=${code})`))); });
@@ -43,15 +43,16 @@ async function main() {
   await started;
   if (!command.length) { await watched; return; }
 
-  const child = spawn(command[0] === 'node' ? process.execPath : command[0], command.slice(1), { stdio: 'inherit', windowsHide: true, shell: command[0] !== 'node' });
-  const code = await new Promise((done) => { child.once('exit', done); });
+  const [file, ...args] = resolveCommand(command);
+  const child = spawn(file, args, { stdio: 'inherit', windowsHide: true });
+  const code = await new Promise((done, fail) => { child.once('exit', done); child.once('error', fail); });
   await new Promise((done) => { setTimeout(done, 500); });
   watch.kill();
   await watched;
   const shown = windowsFrom(rows, child.pid);
   for (const r of shown) console.error(`× 人の画面に窓: ${r.kind} ${r.at} ${r.rect} ${r.chain.join(' < ')}`);
   console.log(shown.length ? `人の画面に出た窓: ${shown.length}件` : '○ 人の画面に窓は出ていません');
-  process.exitCode = code || (shown.length ? 1 : 0);
+  process.exitCode = (code ?? 1) || (shown.length ? 1 : 0);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

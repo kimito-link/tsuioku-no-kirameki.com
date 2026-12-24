@@ -2,16 +2,19 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { HELPER, quietRun, quoteArg, windowsCommand } from './quiet-run.mjs';
+import { HELPER, quietRun, quoteArg, resolveCommand } from './quiet-run.mjs';
 import { parseRow, windowsFrom } from './window-watch.mjs';
 
 it('引数を Windows の決まりで囲む', () => {
   expect(['a', '', 'a b', 'a"b', '..\\x y\\', 'a\\"b'].map(quoteArg)).toEqual(['a', '""', '"a b"', '"a\\"b"', '"..\\x y\\\\"', '"a\\\\\\"b"']);
 });
 
-it('node は直接、npx は cmd.exe から呼ぶ', () => {
-  expect(windowsCommand(['node', 'x.mjs', 'a b'], 'Program Files\\node.exe')).toBe('"Program Files\\node.exe" x.mjs "a b"');
-  expect(windowsCommand(['npx', 'playwright', 'test'])).toBe('cmd.exe /d /s /c "npx playwright test"');
+it('npm・npx も cmd.exe を挟まずに動かす', () => {
+  const on = { platform: 'win32', node: 'nodejs\\node.exe' };
+  expect(resolveCommand(['node', 'x.mjs', 'a&b'], on)).toEqual(['nodejs\\node.exe', 'x.mjs', 'a&b']);
+  expect(resolveCommand(['npx', 'playwright', '%OS%'], on)).toEqual(['nodejs\\node.exe', 'nodejs\\node_modules\\npm\\bin\\npx-cli.js', 'playwright', '%OS%']);
+  expect(resolveCommand(['npx', 'a'], { platform: 'linux' })).toEqual(['npx', 'a']);
+  expect(() => resolveCommand(['x.cmd'], on)).toThrow('x.cmd');
 });
 
 it('Windows では窓を隠した PowerShell から別のデスクトップで動かし、終了コードを返す', () => {
@@ -19,7 +22,7 @@ it('Windows では窓を隠した PowerShell から別のデスクトップで�
   expect(quietRun(['node', 'x.mjs'], { platform: 'win32', env: {}, spawn })).toBe(3);
   const [command, args, options] = spawn.mock.calls[0];
   expect(command).toBe('powershell.exe');
-  expect(args.slice(-2)).toEqual(['-Mode', 'run']);
+  expect(args.slice(-4)).toEqual(['-Mode', 'run', '-Parent', String(process.pid)]);
   expect(options.windowsHide).toBe(true);
   expect(options.env.NL_QUIET_DESKTOP).toBe('1');
   expect(options.env.NL_QUIET_COMMAND).toContain('x.mjs');

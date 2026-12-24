@@ -1,6 +1,6 @@
 # Windows side of scripts/quiet-run.mjs and scripts/window-watch.mjs. Do not call directly.
 # ASCII only: Windows PowerShell 5.1 reads this as Shift_JIS, and a Japanese comment can swallow its line break.
-param([Parameter(Mandatory)][ValidateSet('run', 'watch')][string]$Mode, [int]$Seconds = 60, [int]$Root = 0)
+param([Parameter(Mandatory)][ValidateSet('run', 'watch')][string]$Mode, [int]$Seconds = 60, [int]$Parent = 0)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -44,7 +44,9 @@ public static class QuietDesktop {
   [DllImport("kernel32.dll")] static extern uint ResumeThread(IntPtr thread);
   [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process, uint code);
   [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr handle, uint ms);
-  [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process, out uint code);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForMultipleObjects(uint count, IntPtr[] handles, bool all, uint ms);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr process, out uint code);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
   [DllImport("kernel32.dll")] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
   [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern bool Process32First(IntPtr snapshot, ref PROCESSENTRY entry);
@@ -56,7 +58,14 @@ public static class QuietDesktop {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int kind, out int value, int size);
 
-  public static int Run(string command) {
+  static IntPtr OpenParent(int pid) {
+    IntPtr handle = OpenProcess(0x100000, false, pid); // SYNCHRONIZE
+    if (handle == IntPtr.Zero) throw new Win32Exception();
+    return handle;
+  }
+
+  public static int Run(string command, int parentPid) {
+    IntPtr parent = OpenParent(parentPid);
     IntPtr desktop = CreateDesktopW("kirameki-quiet", IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero);
     if (desktop == IntPtr.Zero) throw new Win32Exception();
     IntPtr job = CreateJobObjectW(IntPtr.Zero, IntPtr.Zero);
@@ -73,8 +82,11 @@ public static class QuietDesktop {
     if (!CreateProcessW(null, new StringBuilder(command), IntPtr.Zero, IntPtr.Zero, true, 0x4 | 0x08000000, IntPtr.Zero, null, ref si, out pi)) throw new Win32Exception();
     if (!AssignProcessToJobObject(job, pi.process)) { int e = Marshal.GetLastWin32Error(); TerminateProcess(pi.process, 1); throw new Win32Exception(e); }
     ResumeThread(pi.thread);
-    WaitForSingleObject(pi.process, 0xFFFFFFFF);
-    uint code; GetExitCodeProcess(pi.process, out code);
+    // The caller may be killed first: then close the job so nothing is left behind.
+    uint done = WaitForMultipleObjects(2, new IntPtr[] { pi.process, parent }, false, 0xFFFFFFFF);
+    if (done == 0xFFFFFFFF) throw new Win32Exception();
+    uint code = 1;
+    if (done == 0 && !GetExitCodeProcess(pi.process, out code)) throw new Win32Exception();
     CloseHandle(job);
     return unchecked((int)code);
   }
@@ -96,11 +108,12 @@ public static class QuietDesktop {
   }
 
   // Window titles are never read: they can hold private text.
-  public static void Watch(int seconds, uint root) {
+  public static void Watch(int seconds, int parentPid) {
+    IntPtr parent = OpenParent(parentPid);
     HashSet<IntPtr> seen = new HashSet<IntPtr>();
     IntPtr front = IntPtr.Zero; bool first = true;
     DateTime end = DateTime.UtcNow.AddSeconds(seconds);
-    while (DateTime.UtcNow < end && (root == 0 || Processes().ContainsKey(root))) {
+    while (DateTime.UtcNow < end && WaitForSingleObject(parent, 0) != 0) {
       List<string> rows = new List<string>();
       Dictionary<uint, PROCESSENTRY> all = null;
       List<IntPtr> open = new List<IntPtr>();
@@ -133,5 +146,5 @@ public static class QuietDesktop {
   }
 }
 '@
-if ($Mode -eq 'run') { exit [QuietDesktop]::Run($env:NL_QUIET_COMMAND) }
-[QuietDesktop]::Watch($Seconds, $Root)
+if ($Mode -eq 'run') { exit [QuietDesktop]::Run($env:NL_QUIET_COMMAND, $Parent) }
+[QuietDesktop]::Watch($Seconds, $Parent)

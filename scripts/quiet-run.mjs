@@ -7,7 +7,7 @@
  *  (画面の外に置く・最小化する方法は、開いた瞬間に入力の先を奪うので使わない)。
  *  終わる・止めると、そこで開いた物も全部閉じる。Windows 以外はそのまま動かす。 */
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { resolve, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const HELPER = fileURLToPath(new URL('./quiet-desktop.ps1', import.meta.url));
@@ -20,19 +20,23 @@ export function quoteArg(arg) {
   return `"${s.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
 }
 
-export function windowsCommand([command, ...args], node = process.execPath) {
-  const line = [command === 'node' ? node : command, ...args].map(quoteArg).join(' ');
-  // npm・npx は .cmd なので cmd.exe から呼ぶ。
-  return command === 'node' || /\.exe$/i.test(command) ? line : `cmd.exe /d /s /c "${line}"`;
+/** 動かす実体。npm・npx は Windows では .cmd で、cmd.exe を挟むと引数の & や %名前% が命令として読まれるので、中の JS を直接動かす。 */
+export function resolveCommand([command, ...args], { platform = process.platform, node = process.execPath } = {}) {
+  if (command === 'node') return [node, ...args];
+  if (platform !== 'win32') return [command, ...args];
+  if (command === 'npm' || command === 'npx') return [node, win32.join(win32.dirname(node), 'node_modules', 'npm', 'bin', `${command}-cli.js`), ...args];
+  if (/\.(cmd|bat)$/i.test(command)) throw new Error(`${command} は動かせません。node か .exe を指定してください。`);
+  return [command, ...args];
 }
 
 export function quietRun(argv, { platform = process.platform, env = process.env, spawn = spawnSync, cwd } = {}) {
+  const command = resolveCommand(argv, { platform });
   // すでに別のデスクトップの中なら、開く窓もそこに出る。
   const r = platform !== 'win32' || env.NL_QUIET_DESKTOP === '1'
-    ? spawn(argv[0] === 'node' ? process.execPath : argv[0], argv.slice(1), { cwd, env, stdio: 'inherit', windowsHide: true, shell: platform === 'win32' && argv[0] !== 'node' })
-    : spawn('powershell.exe', [...POWERSHELL_ARGS, '-Mode', 'run'], {
+    ? spawn(command[0], command.slice(1), { cwd, env, stdio: 'inherit', windowsHide: true })
+    : spawn('powershell.exe', [...POWERSHELL_ARGS, '-Mode', 'run', '-Parent', String(process.pid)], {
       cwd, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
-      env: { ...env, NL_QUIET_DESKTOP: '1', NL_QUIET_COMMAND: windowsCommand(argv) },
+      env: { ...env, NL_QUIET_DESKTOP: '1', NL_QUIET_COMMAND: command.map(quoteArg).join(' ') },
     });
   if (r.error) throw r.error;
   return r.status ?? 1;
