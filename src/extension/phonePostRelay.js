@@ -15,6 +15,7 @@
 import { KEY_PHONE_POST } from '../lib/storageKeys.js';
 import { isNicoLiveWatchUrl, watchUrlMatchesBroadcastId } from '../lib/broadcastUrl.js';
 import { loadChProgramAliasBag } from './chProgramReadIdStore.js';
+import { commentPostMayHaveLanded } from '../lib/commentPostRetriable.js';
 import {
   PHONE_POST_PULL_IDLE_MS,
   classifyRelayError,
@@ -194,6 +195,8 @@ export async function postCommentToLiveTab(text, lv) {
       );
       if (res && res.ok === true) return { ok: true, error: '' };
       if (res && res.error) lastError = String(res.error);
+      // 送信ボタンを押したあとの失敗=別のフレーム・タブで送り直すと同じ文が2回流れる(PC の送信と同じ判定)。
+      if (commentPostMayHaveLanded(res)) return { ok: false, error: lastError };
     }
   }
   return { ok: false, error: lastError };
