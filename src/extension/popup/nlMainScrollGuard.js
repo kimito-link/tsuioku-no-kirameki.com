@@ -15,7 +15,8 @@ export function createNlMainScrollGuard() {
     programmaticTop: /** @type {number|null} */ (null),
     programmaticUntilMs: 0,
     gestureUntilMs: 0,
-    lastSeenScrollHeight: 0
+    lastSeenScrollHeight: 0,
+    lastSeenTop: 0
   };
 
   /** @param {HTMLElement} main @param {number} nextTop */
@@ -24,7 +25,17 @@ export function createNlMainScrollGuard() {
     state.programmaticTop = clamped;
     state.programmaticUntilMs = Date.now() + 80;
     main.scrollTop = clamped;
+    state.lastSeenTop = clamped;
   };
+
+  /**
+   * 中身が縮んだ分より大きく上へ動いたなら、読み手が動かしている。
+   * つまみのドラッグが長引いたときなど、操作の知らせが古くても分かる。
+   * @param {HTMLElement} main
+   */
+  const readerMovedUp = (main) =>
+    state.lastSeenTop - main.scrollTop >
+    Math.max(0, state.lastSeenScrollHeight - main.scrollHeight) + NL_MAIN_BOTTOM_STICK_PX;
 
   /** @param {HTMLElement|null} main */
   const attach = (main) => {
@@ -32,6 +43,7 @@ export function createNlMainScrollGuard() {
     state.wired = true;
     state.lastScrollHeight = main.scrollHeight;
     state.lastSeenScrollHeight = main.scrollHeight;
+    state.lastSeenTop = main.scrollTop;
     const markGesture = () => {
       state.userMoved = true;
       state.gestureUntilMs = Date.now() + 700;
@@ -46,7 +58,9 @@ export function createNlMainScrollGuard() {
         const now = Date.now();
         const seenScrollHeight = state.lastSeenScrollHeight;
         const layoutShift = main.scrollHeight !== seenScrollHeight;
+        const movedUp = readerMovedUp(main);
         state.lastSeenScrollHeight = main.scrollHeight;
+        state.lastSeenTop = main.scrollTop;
         if (
           state.programmaticTop != null &&
           now <= state.programmaticUntilMs &&
@@ -62,7 +76,7 @@ export function createNlMainScrollGuard() {
           scrollHeight: Math.min(main.scrollHeight, seenScrollHeight),
           clientHeight: main.clientHeight
         });
-        const userGesture = now <= state.gestureUntilMs;
+        const userGesture = now <= state.gestureUntilMs || movedUp;
         state.pinnedToBottom = nextPinnedToBottom({
           wasPinned: state.pinnedToBottom,
           nearBottom,
@@ -83,6 +97,8 @@ export function createNlMainScrollGuard() {
     // そのあと読み手が動かしたのも「伸びたせい」と取り違えて底へ戻していた。伸びた時点で底へそろえ、見えている高さも覚え直す。
     const sizeWatcher = new ResizeObserver(() => {
       if (main.scrollHeight === state.lastSeenScrollHeight) return;
+      // 読み手が動かした知らせ(scroll)は次のフレームに来る。先に底へ戻さず、そちらに任せる
+      if (readerMovedUp(main)) return;
       state.lastSeenScrollHeight = main.scrollHeight;
       if (!state.pinnedToBottom || Date.now() <= state.gestureUntilMs) return;
       if (distanceFromBottom(main) > 1) setProgrammaticTop(main, main.scrollHeight - main.clientHeight);
@@ -98,7 +114,7 @@ export function createNlMainScrollGuard() {
       inlineMode,
       wasInitialRefresh,
       userMoved: state.userMoved,
-      pinnedToBottom: state.pinnedToBottom,
+      pinnedToBottom: state.pinnedToBottom && !readerMovedUp(main),
       scrollTop: main.scrollTop,
       scrollHeight: main.scrollHeight,
       clientHeight: main.clientHeight,

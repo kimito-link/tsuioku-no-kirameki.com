@@ -124,8 +124,10 @@ async function seedYtSynthetic(sw, { videoId, platform, title, streamUrl, startI
   );
 }
 
+/** 画面に描かれた後の位置を読む。中身が伸びた直後・描かれる前の位置は、読み手の目に入らない */
 async function readScrollState(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
     const main = document.querySelector('.nl-main');
     const dev = document.getElementById('devMonitorDetails');
     const mr = main.getBoundingClientRect();
@@ -220,6 +222,7 @@ test.describe('POP スクロール位置の保護', () => {
     const midTarget = Math.floor(after2.maxScrollTop * 0.5);
     await page.evaluate((y) => {
       const main = document.querySelector('.nl-main');
+      main.dispatchEvent(new Event('wheel', { bubbles: true }));
       main.scrollTop = y;
     }, midTarget);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
