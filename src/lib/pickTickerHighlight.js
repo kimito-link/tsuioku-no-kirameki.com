@@ -31,7 +31,6 @@
 import { pickLatestCommentEntry } from './pickLatestComment.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
-import { showFaceOnError } from './faceOnError.js';
 
 /** バケット幅(=最小表示秒数)。これ未満の頻度では切り替わらない。 */
 export const TICKER_BUCKET_MS = 7000;
@@ -410,10 +409,7 @@ export function decorateTickerLine(segA, opts = {}) {
     );
     const src = String(opts.avatarSrc || '');
     const ok = typeof opts.isHttpUrl === 'function' ? opts.isHttpUrl(src) : /^https?:\/\//i.test(src);
-    if (avatar && ok) {
-      avatar.referrerPolicy = 'no-referrer';
-      showFaceOnError(avatar);
-    }
+    if (avatar && ok) avatar.referrerPolicy = 'no-referrer';
   } catch { /* 仕上げの失敗は描画本体を壊さない */ }
 }
 
