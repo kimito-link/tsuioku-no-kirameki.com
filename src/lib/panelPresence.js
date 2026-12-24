@@ -65,7 +65,8 @@ const NO_DRAFT = ':has(#commentInput:placeholder-shown)';
 export const POP_SPLIT_CSS = `
   ${LIVE_POP} :is(#topSupportRankStrip, #sceneStoryUserLaneGuideTop, #sceneStoryUserLaneStack, #sceneStoryUserLaneGuideBottom),
   ${LIVE_POP_COMPOSE} .nl-comment-compose--primary${NO_DRAFT} :is(.nl-comment-compose__field, .nl-cheer-palette-wrapper, #postCommentBtn),
-  ${LIVE_POP_COMPOSE}${NO_DRAFT} #composeQuickOpenBtn {
+  ${LIVE_POP_COMPOSE}${NO_DRAFT} #composeQuickOpenBtn,
+  ${LIVE_POP_COMPOSE}${NO_DRAFT} #micQuickOpenBtn {
     display: none !important;
   }
   /* 鉛筆が無い間、「TOPへ」は右下の角へ。 */

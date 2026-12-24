@@ -3,18 +3,21 @@
  * popup-entry の行数を増やさないため、ボタンの見た目と保存だけをここへ出す。
  */
 import { KEY_VOICE_READING_ENABLED } from '../../lib/voiceKeys.js';
+import { mountMuteButton } from '../muteButton.js';
+import { setSoundMuted } from '../soundHush.js';
 import { voiceButtonLabelFor, syncVoiceButtonLabel } from '../../lib/voiceButtonLabel.js';
 
 /**
  * @param {(id: string) => HTMLElement|null} $
  */
 export function wirePanelVoiceReadingButton($) {
+  const voiceButton = $('openComeviewVoiceBtn');
+  const mute = voiceButton && mountMuteButton(voiceButton);
   /** @param {boolean} on */
   const paint = (on) => {
     const btn = $('openComeviewVoiceBtn');
     if (!btn) return;
-    const word = btn.querySelector('.nl-compose-qbtn__word');
-    if (word) word.textContent = on ? '読み上げON' : '読み上げOFF';
+    mute?.setReading(on);
     btn.classList.toggle('is-on', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     // v0.1.2317: 押せない(動画・アーカイブ)あいだは、押せない理由を出す(voiceButtonLabel.js)
@@ -38,6 +41,7 @@ export function wirePanelVoiceReadingButton($) {
     read((/** @type {boolean} */ on) => {
       if (!canToggle()) return;
       const next = !on;
+      if (next) setSoundMuted(false);
       try {
         chrome.storage.local.set({ [KEY_VOICE_READING_ENABLED]: next }, () => {
           try { void chrome.runtime.lastError; } catch { /* no-op */ }

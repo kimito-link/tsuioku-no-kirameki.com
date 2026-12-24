@@ -337,7 +337,7 @@ import {
 } from '../lib/venueHeat.js';
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
-import { VoicePlayer } from '../lib/voicePlayer.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
+import { VoicePlayer } from '../lib/voicePlayer.js'; import { mountMuteButton } from './muteButton.js'; import { setSoundMuted, watchSoundHush } from './soundHush.js'; import { mountVoiceInput } from './voiceInputButton.js'; import { startVoiceInputSession } from './voiceInputSession.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
 import { voiceSpeakerKeysOfRows } from '../lib/voiceBusyPriority.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
@@ -2635,6 +2635,9 @@ export function mountVenueBarButton(options = {}) {
   voiceBtn.textContent = '🔈 読み上げ: OFF';
   voiceBtn.title = 'コメントを声で読み上げます。押すたびに入と切が変わります';
   
+  const mute = mountMuteButton(voiceBtn);
+  mute.button.classList.add('nlsb-comeview-btn');
+
   const voiceStatus = document.createElement('span');
   voiceStatus.className = 'nlsb-voice-status';
   const voiceLag = document.createElement('span'); // P5: 読み上げの遅れの一言(文言と判定は lib の voiceLagNotice.js)
@@ -2680,7 +2683,7 @@ export function mountVenueBarButton(options = {}) {
   }
   const giftBtn = !isStandalone && typeof options.openGift === 'function' ? createVenueGiftButton(options.openGift, { label: options.giftLabel, reasonText: options.giftReasonText, tuck: (on, note) => setTucked(on, note), stripHint: !!options.giftItems }) : null; // v0.1.1870 公式のギフト画面を開く(lib の venueComposeBox.js)
   const giftStrip = !isStandalone && options.giftItems ? createVenueGiftStrip({ ...options.giftItems, tuck: (on, note) => setTucked(on, note) }) : null; // v0.1.1875 公式と同じアイテムの帯(lib の venueComposeBox.js)
-  const composeBox = !isStandalone && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { platform: options.statPlatform || '', reasonText: options.postReasonText }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
+  const composeBox = !isStandalone && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { platform: options.statPlatform || '', reasonText: options.postReasonText, mountVoiceInput: (parts) => mountVoiceInput({ ...parts, faceUrl: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.link), start: startVoiceInputSession }) }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
   const venueMaximize = mountVenueMaximize(root, document, hasVenueExtensionContext);
   const venueScaleButton = mountVenueUserScale(seating, document);
   const windowVideo = options.windowPage && !isObsCapture ? createVenueWindowVideo(root, { page: options.windowPage, maximize: venueMaximize }) : null;
@@ -2701,6 +2704,7 @@ export function mountVenueBarButton(options = {}) {
     windowMenuButtons: [venueScaleButton, venueMaximize.button, ...windowOnly],
     tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn],
     voiceButton: voiceBtn,
+    muteButton: mute.button,
     voiceNotes: { status: voiceStatus, lag: voiceLag, gpuTip: voiceGpuTip },
     giftStrip,
     statStrip: statStrip.el
@@ -3231,7 +3235,8 @@ export function mountVenueBarButton(options = {}) {
     storageOnChanged: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null, // P2: 音量の追従
     onDiag: publishVenueVoiceDiag,
     onToggle: (/** @type {boolean} */ enabled, /** @type {boolean} */ readNameEnabled, /** @type {boolean} */ toggleBusy) => {
-      pickupVoice.noteWanted(enabled);
+      pickupVoice.noteWanted(enabled && !voicePlayer.hushed);
+      mute.setReading(enabled);
       if (!open) voicePlayer.diag.venueGate = enabled ? 'headless' : (voicePlayer.readingWanted ? 'headless-waiting-engine' : 'panel-closed');
       if (!enabled) updatePickupBanner(null);
       if (!voicePlayer.readingWanted) hiddenSpeechBuf.clear();
@@ -3279,6 +3284,7 @@ export function mountVenueBarButton(options = {}) {
     if (voicePlayer.readingWanted) {
       voicePlayer.disable();
     } else {
+      setSoundMuted(false);
       voicePlayer.enable();
     }
   });
@@ -3286,6 +3292,10 @@ export function mountVenueBarButton(options = {}) {
   //   forceOn が ON を保存し、会場を開かない人も「読み上げON」になっていた(初めての人が驚く)。会場を開いたら ON にするのは
   //   setOpen(true) の側(comeview の ?voice=1 相当・保存状態に関わらず)。OBS 透過は enable が isObsMode でスキップする。
   void voicePlayer.initialize();
+  watchSoundHush(({ quiet }) => {
+    voicePlayer.setHushed(quiet);
+    pickupVoice.noteWanted(voicePlayer.readingWanted && !quiet);
+  });
   let aggregateTimer = 0;
   let aggregateInFlight = false;
   /** 走っている集計の終わり(配信を移った直後の取り直しが、前の配信の集計に弾かれないよう待つ) */

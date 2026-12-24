@@ -51,8 +51,16 @@ function createPopup(doc, name) {
   panel.className = `nlsb-popup nlsb-${name}`;
   panel.popover = 'auto';
   button.popoverTargetElement = panel;
-  // Twitch や ABEMA はページが Esc を止めるので、ブラウザ任せでは閉じない。開いている間だけ先に受けて自分で閉じる
-  const view = doc.defaultView;
+  closePopoverOnEscape(panel);
+  return { button, panel };
+}
+
+/**
+ * Twitch や ABEMA はページが Esc を止めるので、ブラウザ任せでは閉じない。開いている間だけ先に受けて自分で閉じる
+ * @param {HTMLElement} panel
+ */
+export function closePopoverOnEscape(panel) {
+  const view = panel.ownerDocument.defaultView;
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.key !== 'Escape' || e.isComposing) return;
     e.preventDefault();
@@ -63,7 +71,6 @@ function createPopup(doc, name) {
     if (/** @type {ToggleEvent} */ (e).newState === 'open') view?.addEventListener('keydown', onKey, true);
     else view?.removeEventListener('keydown', onKey, true);
   });
-  return { button, panel };
 }
 
 /**
@@ -73,6 +80,7 @@ function createPopup(doc, name) {
  *   windowMenuButtons: HTMLElement[],
  *   tools: HTMLElement[],
  *   voiceButton: HTMLElement,
+ *   muteButton: HTMLElement,
  *   voiceNotes: { status: HTMLElement, lag: HTMLElement, gpuTip: HTMLElement },
  *   giftStrip?: HTMLElement | null,
  *   statStrip: HTMLElement
@@ -101,7 +109,7 @@ export function createVenueControls(seating, parts) {
     if (btn && !btn.matches('.nlsb-venue-scale, .nlsb-gift-item')) menu.panel.hidePopover();
   });
 
-  toolsHost.append(parts.voiceButton, voice.button, voice.panel, ...parts.tools, menu.button, menu.panel);
+  toolsHost.append(parts.voiceButton, parts.muteButton, voice.button, voice.panel, ...parts.tools, menu.button, menu.panel);
 
   const arrange = (/** @type {'wide' | 'mid' | 'narrow'} */ fit) => {
     if (seating.dataset.controls === fit) return;
@@ -198,6 +206,7 @@ export const VENUE_MENU_CSS = `
     background: #ffd88a;
     color: #3a2c08;
   }
+  [data-controls='narrow'] .nl-mute-btn > span { display: none; }
   .nlsb-menu-btn { anchor-name: --nlsb-menu; }
   .nlsb-voice-note-btn { anchor-name: --nlsb-voice-note; }
   .nlsb-menu { position-anchor: --nlsb-menu; }

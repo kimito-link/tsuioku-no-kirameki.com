@@ -70,11 +70,11 @@ describe('配線: 横の欄の動画カードと会場の件数の行は同値�
     expect(card).toContain("setAttrIfChanged(thumb, 'src', thumbnail)");
     expect(card).toContain('tags.dataset.nlTagSig');
   });
-  it('読み上げボタンの title は言い換え前の値で比べる', () => {
-    const b = popup.indexOf('function syncVoiceCommentButton(');
+  it('認識テストのボタンの title は言い換え前の値で比べる', () => {
+    const b = popup.indexOf('function syncVoiceSrCheckButton(');
     const body = popup.slice(b, popup.indexOf('\n}\n', b));
     expect(body).not.toMatch(/\.title\s*=/);
-    expect((body.match(/setAttrFromSourceIfChanged\(/g) || []).length).toBe(2);
+    expect((body.match(/setAttrFromSourceIfChanged\(/g) || []).length).toBe(1);
   });
   it('会場の件数の行は sig が同じなら作り直さない', () => {
     const v = strip(read('src/extension/venueVideoGrid.js'));

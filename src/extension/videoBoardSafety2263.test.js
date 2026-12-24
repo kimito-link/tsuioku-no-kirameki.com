@@ -39,7 +39,7 @@ it('blocks reading activation in video, including an already queued click, and r
   const reads = [];
   const set = vi.fn();
   vi.stubGlobal('chrome', { runtime: {}, storage: {
-    local: { get: (_keys, cb) => reads.push(cb), set },
+    local: { get: (_keys, cb) => { if (cb) reads.push(cb); }, set },
     onChanged: { addListener() {} },
   } });
   try {
