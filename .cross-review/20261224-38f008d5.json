@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "38f008d511ba9c80d1548b8bf572e75c42dc66e2",
+  "base": "686232fa8e3c205f3717dd68990ec3421b198a3c",
+  "at": "2026-12-24T04:49:17+00:00",
+  "fixedBy": "claude",
+  "what": "giftStorageRmw: set が時間切れ以外(容量切れ等)で断られた・読み込みが時間切れのままだったギフトの更新をキーごとに覚え、次にそのキーを書くときに先に足し直す。次のギフトが来なくても 5/15/60 秒で書き直す",
+  "why": "以前は onError に知らせるだけで二度と書かず、NDGR は同じ番号を二度送らないので、保存が失敗している間に届いたギフトは保存が戻っても消えたままだった",
+  "focus": "足し直しで二重にならないか(messageId・noticeKey・mergeGiftUsers の鍵)、set の時間切れを持ち越さないこと、あふれ分(置き場)のつなぎ方、書き直しの予約が止まること",
+  "files": [
+    ".pending-changelog/gift-save-failure-keep.md",
+    "src/lib/giftStorageRmw.js",
+    "src/lib/giftStorageRmwWriteFailure.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

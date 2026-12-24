@@ -34,6 +34,7 @@ import {
   ytPanelSiteOfUrl,
   buildYtPanelSrc,
   readYtPanelStreamKey,
+  readYtPanelSite,
 } from './youtube/ytPanelRoute.js';
 import { lvFromWatchUrl } from './sidePanelLvFromTabs.js';
 import { readBroadcastIdParam } from './broadcastUrl.js';
@@ -66,6 +67,11 @@ export function buildSidePanelIframeSrc(baseSrc, search) {
   return base + (base.includes('?') ? '&' : '?') + 'lv=' + lv;
 }
 
+/** ニコニコのページか(ニコ生・ニコニコ動画のトップや検索も) @param {unknown} url */
+function isNicoTabUrl(url) {
+  return /^https:\/\/(?:[a-z0-9-]+\.)*nicovideo\.jp\//.test(String(url || ''));
+}
+
 /**
  * v0.1.2265: 前面タブが変わったとき、横の欄の iframe を次に何にするか。
  *   付け替えないときは null(いまの src を保つ)。
@@ -86,12 +92,14 @@ export function nextSidepanelIframeSrc(p = {}) {
   if (ident && ident.service && ident.service !== 'youtube') return null;
   if (isYtPanelTabUrl(tabUrl)) {
     const k = ytPanelStreamKeyOfUrl(tabUrl);
-    if (!isYtPanelSrc(currentSrc) || (k && k !== readYtPanelStreamKey(currentSrc))) {
-      return buildYtPanelSrc(k, ytPanelSiteOfUrl(tabUrl));
-    }
-    return null;
+    const site = ytPanelSiteOfUrl(tabUrl);
+    // 配信の番号が無いページ(トップ・TikTok のおすすめ等)は、同じサービスなら今の中身を保ち、別のサービスなら付け替える
+    const moved = k ? k !== readYtPanelStreamKey(currentSrc) : site !== readYtPanelSite(currentSrc);
+    return !isYtPanelSrc(currentSrc) || moved ? buildYtPanelSrc(k, site) : null;
   }
   const lv = lvFromWatchUrl(tabUrl);
+  // ニコニコのトップなど(視聴ページ以外)へ移ったら、ほかのサービスの中身を残さない
+  if (!lv && isYtPanelSrc(currentSrc) && isNicoTabUrl(tabUrl)) return nicoBase || null;
   if (!lv || lv === String(p.shownLv || '')) return null;
   return buildSidePanelIframeSrc(nicoBase, `?lv=${lv}`);
 }

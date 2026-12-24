@@ -16,6 +16,7 @@
 
 import { topSupportRankLineModels } from './topSupportRankStripLines.js';
 import { influenceBadgeHtml } from './influenceBadge.js';
+import { influenceFaceAttr } from './personTileDom.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
 import {
@@ -209,7 +210,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
           : `<span class="nl-top-support-rank__id" title="${idTitle}">${idText}</span>`;
       const inner = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count.toLocaleString('ja-JP')}${escapeHtml(unitSuffix)}</span>
-        <span class="nl-top-support-rank__thumb-wrap">
+        <span class="nl-top-support-rank__thumb-wrap"${m.isBroadcaster ? '' : influenceFaceAttr({ userId: m.userKey })}>
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceTagHtml(m)}
         </span>
         ${idBlock}

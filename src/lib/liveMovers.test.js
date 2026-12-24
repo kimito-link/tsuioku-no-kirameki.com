@@ -35,7 +35,7 @@ describe('buildMoversHtml', () => {
     const h = buildMoversHtml({ movers, firstSample: false, giftAt: 1795258000000, giftSpanMs: 61_000 });
     expect(h).not.toContain('<b>0</b>');
     expect(h).toContain('&lt;b&gt;0&lt;/b&gt;');
-    expect(h).toContain('+100pt');
+    expect(h).toContain('🎁+100<');
     expect(h).toContain('直近 61 秒の増分');
     expect(h).toContain('（ほか 2人）');
     expect(h).not.toContain('順位表');

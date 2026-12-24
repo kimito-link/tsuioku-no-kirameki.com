@@ -82,8 +82,8 @@ describe('配線: shim は「最後に見た配信」を翻訳するだけ(SPEC 
   const manifest = JSON.parse(readFileSync(new URL('../../../extension/manifest.json', import.meta.url), 'utf8'));
   it('記録の更新で「最後に見た配信」を知らせない(newestVideoIdOf(next) の知らせが無い)', () => {
     expect(shim).not.toMatch(/newestVideoIdOf\(next\)/);
-    expect(shim).toContain("announceLastWatch(lvOfLastStream(lastStreamValue), 'page')");
-    expect(shim).toContain("announceLastWatch(lvOfLastStream(lastStreamValue), 'resolve')");
+    expect(shim).toContain("announceLastWatch(lvToFollow(), 'page')");
+    expect(shim).toContain("announceLastWatch(lvToFollow(), 'resolve')");
   });
   it('popup の疑似 lv の書き込みを yt_last_stream_url へ向け直す', () => {
     expect(shim).toContain('items[YT_LAST_STREAM_URL_KEY] = lastStreamValue');

@@ -1,7 +1,9 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
-import { auditInfluenceFaces, influenceFaceKeysValue } from './influenceFaceAudit.js';
-import { collectInfluenceFaces, syncPersonTileInfluence } from './personTileDom.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { NOT_PERSON_FACE_IMG_CLASSES, PERSON_FACE_IMG_CLASSES, PERSON_FACE_IMG_SELECTOR, auditInfluenceFaces, influenceFaceKeysValue } from './influenceFaceAudit.js';
+import { collectInfluenceFaces, collectUnregisteredFaces, influenceFaceAttr, syncPersonTileInfluence } from './personTileDom.js';
 
 const now = 1_000_000_000_000;
 const map = {
@@ -39,7 +41,7 @@ describe('控えがあるのに札が出ていない顔を数える', () => {
     ];
     const r = auditInfluenceFaces(faces, map, now);
     expect(r).toMatchObject({ faces: 5, withCount: 2, missing: 1, missingKeys: ['tt:@kawa'], unread: 1, unreadKeys: ['tt:unread'], noKeys: 1 });
-    expect(r.byWhere.venue).toEqual({ faces: 4, withCount: 1, missing: 1, unread: 1, noKeys: 1 });
+    expect(r.byWhere.venue).toEqual({ faces: 4, withCount: 1, noCount: 1, missing: 1, unread: 1, noKeys: 1, unregistered: 0 });
   });
 
   it('期限切れの控えは、まだ読んでいない顔に数える', () => {
@@ -59,3 +61,46 @@ describe('控えがあるのに札が出ていない顔を数える', () => {
     expect(Object.keys(r.byWhere)).toEqual(['storyLane']);
   });
 });
+
+describe('札の部品を通っていない顔を数える', () => {
+  it('部品を通っていない人の顔の画像は unregistered、通った顔(HTML の印つき)は数えて札を見る', () => {
+    document.body.innerHTML = '';
+    const box = document.createElement('div');
+    box.id = 'venueSpeech';
+    box.innerHTML = `<div${influenceFaceAttr({ userId: 'kk:1001' })}><img class="nlsb-roster-avatar" src="a.png"></div>`
+      + '<div><img class="nlsb-pickup__face" src="b.png"></div><img class="nl-live-stat-icon" src="c.png"><img class="nlsb-hover-card__avatar">';
+    document.body.appendChild(box);
+    const r = auditInfluenceFaces(collectInfluenceFaces(document), map, now, collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR));
+    expect(r.withCount).toBe(1);
+    expect(r.missing).toBe(1);
+    expect(r.unregistered).toBe(1);
+    expect(r.unregisteredAt).toEqual(['venueSpeech nlsb-pickup__face']);
+    expect(r.byWhere.venueSpeech).toMatchObject({ faces: 2, unregistered: 1, missing: 1 });
+  });
+
+  it('人数が無いと分かっている顔は noCount', () => {
+    document.body.innerHTML = '';
+    syncPersonTileInfluence(laneTile('a', 'lane'), {}, { userId: 'tt:none' });
+    expect(auditInfluenceFaces(collectInfluenceFaces(document), map, now).noCount).toBe(1);
+  });
+
+  it('ソースにある画像の class は、人の顔か人の顔でないかのどちらかに分けてある', () => {
+    const files = [...readdirRecursive('src'), ...readdirRecursive('extension-youtube/src')].filter((f) => f.endsWith('.js') && !f.includes('.test.'));
+    const classes = new Set();
+    for (const f of files) {
+      const s = fs.readFileSync(f, 'utf8');
+      for (const m of s.matchAll(/<img[^>]*?class="([^"$]+)/g)) classes.add(m[1].split(/\s+/)[0]);
+      for (const m of s.matchAll(/createElement\(['"]img['"]\)/g)) {
+        const c = /className\s*=\s*['"`]([^'"`$ ]+)/.exec(s.slice(m.index, m.index + 400));
+        if (c) classes.add(c[1]);
+      }
+    }
+    const known = new Set([...PERSON_FACE_IMG_CLASSES, ...NOT_PERSON_FACE_IMG_CLASSES]);
+    expect([...classes].filter((c) => !known.has(c)).sort()).toEqual([]);
+  });
+});
+
+/** @param {string} dir @returns {string[]} */
+function readdirRecursive(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? readdirRecursive(path.join(dir, d.name)) : [path.join(dir, d.name)]));
+}

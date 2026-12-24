@@ -28,7 +28,7 @@ import {
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
-import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
+import { classifyYtWatchContentKind, summarizeChannelRecordedLives, ytPlaybackCountForKind } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
 import { buildYtVideoWatchCardModel } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { compactVideoWatchCardForStorage } from '../../src/lib/videoWatch/videoWatchCardStorage.js';
@@ -85,6 +85,7 @@ globalThis.__nlsMcpDiagServices = {
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { isTtFeedUrl } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
@@ -212,11 +213,11 @@ function publishVideoWatchCard(parts) {
   const videoId = String(parts?.videoId || '').trim();
   if (!videoId) return;
   // v0.1.2303: 中身が前回と同じなら書かない(コメントが1万件あると札が数 MB になる。5秒ごとに書き直さない)。
-  //   配信の記録(recorded・livePeople)の変化は 60 秒ごとの書き直しで拾う。
+  //   配信の記録(recorded・livePeople・chatRecorded の件数)の変化は 60 秒ごとの書き直しで拾う。
   //   「全部読む」の読み込み中は 15 秒に 1 回まで(札が大きくなるので、毎回書くと低スペック機で重い)。終わったら最後の分を書く。
   const loadingAll = !!(parts.commentFeed && parts.commentFeed.loading === true && parts.commentFeed.mode === 'all');
   const sig = JSON.stringify([
-    videoId, parts.title || '', parts.viewCount ?? null, parts.facts || null,
+    videoId, parts.title || '', parts.viewCount ?? null, parts.chatRecorded > 0, parts.facts || null,
     loadingAll ? `loading:${Math.floor(Date.now() / 15_000)}` : (parts.listsVersion || 0),
     loadingAll ? null : (parts.commentFeed || null), parts.pageSignals || null, Math.floor(Date.now() / 60_000),
     (parts.related || []).map((/** @type {any} */ r) => r?.videoId).join(','), parts.head || null, // v0.1.2308: 関連動画・頭が変わったら書く
@@ -252,6 +253,7 @@ function publishVideoWatchCard(parts) {
         videoId,
         title: parts.title || '',
         viewCount: parts.viewCount,
+        chatRecorded: parts.chatRecorded,
         recorded,
         videoAuthors: parts.videoAuthors || [],
         videoComments: parts.videoComments || [],
@@ -969,7 +971,7 @@ async function relayToVideoCommentTab(videoKey, text) {
     return null;
   }
   const hits = tabs
-    .filter((t) => typeof t.id === 'number' && videoIdentityFromUrl(String(t.url || ''))?.key === videoKey)
+    .filter((t) => typeof t.id === 'number' && (videoIdentityFromUrl(String(t.url || ''))?.key === videoKey || (videoKey.startsWith('ttvid:') && isTtFeedUrl(t.url))))
     .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
   for (const t of hits) {
     try {
@@ -1839,8 +1841,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (senderTabId != null) videoCardOwnerTabId = senderTabId;
           publishVideoWatchCard({
             videoId,
+            chatRecorded: kind === 'live_replay' ? summaries[videoId]?.itemCount || 0 : 0,
             title: summaries[videoId]?.title || payload.title || '',
-            viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
+            viewCount: ytPlaybackCountForKind(kind, typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount),
             channelId: summaries[videoId]?.broadcasterChannelId || payload.broadcasterChannelId || '',
             handle: summaries[videoId]?.broadcasterHandle || payload.broadcasterHandle || '',
             sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : summaries[videoId]?.sourceUrl || '',

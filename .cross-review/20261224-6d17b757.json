@@ -1,0 +1,50 @@
+{
+  "reviewedSha": "6d17b7574cde535b3042d271e83682344ddda64e",
+  "base": "97f93b6bd531d3d775fa47dde27a1ed08b5c2882",
+  "at": "2026-12-24T04:50:30+00:00",
+  "fixedBy": "claude",
+  "what": "終わった YouTube 配信で、配信中に記録したチャットの件数を横の欄の「記録」に出す。仮の再生数 0 を動画のカードに入れない。",
+  "why": "会社PC の実ページで、記録が472件ある録画へ戻ると「読み込み中…」のまま90秒以上変わらなかったため。",
+  "focus": "通常の動画(チャットの記録なし)の表示が変わらないか。コメント欄を読めたあとの件数が混ざらないか。カードの書き直しが増えて重くならないか。",
+  "files": [
+    ".cross-review/20261224-0e6ffa5d.json",
+    ".pending-changelog/yt-ended-chat-count.md",
+    ".pending-changelog/yt-ended-zero-views.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopStats.test.js",
+    "src/lib/youtube/ytVideoWatchCard.js",
+    "src/lib/youtube/ytVideoWatchMeta.js",
+    "src/lib/youtube/ytVideoWatchMeta.test.js",
+    "tests/e2e/youtube-replay-to-live.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 666,
+      "log": "20261224-133921-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 219,
+          "reason": "署名に `parts.chatRecorded`（1843行の `summaries[videoId].itemCount`）を入れたため、件数が変わると 215–216行の「60秒ごと」「全部読むは15秒に1回」を通らず、`content-chat-entry.js` の `setInterval(sendMeta, 5000)` ごとに札全体を書く。件数は `scheduleYtChatSummaryFlush`（2260行、`YT_CHAT_STORAGE_FLUSH_MS` は400ms）と `YT_BACKFILL_ITEMS`（1987行）が更新する。同じ件数なら224行で戻る。",
+          "handled": "直した: 署名には件数でなく「記録があるか」だけを入れ、件数の変化は60秒ごとの書き直しで拾う"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/videoWatch/videoTopStats.js",
+          "line": 304,
+          "reason": "`chatOnly`（291行、`recorded == null` かつ `chatRecorded > 0`）だと `videoLoadStateHtml` を出さない。`videoLoadState`（216行）は `commentFeed.error` を「止まりました」にするが、コメントを1件も読んでいない録画ではその表示が出ない。",
+          "handled": "直した: 読み込みが止まったときは「止まりました」を出す"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

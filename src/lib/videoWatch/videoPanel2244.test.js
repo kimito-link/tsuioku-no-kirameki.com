@@ -332,7 +332,7 @@ describe('② 録画・ニコ動へ移ったら、外枠はそのサービスの
     expect(src).toContain('nextSidepanelIframeSrc');
     const lib = readFileSync(join(ROOT, 'src/lib/sidepanelIframeSrc.js'), 'utf8');
     expect(lib).toMatch(/videoPanelSrcForTab\(tabUrl, currentSrc, nicoBase\)/);
-    expect(lib).toMatch(/k && k !== readYtPanelStreamKey\(currentSrc\)/);
+    expect(lib).toMatch(/k \? k !== readYtPanelStreamKey\(currentSrc\)/);
   });
 });
 

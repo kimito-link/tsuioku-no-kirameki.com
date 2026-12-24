@@ -6,6 +6,7 @@ import {
   parseYtViewCountFromText,
   viewCountFromVideoViewCountRenderer,
   viewCountInInnertube,
+  ytPlaybackCountForKind,
   classifyYtWatchContentKind,
   parseYtPaidCommentAmount,
   ytVideoCommentAuthorsFromInnertube,
@@ -17,6 +18,16 @@ import {
 } from './ytVideoWatchMeta.js';
 import { isYtWatchLikeUrl, parseYtVideoIdFromUrl } from './ytPageMeta.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
+
+describe('ytPlaybackCountForKind', () => {
+  it('終わったばかりの配信の仮の 0 は出さない。通常の動画の 0 は本物', () => {
+    expect(ytPlaybackCountForKind('live_replay', 0)).toBeNull();
+    expect(ytPlaybackCountForKind('live_replay', 120)).toBe(120);
+    expect(ytPlaybackCountForKind('video', 0)).toBe(0);
+    expect(ytPlaybackCountForKind('live', 120)).toBeNull();
+    expect(ytPlaybackCountForKind('video', null)).toBeNull();
+  });
+});
 
 describe('isYtShortsUrl / isYtWatchOrShortsUrl', () => {
   it('Shorts の URL だけ真', () => {
