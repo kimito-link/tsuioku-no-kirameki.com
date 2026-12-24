@@ -1,5 +1,5 @@
-# quiet-desktop.ps1 — scripts/quiet-run.mjs と scripts/window-watch.mjs から呼ばれる Windows の窓口。直接は使わない。
-# BOM なしの UTF-8 を Windows PowerShell 5.1 が読み違えても壊れないよう、日本語はコメントだけに置く。
+# Windows side of scripts/quiet-run.mjs and scripts/window-watch.mjs. Do not call directly.
+# ASCII only: Windows PowerShell 5.1 reads this as Shift_JIS, and a Japanese comment can swallow its line break.
 param([Parameter(Mandatory)][ValidateSet('run', 'watch')][string]$Mode, [int]$Seconds = 60, [int]$Root = 0)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'

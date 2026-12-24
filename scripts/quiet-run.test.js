@@ -1,7 +1,8 @@
 // quiet-run.test.js — Windows で窓が出る物を、人の画面と別のデスクトップへ回すこと。
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { quietRun, quoteArg, windowsCommand } from './quiet-run.mjs';
+import { HELPER, quietRun, quoteArg, windowsCommand } from './quiet-run.mjs';
 import { parseRow, windowsFrom } from './window-watch.mjs';
 
 it('引数を Windows の決まりで囲む', () => {
@@ -35,4 +36,8 @@ it('別のデスクトップの中・Windows 以外では、そのまま動か�
 it('動かした物の子孫が人の画面に出した窓だけを数える', () => {
   const rows = ['opened\t10:00:00.000\t0,0,800x600\tchrome.exe:9 < node.exe:5 < claude.exe:1', 'already\t10:00:00.000\t0,0,1x1\tnode.exe:5', 'front\t10:00:01.000\t0,0,9x9\tClaude.exe:55'].map(parseRow);
   expect(windowsFrom(rows, 5).map((r) => r.chain[0])).toEqual(['chrome.exe:9']);
+});
+
+it('Windows PowerShell 5.1 が読み違えないよう、窓口の .ps1 は ASCII だけ', () => {
+  expect(readFileSync(HELPER).filter((b) => b > 127)).toHaveLength(0);
 });
