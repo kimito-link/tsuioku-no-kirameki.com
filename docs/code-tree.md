@@ -62,7 +62,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (130)
+- 📁 **.cross-review/** (131)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -184,6 +184,7 @@
   - `20261224-f1acb129.json`
   - `20261224-f24cb19c.json`
   - `20261224-f52b713b.json`
+  - `20261224-f6875fba.json`
   - `20261224-influence-components.json`
   - `20261224-influence-every-face.json`
   - `20261224-influence-face-audit.json`
@@ -1490,7 +1491,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3836)
+- 📁 **src/** (3837)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2015,7 +2016,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3326)
+  - 📁 **lib/** (3327)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2691,6 +2692,7 @@
     - `atmosphereEverySurface.test.js`
     - `atmosphereGiftRows2376.test.js`
     - `atmosphereMemberColors.test.js`
+    - `atmosphereNoticeRows.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`
     - `audienceEngagementGap.extra.test.js`
