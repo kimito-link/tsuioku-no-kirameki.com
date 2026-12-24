@@ -1,0 +1,65 @@
+{
+  "reviewedSha": "6ce23b5f86889a7604f3e872227eca695b2972e1",
+  "base": "314579eab2a9d9778f06c5a73ddef9e49e005ffb",
+  "at": "2026-12-23T22:50:30+00:00",
+  "fixedBy": "claude",
+  "what": "閉じる直前のコメント(Twitch・Kick)、終わった番組の印(ニコ生)、番号0の連打(TikTok)、コメント数の節目のお祝い(ニコ生)の直し",
+  "why": "記録の抜けと、出なくなった表示を直すため",
+  "focus": "コメントの束を二重に送る・落とす場面、配信を移った直後や番組が続けて始まる場面で終了の印を誤って書く・書かない場面、節目のお祝いが出すぎる・出ない場面、非同期の順番の入れ替わり",
+  "files": [
+    ".pending-changelog/comment-milestone.md",
+    ".pending-changelog/last-comments-kept.md",
+    ".pending-changelog/program-ended-mark.md",
+    ".pending-changelog/tiktok-combo-zero.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/chEndedMarkerEarlierProgram.wiring.test.js",
+    "src/lib/liveEndedFlag.js",
+    "src/lib/liveEndedFlag.test.js",
+    "src/lib/platform/waitingBatches.js",
+    "src/lib/platform/waitingBatches.test.js",
+    "src/lib/popupCelebrationGate.js",
+    "src/lib/popupCelebrationGate.test.js",
+    "src/lib/tiktok/ttParse.js",
+    "src/lib/tiktok/ttParse.test.js",
+    "src/lib/watchProgramEndState.js",
+    "src/lib/watchProgramEndState.test.js",
+    "tests/e2e/comment-milestone-celebration.spec.js",
+    "tests/e2e/kick-recording.spec.js",
+    "tests/e2e/nico-program-ended.spec.js",
+    "tests/e2e/nico-record-merge-and-switch.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 130h55m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 914,
+      "log": "20261224-073514-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 1678,
+          "reason": "終了時刻は直前に読んだ埋め込みデータの pickEndedProgramEndAt を使うが、経過の凍結は同じ props の開始時刻ではなくグローバル programBeginAtMs のままである。ここが null（切替時に 13048 行で null に戻した直後を含む）だと buildLiveEndedFlagOnEnd は elapsedSecAtEnd を付けず、同じ番組の印は shouldWriteLiveEndedFlag が false で二度と書かない。resolveDisplayElapsedSec は elapsedSecAtEnd が null の終了印だとライブの経過を返すので、時間は伸び続ける。",
+          "handled": "直した: 開始時刻が空のときは、終了時刻と同じ埋め込みデータから補う。あわせて、埋め込みデータの番組 ID が終わった番組と同じときだけ開始と終了を使う(pickEndedProgramTimes)。前の番組のデータが残っていても混ざらない"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup-entry.js",
+          "line": 16052,
+          "reason": "同じ refreshGen のまま paint が重なると、古い方の await ensureCommentMilestonePrimedForCount が残っているあいだに新しい方が noteCommentMilestoneHighWater で高水位を進める。古い方が後から小さい countToShow で 2295 行の代入をするため高水位が戻り、次の増加で既に越えた区間をまた越えたとみなす。maybePlaySupportCelebration は 2148 行まで session dedupe に入れないので、その再生が重なると節目が2回出る。",
+          "handled": "直した: 高水位は小さい値へ戻さない。お祝いの重なり止めは、保存の確認を待つ前に入れる"
+        }
+      ]
+    }
+  ],
+  "note": "記録のファイル名と行番号は見直した時点のもの"
+}

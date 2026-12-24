@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   liveEndedStorageKey,
   buildLiveEndedFlag,
-  isLiveEndedFlag
+  isLiveEndedFlag, shouldWriteLiveEndedFlag
 } from './liveEndedFlag.js';
 
 describe('liveEndedStorageKey', () => {
@@ -67,5 +67,15 @@ describe('buildLiveEndedFlagOnEnd(配信終了時に書く印)', () => {
       expect(buildLiveEndedFlagOnEnd({ liveId: id, nowMs: 5_000 })).toBe(null);
     }
     expect(buildLiveEndedFlagOnEnd({ liveId: 'ch1', nowMs: NaN })).toBe(null);
+  });
+});
+
+describe('shouldWriteLiveEndedFlag', () => {
+  const current = { programLv: 'lv2', programBeginAtMs: 1000 };
+
+  it('印が無いときと、前の番組の印のときだけ書く', () => {
+    expect(shouldWriteLiveEndedFlag(undefined, current)).toBe(true);
+    expect(shouldWriteLiveEndedFlag({ liveId: 'ch1', endedAt: 900, programLv: 'lv1' }, current)).toBe(true);
+    expect(shouldWriteLiveEndedFlag({ liveId: 'lv2', endedAt: 5000, programLv: 'lv2' }, current)).toBe(false);
   });
 });

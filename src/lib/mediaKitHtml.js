@@ -7,6 +7,8 @@ import { faceBackgroundStyleAttr } from './faceOnError.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
+import { nicoUserPageUrl } from './nicoUserPage.js';
 import { mediaKitServiceCopy } from './platform/platformMetrics.js';
 import { giftAmountText, marketingViewFor } from './platform/marketingPlatformPlan.js';
 
@@ -120,50 +122,52 @@ function safeRasterDataUrl(raw) {
   return RASTER_DATA_URL_RE.test(value) ? value : '';
 }
 
-/** CSP の img-src で許可している公式CDNのみ(それ以外のURLは頭文字にフォールバック)。 */
-const REMOTE_ICON_RE = /^https:\/\/secure-dcdn\.cdn\.nimg\.jp\/[^\s"'<>]+$/i;
+const NICO_ICON_RE = /^https:\/\/secure-dcdn\.cdn\.nimg\.jp\/[^\s"'<>]+$/i;
+const HTTPS_URL_RE = /^https:\/\/[^\s"'<>]+$/i;
+
+/**
+ * 人の顔の URL。ID から顔の住所を作れるのはニコ生だけ。ほかのサービスの番号から作ると、無い画像か別の人の顔になるので、
+ * 記録にある顔だけを使う。
+ * @param {{ userId?: unknown, url?: unknown, platformId: string }} person
+ * @returns {string} 無ければ ''
+ */
+function personFaceUrl({ userId, url, platformId }) {
+  const recorded = String(url ?? '').trim();
+  if (platformId !== 'niconico') return HTTPS_URL_RE.test(recorded) && !NICO_ICON_RE.test(recorded) ? recorded : '';
+  return NICO_ICON_RE.test(recorded) && !isSiteDefaultSilhouetteUrl(recorded) ? recorded : deriveAvatarUrlFromUid(String(userId ?? '').trim());
+}
 
 /**
  * v0.1.682: 配信者アイコン(AGENTS.md §3.5 情報セットの原則)。
- * data URL(あれば) > 公式CDNのhttps URL直接参照 > userId から確定パターン導出 > 頭文字。
+ * data URL(あれば) > 顔の URL(personFaceUrl) > 頭文字。
  * 拡張側での fetch(CORS エラーの原因)はやめ、応援者サムネと同じ img 直接参照に統一。
  * @param {{ name?: unknown, userId?: unknown, iconUrl?: unknown }} broadcaster
  * @param {unknown} iconDataUrl
+ * @param {string} platformId
  */
-function broadcasterAvatarHtml(broadcaster, iconDataUrl) {
+function broadcasterAvatarHtml(broadcaster, iconDataUrl, platformId) {
   const embedded = safeRasterDataUrl(iconDataUrl || broadcaster?.iconUrl);
   const name = String(broadcaster?.name ?? '').trim();
   if (embedded) {
     return `<img class="avatar" src="${escapeAttr(embedded)}" alt="" width="88" height="88">`;
   }
-  const remote = String(broadcaster?.iconUrl ?? '').trim();
-  if (REMOTE_ICON_RE.test(remote)) {
-    return `<span class="avatar" ${faceBackgroundStyleAttr(remote, broadcaster?.userId)}></span>`;
-  }
-  const derived = deriveAvatarUrlFromUid(String(broadcaster?.userId ?? '').trim());
-  if (derived) {
-    return `<span class="avatar" ${faceBackgroundStyleAttr(derived)}></span>`;
+  const url = personFaceUrl({ userId: broadcaster?.userId, url: broadcaster?.iconUrl, platformId });
+  if (url) {
+    return `<span class="avatar" ${faceBackgroundStyleAttr(url, broadcaster?.userId)}></span>`;
   }
   const initial = Array.from(name || '配')[0] || '配';
   return `<div class="avatar avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</div>`;
 }
 
 /**
- * 数値 uid のユーザーページリンク(情報セットの原則のリンク部分)。匿名は ''。
- * @param {unknown} userId
- */
-function nicoUserPageUrl(userId) {
-  const uid = String(userId ?? '').trim();
-  return /^\d{1,18}$/.test(uid) ? `https://www.nicovideo.jp/user/${uid}` : '';
-}
-
-/**
- * PR4「応援者が主役」: 応援者の表示名(個人名 > 匿名NNN > ID)。
+ * PR4「応援者が主役」: 応援者の表示名(個人名 > 匿名NNN > ID)。ニコ生以外の ID は画面用の番号なので出さない。
  * @param {{ userId?: unknown, name?: unknown }} entry
+ * @param {string} platformId
  */
-function supporterDisplayName(entry) {
+function supporterDisplayName(entry, platformId) {
   const name = String(entry?.name ?? '').trim();
   if (name) return name;
+  if (platformId !== 'niconico') return '名前未取得';
   const uid = String(entry?.userId ?? '').trim();
   const anon = comeviewAnonLabel(uid);
   if (anon) return anon;
@@ -171,15 +175,15 @@ function supporterDisplayName(entry) {
 }
 
 /**
- * 応援者サムネ: 記名uidは公式確定パターンURL(CSPで当該CDNのみ許可)・匿名は頭文字丸。
- * @param {{ userId?: unknown }} entry
+ * 応援者サムネ: 顔の URL(personFaceUrl)・無い人は頭文字丸。
+ * @param {{ userId?: unknown, avatarUrl?: unknown }} entry
  * @param {string} displayName
+ * @param {string} platformId
  */
-function supporterAvatarHtml(entry, displayName) {
-  const uid = String(entry?.userId ?? '').trim();
-  const url = deriveAvatarUrlFromUid(uid);
+function supporterAvatarHtml(entry, displayName, platformId) {
+  const url = personFaceUrl({ userId: entry?.userId, url: entry?.avatarUrl, platformId });
   if (url) {
-    return `<span class="s-avatar" ${faceBackgroundStyleAttr(url)}></span>`;
+    return `<span class="s-avatar" ${faceBackgroundStyleAttr(url, entry?.userId)}></span>`;
   }
   const initial = Array.from(displayName || '応')[0] || '応';
   return `<span class="s-avatar s-avatar--fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
@@ -190,18 +194,19 @@ const SUPPORTER_MEDALS = ['🥇', '🥈', '🥉'];
 /**
  * @param {Array<Record<string, unknown>>} entries
  * @param {(entry: Record<string, unknown>) => string} valueLabel
- * @param {boolean} [masked] 共有用に伏せる: 名前・サムネ・リンクを出さず「応援者N」にする(v0.1.1712・マーケレポートの伏せ字設定と揃える)
+ * @param {boolean} masked 共有用に伏せる: 名前・サムネ・リンクを出さず「応援者N」にする(v0.1.1712・マーケレポートの伏せ字設定と揃える)
+ * @param {string} platformId
  */
-function supporterListHtml(entries, valueLabel, masked = false) {
+function supporterListHtml(entries, valueLabel, masked, platformId) {
   if (!entries.length) {
     return '<p class="s-empty">この期間の記録はまだありません</p>';
   }
   return `<ol class="s-list">${entries
     .map((entry, index) => {
-      const displayName = masked ? `応援者${index + 1}` : supporterDisplayName(entry);
+      const displayName = masked ? `応援者${index + 1}` : supporterDisplayName(entry, platformId);
       const medal = SUPPORTER_MEDALS[index] || `${index + 1}`;
       // 情報セットの原則: 記名 uid はユーザーページへのリンクも付ける(匿名はリンク先が無いので span)。
-      const pageUrl = masked ? '' : nicoUserPageUrl(entry?.userId);
+      const pageUrl = masked || platformId !== 'niconico' ? '' : nicoUserPageUrl(String(entry?.userId ?? ''));
       const nameHtml = pageUrl
         ? `<a class="s-name" href="${escapeAttr(pageUrl)}" rel="noopener noreferrer">${escapeHtml(displayName)}</a>`
         : `<span class="s-name">${escapeHtml(displayName)}</span>`;
@@ -210,7 +215,7 @@ function supporterListHtml(entries, valueLabel, masked = false) {
         `<span class="s-rank">${escapeHtml(medal)}</span>` +
         (masked
           ? `<span class="s-avatar s-avatar--fallback" aria-hidden="true">${escapeHtml(Array.from(displayName)[0] || '応')}</span>`
-          : supporterAvatarHtml(entry, displayName)) +
+          : supporterAvatarHtml(entry, displayName, platformId)) +
         nameHtml +
         `<span class="s-value">${escapeHtml(valueLabel(entry))}</span>` +
         `</li>`
@@ -225,8 +230,9 @@ function supporterListHtml(entries, valueLabel, masked = false) {
  * @param {boolean} [masked]
  * @param {string} [supportLead]
  * @param {ReturnType<typeof marketingViewFor>} [giftView]
+ * @param {string} [platformId]
  */
-function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', giftView = null) {
+function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', giftView = null, platformId = 'niconico') {
   if (!supportersRaw || typeof supportersRaw !== 'object') return '';
   const supporters = /** @type {{ giftTop?: unknown, commentTop?: unknown, regulars?: unknown }} */ (
     supportersRaw
@@ -257,11 +263,11 @@ function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', 
         <div class="s-grid">
           <div class="s-col">
             <h3>🎁 ギフト応援</h3>
-            ${supporterListHtml(giftTop, (entry) => `${formatGiftAmount(entry.points, giftView)}・${formatInteger(entry.count)} 件`, masked)}
+            ${supporterListHtml(giftTop, (entry) => `${formatGiftAmount(entry.points, giftView)}・${formatInteger(entry.count)} 件`, masked, platformId)}
           </div>
           <div class="s-col">
             <h3>💬 コメント応援</h3>
-            ${supporterListHtml(commentTop, (entry) => `${formatInteger(entry.count)} 件・${formatInteger(entry.liveCount)} 配信`, masked)}
+            ${supporterListHtml(commentTop, (entry) => `${formatInteger(entry.count)} 件・${formatInteger(entry.liveCount)} 配信`, masked, platformId)}
           </div>
         </div>
         ${regularsLine}
@@ -325,7 +331,8 @@ export function buildMediaKitHtml(stats, options = {}) {
   const sourceLiveLimit = Math.max(1, Math.floor(finiteNumber(options.sourceLiveLimit) || 60));
   const sourceLiveLimitReached = options.sourceLiveLimitReached === true;
   const omitVisitorTotal = options.omitVisitorTotal === true;
-  const serviceCopy = mediaKitServiceCopy(options.platformId || 'niconico');
+  const platformId = options.platformId || 'niconico';
+  const serviceCopy = mediaKitServiceCopy(platformId);
   const giftView = marketingViewFor(options.platformId);
 
   const followerLabels =
@@ -369,7 +376,7 @@ export function buildMediaKitHtml(stats, options = {}) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https://secure-dcdn.cdn.nimg.jp; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>${escapeHtml(broadcasterName)} - 追憶メディアキット</title>
   <style>
     :root {
@@ -506,7 +513,7 @@ export function buildMediaKitHtml(stats, options = {}) {
 <body>
   <main>
     <header>
-      ${broadcasterAvatarHtml(broadcaster, options.broadcasterIconDataUrl)}
+      ${broadcasterAvatarHtml(broadcaster, options.broadcasterIconDataUrl, platformId)}
       <div>
         <p class="eyebrow">追憶メディアキット</p>
         <h1>${escapeHtml(broadcasterName)}</h1>
@@ -539,7 +546,7 @@ export function buildMediaKitHtml(stats, options = {}) {
           </tbody>
         </table>
       </div>
-      ${supportersSectionHtml(/** @type {any} */ (stats)?.supporters, options.maskSupporters === true, serviceCopy.supportLead, giftView)}
+      ${supportersSectionHtml(/** @type {any} */ (stats)?.supporters, options.maskSupporters === true, serviceCopy.supportLead, giftView, platformId)}
       <aside class="sources">
         <h2>データの出所</h2>
         <p><strong>以下の統計データは、追憶のきらめきが配信中にこのPCへ記録した公式値・実測値です。</strong></p>

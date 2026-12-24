@@ -81,7 +81,9 @@ describe('配線: 会場の吹き出しを読み上げの声に合わせる(v0.1
     expect(venueSrcHas(venue, '} else if (ev.no && voiceActive()) {')).toBe(true);
   });
   it('★声が来なくても保険で吹き出しを出す(永久に出ない事故を作らない・PC 会場 v0.1.757 と同じ考え)', () => {
-    expect(venue).toMatch(/setTimeout\(\(\) => \{\s*waitingVoice\.delete\(ev\.no\);\s*bubble\(ev\.personKey, ev\.text\);\s*\}, VOICE_WAIT_MAX_MS\)/);
+    expect(venue).toMatch(/setTimeout\(\(\) => \{\s*waitingVoice\.delete\(ev\.no\);\s*queueBubble\(ev\.personKey, ev\.text\);\s*\}, voiceWaitMs\)/);
+    // 既定は 15 秒。アプリの会場(端末の声)だけ短い上限を渡す。
+    expect(venue).toContain('let voiceWaitMs = VOICE_WAIT_MAX_MS;');
   });
   it('★v0.1.1743: 声が終わるまで吹き出しを出しておく(声の長さを再生開始で渡す)', () => {
     expect(voiceSrc).toContain('f(clip.no, Math.round((buf.duration || 0) * 1000))');

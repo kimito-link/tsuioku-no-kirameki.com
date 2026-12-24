@@ -108,6 +108,7 @@ import { createPhonePostClient, mountPhonePostUi, takePostKey } from './live-vie
 // v0.1.1737: ギフトの効果音(右下の 🔇/🔊・既定は音なし)。拡張の会場モードと同じ音を、増えたギフトの金額帯で選ぶ。
 import { createPhoneSoundPlayer, mountPhoneSoundUi } from './live-view-sound.js';
 import { createPhoneVenue, mountPhoneVenueUi } from './live-view-venue.js';
+import { phoneVenueSupportersFromSnapshot } from '../src/lib/phoneVenueModel.js';
 import { createPhoneVoice, mountPhoneVoiceUi } from './live-view-voice.js';
 import { createPhoneRealtime } from './live-view-realtime.js';
 // iPhone アプリ(mobile/)の中だけ: ギフトの通知・振動・共有・画面を閉じても続く読み上げ(アプリの外では何もしない)。
@@ -118,7 +119,7 @@ import { createDemoDeviceVoice } from './live-view-demo-voice.js';
 // PC が無くても試せるデモ(/live-view?v=demo)。作り物の配信を端末の中だけで流す(サーバーに取りに行かない)。
 import { createDemoSource, isDemoToken } from './live-view-demo.js';
 // iPhone アプリの「🚩 見たくない人を隠す・報告する」(審査 1.2)。隠すのはこの端末の画面だけ。
-import { mountPhoneBlockUi, readBlocklist } from './live-view-block.js';
+import { mountPhoneBlockUi, openPhoneBlockSheet, readBlocklist } from './live-view-block.js';
 import { applyPhoneBlocklist, isBlockedCommentNo, rememberCommentAuthors } from '../src/lib/phoneBlocklist.js';
 import { mergeLiveRowsIntoMirror } from '../src/lib/liveEvents.js';
 import { pickSpokenTickerRow } from '../src/lib/phoneVoice.js';
@@ -758,6 +759,10 @@ function paintAllMirrors(jsonBlob) {
   try { _soundPlayer.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null)); } catch { /* 音は閲覧を止めない */ }
   // v0.1.1739: かんたん会場モード(閉じている間も「見た」ことは覚える=開いた瞬間に一斉に吹き出さない)。
   try { _venue.onAtmosphere(jsonBlob.laneMirror || null); } catch { /* 帯は閲覧を止めない */ }
+  try {
+    _venue.onSupporters(phoneVenueSupportersFromSnapshot(jsonBlob));
+    _venue.setInfo({ title: pickLiveForCard(jsonBlob)?.title, watchUrl: _demo || !_shownLiveId ? '' : `https://live.nicovideo.jp/watch/${_shownLiveId}` });
+  } catch { /* 会場は閲覧を止めない */ }
   try { _venue.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null)); } catch { /* 会場は閲覧を止めない */ }
   try { _native.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null)); } catch { /* 通知は閲覧を止めない */ }
   if (_voice) _voice.onSnapshot(jsonBlob);
@@ -909,11 +914,13 @@ async function bootWithSnapshot(token) {
     try { mountWideLayout(_venue); } catch { /* 付けられなくても閲覧は続ける */ }
     try {
       if (_native.isNative()) {
-        mountPhoneBlockUi({
+        const block = {
           getRows: () => restoreCommentTimelineRows((_latestSnapshot && _latestSnapshot.commentTimelineMirror) || null),
           // 隠す人が変わったら、取り直して塗り直す(同じ版でも 304 にしない)。
           onChange: () => { _lastEtag = ''; _realtimeRows = []; refresh(token).catch(() => {}); }
-        });
+        };
+        mountPhoneBlockUi(block);
+        _venue.setInfo({ onBlock: () => openPhoneBlockSheet(block) });
       }
     } catch { /* 付けられなくても閲覧は続ける */ }
     void mountAppUpdateNotice();
@@ -1158,6 +1165,7 @@ function bootstrap() {
   // v0.1.1742: 会場の吹き出しを読み上げの声に合わせる(声が鳴った瞬間に、その人の吹き出しを出す)。
   _venue.setVoiceActive(() => Boolean(_voice && _voice.isOn() && _voice.isReady() && _voice.pcState() === 'ok'));
   _voice.onPlay((no, ms) => _venue.onVoicePlay(no, ms));
+  _venue.setInfo({ voice: _voice });
   // v0.1.1745: 最新コメント欄も、声が鳴っている間はそのコメントにする(声が終わったら従来の選び方)。
   let spokenTimer = 0;
   _voice.onPlay((no, ms) => {

@@ -1,0 +1,63 @@
+{
+  "reviewedSha": "4dd8fc6bb734a21a1459713f8342721042a273dd",
+  "base": "20a0db97ab48f20c0d4bddf9be73dcf25e131974",
+  "at": "2026-12-23T21:49:01+00:00",
+  "fixedBy": "claude",
+  "what": "前のレビューの指摘11件の直し",
+  "why": "直しが新しい不具合を作っていないかを見る",
+  "focus": "ギフトを1回だけ数えるか、読み上げの1件目と PICK UP、終わった番組の戻り先、名前と顔が後から届いたときの席と札",
+  "files": [
+    ".cross-review/20261224-20a0db97.json",
+    "app/live-app.js",
+    "app/live-view-native-voice.js",
+    "app/live-view-venue.js",
+    "app/live.html",
+    "app/phone-live-list.js",
+    "src/extension/live-ranking-entry.js",
+    "src/extension/liveDirectComments.js",
+    "src/extension/liveDirectComments.test.js",
+    "src/extension/phoneLiveRanking.test.js",
+    "src/lib/phoneVenueModel.js",
+    "src/lib/phoneVenueModel.test.js",
+    "tests/e2e/app-venue-direct.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 132h14m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-4.7-build",
+      "status": "ran",
+      "seconds": 977,
+      "log": "out.ndjson",
+      "method": "cross_review.py ではなく grok を直接起動。origin とつながらない git archive の写しと差分全文を渡し、使える道具は読む・探すだけ。シェル・編集・Web・MCP は不許可。写しの全ファイル(5,981個)のハッシュは前後で同じ",
+      "findings": [
+        {
+          "severity": "記載なし",
+          "file": "app/live-view-venue.js",
+          "line": 477,
+          "reason": "行の名前か顔が変わると席を捨てて作り直すので、その席に出ている吹き出しも一緒に消える",
+          "handled": "直した: 席は残し、名前と顔だけ替える(paintSeatFace)。試験「あとから名前が変わって届いても、席はそのままで…」"
+        },
+        {
+          "severity": "記載なし",
+          "file": "app/live-view-venue.js",
+          "line": 466,
+          "reason": "公式の順位表にだけ本名や顔が届いたとき、作り直すのは応援者の札だけで、席はコメントとギフトの行の名前と顔のまま",
+          "handled": "見送り: 席は、その人のコメントやギフトに付いて届いた名前を出す。顔は ID から決まるので、公式の順位を待たずに出る"
+        },
+        {
+          "severity": "記載なし",
+          "file": "src/lib/phoneVenueModel.js",
+          "line": 197,
+          "reason": "ID の無い人のギフトは、公式の順位を取った時刻より前なら足さない。その人が公式の順位に居ないと、ギフトが順位に出ない",
+          "handled": "見送り: ID が無いと、公式の順位に入っているかを確かめられない。二重に数えるより、公式の値に合わせる"
+        }
+      ]
+    }
+  ],
+  "note": "Grok は severity と行番号を書かなかったので、file と line は答えの文とコードを照らして付けた。指摘1件を直した後の差分は、別の AI のレビューを受けていない"
+}

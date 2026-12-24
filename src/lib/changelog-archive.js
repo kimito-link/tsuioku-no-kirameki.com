@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2576',
+    date: '2026-12-23',
+    summary: 'PICK UP の案内が応援者の顔に重ならなくなりました',
+    items: Object.freeze([
+      '会場の PICK UP を応援者トップや席のそばへ動かして触れると、「ドラッグで移動」の案内が人の顔に重なっていたのを直し、上か下の空いているほうに出すようにしました。どちらにも空きがないときは出しません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2575',
     date: '2026-12-23',
     summary: '横の欄の一覧にも今の記録と正しい件数が出るように',

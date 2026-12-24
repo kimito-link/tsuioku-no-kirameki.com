@@ -111,3 +111,13 @@ export function isLiveEndedFlagFromEarlierProgram(flag, current = {}) {
   if (!Number.isFinite(begin) || begin <= 0) return false;
   return o.endedAt < begin;
 }
+
+/**
+ * 終了の印を書くか。同じ番組の印がもうあれば書かない(書き直すと終了時刻が今の時刻へ動き続ける)。
+ * @param {unknown} saved 保存されている印
+ * @param {{ programLv?: unknown, programBeginAtMs?: unknown }} current いま終わった番組
+ * @returns {boolean}
+ */
+export function shouldWriteLiveEndedFlag(saved, current) {
+  return !isLiveEndedFlag(saved) || isLiveEndedFlagFromEarlierProgram(saved, current);
+}

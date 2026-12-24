@@ -77,7 +77,6 @@ export const SINGLE_SOURCE_RULES = [
     canonical: 'src/lib/supportGrowthAvatarLoad.js',
     pattern: /\b(?:pickDisplaySrc|showFaceOnError|faceOnErrorAttr|avatarFallbackFaceForUrl|faceBackgroundStyleAttr)\(\s*[^,()]+\)|\bnoteRemoteAttempt\(\s*[^,()]+,\s*[^,()]+\)/,
     allowed: {
-      'src/lib/mediaKitHtml.js': 'ニコ生の URL から番号が分かる人だけを出す所',
       'src/lib/venueHoverCard.js': '席の顔を写すだけ(読めたと分かった顔か、席で決まったゆっくり顔)',
     },
   },

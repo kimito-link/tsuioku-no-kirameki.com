@@ -313,6 +313,13 @@ const targets = [
     //   app/ は vercel.json の rewrite 対象外なので主ドメインからも /app/dist/live-ranking.js で読める。
     entryPoints: ['src/extension/live-ranking-entry.js'],
     outfile: 'app/dist/live-ranking.js',
+    globalName: 'TsuiokuLive', // app/live-app.js が、貼られた配信の情報とコメントの受け取りを使う
+    target: 'es2020'
+  },
+  {
+    // 2026-12-22 アプリの /live(app/live.html)だけが読む会場。LP では使わないので live-ranking.js には入れない。
+    entryPoints: ['app/live-app.js'],
+    outfile: 'app/dist/live-app.js',
     target: 'es2020'
   },
   {
