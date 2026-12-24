@@ -741,7 +741,8 @@ export function installViewerBehaviorBoardFromStorage(opts) {
         notePageTab(tab, true);
         return true;
       };
-      tabsApi.onUpdated?.addListener?.((/** @type {any} */ _id, /** @type {any} */ changeInfo, /** @type {any} */ tab) => {
+      tabsApi.onUpdated?.addListener?.((/** @type {any} */ id, /** @type {any} */ changeInfo, /** @type {any} */ tab) => {
+        if (pageTabId != null && id === pageTabId && changeInfo?.title) askPageToReread(); // 録画の題は、移ったあとで書き換わる。次の見回り(3秒)を待たない
         if (changeInfo && changeInfo.url) {
           if (!trackedNonYtVideo(tab)) take(tab);
         } else if (changeInfo?.status === 'complete') {
