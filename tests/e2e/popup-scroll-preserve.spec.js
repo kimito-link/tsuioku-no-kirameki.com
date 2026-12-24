@@ -183,6 +183,8 @@ test.describe('POP スクロール位置の保護', () => {
       main.scrollTop = main.scrollHeight;
     });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // 移った直後に、書いた人の列(60人)が最下部より上に描かれて伸びる。伸びた分だけ追って、最下部のままになる
+    await expect.poll(async () => (await readScrollState(page)).distFromBottom, { timeout: 2000 }).toBeLessThanOrEqual(24);
     const before1 = await readScrollState(page);
     expect(before1.scrollTop).toBeGreaterThan(200);
     expect(before1.devInView).toBe(true);
