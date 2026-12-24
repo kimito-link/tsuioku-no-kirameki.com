@@ -187,7 +187,8 @@ test('数字とボタンが多くても席は広いままで、入らない分�
   test.setTimeout(120_000);
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
-  await sw.evaluate((items) => chrome.storage.local.set(items), seed(Date.now()));
+  // 見守り機能の案内は選ぶまでの一度だけ場所を使う。選んだあとの、ふだんの広さで測る(案内が出ている間の席はすぐ上の試験が見る)
+  await sw.evaluate((items) => chrome.storage.local.set(items), { ...seed(Date.now()), nls_mood_show_negative_comments_v1: true });
   const page = await context.newPage();
   const problems = [];
   await page.setViewportSize({ width: 1000, height: 800 });
