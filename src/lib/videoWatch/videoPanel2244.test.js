@@ -58,6 +58,7 @@ function fakeTabs(initialActive) {
     windows: { getCurrent: async () => ({ id: 1 }) },
     navigate(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { url: tab.url }, tab); },
     reload(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { status: 'complete' }, tab); },
+    retitle(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { title: tab.title }, tab); },
     activate(tab) { byId.set(tab.id, tab); for (const fn of act) fn({ tabId: tab.id, windowId: tab.windowId }); },
   };
 }
@@ -161,6 +162,19 @@ describe('① 横の欄を開いたまま同じタブでページを移っても
     sendToTab.mockClear();
     pulseVideoPageTabForSidePanel();
     expect(sendToTab).not.toHaveBeenCalled();
+  });
+
+  it('見ている録画のタブの題が替わったら、見回りを待たずに読み直しを頼む。ほかのタブの題では頼まない', async () => {
+    const tab = { id: 5, windowId: 1, active: true, url: 'https://abema.tv/video/episode/90-2069_s1_p2', title: '録画の題' };
+    const t = fakeTabs(tab);
+    const sendToTab = vi.fn(() => Promise.resolve());
+    installViewerBehaviorBoardFromStorage({ document: freshDoc(), storage: fakeStorage({}).storage, getUrl: () => '', placement: 'flow', sources: 'video', sendToTab, tabs: t.api, windows: t.windows });
+    await flush();
+    sendToTab.mockClear();
+    t.retitle({ ...tab, id: 6 });
+    expect(sendToTab).not.toHaveBeenCalled();
+    t.retitle(tab);
+    expect(sendToTab).toHaveBeenCalledExactlyOnceWith(5, { type: VIDEO_WATCH_REREAD_MESSAGE, key: 'abep:90-2069_s1_p2' });
   });
 
   it.each([
