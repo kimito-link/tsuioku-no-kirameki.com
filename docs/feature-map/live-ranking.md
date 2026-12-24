@@ -19,6 +19,7 @@ graph LR
   n_live_ranking --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_live_ranking --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_live_ranking --> n_src_extension_liveDirectComments_js["extension/liveDirectComments.js"]
+  n_live_ranking --> n_src_extension_rowPacer_js["extension/rowPacer.js"]
   n_live_ranking --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_live_ranking --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_live_ranking --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
@@ -29,11 +30,13 @@ graph LR
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared
   n_live_ranking --> n_src_lib_concurrentEstimate_js["lib/concurrentEstimate.js"]:::shared
   n_live_ranking --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
+  n_live_ranking --> n_src_lib_effectSoundPlayer_js["lib/effectSoundPlayer.js"]:::shared
   n_live_ranking --> n_src_lib_embeddedDataExtract_js["lib/embeddedDataExtract.js"]:::shared
   n_live_ranking --> n_src_lib_giftDeltaFallback_js["lib/giftDeltaFallback.js"]:::shared
   n_live_ranking --> n_src_lib_giftDisplayNickname_js["lib/giftDisplayNickname.js"]:::shared
   n_live_ranking --> n_src_lib_giftEventStore_js["lib/giftEventStore.js"]:::shared
   n_live_ranking --> n_src_lib_giftItemlessCollapse_js["lib/giftItemlessCollapse.js"]:::shared
+  n_live_ranking --> n_src_lib_giftThrowProjectile_js["lib/giftThrowProjectile.js"]:::shared
   n_live_ranking --> n_src_lib_htmlText_js["lib/htmlText.js"]:::shared
   n_live_ranking --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
   n_live_ranking --> n_src_lib_kickLivestreams_js["lib/kickLivestreams.js"]
@@ -50,10 +53,7 @@ graph LR
   n_live_ranking --> n_src_lib_ndgrLiveFollow_js["lib/ndgrLiveFollow.js"]:::shared
   n_live_ranking --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_live_ranking --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
-  n_live_ranking --> n_src_lib_nicoadContributionRankingApi_js["lib/nicoadContributionRankingApi.js"]:::shared
-  n_live_ranking --> n_src_lib_nicoliveRankingPick_js["lib/nicoliveRankingPick.js"]
-  n_live_ranking --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 13 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 19 ファイル省略（全件は storage-bus.md / metafile 参照）。
