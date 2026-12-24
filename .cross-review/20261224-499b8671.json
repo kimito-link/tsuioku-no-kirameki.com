@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "036a8c4395ed4639820a4cc872260b39afa9567c",
+  "reviewedSha": "499b8671e4844f235a7a27f3d84d23ee4af3a949",
   "base": "2b91ebc7e34b3384cd63dd43e416816595b40388",
-  "at": "2026-12-24T02:21:33+00:00",
+  "at": "2026-12-24T02:39:20+00:00",
   "fixedBy": "claude",
   "what": "別ウィンドウの会場から静止画と案内の大きな場所をなくして席を広げ、映像は出せるサービスだけボタンで出す",
   "why": "映像の出ない場所が窓の上半分を占め、席が狭かったため",
@@ -25,6 +25,7 @@
     "src/lib/venueWindowVideo.test.js",
     "src/lib/youtube/ytVenueStandaloneVideo.js",
     "src/lib/youtube/ytVideoVenueBodies2294.test.js",
+    "tests/e2e/helpers/phoneDemoPage.js",
     "tests/e2e/venue-window-video.spec.js",
     "tsuioku-no-kirameki/privacy.html",
     "vercel.json"
