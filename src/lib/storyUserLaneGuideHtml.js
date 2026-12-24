@@ -3,7 +3,6 @@
  */
 
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
-import { SUPPORT_VISUAL_DEV_MONITOR_SUMMARY_LABEL } from './supportVisualStoryCopy.js';
 import { laneTileStatsLegendText } from './laneTileStats.js';
 
 /**
@@ -31,7 +30,7 @@ export function buildStoryUserLaneGuideTopHtml(faceLink, count) {
   return storyUserLaneGuideLine(
     faceLink,
     escapeHtml(
-      'りんく: 数値ユーザーID＋個人サムネが揃った応援だけ、この列に載せるよ。匿名（a:）はカスタム表示名やサムネが見えていても上には出さず、下の段に流す設計だよ。'
+      'りんく: 名前と自分のアイコンがある人が並ぶよ。'
     ),
     count
   );
@@ -42,7 +41,7 @@ export function buildStoryUserLaneGuideGiftHtml(faceGift, count) {
   return storyUserLaneGuideLine(
     faceGift,
     escapeHtml(
-      'ギフト列: この放送でギフトを投げた人を、数値ユーザーIDで記録できた順に並べるよ。個人サムネが取れている人はその画像、まだの人はゆっくり画像で表示するよ。'
+      'ギフト列: この配信でギフトを贈った人が並ぶよ。'
     ),
     count
   );
@@ -53,7 +52,7 @@ export function buildStoryUserLaneGuideAdHtml(faceAd, count) {
   return storyUserLaneGuideLine(
     faceAd,
     escapeHtml(
-      '広告列: 公式のニコニ広告ランキング（この放送の貢献度順）から広告主を並べるよ。数値ユーザーIDが取れた人は個人サムネ（無ければゆっくり画像）で、ID無しの匿名広告も広告主名で表示するよ。'
+      '広告列: 広告で応援した人が、貢献度の高い順に並ぶよ。'
     ),
     count
   );
@@ -64,7 +63,7 @@ export function buildStoryUserLaneGuideKontaHtml(faceKonta, count) {
   return storyUserLaneGuideLine(
     faceKonta,
     escapeHtml(
-      'こん太: 2番目の優先として、数値IDのアカウントで表示名か個人サムネのどちらかまで取れた人は、その次の段として並びやすいよ。ニコの匿名ID（a: 形式）はここには載せず、りんく条件を満たすときだけりんく、それ以外はたぬ姉側だよ。'
+      'こん太: 名前かアイコンのどちらかが分かる人が並ぶよ。'
     ),
     count
   );
@@ -75,7 +74,7 @@ export function buildStoryUserLaneGuideTanuHtml(faceTanu, count) {
   return storyUserLaneGuideLine(
     faceTanu,
     escapeHtml(
-      `たぬ姉: 匿名（a:）の応援、表示名やサムネが揃わない応援、ID 不明はぜんぶこの段に集めるよ。下の「${SUPPORT_VISUAL_DEV_MONITOR_SUMMARY_LABEL}」を開くと、どこの情報が欠けているか確認してね。`
+      'たぬ姉: 匿名の人と、名前もアイコンもまだ分からない人が並ぶよ。'
     ),
     count
   );
@@ -155,16 +154,16 @@ function storyUserLaneEmptyNoteTwoLines(line1, line2) {
 /** りんく段・件数 0 のとき（案内文の条件は buildStoryUserLaneGuideTopHtml に揃える） */
 export function buildStoryUserLaneEmptyNoteLinkHtml() {
   return storyUserLaneEmptyNoteTwoLines(
-    'この段は「数値ユーザーID＋個人サムネがそろった応援」だけが並ぶよ。いまの記録では該当者がいません。',
-    '条件を満たす応援が届くと自動で増えます。'
+    'この段は「名前と自分のアイコンがある人」だけが並ぶよ。いまの記録では該当者がいません。',
+    '当てはまる人が来ると自動で増えます。'
   );
 }
 
 /** ギフト投げ主段・件数 0 */
 export function buildStoryUserLaneEmptyNoteGiftHtml() {
   return storyUserLaneEmptyNoteTwoLines(
-    'この段は「ギフトを投げた人」だけが並ぶよ。いまの記録では該当者がいません。',
-    'ギフトが届くと、送り主の数値IDが取れた人から自動で増えます。'
+    'この段は「ギフトを贈った人」だけが並ぶよ。いまの記録では該当者がいません。',
+    'ギフトが届くと、送り主が分かった人から自動で増えます。'
   );
 }
 
@@ -181,15 +180,15 @@ export function buildVenueFallbackGiftEmptyNoteHtml() {
 /** こん太段・件数 0 */
 export function buildStoryUserLaneEmptyNoteKontaHtml() {
   return storyUserLaneEmptyNoteTwoLines(
-    'この段は「数値IDで、表示名か個人サムネのどちらかまで取れた応援」だけが並ぶよ。いまの記録では該当者がいません。',
-    '条件を満たす応援が届くと自動で増えます。'
+    'この段は「名前かアイコンのどちらかが分かる人」だけが並ぶよ。いまの記録では該当者がいません。',
+    '当てはまる人が来ると自動で増えます。'
   );
 }
 
 /** たぬ姉段・件数 0 */
 export function buildStoryUserLaneEmptyNoteTanuHtml() {
   return storyUserLaneEmptyNoteTwoLines(
-    'この段は「匿名（a:）や表示名・サムネが揃わない応援、ID 不明」だけが並ぶよ。いまの記録では該当者がいません。',
-    '条件を満たす応援が届くと自動で増えます。'
+    'この段は「匿名の人と、名前もアイコンもまだ分からない人」だけが並ぶよ。いまの記録では該当者がいません。',
+    '当てはまる人が来ると自動で増えます。'
   );
 }
