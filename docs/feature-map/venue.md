@@ -22,6 +22,8 @@ graph LR
   n_venue --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_venue --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_venue --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
+  n_venue --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
+  n_venue --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_panelPresence_js["extension/panelPresence.js"]:::shared
   n_venue --> n_src_extension_popScrollKeyForwarders_js["extension/popScrollKeyForwarders.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_venue --> n_src_extension_venueUserScale_js["extension/venueUserScale.js"]:::shared
   n_venue --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_venue --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
-  n_venue --> n_src_extension_venueWindowRemember_js["extension/venueWindowRemember.js"]:::shared
-  n_venue --> n_src_extension_venueWindowVideo_js["extension/venueWindowVideo.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 376 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 380 ファイル省略（全件は storage-bus.md / metafile 参照）。

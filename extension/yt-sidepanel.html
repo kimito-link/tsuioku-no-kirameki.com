@@ -2084,83 +2084,16 @@
         font-weight: 800;
       }
 
-      /* v0.1.334: ヘッダーの「パネル位置」クイック切替バー。狭幅(260-420px)でも
-         見切れないよう flex-wrap + box-sizing + max-width:100% を徹底（v0.1.333 の
-         見切れ修正と同じ原則）。 */
-      .nl-placement-quickbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px 6px;
-        margin: 0 0 6px;
-        box-sizing: border-box;
-        max-width: 100%;
-        font-size: 10.5px;
-      }
-      .nl-placement-quickbar__label {
-        font-weight: 700;
-        color: var(--nl-muted);
-        flex: 0 0 auto;
-      }
-      .nl-placement-quickbar__value {
-        font-weight: 800;
-        color: var(--nl-accent, #0a74b4);
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        cursor: help;
-      }
-      .nl-placement-quickbar__toggles {
-        display: inline-flex;
-        gap: 3px;
-        flex: 0 0 auto;
-      }
-      .nl-placement-quickbar__chip,
-      .nl-placement-quickbar__more {
-        font: inherit;
-        font-size: 10px;
-        font-weight: 700;
-        line-height: 1.1;
-        padding: 3px 8px;
-        border-radius: 999px;
-        border: 1px solid var(--nl-border);
-        background: var(--nl-surface);
-        color: var(--nl-text);
-        cursor: pointer;
-        white-space: nowrap;
-        box-sizing: border-box;
-      }
-      .nl-placement-quickbar__more {
-        color: var(--nl-muted);
-        margin-left: auto;
-      }
-      .nl-placement-quickbar__chip[aria-pressed='true'] {
-        background: color-mix(in srgb, var(--nl-accent, #0a74b4) 16%, transparent);
-        border-color: color-mix(in srgb, var(--nl-accent, #0a74b4) 55%, var(--nl-border) 45%);
-        color: var(--nl-accent, #0a74b4);
-      }
-      .nl-placement-quickbar__chip:hover,
-      .nl-placement-quickbar__more:hover {
-        border-color: color-mix(in srgb, var(--nl-accent, #0a74b4) 50%, var(--nl-border) 50%);
-      }
-      /*
-        v0.1.336: 横付き降格時の説明行。狭ウィンドウで「横付きを押しても変わらない」
-        誤解を解く。降格時だけ JS が hidden を外す（既定は非表示＝場所を取らない）。
-      */
-      .nl-placement-quickbar__hint {
-        flex: 1 0 100%;
-        margin: -2px 0 6px;
+      /* 横付きを選んでも、画面が狭くて下に出ているときの説明(その時だけ JS が出す) */
+      .nl-placement-narrow-hint {
+        margin: 4px 0 0;
         padding: 4px 8px;
         border-radius: 8px;
-        font-size: 10px;
-        line-height: 1.35;
-        font-weight: 600;
-        color: color-mix(in srgb, var(--nl-text) 78%, #b06f00 22%);
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--nl-text);
         background: color-mix(in srgb, #ffb020 14%, var(--nl-surface));
         border: 1px solid color-mix(in srgb, #ffb020 40%, var(--nl-border));
-        box-sizing: border-box;
-        max-width: 100%;
       }
 
       .nl-usage-terms-gate {
@@ -3026,7 +2959,7 @@
       .nl-official-nico-stats__row {
         grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 5px;
       }
 
@@ -5026,12 +4959,6 @@
         line-height: 1.35;
         color: color-mix(in srgb, var(--nl-text) 88%, transparent);
       }
-      .nl-gift-ledger-spec-note {
-        margin: 0 0 4px;
-        font-size: 10px;
-        line-height: 1.3;
-        color: color-mix(in srgb, var(--nl-text) 55%, transparent);
-      }
       .nl-gift-ledger-scroll {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -5133,11 +5060,6 @@
       .nl-gift-ledger-mono {
         font-variant-numeric: tabular-nums;
         font-size: 10px;
-      }
-      .nl-gift-ledger-evidence {
-        font-size: 10px;
-        color: color-mix(in srgb, var(--nl-text) 52%, transparent);
-        white-space: nowrap;
       }
       .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:nth-child(1),
       .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(1) {
@@ -8828,7 +8750,7 @@
         display: flex;
         flex-wrap: wrap;
         align-items: stretch;
-        gap: 8px;
+        gap: 5px;
         margin-top: 6px;
       }
 
@@ -8863,19 +8785,18 @@
       .nl-compose-quick-toolbar #openComeviewBtn,
       .nl-compose-quick-toolbar #openComeviewVoiceBtn {
         width: auto;
-        flex: 1 1 min(120px, 30%);
-        min-width: min(100%, 84px);
+        flex: 1 1 auto;
+        min-width: 0;
         max-width: 100%;
         box-sizing: border-box;
         min-height: 40px;
-        padding: 8px 10px;
+        padding: 4px;
         font-size: clamp(12px, calc(var(--nl-base-font) * 0.88), 15px);
       }
 
-      /* 「コメント一覧」は途中で折らない(幅320pxでも3つ並ぶ余白にする) */
-      .nl-compose-quick-toolbar #openComeviewBtn {
-        padding-inline: 6px;
-        white-space: nowrap;
+      /* ON と OFF で字の幅が違っても、隣のボタンの位置が動かないようにする */
+      .nl-compose-quick-toolbar #openComeviewVoiceBtn {
+        flex-basis: calc(6.5em + 10px);
       }
 
       .nl-compose-qbtn__row {
@@ -8887,11 +8808,6 @@
         text-align: center;
       }
 
-      .nl-compose-qbtn__emoji {
-        flex-shrink: 0;
-        font-size: 1.15em;
-        line-height: 1;
-      }
 
       .nl-compose-qbtn__word {
         font-weight: 700;
@@ -11347,70 +11263,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
         </div>
       </aside>
       <!--
-        v0.1.334: ページ内パネルの位置クイック切替（詳細設定の奥にあった
-        inlinePanelPlacement を、ヘッダーから直接操作）。
-        既定 hidden。JS が「watch を扱える文脈」と判定したら外す。
-        保存は既存 saveInlinePanelPlacement を呼ぶだけ＝storage キーを増やさず二重管理しない。
-        v0.1.2033: 状態テキストは、押したボタンと実際の配置が食い違うときだけ出す。
-        一致時は #nlPlacementQuickValue を hidden のままにする（選択は aria-pressed）。
-      -->
-      <div
-        id="nlPlacementQuickbar"
-        class="nl-placement-quickbar"
-        role="group"
-        aria-label="ページ内パネルの位置"
-        hidden
-      >
-        <span class="nl-placement-quickbar__label">パネル位置</span>
-        <span
-          id="nlPlacementQuickValue"
-          class="nl-placement-quickbar__value"
-          title="ページ内パネルを視聴ページのどこに出すか。実際の位置は視聴中タブの幅でも変わります（広いと横付きになりやすい）。"
-          hidden
-          >—</span
-        >
-        <span class="nl-placement-quickbar__toggles">
-          <button
-            type="button"
-            id="nlPlacementQuickBeside"
-            class="nl-placement-quickbar__chip"
-            aria-pressed="false"
-            title="プレイヤーの横に並べます（視聴中タブが十分広いとき）"
-          >
-            横付き
-          </button>
-          <button
-            type="button"
-            id="nlPlacementQuickBelow"
-            class="nl-placement-quickbar__chip"
-            aria-pressed="false"
-            title="プレイヤー行の下に出します"
-          >
-            下
-          </button>
-        </span>
-        <button
-          type="button"
-          id="nlPlacementQuickMore"
-          class="nl-placement-quickbar__more"
-          title="画面下いっぱい・ポップアップ風など、他の位置や幅の設定を開きます"
-        >
-          詳細
-        </button>
-      </div>
-      <!--
-        v0.1.336: 横付きを選んでもウィンドウが狭い（約1100px未満）と実効が「下」に
-        降格して見た目が変わらない件の説明行。降格時だけ JS が文言を入れて hidden を外す。
-        「押しても何も変わらない」誤解の直接の解（実機 lv350592761: 幅1065px で降格）。
-      -->
-      <p
-        id="nlPlacementQuickHint"
-        class="nl-placement-quickbar__hint"
-        role="status"
-        aria-live="polite"
-        hidden
-      ></p>
-      <!--
         0.1.55 (AK) → 0.1.106: 既定は hidden。refresh が「非 watch」のときだけ外す。
         FOUC（ランキングだけ先に見える）防止。
       -->
@@ -11743,11 +11595,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
         </div>
         <div class="nl-official-nico-stats__row" role="group" aria-label="公式視聴統計の一覧">
           <div class="nl-official-nico-stats__chip">
-            <span class="nl-official-nico-stats__label">来場</span>
-            <span class="nl-official-nico-stats__val is-placeholder" id="officialStatNicoViewers">—</span>
-          </div>
-          <div class="nl-official-nico-stats__chip">
-            <span class="nl-official-nico-stats__label">本家コメ</span>
+            <span class="nl-official-nico-stats__label">公式コメント</span>
             <span class="nl-official-nico-stats__val is-placeholder" id="officialStatNicoComments">—</span>
             <span class="nl-official-nico-stats__rate is-placeholder" id="officialStatNicoCommentsRate" aria-live="off"></span>
           </div>
@@ -12616,6 +12464,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 <span class="nl-panel-placement-hint nl-panel-placement-hint--warning"
                   >⚠️ 実際の位置は<strong>視聴中のブラウザタブの幅</strong>（このパネル内の幅ではありません）で決まります。タブ幅が約1100px未満のときは公式UIとの競合回避のため、自動で「プレイヤー行の下」になります。列の横に十分な隙間が無いときも同様です。</span>
               </label>
+              <p id="nlPlacementNarrowHint" class="nl-placement-narrow-hint" role="status" hidden></p>
               <label>
                 <input
                   type="radio"
@@ -12919,10 +12768,10 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 id="exportMarketingQuickBtn"
                 disabled
                 title="マーケ分析・視聴維持率・メディアキット・コメント記録を全部1つのHTMLで保存"
-                aria-label="マーケHTML。マーケ分析・視聴維持率・メディアキット・コメント記録を全部1つのHTMLで保存。グラフと指標、最後まで見た人の割合、共有用の実績サマリ、コメント全文の検索とCSVがまとまっています。"
+                aria-label="レポート。マーケ分析・視聴維持率・メディアキット・コメント記録を全部1つのHTMLで保存。グラフと指標、最後まで見た人の割合、共有用の実績サマリ、コメント全文の検索とCSVがまとまっています。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__word">マーケHTML</span>
+                  <span class="nl-compose-qbtn__word">レポート</span>
                 </span>
               </button>
               <button
@@ -12944,7 +12793,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-label="配信ページを再読み込みします（F5 と同じ）"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">↻</span>
                   <span class="nl-compose-qbtn__word">再読み込み</span>
                 </span>
               </button>
