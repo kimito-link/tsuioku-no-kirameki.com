@@ -1,5 +1,5 @@
 {
-  "reviewedSha": "227dc7a3b314ad6bdd887d91034ea032d1aab65b",
+  "reviewedSha": "aba47458ddaf9b385dab3e8801501549068a9747",
   "base": "a14bea81a7e303a2dce8933b9dc4de242df81c2b",
   "at": "2026-12-24T00:33:55+00:00",
   "fixedBy": "claude",
@@ -48,9 +48,11 @@
     "src/lib/reportCommentsTableSection.js",
     "src/lib/reportThumbedUsersSectionHtml.js",
     "src/lib/reportUserRoomTableHtml.js",
+    "src/lib/storyGrowthKeepFace.wiring.test.js",
     "src/lib/supportGrowthAvatarLoad.js",
     "src/lib/supportGrowthAvatarLoad.test.js",
     "src/lib/supportTimelineHtml.js",
+    "src/lib/tailRowsMergeWiring.wiring.test.js",
     "src/lib/topSupportRankLinesHtml.js",
     "src/lib/twitch/twShim.test.js",
     "src/lib/viewerRetentionSectionHtml.js",
