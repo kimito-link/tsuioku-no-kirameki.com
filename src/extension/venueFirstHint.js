@@ -15,6 +15,7 @@
 
 import { appendPageUi } from '../lib/noPageTranslate.js';
 import { KEY_CONSENT_HINT_CLOSED, KEY_RECORDING as KEY_RECORDING_ENABLED, KEY_RECORDING_CONSENT, KEY_VENUE_FIRST_HINT_SEEN } from '../lib/storageKeys.js';
+import { VENUE_TOGGLE_CLEARANCE_CSS_VAR } from '../lib/venueToggleClearance.js';
 import { mountRecordingConsent, PAGE_CONSENT_CSS } from './recordingConsentUi.js';
 
 export { KEY_VENUE_FIRST_HINT_SEEN };
@@ -38,7 +39,7 @@ export function shouldShowVenueFirstHint(s) {
 }
 
 const CSS = `
-#${HINT_ID}{pointer-events:auto;position:fixed;right:20px;bottom:82px;z-index:2147483001;max-width:300px;box-sizing:border-box;
+#${HINT_ID}{pointer-events:auto;position:fixed;right:20px;bottom:calc(var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, 20px) + 62px);z-index:2147483001;max-width:300px;box-sizing:border-box;
   padding:12px 34px 12px 14px;border-radius:14px;background:#fff;color:#2b2b38;border:2px solid #ff8fb1;
   box-shadow:0 8px 24px rgb(214 51 108 / 35%);font:13px/1.6 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;text-align:left}
 #${HINT_ID}::after{content:"";position:absolute;right:40px;bottom:-10px;border:9px solid transparent;border-bottom:0;border-top-color:#ff8fb1}

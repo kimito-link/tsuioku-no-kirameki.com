@@ -2478,10 +2478,10 @@ function ytLabelForUid(uid) {
   if (!key) return '';
   // Twitch の人は @ログイン名(YouTube の @ハンドルと同じ扱い)。分からなければ出さない(tw:数字 は人には意味が無い)
   const pp = platformOfPersonKey(key);
-  if (pp && key.startsWith(`${pp.personHead}@`)) return `@${key.slice(4)}`;
+  if (pp && key.startsWith(`${pp.personHead}@`)) return `@${key.slice(4).replace(/^@/, '')}`;
   // ふわっちの匿名の人(ww:n:名前)は ID が無い。空欄にせず「匿名」と出す(ニコ生の 184 と同じ扱い)
   if (pp && key.startsWith(`${pp.personHead}n:`)) return '匿名';
-  if (pp) return loginByPersonKey.get(key) ? `@${loginByPersonKey.get(key)}` : '';
+  if (pp) return loginByPersonKey.get(key) ? `@${String(loginByPersonKey.get(key)).replace(/^@/, '')}` : '';
   if (key.startsWith('name:')) return '';
   if (key.startsWith('handle:')) return key.slice('handle:'.length);
   return key.length <= 18 ? key : `${key.slice(0, 8)}…${key.slice(-6)}`;
