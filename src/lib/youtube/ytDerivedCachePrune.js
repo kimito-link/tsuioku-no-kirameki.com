@@ -20,6 +20,8 @@
  *   - 古さは値の中の時刻で測る。時刻が無い・壊れた値は古い扱い。今見ている配信(複数可)のキーは消さない。
  *   - 本体に同梱した版は「ytm:」付きのキーだけを見る(ニコ生版の素のキーには触らない)。
  *   - 1回に読む値・消す数に上限(古い順)。全件読み get(null) はしない(getKeys が無い Chrome では何もしない)。
+ *   - 上限より多いときは名前順に並べて「前の回の続き」から読む(2026-12-24)。getKeys の並びに頼ると、
+ *     前の方に新しいキーが上限以上あるだけで、後ろの古いキーをいつまでも読まなかった(重い利用者ほど増え続けた)。
  *   - コメントの記録(IndexedDB)・配信のまとめ・トップファンの順位などの記録は対象外。
  */
 import { DERIVED_CACHE_PRUNE_RULES, DERIVED_CACHE_PRUNE_MAX_PER_PASS } from '../derivedCachePrune.js';
@@ -114,10 +116,20 @@ export function ytDerivedCacheTimeOf(storageKey, value, merged) {
  * @returns {string[]}
  */
 function staleFromTimes(times, opts) {
-  const nowMs = Number(opts?.nowMs);
-  if (!Number.isFinite(nowMs)) return [];
   const capRaw = Number(opts?.maxPerPass);
   const cap = Number.isFinite(capRaw) && capRaw > 0 ? Math.floor(capRaw) : DERIVED_CACHE_PRUNE_MAX_PER_PASS;
+  return allStaleFromTimes(times, opts).slice(0, cap);
+}
+
+/**
+ * 古いキーを全部(古い順・上限なし)。
+ * @param {Map<string, number>} times
+ * @param {{ merged: boolean, protectedLiveIds?: Iterable<unknown>, nowMs: number }} opts
+ * @returns {string[]}
+ */
+function allStaleFromTimes(times, opts) {
+  const nowMs = Number(opts?.nowMs);
+  if (!Number.isFinite(nowMs)) return [];
   /** @type {string[]} */
   const guard = [];
   for (const id of opts?.protectedLiveIds || []) {
@@ -137,7 +149,7 @@ function staleFromTimes(times, opts) {
     if (age == null || age >= rule.ttlMs) stale.push({ key: k, at });
   }
   stale.sort((a, b) => a.at - b.at);
-  return stale.slice(0, cap).map((s) => s.key);
+  return stale.map((s) => s.key);
 }
 
 /**
@@ -158,17 +170,49 @@ export function staleYtDerivedCacheKeys(bag, opts) {
 }
 
 /**
- * 掃除を1回行う。キー名だけを先に取り(getKeys)、規則表に当たる値を小分けに読む(最大 YT_DERIVED_CACHE_READ_MAX_PER_PASS 件)。
- *   値は時刻を取り出したら手放す(鏡は1つ最大 512KB)。
+ * 値を読むキーを選ぶ(最大 max 件)。getKeys の並びは API が約束していないので名前順に並べ直し、
+ *   after(前の回に読んだ最後のキー)の次から読む(末尾まで来たら先頭へ回る)。after が無い(裏方が起き直した)ときは
+ *   時刻で決まる位置から読む(毎回先頭からだと、前の方に新しいキーが max 件以上あるだけで後ろを読まない)。
+ * @param {string[]} keys 規則表に当たる保存場所のキー
+ * @param {{ after?: unknown, nowMs: number, max?: number }} opts
+ * @returns {{ keys: string[], last: string|null }} last = 次の回の after(全部読めたら null)
+ */
+export function ytDerivedCacheReadWindow(keys, opts) {
+  const max = Number.isFinite(opts?.max) && Number(opts?.max) > 0 ? Math.floor(Number(opts?.max)) : YT_DERIVED_CACHE_READ_MAX_PER_PASS;
+  const sorted = [...new Set(keys)].sort();
+  const n = sorted.length;
+  if (n <= max) return { keys: sorted, last: null };
+  const after = typeof opts?.after === 'string' ? opts.after : '';
+  let start = 0;
+  if (after) {
+    start = sorted.findIndex((k) => k > after);
+    if (start < 0) start = 0;
+  } else {
+    const sec = Math.floor(Number(opts?.nowMs) / 1000);
+    start = Number.isFinite(sec) ? ((sec % n) + n) % n : 0;
+  }
+  /** @type {string[]} */
+  const out = [];
+  for (let i = 0; i < max; i += 1) out.push(sorted[(start + i) % n]);
+  return { keys: out, last: out[out.length - 1] };
+}
+
+/**
+ * 掃除を1回行う。キー名だけを先に取り(getKeys)、規則表に当たる値を小分けに読む(最大 YT_DERIVED_CACHE_READ_MAX_PER_PASS 件・
+ *   ytDerivedCacheReadWindow の続きから)。値は時刻を取り出したら手放す(鏡は1つ最大 512KB)。
+ *   sweep(呼び出し側が持ち回る入れ物)の after に「次の回はここの次から」を書く。消す上限で古いキーが残ったら進めない。
  * @param {{ getKeys?: () => Promise<string[]>, get: (k: string[]) => Promise<Record<string, unknown>>, remove: (k: string[]) => Promise<void> }} local
- * @param {{ merged: boolean, protectedLiveIds?: Iterable<unknown>, nowMs: number }} opts
+ * @param {{ merged: boolean, protectedLiveIds?: Iterable<unknown>, nowMs: number, sweep?: { after?: string|null } }} opts
  * @returns {Promise<string[]>} 消したキー
  */
 export async function pruneYtDerivedCaches(local, opts) {
   if (!local || typeof local.get !== 'function' || typeof local.remove !== 'function') return [];
   if (typeof local.getKeys !== 'function') return [];
   const merged = Boolean(opts?.merged);
-  const keys = pickYtDerivedCacheKeys(await local.getKeys(), merged).slice(0, YT_DERIVED_CACHE_READ_MAX_PER_PASS);
+  const nowMs = Number(opts?.nowMs);
+  const sweep = opts?.sweep && typeof opts.sweep === 'object' ? opts.sweep : null;
+  const win = ytDerivedCacheReadWindow(pickYtDerivedCacheKeys(await local.getKeys(), merged), { after: sweep?.after, nowMs });
+  const keys = win.keys;
   if (!keys.length) return [];
   /** @type {Map<string, number>} */
   const times = new Map();
@@ -181,7 +225,9 @@ export async function pruneYtDerivedCaches(local, opts) {
       if (at != null) times.set(k, at);
     }
   }
-  const stale = staleFromTimes(times, { merged, protectedLiveIds: opts?.protectedLiveIds, nowMs: Number(opts?.nowMs) });
+  const all = allStaleFromTimes(times, { merged, protectedLiveIds: opts?.protectedLiveIds, nowMs });
+  const stale = all.slice(0, DERIVED_CACHE_PRUNE_MAX_PER_PASS);
   if (stale.length) await local.remove(stale);
+  if (sweep && all.length <= stale.length) sweep.after = win.last;
   return stale;
 }

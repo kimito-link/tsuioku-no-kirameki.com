@@ -46,7 +46,7 @@ const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @returns {{ scaleWidth: (px: number) => number, placeSoon: () => void, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
+ * @returns {{ scaleWidth: (px: number) => number, placeSoon: () => void, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, moved: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   /** @type {{ cx:number, top:number } | null} */
@@ -335,6 +335,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       }
     },
     dragging: () => !!drag,
+    /** 人が動かした位置に出しているか。 */
+    moved: () => !!savedPos,
     /**
      * v0.1.1901: 少し後に1回だけ fn を呼ぶ(重ねて頼まれても1本)。PICK UP の選び直し用。
      *   既定は 7秒の区切り+8秒の遡り+α=選定の窓を確実に抜ける長さ(pickTickerHighlight.js の TICKER_BUCKET_MS + TICKER_LOOKBACK_MS)。

@@ -161,22 +161,15 @@ describe('公式ランキングの期間・名前・数の区切り(2026-11-08 P
     expect(off.sentence).not.toContain('累計');
     expect(ytWordingPlatformFixed(off.heading, tt)).not.toContain('公式の視聴者ランキング');
   });
-  it('ギフト履歴のレーンにニコ生の言葉(番組・投げ回数)を残さない', () => {
+  it('ギフト履歴のレーンにニコ生の言葉(番組)を残さない', () => {
     expect(ytWording('この番組へのギフト履歴')).toBe('この配信へのギフト履歴');
-    expect(ytWording('ユーザー別（多い順・最大10）。履歴が無いときはコメント観測の「投げ回数」で代替。')).toBe(
-      'ユーザー別（多い順・最大10）。このPCで記録したギフトから数えます。',
-    );
   });
 });
 
 describe('折りたたみの中のニコ生だけの説明(2026-11-08 Twitch 実測)', () => {
-  it('なふだ・ニコの匿名ID・ニコ生のページの通信を残さない', () => {
+  it('なふだ・ニコ生のページの通信を残さない', () => {
     expect(ytWording('詳細設定（記録のON/OFF・なふだ・取り込み・パネル位置・動き・表示トラブル）')).toBe(
       '詳細設定（記録のON/OFF・取り込み・パネル位置・動き・表示トラブル）',
-    );
-    expect(ytWording('上の「詳細設定（なふだ・取り込み・パネル位置）」を開いて')).toBe('上の「詳細設定（取り込み・パネル位置）」を開いて');
-    expect(ytWording('こん太: 並びやすいよ。ニコの匿名ID（a: 形式）はここには載せず、りんく条件を満たすときだけりんく、それ以外はたぬ姉側だよ。')).toBe(
-      'こん太: 並びやすいよ。',
     );
     expect(ytWording('ニコ生のページが読み取る通信から、拡張が')).toBe('配信のページが読み取る通信から、拡張が');
   });
@@ -215,9 +208,9 @@ describe('3段の案内と「該当者なし」の文にニコ生の数値ID・�
     g.buildStoryUserLaneEmptyNoteTanuHtml(),
   ];
   it.each(htmls.map((h, i) => [i, h]))('文 %i', (_i, h) => {
-    const out = ytWording(String(h));
-    expect(out).not.toMatch(/数値|a:）|a: 形式|ニコ/);
-    expect(out).toMatch(/段|列/);
+    // 正本の文が最初からどのサービスでも通じる=言い換えの表に頼らない
+    expect(String(h)).not.toMatch(/数値|a:|サムネ|ニコ|設計|優先/);
+    expect(ytWording(String(h))).toBe(String(h));
   });
   it('コメント本文の「数値」は変えない', () => {
     expect(ytWording('数値が大きいね a:）')).toBe('数値が大きいね a:）');

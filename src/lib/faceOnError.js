@@ -42,7 +42,8 @@ export function showFaceOnError(img) {
     img.src = face;
   };
   img.addEventListener('error', apply);
-  if (img.complete && img.naturalWidth === 0 && img.src) apply();
+  // <template> の中の img は読み込みが始まっていないのに complete になる。画面に入ってからの error に任せる
+  if (img.ownerDocument.defaultView && img.complete && img.naturalWidth === 0 && img.src) apply();
 }
 
 /**

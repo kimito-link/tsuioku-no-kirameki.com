@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "e9e9571bffe681daf8227562010942aaa3e7cf82",
+  "base": "e220cd6969bc2204382cc175001406c2a72a48db",
+  "at": "2026-12-24T00:50:17+00:00",
+  "fixedBy": "claude",
+  "what": "HTMLレポートの次回メモ「開始から約 N分」を、途中から記録したとき番組の開始から数えるようにした",
+  "why": "40分たってから開いた配信で、45分目の場面が「開始から約 5分」、40分目の山が「開始直後の山」と出ていたため",
+  "focus": "番組の開始を使う条件(記録より後の値・取れないとき)、桶の時刻(atStart)への置き換えで今までの値が変わらないか、視聴維持率の挙動が同じか",
+  "files": [
+    ".pending-changelog/report-memo-start-time.md",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/supportGrowthInsights.js",
+    "src/lib/supportGrowthInsights.test.js",
+    "src/lib/viewerRetentionEstimate.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

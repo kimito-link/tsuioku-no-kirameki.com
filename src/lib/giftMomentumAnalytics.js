@@ -8,6 +8,7 @@
  */
 import { giftAmountText } from './platform/marketingPlatformPlan.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
+import { programStartBeforeRecordMs } from './viewerRetentionEstimate.js';
 
 /**
  * @typedef {import('./commentRecord.js').StoredComment} StoredComment
@@ -229,16 +230,19 @@ function buildCommentCountLookup(comments, broadcasterUserId) {
 }
 
 /**
+ * 「開始から約N分」と5分の区切りの起点。途中から記録したときに記録の最初から数えると、開いた時刻ぶん早く出る。
+ *   番組の開始が分かれば番組の開始(viewerRetentionEstimate と同じ決まり)、分からなければ記録の最初。
  * @param {StoredComment[]} comments
  * @param {number} fallback
+ * @param {unknown} [programStartAtMs]
  */
-function resolveStreamStart(comments, fallback) {
+function resolveStreamStart(comments, fallback, programStartAtMs) {
   let min = positiveTimestamp(fallback);
   for (const c of Array.isArray(comments) ? comments : []) {
     const at = positiveTimestamp(c?.capturedAt);
     if (at && (!min || at < min)) min = at;
   }
-  return min || 0;
+  return programStartBeforeRecordMs(programStartAtMs, min) || min || 0;
 }
 
 /** @param {number} n */
@@ -337,7 +341,8 @@ function senderEvidence(row, view) {
  *   programStats?: { giftPoints?: number|null } | null,
  *   officialPointsSnapshot?: Record<string, unknown> | null,
  * }} input
- * @param {{ broadcasterUserId?: string, nowMs?: number, maxSenders?: number, maxTimingWindows?: number, view?: { pointUnit?: string } | null }} [options]
+ * @param {{ broadcasterUserId?: string, nowMs?: number, maxSenders?: number, maxTimingWindows?: number, view?: { pointUnit?: string } | null, programStartAtMs?: number }} [options]
+ *   programStartAtMs: 番組の開始(epoch ms)。分かれば「開始から約N分」と5分の区切りを番組の開始から数える
  * @returns {GiftMomentumAnalysis}
  */
 export function analyzeGiftMomentum(input, options = {}) {
@@ -543,7 +548,8 @@ export function analyzeGiftMomentum(input, options = {}) {
   ].sort((a, b) => a.at - b.at);
   const streamStart = resolveStreamStart(
     comments,
-    timingSource.length ? timingSource[0].at : 0
+    timingSource.length ? timingSource[0].at : 0,
+    options.programStartAtMs
   );
   const timingWindows = buildTimingWindows({
     comments,

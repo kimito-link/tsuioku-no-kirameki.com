@@ -78,7 +78,7 @@ describe('会場の最大化（高さ全部・リスナー最優先）', () => {
 
   it('CSS は最大化時だけセーフエリア・装飾を畳み、会場を高さ全部に広げ、ドラッグ位置と倍率に破綻しない', () => {
     expect(VENUE_MAXIMIZE_CSS).toContain(`.nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-stage-layout`);
-    expect(VENUE_MAXIMIZE_CSS).toContain('grid-template-rows: 0 minmax(0, 1fr);');
+    expect(VENUE_MAXIMIZE_CSS).toContain('grid-template-rows: var(--nlsb-pickup-room, 0) minmax(0, 1fr);');
     expect(VENUE_MAXIMIZE_CSS).toContain(`.nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-safe-area`);
     expect(VENUE_MAXIMIZE_CSS).toContain(`.nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-residents`);
     expect(VENUE_MAXIMIZE_CSS).toContain(`.nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-charframe`);
