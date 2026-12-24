@@ -36,8 +36,8 @@ describe('v0.1.2254 ライブで分かった顔を全員ぶん yt_tw_icons に�
   it('ライブの入口: 間に合った人も覚える・新しい通信/見張りは無い・同じ鍵', () => {
     const tw = readFileSync(join(ROOT, 'extension-youtube/src/tw-content-entry.js'), 'utf8');
     expect(tw).toContain(`const TW_LATE_ICONS_KEY = '${TW_LIVE_ICONS_KEY}';`);
-    expect(tw).toMatch(/if \(rememberLiveIcon\(lateIcons, l, url\)\) saveLateIconsSoon\(late \? TW_LATE_SAVE_MS : TW_KEEP_SAVE_MS\)/);
-    expect(tw).toContain('mergeLiveIconStore(old, lateIcons, TW_LATE_ICONS_MAX)');
+    expect(tw).toContain('if (url) iconSaver.remember(l, url, late);');
+    expect(tw).toContain('createLiveIconSaver(TW_LATE_ICONS_KEY,');
     expect(tw).not.toMatch(/MutationObserver|setInterval/);
   });
 });

@@ -246,6 +246,18 @@ describe('配信の山', () => {
     expect(html).not.toContain('ギフト');
   });
 
+  it('回数が多い記録は6回まで書き、大きいまとめ贈りを落とさず、残りの回数も出す', () => {
+    const counts = [1, 1, 1, 1, 1, 1, 1, 50, 1, 25];
+    const kick = sectionStreamerMomentsHtml(
+      counts.map((n, i) => ({ ytKind: 'membership_gift', ytGiftCount: n, capturedAt: T0 + i * 60_000 })),
+      /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('kick')), [], 0);
+    expect(kick).toContain('ギフトサブ 50件（記録）');
+    expect(kick).toContain('ギフトサブ 25件（記録）');
+    expect(kick.match(/ギフトサブ \d+件（記録）/g)).toHaveLength(6);
+    expect(kick).toContain('はほかに 4回');
+    expect(kick.indexOf('50件')).toBeLessThan(kick.indexOf('25件'));
+  });
+
   it('ふわっち・Kick・mixch・TikTok・ツイキャスは記録の山だけ', () => {
     const ww = sectionStreamerMomentsHtml([
       { ytKind: 'superchat', ytCurrency: 'WWPT', ytAmount: 25, capturedAt: T0 },

@@ -57,8 +57,8 @@ describe('v0.1.2260 Kick 録画の顔を、ライブの Kick で覚えた顔(slu
   it('ライブの Kick: 間に合った人も覚える(liveIconStore.js)・同じ鍵・新しい見張りは無い', () => {
     const kk = readFileSync(join(ROOT, 'extension-youtube/src/kick-content-entry.js'), 'utf8');
     expect(kk).toContain(`const LATE_ICONS_KEY = '${KK_LIVE_ICONS_KEY}';`);
-    expect(kk).toMatch(/if \(rememberLiveIcon\(lateIcons, slug, url\)\) saveLateIconsSoon\(late \? LATE_SAVE_MS : KEEP_SAVE_MS\)/);
-    expect(kk).toContain('mergeLiveIconStore(old, lateIcons, LATE_ICONS_MAX)');
+    expect(kk).toContain('if (url) iconSaver.remember(slug, url, late);');
+    expect(kk).toContain('createLiveIconSaver(LATE_ICONS_KEY,');
     // 見張り・繰り返し・通信の数は v0.1.2257 と同じ(増やしていない)。
     //   2026-12-08 の +1 は BAN を押したときだけ1回読む「配信者かモデレーターか」(kkCanModerate・見張りではない)
     expect((kk.match(/MutationObserver|setInterval|fetch\(/g) || []).length).toBe(9);

@@ -27,6 +27,10 @@ describe('buildYtRecordWriteError', () => {
     expect(v.source).toBe(YT_RECORD_WRITE_ERROR_SOURCE);
   });
 
+  it('書き込みが返ってこないときは、内部の名前ではなく言葉で出す', () => {
+    expect(ytRecordWriteErrorMessage(new Error('job_timeout'))).toBe('コメントを記録できませんでした: 書き込みに時間がかかりすぎています');
+  });
+
   it('ほかの失敗は名前を短く添える', () => {
     expect(ytRecordWriteErrorMessage(Object.assign(new Error(''), { name: 'AbortError' }))).toBe('コメントを記録できませんでした: AbortError');
     expect(ytRecordWriteErrorMessage(new Error('idb_append_aborted'))).toBe('コメントを記録できませんでした: idb_append_aborted');

@@ -73,9 +73,10 @@ describe('withoutRecordedJewelGifts: 配信中に記録したギフトを二重�
   });
   it('チャット欄を開いたときに残っていた行(開いた時刻で記録される)も同じものとみなす', () => {
     expect(ids([live(240_000), live(240_001)])).toEqual(['g3', 'c1']);
+    expect(ids([live(9_000_000)])).toEqual(['g1', 'g2', 'c1']); // 何時間もあとに開いたとき
   });
-  it('人・絵が違う・時刻が離れている・ギフトより前の記録なら足す', () => {
-    expect(ids([{ ...live(1000), name: '@こはる' }, { ...live(1000), giftImageUrl: 'https://www.gstatic.com/x/yes_jp.png' }, live(880_000), live(-60_000)])).toEqual(['g1', 'g2', 'g3', 'c1']);
+  it('人・絵が違う・ギフトより前の記録なら足す', () => {
+    expect(ids([{ ...live(1000), name: '@こはる' }, { ...live(1000), giftImageUrl: 'https://www.gstatic.com/x/yes_jp.png' }, live(-60_000)])).toEqual(['g1', 'g2', 'g3', 'c1']);
   });
   it('前に足した分は id の重なりに任せ、残りだけを照らし合わせる', () => {
     expect(ids(items)).toEqual(['g1', 'g2', 'g3', 'c1']);

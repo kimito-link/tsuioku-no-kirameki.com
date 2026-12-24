@@ -247,11 +247,11 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   expect(irc.hermes).toContain('hype-train-events-v2.99');
   expect(irc.hermes).toContain('predictions-channel-v1.99');
 
-  // 計器: ギフトサブは件数で数える(金額 0 を足して常に 0 だった)。間に合わなかった顔はあとで yt_tw_icons に置く
+  // 計器: ギフトサブは件数で数える(金額 0 を足して常に 0 だった)。間に合わなかった顔はあとで yt_tw_icons_late に置く
   await expect
     .poll(async () => {
-      const b = await sw.evaluate(async () => chrome.storage.local.get(['yt_diag_tw_chat', 'yt_tw_icons']));
-      return { gifts: b.yt_diag_tw_chat?.gifts, subs: b.yt_diag_tw_chat?.subs, late: b.yt_tw_icons?.late_fan || '' };
+      const b = await sw.evaluate(async () => chrome.storage.local.get(['yt_diag_tw_chat', 'yt_tw_icons_late']));
+      return { gifts: b.yt_diag_tw_chat?.gifts, subs: b.yt_diag_tw_chat?.subs, late: b.yt_tw_icons_late?.late_fan || '' };
     }, { timeout: 15_000 })
     .toEqual({ gifts: 5, subs: 1, late: LATE_ICON });
 

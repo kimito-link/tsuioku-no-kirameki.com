@@ -38,6 +38,7 @@ import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/yout
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl.js';
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
+import { lateLiveIconsKey } from '../../src/lib/platform/liveIconStore.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platformOfHostname, STREAM_PLATFORMS, placeholderStreamKeyForChannel, isPlaceholderStreamKey, streamKeysShareChannel, preferLiveStreamKey } from '../../src/lib/platform/streamPlatform.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { videoCardKey } from '../../src/lib/videoWatch/videoCardMarketingSource.js';
@@ -1384,7 +1385,7 @@ let buildSideEpoch = 0;
 /** @param {string[]} keys storage で変わったキー */
 function noteBuildSideKeysChanged(keys) {
   for (const k of keys) {
-    if (k.startsWith('yt_leaderboard_') || k === 'yt_handle_icons' || /^yt_[a-z]{2}_icons$/.test(k) || k === YT_DEFAULT_ICON_STORE_KEY) {
+    if (k.startsWith('yt_leaderboard_') || k === 'yt_handle_icons' || /^yt_[a-z]{2}_icons(_late)?$/.test(k) || k === YT_DEFAULT_ICON_STORE_KEY) {
       buildSideEpoch += 1;
       return;
     }
@@ -1409,7 +1410,7 @@ async function buildCommentsForLvUncached(lv) {
     }
   };
   let tStorageDone = 0;
-  const sidePromise = Promise.all([getKey(lbKey), getKey('yt_handle_icons'), vidPlat ? getKey(vidPlat.lateIconsKey) : Promise.resolve(undefined)]).then((r) => {
+  const sidePromise = Promise.all([getKey(lbKey), getKey('yt_handle_icons'), vidPlat ? getKey(vidPlat.lateIconsKey) : Promise.resolve(undefined), vidPlat ? getKey(lateLiveIconsKey(vidPlat.lateIconsKey)) : Promise.resolve(undefined)]).then((r) => {
     tStorageDone = Date.now();
     return r;
   });
@@ -1435,7 +1436,7 @@ async function buildCommentsForLvUncached(lv) {
   const rowCount = Array.isArray(items) ? items.length : 0;
   const yieldBig = shouldYieldForBigRecord(rowCount) || shouldYieldYtBuild(rowCount);
   if (yieldBig) await yieldToMainThread();
-  const [lb, handleIconsRaw, lateIconsRaw] = await sidePromise;
+  const [lb, handleIconsRaw, lateIconsRaw, justLateIconsRaw] = await sidePromise;
   const tSideDone = Date.now();
   const list = ytOwnerRowsLast(ytStableOrder(lv, Array.isArray(items) ? items : []), knownSummaries?.[vid]);
   // 顔の分からない人(YouTube のギフトだけ送った人など)は、トップファンの順位表の顔を名前で引く
@@ -1454,7 +1455,7 @@ async function buildCommentsForLvUncached(lv) {
   const handleIcons = handleIconsRaw && typeof handleIconsRaw === 'object' ? handleIconsRaw : {};
   // Twitch/Kick: 記録のときに顔が間に合わなかった人の顔(視聴ページがあとで引いたもの・tw-/kick-content-entry.js)
   /** @type {Record<string, string>} */
-  const twLateIcons = vidPlat && lateIconsRaw && typeof lateIconsRaw === 'object' ? lateIconsRaw : {};
+  const twLateIcons = vidPlat ? { ...justLateIconsRaw, ...lateIconsRaw } : {};
   /** @type {Set<string>} 顔を引きに行く @名前 */
   const wantHandles = new Set();
   const canExtend =
@@ -2281,7 +2282,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       // 顔が新しく分かったら、件数が同じでも描き直してもらう
       // 最初からの文字アイコンの見分けが増えたら、段(りんく/こん太)が変わるので描き直してもらう(0.1.99)
       if (changes[YT_DEFAULT_ICON_STORE_KEY]) ytDefaultIconJudge?.merge(changes[YT_DEFAULT_ICON_STORE_KEY].newValue);
-      if ((changes.yt_handle_icons || changes.yt_tw_icons || changes.yt_kk_icons || changes.yt_ww_icons || changes.yt_sr_icons || changes.yt_mx_icons || changes.yt_tt_icons || changes[YT_DEFAULT_ICON_STORE_KEY]) && lastAskedLv) {
+      if ((changes.yt_handle_icons || changes.yt_tw_icons_late || changes.yt_kk_icons_late || changes.yt_tw_icons || changes.yt_kk_icons || changes.yt_ww_icons || changes.yt_sr_icons || changes.yt_mx_icons || changes.yt_tt_icons || changes[YT_DEFAULT_ICON_STORE_KEY]) && lastAskedLv) {
         lastNotified.delete(lastAskedLv);
         void notifyLv(lastAskedLv, undefined);
       }

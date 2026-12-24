@@ -1,0 +1,124 @@
+{
+  "reviewedSha": "1aa3eb1e40c1c1d2a95944e9b9872abb0e40bf41",
+  "base": "85d69132306003a217b07b3a63a65c33a1c44d44",
+  "at": "2026-12-24T22:59:53+00:00",
+  "fixedBy": "claude",
+  "what": "配信をいくつも開くとコメントの保存が止まる不具合の直し。保存だけの列と、設定の手元の控え(storageMirror.js)、顔と絵文字の一覧を書く回数を減らす(liveIconSaver.js・pfEmoteStore.js)、レポートの時刻の一覧、YouTube ギフトの二重",
+  "why": "配信を何本も開くと裏方の chrome.storage が返らなくなり、コメントの保存が全配信で止まった。一覧を丸ごと書き直す量が30秒で約930万文字あった",
+  "focus": "控えが古いままになって、記録 OFF なのに保存する・ON なのに保存しない条件。保存の列を2本に分けたことで順番が入れ替わって壊れる所(消したコメントの印・抜け埋め・配信のまとめ)。顔や絵文字が画面に出なくなる条件。対象は差分の25ファイル全部(試験とメモも含む)",
+  "files": [
+    ".pending-changelog/recording-storage-stall.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/liveIconSaver.js",
+    "extension-youtube/src/pfEmoteStore.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/platform/liveIconStore.js",
+    "src/lib/platform/liveIconStore2254.test.js",
+    "src/lib/platform/liveListSavers.test.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/marketingPlatformPlan.test.js",
+    "src/lib/storageMirror.js",
+    "src/lib/storageMirror.test.js",
+    "src/lib/twitch/twUsersIconLookup.test.js",
+    "src/lib/videoWatch/kickVodLiveIcons2260.test.js",
+    "src/lib/youtube/ytChatDeleted.wiring.test.js",
+    "src/lib/youtube/ytJewelGift.js",
+    "src/lib/youtube/ytJewelGift.test.js",
+    "src/lib/youtube/ytRecordWriteError.js",
+    "src/lib/youtube/ytRecordWriteError.test.js",
+    "src/lib/youtube/ytShimBuildReuse.wiring.test.js",
+    "tests/e2e/kick-recording.spec.js",
+    "tests/e2e/recording-storage-stall.spec.js",
+    "tests/e2e/twitch-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 106h59m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 1435,
+      "log": "20261225-073158-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1669,
+      "log": "20261225-073158-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 2103,
+          "reason": "`ytRecordingOn()` は `chatSaveSettings.get()` の袋を `readYtRecordingEnabled` に渡す。最初の読みが `STORAGE_MIRROR_WAIT_MS` を超えると `gaveUp` になり、キーの無い袋を返す。`isRecordingEnabled` は `undefined` を ON にするので、storage に `false` が入ったまま読みが返らない間は記録 OFF でも保存する。",
+          "handled": "見送り: 設定が読めないときは ON に倒す、は ytRecordingSetting.js の決まり(記録が黙って止まるのを避ける)で、読み取りの失敗では前の版も同じ動き。起きるのは service worker が作り直された直後に最初の1回の読み取りが返らないときだけで、一度読めれば控えと変化の知らせで OFF が効く。読めた時点でも OFF に戻る(storageMirror.test.js)"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 785,
+          "reason": "保存は `runChatSave`、まとめの書き込みは `runSerialized`。控えた `itemCount` を `mergeYtStreamSummary` が後から書く。抜け埋めが先に大きい件数を書いたあと、保存側の古い件数で上書きされ、配信が終わって次の保存が無いとその件数のまま残る。",
+          "handled": "直した: 抜け埋めのあと、まだ書いていないまとめの件数をいまの件数にそろえ、まとめの束は列の順番が来てから取り出す"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 1957,
+          "reason": "抜け埋めは `runSerialized`、配信中の保存は `runChatSave`。`getYtStreamCommentsByVideoId` と `appendYtStreamCommentsIdb` のあいだに、別の列の保存がジュエルを書ける。先の読み取り結果だけで外すので、そのギフトのアーカイブ行がもう1件入る。",
+          "handled": "直した: 抜け埋めの照らし合わせと書き込みを、保存の列の1つの仕事にした"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 471,
+          "reason": "`claimBusy` のあいだは `videoId` を捨てて戻る。`claimActiveVideo` は chrome.tabs.query と chrome.storage.local.get / set を時間制限なしで待つ。どれかが返らないと `claimBusy` が true のままになり、以後の見ている配信の印が更新されない。",
+          "handled": "直した: 20秒で待つのをやめ、次の束でもう一度書く"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/pfEmoteStore.js",
+          "line": 26,
+          "reason": "`save` は `used` を空にしてから storage を読み書きし、`catch` では戻さない。失敗した名前は `seen` に残るので `fresh` にならず、その絵文字がもう一度チャットに出るまで storage に入らない。",
+          "handled": "直した: 書けなかった分を戻し、次に絵文字が使われたときに一緒に書く。liveListSavers.test.js に試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/ytNicoShim.js",
+          "line": 1458,
+          "reason": "`{ ...lateIconsRaw, ...justLateIconsRaw }` で `_late` が一覧の同じ名前を上書きする。遅れたあとに URL だけ変わった人は、画面が古い `_late` の URL を使う。",
+          "handled": "直した: 一覧にある顔を先に使う"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/liveIconSaver.js",
+          "line": 38,
+          "reason": "書き込みに失敗すると `fresh` は戻るが、止めたタイマーは掛け直さない。`add` は `rememberLiveIcon` が true のときだけ次のタイマーを作る。",
+          "handled": "直した: 書いていない顔が残っていれば、次に顔が分かったときに必ずタイマーを掛ける"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 2042,
+          "reason": "削除印の IndexedDB 更新のあと、ヒントの `get` から `set` までを `waitAtMost` で 3 秒で切る。列の次の削除が、前の `set` が終わる前に同じキーを読んで書く。後から着いた古い `set` が、新しい pk をヒントから消す。",
+          "handled": "直した: 控えの読み書きを storage の列に並べ、1つずつにした"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 2287,
+          "reason": "`job_timeout` で `noteYtRecordWriteFailed` を呼ぶ。その仕事が後で成功すると `noteYtRecordWriteOk` が先に get する。失敗側の `set` がその get より後に着くと、成功したあとも「保存に失敗しました」の帯が残る。",
+          "handled": "直した: 帯を消すのは、帯の書き込みが終わってからにした"
+        }
+      ]
+    }
+  ],
+  "note": "findings の文は、行番号の説明などを縮めた。全文は log にある"
+}
