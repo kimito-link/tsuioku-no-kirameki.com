@@ -16,8 +16,7 @@
     "sidePanel",
     "offscreen",
     "tts",
-    "alarms",
-    "declarativeNetRequestWithHostAccess"
+    "alarms"
   ],
   "host_permissions": [
     "https://www.youtube.com/*",

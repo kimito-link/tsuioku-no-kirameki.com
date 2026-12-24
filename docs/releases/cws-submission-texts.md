@@ -178,10 +178,6 @@ Chrome Web Store の Developer Dashboard で各バージョン提出時に入力
 
 > コメントの読み上げで、VOICEVOX を入れていない利用者のために、PC に最初から入っている声 (Windows の Haruka など) でコメントを読み上げるために必要です (chrome.tts)。読み上げを利用者が ON にしたときだけ使い、読むのはそのとき表示しているコメントだけです。音声は PC のスピーカーで再生するだけで、録音・保存・外部への送信はしません。
 
-### 2-8g. declarativeNetRequestWithHostAccess が必要な理由(0.1.1890〜・YouTube 同梱で追加)
-
-> 会場モードの画面 (拡張機能のページ) の中に YouTube Live の動画を埋め込んで表示するために必要です。拡張機能のページから埋め込むと YouTube に参照元が届かず「動画プレーヤーの設定エラー」で再生を断られるため、この拡張機能のページから開く www.youtube.com/embed/ の読み込みにだけ、参照元 (Referer) を https://www.youtube.com/ にする規則を 1 つ付けます。ほかのサイトの通信、ほかの拡張機能・タブからの通信には一切触れず、通信の中身の読み取り・ブロック・外部への送信にも使いません。
-
 ### 2-9b. ホスト権限 YouTube (`https://www.youtube.com/*`・`https://yt3.ggpht.com/*`・`https://yt4.ggpht.com/*`・`https://yt3.googleusercontent.com/*`) が必要な理由(0.1.1890〜)
 
 > 本拡張機能の単一用途 (応援コメントのローカル記録・可視化) を YouTube のライブ配信および動画ページでも同じように提供するために必要です。利用者が開いている YouTube Live の視聴ページとライブチャット欄に content script を入れ、コメント・スーパーチャット・配信名・同時視聴者数を読み取り、本人の PC (chrome.storage.local / IndexedDB) に記録します。通常の動画・ショートなど、利用者が開いている動画ページでも、コメントとページ上に公開されている公式の数字 (再生回数・高評価など) を読み取り、端末内だけに記録します。アーカイブのチャットのリプレイを開いたときは、そのリプレイのチャットを YouTube から取り寄せます。ggpht.com / googleusercontent.com は投稿者のアイコン画像の公開サーバーで、アイコンを表示するためと、最初から付いている絵のアイコンかを見分けるために読み込みます。
@@ -274,7 +270,7 @@ Chrome Web Store の Developer Dashboard で各バージョン提出時に入力
 1. ✅ 「単一用途の説明」の外部 AI・送信の例外が `privacy.html` §4・§6 と合っているか
 2. ✅ 「データ使用 → 個人を特定できる情報」にチェックが入っているか
    （`privacy.html` §2 のユーザー ID 保存と整合）
-3. ✅ scripting / downloads / alarms / tabs / webNavigation / sidePanel / offscreen / tts / declarativeNetRequestWithHostAccess と、ホスト権限
+3. ✅ scripting / downloads / alarms / tabs / webNavigation / sidePanel / offscreen / tts と、ホスト権限
    （nicovideo.jp / YouTube 4 つ / app.tsuioku-no-kirameki.com / suggestqueries.google.com / 127.0.0.1:50021）の理由欄が空欄でないか
 4. ✅ アップロード ZIP は `python scripts/stage-submission.py <version>` で生成した
    `build/tsuioku-no-kirameki-X.X.X.zip` で、master の version と一致しているか
