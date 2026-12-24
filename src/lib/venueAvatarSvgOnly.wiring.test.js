@@ -40,7 +40,7 @@ describe('会場の匿名アバターSVG化の配線(メモリ約16MB削減=CI�
     expect(venueIoBlock()).toMatch(/if \(faceKey\) venueSmallFaces\.paint\(img, faceKey, \(\) => venueFaceSrcQueue\.set\(img, src\)\);/);
     expect(read('extension/background.js')).toContain("importScripts('dist/small-face-sw.js')");
     expect(read('scripts/build.mjs')).toContain("outfile: 'extension/dist/small-face-sw.js'");
-    expect(read('src/lib/youtube/ytMergedIsolation.js')).toMatch(/^  SMALL_FACE_MSG,/m);
+    expect(read('src/lib/youtube/ytMergedIsolation.js')).toMatch(/^ {2}SMALL_FACE_MSG,/m);
   });
 
   it('ホバーカードは SVG も小さい絵も identicon として扱える', () => {
