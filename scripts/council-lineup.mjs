@@ -357,7 +357,11 @@ export const LINEUP = [
   //   - 推論あり・上限4000: 5/5 OK だが 76〜132秒＝lead が会議全体の律速になる。不採用
   //  生データ: りんくのPC github/_scratch/council-1205/ultra-*.log（コミットしない）。
   //  戻す条件: 推論オフで本文が浅くなったと統合で分かったとき（そのときは上限を上げるのでなく、推論の量を指定できる設定を探す）。
-  { label: 'nvidia/nemotron-3-ultra-550b', provider: 'nvidia', rawId: 'nvidia/nemotron-3-ultra-550b-a55b', apiModel: 'nvidia/nemotron-3-ultra-550b-a55b', opts: { chat_template_kwargs: { enable_thinking: false } }, requires: ['N'] },
+  // ★2026-12-24 撤去（lead の主力 weight2）: 12/24 の点検で 404「Function '8c5526a6-…': Not found for account」を一斉1回＋3回の 4/4。
+  //  同じ鍵で nemotron-3.5-super・lightning・laguna は 200 OK＝鍵の失効ではなく、このモデルの配信先が NVIDIA 側で消えた。
+  //  /v1/models の一覧には名前が残っている（一覧に載っていても呼べない）。lead の主力は nvidia/nemotron-3.5-super へ（council-roles.mjs）。
+  //  旧: { label: 'nvidia/nemotron-3-ultra-550b', rawId/apiModel: 'nvidia/nemotron-3-ultra-550b-a55b', opts: { chat_template_kwargs: { enable_thinking: false } }, requires: ['N'] }
+  //  再採用の条件: 別の日の3回試験で 3/3（推論オフ・上限1600のまま）。
   // 2026-08-21 撤去（nvidia/deepseek-v4-pro・criticの予備weight3）:
   //   実疎通で HTTP 410 Gone。原文 "The model 'deepseek-ai/deepseek-v4-pro' has reached its
   //   end of life on 2026-08-07T09:00:00Z and is no longer available."
@@ -502,7 +506,9 @@ export const LINEUP = [
   // 撤去で実証済みのため、カタログ照合で十分）。
   // 2026-08-13: 上のnvidia本線と同一モデル・同一理由で timeoutMs: 90000 を撤去（既定150秒へ）。
   //  こちらはlead予備だが、本線が落ちた日の代打がまた90秒で落ちては冗長化の意味がない。
-  { label: 'openrouter/nemotron-3-ultra-550b', provider: 'openrouter', rawId: 'nvidia/nemotron-3-ultra-550b-a55b:free', apiModel: 'nvidia/nemotron-3-ultra-550b-a55b:free', opts: {}, requires: ['O'] },
+  // ★2026-12-24 撤去（lead 予備）: 12/24 の点検で 404「Provider returned error」4/4。一覧に :free は残るが、配信元（NVIDIA）が上の本線と同時に消えた。
+  //  旧: { label: 'openrouter/nemotron-3-ultra-550b', rawId/apiModel: 'nvidia/nemotron-3-ultra-550b-a55b:free', opts: {}, requires: ['O'] }
+  //  再採用の条件: 本線と同じ（別の日の3回試験で 3/3）。
 
   // ★2026-09-09 追加（leadの頭脳が1種類しかない問題の解消・17→18体）:
   //  lead は上の nvidia版 と openrouter版 が**同一モデルの2経路**で、3体目の
@@ -980,7 +986,10 @@ export const LINEUP = [
   //  同じ Kilo の nvidia/nemotron-3-ultra-550b-a55b:free も 6/6 OK だったが、名簿の nvidia・openrouter の nemotron-3-ultra と同じモデル＝足さない。
   //  prime-intellect/intellect-4:free は 429×3＝見送り。
   //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403（課金の要求）・一覧から消えた。429 は撤去しない。
-  { label: 'kilo/solar-mini-4.5', provider: 'kilo', rawId: 'upstage/solar-mini-4-5-free', apiModel: 'upstage/solar-mini-4-5-free', opts: {}, timeoutMs: 90000, requires: [], liveProbe: true },
+  // ★2026-12-24 撤去: 12/24 の点検で 429「Sign up for free to continue…」4/4。12/22 には鍵なしで 3/3 だったが、鍵なしの呼び出しが打ち切られた。
+  //  決まりでは 429 は撤去しないが、これは混雑ではなく「アカウントが要る」という恒常の拒否（何度呼んでも通らない）＝403 と同じ扱いにした。
+  //  旧: { label: 'kilo/solar-mini-4.5', provider: 'kilo', rawId/apiModel: 'upstage/solar-mini-4-5-free', opts: {}, timeoutMs: 90000, requires: [], liveProbe: true }
+  //  再採用の条件: KILO_API_KEY（無料アカウントの鍵）が環境に入り、本番条件の3回試験で 3/3。meeting.mjs・council-trial.mjs の kilo の口は残してある。
   // ★★2026-11-26 名簿の点検（会議メンバーを11/26時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs
   //  （本番と同じ max_tokens 1600 / temperature 0.6。Gemini は maxOutputTokens 8192）。生データは同PCの作業フォルダの
   //  .artifacts/council-1126/trial-all.json・trial-3x.json（コミットしない）。
