@@ -121,6 +121,25 @@ test('動画の会場: 続きを読んでいる間だけ、一番上に進み具
   await expectAllMarked(page);
 });
 
+test('動画の会場: まだ誰も並んでいないとき、輪の下に「続きを見る」が透けて重ならない', async ({ context }) => {
+  await routeDemoVideo(context);
+  const page = await context.newPage();
+  await watchLoading(page);
+  await page.addInitScript(() => new MutationObserver(() => document.querySelectorAll('#comments').forEach((el) => el.remove())).observe(document, { childList: true, subtree: true }));
+  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  await page.locator('.nlsb-toggle').click({ timeout: 30_000 });
+  await page.evaluate((vid) => setInterval(() => window.postMessage({
+    source: 'nl-yt-comment-feed', videoId: vid, total: 100, comments: [], state: { loading: true, mode: 'more', hasMore: true },
+  }, '*'), 300), VID);
+  await expect(venueLoading(page)).toBeVisible({ timeout: 10_000 });
+  const more = page.locator('.nlsb-vgrid-more');
+  await expect(more).toHaveText(/続き|読み込/, { timeout: 10_000 });
+  await expect(venueLoading(page)).toBeVisible();
+  expect(await more.evaluate((el) => !el.hidden && getComputedStyle(el).visibility)).toBe('hidden');
+  await shot(page, 'youtube-video-venue-empty');
+  await expectAllMarked(page);
+});
+
 for (const [name, path] of [['niconico', 'popup.html?inline=1&dock=sidepanel'], ['youtube', 'yt-sidepanel.html']]) {
   test(`${name} の横の欄: 最初の幕から読み込み中が動いて見える`, async ({ context }) => {
     const base = await extBase(context);

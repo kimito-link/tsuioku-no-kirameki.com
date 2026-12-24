@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { VENUE_LOADING_LINGER_MS, VENUE_LOADING_MAX_MS, createVenueLoadingSign, venueLoadingState } from './venueLoadingSign.js';
+import { VENUE_FEED_LOADING_MAX_MS, VENUE_LOADING_LINGER_MS, VENUE_LOADING_MAX_MS, createVenueLoadingSign, venueLoadingState } from './venueLoadingSign.js';
 
 const live = { video: false, seats: false, elapsedMs: 0, readDone: false, recordedCount: null, paused: false };
 const video = { video: true, seats: false, elapsedMs: 0, feed: null };
@@ -31,6 +31,13 @@ describe('動画・録画の会場', () => {
     const feed = { loading: true, loaded: 34, total: 100 };
     expect(venueLoadingState({ ...video, feed })).toEqual({ mode: 'empty', percent: '34%' });
     expect(venueLoadingState({ ...video, seats: true, feed })).toEqual({ mode: 'more', percent: '34%' });
+  });
+
+  it('読んでいる最中は15秒を過ぎても出し、1分で止める', () => {
+    const feed = { loading: true };
+    expect(venueLoadingState({ ...video, feed, elapsedMs: 22_000 }).mode).toBe('empty');
+    expect(venueLoadingState({ ...video, feed, elapsedMs: VENUE_FEED_LOADING_MAX_MS }).mode).toBe('');
+    expect(venueLoadingState({ ...video, seats: true, feed, elapsedMs: VENUE_FEED_LOADING_MAX_MS }).mode).toBe('more');
   });
 
   it('全部読んだ・失敗した・長く待ったときは消す', () => {

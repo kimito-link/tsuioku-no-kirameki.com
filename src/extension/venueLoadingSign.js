@@ -8,6 +8,8 @@ import { INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 
 /** 記録や動画のコメントがあるはずなのに誰も出ないとき、待つ上限。過ぎたら空の案内に戻す(回り続けない) */
 export const VENUE_LOADING_MAX_MS = 15_000;
+/** 動画・録画のコメントを実際に読んでいる最中の上限。長い録画は20秒ほどかかる(実測)ので長めに待つ */
+export const VENUE_FEED_LOADING_MAX_MS = 60_000;
 /** 続きを1ページずつ読む合間に、出たり消えたりさせない */
 export const VENUE_LOADING_LINGER_MS = 1_500;
 
@@ -28,6 +30,7 @@ export function venueLoadingState(s) {
   if (s.video) {
     const feed = s.feed || null;
     if (feed?.loading === true) {
+      if (!s.seats && s.elapsedMs >= VENUE_FEED_LOADING_MAX_MS) return none;
       const loaded = Number(feed.loaded) || 0;
       const total = Number(feed.total) || 0;
       const label = loaded > 0 && total > 0
@@ -57,6 +60,8 @@ export const VENUE_LOADING_SIGN_CSS = `
     &[hidden] { display: none; }
   }
   .nlsb-seats.nlsb-is-loading > :is(.nlsb-empty-message, .nlsb-story-diag) { display: none; }
+  /* 「続きを見る」は輪の真下に来る。画面に入ると続きを読む目印でもあるので、場所は残して見えなくする */
+  .nlsb-seats.nlsb-is-loading .nlsb-vgrid-more { visibility: hidden; }
   /* 席が無いと会場の箱が1行まで縮むので、読み込み中の表示が入る高さを取る */
   .nlsb-seats.nlsb-is-loading { min-height: 140px; }
   @container (height <= 130px) {
