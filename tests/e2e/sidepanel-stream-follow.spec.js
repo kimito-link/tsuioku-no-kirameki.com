@@ -138,8 +138,16 @@ test('一覧から録画へページの中で移っても、録画の情報が�
     const page = await context.newPage();
     await page.goto(top);
     await page.waitForTimeout(1500);
-    await page.evaluate((p) => { history.pushState({}, '', p); document.title = '録画の題'; }, path);
-    await expect.poll(() => sw.evaluate(async () => (await chrome.storage.local.get('nls_vod_video_watch_card_v1')).nls_vod_video_watch_card_v1?.videoId), { timeout: 15_000 }).toBe(key);
+    // ABEMA・Twitch は、移っても og が前のページのまま残る。ツイキャスは録画へ移るとページごと読み込み直す(2026-12-24 本物で確認)
+    await page.evaluate((p) => {
+      if (location.host !== 'twitcasting.tv') document.head.insertAdjacentHTML('beforeend', `<meta property="og:url" content="${location.href}"><meta property="og:title" content="前のページの題">`);
+      document.title = '録画の題';
+      history.pushState({}, '', p);
+    }, path);
+    await expect.poll(() => sw.evaluate(async () => {
+      const wrap = (await chrome.storage.local.get('nls_vod_video_watch_card_v1')).nls_vod_video_watch_card_v1;
+      return [wrap?.videoId, wrap?.card?.title];
+    }), { timeout: 15_000 }).toEqual([key, '録画の題']);
     await page.close();
   }
 });
