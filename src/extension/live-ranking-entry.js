@@ -787,17 +787,16 @@ async function openGiftDialog(lv) {
   title.textContent = `${String(live?.streamer?.name || '').trim() || '配信者'} に届いたギフト`;
   body.innerHTML = '<p>読み込み中…</p>';
   giftDialog.showModal();
-  let html = '';
+  let html = '<p>内訳を読み込めませんでした。少し待ってから、もう一度押してください。</p>';
   try {
     const res = await fetch(`/api/live-ranking?gifts=${encodeURIComponent(lv)}`);
-    if (!res.ok) throw new Error(String(res.status));
-    const { breakdown: b } = await res.json();
-    html = b
-      ? `${giftBreakdownHeadHtml(b)}<p>順位は pt ではなく、公式の貢献度で並んでいます。</p>${giftBreakdownListHtml(b.items)}`
-      : '<p>まだギフトは届いていません。</p>';
-  } catch {
-    html = '<p>内訳を読み込めませんでした。少し待ってから、もう一度押してください。</p>';
-  }
+    if (res.ok) {
+      const { breakdown: b } = await res.json();
+      html = b
+        ? `${giftBreakdownHeadHtml(b)}<p>順位は pt ではなく、公式の貢献度で並んでいます。</p>${giftBreakdownListHtml(b.items)}`
+        : '<p>まだギフトは届いていません。</p>';
+    }
+  } catch { /* 上の案内を出す */ }
   if (_giftDialogLv === lv) body.innerHTML = html;
 }
 
