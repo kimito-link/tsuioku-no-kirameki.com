@@ -106,6 +106,7 @@ export function createNicoTimeshiftSurface(opts) {
       if (Array.isArray(input.gifts)) { gifts = input.gifts; supportRevision++; }
       paint(); readSupportOnce();
     },
+    isTimeshift: () => isConfirmedNicoTimeshift(snapshot, liveId),
     /** 既存のstorage変更通知からだけ反映。新しい購読は作らない。 @param {any} changes @param {string} area */
     storageChanges(changes, area) {
       if (area !== 'local' || !isConfirmedNicoTimeshift(snapshot, liveId)) return;

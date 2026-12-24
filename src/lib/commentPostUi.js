@@ -6,12 +6,13 @@
  * @param {{
  *   hasWatchUrl?: boolean;
  *   hasLiveId?: boolean;
+ *   isTimeshift?: boolean;
  *   hasText?: boolean;
  *   isSubmitting?: boolean;
  *   panelStatusCode?: string | null | undefined;
  * }} input
  * @returns {{
- *   mode: 'no_watch' | 'no_live_id' | 'panel_warning' | 'empty' | 'ready' | 'submitting';
+ *   mode: 'no_watch' | 'no_live_id' | 'timeshift' | 'panel_warning' | 'empty' | 'ready' | 'submitting';
  *   buttonDisabled: boolean;
  *   buttonLabel: string;
  *   placeholder: string;
@@ -45,6 +46,17 @@ export function deriveCommentPostUiState(input) {
       placeholder: '放送IDを確認できたらコメント送信できます',
       statusMessage: '放送IDを確認できません。watchページを開き直してください。',
       statusKind: 'error'
+    };
+  }
+
+  if (input?.isTimeshift) {
+    return {
+      mode: 'timeshift',
+      buttonDisabled: true,
+      buttonLabel: 'コメント送信',
+      placeholder: 'タイムシフトではコメントを送れません',
+      statusMessage: 'タイムシフトではコメントを送れません。',
+      statusKind: 'idle'
     };
   }
 

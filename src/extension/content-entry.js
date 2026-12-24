@@ -223,7 +223,7 @@ import {
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
 import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram, shouldWriteLiveEndedFlag } from '../lib/liveEndedFlag.js';
-import { mergeChProgramAlias, shouldWriteChProgramAlias } from '../lib/chProgramAlias.js';
+import { mergeChProgramAlias, shouldWriteChProgramAlias } from '../lib/chProgramAlias.js'; import { programWatchUrlFromUserWatch } from '../lib/niconico/nicoUserWatchUrl.js';
 import {
   scrapeContributionRankingFromDom,
   hasContributionRankingDomSignal,
@@ -14111,6 +14111,7 @@ function createDevMonitorOverlay() {
 async function start() {
   if (!hasExtensionContext()) return;
   if (!shouldRunWatchContentInThisFrame()) return;
+  if (isWatchInlinePanelTopFrame()) { const u = programWatchUrlFromUserWatch(location.href, extractEmbeddedDataProps(document)); if (u) history.replaceState(history.state, '', u); } // /watch/user/… → /watch/lv…
   // v0.1.1855: 拡張が新しい版に入れ替わってこのページが古い版のまま止まったら、自分で読み込み直す(F5 不要・入力中は待つ)。
   if (isWatchInlinePanelTopFrame()) startOrphanTabAutoReloadInPage(() => hasExtensionContext());
   /*
