@@ -1,6 +1,7 @@
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
+import { influenceBadgeHtml } from '../influenceBadge.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -108,7 +109,7 @@ export function setVideoInfluenceOf(fn) {
 export function videoInfluenceTagHtml(person) {
   let mark = null;
   try { mark = videoInfluenceOf ? videoInfluenceOf(person) : null; } catch { mark = null; }
-  return mark && mark.label ? `<span class="nl-tl-influence${mark.gold ? ' is-gold' : ''}">${esc(mark.label)}</span>` : '';
+  return influenceBadgeHtml(mark, 'line');
 }
 
 /**

@@ -9,6 +9,7 @@
  */
 
 import { formatRelativeTimeJa } from './supportActivityTimeline.js';
+import { influenceBadgeHtml } from './influenceBadge.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isGenericComeviewName } from './comeviewRows.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
@@ -107,9 +108,7 @@ export function buildTimelineRowHtml(item, opts) {
   let influence = null;
   try { influence = typeof opts?.influenceOf === 'function' ? opts.influenceOf(item) : null; } catch { influence = null; }
   const influenceLabel = String(influence?.label || '').trim();
-  const influenceBlock = influenceLabel
-    ? `<span class="nl-tl-influence${influence?.gold === true ? ' is-gold' : ''}">${escapeHtml(influenceLabel)}</span>`
-    : '';
+  const influenceBlock = influenceBadgeHtml({ label: influenceLabel, gold: influence?.gold === true }, 'line');
   // v0.1.674: 行クリックでユーザー詳細(わんコメ式・名前付け/ラベル/メモ/発言一覧)を
   //   ポップアップで開けるよう、uid と表示名をデータ属性で持たせる(匿名にも付けられるのが肝)。
   const detailUid = String(item.userId || '').trim();

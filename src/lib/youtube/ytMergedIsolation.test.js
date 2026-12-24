@@ -184,3 +184,15 @@ describe('ytMergedIsolation: サポーターのキーは共有(v0.1.1893 課金)
     expect(ytMergedStorageKey('nls_other')).toBe('ytm:nls_other');
   });
 });
+
+describe('ytMergedIsolation: 配信者の人数の標本は素のキー1つ(2026-12-24)', () => {
+  it('裏方が書く nls_follower_samples_<lv> と nls_broadcaster_profile_<lv> を、YouTube 版の画面もそのまま読む', async () => {
+    const { ytMergedStorageKey, ytMergedVisibleKey } = await import('./ytMergedIsolation.js');
+    const { followerSamplesStorageKey } = await import('../platform/followerSampleStore.js');
+    const { broadcasterProfileStorageKey } = await import('../storageKeys.js');
+    for (const key of [followerSamplesStorageKey('lv989801062607'), broadcasterProfileStorageKey('lv989801062607')]) {
+      expect(ytMergedStorageKey(key)).toBe(key);
+      expect(ytMergedVisibleKey(key)).toBe(key);
+    }
+  });
+});

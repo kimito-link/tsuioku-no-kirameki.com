@@ -5,6 +5,7 @@
 import { isAnonymousStyleNicoUserId } from '../domain/user/identity.js';
 import { pickBetterInterceptNickname } from './giftDisplayNickname.js';
 import { isAvatarUrlForUserId } from '../shared/avatar/avatarUrlGuard.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 
 /**
  * @typedef {{
@@ -53,27 +54,28 @@ export function buildGiftThrowerLaneEntries(giftUsers, opts = {}) {
       if (nick) ex.nickname = pickBetterInterceptNickname(uid, ex.nickname, nick);
       continue;
     }
-    byUid.set(uid, {
+    byUid.set(uid, copyPersonIdentityFields({
       userId: uid,
       nickname: nick,
       capturedAt: sortAt,
       avatarUrl: icon,
       avatarObserved: false,
       liveId: outLiveId
-    });
+    }, g));
   }
 
   const built = [...byUid.values()].sort((a, b) => b.capturedAt - a.capturedAt);
   return Object.freeze(
     built.map((row) =>
-      Object.freeze({
+      // 他サービスの人は userId が仮の数字。人数の控えを引くサービスの ID(ytChannelId など)も残す(2026-12-24 計器で見つかった)
+      Object.freeze(copyPersonIdentityFields({
         userId: row.userId,
         nickname: row.nickname,
         capturedAt: row.capturedAt,
         avatarUrl: row.avatarUrl,
         avatarObserved: row.avatarObserved,
         liveId: row.liveId
-      })
+      }, row))
     )
   );
 }

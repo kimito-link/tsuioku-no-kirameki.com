@@ -273,3 +273,26 @@ describe('各サービスの本人の人数', () => {
     expect(parseKickUserProfile({ slug: 'kick_fan', user_id: 777, followers_count: -5 }, 'kick_fan', '777').followerCount).toBeNull();
   });
 });
+
+describe('他サービスの仮の10桁(2026-12-24)', () => {
+  it('引ける関数があれば元の鍵で引き、無ければ nico: にしない', async () => {
+    const { influenceKeysForPerson, setPseudoUidKeyResolver } = await import('./influentialViewer.js');
+    expect(influenceKeysForPerson({ userId: '8537781038' })).toEqual([]);
+    setPseudoUidKeyResolver((uid) => (uid === '8537781038' ? 'kk:1002' : uid === '8000000001' ? 'name:だれか' : ''));
+    try {
+      expect(influenceKeysForPerson({ userId: '8537781038' })).toEqual(['kk:1002']);
+      expect(influenceKeysForPerson({ userId: '8000000001' })).toEqual([]);
+      expect(influenceKeysForPerson({ userId: '12345' })).toEqual(['nico:12345']);
+    } finally {
+      setPseudoUidKeyResolver(null);
+    }
+  });
+});
+
+describe('ミクチャの ID の無い人(2026-12-24)', () => {
+  it('mx:n:<名前> は鍵にしない', async () => {
+    const { influenceKeysForPerson } = await import('./influentialViewer.js');
+    expect(influenceKeysForPerson({ channelId: 'mx:n:匿名' })).toEqual([]);
+    expect(influenceKeysForPerson({ channelId: 'mx:14' })).toEqual(['mx:14']);
+  });
+});

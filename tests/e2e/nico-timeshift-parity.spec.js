@@ -1,4 +1,5 @@
 // ニコ生タイムシフト: 実際のcontent→snapshot→パネル/会場の接続。サイトへの通信は全てfixtureで遮断する。
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 import { test, expect, chromium } from '@playwright/test';
 import path from 'node:path';
 import { browserWindow } from '../../scripts/lib/browser-window.mjs';
@@ -20,6 +21,12 @@ test('終了済み番組の本文・番号参照・応援をパネルと会場�
       if (u.hostname === 'live.nicovideo.jp' && /^\/watch\/lv\d+/.test(u.pathname) && route.request().resourceType() === 'document') {
         const id = u.pathname.split('/')[2];
         return route.fulfill({ status: 200, contentType: 'text/html', body: pageHtml(id, id === ID ? 'ENDED' : id === 'lv777777777' ? 'ON_AIR' : '') });
+      }
+      // コメントした人のプロフィール(本物の nvapi と同じ形・人数は作り物)
+      const who = u.hostname === 'nvapi.nicovideo.jp' ? /^\/v1\/users\/(\d+)$/.exec(u.pathname)?.[1] : '';
+      if (who) {
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify({ meta: { status: 200 }, data: { user: { id: Number(who), nickname: `user${who}`, followerCount: who === '123456' ? 52000 : 12, icons: {} } } }) });
       }
       return route.fulfill({ status: 204, body: '' });
     });
@@ -51,6 +58,7 @@ test('終了済み番組の本文・番号参照・応援をパネルと会場�
     await expect(card).toContainText('公式コメント 2');
     await expect(card.locator('[data-emotion]')).toHaveCount(2);
     await popup.screenshot({ path: '.artifacts/timeshift-panel.png', fullPage: true });
+    await expectInfluenceFacesShown(popup, expect, { label: 'ニコ生 タイムシフト' });
     const venue = await context.newPage(); await venue.goto(`${base}/venue.html?lv=${ID}`);
     await expect(venue.locator('.nls-ts-surface')).toContainText('ありがとう！', { timeout: 45000 });
     await expect(venue.locator('.nls-ts-surface')).toContainText('応援メガホン');

@@ -20,6 +20,7 @@ import { captureSupportEvidence } from './supportEvidence.js';
 import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
+import { expectInfluenceFacesShown } from './influenceFaces.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -392,6 +393,7 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   for (const want of ['ファンA', 'テストきっく', '500 KICKs', '@fan-a', 'KICKs ランキング']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
+  await expectInfluenceFacesShown(ext, expect, { label: 'Kick', counted: true });
   // 横の欄から押すと待たされずに公式の欄へ届き、「自分のコメント」の控えが残る(裏方への頼みが仕切りで捨てられていた)
   await ext.locator('#commentInput').fill('横の欄から');
   const pressedAt = Date.now();
