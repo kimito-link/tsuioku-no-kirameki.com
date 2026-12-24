@@ -612,6 +612,8 @@ async function check() {
     if (!current || current.key !== key) {
       current?.stop();
       latestViewers = null;
+      // 前の配信で読んだファン数を新しい配信に持ち越さない(読めないまま終わる・離れると、前の数が force の1回に入る・TikTok と同じ)
+      lastMxFollow = null;
       current = { userId, key, stop: startReader(userId, info.sessionId, key, info.chat, (v) => (latestViewers = v)) };
       diag.streamKey = key;
       diag.sessionId = info.sessionId;
