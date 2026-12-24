@@ -2,7 +2,6 @@
 //   macOS と Xcode が要る(.github/workflows/ipad-simulator.yml)。先に npm run build。配信はデモだけで、外には取りに行かない。
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { once } from 'node:events';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +12,9 @@ const DRIVER = 'http://localhost:4455';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+let safariReady = false;
 const server = http.createServer((req, res) => {
+  if (req.url === '/safari-ready') safariReady = true;
   const { pathname } = new URL(req.url, 'http://localhost');
   const file = path.join(ROOT, pathname === '/live-view' ? 'app/live-view.html' : decodeURIComponent(pathname));
   try {
@@ -27,12 +28,8 @@ await new Promise((done) => server.once('listening', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // シミュレータの起動で重くなる前に立ち上げておく。
-let driver;
-function startDriver() {
-  driver = spawn('safaridriver', ['-p', '4455'], { stdio: 'inherit' });
-  driver.on('exit', (code) => console.log(`[ipad] safaridriver 終了 ${code}`));
-}
-startDriver();
+const driver = spawn('safaridriver', ['-p', '4455'], { stdio: 'inherit' });
+driver.on('exit', (code) => console.log(`[ipad] safaridriver 終了 ${code}`));
 
 const { devices } = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
 const ipads = Object.values(devices).flat().filter((d) => d.name.startsWith('iPad'));
@@ -43,10 +40,20 @@ execFileSync('xcrun', ['simctl', 'bootstatus', ipad.udid, '-b'], { stdio: 'inher
 execFileSync('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', ipad.udid]);
 
 async function wd(method, url, body) {
-  const res = await fetch(DRIVER + url, { method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(120_000) });
+  const res = await fetch(DRIVER + url, { method, body: body && JSON.stringify(body) });
   const { value } = await res.json();
   if (!res.ok) throw new Error(`${method} ${url}: ${value.error} ${value.message}`);
   return value;
+}
+
+// 起動した直後の Safari は重く、safaridriver の待ち時間(約1分)に間に合わない。先に開いて、ページを取りに来るまで待つ。
+async function openSafari() {
+  safariReady = false;
+  for (let i = 0; !safariReady && i < 90; i += 1) {
+    if (i % 30 === 0) spawnSync('xcrun', ['simctl', 'openurl', ipad.udid, `${origin}/safari-ready`], { stdio: 'inherit' });
+    await sleep(2000);
+  }
+  console.log(`[ipad] Safari ${safariReady ? 'がページを開いた' : 'がページを開かないまま進む'}`);
 }
 
 let failed = 0;
@@ -67,11 +74,12 @@ const MEASURE = `
     ua: navigator.userAgent
   };`;
 
-async function waitDriver() {
+let session = '';
+try {
   for (let i = 0; ; i += 1) {
     try {
       await wd('GET', '/status');
-      return;
+      break;
     } catch (error) {
       if (i === 120) {
         spawnSync('lsof', ['-nP', '-iTCP', '-sTCP:LISTEN'], { stdio: 'inherit' });
@@ -80,12 +88,7 @@ async function waitDriver() {
       await sleep(1000);
     }
   }
-}
-
-let session = '';
-try {
-  await waitDriver();
-  // 起動した直後の Safari は重く、safaridriver の待ち時間(約1分)に間に合わないことがある。つながるまで頼み直す。
+  await openSafari();
   for (let i = 1; !session; i += 1) {
     try {
       ({ sessionId: session } = await wd('POST', '/session', { capabilities: { alwaysMatch: {
@@ -94,15 +97,9 @@ try {
     } catch (error) {
       console.log(`[ipad] Safari につながらない(${i}回目) ${error.message}`);
       if (i === 5) throw error;
-      // 返事が来なかった接続は safaridriver に残り、次から「already paired」で断られる。立て直して捨てる。
-      if (driver.exitCode === null && driver.signalCode === null) {
-        const stopped = once(driver, 'exit');
-        driver.kill('SIGKILL');
-        await stopped;
-      }
+      // 時間切れになった接続は Safari に残り、次から「already paired」で断られる。Safari ごと閉じて開き直す。
       spawnSync('xcrun', ['simctl', 'terminate', ipad.udid, 'com.apple.mobilesafari'], { stdio: 'inherit' });
-      startDriver();
-      await waitDriver();
+      await openSafari();
     }
   }
   const s = `/session/${session}`;
