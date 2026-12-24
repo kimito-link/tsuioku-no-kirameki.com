@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { videoLoadProgressText } from './videoWatch/videoTopStats.js';
+import { videoLoadProgressText, videoTopStatsHtml } from './videoWatch/videoTopStats.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LOADING_MARK_CSS, createLoadingMark, isLoadingText, loadingAttrHtml, setTextWithLoading } from './loadingMark.js';
@@ -62,4 +62,21 @@ it('読むのを止めた動画は、読み込み中と言わない(輪も付か
   const t = videoLoadProgressText(paused, { recorded: 1005, officialComments: 3080 });
   expect(t).toEqual({ label: '途中まで読みました 32%', hint: '' });
   expect(loadingAttrHtml(t.label)).toBe('');
+});
+
+it('コメントが0件の動画は、読み終わったあとも待ち続けない', () => {
+  const card = (/** @type {object} */ o) => ({ kind: 'video', platform: 'youtube', videoId: 'qDrbNNuRuHI', viewCount: 5, facts: { commentTotal: 0 }, commentFeed: {}, ...o });
+  document.body.innerHTML = videoTopStatsHtml(card({}));
+  expect(document.querySelector('.nl-video-stat-load')?.textContent).toBe('コメントはまだありません');
+  expect(document.querySelector('[data-nl-loading]')).toBeNull();
+  // ニコニコ動画・ツイキャスの読み始める前: 続きがあると分かっている間は「ない」と言わない
+  document.body.innerHTML = videoTopStatsHtml(card({ commentFeed: { loaded: 0, loading: false, hasMore: true } }));
+  expect(document.querySelector('.nl-video-stat-load')?.textContent).toContain('読み込み中');
+  document.body.innerHTML = videoTopStatsHtml(card({ facts: { commentTotal: 3 } }));
+  expect(document.querySelector('.nl-video-stat-load')?.getAttribute('data-nl-loading')).toBe('text');
+});
+
+it('途中で止めた動画は、続きの読み方を言う', () => {
+  const card = { kind: 'video', platform: 'youtube', videoId: 'qDrbNNuRuHI', viewCount: 5, facts: { commentTotal: 100 }, commentFeed: { loading: false, mode: '', hasMore: true, loaded: 34 } };
+  expect(videoTopStatsHtml(card)).toContain('「全部読む」で続きを読めます');
 });

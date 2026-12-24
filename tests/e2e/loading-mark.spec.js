@@ -141,6 +141,21 @@ test('動画の会場: まだ誰も並んでいないとき、輪の下に「続
   await expectAllMarked(page);
 });
 
+test('コメントが0件の動画の横の欄: 読み込み中が回り続けない', async ({ context }) => {
+  await routeDemoVideo(context, '<ytd-comments-header-renderer><h2 id="count">0 件のコメント</h2></ytd-comments-header-renderer>');
+  const page = await context.newPage();
+  await page.addInitScript(() => new MutationObserver(() => document.querySelectorAll('#comments').forEach((el) => el.remove())).observe(document, { childList: true, subtree: true }));
+  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 800 });
+  await panel.goto(`${await extBase(context)}yt-sidepanel.html`);
+  await page.bringToFront();
+  await expect(panel.locator('.nl-video-stat-load')).toHaveText('コメントはまだありません', { timeout: 30_000 });
+  await expect(panel.locator('.nl-video-stat-load[data-nl-loading]')).toHaveCount(0);
+  await expect(panel.locator('#nlInitialLoadShade')).toBeHidden({ timeout: 20_000 });
+  await shot(panel, 'youtube-video-zero-pop');
+});
+
 for (const [name, path] of [['niconico', 'popup.html?inline=1&dock=sidepanel'], ['youtube', 'yt-sidepanel.html']]) {
   test(`${name} の横の欄: 最初の幕から読み込み中が動いて見える`, async ({ context }) => {
     const base = await extBase(context);

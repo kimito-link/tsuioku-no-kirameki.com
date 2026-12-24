@@ -174,6 +174,7 @@ export function videoRecordedHowTo(card, recorded) {
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
     }
+    if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
   }
@@ -218,6 +219,8 @@ export function videoLoadState(card) {
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
+  if (count(c.facts?.commentTotal) === 0 && !(Number(cf.loaded) > 0) && cf.hasMore !== true) return { state: 'waiting', label: 'コメントはまだありません' };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
   if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
   return { state: 'waiting', label: '読み込み中…' };
