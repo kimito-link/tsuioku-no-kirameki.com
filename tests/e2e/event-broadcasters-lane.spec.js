@@ -99,6 +99,74 @@ test('参加配信者レーン: スコアランキングカード表示・記名
   });
 });
 
+test('参加配信者レーン: ギフト欄のタブから持ち越した古い並びより、取り直している storage の並びを出す', async ({
+  context
+}) => {
+  const sw = await swOf(context);
+  const extensionId = new URL(sw.url()).hostname;
+
+  await sw.evaluate(
+    async ({ watchUrl, watchKey, recordingKey, scoreKey, eventDomKey }) => {
+      await chrome.storage.local.set({
+        [watchKey]: watchUrl,
+        [recordingKey]: true,
+        // タブを開いた時に scrape して bundle に持ち越されている古い並び（行に時刻なし）
+        [eventDomKey]: {
+          capturedAt: Date.now(),
+          eventBanner: null,
+          contributionRanking: null,
+          eventRanking: [
+            { rank: 1, score: 1500000, name: '古い並びの一位さん', isAnonymous: false, thumbnailUrl: '' },
+            { rank: 2, score: 1490000, name: '古い並びの二位さん', isAnonymous: false, thumbnailUrl: '' }
+          ],
+          adContributionRanking: null,
+          programStats: null,
+          giftHistory: null
+        },
+        // capi が取り直し続けている今の並び
+        [scoreKey]: {
+          liveId: 'lv888888888',
+          capturedAt: Date.now(),
+          source: 'capi',
+          rows: [
+            { rank: 1, name: 'スタイルズ・クラッシュ', score: 2016200, userId: '3882670' },
+            { rank: 2, name: '小幡友美', score: 1746500, userId: '71528496' }
+          ]
+        }
+      });
+    },
+    {
+      watchUrl: MOCK_WATCH,
+      watchKey: KEY_LAST_WATCH_URL,
+      recordingKey: KEY_RECORDING,
+      scoreKey: KEY_EVENT_SCORE,
+      eventDomKey: 'nls_event_dom_lv888888888'
+    }
+  );
+
+  const watch = await context.newPage();
+  await watch.goto(MOCK_WATCH, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 60_000
+  });
+  await dismissExtensionUsageTermsGate(popup);
+  await focusMockWatchThenReloadPopup(watch, popup);
+
+  const body = popup.locator('#northStarLaneBody-eventBroadcasters');
+  await expect
+    .poll(async () => (await body.innerText().catch(() => '')).includes('スタイルズ・クラッシュ'), { timeout: 8000 })
+    .toBe(true);
+  // bundle を読み終えた後の再描画（3秒おき）を待っても、古い並びに戻らない
+  await popup.waitForTimeout(4500);
+  const text = await body.innerText();
+  console.log('event-broadcasters lane (stored wins):', JSON.stringify(text));
+  expect(text).toContain('スタイルズ・クラッシュ');
+  expect(text).toContain('小幡友美');
+  expect(text).not.toContain('古い並びの一位さん');
+});
+
 test('参加配信者レーン: イベントランキング無しではレーン枠を隠す', async ({ context }) => {
   const sw = await swOf(context);
   const extensionId = new URL(sw.url()).hostname;

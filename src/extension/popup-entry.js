@@ -161,7 +161,7 @@ import { buildRoomHeatMirrorSnapshot } from '../lib/roomHeatMirror.js';
 //   が paint に使った rows(IDB read 済み)をそのまま渡すだけ=publish 経路に新規 storage read を足さない。
 import { buildSessionSummaryMirrorSnapshot } from '../lib/sessionSummaryMirror.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
-import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
+import { eventScoreRankingStorageKey, pickEventLaneScoreRows } from '../lib/eventScoreRankingRelay.js';
 import { eventVotingRankingStorageKey } from '../lib/auditionEventRankingApi.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
@@ -12368,33 +12368,18 @@ async function refreshNorthStarEventBroadcastersLaneAsync(liveId) {
   if (!(body instanceof HTMLElement)) return;
   const lid = String(liveId || '').trim().toLowerCase();
 
-  const bundle = _lastOfficialEventDomBundle;
-  let eventScoreRows = Array.isArray(bundle?.eventRanking) && bundle.eventRanking.length > 0 
-    ? bundle.eventRanking 
-    : null;
-
-  /** @type {{rank?:number|null,score?:number|null,diffToNext?:number|null,eventName?:string,broadcasterName?:string}|null} */
-  let selfStatus = null;
-  if (!eventScoreRows && /^lv\d{1,15}$/.test(lid)) {
+  /** @type {unknown} */
+  let storedScore = null;
+  if (/^lv\d{1,15}$/.test(lid)) {
     try {
       const sKey = eventScoreRankingStorageKey(lid);
-      const bag = await chrome.storage.local.get([sKey]);
-      const sv = bag[sKey];
-      if (
-        sv &&
-        typeof sv === 'object' &&
-        Array.isArray(sv.rows) &&
-        sv.rows.length > 0
-      ) {
-        eventScoreRows = sv.rows;
-      }
-      if (sv && typeof sv === 'object' && sv.selfStatus && typeof sv.selfStatus === 'object') {
-        selfStatus = sv.selfStatus;
-      }
+      storedScore = (await chrome.storage.local.get([sKey]))[sKey];
     } catch {
       /* no-op */
     }
   }
+  // 取り直し続けている storage の行が先。ギフト欄のタブから scrape した行（時刻なし・持ち越し）は無いときだけ。
+  const { rows: eventScoreRows, selfStatus } = pickEventLaneScoreRows(_lastOfficialEventDomBundle?.eventRanking, storedScore);
 
   const pretext = buildEventBroadcasterLaneCurrentRankPretext();
   // 配信者名は richview からは正しく取れない（「を応援しよう！」を拾う）ため、
