@@ -99,7 +99,11 @@ describe('影響力の控え', () => {
       await waitFor(() => order.length >= 60);
       // 1人目は話している人が来る前に読み始めていることがある。2人目からは話している人が全員先
       expect(order.slice(0, 41).filter((k) => k.startsWith('talk')).length).toBe(40);
-      expect(order.filter((k) => k.startsWith('later')).length).toBe(20);
+      // 待てる後回しは20人まで。読み手が空いていると1人目は待たずに読み始めるので、その1人が足されて21人になる
+      const readFirst = order[0].startsWith('later') ? 1 : 0;
+      await waitFor(() => order.length >= 60 + readFirst);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(order.filter((k) => k.startsWith('later')).length).toBe(20 + readFirst);
       expect(order.filter((k) => k.startsWith('talk')).length).toBe(40);
     } finally {
       if (prev === undefined) delete globalThis.chrome;
