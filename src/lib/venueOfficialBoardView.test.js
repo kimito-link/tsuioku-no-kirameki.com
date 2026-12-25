@@ -54,6 +54,15 @@ describe('buildVenueOfficialBoardView', () => {
     expect(v?.rows[0].value).toBe(`12,000 ${words.unit}`);
   });
 
+  it('他サービスの身元(influenceId)は、札を引く手がかりだけに使う。顔は名前のまま', () => {
+    const lv = 'lv900000000001';
+    const words = venueOfficialBoardWords(STREAM_PLATFORMS.kick, 'WEEK');
+    const at = (/** @type {object} */ more) => buildVenueOfficialBoardView({ liveId: lv, venueBoard: words, rows: [{ rank: 1, name: 'Kicker', contribution: 9, ...more }] }, lv);
+    const v = at({ influenceId: 'kk:1002' });
+    expect(v?.rows[0]).toMatchObject({ userId: 'kk:1002', faceKey: 'name:Kicker' });
+    expect(v?.sig).not.toBe(at({})?.sig); // 身元が後から分かったら描き直す
+  });
+
   it('別の配信の値・空の値は出さない', () => {
     expect(buildVenueOfficialBoardView({ liveId: 'lv2', rows }, 'lv1')).toBeNull();
     expect(buildVenueOfficialBoardView({ liveId: 'lv1', rows: [] }, 'lv1')).toBeNull();

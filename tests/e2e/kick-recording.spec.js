@@ -474,6 +474,14 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   const rankFaces = await page.locator('.nlsb-topbar-official-face').evaluateAll((els) => els.map((e) => decodeURIComponent(/** @type {HTMLImageElement} */ (e).src)));
   expect(rankFaces.length).toBeGreaterThan(0);
   for (const src of rankFaces) expect(src).toContain('</text>');
+  // 公式の順位表の人にも影響力の札が付く。順位表を出したあとで人数が届いた人も、次の読み直し(15秒)を待たない
+  const rankTags = () => page.locator('.nlsb-topbar-official-row').evaluateAll((els) => els.map((e) => e.querySelector('.nlsb-speech-count')?.textContent || ''));
+  await expect.poll(rankTags, { timeout: 20_000 }).toEqual(['', '1.2万']);
+  await sw.evaluate(async () => {
+    const { nls_influence_v1: map } = await chrome.storage.local.get('nls_influence_v1');
+    await chrome.storage.local.set({ nls_influence_v1: { ...map, 'kk:1002': { count: 25000, at: Date.now() } } });
+  });
+  await expect.poll(rankTags, { timeout: 3_000 }).toEqual(['2.5万', '1.2万']);
 });
 
 test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む', async ({ context, rt }) => {
