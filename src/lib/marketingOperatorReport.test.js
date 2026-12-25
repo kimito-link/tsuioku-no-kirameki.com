@@ -35,6 +35,7 @@ describe('OPERATOR_SECTION_ORDER', () => {
       'cheers',
       'who',
       'missed',
+      'influence',
       'top',
       'threads',
       'gifts',

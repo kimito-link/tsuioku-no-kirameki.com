@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
+import { INFLUENCE_MIN_FOLLOWERS } from './influentialViewer.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSiteDefaultSilhouetteUrl, faceForRowKey } from './avatarFallbackFromUrl.js';
 import { faceOnErrorAttr } from './faceOnError.js';
@@ -272,6 +273,7 @@ function renderSectionBody(s, ctx) {
   if (s.key === 'cheers') return renderCheers(s.data, ctx);
   if (s.key === 'who') return renderWho(s.data, ctx);
   if (s.key === 'missed') return renderMissed(s.data, ctx);
+  if (s.key === 'influence') return renderInfluence(s.data, ctx);
   if (s.key === 'top') return renderTop(s.data, ctx);
   if (s.key === 'threads') return renderThreads(s.data, ctx);
   if (s.key === 'gifts') return renderGifts(s.data, ctx);
@@ -412,6 +414,26 @@ function renderMissed(data, ctx) {
     .join('');
   const more = total > rows.length ? `<p class="mkt-note">ほか ${(total - rows.length).toLocaleString('ja-JP')}人。</p>` : '';
   return `<div class="mkt-op-split">${cards}</div>${more}`;
+}
+
+function renderInfluence(data, ctx) {
+  const n = (v) => Number(v).toLocaleString('ja-JP');
+  const rows = data.rows;
+  const hasGifts = Boolean(data.giftWord) && rows.some((p) => p.giftLabel);
+  const body = rows
+    .map((p) => {
+      const tags = [];
+      if (p.gold) tags.push(tag('影響力が大きい', 'gold'));
+      if (p.returning) tags.push(tag('以前の配信でもコメント', 'teal'));
+      // 伏せるときは細かい人数を出さない(大きい人数は、それだけで誰か分かることがある)
+      const count = ctx.maskShare && p.followerCount >= 10000 ? p.countLabel : n(p.followerCount);
+      return `<tr data-influence-rank="${p.rank}"><td class="num">${p.rank}</td><td><div class="mkt-op-person">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div>${tags.length ? `<div class="mkt-op-tags">${tags.join('')}</div>` : ''}</div></div></td><td class="num">${escapeHtml(count)}人</td><td class="num">${n(p.commentCount)}</td>${hasGifts ? `<td>${escapeHtml(p.giftLabel)}</td>` : ''}</tr>`;
+    })
+    .join('');
+  const notes = [`コメントした ${n(data.commenters)}人のうち、${data.noun}数を読めたのは ${n(data.known)}人です。`];
+  if (data.known > rows.length) notes.push(`上位 ${n(rows.length)}人を載せています。`);
+  if (data.goldCount > 0) notes.push(`「影響力が大きい」は、${data.noun}が ${n(INFLUENCE_MIN_FOLLOWERS)}人以上で、配信者の1割以上いる人です。`);
+  return `<div class="mkt-table-scroll"><table class="mkt-op-table"><thead><tr><th class="num">順位</th><th>名前</th><th class="num">${escapeHtml(data.noun)}</th><th class="num">コメント</th>${hasGifts ? '<th>応援</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div><p class="mkt-note" style="margin:.8rem 0 0">${escapeHtml(notes.join(''))}</p>`;
 }
 
 function renderTop(data, ctx) {

@@ -82,9 +82,7 @@ export const SINGLE_SOURCE_RULES = [
       'src/lib/influenceFaceAudit.js': '計器。札と控えを突き合わせる',
       'src/extension/content-entry.js': 'ニコ生の記録の経路で、フォロー数の控えから人数の控えへ写す(記録の経路は指紋で固定)',
       'src/extension/marketing-export-entry.js': 'レポートの書き出し。書き出す時点の控えを丸ごと写す',
-      'src/lib/marketingChartsHtml.js': 'レポートの中身。書き出しが渡した控えの写しを読む',
-      'src/lib/marketingOperatorReport.js': 'レポートの中身。書き出しが渡した控えの写しを読む',
-      'src/lib/influenceMomentAnalytics.js': 'レポートの中身。書き出しが渡した控えの写しを読む',
+      'src/lib/reportInfluence.js': 'レポートの中で読む口の正本。書き出しが渡した控えの写しを読む',
     },
   },
   {

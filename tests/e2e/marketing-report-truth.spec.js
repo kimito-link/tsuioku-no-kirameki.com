@@ -11,6 +11,8 @@ import { giftAmountText, marketingViewFor } from '../../src/lib/platform/marketi
 import { KEY_COMMENTER_FOLLOW_CACHE, KEY_COMMENTER_FOLLOWING_LIST_CACHE, KEY_MARKETING_EXPORT_MASK_LABELS, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { maskLabelForShare } from '../../src/lib/privacyDisplay.js';
 import { KEY_SUPPORTER_FIRST_SEEN_AT } from '../../src/lib/supporterAccess.js';
+import { INFLUENCE_CACHE_KEY, influenceKeysForPerson } from '../../src/lib/influentialViewer.js';
+import { reportFollowerNoun } from '../../src/lib/reportInfluence.js';
 import { broadcastProgramLabel, compactBroadcastLabel } from '../../src/lib/broadcastSessionRows.js';
 
 /** 1人ずつのコメントの数。いちばん多い人が1人に決まるよう、全部違う数にする */
@@ -60,7 +62,21 @@ async function openHelper(context) {
   await context.route(/^https?:/, (r) => r.abort());
   const helper = await context.newPage();
   await helper.goto(`${base}/status.html`);
+  await seedFollowers(helper);
   return { base, helper };
+}
+
+/** その人のフォロワー(登録者)の数。コメントの多い順とは逆に並ぶ */
+const followersOf = (p) => p * 2000;
+
+/** 影響力の人数の控え。横の欄や会場が読んだ後と同じ形 */
+async function seedFollowers(helper) {
+  const persons = [...LIVES.map((x) => x[3]), ...VIDEOS.map((x) => x[3])];
+  const cache = {};
+  for (const person of persons) for (let p = 1; p <= COUNTS.length; p += 1) {
+    for (const key of influenceKeysForPerson({ userId: person(p) })) cache[key] = { count: followersOf(p), at: Date.now() };
+  }
+  await helper.evaluate((bag) => chrome.storage.local.set(bag), { [INFLUENCE_CACHE_KEY]: cache });
 }
 
 /** 本人の顔の画像。ギフトだけの人(9人目)にもある */
@@ -259,6 +275,16 @@ const CHAPTER_CHECKS = {
     expect(n.total).toBe(COMMENTS);
     expect(n.pos + n.neg + n.other).toBe(n.total);
   },
+  // 影響力ランキング。人数の多い順で、コメントの数はトップコメンターの章と同じ
+  influence: async (report, view) => {
+    const chapter = report.locator('#mkt-op-influence');
+    if (view && ['abema', 'instagram'].includes(view.id)) return expect(chapter, '人数を読めないサービス').toHaveCount(0);
+    const rows = await chapter.locator('[data-influence-rank]').evaluateAll((trs) => trs.map((tr) => [
+      tr.querySelector('.mkt-op-name')?.textContent, ...[...tr.querySelectorAll('td.num')].map((td) => td.textContent),
+    ]));
+    expect(rows).toEqual(COUNTS.map((n, i) => [`応援${i + 1}`, String(COUNTS.length - i), `${followersOf(i + 1).toLocaleString('ja-JP')}人`, String(n)]).reverse());
+    await expect(chapter).toContainText(`コメントした ${COUNTS.length}人のうち、${reportFollowerNoun(view?.id || 'niconico')}数を読めたのは ${COUNTS.length}人です。`);
+  },
 };
 
 /** 外の画像が1枚も読めないとき(この試験はネットを切っている)、顔の所に壊れた印や空白を残さない */
@@ -289,7 +315,7 @@ async function checkAll(report, view, gifts) {
   const text = await checkShape(report);
   await checkBrokenFaces(report);
   await checkNumbers(report, view, gifts);
-  for (const [key, check] of Object.entries(CHAPTER_CHECKS)) if (OPERATOR_SECTION_ORDER.includes(key)) await check(report);
+  for (const [key, check] of Object.entries(CHAPTER_CHECKS)) if (OPERATOR_SECTION_ORDER.includes(key)) await check(report, view);
   if (!view) return;
   // ニコ生だけの言葉を、ほかのサービスのレポートに出さない
   expect(text.split('\n').filter((l) => /ニコ生|ニコニコ|(?<!\d)184(?!\d)|プレミアム会員|広告pt/.test(l)).slice(0, 5)).toEqual([]);

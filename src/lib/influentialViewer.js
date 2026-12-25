@@ -419,7 +419,9 @@ export function influenceKeysForPerson(entry) {
     if (original && !original.startsWith('name:')) absorb(original);
   }
   const namedPlatform = sawForeignPrefix || keys.some((key) => FOREIGN_PLATFORM_PREFIX_RE.test(key));
-  const foreign = namedPlatform || Boolean(row.ytKind || row.ytPlatform || row.ytChannelId);
+  // ニコニコ動画のコメントは、ほかのサービスの動画と同じ形(ytKind あり)で保存される。ID はニコニコの番号のまま
+  const nicoVideo = row.ytPlatform === 'niconico';
+  const foreign = namedPlatform || Boolean(row.ytChannelId) || (!nicoVideo && Boolean(row.ytKind || row.ytPlatform));
   // YouTube 動画の DOM コメント投稿者は @handle だけ（UC... 無し）のことがある。他サービス接頭辞が無い @handle は yt:@handle として照合する。
   const hasNonYtPlatform = sawForeignPrefix || keys.some((key) => /^(?:nico|tw|ww|sr|mx|kk|tc|tt):/.test(key));
   if (!hasNonYtPlatform) {

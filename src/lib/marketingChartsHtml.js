@@ -121,7 +121,7 @@ import {
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
 import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
-import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
+import { reportInfluenceLabel, withReportFollowCounts } from './reportInfluence.js';
 import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
@@ -152,16 +152,8 @@ const marketingRenderCtx = { platformId: '', maskShare: false, identiconResolver
  * @returns {string}
  */
 function mktInfluenceLabel(userId) {
-  const cache = marketingRenderCtx.influenceCache;
-  const uid = String(userId == null ? '' : userId).trim();
-  if (marketingRenderCtx.maskShare || !uid || !cache || typeof cache !== 'object') return '';
-  for (const k of influenceKeysForPerson({ userId: uid })) {
-    const n = readInfluenceCount(/** @type {any} */ (cache), k, Date.now());
-    if (typeof n !== 'number') continue;
-    const label = formatInfluenceCount(n);
-    return label ? `${marketingRenderCtx.platformId === 'youtube' ? '登録者' : 'フォロワー'} ${label}` : '';
-  }
-  return '';
+  if (marketingRenderCtx.maskShare) return '';
+  return reportInfluenceLabel([{ userId }], marketingRenderCtx.influenceCache, marketingRenderCtx.platformId);
 }
 
 /** @param {unknown} userId */
@@ -3252,7 +3244,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   marketingRenderCtx.platformId = String(opts.platform || opts.platformId || '').trim() || 'niconico';
   marketingRenderCtx.maskShare = maskShare;
   marketingRenderCtx.identiconResolver = typeof opts.anonymousIdenticonResolver === 'function' ? opts.anonymousIdenticonResolver : undefined;
-  marketingRenderCtx.influenceCache = opts.influenceCache;
+  const influenceCache = withReportFollowCounts(opts.influenceCache, r);
+  marketingRenderCtx.influenceCache = influenceCache;
   // ニコ生（platform 無し）は null。null の間は下の文言も計算も今までどおり。
   const view = marketingViewFor(opts.platform);
   const pageCount = view && Number(opts.pageCount) > 0 ? Math.floor(Number(opts.pageCount)) : null;
@@ -3582,7 +3575,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const influenceMomentsHtml = renderInfluenceMomentSection(analyzeInfluenceMoments({
     platformId: view ? view.id : 'niconico',
     comments: allCommentsRaw,
-    influenceCache: opts.influenceCache,
+    influenceCache,
     followerSamples: opts.followerSamples,
     endedAtMs: opts.followerEndedAtMs,
     broadcasterUserId,
@@ -3855,7 +3848,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     broadcasterName: String(opts.broadcasterName || ''),
     liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
     // 2026-12-17: 「よく書いてくれた人」に、分かっているコメントした人の登録者数・フォロワー数を出す
-    influenceCache: opts.influenceCache,
+    influenceCache,
+    followerSamples: opts.followerSamples,
+    followerEndedAtMs: opts.followerEndedAtMs,
   });
   yield;
   let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}${speechReactionHtml ? `${speechReactionHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
