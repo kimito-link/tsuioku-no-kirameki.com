@@ -493,7 +493,7 @@ graph LR
 <sub>ファイル 2 件</sub>
 
 ## `.cross-review/` — ⚠️ 未記入（ROLES に追記）
-<sub>ファイル 178 件</sub>
+<sub>ファイル 179 件</sub>
 
 ## `.pending-changelog/` — master への取り込み後に版を付けるための利用者向け変更メモ  〔リリース / 変更履歴〕
 <sub>ファイル 1 件</sub>
