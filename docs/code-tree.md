@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 23 / 1851 件
+## ⚠️ 役割コメントが無いソース 23 / 1852 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (207)
+- 📁 **.cross-review/** (210)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -221,6 +221,7 @@
   - `20261225-33b0b024.json`
   - `20261225-34a38802.json`
   - `20261225-35b88966.json`
+  - `20261225-37ca9238.json`
   - `20261225-3de669b6.json`
   - `20261225-3fa8e9f6.json`
   - `20261225-46ce41e2.json`
@@ -272,6 +273,8 @@
   - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
   - `20261225-video-reply-influence-late.json`
+  - `20261225-ww-admin-account-skip.json`
+  - `20261226-f061cf2a.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -3486,7 +3489,7 @@
     - `foreignFunctionWords.test.js`
     - `foreignNoAnonymousNumber.test.js`
     - `formatDateTime.extra.test.js`
-    - `formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
+    - `formatDateTime.js` — 日時の数値（epoch ms）を日本時間・日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
     - `formatDateTime.test.js`
     - `formatGiftSubAppHistory.js` — v0.1.198: gift sub-app DOM 由来の history / totalCounts を popup 表示用に
     - `formatGiftSubAppHistory.test.js`
@@ -5579,7 +5582,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (233)
+- 📁 **tests/** (234)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5593,7 +5596,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (211)
+  - 📁 **e2e/** (212)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5769,6 +5772,7 @@
     - `timeline-fill-standalone-window.spec.js`
     - `twitcasting-recording.spec.js`
     - `twitch-recording.spec.js`
+    - `twitchSlateComposer.js` — Twitch の公式チャット欄の代わり(2026-12-25 に本物のページで測った動きを写した形)。
     - `venue-channel-program.spec.js`
     - `venue-deleted-person.spec.js`
     - `venue-entry-effect.spec.js`

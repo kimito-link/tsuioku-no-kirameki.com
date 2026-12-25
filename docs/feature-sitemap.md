@@ -1535,7 +1535,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 575</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 576</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1797,7 +1797,7 @@
 - `src/lib/flickerMeterBoot.js` — 【層】L2 配線層(副作用あり・サイドパネルの popup から import するだけで起動する)
 - `src/lib/forbiddenWordingScan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/foreignFunctionWords.js` — 外国語の「どの話でも出る語」(冠詞・代名詞・前置詞・あいさつ・笑い声)の正本。
-- `src/lib/formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
+- `src/lib/formatDateTime.js` — 日時の数値（epoch ms）を日本時間・日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
 - `src/lib/formatOfficialStreamAgeMinutes.js` — 視聴ページ由来の「放送開始からの経過（分）」を短い日本語にする。
 - `src/lib/forwardReactivation.js` — v0.1.765「最終系(a): 入口が死んだ時だけ forward crawl を起動して再接続」の判定(純ロジック)。
 - `src/lib/frozenElapsedOnEnd.js` — frozenElapsedOnEnd — 終了枠の経過秒を「凍結値があればそれ、無ければライブ値」に決める純関数。
@@ -2099,6 +2099,7 @@
 - `tests/e2e/personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
 - `tests/e2e/readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
+- `tests/e2e/twitchSlateComposer.js` — Twitch の公式チャット欄の代わり(2026-12-25 に本物のページで測った動きを写した形)。
 - `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
 - `tests/setup/animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
@@ -2139,6 +2140,7 @@
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 
 ### 🏟 会場・席 (16版)
+- `v0.1.2647` 2026-12-26 — レポートの表の日時を日本時間で出します
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
 - `v0.1.2643` 2026-12-25 — 昔の配信を記録し直したときの横の欄を軽くしました
 - `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
@@ -2154,7 +2156,6 @@
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2629` 2026-12-25 — 配信を移った直後のフォロワー数をツイキャスとABEMAで直しました
-- `v0.1.2627` 2026-12-25 — 使わなくなった権限を1つ外しました
 
 ### 🎁 ギフト (7版)
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
