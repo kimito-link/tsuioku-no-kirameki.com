@@ -191,6 +191,7 @@
 | `data-nls-page-intercept-xhr` | extension/page-intercept-entry.js<br>lib/ndgrUnknownSamplesBudget.js | extension/content-entry.js |
 | `data-nls-page-token` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-pi-phase` | extension/page-intercept-entry.js | extension/content-entry.js |
+| `data-nls-recv-drop` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-warmup-state` | extension/content-entry.js | — |
 | `data-nlsb-avatar-retry-src` | lib/supportGrowthAvatarLoad.js | lib/supportGrowthAvatarLoad.js |
 | `data-nlsb-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |

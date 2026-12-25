@@ -808,6 +808,7 @@
     "src/lib/videoWatch/videoLoadDoneCue.js",
     "src/lib/videoWatch/videoOfficialMetrics.js",
     "src/lib/videoWatch/videoOfficialMetricsExtras.js",
+    "src/lib/videoWatch/videoPersonName.js",
     "src/lib/videoWatch/videoPersonPage.js",
     "src/lib/videoWatch/videoRecordedCard.js",
     "src/lib/videoWatch/videoReplyAuthor.js",

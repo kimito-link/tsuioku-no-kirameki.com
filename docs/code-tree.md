@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 23 / 1848 件
+## ⚠️ 役割コメントが無いソース 23 / 1851 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (194)
+- 📁 **.cross-review/** (197)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -206,6 +206,8 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
+  - `20261225-0cdea928.json`
+  - `20261225-149d1411.json`
   - `20261225-14c49286.json`
   - `20261225-1864debe.json`
   - `20261225-1aa3eb1e.json`
@@ -247,6 +249,7 @@
   - `20261225-cb7de674.json`
   - `20261225-cdbf4281.json`
   - `20261225-d03db0cb.json`
+  - `20261225-d074de16.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
   - `20261225-dde7f22d.json`
@@ -1301,7 +1304,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (228)
+- 📁 **scripts/** (229)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1490,6 +1493,7 @@
   - `quiet-desktop.ps1`
   - `quiet-run.mjs` — 人が使っている Windows で、窓が出る物を動かしても文字入力とマウスを奪わないようにする1か所。
   - `quiet-run.test.js`
+  - `receive-drop-gate.mjs` — 届いた通信を、拡張が読まずに捨てていないかの計器(ニコ生)。良い版の条件の1つ。
   - `record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
   - `record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
   - `release-from-pending.mjs` — .pending-changelog/ のメモを集めて、次の 0.1.N を 1 回だけ付ける。
@@ -1559,7 +1563,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3906)
+- 📁 **src/** (3910)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2096,7 +2100,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3383)
+  - 📁 **lib/** (3387)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2379,7 +2383,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (100)
+    - 📁 **videoWatch/** (102)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2440,6 +2444,8 @@
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+      - `videoPersonName.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoPersonName.test.js`
       - `videoPersonPage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoPersonPage.test.js`
       - `videoReactionsInArchive.test.js`
@@ -4536,6 +4542,8 @@
     - `readAllCommentsForLive.js` — 放送の全コメントを「IndexedDB(SW集約書きの正本) → chrome.storage チャンク → テール」の
     - `readAllCommentsForLive.stagedRows.test.js`
     - `readAllCommentsForLive.test.js`
+    - `receiveDropCount.js` — 届いたのに、大きすぎて読まずに捨てた通信の数え方の正本(ニコ生)。
+    - `receiveDropCount.test.js`
     - `recentBroadcastLiveIds.js` — 最近の放送 liveId を `broadcastSessionSummary_v1` IDB から取得する純粋関数群。
     - `recentBroadcastLiveIds.test.js`
     - `recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5557,7 +5565,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (228)
+- 📁 **tests/** (232)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5571,7 +5579,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (206)
+  - 📁 **e2e/** (210)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5663,6 +5671,8 @@
     - `negative-comments-toggle.spec.js`
     - `nico-channel-next-program.spec.js`
     - `nico-gift-and-anon-once.spec.js`
+    - `nico-heavy-live.spec.js`
+    - `nico-profile-and-status.spec.js`
     - `nico-program-ended.spec.js`
     - `nico-record-merge-and-switch.spec.js`
     - `nico-timeshift-parity.spec.js`
@@ -5737,6 +5747,7 @@
     - `support-rank-yen.spec.js`
     - `support-timeline-persist-open.spec.js`
     - `supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
+    - `supporter-code-copy.spec.js`
     - `thumbnail-capture.spec.js`
     - `tiktok-foryou.spec.js`
     - `tiktok-recording.spec.js`
@@ -5763,6 +5774,7 @@
     - `venue-pickup-width.spec.js`
     - `venue-pop-split.spec.js`
     - `venue-pulse-badge.spec.js`
+    - `venue-second-monitor.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-video-late-faces.spec.js`
     - `venue-video-top-supporters.spec.js`
