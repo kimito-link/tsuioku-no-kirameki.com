@@ -3,7 +3,7 @@
   "base": "e4bd8b170",
   "at": "2026-12-25T09:40:00+00:00",
   "fixedBy": "claude",
-  "what": "影響力ランキングを横の欄(POP)と会場に足す。順位の付け方はマーケレポートと同じ rankByInfluence(influenceMarks.rankPeople 経由)。POP は『公式の数字』の下に別の箱「影響力」(上位10人・顔の右下に人数の札・件はコメント数)。会場は上の帯の見出しを『応援／影響力』の切り替えにし、影響力では会場に来た人(配信者は除外済み)を人数の多い順に並べ直す。動画の会場は席と同じボードの全員から並べる。会場の影響力の並びからは配信者本人を外す(会社PC の実ページでツイキャス・ふわっちの会場1位が配信者本人だった)",
+  "what": "影響力ランキングを横の欄(POP)と会場に足す。順位の付け方はマーケレポートと同じ rankByInfluence(influenceMarks.rankPeople 経由)。POP は『公式の数字』の下に別の箱「影響力」(上位10人・顔の右下に人数の札・件はコメント数)。会場は上の帯の見出しを『応援／影響力』の切り替えにし、影響力では会場に来た人(配信者は除外済み)を人数の多い順に並べ直す。動画の会場は席と同じボードの全員から並べる。会場の影響力の並びからは配信者本人を外す(会社PC の実ページでツイキャス・ふわっちの会場1位が配信者本人だった) 配信者はIDの形がサービスで違うので、ID・配信者ページの名前・表示名で外す(数字の帯と同じ材料から読む)。",
   "why": "2026-12-25 りんく『POP とか会場に影響力ranking もつけてもいいかも』→ 画像で置き場所を選んでもらい『POP に1段+会場は切り替え』に決定",
   "focus": "人数を読めない人・匿名は入れない。rankPeople は人数を聞きに行かない(読み取りの列を全員で埋めない)。影響力の順位を応援の順位(ホバーカードの venueRank)と混ぜない。切り替え後、人数がいない時は前の顔を残さず一言に替える",
   "files": [
@@ -20,7 +20,8 @@
     ".pending-changelog/influence-ranking-pop-venue.md",
     "src/extension/venueTopBarMode.js",
     "tests/e2e/influence-ranking-pop.spec.js",
-    ".cross-review/20261225-influence-ranking-pop-venue.json"
+    ".cross-review/20261225-influence-ranking-pop-venue.json",
+    "src/extension/venueTopBarMode.test.js"
   ],
   "reviewers": [
     {
