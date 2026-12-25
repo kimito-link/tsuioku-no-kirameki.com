@@ -12,7 +12,7 @@ import { isWatchSessionStatisticsMessage, pickProgramStatisticsFromWatchHtml } f
 import { extractPairsFromBinaryUtf8 } from '../lib/interceptBinaryTextExtract.js';
 import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
-import { createNdgrMessageDedupe } from '../lib/ndgrMessageDedupe.js';
+import { createNdgrMessageDedupe, NDGR_DEDUPE_LIVES_MAX } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
 import {
   ndgrFetchIsOfOtherProgram,
@@ -495,7 +495,10 @@ import {
   //   FIFO eviction により「16384 件以上前のコメ」の backward/relay 再送が NDGR 層を
   //   素通りしうる。最終防衛は DB 層の dkey(commentNo) 重複排除なので保存重複は出ないが、
   //   素通り分の下流処理を減らすため履歴窓を広げる（短文 messageId 想定で数 MB 程度）。
-  const _ndgrDedupe = createNdgrMessageDedupe({ perLiveMax: 16384 });
+  // 覚えておく番組は最後に受けた 4 つまで(maxLives)。同じタブで番組を渡り歩くと、離れた番組の bucket
+  //   (本文入りの messageId 最大 16384 件)がタブを閉じるまで残り、50 枠で数十 MB になっていた。
+  //   今の番組と、戻る/進むで行き来する直前の番組の重複よけは今までどおり。
+  const _ndgrDedupe = createNdgrMessageDedupe({ perLiveMax: 16384, maxLives: NDGR_DEDUPE_LIVES_MAX });
 
   /**
    * `/watch/lvXXXXX` / `/embed/lvXXXXX` から liveId を抽出。

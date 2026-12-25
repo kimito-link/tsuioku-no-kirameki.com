@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "9cb1df80ccd888346b75f9aad16be73329070bb2",
+  "base": "9ab066598f7d155b5fec787c958e04211f150a4e",
+  "at": "2026-12-25T18:05:02+00:00",
+  "fixedBy": "claude",
+  "what": "page-intercept の NDGR 重複よけ(createNdgrMessageDedupe)に覚えておく番組の数の上限 maxLives を足し、page-intercept は最後に使った 4 番組まで覚える(戻ってきた番組は最近側へ並べ直す)",
+  "why": "番組ごとの bucket(本文入りの印、最大16384件)を一度も捨てず、同じタブで番組を渡り歩く長い視聴でタブを閉じるまで残っていた。50番組・82.5万コメントの再現で GC 後ヒープ +144.9MB",
+  "focus": "src/lib/ndgrMessageDedupe.js の並べ直しと捨てる順(今の番組を捨てないか・戻る/進むの再送が落ちるか)、clear/clearOtherLives との整合、page-intercept-entry.js の applyNdgrDedupe とギフトの重複よけへの影響",
+  "files": [
+    ".pending-changelog/tab-long-session-dedupe-memory.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptNdgrDedupeLivesCap.test.js",
+    "src/lib/ndgrMessageDedupe.js",
+    "src/lib/ndgrMessageDedupe.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
