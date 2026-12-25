@@ -35,6 +35,7 @@ import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { isLiveEndedFlag, liveEndedStorageKey } from './liveEndedFlag.js';
 import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
+import { jstParts } from './kouhaku/time.js';
 
 /**
  * ch…（チャンネル放送）の行で、これより間が空いたら前の番組の行とみなす。
@@ -208,22 +209,22 @@ export function formatLastBroadcastIndicator(capturedAt, nowMs, endAt) {
   }
   const now =
     typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
-  const d = new Date(capturedAt);
-  const nd = new Date(now);
-  const sameDay =
-    d.getFullYear() === nd.getFullYear() &&
-    d.getMonth() === nd.getMonth() &&
-    d.getDate() === nd.getDate();
+  // 日付・時刻は日本時間(レポートの表 formatDateTime・番組名と同じ)。PC の時間帯では数えない。
+  const d = jstParts(new Date(capturedAt));
+  const nd = jstParts(new Date(now));
+  /** @param {import('./kouhaku/time.js').JstParts} a @param {import('./kouhaku/time.js').JstParts} b */
+  const sameDate = (a, b) => a.year === b.year && a.month === b.month && a.day === b.day;
+  const sameDay = sameDate(d, nd);
   const ageMs = Math.max(0, now - capturedAt);
   const sevenDays = 7 * 24 * 60 * 60 * 1000;
-  /** @param {Date} x */
-  const hm = (x) => `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
-  /** @param {Date} x */
-  const md = (x) => `${x.getMonth() + 1}/${x.getDate()}`;
+  /** @param {import('./kouhaku/time.js').JstParts} x */
+  const hm = (x) => `${String(x.hour).padStart(2, '0')}:${String(x.minute).padStart(2, '0')}`;
+  /** @param {import('./kouhaku/time.js').JstParts} x */
+  const md = (x) => `${x.month}/${x.day}`;
   let endText = '';
   if (typeof endAt === 'number' && Number.isFinite(endAt) && endAt > capturedAt) {
-    const e = new Date(endAt);
-    endText = e.toDateString() === d.toDateString() ? ` ${hm(e)}` : ` ${md(e)} ${hm(e)}`;
+    const e = jstParts(new Date(endAt));
+    endText = sameDate(e, d) ? ` ${hm(e)}` : ` ${md(e)} ${hm(e)}`;
   }
   if (sameDay) {
     return `前回（${hm(d)} 〜${endText}）`;
@@ -231,7 +232,7 @@ export function formatLastBroadcastIndicator(capturedAt, nowMs, endAt) {
   if (ageMs < sevenDays) {
     return `前回（${md(d)} ${hm(d)} 〜${endText}）`;
   }
-  return `前回（${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 〜）`;
+  return `前回（${d.year}/${d.month}/${d.day} 〜）`;
 }
 
 /** @typedef {{ peakConcurrent: number|null, startAt: number|null, endAt: number|null, visitors: number|null, officialCommentCount: number|null, broadcastTitle?: string }} LastBroadcastSession */

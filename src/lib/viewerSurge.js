@@ -265,7 +265,7 @@ export function analyzeViewerSurges({ sessionRows, comments, now }) {
 
 /** @param {number} ms */
 function clock(ms) {
-  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tokyo' });
 }
 
 /** @param {number} n */

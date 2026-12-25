@@ -380,16 +380,16 @@ describe('時刻の無い行は時間帯の図に入れない(古い/取り込�
   function rowAt(no, uid, capturedAt) {
     return { id: `t-${no}`, liveId: 'lv1', commentNo: String(no), text: `c${no}`, userId: uid, nickname: '', avatarUrl: '', selfPosted: false, capturedAt };
   }
-  const d = new Date();
-  const at10 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 15).getTime();
-  const at11 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 11, 15).getTime();
+  // 時間帯は日本時間の時で数える(2026-12-25)。PC の時間帯に依らないよう日本時間で作る。
+  const at10 = Date.parse('2026-12-22T10:15:00+09:00');
+  const at11 = Date.parse('2026-12-22T11:15:00+09:00');
   const comments = [rowAt(1, 'u1', at10), rowAt(2, 'u2', at11), rowAt(3, 'u3', undefined)];
 
   it('★10時と11時に1件ずつ・時刻0(JST なら9時)のマスは0・時間帯の合計は2', () => {
     const r = aggregateMarketingReport(comments, 'lv1');
     expect(r.hourDistribution[10]).toBe(1);
     expect(r.hourDistribution[11]).toBe(1);
-    expect(r.hourDistribution[new Date(0).getHours()]).toBe(0);
+    expect(r.hourDistribution[9]).toBe(0);
     expect(r.hourDistribution.reduce((a, b) => a + b, 0)).toBe(2);
   });
 

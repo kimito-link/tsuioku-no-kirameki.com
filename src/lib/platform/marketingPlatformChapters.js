@@ -33,7 +33,7 @@ const WINDOW_MS = 5 * 60_000;
  */
 function clock(ms) {
   if (!(ms > 0)) return '';
-  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tokyo' });
 }
 
 /**
@@ -852,7 +852,7 @@ ${folded ? `${folded}\n` : ''}${more}
 /** @param {number} ms */
 function clockSec(ms) {
   if (!(ms > 0)) return '';
-  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Tokyo' });
 }
 
 /**

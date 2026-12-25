@@ -732,7 +732,7 @@ export const FOLLOWER_AT_UNKNOWN = 1;
 /** @param {number} ms */
 function seriesClock(ms) {
   if (!(ms > FOLLOWER_AT_UNKNOWN)) return '';
-  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tokyo' });
 }
 
 /**

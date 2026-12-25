@@ -12,7 +12,7 @@ const TABLE_HEADER =
 /**
  * セッションサマリ行配列をテーブル HTML に整形する。
  *   ★時刻整形はロケール依存（toLocaleString）なので注入可能にする＝テストは決定的なフォーマッタで固定し、
- *     本番は既定（抽出前と同一の `new Date(ms).toLocaleString('ja-JP')`）でバイト一致を保つ。
+ *     本番は既定（抽出前と同じ `toLocaleString('ja-JP')` の形。2026-12-25 から日本時間 `timeZone: 'Asia/Tokyo'`）。
  *
  * @param {Array<{ capturedAt: number, commentStorageCount: number, uniqueKnownCommenters: number,
  *   giftUserCount: number, peakConcurrentEstimate: number|null, officialCommentCount: number|null }>} rows
@@ -24,7 +24,7 @@ export function buildSessionSummaryCompareTableHtml(rows, opts = {}) {
   const formatTime =
     typeof opts.formatTime === 'function'
       ? opts.formatTime
-      : (/** @type {number} */ ms) => new Date(ms).toLocaleString('ja-JP');
+      : (/** @type {number} */ ms) => new Date(ms).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
   const body = list
     .map((r) => {
       const t = formatTime(r.capturedAt);

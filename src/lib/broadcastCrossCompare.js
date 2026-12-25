@@ -6,6 +6,8 @@
  *   - computeBroadcastGrowthScore    … 過去 N 配信平均との偏差（成長メーター用 z-score）
  */
 
+import { JST_OFFSET_MS } from './kouhaku/time.js';
+
 /**
  * @typedef {{ userId?: any, capturedAt?: any }} CrossCompareCommentInput
  */
@@ -96,9 +98,9 @@ export function buildWeekdayHourHeatmap(input) {
     for (const c of cs) {
       const at = c?.capturedAt;
       if (typeof at !== 'number' || !Number.isFinite(at) || at <= 0) continue;
-      const d = new Date(at);
-      const dow = d.getDay(); // 0=Sun ... 6=Sat (local time)
-      const hour = d.getHours();
+      const d = new Date(at + JST_OFFSET_MS); // 日本時間の曜日・時(PC の時間帯では数えない)
+      const dow = d.getUTCDay(); // 0=Sun ... 6=Sat (JST)
+      const hour = d.getUTCHours();
       if (dow >= 0 && dow < 7 && hour >= 0 && hour < 24) {
         matrix[dow][hour] += 1;
       }
