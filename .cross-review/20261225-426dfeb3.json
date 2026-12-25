@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "426dfeb3769b4df3114901f8791dbfdaa157d16e",
+  "base": "296944604e2e445c6c58c3895555a644ace939bd",
+  "at": "2026-12-25T21:02:39+00:00",
+  "fixedBy": "claude",
+  "what": "PICK UP の顔をニコ生以外でも本人のアイコンに戻す",
+  "why": "3de669b6 で本人のアイコンを引く道を通らなくなり頭文字の丸になった",
+  "focus": "faceImg.js の faceSrcFor と venuePickupBanner.js の描き直しで、顔のちらつきが戻らないか",
+  "files": [
+    ".pending-changelog/pickup-own-face.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/venueBar.js",
+    "src/lib/faceImg.js",
+    "src/lib/personDisplayResolver.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBannerFace.test.js",
+    "src/lib/venuePickupSpeaker.js",
+    "tests/e2e/tiktok-recording.spec.js",
+    "tests/e2e/venue-own-comment-nico.spec.js",
+    "tests/e2e/venue-own-comment.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

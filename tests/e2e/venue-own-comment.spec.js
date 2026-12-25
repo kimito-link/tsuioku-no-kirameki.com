@@ -3,6 +3,7 @@
 // 2026-12-23 りんく(TikTok の会場で送っても自分のコメントが数に入らない)「計器がなければいれてちゃんとこんぽんからなおして」。
 // 本物の配信には何も送らない。ページ・API は route、チャットの口は手元の TLS の WebSocket で、
 // 各サービスの *-recording.spec.js と同じ形(PC で本物を見て写した形)の返事をする。
+// PICK UP には本人のサムネを出す(2026-12-26 りんく「PICKUPが自分のサムネになってない」)。顔の URL は各サービスの本物と同じ所に入れる。
 // サービスを足したら SERVICES に1つ足す。自分のコメントをサーバーが流し返さない TikTok は tiktok-recording.spec.js、ニコ生は venue-own-comment-nico.spec.js で見る。
 import { test as base, chromium, expect } from '@playwright/test';
 import path from 'node:path';
@@ -62,13 +63,26 @@ const kickChat = (/** @type {any} */ p, /** @type {string} */ id) => JSON.string
 });
 const twChat = (/** @type {any} */ p, /** @type {string} */ id) =>
   `@badges=;color=;display-name=${p.name};id=${id};room-id=99;tmi-sent-ts=${Date.now()};user-id=${p.id} :u${p.id}!u${p.id}@u${p.id}.tmi.twitch.tv PRIVMSG #testchan :${p.text}\r\n`;
-const srChat = (/** @type {any} */ p) => `MSG\t4321:abcd\t${JSON.stringify({ t: 1, u: Number(p.id), ac: p.name, cm: p.text, av: 1, created_at: Math.floor(Date.now() / 1000) })}`;
-const mxChat = (/** @type {any} */ p, /** @type {string} */ id) => JSON.stringify({ kind: 0, message_id: id, user_id: Number(p.id), name: p.name, body: p.text, created: Math.floor(Date.now() / 1000) });
-const tcChat = (/** @type {any} */ p, /** @type {number} */ id) => JSON.stringify([{ type: 'comment', id, message: p.text, createdAt: Date.now(), author: { id: `u${p.id}`, name: p.name, screenName: `u${p.id}`, profileImage: '', grade: 0 }, numComments: 3 }]);
-const wwChat = (/** @type {any} */ p, /** @type {number} */ id) => ({ id, comment_type: 'BY_PUBLIC', user: { id: Number(p.id), name: p.name, user_path: `w:u${p.id}` }, message: p.text, posted_at: Date.now() });
-const abChat = (/** @type {any} */ p, /** @type {string} */ id) => ({ arin: id, chatArin: 'abm1.chat.chat.program1', userId: `u${p.id}`, userName: p.name, kind: 1, body: p.text, elapsedMs: Date.now() - T0 });
+const srChat = (/** @type {any} */ p) => `MSG\t4321:abcd\t${JSON.stringify({ t: 1, u: Number(p.id), ac: p.name, cm: p.text, av: p.face ? 70777 : 1, created_at: Math.floor(Date.now() / 1000) })}`;
+const mxChat = (/** @type {any} */ p, /** @type {string} */ id) => JSON.stringify({ kind: 0, message_id: id, user_id: Number(p.id), name: p.name, profile_image_url: p.face, body: p.text, created: Math.floor(Date.now() / 1000) });
+const tcChat = (/** @type {any} */ p, /** @type {number} */ id) => JSON.stringify([{ type: 'comment', id, message: p.text, createdAt: Date.now(), author: { id: `u${p.id}`, name: p.name, screenName: `u${p.id}`, profileImage: p.face || '', grade: 0 }, numComments: 3 }]);
+const wwChat = (/** @type {any} */ p, /** @type {number} */ id) => ({ id, comment_type: 'BY_PUBLIC', user: { id: Number(p.id), name: p.name, user_path: `w:u${p.id}`, icon_url: p.face }, message: p.text, posted_at: Date.now() });
+const abChat = (/** @type {any} */ p, /** @type {string} */ id) => ({ arin: id, chatArin: 'abm1.chat.chat.program1', userId: `u${p.id}`, userName: p.name, iconUrl: p.face, kind: 1, body: p.text, elapsedMs: Date.now() - T0 });
 const ytChat = (/** @type {any} */ p, /** @type {string} */ id) =>
-  `<yt-live-chat-text-message-renderer id="${id}"><span id="author-photo"><img src="https://yt3.ggpht.com/${p.id}=s64"></span><span id="timestamp">12:00</span><span id="author-name">@${p.name}</span><span id="message">${p.text}</span></yt-live-chat-text-message-renderer>`;
+  `<yt-live-chat-text-message-renderer id="${id}"><span id="author-photo"><img src="${p.face || `https://yt3.ggpht.com/${p.id}=s64`}"></span><span id="timestamp">12:00</span><span id="author-name">@${p.name}</span><span id="message">${p.text}</span></yt-live-chat-text-message-renderer>`;
+
+/** 本人の顔。サービスごとに、拡張が受け取る CDN の形 @type {Record<string, string>} */
+const MY_FACE = {
+  youtube: 'https://yt4.ggpht.com/own-face=s64',
+  twitch: 'https://static-cdn.jtvnw.net/jtv_user_pictures/own-face-70x70.png',
+  kick: 'https://files.kick.com/images/user/70777/own-face.webp',
+  whowatch: 'https://img.whowatch.tv/user_files/70777/own-face.jpeg',
+  showroom: 'https://static.showroom-live.com/image/avatar/70777.png',
+  mixch: 'https://img.mixch.tv/profile/70777/own-face.jpg',
+  twitcasting: 'https://imagegw03.twitcasting.tv/image3s/own-face.jpg',
+  abema: 'https://image.p-c2-x.abema-tv.com/image/own-face.png',
+};
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 /** @type {Service[]} */
 const SERVICES = [
@@ -92,8 +106,15 @@ const SERVICES = [
         return route.fulfill({ status: 204, body: '' });
       });
     },
+    // 本物の YouTube と同じく、仮の行(顔は読み込み前の透明な絵)を出してから本物の行に差し替える
     echo: ({ page }) =>
-      page.frames().find((f) => f.url().includes('/live_chat'))?.evaluate((row) => document.querySelector('#items')?.insertAdjacentHTML('beforeend', row), ytChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT }, 'yt-own')),
+      page.frames().find((f) => f.url().includes('/live_chat'))?.evaluate(async ([temp, real]) => {
+        const items = document.querySelector('#items');
+        items?.insertAdjacentHTML('beforeend', temp);
+        await new Promise((r) => { setTimeout(r, 60); });
+        items?.lastElementChild?.remove();
+        items?.insertAdjacentHTML('beforeend', real);
+      }, [ytChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' }, 'yt-temp'), ytChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.youtube }, 'yt-own')]),
   },
   {
     label: 'twitch',
@@ -104,7 +125,9 @@ const SERVICES = [
         route.fulfill(html(`<!doctype html><html><head><meta charset="utf-8"><title>testchan - Twitch</title></head><body><button data-a-target="user-menu-toggle">メニュー</button>${TWITCH_SLATE_COMPOSER}</body></html>`)));
       await context.route('https://gql.twitch.tv/**', (route) => {
         const body = String(route.request().postData() || '');
-        const data = /ChannelLeaderboards|users\(logins/.test(body)
+        const data = /users\(logins/.test(body)
+          ? { users: [{ id: MY_ID, login: `u${MY_ID}`, profileImageURL: MY_FACE.twitch, followers: { totalCount: 1 } }] }
+          : /ChannelLeaderboards/.test(body)
           ? {}
           : { user: { id: '99', login: 'testchan', displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: '41234567890', createdAt: new Date(T0).toISOString(), viewersCount: 12 } } };
         return route.fulfill(json({ data }, { 'access-control-allow-origin': '*' }));
@@ -114,7 +137,7 @@ const SERVICES = [
       if (m.startsWith('JOIN #testchan')) people.forEach((x, i) => ws.send(twChat(x, `tw-${i}`)));
     },
     // 読んでいるのは拡張が自分で開いた読み取り専用の接続なので、自分の発言もほかの人と同じように届く
-    echo: ({ hub }) => hub.sendTo((p) => !p.startsWith('/v1'), twChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT }, 'tw-own')),
+    echo: ({ hub }) => hub.sendTo((p) => !p.startsWith('/v1'), twChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.twitch }, 'tw-own')),
   },
   {
     label: 'kick',
@@ -133,6 +156,9 @@ const SERVICES = [
         const p = new URL(route.request().url()).pathname;
         if (p === '/api/v2/channels/testkick')
           return route.fulfill(json({ id: 55, user_id: 66, slug: 'testkick', chatroom: { id: 77 }, user: { username: 'テストきっく', profile_pic: null }, livestream: { id: 9001, is_live: true, session_title: 'テスト配信', viewer_count: 12, start_time: new Date(T0).toISOString().slice(0, 19).replace('T', ' ') } }));
+        // コメントに顔は付かない。拡張は本人のチャンネルから引く
+        if (p === `/api/v2/channels/u${MY_ID}`)
+          return route.fulfill(json({ id: 56, user_id: Number(MY_ID), slug: `u${MY_ID}`, followers_count: 1, user: { id: Number(MY_ID), username: MY_NAME, profile_pic: MY_FACE.kick } }));
         if (p.startsWith('/api/')) return route.fulfill({ status: 404, body: '' });
         return route.fulfill(html(composerPage('testkick | Kick', '<div id="chatroom-footer"><div contenteditable="true" id="message-input" data-lexical-editor="true"></div><button id="send-message-button">Chat</button></div>', { box: '#message-input', button: '#send-message-button' })));
       });
@@ -162,7 +188,7 @@ const SERVICES = [
         return route.fulfill(json({ live: { id: 24680, title: 'テストざつだん', user: { id: 42, name: 'はいしん', user_path: 'w:u42' }, started_at: T0, view_count: 33, total_view_count: 99, live_status: 'PUBLISHING' }, comments, updated_at: Date.now() }, cors));
       });
     },
-    echo: ({ state }) => state.comments.push(wwChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT }, 190)),
+    echo: ({ state }) => state.comments.push(wwChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.whowatch }, 190)),
   },
   {
     label: 'showroom',
@@ -190,7 +216,7 @@ const SERVICES = [
     onSocket: (ws, p, m) => {
       if (m.startsWith('SUB\t')) people.forEach((x) => ws.send(srChat(x)));
     },
-    echo: ({ hub }) => hub.sendTo(() => true, srChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT })),
+    echo: ({ hub }) => hub.sendTo(() => true, srChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.showroom })),
   },
   {
     label: 'mixch',
@@ -210,7 +236,7 @@ const SERVICES = [
     onSocket: (ws, p, m) => {
       if (m === '') people.forEach((x, i) => ws.send(mxChat(x, `mx-${i}`)));
     },
-    echo: ({ hub }) => hub.sendTo((p) => p.startsWith('/torte/'), mxChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT }, 'mx-own')),
+    echo: ({ hub }) => hub.sendTo((p) => p.startsWith('/torte/'), mxChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.mixch }, 'mx-own')),
   },
   {
     label: 'twitcasting',
@@ -235,7 +261,7 @@ const SERVICES = [
     onSocket: (ws, p, m) => {
       if (m === '') people.forEach((x, i) => ws.send(tcChat(x, 33979474901 + i)));
     },
-    echo: ({ hub }) => hub.sendTo((p) => p.startsWith('/event.pubsub'), tcChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT }, 33979474990)),
+    echo: ({ hub }) => hub.sendTo((p) => p.startsWith('/event.pubsub'), tcChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.twitcasting }, 33979474990)),
   },
   {
     label: 'abema',
@@ -249,7 +275,7 @@ const SERVICES = [
       await context.route('https://abema.tv/**', (route) => route.fulfill(html(shell.replace('</body>', `${poll}</body>`))));
       await context.route('https://api.p-c3-e.abema-tv.com/**', (route) => route.fulfill(json({ messages: state.messages, count: state.messages.length, pollingInterval: 5, isPolling: true }, { 'access-control-allow-origin': '*' })));
     },
-    echo: ({ state }) => state.messages.push(abChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT }, 'ab-own')),
+    echo: ({ state }) => state.messages.push(abChat({ id: MY_ID, name: MY_NAME, text: MY_TEXT, face: MY_FACE.abema }, 'ab-own')),
   },
 ];
 
@@ -326,6 +352,7 @@ for (const service of SERVICES) {
     /** @type {Env} */
     const env = { context, page, hub: /** @type {any} */ (hub), state: {} };
     await service.routes(env);
+    await context.route(MY_FACE[label], (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
     await page.goto(service.url);
     const savedTexts = async () => (await readRecordRows(sw, service.key)).map((/** @type {any} */ r) => String(r.text));
     await expect.poll(async () => (await savedTexts()).length, { timeout: 40_000, message: `${label}: ほかの人のコメントが記録される` }).toBeGreaterThanOrEqual(people.length);
@@ -336,6 +363,7 @@ for (const service of SERVICES) {
       sent: () => (service.frame ? service.frame(page) : page).evaluate(() => /** @type {any} */ (window).__sent),
       echo: () => service.echo(env),
       savedTexts,
+      face: MY_FACE[label],
     });
   });
 }

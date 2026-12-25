@@ -30,7 +30,7 @@ export function readVenueState(page) {
       laneCells: q('.nl-story-userlane-cell').length,
       laneNames: q('.nl-story-userlane-cell').map((c) => txt(c)).slice(0, 40),
       bubbles: q('.nlsb-bubble').map((b) => ({ text: txt(b.querySelector('.nlsb-bubble-text')), who: txt(b.querySelector('.nlsb-bubble-who')), emotion: /** @type {HTMLElement} */ (b).dataset.emotion || '' })),
-      pickup: pickup ? { empty: pickup.hasAttribute('data-empty'), body: txt(pickup.querySelector('.nlsb-pickup__body')), meta: txt(pickup.querySelector('.nlsb-pickup__meta')) } : null,
+      pickup: pickup ? { empty: pickup.hasAttribute('data-empty'), body: txt(pickup.querySelector('.nlsb-pickup__body')), meta: txt(pickup.querySelector('.nlsb-pickup__meta')), face: pickup.querySelector('.nlsb-pickup__face')?.getAttribute('src') || '' } : null,
       strip: strip ? { source: strip.getAttribute('data-source'), stale: strip.getAttribute('data-stale'), stats } : null,
       brokenImgs: broken,
       emptyMessage: txt(document.querySelector('.nlsb-empty-message')),
@@ -126,6 +126,21 @@ export async function expectVenueBasics(page, expect, { label, minSeats }) {
   }, { timeout: 10_000, message: `${label}: 文字の書き換わりの計器` }).toBe(0);
 }
 
+/**
+ * PICK UP に出ている人の顔が、本人のサムネか。サムネのある人が頭文字の丸やゆっくり顔なら赤になる(全サービス共通の計器)。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, text: string, face: string }} opts text=枠に出ているはずの本文 / face=本人のサムネの URL
+ */
+export async function expectPickupFace(page, expect, { label, text, face }) {
+  await expect
+    .poll(async () => {
+      const p = (await readVenueState(page)).pickup;
+      return { body: p?.body, face: p?.face.slice(0, 120) };
+    }, { timeout: 20_000, message: `${label}: PICK UP の顔が本人のサムネ` })
+    .toEqual({ body: text, face });
+}
+
 /** 会場から送る自分のコメント。本文は記録の中で見分けられる形にする。 */
 export const OWN_COMMENT = Object.freeze({ id: '70777', name: 'じぶんテスト', text: 'かいじょうから送った文' });
 
@@ -136,10 +151,10 @@ export const OWN_COMMENT = Object.freeze({ id: '70777', name: 'じぶんテス�
  * expectVenueBasics のあと(会場が開いた状態)で呼ぶ。
  * @param {import('@playwright/test').Page} page
  * @param {import('@playwright/test').Expect} expect
- * @param {{ label: string, sent: () => Promise<string[]>, echo: () => unknown, savedTexts: () => Promise<string[]> }} opts
- *   sent=公式の欄から送られた本文 / echo=そのサービスのサーバーが自分のコメントを流す / savedTexts=記録に入った本文
+ * @param {{ label: string, sent: () => Promise<string[]>, echo: () => unknown, savedTexts: () => Promise<string[]>, face: string }} opts
+ *   sent=公式の欄から送られた本文 / echo=そのサービスのサーバーが自分のコメントを流す / savedTexts=記録に入った本文 / face=本人のサムネの URL
  */
-export async function expectOwnCommentCounted(page, expect, { label, sent, echo, savedTexts }) {
+export async function expectOwnCommentCounted(page, expect, { label, sent, echo, savedTexts, face }) {
   const { text } = OWN_COMMENT;
   await page.bringToFront();
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
@@ -165,6 +180,7 @@ export async function expectOwnCommentCounted(page, expect, { label, sent, echo,
   await expect
     .poll(async () => (await readVenueState(page)).bubbles.some((/** @type {any} */ b) => b.text.includes(text)), { timeout: 15_000, message: `${label}: 自分のコメントが会場の吹き出しに出る` })
     .toBe(true);
+  await expectPickupFace(page, expect, { label, text, face });
   await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 40_000, message: `${label}: 自分のコメントが帯の記録件数に入る` }).toBe(before + 1);
   expect((await savedTexts()).filter((t) => t === text), `${label}: 自分のコメントは1件だけ記録される`).toHaveLength(1);
 }

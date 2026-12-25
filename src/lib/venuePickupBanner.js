@@ -33,6 +33,7 @@ export const VENUE_PICKUP_VW_GUTTER = 32;
 import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
 import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
 import { coveredBubbleIndexes } from './bubblePlacement.js';
+import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
@@ -257,6 +258,46 @@ export function buildVenuePickupView(picked, opts = {}) {
   return { text, meta, empty: false, speaker };
 }
 
+/** 枠ごとの、いま出している人。 @type {WeakMap<HTMLElement, any>} */
+const shownSpeakers = new WeakMap();
+
+/**
+ * 枠の顔を描く。同じ値の src 再代入でも読み込みと onerror が起き、404 の人は発言のたびに点滅していた。
+ * 出す src は faceImg.js で決め、変わったときだけ書く。
+ * @param {{ root: HTMLElement, face?: HTMLElement|any }} els
+ * @param {any} sp
+ */
+function paintPickupFace(els, sp) {
+  shownSpeakers.set(els.root, sp);
+  const src = sp ? faceSrcFor(sp) : '';
+  els.root.dataset.nlPickupAvatar = src;
+  if (!els.face) return;
+  if (!src) {
+    els.face.setAttribute('hidden', '');
+    els.face.removeAttribute('src');
+    return;
+  }
+  els.face.removeAttribute('hidden');
+  els.face.onload = () => noteFaceLoaded(sp.uid, els.face.getAttribute('src') || '');
+  els.face.onerror = () => {
+    els.face.onerror = null;
+    const failed = els.face.getAttribute('src') || '';
+    noteFaceFailed(failed);
+    if (sp.fallbackAvatar && sp.fallbackAvatar !== failed) els.face.setAttribute('src', String(sp.fallbackAvatar));
+    else els.face.setAttribute('hidden', '');
+  };
+  if (els.face.getAttribute('src') !== src) els.face.setAttribute('src', src);
+}
+
+/**
+ * 出している人のアイコンが発言のあとで分かったら、枠の顔を替える(席の描き直しのたびに呼ぶ)。
+ * @param {{ root: HTMLElement, face?: HTMLElement|any }} els
+ */
+export function refreshVenuePickupFace(els) {
+  const sp = shownSpeakers.get(els.root);
+  if (sp && !isHttpOrHttpsUrl(els.root.dataset.nlPickupAvatar) && isHttpOrHttpsUrl(faceSrcFor(sp))) paintPickupFace(els, sp);
+}
+
 /**
  * 枠の中身を更新する。同じ内容なら DOM を書き換えない(diff-skip)。
  *
@@ -297,29 +338,10 @@ export function applyVenuePickupView(els, view) {
       els.meta.removeAttribute('rel');
     }
   }
-  if (els.face) {
-    // 同じ値の src 再代入でも読み込みと onerror が起き、404 の人は発言のたびに点滅していた。出す src は faceImg.js で決め、変わったときだけ書く。
-    const src = sp ? faceSrcFor(sp) : '';
-    if (src) {
-      els.face.removeAttribute('hidden');
-      els.face.onload = () => noteFaceLoaded(sp.uid, els.face.getAttribute('src') || '');
-      els.face.onerror = () => {
-        els.face.onerror = null;
-        const failed = els.face.getAttribute('src') || '';
-        noteFaceFailed(failed);
-        if (sp.fallbackAvatar && sp.fallbackAvatar !== failed) els.face.setAttribute('src', String(sp.fallbackAvatar));
-        else els.face.setAttribute('hidden', '');
-      };
-      if (els.face.getAttribute('src') !== src) els.face.setAttribute('src', src);
-    } else {
-      els.face.setAttribute('hidden', '');
-      els.face.removeAttribute('src');
-    }
-  }
+  paintPickupFace(els, sp);
   // v0.1.1900: 顔/名前クリックで「この人の発言」パネルを開くための手がかり(venuePickupDrag.js が読む)。
   els.root.dataset.nlPickupUid = sp ? String(sp.uid || '') : '';
   els.root.dataset.nlPickupName = sp ? String(sp.name || '') : '';
-  els.root.dataset.nlPickupAvatar = sp ? String(sp.avatar || '') : '';
   if (view?.empty) els.root.setAttribute('data-empty', '1');
   else els.root.removeAttribute('data-empty');
   return true;

@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics, readVenueState } from './venueProbe.js';
+import { expectPickupFace, expectVenueBasics, readVenueState } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
@@ -264,11 +264,12 @@ async function extWorker(context) {
 const readRows = async (sw, key = KEY) => (await readRecordRows(sw, key)).map(recordRowLine).sort();
 
 test('TikTok のコメント・ギフト・配信中の順位を記録し、送信も届く・未ログインは理由を出す', async ({ context, sock }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   let live = true;
   /** @type {Record<string, number>} 配信の情報の口を読んだ回数(名前ごと) */
   const infoCalls = {};
-  await context.route(/^https:\/\/[^/]*tiktokcdn\.com\//, (route) => route.fulfill({ status: 404, body: '' }));
+  await context.route(/^https:\/\/[^/]*tiktokcdn\.com\//, (route) =>
+    route.fulfill(route.request().url() === AV ? { contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' } : { status: 404, body: '' }));
   /** @type {() => void} */
   let releaseMovedInfo = () => {};
   /** @type {Promise<void>} */
@@ -535,6 +536,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await page.locator('.nlsb-compose-send').click();
   await expect.poll(readMoved, { timeout: 10_000 }).toContain('text:tt:99:わたし:会場から送った:0::face');
   await expect.poll(records, { timeout: 30_000 }).toBe(before + 1);
+  await expectPickupFace(page, expect, { label: 'tiktok', text: '会場から送った', face: AV });
   // 計器は2秒ごとにまとめて書く
   await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 2, ownAdded: 2, ownNoViewer: 0 });
 });

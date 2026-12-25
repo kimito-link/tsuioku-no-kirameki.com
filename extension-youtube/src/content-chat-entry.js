@@ -1377,7 +1377,13 @@ function setupLiveChatObserver() {
       }
       rememberId(parsed.id);
       if (echo === 'echo') {
-        rememberIconId(parsed.id); // 同じコメントの差し替え: 送らず、後で顔が入っても送り直さない
+        rememberIconId(parsed.id); // 同じコメントの差し替え: 新しいコメントとしては送らない
+        // 仮の行に顔がまだ無いまま差し替わったときは、記録に残した仮の行へ本物の行の顔を足す
+        if (parsed.iconUrl && echoPrevId && !seenWithIconIds.has(echoPrevId)) {
+          rememberIconId(echoPrevId);
+          pendingBatch.push({ ...parsed, id: echoPrevId, seenAt: Date.now(), seenTz: new Date().getTimezoneOffset() });
+          queueFlush();
+        }
         echoAlias.note(parsed.id, echoPrevId);
         echoDropTotal += 1;
         echoDropRecent = [...echoDropRecent, { at: Date.now(), who: String(parsed.name || '').slice(0, 40), text: String(parsed.text || '').slice(0, 40), id: String(parsed.id).slice(0, 60) }].slice(-10);

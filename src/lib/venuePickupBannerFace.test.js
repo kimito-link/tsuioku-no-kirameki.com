@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
-import { applyVenuePickupView, createVenuePickupBanner } from './venuePickupBanner.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { applyVenuePickupView, createVenuePickupBanner, refreshVenuePickupFace } from './venuePickupBanner.js';
+import { setNicoAnonymousEnabled } from './nicoAnonymousDisplay.js';
+import { setPersonFaceResolver } from './personDisplayResolver.js';
+import { resolvePickupSpeaker } from './venuePickupSpeaker.js';
 import { resetFaceImgMemoryForTests } from './faceImg.js';
 import { avatarUrlKey, sharedAvatarLoadMemory } from './supportGrowthAvatarLoad.js';
 
@@ -13,6 +16,8 @@ const speaker = { uid: UID, anon: false, name: 'なまえ', idLine: `ID:${UID}`,
 const view = (i) => ({ text: `発言 ${i}`, meta: 'なまえ', empty: false, speaker });
 
 afterEach(() => {
+  setPersonFaceResolver(null);
+  setNicoAnonymousEnabled(true);
   resetFaceImgMemoryForTests();
   sharedAvatarLoadMemory().failedKeys.delete(avatarUrlKey(REAL));
   sharedAvatarLoadMemory().succeededKeys.delete(avatarUrlKey(REAL));
@@ -50,5 +55,41 @@ describe('applyVenuePickupView の顔', () => {
     /** @type {any} */ (els.face).onload();
     applyVenuePickupView(els, { ...view(1), speaker: { ...speaker, avatar: FAKE } });
     expect(els.face.getAttribute('src')).toBe(REAL);
+  });
+});
+
+/** 2026-12-26 りんく「PICKUPが自分のサムネになってない」: ニコ生以外の全員が頭文字の丸になっていた */
+describe('ニコ生以外の人の PICK UP の顔', () => {
+  const OTHER = '8123456789';
+  const MINE = 'https://yt4.ggpht.com/own-face=s64';
+  const other = () => ({ text: 'おはよう', meta: '', empty: false, speaker: resolvePickupSpeaker({ userId: OTHER, name: '@jibun' }) });
+
+  beforeEach(() => setNicoAnonymousEnabled(false));
+  it('本人のアイコンが分かっていれば、それを出す', () => {
+    setPersonFaceResolver((uid) => (uid === OTHER ? MINE : ''));
+    const els = createVenuePickupBanner(document);
+    applyVenuePickupView(els, other());
+    expect(els.face.getAttribute('src')).toBe(MINE);
+    expect(els.root.dataset.nlPickupAvatar).toBe(MINE);
+  });
+  it('発言のあとでアイコンが分かったら、同じ発言のまま顔を替える', () => {
+    const els = createVenuePickupBanner(document);
+    applyVenuePickupView(els, other());
+    expect(els.face.getAttribute('src')).toMatch(/^data:image/);
+    refreshVenuePickupFace(els);
+    expect(els.face.getAttribute('src')).toMatch(/^data:image/);
+    setPersonFaceResolver(() => MINE);
+    refreshVenuePickupFace(els);
+    expect(els.face.getAttribute('src')).toBe(MINE);
+    expect(els.root.dataset.nlPickupAvatar).toBe(MINE);
+  });
+  it('アイコンが読めなかった人は、描き直しても仮の絵のまま', () => {
+    setPersonFaceResolver(() => MINE);
+    const els = createVenuePickupBanner(document);
+    applyVenuePickupView(els, other());
+    /** @type {any} */ (els.face).onerror();
+    refreshVenuePickupFace(els);
+    expect(els.face.getAttribute('src')).toMatch(/^data:image/);
+    sharedAvatarLoadMemory().failedKeys.delete(avatarUrlKey(MINE));
   });
 });
