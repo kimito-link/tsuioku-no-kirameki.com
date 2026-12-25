@@ -141,6 +141,18 @@ export async function expectPickupFace(page, expect, { label, text, face }) {
     .toEqual({ body: text, face });
 }
 
+/**
+ * 発言して座った人の席の顔が、すぐ本人のサムネになるか(全サービス共通の計器)。
+ * 2026-12-26: ニコ生以外は、30秒ごとの集計が来るまで仮の顔だった。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, name: string, face: string }} opts
+ */
+export async function expectSeatFace(page, expect, { label, name, face }) {
+  const img = page.locator('.nlsb-seat', { hasText: name }).first().locator('img').first();
+  await expect(img, `${label}: 席の顔がすぐ本人のサムネになる`).toHaveAttribute('src', face, { timeout: 6_000 });
+}
+
 /** 会場から送る自分のコメント。本文は記録の中で見分けられる形にする。 */
 export const OWN_COMMENT = Object.freeze({ id: '70777', name: 'じぶんテスト', text: 'かいじょうから送った文' });
 
@@ -155,7 +167,7 @@ export const OWN_COMMENT = Object.freeze({ id: '70777', name: 'じぶんテス�
  *   sent=公式の欄から送られた本文 / echo=そのサービスのサーバーが自分のコメントを流す / savedTexts=記録に入った本文 / face=本人のサムネの URL
  */
 export async function expectOwnCommentCounted(page, expect, { label, sent, echo, savedTexts, face }) {
-  const { text } = OWN_COMMENT;
+  const { text, name } = OWN_COMMENT;
   await page.bringToFront();
   const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
   // 帯の件数が落ち着いてから比べる(開く前の分があとから足されるため)
@@ -180,6 +192,7 @@ export async function expectOwnCommentCounted(page, expect, { label, sent, echo,
   await expect
     .poll(async () => (await readVenueState(page)).bubbles.some((/** @type {any} */ b) => b.text.includes(text)), { timeout: 15_000, message: `${label}: 自分のコメントが会場の吹き出しに出る` })
     .toBe(true);
+  await expectSeatFace(page, expect, { label, name, face });
   await expectPickupFace(page, expect, { label, text, face });
   await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 40_000, message: `${label}: 自分のコメントが帯の記録件数に入る` }).toBe(before + 1);
   expect((await savedTexts()).filter((t) => t === text), `${label}: 自分のコメントは1件だけ記録される`).toHaveLength(1);
