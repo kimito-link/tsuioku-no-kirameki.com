@@ -426,20 +426,15 @@ export function createBillingService(deps) {
     const priceId = ourItem.price.id;
     const periodEnd = sub.current_period_end ?? ourItem.current_period_end;
     const email = extra.email || acct.email || '';
+    const gift = isGiftSubscription(sub) && sub.id ? await checkGiftUse(sub, acct, email) : null;
+    // 上で Stripe に聞いている間に、支払いの知らせや PC の登録が台帳を書き換えていることがある。古い写しで戻さないよう読み直して重ねる
+    const latest = { ...acct, ...(await loadAccount(acct.acctId)) };
     // ギフトパスは1人1回。有料の支払いが一度でもあれば止めない(払った人を止めない)。
-    let giftHold = Boolean(acct.giftHold);
-    let giftKinds = acct.giftKinds;
-    const giftPaid = Boolean(acct.giftPaid) || extra.paid === true;
-    if (isGiftSubscription(sub) && sub.id) {
-      const g = await checkGiftUse(sub, acct, email);
-      giftKinds = g.kinds;
-      if (g.repeat) giftHold = true;
-    }
-    if (giftPaid) giftHold = false;
+    const giftPaid = Boolean(latest.giftPaid) || extra.paid === true;
+    const giftHold = !giftPaid && (Boolean(latest.giftHold) || gift?.repeat === true);
+    const giftKinds = gift ? [...new Set([...(latest.giftKinds || []), ...gift.kinds])] : latest.giftKinds;
     acct = {
-      // 上で Stripe に聞いている間に、PC の登録などが台帳を書き換えていることがある。古い写しで戻さないよう読み直して重ねる
-      ...acct,
-      ...(await loadAccount(acct.acctId)),
+      ...latest,
       ...(giftKinds ? { giftKinds } : {}),
       giftHold,
       giftPaid,
@@ -448,7 +443,7 @@ export function createBillingService(deps) {
       priceId,
       plan: planFromPriceId(priceId, env),
       currentPeriodEndMs: Number.isFinite(periodEnd) ? periodEnd * 1000 : acct.currentPeriodEndMs || 0,
-      email,
+      email: extra.email || latest.email || '',
       updatedAtMs: t
     };
     await saveAccount(acct);

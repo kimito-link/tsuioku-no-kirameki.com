@@ -139,6 +139,13 @@ describe('1回のサブスク・1回の通知が2行にならない', () => {
   });
 
   it.each([
+    ['ホスト(人数が違う)', (n) => ({ event: 'StreamHostEvent', data: { host_username: 'host_y', number_viewers: 3 + n } })],
+    ['リワード(ひと言が違う)', (n) => ({ event: 'RewardRedeemedEvent', data: { username: 'rew_y', reward_title: '曲のリクエスト', user_input: `${n}曲目` } })]
+  ])('%s: 続けて届いても中身が違えば別の行', (_name, frame) => {
+    expect(parseKickEvent(frame(1), { nowMs: 5_000_000 }).id).not.toBe(parseKickEvent(frame(2), { nowMs: 5_000_100 }).id);
+  });
+
+  it.each([
     ['ホスト', { event: 'StreamHostEvent', data: { host_username: 'host_z', number_viewers: 3 } }, 60_000],
     ['ギフトサブ', { event: 'GiftedSubscriptionsEvent', data: { gifter_username: 'gift_z', gifted_total: 5 } }, 10_000],
     ['リワード', { event: 'RewardRedeemedEvent', data: { username: 'rew_z', reward_title: '水を飲む' } }, 2000]

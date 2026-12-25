@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { postMessageNeverArrived, sendWithRetry } from '../lib/commentPostRetriable.js';
 import { postCommentToLiveTab, startPhonePostRelay } from './phonePostRelay.js';
 
 // スマホからのコメント: 同じ放送を PC で2つのタブに開いていると、1つめのタブで送信ボタンを押したあと
@@ -171,5 +173,23 @@ describe('スマホのコメントを PC の放送タブへ: 固まったタブ�
     expect(settled).toBe(true);
     expect(posted).toEqual([]);
     expect((await pending).ok).toBe(false);
+  });
+});
+
+describe('横の欄からページへの送り直し', () => {
+  const failing = (/** @type {string} */ message) => vi.fn(async () => { throw new Error(message); });
+
+  it('★コメントの送信は、受け手が押したかもしれない失敗では送り直さない', async () => {
+    const send = failing('The message port closed before a response was received.');
+    await expect(sendWithRetry(send, { maxAttempts: 3, delayMs: 0, retryIf: postMessageNeverArrived })).rejects.toThrow(/port closed/);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('受け手がまだいない失敗では送り直す', async () => {
+    const send = failing('Could not establish connection. Receiving end does not exist.');
+    await expect(sendWithRetry(send, { maxAttempts: 3, delayMs: 0, retryIf: postMessageNeverArrived })).rejects.toThrow();
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+  it('コメントの送信の口がこの条件を渡している', () => {
+    expect(readFileSync(new URL('./popup-entry.js', import.meta.url), 'utf8')).toContain('retryIf: postMessageNeverArrived');
   });
 });

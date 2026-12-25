@@ -6,7 +6,7 @@
 ## storage の出入り
 
 - 書くキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_VOICE_DIAG`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`
-- 読むキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_LAST_WATCH_URL`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
+- 読むキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_LAST_WATCH_URL`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -56,4 +56,4 @@ graph LR
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 152 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 153 ファイル省略（全件は storage-bus.md / metafile 参照）。

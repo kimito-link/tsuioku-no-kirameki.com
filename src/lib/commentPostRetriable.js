@@ -42,3 +42,22 @@ export function postMessageNeverArrived(message) {
 export function commentPostMayHaveLanded(res) {
   return !!res && !res.ok && (res.pressed === true || res.pending === true || /コメント送信を確認できませんでした/.test(String(res.error || '')));
 }
+
+/**
+ * 失敗したら間をあけて送り直す。
+ * @template T
+ * @param {() => Promise<T>} send
+ * @param {{ maxAttempts: number, delayMs: number, retryIf?: (message: string) => boolean }} opts retryIf: 送り直してよい失敗か(無ければ全部)
+ * @returns {Promise<T>}
+ */
+export async function sendWithRetry(send, { maxAttempts, delayMs, retryIf }) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await send();
+    } catch (e) {
+      const message = String(/** @type {any} */ (e)?.message || e || '');
+      if (attempt >= maxAttempts || (retryIf && !retryIf(message))) throw e;
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+}

@@ -166,6 +166,12 @@ export function createChatItemsResend(transport, opts = {}) {
      * @param {(res: unknown) => void} [onDone] 返事が来たら(届かなくても)呼ぶ
      */
     send(payload, onDone) {
+      // 渡された時刻(seenAt)を行に残す。送り直して遅れて届いても、画面はこの時刻で並べる(ytPostedAt.js の ytRowCapturedAt)
+      const now = Date.now();
+      const items = Array.isArray(payload?.items)
+        ? payload.items.map((row) => (row && typeof row === 'object' && !(Number(row.seenAt) > 0) ? { ...row, seenAt: now } : row))
+        : payload?.items;
+      payload = { ...payload, items };
       const key = String(payload?.videoId || '');
       if (key) {
         const rest = { ...payload };

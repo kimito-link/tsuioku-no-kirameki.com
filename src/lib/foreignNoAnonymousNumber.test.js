@@ -44,10 +44,43 @@ describe('ニコ生以外の画面では、だれにも「匿名1234」を付け
     expect(letterOfName(NAME_UNKNOWN_LABEL, 'hikakin')).toBe(''); // 丸に「名」と出さない
   });
 
+  it('PICK UP は、画面の中だけの数字の ID もニコニコのページも出さない', () => {
+    setNicoAnonymousEnabled(false);
+    const { name, idLine, href, avatar } = resolvePickupSpeaker({ userId: '8029709044', name: NAME });
+    expect({ name, idLine, href }).toEqual({ name: NAME, idLine: '', href: '' });
+    expect(avatar).not.toMatch(/nimg\.jp/);
+  });
+
   it('ニコ生の画面では、匿名の人に今までどおり番号が付く', () => {
     const anon = 'a:AbCdEfGhIjKlMnOp';
     for (const make of [PLACES['席のカード(サービス名なし)'], PLACES['席と応援者トップ'], PLACES['PICK UP'], PLACES['コメント一覧']]) {
       expect(JSON.stringify(make(anon, ''))).toMatch(/匿名\d/);
     }
+  });
+});
+
+describe('ニコ生・ニコ動の画面でも、匿名でない人には「匿名1234」を付けない', () => {
+  const REGISTERED = '19707371';
+  const NAME_ONLY = 'gift:ななみ'; // 動画のギフト・広告は ID が無く名前だけで届く
+  const NICO_PLACES = {
+    ...PLACES,
+    '席のカード': (/** @type {string} */ uid, /** @type {string} */ displayName) => buildVenueHoverCardModel({ uid, displayName, platformId: 'niconico', count: 1 }),
+    '席の名前': (/** @type {string} */ uid, /** @type {string} */ name) => venueParticipantDisplayName(name, uid, 'niconico'),
+    '呼び名の正本': (/** @type {string} */ uid, /** @type {string} */ name) => anonymousDisplayLabel(uid, name)
+  };
+
+  it.each(Object.entries(NICO_PLACES))('%s', (_place, make) => {
+    for (const id of [REGISTERED, NAME_ONLY]) {
+      for (const name of [NAME, '']) expect(JSON.stringify(make(id, name)), `${id} / ${name}`).not.toMatch(/匿名\d/);
+    }
+  });
+
+  it('名前がまだ届いていない登録ユーザーは ID、名前だけの人は名前', () => {
+    expect(anonymousDisplayLabel(REGISTERED)).toBe(`ID ${REGISTERED}`);
+    for (const platformId of ['', 'niconico']) expect(venueParticipantDisplayName('', REGISTERED, platformId)).toBe(`ID ${REGISTERED}`);
+    expect(venueSeatEntryToLaneItem({ seatIndex: 0, participant: { userId: REGISTERED, name: '' } })?.title).toBe(`ID ${REGISTERED}`);
+    expect(resolvePickupSpeaker({ userId: NAME_ONLY, name: 'ななみ' }).name).toBe('ななみ');
+    expect(resolvePickupSpeaker({ userId: '', name: 'ななみ' }).name).toBe('ななみ');
+    expect(letterOfName(`ID ${REGISTERED}`, REGISTERED)).toBe(''); // 丸に「I」と出さない
   });
 });

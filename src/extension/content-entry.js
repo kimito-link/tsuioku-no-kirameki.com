@@ -8466,7 +8466,7 @@ async function confirmSubmittedCommentAsync(editor, rawText, opts = {}) {
  * 区間マーカーは `src/lib/commentSubmitProfiling.js` の説明に準拠。
  *
  * @param {string} rawText
- * @param {{ fastSubmit?: boolean, noted?: boolean }} [opts] noted: 自分の投稿の控えは呼び手(横の欄)が足し済み
+ * @param {{ fastSubmit?: boolean, noted?: boolean, noteAt?: number }} [opts] noted: 自分の投稿の控えは呼び手(横の欄)が足し済み。noteAt: 呼び手の控えの時刻(同じ時刻で足せば、呼び手の分が遅れて届いても1件のまま)
  * @returns {Promise<{ ok: boolean, error?: string, pressed?: boolean }>} pressed: 送信ボタンを押したあと(届いたかもしれない)
  */
 async function postCommentFromContentAsync(rawText, opts = {}) {
@@ -8553,7 +8553,7 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
       if (!opts.noted && recording && noteLiveId && textNorm) {
         note = await openSelfPostedNote(
           (ops, ...wait) => sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), ops, ...wait),
-          { liveId: noteLiveId, at: Date.now(), textNorm, textRaw: text }
+          { liveId: noteLiveId, at: opts.noteAt || Date.now(), textNorm, textRaw: text }
         );
       }
       if (!(await submitOnce())) {
@@ -8574,30 +8574,7 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
       }
       prof?.mark('T5-confirm-1-failed');
 
-      if (!fastSubmit) {
-        if (!(await submitOnce())) {
-          return (result = {
-            ok: false,
-            error:
-              'コメント送信を確認できませんでした。watchページを前面に出し、必要なら再読み込みしてから再試行してください。'
-          });
-        }
-        prof?.mark('T4b-after-second-submit');
-
-        if (
-          await confirmSubmittedCommentAsync(editor, text, { probeEndpointsMs: confirmProbes })
-        ) {
-          prof?.mark('T5-after-confirm-2');
-          return (result = { ok: true });
-        }
-        prof?.mark('T5-confirm-2-failed');
-        return (result = {
-          ok: false,
-          error:
-            'コメント送信を確認できませんでした。watchページを前面に出し、必要なら再読み込みしてから再試行してください。'
-        });
-      }
-
+      // 確かめられなくても、もう一度は押さない(届いていたら同じ文が2回流れる)
       return (result = {
         ok: false,
         error:
@@ -10201,7 +10178,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     const fastSubmit = Boolean(
       /** @type {{ fastSubmit?: unknown }} */ (msg).fastSubmit
     );
-    void postCommentFromContentAsync(text, { fastSubmit, noted: 'noted' in msg && msg.noted === true })
+    void postCommentFromContentAsync(text, { fastSubmit, noted: 'noted' in msg && msg.noted === true, noteAt: 'noteAt' in msg ? Number(msg.noteAt) || 0 : 0 })
       .then((result) => sendResponse(result))
       .catch((err) =>
         sendResponse({

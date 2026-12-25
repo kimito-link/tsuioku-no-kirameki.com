@@ -134,6 +134,7 @@ export function createHistoryGaps() {
   const gaps = [];
   let coveredMs = 0;
   let running = false;
+  let again = false;
   return {
     /** 通信が切れた。 @param {number} lastSeenMs ここまでは受け取れている */
     closed(lastSeenMs) {
@@ -142,14 +143,19 @@ export function createHistoryGaps() {
     /**
      * つながった。読んでいない時間帯を古い順に渡す。
      * @param {number} nowMs
-     * @param {(gap: { fromMs: number, toMs: number }) => Promise<boolean>} read 読み終えたら true(読む物が無いときも)
+     * @param {(gap: { fromMs: number, toMs: number }) => Promise<boolean>} read 読み終えたら true
      */
     async opened(nowMs, read) {
       gaps.push({ fromMs: coveredMs, toMs: nowMs });
+      again = true;
       if (running) return;
       running = true;
       try {
-        while (gaps.length && (await read(gaps[0]))) gaps.shift();
+        while (gaps.length) {
+          again = false;
+          if (await read(gaps[0])) gaps.shift();
+          else if (!again) break; // 読んでいる間につなぎ直していたら、もう一度試す
+        }
       } finally {
         running = false;
       }

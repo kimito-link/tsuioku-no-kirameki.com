@@ -101,7 +101,7 @@ import {
 import {
   createCommentSubmitProfiler,
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
-import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived } from '../lib/commentPostRetriable.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived, sendWithRetry } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
 import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
@@ -17117,32 +17117,6 @@ async function listWatchFramesWithInnerText(tabId, opts = {}) {
 }
 
 /**
- * content script 注入直後はReceiving end does not existになりやすいので再試行
- * @param {number} tabId
- * @param {object} message
- * @param {{ maxAttempts?: number, delayMs?: number, frameId?: number }} [retryOpts]
- */
-async function tabsSendMessageWithRetry(tabId, message, retryOpts = {}) {
-  const max = retryOpts.maxAttempts ?? 8;
-  const delayMs = retryOpts.delayMs ?? 75;
-  const frameId = retryOpts.frameId !== undefined ? retryOpts.frameId : 0;
-  const opts = { frameId };
-  /** @type {unknown} */
-  let lastErr = null;
-  for (let i = 0; i < max; i++) {
-    try {
-      return await chrome.tabs.sendMessage(tabId, message, opts);
-    } catch (e) {
-      lastErr = e;
-      if (i < max - 1) {
-        await new Promise((r) => setTimeout(r, delayMs));
-      }
-    }
-  }
-  throw lastErr;
-}
-
-/**
  * @param {string} watchUrl
  * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
@@ -17303,6 +17277,16 @@ async function requestPanelMetricsFromWatchTab(watchUrl, expectedLv) {
 }
 
 /**
+ * content script 注入直後は受け手がまだいないことがあるので、間をあけて送り直す。
+ * @param {number} tabId
+ * @param {object} message
+ * @param {{ maxAttempts?: number, delayMs?: number, frameId?: number, retryIf?: (message: string) => boolean }} [opts]
+ */
+function tabsSendMessageWithRetry(tabId, message, { maxAttempts = 8, delayMs = 75, frameId = 0, retryIf } = {}) {
+  return sendWithRetry(() => chrome.tabs.sendMessage(tabId, message, { frameId }), { maxAttempts, delayMs, retryIf });
+}
+
+/**
  * 開いている watch タブへ `NLS_POST_COMMENT` を送る（`prioritizeWatchFramesForWatchUrl` の順で各 frameId を試行）。
  *
  * 失敗モードとユーザー向け文言（調査用）:
@@ -17320,7 +17304,7 @@ async function requestPanelMetricsFromWatchTab(watchUrl, expectedLv) {
  * @param {string} watchUrl
  * @returns {Promise<{ ok: boolean, error: string, frameAttempts?: number }>}
  */
-async function requestPostCommentToOpenTab(text, watchUrl, noted) {
+async function requestPostCommentToOpenTab(text, watchUrl, noted, noteAt) {
   const trimmed = String(text || '').trim();
   if (!trimmed) {
     return { ok: false, error: 'コメントが空です。' };
@@ -17338,7 +17322,7 @@ async function requestPostCommentToOpenTab(text, watchUrl, noted) {
   const prof = createCommentSubmitProfiler();
   // v0.1.604: フラグ OFF でも総所要を rolling 観測（800ms 超は console.warn）。
   const totalT0 = performance.now();
-  const postPayload = { type: 'NLS_POST_COMMENT', text: trimmed, fastSubmit: true, noted }; // noted: 自分の控えはこの欄で足し済み
+  const postPayload = { type: 'NLS_POST_COMMENT', text: trimmed, fastSubmit: true, noted, noteAt }; // noted: 自分の控えはこの欄で足し済み
 
   /** @type {string} */
   let lastDetail = '';
@@ -17357,7 +17341,8 @@ async function requestPostCommentToOpenTab(text, watchUrl, noted) {
       const res = await tabsSendMessageWithRetry(tabId, postPayload, {
         frameId,
         maxAttempts: frameId === 0 ? 2 : 3,
-        delayMs: frameId === 0 ? 40 : 70
+        delayMs: frameId === 0 ? 40 : 70,
+        retryIf: postMessageNeverArrived // 受け手がもう押したかもしれない失敗で送り直すと、同じ文が2回流れる
       });
       prof?.mark(`T1-f${frameId}-res`);
       return res && typeof res === 'object' ? res : null;
@@ -20545,7 +20530,7 @@ async function initPopup() {
       scopeCommentPostDiagToLive(lvPost);
       _commentPostDiagCounters.attempts += 1;
       const result = await withCommentPostDeadline(
-        requestPostCommentToOpenTab(text, watchUrl, noted),
+        requestPostCommentToOpenTab(text, watchUrl, noted, appended?.item.at),
         COMMENT_POST_DEADLINE_MS
       );
       const submitElapsedMs = Date.now() - submitT0;

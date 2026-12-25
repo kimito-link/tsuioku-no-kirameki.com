@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "a2f651d4441dd83614a89ef6a1008ae7472d4d86",
+  "base": "c44a6ef957e4ce535f279fb73c42550cc2895446",
+  "at": "2026-12-25T05:59:23+00:00",
+  "fixedBy": "claude",
+  "what": "送り直したコメントの画面の時刻を、記録に届いた時刻ではなくページで拾った時刻(seenAt)で読むようにした",
+  "why": "送り直した古いコメントが新しいコメントより後ろの時刻になり、最後の発言・最初のコメントの時刻・書き出しの並びが狂っていた",
+  "focus": "recordedAt(読み出しの続きの目印)を変えていないか。会場・コメビュの新着の見分けや読み上げが落ちないか。seenAt の無い行・壊れた値",
+  "files": [
+    ".pending-changelog/resent-comment-time.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/platform/chatItemsResend.js",
+    "src/lib/youtube/exportStoredComments.js",
+    "src/lib/youtube/ytPostedAt.js",
+    "src/lib/youtube/ytResentCommentTime.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

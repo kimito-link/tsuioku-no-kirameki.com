@@ -150,6 +150,7 @@ export function venueParticipantDisplayName(name, uid, platformId) {
   const n = String(name || '').trim();
   if (n && !isInternalMarketingId(n, plat)) return n;
   if (isNiconicoAnonymousUserId(uid)) return anonymousDisplayLabel(uid); // ニコ生の匿名は席と同じ「匿名N」
+  if (!plat && isNicoAnonymousScreen() && isNumericNicoUserId(uid)) return anonymousDisplayLabel(uid); // 登録ユーザーは席と同じ「ID 123456」
   return operatorDisplayName({ name: n, uid }, { platformId: plat });
 }
 
@@ -208,7 +209,7 @@ export function buildVenueHoverCardModel(input) {
       const sameAsName = handle.replace(/^@/, '') === displayName.replace(/^@/, '');
       idKind = handle ? 'public' : 'none';
       idLine = handle && !sameAsName ? `ID:${handle}` : '';
-    } else {
+    } else if (isNiconicoAnonymousUserId(uid)) {
       idKind = 'anonymous';
       /*
        * ★席タイルと同じ「匿名NNN」で出す（2026-08-30）。

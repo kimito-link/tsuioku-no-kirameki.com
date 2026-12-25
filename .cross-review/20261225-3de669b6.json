@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "3de669b682d11baa89fcfcb2cb9e2fe726642dbf",
+  "base": "c44a6ef957e4ce535f279fb73c42550cc2895446",
+  "at": "2026-12-25T05:58:57+00:00",
+  "fixedBy": "claude",
+  "what": "匿名でない人(数値 ID・名前だけのギフトの人)に「匿名N」を付けない決まりを nicoUserPage.js の中へ移した。PICK UP で、ほかのサービスの画面の中だけの番号をニコニコの人として扱わない",
+  "why": "名前が届く前の登録ユーザーが「匿名N」になっていた。匿名かどうかを呼ぶ画面ごとに確かめていて、確かめ忘れがあった",
+  "focus": "ニコ生の匿名の番号が変わっていないか、名前のある登録ユーザーの表示が変わっていないか、ほかのサービスで内部の番号を出していないか",
+  "files": [
+    ".pending-changelog/unnamed-person-id.md",
+    "src/lib/foreignNoAnonymousNumber.test.js",
+    "src/lib/letterFace.js",
+    "src/lib/nicoAnonymousDisplay.js",
+    "src/lib/nicoUserPage.js",
+    "src/lib/venueHoverCard.js",
+    "src/lib/venuePickupSpeaker.js",
+    "tests/e2e/venue-person-page.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
