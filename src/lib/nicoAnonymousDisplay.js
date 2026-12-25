@@ -160,12 +160,7 @@ export function anonymousNumberedDisplayName(userId, nickname) {
   return anonymousNicknameFallback(uid, nick);
 }
 
-/**
- * ニコニ広告・動画ギフトの、ID を持たず名前だけで届く人の内部の番号(`gift:ななみ`・`sup:ななみ`)か。
- *   画面の ID ではないので、ID の行や重ねたときの文字に出さない(名前は名前の行に出る)。
- * @param {unknown} userId
- */
-export const isNameOnlyPersonKey = (userId) => /^(gift|sup):/.test(String(userId ?? ''));
+export { isNameOnlyPersonKey } from './nicoUserPage.js';
 
 /**
  * 応援アイコン列など狭い幅用の ID 表示。完全な ID は title 属性などで別途示す。
