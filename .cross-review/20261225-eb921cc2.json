@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "eb921cc21794047b248c29187db1886b2b2196a0",
+  "base": "9823119ffaa3bbf75768df786d5c5ae94c8aab8b",
+  "at": "2026-12-25T02:42:27+00:00",
+  "fixedBy": "claude",
+  "what": "影響力の控えの試験で、後回しの1人目が待たずに読まれたときは21人、そうでなければ20人ちょうどと確かめる",
+  "why": "読み手が空いているかは前の試験の残り時間で変わり、版の作成がときどき21人で赤になった",
+  "focus": "試験が上限の退化を見逃すようにならないか、influenceCacheClient.js の drain・scheduleInfluenceRead の動きと合っているか、まだ時間に左右される所が残っていないか。ブラウザの起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    "src/extension/influenceCacheClient.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 754,
+      "log": "20261225-112946-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/influenceCacheClient.test.js",
+          "line": 105,
+          "reason": "後回し人数を `20+readFirst` で確定する前の待ちが `drain` の終了ではなく `setTimeout(50)` だけである。`drain` は先頭の1人を最初の `await` より前に `splice` してキューから外し（influenceCacheClient.js:125）、待ち人数は `LATER_MAX` の20人（同99行）なので、読み手が空いていれば21人・`running` なら20人が実装上の上限になる。ただし各読みは `isRecordingConsentPending` の `storage.get`（この試験の memoryStorage は `setTimeout(5)`）の後にしか `order` へ積まれない。`later21` 以降がこの50msより後に積まれると、件数はちょうど `20+readFirst` のまま通り、上限を上げる退化を見逃す。",
+          "handled": "直した: 50ミリ秒の待ちをやめ、最後に並べた後回しの1人が読まれるまで待ってから人数を数える。後回しは並んだ順に読むので、残りがいれば必ず先に数に入る"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

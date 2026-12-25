@@ -102,7 +102,9 @@ describe('影響力の控え', () => {
       // 待てる後回しは20人まで。読み手が空いていると1人目は待たずに読み始めるので、その1人が足されて21人になる
       const readFirst = order[0].startsWith('later') ? 1 : 0;
       await waitFor(() => order.length >= 60 + readFirst);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      // 後回しは並んだ順に読む。最後に並べた人が読まれたら、前の人は残っていない
+      scheduleInfluenceRead('mx:end', load('end'), { later: true });
+      await waitFor(() => order.includes('end'));
       expect(order.filter((k) => k.startsWith('later')).length).toBe(20 + readFirst);
       expect(order.filter((k) => k.startsWith('talk')).length).toBe(40);
     } finally {
