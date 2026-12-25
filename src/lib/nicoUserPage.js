@@ -28,6 +28,17 @@ export function isLinkableNicoUserId(userId) {
   return nicoUserPageUrl(userId) !== '';
 }
 
+/** 名前がまだ分からない人の呼び名(ニコ生以外の画面) */
+export const NAME_UNKNOWN_LABEL = '名前未取得';
+
+let anonymousNumbersEnabled = true;
+/** nicoAnonymousDisplay.js の setNicoAnonymousEnabled だけが呼ぶ @param {boolean} on */
+export function setAnonymousNumbersEnabled(on) {
+  anonymousNumbersEnabled = on !== false;
+}
+/** 番号の付く匿名の人がいる画面(ニコ生)か */
+export const isNicoAnonymousScreen = () => anonymousNumbersEnabled;
+
 /**
  * 匿名ユーザーの安定した表示ラベルを作る。userId が無い/匿名でも「匿名NNNN」のように
  * 人ごとに一定の番号を振り、原則(誰が誰か分かる)を顔だけの観客席でも満たす。
@@ -39,10 +50,14 @@ export function isLinkableNicoUserId(userId) {
  *   (匿名37 が2人)。乱数 ID での試算(各2000回の平均・同じ番号になった人数):
  *     40人 旧 3.77 → 新 0.08 / 100人 旧 18.17 → 新 0.47 / 300人 旧 96.54 → 新 4.42
  *   状態を持たないので、どの画面でも同じ人は同じ番号のまま(画面ごとの並び順に左右されない)。
+ * 番号の付く匿名の人がいるのはニコ生だけ。ほかのサービスの画面では、名前か「名前未取得」を返す
+ *   (2026-12-25 本物の YouTube 動画で、名前のある人のカードが「匿名7688」になっていた)。
  * @param {string|number|null|undefined} anonKey 匿名キー(a:… や name など)
+ * @param {string} [name] 分かっている名前(ニコ生以外の画面で使う)
  * @returns {string} '匿名1234'
  */
-export function anonymousDisplayLabel(anonKey) {
+export function anonymousDisplayLabel(anonKey, name = '') {
+  if (!anonymousNumbersEnabled) return name || NAME_UNKNOWN_LABEL;
   const key = String(anonKey == null ? '' : anonKey).trim();
   // 2026-12-05 りんく選択「登場順に番号を振る」: 放送ごとの台帳(anonNumberLedger.js)に載っている人は
   //   登場順の番号(同じ放送の中で重ならない)。台帳に無い人(古い記録・台帳がまだ届く前)だけ下のハッシュ番号。

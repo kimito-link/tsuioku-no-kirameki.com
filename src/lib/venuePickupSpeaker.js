@@ -53,7 +53,7 @@ export function resolvePickupSpeaker(speech, ctx = {}) {
   return {
     uid,
     anon: true,
-    name: anonymousDisplayLabel(key),
+    name: anonymousDisplayLabel(key, rawName),
     idLine: '',
     href: '',
     avatar: anonymousIdenticonDataUrl(key, 64),

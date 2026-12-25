@@ -136,7 +136,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 117</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 118</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/liveIconSaver.js` — Twitch/Kick の視聴ページ(content)で分かった顔(名前 → 顔の URL)を storage に置く。
@@ -148,6 +148,7 @@
 - `scripts/demo-check-verdict.mjs` — 実物デモ(record-demo-check.mjs)の「記録」の○×を決める純関数。
 - `scripts/dump-panel-state.mjs` — 実機の chrome.storage.local を吸い出して
 - `scripts/kouhaku-og-bake.mjs` — 保存済みの紅白順位から共有 JPEG を焼き、/api/kouhaku-og-image へ置く。
+- `scripts/lib/storage-notice-meter.mjs` — 重さの計器(measure-*-load.mjs)で共用: storage の変化の知らせが、画面1つに何文字届いたかを鍵の種類ごとに数える。
 - `scripts/lp-shots-demo.mjs` — LP「できること」の実物画面(応援ランキング・場の空気・記録の数)を、WEB 版のデモ(/live-view?v=demo)から撮る。
 - `scripts/measure-panel-load.mjs` — 横の欄(ニコ生 sidepanel.html / 他サービス yt-sidepanel.html / popup.html)を、大きな記録+流れ続けるコメントの中で開き、
 - `scripts/migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
@@ -425,7 +426,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 436</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 437</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -651,6 +652,7 @@
 - `src/lib/laneMirrorKey.js` — popup の応援レーン(りんく/こん太/広告/たぬ姉の段組み)を「顔=avatar 含めてそっくり」status へ
 - `src/lib/laneMirrorPerLivePublish.js` — laneMirrorPerLivePublish — 配信ごとの鏡(v2)と実DOM受領証を storage へ書く薄いグルー。
 - `src/lib/laneMirrorPublishPace.js` — 応援レーンの鏡(nls_lane_mirror_v1 / nls_lane_mirror_v2_<lv>)を書く間隔を、人数に合わせて決める(v0.1.1973)。
+- `src/lib/laneMirrorReaders.js` — 【層】L1 配線(storage を引数で受ける)
 - `src/lib/laneMirrorWriteGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/laneMirrorWriterYield.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/laneProgressiveFill.js` — 大きな段(応援マスが数百〜数千個)を、1回で全部作らずに数回に分けて足すための決まり(v0.1.2008)。
@@ -1524,7 +1526,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 562</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 565</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -2058,6 +2060,7 @@
 - `src/lib/youtube/ytStreamStart.js` — 配信ページの「いつ始まったか」を時刻にする純粋関数。
 - `src/lib/youtube/ytSuperChatTier.js` — YouTube のスーパーチャットは金額で色が決まる(青→水色→緑→黄→橙→赤紫→赤)。
 - `src/lib/youtube/ytSwitchLeakCleanup.js` — 配信を切り替えた瞬間に、前の配信のチャット欄に残っていたコメントが
+- `src/lib/youtube/ytUnwrittenChatRows.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
 - `src/lib/youtube/ytVideoAutoFeed.js` — POP を開いて YouTube 動画を見ているあいだ、ライブ配信と同様にコメントの続きを自動で進める制御(純関数)。
 - `src/lib/youtube/ytVideoCommentThreadSnapshot.js` — YouTube 動画ページのコメント欄を、呼んだ瞬間の DOM だけから読む。
 - `src/lib/youtube/ytVideoLiveRefresh.js` — YouTube 動画を開いたままのあいだ、高評価・再生数・登録者数と新しいコメントを読み直す(ページの世界)。
@@ -2087,6 +2090,8 @@
 - `tools/mcp-nicolive/store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
 - `tsuioku-no-kirameki/assets/js/app-store-badges.js` — global document, window
 - `tsuioku-no-kirameki/assets/js/kouhaku-app-cta.js` — global URL
+- `tsuioku-no-kirameki/assets/js/lp-moved.js` — トップにあった説明を別のページへ移したので、前からある「/#venue」のようなリンクを移した先へ送る。
+- `tsuioku-no-kirameki/assets/js/lp-page.js` — 公式サイトのトップと説明ページの動き。使う要素が無いページでは、それぞれ何もしない。
 - `tsuioku-no-kirameki/assets/js/site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
 
 </details>
@@ -2112,7 +2117,8 @@
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 - `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (16版)
+- `v0.1.2634` 2026-12-25 — 長い配信を何本も開いたときの重さを減らしました
 - `v0.1.2632` 2026-12-25 — 貼り付け表示で崩した形の危ないリンクも外すように
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
@@ -2129,11 +2135,10 @@
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (3版)
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
-- `v0.1.2613` 2026-12-24 — 新しく出たギフトの一覧をサイトに作りました
 
 ### 🔊 読み上げ (5版)
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
@@ -2146,4 +2151,4 @@
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
 ### その他 (1版)
-- `v0.1.2614` 2026-12-24 — ABEMA の録画の題を読みやすくしました
+- `v0.1.2633` 2026-12-25 — 保存に失敗している間のコメントを捨てず後で書く

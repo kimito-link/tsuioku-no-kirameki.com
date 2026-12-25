@@ -131,6 +131,13 @@ export const SINGLE_SOURCE_RULES = [
     },
   },
   {
+    id: 'nico-anonymous-number',
+    what: '「匿名1234」と「名前未取得」の呼び名(ニコ生以外の画面では番号を付けない。画面ごとに書くと、名前のある人が匿名になる)',
+    canonical: 'src/lib/nicoUserPage.js',
+    pattern: /[`'"]匿名(?:\$\{|['"`]\s*\+)|return ['"`]名前未取得|\|\| ['"`]名前未取得/,
+    allowed: {},
+  },
+  {
     id: 'loading-mark',
     what: '「読み込み中」の見た目(回る輪と流れる線。文字だけで書くと、止まって見えて気づかれない)',
     canonical: 'src/lib/loadingMark.js',

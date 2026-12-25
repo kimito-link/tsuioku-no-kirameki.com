@@ -9,7 +9,6 @@
 //   - 配信が終わったと分かったら(live_status 等)、終わった時刻を送って読むのをやめる。
 
 import { parseWwLiveIdFromUrl, wwLiveApiUrl, wwUserProfileUrl, parseWwLive, parseWwComment, buildWwStreamKey, wwFollowerRankingUrl, parseWwFollowerRanking, followerCountFromWwProfile, followerCountFromWwUser } from '../../src/lib/whowatch/wwParse.js';
-import { sendChatItems } from './sendChatItems.js';
 import { rememberInfluenceCounts, scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { wwEventInfoUrl, parseWwEventInfo, parseWwLiveStats, mergePlatformStats } from '../../src/lib/platform/platformStats.js';
 import { followerSampleFromDom, followerSampleFromWhowatch, followerSampleFromWhowatchProfile } from '../../src/lib/platform/followerCountSample.js';
@@ -25,6 +24,7 @@ import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -96,6 +96,9 @@ function safeSendMessage(/** @type {any} */ msg) {
     /* 拡張が入れ替わった直後 */
   }
 }
+
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
 
 const saveDiagSoon = createSharedDiagSaver('yt_diag_ww_chat', diag);
 
@@ -421,7 +424,7 @@ function startReader(liveId) {
     items.sort((a, b) => a.postedAtMs - b.postedAtMs);
     if (items.length && key) {
       diag.items += items.length;
-      sendChatItems({ videoId: key, chatFilterLabel: '', items });
+      chatSender.send({ videoId: key, chatFilterLabel: '', items });
     }
     saveDiagSoon();
 

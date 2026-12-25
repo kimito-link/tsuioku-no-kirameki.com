@@ -32,7 +32,6 @@ import {
   mxUserUrl,
   followerCountFromMxUser,
 } from '../../src/lib/mixch/mxParse.js';
-import { sendChatItems } from './sendChatItems.js';
 import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
@@ -60,6 +59,7 @@ import { describeMxCommentInputLookup, findMxCommentComposerToReveal, findMxComm
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { insertTextIntoChatEditableAsync } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 120_000;
@@ -153,6 +153,9 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
+
 const saveDiagSoon = createSharedDiagSaver('yt_diag_mx_chat', diag);
 
 /** @param {string} url */
@@ -213,7 +216,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     const rows = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += rows.length;
-    sendChatItems({ videoId: key, chatFilterLabel: '', items: rows });
+    chatSender.send({ videoId: key, chatFilterLabel: '', items: rows });
     saveDiagSoon();
   };
   // ギフトの絵: 初めて見たギフトの種類はバックグラウンドに絵を聞いてから記録する(最大2秒待つ・待てなければ絵なし)

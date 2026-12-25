@@ -11,7 +11,6 @@
 //   - 記録は YT_STREAM_META / YT_CHAT_ITEMS / YT_LEADERBOARD へ。配信キーは 'tt.<名前>.<roomId>'。
 
 import { appendPageUi } from '../../src/lib/noPageTranslate.js';
-import { sendChatItems } from './sendChatItems.js';
 import {
   parseTtUniqueIdFromUrl,
   ttRoomInfoUrl,
@@ -60,6 +59,7 @@ import { createOwnCommentEcho } from '../../src/lib/platform/ownCommentEcho.js';
 import { resetStreamDiag } from '../../src/lib/tiktok/ttDiag.js';
 import { scheduleTtCommenterFollowers } from '../../src/extension/influenceCacheClient.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -138,6 +138,9 @@ function safeSendMessage(/** @type {any} */ msg) {
     /* 拡張が入れ替わった直後 */
   }
 }
+
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
 
 const saveDiagSoon = createSharedDiagSaver('yt_diag_tt_chat', diag);
 
@@ -248,7 +251,7 @@ function startReader(uniqueId, roomId, key) {
     const rows = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += rows.length;
-    sendChatItems({ videoId: key, chatFilterLabel: '', items: rows });
+    chatSender.send({ videoId: key, chatFilterLabel: '', items: rows });
     saveDiagSoon();
   };
   /** @param {any} r */

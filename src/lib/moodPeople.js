@@ -57,7 +57,7 @@ export function negativeLeaningPeople(rows, opts = {}) {
   for (const [userId, u] of byUser) {
     const m = moodLeanOf(u.kinds, u.count, opts);
     // 匿名の人は名前が「匿名」だけになり誰か分からなかった(2026-12-08 ニコ生実測)→ 全画面共通の「匿名N」
-    const name = isAnonymousViewer(userId, u.name) ? anonymousDisplayLabel(userId) : u.name;
+    const name = isAnonymousViewer(userId, u.name) ? anonymousDisplayLabel(userId, u.name) : u.name;
     if (m && m.lean === 'neg') out.push({ userId, name, neg: m.neg, pos: m.pos, temp: m.temp });
   }
   out.sort((a, b) => a.temp - b.temp || b.neg - a.neg);

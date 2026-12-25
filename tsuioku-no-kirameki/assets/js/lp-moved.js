@@ -5,9 +5,9 @@
   'use strict';
   var MOVED = {
     'features.html': [
-      'supported-platforms', 'pf-panel-niconico', 'pf-panel-youtube', 'pf-panel-twitch', 'pf-panel-kick',
+      'lp-sb-all', 'supported-platforms', 'pf-panel-niconico', 'pf-panel-youtube', 'pf-panel-twitch', 'pf-panel-kick',
       'pf-panel-showroom', 'pf-panel-whowatch', 'pf-panel-mixch', 'pf-panel-tiktok', 'pf-panel-twitcasting',
-      'pf-panel-abema', 'venue', 'lp-feat-1890', 'lp-feat-1916', 'lp-feat-2087', 'lp-perf-2228', 'lp-feat-2158',
+      'pf-panel-abema', 'pf-panel-instagram', 'venue', 'lp-feat-1890', 'lp-feat-1916', 'lp-feat-2087', 'lp-perf-2228', 'lp-feat-2158',
       'lp-feat-2230', 'lp-feat-2291', 'lp-feat-2229', 'lp-feat-2289', 'lp-feat-2322', 'lp-feat-2323', 'lp-feat-2338',
       'lp-feat-2348', 'lp-feat-2345', 'lp-fix-1684', 'lp-fix-1702', 'lp-feat-1620', 'lp-feat-1562', 'lp-fix-1509',
       'lp-fix-1475', 'comeview', 'voice-reading', 'voice-reading-speed', 'yukkuri-face-avatar', 'lp-support-counting',

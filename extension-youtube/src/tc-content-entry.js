@@ -22,7 +22,6 @@ import {
   parseTcEvent,
   buildTcStreamKey,
 } from '../../src/lib/twitcasting/tcParse.js';
-import { sendChatItems } from './sendChatItems.js';
 import { readTcPageInfo, parseTcSupporterDoc, tcSupporterUrl, tcMovieCommentUrl, parseTcMovieCommentDoc, tcFollowerOwnerMarks } from '../../src/lib/twitcasting/tcPageInfo.js';
 import { createInfoPollGate } from '../../src/lib/platform/infoPollGate.js';
 import { createSharedDiagSaver } from './sharedDiagSaver.js';
@@ -37,6 +36,7 @@ import { installWatchFrameCaptureListener } from '../../src/lib/platform/watchFr
 import { scheduleTcCommenterSupporters } from '../../src/extension/influenceCacheClient.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 // v0.1.2317: 横の欄の「📷 スクショ」の答え口(ツイキャスは yt-page-boot を載せないのでここで付ける)
 installWatchFrameCaptureListener();
 
@@ -113,6 +113,9 @@ function safeSendMessage(/** @type {any} */ msg) {
   }
 }
 
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
+
 const saveDiagSoon = createSharedDiagSaver('yt_diag_tc_chat', diag, contextGone);
 
 /** @param {string} url */
@@ -175,7 +178,7 @@ function startReader(user, movieId, key) {
     const rows = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += rows.length;
-    sendChatItems({ videoId: key, chatFilterLabel: '', items: rows });
+    chatSender.send({ videoId: key, chatFilterLabel: '', items: rows });
     saveDiagSoon();
   };
 

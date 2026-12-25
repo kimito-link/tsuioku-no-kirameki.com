@@ -3,6 +3,7 @@
  * chrome.* / DOM に依存せず、外部リソースも参照しない。
  */
 
+import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { faceBackgroundStyleAttr } from './faceOnError.js';
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
@@ -167,7 +168,7 @@ function broadcasterAvatarHtml(broadcaster, iconDataUrl, platformId) {
 function supporterDisplayName(entry, platformId) {
   const name = String(entry?.name ?? '').trim();
   if (name) return name;
-  if (platformId !== 'niconico') return '名前未取得';
+  if (platformId !== 'niconico') return NAME_UNKNOWN_LABEL;
   const uid = String(entry?.userId ?? '').trim();
   const anon = comeviewAnonLabel(uid);
   if (anon) return anon;

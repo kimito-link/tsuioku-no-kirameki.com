@@ -7,7 +7,6 @@
 //   配信キーは ab.<login>.<チャット>。チャットが変わったら前のキーを終わらせる。
 
 import { appendPageUi } from '../../src/lib/noPageTranslate.js';
-import { sendChatItems } from './sendChatItems.js';
 import { parseAbemaEpisodeFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import {
   parseAbLoginFromUrl,
@@ -46,6 +45,7 @@ import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 
 const OUT = 'nl-ab-iso';
 const IN = 'nl-ab-main';
@@ -80,6 +80,9 @@ function safeSendMessage(/** @type {any} */ msg) {
     /* 拡張が入れ替わった直後 */
   }
 }
+
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
 
 const saveDiagSoon = createSharedDiagSaver('yt_diag_ab_chat', diag);
 
@@ -339,7 +342,7 @@ function flush() {
   const rows = pending;
   pending = [];
   diag.items += rows.length;
-  sendChatItems({ videoId: streamKey, chatFilterLabel: '', items: rows, claimActive: claimActiveNow(streamKey) });
+  chatSender.send({ videoId: streamKey, chatFilterLabel: '', items: rows, claimActive: claimActiveNow(streamKey) });
   saveDiagSoon();
 }
 

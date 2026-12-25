@@ -32,4 +32,18 @@ describe('YouTube 写し ID は内部番号', () => {
     expect(m.displayName).toBe('たろう');
     expect(m.idLine).toBe('ID:12345678(本登録)');
   });
+  it('ニコ生以外の動画の席(ハンドルの人)に「匿名N」を付けない', () => {
+    const card = (uid, displayName, platformId = 'youtube') => buildVenueHoverCardModel({ uid, displayName, platformId, count: 1 });
+    expect(card('octopusenthusiast', '@octopusenthusiast')).toMatchObject({ displayName: '@octopusenthusiast', idKind: 'public', idLine: '' });
+    expect(card('hikakin_tv', 'HIKAKIN', 'twitch')).toMatchObject({ idKind: 'public', idLine: 'ID:@hikakin_tv' });
+    expect(card('きらめき', 'りんく').idLine).toBe('ID:@きらめき');
+    for (const uid of ['UCabcdefghijklmnopqrstuv', 'tw:12345', '12345678']) {
+      expect(card(uid, 'なまえ')).toMatchObject({ idKind: 'none', idLine: '' });
+    }
+  });
+  it('ニコ生の匿名の人は今までどおり「匿名N」', () => {
+    const m = buildVenueHoverCardModel({ uid: 'a:AbCdEfGhIjKlMnOp', displayName: '', platformId: 'niconico', count: 1 });
+    expect(m.idKind).toBe('anonymous');
+    expect(m.idLine).toMatch(/^匿名\d+$/);
+  });
 });

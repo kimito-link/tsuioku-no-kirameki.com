@@ -5,7 +5,6 @@ import {
   parseYtChatElement,
   extractYtWatchConcurrentViewersFromText,
 } from '../../src/lib/youtube/ytChatParse.js';
-import { sendChatItems } from './sendChatItems.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
@@ -56,6 +55,7 @@ import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAut
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch && isYtWatchLikeUrl(String(location.href || ''))) {
@@ -1182,6 +1182,8 @@ function setupLiveChatObserver() {
   const deletedSentIds = new Set();
   /** @type {any[]} */
   let pendingBatch = [];
+  /** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+  const chatSender = createChatItemsSender({ onGone: reloadOrphanedPageOnce });
   /** @type {any} */
   let flushTimer = null;
   let lastFilterLabel = '';
@@ -1230,7 +1232,7 @@ function setupLiveChatObserver() {
     const items = pendingBatch;
     pendingBatch = [];
     if (!boundVideoId || retired) return;
-    sendChatItems({ videoId: boundVideoId, chatFilterLabel: filterLabel, items }, { onGone: reloadOrphanedPageOnce });
+    chatSender.send({ videoId: boundVideoId, chatFilterLabel: filterLabel, items });
   };
 
   const queueFlush = () => {
@@ -1351,6 +1353,7 @@ function setupLiveChatObserver() {
       rememberId(delId);
       rememberIconId(delId);
       pendingBatch = pendingBatch.filter((r) => r.id !== delId);
+      chatSender.forget([delId]);
       if (boundVideoId) safeSendMessage({ type: 'YT_CHAT_DELETED', payload: { videoId: boundVideoId, ids: [delId] } });
       return;
     }
@@ -1461,6 +1464,7 @@ function setupLiveChatObserver() {
     if (ids.length) {
       const drop = new Set(ids);
       pendingBatch = pendingBatch.filter((row) => !drop.has(row.id));
+      chatSender.forget(ids);
     }
     if (vid && (ids.length || r.channelIds.length)) safeSendMessage({ type: 'YT_CHAT_DELETED', payload: { videoId: vid, ids, channelIds: r.channelIds } });
   };

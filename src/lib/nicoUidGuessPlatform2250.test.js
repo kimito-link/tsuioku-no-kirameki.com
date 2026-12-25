@@ -8,7 +8,7 @@ import {
   setNicoUidAvatarGuessEnabled,
 } from './supportGrowthTileSrc.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
-import { isNiconicoAnonymousUserId, setNicoHashedAnonymousIdEnabled } from './nicoAnonymousDisplay.js';
+import { isNiconicoAnonymousUserId, setNicoAnonymousEnabled } from './nicoAnonymousDisplay.js';
 import { pickStoryUserLaneCellDisplaySrc } from './storyUserLaneDisplaySrc.js';
 
 const ROOT = join(__dirname, '../..');
@@ -16,7 +16,7 @@ const TW_ID = '8328376983'; // 実機: Twitch ライブの数字 ID(ニコの ID
 
 afterEach(() => {
   setNicoUidAvatarGuessEnabled(true);
-  setNicoHashedAnonymousIdEnabled(true);
+  setNicoAnonymousEnabled(true);
 });
 
 describe('16文字以上の名前の人を匿名とみなすのはニコ生の画面だけ', () => {
@@ -24,7 +24,7 @@ describe('16文字以上の名前の人を匿名とみなすのはニコ生の�
   const src = (/** @type {string} */ userId) => pickStoryUserLaneCellDisplaySrc({ userId, httpCandidate: icon, profileTier: 1, yukkuriSrc: 'y', tvSrc: 't', identiconOpts: {} });
   it('ニコ生以外では、長いハンドル・ログイン名の人も本人のアイコン', () => {
     expect(src('OctopusEnthusiast')).not.toBe(icon); // ニコ生の画面(既定)
-    setNicoHashedAnonymousIdEnabled(false);
+    setNicoAnonymousEnabled(false);
     for (const id of ['OctopusEnthusiast', 'NewYorkRailfanProductions', 'robrichadson9934']) {
       expect(isNiconicoAnonymousUserId(id)).toBe(false);
       expect(src(id)).toBe(icon);
@@ -63,7 +63,7 @@ describe('v0.1.2250 数字 ID からニコの顔 URL を組むのはニコ生の
   it('配線: ニコ生以外の全サービス共通の入口(ytNicoShim)が最初に切る', () => {
     const shim = readFileSync(join(ROOT, 'extension-youtube/src/ytNicoShim.js'), 'utf8');
     expect(shim).toContain('setNicoUidAvatarGuessEnabled(false);');
-    expect(shim).toContain('setNicoHashedAnonymousIdEnabled(false);');
+    expect(shim).toContain('setNicoAnonymousEnabled(false);');
     for (const e of ['sidepanel-nico-entry.js', 'venue-nico-entry.js', 'comeview-nico-entry.js', 'marketing-export-nico-entry.js']) {
       expect(readFileSync(join(ROOT, 'extension-youtube/src', e), 'utf8')).toMatch(/^import '\.\/ytNicoShim\.js';/m);
     }
