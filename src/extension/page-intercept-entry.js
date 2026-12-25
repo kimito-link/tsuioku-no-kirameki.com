@@ -14,6 +14,8 @@ import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrSta
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { createNdgrMessageDedupe, NDGR_DEDUPE_LIVES_MAX } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
+import { getMapEntryLru, setMapEntryLru } from '../lib/trimMap.js';
+import { MAP_LIMITS } from '../lib/timingConstants.js';
 import {
   ndgrFetchIsOfOtherProgram,
   ndgrViewBaseOwnerOnPage,
@@ -252,11 +254,16 @@ import {
 
   publishDiag();
 
-  /** userId→nickname の補助マップ（ユーザー情報メッセージ用） */
+  /**
+   * userId→nickname の補助マップ（ユーザー情報メッセージ用）
+   * 同じタブで番組を渡り歩くと人が増え続けるので、content 側の interceptedNicknames と同じ上限まで。
+   * 出てくるたびに新しい側へ移し、いちばん長く出てこない人から忘れる(今コメントしている人の名前は残る)。
+   */
   /** @type {Map<string, string>} */
   const knownNames = new Map();
   /** @type {Map<string, string>} */
   const knownAvatars = new Map();
+  const KNOWN_USER_MAP_MAX = MAP_LIMITS.interceptMax;
 
   /** @type {Map<string, number>} uid → 最終 emit 時刻（短時間の重複 post 抑制） */
   const viewerJoinDedupeAt = new Map();
@@ -316,10 +323,10 @@ import {
       const uid = String(v?.uid || '').trim();
       const name =
         String(v?.name || '').trim() ||
-        (uid ? String(knownNames.get(uid) || '').trim() : '');
+        (uid ? String(getMapEntryLru(knownNames, uid) || '').trim() : '');
       const av =
         String(v?.av || '').trim() ||
-        (uid ? String(knownAvatars.get(uid) || '').trim() : '');
+        (uid ? String(getMapEntryLru(knownAvatars, uid) || '').trim() : '');
       if (!uid && !name && !av) continue;
       entries.push({
         no,
@@ -363,8 +370,8 @@ import {
     diag.enqueued += 1;
     publishDiag();
     if (uid && (name || av)) {
-      if (name) knownNames.set(uid, name);
-      if (av) knownAvatars.set(uid, av);
+      if (name) setMapEntryLru(knownNames, uid, name, KNOWN_USER_MAP_MAX);
+      if (av) setMapEntryLru(knownAvatars, uid, av, KNOWN_USER_MAP_MAX);
       const prevMeta = dirtyUsers.get(uid);
       dirtyUsers.set(uid, {
         ...(String(prevMeta?.name || '').trim() || name
@@ -396,8 +403,8 @@ import {
     const name = String(nickname ?? '').trim();
     const av = normalizeAvatarUrl(avatarUrl);
     if (!uid || (!name && !av)) return;
-    if (name) knownNames.set(uid, name);
-    if (av) knownAvatars.set(uid, av);
+    if (name) setMapEntryLru(knownNames, uid, name, KNOWN_USER_MAP_MAX);
+    if (av) setMapEntryLru(knownAvatars, uid, av, KNOWN_USER_MAP_MAX);
     const prevMeta = dirtyUsers.get(uid);
     dirtyUsers.set(uid, {
       ...(String(prevMeta?.name || '').trim() || name
@@ -1555,7 +1562,16 @@ import {
   let _lastObservedHref = window.location.href;
   const _bST = window.setTimeout.bind(window);
   const _bSI = window.setInterval.bind(window);
+  const _bCT = window.clearTimeout.bind(window);
+  // 次の fiberTick の予約は 1 本だけ。fetch からも fiberTick を呼ぶので、予約を数えないと
+  //   見つかるまでの間に予約の列が fetch のたびに増え、見つかった瞬間に列の数だけ scanCommentFibers の
+  //   繰り返しが張られていた(同じ走査が 3 秒ごとに何重にも走り、SPA で離れても止まるのは最後の 1 本だけ)。
+  let _fiberTickTimerId = /** @type {number|null} */ (null);
   function fiberTick() {
+    if (_fiberTickTimerId != null) {
+      _bCT(_fiberTickTimerId);
+      _fiberTickTimerId = null;
+    }
     try {
       // 動画ページには探すコメント欄が無い。空振りの全体検索を毎回しない(0.1.2327)。ライブは今までどおり。
       if (!shouldRunNicoFiberScan(String(window.location.href || ''))) {
@@ -1577,6 +1593,7 @@ import {
         _fiberRunning = true;
         scanCommentFibers();
         // 0.1.28 (AC): id を保持して SPA 遷移で clearInterval できるようにする。
+        if (_fiberScanIntervalId != null) clearInterval(_fiberScanIntervalId);
         _fiberScanIntervalId = _bSI(scanCommentFibers, FIBER_SCAN_MS);
         return;
       }
@@ -1584,9 +1601,9 @@ import {
       _fb.err = String(e?.message || e || '?').substring(0, 80);
       publishFiberDiag();
     }
-    if (_fb.attempts < 200) _bST(fiberTick, 1500);
+    if (_fb.attempts < 200) _fiberTickTimerId = _bST(fiberTick, 1500);
   }
-  _bST(fiberTick, 2000);
+  _fiberTickTimerId = _bST(fiberTick, 2000);
   let _lastFetchFiber = 0;
   function maybeScanFromFetch() {
     if (_fiberRunning) return;
