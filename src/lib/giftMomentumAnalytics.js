@@ -631,6 +631,26 @@ export function analyzeGiftMomentum(input, options = {}) {
 }
 
 /**
+ * 時刻順に並べた配列で、key(i) が x 以上(strict なら x より大きい)になる最初の位置。
+ * @param {readonly number[]} ats 昇順
+ * @param {number} x
+ * @param {boolean} strict
+ */
+function firstIndexAtOrAfter(ats, x, strict) {
+  let lo = 0;
+  let hi = ats.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (strict ? ats[mid] <= x : ats[mid] < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * ギフトの山(5分の区切り)ごとの前後のコメント数と言葉。
+ *   コメントは時刻順の索引を1回だけ作り、区切りごとに二分探索で範囲を取る(区切りごとに全コメントを見直さない)。
+ *   言葉の切り出しは1コメント1回(区切りの範囲が重なっても切り直さない)。範囲の中は元の並び順で数える。
  * @param {{
  *   comments: StoredComment[],
  *   timingEvents: { key: string, label: string, at: number, point: number, itemName: string, source: 'exact'|'approx' }[],
@@ -639,7 +659,7 @@ export function analyzeGiftMomentum(input, options = {}) {
  * }} opts
  * @returns {GiftMomentumTimingWindow[]}
  */
-function buildTimingWindows(opts) {
+export function buildTimingWindows(opts) {
   if (!opts.timingEvents.length || !opts.streamStart) return [];
   /** @type {Map<number, typeof opts.timingEvents>} */
   const groups = new Map();
@@ -650,25 +670,54 @@ function buildTimingWindows(opts) {
     list.push(ev);
     groups.set(key, list);
   }
+  // 時刻のあるコメントを時刻順に(同じ時刻は元の順)。ats[i] は order[i] 番目のコメントの時刻。
+  /** @type {number[]} */
+  const atOf = [];
+  /** @type {number[]} */
+  const order = [];
+  opts.comments.forEach((c, i) => {
+    const at = positiveTimestamp(c?.capturedAt);
+    if (!at) return;
+    atOf[i] = at;
+    order.push(i);
+  });
+  order.sort((a, b) => atOf[a] - atOf[b] || a - b);
+  const ats = order.map((i) => atOf[i]);
+  /** @type {(string[] | undefined)[]} */
+  const tokensOf = [];
+  /** @type {Map<string, string[]>} */
+  const tokensOfText = new Map();
+  /** @param {number} i */
+  const tokensAt = (i) => {
+    let tokens = tokensOf[i];
+    if (!tokens) {
+      const text = String(opts.comments[i]?.text || '');
+      tokens = tokensOfText.get(text);
+      if (!tokens) {
+        tokens = roughTokens(text);
+        tokensOfText.set(text, tokens);
+      }
+      tokensOf[i] = tokens;
+    }
+    return tokens;
+  };
   /** @type {GiftMomentumTimingWindow[]} */
   const windows = [];
   for (const events of groups.values()) {
     const sorted = events.slice().sort((a, b) => a.at - b.at);
     const firstAt = sorted[0].at;
     const lastAt = sorted[sorted.length - 1].at;
-    let before = 0;
-    let after = 0;
+    const from = firstIndexAtOrAfter(ats, firstAt - THREE_MIN_MS, false);
+    const to = firstIndexAtOrAfter(ats, lastAt + THREE_MIN_MS, true);
+    const before = firstIndexAtOrAfter(ats, firstAt, false) - from;
+    const after = to - firstIndexAtOrAfter(ats, lastAt, true);
     /** @type {Map<string, number>} */
     const wordCounts = new Map();
-    for (const c of opts.comments) {
-      const at = positiveTimestamp(c?.capturedAt);
-      if (!at) continue;
-      if (at >= firstAt - THREE_MIN_MS && at < firstAt) before += 1;
-      if (at > lastAt && at <= lastAt + THREE_MIN_MS) after += 1;
-      if (at >= firstAt - THREE_MIN_MS && at <= lastAt + THREE_MIN_MS) {
-        for (const w of roughTokens(String(c?.text || ''))) {
-          wordCounts.set(w, (wordCounts.get(w) || 0) + 1);
-        }
+    // 言葉は元の並び順で数える(同じ数の言葉の並びが前と同じになるように)
+    const inRange = order.slice(from, to).sort((a, b) => a - b);
+    for (const i of inRange) {
+      for (const w of tokensAt(i)) {
+        wordCounts.set(w, (wordCounts.get(w) || 0) + 1);
       }
     }
     const totalPoints = sorted.reduce((sum, ev) => sum + nonNegativeNumber(ev.point), 0);
