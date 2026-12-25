@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "271873427494277036b7fcf293ad60d6d3d49592",
+  "base": "3c1f0b21bf21f903e94de91a84da2577eb422556",
+  "at": "2026-12-25T20:16:22+00:00",
+  "fixedBy": "claude",
+  "what": "Kick の配信ごとの読み取り(startReader)の片付けで、順位表を読み直す見張り(boardSched・createPageWatchScheduler)を stop する",
+  "why": "片付けで止めておらず、見張りは次の1分の回で終わりに気づくまで残った。同じタブで配信を移るたびに1本ずつ溜まり、100回移ると setInterval が7本→44本になった",
+  "focus": "extension-youtube/src/kick-content-entry.js の startReader の返す片付け関数。移らない配信の5分ごとの読み直しが変わらないか、片付けの順番(flush→stopped→boardSched.stop)で取りこぼしが出ないか",
+  "files": [
+    ".pending-changelog/qa-x236-kick-switch-board-timer.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "src/lib/kick/kkStreamSwitchBoardTimer.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
