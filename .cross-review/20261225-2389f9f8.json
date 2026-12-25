@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "2389f9f80ab4d2777a907319600535227fb23904",
+  "base": "bcba6dd112a95c09a78624b886c1630ba6be81b2",
+  "at": "2026-12-25T04:35:44+00:00",
+  "fixedBy": "claude",
+  "what": "会場のカードの ID 行で、ニコ生以外の人(動画の席のハンドル)を匿名扱いしない。名前と同じハンドルは繰り返さない",
+  "why": "本物の YouTube 動画で、名前のある人のカードに「匿名7688」と出ていた",
+  "focus": "ニコ生の匿名の人の「匿名N」と本登録の表示が変わっていないか、内部の番号や鍵を出していないか",
+  "files": [
+    ".pending-changelog/named-person-card.md",
+    "src/lib/venueHoverCard.js",
+    "src/lib/youtube/ytHashedUidHover2265.test.js",
+    "tests/e2e/venue-video-late-faces.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
