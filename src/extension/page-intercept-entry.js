@@ -1678,6 +1678,7 @@ import {
       let parsed = null;
       try { parsed = new URL(pageUrl); } catch { /* no-op */ }
       if (!parsed || !isNicoHost(parsed.host) || !isWatchLikePath(parsed.pathname)) return;
+      const openLiveId = pageLiveIdNow(); // 読み始めたときの番組(届く前に「次の放送」・ch の次の枠へ移ることがある)
       origFetch(pageUrl, { credentials: 'same-origin' })
         .then((res) => {
           if (!res.ok) return;
@@ -1686,6 +1687,7 @@ import {
         .then((html) => {
           if (!html) return;
           const { viewers, comments } = pickProgramStatisticsFromWatchHtml(html);
+          if (ndgrFetchIsOfOtherProgram(openLiveId, pageLiveIdNow())) return; // 前の番組の数を今の番組の数にしない
           if (viewers != null || comments != null) {
             postNlsIntercept({ type: MSG_STATISTICS, viewers, comments });
           }
@@ -1694,20 +1696,37 @@ import {
     } catch { /* no-op */ }
   }
 
-  function initEmbeddedAndPoll() {
-    tryReadEmbeddedData();
-    setTimeout(mainWorldPollStats, 8000);
-    // 0.1.28 (AC): id を保持し、SPA 遷移で非 watch ページに変わったら clearInterval。
+  // 統計の読み直しは最初の 1 回(8 秒後)の予約も 30 秒ごとの繰り返しも 1 本だけ。張り直す前に必ず前のを外す。
+  let _mainPollFirstTimerId = /** @type {number|null} */ (null);
+  function stopMainPoll() {
+    if (_mainPollFirstTimerId != null) {
+      try { clearTimeout(_mainPollFirstTimerId); } catch { /* no-op */ }
+      _mainPollFirstTimerId = null;
+    }
     if (_mainPollIntervalId != null) {
       try { clearInterval(_mainPollIntervalId); } catch { /* no-op */ }
+      _mainPollIntervalId = null;
     }
+  }
+  function startMainPoll() {
+    stopMainPoll();
+    _mainPollFirstTimerId = setTimeout(() => {
+      _mainPollFirstTimerId = null;
+      mainWorldPollStats();
+    }, 8000);
     _mainPollIntervalId = setInterval(mainWorldPollStats, MAIN_POLL_MS);
   }
 
+  function initEmbeddedAndPoll() {
+    tryReadEmbeddedData();
+    startMainPoll();
+  }
+
   // 0.1.28 (AC): SPA 遷移検知。href が変わったときに watch like でなければ
-  // 全 timer を一旦止める（次に watch like に戻ったとき initEmbeddedAndPoll
-  // で再起動）。直接 history API を hook するのは MAIN world で副作用が
-  // 大きいので、軽量 polling（10 秒）で十分。
+  // 全 timer を一旦止める。watch like に戻ったら統計の読み直しをここで張り直す
+  // (以前は「initEmbeddedAndPoll で再起動」と書いていたが、それは読み込み時の 1 回だけで、
+  // 同じタブで番組ページへ戻っても読み直しは止まったままだった)。直接 history API を
+  // hook するのは MAIN world で副作用が大きいので、軽量 polling（10 秒）で十分。
   _spaUrlCheckIntervalId = setInterval(() => {
     try {
       const cur = window.location.href;
@@ -1721,11 +1740,10 @@ import {
           try { clearInterval(_fiberScanIntervalId); } catch { /* no-op */ }
           _fiberScanIntervalId = null;
         }
-        if (_mainPollIntervalId != null) {
-          try { clearInterval(_mainPollIntervalId); } catch { /* no-op */ }
-          _mainPollIntervalId = null;
-        }
+        stopMainPoll();
         _fiberRunning = false;
+      } else if (_mainPollIntervalId == null) {
+        startMainPoll(); // 番組ページへ戻った(同じ番組でも別の番組でも、読むのは今のページ)
       }
     } catch { /* no-op */ }
   }, 10000);
