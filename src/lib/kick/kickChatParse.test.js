@@ -107,10 +107,10 @@ describe('サービスの表', () => {
 
 describe('1回のサブスク・1回の通知が2行にならない', () => {
   const celebration = (content, id = 'c1') => ({
-    event: 'App\\Events\\ChatMessageEvent',
+    event: 'ChatMessageEvent',
     data: { id, chatroom_id: 1, content, type: 'celebration', created_at: '2026-12-25T05:00:00Z', metadata: { celebration: { type: 'subscription_renewed', total_months: 7 } }, sender: { id: 55, username: 'Fan_A', slug: 'fan-a' } }
   });
-  const notice = { event: 'App\\Events\\SubscriptionEvent', data: { chatroom_id: 1, username: 'Fan_A', months: 7 } };
+  const notice = { event: 'SubscriptionEvent', data: { chatroom_id: 1, username: 'Fan_A', months: 7 } };
   const record = (frames, nowMs = 1_000_000) => {
     const seen = new Set();
     const rows = [];
