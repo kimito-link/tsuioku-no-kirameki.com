@@ -5,7 +5,7 @@
  */
 
 import { panelNumberForPerson } from '../personFaceKey.js';
-import { parseYtReplayOffsetSec, ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt } from './ytPostedAt.js';
+import { parseYtReplayOffsetSec, ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytRowCapturedAt } from './ytPostedAt.js';
 
 /** この件数ごとに画面へ制御を返す。10万件でも低スペックのPCを固めない。 */
 export const EXPORT_STORED_MAP_CHUNK = 500;
@@ -60,7 +60,7 @@ function inferPlatformFromChannelId(channelId) {
  * @param {{ streamStartedAt?: number }} [opts] streamStartedAt: 配信の開始時刻(リプレイの行の書かれた時刻に使う・0 = 分からない)
  */
 export function exportCommentFromStoredRow(row, index, liveId, opts) {
-  const at = Number(row?.recordedAt || 0);
+  const at = ytRowCapturedAt(row);
   const start = Number(opts?.streamStartedAt) > 0 ? Number(opts?.streamStartedAt) : Number(row?._streamStartedAt || 0);
   const postedAt = Number(row?.postedAtMs) > 0
     ? Number(row.postedAtMs)
