@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "1aeb295e10b77c39f0013b423cf5c2be56f67105",
+  "base": "a8753069b488d04b7e623b6dbef82506beae6025",
+  "at": "2026-12-25T21:53:42+00:00",
+  "fixedBy": "claude",
+  "what": "会場の公式ランキングの行に影響力の札を付け、人数が後から届いたら札だけ合わせる",
+  "why": "Twitch・Kick などの行の身元(influenceId)を会場が読んでおらず札が出ない。人数が後から届いても15秒の読み直しまで付かない",
+  "focus": "別の人の人数が付かないか・行を作り直さないか・購読の外し忘れ",
+  "files": [
+    ".pending-changelog/venue-official-board-influence.md",
+    "src/extension/venueBar.js",
+    "src/extension/venueOfficialBoard.js",
+    "src/extension/venueOfficialBoard.test.js",
+    "src/lib/venueOfficialBoardView.js",
+    "src/lib/venueOfficialBoardView.test.js",
+    "tests/e2e/kick-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

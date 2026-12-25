@@ -4,7 +4,7 @@
 import { appendPageUi } from '../lib/noPageTranslate.js';
 import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluencePersonFor, venueSpeechFaceAttr, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
+import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluencePersonFor, venueSpeechFaceAttr, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, onVenueInfluenceChange, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { influenceBadgeHtml } from '../lib/influenceBadge.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
@@ -2733,7 +2733,7 @@ export function mountVenueBarButton(options = {}) {
   const topBarList = document.createElement('div');
   topBarList.className = 'nlsb-topbar-list';
   topBar.append(topBarLabel, topBarList);
-  const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), markFor: venueInfluenceMarkFor }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
+  const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), markFor: venueInfluenceMarkFor, onMarksChange: onVenueInfluenceChange }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
   topBar.appendChild(officialBoard.el);
   const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: !!composeBox, noteHost: () => topBar, onChange: controls.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
 

@@ -54,8 +54,8 @@ export function buildVenueOfficialBoardView(data, liveId, opts = {}) {
     if (!name) continue;
     const n = Number(r.contribution);
     const value = Number.isFinite(n) && n > 0 ? `${n.toLocaleString('ja-JP')}${unit && /^[A-Za-z]/.test(unit) ? ' ' : ''}${unit}` : '';
-    // 影響力の札を引くための本人の手がかり(ユーザーページの数字か @ハンドル)。無ければ空
-    const userId = (String(r.userPageUrl || '').match(/\/user\/(\d+)/) || [])[1] || (name.startsWith('@') ? name : '');
+    // 影響力の札を引くための本人の手がかり(ユーザーページの数字・他サービスの身元 kk:1002 など・@ハンドル)。無ければ空
+    const userId = (String(r.userPageUrl || '').match(/\/user\/(\d+)/) || [])[1] || String(r.influenceId || '') || (name.startsWith('@') ? name : '');
     const faceKey = /^\d+$/.test(userId) ? userId : `name:${name}`; // 横の欄の順位表と同じ顔にする(personFaceKey.js)
     noteFaceName(faceKey, name);
     const thumb = String(r.thumbnailUrl || '');
@@ -69,6 +69,6 @@ export function buildVenueOfficialBoardView(data, liveId, opts = {}) {
     });
   }
   if (!out.length) return null;
-  const sig = `${heading}|${out.map((r) => `${r.rank}:${r.name}:${r.value}:${r.thumbnailUrl}`).join('|')}`;
+  const sig = `${heading}|${out.map((r) => `${r.rank}:${r.name}:${r.value}:${r.thumbnailUrl}:${r.userId}`).join('|')}`;
   return { heading, rows: out, sig };
 }

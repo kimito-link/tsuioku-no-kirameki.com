@@ -38,11 +38,40 @@ describe('createVenueOfficialBoard', () => {
     expect(b.el.hidden).toBe(true);
   });
 
+  it('順位表を出したあとで人数が届いたら、読み直しを待たずに札を付ける。行と顔は作り直さない', async () => {
+    /** @type {Record<string, { label: string, gold: boolean }>} */
+    const marks = {};
+    let changed = () => {};
+    const b = createVenueOfficialBoard({
+      liveKey: () => 'lv1',
+      read: async (k) => ({ [k]: { liveId: 'lv1', rows: [{ rank: 1, name: 'たろう', userPageUrl: 'https://www.nicovideo.jp/user/40', contribution: 100 }] } }),
+      markFor: ({ userId }) => marks[userId] || null,
+      onMarksChange: (fn) => { changed = fn; },
+    });
+    b.tick(1000);
+    await flush();
+    const row = b.el.querySelector('.nlsb-topbar-official-row');
+    expect(row?.textContent).toContain('たろう');
+    expect(row?.querySelector('.nlsb-speech-count')).toBeNull();
+    marks['40'] = { label: '2.5万', gold: false };
+    changed();
+    const tag = row?.querySelector('.nlsb-topbar-official-name + .nlsb-speech-count');
+    expect(tag?.textContent).toBe('2.5万');
+    expect(tag?.getAttribute('title')).toBe('フォロワー数');
+    expect(b.el.querySelector('.nlsb-topbar-official-row')).toBe(row);
+    changed();
+    expect(row?.querySelectorAll('.nlsb-speech-count')).toHaveLength(1);
+    b.reset();
+    changed(); // 消したあとに届いても何も出さない
+    expect(b.el.hidden).toBe(true);
+  });
+
   it('会場に配線されている(応援者トップの中・見回り・知らせ・配信切替)', () => {
     const src = fs.readFileSync('src/extension/venueBar.js', 'utf8');
     expect(src).toContain('topBar.appendChild(officialBoard.el)');
     expect(src).toContain('officialBoard.tick()');
     expect(src).toContain('officialBoard.onStorageChanged(changes)');
+    expect(src).toContain('onMarksChange: onVenueInfluenceChange');
     expect(src).toContain('officialBoard.reset()');
     expect(src).toContain('${VENUE_OFFICIAL_BOARD_CSS}');
   });

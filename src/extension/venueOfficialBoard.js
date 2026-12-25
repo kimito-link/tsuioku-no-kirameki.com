@@ -6,7 +6,7 @@ import { buildVenueOfficialBoardView } from '../lib/venueOfficialBoardView.js';
 import { showFaceOnError } from '../lib/faceOnError.js';
 import { KOKEN_CONTRIB_STORAGE_PREFIX, kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import { setHiddenIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
-import { createInfluenceBadge } from '../lib/influenceBadge.js';
+import { syncInfluenceBadge } from '../lib/influenceBadge.js';
 import { noteInfluenceFace } from '../lib/personTileDom.js';
 
 export const VENUE_OFFICIAL_BOARD_READ_MS = 15000;
@@ -55,7 +55,8 @@ export const VENUE_OFFICIAL_BOARD_CSS = `  /* 2026-12-06: 会場の「応援者�
  * @param {{
  *   liveKey: () => string,
  *   read: (key: string) => Promise<Record<string, unknown>>,
- *   markFor?: (entry: { userId: string, handle: string }) => { label: string, gold: boolean } | null,
+ *   markFor?: (entry: { userId: string, handle?: string }) => { label: string, gold: boolean } | null,
+ *   onMarksChange?: (fn: () => void) => void,
  *   doc?: Document,
  * }} deps
  */
@@ -75,25 +76,46 @@ export function createVenueOfficialBoard(deps) {
   let lastSig = '';
   let reading = false;
   let stale = true;
+  /** @type {Array<{ name: HTMLElement, userId: string, tag: HTMLElement | null }>} いま出ている行 */
+  let shown = [];
+
+  /** @param {string} userId 行の本人の手がかり */
+  const personOf = (userId) => (userId.startsWith('@') ? { userId, handle: userId } : { userId });
+
+  /** 人数の札だけを合わせる(行と顔は作り直さない) */
+  const syncMarks = () => {
+    for (const s of shown) {
+      const mark = s.userId && deps.markFor ? deps.markFor(personOf(s.userId)) : null;
+      s.tag = syncInfluenceBadge(s.tag, mark, 'name', (made) => {
+        made.title = /^UC|^@/.test(s.userId) ? '登録者数' : s.userId.startsWith('tc:') ? 'サポーター数' : 'フォロワー数';
+        s.name.after(made);
+      }, doc);
+    }
+  };
+  // 人数は順位表より後から届くことがある。次の読み直し(15秒)を待たずに付ける
+  deps.onMarksChange?.(syncMarks);
 
   /** @param {ReturnType<typeof buildVenueOfficialBoardView>} view */
   const paint = (view) => {
     if (!view) {
       lastSig = '';
+      shown = [];
       setHiddenIfChanged(el, true);
       return;
     }
-    const marks = view.rows.map((r) => (r.userId && deps.markFor ? deps.markFor({ userId: r.userId, handle: r.userId }) : null));
-    const sig = `${view.sig}|${marks.map((m) => (m ? m.label : '')).join(',')}`;
-    if (sig === lastSig) return;
-    lastSig = sig;
+    if (view.sig === lastSig) {
+      syncMarks();
+      return;
+    }
+    lastSig = view.sig;
+    shown = [];
     setTextIfChanged(head, view.heading);
     el.title = `${view.heading}（そのサービス公式の値そのまま）`;
     const frag = doc.createDocumentFragment();
-    view.rows.forEach((r, i) => {
+    view.rows.forEach((r) => {
       const row = doc.createElement('div');
       row.className = 'nlsb-topbar-official-row';
-      noteInfluenceFace(row, r.userId ? { userId: r.userId, handle: r.userId } : null);
+      noteInfluenceFace(row, r.userId ? personOf(r.userId) : null);
       const rank = doc.createElement('span');
       rank.className = 'nlsb-topbar-official-rank';
       rank.textContent = `${r.rank}.`;
@@ -110,11 +132,7 @@ export function createVenueOfficialBoard(deps) {
       name.className = 'nlsb-topbar-official-name';
       name.textContent = r.name;
       row.appendChild(name);
-      const tag = createInfluenceBadge(doc, marks[i], 'name');
-      if (tag) {
-        tag.title = /^UC|^@/.test(String(r.userId || '')) ? '登録者数' : 'フォロワー数';
-        row.appendChild(tag);
-      }
+      shown.push({ name, userId: String(r.userId || ''), tag: null });
       if (r.value) {
         const v = doc.createElement('span');
         v.className = 'nlsb-topbar-official-value';
@@ -124,6 +142,7 @@ export function createVenueOfficialBoard(deps) {
       frag.appendChild(row);
     });
     list.replaceChildren(frag);
+    syncMarks();
     setHiddenIfChanged(el, false);
   };
 
