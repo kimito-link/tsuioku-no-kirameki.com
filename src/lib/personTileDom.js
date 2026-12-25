@@ -310,11 +310,11 @@ export function collectUnregisteredFaces(root, selector) {
  * 画面にある顔(syncPersonTileInfluence を通ったタイル)を集める。場所はいちばん近い id の付いた箱の名前。
  * auditInfluenceFaces(influenceFaceAudit.js)へ渡す。確かめるときだけ呼ぶ(全要素を見る)。
  * @param {ParentNode | null | undefined} root
- * @returns {Array<{ where: string, keys: string, hasBadge: boolean }>}
+ * @returns {Array<{ where: string, keys: string, hasBadge: boolean, kind: string }>}
  */
 export function collectInfluenceFaces(root) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-  /** @type {Array<{ where: string, keys: string, hasBadge: boolean }>} */
+  /** @type {Array<{ where: string, keys: string, hasBadge: boolean, kind: string }>} */
   const out = [];
   for (const el of root.querySelectorAll('*')) {
     const keys = noteKeysOf(el);
@@ -323,6 +323,7 @@ export function collectInfluenceFaces(root) {
     out.push({
       where: box ? box.id : 'unknown',
       keys,
+      kind: String(el.getAttribute('class') || el.tagName.toLowerCase()).split(/\s+/)[0],
       // 中に別の人の顔(返信した人など)があるときは、その人の札を数えない
       hasBadge: Array.from(el.querySelectorAll(INFLUENCE_FACE_BADGE_SELECTOR)).some((badge) => nearestNoted(badge) === el),
     });

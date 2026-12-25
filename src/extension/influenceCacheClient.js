@@ -22,7 +22,7 @@ const queue = [];
  * 計器: 頼まれてから控えに入るまでの時間と、読めずに捨てた人の数(2026-12-25 りんく「影響力の数字が今までは出ていなかった」)。
  * 画面の顔の計器(influenceFaceAudit)は「いま未読が何人」しか分からず、何秒待ったか・失敗したかが見えなかった。
  */
-const stats = { asked: 0, read: 0, failed: 0, full: 0, waits: /** @type {number[]} */ ([]), failures: /** @type {string[]} */ ([]) };
+const stats = { asked: 0, read: 0, failed: 0, fullKeys: /** @type {Set<string>} */ (new Set()), waits: /** @type {number[]} */ ([]), failures: /** @type {string[]} */ ([]) };
 /** @type {Set<string>} */
 const attempted = new Set();
 /** @type {Record<string, { count: number | null, at: number }> | null} */
@@ -102,7 +102,8 @@ export function scheduleInfluenceRead(key, load, opts = {}) {
   }
   const later = opts.later === true;
   if (attempted.size >= INFLUENCE_CACHE_MAX || queue.filter((job) => !!job.later === later).length >= (later ? LATER_MAX : QUEUE_MAX)) {
-    stats.full += 1;
+    // 同じ人は何度も頼まれる(動画は読み直すたびに全員を頼む)ので、人数で数える
+    if (stats.fullKeys.size < 5000) stats.fullKeys.add(id);
     return;
   }
   if (typeof load !== 'function') return;
@@ -166,7 +167,7 @@ async function drain() {
 
 /**
  * 計器の数字。waitP50Ms / waitMaxMs = 頼まれてから人数が分かるまで(画面に札が付くのはこの直後)。
- * full = 待ち行列がいっぱいで受け付けなかった回数(次に見かけたときに頼み直される)。failed = 読めずにこのページでは諦めた人。
+ * full = 待ち行列がいっぱいで一度でも受け付けなかった人の数(次に見かけたときに頼み直される)。failed = 読めずにこのページでは諦めた人。
  */
 export function influenceReadStats() {
   const w = [...stats.waits].sort((a, b) => a - b);
@@ -175,7 +176,7 @@ export function influenceReadStats() {
     asked: stats.asked,
     read: stats.read,
     failed: stats.failed,
-    full: stats.full,
+    full: stats.fullKeys.size,
     queued: queue.length,
     oldestQueuedMs: queue.length ? now - Math.min(...queue.map((job) => job.at)) : 0,
     waitP50Ms: w.length ? w[Math.floor(w.length / 2)] : null,

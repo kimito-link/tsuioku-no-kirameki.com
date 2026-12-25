@@ -61,7 +61,7 @@ export function influenceFaceKeysValue(person) {
 }
 
 /**
- * @typedef {{ where: string, keys: string, hasBadge: boolean }} InfluenceFace
+ * @typedef {{ where: string, keys: string, hasBadge: boolean, kind?: string }} InfluenceFace
  * @typedef {{ faces: number, withCount: number, noCount: number, missing: number, unread: number, noKeys: number, unregistered: number }} InfluenceFaceTally
  */
 
@@ -79,7 +79,7 @@ export function influenceFaceKeysValue(person) {
  * @param {{ badged: Set<string>, counted: Set<string> }} [memory] 前に数えたときの記憶(同じ画面で使い回す)。
  *   dropped: 前は札が付いていた人の顔に、いま札が無い(2026-12-25 りんく「一度付いた数字がまた消えた」)
  *   lost   : 前は控えに人数があった人が、いま控えに無い(控えから人が消えた)
- * @returns {{ faces: number, withCount: number, noCount: number, missing: number, unread: number, noKeys: number, unregistered: number, dropped: number, lost: number, byWhere: Record<string, InfluenceFaceTally>, missingKeys: string[], unreadKeys: string[], unregisteredAt: string[], droppedAt: string[] }}
+ * @returns {{ faces: number, withCount: number, noCount: number, missing: number, unread: number, noKeys: number, unregistered: number, dropped: number, lost: number, byWhere: Record<string, InfluenceFaceTally>, missingKeys: string[], missingAt: string[], unreadKeys: string[], unregisteredAt: string[], droppedAt: string[] }}
  */
 export function auditInfluenceFaces(faces, map, now, unregisteredFaces = [], memory = undefined) {
   /** @type {Record<string, InfluenceFaceTally>} */
@@ -88,6 +88,8 @@ export function auditInfluenceFaces(faces, map, now, unregisteredFaces = [], mem
   const missingKeys = [];
   /** @type {string[]} */
   const unreadKeys = [];
+  /** @type {string[]} 札の無い顔の場所と箱の class(どの部品の抜けか) */
+  const missingAt = [];
   let total = 0;
   let unread = 0;
   let noKeys = 0;
@@ -139,6 +141,8 @@ export function auditInfluenceFaces(faces, map, now, unregisteredFaces = [], mem
     tally.missing += 1;
     missing += 1;
     if (missingKeys.length < 20) missingKeys.push(key);
+    const at = `${where} ${face.kind || ''}`.trim();
+    if (missingAt.length < 20 && !missingAt.includes(at)) missingAt.push(at);
   }
   /** @type {string[]} */
   const unregisteredAt = [];
@@ -153,5 +157,5 @@ export function auditInfluenceFaces(faces, map, now, unregisteredFaces = [], mem
     if (unregisteredAt.length < 20 && !unregisteredAt.includes(at)) unregisteredAt.push(at);
   }
   const unregistered = Array.isArray(unregisteredFaces) ? unregisteredFaces.filter(Boolean).length : 0;
-  return { faces: total, withCount, noCount, missing, unread, noKeys, unregistered, dropped, lost, byWhere, missingKeys, unreadKeys, unregisteredAt, droppedAt };
+  return { faces: total, withCount, noCount, missing, unread, noKeys, unregistered, dropped, lost, byWhere, missingKeys, missingAt, unreadKeys, unregisteredAt, droppedAt };
 }

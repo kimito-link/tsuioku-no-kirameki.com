@@ -225,7 +225,7 @@ function influenceMark(a, timeline = []) {
     `・消えた札 ${a.dropped ?? '?'}・控えから消えた人 ${a.lost ?? '?'}` + (a.droppedAt?.length ? `(${a.droppedAt.slice(0, 5).join('、')})` : '') +
     (a.reads ? `・人数の読み取り 頼んだ${a.reads.asked}/読めた${a.reads.read}/失敗${a.reads.failed}/満杯で断った${a.reads.full}/待ち${a.reads.queued}・届くまで 中央${fmtSec(a.reads.waitP50Ms)}/最長${fmtSec(a.reads.waitMaxMs)}` + (a.reads.failures?.length ? `(失敗: ${a.reads.failures.slice(0, 3).join('、')})` : '') : '') +
     (timeline.length ? `・会場を開いてから: ${timeline.map((p) => `${p.at}秒 未読${p.unread}/人数あり${p.withCount}${p.missing ? `/札なし${p.missing}` : ''}${p.dropped ? `/消えた${p.dropped}` : ''}`).join(' ')}` : '') +
-    (a.missingKeys?.length ? `・札なしの人 ${a.missingKeys.slice(0, 5).join(' ')}` : '') + (a.unregisteredAt?.length ? `・部品外 ${a.unregisteredAt.slice(0, 5).join('、')}` : '') + (where ? `【場所ごと】${where}` : '');
+    (a.missingKeys?.length ? `・札なしの人 ${a.missingKeys.slice(0, 5).join(' ')}` : '') + (a.missingAt?.length ? `・札なしの部品 ${a.missingAt.slice(0, 5).join('、')}` : '') + (a.unregisteredAt?.length ? `・部品外 ${a.unregisteredAt.slice(0, 5).join('、')}` : '') + (where ? `【場所ごと】${where}` : '');
   const droppedEver = Math.max(Number(a.dropped) || 0, Number(a.lost) || 0, ...timeline.map((p) => Math.max(p.dropped || 0, p.lost || 0)));
   return { mark: a.faces === 0 ? '—' : a.missing || a.unregistered || droppedEver ? '×' : '○', detail };
 }
