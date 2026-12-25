@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "a46e3d876e63bf3b01b875061b44568315618a51",
+  "base": "630bfd6fcf5d170266fc95cd228af1702cb322cf",
+  "at": "2026-12-25T12:30:57+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートで、時間帯(動画は日)が1つしか無い短い記録のとき、冒頭の「いちばん多いのは…」と1本だけの棒をやめ、記録した時間と件数だけを書く。",
+  "why": "会社PC で約6分の YouTube ライブのレポートに「いちばん多いのは 20:55ごろ（639件）」と出たが、639件は記録の全部だった。",
+  "focus": "1. src/lib/marketingOperatorReport.js の peakSummary で「15分以内」「1日分」の文が事実と違う入り方(時刻の無いコメント、配信者本人やギフトの除き方、commentPeakBuckets の桶の幅と上限)。2. 時間帯が2つ以上のときの文と棒が前と同じか。3. tests/e2e/marketing-report-truth.spec.js の peaks の検査が、不具合を見逃す(いつも緑になる)形になっていないか、時刻でときどき赤にならないか。",
+  "files": [
+    ".pending-changelog/marketing-single-peak.md",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReport.test.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/youtube/ytThreadSnapshotSubThread.test.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 726,
+      "log": "20261225-211846-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/marketingOperatorReport.js",
+          "line": 1258,
+          "reason": "`buckets.length === 1` の文は `only.count` を記録全体の件数として「15分以内に収まっています」と書く（1257行は「1日分です」）。この件数は `commentPeakBuckets` が `capturedAtOf` が真の行だけ `times` に入れた数（283–291行）と、`dayPeakBuckets` が時刻の無い行を `continue` した数（1233–1234行）である。同じモデルの KPI は `speech.length`（797–799行）で、時刻の無い発言も入る。発言2件のうち時刻があるのが1件なら、山の章は「15分以内（1件）」、KPI は「このPCの記録 2件」になる。桶が1つになるのは `span` が1のときだけで、`span = ceil((max-min+1)/15分)`（300–302行）なので時刻のある行の間隔は15分未満である。`cap` 16 は `span` が16より大きいときに桶数を16にするので、その記録は `buckets.length` が16になりこの文には入らない。ギフトと配信者本人",
+          "handled": "直した: 時刻の無いコメントがあるときは「時刻の分かるコメントは …（1件）」と書く。単体試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "tests/e2e/marketing-report-truth.spec.js",
+          "line": 270,
+          "reason": "節の文言に「コメントが集まった時間」が無いと `return` する。動画の見出しは「コメントが集まった日」（src/lib/marketingOperatorReport.js:1055）なので、`VIDEOS` のレポートは「いちばん多い」が戻ってもこの検査は緑のままである。271行は「ごろの15分以内に収まっています（」の有無だけを見て、括弧内の件数を `COMMENTS` と比べない。ライブの種は `now - 600_000` から10秒刻みで添字0から39（114行・134行）、幅390秒で、`commentPeakBuckets` は最初の時刻を起点に切る（306行）ので、何時に走っても桶は1つのままである。動画の種 `now - 86_400_000` からの6.5分（154行）はローカルの日付をまたぐ時刻があるが、270行で断言の前に戻る。",
+          "handled": "直した: 動画でも見る。件数を COMMENTS と比べる。日をまたいで2日に分かれたときだけ外す"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

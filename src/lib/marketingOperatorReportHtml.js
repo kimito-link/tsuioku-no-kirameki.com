@@ -525,7 +525,8 @@ function renderPeaks(data) {
   const surge = data?.viewerSurge && Array.isArray(data.viewerSurge.lines) && data.viewerSurge.lines.length
     ? `<ul class="mkt-mini-stats">${data.viewerSurge.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="mkt-note">${escapeHtml(data.viewerSurge.note)}</p>`
     : '';
-  return `<div class="mkt-op-bars">${bars}</div>${data?.note ? `<p class="mkt-note">${escapeHtml(data.note)}</p>` : ''}${conc}${surge}`;
+  // 1本だけの棒は、高さを比べる相手がいないので描かない。
+  return `${buckets.length > 1 ? `<div class="mkt-op-bars">${bars}</div>` : ''}${data?.note ? `<p class="mkt-note">${escapeHtml(data.note)}</p>` : ''}${conc}${surge}`;
 }
 
 function renderRelated(data) {

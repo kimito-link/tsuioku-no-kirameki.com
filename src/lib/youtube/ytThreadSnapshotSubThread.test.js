@@ -88,7 +88,7 @@ describe('画面のコメント欄の読み取り(実ページの入れ子)', ()
     // 固定コメントの HikakinTV は投稿者なので、視聴者のコメントは KviBaba の1件
     const text = reportText();
     expect(text).toContain('このPCの記録 1件から');
-    expect(text).toContain('いちばん多いのは 11月13日（1件）');
+    expect(text).toContain('コメントの記録は 11月13日の1日分です（1件）');
     // 「よく書いてくれた人」: KviBaba はコメント 1・いいね 601(2 と 1,202 にしない)
     expect(text).toContain('KviBaba 1 601');
     // 投稿者の返信は、スレッドの下に1回だけ
