@@ -44,7 +44,6 @@ import {
   isVenueButtonVisible,
   KEY_DEEP_HARVEST_QUIET_UI,
   KEY_SELF_POSTED_RECENTS,
-  KEY_USER_COMMENT_PROFILE_CACHE,
   KEY_COMMENTER_FOLLOW_CACHE,
   KEY_COMMENTER_FOLLOWING_LIST_CACHE,
   KEY_COMMENT_PANEL_STATUS,
@@ -435,6 +434,7 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE,
   NICO_USER_PROFILE_PAGE_FETCH_MESSAGE_TYPE
 } from '../lib/nicoUserProfileApi.js';
+import { PROFILE_CACHE_KEYS, profileRawFromBag } from '../lib/profileCacheRaw.js';
 import { INFLUENCE_CACHE_KEYS, influenceCacheKey, influenceMapFromBag, influencePairsFromFollowCache } from '../lib/influentialViewer.js';
 import { rememberInfluenceCounts } from './influenceCacheClient.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowingApi.js';
@@ -12306,7 +12306,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       KEY_SELF_POSTED_RECENTS,
       KEY_AUTO_BACKUP_STATE,
       KEY_LAST_WATCH_URL,
-      KEY_USER_COMMENT_PROFILE_CACHE,
+      ...PROFILE_CACHE_KEYS,
       KEY_COMMENT_INGEST_LOG
     ];
     if (!chunkMode) metaKeys.unshift(key);
@@ -12444,7 +12444,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
     const pendingTouched = consumed.usedItems.length > 0;
 
     let profileMap = normalizeUserCommentProfileMap(
-      bag[KEY_USER_COMMENT_PROFILE_CACHE]
+      profileRawFromBag(bag)
     );
     let cacheTouched = false;
     // 0.1.82: 永続キャッシュ書き込み時の broadcaster icon 取り違え防止
@@ -12681,7 +12681,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
     }
     // 名前・顔の控えを書くのは裏方だけ。行を書けてから覚えた人だけを送り、返事は待たない(記録を待たせない)。
     if (cacheTouched) {
-      void profileCacheClient.add({ profiles: profileRowsChanged(profileMap, bag[KEY_USER_COMMENT_PROFILE_CACHE]) });
+      void profileCacheClient.add({ profiles: profileRowsChanged(profileMap, profileRawFromBag(bag)) });
     }
     try {
       await runStorageOpWithTimeout(
@@ -15661,12 +15661,12 @@ async function maybeResolveNamedUserProfilesOnce() {
     const giftsKey = giftUsersStorageKey(lid);
     const bag = await chrome.storage.local.get([
       giftsKey,
-      KEY_USER_COMMENT_PROFILE_CACHE,
+      ...PROFILE_CACHE_KEYS,
       KEY_COMMENTER_FOLLOW_CACHE,
       KEY_PROFILE_RESOLVE_STATE
     ]);
     const profileMap = normalizeUserCommentProfileMap(
-      bag[KEY_USER_COMMENT_PROFILE_CACHE]
+      profileRawFromBag(bag)
     );
     const resolveStateMap = bag[KEY_PROFILE_RESOLVE_STATE] || {};
     // フォロー/フォロワー横断キャッシュ（数値 uid キー・TTL 付き）。同じ nvapi 応答から拾う。
@@ -15789,13 +15789,13 @@ async function maybeFetchCommenterFollowBatchOnce() {
     //   fetch が一度も走らない断線だった。表示経路と同じ readChunkedComments(chunk→main フォールバック)
     //   でコメントを読む(正本=council/profile-avatar-resolution-broken-SYNTHESIS.md)。
     const bag = await chrome.storage.local.get([
-      KEY_USER_COMMENT_PROFILE_CACHE,
+      ...PROFILE_CACHE_KEYS,
       KEY_COMMENTER_FOLLOW_CACHE,
       ...INFLUENCE_CACHE_KEYS
     ]);
     const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
     const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
-    const profileMap = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
+    const profileMap = normalizeUserCommentProfileMap(profileRawFromBag(bag));
     const followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]);
     const broadcasterUid = String(detectBroadcasterUserIdFromDom() || broadcasterUidCache || '').trim();
     const stats = collectNumericCommentersFromComments(comments, {
@@ -15910,13 +15910,13 @@ async function maybeFetchCommenterFollowingListBatchOnce() {
     //   その書き戻しを止める(設計 docs/handoff/storage-writeback-reduction-DESIGN-2026-10-20.md V2/V3)と
     //   直読みだけが「コメント0件」で黙って死ぬ。先にここを移す(隣の2関数は v0.1.807 で移行済み)。
     const bag = await chrome.storage.local.get([
-      KEY_USER_COMMENT_PROFILE_CACHE,
+      ...PROFILE_CACHE_KEYS,
       KEY_COMMENTER_FOLLOW_CACHE,
       KEY_COMMENTER_FOLLOWING_LIST_CACHE
     ]);
     const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
     const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
-    const profileMap = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
+    const profileMap = normalizeUserCommentProfileMap(profileRawFromBag(bag));
     const followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]);
     const followingListMap = normalizeFollowingListMap(bag[KEY_COMMENTER_FOLLOWING_LIST_CACHE]);
     const broadcasterUid = String(detectBroadcasterUserIdFromDom() || broadcasterUidCache || '').trim();

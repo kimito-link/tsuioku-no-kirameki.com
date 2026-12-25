@@ -1,4 +1,5 @@
 // @ts-nocheck — comeview UI: read-only DOM/Chrome API。popup と独立。
+import { PROFILE_CACHE_KEYS, profileRawAfterChanges, profileRawFromBag } from '../lib/profileCacheRaw.js';
 import { invalidateVoiceAssignmentPrefetches } from '../lib/voiceAssignmentPrefetch.js';
 import { showFaceOnError, watchMarkedFaces } from '../lib/faceOnError.js';
 import { createVoicePersonSelect } from './voicePersonSelect.js';
@@ -30,7 +31,6 @@ import {
   KEY_CH_PROGRAM_ALIAS,
   KEY_COMEVIEW_WINDOW_GEOMETRY,
   KEY_LAST_WATCH_URL,
-  KEY_USER_COMMENT_PROFILE_CACHE,
   watchSnapshotStorageKey
 } from '../lib/storageKeys.js';
 import { beginBasedVposFixFromSnapshot, correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
@@ -2620,7 +2620,7 @@ async function performFullRefresh(forceBottom) {
         pinKey,
         snapKey,
         COMEVIEW_USER_NOTES_KEY,
-        KEY_USER_COMMENT_PROFILE_CACHE
+        ...PROFILE_CACHE_KEYS
       ]),
       FULL_REFRESH_STORAGE_TIMEOUT_MS
     );
@@ -2634,7 +2634,7 @@ async function performFullRefresh(forceBottom) {
   _tailRows = fixTailTimes(Array.isArray(bag[tKey]) ? bag[tKey] : []);
   _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
-  _profileCache = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
+  _profileCache = normalizeUserCommentProfileMap(profileRawFromBag(bag));
   renderPin(bag[pinKey]);
 
   // v0.1.784: 正本読み(IDB の件数・行 + chunk get + tail get)も
@@ -3058,11 +3058,8 @@ function wireStorageChanges() {
       );
       refreshRenderedRowNotes();
     }
-    if (changes[KEY_USER_COMMENT_PROFILE_CACHE]) {
-      _profileCache = normalizeUserCommentProfileMap(
-        changes[KEY_USER_COMMENT_PROFILE_CACHE].newValue
-      );
-    }
+    const changedProfiles = profileRawAfterChanges(_profileCache, changes);
+    if (changedProfiles) _profileCache = normalizeUserCommentProfileMap(changedProfiles);
     if (changes[COMEVIEW_NG_STORAGE_KEY]) {
       const next = normalizeComeviewNgList(
         changes[COMEVIEW_NG_STORAGE_KEY].newValue

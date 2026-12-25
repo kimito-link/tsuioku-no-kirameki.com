@@ -5,12 +5,15 @@ import {
   applyProfileCacheWrite,
   createProfileCacheClient,
   createProfileCacheOwner,
+  PROFILE_NEW_MAX,
+  PROFILE_NEW_MAX_MS,
   PROFILE_WRITE_FREE_PEOPLE,
   PROFILE_WRITE_GAP_MS,
   profileRowsChanged,
   profileRowsFromEntries,
 } from './profileCacheOwner.js';
-import { KEY_COMMENTER_FOLLOW_CACHE as F, KEY_USER_COMMENT_PROFILE_CACHE as P } from './storageKeys.js';
+import { KEY_COMMENTER_FOLLOW_CACHE as F, KEY_USER_COMMENT_PROFILE_CACHE as P, KEY_USER_COMMENT_PROFILE_NEW as N } from './storageKeys.js';
+import { profileRawFromBag } from './profileCacheRaw.js';
 import { OWNER_TIMEOUT_MS } from './ownerMessage.js';
 import { USER_COMMENT_PROFILE_CACHE_MAX } from './userCommentProfileCache.js';
 
@@ -67,7 +70,7 @@ describe('名前・顔とフォロワー数の控えの書き手(裏方1人)', (
   it('上限を超えたら最後に見たのが古い人から外し、外れる人だけなら書かない', () => {
     const full = Object.fromEntries(Array.from({ length: USER_COMMENT_PROFILE_CACHE_MAX }, (_, i) => [String(i + 1), { nickname: `N${i}`, updatedAt: now - 1000 }]));
     expect(applyProfileCacheWrite({ [P]: full }, { profiles: [{ uid: '99999', nickname: '古い人', at: now - 5000 }] }, now)).toBeNull();
-    const out = applyProfileCacheWrite({ [P]: full }, { profiles: [{ uid: '99999', nickname: '新しい人', at: now }] }, now)[P];
+    const out = applyProfileCacheWrite({ [P]: full }, { profiles: [{ uid: '99999', nickname: '新しい人', at: now }] }, now, true)[P];
     expect(Object.keys(out)).toHaveLength(USER_COMMENT_PROFILE_CACHE_MAX);
     expect(out[99999].nickname).toBe('新しい人');
   });
@@ -101,11 +104,39 @@ describe('名前・顔とフォロワー数の控えの書き手(裏方1人)', (
     const second = owner.apply({ profiles: [{ uid: '9003', nickname: 'C' }] });
     expect(await Promise.all([first, second])).toEqual([true, true]);
     expect(waits).toEqual([PROFILE_WRITE_GAP_MS]);
-    expect(store.data[P][9002].nickname).toBe('B');
-    expect(store.data[P][9003].nickname).toBe('C');
-    expect(store.data[P][1].nickname).toBe('N0');
+    const all = profileRawFromBag(store.data);
+    expect([all[1], all[9002], all[9003]].map((p) => p.nickname)).toEqual(['N0', 'B', 'C']);
     expect(store.sets).toBe(2);
     expect(PROFILE_WRITE_GAP_MS * 2).toBeLessThan(OWNER_TIMEOUT_MS);
+  });
+
+  it('大きい控えには触らず、覚えた人だけを小さい鍵へ書く。人数か時間を超えたら移して空にする', async () => {
+    const people = Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [String(i + 1), { nickname: `N${i}`, updatedAt: now }]));
+    const store = makeStore({ [P]: people });
+    let clock = now;
+    const owner = createProfileCacheOwner({ ...store, now: () => clock, wait: async (ms) => { clock += ms; } });
+    const learn = (from, count) => owner.apply({ profiles: Array.from({ length: count }, (_, i) => ({ uid: String(from + i), nickname: `新${from + i}` })) });
+    await learn(9000, 3);
+    expect(Object.keys(store.data[N])).toHaveLength(3);
+    expect(Object.keys(store.data[P])).toHaveLength(3000);
+    await learn(9100, PROFILE_NEW_MAX);
+    expect(store.data[N]).toEqual({});
+    expect(Object.keys(store.data[P])).toHaveLength(3003 + PROFILE_NEW_MAX);
+    await learn(9500, 1);
+    clock += PROFILE_NEW_MAX_MS + 1;
+    await learn(9501, 1);
+    expect(store.data[N]).toEqual({});
+    expect(store.data[P][9500].nickname).toBe('新9500');
+    expect(store.data[P][9501].nickname).toBe('新9501');
+  });
+
+  it('小さい鍵にいる人の顔をあとから覚えても、先に覚えた名前は消えない', async () => {
+    const people = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [String(i + 1), { nickname: `N${i}`, updatedAt: now }]));
+    const store = makeStore({ [P]: people });
+    const owner = createProfileCacheOwner({ ...store, wait: async () => {} });
+    await owner.apply({ profiles: [{ uid: '9001', nickname: 'A' }] });
+    await owner.apply({ profiles: [{ uid: '9001', avatarUrl: av(9001) }] });
+    expect(store.data[N][9001]).toMatchObject({ nickname: 'A', avatarUrl: av(9001) });
   });
 
   it('返事が遅くて同じ中身が送り直されても、書き込みは増えない', async () => {

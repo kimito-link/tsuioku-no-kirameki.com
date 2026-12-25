@@ -23,7 +23,8 @@ export const STORAGE_KEY_MEMO_MAX_AGE_MS = 60_000;
 
 /**
  * @param {string} key chrome.storage.local のキー
- * @param {{ maxAgeMs?: number }} [opts]
+ * @param {{ maxAgeMs?: number, recentKey?: string }} [opts]
+ *   recentKey: 最近足した分だけの小さい鍵(profileCacheRaw.js)。値は2つを1つにした物になる。
  */
 export function createStorageKeyMemo(key, opts = {}) {
   const maxAgeMs = Number(opts.maxAgeMs) > 0 ? Number(opts.maxAgeMs) : STORAGE_KEY_MEMO_MAX_AGE_MS;
@@ -31,8 +32,13 @@ export function createStorageKeyMemo(key, opts = {}) {
   /** @type {unknown} */ let value = undefined;
   let loadedAtMs = 0;
   let version = 0;
+  const recentKey = opts.recentKey || '';
+  /** 大きいほうを読み終える前に届いた、小さいほうの中身 @type {Record<string, unknown>} */
+  let early = {};
   const has = (/** @type {any} */ o) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, key);
   return {
+    /** storage から読む鍵 */
+    keys: recentKey ? [key, recentKey] : [key],
     key,
     /** 記憶があり、寿命内か。false なら呼び出し側は読み直す。 */
     isFresh: (/** @type {number} */ nowMs) => loaded && Number(nowMs) - loadedAtMs < maxAgeMs && Number(nowMs) >= loadedAtMs,
@@ -46,7 +52,8 @@ export function createStorageKeyMemo(key, opts = {}) {
      */
     absorbBag(bag, startedVersion, nowMs) {
       if (!has(bag) || startedVersion !== version) return false;
-      value = bag[key];
+      value = recentKey ? { ...bag[key], ...bag[recentKey], ...early } : bag[key];
+      early = {};
       loaded = true;
       loadedAtMs = Number(nowMs) || 0;
       version += 1;
@@ -58,9 +65,22 @@ export function createStorageKeyMemo(key, opts = {}) {
      * @returns {boolean} このキーの変化だったか
      */
     onChanged(changes, area, nowMs) {
-      if (area !== 'local' || !has(changes)) return false;
+      if (area !== 'local' || !changes || typeof changes !== 'object') return false;
+      const recent = recentKey ? changes[recentKey]?.newValue : undefined;
+      if (!has(changes)) {
+        if (!recent) return false;
+        if (!loaded) {
+          early = { ...early, ...recent };
+          return true;
+        }
+        value = { .../** @type {any} */ (value), ...recent };
+        version += 1;
+        return true;
+      }
       const c = changes[key];
       value = c && typeof c === 'object' ? c.newValue : undefined;
+      if (recent && value) value = { .../** @type {any} */ (value), ...recent };
+      early = {};
       loaded = true;
       loadedAtMs = Number(nowMs) || 0;
       version += 1;
@@ -68,6 +88,6 @@ export function createStorageKeyMemo(key, opts = {}) {
     },
     isLoaded: () => loaded,
     /** 記憶を捨てる(配信の切り替えなど)。 */
-    invalidate() { loaded = false; value = undefined; version += 1; }
+    invalidate() { loaded = false; value = undefined; early = {}; version += 1; }
   };
 }

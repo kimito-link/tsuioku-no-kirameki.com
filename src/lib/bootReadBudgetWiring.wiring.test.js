@@ -11,7 +11,7 @@ const popup = fs.readFileSync(path.resolve('src/extension/popup-entry.js'), 'utf
 
 describe('popup-entry: 巨大なキーの読み直しをやめる(記憶)', () => {
   it('★onChanged で両方の記憶を更新する listener が、モジュール読み込み時に登録される', () => {
-    const at = popup.indexOf('const _profileCacheMemo = createStorageKeyMemo(KEY_USER_COMMENT_PROFILE_CACHE);');
+    const at = popup.indexOf('const _profileCacheMemo = createStorageKeyMemo(KEY_USER_COMMENT_PROFILE_CACHE, { recentKey: KEY_USER_COMMENT_PROFILE_NEW });');
     expect(at).toBeGreaterThan(0);
     const body = popup.slice(at, at + 900);
     expect(body).toContain('const _calibrationRingMemo = createStorageKeyMemo(KEY_CONCURRENT_CALIBRATION_RING_V1);');
@@ -22,7 +22,7 @@ describe('popup-entry: 巨大なキーの読み直しをやめる(記憶)', () =
     const at = popup.indexOf('const _profFresh = _profileCacheMemo.isFresh(Date.now());');
     expect(at).toBeGreaterThan(0);
     const body = popup.slice(at, at + 1500);
-    expect(body).toContain('...(_profFresh ? [] : [KEY_USER_COMMENT_PROFILE_CACHE]),');
+    expect(body).toContain('...(_profFresh ? [] : _profileCacheMemo.keys),');
     expect(body).toContain('if (!_profFresh) _profileCacheMemo.absorbBag(lightData, _profV0, Date.now());');
     expect(body).toContain('(lightData)[KEY_USER_COMMENT_PROFILE_CACHE] = _profileCacheMemo.get();');
     // 読み出しの【前】に version を取る(読み出し中の onChanged を古い結果で上書きしないため)

@@ -241,6 +241,7 @@ import {
   KEY_INLINE_PANEL_VIEWPORT_WIDE_ONCE_DONE,
   KEY_SELF_POSTED_RECENTS,
   KEY_USER_COMMENT_PROFILE_CACHE,
+  KEY_USER_COMMENT_PROFILE_NEW,
   KEY_COMMENT_PANEL_STATUS,
   KEY_COMMENT_INGEST_LOG,
   KEY_STORAGE_WRITE_ERROR,
@@ -4984,7 +4985,7 @@ try { /** @type {any} */ (globalThis).__refreshStageDiag = _refreshStageClock.di
  *   実測(boot-profile --gets・起動8秒): chrome.storage.local.get 約450回・結果12MB。同じ360KBの組を12〜14回・較正の記録を2回(+5秒ごと)読み直していた。
  *   storage.onChanged の newValue を権威として更新・寿命60秒・読み出し中の変化は古い結果で上書きしない。
  */
-const _profileCacheMemo = createStorageKeyMemo(KEY_USER_COMMENT_PROFILE_CACHE);
+const _profileCacheMemo = createStorageKeyMemo(KEY_USER_COMMENT_PROFILE_CACHE, { recentKey: KEY_USER_COMMENT_PROFILE_NEW });
 // ★v0.1.1976: 大きい控え(2,000人超)は全体の書き込みを30秒に1回へ(src/lib/profileCacheWritePace.js)
 const _profileCacheWritePacer = createProfileCacheWritePacer({
   flush: () => { void sendProfileCacheChanges(); }
@@ -5022,7 +5023,7 @@ function offerProfileCacheChanges() {
 async function readUserCommentProfileCacheRaw(readBag) {
   if (_profileCacheMemo.isFresh(Date.now())) return _profileCacheMemo.get();
   const v0 = _profileCacheMemo.version();
-  const bag = await (readBag ? readBag() : chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE));
+  const bag = await (readBag ? readBag() : chrome.storage.local.get(_profileCacheMemo.keys));
   _profileCacheMemo.absorbBag(bag, v0, Date.now());
   // 読み出し中に onChanged が来て記憶のほうが新しければ、そちらを返す(古い読み出し結果を返さない)。
   return _profileCacheMemo.isLoaded() ? _profileCacheMemo.get() : bag?.[KEY_USER_COMMENT_PROFILE_CACHE];
@@ -5068,7 +5069,7 @@ async function runDeferredUserCommentProfileHydrate(ctx) {
     if (refreshGen !== watchPopupRefreshGeneration) return;
     const profRaw = await readUserCommentProfileCacheRaw(() =>
       readStorageBagWithRetry(
-        () => chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE),
+        () => chrome.storage.local.get(_profileCacheMemo.keys),
         { attempts: 4, delaysMs: [0, 60, 150, 300] }
       )
     );
@@ -15583,7 +15584,7 @@ async function refresh() {
   const lightData = await readStorageBagWithRetry(
     () =>
       chrome.storage.local.get([
-        ...(_profFresh ? [] : [KEY_USER_COMMENT_PROFILE_CACHE]),
+        ...(_profFresh ? [] : _profileCacheMemo.keys),
         snapKey,
         tailKey,
         summaryKey,

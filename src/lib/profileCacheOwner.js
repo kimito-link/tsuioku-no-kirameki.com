@@ -3,7 +3,7 @@
  * 【この箱に入るもの】名前・顔の控えとフォロワー数の控えへ差分を当てる規則、裏方1本の書き込み列、画面側の送り口
  * 【この箱に入らないもの】fetch / DOM / chrome.*(呼び出し側が get/set/sendMessage を渡す)
  * 【書けるstorageキー】なし(渡された set だけ)
- * 【正本宣言】nls_user_comment_profile_v1 と nls_commenter_follow_v1 への書き込み規則はこのファイルのみ
+ * 【正本宣言】nls_user_comment_profile_v1・nls_user_comment_profile_new_v1 と nls_commenter_follow_v1 への書き込み規則はこのファイルのみ
  *
  * profileCacheOwner.js — 2つの控えの書き手を裏方(service worker)ただ1人にする入口。
  *
@@ -11,7 +11,8 @@
  *   同じ列に並ばないので、読んでから書くまでの間に別の画面が覚えた名前・顔・フォロワー数が、上書きで消えた。
  * 直し方: 画面は覚えた人だけを差分で送り、裏方が1本の列で読み直してから当てる。画面は控えを読むだけ。
  */
-import { KEY_COMMENTER_FOLLOW_CACHE, KEY_USER_COMMENT_PROFILE_CACHE } from './storageKeys.js';
+import { KEY_COMMENTER_FOLLOW_CACHE, KEY_USER_COMMENT_PROFILE_CACHE, KEY_USER_COMMENT_PROFILE_NEW } from './storageKeys.js';
+import { PROFILE_CACHE_KEYS, profileRawFromBag } from './profileCacheRaw.js';
 import {
   normalizeUserCommentProfileMap,
   pruneUserCommentProfileMap,
@@ -42,14 +43,15 @@ const SENT_FORGET_MS = 10 * 60_000;
  * @param {Record<string, unknown>} bag
  * @param {ProfileCacheWrite} write
  * @param {number} now
+ * @param {boolean} [fold] 小さい鍵の分を、大きい控えへ移すか
  * @returns {Record<string, unknown> | null}
  */
-export function applyProfileCacheWrite(bag, write, now) {
+export function applyProfileCacheWrite(bag, write, now, fold = false) {
   const prefix = write.keyPrefix || '';
   /** @type {Record<string, unknown>} */
   const out = {};
   if (write.profiles?.length) {
-    const map = normalizeUserCommentProfileMap(bag[prefix + KEY_USER_COMMENT_PROFILE_CACHE], { nowMs: now });
+    const map = normalizeUserCommentProfileMap(profileRawFromBag(bag, prefix), { nowMs: now });
     const changed = new Set();
     for (const row of write.profiles) {
       const uid = String(row?.uid || '').trim();
@@ -61,7 +63,17 @@ export function applyProfileCacheWrite(bag, write, now) {
       changed.add(uid);
     }
     const kept = pruneUserCommentProfileMap(map, undefined, { nowMs: now });
-    if ([...changed].some((uid) => kept[uid])) out[prefix + KEY_USER_COMMENT_PROFILE_CACHE] = kept;
+    const learned = [...changed].filter((uid) => kept[uid]);
+    if (learned.length) {
+      const old = bag[prefix + KEY_USER_COMMENT_PROFILE_NEW];
+      const recent = { .../** @type {Record<string, unknown>} */ (old), ...Object.fromEntries(learned.map((uid) => [uid, kept[uid]])) };
+      if (fold || Object.keys(kept).length <= PROFILE_WRITE_FREE_PEOPLE || Object.keys(recent).length > PROFILE_NEW_MAX) {
+        out[prefix + KEY_USER_COMMENT_PROFILE_CACHE] = kept;
+        if (old) out[prefix + KEY_USER_COMMENT_PROFILE_NEW] = {};
+      } else {
+        out[prefix + KEY_USER_COMMENT_PROFILE_NEW] = recent;
+      }
+    }
   }
   if (write.follows?.length) {
     const map = normalizeCommenterFollowMap(bag[prefix + KEY_COMMENTER_FOLLOW_CACHE], { nowMs: now });
@@ -82,6 +94,9 @@ export function applyProfileCacheWrite(bag, write, now) {
 export const PROFILE_WRITE_FREE_PEOPLE = 200;
 /** 大きい控えを書く最短間隔(ms)。画面側があきらめる時間(OWNER_TIMEOUT_MS)より十分短くする。 */
 export const PROFILE_WRITE_GAP_MS = 2000;
+/** 大きい控えのあいだは、覚えた人を小さい鍵へ書く。この人数か時間を超えたら、大きい控えへ移す。 */
+export const PROFILE_NEW_MAX = 200;
+export const PROFILE_NEW_MAX_MS = 60_000;
 
 /**
  * 裏方側: 届いた差分を1本の列で「読み直す→当てる→書く」。並んで待っている分は1回の読み書きにまとめる。
@@ -102,6 +117,8 @@ export function createProfileCacheOwner(deps) {
   /** @type {Promise<boolean> | null} */
   let scheduled = null;
   let nextWriteAt = 0;
+  /** @type {Map<string, number>} 置き場ごとの、小さい鍵に足し始めた時刻 */
+  const recentSince = new Map();
 
   const run = async () => {
     const restMs = Math.min(nextWriteAt - now(), PROFILE_WRITE_GAP_MS);
@@ -109,14 +126,24 @@ export function createProfileCacheOwner(deps) {
     const batch = waiting;
     waiting = new Map();
     scheduled = null;
-    const keys = [...batch.keys()].flatMap((p) => [p + KEY_USER_COMMENT_PROFILE_CACHE, p + KEY_COMMENTER_FOLLOW_CACHE]);
+    const keys = [...batch.keys()].flatMap((p) => [...PROFILE_CACHE_KEYS.map((k) => p + k), p + KEY_COMMENTER_FOLLOW_CACHE]);
     const bag = (await deps.get(keys)) || {};
     /** @type {Record<string, unknown>} */
     const out = {};
-    for (const [keyPrefix, rows] of batch) Object.assign(out, applyProfileCacheWrite(bag, { ...rows, keyPrefix }, now()));
+    for (const [keyPrefix, rows] of batch) {
+      const fold = now() - (recentSince.get(keyPrefix) ?? now()) > PROFILE_NEW_MAX_MS;
+      Object.assign(out, applyProfileCacheWrite(bag, { ...rows, keyPrefix }, now(), fold));
+    }
     if (!Object.keys(out).length) return false;
     await deps.set(out);
-    const big = Object.values(out).some((map) => Object.keys(/** @type {object} */ (map)).length > PROFILE_WRITE_FREE_PEOPLE);
+    let big = Object.values(out).some((map) => Object.keys(/** @type {object} */ (map)).length > PROFILE_WRITE_FREE_PEOPLE);
+    for (const keyPrefix of batch.keys()) {
+      if (out[keyPrefix + KEY_USER_COMMENT_PROFILE_CACHE]) recentSince.delete(keyPrefix);
+      else if (out[keyPrefix + KEY_USER_COMMENT_PROFILE_NEW]) {
+        big = true;
+        if (!recentSince.has(keyPrefix)) recentSince.set(keyPrefix, now());
+      }
+    }
     nextWriteAt = big ? now() + PROFILE_WRITE_GAP_MS : 0;
     return true;
   };
