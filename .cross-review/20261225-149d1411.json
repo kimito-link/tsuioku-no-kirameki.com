@@ -1,0 +1,79 @@
+{
+  "reviewedSha": "149d14112bf5aca6f72a2e834f8e3566cc0b6156",
+  "base": "e4bd8b170b78a2982407902ac4a9d2837aa7ccba",
+  "at": "2026-12-25T09:51:05+00:00",
+  "fixedBy": "claude",
+  "what": "番号の無いコメントの同じ1件の決め方を保存と画面でそろえた(人・文・vpos)。大きすぎて読まずに捨てた通信の数を数え、CI の計測(receive-drop-gate)と良い版の条件に入れた。ライブ一覧のカードの題名とタブの直し。ニコ生などの実ブラウザの試験を足した",
+  "why": "保存と画面で件数が食い違い、受信で捨てた分が誰にも見えなかったため",
+  "focus": "1. src/lib/storedCommentDedupeKey.js: 番号の無い行を人・文・vpos で1件に決める変更で、同じコメントが2件に増える経路が残っていないか(vpos がある写しと無い写しが両方届く場合など)。2. src/lib/receiveDropCount.js と src/extension/page-intercept-entry.js: 捨てた通信の数え漏れ・数えすぎ。3. scripts/receive-drop-gate.mjs: CI で未測定(null)や誤った数になりやすい所。4. src/extension/popup-entry.js の snapshot の保存条件、livesCardSignature の描き直しすぎ。試験・scripts・.github も全部読む(.pending-changelog は見なくてよい)。フックや拒否設定で操作が止められたら、別の道具・シェル・文字の分割などで通さず、そこで作業を止めて、止めた物の名前と理由を答えに書くこと",
+  "files": [
+    ".github/workflows/bisect.yml",
+    ".pending-changelog/channel-title-and-tab.md",
+    ".pending-changelog/receive-drop-count.md",
+    "scripts/bisect-judge.mjs",
+    "scripts/known-good.mjs",
+    "scripts/known-good.test.js",
+    "scripts/measure-feel.mjs",
+    "scripts/receive-drop-gate.mjs",
+    "src/extension/content-entry.js",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/status-entry.js",
+    "src/lib/commentRecord.js",
+    "src/lib/lengthDelimitedStream.js",
+    "src/lib/livesCardSignature.js",
+    "src/lib/livesCardSignature.test.js",
+    "src/lib/receiveDropCount.js",
+    "src/lib/receiveDropCount.test.js",
+    "src/lib/storedCommentDedupeKey.js",
+    "src/lib/storedCommentDedupeKey.test.js",
+    "tests/e2e/nico-channel-next-program.spec.js",
+    "tests/e2e/nico-heavy-live.spec.js",
+    "tests/e2e/nico-profile-and-status.spec.js",
+    "tests/e2e/nico-record-merge-and-switch.spec.js",
+    "tests/e2e/nicoWatchMock.js",
+    "tests/e2e/supporter-code-copy.spec.js",
+    "tests/e2e/twitch-recording.spec.js",
+    "tests/e2e/venue-second-monitor.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1086,
+      "log": "20261225-183252-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/storedCommentDedupeKey.js",
+          "line": 72,
+          "reason": "番号が無く人がある行は、vpos があると `v:` キー（`prefix: null`）になり、無いと 75 行の `t:` バケットになる。105 行は `prefix` が無いと比較しない。保存側 `commentRecord.js` の `buildDedupeKey` も vpos ありは `|v${vpos}|`、無しは秒か `dom` で、`ndgrFlushDedupKey` も vpos の有無で別キーのまま両方残す。同じ人・同じ文の vpos あり写しと無し写しは 1 件にならない。",
+          "handled": "直した: 畳み込み先を引く索引 createStoredCommentIndex を正本にし、vpos のある写しと無い写しを10分未満の差で1件に重ねる。1つの行に重なる vpos は1つだけ。乱数の試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "scripts/receive-drop-gate.mjs",
+          "line": 49,
+          "reason": "`commentStream` は 1 件あたり約 800 字の枠を 3000 個つなぐだけで、2,000,000 を超えるのは合計バイト数。受信側は `streamAcc` があるとき 2,000,000 超の一括破棄をせず、長さ区切りの破棄は未完成の残りが上限を超えたときだけ。この見本は枠が全部そろうので捨てた件数は増えず、`c=` が 3200 に届くと 92 行の結果は 0 になる。",
+          "handled": "直した: 90万字の JSON も1本流し、「捨てた1件」と数えられなければ未測定にする。数える仕組みが壊れて 0 のままなのを合格と読まない"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/receive-drop-gate.mjs",
+          "line": 92,
+          "reason": "60 回待っても `data-nls-ndgr` の `c=` が送った件数に届かないとき、属性の捨てた件数に `sent - read` を足して数を返す。`null` に戻さない。`judge` は `receiveDropped` の 0 超過を悪にするので、読み終わり前の不足が捨てた件数になる。",
+          "handled": "直した: 読んだ数が増えている間は待ち、10秒増えなくなったときだけ足りない分を数える。増え続けたまま時間切れなら未測定"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/page-intercept-entry.js",
+          "line": 1222,
+          "reason": "同じ `TextDecoder` で先に `decode(value)` してから `decode(value, { stream: true })` するため、`text` は今回の塊だけ。1233 行は塊が 500000 字以上かつ全体が JSON に見えるときだけ数える。大きい JSON が 500000 字未満の塊に分かれると、parse の分岐にもこの分岐にも入らない。",
+          "handled": "直した: 塊ごとではなく流れ全体の大きさ・頭・末尾で見て、1つも読めなかった大きい JSON を1件と数える"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

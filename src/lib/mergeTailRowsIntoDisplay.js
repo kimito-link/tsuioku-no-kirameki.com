@@ -15,7 +15,7 @@
  *
  * ■ 規則(新しい判定は作らない=既存の正本を再利用)
  *   - キー: storedCommentDedupeKey(commentNo があれば no:<n>、無ければ 同じ人×同じ文言×10分バケット。来場は時刻そのもの)
- *     区切りの両側に落ちた同じ発言は findNeighborBucketDedupeMatch(前後のバケット・10分未満の差)で拾う
+ *     区切りの両側に落ちた同じ発言と、vpos の有る写し・無い写しは createStoredCommentIndex が拾う
  *   - 重複は捨てずに mergeStoredCommentDedupeVariants で統合する(summary の薄い行に tail の userId 等を補う)
  *   - 重なりは base の【末尾】にしか起きない(畳み込み直後はテールが末尾へ移る・summary は小さい)ので、
  *     base の末尾 tail.length*2+64 件だけ索引にする=数万件の配信でも毎回 O(N) にしない
@@ -24,7 +24,7 @@
  * @module mergeTailRowsIntoDisplay
  */
 
-import { storedCommentDedupeKey, findNeighborBucketDedupeMatch } from './storedCommentDedupeKey.js';
+import { createStoredCommentIndex } from './storedCommentDedupeKey.js';
 import { mergeStoredCommentDedupeVariants } from './storedCommentDedupeMerge.js';
 
 /** base の末尾をどれだけ見るか: tail の2倍+余裕。 */
@@ -33,8 +33,8 @@ const LOOKBACK_EXTRA = 64;
 /**
  * @param {unknown} base 本体(またはサマリ由来)の表示行
  * @param {unknown} tail テール(未畳み込みの新着)の表示行
- * @param {{ liveId?: string, keyOf?: (row: any) => string, lookbackAll?: boolean }} [opts]
- *   liveId: tail の行に liveId が無いとき(書き出し側の生の行)に、キー計算だけ補う。keyOf はテスト用の差し替え。
+ * @param {{ liveId?: string, lookbackAll?: boolean }} [opts]
+ *   liveId: tail の行に liveId が無いとき(書き出し側の生の行)に、キー計算だけ補う。
  *   lookbackAll: base の全件を索引にする(取り置きの行は記録のどこと重なるか分からない=SW の遡り取得。readAllCommentsForLive.js)。
  * @returns {any[]} 新しい配列(引数は変更しない)。tail が空、または足す行も変わる行も無いなら base をそのまま返す。
  *
@@ -51,22 +51,16 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
   const lid = String((opts && opts.liveId) || '').trim().toLowerCase();
   /** @param {any} row */
   const withLive = (row) => (row && typeof row === 'object' && !row.liveId && lid ? { ...row, liveId: lid } : row);
-  const customKeyOf = Boolean(opts && typeof opts.keyOf === 'function');
-  const keyOf =
-    opts && typeof opts.keyOf === 'function'
-      ? opts.keyOf
-      : /** @param {any} row */ (row) => storedCommentDedupeKey(withLive(row));
 
   const from = opts && opts.lookbackAll ? 0 : Math.max(0, baseRows.length - (tailRows.length * 2 + LOOKBACK_EXTRA));
-  /** @type {Map<string, number>} */
-  const indexByKey = new Map();
+  const out = baseRows.slice();
+  const index = createStoredCommentIndex((i) => out[i]);
   for (let i = from; i < baseRows.length; i += 1) {
     const r = baseRows[i];
     if (!r || typeof r !== 'object') continue;
-    indexByKey.set(keyOf(r), i);
+    index.add(withLive(r), i);
   }
 
-  const out = baseRows.slice();
   let touched = false;
   for (const row of tailRows) {
     if (!row || typeof row !== 'object') {
@@ -74,10 +68,8 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
       touched = true;
       continue;
     }
-    // ★2026-12-13: 10分の区切りの両側に落ちた同じ発言も畳む(findNeighborBucketDedupeMatch の冒頭)。
     const hit =
-      indexByKey.get(keyOf(row)) ??
-      (customKeyOf ? undefined : findNeighborBucketDedupeMatch(withLive(row), indexByKey, (i) => out[i])) ??
+      index.find(withLive(row)) ??
       // 印付きの通信の行(ndgrSameNoUpgrade.js)は、画面の行が見る範囲より前にあっても探して重ねる。
       (/** @type {any} */ (row).ndgrUpgrade === true ? findSameNoBefore(out, from, String(/** @type {any} */ (row).commentNo ?? '').trim()) : undefined);
     if (hit == null) {
@@ -85,6 +77,7 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
       touched = true;
       continue;
     }
+    index.join(withLive(row), hit);
     const prev = /** @type {Record<string, unknown>} */ (out[hit]);
     const merged = mergeStoredCommentDedupeVariants(prev, /** @type {Record<string, unknown>} */ (row));
     // ★v0.1.2023: 統合しても中身が変わらない行は、元の行(同じ物)のまま置く。

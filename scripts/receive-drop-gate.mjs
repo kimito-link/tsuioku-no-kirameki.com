@@ -1,14 +1,16 @@
 /**
  * 届いた通信を、拡張が読まずに捨てていないかの計器(ニコ生)。良い版の条件の1つ。
  *
- * 視聴ページの見本を開き、2,000,000 バイトを超える長さ区切りの通信と、ふつうの大きさの通信を1本ずつ流す。
+ * 視聴ページの見本を開き、合計 2,000,000 バイトを超える長さ区切りの通信と、ふつうの大きさの通信を1本ずつ流す。
  * 数 = 捨てたと拡張が数えた件数 + 流したのに読めなかったコメントの件数。
- * 拡張がページに入らなければ null(未測定)。本物のサイトへは出ない。
+ * そのあと上限を超える JSON を1本流し、「捨てた1件」と数えられることも確かめる(数える仕組みが壊れて 0 のままなのを合格と読まない)。
+ * 拡張がページに入らない・まだ読んでいる途中・数える仕組みが動かないときは null(未測定)。本物のサイトへは出ない。
  *
  * 使い方: node scripts/receive-drop-gate.mjs
  */
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { RECEIVE_DROP_ATTR, readReceiveDropCount } from '../src/lib/receiveDropCount.js';
 import { browserWindow } from './lib/browser-window.mjs';
 
@@ -49,6 +51,7 @@ export async function measureReceiveDrop() {
   const big = { count: 3_000, body: commentStream(1, 3_000, 800) };
   const small = { count: 200, body: commentStream(3_001, 200, 20) };
   if (big.body.length <= 2_000_000) throw new Error('流す通信が上限より小さい');
+  const bodies = { big: big.body, small: small.body, json: Buffer.from(JSON.stringify({ pad: 'x'.repeat(900_000) })) };
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     ...browserWindow(),
@@ -59,7 +62,7 @@ export async function measureReceiveDrop() {
       const url = route.request().url();
       if (!/^https?:/.test(url)) return route.continue();
       if (url.startsWith(SEGMENT)) {
-        return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: url.endsWith('big') ? big.body : small.body });
+        return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: bodies[/** @type {keyof typeof bodies} */ (url.slice(SEGMENT.length + 1))] });
       }
       if (route.request().resourceType() !== 'document') return route.fulfill({ status: 204, body: '' });
       const data = JSON.stringify({ program: { nicoliveProgramId: LV, status: 'ON_AIR', title: '見本', beginTime: Math.floor(Date.now() / 1000) - 600 } });
@@ -73,30 +76,45 @@ export async function measureReceiveDrop() {
       await page.waitForTimeout(1_000);
     }
     if ((await readAttr(RECEIVE_DROP_ATTR)) == null) return { receiveDropped: null, detail: { reason: '拡張が視聴ページに入っていない' } };
-    for (const name of ['big', 'small']) {
-      // 開いた直後の最初の通信は、見本の返事に差し替わらず失敗することがある。届くまで数回だけやり直す
-      for (let i = 0; ; i += 1) {
+    // 開いた直後の最初の通信は、見本の返事に差し替わらず失敗することがある。届くまで数回だけやり直す
+    const send = async (/** @type {string} */ name) => {
+      for (let i = 0; i < 5; i += 1) {
         const arrived = await page.evaluate((url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => b.byteLength > 0, () => false), `${SEGMENT}/${name}`);
-        if (arrived) break;
-        if (i >= 4) return { receiveDropped: null, detail: { reason: '見本の通信が届かない' } };
+        if (arrived) return true;
         await page.waitForTimeout(500);
       }
-    }
+      return false;
+    };
+    if (!(await send('big')) || !(await send('small'))) return { receiveDropped: null, detail: { reason: '見本の通信が届かない' } };
     const sent = big.count + small.count;
+    // 全部読めるか、10秒のあいだ増えなくなるまで待つ
     let read = 0;
-    for (let i = 0; i < 60 && read < sent; i += 1) {
-      read = Number(/ c=(\d+)/.exec((await readAttr('data-nls-ndgr')) || '')?.[1] || 0);
+    let still = 0;
+    for (let i = 0; i < 240 && read < sent && still < 20; i += 1) {
+      const now = Number(/ c=(\d+)/.exec((await readAttr('data-nls-ndgr')) || '')?.[1] || 0);
+      still = now > read ? 0 : still + 1;
+      read = now;
       if (read < sent) await page.waitForTimeout(500);
     }
     const attr = await readAttr(RECEIVE_DROP_ATTR);
     const dropped = readReceiveDropCount(attr);
-    return { receiveDropped: dropped == null ? null : dropped + Math.max(0, sent - read), detail: { sent, read, bytes: big.body.length, attr } };
+    const detail = { sent, read, bytes: big.body.length, attr };
+    if (dropped == null || (read < sent && still < 20)) return { receiveDropped: null, detail: { ...detail, reason: '読み終わらない' } };
+    let counted = false;
+    if (await send('json')) {
+      for (let i = 0; i < 20 && !counted; i += 1) {
+        counted = readReceiveDropCount(await readAttr(RECEIVE_DROP_ATTR)) === dropped + 1;
+        if (!counted) await page.waitForTimeout(500);
+      }
+    }
+    if (!counted) return { receiveDropped: null, detail: { ...detail, reason: '捨てた通信を数える仕組みが動いていない' } };
+    return { receiveDropped: dropped + sent - read, detail };
   } finally {
     await context.close();
   }
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const r = await measureReceiveDrop();
   console.log(`[receive-drop] ${r.receiveDropped == null ? '未測定' : `${r.receiveDropped}件`} ${JSON.stringify(r.detail)}`);

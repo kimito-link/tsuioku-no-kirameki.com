@@ -222,6 +222,17 @@ describe('normalizeStoredCommentEntries の性質(乱数の行で確かめる)',
     }
   });
 
+  it('★vpos のある写しと無い写しが混ざっても、人・文・vpos の組はちょうど1行ずつ残る', () => {
+    for (const seed of SEEDS) {
+      const rnd = seededRandom(seed);
+      const input = randomStoredRows(seed, 80).map((r) => (r.commentNo === '' && r.userId && rnd() < 0.6 ? { ...r, vpos: 1 + Math.floor(rnd() * 8) } : r));
+      const said = (/** @type {Record<string, unknown>[]} */ rows) => rows.filter((r) => r.commentNo === '' && r.vpos != null).map((r) => `${r.userId}|${r.text}|${r.vpos}`).sort();
+      const once = normalizeStoredCommentEntries(input).next;
+      expect(said(once), `seed=${seed}`).toEqual([...new Set(said(input))]);
+      expect(normalizeStoredCommentEntries(once).next, `seed=${seed}`).toEqual(once);
+    }
+  });
+
   it('時刻の無い来場は id ごとに別の行(同じ id の二重だけ畳む)', () => {
     const a = { id: 'x1', liveId: PROP_LV, commentNo: '', userId: '', text: ARRIVAL_TEXT };
     const b = { id: 'x2', liveId: PROP_LV, commentNo: '', userId: '', text: ARRIVAL_TEXT };

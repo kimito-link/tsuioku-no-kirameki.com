@@ -1205,6 +1205,7 @@ import {
                 onDrop: (size, sameFrame) => countReceiveDrop('ld', size, sameFrame)
               });
               // 過去ログ(backward)の応答は、長さ区切りの列ではなく全体で1つの束。届き終えてからまとめて読む。
+              const json = { read: false, size: 0, head: '', tail: '' };
               /** @type {Uint8Array[]|null} */
               const pastParts = /\/backward\/v\d\//.test(url) ? [] : null;
               try {
@@ -1220,23 +1221,27 @@ import {
                     });
                     const whole = dec.decode(value);
                     const text = dec.decode(value, { stream: true });
+                    json.head ||= text.trimStart().slice(0, 64);
+                    json.tail = `${json.tail}${text.slice(-64)}`.slice(-64);
+                    json.size += text.length;
                     // 本文を JSON・文字として読む分(数・入室・番号と userId)も、始めたときの番組でなくなっていたら読まない
                     readOfOpenProgram(fetchLiveId, () => {
                       extractFromBinaryText(whole);
                       if (text.length > 3 && text.length < 500000) {
                         try {
                           const j = JSON.parse(text);
+                          json.read = true;
                           emitViewerJoinFromJsonRoot(j);
                           if (!tryForwardStatistics(j)) maybeRecordInterceptVisitorProbe(j);
                           dig(j, 0);
                         } catch { /* not JSON */ }
-                      } else if (text.length >= 500000 && looksLikeWholeJson(text)) {
-                        countReceiveDrop('json', text.length);
                       }
                     });
                   }
                 }
               } catch { /* stream end / abort */ } finally {
+                // 大きい JSON は塊に分かれて届くと1つも読めない。塊ごとではなく、流れ全体で1件と数える
+                if (!json.read && json.size >= 500_000 && looksLikeWholeJson(json.head + json.tail)) countReceiveDrop('json', json.size);
                 if (pastParts?.length) {
                   readOfOpenProgram(fetchLiveId, () => {
                     processPastNdgrSegment(concatUint8Arrays(pastParts));
