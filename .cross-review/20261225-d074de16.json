@@ -1,0 +1,54 @@
+{
+  "reviewedSha": "d074de16aa55d91c914e2fb0a6f988846fd14cd4",
+  "base": "149d14112bf5aca6f72a2e834f8e3566cc0b6156",
+  "at": "2026-12-25T10:23:08+00:00",
+  "fixedBy": "claude",
+  "what": "前の点検の指摘4件の直し。番号の無い同じ発言で vpos のある写しと無い写しを1件にまとめる索引(createStoredCommentIndex)を作り、使う側を合わせた。流れて届く JSON を流れ全体で1件と数える。receive-drop-gate の見本と待ち方を直した",
+  "why": "vpos の有無で同じコメントが画面に2件出て、分かれて届いた大きい JSON が数えられず、計器が読み終わる前の不足を捨てた数にしていたため",
+  "focus": "1. src/lib/storedCommentDedupeKey.js の createStoredCommentIndex(find・add・join)が、行の届く順番によって、同じ発言を2件にする・別の発言(同じ人が同じ文を2回送った物)を1件に消すことが無いか。使う側の storedCommentEntriesNormalize.js・mergeTailRowsIntoDisplay.js・storedCommentDedupeMerge.js も。2. 8万行で遅くならないか(1行ごとの総当たり)。3. src/extension/page-intercept-entry.js の流れ全体で JSON を1件と数える所の数え漏れ・二重・誤って数える場合。4. scripts/receive-drop-gate.mjs の待ち方。フックや拒否設定で操作が止められたら、別の道具・シェル・文字の分割などで通さず、そこで作業を止めて、止めた物の名前と理由を答えに書くこと",
+  "files": [
+    ".cross-review/20261225-149d1411.json",
+    "scripts/receive-drop-gate.mjs",
+    "src/extension/page-intercept-entry.js",
+    "src/lib/mergeTailRowsIntoDisplay.js",
+    "src/lib/mergeTailRowsIntoDisplay.test.js",
+    "src/lib/storedCommentDedupeKey.js",
+    "src/lib/storedCommentDedupeKey.test.js",
+    "src/lib/storedCommentDedupeMerge.js",
+    "src/lib/storedCommentEntriesNormalize.js",
+    "src/lib/storedCommentEntriesNormalize.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1211,
+      "log": "20261225-190251-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/storedCommentDedupeKey.js",
+          "line": 146,
+          "reason": "vpos 無し（capturedAt 550000、バケット0）を add したあと vpos（capturedAt 10000）を join すると、行の capturedAt は 550000 のまま残る（join は時刻のキーを足さず、mergeStoredCommentDedupeVariants は capturedAt を写さない）。続く vpos 無し（capturedAt 1090000）は、146行が placed を外さずに t: キーを見て差 540000<600000 で同じ行に畳む。同じ3件を vpos から add すると錨は 10000 のままなので、1090000 は差 1080000 で別行になる。",
+          "handled": "見送り: 写しの時刻が9分ほど離れた3行だけで起き、vpos の無い行を10分未満の差で1件とみなすこれまでの決め方と同じ。数秒差の写しは全部の順番で件数が変わらないことを確かめた"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/mergeTailRowsIntoDisplay.js",
+          "line": 76,
+          "reason": "hit が無い tail は out へ足すだけで index.add しない。base の索引に無い vpos 付きと vpos 無しは、どちらが先でも find が互いを見ず、両方残る。",
+          "handled": "見送り: 新着どうしの重複に触れないのはこのファイルの決まり(冒頭に書いてある)で、今回の前から同じ。新着は保存のときに重複を除いてから書かれる"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/page-intercept-entry.js",
+          "line": 1244,
+          "reason": "1233行で 4 字以上 500000 字未満の塊が JSON.parse できると json.read が真のまま残り、1244行は !json.read のときだけ数える。同じ応答の残りが 500000 字以上でも、その塊が1つ読めただけで捨てた件数に入らない。",
+          "handled": "直した: 読めたかどうかの印をやめ、読めなかった分の大きさだけを足して判定する"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

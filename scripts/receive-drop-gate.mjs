@@ -87,12 +87,12 @@ export async function measureReceiveDrop() {
     };
     if (!(await send('big')) || !(await send('small'))) return { receiveDropped: null, detail: { reason: '見本の通信が届かない' } };
     const sent = big.count + small.count;
-    // 全部読めるか、10秒のあいだ増えなくなるまで待つ
+    // 全部読めるか、読み始めたあと10秒のあいだ増えなくなるまで待つ
     let read = 0;
     let still = 0;
     for (let i = 0; i < 240 && read < sent && still < 20; i += 1) {
       const now = Number(/ c=(\d+)/.exec((await readAttr('data-nls-ndgr')) || '')?.[1] || 0);
-      still = now > read ? 0 : still + 1;
+      still = now > read || now === 0 ? 0 : still + 1;
       read = now;
       if (read < sent) await page.waitForTimeout(500);
     }
