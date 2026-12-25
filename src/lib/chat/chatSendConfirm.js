@@ -6,6 +6,10 @@ import { waitUntilEditorReflectsSubmit } from '../commentSubmitConfirm.js';
 
 /** 押したあとも同じ文が公式の欄に残っているときの理由コード */
 const STILL_IN_BOX = 'still-in-box';
+/** 押したが、ルールへの同意を求める窓が出て止まっているときの理由コード */
+const CHAT_RULES = 'chat-rules';
+/** 同意の窓を見始める回(0・70・150・280ms のあと、700ms から)。速く送れたときに窓の有無で失敗にしない */
+const RULES_CHECK_FROM_READ = 5;
 
 /**
  * 入力欄の見える文字。ゼロ幅スペースは無視する（Slate が残すことがある）。
@@ -25,20 +29,29 @@ export function normalizeChatInputText(el) {
  *   text: string,
  *   written: Element,
  *   findBox: () => Element | null,
+ *   rulesOpen?: () => boolean,
  *   sleep?: (ms: number) => Promise<void>
- * }} opts written は文を書き込んだ欄、findBox は今の公式の欄の探し方(サービスごと)
+ * }} opts written は文を書き込んだ欄、findBox は今の公式の欄の探し方(サービスごと)。
+ *   rulesOpen は同意の窓が出ているか。出ていれば最後まで待たずに知らせる(横の欄は5秒で待つのをやめ、理由が届かないため)
  * @returns {Promise<{ ok: boolean, reason: string, boxGone: boolean }>}
  */
-export async function confirmChatSent({ text, written, findBox, sleep }) {
+export async function confirmChatSent({ text, written, findBox, rulesOpen, sleep }) {
+  let reads = 0;
+  let stoppedByRules = false;
   const currentBox = () => findBox() || (written.isConnected ? written : null);
   const cleared = await waitUntilEditorReflectsSubmit({
     expectedNormalized: text,
     readNormalized: () => {
       const box = currentBox();
-      return box ? normalizeChatInputText(box) : text; // 作り直しの途中。次の欄が出るまで待つ
+      const current = box ? normalizeChatInputText(box) : text; // 欄が無いのは作り直しの途中。次の欄が出るまで待つ
+      reads += 1;
+      stoppedByRules = current === text && reads >= RULES_CHECK_FROM_READ && !!rulesOpen?.();
+      if (stoppedByRules) return ''; // 待つのをここで終える
+      return current;
     },
     ...(sleep ? { sleep } : {}),
   });
+  if (stoppedByRules) return { ok: false, reason: CHAT_RULES, boxGone: false };
   const boxGone = !cleared && !currentBox();
   const ok = cleared || boxGone;
   return { ok, reason: ok ? '' : STILL_IN_BOX, boxGone };
@@ -49,7 +62,7 @@ export async function confirmChatSent({ text, written, findBox, sleep }) {
  * @param {{ ok?: boolean, reason?: string } | null | undefined} res
  */
 export function chatSendWasPressed(res) {
-  return Boolean(res && (res.ok || res.reason === STILL_IN_BOX || res.reason === 'chat-rules'));
+  return Boolean(res && (res.ok || res.reason === STILL_IN_BOX || res.reason === CHAT_RULES));
 }
 
 /**

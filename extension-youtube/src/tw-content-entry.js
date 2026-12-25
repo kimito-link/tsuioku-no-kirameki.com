@@ -932,15 +932,14 @@ try {
         return { ok: false, reason: 'value-not-set' };
       }
       btn.click();
-      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, TW_INPUT_SEL), sleep });
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, TW_INPUT_SEL), rulesOpen: () => !!document.querySelector(TW_RULES_SEL), sleep });
       try {
         void chrome.storage.local.set({ yt_diag_tw_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, channel: diag.channel } });
       } catch {
         /* no-op */
       }
-      const reason = !sent.ok && document.querySelector(TW_RULES_SEL) ? 'chat-rules' : sent.reason;
-      if (!sent.ok) noteSendFail(reason);
-      return { ok: sent.ok, reason };
+      if (!sent.ok) noteSendFail(sent.reason);
+      return { ok: sent.ok, reason: sent.reason };
       });
     })
       .then((r) => sendResponse(r))
