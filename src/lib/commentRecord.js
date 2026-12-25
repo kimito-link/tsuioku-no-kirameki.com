@@ -110,6 +110,14 @@ export function buildDedupeKey(liveId, rec) {
 }
 
 /**
+ * buildDedupeKey が行から読む項目(arrivalCapture を除く・本文・番号・人の ID・vpos・時刻)。
+ *   鍵を覚えて使い回す側(mergeCommentDbRowsWithLocal.js)は、これらの値が前と同じときだけ前の鍵を使う。
+ *   buildDedupeKey が読む項目を増やしたら、ここにも足す(mergeCommentDbRowsKeyMemo.test.js が確かめる)。
+ * @type {readonly string[]}
+ */
+export const DEDUPE_KEY_FIELDS = Object.freeze(['text', 'commentNo', 'userId', 'vpos', 'capturedAt']);
+
+/**
  * 画面から読んだ、番号の無い行(来場のお知らせ)か。保存(buildDedupeKey)と画面(storedCommentDedupeKey)の決め方の正本。
  * 画面の一覧は約1.5秒ごとに読み直すので、この行の時刻は「読んだ時刻」でしかない。時刻で見分けると、
  * お知らせが画面に出ている間ずっと新しい行が増える(2026-12-23 実測: 公式3,887件の番組で記録が4,752件)。
