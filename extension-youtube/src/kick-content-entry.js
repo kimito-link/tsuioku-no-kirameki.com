@@ -66,7 +66,7 @@ import {
   centrifugoSubscribeMsg,
   parseCentrifugoFrames,
 } from '../../src/lib/kick/kickRealtime.js';
-import { createEmoteSaver } from './pfEmoteStore.js';
+import { createEmoteSaver } from '../../src/extension/pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { createIconLookupQueue } from '../../src/lib/platform/iconLookupQueue.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';

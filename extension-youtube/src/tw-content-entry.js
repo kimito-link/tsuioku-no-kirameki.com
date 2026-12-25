@@ -65,7 +65,7 @@ import {
   parseTwHypeTrain,
   parseTwPrediction,
 } from '../../src/lib/twitch/twHermes.js';
-import { createEmoteSaver } from './pfEmoteStore.js';
+import { createEmoteSaver } from '../../src/extension/pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';

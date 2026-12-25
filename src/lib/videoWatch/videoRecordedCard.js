@@ -1,5 +1,6 @@
 import { computePseudoLvForVideoId } from '../youtube/ytPseudoLv.js';
 /** 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。 */
+import { stripKickEmotes } from '../kick/kickChatParse.js';
 import { videoCardMarketingId } from './videoCardMarketingSource.js';
 import { hydrateVideoWatchCardBehavior, compactVideoWatchCardForStorage } from './videoWatchCardStorage.js';
 
@@ -24,12 +25,20 @@ export function videoRecordedCardKey(wrap) {
 }
 /** @param {any} r */
 function bodyKey(r) { return JSON.stringify([r.channelId || r.handle || r.name || '', r.text || '']); }
+/** 前の版の Kick 録画の控えは本文に [emote:数字:名前] が残っている。印を外し、読み直した行と同じ ID にそろえる(二重にしない)。
+ * @param {any} r */
+function withoutKickEmoteTags(r) {
+  if (!String(r?.text || '').includes('[emote:') || !String(r.channelId || '').startsWith('kk:')) return r;
+  const text = stripKickEmotes(r.text).replace(/\s+/g, ' ').trim();
+  return { ...r, text, id: videoRecordedCommentId({ author: r.channelId, time: r.replayTimeText, text }) };
+}
 /** 旧IDだけの控えは本文と投稿者で保守的に畳む。時刻のない旧行は最初の一致で新IDへ引き継ぐ。
  * @param {readonly any[]} previous @param {readonly any[]} incoming */
 export function mergeVideoRecordedRows(previous, incoming) {
   const rows = new Map();
   const legacy = new Map();
-  for (const r of previous || []) {
+  for (const r0 of previous || []) {
+    const r = withoutKickEmoteTags(r0);
     if (!r || !String(r.text || '').trim()) continue;
     const stable = String(r.id || '').startsWith('vr2:');
     const id = stable ? r.id : `legacy:${hash(bodyKey(r))}`;

@@ -3,7 +3,7 @@
 //   一覧を書くたびに全文が拡張の全部の画面へ知らせとして届くので、このタブで初めて見た絵文字があるときだけ、
 //   10秒に1回まで書く。配信が違うタブどうしは一覧(最大600)から相手の分を押し出し合うので、使われ続けている
 //   絵文字は1分に1回確かめ、消えていたら書き戻す。
-import { mergeEmoteDict } from '../../src/lib/platform/streamEmotes.js';
+import { mergeEmoteDict } from '../lib/platform/streamEmotes.js';
 
 export const EMOTE_FIRST_SAVE_MS = 300;
 export const EMOTE_SAVE_GAP_MS = 10_000;
@@ -27,7 +27,7 @@ export function createEmoteSaver(storageKey) {
     try {
       // 別のタブが覚えた分も残す(読んでから足す)
       const old = (await chrome.storage.local.get(storageKey))?.[storageKey];
-      const saved = old && typeof old === 'object' ? old : {};
+      const saved = old && typeof old === 'object' ? /** @type {Record<string, string>} */ (old) : {};
       savedOnce = true;
       if (![...mine].some(([name, url]) => saved[name] !== url)) return;
       // 使われた絵文字は、変わっていなくても新しい側へ置き直す(上限で捨てるのは使われていないものから)
@@ -65,7 +65,7 @@ export function createEmoteSaver(storageKey) {
         if (!timer || due < dueAt) {
           if (timer) clearTimeout(timer);
           dueAt = due;
-          timer = /** @type {any} */ (setTimeout(() => void save(), wait));
+          timer = /** @type {any} */ (setTimeout(() => { void save(); }, wait));
         }
       }
       return seen.size;

@@ -59,7 +59,7 @@ export function parseKickChannelFromUrl(url) {
 }
 
 /** 本文タグと、メッセージ横の emotes 配列から画像の対応を取る @param {unknown} content @param {unknown} data */
-function emotesOf(content, data) {
+export function kickEmotesOfMessage(content, data) {
   const d = obj(data);
   /** @type {unknown[]} */
   const nodes = [];
@@ -272,7 +272,7 @@ export function parseKickEvent(frame, ctx = {}) {
       color: /^#[0-9a-f]{6}$/i.test(String(identity?.color || '')) ? String(identity?.color) : '',
       postedAtMs: parseKickTime(d.created_at) || now,
       // 絵文字の名前 → 画像(本文は名前のまま・画面だけ画像にする)
-      ...emotesOf(d.content, d),
+      ...kickEmotesOfMessage(d.content, d),
     };
   }
 

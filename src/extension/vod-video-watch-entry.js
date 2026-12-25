@@ -11,6 +11,7 @@
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
 import { isRecordingConsentPending } from './recordingConsentGate.js';
+import { createEmoteSaver } from './pfEmoteStore.js';
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import {
   rememberInfluenceCounts,
@@ -173,6 +174,7 @@ const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh(), onState:
  */
 /** v0.1.2375: TikTok の動画のコメント(一覧の口・最初の 1 ページ+続きを読むとき) */
 const ttVodFeed = createTtVodCommentFeed({ onProgress: () => refresh(), onState: () => publishTwFeedState() });
+const kkEmoteSaver = createEmoteSaver('yt_kk_emotes');
 const kkVodSeed = createKkVodCommentSeed({
   resolve: async (videoId, channelSlug) => {
     const url = kickChannelApiUrl(channelSlug);
@@ -184,6 +186,8 @@ const kkVodSeed = createKkVodCommentSeed({
   },
   onLoaded: () => { if (isVodVideoWatchUrl(watchPageUrl())) refresh(); },
   onState: () => publishTwFeedState(),
+  // ライブと同じ置き場に絵文字の画像を覚える(会場・横の欄が本文の名前を画像にする)
+  onEmotes: (emotes) => { void isRecordingConsentPending().then((pending) => { if (!pending) kkEmoteSaver.takeFrom([{ emotes }]); }, () => {}); },
 });
 
 /** Instagram の投稿・リール。ページが受け取ったコメントをためる(igPostFeed.js・Instagram のページでだけ聞く) */

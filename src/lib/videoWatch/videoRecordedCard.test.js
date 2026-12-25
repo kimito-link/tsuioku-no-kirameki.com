@@ -56,6 +56,11 @@ describe('動画共通の累積記録', () => {
     const all=mergeVideoRecordedRows([legacy,{...legacy,id:'old-seq-2'}],[a]);
     expect(all).toHaveLength(1);expect(all[0].id).toBe(a.id);
   });
+  it('前の版の Kick 録画の [emote:…] 入りの控えは、読み直した行と1件にまとまる', () => {
+    const row = (text) => ({ id: videoRecordedCommentId({ author: 'kk:@a', time: '00:12', text }), channelId: 'kk:@a', replayTimeText: '00:12', text });
+    const all = mergeVideoRecordedRows([row('[emote:37226:KEKW] わこつ')], [row('KEKW わこつ')]);
+    expect(all.map((r) => r.text)).toEqual(['KEKW わこつ']);
+  });
   it('既存の題・未取得の公式値を空にしない', () => {
     const w=wrap();const c=accumulatedVideoCard({...w.card,title:'known',viewCount:12,facts:{commentTotal:4}}, {...w.card,title:'',viewCount:null,facts:{commentTotal:null}},[],videoRecordedCardKey(w));
     expect(c.title).toBe('known');expect(c.viewCount).toBe(12);expect(c.facts.commentTotal).toBe(4);
