@@ -808,6 +808,7 @@ function startReader(slug, key, ids) {
     flush();
     waitingBatches.sendAllNow();
     stopped = true;
+    boardSched.stop(); // 移るたびに前の配信の順位表の見張りが残っていた(最長1分・Twitch/SHOWROOM/ミクチャと同じく止める)
     if (reconnectTimer) clearTimeout(reconnectTimer);
     clearInterval(pingTimer);
     try {
