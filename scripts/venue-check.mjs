@@ -224,7 +224,7 @@ function influenceMark(a, timeline = []) {
   const detail = `顔 ${a.faces}・人数あり ${a.withCount}(札なし ${a.missing})・人数を出していない ${a.noCount}・未読 ${a.unread}・ID なし ${a.noKeys}・部品を通っていない ${a.unregistered}` +
     `・消えた札 ${a.dropped ?? '?'}・控えから消えた人 ${a.lost ?? '?'}` + (a.droppedAt?.length ? `(${a.droppedAt.slice(0, 5).join('、')})` : '') +
     (a.reads ? `・人数の読み取り 頼んだ${a.reads.asked}/読めた${a.reads.read}/失敗${a.reads.failed}/満杯で断った${a.reads.full}/待ち${a.reads.queued}・届くまで 中央${fmtSec(a.reads.waitP50Ms)}/最長${fmtSec(a.reads.waitMaxMs)}` + (a.reads.failures?.length ? `(失敗: ${a.reads.failures.slice(0, 3).join('、')})` : '') : '') +
-    (timeline.length ? `・会場を開いてから: ${timeline.map((p) => `${p.at}秒 未読${p.unread}/札${p.withCount}${p.dropped ? `/消えた${p.dropped}` : ''}`).join(' ')}` : '') +
+    (timeline.length ? `・会場を開いてから: ${timeline.map((p) => `${p.at}秒 未読${p.unread}/人数あり${p.withCount}${p.missing ? `/札なし${p.missing}` : ''}${p.dropped ? `/消えた${p.dropped}` : ''}`).join(' ')}` : '') +
     (a.missingKeys?.length ? `・札なしの人 ${a.missingKeys.slice(0, 5).join(' ')}` : '') + (a.unregisteredAt?.length ? `・部品外 ${a.unregisteredAt.slice(0, 5).join('、')}` : '') + (where ? `【場所ごと】${where}` : '');
   const droppedEver = Math.max(Number(a.dropped) || 0, Number(a.lost) || 0, ...timeline.map((p) => Math.max(p.dropped || 0, p.lost || 0)));
   return { mark: a.faces === 0 ? '—' : a.missing || a.unregistered || droppedEver ? '×' : '○', detail };
@@ -316,7 +316,7 @@ async function runTarget(ctx, t, index) {
       if (s % 6 === 0) {
         const ia = await readInfluenceAudit(ctx, page).catch(() => null);
         const a = ia?.venue;
-        if (a && !a.error) raw.influenceTimeline.push({ at: s + 3, faces: a.faces, withCount: a.withCount, unread: a.unread, dropped: a.dropped || 0, lost: a.lost || 0 });
+        if (a && !a.error) raw.influenceTimeline.push({ at: s + 3, faces: a.faces, withCount: a.withCount, unread: a.unread, missing: a.missing || 0, dropped: a.dropped || 0, lost: a.lost || 0 });
       }
       const v = await readVenue(page).catch(() => null);
       if (!v) continue;

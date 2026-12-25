@@ -5,7 +5,7 @@ import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { igProfileUrl } from '../instagram/igParse.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
-import { influenceBadgeHtml } from '../influenceBadge.js';
+import { influenceBadgeHtml, syncInfluenceBadge } from '../influenceBadge.js';
 import { influenceFaceAttr } from '../personTileDom.js';
 
 /**
@@ -117,14 +117,40 @@ export function setVideoInfluenceOf(fn) {
   videoInfluenceOf = typeof fn === 'function' ? fn : null;
 }
 
+/** @param {any} person */
+function videoInfluenceMarkOf(person) {
+  try { return videoInfluenceOf ? videoInfluenceOf(person) : null; } catch { return null; }
+}
+
 /**
  * @param {any} person
  * @returns {string} HTML(人数が無ければ空)
  */
 export function videoInfluenceTagHtml(person) {
-  let mark = null;
-  try { mark = videoInfluenceOf ? videoInfluenceOf(person) : null; } catch { mark = null; }
-  return influenceBadgeHtml(mark, 'line');
+  return influenceBadgeHtml(videoInfluenceMarkOf(person), 'line');
+}
+
+/** 返信した人の行の顔の番号(data-nl-face)→ その人。人数が後から届いたときに札を付け直すのに使う */
+const authorByFace = new Map();
+
+/**
+ * 返信した人の行(videoAuthorLineHtml)の札を、いまの人数に合わせる。行は作り直さない。
+ * 2026-12-25 りんく「影響力の数字が今まで出ていなかったけど急に付いた」: 返信した人の札は行を描いた時にしか付かず、
+ *   人数が後から届いても、動画の席が全部作り直されるまで出なかった(会社PC の計器で札なし 8)。
+ * @param {ParentNode | null | undefined} root
+ */
+export function refreshVideoAuthorInfluence(root) {
+  if (!root || typeof root.querySelectorAll !== 'function' || !videoInfluenceOf) return;
+  for (const el of root.querySelectorAll('.nl-reply-author[data-nl-face]')) {
+    const person = authorByFace.get(el.getAttribute('data-nl-face'));
+    if (!person) continue;
+    const name = el.querySelector('.nl-reply-author__name');
+    const now = /** @type {HTMLElement | null} */ (el.querySelector(':scope > .nl-tl-influence'));
+    syncInfluenceBadge(now, videoInfluenceMarkOf(person), 'line', (made) => {
+      if (name) name.insertAdjacentElement('afterend', made);
+      else el.appendChild(made);
+    }, el.ownerDocument);
+  }
 }
 
 /**
@@ -148,8 +174,11 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
   const nameHtml = a.href
     ? `<a class="nl-reply-author__name" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer">${esc(shown)}</a>`
     : `<span class="nl-reply-author__name">${esc(shown)}</span>`;
+  const faceAttr = influenceFaceAttr(raw);
+  const faceId = (faceAttr.match(/"(\d+)"/) || [])[1];
+  if (faceId) authorByFace.set(faceId, raw);
   return (
-    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}"${influenceFaceAttr(raw)}>` +
+    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}"${faceAttr}>` +
     face +
     nameHtml +
     videoInfluenceTagHtml(raw) +
