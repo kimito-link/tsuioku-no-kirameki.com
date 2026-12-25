@@ -14,7 +14,8 @@ import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isMarketingSupportRow } from './marketingAggregate.js';
-import { nameOf, uidOf } from './marketingOperatorReport.js';
+import { commentPersonId as uidOf } from './commentPerson.js';
+import { nameOf } from './marketingOperatorReport.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
 /** これより少ない配信は割合を出さない(数件で割合が大きく動くため)。 */

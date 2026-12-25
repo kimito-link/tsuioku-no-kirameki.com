@@ -13,6 +13,7 @@ import {
   readInfluenceCount,
   writeInfluenceCache,
 } from './influentialViewer.js';
+import { isBroadcasterRow } from './commentPerson.js';
 import { rankByInfluence } from './influenceRanking.js';
 import { FOLLOWER_NOUN, followerSampleForDisplay, followerSamplesWithinBroadcast } from './platform/followerCountSample.js';
 
@@ -106,23 +107,6 @@ export function withReportFollowCounts(cache, report, now = Date.now()) {
   const out = { .../** @type {Record<string, unknown>} */ (cache && typeof cache === 'object' ? cache : {}) };
   for (const { key, count } of pairs) Object.assign(out, writeInfluenceCache({}, key, count, now));
   return out;
-}
-
-/**
- * 配信者(投稿者)本人の行か。
- * @param {unknown} row
- * @param {string} broadcaster
- */
-export function isBroadcasterRow(row, broadcaster) {
-  if (!row || typeof row !== 'object') return false;
-  const rec = /** @type {Record<string, unknown>} */ (row);
-  if (rec.isCreator === true) return true;
-  if (!broadcaster) return false;
-  const bare = (/** @type {string} */ s) => s.slice(s.indexOf(':') + 1);
-  return [rec.userId, rec.channelId, rec.ytChannelId].some((value) => {
-    const s = String(value ?? '').trim();
-    return !!s && (s === broadcaster || bare(s) === broadcaster || bare(broadcaster) === s);
-  });
 }
 
 /**

@@ -11,7 +11,8 @@
  */
 
 import { influenceKeysForPerson, isInfluentialViewer } from './influentialViewer.js';
-import { isBroadcasterRow, reportFollowerNoun, reportInfluenceCount, reportInfluenceKeyPrefix } from './reportInfluence.js';
+import { isBroadcasterRow } from './commentPerson.js';
+import { reportFollowerNoun, reportInfluenceCount, reportInfluenceKeyPrefix } from './reportInfluence.js';
 import { followerSamplesWithinBroadcast, usableFollowerSamples } from './platform/followerCountSample.js';
 import { toEpochMs } from './timeAuthority.js';
 import { isViewerCommentRow } from './viewerCommentPace.js';

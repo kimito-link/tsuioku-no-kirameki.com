@@ -2,6 +2,7 @@
  * @typedef {import('./commentRecord.js').StoredComment} StoredComment
  */
 
+import { commentPersonId, isBroadcasterRow } from './commentPerson.js';
 import { MARKETING_TIMELINE_MAX_MINUTES } from './marketingTimeSpan.js';
 import { vposToElapsedSinceBeginMs } from './vposBase.js';
 export { MARKETING_TIMELINE_MAX_MINUTES };
@@ -208,7 +209,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
       rowLv === targetLv &&
       c.text &&
       String(c.text).trim() &&
-      !(broadcasterUid && String(c.userId || '').trim() === broadcasterUid)
+      !isBroadcasterRow(c, broadcasterUid)
     );
   });
 
@@ -234,10 +235,15 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   const userMap = new Map();
   const timestamps = [];
 
+  let unattributedComments = 0;
   for (const c of engagementComments) {
-    const uid = c.userId || `anon:${(c.commentNo || c.id || '').slice(0, 12)}`;
+    const uid = commentPersonId(c);
     const t = c.capturedAt || 0;
     timestamps.push(t);
+    if (!uid) {
+      unattributedComments += 1;
+      continue;
+    }
 
     // アカウント種別は accountStatusKind.js の読み方(1=プレミアム / 0=一般 / 無し=不明)。
     // ユーザー単位では「最も強い既知の属性」を採用する（premium が一度でも付けば premium）。
@@ -305,14 +311,14 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
     const t = Number(c.capturedAt) || 0;
     if (!(t > 0)) continue; // 時刻の無い行(古い/取り込み)は1分ごとの山に入れない(件数の合計には入る)
     const minute = Math.floor((t - minT) / 60000);
-    const uid = c.userId || `anon:${(c.commentNo || '').slice(0, 12)}`;
+    const uid = commentPersonId(c);
     let b = bucketMap.get(minute);
     if (!b) {
       b = { count: 0, uids: new Set() };
       bucketMap.set(minute, b);
     }
     b.count++;
-    b.uids.add(uid);
+    if (uid) b.uids.add(uid);
   }
 
   /** @type {TimelineBucket[]} */
@@ -370,25 +376,15 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   const vposThirds = computeVposThirds(engagementComments, opts);
   const quarterEngagement = computeQuarterEngagement(engagementComments, minT, maxT);
 
-  // v0.1.1668: 「人」として数えるのは userId のあるユーザーだけ。userId 空のコメントは、uniqueUsers では 1 コメント=1 人と
-  //   数えられて参加者が過大になる(従来の値は後方互換のため残す)。ID 空は【件数】として別に出し、人には混ぜない(§12.8)。
-  const identifiedSet = new Set();
-  let unattributedComments = 0;
-  for (const c of engagementComments) {
-    const u = String(c.userId || '').trim();
-    if (u) identifiedSet.add(u);
-    else unattributedComments += 1;
-  }
-
   const report = {
     liveId,
     totalComments: engagementComments.length,
     uniqueUsers: users.length,
-    identifiedUsers: identifiedSet.size,
+    identifiedUsers: users.length,
     unattributedComments,
     avgCommentsPerUser:
       users.length > 0
-        ? Math.round((engagementComments.length / users.length) * 10) / 10
+        ? Math.round(((engagementComments.length - unattributedComments) / users.length) * 10) / 10
         : 0,
     medianCommentsPerUser: median,
     peakMinute,
@@ -705,7 +701,8 @@ function computeQuarterEngagement(filtered, minT, maxT) {
   const lastQ = new Set();
   for (const c of filtered) {
     const t = c.capturedAt || 0;
-    const uid = c.userId || `anon:${(c.commentNo || c.id || '').slice(0, 12)}`;
+    const uid = commentPersonId(c);
+    if (!uid) continue;
     if (t >= minT && t <= q1End) firstQ.add(uid);
     if (t >= q4Start && t <= maxT) lastQ.add(uid);
   }

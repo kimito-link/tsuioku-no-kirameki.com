@@ -353,8 +353,9 @@ describe('名前セルは空欄にしない', () => {
         expect(name, `${platform} empty name cell`).not.toBe('');
       }
       if (platform === 'niconico') {
-        expect(names).toContain('匿名');
         expect(names).toContain('ID 4046119');
+        // 誰の発言か分からない行は、人の一覧に「匿名」1人として並べない
+        expect(names).not.toContain('匿名');
       }
       if (platform === 'twitch' || platform === 'kick') {
         expect(names).toContain('lantern');

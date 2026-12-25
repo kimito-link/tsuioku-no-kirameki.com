@@ -6,6 +6,7 @@
 
 import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { toEpochMs } from './timeAuthority.js';
+import { commentPersonId as uidOf, isBroadcasterRow } from './commentPerson.js';
 import { buildInfluenceRanking, reportInfluenceLabel } from './reportInfluence.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
@@ -54,20 +55,6 @@ export const OPERATOR_SECTION_ORDER = Object.freeze([
   'peaks',
   'related',
 ]);
-
-/**
- * @param {unknown} c
- * @returns {string}
- */
-export function uidOf(c) {
-  if (!c || typeof c !== 'object') return '';
-  const row = /** @type {any} */ (c);
-  if (row.isAnonymous === true) return '';
-  // is184 の印は見ない: userId があれば人の鍵は userId(匿名 a: もこの配信の中では同じ人)。
-  // 旧い取り込みは表示位置(下・上)を is184 と読み、数値 ID の人にも印を付けていた(2026-12-15)。
-  // userId の無い行は印があっても無くても '' で、保存行の正本 isStoredComment184 と食い違わない。
-  return String(row.userId || row.ytChannelId || row.channelId || '').trim();
-}
 
 /** @param {unknown} c */
 export function nameOf(c) {
@@ -610,7 +597,7 @@ export function buildOperatorReportModel(input) {
     if (broadcasterUid && uid && uid === broadcasterUid) return false;
     return true;
   });
-  const speech = speechCommentsForMarketing(comments);
+  const speech = speechCommentsForMarketing(comments).filter((c) => !isBroadcasterRow(c, broadcasterUid));
   const support = comments.filter((c) => isGiftRow(c));
   const past = Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : [];
   const basis = judgeNewVsRepeatBasis(past.length);
@@ -651,7 +638,9 @@ export function buildOperatorReportModel(input) {
   }
   // incomparable was incremented per comment; recount people
   incomparable = [...people.values()].filter((p) => !p.comparable).length;
-  const speechPeople = [...people.values()].filter((p) => p.comments.some((c) => !isMarketingSupportRow(c)));
+  const speakers = [...people.values()].filter((p) => !p.comments.some((c) => isBroadcasterRow(c, broadcasterUid)) && p.comments.some((c) => !isMarketingSupportRow(c)));
+  // 「コメントした人」の人数。ID の無い行と配信者(投稿者)本人は数えない(commentPerson.js)
+  const speechPeople = speakers.filter((p) => uidOf(p.comments[0]));
   const returningPeople = speechPeople.filter((p) => p.comparable && p.returning);
   const unmatchedPeople = speechPeople.filter((p) => p.comparable && !p.returning);
   const firstTimers = basis.ok ? unmatchedPeople : [];
@@ -748,8 +737,9 @@ export function buildOperatorReportModel(input) {
     for (const it of thanksItems) it.followerLabel = commenterFollowerLabel(it, input?.influenceCache, platformId);
   }
 
-  const topPeople = speechPeople
-    .slice()
+  // ID が無くても名前が分かる人は載せる。名前も ID も無い行は、1件ずつ「匿名」が並ぶだけなので載せない
+  const topPeople = speakers
+    .filter((p) => uidOf(p.comments[0]) || p.name)
     .sort((a, b) => b.comments.filter((c) => !isMarketingSupportRow(c)).length - a.comments.filter((c) => !isMarketingSupportRow(c)).length)
     .slice(0, 20)
     .map((p) => ({

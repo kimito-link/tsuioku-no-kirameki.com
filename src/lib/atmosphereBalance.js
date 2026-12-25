@@ -754,6 +754,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
   /** @type {Map<string, { count: number, named: boolean, isAnonymous: boolean, relation: string }>} */
   const people = new Map();
   let anonymousComments = 0;
+  let unknownRows = 0;
   let newComments = 0;
   let relationKnown = 0;
   for (let i = 0; i < comments.length; i += 1) {
@@ -767,6 +768,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     const key = anon
       ? (genericAnonId(c.userId) ? `anon#${i}` : `anon:${c.userId || c.name || i}`)
       : (c.userId || `named:${c.name || i}`);
+    if (!c.name && (!c.userId || genericAnonId(c.userId))) unknownRows += 1;
     const cur = people.get(key);
     if (cur) cur.count += 1;
     else people.set(key, { count: 1, named: !anon, isAnonymous: anon, relation: c.relation || '' });
@@ -777,7 +779,9 @@ export function computeAtmosphereBalance(source, opts = {}) {
   const namedCounts = [...people.values()].filter((p) => p.named).map((p) => p.count).sort((a, b) => b - a);
   const top3 = namedCounts.slice(0, 3).reduce((s, n) => s + n, 0);
   const top3Share = namedPeople > 0 && total > 0 ? top3 / total : null;
-  const perPersonAvg = uniquePeople > 0 ? Math.round((total / uniquePeople) * 10) / 10 : null;
+  // ID も名前も無い行は誰の発言か分からない。1件=1人にすると平均が下がるので、人も件数も平均に入れない
+  const perPersonAvg = uniquePeople > unknownRows
+    ? Math.round(((total - unknownRows) / (uniquePeople - unknownRows)) * 10) / 10 : null;
   const anonymousRate = total > 0 && anonymousComments > 0 ? anonymousComments / total : null;
   const newShare = relationKnown > 0 ? newComments / relationKnown : null;
 

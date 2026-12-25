@@ -44,6 +44,17 @@ describe('ポップアップとレポート・マーケの人数が揃う', () =
     expect(Number(vm.uniqueUsers.text)).toBe(gap.uniqueCommenters);
   });
 
+  it('誰の発言か分からないコメント（ID なし）が混ざっても、横の欄とレポートの人数は同じ（1件=1人にしない）', () => {
+    const rows = [...comments, ...[1, 2, 3].map((n) => ({ liveId: 'lv1', commentNo: String(900 + n), userId: '', text: `不明${n}`, capturedAt: nowMs - n * 1000 }))];
+    const snapshot = { liveId: 'lv1', viewerCountFromDom: 10, recentActiveUsers: 1, broadcasterUserId: '99999' };
+    const vm = buildWatchMetaCardAudienceViewModel(snapshot, { nowMs, prevForReactions, commentEntries: rows });
+    const mkt = aggregateMarketingReport(rows, 'lv1', { broadcasterUserId: '99999' });
+    expect(vm.uniqueUsers.text).toBe('3');
+    expect(mkt.uniqueUsers).toBe(3);
+    expect(mkt.unattributedComments).toBe(3);
+    expect(mkt.totalComments).toBe(7);
+  });
+
   it('ギフトの「N 人を記録中」はマーケの「アイテムを投げた人」と同じ数（匿名の送り主も1人ずつ数える）', () => {
     const giftUsers = [
       { userId: '20001', nickname: 'A', capturedAt: 3 },

@@ -232,7 +232,7 @@ describe('参加者の人数(v0.1.1668): ID のない人を別人にして増や
   });
   it('★ヒーローの「参加者」は ID のある人数。ID 空のコメントは人数に入れず、件数として別に注記する', () => {
     const report = aggregateMarketingReport([mk(1, 'u1'), mk(2, 'u1', 1000), mk(3, '', 2000), mk(4, '', 3000), mk(5, '', 4000)], 'lv9');
-    expect(report.uniqueUsers).toBe(4); // 旧: ID 空を1コメント=1人
+    expect(report.uniqueUsers).toBe(1);
     const html = buildMarketingDashboardHtml(report, { maskShareLabels: true });
     // 一言まとめ(共有用): 人数は ID のある 1 人。過大な 4 人にしない
     expect(html).toContain('5件 / 1人');

@@ -24,6 +24,8 @@ describe('1か所だけに置く決まり', () => {
       'comment-before-open': 'if (row.skipVoice === true) return false;',
       'profile-cache-writer': 'await storageSetSafe({ [KEY_USER_COMMENT_PROFILE_CACHE]: popupUserCommentProfileMap });',
       'influence-read': 'const n = readInfluenceCount(map, key, Date.now());',
+      'comment-person': "const uid = c.userId || `anon:${(c.commentNo || '').slice(0, 12)}`;",
+      'influence-rank': 'people.sort((a, b) => b.followerCount - a.followerCount);',
       'influence-badge': "tag.className = 'nl-influence-tag is-quiet';",
       'negative-visibility': 'const items = buildSupportActivityTimeline(comments, gifts);',
       'face-on-error': 'img.onerror = () => { img.hidden = true; };',

@@ -136,9 +136,8 @@ export function buildReportPreviewLines(p, ctx = {}) {
   const parts = [];
   parts.push(`本文コメント ${total.toLocaleString('ja-JP')}`);
   // v0.1.859: 「コメントした人」は HTML レポート本体(resolveCommentsParticipation・marketingChartsHtml.js)と
-  //   同じ正本=gap の commenters(識別可能な実人数・匿名 a:hash 含む)を使う。marketing の uniqueUsers は
-  //   userId 空コメントを `anon:commentNo` で1件ずつ別人カウントするため過大=正本にしない(二枚舌を出さない)。
-  //   commenters が未取得(popup 未起動等)の時だけ uniqueUsers を「のべ別キー」と明示してフォールバック。
+  //   同じ正本=gap の commenters(ID の分かる実人数・匿名 a:hash 含む)を使う。未取得(popup 未起動等)の時だけ、
+  //   同じ数え方(commentPerson.js)の marketing の uniqueUsers にフォールバックする。
   // v0.1.861: 数値に信頼度注釈を添える(匿名主体=推定寄り 等)=見る人が確定値と推定を取り違えない。
   if (p.commenters > 0) {
     parts.push(`コメントした人 ${withConfidence(`${p.commenters.toLocaleString('ja-JP')}人`, 'commenters', ctx)}`);

@@ -24,8 +24,12 @@ describe('参加者数: ID のあるユーザーだけを人として数える(v
     const r = aggregateMarketingReport(comments, 'lv1');
     expect(r.identifiedUsers).toBe(2);
     expect(r.unattributedComments).toBe(2);
-    // 後方互換: 従来の uniqueUsers(ID 空を1コメント=1人と数える)は残す
-    expect(r.uniqueUsers).toBe(4);
+    // 人数を出すほかの値も同じ人だけで数える
+    expect(r.uniqueUsers).toBe(2);
+    expect(r.topUsers.map((u) => u.userId)).toEqual(['u1', 'u2']);
+    expect(r.segmentCounts).toEqual({ heavy: 0, mid: 0, light: 1, once: 1 });
+    expect(r.avgCommentsPerUser).toBe(1.5);
+    expect(r.timeline.reduce((n, b) => Math.max(n, b.uniqueUsers), 0)).toBe(2);
   });
   it('ID 空が無ければ identifiedUsers と uniqueUsers は一致する', () => {
     const r = aggregateMarketingReport([c(1, 'u1', 'a'), c(2, 'u2', 'b', 1000)], 'lv1');
@@ -264,7 +268,8 @@ describe('aggregateMarketingReport - broadcaster 除外', () => {
       broadcasterUserId: 'broadcaster'
     });
     expect(r.totalComments).toBe(1);
-    expect(r.topUsers.find((u) => u.userId.startsWith('anon:'))).toBeDefined();
+    expect(r.unattributedComments).toBe(1);
+    expect(r.topUsers).toEqual([]);
   });
 });
 
