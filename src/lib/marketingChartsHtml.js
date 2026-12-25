@@ -122,7 +122,7 @@ import { isBroadcasterRow } from './commentPerson.js';
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
 import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
-import { reportInfluenceLabel, withReportFollowCounts } from './reportInfluence.js';
+import { reportInfluenceLabel, withReportFollowCounts, withoutChatBotCounts } from './reportInfluence.js';
 import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
@@ -3240,7 +3240,10 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   marketingRenderCtx.platformId = String(opts.platform || opts.platformId || '').trim() || 'niconico';
   marketingRenderCtx.maskShare = maskShare;
   marketingRenderCtx.identiconResolver = typeof opts.anonymousIdenticonResolver === 'function' ? opts.anonymousIdenticonResolver : undefined;
-  const influenceCache = withReportFollowCounts(opts.influenceCache, r);
+  const influenceCache = withoutChatBotCounts(
+    withReportFollowCounts(opts.influenceCache, r),
+    [...(r.topUsers || []), ...(Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : [])],
+  );
   marketingRenderCtx.influenceCache = influenceCache;
   // ニコ生（platform 無し）は null。null の間は下の文言も計算も今までどおり。
   const view = marketingViewFor(opts.platform);
