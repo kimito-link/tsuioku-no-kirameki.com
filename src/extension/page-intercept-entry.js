@@ -716,7 +716,7 @@ import {
     }
   }
   /**
-   * WebSocket・XHR・EventSource に届いた分を、口を開いたときの番組を付けて読む。同じタブで別の番組へ移ったあとに届いた
+   * WebSocket・XHR・EventSource・fetch の本文に届いた分を、口を開いたときの番組を付けて読む。同じタブで別の番組へ移ったあとに届いた
    * 前の番組の分(数・番号と userId・入室・コメント)は読まない(fetch の残りと同じ決め方 ndgrFetchIsOfOtherProgram)。
    * @param {string|null|undefined} openLiveId 口を開いたときのページの番組
    * @param {() => void} read
@@ -1154,8 +1154,10 @@ import {
               try {
                 const cj = await res.clone().json();
                 diag.memberJsonHits = (Number(diag.memberJsonHits) || 0) + 1;
-                emitViewerJoinFromJsonRoot(cj);
-                dig(cj, 0);
+                readOfOpenProgram(fetchLiveId, () => {
+                  emitViewerJoinFromJsonRoot(cj);
+                  dig(cj, 0);
+                });
                 publishDiag();
               } catch { /* JSON parse failure — text/plain だが JSON ではない */ }
             }
@@ -1181,25 +1183,26 @@ import {
                   const { done, value } = await reader.read();
                   if (done) break;
                   if (value) {
-                    withNdgrFetchLiveId(fetchLiveId, () => {
+                    // 本文を JSON・文字として読む分(数・入室・番号と userId)も、始めたときの番組でなくなっていたら読まない
+                    readOfOpenProgram(fetchLiveId, () => {
                       if (pastParts) pastParts.push(value);
                       else tryProcessBinaryBuffer(value, ldAcc);
+                      extractFromBinaryText(dec.decode(value));
+                      const text = dec.decode(value, { stream: true });
+                      if (text.length > 3 && text.length < 500000) {
+                        try {
+                          const j = JSON.parse(text);
+                          emitViewerJoinFromJsonRoot(j);
+                          if (!tryForwardStatistics(j)) maybeRecordInterceptVisitorProbe(j);
+                          dig(j, 0);
+                        } catch { /* not JSON */ }
+                      }
                     });
-                    extractFromBinaryText(dec.decode(value));
-                    const text = dec.decode(value, { stream: true });
-                    if (text.length > 3 && text.length < 500000) {
-                      try {
-                        const j = JSON.parse(text);
-                        emitViewerJoinFromJsonRoot(j);
-                        if (!tryForwardStatistics(j)) maybeRecordInterceptVisitorProbe(j);
-                        dig(j, 0);
-                      } catch { /* not JSON */ }
-                    }
                   }
                 }
               } catch { /* stream end / abort */ } finally {
                 if (pastParts?.length) {
-                  withNdgrFetchLiveId(fetchLiveId, () => {
+                  readOfOpenProgram(fetchLiveId, () => {
                     processPastNdgrSegment(concatUint8Arrays(pastParts));
                   });
                   _ndgr.decoded++;
@@ -1214,7 +1217,7 @@ import {
           } else {
             try {
               const ab = await clone.arrayBuffer();
-              withNdgrFetchLiveId(fetchLiveId, () => tryProcess(ab));
+              readOfOpenProgram(fetchLiveId, () => tryProcess(ab));
             } catch { /* no-op */ }
           }
         } catch {
