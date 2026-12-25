@@ -349,11 +349,16 @@ async function tallyOne(live, prev) {
   const r = tally.result();
   const tallyAt = Date.now();
   const crawlBroken = stopA === 'crawl_error' || (stopB != null && stopB === 'crawl_error');
-  // ★短い上限の回が前回の続きまで届かずに止まったら、水位を進めない。進めると、間のコメントを二度と数えない。
+  // ★前回の続きまで届かずに止まったら、水位を進めない。進めると、間のコメントを二度と数えない。
   //   次の回(または次の run の長い上限の回)が同じ所からもう一度読む。
-  const fellShort = !isFirstPass && p != null && p.maxNo != null && stopA !== REACHED_HIGH_WATER && !COMPLETE_STOP_REASONS.has(stopA);
-  // ★壊れた回は state を進めない(次の回が同じ行をもう一度読む)ので、recent も出さない(二重に「増えた」と言わない)。
-  const rr = recentTally && !crawlBroken ? recentTally.result() : null;
+  //   いちばん長い上限(1 回目)でも届かないほど増えた配信だけは進める(待たせると、差が開くだけで永久に届かない)。
+  //   そのときは数え切れていない印(missed)を残し、最後まで遡れても「直近ぶん」のままにする。
+  const stoppedShort = p != null && p.maxNo != null && stopA !== REACHED_HIGH_WATER && !COMPLETE_STOP_REASONS.has(stopA);
+  const outgrew = stoppedShort && isFirstPass && stopA.startsWith('cap_');
+  const fellShort = stoppedShort && !outgrew;
+  const missed = !!(p && p.missed) || outgrew;
+  // ★state を進めない回は、次の回が同じ行をもう一度読むので、recent も出さない(二重に「増えた」と言わない)。
+  const rr = recentTally && !crawlBroken && !fellShort ? recentTally.result() : null;
   const sinceAt = lastTalliedAt.get(lv) || (p ? savedStateAt : 0) || 0;
   const entry = {
     rankers: r.rankers,
@@ -366,7 +371,7 @@ async function tallyOne(live, prev) {
     segments,
     bytes,
     ms: Date.now() - t0,
-    partial: !complete,
+    partial: !complete || missed,
     ...(rr ? { recent: rr.rankers, recentComments: rr.comments, recentAt: tallyAt, recentSince: sinceAt } : {})
   };
   if (!crawlBroken && !fellShort) lastTalliedAt.set(lv, tallyAt);
@@ -385,6 +390,7 @@ async function tallyOne(live, prev) {
       minNo: water.minNo ?? null,
       minVpos: water.minVpos ?? null,
       complete,
+      ...(missed ? { missed } : {}),
       comments: r.comments,
       uids: r.uids,
       runs: (p && Number(p.runs)) ? Number(p.runs) + 1 : 1

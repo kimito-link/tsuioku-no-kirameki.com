@@ -10,6 +10,7 @@ import { afterAll } from 'vitest';
 if (typeof document !== 'undefined') {
   /** @type {Set<any>} */
   const running = new Set();
+  const stop = globalThis.clearTimeout; // 試験が偽の時計に差し替えたままでも、本物の時計を止める
   for (const name of /** @type {const} */ (['setTimeout', 'setInterval'])) {
     const real = globalThis[name];
     // util.promisify(setTimeout) などの付き物も残す
@@ -20,7 +21,7 @@ if (typeof document !== 'undefined') {
     }, real);
   }
   afterAll(() => {
-    for (const id of running) globalThis.clearTimeout(id);
+    for (const id of running) stop(id);
     running.clear();
   });
 }

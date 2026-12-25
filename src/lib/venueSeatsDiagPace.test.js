@@ -40,6 +40,15 @@ describe('会場の席の点検結果を保存する間隔', () => {
     s.at(3000);
     expect(s.wrote).toEqual([[0, 1], [3000, 3]]);
   });
+  it('★人数が同じでも、配信が替わったら10秒待たずに残す', () => {
+    let t = 0;
+    const wrote = [];
+    const publish = createVenueSeatsDiagPace({ now: () => t, write: (obs) => wrote.push(obs.liveId), later: () => {}, isOpen: () => true });
+    publish({ liveId: 'lv1', enabled: true, participantCount: 5, seatsShown: 5 });
+    t = 3000;
+    publish({ liveId: 'lv2', enabled: true, participantCount: 5, seatsShown: 5 });
+    expect(wrote).toEqual(['lv1', 'lv2']);
+  });
   it('会場を閉じたあとには書かない', () => {
     const s = setup();
     s.at(0, 1);

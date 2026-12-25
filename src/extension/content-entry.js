@@ -1058,6 +1058,8 @@ let _liveIdChangedNonSwitchCount = 0;
  * 裏タブの間引きでも再描画でも、この待ちは縮みも伸びもしない。
  */
 const NON_WATCH_HIDE_TICK_THRESHOLD = 5;
+/** 視聴ページを離れて記録先を空にする前の配信。戻ったときに、別の配信へ移ったのかを見分ける。 @type {string|null} */
+let leftLiveId = null;
 const inlineHostLeave = createInlineHostLeaveClock({
   waitMs: NON_WATCH_HIDE_TICK_THRESHOLD * LIVE_POLL_MS,
   isKeepLocation() {
@@ -1068,6 +1070,7 @@ const inlineHostLeave = createInlineHostLeaveClock({
     return hasWatchCommentPanel() && (!isTop || isNicoVideoJpHost(href));
   },
   onFirstCommit() {
+    leftLiveId = liveId || leftLiveId;
     liveId = null;
     ndgrLastReceivedAt = 0;
     cancelPendingDeepHarvest();
@@ -12781,7 +12784,8 @@ function leavePreviousLive(nextLiveId) {
   // 別 lv へ切替＝leo-player も組み直されるので初回ゲートを再武装。
   resetInlineFirstPaintGate();
   pendingRoots.clear();
-  clearNdgrChatRowsPending();
+  // 視聴ページを離れていたときは、離れた時点で捨ててある。いま待っているのは次の配信の行なので残す。
+  if (liveId) clearNdgrChatRowsPending();
   clearInterceptReconcilePending();
   endedBulkHarvestTriggeredLiveId = '';
   endedBulkHarvestLastCheckedAt = 0;
@@ -12808,12 +12812,11 @@ function leavePreviousLive(nextLiveId) {
   programBeginAtMs = null;
   vposBaseAtMs = null;
   ndgrLastReceivedAt = 0;
-  liveId = nextLiveId;
-  reconnectMutationObserver();
-  gatherFromPage();
+  leftLiveId ||= liveId;
+  keepLiveAndFlushPending(nextLiveId);
 }
 
-/** 同じ配信のまま、または初めて番号が分かった。待っていた行を書く。 @param {string|null} sameLiveId */
+/** いまの配信の番号を決めて、待っていた行を書く。前の配信から移った・戻ったときは、ページからも集め直す。 @param {string|null} sameLiveId */
 function keepLiveAndFlushPending(sameLiveId) {
   liveId = sameLiveId;
   reconnectMutationObserver();
@@ -12822,15 +12825,20 @@ function keepLiveAndFlushPending(sameLiveId) {
     ndgrChatRowsPending = [];
     void flushNdgrChatRowsBatch(slice);
   }
+  if (sameLiveId && leftLiveId) {
+    leftLiveId = null;
+    gatherFromPage();
+  }
 }
 
 function syncLiveIdFromLocation() {
   const href = window.location.href;
   if (isNicoLiveWatchUrl(href)) {
     rememberWatchPageUrl();
-    const urlCtx = resolveWatchPageContext(href, liveId);
+    const known = liveId || leftLiveId;
+    const urlCtx = resolveWatchPageContext(href, known);
     // PR B2: ch のタブは番組(lv…)が分かればそのキーに書く。liveIdSwitched は保存 ID どうしで求め直す(番組が替わったときだけ true)。
-    const ctx = withStorageLiveId(urlCtx, liveId, resolveContentStorageLiveId(urlCtx.liveId));
+    const ctx = withStorageLiveId(urlCtx, known, resolveContentStorageLiveId(urlCtx.liveId));
     // v0.1.247: liveIdChanged ではなく liveIdSwitched で判定するように変更。
     //   `liveIdChanged` は「prev と liveId が違う」だけの粗い判定で、SPA navigation
     //   中の一時的 URL parse 失敗 (lv → null) でも true になっていた。これで
@@ -12916,7 +12924,7 @@ function syncLiveIdFromLocation() {
     const fromUrl = extractLiveIdFromUrl(href);
     const fromDom = extractLiveIdFromDom(document);
     const next = fromUrl || fromDom || liveId;
-    const known = liveId;
+    const known = liveId || leftLiveId;
     if (known && next && next !== known) leavePreviousLive(next);
     else {
       // 番号が分かる前に届いて待っている行は、初めて分かった配信の物なので捨てない

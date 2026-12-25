@@ -27,8 +27,8 @@ function bodyOf(src, name) {
 describe('content: ch のタブの保存 ID', () => {
   it('syncLiveIdFromLocation は URL の文脈を保存 ID に差し替え、リセットは保存 ID どうしの liveIdSwitched だけ', () => {
     const b = bodyOf(content, 'syncLiveIdFromLocation');
-    expect(b).toContain('const urlCtx = resolveWatchPageContext(href, liveId);');
-    expect(b).toContain('const ctx = withStorageLiveId(urlCtx, liveId, resolveContentStorageLiveId(urlCtx.liveId));');
+    expect(b).toContain('const urlCtx = resolveWatchPageContext(href, known);');
+    expect(b).toContain('const ctx = withStorageLiveId(urlCtx, known, resolveContentStorageLiveId(urlCtx.liveId));');
     expect(b).toContain('if (ctx.liveIdSwitched) {');
     // パネルへの通知は URL の ID(ch のタブは watch/ch… のまま。読むキーはパネルが決める)
     expect(b).toContain('notifyInlineIframeOfChannelSwitch(urlCtx.liveId || ctx.liveId);');

@@ -1,0 +1,135 @@
+{
+  "reviewedSha": "6cfa870be2821ec9550c357b43f8c32efacf2841",
+  "base": "890463df6195925b8bc500b49dc8a2135f7085af",
+  "at": "2026-12-25T08:32:22+00:00",
+  "fixedBy": "claude",
+  "what": "記録が2つに割れる(Twitch/Kick の配信の鍵の固定)・ギフトが2行になる(名前だけの行を番号つきの人へ合わせる)・公開の順位のコメントの数え漏れ・配信を移った直後の前の配信の数字・送れなかったときに顔の控えが消える、を直した。配信の切り替えの片付けを1か所にまとめ、会場の診断の書き込みの間隔をあけ、試験が終わったあとに残る時計を止めた",
+  "why": "同じ配信が別の配信として記録され、同じ人のギフトが2行になり、にぎわう配信のコメントが順位で少なく数えられていたため",
+  "focus": "stableStreamKey が別の配信を前の配信へ混ぜないか。giftMomentumAnalytics が同じ名前の別人へ合わせないか。profileCacheOwner の送信失敗時の戻し。liveCommentTally/createCrawlWater の続きの数え方(二重・漏れ)。content-entry.js の gatherFromPage・leavePreviousLive・keepLiveAndFlushPending(行の取りこぼし・前の配信への混入・片付け漏れ)。venueSeatsDiagPace の間隔。tests/setup/pageTimers.js が試験の失敗を隠さないか",
+  "files": [
+    ".pending-changelog/one-record-per-live.md",
+    ".record-path-baseline.json",
+    "AGENTS.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "scripts/live-comment-tally.mjs",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueAvatarRetry.wiring.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/chStorageLiveId.wiring.test.js",
+    "src/lib/giftMomentumAnalytics.js",
+    "src/lib/giftMomentumAnalytics.test.js",
+    "src/lib/laneTileStatsBeyondTop10.test.js",
+    "src/lib/liveCommentTally.js",
+    "src/lib/liveCommentTally.test.js",
+    "src/lib/platform/stableStreamKey.js",
+    "src/lib/platform/stableStreamKey.test.js",
+    "src/lib/profileCacheOwner.js",
+    "src/lib/profileCacheOwner.test.js",
+    "src/lib/venueLaneParity.wiring.test.js",
+    "src/lib/venueRecentRows.js",
+    "src/lib/venueSeatsDiagPace.js",
+    "src/lib/venueSeatsDiagPace.test.js",
+    "src/lib/venueTileCountCensusWiring.wiring.test.js",
+    "tests/setup/pageTimers.js",
+    "vitest.config.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 565,
+      "log": "20261225-172250-review-neon.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/giftMomentumAnalytics.js",
+          "line": 442,
+          "reason": "onlyUidOfName の構築が giftContributionRanking の集計ループ(459行目)より前にあり、comments の同姓同名も参照していない。giftEvents 等に uid:111「くろ」があり別人の uid:222「くろ」が giftContributionRanking や comments のみに存在する状態で officialGiftHistory に「くろ」があると、別人のギフトが uid:111 へ誤統合される。また uid が giftContributionRanking にしか無い人は onlyUidOfName に載らず、依然として name: 行と uid: 行の2行に割れて合計が二重計上される。",
+          "handled": "直した: 番号と名前の対応を、順位表と広告の集計のあとで作る。コメントに同じ名前の別人がいれば寄せない。試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "scripts/live-comment-tally.mjs",
+          "line": 354,
+          "reason": "fellShort に !isFirstPass が付いているため、1回目パス(--loop-seconds 無し時は全 run)で p.maxNo != null の増分巡回が cap_segments・cap_elapsed・aborted・rate_limited 等により前回水位(p.maxNo)へ届かず終了しても fellShort が false になる。そのまま state.maxNo が最新区画の最大番号へ進むため、前回 maxNo と今回到達した最古番号の間のコメントが [minNo, maxNo] の内側に閉じて以後の rowsBeyondWater で永久に数え漏れる(p.complete が true なら complete も true のまま残る)。",
+          "handled": "直した: 1回目でも、途切れや待たされで届かなかった回は水位を進めない。いちばん長い上限でも届かないほど増えた配信だけは進め(待たせると永久に届かない)、数え切れていない印を残して「直近ぶん」と出し続ける"
+        },
+        {
+          "severity": "高",
+          "file": "scripts/live-comment-tally.mjs",
+          "line": 356,
+          "reason": "recentTally の結果出力条件が `recentTally && !crawlBroken` のみで `!fellShort` が抜けている。fellShort 時は372行目で lastTalliedAt を進めず377行目で state も p のまま持ち越すため次回パスが同じ新着行を再度読むが、entry には recent / recentComments が出力されるため355行目のコメントに反して増分が二重に報告される。",
+          "handled": "直した: 水位を進めない回は、増えた分も出さない"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 12920,
+          "reason": "コメント欄分岐が `if (known && next && next !== known) leavePreviousLive(next)` に変わったことで、非watch離脱20秒後の inlineHostLeave.onFirstCommit()(1185行目)で liveId だけ null に戻った後に別配信へ移ると、known が null のため else へ入り leavePreviousLive が走らない。onFirstCommit は interceptedUsers(commentNo 鍵)・interceptedNicknames・interceptedAvatars・broadcasterUidCache・programBeginAtMs・vposBaseAtMs 等を消さないため、変更前と異なり前配信のキャッシュが新配信へ混入する(watch 分岐の12845行目も同様に liveId=null 復帰時は leavePreviousLive も gatherFromPage も呼ばれず clearThumbTimer 後のサムネ予約も再開しない)。",
+          "handled": "直した: 離れる前の配信の番号を覚え、別の配信なら片付け、同じ配信ならページから集め直す。拡張を読み込んだ試験で、直す前は時刻が332秒ずれ、直したあとはずれないことを確かめた(試験は次の PR で足す)"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 12773,
+          "reason": "leavePreviousLive は nextLiveId の単調ゲートを忘却(12780行目)し liveId を切り替えるが、observedRecordedCommentCount・recentCommentRing・lastOfficialEventDomBundle・_giftSubAppHistoryCache を初期化しない。直後に syncLiveIdFromLocation が showStoredRecordCountForCurrentLive()(12854/12926行目)→ persistPanelLiveSummaryIfDue(true)→ buildPanelSummaryPayloadForCurrentLive()(11101行目)を呼ぶため、新配信の panel_summary とタイムライン鏡に前配信の件数と recentCommentRing が書かれ、同時に _recordedDisplayMonotonicByLive に前配信の件数が再ラッチされて12780行目の忘却が無効化される。",
+          "handled": "見送り: leavePreviousLive が呼ぶ resetOfficialStatsState が、4つとも空にしている(件数は resetOfficialCommentSamplingState、直近の行は resetCommentTailState の中)"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/liveCommentTally.js",
+          "line": 311,
+          "reason": "createCrawlWater の take が312行目で全行(commentNo 付きの行や vpos=0 の運営・外れ値行を含む)から read の minVpos/maxVpos を畳み、番号なし行を `rowsBeyondWater([row], inPhase)` で絞っている。途中の区画に vpos=0 等の小さい vpos が1件でも混ざる(ndgrBackfillCrawl.js:104 記載の事象)か、隣接区画の境界で同一 vpos の別コメントがあると、以降の古い区画の番号なし行が [read.minVpos, read.maxVpos] の内側に入り欠落する。",
+          "handled": "直した: 番号の無い行は時刻の範囲で比べず、時刻・人・本文が同じ物だけを1回にする。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/platform/stableStreamKey.js",
+          "line": 10,
+          "reason": "`current?.key && !streamId ? current.key : build()` は streamId の有無だけを見て startedAtMs や経過時間を考慮しない。Kick/Twitch で streamId が取得できない状態(API 形式変化や GQL 連続失敗)のまま同チャンネルでオフライン判定を挟まず次の配信が始まった場合、info.startedAtMs が新しい配信開始時刻へ変わっていても仮キーを更新せず前の配信の記録へ混ぜ続ける。",
+          "handled": "直した: 番号が読めなくても、始まりの時刻が新しくなっていれば次の配信へ移る。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "extension-youtube/src/tw-content-entry.js",
+          "line": 783,
+          "reason": "`!info && !sameChannel` で `await sleep(2000)` して再取得したあと、現在の `parseTwChannelFromUrl(location.href)` が元の login と一致しているかや pagehide 済みかを確認せずに処理を続行している。2秒待機の間に別チャンネル・トップへ遷移したり pagehide で current=null / stop された場合でも、古い login のまま diag.channel / lastInfoAt を書き換え startReader と YT_STREAM_META 送信を実行する。",
+          "handled": "直した: 聞き終わったときに別のページへ移っていたら何もしない。Kick も同じにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup-entry.js",
+          "line": 6427,
+          "reason": "`_laneGiftPulse.pulseFor` の第3引数に `mirrorIsThisLive ? _kokenRowsCapturedAtMs : 0` を渡しているが、配信切替直後に refreshNorthStarAdRankingLane が先に完了すると `_northStarMirrorLanes.liveId` だけ新配信へ切り替わり(contributionRanking は空配列)、`_kokenRowsCapturedAtMs` には前配信の時刻が残ったままになる。その結果 mirrorIsThisLive が true になり空配列を前配信時刻で標本登録してしまい、新配信の koken capturedAt がそれ以前だった場合 liveGiftPulse.js:88 の `at <= cur.at` で実標本が無視される。",
+          "handled": "直した: 順位の行があるときだけ取得時刻を渡す"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/venueSeatsDiagPace.js",
+          "line": 17,
+          "reason": "sameCount が `participantCount` と `seatsShown` しか比較せず `obs.liveId` や `enabled` を見ない。別配信へ移った直後や会場を閉じて開き直した直後に偶然同じ人数・席数だった場合、10秒間引きに入り `!sameCount` が偽のため遅延予約(23行目)も張られず、次の描画が無ければ KEY_VENUE_SEATS_DIAG が前配信の liveId のまま残る。",
+          "handled": "直した: 配信の番号と開いているかも比べる。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "tests/setup/pageTimers.js",
+          "line": 22,
+          "reason": "vitest.config.js の setupFiles として全 happy-dom 試験に一律適用され、afterAll で未解放タイマーを無条件に止めるため、本来 stop/close/dispose でタイマーを止めるべき実装のリークや teardown 後の例外発生による試験失敗が隠れる。また23行目が退避済みの元 clearTimeout/clearInterval ではなく実行時の `globalThis.clearTimeout` のみを呼び、完了・解除済み ID も running から除かないため、vi.useFakeTimers() や clearTimeout のスパイを使う試験で実タイマーが止まらない・スパイ呼び出し回数を汚す問題がある。",
+          "handled": "直した: 止めるときは、最初に控えた本物の clearTimeout を使う。片付け忘れが隠れる点は見送った(ページに注入するスクリプトは止める口を持たない作りで、試験の中の失敗は今も落ちる)"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/profileCacheOwner.js",
+          "line": 218,
+          "reason": "putProfile が `{ ...row, nickname: row.nickname || prev?.nickname, avatarUrl: row.avatarUrl || prev?.avatarUrl }` としており `prev?.at` を引き継がないため、送信失敗時の戻し(234行目)で at を持つ p に対して送信中に届いた at 無しの名前のみ行を重ねると at が落ち、applyProfileCacheWrite(58行目)で元の updatedAt ではなく now 扱いになる。また sendToOwner 待機中に reset() が呼ばれた場合、失敗分岐の233〜236行目が reset 前の p・f を profiles・follows へ戻してしまう。",
+          "handled": "直した: 前の時刻を引き継ぐ。送っている間に控えを消したら戻さない。試験を2つ足した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -51,7 +51,7 @@ describe('popup の withLaneTileStats は全行を使う(別配信の控えは�
   it('★配信を移った直後は、鏡に残った前の配信の値を使わない(ギフトの増え方の標本にも数えない)', () => {
     expect(body).toContain('const mirror = mirrorIsThisLive ? _northStarMirrorLanes : { contributionRanking: [], adRanking: [] };');
     expect(body.match(/_northStarMirrorLanes/g)).toHaveLength(2);
-    expect(body).toContain('mirrorIsThisLive ? _kokenRowsCapturedAtMs : 0');
+    expect(body).toContain('mirror.contributionRanking.length ? _kokenRowsCapturedAtMs : 0');
   });
 
   it('★全行は取得処理(10位に切る直前)で控える', () => {

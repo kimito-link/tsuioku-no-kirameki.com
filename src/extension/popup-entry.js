@@ -6424,7 +6424,7 @@ function withLaneTileStats(buckets) {
     const gift = _laneGiftPulse.pulseFor(
       STORY_SOURCE_STATE.liveId,
       pulseRowsFromKokenRows(mirror.contributionRanking),
-      mirrorIsThisLive ? _kokenRowsCapturedAtMs : 0 // 空の一覧を標本に数えると、次の標本で全員が増えたことになる
+      mirror.contributionRanking.length ? _kokenRowsCapturedAtMs : 0 // 空の一覧を標本に数えると、次の標本で全員が増えたことになる
     );
     // 熱い人(+N件)= 行の時刻が直近60秒の行を人ごとに数える(laneHeatTracker.js が正本)。
     //   2026-12-07: 旧版は累計件数の増分で数えていたため、過去ログの読み足しや部分的な記録から戻るたびに全員に +N件 が付いた。

@@ -131,6 +131,24 @@ describe('analyzeGiftMomentum', () => {
     expect(two.senderRows.find((r) => r.userId === '222')?.totalPoints).toBe(300);
   });
 
+  it('★番号が順位表にしか無い人も1行にまとめ、コメントに同じ名前の別人がいれば寄せない', () => {
+    const history = [{ advertiserName: 'くろ', point: 1500, isAnonymous: false }];
+    const ranked = analyzeGiftMomentum({
+      comments: [],
+      officialGiftHistory: history,
+      giftContributionRanking: [{ rank: 1, userId: '111', name: 'くろ', contribution: 1500, isAnonymous: false }]
+    });
+    expect(ranked.senderRows).toHaveLength(1);
+    expect(ranked.totals.totalPoints).toBe(1500);
+
+    const other = analyzeGiftMomentum({
+      comments: [{ userId: '222', nickname: 'くろ', text: 'こんばんは', capturedAt: BASE }],
+      giftEvents: [{ userId: '111', nickname: 'くろ', itemId: 'g', itemName: '花束', point: 300, message: '', contributionRank: null, capturedAt: BASE }],
+      officialGiftHistory: history
+    });
+    expect(other.senderRows.find((r) => r.userId === '111')?.totalPoints).toBe(300);
+  });
+
   it('giftUsers だけのときは近似時刻としてタイミングを出す', () => {
     const result = analyzeGiftMomentum({
       comments: [

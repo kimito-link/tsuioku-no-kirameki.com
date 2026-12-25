@@ -254,6 +254,14 @@ describe('createCrawlWater(1回の巡回)', () => {
     expect(crawl.take([row(3000), row(2500)])).toHaveLength(2);
     expect(crawl.take([row(2500), row(2000), row(900)]).map((r) => r.vpos)).toEqual([2000]);
   });
+
+  it('★番号の無い行は、番号つきの行や時刻0の行に挟まれても、同じ時刻の別の人でも落とさない', () => {
+    const crawl = createCrawlWater({ maxNo: null, minNo: null, maxVpos: null, minVpos: null });
+    crawl.take([{ commentNo: '9', userId: '1', vpos: 0 }, { commentNo: '10', userId: '1', vpos: 9000 }]);
+    const rows = [{ commentNo: '', userId: '2', vpos: 500 }, { commentNo: '', userId: '3', vpos: 500 }];
+    expect(crawl.take(rows)).toHaveLength(2);
+    expect(crawl.take(rows)).toHaveLength(0);
+  });
 });
 
 describe('waterOf', () => {
