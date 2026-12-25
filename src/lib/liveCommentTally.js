@@ -291,3 +291,28 @@ export function waterOf(rows, prev) {
   }
   return { maxNo, maxVpos, minNo, minVpos };
 }
+
+/**
+ * 1回の巡回(新しい区画から古い区画へ進む)で、まだ数えていない行を選び、水位を畳む。
+ * 比べる相手は【巡回に入る前の水位】。今回読んだ区画で水位を進めながら比べると、2つ目より古い区画は
+ * 「もう数えた範囲の中」に見えて、まるごと数えなくなる。
+ * 番号のある行の重なりは createCommentTally の番号の控えが1回にする。番号の無い行は、今回読んだ時刻の外だけ採る。
+ * @param {CommentWater} startWater
+ */
+export function createCrawlWater(startWater) {
+  let water = waterOf([], startWater);
+  let read = waterOf([]);
+  return {
+    /** @param {unknown} rows @returns {any[]} まだ数えていない行 */
+    take(rows) {
+      const fresh = rowsBeyondWater(rows, startWater);
+      /** @type {CommentWater} */
+      const inPhase = { maxNo: null, minNo: null, maxVpos: read.maxVpos, minVpos: read.minVpos };
+      const out = fresh.filter((row) => rowNo(row) != null || rowsBeyondWater([row], inPhase).length > 0);
+      read = waterOf(rows, read);
+      water = waterOf(rows, water);
+      return out;
+    },
+    water: () => water
+  };
+}

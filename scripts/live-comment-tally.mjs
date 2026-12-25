@@ -62,8 +62,8 @@ import { pickWsUrlFromEmbeddedData } from '../src/lib/embeddedDataExtract.js';
 import { fetchViewUri, fetchWatchHtml } from '../src/server/nicoliveGuest.js';
 import {
   createCommentTally,
+  createCrawlWater,
   rowsBeyondWater,
-  waterOf,
   TALLY_STATE_UIDS_MAX
 } from '../src/lib/liveCommentTally.js';
 import { mergeDisplay, nextPassDelayMs, orderNewFirst, seedDisplayFromLives, shouldStartPass } from '../src/lib/liveTallyLoop.js';
@@ -188,7 +188,7 @@ async function fetchBinary(url, o) {
  * 巡回 generator を回し、前回水位より外側の行だけを tally へ足す(増分の心臓部)。
  *
  * ★フェーズ A は「前回領域を含む区画を 1 つ取り込んだら止める」(勾配 §6-2)。区画の重複は
- *   `rowsBeyondWater` が水位で弾く。フェーズ B は resumeFromVpos で古い側へ進む。
+ *   `createCrawlWater` が巡回に入る前の水位で弾く。フェーズ B は resumeFromVpos で古い側へ進む。
  * ★`gen.return()` は generator を完了させるだけ(lib に finally は無い・設計 §6-4)。
  *
  * @param {AsyncGenerator<any, any, void>} gen
@@ -200,7 +200,7 @@ async function fetchBinary(url, o) {
  * @returns {Promise<{ stopReason: string, segments: number, bytes: number, water: object }>}
  */
 async function runCrawlPhase(gen, startWater, addRows, stopAtHighWater, highWaterMaxNo) {
-  let water = { ...startWater };
+  const crawlWater = createCrawlWater(/** @type {any} */ (startWater));
   let stopReason = 'no_entry';
   let segments = 0;
   let bytes = 0;
@@ -219,8 +219,7 @@ async function runCrawlPhase(gen, startWater, addRows, stopAtHighWater, highWate
       bytes = Number(v.bytesFetched) || bytes;
       if (Array.isArray(v.chats) && v.chats.length) {
         const rows = ndgrChatsToMergeRows(v.chats);
-        addRows(rowsBeyondWater(rows, water));
-        water = waterOf(rows, water);
+        addRows(crawlWater.take(rows));
       }
       // ★フェーズ A: 前回領域を含む区画(最古 no <= prev.maxNo)を 1 つ取り込んだら止める。
       if (
@@ -243,7 +242,7 @@ async function runCrawlPhase(gen, startWater, addRows, stopAtHighWater, highWate
     // ★例外の本文は載せない(URL/token 混入を構造的に断つ)。
     stopReason = 'crawl_error';
   }
-  return { stopReason, segments, bytes, water };
+  return { stopReason, segments, bytes, water: crawlWater.water() };
 }
 
 /**
@@ -350,6 +349,9 @@ async function tallyOne(live, prev) {
   const r = tally.result();
   const tallyAt = Date.now();
   const crawlBroken = stopA === 'crawl_error' || (stopB != null && stopB === 'crawl_error');
+  // ★短い上限の回が前回の続きまで届かずに止まったら、水位を進めない。進めると、間のコメントを二度と数えない。
+  //   次の回(または次の run の長い上限の回)が同じ所からもう一度読む。
+  const fellShort = !isFirstPass && p != null && p.maxNo != null && stopA !== REACHED_HIGH_WATER && !COMPLETE_STOP_REASONS.has(stopA);
   // ★壊れた回は state を進めない(次の回が同じ行をもう一度読む)ので、recent も出さない(二重に「増えた」と言わない)。
   const rr = recentTally && !crawlBroken ? recentTally.result() : null;
   const sinceAt = lastTalliedAt.get(lv) || (p ? savedStateAt : 0) || 0;
@@ -367,12 +369,12 @@ async function tallyOne(live, prev) {
     partial: !complete,
     ...(rr ? { recent: rr.rankers, recentComments: rr.comments, recentAt: tallyAt, recentSince: sinceAt } : {})
   };
-  if (!crawlBroken) lastTalliedAt.set(lv, tallyAt);
+  if (!crawlBroken && !fellShort) lastTalliedAt.set(lv, tallyAt);
 
   // ★state: crawl が壊れた run(crawl_error)の水位は信じない=prev をそのまま持ち越す(設計 §6-5)。
   //   uids が多すぎる配信は state を書かない(=次 run フル・cap で守られる)。
   let state;
-  if (crawlBroken) {
+  if (crawlBroken || fellShort) {
     state = p || null;
   } else if (Object.keys(r.uids).length > TALLY_STATE_UIDS_MAX) {
     state = null;

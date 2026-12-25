@@ -3,6 +3,7 @@ import {
   createCommentTally,
   TALLY_NAME_MAX,
   TALLY_STATE_UIDS_MAX,
+  createCrawlWater,
   rowsBeyondWater,
   waterOf
 } from './liveCommentTally.js';
@@ -233,6 +234,25 @@ describe('rowsBeyondWater', () => {
     const water = { maxNo: 10, minNo: 3, maxVpos: 100, minVpos: 50 };
     expect(rowsBeyondWater([wrow({})], water).length).toBe(0);
     expect(rowsBeyondWater([wrow({})], NULLS).length).toBe(1);
+  });
+});
+
+describe('createCrawlWater(1回の巡回)', () => {
+  const seg = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ commentNo: String(to - i), userId: '1', vpos: (to - i) * 100 }));
+
+  it('★前回の続きまで2区画以上あっても、間の区画を落とさない', () => {
+    const crawl = createCrawlWater({ maxNo: 500, minNo: 1, maxVpos: 50_000, minVpos: 100 });
+    const tally = createCommentTally({ seed: { uids: { 1: { count: 500 } }, comments: 500 } });
+    for (const rows of [seg(900, 1000), seg(700, 899), seg(450, 699)]) tally.add(crawl.take(rows));
+    expect(tally.result().comments).toBe(1000);
+    expect(crawl.water()).toMatchObject({ maxNo: 1000, minNo: 1 });
+  });
+
+  it('番号の無い行は、重なった区画でもう一度数えない', () => {
+    const crawl = createCrawlWater({ maxNo: null, minNo: null, maxVpos: 1000, minVpos: 0 });
+    const row = (vpos) => ({ commentNo: '', userId: '1', vpos });
+    expect(crawl.take([row(3000), row(2500)])).toHaveLength(2);
+    expect(crawl.take([row(2500), row(2000), row(900)]).map((r) => r.vpos)).toEqual([2000]);
   });
 });
 
