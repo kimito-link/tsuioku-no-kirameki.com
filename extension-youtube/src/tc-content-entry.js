@@ -22,6 +22,7 @@ import {
   parseTcEvent,
   buildTcStreamKey,
 } from '../../src/lib/twitcasting/tcParse.js';
+import { sendChatItems } from './sendChatItems.js';
 import { readTcPageInfo, parseTcSupporterDoc, tcSupporterUrl, tcMovieCommentUrl, parseTcMovieCommentDoc, tcFollowerOwnerMarks } from '../../src/lib/twitcasting/tcPageInfo.js';
 import { createInfoPollGate } from '../../src/lib/platform/infoPollGate.js';
 import { createSharedDiagSaver } from './sharedDiagSaver.js';
@@ -174,7 +175,7 @@ function startReader(user, movieId, key) {
     const rows = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += rows.length;
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items: rows } });
+    sendChatItems({ videoId: key, chatFilterLabel: '', items: rows });
     saveDiagSoon();
   };
 

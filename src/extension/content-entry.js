@@ -82,6 +82,7 @@ import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followe
 import { applyResolvedProfilesToBag, createProfileCacheChainWriter, resolvedProfileRows } from '../lib/profileCacheChainWriter.js';
 import { createProfileCacheClient, profileRowsChanged, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
 import { SELF_POST_NATIVE_DEDUPE_MS, sendSelfPostedRecentsOps } from '../lib/selfPostedRecentsOwner.js';
+import { openSelfPostedNote } from '../lib/selfPostedSendNote.js';
 import {
   pickLargestVisibleVideo,
   captureVideoToPngDataUrl
@@ -676,6 +677,7 @@ import { applyInlineHostPlacementReset } from '../lib/inlineHostLayoutReset.js';
 import { filterValidSelfPostedRecents, pickSelfPostedMarks } from '../lib/selfPostedMatcher.js';
 import {
   mergeNdgrBacklogWithCap,
+  ndgrBacklogDroppedRows,
   shouldDeferNdgrFlushUntilLiveId
 } from '../lib/ndgrBacklog.js';
 // v0.1.606: runInterceptReconcile から「comments key の全件 read/write」を撤去したため
@@ -7047,6 +7049,7 @@ function buildAiShareFastDiagnosticsPayload() {
       deepHarvestLastCompletedAt: deepHarvestPipelineStats.lastCompletedAt || 0,
       deepHarvestLastError: deepHarvestPipelineStats.lastError,
       ndgrPending: ndgrChatRowsPending.length,
+      ndgrDropped: ndgrBacklogDroppedRows(),
       ndgrLastReceivedAgo:
         ndgrLastReceivedAt > 0 ? Math.max(0, Date.now() - ndgrLastReceivedAt) : null,
       interceptMapSize: interceptedUsers.size,
@@ -8463,8 +8466,8 @@ async function confirmSubmittedCommentAsync(editor, rawText, opts = {}) {
  * 区間マーカーは `src/lib/commentSubmitProfiling.js` の説明に準拠。
  *
  * @param {string} rawText
- * @param {{ fastSubmit?: boolean }} [opts]
- * @returns {Promise<{ ok: boolean, error?: string }>}
+ * @param {{ fastSubmit?: boolean, noted?: boolean }} [opts] noted: 自分の投稿の控えは呼び手(横の欄)が足し済み
+ * @returns {Promise<{ ok: boolean, error?: string, pressed?: boolean }>} pressed: 送信ボタンを押したあと(届いたかもしれない)
  */
 async function postCommentFromContentAsync(rawText, opts = {}) {
   if (!canPostCommentInThisFrame()) {
@@ -8489,8 +8492,11 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
   // v0.1.604: フラグ OFF でも総所要を rolling 観測（800ms 超は console.warn）。
   const totalT0 = performance.now();
   // v0.1.925: 送信の成否を finally で 1 回だけ outcome 集計に記録する（各 return を拾う）。
-  /** @type {{ok:boolean, error?:string}} */
+  /** @type {{ok:boolean, error?:string, pressed?:boolean}} */
   let result = { ok: false, error: 'post_failed' };
+  let pressed = false;
+  /** @type {Awaited<ReturnType<typeof openSelfPostedNote>>|null} */
+  let note = null;
   try {
     prof?.mark('T2-editor-poll-start');
     let editor = findCommentEditorElement();
@@ -8542,6 +8548,14 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
         return trySubmitComment(editor);
       };
 
+      const noteLiveId = String(liveId || '').trim().toLowerCase();
+      const textNorm = normalizeCommentText(text);
+      if (!opts.noted && recording && noteLiveId && textNorm) {
+        note = await openSelfPostedNote(
+          (ops, ...wait) => sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), ops, ...wait),
+          { liveId: noteLiveId, at: Date.now(), textNorm, textRaw: text }
+        );
+      }
       if (!(await submitOnce())) {
         return (result = {
           ok: false,
@@ -8549,6 +8563,7 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
             '公式の送信ボタンを見つけられませんでした。watchページを再読み込みし、コメント欄が見える状態で再試行してください。'
         });
       }
+      pressed = true;
       prof?.mark('T4-after-submit-click');
 
       if (
@@ -8598,6 +8613,8 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
   } finally {
     prof?.finish('nls-cmt-content');
     recordCommentSubmitTotal('nls-cmt-content', Math.round(performance.now() - totalT0));
+    if (!result.ok && pressed) result.pressed = true;
+    if (note) void note.settle(result);
     // v0.1.925: 成否を outcome 集計へ（成功率・直近の失敗理由を fastDiag に出す土台）。
     recordCommentSubmitOutcome(result.ok, result.error);
   }
@@ -9237,6 +9254,7 @@ function collectWatchPageSnapshot() {
         ...deepHarvestPipelineStats,
         harvestRunning,
         ndgrPending: ndgrChatRowsPending.length,
+        ndgrDropped: ndgrBacklogDroppedRows(),
         ndgrLastReceivedAgo: ndgrLastReceivedAt > 0 ? Date.now() - ndgrLastReceivedAt : null,
         lastPersistBatch: lastPersistCommentBatchSize,
         persistGateFailures: lastPersistGateFailures
@@ -9752,6 +9770,7 @@ function buildAiSharePageDiagnostics() {
       deepHarvestLastCompletedAt: deepHarvestPipelineStats.lastCompletedAt || 0,
       deepHarvestLastError: deepHarvestPipelineStats.lastError,
       ndgrPending: ndgrChatRowsPending.length,
+      ndgrDropped: ndgrBacklogDroppedRows(),
       ndgrLastReceivedAgo:
         ndgrLastReceivedAt > 0 ? Math.max(0, Date.now() - ndgrLastReceivedAt) : null,
       interceptMapSize: interceptedUsers.size,
@@ -10182,7 +10201,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     const fastSubmit = Boolean(
       /** @type {{ fastSubmit?: unknown }} */ (msg).fastSubmit
     );
-    void postCommentFromContentAsync(text, { fastSubmit })
+    void postCommentFromContentAsync(text, { fastSubmit, noted: 'noted' in msg && msg.noted === true })
       .then((result) => sendResponse(result))
       .catch((err) =>
         sendResponse({
@@ -13465,6 +13484,7 @@ async function runDeepHarvest(opts = {}) {
   );
   const heavyLive = scaleForHeavyLive >= DEEP_HARVEST_HEAVY_LIVE_COMMENT_THRESHOLD;
   harvestRunning = true;
+  const harvestLiveId = liveId;
   try {
     const shouldAbort = createDeepHarvestScrollAbort();
     const rows = await harvestVirtualCommentList({
@@ -13479,11 +13499,16 @@ async function runDeepHarvest(opts = {}) {
       preferRecentScrollEndFirst: true,
       shouldAbort
     });
-    if (shouldAbort()) {
-      scheduleDeepHarvestAfterScrollQuiet(opts);
+    if (liveId !== harvestLiveId) {
+      scheduleDeepHarvestAfterScrollQuiet(opts); // 途中で別の配信へ移った。どちらの行か分からないので読み直す
       return;
     }
+    const aborted = shouldAbort();
     await persistCommentRows(rows, { source: COMMENT_INGEST_SOURCE.DEEP });
+    if (aborted) {
+      scheduleDeepHarvestAfterScrollQuiet(opts); // 拾えた分は残して、続きはスクロールが落ち着いてから
+      return;
+    }
     deepHarvestPipelineStats.lastCompletedAt = Date.now();
     deepHarvestPipelineStats.lastRowCount = rows.length;
     deepHarvestPipelineStats.runCount += 1;
@@ -17261,14 +17286,14 @@ async function runNdgrBackfillOnce(ctx = {}) {
               ts: Date.now()
             };
             /** @type {any} */ (globalThis).__nlsLastReachedStartDiag = summary;
-            // v0.1.451: console.warn は廃止（chrome://extensions のエラー表示を汚さないため）。
-            //   診断は globalThis.__nlsLastReachedStartDiag を読めば取得できる。
           }
         } catch {
           /* no-op */
         }
         break;
       }
+      // 途中で別の配信へ移ったら、前の配信のさかのぼりは止める(取れた分は下の印で前の配信の取り置きへ入る)
+      if (!onPersist && liveId !== liveIdOverride) ac.abort();
       const ev = step.value;
       _backfillLastProgressAt = Date.now();
       // v0.1.1045 段1計器(観測のみ): このステップが実データ区画か橋渡し(空chat)かを数える。
@@ -17287,6 +17312,7 @@ async function runNdgrBackfillOnce(ctx = {}) {
       // ev.chats は生 NdgrChat[]。ndgrChatsToMergeRows で gift guard + vpos 保持の
       // 行に整形し、各行に過去コメント実時刻 capturedAt を付与する。
       const rows = ndgrChatsToMergeRows(ev.chats);
+      persistRowLiveIdTags.tag(rows, liveIdOverride); // 書く瞬間の配信ではなく、さかのぼりを始めた配信の行
       for (const row of rows) {
         // 過去コメントの実時刻 = vpos の基準(vposBaseTime) + vpos（センチ秒）。コメント一覧は
         // capturedAt 昇順/降順で並ぶ（popup-entry / commentVelocityTimeline 等）ので、

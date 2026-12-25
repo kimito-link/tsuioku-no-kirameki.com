@@ -43,6 +43,16 @@ describe('スマホのコメントを PC の放送タブへ: 押したあとの�
     expect(r).toEqual({ ok: false, error: UNCONFIRMED });
   });
 
+  it('★返事の前に通路が閉じた(押したあとかもしれない)=次のタブには送らない。受け手がいなかったときは送る', async () => {
+    const run = async (message) => {
+      const posted = stubChrome((tabId) => (tabId === 11 ? Promise.reject(new Error(message)) : { ok: true }));
+      await postCommentToLiveTab('こんにちは', 'lv345678901');
+      return posted.map((p) => p.tabId);
+    };
+    expect(await run('The message port closed before a response was received.')).toEqual([11]);
+    expect(await run('Could not establish connection. Receiving end does not exist.')).toEqual([11, 22]);
+  });
+
   it('コメント欄の無いフレームだった(押していない)ときは、次のタブで送る', async () => {
     const posted = stubChrome((tabId) =>
       tabId === 11 ? { ok: false, error: 'このフレームにはコメント欄がありません。' } : { ok: true }

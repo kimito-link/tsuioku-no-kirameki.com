@@ -28,6 +28,7 @@ import {
   parseSrRanking,
   buildSrStreamKey,
 } from '../../src/lib/showroom/srParse.js';
+import { sendChatItems } from './sendChatItems.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 try {
@@ -254,7 +255,7 @@ function startReader(roomId, key, bc) {
     const items = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += items.length;
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
+    sendChatItems({ videoId: key, chatFilterLabel: '', items });
     saveDiagSoon();
   };
   /** @param {any} r */

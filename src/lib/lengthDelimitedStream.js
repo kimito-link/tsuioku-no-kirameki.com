@@ -63,17 +63,15 @@ export function createLengthDelimitedStreamAccumulator(options = {}) {
      */
     push(chunk, onFrame) {
       if (!chunk?.length) return;
-      let combined =
+      const combined =
         pending.length === 0
           ? chunk
           : concatUint8Arrays([pending, chunk]);
-      if (combined.length > maxPending) {
-        const over = combined.length - maxPending;
-        droppedBytes += over;
-        combined = combined.subarray(combined.length - maxPending);
-      }
       const { frames, tail } = splitLengthDelimitedMessagesWithTail(combined);
-      pending = tail.length ? new Uint8Array(tail) : new Uint8Array(0);
+      // 上限は、そろった枠を取り出した残りにだけ掛ける(先に切ると、読める枠まで捨てて区切りがずれる)
+      const over = Math.max(0, tail.length - maxPending);
+      droppedBytes += over;
+      pending = new Uint8Array(tail.subarray(over));
       for (const fr of frames) {
         totalFrames += 1;
         onFrame(fr);

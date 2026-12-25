@@ -88,3 +88,14 @@ describe('shouldMarkOptimisticPostUnconfirmed(#1366 の 1)', () => {
     }
   });
 });
+
+describe('送信ボタンを押したあと確かめられなかったとき(届いたかもしれない)', () => {
+  it.each([
+    ['公式の欄が空くのが遅い', { ok: false, error: 'コメント送信に失敗しました。（コメント送信を確認できませんでした。）' }],
+    ['押したあとの失敗', { ok: false, error: 'x', pressed: true }],
+    ['返事の前に通路が閉じた', { ok: false, error: 'x', pending: true }]
+  ])('%s: 控えは消さず、不明の印を付ける(再送を止める判定と同じ)', (_name, result) => {
+    expect(shouldRevertOptimisticPost(result)).toBe(false);
+    expect(shouldMarkOptimisticPostUnconfirmed(result)).toBe(true);
+  });
+});

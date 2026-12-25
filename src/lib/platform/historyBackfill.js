@@ -119,3 +119,40 @@ export async function runBackfillLoop(opts) {
   if (!stopReason && isStopped()) stopReason = 'stopped';
   return { pages, items, fails, stopReason: stopReason || 'done' };
 }
+
+/** 取りに行けなかっただけの終わり方(次につながったときにもう一度読む)。 @param {string} stopReason */
+export function isBackfillRetryLater(stopReason) {
+  return /^(rate-limit|error|network|stopped)$/.test(stopReason);
+}
+
+/**
+ * まだ読んでいない時間帯の控え。開く前(0〜つながった時刻)と、通信が切れていた間を順に埋める。
+ * 読めなかった時間帯は残し、次につながったときにもう一度読む。
+ */
+export function createHistoryGaps() {
+  /** @type {{ fromMs: number, toMs: number }[]} */
+  const gaps = [];
+  let coveredMs = 0;
+  let running = false;
+  return {
+    /** 通信が切れた。 @param {number} lastSeenMs ここまでは受け取れている */
+    closed(lastSeenMs) {
+      if (lastSeenMs > 0) coveredMs = lastSeenMs;
+    },
+    /**
+     * つながった。読んでいない時間帯を古い順に渡す。
+     * @param {number} nowMs
+     * @param {(gap: { fromMs: number, toMs: number }) => Promise<boolean>} read 読み終えたら true(読む物が無いときも)
+     */
+    async opened(nowMs, read) {
+      gaps.push({ fromMs: coveredMs, toMs: nowMs });
+      if (running) return;
+      running = true;
+      try {
+        while (gaps.length && (await read(gaps[0]))) gaps.shift();
+      } finally {
+        running = false;
+      }
+    }
+  };
+}

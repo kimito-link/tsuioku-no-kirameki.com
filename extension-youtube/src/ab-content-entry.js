@@ -7,6 +7,7 @@
 //   配信キーは ab.<login>.<チャット>。チャットが変わったら前のキーを終わらせる。
 
 import { appendPageUi } from '../../src/lib/noPageTranslate.js';
+import { sendChatItems } from './sendChatItems.js';
 import { parseAbemaEpisodeFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import {
   parseAbLoginFromUrl,
@@ -338,10 +339,7 @@ function flush() {
   const rows = pending;
   pending = [];
   diag.items += rows.length;
-  safeSendMessage({
-    type: 'YT_CHAT_ITEMS',
-    payload: { videoId: streamKey, chatFilterLabel: '', items: rows, claimActive: claimActiveNow(streamKey) },
-  });
+  sendChatItems({ videoId: streamKey, chatFilterLabel: '', items: rows, claimActive: claimActiveNow(streamKey) });
   saveDiagSoon();
 }
 

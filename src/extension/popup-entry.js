@@ -101,7 +101,7 @@ import {
 import {
   createCommentSubmitProfiler,
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
-import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded } from '../lib/commentPostRetriable.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
 import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
@@ -17317,7 +17317,7 @@ async function requestPanelMetricsFromWatchTab(watchUrl, expectedLv) {
  * @param {string} watchUrl
  * @returns {Promise<{ ok: boolean, error: string, frameAttempts?: number }>}
  */
-async function requestPostCommentToOpenTab(text, watchUrl) {
+async function requestPostCommentToOpenTab(text, watchUrl, noted) {
   const trimmed = String(text || '').trim();
   if (!trimmed) {
     return { ok: false, error: 'コメントが空です。' };
@@ -17335,7 +17335,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
   const prof = createCommentSubmitProfiler();
   // v0.1.604: フラグ OFF でも総所要を rolling 観測（800ms 超は console.warn）。
   const totalT0 = performance.now();
-  const postPayload = { type: 'NLS_POST_COMMENT', text: trimmed, fastSubmit: true };
+  const postPayload = { type: 'NLS_POST_COMMENT', text: trimmed, fastSubmit: true, noted }; // noted: 自分の控えはこの欄で足し済み
 
   /** @type {string} */
   let lastDetail = '';
@@ -17365,7 +17365,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
           ? String(/** @type {{ message?: unknown }} */ (e).message || '')
           : String(e || '');
       if (msg) lastDetail = msg;
-      return null;
+      return postMessageNeverArrived(msg) ? null : { ok: false, error: '返事を受け取れませんでした。届いているかもしれないので、コメント欄を確認してください。', pending: true };
     }
   }
 
@@ -17389,7 +17389,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
             return { ok: true, error: '', frameAttempts: frameAttemptCount };
           }
           if (res?.error) lastDetail = String(res.error);
-          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, frameAttempts: frameAttemptCount };
+          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, pressed: true, frameAttempts: frameAttemptCount };
           if (lastDetail && !commentPostErrorWarrantsFrameDiscovery(lastDetail)) {
             break;
           }
@@ -17414,7 +17414,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
             return { ok: true, error: '', frameAttempts: frameAttemptCount };
           }
           if (res?.error) lastDetail = String(res.error);
-          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, frameAttempts: frameAttemptCount };
+          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, pressed: true, frameAttempts: frameAttemptCount };
           if (lastDetail && !commentPostErrorWarrantsFrameDiscovery(lastDetail)) {
             break;
           }
@@ -20515,6 +20515,7 @@ async function initPopup() {
     const lvPost = String(exportBtn.dataset.liveId || '').trim().toLowerCase();
     /** @type {ReturnType<typeof appendSelfPostedComment>} */
     let appended = null;
+    let noted = false; // 控えが裏方に載ったか。載らなければ、受け手のページが送る直前に足す
     COMMENT_POST_UI_STATE.submitting = true;
     clearCommentPostNotice();
     paintCommentComposeUi();
@@ -20527,7 +20528,7 @@ async function initPopup() {
         if (appended) markCommentPostOptimisticPaint(appended.item.at);
         requestSelfCommentInstantPaint();
         // 控えが裏方に載ってから送る。届いた自分のコメントが控えより先に保存されると印が付かない(#1354)。
-        if (appended) await appended.sent;
+        if (appended) noted = await appended.sent;
       }
       // v0.1.396: context が切れていたら、送信中…固定を解きつつ復帰バナーを出す。
       if (!hasExtensionContext()) {
@@ -20541,7 +20542,7 @@ async function initPopup() {
       scopeCommentPostDiagToLive(lvPost);
       _commentPostDiagCounters.attempts += 1;
       const result = await withCommentPostDeadline(
-        requestPostCommentToOpenTab(text, watchUrl),
+        requestPostCommentToOpenTab(text, watchUrl, noted),
         COMMENT_POST_DEADLINE_MS
       );
       const submitElapsedMs = Date.now() - submitT0;

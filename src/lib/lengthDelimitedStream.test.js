@@ -96,4 +96,34 @@ describe('createLengthDelimitedStreamAccumulator', () => {
     expect(new TextDecoder().decode(got[0])).toBe('abc');
     expect(acc.getStats().pendingBytes).toBe(0);
   });
+
+  const frame = (/** @type {number} */ i, size = 40) => {
+    const body = new Uint8Array(size).fill(i + 1);
+    return concatUint8Arrays([new Uint8Array([size]), body]);
+  };
+  const run = (/** @type {Uint8Array} */ bytes, /** @type {number[]} */ sizes, max = 10000) => {
+    const acc = createLengthDelimitedStreamAccumulator({ maxPendingBytes: max });
+    /** @type {number[]} */
+    const got = [];
+    for (let at = 0, i = 0; at < bytes.length; i += 1) {
+      const n = sizes[i % sizes.length];
+      acc.push(bytes.subarray(at, at + n), (f) => got.push(f.length === 40 && f.every((b) => b === f[0]) ? f[0] - 1 : -1));
+      at += n;
+    }
+    return { got, stats: acc.getStats() };
+  };
+
+  it('通信が1〜3バイトの端で切れても、全部の枠が順番どおりに出る', () => {
+    const bytes = concatUint8Arrays(Array.from({ length: 20 }, (_, i) => frame(i)));
+    for (const sizes of [[1], [2], [3], [1, 57, 2, 90, 3]]) {
+      expect(run(bytes, sizes).got).toEqual(Array.from({ length: 20 }, (_, i) => i));
+    }
+  });
+
+  it('上限より大きい塊でも、そろっている枠は全部出る(上限は残りにだけ掛ける)', () => {
+    const bytes = concatUint8Arrays(Array.from({ length: 150 }, (_, i) => frame(i)));
+    const { got, stats } = run(bytes, [bytes.length], 4096);
+    expect(got).toEqual(Array.from({ length: 150 }, (_, i) => i));
+    expect(stats.droppedBytes).toBe(0);
+  });
 });

@@ -11,6 +11,7 @@
 //   - 記録は YT_STREAM_META / YT_CHAT_ITEMS / YT_LEADERBOARD へ。配信キーは 'tt.<名前>.<roomId>'。
 
 import { appendPageUi } from '../../src/lib/noPageTranslate.js';
+import { sendChatItems } from './sendChatItems.js';
 import {
   parseTtUniqueIdFromUrl,
   ttRoomInfoUrl,
@@ -247,7 +248,7 @@ function startReader(uniqueId, roomId, key) {
     const rows = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += rows.length;
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items: rows } });
+    sendChatItems({ videoId: key, chatFilterLabel: '', items: rows });
     saveDiagSoon();
   };
   /** @param {any} r */

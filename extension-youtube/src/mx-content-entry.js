@@ -32,6 +32,7 @@ import {
   mxUserUrl,
   followerCountFromMxUser,
 } from '../../src/lib/mixch/mxParse.js';
+import { sendChatItems } from './sendChatItems.js';
 import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
@@ -212,7 +213,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     const rows = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += rows.length;
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items: rows } });
+    sendChatItems({ videoId: key, chatFilterLabel: '', items: rows });
     saveDiagSoon();
   };
   // ギフトの絵: 初めて見たギフトの種類はバックグラウンドに絵を聞いてから記録する(最大2秒待つ・待てなければ絵なし)

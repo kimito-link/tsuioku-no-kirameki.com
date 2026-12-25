@@ -15,7 +15,7 @@
 import { KEY_PHONE_POST } from '../lib/storageKeys.js';
 import { isNicoLiveWatchUrl, watchUrlMatchesBroadcastId } from '../lib/broadcastUrl.js';
 import { loadChProgramAliasBag } from './chProgramReadIdStore.js';
-import { commentPostMayHaveLanded } from '../lib/commentPostRetriable.js';
+import { commentPostMayHaveLanded, postMessageNeverArrived } from '../lib/commentPostRetriable.js';
 import {
   PHONE_POST_PULL_IDLE_MS,
   classifyRelayError,
@@ -119,7 +119,7 @@ function withTimeout(p, ms, fallback, onReject = fallback) {
     const t = setTimeout(() => resolve(fallback), ms);
     p.then(
       (v) => { clearTimeout(t); resolve(v); },
-      () => { clearTimeout(t); resolve(onReject); }
+      (e) => { clearTimeout(t); resolve(typeof onReject === 'function' ? onReject(e) : onReject); }
     );
   });
 }
@@ -211,7 +211,7 @@ export async function postCommentToLiveTab(text, lv) {
         // 時間切れ=そのフレームが受け取って返事を保留中(コメント欄の無いフレームは即答する)。背景のタブでは
         // 文字を入れたまま止まり、前に出てから押すことがある=あとで流れうる。受け手がいない失敗だけ次へ進む。
         { ok: false, error: 'timeout', pending: true },
-        { ok: false, error: 'timeout' }
+        (/** @type {any} */ e) => ({ ok: false, error: 'timeout', pending: !postMessageNeverArrived(e?.message) })
       );
       if (res && res.ok === true) return { ok: true, error: '' };
       if (res && res.error) lastError = String(res.error);

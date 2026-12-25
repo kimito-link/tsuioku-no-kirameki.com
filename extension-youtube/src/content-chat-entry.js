@@ -5,6 +5,7 @@ import {
   parseYtChatElement,
   extractYtWatchConcurrentViewersFromText,
 } from '../../src/lib/youtube/ytChatParse.js';
+import { sendChatItems } from './sendChatItems.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
@@ -1229,14 +1230,7 @@ function setupLiveChatObserver() {
     const items = pendingBatch;
     pendingBatch = [];
     if (!boundVideoId || retired) return;
-    safeSendMessage({
-      type: 'YT_CHAT_ITEMS',
-      payload: {
-        videoId: boundVideoId,
-        chatFilterLabel: filterLabel,
-        items,
-      },
-    });
+    sendChatItems({ videoId: boundVideoId, chatFilterLabel: filterLabel, items }, { onGone: reloadOrphanedPageOnce });
   };
 
   const queueFlush = () => {

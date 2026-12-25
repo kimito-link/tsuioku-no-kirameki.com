@@ -9,6 +9,7 @@
 //   - 配信していないチャンネルのページでは記録しない(つながない)。
 
 import { isModerationCommandText } from '../../src/lib/moderationActions.js';
+import { sendChatItems } from './sendChatItems.js';
 import { parseTwChatLine, parseTwChannelFromUrl } from '../../src/lib/twitch/twIrcParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
@@ -44,7 +45,7 @@ import {
 } from '../../src/lib/twitch/twGql.js';
 import { chunkTwLogins, fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
 import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
-import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createHistoryGaps, isBackfillRetryLater, runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createPageWatchScheduler, shouldReconnectSilentSocket } from '../../src/lib/pageWatchScheduler.js';
@@ -74,6 +75,8 @@ import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConf
 
 const IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
 const META_EVERY_MS = 30_000;
+/** 切れていた間の発言を録画から読むまでの待ち。録画のコメントは配信より少し遅れて出そろう */
+const VOD_GAP_WAIT_MS = 60_000;
 const FLUSH_MS = 150;
 const ICON_WAIT_MS = 400;
 const MAX_SEEN = 25000;
@@ -348,7 +351,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
     if (lateWanted.size > 5000) lateWanted.clear();
     diag.items += items.length;
     diag.emotes = emoteSaver.takeFrom(items);
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
+    sendChatItems({ videoId: key, chatFilterLabel: '', items }, { onDone: saved });
     saveDiagSoon();
   };
   const waitingBatches = createWaitingBatches(sendBatch);
@@ -407,8 +410,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
     if (!flushTimer) flushTimer = setTimeout(() => flush(), FLUSH_MS);
   };
 
-  // つなぎ直しのたびに最初から読み直さない(1配信1回)
-  let vodBackfillStarted = false;
+  const historyGaps = createHistoryGaps();
   const connect = () => {
     if (stopped) return;
     diag.ircState = 'connecting';
@@ -419,11 +421,13 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
       scheduleReconnect();
       return;
     }
-    const runVodBackfill = async (cutoffMs) => {
-      if (vodBackfillStarted || stopped) return;
-      vodBackfillStarted = true;
+    /** @param {{ fromMs: number, toMs: number }} gap fromMs が 0 なら配信の最初から @returns {Promise<boolean>} 読み終えたか */
+    const runVodBackfill = async ({ fromMs, toMs: cutoffMs }) => {
       const vodQ = buildTwLiveVodQuery(login);
-      if (!vodQ) return;
+      if (!vodQ) return true;
+      // 切れていた間の発言が録画側に出そろうのを待つ
+      if (fromMs > 0) await new Promise((r) => setTimeout(r, VOD_GAP_WAIT_MS));
+      if (stopped) return false;
       let vod = null;
       try {
         vod = parseTwLiveVod(await gql(vodQ), { streamId: streamMeta.streamId, startedAtMs: streamMeta.startedAtMs });
@@ -431,15 +435,15 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
         diag.historyFail += 1;
         diag.historyStopReason = 'vod-query-fail';
         saveDiagSoon();
-        return;
+        return false;
       }
       if (!vod || stopped) {
         diag.historyStopReason = 'no-vod';
         saveDiagSoon();
-        return;
+        return !stopped;
       }
       const res = await runBackfillLoop({
-        initialCursor: 0,
+        initialCursor: fromMs > 0 ? Math.max(0, Math.floor((fromMs - vod.createdAtMs) / 1000) - 5) : 0,
         isStopped: () => stopped,
         fetchPage: async (offsetSeconds) => {
           const q = buildTwVodCommentsQuery(vod.vodId, offsetSeconds);
@@ -475,7 +479,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
           if (stopped) return 0;
           let added = 0;
           for (const item of items) {
-            if (cutoffMs > 0 && item.postedAtMs > 0 && item.postedAtMs >= cutoffMs) continue;
+            if (item.postedAtMs > 0 && (item.postedAtMs >= cutoffMs || item.postedAtMs <= fromMs)) continue;
             if (!seen.has(item.id)) added += 1;
             push(item);
           }
@@ -489,6 +493,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
       diag.historyFail += res.fails;
       diag.historyStopReason = res.stopReason;
       saveDiagSoon();
+      return !isBackfillRetryLater(res.stopReason);
     };
 
     ws.onopen = () => {
@@ -500,7 +505,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
       ws?.send('PASS SCHMOOPIIE');
       ws?.send(`NICK ${nick}`);
       ws?.send(`JOIN #${login}`);
-      void runVodBackfill(Date.now());
+      void historyGaps.opened(Date.now(), runVodBackfill);
       saveDiagSoon();
     };
     ws.onmessage = (ev) => {
@@ -512,6 +517,7 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
       diag.ircLastErrorAt = Date.now();
     };
     ws.onclose = () => {
+      historyGaps.closed(ircLastAt);
       diag.ircState = 'closed';
       saveDiagSoon();
       scheduleReconnect();

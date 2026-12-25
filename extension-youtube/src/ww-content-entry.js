@@ -9,6 +9,7 @@
 //   - 配信が終わったと分かったら(live_status 等)、終わった時刻を送って読むのをやめる。
 
 import { parseWwLiveIdFromUrl, wwLiveApiUrl, wwUserProfileUrl, parseWwLive, parseWwComment, buildWwStreamKey, wwFollowerRankingUrl, parseWwFollowerRanking, followerCountFromWwProfile, followerCountFromWwUser } from '../../src/lib/whowatch/wwParse.js';
+import { sendChatItems } from './sendChatItems.js';
 import { rememberInfluenceCounts, scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { wwEventInfoUrl, parseWwEventInfo, parseWwLiveStats, mergePlatformStats } from '../../src/lib/platform/platformStats.js';
 import { followerSampleFromDom, followerSampleFromWhowatch, followerSampleFromWhowatchProfile } from '../../src/lib/platform/followerCountSample.js';
@@ -420,7 +421,7 @@ function startReader(liveId) {
     items.sort((a, b) => a.postedAtMs - b.postedAtMs);
     if (items.length && key) {
       diag.items += items.length;
-      safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
+      sendChatItems({ videoId: key, chatFilterLabel: '', items });
     }
     saveDiagSoon();
 

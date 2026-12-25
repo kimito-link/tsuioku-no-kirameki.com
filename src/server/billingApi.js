@@ -56,6 +56,9 @@ const ENTITLED_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
 /** 同じ通知を受け取ったと覚えておく期間(Stripe の再送は最長3日)。 */
 const EVENT_SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** 処理中の印と、その期限(サーバーの1回の実行の上限より長く、Stripe の次の再送より短い)。 */
+const EVENT_DOING = 'doing';
+const EVENT_DOING_TTL_SECONDS = 5 * 60;
 /** 支払い直後の画面を読み直したときに同じコードを見せる期間。 */
 const SESSION_CODE_TTL_SECONDS = 24 * 60 * 60;
 /** webhook の時刻のずれの許容(Stripe の既定と同じ5分)。 */
@@ -434,7 +437,9 @@ export function createBillingService(deps) {
     }
     if (giftPaid) giftHold = false;
     acct = {
+      // 上で Stripe に聞いている間に、PC の登録などが台帳を書き換えていることがある。古い写しで戻さないよう読み直して重ねる
       ...acct,
+      ...(await loadAccount(acct.acctId)),
       ...(giftKinds ? { giftKinds } : {}),
       giftHold,
       giftPaid,
@@ -622,8 +627,15 @@ export function createBillingService(deps) {
         if (!fetched?.id || fetched.id !== ev.id) return { status: 400, body: { ok: false, error: 'bad_signature' } };
         ev = fetched;
       }
-      const seen = await upstash(['SET', billingKeys.event(ev.id), '1', 'NX', 'EX', String(EVENT_SEEN_TTL_SECONDS)]);
-      if (seen === null) return { status: 200, body: { ok: true, duplicate: true } };
+      const evKey = billingKeys.event(ev.id);
+      // 印は「処理中」(短い期限)で付け、最後まで済んだら「済み」にする。先に「済み」を付けると、
+      //   途中でサーバーが落ちたときに Stripe の再送を捨て、その支払いの知らせが二度と処理されない。
+      const taken = await upstash(['SET', evKey, EVENT_DOING, 'NX', 'EX', String(EVENT_DOING_TTL_SECONDS)]);
+      if (taken === null) {
+        const mark = await upstash(['GET', evKey]);
+        if (mark && mark !== EVENT_DOING) return { status: 200, body: { ok: true, duplicate: true } };
+        return { status: 409, body: { ok: false, error: 'event_in_progress' } }; // 2xx 以外なら Stripe があとで送り直す
+      }
       const obj = ev.data?.object || {};
       const commissionDeps = {
         stripe,
@@ -652,9 +664,10 @@ export function createBillingService(deps) {
             await reportPaidInvoice(obj, commissionDeps);
           }
         }
+        await upstash(['SET', evKey, '1', 'EX', String(EVENT_SEEN_TTL_SECONDS)]);
       } catch (e) {
         // 失敗したら「受け取った」印を消して Stripe に再送させる。
-        await upstash(['DEL', billingKeys.event(ev.id)]);
+        await upstash(['DEL', evKey]);
         throw e;
       }
       return { status: 200, body: { ok: true } };

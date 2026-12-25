@@ -5,6 +5,8 @@ import {
   backfillBudgetStopReason,
   backfillRetryDelayMs,
   runBackfillLoop,
+  createHistoryGaps,
+  isBackfillRetryLater
 } from './historyBackfill.js';
 
 describe('historyBackfill', () => {
@@ -74,5 +76,44 @@ describe('historyBackfill', () => {
       onItems: () => 0,
     });
     expect(failRes).toEqual({ pages: 0, items: 0, fails: 3, stopReason: 'rate-limit' });
+  });
+});
+
+describe('まだ読んでいない時間帯', () => {
+  it('最初は配信の頭から、つなぎ直したときは切れる前に受け取れていた所から読む', async () => {
+    const gaps = createHistoryGaps();
+    const read = vi.fn(async () => true);
+    await gaps.opened(1000, read);
+    gaps.closed(5000);
+    await gaps.opened(9000, read);
+    expect(read.mock.calls.map(([g]) => g)).toEqual([{ fromMs: 0, toMs: 1000 }, { fromMs: 5000, toMs: 9000 }]);
+  });
+
+  it('★読めなかった時間帯は捨てず、次につながったときにもう一度読む', async () => {
+    const gaps = createHistoryGaps();
+    const read = vi.fn(async () => true).mockResolvedValueOnce(false);
+    await gaps.opened(1000, read);
+    gaps.closed(5000);
+    await gaps.opened(9000, read);
+    expect(read.mock.calls.map(([g]) => g.fromMs)).toEqual([0, 0, 5000]);
+  });
+
+  it('読んでいる途中でつなぎ直しても、同時には読まず順に全部読む', async () => {
+    const gaps = createHistoryGaps();
+    let release = () => {};
+    const seen = [];
+    const read = (g) => { seen.push(g.fromMs); return seen.length === 1 ? new Promise((r) => { release = () => r(true); }) : Promise.resolve(true); };
+    const first = gaps.opened(1000, read);
+    gaps.closed(5000);
+    await gaps.opened(9000, read);
+    expect(seen).toEqual([0]);
+    release();
+    await first;
+    expect(seen).toEqual([0, 5000]);
+  });
+
+  it('混雑・通信の失敗だけをやり直す', () => {
+    expect(['rate-limit', 'error', 'network', 'stopped'].every(isBackfillRetryLater)).toBe(true);
+    expect(['empty', 'done', 'reached-start', 'http_404', 'max-pages'].some(isBackfillRetryLater)).toBe(false);
   });
 });

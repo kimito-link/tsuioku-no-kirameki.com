@@ -194,3 +194,14 @@ describe('isGenericComeviewName', () => {
     expect(isGenericComeviewName('')).toBe(false);
   });
 });
+
+describe('別の人の同じ文を消さない', () => {
+  it('両方に人の ID があって違えば、番号の無い側も残す。同じ人なら1行', () => {
+    const rowsOf = (/** @type {string} */ uid) => [
+      normalizeComeviewRow({ commentNo: 1, text: '草', userId: '100', capturedAt: 1000 }),
+      normalizeComeviewRow({ text: '草', userId: uid, capturedAt: 2000 })
+    ];
+    expect(dedupeWeakComeviewRows(rowsOf('200'))).toHaveLength(2);
+    expect(dedupeWeakComeviewRows(rowsOf('100'))).toHaveLength(1);
+  });
+});

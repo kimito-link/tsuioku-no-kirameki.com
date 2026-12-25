@@ -44,6 +44,8 @@ function agoLabel(ms) {
 export const RECORD_OVER_OFFICIAL_NORMAL_MAX_PCT = 130;
 /** 本家コメ値が「遅延中(=記録が先行して当然)」とみなす経過。これより新しいのに記録が大幅超なら異常寄り。 */
 const OFFICIAL_FRESH_MS = 60 * 1000;
+/** 直近の本家の増えがこれより少ないときは、不足かどうかを判定しない(1〜2件の遅れで騒がない)。 */
+const SHORTAGE_MIN_OFFICIAL_DELTA = 20;
 
 /**
  * 1配信ぶんの「数字の出どころ」を組む。事実に加え【3段階の判定】も持つ(v0.1.959)。
@@ -97,9 +99,19 @@ export function buildCommentCountProvenance(lv) {
   let verdict = 'unknown';
   let verdictReason = '';
   if (recorded != null && official != null && official > 0 && ratePct != null) {
-    if (!recordedExceedsOfficial) {
+    // 率だけでは、途中から開いた配信(低くて当然)と取りこぼしを分けられない。直近の増え方を比べる
+    const missingNow =
+      tsOfficialDelta != null && tsRecordedDelta != null && tsOfficialDelta >= SHORTAGE_MIN_OFFICIAL_DELTA && tsRecordedDelta < tsOfficialDelta / 2;
+    if (!recordedExceedsOfficial && missingNow) {
+      // ニコ生は混み合うと一部の番号を応答に入れない。こちらの取りこぼしと決めつけず、カードも出さない
+      verdict = 'short';
+      verdictReason = `直近で本家コメは${ja(tsOfficialDelta)}件増えましたが、受け取れたのは${ja(tsRecordedDelta)}件です。ニコ生が送っていない分と、こちらの取りこぼしの両方がありえます`;
+    } else if (!recordedExceedsOfficial) {
       verdict = 'ok';
-      verdictReason = '記録は本家コメ以下＝正常（記録は本家の一部）';
+      verdictReason =
+        ratePct >= 90
+          ? '記録は本家コメ以下＝正常（記録は本家の一部）'
+          : `記録は本家コメの${ratePct}%です。開く前に流れたコメントは入っていないことがあります`;
     } else if (ratePct > RECORD_OVER_OFFICIAL_NORMAL_MAX_PCT) {
       // 130% 超は遅延では説明しにくい=要確認(別配信混入/二重計上の疑い)。時系列で過剰増が無くても、
       //   この大差は遅延だけでは説明しにくいので check のまま(本物の取りこぼし/混入を見逃さない)。
@@ -254,6 +266,8 @@ export function formatCommentCountProvenanceLines(livesData, fastDiag = null) {
     // 3段階判定(v0.1.959)。ok/normal は🟢、check は🟡要確認。
     if (p.verdict === 'ok' || p.verdict === 'normal') {
       lines.push(`- 判定: 🟢 正常 — ${p.verdictReason}`);
+    } else if (p.verdict === 'short') {
+      lines.push(`- 判定: 🟡 不足 — ${p.verdictReason}`);
     } else if (p.verdict === 'check') {
       lines.push(`- 判定: 🟡 要確認 — ${p.verdictReason}`);
       // v0.1.1001 計器: 記録>本家(要確認)のとき、commentNo 欠落行の割合を内訳として出す。

@@ -55,4 +55,20 @@ describe('★保存待ちの行は拾った配信で分けて書く', () => {
     expect(body(src, 'function requeuePersistAfterStorageStall(')).toMatch(/retryCount >= 2\) return retainPersistRowsUntilWritten\(rows\)/);
     expect(body(src, 'async function persistCommentRowsImpl(')).toMatch(/else if \(!opts\?\.__noRequeue\) \{\s*retainPersistRowsUntilWritten\(rows\)/);
   });
+
+  it('★さかのぼりの行は、始めた配信の印を付けてから溜める。途中で配信が替わったら止める', () => {
+    const fn = body(src, 'async function runNdgrBackfillOnce(');
+    const tag = fn.indexOf('persistRowLiveIdTags.tag(rows, liveIdOverride)');
+    expect(tag).toBeGreaterThan(-1);
+    expect(tag).toBeLessThan(fn.indexOf('pendingBackfillRows.push(...rows)'));
+    expect(fn).toContain('liveId !== liveIdOverride) ac.abort()');
+  });
+
+  it('★コメント欄をたどる取り込みは、途中で配信が替わったら保存しない。中断だけなら拾えた分を保存する', () => {
+    const fn = body(src, 'async function runDeepHarvest(');
+    const at = (/** @type {string} */ t) => fn.indexOf(t);
+    expect(at('liveId !== harvestLiveId')).toBeGreaterThan(-1);
+    expect(at('liveId !== harvestLiveId')).toBeLessThan(at('await persistCommentRows(rows'));
+    expect(at('await persistCommentRows(rows')).toBeLessThan(at('if (aborted)'));
+  });
 });
