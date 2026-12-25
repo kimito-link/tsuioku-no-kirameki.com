@@ -768,7 +768,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     const key = anon
       ? (genericAnonId(c.userId) ? `anon#${i}` : `anon:${c.userId || c.name || i}`)
       : (c.userId || `named:${c.name || i}`);
-    if (!c.name && (!c.userId || genericAnonId(c.userId))) unknownRows += 1;
+    if (anon ? genericAnonId(c.userId) : !c.userId && !c.name) unknownRows += 1;
     const cur = people.get(key);
     if (cur) cur.count += 1;
     else people.set(key, { count: 1, named: !anon, isAnonymous: anon, relation: c.relation || '' });
@@ -836,7 +836,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
 /** @param {string} userId */
 function genericAnonId(userId) {
   const i = str(userId).trim();
-  return !i || i === '184' || i === 'anonymous' || /^(__anon_|anon:|a:)/i.test(i);
+  return !i || i === '184' || i === 'anonymous' || /^(__anon_|anon:)/i.test(i);
 }
 
 /** @param {number} n */

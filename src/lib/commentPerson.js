@@ -30,7 +30,8 @@ export function isBroadcasterRow(row, broadcaster) {
   const rec = /** @type {Record<string, unknown>} */ (row);
   if (rec.isCreator === true) return true;
   if (!broadcaster) return false;
-  const bare = (/** @type {string} */ s) => s.slice(s.indexOf(':') + 1);
+  // 外すのはサービスの前置き(tw: kk: など2文字)だけ。ニコ生の匿名の a: は前置きではない
+  const bare = (/** @type {string} */ s) => s.replace(/^[a-z]{2}:/, '');
   return [rec.userId, rec.channelId, rec.ytChannelId].some((value) => {
     const s = String(value ?? '').trim();
     return !!s && (s === broadcaster || bare(s) === broadcaster || bare(broadcaster) === s);

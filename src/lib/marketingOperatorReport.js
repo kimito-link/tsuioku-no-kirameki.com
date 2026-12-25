@@ -605,12 +605,10 @@ export function buildOperatorReportModel(input) {
 
   /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[], raidRows: any[] }>} */
   const people = new Map();
-  let incomparable = 0;
   for (const c of comments) {
     // 匿名(184)などの配信の中だけの ID は、この配信の中では同じ人にまとめるが、過去とは突き合わせない。
     const comparable = !!uidOf(c) && !isBroadcastScopedPersonRow(c);
     const uid = uidOf(c) || `__row:${String(c?.id || c?.commentNo || nameOf(c) || Math.random())}`;
-    if (!comparable) incomparable += 1;
     let row = people.get(uid);
     if (!row) {
       const pastRow = comparable && basis.ok ? pastIndex.get(uid) : null;
@@ -636,11 +634,10 @@ export function buildOperatorReportModel(input) {
     if (!row.avatarUrl) row.avatarUrl = liveIconUrlForComment(c, input?.liveIcons, platformId);
     if (c?.login && !row.login) row.login = String(c.login).trim();
   }
-  // incomparable was incremented per comment; recount people
-  incomparable = [...people.values()].filter((p) => !p.comparable).length;
   const speakers = [...people.values()].filter((p) => !p.comments.some((c) => isBroadcasterRow(c, broadcasterUid)) && p.comments.some((c) => !isMarketingSupportRow(c)));
   // 「コメントした人」の人数。ID の無い行と配信者(投稿者)本人は数えない(commentPerson.js)
   const speechPeople = speakers.filter((p) => uidOf(p.comments[0]));
+  const incomparable = speechPeople.filter((p) => !p.comparable).length;
   const returningPeople = speechPeople.filter((p) => p.comparable && p.returning);
   const unmatchedPeople = speechPeople.filter((p) => p.comparable && !p.returning);
   const firstTimers = basis.ok ? unmatchedPeople : [];

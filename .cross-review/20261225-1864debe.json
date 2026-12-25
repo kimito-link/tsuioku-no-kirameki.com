@@ -1,0 +1,77 @@
+{
+  "reviewedSha": "1864debe172c2494c9a1f0e47eaed98f810b4a72",
+  "base": "52b1552d18f9b716c1fe7c61421b9c0edd1180fa",
+  "at": "2026-12-25T08:57:29+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートの『コメントした人』の人数とコメントの件数を、どの章でも同じ数え方にする(判断は src/lib/commentPerson.js の1か所)",
+  "why": "ID の無いコメントを1件=1人と数える章と、配信者本人の発言を除かない章があり、同じ名前の数字が章で違っていた",
+  "focus": "数え方の正しさだけを見る。(1) commentPersonId と isBroadcasterRow を使う全部の場所で、人数・件数・平均・割合の分母と分子がそろっているか。(2) ID なしの行、匿名(a:)の行、配信者本人の行、ギフトだけの行、0件・全員 ID なしの配信で、0除算・NaN・過小/過大が起きないか。(3) marketingChartsHtml.js の speechOnly / filterBroadcaster / selfComments で、配信者を外したことで消えてはいけない章が消えないか。(4) isBroadcasterRow の ID の前置き(tw: など)を外した比べ方で、別人を配信者と取り違えないか。(5) 直し漏れの章が残っていないか",
+  "files": [
+    ".pending-changelog/marketing-number-drift.md",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/lib/atmosphereBalance.js",
+    "src/lib/audienceEngagementGap.js",
+    "src/lib/commentPerson.js",
+    "src/lib/influenceMomentAnalytics.js",
+    "src/lib/marketingAggregate.js",
+    "src/lib/marketingAggregate.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingCheers.js",
+    "src/lib/marketingNumberDrift.test.js",
+    "src/lib/marketingOperatorDashboard.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/popupReportCountParity.test.js",
+    "src/lib/reportInfluence.js",
+    "src/lib/reportPreview.js",
+    "src/lib/youtube/ytThreadSnapshotSubThread.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 991,
+      "log": "20261225-174048-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/commentPerson.js",
+          "line": 36,
+          "reason": "`bare()` は最初の `:` より前をすべて切り、`userId`・`channelId`・`ytChannelId` のどれか一つが一致すれば配信者にする。`a:1572` は `isNiconicoAnonymousUserId` では匿名の別人だが `bare` が `1572` になり、配信者 ID が `1572` のとき `marketingAggregate.js:212` で本文の件数から除外される。`{ userId: '8345678901', ytChannelId: 'tw:58355428' }` は配信者 ID が `tw:8345678901` のときも本人になる。",
+          "handled": "直した: 外す前置きをサービスの2文字(tw: など)だけにし、a:1572 と c: を別人のまま扱う。試験 commentPerson.test.js を追加。userId と ytChannelId が別の番号の例は、片方が配信者の ID と一致する行を本人とする決まりのまま(同じ行の2つの ID は同じ人を指すため)"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/atmosphereBalance.js",
+          "line": 783,
+          "reason": "`genericAnonId` は `a:` に一致し、769行のキーは `anon#${行番号}` なので同じ `a:` の複数コメントが別人になる。名前がある行は 771行の `unknownRows` に入らず、平均の分母 `uniquePeople - unknownRows` にその件数のまま残る。",
+          "handled": "直した: 匿名 a: は ID ごとに1人にまとめ、ID の分からない匿名の行は名前があっても平均の人と件数の両方から外した。試験を追加"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/marketingCheers.js",
+          "line": 75,
+          "reason": "配信者の除外が `commentPersonId(row) === broadcasterUid` だけである。`commentPersonId` は `userId` を `ytChannelId` より先に返すので、`userId` が `8345678901`、`ytChannelId` が `tw:58355428`、配信者 ID が `tw:58355428` の行は `isBroadcasterRow` では本人でも、前向きなコメントの件数と 217行の場面の人数に残る。",
+          "handled": "直した: 判断を isBroadcasterRow に替えた"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/marketingOperatorReport.js",
+          "line": 612,
+          "reason": "`uidOf` が空の行は `__row:${id|commentNo|name|Math.random()}` で1件ずつ別人になり、640行の `incomparable` がその人数になる。`marketingOperatorReportHtml.js:392` は「N人」と書き、643行の `speechPeople` は `uidOf` が空の人を人数から外している。",
+          "handled": "直した: 照合できない人の数を、コメントした人(ID の分かる人)の中だけで数えるようにした。試験を追加"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/marketingCheers.js",
+          "line": 78,
+          "reason": "`person` が `uid || name:${name}` なので、ID の無い行も 217行の場面の人数に入る。名前が空の行は全員が `name:` の1人になる。",
+          "handled": "直した: 場面と話題の人数は ID の分かる人だけで数える。person は同じ人の言葉を並べないための鍵にだけ使う"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
