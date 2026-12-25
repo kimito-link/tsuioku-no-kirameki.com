@@ -1,6 +1,7 @@
 // venueBar.js — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
+import { VENUE_TOGGLE_CSS, VENUE_TOGGLE_LABEL, takeVenueToggle } from '../lib/venueToggleButton.js';
 import { appendPageUi } from '../lib/noPageTranslate.js';
 import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
@@ -632,33 +633,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
        ③ 13px・パディング7px = 視線が拾う前に他のUIに埋もれる
      → fixed で画面右下に常駐させ、桜ピンク(DESIGN.md の主アクセント)で必ず目に入るようにする。
      ★会場を開いている間は隠す(html.nlsb-venue-open で制御)。閉じるのはヘッダーの「✕ 閉じる」。 */
-  .nlsb-toggle {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    z-index: 2147483000;
-    min-height: 44px;
-    padding: 12px 20px;
-    border: 2px solid rgba(255, 255, 255, 0.9);
-    border-radius: 999px;
-    background: linear-gradient(135deg, #ff8fb1, #ff6f9c);
-    color: #fff;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    box-shadow: 0 6px 20px rgba(214, 51, 108, 0.45), 0 2px 6px rgba(0, 0, 0, 0.25);
-    cursor: pointer;
-    pointer-events: auto;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1;
-    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
-  }
-  .nlsb-toggle:hover {
-    background: linear-gradient(135deg, #ff7ea6, #ff5e91);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(214, 51, 108, 0.55), 0 2px 6px rgba(0, 0, 0, 0.25);
-  }
+  ${VENUE_TOGGLE_CSS}
   /* 会場を開いている間はボタンを隠す(ヘッダーの「✕ 閉じる」が閉じる手段)。
      fixed 化で最前面に来たため、開いている間も出したままだと会場の上に浮いて邪魔になる。
      ★セレクタは html.nlsb-venue-open(既存の文字列契約・content-entry.js:2923 が
@@ -683,19 +658,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     display: inline-block;
   }
   .nlsb-root.nlsb-is-open.nlsb-is-composer-pass .nlsb-stage { pointer-events: none; }
-  /* 動きを減らす設定の人には拡大アニメを出さない(a11y)。 */
-  @media (prefers-reduced-motion: reduce) {
-    .nlsb-toggle {
-      transition: none;
-    }
-    .nlsb-toggle:hover {
-      transform: none;
-    }
-  }
-  .nlsb-toggle:focus-visible {
-    outline: 2px solid #8dc8ff;
-    outline-offset: 2px;
-  }
   /* v0.1.1230 ピックアップ枠。中身は VENUE_PICKUP_CSS(親の 100% ではなく窓の幅)。 */
   ${VENUE_PICKUP_CSS}${SEATING_BACKDROP_CSS}
   /* 別ウィンドウには下に避けるページの操作が無いので、窓の下まで使う */
@@ -2175,14 +2137,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     opacity: 1;
   }
   @media (width <= 900px) {
-    /* ★2026-08-11: fixed 化に伴い、狭い窓では少し内側+上に寄せる。
-       ニコ生の右下UI(コメント入力欄まわり)と重なって押せなくなるのを避ける。 */
-    .nlsb-toggle {
-      right: 12px;
-      bottom: 76px;
-      font-size: 14px;
-      padding: 10px 16px;
-    }
     .nlsb-stage {
       padding-right: 10px;
       padding-left: 10px;
@@ -2215,7 +2169,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .nlsb-toggle,
     .nlsb-stage,
     .nlsb-seat,
     .nlsb-bubble {
@@ -2531,13 +2484,9 @@ export function mountVenueBarButton(options = {}) {
   root.id = ROOT_ID;
   root.className = isStandalone ? 'nlsb-root nlsb-full nlsb-standalone' : 'nlsb-root nlsb-full';
 
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'nlsb-toggle';
-  toggle.textContent = '🏟 会場モード';
+  const { toggle, pressed: pressedEarly } = takeVenueToggle(document);
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'nlsb-venue-stage');
-  toggle.title = '応援してくれた人を会場の席に並べて見る画面を開きます';
 
   const stage = document.createElement('section');
   stage.id = 'nlsb-venue-stage';
@@ -7323,7 +7272,7 @@ export function mountVenueBarButton(options = {}) {
   };
 
   /** v0.1.1654: 会場を一時的にしまっているか(会場自体は開いたまま・閉じると必ず解除)。 */
-  const TOGGLE_LABEL_OPEN = toggle.textContent || '🏟 会場モード';
+  const TOGGLE_LABEL_OPEN = VENUE_TOGGLE_LABEL;
   const TOGGLE_TITLE_OPEN = toggle.title;
   /** @type {HTMLDivElement | null} */
   let tuckNote = null;
@@ -7534,6 +7483,7 @@ export function mountVenueBarButton(options = {}) {
     // ユーザー要望: 「開いた瞬間会場モードになるのやめたほういいかも。過去のなにかをひきずるような」
     // ページロード時は常に閉じた状態からスタートし、意図して開く形にする。
     setOpen(false, false);
+    if (pressedEarly) toggle.click(); // 会場が届く前に押した人には、届いたらそのまま開く
   }
 
   // v0.1.752: 録画側(content-entry.js)が新着コメントを in-memory で即流すための API を返す。

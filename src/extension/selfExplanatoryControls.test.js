@@ -89,7 +89,7 @@ describe('主な操作部品に、押すと何が起きるかの一言がある'
 });
 
 describe('会場の操作部品(会場はスクリプトで作るので元のソースを見る)', () => {
-  const bar = read('src/extension/venueBar.js');
+  const bar = `${read('src/extension/venueBar.js')}\n${read('src/lib/venueToggleButton.js')}`;
   const compose = read('src/lib/venueComposeBox.js');
   const titleOf = (src, name) => (src.match(new RegExp(`\\b${name}\\.title = '([^']+)'`)) || [])[1];
 

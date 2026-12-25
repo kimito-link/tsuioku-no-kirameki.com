@@ -22,7 +22,7 @@ import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEYS, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
+import { YT_MERGED_KEY_PREFIX, KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
 import { followerSamplesStorageKey } from '../platform/followerSampleStore.js';
 import { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../moodPrefs.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
@@ -31,7 +31,7 @@ import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '..
 import { PANEL_PRESENCE_HELLO } from '../panelPresence.js';
 import { installOrphanErrorQuiet } from '../orphanErrorQuiet.js';
 
-export const YT_MERGED_KEY_PREFIX = 'ytm:';
+export { YT_MERGED_KEY_PREFIX };
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
 
 /** YouTube 版の画面(本体の中での名前) */

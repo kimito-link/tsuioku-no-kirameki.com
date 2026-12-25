@@ -27,7 +27,9 @@ export const OTHER_SERVICE_DIAG_KEYS = Object.freeze([
   'yt_diag_echo_drop',
   'yt_diag_live_rows',
   'yt_diag_sw_boot',
-  'yt_diag_sw_stale'
+  'yt_diag_sw_stale',
+  // 会場のボタンが出るまで・会場が届くまでの時間
+  'yt_diag_venue_entry'
 ]);
 
 /** 既存の host_permissions 内で照会する他サービスタブ URL パターン。 */

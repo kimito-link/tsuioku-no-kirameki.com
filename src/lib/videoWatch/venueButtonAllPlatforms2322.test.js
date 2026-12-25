@@ -116,7 +116,7 @@ describe('入口: どのサービスのページにも会場を頼む口があ�
   });
   it('ニコ動の入口(content-boot.js)は判定 needsYtVenue だけで、上の枠に1回だけ会場を頼む', () => {
     const boot = read('../../extension/content-boot.js');
-    expect(boot).toContain("import { needsYtVenue } from '../lib/youtube/ytVenueBoot.js';");
+    expect(boot).toContain("import { needsYtVenue, showsVenueButton } from '../lib/youtube/ytVenueBoot.js';");
     expect(boot).toContain("file: 'dist/yt-venue-inline.js'");
     expect(boot).toContain('if (root.__NLS_YT_VENUE_BOOT_ASKED__ || !isTop()) return;');
     expect(boot).not.toMatch(/MutationObserver/);

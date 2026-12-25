@@ -16,7 +16,7 @@ const cut = (from, to) => {
 const block = [
   "const MATCH_PATTERNS = ['https://*.nicovideo.jp/*'];",
   cut('async function queryTargetTabs', 'const NLS_BOOT_FILES'),
-  cut('async function reloadExistingWatchTabs', '\n/**\n * manifest に side_panel'),
+  cut('async function reloadExistingWatchTabs', '\n/**\n * 横の欄を開く人(既定)は'),
 ].join('\n');
 
 /** @param {string[]} urls @param {{ store?: boolean }} [opts] */

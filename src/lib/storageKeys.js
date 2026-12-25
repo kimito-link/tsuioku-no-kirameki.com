@@ -639,6 +639,9 @@ export function isEffectSoundEnabled(raw) {
  */
 export const KEY_VENUE_BUTTON_VISIBLE = 'nls_venue_button_visible_v1';
 
+/** ニコ生以外の画面が使う保存キーの頭(仕切りの正本は youtube/ytMergedIsolation.js。小さい入口が仕切りごと載せずに読めるよう、ここに置く) */
+export const YT_MERGED_KEY_PREFIX = 'ytm:';
+
 /** 会場の箱の大きさ。小・普通・大・特大の id。未保存は普通（今までと同じ高さ）。 */
 export const KEY_VENUE_USER_SCALE = 'nls_venue_user_scale_v1';
 

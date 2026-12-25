@@ -11,6 +11,8 @@
 
 import { parseAbLoginFromUrl } from '../abema/abParse.js';
 import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
+import { platformChannelOfUrl } from '../platform/streamPlatform.js';
+import { parseTcUserFromUrl } from '../twitcasting/tcParse.js';
 import { parseKickVodFromUrl, venueVideoPageFromUrl } from '../videoWatch/vodWatchUrl.js';
 
 /**
@@ -48,7 +50,22 @@ export function needsYtVenue(href) {
   if (host === 'www.showroom-live.com') return /\/r\//.test(path);
   if (host === 'mixch.tv') return /\/live/.test(path);
   if (host === 'www.tiktok.com' || host === 'tiktok.com') return isTtFeedUrl(url.href) || /\/live(\/|$)/.test(path);
+  if (host === 'twitcasting.tv' || host === 'www.twitcasting.tv') return !!parseTcUserFromUrl(url.href);
   // ABEMA(#608): 放送中のチャンネル・ライブイベントの視聴ページ。見逃し（/video/episode）は上の録画・動画の判定で載る(v0.1.2322)。
   if (host === 'abema.tv' || host === 'www.abema.tv') return !!parseAbLoginFromUrl(url.href);
   return false;
+}
+
+/**
+ * 「会場モード」のボタンを出すページか。会場を載せるページより狭い(チャンネルの紹介・クリップの一覧などでは、載せても会場は作られない)。
+ * @param {string} href 見ている動画・配信の URL(watchPageUrl)
+ * @returns {boolean}
+ */
+export function showsVenueButton(href) {
+  if (!needsYtVenue(href)) return false;
+  const url = new URL(href);
+  if (url.hostname === 'www.youtube.com') {
+    return /^[\w-]{11}$/.test(url.pathname === '/watch' ? url.searchParams.get('v') || '' : url.pathname.split('/')[2] || '');
+  }
+  return Boolean(venueVideoPageFromUrl(url.href) || platformChannelOfUrl(url.href));
 }

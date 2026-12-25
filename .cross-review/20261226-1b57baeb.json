@@ -1,0 +1,67 @@
+{
+  "reviewedSha": "1b57baeb0df0136e4abbb94d4f4c0b4915de2771",
+  "base": "fb72ba831f8c328b4816b5a64e8d271a883be138",
+  "at": "2026-12-25T22:42:54+00:00",
+  "fixedBy": "claude",
+  "what": "会場のボタンをページの入口が先に出し、会場の本体が届いたら同じ要素を引き取る形にした。届く前に押すと覚えておき、届いたら開く。ツイキャスの入口を yt-page-boot にそろえた。横の欄を選んでいる人だけ setPanelBehavior で Chrome 自身に開かせる",
+  "why": "どちらも裏方(service worker)の返事を待っていて、裏方がふさがると全サービスで何秒も出なかった",
+  "focus": "ボタンが2つ並ぶ・消えたままになる・押しても開かない場合がないか。ページ内の移動、拡張の入れ替え、会場が届かないとき。隠す設定を守るか。埋め込み派・別窓派のツールバーの動きが変わっていないか",
+  "files": [
+    ".pending-changelog/open-instantly.md",
+    "extension/background.js",
+    "extension/manifest.json",
+    "scripts/open-speed-verdict.mjs",
+    "src/extension/content-boot.js",
+    "src/extension/selfExplanatoryControls.test.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueEntryBoot.js",
+    "src/extension/yt-page-boot.js",
+    "src/lib/mcpDiagDumpServices.js",
+    "src/lib/sidePanel.wiring.test.js",
+    "src/lib/sidePanelPrearm.wiring.test.js",
+    "src/lib/storageKeys.js",
+    "src/lib/swUpdateReloadTargets.test.js",
+    "src/lib/venueClickThrough.wiring.test.js",
+    "src/lib/venueToggleButton.js",
+    "src/lib/venueToggleButton.test.js",
+    "src/lib/venueTuck.wiring.test.js",
+    "src/lib/videoWatch/venueButtonAllPlatforms2322.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "src/lib/youtube/ytVenueBoot.js",
+    "tests/e2e/open-instantly.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1103,
+      "log": "20261226-072425-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "extension/manifest.json",
+          "line": 186,
+          "reason": "ツイキャスはここで dist/yt-page-boot.js を載せる（直す前の同じ行は dist/yt-venue-inline.js を直接注入していた）。実行される extension/dist/yt-page-boot.js:1 の needsYtVenue は abema の次に false を返し、ソース src/lib/youtube/ytVenueBoot.js:53 の twitcasting 分岐を含まない。配信URL（/<user>）は parseTcUserFromUrl（src/lib/twitcasting/tcParse.js:117）だけが配信者名になり、dist 内の venueVideoPageFromUrl は /movie/ だけに当たる。ask() は NLS_BOOT_ENGINE を送る前に return し、配信ページの会場ボタンが出ない。",
+          "handled": "見送り: コミット済みの dist が古いだけ。dist は PR に入れない決まり(check-dist-not-in-pr)で、マージ後に版上げ bot が作り直す。同じ先頭で npm run build した dist には入っていて、tests/e2e/open-instantly.spec.js がその dist で合格している"
+        },
+        {
+          "severity": "高",
+          "file": "extension/dist/yt-page-boot.js",
+          "line": 1,
+          "reason": "末尾は ask(),onPageMove(ask) だけで、ソース src/extension/yt-page-boot.js:128 の createVenueEntryBoot（先出しの .nlsb-toggle）が無い。このファイルを載せるページは裏方の NLS_BOOT_ENGINE の返事までボタンが出ない。tests/e2e/open-instantly.spec.js:9 はこの extension/ を読み、12行の 2500ms と 71行で先出しを期待する。",
+          "handled": "見送り: 同じ理由。dist は PR に入れない決まり(check-dist-not-in-pr)で、マージ後に版上げ bot が作り直す。同じ先頭で npm run build した dist には入っていて、tests/e2e/open-instantly.spec.js がその dist で合格している"
+        },
+        {
+          "severity": "高",
+          "file": "extension/dist/content-boot.js",
+          "line": 1,
+          "reason": "末尾は askAll(),isTop()&&onPageMove(askAll) だけで、ソース src/extension/content-boot.js:95 の createVenueEntryBoot が無い。ニコ生・ニコ動も先出しボタンを出さない。",
+          "handled": "見送り: 同じ理由。dist は PR に入れない決まり(check-dist-not-in-pr)で、マージ後に版上げ bot が作り直す。同じ先頭で npm run build した dist には入っていて、tests/e2e/open-instantly.spec.js がその dist で合格している"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -45,7 +45,7 @@ describe('CSS: しまう中は箱だけ隠し、トグルのピルを出す', ()
   it('★コメント送信中の通過印は会場を visibility:hidden にしない', () => {
     const a = src.indexOf('  .nlsb-root.nlsb-is-open.nlsb-is-composer-pass .nlsb-stage {');
     expect(a).toBeGreaterThan(0);
-    const body = src.slice(a, src.indexOf('\n  }\n', a));
+    const body = src.slice(a, src.indexOf('}', a));
     expect(body).not.toContain('visibility: hidden');
     expect(src).toContain("from '../lib/venueTuckState.js'");
     expect(src).toContain('venueToggleShouldUntuck');

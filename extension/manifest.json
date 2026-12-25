@@ -183,7 +183,7 @@
       ],
       "js": [
         "dist/yt-tc-content.js",
-        "dist/yt-venue-inline.js"
+        "dist/yt-page-boot.js"
       ],
       "run_at": "document_idle",
       "all_frames": false
