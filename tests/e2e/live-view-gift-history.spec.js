@@ -41,10 +41,11 @@ test('投げ一覧が届くと、贈った人と個別の投げが画面に出�
   await expect(lane.locator('#northStarLaneThrows-giftHistory')).toBeVisible();
   await expect(lane.locator('#northStarLaneThrows-giftHistory')).toContainText('花束');
   await expect(page.locator('#giftHistoryProgramPt')).toContainText('1,200');
+  await expect(lane.locator('.nl-gift-ledger-table th').nth(1)).toHaveText('経過');
   // 390px 幅で、表を横に動かさずに名前と pt まで読めること。
   const cut = await lane.locator('.nl-gift-ledger-scroll').evaluate((box) => {
     const frame = box.getBoundingClientRect();
-    const cells = [...box.querySelectorAll('td[data-label="時刻"], td[data-label="アイテム"], td[data-label="アカウント"], td[data-label="pt"]')];
+    const cells = [...box.querySelectorAll('td[data-label="経過"], td[data-label="アイテム"], td[data-label="アカウント"], td[data-label="pt"]')];
     return {
       scroll: box.scrollWidth - box.clientWidth,
       outside: cells.filter((td) => {
