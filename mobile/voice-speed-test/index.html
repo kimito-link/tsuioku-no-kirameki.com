@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- 声の速さを測る試験版の画面。ios-appstore-release.yml を voice_speed_test=true で動かしたときだけアプリに入る。
+     声の作り方は本番と同じ app/live-view-voicevox.js を使う(組み立てのときに隣へ写す)。 -->
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>声の速さを測る</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fff7ec;
+        color: #4a3b34;
+        font: 16px/1.6 -apple-system, 'Hiragino Sans', sans-serif;
+        padding: calc(24px + env(safe-area-inset-top)) 16px 24px;
+      }
+      main { max-width: 640px; margin: 0 auto; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { margin: 0 0 16px; }
+      button, a {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #e3c9b5;
+        border-radius: 10px;
+        background: #fffdf9;
+        color: inherit;
+        font: inherit;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+      }
+      button:disabled { background: #f3e6da; }
+      #result { font-size: 20px; font-weight: 700; margin: 16px 0; }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px; }
+      th, td { padding: 6px 4px; border-bottom: 1px solid #e3c9b5; text-align: left; }
+      td { white-space: nowrap; }
+      td:nth-child(2) { white-space: normal; }
+      th:nth-child(n + 3), td:nth-child(n + 3) { text-align: right; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>声の速さを測る</h1>
+      <p>ボタンを押すと、3人が3回ずつ話します。終わったら、この画面のスクリーンショットを送ってください。</p>
+      <button id="start" type="button">声を出して測る</button>
+      <p id="result"></p>
+      <table>
+        <thead><tr><th>声</th><th>文</th><th>作る時間</th><th>声の長さ</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="credit"></p>
+      <a href="https://app.tsuioku-no-kirameki.com/phone">ふだんの追憶を開く</a>
+    </main>
+    <script type="module" src="./measure.js"></script>
+  </body>
+</html>

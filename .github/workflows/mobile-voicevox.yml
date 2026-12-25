@@ -1,0 +1,123 @@
+# アプリの中の VOICEVOX(mobile/plugins/voicevox)が組み立てられて、声が出ることを確かめる。署名・アップロードはしない。
+name: mobile-voicevox
+
+on:
+  pull_request:
+    paths:
+      - "mobile/plugins/voicevox/**"
+      - "mobile/voice-speed-test/**"
+      - ".github/workflows/mobile-voicevox.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-voicevox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: mobile/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: node plugins/voicevox/scripts/fetch-voicevox.mjs ios
+      - name: Synthesize in the iOS simulator
+        working-directory: mobile/plugins/voicevox
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices; console.log(Object.entries(d).filter(([k])=>k.includes("iOS")).flatMap(([,v])=>v).filter(x=>x.name.startsWith("iPad")).at(-1).udid)')"
+          # 署名の名前が CFBundleIdentifier と違うと、App Store に上げるときに断られる。
+          for f in ios/Frameworks/*.xcframework/ios-arm64/*.framework; do
+            id="$(plutil -extract CFBundleIdentifier raw "$f/Info.plist")"
+            codesign -dv "$f" 2>&1 | grep -Fx "Identifier=$id"
+          done
+          xcodebuild test -scheme TsuiokuVoicevox -destination "id=$DEVICE" CODE_SIGN_IDENTITY=-
+      - name: Show crash reports
+        if: failure()
+        run: |
+          (cd; find Library/Logs/DiagnosticReports -name "*.ips" -mmin -30 -print -exec head -c 6000 {} \;)
+      - name: Build the app for a real device (unsigned)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/public
+          echo '<!doctype html><title>app</title>' > dist/public/index.html
+          npx cap add ios
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 16.2;/g' ios/App/App.xcodeproj/project.pbxproj
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphoneos -configuration Release \
+            -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
+          APP=build/derived/Build/Products/Release-iphoneos/App.app
+          ls "$APP/Frameworks"
+          test -d "$APP/Frameworks/voicevox_core.framework"
+          test -d "$APP/Frameworks/voicevox_onnxruntime.framework"
+          du -sh "$APP"
+      # 声の速さを測る試験版(voice-speed-test/)をシミュレータで開き、ボタンを押して最後まで測れることを確かめる。
+      - name: Run the voice speed test app in the iOS simulator
+        env:
+          VOICE_SPEED_TEST: "true"
+        run: |
+          set -euo pipefail
+          cp voice-speed-test/* ../app/live-view-voicevox.js dist/public/
+          cat >> dist/public/index.html <<'EOF'
+          <script type="module">
+            const result = document.getElementById('result');
+            new MutationObserver(() => console.log(`[voice-speed-test] ${result.textContent}`)).observe(result, { childList: true });
+            document.getElementById('start').click();
+          </script>
+          EOF
+          npx cap sync ios
+          DEVICE="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices; console.log(Object.entries(d).filter(([k])=>k.includes("iOS")).flatMap(([,v])=>v).filter(x=>x.name.startsWith("iPad")).at(-1).udid)')"
+          xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug \
+            -destination "id=$DEVICE" -derivedDataPath build/derived CODE_SIGN_IDENTITY=-
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/derived/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty "$DEVICE" com.kimito.link.tsuioku > build/voice-speed-test.log 2>&1 &
+          for _ in $(seq 60); do
+            sleep 10
+            grep -qE "追いつき|測れません" build/voice-speed-test.log && break
+          done
+          cat build/voice-speed-test.log
+          grep -q "追いつき" build/voice-speed-test.log
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: mobile/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: node plugins/voicevox/scripts/fetch-voicevox.mjs android
+      - name: Build the app (debug)
+        run: |
+          set -euo pipefail
+          mkdir -p dist/public
+          echo '<!doctype html><title>app</title>' > dist/public/index.html
+          npx cap add android
+          (cd android && ./gradlew assembleDebug)
+          ls -l android/app/build/outputs/apk/debug

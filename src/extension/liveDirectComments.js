@@ -377,7 +377,7 @@ export function mountDirectComments(a) {
     '<div class="direct-head"><button type="button" class="btn" data-direct-toggle>💬 コメントを流す</button>' +
     '<button type="button" class="btn" data-direct-voice hidden>🗣 読み上げ</button>' +
     '<button type="button" class="btn" data-direct-block aria-label="見たくない人を隠す・報告する">🚩</button></div>' +
-    '<p class="direct-state" aria-live="polite"></p><ol class="direct-list"></ol>';
+    '<p class="direct-credit" hidden></p><p class="direct-state" aria-live="polite"></p><ol class="direct-list"></ol>';
   a.mountBefore.parentNode.insertBefore(box, a.mountBefore);
   const toggleBtn = /** @type {HTMLButtonElement} */ (box.querySelector('[data-direct-toggle]'));
   const voiceBtn = /** @type {HTMLButtonElement} */ (box.querySelector('[data-direct-voice]'));
@@ -386,8 +386,12 @@ export function mountDirectComments(a) {
   const listEl = /** @type {HTMLElement} */ (box.querySelector('.direct-list'));
 
   const voice = createNativeSpeechVoice({ cap });
+  const creditEl = /** @type {HTMLElement} */ (box.querySelector('.direct-credit'));
   const paintVoice = () => {
     if (!voice) return;
+    const credit = voice.credit();
+    creditEl.hidden = !credit;
+    creditEl.textContent = `声: ${credit}`;
     voiceBtn.hidden = false;
     voiceBtn.textContent = voice.isOn() ? '🗣 読み上げ中' : '🗣 読み上げ';
     voiceBtn.setAttribute('aria-pressed', voice.isOn() ? 'true' : 'false');

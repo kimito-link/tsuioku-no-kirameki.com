@@ -104,6 +104,7 @@ const STYLE = `
 #lvWebVenue .f-gift{color:#b3245a;font-weight:700}
 #lvWebVenue .v-empty{opacity:.7;margin:0;padding:12px 0}
 #lvWebVenue .v-seats>.v-empty{grid-column:1 / -1;text-align:center}
+#lvWebVenue .v-credit{margin:0;padding:4px 12px 0;font-size:11px;opacity:.7}
 #lvWebVenue .v-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 #lvWebVenue .v-bar>:is(a,button){flex:1 1 auto;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 4px;
   border:1px solid rgb(255 255 255 / 30%);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none}
@@ -201,6 +202,11 @@ const STYLE = `
   #lvWebVenue .v-strip .st-open{flex:none;font-weight:600}
   #lvWebVenue[data-numbers] .v-numbers{position:absolute;inset:42% 0 0;z-index:4;padding-bottom:env(safe-area-inset-bottom,0px);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgb(0 0 0 / 40%)}
 }
+/* 数字の板を上げても、鳴っている声のクレジットは板の下に残す(VOICEVOX の利用規約)。 */
+@media (360px <= width < 600px) and (height >= 640px){
+  #lvWebVenue[data-numbers]:has(.v-credit:not([hidden])) .v-numbers{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+  #lvWebVenue[data-numbers] .v-credit{position:absolute;inset:auto 0 0;z-index:5;padding:4px 12px calc(4px + env(safe-area-inset-bottom,0px));background:#fffaf4;color:#1a1208;line-height:16px;opacity:1}
+}
 @media (width < 360px), (width < 600px) and (height < 640px){
   #lvWebVenue[data-with-numbers] .v-strip{display:none}
   #lvWebVenue[data-with-numbers] .v-tabs{display:flex;margin:8px 12px 0;border:1px solid rgb(255 255 255 / 30%);border-radius:10px;overflow:hidden}
@@ -285,7 +291,7 @@ function setFace(img, src, seat) {
  *   giftSound?: (tier: string) => void,
  *   onClose?: () => void,
  *   numbers?: { el: HTMLElement, topics: HTMLElement, summary: () => [label: string, value: string][] },
- *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void,
+ *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void, credit?: () => string,
  *     tryVoice?: (uid: string) => void, changeVoice?: (uid: string) => void, isMuted?: (uid: string) => boolean, setMuted?: (uid: string, muted: boolean) => void } | null }} VenueInfo
  * つながり具合。waiting = コメントがまだ無いときに出す文。
  * @typedef {{ text: string, waiting: string, onRetry?: (() => void)|null }} VenueStatus
@@ -670,6 +676,9 @@ export function createPhoneVenue() {
     el.voice.hidden = !voice;
     el.voice.textContent = voice?.isOn() ? '読み上げ中' : '読み上げ';
     el.voice.setAttribute('aria-pressed', String(Boolean(voice?.isOn())));
+    const credit = voice?.credit?.() || '';
+    el.credit.hidden = !credit;
+    el.credit.textContent = `声: ${credit}`;
     el.block.hidden = !onBlock;
     el.retry.hidden = !status.onRetry;
   }
@@ -780,7 +789,7 @@ export function createPhoneVenue() {
       seatRects.push({ face: other.querySelector('img')?.getBoundingClientRect(), name: other.querySelector('.s-name')?.getBoundingClientRect() });
     }
     obstacles.push(...seatObstacles(seatRects));
-    for (const part of root?.querySelectorAll('.v-head,.v-boards,.v-pick,.v-feedbox,.v-numbers,.v-strip,.v-tabs,.v-bar') || []) {
+    for (const part of root?.querySelectorAll('.v-head,.v-boards,.v-pick,.v-feedbox,.v-numbers,.v-strip,.v-tabs,.v-credit,.v-bar') || []) {
       const r = part.getBoundingClientRect();
       if (r.height) obstacles.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 3 });
     }
@@ -922,7 +931,8 @@ export function createPhoneVenue() {
     el.pick.dataset.empty = '';
     el.person = document.createElement('dialog');
     el.person.addEventListener('click', (ev) => { if (ev.target === el.person) /** @type {HTMLDialogElement} */ (el.person).close(); });
-    root.append(head, buildBoards(), el.pick, body, ...(info.numbers ? [el.strip, el.tabs] : []), buildBar(), giftEl, el.person);
+    el.credit = textEl('p', 'v-credit', '');
+    root.append(head, buildBoards(), el.pick, body, ...(info.numbers ? [el.strip, el.tabs] : []), el.credit, buildBar(), giftEl, el.person);
     root.addEventListener('click', (ev) => {
       for (let node = /** @type {Element|null} */ (ev.target); node && node !== root; node = node.parentElement) {
         const who = whoOf.get(node);

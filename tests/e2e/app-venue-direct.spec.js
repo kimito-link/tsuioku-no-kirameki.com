@@ -12,7 +12,7 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 
 /**
  * @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how]
- * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean, rename?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)・rename = 5人だけが話し、2回目に届く分から名前が変わる
+ * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean, voicevox?: boolean, rename?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)・voicevox = アプリの中の VOICEVOX もある・rename = 5人だけが話し、2回目に届く分から名前が変わる
  */
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
@@ -23,7 +23,7 @@ async function openApp(page, how = 'paste', live = {}) {
     ws.onMessage(() => {});
     ws.send(JSON.stringify({ type: 'messageServer', data: { viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/a' } }));
   });
-  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false, rename = false }) => {
+  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false, voicevox = false, rename = false }) => {
     const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
     const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
     const vi = (f, v) => [...ev(f << 3), ...ev(v)];
@@ -37,13 +37,24 @@ async function openApp(page, how = 'paste', live = {}) {
     const props = JSON.stringify({ site: { relive: { webSocketUrl: 'wss://a.example/ws' } } }).replace(/"/g, '&quot;');
     let views = 0;
     let no = 0;
-    window.Capacitor = {
-      isNativePlatform: () => true,
-      isPluginAvailable: (n) => n === 'CapacitorHttp' || (voice && n === 'TextToSpeech'),
-      Plugins: { TextToSpeech: {
+    window.voicevoxCalls = [];
+    const voicePlugins = {
+      TextToSpeech: {
         getSupportedVoices: async () => ({ voices: [] }), stop: async () => {},
         speak: ({ text }) => { window.spoken ??= text; return new Promise((r) => setTimeout(r, 3000)); }
-      }, CapacitorHttp: { get: async ({ url }) => {
+      },
+      Voicevox: {
+        load: async () => ({ loadMs: 1 }),
+        prepare: async (o) => ({ id: window.voicevoxCalls.push(o), durationMs: 400, synthMs: 100 }),
+        play: () => new Promise((done) => { setTimeout(done, 400); }),
+        stop: async () => {},
+        unload: async () => {}
+      }
+    };
+    window.Capacitor = {
+      isNativePlatform: () => true,
+      isPluginAvailable: (n) => n === 'CapacitorHttp' || ((voice || voicevox) && n === 'TextToSpeech') || (voicevox && n === 'Voicevox'),
+      Plugins: { ...voicePlugins, CapacitorHttp: { get: async ({ url }) => {
         if (url.includes('/watch/')) return { status: 200, data: `<script id="embedded-data" data-props="${props}"></script>` };
         const now = Date.now();
         if (url.includes('/segment/')) {
@@ -127,7 +138,8 @@ for (const [name, width, height] of SIZES) {
     }
     // 公式の順位(1,200pt・300pt)に、届いた花火(500pt)がその場で足される。
     await expect(venue.locator('[data-kind="gift"] li').first()).toContainText('ほしぞら');
-    await expect(venue.locator('[data-kind="gift"] li').first()).toContainText('1,700pt');
+    // 花火は約1秒ごとに届き続けるので、遅い機械で 1,700pt を見逃しても落ちないようにする。
+    await expect.poll(async () => Number((await venue.locator('[data-kind="gift"] li').first().innerText()).match(/([\d,]+)pt/)?.[1].replace(',', ''))).toBeGreaterThanOrEqual(1700);
     await expect(venue.locator('[data-kind="comment"] li').first()).toContainText('件');
     await expect(venue.locator('.v-status')).toContainText('会場参加者');
     // まとめて10件届いても、同時に出る吹き出しは読める数まで。
@@ -184,6 +196,30 @@ test('もちもちがギフトを投げると、応援者トップの1位がそ�
   await expect(who.getByRole('heading')).toHaveText(name);
   await expect(who.locator('ol')).toContainText('こんにちは');
 });
+
+for (const [name, width, height] of SIZES) {
+  test(`★${name} ${width}x${height}: VOICEVOX の声で読む間、会場にキャラクターのクレジットが全部見える`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await openApp(page, 'paste', { voicevox: true });
+    const venue = page.locator('#lvWebVenue');
+    await expect.poll(() => page.evaluate(() => new Set(window.voicevoxCalls.map((c) => c.styleId)).size), { timeout: 15000 }).toBeGreaterThan(2);
+    const credit = venue.locator('.v-credit');
+    for (const who of ['四国めたん', 'ずんだもん', '春日部つむぎ']) await expect(credit).toContainText(`VOICEVOX:${who}`);
+    const box = await credit.boundingBox();
+    const bar = await venue.locator('.v-bar').boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(height);
+    await page.screenshot({ path: info.outputPath(`credit-${width}.png`) });
+    if (!(await venue.locator('.v-strip').isVisible())) return;
+    await venue.locator('.v-strip').click();
+    await expect(venue.locator('.v-numbers')).toBeVisible();
+    expect(await credit.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.bottom <= innerHeight && e.scrollHeight <= e.clientHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e;
+    }), '数字の板を上げても、クレジットが全部見える').toBe(true);
+    await page.screenshot({ path: info.outputPath(`credit-numbers-${width}.png`) });
+  });
+}
 
 test('★ID の無い「名無し」の広告主が何人いても、1位から全員出る', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });

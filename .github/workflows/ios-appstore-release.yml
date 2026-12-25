@@ -26,6 +26,10 @@ on:
         description: "★提出凍結(store-submission-freeze.json)を個別に通すときの理由。空なら凍結中は審査に出さない"
         type: string
         default: ""
+      voice_speed_test:
+        description: "声の速さを測る試験版にする(mobile/voice-speed-test。審査には出せない)"
+        type: boolean
+        default: false
       testflight_status_only:
         description: "組み立てずに、TestFlight のビルド・グループ・招待の状態だけを調べる"
         type: boolean
@@ -63,6 +67,7 @@ jobs:
     env:
       APP_BUNDLE_ID: com.kimito.link.tsuioku
       APP_NAME: Tsuioku
+      VOICE_SPEED_TEST: ${{ inputs.voice_speed_test }}
       IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
       IOS_DIST_CERT_CER_BASE64: ${{ secrets.IOS_DIST_CERT_CER_BASE64 }}
       IOS_DIST_PRIVATE_KEY_PEM_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_PEM_BASE64 }}
@@ -74,6 +79,13 @@ jobs:
       APPSTORE_CONNECT_API_KEY_P8_BASE64: ${{ secrets.APPSTORE_CONNECT_API_KEY_P8_BASE64 }}
 
     steps:
+      - name: Refuse to submit the voice speed test build
+        if: ${{ inputs.voice_speed_test && inputs.submit_for_review }}
+        working-directory: .
+        run: |
+          echo "::error::声の速さを測る試験版は審査に出せません"
+          exit 1
+
       # ★提出凍結ゲート（2026-10-06、App Store 4.3(a) 対応で追加。設計: _docs/DESIGN-apple-4-3a-spam-response-2026-10-06.md §B4）
       # 凍結スイッチは1つ: キット公開リポの store-submission-freeze.json。各アプリに個別フラグを作らない。
       # fail-closed: 取得できない・読めないときは止める（「測れなかった」を緑にしない）。
@@ -206,9 +218,15 @@ jobs:
       - name: Prepare webDir (Capacitor uses dist/public; server.url overrides at runtime)
         run: |
           mkdir -p dist/public
+          if [ "$VOICE_SPEED_TEST" = "true" ]; then
+            cp voice-speed-test/* ../app/live-view-voicevox.js dist/public/
+          fi
           if [ ! -f dist/public/index.html ]; then
             echo "<!doctype html><html><head><meta charset=\"utf-8\"><title>${APP_NAME}</title></head><body>loading...</body></html>" > dist/public/index.html
           fi
+
+      - name: Fetch VOICEVOX (CORE, ONNX Runtime, dictionary, voice model)
+        run: node plugins/voicevox/scripts/fetch-voicevox.mjs ios
 
       - name: Verify webDir consistency (capacitor.config.ts vs Prepare webDir)
         run: node scripts/verify-webdir-consistency.mjs --expected dist/public
@@ -283,20 +301,21 @@ jobs:
           IOS_UI_STYLE: Light
         run: node scripts/patch-ios-launch-dark.mjs
 
+      # VOICEVOX CORE(plugins/voicevox)が iOS 16.2 から。
       - name: Force iOS deployment target + iPhone / iPad device family
         run: |
           PODFILE="ios/App/Podfile"
           PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
           if [ -f "$PODFILE" ]; then
             if grep -q "^platform :ios" "$PODFILE"; then
-              sed -i.bak "s/^platform :ios, .*/platform :ios, '15.0'/" "$PODFILE"
+              sed -i.bak "s/^platform :ios, .*/platform :ios, '16.2'/" "$PODFILE"
             else
-              printf "platform :ios, '15.0'\n%s" "$(cat "$PODFILE")" > "$PODFILE"
+              printf "platform :ios, '16.2'\n%s" "$(cat "$PODFILE")" > "$PODFILE"
             fi
             grep -n "^platform :ios" "$PODFILE" || true
           fi
           if [ -f "$PBXPROJ" ]; then
-            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]\\+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
+            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 16.2;/g" "$PBXPROJ"
             # iPhone と iPad の両方で画面いっぱいに出す(広い画面の見せ方は app/live-view-wide.js)。
             # iPad 対応なので、審査に出すときは 13" iPad の画像も要る(capture-appstore-screenshots.mjs の ipad-13)。
             sed -i.bak2 -E 's/TARGETED_DEVICE_FAMILY = "[^"]+";/TARGETED_DEVICE_FAMILY = "1,2";/g' "$PBXPROJ"
