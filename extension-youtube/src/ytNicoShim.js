@@ -518,7 +518,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
     ? Number(r.postedAtMs)
     : r?.replay
     ? ytReplayPostedAt(String(r?.ts || ''), Number(r?._streamStartedAt || 0), at)
-    : ytPostedAtFromClock(String(r?.ts || ''), at);
+    : ytPostedAtFromClock(String(r?.ts || ''), at, r?.seenTz);
   // マーケHTML の時間の分析は capturedAt(記録した時刻)で並べる。アーカイブは開いた時・見た時に記録するので
   // 動画の中の時刻と関係なく偏る→マーケ画面でだけ、アーカイブの行は「動画の中で書かれた時刻」を記録時刻として渡す。
   // 投稿の時刻をサービスが付けて送ってくる行(Twitch・Kick など)も同じ。保存が遅れた分だけ時刻がずれて出ていた。

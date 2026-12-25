@@ -66,7 +66,7 @@ export function exportCommentFromStoredRow(row, index, liveId, opts) {
     ? Number(row.postedAtMs)
     : row?.replay
       ? ytReplayPostedAt(String(row?.ts || ''), start, at)
-      : ytPostedAtFromClock(String(row?.ts || ''), at);
+      : ytPostedAtFromClock(String(row?.ts || ''), at, row?.seenTz);
   const backfilled = row?.skipVoice === true;
   const capturedAt = (row?.replay && postedAt > 0) || (backfilled && postedAt > 0 && postedAt < at)
     ? postedAt

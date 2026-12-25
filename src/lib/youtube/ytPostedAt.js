@@ -47,18 +47,26 @@ export function ytRowCapturedAt(row) {
 /**
  * 受け取った時刻(recordedAt)より前で、時計の表示に合ういちばん近い時刻を返す。
  * 表示の時刻は分単位なので、受け取りとの差が 90 秒以内なら受け取った時刻(より細かい)をそのまま使う。
+ * 時計の表示は記録した PC の時間帯の時刻なので、記録と一緒に残した時間帯で読む(別の時間帯の PC で開いてもずれない)。
  * @param {string} ts
  * @param {number} recordedAt ms
+ * @param {unknown} [seenTz] 記録した PC の getTimezoneOffset()(分)。無い古い記録は、いま見ている PC の時間帯で読む
  * @returns {number} ms(求められなければ recordedAt)
  */
-export function ytPostedAtFromClock(ts, recordedAt) {
+export function ytPostedAtFromClock(ts, recordedAt, seenTz) {
   const rec = Number(recordedAt);
   if (!Number.isFinite(rec) || rec <= 0) return rec;
   const c = parseYtChatClock(ts);
   if (!c) return rec;
   const d = new Date(rec);
-  d.setHours(c.h, c.m, 0, 0);
-  let t = d.getTime();
+  let t;
+  if (typeof seenTz === 'number' && Number.isFinite(seenTz) && seenTz !== d.getTimezoneOffset()) {
+    // 記録した PC と時間帯が違う: 記録した側の時計の上で時分を合わせてから戻す
+    const tzMs = seenTz * 60_000;
+    t = new Date(rec - tzMs).setUTCHours(c.h, c.m, 0, 0) + tzMs;
+  } else {
+    t = d.setHours(c.h, c.m, 0, 0); // 同じ時間帯は端末の時計に任せる(夏時間の切り替え日も合う)
+  }
   // 表示の分は受け取りより後にはならない(1分の余裕)。後なら前の日。
   if (t > rec + 60_000) t -= 24 * 3600_000;
   if (rec - t <= 90_000) return rec;
