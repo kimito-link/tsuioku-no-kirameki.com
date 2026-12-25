@@ -1,6 +1,7 @@
 // tiktok-foryou.spec.js — TikTok の「おすすめ」(URL に動画が無い画面)で、開いた瞬間に会場の入口が出て、
 //   動画を送ると会場と横の欄がいま見ている動画へ付け替わるか。画面の形は 2026-12-24 の本物のページから(値は作りもの)。
 import { test, expect } from './fixtures.js';
+import { openInlineVenue } from './venueProbe.js';
 
 const VIDEOS = [
   { id: '7282612548646554922', user: 'first.user', name: '一人目', desc: '一本目の動画', by: 'いちばんさん', text: '一本目のコメント' },
@@ -71,4 +72,35 @@ test('TikTok のおすすめを開いた瞬間に会場の入口が出て、動�
   // 次々に送る画面なので、続きがあっても1本につきコメントの一覧は1回だけ読む
   await page.waitForTimeout(4000);
   expect(asked).toEqual(VIDEOS.map((v) => v.id));
+});
+
+// 動画ページのコメント欄(ログイン済み)。欄の形は 2026-12-19 の本物のページから。中の文字を書き換えただけでは
+// 投稿ボタンは押せず、欄が入力を受け取って初めて押せる。誰の動画にも送らないよう、投稿は __sent に積むだけ
+const VIDEO_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>TikTok</title><style>#panel[hidden]{display:none}[contenteditable]{min-height:24px;width:240px}</style></head><body>
+<div data-e2e="browse-video"></div><button data-e2e="comment-icon">コメント</button>
+<div id="panel" hidden><div data-e2e="comment-input"><div id="box" contenteditable="true" role="textbox"></div></div><button data-e2e="comment-post" aria-disabled="true" disabled>投稿</button></div>
+<script>
+  window.__sent = [];
+  const box = document.getElementById('box');
+  const post = document.querySelector('[data-e2e="comment-post"]');
+  let typed = '';
+  const sync = () => { typed = box.textContent; post.disabled = !typed; post.setAttribute('aria-disabled', String(!typed)); };
+  box.addEventListener('input', sync);
+  document.querySelector('[data-e2e="comment-icon"]').addEventListener('click', () => { document.getElementById('panel').hidden = false; });
+  post.addEventListener('click', () => { window.__sent.push(typed); box.textContent = ''; sync(); });
+</script></body></html>`;
+
+test('TikTok 動画: 会場の「ここから発言」が動画のコメント欄に入り、投稿ボタンが1回だけ押される', async ({ context }) => {
+  test.setTimeout(90_000);
+  await context.route(/^https:\/\/(?!127)/, (r) => {
+    if (new URL(r.request().url()).pathname === '/api/comment/list/') return r.fulfill({ json: { status_code: 0, total: 0, has_more: 0, cursor: 0, comments: [] } });
+    return r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: VIDEO_PAGE }) : r.abort();
+  });
+  const page = await context.newPage();
+  await page.goto(`https://www.tiktok.com/@${VIDEOS[0].user}/video/${VIDEOS[0].id}`);
+  await openInlineVenue(page);
+  await page.locator('.nlsb-compose-input').fill('会場から動画へ');
+  await page.locator('.nlsb-compose-send').click();
+  await expect(page.locator('.nlsb-compose-status')).toHaveText('送信しました', { timeout: 15_000 });
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['会場から動画へ']);
 });

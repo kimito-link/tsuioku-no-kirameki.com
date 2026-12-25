@@ -454,6 +454,26 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
   await expectInfluenceFacesShown(ext, expect, { label: 'TikTok' });
+  // ほかのサービスのタブが同時に人数を覚えても、一度出た人の数字は消えない(#1879)
+  const counts = () => sw.evaluate(async () => {
+    const bag = await chrome.storage.local.get(['nls_influence_v1', 'nls_influence_new_v1']);
+    return Object.fromEntries(Object.entries({ ...bag.nls_influence_v1, ...bag.nls_influence_new_v1 }).filter(([k]) => k.startsWith('tt:')));
+  });
+  await expect.poll(async () => Object.keys(await counts()).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(8);
+  const shownBefore = await counts();
+  const tabs = [await context.newPage(), await context.newPage()];
+  for (const t of tabs) await t.goto(`${sw.url().replace(/\/[^/]*$/, '')}/welcome.html`);
+  const learn = tabs.map((t, n) => t.evaluate(async (code) => {
+    for (let i = 0; i < 8; i += 1) await chrome.runtime.sendMessage({ type: 'NLS_INFLUENCE_CACHE_WRITE', pairs: Array.from({ length: 20 }, (_, j) => ({ key: `${code}:${5000 + i * 20 + j}`, count: 100 + j })) });
+  }, ['tw', 'kk'][n]));
+  for (let i = 0; i < 6; i += 1) {
+    ws.send(frame([['WebcastChatMessage', chat(String(90 + i), `あとから${i}`, `あとから来た文${i}`, Date.now()), 7101 + i]]));
+    await page.waitForTimeout(300);
+  }
+  await Promise.all(learn);
+  for (const t of tabs) await t.close();
+  await expect.poll(async () => { const now = await counts(); return Object.keys(shownBefore).filter((k) => !(k in now)); }).toEqual([]);
+  await expectInfluenceFacesShown(ext, expect, { label: 'TikTok(ほかのタブを開いたあと)', counted: true });
   expect(await shownText()).not.toMatch(/tt:\d|tt\.some|スパチャ|スーパーチャット|ギフトサブ/);
   await expect
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 30_000 })
