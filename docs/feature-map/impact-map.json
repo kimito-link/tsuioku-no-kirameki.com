@@ -4448,6 +4448,20 @@
       ]
     },
     {
+      "file": "src/lib/kouhaku/time.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/laneCountOrder.js",
       "featureCount": 3,
       "features": [
@@ -11573,16 +11587,6 @@
       ],
       "labels": [
         "コメント IDB 書き手"
-      ]
-    },
-    {
-      "file": "src/lib/kouhaku/time.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
       ]
     },
     {
