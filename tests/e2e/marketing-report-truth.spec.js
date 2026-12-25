@@ -40,6 +40,7 @@ const VIDEOS = [
   ['kick', 'kkvod:testkick:abcd-1234', 'live_replay', (n) => `kk:200${n}`, KEY_VOD_VIDEO_WATCH_CARD],
   ['twitcasting', 'tcvod:hostuser:842841215', 'live_replay', (n) => `tc:c:fan${n}`, KEY_VOD_VIDEO_WATCH_CARD],
   ['tiktok', 'ttvod:someuser:7571234567890123456', 'video', (n) => `tt:300${n}`, KEY_VOD_VIDEO_WATCH_CARD],
+  ['instagram', 'igpost:DAbcDEfgh12', 'video', (n) => `ig:300${n}`, KEY_VOD_VIDEO_WATCH_CARD],
 ];
 
 /** 利用者に見せない言葉。値の欠けと、作り手の言葉 */
