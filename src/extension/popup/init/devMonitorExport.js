@@ -32,6 +32,7 @@ import {
   serializeCalibrationJson
 } from '../../../lib/concurrentCalibrationLog.js';
 import { KEY_CONCURRENT_CALIBRATION_RING_V1 } from '../../../lib/storageKeys.js';
+import { createInFlightGuard } from '../../../lib/inFlightGuard.js';
 
 /**
  * chrome.storage.local の `nls_mcp_live_latest_v1` を JSON として
@@ -162,14 +163,28 @@ export function wireDevMonitorExport(deps) {
     isExportBusy
   } = deps;
 
+  // 遅い PC でのダブルクリック・連打で保存ダイアログが何枚も開かないよう、保存ごとに
+  //   「前の保存が終わるまで次は受け付けない」(見た目は変えない・終われば次の1回は通常どおり)。
+  /** @param {() => Promise<unknown>} fn */
+  const oneAtATime = (fn) => {
+    const guard = createInFlightGuard(fn);
+    return () => guard.run(undefined);
+  };
+  const saveCalibJson = oneAtATime(() => downloadCalibrationData('json', objectUrlRevokeQueue));
+  const saveCalibCsv = oneAtATime(() => downloadCalibrationData('csv', objectUrlRevokeQueue));
+  const saveSessionSummary = oneAtATime(() =>
+    downloadSessionSummaryJson(getExportLiveId() || '', objectUrlRevokeQueue)
+  );
+  const saveMcpSnapshot = oneAtATime(() => downloadMcpSnapshotJson(objectUrlRevokeQueue));
+
   // 較正データのエクスポート/クリア。
   getEl('calibrationExportJsonBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    void downloadCalibrationData('json', objectUrlRevokeQueue);
+    void saveCalibJson();
   });
   getEl('calibrationExportCsvBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    void downloadCalibrationData('csv', objectUrlRevokeQueue);
+    void saveCalibCsv();
   });
   getEl('calibrationClearBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
@@ -186,7 +201,7 @@ export function wireDevMonitorExport(deps) {
     const lv = getExportLiveId();
     if (!lv || isExportBusy()) return;
     try {
-      await downloadSessionSummaryJson(lv, objectUrlRevokeQueue);
+      await saveSessionSummary();
     } catch {
       // no-op
     }
@@ -195,7 +210,7 @@ export function wireDevMonitorExport(deps) {
   // 0.1.191: MCP Phase1a 手動 export
   getEl('exportMcpSnapshotJsonBtn')?.addEventListener('click', async () => {
     try {
-      await downloadMcpSnapshotJson(objectUrlRevokeQueue);
+      await saveMcpSnapshot();
     } catch {
       // no-op
     }
