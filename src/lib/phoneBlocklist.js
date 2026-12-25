@@ -1,7 +1,8 @@
 /**
  * スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
  *   見たくない人を隠せること・報告できることが要る)に合わせて、この端末だけで隠す人を覚える。
- *   隠すのは画面に出す前(コメントの流れ・応援レーン・応援者ランキング・投げ一覧・公式の貢献度/広告ランキング)。
+ *   隠すのは画面に出す前(コメントの流れ・応援レーン・応援者ランキング・投げ一覧・公式の貢献度/広告ランキング・
+ *   アプリの /live の応援ランキングのページ)。
  *   PC の記録やサーバーには何も書かない。
  *
  * @module phoneBlocklist
@@ -35,12 +36,19 @@ export function parseBlocklist(raw) {
 
 /**
  * 行が誰のものか。欄ごとに持ち方が違う(コメント・レーン=userId、レーンの札=entry.userId、
- *   投げ一覧の送り主=userKey、公式の貢献度/広告ランキング=userPageUrl の数字)ので、1か所でそろえる。
+ *   投げ一覧の送り主=userKey、/live のコメント集計=uid、/live のギフト順位=supporterId、
+ *   公式の貢献度/広告ランキング=userPageUrl の数字)ので、1か所でそろえる。
  * @param {any} r
  */
 function personIdOf(r) {
   if (!r || typeof r !== 'object') return '';
-  return String(r.userId || r.entry?.userId || r.userKey || uidFromUserPageUrl(r.userPageUrl) || '');
+  return String(r.userId || r.entry?.userId || r.userKey || r.uid || r.supporterId || uidFromUserPageUrl(r.userPageUrl) || '');
+}
+
+/** @param {string[]} blocked @returns {(r: any) => boolean} 残す行か */
+function keepUnblocked(blocked) {
+  const set = new Set(blocked);
+  return (r) => !set.has(personIdOf(r));
 }
 
 /**
@@ -52,8 +60,7 @@ function personIdOf(r) {
  */
 export function applyPhoneBlocklist(jsonBlob, blocked) {
   if (!jsonBlob || typeof jsonBlob !== 'object' || !Array.isArray(blocked) || blocked.length === 0) return jsonBlob;
-  const set = new Set(blocked);
-  const keep = (/** @type {any} */ r) => !set.has(personIdOf(r));
+  const keep = keepUnblocked(blocked);
   /** @param {any} obj @param {string[]} keys 抜く配列のキー */
   const filterKeys = (obj, keys) => {
     const next = { ...obj };
@@ -72,6 +79,31 @@ export function applyPhoneBlocklist(jsonBlob, blocked) {
   const lanes = jsonBlob.northStarMirror?.lanes;
   if (lanes && typeof lanes === 'object') out.northStarMirror = { ...jsonBlob.northStarMirror, lanes: filterKeys(lanes, NORTH_STAR_LANES) };
   return out;
+}
+
+/**
+ * 2026-12-25: アプリの /live?lv=(PC 無しの会場)の数字の箱に入る応援ランキング(/api/live-ranking の応答)から、
+ *   隠す人の行を抜く。ギフト(gift.rankers)・広告(ad.ranking)・コメント集計(comment.rankers / recent)から
+ *   描く欄(支えた人の3列・レーン・いま動いた人・流れる顔)は、どれもこの行から作る。
+ *   会場の応援者の欄は抜いていたのに、すぐ下のこのページに名前と顔で残っていた。
+ *   届いた応答は書き換えず、作り直したものを返す。隠す人がいなければ同じものを返す。
+ * @param {any} data
+ * @param {string[]} blocked
+ */
+export function applyPhoneBlocklistToLiveRanking(data, blocked) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.lives) || !Array.isArray(blocked) || blocked.length === 0) return data;
+  const keep = keepUnblocked(blocked);
+  /** @param {any} box @param {string[]} keys */
+  const pick = (box, keys) => {
+    if (!box || typeof box !== 'object') return box;
+    const next = { ...box };
+    for (const k of keys) if (Array.isArray(box[k])) next[k] = box[k].filter(keep);
+    return next;
+  };
+  const lives = data.lives.map((/** @type {any} */ l) => (l && typeof l === 'object'
+    ? { ...l, gift: pick(l.gift, ['rankers']), ad: pick(l.ad, ['ranking']), comment: pick(l.comment, ['rankers', 'recent']) }
+    : l));
+  return { ...data, lives };
 }
 
 /**

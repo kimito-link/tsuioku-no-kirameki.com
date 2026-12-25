@@ -32,6 +32,8 @@ import { mountDirectComments, nativeHttpOf } from './liveDirectComments.js';
 import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../lib/supportGrowthTileSrc.js';
 import { ShownError, shownErrorMessage } from '../lib/shownError.js';
 import { pickMovers, buildMoversHtml, recentCommentPulse } from '../lib/liveMovers.js';
+import { applyPhoneBlocklistToLiveRanking } from '../lib/phoneBlocklist.js';
+import { readBlocklist } from '../../app/live-view-block.js';
 
 const elList = /** @type {HTMLElement} */ (document.getElementById('list'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -518,6 +520,8 @@ function load(opts) {
       return r.json();
     })
     .then(withPinnedLive)
+    // アプリで 🚩 隠した人は、どの欄にも出さない(この端末の画面だけ・届いた応答は書き換えない)。
+    .then((data) => applyPhoneBlocklistToLiveRanking(data, readBlocklist()))
     .then((data) => { _lastCapturedAt = Number(data && data.capturedAt) || _lastCapturedAt; render(data); prewarmRecent(data); })
     // 電波が無いと「Failed to fetch」など英語が出ていた。こちらで書いた文言だけ出し、ほかは日本語で案内する。
     .catch((e) => showState(shownErrorMessage(e, OFFLINE_MSG)))

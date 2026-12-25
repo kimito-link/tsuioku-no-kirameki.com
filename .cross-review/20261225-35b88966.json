@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "35b889667926eca2290cce7d74903dcd13799e9d",
+  "base": "2c32b651811c7e40d782c9b80c4a499d13d19faf",
+  "at": "2026-12-25T07:53:56+00:00",
+  "fixedBy": "claude",
+  "what": "アプリの /live?lv= の応援ランキングのページ(live-ranking-entry.js)で、🚩 で隠した人を gift.rankers・ad.ranking・comment.rankers/recent から共通の判定 personIdOf で抜いてから描く",
+  "why": "会場の応援者の欄は隠した人を抜いていたが、数字の欄に入る同じページのギフト・広告・コメントの欄とレーンに名前と顔で残っていた",
+  "focus": "personIdOf に uid・supporterId を足したことで既存の applyPhoneBlocklist の欄が別の人を誤って隠さないか。LP の /live/ (アプリの外)で動きが変わらないか。試験がタイマーを残さないか",
+  "files": [
+    ".pending-changelog/app-live-ranking-hide.md",
+    "src/extension/live-ranking-entry.js",
+    "src/extension/liveRankingHiddenPeople.test.js",
+    "src/lib/phoneBlocklist.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
