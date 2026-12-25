@@ -64,6 +64,7 @@ test('時間切れの送信: 届かなかった仮の行は2分で消えて他�
   // 送ってから2分までは仮の行が残り、過ぎたらすぐ消える
   expect(await marks(LOST), '止めたまま再読み込みした文は届いていない').toEqual([]);
   await popup.waitForTimeout(Math.max(0, at + 110_000 - Date.now()));
+  expect(Date.now() - at, 'ここまでの準備が遅すぎて、2分になる前の姿を見られない').toBeLessThan(118_000);
   await expect(pendingFace(LOST)).toHaveCount(1);
   await popup.waitForTimeout(Math.max(0, at + 120_000 - Date.now()));
   await expect(pendingFace(LOST)).toHaveCount(0, { timeout: 5_000 });

@@ -236,13 +236,15 @@ jobs:
           # 2026-12-20: PR の e2e が約26分かかり、20分(15秒×80)で待ちが切れて版上げの PR が毎回手動マージになっていた。
           # 待つ上限を45分(15秒×180)にし、job の上限も60分に広げる。
           # 2026-12-25: PR が同時に何本も走ると検査が順番待ちになり、版を作る17分と待ち43分で job の60分を使い切って
-          # 出せなかった(0.1.2639)。待つ上限を90分(15秒×360)、job の上限を120分にする。
+          # 出せなかった(0.1.2639)。待つ上限を90分、job の上限を120分にする。回数でなく
+          # 時刻で区切る(問い合わせの時間が周ごとに足されて、回数で数えた分より長くなるため)。
           state=""
-          for _ in $(seq 1 360); do
-            sleep 15
+          deadline=$(( $(date +%s) + 90 * 60 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            sleep 20
             approve_waiting
             bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
-              --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')"
+              --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')" || continue # 問い合わせの一時の失敗では止めず、次の周で見直す
             if [ "$bad" != "0" ]; then
               # この検査は master との差を見るので、走る直前に master が進むと、後の分が「消えた」と数えられることがある
               if [ "$(git ls-remote origin refs/heads/master | cut -f1)" != "$base" ]; then
@@ -254,12 +256,12 @@ jobs:
             # PR を作る前に master が進んでいたときの検査は、後の分を重ねた中身で走る。そこで赤なら、重ねた形から作り直す
             if [ "$plan" = "publish-behind" ]; then
               bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=test-and-build" \
-                --jq '[.check_runs[] | select(.conclusion == "failure")] | length')"
+                --jq '[.check_runs[] | select(.conclusion == "failure")] | length')" || continue
               if [ "$bad" != "0" ]; then
                 retry_from_master "後から入った変更と重ねた検査が赤になった。PR #$pr を閉じ、先頭から取り直す"
               fi
             fi
-            state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable_state)"
+            state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable_state)" || continue
             case "$state" in
               clean|unstable|has_hooks) break ;;
               dirty) retry_from_master "後から入った変更とぶつかった。PR #$pr を閉じ、先頭から取り直す" ;;

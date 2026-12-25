@@ -36,11 +36,21 @@ describe('release-on-master.yml', () => {
   });
 
   it('マージを待つ間ずっと、この版の承認待ちの検査を workflow を問わず全部承認する（後から出る検査が残って打ち切られない・#1064）', () => {
-    const loop = y.slice(y.indexOf('for _ in $(seq 1 360); do'), y.indexOf('/pulls/$pr/merge'));
+    const loop = y.slice(y.indexOf('while [ "$(date +%s)" -lt "$deadline" ]; do'), y.indexOf('/pulls/$pr/merge'));
     expect(loop).toContain('approve_waiting');
-    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('for _ in $(seq 1 360); do'));
+    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('while [ "$(date +%s)" -lt "$deadline" ]; do'));
     expect(fn).toContain('status=action_required');
     expect(fn).not.toMatch(/select\(\.path/);
+  });
+
+  it('マージを待つ上限は時刻で区切り、版を作る時間を足しても job の上限に収まる。問い合わせの一時の失敗では止めない', () => {
+    const waitMin = Number(/deadline=\$\(\( \$\(date \+%s\) \+ (\d+) \* 60 \)\)/.exec(y)?.[1]);
+    const jobMin = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(y)?.[1]);
+    expect(waitMin).toBeGreaterThanOrEqual(90);
+    expect(jobMin - waitMin).toBeGreaterThanOrEqual(25);
+    const loop = y.slice(y.indexOf('while [ "$(date'), y.indexOf('merged_sha=""'));
+    expect(loop.match(/="\$\(gh api/g)).toHaveLength(3);
+    expect(loop.match(/\)" \|\| continue/g)).toHaveLength(3);
   });
 
   it('途中で master が進んでも、走っている版を捨てない。取り直すのは、ぶつかったときと、重ねた検査が赤のときだけ', () => {
@@ -48,7 +58,7 @@ describe('release-on-master.yml', () => {
     expect(step.match(/^ +(?:.*\) )?retry_from_master "/gm)).toHaveLength(4);
     expect(step).toContain('dirty) retry_from_master');
     expect(step).toMatch(/publish-behind\) echo/);
-    const loop = step.slice(step.indexOf('for _ in $(seq 1 360); do'));
+    const loop = step.slice(step.indexOf('while [ "$(date +%s)" -lt "$deadline" ]; do'));
     expect(loop.match(/git ls-remote/g)).toHaveLength(1); // no-regression が赤のときだけ見る
   });
 

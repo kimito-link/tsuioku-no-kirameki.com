@@ -87,7 +87,8 @@ const VIDEO_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>TikT
   const sync = () => { typed = box.textContent; post.disabled = !typed; post.setAttribute('aria-disabled', String(!typed)); };
   box.addEventListener('input', sync);
   document.querySelector('[data-e2e="comment-icon"]').addEventListener('click', () => { document.getElementById('panel').hidden = false; });
-  post.addEventListener('click', () => { window.__sent.push(typed); box.textContent = ''; sync(); });
+  // 本物は返事が来てから欄を空にする。そのあいだに二重に押せば2件になる
+  post.addEventListener('click', () => { window.__sent.push(typed); setTimeout(() => { box.textContent = ''; sync(); }, 400); });
 </script></body></html>`;
 
 test('TikTok 動画: 会場の「ここから発言」が動画のコメント欄に入り、投稿ボタンが1回だけ押される', async ({ context }) => {
