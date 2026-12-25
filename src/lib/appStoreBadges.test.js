@@ -57,4 +57,13 @@ describe('スマホアプリのストアへの導線', () => {
     expect(topHtml).toContain('<script src="assets/js/app-store-badges.js"></script>');
     expect(topHtml).toContain('<link rel="stylesheet" href="assets/css/app-download.css">');
   });
+
+  it('記録の説明と「作った理由」のページにも導線があり、スクリプトと CSS を読み込んでいる', () => {
+    for (const [name, place] of [['records', 'footer'], ['story', 'top']]) {
+      const html = readFileSync(new URL(`../../tsuioku-no-kirameki/${name}.html`, import.meta.url), 'utf8');
+      expect(html).toContain(`data-app-store-badges data-place="${place}"`);
+      expect(html).toContain('<script src="assets/js/app-store-badges.js"></script>');
+      expect(html).toContain('<link rel="stylesheet" href="assets/css/app-download.css">');
+    }
+  });
 });

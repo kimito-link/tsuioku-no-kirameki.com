@@ -25,7 +25,12 @@ describe('LP の画像は表示サイズに合わせた軽い WebP', () => {
     }
   });
   it('★hero ロゴは遅延読み込みにしない(LCP)・BGM は起動時に読みに行かない', () => {
-    expect(html).toContain('<img src="images/lp/kimito-link-color.webp" width="160" height="40" alt="" decoding="async" fetchpriority="high">');
+    const story = fs.readFileSync(path.join(LP, 'story.html'), 'utf8');
+    expect(story).toContain('<img src="images/lp/kimito-link-color.webp" width="160" height="40" alt="" decoding="async" fetchpriority="high">');
+    for (const p of PAGES) {
+      const page = fs.readFileSync(path.join(LP, `${p}.html`), 'utf8');
+      for (const [, src] of page.matchAll(/<link rel="preload" as="image" href="([^"]+)"/g)) expect(page, `${p}: ${src}`).toContain(`src="${src}"`);
+    }
     const js = fs.readFileSync(path.join(LP, 'assets/js/lp-page.js'), 'utf8');
     expect(js).toContain('el.volume');
     expect(js).not.toMatch(/el\.preload = 'auto';\s*sync\(\);/);

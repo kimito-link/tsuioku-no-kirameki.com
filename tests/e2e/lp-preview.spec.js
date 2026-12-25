@@ -123,6 +123,8 @@ test.describe('lp-preview', () => {
     expect(copyBox, 'hero-copy box').not.toBeNull();
     expect(copyBox.x).toBeGreaterThanOrEqual(-1);
     expect(copyBox.x + copyBox.width).toBeLessThanOrEqual(391);
+    await expect(heroCopy.locator('.hero-h1')).toContainText('取りこぼしにくく');
+    await expect(heroCopy.locator('.lp-record-hero-stats .stat')).toHaveCount(3);
 
     const stats = page.locator('#context-scale .stat');
     await expect(stats).toHaveCount(3);
@@ -522,6 +524,10 @@ test.describe('lp-preview', () => {
     await page.goto(`${lpHref}?ref=x#lp-anonymous-identicon`);
     await page.waitForURL(`${pageHref('guide')}?ref=x#lp-anonymous-identicon`);
     await expect(page.locator('#lp-anonymous-identicon')).toBeVisible();
+    await page.goto(`${lpHref}#pf-panel-youtube`);
+    await page.waitForURL(`${pageHref('features')}#pf-panel-youtube`);
+    await expect(page.locator('#pf-panel-youtube')).toBeInViewport();
+    await expect(page.locator('[data-pf-tab="youtube"]')).toHaveAttribute('aria-selected', 'true');
     await page.goto(`${lpHref}#smartphone`);
     expect(page.url()).toBe(`${lpHref}#smartphone`);
   });

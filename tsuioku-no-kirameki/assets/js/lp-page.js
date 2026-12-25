@@ -383,4 +383,14 @@
       if (id) activate(id);
     });
   }
+  // 「#pf-panel-youtube」のリンクで来たら、隠れているそのサービスの欄を開いてから送る。
+  function openFromHash() {
+    var id = location.hash.replace(/^#pf-panel-/, '');
+    var panel = document.getElementById('pf-panel-' + id);
+    if (!panel || !host.contains(panel)) return;
+    activate(id);
+    panel.scrollIntoView();
+  }
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
 })();
