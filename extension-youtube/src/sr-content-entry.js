@@ -55,6 +55,7 @@ import { findSrCommentInput, findSrSendButton } from '../../src/lib/showroom/srC
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -106,6 +107,9 @@ function safeSendMessage(/** @type {any} */ msg) {
     /* 拡張が入れ替わった直後 */
   }
 }
+
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
 
 const saveDiagSoon = createSharedDiagSaver('yt_diag_sr_chat', diag);
 
@@ -254,7 +258,7 @@ function startReader(roomId, key, bc) {
     const items = pending.sort((a, b) => a.postedAtMs - b.postedAtMs);
     pending = [];
     diag.items += items.length;
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
+    chatSender.send({ videoId: key, chatFilterLabel: '', items });
     saveDiagSoon();
   };
   /** @param {any} r */

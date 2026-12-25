@@ -45,6 +45,7 @@ import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { createLiveIconSaver } from './liveIconSaver.js';
@@ -154,6 +155,9 @@ function safeSendMessage(/** @type {any} */ msg, done = () => {}) {
     done(); // 拡張が入れ替わった直後
   }
 }
+
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
 
 /** 絵文字の名前 → 画像(画面で本文を画像にする・pfEmoteStore.js) */
 const emoteSaver = createEmoteSaver('yt_kk_emotes');
@@ -443,7 +447,7 @@ function startReader(slug, key, ids) {
     if (lateWanted.size > 5000) lateWanted.clear();
     diag.items += items.length;
     diag.emotes = emoteSaver.takeFrom(items);
-    safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } }, saved);
+    chatSender.send({ videoId: key, chatFilterLabel: '', items }, saved);
     saveDiagSoon();
   };
   const waitingBatches = createWaitingBatches(sendBatch);

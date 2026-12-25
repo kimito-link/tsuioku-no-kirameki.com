@@ -24,6 +24,7 @@ import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 import { confirmChatSent, createSendOnce } from '../../src/lib/chat/chatSendConfirm.js';
+import { createChatItemsSender } from './chatItemsSender.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -95,6 +96,9 @@ function safeSendMessage(/** @type {any} */ msg) {
     /* 拡張が入れ替わった直後 */
   }
 }
+
+/** 送った束は、裏方が書けたと返すまで持って送り直す(chatItemsResend.js) */
+const chatSender = createChatItemsSender();
 
 const saveDiagSoon = createSharedDiagSaver('yt_diag_ww_chat', diag);
 
@@ -420,7 +424,7 @@ function startReader(liveId) {
     items.sort((a, b) => a.postedAtMs - b.postedAtMs);
     if (items.length && key) {
       diag.items += items.length;
-      safeSendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: key, chatFilterLabel: '', items } });
+      chatSender.send({ videoId: key, chatFilterLabel: '', items });
     }
     saveDiagSoon();
 
