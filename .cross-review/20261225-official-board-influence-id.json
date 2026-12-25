@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "(このコミット)",
+  "base": "592f190eb",
+  "at": "2026-12-25T00:40:00+00:00",
+  "fixedBy": "claude",
+  "what": "各サービスの公式の順位表(Kick・Twitch・ふわっち・ツイキャス・ミクチャ・SHOWROOM)の行に、応答に入っている人の ID をチャットの人と同じ形(kk:/tw:@/ww:/tc:/mx:/sr:)で持たせ、ytLeaderboardToKoken→officialDomRankingRowsToStripRooms→順位の行の絵まで influenceId として通す。札と計器だけがそれを使い、userKey は合成キーのまま",
+  "why": "2026-12-25 会社PC の計器で、Kick・ツイキャス・ミクチャ・SHOWROOM の POP の貢献ランキングは10顔すべて ID なし(札を出せない)だった。応答には ID があるのに、行が名前・数・顔だけになっていた",
+  "focus": "userPageUrl・userKey を変えない(数字の ID を付けるとギフト列・りんく段に数が結びつく=ytLeaderboardToKoken の既存の注意)。身元は決まった形だけ通す(正規表現)。YouTube のトップファンは応答に ID が無いので変わらない",
+  "files": [
+    "src/lib/kick/kickApi.js",
+    "src/lib/kick/kickRealtime.test.js",
+    "src/lib/twitch/twGql.js",
+    "src/lib/twitch/twGql.test.js",
+    "src/lib/whowatch/wwParse.js",
+    "src/lib/whowatch/wwParse.test.js",
+    "src/lib/mixch/mxParse.js",
+    "src/lib/mixch/mxParse.test.js",
+    "src/lib/showroom/srParse.js",
+    "src/lib/showroom/srParse.test.js",
+    "extension-youtube/src/tc-content-entry.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/officialDomRankingRowsToStripRooms.js",
+    "src/lib/topSupportRankStripLines.js",
+    "src/lib/topSupportRankLinesHtml.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.js",
+    "src/extension/popup-entry.js",
+    "src/lib/officialRankInfluenceId.test.js",
+    ".pending-changelog/official-board-influence-id.md"
+  ],
+  "reviewers": [
+    { "name": "codex", "status": "unavailable", "reason": "Codex は 12/27 10:09 JST まで上限" },
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない" }
+  ],
+  "note": "使えるレビュー役が無いので報告に書いて進める。新しい単体試験は身元を通さないコードで赤、通した後は緑を確かめた。"
+}

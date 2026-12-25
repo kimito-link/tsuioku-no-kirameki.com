@@ -103,7 +103,7 @@ function defaultColorScheme() {
  *   bindOnErrorHandlersWithin?: (root: HTMLElement) => void;
  *   upgradeAnonymousAvatarImageFromFallback?: (img: HTMLImageElement, userKey: string, thumbSrc: string, size: number) => void;
  *   paintGiftHistorySummaryGadget?: (el: HTMLElement, rooms: any[], unitSuffix: string, totals: { pointsSumAll: number; pointsSumDisplayed: number; officialProgramGiftPts: number|null }) => void;
- *   influenceOf?: (userKey: string) => { label: string, gold: boolean } | null;
+ *   influenceOf?: (userKey: string, influenceId?: string) => { label: string, gold: boolean } | null;
  *   onModels?: (models: { userKey: string }[]) => void;
  * }} opts
  */
@@ -163,9 +163,9 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
       typeof anonymousIdenticonResolver === 'function' ? anonymousIdenticonResolver : undefined
   });
   // 顔の右下に影響力の人数(顔のレーンと同じ札)。配信者の行には付けない
-  const influenceTagHtml = (/** @type {{ userKey: string, isBroadcaster?: boolean }} */ m) => {
+  const influenceTagHtml = (/** @type {{ userKey: string, isBroadcaster?: boolean, influenceId?: string }} */ m) => {
     if (m.isBroadcaster || typeof influenceOf !== 'function') return '';
-    const mark = influenceOf(m.userKey);
+    const mark = influenceOf(m.userKey, m.influenceId);
     return influenceBadgeHtml(mark, 'face');
   };
   if (typeof onModels === 'function') onModels(models);
@@ -210,7 +210,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
           : `<span class="nl-top-support-rank__id" title="${idTitle}">${idText}</span>`;
       const inner = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count.toLocaleString('ja-JP')}${escapeHtml(unitSuffix)}</span>
-        <span class="nl-top-support-rank__thumb-wrap"${m.isBroadcaster ? '' : influenceFaceAttr({ userId: m.userKey })}>
+        <span class="nl-top-support-rank__thumb-wrap"${m.isBroadcaster ? '' : influenceFaceAttr({ userId: m.userKey, channelId: m.influenceId })}>
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceTagHtml(m)}
         </span>
         ${idBlock}

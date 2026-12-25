@@ -114,12 +114,12 @@ describe('実データの形のイベント', () => {
 
 describe('Kick 公式の Kicks ランキング', () => {
   it('ソケットの形と API の形のどちらも累計を読む・壊れた行だけ捨てる', () => {
-    const sock = { gifts_lifetime: [{ user_id: 1, username: 'genga8888', quantity: 550000 }, { username: '', quantity: 5 }, { username: 'b', quantity: 0 }, { username: 'c', quantity: 12 }], gifts_week: [] };
+    const sock = { gifts_lifetime: [{ user_id: 1, username: 'genga8888', quantity: 550000 }, { username: '', quantity: 5 }, { username: 'b', quantity: 0 }, { username: 'cc', quantity: 12 }], gifts_week: [] };
     expect(parseKickKicksLeaderboard(sock)).toEqual([
-      { rank: 1, name: 'genga8888', xp: 550000, iconUrl: '' },
-      { rank: 2, name: 'c', xp: 12, iconUrl: '' },
+      { rank: 1, name: 'genga8888', xp: 550000, iconUrl: '', id: 'kk:1' },
+      { rank: 2, name: 'cc', xp: 12, iconUrl: '', id: 'kk:@cc' },
     ]);
-    expect(parseKickKicksLeaderboard({ data: { kicks_gifts_lifetime: [{ username: 'a', quantity: 3 }] } })).toEqual([{ rank: 1, name: 'a', xp: 3, iconUrl: '' }]);
+    expect(parseKickKicksLeaderboard({ data: { kicks_gifts_lifetime: [{ username: 'Foo_Bar', quantity: 3 }] } })).toEqual([{ rank: 1, name: 'Foo_Bar', xp: 3, iconUrl: '', id: 'kk:@foo-bar' }]);
     expect(parseKickKicksLeaderboard({ data: {} })).toEqual([]);
     expect(parseKickKicksLeaderboard(null)).toEqual([]);
     expect(kickKicksLeaderboardUrl('55')).toBe('https://web.kick.com/api/v1/kicks/55/leaderboard');
@@ -130,9 +130,9 @@ describe('Kick 公式の Kicks ランキング', () => {
 describe('Kick 公式のギフトサブの順位(2つめの公式ランキング)', () => {
   it('API(v2 leaderboards の gifts=通算)とソケット(gifts_lifetime)のどちらも読む', () => {
     expect(parseKickSubsLeaderboard({ gifts: [{ user_id: 1, username: 'a', quantity: 20 }, { username: 'x', quantity: 0 }], gifts_week: [{ username: 'w', quantity: 1 }] })).toEqual([
-      { rank: 1, name: 'a', xp: 20, iconUrl: '' },
+      { rank: 1, name: 'a', xp: 20, iconUrl: '', id: 'kk:1' },
     ]);
-    expect(parseKickSubsLeaderboard({ data: { gifts_lifetime: [{ username: 'b', quantity: 3 }] } })).toEqual([{ rank: 1, name: 'b', xp: 3, iconUrl: '' }]);
+    expect(parseKickSubsLeaderboard({ data: { gifts_lifetime: [{ username: 'bb', quantity: 3 }] } })).toEqual([{ rank: 1, name: 'bb', xp: 3, iconUrl: '', id: 'kk:@bb' }]);
     expect(parseKickSubsLeaderboard({ gifts: 'x' })).toEqual([]);
     expect(kickSubsLeaderboardUrl('Some_one')).toBe('https://kick.com/api/v2/channels/some_one/leaderboards');
     expect(kickSubsLeaderboardUrl('../x')).toBe('');

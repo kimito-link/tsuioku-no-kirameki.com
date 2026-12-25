@@ -107,10 +107,10 @@ describe('Twitch 公式の応援ランキング(ChannelLeaderboards・2026-11-08
     expect(r).toEqual({
       period: 'MONTH',
       bits: [
-        { rank: 1, name: 'でかファン', login: 'big_fan', xp: 5000, iconUrl: '' },
-        { rank: 2, name: 'small', login: 'small', xp: 120, iconUrl: '' },
+        { rank: 1, name: 'でかファン', login: 'big_fan', xp: 5000, iconUrl: '', id: 'tw:@big_fan' },
+        { rank: 2, name: 'small', login: 'small', xp: 120, iconUrl: '', id: 'tw:@small' },
       ],
-      subGift: [{ rank: 1, name: 'Giver', login: 'giver', xp: 25, iconUrl: '' }],
+      subGift: [{ rank: 1, name: 'Giver', login: 'giver', xp: 25, iconUrl: '', id: 'tw:@giver' }],
     });
   });
   it('知らない期間は累計・形が違えば null', () => {

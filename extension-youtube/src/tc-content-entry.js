@@ -340,7 +340,7 @@ function startReader(user, movieId, key) {
       if (board.rows.length) {
         safeSendMessage({
           type: 'YT_LEADERBOARD',
-          payload: { videoId: key, rows: board.rows.map((r) => ({ rank: r.rank, name: r.name, xp: r.xp, iconUrl: r.iconUrl })), period: 'LEVEL' },
+          payload: { videoId: key, rows: board.rows.map((r) => ({ rank: r.rank, name: r.name, xp: r.xp, iconUrl: r.iconUrl, ...(r.login ? { id: `tc:${r.login}` } : {}) })), period: 'LEVEL' },
         });
       }
     } catch (e) {
