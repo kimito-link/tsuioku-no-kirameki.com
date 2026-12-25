@@ -280,10 +280,12 @@ export function createInfluenceMarks(deps = {}) {
       ensureLoaded();
       return influenceMissingText(person, map, now());
     },
-    /** 計器(influenceFaceAudit)に渡す控え。bot は札を出さないので「人数なし」として渡す(未読・消えた札に数えない)。 */
-    cacheMap() {
-      ensureLoaded();
-      return botKeys.size ? Object.fromEntries(Object.entries(map).map(([key, v]) => [key, botKeys.has(key) ? { ...v, count: null } : v])) : map;
+    /**
+     * 計器(influenceFaceAudit)に渡す控えから、bot の人数を「人数なし」にする(わざと札を出さない顔を、札の抜けに数えない)。
+     * @param {Record<string, { count: number | null, at: number }>} m
+     */
+    withBotsUncounted(m) {
+      return botKeys.size ? Object.fromEntries(Object.entries(m).map(([key, v]) => [key, botKeys.has(key) ? { ...v, count: null } : v])) : m;
     },
     /** 控えか配信者の人数が変わったら呼ぶ。 @param {() => void} fn */
     subscribe(fn) {

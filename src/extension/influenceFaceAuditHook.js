@@ -6,6 +6,7 @@
 import { INFLUENCE_CACHE_KEYS, influenceMapFromBag } from '../lib/influentialViewer.js';
 import { PERSON_FACE_IMG_SELECTOR, auditInfluenceFaces } from '../lib/influenceFaceAudit.js';
 import { collectInfluenceFaces, collectUnregisteredFaces } from '../lib/personTileDom.js';
+import { influenceMarks } from './influenceMarks.js';
 
 /** @type {Set<() => Array<{ where: string, keys: string, hasBadge: boolean }>>} */
 const extraSources = new Set();
@@ -32,6 +33,6 @@ export function installInfluenceFaceAudit() {
       try { extra.push(...collect()); } catch { /* 計器は画面を止めない */ }
     }
     const faces = [...collectInfluenceFaces(document), ...extra];
-    return auditInfluenceFaces(faces, influenceMapFromBag(bag), Date.now(), collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR), memory);
+    return auditInfluenceFaces(faces, influenceMarks().withBotsUncounted(influenceMapFromBag(bag)), Date.now(), collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR), memory);
   };
 }

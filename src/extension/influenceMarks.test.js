@@ -77,7 +77,8 @@ describe('影響力ランキング(横の欄・会場・2026-12-25)', () => {
     expect(marks.markFor({ channelId: 'tw:@nightbot' })).toBeNull();
     expect(marks.countOf('tw:@nightbot')).toBeNull();
     expect(marks.markFor({ channelId: 'tw:@hana' })?.label).toBe('963');
-    expect(marks.cacheMap()['tw:@nightbot'].count).toBeNull();
-    expect(marks.cacheMap()['tw:@hana'].count).toBe(963);
+    const audited = marks.withBotsUncounted({ 'tw:@nightbot': { count: 978_000, at: 999_000 }, 'tw:@hana': { count: 963, at: 999_000 } });
+    expect(audited['tw:@nightbot'].count).toBeNull();
+    expect(audited['tw:@hana'].count).toBe(963);
   });
 });
