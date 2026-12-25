@@ -766,6 +766,31 @@ describe('billingApi: ギフトパス(初月無料)は1人1回(2026-12-05)', () 
     expect(Object.keys(stripe).filter((k) => /invoice|charge|payment_intent/i.test(k) && k !== 'getInvoice')).toEqual([]);
   });
 
+  it('★支払いの知らせと契約の知らせが重なっても、払った人の保留が戻らない', async () => {
+    const { svc, state, stripe } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    await svc.claim({ sessionId: 'cs_test_gift0001' });
+    state.sub = giftSub('sub_g2', 'cus_g2', 'pm_missing');
+    state.email = 'fan@example.com';
+    const b = await svc.claim({ sessionId: 'cs_test_gift0002' });
+    expect(b.body.giftHold).toBe(true);
+    // 契約の知らせがカードを Stripe に聞いている間に、有料の支払いの知らせが先に終わる
+    const slow = stripe.getPaymentMethod;
+    let first = true;
+    stripe.getPaymentMethod = async (...args) => {
+      if (first) {
+        first = false;
+        const paid = paidInvoice('sub_g2', 980);
+        await svc.webhook({ rawBody: paid, signature: signed(paid) });
+      }
+      return slow(...args);
+    };
+    const raw = JSON.stringify({ id: 'evt_sub_g2_race', type: 'customer.subscription.updated', data: { object: { id: 'sub_g2' } } });
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect(first).toBe(false);
+    expect((await svc.license({ code: b.body.code, device: DEV1 })).body.active).toBe(true);
+  });
+
   it('★カードを替えても同じメール(大文字・空白の違いも同じ)なら2回目', async () => {
     const { svc, state } = await giftSetup();
     state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');

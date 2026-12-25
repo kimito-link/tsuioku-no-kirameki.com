@@ -98,6 +98,19 @@ describe('まだ読んでいない時間帯', () => {
     expect(read.mock.calls.map(([g]) => g.fromMs)).toEqual([0, 0, 5000]);
   });
 
+  it('★読んでいる途中でつなぎ直し、その読みが失敗しても、次の切断を待たずにもう一度読む', async () => {
+    const gaps = createHistoryGaps();
+    let fail = () => {};
+    const seen = [];
+    const read = (g) => { seen.push(g.fromMs); return seen.length === 1 ? new Promise((r) => { fail = () => r(false); }) : Promise.resolve(true); };
+    const first = gaps.opened(1000, read);
+    gaps.closed(5000);
+    await gaps.opened(9000, read);
+    fail();
+    await first;
+    expect(seen).toEqual([0, 0, 5000]);
+  });
+
   it('読んでいる途中でつなぎ直しても、同時には読まず順に全部読む', async () => {
     const gaps = createHistoryGaps();
     let release = () => {};

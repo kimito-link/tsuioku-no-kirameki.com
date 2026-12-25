@@ -126,4 +126,13 @@ describe('createLengthDelimitedStreamAccumulator', () => {
     expect(got).toEqual(Array.from({ length: 150 }, (_, i) => i));
     expect(stats.droppedBytes).toBe(0);
   });
+
+  it('★上限を超えて届き切らない枠はその枠だけ読み飛ばし、次の枠からまた読む', () => {
+    const size = 9000;
+    const big = concatUint8Arrays([new Uint8Array([(size & 0x7f) | 0x80, size >> 7]), new Uint8Array(size).fill(7)]);
+    const bytes = concatUint8Arrays([frame(0), big, frame(1), frame(2)]);
+    const { got, stats } = run(bytes, [1000], 4096);
+    expect(got).toEqual([0, 1, 2]);
+    expect(stats.droppedBytes).toBe(big.length);
+  });
 });

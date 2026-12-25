@@ -441,9 +441,9 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
         return false;
       }
       if (!vod || stopped) {
-        diag.historyStopReason = 'no-vod';
+        diag.historyStopReason = 'no-vod'; // 録画はあとから見えることがあるので、読み終えたことにしない
         saveDiagSoon();
-        return !stopped;
+        return false;
       }
       const res = await runBackfillLoop({
         initialCursor: fromMs > 0 ? Math.max(0, Math.floor((fromMs - vod.createdAtMs) / 1000) - 5) : 0,

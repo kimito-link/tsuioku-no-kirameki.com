@@ -337,7 +337,7 @@ export function parseKickEvent(frame, ctx = {}) {
     const msg = String(d.optional_message || '').trim();
     return {
       ...base,
-      id: timedId(`kk-host-${slug}`, now, 60_000),
+      id: timedId(`kk-host-${slug}-${viewers}-${msg}`, now, 60_000),
       channelId,
       name,
       login: slug,
@@ -366,7 +366,7 @@ export function parseKickEvent(frame, ctx = {}) {
     return {
       ...base,
       iconUrl: safeKickImageUrl(s?.profile_picture),
-      id: tx ? `kk-kicks-${tx}` : timedId(`kk-kicks-${slug}-${gid}-${amount}`, now, 2000),
+      id: tx ? `kk-kicks-${tx}` : timedId(`kk-kicks-${slug}-${gid}-${amount}-${msg}`, now, 2000),
       channelId,
       name,
       login: slug,
@@ -388,7 +388,7 @@ export function parseKickEvent(frame, ctx = {}) {
     const rid = String(d.id || d.redemption_id || '').trim().slice(0, 80);
     return {
       ...base,
-      id: rid ? `kk-reward-${rid}` : timedId(`kk-reward-${w.slug || name}-${title}`, now, 2000),
+      id: rid ? `kk-reward-${rid}` : timedId(`kk-reward-${w.slug || name}-${title}-${input}`, now, 2000),
       channelId,
       name,
       login: w.slug,
