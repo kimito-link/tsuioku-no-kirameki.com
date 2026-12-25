@@ -63,6 +63,27 @@ describe('createLaneMirrorPacer', () => {
 });
 
 describe('鏡を見ている画面が無いとき', () => {
+  it('待たせている間に配信が替わったら、前の配信の最後を書いてから新しい配信を書く', () => {
+    let t = 1000;
+    /** @type {any} */ let timerFn = null;
+    const written = [];
+    const p = createLaneMirrorPacer({
+      now: () => t,
+      setTimer: (fn) => { timerFn = fn; return 1; },
+      clearTimer: () => { timerFn = null; },
+      watchReaders: () => () => false,
+      onFlush: (input) => publish(input)
+    });
+    const publish = (input) => { if (p.gate(input)) written.push(`${input.liveId}:${input.n}`); };
+    publish({ liveId: 'lv1', totalCandidates: 20, n: 1 });
+    t = 2000;
+    publish({ liveId: 'lv1', totalCandidates: 21, n: 2 });
+    t = 3000;
+    publish({ liveId: 'lv2', totalCandidates: 5, n: 1 });
+    expect(written).toEqual(['lv1:1', 'lv1:2', 'lv2:1']);
+    expect(timerFn).toBeNull();
+  });
+
   it('少人数でも間隔を空け、見る画面が開いたら待たせた分をすぐ書く', () => {
     let t = 1000;
     let seen = false;

@@ -49,7 +49,7 @@ export function laneMirrorPublishDecision(s) {
 /**
  * 鏡の書き込みの間隔係(状態つき)。popup は publish の入口で gate() を呼び、false なら書かずに戻る。
  *   待たされた分は最後の1つだけ、間隔が空いたら onFlush(input) で書かせる(そのときは gate を素通り)。
- *   見る画面が開いたら、待たせている分をすぐ書く。
+ *   見る画面が開いたら、待たせている分をすぐ書く。配信が替わったら、待たせていた前の配信の最後を先に書く。
  * @param {{ onFlush: (input: any) => void, watchReaders?: (onOpen: () => void) => () => boolean, now?: () => number, setTimer?: (fn: () => void, ms: number) => any, clearTimer?: (t: any) => void }} deps
  */
 export function createLaneMirrorPacer(deps) {
@@ -65,6 +65,7 @@ export function createLaneMirrorPacer(deps) {
   let bypass = false;
   const diag = { now: 0, deferred: 0, flushedLater: 0, lastGapMs: 0 };
   const flush = () => {
+    if (timer) clearTimer(timer);
     timer = null;
     const p = pending;
     pending = null;
@@ -77,10 +78,7 @@ export function createLaneMirrorPacer(deps) {
       bypass = false;
     }
   };
-  const seen = deps.watchReaders ? deps.watchReaders(() => {
-    if (timer) clearTimer(timer);
-    flush();
-  }) : () => true;
+  const seen = deps.watchReaders ? deps.watchReaders(flush) : () => true;
   return {
     diag,
     /**
@@ -91,6 +89,7 @@ export function createLaneMirrorPacer(deps) {
       const t = now();
       const lid = String(input?.liveId || '');
       if (!bypass) {
+        if (pending && String(pending.liveId || '') !== lid) flush();
         const d = laneMirrorPublishDecision({ liveId: lid, people: Number(input?.totalCandidates) || 0, now: t, lastLiveId, lastAt, seen: seen() });
         if (d.action === 'later') {
           pending = input;
