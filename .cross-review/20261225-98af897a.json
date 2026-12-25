@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "98af897a09a23435b45576aba485e3a3629c3fb7",
+  "base": "7fb605fb3a8647d3549e9f67713c45a49b8d15f9",
+  "at": "2026-12-25T00:27:51+00:00",
+  "fixedBy": "claude",
+  "what": "page-intercept の fetch の本文を JSON・文字として読む分(流れの statistics・入室・番号と userId、extractFromBinaryText、member.json、JSON 応答)を、WebSocket などと同じ readOfOpenProgram(判定は ndgrFetchIsOfOtherProgram)で止め、同じタブで別の番組へ移ったあとに届いた前の番組の分を読まないようにした。長さ区切りの溜めと TextDecoder の読み途中は止めずに続ける",
+  "why": "fetch の中でも handleNdgrResult を通らない読み手は番組を見ておらず、移ったあとに届いた前の番組の来場者数・入室・番号と userId を content が今の番組に焼き込んでいた",
+  "focus": "同じ番組のまま(?ref=top・番組不明)で落としすぎていないか、戻る(popstate)で元の番組へ戻ったときの区切り、過去ログ(backward)の束の扱い",
+  "files": [
+    ".pending-changelog/nico-fetch-json-program-switch.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptFetchJsonLiveSwitch.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
