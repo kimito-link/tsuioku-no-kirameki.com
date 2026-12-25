@@ -4,9 +4,10 @@
 //
 // ■ 記録(コメント保存)には影響させない: 送信・読み込みの失敗は全部握りつぶす。台帳と目次のキーだけを読む。
 import {
-  ANON_NUMBER_KEY_PREFIX,
   ANON_NUMBER_MESSAGE_TYPE,
   KEY_ANON_NUMBER_INDEX,
+  anonLedgerFromBag,
+  anonNumberNewStorageKey,
   anonNumberStorageKey,
   isLedgerAnonId,
   liveIdFromAnonNumberKey,
@@ -15,6 +16,7 @@ import {
 } from '../lib/anonNumberLedger.js';
 import {
   dropAnonNumberLedger,
+  extendAnonNumberLedger,
   heldAnonNumberLiveIds,
   setAnonNumberLedger
 } from '../lib/anonNumberRegistry.js';
@@ -41,17 +43,26 @@ export function listenAnonNumberChanges(chromeApi = defaultChrome()) {
   try {
     ev.addListener((/** @type {any} */ changes, /** @type {string} */ area) => {
       if (area !== 'local' || !changes) return;
-      for (const k of Object.keys(changes)) {
-        if (!k.startsWith(ANON_NUMBER_KEY_PREFIX)) continue;
-        const lid = liveIdFromAnonNumberKey(k);
-        if (!lid) continue;
-        const nv = changes[k]?.newValue;
-        if (nv === undefined) dropAnonNumberLedger(lid);
-        else setAnonNumberLedger(lid, nv);
+      for (const lid of new Set(Object.keys(changes).map(liveIdFromAnonNumberKey).filter(Boolean))) {
+        const base = changes[anonNumberStorageKey(lid)];
+        const recent = changes[anonNumberNewStorageKey(lid)];
+        if ([base, recent].some((c) => c && c.newValue === undefined)) dropAnonNumberLedger(lid);
+        else if (base) setAnonNumberLedger(lid, base.newValue);
+        else if (!extendAnonNumberLedger(lid, recent.newValue)) void readLedger(chromeApi, lid);
       }
     });
   } catch {
     /* 受け取りが付けられなくても予備のハッシュ番号で動く */
+  }
+}
+
+/** 途中から開いて間が抜けた放送を、台帳から読み直す。 @param {any} chromeApi @param {string} lid */
+async function readLedger(chromeApi, lid) {
+  try {
+    const bag = await chromeApi.storage.local.get([anonNumberStorageKey(lid), anonNumberNewStorageKey(lid)]);
+    setAnonNumberLedger(lid, anonLedgerFromBag(bag, lid));
+  } catch {
+    /* 読めなくても予備のハッシュ番号で動く */
   }
 }
 
@@ -69,12 +80,12 @@ export async function startAnonNumberClient(chromeApi = defaultChrome()) {
     const got = (await st.get(KEY_ANON_NUMBER_INDEX)) || {};
     const lids = normalizeAnonNumberIndex(got[KEY_ANON_NUMBER_INDEX]);
     if (!lids.length) return;
-    const keys = lids.map((x) => anonNumberStorageKey(x));
+    const keys = lids.flatMap((x) => [anonNumberStorageKey(x), anonNumberNewStorageKey(x)]);
     const bag = (await st.get(keys)) || {};
     // 古い放送から入れる=同じ ID が2放送にあれば新しい放送の番号が勝つ
     for (const lid of [...lids].reverse()) {
-      const v = bag[anonNumberStorageKey(lid)];
-      if (v !== undefined) setAnonNumberLedger(lid, v);
+      const ledger = anonLedgerFromBag(bag, lid);
+      if (ledger.ids.length) setAnonNumberLedger(lid, ledger);
     }
     for (const held of heldAnonNumberLiveIds()) {
       if (!lids.includes(held)) dropAnonNumberLedger(held);

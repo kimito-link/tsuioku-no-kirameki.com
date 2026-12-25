@@ -311,6 +311,12 @@ describe('shouldCompactTail', () => {
     it('BIG しきい値は TAIL_MAX_ROWS 未満（満杯前に必ず畳み込める）', () => {
       expect(TAIL_COMPACT_COUNT_BIG).toBeLessThan(TAIL_MAX_ROWS);
     });
+
+    it('分割保存(末尾に足すだけ)なら、巨大メインでも 200 行で畳む。時間・非表示では畳まない', () => {
+      const big = { mainCount: BIG_MAIN_THRESHOLD, appendOnlyMain: true };
+      expect(shouldCompactTail({ ...big, tailLength: TAIL_COMPACT_COUNT })).toBe(true);
+      expect(shouldCompactTail({ ...big, tailLength: TAIL_COMPACT_COUNT - 1, hidden: true, sinceLastCompactMs: 60_000 })).toBe(false);
+    });
   });
 
   describe('commentNo 欠落行（v0.1.998: 記録>本家 101% 二次バグ）', () => {

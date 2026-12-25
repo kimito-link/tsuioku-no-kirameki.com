@@ -11743,6 +11743,7 @@ async function flushBatchViaTail(batch) {
       tailLength: tailRowsBuffer.length,
       sinceLastCompactMs: Date.now() - lastTailCompactAt,
       mainCount: tailMainCount,
+      appendOnlyMain: _incrementalDedupEnabled && liveChunkMigrated && !!liveChunkIndex,
       hidden,
       commentNoLessInTail
     })

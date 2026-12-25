@@ -19,7 +19,7 @@ import {
   mergeMirrorBundleSection,
   bumpMirrorBundleGeneration
 } from './mirrorBundle.js';
-import { KEY_LANE_MIRROR } from './laneMirrorKey.js';
+import { KEY_LANE_MIRROR, laneMirrorKeyFor } from './laneMirrorKey.js';
 import { KEY_STAT_CARDS_MIRROR } from './statCardsMirrorKey.js';
 import { KEY_TOP_SUPPORTERS_MIRROR } from './storageKeys.js';
 import { KEY_NORTH_STAR_MIRROR } from './northStarMirrorKey.js';
@@ -91,7 +91,9 @@ export function buildLegacyMirrorSetPayload(bundle) {
  * flush スケジューラの factory。popup-entry はこれ 1 個を持ち、reflect() で各鏡を合流バッファへ反映し、
  * takeFlushPayload() で「今 flush してよいか＋出すべきペイロード」を得る。タイマーは呼び手が持つ。
  *
- * @param {{ minGapMs?: number, unchangedFloorMs?: number, changedFloorMs?: number }} [opts]
+ * @param {{ minGapMs?: number, unchangedFloorMs?: number, changedFloorMs?: number, sharedLaneFloorMs?: number }} [opts]
+ *   sharedLaneFloorMs: 応援レーンの共通の鏡(nls_lane_mirror_v1)を同じ配信で書く最短間隔[ms]。0=待たない(既定)。
+ *     同じ中身は配信別の鏡(v2)がすぐ書かれ、会場と受け身の画面は v2 を先に読む。共通の鏡だけを読むのは状態速報(12秒おき)。
  *   changedFloorMs: 中身だけが変わった(顔ぶれ・並び=contentHash は同じ)鏡の最短書き込み間隔[ms]。0=変化のたびに書く(既定・従来)。
  */
 export function createMirrorBundleFlushScheduler(opts = {}) {
@@ -101,11 +103,13 @@ export function createMirrorBundleFlushScheduler(opts = {}) {
   const unchangedFloorMs = opts && opts.unchangedFloorMs != null && Number.isFinite(rawFloor) && rawFloor >= 0 ? rawFloor : DEFAULT_UNCHANGED_FLOOR_MS;
   const rawChanged = Number(opts?.changedFloorMs);
   const changedFloorMs = opts && opts.changedFloorMs != null && Number.isFinite(rawChanged) && rawChanged > 0 ? rawChanged : 0;
+  const rawShared = Number(opts?.sharedLaneFloorMs);
+  const sharedLaneFloorMs = Number.isFinite(rawShared) && rawShared > 0 ? rawShared : 0;
   let buffer = createEmptyMirrorBundle();
   let dirty = false;
   let lastFlushAt = 0;
   /** 鏡ごとの「最後に書いた内容の署名と時刻」。署名は時刻・受領証を除いた中身(laneMirrorWriteSignature=正本)。 */
-  const written = /** @type {Map<string, { sig: string, at: number, struct: string }>} */ (new Map());
+  const written = /** @type {Map<string, { sig: string, at: number, struct: string, liveId: string }>} */ (new Map());
 
   return {
     /**
@@ -151,10 +155,12 @@ export function createMirrorBundleFlushScheduler(opts = {}) {
           const sameContent = !!sig && !!prev && prev.sig === sig && now >= prev.at && now - prev.at < unchangedFloorMs;
           // 中身だけ変わった(構造は同じ)鏡は changedFloorMs にまとめる。構造が変わった/初回/判定不能は即書く。
           const throttledChange = changedFloorMs > 0 && !!sig && !!prev && prev.sig !== sig && prev.struct === struct && now >= prev.at && now - prev.at < changedFloorMs;
-          if (sameContent || throttledChange) {
+          const liveId = String(/** @type {any} */ (sections[section])?.liveId || '');
+          const coveredByPerLive = section === 'lane' && !!laneMirrorKeyFor(liveId) && !!prev && prev.liveId === liveId && now >= prev.at && now - prev.at < sharedLaneFloorMs;
+          if (sameContent || throttledChange || coveredByPerLive) {
             delete legacyPayload[key]; // 書かない(読み手には前回の値が残る)
           } else {
-            written.set(section, { sig, at: now, struct });
+            written.set(section, { sig, at: now, struct, liveId });
           }
         }
       }

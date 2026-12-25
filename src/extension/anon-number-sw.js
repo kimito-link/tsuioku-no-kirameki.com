@@ -9,9 +9,13 @@
 // ■ 記録(コメント保存)の経路には触らない(記録系の storage キーを読まない・書かない)。台帳と目次だけを読み書きする。
 import {
   ANON_NUMBER_MESSAGE_TYPE,
+  ANON_NUMBER_NEW_MAX,
   KEY_ANON_NUMBER_INDEX,
+  anonLedgerFromBag,
+  anonNumberNewStorageKey,
   anonNumberStorageKey,
   appendAnonIds,
+  normalizeAnonNumberLedger,
   normalizeAnonNumberLiveId,
   touchAnonNumberIndex
 } from '../lib/anonNumberLedger.js';
@@ -29,16 +33,25 @@ export function createAnonNumberWriter(deps) {
     const run = chain.then(async () => {
       if (!lid) return { ok: false, size: 0 };
       const key = anonNumberStorageKey(lid);
-      const got = (await deps.storage.get([key, KEY_ANON_NUMBER_INDEX])) || {};
-      const { ledger, added } = appendAnonIds(got[key], Array.isArray(ids) ? ids : []);
+      const newKey = anonNumberNewStorageKey(lid);
+      const got = (await deps.storage.get([key, newKey, KEY_ANON_NUMBER_INDEX])) || {};
+      const { ledger, added } = appendAnonIds(anonLedgerFromBag(got, lid), Array.isArray(ids) ? ids : []);
       const { index, dropped, changed } = touchAnonNumberIndex(got[KEY_ANON_NUMBER_INDEX], lid);
       /** @type {Record<string, unknown>} */
       const patch = {};
-      if (added.length) patch[key] = ledger;
+      if (added.length) {
+        const at = normalizeAnonNumberLedger(got[key]).ids.length;
+        if (ledger.ids.length - at < ANON_NUMBER_NEW_MAX) {
+          patch[newKey] = { v: 1, at, ids: ledger.ids.slice(at) };
+        } else {
+          patch[key] = ledger;
+          patch[newKey] = { v: 1, at: ledger.ids.length, ids: [] };
+        }
+      }
       if (changed) patch[KEY_ANON_NUMBER_INDEX] = index;
       if (Object.keys(patch).length) await deps.storage.set(patch);
       if (dropped.length) {
-        await deps.storage.remove(dropped.map((x) => anonNumberStorageKey(x)).filter(Boolean));
+        await deps.storage.remove(dropped.flatMap((x) => [anonNumberStorageKey(x), anonNumberNewStorageKey(x)]));
       }
       return { ok: true, size: ledger.ids.length };
     });
