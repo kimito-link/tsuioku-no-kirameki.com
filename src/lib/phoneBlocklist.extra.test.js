@@ -630,3 +630,13 @@ describe('isUnknownAuthorCommentNo', () => {
     expect(isUnknownAuthorCommentNo(null, '6', ['b'])).toBe(false);
   });
 });
+
+describe('rememberCommentAuthors keepNoAuthor', () => {
+  it('書いた人の無い行の番号を空で覚え、隠す判定には使わない・覚えている人は上書きしない', () => {
+    const map = new Map([['2', 'a']]);
+    rememberCommentAuthors(map, [{ no: 1 }, { no: 2, userId: '' }, { no: 'x' }], COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true });
+    expect([...map.entries()]).toEqual([['2', 'a'], ['1', '']]);
+    expect(isBlockedCommentNo(map, '1', [''])).toBe(false);
+    expect(isUnknownAuthorCommentNo(map, '1', ['b'])).toBe(false);
+  });
+});

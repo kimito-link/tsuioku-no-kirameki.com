@@ -5,6 +5,7 @@ import statusHandler from '../../api/status.js';
 import { PHONE_VOICE_AUTHOR_WAIT_MS, createPhoneVoice } from '../../app/live-view-voice.js';
 import { readBlocklist } from '../../app/live-view-block.js';
 import {
+  COMMENT_AUTHOR_MEMORY_MAX,
   PHONE_BLOCKLIST_KEY,
   applyPhoneBlocklist,
   isBlockedCommentNo,
@@ -115,7 +116,7 @@ describe('スマホの読み上げは、声がコメント鏡より先に届い�
     v.wake();
     /** fetchSnapshot(書いた人を覚えてから隠す)→ paintAllMirrors(onSnapshot → onRows) と同じ順番。 */
     const paint = (blob) => {
-      rememberCommentAuthors(authors, blob.commentTimelineMirror.rows);
+      rememberCommentAuthors(authors, blob.commentTimelineMirror.rows, COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true });
       const shown = applyPhoneBlocklist(blob, readBlocklist());
       v.onSnapshot(shown);
       v.onRows(shown.commentTimelineMirror.rows);
@@ -169,6 +170,19 @@ describe('スマホの読み上げは、声がコメント鏡より先に届い�
     expect(phone.played).toEqual(['22']);
   });
 
+  it('書いた人の無い行(userId が空)は届いた行として扱い、隠している人がいても待たずに読む', async () => {
+    hide(HIDDEN);
+    await pcSend(40);
+    const phone = makePhone();
+    await flush();
+    phone.paint(snap([[40, NORMAL], [41, '']]));
+    await pcSend(41);
+    await phone.v.poll();
+    await flush();
+    expect(phone.played).toEqual(['41']);
+    expect(phone.waited).toEqual([]);
+  });
+
   it('待っている間に鏡が届き、ふつうの人の声と分かれば順番どおり読む', async () => {
     hide(HIDDEN);
     await pcSend(30);
@@ -190,6 +204,8 @@ describe('配線: WEB版の読み上げに、書いた人が分からない番�
   const liveView = readFileSync(new URL('../../app/live-view.js', import.meta.url), 'utf8');
   it('★live-view.js は上のテストと同じ判定(isUnknownAuthorCommentNo)と鏡の取り直しを渡す', () => {
     expect(liveView).toContain('return isUnknownAuthorCommentNo(_commentAuthors, no, readBlocklist());');
+    expect(liveView).toContain('rememberCommentAuthors(_commentAuthors, rows, COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true });');
+    expect(liveView).toContain('rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || [], COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true });');
     expect(liveView).toContain('skipNo: isHiddenPersonVoiceNo, waitNo: isUnknownAuthorVoiceNo, onWait: () => { refresh(token).catch(() => {}); }');
   });
 });

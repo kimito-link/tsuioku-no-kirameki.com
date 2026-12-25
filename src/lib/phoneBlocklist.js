@@ -149,13 +149,19 @@ export const COMMENT_AUTHOR_MEMORY_MAX = 600;
  * @param {Map<string, string>} map 呼び出し側が持ち続ける(この関数が足して、古い方を捨てる)
  * @param {any[]} rows
  * @param {number} [max]
+ * @param {{ keepNoAuthor?: boolean }} [opt] 2026-12-25: 書いた人の無い行の番号も '' で覚える
+ *   (読み上げが「まだ届いていない」と待たないように。isBlockedCommentNo は '' を隠さない)。
  */
-export function rememberCommentAuthors(map, rows, max = COMMENT_AUTHOR_MEMORY_MAX) {
+export function rememberCommentAuthors(map, rows, max = COMMENT_AUTHOR_MEMORY_MAX, opt = {}) {
   if (!(map instanceof Map) || !Array.isArray(rows)) return map;
   for (const r of rows) {
     const no = String(r?.no ?? '');
     const userId = String(r?.userId || '').trim();
-    if (!/^\d{1,10}$/.test(no) || !userId) continue;
+    if (!/^\d{1,10}$/.test(no)) continue;
+    if (!userId) {
+      if (opt?.keepNoAuthor && !map.has(no)) map.set(no, '');
+      continue;
+    }
     map.delete(no);
     map.set(no, userId);
   }

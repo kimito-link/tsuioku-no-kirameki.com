@@ -122,7 +122,7 @@ import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_C
 import { shownTimelineMirror } from '../src/lib/negativeVisibility.js';
 // iPhone アプリの「🚩 見たくない人を隠す・報告する」(審査 1.2)。隠すのはこの端末の画面だけ。
 import { mountPhoneBlockUi, openPhoneBlockSheet, readBlocklist } from './live-view-block.js';
-import { applyPhoneBlocklist, isBlockedCommentNo, isUnknownAuthorCommentNo, rememberCommentAuthors } from '../src/lib/phoneBlocklist.js';
+import { COMMENT_AUTHOR_MEMORY_MAX, applyPhoneBlocklist, isBlockedCommentNo, isUnknownAuthorCommentNo, rememberCommentAuthors } from '../src/lib/phoneBlocklist.js';
 import { mergeLiveRowsIntoMirror } from '../src/lib/liveEvents.js';
 import { pickSpokenTickerRow } from '../src/lib/phoneVoice.js';
 import { mountPhoneFit } from './live-view-phone-fit.js';
@@ -877,7 +877,7 @@ function isUnknownAuthorVoiceNo(no) {
 function rememberAuthorsAndBlock(jsonBlob) {
   const off = jsonBlob?.commentTimelineMirror?.negativeHidden; // PC の「見守り機能」に合わせる
   applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: !off, [KEY_MOOD_LIGHT_NEGATIVE]: off?.lightNegative !== false });
-  try { rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || []); } catch { /* 覚えられなくても表示は続ける */ }
+  try { rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || [], COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true }); } catch { /* 覚えられなくても表示は続ける */ }
   return applyPhoneBlocklist(jsonBlob, readBlocklist());
 }
 
@@ -1026,7 +1026,7 @@ function withRealtimeRows(jsonBlob) {
 /** @param {string} liveId @param {any[]} rows */
 function onRealtimeRows(liveId, rows) {
   if (!_latestSnapshot || !_shownLiveId || liveId !== _shownLiveId) return;
-  try { rememberCommentAuthors(_commentAuthors, rows); } catch { /* 覚えられなくても表示は続ける */ }
+  try { rememberCommentAuthors(_commentAuthors, rows, COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true }); } catch { /* 覚えられなくても表示は続ける */ }
   const blocked = new Set(readBlocklist());
   if (blocked.size) rows = rows.filter((r) => !blocked.has(String(r && r.userId || '')));
   _realtimeRows = [..._realtimeRows, ...rows].slice(-60);
