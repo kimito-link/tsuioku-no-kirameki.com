@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (201)
+- 📁 **.cross-review/** (204)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -240,9 +240,11 @@
   - `20261225-9364ea08.json`
   - `20261225-96c46110.json`
   - `20261225-96ee1fa5.json`
+  - `20261225-97515535.json`
   - `20261225-98af897a.json`
   - `20261225-a10a4a8b.json`
   - `20261225-a2f651d4.json`
+  - `20261225-a46e3d87.json`
   - `20261225-b012e62a.json`
   - `20261225-bdc9a95f.json`
   - `20261225-c116270a.json`
@@ -263,6 +265,7 @@
   - `20261225-f719ff3f.json`
   - `20261225-influence-ranking-pop-venue.json`
   - `20261225-influence-skip-chat-bots.json`
+  - `20261225-official-board-badge-separate.json`
   - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
   - `20261225-video-reply-influence-late.json`
@@ -1567,7 +1570,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3911)
+- 📁 **src/** (3912)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2104,7 +2107,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3388)
+  - 📁 **lib/** (3389)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3550,6 +3553,7 @@
     - `giftMomentumAnalytics.js` — HTML マーケ分析向けのギフト深掘り集計。
     - `giftMomentumAnalytics.test.js`
     - `giftMomentumProgramStart.test.js`
+    - `giftMomentumTimingWindowsLinear.test.js`
     - `giftNoticeReload.test.js`
     - `giftPanelShape.js` — ニコ生の公式ギフト欄(番組ギフト)の作りを、読み取りだけで記録する計器(v0.1.1871)。
     - `giftPanelShape.test.js`
