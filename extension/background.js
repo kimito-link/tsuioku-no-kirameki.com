@@ -1054,21 +1054,16 @@ async function reloadExistingWatchTabs(reason = '') {
 }
 
 /**
- * manifest に side_panel があると、環境によってツールバー押下がサイドパネル側に取られ、
- * iframe 経由の表示が空に見えることがある。サイドパネル自動オープンは抑止する。
- * （ツールバー本体は onClicked でインライン前面化 or popup 窓。default_popup は使わない）
+ * 横の欄を開く人(既定)は、ツールバーを押したら Chrome 自身に開かせる。
+ *   onClicked を待つと、裏方が起きるのを待つ・ほかの仕事でふさがっている秒数だけ、押しても何も出ない(2026-12-26 りんく「POP がすぐでなかった」)。
+ *   ページの中に出す・別窓で開くを選んだ人は onClicked が要るので、Chrome には開かせない。
+ * @param {'prefer_focus_inline' | 'always_open_popup' | 'side_panel'} policy
  */
-function ensureToolbarOpensPopupNotSidePanel() {
+function letChromeOpenSidePanel(policy) {
   try {
-    if (
-      typeof chrome !== 'undefined' &&
-      chrome.sidePanel &&
-      typeof chrome.sidePanel.setPanelBehavior === 'function'
-    ) {
-      void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
-    }
+    void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: policy === 'side_panel' }).catch(() => {});
   } catch {
-    // API 未対応・ポリシー制限
+    // API 未対応・ポリシー制限。onClicked が今までどおり開く
   }
 }
 
@@ -1244,7 +1239,6 @@ async function openWelcomeOnFirstInstall(details) {
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
-  ensureToolbarOpensPopupNotSidePanel();
   const welcomed = openWelcomeOnFirstInstall(details);
   if (details?.reason === 'update') void globalThis.__nlsRecordingConsent?.noticeOnUpdate().catch(() => {});
   ensureSelfUpdateAlarm();
@@ -1324,7 +1318,6 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  ensureToolbarOpensPopupNotSidePanel();
   ensureSelfUpdateAlarm();
   void ensureAutoBackupAlarm();
   void ensureBackfillBgKickAlarm();
@@ -1357,8 +1350,9 @@ chrome.runtime.onStartup.addListener(() => {
 /*   パネル自身が決める(src/extension/sidepanel-iframe-boot-entry.js が、現在のウィンドウの */
 /*   アクティブなタブの lv を優先し、タブの切り替えに追従する=src/lib/sidePanelLvFromTabs.js)。*/
 /*   「別の配信を掴む」過去事故の再発防止は、パネル側の pickPanelLv(曖昧なら空)が担う。  */
-/* ■ ★やらないこと: openPanelOnActionClick を true にはしない(onClicked が発火せず、    */
-/*   埋め込み派のツールバーが死ぬ。src/lib/sidePanel.wiring.test.js が機械照合)。       */
+/* ■ ツールバーを押したときに Chrome 自身へ開かせるのは、横の欄を選んでいる人だけ         */
+/*   (letChromeOpenSidePanel)。全員に効かせると onClicked が発火せず、埋め込み派の         */
+/*   ツールバーが死ぬ(src/lib/sidePanel.wiring.test.js が機械照合)。                     */
 /* ================================================================== */
 /** このSWが起きた時刻(押下時の「SWが起きた直後か」を記録するため)。 */
 const __swBootAt = Date.now();
@@ -2415,8 +2409,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 /*   → 対処は3点:                                                       */
 /*     1. setOptions({ tabId, path }) で【タブ固有】にし ?lv= を焼く      */
 /*     2. watch タブでないなら開かない(空のパネルを出さない)             */
-/*     3. ★setPanelBehavior({openPanelOnActionClick:false}) は維持する   */
-/*        =ツールバー押下は従来どおり POP。奪わない(事故の直接原因)       */
+/*     3. ツールバーを Chrome に任せるのは横の欄を選んだ人だけ            */
+/*        (letChromeOpenSidePanel)。埋め込み・別窓の人の押下は奪わない     */
 /* ------------------------------------------------------------------ */
 const OPEN_SIDE_PANEL_MESSAGE_TYPE = 'NLS_OPEN_SIDE_PANEL';
 // ch…(チャンネル枠)も通す(src/lib/broadcastUrl.js の isBroadcastId と同じ規約)。lv だけだと ch のタブでパネルが配信を見失う。
@@ -3653,6 +3647,7 @@ async function getToolbarActionPolicy() {
         : v === 'prefer_focus_inline' ? 'prefer_focus_inline'
           : 'side_panel';
     __toolbarActionPolicyMem = out;
+    letChromeOpenSidePanel(out);
     return out;
   } catch {
     // ★v0.1.1275: 読めなかったときも side_panel(既定と同じ)へ倒す。

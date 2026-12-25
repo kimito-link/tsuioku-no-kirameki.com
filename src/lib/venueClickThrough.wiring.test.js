@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
  *   実際のヒットテストは実ブラウザでしか測れない(別途 headless で確認済み)ので、ここは再発させない規則だけを固定する。
  */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const src = readFileSync(path.join(repoRoot, 'src/extension/venueBar.js'), 'utf8').replace(/\r\n/g, '\n');
+const src = ['src/extension/venueBar.js', 'src/lib/venueToggleButton.js'].map((f) => readFileSync(path.join(repoRoot, f), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 
 /** @param {string} selectorLine */
 const ruleBody = (selectorLine) => {

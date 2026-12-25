@@ -1,6 +1,7 @@
 // yt-page-boot.js — 会場(yt-venue-inline.js・約800KB)を配信の視聴ページだけに載せる。
 // ホームや検索で解析すると、タブが多い低スペックの PC でインストール直後に固まる。
-import { needsYtVenue } from '../lib/youtube/ytVenueBoot.js';
+import { needsYtVenue, showsVenueButton } from '../lib/youtube/ytVenueBoot.js';
+import { watchPageUrl } from './watchPageUrl.js';
 import { onPageMove } from './onPageMove.js';
 import { startPageStallWatch } from '../lib/stallTrace.js';
 import { readYtRelatedChipSnapshot } from '../lib/youtube/ytRelatedChipSnapshot.js';
@@ -10,6 +11,8 @@ import { YT_COMMENT_FEED_MAX } from '../lib/youtube/ytCommentFeedStore.js';
 import { YT_DOM_SCAN_CHUNK, ytPageExportSnapshotReady } from '../lib/youtube/ytVideoWatchMeta.js';
 import { yieldToMainThread } from '../lib/bigRecordYield.js';
 import { youtubeExportPageMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
+import { KEY_VENUE_BUTTON_VISIBLE, YT_MERGED_KEY_PREFIX } from '../lib/storageKeys.js';
+import { createVenueEntryBoot } from './venueEntryBoot.js';
 import { installWatchFrameCaptureListener } from '../lib/platform/watchFrameCapture.js';
 
 /** @param {string} [href] */
@@ -122,6 +125,14 @@ if (!root.__NLS_YT_VENUE_BOOT_ASKED__) {
       root.__NLS_YT_VENUE_BOOT_ASKED__ = false;
     }
   };
+  const showEntry = createVenueEntryBoot({
+    wanted: () => showsVenueButton(watchPageUrl()),
+    settingKey: YT_MERGED_KEY_PREFIX + KEY_VENUE_BUTTON_VISIBLE,
+    askEngine: () => { retries = 0; ask(); },
+  });
   ask();
-  onPageMove(ask);
+  onPageMove(() => {
+    showEntry();
+    ask();
+  });
 }

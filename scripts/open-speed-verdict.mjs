@@ -3,7 +3,7 @@
 
 /** 開いてから、ここまでに出ていれば○(秒)。会社PC の本物のページで測った値に余裕を足した上限。
  *  site は横の欄がそのサービスへ替わるまで、panel は題名か配信者名まで出るまで(ページ自身の読み込みを含む) */
-export const LIMITS = Object.freeze({ entry: 10, record: 20, site: 5, panel: 10, back: 5 });
+export const LIMITS = Object.freeze({ entry: 3, record: 20, site: 5, panel: 10, back: 5 });
 
 export const CHECKS = Object.freeze(['会場の入口', '記録', '横の欄', '前のタブへ戻る', '開く・閉じる', '出ている人', '配信者の顔']);
 

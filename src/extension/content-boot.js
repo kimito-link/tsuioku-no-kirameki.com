@@ -3,7 +3,10 @@
 import { needsNicoEngineFrame, shouldPollNicoEngine, needsNicoVideoWatchFrame } from '../lib/nicoEngineBoot.js';
 import { startPageStallWatch } from '../lib/stallTrace.js';
 import { onPageMove } from './onPageMove.js';
-import { needsYtVenue } from '../lib/youtube/ytVenueBoot.js';
+import { needsYtVenue, showsVenueButton } from '../lib/youtube/ytVenueBoot.js';
+import { isNicoLiveWatchUrl } from '../lib/broadcastUrl.js';
+import { KEY_VENUE_BUTTON_VISIBLE } from '../lib/storageKeys.js';
+import { createVenueEntryBoot } from './venueEntryBoot.js';
 import { installOrphanErrorQuiet } from '../lib/orphanErrorQuiet.js';
 
 installOrphanErrorQuiet();
@@ -87,7 +90,19 @@ if (!root.__NLS_BOOT_ASKED__) {
     askVideoVenue();
   };
   askAll();
-  if (isTop()) onPageMove(askAll);
+  if (isTop()) {
+    const isLive = () => isNicoLiveWatchUrl(location.href) && !/\/embed\//.test(location.pathname);
+    const showEntry = createVenueEntryBoot({
+      wanted: () => isLive() || showsVenueButton(location.href),
+      // ニコ動の会場はこの設定を見ない(venue-inline-entry.js と同じ)
+      settingKey: isLive() ? KEY_VENUE_BUTTON_VISIBLE : '',
+      askEngine: askAll,
+    });
+    onPageMove(() => {
+      showEntry();
+      askAll();
+    });
+  }
   if (!root.__NLS_BOOT_ASKED__ && shouldPollNicoEngine(String(location.href || ''), isTop())) {
     const timer = setInterval(() => {
       askAll();

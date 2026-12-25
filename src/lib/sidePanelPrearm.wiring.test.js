@@ -33,10 +33,8 @@ describe('グローバルのパネル(タブ専用の path を焼かない)', ()
     expect(s).not.toContain('__sidePanelArmedLv');
   });
 
-  it('★★openPanelOnActionClick を true にしていない(埋め込み派のツールバーを殺さない)', () => {
-    const s = sw();
-    expect(s).toContain('setPanelBehavior({ openPanelOnActionClick: false })');
-    expect(s).not.toMatch(/openPanelOnActionClick:\s*true/);
+  it('★★openPanelOnActionClick を無条件で true にしていない(埋め込み派のツールバーを殺さない)', () => {
+    expect(sw()).not.toMatch(/openPanelOnActionClick:\s*true/);
   });
 
   it('★押下ハンドラ: open は同期的に(await を挟まない=ユーザー操作の文脈を切らない)・tabId を渡す', () => {

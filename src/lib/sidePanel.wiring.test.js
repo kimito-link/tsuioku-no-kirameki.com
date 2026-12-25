@@ -34,10 +34,10 @@ describe('サイドパネルの配線', () => {
     expect(manifest.permissions).toContain('sidePanel');
   });
 
-  it('★ツールバー押下をサイドパネルに奪わせない(過去の事故の直接原因)', () => {
-    // openPanelOnActionClick を true にすると「いつもの POP が出ない」が再発する。
-    expect(swSrc).toContain('setPanelBehavior({ openPanelOnActionClick: false })');
-    expect(swSrc).not.toMatch(/openPanelOnActionClick:\s*true/);
+  it('★ツールバー押下を Chrome に任せるのは、横の欄を選んでいる人だけ(埋め込み派の onClicked を奪わない)', () => {
+    expect(swSrc.match(/openPanelOnActionClick: [^}]+/g)).toEqual(["openPanelOnActionClick: policy === 'side_panel' "]);
+    // 設定を読むたびに合わせ直す(選び直した人にもすぐ効く)
+    expect(swSrc).toMatch(/__toolbarActionPolicyMem = out;\s+letChromeOpenSidePanel\(out\);/);
   });
 
   it('★v0.1.1696: タブ専用にしない(グローバルのパネル=タブを切り替えても隠れない)。open({tabId}) だけを無条件に呼ぶ', () => {
