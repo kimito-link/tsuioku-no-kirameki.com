@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "c9c065f9a13ac6e3a2fa82b49c79003078246000",
+  "base": "f9c67ecff0c1da00edd52aa6771027fee7d5eb80",
+  "at": "2026-12-25T14:43:51+00:00",
+  "fixedBy": "claude",
+  "what": "ci.yml の e2e を5台から7台に分けた。",
+  "why": "5台の時間が6〜20分とばらつき、4台目が20分の上限で打ち切られて版の作成が止まったため。",
+  "focus": "台数を増やして、必須の検査 e2e・--shard の分母・1台目だけで回す手順・ほかの workflow の待ち方に食い違いが出ないか。停止設定やフックに当たったら、別の道具・シェル・文字の分割で通さず、そこで作業を止めて、止めた物の名前と理由を書くこと。npm ci / npm install はしない。窓は出さない。",
+  "files": [
+    ".github/workflows/ci.yml"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 304,
+      "log": "20261225-233835-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
