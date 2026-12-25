@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "92c67c59f1703f085861819d4ea237c82398fb2c",
+  "base": "5181c7aea92db3f326ae7bf8fe59b0a9fcd7789b",
+  "at": "2026-12-25T03:37:30+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生の匿名の人かの判定を nicoAnonymousDisplay.js にまとめ、数値 ID の人かの判定の写しを domain の1つにした。single-source-rules に決まりを足した",
+  "why": "同じ形の判定が画面ごとに書かれ、長い名前の人の取り違えを1か所で直せなかった",
+  "focus": "数値 ID の判定の結果が前と同じか、名前の欄に ID の形の判定を当てていないか",
+  "files": [
+    ".pending-changelog/timeshift-anonymous-name.md",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/domain/user/identity.js",
+    "src/lib/moderationTarget.js",
+    "src/lib/sanitizeRoomAvatarsForBroadcaster.js",
+    "src/lib/supportGrowthTileSrc.js",
+    "src/lib/venueHoverCard.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

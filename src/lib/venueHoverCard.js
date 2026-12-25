@@ -21,6 +21,7 @@
  * @module venueHoverCard
  */
 
+import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
 import { isNumericNicoUserId } from '../domain/user/identity.js';
 import { showFaceOnError } from './faceOnError.js';
 import { isInternalMarketingId, operatorDisplayName } from './marketingOperatorReport.js';
@@ -148,7 +149,7 @@ export function venueParticipantDisplayName(name, uid, platformId) {
   const plat = String(platformId || '').trim();
   const n = String(name || '').trim();
   if (n && !isInternalMarketingId(n, plat)) return n;
-  if (/^a:/.test(String(uid || '').trim())) return anonymousDisplayLabel(uid); // ニコ生の匿名は席と同じ「匿名N」
+  if (isNiconicoAnonymousUserId(uid)) return anonymousDisplayLabel(uid); // ニコ生の匿名は席と同じ「匿名N」
   return operatorDisplayName({ name: n, uid }, { platformId: plat });
 }
 

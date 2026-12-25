@@ -9,6 +9,8 @@
  * ニコ生は uid そのまま。ほかのサービスは ytNicoShim が決め手を登録する(内部の数字 ID → tw:/kk:/UC… → ログイン名)。
  */
 
+import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+
 /** @typedef {import('./moderationActions.js').ModerationTarget} ModerationTarget */
 /** @typedef {(uid: string, name: string) => ModerationTarget | null} ModerationTargetResolver */
 
@@ -34,6 +36,6 @@ export function moderationTargetOf(uid, name = '') {
     if (t) return t;
   }
   if (/^\d{1,14}$/.test(u)) return { platform: 'niconico', login: u, name: n, url: `https://www.nicovideo.jp/user/${u}` };
-  if (/^a:/.test(u)) return { platform: 'niconico', name: n, anonymous: true };
+  if (isNiconicoAnonymousUserId(u)) return { platform: 'niconico', name: n, anonymous: true };
   return null;
 }
