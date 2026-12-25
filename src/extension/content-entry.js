@@ -12782,6 +12782,72 @@ async function runThumbCaptureTick() {
   }
 }
 
+/** 今のページに出ているコメントを読み直し、過去の分の取得とサムネの予約をする。 */
+function gatherFromPage() {
+  pendingRoots.add(document.body);
+  scheduleFlush();
+  scheduleDeepHarvest(DEEP_HARVEST_REASONS.liveIdChange);
+  applyThumbSchedule();
+}
+
+/**
+ * 別の配信へ移った。前の配信の値を全部捨ててから、新しい配信を始める(視聴ページと、コメント欄だけのページで共通)。
+ * @param {string|null} nextLiveId
+ */
+function leavePreviousLive(nextLiveId) {
+  void clearCommentHarvestPanelDiagnostic();
+  // v0.1.804: 本当の配信切替で【入る側(nextLiveId)】の記録件数 単調ゲートを破棄する。
+  //   入る live は記録がテール/0 から積み直しになるので、その live の過去 max を 0 から数え直す。
+  //   旧 lv ではなく新 lv を forget するのは「録画を止めて別 live を見て【同じ lv に戻った】とき
+  //   古い大きい max が残る」批判役の罠を、録画セッション ID を新設せず防ぐため(戻った lv=入る側)。
+  //   recording の手動 OFF/ON では呼ばれない=同一 live のトグルでは max 保持(経路1 根治)。
+  forgetMonotonicCommentCountForLive(_recordedDisplayMonotonicByLive, nextLiveId);
+  // 別 lv へ切替＝leo-player も組み直されるので初回ゲートを再武装。
+  resetInlineFirstPaintGate();
+  pendingRoots.clear();
+  clearNdgrChatRowsPending();
+  clearInterceptReconcilePending();
+  endedBulkHarvestTriggeredLiveId = '';
+  endedBulkHarvestLastCheckedAt = 0;
+  lastOfficialGapDeepHarvestAt = 0;
+  resetDeepHarvestStabilityFollowUp();
+  /*
+   * 別 lv に切り替えた直後も lastCompletedAt が直前放送のままだと recovery が false になり、
+   * NDGR が既に動いていると deep が skip され backlog が長時間残る（0.1.41 以降の経路）。
+   */
+  deepHarvestPipelineStats.lastCompletedAt = 0;
+  periodicDeepWeakPassTick = 0;
+  armDeepHarvestZeroRowRetryForNewLiveSession();
+  interceptedUsers.clear();
+  interceptedNicknames.clear();
+  interceptedAvatars.clear();
+  activeUserTimestamps.clear();
+  broadcasterUidCache = '';
+  broadcasterUidCacheAt = 0;
+  broadcasterIconUrlCache = '';
+  wsViewerCount = null;
+  wsCommentCount = null;
+  wsViewerCountUpdatedAt = 0;
+  resetOfficialStatsState();
+  programBeginAtMs = null;
+  vposBaseAtMs = null;
+  ndgrLastReceivedAt = 0;
+  liveId = nextLiveId;
+  reconnectMutationObserver();
+  gatherFromPage();
+}
+
+/** 同じ配信のまま、または初めて番号が分かった。待っていた行を書く。 @param {string|null} sameLiveId */
+function keepLiveAndFlushPending(sameLiveId) {
+  liveId = sameLiveId;
+  reconnectMutationObserver();
+  if (ndgrChatRowsPending.length) {
+    const slice = ndgrChatRowsPending;
+    ndgrChatRowsPending = [];
+    void flushNdgrChatRowsBatch(slice);
+  }
+}
+
 function syncLiveIdFromLocation() {
   const href = window.location.href;
   if (isNicoLiveWatchUrl(href)) {
@@ -12801,61 +12867,13 @@ function syncLiveIdFromLocation() {
       _liveIdChangedNonSwitchCount += 1;
     }
     if (ctx.liveIdSwitched) {
-      void clearCommentHarvestPanelDiagnostic();
-      // v0.1.804: 本当の配信切替で【入る側(ctx.liveId)】の記録件数 単調ゲートを破棄する。
-      //   入る live は記録がテール/0 から積み直しになるので、その live の過去 max を 0 から数え直す。
-      //   旧 lv ではなく新 lv を forget するのは「録画を止めて別 live を見て【同じ lv に戻った】とき
-      //   古い大きい max が残る」批判役の罠を、録画セッション ID を新設せず防ぐため(戻った lv=入る側)。
-      //   recording の手動 OFF/ON では呼ばれない=同一 live のトグルでは max 保持(経路1 根治)。
-      forgetMonotonicCommentCountForLive(_recordedDisplayMonotonicByLive, ctx.liveId);
-      // 別 lv へ切替＝leo-player も組み直されるので初回ゲートを再武装。
-      resetInlineFirstPaintGate();
-      pendingRoots.clear();
-      clearNdgrChatRowsPending();
-      clearInterceptReconcilePending();
-      endedBulkHarvestTriggeredLiveId = '';
-      endedBulkHarvestLastCheckedAt = 0;
-      lastOfficialGapDeepHarvestAt = 0;
-      resetDeepHarvestStabilityFollowUp();
-      /*
-       * 別 lv に切り替えた直後も lastCompletedAt が直前放送のままだと recovery が false になり、
-       * NDGR が既に動いていると deep が skip され backlog が長時間残る（0.1.41 以降の経路）。
-       */
-      deepHarvestPipelineStats.lastCompletedAt = 0;
-      periodicDeepWeakPassTick = 0;
-      armDeepHarvestZeroRowRetryForNewLiveSession();
-      interceptedUsers.clear();
-      interceptedNicknames.clear();
-      interceptedAvatars.clear();
-      activeUserTimestamps.clear();
-      broadcasterUidCache = '';
-      broadcasterUidCacheAt = 0;
-      broadcasterIconUrlCache = '';
-      wsViewerCount = null;
-      wsCommentCount = null;
-      wsViewerCountUpdatedAt = 0;
-      resetOfficialStatsState();
-      programBeginAtMs = null;
-      vposBaseAtMs = null;
-      ndgrLastReceivedAt = 0;
-      liveId = ctx.liveId;
-      reconnectMutationObserver();
-      pendingRoots.add(document.body);
-      scheduleFlush();
-      scheduleDeepHarvest(DEEP_HARVEST_REASONS.liveIdChange);
-      applyThumbSchedule();
+      leavePreviousLive(ctx.liveId);
       // 2026-07-06: SPA 遷移で別配信へ移動したことをインラインパネル iframe へ通知する。
       //   iframe の src(lv=)は書き換えない(isLvOnlyIframeSrcDiff で再ロードを抑止済み)ため、
       //   ここで postMessage しないと popup-entry.js 側は永久に旧 lv のまま固まる。
       notifyInlineIframeOfChannelSwitch(urlCtx.liveId || ctx.liveId); // ch のタブはパネルの URL を watch/ch… のまま(読むキーはパネルが決める)
     } else {
-      liveId = ctx.liveId;
-      reconnectMutationObserver();
-      if (ndgrChatRowsPending.length) {
-        const slice = ndgrChatRowsPending;
-        ndgrChatRowsPending = [];
-        void flushNdgrChatRowsBatch(slice);
-      }
+      keepLiveAndFlushPending(ctx.liveId);
     }
     showStoredRecordCountForCurrentLive();
     // watch ページを確認＝非 watch デバウンスを解除。
@@ -12922,50 +12940,12 @@ function syncLiveIdFromLocation() {
     const fromUrl = extractLiveIdFromUrl(href);
     const fromDom = extractLiveIdFromDom(document);
     const next = fromUrl || fromDom || liveId;
-    if (next !== liveId) {
-      void clearCommentHarvestPanelDiagnostic();
-      pendingRoots.clear();
-      clearNdgrChatRowsPending();
-      clearInterceptReconcilePending();
-      endedBulkHarvestTriggeredLiveId = '';
-      endedBulkHarvestLastCheckedAt = 0;
-      lastOfficialGapDeepHarvestAt = 0;
-      resetDeepHarvestStabilityFollowUp();
-      /*
-       * 別 lv に切り替えた直後も lastCompletedAt が直前放送のままだと recovery が false になり、
-       * NDGR が既に動いていると deep が skip され backlog が長時間残る（0.1.41 以降の経路）。
-       */
-      deepHarvestPipelineStats.lastCompletedAt = 0;
-      periodicDeepWeakPassTick = 0;
-      armDeepHarvestZeroRowRetryForNewLiveSession();
-      interceptedUsers.clear();
-      interceptedNicknames.clear();
-      interceptedAvatars.clear();
-      activeUserTimestamps.clear();
-      broadcasterUidCache = '';
-      broadcasterUidCacheAt = 0;
-      broadcasterIconUrlCache = '';
-      wsViewerCount = null;
-      wsCommentCount = null;
-      wsViewerCountUpdatedAt = 0;
-      resetOfficialStatsState();
-      programBeginAtMs = null;
-      vposBaseAtMs = null;
-      ndgrLastReceivedAt = 0;
-      liveId = next;
-      reconnectMutationObserver();
-      pendingRoots.add(document.body);
-      scheduleFlush();
-      scheduleDeepHarvest(DEEP_HARVEST_REASONS.liveIdChange);
-      applyThumbSchedule();
-    } else {
-      liveId = next;
-      reconnectMutationObserver();
-      if (ndgrChatRowsPending.length) {
-        const slice = ndgrChatRowsPending;
-        ndgrChatRowsPending = [];
-        void flushNdgrChatRowsBatch(slice);
-      }
+    const known = liveId;
+    if (known && next && next !== known) leavePreviousLive(next);
+    else {
+      // 番号が分かる前に届いて待っている行は、初めて分かった配信の物なので捨てない
+      keepLiveAndFlushPending(next);
+      if (next && !known) gatherFromPage();
     }
     showStoredRecordCountForCurrentLive();
     // 有効なコメントパネルを確認＝非 watch デバウンスを解除。
