@@ -333,9 +333,10 @@ export function isComeviewNearBottom(metrics, threshold = 80) {
  * @param {readonly any[]|unknown} comments
  * @param {readonly any[]|unknown} gifts
  * @param {number} minLimit
+ * @param {Record<string, { avatarUrl?: string }>} [profiles] 名前と顔の控え
  * @returns {import('./supportActivityTimeline.js').TimelineItem[]}
  */
-export function buildComeviewTimeline(comments, gifts, minLimit) {
+export function buildComeviewTimeline(comments, gifts, minLimit, profiles = {}) {
   // 他サービスのギフトはコメントの行にも残るので、カードと重なるだけの行は外す(ニコ生の行には当たらない)
   //   2026-12-05: 一言の無いスーパーチャット等(本文が空・金額あり)も、カードがあるので「（本文なし・No.N）」の行を出さない
   //   2026-12-23: 本文が金額の言い直しだけ(チアだけの「100ビッツ」・Kicks の「〜を贈りました」)も同じ(ytGiftOnlyRow.js)
@@ -343,7 +344,13 @@ export function buildComeviewTimeline(comments, gifts, minLimit) {
   const commentList = (Array.isArray(comments) ? comments : []).filter(
     (c) => !isYtGiftOnlyCommentRow(c) && !isPaidRowWithoutMessage(c) && !isPaidRowMessageOnGiftCard(c)
   );
-  const giftList = Array.isArray(gifts) ? gifts : [];
+  // ギフトの記録は顔の画像を持たない。同じ人のコメントの行か、名前と顔の控えから付ける
+  const faces = new Map((Array.isArray(comments) ? comments : []).filter((c) => c?.userId && c.avatarUrl).map((c) => [String(c.userId), c.avatarUrl]));
+  const giftList = (Array.isArray(gifts) ? gifts : []).map((g) => {
+    const uid = String(g?.userId || '');
+    const avatarUrl = g?.avatarUrl || faces.get(uid) || profiles[uid]?.avatarUrl;
+    return avatarUrl ? { ...g, avatarUrl } : g;
+  });
   return buildSupportActivityTimeline(commentList, giftList, {
     order: 'asc',
     limit: Math.max(minLimit, commentList.length + giftList.length)

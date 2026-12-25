@@ -11,7 +11,8 @@ import {
   pickRefreshVoiceItems,
   splitVoiceBacklogByCommentNo,
   pickUnseenComeviewGifts,
-  isComeviewNearBottom
+  isComeviewNearBottom,
+  buildComeviewTimeline
 } from './comeviewInstantRender.js';
 
 const commentItem = (over = {}) => ({
@@ -262,5 +263,21 @@ describe('splitVoiceBacklogByCommentNo(v0.1.1805: 開く前の古いコメント
     const r = splitVoiceBacklogByCommentNo([{ kind: 'comment' }, { kind: 'gift', commentNo: '1' }], 5000);
     expect(r.fresh).toHaveLength(2);
     expect(r.backlog).toBe(0);
+  });
+});
+
+describe('ギフトのカードの顔', () => {
+  const gift = { userId: '80001', nickname: 'おくりぬし', itemName: 'ばら', point: 1, capturedAt: 2000 };
+  const faceOf = (/** @type {any[]} */ comments, /** @type {any} */ profiles) =>
+    buildComeviewTimeline(comments, [gift], 10, profiles).find((it) => it.kind === 'gift')?.avatarUrl;
+
+  it('同じ人のコメントの行の顔、無ければ控えの顔を付ける', () => {
+    const row = { userId: '80001', text: 'やあ', capturedAt: 1000, avatarUrl: 'https://example.com/a.png' };
+    expect(faceOf([row], {})).toBe('https://example.com/a.png');
+    expect(faceOf([], { 80001: { avatarUrl: 'https://example.com/b.png' } })).toBe('https://example.com/b.png');
+  });
+
+  it('ほかの人の顔は付けない', () => {
+    expect(faceOf([{ userId: '80002', text: 'やあ', capturedAt: 1000, avatarUrl: 'https://example.com/a.png' }], {})).toBe('');
   });
 });

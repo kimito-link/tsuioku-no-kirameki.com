@@ -2257,7 +2257,7 @@ function updateCommentCount() {
  */
 function buildAllComeviewTimeline(comments, gifts) {
   // カードに出る有料の行を外す決まりは comeviewInstantRender.js の buildComeviewTimeline
-  return buildComeviewTimeline(comments, gifts, TIMELINE_LIMIT);
+  return buildComeviewTimeline(comments, gifts, TIMELINE_LIMIT, _profileCache);
 }
 
 

@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "d3375c0be80b31513905041182f40ee25cd80e62",
+  "base": "4ddadb21ff4410bc8c95cbac7a5b68ed4a8b833a",
+  "at": "2026-12-25T21:19:50+00:00",
+  "fixedBy": "claude",
+  "what": "コメント一覧のギフトのカードに贈った人の顔を付ける(buildComeviewTimeline)",
+  "why": "ギフトの記録に顔が無く、全サービスで頭文字の丸になっていた",
+  "focus": "ほかの人の顔が付かないか・匿名の人の扱い・一覧の読み直しの重さ",
+  "files": [
+    ".pending-changelog/comeview-gift-face.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/comeviewInstantRender.test.js",
+    "tests/e2e/gift-lane-face.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
