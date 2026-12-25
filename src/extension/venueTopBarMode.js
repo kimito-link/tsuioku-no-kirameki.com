@@ -8,8 +8,9 @@ import { onVenueInfluenceChange, venueInfluenceTop } from './venueInfluenceMark.
 /**
  * @param {HTMLElement} label 帯の左の見出し(ここにボタンを2つ置く)
  * @param {() => void} repaint 切り替えたとき・影響力の並びが変わりうるときに帯を描き直す
+ * @param {() => unknown[]} [broadcasterIds] 配信者の ID(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)
  */
-export function wireVenueTopBarMode(label, repaint) {
+export function wireVenueTopBarMode(label, repaint, broadcasterIds = () => []) {
   /** @type {'support' | 'influence'} */
   let mode = 'support';
   for (const [value, text] of [['support', '応援'], ['influence', '影響力']]) {
@@ -50,8 +51,19 @@ export function wireVenueTopBarMode(label, repaint) {
       if (poolOf) pool = poolOf;
     },
     /** いまの切り替えで帯に出す人。 */
-    list: () => (mode === 'influence' ? venueInfluenceTop(pool(), VENUE_TOP_SUPPORTERS_BAR) : support),
+    list: () => (mode === 'influence' ? venueInfluenceTop(withoutBroadcaster(pool(), broadcasterIds()), VENUE_TOP_SUPPORTERS_BAR) : support),
   };
+}
+
+/**
+ * @template {{ userId?: unknown, key?: unknown }} P
+ * @param {readonly P[]} people
+ * @param {unknown[]} ids
+ */
+export function withoutBroadcaster(people, ids) {
+  const own = new Set(ids.map((id) => String(id ?? '').trim()).filter(Boolean));
+  if (!own.size) return people;
+  return people.filter((p) => !own.has(String(p.userId ?? '').trim()) && !own.has(String(p.key ?? '').trim()));
 }
 
 /** 影響力に切り替えたのに人数の分かる人がいないときの一言。 */

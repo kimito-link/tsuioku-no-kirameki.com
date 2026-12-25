@@ -3120,7 +3120,7 @@ export function mountVenueBarButton(options = {}) {
   };
   wireHoverCardDelegation(seatsHost);
   wireHoverCardDelegation(topBarList);
-  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar()); // 「応援／影響力」(venueTopBarMode.js)
+  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), () => [_lastBroadcasterUid, typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource()?.snapshot?.broadcasterUserId : '']); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
 
   /**
    * v0.1.1205: アイコンをクリックしたら、その人の発言を全部出すパネルを開く。
