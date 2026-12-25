@@ -118,5 +118,11 @@ test('動画の会場: 80人を超えても、アイコンがあとから届い�
   // 人数は同じまま、顔だけ届く
   await showAllIcons();
   await expect.poll(async () => Object.values(await faces()).filter((real) => !real).length, { timeout: 60_000 }).toBe(0);
+
+  // 名前のある人のカードに、ニコ生の匿名の人の呼び名(匿名7688 など)を出さない
+  await page.locator('.nlsb-vgrid-unit .nl-story-userlane-cell').first().hover();
+  const card = page.locator('.nlsb-hover-card--open');
+  await expect(card.locator('.nlsb-hover-card__name')).toContainText('octopusenthusiast', { timeout: 10_000 });
+  await expect(card).not.toContainText('匿名');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'late-faces-crowd.png') });
 });
