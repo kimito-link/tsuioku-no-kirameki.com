@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "317470124aca6787c566f5d24eb3933054caff8f",
+  "base": "9acf463826f32aca1c9b8bb90e3044a56b8f762a",
+  "at": "2026-12-25T19:31:20+00:00",
+  "fixedBy": "claude",
+  "what": "page-intercept の統計の読み直し(mainWorldPollStats)を startMainPoll/stopMainPoll で1本に保ち、URL の見回りが番組ページへ戻ったのを見たら張り直す。読み始めたときの番組を覚え、届く前に番組が替わったら送らない",
+  "why": "SPA でトップへ移ると読み直しが止まり、注記にあった再起動は無く、同じタブで番組ページへ戻ってもページを読み込み直すまで二度と動かなかった",
+  "focus": "page-intercept-entry.js の startMainPoll/stopMainPoll と URL の見回り(10秒ごと)の分岐、8秒後の初回予約の付け替え、ndgrFetchIsOfOtherProgram の使い方",
+  "files": [
+    ".pending-changelog/nico-stats-poll-after-return.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptStatsPollResume.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
