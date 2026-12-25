@@ -47,13 +47,13 @@ graph LR
   n_page_intercept --> n_src_lib_parseGiftComment_js["lib/parseGiftComment.js"]:::shared
   n_page_intercept --> n_src_lib_personFaceKey_js["lib/personFaceKey.js"]:::shared
   n_page_intercept --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared
+  n_page_intercept --> n_src_lib_receiveDropCount_js["lib/receiveDropCount.js"]:::shared
   n_page_intercept --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared
   n_page_intercept --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
   n_page_intercept --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
   n_page_intercept --> n_src_lib_videoWatch_videoFacts_js["lib/videoWatch/videoFacts.js"]:::shared
   n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetrics_js["lib/videoWatch/videoOfficialMetrics.js"]:::shared
-  n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetricsExtras_js["lib/videoWatch/videoOfficialMetricsExtras.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 2 ファイル省略（全件は storage-bus.md / metafile 参照）。
