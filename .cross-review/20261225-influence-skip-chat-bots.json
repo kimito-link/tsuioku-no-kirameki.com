@@ -1,0 +1,20 @@
+{
+  "reviewedSha": "working-tree",
+  "base": "origin/master",
+  "at": "2026-12-25",
+  "fixedBy": "claude",
+  "what": "影響力の読み出しの正本 influenceMarks で、chatBots.js の isChatBot に当たる人(名前で判定)の鍵を覚え、順位(rankPeople)・顔の札(markFor/stampPeople/countOf)・人数の問い合わせから外す。ID だけで引く顔も、覚えた鍵で外す。計器へは人数なしとして渡す。",
+  "why": "会社PC の Twitch で Nightbot(97.8万)が横の欄と会場の影響力の1位に出ていた。レポートでは名前を渡さない場所に bot の札が残った(マーケスレッドの指摘)ため、読み出しの口1か所で外す。",
+  "focus": "名前を渡さない顔でも外れるか・人を bot と誤判定しないか(名前の完全一致のみ)",
+  "files": [
+    "src/extension/influenceMarks.js",
+    "src/extension/influenceMarks.test.js",
+    ".pending-changelog/influence-skip-chat-bots.md",
+    ".cross-review/20261225-influence-skip-chat-bots.json"
+  ],
+  "reviewers": [
+    { "name": "codex", "status": "unavailable", "reason": "Codex は 12/27 10:09 JST まで上限" },
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない" }
+  ],
+  "note": "単体試験 influenceMarks 6件・e2e 影響力/会場/録画 40件 緑"
+}
