@@ -4,6 +4,7 @@
  * 初期表示を絞り、残りは JSON + ボタン展開（または CSV）に委ねる。
  */
 
+import { isBroadcasterRow } from './commentPerson.js';
 import { isViewerCommentRow } from './viewerCommentPace.js';
 import { faceOnErrorAttr } from './faceOnError.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
@@ -246,9 +247,9 @@ export function buildReportCommentsTableSectionHtml(input) {
       ? `<p class="guide-lead">残り ${overflowOmitted} 件は HTML サイズ制限のため展開ボタン対象外です（先頭 ${visibleComments.length + overflowCap} 件まで表示可能）。</p>`
       : '';
 
-  // ほかの章の「コメント」の件数と違って見える理由(ギフトなどの行)を、同じ数え方(isViewerCommentRow)で添える
-  const speech = comments.filter(isViewerCommentRow).length;
-  const breakdown = speech < comments.length ? `（コメント ${speech} 件・ギフトなど ${comments.length - speech} 件）` : '';
+  // ほかの章の「コメント」の件数と違って見える理由(ギフトや配信者の発言などの行)を、同じ数え方(isViewerCommentRow)で添える
+  const speech = comments.filter((c) => isViewerCommentRow(c) && !isBroadcasterRow(c, '')).length;
+  const breakdown = speech < comments.length ? `（コメント ${speech} 件・ギフトや配信者の発言など ${comments.length - speech} 件）` : '';
   const displayNote =
     hiddenCount > 0
       ? `<p class="guide-lead">記録した ${comments.length} 件${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : '件数が多いため HTML 内の全件 CSV は省略しています。'}</p>`

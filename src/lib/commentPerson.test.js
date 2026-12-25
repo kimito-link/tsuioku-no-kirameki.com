@@ -22,6 +22,11 @@ describe('誰の発言か', () => {
     expect(isBroadcasterRow({ userId: 'a:1572' }, '1572')).toBe(false);
     expect(isBroadcasterRow({ userId: 'tc:c:1572' }, '1572')).toBe(false);
   });
+
+  it('他サービスの行の仮の10桁は、同じ数字の配信者ではない', () => {
+    expect(isBroadcasterRow({ userId: '8345678901', ytChannelId: 'tw:58355428' }, 'tw:8345678901')).toBe(false);
+    expect(isBroadcasterRow({ userId: '8345678901' }, '8345678901')).toBe(true);
+  });
 });
 
 describe('ID の無い行を人数に入れない', () => {
@@ -33,7 +38,9 @@ describe('ID の無い行を人数に入れない', () => {
     const rows = [1, 2, 3, 4].map((i) => row(i, 'a:AbCdEfGhIjKlMnOp', '匿名の名前'));
     expect(computeAtmosphereBalance({ comments: rows }).perPersonAvg).toBe(4);
     expect(computeAtmosphereBalance({ comments: [...rows, row(5, ''), row(6, '')] }).perPersonAvg).toBe(4);
-    expect(computeAtmosphereBalance({ comments: [row(5, ''), row(6, '')] }).perPersonAvg).toBe(null);
+    const unknown = computeAtmosphereBalance({ comments: [1, 2, 3, 4, 5, 6].map((i) => row(i, '')) });
+    expect([unknown.perPersonAvg, unknown.uniquePeople]).toEqual([null, 0]);
+    expect(unknown.spreadLabel).not.toBe('広く参加中');
   });
 
   it('過去と照合できない人の数は、コメントした人の中だけで数える', () => {

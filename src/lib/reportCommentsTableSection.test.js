@@ -56,7 +56,7 @@ describe('reportCommentsTableSection', () => {
     const text = { userId: '1', text: 'こんばんは', ytKind: 'text', capturedAt: 1 };
     const build = (comments) => buildReportCommentsTableSectionHtml({ comments, formatDateTime, reportCommentsCsv: '' });
     expect(build([text, text])).toContain('記録した 2 件を表示しています。');
-    expect(build([text, text, { ...text, ytKind: 'paid' }])).toContain('記録した 3 件（コメント 2 件・ギフトなど 1 件）を表示しています。');
+    expect(build([text, text, { ...text, ytKind: 'paid' }, { ...text, isCreator: true }])).toContain('記録した 4 件（コメント 2 件・ギフトや配信者の発言など 2 件）を表示しています。');
   });
 
   it('80件以下なら展開ボタンなし', () => {

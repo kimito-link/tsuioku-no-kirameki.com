@@ -7,6 +7,8 @@
  *   ID の無い行は誰の発言か分からないので、人には数えず件数にだけ入れる(1件=1人にすると人数が増える)。
  */
 
+import { isForeignPseudoUid } from './influentialViewer.js';
+
 /**
  * @param {unknown} row
  * @returns {string} 分からないときは ''
@@ -32,8 +34,9 @@ export function isBroadcasterRow(row, broadcaster) {
   if (!broadcaster) return false;
   // 外すのはサービスの前置き(tw: kk: など2文字)だけ。ニコ生の匿名の a: は前置きではない
   const bare = (/** @type {string} */ s) => s.replace(/^[a-z]{2}:/, '');
+  // 他サービスの行の userId は画面が割り当てた仮の10桁のことがある。本物の ID ではないので、前置きを外して比べない
   return [rec.userId, rec.channelId, rec.ytChannelId].some((value) => {
     const s = String(value ?? '').trim();
-    return !!s && (s === broadcaster || bare(s) === broadcaster || bare(broadcaster) === s);
+    return !!s && (s === broadcaster || (!isForeignPseudoUid(s) && !isForeignPseudoUid(broadcaster) && (bare(s) === broadcaster || bare(broadcaster) === s)));
   });
 }
