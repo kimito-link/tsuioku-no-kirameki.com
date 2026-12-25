@@ -332,8 +332,12 @@ export function parseWwComment(raw, ctx) {
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return null;
   const user = parseWwUser(c.user);
   if (!user) return null;
+  // 運営のアカウント(ふわっち運営 1004・催し用の「クリスマスアイテム」1823 など)。名前に「運営」が無いこともあり、
+  // is_admin と「w:ふわっち運営…」の user_path にだけ出る(2026-12-25 api.whowatch.tv 実測)
+  const u = obj(c.user) || {};
+  const admin = u.is_admin === true || /^w:ふわっち運営/.test(str(u.user_path));
   const type = str(pick(c, ['comment_type', 'type'])).slice(0, 40);
-  if (SYSTEM_TYPE_RE.test(type) || SYSTEM_NAMES.has(user.name) || SYSTEM_NAME_HEAD_RE.test(user.name)) return null;
+  if (admin || SYSTEM_TYPE_RE.test(type) || SYSTEM_NAMES.has(user.name) || SYSTEM_NAME_HEAD_RE.test(user.name)) return null;
   // 匿名の印は user の中ではなくコメントの直下に来る(2026-11-08 PC 実測)。どちらにあっても匿名として扱う
   const anonymous = user.anonymous || c.anonymized === true || c.is_tanuki === true;
   const rawText = str(pick(c, ['message', 'comment', 'body', 'text']));

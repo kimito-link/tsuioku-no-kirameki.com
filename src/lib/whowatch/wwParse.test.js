@@ -184,6 +184,12 @@ describe('コメント', () => {
     expect(parseWwComment({ id: 10, comment_type: 'BY_SYSTEM', user: { id: 3, name: 'x' }, message: 'お知らせ' }, { liveId: '1' })).toBe(null);
     expect(parseWwComment({ id: 11, user: { id: 3, name: 'ふわっち運営' }, message: 'お知らせ' }, { liveId: '1' })).toBe(null);
     expect(parseWwComment({ id: 13, comment_type: 'BY_PLAYITEM', user: { id: 3, name: 'ふわっち運営＠ねこにゃんず学園 文化祭' }, message: 'a', play_item_pattern: { name: 'x' } }, { liveId: '1' })).toBe(null);
+    // 2026-12-25 api.whowatch.tv の本物の形: 催し用の運営アカウントは名前に「運営」が無く、is_admin と user_path にだけ出る(影響力の順位に人として並んでいた)
+    const xmas = { id: 1823, name: 'クリスマスアイテム', user_path: 'w:ふわっち運営@クリスマスアイテム2026', is_admin: true, can_follow: false };
+    expect(parseWwComment({ id: 14, comment_type: 'BY_PLAYITEM', user: xmas, message: '<b>ジャックポット当たり🎉</b><br>積み立てポイントの10%を獲得しました！（448pt）', not_escaped: true, item_count: 1, play_item_pattern: { id: 11297, name: 'ジャックポットチャンス' } }, { liveId: '1' })).toBe(null);
+    expect(parseWwComment({ id: 15, comment_type: 'BY_PUBLIC', user: { id: 9, name: 'x', user_path: 'w:ふわっち運営@x' }, message: 'a' }, { liveId: '1' })).toBe(null);
+    // ふつうの人は is_admin: false でも記録する
+    expect(parseWwComment({ id: 16, comment_type: 'BY_PUBLIC', user: { id: 301, name: 'はな', user_path: 'w:hana', is_admin: false }, message: 'こんにちは' }, { liveId: '1' })?.name).toBe('はな');
   });
   it('形が違う1件は捨てる', () => {
     expect(parseWwComment(null, { liveId: '1' })).toBe(null);
