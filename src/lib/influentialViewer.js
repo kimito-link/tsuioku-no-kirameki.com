@@ -13,6 +13,13 @@ export const INFLUENCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const INFLUENCE_HIGHLIGHT_MS = 5000;
 export const INFLUENCE_CACHE_MAX = 4000;
 export const INFLUENCE_CACHE_KEY = 'nls_influence_v1';
+/**
+ * 最近足した人だけの小さい控え。storage は書いた鍵の前と後の全文を全部の画面とタブへ配るので、
+ *   1人足すたびに数千人の控えを書かず、先にここへ足して、あとでまとめて移す(influenceCacheOwner.js)。
+ */
+export const INFLUENCE_NEW_KEY = 'nls_influence_new_v1';
+/** 控えを読むときに storage から取る鍵。読んだ物は influenceMapFromBag で1つにする。 */
+export const INFLUENCE_CACHE_KEYS = Object.freeze([INFLUENCE_CACHE_KEY, INFLUENCE_NEW_KEY]);
 export const INFLUENCE_ANNOUNCE_KEY = 'nls_influence_announce';
 
 const COUNT_MAX = 2_000_000_000;
@@ -227,6 +234,27 @@ export function normalizeInfluenceCache(raw) {
     if (count === null || isCount(count)) out[key] = { count: count === null ? null : /** @type {number} */ (count), at };
   }
   return out;
+}
+
+/**
+ * storage から読んだ物を、1つの控えにする。最近足した人のほうが新しい。
+ * @param {Record<string, unknown> | null | undefined} bag INFLUENCE_CACHE_KEYS で読んだ物
+ */
+export function influenceMapFromBag(bag) {
+  return { ...normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]), ...normalizeInfluenceCache(bag?.[INFLUENCE_NEW_KEY]) };
+}
+
+/**
+ * storage の変化の知らせを、手元の控えに当てる。控えに関わる変化でなければ null。
+ * @param {Record<string, { count: number | null, at: number }>} map
+ * @param {Record<string, { newValue?: unknown }> | null | undefined} changes
+ */
+export function influenceMapAfterChanges(map, changes) {
+  const all = changes?.[INFLUENCE_CACHE_KEY];
+  const recent = changes?.[INFLUENCE_NEW_KEY];
+  if (!all && !recent) return null;
+  // 小さい控えを空にするのは、同じ1回の書き込みで大きい控えへ移したときだけ。人は減らない
+  return { ...(all ? normalizeInfluenceCache(all.newValue) : map), ...normalizeInfluenceCache(recent?.newValue) };
 }
 
 /**

@@ -21,9 +21,17 @@ describe('影響力の人数の控え(nls_influence_v1)を書くのは裏方だ�
   it('src と YouTube 同梱分のどこも控えを直接書かない(書く中身を作るのは influenceCacheOwner.js の1か所)', () => {
     const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'extension-youtube', 'src'))];
     const writers = files
-      .filter((p) => /\[INFLUENCE_CACHE_KEY\]\s*:|['"]nls_influence_v1['"]\s*\]?\s*:/.test(readFileSync(p, 'utf8')))
+      .filter((p) => /\[INFLUENCE_(?:CACHE|NEW)_KEY\]\s*:|['"]nls_influence_(?:new_)?v1['"]\s*\]?\s*:/.test(readFileSync(p, 'utf8')))
       .map((p) => relative(ROOT, p).replace(/\\/g, '/'));
     expect(writers).toEqual(['src/lib/influenceCacheOwner.js']);
+  });
+
+  it('控えを読む所は、2つの鍵を influenceMapFromBag で1つにする(片方だけ読むと、最近足した人が出ない)', () => {
+    const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'extension-youtube', 'src'))];
+    const readers = files
+      .filter((p) => /\[INFLUENCE_(?:CACHE|NEW)_KEY\](?!\s*:)/.test(readFileSync(p, 'utf8')))
+      .map((p) => relative(ROOT, p).replace(/\\/g, '/'));
+    expect(readers.sort()).toEqual(['src/extension/influenceMarks.js', 'src/lib/influenceCacheOwner.js', 'src/lib/influentialViewer.js']);
   });
 
   it('裏方が読み込まれ、ページ側は人数をメッセージで送る', () => {

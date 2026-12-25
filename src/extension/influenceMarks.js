@@ -11,9 +11,12 @@
  */
 import {
   INFLUENCE_CACHE_KEY,
+  INFLUENCE_CACHE_KEYS,
   applyPopInfluenceLabels,
   followerCountMark,
   influenceKeysForPerson,
+  influenceMapAfterChanges,
+  influenceMapFromBag,
   influenceMissingText,
   normalizeInfluenceCache,
   readInfluenceCount,
@@ -94,7 +97,8 @@ export function createInfluenceMarks(deps = {}) {
         let dirty = false;
         if (keys.includes(INFLUENCE_CACHE_KEY)) ready = true;
         if (keys.includes(INFLUENCE_CACHE_KEY) && revision === mapRevision) {
-          map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+          // 読んでいる間に足された人(手元にある)のほうが新しい
+          map = { ...influenceMapFromBag(bag), ...map };
           mapRevision += 1;
           dirty = true;
         }
@@ -112,10 +116,14 @@ export function createInfluenceMarks(deps = {}) {
   const noteChanges = (changes) => {
     if (!changes) return false;
     let dirty = false;
-    if (changes[INFLUENCE_CACHE_KEY]) {
-      ready = true;
-      map = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
-      mapRevision += 1;
+    const changedMap = influenceMapAfterChanges(map, changes);
+    if (changedMap) {
+      map = changedMap;
+      // 小さい控えだけの変化では、最初の読み込みの結果を捨てない(大きい控えの人が出なくなる)
+      if (changes[INFLUENCE_CACHE_KEY]) {
+        ready = true;
+        mapRevision += 1;
+      }
       dirty = true;
     }
     const sk = liveId ? followerSamplesStorageKey(liveId) : '';
@@ -141,7 +149,7 @@ export function createInfluenceMarks(deps = {}) {
     watch();
     if (loaded) return;
     loaded = true;
-    read(liveId ? [INFLUENCE_CACHE_KEY, followerSamplesStorageKey(liveId)] : [INFLUENCE_CACHE_KEY]);
+    read([...INFLUENCE_CACHE_KEYS, ...(liveId ? [followerSamplesStorageKey(liveId)] : [])]);
   };
 
   return {

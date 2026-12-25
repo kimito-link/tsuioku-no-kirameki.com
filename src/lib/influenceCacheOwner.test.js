@@ -1,13 +1,69 @@
 import { describe, expect, it } from 'vitest';
-import { INFLUENCE_CACHE_KEY } from './influentialViewer.js';
+import { INFLUENCE_CACHE_KEY, INFLUENCE_NEW_KEY, influenceMapAfterChanges, influenceMapFromBag } from './influentialViewer.js';
 import {
+  INFLUENCE_NEW_MAX,
+  INFLUENCE_NEW_MAX_MS,
   INFLUENCE_WRITE_FREE_PEOPLE,
   INFLUENCE_WRITE_GAP_MS,
   applyInfluencePairs,
   createInfluenceCacheOwner,
+  planInfluenceWrite,
   sendInfluencePairs,
 } from './influenceCacheOwner.js';
 import { OWNER_TIMEOUT_MS } from './ownerMessage.js';
+
+/** @param {Record<string, unknown>} data @param {string[]} keys */
+const pick = (data, keys) => Object.fromEntries(keys.map((k) => [k, data[k]]));
+
+describe('大きい控えは、足した人だけを小さい鍵へ書く', () => {
+  const T0 = 1_000_000_000;
+  const crowd = (/** @type {number} */ n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`tw:${i}`, { count: i, at: T0 }]));
+
+  it('4000人の控えに1人ずつ足しても、書く量は控えの大きさに比例しない。読む側には全員が見える', async () => {
+    const data = { [INFLUENCE_CACHE_KEY]: crowd(3900) };
+    let clock = T0;
+    let seen = influenceMapFromBag(data);
+    let chars = 0;
+    const owner = createInfluenceCacheOwner({
+      get: async (k) => pick(data, k),
+      set: async (o) => {
+        const changes = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { oldValue: data[k], newValue: v }]));
+        chars += JSON.stringify(changes).length;
+        Object.assign(data, JSON.parse(JSON.stringify(o)));
+        seen = influenceMapAfterChanges(seen, changes) || seen;
+      },
+      now: () => clock,
+      wait: async (ms) => { clock += ms; },
+    });
+    for (let n = 0; n < 60; n += 1) {
+      await owner.apply([{ key: `kk:${n}`, count: n }]);
+      clock += 500;
+    }
+    const map = influenceMapFromBag(data);
+    for (let n = 0; n < 60; n += 1) expect(map[`kk:${n}`].count).toBe(n);
+    expect(map['tw:0'].count).toBe(0);
+    expect(seen).toEqual(map);
+    // 全員ぶんを毎回書くと 60回 × 新旧2つ。その1割より少ない
+    expect(chars).toBeLessThan(JSON.stringify(crowd(3900)).length * 2 * 60 * 0.1);
+  });
+
+  it('人数か時間を超えたら大きい控えへ移し、小さい鍵を空にする(1回の書き込みで)', () => {
+    const before = crowd(1000);
+    const after = { ...before, 'kk:1': { count: 5, at: T0 } };
+    const old = { 'kk:0': { count: 1, at: T0 - INFLUENCE_NEW_MAX_MS - 1 } };
+    expect(planInfluenceWrite(before, after, undefined, T0)).toEqual({ [INFLUENCE_NEW_KEY]: { 'kk:1': { count: 5, at: T0 } } });
+    expect(planInfluenceWrite({ ...before, ...old }, { ...after, ...old }, old, T0)).toEqual({ [INFLUENCE_CACHE_KEY]: { ...after, ...old }, [INFLUENCE_NEW_KEY]: {} });
+    const many = Object.fromEntries(Array.from({ length: INFLUENCE_NEW_MAX }, (_, i) => [`ww:${i}`, { count: 1, at: T0 }]));
+    expect(Object.keys(planInfluenceWrite({ ...before, ...many }, { ...after, ...many }, many, T0))).toEqual([INFLUENCE_CACHE_KEY, INFLUENCE_NEW_KEY]);
+  });
+
+  it('大きい控えへ移した知らせを受けても、手元の人は減らない', () => {
+    const map = { ...crowd(3), 'kk:1': { count: 5, at: T0 } };
+    expect(influenceMapAfterChanges(map, { [INFLUENCE_CACHE_KEY]: { newValue: map }, [INFLUENCE_NEW_KEY]: { newValue: {} } })).toEqual(map);
+    expect(influenceMapAfterChanges(map, { [INFLUENCE_NEW_KEY]: { newValue: { 'kk:2': { count: 6, at: T0 } } } })['kk:1'].count).toBe(5);
+    expect(influenceMapAfterChanges(map, { other: { newValue: 1 } })).toBeNull();
+  });
+});
 
 describe('影響力の控えの書き手(裏方1人)', () => {
   it('24時間以内の人数は「無い」で上書きしない', () => {
@@ -28,7 +84,7 @@ describe('影響力の控えの書き手(裏方1人)', () => {
   it('同時に来た書き込みは1本の列で全部残る', async () => {
     const data = {};
     const owner = createInfluenceCacheOwner({
-      get: async (k) => { await new Promise((r) => setTimeout(r, 5)); return { [k]: data[k] }; },
+      get: async (k) => { await new Promise((r) => setTimeout(r, 5)); return pick(data, k); },
       set: async (o) => { await new Promise((r) => setTimeout(r, 5)); Object.assign(data, JSON.parse(JSON.stringify(o))); },
     });
     await Promise.all([1, 2, 3, 4, 5].map((n) => owner.apply([{ key: `kk:${n}`, count: n * 10 }])));
@@ -42,7 +98,7 @@ describe('影響力の控えの書き手(裏方1人)', () => {
     let writes = 0;
     const waits = [];
     const owner = createInfluenceCacheOwner({
-      get: async (k) => ({ [k]: data[k] }),
+      get: async (k) => pick(data, k),
       set: async (o) => { writes += 1; Object.assign(data, o); },
       now: () => clock,
       wait: async (ms) => { waits.push(ms); await new Promise((r) => setTimeout(r, 5)); clock += ms; },
@@ -57,14 +113,14 @@ describe('影響力の控えの書き手(裏方1人)', () => {
     expect(await Promise.all(later)).toEqual(Array(6).fill(true));
     expect(waits).toEqual([INFLUENCE_WRITE_GAP_MS]);
     expect(writes).toBe(2);
-    for (let n = 0; n <= 6; n += 1) expect(data[INFLUENCE_CACHE_KEY][`kk:${n}`]).toBeTruthy();
+    for (let n = 0; n <= 6; n += 1) expect(influenceMapFromBag(data)[`kk:${n}`]).toBeTruthy();
     expect(INFLUENCE_WRITE_GAP_MS * 2).toBeLessThan(OWNER_TIMEOUT_MS);
   });
 
   it('同意がまだなら書かない', async () => {
     const data = {};
     const owner = createInfluenceCacheOwner({
-      get: async (k) => ({ [k]: data[k] }),
+      get: async (k) => pick(data, k),
       set: async (o) => { Object.assign(data, o); },
       consentPending: async () => true,
     });

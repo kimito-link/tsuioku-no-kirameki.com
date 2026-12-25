@@ -173,9 +173,8 @@ import { KEY_LANE_DIAG } from '../lib/laneDiagKey.js';
 //   データは popup→storage(KEY_LANE_MIRROR)、status が読んで本物の描画関数で描く。
 //   ★このキーの読者一覧は src/lib/laneMirrorContract.js の LANE_MIRROR_CONSUMERS が正本。
 //     status だけでなく【会場モード(venueBar.js)も読む】(v0.1.1111 で会場の正本に昇格)。
-//     旧コメントは会場を読者から除外していたが誤り(2026-08-06 に訂正)。
 import { KEY_LANE_MIRROR } from '../lib/laneMirrorKey.js';
-// 2026-06-26: restoreLaneMirrorBuckets / paintStoryUserLaneDom* の import は応援レーン鏡撤去で不要になり削除。
+import { announceLaneMirrorReader } from '../lib/laneMirrorReaders.js';
 // 数字カード鏡: v0.1.948 で status への描画は撤去。KEY_STAT_CARDS_MIRROR は
 //   loadStatCardsMirrorSafe→jsonBlob 経由で純Web /live-view に継続送信する。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
@@ -568,6 +567,7 @@ let _recordedSumFloorKey = '';
  * 起動
  * ========================================================================== */
 
+announceLaneMirrorReader();
 bootstrap().catch((err) => {
   console.error('[status] bootstrap failed:', err);
 });

@@ -4,7 +4,8 @@ import {
   createLaneMirrorPacer,
   laneMirrorPublishGapMs,
   laneMirrorPublishDecision,
-  LANE_MIRROR_PACE_MAX_MS
+  LANE_MIRROR_PACE_MAX_MS,
+  LANE_MIRROR_PACE_UNSEEN_MS
 } from './laneMirrorPublishPace.js';
 
 describe('laneMirrorPublishGapMs', () => {
@@ -61,12 +62,64 @@ describe('createLaneMirrorPacer', () => {
   });
 });
 
+describe('鏡を見ている画面が無いとき', () => {
+  it('待たせている間に配信が替わったら、前の配信の最後を書いてから新しい配信を書く', () => {
+    let t = 1000;
+    /** @type {any} */ let timerFn = null;
+    const written = [];
+    const p = createLaneMirrorPacer({
+      now: () => t,
+      setTimer: (fn) => { timerFn = fn; return 1; },
+      clearTimer: () => { timerFn = null; },
+      watchReaders: () => () => false,
+      onFlush: (input) => publish(input)
+    });
+    const publish = (input) => { if (p.gate(input)) written.push(`${input.liveId}:${input.n}`); };
+    publish({ liveId: 'lv1', totalCandidates: 20, n: 1 });
+    t = 2000;
+    publish({ liveId: 'lv1', totalCandidates: 21, n: 2 });
+    t = 3000;
+    publish({ liveId: 'lv2', totalCandidates: 5, n: 1 });
+    expect(written).toEqual(['lv1:1', 'lv1:2', 'lv2:1']);
+    expect(timerFn).toBeNull();
+  });
+
+  it('少人数でも間隔を空け、見る画面が開いたら待たせた分をすぐ書く', () => {
+    let t = 1000;
+    let seen = false;
+    let open = () => {};
+    /** @type {any} */ let timerFn = null;
+    const flushed = [];
+    const p = createLaneMirrorPacer({
+      now: () => t,
+      setTimer: (fn) => { timerFn = fn; return 1; },
+      clearTimer: () => { timerFn = null; },
+      watchReaders: (onOpen) => { open = onOpen; return () => seen; },
+      onFlush: (input) => { flushed.push(input); expect(p.gate(input)).toBe(true); }
+    });
+    expect(p.gate({ liveId: 'lv1', totalCandidates: 20 })).toBe(true);
+    t = 3000;
+    expect(p.gate({ liveId: 'lv1', totalCandidates: 21 })).toBe(false);
+    expect(p.diag.lastGapMs).toBe(LANE_MIRROR_PACE_UNSEEN_MS);
+    seen = true;
+    open();
+    expect(flushed).toEqual([{ liveId: 'lv1', totalCandidates: 21 }]);
+    expect(timerFn).toBeNull();
+    t = 3001;
+    expect(p.gate({ liveId: 'lv1', totalCandidates: 22 })).toBe(true);
+    seen = false;
+    t = 3001 + LANE_MIRROR_PACE_UNSEEN_MS;
+    expect(p.gate({ liveId: 'lv1', totalCandidates: 23 })).toBe(true);
+    expect(p.gate({ liveId: 'lv2', totalCandidates: 1 })).toBe(true);
+  });
+});
+
 describe('配線(popup-entry.js)', () => {
   const src = readFileSync(new URL('../extension/popup-entry.js', import.meta.url), 'utf8');
   it('publishLaneMirror が書く前に間隔係を通す', () => {
     const i = src.indexOf('function publishLaneMirror(input)');
     const body = src.slice(i, i + 600);
     expect(body).toContain('if (!_laneMirrorPacer.gate(input)) return;');
-    expect(src).toContain('createLaneMirrorPacer({ onFlush: (input) => publishLaneMirror(input) })');
+    expect(src).toContain('createLaneMirrorPacer({ onFlush: (input) => publishLaneMirror(input), watchReaders:');
   });
 });

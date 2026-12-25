@@ -21,6 +21,7 @@
 //   MEASURE_ALLOC     1 で割り当ての抜き取り(HeapProfiler.startSampling)。割り当ての多い関数 上位を出す
 // 記録側の件数(IndexedDB: ニコ生 nls_comment_db_v1 / 他サービス yt_kirameki_db)も同じ間隔で数え、
 //   画面の件数が止まったのが「記録が増えていない」のか「表示が追いついていない」のかを分ける(recorded)。
+//   notices は、流しているあいだに画面1つへ届いた storage の知らせの文字数(鍵の種類ごと)。
 // 出るもの: 長い仕事(50ms 超)の数・合計・最長(開いた直後 openPhase と流し込み中 flood に分ける)、
 //   ヒープと DOM ノード数の推移、流した件数と画面の件数(#count)の差、関数ごとの自分時間 上位。
 import { chromium } from 'playwright';
@@ -29,6 +30,7 @@ import { dirname, resolve } from 'node:path';
 import { browserWindow } from './lib/browser-window.mjs';
 import { fakeYtFaceParts, serveFakeYtFaces } from './lib/fake-yt-faces.mjs';
 import { flowInfluence, seedInfluence } from './lib/influence-flow.mjs';
+import { readNoticeMeter, startNoticeMeter } from './lib/storage-notice-meter.mjs';
 
 const PANEL = process.env.PANEL || 'kick';
 const extDir = resolve(process.env.EXT_DIR || 'extension');
@@ -375,9 +377,11 @@ try {
     return { sent: n - startAt, fail, ackP50: q(0.5), ackP90: q(0.9), ackMax: q(1), maxInflight, inflightEnd: inflight };
   }, { ms: floodMs, perSec: rate, ppl: people, isNico, isYt, face: fakeYtFaceParts, LV, KICK_KEY, startAt: prefill });
   const ticker = setInterval(() => { snapAll(`flood`).then((s) => samples.push(s)).catch(() => {}); }, sampleMs);
+  await startNoticeMeter(seed);
   const influenceFlow = flowInfluence(seed, isNico ? 'nico' : isYt ? 'yt' : 'kk', floodMs);
   report.flood = await flood;
   report.influence = await influenceFlow;
+  report.notices = await readNoticeMeter(seed);
   if (sw2) {
     const r = /** @type {any} */ (await sw2.send('Profiler.stop'));
     report.swUrl = sw2.url;

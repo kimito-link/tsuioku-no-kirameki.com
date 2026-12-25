@@ -1,0 +1,54 @@
+{
+  "reviewedSha": "bdc9a95f8bc66e2fc796e331a36386b3f958c956",
+  "base": "5181c7aea92db3f326ae7bf8fe59b0a9fcd7789b",
+  "at": "2026-12-25T04:23:07+00:00",
+  "fixedBy": "claude",
+  "what": "人数の札の控えは足した人だけを小さい鍵へ書き、応援の列の控えは見ている画面が無いとき15秒に1回にまとめる",
+  "why": "storage に書くと前と後の全文が開いている全部の画面とタブへ配られ、控えの大きさに比例して重くなっていた",
+  "focus": "(1) influenceCacheOwner.js の planInfluenceWrite で、上限4000人・24時間・まとめて移すときに人が消えたり古い値に戻ったりしないか (2) influenceMarks.js で、読み込みの途中に小さい鍵だけの変化が来たとき控えの全員が出るか (3) laneMirrorReaders.js と laneMirrorPublishPace.js で、会場・応援プレビュー・状態ページが開いているのに15秒待たされる場面、最後の状態が書かれない場面、配信を移ったときに古い内容を書く場面が無いか (4) nls_influence_v1 だけを読んでいる所の取りこぼし。ブラウザの起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    ".pending-changelog/lighter-follower-and-lane.md",
+    "scripts/lib/influence-flow.mjs",
+    "scripts/lib/storage-notice-meter.mjs",
+    "scripts/measure-panel-load.mjs",
+    "src/extension/content-entry.js",
+    "src/extension/influenceCacheClient.js",
+    "src/extension/influenceFaceAuditHook.js",
+    "src/extension/influenceMarks.js",
+    "src/extension/influenceMarks.test.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/status-entry.js",
+    "src/lib/influenceCacheOwner.js",
+    "src/lib/influenceCacheOwner.test.js",
+    "src/lib/influenceCacheSingleWriter.wiring.test.js",
+    "src/lib/influentialViewer.js",
+    "src/lib/laneMirrorPublishPace.js",
+    "src/lib/laneMirrorPublishPace.test.js",
+    "src/lib/laneMirrorReaders.js",
+    "src/lib/laneMirrorReaders.test.js",
+    "src/lib/selfWrittenStorageKeys.js",
+    "src/lib/storageTriggerPolicy.js",
+    "src/lib/storageTriggerPolicy.test.js",
+    "src/lib/youtube/ytMergedIsolation.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1552,
+      "log": "20261225-125710-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/laneMirrorPublishPace.js",
+          "line": 104,
+          "reason": "見ている画面が無いとき `laneMirrorPublishGapMs` は 15000 を返す。間隔内の `gate` は 96 行目で直前の input を `pending` に残して false を返し、`publishLaneMirror` は storage に書かずに戻る。配信 ID が変わると `laneMirrorPublishDecision` の 42 行目が `action: 'now'` を返し、104 行目は `flush` を呼ばずに `pending` を null にし、105 行目でタイマーを消す。移る前の配信の最後の鏡は `onFlush` に届かない。",
+          "handled": "直した: 配信が替わったら、待たせていた前の配信の最後を先に書いてから新しい配信を書く。laneMirrorPublishPace.test.js に、書く順番を確かめる試験を足した。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
