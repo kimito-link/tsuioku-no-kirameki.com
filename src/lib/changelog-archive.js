@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2632',
+    date: '2026-12-25',
+    summary: '貼り付け表示で崩した形の危ないリンクも外すように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ランキングなどを貼り付けて映すとき、文字の間に空白や改行を挟んで隠した危ないリンクの形も、普通の形と同じく取り除くようにしました（いつもの画像やアイコンの見え方は変わりません）',
+      'ニコ生のタイムシフトの匿名さんも、会場のカードなどで放送中と同じ「匿名」の人として扱うようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2631',
     date: '2026-12-25',
     summary: '配信をいくつも開いたときの裏の書き込みを減らしました',

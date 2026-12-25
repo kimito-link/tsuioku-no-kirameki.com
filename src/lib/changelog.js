@@ -22,6 +22,19 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2652',
+    date: '2026-12-26',
+    summary: 'トップから番組へ戻っても公式の数を取り直す',
+    platforms: Object.freeze(['niconico', 'youtube']),
+    items: Object.freeze([
+      '同じタブでトップなどへ移ってから番組ページへ戻ったとき、来場者数とコメント数の取り直しが止まったままだったのを、戻った番組で約30秒ごとに再開するようにしました',
+      '取り直しの途中で次の放送や次の枠へ替わったときは、前の番組の数を今の番組の数として使わないようにしました',
+      '同じタブで番組を渡り歩く長い視聴で、ページの中で覚える人の名前とアイコンを5万人までにしました(今コメントしている人は忘れません)',
+      'コメント欄が出るまでの間に、コメント欄を探す走査が何重にも張られ、番組ページとトップを行き来するたびに溜まっていたのを1本にしました',
+      '日本で記録した YouTube のスパチャを、時間帯の違う国の設定のパソコンで開くと、投げ一覧とレポートの時刻がずれていたのを直しました（これから記録する分に効きます）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2651',
     date: '2026-12-26',
     summary: '番組を渡り歩いてもページが重くなりにくく',
@@ -229,16 +242,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'twitcasting', 'whowatch', 'mixch', 'abema', 'instagram']),
     items: Object.freeze([
       'YouTube などで記録の保存が失敗している間に届いたコメントを捨てず、書けるようになったら記録に入れるようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2632',
-    date: '2026-12-25',
-    summary: '貼り付け表示で崩した形の危ないリンクも外すように',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'ランキングなどを貼り付けて映すとき、文字の間に空白や改行を挟んで隠した危ないリンクの形も、普通の形と同じく取り除くようにしました（いつもの画像やアイコンの見え方は変わりません）',
-      'ニコ生のタイムシフトの匿名さんも、会場のカードなどで放送中と同じ「匿名」の人として扱うようにしました。',
     ]),
   })
 ]);
