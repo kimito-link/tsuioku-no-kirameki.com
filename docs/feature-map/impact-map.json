@@ -2790,6 +2790,22 @@
       ]
     },
     {
+      "file": "src/lib/profileCacheRaw.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/protobufVarint.js",
       "featureCount": 4,
       "features": [
