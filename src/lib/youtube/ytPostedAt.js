@@ -58,10 +58,15 @@ export function ytPostedAtFromClock(ts, recordedAt, seenTz) {
   if (!Number.isFinite(rec) || rec <= 0) return rec;
   const c = parseYtChatClock(ts);
   if (!c) return rec;
-  const tzMs = (typeof seenTz === 'number' && Number.isFinite(seenTz) ? seenTz : new Date(rec).getTimezoneOffset()) * 60_000;
-  const d = new Date(rec - tzMs);
-  d.setUTCHours(c.h, c.m, 0, 0);
-  let t = d.getTime() + tzMs;
+  const d = new Date(rec);
+  let t;
+  if (typeof seenTz === 'number' && Number.isFinite(seenTz) && seenTz !== d.getTimezoneOffset()) {
+    // 記録した PC と時間帯が違う: 記録した側の時計の上で時分を合わせてから戻す
+    const tzMs = seenTz * 60_000;
+    t = new Date(rec - tzMs).setUTCHours(c.h, c.m, 0, 0) + tzMs;
+  } else {
+    t = d.setHours(c.h, c.m, 0, 0); // 同じ時間帯は端末の時計に任せる(夏時間の切り替え日も合う)
+  }
   // 表示の分は受け取りより後にはならない(1分の余裕)。後なら前の日。
   if (t > rec + 60_000) t -= 24 * 3600_000;
   if (rec - t <= 90_000) return rec;

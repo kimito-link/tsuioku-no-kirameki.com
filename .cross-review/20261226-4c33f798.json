@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "4c33f7983c6e9e37252f1b3fd0523ac80b902872",
+  "base": "9acf463826f32aca1c9b8bb90e3044a56b8f762a",
+  "at": "2026-12-25T19:58:03+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube のチャット欄の時計の文字を、見ている PC ではなく記録した PC の時間帯で読むようにした。拾ったときの getTimezoneOffset() を seenTz として行に残し、ytPostedAtFromClock に渡す。",
+  "why": "日本で記録したスパチャを別の時間帯の PC で開くと、投げ一覧とレポートの時刻がずれていたため。",
+  "focus": "seenTz が保存・送り直し・アーカイブの行で落ちたり間違ったりしないか。日付の境目・夏時間・30分や45分の時間帯で時刻が合うか。seenTz の無い古い行が今までと同じ値になるか。content-chat-entry.js 以外に seenAt を付ける道で seenTz が要る所が抜けていないか(src/lib/platform/chatItemsResend.js など)。停止設定やフックに当たったら、別の道具・シェル・文字の分割で通さず、そこで作業を止めて、止めた物の名前と理由を書くこと。npm ci / npm install はしない。窓は出さない。",
+  "files": [
+    ".pending-changelog/yt-posted-clock-timezone.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/youtube/exportStoredComments.js",
+    "src/lib/youtube/ytPostedAt.js",
+    "src/lib/youtube/ytPostedAt.test.js",
+    "src/lib/youtube/ytResentCommentTime.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 974,
+      "log": "20261226-044146-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytPostedAt.js",
+          "line": 61,
+          "reason": "時計の時分を、受け取り瞬間の `getTimezoneOffset()`（`seenTz` もその値）を固定の分として `rec - tzMs` の UTC に `setUTCHours` し、あとで `tzMs` を足して絶対時刻に戻している。夏時間の切り替え日は、表示の地方時と受け取り瞬間でオフセットが違う。太平洋時間 2026-03-08 は 2:00 に PST（offset 480）から PDT（offset 420）へ進むので、受け取り 3:30 PDT＝10:30 UTC・表示 `1:30 AM` のとき、この式は 01:30 UTC に 7 時間を足した 08:30 UTC を返す。同じ入力の `setHours(1, 30)` は 1:30 がまだ PST なので 09:30 UTC になる。差は 1 時間で、69 行の「12 時間より前なら受け取った時刻に戻す」には入らず、ずれた時刻がそのまま返る。`seenTz` の無い古い行も 61 行が `new Date(rec).getTimezoneOffset()`（受け取り瞬間の 420）を使うので、同じ 08:30",
+          "handled": "直した: 記録と同じ時間帯で開くときと seenTz の無い行は、元の setHours の計算に戻した(前と同じ値)。指摘の例を ytPostedAt.test.js に足した。別の時間帯で開いて、しかも記録した側が夏時間の切り替え日のときだけは、分の差しか残していないので1時間ずれることがある。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

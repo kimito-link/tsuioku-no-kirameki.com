@@ -47,6 +47,13 @@ describe('日本で記録したスパチャを、別の時間帯の PC で開く
       expect(exportCommentFromStoredRow(row, 0, 'yt_x').capturedAt).toBe(posted);
     });
   }
+  it('記録と同じ時間帯で開くなら、夏時間の切り替え日も合う(3:30 に届いた 1:30 の行)', () => {
+    process.env.TZ = 'America/Los_Angeles';
+    const rec = Date.UTC(2026, 2, 8, 10, 30, 0);
+    const written = Date.UTC(2026, 2, 8, 9, 30, 0);
+    expect(ytPostedAtFromClock('1:30 AM', rec, 420)).toBe(written);
+    expect(ytPostedAtFromClock('1:30 AM', rec)).toBe(written);
+  });
   it('時間帯を残していない古い記録は、見ている PC の時間帯で読む', () => {
     process.env.TZ = 'Asia/Tokyo';
     expect(ytPostedAtFromClock('3:59 AM', at)).toBe(posted);
