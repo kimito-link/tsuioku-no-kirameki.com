@@ -36,9 +36,9 @@ describe('release-on-master.yml', () => {
   });
 
   it('マージを待つ間ずっと、この版の承認待ちの検査を workflow を問わず全部承認する（後から出る検査が残って打ち切られない・#1064）', () => {
-    const loop = y.slice(y.indexOf('for _ in $(seq 1 180); do'), y.indexOf('/pulls/$pr/merge'));
+    const loop = y.slice(y.indexOf('for _ in $(seq 1 360); do'), y.indexOf('/pulls/$pr/merge'));
     expect(loop).toContain('approve_waiting');
-    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('for _ in $(seq 1 180); do'));
+    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('for _ in $(seq 1 360); do'));
     expect(fn).toContain('status=action_required');
     expect(fn).not.toMatch(/select\(\.path/);
   });
@@ -48,7 +48,7 @@ describe('release-on-master.yml', () => {
     expect(step.match(/^ +(?:.*\) )?retry_from_master "/gm)).toHaveLength(4);
     expect(step).toContain('dirty) retry_from_master');
     expect(step).toMatch(/publish-behind\) echo/);
-    const loop = step.slice(step.indexOf('for _ in $(seq 1 180); do'));
+    const loop = step.slice(step.indexOf('for _ in $(seq 1 360); do'));
     expect(loop.match(/git ls-remote/g)).toHaveLength(1); // no-regression が赤のときだけ見る
   });
 

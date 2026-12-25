@@ -32,7 +32,7 @@ jobs:
   release:
     if: ${{ !contains(github.event.head_commit.message, '[release-bot]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
@@ -235,8 +235,10 @@ jobs:
           }
           # 2026-12-20: PR の e2e が約26分かかり、20分(15秒×80)で待ちが切れて版上げの PR が毎回手動マージになっていた。
           # 待つ上限を45分(15秒×180)にし、job の上限も60分に広げる。
+          # 2026-12-25: PR が同時に何本も走ると検査が順番待ちになり、版を作る17分と待ち43分で job の60分を使い切って
+          # 出せなかった(0.1.2639)。待つ上限を90分(15秒×360)、job の上限を120分にする。
           state=""
-          for _ in $(seq 1 180); do
+          for _ in $(seq 1 360); do
             sleep 15
             approve_waiting
             bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
