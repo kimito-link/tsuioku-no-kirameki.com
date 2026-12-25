@@ -1,0 +1,50 @@
+{
+  "reviewedSha": "f992d42471b414c7ed10b696d2280cdc7acf49a2",
+  "base": "f016112ac6fd1771c05c546c9b344f816d84800e",
+  "at": "2026-12-25T23:02:32+00:00",
+  "fixedBy": "claude",
+  "what": "更新の案内を横の欄・会場・コメント一覧の右上の赤い数字つきアイコンにし、ニコ生以外の画面にも出るようにした",
+  "why": "りんくの依頼(全アプリで同じ形)と、仕切りでニコ生以外の横の欄に案内が出ていなかった不具合",
+  "focus": "会場から更新できるか・Esc で会場ごと閉じないか・OBS に映らないか",
+  "files": [
+    ".pending-changelog/update-badge.md",
+    "docs/policies/UPDATE-NOTICE.md",
+    "extension/popup.html",
+    "scripts/repo-tree-map.mjs",
+    "scripts/split-changelog.mjs",
+    "scripts/verify-store-update.mjs",
+    "src/extension/comeview-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/storeUpdateReady.js",
+    "src/extension/updateBadge.js",
+    "src/extension/updateBadge.test.js",
+    "src/extension/updateReadyNotice.test.js",
+    "src/extension/updateReadyNoticeUi.js",
+    "src/extension/venueBar.js",
+    "src/lib/changelog.js",
+    "src/lib/compareSemver.js",
+    "src/lib/updateReady.js",
+    "src/lib/updateReadyKeys.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/update-badge.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "どの AI も実際には読んでいない"
+}
