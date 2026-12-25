@@ -11,6 +11,7 @@
 //   コメントに A の人が付き、B の入室に A の人が並ぶ。
 //   本物の page-intercept-entry.js を読み込み、fetch の本文を届いている途中で止めたまま SPA の移動を挟んで再現する。
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pageInterceptHarness } from '../../tests/helpers/pageInterceptHarness.js';
 import { chProgramSwitchMessage } from '../lib/ndgrViewBasePick.js';
 import { NLS_AUTH_TOKEN_ATTR } from '../lib/nlsInterceptAuth.js';
 
@@ -107,7 +108,11 @@ const joinsOf = (lv) => content.joins.get(lv) || [];
 const userEntriesOf = (lv) => content.userEntries.get(lv) || [];
 const usersOf = (lv) => content.users.get(lv) || [];
 
+// 読み込んだ page-intercept が張るタイマー・包む口・受け手を、試験ごとに片付ける(tests/helpers/pageInterceptHarness.js)。
+const intercept = pageInterceptHarness();
+
 async function loadInterceptAt(pathname, contentLiveId) {
+  intercept.begin(); // 本物を読み込む前の口を覚え、読み込みが張るタイマーを数える
   window.happyDOM.setURL(`https://live.nicovideo.jp${pathname}`);
   delete window.__NLS_PAGE_INTERCEPT__;
   streams = new Map();
@@ -123,7 +128,7 @@ async function loadInterceptAt(pathname, contentLiveId) {
   });
   window.addEventListener('message', onMessage);
   vi.resetModules();
-  await import('./page-intercept-entry.js');
+  await intercept.load(() => import('./page-intercept-entry.js'));
 }
 
 /** プレイヤーが通信を始める(本物と同じく page-intercept が包んだ fetch を通る)。本文はまだ届かない。 */
@@ -148,7 +153,16 @@ async function contentSwitchesChProgramTo(lv) {
   await wait(20);
 }
 
-afterEach(() => {
+afterEach(async () => {
+  // 届いている途中で止めた本文を閉じ、読み手の続きを片付けの前に終わらせる。
+  for (const c of streams.values()) {
+    try {
+      c.close();
+    } catch {
+      /* もう閉じている */
+    }
+  }
+  await intercept.end();
   window.removeEventListener('message', onMessage);
   delete window.__NLS_PAGE_INTERCEPT__;
 });
