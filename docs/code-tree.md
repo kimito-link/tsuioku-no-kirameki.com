@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (218)
+- 📁 **.cross-review/** (219)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -216,6 +216,7 @@
   - `20261225-1ed03b96.json`
   - `20261225-2029beed.json`
   - `20261225-26365a39.json`
+  - `20261225-27187342.json`
   - `20261225-2a523962.json`
   - `20261225-301a0b3e.json`
   - `20261225-31747012.json`
@@ -1584,7 +1585,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3921)
+- 📁 **src/** (3922)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2125,7 +2126,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3394)
+  - 📁 **lib/** (3395)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2160,7 +2161,7 @@
       - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `igParse.test.js`
       - `igPostCard.test.js`
-    - 📁 **kick/** (11)
+    - 📁 **kick/** (12)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
       - `kickChatParse.js` — Kick のチャット(ページ自身が使う Pusher)の1件を、YouTube 版の記録と同じ形にする(純関数)
@@ -2169,6 +2170,7 @@
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
       - `kickSubEventParity.test.js`
+      - `kkStreamSwitchBoardTimer.test.js`
       - `kkStreamSwitchFollowerEnd.test.js`
       - `kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `kkVodCommentSeed.test.js`
