@@ -91,7 +91,7 @@
           "file": "src/extension/popup-entry.js",
           "line": 17132,
           "reason": "catch が例外の文言を見ずに同じ postPayload を再送する。postMessageNeverArrived は再送が尽きた後の 17368行だけ。content-entry.js:10204 は sendResponse より前に postCommentFromContentAsync を始める。",
-          "handled": "直した: 送り直しの輪に retryIf を足し、コメントの送信は受け手に届く前の失敗だけ送り直す(tabsSendMessageWithRetry.js へ出して試験を足した)"
+          "handled": "直した: 送り直しの輪に retryIf を足し、コメントの送信は受け手に届く前の失敗だけ送り直す(関数を commentPostRetriable.js へ移し、試験を足した)"
         },
         {
           "severity": "高",
@@ -119,7 +119,7 @@
           "file": "src/extension/content-entry.js",
           "line": 8559,
           "reason": "openSelfPostedNote が 800ms で false でも submitOnce へ進む。控えの再送は 8617行の settle で、投稿が戻ったあと。その間に保存された自分のコメントには控えが無い。",
-          "handled": "見送り: 裏方の返事が無いだけで送信そのものを止める方が困る。800ms を過ぎた控えも裏方に届けば載り、照合は控えがあとから載った場合も同じ窓で見る"
+          "handled": "見送り: 裏方の返事が無いだけで送信そのものを止める方が困る。横の欄の表示の照合は控えがあとから載っても印を付ける。記録の行に印が残らないことがあるのは、裏方が0.8秒返事をせず、その間に自分のコメントが保存されたときだけ"
         },
         {
           "severity": "中",

@@ -101,8 +101,7 @@ import {
 import {
   createCommentSubmitProfiler,
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
-import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived } from '../lib/commentPostRetriable.js';
-import { tabsSendMessageWithRetry } from './tabsSendMessageWithRetry.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived, tabsSendMessageWithRetry } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
 import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
