@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'records.html');
 
 describe('lpIndexUnifiedSnapshotIntegration', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('6 つのコンポーネントが期待順に並ぶ', () => {
     const order = [
@@ -29,17 +29,17 @@ describe('lpIndexUnifiedSnapshotIntegration', () => {
     }
   });
 
-  it('既存 #marketing-features の直前に挿入されている', () => {
+  it('#record-cta より前に並ぶ', () => {
     const sectionPos = html.indexOf('id="unified-snapshot-overview"');
-    const marketingPos = html.indexOf('id="marketing-features"');
+    const ctaPos = html.indexOf('id="record-cta"');
     expect(sectionPos).toBeGreaterThan(-1);
-    expect(marketingPos).toBeGreaterThan(sectionPos);
+    expect(ctaPos).toBeGreaterThan(sectionPos);
   });
 
   it('既存 lpIndexPlainLanguage 制約の継承（LP 用ダミー含まない）', () => {
     // 6 セクション全体を抽出
     const start = html.indexOf('id="unified-snapshot-overview"');
-    const end = html.indexOf('id="marketing-features"', start);
+    const end = html.indexOf('id="record-cta"', start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
     const block = html.slice(start, end);

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>マーケ分析レポート | 君斗りんくの追憶のきらめき</title>
+    <link rel="icon" href="images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+    <meta name="description" content="配信のあとに開くレポートで分かることと、読み方を見本つきで説明します。">
+    <meta name="theme-color" content="#0a1228">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="canonical" href="https://tsuioku-no-kirameki.com/report.html">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://tsuioku-no-kirameki.com/report.html">
+    <meta property="og:title" content="マーケ分析レポート | 君斗りんくの追憶のきらめき">
+    <meta property="og:description" content="配信のあとに開くレポートで分かることと、読み方を見本つきで説明します。">
+    <meta property="og:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="君斗りんくの追憶のきらめき">
+    <meta property="og:locale" content="ja_JP">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="assets/css/lp-base.css">
+    <!-- ヘッダー/ドロワー/フッターとゆっくり吹き出しは /live/ と共用。読む順は lp-base.css の頭に書いてある。 -->
+    <link rel="stylesheet" href="assets/css/site-chrome-lp.css">
+    <link rel="stylesheet" href="assets/css/app-download.css">
+    <link rel="stylesheet" href="assets/css/lp-layout.css">
+    <link rel="stylesheet" href="assets/css/yukkuri-thread.css">
+    <link rel="stylesheet" href="assets/css/lp-sections.css">
+    <script>
+      if (location.hash.length > 1) document.documentElement.classList.add('lp-jump');
+      addEventListener('click', (e) => {
+        if (e.target.closest?.('a[href^="#"]')) document.documentElement.classList.add('lp-jump');
+      }, true);
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">メインコンテンツへ</a>
+    <div id="page-top" aria-hidden="true"></div>
+    <script src="assets/js/site-chrome-lp.js" data-part="header" data-base="" data-current="report"></script>
+
+    <main id="main-content">
+      <header class="lp-page-head">
+        <div class="shell">
+          <p class="lp-page-head__back"><a href="./">追憶のきらめき トップ</a></p>
+          <h1>マーケ分析レポート</h1>
+          <p class="lp-page-head__lead">配信のあとに開くレポートで分かることと、読み方を見本つきで説明します。</p>
+          <nav aria-label="このページの目次">
+            <ul class="lp-page-links">
+              <li><a href="#marketing-features">レポートの機能</a></li>
+              <li><a href="#marketing-html-preview">レポートの見本</a></li>
+              <li><a href="#marketing-pricing-plan">無料でできること</a></li>
+              <li><a href="#marketing-what-you-can-do">分析の読み方</a></li>
+              <li><a href="#marketing-deep-features">くわしい項目</a></li>
+              <li><a href="#media-kit">メディアキット</a></li>
+            </ul>
+          </nav>
+        </div>
+      </header>
+
+      <section class="section" id="marketing-features" aria-labelledby="marketing-features-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="marketing-features-heading">配信マーケ分析 — こんな機能があります</h2>
+            <p>
+              拡張で<strong>このPCに記録した応援コメント</strong>から、<strong>グラフと表が並んだ HTML</strong>（手元用のマーケ分析ページ）を書き出せます。
+              ポップアップの<strong>「📊 マーケ」</strong>ボタン（または<strong>開発者向けモニタ</strong>の<strong>「📊 マーケ分析DL」</strong>）から保存します（記録が0件のときはボタンが無効になります）。<a href="#media-kit">メディアキット</a>も同じ1つの HTML に入ります（v0.1.1714）。
+              <span id="lp-feat-1709"><strong>「応援者とギフト」の章（v0.1.1709・1713）</strong> — 応援者ごとに、コメントの本文とギフトの明細（時刻・アイテム・pt）をまとめて見られます。ギフトを出した人はコメントが少なくても必ず載り、合計 pt の大きい順に並びます。<strong>検索窓</strong>でコメント・名前・ID・アイテム名から絞り込めます。共有用の伏せ字で保存したときは、名前・サムネ・コメント本文・アイテムの内訳を出さず、件数と pt だけを出します。</span>
+              生成される .html の末尾には<strong>同じ集計の JSON</strong>も埋め込まれ、表計算や自作スクリプトに渡しやすくなっています（共有向けの伏せ字で保存したときは JSON 内の表示名も同様にマスクします）。
+              HTML保存で<strong>来てくれた人のサムネ一覧</strong>を残し、その先で<strong>KPI・タイムライン・セグメント</strong>まで深掘りする層、と読むと位置づけが分かりやすいです。
+              ページのあいだには<strong>りんく・こん太・たぬ姉</strong>の短い<strong>分析メモ</strong>が挟まり、指標の読み方や注意を補います。
+              用語のひも解きは<a href="guide.html#extension-guide">画面の見方</a>、数字の根っこは<a href="guide.html#algorithm">同接推定</a>の節も参照してください。
+              <a href="#marketing-html-preview">生成される HTML のレイアウト見本</a>は次の枠、<a href="#marketing-what-you-can-do">表の読み方（三人のアドバイス）</a>はその下です。
+            </p>
+          </div>
+          <figure class="lp-mkt-html-preview fade d2" id="marketing-html-preview" aria-labelledby="marketing-html-preview-cap">
+            <figcaption id="marketing-html-preview-cap" class="lp-mkt-html-preview__cap">
+              <strong>ダウンロードされる .html の見た目（イメージ）</strong> — 保存してブラウザで開く<strong>単体ファイル</strong>で、次のようなダーク基調のページになります（見出し・<strong>来てくれた人のサムネ一覧</strong>・KPI・グラフ・表のあいだに<strong>りんく・こん太・たぬ姉</strong>の吹き出しが挟まります）。<strong>下の数値・グラフは架空の見本</strong>です。
+            </figcaption>
+            <div class="lp-mkt-html-preview__body" aria-hidden="true">
+              <header class="lp-mkt-mock-header">
+                <h3>📊 配信マーケティング分析</h3>
+                <p>lv1234567890 — 2026/4/8 21:30:00 出力（見本）</p>
+              </header>
+              <div class="lp-mkt-mock-main">
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2 lp-mkt-mock-h2--feat">このページでできること</h4>
+                  <p class="lp-mkt-mock-lead">拡張が手元に残したコメントを集計し、グラフと表が並びます（実ファイルでは項目が続きます）。</p>
+                  <ul class="lp-mkt-mock-ul">
+                    <li><strong>KPI サマリ</strong> / <strong>タイムライン</strong> / <strong>セグメント</strong> …</li>
+                  </ul>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2 lp-mkt-mock-h2--adv">りんく・こん太・たぬ姉から</h4>
+                  <div class="lp-mkt-mock-advice">
+                    <img src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="48" height="48" alt="" loading="lazy" decoding="async">
+                    <div class="lp-mkt-mock-bubble">
+                      <strong>りんく</strong>
+                      <strong>KPI</strong>と<strong>タイムライン</strong>を見ると、どの場面でコメントが増えたか、同じ人が続けていたのか、新しい人が入ってきたのかの<strong>気配</strong>が見えるのだ。枠の長さや山場の置き方を振り返る材料にはなるのだ。
+                    </div>
+                  </div>
+                  <div class="lp-mkt-mock-advice">
+                    <img src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" width="48" height="48" alt="" loading="lazy" decoding="async">
+                    <div class="lp-mkt-mock-bubble">
+                      <strong>こん太</strong>
+                      <strong>セグメント</strong>と<strong>トップコメンター</strong>は、誰が偉いかを決める表じゃないのだ。常連が支えていた枠なのか、初見さんが入りやすい枠なのか、応援の<strong>混ざり方</strong>を見るためのメモなのだ。
+                    </div>
+                  </div>
+                  <div class="lp-mkt-mock-advice">
+                    <img src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" width="48" height="48" alt="" loading="lazy" decoding="async">
+                    <div class="lp-mkt-mock-bubble">
+                      <strong>たぬ姉</strong>
+                      <strong>時間帯ヒートマップ</strong>や深掘りの<strong>四分位・5分窓・末尾 JSON</strong>まで見ると、いつ反応が集まりやすいか、あとで表計算や自作メモへどう渡すかまで分かるのだ。運用の改善に使うための橋渡しなのだ。
+                    </div>
+                  </div>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2">来てくれた人（サムネ付き）</h4>
+                  <p class="lp-mkt-mock-note">このPCに記録できたコメントの顔ぶれを、サムネと表示名で見返す見本</p>
+                  <div class="lp-mkt-mock-visitors">
+                    <div class="lp-mkt-mock-visitor">
+                      <div class="lp-mock-identicon lp-mock-identicon--rank lp-mock-identicon--a" aria-hidden="true"></div>
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">a:0zxK...</span><span class="lp-mkt-mock-visitor-name">匿名</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <img src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" width="28" height="28" alt="" loading="lazy" decoding="async">
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">119410388</span><span class="lp-mkt-mock-visitor-name">ちんたまくん</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <img src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" width="28" height="28" alt="" loading="lazy" decoding="async">
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">123192997</span><span class="lp-mkt-mock-visitor-name">ガチブリ</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <img src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="28" height="28" alt="" loading="lazy" decoding="async">
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">125222316</span><span class="lp-mkt-mock-visitor-name">user520...</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <img src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" width="28" height="28" alt="" loading="lazy" decoding="async">
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">134004020</span><span class="lp-mkt-mock-visitor-name">sigh2525</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <img src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" width="28" height="28" alt="" loading="lazy" decoding="async">
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">27380116</span><span class="lp-mkt-mock-visitor-name">Tくん</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <div class="lp-mock-identicon lp-mock-identicon--rank lp-mock-identicon--b" aria-hidden="true"></div>
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">a:2YTC...</span><span class="lp-mkt-mock-visitor-name">匿名</span></div>
+                    </div>
+                    <div class="lp-mkt-mock-visitor">
+                      <img src="images/yukkuri/tanuki-yukkuri-smile-mouth-closed.webp" width="28" height="28" alt="" loading="lazy" decoding="async">
+                      <div class="lp-mkt-mock-visitor-text"><span class="lp-mkt-mock-visitor-id">91428901</span><span class="lp-mkt-mock-visitor-name">ネギトロ</span></div>
+                    </div>
+                  </div>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2">KPI サマリ</h4>
+                  <div class="lp-mkt-mock-kpi">
+                    <div><span>💬</span><span class="v">1,248</span><span class="l">総コメント</span></div>
+                    <div><span>👥</span><span class="v">86</span><span class="l">ユニーク</span></div>
+                    <div><span>⚡</span><span class="v">5.2</span><span class="l">コメント/分</span></div>
+                    <div><span>🔥</span><span class="v">42分目</span><span class="l">ピーク</span></div>
+                  </div>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2">コメントタイムライン</h4>
+                  <p class="lp-mkt-mock-note">青バー＝コメント数/分 / オレンジ線＝ユニーク人数/分</p>
+                  <div class="lp-mkt-mock-chart-wrap">
+                    <svg class="lp-mkt-mock-chart" viewBox="0 0 240 90" aria-hidden="true">
+                      <rect x="16" y="12" width="208" height="56" fill="none" stroke="#334155" stroke-width="0.5"/>
+                      <rect x="28" y="48" width="7" height="20" fill="#3b82f6" opacity="0.65"/>
+                      <rect x="44" y="38" width="7" height="30" fill="#3b82f6" opacity="0.65"/>
+                      <rect x="60" y="32" width="7" height="36" fill="#3b82f6" opacity="0.65"/>
+                      <rect x="76" y="28" width="7" height="40" fill="#3b82f6" opacity="0.65"/>
+                      <rect x="92" y="22" width="7" height="46" fill="#3b82f6" opacity="0.65"/>
+                      <rect x="108" y="30" width="7" height="38" fill="#3b82f6" opacity="0.65"/>
+                      <rect x="124" y="40" width="7" height="28" fill="#3b82f6" opacity="0.65"/>
+                      <polyline points="31.5,58 47.5,44 63.5,36 79.5,32 95.5,26 111.5,34 127.5,46" fill="none" stroke="#f97316" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2">ユーザーセグメント</h4>
+                  <p class="lp-mkt-mock-note">コメント回数で4層に分類</p>
+                  <div class="lp-mkt-mock-seg">
+                    <svg class="lp-mkt-mock-pie" viewBox="0 0 100 100" aria-hidden="true">
+                      <path d="M50,50 L50,10 A40,40 0 0,1 85,35 Z" fill="#ef4444"/>
+                      <path d="M50,50 L85,35 A40,40 0 0,1 75,78 Z" fill="#f97316"/>
+                      <path d="M50,50 L75,78 A40,40 0 0,1 25,78 Z" fill="#3b82f6"/>
+                      <path d="M50,50 L25,78 A40,40 0 0,1 50,10 Z" fill="#94a3b8"/>
+                    </svg>
+                    <div class="lp-mkt-mock-legend">
+                      <span><span class="lp-mkt-mock-dot" style="background:#ef4444"></span>ヘビー 12人</span>
+                      <span><span class="lp-mkt-mock-dot" style="background:#f97316"></span>ミドル 28人</span>
+                      <span><span class="lp-mkt-mock-dot" style="background:#3b82f6"></span>ライト 31人</span>
+                      <span><span class="lp-mkt-mock-dot" style="background:#94a3b8"></span>一見 15人</span>
+                    </div>
+                  </div>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2">トップコメンター TOP 20</h4>
+                  <table class="lp-mkt-mock-table">
+                    <tbody>
+                      <tr><td class="n">1</td><td><span class="lp-mkt-mock-av"></span></td><td>ユーザーA</td><td><div class="lp-mkt-mock-bar" style="--w:100%"><span class="lp-mkt-mock-bar-fill"></span><span class="lp-mkt-mock-bar-cnt">142</span></div></td></tr>
+                      <tr><td class="n">2</td><td><span class="lp-mkt-mock-av"></span></td><td>ユーザーB</td><td><div class="lp-mkt-mock-bar" style="--w:71%"><span class="lp-mkt-mock-bar-fill"></span><span class="lp-mkt-mock-bar-cnt">101</span></div></td></tr>
+                      <tr><td class="n">3</td><td><span class="lp-mkt-mock-av"></span></td><td>ユーザーC</td><td><div class="lp-mkt-mock-bar" style="--w:52%"><span class="lp-mkt-mock-bar-fill"></span><span class="lp-mkt-mock-bar-cnt">74</span></div></td></tr>
+                    </tbody>
+                  </table>
+                </section>
+                <section class="lp-mkt-mock-section" aria-hidden="true">
+                  <h4 class="lp-mkt-mock-h2">時間帯ヒートマップ</h4>
+                  <p class="lp-mkt-mock-note">コメントが多い時間帯ほど濃い青</p>
+                  <div class="lp-mkt-mock-hours">
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 12%)"><span class="h">0</span><span class="v">2</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 18%)"><span class="h">1</span><span class="v">4</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 45%)"><span class="h">2</span><span class="v">18</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 85%)"><span class="h">3</span><span class="v">42</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 55%)"><span class="h">4</span><span class="v">24</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 28%)"><span class="h">5</span><span class="v">9</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 15%)"><span class="h">6</span><span class="v">3</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 10%)"><span class="h">7</span><span class="v">1</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 8%)"><span class="h">8</span><span class="v">0</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 10%)"><span class="h">9</span><span class="v">1</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 22%)"><span class="h">10</span><span class="v">7</span></div>
+                    <div class="lp-mkt-mock-hour" style="background:rgb(59 130 246 / 35%)"><span class="h">11</span><span class="v">14</span></div>
+                  </div>
+                </section>
+              </div>
+              <p class="lp-mkt-mock-footer">追憶のきらめき · マーケ分析（手元用） — 見本フッタ</p>
+            </div>
+          </figure>
+          <div class="board fade d3 lp-feature-board" id="marketing-pricing-plan" data-lp-feature="marketing-pricing-plan">
+            <h3>いま有料なのはマーケ分析レポートだけ（ほかは無料）</h3>
+            <p class="lp-mkt-advice-lead">
+              コメントの記録・3レーン・会場モード・コメビュ（OBS 透過）・VOICEVOX 読み上げ・HTML 保存は<strong>無料</strong>です。
+              配信後の比較・深掘り・メディアキットをまとめた<strong>マーケ分析レポート（マーケ HTML）全体</strong>だけを有料の<strong>「サポーター」（月額 980 円 / 年額 9,800 円・14 日お試しあり）</strong>として提供しています。
+            </p>
+            <div class="lp-record-grid">
+              <article class="lp-record-card">
+                <h3>無料で使える基本の記録・機能</h3>
+                <p>10サービスのコメント・応援の記録、HTML保存、来てくれた人のサムネ一覧、検索、匿名 Identicon、会場モード、コメビュ、読み上げ、状態速報。</p>
+              </article>
+              <article class="lp-record-card">
+                <h3>有料の範囲（サポーター：マーケ HTML）</h3>
+                <p>複数配信の比較、期間比較、継続率やタイムラインの深掘り、ギフトの瞬間・履歴・深掘り、メディアキット、末尾 JSON 出力を含むマーケ分析レポート HTML 全体（<a href="./#supporter-pricing">料金と条件</a>）。</p>
+              </article>
+              <article class="lp-record-card">
+                <h3>この分け方の理由</h3>
+                <p>「誰が来てくれたか」を振り返れることは応援記録の土台です。料金が乗るのは、その記録を横断して比較・要約・分析レポートとして出力する追加価値の部分だけにしています。</p>
+              </article>
+            </div>
+          </div>
+          <div class="board fade d1 lp-feature-board" id="marketing-what-you-can-do" data-lp-feature="marketing-advice-intro">
+            <h3>この表がわかると、何ができる？（りんく・こん太・たぬ姉のアドバイス）</h3>
+            <p class="lp-mkt-advice-lead">
+              下の箇条書きは、実際にダウンロードする .html に並ぶブロックと対応しています（拡張が出力する分析ページの<strong>機能一覧</strong>と同じ並び意図です）。まず<strong>「見たあと、何に使えるか」</strong>だけ、三人に聞きました。
+            </p>
+            <div class="yukkuri-thread lp-mkt-yukkuri">
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="りんく" width="92" height="92" loading="lazy" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  <strong>KPI</strong>のピークやコメント／分は、<strong>枠のどこで一気に増えたか</strong>の目安になるのだ。次の企画の長さや畳み方を考える<strong>材料のひとつ</strong>にはなるが、配信の価値が数字で決まるわけじゃないのだ。
+                  <strong>タイムライン</strong>の青（件数）とオレンジ（その分のユニーク人数）のズレは、ページ内メモでも触れている通り「同じ人が続けていた」「新しい顔が増えた」などの<strong>肌感のヒント</strong>に過ぎないのだ。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  <strong>セグメント</strong>の円は、ヘビーから一見まで<strong>入り方の違い</strong>が見えるだけのことが多いのだ。一見さんが多い枠も、空気を明るくしてくれているだけ、という側面もあるのだ。
+                  <strong>トップコメンター</strong>は<strong>表示順</strong>であって、下の人ほど応援が薄いという話にはならないのだ（分析 HTML 側のメモでも注意を書いているのだ）。
+                </div>
+                <div class="speaker">
+                  <img src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="こん太" width="92" height="92" loading="lazy" decoding="async">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="たぬ姉" width="92" height="92" loading="lazy" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  <strong>時間帯ヒートマップ</strong>は、記録に残った時刻の偏りなのだ。<strong>深掘り</strong>の累積線・5分窓・四分位は、勢いや離脱・再訪を<strong>数字で補う線</strong>として読むのだ。
+                  末尾の <strong>JSON</strong> は同じ集計を表計算や自作スクリプトに渡すためのコピーで、共有なら<strong>伏せ字出力</strong>を選べば表示名もマスクされるのだ。公式の同接や売上とは一致しない前提は変わらないのだ。
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="board fade d2 lp-feature-board">
+            <h3>分析ページに並ぶ内容（例）</h3>
+            <ul class="lp-feature-list">
+              <li><strong>KPI サマリ</strong> — 総コメント数、ユニーク人数、コメント／分、平均・中央値（1人あたり）、配信時間、ピーク分などの一覧</li>
+              <li><strong>コメントタイムライン</strong> — 分ごとの盛り上がりと、その分のユニーク人数の推移</li>
+              <li><strong>ユーザーセグメント</strong> — コメント回数の層（ヘビー〜一見）の割合</li>
+              <li><strong>トップコメンター</strong> — 多めに書いてくれた人の並び（順位が価値の上下を意味するわけではない旨もメモで触れます）</li>
+              <li><strong>時間帯ヒートマップ</strong> — コメントが集中した時間帯の傾向</li>
+            </ul>
+            <p class="lp-mkt-explain-lead"><strong>三人で、上の項目をかみ砕くのだ</strong>（実ファイルでも各ブロックのあいだに短いメモが挟まります）。</p>
+            <div class="yukkuri-thread lp-mkt-yukkuri">
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="りんく" width="92" height="92" loading="lazy" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  <strong>KPI サマリ</strong>は「その枠で、拡張が拾えた応援がどれくらいのペースだったか」の<strong>総合メモ</strong>なのだ。平均と中央値が離れているときは、少数のヘビーさんが平均を押し上げていることがあるのだ（分析ページのメモでも触れるのだ）。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  <strong>コメントタイムライン</strong>は、分ごとの<strong>盛り上がりの波</strong>と、その分に<strong>何人が口を開いていたか</strong>を並べたものなのだ。断定はできないから、誰かを責める材料にしないでほしいのだ。
+                </div>
+                <div class="speaker">
+                  <img src="images/yukkuri/kitsune-yukkuri-normal.webp" alt="こん太" width="92" height="92" loading="lazy" decoding="async">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="たぬ姉" width="92" height="92" loading="lazy" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  <strong>ユーザーセグメント</strong>は良いファン・悪いファンを決めるラベルじゃないのだ。<strong>トップコメンター</strong>も拾えた記録の範囲での並びなのだ。
+                  <strong>時間帯ヒートマップ</strong>は「いつ手が動きやすかったか」の偏りで、生活リズムや企画の型の参考に過ぎないのだ。
+                </div>
+              </div>
+            </div>
+            <p class="lp-feature-note">
+              <strong>どんな配信も否定しません。</strong>静かな雑談も、わいわい型も、ゲーム特化も、歌枠も、それぞれに合ったスタイルがあります。
+              <strong>数字やメモに縛られる必要はありません。</strong>気になったところだけ、振り返りのひとつの視点として使ってください。
+              あくまで拡張が拾えた記録の集計であり、公式の同接や売上とは一致しない前提です。
+            </p>
+          </div>
+          <div class="board fade d3 lp-feature-board" id="marketing-deep-features">
+            <h3>集計の深掘り（本文・グラフ・末尾 JSON）</h3>
+            <p class="lp-mkt-advice-lead lp-mkt-advice-lead--before-list">実装では、基本ブロックのあとに次のセクションが続きます（データが足りない項目は自動で省略されます）。</p>
+            <ul class="lp-feature-list">
+              <li><strong>コメント本文・属性の傾向</strong> — 平均・中央の文字数、URL・絵文字の含有、自分投稿（<code>selfPosted</code>）、184（<code>is184</code> が付いた行のみで割合）、<strong>連続する2コメント間の最長間隔</strong> など</li>
+              <li><strong>冒頭・終盤（四分位）</strong> — 記録の先頭から末尾までの<strong>実時間幅</strong>を4等分し、<strong>最初と最後の区間</strong>にコメントしたユニーク人数と「両方にいた」人数（幅が短すぎる枠では非表示）</li>
+              <li><strong>累積コメント数と5分窓</strong> — <strong>緑線＝累積件数</strong>、<strong>紫の破線＝その分を含む直近5分の合計</strong>（勢いの補助線）</li>
+              <li><strong>再生位置（vpos）の三分割</strong> — <code>vpos</code> が付いたコメントが<strong>5件以上</strong>あるときだけ、最大を3等分して早・中・遅へ（アーカイブ視聴の補助）</li>
+              <li><strong>ギフト投げ履歴（誰が・何を・いくら）</strong> — マーケ DL 時に <strong>koken 公式 API で一括取得</strong>し、サイドバー「履歴」タブの DOM とマージ。送り主・アイテム・pt・時刻の一覧とアイテム別 ×N（<code>#mkt-gift-ledger</code>）</li>
+              <li><strong>末尾の JSON（<code>id="nl-marketing-export-v1"</code>）</strong> — <code>schemaVersion</code> 付きで、表計算や自作スクリプトに渡しやすい形です。<strong>伏せ字で保存したときは JSON 内の表示名もマスク</strong>されます（<a href="guide.html#extension-guide-marketing-export">用語⑩</a>）。</li>
+            </ul>
+            <p class="lp-mkt-explain-lead"><strong>三人で、深掘りの読み方を補足するのだ</strong></p>
+            <div class="yukkuri-thread lp-mkt-yukkuri">
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="たぬ姉" width="92" height="92" loading="lazy" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  <strong>本文・属性</strong>は「短文連打か」「リンクが多いか」「184 の比率は」といった<strong>テキストの形</strong>を眺めるブロックなのだ。<strong>個人を特定する用途</strong>には使わないでほしいのだ。最長間隔は、黙ったあいだがどれくらい空いたかの目安なのだ。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  <strong>四分位</strong>は「最初の1/4の時間帯にいた人」「最後の1/4にいた人」「両方にいた人」なのだ。長く居てくれた<strong>可能性のヒント</strong>に過ぎず、タブ放置など別要因もあるのだ。
+                  <strong>紫の5分窓</strong>は直近で一気に増えたかが読みやすいのだ。累積（緑）は単調に増えるから、波を見るなら紫を見るのだ。
+                </div>
+                <div class="speaker">
+                  <img src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="こん太" width="92" height="92" loading="lazy" decoding="async">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" alt="りんく" width="92" height="92" loading="lazy" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  <strong>vpos</strong>は再生位置が十分取れたときだけ出るのだ。アーカイブで「早い段階の話題が多かったか」くらいの補助で使ってほしいのだ。
+                  <strong>JSON</strong>はページと同じ集計のコピーなのだ。スプレッドシートに貼って並べ替えたり、自作の集計に食べさせたりできるが、外に出す前に<strong>伏せ字モード</strong>を選べるのを忘れないでほしいのだ。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="media-kit" aria-labelledby="media-kit-heading" data-lp-feature="media-kit">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="media-kit-heading">📣 メディアキット: 配信実績を1ファイルで共有（v0.1.678〜682・v0.1.1712〜1714 でマーケ分析と1つに）</h2>
+            <p>
+              過去 <strong>30日・60日・90日</strong>の配信実績（フォロワー数・獲得フォロワー・平均/最大同時視聴・来場者数・コメント数・チャット率・ギフト・配信頻度）を、<strong>1つの HTML にまとめて保存</strong>できます。スポンサー営業やコラボ打診に、そのまま渡せる<strong>実測データの営業資料</strong>です。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p id="lp-feat-1714"><strong>ワンクリック生成（v0.1.1712〜1714 でマーケ分析と統合）</strong> — ポップアップの「📊 マーケ」ボタンを押すと、<a href="#marketing-features">マーケ分析</a>と同じ1つの HTML の中に「メディアキット」の章として入ります（目次からも飛べます）。以前の「📣 メディアキット」ボタンは「📊 マーケ」に1つにまとめました。配信中に記録した公式値・実測値から自動で集計します（データの出所も資料内に明記）。メディアキットの集計に失敗しても、分析レポートのほうは必ず保存されます。</p>
+            <p><strong>共有用に伏せられる</strong> — 分析レポートと同じ「共有用に伏せる」設定に従います。伏せる設定のときは「応援者1」のように、名前・サムネ・リンクを出しません。</p>
+            <p><strong>応援者の表彰つき（v0.1.680）</strong> — 「この配信を支えた応援者たち」として、<strong>ギフト応援 TOP10・コメント応援 TOP10・常連さんの人数</strong>を名前とサムネ付きで表彰します。配信の熱量をつくる応援者が主役です。</p>
+            <p><strong>サムネ・ID・リンクをセットで</strong> — 配信者ヘッダにはサムネ・ユーザーID・niconico ユーザーページへのリンクを揃えて表示します。</p>
+            <p><strong>取れていない期間は「-」</strong> — データが無い枠は正直に「-」と表示し、数字を誤魔化しません。</p>
+          </div>
+        </div>
+      </section>
+
+      <nav class="lp-page-more" aria-labelledby="lp-page-more-heading">
+        <div class="shell">
+          <h2 id="lp-page-more-heading">ほかの説明</h2>
+          <ul class="lp-page-links">
+              <li><a href="./#lp-sb-start">はじめ方</a></li>
+              <li><a href="features.html">機能のくわしい説明</a></li>
+              <li><a href="guide.html">画面の見方と使い方</a></li>
+              <li><a href="records.html">記録のしくみと保存先</a></li>
+              <li><a href="story.html">作った理由</a></li>
+          </ul>
+        </div>
+      </nav>
+    </main>
+
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base=""></script>
+    <script src="assets/js/lp-page.js"></script>
+    <script type="module" src="/app/referral-passthrough.js"></script>
+  </body>
+</html>

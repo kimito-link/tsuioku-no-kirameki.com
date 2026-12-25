@@ -1,0 +1,95 @@
+{
+  "reviewedSha": "dde7f22d7b7fd2c854359f5e2f8a17edcc105530",
+  "base": "9823119ffaa3bbf75768df786d5c5ae94c8aab8b",
+  "at": "2026-12-25T03:09:22+00:00",
+  "fixedBy": "claude",
+  "what": "公式サイトのトップ index.html を短くし、くわしい説明を features/guide/report/records/story の5ページへ移した。CSS と JS は assets/ の共有ファイルへ出し、古い /#節 のリンクは assets/js/lp-moved.js が移した先へ送る",
+  "why": "スマホで約13万px と長く、初めての人が使い方と入れ方にたどり着けなかった",
+  "focus": "移した文章は元と同じ(抜けは機械で確認済み)。見てほしいのは assets/js/lp-page.js・lp-moved.js・site-chrome-lp.js のリンクと動き、各ページの head、index.html に残した部分、テストが弱くなっていないか",
+  "files": [
+    "scripts/ai-slop-baseline.json",
+    "scripts/forbidden-wording-allowlist.json",
+    "scripts/lp-optimize-images.mjs",
+    "src/lib/appStoreBadges.test.js",
+    "src/lib/forbiddenWordingScan.js",
+    "src/lib/lpContentStaleness.test.js",
+    "src/lib/lpImages.test.js",
+    "src/lib/lpIndexAnonymousIdenticon.test.js",
+    "src/lib/lpIndexBoardDarkContrast.test.js",
+    "src/lib/lpIndexExtensionLiveScene.test.js",
+    "src/lib/lpIndexFeatures.test.js",
+    "src/lib/lpIndexPlainLanguage.test.js",
+    "src/lib/lpIndexPseudoFlow.test.js",
+    "src/lib/lpIndexSnapshotFutureComparison.test.js",
+    "src/lib/lpIndexSnapshotGiftDetail.test.js",
+    "src/lib/lpIndexSnapshotMultiTabSafety.test.js",
+    "src/lib/lpIndexSnapshotObservability.test.js",
+    "src/lib/lpIndexSnapshotRanking.test.js",
+    "src/lib/lpIndexUnifiedSnapshotIntegration.test.js",
+    "src/lib/lpIndexUnifiedSnapshotOverview.test.js",
+    "src/lib/lpPages.test.js",
+    "tests/e2e/lp-preview.spec.js",
+    "tsuioku-no-kirameki/assets/css/lp-base.css",
+    "tsuioku-no-kirameki/assets/css/lp-layout.css",
+    "tsuioku-no-kirameki/assets/css/lp-sections.css",
+    "tsuioku-no-kirameki/assets/css/site-chrome-lp.css",
+    "tsuioku-no-kirameki/assets/js/lp-moved.js",
+    "tsuioku-no-kirameki/assets/js/lp-page.js",
+    "tsuioku-no-kirameki/assets/js/site-chrome-lp.js",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/guide.html",
+    "tsuioku-no-kirameki/index.html",
+    "tsuioku-no-kirameki/live/index.html",
+    "tsuioku-no-kirameki/records.html",
+    "tsuioku-no-kirameki/report.html",
+    "tsuioku-no-kirameki/sitemap.xml",
+    "tsuioku-no-kirameki/story.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1387,
+      "log": "20261225-114610-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "tsuioku-no-kirameki/assets/js/lp-page.js",
+          "line": 381,
+          "reason": "対応サービスタブは click のときだけ `activate` する。`lp-moved.js:9` は `/#pf-panel-youtube` などを `features.html` へ送るが、`features.html:119` のパネルは `hidden` のままで、着地時に `aria-selected` も `hidden` も変わらない。",
+          "handled": "直した: 開いたときと # が変わったときに、そのサービスの欄を開いてから送る。e2e で /#pf-panel-youtube から確かめた"
+        },
+        {
+          "severity": "中",
+          "file": "tsuioku-no-kirameki/index.html",
+          "line": 23,
+          "reason": "`kimito-link-color.webp` を `fetchpriority=high` で preload している。この画像の `img` は `story.html:714` にだけあり、トップにはその `src` が無い。",
+          "handled": "直した: トップから preload を外した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/appStoreBadges.test.js",
+          "line": 56,
+          "reason": "トップの `data-app-store-badges` が2つ以上あることと `data-place=\"footer\"` の検査が、`smartphone` 節に属性が含まれることだけになった。`records.html:363` の `data-place=\"footer\"` と `story.html:725` の `data-place=\"top\"` は読んでいない。",
+          "handled": "直した: records と story の導線・script・CSS の検査を足した"
+        },
+        {
+          "severity": "低",
+          "file": "tests/e2e/lp-preview.spec.js",
+          "line": 131,
+          "reason": "記録節の検査から `.hero-h1` の「取りこぼしにくく」と `.lp-record-hero-stats` の3件が外れている。`story.html:700` の見出しと `story.html:726` の3つの `stat` は残っていて、残った hero-copy 検査（116行）ははみ出しと `#context-scale .stat` の件数だけを見ている。",
+          "handled": "直した: story の hero の検査に見出しと3つの数字を戻した"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/lpImages.test.js",
+          "line": 28,
+          "reason": "6ページを連結した HTML に hero の `img` 文字列があることだけを見ている。`index.html:23` の preload と表示する `img` が別ページでもこの検査は通る。",
+          "handled": "直した: story.html で img を確かめ、preload は同じページに img があることを全ページで確かめる"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

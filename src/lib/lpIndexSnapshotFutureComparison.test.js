@@ -8,10 +8,10 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'records.html');
 
 describe('lpIndexSnapshotFutureComparison', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('セクション存在 + data 属性', () => {
     expect(html).toContain('id="snapshot-future-comparison"');
@@ -20,7 +20,7 @@ describe('lpIndexSnapshotFutureComparison', () => {
 
   it('「将来の機能」であることを明示（誇張防止）', () => {
     const start = html.indexOf('id="snapshot-future-comparison"');
-    const end = html.indexOf('id="marketing-features"', start);
+    const end = html.indexOf('id="record-cta"', start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
     const block = html.slice(start, end);
@@ -32,14 +32,14 @@ describe('lpIndexSnapshotFutureComparison', () => {
 
   it('プライバシー方針の最低限言及', () => {
     const start = html.indexOf('id="snapshot-future-comparison"');
-    const end = html.indexOf('id="marketing-features"', start);
+    const end = html.indexOf('id="record-cta"', start);
     const block = html.slice(start, end);
     expect(block).toMatch(/視聴者|個人情報|匿名|hash/);
   });
 
   it('LP 用ダミー表現を含まない', () => {
     const start = html.indexOf('id="snapshot-future-comparison"');
-    const end = html.indexOf('id="marketing-features"', start);
+    const end = html.indexOf('id="record-cta"', start);
     const block = html.slice(start, end);
     expect(block).not.toContain('LP 用ダミー');
     expect(block).not.toContain('LP 用モック');

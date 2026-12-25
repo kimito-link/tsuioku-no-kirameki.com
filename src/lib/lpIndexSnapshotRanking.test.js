@@ -8,21 +8,21 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'records.html');
 
 function rankingBlock(html) {
   const start = html.indexOf('id="snapshot-ranking"');
   if (start < 0) return '';
   const candidates = [
     html.indexOf('id="snapshot-multi-tab-safety"', start),
-    html.indexOf('id="marketing-features"', start)
+    html.indexOf('id="record-cta"', start)
   ].filter((p) => p > start);
   const end = candidates.length ? Math.min(...candidates) : html.length;
   return html.slice(start, end);
 }
 
 describe('lpIndexSnapshotRanking', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('セクション存在 + data 属性', () => {
     expect(html).toContain('id="snapshot-ranking"');

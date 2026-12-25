@@ -1,5 +1,5 @@
 /**
- * tsuioku-no-kirameki/index.html（旧 docs/lp-preview.html）のレスポンシブ挙動（拡張なし・file://）。
+ * tsuioku-no-kirameki/ のトップと説明ページ（features / guide / report / records / story）のレスポンシブ挙動（拡張なし・file://）。
  * ビルド不要: npx playwright test tests/e2e/lp-preview.spec.js
  */
 import { test, expect } from '@playwright/test';
@@ -7,7 +7,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpHref = pathToFileURL(path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html')).href;
+const pageHref = (name) => pathToFileURL(path.join(repoRoot, 'tsuioku-no-kirameki', `${name}.html`)).href;
+const lpHref = pageHref('index');
+const DETAIL_PAGES = ['features', 'guide', 'report', 'records', 'story'];
 
 /**
  * @param {import('@playwright/test').Locator} locator
@@ -53,7 +55,7 @@ test.describe('lp-preview', () => {
 
   test('hero会話: 390幅で3つの吹き出しが左右交互', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const stage = page.locator('.hero-stage');
     await stage.scrollIntoViewIfNeeded();
@@ -113,7 +115,7 @@ test.describe('lp-preview', () => {
 
   test('hero-copy: 390幅でカード横はみ出しなし・context-scaleにstats表示', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const heroCopy = page.locator('.hero-copy');
     await heroCopy.scrollIntoViewIfNeeded();
@@ -121,20 +123,18 @@ test.describe('lp-preview', () => {
     expect(copyBox, 'hero-copy box').not.toBeNull();
     expect(copyBox.x).toBeGreaterThanOrEqual(-1);
     expect(copyBox.x + copyBox.width).toBeLessThanOrEqual(391);
+    await expect(heroCopy.locator('.hero-h1')).toContainText('取りこぼしにくく');
+    await expect(heroCopy.locator('.lp-record-hero-stats .stat')).toHaveCount(3);
 
     const stats = page.locator('#context-scale .stat');
     await expect(stats).toHaveCount(3);
   });
 
-  test('記録価値訴求: 390幅で新セクションとCTAが見え、横はみ出ししない', async ({
+  test('記録のしくみ: 390幅で説明とCTAが見え、横はみ出ししない', async ({
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#record-foundation`, { waitUntil: 'domcontentloaded' });
-
-    const heroCopy = page.locator('.hero-copy');
-    await expect(heroCopy.locator('.hero-h1')).toContainText('取りこぼしにくく');
-    await expect(heroCopy.locator('.lp-record-hero-stats .stat')).toHaveCount(3);
+    await page.goto(`${pageHref('records')}#record-foundation`, { waitUntil: 'domcontentloaded' });
 
     const foundation = page.locator('#record-foundation');
     await foundation.scrollIntoViewIfNeeded();
@@ -155,15 +155,15 @@ test.describe('lp-preview', () => {
     await cta.scrollIntoViewIfNeeded();
     await expect(shown).toHaveCount(3);
     await expect(shown.nth(0)).toHaveAttribute('href', /chromewebstore/);
-    await expect(shown.nth(1)).toHaveAttribute('href', '#extension-visual');
-    await expect(shown.nth(2)).toHaveAttribute('href', '#extension-guide');
+    await expect(shown.nth(1)).toHaveAttribute('href', 'guide.html#extension-visual');
+    await expect(shown.nth(2)).toHaveAttribute('href', 'guide.html#extension-guide');
     const ctaNoOverflow = await cta.evaluate((el) => el.scrollWidth <= el.clientWidth + 2);
     expect(ctaNoOverflow).toBe(true);
   });
 
   test('context-scale: 1280幅でstatsが横3列', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const stats = page.locator('#context-scale .stat');
     await expect(stats).toHaveCount(3);
@@ -177,7 +177,7 @@ test.describe('lp-preview', () => {
 
   test('hero会話: 768幅タブレットでも左右交互を維持', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const stage = page.locator('.hero-stage');
     await stage.scrollIntoViewIfNeeded();
@@ -202,7 +202,7 @@ test.describe('lp-preview', () => {
 
   test('hero会話: 320幅でも吹き出し可読幅を確保', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const stage = page.locator('.hero-stage');
     await stage.scrollIntoViewIfNeeded();
@@ -223,7 +223,7 @@ test.describe('lp-preview', () => {
 
   test('上位10: 見出し・nowrap・横スクロール・10カード', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByRole('heading', { name: /コメント多い順/ })).toBeVisible();
 
@@ -241,7 +241,7 @@ test.describe('lp-preview', () => {
 
   test('拡張デモ: 数値カード3枚が狭い幅でも横一列（縦積みにしない）', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
 
     const row = page.locator('#lp-top-commenters .lp-ext-stat-row');
     await row.scrollIntoViewIfNeeded();
@@ -259,7 +259,7 @@ test.describe('lp-preview', () => {
 
   test('#multi-live: 見出しとタイルモック3つ', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('#multi-live')).toBeVisible();
     await expect(page.locator('#multi-live').getByRole('heading', { level: 3 })).toContainText(
@@ -270,7 +270,7 @@ test.describe('lp-preview', () => {
 
   test('複数タブグリッド: 幅1100で横3列・幅800で縦積み', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 900 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const tiles = page.locator('#multi-live .live-ui-mock--tile');
     const wide = await allBoundingBoxes(tiles);
@@ -283,7 +283,7 @@ test.describe('lp-preview', () => {
     expect(wide[2].x).toBeGreaterThan(wide[1].x + wide[1].width * 0.4);
 
     await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const narrow = await allBoundingBoxes(tiles);
     expect(narrow).toHaveLength(3);
@@ -295,7 +295,7 @@ test.describe('lp-preview', () => {
 
   test('モバイルファースト: 390幅でhero/voicesは1カラム表示', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const heroItems = page.locator('.hero-grid > *');
     await expect(heroItems).toHaveCount(2);
@@ -310,7 +310,7 @@ test.describe('lp-preview', () => {
 
   test('モバイルファースト: 1280幅でhero/voicesは2カラム表示', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const heroItems = page.locator('.hero-grid > *');
     const heroBoxes = await allBoundingBoxes(heroItems);
@@ -340,7 +340,7 @@ test.describe('lp-preview', () => {
 
   test('ゆっくり吹き出し: 狭い幅でも左右掛け合い・吹き出しが十分な幅', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const thread = page.locator('#multi-live .lp-multi-live-y');
     await thread.scrollIntoViewIfNeeded();
@@ -366,7 +366,7 @@ test.describe('lp-preview', () => {
 
   test('ゆっくり吹き出し: 320px幅でも掛け合い2列を維持', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const row = page.locator('#problem .yukkuri-thread .y-row').first();
     await row.scrollIntoViewIfNeeded();
@@ -380,7 +380,7 @@ test.describe('lp-preview', () => {
 
   test('キャラ会話: 主要セクションで常に左右掛け合い', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     for (const sectionId of ['#problem', '#multi-live', '#tanabata-preview']) {
       const section = page.locator(sectionId);
@@ -402,7 +402,7 @@ test.describe('lp-preview', () => {
 
   test('七夕プレビュー: 390幅で星カードが縦積み・横はみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const section = page.locator('#tanabata-preview');
     await section.scrollIntoViewIfNeeded();
@@ -419,7 +419,7 @@ test.describe('lp-preview', () => {
 
   test('七夕プレビュー: 1024幅で星カードが2列表示', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const section = page.locator('#tanabata-preview');
     await section.scrollIntoViewIfNeeded();
@@ -434,7 +434,7 @@ test.describe('lp-preview', () => {
 
   test('数式ブロック: 390幅で横はみ出しなし・テーブル可読', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
 
     const formulas = page.locator('.formula');
     const fCount = await formulas.count();
@@ -464,7 +464,7 @@ test.describe('lp-preview', () => {
 
   test('数式ブロック: 320幅でも可読・はみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
 
     const formulas = page.locator('.formula');
     const fCount = await formulas.count();
@@ -489,7 +489,7 @@ test.describe('lp-preview', () => {
 
   test('数式ブロック: 1280幅でテーブル列が横に並ぶ', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
 
     const tables = page.locator('.formula-table');
     const tCount = await tables.count();
@@ -506,22 +506,60 @@ test.describe('lp-preview', () => {
     }
   });
 
-  test('超会議向け: 主要幅でページ全体に横スクロールが出ない', async ({ page }) => {
-    const widths = [360, 390, 428, 768, 834, 1024, 1280, 1440, 1920];
-    for (const w of widths) {
-      await page.setViewportSize({ width: w, height: 900 });
-      await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
-      const ok = await page.evaluate(() => {
-        const de = document.documentElement;
-        return de.scrollWidth <= de.clientWidth + 2;
-      });
-      expect(ok, `viewport ${w}px documentElement`).toBe(true);
-    }
+  for (const name of ['index', ...DETAIL_PAGES]) {
+    test(`${name}: 主要幅でページ全体に横スクロールが出ない`, async ({ page }) => {
+      for (const w of [360, 390, 428, 768, 834, 1024, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.goto(pageHref(name), { waitUntil: 'domcontentloaded' });
+        const ok = await page.evaluate(() => {
+          const de = document.documentElement;
+          return de.scrollWidth <= de.clientWidth + 2;
+        });
+        expect(ok, `viewport ${w}px documentElement`).toBe(true);
+      }
+    });
+  }
+
+  test('トップに貼られた前からのリンクは、移した先のページの同じ節へ送る', async ({ page }) => {
+    await page.goto(`${lpHref}?ref=x#lp-anonymous-identicon`);
+    await page.waitForURL(`${pageHref('guide')}?ref=x#lp-anonymous-identicon`);
+    await expect(page.locator('#lp-anonymous-identicon')).toBeVisible();
+    await page.goto(`${lpHref}#pf-panel-youtube`);
+    await page.waitForURL(`${pageHref('features')}#pf-panel-youtube`);
+    await expect(page.locator('#pf-panel-youtube')).toBeInViewport();
+    await expect(page.locator('[data-pf-tab="youtube"]')).toHaveAttribute('aria-selected', 'true');
+    await page.goto(`${lpHref}#smartphone`);
+    expect(page.url()).toBe(`${lpHref}#smartphone`);
+  });
+
+  test('音ボタンは1回目の押下で鳴り、止めたら別のページでも勝手に鳴らない', async ({ page }) => {
+    await page.goto(lpHref);
+    const btn = page.locator('#lp-bgm-toggle');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-label', '音を停止');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-label', '音を再生');
+    await page.goto(pageHref('story'));
+    await page.locator('h1').click();
+    await expect(btn).toHaveAttribute('aria-label', '音を再生');
+  });
+
+  test('メニューから別ページの節へ行け、同じページの節なら読み込み直さずに閉じる', async ({ page }) => {
+    await page.goto(lpHref);
+    await page.locator('#topbar-menu-btn').click();
+    await page.locator('#topbar-drawer a', { hasText: '会場モード' }).click();
+    await page.waitForURL(`${pageHref('features')}#venue`);
+    await page.locator('#topbar-menu-btn').click();
+    await expect(page.locator('#topbar-drawer [aria-current="page"]')).toHaveText('機能のくわしい説明');
+    await page.evaluate(() => { window.__same = true; });
+    await page.locator('#topbar-drawer a', { hasText: 'コメビュ' }).click();
+    await expect(page.locator('#topbar-drawer')).toBeHidden();
+    expect(await page.evaluate(() => window.__same === true && location.hash)).toBe('#comeview');
   });
 
   test('匿名Identicon: #lp-anonymous-identicon に説明と data 属性', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto(`${lpHref}#lp-anonymous-identicon`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#lp-anonymous-identicon`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#lp-anonymous-identicon');
     await expect(block).toBeVisible();
@@ -541,7 +579,7 @@ test.describe('lp-preview', () => {
 
   test('匿名Identicon: 390幅でリード表示・ブロック横はみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#lp-anonymous-identicon');
     await block.scrollIntoViewIfNeeded();
@@ -552,7 +590,7 @@ test.describe('lp-preview', () => {
 
   test('深いリンク #lp-top-commenters: ハッシュ付き URL とスクロール先', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto(`${lpHref}#lp-top-commenters`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#lp-top-commenters`, { waitUntil: 'domcontentloaded' });
 
     expect(page.url()).toMatch(/#lp-top-commenters/);
 
@@ -570,7 +608,7 @@ test.describe('lp-preview', () => {
 
   test('コメント送信ガイド: #lp-comment-compose-guide と390幅ではみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#lp-comment-compose-guide`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#lp-comment-compose-guide`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#lp-comment-compose-guide');
     await expect(block).toBeVisible();
@@ -585,7 +623,7 @@ test.describe('lp-preview', () => {
 
   test('音声コメント（Windows）: #lp-voice-comment と390幅ではみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#lp-voice-comment`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#lp-voice-comment`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#lp-voice-comment');
     await expect(block).toBeVisible();
@@ -627,7 +665,7 @@ test.describe('lp-preview', () => {
     await expect(kontaUserpage).toHaveAttribute('data-lp-feature', 'voice-comment-konta-userpage-mock');
     await expect(block).toContainText(/匿名/);
     await expect(kontaUserpage).toContainText(/こん太/);
-    await expect(kontaUserpage).toContainText(/このLP内/);
+    await expect(kontaUserpage).toContainText(/このページ内/);
     await expect(kontaUserpage).toContainText(/活動の記録/);
     await expect(kontaUserpage).toContainText(/実績/);
     await expect(kontaUserpage.locator('[data-lp-feature="voice-comment-konta-ach-mock"]')).toBeVisible();
@@ -639,7 +677,7 @@ test.describe('lp-preview', () => {
 
   test('音声コメント: #lp-voice-konta-userpage-mock をハッシュで開ける', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#lp-voice-konta-userpage-mock`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#lp-voice-konta-userpage-mock`, { waitUntil: 'domcontentloaded' });
     const target = page.locator('#lp-voice-konta-userpage-mock');
     await expect(target).toBeVisible();
     await expect(target).toHaveAttribute('data-lp-feature', 'voice-comment-konta-userpage-mock');
@@ -656,7 +694,7 @@ test.describe('lp-preview', () => {
 
   test('HTML保存: #html-save にサムネ付き来場見本があり、390幅ではみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#html-save`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#html-save`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#html-save');
     await expect(block).toBeVisible();
@@ -676,7 +714,7 @@ test.describe('lp-preview', () => {
 
   test('マーケ深掘り: #marketing-deep-features に四分位と nl-marketing-export-v1', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto(`${lpHref}#marketing-deep-features`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('report')}#marketing-deep-features`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#marketing-deep-features');
     await expect(block).toBeVisible();
@@ -689,7 +727,7 @@ test.describe('lp-preview', () => {
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#marketing-html-preview`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('report')}#marketing-html-preview`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#marketing-html-preview');
     await expect(block).toBeVisible();
@@ -709,7 +747,7 @@ test.describe('lp-preview', () => {
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#marketing-pricing-plan`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('report')}#marketing-pricing-plan`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#marketing-pricing-plan');
     await expect(block).toBeVisible();
@@ -725,9 +763,9 @@ test.describe('lp-preview', () => {
 
   test('対応10サービス・信頼・料金: #supported-platforms / #trust-privacy / #supporter-pricing が390幅ではみ出さずタブが切り替わる', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#supported-platforms`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('features')}#supported-platforms`, { waitUntil: 'domcontentloaded' });
     // html{scroll-behavior:smooth} とハッシュ移動が競合すると、タブが「安定しない／画面外」になりクリックが落ちる。
-    // 0.1.2289 で「この版で変わったこと」が長くなったあとに再現したので、この試験だけ滑らかスクロールを止める。
+    // この試験だけ滑らかスクロールを止める。
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
 
     const pf = page.locator('#supported-platforms');
@@ -742,11 +780,13 @@ test.describe('lp-preview', () => {
     await expect(pf.locator('.lp-unreleased-box')).toContainText(/近日公開/);
     expect(await pf.evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
 
+    await page.goto(pageHref('records'), { waitUntil: 'domcontentloaded' });
     const trust = page.locator('#trust-privacy');
     await trust.scrollIntoViewIfNeeded();
     await expect(trust).toContainText(/株式会社ベストトラスト/);
     expect(await trust.evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
 
+    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
     const pricing = page.locator('#supporter-pricing');
     await pricing.scrollIntoViewIfNeeded();
     await expect(pricing).toContainText(/月額 980 円/);
@@ -756,7 +796,7 @@ test.describe('lp-preview', () => {
 
   test('マーケ読み方: #marketing-what-you-can-do に3人の吹き出し・390幅ではみ出しなし', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${lpHref}#marketing-what-you-can-do`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('report')}#marketing-what-you-can-do`, { waitUntil: 'domcontentloaded' });
 
     const block = page.locator('#marketing-what-you-can-do');
     await expect(block).toBeVisible();
@@ -769,7 +809,7 @@ test.describe('lp-preview', () => {
 
   test('クロージング: 390幅で夜空の文が見え、音ボタンが切り替わる', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageHref('story'), { waitUntil: 'domcontentloaded' });
 
     const section = page.locator('.lp-coda');
     await section.scrollIntoViewIfNeeded();
@@ -790,7 +830,7 @@ test.describe('lp-preview', () => {
     const block = page.locator('#lp-extension-pseudo-flow');
     for (const w of [320, 390, 768, 1024]) {
       await page.setViewportSize({ width: w, height: 900 });
-      await page.goto(`${lpHref}#lp-extension-pseudo-flow`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${pageHref('guide')}#lp-extension-pseudo-flow`, { waitUntil: 'domcontentloaded' });
       await expect(page).toHaveURL(/#lp-extension-pseudo-flow/);
       await expect(block).toBeVisible();
       await block.scrollIntoViewIfNeeded();
@@ -803,7 +843,7 @@ test.describe('lp-preview', () => {
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto(`${lpHref}#lp-extension-pseudo-flow`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${pageHref('guide')}#lp-extension-pseudo-flow`, { waitUntil: 'domcontentloaded' });
     const lead = page.locator('#lp-extension-pseudo-flow .lp-pseudo-flow__lead');
     await lead.scrollIntoViewIfNeeded();
     const rgb = await lead.evaluate((el) => {
@@ -827,7 +867,7 @@ test.describe('lp-preview', () => {
     const block = page.locator('#lp-extension-live-scene');
     for (const w of [320, 390, 768, 1024]) {
       await page.setViewportSize({ width: w, height: 900 });
-      await page.goto(`${lpHref}#lp-extension-live-scene`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${pageHref('guide')}#lp-extension-live-scene`, { waitUntil: 'domcontentloaded' });
       await expect(page).toHaveURL(/#lp-extension-live-scene/);
       await expect(block).toBeVisible();
       await block.scrollIntoViewIfNeeded();
@@ -843,7 +883,7 @@ test.describe('lp-preview', () => {
 
     for (const w of [320, 390, 768, 1024]) {
       await page.setViewportSize({ width: w, height: 900 });
-      await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
+      await page.goto(pageHref('guide'), { waitUntil: 'domcontentloaded' });
       await section.scrollIntoViewIfNeeded();
       await expect(callout).toBeVisible();
       await expect(trio).toBeVisible();

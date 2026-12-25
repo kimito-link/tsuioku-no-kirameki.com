@@ -284,11 +284,17 @@ test('保存を待っている行は、同じタブで別の配信へ切り替�
   const rowsB = everyRow(await readPlaces(sw, liveB));
   expect(rowsB.some((row) => row?.text === 'つぎの配信' && String(row?.commentNo ?? '').trim() === '1')).toBe(true);
   expect(hasWaiting(rowsB)).toBe(false);
-  expect(
-    everyRow(await readPlaces(sw, liveA)).some(
-      (row) => row?.text === 'テスト' && String(row?.commentNo ?? '').trim() === '11'
+  // 前の配信の待ち行の保存は、次の配信の保存より後に終わることがある。
+  await expect
+    .poll(
+      async () =>
+        everyRow(await readPlaces(sw, liveA)).some(
+          (row) => row?.text === 'テスト' && String(row?.commentNo ?? '').trim() === '11'
+        ),
+      POLL
     )
-  ).toBe(true);
+    .toBe(true);
+  expect(hasWaiting(everyRow(await readPlaces(sw, liveB)))).toBe(false);
 });
 
 test('同じタブで別の番組へ移ったあと、残っている前の番組の開始時刻でコメントの時刻をずらさない', async ({ context }) => {

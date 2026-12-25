@@ -1,0 +1,72 @@
+/* 公式サイトのトップと説明ページ(story / features / guide / report / records)で共用。
+   読む順: lp-base → site-chrome-lp → app-download → lp-layout → yukkuri-thread → lp-sections(同じ強さの指定の勝ち負けが変わるので順を変えない)。 */
+/* lp-img-auto-height: width/height 属性は縦横比の予約のためだけ(CSS の片側指定を歪めない) */
+:where(img[width][height]){height:auto}
+:root{
+  --bg1:#f7f1e7;--bg2:#e8dac4;--paper:rgb(255 251 245 / 92%);--ink:#2c2117;--muted:#4f4338;
+  --line:rgb(88 62 28 / 12%);--gold:#c98e2b;--sky:#3d708d;--mint:#0f5e4f;--blue:#255d9b;
+  --violet:#5645ad;--brown:#8a3d19;--slate:#56534e;--red:#952b2a;--ruby:#d15d88;--amber:#f3aa25;
+  --text-primary:#2c2117;--text-secondary:#4f4338;--text-on-dark:#fff7ef;--text-on-dark-secondary:#e5d7cb;--text-on-dark-muted:#d6c6ba;
+  --shadow:0 18px 44px rgb(70 49 20 / 12%);--r1:34px;--r2:24px;--r3:18px;--maxw:1160px;
+  --space-xs:8px;--space-sm:16px;--space-md:24px;--space-lg:32px;--space-xl:48px;--space-2xl:64px;
+  --shell-pad:16px;
+  --lh-tight:1.35;--lh-ui:1.58;--lh-mock:1.68;--lh-body:1.82;--lh-relaxed:1.92;--lh-heading:1.22;--lh-display:1.16;
+  --prose-width:min(36.25rem,100%);
+  --anchor-offset:56px;
+  /* 夜桜（宇宙・天の川の脇役として低彩度で重ねる） */
+  --lp-yoz-night: rgb(36 28 58 / 14%);
+  --lp-yoz-petal-soft: rgb(255 210 228 / 42%);
+  --lp-yoz-petal-mid: rgb(220 150 185 / 32%);
+  --lp-yoz-lantern: rgb(255 195 160 / 18%);
+  --lp-yoz-mist: rgb(140 95 150 / 10%);
+}
+@media (width >= 480px){
+  :root{--shell-pad:clamp(16px,3.2vw,28px)}
+}
+@media (width >= 768px){
+  :root{--prose-width:min(40rem,100%)}
+}
+@media (width >= 1024px){
+  :root{--prose-width:min(44rem,100%);--maxw:1224px}
+}
+@media (width >= 1440px){
+  :root{--prose-width:min(48rem,100%);--maxw:1280px}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth;overflow-x:hidden}
+body{
+  margin:0;color:var(--text-primary);font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;
+  overflow-x:hidden;
+  background:
+    radial-gradient(ellipse 85% 55% at 6% 96%, var(--lp-yoz-night), transparent 52%),
+    radial-gradient(ellipse 70% 48% at 98% 4%, var(--lp-yoz-petal-soft), transparent 46%),
+    radial-gradient(circle at top right, rgb(132 184 207 / 45%), transparent 28%),
+    radial-gradient(circle at left 14% top 18%, rgb(248 221 186 / 70%), transparent 20%),
+    linear-gradient(180deg,var(--bg1),#f1e7da 46%,var(--bg2));
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+    linear-gradient(rgb(95 70 36 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(95 70 36 / 4%) 1px, transparent 1px);
+  background-size:30px 30px;mask-image:linear-gradient(180deg,rgb(0 0 0 / 45%),transparent 86%);
+}
+a{color:inherit}
+.shell{width:min(calc(100% - 2 * var(--shell-pad)),var(--maxw));margin:0 auto}
+.visually-hidden{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);
+  white-space:nowrap;border:0
+}
+.skip-link{
+  position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;z-index:1000
+}
+.skip-link:focus{
+  left:max(12px, env(safe-area-inset-left, 12px));
+  top:max(12px, env(safe-area-inset-top, 12px));
+  width:auto;height:auto;overflow:visible;clip:auto;
+  padding:10px 16px;border-radius:12px;
+  background:rgb(255 251 245 / 96%);color:var(--ink);font-weight:700;font-size:.95rem;
+  text-decoration:none;line-height:var(--lh-tight);
+  box-shadow:0 8px 28px rgb(45 36 28 / 18%);
+  outline:2px solid var(--gold);outline-offset:2px
+}

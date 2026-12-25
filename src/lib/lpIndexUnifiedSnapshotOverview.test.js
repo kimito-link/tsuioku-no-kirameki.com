@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'records.html');
 
 /**
  * unified-snapshot-overview セクション内の文字列を返す。
@@ -20,14 +20,14 @@ function overviewBlock(html) {
   if (start < 0) return '';
   const candidates = [
     html.indexOf('id="snapshot-gift-detail"', start),
-    html.indexOf('id="marketing-features"', start)
+    html.indexOf('id="record-cta"', start)
   ].filter((p) => p > start);
   const end = candidates.length ? Math.min(...candidates) : html.length;
   return html.slice(start, end);
 }
 
 describe('lpIndexUnifiedSnapshotOverview', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('セクションが存在し data 属性が付く', () => {
     expect(html).toContain('id="unified-snapshot-overview"');

@@ -152,6 +152,7 @@
 .topbar__nav a:hover,.topbar__nav a:focus-visible{
   background:rgb(79 172 254 / 14%);border-color:rgb(79 172 254 / 22%);color:#fff
 }
+.topbar__nav a.page{margin-top:10px;font-weight:700;color:#8ec8ff}
 .topbar__nav a.cta{
   margin-top:8px;text-align:center;font-weight:700;
   background:linear-gradient(135deg,var(--gold),#ddb25d);color:#2e1606;border-color:rgb(142 90 10 / 20%)

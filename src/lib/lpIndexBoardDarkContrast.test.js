@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'guide.html');
 
 /**
  * @param {string} html
@@ -26,7 +26,7 @@ function openingTagOfPseudoFlowRoot(html) {
 }
 
 describe('lpIndexBoardDarkContrast', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('#lp-extension-pseudo-flow ルートに board を付けない（.board p との詳細度競合を避ける）', () => {
     const tag = openingTagOfPseudoFlowRoot(html);
@@ -34,6 +34,8 @@ describe('lpIndexBoardDarkContrast', () => {
   });
 
   it('スタイルに board と疑似フローのペア上書き（.board.lp-extension-pseudo-flow）に依存しない', () => {
-    expect(html.includes('.board.lp-extension-pseudo-flow')).toBe(false);
+    const css = readFileSync(path.join(repoRoot, 'tsuioku-no-kirameki/assets/css/lp-sections.css'), 'utf8');
+    expect(css).toContain('.lp-extension-pseudo-flow');
+    expect(css).not.toContain('.board.lp-extension-pseudo-flow');
   });
 });

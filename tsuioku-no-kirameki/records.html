@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>記録のしくみと保存先 | 君斗りんくの追憶のきらめき</title>
+    <link rel="icon" href="images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+    <meta name="description" content="コメントがどこに残るか、取りこぼしをどう減らしているか、まだ直している途中のことを書いています。">
+    <meta name="theme-color" content="#0a1228">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="canonical" href="https://tsuioku-no-kirameki.com/records.html">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://tsuioku-no-kirameki.com/records.html">
+    <meta property="og:title" content="記録のしくみと保存先 | 君斗りんくの追憶のきらめき">
+    <meta property="og:description" content="コメントがどこに残るか、取りこぼしをどう減らしているか、まだ直している途中のことを書いています。">
+    <meta property="og:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="君斗りんくの追憶のきらめき">
+    <meta property="og:locale" content="ja_JP">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="assets/css/lp-base.css">
+    <!-- ヘッダー/ドロワー/フッターとゆっくり吹き出しは /live/ と共用。読む順は lp-base.css の頭に書いてある。 -->
+    <link rel="stylesheet" href="assets/css/site-chrome-lp.css">
+    <link rel="stylesheet" href="assets/css/app-download.css">
+    <link rel="stylesheet" href="assets/css/lp-layout.css">
+    <link rel="stylesheet" href="assets/css/yukkuri-thread.css">
+    <link rel="stylesheet" href="assets/css/lp-sections.css">
+    <script>
+      if (location.hash.length > 1) document.documentElement.classList.add('lp-jump');
+      addEventListener('click', (e) => {
+        if (e.target.closest?.('a[href^="#"]')) document.documentElement.classList.add('lp-jump');
+      }, true);
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">メインコンテンツへ</a>
+    <div id="page-top" aria-hidden="true"></div>
+    <script src="assets/js/site-chrome-lp.js" data-part="header" data-base="" data-current="records"></script>
+
+    <main id="main-content">
+      <header class="lp-page-head">
+        <div class="shell">
+          <p class="lp-page-head__back"><a href="./">追憶のきらめき トップ</a></p>
+          <h1>記録のしくみと保存先</h1>
+          <p class="lp-page-head__lead">コメントがどこに残るか、取りこぼしをどう減らしているか、まだ直している途中のことを書いています。</p>
+          <nav aria-label="このページの目次">
+            <ul class="lp-page-links">
+              <li><a href="#trust-privacy">保存と信頼</a></li>
+              <li><a href="#record-foundation">取りこぼしにくい理由</a></li>
+              <li><a href="#record-results">取りこぼし対策</a></li>
+              <li><a href="#record-transparency">改善中のこと</a></li>
+              <li><a href="#backfill-instant">過去のコメントの取り込み</a></li>
+              <li><a href="#commenter-record-quality">コメントした人の記録</a></li>
+              <li><a href="#unified-snapshot-overview">状況をひとつにまとめる計画</a></li>
+              <li><a href="#snapshot-gift-detail">ギフトを二重に数えない</a></li>
+              <li><a href="#snapshot-ranking">3種類のランキング</a></li>
+              <li><a href="#north-star-mirror-lanes">公式値のレーン</a></li>
+              <li><a href="#snapshot-multi-tab-safety">複数タブで開いたとき</a></li>
+              <li><a href="#snapshot-observability">取れていない理由の表示</a></li>
+              <li><a href="#snapshot-future-comparison">他の人の配信との比較（予定）</a></li>
+              <li><a href="#record-cta">試す前に見るところ</a></li>
+            </ul>
+          </nav>
+        </div>
+      </header>
+
+      <section class="section" id="trust-privacy" aria-labelledby="trust-privacy-heading" data-lp-feature="trust-privacy">
+        <div class="shell">
+          <div class="board">
+            <div class="section-head" style="margin-bottom:var(--space-md)">
+              <h2 id="trust-privacy-heading">記録の場所と信頼（保存先・外部送信・決済）</h2>
+              <p>
+                コメント記録をどこに保存し、何が外部に送られるか（送られないか）を、プライバシーポリシーと実装の事実どおりにまとめています。
+              </p>
+            </div>
+            <div class="lp-trust-grid">
+            <article class="lp-trust-card">
+              <h3>記録は既定で「この PC の中」</h3>
+              <p>ライブ配信だけでなく、利用者が開いている動画・録画のページでも、同じ目的で手元のブラウザ内だけに記録します。コメント記録は <code>chrome.storage.local</code> とブラウザ内の IndexedDB に保存され、他のサイトや他の拡張からは読めません。「場の空気バランス」などのコメント傾向は、キーワードによる目安の分類としてこのブラウザの中だけで行い、外部の AI には送りません。第三者へのデータ販売・提供も行いません。</p>
+            </article>
+            <article class="lp-trust-card">
+              <h3>外部送信はオプトインのニコ生共有のみ</h3>
+              <p>「📱 スマホで見る」を利用者本人が ON にしたときだけ、<strong>ニコ生の画面の範囲</strong>をサーバーへ送ります（初期は OFF・24時間で削除）。他9サービスの記録は共有機能でも送信しません。</p>
+            </article>
+            <article class="lp-trust-card">
+              <h3>決済とトラッキングの扱い</h3>
+              <p>サポーター決済は Stripe が扱い、カード番号は本拡張や本サーバーに届きません。公式サイトと拡張に広告トラッキングや Google Analytics は入れていません（※スマホ WEB/アプリの予期しないエラーのみ、コメント本文を含めず Sentry へ送信します）。</p>
+            </article>
+            <article class="lp-trust-card">
+              <h3>運営情報と問い合わせ先</h3>
+              <p>運営事業者：<strong>株式会社ベストトラスト</strong>（住所・電話番号は特商法どおり請求があれば遅滞なく開示）。お問い合わせは公式 LINE「Kimito-Link Project」（<a href="https://line.me/R/ti/p/@kimitolink" target="_blank" rel="noopener">@kimitolink</a>）へお願いします。詳しくは <a href="privacy.html">プライバシーポリシー</a>・<a href="tokushoho.html">特定商取引法に基づく表記</a> をご確認ください。</p>
+            </article>
+          </div>
+            <div class="lp-cta-row">
+              <a class="btn primary lp-pc-only" href="https://chromewebstore.google.com/detail/%E5%90%9B%E6%96%97%E3%82%8A%E3%82%93%E3%81%8F%E3%81%AE%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D/cjbabignmmodaickpeckiojjabnlogdb" target="_blank" rel="noopener noreferrer">Chrome ウェブストアで入手（無料）</a>
+              <a class="btn primary lp-touch-only" href="./#smartphone">スマホで使う（無料）</a>
+              <a class="btn secondary" href="https://app.tsuioku-no-kirameki.com/supporter" target="_blank" rel="noopener noreferrer">サポーター（マーケ分析）を見る</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section lp-record-foundation" id="record-foundation" aria-labelledby="record-foundation-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="record-foundation-heading">コメントを取りこぼしにくい理由</h2>
+            <p>
+              コメントが後から増えるだけでは、土台が弱いままです。保存経路を先に強め、
+              保存済みデータへの後補完と配信終了後の一括回収を分けて設計することで、
+              配信中も配信後もコメント記録を積み上げやすくしています。
+            </p>
+          </div>
+          <div class="lp-record-grid">
+            <article class="lp-record-card fade d1">
+              <h3>1. 保存基盤を先に強くする</h3>
+              <p>
+                ファイル保存も含む保存基盤を見直し、流れている最中のコメントをまず記録として残しやすくしました。
+                最初の取り込みで全部そろわなくても、記録の核が残る前提に寄せています。
+              </p>
+            </article>
+            <article class="lp-record-card fade d2">
+              <h3>2. 保存済みデータへ後補完できる</h3>
+              <p>
+                初動で userId・表示名・アイコン列の材料を取りこぼしても、
+                保存済みデータへあとから足せる設計です。コメント記録を「その瞬間だけ」で終わらせません。
+              </p>
+            </article>
+            <article class="lp-record-card fade d3">
+              <h3>3. 配信終了後も深掘り回収を狙える</h3>
+              <p>
+                配信終了後の一括取得で deep harvest を走らせ、配信中に追いつかなかった分の回収を狙えます。
+                長時間配信でも、記録データを貯めて育てる運用に向く構成です。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="record-results" aria-labelledby="record-results-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="record-results-heading">取りこぼしを減らした記録</h2>
+            <p>
+              ここで言う「減らした」は「完全に残る」という意味ではありません。
+              取りこぼしにくさ、あとから埋め直せる余地、配信終了後に回収を狙える幅が前より増えたことを丁寧に伝えます。
+            </p>
+          </div>
+          <div class="lp-record-proof">
+            <article class="lp-record-proof__item fade d1">
+              <strong>取得安定</strong>
+              <h3>初回保存の欠落を減らしやすく</h3>
+              <p>コメントがあとから増える前提だけに頼らず、まず保存の土台を安定させる方向で改善しています。</p>
+            </article>
+            <article class="lp-record-proof__item fade d2">
+              <strong>回収力向上</strong>
+              <h3>後補完と終了後回収を両立</h3>
+              <p>保存済みデータへの後補完と、配信終了後の一括 deep harvest を組み合わせ、初動で落ちた情報の回復余地を増やしました。</p>
+            </article>
+            <article class="lp-record-proof__item fade d3">
+              <strong>復元しやすさ</strong>
+              <h3>画面が不安定でも記録を起点に戻しやすい</h3>
+              <p>配信画面が一時的に崩れても、残っている記録データをもとに補完や再集計を進めやすい構造です。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="record-transparency" aria-labelledby="record-transparency-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="record-transparency-heading">まだ改善中の点も、先に書きます</h2>
+            <p>
+              信頼感のために、強いところだけではなく限界も明記します。
+              LP では「どこまで改善したか」と「まだ改善中の課題」を分けて示します。
+            </p>
+          </div>
+          <div class="board fade d1">
+            <h3>透明性のある前提</h3>
+            <p>改善は進んでいますが、完全保証とは書きません。実運用で起きるズレも、最初から共有します。</p>
+            <ul class="lp-record-transparency-list">
+              <li><strong>完全保証ではありません。</strong> 記録安定・後補完・配信終了後回収を積み上げていますが、放送の全コメントが必ず残るとは言い切りません。</li>
+              <li><strong>アイコン列の精度は改善中です。</strong> アイコンやプロフィール情報は別経路で遅れて届くことがあり、後補完でそろう場面もあれば欠ける場面もあります。</li>
+              <li><strong>UI変化の影響は受けます。</strong> 画面が不安定でも復元しやすくしていますが、元データ側に現れなかった情報まで無条件に戻せるわけではありません。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="backfill-instant" aria-labelledby="backfill-instant-heading" data-lp-feature="backfill-instant">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="backfill-instant-heading">過去ログを「開いた瞬間に・一気に・ローディングなし」で取り切る（v0.1.642〜682 で連続根治）</h2>
+            <p>
+              配信を開いたら、<strong>むかしのコメントまで遡って一気に取り切る</strong>のが本来の動きです。「○% 取得中」のような途中経過は出さず、<strong>静かに集めきってから「集めきったよ」と完成だけ</strong>を出します。実は過去ログの取り込みは、配信を開いてから<strong>数秒</strong>で一気に掘り切っています。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>取りこぼしの根治（v0.1.647 / 654）</strong> — たくさん取り込んだのに、記録への書き込みが追いつく前に配信を切り替えたりタブを離れたりすると、取り込んだ数千件が記録に残らないことがありました。こまめに記録へ書き込むようにして、中断しても取りこぼさないようにしました。</p>
+            <p><strong>次の配信でも止まらない（v0.1.651）</strong> — ある配信を取り切ったあと、別の配信を開いても過去ログ取得が始まらず数%で止まる不具合を修正しました。</p>
+            <p><strong>途中で止まっても自動で続ける（v0.1.658）</strong> — コメントが少ない区間でいったん進めなくても、公式の件数にまだ届いていなければ「続きがある」とみて自動でもう一度遡ります。</p>
+            <p><strong>複数タブでも並行して取り切る（v0.1.663）</strong> — ニコ生のタブを複数開いているとき、これまでは1配信ずつ順番でしたが、<strong>2配信までは同時に並行</strong>して取り込めるようにしました（単一タブのときの動きは変わりません）。</p>
+            <p><strong>開いた瞬間に全部表示（v0.1.650）</strong> — 一度見た配信を開き直すと、IDB／セッションキャッシュから<strong>すぐに全コメントが表示</strong>されます（ローディングを待たずにドンと出ます）。</p>
+            <p><strong>長い配信でも最後まで粘る（v0.1.665）</strong> — 3時間級の配信で取り込みが 7割など途中で止まったまま動かなくなることがあったのを根治しました。前進できている限り自動の取り直しを続け、公式の件数に届くまで粘ります。</p>
+            <p><strong>並行取得の安全装置（v0.1.664）</strong> — ページが重くなっているときは並行取り込みを自動で1配信ずつにゆるめ、画面のカクつきを防ぎます（軽くなれば自動で並行に戻ります）。</p>
+            <p><strong>ほぼ100%まで取り切る大幅安定化（v0.1.691〜697）</strong> — 大量取得時に保存前へ消えてしまう欠落を根治し、途中参加でも<strong>過去ログをほぼ100%</strong>記録できるようになりました。取得が中断しても自動でやり直し、空振り時は早めに仕切り直すので取得開始も速くなっています。タブを閉じても取得を続ける Service Worker 基盤も搭載しました（段階導入中）。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="commenter-record-quality" aria-labelledby="commenter-record-quality-heading" data-lp-feature="commenter-record-quality">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="commenter-record-quality-heading">コメンター記録の質を上げる（v0.1.245-247 で 3 段改善）</h2>
+            <p>
+              応援コメントを「<strong>誰が</strong>・<strong>どんな表示名で</strong>」残すかは、後から振り返るときに大切な情報です。v0.1.245-247 で<strong>コメンター記録の質</strong>を段階的に改善しました。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>v0.1.245 ― コメント uid 解決率改善</strong> — niconico の <code>/v2/watch/member.json</code> 経路を新たに hook し、これまで取りこぼしていた uid を拾えるようにしました（<strong>15.9% → 50%+ を目標</strong>に取り組み中、実機検証段階）。</p>
+            <p><strong>v0.1.246 ― nickname 衝突統一</strong> — popup で同じ user_id に対して<strong>別 nickname が並ぶ</strong>場面（実機で観測された「とうふ」 vs 「ball_football」など）を、<strong>「ユーザー別応援件数」の aggregate 結果を正本</strong>に他 section が render 時に上書きする仕組みで統一しました。</p>
+            <p><strong>v0.1.247 ― nickname map 減少バグ修正</strong> — SPA 遷移中の <code>liveId → null</code> 誤検出により、4 種類の map が <strong>109 件 → 56 件</strong>に不要な clear をしてしまうバグを修正。「両者 non-null かつ別 lv」のときだけ切替と判定する厳格判定を導入しました。</p>
+            <p><strong>残る限界</strong> — niconico 本体側で uid を出していないコメント（古い API 経路・cookie 未送信状態など）は原理的に取れません。追加の hook 経路を継続して探しています。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="unified-snapshot-overview" aria-labelledby="unified-snapshot-overview-heading" data-lp-feature="unified-snapshot-overview">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="unified-snapshot-overview-heading">状況把握をひとつのスナップショットにまとめる（計画）</h2>
+            <p>
+              これまでバラバラに記録していた「ギフト」「ランキング」「取得状況」「複数タブの状態」「拡張パネルの位置」「時系列グラフ」を、<strong>ひとつのスナップショット</strong>にまとめる計画です。判断しやすくなり、後から「なぜそうなったか」を追えるようになります。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>今いまできていること</strong> — ギフト・公式値・liveId 整合性の記録（v0.1.192 MCP Bridge Phase 1a が土台）に加え、v0.1.236-247 で <strong>公式値レーン（北極星）の 4 レーン鏡映し</strong>・<strong>NDGR メッセージ重複除去</strong>・<strong>コメント uid 解決率改善</strong>・<strong>nickname 衝突統一</strong>・<strong>nickname map 減少バグ修正</strong>まで段階的に進めました（詳細は以降の section）。</p>
+            <p><strong>これから（計画中）</strong> — 応援ランキング・観測経路の健全性・複数タブ状態・パネル位置・時系列グラフをひとつにまとめます（現在は別々に動いています）。</p>
+            <p><strong>将来の予定</strong> — 他の人の配信との比較情報も AI が出せるように、控えめに広げていきます。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="snapshot-gift-detail" aria-labelledby="snapshot-gift-detail-heading" data-lp-feature="snapshot-gift-detail">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="snapshot-gift-detail-heading">同じギフトをダブって数えない仕組み（v0.1.238/239 で NDGR 経路を実装）</h2>
+            <p>
+              ギフトは「演出」「コメント行」「公式の集計」と複数の経路で観測できます。それぞれを別々に数えると<strong>同じ 1 件のギフトが二重・三重に重複</strong>することがあるため、<strong>送信者と時刻を手がかりに 1 件として数えなおす</strong>仕組みです。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>判断材料</strong> — 誰が（送り手・送信者）・いつ（時刻）・何を（アイテム）を組にして照合します。</p>
+            <p><strong>v0.1.238/239 で実装した経路</strong> — NDGR（ニコ生公式コメント配信）の <strong>Message ID 単位の重複除去</strong>を入れました。<strong>4 軸独立調査（分散システム / Bilibili scale / cross-platform / 既存 OSS）が完全一致した 7 原則</strong>をベースに設計し、4096 件 FIFO cap で live 切替時に reset します。</p>
+            <p><strong>これから</strong> — DOM 演出経路・ギフト履歴経路を含む<strong>全経路統合 dedupe</strong>へ拡張予定です。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="snapshot-ranking" aria-labelledby="snapshot-ranking-heading" data-lp-feature="snapshot-ranking">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="snapshot-ranking-heading">3 種類のランキングをひとつのスナップショットに（計画）</h2>
+            <p>
+              ニコ生のランキングは <strong>応援ランキング</strong>（コメント件数ベース）・<strong>貢献度ランキング</strong>（公式イベント・ギフトポイント順）・<strong>広告（ニコニ広告）ランキング</strong> の 3 系統があり、画面の場所や更新タイミングが別々です。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>今いまできていること</strong> — 応援ランキング（拡張独自集計）と貢献度ランキング（公式 DOM スクレイプ）が別々に表示されます。</p>
+            <p><strong>これから</strong> — 3 つを<strong>同じ時刻のスナップショット</strong>として並べて、入れ違いや欠損が分かるように整える予定です。</p>
+            <p><strong>注意</strong> — 公式ランキングが取得できない時間帯はその枠だけ「未取得」になります（拡張のミスではなく観測タイミングの差です）。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="north-star-mirror-lanes" aria-labelledby="north-star-mirror-lanes-heading" data-lp-feature="north-star-mirror-lanes">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="north-star-mirror-lanes-heading">公式値レーン: 鏡のように貼り付け（v0.1.247 で 4 レーン揃いました）</h2>
+            <p>
+              ポップアップに <strong>公式値レーン（北極星）</strong> という枠を常設し、配信ページの<strong>公式 DOM をそのまま鏡のように貼り付け</strong>る仕組みです。拡張が再描画せず、ニコ生本体の見た目に合わせます（取得できないときも枠は閉じず、<strong>理由</strong>を残します）。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>今いまできていること</strong> — <strong>レーン 3 イベント累計スコア</strong>（v0.1.240）／<strong>レーン 4 番組累計ポイント</strong>（v0.1.242）／<strong>レーン 5 イベント現在順位</strong>（v0.1.240）／<strong>+α 広告ランキング</strong>（v0.1.237）の 4 レーンを popup に鏡映し。</p>
+            <p><strong>取れない時間帯も枠は閉じない</strong> — 6 種類の理由（イベント不参加・ギフト 0 件・サイドバー未描画・取得エラー・取得中・未取得）で<strong>原因が一目でわかる</strong> placeholder を出します（v0.1.244）。</p>
+            <p><strong>NDGR からの代替表示</strong> — 鏡が取れないときも、NDGR 経由で取れた現在順位・累計スコアをテキストで補います（v0.1.241）。</p>
+            <p><strong>レーン 1・2 は別経路を検討中</strong> — 貢献度ランキング・ギフト履歴は cross-origin iframe の Vue mount が不完全なため、広告レーン（+α）が常時取れる代替として機能しています。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="snapshot-multi-tab-safety" aria-labelledby="snapshot-multi-tab-safety-heading" data-lp-feature="snapshot-multi-tab-safety">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="snapshot-multi-tab-safety-heading">複数タブで開いてもランキングが消えない（v0.1.195 / v0.1.247 で連続改善）</h2>
+            <p>
+              同じ配信を<strong>複数タブで同時に開く</strong>と、片方のタブで取れたランキングがもう片方のタブの観測で<strong>上書き消去される</strong>ことがありました。v0.1.195 で、保存前に他タブが書いた値を読みなおして<strong>3-way merge</strong>する仕組みに変更し、消えにくくしました。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>これまで（v0.1.194 以前）</strong> — 別タブの値を見ずに上書きする実装で、まれにランキング枠が空・「読み込み中」のままなどの症状が出ました。</p>
+            <p><strong>今いまできていること</strong> — 別タブが直前に書いた値も保持して、新しい観測値とまとめて保存します（ランキングが残る・並行運用が安定）。</p>
+            <p><strong>v0.1.247 で追加修正</strong> — SPA 遷移中の <strong>liveId → null 遷移</strong>を誤検出して 4 種類の map（nickname 等）を不要に <strong>109 件 → 56 件</strong>と clear してしまうバグを修正しました。両者 non-null かつ別 lv のときだけ切替と判定する厳格判定を導入。</p>
+            <p><strong>これから</strong> — タブごとの観測カウンタを並べて見られる「複数タブ状況スナップショット」を計画中です。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="snapshot-observability" aria-labelledby="snapshot-observability-heading" data-lp-feature="snapshot-observability">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="snapshot-observability-heading">「なぜ取れていないか」がわかる仕組み（v0.1.244 で北極星レーンに 6 種類実装）</h2>
+            <p>
+              観測が失敗したとき、<strong>原因を分類して残す</strong>と判断がしやすくなります。理由が「観測経路の停止」なのか「公式側の未提供」なのか「タブが閉じている」なのかを <strong>reason code</strong> として記録する仕組みです。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>例（観測層全体）</strong> — <code>FRONTEND_HOOK_BROKEN</code>（拡張のフック失敗）・<code>OFFICIAL_NOT_PROVIDED</code>（公式値が未提供）・<code>TAB_NOT_OPEN</code>（観測タブが閉じている）など。</p>
+            <p><strong>v0.1.244 で実装した北極星レーン側</strong> — popup の公式値レーンに <strong>6 種類の理由</strong>（イベント不参加・ギフト 0 件・サイドバー未描画・取得エラー・取得中・未取得）を細分化して表示する仕組みを入れました（<code>:empty::after</code> による reason 別 placeholder text）。診断 JSON の state も 7 値に細分化。</p>
+            <p><strong>今いまできていること（観測層全体）</strong> — source / capturedAt の記録は v0.1.190 系で導入済み、北極星レーンは v0.1.244 で reason 細分化済み。</p>
+            <p id="lp-fix-1473"><strong>取得率が 501% や 0% にならない（v0.1.1473〜1474）</strong> — 配信を切り替えたときに、<strong>前の配信の件数が残ったまま新しい配信の件数と比べられて</strong>、取得率が 501% と表示されることがありました。配信が変わったら前の値を捨てるようにしています。あわせて、<strong>まだ過去ログを取り込んでいる途中</strong>なだけなのに「取得率が下がり続けています」と警告していた誤報も直しました（取り込み中かどうかの判定が 2 箇所でくい違っていたのが原因です）。
+            <p><strong>これから</strong> — 北極星以外の全観測点でも reason code を統一する形を計画中です。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="snapshot-future-comparison" aria-labelledby="snapshot-future-comparison-heading" data-lp-feature="snapshot-future-comparison">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="snapshot-future-comparison-heading">他の人の配信と比較する機能（将来の予定）</h2>
+            <p>
+              将来的に、自分の配信と<strong>他の似たジャンルの配信</strong>を比較できる機能を計画しています。<strong>まだ未対応</strong>で、いまは使えません。プライバシーは最優先で、視聴者の<strong>個人情報は出さず</strong>、<strong>匿名化（hash）</strong>した集計値だけを扱う設計を検討中です。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>現時点</strong> — 比較機能はまだありません。今は自分の配信単独のスナップショットだけを扱います。</p>
+            <p><strong>これから</strong> — 同ジャンル・近い時間帯の配信を「比較対象」として AI が要約できるようにする予定です。</p>
+            <p><strong>プライバシー方針</strong> — 視聴者の個人を特定する情報は扱わず、匿名化（hash 化）した集計値のみ参照します。詳細はリリース時に明記します。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="record-cta" aria-labelledby="record-cta-heading">
+        <div class="shell">
+          <div class="board fade d1">
+            <div class="section-head" style="margin-bottom:0">
+              <h2 id="record-cta-heading">導入前に、試用判断に必要なところだけ見る</h2>
+              <p>
+                導入イメージと、実際に何がどこまで残るかを先に確認できます。
+              </p>
+            </div>
+            <div class="lp-record-cta__actions">
+              <a class="btn primary lp-pc-only" href="https://chromewebstore.google.com/detail/%E5%90%9B%E6%96%97%E3%82%8A%E3%82%93%E3%81%8F%E3%81%AE%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D/cjbabignmmodaickpeckiojjabnlogdb" target="_blank" rel="noopener noreferrer">Chrome Web Store でインストール</a>
+              <a class="btn primary lp-touch-only" href="./#smartphone">スマホで使う（無料）</a>
+              <a class="btn secondary" href="guide.html#extension-visual">導入イメージを見る</a>
+              <a class="btn secondary" href="guide.html#extension-guide">試用前に記録の流れを見る</a>
+            </div>
+            <div data-app-store-badges data-place="footer" data-lead="スマホでは、アプリ「ライブビュー」で見られます"></div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="lp-page-more" aria-labelledby="lp-page-more-heading">
+        <div class="shell">
+          <h2 id="lp-page-more-heading">ほかの説明</h2>
+          <ul class="lp-page-links">
+              <li><a href="./#lp-sb-start">はじめ方</a></li>
+              <li><a href="features.html">機能のくわしい説明</a></li>
+              <li><a href="guide.html">画面の見方と使い方</a></li>
+              <li><a href="report.html">マーケ分析レポート</a></li>
+              <li><a href="story.html">作った理由</a></li>
+          </ul>
+        </div>
+      </nav>
+    </main>
+
+    <script src="assets/js/app-store-badges.js"></script>
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base=""></script>
+    <script src="assets/js/lp-page.js"></script>
+    <script type="module" src="/app/referral-passthrough.js"></script>
+  </body>
+</html>

@@ -206,11 +206,6 @@
   "tsuioku-no-kirameki/assets/css/site-chrome-lp.css": {
     "fine-duration": 2
   },
-  "tsuioku-no-kirameki/index.html": {
-    "fine-duration": 9,
-    "fine-scale": 1,
-    "supported-fallback": 4
-  },
   "tsuioku-no-kirameki/privacy.html": {
     "fine-duration": 2
   }
