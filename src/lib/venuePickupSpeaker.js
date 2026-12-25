@@ -15,7 +15,10 @@
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { noteFaceName } from './letterFace.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
-import { anonymousDisplayLabel, nicoUserPageUrl } from './nicoUserPage.js';
+import { isGenericComeviewName } from './comeviewRows.js';
+import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { anonymousDisplayLabel, isNicoAnonymousScreen, nicoUserPageUrl } from './nicoUserPage.js';
+import { resolvePersonDisplay } from './personDisplayResolver.js';
 import { isNumericNicoUserId } from '../domain/user/identity.js';
 
 /**
@@ -37,8 +40,22 @@ export function resolvePickupSpeaker(speech, ctx = {}) {
   // ハンドルネーム: 発言行の名前 > 観測済みプロフィール(NDGR の発言は名前を持たないことが多い)。
   const rawName = String(speech?.name ?? '').replace(/\s+/g, ' ').trim() || String(ctx.profileNickname ?? '').replace(/\s+/g, ' ').trim();
   noteFaceName(uid, rawName);
+  const observed = isHttpUrl(ctx.profileAvatarUrl) ? String(ctx.profileAvatarUrl).trim() : '';
+  if (uid && !isNicoAnonymousScreen()) {
+    // ほかのサービスの人。数字の ID は画面の中だけの番号なので、ニコニコの人として出さない
+    const known = resolvePersonDisplay(uid, { title: rawName, idLine: '', nameLine: '' });
+    const face = anonymousIdenticonDataUrl(uid, 64);
+    return {
+      uid,
+      anon: false,
+      name: known ? known.title : anonymousDisplayLabel(uid, rawName),
+      idLine: '',
+      href: known ? known.href : '',
+      avatar: observed || face,
+      fallbackAvatar: face
+    };
+  }
   if (uid && isNumericNicoUserId(uid)) {
-    const observed = isHttpUrl(ctx.profileAvatarUrl) ? String(ctx.profileAvatarUrl).trim() : '';
     return {
       uid,
       anon: false,
@@ -50,10 +67,12 @@ export function resolvePickupSpeaker(speech, ctx = {}) {
     };
   }
   const key = uid || rawName || 'anonymous';
+  // 動画のギフト・広告は ID が無く名前だけで届く。名前がある人は名前で出す
+  const named = rawName !== '' && !isGenericComeviewName(rawName) && !isNiconicoAnonymousUserId(uid);
   return {
     uid,
     anon: true,
-    name: anonymousDisplayLabel(key, rawName),
+    name: named ? rawName : anonymousDisplayLabel(key, rawName),
     idLine: '',
     href: '',
     avatar: anonymousIdenticonDataUrl(key, 64),
