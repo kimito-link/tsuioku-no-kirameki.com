@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2626',
+    date: '2026-12-25',
+    summary: '動画の横の欄で、あとから分かった人数の札も出るように',
+    items: Object.freeze([
+      '動画を見ているときの横の欄の会場で、あとから分かった登録者数やフォロワー数の札も、席と返信した人に付くようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2625',
     date: '2026-12-25',
     summary: 'ニコ生のチャンネルで次の枠に前の枠が混ざらない',
