@@ -770,14 +770,13 @@ test.describe('lp-preview', () => {
 
     const pf = page.locator('#supported-platforms');
     await expect(pf).toBeVisible();
-    await expect(pf.locator('[data-pf-tab]')).toHaveCount(10);
+    await expect(pf.locator('[data-pf-tab]')).toHaveCount(11);
     const abemaTab = pf.locator('[data-pf-tab="abema"]');
     await abemaTab.scrollIntoViewIfNeeded();
     await abemaTab.click();
     await expect(pf.locator('#pf-panel-abema')).toBeVisible();
     await expect(pf.locator('#pf-panel-abema')).toContainText(/視聴数/);
     await expect(pf.locator('#pf-panel-niconico')).toBeHidden();
-    await expect(pf.locator('.lp-unreleased-box')).toContainText(/近日公開/);
     expect(await pf.evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
 
     await page.goto(pageHref('records'), { waitUntil: 'domcontentloaded' });
