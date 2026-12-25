@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "d76cc939faee4ec035f01a1f94c787c4a8e28d2c",
+  "base": "8143bf5a9e482daf1e8653f884375fe0f68a09be",
+  "at": "2026-12-25T17:09:05+00:00",
+  "fixedBy": "claude",
+  "what": "会場のギフトの「いつ投げたか」・広告に気づいた時刻・コメビュのコメント時刻・横の欄の記録の開始と話した内容の時刻・ギフト一覧(受信分)の時刻を jstParts / timeZone Asia/Tokyo で日本時間にする",
+  "why": "日本以外の時間帯の PC でこれらが PC の時間帯で出て、日本時間で出すレポート・CSV・マーケ分析(#2114)と食い違っていた",
+  "focus": "0時をまたぐ配信(23:30〜01:10 JST)・PCの時間帯(UTC/America/Los_Angeles)・日本時間のPCで文字が変わらないこと・時刻が無いときの空と「—」",
+  "files": [
+    ".pending-changelog/screen-clock-jst.md",
+    "src/extension/speechTranscriptPanel.js",
+    "src/lib/adObservationLog.js",
+    "src/lib/comeviewUserNotes.js",
+    "src/lib/comeviewUserNotes.test.js",
+    "src/lib/marketingGiftThrowLedger.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/platformMetrics.test.js",
+    "src/lib/screenClockJst.test.js",
+    "src/lib/venueGiftThrowsForUser.js",
+    "src/lib/venueGiftThrowsForUser.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
