@@ -4,6 +4,7 @@ import { pickAvatarUrlForUid } from './deriveAvatarUrlFromUid.js';
 import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/videoCommentDetail.js';
 import { videoAuthorLineHtml } from './videoWatch/videoReplyAuthor.js';
 import { videoPersonPageUrl } from './videoWatch/videoPersonPage.js';
+import { videoPersonName } from './videoWatch/videoPersonName.js';
 import { safeSlice } from './htmlText.js';
 import { VIDEO_REPLY_TEXT_MAX } from './videoWatch/videoReplyTally.js';
 /**
@@ -340,7 +341,7 @@ export function buildViewerBehaviorRow(person, history, opts = {}) {
   const hist = history && typeof history === 'object' ? history : null;
   const historyReady = opts.historyReady != null ? !!opts.historyReady : !!hist;
   const id = cleanId(src.id);
-  const name = String(src.name || hist?.name || id).replace(/\s+/g, ' ').trim() || id;
+  const name = videoPersonName(src.name || hist?.name, id);
   const relation = classifyViewerRelation(hist, historyReady);
   const liveVisits = hist?.liveVisits ?? null;
   const videoVisits = hist?.videoVisits ?? null;
@@ -504,7 +505,7 @@ export function buildViewerBehaviorBoard(input) {
   let pendingTotal = 0;
   for (const p of visible) {
     const rawId = cleanId(p?.id);
-    const name = String(p?.name || '').replace(/\s+/g, ' ').trim();
+    const name = videoPersonName(p?.name);
     const commentCount = nonNegIntOrNull(p?.commentCount) ?? 1;
     const giftCount = nonNegIntOrNull(p?.giftCount);
     const knownAmountJpy = nonNegIntOrNull(p?.knownAmountJpy);
@@ -539,7 +540,8 @@ export function buildViewerBehaviorBoard(input) {
         creatorReplies: listRepliesOf(p).creatorReplies,
         viewerReplies: listRepliesOf(p).viewerReplies,
         comments: Array.isArray(p?.comments) ? mergeVideoCommentLists(p.comments, []) : [],
-        handle: String(p?.handle || '').trim(),
+        // 名前の欄にしかハンドルが無い人は、@ を外す前の文字を席の ID と行き先に使う
+        handle: String(p?.handle || (/^@\S+$/.test(String(p?.name || '').trim()) ? p?.name : '')).trim(),
         channelId: String(p?.channelId || '').trim(),
         login: String(p?.login || '').trim(),
         channelUrl: String(p?.channelUrl || '').trim(),

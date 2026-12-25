@@ -9,6 +9,7 @@ import { commentMetaLineOf } from './commentMetaLine.js';
 import { withoutHiddenNegative } from './negativeVisibility.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
+import { videoPersonName } from './videoWatch/videoPersonName.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 import { personFaceKey } from './personFaceKey.js';
@@ -311,7 +312,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
         //   返した人の顔・@ハンドル・✓・チャンネルの住所も持たせる(videoReplyAuthor.js が描く)
         const allReplies = withoutHiddenNegative(videoRepliesReceivedBy(r)).map((/** @type {any} */ x) => ({
           id: String(x.channelId || x.id || '').trim(),
-          name: String(x.name || '').trim() || String(x.handle || '').replace(/^@/, '') || '視聴者',
+          name: videoPersonName(x.name, x.handle) || '視聴者',
           text: safeSlice(String(x.text || '').replace(/\s+/g, ' ').trim(), 140),
           kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' || x.isCreator === true ? 'creator' : 'viewer'),
           ...(String(x.handle || '').trim() ? { handle: String(x.handle).trim() } : {}),

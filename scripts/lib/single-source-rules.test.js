@@ -33,6 +33,7 @@ describe('1か所だけに置く決まり', () => {
       'nico-anonymous-number': 'const name = `匿名${n}`;',
       'yt-channel-url': 'a.href = `https://www.youtube.com/channel/${id}`;',
       'video-person-page': 'return { id, channelUrl: igProfileUrl(handle) };',
+      'video-person-name': "const name = fromAria.replace(/^@/, '').slice(0, 80);",
       'loading-mark': "status.textContent = '読み込み中…';",
       'face-person-key': 'img.src = guard.pickDisplaySrc(row.avatarUrl);',
     }[rule.id];

@@ -164,7 +164,7 @@ describe('画面から読んだ投稿者の並び(経路・読み直し)', () =>
     const videoAuthors = ytVideoCommentAuthorsFromDom(document, {});
     const videoComments = ytVideoCommentsFromDom(document, { nowMs: NOW });
     const model = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors, videoComments, livePeople: {}, recorded: {} });
-    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@shodai', '@oni', '@mimi', '@ee']);
+    expect(model.behavior.rows.map((r) => r.name)).toEqual(['shodai', 'oni', 'mimi', 'ee']);
     expect(JSON.stringify(model.videoRows)).not.toContain('pageAgeMs');
     expect(model.videoRows.map((r) => r.postedAtMs ?? r.at ?? r.recordedAt).filter(Boolean).every((v) => [NOW - 14 * DAY, NOW - 13 * DAY, NOW - 3 * DAY].includes(v))).toBe(true);
   });
@@ -176,7 +176,7 @@ describe('画面から読んだ投稿者の並び(経路・読み直し)', () =>
       { ...base, channelId: '', handle: '@second', name: '@second', postedAtMs: 9_999_999 },
     ];
     const model = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors, livePeople: {}, recorded: {} });
-    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@first', '@second']);
+    expect(model.behavior.rows.map((r) => r.name)).toEqual(['first', 'second']);
   });
 
   it('古さが無い投稿者(録画サービスなど)は投稿時刻の新しい順', () => {
@@ -185,7 +185,7 @@ describe('画面から読んだ投稿者の並び(経路・読み直し)', () =>
       { channelId: '', handle: '@new', name: '@new', amount: null, currency: '', postedAtMs: 9_000 },
     ];
     const model = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors, livePeople: {}, recorded: {} });
-    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@new', '@old']);
+    expect(model.behavior.rows.map((r) => r.name)).toEqual(['new', 'old']);
   });
 });
 

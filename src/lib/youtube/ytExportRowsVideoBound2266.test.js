@@ -24,11 +24,11 @@ describe('マーケHTMLの読み取り: 行ごとに動画を確かめる', () =
   it('動画を確かめられない行(リンクが無い)は入れない。返信はスレッドの先頭のリンクで確かめる', () => {
     const d = docOf(thread(B, 'UgB1', 'topB', vm('', '', 'replyNoLink')) + thread('', '', 'noProof'));
     const rows = readYtVideoCommentThreadSnapshot(d, { videoId: B });
-    expect(rows.map((r) => r.name)).toEqual(['@topB', '@replyNoLink']);
+    expect(rows.map((r) => r.name)).toEqual(['topB', 'replyNoLink']);
   });
   it('A の返信が B のスレッドに混ざっても入れない', () => {
     const d = docOf(thread(B, 'UgB1', 'topB', vm(A, 'UgA9', 'staleReply')));
-    expect(readYtVideoCommentThreadSnapshot(d, { videoId: B }).map((r) => r.name)).toEqual(['@topB']);
+    expect(readYtVideoCommentThreadSnapshot(d, { videoId: B }).map((r) => r.name)).toEqual(['topB']);
   });
   it('videoId を渡さない呼び方は今まで通り全部', () => {
     const d = docOf(thread(A, 'UgA1', 'oldA') + thread(B, 'UgB1', 'newB'));

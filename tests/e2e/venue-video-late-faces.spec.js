@@ -70,6 +70,8 @@ async function openVideo(context, isBusy) {
         if (icons.includes(name)) img.src = `https://yt3.ggpht.com/face-${name}=s88`;
         else img.removeAttribute('src');
       }
+      // YouTube は行を描いた直後、顔のボタンの読み上げ名(@ の無い名前の出どころ)がまだ空のことがある
+      if (!icons.includes(name)) el.querySelector('#author-thumbnail-button')?.removeAttribute('aria-label');
       el.querySelector('#content-text').textContent = `${name} のコメント`;
       document.getElementById('comments').append(el);
     }
@@ -93,6 +95,9 @@ test('動画の会場: アイコンがあとから届いた人も、1回目に�
   await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
   await expect.poll(async () => Object.keys(await faces()).length, { timeout: 30_000 }).toBe(EARLY.length);
   expect(await faces()).toEqual({ aozora: false, bunko: false, chika: false, daichi: false });
+  const names = () => page.locator('.nlsb-vgrid-unit .nl-story-userlane-meta__name').allTextContents();
+  // 読み上げ名がまだ無い行の人も、ほかの人と同じく @ の無い名前で出る(本物の動画で、開いた直後の40席だけ「@名前」だった)
+  expect((await names()).sort()).toEqual(EARLY);
   busy = false;
 
   // 続きのコメントと一緒に、先にいた人のアイコンも届く

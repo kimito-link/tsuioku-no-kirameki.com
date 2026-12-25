@@ -11,6 +11,7 @@
 import { isYtChannelId, parentYtCommentId, parseYtCommentAgeMs, parseYtCommentPublishedAtMs, YT_COMMENT_TEXT_MAX } from './ytVideoWatchMeta.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
 import { safeSlice } from '../htmlText.js';
+import { videoPersonName } from '../videoWatch/videoPersonName.js';
 
 /** 1 回の応答で読むコメントの上限(実測は 20 件。形が崩れて大量に来ても止める) */
 const PAGE_ROW_MAX = 500;
@@ -110,7 +111,7 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
     parentId: replyLevel > 0 ? parentId : '',
     channelId,
     id: channelId || handle || (name ? `name:${name}` : ''),
-    name: name.replace(/^@/, '') || name,
+    name: videoPersonName(name),
     handle,
     avatarUrl,
     isCreator: author.isCreator === true,

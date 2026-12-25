@@ -14,6 +14,7 @@ import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { safeSlice } from '../htmlText.js';
 import { ytCommentRowVideoId } from './ytCommentRowVideo.js';
+import { videoPersonName } from '../videoWatch/videoPersonName.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 // 「1万2345 回視聴」「1億2000万回視聴」。頭の「1万」や下の「2345」だけで読まない。
@@ -1225,9 +1226,9 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
   if (!name || /^@/.test(name)) {
     const aria = el.querySelector?.('#author-thumbnail-button')?.getAttribute?.('aria-label');
     const fromAria = String(aria || '').replace(/\s+/g, ' ').trim();
-    if (fromAria) name = fromAria.replace(/^@/, '').slice(0, 80);
+    if (fromAria) name = fromAria;
   }
-  if (!name) name = (handle ? handle.replace(/^@/, '') : '').slice(0, 80);
+  name = videoPersonName(name, handle).slice(0, 80);
   const avatarUrl = ytCommentAvatarUrlFromEl(el);
   const isCreator = Boolean(
     queryDeep(el, '.channel-owner, [class*="channel-owner"]')

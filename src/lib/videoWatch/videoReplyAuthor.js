@@ -3,6 +3,7 @@ import { anonymousIdenticonDataUrl } from '../anonymousIdenticon.js';
 import { faceOnErrorAttr } from '../faceOnError.js';
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { videoPersonPageUrl } from './videoPersonPage.js';
+import { videoPersonName } from './videoPersonName.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
 import { influenceBadgeHtml, syncInfluenceBadge } from '../influenceBadge.js';
 import { influenceFaceAttr } from '../personTileDom.js';
@@ -140,8 +141,8 @@ export function refreshVideoAuthorInfluence(root) {
  */
 export function videoAuthorLineHtml(raw, platform = 'youtube') {
   const a = videoReplyAuthorOf(raw, platform);
-  const label = a.name || a.handle.replace(/^@/, '') || '視聴者';
-  const sameAsHandle = !!a.handle && label.replace(/^@/, '') === a.handle.replace(/^@/, '');
+  const label = videoPersonName(a.name, a.handle) || '視聴者';
+  const sameAsHandle = !!a.handle && label === videoPersonName(a.handle);
   const shown = sameAsHandle ? a.handle : label;
   const faceInner = `<img class="nl-reply-author__face" ${videoFaceImgAttrs(a.avatarUrl, raw?.channelId || raw?.id || a.handle, a.name || a.handle)} alt="" width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
   // 2026-12-19(りんく「会場モードみたいにそのアカウントにとべるように」): 顔も名前と同じ住所へ(席の顔と同じ)。
