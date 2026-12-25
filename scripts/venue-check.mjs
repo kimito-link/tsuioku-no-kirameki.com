@@ -55,6 +55,8 @@ const argAll = (name) => argv.flatMap((a, i) => (a === `--${name}` && argv[i + 1
 const extDir = resolve(arg('ext', 'extension'));
 const warmSec = Number(arg('warm', '20')) || 20;
 const watchSec = Number(arg('watch', '60')) || 60;
+// 未読が残るときに待つ上限(秒)。コメントの多い動画は 45 秒では読み終わらない
+const settleMs = (Number(arg('settle', '45')) || 45) * 1000;
 const only = (arg('only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const urlOverrides = Object.fromEntries(argAll('url').map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]));
 const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
@@ -148,11 +150,19 @@ async function readInfluenceAudit(ctx, page) {
     const tabs = await chrome.tabs.query({});
     const tab = tabs.find((t) => t.url === u) || tabs.find((t) => t.url && t.url.split('#')[0] === u.split('#')[0]);
     if (!tab || tab.id == null) return { error: 'タブが見つからない' };
-    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit?.() ?? null });
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: async () => {
+      const g = /** @type {any} */ (globalThis);
+      const a = await g.__nlsInfluenceFaceAudit?.();
+      return a ? { ...a, reads: g.__nlsInfluenceReadStats?.() ?? null } : null;
+    } });
     return r?.result ?? null;
   }, page.url()).catch((e) => ({ error: String(e.message || e).slice(0, 100) })) : null;
   const frame = page.frames().find((f) => /\/(yt-sidepanel|popup)\.html/.test(f.url()));
-  const pop = frame ? await frame.evaluate(() => /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit?.() ?? null).catch((e) => ({ error: String(e.message || e).slice(0, 100) })) : null;
+  const pop = frame ? await frame.evaluate(async () => {
+    const g = /** @type {any} */ (globalThis);
+    const a = await g.__nlsInfluenceFaceAudit?.();
+    return a ? { ...a, reads: g.__nlsInfluenceReadStats?.() ?? null } : null;
+  }).catch((e) => ({ error: String(e.message || e).slice(0, 100) })) : null;
   return { venue, pop };
 }
 
@@ -161,7 +171,7 @@ async function readInfluenceAudit(ctx, page) {
  * 未読のまま数えると「読み終わったあとに札が出るか」が分からないため(2026-12-24 0.1.2609 で未読 20)。
  * @returns {Promise<{ venue: any, pop: any, waitedMs: number }>}
  */
-async function readInfluenceAuditSettled(ctx, page, maxMs = 45_000) {
+async function readInfluenceAuditSettled(ctx, page, maxMs = settleMs) {
   const started = Date.now();
   let r = await readInfluenceAudit(ctx, page);
   while ((Number(r.venue?.unread) > 0 || Number(r.pop?.unread) > 0) && Date.now() - started < maxMs) {
@@ -176,7 +186,7 @@ async function readInfluenceAuditSettled(ctx, page, maxMs = 45_000) {
  * 中の枠(popup.html / yt-sidepanel.html)の計器を読む。横の欄は前面のタブの配信を映すので、視聴ページを前面に戻してから読み直す。
  * 未読が残るあいだは会場と同じく最大45秒待つ。
  */
-async function readPopAuditSettled(ctx, page, maxMs = 45_000) {
+async function readPopAuditSettled(ctx, page, maxMs = settleMs) {
   const sw = ctx.serviceWorkers()[0];
   if (!sw) return { error: '裏方が見つからない' };
   const panel = await ctx.newPage();
@@ -186,7 +196,11 @@ async function readPopAuditSettled(ctx, page, maxMs = 45_000) {
     await panel.reload({ waitUntil: 'domcontentloaded' });
     const read = async () => {
       const frame = panel.frames().find((f) => /\/(yt-sidepanel|popup)\.html/.test(f.url()));
-      return frame ? frame.evaluate(() => /** @type {any} */ (globalThis).__nlsInfluenceFaceAudit?.() ?? null).catch(() => null) : null;
+      return frame ? frame.evaluate(async () => {
+        const g = /** @type {any} */ (globalThis);
+        const a = await g.__nlsInfluenceFaceAudit?.();
+        return a ? { ...a, reads: g.__nlsInfluenceReadStats?.() ?? null } : null;
+      }).catch(() => null) : null;
     };
     const started = Date.now();
     let a = await read();
@@ -203,13 +217,22 @@ async function readPopAuditSettled(ctx, page, maxMs = 45_000) {
 }
 
 /** @param {any} a 計器の結果 */
-function influenceMark(a) {
+function influenceMark(a, timeline = []) {
   if (!a) return { mark: '—', detail: '計器が無い(この画面は開いていない)' };
   if (a.error) return { mark: '×', detail: `計器を読めない: ${a.error}` };
   const where = Object.entries(a.byWhere || {}).map(([w, t]) => `${w} ${t.faces}顔/人数${t.withCount}/札なし${t.missing}/人数なし${t.noCount}/未読${t.unread}/部品外${t.unregistered}`).join('、');
   const detail = `顔 ${a.faces}・人数あり ${a.withCount}(札なし ${a.missing})・人数を出していない ${a.noCount}・未読 ${a.unread}・ID なし ${a.noKeys}・部品を通っていない ${a.unregistered}` +
-    (a.missingKeys?.length ? `・札なしの人 ${a.missingKeys.slice(0, 5).join(' ')}` : '') + (a.unregisteredAt?.length ? `・部品外 ${a.unregisteredAt.slice(0, 5).join('、')}` : '') + (where ? `【場所ごと】${where}` : '');
-  return { mark: a.faces === 0 ? '—' : a.missing || a.unregistered ? '×' : '○', detail };
+    `・消えた札 ${a.dropped ?? '?'}・控えから消えた人 ${a.lost ?? '?'}` + (a.droppedAt?.length ? `(${a.droppedAt.slice(0, 5).join('、')})` : '') +
+    (a.reads ? `・人数の読み取り 頼んだ${a.reads.asked}/読めた${a.reads.read}/失敗${a.reads.failed}/満杯で断った${a.reads.full}/待ち${a.reads.queued}・届くまで 中央${fmtSec(a.reads.waitP50Ms)}/最長${fmtSec(a.reads.waitMaxMs)}` + (a.reads.failures?.length ? `(失敗: ${a.reads.failures.slice(0, 3).join('、')})` : '') : '') +
+    (timeline.length ? `・会場を開いてから: ${timeline.map((p) => `${p.at}秒 未読${p.unread}/人数あり${p.withCount}${p.missing ? `/札なし${p.missing}` : ''}${p.dropped ? `/消えた${p.dropped}` : ''}`).join(' ')}` : '') +
+    (a.missingKeys?.length ? `・札なしの人 ${a.missingKeys.slice(0, 5).join(' ')}` : '') + (a.missingAt?.length ? `・札なしの部品 ${a.missingAt.slice(0, 5).join('、')}` : '') + (a.unregisteredAt?.length ? `・部品外 ${a.unregisteredAt.slice(0, 5).join('、')}` : '') + (where ? `【場所ごと】${where}` : '');
+  const droppedEver = Math.max(Number(a.dropped) || 0, Number(a.lost) || 0, ...timeline.map((p) => Math.max(p.dropped || 0, p.lost || 0)));
+  return { mark: a.faces === 0 ? '—' : a.missing || a.unregistered || droppedEver ? '×' : '○', detail };
+}
+
+/** @param {number | null | undefined} ms */
+function fmtSec(ms) {
+  return typeof ms === 'number' ? `${(ms / 1000).toFixed(1)}秒` : '—';
 }
 
 async function runTarget(ctx, t, index) {
@@ -286,8 +309,15 @@ async function runTarget(ctx, t, index) {
     let maxSeats = first.seatNames.length;
     const brokenAll = new Set(first.broken);
     let strip = first.strip;
+    raw.influenceTimeline = [];
     for (let s = 0; s < watchSec; s += 3) {
       await page.waitForTimeout(3000);
+      // 札が付くまでの時間と、一度付いた札が消えないかを、会場を開いた直後から6秒ごとに見る
+      if (s % 6 === 0) {
+        const ia = await readInfluenceAudit(ctx, page).catch(() => null);
+        const a = ia?.venue;
+        if (a && !a.error) raw.influenceTimeline.push({ at: s + 3, faces: a.faces, withCount: a.withCount, unread: a.unread, missing: a.missing || 0, dropped: a.dropped || 0, lost: a.lost || 0 });
+      }
       const v = await readVenue(page).catch(() => null);
       if (!v) continue;
       raw.samples.push({ at: s + 3, seats: v.seatNames.length, bubbles: v.bubbles.length, pickup: v.pickup, toned: v.seatToned });
@@ -379,8 +409,8 @@ async function runTarget(ctx, t, index) {
     }
     raw.influence ??= await readInfluenceAuditSettled(ctx, page);
     if (!raw.influence.pop) raw.influence.pop = await readPopAuditSettled(ctx, page);
-    for (const [n, a] of [['影響力の札(会場)', raw.influence.venue], ['影響力の札(POP)', raw.influence.pop]]) {
-      const m = influenceMark(a);
+    for (const [n, a, tl] of [['影響力の札(会場)', raw.influence.venue, raw.influenceTimeline || []], ['影響力の札(POP)', raw.influence.pop, []]]) {
+      const m = influenceMark(a, tl);
       set(n, m.mark, m.detail);
     }
     await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});

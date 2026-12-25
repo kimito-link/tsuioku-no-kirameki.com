@@ -9,6 +9,8 @@ import { collectInfluenceFaces, collectUnregisteredFaces } from '../lib/personTi
 
 /** @type {Set<() => Array<{ where: string, keys: string, hasBadge: boolean }>>} */
 const extraSources = new Set();
+/** 前に数えたときに札が付いていた人・人数があった人(「一度出た数字が消えた」を見つける) */
+const memory = { badged: new Set(), counted: new Set() };
 
 /**
  * タイル以外の顔(コメビュの行など)を計器に足す。
@@ -30,6 +32,6 @@ export function installInfluenceFaceAudit() {
       try { extra.push(...collect()); } catch { /* 計器は画面を止めない */ }
     }
     const faces = [...collectInfluenceFaces(document), ...extra];
-    return auditInfluenceFaces(faces, influenceMapFromBag(bag), Date.now(), collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR));
+    return auditInfluenceFaces(faces, influenceMapFromBag(bag), Date.now(), collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR), memory);
   };
 }

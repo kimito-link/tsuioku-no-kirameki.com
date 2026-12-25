@@ -12,6 +12,7 @@ import { influenceFaceAttr, noteInfluenceFace, syncPersonTileInfluence } from '.
 import { influenceMarks } from './influenceMarks.js';
 import { createInfluenceBadge, influenceBadgeHtml, syncInfluenceBadge, syncNameInfluenceBadge } from '../lib/influenceBadge.js';
 import { installInfluenceFaceAudit } from './influenceFaceAuditHook.js';
+import { refreshVideoAuthorInfluence } from '../lib/videoWatch/videoReplyAuthor.js';
 
 export const VENUE_INFLUENCE_CSS = `
   .nlsb-influence-tag {
@@ -245,6 +246,8 @@ export function createVenueInfluenceMark(hooks) {
       refreshSpeechCount(panel, speechUid, markFor, speechEntry);
       patchInfluenceTiles(allTileRefs(), markFor);
       patchInfluenceTiles(topRefsWithLaneIds(), markFor);
+      // 動画の席の返信した人(行は HTML で描くので、席のように覚えていない)
+      if (typeof document !== 'undefined') refreshVideoAuthorInfluence(document.querySelector('.nlsb-root') || document);
     },
     /**
      * 既にある席の数字だけを追従する。席の作り直しはしない。

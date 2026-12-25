@@ -188,6 +188,26 @@ describe('影響力の控え', () => {
     }
   });
 
+  it('計器: 頼んでから人数が分かるまでの時間・失敗・満杯で断った数を数える', async () => {
+    const prev = globalThis.chrome;
+    const mem = memoryStorage({});
+    globalThis.chrome = fakeChrome(mem);
+    try {
+      vi.resetModules();
+      const tab = await import('./influenceCacheClient.js');
+      tab.scheduleInfluenceRead('tw:@ok', async () => { await new Promise((r) => setTimeout(r, 30)); return 5; });
+      tab.scheduleInfluenceRead('tw:@ng', async () => { throw new Error('yt_browse'); });
+      await waitFor(() => tab.influenceReadStats().queued === 0 && tab.influenceReadStats().read + tab.influenceReadStats().failed === 2);
+      const st = tab.influenceReadStats();
+      expect(st).toMatchObject({ asked: 2, read: 1, failed: 1, full: 0, failures: ['tw yt_browse'] });
+      expect(st.waitMaxMs).toBeGreaterThanOrEqual(25);
+      expect(globalThis.__nlsInfluenceReadStats).toBe(tab.influenceReadStats);
+    } finally {
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
+
   it('200人を超える書き込みも分けて送り、全員残る', async () => {
     const prev = globalThis.chrome;
     const mem = memoryStorage({});

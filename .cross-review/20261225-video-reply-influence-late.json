@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "(このコミット)",
+  "base": "7fbbe98b6",
+  "at": "2026-12-25T06:55:00+00:00",
+  "fixedBy": "claude",
+  "what": "動画の会場の返信した人の行(videoAuthorLineHtml で HTML として描く)の札を、人数が後から届いたときに行を作り直さずに付け直す(refreshVideoAuthorInfluence)。会場の『人数が変わった』の1か所(venueInfluenceMark の paintCounts)から呼ぶ。あわせて計器: 人数の読み取りの数と時間(influenceReadStats)、一度付いた札が消えた・控えから人が消えた(auditInfluenceFaces の dropped/lost)、venue-check に会場を開いてからの経過と --settle を足す。横の欄(POP)の動画の欄も、同じ 1.2 秒まとめのあとに返信した人の行の札を付け直す。計器は札の無い顔の部品(箱の class)も出す",
+  "why": "2026-12-25 りんく『影響力の数字が今まで出ていなかったけど急に付いた』『また消えてる』(YouTube 動画の会場)。会社PC の計器で、人数が分かっているのに札が無い顔が8つ。席の顔は覚えて付け直していたが、返信した人の行は描いたときにしか札を付けず、動画の席が全部作り直されるまで出なかった",
+  "focus": "行は作り直さない(名前のすぐ後ろに1つだけ・同じ値なら触らない=syncInfluenceBadge)。顔の番号→人の表は data-nl-face の番号ごとに上書きで増えすぎない。計器は数えるだけで画面を変えない",
+  "files": [
+    "src/lib/videoWatch/videoReplyAuthor.js",
+    "src/extension/venueInfluenceMark.js",
+    "src/extension/venueReplyAuthorInfluence.test.js",
+    "src/extension/influenceCacheClient.js",
+    "src/extension/influenceCacheClient.test.js",
+    "src/lib/influenceFaceAudit.js",
+    "src/lib/influenceFaceAudit.test.js",
+    "src/extension/influenceFaceAuditHook.js",
+    "scripts/venue-check.mjs",
+    ".pending-changelog/video-reply-influence-late.md",
+    "src/lib/personTileDom.js",
+    "src/extension/viewerBehaviorLiveLayout.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は 12/27 10:09 JST まで上限"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない"
+    }
+  ],
+  "note": "使えるレビュー役が無いので報告に書いて進める。新しい試験は paintCounts から呼ばないコードで赤、呼んだ後は緑を確かめた。"
+}

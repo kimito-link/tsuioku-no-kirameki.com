@@ -5,7 +5,7 @@
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { stampStoryLaneInfluence } from './popup/influenceLane.js';
 import { influenceMarks } from './influenceMarks.js';
-import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
+import { refreshVideoAuthorInfluence, setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 
 // 動画の横の欄の席・返信した人の名前にも、顔と同じ控えから人数を付ける
 setVideoInfluenceOf((/** @type {unknown} */ person) => influenceMarks().markFor(person));
@@ -471,6 +471,8 @@ function scheduleVideoLaneInfluencePaint() {
     for (const fn of videoInfluenceRepaints) {
       try { fn(); } catch { /* 次の描き直し */ }
     }
+    // カードの文字が同じで描き直されなかった返信した人の行にも、届いた人数の札を付ける
+    refreshVideoAuthorInfluence(document);
     for (const h of Array.from(document.querySelectorAll('[data-live-lane-host]'))) {
       let box = h;
       while (box && !videoLaneHosts.has(box)) box = box.parentElement;
