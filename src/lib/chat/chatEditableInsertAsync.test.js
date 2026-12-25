@@ -185,6 +185,39 @@ describe('insertTextIntoChatEditableAsync', () => {
   });
 });
 
+describe('Slate の欄(Twitch)', () => {
+  /** @param {string} [shown] 初めから画面にだけ見えている文字 */
+  function mountSlate(shown = '') {
+    const el = mountEditable();
+    el.setAttribute('data-slate-editor', 'true');
+    el.textContent = shown;
+    const state = { value: '' };
+    el.addEventListener('beforeinput', (ev) => {
+      const e = /** @type {InputEvent} */ (ev);
+      state.value = e.inputType === 'insertText' ? String(e.data) : '';
+      el.textContent = state.value;
+    });
+    document.execCommand = vi.fn((cmd, _ui, value) => {
+      if (cmd === 'insertText') el.textContent = String(value);
+      return true;
+    });
+    return { el, state };
+  }
+
+  it('execCommand を使わず beforeinput で入れ、中の値まで入れる', async () => {
+    const { el, state } = mountSlate();
+    expect(await insertTextIntoChatEditableAsync(el, 'こんばんわ', { sleep: nap })).toEqual({ ok: true, via: 'beforeinput' });
+    expect(state.value).toBe('こんばんわ');
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
+
+  it('同じ文が画面にだけ残っていても、成功と決めずに入れ直す', async () => {
+    const { el, state } = mountSlate('お');
+    expect(await insertTextIntoChatEditableAsync(el, 'お', { sleep: nap })).toMatchObject({ ok: true });
+    expect(state.value).toBe('お');
+  });
+});
+
 describe('chatEditableHasExactText', () => {
   it('含むだけ(重なり)では同じとしない', () => {
     const el = mountEditable();

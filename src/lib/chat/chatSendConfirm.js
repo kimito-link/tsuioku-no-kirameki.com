@@ -49,7 +49,7 @@ export async function confirmChatSent({ text, written, findBox, sleep }) {
  * @param {{ ok?: boolean, reason?: string } | null | undefined} res
  */
 export function chatSendWasPressed(res) {
-  return Boolean(res && (res.ok || res.reason === STILL_IN_BOX));
+  return Boolean(res && (res.ok || res.reason === STILL_IN_BOX || res.reason === 'chat-rules'));
 }
 
 /**

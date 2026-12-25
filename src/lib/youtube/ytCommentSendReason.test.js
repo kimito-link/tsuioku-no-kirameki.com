@@ -17,6 +17,7 @@ describe('YouTube へ送れなかった理由の日本語', () => {
     const t = ytCommentSendReasonText('still-in-box', '', 'twitch');
     expect(t).toContain('Twitch 側の画面を確認してください');
     expect(t).not.toContain('YouTube');
+    expect(ytCommentSendReasonText('chat-rules', '', 'twitch')).toContain('Twitch の画面で同意');
     const k = ytCommentSendReasonText('value-not-set', '', 'kick');
     expect(k).toContain('Kick 側');
     expect(k).not.toContain('YouTube');

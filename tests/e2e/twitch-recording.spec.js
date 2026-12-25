@@ -23,6 +23,7 @@ import { readRecordRows } from './readRecordRows.js';
 import { expectInfluenceFacesShown } from './influenceFaces.js';
 import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
 import { noteFaceName } from '../../src/lib/letterFace.js';
+import { TWITCH_SLATE_COMPOSER } from './twitchSlateComposer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -68,16 +69,8 @@ const LATE_ICON = 'https://static-cdn.jtvnw.net/jtv_user_pictures/late_fan-70x70
 
 const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>${LOGIN} - Twitch</title></head><body>
 <button data-a-target="user-menu-toggle">メニュー</button>
-<div data-a-target="chat-input"><div contenteditable="true" id="in"></div></div>
-<button data-a-target="chat-send-button" id="send">チャット</button>
-<script>
-  window.__sent = [];
-  document.getElementById('send').addEventListener('click', () => {
-    const el = document.getElementById('in');
-    window.__sent.push(el.textContent);
-    el.textContent = '';
-  });
-</script></body></html>`;
+${TWITCH_SLATE_COMPOSER}
+</body></html>`;
 
 /** 手元の TLS の WebSocket(Twitch の IRC の役)を立てる */
 function startFakeIrc(lines = LINES, lateLines = LATE_LINES) {

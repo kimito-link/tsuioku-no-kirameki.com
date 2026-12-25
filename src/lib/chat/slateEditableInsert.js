@@ -317,7 +317,9 @@ async function focusAndSettleEditableAsync(el, nap, stepMs) {
   const doc = el.ownerDocument;
   const wasFocused = !!(doc && doc.activeElement === el);
   focusAndPrepareSelection(el);
-  if (!wasFocused) await nap(stepMs);
+  // Slate は選択範囲を 100ms おきに取り込む。待たないと、残っている文字と置き換わらず後ろに足される
+  if (isSlateEditable(el)) await nap(150);
+  else if (!wasFocused) await nap(stepMs);
 }
 
 /**
@@ -329,11 +331,15 @@ async function focusAndSettleEditableAsync(el, nap, stepMs) {
 async function clearEditableAsync(el, nap, stepMs) {
   if (!el.isConnected || !editableUserText(el)) return;
   focusAndSelectContents(el);
-  try {
-    el.ownerDocument.execCommand('selectAll', false);
-    el.ownerDocument.execCommand('delete', false);
-  } catch {
-    /* 消せなくても下の beforeinput へ進む */
+  if (isSlateEditable(el)) {
+    await nap(150);
+  } else {
+    try {
+      el.ownerDocument.execCommand('selectAll', false);
+      el.ownerDocument.execCommand('delete', false);
+    } catch {
+      /* 消せなくても下の beforeinput へ進む */
+    }
   }
   const clearWait = Math.min(180, Math.max(stepMs * 4, 60));
   for (let t = 0; t <= clearWait; t += stepMs) {
@@ -354,13 +360,25 @@ async function clearEditableAsync(el, nap, stepMs) {
   await nap(stepMs);
 }
 
+/** Slate が受け取った文字がサイトの送信用の値へ写るまでの間(Twitch 実測で 13ms 後は空・145ms 後は入っていた。遅い PC の分を足す) */
+const SLATE_VALUE_SETTLE_MS = 400;
+
+/**
+ * Slate の欄か。Slate は beforeinput と paste だけを自分の値へ取り込み、execCommand の文字は画面に出るだけで値は空のまま残る
+ *   (2026-12-25 Twitch の本物のページで実測。画面の文字だけ見て送信を押すと、Twitch は空の発言として黙って止めていた)。
+ * @param {Element} el
+ */
+function isSlateEditable(el) {
+  return el.getAttribute('data-slate-editor') === 'true';
+}
+
 /**
  * @typedef {{ ok: true, via: 'execCommand' | 'paste' | 'beforeinput' | 'value' } | { ok: false, reason: 'value-not-set' | 'empty' | 'input-hidden' }} ChatInsertResult
  */
 
 /**
  * 公式の欄へ文字を入れ、欄が文と同じになったのを確かめてから返す。
- *   入れ方は execCommand → paste → beforeinput の順。1つ試すごとに waitMs まで反映を待つ(Lexical は非同期)。
+ *   入れ方は execCommand → paste → beforeinput の順(Slate の欄は beforeinput → paste だけ)。1つ試すごとに waitMs まで反映を待つ(Lexical は非同期)。
  *   文が重なって入ったら消え切るのを待ってから次へ。最後まで同じにならなければ value-not-set(欄は空に戻す)。
  * @param {HTMLElement | null | undefined} el
  * @param {string} text
@@ -401,8 +419,9 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
     return { ok: false, reason: 'value-not-set' };
   }
 
+  const slate = isSlateEditable(el);
   /** @type {Array<['execCommand' | 'paste' | 'beforeinput', () => void]>} */
-  const ways = [
+  const allWays = [
     ['execCommand', () => {
       focusAndPrepareSelection(el);
       try {
@@ -430,6 +449,8 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
       dispatchBeforeInput(el, want);
     }],
   ];
+  const ways = slate ? [allWays[2], allWays[1]] : allWays;
+  let applied = false;
   for (const [via, apply] of ways) {
     if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     const existing = editableUserText(el);
@@ -437,13 +458,18 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
       await clearEditableAsync(el, nap, stepMs);
       if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     }
-    if (chatEditableHasExactText(el, want)) return { ok: true, via };
+    // Slate の欄に初めから同じ文が見えていても、値は空かもしれない(以前の版が残した文字)。1度は入れ直す
+    if ((applied || !slate) && chatEditableHasExactText(el, want)) return { ok: true, via };
     await focusAndSettleEditableAsync(el, nap, stepMs);
     if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     apply();
+    applied = true;
     for (let t = 0; t <= waitMs; t += stepMs) {
       if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
-      if (chatEditableHasExactText(el, want)) return { ok: true, via };
+      if (chatEditableHasExactText(el, want)) {
+        if (slate) await nap(SLATE_VALUE_SETTLE_MS);
+        return { ok: true, via };
+      }
       const now = editableUserText(el);
       // 文が重なった(例: 2回分入った)なら待っても直らない。消して次の入れ方へ
       if (now.length > wantN.length && now.includes(wantN)) break;

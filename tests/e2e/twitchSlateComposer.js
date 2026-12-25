@@ -1,0 +1,38 @@
+// twitchSlateComposer.js — Twitch の公式チャット欄の代わり(2026-12-25 に本物のページで測った動きを写した形)。
+//   beforeinput と paste だけを中の値へ取り込み、execCommand の文字は画面に出るだけで値は空のまま。
+//   送信用の値は少し遅れて入り、値が空なら押しても黙って何もしない。送れた文は window.__sent に積む。
+export const TWITCH_SLATE_COMPOSER = `<div role="textbox" data-a-target="chat-input" data-test-selector="chat-input" data-slate-editor="true" data-slate-node="value" contenteditable="true" id="in" style="min-width:200px;min-height:20px"></div>
+<button data-a-target="chat-send-button" id="send">チャット</button>
+<script>
+{
+  const box = document.getElementById('in');
+  let model = '';
+  let value = '';
+  let selected = '';
+  window.__sent = [];
+  document.addEventListener('selectionchange', () => setTimeout(() => { selected = String(getSelection()); }, 100));
+  const commit = (next) => {
+    model = next;
+    selected = '';
+    box.textContent = model;
+    setTimeout(() => { value = model; }, 145);
+  };
+  const insert = (text) => commit((selected && selected === model ? '' : model) + text);
+  box.addEventListener('beforeinput', (e) => {
+    if (e.isTrusted) return;
+    e.preventDefault();
+    if (e.inputType === 'insertText') insert(e.data);
+    else if (e.inputType.startsWith('delete') && selected === model) commit('');
+  });
+  box.addEventListener('paste', (e) => {
+    e.preventDefault();
+    insert(e.clipboardData.getData('text/plain'));
+  });
+  document.getElementById('send').addEventListener('click', () => {
+    if (!value.trim()) return;
+    window.__sent.push(value);
+    value = '';
+    commit('');
+  });
+}
+</script>`;

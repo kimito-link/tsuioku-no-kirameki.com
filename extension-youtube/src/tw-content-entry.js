@@ -847,6 +847,8 @@ async function check() {
 //   入力欄は Slate(contenteditable)。文字入れは slateEditableInsert.js の共通口(insertTextIntoChatEditableAsync)。textContent の直接代入はしない。
 const TW_INPUT_SEL = '[data-a-target="chat-input"] [contenteditable="true"], [data-a-target="chat-input"][contenteditable="true"], textarea[data-a-target="chat-input"]';
 const TW_SEND_SEL = 'button[data-a-target="chat-send-button"]';
+/** チャンネルのルールへの同意を求める窓。同意するまで Twitch は発言を通さない */
+const TW_RULES_SEL = '[data-test-selector="chat-rules-ok-button"]';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -936,8 +938,9 @@ try {
       } catch {
         /* no-op */
       }
-      if (!sent.ok) noteSendFail(sent.reason);
-      return { ok: sent.ok, reason: sent.reason };
+      const reason = !sent.ok && document.querySelector(TW_RULES_SEL) ? 'chat-rules' : sent.reason;
+      if (!sent.ok) noteSendFail(reason);
+      return { ok: sent.ok, reason };
       });
     })
       .then((r) => sendResponse(r))
