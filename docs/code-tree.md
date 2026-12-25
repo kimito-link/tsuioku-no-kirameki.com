@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (215)
+- 📁 **.cross-review/** (218)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -218,6 +218,7 @@
   - `20261225-26365a39.json`
   - `20261225-2a523962.json`
   - `20261225-301a0b3e.json`
+  - `20261225-31747012.json`
   - `20261225-33b0b024.json`
   - `20261225-34a38802.json`
   - `20261225-35b88966.json`
@@ -262,6 +263,7 @@
   - `20261225-d76cc939.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
+  - `20261225-dac4b604.json`
   - `20261225-dde7f22d.json`
   - `20261225-e0eb0136.json`
   - `20261225-e1c71f96.json`
@@ -278,6 +280,7 @@
   - `20261225-video-reply-influence-late.json`
   - `20261225-ww-admin-account-skip.json`
   - `20261226-05abe7ff.json`
+  - `20261226-4c33f798.json`
   - `20261226-51055400.json`
   - `20261226-f061cf2a.json`
 - 📁 **.pending-changelog/** (1)
@@ -1581,7 +1584,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3917)
+- 📁 **src/** (3921)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1618,7 +1621,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (315)
+  - 📁 **extension/** (318)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1762,13 +1765,16 @@
     - `pageInterceptChProgramSwitch.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptFetchJsonLiveSwitch.test.js`
+    - `pageInterceptFiberScanSingle.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
     - `pageInterceptHarnessTeardown.test.js`
+    - `pageInterceptKnownNamesCap.test.js`
     - `pageInterceptNdgrDedupeLiveSwitch.test.js`
     - `pageInterceptNdgrDedupeLivesCap.test.js`
     - `pageInterceptNdgrInFlightLiveSwitch.test.js`
     - `pageInterceptNonFetchLiveSwitch.test.js`
     - `pageInterceptPastSegment.wiring.test.js`
+    - `pageInterceptStatsPollResume.test.js`
     - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
     - `phoneAtmosphere.test.js`
@@ -2119,7 +2125,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3393)
+  - 📁 **lib/** (3394)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5059,6 +5065,7 @@
     - `trimMap.extra.test.js`
     - `trimMap.js` — Map のサイズを max 以下に制限し、先頭（最古挿入順）から削除する。
     - `trimMap.test.js`
+    - `trimMapLru.test.js`
     - `twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `twitchVodReplayParser.test.js`
     - `uiUxRoadmapTdd.test.js`

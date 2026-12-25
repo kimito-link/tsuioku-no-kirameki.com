@@ -1810,6 +1810,24 @@
       ]
     },
     {
+      "file": "src/lib/timingConstants.js",
+      "featureCount": 5,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "status",
+        "web-status"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "Web版 状態(スマホ)"
+      ]
+    },
+    {
       "file": "src/lib/twitcasting/tcItemTally.js",
       "featureCount": 5,
       "features": [
@@ -3081,22 +3099,6 @@
         "ポップアップ(応援レーン)",
         "状態速報ページ",
         "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/timingConstants.js",
-      "featureCount": 4,
-      "features": [
-        "content",
-        "popup",
-        "status",
-        "web-status"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "Web版 状態(スマホ)"
       ]
     },
     {
@@ -7665,6 +7667,18 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/trimMap.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "page-intercept"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受"
       ]
     },
     {
@@ -14461,16 +14475,6 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/trimMap.js",
-      "featureCount": 1,
-      "features": [
-        "content"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)"
       ]
     },
     {

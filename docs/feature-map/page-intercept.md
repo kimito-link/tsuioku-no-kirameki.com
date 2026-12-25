@@ -50,10 +50,10 @@ graph LR
   n_page_intercept --> n_src_lib_receiveDropCount_js["lib/receiveDropCount.js"]:::shared
   n_page_intercept --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared
   n_page_intercept --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
+  n_page_intercept --> n_src_lib_timingConstants_js["lib/timingConstants.js"]:::shared
+  n_page_intercept --> n_src_lib_trimMap_js["lib/trimMap.js"]:::shared
   n_page_intercept --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
-  n_page_intercept --> n_src_lib_videoWatch_videoFacts_js["lib/videoWatch/videoFacts.js"]:::shared
-  n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetrics_js["lib/videoWatch/videoOfficialMetrics.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 2 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 4 ファイル省略（全件は storage-bus.md / metafile 参照）。
