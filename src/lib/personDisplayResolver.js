@@ -45,6 +45,23 @@ export function resolvePersonDisplay(uid, ctx) {
   }
 }
 
+/** @type {((uid: string) => string) | null} 内部ID の人 → 本人のアイコンの URL */
+let faceResolver = null;
+
+/** 登録は ytNicoShim が初期化時に 1 回だけ行う。 @param {((uid: string) => string) | null} fn */
+export function setPersonFaceResolver(fn) {
+  faceResolver = typeof fn === 'function' ? fn : null;
+}
+
+/**
+ * ニコ生以外の人の、本人のアイコンの URL。まだ分からない人と、ニコ生の画面では ''。
+ * @param {unknown} uid
+ * @returns {string}
+ */
+export function personFaceUrlOf(uid) {
+  return faceResolver?.(String(uid || '').trim()) || '';
+}
+
 /** 内部の疑似ID(8 + 9 桁) */
 export const INTERNAL_UID_RE = /(?<!\d)8\d{9}(?!\d)/g;
 

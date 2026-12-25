@@ -17,7 +17,7 @@ import { setPseudoUidKeyResolver } from '../../src/lib/influentialViewer.js';
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from '../../src/lib/youtube/ytPseudoLv.js';
 import { setNicoUidAvatarGuessEnabled } from '../../src/lib/supportGrowthTileSrc.js';
 import { setNicoAnonymousEnabled } from '../../src/lib/nicoAnonymousDisplay.js';
-import { setPersonDisplayResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
+import { setPersonDisplayResolver, setPersonFaceResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
 import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
@@ -499,6 +499,7 @@ const ucByNameHint = new Map();
 export function ytIconForNumericUid(uid) {
   return ytIconByNumericUid.get(String(uid || '')) || '';
 }
+setPersonFaceResolver(ytIconForNumericUid);
 
 // ---- 3. YouTube の記録 → ニコ生のコメント行 ----
 /**

@@ -12,6 +12,7 @@ import {
   applyVenuePickupView,
   buildVenuePickupView,
   createVenuePickupBanner,
+  refreshVenuePickupFace,
   VENUE_PICKUP_CSS,
   venuePickupDisplayWidth,
   venuePickupPlacement,
@@ -5359,7 +5360,7 @@ export function mountVenueBarButton(options = {}) {
     renderSeats(resolved.rows); loadingSign.paint();
     // v0.1.1230: ピックアップ枠を更新(2026-10-17: 入力は発言のリング。空のときだけ従来の表示行)。
     //   ①POPと【同一の純関数】で選ぶので、7秒バケットが同じなら同じ1件になる。diff-skip 済み=同じ内容なら DOM を書き換えない。
-    updatePickupBanner(resolved.rows); syncSeatingBackdropSoon(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
+    updatePickupBanner(resolved.rows); refreshVenuePickupFace(pickupEls); syncSeatingBackdropSoon(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
     bubbleSeatWait.settleAll(); // 2026-12-06: 席待ちの吹き出しを、できた席の頭上へ
   };
 

@@ -5,6 +5,7 @@
  * @module faceImg
  */
 
+import { personFaceUrlOf } from './personDisplayResolver.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { avatarUrlKey, sharedAvatarLoadMemory } from './supportGrowthAvatarLoad.js';
 
@@ -42,6 +43,8 @@ export function faceSrcFor(person, memory = sharedAvatarLoadMemory()) {
   if (isHttpOrHttpsUrl(avatar) && usable(avatar)) return avatar;
   const real = uid ? realFaceByUid.get(uid) || '' : '';
   if (real && usable(real)) return real;
+  const late = personFaceUrlOf(uid); // 発言のあとで届いた本人のアイコン
+  if (late && usable(late)) return late;
   return usable(avatar) ? avatar : fallback;
 }
 

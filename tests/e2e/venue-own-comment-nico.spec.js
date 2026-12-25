@@ -5,12 +5,14 @@ import { E2E_MOCK_WATCH_URL } from './constants.js';
 import { OWN_COMMENT, expectOwnCommentCounted, openInlineVenue } from './venueProbe.js';
 
 const LV = 'lv888888888';
+const MY_FACE = `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/1007/100${OWN_COMMENT.id}.jpg`;
 
 test('ニコ生: 会場から送った自分のコメントが、会場と記録件数に1件だけ入る', async ({ context }) => {
   test.setTimeout(180_000);
   const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
   await sw.evaluate(() => chrome.storage.local.set({ nls_recording_enabled: true }));
   const page = await context.newPage();
+  await context.route(MY_FACE, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
   // 試験用ページ自身の流し返しは止める(ユーザーIDの無い行なので、本物の流れと形が違う)
   await page.goto(`${E2E_MOCK_WATCH_URL}?echoMs=-1`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
@@ -40,5 +42,6 @@ test('ニコ生: 会場から送った自分のコメントが、会場と記録
         }
         return [...rows.values()];
       }, LV),
+    face: MY_FACE,
   });
 });

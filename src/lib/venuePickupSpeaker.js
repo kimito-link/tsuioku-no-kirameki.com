@@ -18,7 +18,7 @@ import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isGenericComeviewName } from './comeviewRows.js';
 import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
 import { anonymousDisplayLabel, isNicoAnonymousScreen, nicoUserPageUrl } from './nicoUserPage.js';
-import { resolvePersonDisplay } from './personDisplayResolver.js';
+import { personFaceUrlOf, resolvePersonDisplay } from './personDisplayResolver.js';
 import { isNumericNicoUserId } from '../domain/user/identity.js';
 
 /**
@@ -51,7 +51,7 @@ export function resolvePickupSpeaker(speech, ctx = {}) {
       name: known ? known.title : anonymousDisplayLabel(uid, rawName),
       idLine: '',
       href: known ? known.href : '',
-      avatar: observed || face,
+      avatar: personFaceUrlOf(uid) || observed || face,
       fallbackAvatar: face
     };
   }
