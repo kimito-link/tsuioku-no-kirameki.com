@@ -269,8 +269,12 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
   /** @type {Map<string, any[]>} */
   const profileWait = new Map();
   let profileInFlight = 0;
-  /** 影響力の札の人数(公開プロフィールのフォロワー数)を控えに読む @param {unknown} channelId */
-  const readFollowers = (channelId) => {
+  /**
+   * 影響力の札の人数(公開プロフィールのフォロワー数)を控えに読む
+   * @param {unknown} channelId
+   * @param {boolean} [later] 話している人が待っていないときだけ読む(公式の順位表だけに載った人)
+   */
+  const readFollowers = (channelId, later = false) => {
     if (typeof channelId !== 'string' || !/^mx:\d{1,15}$/.test(channelId)) return;
     const uid = channelId.slice(3);
     scheduleInfluenceRead(channelId, async () => {
@@ -280,7 +284,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
       if (res.status === 404) return null; // その人のページが無い=人数は無い
       if (!res.ok) throw new Error('mx_user');
       return followerCountFromMxUser(await res.json(), uid);
-    }, { busy: () => profileInFlight >= 4 });
+    }, { busy: () => profileInFlight >= 4, later });
   };
   // 止めるときは、プロフィール待ちにせずそのまま記録する(待たせると止まったあとに届かない)
   let closing = false;
@@ -394,7 +398,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     boardAt = Date.now();
     if (stopped || !rows.length) return;
     // 順位表の人は話していなくても顔に札を出すので、人数も聞く
-    for (const r of rows) if (r.id) readFollowers(r.id);
+    for (const r of rows) if (r.id) readFollowers(r.id, true);
     diag.boardRows = rows.length;
     // ミクチャの順位は今月のファンランキング(見出しを「今月」にする)
     safeSendMessage({ type: 'YT_LEADERBOARD', payload: { videoId: key, rows, period: 'MONTH' } });

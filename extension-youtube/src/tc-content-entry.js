@@ -343,7 +343,7 @@ function startReader(user, movieId, key) {
           payload: { videoId: key, rows: board.rows.map((r) => ({ rank: r.rank, name: r.name, xp: r.xp, iconUrl: r.iconUrl, ...(r.login ? { id: `tc:${r.login}` } : {}) })), period: 'LEVEL' },
         });
         // 順位表の人は話していなくても顔に札を出すので、サポーター数も聞く
-        scheduleTcCommenterSupporters(board.rows.filter((r) => r.login).map((r) => ({ channelId: `tc:${r.login}` })));
+        scheduleTcCommenterSupporters(board.rows.filter((r) => r.login).map((r) => ({ channelId: `tc:${r.login}` })), { later: true });
       }
     } catch (e) {
       diag.apiFail += 1;
