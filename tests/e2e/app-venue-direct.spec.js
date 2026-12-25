@@ -207,7 +207,8 @@ test('1回のギフトが2件で届いても、コメント一覧には1行だ�
   await page.waitForTimeout(2500); // 遅れて余分な行が増えないか
   const lines = (await gifts.allTextContents()).map((x) => ({ pt: x.replace(/[^0-9]/g, ''), name: x.split(/[(（\s0-9]/)[0] })).sort((a, b) => a.pt.localeCompare(b.pt));
   expect(lines.map((x) => x.pt)).toEqual(['600', '700', '800', '900', '900']);
-  // 区切りをまたいだ 800pt は、先に出た「ギフト」の名前のまま残る(行は1つ・Issue #1367)。ほかは本当のアイテム名
+  // 区切りをまたいだ 800pt は、先に出た「ギフト」の名前のまま残ることがある(行は1つ・Issue #1367)。ほかは本当のアイテム名
+  expect(['ギフト', 'ホホジロザメ']).toContain(lines.find((x) => x.pt === '800')?.name);
   expect(lines.filter((x) => x.pt !== '800').every((x) => x.name === 'ホホジロザメ')).toBe(true);
 });
 

@@ -27,10 +27,13 @@ const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>ふ�
 <form id="f" class="item-form-area"><input type="text" placeholder="コメントを入力"><button type="submit">送信</button></form>
 <script>
   window.__sent = [];
+  const el = document.querySelector('input');
+  let value = ''; // 本物と同じく、input の知らせで受け取った値だけを送る
+  el.addEventListener('input', () => { value = el.value; });
   document.getElementById('f').addEventListener('submit', (e) => {
     e.preventDefault();
-    const el = document.querySelector('input');
-    window.__sent.push(el.value);
+    window.__sent.push(value);
+    value = '';
     el.value = '';
   });
 </script></body></html>`;

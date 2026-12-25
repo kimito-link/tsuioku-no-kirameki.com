@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "510554001657b883fcee98b6f6be085d36b4ddba",
+  "base": "485ebf2efaa88824966e53490a85a575b86b50cf",
+  "at": "2026-12-25T16:38:33+00:00",
+  "fixedBy": "claude",
+  "what": "会場からの送信の e2e の偽の入力欄を、画面の文字ではなく欄の値を送る形にした(ふわっちは input に)。スマホの確認待ち6件を見本のページで確かめる e2e を足した。",
+  "why": "偽の欄が本物と違うと、画面に文字が出ているだけで合格になり、Twitch で送れない不具合を見逃したため。",
+  "focus": "試験が本当に不具合を捕まえるか(いつも緑になる書き方が無いか)。待ち方が時々落ちる作りでないか。ほかの試験を弱めていないか。試験の中の偽の欄・見本のページと、src と extension-youtube/src の本物のコードを突き合わせること。停止設定やフックに当たったら、別の道具・シェル・文字の分割で通さず、そこで作業を止めて、止めた物の名前と理由を書くこと。npm ci / npm install はしない。窓は出さない。",
+  "files": [
+    "tests/e2e/app-venue-direct.spec.js",
+    "tests/e2e/phone-confirm-waiting.spec.js",
+    "tests/e2e/venue-own-comment.spec.js",
+    "tests/e2e/whowatch-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 817,
+      "log": "20261226-012452-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "tests/e2e/venue-own-comment.spec.js",
+          "line": 37,
+          "reason": "contenteditable では `shown` が `textContent` になり、`input` のたびに画面の文字を `value` へ写す。YouTube の `#input` と Kick の `data-lexical-editor` がこの関数を使う。`execCommand('insertText')` は文字を入れて `input` も飛ばすので、extension-youtube/src/slateEditableInsert.js が「execCommand の文字は画面に出るだけで値は空」と書いた失敗でも `__sent` に入り緑になる。Twitch 用の tests/e2e/twitchSlateComposer.js は `beforeinput` の `isTrusted` を捨て、`beforeinput` と `paste` だけを `value` にしている。",
+          "handled": "見送り: execCommand の文字を取り込まないのは Slate(Twitch)だけで、Twitch は専用の twitchSlateComposer.js で見ている。Kick は本物の Lexical をブラウザで動かして、共通の口で入れた文が中の値まで入ることを確かめた。「React・Lexical と同じ」という言いすぎの注釈は直した"
+        },
+        {
+          "severity": "高",
+          "file": "tests/e2e/phone-confirm-waiting.spec.js",
+          "line": 102,
+          "reason": "`new KeyboardEvent` の初期化子に `keyCode` は無く、この Enter の `keyCode` は 0 になる。app/phone.js:65 は `key` が Enter、`isComposing` が偽、`keyCode` が 229 以外のとき `openFrom` する。挿入済みの「こんばんは」で `openFrom` が動き、104行の「開けません」が無い確認は落ちる。`keyCode` 229 の分岐はこのイベントでは実行されない。",
+          "handled": "見送り: 誤り。Chromium では keyCode に 229 が入り、試験は緑。app/phone.js の変換中と 229 の条件を外すと赤になることも確かめた"
+        },
+        {
+          "severity": "中",
+          "file": "tests/e2e/whowatch-recording.spec.js",
+          "line": 33,
+          "reason": "submit でその時点の `input.value` を `__sent` に積む。`input` イベントは見ていない。extension-youtube/src/slateEditableInsert.js:466-468 は `HTMLInputElement` へ値を書いたあと `input` を飛ばす。`value` だけ書いて `input` を飛ばさない退行でも、この試験は文が積まれて緑になる。",
+          "handled": "直した: input の知らせで受け取った値だけを送る形にした"
+        },
+        {
+          "severity": "中",
+          "file": "tests/e2e/app-venue-direct.spec.js",
+          "line": 211,
+          "reason": "pt が 800 の行を名前の確認から外している。app/live-view-venue.js:344 の `.f-gift` は `itemName` が空なら「ギフト」、あればその名前を出す。210行の「ギフトのまま残る」は、名前がホホジロザメへ置き換わったときも、ギフトのままでも、この expect は真のまま通る。",
+          "handled": "直した: 800 の行の名前が「ギフト」か本当のアイテム名のどちらかであることを確かめるようにした。「ギフト」のまま残るのは直す予定の動きなので、それだけを正しいとは決めない"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

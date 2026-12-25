@@ -24,8 +24,9 @@ const SEC0 = Math.floor(T0 / 1000);
 const WS_HOSTS = ['irc-ws.chat.twitch.tv', 'hermes.twitch.tv', 'realtime.us-west-2.platform.kick.com', 'online.showroom-live.com', 'chat.mixch.tv', 's202218.twitcasting.tv'];
 
 /**
- * 公式の欄。送るのは画面の文字ではなく、欄が input の知らせで受け取った値(React・Lexical と同じ)。
+ * 公式の欄。送るのは画面の文字ではなく、欄が input の知らせで受け取った値。
  * 画面の文字だけを書き換えても、値は空のままで送れない。送った文は __sent に積む。
+ * Slate(Twitch)は execCommand の文字を取り込まないので、専用の twitchSlateComposer.js を使う。
  */
 const composerPage = (/** @type {string} */ title, /** @type {string} */ body, /** @type {{ box: string, button: string }} */ sel) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${body}
 <script>
