@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PROFILE_CACHE_KEYS } from './profileCacheRaw.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isThrottledExtraStorageKey } from './storageTriggerPolicy.js';
@@ -37,7 +38,7 @@ describe('診断専用キー → 描き直しの引き金にしない', () => {
 
 describe('isThrottledExtraStorageKey', () => {
   it('★書き込みの多いデータキーは間引き側(実出力で照合)', () => {
-    expect(isThrottledExtraStorageKey('nls_user_comment_profile_v1')).toBe(true);
+    expect(PROFILE_CACHE_KEYS.every(isThrottledExtraStorageKey)).toBe(true);
     expect(isThrottledExtraStorageKey('nls_gift_history_throws_lv351581496')).toBe(true);
     expect(isThrottledExtraStorageKey(giftSubAppHistoryStorageKey('lv351581496'))).toBe(true);
   });

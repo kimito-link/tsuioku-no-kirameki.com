@@ -20,7 +20,7 @@ import { INFLUENCE_CACHE_KEYS } from './influentialViewer.js';
 
 const THROTTLED_EXTRA_PATTERNS = Object.freeze([
   // 全員分のプロフィール表(約330KB)。popup 自身も書くため、変更のたびの即時描き直しは不要。
-  /^nls_user_comment_profile_v\d+$/i,
+  /^nls_user_comment_profile_(?:new_)?v\d+$/i,
   // content がギフトの度に書く。表示は 450ms 遅れても支障がない。
   /^nls_gift_history_throws_lv\d{1,15}$/i,
   /^nls_gift_subapp_history_lv\d{1,15}$/i,

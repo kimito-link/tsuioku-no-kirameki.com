@@ -137,7 +137,7 @@ export function createFlickerMeter(deps = {}) {
       return d;
     },
     /**
-     * v0.1.1889: 補足の1行を書く(同じ文なら何もしない)。ちらつき計と同じ4秒ごとの書き込みに乗る。
+     * v0.1.1889: 補足の1行を書く(同じ文なら何もしない)。ちらつき計と同じ15秒ごとの書き込みに乗る。
      * @param {string} name @param {string} text
      */
     setNote(name, text) {
@@ -188,6 +188,16 @@ function toPlain(m) {
   const o = {};
   for (const [k, v] of m) o[k] = { ...v };
   return o;
+}
+
+/**
+ * 保存する形。0 の項目を外す(保存すると、開いている画面へ前と後の全文が配られる)。formatFlickerLine は無い項目を 0 とみなす。
+ * @param {ReturnType<ReturnType<typeof createFlickerMeter>['snapshot']>} snap
+ */
+export function flickerSnapshotForStorage(snap) {
+  /** @param {Record<string, RegionStat>} regions */
+  const slim = (regions) => Object.fromEntries(Object.entries(regions).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([, n]) => n))]));
+  return { ...snap, regions: slim(snap.regions), open: snap.open ? slim(snap.open) : null };
 }
 
 /** 並べ替えの点数: 往復を最重視(明滅の直接の証拠)・次に同値の書き直し・変更・作り直し。 */

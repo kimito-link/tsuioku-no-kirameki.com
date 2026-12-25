@@ -1,6 +1,6 @@
 /**
  * 【層】L2 配線層(副作用あり・サイドパネルの popup から import するだけで起動する)
- * 【この箱に入るもの】popup の画面の書き換えを MutationObserver で数え、4秒ごとに chrome.storage.session へ写しを書く常駐処理
+ * 【この箱に入るもの】popup の画面の書き換えを MutationObserver で数え、15秒ごとに chrome.storage.session へ写しを書く常駐処理
  * 【この箱に入らないもの】数え方・文言(flickerMeter.js)・DOM の変更・描画
  * 【書けるstorageキー】nls_flicker_meter_sidepanel_v1(session)
  * 【正本宣言】画面の書き換えの採取と報告はこのファイルのみ
@@ -9,15 +9,15 @@
  *
  * ■ 負荷の上限(計器が症状になっては本末転倒)
  *   ・DOM を触らない・数えるだけ。MutationObserver の1回の通知は先頭 MAX_RECORDS_PER_BATCH 件だけ処理する。
- *   ・storage への書き込みは 4 秒に 1 回・変化があったときだけ・session のみ(ディスクへ書かない)。
+ *   ・storage への書き込みは 15 秒に 1 回・変化があったときだけ・session のみ(ディスクへ書かない)。
  *   ・計器自身が使った時間(ms)を速報に出す=計器が重くなっていないことを実機で確かめられる。
  *   ・起動するのはサイドパネルの popup(dock=sidepanel)だけ。
  * @module flickerMeterBoot
  */
 
-import { createFlickerMeter, FLICKER_METER_STORAGE_KEY } from './flickerMeter.js';
+import { createFlickerMeter, FLICKER_METER_STORAGE_KEY, flickerSnapshotForStorage } from './flickerMeter.js';
 
-const PUBLISH_MS = 4000;
+const PUBLISH_MS = 15000;
 const MAX_RECORDS_PER_BATCH = 5000;
 
 /**
@@ -102,7 +102,7 @@ export function startFlickerMeter(env) {
   const publish = () => {
     try {
       if (!meter.takeDirty()) return;
-      const p = env.session.set({ [FLICKER_METER_STORAGE_KEY]: meter.snapshot() });
+      const p = env.session.set({ [FLICKER_METER_STORAGE_KEY]: flickerSnapshotForStorage(meter.snapshot()) });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch {
       /* 拡張更新後の Extension context invalidated 等 */

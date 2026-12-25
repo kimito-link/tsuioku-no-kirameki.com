@@ -297,6 +297,8 @@ export const KEY_SELF_POSTED_RECENTS = 'nls_self_posted_recents';
 
 /** userId 単位の表示名・個人サムネ URL（弱い既定アイコン以外）の永続キャッシュ */
 export const KEY_USER_COMMENT_PROFILE_CACHE = 'nls_user_comment_profile_v1';
+/** 名前・顔の控えに最近足した人だけの小さい鍵。読む所は profileCacheRaw.js で大きい控えと1つにする。 */
+export const KEY_USER_COMMENT_PROFILE_NEW = 'nls_user_comment_profile_new_v1';
 
 /**
  * v0.1.720 PR-T2: ユーザー情報解決（nvapi）のリトライ状態・バックオフ管理。
@@ -361,6 +363,7 @@ export const KEY_SUPPORT_CELEBRATION_STATE = 'nls_support_celebration_v1';
  */
 export const EXTENSION_SOFT_CACHE_STORAGE_KEYS = Object.freeze([
   KEY_USER_COMMENT_PROFILE_CACHE,
+  KEY_USER_COMMENT_PROFILE_NEW,
   KEY_COMMENTER_FOLLOW_CACHE,
   KEY_COMMENTER_FOLLOWING_LIST_CACHE
 ]);

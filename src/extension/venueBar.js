@@ -214,6 +214,7 @@ import {
 // ★v0.1.1300: 配信ごとキー(v2)を優先し、無ければ旧グローバルキーへ落ちる。
 //   旧キーは「最後に書いた配信」が他配信を上書きするため、多配信タブでは
 //   正しい配信の鏡が liveId 照合で弾かれ「鏡なし」に見えていた(=fallback降格)。
+import { PROFILE_CACHE_KEYS, profileRawAfterChanges, profileRawFromBag } from '../lib/profileCacheRaw.js';
 import { KEY_LANE_MIRROR, laneMirrorKeyFor, laneReceiptKeyFor } from '../lib/laneMirrorKey.js';
 import { KEY_STORY_DIAG_MIRROR } from '../lib/storyDiagMirrorKey.js';
 // 記録件数の正本購読(story-diag-realtime-sync-DESIGN.md): ①popup非依存で content-entry.js が
@@ -6594,13 +6595,13 @@ export function mountVenueBarButton(options = {}) {
       voicePlayer.noteSpeakersInLive(liveId, voiceSpeakerKeysOfParticipants(aggregatedCandidates, seedRows));
       // パネルと同じ低頻度キャッシュで実サムネを補強し、会場だけ顔が欠ける差をなくす。
       const profileBag = await runStorageOpWithTimeout(
-        () => chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE),
+        () => chrome.storage.local.get([...PROFILE_CACHE_KEYS]),
         8000
       );
       if (!open || liveIdFromPathname() !== liveId) return;
       const profileMap =
         /** @type {Record<string, { avatarUrl?: unknown, nickname?: unknown }>|null} */ (
-          profileBag?.[KEY_USER_COMMENT_PROFILE_CACHE] || null
+          profileBag?.[KEY_USER_COMMENT_PROFILE_CACHE] ? profileRawFromBag(profileBag) : null
         );
       // v0.1.1110: 補強は commitDisplay(全描画の関所)が毎回行う。ここでは閉包キャッシュの
       //   更新だけ(読めなかった時は前回のキャッシュを null で潰さない)。
@@ -7093,14 +7094,9 @@ export function mountVenueBarButton(options = {}) {
     //   onChanged の newValue を直接採用=追加 storage read ゼロ(大配信の輻輳を増やさない)。
     //   rosterDriven は次フレームで再commit(rAF集約・O(席数))=白円→実サムネが数百msで埋まる。
     //   standalone は次の30秒集計 or 次の描画で新キャッシュが効く(再描画トリガ不要)。
-    const profChange = changes[KEY_USER_COMMENT_PROFILE_CACHE];
-    if (
-      profChange &&
-      profChange.newValue &&
-      typeof profChange.newValue === 'object' &&
-      !Array.isArray(profChange.newValue)
-    ) {
-      profileAvatarMap = /** @type {Record<string, { avatarUrl?: unknown, nickname?: unknown }>} */ (profChange.newValue);
+    const changedProfiles = profileRawAfterChanges(profileAvatarMap, changes);
+    if (changedProfiles && Object.keys(changedProfiles).length) {
+      profileAvatarMap = changedProfiles;
       if (rosterDriven) scheduleRosterCommit();
     }
     // v0.1.1111 会場=①レーン鏡映: ①が publish した実paint鏡の新着を newValue 直採用(追加readゼロ)。

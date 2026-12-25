@@ -53,7 +53,6 @@ import {
   watchSnapshotStorageKey,
   broadcasterProfileStorageKey,
   KEY_ANONYMOUS_IDENTICON_ENABLED,
-  KEY_USER_COMMENT_PROFILE_CACHE,
   KEY_MARKETING_EXPORT_MASK_LABELS,
   KEY_NICO_VIDEO_WATCH_CARD,
   KEY_VOD_VIDEO_WATCH_CARD,
@@ -112,6 +111,7 @@ import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js'
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
 import { FOLLOWER_AT_UNKNOWN } from '../lib/platform/followerCountSample.js';
 import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
+import { PROFILE_CACHE_KEYS, profileRawFromBag } from '../lib/profileCacheRaw.js';
 import { INFLUENCE_CACHE_KEYS, influenceMapFromBag } from '../lib/influentialViewer.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from '../lib/giftEventsArchive.js';
 import { giftUsersArchiveKey, readFullStoredGiftUsers } from '../lib/giftUsersArchive.js';
@@ -1178,8 +1178,8 @@ async function runExport(lid) {
           readAllCommentsForLive,
           withTimeout,
           resolveProfileMap: async () => {
-            const bag = await chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE);
-            return normalizeUserCommentProfileMap(bag?.[KEY_USER_COMMENT_PROFILE_CACHE]);
+            const bag = await chrome.storage.local.get([...PROFILE_CACHE_KEYS]);
+            return normalizeUserCommentProfileMap(profileRawFromBag(bag));
           },
           maskSupporters: maskShareLabels,
           omitVisitorTotal: marketingView ? marketingView.visitorCard !== true : false,

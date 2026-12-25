@@ -68,4 +68,33 @@ describe('createStorageKeyMemo', () => {
     expect(m.isFresh(T0 + 999)).toBe(true);
     expect(m.isFresh(T0 + 1000)).toBe(false);
   });
+
+  describe('最近足した分だけの小さい鍵(recentKey)', () => {
+    const NEW = 'nls_user_comment_profile_new_v1';
+    const make = () => createStorageKeyMemo(KEY, { recentKey: NEW });
+    it('2つの鍵を読んで1つの値にし、小さい鍵だけの変化も足す', () => {
+      const m = make();
+      expect(m.keys).toEqual([KEY, NEW]);
+      m.absorbBag({ [KEY]: { a: 1, b: 1 }, [NEW]: { b: 2 } }, m.version(), T0);
+      expect(m.get()).toEqual({ a: 1, b: 2 });
+      expect(m.onChanged({ [NEW]: { newValue: { c: 3 } } }, 'local', T0 + 1)).toBe(true);
+      expect(m.get()).toEqual({ a: 1, b: 2, c: 3 });
+    });
+    it('小さい鍵の変化だけでは「読み終えた」にせず、読み終えたときに失わない', () => {
+      const m = make();
+      const v0 = m.version();
+      m.onChanged({ [NEW]: { newValue: { c: 3 } } }, 'local', T0);
+      expect(m.isFresh(T0)).toBe(false);
+      expect(m.absorbBag({ [KEY]: { a: 1 } }, v0, T0 + 1)).toBe(true);
+      expect(m.get()).toEqual({ a: 1, c: 3 });
+    });
+    it('小さい鍵の変化では寿命を延ばさない・大きい控えへ移した知らせで誰も消えない', () => {
+      const m = make();
+      m.absorbBag({ [KEY]: { a: 1 } }, m.version(), T0);
+      m.onChanged({ [NEW]: { newValue: { c: 3 } } }, 'local', T0 + 50_000);
+      expect(m.isFresh(T0 + STORAGE_KEY_MEMO_MAX_AGE_MS)).toBe(false);
+      m.onChanged({ [KEY]: { newValue: { a: 1, c: 3 } }, [NEW]: { newValue: {} } }, 'local', T0 + 60_000);
+      expect(m.get()).toEqual({ a: 1, c: 3 });
+    });
+  });
 });
