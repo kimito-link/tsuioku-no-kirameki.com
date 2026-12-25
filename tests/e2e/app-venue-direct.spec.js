@@ -12,7 +12,7 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 
 /**
  * @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how]
- * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean, rename?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)・rename = 5人だけが話し、2回目に届く分から名前が変わる
+ * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], ended?: boolean, voice?: boolean, rename?: boolean, twins?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある・voice = 端末の声がある(1件3秒)・rename = 5人だけが話し、2回目に届く分から名前が変わる・twins = 1回のギフトが本物と同じ2件(アイテム無し→0.12秒後にアイテム付き)で届く
  */
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
@@ -23,7 +23,7 @@ async function openApp(page, how = 'paste', live = {}) {
     ws.onMessage(() => {});
     ws.send(JSON.stringify({ type: 'messageServer', data: { viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/a' } }));
   });
-  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false, rename = false }) => {
+  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voice = false, rename = false, twins = false }) => {
     const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
     const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
     const vi = (f, v) => [...ev(f << 3), ...ev(v)];
@@ -33,6 +33,20 @@ async function openApp(page, how = 'paste', live = {}) {
     const message = (id, atMs, body) => frame([...ld(1, [...st(1, id), ...ld(2, ts(atMs))]), ...ld(2, body)]);
     const chat = (no, uid, name, text, atMs) => message(`C${no}`, atMs, ld(1, [...st(1, text), ...st(2, name), ...vi(5, uid), ...vi(8, no)]));
     const gift = (id, atMs) => message(id, atMs, ld(8, [...st(1, 'hanabi'), ...vi(2, giver), ...st(3, giverName), ...vi(4, point), ...st(6, '花火')]));
+    // 本物の1回の投げは2件で来る。half = 1件目だけ・2件目だけ(2件が別の区切りに分かれて届く形)
+    const twin = (id, uid, name, pt, atMs, half) => [
+      ...(half === 2 ? [] : message(`${id}a`, atMs, ld(8, [...(uid ? vi(2, uid) : []), ...st(3, name), ...vi(4, pt)]))),
+      ...(half === 1 ? [] : message(`${id}b`, atMs + 120, ld(8, [...st(1, 'shark'), ...(uid ? vi(2, uid) : []), ...st(3, name), ...vi(4, pt), ...st(6, 'ホホジロザメ')])))
+    ];
+    let segments = 0;
+    let splitAt = 0;
+    const twinGifts = (now) => {
+      segments += 1;
+      if (segments === 1) return [...twin('T1', 9000001, 'ほしぞら', 600, now), ...twin('T2', 0, '名無し', 700, now), ...twin('T3', 9000003, 'つづけて', 900, now)];
+      if (segments === 2) { splitAt = now; return twin('T4', 9000002, 'もちもち', 800, now, 1); }
+      if (segments === 3) return twin('T4', 9000002, 'もちもち', 800, splitAt, 2);
+      return segments === 5 ? twin('T5', 9000003, 'つづけて', 900, now) : [];
+    };
     const b64 = (arr) => btoa(String.fromCharCode(...arr));
     const props = JSON.stringify({ site: { relive: { webSocketUrl: 'wss://a.example/ws' } } }).replace(/"/g, '&quot;');
     let views = 0;
@@ -48,8 +62,8 @@ async function openApp(page, how = 'paste', live = {}) {
         const now = Date.now();
         if (url.includes('/segment/')) {
           const sentAt = past ? now - 60000 : now; // 少し前の分は、開くより前の時刻で届く
-          const rows = Array.from({ length: 10 }, () => { no += 1; const who = no % (rename ? 5 : 30); return chat(no, 9000001 + who, `${rename && no > 10 ? '本名' : '人'}${who}`, `こんにちは${no}`, sentAt); });
-          return { status: 200, data: b64([...rows.flat(), ...gift(`G${no}`, sentAt)]) };
+          const rows = Array.from({ length: twins ? 1 : 10 }, () => { no += 1; const who = no % (rename ? 5 : 30); return chat(no, 9000001 + who, `${rename && no > 10 ? '本名' : '人'}${who}`, `こんにちは${no}`, sentAt); });
+          return { status: 200, data: b64([...rows.flat(), ...(twins ? twinGifts(now) : gift(`G${no}`, sentAt))]) };
         }
         // 本物と同じ形: at=now は next だけ・過ぎた時刻はすぐ返る・これからの時刻は区切りまで待つ。
         const sec = Math.floor(now / 1000);
@@ -183,6 +197,18 @@ test('もちもちがギフトを投げると、応援者トップの1位がそ�
   await seat.click();
   await expect(who.getByRole('heading')).toHaveText(name);
   await expect(who.locator('ol')).toContainText('こんにちは');
+});
+
+test('1回のギフトが2件で届いても、コメント一覧には1行だけ出る(名前なし・区切りをまたいだ分も・続けて2回なら2行)', async ({ page }) => {
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await openApp(page, 'paste', { twins: true });
+  const gifts = page.locator('#lvWebVenue .v-feed .f-gift');
+  await expect(gifts.filter({ hasText: '900' })).toHaveCount(2, { timeout: 20_000 });
+  await page.waitForTimeout(2500); // 遅れて余分な行が増えないか
+  const lines = (await gifts.allTextContents()).map((x) => ({ pt: x.replace(/[^0-9]/g, ''), name: x.split(/[(（\s0-9]/)[0] })).sort((a, b) => a.pt.localeCompare(b.pt));
+  expect(lines.map((x) => x.pt)).toEqual(['600', '700', '800', '900', '900']);
+  // 区切りをまたいだ 800pt は、先に出た「ギフト」の名前のまま残る(行は1つ・Issue #1367)。ほかは本当のアイテム名
+  expect(lines.filter((x) => x.pt !== '800').every((x) => x.name === 'ホホジロザメ')).toBe(true);
 });
 
 test('★ID の無い「名無し」の広告主が何人いても、1位から全員出る', async ({ page }) => {
