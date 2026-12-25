@@ -93,6 +93,8 @@ describe('extractCommentTopics', () => {
     expect(words).not.toContain('888');
     expect(r.honest).toContain('読み込んだ');
     expect(r.honest).toContain('8 件');
+    // 上限で古い分を使わなかったときは、読み込んだ全部の件数だと書かない
+    expect(extractCommentTopics(rows, { maxTexts: 6 }).honest).toMatch(/^新しい 6 件から/);
   });
 
   it('1人が連投しただけの語は採用しない', () => {
