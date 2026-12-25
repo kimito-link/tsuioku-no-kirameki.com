@@ -1011,7 +1011,7 @@ import {
 import { extractNicoUserIdFromProfileUrl } from '../lib/nicoUserProfilePage.js';
 import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
-import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
+import { openOrFocusMarketingExportTab } from './marketingExportTabOpen.js';
 import { wireComposeQuickSheet } from './composeQuickSheet.js';
 import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
 import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted, withSelfPostedUnconfirmed } from '../lib/selfPostedRecentsOwner.js';
@@ -17634,37 +17634,6 @@ async function resolveSnapshotForHtmlExport(watchUrl) {
         ? `配信タブのスナップショット取得に失敗（記録コメントのみで出力）: ${reason.slice(0, 120)}`
         : '配信タブのスナップショット取得に失敗しました（記録コメントのみで出力します）'
     };
-  }
-}
-
-/**
- * 2026-07-17(marketing-export-tab-DESIGN.md・PR2): マーケ分析タブ(marketing-export.html?lv=<lid>)を
- *   開くか、既に同じ liveId で開いている処理中タブがあればそれをフォーカスする。
- *   live-view.html の chrome.tabs.create 前例(popup-entry.js内で完結・background.js非経由)に倣う。
- *   同一liveIdへの多重タブオープンを防ぐ単一インスタンス制御。
- * @param {string} lv
- */
-async function openOrFocusMarketingExportTab(lv) {
-  try {
-    const url = chrome.runtime.getURL(`marketing-export.html?lv=${encodeURIComponent(lv)}`);
-    const existing = await chrome.tabs.query({
-      url: chrome.runtime.getURL('marketing-export.html*')
-    });
-    const match = (existing || []).find((t) => {
-      try {
-        return new URL(t.url || '').searchParams.get('lv') === lv;
-      } catch {
-        return false;
-      }
-    });
-    if (match && match.id != null) {
-      await chrome.tabs.update(match.id, isMarketingExportTabFinished(match.url || '') ? { url, active: true } : { active: true }); // v0.1.1858: 終わったタブは作り直す
-      if (match.windowId != null) await chrome.windows.update(match.windowId, { focused: true });
-      return;
-    }
-    await chrome.tabs.create({ url });
-  } catch {
-    /* context切れ等は無視(致命ではない) */
   }
 }
 
