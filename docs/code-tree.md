@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (204)
+- 📁 **.cross-review/** (205)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -212,6 +212,7 @@
   - `20261225-14c49286.json`
   - `20261225-1864debe.json`
   - `20261225-1aa3eb1e.json`
+  - `20261225-1b57c926.json`
   - `20261225-1ed03b96.json`
   - `20261225-2029beed.json`
   - `20261225-26365a39.json`
@@ -1570,7 +1571,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3912)
+- 📁 **src/** (3913)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2107,7 +2108,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3389)
+  - 📁 **lib/** (3390)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4601,6 +4602,7 @@
     - `reportCommentsTableSection.test.js`
     - `reportCompleteVoice.js` — v0.1.806: レポート(HTML/マーケ/メディアキット)の保存が【成功した直後】に、完了の合図として
     - `reportCompleteVoice.test.js`
+    - `reportEmotionMemo.test.js`
     - `reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
     - `reportFriendlyMetaRowsHtml.test.js`
     - `reportHeadInfoRowsHtml.js` — HTML レポートの「head 情報」テーブル行（link / meta / script / noopener）を
