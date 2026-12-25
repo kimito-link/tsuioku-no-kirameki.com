@@ -13,6 +13,7 @@
 ```mermaid
 graph LR
   n_offscreen["コメント IDB 書き手"]
+  n_offscreen --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_offscreen --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_offscreen --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_offscreen --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared

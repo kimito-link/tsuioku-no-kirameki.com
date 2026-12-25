@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2612',
+    date: '2026-12-24',
+    summary: 'YouTube で配信を移ったときの開始時刻を直しました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      '同じタブのまま別の配信へ移ったとき、前に開いていた動画の開始時刻を使わず、その配信の開始時刻を取り直すようにしました',
+      '移った先の配信で、経過時間が出ないままになったり大きくずれたりすることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2611',
     date: '2026-12-24',
     summary: '届いたギフトの種類ごとの内訳が見られます',
