@@ -268,11 +268,13 @@ export function createYtCommentFeedPage(deps) {
     /**
      * YouTube 自身の続きの応答(横読み)。コメントでなければ何もしない。
      * @param {any} data
-     * @param {'' | 'next' | 'browse'} [sourceApi] この応答が来た送り先。トークンに apiUrl が無い browse 応答を next へ送らない
+     * @param {'' | 'next' | 'browse'} sourceApi この応答が来た送り先。トークンに apiUrl が無い browse 応答を next へ送らない
+     * @param {string} askedVid 頼んだときに見ていた動画。返事を待つ間に次の動画へ移ったら、前の動画のコメントなので捨てる
      */
-    onNextResponse(data, sourceApi = '') {
+    onNextResponse(data, sourceApi, askedVid) {
       try {
-        if (!sync()) return;
+        const v = sync();
+        if (!v || v !== askedVid) return;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
         if (!page.isComments) return;
         const kind = sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '';

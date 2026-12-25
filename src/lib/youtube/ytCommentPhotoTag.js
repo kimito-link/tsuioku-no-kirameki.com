@@ -6,6 +6,8 @@
  * 【動くとき】隔離された世界の動画コメントの読み取り(既存の見回り)が、読む直前に合図の DOM イベントを1回送ったときだけ。
  *   見張り(MutationObserver)・タイマー・通信は使わない。画面の見た目は変えない。ライブでは合図が来ないので何もしない。
  */
+import { ytCommentRowVideoId } from './ytCommentRowVideo.js';
+
 export const YT_COMMENT_PHOTO_EVENT = 'nl-yt-tag-comment-photos';
 export const YT_COMMENT_PHOTO_ATTR = 'data-nl-author-photo';
 const SHADOW_SEL =
@@ -121,6 +123,8 @@ export function tagYtCommentEntities(doc) {
       const p = e?.properties;
       if (!a || typeof a !== 'object') continue;
       out.push({
+        // 次の動画へ移った直後は、前の動画の行がまだ画面に残っている。どの動画の行かを一緒に渡し、読む側で分ける
+        videoId: ytCommentRowVideoId(el),
         commentEntityPayload: {
           author: {
             channelId: String(a.channelId || ''),
@@ -149,16 +153,18 @@ export function tagYtCommentEntities(doc) {
 }
 
 /**
- * 隔離された世界側: 写されたデータを読む(無ければ null)。
+ * 隔離された世界側: 写されたデータのうち、この動画の分を読む(無ければ null)。
  * @param {Document | null | undefined} doc
+ * @param {string} videoId
  * @returns {any[] | null}
  */
-export function readYtCommentEntities(doc) {
+export function readYtCommentEntities(doc, videoId) {
   try {
     const raw = doc?.documentElement?.getAttribute(YT_COMMENT_ENTITIES_ATTR) || '';
     if (!raw) return null;
     const v = JSON.parse(raw);
-    return Array.isArray(v) && v.length ? v : null;
+    const own = Array.isArray(v) ? v.filter((e) => !e?.videoId || e.videoId === videoId) : [];
+    return own.length ? own : null;
   } catch {
     return null;
   }

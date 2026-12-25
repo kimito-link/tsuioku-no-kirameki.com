@@ -5,30 +5,11 @@ import { formatNumberJa, safeHttpUrl } from '../htmlText.js';
 import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
 import { isYtMemberMilestoneRow } from './ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from './ytMembershipGift.js';
+import { buildYtChannelUrl } from './ytChannelUrl.js';
+
+export { buildYtChannelUrl };
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'TWD', 'VND']);
-
-/**
- * YouTube チャンネルIDからチャンネルページの URL を導出する（AGENTS.md §3.5 ユーザー情報セット原則）。
- * @param {string} channelId
- * @returns {string}
- */
-export function buildYtChannelUrl(channelId) {
-  const id = String(channelId || '').trim();
-  if (/^UC[A-Za-z0-9_-]{16,32}$/.test(id)) {
-    return `https://www.youtube.com/channel/${id}`;
-  }
-  if (id.startsWith('handle:@')) {
-    const handle = id.slice('handle:'.length);
-    if (/^@[A-Za-z0-9_.-]+$/.test(handle)) {
-      return `https://www.youtube.com/${handle}`;
-    }
-  }
-  if (/^@[A-Za-z0-9_.-]+$/.test(id)) {
-    return `https://www.youtube.com/${id}`;
-  }
-  return '';
-}
 
 /**
  * 通貨コードと金額を人間向けに整形する（通貨換算は行わない）。

@@ -119,10 +119,63 @@ test('動画の会場: 80人を超えても、アイコンがあとから届い�
   await showAllIcons();
   await expect.poll(async () => Object.values(await faces()).filter((real) => !real).length, { timeout: 60_000 }).toBe(0);
 
+  // 記録の箱から戻した人も、席・応援者トップ・発言パネルから本人のチャンネルへ飛べる。長いハンドルを ID と名前で2度出さない
+  const seats = await page.locator('.nlsb-vgrid-unit .nl-story-userlane-cell').evaluateAll((els) => els.map((el) => ({
+    href: el.getAttribute('href') || el.getAttribute('data-nl-profile-href') || '',
+    name: el.querySelector('.nl-story-userlane-meta__name').textContent.replace(/^@/, ''),
+    text: el.textContent,
+    title: el.querySelector('img').title
+  })));
+  for (const seat of seats) {
+    expect(seat.href, seat.name).toBe(`https://www.youtube.com/@${seat.name}`);
+    expect(seat.text).not.toContain('…');
+    expect(seat.title).not.toContain(' | ');
+  }
+  const top = page.locator('.nlsb-topbar-cell');
+  await expect(top.first()).toBeVisible();
+  expect(await top.evaluateAll((els) => els.filter((el) => !(el.matches('a[href*="youtube.com/@"]') || el.querySelector('a[href*="youtube.com/@"]'))).length)).toBe(0);
+  expect((await top.allTextContents()).join('')).not.toContain('…');
+  await top.first().click();
+  await expect(page.locator('a.nlsb-person-page')).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/@octopusenthusiast/);
+  await page.keyboard.press('Escape');
+
   // 名前のある人のカードに、ニコ生の匿名の人の呼び名(匿名7688 など)を出さない
   await page.locator('.nlsb-vgrid-unit .nl-story-userlane-cell').first().hover();
   const card = page.locator('.nlsb-hover-card--open');
   await expect(card.locator('.nlsb-hover-card__name')).toContainText('octopusenthusiast', { timeout: 10_000 });
   await expect(card).not.toContainText('匿名');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'late-faces-crowd.png') });
+});
+
+// 自動再生などで次の動画へ移ると、前の動画のコメントの行がしばらく画面に残る(本物の動画の会場に前の動画の人が混ざった)
+test('動画の会場: 次の動画へ移ったら、画面に残っている前の動画の人を席に出さない', async ({ context }) => {
+  test.setTimeout(150_000);
+  const NEXT = 'nextVideo01';
+  const { page, add, faces } = await openVideo(context, () => false);
+  await add(EARLY, EARLY);
+  await page.evaluate((next) => {
+    // YouTube 自身の部品が持つ投稿者のデータ(拡張はここからも人を読む)
+    for (const [i, el] of document.querySelectorAll('#comments ytd-comment-view-model').entries()) {
+      const name = el.querySelector('img[data-who]').dataset.who;
+      el.polymerController = { __data: { commentEntity: { author: { channelId: `UC${String(i).padStart(22, 'p')}`, displayName: `@${name}` }, properties: { commentId: `prev-${name}` } } } };
+    }
+    history.pushState({}, '', `/watch?v=${next}`);
+    document.querySelector('ytd-watch-flexy').setAttribute('video-id', next);
+    document.querySelector('link[rel="canonical"]').href = location.href;
+    window.ytInitialData = { currentVideoEndpoint: { watchEndpoint: { videoId: next } } };
+    window.ytInitialPlayerResponse = { videoDetails: { videoId: next, isLive: false, isLiveContent: false, viewCount: '100', lengthSeconds: '754' } };
+    window.dispatchEvent(new CustomEvent('yt-navigate-finish', { detail: { response: { playerResponse: window.ytInitialPlayerResponse, response: window.ytInitialData } } }));
+  }, NEXT);
+  await add(LATER, LATER);
+  await page.evaluate(({ next, prev, names }) => {
+    for (const el of document.querySelectorAll('#comments > *')) {
+      if (!names.includes(el.querySelector('img[data-who]').dataset.who)) continue;
+      for (const a of el.querySelectorAll('a[href*="lc="]')) a.setAttribute('href', a.getAttribute('href').replace(prev, next));
+    }
+  }, { next: NEXT, prev: VID, names: LATER });
+  await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
+  await expect.poll(async () => Object.keys(await faces()).sort(), { timeout: 30_000 }).toEqual(LATER);
+  // 見回りがもう一度読んでも増えない
+  await page.waitForTimeout(6000);
+  expect(Object.keys(await faces()).sort()).toEqual(LATER);
 });

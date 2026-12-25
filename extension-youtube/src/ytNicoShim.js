@@ -37,6 +37,7 @@ import { buildGiftThrowLedgerTableSectionHtml } from '../../src/lib/giftThrowLed
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
+import { buildYtChannelUrl } from '../../src/lib/youtube/ytChannelUrl.js';
 import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl.js';
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { lateLiveIconsKey } from '../../src/lib/platform/liveIconStore.js';
@@ -440,11 +441,7 @@ export function ytChannelUrlForNumericUid(uid) {
     const login = id.startsWith('@') ? id.slice(1) : loginByPersonKey.get(key) || '';
     return pp.personUrl ? pp.personUrl(login, id) : pp.channelUrl(login);
   }
-  if (/^UC[A-Za-z0-9_-]{22}$/.test(key)) return `https://www.youtube.com/channel/${key}`;
-  const h = key.startsWith('handle:@') ? key.slice('handle:@'.length) : '';
-  // YouTube の @ハンドルは日本語などの文字も使える(例 @ぶらっくしろっぷ)。英数字だけを通していたので、
-  //   日本語ハンドルの人はリンクが外れてクリックしても何も起きなかった(2026-11-08 りんく)。
-  return /^[\p{L}\p{M}\p{N}._-]{3,30}$/u.test(h) ? `https://www.youtube.com/@${encodeURIComponent(h)}` : '';
+  return buildYtChannelUrl(key);
 }
 
 // v0.1.2268: ニコ生以外の画面では、8 から始まる 10 桁の疑似ID(ニコ生版の画面に合わせるための写し)も
@@ -685,11 +682,11 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
     broadcasterPageUrl: plat
       ? plat.channelUrl(plat.loginOfStreamKey(videoId))
       : chId
-      ? `https://www.youtube.com/channel/${chId}`
+      ? buildYtChannelUrl(chId)
       : ytChannelUrlOfPendingKey(videoId)
         ? ytChannelUrlOfPendingKey(videoId)
         : handle
-          ? `https://www.youtube.com/${encodeURI(handle)}`
+          ? buildYtChannelUrl(handle)
           : '',
     broadcasterIconUrl: bIcon,
     // YouTube 以外のライブは配信者のページ=今見ている配信のページ(横の欄の配信者カードが同じページを開くボタンを出さない)
@@ -3243,8 +3240,9 @@ function ensureTopFanRest() {
     li.appendChild(ytFaceOrLetter(String(r.thumbnailUrl || ''), name));
     const a = document.createElement('a');
     a.textContent = name;
-    if (/^@\S+$/.test(name)) {
-      a.href = `https://www.youtube.com/${encodeURIComponent(name).replace(/^%40/, '@')}`;
+    const url = buildYtChannelUrl(name);
+    if (url) {
+      a.href = url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     }

@@ -138,6 +138,24 @@ export const SINGLE_SOURCE_RULES = [
     allowed: {},
   },
   {
+    id: 'yt-channel-url',
+    what: 'YouTube のチャンネルの住所の作り方(画面ごとに書くと、日本語のハンドルの人だけ飛べない画面が残る)',
+    canonical: 'src/lib/youtube/ytChannelUrl.js',
+    pattern: /youtube\.com\/(?:channel\/|@)?\$\{/,
+    allowed: {
+      'src/lib/youtube/ytPageMeta.js': '見ているページの鍵から元の住所に戻すだけ(/c/ や /user/ の形もある)',
+      'src/lib/youtube/ytOwnChannelCount.js': 'YouTube に番号を聞くための住所。人が押すリンクではない',
+      'extension-youtube/src/background-entry.js': '顔を読みに行くための住所。人が押すリンクではない',
+    },
+  },
+  {
+    id: 'video-person-page',
+    what: '動画・録画にコメントした人の行き先(人の一覧を作る場所ごとに付けると、付け忘れた一覧で全員のリンクが消える)',
+    canonical: 'src/lib/videoWatch/videoPersonPage.js',
+    pattern: /channelUrl:\s*(?:\w*ProfileUrl|\w*UserUrl|\w*ChannelUrl\w*)\(/,
+    allowed: {},
+  },
+  {
     id: 'loading-mark',
     what: '「読み込み中」の見た目(回る輪と流れる線。文字だけで書くと、止まって見えて気づかれない)',
     canonical: 'src/lib/loadingMark.js',

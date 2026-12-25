@@ -17,6 +17,7 @@ import {
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount } from './ytVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
+import { videoPersonPageUrl } from '../videoWatch/videoPersonPage.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore, videoCommentReadCount, videoCommentReadReplyCount } from '../videoWatch/videoCommentRows.js';
 import { videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
@@ -167,7 +168,6 @@ export function buildYtVideoWatchCardModel(input) {
       replies: a?.replies,
       channelId: String(a?.channelId || '').trim(),
       handle: String(a?.handle || '').trim(),
-      channelUrl: ytChannelUrlOf(a),
       ...(a?.verified === true ? { verified: true } : {}),
     })), src.videoComments);
   // v0.1.2263: サムネイルを押したときに出す「この動画で書いたこと」(本文・いいね・返信)。ページの行だけ・作らない。
@@ -242,19 +242,11 @@ export function buildYtVideoWatchCardModel(input) {
       channelIconUrl: /^https:\/\//.test(String(src.head?.channelIconUrl || '').trim())
         ? String(src.head.channelIconUrl).trim().slice(0, 500)
         : '',
-      channelUrl: ytChannelUrlOf({ channelId: src.channelId, handle: src.handle }),
+      channelUrl: videoPersonPageUrl('youtube', { channelId: src.channelId, handle: src.handle }),
       subscribersText: String(src.head?.subscribersText || '').trim().slice(0, 40),
       description: String(src.head?.description || '').trim().slice(0, 3000),
     },
   };
-}
-
-/** @param {any} a @returns {string} */
-function ytChannelUrlOf(a) {
-  const ch = String(a?.channelId || '').trim();
-  if (/^UC[A-Za-z0-9_-]{22}$/.test(ch)) return `https://www.youtube.com/channel/${ch}`;
-  const h = String(a?.handle || (String(a?.id || '').startsWith('@') ? a.id : '')).trim();
-  return /^@[^\s/?#]{1,100}$/.test(h) ? `https://www.youtube.com/${encodeURIComponent(h).replace(/^%40/, '@')}` : '';
 }
 
 /** @param {unknown} s */

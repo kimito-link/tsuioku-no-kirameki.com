@@ -202,8 +202,8 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
 
   it('開いただけ・YouTube 自身の応答を読むだけでは何も送らない(横読み)', async () => {
     const { feed, posts, calls } = rig([]);
-    feed.onNextResponse(YT_NEXT_FIRST);
-    feed.onNextResponse(YT_NEXT_RELATED);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
+    feed.onNextResponse(YT_NEXT_RELATED, '', VID);
     expect(calls).toHaveLength(0);
     expect(posts).toHaveLength(1);
     expect(posts[0]).toMatchObject({ source: YT_COMMENT_FEED_MSG, videoId: VID, total: 7496 });
@@ -213,7 +213,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
 
   it('more: YouTube の最後のトークンで 1 ページだけ・ログインなし扱い・context は client だけ', async () => {
     const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`);
     feed.onSignal(`more:${VID}`); // 前の要求が終わるまで次は送らない
     await flush();
@@ -332,7 +332,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     };
     dropTok(first);
     const { feed, calls, flush } = rig([YT_NEXT_APPEND]);
-    feed.onNextResponse(first);
+    feed.onNextResponse(first, '', VID);
     expect(feed.snapshot().loaded).toBeGreaterThan(0);
     expect(feed.snapshot().token).toBe('');
     feed.onSignal(`more:${VID}`);
@@ -345,7 +345,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     const replyPage = JSON.parse(JSON.stringify(YT_NEXT_LAST));
     replyPage.onResponseReceivedEndpoints[0].appendContinuationItemsAction.targetId = 'comment-replies-item-UgyMols1Mm0W4gQjL594AaABAg';
     const { feed, calls, timers, flush } = rig([YT_NEXT_APPEND, replyPage, YT_NEXT_LAST]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`all:${VID}`);
     await flush();
     expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
@@ -374,7 +374,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
 
   it('more は返信を取りに行かない', async () => {
     const { feed, calls, timers, flush } = rig([YT_NEXT_LAST]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`);
     await flush();
     expect(calls).toHaveLength(1);
@@ -392,7 +392,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     // 返信のページには返信トークン(subThreads)を持たせない
     const strip = (/** @type {any} */ o) => JSON.parse(JSON.stringify(o, (k, v) => (k === 'subThreads' || k === 'replies' ? undefined : v)));
     const { feed, calls, posts, flush } = rig([YT_NEXT_LAST, strip(replyLast), strip(replyLast), strip(replyLast)]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`);
     await flush();
     expect(feed.snapshot().replyQueued).toBe(3);
@@ -409,16 +409,16 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
 
   it('自分で読み始めたあとは、YouTube 自身の古い続きでトークンを巻き戻さない', async () => {
     const { feed, flush } = rig([YT_NEXT_APPEND]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`);
     await flush();
-    feed.onNextResponse(YT_NEXT_APPEND); // 人が YouTube のコメント欄を下に送った
+    feed.onNextResponse(YT_NEXT_APPEND, '', VID); // 人が YouTube のコメント欄を下に送った
     expect(feed.snapshot().token).toBe('TOKEN-PAGE-3');
   });
 
   it('429 はすぐ止める・失敗 2 回で止める', async () => {
     const a = rig([429]);
-    a.feed.onNextResponse(YT_NEXT_FIRST);
+    a.feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     a.feed.onSignal(`all:${VID}`);
     await a.flush();
     expect(a.feed.snapshot()).toMatchObject({ error: 'busy', mode: '' });
@@ -426,7 +426,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(a.timers).toHaveLength(0);
 
     const b = rig([500, new Error('net')]);
-    b.feed.onNextResponse(YT_NEXT_FIRST);
+    b.feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     b.feed.onSignal(`all:${VID}`);
     await b.flush();
     expect(b.timers).toHaveLength(1); // 1 回目の失敗は待ってやり直す
@@ -438,7 +438,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
 
   it('止める・別の動画の合図は無視・動画が変わったら読みかけを捨てる', async () => {
     const { feed, posts, calls, timers, flush, setVid } = rig([YT_NEXT_APPEND, YT_NEXT_APPEND]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal('all:abcdefghijk');
     expect(calls).toHaveLength(0);
     feed.onSignal(`all:${VID}`);
@@ -453,7 +453,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
 
   it('上限で止める', async () => {
     const { feed, flush } = rig([YT_NEXT_APPEND], { max: 4 });
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`all:${VID}`);
     await flush();
     expect(feed.snapshot()).toMatchObject({ loaded: 4, done: true, mode: '' });
@@ -473,7 +473,7 @@ describe('v0.1.2308: 実測の形の返信トークンを読む', () => {
 
   it('返信の取得に失敗しても、同じトークンを残す', async () => {
     const { feed, calls, timers, flush } = rig([YT_NEXT_LAST, 500, YT_NEXT_LAST]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`all:${VID}`);
     await flush();
     // 上の階の最後(LAST)のあと、返信の1件目が 500 で失敗する
@@ -517,7 +517,7 @@ describe('v0.1.2359(レビュー⑤) YouTube 本体の通信の横読み: ショ
     const src = readFileSync(new URL('./ytPageViewerReader.js', import.meta.url), 'utf8');
     expect(src).toContain('const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);');
     expect(src).not.toContain("const isNextUrl = (url) => url.includes('/youtubei/v1/next');");
-    expect(src).toContain("commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next')");
+    expect(src).toContain("commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next', askedVid)");
   });
 });
 
@@ -538,7 +538,7 @@ describe('v0.1.2364 ショートの続きは、拾ったトークンの送り先
     expect(parsed.nextApi).toBe('browse');
     expect(parsed.nextToken).toBe('BROWSE-TOKEN-0123456789');
     const { feed, calls, flush } = rig([YT_NEXT_LAST]);
-    feed.onNextResponse(page, 'browse');
+    feed.onNextResponse(page, 'browse', VID);
     expect(feed.snapshot()).toMatchObject({ api: 'browse', token: 'BROWSE-TOKEN-0123456789' });
     feed.onSignal(`more:${VID}`);
     await flush();
@@ -548,11 +548,26 @@ describe('v0.1.2364 ショートの続きは、拾ったトークンの送り先
 
   it('トークンに apiUrl が無くても、横読みした /browse 応答なら /browse へ送る', async () => {
     const { feed, calls, flush } = rig([YT_NEXT_LAST]);
-    feed.onNextResponse(YT_NEXT_FIRST, 'browse');
+    feed.onNextResponse(YT_NEXT_FIRST, 'browse', VID);
     expect(feed.snapshot().api).toBe('browse');
     feed.onSignal(`more:${VID}`);
     await flush();
     expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
     expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
+  });
+});
+
+describe('次の動画へ移ったとき、前の動画のコメントを混ぜない(2026-12-25)', () => {
+  it('前の動画で頼んだ返事が、移ったあとに届いても数えない', () => {
+    const { feed, posts, setVid } = rig([]);
+    feed.onNextResponse(YT_NEXT_FIRST, 'next', VID);
+    setVid('NEXTvideo01');
+    posts.length = 0;
+    feed.onNextResponse(YT_NEXT_APPEND, 'next', VID);
+    expect(posts).toEqual([]);
+    expect(feed.snapshot()).toMatchObject({ vid: 'NEXTvideo01', loaded: 0, token: '' });
+    feed.onNextResponse(YT_NEXT_FIRST, 'next', 'NEXTvideo01');
+    expect(posts.every((m) => m.videoId === 'NEXTvideo01')).toBe(true);
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
   });
 });

@@ -24,7 +24,7 @@ describe('v0.1.2252 YouTube 動画の投稿者を、ページが持っている�
     expect(tagYtCommentEntities(document)).toBe(2);
     const raw = document.documentElement.getAttribute(YT_COMMENT_ENTITIES_ATTR);
     expect(raw).not.toContain('ひみつ');
-    const data = readYtCommentEntities(document);
+    const data = readYtCommentEntities(document, 'NEXTvideo01');
     const authors = ytVideoCommentAuthorsFromInnertube(data);
     expect(authors.map((a) => a.channelId).sort()).toEqual([UC1, UC2].sort());
     expect(authors.find((a) => a.channelId === UC1).avatarUrl).toBe('https://yt3.ggpht.com/a');
@@ -32,7 +32,18 @@ describe('v0.1.2252 YouTube 動画の投稿者を、ページが持っている�
   it('データが無ければ属性を消し、読み側は null(DOM だけで読む)', () => {
     document.body.innerHTML = '';
     expect(tagYtCommentEntities(document)).toBe(0);
-    expect(readYtCommentEntities(document)).toBe(null);
+    expect(readYtCommentEntities(document, 'NEXTvideo01')).toBe(null);
+  });
+  it('次の動画へ移った直後に残っている、前の動画の行の人は読まない', () => {
+    document.body.innerHTML = '';
+    const link = (el, vid) => { el.innerHTML = `<a href="/watch?v=${vid}&lc=c">1 日前</a>`; };
+    link(vm({ author: { channelId: UC1, displayName: '@prev' }, properties: { commentId: 'c1' } }), 'PREVvideo01');
+    link(vm({ author: { channelId: UC2, displayName: '@now' }, properties: { commentId: 'c2' } }), 'NEXTvideo01');
+    tagYtCommentEntities(document);
+    const read = (vid) => ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document, vid)).map((a) => a.channelId);
+    expect(read('NEXTvideo01')).toEqual([UC2]);
+    expect(read('PREVvideo01')).toEqual([UC1]);
+    expect(readYtCommentEntities(document, 'OTHERvideo1')).toBe(null);
   });
   it('合わせ方: DOM の行に UC… と顔を足し、DOM の返信数などは残す。片方だけの人も残す', () => {
     const page = [

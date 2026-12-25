@@ -357,10 +357,11 @@ export function startYtPageViewerReader() {
       try {
         const url = typeof input === 'string' ? input : String(/** @type {any} */ (input)?.url || '');
         if (commentFeed && isNextUrl(url)) {
+          const askedVid = pageVideoId();
           Promise.resolve(ret)
             .then((res) => {
               if (!res || typeof res.clone !== 'function' || !res.ok) return;
-              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next')).catch(() => {});
+              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next', askedVid)).catch(() => {});
             })
             .catch(() => {});
         }
@@ -393,11 +394,12 @@ export function startYtPageViewerReader() {
   XMLHttpRequest.prototype.send = function (/** @type {any} */ body) {
     try {
       if (commentFeed && isNextUrl(String(/** @type {any} */ (this).__nlUrl || ''))) {
+        const askedVid = pageVideoId();
         this.addEventListener('load', () => {
           try {
             if (this.status === 200) {
               const reqUrl = String(/** @type {any} */ (this).__nlUrl || '');
-              commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')), reqUrl.includes('/youtubei/v1/browse') ? 'browse' : 'next');
+              commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')), reqUrl.includes('/youtubei/v1/browse') ? 'browse' : 'next', askedVid);
             }
           } catch {
             /* 応答が JSON でなければ捨てる */

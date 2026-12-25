@@ -40,12 +40,13 @@ describe('返信は親の下にぶら下げ、返した人の顔・@ハンドル
     expect(html.match(/@romi_hoshino/g)).toHaveLength(1);
     expect(html).toContain('title="確認済み"');
     expect(html).toContain('>投稿者<');
-    // 名前とハンドルが違えば両方、顔が無ければ頭文字の丸。ほかのサービスの住所は作らない
+    // 名前とハンドルが違えば両方、顔が無ければ頭文字の丸。住所はそのサービスの本人のページ
     const other = videoAuthorLineHtml({ name: '花子', handle: '@hana', id: 'x' }, 'twitch');
     expect(other).toContain('>花子<');
     expect(other).toContain('>@hana<');
     expect(decodeURIComponent(other)).toContain('>花</text>');
-    expect(other).not.toContain('href=');
+    expect(other).toContain('href="https://www.twitch.tv/hana"');
+    expect(other).not.toContain('youtube.com');
     expect(videoAuthorLineHtml({ name: '<b>x</b>' })).not.toContain('<b>');
   });
 
