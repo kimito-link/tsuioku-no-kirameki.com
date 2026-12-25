@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "37ca92382d3f5df1e06309bcedac6af40d7d459d",
+  "base": "71521b685626e15582da688a895cdb107756e372",
+  "at": "2026-12-25T15:07:19+00:00",
+  "fixedBy": "claude",
+  "what": "formatDateTime(レポートのコメント表・自分のコメント・配信の始まり/終わり)を timeZone Asia/Tokyo で書く",
+  "why": "日本以外の時間帯の PC でレポートの表の日時が日本時間のコメント CSV(#1858)と食い違っていた",
+  "focus": "0時をまたぐ配信・PCの時間帯(UTC/America/Los_Angeles)",
+  "files": [
+    ".pending-changelog/report-table-time-jst.md",
+    "src/lib/formatDateTime.js",
+    "src/lib/formatDateTime.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
