@@ -270,7 +270,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 134</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 136</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -339,6 +339,7 @@
 - `src/lib/identityAcquisitionCensus.js` — サムネ / 数値ID / アカウント名 の【取得率】を数える純関数。
 - `src/lib/inferBroadcasterUserIdFromComments.js` — snapshot の broadcasterUserId が空のとき、保存済みコメント内の表示名から
 - `src/lib/influenceMomentAnalytics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/influenceRanking.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/isInsideRecommendedUserSection.js` — ニコニコ視聴ページ周辺に出る「おすすめユーザー／フォロー候補」系 UI の子孫かを粗く判定する。
 - `src/lib/kiramekiAwards.js` — 「きらめきの賞」判定ロジック（純関数）。
 - `src/lib/kiramekiAwardsSectionHtml.js` — HTMLレポートの「きらめき表彰」セクション(CSS+各賞カード)の組み立て。
@@ -398,6 +399,7 @@
 - `src/lib/watchFrameRank.js` — 複数 watch フレーム/タブから「今解決すべき配信」を innerText とURL一致でスコア付けして選ぶ純ロジック。
 - `src/lib/watchTabPrioritize.js` — watch タブ候補リストを「対象 watch URL に最も近い」順に並べ替える純粋関数。
 - `src/lib/youtube/ytChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/youtube/ytChannelUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytChatEchoDedupe.js` — 自分の送ったコメントが「2回」記録・読み上げされるのを防ぐ(0.1.1905・2026-11-06 りんく実機)。
 - `src/lib/youtube/ytConcurrentViewers.js` — YouTube の同時視聴者数を、ページの埋め込みと updated_metadata から読む（純関数）
 - `src/lib/youtube/ytOwnChannelCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -429,7 +431,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 438</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 439</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -814,6 +816,7 @@
 - `src/lib/venueSeatLinkParity.js` — 会場タイルの「リンク欠落」実害確定計器(診断先行アプローチ)。
 - `src/lib/venueSeatsDiag.js` — 会場モード(venueBar.js)の「座席健全度」診断。会場が描いている席の純観測値を組み立てる純関数群。
 - `src/lib/venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
+- `src/lib/venueSeatsDiagPace.js` — 会場の席の点検結果を保存する間隔を決める。
 - `src/lib/venueSpeech.js` — v0.1.711: ライブ会場モードの「発言→吹き出し」純関数。
 - `src/lib/venueSpeechCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueSpeechPollGate.js` — 会場の0.8秒ごとの発言読み(pollSpeech)で、storage の読み直しを省いてよいか(純関数)。
@@ -1006,7 +1009,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 78</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1064,6 +1067,7 @@
 - `src/lib/reportCommentsTableSection.js` — HTML レポート「保存コメント一覧」セクション。
 - `src/lib/reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
 - `src/lib/reportHeadInfoRowsHtml.js` — HTML レポートの「head 情報」テーブル行（link / meta / script / noopener）を
+- `src/lib/reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/reportNextMemoSectionHtml.js` — v0.1.811(星野ロミ式コンポーネント化・第4弾): popup-entry.js の buildHtmlReportDocument 内
 - `src/lib/reportPreviewCtx.js` — レポートプレビューの信頼度注釈に渡す「文脈」を fastDiag から組み立てる純関数。
 - `src/lib/reportSelfPostedRowsHtml.js` — v0.1.634: HTML レポートの「自分のコメント抜粋」テーブル行ビルダ（純ロジック）。
@@ -1530,7 +1534,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 567</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 570</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1910,6 +1914,7 @@
 - `src/lib/platform/platformStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/saveAck.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
 - `src/lib/platform/speechTranscript.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/platform/stableStreamKey.js` — 始まりの時刻がこれより後ろへ動いたら、別の配信とみなす
 - `src/lib/platform/streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
 - `src/lib/platform/supportArrival.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/waitingBatches.js` — 顔を聞いている間、手元に持っているコメントの束の台帳(Twitch・Kick)。
@@ -2016,6 +2021,7 @@
 - `src/lib/videoWatch/videoOfficialMetrics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoOfficialMetricsExtras.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+- `src/lib/videoWatch/videoPersonPage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoReplyTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2025,7 +2031,6 @@
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-- `src/lib/viewerBehavior.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerSurge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2049,6 +2054,7 @@
 - `src/lib/youtube/ytCommentFeedPage.js` — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2303)。
 - `src/lib/youtube/ytCommentFeedStore.js` — 隔離された世界(content script)で、YouTube 動画のコメントを全部ためておく入れ物。
 - `src/lib/youtube/ytCommentFeedTabSignal.js` — 「コメントを全部読む/続き/止める」の合図を、その動画を開いている YouTube のタブへ送る(v0.1.2308)。
+- `src/lib/youtube/ytCommentRowVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytCommentScanGate.js` — v0.1.2249: YouTube 動画のコメント欄の読み直し(既存の 5 秒ごとの sendMeta)を、変わっていないときは省く。
 - `src/lib/youtube/ytCommentSendReason.js` — YouTube のチャットへ送れなかった理由コード(content-chat-entry が返す)を日本語にする。
 - `src/lib/youtube/ytLiveRowOrder.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2091,6 +2097,7 @@
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
 - `tests/setup/animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
 - `tests/setup/isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
+- `tests/setup/pageTimers.js` — 画面(happy-dom)の試験が終わったら、本体が仕掛けたまま残っている時計を止める。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
 - `tools/mcp-nicolive/server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
 - `tools/mcp-nicolive/store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
@@ -2106,7 +2113,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
+### 💾 記録件数 (3版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 
@@ -2124,6 +2132,7 @@
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 
 ### 🏟 会場・席 (17版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 - `v0.1.2637` 2026-12-25 — 送り直したコメントを拾った時刻で並べる
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
@@ -2140,18 +2149,22 @@
 - `v0.1.2622` 2026-12-25 — レイドや来場の知らせをコメントとして扱わない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 - `v0.1.2620` 2026-12-25 — 場の空気にフォローやレイドの知らせを数えない
-- `v0.1.2619` 2026-12-25 — Instagram の投稿のコメントが見られます
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (5版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 
-### 🔊 読み上げ (3版)
+### 🔊 読み上げ (4版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2623` 2026-12-25 — 会場を開き直してもレイドだけの人は初めて扱い
 - `v0.1.2622` 2026-12-25 — レイドや来場の知らせをコメントとして扱わない
+
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 
 ### その他 (1版)
 - `v0.1.2633` 2026-12-25 — 保存に失敗している間のコメントを捨てず後で書く

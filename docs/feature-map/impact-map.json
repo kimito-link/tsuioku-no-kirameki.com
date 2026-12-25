@@ -3142,6 +3142,22 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoPersonPage.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/videoWatch/videoReplyAuthor.js",
       "featureCount": 4,
       "features": [
@@ -3159,6 +3175,22 @@
     },
     {
       "file": "src/lib/videoWatch/videoReplyTally.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/vodHandle.js",
       "featureCount": 4,
       "features": [
         "comeview",
@@ -3458,6 +3490,22 @@
         "コメビュ(別窓)",
         "記録エンジン(watchページ常駐)",
         "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytChannelUrl.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
@@ -4306,6 +4354,20 @@
       ]
     },
     {
+      "file": "src/lib/influenceRanking.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/instantPushDiag.js",
       "featureCount": 3,
       "features": [
@@ -4909,6 +4971,20 @@
     },
     {
       "file": "src/lib/renderCadence.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/reportInfluence.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -8075,6 +8151,18 @@
     },
     {
       "file": "src/lib/venueSeatsDiag.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueSeatsDiagPace.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -14512,16 +14600,6 @@
       ]
     },
     {
-      "file": "src/lib/videoWatch/vodHandle.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/viewerAvatarContaminationStrip.js",
       "featureCount": 1,
       "features": [
@@ -14863,6 +14941,16 @@
     },
     {
       "file": "src/lib/youtube/ytCommentFeedTabSignal.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytCommentRowVideo.js",
       "featureCount": 1,
       "features": [
         "popup"
