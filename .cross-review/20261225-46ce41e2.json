@@ -91,7 +91,7 @@
           "file": "src/extension/popup-entry.js",
           "line": 17132,
           "reason": "catch が例外の文言を見ずに同じ postPayload を再送する。postMessageNeverArrived は再送が尽きた後の 17368行だけ。content-entry.js:10204 は sendResponse より前に postCommentFromContentAsync を始める。",
-          "handled": "直した: 送り直しの輪に retryIf を足し、コメントの送信は受け手に届く前の失敗だけ送り直す(関数を commentPostRetriable.js へ移し、試験を足した)"
+          "handled": "直した: 送り直しの輪に retryIf を足し、コメントの送信は受け手に届く前の失敗だけ送り直す(輪は commentPostRetriable.js の sendWithRetry。試験を足した)"
         },
         {
           "severity": "高",

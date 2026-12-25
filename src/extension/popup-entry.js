@@ -101,7 +101,7 @@ import {
 import {
   createCommentSubmitProfiler,
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
-import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived, tabsSendMessageWithRetry } from '../lib/commentPostRetriable.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived, sendWithRetry } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
 import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
@@ -17271,6 +17271,16 @@ async function requestPanelMetricsFromWatchTab(watchUrl, expectedLv) {
   } catch {
     return null;
   }
+}
+
+/**
+ * content script 注入直後は受け手がまだいないことがあるので、間をあけて送り直す。
+ * @param {number} tabId
+ * @param {object} message
+ * @param {{ maxAttempts?: number, delayMs?: number, frameId?: number, retryIf?: (message: string) => boolean }} [opts]
+ */
+function tabsSendMessageWithRetry(tabId, message, { maxAttempts = 8, delayMs = 75, frameId = 0, retryIf } = {}) {
+  return sendWithRetry(() => chrome.tabs.sendMessage(tabId, message, { frameId }), { maxAttempts, delayMs, retryIf });
 }
 
 /**

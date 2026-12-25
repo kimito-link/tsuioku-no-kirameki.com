@@ -44,28 +44,20 @@ export function commentPostMayHaveLanded(res) {
 }
 
 /**
- * content script 注入直後はReceiving end does not existになりやすいので再試行
- * @param {number} tabId
- * @param {object} message
- * @param {{ maxAttempts?: number, delayMs?: number, frameId?: number, retryIf?: (message: string) => boolean }} [retryOpts] retryIf: 送り直してよい失敗か(無ければ全部)
+ * 失敗したら間をあけて送り直す。
+ * @template T
+ * @param {() => Promise<T>} send
+ * @param {{ maxAttempts: number, delayMs: number, retryIf?: (message: string) => boolean }} opts retryIf: 送り直してよい失敗か(無ければ全部)
+ * @returns {Promise<T>}
  */
-export async function tabsSendMessageWithRetry(tabId, message, retryOpts = {}) {
-  const max = retryOpts.maxAttempts ?? 8;
-  const delayMs = retryOpts.delayMs ?? 75;
-  const frameId = retryOpts.frameId !== undefined ? retryOpts.frameId : 0;
-  const opts = { frameId };
-  /** @type {unknown} */
-  let lastErr = null;
-  for (let i = 0; i < max; i++) {
+export async function sendWithRetry(send, { maxAttempts, delayMs, retryIf }) {
+  for (let attempt = 1; ; attempt += 1) {
     try {
-      return await chrome.tabs.sendMessage(tabId, message, opts);
+      return await send();
     } catch (e) {
-      lastErr = e;
-      if (retryOpts.retryIf && !retryOpts.retryIf(String(/** @type {any} */ (e)?.message || e || ''))) break;
-      if (i < max - 1) {
-        await new Promise((r) => setTimeout(r, delayMs));
-      }
+      const message = String(/** @type {any} */ (e)?.message || e || '');
+      if (attempt >= maxAttempts || (retryIf && !retryIf(message))) throw e;
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
-  throw lastErr;
 }
