@@ -174,3 +174,17 @@ export function isBlockedCommentNo(map, no, blocked) {
   const userId = map.get(String(no ?? ''));
   return Boolean(userId && blocked.includes(userId));
 }
+
+/**
+ * 2026-12-25: この番号のコメントを書いた人が、まだこの端末に届いていないか(隠す人がいるときだけ true)。
+ *   WEB版の読み上げは声を3秒ごと・コメント鏡を5秒ごとに取るので、声が先に届くことがある。
+ *   書いた人が分からないまま鳴らすと、隠した人の声が読まれてしまう(isBlockedCommentNo は分からなければ読む)。
+ *   隠す人がいなければ待つ理由が無いので false(ふつうの人の読み上げは遅らせない)。
+ * @param {Map<string, string>} map
+ * @param {string} no
+ * @param {string[]} blocked
+ */
+export function isUnknownAuthorCommentNo(map, no, blocked) {
+  if (!(map instanceof Map) || !Array.isArray(blocked) || blocked.length === 0) return false;
+  return !map.has(String(no ?? ''));
+}

@@ -9,6 +9,7 @@ import {
   dropBlockedRows,
   rememberCommentAuthors,
   isBlockedCommentNo,
+  isUnknownAuthorCommentNo,
 } from './phoneBlocklist.js';
 
 describe('constants', () => {
@@ -617,5 +618,15 @@ describe('isBlockedCommentNo', () => {
     expect(isBlockedCommentNo(map, '10', ['blocked-user'])).toBe(true);
     expect(isBlockedCommentNo(map, '11', ['blocked-user'])).toBe(false);
     expect(isBlockedCommentNo(map, '12', ['blocked-user'])).toBe(false);
+  });
+});
+
+describe('isUnknownAuthorCommentNo', () => {
+  it('隠す人がいるときだけ、書いた人をまだ覚えていない番号で true', () => {
+    const map = new Map([['5', 'a']]);
+    expect(isUnknownAuthorCommentNo(map, '6', ['b'])).toBe(true);
+    expect(isUnknownAuthorCommentNo(map, '5', ['b'])).toBe(false);
+    expect(isUnknownAuthorCommentNo(map, '6', [])).toBe(false);
+    expect(isUnknownAuthorCommentNo(null, '6', ['b'])).toBe(false);
   });
 });
