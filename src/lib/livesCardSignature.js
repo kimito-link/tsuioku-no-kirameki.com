@@ -43,13 +43,15 @@ export function elapsedBucketForSignature(elapsedSec) {
  * 配信カード群の署名を作る。前回と同じなら再構築しない。
  * @param {ReadonlyArray<LiveCardInput>|null|undefined} livesData
  * @param {{ liveId?: unknown, topSupportersLength?: unknown }} [reportPreview]
+ * @param {ReadonlyMap<string, { tabId: number, active: boolean }>} [watchTabs] 開いている視聴タブ。届く前に描いたカードの「放送を開く」を「この放送に切替」へ直す
  * @returns {string}
  */
-export function buildLivesCardSignature(livesData, reportPreview) {
+export function buildLivesCardSignature(livesData, reportPreview, watchTabs) {
   const list = Array.isArray(livesData) ? livesData : [];
   const body = list
     .map((l) => {
       const o = l && typeof l === 'object' ? l : {};
+      const tab = watchTabs?.get(String(o.lv ?? ''));
       return [
         String(o.lv ?? ''),
         String(o.recordedCount ?? ''),
@@ -58,7 +60,10 @@ export function buildLivesCardSignature(livesData, reportPreview) {
         String(o.giftPoints ?? ''),
         elapsedBucketForSignature(o.elapsedSec),
         o.endedAt ? '1' : '0',
-        o.thumbnailUrl ? '1' : '0'
+        o.thumbnailUrl ? '1' : '0',
+        String(o.broadcasterName ?? ''),
+        String(o.title ?? ''),
+        tab ? `${tab.tabId}:${tab.active}` : ''
       ].join('|');
     })
     .join('~');

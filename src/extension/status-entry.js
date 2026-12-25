@@ -2037,7 +2037,7 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
         topSupportersLength: Array.isArray(reportPreview?.topSupporters)
           ? reportPreview.topSupporters.length
           : 0
-      });
+      }, watchTabMap instanceof Map ? watchTabMap : undefined);
       if (sig === _lastLivesSig) return; // 変化なし=再描画しない(チラつき/重さの主因を除去)。
       _lastLivesSig = sig;
       // 画面が広いとき方眼紙のように横へ並べるグリッド(狭いと1列)。
