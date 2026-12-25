@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "ca9b300757456a0e805424227f9a235dea6ea605",
+  "base": "34907cd3ffc29651bb4cbbb4ab02d3f798a09230",
+  "at": "2026-12-25T10:37:10+00:00",
+  "fixedBy": "claude",
+  "what": "大きな記録の全件読み(readChunkedComments)で、チャンクを rows.concat でつなぐのをやめ、1つの配列へうしろに足す",
+  "why": "チャンクごとにそれまでの全行を写していた(行×チャンク)。15万行・750チャンクで205ms、1500チャンクで391ms。直したあと8〜11ms",
+  "focus": "返す行の並び・中身・complete の判定が前と同じか。穴のある配列や配列でない値の扱い",
+  "files": [
+    ".pending-changelog/faster-big-record-read.md",
+    "src/lib/commentChunkStore.js",
+    "src/lib/commentChunkStoreReadLinear.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
