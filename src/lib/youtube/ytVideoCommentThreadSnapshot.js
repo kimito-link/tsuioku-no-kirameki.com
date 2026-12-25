@@ -6,6 +6,7 @@
 import { YT_CREATOR_HEART_SELECTOR, noteYtDomScanProgress, parseYtCommentPublishedAtMs, parentYtCommentId, ytDomScanWindow } from './ytVideoWatchMeta.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
+import { videoPersonName } from '../videoWatch/videoPersonName.js';
 
 /**
  * @typedef {{
@@ -179,10 +180,10 @@ function authorFromEl(el) {
   let name = text(nameEl?.textContent).slice(0, 80);
   if (!name || /^@/.test(name)) {
     const aria = q(el, '#author-thumbnail-button')?.getAttribute?.('aria-label');
-    const fromAria = text(aria).replace(/^@/, '');
-    if (fromAria) name = fromAria.slice(0, 80);
+    const fromAria = text(aria);
+    if (fromAria) name = fromAria;
   }
-  if (!name) name = (handle ? handle.replace(/^@/, '') : '').slice(0, 80);
+  name = videoPersonName(name, handle).slice(0, 80);
   const img = q(el, '#author-thumbnail img, yt-img-shadow img, img#img, #author-photo img');
   const avatarUrl = text(img?.getAttribute?.('src') || img?.getAttribute?.('data-src') || (img && /** @type {any} */ (img).src));
   return { channelId, handle, name, avatarUrl: /^https?:\/\//i.test(avatarUrl) ? avatarUrl : '' };

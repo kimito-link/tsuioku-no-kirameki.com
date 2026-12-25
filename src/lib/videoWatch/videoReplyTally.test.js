@@ -46,7 +46,7 @@ describe('返信の数は会場と横の欄で同じ(180 字より長い返信)'
     const seat = buildVideoVenueGridModel(card.behavior)?.bands[0]?.seats.find((s) => s.userId === CATMOON);
     expect(seat).toBeTruthy();
     expect(seat.replyCount).toBe(1);
-    expect(seat.replies.map((/** @type {any} */ r) => r.name)).toEqual(['@mickx_dreamer_YT']);
+    expect(seat.replies.map((/** @type {any} */ r) => r.name)).toEqual(['mickx_dreamer_YT']);
   });
 
   it('横の欄の顔の札も同じ 1 件', () => {

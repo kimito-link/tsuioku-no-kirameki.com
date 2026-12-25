@@ -168,6 +168,16 @@ export const SINGLE_SOURCE_RULES = [
     allowed: {},
   },
   {
+    id: 'video-person-name',
+    what: '動画・録画の人の名前から先頭の @ を外すこと(読む場所ごとに外すと、同じ人が「@名前」と「名前」の両方で出る)',
+    canonical: 'src/lib/videoWatch/videoPersonName.js',
+    pattern: /\bname\w*(?::|\s*=)(?!=)[^\n]*\.replace\(\/\^@\+?\/,\s*''\)/,
+    allowed: {
+      'src/lib/youtube/ytRelatedChipSnapshot.js': '関連動画のチャンネルが配信者本人かを比べるだけ(画面に出さない)',
+      'src/lib/youtube/ytVoiceQueue.js': 'ライブの読み上げの文(声に出すときの整え方)',
+    },
+  },
+  {
     id: 'loading-mark',
     what: '「読み込み中」の見た目(回る輪と流れる線。文字だけで書くと、止まって見えて気づかれない)',
     canonical: 'src/lib/loadingMark.js',
