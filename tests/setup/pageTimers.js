@@ -20,7 +20,7 @@ if (typeof document !== 'undefined') {
     }, real);
   }
   afterAll(() => {
-    for (const id of running) clearTimeout(id);
+    for (const id of running) globalThis.clearTimeout(id);
     running.clear();
   });
 }
