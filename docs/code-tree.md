@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 23 / 1846 件
+## ⚠️ 役割コメントが無いソース 23 / 1848 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (191)
+- 📁 **.cross-review/** (194)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -243,8 +243,10 @@
   - `20261225-b012e62a.json`
   - `20261225-bdc9a95f.json`
   - `20261225-c116270a.json`
+  - `20261225-ca9b3007.json`
   - `20261225-cb7de674.json`
   - `20261225-cdbf4281.json`
+  - `20261225-d03db0cb.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
   - `20261225-dde7f22d.json`
@@ -253,6 +255,7 @@
   - `20261225-eb921cc2.json`
   - `20261225-f12b2bb6.json`
   - `20261225-f719ff3f.json`
+  - `20261225-influence-ranking-pop-venue.json`
   - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
   - `20261225-video-reply-influence-late.json`
@@ -1556,7 +1559,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3901)
+- 📁 **src/** (3906)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1593,7 +1596,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (312)
+  - 📁 **extension/** (314)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1859,6 +1862,8 @@
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
+    - `venueTopBarMode.js` — 会場の上の帯「応援／影響力」の切り替え(2026-12-25 りんく決定: 帯の高さは変えず中身だけ入れ替える)。
+    - `venueTopBarMode.test.js`
     - `venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
     - `venueVideoGrid.allComments2302.test.js`
     - `venueVideoGrid.influenceVisible.test.js`
@@ -2091,7 +2096,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3380)
+  - 📁 **lib/** (3383)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3046,6 +3051,8 @@
     - `charaLiveStagePlacement.test.js`
     - `charaLiveState.js` — 「キャラライブ」= 画面に常駐する 3 キャラ(りんく/こん太/たぬ姉)が、ふわふわ浮遊しながら
     - `charaLiveState.test.js`
+    - `chatBots.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `chatBots.test.js`
     - `cheerPalette.js` — 盛り上げワード（8888 / wwwww / 顔文字 等）のワンクリック挿入パレット。
     - `cheerPalette.test.js`
     - `chikuranCard.js` — 「ちくらん風」配信カードの表示モデル純関数(v0.1.866)。
@@ -3101,6 +3108,7 @@
     - `commentChunkSeedMigrateFailure.test.js`
     - `commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
     - `commentChunkStore.test.js`
+    - `commentChunkStoreReadLinear.test.js`
     - `commentChunkTopUp.js` — 【層】L0 判定層(I/O は getMany の注入だけ)
     - `commentChunkTopUp.test.js`
     - `commentComposeLayout.js` — ⚠️ 役割コメント無し
@@ -5549,7 +5557,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (227)
+- 📁 **tests/** (228)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5563,7 +5571,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (205)
+  - 📁 **e2e/** (206)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5625,6 +5633,7 @@
     - `hidden-iframe-audition-only.spec.js`
     - `html-report-event-ranking.spec.js`
     - `ime-compose.spec.js`
+    - `influence-ranking-pop.spec.js`
     - `influenceFaces.js` — 計器: 人数の控えがある人の顔に、どの場所でも札が出ているか(src/lib/influenceFaceAudit.js)。
     - `inline-panel-align.spec.js`
     - `inline-panel-realtime-refresh.spec.js`

@@ -1342,6 +1342,24 @@
       ]
     },
     {
+      "file": "src/lib/influenceRanking.js",
+      "featureCount": 5,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/instagram/igParse.js",
       "featureCount": 5,
       "features": [
@@ -3990,6 +4008,20 @@
       ]
     },
     {
+      "file": "src/lib/chatBots.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/chProgramReadId.js",
       "featureCount": 3,
       "features": [
@@ -4355,20 +4387,6 @@
     },
     {
       "file": "src/lib/influenceCacheOwner.js",
-      "featureCount": 3,
-      "features": [
-        "content",
-        "popup",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/influenceRanking.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -6185,6 +6203,18 @@
     },
     {
       "file": "src/extension/venueSeatingBackdropDom.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/venueTopBarMode.js",
       "featureCount": 2,
       "features": [
         "content",
