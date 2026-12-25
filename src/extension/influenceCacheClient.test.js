@@ -85,6 +85,28 @@ describe('影響力の控え', () => {
     }
   });
 
+  it('後回しの人(公式の順位表だけに載った人)は、話している人を先に読み、話している人の席も取らない', async () => {
+    const prev = globalThis.chrome;
+    const mem = memoryStorage({});
+    globalThis.chrome = fakeChrome(mem);
+    try {
+      /** @type {string[]} */
+      const order = [];
+      const load = (/** @type {string} */ k) => async () => { order.push(k); return 1; };
+      for (let i = 0; i < 25; i += 1) scheduleInfluenceRead(`mx:later${i}`, load(`later${i}`), { later: true });
+      // 後回しは20人まで。話している人は40人まで入る(後回しに席を取られない)
+      for (let i = 0; i < 40; i += 1) scheduleInfluenceRead(`mx:talk${i}`, load(`talk${i}`));
+      await waitFor(() => order.length >= 60);
+      // 1人目は話している人が来る前に読み始めていることがある。2人目からは話している人が全員先
+      expect(order.slice(0, 41).filter((k) => k.startsWith('talk')).length).toBe(40);
+      expect(order.filter((k) => k.startsWith('later')).length).toBe(20);
+      expect(order.filter((k) => k.startsWith('talk')).length).toBe(40);
+    } finally {
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
+
   it('TikTok は同じコメント投稿者の既知フォロワー数を一度だけ控える', async () => {
     const prev = globalThis.chrome;
     const mem = memoryStorage({});

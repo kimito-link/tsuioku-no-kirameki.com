@@ -731,7 +731,7 @@ async function sendTwBoard(login, userId, key) {
   // 順位表には顔が無いので、チャットと同じ方法で顔を聞く(待ちすぎない)
   const logins = [...board.bits, ...board.subGift].map((r) => r.login).filter((l) => !iconByLogin.has(l));
   if (logins.length) await Promise.race([lookupIcons(logins), new Promise((r) => setTimeout(r, 3000))]);
-  const toRows = (/** @type {typeof board.bits} */ list) => list.map((r) => ({ rank: r.rank, name: r.name, xp: r.xp, iconUrl: iconByLogin.get(r.login) || '' }));
+  const toRows = (/** @type {typeof board.bits} */ list) => list.map((r) => ({ rank: r.rank, name: r.name, xp: r.xp, iconUrl: iconByLogin.get(r.login) || '', id: r.id }));
   const rows = toRows(board.bits);
   diag.boardRows = rows.length;
   diag.boardFrom = from;

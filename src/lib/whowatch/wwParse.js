@@ -153,7 +153,7 @@ export function parseWwFollowerRanking(json) {
   const o = obj(json);
   if (!o || o.error_code != null || o.is_displayed_follower !== true) return null;
   if (!Array.isArray(o.followers)) return null;
-  /** @type {{ rank: number, name: string, xp: number, iconUrl: string }[]} */
+  /** @type {{ rank: number, name: string, xp: number, iconUrl: string, id?: string }[]} */
   const out = [];
   for (const raw of o.followers) {
     const r = obj(raw);
@@ -162,7 +162,8 @@ export function parseWwFollowerRanking(json) {
     const xp = Math.floor(num(r?.point));
     if (!r || !name || xp <= 0) continue;
     const rank = Math.floor(num(r.rank)) || out.length + 1;
-    out.push({ rank, name, xp, iconUrl: safeWwImageUrl(u?.icon_url) });
+    const uid = str(u?.id);
+    out.push({ rank, name, xp, iconUrl: safeWwImageUrl(u?.icon_url), ...(/^\d{1,20}$/.test(uid) ? { id: `ww:${uid}` } : {}) });
     if (out.length >= 100) break;
   }
   return out;

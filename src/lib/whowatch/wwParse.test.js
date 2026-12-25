@@ -247,8 +247,8 @@ describe('ふわっち公式のフォロワーランキング', () => {
 
   it('公開ならページの順位と pt そのまま。0pt・名前なし・壊れた行だけ捨てる。よその画像は使わない', () => {
     expect(parseWwFollowerRanking(pub)).toEqual([
-      { rank: 1, name: 'いちばんさん', xp: 229, iconUrl: 'https://img.whowatch.tv/user_files/1/a.jpg' },
-      { rank: 2, name: 'にばんさん', xp: 1200000, iconUrl: '' },
+      { rank: 1, name: 'いちばんさん', xp: 229, iconUrl: 'https://img.whowatch.tv/user_files/1/a.jpg', id: 'ww:1' },
+      { rank: 2, name: 'にばんさん', xp: 1200000, iconUrl: '', id: 'ww:2' },
     ]);
   });
 

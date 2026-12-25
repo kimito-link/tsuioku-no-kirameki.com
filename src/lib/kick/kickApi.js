@@ -3,7 +3,7 @@
 //
 // ★council/kick-support-PLAN.md・AGENTS.md §3.6: 形が違えば null。顔の URL は Kick の画像置き場だけ通す。
 
-import { isKickSlug, parseKickTime, safeKickImageUrl } from './kickChatParse.js';
+import { isKickSlug, kickSlugOfName, parseKickTime, safeKickImageUrl } from './kickChatParse.js';
 
 export { safeKickImageUrl };
 
@@ -172,14 +172,18 @@ export function kickSubsLeaderboardUrl(slug) {
  */
 function kickBoardRows(list) {
   if (!Array.isArray(list)) return [];
-  /** @type {Array<{ rank: number, name: string, xp: number, iconUrl: string }>} */
+  /** @type {Array<{ rank: number, name: string, xp: number, iconUrl: string, id?: string }>} */
   const out = [];
   for (const r0 of list.slice(0, 50)) {
     const r = obj(r0);
     const name = String(r?.username || obj(r?.user)?.username || '').trim().slice(0, 60);
     const xp = Math.floor(Number(r?.quantity ?? r?.count) || 0);
     if (!name || xp <= 0) continue; // 壊れた1行だけ捨てる
-    out.push({ rank: out.length + 1, name, xp, iconUrl: '' });
+    // 札(影響力の人数)を引くための身元。チャットの人と同じ形(kk:<数字> か kk:@<slug>)
+    const uid = String(r?.user_id ?? obj(r?.user)?.id ?? '').trim();
+    const slug = kickSlugOfName(name);
+    const id = /^\d{1,20}$/.test(uid) ? `kk:${uid}` : slug ? `kk:@${slug}` : '';
+    out.push({ rank: out.length + 1, name, xp, iconUrl: '', ...(id ? { id } : {}) });
   }
   return out;
 }

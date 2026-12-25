@@ -211,8 +211,8 @@ test.describe(() => {
     // 公式の今月のファンランキング(score つき)が YouTube のトップファンと同じ置き場に入る
     const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);
     expect(board.rows.slice(0, 2)).toEqual([
-      { rank: 1, name: 'おおもの', xp: 90000, iconUrl: ICON },
-      { rank: 2, name: 'ギフトさん', xp: 500, iconUrl: '' },
+      { rank: 1, name: 'おおもの', xp: 90000, iconUrl: ICON, id: 'mx:15' },
+      { rank: 2, name: 'ギフトさん', xp: 500, iconUrl: '', id: 'mx:13' },
     ]);
 
     // 配信のまとめ(題・配信者・開始時刻)

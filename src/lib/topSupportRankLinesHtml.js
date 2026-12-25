@@ -23,7 +23,8 @@ import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTil
  *   nameLine: string,
  *   fullLabelForTitle: string,
  *   influenceLabel?: string,
- *   influenceGold?: boolean
+ *   influenceGold?: boolean,
+ *   influenceId?: string
  * }} TopSupportRankLineModel
  */
 
@@ -76,7 +77,7 @@ export function buildTopSupportRankLinesHtml(models, opts = {}) {
         : '';
       const innerHtml = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count}件</span>
-        <span class="nl-top-support-rank__thumb-wrap"${influenceFaceAttr({ userId: m.userKey })}>
+        <span class="nl-top-support-rank__thumb-wrap"${influenceFaceAttr({ userId: m.userKey, channelId: m.influenceId })}>
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceHtml}
         </span>
         ${idBlock}
