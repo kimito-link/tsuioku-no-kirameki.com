@@ -20,7 +20,7 @@
  *   ★SWが寝ていても Chrome 側に用意ができているので出が速くなる。
  *
  * ■ ★やらないこと(既存の判断を壊さない)
- *   - `openPanelOnActionClick: true` を全員には効かせない(横の欄を選んだ人だけ・background.js の letChromeOpenSidePanel)。
+ *   - `openPanelOnActionClick: true` にはしない。
  *     ★これを true にすると action.onClicked が発火しなくなり、
  *       埋め込み派(prefer_focus_inline / always_open_popup)のユーザーが
  *       ツールバーを押しても何も起きなくなる = 退化
