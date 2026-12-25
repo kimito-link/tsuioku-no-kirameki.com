@@ -49,11 +49,11 @@ graph LR
   n_comeview --> n_src_lib_broadcastNarrativeBuilder_js["lib/broadcastNarrativeBuilder.js"]:::shared
   n_comeview --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_comeview --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
+  n_comeview --> n_src_lib_chatBots_js["lib/chatBots.js"]:::shared
   n_comeview --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
   n_comeview --> n_src_lib_comeviewCanonicalRead_js["lib/comeviewCanonicalRead.js"]
   n_comeview --> n_src_lib_comeviewInstantRender_js["lib/comeviewInstantRender.js"]
-  n_comeview --> n_src_lib_comeviewLivePush_js["lib/comeviewLivePush.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 158 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 159 ファイル省略（全件は storage-bus.md / metafile 参照）。

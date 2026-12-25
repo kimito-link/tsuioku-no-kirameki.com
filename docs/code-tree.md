@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (197)
+- 📁 **.cross-review/** (201)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -206,6 +206,7 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
+  - `20261225-0b9c0952.json`
   - `20261225-0cdea928.json`
   - `20261225-149d1411.json`
   - `20261225-14c49286.json`
@@ -253,12 +254,15 @@
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
   - `20261225-dde7f22d.json`
+  - `20261225-e0eb0136.json`
   - `20261225-e1c71f96.json`
   - `20261225-e36a827a.json`
+  - `20261225-eb207aa6.json`
   - `20261225-eb921cc2.json`
   - `20261225-f12b2bb6.json`
   - `20261225-f719ff3f.json`
   - `20261225-influence-ranking-pop-venue.json`
+  - `20261225-influence-skip-chat-bots.json`
   - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
   - `20261225-video-reply-influence-late.json`
@@ -1563,7 +1567,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3910)
+- 📁 **src/** (3911)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2100,7 +2104,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3387)
+  - 📁 **lib/** (3388)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4083,6 +4087,7 @@
     - `memoryPressureProbe.test.js`
     - `memoryPressureWiring.test.js`
     - `mergeCommentDbRowsFillsFromDb.test.js`
+    - `mergeCommentDbRowsKeyMemo.test.js`
     - `mergeCommentDbRowsWithLocal.js` — IndexedDB の行と chrome.storage の行を1本にする(読むだけ・保存は書き換えない)。
     - `mergeGiftHistoryThrows.js` — v0.1.216: 公式ギフト sub-app DOM (`ul.gift-history-list`) から scrape した
     - `mergeGiftHistoryThrows.test.js`
@@ -5565,7 +5570,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (232)
+- 📁 **tests/** (233)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5579,7 +5584,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (210)
+  - 📁 **e2e/** (211)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5728,6 +5733,7 @@
     - `screen-readability.spec.js`
     - `self-posted-any-route.spec.js`
     - `self-posted-burst-mark.spec.js`
+    - `self-posted-timeout.spec.js`
     - `showroom-recording.spec.js`
     - `sidepanel-first-byte-paint.spec.js`
     - `sidepanel-flash-capture.spec.js`
