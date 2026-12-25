@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2613',
+    date: '2026-12-24',
+    summary: '新しく出たギフトの一覧をサイトに作りました',
+    platforms: Object.freeze(['niconico', 'showroom']),
+    items: Object.freeze([
+      'サイトの「いま支えている人」から、ニコ生でこの7日に新しく出たギフトの一覧を開けるようにしました',
+      '同じタブのまま別の部屋へ移ったとき、前の部屋の記録の終わりのフォロワー数に、移った先の部屋のフォロワー数が入っていたのを直しました',
+      '前の部屋の記録のフォロワーの増え方(マーケ分析のグラフ・数)が、移った先の部屋の人数で大きくずれることがなくなりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2612',
     date: '2026-12-24',
     summary: 'YouTube で配信を移ったときの開始時刻を直しました',

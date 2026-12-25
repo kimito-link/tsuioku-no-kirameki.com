@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2633',
+    date: '2026-12-25',
+    summary: '保存に失敗している間のコメントを捨てず後で書く',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'twitcasting', 'whowatch', 'mixch', 'abema', 'instagram']),
+    items: Object.freeze([
+      'YouTube などで記録の保存が失敗している間に届いたコメントを捨てず、書けるようになったら記録に入れるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2632',
     date: '2026-12-25',
     summary: '貼り付け表示で崩した形の危ないリンクも外すように',
@@ -243,17 +252,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['abema']),
     items: Object.freeze([
       'ABEMA の録画や見逃し配信で、話の題と番組名がつながって出たり、最後に「(ニュース)」が残ったりする不具合を直しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2613',
-    date: '2026-12-24',
-    summary: '新しく出たギフトの一覧をサイトに作りました',
-    platforms: Object.freeze(['niconico', 'showroom']),
-    items: Object.freeze([
-      'サイトの「いま支えている人」から、ニコ生でこの7日に新しく出たギフトの一覧を開けるようにしました',
-      '同じタブのまま別の部屋へ移ったとき、前の部屋の記録の終わりのフォロワー数に、移った先の部屋のフォロワー数が入っていたのを直しました',
-      '前の部屋の記録のフォロワーの増え方(マーケ分析のグラフ・数)が、移った先の部屋の人数で大きくずれることがなくなりました',
     ]),
   })
 ]);
