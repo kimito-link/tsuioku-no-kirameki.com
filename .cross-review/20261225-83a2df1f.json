@@ -1,0 +1,92 @@
+{
+  "reviewedSha": "83a2df1f6386f4aa649677cadb59b77caa22dde1",
+  "base": "b99e2bde22ab47ff57b5e62d722579927b0e294f",
+  "at": "2026-12-25T01:55:23+00:00",
+  "fixedBy": "claude",
+  "what": "名前とアイコンの控えを、200人を超えたら2秒に1回にまとめて書く。いまの話題からスペイン語のよくある動詞とお礼・笑いを外す。実物デモの点検で見えている席だけを数える",
+  "why": "配信を7本開くと、控えを丸ごと書くたびの配り直しが30秒に約341万字あった。スペイン語の配信で hacer・tener などが話題に残っていた",
+  "focus": "待っている間に届いた人・失敗したときの人が消えないか、画面側の待ち時間(OWNER_TIMEOUT_MS)を超えて送り直しが重なる条件、service worker が待っている間に止められたときの抜け、ほかの言語や日本語で意味のある語を消してしまう語、動画とライブの席の数え方。対象は6ファイル全部。ブラウザの起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    ".pending-changelog/lighter-profile-cache.md",
+    "scripts/record-demo-check.mjs",
+    "src/lib/foreignFunctionWords.js",
+    "src/lib/foreignFunctionWords.test.js",
+    "src/lib/profileCacheOwner.js",
+    "src/lib/profileCacheOwner.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 905,
+      "log": "20261225-104014-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/profileCacheOwner.js",
+          "line": 111,
+          "reason": "待ち（107–108行、最大 `PROFILE_WRITE_GAP_MS` 2000）のあと `scheduled` を null に戻してから `deps.get` と `deps.set` を終えるまで返事しない。画面の `sendToOwner` は `OWNER_TIMEOUT_MS` 5000 で先の `sendMessage` を止めずに同じ中身を送り直す（ownerMessage.js:26–39）。先行の run が set 中に届いた分は、残りの set と 2000ms と自分の get/set の合計が 5000ms を超えると、別 run として `tail` に繋がり大きい控えを続けて丸ごと書く。テストは `PROFILE_WRITE_GAP_MS * 2 < OWNER_TIMEOUT_MS`（profileCacheOwner.test.js:108）だけで、get/set の時間は見ていない。",
+          "handled": "見送り: 送り直しで届いた分は、読み直した控えと中身が同じなので applyProfileCacheWrite が null を返し、書き込みは増えない。同じ人を続けて2回当てると2回目は書かないことを試験に足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 22,
+          "reason": "`saber` を足している。`plainForm` はラテン文字を小文字にし、`WORDS`（48行）は全言語を1つの Set にする。`isForeignFunctionWord('Saber')` は true になり、英語の saber（刀）とキャラ名 Saber が話題から外れる。",
+          "handled": "直した: saber を一覧から外し、残ることを試験に足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 21,
+          "reason": "`dice` と `dices` を足している。同じ Set なので英語の dice（サイコロ）が `isForeignFunctionWord` で話題から外れる。",
+          "handled": "直した: dice・dices を一覧から外し、残ることを試験に足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 22,
+          "reason": "`era` を足している。英語の era（時代）と綴りが同じで、`WORDS.has('era')` により話題から外れる。",
+          "handled": "直した: era を一覧から外し、残ることを試験に足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 22,
+          "reason": "`sera` を足している。`plainForm` が `será` のアクセントを外して `sera` にし、イタリア語の sera（夕方）が同じ字で話題から外れる。",
+          "handled": "直した: sera を一覧から外し、残ることを試験に足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 21,
+          "reason": "`han` を足している。人名 Han と同じ字になる。同じファイルは `ben` を人名と同じ字だとして一覧に入れていない（37行）。",
+          "handled": "直した: han を一覧から外し、残ることを試験に足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 21,
+          "reason": "`poder` を足している。スペイン語・ポルトガル語では動詞「できる」だけでなく名詞「権力」でもあり、`WORDS` は語の見分けをしないので名詞の poder も話題から外れる。",
+          "handled": "見送り: 配信のコメントではほとんどが「できる」の意味で出る。話題に残すほうが害が大きい"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 27,
+          "reason": "`merci` を足している。フランス語の礼だけでなく、イタリア語の merci（商品）が同じ字で話題から外れる。",
+          "handled": "見送り: 配信のコメントではほぼ全部がお礼。イタリア語の商品の意味で話題になることはまれ"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/foreignFunctionWords.js",
+          "line": 22,
+          "reason": "`deja` を足している。`plainForm` は `déjà` を `deja` にし、人名 Deja も `WORDS.has('deja')` で話題から外れる。",
+          "handled": "直した: deja を一覧から外し、残ることを試験に足した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

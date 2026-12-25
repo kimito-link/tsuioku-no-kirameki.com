@@ -108,6 +108,15 @@ describe('名前・顔とフォロワー数の控えの書き手(裏方1人)', (
     expect(PROFILE_WRITE_GAP_MS * 2).toBeLessThan(OWNER_TIMEOUT_MS);
   });
 
+  it('返事が遅くて同じ中身が送り直されても、書き込みは増えない', async () => {
+    const store = makeStore();
+    const owner = createProfileCacheOwner(store);
+    const write = { profiles: [{ uid: '1', nickname: 'A', avatarUrl: av(1), at: now }], follows: [follow('1', 7)] };
+    expect(await owner.apply(write)).toBe(true);
+    expect(await owner.apply(write)).toBe(false);
+    expect(store.sets).toBe(1);
+  });
+
   it('保存に失敗しても列は止まらず、次の分を書く', async () => {
     const store = makeStore();
     const set = store.set;

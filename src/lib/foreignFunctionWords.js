@@ -18,8 +18,8 @@ const LIST = {
     tambien siempre nunca desde hasta entre sobre sin bien uy ay hola oa ola gracias
     algun alguna algunos algunas otro otra otros otras mismo misma cada ni pues entonces luego antes despues
     estar estaba estabas estaban estuvo estuve tener tenia tenian tenemos tienen tuvo tuve hacer hace haces hacen haciendo hago hizo hecho
-    haber habia han he poder puede puedes pueden puedo podria querer quiere quieres quieren quiero decir dice dices dicen digo dijo
-    llegar llega llego ir iba era eran sera saber sabe sabes creo deja`,
+    haber habia he poder puede puedes pueden puedo podria querer quiere quieres quieren quiero decir dicen digo dijo
+    llegar llega llego ir iba eran sabe sabes creo`,
   pt: `os as um uma do da dos das no na nos nas em ao aos com sem pra por que nao sim voce vc vcs eu ele ela eles elas meu minha seu sua
     esse essa isso este isto mas mais muito tem ta to estou sou foi vai vou quem qual quando onde tudo aqui la agora ja tambem oi obrigado obrigada`,
   fr: `le les un une des du de et est ce ces cet cette cest je tu il ils elle elles nous vous que qui quoi dans pour pas plus avec sur mais
