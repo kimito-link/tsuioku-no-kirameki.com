@@ -715,6 +715,16 @@ import {
       _ndgrFetchLiveId = prev;
     }
   }
+  /**
+   * WebSocket・XHR・EventSource に届いた分を、口を開いたときの番組を付けて読む。同じタブで別の番組へ移ったあとに届いた
+   * 前の番組の分(数・番号と userId・入室・コメント)は読まない(fetch の残りと同じ決め方 ndgrFetchIsOfOtherProgram)。
+   * @param {string|null|undefined} openLiveId 口を開いたときのページの番組
+   * @param {() => void} read
+   */
+  function readOfOpenProgram(openLiveId, read) {
+    if (ndgrFetchIsOfOtherProgram(openLiveId, pageLiveIdNow())) return;
+    withNdgrFetchLiveId(openLiveId || '', read);
+  }
 
   function handleNdgrResult(result) {
     if (!result) return;
@@ -1009,7 +1019,8 @@ import {
     }
     if (typeof Blob !== 'undefined' && raw instanceof Blob) {
       if (raw.size > 2_000_000) return;
-      raw.arrayBuffer().then((ab) => tryProcess(ab)).catch(() => {});
+      const fetchLiveId = _ndgrFetchLiveId; // 読み終えるまでに別の番組へ移ることがあるので、口を開いたときの番組を持ち越す
+      raw.arrayBuffer().then((ab) => withNdgrFetchLiveId(fetchLiveId, () => tryProcess(ab))).catch(() => {});
     }
   }
 
@@ -1017,12 +1028,13 @@ import {
   try {
     window.WebSocket = new Proxy(OrigWS, {
       construct(target, args) {
+        const openLiveId = pageLiveIdNow(); // 口を開いたときの番組(開いたまま別の番組へ移ることがある)
         const ws = new target(...args);
         ws.addEventListener('message', (/** @type {MessageEvent} */ e) => {
           try {
             diag.wsMessages += 1;
             publishDiag();
-            tryProcess(e.data);
+            readOfOpenProgram(openLiveId, () => tryProcess(e.data));
           } catch {
             /* never break the page */
           }
@@ -1221,6 +1233,7 @@ import {
       OrigXHR.prototype.open = function (method, url, ...rest) {
         try {
           this.__nlsUrl = typeof url === 'string' ? url : String(url || '');
+          this.__nlsLiveId = pageLiveIdNow(); // 読みを始めたときの番組(届き終える前に別の番組へ移ることがある)
         } catch { /* no-op */ }
         return origOpen.call(this, method, url, ...rest);
       };
@@ -1243,25 +1256,21 @@ import {
                 diag.xhrHits += 1;
                 try { if (typeof maybeScanFromFetch === 'function') maybeScanFromFetch(); } catch { /* no-op */ }
                 publishDiag();
-                const rt = String(this.responseType || '');
-                if (!rt || rt === 'text') {
-                  tryProcess(String(this.responseText || ''));
-                  return;
-                }
-                if (rt === 'json') {
-                  const res = this.response;
-                  emitViewerJoinFromJsonRoot(res);
-                  if (!tryForwardStatistics(res)) maybeRecordInterceptVisitorProbe(res);
-                  dig(res, 0);
-                  return;
-                }
-                if (rt === 'arraybuffer' && this.response) {
-                  tryProcess(this.response);
-                  return;
-                }
-                if (rt === 'blob' && this.response) {
-                  tryProcess(this.response);
-                }
+                readOfOpenProgram(this.__nlsLiveId, () => {
+                  const rt = String(this.responseType || '');
+                  if (!rt || rt === 'text') {
+                    tryProcess(String(this.responseText || ''));
+                    return;
+                  }
+                  if (rt === 'json') {
+                    const res = this.response;
+                    emitViewerJoinFromJsonRoot(res);
+                    if (!tryForwardStatistics(res)) maybeRecordInterceptVisitorProbe(res);
+                    dig(res, 0);
+                    return;
+                  }
+                  if ((rt === 'arraybuffer' || rt === 'blob') && this.response) tryProcess(this.response);
+                });
               } catch { /* no-op */ }
             },
             { once: true }
@@ -1544,6 +1553,7 @@ import {
   if (typeof OrigES === 'function') {
     try {
       window.EventSource = function (url, opts) {
+        const openLiveId = pageLiveIdNow(); // 口を開いたときの番組
         const es = new OrigES(url, opts);
         diag.fetchHits += 1;
         if (_fetchLog.length < 12) {
@@ -1556,7 +1566,7 @@ import {
           try {
             diag.wsMessages += 1;
             publishDiag();
-            tryProcess(e.data);
+            readOfOpenProgram(openLiveId, () => tryProcess(e.data));
           } catch { /* no-op */ }
         });
         return es;
