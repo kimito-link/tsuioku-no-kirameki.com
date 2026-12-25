@@ -68,4 +68,17 @@ describe('影響力ランキング(横の欄・会場・2026-12-25)', () => {
     const ranked = marks.rankPeople([{ userId: '123' }], { personsOf: (p) => [p, { userId: p.userId, channelId: 'yt:UCabc' }], commentsOf: () => 0 });
     expect(ranked.map((r) => r.followerCount)).toEqual([1_000]);
   });
+
+  it('自動応答の bot(Nightbot など)は順位にも顔の札にも出さず、名前で覚えた後は ID だけの顔でも出さない(Twitch で 97.8万の1位)', async () => {
+    const marks = await loadWith({ 'tw:@nightbot': { count: 978_000, at: 999_000 }, 'tw:@hana': { count: 963, at: 999_000 } });
+    const rows = [{ channelId: 'tw:@nightbot', login: 'nightbot', nickname: 'Nightbot', c: 50 }, { channelId: 'tw:@hana', login: 'hana', nickname: 'はな', c: 3 }];
+    const ranked = marks.rankPeople(rows, { personsOf: (p) => [p], commentsOf: (p) => p.c });
+    expect(ranked.map((r) => r.item.login)).toEqual(['hana']);
+    expect(marks.markFor({ channelId: 'tw:@nightbot' })).toBeNull();
+    expect(marks.countOf('tw:@nightbot')).toBeNull();
+    expect(marks.markFor({ channelId: 'tw:@hana' })?.label).toBe('963');
+    const audited = marks.withBotsUncounted({ 'tw:@nightbot': { count: 978_000, at: 999_000 }, 'tw:@hana': { count: 963, at: 999_000 } });
+    expect(audited['tw:@nightbot'].count).toBeNull();
+    expect(audited['tw:@hana'].count).toBe(963);
+  });
 });

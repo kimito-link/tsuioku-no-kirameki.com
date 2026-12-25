@@ -22,6 +22,7 @@ import {
   readInfluenceCount,
 } from '../lib/influentialViewer.js';
 import { rankByInfluence } from '../lib/influenceRanking.js';
+import { isChatBot } from '../lib/chatBots.js';
 import { followerSampleForDisplay } from '../lib/platform/followerCountSample.js';
 import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
 
@@ -77,10 +78,23 @@ export function createInfluenceMarks(deps = {}) {
   let pageSamples = null;
   /** @type {((keys: string[]) => void) | null} */
   let readUnread = null;
+  // 自動応答の bot(Nightbot など・chatBots.js)の人数は出さない。名前の分かる行で覚えた鍵は、ID だけで引く顔でも外す
+  /** @type {Set<string>} */
+  const botKeys = new Set();
+  /** @param {unknown} person @returns {boolean} */
+  const isBot = (person) => {
+    if (isChatBot(person)) {
+      for (const key of influenceKeysForPerson(person)) botKeys.add(key);
+      return true;
+    }
+    return botKeys.size > 0 && influenceKeysForPerson(person).some((key) => botKeys.has(key));
+  };
+  /** @param {string} key @param {number} t */
+  const countOfKey = (key, t) => (botKeys.has(key) ? null : readInfluenceCount(map, key, t));
   /** @param {unknown} person */
   const askIfUnread = (person) => {
     // 控えを読み終える前は全員が未読に見える。読み終えてから聞く
-    if (!readUnread || !ready || !person) return;
+    if (!readUnread || !ready || !person || isBot(person)) return;
     const keys = influenceKeysForPerson(person);
     if (keys.length && keys.every((key) => readInfluenceCount(map, key, now()) === undefined)) readUnread(keys);
   };
@@ -202,8 +216,8 @@ export function createInfluenceMarks(deps = {}) {
      */
     stampPeople(picked) {
       ensureLoaded();
-      for (const p of Array.isArray(picked) ? picked : []) askIfUnread(p?.entry);
-      applyPopInfluenceLabels(picked, (key) => readInfluenceCount(map, key, now()), streamerCount());
+      for (const p of Array.isArray(picked) ? picked : []) if (!isBot(p?.entry)) askIfUnread(p?.entry);
+      applyPopInfluenceLabels(picked, (key) => countOfKey(key, now()), streamerCount());
     },
     /** 画面が先に持っている配信者の人数の標本(開いた瞬間に出すため)。 @param {unknown} samples */
     notePageSamples(samples) {
@@ -217,6 +231,7 @@ export function createInfluenceMarks(deps = {}) {
     /** コメントした人の札。無ければ null。 @param {unknown} person @returns {InfluenceMark | null} */
     markFor(person) {
       ensureLoaded();
+      if (isBot(person)) return null;
       const mark = influenceMarkFromMap(map, person, streamerCount(), now());
       if (!mark) askIfUnread(person);
       return mark;
@@ -240,7 +255,9 @@ export function createInfluenceMarks(deps = {}) {
       const t = now();
       const people = items.map((item) => {
         let followerCount = null;
-        for (const person of how.personsOf(item)) {
+        const persons = how.personsOf(item);
+        if (persons.some(isBot)) return { item, followerCount, commentCount: how.commentsOf(item) };
+        for (const person of persons) {
           followerCount = influenceCountFromMap(map, person, t);
           if (followerCount !== null) break;
         }
@@ -256,17 +273,19 @@ export function createInfluenceMarks(deps = {}) {
     /** 鍵1つの人数(未読 undefined・無し null)。 @param {string} key */
     countOf(key) {
       ensureLoaded();
-      return readInfluenceCount(map, key, now());
+      return countOfKey(key, now());
     },
     /** 読み終えて人数が無いと分かった人の一言。 @param {unknown} person */
     missingText(person) {
       ensureLoaded();
       return influenceMissingText(person, map, now());
     },
-    /** 計器(influenceFaceAudit)に渡す控え。 */
-    cacheMap() {
-      ensureLoaded();
-      return map;
+    /**
+     * 計器(influenceFaceAudit)に渡す控えから、bot の人数を「人数なし」にする(わざと札を出さない顔を、札の抜けに数えない)。
+     * @param {Record<string, { count: number | null, at: number }>} m
+     */
+    withBotsUncounted(m) {
+      return botKeys.size ? Object.fromEntries(Object.entries(m).map(([key, v]) => [key, botKeys.has(key) ? { ...v, count: null } : v])) : m;
     },
     /** 控えか配信者の人数が変わったら呼ぶ。 @param {() => void} fn */
     subscribe(fn) {
