@@ -303,13 +303,14 @@ export function srLogRows(json, key) {
  */
 export function parseSrRanking(summary, stage) {
   const s = obj(summary);
-  /** @type {{ rank: number, name: string, xp: number, iconUrl: string }[]} */
+  /** @type {{ rank: number, name: string, xp: number, iconUrl: string, id?: string }[]} */
   const out = [];
   for (const r of Array.isArray(s?.ranking) ? s.ranking : []) {
     const row = obj(r);
     const name = str(row?.name).slice(0, 80);
     if (!row || !name) continue;
-    out.push({ rank: Math.floor(num(row.rank ?? row.order)) || out.length + 1, name, xp: Math.floor(num(row.point)), iconUrl: safeSrImageUrl(row.avatar_url) });
+    const uid = str(row.user_id);
+    out.push({ rank: Math.floor(num(row.rank ?? row.order)) || out.length + 1, name, xp: Math.floor(num(row.point)), iconUrl: safeSrImageUrl(row.avatar_url), ...(/^\d{1,20}$/.test(uid) ? { id: `sr:${uid}` } : {}) });
     if (out.length >= 100) break;
   }
   if (out.length) return out;

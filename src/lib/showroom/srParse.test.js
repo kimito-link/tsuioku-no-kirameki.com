@@ -95,7 +95,7 @@ describe('コメントとギフト', () => {
 
 describe('順位', () => {
   it('summary_ranking を優先・無ければ stage_user_list', () => {
-    expect(parseSrRanking({ ranking: [{ user_id: 1, name: 'A', point: 500, rank: 1 }, { name: '' }] })).toEqual([{ rank: 1, name: 'A', xp: 500, iconUrl: '' }]);
+    expect(parseSrRanking({ ranking: [{ user_id: 1, name: 'A', point: 500, rank: 1 }, { name: '' }] })).toEqual([{ rank: 1, name: 'A', xp: 500, iconUrl: '', id: 'sr:1' }]);
     expect(parseSrRanking({ ranking: [] }, { stage_user_list: [{ order_no: 1, rank: 1, user: { name: 'B', avatar_url: 'https://static.showroom-live.com/image/avatar/2.png' } }] })).toEqual([
       { rank: 1, name: 'B', xp: 0, iconUrl: 'https://static.showroom-live.com/image/avatar/2.png' },
     ]);

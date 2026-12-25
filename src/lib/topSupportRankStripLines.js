@@ -31,7 +31,8 @@ import {
  *   avatarUrl?: string,
  *   rankHint?: number|null,
  *   hideIdLine?: boolean,
- *   isBroadcaster?: boolean
+ *   isBroadcaster?: boolean,
+ *   influenceId?: string
  * }} TopSupportRankRoom
  */
 
@@ -49,7 +50,8 @@ import {
  *   idShort: string,
  *   nameLine: string,
  *   fullLabelForTitle: string,
- *   isBroadcaster?: boolean
+ *   isBroadcaster?: boolean,
+ *   influenceId?: string
  * }} TopSupportRankLineModel
  */
 
@@ -355,7 +357,8 @@ export function topSupportRankLineModels(stripRooms, opts) {
       idShort,
       nameLine,
       fullLabelForTitle,
-      ...(r?.isBroadcaster ? { isBroadcaster: true } : {})
+      ...(r?.isBroadcaster ? { isBroadcaster: true } : {}),
+      ...(typeof r?.influenceId === 'string' && r.influenceId ? { influenceId: r.influenceId } : {})
     };
   });
 }

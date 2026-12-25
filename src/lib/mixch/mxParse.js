@@ -297,13 +297,14 @@ export function parseMxMessage(raw, ctx) {
  */
 export function parseMxRanking(json) {
   const o = obj(json);
-  /** @type {{ rank: number, name: string, xp: number, iconUrl: string }[]} */
+  /** @type {{ rank: number, name: string, xp: number, iconUrl: string, id?: string }[]} */
   const out = [];
   for (const r of Array.isArray(o?.superfans) ? o.superfans : []) {
     const row = obj(r);
     const name = str(row?.name).slice(0, 80);
     if (!row || !name) continue;
-    out.push({ rank: out.length + 1, name, xp: Math.floor(num(row.score)), iconUrl: safeMxImageUrl(row.profile_image_url) });
+    const uid = str(row.id);
+    out.push({ rank: out.length + 1, name, xp: Math.floor(num(row.score)), iconUrl: safeMxImageUrl(row.profile_image_url), ...(/^\d{1,20}$/.test(uid) ? { id: `mx:${uid}` } : {}) });
     if (out.length >= 100) break;
   }
   return out;

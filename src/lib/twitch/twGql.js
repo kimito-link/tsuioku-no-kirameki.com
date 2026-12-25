@@ -178,10 +178,10 @@ const TW_PERIODS = new Set(['ALLTIME', 'MONTH', 'WEEK', 'DAY']);
 
 /**
  * @param {any} edges
- * @returns {Array<{ rank: number, name: string, login: string, xp: number, iconUrl: string }>}
+ * @returns {Array<{ rank: number, name: string, login: string, xp: number, iconUrl: string, id: string }>}
  */
 function twBoardRows(edges) {
-  /** @type {Array<{ rank: number, name: string, login: string, xp: number, iconUrl: string }>} */
+  /** @type {Array<{ rank: number, name: string, login: string, xp: number, iconUrl: string, id: string }>} */
   const out = [];
   if (!Array.isArray(edges)) return out;
   for (const e of edges.slice(0, 50)) {
@@ -190,7 +190,7 @@ function twBoardRows(edges) {
     const score = Number(n?.score);
     // 退会した人(user が null)・数の無い行は捨てる(1行のために全部を捨てない)
     if (!/^[a-z0-9_]{1,25}$/.test(login) || !Number.isFinite(score) || score <= 0) continue;
-    out.push({ rank: out.length + 1, name: String(n.user.displayName || login), login, xp: Math.floor(score), iconUrl: '' });
+    out.push({ rank: out.length + 1, name: String(n.user.displayName || login), login, xp: Math.floor(score), iconUrl: '', id: `tw:@${login}` });
   }
   return out;
 }

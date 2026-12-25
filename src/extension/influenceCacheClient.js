@@ -14,7 +14,9 @@ import { isRecordingConsentPending } from './recordingConsentGate.js';
 import { INFLUENCE_WRITE_BATCH_MAX, applyInfluencePairs, sendInfluencePairs } from '../lib/influenceCacheOwner.js';
 
 const QUEUE_MAX = 40;
-/** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean }[]} */
+/** 後回しの人(公式の順位表だけに載った人など)は別に数える。話している人の席を取らない */
+const LATER_MAX = 20;
+/** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean, later?: boolean }[]} */
 const queue = [];
 /** @type {Set<string>} */
 const attempted = new Set();
@@ -78,20 +80,33 @@ export async function rememberInfluenceCounts(pairs) {
  * 失敗したらこのページではやり直さない。
  * @param {unknown} key
  * @param {() => Promise<number | null | undefined>} load
- * @param {{ busy?: () => boolean }} [opts]
+ * @param {{ busy?: () => boolean, later?: boolean }} [opts] later: 話している人が待っていないときだけ読む
  */
 export function scheduleInfluenceRead(key, load, opts = {}) {
   const id = String(key || '');
-  if (!id || attempted.has(id) || queue.some((job) => job.key === id)) return;
+  if (!id || attempted.has(id)) return;
+  const queued = queue.find((job) => job.key === id);
+  if (queued) {
+    // 後回しで待っていた人が話したら、話している人の扱いにする
+    if (queued.later && !opts.later && queue.filter((job) => !job.later).length < QUEUE_MAX) queued.later = false;
+    return;
+  }
   if (mem && readInfluenceCount(mem, id, Date.now()) !== undefined) {
     attempted.add(id);
     return;
   }
-  if (attempted.size >= INFLUENCE_CACHE_MAX || queue.length >= QUEUE_MAX) return;
+  const later = opts.later === true;
+  if (attempted.size >= INFLUENCE_CACHE_MAX || queue.filter((job) => !!job.later === later).length >= (later ? LATER_MAX : QUEUE_MAX)) return;
   if (typeof load !== 'function') return;
   if (!mem) void currentMap();
-  queue.push({ key: id, load, busy: opts.busy });
+  queue.push({ key: id, load, busy: opts.busy, later });
   void drain();
+}
+
+/** 次に読む人の位置。話している人を先に */
+function nextJobIndex() {
+  const i = queue.findIndex((job) => !job.later);
+  return i >= 0 ? i : 0;
 }
 
 async function drain() {
@@ -99,14 +114,15 @@ async function drain() {
   running = true;
   try {
     while (queue.length) {
-      const job = queue[0];
+      const at = nextJobIndex();
+      const job = queue[at];
       const hidden = typeof document !== 'undefined' && document.hidden === true;
       const busy = hidden || (typeof job.busy === 'function' && job.busy() === true);
       if (shouldDeferInfluenceRead({ busy, hidden })) {
         await sleep(3000);
         continue;
       }
-      queue.shift();
+      queue.splice(at, 1);
       // 同意がまだなら聞きに行かない。同意のあと、次に見かけたときに読む
       const consentStore = storeOrNull();
       if (consentStore && await isRecordingConsentPending((key) => consentStore.get(key)).catch(() => false)) continue;
@@ -241,8 +257,9 @@ export function scheduleKkVodCommenterFollowers(authors) {
 /**
  * 2026-12-18: ツイキャス（ライブ・録画共用）の記名コメントした人のサポーター数を、公開プロフィール HTML から本人照合のうえ控える。
  * @param {any[]} entries
+ * @param {{ later?: boolean }} [opts] later: 話している人が待っていないときだけ読む(公式の順位表だけに載った人)
  */
-export function scheduleTcCommenterSupporters(entries) {
+export function scheduleTcCommenterSupporters(entries, opts = {}) {
   for (const a of Array.isArray(entries) ? entries : []) {
     if (!a || typeof a !== 'object') continue;
     const rawId = String(a.channelId || a.id || a.userId || '').trim();
@@ -256,7 +273,7 @@ export function scheduleTcCommenterSupporters(entries) {
       if (res.status === 404) return null;
       if (!res.ok) throw new Error(`tc_profile_${res.status}`);
       return supporterCountFromTcProfileHtml(await res.text(), screen);
-    }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+    }, { busy: () => typeof document !== 'undefined' && document.hidden === true, later: opts.later === true });
   }
 }
 

@@ -117,8 +117,8 @@ describe('メッセージ', () => {
     expect(mxMessageRows(null)).toEqual([]);
   });
   it('今月のファンランキング', () => {
-    expect(parseMxRanking({ superfans: [{ name: 'A', score: 10 }, { score: 5 }, { name: 'B', score: 3 }] })).toEqual([
-      { rank: 1, name: 'A', xp: 10, iconUrl: '' },
+    expect(parseMxRanking({ superfans: [{ id: 7, name: 'A', score: 10 }, { score: 5 }, { name: 'B', score: 3 }] })).toEqual([
+      { rank: 1, name: 'A', xp: 10, iconUrl: '', id: 'mx:7' },
       { rank: 2, name: 'B', xp: 3, iconUrl: '' },
     ]);
   });

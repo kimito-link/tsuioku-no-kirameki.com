@@ -79,6 +79,8 @@ export function officialDomRankingRowsToStripRooms(ranking, opts = {}) {
       avatarUrl: thumb,
       ...(rankHint != null ? { rankHint } : {}),
       ...(officialUid && displayName ? { hideIdLine: true } : {}),
+      // 札(影響力の人数)だけに使う身元(ytLeaderboardToKoken)。userKey は変えない
+      ...(!officialUid && !isAnonymous && typeof row.influenceId === 'string' && row.influenceId ? { influenceId: row.influenceId } : {}),
       // ★v0.1.1307: 「公式がアイコン未設定と言っている」事実を下流へ素通しする。
       //   これが無いと広告段が uid から CDN URL を導出し、実体が無く 404=白丸になる。
       ...(row.hasNoIcon === true ? { hasNoIcon: true } : {})

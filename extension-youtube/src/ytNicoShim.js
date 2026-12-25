@@ -1085,6 +1085,8 @@ export function ytNameIndexOf(entries) {
  * @param {any[]} entries ニコ生形のコメント行
  * @param {string} lv
  */
+/** 公式の順位表の行が持ってよい身元(各サービスのチャットの人と同じ形) */
+const OFFICIAL_ROW_INFLUENCE_ID_RE = /^(?:kk|tw|ww|tc|mx|sr):@?[A-Za-z0-9_:-]{1,60}$/;
 export function ytLeaderboardToKoken(board, entries, lv) {
   const rows = Array.isArray(board?.rows) ? board.rows : [];
   if (!rows.length) return null;
@@ -1103,12 +1105,15 @@ export function ytLeaderboardToKoken(board, entries, lv) {
       //   ギフトを投げた人としてりんく段に上げる(0.1.53 実機)。別の数字IDにすると、今度は同じ人がレーンに
       //   もう1人増える(0.1.55 実機: @しお漬け が2人)。ID の無い公式の行として渡せば、名前と顔だけの欄になり、どこにも結びつかない。
       const icon = String(r?.iconUrl || '') || hit?.icon || '';
+      // 札(影響力の人数)だけに使う身元。userPageUrl ではないのでギフト列・レーンには結びつかない
+      const influenceId = String(r?.id || '');
       return {
         rank: Number(r?.rank) || 0,
         name,
         contribution: Number(r?.xp) || 0,
         isAnonymous: false,
         thumbnailUrl: icon,
+        ...(OFFICIAL_ROW_INFLUENCE_ID_RE.test(influenceId) ? { influenceId } : {}),
       };
     }),
   };

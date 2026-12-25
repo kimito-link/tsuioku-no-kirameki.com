@@ -10246,9 +10246,13 @@ function repaintTopSupportRankStrip() {
  * @param {string} userKey
  * @returns {{ label: string, gold: boolean } | null}
  */
-function rankInfluenceMark(userKey) {
+/**
+ * @param {string} userKey
+ * @param {string} [influenceId] 公式の順位表の行の身元(札だけに使う・officialDomRankingRowsToStripRooms)
+ */
+function rankInfluenceMark(userKey, influenceId) {
   const uid = String(userKey || '');
-  return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid });
+  return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid, ...(influenceId ? { channelId: influenceId } : {}) });
 }
 
 /** @type {{ rows: unknown, map: Map<string, unknown> }} */
@@ -10353,7 +10357,7 @@ function renderTopSupportRankStrip(stripRooms) {
       : undefined
   });
   for (const m of models) {
-    const mark = rankInfluenceMark(m.userKey);
+    const mark = rankInfluenceMark(m.userKey, m.influenceId);
     m.influenceLabel = mark?.label || '';
     m.influenceGold = mark?.gold === true;
   }
