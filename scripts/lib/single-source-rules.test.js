@@ -28,6 +28,7 @@ describe('1か所だけに置く決まり', () => {
       'negative-visibility': 'const items = buildSupportActivityTimeline(comments, gifts);',
       'face-on-error': 'img.onerror = () => { img.hidden = true; };',
       'nico-anonymous-id': 'const anon = /^a:/.test(uid);',
+      'nico-anonymous-number': 'const name = `匿名${n}`;',
       'loading-mark': "status.textContent = '読み込み中…';",
       'face-person-key': 'img.src = guard.pickDisplaySrc(row.avatarUrl);',
     }[rule.id];

@@ -16,7 +16,7 @@ import { setPseudoUidKeyResolver } from '../../src/lib/influentialViewer.js';
 
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from '../../src/lib/youtube/ytPseudoLv.js';
 import { setNicoUidAvatarGuessEnabled } from '../../src/lib/supportGrowthTileSrc.js';
-import { setNicoHashedAnonymousIdEnabled } from '../../src/lib/nicoAnonymousDisplay.js';
+import { setNicoAnonymousEnabled } from '../../src/lib/nicoAnonymousDisplay.js';
 import { setPersonDisplayResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
 import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
@@ -86,8 +86,8 @@ import { createInfluenceBadge } from '../../src/lib/influenceBadge.js';
 import { SUB_BOARD_KEY_PREFIX, subBoardToNicoadApiValue, subBoardLaneWording, subBoardCelebrationWording } from '../../src/lib/platform/platformSubBoard.js';
 // v0.1.2250: ニコ生以外の画面では、数字の ID からニコの顔 URL を組まない(Twitch・Kick の数字 ID を 404 の白丸にしない)
 setNicoUidAvatarGuessEnabled(false);
-// 長いハンドル・ログイン名の人を、ニコ生のタイムシフトの匿名とみなさない
-setNicoHashedAnonymousIdEnabled(false);
+// 長いハンドル・ログイン名の人を、ニコ生のタイムシフトの匿名とみなさない。「匿名1234」の番号も付けない
+setNicoAnonymousEnabled(false);
 
 const KEY_YT_SUMMARIES = 'yt_stream_summaries';
 // 視聴ページの中(content script)で動いているか。ニコ生版の会場は視聴ページの中で動く(content-entry.js の mountVenueBarButton)。

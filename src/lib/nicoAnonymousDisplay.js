@@ -3,7 +3,7 @@
  * API・NDGR・DOM のいずれでも表示名が空のときが多いため、公式UIに合わせ「匿名」を補う。
  */
 
-import { anonymousDisplayLabel } from './nicoUserPage.js';
+import { anonymousDisplayLabel, setAnonymousNumbersEnabled } from './nicoUserPage.js';
 import { GENERIC_ANON_NAMES } from './comeviewRows.js';
 
 /**
@@ -28,9 +28,13 @@ const YT_CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
  *   (2026-12-25 本物の YouTube 動画: 1,096人中277人が、アイコンがあるのに匿名とみなされ頭文字の丸になっていた)
  */
 let nicoHashedAnonymousIdEnabled = true;
-/** @param {boolean} on */
-export function setNicoHashedAnonymousIdEnabled(on) {
+/**
+ * ニコ生の匿名の人の決まり(ID の形・「匿名1234」の番号)を使う画面か。画面の入口で1度だけ決める。
+ * @param {boolean} on
+ */
+export function setNicoAnonymousEnabled(on) {
   nicoHashedAnonymousIdEnabled = on !== false;
+  setAnonymousNumbersEnabled(nicoHashedAnonymousIdEnabled);
 }
 
 /**

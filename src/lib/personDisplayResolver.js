@@ -7,6 +7,7 @@
  * ・登録は ytNicoShim(ニコ生以外の画面を動かす入口)が初期化時に 1 回だけ行う。
  * ・同期の純関数だけ。ネットワーク・タイマー・監視は持たない。
  */
+import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 
 /**
  * @typedef {{ title: string, href: string, idLine: string, nameLine: string }} PersonDisplay
@@ -119,7 +120,7 @@ export function foreignPersonDisplay(i) {
   }
   const pid = String(i.platformId || '');
   return {
-    title: title || nameLine || '名前未取得',
+    title: title || nameLine || NAME_UNKNOWN_LABEL,
     href: isSafeForeignProfileUrl(i.url, pid) ? String(i.url).trim() : '',
     idLine,
     nameLine

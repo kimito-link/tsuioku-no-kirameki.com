@@ -4,6 +4,7 @@
  * 同じ順で出し、埋まらない章は落とす。記録とページ DOM に無い数字は作らない。
  */
 
+import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { toEpochMs } from './timeAuthority.js';
 import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
@@ -107,7 +108,7 @@ export function operatorDisplayName(person, opts = {}) {
   if (login && operatorLoginIsPublic(platformId, person)) return login;
   const uid = String(person?.uid || person?.userId || '').trim();
   if (/^\d{3,14}$/.test(uid) && operatorUidIsPublicNumericId(platformId)) return `ID ${uid}`;
-  return '名前未取得';
+  return NAME_UNKNOWN_LABEL;
 }
 
 /**
