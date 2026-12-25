@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "97515535cf2cc92f8bf2d649fa34e4961e98a67e",
+  "base": "630bfd6fcf5d170266fc95cd228af1702cb322cf",
+  "at": "2026-12-25T12:08:03+00:00",
+  "fixedBy": "claude",
+  "what": "分析レポートのギフトの山(buildTimingWindows)で、区切りごとに全コメントを見直すのをやめ、時刻順の索引と二分探索で範囲を取る。言葉の切り出しは1コメント1回",
+  "why": "ギフトの区切り(約100個)×コメント(15万)を毎回見直していた。analyzeGiftMomentum が約1.6秒→約0.4秒",
+  "focus": "前後3分の境界(以上・未満・より大きい・以下)が前と同じか。時刻の無い行・文字の時刻・並びの崩れた記録で件数と言葉が同じか",
+  "files": [
+    ".pending-changelog/faster-gift-peak-chapter.md",
+    "src/lib/giftMomentumAnalytics.js",
+    "src/lib/giftMomentumTimingWindowsLinear.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
