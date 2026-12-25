@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "f719ff3f047e44b2c639350d651d33451dd5af9f",
+  "base": "69c5ae5ce33342b2de26fbfaac19b37e9a3e5728",
+  "at": "2026-12-25T08:01:52+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートに影響力の順位(フォロワー・登録者の多い順)を足す",
+  "why": "だれの発言が広がりやすいかを配信のあとで見られるように。人数の読み方と順位の付け方を1か所にまとめる",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/marketing-influence-ranking.md",
+    "scripts/lib/single-source-rules.mjs",
+    "src/lib/influenceMomentAnalytics.js",
+    "src/lib/influenceMomentSection.js",
+    "src/lib/influenceRanking.js",
+    "src/lib/influentialViewer.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReport.test.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/reportInfluence.js",
+    "src/lib/reportInfluence.test.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 594,
+      "log": "20261225-165152-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
