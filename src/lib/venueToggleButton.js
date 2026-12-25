@@ -32,7 +32,7 @@ export const VENUE_TOGGLE_CSS = `
     font-size: 15px;
     font-weight: 700;
     line-height: 1;
-    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   }
   .nlsb-toggle:hover {
     background: linear-gradient(135deg, #ff7ea6, #ff5e91);
