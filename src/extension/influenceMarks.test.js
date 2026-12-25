@@ -51,3 +51,21 @@ describe('まだ人数を取りに行っていない顔(2026-12-24)', () => {
     expect(asked).toEqual([['nico:1'], ['nico:4']]);
   });
 });
+
+describe('影響力ランキング(横の欄・会場・2026-12-25)', () => {
+  it('人数の多い順に並べ、人数の無い人と匿名は入れず、人数は聞きに行かない', async () => {
+    const marks = await loadWith({ 'nico:1': { count: 300, at: 999_000 }, 'nico:2': { count: 52_000, at: 999_000 }, 'nico:3': { count: null, at: 999_000 } });
+    const asked = [];
+    marks.readUnreadWith((keys) => asked.push(keys));
+    const people = [{ id: '1', c: 9 }, { id: '2', c: 1 }, { id: '3', c: 5 }, { id: '4', c: 5 }, { id: 'a:xyz', c: 30 }];
+    const ranked = marks.rankPeople(people, { personsOf: (p) => [{ userId: p.id }], commentsOf: (p) => p.c });
+    expect(ranked.map((r) => [r.item.id, r.rank, r.countLabel])).toEqual([['2', 1, '5.2万'], ['1', 2, '300']]);
+    expect(asked).toEqual([]);
+  });
+
+  it('先の人に人数が無ければ、次の人(席の本人の行など)で引く', async () => {
+    const marks = await loadWith({ 'yt:UCabc': { count: 1_000, at: 999_000 } });
+    const ranked = marks.rankPeople([{ userId: '123' }], { personsOf: (p) => [p, { userId: p.userId, channelId: 'yt:UCabc' }], commentsOf: () => 0 });
+    expect(ranked.map((r) => r.followerCount)).toEqual([1_000]);
+  });
+});

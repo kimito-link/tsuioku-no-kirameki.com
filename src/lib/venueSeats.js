@@ -774,6 +774,7 @@ export function collectAudienceFaceUserIds(rows, opts = {}) {
  * @returns {{
  *   seats: Array<{ seatIndex: number, isFrontRow: boolean, isVipRegular: boolean, venueRank: number, participant: ReturnType<typeof collectVenueParticipants>[number] }>,
  *   topSupporters: Array<{ rank: number, score: number, participant: ReturnType<typeof collectVenueParticipants>[number] }>,
+ *   participants: ReturnType<typeof collectVenueParticipants>,
  *   seatByKey: Map<string, number>,
  *   participantCount: number,
  *   anonymousCount: number,
@@ -847,6 +848,7 @@ export function buildVenueSeating(rows, opts = {}) {
       venueRank: rankByKey.get(s.participant.key) || 0
     })),
     topSupporters,
+    participants, // 応援者トップの帯を影響力の順に並べ直す元
     seatByKey,
     participantCount: participants.length,
     anonymousCount: countAnonymousParticipants(rows, opts.isGenericName, promoteUserIds),

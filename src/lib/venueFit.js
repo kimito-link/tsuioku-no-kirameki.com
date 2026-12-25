@@ -171,14 +171,33 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
   .nlsb-topbar[hidden] { display: none; }
   .nlsb-topbar-label {
     flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     font-size: 11px;
     font-weight: 700;
     color: #ffd88a;
-    letter-spacing: 0.04em;
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    line-height: 1;
-    opacity: 0.9;
+    line-height: 1.2;
+  }
+  .nlsb-topbar-mode {
+    padding: 3px 6px;
+    border: 1px solid rgb(255 216 138 / 35%);
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0.55;
+  }
+  .nlsb-topbar-mode[aria-pressed="true"] {
+    background: rgb(255 216 138 / 15%);
+    opacity: 1;
+  }
+  .nlsb-topbar-empty {
+    margin: 0;
+    font-size: 12px;
+    color: rgb(255 255 255 / 70%);
   }
   .nlsb-topbar-list {
     display: flex;

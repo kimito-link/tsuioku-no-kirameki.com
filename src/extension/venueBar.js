@@ -20,7 +20,7 @@ import {
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
-import { attachVenuePickupDrag } from './venuePickupDrag.js';
+import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { venueTopBarInfluenceEmpty, wireVenueTopBarMode } from './venueTopBarMode.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
 import {
@@ -2728,7 +2728,6 @@ export function mountVenueBarButton(options = {}) {
   topBar.hidden = true; // 上位が居ない(全員無言)間は出さない。一度出たら空で畳まない(下記 sig ガード)。
   const topBarLabel = document.createElement('div');
   topBarLabel.className = 'nlsb-topbar-label';
-  topBarLabel.textContent = '応援者トップ';
   const topBarList = document.createElement('div');
   topBarList.className = 'nlsb-topbar-list';
   topBar.append(topBarLabel, topBarList);
@@ -3121,6 +3120,7 @@ export function mountVenueBarButton(options = {}) {
   };
   wireHoverCardDelegation(seatsHost);
   wireHoverCardDelegation(topBarList);
+  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar()); // 「応援／影響力」(venueTopBarMode.js)
 
   /**
    * v0.1.1205: アイコンをクリックしたら、その人の発言を全部出すパネルを開く。
@@ -5368,7 +5368,7 @@ export function mountVenueBarButton(options = {}) {
   // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出し(中身は venueVideoGrid.js・ニコ生版は getVideoBoard が無いので何もしない)
   const videoGrid = createVenueVideoGrid({
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
-    getVideoBoard: options.getVideoBoard, renderTopSupporters: (list) => renderTopBar(list), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
+    getVideoBoard: options.getVideoBoard, renderTopSupporters: (list, pool) => renderTopBar(list, pool), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
     buildTile: (p) => buildVenuePersonTile(p, '視聴者', String(options.statPlatform || '')), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
     retryFaces: () => { venueAvatarLoadGuard.retrySweep(root, Date.now()); },
     onLoadChange: () => loadingSign.paint(), syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
@@ -5458,11 +5458,15 @@ export function mountVenueBarButton(options = {}) {
   //   sig(上位の userId+順位)が無変化なら DOM を触らない=毎フレーム作り直さない(hot path 保護)。
   //   一度でも非空を描いたら、一瞬の空(データ遅延)では畳まない=高さ振動を作らない(v0.1.1026)。
   //   状態フラグは clearDisplay(先に定義)からも触るため、宣言は関数より前(下の hasRenderedNonEmpty 付近)。
-  /** @param {Array<{ rank:number, sig?: string, participant:{ key?:string, userId?:string, name?:string, count?:number, hasGift?:boolean, giftCount?:number, lastAt?:number, lastText?:string, channelUrl?:string, recentTexts?:string[], speech?:import('../lib/speechEvidence.js').SpeechEvidence } }>} topSupporters */
-  const renderTopBar = (topSupporters) => {
-    const { sig, list } = topSupporterFaces.resolve(Array.isArray(topSupporters) ? topSupporters : []);
-    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。
+  /** @param {any[]} topSupporters @param {() => any[]} [pool] 影響力の順に並べ直す元(会場に来た人・配信者は入れない) */
+  const renderTopBar = (topSupporters, pool) => { topBarMode.setSource(topSupporters, pool); paintTopBar(); };
+  const paintTopBar = () => {
+    const influence = topBarMode.mode() === 'influence';
+    const { sig: faceSig, list } = topSupporterFaces.resolve(topBarMode.list());
+    const sig = `${topBarMode.mode()}|${faceSig}`;
+    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。影響力は前の顔が別の並びなので一言に替える
     if (list.length === 0) {
+      if (influence && _topBarShownOnce && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarInfluenceEmpty()); noteVenueTopTiles([]); }
       if (!_topBarShownOnce) topBar.hidden = true;
       return;
     }
@@ -5490,7 +5494,7 @@ export function mountVenueBarButton(options = {}) {
         count: Number(p.count) || 0,
         hasGift: p.hasGift === true,
         giftCount: Number(p.giftCount) || 0,
-        venueRank: Math.max(0, Math.floor(Number(item.rank) || 0)),
+        venueRank: influence ? 0 : Math.max(0, Math.floor(Number(item.rank) || 0)), // 影響力の順位は応援の順位ではない
         // 2026-07-30(MVP-2・venue-hover-card-content-DESIGN.md): 最終発言時刻(既存データ・
         //   新規取得ゼロ)。ホバーカードで相対時刻(「3分前」等)に変換して表示する。
         lastAt: Number(p.lastAt) || 0,
@@ -5551,7 +5555,7 @@ export function mountVenueBarButton(options = {}) {
       topBar.dataset.rankOvertakes = String(_supporterRankOvertakes);
     }
     // 応援者トップNバー(ひな壇上部)。席と同じ seating 結果から描く=二重集計しない(drift なし)。
-    if (!videoGrid.isOn() || videoGrid.seatCount() === 0) renderTopBar(seating.topSupporters); // 動画の席が出ているときは席と同じボードから(videoTopSupporters.js)
+    if (!videoGrid.isOn() || videoGrid.seatCount() === 0) renderTopBar(seating.topSupporters, () => seating.participants); // 動画の席が出ているときは席と同じボードから(videoTopSupporters.js)
     const nextLayoutClass = `nlsb-mode-${seating.layoutMode}`;
     if (!seatsHost.classList.contains(nextLayoutClass)) {
       seatsHost.classList.remove(...VENUE_LAYOUT_CLASSES);

@@ -21,6 +21,7 @@ import {
   normalizeInfluenceCache,
   readInfluenceCount,
 } from '../lib/influentialViewer.js';
+import { rankByInfluence } from '../lib/influenceRanking.js';
 import { followerSampleForDisplay } from '../lib/platform/followerCountSample.js';
 import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
 
@@ -37,9 +38,21 @@ import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.j
  * @returns {InfluenceMark | null}
  */
 export function influenceMarkFromMap(map, person, streamerCount, now) {
+  const n = influenceCountFromMap(map, person, now);
+  return n === null ? null : followerCountMark(n, streamerCount);
+}
+
+/**
+ * 控えにある、その人の人数。無ければ null。
+ * @param {unknown} map
+ * @param {unknown} person
+ * @param {number} now
+ * @returns {number | null}
+ */
+export function influenceCountFromMap(map, person, now) {
   for (const key of influenceKeysForPerson(person)) {
     const n = readInfluenceCount(map, key, now);
-    if (typeof n === 'number') return followerCountMark(n, streamerCount);
+    if (typeof n === 'number') return n;
   }
   return null;
 }
@@ -215,6 +228,25 @@ export function createInfluenceMarks(deps = {}) {
      */
     readUnreadWith(fn) {
       readUnread = typeof fn === 'function' ? fn : null;
+    },
+    /**
+     * 影響力ランキング(並べ方は influenceRanking.js・レポートと同じ)。人数の無い人は入れない。ここでは人数を聞きに行かない。
+     * @template T
+     * @param {readonly T[]} items
+     * @param {{ personsOf: (item: T) => unknown[], commentsOf: (item: T) => number }} how 人数を引く人(先に見つかった方)と、同じ人数のときの並び
+     */
+    rankPeople(items, how) {
+      ensureLoaded();
+      const t = now();
+      const people = items.map((item) => {
+        let followerCount = null;
+        for (const person of how.personsOf(item)) {
+          followerCount = influenceCountFromMap(map, person, t);
+          if (followerCount !== null) break;
+        }
+        return { item, followerCount, commentCount: how.commentsOf(item) };
+      });
+      return rankByInfluence(people, streamerCount());
     },
     /** 金色の札(影響力のある人)だけ。 @param {unknown} person */
     goldLabelFor(person) {

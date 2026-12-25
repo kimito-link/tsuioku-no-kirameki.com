@@ -480,3 +480,23 @@ export function unwireVenueInfluence() {
     }
   } catch { /* 拡張が無い */ }
 }
+
+/**
+ * 応援者トップの帯を「影響力」に切り替えたときの並び。順位の付け方はレポート・横の欄と同じ(influenceRanking.js)。
+ * @template {{ userId?: unknown, count?: unknown }} P
+ * @param {readonly P[]} participants 会場に来た人(配信者は入れない)
+ * @param {number} max
+ * @returns {Array<{ rank: number, participant: P }>}
+ */
+export function venueInfluenceTop(participants, max) {
+  const mark = venueMark();
+  return influenceMarks()
+    .rankPeople(participants, { personsOf: (p) => [p, mark.personForUid(p.userId)], commentsOf: (p) => Number(p.count) || 0 })
+    .slice(0, max)
+    .map((r) => ({ rank: r.rank, participant: r.item }));
+}
+
+/** 控えか配信者の人数が変わったら呼ぶ。 @param {() => void} fn @returns {() => void} 止める */
+export function onVenueInfluenceChange(fn) {
+  return influenceMarks().subscribe(fn);
+}

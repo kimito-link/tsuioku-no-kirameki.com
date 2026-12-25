@@ -255,7 +255,7 @@ export function videoGridFeedExhausted(st) {
  *   isOpen: () => boolean,
  *   liveKey: () => string,
  *   getVideoBoard?: () => any,
- *   renderTopSupporters?: (list: ReturnType<typeof buildVideoTopSupporters>) => void,
+ *   renderTopSupporters?: (list: ReturnType<typeof buildVideoTopSupporters>, pool: () => ReturnType<typeof buildVideoTopSupporters>[number]['participant'][]) => void,
  *   hoverDataByEl: WeakMap<object, any>,
  *   closeHoverCard: () => void,
  *   buildTile: (participant: any) => HTMLElement,
@@ -816,7 +816,7 @@ export function createVenueVideoGrid(deps) {
         }
         paintVideoGrid(model);
         deps.retryFaces?.(); // 一度読めなかった顔は、間をあけて読み直す(ライブの席と同じ)
-        deps.renderTopSupporters?.(buildVideoTopSupporters(board)); // 応援者トップも席と同じボードから
+        deps.renderTopSupporters?.(buildVideoTopSupporters(board), () => buildVideoTopSupporters(board, allRows.length).map((x) => x.participant)); // 応援者トップも席と同じボードから(影響力の並びは全員から)
       })
       .catch(() => { /* 動画の席の失敗で会場を止めない */ })
       .finally(() => {
