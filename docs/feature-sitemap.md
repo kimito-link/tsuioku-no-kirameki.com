@@ -136,9 +136,10 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 118</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 119</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
+- `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
 - `extension-youtube/src/liveIconSaver.js` — Twitch/Kick の視聴ページ(content)で分かった顔(名前 → 顔の URL)を storage に置く。
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `extension-youtube/src/videoRecordedCardStore.js` — 録画・動画共通の永続記録ホスト。既存IDBに動画別で足す。ライブ・上限付きvc控えとは別の名前空間。
@@ -1526,7 +1527,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 565</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 567</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1895,6 +1896,7 @@
 - `src/lib/phoneNativeCues.js` — iPhone アプリ(mobile/)だけの「ギフトが届いたら通知・振動」の判定(純関数)。
 - `src/lib/phoneSoundCues.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす「どれが新しく来たか」の判定(純関数)。
 - `src/lib/pickLatestComment.js` — ストレージ上のコメント配列の並びは一定でないため、
+- `src/lib/platform/chatItemsResend.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
 - `src/lib/platform/eventStandingParsers.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/eventStandingView.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/fetchTimeout.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1925,6 +1927,7 @@
 - `src/lib/prewarmCoordinator.js` — 複数 watch タブで popup.html の prewarm が同時に走るのを防ぐ
 - `src/lib/profileCacheChainWriter.js` — nvapi で名前・顔・フォロワー数を取った結果(maybeResolveNamedUserProfilesOnce)の書き分け。
 - `src/lib/profileCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/profileCacheRaw.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/profileCacheWritePace.js` — 横の欄が「名前・顔の控え」(nls_user_comment_profile_v1)を書く間隔(v0.1.1976)。
 - `src/lib/profileResolveState.js` — v0.1.720 PR-T2: プロフィール解決の状態管理（純関数）。
 - `src/lib/protobufVarint.js` — Protobuf の非負 varint を読み取る（length-delimited の長さ用）。
@@ -2100,24 +2103,25 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (4版)
+### 💾 記録件数 (3版)
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 - `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
-- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
 ### 📥 コメント取得 (3版)
+- `v0.1.2635` 2026-12-25 — 名前と顔を覚えるときの重さを減らしました
 - `v0.1.2625` 2026-12-25 — ニコ生のチャンネルで次の枠に前の枠が混ざらない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
-- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
-### 🙂 匿名(184) (4版)
+### 🙂 匿名(184) (5版)
+- `v0.1.2635` 2026-12-25 — 名前と顔を覚えるときの重さを減らしました
 - `v0.1.2632` 2026-12-25 — 貼り付け表示で崩した形の危ないリンクも外すように
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 - `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
 
 ### 🏟 会場・席 (16版)
+- `v0.1.2635` 2026-12-25 — 名前と顔を覚えるときの重さを減らしました
 - `v0.1.2634` 2026-12-25 — 長い配信を何本も開いたときの重さを減らしました
 - `v0.1.2632` 2026-12-25 — 貼り付け表示で崩した形の危ないリンクも外すように
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
@@ -2133,22 +2137,17 @@
 - `v0.1.2619` 2026-12-25 — Instagram の投稿のコメントが見られます
 - `v0.1.2618` 2026-12-25 — 配信者ページの放送でも記録と送信が動く
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
-- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
 ### 🎁 ギフト (3版)
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 
-### 🔊 読み上げ (5版)
+### 🔊 読み上げ (4版)
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2623` 2026-12-25 — 会場を開き直してもレイドだけの人は初めて扱い
 - `v0.1.2622` 2026-12-25 — レイドや来場の知らせをコメントとして扱わない
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
-- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
-
-### 🪟 応援レーン・タイル (1版)
-- `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
 ### その他 (1版)
 - `v0.1.2633` 2026-12-25 — 保存に失敗している間のコメントを捨てず後で書く
