@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1824 件
+## ⚠️ 役割コメントが無いソース 22 / 1826 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (151)
+- 📁 **.cross-review/** (161)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -125,6 +125,7 @@
   - `20261224-24cfe9d3.json`
   - `20261224-2a7c7380.json`
   - `20261224-3661addb.json`
+  - `20261224-381cdf2d.json`
   - `20261224-38f008d5.json`
   - `20261224-3fb9a82e.json`
   - `20261224-41473b95.json`
@@ -164,6 +165,7 @@
   - `20261224-95496eed.json`
   - `20261224-980a7480.json`
   - `20261224-99ab1f7e.json`
+  - `20261224-9b980a32.json`
   - `20261224-9cb3a6a1.json`
   - `20261224-9e6c7fe8.json`
   - `20261224-9facadea.json`
@@ -203,17 +205,25 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
+  - `20261225-1aa3eb1e.json`
   - `20261225-2029beed.json`
+  - `20261225-2a523962.json`
+  - `20261225-301a0b3e.json`
   - `20261225-57b56e38.json`
+  - `20261225-5aaccab0.json`
   - `20261225-5c1eb8c7.json`
   - `20261225-76623001.json`
+  - `20261225-7778d2ed.json`
   - `20261225-9364ea08.json`
   - `20261225-96c46110.json`
   - `20261225-96ee1fa5.json`
+  - `20261225-98af897a.json`
   - `20261225-a10a4a8b.json`
+  - `20261225-c116270a.json`
   - `20261225-cb7de674.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
+  - `20261225-e1c71f96.json`
   - `20261225-venue-check-unread-settle.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -985,7 +995,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (170)
+- 📁 **extension-youtube/** (171)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1109,7 +1119,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (41)
+  - 📁 **src/** (42)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1119,6 +1129,7 @@
     - `content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
     - `ig-main-entry.js` — Instagram のページ自身の世界(MAIN)で動く小さな写し役。
     - `kick-content-entry.js` — Kick の視聴ページ(kick.com/<チャンネル>)で、チャットを読んで記録に渡す入口。
+    - `liveIconSaver.js` — Twitch/Kick の視聴ページ(content)で分かった顔(名前 → 顔の URL)を storage に置く。
     - `marketing-export-nico-entry.js` — ニコ生版のマーケ画面(本物 marketing-export-entry.js)を YouTube の記録で動かす入口。
     - `mx-content-entry.js` — ミクチャの配信ページ(mixch.tv/u/<番号>/live)で、コメントとギフトを読んで記録に渡す入口。
     - `offscreen-entry.js` — サイドパネルを閉じていても VOICEVOX 読み上げを継続する Offscreen Document プレイヤー
@@ -1512,7 +1523,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3859)
+- 📁 **src/** (3864)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1549,7 +1560,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (304)
+  - 📁 **extension/** (306)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1690,9 +1701,11 @@
     - `pageCaptureGaugePaint.test.js`
     - `pageInterceptChProgramSwitch.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
+    - `pageInterceptFetchJsonLiveSwitch.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
     - `pageInterceptNdgrDedupeLiveSwitch.test.js`
     - `pageInterceptNdgrInFlightLiveSwitch.test.js`
+    - `pageInterceptNonFetchLiveSwitch.test.js`
     - `pageInterceptPastSegment.wiring.test.js`
     - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
@@ -2039,7 +2052,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3346)
+  - 📁 **lib/** (3349)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2158,7 +2171,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (104)
+    - 📁 **platform/** (105)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2192,6 +2205,7 @@
       - `infoPollGate.test.js`
       - `liveIconStore.js` — v0.1.2254: ライブで分かった顔(名前 → 顔の URL)を storage(yt_tw_icons など)に置くときの、純粋な部品。
       - `liveIconStore2254.test.js`
+      - `liveListSavers.test.js`
       - `liveStripAge2265.test.js`
       - `marketingExportBudget.test.js`
       - `marketingExportLongSpan.test.js`
@@ -4733,6 +4747,8 @@
     - `storageKeyMemo.test.js`
     - `storageKeys.js` — chrome.storage.local キー（プレフィックスで衝突回避）
     - `storageKeys.test.js`
+    - `storageMirror.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `storageMirror.test.js`
     - `storageOpTimeout.js` — v0.1.502: 単発の非同期処理（主に chrome.storage.local の get/set/remove）を
     - `storageOpTimeout.test.js`
     - `storageRefreshTriggerKey.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5463,7 +5479,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (220)
+- 📁 **tests/** (221)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5477,7 +5493,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (200)
+  - 📁 **e2e/** (201)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5611,6 +5627,7 @@
     - `readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
     - `readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
     - `recording-consent.spec.js`
+    - `recording-storage-stall.spec.js`
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `reopened-program-count.spec.js`

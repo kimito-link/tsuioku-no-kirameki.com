@@ -136,9 +136,10 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 116</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 117</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
+- `extension-youtube/src/liveIconSaver.js` — Twitch/Kick の視聴ページ(content)で分かった顔(名前 → 顔の URL)を storage に置く。
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `extension-youtube/src/videoRecordedCardStore.js` — 録画・動画共通の永続記録ホスト。既存IDBに動画別で足す。ライブ・上限付きvc控えとは別の名前空間。
 - `extension-youtube/src/ytIdbStore.js` — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
@@ -1523,7 +1524,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 561</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 562</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1962,6 +1963,7 @@
 - `src/lib/standalonePopupClose.js` — v0.1.433: 別ウィンドウ POP（standalone popup window）を「配信に飛ばしたら閉じる」判定（純ロジック）。
 - `src/lib/storageErrorState.js` — ストレージ書き込みエラーをポップアップ向けにシリアライズする純関数
 - `src/lib/storageKeyMemo.js` — 【層】L0 判定層(純粋関数・I/O禁止。時計は引数で受け取る)
+- `src/lib/storageMirror.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/storageRefreshTriggerKey.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/storageTriggerPolicy.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/storageWriteLedger.js` — 2026-07-07 (robust-arch Phase 0 / 計器のみ・挙動不変):
@@ -2093,7 +2095,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (3版)
+### 💾 記録件数 (4版)
+- `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 - `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
@@ -2108,6 +2111,7 @@
 - `v0.1.2616` 2026-12-24 — 大きな配信でもアイコン付き一覧に各60名まで並ぶ
 
 ### 🏟 会場・席 (14版)
+- `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2629` 2026-12-25 — 配信を移った直後のフォロワー数をツイキャスとABEMAで直しました
 - `v0.1.2627` 2026-12-25 — 使わなくなった権限を1つ外しました
 - `v0.1.2626` 2026-12-25 — 動画の横の欄で、あとから分かった人数の札も出るように
@@ -2121,13 +2125,12 @@
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
-- `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 
 ### 🎁 ギフト (4版)
+- `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 - `v0.1.2613` 2026-12-24 — 新しく出たギフトの一覧をサイトに作りました
 - `v0.1.2611` 2026-12-24 — 届いたギフトの種類ごとの内訳が見られます
-- `v0.1.2610` 2026-12-24 — 読み込み中が動いて見えるようになりました
 
 ### 🔊 読み上げ (5版)
 - `v0.1.2623` 2026-12-25 — 会場を開き直してもレイドだけの人は初めて扱い
