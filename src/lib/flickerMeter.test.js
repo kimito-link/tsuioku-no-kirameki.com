@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFlickerMeter, formatFlickerLine, FLICKER_MAX_REGIONS, FLICKER_OPEN_WINDOW_MS, FLICKER_FLIP_WINDOW_MS } from './flickerMeter.js';
+import { createFlickerMeter, flickerSnapshotForStorage, formatFlickerLine, FLICKER_MAX_REGIONS, FLICKER_OPEN_WINDOW_MS, FLICKER_FLIP_WINDOW_MS } from './flickerMeter.js';
 
 const clock = () => { let t = 1_000_000; return { now: () => t, tick: (ms) => { t += ms; } }; };
 const attr = (region, el, name, oldValue, newValue) => ({ kind: 'attr', region, el, name, oldValue, newValue });
@@ -134,5 +134,21 @@ describe('flickerMeter 補足欄(v0.1.1889)', () => {
     const snap = m.snapshot();
     expect(snap.notes.storyGrowthRebuild).toContain('件数の縮小1');
     expect(fmt(snap, 1000)).toContain('補足: 応援マスの作り直し1回(件数の縮小1)');
+  });
+});
+
+describe('flickerSnapshotForStorage', () => {
+  it('0 の項目を外しても、速報の1行は同じ', () => {
+    const c = clock();
+    const m = createFlickerMeter({ now: c.now });
+    const el = {};
+    m.record(attr('.t', el, 'src', 'a', 'b'));
+    c.tick(FLICKER_OPEN_WINDOW_MS + 1);
+    m.record(attr('.u', {}, 'class', 'x', 'x'));
+    const snap = m.snapshot();
+    const slim = flickerSnapshotForStorage(snap);
+    expect(slim.regions['.u']).toEqual({ mut: 1, same: 1, cls: 1 });
+    expect(formatFlickerLine(slim, c.now())).toBe(formatFlickerLine(snap, c.now()));
+    expect(JSON.stringify(slim).length).toBeLessThan(JSON.stringify(snap).length / 1.5);
   });
 });
