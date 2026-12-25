@@ -1,5 +1,5 @@
 /**
- * 応援レーンの上の段とギフト列の両方に、ギフトを贈った人の本人の顔が出るか(ニコ生以外の全サービス・会場と横の欄)。
+ * 応援レーンの上の段とギフト列、コメント一覧のギフトのカードに、贈った人の本人の顔が出るか(ニコ生以外の全サービス)。
  * 2026-12-23 りんくの画面(TikTok): 同じ人が、りんく段では本人の顔・ギフト列ではゆっくりの顔になっていた。
  * 原因は、ギフトの記録を画面へ渡すときに顔の画像を落としていたこと。ニコ生は数字IDから顔を引けるので気づけなかった。
  * SHOWROOM とふわっちは逆に、上の段だけ仮の顔だった。画像名の数字(絵の番号)をニコ生の人の番号と読み、
@@ -54,5 +54,9 @@ for (const [service, key, url, channelId, currency, iconUrl] of SERVICES) {
     await panel.goto(`${base}/yt-sidepanel.html`);
     await expect.poll(faceIn(panel, '#sceneStoryUserLaneGift'), { timeout: 40_000, message: `${service}: 横の欄のギフト列の顔` }).toEqual([iconUrl]);
     await expect.poll(faceIn(panel, ':is(#sceneStoryUserLaneLink, #sceneStoryUserLaneKonta, #sceneStoryUserLaneTanu)'), { timeout: 20_000, message: `${service}: 横の欄の上の段の顔` }).toEqual([iconUrl]);
+
+    const comeview = await context.newPage();
+    await comeview.goto(`${base}/yt-comeview.html?lv=${computePseudoLvForVideoId(key)}`);
+    await expect(comeview.locator('img.nl-tl-gift__avatar'), `${service}: コメント一覧のギフトのカードの顔`).toHaveAttribute('src', iconUrl, { timeout: 40_000 });
   });
 }
