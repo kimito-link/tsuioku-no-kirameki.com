@@ -328,7 +328,8 @@ async function runTarget(ctx, t, index, segments) {
       await page.waitForTimeout(6000);
       const venue = await page.evaluate(() => ({
         open: document.documentElement.classList.contains('nlsb-venue-open'),
-        seats: document.querySelectorAll('.nlsb-seat:not(.nlsb-is-empty)').length,
+        // 動画の会場は .nlsb-vgrid-unit で席を描き、ライブ用の .nlsb-seat は隠している。見えている席だけを数える
+        seats: [...document.querySelectorAll('.nlsb-vgrid-unit, .nlsb-seat:not(.nlsb-is-empty)')].filter((e) => e.checkVisibility()).length,
       })).catch(() => ({ open: false, seats: 0 }));
       await add(page, '会場', venue.open && venue.seats > 0 ? '○' : '×', venue.open ? `${venue.seats} 席` : '開かない');
       await page.waitForTimeout(3000);
@@ -385,9 +386,9 @@ async function runTarget(ctx, t, index, segments) {
       await banner(page, step, `${t.label}:マーケ分析レポート`);
       await page.waitForTimeout(1500);
       cutEnd = (Date.now() - t0) / 1000;
-      const [rep] = await Promise.all([
+      const [rep, clickError] = await Promise.all([
         ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null),
-        btn.click({ timeout: 5000 }).catch(() => {}),
+        btn.click({ timeout: 5000 }).then(() => '', (e) => String(e.message || e).split('\n')[0]),
       ]);
       if (rep) {
         const r0 = Date.now();
@@ -422,7 +423,7 @@ async function runTarget(ctx, t, index, segments) {
         const v = rep.video();
         if (v) repSeg = { file: await v.path(), start: 0, end: (Date.now() - r0) / 1000 };
       } else {
-        await add(page, 'マーケ分析', '×', 'レポートのタブが開かない');
+        await add(page, 'マーケ分析', '×', clickError ? `ボタンを押せない: ${clickError.slice(0, 60)}` : 'レポートのタブが開かない');
       }
     } else {
       await add(page, 'マーケ分析', t.marketing === false ? '—' : '×', t.marketing === false ? 'このページには無い' : 'ボタンが無い');

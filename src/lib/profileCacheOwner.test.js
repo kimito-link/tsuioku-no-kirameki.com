@@ -5,10 +5,13 @@ import {
   applyProfileCacheWrite,
   createProfileCacheClient,
   createProfileCacheOwner,
+  PROFILE_WRITE_FREE_PEOPLE,
+  PROFILE_WRITE_GAP_MS,
   profileRowsChanged,
   profileRowsFromEntries,
 } from './profileCacheOwner.js';
 import { KEY_COMMENTER_FOLLOW_CACHE as F, KEY_USER_COMMENT_PROFILE_CACHE as P } from './storageKeys.js';
+import { OWNER_TIMEOUT_MS } from './ownerMessage.js';
 import { USER_COMMENT_PROFILE_CACHE_MAX } from './userCommentProfileCache.js';
 
 const av = (uid) => `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/0/${uid}.jpg`;
@@ -78,6 +81,39 @@ describe('名前・顔とフォロワー数の控えの書き手(裏方1人)', (
     ]);
     expect(Object.keys(store.data[P])).toEqual(['1']);
     expect(Object.keys(store.data[`ytm:${P}`])).toEqual(['2']);
+    expect(store.sets).toBe(1);
+  });
+
+  it('控えが大きいあいだは間隔を空けて、待つ間に届いた人を1回にまとめる', async () => {
+    const people = Object.fromEntries(Array.from({ length: PROFILE_WRITE_FREE_PEOPLE }, (_, i) => [String(i + 1), { nickname: `N${i}`, updatedAt: now }]));
+    const store = makeStore({ [P]: people });
+    /** @type {number[]} */
+    const waits = [];
+    let clock = now;
+    const owner = createProfileCacheOwner({
+      ...store,
+      now: () => clock,
+      wait: async (ms) => { waits.push(ms); await new Promise((r) => setTimeout(r, 5)); clock += ms; },
+    });
+    await owner.apply({ profiles: [{ uid: '9001', nickname: 'A' }] });
+    const first = owner.apply({ profiles: [{ uid: '9002', nickname: 'B' }] });
+    await new Promise((r) => setTimeout(r, 0));
+    const second = owner.apply({ profiles: [{ uid: '9003', nickname: 'C' }] });
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(waits).toEqual([PROFILE_WRITE_GAP_MS]);
+    expect(store.data[P][9002].nickname).toBe('B');
+    expect(store.data[P][9003].nickname).toBe('C');
+    expect(store.data[P][1].nickname).toBe('N0');
+    expect(store.sets).toBe(2);
+    expect(PROFILE_WRITE_GAP_MS * 2).toBeLessThan(OWNER_TIMEOUT_MS);
+  });
+
+  it('返事が遅くて同じ中身が送り直されても、書き込みは増えない', async () => {
+    const store = makeStore();
+    const owner = createProfileCacheOwner(store);
+    const write = { profiles: [{ uid: '1', nickname: 'A', avatarUrl: av(1), at: now }], follows: [follow('1', 7)] };
+    expect(await owner.apply(write)).toBe(true);
+    expect(await owner.apply(write)).toBe(false);
     expect(store.sets).toBe(1);
   });
 

@@ -11,6 +11,7 @@
  * @module live-view-voice
  */
 import { PHONE_VOICE_QUEUE_MAX, enqueuePhoneVoice } from '../src/lib/phoneVoice.js';
+import { isLiveSwitched } from '../src/lib/liveviewCurrentLive.js';
 import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const STORE_KEY = 'nls_phone_voice_v1';
@@ -49,6 +50,22 @@ export function createPhoneVoice(a) {
   /** 最後に受け取った番号。null = まだ1回も取っていない(最初の1回は覚えるだけ)。 */
   /** @type {string|null} */
   let lastNo = null;
+  /**
+   * 2026-12-25: 鳴らさない番号(覚えるだけの回に預かっていた声・前の配信の声)。サーバーの声は配信の区別が無く、
+   *   配信が変わると番号が1から数え直すので、前の配信の大きい番号を「最後の番号」にすると新しい配信の声が届かなかった。
+   *   サーバーに残っている間だけ覚える(返ってこなくなった番号は忘れる)。
+   * @type {Set<string>}
+   */
+  let stale = new Set();
+  /** いま映しているコメント鏡の配信(PC が声を作る配信と同じ commentTimelineMirror.liveId)。 */
+  let mirrorLv = '';
+  /** その鏡のいちばん大きいコメント番号。null = まだ鏡が届いていない。 */
+  /** @type {number|null} */
+  let mirrorHi = null;
+  /** 鏡が届く前の覚えるだけの回で決めた番号か(届いたら鏡の番号を超えていないか確かめる)。 */
+  let blind = false;
+  /** 取り直しの回数(配信の切り替え・OFF の前に出た取得の返事を捨てる)。 */
+  let epoch = 0;
   /** @type {{ no: string, ogg: string }[]} */
   let queue = [];
   let playing = false;
@@ -115,20 +132,44 @@ export function createPhoneVoice(a) {
     } catch { done(); }
   }
 
+  /** 覚えるだけの回からやり直す(預かっている声は鳴らさない)。 */
+  function resync() {
+    epoch += 1;
+    lastNo = null;
+    stale = new Set();
+    blind = false;
+    queue = [];
+  }
+
+  /**
+   * 覚えるだけの回: 預かっている声はすべて鳴らさない。最後の番号は、いまの鏡のコメント番号を超えない分の最大
+   *   (超えた分は前の配信の声か、鏡より先に届いた声。どちらも鳴らさない番号として覚える)。
+   * @param {{ no: string }[]} clips 古い順
+   */
+  function remember(clips) {
+    stale = new Set(clips.map((c) => String(c.no)));
+    blind = mirrorHi === null;
+    const hi = mirrorHi;
+    const under = hi === null ? clips : clips.filter((c) => Number(c.no) <= hi);
+    lastNo = under.length ? String(under[under.length - 1].no) : '';
+  }
+
   async function poll() {
     if (!on || inFlight || (typeof document !== 'undefined' && document.hidden && !keepWhenHidden())) return;
     inFlight = true;
+    const myEpoch = epoch;
     try {
       const q = `/api/status?v=${encodeURIComponent(a.token)}&action=voice&after=${encodeURIComponent(lastNo || '')}`;
       const res = await fetchImpl(q, { cache: 'no-store' });
       if (!res.ok) return;
       const clips = (await res.json())?.clips;
-      if (!Array.isArray(clips)) return;
-      const first = lastNo === null;
-      if (clips.length) lastNo = String(clips[clips.length - 1].no);
-      else if (first) lastNo = '';
-      if (first) return; // ON にした瞬間に預かっている過去の声は鳴らさない
-      queue = enqueuePhoneVoice(queue, clips, PHONE_VOICE_QUEUE_MAX);
+      if (!Array.isArray(clips) || myEpoch !== epoch) return;
+      if (lastNo === null) { remember(clips); return; } // ON にした瞬間に預かっている過去の声は鳴らさない
+      const back = new Set(clips.map((c) => String(c?.no)));
+      stale = new Set([...stale].filter((no) => back.has(no)));
+      const fresh = clips.filter((c) => !stale.has(String(c?.no)));
+      if (fresh.length) lastNo = String(fresh[fresh.length - 1].no);
+      queue = enqueuePhoneVoice(queue, fresh, PHONE_VOICE_QUEUE_MAX);
       playNext();
     } catch {
       /* 取れなければ次の回に */
@@ -145,8 +186,7 @@ export function createPhoneVoice(a) {
   function stop() {
     if (timer) clearInterval(timer);
     timer = null;
-    lastNo = null;
-    queue = [];
+    resync();
   }
   if (on) start();
 
@@ -171,6 +211,24 @@ export function createPhoneVoice(a) {
     onSnapshot(jsonBlob) {
       const s = String(jsonBlob?.phoneVoice || '');
       if (s !== pcState) { pcState = s; notify(); }
+      // 2026-12-25: コメント鏡の配信が変わったら、前の配信の番号を忘れて覚えるだけの回からやり直す。
+      const lv = String(jsonBlob?.commentTimelineMirror?.liveId || '').trim().toLowerCase();
+      if (isLiveSwitched(mirrorLv, lv)) { mirrorHi = null; if (lastNo !== null) resync(); }
+      if (lv) mirrorLv = lv;
+    },
+    /** いまのコメント鏡の行(onSnapshot の直後に呼ばれる)。いちばん大きいコメント番号を覚える。 @param {any[]} rows */
+    onRows(rows) {
+      let hi = 0;
+      for (const r of Array.isArray(rows) ? rows : []) {
+        const n = /^\d{1,10}$/.test(String(r?.no ?? '')) ? Number(r.no) : 0;
+        if (n > hi) hi = n;
+      }
+      mirrorHi = hi;
+      // 鏡が届く前に決めた最後の番号が、いまの配信のコメントより大きい=前の配信の声で決めていた。
+      if (blind && lastNo !== null) {
+        blind = false;
+        if (Number(lastNo) > hi) resync();
+      }
     },
     poll,
     /** 声が鳴り始めたら番号を知らせる。 @param {(no: string) => void} f */

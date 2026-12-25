@@ -75,23 +75,37 @@ export function applyProfileCacheWrite(bag, write, now) {
 }
 
 /**
+ * 控えがこの人数を超えたら、書く間隔を空ける(influenceCacheOwner.js と同じ決め方)。
+ * 控えは丸ごと書くので、1人足すたびに全員ぶんの新旧2つが、開いている画面と配信タブの全部へ配られる
+ *   (2026-12-25 計測: 配信7本で、この控えだけで30秒に約341万文字)。
+ */
+export const PROFILE_WRITE_FREE_PEOPLE = 200;
+/** 大きい控えを書く最短間隔(ms)。画面側があきらめる時間(OWNER_TIMEOUT_MS)より十分短くする。 */
+export const PROFILE_WRITE_GAP_MS = 2000;
+
+/**
  * 裏方側: 届いた差分を1本の列で「読み直す→当てる→書く」。並んで待っている分は1回の読み書きにまとめる。
  * @param {{
  *   get: (keys: string[]) => Promise<Record<string, unknown>>,
  *   set: (items: Record<string, unknown>) => Promise<void>,
- *   now?: () => number
+ *   now?: () => number,
+ *   wait?: (ms: number) => Promise<unknown>
  * }} deps
  */
 export function createProfileCacheOwner(deps) {
   const now = deps.now || (() => Date.now());
+  const wait = deps.wait || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   /** @type {Promise<unknown>} */
   let tail = Promise.resolve();
   /** @type {Map<string, { profiles: ProfileRow[], follows: FollowRow[] }>} 置き場ごとの待ち */
   let waiting = new Map();
   /** @type {Promise<boolean> | null} */
   let scheduled = null;
+  let nextWriteAt = 0;
 
   const run = async () => {
+    const restMs = Math.min(nextWriteAt - now(), PROFILE_WRITE_GAP_MS);
+    if (restMs > 0) await wait(restMs);
     const batch = waiting;
     waiting = new Map();
     scheduled = null;
@@ -102,6 +116,8 @@ export function createProfileCacheOwner(deps) {
     for (const [keyPrefix, rows] of batch) Object.assign(out, applyProfileCacheWrite(bag, { ...rows, keyPrefix }, now()));
     if (!Object.keys(out).length) return false;
     await deps.set(out);
+    const big = Object.values(out).some((map) => Object.keys(/** @type {object} */ (map)).length > PROFILE_WRITE_FREE_PEOPLE);
+    nextWriteAt = big ? now() + PROFILE_WRITE_GAP_MS : 0;
     return true;
   };
 

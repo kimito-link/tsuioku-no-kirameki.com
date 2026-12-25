@@ -11,19 +11,23 @@ const LIST = {
     you your he she his her him it its we our us they them their me my who what when where why how which
     is are was were be been am do does did has have had can could will would should not no yes so if or as at by in of on to up an
     all just like very more still one some any im dont cant didnt its thats whats youre get got now too really out off over also
-    only even much many well oh ok okay yeah hello hi hey`,
+    only even much many well oh ok okay yeah hello hi hey thanks thank`,
   es: `el la los las lo un una unos unas de del al y que en es por para con como pero mas muy si no se te me le les nos su sus tu tus mi mis
     yo ella ellos usted ustedes nosotros este esta esto estos estas ese esa eso esos esas estoy estan estamos soy eres son ser fue hay
     tiene tienes tengo voy vas va vamos quien cual cuando donde porque todo todos toda todas nada algo aqui ahi ahora hoy ya asi tal
-    tambien siempre nunca desde hasta entre sobre sin bien uy ay hola oa ola`,
+    tambien siempre nunca desde hasta entre sobre sin bien uy ay hola oa ola gracias
+    algun alguna algunos algunas otro otra otros otras mismo misma cada ni pues entonces luego antes despues
+    estar estaba estabas estaban estuvo estuve tener tenia tenian tenemos tienen tuvo tuve hacer hace haces hacen haciendo hago hizo hecho
+    haber habia he poder puede puedes pueden puedo podria querer quiere quieres quieren quiero decir dicen digo dijo
+    llegar llega llego ir iba eran sabe sabes creo`,
   pt: `os as um uma do da dos das no na nos nas em ao aos com sem pra por que nao sim voce vc vcs eu ele ela eles elas meu minha seu sua
-    esse essa isso este isto mas mais muito tem ta to estou sou foi vai vou quem qual quando onde tudo aqui la agora ja tambem oi`,
+    esse essa isso este isto mas mais muito tem ta to estou sou foi vai vou quem qual quando onde tudo aqui la agora ja tambem oi obrigado obrigada`,
   fr: `le les un une des du de et est ce ces cet cette cest je tu il ils elle elles nous vous que qui quoi dans pour pas plus avec sur mais
     ou suis sont au aux mon ton son ma ta sa mes tes ses leur tres bien trop tout tous comme fait oui non ca moi toi etre avoir par
-    quand alors aussi bonjour salut`,
+    quand alors aussi bonjour salut merci`,
   de: `der die das den dem des ein eine einen einem einer ich du er sie es wir ihr mir mich dich dir ist sind bist und oder aber nicht kein
     keine ja nein mit von fur auf zu im um aus bei nach wie wer wo wenn dann noch auch nur schon mal sehr hier doch habe haben wird
-    werden kann hallo`,
+    werden kann hallo danke`,
   it: `il gli di della che chi non sono sei per una questo questa cosa anche ma io mi ti ci vi piu perche molto ciao`,
   nl: `het een ik je jij niet dat wat voor zijn met ook maar`,
   pl: `nie jest sie co jak czy ale tak`,
@@ -43,8 +47,8 @@ const LIST = {
 
 const WORDS = new Set(Object.values(LIST).flatMap((s) => s.split(/\s+/)).map(plainForm));
 
-/** 笑い声(jajaja・hahaha・rsrs・хаха・ㅋㅋ)。伸ばし方が人によって違うので形で見る。 */
-const LAUGH = /^(?:[jh]*([aei])(?:[jh]+\1)*[jh]*|(?:rs|ks){2,}s*|(?:ха|ах|хе){2,}х?|[ㅋㅎ]+)$/;
+/** 笑い声(jajaja・hahaha・rsrs・xd・хаха・ㅋㅋ)。伸ばし方が人によって違うので形で見る。 */
+const LAUGH = /^(?:[jh]*([aei])(?:[jh]+\1)*[jh]*|(?:rs|ks){2,}s*|x+d+|(?:ха|ах|хе){2,}х?|[ㅋㅎ]+)$/;
 
 /** 小文字にし、ラテン文字のアクセント記号を外す(日本語の濁点には触れない) @param {string} w */
 function plainForm(w) {
