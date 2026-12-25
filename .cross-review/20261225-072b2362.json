@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "072b23627daca8d46ad683cb002defe0afb3eb1f",
+  "base": "5c951fa569911ec4b5e36a873145f952f2be0a61",
+  "at": "2026-12-25T22:50:21+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析ボタンを続けて押したとき、探す→開くの間の await でタブが2枚開くのを、同じURLの処理に合流させて1枚にした",
+  "why": "遅い PC でダブルクリックすると同じ配信の分析タブが2枚開いていた",
+  "focus": "1回押しの動き(開く/前に出す/終わったタブの作り直し)が変わっていないか・失敗後に次の押下が通るか",
+  "files": [
+    ".pending-changelog/qa-x240-marketing-tab-once.md",
+    "src/extension/marketingExportTabOpen.js",
+    "src/extension/marketingExportTabOpen.test.js",
+    "src/extension/popup-entry.js",
+    "src/lib/inFlightJoinByKey.js",
+    "src/lib/inFlightJoinByKey.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
