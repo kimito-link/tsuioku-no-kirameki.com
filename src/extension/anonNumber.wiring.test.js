@@ -9,8 +9,15 @@ import {
   resetAnonNumberClientForTest,
   startAnonNumberClient
 } from './anonNumberClient.js';
-import { lookupAnonNumber, resetAnonNumberRegistryForTest } from '../lib/anonNumberRegistry.js';
-import { ANON_NUMBER_KEEP_LIVES, KEY_ANON_NUMBER_INDEX, anonNumberStorageKey } from '../lib/anonNumberLedger.js';
+import { lookupAnonNumber, onAnonNumbersChanged, resetAnonNumberRegistryForTest } from '../lib/anonNumberRegistry.js';
+import {
+  ANON_NUMBER_KEEP_LIVES,
+  ANON_NUMBER_NEW_MAX,
+  KEY_ANON_NUMBER_INDEX,
+  anonLedgerFromBag,
+  anonNumberNewStorageKey,
+  anonNumberStorageKey
+} from '../lib/anonNumberLedger.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel) => readFileSync(path.join(here, rel), 'utf8');
@@ -58,7 +65,7 @@ describe('匿名番号: SW の書き手', () => {
       write('lv1', ['a:bbbb2222', 'a:cccc3333']),
       write('lv1', ['a:dddd4444'])
     ]);
-    expect(st.local.data[anonNumberStorageKey('lv1')].ids).toEqual([
+    expect(anonLedgerFromBag(st.local.data, 'lv1').ids).toEqual([
       'a:aaaa1111', 'a:bbbb2222', 'a:cccc3333', 'a:dddd4444'
     ]);
     expect(st.local.data[KEY_ANON_NUMBER_INDEX]).toEqual(['lv1']);
@@ -68,9 +75,57 @@ describe('匿名番号: SW の書き手', () => {
     const st = fakeStorage();
     const write = createAnonNumberWriter({ storage: st.local });
     for (let i = 1; i <= ANON_NUMBER_KEEP_LIVES + 1; i += 1) await write(`lv${i}`, [`a:id${i}xxxx`]);
-    expect(anonNumberStorageKey('lv1') in st.local.data).toBe(false);
-    expect(anonNumberStorageKey('lv2') in st.local.data).toBe(true);
+    expect(anonNumberNewStorageKey('lv1') in st.local.data).toBe(false);
+    expect(anonNumberNewStorageKey('lv2') in st.local.data).toBe(true);
     expect(st.local.data[KEY_ANON_NUMBER_INDEX].length).toBe(ANON_NUMBER_KEEP_LIVES);
+  });
+});
+
+describe('匿名番号: 1人増えるたびに台帳の全文を書かない', () => {
+  const id = (i) => `a:person${String(i).padStart(5, '0')}`;
+  const people = (from, to) => Array.from({ length: to - from }, (_, i) => id(from + i));
+
+  beforeEach(() => {
+    resetAnonNumberClientForTest();
+    resetAnonNumberRegistryForTest();
+  });
+
+  it('増えた人だけを小さい鍵へ書き、たまったら台帳へ移す。番号は変わらない', async () => {
+    const st = fakeStorage();
+    st.local.data[KEY_ANON_NUMBER_INDEX] = ['lv5'];
+    st.local.data[anonNumberStorageKey('lv5')] = { v: 1, ids: people(0, 3000) };
+    const write = createAnonNumberWriter({ storage: st.local });
+    listenAnonNumberChanges({ storage: st });
+    await startAnonNumberClient({ storage: st });
+    const written = [];
+    st.onChanged.addListener((c) => written.push(Object.keys(c)));
+    for (let i = 3000; i < 3000 + ANON_NUMBER_NEW_MAX + 5; i += 1) {
+      await write('lv5', [id(i), id(i - 1)]);
+      expect(lookupAnonNumber(id(i))).toBe(i + 1);
+    }
+    expect(written.filter((keys) => keys.includes(anonNumberStorageKey('lv5')))).toHaveLength(1);
+    expect(st.local.data[anonNumberNewStorageKey('lv5')]).toEqual({ v: 1, at: 3000 + ANON_NUMBER_NEW_MAX, ids: people(3000 + ANON_NUMBER_NEW_MAX, 3005 + ANON_NUMBER_NEW_MAX) });
+    expect(anonLedgerFromBag(st.local.data, 'lv5').ids).toEqual(people(0, 3005 + ANON_NUMBER_NEW_MAX));
+  });
+
+  it('途中から開いた画面(前の人を知らない)は、台帳から読み直して同じ番号になる', async () => {
+    const st = fakeStorage();
+    st.local.data[anonNumberStorageKey('lv5')] = { v: 1, ids: people(0, 300) };
+    listenAnonNumberChanges({ storage: st });
+    await createAnonNumberWriter({ storage: st.local })('lv5', [id(300)]);
+    await vi.waitFor(() => expect(lookupAnonNumber(id(300))).toBe(301));
+    expect(lookupAnonNumber(id(0))).toBe(1);
+  });
+
+  it('番号が付いた人だけを画面へ知らせる', async () => {
+    const st = fakeStorage();
+    listenAnonNumberChanges({ storage: st });
+    const told = [];
+    onAnonNumbersChanged((added) => told.push([...added]));
+    const write = createAnonNumberWriter({ storage: st.local });
+    await write('lv5', [id(1)]);
+    await write('lv5', [id(2), id(1)]);
+    expect(told).toEqual([[id(1)], [id(2)]]);
   });
 });
 

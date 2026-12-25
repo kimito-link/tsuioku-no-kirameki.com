@@ -412,3 +412,21 @@ describe('v0.1.1727: 未観測(null)を 0 件にしない', () => {
     expect(buildCommentCountProvenance({ lv: 'lv1', recordedCount: null, officialCommentCount: null })).toBe(null);
   });
 });
+
+describe('記録が足りないとき', () => {
+  const base = { lv: 'lv1', recordedCount: 55, officialCommentCount: 324 };
+  it('★直近の本家の増えに受け取りが追いついていなければ「不足」。警告カードは出さない', () => {
+    const lv = { ...base, officialStatisticsCommentsDelta: 80, officialReceivedCommentsDelta: 10 };
+    expect(buildCommentCountProvenance(lv).verdict).toBe('short');
+    expect(formatCommentCountProvenanceLines([lv]).join('\n')).toContain('🟡 不足');
+    expect(commentCountProvenanceToActionCards([lv])).toEqual([]);
+  });
+  it('途中から開いただけなら正常のまま、率と理由を言う', () => {
+    const p = buildCommentCountProvenance({ ...base, officialStatisticsCommentsDelta: 30, officialReceivedCommentsDelta: 29 });
+    expect(p.verdict).toBe('ok');
+    expect(p.verdictReason).toContain('17%');
+  });
+  it('増えが少ないうちは判定しない', () => {
+    expect(buildCommentCountProvenance({ ...base, officialStatisticsCommentsDelta: 5, officialReceivedCommentsDelta: 0 }).verdict).toBe('ok');
+  });
+});

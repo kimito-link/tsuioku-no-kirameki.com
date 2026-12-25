@@ -39,10 +39,10 @@ describe('Kick の過去ログ', () => {
     expect(frames.every((f) => f.event === 'ChatMessageEvent')).toBe(true);
   });
 
-  it('リアルタイムと同じ読み方で記録の1件になる(id もリアルタイムと同じ kk-<id>)', () => {
+  it('リアルタイムと同じ読み方で記録の1件になる(id もリアルタイムと同じ・ひと言の無いサブスクのお祝いは通知と同じ id)', () => {
     const rows = parseKickChatHistory(sample).map((f) => parseKickEvent(f, { chatroomId: '777' }));
     expect(rows[0]).toMatchObject({ id: 'kk-8b0c-old', channelId: 'kk:11', login: 'fan_a', text: 'わこつ', kind: 'text', badges: ['subscriber'] });
-    expect(rows[1]).toMatchObject({ id: 'kk-8b0c-cel', kind: 'membership', subMonths: 5 });
+    expect(rows[1]).toMatchObject({ id: 'kk-sub-fan-c-5', kind: 'membership', subMonths: 5 });
     expect(rows[2]).toMatchObject({ id: 'kk-8b0c-new', postedAtMs: Date.parse('2026-11-12T08:00:05Z'), color: '#00AAFF' });
   });
 

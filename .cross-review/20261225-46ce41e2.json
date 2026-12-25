@@ -1,0 +1,148 @@
+{
+  "reviewedSha": "46ce41e206fd963385c66763faebda0365d44964",
+  "base": "7fbbe98b670e3512ea4ea6722e3faa4e1f6678b8",
+  "at": "2026-12-25T07:15:41+00:00",
+  "fixedBy": "claude",
+  "what": "自分のコメントの控え・配信の混ざり・受信の抜け・Twitch/Kick の切れていた間・Kick の2行・Stripe の知らせ・長いニコ生の書き込みの直し",
+  "why": "混み合った配信や通信の切れ目で、記録の抜け・混ざり・二重・印の抜けが起きていた",
+  "files": [
+    ".pending-changelog/keep-own-mark-and-rows.md",
+    ".pending-changelog/lighter-long-nico-lives.md",
+    ".record-path-baseline.json",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/extension/anon-number-sw.js",
+    "src/extension/anonNumber.wiring.test.js",
+    "src/extension/anonNumberClient.js",
+    "src/extension/content-entry.js",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/phonePostRelay.js",
+    "src/extension/phonePostRelayNoDouble.test.js",
+    "src/extension/popup-entry.js",
+    "src/lib/anonNumberLedger.js",
+    "src/lib/anonNumberRegistry.js",
+    "src/lib/comeviewRows.js",
+    "src/lib/comeviewRows.test.js",
+    "src/lib/commentCountProvenance.js",
+    "src/lib/commentCountProvenance.test.js",
+    "src/lib/commentPostDeadline.js",
+    "src/lib/commentPostDeadline.test.js",
+    "src/lib/commentPostRetriable.js",
+    "src/lib/commentTailBuffer.js",
+    "src/lib/commentTailBuffer.test.js",
+    "src/lib/faceImg.js",
+    "src/lib/faceImg.test.js",
+    "src/lib/kick/kickChatHistory.test.js",
+    "src/lib/kick/kickChatParse.js",
+    "src/lib/kick/kickChatParse.test.js",
+    "src/lib/lengthDelimitedStream.js",
+    "src/lib/lengthDelimitedStream.test.js",
+    "src/lib/mirrorBundleFlushScheduler.js",
+    "src/lib/mirrorBundleFlushScheduler.test.js",
+    "src/lib/mirrorBundleSkipWiring.test.js",
+    "src/lib/ndgrBacklog.js",
+    "src/lib/persistRowLiveIdRoute.wiring.test.js",
+    "src/lib/platform/historyBackfill.js",
+    "src/lib/platform/historyBackfill.test.js",
+    "src/lib/selfPostedRecentsSingleWriter.wiring.test.js",
+    "src/lib/selfPostedSendNote.js",
+    "src/lib/selfPostedSendNote.test.js",
+    "src/lib/storageTriggerPolicy.js",
+    "src/lib/timingConstants.js",
+    "src/server/billingApi.js",
+    "src/server/billingApi.test.js",
+    "tests/e2e/nico-channel-next-program.spec.js",
+    "tests/e2e/nico-gift-and-anon-once.spec.js",
+    "tests/e2e/nico-record-merge-and-switch.spec.js",
+    "tests/e2e/nicoWatchMock.js",
+    "tests/e2e/self-posted-any-route.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 2099,
+      "log": "20261225-154038-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/server/billingApi.js",
+          "line": 445,
+          "reason": "読み直した台帳の直後に、読み直す前の giftPaid・giftHold・giftKinds を代入する。ロックは ev.id ごと（633行）なので、invoice.paid と customer.subscription.updated が同じ契約へ同時に upsertFromSubscription できる。",
+          "handled": "直した: 保留・支払い済み・見た種類・メールを、Stripe に聞き終えてから読み直した台帳で決める。2つの知らせが重なる試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/lengthDelimitedStream.js",
+          "line": 74,
+          "reason": "未完成の tail が maxPending を超えると subarray(over) が長さの varint を含む先頭を捨て、残ったバイトを次の push と連結する。page-intercept-entry.js は droppedBytes を記録するだけで reset しない（882行、1219行）。",
+          "handled": "直した: 上限を超えた枠はその枠の終わりまで読み飛ばし、次の枠の頭から読む。試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/tw-content-entry.js",
+          "line": 446,
+          "reason": "録画が無く stopped でもないとき true を返す。createHistoryGaps は true でその隙間を shift し、coveredMs は closed の lastSeenMs まで動かない（historyBackfill.js:140）。",
+          "handled": "直した: 録画がまだ見えないときは読み終えたことにせず、次につながったときにもう一度探す"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/popup-entry.js",
+          "line": 17132,
+          "reason": "catch が例外の文言を見ずに同じ postPayload を再送する。postMessageNeverArrived は再送が尽きた後の 17368行だけ。content-entry.js:10204 は sendResponse より前に postCommentFromContentAsync を始める。",
+          "handled": "直した: 送り直しの輪に retryIf を足し、コメントの送信は受け手に届く前の失敗だけ送り直す(輪は commentPostRetriable.js の sendWithRetry。試験を足した)"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/kick/kickChatParse.js",
+          "line": 155,
+          "reason": "spanMs 以内の同じ base は前回の id を返す。340行のホストは base が slug だけで、本文の視聴者数とメッセージが違っても 60秒以内は同一 id になり、kick-content-entry.js:516 が2件目を捨てる。",
+          "handled": "直した: ホストの id のもとに人数とひと言を入れた。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/platform/historyBackfill.js",
+          "line": 125,
+          "reason": "再読するのは rate-limit、error、network、stopped だけ。max-pages と max-items では kick-content-entry.js:668 と tw-content-entry.js:499 が true を返し、読み残した隙間は shift される。",
+          "handled": "見送り: 上限は読み込みを際限なく続けないための物。残すと、つなぎ直すたびに同じ所を頭から上限まで読み直すことになる"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/platform/historyBackfill.js",
+          "line": 152,
+          "reason": "read が false だと while が終わり running が false になる。その最中の opened は 149行で隙間を push して戻るだけなので、その隙間は次の opened まで読まれない。",
+          "handled": "直した: 読んでいる間につなぎ直していたら、失敗してももう一度読む。試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/content-entry.js",
+          "line": 8559,
+          "reason": "openSelfPostedNote が 800ms で false でも submitOnce へ進む。控えの再送は 8617行の settle で、投稿が戻ったあと。その間に保存された自分のコメントには控えが無い。",
+          "handled": "見送り: 裏方の返事が無いだけで送信そのものを止める方が困る。横の欄の表示の照合は控えがあとから載っても印を付ける。記録の行に印が残らないことがあるのは、裏方が0.8秒返事をせず、その間に自分のコメントが保存されたときだけ"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup-entry.js",
+          "line": 20531,
+          "reason": "noted は appended.sent が true のときだけ立つ。sendSelfPostedRecentsOpsOnce は時間切れでも sendMessage を止めていない（selfPostedRecentsOwner.js:186）。false のまま書き込みが届くと、content-entry.js:8554 が別の at で控えを足し、成功時は2件残る。",
+          "handled": "直した: 横の欄の控えの時刻(noteAt)を受け手へ渡し、同じ時刻で足す。裏方は同じ時刻と本文の控えを1件にする"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/kick/kickChatParse.js",
+          "line": 369,
+          "reason": "gift_transaction_id が空の Kicks は slug・gift・amount の 2秒で同じ id になる。391行は id の無いリワードを slug と題名の 2秒で同じ id にする。2件目は seen で捨てる。",
+          "handled": "直した: ひと言・入力も id のもとに入れた。中身まで全部同じ物が2秒以内に来たときは、同じ知らせの写しと見分ける物が無いので1件にする"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/content-entry.js",
+          "line": 8577,
+          "reason": "fastSubmit が false のとき、確認に失敗すると submitOnce をもう一度押す。popup-entry.js:17338 と phonePostRelay.js:209 は fastSubmit: true を渡す。",
+          "handled": "直した: 2回目を押す所を消した"
+        }
+      ]
+    }
+  ]
+}

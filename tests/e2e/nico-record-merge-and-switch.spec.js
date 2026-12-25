@@ -3,65 +3,9 @@
  * 保存を待っている行は、同じタブの別の配信の記録に入らない。
  */
 import { testOffline as test, expect } from './fixtures.js';
-import { readAllCommentsForLive } from '../../src/lib/readAllCommentsForLive.js';
+import { extWorker, openWatch, postIntercept, routeWatchOnly, shownRows } from './nicoWatchMock.js';
 
 const POLL = { timeout: 20_000 };
-
-/** @param {string} id @param {number} [beginTime] Unix 秒 */
-function watchHtml(id, beginTime = 1700000000) {
-  const data = {
-    program: {
-      nicoliveProgramId: id,
-      status: 'ON_AIR',
-      title: 'テスト配信',
-      beginTime,
-      endTime: beginTime + 3600
-    }
-  };
-  return `<!doctype html><html><head><title>テスト</title></head><body>
-<script id="embedded-data" data-props='${JSON.stringify(data)}'></script>
-<div class="ga-ns-comment-panel"><div class="comment-data-grid"><div class="body"><div class="table" id="mock-table"></div></div></div></div>
-</body></html>`;
-}
-
-/** 視聴ページだけ手元のHTML。それ以外の http は空で返し、本物のサイトへ出さない。 */
-async function routeWatchOnly(context, beginTime) {
-  await context.route('**/*', async (route) => {
-    const u = new URL(route.request().url());
-    if (!/^https?:$/.test(u.protocol)) return route.continue();
-    if (
-      u.hostname === 'live.nicovideo.jp' &&
-      /^\/watch\/lv\d+/.test(u.pathname) &&
-      route.request().resourceType() === 'document'
-    ) {
-      const id = u.pathname.split('/')[2];
-      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: watchHtml(id, beginTime) });
-    }
-    return route.fulfill({ status: 204, body: '' });
-  });
-}
-
-/** 最初の通信が route に間に合わなければ、1回だけ開き直す。 */
-async function openWatch(context, id) {
-  const page = await context.newPage();
-  const url = `https://live.nicovideo.jp/watch/${id}`;
-  const arrived = () => page.evaluate(() => Boolean(document.getElementById('mock-table')));
-  try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  } catch {
-    /* 新しいタブの最初の通信は route より先に出ることがある */
-  }
-  if (!(await arrived())) {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  }
-  return page;
-}
-
-async function extWorker(context) {
-  const found = context.serviceWorkers().find((w) => w.url().endsWith('/background.js'));
-  if (found) return found;
-  return context.waitForEvent('serviceworker', { timeout: 60_000 });
-}
 
 /**
  * 本体・チャンク・テール・取り置きを別々に読む。溢れ(spill)も取り置きに含める。
@@ -111,15 +55,6 @@ function readPlaces(sw, lv) {
       hasChunkIndex
     };
   }, lv);
-}
-
-/** 製品の画面と同じ読み方(本体・チャンク・テール・取り置きを重ね、同じ番号の通信の版へ畳む)。 */
-function shownRows(sw, lv) {
-  return readAllCommentsForLive(lv, {
-    readAllFromCommentDb: async () => [],
-    getMany: (keys) => sw.evaluate((k) => chrome.storage.local.get(k), keys),
-    nowMs: Date.now()
-  });
 }
 
 /** 欠落の確認用。インデックスがあっても本体を捨てずに見る。 */
@@ -199,16 +134,7 @@ test('画面の行のあとに同じ番号の通信が届くと、1件のまま�
     }, POLL)
     .toEqual({ five: ['abc'], six: ['テスト'] });
 
-  const posted = await page.evaluate(() => {
-    const token = document.documentElement.getAttribute('data-nls-page-token') || '';
-    if (!token) return false;
-    window.postMessage(
-      { type: 'NLS_INTERCEPT_CHAT_ROWS', _token: token, rows: [{ commentNo: '5', text: 'abc😀', vpos: 100 }] },
-      '*'
-    );
-    return true;
-  });
-  expect(posted).toBe(true);
+  await postIntercept(page, { type: 'NLS_INTERCEPT_CHAT_ROWS', rows: [{ commentNo: '5', text: 'abc😀', vpos: 100 }] });
 
   await expect
     .poll(async () => {
@@ -313,13 +239,7 @@ test('同じタブで別の番組へ移ったあと、残っている前の番�
   await expect.poll(async () => String((await pageDiagnostics(sw, liveB))?.liveId || ''), POLL).toBe(liveB);
 
   const sentAt = Date.now();
-  await page.evaluate(() => {
-    const token = document.documentElement.getAttribute('data-nls-page-token') || '';
-    window.postMessage(
-      { type: 'NLS_INTERCEPT_CHAT_ROWS', _token: token, rows: [{ commentNo: '1', text: 'つぎの配信', vpos: 100 }] },
-      '*'
-    );
-  });
+  await postIntercept(page, { type: 'NLS_INTERCEPT_CHAT_ROWS', rows: [{ commentNo: '1', text: 'つぎの配信', vpos: 100 }] });
   await expect.poll(async () => rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1').length, POLL).toBeGreaterThan(0);
   const [row] = rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1');
   expect(Math.abs(Number(row.capturedAt) - sentAt)).toBeLessThan(60_000);

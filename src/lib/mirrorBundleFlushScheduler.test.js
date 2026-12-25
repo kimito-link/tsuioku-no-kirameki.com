@@ -286,3 +286,29 @@ describe('★中身だけ変わった鏡は最短間隔にまとめる(changedFl
     expect(Object.keys(sched.takeFlushPayload(1500).legacyPayload)).toEqual([KEY_LANE_MIRROR]);
   });
 });
+
+describe('応援レーンの共通の鏡は、配信別の鏡があるので間を空ける(sharedLaneFloorMs)', () => {
+  const lane = (liveId, face) => ({ liveId, capturedAt: 1, contentHash: face, link: [{ title: face }] });
+  const flushed = (sched, now) => Object.keys(sched.takeFlushPayload(now)?.legacyPayload ?? {});
+
+  it('同じ配信では30秒に1回。最後の顔ぶれは、ほかの鏡が書かれるときに必ず載る。配信が替わったらすぐ書く', () => {
+    const sched = createMirrorBundleFlushScheduler({ minGapMs: 0, sharedLaneFloorMs: 30000 });
+    sched.reflect('lane', lane('lv1', 'a'));
+    expect(flushed(sched, 1000)).toEqual([KEY_LANE_MIRROR]);
+    sched.reflect('lane', lane('lv1', 'b'));
+    expect(flushed(sched, 9000)).toEqual([]);
+    sched.reflect('statCards', { liveId: 'lv1', capturedAt: 2 });
+    const later = sched.takeFlushPayload(31000).legacyPayload;
+    expect(later[KEY_LANE_MIRROR].link).toEqual([{ title: 'b' }]);
+    sched.reflect('lane', lane('lv2', 'c'));
+    expect(flushed(sched, 32000)).toEqual([KEY_LANE_MIRROR]);
+  });
+
+  it('配信別の鏡を作れない ID では間を空けない', () => {
+    const sched = createMirrorBundleFlushScheduler({ minGapMs: 0, sharedLaneFloorMs: 30000 });
+    sched.reflect('lane', lane('', 'a'));
+    expect(flushed(sched, 1000)).toEqual([KEY_LANE_MIRROR]);
+    sched.reflect('lane', lane('', 'b'));
+    expect(flushed(sched, 2000)).toEqual([KEY_LANE_MIRROR]);
+  });
+});

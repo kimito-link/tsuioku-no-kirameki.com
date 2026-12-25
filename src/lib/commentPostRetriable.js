@@ -24,12 +24,40 @@ export function commentPostErrorWarrantsFrameDiscovery(detail) {
 }
 
 /**
+ * 受け手に届く前の失敗か。それ以外(返事の前に通路が閉じた等)は、受け手が送信ボタンを押したあとかもしれないので送り直さない。
+ * @param {unknown} message chrome.tabs.sendMessage の失敗の文言
+ * @returns {boolean}
+ */
+export function postMessageNeverArrived(message) {
+  return /Receiving end does not exist|Could not establish connection|No tab with id|No frame with id|Extension context invalidated/i.test(String(message || ''));
+}
+
+/**
  * 公式の送信ボタンをもう押した(またはこれから押しうる)失敗か。別のフレームやタブで送り直すと、同じ文が2回流れる。
  * @param {{ ok?: boolean, error?: string, pressed?: boolean, pending?: boolean } | null | undefined} res
  *   pressed は他サービスの口(ytNicoShim.js)が付ける。pending はスマホの送信係(phonePostRelay.js)が付ける
- *   =コメント欄のあるフレームが受け取ったまま時間切れになった(あとで押されうる)
+ *   =コメント欄のあるフレームが受け取ったまま、時間切れか通路切れになった(あとで押されうる)
  * @returns {boolean}
  */
 export function commentPostMayHaveLanded(res) {
   return !!res && !res.ok && (res.pressed === true || res.pending === true || /コメント送信を確認できませんでした/.test(String(res.error || '')));
+}
+
+/**
+ * 失敗したら間をあけて送り直す。
+ * @template T
+ * @param {() => Promise<T>} send
+ * @param {{ maxAttempts: number, delayMs: number, retryIf?: (message: string) => boolean }} opts retryIf: 送り直してよい失敗か(無ければ全部)
+ * @returns {Promise<T>}
+ */
+export async function sendWithRetry(send, { maxAttempts, delayMs, retryIf }) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await send();
+    } catch (e) {
+      const message = String(/** @type {any} */ (e)?.message || e || '');
+      if (attempt >= maxAttempts || (retryIf && !retryIf(message))) throw e;
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
 }

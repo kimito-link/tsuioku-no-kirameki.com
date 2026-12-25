@@ -873,7 +873,8 @@ import {
    * @param {ReturnType<typeof createLengthDelimitedStreamAccumulator>|null} [streamAcc]
    */
   function tryProcessBinaryBuffer(u8, streamAcc) {
-    if (u8.byteLength < 4 || u8.byteLength > 2_000_000) return;
+    // 溜めのある通信は、どんなに小さい端でも渡す(1つ抜くと、そのあとの区切りが全部ずれる)
+    if (!streamAcc && (u8.byteLength < 4 || u8.byteLength > 2_000_000)) return;
     const dec = new TextDecoder('utf-8', { fatal: false });
 
     if (streamAcc) {

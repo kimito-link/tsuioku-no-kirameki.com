@@ -315,6 +315,36 @@ describe('billingApi: Stripe の通知', () => {
     expect(stripe.getSubscription).toHaveBeenCalledTimes(1);
   });
 
+  it('★途中でサーバーが落ちても知らせを失わない: 処理中の再送は受け取らず、印の期限が切れたら処理する', async () => {
+    const { svc, stripe, up } = await setup();
+    const raw = JSON.stringify({ id: 'evt_dead', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+    let reached = () => {};
+    const inside = new Promise((r) => { reached = r; });
+    stripe.getSubscription.mockImplementationOnce(() => { reached(); return new Promise(() => {}); }); // 返ってこない=ここで落ちた
+    void svc.webhook({ rawBody: raw, signature: signed(raw) });
+    await inside;
+    const mark = up.fn.mock.calls.map(([c]) => c).find((c) => c[0] === 'SET' && c[1] === billingKeys.event('evt_dead'));
+    expect(Number(mark[mark.indexOf('EX') + 1])).toBeLessThanOrEqual(600);
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).status).toBe(409);
+    up.store.delete(billingKeys.event('evt_dead')); // 期限切れ
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).body).toEqual({ ok: true });
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).body.duplicate).toBe(true);
+  });
+
+  it('契約の更新中に PC の登録が入っても、登録を古い写しで消さない', async () => {
+    const { svc, stripe, up, state } = await setup();
+    const { body } = await svc.claim({ sessionId: 'cs_test_abcdefgh' });
+    state.sub = sub('active', { metadata: { gift: 'first_month_free' }, default_payment_method: 'pm_race1', discounts: [] });
+    stripe.getPaymentMethod.mockImplementationOnce(async () => {
+      await svc.license({ code: body.code, device: DEV1 });
+      return { card: { fingerprint: 'fp_race' } };
+    });
+    const raw = JSON.stringify({ id: 'evt_race', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    const acct = [...up.store.values()].map((v) => { try { return JSON.parse(v); } catch { return null; } }).find((v) => v?.acctId);
+    expect(acct.deviceTag).toBeTruthy();
+  });
+
   it('処理に失敗したら印を消して Stripe に再送させる', async () => {
     const { svc, stripe, up } = await setup();
     stripe.getSubscription.mockRejectedValueOnce(new Error('stripe_500'));
@@ -734,6 +764,31 @@ describe('billingApi: ギフトパス(初月無料)は1人1回(2026-12-05)', () 
     expect((await svc.license({ code: b.body.code, device: DEV1 })).body.active).toBe(true);
     // ★勝手に請求を作らない
     expect(Object.keys(stripe).filter((k) => /invoice|charge|payment_intent/i.test(k) && k !== 'getInvoice')).toEqual([]);
+  });
+
+  it('★支払いの知らせと契約の知らせが重なっても、払った人の保留が戻らない', async () => {
+    const { svc, state, stripe } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    await svc.claim({ sessionId: 'cs_test_gift0001' });
+    state.sub = giftSub('sub_g2', 'cus_g2', 'pm_missing');
+    state.email = 'fan@example.com';
+    const b = await svc.claim({ sessionId: 'cs_test_gift0002' });
+    expect(b.body.giftHold).toBe(true);
+    // 契約の知らせがカードを Stripe に聞いている間に、有料の支払いの知らせが先に終わる
+    const slow = stripe.getPaymentMethod;
+    let first = true;
+    stripe.getPaymentMethod = async (...args) => {
+      if (first) {
+        first = false;
+        const paid = paidInvoice('sub_g2', 980);
+        await svc.webhook({ rawBody: paid, signature: signed(paid) });
+      }
+      return slow(...args);
+    };
+    const raw = JSON.stringify({ id: 'evt_sub_g2_race', type: 'customer.subscription.updated', data: { object: { id: 'sub_g2' } } });
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect(first).toBe(false);
+    expect((await svc.license({ code: b.body.code, device: DEV1 })).body.active).toBe(true);
   });
 
   it('★カードを替えても同じメール(大文字・空白の違いも同じ)なら2回目', async () => {

@@ -10,7 +10,7 @@ export const INGEST_TIMING = /** @type {const} */ ({
   panelScanMs: 550,
   ndgrFlushMs: 150,
   ndgrPendingThreshold: 240,
-  ndgrPendingMax: 1200,
+  ndgrPendingMax: 20000,
   interceptReconcileMs: 320,
   endedHarvestCheckMs: 4000,
   // v0.1.472: 300ms→800ms。長尺配信で storage 配列が大きくなると 300ms ごとの

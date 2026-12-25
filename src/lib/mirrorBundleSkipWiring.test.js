@@ -20,8 +20,8 @@ describe('鏡のまとめ書き', () => {
     expect(sched).toMatch(/import \{ laneMirrorWriteSignature, laneMirrorStructureKey \} from '\.\/laneMirrorWriteGate\.js';/);
     expect(sched).toMatch(/laneMirrorWriteSignature\(sections\[section\]\)/);
   });
-  it('★popup は中身だけの変化を8秒にまとめる設定でスケジューラを作る(渡さないと全部書きに戻る)', () => {
-    expect(popup).toMatch(/createMirrorBundleFlushScheduler\(\{ changedFloorMs: 8000 \}\)/);
+  it('★popup は中身だけの変化を8秒にまとめる設定でスケジューラを作る。応援レーンの共通の鏡は30秒に1回(渡さないと全部書きに戻る)', () => {
+    expect(popup).toMatch(/createMirrorBundleFlushScheduler\(\{ changedFloorMs: 8000, sharedLaneFloorMs: 30000 \}\)/);
     expect(popup).toMatch(/createLaneMirrorWriteGate\(\{ changeFloorMs: 8000 \}\)/);
   });
   it('★既定の床は有限(0 のままだと従来の全部書きに戻る)', () => {

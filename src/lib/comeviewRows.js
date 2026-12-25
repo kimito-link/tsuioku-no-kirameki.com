@@ -110,8 +110,10 @@ export function dedupeWeakComeviewRows(rows) {
     }
     // 弱い行(no 無し): 同文の no 付き行が近くにあれば別ソース重複として捨てる。
     const strong = strongByText.get(r.text);
-    if (strong && strong.some((s) => nearInTime(r, s))) continue;
     const uid = String(r.userId || '').trim();
+    // 両方に人の ID があって違うなら、同じ文でも別の人のコメント
+    const samePerson = (/** @type {any} */ s) => !uid || !String(s.userId || '').trim() || String(s.userId).trim() === uid;
+    if (strong && strong.some((s) => nearInTime(r, s) && samePerson(s))) continue;
     const name = String(r.name || '').trim();
     if (!uid && !name) {
       // v0.1.672: 素性なし行は、同文で素性のある行が近くにあれば劣化重複として捨てる。

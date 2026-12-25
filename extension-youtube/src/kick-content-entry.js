@@ -11,7 +11,7 @@
 //   - Pusher のイベント名・項目名は公式の文書が無い。計器(yt_diag_kk_chat)で PC 実測して確かめる。
 
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
-import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, parseKickDeleted, parseKickTime } from '../../src/lib/kick/kickChatParse.js';
+import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, kickSubOnce, parseKickDeleted, parseKickTime } from '../../src/lib/kick/kickChatParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { isModerationCommandText } from '../../src/lib/moderationActions.js';
 try {
@@ -42,7 +42,7 @@ import { influenceCacheKey } from '../../src/lib/influentialViewer.js';
 import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { followerSampleFromDom, followerSampleFromKickChannel, followerSampleFromKickEvent } from '../../src/lib/platform/followerCountSample.js';
 import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform/streamEmotes.js';
-import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
+import { createHistoryGaps, isBackfillRetryLater, runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createChatItemsSender } from './chatItemsSender.js';
@@ -514,14 +514,16 @@ function startReader(slug, key, ids) {
     }
     if (r.iconUrl && r.login && !iconBySlug.has(r.login)) iconBySlug.set(r.login, r.iconUrl);
     if (seen.has(r.id)) return;
+    const row = kickSubOnce(r, seen);
     seen.add(r.id);
+    if (!row) return;
     if (seen.size > MAX_SEEN) seen.delete(/** @type {string} */ (seen.values().next().value));
-    if (r.kind === 'superchat') diag.kicks += r.amount;
-    else if (r.kind === 'membership') diag.subs += 1;
+    if (row.kind === 'superchat') diag.kicks += r.amount;
+    else if (row.kind === 'membership') diag.subs += 1;
     else if (r.kind === 'membership_gift') diag.gifts += Math.max(1, Number(r.giftCount) || 1);
     else if (r.kind === 'kk_host') diag.hosts += 1;
     else if (r.kind === 'kk_reward') diag.rewards += 1;
-    pending.push(opts.skipVoice ? { ...r, skipVoice: true } : r);
+    pending.push(opts.skipVoice ? { ...row, skipVoice: true } : row);
     if (!flushTimer) flushTimer = setTimeout(() => flush(), FLUSH_MS);
   };
 
@@ -605,77 +607,70 @@ function startReader(slug, key, ids) {
 
   // 開いた時点でチャット欄に出ている過去ログを記録に入れる(つないだ後に来た分しか記録せず、開いた直後は「記録 0」に見えた・
   //   2026-11-12 PC 実測: kuru96 で過去ログ25行中1行しか記録されず、YouTube は 73行全部)。
-  //   つなぎ直したときも読む(切れていた間の分を拾う)。同じ id は seen と保存側の pk で1件になる。
-  let backfilled = false;
-  let backfilling = false;
-  const fetchHistory = async () => {
-    if (backfilling || stopped || !kickChatHistoryUrl(ids.channelId)) return;
-    backfilling = true;
-    try {
-      const seenCursors = new Set();
-      const full = !backfilled;
-      const res = await runBackfillLoop({
-        initialCursor: '',
-        isStopped: () => stopped,
-        maxPages: full ? undefined : 1,
-        fetchPage: async (cursor) => {
-          const url = kickChatHistoryUrl(ids.channelId, cursor);
-          if (!url) return { ok: false, retryable: false, reason: 'bad-url' };
-          try {
-            const r = await fetch(url, { credentials: 'include', signal: platformFetchTimeoutSignal(), headers: { Accept: 'application/json' } });
-            if (r.status === 429 || r.status >= 500) {
-              return { ok: false, retryable: true, status: r.status, retryAfter: r.headers?.get?.('Retry-After') };
-            }
-            if (!r.ok) return { ok: false, retryable: false, status: r.status, reason: `http_${r.status}` };
-            const page = parseKickChatHistoryPage(await r.json());
-            const stopReason = full
-              ? shouldStopKickBackfill({
-                  eventsCount: page.events.length,
-                  nextCursor: page.cursor,
-                  prevCursor: cursor,
-                  seenCursors,
-                  oldestMs: page.oldestMs,
-                  startedAtMs: Number(ids.startedAtMs) || 0,
-                })
-              : 'reconnect-1page';
-            if (cursor) seenCursors.add(cursor);
-            return { ok: true, items: page.events, nextCursor: page.cursor, stopReason };
-          } catch {
-            return { ok: false, retryable: true, reason: 'network' };
+  //   つなぎ直したときも、切れる前に受け取れていた所まで読む。同じ id は seen と保存側の pk で1件になる。
+  const historyGaps = createHistoryGaps();
+  let lastFrameAt = 0;
+  const fetchHistory = () => historyGaps.opened(Date.now(), async ({ fromMs }) => {
+    if (stopped) return false;
+    if (!kickChatHistoryUrl(ids.channelId)) return true;
+    const seenCursors = new Set();
+    const full = fromMs <= 0;
+    const res = await runBackfillLoop({
+      initialCursor: '',
+      isStopped: () => stopped,
+      fetchPage: async (cursor) => {
+        const url = kickChatHistoryUrl(ids.channelId, cursor);
+        if (!url) return { ok: false, retryable: false, reason: 'bad-url' };
+        try {
+          const r = await fetch(url, { credentials: 'include', signal: platformFetchTimeoutSignal(), headers: { Accept: 'application/json' } });
+          if (r.status === 429 || r.status >= 500) {
+            return { ok: false, retryable: true, status: r.status, retryAfter: r.headers?.get?.('Retry-After') };
           }
-        },
-        onItems: async (events) => {
-          if (stopped) return 0;
-          const queued = pending.length;
-          const before = diag.items + queued;
-          const startMs = Number(ids.startedAtMs) || 0;
-          for (const f of events) {
-            // 最後のページには配信開始より前(前の配信)のコメントも混ざる=この配信の記録に入れない
-            const t = parseKickTime(f?.data?.created_at);
-            if (startMs > 0 && t > 0 && t < startMs) continue;
-            onEvent(f, { skipVoice: true });
-          }
-          const added = Math.max(0, diag.items + pending.length - before);
-          if (full) diag.historyPages += 1;
-          diag.historyItems += added;
-          saveDiagSoon();
-          if (pending.length > queued) await saveAck.wait();
-          return added;
-        },
-      });
-      if (full) {
-        backfilled = true;
-        diag.historyStopReason = res.stopReason;
-      }
-      diag.historyFail += res.fails;
-      saveDiagSoon();
-    } finally {
-      backfilling = false;
-    }
-  };
+          if (!r.ok) return { ok: false, retryable: false, status: r.status, reason: `http_${r.status}` };
+          const page = parseKickChatHistoryPage(await r.json());
+          const stopReason = shouldStopKickBackfill({
+            eventsCount: page.events.length,
+            nextCursor: page.cursor,
+            prevCursor: cursor,
+            seenCursors,
+            oldestMs: page.oldestMs,
+            // PC と Kick の時計のずれの分だけ余分に戻る(重なった分は id で1件になる)
+            startedAtMs: full ? Number(ids.startedAtMs) || 0 : fromMs - 10_000,
+          });
+          if (cursor) seenCursors.add(cursor);
+          return { ok: true, items: page.events, nextCursor: page.cursor, stopReason };
+        } catch {
+          return { ok: false, retryable: true, reason: 'network' };
+        }
+      },
+      onItems: async (events) => {
+        if (stopped) return 0;
+        const queued = pending.length;
+        const before = diag.items + queued;
+        const startMs = Number(ids.startedAtMs) || 0;
+        for (const f of events) {
+          // 最後のページには配信開始より前(前の配信)のコメントも混ざる=この配信の記録に入れない
+          const t = parseKickTime(f?.data?.created_at);
+          if (startMs > 0 && t > 0 && t < startMs) continue;
+          onEvent(f, { skipVoice: true });
+        }
+        const added = Math.max(0, diag.items + pending.length - before);
+        if (full) diag.historyPages += 1;
+        diag.historyItems += added;
+        saveDiagSoon();
+        if (pending.length > queued) await saveAck.wait();
+        return added;
+      },
+    });
+    if (full) diag.historyStopReason = res.stopReason;
+    diag.historyFail += res.fails;
+    saveDiagSoon();
+    return !isBackfillRetryLater(res.stopReason);
+  });
 
   /** Pusher の1通 @param {string} raw */
   const onPusherFrame = (raw) => {
+    lastFrameAt = Date.now();
     const f = parsePusherFrame(raw);
     if (!f) return;
     diag.frames += 1;
@@ -699,6 +694,7 @@ function startReader(slug, key, ids) {
 
   /** Centrifugo の1フレーム @param {string} raw */
   const onCentFrame = (raw) => {
+    lastFrameAt = Date.now();
     for (const m of parseCentrifugoFrames(raw)) {
       diag.frames += 1;
       if (m.type === 'ping') {
@@ -781,6 +777,7 @@ function startReader(slug, key, ids) {
       diag.wsLastErrorAt = Date.now();
     };
     ws.onclose = () => {
+      historyGaps.closed(lastFrameAt);
       diag.wsState = 'closed';
       // つながらずに切れた → 次はもう一方の方式を試す。つながっていたら同じ方式で(token はもらい直す)
       if (!established) preferPusher = !preferPusher;

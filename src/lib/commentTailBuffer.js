@@ -355,6 +355,7 @@ export function countTailRecordRows(rows) {
  *   tailLength?: number,
  *   sinceLastCompactMs?: number,
  *   mainCount?: number,
+ *   appendOnlyMain?: boolean,
  *   hidden?: boolean,
  *   force?: boolean,
  *   commentNoLessInTail?: number
@@ -371,7 +372,10 @@ export function shouldCompactTail(opts = {}) {
   //   使わない（＝重いクローンの頻度を最小化）。新着はテール（常時永続）が表示を担うので
   //   データも鮮度も守られる。
   if (mainCount >= BIG_MAIN_THRESHOLD) {
-    // 巨大メインでは畳み込みコストが支配的なので、欠落行があっても従来の BIG しきい値を維持する
+    // 分割保存(appendOnlyMain)の畳み込みは末尾の1チャンクを書くだけで、記録の総数に比例しない。
+    //   逆にテールは新着のたびに全行を書き直すので、溜めるほど重い(1,500行まで溜めると1回で約50万字の知らせ)。
+    if (opts.appendOnlyMain === true) return tailLength >= TAIL_COMPACT_COUNT;
+    // 全件を1つの鍵に書く古い形では畳み込みコストが支配的なので、欠落行があっても BIG しきい値を維持する
     //   （表示カウントは元々近似で、頻繁な畳み込みのフリーズリスクを優先回避）。
     return tailLength >= TAIL_COMPACT_COUNT_BIG;
   }

@@ -143,6 +143,48 @@ export function parsePusherFrame(raw) {
   return { event: o.event, channel: String(o.channel || ''), data: obj(data) };
 }
 
+/** 固有の番号が無い通知の控え(もと → 付けた id と時刻) @type {Map<string, { id: string, at: number }>} */
+const timedIds = new Map();
+
+/**
+ * 固有の番号が無い通知の id。同じ通知が別の通路からもう一度届いても、時刻の区切りをまたいだだけで別の行にしない。
+ * @param {string} base 時刻以外の中身 @param {number} now @param {number} spanMs この間に届いた同じ中身は同じ通知
+ */
+function timedId(base, now, spanMs) {
+  const last = timedIds.get(base);
+  if (last && Math.abs(now - last.at) < spanMs) return last.id;
+  const id = `${base}-${Math.floor(now / spanMs)}`;
+  timedIds.delete(base);
+  timedIds.set(base, { id, at: now });
+  if (timedIds.size > 200) timedIds.delete(/** @type {string} */ (timedIds.keys().next().value));
+  return id;
+}
+
+/** 同じ人の同じ月のサブスクは1回だけ=時刻を混ぜずに決まる @param {string} who slug か名前 @param {number} months */
+const kickSubKey = (who, months) => `kk-sub-${who}-${months}`;
+
+/**
+ * 1回のサブスクは「お祝い」(チャットの形)と SubscriptionEvent の2通りで届く。先に来た方だけをサブスクとして数え、
+ * あとから来たお祝いは、本人のひと言があればふつうのコメントとして残す。
+ * @param {KickItem} r @param {Set<string>} seen もう記録した id(見た印をここへ足す)
+ * @returns {KickItem | null} 記録する行(もう記録したサブスクなら null)
+ */
+export function kickSubOnce(r, seen) {
+  if (r.kind !== 'membership' || !r.subMonths) return r;
+  const key = kickSubKey(r.login || r.name, r.subMonths);
+  if (!seen.has(key)) {
+    if (r.id !== key) seen.add(key);
+    return r;
+  }
+  if (!r.said) return null;
+  /** @type {KickItem} */
+  const row = { ...r, text: r.said, kind: 'text' };
+  delete row.said;
+  delete row.subMonths;
+  delete row.subEvent;
+  return row;
+}
+
 /** バッジ → ['subscriber', 'moderator', ...] @param {unknown} badges */
 function badgeTypes(badges) {
   return Array.isArray(badges) ? badges.map((b) => String(obj(b)?.type || '')).filter(Boolean).slice(0, 8) : [];
@@ -152,7 +194,7 @@ function badgeTypes(badges) {
  * @typedef {{
  *   id: string, channelId: string, name: string, login: string, iconUrl: string, text: string, kind: string,
  *   amount: number, currency: string, badges: string[], ts: string, postedAtMs: number, channel: string, color: string,
- *   subMonths?: number, subEvent?: 'sub' | 'resub', giftCount?: number, subTier?: string, emotes?: { name: string, url: string }[]
+ *   subMonths?: number, subEvent?: 'sub' | 'resub', giftCount?: number, subTier?: string, said?: string, emotes?: { name: string, url: string }[]
  * }} KickItem
  */
 
@@ -204,7 +246,9 @@ export function parseKickEvent(frame, ctx = {}) {
       const months = Math.max(1, Math.floor(Number(celeb.total_months) || 1));
       return {
         ...base,
-        id: `kk-${id}`,
+        // ひと言が無いお祝いは、SubscriptionEvent と同じ id にする(開き直して過去ログから読んでも2行にならない)
+        id: text ? `kk-${id}` : kickSubKey(slug || name, months),
+        ...(text ? { said: text } : {}),
         channelId,
         name,
         login: slug,
@@ -241,7 +285,7 @@ export function parseKickEvent(frame, ctx = {}) {
     if (!name || !channelId) return null;
     return {
       ...base,
-      id: `kk-sub-${slug || name}-${months}-${Math.floor(now / 60000)}`,
+      id: kickSubKey(slug || name, months),
       channelId,
       name,
       login: slug,
@@ -264,7 +308,7 @@ export function parseKickEvent(frame, ctx = {}) {
     const corr = String(d.correlation_id || '').trim();
     return {
       ...base,
-      id: corr ? `kk-gift-${corr.slice(0, 80)}` : `kk-gift-${slug || 'anon'}-${list.slice(0, 3).join(',')}-${count}-${Math.floor(now / 10000)}`,
+      id: corr ? `kk-gift-${corr.slice(0, 80)}` : timedId(`kk-gift-${slug || 'anon'}-${list.slice(0, 3).join(',')}-${count}`, now, 10_000),
       channelId,
       name: name || '匿名',
       login: slug,
@@ -293,7 +337,7 @@ export function parseKickEvent(frame, ctx = {}) {
     const msg = String(d.optional_message || '').trim();
     return {
       ...base,
-      id: `kk-host-${slug}-${Math.floor(now / 60000)}`,
+      id: timedId(`kk-host-${slug}-${viewers}-${msg}`, now, 60_000),
       channelId,
       name,
       login: slug,
@@ -322,7 +366,7 @@ export function parseKickEvent(frame, ctx = {}) {
     return {
       ...base,
       iconUrl: safeKickImageUrl(s?.profile_picture),
-      id: `kk-kicks-${tx || `${slug}-${gid}-${amount}-${Math.floor(now / 2000)}`}`,
+      id: tx ? `kk-kicks-${tx}` : timedId(`kk-kicks-${slug}-${gid}-${amount}-${msg}`, now, 2000),
       channelId,
       name,
       login: slug,
@@ -344,7 +388,7 @@ export function parseKickEvent(frame, ctx = {}) {
     const rid = String(d.id || d.redemption_id || '').trim().slice(0, 80);
     return {
       ...base,
-      id: rid ? `kk-reward-${rid}` : `kk-reward-${w.slug || name}-${title}-${Math.floor(now / 2000)}`,
+      id: rid ? `kk-reward-${rid}` : timedId(`kk-reward-${w.slug || name}-${title}-${input}`, now, 2000),
       channelId,
       name,
       login: w.slug,

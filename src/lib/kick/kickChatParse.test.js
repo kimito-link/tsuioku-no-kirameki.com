@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, stripKickEmotes, parseKickTime, parseKickDeleted } from './kickChatParse.js';
+import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, kickSubOnce, stripKickEmotes, parseKickTime, parseKickDeleted } from './kickChatParse.js';
 import { parseKickChannel, parseKickUserIcon, safeKickImageUrl } from './kickApi.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, buildKickStreamKey, isKickStreamKey } from '../platform/streamPlatform.js';
 
@@ -102,5 +102,57 @@ describe('サービスの表', () => {
     expect(platformChannelOfUrl('https://kick.com/testkick')).toMatchObject({ login: 'testkick' });
     expect(platformChannelOfUrl('https://kick.com/testkick')?.platform.id).toBe('kick');
     expect(platformChannelOfUrl('https://www.twitch.tv/foo')?.platform.id).toBe('twitch');
+  });
+});
+
+describe('1回のサブスク・1回の通知が2行にならない', () => {
+  const celebration = (content, id = 'c1') => ({
+    event: 'ChatMessageEvent',
+    data: { id, chatroom_id: 1, content, type: 'celebration', created_at: '2026-12-25T05:00:00Z', metadata: { celebration: { type: 'subscription_renewed', total_months: 7 } }, sender: { id: 55, username: 'Fan_A', slug: 'fan-a' } }
+  });
+  const notice = { event: 'SubscriptionEvent', data: { chatroom_id: 1, username: 'Fan_A', months: 7 } };
+  const record = (frames, nowMs = 1_000_000) => {
+    const seen = new Set();
+    const rows = [];
+    for (const f of frames) {
+      const r = parseKickEvent(f, { nowMs: (nowMs += 40_000) });
+      if (seen.has(r.id)) continue;
+      const row = kickSubOnce(r, seen);
+      seen.add(r.id);
+      if (row) rows.push([row.kind, row.text]);
+    }
+    return rows;
+  };
+
+  it('お祝いと通知の両方が届いても、サブスクは1件(順番と間隔によらない)', () => {
+    expect(record([celebration(''), notice])).toEqual([['membership', 'サブスク(7か月目)']]);
+    expect(record([notice, celebration('')])).toEqual([['membership', 'サブスク(7か月目)']]);
+    expect(record([celebration('ありがとう'), notice, notice])).toEqual([['membership', 'サブスク(7か月目)「ありがとう」']]);
+  });
+
+  it('通知が先でも、お祝いに書いたひと言は残る', () => {
+    expect(record([notice, celebration('ありがとう')])).toEqual([['membership', 'サブスク(7か月目)'], ['text', 'ありがとう']]);
+  });
+
+  it('ひと言の無いお祝いと通知は同じ id(開き直して過去ログから読んでも増えない)', () => {
+    expect(parseKickEvent(celebration(''), { nowMs: 5 }).id).toBe(parseKickEvent(notice, { nowMs: 9_000_000 }).id);
+  });
+
+  it.each([
+    ['ホスト(人数が違う)', (n) => ({ event: 'StreamHostEvent', data: { host_username: 'host_y', number_viewers: 3 + n } })],
+    ['リワード(ひと言が違う)', (n) => ({ event: 'RewardRedeemedEvent', data: { username: 'rew_y', reward_title: '曲のリクエスト', user_input: `${n}曲目` } })]
+  ])('%s: 続けて届いても中身が違えば別の行', (_name, frame) => {
+    expect(parseKickEvent(frame(1), { nowMs: 5_000_000 }).id).not.toBe(parseKickEvent(frame(2), { nowMs: 5_000_100 }).id);
+  });
+
+  it.each([
+    ['ホスト', { event: 'StreamHostEvent', data: { host_username: 'host_z', number_viewers: 3 } }, 60_000],
+    ['ギフトサブ', { event: 'GiftedSubscriptionsEvent', data: { gifter_username: 'gift_z', gifted_total: 5 } }, 10_000],
+    ['リワード', { event: 'RewardRedeemedEvent', data: { username: 'rew_z', reward_title: '水を飲む' } }, 2000]
+  ])('%s: 時刻の区切りをまたいで2回届いても同じ id。間が空けば別の行', (_name, frame, span) => {
+    const at = span * 700 - 1;
+    const id = parseKickEvent(frame, { nowMs: at }).id;
+    expect(parseKickEvent(frame, { nowMs: at + 5 }).id).toBe(id);
+    expect(parseKickEvent(frame, { nowMs: at + span * 2 }).id).not.toBe(id);
   });
 });

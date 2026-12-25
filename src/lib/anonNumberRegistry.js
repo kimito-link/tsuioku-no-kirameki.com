@@ -3,7 +3,7 @@
  *   読み込み・更新の受け取りは src/extension/anonNumberClient.js が chrome.storage から行い、ここへ渡す。
  *   表示名の正本 nicoUserPage.js#anonymousDisplayLabel がここを引く(台帳に無い人は予備のハッシュ番号)。
  */
-import { anonNumberMapFromLedger, normalizeAnonNumberLiveId } from './anonNumberLedger.js';
+import { anonIdsAfter, anonNumberMapFromLedger, isLedgerAnonId, normalizeAnonNumberLiveId } from './anonNumberLedger.js';
 
 /** @type {Map<string, Map<string, number>>} lv → (ID → 番号) */
 const byLive = new Map();
@@ -20,6 +20,11 @@ function rebuild(addedIds) {
     for (const [id, n] of map) next.set(id, n);
   }
   merged = next;
+  notify(addedIds);
+}
+
+/** @param {ReadonlySet<string>} addedIds */
+function notify(addedIds) {
   for (const cb of listeners) {
     try {
       cb(addedIds);
@@ -47,6 +52,32 @@ export function setAnonNumberLedger(liveId, rawLedger) {
   const added = new Set();
   for (const [id, n] of map) if (n > prevSize) added.add(id);
   rebuild(added);
+}
+
+/**
+ * 新しい人の分だけを足す(台帳を読み直さない)。
+ * @param {unknown} liveId
+ * @param {unknown} rawNew
+ * @returns {boolean} false = 間が抜けていて足せない(呼び手が台帳から読み直す)
+ */
+export function extendAnonNumberLedger(liveId, rawNew) {
+  const lid = normalizeAnonNumberLiveId(liveId);
+  if (!lid) return true;
+  const map = byLive.get(lid) || new Map();
+  const ids = anonIdsAfter(rawNew, map.size);
+  if (!ids) return false;
+  /** @type {Set<string>} */
+  const added = new Set();
+  for (const id of ids) {
+    if (!isLedgerAnonId(id) || map.has(id)) continue;
+    map.set(id, map.size + 1);
+    merged.set(id, map.size);
+    added.add(id);
+  }
+  if (!added.size) return true;
+  byLive.set(lid, map);
+  notify(added);
+  return true;
 }
 
 /** @param {unknown} liveId */

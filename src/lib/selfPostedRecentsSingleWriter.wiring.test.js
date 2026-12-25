@@ -30,7 +30,7 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
     expect(src).toContain("sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }])");
     expect(src).toContain("await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);");
     // 控えが裏方に載ってから送る(#1354)
-    expect(src).toContain('if (appended) await appended.sent;');
+    expect(src).toContain('if (appended) noted = await appended.sent;');
     expect(src).toContain('withInFlightSelfPosted(stored, selfPostedAppendsInFlight.values())');
   });
 

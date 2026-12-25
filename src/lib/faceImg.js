@@ -8,7 +8,7 @@
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { avatarUrlKey, sharedAvatarLoadMemory } from './supportGrowthAvatarLoad.js';
 
-/** 人の覚えの上限。長い配信で増え続けないように、超えたら一度空にする */
+/** 人の覚えの上限。長い配信で増え続けないように、超えたら古い人から忘れる(一度に空にすると、出ていた顔がまとめて仮の絵へ戻る) */
 const PERSON_MEMORY_LIMIT = 5000;
 
 /** uid → 一度出せた本物の顔 URL(本物を出した人に仮の絵へ戻さないため) */
@@ -22,7 +22,8 @@ const realThumbKeys = new Set();
  * @param {string} [value]
  */
 function rememberPerson(store, key, value) {
-  if (!store.has(key) && store.size >= PERSON_MEMORY_LIMIT) store.clear();
+  store.delete(key); // 最近の人ほど後ろに置く
+  if (store.size >= PERSON_MEMORY_LIMIT) store.delete(/** @type {string} */ (store.keys().next().value));
   if (store instanceof Map) store.set(key, String(value));
   else store.add(key);
 }

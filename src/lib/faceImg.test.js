@@ -48,3 +48,13 @@ describe('laneThumbFlag', () => {
     expect(laneThumbFlag('', FAKE)).toBe('0');
   });
 });
+
+it('大勢が来ても、最近の人の顔は忘れない(上限を超えたら古い人から忘れる)', () => {
+  const mem = freshMemory();
+  const urlOf = (/** @type {number} */ i) => `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/1/${i}.jpg`;
+  for (let i = 1; i <= 5001; i += 1) noteFaceLoaded(String(i), urlOf(i), mem);
+  const shown = (/** @type {number} */ i) => faceSrcFor({ uid: String(i), avatar: FAKE, fallbackAvatar: FAKE }, mem);
+  expect(shown(1)).toBe(FAKE);
+  expect(shown(2)).toBe(urlOf(2));
+  expect(shown(5001)).toBe(urlOf(5001));
+});

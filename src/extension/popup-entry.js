@@ -101,7 +101,7 @@ import {
 import {
   createCommentSubmitProfiler,
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
-import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded } from '../lib/commentPostRetriable.js';
+import { commentPostErrorWarrantsFrameDiscovery, commentPostMayHaveLanded, postMessageNeverArrived, sendWithRetry } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
 import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
@@ -7393,7 +7393,7 @@ function publishLanePulseIfChanged() {
 
 // ★v0.1.1036(鏡バンドル統合): 5鏡を合流バッファ→trailing-edge で旧5キーを1回の atomic set に統合(②③が別 get で読んでも
 //   相互一貫=「①150 vs ②129」根治)。min-gap は scheduler 一元(gap 中の更新も次 flush で載る=F-1 根治)。mirror bundle 単一キー化は後続(未実装)。
-const _mirrorFlushScheduler = createMirrorBundleFlushScheduler({ changedFloorMs: 8000 }); // 件数・バッジ・発言抜粋だけの変化は8秒にまとめる(顔ぶれが変われば即)
+const _mirrorFlushScheduler = createMirrorBundleFlushScheduler({ changedFloorMs: 8000, sharedLaneFloorMs: 30000 }); // 件数・バッジ・発言抜粋だけの変化は8秒にまとめる(顔ぶれが変われば即)
 let _mirrorFlushTimer = null;
 // 2026-07-21 診断先行(北極星鏡publish取りこぼし実害確定計器): 全9鏡共通のflushスケジューラが
 //   実際にstorageへ書けているかを観測する(観測のみ・修正はしない)。
@@ -17114,32 +17114,6 @@ async function listWatchFramesWithInnerText(tabId, opts = {}) {
 }
 
 /**
- * content script 注入直後はReceiving end does not existになりやすいので再試行
- * @param {number} tabId
- * @param {object} message
- * @param {{ maxAttempts?: number, delayMs?: number, frameId?: number }} [retryOpts]
- */
-async function tabsSendMessageWithRetry(tabId, message, retryOpts = {}) {
-  const max = retryOpts.maxAttempts ?? 8;
-  const delayMs = retryOpts.delayMs ?? 75;
-  const frameId = retryOpts.frameId !== undefined ? retryOpts.frameId : 0;
-  const opts = { frameId };
-  /** @type {unknown} */
-  let lastErr = null;
-  for (let i = 0; i < max; i++) {
-    try {
-      return await chrome.tabs.sendMessage(tabId, message, opts);
-    } catch (e) {
-      lastErr = e;
-      if (i < max - 1) {
-        await new Promise((r) => setTimeout(r, delayMs));
-      }
-    }
-  }
-  throw lastErr;
-}
-
-/**
  * @param {string} watchUrl
  * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
@@ -17300,6 +17274,16 @@ async function requestPanelMetricsFromWatchTab(watchUrl, expectedLv) {
 }
 
 /**
+ * content script 注入直後は受け手がまだいないことがあるので、間をあけて送り直す。
+ * @param {number} tabId
+ * @param {object} message
+ * @param {{ maxAttempts?: number, delayMs?: number, frameId?: number, retryIf?: (message: string) => boolean }} [opts]
+ */
+function tabsSendMessageWithRetry(tabId, message, { maxAttempts = 8, delayMs = 75, frameId = 0, retryIf } = {}) {
+  return sendWithRetry(() => chrome.tabs.sendMessage(tabId, message, { frameId }), { maxAttempts, delayMs, retryIf });
+}
+
+/**
  * 開いている watch タブへ `NLS_POST_COMMENT` を送る（`prioritizeWatchFramesForWatchUrl` の順で各 frameId を試行）。
  *
  * 失敗モードとユーザー向け文言（調査用）:
@@ -17317,7 +17301,7 @@ async function requestPanelMetricsFromWatchTab(watchUrl, expectedLv) {
  * @param {string} watchUrl
  * @returns {Promise<{ ok: boolean, error: string, frameAttempts?: number }>}
  */
-async function requestPostCommentToOpenTab(text, watchUrl) {
+async function requestPostCommentToOpenTab(text, watchUrl, noted, noteAt) {
   const trimmed = String(text || '').trim();
   if (!trimmed) {
     return { ok: false, error: 'コメントが空です。' };
@@ -17335,7 +17319,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
   const prof = createCommentSubmitProfiler();
   // v0.1.604: フラグ OFF でも総所要を rolling 観測（800ms 超は console.warn）。
   const totalT0 = performance.now();
-  const postPayload = { type: 'NLS_POST_COMMENT', text: trimmed, fastSubmit: true };
+  const postPayload = { type: 'NLS_POST_COMMENT', text: trimmed, fastSubmit: true, noted, noteAt }; // noted: 自分の控えはこの欄で足し済み
 
   /** @type {string} */
   let lastDetail = '';
@@ -17354,7 +17338,8 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
       const res = await tabsSendMessageWithRetry(tabId, postPayload, {
         frameId,
         maxAttempts: frameId === 0 ? 2 : 3,
-        delayMs: frameId === 0 ? 40 : 70
+        delayMs: frameId === 0 ? 40 : 70,
+        retryIf: postMessageNeverArrived // 受け手がもう押したかもしれない失敗で送り直すと、同じ文が2回流れる
       });
       prof?.mark(`T1-f${frameId}-res`);
       return res && typeof res === 'object' ? res : null;
@@ -17365,7 +17350,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
           ? String(/** @type {{ message?: unknown }} */ (e).message || '')
           : String(e || '');
       if (msg) lastDetail = msg;
-      return null;
+      return postMessageNeverArrived(msg) ? null : { ok: false, error: '返事を受け取れませんでした。届いているかもしれないので、コメント欄を確認してください。', pending: true };
     }
   }
 
@@ -17389,7 +17374,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
             return { ok: true, error: '', frameAttempts: frameAttemptCount };
           }
           if (res?.error) lastDetail = String(res.error);
-          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, frameAttempts: frameAttemptCount };
+          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, pressed: true, frameAttempts: frameAttemptCount };
           if (lastDetail && !commentPostErrorWarrantsFrameDiscovery(lastDetail)) {
             break;
           }
@@ -17414,7 +17399,7 @@ async function requestPostCommentToOpenTab(text, watchUrl) {
             return { ok: true, error: '', frameAttempts: frameAttemptCount };
           }
           if (res?.error) lastDetail = String(res.error);
-          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, frameAttempts: frameAttemptCount };
+          if (commentPostMayHaveLanded(res)) return { ok: false, error: `コメント送信に失敗しました。（${lastDetail}）`, pressed: true, frameAttempts: frameAttemptCount };
           if (lastDetail && !commentPostErrorWarrantsFrameDiscovery(lastDetail)) {
             break;
           }
@@ -20515,6 +20500,7 @@ async function initPopup() {
     const lvPost = String(exportBtn.dataset.liveId || '').trim().toLowerCase();
     /** @type {ReturnType<typeof appendSelfPostedComment>} */
     let appended = null;
+    let noted = false; // 控えが裏方に載ったか。載らなければ、受け手のページが送る直前に足す
     COMMENT_POST_UI_STATE.submitting = true;
     clearCommentPostNotice();
     paintCommentComposeUi();
@@ -20527,7 +20513,7 @@ async function initPopup() {
         if (appended) markCommentPostOptimisticPaint(appended.item.at);
         requestSelfCommentInstantPaint();
         // 控えが裏方に載ってから送る。届いた自分のコメントが控えより先に保存されると印が付かない(#1354)。
-        if (appended) await appended.sent;
+        if (appended) noted = await appended.sent;
       }
       // v0.1.396: context が切れていたら、送信中…固定を解きつつ復帰バナーを出す。
       if (!hasExtensionContext()) {
@@ -20541,7 +20527,7 @@ async function initPopup() {
       scopeCommentPostDiagToLive(lvPost);
       _commentPostDiagCounters.attempts += 1;
       const result = await withCommentPostDeadline(
-        requestPostCommentToOpenTab(text, watchUrl),
+        requestPostCommentToOpenTab(text, watchUrl, noted, appended?.item.at),
         COMMENT_POST_DEADLINE_MS
       );
       const submitElapsedMs = Date.now() - submitT0;

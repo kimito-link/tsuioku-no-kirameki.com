@@ -8,12 +8,17 @@
  * ■ 形
  *   台帳 `nls_anon_numbers_v1_<lv>` = { v: 1, ids: ['a:xxx', 'a:yyy', …] }。番号 = 配列の位置 + 1。
  *   ★追記だけ(並べ替え・削除をしない)= 一度付いた番号は変わらない。
+ *   新しい人の分 `nls_anon_numbers_new_v1_<lv>` = { v: 1, at: 台帳の人数, ids }。storage に書くと鍵の全文が開いている
+ *   全部の画面へ配られるので、1人増えるたびに台帳を書き直さず、ここへ足す。ANON_NUMBER_NEW_MAX 人たまったら台帳へ移す。
  *   目次 `nls_anon_numbers_index_v1` = 最近の放送 lv の並び(新しい順・最大 ANON_NUMBER_KEEP_LIVES)。
  *   目次から外れた放送の台帳は消す(storage を増やし続けない)。消えた放送は予備のハッシュ番号に戻る。
  * ■ 書き手は SW 1 か所(src/extension/anon-number-sw.js)。各画面は読むだけ(src/extension/anonNumberClient.js)。
  */
 
 export const ANON_NUMBER_KEY_PREFIX = 'nls_anon_numbers_v1_';
+export const ANON_NUMBER_NEW_KEY_PREFIX = 'nls_anon_numbers_new_v1_';
+/** 新しい人の分がこの人数になったら台帳へ移す。 */
+export const ANON_NUMBER_NEW_MAX = 200;
 export const KEY_ANON_NUMBER_INDEX = 'nls_anon_numbers_index_v1';
 export const ANON_NUMBER_MESSAGE_TYPE = 'NLS_ANON_NUMBER_ASSIGN';
 /** 台帳を残す放送の数(最近のもの)。 */
@@ -40,13 +45,47 @@ export function anonNumberStorageKey(liveId) {
 }
 
 /**
- * 台帳キーから lv を取り出す。台帳キーでなければ ''。
+ * @param {unknown} liveId
+ * @returns {string} 新しい人の分の storage キー。不正な lv なら ''
+ */
+export function anonNumberNewStorageKey(liveId) {
+  const lid = normalizeAnonNumberLiveId(liveId);
+  return lid ? `${ANON_NUMBER_NEW_KEY_PREFIX}${lid}` : '';
+}
+
+/**
+ * 台帳か新しい人の分のキーから lv を取り出す。どちらでもなければ ''。
  * @param {unknown} key
  */
 export function liveIdFromAnonNumberKey(key) {
   const s = String(key || '');
-  if (!s.startsWith(ANON_NUMBER_KEY_PREFIX)) return '';
-  return normalizeAnonNumberLiveId(s.slice(ANON_NUMBER_KEY_PREFIX.length));
+  const prefix = [ANON_NUMBER_KEY_PREFIX, ANON_NUMBER_NEW_KEY_PREFIX].find((p) => s.startsWith(p));
+  return prefix ? normalizeAnonNumberLiveId(s.slice(prefix.length)) : '';
+}
+
+/**
+ * 新しい人の分から、先頭 held 人を持っている側に足りない ID を出す。
+ * @param {unknown} rawNew
+ * @param {number} held 持っている人数
+ * @returns {string[]|null} 足す ID(登場順)。間が抜けていて足せないなら null
+ */
+export function anonIdsAfter(rawNew, held) {
+  const src = /** @type {any} */ (rawNew);
+  if (!src || typeof src !== 'object' || !Array.isArray(src.ids)) return [];
+  const at = Number(src.at);
+  if (!Number.isInteger(at) || at < 0 || at > held) return null;
+  return src.ids.slice(held - at);
+}
+
+/**
+ * storage から読んだ2つの鍵を1つの台帳にする。
+ * @param {Record<string, unknown>|null|undefined} bag
+ * @param {unknown} liveId
+ * @returns {{ v: 1, ids: string[] }}
+ */
+export function anonLedgerFromBag(bag, liveId) {
+  const base = normalizeAnonNumberLedger(bag?.[anonNumberStorageKey(liveId)]);
+  return appendAnonIds(base, anonIdsAfter(bag?.[anonNumberNewStorageKey(liveId)], base.ids.length) || []).ledger;
 }
 
 /**

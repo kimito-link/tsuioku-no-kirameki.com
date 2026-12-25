@@ -55,6 +55,8 @@ export function createLengthDelimitedStreamAccumulator(options = {}) {
   let pending = new Uint8Array(0);
   let droppedBytes = 0;
   let totalFrames = 0;
+  /** 大きすぎて読まない枠の、まだ届いていない残り。この分を読み飛ばすと次の枠の頭に戻れる */
+  let skipBytes = 0;
 
   return {
     /**
@@ -63,17 +65,21 @@ export function createLengthDelimitedStreamAccumulator(options = {}) {
      */
     push(chunk, onFrame) {
       if (!chunk?.length) return;
-      let combined =
-        pending.length === 0
-          ? chunk
-          : concatUint8Arrays([pending, chunk]);
-      if (combined.length > maxPending) {
-        const over = combined.length - maxPending;
-        droppedBytes += over;
-        combined = combined.subarray(combined.length - maxPending);
-      }
+      const skipped = Math.min(skipBytes, chunk.length);
+      skipBytes -= skipped;
+      droppedBytes += skipped;
+      const rest = chunk.subarray(skipped);
+      if (!rest.length) return;
+      const combined = pending.length === 0 ? rest : concatUint8Arrays([pending, rest]);
       const { frames, tail } = splitLengthDelimitedMessagesWithTail(combined);
-      pending = tail.length ? new Uint8Array(tail) : new Uint8Array(0);
+      // 上限は、そろった枠を取り出した残りにだけ掛ける(先に切ると、読める枠まで捨てて区切りがずれる)。
+      // 残りが上限を超える枠は、頭だけ切らずにその枠ごと読み飛ばす
+      if (tail.length > maxPending) {
+        const head = readUint32Varint(tail, 0);
+        skipBytes = head ? head.length + head.value - tail.length : 0;
+        droppedBytes += tail.length;
+        pending = new Uint8Array(0);
+      } else pending = new Uint8Array(tail);
       for (const fr of frames) {
         totalFrames += 1;
         onFrame(fr);
@@ -90,6 +96,7 @@ export function createLengthDelimitedStreamAccumulator(options = {}) {
 
     reset() {
       pending = new Uint8Array(0);
+      skipBytes = 0;
       droppedBytes = 0;
       totalFrames = 0;
     }

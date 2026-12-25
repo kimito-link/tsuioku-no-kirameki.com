@@ -56,6 +56,9 @@ const ENTITLED_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
 /** 同じ通知を受け取ったと覚えておく期間(Stripe の再送は最長3日)。 */
 const EVENT_SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** 処理中の印と、その期限(サーバーの1回の実行の上限より長く、Stripe の次の再送より短い)。 */
+const EVENT_DOING = 'doing';
+const EVENT_DOING_TTL_SECONDS = 5 * 60;
 /** 支払い直後の画面を読み直したときに同じコードを見せる期間。 */
 const SESSION_CODE_TTL_SECONDS = 24 * 60 * 60;
 /** webhook の時刻のずれの許容(Stripe の既定と同じ5分)。 */
@@ -423,18 +426,15 @@ export function createBillingService(deps) {
     const priceId = ourItem.price.id;
     const periodEnd = sub.current_period_end ?? ourItem.current_period_end;
     const email = extra.email || acct.email || '';
+    const gift = isGiftSubscription(sub) && sub.id ? await checkGiftUse(sub, acct, email) : null;
+    // 上で Stripe に聞いている間に、支払いの知らせや PC の登録が台帳を書き換えていることがある。古い写しで戻さないよう読み直して重ねる
+    const latest = { ...acct, ...(await loadAccount(acct.acctId)) };
     // ギフトパスは1人1回。有料の支払いが一度でもあれば止めない(払った人を止めない)。
-    let giftHold = Boolean(acct.giftHold);
-    let giftKinds = acct.giftKinds;
-    const giftPaid = Boolean(acct.giftPaid) || extra.paid === true;
-    if (isGiftSubscription(sub) && sub.id) {
-      const g = await checkGiftUse(sub, acct, email);
-      giftKinds = g.kinds;
-      if (g.repeat) giftHold = true;
-    }
-    if (giftPaid) giftHold = false;
+    const giftPaid = Boolean(latest.giftPaid) || extra.paid === true;
+    const giftHold = !giftPaid && (Boolean(latest.giftHold) || gift?.repeat === true);
+    const giftKinds = gift ? [...new Set([...(latest.giftKinds || []), ...gift.kinds])] : latest.giftKinds;
     acct = {
-      ...acct,
+      ...latest,
       ...(giftKinds ? { giftKinds } : {}),
       giftHold,
       giftPaid,
@@ -443,7 +443,7 @@ export function createBillingService(deps) {
       priceId,
       plan: planFromPriceId(priceId, env),
       currentPeriodEndMs: Number.isFinite(periodEnd) ? periodEnd * 1000 : acct.currentPeriodEndMs || 0,
-      email,
+      email: extra.email || latest.email || '',
       updatedAtMs: t
     };
     await saveAccount(acct);
@@ -622,8 +622,15 @@ export function createBillingService(deps) {
         if (!fetched?.id || fetched.id !== ev.id) return { status: 400, body: { ok: false, error: 'bad_signature' } };
         ev = fetched;
       }
-      const seen = await upstash(['SET', billingKeys.event(ev.id), '1', 'NX', 'EX', String(EVENT_SEEN_TTL_SECONDS)]);
-      if (seen === null) return { status: 200, body: { ok: true, duplicate: true } };
+      const evKey = billingKeys.event(ev.id);
+      // 印は「処理中」(短い期限)で付け、最後まで済んだら「済み」にする。先に「済み」を付けると、
+      //   途中でサーバーが落ちたときに Stripe の再送を捨て、その支払いの知らせが二度と処理されない。
+      const taken = await upstash(['SET', evKey, EVENT_DOING, 'NX', 'EX', String(EVENT_DOING_TTL_SECONDS)]);
+      if (taken === null) {
+        const mark = await upstash(['GET', evKey]);
+        if (mark && mark !== EVENT_DOING) return { status: 200, body: { ok: true, duplicate: true } };
+        return { status: 409, body: { ok: false, error: 'event_in_progress' } }; // 2xx 以外なら Stripe があとで送り直す
+      }
       const obj = ev.data?.object || {};
       const commissionDeps = {
         stripe,
@@ -652,9 +659,10 @@ export function createBillingService(deps) {
             await reportPaidInvoice(obj, commissionDeps);
           }
         }
+        await upstash(['SET', evKey, '1', 'EX', String(EVENT_SEEN_TTL_SECONDS)]);
       } catch (e) {
         // 失敗したら「受け取った」印を消して Stripe に再送させる。
-        await upstash(['DEL', billingKeys.event(ev.id)]);
+        await upstash(['DEL', evKey]);
         throw e;
       }
       return { status: 200, body: { ok: true } };
