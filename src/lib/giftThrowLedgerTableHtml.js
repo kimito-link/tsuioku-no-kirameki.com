@@ -112,7 +112,7 @@ export function buildGiftThrowLedgerTableRowHtml(row, index, opts = {}) {
   const points = `${formatLedgerNumber(row.points)} pt`;
   return `<tr>
 <td data-label="#">${index + 1}</td>
-<td data-label="時刻" class="nl-gift-ledger-time">${escapeHtml(row.timeLabel || '—')}</td>
+<td data-label="経過" class="nl-gift-ledger-time">${escapeHtml(row.timeLabel || '—')}</td>
 <td data-label="アイテム" class="nl-gift-ledger-itemcell">${itemThumbInner}<span>${escapeHtml(row.itemName || '—')}</span></td>
 <td data-label="サムネ">${idCells.thumbCell}</td>
 <td data-label="アカウント" class="nl-gift-ledger-sender">${idCells.accountHtml}</td>
@@ -141,7 +141,7 @@ export function buildGiftThrowLedgerTableSectionHtml(rows, meta, opts = {}) {
     `<section class="nl-gift-ledger-section" aria-label="個別ギフト投げ一覧">` +
     `<h3 class="nl-gift-ledger-head">${escapeHtml(caption)}</h3>` +
     `<div class="nl-gift-ledger-scroll"><table class="nl-gift-ledger-table">` +
-    `<thead><tr><th>#</th><th>時刻</th><th>アイテム</th><th>サムネ</th><th>アカウント</th><th>ID</th><th>pt</th></tr></thead>` +
+    `<thead><tr><th>#</th><th>経過</th><th>アイテム</th><th>サムネ</th><th>アカウント</th><th>ID</th><th>pt</th></tr></thead>` +
     `<tbody>${tableRows}</tbody></table></div></section>`
   );
 }

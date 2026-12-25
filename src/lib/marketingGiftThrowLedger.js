@@ -249,6 +249,14 @@ export function parseGiftStreamTimeSortKey(timeLabel) {
 }
 
 /**
+ * 「時刻」の列は、ほかの表と同じ時計の時刻で出す。贈られた時刻が分からない行だけ、経過時間だと分かる形にする。
+ * @param {string} streamTime 配信開始からの経過(2:45:10 等)
+ */
+function elapsedTimeLabel(streamTime) {
+  return streamTime && streamTime !== '—' ? `開始から ${streamTime}` : '—';
+}
+
+/**
  * @param {string} sender
  * @param {string} item
  * @param {number} points
@@ -397,8 +405,9 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
       const itemName = String(r.itemName || '').trim();
       const points = positivePoints(r.points);
       const streamTime = String(r.time || '').trim();
-      // 配信の開始時刻が分からず経過時間が無い(「—」)ときは、贈られた時刻を出す
-      const timeLabel = !streamTime || streamTime === '—' ? formatClockJst(Number(r.publishedAt) * 1000) : streamTime;
+      const clockLabel = Number(r.publishedAt) > 0 ? formatClockJst(Number(r.publishedAt) * 1000) : '';
+      // 並び順と重複の見分けは、公式の履歴と同じ経過時間で行う(ページの履歴の行と突き合わせるため)
+      const timeLabel = !streamTime || streamTime === '—' ? clockLabel || '—' : streamTime;
       if (!senderLabel || (!points && !opts.keepNoAmount)) continue;
       const userId = String(r.userId || '').trim();
       const rowSource =
@@ -409,7 +418,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
             : '公式履歴';
       const kokenId = String(r.kokenHistoryId || '').trim();
       const row = {
-        timeLabel: timeLabel || '—',
+        timeLabel: clockLabel || elapsedTimeLabel(streamTime),
         sortKey:
           Number.isFinite(Number(r.sortKey)) && Number(r.sortKey) > 0
             ? Number(r.sortKey)
@@ -440,7 +449,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
       const timeLabel = String(r.time || '').trim();
       if (!senderLabel || (!points && !opts.keepNoAmount)) continue;
       const row = {
-        timeLabel: timeLabel || '—',
+        timeLabel: elapsedTimeLabel(timeLabel),
         sortKey: parseGiftStreamTimeSortKey(timeLabel),
         senderLabel,
         userId: '',

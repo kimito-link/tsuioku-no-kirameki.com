@@ -52,7 +52,7 @@ describe('buildMarketingGiftThrowLedger', () => {
     expect(ledger.rows[0].senderLabel).toBe('名無し');
     expect(ledger.rows[0].itemName).toBe('かわいい×100');
     expect(ledger.rows[0].points).toBe(10);
-    expect(ledger.rows[0].timeLabel).toBe('2:45:10');
+    expect(ledger.rows[0].timeLabel).toBe('開始から 2:45:10');
     expect(ledger.itemAggregates[0].count).toBe(32);
     expect(ledger.totalPoints).toBe(10);
     expect(ledger.senderAggregates).toHaveLength(1);
@@ -159,5 +159,39 @@ describe('buildMarketingGiftThrowLedger', () => {
     const ledger = buildMarketingGiftThrowLedger({ giftEvents });
     expect(ledger.uniqueSenders).toBe(25);
     expect(ledger.senderAggregates).toHaveLength(20);
+  });
+});
+
+describe('投げ一覧の「時刻」', () => {
+  const pub = Date.parse('2026-12-25T23:54:10+09:00') / 1000;
+  const gift = (over) => ({ itemName: '花', senderName: '応援1', points: 100, time: '7:29:10', sortKey: 26950, userId: '91001', ...over });
+  /** @param {object} input */
+  const labels = (input) => buildMarketingGiftThrowLedger(input).rows.map((r) => r.timeLabel);
+
+  it('贈られた時刻が分かるときは、経過時間でなく時計の時刻を出す', () => {
+    expect(labels({ giftSubAppHistory: { source: 'koken-api', history: [gift({ publishedAt: pub })] } })).toEqual(['23:54:10']);
+  });
+
+  it('経過時間しか分からないときは「開始から」を付ける', () => {
+    expect(labels({ giftSubAppHistory: { history: [gift({ publishedAt: 0 })] } })).toEqual(['開始から 7:29:10']);
+    expect(labels({ officialGiftHistory: [{ advertiserName: '応援1', giftName: '花', point: 100, time: '7:29:10' }] })).toEqual(['開始から 7:29:10']);
+  });
+
+  it('どちらも分からないときは「—」', () => {
+    expect(labels({ giftSubAppHistory: { history: [gift({ time: '—', sortKey: 0 })] } })).toEqual(['—']);
+  });
+
+  it('時計の時刻にしても、ページの履歴の同じ行と重複しない', () => {
+    expect(labels({
+      giftSubAppHistory: { source: 'merged', history: [gift({ publishedAt: pub })] },
+      officialGiftHistory: [{ advertiserName: '応援1', giftName: '花', point: 100, time: '7:29:10' }],
+    })).toEqual(['23:54:10']);
+  });
+
+  it('0時をまたいでも、新しい順のまま', () => {
+    expect(labels({ giftSubAppHistory: { source: 'koken-api', history: [
+      gift({ kokenHistoryId: 'a', publishedAt: pub, sortKey: 100 }),
+      gift({ kokenHistoryId: 'b', publishedAt: pub + 600, sortKey: 700 }),
+    ] } })).toEqual(['00:04:10', '23:54:10']);
   });
 });
