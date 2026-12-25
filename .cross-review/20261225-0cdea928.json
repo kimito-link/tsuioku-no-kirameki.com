@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "0cdea928a3816dd13439b22a4b5b76b77994f605",
+  "base": "dc32c6ba74129fa4a7c8a36cacce0514b165b45b",
+  "at": "2026-12-25T10:58:18+00:00",
+  "fixedBy": "claude",
+  "what": "動画・録画の人の名前から先頭の @ を外す処理を videoPersonName.js の1か所にまとめた",
+  "why": "本物の YouTube 動画の会場で、開いた直後の40席だけ「@名前」、続きを読むと「名前」に変わっていた",
+  "focus": "@ を外したことで席の ID・行き先・顔の鍵が変わらないか、名前が空にならないか、ニコ生の匿名の判定が変わらないか",
+  "files": [
+    ".pending-changelog/video-person-name-at.md",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/videoPersonName.js",
+    "src/lib/videoWatch/videoPersonName.test.js",
+    "src/lib/videoWatch/videoReplyAuthor.js",
+    "src/lib/videoWatch/videoReplyTally.test.js",
+    "src/lib/viewerBehavior.js",
+    "src/lib/youtube/ytCommentNextPage.js",
+    "src/lib/youtube/ytCommentOrderStable2269.test.js",
+    "src/lib/youtube/ytExportRowsVideoBound2266.test.js",
+    "src/lib/youtube/ytVideoCommentThreadSnapshot.js",
+    "src/lib/youtube/ytVideoWatchMeta.js",
+    "tests/e2e/venue-video-late-faces.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
