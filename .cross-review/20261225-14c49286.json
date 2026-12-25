@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "14c49286bd0256471787f6728a5270e2c623d60d",
+  "base": "42202e651f182813a20e42c3d7612dc531ef832a",
+  "at": "2026-12-25T09:23:45+00:00",
+  "fixedBy": "claude",
+  "what": "スマホで隠した人の質問・弾幕の一文を『話題・質問』から抜く。PC の serializeCommentTopics が質問・弾幕に書いた人(uids・一文が出る人が先頭・40人まで)を足し、スマホの applyPhoneBlocklist が laneMirror.atmosphere.topics の質問・弾幕のうち書いた人に隠す人が1人でもいるものを抜き、署名を変える",
+  "why": "PR #2080 で見つけた: 話題・質問の項目に書いた人が無く、スマホで隠した人の質問・弾幕の一文が会場の数字の箱に残っていた",
+  "focus": "uids は追加の任意欄(古いスマホは読まない・サーバーは鏡を丸ごと保存)。WeakMap で横に持つので結果の形(text/people)は変わらない。署名を変えないと paintTopicsHost が描き直さない",
+  "files": [
+    ".pending-changelog/phone-hidden-topic-lines.md",
+    "src/lib/commentTopics.js",
+    "src/lib/phoneBlocklist.js",
+    "src/lib/phoneBlocklistTopics.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
