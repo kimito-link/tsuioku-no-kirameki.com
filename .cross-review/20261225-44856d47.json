@@ -1,0 +1,50 @@
+{
+  "reviewedSha": "44856d4701a05f75b722747c529965f14444b1d5",
+  "base": "8fc84d53be13d8a5a6517af16f8daa08345f422e",
+  "at": "2026-12-25T23:05:42+00:00",
+  "fixedBy": "claude",
+  "what": "会場の席の顔を記録から分かる本人のアイコンですぐ出す。Kick の録画の絵文字を印の文字でなく画像で出す",
+  "why": "席の顔は30秒ごとの集計まで仮だった。Kick の録画は本文の印を外さずに渡していた",
+  "focus": "別の人の顔が付かないか・前の版の Kick 録画の控えが二重にならないか・絵文字の当て方の重さ",
+  "files": [
+    ".cross-review/20261225-c18a5550.json",
+    ".pending-changelog/kick-vod-emotes.md",
+    ".pending-changelog/venue-seat-face-now.md",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/extension/pfEmoteStore.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueBubbleText.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/kick/kickChatParse.js",
+    "src/lib/kick/kkVodCommentSeed.js",
+    "src/lib/kick/kkVodCommentSeed.test.js",
+    "src/lib/platform/liveListSavers.test.js",
+    "src/lib/venueAvatar.js",
+    "src/lib/venueAvatar.test.js",
+    "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/videoWatch/videoRecordedCard.test.js",
+    "tests/e2e/kick-vod-emotes.spec.js",
+    "tests/e2e/venue-own-comment.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
