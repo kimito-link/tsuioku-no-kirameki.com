@@ -39,6 +39,28 @@ const chatLine = (no, userId, content) =>
 const memberBody = (userId, nickname) =>
   JSON.stringify({ meta: { status: 200 }, data: { members: [{ userId: String(userId), nickname, iconUrl: `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/2222/${userId}.jpg` }] } });
 
+// コメントの segment(NDGR・protobuf)。公開の型 n-air-app/nicolive-comment-protobuf どおり(pageInterceptNdgrInFlightLiveSwitch.test.js と同じ模型)。
+const SEG_A = 'https://mpn.live.nicovideo.jp/data/segment/v4/BByZ7HR-QFxOQitHk_LXFubmHl1gw-I70n-50bzaIGgTCZL8a-lBHw-0Hk_DmTe9dcleLFIY8cV_mlQ25rNz';
+const ev = (v) => {
+  const b = [];
+  while (v > 0x7f) {
+    b.push((v & 0x7f) | 0x80);
+    v = Math.floor(v / 128);
+  }
+  b.push(v);
+  return b;
+};
+const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
+const vf = (f, v) => [...ev(f << 3), ...ev(v)];
+const st = (f, x) => ld(f, [...new TextEncoder().encode(x)]);
+const frame = (p) => [...ev(p.length), ...p];
+function chunkedChat({ id, no, userId, content, vpos, name = 'りんく' }) {
+  const chat = [...st(1, content), ...st(2, name), ...vf(3, vpos), ...vf(4, 0), ...vf(5, userId), ...vf(8, no)];
+  const meta = [...st(1, id), ...ld(2, vf(1, 1_766_500_000))];
+  return [...ld(1, meta), ...ld(2, ld(1, chat))];
+}
+const segmentBytes = (chats) => new Uint8Array(chats.flatMap((c) => frame(chunkedChat(c))));
+
 const enc = (s) => new TextEncoder().encode(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -110,9 +132,9 @@ async function playerStartsFetch(url) {
   void res.arrayBuffer().catch(() => {}); // プレイヤー側の読み手
   await wait(20);
 }
-/** 本文の続きが届く(流れの 1 行)。 */
-async function arrives(url, text) {
-  streams.get(url)?.enqueue(enc(text));
+/** 本文の続きが届く(流れの 1 行、またはバイナリ)。 */
+async function arrives(url, body) {
+  streams.get(url)?.enqueue(typeof body === 'string' ? enc(body) : body);
   await wait(20);
 }
 async function ends(url) {
@@ -183,6 +205,26 @@ describe('page-intercept: fetch の本文を JSON・文字として読む分も�
     await wait(20);
 
     expect(viewersOf(LV_B)).toEqual([]);
+  });
+
+  it('B に移っている間も A の流れの区切りは崩さず、戻る(popstate)で A へ戻ったあとに届いた A のコメントは A のものとして送る', async () => {
+    await loadInterceptAt(`/watch/${LV_A}`, LV_A);
+    await playerStartsFetch(SEG_A);
+    history.pushState({}, '', `/watch/${LV_B}`);
+    const late = segmentBytes([{ id: 'msgA11', no: 11, userId: 22222222, content: 'Aの枠の遅れて届いたコメント', vpos: 1100 }]);
+    const back = segmentBytes([{ id: 'msgA12', no: 12, userId: 33333333, content: 'Aへ戻ったあとのコメント', vpos: 1200 }]);
+    const half = Math.floor(back.length / 2);
+    const whileOnB = new Uint8Array([...late, ...back.slice(0, half)]); // 次の 1 件の前半まで B にいる間に届く
+    await arrives(SEG_A, whileOnB);
+    await wait(200);
+    expect(userEntriesOf(LV_B)).toEqual([]);
+
+    window.happyDOM.setURL(`https://live.nicovideo.jp/watch/${LV_A}`); // ブラウザの「戻る」
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await wait(20);
+    await arrives(SEG_A, back.slice(half));
+    await wait(200);
+    expect(userEntriesOf(LV_A)).toEqual(['12:33333333']);
   });
 
   it('同じ番組の中で URL だけ書き換わっても(?ref=top)、流れの数・入室・番号と userId と member.json は今までどおり送る', async () => {

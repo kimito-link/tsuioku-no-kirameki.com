@@ -440,6 +440,8 @@ import {
 
   /** @param {string} text */
   function extractFromBinaryText(text) {
+    // 前の番組の通信の残り(withNdgrFetchLiveId の番組が今のページの番組でない)からは拾わない(readOfOpenProgram と同じ決め方)
+    if (ndgrFetchIsOfOtherProgram(_ndgrFetchLiveId, pageLiveIdNow())) return;
     for (const p of extractPairsFromBinaryUtf8(text)) {
       enqueue(p.no, p.uid, anonymousNicknameFallback(String(p.uid), ''), '');
     }
@@ -1183,12 +1185,16 @@ import {
                   const { done, value } = await reader.read();
                   if (done) break;
                   if (value) {
-                    // 本文を JSON・文字として読む分(数・入室・番号と userId)も、始めたときの番組でなくなっていたら読まない
-                    readOfOpenProgram(fetchLiveId, () => {
+                    // 長さ区切りの溜め・文字の読み途中は番組が替わっても続けて送る(戻ったときに区切りがずれない)。前の番組の分は handleNdgrResult が落とす
+                    withNdgrFetchLiveId(fetchLiveId, () => {
                       if (pastParts) pastParts.push(value);
                       else tryProcessBinaryBuffer(value, ldAcc);
-                      extractFromBinaryText(dec.decode(value));
-                      const text = dec.decode(value, { stream: true });
+                    });
+                    const whole = dec.decode(value);
+                    const text = dec.decode(value, { stream: true });
+                    // 本文を JSON・文字として読む分(数・入室・番号と userId)も、始めたときの番組でなくなっていたら読まない
+                    readOfOpenProgram(fetchLiveId, () => {
+                      extractFromBinaryText(whole);
                       if (text.length > 3 && text.length < 500000) {
                         try {
                           const j = JSON.parse(text);
