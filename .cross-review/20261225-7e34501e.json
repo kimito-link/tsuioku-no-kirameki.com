@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "7e34501eb959e978a1db3695a6042317547dbb1f",
+  "base": "b99e2bde22ab47ff57b5e62d722579927b0e294f",
+  "at": "2026-12-25T01:07:47+00:00",
+  "fixedBy": "claude",
+  "what": "スマホの新着(Ably)の受け取り(app/live-view-realtime.js)でギフトを鏡の行に足さないようにした。ギフトはポーリングの鏡(品名・pt つき)だけで出す",
+  "why": "新着のギフトは品名と pt が無く、鏡の同じギフトと giftRowSoundKey が別物になって効果音・通知・会場のギフト表示が2回出ていた",
+  "focus": "ギフトを新着から外して画面のギフトが遅れる以外に消える経路が無いか、コメントの新着・つながり直しの動きが変わっていないか",
+  "files": [
+    ".pending-changelog/phone-gift-cue-once.md",
+    "app/live-view-realtime.js",
+    "src/extension/liveEventsPhoneReconnect.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
