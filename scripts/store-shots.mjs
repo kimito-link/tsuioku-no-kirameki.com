@@ -7,6 +7,8 @@ import path from 'node:path';
 import { VID, routeDemoVideo } from './lib/demo-video-page.mjs';
 import { aggregateMarketingReport } from '../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../src/lib/marketingChartsHtml.js';
+import { KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../src/lib/moodPrefs.js';
+import { panelSummaryStorageKey } from '../src/lib/panelLiveSummary.js';
 import { browserWindow } from './lib/browser-window.mjs';
 
 const out = process.argv[2] || 'build/store-shots';
@@ -68,6 +70,7 @@ async function shootExtension() {
   await new Promise((r) => setTimeout(r, 1500));
   await save({
     nls_venue_first_hint_seen_v1: true,
+    [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true,
     [`nls_comments_${LV}`]: rows,
     [`nls_gift_events_${LV}`]: gifts,
     nls_user_comment_profile_v1: Object.fromEntries(people.map((n, i) => [String(20000001 + i), { nickname: n, updatedAt: now }])),
@@ -107,16 +110,20 @@ async function shootExtension() {
 
   await page.setViewportSize({ width: 1280, height: 800 });
   if (only.includes('2') || only.includes('3')) {
-    const venue = await ctx.newPage();
-    await venue.goto(`chrome-extension://${id}/venue.html?lv=${LV}`);
-    await venue.waitForTimeout(5000);
-    await talk(venue, rows.length, 20);
-    await venue.waitForTimeout(3000);
-    await venue.screenshot({ path: `${out}/2-venue.png` });
-    await venue.locator('.nl-story-userlane-cell', { hasText: 'そらいろ' }).first().click();
-    await venue.waitForTimeout(1500);
-    await venue.screenshot({ path: `${out}/3-voice.png` });
-    await venue.close();
+    // 配信ページの中に開いた会場(映像の上に重なる形)
+    await page.locator('.nlsb-toggle').click();
+    await page.locator('.nlsb-seating').waitFor();
+    await page.waitForTimeout(5000);
+    await talk(page, rows.length, 20);
+    await save({ [panelSummaryStorageKey(LV)]: { liveId: LV, recordedCount: rows.length, updatedAt: Date.now() } });
+    await page.evaluate((comments) => window.postMessage({ type: 'NLS_INTERCEPT_STATISTICS', viewers: 348, comments, adPoints: 600, giftPoints: 0, _token: document.documentElement.getAttribute('data-nls-page-token') }, '*'), rows.length);
+    await page.waitForTimeout(8000);
+    // 声が鳴らない環境では PICK UP が名前だけになるので、いちばん新しいコメントの文を入れる(lp-shots-inpage.mjs と同じ)
+    await page.locator('.nlsb-pickup__body').evaluate((el, t) => { el.textContent = t; }, rows.at(-1).text);
+    await page.screenshot({ path: `${out}/2-venue.png` });
+    await page.locator('.nl-story-userlane-cell', { hasText: 'そらいろ' }).first().click();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/3-voice.png` });
   }
   await ctx.close();
 }
