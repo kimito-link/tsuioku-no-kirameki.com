@@ -270,7 +270,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 134</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 135</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -339,6 +339,7 @@
 - `src/lib/identityAcquisitionCensus.js` — サムネ / 数値ID / アカウント名 の【取得率】を数える純関数。
 - `src/lib/inferBroadcasterUserIdFromComments.js` — snapshot の broadcasterUserId が空のとき、保存済みコメント内の表示名から
 - `src/lib/influenceMomentAnalytics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/influenceRanking.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/isInsideRecommendedUserSection.js` — ニコニコ視聴ページ周辺に出る「おすすめユーザー／フォロー候補」系 UI の子孫かを粗く判定する。
 - `src/lib/kiramekiAwards.js` — 「きらめきの賞」判定ロジック（純関数）。
 - `src/lib/kiramekiAwardsSectionHtml.js` — HTMLレポートの「きらめき表彰」セクション(CSS+各賞カード)の組み立て。
@@ -1006,7 +1007,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 78</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1064,6 +1065,7 @@
 - `src/lib/reportCommentsTableSection.js` — HTML レポート「保存コメント一覧」セクション。
 - `src/lib/reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
 - `src/lib/reportHeadInfoRowsHtml.js` — HTML レポートの「head 情報」テーブル行（link / meta / script / noopener）を
+- `src/lib/reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/reportNextMemoSectionHtml.js` — v0.1.811(星野ロミ式コンポーネント化・第4弾): popup-entry.js の buildHtmlReportDocument 内
 - `src/lib/reportPreviewCtx.js` — レポートプレビューの信頼度注釈に渡す「文脈」を fastDiag から組み立てる純関数。
 - `src/lib/reportSelfPostedRowsHtml.js` — v0.1.634: HTML レポートの「自分のコメント抜粋」テーブル行ビルダ（純ロジック）。
@@ -2124,6 +2126,7 @@
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 
 ### 🏟 会場・席 (17版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 - `v0.1.2637` 2026-12-25 — 送り直したコメントを拾った時刻で並べる
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
@@ -2140,9 +2143,9 @@
 - `v0.1.2622` 2026-12-25 — レイドや来場の知らせをコメントとして扱わない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 - `v0.1.2620` 2026-12-25 — 場の空気にフォローやレイドの知らせを数えない
-- `v0.1.2619` 2026-12-25 — Instagram の投稿のコメントが見られます
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (5版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
@@ -2152,6 +2155,9 @@
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2623` 2026-12-25 — 会場を開き直してもレイドだけの人は初めて扱い
 - `v0.1.2622` 2026-12-25 — レイドや来場の知らせをコメントとして扱わない
+
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 
 ### その他 (1版)
 - `v0.1.2633` 2026-12-25 — 保存に失敗している間のコメントを捨てず後で書く

@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1837 件
+## ⚠️ 役割コメントが無いソース 22 / 1839 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (182)
+- 📁 **.cross-review/** (185)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -212,6 +212,7 @@
   - `20261225-301a0b3e.json`
   - `20261225-33b0b024.json`
   - `20261225-34a38802.json`
+  - `20261225-35b88966.json`
   - `20261225-3de669b6.json`
   - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
@@ -244,8 +245,10 @@
   - `20261225-e36a827a.json`
   - `20261225-eb921cc2.json`
   - `20261225-f12b2bb6.json`
+  - `20261225-f719ff3f.json`
   - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
+  - `20261225-video-reply-influence-late.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1546,7 +1549,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3883)
+- 📁 **src/** (3888)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1583,7 +1586,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (309)
+  - 📁 **extension/** (311)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1698,6 +1701,7 @@
     - `liveEventsPhone.test.js`
     - `liveEventsPhoneReconnect.test.js`
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
+    - `liveRankingHiddenPeople.test.js`
     - `liveRankingTabReturn.test.js`
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
@@ -1837,6 +1841,7 @@
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
+    - `venueReplyAuthorInfluence.test.js`
     - `venueSeatDisplayOrder.wiring.test.js`
     - `venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -2078,7 +2083,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3365)
+  - 📁 **lib/** (3368)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3630,6 +3635,7 @@
     - `influenceMomentAnalytics.test.js`
     - `influenceMomentSection.extra.test.js`
     - `influenceMomentSection.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influenceRanking.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influentialViewer.extra.test.js`
     - `influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influentialViewer.test.js`
@@ -4556,6 +4562,8 @@
     - `reportFriendlyMetaRowsHtml.test.js`
     - `reportHeadInfoRowsHtml.js` — HTML レポートの「head 情報」テーブル行（link / meta / script / noopener）を
     - `reportHeadInfoRowsHtml.test.js`
+    - `reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `reportInfluence.test.js`
     - `reportNextMemoSectionHtml.js` — v0.1.811(星野ロミ式コンポーネント化・第4弾): popup-entry.js の buildHtmlReportDocument 内
     - `reportNextMemoSectionHtml.test.js`
     - `reportPreview.js` — HTML/マーケ/メディアキットレポートで「ダウンロードして初めて見られる」主要集計を、
