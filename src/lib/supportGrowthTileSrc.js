@@ -2,6 +2,7 @@
  * 応援グリッド用タイル画像 URL の優先解決（純関数）
  */
 
+import { isAnonymousStyleNicoUserId } from '../domain/user/identity.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isSiteDefaultSilhouetteUrl, faceInsteadOfSilhouette } from './avatarFallbackFromUrl.js';
@@ -108,21 +109,7 @@ export function isNiconicoSyntheticDefaultUserIconUrl(avatarUrl, userId) {
   return Boolean(expected && url === expected);
 }
 
-/**
- * ニコ生で「公式個別サムネ URL を式で組めない」ユーザー（匿名・ハッシュ・欠損）。
- * 数字 5〜14 桁のみ false（CDN usericon 推定の対象）。
- *
- * @param {unknown} userId
- * @returns {boolean}
- */
-export function isAnonymousStyleNicoUserId(userId) {
-  const s = String(userId || '').trim();
-  if (!s) return true;
-  if (/^\d{5,14}$/.test(s)) return false;
-  if (/^a:/i.test(s)) return true;
-  if (/^[a-zA-Z0-9_-]{10,26}$/.test(s)) return true;
-  return true;
-}
+export { isAnonymousStyleNicoUserId };
 
 /**
  * http のサムネが無いとき: 匿名系は TV プレースホルダ、数字IDはニコの式 CDN（公式寄り）、それ以外はキャラ既定。

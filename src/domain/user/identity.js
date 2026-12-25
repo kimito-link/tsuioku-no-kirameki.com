@@ -21,20 +21,16 @@
  *
  * - 空文字は true（= 非個人扱い。レーンでは「候補に入れない」判定に使われる）
  * - 5〜14 桁の純数字のみ false（= 本登録）
- * - `a:` で始まる文字列は true（ニコ運営の匿名割当）
- * - 10〜26 文字の英数 / `_` / `-` のみの文字列は true（別種匿名）
- * - 上記いずれにも合わないパターン（例: 日本語混じり）も true（安全側）
+ * - それ以外（`a:` 始まり・英数字・日本語混じり）は true（安全側）
+ *
+ * 「ニコ生の匿名の人か」を決めるのは `src/lib/nicoAnonymousDisplay.js` の
+ * `isNiconicoAnonymousUserId`。こちらは「数値 ID の人か」だけを見る。
  *
  * @param {unknown} userId
  * @returns {boolean}
  */
 export function isAnonymousStyleNicoUserId(userId) {
-  const s = String(userId || '').trim();
-  if (!s) return true;
-  if (/^\d{5,14}$/.test(s)) return false;
-  if (/^a:/i.test(s)) return true;
-  if (/^[a-zA-Z0-9_-]{10,26}$/.test(s)) return true;
-  return true;
+  return !/^\d{5,14}$/.test(String(userId || '').trim());
 }
 
 /**

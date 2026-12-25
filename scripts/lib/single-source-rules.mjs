@@ -120,6 +120,17 @@ export const SINGLE_SOURCE_RULES = [
     },
   },
   {
+    id: 'nico-anonymous-id',
+    what: 'ニコ生の匿名の人かを ID の形で決める決まり(ほかのサービスの長い名前も同じ形なので、画面ごとに決めると本人のアイコンが消える)',
+    canonical: 'src/lib/nicoAnonymousDisplay.js',
+    pattern: /\/\^a:(?!\/i?, )|startsWith\(['"]a:['"]\)|_-\]\{16,40\}\$/,
+    allowed: {
+      'src/shared/avatar/avatarUrlGuard.js': 'ニコの顔の URL が付いた行だけを見る(匿名の人の行に他人の顔を付けない)',
+      'src/lib/comeviewUserNotes.js': '本体が1文字の a: も匿名と数える前からの約束(a: の無い形は正本に聞く)',
+      'src/lib/marketingOperatorReport.js': 'ID でなく名前の欄を見るので、a: の無い形は当てない(長い名前の人が消える)',
+    },
+  },
+  {
     id: 'loading-mark',
     what: '「読み込み中」の見た目(回る輪と流れる線。文字だけで書くと、止まって見えて気づかれない)',
     canonical: 'src/lib/loadingMark.js',

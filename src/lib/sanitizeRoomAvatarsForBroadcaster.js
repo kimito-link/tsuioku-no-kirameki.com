@@ -27,6 +27,7 @@
  *   サイズ違い・query 違いに関係なく検出できる。URL 文字列一致は fallback として残す。
  */
 
+import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
 import { isSameAvatarUrl } from './avatarUrlCompare.js';
 import { extractNiconicoUserIdFromIconUrl } from '../shared/avatar/avatarUrlGuard.js';
 
@@ -66,7 +67,7 @@ export function sanitizeRoomAvatarForBroadcaster(room, ctx) {
   if (avUid) {
     // 匿名 (a:xxx) や UNKNOWN entry に niconico user icon は不適切（identicon が正）
     const isAnonymousLike =
-      !userKey || userKey === '__unknown__' || /^a:/.test(userKey);
+      !userKey || userKey === '__unknown__' || isNiconicoAnonymousUserId(userKey);
     if (isAnonymousLike) {
       return { ...room, avatarUrl: '' };
     }
