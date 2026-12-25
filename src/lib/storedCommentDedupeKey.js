@@ -21,7 +21,7 @@
  *     数分後の再発言は別バケットになって残る。
  */
 
-import { normalizeCommentText, isOfficialCommentNo, isUnnumberedDomRow } from './commentRecord.js';
+import { normalizeCommentText, isOfficialCommentNo, isUnnumberedDomRow, unnumberedVposForDedupe } from './commentRecord.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 // ★時点の解釈は timeAuthority に一本化する(v0.1.1304 の判定1本化。独自実装を増やさない)。
 import { toEpochMs } from './timeAuthority.js';
@@ -67,6 +67,9 @@ function dedupeKeyParts(entry, opts) {
     }
     return { key: `arrival:${liveId}|${text}|${cap}`, prefix: null, bucket: 0, cap, bucketMs };
   }
+  // 番号が無くても、人と vpos が分かれば1件に決まる(保存側と同じ)。同じ人の同じ文の連投が、画面だけ1件に減らない。
+  const vpos = unnumberedVposForDedupe(e);
+  if (vpos != null) return { key: `v:${liveId}|${userId}|${text}|${vpos}`, prefix: null, bucket: 0, cap, bucketMs };
   // ★capturedAt をそのまま入れない(読み直しで変わるため)。バケットに丸める。
   const bucket = cap > 0 ? Math.floor(cap / bucketMs) : 0;
   const prefix = `t:${liveId}|${userId}|${text}|`;

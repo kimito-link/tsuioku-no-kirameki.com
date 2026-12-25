@@ -78,8 +78,9 @@ jobs:
 
       - name: 今の版の判定と計器を写す
         run: |
-          mkdir -p .bisect-tools
-          cp scripts/bisect-judge.mjs scripts/measure-feel.mjs scripts/video-surface-gate.mjs .bisect-tools/
+          mkdir -p .bisect-tools/lib
+          cp scripts/bisect-judge.mjs scripts/measure-feel.mjs scripts/video-surface-gate.mjs scripts/receive-drop-gate.mjs .bisect-tools/
+          cp scripts/lib/browser-window.mjs .bisect-tools/lib/
           cp package-lock.json node_modules/.bisect-lock
           if [ "$METRIC" = "test" ]; then
             test -f "$TEST_PATH"

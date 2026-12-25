@@ -1,7 +1,7 @@
 /** bisect-judge.mjs — git bisect run に渡す判定。今いるコミットを作って測り、0(良い)/1(悪い)/125(測れない・境界)で終わる。
  *
  *  使い方(手元):
- *    mkdir -p .bisect-tools && cp scripts/bisect-judge.mjs scripts/measure-feel.mjs .bisect-tools/
+ *    mkdir -p .bisect-tools/lib && cp scripts/{bisect-judge,measure-feel,video-surface-gate,receive-drop-gate}.mjs .bisect-tools/ && cp scripts/lib/browser-window.mjs .bisect-tools/lib/
  *    git bisect start --first-parent <悪い版> <良い版>
  *    git bisect run node .bisect-tools/bisect-judge.mjs --metric feel-new-to-badge-ms --good 1300 --bad 2600
  *    mkdir -p .bisect-tools/tests/src/lib && cp src/lib/x.test.js .bisect-tools/tests/src/lib/x.test.js.copy

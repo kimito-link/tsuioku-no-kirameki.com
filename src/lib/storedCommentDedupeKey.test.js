@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { buildDedupeKey } from './commentRecord.js';
 import { storedCommentDedupeKey, findNeighborBucketDedupeMatch, DEDUPE_TIME_BUCKET_MS } from './storedCommentDedupeKey.js';
 
 /**
@@ -158,5 +159,27 @@ describe('画面から読んだ来場のお知らせ', () => {
     expect(at(1_000_000)).toBe(at(9_000_000));
     expect(at(1_000_000, 'ndgr')).not.toBe(at(9_000_000, 'ndgr'));
     expect(at(1_000_000)).not.toBe(at(1_000_000, 'ndgr'));
+  });
+});
+
+describe('番号の無い行: 保存と画面で、同じ1件かどうかの答えが同じ', () => {
+  const row = (/** @type {Record<string, unknown>} */ over) => ({ liveId: 'lv1', userId: 'a:abcdefgh', text: '888', vpos: 100, capturedAt: 5_000_000, ...over });
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => [
+    buildDedupeKey('lv1', a) === buildDedupeKey('lv1', b),
+    storedCommentDedupeKey(a) === storedCommentDedupeKey(b)
+  ];
+
+  it('同じ人・同じ文でも、vpos が違えば別の1件(10分以内の連投が画面で減らない)', () => {
+    expect(same(row({}), row({ vpos: 300, capturedAt: 5_002_000 }))).toEqual([false, false]);
+  });
+
+  it('vpos が同じなら、取り込んだ時刻が何十分違っても1件(過去の読み直しで増えない)', () => {
+    expect(same(row({}), row({ capturedAt: 9_000_000 }))).toEqual([true, true]);
+  });
+
+  it('人が違えば別の1件。人か vpos が分からない行は、いままでどおり時刻で決める', () => {
+    expect(same(row({}), row({ userId: 'a:zzzzzzzz' }))).toEqual([false, false]);
+    expect(storedCommentDedupeKey(row({ vpos: null }))).toMatch(/^t:/);
+    expect(storedCommentDedupeKey(row({ userId: '' }))).toMatch(/^t:/);
   });
 });

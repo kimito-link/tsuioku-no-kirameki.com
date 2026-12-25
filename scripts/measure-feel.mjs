@@ -47,6 +47,7 @@ export const FEEL_BUDGET = Object.freeze({
   videoSurfaceMiss: { label: '記録・会場が0の場面', unit: '件', good: 0, bad: 0 },
   videoScrollMiss: { label: 'スクロールで増えない場面', unit: '件', good: 0, bad: 0 },
   marketingRepaints: { label: 'マーケHTMLの点滅', unit: '回', good: 0, bad: 0 },
+  receiveDropped: { label: '届いたのに読まずに捨てた通信', unit: '件', good: 0, bad: 0 },
 });
 
 export function percentile(values, p) {
@@ -373,7 +374,17 @@ if (isMain) {
   } catch (err) {
     console.log(`[feel] 動画の面を測れなかった: ${err instanceof Error ? err.message : err}`);
   }
+  let receiveDropped = null;
+  try {
+    const { measureReceiveDrop } = await import('./receive-drop-gate.mjs');
+    const r = await measureReceiveDrop();
+    receiveDropped = r.receiveDropped;
+    console.log(`[feel] 捨てた通信 ${receiveDropped ?? '未測定'} ${JSON.stringify(r.detail)}`);
+  } catch (err) {
+    console.log(`[feel] 捨てた通信を測れなかった: ${err instanceof Error ? err.message : err}`);
+  }
   for (const r of results) {
+    r.receiveDropped = receiveDropped;
     r.videoSurfaceMiss = surface.videoSurfaceMiss;
     r.videoScrollMiss = surface.videoScrollMiss;
     r.marketingRepaints = surface.marketingRepaints;

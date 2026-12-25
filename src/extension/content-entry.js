@@ -302,6 +302,7 @@ import {
   isGiftRankingLaneEnabledFromChange
 } from '../lib/giftRankingLaneOptIn.js';
 import { shouldRetryRankingAcquisitionOnVisible } from '../lib/rankingVisibleRetryDecision.js';
+import { RECEIVE_DROP_ATTR } from '../lib/receiveDropCount.js';
 import { buildOfficialDomFromRelayEvent } from '../lib/iframeOfficialDomFromRelay.js';
 import { iframeOfficialDomStorageKey } from '../lib/officialContributionRankingResolver.js';
 import { isTrustedGiftSubAppRelayMessage } from '../lib/giftSubAppRelayTrust.js';
@@ -7053,6 +7054,7 @@ function buildAiShareFastDiagnosticsPayload() {
       deepHarvestLastError: deepHarvestPipelineStats.lastError,
       ndgrPending: ndgrChatRowsPending.length,
       ndgrDropped: ndgrBacklogDroppedRows(),
+      receiveDrop: document.documentElement.getAttribute(RECEIVE_DROP_ATTR) || '',
       ndgrLastReceivedAgo:
         ndgrLastReceivedAt > 0 ? Math.max(0, Date.now() - ndgrLastReceivedAt) : null,
       interceptMapSize: interceptedUsers.size,
@@ -9235,6 +9237,7 @@ function collectWatchPageSnapshot() {
         harvestRunning,
         ndgrPending: ndgrChatRowsPending.length,
         ndgrDropped: ndgrBacklogDroppedRows(),
+        receiveDrop: document.documentElement.getAttribute(RECEIVE_DROP_ATTR) || '',
         ndgrLastReceivedAgo: ndgrLastReceivedAt > 0 ? Date.now() - ndgrLastReceivedAt : null,
         lastPersistBatch: lastPersistCommentBatchSize,
         persistGateFailures: lastPersistGateFailures
@@ -9751,6 +9754,7 @@ function buildAiSharePageDiagnostics() {
       deepHarvestLastError: deepHarvestPipelineStats.lastError,
       ndgrPending: ndgrChatRowsPending.length,
       ndgrDropped: ndgrBacklogDroppedRows(),
+      receiveDrop: document.documentElement.getAttribute(RECEIVE_DROP_ATTR) || '',
       ndgrLastReceivedAgo:
         ndgrLastReceivedAt > 0 ? Math.max(0, Date.now() - ndgrLastReceivedAt) : null,
       interceptMapSize: interceptedUsers.size,

@@ -7,6 +7,7 @@ import {
   createLengthDelimitedStreamAccumulator,
   splitLengthDelimitedMessagesWithTail
 } from '../lib/lengthDelimitedStream.js';
+import { RECEIVE_DROP_ATTR, emptyReceiveDrop, formatReceiveDrop, looksLikeWholeJson, noteReceiveDrop } from '../lib/receiveDropCount.js';
 import { isWatchSessionStatisticsMessage, pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
 import { extractPairsFromBinaryUtf8 } from '../lib/interceptBinaryTextExtract.js';
 import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
@@ -701,6 +702,20 @@ import {
     );
   }
 
+  /** 届いたのに大きすぎて読まなかった通信。黙って捨てず、診断と良い版の計器に出す。 */
+  const _receiveDrop = emptyReceiveDrop();
+
+  function publishReceiveDrop() {
+    document.documentElement?.setAttribute(RECEIVE_DROP_ATTR, formatReceiveDrop(_receiveDrop));
+  }
+
+  /** @param {import('../lib/receiveDropCount.js').ReceiveDropKind} kind @param {number} size @param {boolean} [sameDrop] */
+  function countReceiveDrop(kind, size, sameDrop) {
+    noteReceiveDrop(_receiveDrop, kind, size, sameDrop);
+    publishReceiveDrop();
+  }
+  publishReceiveDrop();
+
   /** 読んでいる NDGR の通信を始めたときのページの番組(withNdgrFetchLiveId)。'' = 分からない。 */
   let _ndgrFetchLiveId = '';
   /**
@@ -874,7 +889,11 @@ import {
    */
   function tryProcessBinaryBuffer(u8, streamAcc) {
     // 溜めのある通信は、どんなに小さい端でも渡す(1つ抜くと、そのあとの区切りが全部ずれる)
-    if (!streamAcc && (u8.byteLength < 4 || u8.byteLength > 2_000_000)) return;
+    if (!streamAcc && u8.byteLength < 4) return;
+    if (!streamAcc && u8.byteLength > 2_000_000) {
+      countReceiveDrop('bin', u8.byteLength);
+      return;
+    }
     const dec = new TextDecoder('utf-8', { fatal: false });
 
     if (streamAcc) {
@@ -1003,7 +1022,11 @@ import {
   /** @param {unknown} raw */
   function tryProcess(raw) {
     if (typeof raw === 'string') {
-      if (raw.length < 4 || raw.length > 1_000_000) return;
+      if (raw.length < 4) return;
+      if (raw.length > 1_000_000) {
+        countReceiveDrop('str', raw.length);
+        return;
+      }
       try {
         const parsed = JSON.parse(raw);
         emitViewerJoinFromJsonRoot(parsed);
@@ -1021,7 +1044,10 @@ import {
       return;
     }
     if (typeof Blob !== 'undefined' && raw instanceof Blob) {
-      if (raw.size > 2_000_000) return;
+      if (raw.size > 2_000_000) {
+        countReceiveDrop('blob', raw.size);
+        return;
+      }
       const fetchLiveId = _ndgrFetchLiveId; // 読み終えるまでに別の番組へ移ることがあるので、口を開いたときの番組を持ち越す
       raw.arrayBuffer().then((ab) => withNdgrFetchLiveId(fetchLiveId, () => tryProcess(ab))).catch(() => {});
     }
@@ -1175,7 +1201,8 @@ import {
               //   更新していたため、長時間 NDGR ストリームが中断されると droppedBytes 等の
               //   観測が欠落していた（取得品質の見落とし要因）。
               const ldAcc = createLengthDelimitedStreamAccumulator({
-                maxPendingBytes: 2_000_000
+                maxPendingBytes: 2_000_000,
+                onDrop: (size, sameFrame) => countReceiveDrop('ld', size, sameFrame)
               });
               // 過去ログ(backward)の応答は、長さ区切りの列ではなく全体で1つの束。届き終えてからまとめて読む。
               /** @type {Uint8Array[]|null} */
@@ -1203,6 +1230,8 @@ import {
                           if (!tryForwardStatistics(j)) maybeRecordInterceptVisitorProbe(j);
                           dig(j, 0);
                         } catch { /* not JSON */ }
+                      } else if (text.length >= 500000 && looksLikeWholeJson(text)) {
+                        countReceiveDrop('json', text.length);
                       }
                     });
                   }
