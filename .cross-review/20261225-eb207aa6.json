@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "eb207aa66401b523d6dc96dd8959acf47752fbc0",
+  "base": "ab507d4009c2c49dabaf4406db3e724938f218c7",
+  "at": "2026-12-25T11:30:02+00:00",
+  "fixedBy": "claude",
+  "what": "IndexedDB と chrome.storage の行を重ねる mergeCommentDbRowsWithLocal で、行ごとの鍵を WeakMap で覚え、鍵を決める項目(DEDUPE_KEY_FIELDS)が同じ値のときだけ使い回す。IndexedDB 側の位置表は同じ配列なら使い回す",
+  "why": "横の欄の読み足し・コメビュの読み直しのたびに全行(21万行)で鍵を作り直して約0.6秒かかっていた。直した後 約0.13〜0.17秒",
+  "focus": "返す行・並び・中身・同じ物かどうかが前と同じか。行や配列を書き換えたとき・配信 ID が変わったときに古い鍵や位置を使わないか",
+  "files": [
+    ".pending-changelog/faster-old-idb-broadcast-refresh.md",
+    "src/lib/commentRecord.js",
+    "src/lib/mergeCommentDbRowsKeyMemo.test.js",
+    "src/lib/mergeCommentDbRowsWithLocal.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
