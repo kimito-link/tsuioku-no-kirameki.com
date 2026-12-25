@@ -94,8 +94,8 @@ if (!root.__NLS_BOOT_ASKED__) {
     const isLive = () => isNicoLiveWatchUrl(location.href) && !/\/embed\//.test(location.pathname);
     const showEntry = createVenueEntryBoot({
       wanted: () => isLive() || showsVenueButton(location.href),
-      // ニコ動の会場はこの設定を見ない(venue-inline-entry.js と同じ)
-      settingKey: isLive() ? KEY_VENUE_BUTTON_VISIBLE : '',
+      settingKey: KEY_VENUE_BUTTON_VISIBLE,
+      ignoresSetting: () => !isLive(), // ニコ動の会場はこの設定を見ない(venue-inline-entry.js と同じ)
       askEngine: askAll,
     });
     onPageMove(() => {

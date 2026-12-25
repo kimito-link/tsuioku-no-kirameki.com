@@ -22,13 +22,13 @@ async function saveDiag(row) {
 }
 
 /**
- * @param {{ wanted: () => boolean, settingKey: string, askEngine: () => void }} o
- *   wanted=このページで会場を出すか / settingKey=「ボタンを出す」設定の保存キー(空なら設定を見ない) / askEngine=会場の本体を頼む
+ * @param {{ wanted: () => boolean, settingKey: string, ignoresSetting?: () => boolean, askEngine: () => void }} o
+ *   wanted=このページで会場を出すか / settingKey=「ボタンを出す」設定の保存キー / ignoresSetting=その設定が効かないページか / askEngine=会場の本体を頼む
  * @returns {() => void} ページの中で移ったときにも呼ぶ
  */
-export function createVenueEntryBoot({ wanted, settingKey, askEngine }) {
+export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () => false, askEngine }) {
   let allowed = true;
-  let settled = !settingKey;
+  let settled = false;
   let movedAt = 0;
   /** @type {{ shownMs: number, pressedMs?: number } | null} */
   let seen = null;
@@ -42,22 +42,8 @@ export function createVenueEntryBoot({ wanted, settingKey, askEngine }) {
     seen = null;
   };
   document.addEventListener(VENUE_TOGGLE_ADOPTED_EVENT, () => finish(sinceMove()));
-
-  const paint = () => {
-    if (!wanted() || !allowed) {
-      removeEarlyVenueToggle(document);
-      clearTimeout(giveUp);
-      seen = null;
-      return;
-    }
-    if (!settled) return;
-    applyVenueToggleClearance(document, platformOfHostname(location.hostname)?.id);
-    const shown = showEarlyVenueToggle(document, () => {
-      if (seen) seen.pressedMs = sinceMove();
-      askEngine();
-    });
-    if (!shown) return;
-    seen = { shownMs: sinceMove() };
+  const waitForEngine = () => {
+    clearTimeout(giveUp);
     giveUp = window.setTimeout(() => {
       if (!earlyVenueToggle(document)) return;
       resetEarlyVenueToggle(document);
@@ -65,14 +51,32 @@ export function createVenueEntryBoot({ wanted, settingKey, askEngine }) {
     }, GIVE_UP_MS);
   };
 
-  if (settingKey) {
-    const settle = () => { settled = true; paint(); };
-    const timer = setTimeout(settle, SETTING_WAIT_MS);
-    chrome.storage.local.get(settingKey).then((bag) => { allowed = isVenueButtonVisible(bag?.[settingKey]); }, () => {}).then(() => {
-      clearTimeout(timer);
-      settle();
+  const paint = () => {
+    if (!wanted() || (!allowed && !ignoresSetting())) {
+      removeEarlyVenueToggle(document);
+      clearTimeout(giveUp);
+      seen = null;
+      return;
+    }
+    if (!settled && !ignoresSetting()) return;
+    applyVenueToggleClearance(document, platformOfHostname(location.hostname)?.id);
+    const shown = showEarlyVenueToggle(document, () => {
+      if (seen) seen.pressedMs = sinceMove();
+      waitForEngine();
+      askEngine();
     });
-  } else paint();
+    if (!shown) return;
+    seen = { shownMs: sinceMove() };
+    waitForEngine();
+  };
+
+  const settle = () => { settled = true; paint(); };
+  const timer = setTimeout(settle, SETTING_WAIT_MS);
+  chrome.storage.local.get(settingKey).then((bag) => { allowed = isVenueButtonVisible(bag?.[settingKey]); }, () => {}).then(() => {
+    clearTimeout(timer);
+    settle();
+  });
+  paint();
 
   return () => {
     if (!earlyVenueToggle(document)) movedAt = performance.now();
