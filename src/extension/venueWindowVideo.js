@@ -1,16 +1,33 @@
 // venueWindowVideo.js — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
 import { VENUE_OWN_WINDOW_CLASS, VENUE_WINDOW_VIDEO_CLASS, YOUTUBE_PLAYER_PAGE } from '../lib/venueWindowVideo.js';
 import { KEY_VENUE_WINDOW_VIDEO } from '../lib/storageKeys.js';
+import { createInFlightJoinByKey } from '../lib/inFlightJoinByKey.js';
 
 /** 中継ページから何も言ってこないときに、出せなかったと決めるまでの時間。 */
 const REPORT_WAIT_MS = 15_000;
 
+/** 開く途中の URL ごとに 1 本だけ走らせる */
+const joinByUrl = createInFlightJoinByKey();
+
 /**
  * 開いているタブのうち、その配信のものを前に出す。無ければ新しいタブで開く。
+ * 2026-12-26: 「探す(tabs.query)→無ければ開く(tabs.create)」の間に await があるため、
+ *   続けて押すと 2 回目も「タブなし」と見て 2 枚開いていた。同じ URL の処理が走っている間は
+ *   2 回目以降は新しく探さず、1 回目の Promise を待つ(マーケ分析タブと同じ直し方)。
+ * @param {string} url
+ * @param {(url: string) => boolean} matches
+ * @returns {Promise<void>}
+ */
+export function focusOrOpenWatchTab(url, matches) {
+  if (!url) return focusOrOpenWatchTabOnce(url, matches); // 開き先が無いときは前に出すだけなので合流しない
+  return joinByUrl(url, () => focusOrOpenWatchTabOnce(url, matches));
+}
+
+/**
  * @param {string} url
  * @param {(url: string) => boolean} matches
  */
-export async function focusOrOpenWatchTab(url, matches) {
+async function focusOrOpenWatchTabOnce(url, matches) {
   // YouTube 系の画面ではタブの url がニコ生の形に写されていて、本物は __ytUrl にある
   const tabs = /** @type {Array<chrome.tabs.Tab & { __ytUrl?: string }>} */ (await chrome.tabs.query({}));
   const hit = tabs.find((t) => matches(t.__ytUrl || t.url || ''));
