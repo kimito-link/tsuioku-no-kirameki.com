@@ -1,0 +1,20 @@
+{
+  "reviewedSha": "working-tree",
+  "base": "origin/master",
+  "at": "2026-12-25",
+  "fixedBy": "claude",
+  "what": "parseWwComment で user.is_admin === true か user_path が「w:ふわっち運営」で始まるコメントを記録しない。",
+  "why": "ふわっちの催し用の運営アカウント(id 1823・名前「クリスマスアイテム」・BY_PLAYITEM のジャックポット告知)が、名前と comment_type の判定をすり抜けて人として記録され、会場と横の欄の影響力の順位に並んだ(会社PC で 6配信 1,518件の生 JSON を確認・is_admin のアカウントは 1004 と 1823 の2つだけ)。",
+  "focus": "ふつうの人(is_admin false)を落とさないか",
+  "files": [
+    "src/lib/whowatch/wwParse.js",
+    "src/lib/whowatch/wwParse.test.js",
+    ".pending-changelog/ww-admin-account-skip.md",
+    ".cross-review/20261225-ww-admin-account-skip.json"
+  ],
+  "reviewers": [
+    { "name": "codex", "status": "unavailable", "reason": "Codex は 12/27 10:09 JST まで上限" },
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない" }
+  ],
+  "note": "単体 whowatch 29件・e2e whowatch-recording 2件 緑"
+}
