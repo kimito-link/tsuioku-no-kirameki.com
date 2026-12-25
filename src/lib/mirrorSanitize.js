@@ -182,7 +182,15 @@ function copyAllowedAttributes(srcEl, dstEl, mirrorNonce, idMap) {
  * @returns {boolean}
  */
 function containsDangerousProtocol(value) {
-  return /^\s*(javascript|data|vbscript|file):/i.test(String(value || ''));
+  // ブラウザの URL 読み取りと同じ順で整える: 途中のタブ・改行・CR を消し、前後の制御文字(U+0000〜U+001F)と空白を削る。
+  // 「java\tscript:」「\x01javascript:」の形でも、ブラウザが javascript: と読むものは弾く。
+  let s = String(value || '').replace(/[\t\n\r]/g, '');
+  let start = 0;
+  let end = s.length;
+  while (start < end && s.charCodeAt(start) <= 0x20) start++;
+  while (end > start && s.charCodeAt(end - 1) <= 0x20) end--;
+  s = s.slice(start, end);
+  return /^(javascript|data|vbscript|file):/i.test(s);
 }
 
 /**
