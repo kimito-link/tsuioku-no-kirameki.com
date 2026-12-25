@@ -18,6 +18,11 @@ describe('外国語のどの話でも出る語を話題にしない', () => {
     for (const w of ['el', 'que', 'oa', 'est', 'está']) expect(words).not.toContain(w);
   });
 
+  it('スペイン語の Twitch 配信で、話題にならない動詞とお礼・笑いを出さない', () => {
+    for (const w of ['hacer', 'tener', 'llegar', 'estuvo', 'algún', 'gracias', 'xd', 'XDDD']) expect(isBlockedTopicWord(w), w).toBe(true);
+    for (const w of ['torneo', 'navidad', 'zelda', 'escudo', 'jugar', 'cine', 'casa', 'Dale', 'Saber', 'dice', 'era', 'Han', 'sera', 'Deja']) expect(isForeignFunctionWord(w), w).toBe(false);
+  });
+
   it('主な言語の機能語・縮約・笑い声を外す', () => {
     for (const w of ['The', 'el', 'qué', 'está', 'não', 'você', 'c’est', "don't", 'you’re', 'nicht', 'perché', 'yang', 'что', '진짜', '这个', 'không',
       'jajaja', 'hahaha', 'rsrs', 'ㅋㅋㅋ', 'хахаха']) expect(isBlockedTopicWord(w), w).toBe(true);
