@@ -1393,7 +1393,7 @@ function setupLiveChatObserver() {
       } else if (retryCount < 3) {
         setTimeout(() => inspectElement(el, retryCount + 1), 200 * (retryCount + 1));
       }
-      pendingBatch.push(isReplay ? { ...parsed, ts: ytReplayRowTs(el, parsed.ts), replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
+      pendingBatch.push(isReplay ? { ...parsed, ts: ytReplayRowTs(el, parsed.ts), replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now(), seenTz: new Date().getTimezoneOffset() });
       noteYtViewerCount(parsed.channelId, String(parsed.name || '').startsWith('@') ? parsed.name : '');
       queueFlush();
       return;
@@ -1402,7 +1402,7 @@ function setupLiveChatObserver() {
     // 初回取得時に遅延ロードで空だったアイコン URL が後から入った場合は補完送信する
     if (parsed.iconUrl && !seenWithIconIds.has(parsed.id)) {
       rememberIconId(parsed.id);
-      pendingBatch.push(isReplay ? { ...parsed, ts: ytReplayRowTs(el, parsed.ts), replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
+      pendingBatch.push(isReplay ? { ...parsed, ts: ytReplayRowTs(el, parsed.ts), replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now(), seenTz: new Date().getTimezoneOffset() });
       queueFlush();
     } else if (!parsed.iconUrl && retryCount < 3) {
       setTimeout(() => inspectElement(el, retryCount + 1), 250 * (retryCount + 1));

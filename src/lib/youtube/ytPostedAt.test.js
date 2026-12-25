@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { exportCommentFromStoredRow } from './exportStoredComments.js';
 import { parseYtChatClock, ytPostedAtFromClock } from './ytPostedAt.js';
 
 describe('parseYtChatClock', () => {
@@ -27,6 +28,28 @@ describe('ytPostedAtFromClock', () => {
   });
   it('falls back when unreadable', () => {
     expect(ytPostedAtFromClock('', rec)).toBe(rec);
+  });
+});
+
+describe('日本で記録したスパチャを、別の時間帯の PC で開く', () => {
+  const homeTz = process.env.TZ;
+  afterEach(() => {
+    if (homeTz === undefined) delete process.env.TZ;
+    else process.env.TZ = homeTz;
+  });
+  const at = Date.UTC(2026, 11, 25, 19, 5, 30); // 日本時間 12/26 04:05:30 に記録
+  const posted = Date.UTC(2026, 11, 25, 18, 59, 0); // 日本時間 12/26 03:59
+  for (const tz of ['Asia/Tokyo', 'America/Los_Angeles', 'Asia/Kolkata']) {
+    it(`${tz} で開いても、書かれた時刻は同じ`, () => {
+      process.env.TZ = tz;
+      expect(ytPostedAtFromClock('3:59 AM', at, -540)).toBe(posted);
+      const row = { ts: '3:59 AM', recordedAt: at, seenAt: at, seenTz: -540, name: '@a', text: 'x', skipVoice: true };
+      expect(exportCommentFromStoredRow(row, 0, 'yt_x').capturedAt).toBe(posted);
+    });
+  }
+  it('時間帯を残していない古い記録は、見ている PC の時間帯で読む', () => {
+    process.env.TZ = 'Asia/Tokyo';
+    expect(ytPostedAtFromClock('3:59 AM', at)).toBe(posted);
   });
 });
 

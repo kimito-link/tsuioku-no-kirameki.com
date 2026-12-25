@@ -182,6 +182,8 @@ describe('送り直したコメント: c1 が書けず、c2 が書け、c1 を�
     const seen2 = Number(rows.find((r) => r.id === 'c2')?.seenAt);
     expect(seen1).toBeGreaterThan(0);
     expect(seen1).toBeLessThan(seen2);
+    // 記録した PC の時間帯も一緒に残る(別の時間帯の PC で開いても、時計の表示を正しく読むため)
+    expect(rows.map((r) => r.seenTz)).toEqual([new Date(seen2).getTimezoneOffset(), new Date(seen1).getTimezoneOffset()]);
 
     // 画面の時刻: 送り直した c1 は、拾った時刻(c2 より前)
     expect(Number(c1?.capturedAt)).toBe(seen1);
