@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "05abe7ffea5f7dd12a750ed7e47f06ac11d493fe",
+  "base": "072368c87fdfc397b301b93a2dea6353f2a119e2",
+  "at": "2026-12-25T18:01:03+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートの投げ一覧の「時刻」を、配信開始からの経過時間から時計の時刻に変えた。経過時間しか分からない行は「開始から …」と書く。横の欄の投げ一覧は経過時間のままで、見出しを「経過」にした。",
+  "why": "見出しは「時刻」なのに中身が経過時間(7:29:10)で、コメントの表の時刻と並ぶと紛らわしかった。",
+  "focus": "1. src/lib/marketingGiftThrowLedger.js で、並び順と重複の見分けが前と同じか(publishedAt の有無・「—」・ページの履歴との突き合わせ)。2. row.timeLabel を経過時間として読んでいる別のコードが残っていないか。3. 横の欄と WEB の投げ一覧(src/lib/giftThrowLedgerTableHtml.js)に、時計の時刻が入って見出し「経過」と合わなくなる入り方があるか。",
+  "files": [
+    ".pending-changelog/marketing-gift-clock.md",
+    "src/lib/giftThrowLedgerTableHtml.js",
+    "src/lib/giftThrowLedgerTableHtml.test.js",
+    "src/lib/marketingGiftThrowLedger.js",
+    "src/lib/marketingGiftThrowLedger.test.js",
+    "tests/e2e/live-view-gift-history.spec.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1039,
+      "log": "20261226-024339-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
