@@ -57,6 +57,9 @@ describe('reportCommentsTableSection', () => {
     const build = (comments) => buildReportCommentsTableSectionHtml({ comments, formatDateTime, reportCommentsCsv: '' });
     expect(build([text, text])).toContain('記録した 2 件を表示しています。');
     expect(build([text, text, { ...text, ytKind: 'paid' }, { ...text, isCreator: true }])).toContain('記録した 4 件（コメント 2 件・ギフトや配信者の発言など 2 件）を表示しています。');
+    // 横の欄の「記録」の件数と見比べられるように、先に外した本人の行の数を書く
+    const own = buildReportCommentsTableSectionHtml({ comments: [text, text, { ...text, ytKind: 'paid' }], ownRowCount: 3, formatDateTime, reportCommentsCsv: '' });
+    expect(own).toContain('記録した 6 件から、配信者本人の 3 件を除いた 3 件（コメント 2 件・ギフトやお知らせなど 1 件）を表示しています。');
   });
 
   it('80件以下なら展開ボタンなし', () => {

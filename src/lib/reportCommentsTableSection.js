@@ -186,6 +186,7 @@ function reportCommentsExpandScriptHtml() {
 /**
  * @param {{
  *   comments?: ReportCommentTableRowInput[],
+ *   ownRowCount?: number,
  *   initialRows?: number,
  *   userKeyToResolvedThumb?: Map<string, string>,
  *   identiconResolver?: (uid: string) => string,
@@ -247,13 +248,18 @@ export function buildReportCommentsTableSectionHtml(input) {
       ? `<p class="guide-lead">残り ${overflowOmitted} 件は HTML サイズ制限のため展開ボタン対象外です（先頭 ${visibleComments.length + overflowCap} 件まで表示可能）。</p>`
       : '';
 
+  // 呼ぶ側が先に外した、配信者本人の行の数
+  const own = Number(input.ownRowCount) || 0;
   // ほかの章の「コメント」の件数と違って見える理由(ギフトや配信者の発言などの行)を、同じ数え方(isViewerCommentRow)で添える
   const speech = comments.filter((c) => isViewerCommentRow(c) && !isBroadcasterRow(c, '')).length;
-  const breakdown = speech < comments.length ? `（コメント ${speech} 件・ギフトや配信者の発言など ${comments.length - speech} 件）` : '';
+  const breakdown = speech < comments.length ? `（コメント ${speech} 件・${own > 0 ? 'ギフトやお知らせ' : 'ギフトや配信者の発言'}など ${comments.length - speech} 件）` : '';
+  const lead = own > 0
+    ? `記録した ${comments.length + own} 件から、配信者本人の ${own} 件を除いた ${comments.length} 件`
+    : `記録した ${comments.length} 件`;
   const displayNote =
     hiddenCount > 0
-      ? `<p class="guide-lead">記録した ${comments.length} 件${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : '件数が多いため HTML 内の全件 CSV は省略しています。'}</p>`
-      : `<p class="guide-lead">記録した ${comments.length} 件${breakdown}を表示しています。</p>`;
+      ? `<p class="guide-lead">${lead}${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : '件数が多いため HTML 内の全件 CSV は省略しています。'}</p>`
+      : `<p class="guide-lead">${lead}${breakdown}を表示しています。</p>`;
 
   return `
       <section class="card nl-report-comments-section" id="sec-all-comments" style="margin-top:12px;">

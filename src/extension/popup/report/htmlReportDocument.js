@@ -959,6 +959,7 @@ export async function buildHtmlReportDocument(
   const reportCsvFilename = `tsuioku-comments-${liveId || 'unknown'}.csv`;
   const commentsTableSectionHtml = buildReportCommentsTableSectionHtml({
     comments: commentsForReport,
+    ownRowCount: comments.length - commentsForReport.length,
     userKeyToResolvedThumb,
     identiconResolver: deps.getCachedAnonymousIdenticonDataUrl,
     formatDateTime,
