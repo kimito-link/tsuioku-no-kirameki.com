@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1834 件
+## ⚠️ 役割コメントが無いソース 22 / 1837 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (180)
+- 📁 **.cross-review/** (182)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -213,6 +213,7 @@
   - `20261225-33b0b024.json`
   - `20261225-34a38802.json`
   - `20261225-3de669b6.json`
+  - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
   - `20261225-5aaccab0.json`
@@ -223,6 +224,7 @@
   - `20261225-7e34501e.json`
   - `20261225-80624721.json`
   - `20261225-83a2df1f.json`
+  - `20261225-8ad8e680.json`
   - `20261225-92c67c59.json`
   - `20261225-9364ea08.json`
   - `20261225-96c46110.json`
@@ -1544,7 +1546,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3880)
+- 📁 **src/** (3883)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1581,7 +1583,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (308)
+  - 📁 **extension/** (309)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1725,6 +1727,7 @@
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptFetchJsonLiveSwitch.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
+    - `pageInterceptHarnessTeardown.test.js`
     - `pageInterceptNdgrDedupeLiveSwitch.test.js`
     - `pageInterceptNdgrInFlightLiveSwitch.test.js`
     - `pageInterceptNonFetchLiveSwitch.test.js`
@@ -2075,7 +2078,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3363)
+  - 📁 **lib/** (3365)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4625,6 +4628,8 @@
     - `selfPostedRecentsOwner.js` — 自分の投稿の控え(nls_self_posted_recents)の「書き手は裏方(service worker)ただ1人」にする入口。
     - `selfPostedRecentsOwner.test.js`
     - `selfPostedRecentsSingleWriter.wiring.test.js`
+    - `selfPostedSendNote.js` — 会場・スマホなど、横の欄の外から公式のコメント欄へ送るときの「自分の投稿の控え」。
+    - `selfPostedSendNote.test.js`
     - `selfPostedTimedOutSend.test.js`
     - `selfWrittenCoversMirrorBundle.test.js`
     - `selfWrittenCoversNonCommentTriggers.test.js`
@@ -5516,7 +5521,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (221)
+- 📁 **tests/** (226)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5530,7 +5535,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (201)
+  - 📁 **e2e/** (205)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5619,12 +5624,15 @@
     - `multitab-monkey-no-blank.spec.js`
     - `multitab-storage-contention.spec.js`
     - `negative-comments-toggle.spec.js`
+    - `nico-channel-next-program.spec.js`
+    - `nico-gift-and-anon-once.spec.js`
     - `nico-program-ended.spec.js`
     - `nico-record-merge-and-switch.spec.js`
     - `nico-timeshift-parity.spec.js`
     - `nico-user-profile-resolve.spec.js`
     - `nico-user-watch-url.spec.js`
     - `nico-video-past-log-walk.spec.js`
+    - `nicoWatchMock.js` — ニコ生の視聴ページの代わり。記録の画面と保存を、本物のサイトへ出ずに確かめる試験で使う。
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`
     - `operator-gift-sort-unconverted-currency.spec.js`
@@ -5671,6 +5679,7 @@
     - `same-face-venue-and-panel.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `screen-readability.spec.js`
+    - `self-posted-any-route.spec.js`
     - `self-posted-burst-mark.spec.js`
     - `showroom-recording.spec.js`
     - `sidepanel-first-byte-paint.spec.js`
@@ -5738,11 +5747,12 @@
     - `youtube-video-reply-thread.spec.js`
     - `yt-chat-recording.spec.js`
     - `yt-gift-unconverted-currency.spec.js`
-  - 📁 **helpers/** (6)
+  - 📁 **helpers/** (7)
     - `countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
     - `failInlineImg.js` — ⚠️ 役割コメント無し
     - `laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
+    - `pageInterceptHarness.js` — 本物の src/extension/page-intercept-entry.js を試験の中で読み込むときの、後片付けの共通の手順。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
     - `wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
   - 📁 **setup/** (2)

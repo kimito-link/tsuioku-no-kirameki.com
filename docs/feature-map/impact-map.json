@@ -4026,6 +4026,20 @@
       ]
     },
     {
+      "file": "src/lib/commentPostRetriable.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "status"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ"
+      ]
+    },
+    {
       "file": "src/lib/commentPostUi.js",
       "featureCount": 3,
       "features": [
@@ -6465,18 +6479,6 @@
     },
     {
       "file": "src/lib/commentPostDiagKey.js",
-      "featureCount": 2,
-      "features": [
-        "popup",
-        "status"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)",
-        "状態速報ページ"
-      ]
-    },
-    {
-      "file": "src/lib/commentPostRetriable.js",
       "featureCount": 2,
       "features": [
         "popup",
@@ -13557,6 +13559,16 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/selfPostedSendNote.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
       ]
     },
     {

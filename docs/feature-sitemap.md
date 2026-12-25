@@ -50,7 +50,7 @@
   - `src/lib/ndgrViewBasePick.js`
 - **コメント重複除去(NDGR)** — 再送/再接続/relay overlap の重複を liveId+messageId の canonical key で排除
   - `src/lib/ndgrMessageDedupe.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 71</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 72</summary>
 
 - `extension-youtube/content-chat.js` — YouTube Live チャット欄 DOM の監視・コメント取得バンドル
 - `extension-youtube/src/background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
@@ -122,6 +122,7 @@
 - `src/lib/twitch/twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
 - `src/lib/userIdPreference.js` — コメント記録まわり: userId の「観測強度」（数字 ID を匿名系より優先する等）
 - `src/lib/youtube/ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
+- `tests/helpers/pageInterceptHarness.js` — 本物の src/extension/page-intercept-entry.js を試験の中で読み込むときの、後片付けの共通の手順。
 - `tests/helpers/wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
 
 </details>
@@ -136,7 +137,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 119</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 120</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -255,6 +256,7 @@
 - `src/lib/youtube/ytStreamStorePolicy.js` — YouTube Live 配信コメントの保存要約・IndexedDB レコード正規化・差分更新状態計算（純関数）
 - `src/lib/youtube/ytTailAfterFull.js` — v0.1.1983: 全件を一度渡したあとのテール(新着の差分)を、短くして渡す。
 - `src/lib/youtube/ytViewerSampler.js` — YouTube の同時視聴者数を、パネルを閉じていても1分ごとに記録する(2026-11-05 りんく
+- `tests/e2e/nicoWatchMock.js` — ニコ生の視聴ページの代わり。記録の画面と保存を、本物のサイトへ出ずに確かめる試験で使う。
 - `tests/e2e/readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
 - `tests/e2e/recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
 
@@ -427,7 +429,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 437</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 438</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -725,6 +727,7 @@
 - `src/lib/scrollWhiteoutProbe.js` — スクロール時の「白化(画面が一瞬白くなる)」を観測するための純判定。
 - `src/lib/scrollWhiteoutReport.js` — スクロール白化(下にスクロールすると重く・一瞬白くなって・遅れて描画される)を状態速報の
 - `src/lib/selfActionCelebration.js` — アプリから自分が操作した直後に返す軽量演出の spec。
+- `src/lib/selfPostedSendNote.js` — 会場・スマホなど、横の欄の外から公式のコメント欄へ送るときの「自分の投稿の控え」。
 - `src/lib/sessionCommentCache.js` — v0.1.650: JSONキャッシュ即時表示の本丸。「開いた瞬間に全コメント表示・ローディングなし」。
 - `src/lib/showroom/srCommentInput.js` — SHOWROOM の公式コメント欄を探す(会場の「ここから発言」は拾わない)。
 - `src/lib/sidepanelIframeLoader.js` — サイドパネルの iframe(中の popup)の読み込みを「親の最初の描画のあと」まで遅らせる、読み込み役(時計・iframe は引数で受け取る)。v0.1.1693
@@ -2112,7 +2115,8 @@
 - `v0.1.2625` 2026-12-25 — ニコ生のチャンネルで次の枠に前の枠が混ざらない
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 
-### 🙂 匿名(184) (5版)
+### 🙂 匿名(184) (6版)
+- `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 - `v0.1.2635` 2026-12-25 — 名前と顔を覚えるときの重さを減らしました
 - `v0.1.2632` 2026-12-25 — 貼り付け表示で崩した形の危ないリンクも外すように
@@ -2120,6 +2124,7 @@
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
 
 ### 🏟 会場・席 (17版)
+- `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 - `v0.1.2637` 2026-12-25 — 送り直したコメントを拾った時刻で並べる
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 - `v0.1.2635` 2026-12-25 — 名前と顔を覚えるときの重さを減らしました
@@ -2136,7 +2141,6 @@
 - `v0.1.2621` 2026-12-25 — 何も開いていないときの案内を分かりやすくしました
 - `v0.1.2620` 2026-12-25 — 場の空気にフォローやレイドの知らせを数えない
 - `v0.1.2619` 2026-12-25 — Instagram の投稿のコメントが見られます
-- `v0.1.2618` 2026-12-25 — 配信者ページの放送でも記録と送信が動く
 
 ### 🎁 ギフト (4版)
 - `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
