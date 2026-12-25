@@ -211,6 +211,14 @@ describe('Slate の欄(Twitch)', () => {
     expect(document.execCommand).not.toHaveBeenCalled();
   });
 
+  it('触れたとたんにサイトが欄を閉じたら(ルールの同意待ち)、何も書かずに失敗を返す', async () => {
+    const { el, state } = mountSlate();
+    el.addEventListener('focus', () => el.setAttribute('contenteditable', 'false'));
+    expect(await insertTextIntoChatEditableAsync(el, 'こんばんわ', { sleep: nap })).toEqual({ ok: false, reason: 'value-not-set' });
+    expect(state.value).toBe('');
+    expect(el.textContent).toBe('');
+  });
+
   it('同じ文が画面にだけ残っていても、成功と決めずに入れ直す', async () => {
     const { el, state } = mountSlate('お');
     expect(await insertTextIntoChatEditableAsync(el, 'お', { sleep: nap })).toMatchObject({ ok: true });

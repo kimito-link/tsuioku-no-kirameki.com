@@ -339,3 +339,48 @@ for (const service of SERVICES) {
     });
   });
 }
+
+// 2026-12-26 りんく(Twitch の maimaittv): 会場では「公式の入力欄に文字を入れられませんでした」、続けて横の欄では
+//   「チャットの入力欄がありません」と出た。本当の理由はチャットルールの同意待ちで、どちらも次に何をすればよいか分からなかった。
+test('twitch: ルールの同意待ちなら、会場でも横の欄でも理由が出て、同意のあとは送れる', async ({ context, hub }) => {
+  test.setTimeout(180_000);
+  const service = /** @type {Service} */ (SERVICES.find((s) => s.label === 'twitch'));
+  /** @type {any} */ (hub).box.onSocket = service.onSocket;
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
+  const page = await context.newPage();
+  await service.routes({ context, page, hub: /** @type {any} */ (hub), state: {} });
+  await page.goto(service.url);
+  await expect.poll(async () => (await readRecordRows(sw, service.key)).length, { timeout: 40_000 }).toBeGreaterThanOrEqual(people.length);
+  await page.evaluate(() => { /** @type {any} */ (window).__needRules = true; });
+  await page.setViewportSize({ width: 430, height: 1000 }); // 横の欄を開いた狭い画面
+  await openInlineVenue(page);
+  const status = page.locator('.nlsb-compose-status');
+  const input = page.locator('.nlsb-compose-input');
+  const sent = () => page.evaluate(() => /** @type {any} */ (window).__sent);
+
+  await input.fill(MY_TEXT);
+  await page.locator('.nlsb-compose-send').click();
+  await expect(status).toHaveText('会場を閉じて Twitch のチャットルールに同意すると送れます。', { timeout: 10_000 });
+  expect(await status.evaluate((el) => el.scrollHeight - el.clientHeight), '理由が切れずに全部読める').toBeLessThanOrEqual(1);
+  await expect(input).toHaveValue(MY_TEXT);
+
+  const ext = await context.newPage();
+  await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+  const viaPanel = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'よこの欄から' }), service.key);
+  expect(viaPanel).toMatchObject({ ok: false, reason: 'chat-rules' });
+  const fail = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_tw_send_fail'))).yt_diag_tw_send_fail;
+  expect(fail).toMatchObject({ reason: 'chat-rules', box: { open: 0, locked: 1, rules: true, button: 'disabled' } });
+
+  // 同意の窓ではない理由で欄が閉じているときは、「入力欄がありません」とは言わない
+  await page.evaluate(() => { /** @type {HTMLElement} */ (document.getElementById('rules')).dataset.testSelector = ''; });
+  const locked = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'せいげん中' }), service.key);
+  expect(locked).toMatchObject({ ok: false, reason: 'chat-restricted' });
+  expect(await sent()).toEqual([]);
+
+  await page.bringToFront();
+  await page.evaluate(() => document.getElementById('rules')?.click());
+  await input.fill(MY_TEXT);
+  await page.locator('.nlsb-compose-send').click();
+  await expect.poll(sent, { timeout: 15_000 }).toEqual([MY_TEXT]);
+  await expect(status).toHaveText('送信しました', { timeout: 10_000 });
+});

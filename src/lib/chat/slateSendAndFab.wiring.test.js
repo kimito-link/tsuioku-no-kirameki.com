@@ -17,7 +17,7 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
       expect(src).toContain('chatEditableHasExactText(input, text)');
       expect(src).not.toMatch(/input\.textContent\s*=\s*text/);
       expect(src).toContain("reason: 'value-not-set'");
-      expect(src).toContain('reason: inserted.reason');
+      expect(src).toMatch(/(?:reason: |twInputBlockReason\()inserted\.reason/);
     }
   });
 

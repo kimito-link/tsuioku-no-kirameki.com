@@ -14,7 +14,7 @@ describe('送信の文字入れは共通の口を通る(全サービス)', () =>
     const src = readYt(file);
     expect(src).toContain("from '../../src/lib/chat/slateEditableInsert.js'");
     expect(src).toContain('await insertTextIntoChatEditableAsync(input, text, { sleep');
-    expect(src).toMatch(/if \(!inserted\.ok\)[\s\S]{0,220}reason: inserted\.reason/);
+    expect(src).toMatch(/if \(!inserted\.ok\)[\s\S]{0,220}(?:reason: |twInputBlockReason\()inserted\.reason/);
     expect(src).not.toMatch(/document\.execCommand\('insertText'/);
     expect(src).not.toContain('insertTextIntoSlateEditable(');
   });

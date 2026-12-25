@@ -420,6 +420,8 @@ async function insertIntoSlateAsync(el, want, nap, waitMs) {
     await emptySlateEditable(el, nap);
     focusAndPrepareSelection(el);
     await nap(SLATE_TICK_MS);
+    // 触れたとたんにサイトが欄を閉じることがある(Twitch のルールの同意待ち)。閉じた欄には何も書かない
+    if (el.getAttribute('contenteditable') === 'false') return { ok: false, reason: 'value-not-set' };
     apply();
     for (let t = 0; t <= waitMs; t += SLATE_TICK_MS) {
       await nap(SLATE_TICK_MS);
