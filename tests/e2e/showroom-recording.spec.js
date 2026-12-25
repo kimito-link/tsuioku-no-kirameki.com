@@ -216,8 +216,8 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   // 公式の順位(pt つき)が YouTube のトップファンと同じ置き場に入る
   const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);
   expect(board.rows.slice(0, 2)).toEqual([
-    { rank: 1, name: 'ギフトさん', xp: 7000, iconUrl: '' },
-    { rank: 2, name: 'ファンA', xp: 300, iconUrl: '' },
+    { rank: 1, name: 'ギフトさん', xp: 7000, iconUrl: '', id: 'sr:13' },
+    { rank: 2, name: 'ファンA', xp: 300, iconUrl: '', id: 'sr:11' },
   ]);
 
   // 配信のまとめ(部屋の名前・視聴数・開始時刻)

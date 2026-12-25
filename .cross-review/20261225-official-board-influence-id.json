@@ -3,7 +3,7 @@
   "base": "592f190eb",
   "at": "2026-12-25T00:40:00+00:00",
   "fixedBy": "claude",
-  "what": "各サービスの公式の順位表(Kick・Twitch・ふわっち・ツイキャス・ミクチャ・SHOWROOM)の行に、応答に入っている人の ID をチャットの人と同じ形(kk:/tw:@/ww:/tc:/mx:/sr:)で持たせ、ytLeaderboardToKoken→officialDomRankingRowsToStripRooms→順位の行の絵まで influenceId として通す。札と計器だけがそれを使い、userKey は合成キーのまま。順位表に載った人は話していなくても、Kick・ツイキャス・ミクチャ・SHOWROOM の入口がチャットの人と同じ読み取りの順番待ちに足す",
+  "what": "各サービスの公式の順位表(Kick・Twitch・ふわっち・ツイキャス・ミクチャ・SHOWROOM)の行に、応答に入っている人の ID をチャットの人と同じ形(kk:/tw:@/ww:/tc:/mx:/sr:)で持たせ、ytLeaderboardToKoken→officialDomRankingRowsToStripRooms→順位の行の絵まで influenceId として通す。札と計器だけがそれを使い、userKey は合成キーのまま。順位表に載った人は話していなくても、ツイキャス・ミクチャ・SHOWROOM の入口が人数の読み取りに足す。Kick は問い合わせの回数制限が厳しく、足すと話している人の顔が遅れた(e2e で確認)ので足さない",
   "why": "2026-12-25 会社PC の計器で、Kick・ツイキャス・ミクチャ・SHOWROOM の POP の貢献ランキングは10顔すべて ID なし(札を出せない)だった。応答には ID があるのに、行が名前・数・顔だけになっていた。身元を通した版を会社PC で数えると ID なしは0になったが、順位表の人の多くは話しておらず人数を読みに行く対象に入らず、45秒たっても未読だった(Kick 10/10・SHOWROOM 10/10)",
   "focus": "userPageUrl・userKey を変えない(数字の ID を付けるとギフト列・りんく段に数が結びつく=ytLeaderboardToKoken の既存の注意)。身元は決まった形だけ通す(正規表現)。YouTube のトップファンは応答に ID が無いので変わらない",
   "files": [
@@ -27,9 +27,11 @@
     "src/extension/popup-entry.js",
     "src/lib/officialRankInfluenceId.test.js",
     ".pending-changelog/official-board-influence-id.md",
-    "extension-youtube/src/kick-content-entry.js",
     "extension-youtube/src/mx-content-entry.js",
-    "extension-youtube/src/sr-content-entry.js"
+    "extension-youtube/src/sr-content-entry.js",
+    "tests/e2e/kick-recording.spec.js",
+    "tests/e2e/mixch-recording.spec.js",
+    "tests/e2e/showroom-recording.spec.js"
   ],
   "reviewers": [
     {

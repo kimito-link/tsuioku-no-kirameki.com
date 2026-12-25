@@ -11,7 +11,7 @@
 //   - Pusher のイベント名・項目名は公式の文書が無い。計器(yt_diag_kk_chat)で PC 実測して確かめる。
 
 import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
-import { kickSlugOfName, parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, parseKickDeleted, parseKickTime } from '../../src/lib/kick/kickChatParse.js';
+import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, parseKickDeleted, parseKickTime } from '../../src/lib/kick/kickChatParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { isModerationCommandText } from '../../src/lib/moderationActions.js';
 try {
@@ -531,8 +531,6 @@ function startReader(slug, key, ids) {
     diag.boardRows = rows.length;
     diag.boardFrom = from;
     safeSendMessage({ type: 'YT_LEADERBOARD', payload: { videoId: key, rows } });
-    // 順位表の人は話していなくても顔に札を出すので、人数もチャットの人と同じ順番待ちで聞く
-    void lookupIcons(rows.map((/** @type {any} */ r) => kickSlugOfName(r?.name)).filter(Boolean));
     saveDiagSoon();
   };
   // 順位表を API で読む。答えるのはチャンネル id(2026-11-08 PC 実測・ユーザー id は空の一覧)。念のためユーザー id も試す

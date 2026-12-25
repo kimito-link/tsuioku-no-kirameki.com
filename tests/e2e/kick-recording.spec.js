@@ -344,8 +344,8 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   // 公式の Kicks ランキング(開いた時点は API・以後はソケット)が、YouTube のトップファンと同じ置き場に入る
   const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);
   expect(board.rows.slice(0, 2)).toEqual([
-    { rank: 1, name: 'Kicker', xp: 9502, iconUrl: '' },
-    { rank: 2, name: 'ファンA', xp: 300, iconUrl: '' },
+    { rank: 1, name: 'Kicker', xp: 9502, iconUrl: '', id: 'kk:1002' },
+    { rank: 2, name: 'ファンA', xp: 300, iconUrl: '', id: 'kk:1001' },
   ]);
 
   // 配信のまとめ(配信者・同接・開始時刻)
