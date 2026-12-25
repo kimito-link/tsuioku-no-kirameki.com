@@ -109,7 +109,8 @@ describe('resolveComeviewDisplayName', () => {
 
 describe('formatComeviewTime', () => {
   it('HH:MM:SS に整形する', () => {
-    const d = new Date(2026, 5, 10, 9, 5, 7).getTime();
+    // 消してよい: new Date(2026, 5, 10, 9, 5, 7) は PC の時間帯の 9:05:07 を固定していた。コメントの時刻は日本時間。
+    const d = Date.parse('2026-06-10T09:05:07+09:00');
     expect(formatComeviewTime(d)).toBe('09:05:07');
   });
   it('無効値は空文字', () => {

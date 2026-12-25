@@ -126,10 +126,9 @@ describe('giftThrowsSectionHtml(外部入力の検疫)', () => {
 
 describe('いつ投げたか(v0.1.1663)', () => {
   const at = Math.floor((NOW - 12 * 60_000) / 1000);
-  const clock = (() => {
-    const d = new Date(at * 1000);
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  })();
+  // 消してよい: 期待の時刻を PC の時間帯の getHours で作っていた(日本以外の PC の時刻を正しいとして固定していた)。
+  //   時計の時刻は日本時間(NOW=2027-01-15 17:00 JST の12分前)。
+  const clock = '16:48';
   it('★公開時刻があれば、時計の時刻・何分前・配信内の経過を並べる', () => {
     const r = call([row({ publishedAt: at })]);
     expect(r.rows[0].at).toBe(at * 1000);

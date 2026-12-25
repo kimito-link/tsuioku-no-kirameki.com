@@ -14,6 +14,8 @@
  *   - 件数は上限つき(無制限に増やさない)。
  */
 
+import { jstParts } from './kouhaku/time.js';
+
 /** 保存キーの固定 prefix(prune 側が import して使う=キー文字列の正本はここ1箇所)。 */
 export const AD_OBS_STORAGE_PREFIX = 'nls_ad_obs_';
 
@@ -102,10 +104,10 @@ function rel(ms, nowMs) {
   return '';
 }
 
-/** @param {number} ms */
+/** 日本時間の時刻(PC の時間帯によらない) @param {number} ms */
 function clock(ms) {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const d = jstParts(new Date(ms));
+  return `${String(d.hour).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;
 }
 
 /** @param {number} n */

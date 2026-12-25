@@ -5,15 +5,16 @@
  */
 
 import { SPEECH_STATE_KEY as STATE_KEY, SPEECH_STORAGE_PREFIX, readSpeechLog, speechStorageKey } from '../lib/platform/speechTranscript.js';
+import { jstParts } from '../lib/kouhaku/time.js';
 
 /** 差し込んだ側は4秒おきに状態を書く。これより古ければ止まったとみなす(タブを閉じた・移った)。 */
 const STATE_STALE_MS = 15_000;
 const LIST_MAX = 50;
 
-/** @param {number} at */
-function clock(at) {
-  const d = new Date(at);
-  return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+/** 話した時刻(日本時間。PC の時間帯によらない) @param {number} at */
+export function speechLineClock(at) {
+  const d = jstParts(new Date(at));
+  return [d.hour, d.minute, d.second].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 /** @param {string} a @param {string} b */
@@ -83,7 +84,7 @@ export function wireSpeechTranscriptPanel(deps) {
       const li = document.createElement('li');
       const t = document.createElement('time');
       t.dateTime = new Date(s.at).toISOString();
-      t.textContent = clock(s.at);
+      t.textContent = speechLineClock(s.at);
       li.append(t, s.text);
       return li;
     }));

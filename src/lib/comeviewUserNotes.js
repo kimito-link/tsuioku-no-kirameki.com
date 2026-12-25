@@ -10,6 +10,7 @@
 // このファイルは判定・整形の核ロジックだけ(DOM/storage/chrome.* 非依存・テスト可能)。
 
 import { isGenericComeviewName } from './comeviewRows.js';
+import { jstParts } from './kouhaku/time.js';
 // ★匿名NNN の採番は nicoUserPage.js が正本（2本に割れていたのを 2026-08-30 に統合）。
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { isNiconicoHashedAnonymousUserId } from './nicoAnonymousDisplay.js';
@@ -168,7 +169,7 @@ export function comeviewVoiceReadName(item, note) {
 export function formatComeviewTime(ms) {
   const n = Number(ms);
   if (!Number.isFinite(n) || n <= 0) return '';
-  const d = new Date(n);
+  const d = jstParts(new Date(n)); // 日本時間(PC の時間帯によらない)
   const p = (/** @type {number} */ x) => String(x).padStart(2, '0');
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${p(d.hour)}:${p(d.minute)}:${p(d.second)}`;
 }

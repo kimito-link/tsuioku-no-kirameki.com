@@ -16,6 +16,7 @@
 
 import { ageMsOf } from './timeAuthority.js';
 import { formatVenueHoverRelativeTime } from './venueHoverCard.js';
+import { jstParts } from './kouhaku/time.js';
 
 const NUMERIC_UID_RE = /^[1-9]\d{0,17}$/;
 const STALE_MS = 5 * 60_000;
@@ -152,8 +153,8 @@ const pad2 = (n) => String(n).padStart(2, '0');
 export function giftThrowWhenLabel(row, nowMs) {
   const parts = [];
   if (row.at > 0) {
-    const d = new Date(row.at);
-    const clock = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    const d = jstParts(new Date(row.at)); // 日本時間(PC の時間帯によらない)
+    const clock = `${pad2(d.hour)}:${pad2(d.minute)}`;
     const rel = formatVenueHoverRelativeTime(row.at, nowMs);
     parts.push(rel ? `${clock}(${rel})` : clock);
   }

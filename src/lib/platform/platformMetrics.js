@@ -10,6 +10,7 @@
  */
 
 import { NATIVE_TOTAL_CURRENCY_CODES, nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
+import { jstParts } from '../kouhaku/time.js';
 import { likesLabelFor, officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS, youtubeHypeRankChip } from '../videoWatch/videoOfficialMetrics.js';
 import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
@@ -936,9 +937,9 @@ const SERVICE_NAME = Object.freeze({ twitch: 'Twitch', kick: 'Kick', youtube: 'Y
 function countSinceChip(id, support) {
   const at = num(support?.firstRecordedAt);
   if (at == null || at <= 0) return [];
-  const d = new Date(at);
-  const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-  const day = `${d.getMonth() + 1}月${d.getDate()}日`;
+  const d = jstParts(new Date(at)); // 日本時間(PC の時間帯によらない)
+  const hm = `${d.hour}:${String(d.minute).padStart(2, '0')}`;
+  const day = `${d.month}月${d.day}日`;
   const svc = SERVICE_NAME[/** @type {keyof typeof SERVICE_NAME} */ (id)] || 'この配信サービス';
   return [{
     key: 'countSince',
