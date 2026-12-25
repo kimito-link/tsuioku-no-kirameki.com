@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1829 件
+## ⚠️ 役割コメントが無いソース 22 / 1831 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (173)
+- 📁 **.cross-review/** (175)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -226,6 +226,8 @@
   - `20261225-96ee1fa5.json`
   - `20261225-98af897a.json`
   - `20261225-a10a4a8b.json`
+  - `20261225-b012e62a.json`
+  - `20261225-bdc9a95f.json`
   - `20261225-c116270a.json`
   - `20261225-cb7de674.json`
   - `20261225-cdbf4281.json`
@@ -1278,13 +1280,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (227)
+- 📁 **scripts/** (228)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (22)
+  - 📁 **lib/** (23)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1304,6 +1306,7 @@
     - `instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
     - `single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
     - `single-source-rules.test.js`
+    - `storage-notice-meter.mjs` — 重さの計器(measure-*-load.mjs)で共用: storage の変化の知らせが、画面1つに何文字届いたかを鍵の種類ごとに数える。
     - `today-jst.mjs` — 運用日（JST）を返す唯一の正本。
     - `unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
     - `unbuilt-edits.test.js`
@@ -1535,7 +1538,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3870)
+- 📁 **src/** (3872)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2066,7 +2069,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3353)
+  - 📁 **lib/** (3355)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3771,6 +3774,8 @@
     - `laneMirrorPublishNotSkipped.wiring.test.js`
     - `laneMirrorPublishPace.js` — 応援レーンの鏡(nls_lane_mirror_v1 / nls_lane_mirror_v2_<lv>)を書く間隔を、人数に合わせて決める(v0.1.1973)。
     - `laneMirrorPublishPace.test.js`
+    - `laneMirrorReaders.js` — 【層】L1 配線(storage を引数で受ける)
+    - `laneMirrorReaders.test.js`
     - `laneMirrorRecentTextsCarry.test.js`
     - `laneMirrorWriteGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `laneMirrorWriteGate.test.js`

@@ -408,6 +408,7 @@
     "src/lib/laneMirrorKey.js",
     "src/lib/laneMirrorPerLivePublish.js",
     "src/lib/laneMirrorPublishPace.js",
+    "src/lib/laneMirrorReaders.js",
     "src/lib/laneMirrorWriteGate.js",
     "src/lib/laneMirrorWriterYield.js",
     "src/lib/laneProgressiveFill.js",

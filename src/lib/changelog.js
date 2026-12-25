@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2634',
+    date: '2026-12-25',
+    summary: '長い配信を何本も開いたときの重さを減らしました',
+    items: Object.freeze([
+      '人数の札の控えは、足した人だけを書くようにしました。配信を何本も開いていても、画面が引っかかりにくくなります。',
+      '会場を開いていないときは、会場へ渡す応援の列の控えを15秒に1回にまとめます。会場を開いたらすぐ最新に戻ります。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2633',
     date: '2026-12-25',
     summary: '保存に失敗している間のコメントを捨てず後で書く',
@@ -243,15 +252,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '戻る・進むで番組を移ったときも、今見ている番組のコメントとして重複を見分けるようにしました',
       '同じタブのまま次の放送へ移った直後に、前の番組のコメントが移った先の番組の記録に入ることがあったのを直しました',
       '前の番組の過去ログがあとから届き終えても、移った先の番組の件数・会場・読み上げに混ざらないようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2614',
-    date: '2026-12-24',
-    summary: 'ABEMA の録画の題を読みやすくしました',
-    platforms: Object.freeze(['abema']),
-    items: Object.freeze([
-      'ABEMA の録画や見逃し配信で、話の題と番組名がつながって出たり、最後に「(ニュース)」が残ったりする不具合を直しました。',
     ]),
   })
 ]);
