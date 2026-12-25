@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "5a9dddaff131e9fe6b87ee6970d92bb735d74182",
+  "base": "3d79e046972c2959984e0375341b74dfe2b4a554",
+  "at": "2026-12-25T22:08:31+00:00",
+  "fixedBy": "claude",
+  "what": "較正データ・記録サマリ・MCP用JSONの保存ボタンを続けて押したとき、保存が何回も走るのを、既存の in-flight ガードで1回にした",
+  "why": "遅い PC でダブルクリック・連打すると保存ダイアログが何枚も開いていた",
+  "focus": "保存が失敗・取り消しされたあとに次の押下が通るか・別の保存を止めていないか",
+  "files": [
+    ".pending-changelog/qa-x239-save-double-click.md",
+    "src/extension/popup/init/devMonitorExport.js",
+    "src/extension/popup/init/devMonitorExportDoubleClick.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
