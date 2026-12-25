@@ -37,6 +37,26 @@ export const COMMENT_ANSWERS_MIN_PEOPLE = 5;
 export const COMMENT_QUESTIONS_MAX_SHOW = 2;
 export const COMMENT_QUESTION_MAX_LEN = 40;
 export const COMMENT_TOPICS_RECENT_MIN = 20;
+/** 質問・弾幕の1つに載せる「書いた人」の数の上限(鏡を重くしない)。一文がそのまま出る人は必ず先頭に入れる。 */
+export const COMMENT_TOPIC_AUTHORS_MAX = 40;
+/**
+ * 2026-12-25: 質問・弾幕の1つ → 書いた人(コメントの userId・一文がそのまま出る人が先頭)。
+ *   スマホで隠した人の一文を「話題・質問」から抜くために鏡へ載せる(serializeCommentTopics の uids)。
+ *   結果の形(text・people)は変えないので、横で持つ。
+ * @type {WeakMap<object, string[]>}
+ */
+const _topicAuthors = new WeakMap();
+/** @template {object} T @param {T} item @param {string} by 一文がそのまま出る人 @param {Set<string>} all @returns {T} */
+function rememberTopicAuthors(item, by, all) {
+  const list = [...new Set([by, ...all].filter(Boolean))].slice(0, COMMENT_TOPIC_AUTHORS_MAX);
+  if (list.length) _topicAuthors.set(item, list);
+  return item;
+}
+/** @param {object} item */
+function topicAuthorsField(item) {
+  const uids = _topicAuthors.get(item);
+  return uids ? { uids } : {};
+}
 /** 本文→語、語→除外か、の記憶の上限（超えたら作り直す）。 */
 export const COMMENT_TOPICS_TOKEN_MEMO_MAX = 4000;
 /** @type {Map<string, readonly string[]>} */
@@ -350,9 +370,10 @@ export function serializeCommentTopics(result) {
       people: t.people,
       phrase: !!t.phrase,
     })),
-    danmaku: (result.danmaku || []).map((d) => ({ text: d.text, people: d.people })),
+    // uids: 書いた人(スマホで隠した人の一文を抜く・古いスマホは読まない)
+    danmaku: (result.danmaku || []).map((d) => ({ text: d.text, people: d.people, ...topicAuthorsField(d) })),
     answers: (result.answers || []).map((a) => ({ label: a.label, people: a.people })),
-    questions: (result.questions || []).map((q) => ({ text: q.text, people: q.people })),
+    questions: (result.questions || []).map((q) => ({ text: q.text, people: q.people, ...topicAuthorsField(q) })),
     status: result.status,
     emptyTitle: result.emptyTitle,
     emptyWhy: result.emptyWhy,
@@ -749,7 +770,7 @@ export function extractCommentTopics(source, opts = {}) {
     : `読み込んだ ${loaded.toLocaleString('ja-JP')} 件から（このPCの中だけ。公式の全件ではありません）`;
 
   // 弾幕: 同じ一文を何人もが送ったもの。話題の数えから外し、別に返す(ニコ生では盛り上がりの印なので捨てない)。
-  /** @type {Map<string, { text: string, people: Set<string> }>} */
+  /** @type {Map<string, { text: string, people: Set<string>, by: string, uids: Set<string> }>} */
   const lines = new Map();
   // 直近: 新しい側の一部。話題の並べ方と答えの集計で使う。
   const recentFrom = loaded - Math.min(loaded, Math.max(COMMENT_TOPICS_RECENT_MIN, Math.ceil(loaded * COMMENT_TOPICS_RECENT_SHARE)));
@@ -772,7 +793,7 @@ export function extractCommentTopics(source, opts = {}) {
 
   // 質問: 直近の「？」「〜ですか」で終わる文。同じ話題の語を含む質問は1つにまとめて人数を数える(新しい一文を代表に)。
   //   配信者が口で答えたかは記録に残らないので、流れて拾いにくい直近の質問を並べる。
-  /** @type {Map<string, { text: string, people: Set<string>, last: number }>} */
+  /** @type {Map<string, { text: string, people: Set<string>, last: number, by: string, uids: Set<string> }>} */
   const asked = new Map();
   for (let i = recentFrom; i < loaded; i += 1) {
     const c = used[i];
@@ -785,21 +806,23 @@ export function extractCommentTopics(source, opts = {}) {
     let cur = asked.get(key);
     if (!cur) {
       if (asked.size >= COMMENT_TOPICS_MAX_KEYS) continue;
-      cur = { text, people: new Set(), last: i };
+      cur = { text, people: new Set(), last: i, by: '', uids: new Set() };
       asked.set(key, cur);
     }
     cur.text = text;
     cur.last = i;
     cur.people.add(personOf(c, i));
+    cur.by = str(c.userId).trim(); // 出る一文は新しい人のもの
+    if (cur.by) cur.uids.add(cur.by);
   }
   /** @type {CommentQuestion[]} */
   const questions = [...asked.values()]
     .sort((a, b) => b.people.size - a.people.size || b.last - a.last)
     .slice(0, COMMENT_QUESTIONS_MAX_SHOW)
-    .map((q) => ({
+    .map((q) => rememberTopicAuthors({
       text: q.text.length > COMMENT_QUESTION_MAX_LEN ? `${safeSlice(q.text, COMMENT_QUESTION_MAX_LEN - 1)}…` : q.text,
       people: q.people.size,
-    }));
+    }, q.by, q.uids));
   const questionsSig = questions.map((q) => `${q.text}:${q.people}`).join(',');
 
   used.forEach((c, i) => {
@@ -809,10 +832,12 @@ export function extractCommentTopics(source, opts = {}) {
     let cur = lines.get(key);
     if (!cur) {
       if (lines.size >= COMMENT_TOPICS_MAX_KEYS) return;
-      cur = { text: str(c.text).replace(/\s+/g, ' ').trim(), people: new Set() };
+      cur = { text: str(c.text).replace(/\s+/g, ' ').trim(), people: new Set(), by: str(c.userId).trim(), uids: new Set() };
       lines.set(key, cur);
     }
     cur.people.add(personOf(c, i));
+    const uid = str(c.userId).trim();
+    if (uid) cur.uids.add(uid);
   });
   /** @type {Set<string>} */
   const danmakuKeys = new Set();
@@ -821,7 +846,7 @@ export function extractCommentTopics(source, opts = {}) {
   for (const [key, v] of lines) {
     if (v.people.size < COMMENT_DANMAKU_MIN_PEOPLE) continue;
     danmakuKeys.add(key);
-    danmakuAll.push({ text: v.text, people: v.people.size });
+    danmakuAll.push(rememberTopicAuthors({ text: v.text, people: v.people.size }, v.by, v.uids));
   }
   danmakuAll.sort((a, b) => b.people - a.people || a.text.localeCompare(b.text, 'ja'));
   const danmaku = danmakuAll.slice(0, COMMENT_DANMAKU_MAX_SHOW);

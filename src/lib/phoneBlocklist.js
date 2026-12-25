@@ -52,6 +52,27 @@ function keepUnblocked(blocked) {
 }
 
 /**
+ * 2026-12-25: 「話題・質問」(laneMirror.atmosphere.topics)の質問・弾幕から、隠す人が書いたものを抜く。
+ *   質問・弾幕は書いた人の一文がそのまま出るので、書いた人(uids・PC の serializeCommentTopics)に
+ *   隠す人が1人でもいれば出さない(まとめた中の別の人の一文に替わっても、隠す人の言葉が混ざりうるため)。
+ *   話題の語は2人以上が使った単語で名前は除いてあり、答えは「1」「A」などの札だけなので触らない。
+ *   抜いたら署名も変える(署名が同じだと描き直さない=paintTopicsHost)。uids の無い古い PC の分はそのまま。
+ * @param {any} atm
+ * @param {string[]} blocked
+ */
+function withoutBlockedTopicLines(atm, blocked) {
+  const t = atm.topics;
+  if (!t || typeof t !== 'object') return atm;
+  const set = new Set(blocked);
+  const keep = (/** @type {any} */ x) => !(Array.isArray(x?.uids) && x.uids.some((/** @type {unknown} */ u) => set.has(String(u))));
+  const questions = Array.isArray(t.questions) ? t.questions.filter(keep) : [];
+  const danmaku = Array.isArray(t.danmaku) ? t.danmaku.filter(keep) : [];
+  if (questions.length === (t.questions?.length || 0) && danmaku.length === (t.danmaku?.length || 0)) return atm;
+  const shown = [...questions, ...danmaku].map((x) => String(x?.text || '')).join(',');
+  return { ...atm, topics: { ...t, questions, danmaku, sig: `${t.sig}|hidden:${shown}` } };
+}
+
+/**
  * まとめから隠す人の行を抜く。隠す人がいなければ同じものを返す(余計に作り直さない)。
  *   2026-12-24: 応援者ランキング・投げ一覧・公式の貢献度/広告ランキングからも抜く
  *   (板の約束「隠した人のコメントと顔は、この端末の画面に出なくなり」に、顔の出る欄の全部を合わせる)。
@@ -71,7 +92,10 @@ export function applyPhoneBlocklist(jsonBlob, blocked) {
   const ctm = jsonBlob.commentTimelineMirror;
   if (ctm && Array.isArray(ctm.rows)) out.commentTimelineMirror = { ...ctm, rows: ctm.rows.filter(keep) };
   const lane = jsonBlob.laneMirror;
-  if (lane && typeof lane === 'object') out.laneMirror = filterKeys(lane, LANE_TIERS);
+  if (lane && typeof lane === 'object') {
+    out.laneMirror = filterKeys(lane, LANE_TIERS);
+    if (lane.atmosphere && typeof lane.atmosphere === 'object') out.laneMirror.atmosphere = withoutBlockedTopicLines(lane.atmosphere, blocked);
+  }
   const top = jsonBlob.topSupporters;
   if (top && typeof top === 'object') out.topSupporters = filterKeys(top, ['rows']);
   const gift = jsonBlob.giftHistoryMirror;
