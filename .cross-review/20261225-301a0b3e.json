@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "301a0b3ee9893d9ce8d5296a31d4f0d4e9ba3a60",
+  "base": "3bbdeed4fc01a70f9cc13a5ad9a60f0e964b3b13",
+  "at": "2026-12-25T00:25:06+00:00",
+  "fixedBy": "claude",
+  "what": "紹介ページの『最近できるようになったこと』に、YouTube の配信へ途中から来た人の、見始める前のコメントを配信後に足す説明を1段落足した",
+  "why": "本文の最終掲載が61版前で、版の作成が鮮度の検査で止まった。0.1.2628 で実際に届いた動きを載せる",
+  "focus": "文が実際の動きと合っているか(extension-youtube/src/background-entry.js の pickBackfillVideo と content-chat-entry.js の抜け埋め)、読んだ人が誤解する所、HTML の崩れ。ブラウザの起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    "tsuioku-no-kirameki/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 492,
+      "log": "20261225-091650-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "tsuioku-no-kirameki/index.html",
+          "line": 5996,
+          "reason": "「チャットのリプレイが残っている配信が対象」とある。`pickBackfillVideo` は終了から2分未満、7日超、試行48回以上、reader 2 で done の配信を選ばない（extension-youtube/src/background-entry.js:1207-1213）。リプレイが残っていても終了から7日を超えると足さない。",
+          "handled": "直した: 「終わって 1 週間以内で、チャットのリプレイが残っている配信が対象です」にした"
+        },
+        {
+          "severity": "中",
+          "file": "tsuioku-no-kirameki/index.html",
+          "line": 5996,
+          "reason": "この段落は見出しが「マーケ分析レポート（サポーター）」の article 内（同5993行）にあり、直後の5997行はレポートが月額有料だと続く。抜け埋めはサポーター判定を持たず、記録が ON のとき `YT_BACKFILL_ITEMS` が `appendYtStreamCommentsIdb` で記録へ足す（extension-youtube/src/background-entry.js:1932-1933、1949-1965）。",
+          "handled": "直した: 段落の終わりに「この追加は無料です」と書いた。カードを分けると2列の並びに空きができるので場所はそのまま"
+        },
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/index.html",
+          "line": 5996,
+          "reason": "「途中から来たとき」の「見始める前」の分が足る、と読める。`pickBackfillVideo` は参加時刻を見ない（extension-youtube/src/background-entry.js:1199-1219）。`setupArchiveBackfillRunner` はリプレイを頭から読み、同じ id を飛ばして無い行だけ足す（extension-youtube/src/content-chat-entry.js:1995-1998、2036-2056）。見ているあいだの取りこぼしも足す。",
+          "handled": "見送り: 書いた動きは正しく、足す範囲が書いた分より広いだけ。紹介文では一番多い使い方だけを書く"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
