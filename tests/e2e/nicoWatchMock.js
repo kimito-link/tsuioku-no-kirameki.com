@@ -3,13 +3,13 @@
  */
 import { readAllCommentsForLive } from '../../src/lib/readAllCommentsForLive.js';
 
-/** @param {string} id 番組 @param {string} page URL の ID(チャンネル放送は ch…) @param {number} [beginTime] Unix 秒 */
-function watchHtml(id, page, beginTime = 1700000000) {
+/** @param {string} id 番組 @param {string} page URL の ID(チャンネル放送は ch…) @param {number} [beginTime] Unix 秒 @param {string} [status] */
+function watchHtml(id, page, beginTime = 1700000000, status = 'ON_AIR') {
   const data = {
     ...(page.startsWith('ch') ? { socialGroup: { id: page } } : {}),
     program: {
       nicoliveProgramId: id,
-      status: 'ON_AIR',
+      status,
       title: 'テスト配信',
       beginTime,
       endTime: beginTime + 3600
@@ -26,8 +26,9 @@ function watchHtml(id, page, beginTime = 1700000000) {
  * @param {import('@playwright/test').BrowserContext} context
  * @param {number} [beginTime] Unix 秒
  * @param {(id: string) => string} [programOf] URL の ID から番組の ID を返す(チャンネル放送 ch… の今の回)
+ * @param {string} [status] 終わった番組は 'ENDED'
  */
-export async function routeWatchOnly(context, beginTime, programOf = (id) => id) {
+export async function routeWatchOnly(context, beginTime, programOf = (id) => id, status = 'ON_AIR') {
   await context.route('**/*', async (route) => {
     const u = new URL(route.request().url());
     if (!/^https?:$/.test(u.protocol)) return route.continue();
@@ -37,7 +38,7 @@ export async function routeWatchOnly(context, beginTime, programOf = (id) => id)
       route.request().resourceType() === 'document'
     ) {
       const id = u.pathname.split('/')[2];
-      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: watchHtml(programOf(id), id, beginTime) });
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: watchHtml(programOf(id), id, beginTime, status) });
     }
     return route.fulfill({ status: 204, body: '' });
   });

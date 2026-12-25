@@ -221,6 +221,30 @@ test('保存を待っている行は、同じタブで別の配信へ切り替�
     )
     .toBe(true);
   expect(hasWaiting(everyRow(await readPlaces(sw, liveB)))).toBe(false);
+
+  // 前の配信をもう一度開くと、取り置きが記録へ移り、移る直前の行も含めて減っていない
+  await openWatch(context, liveA);
+  await expect.poll(async () => (await readPlaces(sw, liveA)).staged.length, { timeout: 60_000 }).toBe(0);
+  const back = (await shownRows(sw, liveA)).map((row) => `${row.commentNo}:${row.text}`).sort();
+  expect(back).toEqual(['10:りんく', '11:テスト', '12:こん太']);
+});
+
+test('終わった番組を再生しても、記録の件数は増えず、時刻は番組の放送日になる', async ({ context }) => {
+  const live = 'lv145300006';
+  const begin = 1700000000;
+  await routeWatchOnly(context, begin, undefined, 'ENDED');
+  const sw = await extWorker(context);
+  const page = await openWatch(context, live);
+  await addDomRows(page, [{ no: '1', text: 'わこつ' }, { no: '2', text: 'きれい' }, { no: '3', text: 'おつ' }]);
+  await expect.poll(async () => (await shownRows(sw, live)).length, POLL).toBe(3);
+
+  // 再生で、同じコメントが公式の本文と番組内の時刻つきで届く
+  await postIntercept(page, {
+    type: 'NLS_INTERCEPT_CHAT_ROWS',
+    rows: [{ commentNo: '1', text: 'わこつ😀', vpos: 1000 }, { commentNo: '2', text: 'きれい', vpos: 6000 }, { commentNo: '3', text: 'おつ', vpos: 12000 }]
+  });
+  const read = async () => (await shownRows(sw, live)).map((row) => [row.commentNo, row.text, Math.round(Number(row.capturedAt) / 1000) - begin]).sort();
+  await expect.poll(read, POLL).toEqual([['1', 'わこつ😀', 10], ['2', 'きれい', 60], ['3', 'おつ', 120]]);
 });
 
 test('同じタブで別の番組へ移ったあと、残っている前の番組の開始時刻でコメントの時刻をずらさない', async ({ context }) => {
