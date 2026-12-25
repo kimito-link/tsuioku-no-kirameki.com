@@ -9,6 +9,7 @@
 //   ・EventSource の JSON → 上と同じく B の数になる
 //   本物の page-intercept-entry.js を読み込み、通信の口(WebSocket・XHR・EventSource)だけを模型に替えて再現する。
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pageInterceptHarness } from '../../tests/helpers/pageInterceptHarness.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
 import { mergeNewComments } from '../lib/commentRecord.js';
 import { chProgramSwitchMessage } from '../lib/ndgrViewBasePick.js';
@@ -141,7 +142,11 @@ const viewersOf = (lv) => content.stats.get(lv) || [];
 const userEntriesOf = (lv) => content.userEntries.get(lv) || [];
 const textsOf = (lv) => (content.rows.get(lv) || []).map((r) => r.text);
 
+// 読み込んだ page-intercept が張るタイマー・包む口・受け手を、試験ごとに片付ける(tests/helpers/pageInterceptHarness.js)。
+const intercept = pageInterceptHarness();
+
 async function loadInterceptAt(pathname, contentLiveId) {
+  intercept.begin(); // 本物を読み込む前の口を覚え、読み込みが張るタイマーを数える
   window.happyDOM.setURL(`https://live.nicovideo.jp${pathname}`);
   delete window.__NLS_PAGE_INTERCEPT__;
   content = { liveId: contentLiveId, stats: new Map(), userEntries: new Map(), rows: new Map() };
@@ -151,7 +156,7 @@ async function loadInterceptAt(pathname, contentLiveId) {
   window.EventSource = FakeEventSource;
   window.addEventListener('message', onMessage);
   vi.resetModules();
-  await import('./page-intercept-entry.js');
+  await intercept.load(() => import('./page-intercept-entry.js'));
 }
 /** プレイヤーが通信の口を開く(本物と同じく page-intercept が包んだ口を通る)。 */
 const playerOpensWs = (url) => /** @type {FakeWebSocket} */ (/** @type {unknown} */ (new window.WebSocket(url)));
@@ -170,7 +175,8 @@ async function contentSwitchesChProgramTo(lv) {
   await wait(20);
 }
 
-afterEach(() => {
+afterEach(async () => {
+  await intercept.end();
   window.removeEventListener('message', onMessage);
   delete window.__NLS_PAGE_INTERCEPT__;
 });

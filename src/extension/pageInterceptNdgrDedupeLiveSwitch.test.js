@@ -9,6 +9,7 @@
 //   → B の記録からそのコメント(と、通信にしか無い userId・vpos)が抜けたままになる。
 //   本物の page-intercept-entry.js を読み込み、プレイヤーが受ける NDGR の通信(protobuf)と SPA の移動を再現する。
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pageInterceptHarness } from '../../tests/helpers/pageInterceptHarness.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
 import { mergeNewComments } from '../lib/commentRecord.js';
 import { extractCommentsFromNode } from '../lib/nicoliveDom.js';
@@ -57,7 +58,11 @@ const onMessage = (e) => {
   if (e.data?.type === 'NLS_INTERCEPT_CHAT_ROWS') posted.push(...e.data.rows);
 };
 
+// 読み込んだ page-intercept が張るタイマー・包む口・受け手を、試験ごとに片付ける(tests/helpers/pageInterceptHarness.js)。
+const intercept = pageInterceptHarness();
+
 async function loadInterceptAt(pathname) {
+  intercept.begin(); // 本物を読み込む前の口を覚え、読み込みが張るタイマーを数える
   window.happyDOM.setURL(`https://live.nicovideo.jp${pathname}`);
   delete window.__NLS_PAGE_INTERCEPT__;
   posted = [];
@@ -68,7 +73,7 @@ async function loadInterceptAt(pathname) {
   });
   window.addEventListener('message', onMessage);
   vi.resetModules();
-  await import('./page-intercept-entry.js');
+  await intercept.load(() => import('./page-intercept-entry.js'));
 }
 
 /** プレイヤーが segment を受ける(本物と同じく、page-intercept が包んだ fetch を通る)。 */
@@ -79,7 +84,8 @@ async function playerReceives(seg, chats) {
   await wait(150); // 80ms ごとにまとめて content へ送る
 }
 
-afterEach(() => {
+afterEach(async () => {
+  await intercept.end();
   window.removeEventListener('message', onMessage);
   delete window.__NLS_PAGE_INTERCEPT__;
 });

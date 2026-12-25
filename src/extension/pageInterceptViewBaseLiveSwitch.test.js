@@ -6,6 +6,7 @@
 //   page-intercept が <html> に出した入口を今の番組のものとして掘り、前の番組のコメントを今の番組の記録に書いていた。
 //   本物の page-intercept-entry.js を読み込み、ページが自分で叩く view の通信と SPA の移動を再現する。
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pageInterceptHarness } from '../../tests/helpers/pageInterceptHarness.js';
 import { parseNdgrViewBaseCandidates, pickNdgrViewBase } from '../lib/ndgrViewBasePick.js';
 
 // 実測の view の形(src/lib/ndgrViewBasePick.test.js の lv342383970 の 2 本と同じ)
@@ -31,7 +32,11 @@ async function playerOpensView(base) {
   await flush();
 }
 
+// 読み込んだ page-intercept が張るタイマー・包む口・受け手を、試験ごとに片付ける(tests/helpers/pageInterceptHarness.js)。
+const intercept = pageInterceptHarness();
+
 async function loadInterceptAt(pathname) {
+  intercept.begin(); // 本物を読み込む前の口を覚え、読み込みが張るタイマーを数える
   window.happyDOM.setURL(`https://live.nicovideo.jp${pathname}`);
   delete window.__NLS_PAGE_INTERCEPT__;
   for (const a of ['data-nls-ndgr-view-uri', 'data-nls-ndgr-view-uri-recent', 'data-nls-ndgr-view-uri-count']) {
@@ -41,10 +46,11 @@ async function loadInterceptAt(pathname) {
     async () => new Response(new Uint8Array(0), { status: 200, headers: { 'content-type': 'application/x-protobuf' } })
   );
   vi.resetModules();
-  await import('./page-intercept-entry.js');
+  await intercept.load(() => import('./page-intercept-entry.js'));
 }
 
-afterEach(() => {
+afterEach(async () => {
+  await intercept.end();
   delete window.__NLS_PAGE_INTERCEPT__;
 });
 

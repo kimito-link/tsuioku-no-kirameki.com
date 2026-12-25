@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pageInterceptHarness } from '../../tests/helpers/pageInterceptHarness.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
 import { mergeNewComments } from '../lib/commentRecord.js';
 import { chProgramSwitchMessage, parseNdgrViewBaseCandidates, pickNdgrViewBase } from '../lib/ndgrViewBasePick.js';
@@ -94,7 +95,11 @@ function candidatesFromPage() {
   );
 }
 
+// 読み込んだ page-intercept が張るタイマー・包む口・受け手を、試験ごとに片付ける(tests/helpers/pageInterceptHarness.js)。
+const intercept = pageInterceptHarness();
+
 async function loadInterceptOnChTab() {
+  intercept.begin(); // 本物を読み込む前の口を覚え、読み込みが張るタイマーを数える
   window.happyDOM.setURL(`https://live.nicovideo.jp/watch/${CH}`);
   delete window.__NLS_PAGE_INTERCEPT__;
   for (const a of ['data-nls-ndgr-view-uri', 'data-nls-ndgr-view-uri-recent', 'data-nls-ndgr-view-uri-count']) {
@@ -116,7 +121,7 @@ async function loadInterceptOnChTab() {
   });
   window.addEventListener('message', onMessage);
   vi.resetModules();
-  await import('./page-intercept-entry.js');
+  await intercept.load(() => import('./page-intercept-entry.js'));
 }
 
 async function playerOpensView(base) {
@@ -137,7 +142,16 @@ async function ends(url) {
   await wait(20);
 }
 
-afterEach(() => {
+afterEach(async () => {
+  // 届いている途中で止めた本文を閉じ、読み手の続きを片付けの前に終わらせる。
+  for (const c of streams.values()) {
+    try {
+      c.close();
+    } catch {
+      /* もう閉じている */
+    }
+  }
+  await intercept.end();
   window.removeEventListener('message', onMessage);
   delete window.__NLS_PAGE_INTERCEPT__;
 });
