@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createNdgrMessageDedupe } from './ndgrMessageDedupe.js';
+import { createNdgrMessageDedupe, NDGR_DEDUPE_LIVES_MAX } from './ndgrMessageDedupe.js';
 
 describe('createNdgrMessageDedupe', () => {
   it('同一 liveId + messageId の 2 回目以降は drop される', () => {
@@ -185,5 +185,68 @@ describe('createNdgrMessageDedupe', () => {
     const d = createNdgrMessageDedupe();
     expect(d.accept({ liveId: 'lv1', messageId: 'm1' }).accepted).toBe(true);
     expect(d.accept({ liveId: 'lv1', messageId: '  m1  ' }).accepted).toBe(false);
+  });
+});
+
+describe('createNdgrMessageDedupe: 覚えておく番組の数の上限(maxLives・同じタブで番組を渡り歩く長い視聴)', () => {
+  it('maxLives を渡さなければ今までどおり番組の数に上限は無い', () => {
+    const d = createNdgrMessageDedupe({ perLiveMax: 8 });
+    for (let i = 0; i < 60; i += 1) d.accept({ liveId: `lv${i}`, messageId: 'm' });
+    expect(d.snapshot().currentBuckets).toBe(60);
+    expect(d.accept({ liveId: 'lv0', messageId: 'm' }).accepted).toBe(false);
+  });
+
+  it('50 番組を渡り歩いても、覚えておく番組は maxLives まで(最後に使った番組から残す)', () => {
+    const d = createNdgrMessageDedupe({ perLiveMax: 16384, maxLives: 4 });
+    for (let p = 0; p < 50; p += 1) {
+      for (let i = 0; i < 200; i += 1) d.accept({ liveId: `lv${p}`, messageId: `co:${i}:u${i}:わこつ` });
+    }
+    const snap = d.snapshot();
+    expect(snap.currentBuckets).toBe(4);
+    expect(snap.bucketsCreated).toBe(50);
+    expect(snap.bucketsCleared).toBe(46);
+    // 直近 4 番組の再送は今までどおり落ちる
+    for (const lv of ['lv46', 'lv47', 'lv48', 'lv49']) {
+      expect(d.accept({ liveId: lv, messageId: 'co:7:u7:わこつ' }).accepted).toBe(false);
+    }
+    // 長く前に離れた番組は覚えていない(初めて見たものとして通す)
+    expect(d.accept({ liveId: 'lv0', messageId: 'co:7:u7:わこつ' }).accepted).toBe(true);
+  });
+
+  it('戻ってきた番組は「最近使った」側へ並べ直され、別の番組が増えても残る', () => {
+    const d = createNdgrMessageDedupe({ maxLives: 3 });
+    d.accept({ liveId: 'lvA', messageId: 'a1' });
+    d.accept({ liveId: 'lvB', messageId: 'b1' });
+    d.accept({ liveId: 'lvC', messageId: 'c1' });
+    expect(d.accept({ liveId: 'lvA', messageId: 'a1' }).accepted).toBe(false); // A へ戻る → A が最近側
+    d.accept({ liveId: 'lvD', messageId: 'd1' }); // 4 つ目 → いちばん長く使っていない B が消える
+    expect(d.snapshot().currentBuckets).toBe(3);
+    expect(d.accept({ liveId: 'lvA', messageId: 'a1' }).accepted).toBe(false);
+    expect(d.accept({ liveId: 'lvC', messageId: 'c1' }).accepted).toBe(false);
+    expect(d.accept({ liveId: 'lvD', messageId: 'd1' }).accepted).toBe(false);
+    expect(d.accept({ liveId: 'lvB', messageId: 'b1' }).accepted).toBe(true);
+  });
+
+  it('今受けている番組の bucket は上限で消えない(同じ番組の中の再送は落ちる)', () => {
+    const d = createNdgrMessageDedupe({ maxLives: 1 });
+    d.accept({ liveId: 'lv1', messageId: 'x' });
+    d.accept({ liveId: 'lv2', messageId: 'y' });
+    expect(d.accept({ liveId: 'lv2', messageId: 'y' }).accepted).toBe(false);
+    expect(d.snapshot().currentBuckets).toBe(1);
+  });
+
+  it('clear のあとも上限どおりに番組を覚え直す', () => {
+    const d = createNdgrMessageDedupe({ maxLives: 2 });
+    d.accept({ liveId: 'lv1', messageId: 'x' });
+    d.clear();
+    d.accept({ liveId: 'lv1', messageId: 'x' });
+    d.accept({ liveId: 'lv2', messageId: 'x' });
+    d.accept({ liveId: 'lv3', messageId: 'x' });
+    expect(d.snapshot().currentBuckets).toBe(2);
+    expect(d.accept({ liveId: 'lv1', messageId: 'x' }).accepted).toBe(true);
+  });
+
+  it('page-intercept の上限は 4 番組(今の番組 + 戻る/進むで行き来する直前の番組)', () => {
+    expect(NDGR_DEDUPE_LIVES_MAX).toBe(4);
   });
 });

@@ -59,13 +59,19 @@
  * @typedef {{ accepted: boolean, reason: NdgrDedupeReason }} NdgrDedupeResult
  */
 
+/** page-intercept が覚えておく番組の数(今の番組 + 戻る/進むで行き来する直前の番組)。 */
+export const NDGR_DEDUPE_LIVES_MAX = 4;
+
 /**
  * Dedupe ファクトリ。各拡張インスタンスで 1 つだけ作る想定。
  *
- * @param {{ perLiveMax?: number }} [opts] perLiveMax: live ごとの保持上限（FIFO eviction）
+ * @param {{ perLiveMax?: number, maxLives?: number }} [opts] perLiveMax: live ごとの保持上限（FIFO eviction）
  *   既定 4096。Codex の C# 実装、Bilibili scale TOP 5、分散 D 原則の合意値。
  *   1 配信平均 1〜10 万メッセージで全体重複は通常 reconnect burst の数十件規模なので
  *   4096 で実用上 collision なし。
+ *   maxLives: 覚えておく live(bucket)の数の上限。超えたら最後に使ったのがいちばん古い live から捨てる。
+ *   既定は上限なし(従来どおり)。同じタブで番組を渡り歩く長い視聴(24 時間の枠の連続など)では、
+ *   上限が無いと離れた番組の bucket(1 つ最大 perLiveMax 件)がタブを閉じるまで残り続ける。
  * @returns {{
  *   accept: (input: { liveId?: string|null, messageId?: string|null }) => NdgrDedupeResult,
  *   resetForLive: (nextLiveId: string|null) => void,
@@ -74,9 +80,11 @@
  *   clear: () => void
  * }}
  */
-export function createNdgrMessageDedupe({ perLiveMax = 4096 } = {}) {
-  /** @type {Map<string, { ids: Set<string>, fifo: string[] }>} */
+export function createNdgrMessageDedupe({ perLiveMax = 4096, maxLives = Infinity } = {}) {
+  /** @type {Map<string, { ids: Set<string>, fifo: string[] }>} 並びは最後に使った順(古い → 新しい) */
   const buckets = new Map();
+  /** 最後に accept で使った live(同じ live が続く間は並べ替えない) */
+  let lastUsedLid = '';
   /** @type {NdgrDedupeStats} */
   const stats = {
     accepted: 0,
@@ -109,7 +117,13 @@ export function createNdgrMessageDedupe({ perLiveMax = 4096 } = {}) {
       bucket = { ids: new Set(), fifo: [] };
       buckets.set(lid, bucket);
       stats.bucketsCreated += 1;
+      dropLeastRecentLives();
+    } else if (lid !== lastUsedLid) {
+      // 戻ってきた live を「最近使った」側へ並べ直す(捨てるのは長く使っていない live から)
+      buckets.delete(lid);
+      buckets.set(lid, bucket);
     }
+    lastUsedLid = lid;
     if (bucket.ids.has(mid)) {
       stats.droppedDuplicate += 1;
       return { accepted: false, reason: 'duplicate' };
@@ -125,6 +139,16 @@ export function createNdgrMessageDedupe({ perLiveMax = 4096 } = {}) {
     }
     stats.accepted += 1;
     return { accepted: true, reason: 'first-seen' };
+  }
+
+  /** maxLives を超えた分を、最後に使ったのがいちばん古い live から捨てる(今使った live は並びの最後なので残る)。 */
+  function dropLeastRecentLives() {
+    while (buckets.size > maxLives) {
+      const oldest = buckets.keys().next().value;
+      if (oldest == null) return;
+      buckets.delete(oldest);
+      stats.bucketsCleared += 1;
+    }
   }
 
   /**
@@ -180,6 +204,7 @@ export function createNdgrMessageDedupe({ perLiveMax = 4096 } = {}) {
   function clear() {
     if (buckets.size > 0) stats.bucketsCleared += buckets.size;
     buckets.clear();
+    lastUsedLid = '';
     // v0.1.356: currentLiveId もリセットする。従来は buckets だけ消して currentLiveId が
     //   古い lv のまま残り、clear 後に同じ lv で resetForLive しても切替扱いにならず
     //   （buckets 空なのに live 継続中という不整合）。clear は「完全な初期化」なので null に戻す。
