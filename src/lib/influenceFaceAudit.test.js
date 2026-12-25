@@ -44,6 +44,17 @@ describe('控えがあるのに札が出ていない顔を数える', () => {
     expect(r.byWhere.venue).toEqual({ faces: 4, withCount: 1, noCount: 1, missing: 1, unread: 1, noKeys: 1, unregistered: 0 });
   });
 
+  it('一度付いた札が消えたら dropped、控えから人数が消えたら lost(2026-12-25 りんく「また消えてる」)', () => {
+    const memory = { badged: new Set(), counted: new Set() };
+    const first = auditInfluenceFaces([{ where: 'venue', keys: 'kk:1001', hasBadge: true }, { where: 'venue', keys: 'tt:@kawa', hasBadge: true }], map, now, [], memory);
+    expect(first).toMatchObject({ dropped: 0, lost: 0 });
+    // 同じ人の顔が描き直されて札が無くなった・控えから人が消えた
+    const second = auditInfluenceFaces([{ where: 'venue', keys: 'kk:1001', hasBadge: false }, { where: 'venue', keys: 'tt:@kawa', hasBadge: false }], { 'kk:1001': map['kk:1001'] }, now, [], memory);
+    expect(second).toMatchObject({ dropped: 2, lost: 1, droppedAt: ['venue kk:1001', 'venue tt:@kawa'] });
+    // 記憶を渡さなければ今までどおり
+    expect(auditInfluenceFaces([{ where: 'venue', keys: 'kk:1001', hasBadge: false }], map, now)).toMatchObject({ dropped: 0, lost: 0, missing: 1 });
+  });
+
   it('期限切れの控えは、まだ読んでいない顔に数える', () => {
     const old = { 'kk:1001': { count: 5, at: now - 2 * 24 * 60 * 60 * 1000 } };
     expect(auditInfluenceFaces([{ where: 'lane', keys: 'kk:1001', hasBadge: false }], old, now)).toMatchObject({ missing: 0, unread: 1 });
