@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "01f98d25e1e81c9b7bbd1a3b15869a3346315d11",
+  "base": "296944604e2e445c6c58c3895555a644ace939bd",
+  "at": "2026-12-25T21:06:10+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA・YouTube の読み取り役の送り口(chatItemsSender.js)で、記録係が書けたと返していない行(持っている行と返事を待っている行)をタブの sessionStorage に置き(300ms後とpagehide・合計2000行/100万字・30分まで)、読み込み直した後は同じ配信キーの最初の束の先頭に足して送る",
+  "why": "拡張が入れ替わってから配信タブが読み込み直されるまでの数秒に届いたコメントは画面のメモリにしか無く、読み込み直しで消えていた。前のコメントを流し直さないサービスでは記録からその数秒が抜けた",
+  "focus": "extension-youtube/src/chatPendingSession.js と src/lib/platform/chatPendingSnapshot.js: 書けた行を何度も送り直さないか・別の配信の記録へ入らないか・sessionStorage の例外で送るのが止まらないか・上限が守られるか。src/lib/platform/chatItemsResend.js の返事待ちの行の数え方(inflight)で取りこぼし・残りっぱなしが無いか",
+  "files": [
+    ".pending-changelog/qa-x238-chat-pending-across-reload.md",
+    "extension-youtube/src/chatItemsSender.js",
+    "extension-youtube/src/chatPendingSession.js",
+    "src/lib/platform/chatItemsResend.js",
+    "src/lib/platform/chatPendingSnapshot.js",
+    "src/lib/platform/chatPendingSnapshot.test.js",
+    "src/lib/twitch/twChatReloadPending.test.js",
+    "src/lib/youtube/ytResentCommentTime.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
