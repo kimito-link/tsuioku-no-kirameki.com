@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "dac4b604b2e18eb491a1ee46c439b3e9b05d0660",
+  "base": "67c14781e2c83b2e2ad71f76608e5d85860c5c0c",
+  "at": "2026-12-25T18:53:23+00:00",
+  "fixedBy": "claude",
+  "what": "page-intercept の knownNames/knownAvatars(人→名前・アイコンの補助表)を content 側と同じ MAP_LIMITS.interceptMax(5万人)までの LRU にし、fiberTick の予約と scanCommentFibers の setInterval を 1 本にした",
+  "why": "同じタブで番組を渡り歩くと補助表がタブを閉じるまで増え続けた(50番組で約16万人)。fiberTick の予約を数えておらず、コメント欄が見つかるまでに fetch のたびに予約が増え、見つかった瞬間に走査の繰り返しが何重にも張られ、SPA で離れても最後の1本しか止まらなかった(100回の行き来で22本)",
+  "focus": "src/lib/trimMap.js の setMapEntryLru/getMapEntryLru、page-intercept-entry.js の flush/enqueue/learnUser での使い方、fiberTick の予約の付け替え(video-skip・attempts 上限・SPA で離れたときの clearInterval との整合)",
+  "files": [
+    ".pending-changelog/page-known-users-cap-fiber-scan.md",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/pageInterceptFiberScanSingle.test.js",
+    "src/extension/pageInterceptKnownNamesCap.test.js",
+    "src/lib/trimMap.js",
+    "src/lib/trimMapLru.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
