@@ -146,10 +146,10 @@ export async function expectPickupFace(page, expect, { label, text, face }) {
  * 2026-12-26: ニコ生以外は、30秒ごとの集計が来るまで仮の顔だった。
  * @param {import('@playwright/test').Page} page
  * @param {import('@playwright/test').Expect} expect
- * @param {{ label: string, name: string, face: string }} opts
+ * @param {{ label: string, who: RegExp, face: string }} opts
  */
-export async function expectSeatFace(page, expect, { label, name, face }) {
-  const img = page.locator('.nlsb-seat', { hasText: name }).first().locator('img').first();
+export async function expectSeatFace(page, expect, { label, who, face }) {
+  const img = page.locator('.nlsb-seat', { hasText: who }).first().locator('img').first();
   await expect(img, `${label}: 席の顔がすぐ本人のサムネになる`).toHaveAttribute('src', face, { timeout: 6_000 });
 }
 
@@ -192,7 +192,7 @@ export async function expectOwnCommentCounted(page, expect, { label, sent, echo,
   await expect
     .poll(async () => (await readVenueState(page)).bubbles.some((/** @type {any} */ b) => b.text.includes(text)), { timeout: 15_000, message: `${label}: 自分のコメントが会場の吹き出しに出る` })
     .toBe(true);
-  await expectSeatFace(page, expect, { label, name, face });
+  await expectSeatFace(page, expect, { label, who: new RegExp(`${name}|${OWN_COMMENT.id}`), face }); // ニコ生の流れには名前が無く、席は番号で出る
   await expectPickupFace(page, expect, { label, text, face });
   await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 40_000, message: `${label}: 自分のコメントが帯の記録件数に入る` }).toBe(before + 1);
   expect((await savedTexts()).filter((t) => t === text), `${label}: 自分のコメントは1件だけ記録される`).toHaveLength(1);
