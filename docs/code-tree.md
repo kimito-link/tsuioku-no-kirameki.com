@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1826 件
+## ⚠️ 役割コメントが無いソース 22 / 1829 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (169)
+- 📁 **.cross-review/** (173)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -206,10 +206,12 @@
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
   - `20261225-1aa3eb1e.json`
+  - `20261225-1ed03b96.json`
   - `20261225-2029beed.json`
   - `20261225-2a523962.json`
   - `20261225-301a0b3e.json`
   - `20261225-33b0b024.json`
+  - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
   - `20261225-5aaccab0.json`
   - `20261225-5c1eb8c7.json`
@@ -229,8 +231,10 @@
   - `20261225-cdbf4281.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
+  - `20261225-dde7f22d.json`
   - `20261225-e1c71f96.json`
   - `20261225-eb921cc2.json`
+  - `20261225-f12b2bb6.json`
   - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
 - 📁 **.pending-changelog/** (1)
@@ -1531,7 +1535,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3867)
+- 📁 **src/** (3870)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2062,7 +2066,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3350)
+  - 📁 **lib/** (3353)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2445,7 +2449,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (241)
+    - 📁 **youtube/** (243)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2645,6 +2649,8 @@
       - `ytThreadSnapshotSubThread.test.js`
       - `ytUnbuiltEntryGuard.test.js`
       - `ytUnreadReplies2269.test.js`
+      - `ytUnwrittenChatRows.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
+      - `ytUnwrittenChatRows.test.js`
       - `ytUserLaneTiers.js` — ニコ生版「アイコン列」（りんく・ギフト・広告・こん太・たぬ姉の段）を YouTube の応援者に当てはめる純粋関数
       - `ytUserLaneTiers.test.js`
       - `ytVenueBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3938,6 +3944,7 @@
     - `lpIndexSnapshotRanking.test.js`
     - `lpIndexUnifiedSnapshotIntegration.test.js`
     - `lpIndexUnifiedSnapshotOverview.test.js`
+    - `lpPages.test.js`
     - `mainThreadBlocker.wiring.test.js`
     - `mainThreadBlockerBoot.js` — メインスレッドを止めた区間を【実測】する(副作用モジュール)。
     - `mainThreadBlockerCensus.js` — メインスレッドを止めた【当人】を名指しする計器(純関数)。
@@ -5732,7 +5739,7 @@
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (97)
+- 📁 **tsuioku-no-kirameki/** (107)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -5750,17 +5757,22 @@
     - `phase-gate-flow-canon.html`
     - `prewarm-coordinator-lease.html`
     - `reaction-template-classifier.html`
-  - 📁 **assets/** (9)
-    - 📁 **css/** (5)
+  - 📁 **assets/** (14)
+    - 📁 **css/** (8)
       - `app-download.css`
       - `kouhaku-ranking.css`
       - `live-ranking.css`
+      - `lp-base.css`
+      - `lp-layout.css`
+      - `lp-sections.css`
       - `site-chrome-lp.css`
       - `yukkuri-thread.css`
-    - 📁 **js/** (4)
+    - 📁 **js/** (6)
       - `app-store-badges.js` — global document, window
       - `kouhaku-app-cta.js` — global URL
       - `kouhaku-board.js` — 紅白の順位を、当サイトの /api/kouhaku-ranking だけから描く。
+      - `lp-moved.js` — トップにあった説明を別のページへ移したので、前からある「/#venue」のようなリンクを移した先へ送る。
+      - `lp-page.js` — 公式サイトのトップと説明ページの動き。使う要素が無いページでは、それぞれ何もしない。
       - `site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
   - 📁 **images/** (54)
     - 📁 **lp/** (18)
@@ -5840,13 +5852,18 @@
     - `yozora-small-yell.mp3`
   - `.htaccess`
   - `changelog.html`
+  - `features.html`
   - `google7e3e79636d884c2.html`
   - `google7e3e79636d884c2f.html`
+  - `guide.html`
   - `index.html`
   - `privacy.html`
+  - `records.html`
+  - `report.html`
   - `robots.txt`
   - `site.webmanifest`
   - `sitemap.xml`
+  - `story.html`
   - `terms.html`
   - `tokushoho.html`
   - `update-notes.json`

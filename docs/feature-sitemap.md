@@ -1524,7 +1524,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 562</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 565</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -2058,6 +2058,7 @@
 - `src/lib/youtube/ytStreamStart.js` — 配信ページの「いつ始まったか」を時刻にする純粋関数。
 - `src/lib/youtube/ytSuperChatTier.js` — YouTube のスーパーチャットは金額で色が決まる(青→水色→緑→黄→橙→赤紫→赤)。
 - `src/lib/youtube/ytSwitchLeakCleanup.js` — 配信を切り替えた瞬間に、前の配信のチャット欄に残っていたコメントが
+- `src/lib/youtube/ytUnwrittenChatRows.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
 - `src/lib/youtube/ytVideoAutoFeed.js` — POP を開いて YouTube 動画を見ているあいだ、ライブ配信と同様にコメントの続きを自動で進める制御(純関数)。
 - `src/lib/youtube/ytVideoCommentThreadSnapshot.js` — YouTube 動画ページのコメント欄を、呼んだ瞬間の DOM だけから読む。
 - `src/lib/youtube/ytVideoLiveRefresh.js` — YouTube 動画を開いたままのあいだ、高評価・再生数・登録者数と新しいコメントを読み直す(ページの世界)。
@@ -2087,6 +2088,8 @@
 - `tools/mcp-nicolive/store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
 - `tsuioku-no-kirameki/assets/js/app-store-badges.js` — global document, window
 - `tsuioku-no-kirameki/assets/js/kouhaku-app-cta.js` — global URL
+- `tsuioku-no-kirameki/assets/js/lp-moved.js` — トップにあった説明を別のページへ移したので、前からある「/#venue」のようなリンクを移した先へ送る。
+- `tsuioku-no-kirameki/assets/js/lp-page.js` — 公式サイトのトップと説明ページの動き。使う要素が無いページでは、それぞれ何もしない。
 - `tsuioku-no-kirameki/assets/js/site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
 
 </details>
@@ -2129,11 +2132,10 @@
 - `v0.1.2617` 2026-12-25 — 開いた直後に記録が遅いとき前からいる人を初めて扱いしない
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (3版)
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
 - `v0.1.2630` 2026-12-25 — 番組を移った直後の入室・数も前の番組と混ぜない
 - `v0.1.2628` 2026-12-25 — 配信を移ったときのフォロワー数を4つのサービスで直しました
-- `v0.1.2613` 2026-12-24 — 新しく出たギフトの一覧をサイトに作りました
 
 ### 🔊 読み上げ (5版)
 - `v0.1.2631` 2026-12-25 — 配信をいくつも開いたときの裏の書き込みを減らしました
@@ -2145,5 +2147,6 @@
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2615` 2026-12-24 — 消されたコメントの人が会場と横の欄に残らない
 
-### その他 (1版)
+### その他 (2版)
+- `v0.1.2633` 2026-12-25 — 保存に失敗している間のコメントを捨てず後で書く
 - `v0.1.2614` 2026-12-24 — ABEMA の録画の題を読みやすくしました
