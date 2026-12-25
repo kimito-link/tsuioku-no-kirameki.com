@@ -153,6 +153,12 @@ export function venueParticipantDisplayName(name, uid, platformId) {
   return operatorDisplayName({ name: n, uid }, { platformId: plat });
 }
 
+/** @ を外したハンドル・ログイン名を @ つきに。チャンネル ID(UC…)や番号だけのもの・内部の鍵(tw:… など)は人に見せないので ''。 */
+function publicHandleLabel(/** @type {string} */ uid) {
+  if (/^UC[\w-]{22}$/.test(uid) || /^\d+$/.test(uid)) return '';
+  return /^@?[\p{L}\p{M}\p{N}._-]+$/u.test(uid) ? `@${uid.replace(/^@/, '')}` : '';
+}
+
 export function buildVenueHoverCardModel(input) {
   const i = input && typeof input === 'object' ? input : {};
   const uid = String(i.uid || '').trim();
@@ -196,6 +202,12 @@ export function buildVenueHoverCardModel(input) {
       // v0.1.2265: YouTube 系の写し ID は本登録にも匿名番号にもしない
       idKind = publicId ? 'public' : 'none';
       idLine = publicId ? `ID:${publicId}` : '';
+    } else if (platformId && platformId !== 'niconico') {
+      // ニコ生以外の人に「匿名N」は付けない。動画の席の uid は @ を外したハンドルなので、名前と違うときだけ ID 行に出す
+      const handle = publicId || publicHandleLabel(uid);
+      const sameAsName = handle.replace(/^@/, '') === displayName.replace(/^@/, '');
+      idKind = handle ? 'public' : 'none';
+      idLine = handle && !sameAsName ? `ID:${handle}` : '';
     } else {
       idKind = 'anonymous';
       /*
