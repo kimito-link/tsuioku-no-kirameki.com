@@ -32,7 +32,7 @@ import { buildPanelLiveSummary, panelSummaryStorageKey } from '../../src/lib/pan
 import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey } from '../../src/lib/youtube/ytSplitPersist.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
-import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytTrustedStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
+import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytRowCapturedAt, ytTrustedStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
@@ -515,7 +515,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
   const name = String(r?.name || '').trim();
   const key = personKey || channelId || (name ? `name:${name}` : '');
   if (platformOfPersonKey(key) && r?.login) loginByPersonKey.set(key, String(r.login));
-  const at = Number(r?.recordedAt || 0) || Date.now();
+  const at = ytRowCapturedAt(r) || Date.now(); // 送り直して遅れて届いた行も、拾った時刻で並ぶ
   // 配信が終わったあとにアーカイブから埋めた分は、書かれた本当の時刻(postedAtMs)を持っている
   const postedAt = Number(r?.postedAtMs) > 0
     ? Number(r.postedAtMs)
