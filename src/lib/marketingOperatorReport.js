@@ -767,7 +767,7 @@ export function buildOperatorReportModel(input) {
   const useDayBuckets = isVideo;
   const peaks = useDayBuckets ? dayPeakBuckets(speechTimes) : commentPeakBuckets(speech);
   const peakNote = peaks.length
-    ? peakSummary(peaks, useDayBuckets)
+    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length)
     : '';
 
   const related = input?.relatedChip && (input.relatedChip.videos?.length || input.relatedChip.chipLabels?.length)
@@ -1247,15 +1247,17 @@ function dayPeakBuckets(comments) {
   return out;
 }
 
-function peakSummary(buckets, useDay) {
+function peakSummary(buckets, useDay, hasUntimed) {
   if (!buckets.length) return '';
   // 山が1つだけの記録では、その1つに全部が入る。「いちばん多い」と比べる相手がいない。
   if (buckets.length === 1) {
     const only = buckets[0];
     const count = only.count.toLocaleString('ja-JP');
+    // 時刻の無いコメントは山に入らない。件数が「このPCの記録」と違う理由が分かるように書く。
+    const what = hasUntimed ? '時刻の分かるコメント' : 'コメントの記録';
     return useDay
-      ? `コメントの記録は ${only.label}の1日分です（${count}件）。`
-      : `コメントの記録は ${only.label}ごろの15分以内に収まっています（${count}件）。`;
+      ? `${what}は ${only.label}の1日分です（${count}件）。`
+      : `${what}は ${only.label}ごろの15分以内に収まっています（${count}件）。`;
   }
   const top = buckets.slice().sort((a, b) => b.count - a.count)[0];
   if (!top || top.count <= 0) return '';

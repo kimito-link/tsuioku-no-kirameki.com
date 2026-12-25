@@ -737,6 +737,14 @@ describe('コメントの山が1つしか無い記録', () => {
     expect(html).toContain('ごろの15分以内に収まっています（3件）');
   });
 
+  it('時刻の無いコメントが混ざるときは、時刻の分かる分だけの件数だと書く', () => {
+    const { html } = htmlFor([], {
+      comments: [comment({ id: 'a', userId: 'a' }), comment({ id: 'b', userId: 'b', capturedAt: 0 })],
+    });
+    expect(html).toContain('このPCの記録 2件から');
+    expect(html).toMatch(/時刻の分かるコメントは .+ごろの15分以内に収まっています（1件）/);
+  });
+
   it('時間帯が2つあれば、多い順に出して棒も描く', () => {
     const { lead, html } = htmlFor([0, 2, 20]);
     expect(lead).toMatch(/いちばん多いのは .+（2件）です。 次は .+（1件）です。/);
