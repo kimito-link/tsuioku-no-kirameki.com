@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "34a38802384601fc3d6977ec39b8a4e47b0d7f03",
+  "base": "bcba6dd112a95c09a78624b886c1630ba6be81b2",
+  "at": "2026-12-25T05:02:43+00:00",
+  "fixedBy": "claude",
+  "what": "「匿名1234」の番号と「名前未取得」の呼び名を nicoUserPage.js にまとめ、ニコ生以外の入口(ytNicoShim)で番号を切る。会場のカードの ID 行も匿名扱いしない。single-source-rules と全部の呼び名の場所を回す試験を足した",
+  "why": "本物の YouTube 動画で、名前のある人のカードに「匿名7688」と出ていた。番号を付けるかを画面ごとに決めていた",
+  "focus": "ニコ生の匿名の番号・本登録の表示が変わっていないか、番号を切る入口に漏れが無いか、内部の番号や鍵を出していないか",
+  "files": [
+    ".pending-changelog/named-person-card.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/lib/foreignNoAnonymousNumber.test.js",
+    "src/lib/letterFace.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/moodPeople.js",
+    "src/lib/nicoAnonymousDisplay.js",
+    "src/lib/nicoUidGuessPlatform2250.test.js",
+    "src/lib/nicoUserPage.js",
+    "src/lib/personDisplayResolver.js",
+    "src/lib/venueHoverCard.js",
+    "src/lib/venuePickupSpeaker.js",
+    "src/lib/youtube/ytHashedUidHover2265.test.js",
+    "tests/e2e/venue-video-late-faces.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
