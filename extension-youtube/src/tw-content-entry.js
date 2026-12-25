@@ -966,7 +966,7 @@ try {
         /* no-op */
       }
       if (!sent.ok) noteSendFail(sent.reason);
-      return { ok: sent.ok, reason: sent.reason };
+      return { ok: sent.ok, reason: sent.reason, pressed: sent.pressed };
       });
     })
       .then((r) => sendResponse(r))

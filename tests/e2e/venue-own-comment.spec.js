@@ -371,6 +371,16 @@ test('twitch: ルールの同意待ちなら、会場でも横の欄でも理由
   const fail = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_tw_send_fail'))).yt_diag_tw_send_fail;
   expect(fail).toMatchObject({ reason: 'chat-rules', box: { open: 0, locked: 1, rules: true, button: 'disabled' } });
 
+  // 同意待ちのタブが先に試されても、押す前に止まったなら、同じチャンネルの別のタブから送る
+  const other = await context.newPage();
+  await other.goto(service.url);
+  await expect(other.locator('.nlsb-toggle')).toBeVisible({ timeout: 30_000 });
+  await page.bringToFront();
+  const viaOther = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'べつのタブから' }), service.key);
+  expect(viaOther).toMatchObject({ ok: true });
+  expect(await other.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['べつのタブから']);
+  await other.close();
+
   // 同意の窓ではない理由で欄が閉じているときは、「入力欄がありません」とは言わない
   await page.evaluate(() => { /** @type {HTMLElement} */ (document.getElementById('rules')).dataset.testSelector = ''; });
   const locked = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'せいげん中' }), service.key);
