@@ -209,6 +209,7 @@ import {
   applyVoicePersonModeImportance
 } from '../lib/voiceBusyPriority.js';
 import { mountMuteButton } from './muteButton.js';
+import { createUpdateBadge } from './updateBadge.js';
 import { setSoundMuted, watchSoundHush } from './soundHush.js';
 import { diffComeviewTimeline } from '../lib/comeviewTimelineDiff.js';
 import {
@@ -3105,6 +3106,10 @@ function wireStorageChanges() {
 }
 
 function wireButtons() {
+  if (!isObsMode()) {
+    const updateBadge = createUpdateBadge(document);
+    document.querySelector('.cv-toolbar')?.append(updateBadge.button, updateBadge.panel);
+  }
   const btnVoice = document.getElementById('cvBtnVoice');
   if (btnVoice && !isObsMode()) {
     btnVoice.addEventListener('click', () => {

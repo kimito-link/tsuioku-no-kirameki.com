@@ -65,7 +65,7 @@ export function readVenueChromeProblems(page) {
   return page.evaluate(() => {
     /** @type {string[]} */
     const bad = [];
-    const shown = Array.from(document.querySelectorAll('.nlsb-window-buttons > button, .nlsb-tools > button:not([hidden])'));
+    const shown = Array.from(document.querySelectorAll('.nlsb-window-buttons > button:not(.nl-update-badge[hidden]), .nlsb-tools > button:not([hidden])'));
     for (const el of shown) {
       const name = el.textContent;
       const r = el.getBoundingClientRect();

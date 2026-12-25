@@ -98,7 +98,7 @@ const arrayEndMarker = '\n]);\n';
 const arrayEndIdx = content.indexOf(arrayEndMarker, arrayStart);
 if (arrayEndIdx === -1) throw new Error('EXTENSION_CHANGELOG の閉じ括弧が見つかりません');
 const semverFn = content.slice(arrayEndIdx + arrayEndMarker.length);
-if (!semverFn.includes('export function compareSemver')) {
+if (!semverFn.includes('export { compareSemver }')) {
   throw new Error('配列後の関数群を取り出せませんでした(compareSemver が見つからない)。中止しました。');
 }
 if (!semverFn.includes('export function getLatestChangelogEntry')) {

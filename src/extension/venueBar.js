@@ -340,7 +340,7 @@ import {
 } from '../lib/venueHeat.js';
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
-import { VoicePlayer } from '../lib/voicePlayer.js'; import { mountMuteButton } from './muteButton.js'; import { setSoundMuted, watchSoundHush } from './soundHush.js'; import { mountVoiceInput } from './voiceInputButton.js'; import { startVoiceInputSession } from './voiceInputSession.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
+import { VoicePlayer } from '../lib/voicePlayer.js'; import { mountMuteButton } from './muteButton.js'; import { createUpdateBadge } from './updateBadge.js'; import { setSoundMuted, watchSoundHush } from './soundHush.js'; import { mountVoiceInput } from './voiceInputButton.js'; import { startVoiceInputSession } from './voiceInputSession.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
 import { voiceSpeakerKeysOfParticipants } from '../lib/voiceBusyPriority.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
@@ -2709,8 +2709,9 @@ export function mountVenueBarButton(options = {}) {
   header.append(statStrip.el);
   // ボタンは最初から見せ、入りきらない分だけ「メニュー」へ(venueMenu.js)。OBS のときの閉じるは display:none 済みなので出ない
   const windowOnly = [...(venueWindowBtn ? [venueWindowBtn] : []), ...(windowVideo?.buttons || [])];
+  const updateBadge = isObsCapture ? null : createUpdateBadge(document);
   const controls = createVenueControls(seating, {
-    windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, close],
+    windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, ...(updateBadge ? [updateBadge.button, updateBadge.panel] : []), close],
     windowMenuButtons: [venueScaleButton, venueMaximize.button, ...windowOnly],
     tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn], menuButtons: [createWatchOverButton(document)],
     voiceButton: voiceBtn,

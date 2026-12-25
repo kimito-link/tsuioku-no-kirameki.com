@@ -17,6 +17,7 @@
 
 import { INFLUENCE_CACHE_WRITE_MSG } from '../influenceCacheOwner.js';
 import { SMALL_FACE_MSG } from '../smallFace.js';
+import { APPLY_UPDATE_MSG, KEY_UPDATE_READY, KEY_UPDATE_READY_DISMISSED } from '../updateReadyKeys.js';
 import { PROFILE_CACHE_WRITE_MSG } from '../profileCacheOwner.js';
 import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
@@ -67,6 +68,8 @@ const PASS_MESSAGE_TYPES = new Set([
   INFLUENCE_CACHE_WRITE_MSG,
   // 会場に出す小さい代わりの顔。通さないと他サービスの会場だけ軽い絵のままになる
   SMALL_FACE_MSG,
+  // 更新の案内の「更新する」。答えるのは本体の裏方1つ(storeUpdateReady.js)
+  APPLY_UPDATE_MSG,
   // 自分の投稿の控え。通さないと、送るたびに送り直しで1秒以上待ち、「自分のコメント」の印も付かなかった(2026-12-23 Kick の試験で実測)
   SELF_POSTED_RECENTS_OPS_MSG,
 ]);
@@ -104,8 +107,9 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 // 自分の投稿の控えは裏方1人が素のキーに書く(selfPostedRecentsOwner.js)。配信番号で分かれるので、サービスが混ざっても取り違えない。
 // ミュートと音声入力の印も素のキー1つ(1回押せば、開いている全部のサービスの音が止まる)。
 // 「見守り機能」と、その範囲を決める「軽い辛口も数える」は、1回選べば全サービスに効くように素のキー1つ。
+// 更新の案内は裏方が素のキーに書く。仕切ると、ニコ生以外の画面では新しい版が届いても出ない。
 // 文字の書き換わりの計器は、状態ページ1枚で全サービスを読むので素のキー。
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, ...INFLUENCE_CACHE_KEYS, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, KEY_MOOD_SHOW_NEGATIVE_COMMENTS, KEY_MOOD_LIGHT_NEGATIVE]);
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, ...INFLUENCE_CACHE_KEYS, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_POP_KEEP_ALL, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY, KEY_SELF_POSTED_RECENTS, KEY_PAGE_TRANSLATE_DIAG_VENUE, KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, KEY_MOOD_SHOW_NEGATIVE_COMMENTS, KEY_MOOD_LIGHT_NEGATIVE, KEY_UPDATE_READY, KEY_UPDATE_READY_DISMISSED]);
 
 /** @param {string} s */
 function isSharedKey(s) {

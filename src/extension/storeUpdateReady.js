@@ -6,9 +6,8 @@
  * 開発版(展開して読み込み)では届かない。そちらは self-update.js が入れ替える。
  */
 import { UPDATE_NOTES_PATH, pickUpdateNote } from '../lib/updateReady.js';
+import { APPLY_UPDATE_MSG, KEY_UPDATE_READY } from '../lib/updateReadyKeys.js';
 
-/** { version, note } 画面側(updateReadyNoticeUi.js)が読む。 */
-export const UPDATE_READY_KEY = 'nls_update_ready_v1';
 const NOTES_URL = `https://tsuioku-no-kirameki.com${UPDATE_NOTES_PATH}`;
 
 /** @param {{ version?: string }} details @param {typeof fetch} [fetchImpl] */
@@ -16,12 +15,12 @@ export async function rememberUpdateReady(details, fetchImpl = fetch) {
   const version = String(details?.version || '');
   if (!version) return;
   // 一言を待たずに先に覚える。一言が読めなくても案内は出る。
-  await chrome.storage.local.set({ [UPDATE_READY_KEY]: { version, note: '' } });
+  await chrome.storage.local.set({ [KEY_UPDATE_READY]: { version, note: '' } });
   try {
     const res = await fetchImpl(NOTES_URL, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return;
     const note = pickUpdateNote((await res.json())?.extension, { running: chrome.runtime.getManifest().version, ready: version });
-    if (note) await chrome.storage.local.set({ [UPDATE_READY_KEY]: { version, note } });
+    if (note) await chrome.storage.local.set({ [KEY_UPDATE_READY]: { version, note } });
   } catch {
     /* 一言なしの案内のまま */
   }
@@ -30,5 +29,9 @@ export async function rememberUpdateReady(details, fetchImpl = fetch) {
 export function listenForStoreUpdate() {
   chrome.runtime.onUpdateAvailable.addListener((details) => {
     void rememberUpdateReady(details).catch(() => {});
+  });
+  // 画面の「更新する」(updateBadge.js)。読み込み直すと、届いている版に入れ替わる
+  chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (msg?.type === APPLY_UPDATE_MSG && sender.id === chrome.runtime.id) chrome.runtime.reload();
   });
 }

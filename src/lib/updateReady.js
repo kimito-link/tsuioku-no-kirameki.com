@@ -6,7 +6,7 @@
  *   ・「あとで」を押した版は、もう出さない。次の版ではまた出す
  *   ・一言(note)が読めなくても案内は出す。版が読めないときは何も出さない
  */
-import { compareSemver } from './changelog.js';
+import { compareSemver } from './compareSemver.js';
 
 /** 一言の正本。 */
 export const UPDATE_NOTES_PATH = '/update-notes.json';

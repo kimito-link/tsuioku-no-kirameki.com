@@ -2,7 +2,7 @@
  * verify-store-update.mjs — ストア版の更新の案内を、本物の Chromium の自動更新で通しで確かめる。
  *
  *   古い版を CRX で入れる → 新しい版を手元の更新サーバーに置く → Chromium が受け取る →
- *   開いている横の欄に案内が出る → 「更新する」で入れ替わる → 新しい版では出ない。
+ *   開いている横の欄(ニコ生・それ以外)の右上に赤い数字のアイコンが出る → 「更新する」で入れ替わる → 新しい版では出ない。
  *
  * 使い方(Linux の使い捨て環境・root): npm run build && node scripts/verify-store-update.mjs <ポリシーの置き場> [スクショの保存先]
  * 拡張を更新サーバーから入れるには企業ポリシーが要る。置き場は、Playwright の Chrome for Testing が読む managed フォルダ。
@@ -120,35 +120,38 @@ try {
     await welcome.waitForTimeout(1000);
     console.log('同意の後:', JSON.stringify(await consent(welcome)));
   }
-  for (const page of ['popup.html', 'yt-sidepanel.html']) {
-    const p = await open(page);
+  const [panel, other] = [await open('popup.html'), await open('yt-sidepanel.html')];
+  for (const [page, p] of /** @type {const} */ ([['popup.html', panel], ['yt-sidepanel.html', other]])) {
     await p.waitForTimeout(2000);
-    check(await p.locator('#updateReadyNotice').isHidden(), `${page}: 新しい版が無いときは出ない(v${await version(p)})`);
-    if (page !== 'popup.html') await p.close();
+    check(await p.locator('.nl-update-badge').isHidden(), `${page}: 新しい版が無いときは出ない(v${await version(p)})`);
   }
 
-  const panel = ctx.pages().find((p) => p.url() === url('popup.html'));
   offered = next;
   console.log('更新の確認:', JSON.stringify(await panel.evaluate(() => chrome.runtime.requestUpdateCheck())));
-  await panel.locator('#updateReadyNotice').waitFor({ state: 'visible', timeout: 60_000 });
-  check((await panel.locator('#updateReadyVersion').textContent()) === `v${next}`, `開いたままの横の欄に v${next} の案内が出る`);
+  const badge = panel.locator('.nl-update-badge');
+  await badge.waitFor({ state: 'visible', timeout: 60_000 });
+  check(await other.locator('.nl-update-badge').isVisible(), 'ニコ生以外の横の欄にも出る');
+  await badge.click();
+  const text = (await panel.locator('.nl-update-panel').innerText()).replace(/\s+/g, ' ');
+  check(text.includes('君斗りんくの追憶のきらめきのバージョンアップしてください') && text.includes(`v${next}`), `押すと v${next} の案内が開く`);
   check((await version(panel)) === running, 'ボタンを押すまでは古い版のまま動く');
   await panel.waitForTimeout(1500);
-  check(Boolean(await panel.locator('#updateReadyNote').textContent()), '何が良くなったかの一言が付く');
+  check((await panel.locator('.nl-update-panel__note').textContent()) !== `v${next}`, '何が良くなったかの一言が付く');
   await shot(panel, 'notice');
 
-  await panel.locator('#updateReadyLater').click();
+  await panel.locator('.nl-update-panel__later').click();
   await panel.reload();
   await panel.waitForTimeout(2000);
-  check(await panel.locator('#updateReadyNotice').isHidden(), '「あとで」のあとは、開き直しても同じ版の案内は出ない');
+  check(await panel.locator('.nl-update-badge').isHidden(), '「あとで」のあとは、開き直しても同じ版の案内は出ない');
 
   await panel.evaluate(() => chrome.storage.local.remove('nls_update_ready_dismissed_v1'));
-  await panel.locator('#updateReadyApply').click();
+  await badge.click();
+  await panel.locator('.nl-update-panel__apply').click();
   await new Promise((r) => setTimeout(r, 4000));
   const after = await open('popup.html');
   await after.waitForTimeout(2000);
   check((await version(after)) === next, `「更新する」で v${next} に入れ替わる`);
-  check(await after.locator('#updateReadyNotice').isHidden(), '最新版では案内が出ない');
+  check(await after.locator('.nl-update-badge').isHidden(), '最新版では案内が出ない');
   await shot(after, 'after');
 } catch (e) {
   check(false, String(e));
