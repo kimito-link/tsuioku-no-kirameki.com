@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "baa6b574ad35a41d8f2db72988230f6d8429141b",
+  "base": "4ddadb21ff4410bc8c95cbac7a5b68ed4a8b833a",
+  "at": "2026-12-25T21:27:25+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch で、チャンネルのルールへの同意待ちで送れないときに理由 chat-rules と次にすることを出す。chat-rules は押す前にも返るようになったので、送信ボタンを押したかは理由の文字でなく、押したあとの結果にだけ付ける pressed: true で見分ける(chatSendWasPressed)。押す前に止まったら次のタブで送る",
+  "why": "同意待ちの理由が利用者に伝わらなかった。前のレビューで、押す前の chat-rules まで「押したあと」と見なされ、同じチャンネルの別のタブへ進まず、BAN・タイムアウトも送られないと指摘された",
+  "focus": "src/lib/chat/chatSendConfirm.js の chatSendWasPressed が pressed を見る形になって、押したあとの失敗を別のタブで送り直して同じ文を二重に流す道が無いか。押す前に同意待ちで止まったときに、extension-youtube/src/background-entry.js の relayToChatFrame が次のタブへ進むか。Twitch 以外のサービス(Kick・TikTok・ABEMA・YouTube など)の送信の判定が変わっていないか",
+  "files": [
+    ".cross-review/20261226-78f9114c.json",
+    ".pending-changelog/twitch-chat-rules.md",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/lib/chat/chatEditableInsertAsync.test.js",
+    "src/lib/chat/chatInsertSharedPath.wiring.test.js",
+    "src/lib/chat/chatSendConfirm.js",
+    "src/lib/chat/chatSendConfirm.test.js",
+    "src/lib/chat/slateEditableInsert.js",
+    "src/lib/chat/slateSendAndFab.wiring.test.js",
+    "src/lib/youtube/ytCommentSendReason.js",
+    "src/lib/youtube/ytCommentSendReason.test.js",
+    "tests/e2e/twitchSlateComposer.js",
+    "tests/e2e/venue-own-comment.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 539,
+      "log": "20261226-061817-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
