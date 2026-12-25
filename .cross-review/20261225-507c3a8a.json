@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "507c3a8acebcf1e6b41cb750902ef1afbb9ce486",
+  "base": "5a4595916ea8e8e2e2e70f2a94f1ae5c7baadd22",
+  "at": "2026-12-25T04:12:49+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube などの記録係(background-entry.js)で、IndexedDB への追記が開き直し1回のやり直し後も失敗した束を捨てず、配信ごとに覚えて(ytUnwrittenChatRows.js)次の束の先頭に足す。次の束が来なくても 5/15/60 秒で保存の列に並んで書き直す",
+  "why": "画面は束を送った時点で手元から消し同じコメントを二度送らないので、裏方が捨てると、保存が失敗している間(容量の上限・abort)のコメントは保存が戻っても記録から消えたままだった",
+  "focus": "書き直しで二重にならないか(pk の重複スキップ)、記録 OFF の早期 return の前に覚えた行を取り出さないこと、書き直しの予約が止まること、上限 50,000 行で古い方を外す扱い",
+  "files": [
+    ".pending-changelog/yt-chat-save-failure-keep.md",
+    "extension-youtube/src/background-entry.js",
+    "src/lib/youtube/ytUnwrittenChatRows.js",
+    "src/lib/youtube/ytUnwrittenChatRows.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
