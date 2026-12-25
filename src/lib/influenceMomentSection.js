@@ -11,6 +11,7 @@
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { faceOnErrorAttr } from './faceOnError.js';
 import { formatInfluencePace, INFLUENCE_MOMENT_WINDOW_MS } from './influenceMomentAnalytics.js';
+import { jstParts } from './kouhaku/time.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSafeForeignProfileUrl } from './personDisplayResolver.js';
 import { reportFollowerNoun } from './reportInfluence.js';
@@ -23,9 +24,9 @@ import { buildYtChannelUrl } from './youtube/ytSupportRanking.js';
  * @param {number} ms
  */
 function clock(ms) {
-  const d = new Date(ms);
+  const d = jstParts(new Date(ms)); // 日本時間(マーケ分析のほかの時刻と同じ)
   const p2 = (/** @type {number} */ n) => String(n).padStart(2, '0');
-  return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  return `${p2(d.hour)}:${p2(d.minute)}:${p2(d.second)}`;
 }
 
 /**

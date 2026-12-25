@@ -18,6 +18,7 @@ import {
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst, openReportEmotionMemo } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { safeSlice } from './htmlText.js';
+import { jstParts } from './kouhaku/time.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 import { compactBroadcastLabel } from './broadcastSessionRows.js';
 import { maskLabelForShare } from './privacyDisplay.js';
@@ -1548,9 +1549,9 @@ function sectionAdObserved(obs, adRows, maskShare, identiconResolver = undefined
 
 /** @param {number} ms */
 function giftMomentClock(ms) {
-  const d = new Date(ms);
+  const d = jstParts(new Date(ms)); // 日本時間(ギフト投げ履歴の formatClockJst と同じ時刻)
   const p2 = (/** @type {number} */ n) => String(n).padStart(2, '0');
-  return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  return `${p2(d.hour)}:${p2(d.minute)}:${p2(d.second)}`;
 }
 
 /**
@@ -2048,7 +2049,8 @@ function formatShortClock(ms) {
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '—';
   return new Date(ms).toLocaleTimeString('ja-JP', {
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    timeZone: 'Asia/Tokyo'
   });
 }
 
@@ -3986,7 +3988,7 @@ ${faceOnErrorScriptHtml()}
 <header class="mkt-header">
 <p class="mkt-header__kicker">${escapeHtml(serviceLabel)} の記録 ・ 運営者向け</p>
 <h1 class="mkt-header__title">${escapeHtml(headerTitle)}</h1>
-<p class="mkt-header__sub">${subId ? `${escapeHtml(subId)} — ` : ''}${new Date().toLocaleString('ja-JP')} 出力${escapeHtml(subSuffix)}${timeSpan.windowed ? ` · 速さ・笑い・気分はコメント全部を${formatBucketMsJa(velocityTimeline.bucketMs || 60_000)}ごとに、沈黙・疲れは新しい側7日分(件数・人数は全件)` : ''}</p>
+<p class="mkt-header__sub">${subId ? `${escapeHtml(subId)} — ` : ''}${new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })} 出力${escapeHtml(subSuffix)}${timeSpan.windowed ? ` · 速さ・笑い・気分はコメント全部を${formatBucketMsJa(velocityTimeline.bucketMs || 60_000)}ごとに、沈黙・疲れは新しい側7日分(件数・人数は全件)` : ''}</p>
 <p class="mkt-header__source">このレポートに出すのは、このPCに残っている記録と、書き出したときに画面に出ていたものだけです。分からない項目は載せていません。</p>
 </header>
 <main class="mkt-main">

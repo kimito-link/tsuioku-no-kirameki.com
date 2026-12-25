@@ -5,6 +5,7 @@
 import { commentPersonId, isBroadcasterRow } from './commentPerson.js';
 import { MARKETING_TIMELINE_MAX_MINUTES } from './marketingTimeSpan.js';
 import { vposToElapsedSinceBeginMs } from './vposBase.js';
+import { jstParts } from './kouhaku/time.js';
 export { MARKETING_TIMELINE_MAX_MINUTES };
 import { normalizeLv } from '../shared/niconico/liveId.js';
 import { extractNiconicoUserIdFromIconUrl } from '../shared/avatar/avatarUrlGuard.js';
@@ -358,7 +359,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   const hourDistribution = new Array(24).fill(0);
   for (const t of timestamps) {
     if (!(t > 0)) continue; // 時刻0は JST で「9時」に化ける。時刻の無い行は時間帯に入れない
-    const h = new Date(t).getHours();
+    const h = jstParts(new Date(t)).hour; // 日本時間の時(PC の時間帯では数えない)
     hourDistribution[h]++;
   }
 

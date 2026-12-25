@@ -118,7 +118,7 @@ describe('buildLastBroadcastReviewView', () => {
 
 describe('formatLastBroadcastIndicator', () => {
   // 基準: 2026-05-01 (金) 09:00:00 JST = 2026-04-30T 24:00 UTC ≒ 1746118800000
-  const NOW = new Date('2026-05-01T09:00:00').getTime();
+  const NOW = new Date('2026-05-01T09:00:00+09:00').getTime();
 
   it('capturedAt が無効なら「前回の配信」', () => {
     expect(formatLastBroadcastIndicator(0, NOW)).toBe('前回の配信');
@@ -128,23 +128,23 @@ describe('formatLastBroadcastIndicator', () => {
   });
 
   it('当日（同じ日）なら HH:mm 表示', () => {
-    const sameDay = new Date('2026-05-01T08:37:00').getTime();
+    const sameDay = new Date('2026-05-01T08:37:00+09:00').getTime();
     expect(formatLastBroadcastIndicator(sameDay, NOW)).toBe('前回（08:37 〜）');
   });
 
   it('7 日以内の別日なら M/D HH:mm 表示', () => {
-    const yesterday = new Date('2026-04-30T22:15:00').getTime();
+    const yesterday = new Date('2026-04-30T22:15:00+09:00').getTime();
     expect(formatLastBroadcastIndicator(yesterday, NOW)).toBe(
       '前回（4/30 22:15 〜）'
     );
-    const sixDaysAgo = new Date('2026-04-25T10:00:00').getTime();
+    const sixDaysAgo = new Date('2026-04-25T10:00:00+09:00').getTime();
     expect(formatLastBroadcastIndicator(sixDaysAgo, NOW)).toBe(
       '前回（4/25 10:00 〜）'
     );
   });
 
   it('7 日以上前なら YYYY/M/D 表示', () => {
-    const tenDaysAgo = new Date('2026-04-21T10:00:00').getTime();
+    const tenDaysAgo = new Date('2026-04-21T10:00:00+09:00').getTime();
     expect(formatLastBroadcastIndicator(tenDaysAgo, NOW)).toBe(
       '前回（2026/4/21 〜）'
     );

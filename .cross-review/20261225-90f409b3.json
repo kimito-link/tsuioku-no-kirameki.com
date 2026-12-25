@@ -1,0 +1,50 @@
+{
+  "reviewedSha": "90f409b36f4c8ad0136b51609d97b54b7d1d8002",
+  "base": "fb65a837fb002d3ab32b248cc1433768c8377be4",
+  "at": "2026-12-25T16:15:24+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析(時間帯ヒートマップ・曜日×時間・運営向けレポートの時刻と日・ギフトの瞬間・広告の気づいた時刻・書き出しの上の行・応援の流れ・増えた時間帯・フォロワーの時刻・コメントした時刻のカード)・「前回」・記録の推移の表の時刻を timeZone Asia/Tokyo / jstParts で日本時間にする",
+  "why": "日本以外の時間帯の PC で、同じマーケ分析のページのギフト投げ履歴・下の行の書き出し日時(日本時間)と、ほかの章の時刻が食い違っていた(#2112 の続き)",
+  "focus": "0時をまたぐ配信(23:30〜01:10 JST)・PCの時間帯(UTC/America/Los_Angeles)・日本時間のPCで文字が変わらないこと・動画の日ごとの山の0時",
+  "files": [
+    ".pending-changelog/marketing-times-jst.md",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/broadcastClockJst.test.js",
+    "src/lib/broadcastCrossCompare.js",
+    "src/lib/influenceMomentSection.js",
+    "src/lib/loadLastBroadcastSummary.js",
+    "src/lib/loadLastBroadcastSummary.session.test.js",
+    "src/lib/loadLastBroadcastSummary.test.js",
+    "src/lib/marketingAggregate.js",
+    "src/lib/marketingAggregate.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/platform/followerCountSample.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/sessionSummaryCompareTableHtml.js",
+    "src/lib/sessionSummaryCompareTableHtml.test.js",
+    "src/lib/viewerSurge.js",
+    "src/lib/viewerSurgeHtml.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

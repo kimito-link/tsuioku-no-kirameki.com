@@ -6,6 +6,7 @@
 
 import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { toEpochMs } from './timeAuthority.js';
+import { JST_OFFSET_MS, jstParts } from './kouhaku/time.js';
 import { commentPersonId as uidOf, isBroadcasterRow } from './commentPerson.js';
 import { buildInfluenceRanking, reportInfluenceLabel } from './reportInfluence.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
@@ -319,15 +320,17 @@ export function commentPeakBuckets(comments, opts = {}) {
 function formatClock(ms) {
   const d = new Date(ms);
   if (!Number.isFinite(d.getTime())) return '';
+  const j = jstParts(d); // 日本時間(マーケ分析のほかの時刻と同じ)
   const p = (n) => String(n).padStart(2, '0');
-  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+  return `${p(j.hour)}:${p(j.minute)}`;
 }
 
 /** @param {number} ms */
 function formatDay(ms) {
   const d = new Date(ms);
   if (!Number.isFinite(d.getTime())) return '';
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
+  const j = jstParts(d);
+  return `${j.month}月${j.day}日`;
 }
 
 /** 「いつも来てくれる人」とみなす、過去の配信に書いてくれた回数の下限。 */
@@ -1232,17 +1235,17 @@ function dayPeakBuckets(comments) {
   for (const c of comments) {
     const at = capturedAtOf(c);
     if (!at) continue;
-    const d = new Date(at);
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    const startAt = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const d = jstParts(new Date(at)); // 日本時間の日で分ける
+    const key = `${d.year}-${d.month}-${d.day}`;
+    const startAt = Date.UTC(d.year, d.month - 1, d.day) - JST_OFFSET_MS;
     const prev = map.get(key);
     if (!prev) map.set(key, { startAt, count: 1, label: formatDay(startAt) });
     else prev.count += 1;
   }
   const out = [...map.values()].sort((a, b) => a.startAt - b.startAt);
   // 動画のコメントは何年にもわたる。「12月17日」だけだと年が違っても同じ日に見えるので、年をまたぐときは年を付ける。
-  if (out.length && new Date(out[0].startAt).getFullYear() !== new Date(out[out.length - 1].startAt).getFullYear()) {
-    for (const b of out) b.label = `${new Date(b.startAt).getFullYear()}年${b.label}`;
+  if (out.length && jstParts(new Date(out[0].startAt)).year !== jstParts(new Date(out[out.length - 1].startAt)).year) {
+    for (const b of out) b.label = `${jstParts(new Date(b.startAt)).year}年${b.label}`;
   }
   return out;
 }

@@ -11,7 +11,7 @@ import {
   summarizeLastBroadcastSession
 } from './loadLastBroadcastSummary.js';
 
-const T0 = new Date('2026-05-01T22:10:00').getTime();
+const T0 = new Date('2026-05-01T22:10:00+09:00').getTime();
 const MIN = 60_000;
 
 /**
@@ -93,7 +93,7 @@ describe('summarizeLastBroadcastSession（前回の配信カードのピーク�
 });
 
 describe('formatLastBroadcastIndicator（開始〜終わり）', () => {
-  const NOW = new Date('2026-05-01T23:59:00').getTime();
+  const NOW = new Date('2026-05-01T23:59:00+09:00').getTime();
 
   it('終わりを渡すと「前回（開始 〜 終わり）」', () => {
     expect(formatLastBroadcastIndicator(T0, NOW, T0 + 108 * MIN)).toBe('前回（22:10 〜 23:58）');
@@ -104,7 +104,7 @@ describe('formatLastBroadcastIndicator（開始〜終わり）', () => {
   });
 
   it('日をまたいだ終わりは日付つき', () => {
-    const now = new Date('2026-05-03T09:00:00').getTime();
+    const now = new Date('2026-05-03T09:00:00+09:00').getTime();
     expect(formatLastBroadcastIndicator(T0, now, T0 + 150 * MIN)).toBe('前回（5/1 22:10 〜 5/2 00:40）');
   });
 });

@@ -80,10 +80,10 @@ describe('buildSessionSummaryCompareTableHtml', () => {
     expect(parse(html).querySelectorAll('tbody tr').length).toBe(0);
   });
 
-  it('既定フォーマッタは toLocaleString("ja-JP") 相当（抽出前と同じ）', () => {
+  it('既定フォーマッタは toLocaleString("ja-JP") の形で日本時間（日本時間の PC では抽出前と同じ）', () => {
     const ms = 1700000000000;
     const html = buildSessionSummaryCompareTableHtml([row({ capturedAt: ms })]);
-    const expected = new Date(ms).toLocaleString('ja-JP');
+    const expected = new Date(ms).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
     expect(html).toContain(`<td>${expected}</td>`);
   });
 });
