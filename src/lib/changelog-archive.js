@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2620',
+    date: '2026-12-25',
+    summary: '場の空気にフォローやレイドの知らせを数えない',
+    platforms: Object.freeze(['tiktok', 'twitch', 'kick', 'mixch']),
+    items: Object.freeze([
+      '場の空気の帯と話題に、TikTok の「フォローしました」や Twitch の「42人でレイドしてきました」などの知らせを入れないようにしました（ニコ生の来場のお知らせと同じ扱い）',
+      '一覧や記録にはこれまでどおり知らせの行が残ります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2619',
     date: '2026-12-25',
     summary: 'Instagram の投稿のコメントが見られます',

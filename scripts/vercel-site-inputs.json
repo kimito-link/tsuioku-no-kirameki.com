@@ -212,6 +212,7 @@
     "src/lib/commentMetaLine.js",
     "src/lib/commentMirrorPublishGate.js",
     "src/lib/commentPanelStatus.js",
+    "src/lib/commentPerson.js",
     "src/lib/commentPostDeadline.js",
     "src/lib/commentPostDiag.js",
     "src/lib/commentPostDiagKey.js",

@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 23 / 1845 件
+## ⚠️ 役割コメントが無いソース 23 / 1846 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (188)
+- 📁 **.cross-review/** (191)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -206,6 +206,8 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-0ae3de49.json`
+  - `20261225-14c49286.json`
+  - `20261225-1864debe.json`
   - `20261225-1aa3eb1e.json`
   - `20261225-1ed03b96.json`
   - `20261225-2029beed.json`
@@ -229,6 +231,7 @@
   - `20261225-80213b7a.json`
   - `20261225-80624721.json`
   - `20261225-83a2df1f.json`
+  - `20261225-8701da20.json`
   - `20261225-8ad8e680.json`
   - `20261225-92c67c59.json`
   - `20261225-9364ea08.json`
@@ -1553,7 +1556,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3897)
+- 📁 **src/** (3901)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2088,7 +2091,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3376)
+  - 📁 **lib/** (3380)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3142,6 +3145,8 @@
     - `commentPanelStatus.js` — コメントパネル検出失敗（DOM 変更等）をポップアップ向けに解釈する純関数
     - `commentPanelStatus.test.js`
     - `commentPeakBucketsLarge.test.js`
+    - `commentPerson.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `commentPerson.test.js`
     - `commentPipelineLog.extra.test.js`
     - `commentPipelineLog.js` — コメント取り込みパイプラインの構造化デバッグログ（純関数フォーマッタ）。
     - `commentPipelineLog.test.js`
@@ -4024,6 +4029,7 @@
     - `marketingHeroCopyFallback.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingHtmlFollowerNounParity.test.js`
+    - `marketingNumberDrift.test.js`
     - `marketingNumberLocale.test.js`
     - `marketingOperatorDashboard.test.js`
     - `marketingOperatorGiftSortUnconvertedCurrency.test.js`
@@ -4357,6 +4363,7 @@
     - `phoneBlocklist.js` — スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
     - `phoneBlocklist.test.js`
     - `phoneBlocklistEverywhere.test.js`
+    - `phoneBlocklistTopics.test.js`
     - `phoneFetchErrorText.js` — スマホのライブビュー・概要ページが /api/status を読めなかったときに出す一文。
     - `phoneFetchErrorText.test.js`
     - `phoneNativeCues.extra.test.js`
