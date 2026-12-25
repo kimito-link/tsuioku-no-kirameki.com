@@ -23,16 +23,27 @@ const T0 = Date.now() - 10 * 60_000;
 const SEC0 = Math.floor(T0 / 1000);
 const WS_HOSTS = ['irc-ws.chat.twitch.tv', 'hermes.twitch.tv', 'realtime.us-west-2.platform.kick.com', 'online.showroom-live.com', 'chat.mixch.tv', 's202218.twitcasting.tv'];
 
-/** 公式の欄。ボタンを押すと、入っている文を __sent に積んで空にする */
+/**
+ * 公式の欄。送るのは画面の文字ではなく、欄が input の知らせで受け取った値。
+ * 画面の文字だけを書き換えても、値は空のままで送れない。送った文は __sent に積む。
+ * Slate(Twitch)は execCommand の文字を取り込まないので、専用の twitchSlateComposer.js を使う。
+ */
 const composerPage = (/** @type {string} */ title, /** @type {string} */ body, /** @type {{ box: string, button: string }} */ sel) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${body}
 <script>
+{
+  const box = document.querySelector(${JSON.stringify(sel.box)});
+  const shown = 'value' in box ? 'value' : 'textContent';
+  let value = '';
   window.__sent = [];
+  box.addEventListener('input', () => { value = box[shown]; });
   document.querySelector(${JSON.stringify(sel.button)}).addEventListener('click', (e) => {
     e.preventDefault();
-    const el = document.querySelector(${JSON.stringify(sel.box)});
-    window.__sent.push('value' in el ? el.value : el.textContent);
-    if ('value' in el) el.value = ''; else el.textContent = '';
+    if (!value.trim()) return;
+    window.__sent.push(value);
+    value = '';
+    box[shown] = '';
   });
+}
 </script></body></html>`;
 
 const html = (/** @type {string} */ body) => ({ status: 200, contentType: 'text/html; charset=utf-8', body });
@@ -143,7 +154,7 @@ const SERVICES = [
     url: 'https://whowatch.tv/viewer/24680',
     routes: async ({ context, state }) => {
       state.comments = people.map((p, i) => wwChat(p, 100 + i));
-      await context.route('https://whowatch.tv/**', (route) => route.fulfill(html(composerPage('ふわっち', '<form class="item-form-area"><textarea placeholder="コメントを入力"></textarea><button type="submit">送信</button></form>', { box: 'textarea', button: 'button[type=submit]' }))));
+      await context.route('https://whowatch.tv/**', (route) => route.fulfill(html(composerPage('ふわっち', '<form class="item-form-area"><input type="text" placeholder="コメントを入力"><button type="submit">送信</button></form>', { box: 'input', button: 'button[type=submit]' }))));
       await context.route('https://api.whowatch.tv/**', (route) => {
         const cors = { 'Access-Control-Allow-Origin': 'https://whowatch.tv' };
         if (new URL(route.request().url()).pathname !== '/lives/24680') return route.fulfill({ status: 404, headers: cors, body: '' });

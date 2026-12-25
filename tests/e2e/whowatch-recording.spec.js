@@ -24,13 +24,16 @@ const HOST_ID = 42;
 const KEY = `ww.${LIVE_ID}.${HOST_ID}`;
 
 const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>ふわっち</title></head><body>
-<form id="f" class="item-form-area"><textarea placeholder="コメントを入力"></textarea><button type="submit">送信</button></form>
+<form id="f" class="item-form-area"><input type="text" placeholder="コメントを入力"><button type="submit">送信</button></form>
 <script>
   window.__sent = [];
+  const el = document.querySelector('input');
+  let value = ''; // 本物と同じく、input の知らせで受け取った値だけを送る
+  el.addEventListener('input', () => { value = el.value; });
   document.getElementById('f').addEventListener('submit', (e) => {
     e.preventDefault();
-    const el = document.querySelector('textarea');
-    window.__sent.push(el.value);
+    window.__sent.push(value);
+    value = '';
     el.value = '';
   });
 </script></body></html>`;
@@ -171,14 +174,14 @@ test.describe(() => {
 
     // 未ログイン(本物: 入力欄が disabled・placeholder「コメントを送るにはログインが必要です」)なら、打たずに理由を返す
     await page.evaluate(() => {
-      const t = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+      const t = /** @type {HTMLInputElement} */ (document.querySelector('input'));
       t.disabled = true;
       t.placeholder = 'コメントを送るにはログインが必要です';
     });
     const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
     expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
     await page.evaluate(() => {
-      const t = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+      const t = /** @type {HTMLInputElement} */ (document.querySelector('input'));
       t.disabled = false;
       t.placeholder = 'コメントを入力';
     });
