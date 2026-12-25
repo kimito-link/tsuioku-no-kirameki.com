@@ -9,6 +9,7 @@
 //   本物の page-intercept-entry.js を読み込み、プレイヤーが受ける NDGR の通信(protobuf)を
 //   届いている途中で止めたまま SPA の移動を挟んで再現する。
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pageInterceptHarness } from '../../tests/helpers/pageInterceptHarness.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
 import { mergeNewComments } from '../lib/commentRecord.js';
 
@@ -76,7 +77,11 @@ const onMessage = (e) => {
 };
 const storedTexts = (lv) => (content.stored.get(lv) || []).map((r) => r.text);
 
+// 読み込んだ page-intercept が張るタイマー・包む口・受け手を、試験ごとに片付ける(tests/helpers/pageInterceptHarness.js)。
+const intercept = pageInterceptHarness();
+
 async function loadInterceptAt(pathname) {
+  intercept.begin(); // 本物を読み込む前の口を覚え、読み込みが張るタイマーを数える
   window.happyDOM.setURL(`https://live.nicovideo.jp${pathname}`);
   delete window.__NLS_PAGE_INTERCEPT__;
   streams = new Map();
@@ -92,7 +97,7 @@ async function loadInterceptAt(pathname) {
   });
   window.addEventListener('message', onMessage);
   vi.resetModules();
-  await import('./page-intercept-entry.js');
+  await intercept.load(() => import('./page-intercept-entry.js'));
 }
 
 /** プレイヤーが通信を始める(本物と同じく page-intercept が包んだ fetch を通る)。本文はまだ届かない。 */
@@ -111,7 +116,16 @@ async function ends(url) {
   await wait(20);
 }
 
-afterEach(() => {
+afterEach(async () => {
+  // 届いている途中で止めた本文を閉じ、読み手の続きを片付けの前に終わらせる。
+  for (const c of streams.values()) {
+    try {
+      c.close();
+    } catch {
+      /* もう閉じている */
+    }
+  }
+  await intercept.end();
   window.removeEventListener('message', onMessage);
   delete window.__NLS_PAGE_INTERCEPT__;
 });

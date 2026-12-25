@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "8ad8e6800831c20f6dd632f5cc57fd63d9f6448f",
+  "base": "72a1f789562c9f0eb8a67793d790b72383d8c47d",
+  "at": "2026-12-25T07:14:03+00:00",
+  "fixedBy": "claude",
+  "what": "本物の page-intercept を読み込む 6 つの試験に、張られたタイマーを止め包まれた口を戻す共通の後片付け(tests/helpers/pageInterceptHarness.js)を足した",
+  "why": "試験の後に fiber の探索のタイマーが鳴り、happy-dom の片付け後に document is not defined で CI がときどき落ちた(#2071)",
+  "focus": "検査が弱くなっていないか。後片付けが試験の確かめより先に走らないか。happy-dom の中のタイマーを止めて別の試験を壊さないか",
+  "files": [
+    "src/extension/pageInterceptChProgramSwitch.test.js",
+    "src/extension/pageInterceptFetchJsonLiveSwitch.test.js",
+    "src/extension/pageInterceptHarnessTeardown.test.js",
+    "src/extension/pageInterceptNdgrDedupeLiveSwitch.test.js",
+    "src/extension/pageInterceptNdgrInFlightLiveSwitch.test.js",
+    "src/extension/pageInterceptNonFetchLiveSwitch.test.js",
+    "src/extension/pageInterceptViewBaseLiveSwitch.test.js",
+    "tests/helpers/pageInterceptHarness.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
