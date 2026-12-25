@@ -27,6 +27,7 @@ import {
 } from '../../src/lib/youtube/ytVoiceAssignLru.js';
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
+import { createYtUnwrittenChatRows } from '../../src/lib/youtube/ytUnwrittenChatRows.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives, ytPlaybackCountForKind } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
@@ -428,6 +429,26 @@ const runSerialized = createSerialJobs();
 const runChatSave = createSerialJobs();
 const ytChatSaveBatches = createYtChatSaveBatches();
 const chatSaveLanes = createChatSaveLanes(runChatSave);
+/** 書けなかったコメント(配信ごと)。次の束の先頭に足すか、間隔を空けて書き直す(ytUnwrittenChatRows.js) */
+const ytUnwrittenChatRows = createYtUnwrittenChatRows();
+
+/** 書けなかったコメントを、次の束を待たずに書き直す(保存の列に並ぶ) @param {string} videoId */
+function retryUnwrittenYtChatRows(videoId) {
+  void chatSaveLanes.live(async () => {
+    const rows = ytUnwrittenChatRows.take(videoId);
+    if (!rows.length) return;
+    try {
+      const res = await appendYtStreamCommentsIdb(videoId, rows, { rejectOwnedElsewhere: true });
+      noteYtRecordWriteOk();
+      rememberYtCommentOwners(videoId, res);
+      scheduleYtChatSummaryFlush({ videoId, itemCount: res.totalCount });
+    } catch (err) {
+      resetYtCommentsDb();
+      ytUnwrittenChatRows.keep(videoId, rows, () => retryUnwrittenYtChatRows(videoId));
+      noteYtRecordWriteFailed(err);
+    }
+  }).catch(() => {});
+}
 
 /**
  * 会場からの記録の読み出しは1つずつ。同時に走ると、保存の書き込みがその全部の順番待ちになる。
@@ -2179,8 +2200,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         String(settings.broadcasterNameOverride || '').trim() ||
         String(prevSummary?.broadcasterName || '').trim();
 
-      // 各コメントに投稿者ごとの決定論的な VOICEVOX styleId を付与
-      const enrichedIncoming = [];
+      // 各コメントに投稿者ごとの決定論的な VOICEVOX styleId を付与(前に書けなかった行は付与済みのまま先頭に)
+      const enrichedIncoming = ytUnwrittenChatRows.take(videoId);
       const receivedAt = Date.now();
       for (const rawItem of incoming) {
         if (!rawItem || !rawItem.id) continue;
@@ -2213,6 +2234,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             yt_ingest_diag: { at: Date.now(), ok: false, videoId, error: String(err2 || err).slice(0, 200) },
           });
           noteYtRecordWriteFailed(err2 || err);
+          // 画面はもう束を持っていない。捨てずに覚え、次の束か書き直しで書く(同じ行は pk で二重にならない)
+          ytUnwrittenChatRows.keep(videoId, enrichedIncoming, () => retryUnwrittenYtChatRows(videoId));
           throw err2;
         }
       }
