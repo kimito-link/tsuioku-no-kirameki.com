@@ -698,7 +698,9 @@ export const MOOD_WINDOW_TEXTS = 200;
 
 /**
  * @param {unknown} source
- * @param {{ maxTexts?: number, includeHint?: boolean }} [opts]
+ * @param {{ maxTexts?: number, includeHint?: boolean, normalized?: AtmosphereComment[] | null }} [opts]
+ *   normalized: 同じ source を normalizeAtmosphereComments でそろえ済みの行(マーケ分析レポートの1章で1回だけそろえる)。
+ *   時刻(atMs・timeAxis)はここでは読まないので、時刻の基準つきでそろえた行でもよい。
  * @returns {AtmosphereBalance}
  */
 export function computeAtmosphereBalance(source, opts = {}) {
@@ -707,7 +709,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
   if (pre) return pre;
   let comments;
   try {
-    comments = normalizeAtmosphereComments(source);
+    comments = Array.isArray(opts.normalized) ? opts.normalized : normalizeAtmosphereComments(source);
   } catch {
     return empty;
   }
@@ -1156,6 +1158,7 @@ function pickTimelineBuckets(rangeSpan) {
  * 時刻付きコメントを最大6区間に分け、山場を決める。足りないときは null(図は出さない)。
  * @param {unknown} source
  * @param {VposElapsedBases | null} [bases] ニコ生の vpos を「配信開始から」にする基準
+ * @param {AtmosphereComment[] | null} [normalized] 同じ source・同じ bases でそろえ済みの行
  * @returns {AtmosphereTimeline | null}
  *
  * @typedef {{
@@ -1181,9 +1184,10 @@ function pickTimelineBuckets(rangeSpan) {
  *   summary: string,
  * }} AtmosphereTimeline
  */
-export function computeAtmosphereTimeline(source, bases = null) {
+export function computeAtmosphereTimeline(source, bases = null, normalized = null) {
   try {
-    const comments = normalizeAtmosphereComments(source, bases);
+    // そろえ済みの行があれば使う(マーケ分析レポートの1章で1回だけそろえる)
+    const comments = Array.isArray(normalized) ? normalized : normalizeAtmosphereComments(source, bases);
     const timedAll = comments.filter((c) => c.text && c.atMs != null && Number.isFinite(c.atMs) && c.atMs >= 0 && c.timeAxis);
     const elapsed = timedAll.filter((c) => c.timeAxis === 'elapsed');
     const absolute = timedAll.filter((c) => c.timeAxis === 'absolute');

@@ -171,15 +171,34 @@ function normalizeComments(comments, broadcasterUserId) {
 }
 
 /**
+ * 本文 → 話題語に数える語(外国語の機能語を外した後)。同じ本文は1回だけ切る。
+ * 1回の振り返りの間だけ持ち、終われば捨てる(本文の数より多くは作らない)。
+ * @typedef {Map<string, readonly string[]>} KeywordTokenMemo
+ */
+
+/**
+ * @param {string} text
+ * @param {KeywordTokenMemo} memo
+ * @returns {readonly string[]}
+ */
+function keywordTokensOf(text, memo) {
+  const hit = memo.get(text);
+  if (hit) return hit;
+  const tokens = tokenizeComment(text).filter((token) => !isForeignFunctionWord(token));
+  memo.set(text, tokens);
+  return tokens;
+}
+
+/**
  * @param {{ text: string }[]} rows
  * @param {number} limit
+ * @param {KeywordTokenMemo} [memo]
  */
-function topKeywords(rows, limit) {
+function topKeywords(rows, limit, memo = new Map()) {
   /** @type {Map<string, number>} */
   const counts = new Map();
   for (const row of rows) {
-    for (const token of tokenizeComment(row.text)) {
-      if (isForeignFunctionWord(token)) continue;
+    for (const token of keywordTokensOf(row.text, memo)) {
       counts.set(token, (counts.get(token) || 0) + 1);
     }
   }
@@ -325,6 +344,8 @@ export function buildBroadcastNarrative(input = {}) {
           { phase: /** @type {BroadcastNarrativePhase} */ ('ending'), start: Math.ceil((durationMinutes * 2) / 3), end: durationMinutes }
         ];
 
+  /** @type {KeywordTokenMemo} */
+  const keywordMemo = new Map();
   /** @type {BroadcastNarrativeSegment[]} */
   const segments = boundaries.map((b, index) => {
     const bucketRows = rows.filter((row) => {
@@ -333,7 +354,7 @@ export function buildBroadcastNarrative(input = {}) {
       return minute >= b.start && (isLast ? minute <= b.end : minute < b.end);
     });
     const uids = new Set(bucketRows.map((row) => row.userId).filter(Boolean));
-    const keywords = topKeywords(bucketRows, maxKeywords);
+    const keywords = topKeywords(bucketRows, maxKeywords, keywordMemo);
     return {
       phase: b.phase,
       label: PHASE_LABELS[b.phase],

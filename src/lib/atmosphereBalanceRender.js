@@ -23,6 +23,7 @@ import {
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
   formatAtmosphereVoiceLine,
+  normalizeAtmosphereComments,
   recentAtmosphereRows,
 } from './atmosphereBalance.js';
 import {
@@ -589,7 +590,10 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
  * @returns {Generator<undefined, string, unknown>}
  */
 export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
-  const bal = computeAtmosphereBalance(source, { includeHint: true });
+  // 記録を行にそろえるのはこの章で1回だけ(帯・時間帯・気持ちの言葉の3か所で同じ記録をそろえ直していた)。
+  //   時刻の基準つきでそろえる。帯と気持ちの言葉は時刻を読まないので、中身は今までと同じ。
+  const normalized = normalizeAtmosphereComments(source, { vposBaseAtMs: opts.vposBaseAtMs, programBeginAtMs: opts.programBeginAtMs });
+  const bal = computeAtmosphereBalance(source, { includeHint: true, normalized });
   yield;
   const heading = escapeHtml(opts.heading || ATMOSPHERE_SECTION_LABEL);
   const maskShare = opts.maskShare === true;
@@ -623,7 +627,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   const intro = bal.classified > 0
     ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
     : '本文のあるコメントが、まだ記録にありません。';
-  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source, { vposBaseAtMs: opts.vposBaseAtMs, programBeginAtMs: opts.programBeginAtMs }));
+  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source, null, normalized));
   yield;
   const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
     const meta = ATMOSPHERE_BANDS[id];
@@ -631,7 +635,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
     return { label: meta.label, comments: b ? b.count : 0, color: meta.color, fill: b ? bandFillCss(b) : meta.color };
   });
   const emotionBars = countBarsHtml(emotionItems, bal.classified || 0);
-  const kw = keywordCategoryCommentCounts(source).map((k) => ({
+  const kw = keywordCategoryCommentCounts(source, { normalized }).map((k) => ({
     label: k.label,
     comments: k.comments,
     color: emotionColorOf(k.id).color,
