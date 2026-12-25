@@ -187,6 +187,7 @@
     "src/lib/changelog.js",
     "src/lib/channelSwitchDiag.js",
     "src/lib/channelSwitchDiagKey.js",
+    "src/lib/chatBots.js",
     "src/lib/cheerPalette.js",
     "src/lib/chikuranCard.js",
     "src/lib/chikuranHeaderDom.js",
