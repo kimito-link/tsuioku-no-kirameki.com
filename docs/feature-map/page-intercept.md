@@ -13,6 +13,7 @@
 ```mermaid
 graph LR
   n_page_intercept["ページ傍受"]
+  n_page_intercept --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_page_intercept --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_page_intercept --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_page_intercept --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
@@ -52,6 +53,7 @@ graph LR
   n_page_intercept --> n_src_lib_videoWatch_videoFacts_js["lib/videoWatch/videoFacts.js"]:::shared
   n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetrics_js["lib/videoWatch/videoOfficialMetrics.js"]:::shared
   n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetricsExtras_js["lib/videoWatch/videoOfficialMetricsExtras.js"]:::shared
-  n_page_intercept --> n_src_shared_avatar_clampAvatarUrl_js["shared/avatar/clampAvatarUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
+
+> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。

@@ -2,6 +2,32 @@
   "generatedBy": "scripts/feature-map.mjs",
   "files": [
     {
+      "file": "src/domain/user/identity.js",
+      "featureCount": 9,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "offscreen",
+        "page-intercept",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "コメント IDB 書き手",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/anonNumberLedger.js",
       "featureCount": 9,
       "features": [
@@ -592,26 +618,6 @@
         "コメビュ(別窓)",
         "記録エンジン(watchページ常駐)",
         "コメント IDB 書き手",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/domain/user/identity.js",
-      "featureCount": 6,
-      "features": [
-        "comeview",
-        "content",
-        "live-ranking",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "コメビュ(別窓)",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
         "ポップアップ(応援レーン)",
         "状態速報ページ",
         "会場モード(standalone)"
