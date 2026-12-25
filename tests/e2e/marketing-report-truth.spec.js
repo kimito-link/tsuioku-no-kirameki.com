@@ -249,6 +249,8 @@ async function checkNumbers(report, view, gifts) {
   // 見出しの列と中身の列の数が合う
   expect(await throws.first().locator('td').count()).toBe(await ledger.locator('.mkt-gift-ledger-table th').count());
 
+  // 「時刻」はコメントの表と同じ時計の時刻(配信開始からの経過時間でない)
+  for (const t of await ledger.locator('.mkt-gift-ledger-time').allTextContents()) expect(t).toMatch(/^\d{2}:\d{2}:\d{2}$/);
   const both = report.locator('#mkt-supporters-gifts');
   await expect(both).toContainText(`${people}名(うちギフト ${GIFTS.length + joins}名)・コメント ${COMMENTS}件・ギフト合計 ${total}`);
   await expect(both.locator('details.mkt-sg').filter({ hasText: '応援1' }).first()).toContainText(`コメント ${COUNTS[0]} 件 ／ ギフト 1 回・${giftAmountText(500, view)}`);

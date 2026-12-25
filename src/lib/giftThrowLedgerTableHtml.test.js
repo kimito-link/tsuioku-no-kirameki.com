@@ -25,6 +25,7 @@ describe('giftThrowLedgerTableHtml', () => {
     });
     expect(html).toContain('nl-gift-ledger-table');
     expect(html).toContain('投げ一覧');
+    expect(html).toContain('<th>経過</th>'); // 中身は配信開始からの経過時間
     expect(html).toContain('data-label="#"');
     expect(html).toContain('nl-gift-ledger-row__thumb');
     expect(html).toContain('nl-gift-ledger-thumb');
