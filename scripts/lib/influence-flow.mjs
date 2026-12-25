@@ -1,6 +1,6 @@
 // 重さの計器(measure-*-load.mjs)で共用: コメントした人の人数(フォロワー数)が次々届く配信を再現する。
 //   実際の配信では、控え(nls_influence_v1)に数千人ぶん入った状態で、1人ずつ人数が足されていく。
-//   控えは丸ごと書き直すので、足すたびに全部の画面へ全員ぶんの知らせが飛ぶ=ここを再現しないと重さが見えない。
+//   chars は、画面1つに届いた知らせの文字数(前と後の全文)。
 //
 //   MEASURE_INFLUENCE       先に控えておく人数(既定 0 = 再現しない)
 //   MEASURE_INFLUENCE_RATE  1秒あたりに足す人数(既定 3)
@@ -34,7 +34,13 @@ export async function flowInfluence(page, kind, ms) {
   return page.evaluate(async ({ k, dur, rate }) => {
     const keyOf = (/** @type {number} */ u) => k === 'yt' ? `yt:UC${String(u).padStart(22, 'a')}` : k === 'kk' ? `kk:${100000 + u}` : `nico:${10000000 + u}`;
     let writes = 0;
-    chrome.storage.onChanged.addListener((c) => { if (c.nls_influence_v1) writes += 1; });
+    let chars = 0;
+    chrome.storage.onChanged.addListener((c) => {
+      const mine = [c.nls_influence_v1, c.nls_influence_new_v1].filter(Boolean);
+      if (!mine.length) return;
+      writes += 1;
+      chars += JSON.stringify(mine).length;
+    });
     let sent = 0;
     const end = performance.now() + dur;
     while (performance.now() < end) {
@@ -44,9 +50,10 @@ export async function flowInfluence(page, kind, ms) {
       await new Promise((r) => setTimeout(r, 1000 / rate));
     }
     await new Promise((r) => setTimeout(r, 4000));
-    const map = (await chrome.storage.local.get('nls_influence_v1')).nls_influence_v1 || {};
+    const bag = await chrome.storage.local.get(['nls_influence_v1', 'nls_influence_new_v1']);
+    const map = { ...bag.nls_influence_v1, ...bag.nls_influence_new_v1 };
     let saved = 0;
     for (let i = 0; i < sent; i += 1) if (map[keyOf(i * 2 + 1)]) saved += 1;
-    return { sent, saved, writes };
+    return { sent, saved, writes, chars };
   }, { k: kind, dur: ms, rate: perSec });
 }

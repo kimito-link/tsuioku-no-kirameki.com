@@ -797,7 +797,7 @@ import { KEY_LANE_MIRROR, laneMirrorKeyFor, laneMirrorReadKeys, pickLaneMirrorSn
 // ★v0.1.1300: 配信ごと鏡(v2)+受領証の書き出し(storage I/O グルーは lib へ抽出=max-lines ラチェット遵守)。
 import { publishLaneMirrorPerLive } from '../lib/laneMirrorPerLivePublish.js';
 import { LANE_MIRROR_YIELD_WINDOW_MS } from '../lib/laneMirrorWriterYield.js';
-import { createLaneMirrorPacer } from '../lib/laneMirrorPublishPace.js';
+import { createLaneMirrorPacer } from '../lib/laneMirrorPublishPace.js'; import { announceLaneMirrorReader, watchLaneMirrorReaders } from '../lib/laneMirrorReaders.js';
 import { laneCrowdLimit } from '../lib/laneCrowdLimit.js';
 import { createRefreshDutyGate } from '../lib/refreshDutyGate.js';
 import { createRefreshStageClock } from '../lib/refreshStageClock.js';
@@ -7442,8 +7442,8 @@ const _laneImportShadow = createLaneImportShadowState();
 
 /** v0.1.1581: 配信別の鏡(v2)は「同じ内容なら60秒に1回まで」に絞る(書くたびに全拡張ページへ onChanged が全文で配られる)。 */
 const _laneMirrorWriteGate = createLaneMirrorWriteGate({ changeFloorMs: 8000 }); // 件数・バッジ・発言抜粋だけの変化は8秒にまとめる(顔ぶれが変われば即)
-/** v0.1.1973: 人が多い配信は鏡を書く間隔を延ばす(間隔内は最後の1つだけ後で書く・src/lib/laneMirrorPublishPace.js) */
-const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLaneMirror(input) });
+/** v0.1.1973: 人が多い配信は鏡を書く間隔を延ばす(間隔内は最後の1つだけ後で書く・src/lib/laneMirrorPublishPace.js)。見ている画面が無いときも延ばす(laneMirrorReaders.js) */
+const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLaneMirror(input), watchReaders: (onOpen) => watchLaneMirrorReaders({ onOpen }) }); if (INLINE_PASSIVE) announceLaneMirrorReader();
 /** @type {any} */ (globalThis).__laneMirrorPaceDiag = _laneMirrorPacer.diag;
 /** @param {{ liveId: string, buckets: Record<string, unknown[]>, domSelf: unknown,
  *   pickedLength: number, totalCandidates: number, countedThrough?: import('../lib/laneHeatTracker.js').CountedThrough }} input */

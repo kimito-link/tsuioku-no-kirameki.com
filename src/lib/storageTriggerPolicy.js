@@ -16,7 +16,7 @@
  *
  * 未知のキーは従来どおり即時側(設定トグルの即時反映を壊さない)。ここに足すのは実測で名指しされたものだけ。
  */
-import { INFLUENCE_CACHE_KEY } from './influentialViewer.js';
+import { INFLUENCE_CACHE_KEYS } from './influentialViewer.js';
 
 const THROTTLED_EXTRA_PATTERNS = Object.freeze([
   // 全員分のプロフィール表(約330KB)。popup 自身も書くため、変更のたびの即時描き直しは不要。
@@ -89,5 +89,5 @@ export function isSlowStorageKey(key) {
  * @returns {boolean}
  */
 export function isInfluenceCacheStorageKey(key) {
-  return String(key == null ? '' : key) === INFLUENCE_CACHE_KEY;
+  return INFLUENCE_CACHE_KEYS.includes(String(key == null ? '' : key));
 }

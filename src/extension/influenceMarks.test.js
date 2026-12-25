@@ -12,6 +12,25 @@ const loadWith = async (cache) => {
   return marks;
 };
 
+describe('最近足した人だけの小さい控え', () => {
+  it('控えを読んでいる間に足した人が届いても、控えの全員と両方出る', async () => {
+    /** @type {(bag: Record<string, unknown>) => void} */
+    let answer = () => {};
+    const marks = createInfluenceMarks({ storage: { get: () => new Promise((r) => { answer = r; }) }, onChanged: null, now: () => 1_000_000 });
+    /** @type {string[][]} */
+    const asked = [];
+    marks.readUnreadWith((keys) => asked.push(keys));
+    marks.streamerCount();
+    marks.noteChanges({ nls_influence_new_v1: { newValue: { 'nico:5': { count: 900, at: 999_000 } } } });
+    marks.markFor({ userId: '2' });
+    expect(asked).toEqual([]);
+    answer({ nls_influence_v1: { 'nico:2': { count: 500, at: 999_000 } } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(marks.markFor({ userId: '2' })?.label).toBe('500');
+    expect(marks.markFor({ userId: '5' })?.label).toBe('900');
+  });
+});
+
 describe('まだ人数を取りに行っていない顔(2026-12-24)', () => {
   it('控えを読み終える前は聞かない(全員が未読に見えるため)', () => {
     const marks = createInfluenceMarks({ storage: { get: () => new Promise(() => {}) }, onChanged: null, now: () => 1 });

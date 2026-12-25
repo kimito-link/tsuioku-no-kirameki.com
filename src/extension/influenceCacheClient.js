@@ -4,9 +4,9 @@
  * 24時間以内の控え（無かった人も含む）がある人は、取りに行かない。
  */
 import {
-  INFLUENCE_CACHE_KEY,
+  INFLUENCE_CACHE_KEYS,
   INFLUENCE_CACHE_MAX,
-  normalizeInfluenceCache,
+  influenceMapFromBag,
   readInfluenceCount,
   shouldDeferInfluenceRead,
 } from '../lib/influentialViewer.js';
@@ -38,8 +38,8 @@ function currentMap() {
   if (!loading) {
     loading = (async () => {
       const store = storeOrNull();
-      const bag = store ? await store.get(INFLUENCE_CACHE_KEY) : null;
-      mem = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+      const bag = store ? await store.get([...INFLUENCE_CACHE_KEYS]) : null;
+      mem = influenceMapFromBag(bag);
       return mem;
     })().finally(() => { loading = null; });
   }

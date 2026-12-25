@@ -101,6 +101,8 @@ const SELF_WRITTEN_PATTERNS = Object.freeze([
    */
   /^nls_lane_mirror_v\d+_lv\d{1,15}$/i,
   /^nls_lane_receipt_v\d+_lv\d{1,15}$/i,
+  // 鏡を見ている画面の印(laneMirrorReaders.js)。30秒ごとに押し直すので、描き直しの合図にしない
+  /^nls_lane_mirror_seen_v\d+$/i,
 
   /*
    * ★v0.1.1503: 鏡バンドル以外の自己書き込み3種を追加。

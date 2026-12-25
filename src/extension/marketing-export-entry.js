@@ -112,7 +112,7 @@ import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js'
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
 import { FOLLOWER_AT_UNKNOWN } from '../lib/platform/followerCountSample.js';
 import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
-import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache } from '../lib/influentialViewer.js';
+import { INFLUENCE_CACHE_KEYS, influenceMapFromBag } from '../lib/influentialViewer.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from '../lib/giftEventsArchive.js';
 import { giftUsersArchiveKey, readFullStoredGiftUsers } from '../lib/giftUsersArchive.js';
 
@@ -934,7 +934,7 @@ async function runExport(lid) {
     try {
       data = /** @type {Record<string, any>} */ (
         await withTimeout(
-          chrome.storage.local.get([gKey, gArchKey, giftEventsKey, giftEventsArchKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, INFLUENCE_CACHE_KEY]),
+          chrome.storage.local.get([gKey, gArchKey, giftEventsKey, giftEventsArchKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, ...INFLUENCE_CACHE_KEYS]),
           4_000,
           'gift_storage_timeout'
         )
@@ -1234,7 +1234,7 @@ async function runExport(lid) {
       ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
       followerEndedAtMs,
-      influenceCache: normalizeInfluenceCache(data[INFLUENCE_CACHE_KEY]),
+      influenceCache: influenceMapFromBag(data),
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,
       liveIcons,

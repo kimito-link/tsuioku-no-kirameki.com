@@ -153,6 +153,7 @@ describe('v0.1.1952: YouTube 系の記録係の書き込みはニコ生版の nl
 describe('影響力の人数の控え', () => {
   it('控えのキーだけはパネル全体の描き直しにしない', () => {
     expect(isInfluenceCacheStorageKey(INFLUENCE_CACHE_KEY)).toBe(true);
+    expect(isInfluenceCacheStorageKey('nls_influence_new_v1')).toBe(true);
     expect(isInfluenceCacheStorageKey('nls_comments_lv1')).toBe(false);
     expect(isInfluenceCacheStorageKey('nls_influence_announce')).toBe(false);
   });
