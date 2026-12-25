@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "1b57c926d0a04da9b94d1874df372af2f16c2309",
+  "base": "c435af86b56f6a5c622ddaeb0c6ef4eff7375d90",
+  "at": "2026-12-25T13:22:20+00:00",
+  "fixedBy": "claude",
+  "what": "分析レポートで、気持ちの分類をレポートを作る間だけの控えで章どうし使い回す。場の空気の章で記録のそろえ直しを1回に、コメ伝染と被りの鍵の列を1回に、振り返りの話題語は同じ本文を1回だけ切る",
+  "why": "本文の種類が多い配信では分類の控え(4,000件で空にする)が章ごとに外れ、15万行で1行あたり約4回分類し直していた(レポート全体 29秒→15秒)。種類が少ない記録でも触った章が 3.5秒→1.2秒",
+  "focus": "控えを閉じ忘れないか(例外・非同期の待ちの途中)。色の上書きが変わったとき控えを空にするか。場の空気の帯と気持ちの言葉が、時刻の基準つきでそろえた行で前と同じ数になるか",
+  "files": [
+    ".pending-changelog/faster-report-same-comment-text.md",
+    "src/extension/vposElapsed.wiring.test.js",
+    "src/lib/atmosphereBalance.js",
+    "src/lib/atmosphereBalanceRender.js",
+    "src/lib/broadcastNarrativeBuilder.js",
+    "src/lib/commentEchoDetector.js",
+    "src/lib/commentEchoDetector.test.js",
+    "src/lib/commentEmotionHeatmap.js",
+    "src/lib/commentTopics.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/reportEmotionMemo.test.js",
+    "src/lib/supportGrowthInsights.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

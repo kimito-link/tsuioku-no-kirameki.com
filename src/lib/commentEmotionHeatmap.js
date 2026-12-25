@@ -289,8 +289,38 @@ const ABUSE = /(?:死|(?<!彼)氏)ね(?![るなばま])|消えろ|(?<![おこご
 
 /** @type {Map<string, CommentEmotion>} */
 const _emotionClassifyCache = new Map();
-onEmotionColorOverrideChange(() => { _emotionClassifyCache.clear(); });
+onEmotionColorOverrideChange(() => {
+  _emotionClassifyCache.clear();
+  if (_reportEmotionMemo) _reportEmotionMemo.clear();
+});
 const _EMOTION_CACHE_MAX = 4000;
+
+/**
+ * 分析レポート1回分の「本文 → 気持ち」の控え。レポートは同じ本文を章ごと(空気の帯・時間帯・応援の声・応援者・気持ちの流れ)に
+ * 何度も分類する。上の控えは 4,000 件で空にするので、本文の種類が多い配信では章が変わるたびに全部分類し直していた。
+ * レポートを作っている間だけ持ち、作り終えたら捨てる(常に開いている画面の記憶は増やさない)。中身は分類の答えと同じ。
+ * @type {Map<string, CommentEmotion> | null}
+ */
+let _reportEmotionMemo = null;
+let _reportEmotionMemoOpen = 0;
+/** 1回のレポートで覚える本文の上限(これを超えた本文は今までどおり毎回分類する) */
+export const REPORT_EMOTION_MEMO_MAX = 300_000;
+
+/**
+ * 分析レポートを作り始めるときに開き、返った関数で閉じる。重ねて開いてもよい(全部閉じたら捨てる)。
+ * @returns {() => void}
+ */
+export function openReportEmotionMemo() {
+  _reportEmotionMemoOpen += 1;
+  if (!_reportEmotionMemo) _reportEmotionMemo = new Map();
+  let closed = false;
+  return () => {
+    if (closed) return;
+    closed = true;
+    _reportEmotionMemoOpen = Math.max(0, _reportEmotionMemoOpen - 1);
+    if (_reportEmotionMemoOpen === 0) _reportEmotionMemo = null;
+  };
+}
 
 /** @type {Map<string, readonly string[]>} */
 const _cueKindsCache = new Map();
@@ -302,6 +332,26 @@ const _harshTokenCache = new Map();
  * @returns {CommentEmotion}
  */
 export function classifyCommentEmotion(text) {
+  const memo = _reportEmotionMemo;
+  if (!memo) return classifyCommentEmotionOnce(text);
+  let rawKey;
+  try {
+    rawKey = String(text ?? '');
+  } catch {
+    return classifyCommentEmotionOnce(text);
+  }
+  const hit = memo.get(rawKey);
+  if (hit) return hit;
+  const res = classifyCommentEmotionOnce(text);
+  if (memo.size < REPORT_EMOTION_MEMO_MAX) memo.set(rawKey, res);
+  return res;
+}
+
+/**
+ * @param {unknown} text
+ * @returns {CommentEmotion}
+ */
+function classifyCommentEmotionOnce(text) {
   try {
     const rawKey = String(text ?? '');
     const cached = _emotionClassifyCache.get(rawKey);

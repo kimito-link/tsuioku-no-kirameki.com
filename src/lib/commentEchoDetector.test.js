@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  collectEchoKeys,
   detectCommentPropagation,
   detectCommentSyncBursts,
   normalizeForEcho
@@ -146,5 +147,34 @@ describe('detectCommentSyncBursts (L5 コメ被り瞬間)', () => {
 
   it('入力なし → 空', () => {
     expect(detectCommentSyncBursts([])).toEqual([]);
+  });
+});
+
+describe('collectEchoKeys(伝染と被りで鍵の列を1回だけ作る)', () => {
+  const rows = [];
+  const words = ['おつー', 'オツー', 'ｗｗｗ', '8888', 'かわいい', 'a', '', null, 'すごい！'];
+  for (let i = 0; i < 400; i += 1) {
+    rows.push(c(t0 + ((i * 7919) % 400) * 900, i % 9 === 0 ? '' : `u${i % 13}`, words[i % words.length]));
+  }
+  rows.push({ capturedAt: 'x', userId: 'u1', text: 'おつ' }, null);
+
+  it('鍵の列を渡しても、渡さないときと同じ答え', () => {
+    const keys = collectEchoKeys(rows);
+    expect(detectCommentPropagation(rows, { windowMs: 30_000, minDistinctUsers: 3, keys }))
+      .toEqual(detectCommentPropagation(rows, { windowMs: 30_000, minDistinctUsers: 3 }));
+    expect(detectCommentSyncBursts(rows, { windowMs: 5000, minDistinctUsers: 3, keys }))
+      .toEqual(detectCommentSyncBursts(rows, { windowMs: 5000, minDistinctUsers: 3 }));
+  });
+
+  it('鍵は normalizeForEcho と同じで、時刻順・空の鍵は入れない', () => {
+    const keys = collectEchoKeys(rows);
+    const expected = rows
+      .filter((r) => r && typeof r.capturedAt === 'number' && r.userId)
+      .map((r) => ({ at: r.capturedAt, uid: String(r.userId), key: normalizeForEcho(r.text) }))
+      .filter((k) => k.key)
+      .sort((a, b) => a.at - b.at);
+    expect(keys.length).toBeGreaterThan(0);
+    expect([...keys]).toEqual(expected);
+    expect(Object.isFrozen(keys)).toBe(true);
   });
 });

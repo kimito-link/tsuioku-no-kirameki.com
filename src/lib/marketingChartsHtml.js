@@ -15,7 +15,7 @@ import {
   marketingSpanDisplay,
   maxOfList
 } from './marketingTimeSpan.js';
-import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
+import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst, openReportEmotionMemo } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { safeSlice } from './htmlText.js';
 import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
@@ -108,6 +108,7 @@ import {
   findSimilarBroadcasts
 } from './broadcastWaveformFingerprint.js';
 import {
+  collectEchoKeys,
   detectCommentPropagation,
   detectCommentSyncBursts
 } from './commentEchoDetector.js';
@@ -3446,14 +3447,18 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
 
   yield;
   // 0.1.25 (Z): 文化分析 7 件。
+  // 伝染と被りは同じ鍵の列を使う(本文をそろえて並べるのは1回だけ)
+  const echoKeys = collectEchoKeys(currentCommentsForLayer);
   const echoPropagation = detectCommentPropagation(currentCommentsForLayer, {
     windowMs: 30_000,
-    minDistinctUsers: 3
+    minDistinctUsers: 3,
+    keys: echoKeys
   });
   yield;
   const echoSync = detectCommentSyncBursts(currentCommentsForLayer, {
     windowMs: 5_000,
-    minDistinctUsers: 3
+    minDistinctUsers: 3,
+    keys: echoKeys
   });
   yield;
   const firstSecondLatency = buildCommenterFirstSecondLatency(currentCommentsForLayer);
@@ -4004,10 +4009,15 @@ ${MARKETING_RENDER_IDLE_SCRIPT_HTML}
  * @returns {string}
  */
 export function buildMarketingDashboardHtml(r, opts = {}) {
-  const it = marketingDashboardHtmlSteps(r, opts);
-  let step = it.next();
-  while (!step.done) step = it.next();
-  return step.value;
+  const closeEmotionMemo = openReportEmotionMemo();
+  try {
+    const it = marketingDashboardHtmlSteps(r, opts);
+    let step = it.next();
+    while (!step.done) step = it.next();
+    return step.value;
+  } finally {
+    closeEmotionMemo();
+  }
 }
 
 /** 章の合間にブラウザへ手を返す(scheduler.yield → MessageChannel → setTimeout 0)。裏のタブでも遅れない順。 */
@@ -4040,16 +4050,22 @@ export function yieldBetweenMarketingSteps() {
  * @returns {Promise<string>}
  */
 export async function buildMarketingDashboardHtmlAsync(r, opts = {}, yieldFn = yieldBetweenMarketingSteps) {
-  const it = marketingDashboardHtmlSteps(r, opts);
-  // 組み立て中のサービスは章の関数が引く共有の値。待っている間に別の組み立てが書き換えても戻せるように控える。
-  let step = it.next();
-  const ctx = { ...marketingRenderCtx };
-  while (!step.done) {
-    await yieldFn();
-    Object.assign(marketingRenderCtx, ctx);
-    step = it.next();
+  // 同じ本文の気持ちの分類は、このレポートを作る間だけ覚えて章どうしで使い回す(作り終えたら捨てる)
+  const closeEmotionMemo = openReportEmotionMemo();
+  try {
+    const it = marketingDashboardHtmlSteps(r, opts);
+    // 組み立て中のサービスは章の関数が引く共有の値。待っている間に別の組み立てが書き換えても戻せるように控える。
+    let step = it.next();
+    const ctx = { ...marketingRenderCtx };
+    while (!step.done) {
+      await yieldFn();
+      Object.assign(marketingRenderCtx, ctx);
+      step = it.next();
+    }
+    return step.value;
+  } finally {
+    closeEmotionMemo();
   }
-  return step.value;
 }
 
 /**

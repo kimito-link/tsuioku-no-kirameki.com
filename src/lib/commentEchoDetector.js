@@ -47,24 +47,38 @@ export function normalizeForEcho(text) {
 }
 
 /**
- * @param {EchoCommentInput[]} comments
- * @returns {{ at: number, uid: string, key: string }[]}
+ * @typedef {{ at: number, uid: string, key: string }} EchoKeyItem
  */
-function collectKeys(comments) {
+
+/**
+ * 比べる鍵を時刻順に並べた列。伝染(L1)と被り(L5)は同じ列を使うので、両方出すときは1回作って opts.keys で渡す。
+ * 同じ本文の鍵は1回だけ作る(この呼び出しの中だけ覚え、終われば捨てる)。
+ * @param {EchoCommentInput[] | null | undefined} comments
+ * @returns {readonly EchoKeyItem[]}
+ */
+export function collectEchoKeys(comments) {
   const list = Array.isArray(comments) ? comments : [];
+  /** @type {EchoKeyItem[]} */
   const out = [];
+  /** @type {Map<string, string>} 本文 → 鍵 */
+  const keyOfText = new Map();
   for (const c of list) {
     if (!c || typeof c !== 'object') continue;
     const at = c.capturedAt;
     if (typeof at !== 'number' || !Number.isFinite(at) || at <= 0) continue;
     const uid = c.userId == null ? '' : String(c.userId).trim();
     if (!uid) continue;
-    const key = normalizeForEcho(c.text);
+    const text = String(c.text == null ? '' : c.text);
+    let key = keyOfText.get(text);
+    if (key === undefined) {
+      key = normalizeForEcho(text);
+      keyOfText.set(text, key);
+    }
     if (!key) continue;
     out.push({ at, uid, key });
   }
   out.sort((a, b) => a.at - b.at);
-  return out;
+  return Object.freeze(out);
 }
 
 /**
@@ -80,11 +94,11 @@ function collectKeys(comments) {
 /**
  * 共通: 「windowMs 以内に key が minDistinctUsers ユーザー以上」の連鎖を検出。
  * @param {EchoCommentInput[]} comments
- * @param {{ windowMs: number, minDistinctUsers: number }} cfg
+ * @param {{ windowMs: number, minDistinctUsers: number, keys?: readonly EchoKeyItem[] | null }} cfg
  * @returns {EchoBurst[]}
  */
 function detectClusters(comments, cfg) {
-  const items = collectKeys(comments);
+  const items = cfg.keys || collectEchoKeys(comments);
   if (items.length === 0) return [];
   /** @type {Map<string, { firstAt: number, lastAt: number, users: Set<string>, commentCount: number }>} */
   const open = new Map();
@@ -168,7 +182,8 @@ function detectClusters(comments, cfg) {
 /**
  * L1 コメ伝染（30 秒窓・3 ユーザー以上）。
  * @param {EchoCommentInput[] | null | undefined} comments
- * @param {{ windowMs?: number, minDistinctUsers?: number } | undefined} [opts]
+ * @param {{ windowMs?: number, minDistinctUsers?: number, keys?: readonly EchoKeyItem[] | null } | undefined} [opts]
+ *   keys: 同じ comments を {@link collectEchoKeys} にかけた列(あれば作り直さない)
  * @returns {EchoBurst[]}
  */
 export function detectCommentPropagation(comments, opts = {}) {
@@ -178,13 +193,15 @@ export function detectCommentPropagation(comments, opts = {}) {
     typeof opts?.minDistinctUsers === 'number' && opts.minDistinctUsers > 0
       ? opts.minDistinctUsers
       : 3;
-  return detectClusters(comments || [], { windowMs, minDistinctUsers });
+  const keys = Array.isArray(opts?.keys) ? opts.keys : null;
+  return detectClusters(comments || [], { windowMs, minDistinctUsers, keys });
 }
 
 /**
  * L5 コメ被り瞬間（5 秒窓・3 ユーザー以上）。
  * @param {EchoCommentInput[] | null | undefined} comments
- * @param {{ windowMs?: number, minDistinctUsers?: number } | undefined} [opts]
+ * @param {{ windowMs?: number, minDistinctUsers?: number, keys?: readonly EchoKeyItem[] | null } | undefined} [opts]
+ *   keys: 同じ comments を {@link collectEchoKeys} にかけた列(あれば作り直さない)
  * @returns {EchoBurst[]}
  */
 export function detectCommentSyncBursts(comments, opts = {}) {
@@ -194,5 +211,6 @@ export function detectCommentSyncBursts(comments, opts = {}) {
     typeof opts?.minDistinctUsers === 'number' && opts.minDistinctUsers > 0
       ? opts.minDistinctUsers
       : 3;
-  return detectClusters(comments || [], { windowMs, minDistinctUsers });
+  const keys = Array.isArray(opts?.keys) ? opts.keys : null;
+  return detectClusters(comments || [], { windowMs, minDistinctUsers, keys });
 }
