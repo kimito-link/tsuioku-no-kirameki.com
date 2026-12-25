@@ -18,8 +18,11 @@ import {
 
 /** 書く順番待ち(1 本ずつ。ライブの記録の順番待ちとは別なので、ライブの保存を待たせない) */
 let chain = Promise.resolve();
-/** この起動の間に控えた番号(鍵ごと・直近 3 本)。同じ 2 万件を 15 秒ごとに書き直さない */
-/** @type {Map<string, Set<string>>} */
+/**
+ * この起動の間に控えた番号と、アイコンの URL も控えたか(鍵ごと・直近 3 本)。同じ 2 万件を 15 秒ごとに書き直さない。
+ *   YouTube は画面に近づくまで顔の URL が無いので、あとから URL が付いた行は 1 度だけ書き足す。
+ * @type {Map<string, Map<string, boolean>>}
+ */
 const seenByKey = new Map();
 
 /** 計器: 最後に控えた/消した様子(デバッグ用・メモリだけ) */
@@ -66,14 +69,18 @@ export function queueVideoCommentArchive(key, rows, limits = {}) {
   if (!isVideoArchiveKey(key) || !Array.isArray(rows) || !rows.length) return chain;
   let seen = seenByKey.get(key);
   if (!seen) {
-    seen = new Set();
+    seen = new Map();
     seenByKey.set(key, seen);
     while (seenByKey.size > 3) seenByKey.delete(/** @type {string} */ (seenByKey.keys().next().value));
   }
   const s = seen;
-  const fresh = rows.filter((r) => r && r.commentId && !s.has(String(r.commentId)));
+  const fresh = rows.filter((r) => {
+    if (!r || !r.commentId) return false;
+    const hadIcon = s.get(String(r.commentId));
+    return hadIcon === undefined || (!hadIcon && !!r.iconUrl);
+  });
   if (!fresh.length) return chain;
-  for (const r of fresh) s.add(String(r.commentId));
+  for (const r of fresh) s.set(String(r.commentId), !!r.iconUrl);
   chain = chain
     .then(() => writeArchive(key, fresh, limits))
     .catch((err) => {

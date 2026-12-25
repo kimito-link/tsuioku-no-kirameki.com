@@ -59,7 +59,7 @@ export function createYtCommentFeedStore(opts = {}) {
         const prev = rows.get(r.commentId);
         if (prev) {
           // 同じコメントがもう一度来た(並べ替え・自分で読んだ分と YouTube の分の重なり)。新しい値で上書きするが順は保つ
-          rows.set(r.commentId, { ...prev, ...r });
+          rows.set(r.commentId, { ...prev, ...r, ...(!r.avatarUrl && prev.avatarUrl ? { avatarUrl: prev.avatarUrl } : {}) });
         } else {
           rows.set(r.commentId, r);
         }
