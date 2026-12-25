@@ -39,6 +39,8 @@ export function createChatPendingSession(source, opts = {}) {
   const owned = new Set();
   /** @type {Set<string>} 読み戻しを済ませた配信キー */
   const restored = new Set();
+  /** @type {Map<string, string>} 最後に置いた値(同じなら置き直さない) */
+  const lastValue = new Map();
   /** @type {any} */
   let timer = null;
 
@@ -80,13 +82,18 @@ export function createChatPendingSession(source, opts = {}) {
       const k = chatPendingStorageKey(key);
       try {
         if (value) {
-          storage.setItem(k, value);
+          // 時刻(savedAt)だけ違う同じ行は置き直さない
+          const rowsPart = value.slice(value.indexOf('"rows":'));
+          if (lastValue.get(key) !== rowsPart) storage.setItem(k, value);
+          lastValue.set(key, rowsPart);
           owned.add(key);
         } else {
           storage.removeItem(k);
+          lastValue.delete(key);
           owned.delete(key);
         }
       } catch {
+        lastValue.delete(key);
         // 枠が足りない: 古い控えを残すと書けた行まで送り直すので、その配信の控えは外す
         try {
           storage.removeItem(k);

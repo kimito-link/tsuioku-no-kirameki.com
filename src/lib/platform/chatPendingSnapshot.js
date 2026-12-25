@@ -77,17 +77,18 @@ export function buildChatPendingValues(streams, now, opts = {}) {
     chars += cost;
     kept.add(r);
   }
-  /** @type {Map<string, any[]>} */
+  /** @type {Map<string, string[]>} 配信キー → 行の JSON(配信の中の並びのまま) */
   const byKey = new Map();
   for (const r of all) {
     if (!kept.has(r)) continue;
     const list = byKey.get(r.key) || [];
-    list.push(r.row);
+    list.push(r.json);
     byKey.set(r.key, list);
   }
   /** @type {Map<string, string>} */
   const out = new Map();
-  for (const [key, rows] of byKey) out.set(key, JSON.stringify({ v: 1, key, savedAt: now, rows }));
+  // 行は上で JSON にしたものをそのまま並べる(同じ行を2回 JSON にしない)
+  for (const [key, jsons] of byKey) out.set(key, `{"v":1,"key":${JSON.stringify(key)},"savedAt":${Number(now) || 0},"rows":[${jsons.join(',')}]}`);
   return out;
 }
 
