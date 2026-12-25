@@ -47,6 +47,8 @@ export const VENUE_OFFICIAL_BOARD_CSS = `  /* 2026-12-06: 会場の「応援者�
   .nlsb-topbar-official-face { flex: none; width: 14px; height: 14px; border-radius: 50%; object-fit: cover; }
   .nlsb-topbar-official-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nlsb-topbar-official-value { flex: none; color: #cbd5e1; }
+  /* 人数の札は公式の値(270 XP など)と続けて読めないよう、地の色を付けて分ける */
+  .nlsb-topbar-official-row .nlsb-speech-count { flex: none; margin-left: 0; padding: 0 4px; border-radius: 3px; background: rgb(255 255 255 / 14%); font-size: 11px; }
 `;
 
 /**
@@ -109,7 +111,10 @@ export function createVenueOfficialBoard(deps) {
       name.textContent = r.name;
       row.appendChild(name);
       const tag = createInfluenceBadge(doc, marks[i], 'name');
-      if (tag) row.appendChild(tag);
+      if (tag) {
+        tag.title = /^UC|^@/.test(String(r.userId || '')) ? '登録者数' : 'フォロワー数';
+        row.appendChild(tag);
+      }
       if (r.value) {
         const v = doc.createElement('span');
         v.className = 'nlsb-topbar-official-value';

@@ -1,0 +1,19 @@
+{
+  "reviewedSha": "working-tree",
+  "base": "origin/master",
+  "at": "2026-12-25",
+  "fixedBy": "claude",
+  "what": "会場の公式ランキングの行で、人数の札(nlsb-speech-count)に地の色を付け、title に登録者数/フォロワー数を入れる。",
+  "why": "YouTube 公式のトップファンで札「3」が「270 XP」のすぐ左に並び「3 270 XP」と読めた(片づけスレッドの実ページ確認)。",
+  "focus": "金色の札・札なしの行の見た目が崩れないか",
+  "files": [
+    "src/extension/venueOfficialBoard.js",
+    ".pending-changelog/official-board-badge-separate.md",
+    ".cross-review/20261225-official-board-badge-separate.json"
+  ],
+  "reviewers": [
+    { "name": "codex", "status": "unavailable", "reason": "Codex は 12/27 10:09 JST まで上限" },
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity はブラウザを開かない指定ができず会社 PC で窓を出す恐れがあるため使わない" }
+  ],
+  "note": "e2e venue-fit・venue-pop-split・venue-pickup-hint 15件緑"
+}
