@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "806247215a94424169f895401381cceb1eecea32",
+  "base": "6dec91f5187a51be2aea23b600a8d8b21352d7bc",
+  "at": "2026-12-25T04:59:30+00:00",
+  "fixedBy": "claude",
+  "what": "9つのサービスの読み取り役が、裏方に届かなかったコメントの束を持って送り直すようにした",
+  "why": "裏方の作り直し中や ok:false のとき、送った時点で束を手放していたのでコメントが記録から消えた",
+  "focus": "送り直しで行が二重にならないか。束が大きくなりすぎないか。前の配信の送り直しで見ている配信が変わらないか",
+  "files": [
+    ".pending-changelog/yt-chat-send-retry.md",
+    "extension-youtube/src/ab-content-entry.js",
+    "extension-youtube/src/chatItemsSender.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/kick-content-entry.js",
+    "extension-youtube/src/mx-content-entry.js",
+    "extension-youtube/src/sr-content-entry.js",
+    "extension-youtube/src/tc-content-entry.js",
+    "extension-youtube/src/tt-content-entry.js",
+    "extension-youtube/src/tw-content-entry.js",
+    "extension-youtube/src/ww-content-entry.js",
+    "src/lib/platform/chatItemsResend.js",
+    "src/lib/platform/chatItemsResend.test.js",
+    "src/lib/twitch/twChatBatchResend.test.js",
+    "src/lib/youtube/ytChatBatchResend.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
