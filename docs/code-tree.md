@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (161)
+- 📁 **.cross-review/** (166)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -209,11 +209,15 @@
   - `20261225-2029beed.json`
   - `20261225-2a523962.json`
   - `20261225-301a0b3e.json`
+  - `20261225-33b0b024.json`
   - `20261225-57b56e38.json`
   - `20261225-5aaccab0.json`
   - `20261225-5c1eb8c7.json`
+  - `20261225-6b34461c.json`
   - `20261225-76623001.json`
   - `20261225-7778d2ed.json`
+  - `20261225-7e34501e.json`
+  - `20261225-83a2df1f.json`
   - `20261225-9364ea08.json`
   - `20261225-96c46110.json`
   - `20261225-96ee1fa5.json`
@@ -224,6 +228,7 @@
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
   - `20261225-e1c71f96.json`
+  - `20261225-official-board-influence-id.json`
   - `20261225-venue-check-unread-settle.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1523,7 +1528,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3864)
+- 📁 **src/** (3867)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1560,7 +1565,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (306)
+  - 📁 **extension/** (308)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1673,6 +1678,7 @@
     - `liveDirectComments.test.js`
     - `liveEvents.wiring.test.js`
     - `liveEventsPhone.test.js`
+    - `liveEventsPhoneReconnect.test.js`
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
     - `liveRankingTabReturn.test.js`
     - `liveviewLateBoot.wiring.test.js`
@@ -1728,6 +1734,7 @@
     - `phoneStatusRefresh.test.js`
     - `phoneVenue.wiring.test.js`
     - `phoneVoice.wiring.test.js`
+    - `phoneVoiceProgramSwitch.test.js`
     - `phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
     - `phoneVoiceResumePlay.test.js`
     - `popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
@@ -2052,7 +2059,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3349)
+  - 📁 **lib/** (3350)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4191,6 +4198,7 @@
     - `officialNicoStatsStripDigest.js` — text: string,
     - `officialNicoStatsStripDigest.test.js`
     - `officialPointsParity.test.js`
+    - `officialRankInfluenceId.test.js`
     - `officialStatsSource.js` — 公式の来場者数・コメント数を「その番組の値」と分かる場所からだけ取り出す。
     - `officialStatsSource.test.js`
     - `officialStatsWindow.js` — at?: number|null,
