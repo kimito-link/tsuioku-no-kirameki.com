@@ -10,12 +10,14 @@
 6. 版の確認に失敗しても、ふつうに使える。
 7. まだ無いアプリは、次に出す版に入れる。
 8. リリース前に、古い版で出ることと最新版で出ないことを確かめる。
+9. 形は全アプリで同じ(2026-12-26 りんく)。画面の右上のアイコンに赤い数字を付け、押すと「(アプリ名)のバージョンアップしてください」が開く。
+   新しい版が無いときはアイコンごと出さない。拡張は対応済み、iOS・Android はまだ(アプリの作業を再開するときに合わせる)。
 
 ## 実装の場所
 
 | | 入手できるかの判断 | 案内 | 「更新する」 |
 |---|---|---|---|
-| 拡張(ストア版) | Chrome の `runtime.onUpdateAvailable`(`src/extension/storeUpdateReady.js`) | `updateReadyNoticeUi.js`(横の欄・ポップアップ) | `chrome.runtime.reload()` |
+| 拡張(ストア版) | Chrome の `runtime.onUpdateAvailable`(`src/extension/storeUpdateReady.js`) | `updateBadge.js`(横の欄・ポップアップ・会場・コメント一覧の右上。OBS に映す画面には出さない) | `chrome.runtime.reload()` |
 | 拡張(開発版) | `self-update.js` が自分で入れ替わる | 出さない | - |
 | Android | Google Play のアプリ内更新 | `app/app-update-notice.js` | アプリ内更新。使えなければ Play のページ |
 | iOS | App Store に公開中の版 | 同上 | App Store のページ |
@@ -30,5 +32,5 @@
   拡張は提出する版以下の番号ならよい。`stage-submission.py` が、その版で出る一言を表示する。
 - Android は、製品版が Play で公開されたあとに `android.liveVersion` をその版へ書き換える。
   更新を調べる部品が無い 1.0.0 の人への案内と、Android の一言は、この値を見て出る。
-- `npx vitest run src/lib/updateReady.test.js src/extension/updateReadyNotice.test.js src/extension/appUpdateNotice.test.js`
+- `npx vitest run src/lib/updateReady.test.js src/extension/updateBadge.test.js src/extension/appUpdateNotice.test.js`
 - 拡張は `node scripts/verify-store-update.mjs <ポリシーの置き場>`。古い版を本物の Chrome に入れ、新しい版を配って、案内・更新・更新後に出ないことを通しで見る。

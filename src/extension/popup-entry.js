@@ -485,7 +485,7 @@ import {
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
 import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
-import { wireUpdateReadyNotice } from './updateReadyNoticeUi.js';
+import { createUpdateBadge } from './updateBadge.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
 import { resolveCommentKindnessDisplayModel } from '../lib/commentKindnessDisplayModel.js';
 import {
@@ -21079,7 +21079,10 @@ async function initPopup() {
       changelogListEl.appendChild(li);
     }
   }
-  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void wireUpdateReadyNotice().catch(() => {});
+  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) {
+    const updateBadge = createUpdateBadge(document);
+    document.querySelector('.nl-main')?.prepend(updateBadge.button, updateBadge.panel);
+  }
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void mountRecordingConsent($('recordingConsent'), { onAgreed: safeRefresh }).catch(() => {});
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) mountWatchOverChoice($('watchOverChoice'));
   void wireWhatsNewNotice({ document, surfaceFlags: { embedWatch: INLINE_EMBED_WATCH, embedLiveView: INLINE_EMBED_LIVEVIEW, passive: INLINE_PASSIVE } }).catch(() => {});
