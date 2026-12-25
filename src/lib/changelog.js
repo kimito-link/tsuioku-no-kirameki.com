@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2653',
+    date: '2026-12-26',
+    summary: 'Kick で配信を渡り歩いても見張りが残らない',
+    platforms: Object.freeze(['kick']),
+    items: Object.freeze([
+      '同じタブで Kick の配信を移るたびに、前の配信の順位表を読み直す見張りが最長1分残って溜まっていたのを、移った時点で止めるようにしました',
+      '移らずに見ている配信の順位表は、今までどおり5分ごとに読み直します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2652',
     date: '2026-12-26',
     summary: 'トップから番組へ戻っても公式の数を取り直す',
@@ -233,15 +243,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '人数の札の控えは、足した人だけを書くようにしました。配信を何本も開いていても、画面が引っかかりにくくなります。',
       '会場を開いていないときは、会場へ渡す応援の列の控えを15秒に1回にまとめます。会場を開いたらすぐ最新に戻ります。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2633',
-    date: '2026-12-25',
-    summary: '保存に失敗している間のコメントを捨てず後で書く',
-    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'twitcasting', 'whowatch', 'mixch', 'abema', 'instagram']),
-    items: Object.freeze([
-      'YouTube などで記録の保存が失敗している間に届いたコメントを捨てず、書けるようになったら記録に入れるようにしました',
     ]),
   })
 ]);
