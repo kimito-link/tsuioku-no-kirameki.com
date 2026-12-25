@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "6b34461cfade2f206137ac0c87a956c2835fc31a",
+  "base": "2cecbcdc37045b843bac1ac2c354d8088663d567",
+  "at": "2026-12-25T01:51:01+00:00",
+  "fixedBy": "claude",
+  "what": "スマホの🗣読み上げで、PC が別の配信に移った後も新しい配信の声を読むようにした(app/live-view-voice.js のみ・サーバーは変えない)",
+  "why": "サーバーの声の列は配信の区別が無く番号が配信ごとに1から数え直すため、前の配信の大きい番号を最後の番号として覚え、新しい配信の声を読まなくなっていた",
+  "focus": "覚えるだけの回の番号の決め方(鏡のコメント番号で上限)・stale の刈り込み・配信切り替え時の resync と取得中の返事を捨てる epoch。同じ配信のままの動き(最初の取得は覚えるだけ)が変わらないか。二重読み・読み落とし。",
+  "files": [
+    ".pending-changelog/phone-voice-program-switch.md",
+    "app/live-view-voice.js",
+    "src/extension/phoneVoiceProgramSwitch.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
