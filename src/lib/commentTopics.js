@@ -954,7 +954,8 @@ export function extractCommentTopics(source, opts = {}) {
 
 /**
  * @param {unknown} source
- * @param {{ maxTexts?: number }} [opts]
+ * @param {{ maxTexts?: number, normalized?: import("./atmosphereBalance.js").AtmosphereComment[] | null }} [opts]
+ *   normalized: 同じ source をそろえ済みの行(本文だけ読む。時刻の基準つきでそろえた行でもよい)
  * @returns {{ id: string, label: string, comments: number }[]}
  */
 export function keywordCategoryCommentCounts(source, opts = {}) {
@@ -964,7 +965,7 @@ export function keywordCategoryCommentCounts(source, opts = {}) {
   /** @type {import("./atmosphereBalance.js").AtmosphereComment[]} */
   let rows = [];
   try {
-    rows = normalizeAtmosphereComments(source).filter((c) => str(c.text).trim());
+    rows = (Array.isArray(opts.normalized) ? opts.normalized : normalizeAtmosphereComments(source)).filter((c) => str(c.text).trim());
   } catch {
     rows = [];
   }

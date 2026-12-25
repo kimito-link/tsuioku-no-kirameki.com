@@ -12,7 +12,7 @@ import {
   detectTalentPeakMoments,
   scoreSentimentTimeline
 } from './commenterCulturalAnalytics.js';
-import { detectCommentPropagation, detectCommentSyncBursts } from './commentEchoDetector.js';
+import { collectEchoKeys, detectCommentPropagation, detectCommentSyncBursts } from './commentEchoDetector.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { analyzeConcurrentPeak } from './concurrentPeakAnalysis.js';
 import { safeSlice } from './htmlText.js';
@@ -215,8 +215,9 @@ export function buildSupportGrowthInsights(opts) {
   });
   const firstSecondLatency = buildCommenterFirstSecondLatency(comments);
   const talentPeaks = detectTalentPeakMoments(comments);
-  const echoPropagation = detectCommentPropagation(comments, { windowMs: 30_000, minDistinctUsers: 3 });
-  const echoSync = detectCommentSyncBursts(comments, { windowMs: 5000, minDistinctUsers: 3 });
+  const echoKeys = collectEchoKeys(comments);
+  const echoPropagation = detectCommentPropagation(comments, { windowMs: 30_000, minDistinctUsers: 3, keys: echoKeys });
+  const echoSync = detectCommentSyncBursts(comments, { windowMs: 5000, minDistinctUsers: 3, keys: echoKeys });
 
   const concurrentSeries = buildConcurrentTimelineSeries(sessionSummaryRows);
   const concurrentPeak = analyzeConcurrentPeak(concurrentSeries);
