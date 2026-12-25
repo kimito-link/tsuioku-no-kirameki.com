@@ -183,6 +183,51 @@ describe('画面側の送り口', () => {
     expect(send.mock.lastCall[0]).toMatchObject({ type: PROFILE_CACHE_WRITE_MSG, profiles: [{ uid: '1' }, { uid: '2' }] });
   });
 
+  it('送れずに戻す間に「名前だけ」の行が届いても、先に覚えた顔は残る', async () => {
+    let fail = () => {};
+    const send = vi.fn()
+      .mockImplementationOnce(() => new Promise((r) => { fail = () => r(undefined); }))
+      .mockResolvedValue({ ok: true });
+    const client = createProfileCacheClient({ sendMessage: send, retryDelaysMs: [] });
+    const first = client.add({ profiles: [{ uid: '1', avatarUrl: 'https://example.test/1.jpg' }] });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    const second = client.add({ profiles: [{ uid: '1', nickname: 'A' }] });
+    fail();
+    expect(await first).toBe(false);
+    await second;
+    expect(send.mock.lastCall[0].profiles).toEqual([{ uid: '1', nickname: 'A', avatarUrl: 'https://example.test/1.jpg' }]);
+  });
+
+  it('送れずに戻すとき、届き直した行に時刻が無ければ前の時刻を残す', async () => {
+    let fail = () => {};
+    const send = vi.fn()
+      .mockImplementationOnce(() => new Promise((r) => { fail = () => r(undefined); }))
+      .mockResolvedValue({ ok: true });
+    const client = createProfileCacheClient({ sendMessage: send, retryDelaysMs: [] });
+    const first = client.add({ profiles: [{ uid: '1', nickname: 'A', at: 5 }] });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    const second = client.add({ profiles: [{ uid: '1', avatarUrl: av(1) }] });
+    fail();
+    await first;
+    await second;
+    expect(send.mock.lastCall[0].profiles[0].at).toBe(5);
+  });
+
+  it('★送っている間に控えを消したら、送れなかった分を戻さない', async () => {
+    let fail = () => {};
+    const send = vi.fn()
+      .mockImplementationOnce(() => new Promise((r) => { fail = () => r(undefined); }))
+      .mockResolvedValue({ ok: true });
+    const client = createProfileCacheClient({ sendMessage: send, retryDelaysMs: [] });
+    const first = client.add({ profiles: [{ uid: '1', nickname: 'A' }] });
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    client.reset();
+    fail();
+    await first;
+    await client.add({ profiles: [{ uid: '2', nickname: 'B' }] });
+    expect(send.mock.lastCall[0].profiles.map((r) => r.uid)).toEqual(['2']);
+  });
+
   it('保存されている控えと違う人だけを送る。ID の無い人は送らない', () => {
     const local = { 1: { nickname: 'A', updatedAt: 1 }, 2: { nickname: 'B', avatarUrl: av(2), updatedAt: 2 } };
     expect(profileRowsChanged(local, { 1: { nickname: 'A', updatedAt: 9 }, 2: { nickname: 'B', updatedAt: 2 } }))

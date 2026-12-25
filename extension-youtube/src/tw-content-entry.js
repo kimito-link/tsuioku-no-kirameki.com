@@ -48,6 +48,7 @@ import { createHistoryGaps, isBackfillRetryLater, runBackfillLoop } from '../../
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createChatItemsSender } from './chatItemsSender.js';
+import { stableStreamKey } from '../../src/lib/platform/stableStreamKey.js';
 import { createPageWatchScheduler, shouldReconnectSilentSocket } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
@@ -777,7 +778,13 @@ async function check() {
   }
   checking = true;
   try {
-    const info = await fetchStreamInfo(login);
+    let info = await fetchStreamInfo(login);
+    // 開いた直後の1回だけ失敗したときに、仮の番号で別の記録を始めない
+    if (!info && !sameChannel) {
+      await sleep(2000);
+      info = await fetchStreamInfo(login);
+    }
+    if (parseTwChannelFromUrl(location.href) !== login) return; // 聞いている間に別のページへ移った。次の回が移った先を見る
     lastInfoAt = Date.now();
     diag.channel = login;
     diag.live = info ? info.live : null;
@@ -800,13 +807,14 @@ async function check() {
       return;
     }
     lastBroadcasterName = String(info?.displayName || login);
-    const key = buildTwStreamKey(login, { streamId: info?.streamId, startedAtMs: info?.startedAtMs || null });
+    const key = stableStreamKey(sameChannel ? current : null, info, () => buildTwStreamKey(login, { streamId: info?.streamId, startedAtMs: info?.startedAtMs || null }));
     if (!key) return;
     if (!current || current.key !== key) {
       current?.stop();
-      current = { login, key, stop: startReader(login, key, info?.userId || '', { streamId: info?.streamId, startedAtMs: info?.startedAtMs }) };
+      current = { login, key, startedAtMs: info?.startedAtMs, stop: startReader(login, key, info?.userId || '', { streamId: info?.streamId, startedAtMs: info?.startedAtMs }) };
       diag.streamKey = key;
     }
+    current.startedAtMs ||= info?.startedAtMs;
     const twFollow = followerSampleFromDom(document, 'twitch');
     requestTwFollowers(login, key);
     safeSendMessage({

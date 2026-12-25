@@ -46,6 +46,7 @@ import { createHistoryGaps, isBackfillRetryLater, runBackfillLoop } from '../../
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createChatItemsSender } from './chatItemsSender.js';
+import { stableStreamKey } from '../../src/lib/platform/stableStreamKey.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { createLiveIconSaver } from './liveIconSaver.js';
@@ -838,6 +839,7 @@ async function check() {
   checking = true;
   try {
     const info = await fetchChannel(slug);
+    if (parseKickChannelFromUrl(location.href) !== slug) return; // 聞いている間に別のページへ移った。次の回が移った先を見る
     lastInfoAt = Date.now();
     diag.channel = slug;
     diag.live = info ? info.live : null;
@@ -865,15 +867,16 @@ async function check() {
       saveDiagSoon();
       return;
     }
-    const key = buildKickStreamKey(slug, { streamId: info.streamId, startedAtMs: info.startedAtMs || null });
+    const key = stableStreamKey(sameChannel ? current : null, info, () => buildKickStreamKey(slug, { streamId: info.streamId, startedAtMs: info.startedAtMs || null }));
     if (!key) return;
     if (!current || current.key !== key) {
       current?.stop();
       // 前の配信で読んだフォロワー数を新しい配信に持ち越さない(読めないまま終わると、前の数が終わりの1回に入る・TikTok と同じ)
       lastKickFollow = null;
-      current = { slug, key, stop: startReader(slug, key, { chatroomId: info.chatroomId, channelId: info.channelId, userId: info.userId, startedAtMs: info.startedAtMs }) };
+      current = { slug, key, startedAtMs: info.startedAtMs, stop: startReader(slug, key, { chatroomId: info.chatroomId, channelId: info.channelId, userId: info.userId, startedAtMs: info.startedAtMs }) };
       diag.streamKey = key;
     }
+    current.startedAtMs ||= info.startedAtMs;
     if (info.iconUrl) iconBySlug.set(slug, info.iconUrl);
     safeSendMessage({
       type: 'YT_STREAM_META',

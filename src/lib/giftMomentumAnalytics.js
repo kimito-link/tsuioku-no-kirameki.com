@@ -437,18 +437,6 @@ export function analyzeGiftMomentum(input, options = {}) {
     agg.sources.add('gift-history');
   }
 
-  for (const raw of officialGiftHistory) {
-    const id = identifySender({
-      advertiserName: raw?.advertiserName,
-      isAnonymous: raw?.isAnonymous
-    });
-    if (!id) continue;
-    const agg = getAgg(senderMap, id);
-    agg.officialHistoryPoints += nonNegativeNumber(raw?.point);
-    agg.officialHistoryThrows += 1;
-    agg.sources.add('official-history');
-  }
-
   for (const raw of giftContributionRanking) {
     const id = identifySender(raw);
     if (!id) continue;
@@ -467,6 +455,32 @@ export function analyzeGiftMomentum(input, options = {}) {
     const contribution = Math.max(nonNegativeNumber(raw?.contribution), nonNegativeNumber(raw?.score));
     agg.adContribution = Math.max(agg.adContribution, contribution);
     agg.sources.add('ad-ranking');
+  }
+
+  // 公式の履歴には人の番号が無い。同じ名前の番号つきの人が1人だけなら、その人の行へ寄せる(2行になって合計が倍になる)。
+  //   順位表とコメントだけに出る人も数える。同じ名前の人がほかにいれば、どちらの物か分からないので寄せない。
+  /** @type {Map<string, ReturnType<typeof identifySender>|null>} */
+  const onlyUidOfName = new Map();
+  for (const agg of senderMap.values()) {
+    if (!agg.userId || agg.isAnonymous) continue;
+    onlyUidOfName.set(agg.label, onlyUidOfName.has(agg.label) ? null : { key: agg.key, userId: agg.userId, label: agg.label, isAnonymous: false });
+  }
+  for (const c of Array.isArray(comments) ? comments : []) {
+    const uid = clean(c?.userId);
+    const only = onlyUidOfName.get(clean(c?.nickname));
+    if (uid && only && only.userId !== uid) onlyUidOfName.set(only.label, null);
+  }
+  for (const raw of officialGiftHistory) {
+    const named = identifySender({
+      advertiserName: raw?.advertiserName,
+      isAnonymous: raw?.isAnonymous
+    });
+    if (!named) continue;
+    const id = (!named.isAnonymous && onlyUidOfName.get(named.label)) || named;
+    const agg = getAgg(senderMap, id);
+    agg.officialHistoryPoints += nonNegativeNumber(raw?.point);
+    agg.officialHistoryThrows += 1;
+    agg.sources.add('official-history');
   }
 
   const commentCounts = buildCommentCountLookup(comments, options.broadcasterUserId || '');

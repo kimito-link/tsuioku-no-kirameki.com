@@ -24,7 +24,7 @@ export default defineConfig({
     },
     globalSetup: ['./scripts/vitest-ensure-dist.mjs'],
     // git フックの中で回しても、テストの git が本物のリポを書き換えないように（tests/setup/isolateGitEnv.js）
-    setupFiles: ['tests/setup/isolateGitEnv.js', 'tests/setup/animationCancel.js'],
+    setupFiles: ['tests/setup/isolateGitEnv.js', 'tests/setup/animationCancel.js', 'tests/setup/pageTimers.js'],
     // Windows + Claude Code ターミナルで threads プールがハングして見える退行対策
     pool: 'forks',
     maxWorkers,

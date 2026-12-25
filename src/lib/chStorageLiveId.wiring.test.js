@@ -27,8 +27,8 @@ function bodyOf(src, name) {
 describe('content: ch のタブの保存 ID', () => {
   it('syncLiveIdFromLocation は URL の文脈を保存 ID に差し替え、リセットは保存 ID どうしの liveIdSwitched だけ', () => {
     const b = bodyOf(content, 'syncLiveIdFromLocation');
-    expect(b).toContain('const urlCtx = resolveWatchPageContext(href, liveId);');
-    expect(b).toContain('const ctx = withStorageLiveId(urlCtx, liveId, resolveContentStorageLiveId(urlCtx.liveId));');
+    expect(b).toContain('const urlCtx = resolveWatchPageContext(href, known);');
+    expect(b).toContain('const ctx = withStorageLiveId(urlCtx, known, resolveContentStorageLiveId(urlCtx.liveId));');
     expect(b).toContain('if (ctx.liveIdSwitched) {');
     // パネルへの通知は URL の ID(ch のタブは watch/ch… のまま。読むキーはパネルが決める)
     expect(b).toContain('notifyInlineIframeOfChannelSwitch(urlCtx.liveId || ctx.liveId);');
@@ -67,8 +67,14 @@ describe('content: ch のタブの保存 ID', () => {
   it('待っている間に届いた NDGR の行は捨てずに保留する(liveId が決まったら書く)', () => {
     const f = bodyOf(content, 'flushNdgrChatRowsBatch');
     expect(f).toMatch(/shouldDeferNdgrFlushUntilLiveId\(\{\s*recording,\s*locationAllows: locationAllowsCommentRecording\(\),\s*liveId\s*\}\)/);
-    const b = bodyOf(content, 'syncLiveIdFromLocation');
-    expect(b).toMatch(/liveId = ctx\.liveId;\n\s+reconnectMutationObserver\(\);\n\s+if \(ndgrChatRowsPending\.length\)/);
+    const sync = bodyOf(content, 'syncLiveIdFromLocation');
+    expect(sync).toContain('keepLiveAndFlushPending(ctx.liveId);');
+    // コメント欄だけのページも、番号が初めて分かったときは捨てずに書く(捨てるのは別の配信へ移ったときだけ)
+    expect(sync).toContain('if (known && next && next !== known) leavePreviousLive(next);');
+    expect(sync).toContain('keepLiveAndFlushPending(next);');
+    expect(sync).not.toContain('clearNdgrChatRowsPending');
+    const b = bodyOf(content, 'keepLiveAndFlushPending');
+    expect(b).toMatch(/liveId = sameLiveId;\n\s+reconnectMutationObserver\(\);\n\s+if \(ndgrChatRowsPending\.length\)/);
   });
 
   it('見回り: URL の ch… で前の番組の印と対応表を見て、番組が替わっていたら切り替える', () => {

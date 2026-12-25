@@ -32,7 +32,7 @@ describe('venueBar: 毎描画で観測し、診断へ載せる', () => {
 
   it('★3秒間引き(diagDue)の内側に置いていない(過渡的な減少も累計に残す)', () => {
     const b = venue.indexOf('observeVenueTileCount(_tileCountCensus, {');
-    const dueAt = venue.indexOf('const diagDue = nowMs() - _venueSeatsDiagLastWriteAt >= 3000;');
+    const dueAt = venue.indexOf('const diagDue = nowMs() - _venueDiagCheckedAt >= 3000;');
     expect(dueAt).toBeGreaterThan(b); // 観測は diagDue の判定より前(=その条件に縛られない)
   });
 

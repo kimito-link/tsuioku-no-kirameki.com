@@ -3794,7 +3794,7 @@ if (typeof document !== 'undefined' && /\/(?:yt-)?sidepanel\.html$/.test(String(
   setInterval(paintGridNote, 2000);
 }
 
-// りんく「こちらに確認もとめないで計器で検知して」(2026-11-04)。10秒ごとに storage の yt_diag_flicker に書く。
+// りんく「こちらに確認もとめないで計器で検知して」(2026-11-04)。10秒ごとに数え、1分に1回 storage の yt_diag_flicker に書く。
 //   srcChanges: 画面にある img の src が変わった回数 / imgAdds: img が新しく作られた回数(描き直し)
 //   flips: 同じ img が10秒の間に2回以上 src を変えた数(=ちらつきの本体) / byTransition: 「前の絵の種類→次」の回数
 if (typeof document !== 'undefined' && /\/(?:yt-)?(sidepanel|venue)\.html$/.test(String(location.pathname || ''))) {
@@ -3811,6 +3811,8 @@ if (typeof document !== 'undefined' && /\/(?:yt-)?(sidepanel|venue)\.html$/.test
   };
   /** @type {any} */ (globalThis).__ytFlickerWhy = { clears: {}, before: {}, idChanges: 0, idSamples: [], srcSamples: [] };
   /** @type {WeakMap<Element, number>} */
+  /** まだ保存していない10秒ごとの数。 @type {any[]} */
+  const pending = [];
   let perImg = new WeakMap();
   let win = { srcChanges: 0, imgAdds: 0, flips: 0, byTransition: /** @type {Record<string, number>} */ ({}), where: /** @type {Record<string, number>} */ ({}) };
   const whereOf = (/** @type {Element} */ el) => {
@@ -3870,12 +3872,16 @@ if (typeof document !== 'undefined' && /\/(?:yt-)?(sidepanel|venue)\.html$/.test
       /** @type {any} */ (globalThis).__ytFlickerWhy = { clears: {}, before: {}, idChanges: 0, idSamples: [], srcSamples: [] };
       win = { srcChanges: 0, imgAdds: 0, flips: 0, byTransition: {}, where: {} };
       perImg = new WeakMap();
+      pending.push(snap);
+      // 書くたびに前と後の60件ぶんが開いている全ページへ届くので、保存は1分に1回にまとめる
+      if (pending.length < 6) return;
+      const batch = pending.splice(0);
       void (async () => {
         try {
           const key = 'yt_diag_flicker';
           const prev = (await real.storage.local.get(key))?.[key];
           const list = Array.isArray(prev) ? prev : [];
-          list.push(snap);
+          list.push(...batch);
           await real.storage.local.set({ [key]: list.slice(-60) });
           // 画面の写し(0.1.61): 応援レーン各段の人数・先頭5タイルの文字と顔の種類、上の数字カードの文字。
           //   ニコ生版と並べて比べるため(りんくに見え方を聞かない)。最新1件だけ yt_diag_lanes に置く。

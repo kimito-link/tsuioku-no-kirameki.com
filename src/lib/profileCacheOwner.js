@@ -212,19 +212,31 @@ export function createProfileCacheClient(deps) {
   let scheduled = null;
   const sig = (/** @type {ProfileRow} */ p) => `${p.nickname || ''}\n${p.avatarUrl || ''}`;
 
+  /** 名前と顔は別々に届くので、空いている方は前の行で埋める @param {Map<string, ProfileRow>} into @param {ProfileRow} row */
+  const putProfile = (into, row) => {
+    const prev = into.get(row.uid);
+    into.set(row.uid, { ...row, at: row.at ?? prev?.at, nickname: row.nickname || prev?.nickname, avatarUrl: row.avatarUrl || prev?.avatarUrl });
+  };
+  /** 控えを消した回数。送っている間に消されたら、送れなかった分も送った覚えも戻さない */
+  let resets = 0;
+
   const flush = async () => {
     const p = profiles;
     const f = follows;
+    const resetsAtSend = resets;
     profiles = new Map();
     follows = new Map();
     scheduled = null;
     const ok = await sendToOwner(deps.sendMessage, {
       type: PROFILE_CACHE_WRITE_MSG, profiles: [...p.values()], follows: [...f.values()],
     }, deps.retryDelaysMs, deps.timeoutMs);
+    if (resets !== resetsAtSend) return ok;
     if (ok) {
       for (const [uid, row] of p) sent.set(uid, sig(row));
     } else {
-      profiles = new Map([...p, ...profiles].slice(-PROFILE_CACHE_BATCH_MAX));
+      const back = new Map(p);
+      for (const row of profiles.values()) putProfile(back, row); // 送っている間に届いた「名前だけ」の行で、先の顔を消さない
+      profiles = new Map([...back].slice(-PROFILE_CACHE_BATCH_MAX));
       follows = new Map([...f, ...follows].slice(-PROFILE_CACHE_BATCH_MAX));
     }
     return ok;
@@ -243,8 +255,7 @@ export function createProfileCacheClient(deps) {
       let added = false;
       for (const row of rows.profiles || []) {
         if (sent.get(row.uid) === sig(row)) continue;
-        const prev = profiles.get(row.uid);
-        profiles.set(row.uid, { ...row, nickname: row.nickname || prev?.nickname, avatarUrl: row.avatarUrl || prev?.avatarUrl });
+        putProfile(profiles, row);
         added = true;
       }
       for (const row of rows.follows || []) {
@@ -260,6 +271,7 @@ export function createProfileCacheClient(deps) {
     },
     /** 控えを消したとき: 待っている分も、送った覚えも捨てる */
     reset() {
+      resets += 1;
       profiles.clear();
       follows.clear();
       sent.clear();

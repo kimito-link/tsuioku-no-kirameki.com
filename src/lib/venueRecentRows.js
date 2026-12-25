@@ -18,6 +18,7 @@ export function createVenueRecentRows() {
   const byKey = new Map();
   /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
   const recentByUid = new Map();
+  let prunedAt = 0;
   /** 保存から集計した人の一覧と、その件数の索引(同じ一覧なら作り直さない)。 @type {{ list: unknown, byUid: Map<string, number> }} */
   let stored = { list: null, byUid: new Map() };
   /** @param {number} nowMs @param {number|null} [vposBaseMs] */
@@ -43,6 +44,9 @@ export function createVenueRecentRows() {
         }
       }
       for (const [key, held] of byKey) if (nowMs - held.seenAt > KEEP_MS) byKey.delete(key);
+      if (nowMs - prunedAt < 60_000) return;
+      prunedAt = nowMs;
+      for (const [uid, recent] of recentByUid) if (recent.every((r) => nowMs - r.at >= VENUE_LANE_MIRROR_HARD_WINDOW_MS)) recentByUid.delete(uid);
     },
     /**
      * 直近に書いた人へ札を付けた段を返す。hot は札が付く人がいるか(札は時間で消えるので、描き直しが要る)。
