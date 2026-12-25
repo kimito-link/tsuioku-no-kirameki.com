@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2614',
+    date: '2026-12-24',
+    summary: 'ABEMA の録画の題を読みやすくしました',
+    platforms: Object.freeze(['abema']),
+    items: Object.freeze([
+      'ABEMA の録画や見逃し配信で、話の題と番組名がつながって出たり、最後に「(ニュース)」が残ったりする不具合を直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2613',
     date: '2026-12-24',
     summary: '新しく出たギフトの一覧をサイトに作りました',
