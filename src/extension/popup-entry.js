@@ -10259,6 +10259,29 @@ function rankInfluenceMark(userKey, influenceId) {
   return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid, ...(influenceId ? { channelId: influenceId } : {}) });
 }
 
+/** 影響力ランキングの元(コメントした人・配信者は抜いた後)。 @type {Array<{ userKey: string, nickname?: string, count: number, avatarUrl?: string }>} */
+let influenceRankingPool = [];
+
+/** 横の欄の「影響力」の段。並べ方はマーケレポートと同じ(influenceMarks.rankPeople → influenceRanking.js)。 */
+function paintInfluenceRankingLane() {
+  const section = document.getElementById('influenceRankingSection');
+  const body = document.getElementById('northStarLaneBody-influenceRanking');
+  if (!(section instanceof HTMLElement) || !(body instanceof HTMLElement)) return;
+  const ranked = influenceMarks()
+    .rankPeople(influenceRankingPool, { personsOf: (r) => [rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0 })
+    .slice(0, 10);
+  if (!ranked.length) {
+    if (!section.hidden) section.hidden = true;
+    return;
+  }
+  if (section.hidden) section.hidden = false;
+  paintTopSupportRankStyleIntoElement(body, ranked.map((r) => ({ ...r.item, rankHint: r.rank })), {
+    noteText: '人数を読めた人だけを並べています',
+    unitSuffix: '件',
+    ariaLabel: '影響力ランキング'
+  });
+}
+
 /** @type {{ rows: unknown, map: Map<string, unknown> }} */
 let rankEntryIndex = { rows: null, map: new Map() };
 
@@ -13615,6 +13638,8 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
     }
   }
   const rooms = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
+  influenceRankingPool = rooms;
+  paintInfluenceRankingLane();
 
   if (!rooms.length) {
     _lastTopSupportRankStripStableKey = null;
@@ -19941,7 +19966,7 @@ async function initPopup() {
   }); // 2026-11-03: 遅い PC なら GPU の案内
   wireVoiceNarrowSelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // P3: 声の絞り込み
   wireVoiceQualitySelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 声の音質(既定16kHz)
-  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); wireInfluenceAnnounce(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); startInfluenceMarkWatch({ getLiveId: () => STORY_SOURCE_STATE?.liveId, renderLane: () => { renderStoryUserLane(); repaintTopSupportRankStrip(); } }); // 合唱は既定 ON。影響力の人数の読み上げは既定オフ
+  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); wireInfluenceAnnounce(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); startInfluenceMarkWatch({ getLiveId: () => STORY_SOURCE_STATE?.liveId, renderLane: () => { renderStoryUserLane(); repaintTopSupportRankStrip(); paintInfluenceRankingLane(); } }); // 合唱は既定 ON。影響力の人数の読み上げは既定オフ
   wireVoiceSkipSymbolsToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 記号・絵文字は読まない(既定 ON・2026-12-05 聞き分け)
   const effectSoundToggle = /** @type {HTMLInputElement|null} */ ($('effectSoundToggle'));
   effectSoundToggle?.addEventListener('change', async () => {

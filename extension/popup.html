@@ -4664,7 +4664,8 @@
          「取得できる/出来ないに関わらず popup に枠を残す」原則（kimito さん 2026-05-09 明示）。
          鏡のように貼り付け原則: 値が取れたら niconico DOM の outerHTML をそのまま流し込む。
          未取得時は placeholder のみで枠は維持。 */
-      #northStarLanes.nl-north-star-lanes {
+      #northStarLanes.nl-north-star-lanes,
+      #influenceRankingSection {
         grid-column: 1 / -1;
         width: 100%;
         min-width: 0;
@@ -12079,6 +12080,18 @@
           <p class="nl-north-star-lanes__note">
             公式ページで見えている値を、できる範囲でこの欄に写します。取得できない項目は空欄のままにすることがあります。
           </p>
+        </section>
+        <!-- 2026-12-25 りんく決定: 影響力ランキング(並べ方はマーケレポートと同じ src/lib/influenceRanking.js)。公式の数字ではないので別の箱 -->
+        <section id="influenceRankingSection" class="nl-north-star-lanes" aria-label="影響力" hidden>
+          <div class="nl-north-star-lane" data-lane="influenceRanking">
+            <div class="nl-north-star-lane__heading">
+              <p class="nl-north-star-lane__label">影響力</p>
+              <p class="nl-north-star-lane__sublabel">コメントした人を、フォロワー・登録者の多い順に並べます。顔の右下が人数、「件」はコメント数です。</p>
+            </div>
+            <div class="nl-north-star-lane__shell">
+              <div id="northStarLaneBody-influenceRanking" class="nl-north-star-lane__body nl-top-support-rank nl-top-support-rank--below-cards"></div>
+            </div>
+          </div>
         </section>
         <!-- v0.1.228: ギフトランキング opt-in prompt。flag OFF（default）のとき表示。
              ボタン押下で content 側の autoOpen / hidden iframe inject が動き出す。 -->

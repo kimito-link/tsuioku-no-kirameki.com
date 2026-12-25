@@ -105,6 +105,31 @@ test('動画の会場は、コメントがあとから届いても一番上に�
   expect(new Set(Object.values(seatFaces)).size, '人ごとに違う丸').toBe(PEOPLE.length);
   for (const [name, src] of await faces('.nlsb-topbar-cell')) expect(src, `${name} の応援者トップの顔`).toBe(seatFaces[name]);
 
+  // 2026-12-25 りんく決定(「POP とか会場に影響力ranking」): 帯の「影響力」で、フォロワー・登録者の多い順に入れ替わる。
+  //   人数の無い人は入れない。人数があとから届いても並び直る。「応援者トップ」に戻すと元の並び
+  const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+  const setCounts = (/** @type {Record<string, number>} */ counts) => sw.evaluate(async (c) => {
+    const key = 'nls_influence_v1';
+    const cur = (await chrome.storage.local.get(key))[key] || {};
+    const at = Date.now();
+    for (const [name, count] of Object.entries(c)) cur[`yt:@${name}`] = { count, at };
+    await chrome.storage.local.set({ [key]: cur });
+  }, counts);
+  const topNames = () => cells.evaluateAll((els) => els.map((el) => /([a-z]+)/.exec(el.querySelector('.nl-story-userlane-name, [class*="name"]')?.textContent || el.textContent || '')?.[1]));
+  await setCounts({ minato: 52_000, bunko: 300 });
+  await page.locator('.nlsb-topbar-mode[data-mode="influence"]').click();
+  await expect.poll(topNames, { timeout: 10_000 }).toEqual(['minato', 'bunko']);
+  await expect(cells.first().locator('.nl-influence-tag')).toHaveText('5.2万');
+  await setCounts({ kaede: 1_200 });
+  await expect.poll(topNames, { timeout: 10_000 }).toEqual(['minato', 'kaede', 'bunko']);
+  if (SHOTS) {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, 'venue-top-influence.png') });
+  }
+  await page.locator('.nlsb-topbar-mode[data-mode="support"]').click();
+  await expect.poll(topNames, { timeout: 8000 }).toEqual(expect.arrayContaining(WANT_TOP3));
+  expect((await topNames()).slice(0, 3)).toEqual(WANT_TOP3);
+
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(600);
