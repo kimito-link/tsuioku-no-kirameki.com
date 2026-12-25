@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (211)
+- 📁 **.cross-review/** (213)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -258,6 +258,7 @@
   - `20261225-cdbf4281.json`
   - `20261225-d03db0cb.json`
   - `20261225-d074de16.json`
+  - `20261225-d76cc939.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
   - `20261225-dde7f22d.json`
@@ -275,6 +276,7 @@
   - `20261225-venue-check-unread-settle.json`
   - `20261225-video-reply-influence-late.json`
   - `20261225-ww-admin-account-skip.json`
+  - `20261226-51055400.json`
   - `20261226-f061cf2a.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1577,7 +1579,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3915)
+- 📁 **src/** (3916)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2114,7 +2116,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3392)
+  - 📁 **lib/** (3393)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4676,6 +4678,7 @@
     - `scrapeGiftHistoryList.test.js`
     - `scrapeTotalGiftCountList.js` — niconico ギフト sub-app の `total-dold-count-list` から種類別集計を抽出する純関数（v0.1.198）。
     - `scrapeTotalGiftCountList.test.js`
+    - `screenClockJst.test.js`
     - `scrollWhiteoutProbe.js` — スクロール時の「白化(画面が一瞬白くなる)」を観測するための純判定。
     - `scrollWhiteoutProbe.test.js`
     - `scrollWhiteoutReport.js` — スクロール白化(下にスクロールすると重く・一瞬白くなって・遅れて描画される)を状態速報の
@@ -5584,7 +5587,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (234)
+- 📁 **tests/** (235)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5598,7 +5601,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (212)
+  - 📁 **e2e/** (213)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5711,6 +5714,7 @@
     - `panel-vanish-debounce.spec.js`
     - `person-links.spec.js`
     - `personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
+    - `phone-confirm-waiting.spec.js`
     - `phone-demo-pwa.spec.js`
     - `phone-wide-layout.spec.js`
     - `placement-narrow-hint.spec.js`
