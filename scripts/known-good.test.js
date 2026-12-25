@@ -11,6 +11,7 @@ const feel = (over = {}) => ({
     videoSurfaceMiss: { value: 0, runs: [0, 0, 0] },
     videoScrollMiss: { value: 0, runs: [0, 0, 0] },
     marketingRepaints: { value: 0, runs: [0, 0, 0] },
+    receiveDropped: { value: 0, runs: [0, 0, 0] },
     ...over,
   },
 });
@@ -36,6 +37,12 @@ describe('known-good(良い版の条件)', () => {
     const v = knownGoodVerdict(feel({ pressToPaintMs: { value: null, runs: [72, null, 80] } }));
     expect(v).toMatchObject({ ok: false, unmeasured: true });
     expect(knownGoodVerdict(null)).toMatchObject({ ok: false, unmeasured: true });
+  });
+
+  it('届いた通信を1件でも読まずに捨てていれば付けない', () => {
+    const v = knownGoodVerdict(feel({ receiveDropped: { value: 1, runs: [1, 1, 1] } }));
+    expect(v).toMatchObject({ ok: false, unmeasured: false });
+    expect(v.reasons).toEqual(['届いたのに読まずに捨てた通信が 1件(線は 0件 まで)']);
   });
 
   it('印に添える文に、版・コミット・測り方・数字・戻し方が入る', () => {

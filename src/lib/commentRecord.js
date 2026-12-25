@@ -100,8 +100,8 @@ export function buildDedupeKey(liveId, rec) {
   //   以前は取り込み時刻の「秒」を鍵にしていたため、feed(保存した瞬間)と backfill(配信開始+vpos)で
   //   秒がずれ、同じ匿名コメントが2行に記録されていた。NDGR の受信時の畳み込み(ndgrFlushDedupKey の
   //   `a:userId\t本文\tvpos`)と同じ決め方。vpos や userId が無い行(来場通知など)は従来どおり秒で決める。
-  const vpos = commentVposForDedupe(rec.vpos);
-  if (uid && vpos != null) {
+  const vpos = unnumberedVposForDedupe(rec);
+  if (vpos != null) {
     return `${liveId}||${text}|v${vpos}|${uid}`;
   }
   if (isUnnumberedDomRow(rec)) return `${liveId}||${text}|dom|${uid}`;
@@ -118,6 +118,17 @@ export function buildDedupeKey(liveId, rec) {
  */
 export function isUnnumberedDomRow(rec) {
   return rec?.arrivalCapture === 'dom' && !String(rec.commentNo ?? '').trim();
+}
+
+/**
+ * 番号の無い行を「人と vpos」で見分けるときの vpos。見分けられない行は null。
+ * 保存(buildDedupeKey)と画面(storedCommentDedupeKey)の決め方の正本。
+ * @param {{ commentNo?: unknown, userId?: unknown, vpos?: unknown }|null|undefined} rec
+ * @returns {number|null}
+ */
+export function unnumberedVposForDedupe(rec) {
+  if (String(rec?.commentNo ?? '').trim() || !String(rec?.userId ?? '').trim()) return null;
+  return commentVposForDedupe(rec?.vpos);
 }
 
 /**

@@ -11,7 +11,7 @@
  * 依存はすべて既存 lib（`storedCommentDedupeKey` / `storedCommentDedupeMerge`）から import。
  */
 
-import { storedCommentDedupeKey, findNeighborBucketDedupeMatch } from './storedCommentDedupeKey.js';
+import { createStoredCommentIndex } from './storedCommentDedupeKey.js';
 import { mergeStoredCommentDedupeVariants } from './storedCommentDedupeMerge.js';
 
 /**
@@ -30,8 +30,7 @@ export function normalizeStoredCommentEntries(entries) {
 
   /** @type {PopupCommentEntry[]} */
   const out = [];
-  /** @type {Map<string, number>} */
-  const indexByKey = new Map();
+  const index = createStoredCommentIndex((i) => out[i]);
   let changed = false;
 
   /**
@@ -49,18 +48,17 @@ export function normalizeStoredCommentEntries(entries) {
 
   for (const raw of list) {
     const entry = /** @type {PopupCommentEntry} */ (raw);
-    // ★v0.1.1313: キー生成は純関数 storedCommentDedupeKey が正本(経緯・時点の扱いは
+    // ★v0.1.1313: 同じ発言かどうかは storedCommentDedupeKey.js が正本(経緯・時点の扱いは
     //   そちらの冒頭)。旧キーは取得時刻を生のまま含み、読み直しで時刻が振り直されると
     //   同じコメントが別行として数えられていた(＝「記録101%」の残り火)。時点の解釈は
-    //   ここでは一切行わず storedCommentDedupeKey に委ねる。
-    const key = storedCommentDedupeKey(entry);
-    // ★2026-12-13: 10分の区切りの両側に落ちた同じ発言も畳む(findNeighborBucketDedupeMatch の冒頭)。
-    const existingIndex = indexByKey.get(key) ?? findNeighborBucketDedupeMatch(entry, indexByKey, (i) => out[i]);
+    //   ここでは一切行わない。
+    const existingIndex = index.find(entry);
     if (existingIndex == null) {
-      indexByKey.set(key, out.length);
+      index.add(entry, out.length);
       out.push(entry);
       continue;
     }
+    index.join(entry, existingIndex);
     const merged = mergeVariant(out[existingIndex], entry);
     if (merged !== out[existingIndex]) {
       changed = true;
@@ -82,8 +80,7 @@ export function normalizeStoredCommentEntries(entries) {
 export function createStoredCommentEntriesFolder() {
   /** @type {PopupCommentEntry[]} */
   const out = [];
-  /** @type {Map<string, number>} */
-  const indexByKey = new Map();
+  const index = createStoredCommentIndex((i) => out[i]);
   let changed = false;
   let seen = 0;
   return {
@@ -94,14 +91,13 @@ export function createStoredCommentEntriesFolder() {
     add(rows) {
       const list = Array.isArray(rows) ? rows : [];
       for (const entry of list) {
-        const key = storedCommentDedupeKey(entry);
-        // normalizeStoredCommentEntries と同じ決め方(区切りの両側の同じ発言も畳む)。
-        const existingIndex = indexByKey.get(key) ?? findNeighborBucketDedupeMatch(entry, indexByKey, (i) => out[i]);
+        const existingIndex = index.find(entry);
         if (existingIndex == null) {
-          indexByKey.set(key, out.length);
+          index.add(entry, out.length);
           out.push(entry);
           continue;
         }
+        index.join(entry, existingIndex);
         const merged = /** @type {PopupCommentEntry} */ (
           mergeStoredCommentDedupeVariants(
             /** @type {Record<string, unknown>} */ (out[existingIndex]),

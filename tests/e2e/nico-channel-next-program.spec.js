@@ -59,6 +59,16 @@ test('チャンネル放送の次の回は、同じ番号のコメントも全�
   await expect.poll(shown, POLL).toBe(12);
   expect(seen).toEqual([...seen].sort((a, b) => a - b));
 
+  // 横の欄を閉じたままでも、受け身の画面(状態ページに埋める画面)のコメントが新しい物へ進む
+  await panel.close();
+  const passive = await context.newPage();
+  await passive.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html?inline=1&dock=status`);
+  const ticker = passive.locator('#commentTickerSegA');
+  await drawComments(page, [...Array.from({ length: 12 }, (_, i) => [i + 1, '次の回']), [13, '閉じてから届いた']]);
+  await expect(ticker).toContainText('閉じてから届いた', POLL);
+  await drawComments(page, [...Array.from({ length: 12 }, (_, i) => [i + 1, '次の回']), [13, '閉じてから届いた'], [14, 'さらに届いた']]);
+  await expect(ticker).toContainText('さらに届いた', POLL);
+
   expect(await ended(NEXT)).toBe(false);
   expect(await texts(FIRST)).toEqual(['1:前の回', '2:前の回', '3:前の回', '4:前の回']);
   // 次の回が本当に終わったときは、次の回にも印が付く

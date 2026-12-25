@@ -72,12 +72,11 @@ describe('mergeTailRowsIntoDisplay', () => {
   });
 
   it('★大きい base(2万件)でも、キーを作る行数は tail に比例して小さい(毎回 O(N) にしない)', () => {
-    const base = Array.from({ length: 20_000 }, (_, i) => ({ liveId: LV, commentNo: String(i + 1), text: `t${i + 1}`, capturedAt: T0 + i }));
+    const touched = new Set();
+    const base = Array.from({ length: 20_000 }, (_, i) => ({ liveId: LV, get commentNo() { touched.add(i); return String(i + 1); }, text: `t${i + 1}`, capturedAt: T0 + i }));
     const tail = Array.from({ length: 300 }, (_, i) => ({ liveId: LV, commentNo: String(19_800 + i + 1), text: `t${19_800 + i + 1}`, capturedAt: T0 + i }));
-    let calls = 0;
-    const probe = (row) => { calls += 1; return String(row.commentNo); };
-    const out = mergeTailRowsIntoDisplay(base, tail, { liveId: LV, keyOf: probe });
-    expect(calls).toBeLessThanOrEqual(300 * 2 + 64 + 300);
+    const out = mergeTailRowsIntoDisplay(base, tail, { liveId: LV });
+    expect(touched.size).toBeLessThanOrEqual(300 * 2 + 64);
     // 末尾 200 件(19,801〜20,000)は tail と重なるので畳まれ、tail の残り100件だけ増える
     expect(out).toHaveLength(20_000 + 100);
   });
@@ -87,6 +86,23 @@ describe('mergeTailRowsIntoDisplay', () => {
     const tail = [base[4998], base[4999], { liveId: LV, commentNo: '5001', text: 't5001', capturedAt: T0 + 5001 }];
     const out = mergeTailRowsIntoDisplay(base, tail.map((r) => ({ ...r })), { liveId: LV });
     expect(out).toHaveLength(5001);
+  });
+});
+
+describe('mergeTailRowsIntoDisplay: vpos のある写しと無い写し(番号の無い行)', () => {
+  const row = (/** @type {Record<string, unknown>} */ over) => ({ liveId: LV, userId: 'a:abcdefgh', text: '888', capturedAt: T0, ...over });
+
+  it('同じ発言なら、どちらが先でも1件。vpos は残る', () => {
+    for (const [a, b] of [[row({}), row({ vpos: 100, capturedAt: T0 + 1000 })], [row({ vpos: 100 }), row({ capturedAt: T0 + 1000 })]]) {
+      const out = mergeTailRowsIntoDisplay([a], [b], { liveId: LV });
+      expect(out).toHaveLength(1);
+      expect(out[0].vpos).toBe(100);
+    }
+  });
+
+  it('vpos の無い1件に、vpos の違う連投を全部まとめない', () => {
+    const out = mergeTailRowsIntoDisplay([row({})], [row({ vpos: 100, capturedAt: T0 + 1000 }), row({ vpos: 300, capturedAt: T0 + 3000 })], { liveId: LV });
+    expect(out.map((r) => r.vpos)).toEqual([100, 300]);
   });
 });
 

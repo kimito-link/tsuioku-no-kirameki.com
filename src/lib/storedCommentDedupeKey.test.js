@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { storedCommentDedupeKey, findNeighborBucketDedupeMatch, DEDUPE_TIME_BUCKET_MS } from './storedCommentDedupeKey.js';
+import { buildDedupeKey } from './commentRecord.js';
+import { storedCommentDedupeKey, createStoredCommentIndex, DEDUPE_TIME_BUCKET_MS } from './storedCommentDedupeKey.js';
 
 /**
  * ★このテストが守っている実害:
@@ -111,12 +112,16 @@ describe('storedCommentDedupeKey', () => {
  *   キーは時刻を10分ごとに丸めるので、同じコメントの写し(数秒ずれ)が区切りの両側に落ちると別キーになり、
  *   一覧に2回出て、その人の件数も1つ多くなっていた。前後のバケットを引いて拾う。
  */
-describe('findNeighborBucketDedupeMatch(区切りの両側の同じ発言)', () => {
+describe('createStoredCommentIndex(区切りの両側の同じ発言)', () => {
   // 10分の区切りちょうど(DEDUPE_TIME_BUCKET_MS の倍数)
   const EDGE = Math.ceil(1_700_000_000_000 / DEDUPE_TIME_BUCKET_MS) * DEDUPE_TIME_BUCKET_MS;
   const base = { liveId: 'lv1', userId: 'u1', text: 'わこつ' };
   /** @param {any[]} rows */
-  const index = (rows) => new Map(rows.map((r, i) => [storedCommentDedupeKey(r), i]));
+  const index = (rows) => {
+    const made = createStoredCommentIndex((i) => rows[i]);
+    rows.forEach((r, i) => made.add(r, i));
+    return made;
+  };
 
   it('区切りの1秒前と1秒後は別キーのまま(キー自体は変えない)', () => {
     expect(storedCommentDedupeKey({ ...base, capturedAt: EDGE - 1000 })).not.toBe(
@@ -126,28 +131,27 @@ describe('findNeighborBucketDedupeMatch(区切りの両側の同じ発言)', () 
 
   it('★区切りをまたいだ2秒差の写しは、前のバケットの行を見つける', () => {
     const rows = [{ ...base, capturedAt: EDGE - 1000 }];
-    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: EDGE + 1000 }, index(rows), (i) => rows[i])).toBe(0);
+    expect(index(rows).find({ ...base, capturedAt: EDGE + 1000 })).toBe(0);
   });
 
   it('★後ろのバケットの行も見つける(新しい写しが先に並んだとき)', () => {
     const rows = [{ ...base, capturedAt: EDGE + 1000 }];
-    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: EDGE - 1000 }, index(rows), (i) => rows[i])).toBe(0);
+    expect(index(rows).find({ ...base, capturedAt: EDGE - 1000 })).toBe(0);
   });
 
   it('隣のバケットでも10分以上離れていれば別の発言(再発言を消さない)', () => {
     const rows = [{ ...base, capturedAt: EDGE - DEDUPE_TIME_BUCKET_MS + 1000 }];
-    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: EDGE + 1000 }, index(rows), (i) => rows[i])).toBeUndefined();
+    expect(index(rows).find({ ...base, capturedAt: EDGE + 1000 })).toBeUndefined();
   });
 
   it('別の人・別の文言・番号つき・来場・時刻なしは対象外', () => {
     const rows = [{ ...base, capturedAt: EDGE - 1000 }];
     const m = index(rows);
-    const at = (/** @type {number} */ i) => rows[i];
-    expect(findNeighborBucketDedupeMatch({ ...base, userId: 'u2', capturedAt: EDGE + 1000 }, m, at)).toBeUndefined();
-    expect(findNeighborBucketDedupeMatch({ ...base, text: 'おつ', capturedAt: EDGE + 1000 }, m, at)).toBeUndefined();
-    expect(findNeighborBucketDedupeMatch({ ...base, commentNo: '12', capturedAt: EDGE + 1000 }, m, at)).toBeUndefined();
-    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: 0 }, m, at)).toBeUndefined();
-    expect(findNeighborBucketDedupeMatch(null, m, at)).toBeUndefined();
+    expect(m.find({ ...base, userId: 'u2', capturedAt: EDGE + 1000 })).toBeUndefined();
+    expect(m.find({ ...base, text: 'おつ', capturedAt: EDGE + 1000 })).toBeUndefined();
+    expect(m.find({ ...base, commentNo: '12', capturedAt: EDGE + 1000 })).toBeUndefined();
+    expect(m.find({ ...base, capturedAt: 0 })).toBeUndefined();
+    expect(m.find(null)).toBeUndefined();
   });
 });
 
@@ -158,5 +162,38 @@ describe('画面から読んだ来場のお知らせ', () => {
     expect(at(1_000_000)).toBe(at(9_000_000));
     expect(at(1_000_000, 'ndgr')).not.toBe(at(9_000_000, 'ndgr'));
     expect(at(1_000_000)).not.toBe(at(1_000_000, 'ndgr'));
+  });
+});
+
+describe('番号の無い行: 保存と画面で、同じ1件かどうかの答えが同じ', () => {
+  const row = (/** @type {Record<string, unknown>} */ over) => ({ liveId: 'lv1', userId: 'a:abcdefgh', text: '888', vpos: 100, capturedAt: 5_000_000, ...over });
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => [
+    buildDedupeKey('lv1', a) === buildDedupeKey('lv1', b),
+    storedCommentDedupeKey(a) === storedCommentDedupeKey(b)
+  ];
+
+  it('同じ人・同じ文でも、vpos が違えば別の1件(10分以内の連投が画面で減らない)', () => {
+    expect(same(row({}), row({ vpos: 300, capturedAt: 5_002_000 }))).toEqual([false, false]);
+  });
+
+  it('vpos が同じなら、取り込んだ時刻が何十分違っても1件(過去の読み直しで増えない)', () => {
+    expect(same(row({}), row({ capturedAt: 9_000_000 }))).toEqual([true, true]);
+  });
+
+  it('人が違えば別の1件。人か vpos が分からない行は、いままでどおり時刻で決める', () => {
+    expect(same(row({}), row({ userId: 'a:zzzzzzzz' }))).toEqual([false, false]);
+    expect(storedCommentDedupeKey(row({ vpos: null }))).toMatch(/^t:/);
+    expect(storedCommentDedupeKey(row({ userId: '' }))).toMatch(/^t:/);
+  });
+
+  it('vpos のある写しと無い写しは10分未満の差なら1件。10分以上離れていれば別の1件', () => {
+    const rows = [row({}), row({ userId: 'a:zzzzzzzz', vpos: undefined })];
+    const m = createStoredCommentIndex((i) => rows[i]);
+    rows.forEach((r, i) => m.add(r, i));
+    expect(m.find(row({ vpos: undefined, capturedAt: 5_001_000 }))).toBe(0);
+    expect(m.find(row({ vpos: undefined, capturedAt: 5_000_000 + DEDUPE_TIME_BUCKET_MS }))).toBeUndefined();
+    expect(m.find(row({ userId: 'a:zzzzzzzz', vpos: 7, capturedAt: 5_001_000 }))).toBe(1);
+    m.join(row({ userId: 'a:zzzzzzzz', vpos: 7, capturedAt: 5_001_000 }), 1);
+    expect(m.find(row({ userId: 'a:zzzzzzzz', vpos: 9, capturedAt: 5_001_000 }))).toBeUndefined();
   });
 });

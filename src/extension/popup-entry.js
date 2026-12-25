@@ -16447,11 +16447,11 @@ async function refresh() {
         const snapToPersist = watchMetaCache.snapshot;
         if (
           snapToPersist &&
-          String(snapToPersist.liveId || '').trim().toLowerCase() === lv &&
+          popupChReadIdFor(snapToPersist.liveId) === lv && // チャンネル放送は URL の ID(ch…)で届く
           hasExtensionContext()
         ) {
           void chrome.storage.local
-            .set({ [snapKey]: snapToPersist })
+            .set({ [snapKey]: { ...snapToPersist, liveId: lv } })
             .catch(() => {});
         }
       } catch {

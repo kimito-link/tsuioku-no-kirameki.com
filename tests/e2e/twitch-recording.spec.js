@@ -442,13 +442,14 @@ test.describe('その場の BAN', () => {
     await expect(dlg).toBeHidden();
     expect(await sent()).toEqual([]);
 
-    // BAN → 確かめ → 送る → 取り消す
+    // BAN → 確かめ → すばやく2回押しても1回だけ送る → 取り消す
     await ban.click();
     await expect(dlg).toContainText('BadGuy を BAN しますか？');
     await dlg.screenshot({ path: 'test-results/moderation-confirm.png' });
-    await dlg.getByRole('button', { name: 'BAN する' }).click();
+    await dlg.getByRole('button', { name: 'BAN する' }).dblclick();
     await expect(dlg).toContainText('BAN するコマンドを送りました');
-    await expect.poll(sent).toEqual(['/ban bad_guy']);
+    await page.waitForTimeout(1000);
+    expect(await sent()).toEqual(['/ban bad_guy']);
     await dlg.getByRole('button', { name: '取り消す' }).click();
     await expect(dlg).toContainText('取り消しのコマンドを送りました');
     await expect.poll(sent).toEqual(['/ban bad_guy', '/unban bad_guy']);

@@ -44,7 +44,8 @@ export function concatUint8Arrays(parts) {
 /**
  * fetch ReadableStream 等で分割された NDGR バイナリを連結して length-delimited フレームを取り出す。
  *
- * @param {{ maxPendingBytes?: number }} [options]
+ * @param {{ maxPendingBytes?: number, onDrop?: (bytes: number, sameFrame: boolean) => void }} [options]
+ *   onDrop は、大きすぎる枠を読み飛ばすたびに呼ぶ(sameFrame = 前に知らせた枠の続き)
  */
 export function createLengthDelimitedStreamAccumulator(options = {}) {
   const maxPending = Math.max(
@@ -68,6 +69,7 @@ export function createLengthDelimitedStreamAccumulator(options = {}) {
       const skipped = Math.min(skipBytes, chunk.length);
       skipBytes -= skipped;
       droppedBytes += skipped;
+      if (skipped) options.onDrop?.(skipped, true);
       const rest = chunk.subarray(skipped);
       if (!rest.length) return;
       const combined = pending.length === 0 ? rest : concatUint8Arrays([pending, rest]);
@@ -78,6 +80,7 @@ export function createLengthDelimitedStreamAccumulator(options = {}) {
         const head = readUint32Varint(tail, 0);
         skipBytes = head ? head.length + head.value - tail.length : 0;
         droppedBytes += tail.length;
+        options.onDrop?.(tail.length, false);
         pending = new Uint8Array(0);
       } else pending = new Uint8Array(tail);
       for (const fr of frames) {

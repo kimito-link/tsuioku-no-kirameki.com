@@ -81,6 +81,13 @@ describe('buildLivesCardSignature', () => {
     expect(b).not.toBe(a);
   });
 
+  it('★あとから届いた題名・配信者名・視聴タブも拾う(拾わないと「放送を開く」のまま残り、押すとタブが増える)', () => {
+    const a = buildLivesCardSignature([base]);
+    expect(buildLivesCardSignature([{ ...base, title: '題名' }])).not.toBe(a);
+    expect(buildLivesCardSignature([{ ...base, broadcasterName: '配信者' }])).not.toBe(a);
+    expect(buildLivesCardSignature([base], undefined, new Map([[base.lv, { tabId: 7, active: true }]]))).not.toBe(a);
+  });
+
   it('配信が増減したら変わる', () => {
     const a = buildLivesCardSignature([base]);
     const b = buildLivesCardSignature([base, { ...base, lv: 'lv2' }]);

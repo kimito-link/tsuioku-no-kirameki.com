@@ -45,6 +45,7 @@ export function mergeStoredCommentDedupeVariants(prev, next) {
     Boolean(prev.avatarObserved) || Boolean(next.avatarObserved);
   return {
     ...prev,
+    ...(prev.vpos == null && next.vpos != null ? { vpos: next.vpos } : {}),
     ...(preferNextText ? { text: nextText || prevText } : {}),
     ...(userId ? { userId } : { userId: null }),
     ...(nickname ? { nickname } : {}),
