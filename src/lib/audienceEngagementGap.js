@@ -4,6 +4,7 @@
  * HTML / マーケ分析向けの純関数。DOM / storage / network には触れない。
  */
 
+import { commentPersonId, isBroadcasterRow } from './commentPerson.js';
 import { isViewerCommentRow } from './viewerCommentPace.js';
 import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { recordedOfficialCommentCountOf, resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
@@ -356,8 +357,8 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
     const row = /** @type {Record<string, unknown>} */ (raw || {});
     // 視聴者のコメントだけ（マーケ分析の「総コメント数」と同じ決まり）。来場のお知らせ・本文が空の行は「手元記録」にも人にも数えない。
     if (!isViewerCommentRow(row)) continue;
-    const uid = cleanString(row.userId);
-    if (broadcasterUserId && uid === broadcasterUserId) continue;
+    const uid = commentPersonId(row);
+    if (isBroadcasterRow(row, broadcasterUserId)) continue;
     comments.push(row);
     // コメントした「人数」のユニーク判定。匿名(a:hash)も含める:
     //   ニコ生は匿名コメントが大多数で、a:hash は同一人物なら同一 ID(anonymousIdenticon が

@@ -86,6 +86,20 @@ export const SINGLE_SOURCE_RULES = [
     },
   },
   {
+    id: 'comment-person',
+    what: '「コメントした人」の数え方(ID の無い行を1件=1人にすると、章や画面で人数が変わる)と、配信者本人の行かの決まり',
+    canonical: 'src/lib/commentPerson.js',
+    pattern: /`anon:\$\{\(\w+\.commentNo|function (?:sameBroadcaster|isBroadcasterRow|uidOf)\(/,
+    allowed: {},
+  },
+  {
+    id: 'influence-rank',
+    what: '影響力の順位の付け方(人数の多い順・同じ人数は同じ順位)',
+    canonical: 'src/lib/influenceRanking.js',
+    pattern: /\.followerCount\s*-\s*\w+\.followerCount/,
+    allowed: {},
+  },
+  {
     id: 'influence-badge',
     what: '影響力の人数の札の class と組み立て',
     canonical: 'src/lib/influenceBadge.js',

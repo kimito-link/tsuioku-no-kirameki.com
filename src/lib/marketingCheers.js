@@ -14,7 +14,8 @@ import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isMarketingSupportRow } from './marketingAggregate.js';
-import { nameOf, uidOf } from './marketingOperatorReport.js';
+import { commentPersonId as uidOf, isBroadcasterRow } from './commentPerson.js';
+import { nameOf } from './marketingOperatorReport.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
 /** これより少ない配信は割合を出さない(数件で割合が大きく動くため)。 */
@@ -68,12 +69,12 @@ function* speechRows(comments, broadcasterUid) {
   for (let i = 0; i < comments.length; i += 1) {
     if (i % YIELD_EVERY === YIELD_EVERY - 1) yield;
     const row = comments[i];
-    if (!row || row.isCreator === true || isMarketingSupportRow(row) || isYtGiftOnlyCommentRow(row) || niconicoArrivalSentence(row)) continue;
+    if (!row || isBroadcasterRow(row, broadcasterUid) || isMarketingSupportRow(row) || isYtGiftOnlyCommentRow(row) || niconicoArrivalSentence(row)) continue;
     const text = String(row.text || '').replace(/\s+/g, ' ').trim();
     const uid = uidOf(row);
-    if (!text || (broadcasterUid && uid === broadcasterUid)) continue;
+    if (!text) continue;
     const name = nameOf(row);
-    // ID も名前も無い人は何人か分からないので、まとめて1人と数える(人数を多く見せない)
+    // person は同じ人の言葉を並べないための鍵。人数は uid のある行だけで数える(commentPerson.js)
     out.push({ text, uid, name, person: uid || `name:${name}`, side: sideOf(text), row });
   }
   return out;
@@ -156,7 +157,7 @@ function topicsOf(rows, broadcasterName) {
       if (!whole.has(w)) continue;
       let set = people.get(w);
       if (!set) people.set(w, (set = new Set()));
-      set.add(r.person);
+      if (r.uid) set.add(r.uid);
     }
   }
   return [...people]
@@ -213,7 +214,7 @@ function* scenesOf(rows, opts) {
   const ranked = [...buckets]
     .map(([i, all]) => {
       const pos = all.filter((r) => r.side === 'pos');
-      return { i, all, pos: pos.length, people: new Set(pos.map((r) => r.person)).size };
+      return { i, all, pos: pos.length, people: new Set(pos.map((r) => r.uid).filter(Boolean)).size };
     })
     .filter((b) => b.people >= CHEERS_SCENE_MIN_PEOPLE)
     .sort((a, b) => b.people - a.people || b.pos - a.pos || a.i - b.i);

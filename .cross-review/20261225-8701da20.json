@@ -1,0 +1,67 @@
+{
+  "reviewedSha": "8701da206256ab63701f8e5f1e12aec439222e92",
+  "base": "52b1552d18f9b716c1fe7c61421b9c0edd1180fa",
+  "at": "2026-12-25T09:32:27+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートの『コメントした人』の人数とコメントの件数を、どの章でも同じ数え方にする(判断は src/lib/commentPerson.js の1か所)",
+  "why": "ID の無いコメントを1件=1人と数える章と、配信者本人の発言を除かない章があり、同じ名前の数字が章で違っていた",
+  "focus": "前回の指摘5件の直しと、直しで生まれた誤りだけを見る。(1) commentPerson.js の isBroadcasterRow が外す前置きを2文字の英小文字(tw: など)に限ったことで、配信者本人を見落とす入り方(大文字・tc:c:・yt・ハンドルなど)が残っていないか。(2) atmosphereBalance.js の匿名 a: を ID ごとに1人にまとめたことと unknownRows の数え方で、平均・広がりの札が狂わないか。(3) marketingCheers.js の場面と話題の人数を ID のある人だけにしたこと。(4) marketingOperatorReport.js の照合できない人の数。(5) reportCommentsTableSection.js の件数の内訳",
+  "files": [
+    ".cross-review/20261225-1864debe.json",
+    ".pending-changelog/marketing-number-drift.md",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/lib/atmosphereBalance.js",
+    "src/lib/audienceEngagementGap.js",
+    "src/lib/commentPerson.js",
+    "src/lib/commentPerson.test.js",
+    "src/lib/influenceMomentAnalytics.js",
+    "src/lib/marketingAggregate.js",
+    "src/lib/marketingAggregate.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingCheers.js",
+    "src/lib/marketingNumberDrift.test.js",
+    "src/lib/marketingOperatorDashboard.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/popupReportCountParity.test.js",
+    "src/lib/reportCommentsTableSection.js",
+    "src/lib/reportCommentsTableSection.test.js",
+    "src/lib/reportInfluence.js",
+    "src/lib/reportPreview.js",
+    "src/lib/youtube/ytThreadSnapshotSubThread.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 938,
+      "log": "20261225-181640-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/commentPerson.js",
+          "line": 37,
+          "reason": "`bare` は `[a-z]{2}:` を1回だけ外すので、配信者 ID `tw:8345678901` に対し `{ userId: '8345678901', ytChannelId: 'tw:58355428' }` は `bare(broadcaster) === userId` で本人になる。`ytChannelId` は `tw:58355428` のままなので、前回の取り違えは残っている。`isBroadcasterRow` は `login` を見ず、`twIrcParse.js` の `tw:@login` も `@` を残すため、ハンドルだけの行は配信者 ID と一致しない。",
+          "handled": "直した: 画面が割り当てた仮の10桁(isForeignPseudoUid)は、前置きを外した比べ方の対象から外した。試験を追加。login での照合は見送り: 発言の行には必ず user-id があり(twIrcParse.js)、login だけになるのは user-id の無いお知らせの行だけなので、コメントの件数には影響しない"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/atmosphereBalance.js",
+          "line": 788,
+          "reason": "`perPersonAvg` は 783行で `unknownRows` を人数と件数から引くが、`pickSpreadLabel` の `uniquePeople` と 781行の `top3Share` の分母 `total` はそのまま。ID の無い匿名行は `anon#${i}` で1件1人のまま残り、人数が4以上に膨らむと「常連が牽引中」「広く参加中」になる。",
+          "handled": "直した: uniquePeople から誰か分からない行を外し、札の判定も同じ人数を使う。試験を追加。top3Share の分母は見送り: 全部のコメントのうち上位3人が占める割合なので、全件で割るのが正しい"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/reportCommentsTableSection.js",
+          "line": 251,
+          "reason": "内訳の「コメント」は `isViewerCommentRow` の件数で、配信者を外さない。同じ一覧を渡した `aggregateMarketingReport` は `isBroadcasterRow` で外すので、`userId` が `tw:58355428`・配信者 ID が `58355428` の行は表に入り総コメント数には入らない。残りは来場通知や空行でも「ギフトなど」と書く。",
+          "handled": "直した: 投稿者の印(isCreator)のある行も「コメント」から外し、残りを「ギフトや配信者の発言など」と書く。ID での配信者の除外は、この表に渡す前に呼び出し側(htmlReportDocument.js の commentsForReport)で済んでいる"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

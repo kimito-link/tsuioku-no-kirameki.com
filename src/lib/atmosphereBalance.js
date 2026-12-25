@@ -754,6 +754,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
   /** @type {Map<string, { count: number, named: boolean, isAnonymous: boolean, relation: string }>} */
   const people = new Map();
   let anonymousComments = 0;
+  let unknownRows = 0;
   let newComments = 0;
   let relationKnown = 0;
   for (let i = 0; i < comments.length; i += 1) {
@@ -767,17 +768,19 @@ export function computeAtmosphereBalance(source, opts = {}) {
     const key = anon
       ? (genericAnonId(c.userId) ? `anon#${i}` : `anon:${c.userId || c.name || i}`)
       : (c.userId || `named:${c.name || i}`);
+    if (anon ? genericAnonId(c.userId) : !c.userId && !c.name) unknownRows += 1;
     const cur = people.get(key);
     if (cur) cur.count += 1;
     else people.set(key, { count: 1, named: !anon, isAnonymous: anon, relation: c.relation || '' });
   }
 
-  const uniquePeople = people.size;
+  // 誰の発言か分からない行は人数に入れない(commentPerson.js と同じ決まり)。平均も、その件数を外して割る
+  const uniquePeople = people.size - unknownRows;
   const namedPeople = [...people.values()].filter((p) => p.named).length;
   const namedCounts = [...people.values()].filter((p) => p.named).map((p) => p.count).sort((a, b) => b - a);
   const top3 = namedCounts.slice(0, 3).reduce((s, n) => s + n, 0);
   const top3Share = namedPeople > 0 && total > 0 ? top3 / total : null;
-  const perPersonAvg = uniquePeople > 0 ? Math.round((total / uniquePeople) * 10) / 10 : null;
+  const perPersonAvg = uniquePeople > 0 ? Math.round(((total - unknownRows) / uniquePeople) * 10) / 10 : null;
   const anonymousRate = total > 0 && anonymousComments > 0 ? anonymousComments / total : null;
   const newShare = relationKnown > 0 ? newComments / relationKnown : null;
 
@@ -832,7 +835,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
 /** @param {string} userId */
 function genericAnonId(userId) {
   const i = str(userId).trim();
-  return !i || i === '184' || i === 'anonymous' || /^(__anon_|anon:|a:)/i.test(i);
+  return !i || i === '184' || i === 'anonymous' || /^(__anon_|anon:)/i.test(i);
 }
 
 /** @param {number} n */

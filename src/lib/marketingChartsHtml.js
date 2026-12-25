@@ -118,6 +118,7 @@ import {
   suggestUniqueWords,
   computeReachCoefficient
 } from './commenterCulturalAnalytics.js';
+import { isBroadcasterRow } from './commentPerson.js';
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
 import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
@@ -2070,12 +2071,7 @@ function resolveParticipantPeople(r) {
  */
 function resolveCommentParticipation(r, gap) {
   // 「コメントした人」のユニーク数は gap.uniqueCommenters(userId ベース・匿名 a:hash 含む)を
-  //   正本にする。以前は Math.max(gap, r.uniqueUsers) だったが、
-  //   - gap が匿名を全除外していたため過小(数人)→ サマリ(Math.max で r 側=数十人)と文章
-  //     (gap 側=数人)が矛盾していた。
-  //   - r.uniqueUsers は userId 空を `anon:commentNo` で別人カウントするため過大になりうる。
-  //   匿名除外を解消した gap.uniqueCommenters を単一の正本にして、サマリと文章を一致させる。
-  //   gap が無い場合のみ r.uniqueUsers にフォールバック。
+  //   正本にして、サマリと文章の人数を同じにする。gap が無い場合は r.identifiedUsers(同じ数え方・commentPerson.js)。
   // v0.1.1668: 重量時の gap は均等サンプル(2,500件)由来で過小になりうる。全件から数えた identifiedUsers(同じ userId ベース)と大きい方を取る。
   const uniqueCommenters =
     typeof gap?.uniqueCommenters === 'number'
@@ -3307,7 +3303,10 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const timeSpan = boundCommentsToTimeWindow(allCommentsRaw);
   const commentsRaw = /** @type {any[]} */ (timeSpan.comments);
   // 発言だけを分析に渡す。ニコ生は来場のお知らせ、他サービスは応援の行を外す(外すものが無ければ元の配列のまま)。
-  const speechOnly = view ? speechCommentsForMarketing : withoutArrivalNotices;
+  // 配信者(投稿者)本人の発言も外す。章ごとに外すと、同じ「コメント」の件数が章で変わる。
+  const withoutBroadcaster = (/** @type {any[]} */ cs) => (cs.some((c) => isBroadcasterRow(c, broadcasterUserId))
+    ? cs.filter((c) => !isBroadcasterRow(c, broadcasterUserId)) : cs);
+  const speechOnly = (/** @type {any[]} */ cs) => withoutBroadcaster(view ? speechCommentsForMarketing(cs) : withoutArrivalNotices(cs));
   const commentsForAnalytics = speechOnly(commentsRaw);
   const commentsForSeries = timeSpan.windowed
     ? speechOnly(allCommentsRaw)
@@ -3336,12 +3335,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   const pastBroadcasts = Array.isArray(opts.pastBroadcasts) ? opts.pastBroadcasts : [];
   /** @type {(cs: any) => any[]} */
-  const filterBroadcaster = broadcasterUserId
-    ? (cs) =>
-        Array.isArray(cs)
-          ? withoutArrivalNotices(cs.filter((c) => String(c?.userId || '').trim() !== broadcasterUserId))
-          : []
-    : (cs) => (Array.isArray(cs) ? withoutArrivalNotices(cs) : []);
+  const filterBroadcaster = (cs) => (Array.isArray(cs) ? withoutArrivalNotices(withoutBroadcaster(cs)) : []);
   const currentCommentsForLayer = filterBroadcaster(commentsForAnalytics);
   const broadcastNarrative = buildBroadcastNarrative({
     report: r,
@@ -3467,8 +3461,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { bucketMs: 60_000 }
   );
   yield;
-  // 自コメ抜粋: selfPosted=true のもの
-  const selfComments = commentsForAnalytics.filter((c) =>
+  // 自コメ抜粋: selfPosted=true のもの(使っている人が配信者本人のこともあるので、配信者を外す前から拾う)
+  const selfComments = (view ? speechCommentsForMarketing(commentsRaw) : withoutArrivalNotices(commentsRaw)).filter((c) =>
     Boolean(/** @type {{ selfPosted?: any }} */ (c)?.selfPosted)
   );
   const uniqueWords = suggestUniqueWords({
@@ -4546,7 +4540,7 @@ function sectionTimeline(r) {
     .map((b, i) => {
       const x = pad + (innerW * i) / n;
       const h = (b.count / maxC) * innerH;
-      return `<rect x="${x.toFixed(1)}" y="${(pad + innerH - h).toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" fill="#3b82f6" opacity="0.6"><title>${b.minute}分: ${b.count}コメント / ${b.uniqueUsers}人</title></rect>`;
+      return `<rect x="${x.toFixed(1)}" y="${(pad + innerH - h).toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" fill="#3b82f6" opacity="0.6"><title>${b.minute}分: ${b.count}コメント${b.uniqueUsers > 0 || b.count === 0 ? ` / ${b.uniqueUsers}人` : ''}</title></rect>`;
     })
     .join('');
 
