@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "26365a3991c9964330f48580704eb2ad04fe757a",
+  "base": "ec2d00bb0de669ecec3fd10721ba4173b9fb0b8e",
+  "at": "2026-12-25T08:39:53+00:00",
+  "fixedBy": "claude",
+  "what": "スマホのWEB版の読み上げ(createPhoneVoice)で、隠す人がいるときだけ、書いた人がまだ分からない声を鏡の取り直しを頼んで最大6秒待ち、分かれば隠した人か決めて鳴らす/捨てる・分からなければ捨てる。後ろの声は追い越さない。書いた人の無い行の番号も覚えて待たせない",
+  "why": "声(3秒ごと)がコメント鏡(5秒ごと)より先に届くと書いた人が分からず、🚩 で隠した人のコメントが読み上げられていた",
+  "focus": "隠す人がいないときに遅れないか。待ちの期限タイマーが resync や OFF で残らないか。後ろの声の順番が崩れないか。onWait の取り直しが取得を増やしすぎないか",
+  "files": [
+    ".pending-changelog/phone-voice-hidden-early.md",
+    "app/live-view-voice.js",
+    "app/live-view.js",
+    "src/extension/phoneVoiceHiddenEarly.test.js",
+    "src/lib/phoneBlocklist.extra.test.js",
+    "src/lib/phoneBlocklist.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

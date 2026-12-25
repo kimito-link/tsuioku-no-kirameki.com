@@ -149,13 +149,19 @@ export const COMMENT_AUTHOR_MEMORY_MAX = 600;
  * @param {Map<string, string>} map 呼び出し側が持ち続ける(この関数が足して、古い方を捨てる)
  * @param {any[]} rows
  * @param {number} [max]
+ * @param {{ keepNoAuthor?: boolean }} [opt] 2026-12-25: 書いた人の無い行の番号も '' で覚える
+ *   (読み上げが「まだ届いていない」と待たないように。isBlockedCommentNo は '' を隠さない)。
  */
-export function rememberCommentAuthors(map, rows, max = COMMENT_AUTHOR_MEMORY_MAX) {
+export function rememberCommentAuthors(map, rows, max = COMMENT_AUTHOR_MEMORY_MAX, opt = {}) {
   if (!(map instanceof Map) || !Array.isArray(rows)) return map;
   for (const r of rows) {
     const no = String(r?.no ?? '');
     const userId = String(r?.userId || '').trim();
-    if (!/^\d{1,10}$/.test(no) || !userId) continue;
+    if (!/^\d{1,10}$/.test(no)) continue;
+    if (!userId) {
+      if (opt?.keepNoAuthor && !map.has(no)) map.set(no, '');
+      continue;
+    }
     map.delete(no);
     map.set(no, userId);
   }
@@ -173,4 +179,18 @@ export function isBlockedCommentNo(map, no, blocked) {
   if (!(map instanceof Map) || !Array.isArray(blocked) || blocked.length === 0) return false;
   const userId = map.get(String(no ?? ''));
   return Boolean(userId && blocked.includes(userId));
+}
+
+/**
+ * 2026-12-25: この番号のコメントを書いた人が、まだこの端末に届いていないか(隠す人がいるときだけ true)。
+ *   WEB版の読み上げは声を3秒ごと・コメント鏡を5秒ごとに取るので、声が先に届くことがある。
+ *   書いた人が分からないまま鳴らすと、隠した人の声が読まれてしまう(isBlockedCommentNo は分からなければ読む)。
+ *   隠す人がいなければ待つ理由が無いので false(ふつうの人の読み上げは遅らせない)。
+ * @param {Map<string, string>} map
+ * @param {string} no
+ * @param {string[]} blocked
+ */
+export function isUnknownAuthorCommentNo(map, no, blocked) {
+  if (!(map instanceof Map) || !Array.isArray(blocked) || blocked.length === 0) return false;
+  return !map.has(String(no ?? ''));
 }

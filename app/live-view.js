@@ -122,7 +122,7 @@ import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_C
 import { shownTimelineMirror } from '../src/lib/negativeVisibility.js';
 // iPhone アプリの「🚩 見たくない人を隠す・報告する」(審査 1.2)。隠すのはこの端末の画面だけ。
 import { mountPhoneBlockUi, openPhoneBlockSheet, readBlocklist } from './live-view-block.js';
-import { applyPhoneBlocklist, isBlockedCommentNo, rememberCommentAuthors } from '../src/lib/phoneBlocklist.js';
+import { COMMENT_AUTHOR_MEMORY_MAX, applyPhoneBlocklist, isBlockedCommentNo, isUnknownAuthorCommentNo, rememberCommentAuthors } from '../src/lib/phoneBlocklist.js';
 import { mergeLiveRowsIntoMirror } from '../src/lib/liveEvents.js';
 import { pickSpokenTickerRow } from '../src/lib/phoneVoice.js';
 import { mountPhoneFit } from './live-view-phone-fit.js';
@@ -869,11 +869,15 @@ const _commentAuthors = new Map();
 function isHiddenPersonVoiceNo(no) {
   return isBlockedCommentNo(_commentAuthors, no, readBlocklist());
 }
+/** 2026-12-25: 声がコメント鏡より先に届き、書いた人がまだ分からない番号か(隠す人がいるときだけ)。 @param {string} no */
+function isUnknownAuthorVoiceNo(no) {
+  return isUnknownAuthorCommentNo(_commentAuthors, no, readBlocklist());
+}
 /** @param {any} jsonBlob 隠す前のまとめ */
 function rememberAuthorsAndBlock(jsonBlob) {
   const off = jsonBlob?.commentTimelineMirror?.negativeHidden; // PC の「見守り機能」に合わせる
   applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: !off, [KEY_MOOD_LIGHT_NEGATIVE]: off?.lightNegative !== false });
-  try { rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || []); } catch { /* 覚えられなくても表示は続ける */ }
+  try { rememberCommentAuthors(_commentAuthors, jsonBlob?.commentTimelineMirror?.rows || [], COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true }); } catch { /* 覚えられなくても表示は続ける */ }
   return applyPhoneBlocklist(jsonBlob, readBlocklist());
 }
 
@@ -1022,7 +1026,7 @@ function withRealtimeRows(jsonBlob) {
 /** @param {string} liveId @param {any[]} rows */
 function onRealtimeRows(liveId, rows) {
   if (!_latestSnapshot || !_shownLiveId || liveId !== _shownLiveId) return;
-  try { rememberCommentAuthors(_commentAuthors, rows); } catch { /* 覚えられなくても表示は続ける */ }
+  try { rememberCommentAuthors(_commentAuthors, rows, COMMENT_AUTHOR_MEMORY_MAX, { keepNoAuthor: true }); } catch { /* 覚えられなくても表示は続ける */ }
   const blocked = new Set(readBlocklist());
   if (blocked.size) rows = rows.filter((r) => !blocked.has(String(r && r.userId || '')));
   _realtimeRows = [..._realtimeRows, ...rows].slice(-60);
@@ -1183,10 +1187,11 @@ function bootstrap() {
   // v0.1.1763: iPhone アプリの中は iPhone 内蔵の声で読む(画面を閉じても続く・PC の VOICEVOX が無くても読める)。
   //   プラグインが無い古いアプリ・Safari・PC のブラウザは今までどおり PC の VOICEVOX の声。
   //   v0.1.1910: 🚩 で隠した人のコメントは読まない(skipNo。アプリの端末の声は隠した後の行から読むので元から読まない)。
+  //   2026-12-25: 声が鏡より先に届いて書いた人が分からない間は、鏡を取り直して待つ(waitNo / onWait。隠す人がいるときだけ)。
   //   デモは PC の声が届かないので、この端末のブラウザの声でデモのコメントを読む(live-view-demo-voice.js)。
   _voice = createNativeSpeechVoice()
     || (_demo ? createDemoDeviceVoice() : null)
-    || createPhoneVoice({ token, keepWhenHidden: () => _native.keepAliveInBackground(), skipNo: isHiddenPersonVoiceNo, ...(_demo ? { fetchImpl: _demo.voiceFetch } : {}) });
+    || createPhoneVoice({ token, keepWhenHidden: () => _native.keepAliveInBackground(), skipNo: isHiddenPersonVoiceNo, waitNo: isUnknownAuthorVoiceNo, onWait: () => { refresh(token).catch(() => {}); }, ...(_demo ? { fetchImpl: _demo.voiceFetch } : {}) });
   _native.setVoiceOn(() => Boolean(_voice && _voice.isOn()));
   // v0.1.1742: 会場の吹き出しを読み上げの声に合わせる(声が鳴った瞬間に、その人の吹き出しを出す)。
   _venue.setVoiceActive(() => Boolean(_voice && _voice.isOn() && _voice.isReady() && _voice.pcState() === 'ok'));

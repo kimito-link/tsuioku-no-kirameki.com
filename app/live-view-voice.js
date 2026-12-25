@@ -17,6 +17,11 @@ import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 const STORE_KEY = 'nls_phone_voice_v1';
 /** 声を取りに行く間隔。読み上げは遅れると意味が薄いので、画面の更新(5秒)より短く。 */
 export const PHONE_VOICE_POLL_MS = 3_000;
+/**
+ * 2026-12-25: 書いた人がまだ分からない声を待つ長さの上限。コメント鏡の取得(5秒ごと)を1回分待てる長さ。
+ *   待ち始めたら鏡をすぐ取り直す(onWait)ので、ふつうはもっと早く分かる。
+ */
+export const PHONE_VOICE_AUTHOR_WAIT_MS = 6_000;
 
 function readOn() {
   try { return globalThis.localStorage?.getItem(STORE_KEY) === 'on'; } catch { return false; }
@@ -34,9 +39,13 @@ function base64ToBuffer(b64) {
 }
 
 /**
- * @param {{ token: string, fetchImpl?: typeof fetch, Ctx?: any, setIntervalImpl?: typeof setInterval, keepWhenHidden?: () => boolean, skipNo?: (no: string) => boolean }} a
+ * @param {{ token: string, fetchImpl?: typeof fetch, Ctx?: any, setIntervalImpl?: typeof setInterval, keepWhenHidden?: () => boolean, skipNo?: (no: string) => boolean, waitNo?: (no: string) => boolean, onWait?: (no: string) => void }} a
  *   keepWhenHidden: iPhone アプリ(live-view-native.js)の中では、画面を閉じても声を取りに行き続ける。
  *   skipNo: v0.1.1910 鳴らさない声(🚩 で隠した人のコメント)か。鳴らす直前に聞く(隠した直後から効く)。
+ *   waitNo: 2026-12-25 書いた人がまだ分からない声か(隠す人がいるときだけ true)。声はコメント鏡より先に届くことがあり、
+ *     分からないまま鳴らすと隠した人の声が読まれる。鏡が届く(onRows)まで、長くても PHONE_VOICE_AUTHOR_WAIT_MS 待ち、
+ *     それでも分からなければ鳴らさない(鏡に無い=画面にも出ていないコメント)。後ろの声は追い越さずに一緒に待つ。
+ *   onWait: 待ち始めたときに知らせる(鏡を取り直してもらう)。
  */
 export function createPhoneVoice(a) {
   const fetchImpl = a.fetchImpl || ((u, i) => fetch(u, i));
@@ -44,6 +53,8 @@ export function createPhoneVoice(a) {
   const every = a.setIntervalImpl || setInterval;
   const keepWhenHidden = a.keepWhenHidden || (() => false);
   const skipNo = a.skipNo || (() => false);
+  const waitNo = a.waitNo || (() => false);
+  const onWait = a.onWait || (() => {});
   /** @type {any} */
   let ctx = null;
   let on = readOn();
@@ -70,6 +81,11 @@ export function createPhoneVoice(a) {
   let queue = [];
   let playing = false;
   let inFlight = false;
+  /** 書いた人を待っている声の番号と、待つ期限(Date.now)。 */
+  let heldNo = '';
+  let heldUntil = 0;
+  /** @type {any} */
+  let heldTimer = null;
   /** PC 側の状態(スナップショットの phoneVoice)。 */
   let pcState = '';
   /** @type {any} */
@@ -110,11 +126,49 @@ export function createPhoneVoice(a) {
   function safeSkip(no) {
     try { return Boolean(skipNo(String(no))); } catch { return false; }
   }
+  /** 分からなければ待つ側に倒す(隠した人の声を読まない)。 @param {string} no */
+  function safeWait(no) {
+    try { return Boolean(waitNo(String(no))); } catch { return true; }
+  }
+
+  function clearHold() {
+    if (heldTimer) clearTimeout(heldTimer);
+    heldTimer = null;
+    heldNo = '';
+  }
+
+  /** 次に鳴らす声。先頭が書いた人を待っている間は null(後ろの声も追い越さない)。 */
+  function takeNext() {
+    while (queue.length) {
+      const no = String(queue[0].no);
+      if (safeSkip(no)) {
+        if (heldNo === no) clearHold();
+        queue.shift();
+        continue;
+      }
+      if (safeWait(no)) {
+        const now = Date.now();
+        if (heldNo !== no) {
+          clearHold();
+          heldNo = no;
+          heldUntil = now + PHONE_VOICE_AUTHOR_WAIT_MS;
+          heldTimer = setTimeout(() => { heldTimer = null; playNext(); }, PHONE_VOICE_AUTHOR_WAIT_MS);
+          try { onWait(no); } catch { /* 取り直せなくても期限で決める */ }
+        }
+        if (now < heldUntil) return null;
+        clearHold();
+        queue.shift(); // 待っても分からない=鳴らさない
+        continue;
+      }
+      if (heldNo === no) clearHold();
+      return queue.shift();
+    }
+    return null;
+  }
 
   function playNext() {
     if (playing || !on || !ctx || ctx.state !== 'running') return;
-    let clip = queue.shift();
-    while (clip && safeSkip(clip.no)) clip = queue.shift();
+    const clip = takeNext();
     if (!clip) return;
     playing = true;
     const done = () => { playing = false; playNext(); };
@@ -134,6 +188,7 @@ export function createPhoneVoice(a) {
 
   /** 覚えるだけの回からやり直す(預かっている声は鳴らさない)。 */
   function resync() {
+    clearHold();
     epoch += 1;
     lastNo = null;
     stale = new Set();
@@ -229,6 +284,8 @@ export function createPhoneVoice(a) {
         blind = false;
         if (Number(lastNo) > hi) resync();
       }
+      // 鏡が届いた=書いた人を待っていた声が鳴らせるか決まる。
+      playNext();
     },
     poll,
     /** 声が鳴り始めたら番号を知らせる。 @param {(no: string) => void} f */
