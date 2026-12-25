@@ -9,14 +9,14 @@
     <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
-    <meta name="description" content="会場モード・コメビュ・読み上げなど、配信中に使う機能と、対応している10サービスの違いをまとめています。">
+    <meta name="description" content="会場モード・コメビュ・読み上げなど、配信中に使う機能と、サービスごとの違いをまとめています。">
     <meta name="theme-color" content="#0a1228">
     <link rel="manifest" href="site.webmanifest">
     <link rel="canonical" href="https://tsuioku-no-kirameki.com/features.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://tsuioku-no-kirameki.com/features.html">
     <meta property="og:title" content="機能のくわしい説明 | 君斗りんくの追憶のきらめき">
-    <meta property="og:description" content="会場モード・コメビュ・読み上げなど、配信中に使う機能と、対応している10サービスの違いをまとめています。">
+    <meta property="og:description" content="会場モード・コメビュ・読み上げなど、配信中に使う機能と、サービスごとの違いをまとめています。">
     <meta property="og:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -47,10 +47,11 @@
         <div class="shell">
           <p class="lp-page-head__back"><a href="./">追憶のきらめき トップ</a></p>
           <h1>機能のくわしい説明</h1>
-          <p class="lp-page-head__lead">会場モード・コメビュ・読み上げなど、配信中に使う機能と、対応している10サービスの違いをまとめています。</p>
+          <p class="lp-page-head__lead">会場モード・コメビュ・読み上げなど、配信中に使う機能と、サービスごとの違いをまとめています。</p>
           <nav aria-label="このページの目次">
             <ul class="lp-page-links">
-              <li><a href="#supported-platforms">対応10サービス</a></li>
+              <li><a href="#lp-sb-all">全部の機能</a></li>
+              <li><a href="#supported-platforms">対応サービス</a></li>
               <li><a href="#venue">会場モード</a></li>
               <li><a href="#comeview">コメビュ</a></li>
               <li><a href="#voice-reading">読み上げ</a></li>
@@ -64,13 +65,128 @@
         </div>
       </header>
 
+      <!-- 全部の機能。載せるのは、いまの版で動くものだけ。機能を足したら、ここに1行足す。 -->
+      <section class="section" id="lp-sb-all" aria-labelledby="lp-sb-all-heading" data-lp-feature="sb-all">
+        <div class="shell">
+          <div class="board">
+            <h2 id="lp-sb-all-heading">全部の機能</h2>
+            <p class="lp-sb-sub">「マーケ分析レポート」のほかは、全部無料です。サービスごとに見られる数字は<a href="#supported-platforms">対応サービスの表</a>にあります。</p>
+            <table class="lp-ext-table lp-all-table">
+              <caption>記録</caption>
+              <tbody>
+                <tr><th scope="row">コメントとギフトの記録</th><td>配信ページを開いているあいだ、コメントとギフトをだれがいつ送ったかごと、このパソコンの中に残します。</td></tr>
+                <tr><th scope="row">途中から見た配信</th><td>ニコ生では、開く前に流れたコメントも最初までさかのぼって取り込みます。YouTube では、終わって1週間以内の配信なら、見始める前の分をアーカイブのチャットから自動で足します。過去のチャットが読めるサービスでは、録画のコメントも記録できます。</td></tr>
+                <tr><th scope="row">自動の控え</th><td>5分ごとに控えを取ります。パソコンの空きが少ないときや保存できなかったときは画面で知らせます。</td></tr>
+                <tr><th scope="row">記録を止める</th><td>記録はいつでもオフにできます。オフの間は見るだけで、何も残りません。</td></tr>
+                <tr><th scope="row">自分のコメントの印</th><td>拡張から送った分も、配信ページの欄から送った分も、自分のコメントとして印が付きます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>順位と応援してくれた人</caption>
+              <tbody>
+                <tr><th scope="row">応援の順位</th><td>コメントの数とギフトで、応援してくれた人が配信中に並びます。</td></tr>
+                <tr><th scope="row">公式ランキング</th><td>各サービスの公式の応援ランキングを、その呼び方と数字のまま出します。公式の順位が無いときは、記録したギフトの合計で並べます。</td></tr>
+                <tr><th scope="row">イベントの順位</th><td>いまの順位と、1つ上の順位まであと何 pt か（ニコ生・SHOWROOM・ふわっち・ミクチャ）。</td></tr>
+                <tr><th scope="row">ギフトの内訳</th><td>だれが何を何回贈ったかを種類ごとに見られます。</td></tr>
+                <tr><th scope="row">フォロワー数の札</th><td>コメントした人のフォロワー数・登録者数を顔の下に出します（数が取れるサービスだけ）。</td></tr>
+                <tr><th scope="row">匿名の人の見分け</th><td>ニコ生の匿名（184）の人にも番号と絵が付き、同じ配信の中では別の人と見分けられます。</td></tr>
+                <tr><th scope="row">その人のページへ</th><td>アイコンや名前から、その人のページと、その配信での発言の一覧を開けます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>会場モード</caption>
+              <tbody>
+                <tr><th scope="row">客席</th><td>来てくれた人が席に並び、しゃべると吹き出しが出ます。応援してくれた人の席は金色に光り、ギフトは画面に飛びます。</td></tr>
+                <tr><th scope="row">置き方</th><td>配信ページの中に重ねる、最小化する、別ウィンドウにして隣のモニターに置く、のどれでも使えます。</td></tr>
+                <tr><th scope="row">別ウィンドウの映像</th><td>「映像を出す」を押すと、別ウィンドウの会場の中にも映像が出ます（YouTube・Kick・ツイキャスのライブと、YouTube の動画）。</td></tr>
+                <tr><th scope="row">PICK UP</th><td>1件のコメントを大きく出します。文字の大きさも置く場所も変えられます。</td></tr>
+                <tr><th scope="row">会場から送る</th><td>会場を開いたまま、下の欄からコメントを送れます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>横の欄（POP モード）</caption>
+              <tbody>
+                <tr><th scope="row">いまの話題と場の空気</th><td>よく出ている言葉と、ポジティブ寄りかネガティブ寄りかを出します。言葉ごとの色は自分で直せます。</td></tr>
+                <tr><th scope="row">答えの集計</th><td>「1」「2」や「A」「B」で答えてもらうと、答えた人数をその場で数えます。</td></tr>
+                <tr><th scope="row">見守り機能</th><td>オンにすると、ネガティブなコメントを画面に出さず、読み上げもしません。記録には残るので、オフに戻せばまた見られます。</td></tr>
+                <tr><th scope="row">BAN とタイムアウト</th><td>配信者やモデレーターが、ネガティブ寄りの人の横のボタンから操作できます（Twitch・Kick）。YouTube では公式のメニューを開きます。</td></tr>
+                <tr><th scope="row">置き場所と色</th><td>画面の下・プレイヤーの下・横・浮かせる、から選べます。色はライト・ダークなどのほか、自分でも作れます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>コメント一覧</caption>
+              <tbody>
+                <tr><th scope="row">時系列の一覧</th><td>コメントとギフトが流れる一覧を、別の窓で開けます。流れが速いときは一時停止できます。</td></tr>
+                <tr><th scope="row">人ごとのメモ</th><td>ニックネーム・ラベル・メモを付けられます。自分だけに見えます。</td></tr>
+                <tr><th scope="row">隠す・上に留める</th><td>行や人を非表示にしたり、選んだコメントを上に留めたりできます。</td></tr>
+                <tr><th scope="row">OBS に出す</th><td>背景を透過にして、配信画面にコメントを重ねられます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>読み上げ</caption>
+              <tbody>
+                <tr><th scope="row">人ごとの声</th><td>同じ人はいつも同じ声で読みます。声は人ごとに変えられます（VOICEVOX。入れていないときはパソコンの声）。</td></tr>
+                <tr><th scope="row">読まない・先に読む</th><td>人ごとに選べます。「先に読む」にした人は、混んでいても飛ばしません。</td></tr>
+                <tr><th scope="row">合唱</th><td>「わこつ」「888」などを何人もが書いたときは、その人たちの声を重ねて1回で読みます。</td></tr>
+                <tr><th scope="row">ミュート</th><td>押すとすぐ静かになり、もう一度押すと、そのあと届いたコメントから読みます。</td></tr>
+                <tr><th scope="row">読み方の調整</th><td>音量・音質・使う声の数を選べます。名前を読むか、記号や絵文字を飛ばすかも選べます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>コメントを送る</caption>
+              <tbody>
+                <tr><th scope="row">横の欄と会場から送る</th><td>ライブを見ながら、ページの発言欄に戻らずに送れます（10サービスのライブ）。</td></tr>
+                <tr><th scope="row">マイクで入力</th><td>話した言葉が発言欄に入ります。送信ボタンを押すまで配信には出ません。</td></tr>
+                <tr><th scope="row">盛り上げワード</th><td>「8888」「wwww」や顔文字を、一覧から選んで入れられます。</td></tr>
+                <tr><th scope="row">やさしい注意</th><td>きつい言葉が入っているとき、送る前に一度立ち止まれるように知らせます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>動画・録画・投稿</caption>
+              <tbody>
+                <tr><th scope="row">動画のコメント</th><td>YouTube の動画とショート、ニコニコ動画、各サービスの録画のコメントも、書いた人の顔と一緒に並びます。続きもまとめて読めます。</td></tr>
+                <tr><th scope="row">おへんじ待ち</th><td>ハートも返信もまだのコメントだけを見られます。</td></tr>
+                <tr><th scope="row">なじみの印</th><td>そのチャンネルの配信や動画に前にも来てくれた人に付きます（このパソコンで記録した分）。</td></tr>
+                <tr><th scope="row">Instagram</th><td>投稿とリールのコメントを書いた人と一緒に並べて記録します。ライブとコメントの送信には対応していません。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>保存と書き出し</caption>
+              <tbody>
+                <tr><th scope="row">HTML レポート</th><td>コメント・応援してくれた人・きらめきの賞・次回メモを1つのファイルに残します。</td></tr>
+                <tr><th scope="row">画面の写真</th><td>配信の映像をボタンひとつで保存します。決めた間隔で自動でも撮れます。</td></tr>
+                <tr><th scope="row">話した内容を文字に</th><td>配信の音か自分のマイクの声を、時刻つきの文字にします。最初はオフです。オンの間は音声が Google の音声認識に送られます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>マーケ分析レポート（サポーター）</caption>
+              <tbody>
+                <tr><th scope="row">コメントが集まった時間</th><td>時間ごとの数と、いちばん盛り上がった場面を出します。視聴者が急に増えた時間帯も分かります。</td></tr>
+                <tr><th scope="row">声をかけてくれた人</th><td>初めての人と、また来てくれた人を分けて出します。今回来なかった常連さんも分かります。</td></tr>
+                <tr><th scope="row">前向きなコメント</th><td>どの時間に何人が喜んでくれたかを、そのときの言葉と一緒に並べます。</td></tr>
+                <tr><th scope="row">ギフトとフォロワー</th><td>贈り物が届いた瞬間と、フォロワーが増えた時間を出します（数が取れるサービスだけ）。</td></tr>
+                <tr><th scope="row">メディアキット</th><td>配信の数字を、人に見せられる形にまとめます。表計算ソフト用の CSV も出せます。</td></tr>
+              </tbody>
+            </table>
+            <table class="lp-ext-table lp-all-table">
+              <caption>スマホで見る</caption>
+              <tbody>
+                <tr><th scope="row">拡張なしで見る</th><td>スマホのブラウザに放送の URL を貼るか、放送中の一覧から選ぶと、応援の順位と会場が見られます（ニコ生）。</td></tr>
+                <tr><th scope="row">パソコンの記録を見る</th><td>「スマホで見る」をオンにすると、パソコンに届いたコメントを手元のスマホで見られます（ニコ生・最初はオフ）。</td></tr>
+                <tr><th scope="row">みんなの順位</th><td>サイトの<a href="/live/">いま支えている人</a>と<a href="/live/total/">総合ランキング</a>で、応援している人を今週・今月・全期間で見られます。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section class="section" id="supported-platforms" aria-labelledby="supported-platforms-heading" data-lp-feature="supported-platforms">
         <div class="shell">
           <div class="board">
             <div class="section-head" style="margin-bottom:var(--space-md)">
-              <h2 id="supported-platforms-heading">対応10サービスと、サービスごとの見える数字・言葉</h2>
+              <h2 id="supported-platforms-heading">対応サービスと、サービスごとの見える数字・言葉</h2>
               <p>
-                <strong>ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の 10 サービス</strong>に対応しています。
+                <strong>ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の 10 サービス</strong>のライブに対応しています。Instagram は投稿とリールのコメントに対応しています。
                 どのサービスでも、配信ページを開いて記録すると、コメントと応援を<strong>この PC の中</strong>（<code>chrome.storage.local</code> / IndexedDB）に残し、横の欄・会場・コメビュ・VOICEVOX 読み上げを<strong>無料</strong>で使えます。
                 公式の数字とこの PC の記録の数は区別して表示し、<strong>他のサービスの言葉や無い数字は出しません</strong>。
               </p>
@@ -86,6 +202,7 @@
               <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-tiktok" id="pf-tab-tiktok" data-pf-tab="tiktok">TikTok LIVE</button>
               <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-twitcasting" id="pf-tab-twitcasting" data-pf-tab="twitcasting">ツイキャス</button>
               <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-abema" id="pf-tab-abema" data-pf-tab="abema">ABEMA</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-instagram" id="pf-tab-instagram" data-pf-tab="instagram">Instagram</button>
             </div>
 
             <div class="lp-pf-panel" role="tabpanel" id="pf-panel-niconico" aria-labelledby="pf-tab-niconico">
@@ -324,8 +441,26 @@
               </div>
             </div>
 
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-instagram" aria-labelledby="pf-tab-instagram" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>Instagram（投稿・リール）</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>コメント ／ 返信 ／ いいね</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>投稿とリールのコメントを記録 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>開いた投稿のコメントを書いた人と、返信・いいねの数が、横の欄と会場に並びます。続きは「続きを見る」を押すと読み込みます。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>対応していないもの</h4>
+                  <p>ライブの記録と、コメントの送信はできません。ログインしていないと、読めるのは最初のコメントだけです。</p>
+                </article>
+              </div>
+            </div>
+
             <div class="lp-pf-overview-wrap">
-              <table class="lp-pf-overview" aria-label="10サービス対応早見表">
+              <table class="lp-pf-overview" aria-label="対応サービス早見表">
                 <thead>
                   <tr>
                     <th>サービス</th>
@@ -346,18 +481,9 @@
                   <tr><td><strong>TikTok LIVE</strong></td><td>無料</td><td>視聴者数・ギフト(コイン)・LIVE・配信中の視聴者ランキング</td><td>有料</td><td>送らない</td></tr>
                   <tr><td><strong>ツイキャス</strong></td><td>無料</td><td>視聴者数(現在/累計)・ギフト(🍡スコア)・公式サポーターランキング</td><td>有料</td><td>送らない</td></tr>
                   <tr><td><strong>ABEMA</strong></td><td>無料</td><td>視聴数・コメント・番組（ギフト欄・フォロワー欄なし）</td><td>有料（ギフト章なし）</td><td>送らない</td></tr>
+                  <tr><td><strong>Instagram</strong></td><td>無料（投稿・リールのコメントだけ）</td><td>コメント・返信・いいね</td><td>サポーター（コメントの分）</td><td>送らない</td></tr>
                 </tbody>
               </table>
-            </div>
-
-            <div class="lp-unreleased-box" role="note" aria-label="近日公開の機能">
-              <h3>近日公開</h3>
-              <p style="margin:0 0 6px">
-                以下は <strong>v0.1.2167 時点ではまだ入っていない機能</strong> です（使える機能とは分けて記載しています）。
-              </p>
-              <ul style="margin:0;padding-left:18px">
-                <li><strong>近日公開</strong>：複数配信の統合コメビュ、OBS ブラウザソース HTTPS URL、透過色調整、VOICEVOX の CPU 既定選択など。</li>
-              </ul>
             </div>
           </div>
         </div>
