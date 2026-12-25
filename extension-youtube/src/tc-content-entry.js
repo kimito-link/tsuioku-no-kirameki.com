@@ -342,6 +342,8 @@ function startReader(user, movieId, key) {
           type: 'YT_LEADERBOARD',
           payload: { videoId: key, rows: board.rows.map((r) => ({ rank: r.rank, name: r.name, xp: r.xp, iconUrl: r.iconUrl, ...(r.login ? { id: `tc:${r.login}` } : {}) })), period: 'LEVEL' },
         });
+        // 順位表の人は話していなくても顔に札を出すので、サポーター数も聞く
+        scheduleTcCommenterSupporters(board.rows.filter((r) => r.login).map((r) => ({ channelId: `tc:${r.login}` })));
       }
     } catch (e) {
       diag.apiFail += 1;

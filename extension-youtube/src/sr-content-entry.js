@@ -230,6 +230,19 @@ function startReader(roomId, key, bc) {
   const seen = new Set();
   /** @type {Map<string, import('../../src/lib/showroom/srParse.js').SrGift>} */
   let gifts = new Map();
+  /** 影響力の札の人数(公開プロフィールのフォロワー数)を控えに読む @param {unknown} channelId */
+  const readFollowers = (channelId) => {
+    if (typeof channelId !== 'string' || !/^sr:\d{1,20}$/.test(channelId)) return;
+    const uid = channelId.slice(3);
+    scheduleInfluenceRead(channelId, async () => {
+      const url = srUserProfileUrl(uid);
+      if (!url) return null;
+      const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('sr_user');
+      return followerCountFromSrUserProfile(await res.json(), uid);
+    });
+  };
 
   const flush = () => {
     flushTimer = 0;
@@ -259,17 +272,7 @@ function startReader(roomId, key, bc) {
       if (!r.amount) diag.unknownGifts += 1;
     } else diag.comments += 1;
     pending.push(r);
-    if (typeof r.channelId === 'string' && /^sr:\d{1,20}$/.test(r.channelId)) {
-      const uid = r.channelId.slice(3);
-      scheduleInfluenceRead(r.channelId, async () => {
-        const url = srUserProfileUrl(uid);
-        if (!url) return null;
-        const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error('sr_user');
-        return followerCountFromSrUserProfile(await res.json(), uid);
-      });
-    }
+    readFollowers(r.channelId);
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
   };
 
@@ -304,6 +307,8 @@ function startReader(roomId, key, bc) {
     diag.boardRows = rows.length;
     diag.boardFrom = rows.some((r) => r.xp > 0) ? 'summary' : 'stage';
     safeSendMessage({ type: 'YT_LEADERBOARD', payload: { videoId: key, rows } });
+    // 順位表の人は話していなくても顔に札を出すので、人数も聞く
+    for (const r of rows) readFollowers(r.id);
     saveDiagSoon();
   };
 
