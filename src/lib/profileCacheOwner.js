@@ -212,6 +212,12 @@ export function createProfileCacheClient(deps) {
   let scheduled = null;
   const sig = (/** @type {ProfileRow} */ p) => `${p.nickname || ''}\n${p.avatarUrl || ''}`;
 
+  /** 名前と顔は別々に届くので、空いている方は前の行で埋める @param {Map<string, ProfileRow>} into @param {ProfileRow} row */
+  const putProfile = (into, row) => {
+    const prev = into.get(row.uid);
+    into.set(row.uid, { ...row, nickname: row.nickname || prev?.nickname, avatarUrl: row.avatarUrl || prev?.avatarUrl });
+  };
+
   const flush = async () => {
     const p = profiles;
     const f = follows;
@@ -224,7 +230,9 @@ export function createProfileCacheClient(deps) {
     if (ok) {
       for (const [uid, row] of p) sent.set(uid, sig(row));
     } else {
-      profiles = new Map([...p, ...profiles].slice(-PROFILE_CACHE_BATCH_MAX));
+      const back = new Map(p);
+      for (const row of profiles.values()) putProfile(back, row); // 送っている間に届いた「名前だけ」の行で、先の顔を消さない
+      profiles = new Map([...back].slice(-PROFILE_CACHE_BATCH_MAX));
       follows = new Map([...f, ...follows].slice(-PROFILE_CACHE_BATCH_MAX));
     }
     return ok;
@@ -243,8 +251,7 @@ export function createProfileCacheClient(deps) {
       let added = false;
       for (const row of rows.profiles || []) {
         if (sent.get(row.uid) === sig(row)) continue;
-        const prev = profiles.get(row.uid);
-        profiles.set(row.uid, { ...row, nickname: row.nickname || prev?.nickname, avatarUrl: row.avatarUrl || prev?.avatarUrl });
+        putProfile(profiles, row);
         added = true;
       }
       for (const row of rows.follows || []) {

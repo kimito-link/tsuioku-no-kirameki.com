@@ -12496,16 +12496,15 @@ async function persistCommentRowsImpl(rows, opts = {}) {
         _lastSavedCommentsUidStats = aggregateSavedCommentsUidStats(next);
       }
     }
-    const profileKeysBefore = Object.keys(profileMap).length;
+    // 削っただけの回は「変わった」にしない。控えを書くのは裏方で、上限のあいだ毎回読み直しが走っていた
     profileMap = pruneUserCommentProfileMap(profileMap);
-    if (Object.keys(profileMap).length !== profileKeysBefore) cacheTouched = true;
 
     /* 次バッチの enrich 精度向上: current live で観測済み userId のみ補完（他配信混入を避ける） */
     // v0.1.503 perf: liveObservedUserIds 構築（O(N)）+ hydrate は added=0 かつ
     //   cacheTouched=false のフラッシュでは前回と同じ profileMap・同じ uid 集合を
     //   再投入するだけ＝結果不変なので skip して content スレッドの負荷を下げる。
     //   新規 uid は add（added>0）か avatar 由来の uid 解決（enriched 行の upsert で
-    //   cacheTouched=true）か prune（cacheTouched=true）でしか入らないため安全
+    //   cacheTouched=true）でしか入らないため安全
     //   （v0.1.420 の applyUserCommentProfileMapToEntries ガードと同型）。
     if (added.length > 0 || cacheTouched) {
       const liveObservedUserIds = new Set();
