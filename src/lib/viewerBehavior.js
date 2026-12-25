@@ -3,6 +3,7 @@ import { isSiteDefaultSilhouetteUrl, faceForRowKey, noAvatarFace } from './avata
 import { pickAvatarUrlForUid } from './deriveAvatarUrlFromUid.js';
 import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/videoCommentDetail.js';
 import { videoAuthorLineHtml } from './videoWatch/videoReplyAuthor.js';
+import { videoPersonPageUrl } from './videoWatch/videoPersonPage.js';
 import { safeSlice } from './htmlText.js';
 import { VIDEO_REPLY_TEXT_MAX } from './videoWatch/videoReplyTally.js';
 /**
@@ -551,6 +552,7 @@ export function buildViewerBehaviorBoard(input) {
     if (Array.isArray(p?.comments) && p.comments.length) prev.comments = mergeVideoCommentLists(prev.comments, p.comments);
     if (!prev.handle && p?.handle) prev.handle = String(p.handle).trim();
     if (!prev.channelId && p?.channelId) prev.channelId = String(p.channelId).trim();
+    if (!prev.channelUrl && p?.channelUrl) prev.channelUrl = String(p.channelUrl).trim();
     if (!prev.login && p?.login) prev.login = String(p.login).trim();
     if (p?.verified === true) prev.verified = true;
     prev.commentCount = (prev.commentCount || 0) + commentCount;
@@ -585,7 +587,8 @@ export function buildViewerBehaviorBoard(input) {
     if (person.handle) row.handle = person.handle;
     if (person.channelId) row.channelId = person.channelId;
     if (person.login) row.login = person.login;
-    if (person.channelUrl) row.channelUrl = person.channelUrl;
+    const pageUrl = videoPersonPageUrl(src.platform, person);
+    if (pageUrl) row.channelUrl = pageUrl;
     if (person.verified) row.verified = true;
     rows.push(row);
   }

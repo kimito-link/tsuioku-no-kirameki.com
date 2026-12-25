@@ -62,13 +62,23 @@ const influenceStamps = new WeakMap();
  *   YouTube の @ハンドルしか無い人など、全サービス・全画面のタイルがここを通る(正本)。
  * @param {unknown} idLine
  * @param {unknown} nameLine
+ * @param {unknown} [fullId] 短くする前の ID。長いハンドルは ID の行が「Alanw…sic」になり、行どうしを比べても同じと分からない
  * @returns {{ idLine: string, nameLine: string }}
  */
-export function personTileLines(idLine, nameLine) {
+export function personTileLines(idLine, nameLine, fullId = '') {
   const id = String(idLine ?? '');
   const name = String(nameLine ?? '');
-  const norm = (/** @type {string} */ v) => v.normalize('NFKC').trim().replace(/^@/, '').toLowerCase();
-  return { idLine: norm(id) !== '' && norm(id) === norm(name) ? '' : id, nameLine: name };
+  return { idLine: isSamePersonText(id, name) || isSamePersonText(fullId, name) ? '' : id, nameLine: name };
+}
+
+/**
+ * ID と名前が、@ と大文字小文字のちがいだけの同じ文字か。
+ * @param {unknown} a
+ * @param {unknown} b
+ */
+function isSamePersonText(a, b) {
+  const norm = (/** @type {unknown} */ v) => String(v ?? '').normalize('NFKC').trim().replace(/^@/, '').toLowerCase();
+  return norm(a) !== '' && norm(a) === norm(b);
 }
 
 /**
@@ -157,7 +167,7 @@ export function buildPersonTileEl(p, io) {
   img.alt = '';
   const tip = foreign
     ? foreign.title
-    : fullUid && fullUid !== p.meta.idLine && !isNameOnlyPersonKey(fullUid) ? `${p.title} | ${fullUid}` : p.title;
+    : fullUid && fullUid !== p.meta.idLine && !isNameOnlyPersonKey(fullUid) && !isSamePersonText(fullUid, p.title) ? `${p.title} | ${fullUid}` : p.title;
   img.title = tip;
   cell.title = tip;
   img.decoding = 'async';
@@ -180,7 +190,7 @@ export function buildPersonTileEl(p, io) {
   metaEl.className = 'nl-story-userlane-meta';
   const idRow = document.createElement('span');
   idRow.className = 'nl-story-userlane-meta__id';
-  const lines = personTileLines(foreign ? foreign.idLine : p.meta.idLine, foreign ? foreign.nameLine : p.meta.nameLine);
+  const lines = foreign ? personTileLines(foreign.idLine, foreign.nameLine) : personTileLines(p.meta.idLine, p.meta.nameLine, fullUid);
   idRow.textContent = lines.idLine;
   const nameRow = document.createElement('span');
   nameRow.className = 'nl-story-userlane-meta__name';

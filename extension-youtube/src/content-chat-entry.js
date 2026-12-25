@@ -948,7 +948,7 @@ function setupWatchPageMetaObserver() {
           aNext: 0,
           cDone: false,
           aDone: false,
-          pageAuthors: ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs }),
+          pageAuthors: ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document, videoId) || [], { nowMs }),
           pageSignals: undefined,
           ready: false,
           abandoned: false,

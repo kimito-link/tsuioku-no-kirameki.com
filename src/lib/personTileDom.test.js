@@ -325,6 +325,9 @@ describe('personTileLines: ID の行と名前の行が同じなら2重に出さ�
   it('違えば両方そのまま・空はそのまま', () => {
     expect(personTileLines('@romi_hoshino', '星野ロミ')).toEqual({ idLine: '@romi_hoshino', nameLine: '星野ロミ' });
     expect(personTileLines('', '')).toEqual({ idLine: '', nameLine: '' });
+    // 長いハンドルは ID の行が短くなって届く。短くする前の ID で同じ人の名前か決める
+    expect(personTileLines('Alanw…sic', 'Alanwalkermusic', '@Alanwalkermusic')).toEqual({ idLine: '', nameLine: 'Alanwalkermusic' });
+    expect(personTileLines('Alanw…sic', 'アラン', '@Alanwalkermusic').idLine).toBe('Alanw…sic');
   });
 });
 

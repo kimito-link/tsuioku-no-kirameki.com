@@ -173,7 +173,7 @@ describe('ytCommentFeedPage.onFreshResponse', () => {
       getContext: () => null,
       post: (m) => posted.push(m),
     });
-    feed.onNextResponse(YT_NEXT_FIRST, 'next');
+    feed.onNextResponse(YT_NEXT_FIRST, 'next', VID);
     const before = feed.snapshot();
     expect(before.token).toBe('TOKEN-PAGE-2');
     // 同じページを読み直しても 0 件

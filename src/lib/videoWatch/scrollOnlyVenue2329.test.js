@@ -99,21 +99,21 @@ describe('ページのスクロールで二重に数えない', () => {
 
   it('同じページを YouTube が読み直しても、読んだ数は増えない', () => {
     const { feed } = rig([]);
-    feed.onNextResponse(YT_NEXT_FIRST);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     expect(feed.snapshot().loaded).toBe(3);
   });
 
   it('会場が先に読んだあと、ページのスクロールが読み直しただけなら、続きを1ページ読む', async () => {
     const { feed, calls, timers, tick, flush } = rig([YT_NEXT_APPEND, YT_NEXT_LAST]);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`); // 会場で 1 ページ読んだ
     await flush();
     expect(calls).toHaveLength(1);
     expect(feed.snapshot().loaded).toBe(6);
     // ページを普通にスクロール: YouTube 自身が 2 ページ目(読んだことがある)を読む
     tick(5000);
-    feed.onNextResponse(YT_NEXT_APPEND);
+    feed.onNextResponse(YT_NEXT_APPEND, '', VID);
     expect(feed.snapshot().loaded).toBe(6);
     expect(timers).toHaveLength(1);
     timers.shift()?.();
@@ -122,14 +122,14 @@ describe('ページのスクロールで二重に数えない', () => {
     expect(JSON.parse(calls[1].init.body).continuation).toBe('TOKEN-PAGE-3');
     expect(feed.snapshot().loaded).toBe(7);
     // 続けて届いても、間をあける(連打しない)
-    feed.onNextResponse(YT_NEXT_APPEND);
+    feed.onNextResponse(YT_NEXT_APPEND, '', VID);
     expect(timers).toHaveLength(0);
   });
 
   it('会場で読む前(ページが自分で読んでいる)は、何も送らない', () => {
     const { feed, calls, timers } = rig([]);
-    feed.onNextResponse(YT_NEXT_FIRST);
-    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
+    feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     expect(calls).toHaveLength(0);
     expect(timers).toHaveLength(0);
   });

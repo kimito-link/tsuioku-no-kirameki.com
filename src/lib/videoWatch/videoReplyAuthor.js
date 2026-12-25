@@ -2,8 +2,7 @@ import { firstGrapheme, noteFaceName } from '../letterFace.js';
 import { anonymousIdenticonDataUrl } from '../anonymousIdenticon.js';
 import { faceOnErrorAttr } from '../faceOnError.js';
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
-import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
-import { igProfileUrl } from '../instagram/igParse.js';
+import { videoPersonPageUrl } from './videoPersonPage.js';
 import { videoReplyDedupeKey } from './videoReplyTally.js';
 import { influenceBadgeHtml, syncInfluenceBadge } from '../influenceBadge.js';
 import { influenceFaceAttr } from '../personTileDom.js';
@@ -37,27 +36,6 @@ function esc(s) {
  */
 
 /**
- * 返信した人のアカウントの住所。サービスごとに安全な住所だけ(ライブの席と同じ isSafeForeignProfileUrl)。
- * @param {any} r
- * @param {string} platform
- */
-function replyAuthorHref(r, platform) {
-  if (platform === 'niconico') {
-    const uid = String(r?.userId || r?.id || '').trim();
-    return /^\d+$/.test(uid) ? `https://www.nicovideo.jp/user/${uid}` : '';
-  }
-  let url = String(r?.channelUrl || '').trim();
-  if (!url && platform === 'youtube') {
-    const uc = [r?.channelId, r?.id].map((x) => String(x || '').trim()).find((x) => /^UC[A-Za-z0-9_-]{22}$/.test(x));
-    const handle = String(r?.handle || '').trim();
-    if (uc) url = `https://www.youtube.com/channel/${uc}`;
-    else if (/^@[^\s/?#]+$/.test(handle)) url = `https://www.youtube.com/${encodeURI(handle)}`;
-  }
-  if (!url && platform === 'instagram') url = igProfileUrl(r?.handle);
-  return isSafeForeignProfileUrl(url, platform) ? url : '';
-}
-
-/**
  * 返信1件の「だれが」をそろえる。
  * @param {any} raw
  * @param {string} [platform]
@@ -76,7 +54,7 @@ export function videoReplyAuthorOf(raw, platform = 'youtube') {
     verified: r.verified === true,
     artist: r.artist === true,
     isCreator: r.isCreator === true || r.kind === 'creator',
-    href: replyAuthorHref(r, platform),
+    href: videoPersonPageUrl(platform, r),
   };
 }
 

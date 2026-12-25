@@ -13,6 +13,7 @@ import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtra
 import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { safeSlice } from '../htmlText.js';
+import { ytCommentRowVideoId } from './ytCommentRowVideo.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 // 「1万2345 回視聴」「1億2000万回視聴」。頭の「1万」や下の「2345」だけで読まない。
@@ -960,14 +961,8 @@ export function compareYtAuthorNewest(a, b) {
  * @param {unknown} videoId
  */
 function ytCommentRowIsOtherVideo(el, videoId) {
-  const want = String(videoId || '');
-  if (!want || typeof el?.querySelectorAll !== 'function') return false;
-  const links = el.querySelectorAll('a[href*="lc="]');
-  for (let i = 0; i < links.length; i += 1) {
-    const m = String(links[i].getAttribute('href') || '').match(/[?&]v=([A-Za-z0-9_-]{11})/);
-    if (m) return m[1] !== want;
-  }
-  return false;
+  const own = ytCommentRowVideoId(el);
+  return !!videoId && !!own && own !== String(videoId);
 }
 
 /**

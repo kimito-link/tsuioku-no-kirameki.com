@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "80213b7a3cd65dc8e73f5680a48e3628bc1a6bb1",
+  "base": "0caa2c68ddf0fc1b7213622b96044ea047191fb1",
+  "at": "2026-12-25T08:01:53+00:00",
+  "fixedBy": "claude",
+  "what": "動画・録画の人の行き先を videoPersonPage.js、YouTube のチャンネルの住所を ytChannelUrl.js、コメントの行がどの動画のものかを ytCommentRowVideo.js の1か所にまとめた。前の動画の行と遅れて届いた返事を捨てる",
+  "why": "本物の YouTube 動画の会場で、138席すべてにチャンネルへのリンクが無く、次の動画へ移ると前の動画の人が混ざり、長いハンドルの人の名前が2回並んでいた",
+  "focus": "別人のページへ飛ばす住所を作っていないか、今の動画のコメントまで捨てていないか、ニコ生の人物タイルが変わっていないか",
+  "files": [
+    ".pending-changelog/video-person-links.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "src/lib/personTileDom.js",
+    "src/lib/personTileDom.test.js",
+    "src/lib/videoWatch/scrollOnlyVenue2329.test.js",
+    "src/lib/videoWatch/videoPersonPage.js",
+    "src/lib/videoWatch/videoPersonPage.test.js",
+    "src/lib/videoWatch/videoReplyAuthor.js",
+    "src/lib/videoWatch/videoReplyAuthor.test.js",
+    "src/lib/videoWatch/videoWatchCardStorage.js",
+    "src/lib/viewerBehavior.js",
+    "src/lib/youtube/ytChannelUrl.js",
+    "src/lib/youtube/ytCommentEntities2252.test.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedPage.js",
+    "src/lib/youtube/ytCommentPhotoTag.js",
+    "src/lib/youtube/ytCommentRowVideo.js",
+    "src/lib/youtube/ytPageViewerReader.js",
+    "src/lib/youtube/ytSupportRanking.js",
+    "src/lib/youtube/ytVideoLiveRefresh.test.js",
+    "src/lib/youtube/ytVideoWatchCard.js",
+    "src/lib/youtube/ytVideoWatchMeta.js",
+    "tests/e2e/venue-video-late-faces.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

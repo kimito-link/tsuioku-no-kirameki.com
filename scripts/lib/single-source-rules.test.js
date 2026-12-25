@@ -29,6 +29,8 @@ describe('1か所だけに置く決まり', () => {
       'face-on-error': 'img.onerror = () => { img.hidden = true; };',
       'nico-anonymous-id': 'const anon = /^a:/.test(uid);',
       'nico-anonymous-number': 'const name = `匿名${n}`;',
+      'yt-channel-url': 'a.href = `https://www.youtube.com/channel/${id}`;',
+      'video-person-page': 'return { id, channelUrl: igProfileUrl(handle) };',
       'loading-mark': "status.textContent = '読み込み中…';",
       'face-person-key': 'img.src = guard.pickDisplaySrc(row.avatarUrl);',
     }[rule.id];

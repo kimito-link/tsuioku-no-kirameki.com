@@ -13,7 +13,6 @@
 
 import { ytAuthorsFromCommentRows, unifyYtCommentPersonIds } from '../youtube/ytCommentFeedStore.js';
 import { attachVideoCommentsToPeople } from './videoCommentDetail.js';
-import { igProfileUrl } from '../instagram/igParse.js';
 import { storedVideoCommentTimeText } from './videoCommentRows.js';
 import { buildViewerBehaviorBoard, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 
@@ -99,7 +98,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     at: Number(a.postedAtMs || a.at) > 0 ? Math.floor(Number(a.postedAtMs || a.at)) : 0,
     handle: String(a.handle || '').trim(),
     channelId: String(a.channelId || '').trim(),
-    ...(platform === 'instagram' ? { channelUrl: igProfileUrl(a.handle) } : {}),
+    ...(a.login ? { login: String(a.login) } : {}),
     ...(a.verified === true ? { verified: true } : {}),
   })), comments);
   return buildViewerBehaviorBoard({
