@@ -50,6 +50,8 @@ export function compactVideoWatchCardForStorage(card) {
     ...card,
     rosterInArchive: true,
     rosterCount,
+    // 人数が同じまま顔だけ届いたことを、会場が控えの読み直しに使う(videoBoardArchiveHydrate.js)
+    rosterFaceCount: rows.filter((/** @type {any} */ r) => /^https:/.test(String(r?.avatarUrl || ''))).length,
     behavior: behavior
       ? { ...behavior, rows: slim }
       : behavior,

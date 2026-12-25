@@ -41,16 +41,15 @@ const test = base.extend({
   }
 });
 
-test('動画の会場: アイコンがあとから届いた人も、1回目に読めなかった人も、本人のアイコンになる', async ({ context }) => {
-  test.setTimeout(150_000);
-  let busy = true;
+/** 動画のページを開いて、コメントを足す関数と、席の顔を読む関数を返す @param {import('@playwright/test').BrowserContext} context @param {() => boolean} isBusy */
+async function openVideo(context, isBusy) {
   await context.route(/https:\/\/www\.youtube\.com\/.*/, (route) => (
     route.request().resourceType() === 'document'
       ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageHtml })
       : route.fulfill({ status: 204, body: '' })
   ));
   await context.route(/https:\/\/yt3\.ggpht\.com\/.*/, (route) => {
-    return busy && route.request().url().includes(FAILS_ONCE)
+    return isBusy() && route.request().url().includes(FAILS_ONCE)
       ? route.fulfill({ status: 429, body: '' })
       : route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
   });
@@ -80,7 +79,16 @@ test('動画の会場: アイコンがあとから届いた人も、1回目に�
     /@?([a-z]+)/.exec(el.querySelector('.nl-story-userlane-cell').textContent)?.[1],
     el.querySelector('img.nl-story-userlane-avatar')?.src.startsWith('https://yt3.ggpht.com/') === true
   ])));
+  const showAllIcons = () => page.evaluate(() => {
+    for (const img of document.querySelectorAll('#comments img[data-who]:not([src])')) img.src = `https://yt3.ggpht.com/face-${img.dataset.who}=s88`;
+  });
+  return { page, add, faces, showAllIcons };
+}
 
+test('動画の会場: アイコンがあとから届いた人も、1回目に読めなかった人も、本人のアイコンになる', async ({ context }) => {
+  test.setTimeout(150_000);
+  let busy = true;
+  const { page, add, faces, showAllIcons } = await openVideo(context, () => busy);
   await add(EARLY, [FAILS_ONCE]);
   await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
   await expect.poll(async () => Object.keys(await faces()).length, { timeout: 30_000 }).toBe(EARLY.length);
@@ -88,12 +96,26 @@ test('動画の会場: アイコンがあとから届いた人も、1回目に�
   busy = false;
 
   // 続きのコメントと一緒に、先にいた人のアイコンも届く
-  await page.evaluate(() => {
-    for (const img of document.querySelectorAll('#comments img[data-who]:not([src])')) img.src = `https://yt3.ggpht.com/face-${img.dataset.who}=s88`;
-  });
+  await showAllIcons();
   await add(LATER, LATER);
   const everyone = Object.fromEntries([...EARLY, ...LATER].map((n) => [n, true]));
   await expect.poll(faces, { timeout: 20_000 }).toEqual({ ...everyone, [FAILS_ONCE]: expect.any(Boolean) });
   await expect.poll(faces, { timeout: 60_000 }).toEqual(everyone);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'late-faces.png') });
+});
+
+// 80 人を超えると、席の顔はカードでなく記録の箱から出る。箱に先に入った行へ、あとから届いたアイコンが書き足されること
+test('動画の会場: 80人を超えても、アイコンがあとから届いた人は本人のアイコンになる', async ({ context }) => {
+  test.setTimeout(150_000);
+  const { page, add, faces, showAllIcons } = await openVideo(context, () => false);
+  const crowd = Array.from({ length: 90 }, (_, i) => `guest${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`);
+  await add(crowd, []);
+  await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
+  await expect.poll(async () => Object.keys(await faces()).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(60);
+  expect(Object.values(await faces()).filter(Boolean)).toHaveLength(0);
+
+  // 人数は同じまま、顔だけ届く
+  await showAllIcons();
+  await expect.poll(async () => Object.values(await faces()).filter((real) => !real).length, { timeout: 60_000 }).toBe(0);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'late-faces-crowd.png') });
 });

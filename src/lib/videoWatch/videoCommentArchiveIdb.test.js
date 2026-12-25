@@ -32,6 +32,18 @@ describe('ytVideoCommentArchive(記録の箱)', () => {
     expect((await idb.scanYtCommentsByVideoIdPrefix('vc:')).counts).toEqual({ 'vc:sm1': 8 });
   });
 
+  it('先に入った行へ、あとから届いたアイコンの URL を書き足す(空で消さない)', async () => {
+    const { arc } = await fresh();
+    const withIcon = rowsOf('a', 2).map((r) => ({ ...r, iconUrl: `https://yt3.ggpht.com/${r.commentId}` }));
+    const icons = async () => (await arc.readVideoCommentArchive('vc:sm1')).map((r) => r.iconUrl || '');
+    await arc.queueVideoCommentArchive('vc:sm1', rowsOf('a', 2));
+    expect(await icons()).toEqual(['', '']);
+    await arc.queueVideoCommentArchive('vc:sm1', withIcon);
+    expect(await icons()).toEqual(withIcon.map((r) => r.iconUrl));
+    await arc.queueVideoCommentArchive('vc:sm1', rowsOf('a', 2));
+    expect(await icons()).toEqual(withIcon.map((r) => r.iconUrl));
+  });
+
   it('上限を超えたら前に控えた動画から消し、ライブの記録は残す', async () => {
     const { arc, idb } = await fresh();
     await idb.appendYtStreamCommentsIdb('dQw4w9WgXcQ', [{ id: 'live1', text: 'ライブ' }]);

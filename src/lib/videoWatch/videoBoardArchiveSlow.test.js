@@ -32,3 +32,18 @@ describe('記録の箱の返事が遅いとき', () => {
     }
   });
 });
+
+it('人数が同じでも、アイコンの届いた人が増えたら箱を読み直す', async () => {
+  let rows = [comment(0), comment(1), comment(2)];
+  const readArchive = vi.fn(async () => rows);
+  const hydrate = createVideoBoardArchiveHydrator({ readArchive });
+  const read = async (faces) => {
+    const c = { ...card(1), rosterFaceCount: faces };
+    return (await hydrate({ videoId: c.videoId, card: c }, toBoard)).rows.filter((r) => r.avatarUrl.startsWith('https:')).length;
+  };
+  expect(await read(0)).toBe(0);
+  rows = rows.map((r) => ({ ...r, iconUrl: 'https://yt3.ggpht.com/a' }));
+  expect(await read(0)).toBe(0);
+  expect(readArchive).toHaveBeenCalledTimes(1);
+  expect(await read(3)).toBe(3);
+});

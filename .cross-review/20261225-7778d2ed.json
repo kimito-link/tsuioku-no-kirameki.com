@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "7778d2ede5b7c9993d1cb644e86a48dce7071de2",
+  "base": "7fb605fb3a8647d3549e9f67713c45a49b8d15f9",
+  "at": "2026-12-25T00:26:49+00:00",
+  "fixedBy": "claude",
+  "what": "動画のコメントの控えに、あとから届いたアイコンの URL を書き足す。顔の数が増えたら会場が控えを読み直す。URL なしの再着で前の URL を消さない",
+  "why": "80人を超える動画の会場は控えから席を作るが、一度控えた行は二度と書かず、アイコンがあるのに頭文字の丸のままだった",
+  "focus": "同じ2万件を何度も書き直さないか、読み直しが増えすぎないか、ほかのサービスのカードで壊れないか",
+  "files": [
+    ".pending-changelog/venue-video-crowd-faces.md",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/lib/videoWatch/videoBoardArchiveHydrate.js",
+    "src/lib/videoWatch/videoBoardArchiveSlow.test.js",
+    "src/lib/videoWatch/videoCommentArchiveIdb.test.js",
+    "src/lib/videoWatch/videoWatchCardStorage.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedStore.js",
+    "tests/e2e/venue-video-late-faces.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

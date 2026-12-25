@@ -104,6 +104,14 @@ describe('createYtCommentFeedStore(隔離された世界の入れ物)', () => {
     expect(s.list()[5].commentId).toBe('UgzJMi6xw1HfllXxvH54AaABAg');
   });
 
+  it('同じコメントがアイコンの URL なしでもう一度来ても、前の URL を消さない', () => {
+    const s = createYtCommentFeedStore();
+    const send = (row) => s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: [{ commentId: 'c1', ...row }] });
+    send({ avatarUrl: 'https://yt3.ggpht.com/a', likeCount: 1 });
+    send({ avatarUrl: '', likeCount: 2 });
+    expect(s.list()).toEqual([{ commentId: 'c1', avatarUrl: 'https://yt3.ggpht.com/a', likeCount: 2 }]);
+  });
+
   it('別の動画の知らせが来たら前の動画は捨てる・印の違う知らせは無視', () => {
     const s = createYtCommentFeedStore();
     s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: page1.comments, total: 7496 });
