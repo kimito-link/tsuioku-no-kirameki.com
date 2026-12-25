@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "736e4258bf554728c369475d79329b9f4dad9b54",
+  "base": "a3c3f726dcba3bc6c8b54c0395b06e6a81a887b0",
+  "at": "2026-12-25T23:25:41+00:00",
+  "fixedBy": "claude",
+  "what": "会場の「元のタブへ」を続けて押したとき、探す→開くの間の await で配信のタブが2枚以上開くのを、同じURLの処理に合流させて1枚にした",
+  "why": "遅い PC で会場の窓の「元のタブへ」を続けて押すと同じ配信のタブが何枚も開いていた",
+  "focus": "1回押しの動き(あれば前に出す/無ければ開く/URL無しは開かない)が変わっていないか・失敗後に次の押下が通るか",
+  "files": [
+    ".pending-changelog/qa-x241-venue-watch-tab-once.md",
+    "src/extension/venueWindowVideo.js",
+    "src/extension/venueWindowVideo.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
