@@ -268,3 +268,34 @@ test('同じタブで別の番組へ移ったあと、残っている前の番�
   const [row] = rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1');
   expect(Math.abs(Number(row.capturedAt) - sentAt)).toBeLessThan(60_000);
 });
+
+test('視聴ページを長く離れてから別の番組を開いても、前の番組の開始時刻でコメントの時刻をずらさない', async ({ context }) => {
+  const liveA = 'lv153300111';
+  const liveB = 'lv153300112';
+  await routeWatchOnly(context, Math.floor(Date.now() / 1000) - 300); // 前の番組は5分前に始まった
+  const sw = await extWorker(context);
+  const page = await openWatch(context, liveA);
+  await addDomRows(page, [{ no: '10', text: 'りんく' }]);
+  await expect.poll(async () => rowsOfNo(everyRow(await readPlaces(sw, liveA)), '10').length, POLL).toBeGreaterThan(0);
+
+  // 視聴ページでない所に20秒を超えていると、いまの配信の番号が空になる。
+  test.setTimeout(90_000);
+  await page.evaluate(() => {
+    document.getElementById('mock-table').replaceChildren();
+    window.nlsWatchBody = [...document.body.children];
+    document.body.replaceChildren(); // コメント欄が無いページへ移る
+    history.pushState({}, '', 'https://live.nicovideo.jp/ranking');
+  });
+  await page.waitForTimeout(32_000);
+  await page.evaluate((url) => {
+    document.body.replaceChildren(...window.nlsWatchBody);
+    history.pushState({}, '', url);
+  }, `https://live.nicovideo.jp/watch/${liveB}`);
+  await expect.poll(async () => String((await pageDiagnostics(sw, liveB))?.liveId || ''), POLL).toBe(liveB);
+
+  const sentAt = Date.now();
+  await postIntercept(page, { type: 'NLS_INTERCEPT_CHAT_ROWS', rows: [{ commentNo: '1', text: 'つぎの配信', vpos: 100 }] });
+  await expect.poll(async () => rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1').length, POLL).toBeGreaterThan(0);
+  const [row] = rowsOfNo(everyRow(await readPlaces(sw, liveB)), '1');
+  expect(Math.abs(Number(row.capturedAt) - sentAt)).toBeLessThan(60_000);
+});
