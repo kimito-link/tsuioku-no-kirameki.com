@@ -1,12 +1,16 @@
 {
-  "reviewedSha": "f267b848863b412386b954310ed6522b991fb2f9",
+  "reviewedSha": "b012e62a01f7c558c7ce720620e8bfc07c59eeb0",
   "base": "bcba6dd112a95c09a78624b886c1630ba6be81b2",
-  "at": "2026-12-25T04:20:59+00:00",
+  "at": "2026-12-25T04:26:36+00:00",
   "fixedBy": "claude",
   "what": "紹介サイトの機能のページに『全部の機能』の一覧と Instagram を足し、トップの『最近できるようになったこと』を入れ替えた",
   "why": "0.1.2631 をストアへ出すのに合わせ、いまの版でできることを全部載せるため(りんくの依頼)",
   "focus": "書いた機能が実際の動きと食い違っていないか・無料と有料の範囲・リンク切れ",
   "files": [
+    ".cross-review/20261225-f267b848.json",
+    "AGENTS.md",
+    "docs/releases/cws-next-submission.md",
+    "docs/releases/cws-store-listing.md",
     "scripts/forbidden-wording-allowlist.json",
     "tests/e2e/lp-preview.spec.js",
     "tsuioku-no-kirameki/assets/css/lp-sections.css",
