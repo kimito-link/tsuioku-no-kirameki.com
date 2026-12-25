@@ -30,7 +30,7 @@ for (const [name, url, lv] of [['通常の放送', 'lv131700001', 'lv131700001']
     await expect(card, '開いている視聴タブへ切り替える').toContainText('この放送に切替', POLL);
     // 題名と経過時間は、横の欄を一度開くと残る
     await expect(card).toContainText('「テスト」', POLL);
-    await expect(card).toContainText(/経過 1\d:\d\d/, POLL);
+    await expect(card).toContainText(/経過 1[0-9]:[0-9]{2}/, POLL);
 
     await page.evaluate(() => {
       const guide = document.createElement('div');
