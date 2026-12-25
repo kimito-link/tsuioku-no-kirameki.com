@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { OWN_COMMENT, expectOwnCommentCounted, openInlineVenue, readVenueState } from './venueProbe.js';
 import { readRecordRows } from './readRecordRows.js';
+import { TWITCH_SLATE_COMPOSER } from './twitchSlateComposer.js';
 
 const extensionPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../extension');
 const { id: MY_ID, name: MY_NAME, text: MY_TEXT } = OWN_COMMENT;
@@ -89,7 +90,7 @@ const SERVICES = [
     url: 'https://www.twitch.tv/testchan',
     routes: async ({ context }) => {
       await context.route('https://www.twitch.tv/**', (route) =>
-        route.fulfill(html(composerPage('testchan - Twitch', '<button data-a-target="user-menu-toggle">メニュー</button><div data-a-target="chat-input"><div contenteditable="true" id="in"></div></div><button data-a-target="chat-send-button" id="send">チャット</button>', { box: '#in', button: '#send' }))));
+        route.fulfill(html(`<!doctype html><html><head><meta charset="utf-8"><title>testchan - Twitch</title></head><body><button data-a-target="user-menu-toggle">メニュー</button>${TWITCH_SLATE_COMPOSER}</body></html>`)));
       await context.route('https://gql.twitch.tv/**', (route) => {
         const body = String(route.request().postData() || '');
         const data = /ChannelLeaderboards|users\(logins/.test(body)

@@ -847,6 +847,8 @@ async function check() {
 //   入力欄は Slate(contenteditable)。文字入れは slateEditableInsert.js の共通口(insertTextIntoChatEditableAsync)。textContent の直接代入はしない。
 const TW_INPUT_SEL = '[data-a-target="chat-input"] [contenteditable="true"], [data-a-target="chat-input"][contenteditable="true"], textarea[data-a-target="chat-input"]';
 const TW_SEND_SEL = 'button[data-a-target="chat-send-button"]';
+/** チャンネルのルールへの同意を求める窓。同意するまで Twitch は発言を通さない */
+const TW_RULES_SEL = '[data-test-selector="chat-rules-ok-button"]';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -925,12 +927,12 @@ try {
         noteSendFail('send-disabled');
         return { ok: false, reason: 'send-disabled' };
       }
-      if (!chatEditableHasExactText(input, text)) {
+      if (!input.isConnected || !chatEditableHasExactText(input, text)) {
         noteSendFail('value-not-set');
         return { ok: false, reason: 'value-not-set' };
       }
       btn.click();
-      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, TW_INPUT_SEL), sleep });
+      const sent = await confirmChatSent({ text, written: input, findBox: () => findUsableChatInput(document, TW_INPUT_SEL), rulesOpen: () => !!document.querySelector(TW_RULES_SEL), sleep });
       try {
         void chrome.storage.local.set({ yt_diag_tw_send_last: { at: Date.now(), ok: sent.ok, boxGone: sent.boxGone, len: text.length, channel: diag.channel } });
       } catch {

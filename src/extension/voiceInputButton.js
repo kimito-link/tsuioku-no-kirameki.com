@@ -239,6 +239,7 @@ const VOICE_INPUT_CSS = `
   }
   .has-mic > .nlsb-compose-input { padding-right: 116px; }
   .has-mic > .nlsb-compose-counter { right: 66px; }
+  .has-mic > .nlsb-compose-status { padding-right: 66px; }
   .has-mic > #commentInput { padding-right: 78px; }
   .has-mic > .nl-comment-compose__counter { right: 80px; }
   .nlsb-compose-field > :is(.nl-mic-btn, .nl-mic-note) {

@@ -23,6 +23,7 @@ import { readRecordRows } from './readRecordRows.js';
 import { expectInfluenceFacesShown } from './influenceFaces.js';
 import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
 import { noteFaceName } from '../../src/lib/letterFace.js';
+import { TWITCH_SLATE_COMPOSER } from './twitchSlateComposer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -68,16 +69,8 @@ const LATE_ICON = 'https://static-cdn.jtvnw.net/jtv_user_pictures/late_fan-70x70
 
 const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>${LOGIN} - Twitch</title></head><body>
 <button data-a-target="user-menu-toggle">メニュー</button>
-<div data-a-target="chat-input"><div contenteditable="true" id="in"></div></div>
-<button data-a-target="chat-send-button" id="send">チャット</button>
-<script>
-  window.__sent = [];
-  document.getElementById('send').addEventListener('click', () => {
-    const el = document.getElementById('in');
-    window.__sent.push(el.textContent);
-    el.textContent = '';
-  });
-</script></body></html>`;
+${TWITCH_SLATE_COMPOSER}
+</body></html>`;
 
 /** 手元の TLS の WebSocket(Twitch の IRC の役)を立てる */
 function startFakeIrc(lines = LINES, lateLines = LATE_LINES) {
@@ -275,6 +268,18 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   expect(res).toMatchObject({ ok: true });
   expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch']);
 
+  // 書きかけの文が残り、別の所にフォーカスがあっても、つながらずに新しい文だけが送られる
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'まえの文');
+    const box = /** @type {HTMLElement} */ (document.getElementById('in'));
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    box.blur();
+  });
+  const resDraft = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんばんわ' }), KEY);
+  expect(resDraft).toMatchObject({ ok: true });
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch', 'こんばんわ']);
+
   // 未ログイン(ヘッダーにログインボタン)なら、入力欄があっても打たずに理由を返す(Twitch は未ログインでも入力欄を出す)
   await page.evaluate(() => {
     const b = document.createElement('button');
@@ -284,7 +289,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   });
   const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
   expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
-  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch']);
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch', 'こんばんわ']);
   expect((await sw.evaluate(async () => chrome.storage.local.get('yt_diag_tw_send_fail'))).yt_diag_tw_send_fail?.reason).toBe('not-signed-in');
   await page.evaluate(() => document.getElementById('login')?.remove());
 

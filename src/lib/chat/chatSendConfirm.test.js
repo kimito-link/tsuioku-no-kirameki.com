@@ -64,6 +64,28 @@ describe.each(kinds)('confirmChatSent(%s)', (_name, create, write) => {
     await expect(p).resolves.toEqual({ ok: true, reason: '', boxGone: true });
   });
 
+  it('ルールの同意の窓が出たまま残っていれば、最後まで待たずにその理由を返す', async () => {
+    const p = confirmChatSent({ text: 'こんにちは', written: box, findBox, rulesOpen: () => true });
+    await vi.advanceTimersByTimeAsync(750);
+    await expect(p).resolves.toEqual({ ok: false, reason: 'chat-rules', boxGone: false });
+    expect(chatSendWasPressed(await p)).toBe(true);
+  });
+
+  it('欄が作り直しの途中で無いあいだは、同意の窓があっても理由を決めない', async () => {
+    const p = confirmChatSent({ text: 'こんにちは', written: box, findBox, rulesOpen: () => true });
+    setTimeout(() => document.body.replaceChildren(), 300);
+    setTimeout(() => put(''), 1000);
+    await vi.advanceTimersByTimeAsync(1500);
+    await expect(p).resolves.toMatchObject({ ok: true });
+  });
+
+  it('同意の窓があっても、文が欄から消えれば送れた', async () => {
+    const p = confirmChatSent({ text: 'こんにちは', written: box, findBox, rulesOpen: () => true });
+    setTimeout(() => write(box, ''), 250);
+    await vi.advanceTimersByTimeAsync(400);
+    await expect(p).resolves.toMatchObject({ ok: true });
+  });
+
   it('ずっと残っていれば「残っている」', async () => {
     const p = confirm();
     await vi.advanceTimersByTimeAsync(4100);

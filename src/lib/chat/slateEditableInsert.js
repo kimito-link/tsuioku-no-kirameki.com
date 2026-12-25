@@ -64,14 +64,15 @@ function focusAndSelectContents(el) {
 
 /**
  * @param {HTMLElement} el
- * @param {string} text
+ * @param {string | null} text
+ * @param {string} [inputType]
  */
-function dispatchBeforeInput(el, text) {
+function dispatchBeforeInput(el, text, inputType = 'insertText') {
   try {
     el.dispatchEvent(new InputEvent('beforeinput', {
       bubbles: true,
       cancelable: true,
-      inputType: 'insertText',
+      inputType,
       data: text,
     }));
   } catch {
@@ -102,6 +103,14 @@ function insertViaExecCommand(el, text) {
  */
 function insertViaPaste(el, text) {
   focusAndSelectContents(el);
+  dispatchPaste(el, text);
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {string} text
+ */
+function dispatchPaste(el, text) {
   try {
     const dt = new DataTransfer();
     dt.setData('text/plain', text);
@@ -355,12 +364,83 @@ async function clearEditableAsync(el, nap, stepMs) {
 }
 
 /**
+ * Slate が受け取った文字がサイトの送信用の値へ写るまで待つ拍数(Twitch 実測で 67〜356ms・CPU 4倍遅くて 188〜309ms)。
+ * 1回の長い待ちでなく拍に分けると、ページが重いときは拍も遅れて、そのぶん長く待てる。
+ */
+const SLATE_SETTLE_STEPS = 4;
+/** Slate が選択範囲を取り込む間隔(100ms)より少し長い1拍 */
+const SLATE_TICK_MS = 150;
+
+/**
+ * Slate の欄か。Slate は beforeinput と paste だけを自分の値へ取り込み、execCommand の文字は画面に出るだけで値は空のまま残る
+ *   (2026-12-25 Twitch の本物のページで実測。画面の文字だけ見て送信を押すと、Twitch は空の発言として黙って止めていた)。
+ * @param {Element} el
+ */
+function isSlateEditable(el) {
+  return el.getAttribute('data-slate-editor') === 'true';
+}
+
+/**
+ * Slate の欄を空にする。フォーカスが移った直後は Slate が前のカーソル位置を戻し、全選択が外れることがある
+ *   (そのまま消すと末尾の1文字だけ消え、後ろに文が足される)。空になったのを確かめ、残っていれば選び直す。
+ * @param {HTMLElement} el
+ * @param {(ms: number) => Promise<unknown>} nap
+ */
+async function emptySlateEditable(el, nap) {
+  if (el.ownerDocument.activeElement !== el) {
+    el.focus();
+    await nap(SLATE_TICK_MS);
+  }
+  for (let attempt = 0; attempt < 4 && el.isConnected && editableUserText(el); attempt += 1) {
+    focusAndSelectContents(el);
+    await nap(SLATE_TICK_MS);
+    const selected = normEditableText(String(el.ownerDocument.getSelection()));
+    if (selected !== editableUserText(el)) continue;
+    dispatchBeforeInput(el, null, 'deleteContentBackward');
+    await nap(SLATE_TICK_MS);
+  }
+}
+
+/**
+ * Slate の欄へ文字を入れる(beforeinput → paste)。
+ * @param {HTMLElement} el
+ * @param {string} want
+ * @param {(ms: number) => Promise<unknown>} nap
+ * @param {number} waitMs
+ * @returns {Promise<ChatInsertResult>}
+ */
+async function insertIntoSlateAsync(el, want, nap, waitMs) {
+  /** @type {Array<['beforeinput' | 'paste', () => void]>} */
+  const ways = [
+    ['beforeinput', () => dispatchBeforeInput(el, want)],
+    ['paste', () => dispatchPaste(el, want)],
+  ];
+  for (const [via, apply] of ways) {
+    // 画面にだけ残った文字(Slate の値は空)は消せないが、入れると描き直される。混ざった文は下の一致で落ちる
+    await emptySlateEditable(el, nap);
+    focusAndPrepareSelection(el);
+    await nap(SLATE_TICK_MS);
+    apply();
+    for (let t = 0; t <= waitMs; t += SLATE_TICK_MS) {
+      await nap(SLATE_TICK_MS);
+      if (!chatEditableHasExactText(el, want)) continue;
+      for (let i = 0; i < SLATE_SETTLE_STEPS; i += 1) await nap(SLATE_TICK_MS);
+      // 待つあいだに欄が作り直されたら、外れた欄の文では送れない。呼び出し側が新しい欄へ入れ直す
+      if (el.isConnected && chatEditableHasExactText(el, want)) return { ok: true, via };
+    }
+  }
+  if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
+  await emptySlateEditable(el, nap);
+  return { ok: false, reason: 'value-not-set' };
+}
+
+/**
  * @typedef {{ ok: true, via: 'execCommand' | 'paste' | 'beforeinput' | 'value' } | { ok: false, reason: 'value-not-set' | 'empty' | 'input-hidden' }} ChatInsertResult
  */
 
 /**
  * 公式の欄へ文字を入れ、欄が文と同じになったのを確かめてから返す。
- *   入れ方は execCommand → paste → beforeinput の順。1つ試すごとに waitMs まで反映を待つ(Lexical は非同期)。
+ *   入れ方は execCommand → paste → beforeinput の順(Slate の欄は beforeinput → paste だけ)。1つ試すごとに waitMs まで反映を待つ(Lexical は非同期)。
  *   文が重なって入ったら消え切るのを待ってから次へ。最後まで同じにならなければ value-not-set(欄は空に戻す)。
  * @param {HTMLElement | null | undefined} el
  * @param {string} text
@@ -401,6 +481,8 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
     return { ok: false, reason: 'value-not-set' };
   }
 
+  if (isSlateEditable(el)) return insertIntoSlateAsync(el, want, nap, waitMs);
+
   /** @type {Array<['execCommand' | 'paste' | 'beforeinput', () => void]>} */
   const ways = [
     ['execCommand', () => {
@@ -413,17 +495,7 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
     }],
     ['paste', () => {
       focusAndPrepareSelection(el);
-      try {
-        const dt = new DataTransfer();
-        dt.setData('text/plain', want);
-        el.dispatchEvent(new ClipboardEvent('paste', {
-          clipboardData: dt,
-          bubbles: true,
-          cancelable: true,
-        }));
-      } catch {
-        /* DataTransfer / ClipboardEvent 非対応 */
-      }
+      dispatchPaste(el, want);
     }],
     ['beforeinput', () => {
       focusAndPrepareSelection(el);
