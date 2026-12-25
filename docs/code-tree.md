@@ -27,10 +27,11 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 23 / 1852 件
+## ⚠️ 役割コメントが無いソース 24 / 1854 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
+- `extension-youtube/src/chatPendingSession.js`
 - `native/voice-bridge/fixture-sources.mjs`
 - `scripts/build.mjs`
 - `scripts/check-absolute-paths.mjs`
@@ -64,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (219)
+- 📁 **.cross-review/** (225)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -205,6 +206,7 @@
   - `20261224-influence-face-audit.json`
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
+  - `20261225-01f98d25.json`
   - `20261225-0ae3de49.json`
   - `20261225-0b9c0952.json`
   - `20261225-0cdea928.json`
@@ -226,6 +228,7 @@
   - `20261225-37ca9238.json`
   - `20261225-3de669b6.json`
   - `20261225-3fa8e9f6.json`
+  - `20261225-426dfeb3.json`
   - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
@@ -261,6 +264,7 @@
   - `20261225-cdbf4281.json`
   - `20261225-d03db0cb.json`
   - `20261225-d074de16.json`
+  - `20261225-d3375c0b.json`
   - `20261225-d76cc939.json`
   - `20261225-d7f44e62.json`
   - `20261225-d84bbefb.json`
@@ -283,6 +287,9 @@
   - `20261226-05abe7ff.json`
   - `20261226-4c33f798.json`
   - `20261226-51055400.json`
+  - `20261226-78f9114c.json`
+  - `20261226-8befe19d.json`
+  - `20261226-baa6b574.json`
   - `20261226-f061cf2a.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1054,7 +1061,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (172)
+- 📁 **extension-youtube/** (173)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1178,12 +1185,13 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (43)
+  - 📁 **src/** (44)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
     - `background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
     - `chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
+    - `chatPendingSession.js` — ⚠️ 役割コメント無し
     - `comeview-nico-entry.js` — ニコ生版のコメビュ(本物 comeview-entry.js)を YouTube の記録で動かす入口。
     - `content-chat-entry.js` — YouTube Live チャット欄 DOM の監視・コメント取得 Content Script
     - `content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
@@ -1585,7 +1593,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3922)
+- 📁 **src/** (3925)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2126,7 +2134,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3395)
+  - 📁 **lib/** (3398)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2246,12 +2254,14 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (109)
+    - 📁 **platform/** (111)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
       - `chatItemsResend.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
       - `chatItemsResend.test.js`
+      - `chatPendingSnapshot.js` — 【層】L0 判定層(I/O禁止・時計は呼び出し側が渡す)
+      - `chatPendingSnapshot.test.js`
       - `diagTabShare.extra.test.js`
       - `diagTabShare.js` — 計器(yt_diag_*_chat)は1つの置き場を全タブで分け合う。
       - `diagTabShare.test.js`
@@ -2392,9 +2402,10 @@
       - `tcStreamSwitchFollowerEnd.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (17)
+    - 📁 **twitch/** (18)
       - `twChannelSwitchFollowerEnd.test.js`
       - `twChatBatchResend.test.js`
+      - `twChatReloadPending.test.js`
       - `twGiftSubMarketingParity.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
