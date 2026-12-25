@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (214)
+- 📁 **.cross-review/** (215)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -246,6 +246,7 @@
   - `20261225-96ee1fa5.json`
   - `20261225-97515535.json`
   - `20261225-98af897a.json`
+  - `20261225-9cb1df80.json`
   - `20261225-a10a4a8b.json`
   - `20261225-a2f651d4.json`
   - `20261225-a46e3d87.json`
@@ -1580,7 +1581,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3916)
+- 📁 **src/** (3917)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1617,7 +1618,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (314)
+  - 📁 **extension/** (315)
     - 📁 **popup/** (45)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1764,6 +1765,7 @@
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
     - `pageInterceptHarnessTeardown.test.js`
     - `pageInterceptNdgrDedupeLiveSwitch.test.js`
+    - `pageInterceptNdgrDedupeLivesCap.test.js`
     - `pageInterceptNdgrInFlightLiveSwitch.test.js`
     - `pageInterceptNonFetchLiveSwitch.test.js`
     - `pageInterceptPastSegment.wiring.test.js`
