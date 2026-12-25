@@ -105,6 +105,8 @@ export function createVenueInfluenceMark(hooks) {
   let speechUid = '';
   /** @type {unknown} */
   let speechEntry = null;
+  /** いま PICK UP に出ている人。人数はあとから届くので覚えておく @type {{ nameEl: HTMLElement, entry: unknown } | null} */
+  let pickup = null;
   // 席の持ち主ごとの控え。ライブの席と動画の席は別々に描き直すので、片方の作り直しでもう片方を捨てない
   // (2026-12-24 本物の YouTube 動画で、人数が後から届いた 14 人の札が出なかった真因)
   /** @type {Map<string, { tile: HTMLElement, person: unknown }[]>} */
@@ -188,6 +190,16 @@ export function createVenueInfluenceMark(hooks) {
       const id = String(uid || '');
       return id ? markFor(entryForSpeech(id) || { userId: id, channelId: id }) : null;
     },
+    /** 行から引いた人数。読み上げの枠の行は userId だけのことがある(YouTube などは仮の数字)ので、席の本人の行からも引く @param {unknown} entry */
+    markForEntry(entry) {
+      if (!entry || typeof entry !== 'object') return null;
+      return markFor(entry) || api.markForUid(/** @type {{ userId?: unknown }} */ (entry).userId);
+    },
+    /** PICK UP の名前の横に人数を出す(無ければ消す)。 @param {HTMLElement | null | undefined} nameEl @param {unknown} entry */
+    setPickup(nameEl, entry) {
+      pickup = nameEl ? { nameEl, entry } : null;
+      syncNameInfluenceBadge(nameEl, api.markForEntry(entry));
+    },
     /** @param {unknown} uid その uid の札を引くときの人(席の本人の行・無ければ uid だけ) */
     personForUid(uid) {
       const id = String(uid || '');
@@ -246,6 +258,7 @@ export function createVenueInfluenceMark(hooks) {
       refreshSpeechCount(panel, speechUid, markFor, speechEntry);
       patchInfluenceTiles(allTileRefs(), markFor);
       patchInfluenceTiles(topRefsWithLaneIds(), markFor);
+      if (pickup) syncNameInfluenceBadge(pickup.nameEl, api.markForEntry(pickup.entry));
       // 動画の席の返信した人(行は HTML で描くので、席のように覚えていない)
       if (typeof document !== 'undefined') refreshVideoAuthorInfluence(document.querySelector('.nlsb-root') || document);
     },
@@ -363,20 +376,17 @@ export function venueInfluencePersonFor(entry) {
  */
 export function venueInfluenceMarkFor(entry) {
   if (typeof entry === 'string') return venueMark().markForUid(entry);
-  if (!entry || typeof entry !== 'object') return null;
-  // 読み上げの枠の行は userId だけのことがある(YouTube などは仮の数字)。席の本人の行から引き直す
-  const uid = String(/** @type {{ userId?: unknown }} */ (entry).userId || '');
-  return venueMark().markFor(entry) || (uid ? venueMark().markForUid(uid) : null);
+  return venueMark().markForEntry(entry);
 }
 
 /**
- * PICK UP の名前の横に、その人の人数を出す(無ければ消す)。
+ * PICK UP の名前の横に、その人の人数を出す(無ければ消す)。人数があとから届いたときも付く。
  * @param {HTMLElement | null | undefined} nameEl
  * @param {unknown} entry
  */
 export function markVenuePickup(nameEl, entry) {
   noteInfluenceFace(nameEl?.closest('.nlsb-pickup'), venueInfluencePersonFor(entry));
-  syncNameInfluenceBadge(nameEl, venueInfluenceMarkFor(entry));
+  venueMark().setPickup(nameEl, entry);
 }
 
 /** @param {unknown[]} items */

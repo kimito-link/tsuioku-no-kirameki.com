@@ -138,6 +138,8 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
       await page.screenshot({ path: `${SHOTS}/maximized-${width}.png` });
     }
     await expect(page.locator('.nlsb-pickup')).toBeVisible();
+    // 最後に出た人の人数があとから届く。次の発言が無くても札が付いて、吹き出しが高くなる
+    await expect(page.locator('.nlsb-pickup .nlsb-speech-count')).toBeVisible({ timeout: 60_000 });
     const drawn = await page.evaluate(() => /** @type {any} */ (window).pickupDrawn);
     console.log('[maximized] drawn', width, JSON.stringify(drawn));
     expect(drawn.frames).toBeGreaterThan(100);
