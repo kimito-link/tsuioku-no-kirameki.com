@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "f12b2bb653fee55e149ca610797047beadc8265a",
+  "base": "729632db6ac656cb356e7a7e40045100c5d102cc",
+  "at": "2026-12-25T03:44:45+00:00",
+  "fixedBy": "claude",
+  "what": "e2e の最後の確かめを、1回だけ読む形から保存を待つ形に変えた",
+  "why": "前の配信の待ち行の保存が、次の配信の保存より後に終わると CI で落ちた(291行目)",
+  "focus": "検査が弱くなっていないか。行が失われたら今も落ちるか",
+  "files": [
+    "tests/e2e/nico-record-merge-and-switch.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 366,
+      "log": "20261225-123835-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
