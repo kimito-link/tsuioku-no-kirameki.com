@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (225)
+- 📁 **.cross-review/** (227)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -214,6 +214,7 @@
   - `20261225-14c49286.json`
   - `20261225-1864debe.json`
   - `20261225-1aa3eb1e.json`
+  - `20261225-1aeb295e.json`
   - `20261225-1b57c926.json`
   - `20261225-1ed03b96.json`
   - `20261225-2029beed.json`
@@ -232,6 +233,7 @@
   - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
+  - `20261225-5a9dddaf.json`
   - `20261225-5aaccab0.json`
   - `20261225-5c1eb8c7.json`
   - `20261225-6b34461c.json`
@@ -1593,7 +1595,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3925)
+- 📁 **src/** (3926)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1630,11 +1632,12 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (318)
-    - 📁 **popup/** (45)
-      - 📁 **init/** (4)
+  - 📁 **extension/** (319)
+    - 📁 **popup/** (46)
+      - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
+        - `devMonitorExportDoubleClick.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
       - 📁 **report/** (4)
