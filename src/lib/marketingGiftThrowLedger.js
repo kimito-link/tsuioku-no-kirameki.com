@@ -477,6 +477,7 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
       const timeLabel =
         Number.isFinite(capturedAt) && capturedAt > 0
           ? new Date(capturedAt).toLocaleTimeString('ja-JP', {
+              timeZone: 'Asia/Tokyo',
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit'

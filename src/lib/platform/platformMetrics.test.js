@@ -247,7 +247,8 @@ describe('venueItemsForPlatform', () => {
   });
 
   it('Twitch は数え始めた時刻を出す(開く前の分はさかのぼれないので、どこからの数かを見せる)', () => {
-    const t0 = new Date(2026, 10, 16, 13, 2).getTime();
+    // 消してよい: new Date(2026, 10, 16, 13, 2) は PC の時間帯の 13:02 を固定していた。記録の開始は日本時間。
+    const t0 = Date.parse('2026-11-16T13:02:00+09:00');
     const support = tallySupportItems([
       { kind: 'text', recordedAt: t0 + 60_000 },
       { kind: 'membership', recordedAt: t0 },
@@ -263,7 +264,8 @@ describe('venueItemsForPlatform', () => {
   });
 
   it('TikTok も数え始めた時刻を出す(ソケットをつないだ後の分しか来ない)', () => {
-    const t0 = new Date(2026, 11, 5, 21, 7).getTime();
+    // 消してよい: new Date(2026, 11, 5, 21, 7) は PC の時間帯の 21:07 を固定していた。記録の開始は日本時間。
+    const t0 = Date.parse('2026-12-05T21:07:00+09:00');
     const support = tallySupportItems([{ kind: 'text', recordedAt: t0 }]);
     const since = panelExtraChips('tiktok', { support }).find((c) => c.key === 'countSince');
     expect(since.text).toBe('21:07〜');
