@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "c18a555070ed69af55b2b3091750211f47f33f1a",
+  "base": "8fc84d53be13d8a5a6517af16f8daa08345f422e",
+  "at": "2026-12-25T22:36:26+00:00",
+  "fixedBy": "claude",
+  "what": "会場の行の顔の補強に、記録から分かっている本人のアイコン(personFaceUrlOf)を足す",
+  "why": "ニコ生以外は発言で座った席が顔を持たず、30秒ごとの集計まで仮の顔だった",
+  "focus": "別の人の顔が付かないか・ニコ生の挙動が変わらないか・行ごとの重さ",
+  "files": [
+    ".pending-changelog/venue-seat-face-now.md",
+    "src/lib/venueAvatar.js",
+    "src/lib/venueAvatar.test.js",
+    "tests/e2e/venue-own-comment.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
