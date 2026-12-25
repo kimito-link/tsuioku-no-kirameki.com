@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "e36a827a08c75e73a469c151754ee490b6818b7e",
+  "base": "f8c7effb4906b27e2dc9494ccd7ea09091ab2a50",
+  "at": "2026-12-25T05:25:15+00:00",
+  "fixedBy": "claude",
+  "what": "名前と顔の控えは覚えた人だけを小さい鍵へ書き、ちらつき計の控えは15秒ごとに0の項目を外して書く",
+  "why": "storage に書くと前と後の全文が開いている全部の画面とタブへ配られ、控えの大きさに比例して重くなっていた",
+  "focus": "(1) profileCacheOwner.js で、上限5000人・まとめて移すとき・裏方が止まって起き直したときに人や名前が消えないか (2) storageKeyMemo.js の recentKey で、読み込み途中の変化・削除・移した知らせで古い値や欠けた値を返さないか (3) venueBar.js・comeview-entry.js・content-entry.js・marketing-export-entry.js・popup-entry.js に、大きい鍵だけを読む所が残っていないか (4) content-entry.js の persistCommentRowsImpl で、保存する行と順番が変わっていないか。ブラウザの起動、試験やビルドの実行はしない。差分とファイルを読むだけ。",
+  "files": [
+    ".pending-changelog/lighter-names-and-faces.md",
+    ".record-path-baseline.json",
+    "scripts/lib/influence-flow.mjs",
+    "src/extension/comeview-entry.js",
+    "src/extension/content-entry.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/bootReadBudgetWiring.wiring.test.js",
+    "src/lib/flickerMeter.js",
+    "src/lib/flickerMeter.test.js",
+    "src/lib/flickerMeterBoot.js",
+    "src/lib/profileCacheOwner.js",
+    "src/lib/profileCacheOwner.test.js",
+    "src/lib/profileCacheRaw.js",
+    "src/lib/profileCacheRaw.test.js",
+    "src/lib/storageKeyMemo.js",
+    "src/lib/storageKeyMemo.test.js",
+    "src/lib/storageKeys.js",
+    "src/lib/storageKeys.test.js",
+    "src/lib/storageTriggerPolicy.js",
+    "src/lib/storageTriggerPolicy.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 803,
+      "log": "20261225-141149-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/storageKeyMemo.js",
+          "line": 55,
+          "reason": "`absorbBag` は `{ ...bag[key], ...bag[recentKey], ...early }` の順で重ね、`early` が bag より優先される。小さい鍵だけの `onChanged`（72–74行）は `version` を増やさないので、読み込み開始時の `version` のまま `absorbBag` が成功し、`get` が既に持っている新しい小さい鍵や移したあとの大きい控えを、先に届いた古い `early` で上書きした値を返す。",
+          "handled": "見送り: early が読んだ結果より古いのは、次の変化の知らせがまだ届いていない間だけ。その知らせが届くと新しい値で上書きされ、大きい控えへ移した知らせでは early を空にして版も進めるので、古い値は残らない。起きても一瞬だけ前の名前や顔が出る程度で、逆の順にすると読み始めたあとに届いた新しい値を古い読み込み結果で消すため、今の順を保つ。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
