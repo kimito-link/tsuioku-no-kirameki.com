@@ -767,7 +767,7 @@ export function extractCommentTopics(source, opts = {}) {
 
   const honest = usedPlaybackWindow
     ? `再生位置の近くのコメントから（このPCの中だけ）`
-    : `${start > 0 ? '新しい' : '読み込んだ'} ${loaded.toLocaleString('ja-JP')} 件から（このPCの中だけ。公式の全件ではありません）`;
+    : `${loaded >= maxTexts ? '上限の' : '読み込んだ'} ${loaded.toLocaleString('ja-JP')} 件から（このPCの中だけ。公式の全件ではありません）`;
 
   // 弾幕: 同じ一文を何人もが送ったもの。話題の数えから外し、別に返す(ニコ生では盛り上がりの印なので捨てない)。
   /** @type {Map<string, { text: string, people: Set<string>, by: string, uids: Set<string> }>} */

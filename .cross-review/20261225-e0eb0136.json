@@ -1,0 +1,57 @@
+{
+  "reviewedSha": "e0eb0136af5cae9464d7f7a0588b00c212e906e8",
+  "base": "6cd43da567a016efe22911255a5475851a05a808",
+  "at": "2026-12-25T11:20:48+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートの件数が横の欄の「記録」と違って見える2か所に理由を書く(文だけ。数え方は変えない)",
+  "why": "実際の Twitch 配信で記録1,019件なのに「記録した 614 件」とだけ出ていた",
+  "focus": "(1) src/lib/reportCommentsTableSection.js の ownRowCount・コメントの件数・ギフトなどの件数の足し算が合わない入り方。(2) src/lib/commentTopics.js の「新しい N 件から」が事実と違うとき(控えの使い回し・先に件数を切っている入口・再生位置の窓)。(3) この文を読み取っている別のコードや試験が無いか",
+  "files": [
+    ".pending-changelog/marketing-count-reasons.md",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/commentTopics.js",
+    "src/lib/commentTopics.test.js",
+    "src/lib/reportCommentsTableSection.js",
+    "src/lib/reportCommentsTableSection.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 644,
+      "log": "20261225-200956-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/reportCommentsTableSection.js",
+          "line": 255,
+          "reason": "`own > 0` のとき後半を「ギフトなど `comments.length - speech` 件」と書く。`speech` は254行で `isViewerCommentRow` かつ `isBroadcasterRow(c, '')` でない行だけなので、この差には来場のお知らせ（`viewerCommentPace.js:37`）・空の本文（同34行）・残った `isCreator` 行（`commentPerson.js:33`）が入る。`own` は `htmlReportDocument.js:962` の `comments.length - commentsForReport.length` で、除外は `excludeBroadcasterFromCommentEntries.js:34` の `userId` 一致の全行なので、配信者のギフトや空行も257行の「発言」に入る。`viewerParityRows`（全10件・配信者の本文1・来場2・空1・視聴者コメント6）では「発言 1・コメント 6・ギフトなど 3」となり、その3件はギフトではない。",
+          "handled": "直した: 『発言』をやめて『配信者本人の N 件』とし、残りは『ギフトやお知らせなど』と書く"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/commentTopics.js",
+          "line": 734,
+          "reason": "控えの鍵は `maxTexts`・窓の有無・`rows.length`・`used` の本文だけで `start` を含まない。735行は前の結果をそのまま返す。770行の「新しい」は729行の `start > 0` で決まるので、`used` の本文と `rows.length` が同じでも `withTextAll` が `maxTexts` ちょうどの呼び出し（先頭が `paid` や空で `start` が 0）は、前に `start > 0` で控えた「新しい N 件」を出す。",
+          "handled": "直した: 文を start ではなく、使った件数が上限に届いたか(loaded >= maxTexts)で決める。どちらも鍵に入っている値なので控えと食い違わない"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/commentTopics.js",
+          "line": 448,
+          "reason": "`capTopicSource` は `cap = maxTexts * 2` を超える配列を、`normalizeAtmosphereComments` で書かれた順に並べる前に末尾だけ残す。`atmosphereBalance.js:599` は配列の後ろを新しいとみなせないので並べ直す、と書いてある。その残った集合の末尾を770行が `start > 0` のとき「新しい N 件」と書く。",
+          "handled": "直した: 『新しい』をやめ、『上限の N 件から』と書く(どれを使ったかは言い切らない)"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/atmosphereBalance.js",
+          "line": 489,
+          "reason": "`liveAtmosphereSnapshotFrom` は `recentAtmosphereRows` で最大500件に切った配列を `commentTopics.js:1075` の `extractCommentTopics` へ渡す。件数が `maxTexts` 以下なので `start` は 0 のまま、770行は「読み込んだ N 件」になる。440行の戻り値は `atMs` と `timeAxis` を持たないので、`commentTopics.js:263` の再生位置の窓（`timeAxis === 'elapsed'`）にも入らない。",
+          "handled": "直した: 件数が上限に届いていれば、先に切られていても『上限の N 件から』になる。ギフトなどが混ざって500件に届かないときは、これまでの文のまま(数は使った件数で正しい)"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
