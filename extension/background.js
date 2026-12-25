@@ -1126,6 +1126,25 @@ async function migrateBelowPanelToDockProfileOnce() {
 }
 
 /**
+ * 他サービス版(横の欄 yt-sidepanel.html)で選んだ「軽い辛口もネガティブに数える」を、全サービス共通のキーへ引き継ぐ(更新時)。
+ *   12-08〜12-24 の版は、他サービス版の画面の設定を仕切りの中(「ytm:」付きのキー)に保存していた。
+ *   12-24(#1975)で素のキー1つに変えたとき引き継がず、外していた人が更新のあと既定の ON に戻っていた。
+ *   素のキーが未保存のときだけ写す(ニコ生版や今の版で選んだ値は上書きしない)。「ytm:」付きの値は消さない。
+ *   キーは src/lib/moodPrefs.js の KEY_MOOD_LIGHT_NEGATIVE と ytMergedIsolation.js の頭の写し(SW は ESM を読めない)。
+ */
+async function carryYtMergedMoodChoiceToSharedKey() {
+  const K_SHARED = 'nls_mood_light_negative_v1';
+  const K_OLD = 'ytm:' + K_SHARED;
+  try {
+    const bag = await chrome.storage.local.get([K_SHARED, K_OLD]);
+    if (bag[K_SHARED] !== undefined || typeof bag[K_OLD] !== 'boolean') return;
+    await chrome.storage.local.set({ [K_SHARED]: bag[K_OLD] });
+  } catch {
+    // no-op（次の更新でまた試す）
+  }
+}
+
+/**
  * 0.1.7 / 0.1.8 / 0.1.9 で焼き込まれた古い `selfPosted: true` を全 `nls_comments_*` から
  * 剥がす後方互換 migration（D-4）。SW は ESM バンドル外のため、純関数を import せず
  * 同等ロジックを SW 内にハードコピー（`migrateInlinePanelFloatToDockProfileOnce` と同パターン）。
@@ -1276,6 +1295,9 @@ chrome.runtime.onInstalled.addListener((details) => {
       } catch {
         // no-op
       }
+    }
+    if (details?.reason === 'update') {
+      await carryYtMergedMoodChoiceToSharedKey();
     }
     // D-4: 0.1.10 未満からの自動更新で「他人コメントへの誤焼き込み selfPosted」を剥がす。
     // 'install'（fresh）では走らないよう previousVersion を渡す。

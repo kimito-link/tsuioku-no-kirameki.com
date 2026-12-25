@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "3fa8e9f652d39b20bf2c0266ca982815294646c5",
+  "base": "f9c67ecff0c1da00edd52aa6771027fee7d5eb80",
+  "at": "2026-12-25T14:34:28+00:00",
+  "fixedBy": "claude",
+  "what": "他サービス版の横の欄で選んだ「軽い辛口もネガティブに数える」を、拡張の更新時に裏方が全サービス共通の素のキーへ引き継ぐ(素のキーが未保存のときだけ・ytm: 付きは消さない)",
+  "why": "12-08〜12-24 の版は他サービス版の画面の設定を ytm: 付きのキーに保存していた。#1975 で素のキー1つにしたとき引き継がず、外していた人が更新のあと既定の ON に戻っていた",
+  "focus": "素のキーに値がある人を上書きしないか。onInstalled の update だけで走るか。ytm: 付きの値を消さないか",
+  "files": [
+    ".pending-changelog/mood-light-negative-keep-choice.md",
+    "extension/background.js",
+    "src/lib/moodLightNegativeYtCarry.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
