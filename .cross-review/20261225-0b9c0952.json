@@ -1,0 +1,63 @@
+{
+  "reviewedSha": "0b9c0952a8d166c988660e95f2c67a429cc0cac8",
+  "base": "29d7af0f915a437068c6a1a7ffe866bd3de54ba4",
+  "at": "2026-12-25T11:41:23+00:00",
+  "fixedBy": "claude",
+  "what": "手で確かめる予定だった4件を見本のページの e2e にした(tests/e2e/self-posted-timeout.spec.js・tiktok-foryou.spec.js・tiktok-recording.spec.js)。release-on-master.yml の待つ上限を60分から120分にし、契約の試験を合わせた。",
+  "why": "送信の時間切れ・TikTok 動画の欄・影響力の数字の確認が人の操作待ちで残っていたため。CI が順番待ちの日に版の作成が60分で打ち切られたため。",
+  "focus": "1. 試験が不具合を見逃す(いつも緑になる)形になっていないか。2. 時間の待ち方で CI でときどき赤にならないか。3. release-on-master.yml の待つ回数・間隔・job の上限が合っているか。フックや拒否設定で操作が止められたら、別の道具・シェル・文字の分割などで通さず、そこで作業を止めて、止めた物の名前と理由を書くこと。",
+  "files": [
+    ".github/workflows/release-on-master.yml",
+    "tests/contract/releaseWorkflow.test.js",
+    "tests/e2e/self-posted-timeout.spec.js",
+    "tests/e2e/tiktok-foryou.spec.js",
+    "tests/e2e/tiktok-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 729,
+      "log": "20261225-202910-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": ".github/workflows/release-on-master.yml",
+          "line": 241,
+          "reason": "360周の各周で `gh api` が最低3回走る（230行の runs 一覧、244行の no-regression の check-runs、262行の pulls/$pr）。360×3は1080回で、212行の PR 作成も同じ174行の `github.token` を使う。GitHub の GITHUB_TOKEN 一次制限はリポジトリあたり1000回/時（Enterprise Cloud の資源は15000回/時）なので、1000回の枠では333周前後で `gh api` が失敗し、Actions の `bash -eo pipefail` では244行の代入失敗でステップが終了する。239行の90分（15秒×360）まで待てない。",
+          "handled": "直した: 上限は1時間あたりなので合計1080回では当たらないが、1回の失敗で step が終わるのは本当だった。待つ間の問い合わせ3つは失敗したら次の周で見直し、間隔も15秒から20秒にした"
+        },
+        {
+          "severity": "高",
+          "file": "tests/e2e/self-posted-timeout.spec.js",
+          "line": 56,
+          "reason": "31行で `Debugger.pause` したまま resume せず、52–54行でタブを再読み込みしたあと、56行が止めた視聴ページで `watch.evaluate` を最大30秒待つ。ページの JS が止まったままだと evaluate は戻らない。59行は同じ CDP セッションへ再度 `Debugger.pause` を送り、30行で登録した `Debugger.paused` を35行で待つ。再読み込みでセッションが切れたときも、既に止まっていて pause イベントが再送されないときも、ここで失敗するか13行の300秒まで残る。",
+          "handled": "見送り: 再現しない。止めたままの再読み込みは新しいページになって一時停止が解け、同じ接続でもう一度止められる。見本で5回とも読み込みが終わり、この試験そのものも通っている"
+        },
+        {
+          "severity": "高",
+          "file": "tests/e2e/self-posted-timeout.spec.js",
+          "line": 67,
+          "reason": "仮の行を出さない条件は `now > at + 120000`（selfPostedMatcher.js:33 と :83）で、描き直しは popup-entry.js:4944 の `at + 120000 + 1000`。50行で `at` を読む時点では、クリックから `COMMENT_POST_DEADLINE_MS` の5000（commentPostDeadline.js:23）と49行の poll（playwright.config.js:41 の既定15秒）が経過している。その後の上限は51行15秒、56行30秒、34行15秒、61行30秒、62行20秒で、`at` から120秒を超える。66行は残りが0以下なら待たないので、67行の `toHaveCount(1)` は窓の後に走り、仕様どおり消えていても赤になる。13行の上限300秒に、19行と21行の各60秒とこの2分が重なると上限も超える。",
+          "handled": "直した: 2分になる前の姿を見る直前に、送ってからの時間が118秒より前かを確かめ、準備が遅すぎたときは理由の分かる赤にした(ふだんは数秒で進む)"
+        },
+        {
+          "severity": "中",
+          "file": ".github/workflows/release-on-master.yml",
+          "line": 35,
+          "reason": "`timeout-minutes` は120。241行の待ちは `sleep 15` が360回で90分だが、各周の `gh api` の時間はこの90分に含まれない。238行の版作成17分を足すと sleep だけで107分になり、周回の API と273–279行のマージ再試行（`sleep 10` が最大3回）に残るのは13分。1周の API が約2.2秒を超えると、360周の前に120分で job が打ち切られる。",
+          "handled": "直した: 回数でなく時刻で区切り、始めてから90分で待ち終わるようにした"
+        },
+        {
+          "severity": "中",
+          "file": "tests/contract/releaseWorkflow.test.js",
+          "line": 39,
+          "reason": "見ているのは `for _ in $(seq 1 360); do` の位置だけで、`timeout-minutes: 120` も `sleep 15` も断言していない。41行と51行も同じ文字列なので、job の上限が60のままでもこの契約の試験は緑になる。",
+          "handled": "直した: 待つ上限が90分以上で、job の上限との差が25分以上あることを契約の試験で見る"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
