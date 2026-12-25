@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "8befe19d0d543c0b61fdef54bdc63f9595d45539",
+  "base": "1fb812127bacb4f42042922b185185ea5efa5f80",
+  "at": "2026-12-25T20:59:16+00:00",
+  "fixedBy": "claude",
+  "what": "会場の PICK UP に出ている人を覚えておき、フォロワー数があとから届いたとき(paintCounts)に名前の横の札を付ける。席・応援者トップと同じ所で塗り直す。venueInfluenceMarkFor の行からの引き方を markForEntry にまとめた。e2e は最後の人に札が付くまで待つ形にした。",
+  "why": "PICK UP だけは出した瞬間にしか札を付けておらず、発言の少ない配信では数字の無いまま長く出続けるため。",
+  "focus": "配信を切り替えたときや PICK UP が空のときに、前の人の札が残ったり戻ったりしないか。人が替わったあとに前の人の人数が届いて違う札が付かないか。venueInfluenceMarkFor の動きが前と同じか(文字列の uid・userId の無い行)。札が付いて高さが変わったとき会場に重ならないか。e2e の待ちが不具合を隠していないか。停止設定やフックに当たったら、別の道具・シェル・文字の分割で通さず、そこで作業を止めて、止めた物の名前と理由を書くこと。npm ci / npm install はしない。窓は出さない。",
+  "files": [
+    ".pending-changelog/venue-pickup-influence-late.md",
+    "src/extension/venueInfluenceMark.js",
+    "src/extension/venueInfluenceMark.test.js",
+    "tests/e2e/venue-pickup-clear-of-seats.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1210,
+      "log": "20261226-053901-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "tests/e2e/venue-pickup-clear-of-seats.spec.js",
+          "line": 142,
+          "reason": "`.nlsb-pickup .nlsb-speech-count` が見えることだけを最大60秒待っており、札の文字も、今出ている人の userId も見ていない。発言のたびに `processSpeechRows`（src/extension/venueBar.js:6857）が `updatePickupBanner` を呼び、`showPickup`（同ファイル2808行）が毎回 `markVenuePickup` を呼ぶ。このテストは nvapi の `followerCount` をその場で返す（同 spec 81行）ので、控えに人数が入ったあとの次の発言で、`paintCounts` を通さずに札が付いて待ちが成功する。前の人の札が残っていても同じ条件を満たす。",
+          "handled": "見送り: この e2e が見るのは、札で高くなった PICK UP が会場に重ならないこと。待ちは高さが変わる前提をそろえるためで、あとから届いた人数で付く道は venueInfluenceMark.test.js が paintCounts を直接呼んで見ている(直しを外すと赤)。人が替わると消えることも同じ試験で見ている。"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/venueInfluenceMark.js",
+          "line": 261,
+          "reason": "`paintCounts` は覚えている `pickup.entry` で札を書き戻す。配信の切り替えは `resetSpeechTracking`（src/extension/venueBar.js:5227）が `applyVenuePickupView` だけで枠を空にし、`markVenuePickup` / `setPickup` を呼ばない。`applyVenuePickupView` は meta の textContent だけを変え、隣の `.nlsb-speech-count` は残る。`pickup` は前の entry のままなので、人数の通知のたびに前の人の札が同じ nameEl に付く。`data-empty` の間は親が `display:none`（src/lib/venuePickupBanner.js:74）で画面には出ず、次の `showPickup` が data-empty を外すときに上書きされる。",
+          "handled": "見送り: 指摘のとおり空の間は枠ごと表示されず、次に出すときに同じ処理の中で付け直すか消すので、画面には出ない。覚えるのは1人分だけで溜まらない。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

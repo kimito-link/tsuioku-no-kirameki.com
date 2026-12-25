@@ -227,6 +227,22 @@ describe('会場の人数', () => {
     expect(videoTile.querySelector('.nl-influence-tag')?.textContent).toBe('5300');
   });
 
+  it('PICK UP に出したあとで人数が届いても、次の発言を待たずに名前の横へ付く', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    const box = document.createElement('div');
+    const name = document.createElement('a');
+    box.append(name);
+    mark.setPickup(name, { userId: '40' });
+    expect(box.querySelector('.nlsb-speech-count')).toBeNull();
+    mark.noteStorage({ [INFLUENCE_CACHE_KEY]: { newValue: { 'nico:40': { count: 25000, at: now } } } });
+    mark.paintCounts(null);
+    expect(box.querySelector('.nlsb-speech-count')?.textContent).toBe('2.5万');
+    mark.setPickup(name, { userId: '41' }); // 人数の無い人に替わったら消える
+    mark.paintCounts(null);
+    expect(box.querySelector('.nlsb-speech-count')).toBeNull();
+  });
+
   it('応援者トップは、レーンの行が入れ替わったら付け直す', () => {
     const now = Date.now();
     const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
