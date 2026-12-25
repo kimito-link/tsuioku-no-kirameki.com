@@ -64,7 +64,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (205)
+- 📁 **.cross-review/** (207)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -222,6 +222,7 @@
   - `20261225-34a38802.json`
   - `20261225-35b88966.json`
   - `20261225-3de669b6.json`
+  - `20261225-3fa8e9f6.json`
   - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
@@ -249,6 +250,7 @@
   - `20261225-b012e62a.json`
   - `20261225-bdc9a95f.json`
   - `20261225-c116270a.json`
+  - `20261225-c9c065f9.json`
   - `20261225-ca9b3007.json`
   - `20261225-cb7de674.json`
   - `20261225-cdbf4281.json`
@@ -1571,7 +1573,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3913)
+- 📁 **src/** (3914)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2108,7 +2110,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3390)
+  - 📁 **lib/** (3391)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4127,6 +4129,7 @@
     - `moderationTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `monotonicCommentCount.js` — v0.1.645: コメント記録件数の「数値ズレ」根治。
     - `monotonicCommentCount.test.js`
+    - `moodLightNegativeYtCarry.test.js`
     - `moodPeople.js` — 人ごとの気持ちの傾き(赤=ポジティブ寄り・青=ネガティブ寄り)の正本。
     - `moodPeople.test.js`
     - `moodPrefs.js` — 場の空気の見せ方の設定(2026-12-08 りんく「ユーザー選択型がいい」)。正本はここ1か所。
