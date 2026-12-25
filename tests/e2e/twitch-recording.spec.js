@@ -268,6 +268,18 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   expect(res).toMatchObject({ ok: true });
   expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch']);
 
+  // 書きかけの文が残り、別の所にフォーカスがあっても、つながらずに新しい文だけが送られる
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'まえの文');
+    const box = /** @type {HTMLElement} */ (document.getElementById('in'));
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    box.blur();
+  });
+  const resDraft = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんばんわ' }), KEY);
+  expect(resDraft).toMatchObject({ ok: true });
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch', 'こんばんわ']);
+
   // 未ログイン(ヘッダーにログインボタン)なら、入力欄があっても打たずに理由を返す(Twitch は未ログインでも入力欄を出す)
   await page.evaluate(() => {
     const b = document.createElement('button');
@@ -277,7 +289,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   });
   const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
   expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
-  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch']);
+  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは Twitch', 'こんばんわ']);
   expect((await sw.evaluate(async () => chrome.storage.local.get('yt_diag_tw_send_fail'))).yt_diag_tw_send_fail?.reason).toBe('not-signed-in');
   await page.evaluate(() => document.getElementById('login')?.remove());
 

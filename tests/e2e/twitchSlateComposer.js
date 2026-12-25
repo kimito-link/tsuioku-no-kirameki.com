@@ -11,6 +11,12 @@ export const TWITCH_SLATE_COMPOSER = `<div role="textbox" data-a-target="chat-in
   let selected = '';
   window.__sent = [];
   document.addEventListener('selectionchange', () => setTimeout(() => { selected = String(getSelection()); }, 100));
+  // フォーカスが移った直後は、Slate が前のカーソル位置(文の末尾)を戻す(2026-12-25 実測: 全選択が外れ、末尾の1文字だけ消える)
+  box.addEventListener('focus', () => setTimeout(() => {
+    if (!box.firstChild) return;
+    getSelection().selectAllChildren(box);
+    getSelection().collapseToEnd();
+  }, 60));
   const commit = (next) => {
     model = next;
     selected = '';
@@ -22,7 +28,7 @@ export const TWITCH_SLATE_COMPOSER = `<div role="textbox" data-a-target="chat-in
     if (e.isTrusted) return;
     e.preventDefault();
     if (e.inputType === 'insertText') insert(e.data);
-    else if (e.inputType.startsWith('delete') && selected === model) commit('');
+    else if (e.inputType.startsWith('delete')) commit(selected === model ? '' : model.slice(0, -1));
   });
   box.addEventListener('paste', (e) => {
     e.preventDefault();

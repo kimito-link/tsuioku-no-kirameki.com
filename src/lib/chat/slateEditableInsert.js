@@ -64,14 +64,15 @@ function focusAndSelectContents(el) {
 
 /**
  * @param {HTMLElement} el
- * @param {string} text
+ * @param {string | null} text
+ * @param {string} [inputType]
  */
-function dispatchBeforeInput(el, text) {
+function dispatchBeforeInput(el, text, inputType = 'insertText') {
   try {
     el.dispatchEvent(new InputEvent('beforeinput', {
       bubbles: true,
       cancelable: true,
-      inputType: 'insertText',
+      inputType,
       data: text,
     }));
   } catch {
@@ -102,6 +103,14 @@ function insertViaExecCommand(el, text) {
  */
 function insertViaPaste(el, text) {
   focusAndSelectContents(el);
+  dispatchPaste(el, text);
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {string} text
+ */
+function dispatchPaste(el, text) {
   try {
     const dt = new DataTransfer();
     dt.setData('text/plain', text);
@@ -317,9 +326,7 @@ async function focusAndSettleEditableAsync(el, nap, stepMs) {
   const doc = el.ownerDocument;
   const wasFocused = !!(doc && doc.activeElement === el);
   focusAndPrepareSelection(el);
-  // Slate は選択範囲を 100ms おきに取り込む。待たないと、残っている文字と置き換わらず後ろに足される
-  if (isSlateEditable(el)) await nap(150);
-  else if (!wasFocused) await nap(stepMs);
+  if (!wasFocused) await nap(stepMs);
 }
 
 /**
@@ -331,15 +338,11 @@ async function focusAndSettleEditableAsync(el, nap, stepMs) {
 async function clearEditableAsync(el, nap, stepMs) {
   if (!el.isConnected || !editableUserText(el)) return;
   focusAndSelectContents(el);
-  if (isSlateEditable(el)) {
-    await nap(150);
-  } else {
-    try {
-      el.ownerDocument.execCommand('selectAll', false);
-      el.ownerDocument.execCommand('delete', false);
-    } catch {
-      /* 消せなくても下の beforeinput へ進む */
-    }
+  try {
+    el.ownerDocument.execCommand('selectAll', false);
+    el.ownerDocument.execCommand('delete', false);
+  } catch {
+    /* 消せなくても下の beforeinput へ進む */
   }
   const clearWait = Math.min(180, Math.max(stepMs * 4, 60));
   for (let t = 0; t <= clearWait; t += stepMs) {
@@ -360,8 +363,13 @@ async function clearEditableAsync(el, nap, stepMs) {
   await nap(stepMs);
 }
 
-/** Slate が受け取った文字がサイトの送信用の値へ写るまでの間(Twitch 実測で 13ms 後は空・145ms 後は入っていた。遅い PC の分を足す) */
-const SLATE_VALUE_SETTLE_MS = 400;
+/**
+ * Slate が受け取った文字がサイトの送信用の値へ写るまで待つ拍数(Twitch 実測で 67〜356ms・CPU 4倍遅くて 188〜309ms)。
+ * 1回の長い待ちでなく拍に分けると、ページが重いときは拍も遅れて、そのぶん長く待てる。
+ */
+const SLATE_SETTLE_STEPS = 4;
+/** Slate が選択範囲を取り込む間隔(100ms)より少し長い1拍 */
+const SLATE_TICK_MS = 150;
 
 /**
  * Slate の欄か。Slate は beforeinput と paste だけを自分の値へ取り込み、execCommand の文字は画面に出るだけで値は空のまま残る
@@ -370,6 +378,59 @@ const SLATE_VALUE_SETTLE_MS = 400;
  */
 function isSlateEditable(el) {
   return el.getAttribute('data-slate-editor') === 'true';
+}
+
+/**
+ * Slate の欄を空にする。フォーカスが移った直後は Slate が前のカーソル位置を戻し、全選択が外れることがある
+ *   (そのまま消すと末尾の1文字だけ消え、後ろに文が足される)。空になったのを確かめ、残っていれば選び直す。
+ * @param {HTMLElement} el
+ * @param {(ms: number) => Promise<unknown>} nap
+ */
+async function emptySlateEditable(el, nap) {
+  if (el.ownerDocument.activeElement !== el) {
+    el.focus();
+    await nap(SLATE_TICK_MS);
+  }
+  for (let attempt = 0; attempt < 4 && el.isConnected && editableUserText(el); attempt += 1) {
+    focusAndSelectContents(el);
+    await nap(SLATE_TICK_MS);
+    const selected = normEditableText(String(el.ownerDocument.getSelection()));
+    if (selected !== editableUserText(el)) continue;
+    dispatchBeforeInput(el, null, 'deleteContentBackward');
+    await nap(SLATE_TICK_MS);
+  }
+}
+
+/**
+ * Slate の欄へ文字を入れる(beforeinput → paste)。
+ * @param {HTMLElement} el
+ * @param {string} want
+ * @param {(ms: number) => Promise<unknown>} nap
+ * @param {number} waitMs
+ * @returns {Promise<ChatInsertResult>}
+ */
+async function insertIntoSlateAsync(el, want, nap, waitMs) {
+  /** @type {Array<['beforeinput' | 'paste', () => void]>} */
+  const ways = [
+    ['beforeinput', () => dispatchBeforeInput(el, want)],
+    ['paste', () => dispatchPaste(el, want)],
+  ];
+  for (const [via, apply] of ways) {
+    // 画面にだけ残った文字(Slate の値は空)は消せないが、入れると描き直される。混ざった文は下の一致で落ちる
+    await emptySlateEditable(el, nap);
+    focusAndPrepareSelection(el);
+    await nap(SLATE_TICK_MS);
+    apply();
+    for (let t = 0; t <= waitMs; t += SLATE_TICK_MS) {
+      await nap(SLATE_TICK_MS);
+      if (!chatEditableHasExactText(el, want)) continue;
+      for (let i = 0; i < SLATE_SETTLE_STEPS; i += 1) await nap(SLATE_TICK_MS);
+      if (chatEditableHasExactText(el, want)) return { ok: true, via };
+    }
+  }
+  if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
+  await emptySlateEditable(el, nap);
+  return { ok: false, reason: 'value-not-set' };
 }
 
 /**
@@ -419,9 +480,10 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
     return { ok: false, reason: 'value-not-set' };
   }
 
-  const slate = isSlateEditable(el);
+  if (isSlateEditable(el)) return insertIntoSlateAsync(el, want, nap, waitMs);
+
   /** @type {Array<['execCommand' | 'paste' | 'beforeinput', () => void]>} */
-  const allWays = [
+  const ways = [
     ['execCommand', () => {
       focusAndPrepareSelection(el);
       try {
@@ -432,25 +494,13 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
     }],
     ['paste', () => {
       focusAndPrepareSelection(el);
-      try {
-        const dt = new DataTransfer();
-        dt.setData('text/plain', want);
-        el.dispatchEvent(new ClipboardEvent('paste', {
-          clipboardData: dt,
-          bubbles: true,
-          cancelable: true,
-        }));
-      } catch {
-        /* DataTransfer / ClipboardEvent 非対応 */
-      }
+      dispatchPaste(el, want);
     }],
     ['beforeinput', () => {
       focusAndPrepareSelection(el);
       dispatchBeforeInput(el, want);
     }],
   ];
-  const ways = slate ? [allWays[2], allWays[1]] : allWays;
-  let applied = false;
   for (const [via, apply] of ways) {
     if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     const existing = editableUserText(el);
@@ -458,18 +508,13 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
       await clearEditableAsync(el, nap, stepMs);
       if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     }
-    // Slate の欄に初めから同じ文が見えていても、値は空かもしれない(以前の版が残した文字)。1度は入れ直す
-    if ((applied || !slate) && chatEditableHasExactText(el, want)) return { ok: true, via };
+    if (chatEditableHasExactText(el, want)) return { ok: true, via };
     await focusAndSettleEditableAsync(el, nap, stepMs);
     if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     apply();
-    applied = true;
     for (let t = 0; t <= waitMs; t += stepMs) {
       if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
-      if (chatEditableHasExactText(el, want)) {
-        if (slate) await nap(SLATE_VALUE_SETTLE_MS);
-        return { ok: true, via };
-      }
+      if (chatEditableHasExactText(el, want)) return { ok: true, via };
       const now = editableUserText(el);
       // 文が重なった(例: 2回分入った)なら待っても直らない。消して次の入れ方へ
       if (now.length > wantN.length && now.includes(wantN)) break;
