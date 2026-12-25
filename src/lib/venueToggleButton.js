@@ -82,7 +82,8 @@ export function earlyVenueToggle(doc) {
 function paintOpening(toggle, opening) {
   toggle.textContent = opening ? VENUE_TOGGLE_OPENING_LABEL : VENUE_TOGGLE_LABEL;
   markLoading(toggle, opening ? 'text' : '');
-  toggle.toggleAttribute(PRESSED_ATTR, opening);
+  if (opening) toggle.setAttribute(PRESSED_ATTR, '');
+  else toggle.removeAttribute(PRESSED_ATTR);
 }
 
 /**
