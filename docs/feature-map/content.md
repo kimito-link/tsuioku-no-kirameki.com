@@ -56,4 +56,4 @@ graph LR
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 623 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 624 ファイル省略（全件は storage-bus.md / metafile 参照）。

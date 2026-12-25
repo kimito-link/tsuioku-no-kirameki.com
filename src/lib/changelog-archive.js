@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2636',
+    date: '2026-12-25',
+    summary: '名前が届く前の人に「匿名」と出るのを直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '会場の席や PICK UP で、名前がまだ届いていない登録ユーザーに「匿名4074」のような番号が出ることがあるのを直しました。名前が届くまでは「ID 123456」と出ます。',
+      '動画でギフトや広告を贈った人の名前が、PICK UP で「匿名」になることがあるのを直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2635',
     date: '2026-12-25',
     summary: '名前と顔を覚えるときの重さを減らしました',

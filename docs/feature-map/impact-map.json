@@ -8392,6 +8392,18 @@
       ]
     },
     {
+      "file": "src/lib/venueToggleButton.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/venueToggleClearance.js",
       "featureCount": 2,
       "features": [
@@ -8809,6 +8821,16 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/extension/marketingExportTabOpen.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -11263,6 +11285,16 @@
     },
     {
       "file": "src/lib/inferBroadcasterUserIdFromComments.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/inFlightJoinByKey.js",
       "featureCount": 1,
       "features": [
         "popup"

@@ -431,7 +431,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 440</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 442</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -510,6 +510,7 @@
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 - `src/extension/venueEmptyMessage.js` — 会場にまだ誰もいないときの案内。同意がまだなら、その場で「同意して始める」を出す。
+- `src/extension/venueEntryBoot.js` — 視聴ページの入口が、会場の本体を待たずに「🏟 会場モード」を出す(ニコ生・ニコ動・他サービス共通)。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
@@ -826,6 +827,7 @@
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
 - `src/lib/venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
 - `src/lib/venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/venueToggleButton.js` — 「🏟 会場モード」ボタンの正本(文字・見た目・先に出す・会場へ渡す。全サービス共通)。
 - `src/lib/venueToggleClearance.js` — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
 - `src/lib/venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。
 - `src/lib/venueViewport.js` — v0.1.715: 会場モードの「映像セーフエリア」と「同時表示人数」を決める純関数。
@@ -1010,7 +1012,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 78</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 79</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1023,6 +1025,7 @@
 - `scripts/lp-shots-report.mjs` — LP「できること」の feature-report.webp を撮る(マーケ分析レポートの実物の部品にデモの名前とコメントを入れる)。
 - `scripts/measure-marketing-load.mjs` — マーケ分析レポート(marketing-export.html=ニコ生 / yt-marketing-export.html=YouTube ほか)を、
 - `scripts/shot-atmosphere-timeline.mjs` — Playwright: マーケ分析レポートの「場の空気バランス＋時間帯ごとの空気の変化（山場ハイライト）」スクショ。
+- `src/extension/marketingExportTabOpen.js` — 2026-07-17(marketing-export-tab-DESIGN.md・PR2): マーケ分析タブ(marketing-export.html?lv=<lid>)を
 - `src/extension/popup/init/devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
 - `src/extension/popup/report/htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
 - `src/lib/adMessageLines.js` — 広告主が入れた文字を、そのままレポートに残すための整形。
@@ -1535,7 +1538,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 577</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 578</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1809,6 +1812,7 @@
 - `src/lib/improvementHistory.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/improvementLedger.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/improvementStaleness.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/inFlightJoinByKey.js` — 同じ key の非同期処理が走っている間は新しく始めず、走っている Promise に合流させる(純関数コア)。
 - `src/lib/influenceBadge.js` — 【層】L0 判定層(札の class と文字を決める純粋関数。要素は呼び出し側の document で作る)
 - `src/lib/influenceCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/influenceFaceAudit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2128,11 +2132,11 @@
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 
-### 🙂 匿名(184) (2版)
+### 🙂 匿名(184) (1版)
 - `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
-- `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 
 ### 🏟 会場・席 (14版)
+- `v0.1.2656` 2026-12-26 — 開いた直後に会場ボタンと横の欄が出ます
 - `v0.1.2655` 2026-12-26 — 保存ボタンを続けて押しても保存は1回に
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
@@ -2146,9 +2150,8 @@
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 - `v0.1.2637` 2026-12-25 — 送り直したコメントを拾った時刻で並べる
-- `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (8版)
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 - `v0.1.2650` 2026-12-26 — 投げ一覧の「時刻」を時計の時刻にそろえる
@@ -2157,7 +2160,6 @@
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
-- `v0.1.2636` 2026-12-25 — 名前が届く前の人に「匿名」と出るのを直しました
 
 ### 🔊 読み上げ (1版)
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
