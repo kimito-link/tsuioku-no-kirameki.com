@@ -6406,6 +6406,9 @@ let _kokenRowsAllForTileStats = { liveId: '', rows: [] };
  */
 function withLaneTileStats(buckets) {
   try {
+    // 鏡は配信を移った直後だけ前の配信の値を持っている。別の配信のポイントを今の人に付けない
+    const mirrorIsThisLive = _northStarMirrorLanes.liveId === String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
+    const mirror = mirrorIsThisLive ? _northStarMirrorLanes : { contributionRanking: [], adRanking: [] };
     const withStats = attachLaneTileStats(buckets, buildLaneTileStatsIndex({
       aggregates: STORY_SOURCE_STATE.laneAggregates,
       // v0.1.1655: 同じ配信の全行があればそれを使う(10位までの鏡は 11位以下の 🎁pt を落とす)。別配信の控えは使わない。
@@ -6413,15 +6416,15 @@ function withLaneTileStats(buckets) {
         _kokenRowsAllForTileStats.rows.length > 0 &&
         _kokenRowsAllForTileStats.liveId === String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase()
           ? _kokenRowsAllForTileStats.rows
-          : _northStarMirrorLanes.contributionRanking,
-      nicoadRows: _northStarMirrorLanes.adRanking
+          : mirror.contributionRanking,
+      nicoadRows: mirror.adRanking
     }));
     // v0.1.1565: ギフト増分(公式 koken の標本間差分)。標本時刻は koken storage の capturedAt(既存の読みで控えた値)。
     //   同じ標本の再送には前回結果を返す=次の標本が来るまでバッジが残る。15分超の間隔は差分を出さない。
     const gift = _laneGiftPulse.pulseFor(
       STORY_SOURCE_STATE.liveId,
-      pulseRowsFromKokenRows(_northStarMirrorLanes.contributionRanking),
-      _kokenRowsCapturedAtMs
+      pulseRowsFromKokenRows(mirror.contributionRanking),
+      mirrorIsThisLive ? _kokenRowsCapturedAtMs : 0 // 空の一覧を標本に数えると、次の標本で全員が増えたことになる
     );
     // 熱い人(+N件)= 行の時刻が直近60秒の行を人ごとに数える(laneHeatTracker.js が正本)。
     //   2026-12-07: 旧版は累計件数の増分で数えていたため、過去ログの読み足しや部分的な記録から戻るたびに全員に +N件 が付いた。

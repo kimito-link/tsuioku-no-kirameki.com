@@ -112,6 +112,25 @@ describe('analyzeGiftMomentum', () => {
     });
   });
 
+  it('★番号つきのギフトと名前だけの公式の履歴が同じ人なら、1行にまとめて合計を倍にしない', () => {
+    const gift = (userId, nickname, point) => ({ userId, nickname, itemId: `g-${userId}`, itemName: '花束', point, message: '', contributionRank: null, capturedAt: BASE });
+    const one = analyzeGiftMomentum({
+      comments: [],
+      giftEvents: [gift('111', 'くろ', 1500)],
+      officialGiftHistory: [{ advertiserName: 'くろ', point: 1500, isAnonymous: false }]
+    });
+    expect(one.senderRows).toHaveLength(1);
+    expect(one.totals.totalPoints).toBe(1500);
+
+    // 同じ名前の人が2人いるときは、どちらの分か分からないので寄せない
+    const two = analyzeGiftMomentum({
+      comments: [],
+      giftEvents: [gift('111', 'くろ', 1500), gift('222', 'くろ', 300)],
+      officialGiftHistory: [{ advertiserName: 'くろ', point: 1500, isAnonymous: false }]
+    });
+    expect(two.senderRows.find((r) => r.userId === '222')?.totalPoints).toBe(300);
+  });
+
   it('giftUsers だけのときは近似時刻としてタイミングを出す', () => {
     const result = analyzeGiftMomentum({
       comments: [

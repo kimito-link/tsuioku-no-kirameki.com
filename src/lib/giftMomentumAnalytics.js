@@ -437,12 +437,20 @@ export function analyzeGiftMomentum(input, options = {}) {
     agg.sources.add('gift-history');
   }
 
+  // 公式の履歴には人の番号が無い。同じ名前の番号つきの人が1人だけなら、その人の行へ寄せる(2行になって合計が倍になる)
+  /** @type {Map<string, ReturnType<typeof identifySender>|null>} */
+  const onlyUidOfName = new Map();
+  for (const agg of senderMap.values()) {
+    if (!agg.userId || agg.isAnonymous) continue;
+    onlyUidOfName.set(agg.label, onlyUidOfName.has(agg.label) ? null : { key: agg.key, userId: agg.userId, label: agg.label, isAnonymous: false });
+  }
   for (const raw of officialGiftHistory) {
-    const id = identifySender({
+    const named = identifySender({
       advertiserName: raw?.advertiserName,
       isAnonymous: raw?.isAnonymous
     });
-    if (!id) continue;
+    if (!named) continue;
+    const id = (!named.isAnonymous && onlyUidOfName.get(named.label)) || named;
     const agg = getAgg(senderMap, id);
     agg.officialHistoryPoints += nonNegativeNumber(raw?.point);
     agg.officialHistoryThrows += 1;

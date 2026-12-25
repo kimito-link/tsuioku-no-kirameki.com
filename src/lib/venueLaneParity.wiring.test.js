@@ -94,7 +94,7 @@ describe('会場=①レーン鏡映の配線(配線忘れ=CI赤)', () => {
   });
 
   it('census は publish と同じ3秒期日ゲートの中でだけ走る(毎paint禁止)', () => {
-    expect(venueBarSrc).toMatch(/_venueSeatsDiagLastWriteAt >= 3000/);
+    expect(venueBarSrc).toMatch(/_venueDiagCheckedAt >= 3000/);
     expect(venueBarSrc).toMatch(/if \(diagDue\)/);
   });
 

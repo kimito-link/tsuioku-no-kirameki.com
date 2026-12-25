@@ -438,6 +438,10 @@ Claude Code main → 複数の `.claude/agents/judge-*.md` を並列起動
 「ユーザーに説明できる単位」ごとに分ける。複数の無関係な修正を1バンプに混ぜない(履歴と changelog が
 追えなくなる)。逆に、1ファイル・挙動不変の typo 修正だけならバンプ不要。
 
+**★PR では版を上げない(2026-12 から)。** 版と changelog は、マージ後に版上げ bot(`release-on-master.yml`)が上げる。
+PR には `.pending-changelog/<名前>.md` を1つ足す(書き方はそこの README.md)。PR で版を変えると
+`scripts/check-pr-version-policy.mjs` が赤にする。下の4点セットは bot がそろえる物の一覧。
+
 **bump 4点セット + ユーザー向け説明(必ず同期・`npm run verify:bump` が機械チェック):**
 - `extension/manifest.json` の `version`
 - `package.json` の `version`

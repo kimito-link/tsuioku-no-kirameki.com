@@ -46,6 +46,7 @@ import { createHistoryGaps, isBackfillRetryLater, runBackfillLoop } from '../../
 import { createWaitingBatches } from '../../src/lib/platform/waitingBatches.js';
 import { createSaveAck } from '../../src/lib/platform/saveAck.js';
 import { createChatItemsSender } from './chatItemsSender.js';
+import { stableStreamKey } from '../../src/lib/platform/stableStreamKey.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { createLiveIconSaver } from './liveIconSaver.js';
@@ -865,7 +866,7 @@ async function check() {
       saveDiagSoon();
       return;
     }
-    const key = buildKickStreamKey(slug, { streamId: info.streamId, startedAtMs: info.startedAtMs || null });
+    const key = stableStreamKey(sameChannel ? current : null, info.streamId, () => buildKickStreamKey(slug, { streamId: info.streamId, startedAtMs: info.startedAtMs || null }));
     if (!key) return;
     if (!current || current.key !== key) {
       current?.stop();

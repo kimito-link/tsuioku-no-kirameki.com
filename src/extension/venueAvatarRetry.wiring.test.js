@@ -23,7 +23,7 @@ describe('venue avatar retry wiring (venueBar.js §C-1b/1c/1d)', () => {
   });
 
   it('diagDueブロックでretrySweepが既存の3秒min-gapに相乗りしている(新規タイマーなし)', () => {
-    const diagDueIdx = venueBarSrc.indexOf('const diagDue = nowMs() - _venueSeatsDiagLastWriteAt >= 3000;');
+    const diagDueIdx = venueBarSrc.indexOf('const diagDue = nowMs() - _venueDiagCheckedAt >= 3000;');
     expect(diagDueIdx).toBeGreaterThanOrEqual(0);
     const ifDiagDueIdx = venueBarSrc.indexOf('if (diagDue) {', diagDueIdx);
     expect(ifDiagDueIdx).toBeGreaterThan(diagDueIdx);

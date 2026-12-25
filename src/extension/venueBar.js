@@ -310,6 +310,7 @@ import {
 } from './story/renderStoryUserLaneDom.js';
 // v0.1.902: 会場座席の健全度を健全度パネルに載せる(配信者混入・固着を AI/人間が一目で発見)。
 import { KEY_VENUE_SEATS_DIAG } from '../lib/venueSeatsDiagKey.js';
+import { createVenueSeatsDiagPace } from '../lib/venueSeatsDiagPace.js';
 import { buildVenueSeatsDiagSnapshot } from '../lib/venueSeatsDiag.js';
 import { renderVenueStoryDiagMirrorPanel, storyDiagMirrorStatus } from '../lib/venueStoryDiagMirrorPanel.js';
 import {
@@ -3693,7 +3694,8 @@ export function mountVenueBarButton(options = {}) {
   //   参照して「配信者本人が席に混入していないか(v0.1.901 除外の回帰検出)」を観測する。
   /** @type {string} 直近の配信者 uid(''=未取得=混入判定不能)。 */
   let _lastBroadcasterUid = '';
-  let _venueSeatsDiagLastWriteAt = 0;
+  /** 席の点検(DOM を数える)を最後にした時刻。保存の間隔とは別に3秒で回す */
+  let _venueDiagCheckedAt = Number.NEGATIVE_INFINITY;
 
   // 読み上げは会場を開かなくても動くため、配信者ctxも描画集計とは独立に購読する。
   const adoptVoiceBroadcasterCtx = (/** @type {unknown} */ raw) => {
@@ -5944,7 +5946,8 @@ export function mountVenueBarButton(options = {}) {
     //   同一同期フレームで paint に使った laneBuckets と突合=TOCTOU無し・新規readゼロ。
     //   publish と同じ3秒期日(diagDue)のときだけ census+parity を組む(毎paint禁止=hot path 保護)。
     //   期日外は前回値を保持(明滅させない)。計器失敗は描画を止めない。
-    const diagDue = nowMs() - _venueSeatsDiagLastWriteAt >= 3000;
+    const diagDue = nowMs() - _venueDiagCheckedAt >= 3000;
+    if (diagDue) _venueDiagCheckedAt = nowMs();
     const laneWallNow = Date.now();
     const laneTransientKeys = currentVenueTransientKeys(laneWallNow);
     /** @type {ReturnType<typeof toVenueLaneParityDiag>} */
@@ -6259,25 +6262,19 @@ export function mountVenueBarButton(options = {}) {
    *   失敗は握る=会場を止めない(publishVoiceDiag と同型)。
    * @param {Partial<import('../lib/venueSeatsDiag.js').VenueSeatsDiagState>} obs
    */
-  const publishVenueSeatsDiag = (obs) => {
-    try {
-      // min-gap 判定は単調増加の相対時計(nowMs=performance.now)でよい。
-      const monotonic = nowMs();
-      if (monotonic - _venueSeatsDiagLastWriteAt < 3000 && obs.participantCount === _lastVenueSeatsDiagObs?.participantCount && obs.seatsShown === _lastVenueSeatsDiagObs?.seatsShown) return; // 3秒 min-gap。人数が変わったときはすぐ書く
-      _venueSeatsDiagLastWriteAt = monotonic;
-      // ★lastUpdateAt/capturedAt は storage 経由で状態速報の Date.now() と引き算される=【壁時計】でなければ
-      //   ならない(相対時計 performance.now を混ぜると「更新 17億秒前=約56年前」の異常表示になる)。
-      //   nowMs()(相対)と Date.now()(epoch)のクロック取り違えが会場座席セルの誤表示の真因。
-      const wallNow = Date.now();
-      const snap = buildVenueSeatsDiagSnapshot({ ...obs, lastUpdateAt: wallNow }, wallNow);
-      if (!hasVenueExtensionContext()) return;
-      chrome.storage.local.set({ [KEY_VENUE_SEATS_DIAG]: snap }).catch(() => {
-        /* best-effort: storage 不可・context 消失 */
-      });
-    } catch {
-      /* no-op */
+  const publishVenueSeatsDiag = createVenueSeatsDiagPace({
+    now: nowMs,
+    later: (run, ms) => window.setTimeout(run, ms),
+    isOpen: () => open,
+    write: (obs) => {
+      try {
+        // ★状態速報の Date.now() と引き算されるので【壁時計】で書く(相対時計を混ぜると「更新 約56年前」になる)
+        const wallNow = Date.now();
+        const snap = buildVenueSeatsDiagSnapshot({ ...obs, lastUpdateAt: wallNow }, wallNow);
+        if (hasVenueExtensionContext()) chrome.storage.local.set({ [KEY_VENUE_SEATS_DIAG]: snap }).catch(() => {});
+      } catch { /* 点検の失敗で会場を止めない */ }
     }
-  };
+  });
 
   /**
    * 鏡が同一配信で使える間はその行と順序を優先し、未収載候補を末尾に足す。
