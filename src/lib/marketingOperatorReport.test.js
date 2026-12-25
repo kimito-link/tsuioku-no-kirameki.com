@@ -715,3 +715,37 @@ describe('サマリーに全体の割合を出す', () => {
     expect(html).not.toMatch(/NaN|Infinity/);
   });
 });
+
+describe('コメントの山が1つしか無い記録', () => {
+  /** @param {number[]} minutes @param {Record<string, unknown>} [over] */
+  const htmlFor = (minutes, over = {}) => {
+    const model = buildOperatorReportModel({
+      liveId: 'lv123',
+      platformId: 'niconico',
+      comments: minutes.map((m, i) => comment({ id: `p${i}`, userId: `u${i}`, capturedAt: T0 + m * 60_000 })),
+      ...over,
+    });
+    return { lead: model.leadSentence, html: renderOperatorReportHtml(model) };
+  };
+
+  it('6分の配信では「いちばん多い」と言わず、棒も1本だけでは描かない', () => {
+    const { lead, html } = htmlFor([0, 2, 6]);
+    expect(lead).not.toContain('いちばん多い');
+    expect(lead).not.toContain('15分以内');
+    expect(html).not.toContain('いちばん多いのは');
+    expect(html).not.toContain('<div class="mkt-op-bars">');
+    expect(html).toContain('ごろの15分以内に収まっています（3件）');
+  });
+
+  it('時間帯が2つあれば、多い順に出して棒も描く', () => {
+    const { lead, html } = htmlFor([0, 2, 20]);
+    expect(lead).toMatch(/いちばん多いのは .+（2件）です。 次は .+（1件）です。/);
+    expect(html).toContain('<div class="mkt-op-bars">');
+  });
+
+  it('動画で全部のコメントが同じ日なら、その日の件数だけを書く', () => {
+    const { lead, html } = htmlFor([0, 60], { contentKind: 'video', platformId: 'youtube', liveId: 'yt_abc' });
+    expect(lead).not.toContain('いちばん多い');
+    expect(html).toContain('11月27日の1日分です（2件）');
+  });
+});

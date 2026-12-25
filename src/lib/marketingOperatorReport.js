@@ -876,7 +876,7 @@ export function buildOperatorReportModel(input) {
     giftCount: support.length,
     giftWord,
     officialGiftPts: numOrNull(input?.officialGiftPts),
-    peakNote,
+    peakNote: peaks.length > 1 ? peakNote : '',
     basisOk: basis.ok,
     wholeLabel: audienceWhole.label,
     commentSharePct: commentShareSub !== '—' ? formatParticipationPct(commenterCount, audienceWhole.count) : '—',
@@ -1249,6 +1249,14 @@ function dayPeakBuckets(comments) {
 
 function peakSummary(buckets, useDay) {
   if (!buckets.length) return '';
+  // 山が1つだけの記録では、その1つに全部が入る。「いちばん多い」と比べる相手がいない。
+  if (buckets.length === 1) {
+    const only = buckets[0];
+    const count = only.count.toLocaleString('ja-JP');
+    return useDay
+      ? `コメントの記録は ${only.label}の1日分です（${count}件）。`
+      : `コメントの記録は ${only.label}ごろの15分以内に収まっています（${count}件）。`;
+  }
   const top = buckets.slice().sort((a, b) => b.count - a.count)[0];
   if (!top || top.count <= 0) return '';
   const second = buckets.slice().sort((a, b) => b.count - a.count)[1];

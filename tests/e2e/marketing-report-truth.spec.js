@@ -263,6 +263,15 @@ async function checkNumbers(report, view, gifts) {
 
 /** 章ごとの検査。鍵は正本の並び(OPERATOR_SECTION_ORDER)の名前 */
 const CHAPTER_CHECKS = {
+  // ライブの見本は約6分の記録なので、時間帯は1つだけ。比べる相手が無いのに「いちばん多い」と言わない。
+  //   動画は日ごとに分ける(日をまたぐ時刻に走ると2日になるので、ここでは見ない)。
+  peaks: async (report) => {
+    const section = report.locator('#mkt-op-peaks');
+    if (!(await section.innerText()).includes('コメントが集まった時間')) return;
+    await expect(section).toContainText('ごろの15分以内に収まっています（');
+    await expect(section.locator('.mkt-op-bar')).toHaveCount(0);
+    await expect(report.locator('#mkt-op-lead')).not.toContainText('いちばん多い');
+  },
   // 前向きなコメント。数えた件数 = 前向き + 気になる + そのほか
   cheers: async (report) => {
     const n = await report.locator('#mkt-op-cheers').evaluate((el) => {
