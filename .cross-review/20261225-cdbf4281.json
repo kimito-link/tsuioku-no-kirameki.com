@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "cdbf4281b5dc6a23df4040e908ef8385e48b2b3b",
+  "base": "2e0390dec182bea3629bc1c49d5215fee37c1ff1",
+  "at": "2026-12-25T02:34:15+00:00",
+  "fixedBy": "claude",
+  "what": "mirrorSanitize の containsDangerousProtocol をブラウザの URL 読み取りと同じ整え方(タブ・改行・CR 除去、前後の C0 制御文字と空白の除去)にしてから javascript:/data:/vbscript:/file: を判定",
+  "why": "java\\tscript: 等の崩した形が src/xlink:href を素通りしていた(今は実害なし、将来の許可リスト変更への備え)",
+  "focus": "普通の URL・相対パス・#参照が今までどおり通るか",
+  "files": [
+    ".pending-changelog/mirror-url-guard-disguised.md",
+    "src/lib/mirrorSanitize.js",
+    "src/lib/mirrorSanitize.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -210,6 +210,52 @@ describe('sanitizeMirrorHtml', () => {
     expect(html).not.toMatch(/xlink:href="data:/);
   });
 
+  // ブラウザの URL 読み取りは、途中のタブ・改行・CR を消し、前後の制御文字と空白を削ってから
+  // 「javascript:」かどうかを決める。属性値は実体参照(&#9; 等)を戻した後で読まれる。
+  // 見た目を崩した形でも、同じく弾くこと。
+  const DISGUISED_URLS = [
+    'java&#9;script:alert(1)',
+    'java&#x0A;script:alert(1)',
+    'java&#13;script:alert(1)',
+    'java&Tab;script:alert(1)',
+    'j&#10;a&#13;v&#9;ascript:alert(1)',
+    '&#1;javascript:alert(1)',
+    '&#x1F; &#8;javascript:alert(1)',
+    '   javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    '&#106;&#97;vascript:alert(1)',
+    '&#x6A;avascript&#58;alert(1)',
+    'vb&#9;script:msgbox(1)',
+    'da&#10;ta:text/html,x',
+    '&#2;DATA:image/svg+xml,x',
+    'fi&#13;le:x'
+  ];
+
+  it.each(DISGUISED_URLS)('崩した形の危ない URL も img src から弾く: %s', (payload) => {
+    const html = sanitizeMirrorHtml(`<img src="${payload}" alt="x">`);
+    expect(html).toContain('alt="x"');
+    expect(html).not.toMatch(/\ssrc=/);
+  });
+
+  it.each(DISGUISED_URLS)('崩した形の危ない URL も use xlink:href から弾く: %s', (payload) => {
+    const html = sanitizeMirrorHtml(`<svg><use xlink:href="${payload}" class="u"></use></svg>`);
+    expect(html).toContain('class="u"');
+    expect(html).not.toMatch(/xlink:href=/);
+  });
+
+  it('普通の画像 URL・相対パス・# 参照・途中に javascript: を含む URL はそのまま通す', () => {
+    const html = sanitizeMirrorHtml(`
+      <img src="https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/1/1.jpg" alt="a">
+      <img src="/img/rank.png" alt="b">
+      <img src="https://example.com/?q=javascript:x" alt="c">
+      <svg><use xlink:href="#grad-1"></use></svg>
+    `);
+    expect(html).toContain('src="https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/1/1.jpg"');
+    expect(html).toContain('src="/img/rank.png"');
+    expect(html).toContain('src="https://example.com/?q=javascript:x"');
+    expect(html).toContain('xlink:href="#grad-1"');
+  });
+
   it('[hidden] 属性付き要素は完全削除（niconico で非表示なものを popup で出さない）', () => {
     const input = `
       <ul class="wrapper">
