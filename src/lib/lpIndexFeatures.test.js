@@ -1,5 +1,5 @@
 /**
- * LP（tsuioku-no-kirameki/index.html）に主要機能説明が載っていることの契約テスト。
+ * 公式サイトの説明ページ（guide.html・report.html）に主要機能説明が載っていることの契約テスト。
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,10 +7,11 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const readPage = (name) => readFileSync(path.join(repoRoot, 'tsuioku-no-kirameki', `${name}.html`), 'utf8');
 
 describe('lpIndexFeatures', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readPage('guide');
+  const report = readPage('report');
 
   it('コメント送信ガイドセクションと data 属性', () => {
     expect(html).toContain('id="lp-comment-compose-guide"');
@@ -45,22 +46,22 @@ describe('lpIndexFeatures', () => {
   });
 
   it('マーケ分析の深掘りと JSON 用語', () => {
-    expect(html).toContain('id="marketing-deep-features"');
+    expect(report).toContain('id="marketing-deep-features"');
     expect(html).toContain('id="extension-guide-marketing-export"');
     expect(html).toContain('nl-marketing-export-v1');
     expect(html).toMatch(/四分位/);
     expect(html).toContain('schemaVersion');
-    expect(html).toMatch(/5分|5 分/);
-    expect(html).toMatch(/koken 公式 API|一括取得/);
-    expect(html).toContain('mkt-gift-ledger');
+    expect(report).toMatch(/5分|5 分/);
+    expect(report).toMatch(/koken 公式 API|一括取得/);
+    expect(report).toContain('mkt-gift-ledger');
   });
 
   it('マーケ分析の読み方ブロックと実装に沿った用語', () => {
-    expect(html).toContain('id="marketing-what-you-can-do"');
-    expect(html).toContain('data-lp-feature="marketing-advice-intro"');
-    expect(html).toMatch(/この表がわかると|何ができる/);
-    expect(html).toContain('selfPosted');
-    expect(html).toContain('is184');
+    expect(report).toContain('id="marketing-what-you-can-do"');
+    expect(report).toContain('data-lp-feature="marketing-advice-intro"');
+    expect(report).toMatch(/この表がわかると|何ができる/);
+    expect(report).toContain('selfPosted');
+    expect(report).toContain('is184');
   });
 
   it('用語⑧がコメント送信の現状説明を含む', () => {

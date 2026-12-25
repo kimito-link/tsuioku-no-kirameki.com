@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'guide.html');
 
 describe('lpIndexPseudoFlow', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('id と data-lp-feature と extension-visual 内配置', () => {
     expect(html).toContain('id="lp-extension-pseudo-flow"');

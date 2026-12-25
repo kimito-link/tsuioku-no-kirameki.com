@@ -4,10 +4,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'guide.html');
 
-describe('LP index.html — 匿名 Identicon 説明', () => {
-  const html = readFileSync(lpIndexPath, 'utf8');
+describe('LP guide.html — 匿名 Identicon 説明', () => {
+  const html = readFileSync(lpPagePath, 'utf8');
 
   it('アンカーと data 属性で機能ブロックを特定できる', () => {
     expect(html).toContain('id="lp-anonymous-identicon"');

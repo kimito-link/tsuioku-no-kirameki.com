@@ -1,0 +1,2343 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>画面の見方と使い方 | 君斗りんくの追憶のきらめき</title>
+    <link rel="icon" href="images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+    <meta name="description" content="拡張の画面に出る数字と並びの読み方、コメントの送り方、記録の保存のしかたを説明します。">
+    <meta name="theme-color" content="#0a1228">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="canonical" href="https://tsuioku-no-kirameki.com/guide.html">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://tsuioku-no-kirameki.com/guide.html">
+    <meta property="og:title" content="画面の見方と使い方 | 君斗りんくの追憶のきらめき">
+    <meta property="og:description" content="拡張の画面に出る数字と並びの読み方、コメントの送り方、記録の保存のしかたを説明します。">
+    <meta property="og:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="君斗りんくの追憶のきらめき">
+    <meta property="og:locale" content="ja_JP">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="assets/css/lp-base.css">
+    <!-- ヘッダー/ドロワー/フッターとゆっくり吹き出しは /live/ と共用。読む順は lp-base.css の頭に書いてある。 -->
+    <link rel="stylesheet" href="assets/css/site-chrome-lp.css">
+    <link rel="stylesheet" href="assets/css/app-download.css">
+    <link rel="stylesheet" href="assets/css/lp-layout.css">
+    <link rel="stylesheet" href="assets/css/yukkuri-thread.css">
+    <link rel="stylesheet" href="assets/css/lp-sections.css">
+    <script>
+      if (location.hash.length > 1) document.documentElement.classList.add('lp-jump');
+      addEventListener('click', (e) => {
+        if (e.target.closest?.('a[href^="#"]')) document.documentElement.classList.add('lp-jump');
+      }, true);
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">メインコンテンツへ</a>
+    <div id="page-top" aria-hidden="true"></div>
+    <script src="assets/js/site-chrome-lp.js" data-part="header" data-base="" data-current="guide"></script>
+
+    <main id="main-content">
+      <header class="lp-page-head">
+        <div class="shell">
+          <p class="lp-page-head__back"><a href="./">追憶のきらめき トップ</a></p>
+          <h1>画面の見方と使い方</h1>
+          <p class="lp-page-head__lead">拡張の画面に出る数字と並びの読み方、コメントの送り方、記録の保存のしかたを説明します。</p>
+          <nav aria-label="このページの目次">
+            <ul class="lp-page-links">
+              <li><a href="#extension-guide">画面の見方</a></li>
+              <li><a href="#extension-visual">拡張の見え方</a></li>
+              <li><a href="#lp-anonymous-identicon">匿名の人の模様</a></li>
+              <li><a href="#lp-comment-compose-guide">コメントを送る</a></li>
+              <li><a href="#lp-voice-comment">音声でコメントする</a></li>
+              <li><a href="#html-save">HTML で保存する</a></li>
+              <li><a href="#algorithm">推定同時接続の計算</a></li>
+            </ul>
+          </nav>
+        </div>
+      </header>
+
+      <section class="section" id="extension-guide" aria-labelledby="extension-guide-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="extension-guide-heading">画面の見方（やさしい説明）</h2>
+            <p>
+              ポップアップや埋め込みパネルには専門的な言葉が出ます。<strong>りんく</strong>が仕組み、<strong>こん太</strong>が使う側の感覚、<strong>たぬ姉</strong>が整理します。
+              くわしく知りたい項目だけ、下のアコーディオンを開いてください。<strong>コメント送信・状態表示</strong>は<a href="#extension-guide-comment-voice">用語⑧</a>、<strong>やさしい注意 POP</strong>は<a href="#extension-guide-kindness-nudge">用語⑨</a>、<strong>マーケ HTML の末尾 JSON</strong>は<a href="#extension-guide-marketing-export">用語⑩</a>、<strong>ハラスメント時の証拠整理</strong>は<a href="#extension-guide-disclosure-evidence">用語⑪</a>です。
+            </p>
+          </div>
+
+          <div class="board fade d1">
+            <h3>三人で用語をかみ砕くのだ</h3>
+            <div class="yukkuri-thread" style="margin-top:16px">
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="たぬ姉" width="92" height="92" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  用語は全部、下のアコーディオンに入れたのだ。<strong>知りたいところだけ開けばいい</strong>のだ。閉じたままでも拡張は使えるのだ。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  開発者向けの略語（<dfn>NDGR</dfn>や<dfn>WebSocket</dfn>など）も、気になる人用にまとめたのだ。式やグラフの本丸は<a href="#algorithm">同接推定</a>の節なのだ。
+                </div>
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="りんく" width="92" height="92" decoding="async">
+                  <span>りんく</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-normal.webp" alt="こん太" width="92" height="92" decoding="async">
+                  <span>こん太</span>
+                </div>
+                <div class="bubble">
+                  難しそうな見出しは飛ばして、引っかかった言葉だけ開くのだ。推しの記録が残ればそれでいいのだ。
+                </div>
+              </div>
+            </div>
+            <p class="lp-guide-accordion-lead">
+              以下は<strong>詳しい説明を見たい人向け</strong>です。スマホ幅でも開閉しやすいよう、1項目ずつ独立しています。
+            </p>
+          </div>
+
+          <div class="lp-guide-accordions" role="region" aria-label="用語の詳しい説明（アコーディオン）">
+
+            <details class="lp-accordion fade d1">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語①</span>
+                「記録」「公式」「一覧の件数」がちがう理由
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      まず<strong>三つの数の名前</strong>だけ押さえるのだ。<dfn>記録（このPCに保存）</dfn>は <strong>chrome.storage.local</strong> に残る応援コメントの件数なのだ。拡張が取り込めた行だけが増えるのだ。
+                      <dfn>公式の累計コメント数</dfn>はニコ生が出す放送全体のカウントで、定義が違うから一致しないのが普通なのだ。
+                      <dfn>一覧に出している件数</dfn>はポップアップの表示用で、保存件数と同じとは限らないのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      ニコの数字と自分の記録がちがっても、すぐバグとは限らないのだ。「自分のPCに残ってる応援」が見えればいいのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      コメント欄は<strong>仮想リスト</strong>なのだ。画面に載ってない古い行は、拡張の目にも入らないのだ。記録OFFの時間・タブを閉じてた間も増えないのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d2">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語②</span>
+                アイコン・表示名・ユーザーIDがそろわないとき
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      <strong>写真や名前が欠ける</strong>のは、IDの種類で<strong>公式と同じ形のアイコンURLを組めない</strong>ことがあるからなのだ。<dfn>匿名やハッシュ型ID</dfn>が典型なのだ。<dfn>http/https のアイコンURL</dfn>が無い行は「欠損」扱いになりやすいのだ。
+                      グリッド近くの「内訳・用語」は、<strong>状態の説明</strong>で、本文を外部に送るためのものではないのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      推しが匿名だと、他の人と同じアイコンに見えることもあるのだ。それでもコメントの本文は残るのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      「保存アイコン」「表示アイコン」「後から補完」は、<strong>ストレージにURLがあるか／画面に描けたか／あとから埋まったか</strong>の違いなのだ。焦らず内訳だけ見ればいいのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d3">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語③</span>
+                視聴ページの「補助」・一時メモ・取り込み（intercept）
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      一言でいうと、ページの通信から<strong>名前や絵を足す材料</strong>を<strong>このPCの中だけ</strong>で借りるのだ。配信ページが読む通信から<dfn>表示名やアイコンを足すための補助情報</dfn>を拾う経路なのだ。
+                      <dfn>一時対応表</dfn>はコメント番号と利用者のメモで、<strong>タブのメモリ</strong>に近いのだ。閉じると消えるイメージなのだ。
+                      開発文脈では <dfn>intercept</dfn> と呼ぶ経路のことで、UIでは「視聴ページ内の利用者メモ」などと書いているのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      「取り込み」が0件でも、一度ページを再読み込みしてから試すのだ。よくわからない言葉は気にせず結果だけ見ればいいのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-normal.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      <dfn>page-intercept posted / enqueued</dfn>は、ページ側が「受け取った指示」「処理待ち」を数えた内部カウンタの名前なのだ。ユーザーは<strong>0のまま困るときはF5</strong>くらい覚えればいいのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d1">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語④</span>
+                表示キャッシュを消す・プロフィールキャッシュ
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      <dfn>表示キャッシュ</dfn>は、ユーザーIDごとに覚えた<strong>表示名とアイコンURL</strong>（拡張ストレージ上）なのだ。コードでは <code>nls_user_comment_profile_v1</code> みたいなキーなのだ。
+                      これを消しても<strong>記録した応援コメントの行は消えない</strong>のだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      アイコンが古いままなら、一度消してから watch を開き直すのだ。設定や記録ごと消えるわけじゃないのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      定期サムネは別の場所（IndexedDB）なのだ。このボタンでは触れないのだ。サムネまで消したい場合は別操作が要るのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d2">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑤</span>
+                複数タブ・動きを抑える・スクショ
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      <dfn>複数タブ</dfn>はそれぞれに拡張が載るのだ。<dfn>設定とストレージ</dfn>は同じ Chrome プロファイルで共有されるのだ。
+                      <dfn>動きを抑える</dfn>は <code>html.nl-calm-motion</code> 相当で、ループアニメを止めるのだ。収録向けなのだ。
+                      <dfn>拡張のスクショ</dfn>は動画要素中心で、OSの矩形キャプチャとは違うのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      同時にいくつも配信を開いても使えるのだ。画面がちらつくなら「動きを抑える」を試すのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      公式のコメント列が真っ暗に見えるのは、OS側のキャプチャやニコ生本体の表示の問題であることが多いのだ。拡張の「スクショ」ボタンだけでは直せないのだ。
+                      タブをいくつも開く見た目は<a href="story.html#multi-live">同時視聴デモ</a>なのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d3">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑥</span>
+                「詳しい状況」・グラフ・JSON・NDGR・WS
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      折りたたみの中は<strong>切り分け用</strong>なのだ。<dfn>NDGR</dfn>は配信用データのチャネル的なもので、画面の <code>s= c= d=</code> みたいな短い記号は内部カウンタなのだ。
+                      <dfn>WS</dfn>は WebSocket の略で、接続の経過時間（鮮度）の参考に出すのだ。
+                      <dfn>data-comment-type</dfn>はコメントの種類（通常・ギフト・運営など）の内部キーなのだ。<dfn>JSON</dfn>はスナップショット要約で、普段は見なくていいのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      グラフだらけの画面はスルーしていいのだ。おかしいときだけ開くのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-normal.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      トラブル時のチェックリストなのだ：① watch を開いたままか ② 記録ONか ③ 拡張を更新したあとタブを再読み込みしたか ④ まだおかしければ「詳しい状況」とJSONを見るのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d1">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑦</span>
+                来場者数・推定同時接続・watchCount
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      <dfn>来場者数</dfn>は配信ページの<strong>累計（公式）</strong>に近い意味なのだ。<dfn>watchCount</dfn>はその系統の内部名なのだ。
+                      <dfn>推定同時接続</dfn>はコメントと来場から推測する<strong>独自の目安</strong>で、公式の同接APIは無いのだ。式は<a href="#algorithm">同接推定</a>の節なのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      大きい数字＝みんな来た累計、小さめの推定＝いまの雰囲気、とざっくり思えばいいのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      NicoDB（<a href="https://nicodb.net/">https://nicodb.net/</a>）の来場者数とも比較しやすい定義で並べているのだ。ツールチップの文言もここに沿っているのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d2" id="extension-guide-comment-voice">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑧</span>
+                ポップアップのコメント欄・送信（<code>NLS_POST_COMMENT</code>）・状態・音声入力
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      拡張の<strong>ポップアップ</strong>（やページ内パネルが同じ UI を載せる場合）に<strong>コメント入力欄</strong>があり、<strong>コメント送信</strong>で watch ページ側の送信 UI を動かすのだ。
+                      内部では <code>NLS_POST_COMMENT</code> という<strong>メッセージ</strong>が content script に届き、<strong>ローカル</strong>のタブの中だけで完結するのだ。
+                      このページのダッシュボード見本や配信デモの入力欄は<strong>動かない見本</strong>で、そこからは送れないのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      うまくいかないときは、watch を<strong>再読み込み</strong>したか、<strong>コメント欄が出たあと</strong>か、<strong>別タブが前面</strong>になっていないかを見るのだ。拡張を更新したあとはタブの<strong>F5</strong>も忘れずに。
+                      <dfn>音声入力</dfn>は、OS やブラウザで文字を入力欄に流し込み、<strong>IME の確定のあと Enter</strong>や送信、といういつもの日本語入力の感じを想定しているのだ。Windows 10/11 では、<strong>Windows キー + H</strong> で音声入力のパネルを開き、マイクに向かって話せばコメント欄に文字を入れられるのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      手順の全体像は<a href="#lp-comment-compose-guide">コメント送信の流れ</a>にまとめたのだ。やさしい注意は、送る前に一度立ち止まれる案内で、<a href="#extension-guide-kindness-nudge">用語⑨</a>なのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d3" id="extension-guide-kindness-nudge">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑨</span>
+                やさしい注意 POP（送る前に一度立ち止まれる・同じ文面でもう一度で送信）
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      きつい言い方が入りそうなとき、送る前に一度立ち止まれるのだ。コメント送信を押しても、その回はまだ送らない。同じ文面でもう一度押すと送れる。文面を書き換えると、立ち止まりは最初からになるのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      判定は<strong>拡張の中だけ</strong>で完結し、コメント本文を外部サーバに送ってチェックする仕組みではないのだ。だから<strong>誤検知</strong>もありうるのだ。「ゴミ箱」など、明らかに別文脈の語は除外パターンを足しているが、万能ではないのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-normal.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      このページのダッシュボード見本には<strong>吹き出しの見本</strong>も載せたのだ。見た目の参考は<a href="#extension-visual">拡張の見え方</a>の見本枠なのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d1" id="extension-guide-marketing-export">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑩</span>
+                マーケ分析 HTML の末尾 JSON（<code>nl-marketing-export-v1</code>・<code>schemaVersion</code>）
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      ダウンロードする .html の<strong>末尾</strong>に、<code>type="application/json"</code> の <code>script</code> があり、<code>id="nl-marketing-export-v1"</code> で参照できるのだ。
+                      中身は <code>schemaVersion</code> と <code>report</code> 形式のオブジェクトで、ページに描いたグラフと<strong>同じ集計</strong>を機械可読にしたものなのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      <strong>伏せ字で保存</strong>したときは、画面だけでなく<strong>JSON 内の表示名もマスク</strong>されるのだ。他人に渡す前に、開発者向けモニタから出力するのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      KPI・タイムライン・セグメントに加え、<strong>四分位・本文傾向・累積と5分窓・vpos</strong>まわりもレポートに載るのだ。読み方の補足は<a href="report.html#marketing-what-you-can-do">表の読み方</a>と<a href="report.html#marketing-deep-features">分析の深掘り</a>、見本レイアウトは<a href="report.html#marketing-html-preview">HTML の見本</a>なのだ。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="lp-accordion fade d2" id="extension-guide-disclosure-evidence">
+              <summary class="lp-accordion__summary">
+                <span class="lp-accordion__badge">用語⑪</span>
+                ハラスメント時の記録と開示請求向け証拠パック
+              </summary>
+              <div class="lp-accordion__body">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" width="72" height="72" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      応援配信中に<strong>誹謗中傷や嫌がらせ</strong>が流れてきたとき、やる気を削がれないよう記録しつつ、必要なら<strong>プロバイダ責任制限法に基づく開示請求</strong>に使える証拠を整理できるのだ。
+                      <strong>ポップアップに目立つスイッチは置かない</strong>方針なのだ — 健全な視聴者まで萎縮しないため、説明はこの LP に載せているのだ。
+                    </div>
+                  </div>
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      記録は通常どおり続くのだ。該当疑いのコメントは<strong>コメント番号・userId・日時・本文</strong>などを CSV・JSON・特定情報たたき台・manifest にまとめ、各行に <strong>SHA-256</strong> も付くのだ。開示請求に提出する証拠として十分使える形なのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                  </div>
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                    <div class="bubble">
+                      やさしい注意 POP（<a href="#extension-guide-kindness-nudge">用語⑨</a>）とは別の話なのだ。自分が送るコメントへのソフトな案内で、<strong>受信した嫌がらせへの対処</strong>はこっちの整理なのだ。複雑な案件は弁護士に相談してね。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="extension-visual" aria-labelledby="extension-visual-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="extension-visual-heading">拡張の見え方：アイコンの「群れ」と上位コメンター</h2>
+            <p>
+              下の枠では、<strong>拡張パネル全体のライトブルーUI</strong>（応援カウント・進捗バー・注意メモ・数値カード・記録トグル・内訳グリッド）と、<strong>応援が多い順のコメンター並び</strong>を<strong>ひと目で</strong>追えるようにしています。実際のポップアップでは、アイコン列・グリッド・取得診断を開けられます。
+              記録の見え方はもちろん、<a href="report.html#marketing-features">配信マーケ分析（グラフ付き HTML）</a>、
+              <a href="#lp-comment-compose-guide">ポップアップからのコメント送信</a>、<a href="#extension-guide-kindness-nudge">やさしい注意 POP</a>へもつながります。
+              くわしい用語は<a href="#extension-guide">画面の見方（やさしい説明）</a>へ。
+            </p>
+          </div>
+
+          <div class="board fade d1 lp-demo-plain-callout" data-lp-plain="page-demo-note">
+            <p class="lp-demo-plain-callout__lead">
+              このページに載っている<strong>配信まわりやパネル</strong>は、ブラウザ上で<strong>動きません</strong>（見た目の<strong>見本</strong>です）。<strong>数字・ID・並びはすべて架空</strong>です。
+            </p>
+            <div class="yukkuri-thread lp-demo-plain-callout__trio" data-lp-plain="trio-extension-visual" style="margin-top:12px">
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" width="72" height="72" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">上の一文が<strong>共通の注意</strong>なのだ。くわしい語は下のアコーディオンに逃がしてあるのだ。</div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">押しても動かなくてヘコむ前に、「見本だからね」と思ってほしいのだ。</div>
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">ほんものの操作は<strong>拡張ポップアップ</strong>と<strong>いつもの視聴タブ</strong>の組み合わせで試せるのだ。</div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="fade d1 lp-extension-pseudo-flow"
+            id="lp-extension-pseudo-flow"
+            data-lp-feature="extension-pseudo-flow"
+            aria-labelledby="lp-pseudo-flow-heading"
+          >
+            <div class="lp-pseudo-flow__decor" aria-hidden="true"></div>
+            <h3 id="lp-pseudo-flow-heading">流れ星のように流れる横の時間を、手元で拾う</h3>
+            <p class="lp-pseudo-flow__lead">
+              配信画面の応援コメントは、チャットに流れていき、すぐ見えなくなっていきます（<strong>流れ星</strong>のように見えることもあります）。
+              この拡張は、応援コメントを<strong>この PC に記録</strong>し、あとから見直しや可視化につなげるためのものです。
+            </p>
+            <p class="lp-pseudo-flow__contrast">
+              <strong>別のサービス</strong>では、<strong>短時間で消える</strong>一言だけを残す設計もあります。ここでの「拾う」は、<strong>記録としてこの PC に残す</strong>ことです（この枠は<strong>操作はできません</strong>。下のダッシュボード見本も同様です）。
+            </p>
+            <p class="lp-pseudo-flow__demo-tag" role="note">このブロックは<strong>見本</strong>です。<strong>押しても動きません</strong>。</p>
+            <ol class="lp-pseudo-flow__steps" aria-label="拡張を使うまでの流れ（見本）">
+              <li class="lp-pseudo-flow__step">
+                <span class="lp-pseudo-flow__step-title">ニコニコ生放送の視聴ページを開く</span>
+                <span class="lp-pseudo-flow__step-body">いつもどおり配信を開きます。</span>
+              </li>
+              <li class="lp-pseudo-flow__step">
+                <span class="lp-pseudo-flow__step-title">拡張のポップアップまたはページ内パネルを開く</span>
+                <span class="lp-pseudo-flow__step-body">ツールバーのアイコンからポップアップを開くか、視聴ページに埋め込んだパネルを使います（お好みの表示設定によります）。<strong>詳細設定を開くと先頭に「応援コメントの記録」の ON/OFF</strong>があり、ここで蓄積の切り替えができます。</span>
+              </li>
+            </ol>
+          </div>
+
+          <!-- extension-visual: voices「ライブ配信・コメント欄風」（#voices）と同型。変更時は両方揃える -->
+          <div
+            class="board fade d1 lp-extension-live-scene"
+            id="lp-extension-live-scene"
+            data-lp-feature="extension-live-scene"
+            aria-labelledby="lp-extension-live-scene-heading"
+          >
+            <h3 id="lp-extension-live-scene-heading">視聴タブの見本（拡張パネルの直前）</h3>
+            <p class="lp-extension-live-scene__lead">
+              続く「サイトの見え方」と<strong>合わせて読む</strong>ための、配信画面まわりの見本です。<strong>操作はできません</strong>。特定サービスの画面コピーではありません（<a href="#lp-comment-compose-guide">コメント送信の流れ</a>は別セクション）。
+            </p>
+            <div class="live-ui-mock" role="region" aria-label="拡張の見え方セクション内：配信画面風の架空UI例（見本）">
+              <div class="live-ui-top">
+                <span class="live-ui-badge">LIVE</span>
+                <span class="live-ui-title">デモ：武道館級アリーナ配信（架空の見本）</span>
+                <span class="live-ui-stats" aria-hidden="true">
+                  <span>視聴 12,480</span>
+                  <span>コメント 382</span>
+                  <span>経過 6:55:00</span>
+                </span>
+              </div>
+              <div class="live-ui-layout">
+                <div class="live-video-wrap">
+                  <div class="live-video-stage" role="img" aria-label="拡張の見え方セクション内：会場イメージとりんく立ち絵・流れるコメントのLPデモ">
+                    <div class="live-venue-bg" aria-hidden="true"></div>
+                    <p class="live-venue-caption">会場イメージ：ライブハウス〜武道館級の観客規模（実在の会場・写真ではありません）</p>
+                    <div class="live-rinku-spotlight">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="128" height="128" alt="" decoding="async">
+                      <p class="live-rinku-name">りんく</p>
+                      <p class="live-rinku-sub">配信者・アイドル側のりんく（LPデモ）</p>
+                    </div>
+                    <div class="nico-danmaku" aria-hidden="true">
+                      <span class="nico-text" style="top:10%;--nico-dur:19s;--nico-delay:-2s">ｗｗｗｗｗｗ</span>
+                      <span class="nico-text" style="top:18%;--nico-dur:16s;--nico-delay:-8s;color:#9fd4ff">こん太だよー　りんくちゃんみてる</span>
+                      <span class="nico-text" style="top:26%;--nico-dur:22s;--nico-delay:-4s">かわいい</span>
+                      <span class="nico-text" style="top:34%;--nico-dur:14s;--nico-delay:-11s;color:#a8d4ff">今日も楽しみにしてました</span>
+                      <span class="nico-text" style="top:42%;--nico-dur:18s;--nico-delay:-6s">こわいｗ</span>
+                      <span class="nico-text nico-text--rinku" style="top:48%;--nico-dur:32s;--nico-delay:-6s">りんくちゃんさいこう！！</span>
+                      <span class="nico-text nico-text--rinku" style="top:56%;--nico-dur:28s;--nico-delay:-18s">りんくさんきたあああ</span>
+                      <span class="nico-text" style="top:64%;--nico-dur:17s;--nico-delay:-3s">888888888</span>
+                      <span class="nico-text" style="top:72%;--nico-dur:21s;--nico-delay:-9s">読み上げてくれてありがとう</span>
+                    </div>
+                    <div class="live-video-overlay">1人（プレミアム会員1人）が放送者をフォローしました</div>
+                  </div>
+                  <div class="live-video-bar">
+                    <span class="live-progress" title="デモ"><i></i></span>
+                    <span class="live-time">LIVE · 6:55:00 / 24:00:00</span>
+                  </div>
+                </div>
+                <div class="live-chat-col">
+                  <div class="live-chat-head">コメント（番号はイメージ）</div>
+                  <div class="live-chat-scroll">
+                    <div class="live-chat-line"><span class="live-chat-num">374</span><span class="live-chat-text">かわいい</span></div>
+                    <div class="live-chat-line"><span class="live-chat-num">375</span><span class="live-chat-text">こわいｗ</span></div>
+                    <div class="live-chat-line live-chat-sys"><span class="live-chat-num"></span><span class="live-chat-text">1人（プレミアム会員1人）が放送者をフォローしました</span></div>
+                    <div class="live-chat-line"><span class="live-chat-num">376</span><span class="live-chat-text"><span class="em-konta">こん太</span>　初見です　いま来ました</span></div>
+                    <div class="live-read-aloud" role="note">
+                      <strong>読み上げ・名前イメージ：</strong>配信者<strong>りんく</strong>の声で「<span class="em-konta">こん太</span>さん、フォローありがとう！」「376さんのコメント見えてるよ」──ファンにとってこの瞬間がいちばんの承認になりやすい。万人規模だと拾えないコメントも増え、流れて<strong>公式履歴に残りにくい</strong>。
+                    </div>
+                    <div class="live-chat-line"><span class="live-chat-num">377</span><span class="live-chat-text">ｗｗｗ</span></div>
+                    <div class="live-chat-line"><span class="live-chat-num">378</span><span class="live-chat-text">今日も楽しみにしてました</span></div>
+                    <div class="live-chat-line"><span class="live-chat-num">379</span><span class="live-chat-text"><span class="em-rinku">りんく</span>ちゃんさいこう！！</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="live-ui-foot">
+                <p class="live-gift-hint">あと 1,000pt ギフトを贈ると、放送者に福引券1枚が届きます（文言はイメージ）</p>
+                <div class="live-input-row">
+                  <input type="text" readonly value="" placeholder="願いや応援をひとこと…（デモ・送信は見た目のみ）" aria-label="拡張の見え方セクション内：コメント用テキストボックス（デモのみ）">
+                  <button type="button" disabled>コメント</button>
+                </div>
+                <p class="live-input-roadmap" role="note">
+                  この1行は<strong>配信画面の公式コメント欄のデモ</strong>で、このページ上では<strong>送信できません</strong>。拡張側は<strong>ポップアップの入力欄</strong>から watch ページの送信 UI へ届ける流れを別途用意しています（<a href="#lp-comment-compose-guide">コメント送信の流れ</a>・<a href="#extension-guide-comment-voice">用語⑧</a>）。
+                  <strong>音声入力</strong>は、<strong>ブラウザやOSの音声入力</strong>で文字をテキストボックスに流し込み、確定したうえで<strong>Enter</strong>など通常どおり送る想定です（Chrome・Edge・Windows など<strong>環境ごとに可否が異なります</strong>）。<strong>Windows 10/11</strong>では <strong>Windows キー + H</strong> で音声入力パネルを開けます。
+                </p>
+                <p class="live-ui-caption">特定サービスの画面コピーではなく、コメントの流れ・通知・読み上げの重さを並べて見せるためのLPデモです。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="board fade d1" id="extension-site-look">
+            <h3>サイトの見え方（架空ダッシュボード）</h3>
+            <p>
+              実機の配色・文言とは一致しない場合があります。<strong>操作はできません</strong>（ボタン・折りたたみは見た目の見本です）。記録ブロック内の<strong>コメント欄の見本</strong>も<strong>動かない見本</strong>で、ここからは送れません。実際の送信は<strong>拡張ポップアップの入力欄</strong>から行います（手順は<a href="#lp-comment-compose-guide">コメント送信の流れ</a>）。
+              <strong>音声入力</strong>は OS・ブラウザの機能で文字を入れたあと、通常どおり送信する想定です（環境依存）。<strong>Windows 10/11</strong>では<strong>Windows キー + H</strong>で音声入力を開始できます。
+              下の<strong>上位コメンター列</strong>の上では、まず<strong>一文で仕組み</strong>（匿名の<strong>何件</strong>か・<strong>判別</strong>の模様）を書き、開くと<strong>りんく・こん太・たぬ姉</strong>の補足があります。列そのものも<strong>見本の並び</strong>です。
+            </p>
+            <div class="lp-site-look-mock" role="region" aria-label="拡張パネル全体の架空プレビュー（操作できません）">
+              <p class="lp-site-look-mock__tag">見本（架空）— 数値・ID・並びはすべて作りものです</p>
+              <div class="lp-site-look-mock__toolbar" aria-hidden="true">
+                <button type="button" class="lp-site-look-mock__tbtn" disabled>視聴を再読込</button>
+                <button type="button" class="lp-site-look-mock__tbtn" disabled>表示キャッシュを消す</button>
+              </div>
+              <div class="lp-site-look-mock__hero">
+                <div class="lp-site-look-mock__hero-main">
+                  <h4>応援 250 コメント</h4>
+                  <p class="lp-site-look-mock__meter-label">直近5分の応援増加</p>
+                  <div class="lp-site-look-mock__bar" aria-hidden="true"><i></i></div>
+                  <p class="lp-site-look-mock__meter-foot">おおよそ +33 / 分（見本）</p>
+                </div>
+                <div class="lp-site-look-mock__bubble">
+                  <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" width="36" height="36" alt="" decoding="async">
+                  <p><strong>匿名</strong>　これおもしれえええええええええ（架空コメント）</p>
+                </div>
+              </div>
+              <div class="lp-site-look-mock__tips" aria-hidden="true">
+                <div class="lp-site-look-mock__tip">
+                  <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="28" height="28" alt="" decoding="async">
+                  <span>アイコン列は<strong>取得できた順</strong>に近いイメージで並びます（見本では端を短くしています）。</span>
+                </div>
+                <div class="lp-site-look-mock__tip">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" width="28" height="28" alt="" decoding="async">
+                  <span>公式コメントと<strong>手元の記録</strong>の差は、下の数値カードの脚注でざっくり示すイメージです。</span>
+                </div>
+              </div>
+              <div class="lp-site-look-mock__status">
+                <strong>いま 48 件を表示中</strong>
+                <p>応援コメント計 255 件のうち、アイコン付き 44・ユーザーID付き 180… といった<strong>集計の一行</strong>が並ぶイメージです（すべて架空）。取り込みに成功しました、のような一文もここに入ります。</p>
+                <div class="lp-site-look-mock__avatar-scroll" aria-hidden="true">
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>6292820</span><span>ちはる</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>121127503</span><span>くりぷ</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <div class="lp-mock-identicon lp-mock-identicon--a" aria-hidden="true" title="Identicon 見本"></div>
+                    <span>a:HsWl…</span><span>匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-closed.webp" width="32" height="32" alt="" decoding="async">
+                    <span>88290112</span><span>ひなぷ</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <div class="lp-mock-identicon lp-mock-identicon--b" aria-hidden="true" title="Identicon 見本"></div>
+                    <span>a:nawQ…</span><span>匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>30492811</span><span>えだ</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <div class="lp-mock-identicon lp-mock-identicon--c" aria-hidden="true" title="Identicon 見本"></div>
+                    <span>a:0u26…</span><span>匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-closed.webp" width="32" height="32" alt="" decoding="async">
+                    <span>204881</span><span>カビ</span>
+                  </div>
+                </div>
+              </div>
+              <div class="lp-site-look-mock__kpi-grid" aria-hidden="true">
+                <div class="lp-site-look-mock__kpi">
+                  <div class="lp-site-look-mock__kpi-av"><img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__kpi-label">記録</div>
+                  <div class="lp-site-look-mock__kpi-value">248</div>
+                  <div class="lp-site-look-mock__kpi-unit">応援コメント</div>
+                  <div class="lp-site-look-mock__kpi-foot">公式 278 件・記録は公式の約 89%（架空）</div>
+                </div>
+                <div class="lp-site-look-mock__kpi">
+                  <div class="lp-site-look-mock__kpi-av"><img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" width="32" height="32" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__kpi-label">推定同時接続</div>
+                  <div class="lp-site-look-mock__kpi-value">~197</div>
+                  <div class="lp-site-look-mock__kpi-unit">18人×6.7＋滞留39%（見本）</div>
+                </div>
+                <div class="lp-site-look-mock__kpi">
+                  <div class="lp-site-look-mock__kpi-av"><img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="32" height="32" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__kpi-label">来場者数</div>
+                  <div class="lp-site-look-mock__kpi-value">820</div>
+                  <div class="lp-site-look-mock__kpi-unit">人</div>
+                </div>
+              </div>
+              <div class="lp-site-look-mock__rank-wrap">
+                <p class="lp-site-look-mock__rank-note">記録内・ユーザー別の応援件数が多い順です。（左の -- はまとめ、1番からがひとりずつ・見本）</p>
+                <div
+                  id="lp-anonymous-identicon"
+                  class="lp-site-look-mock__identicon-legend"
+                  data-lp-feature="anonymous-identicon"
+                >
+                  <p
+                    class="lp-identicon-lead"
+                    data-lp-identicon-lead
+                  >
+                    匿名のまま応援コメントしても、<strong>同じ匿名さんが何件応援したか</strong>を手元の一覧で分かるように、その人だけ<strong>決まった判別用の模様（Identicon）</strong>と<strong>a: から始まる一行</strong>が付く仕組みです（顔写真の代わりの目印）。ニコ生の<strong>公式</strong>画面そのものは変わりません。下の横列は<strong>見本</strong>です。
+                  </p>
+                  <p class="lp-identicon-lead-sub">
+                    <strong>既定オン</strong>です。オフにする場合は、拡張ポップアップの<strong>応援可視化（ユーザー別）</strong>のチェックから外せます。
+                  </p>
+                  <details class="lp-identicon-guide-details">
+                    <summary>りんく・こん太・たぬ姉の補足（くわしく）</summary>
+                    <div
+                      class="lp-identicon-guide-y yukkuri-thread"
+                      role="group"
+                      aria-labelledby="lp-identicon-guide-title"
+                    >
+                      <p id="lp-identicon-guide-title" class="visually-hidden">
+                        匿名ランキング見本の補足説明
+                      </p>
+                      <div class="y-row">
+                        <div class="speaker">
+                          <img
+                            src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp"
+                            width="44"
+                            height="44"
+                            alt=""
+                            decoding="async"
+                          /><span>こん太</span>
+                        </div>
+                        <div class="bubble">
+                          表示はみんな<strong>匿名</strong>でも、<strong>模様と a: の行</strong>がちがえば<strong>別の人</strong>として件数が分かるのだ。
+                        </div>
+                      </div>
+                      <div class="y-row reverse">
+                        <div class="speaker">
+                          <img
+                            src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp"
+                            width="44"
+                            height="44"
+                            alt=""
+                            decoding="async"
+                          /><span>りんく</span>
+                        </div>
+                        <div class="bubble">
+                          その<strong>識別</strong>の考え方が、いまの<strong>先頭の一文</strong>だよ。<strong>Identicon</strong>は拡張が ID から決めた模様だから、同じ人なら毎回同じ見た目になるの。
+                        </div>
+                      </div>
+                      <div class="y-row">
+                        <div class="speaker">
+                          <img
+                            src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp"
+                            width="44"
+                            height="44"
+                            alt=""
+                            decoding="async"
+                          /><span>たぬ姉</span>
+                        </div>
+                        <div class="bubble">
+                          いちばん左の<strong>「--」</strong>は<strong>ひとりに決めきれないまとまり</strong>、その右の<strong>1番・2番…</strong>が応援の多かった<strong>ひとりずつ</strong>のイメージなのだ。
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+                <div class="lp-site-look-mock__rank-scroll" aria-hidden="true">
+                  <div class="lp-site-look-mock__rank-card lp-site-look-mock__rank-card--aggregate">
+                    <span class="lp-site-look-mock__rank-agg-spacer" aria-hidden="true"></span>
+                    <span class="lp-site-look-mock__rank-count">71件</span>
+                    <div class="lp-site-look-mock__rank-agg-av" aria-hidden="true">☺</div>
+                    <span class="lp-site-look-mock__rank-id">--</span>
+                    <span class="lp-site-look-mock__rank-nick">--</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">1</span>
+                    <span class="lp-site-look-mock__rank-count">6件</span>
+                    <div class="lp-mock-identicon lp-mock-identicon--rank lp-mock-identicon--a"></div>
+                    <span class="lp-site-look-mock__rank-id">a:-KRVScoZNjKy…</span>
+                    <span class="lp-site-look-mock__rank-nick">匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">2</span>
+                    <span class="lp-site-look-mock__rank-count">5件</span>
+                    <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" width="28" height="28" alt="" decoding="async">
+                    <span class="lp-site-look-mock__rank-id">5911711</span>
+                    <span class="lp-site-look-mock__rank-nick">マカロン⚔️💗</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">3</span>
+                    <span class="lp-site-look-mock__rank-count">5件</span>
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="28" height="28" alt="" decoding="async">
+                    <span class="lp-site-look-mock__rank-id">40454930</span>
+                    <span class="lp-site-look-mock__rank-nick">りす©X❤️</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">4</span>
+                    <span class="lp-site-look-mock__rank-count">4件</span>
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" width="28" height="28" alt="" decoding="async">
+                    <span class="lp-site-look-mock__rank-id">88210441</span>
+                    <span class="lp-site-look-mock__rank-nick">みかん</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">5</span>
+                    <span class="lp-site-look-mock__rank-count">4件</span>
+                    <div class="lp-mock-identicon lp-mock-identicon--rank lp-mock-identicon--d"></div>
+                    <span class="lp-site-look-mock__rank-id">a:vYoE4vv7Mftb…</span>
+                    <span class="lp-site-look-mock__rank-nick">匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">6</span>
+                    <span class="lp-site-look-mock__rank-count">3件</span>
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="28" height="28" alt="" decoding="async">
+                    <span class="lp-site-look-mock__rank-id">guest_08</span>
+                    <span class="lp-site-look-mock__rank-nick">ゲスト</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">7</span>
+                    <span class="lp-site-look-mock__rank-count">3件</span>
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-closed.webp" width="28" height="28" alt="" decoding="async">
+                    <span class="lp-site-look-mock__rank-id">30492811</span>
+                    <span class="lp-site-look-mock__rank-nick">えだ</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">8</span>
+                    <span class="lp-site-look-mock__rank-count">3件</span>
+                    <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-closed.webp" width="28" height="28" alt="" decoding="async">
+                    <span class="lp-site-look-mock__rank-id">715502</span>
+                    <span class="lp-site-look-mock__rank-nick">--</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">9</span>
+                    <span class="lp-site-look-mock__rank-count">3件</span>
+                    <div class="lp-mock-identicon lp-mock-identicon--rank lp-mock-identicon--b"></div>
+                    <span class="lp-site-look-mock__rank-id">a:UV04gFOAIQ…</span>
+                    <span class="lp-site-look-mock__rank-nick">匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__rank-card">
+                    <span class="lp-site-look-mock__rank-badge">10</span>
+                    <span class="lp-site-look-mock__rank-count">2件</span>
+                    <div class="lp-mock-identicon lp-mock-identicon--rank lp-mock-identicon--c"></div>
+                    <span class="lp-site-look-mock__rank-id">a:0l80z2Gxxrd…</span>
+                    <span class="lp-site-look-mock__rank-nick">匿名</span>
+                  </div>
+                </div>
+              </div>
+              <div class="lp-site-look-mock__record">
+                <div class="lp-site-look-mock__record-head">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="36" height="36" alt="" decoding="async">
+                  <div>
+                    <h5>りんくより 応援コメントの記録</h5>
+                    <p>チェックを付けると、この放送の応援コメントがこのPCにたまるイメージです。外すと OFF で増えません（説明文の見本）。</p>
+                  </div>
+                </div>
+                <div class="lp-site-look-mock__toggle-box" aria-hidden="true">
+                  <span class="lp-site-look-mock__on-pill">ON</span>
+                  <p class="lp-site-look-mock__toggle-note">記録を ON / OFF — ON＝件数が増える・OFF＝見るだけ（保存されない）</p>
+                </div>
+                <p class="lp-site-look-mock__fake-check" aria-hidden="true">☑ 一覧の取り込みをゆっくり始める（読み込み表示・滝を抑える）</p>
+                <div class="lp-site-look-mock__comment-block">
+                  <h6>ポップアップのコメント欄（実機の流れに近い見本）</h6>
+                  <div class="lp-site-look-mock__comment-row lp-site-look-mock__comment-row--stack">
+                    <textarea class="lp-site-look-mock__textarea" readonly rows="2" placeholder="応援や返事を入力（見本・ここからは送れません）" aria-label="コメント用（見本・操作不可）"></textarea>
+                    <div class="lp-site-look-mock__comment-actions">
+                      <button type="button" disabled tabindex="-1">コメント送信</button>
+                    </div>
+                  </div>
+                  <div class="lp-site-look-mock__kindness" data-lp-feature="kindness-nudge-mock" aria-hidden="true">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <div class="lp-site-look-mock__kindness-bubble">
+                      <strong>りんくのやさしい注意（見本）</strong>
+                      <p>送る前に一度立ち止まれる。<strong>同じ文面でもう一度押すと送れる。</strong><strong>文面を変えると最初から。</strong></p>
+                    </div>
+                  </div>
+                  <p class="lp-site-look-mock__comment-roadmap" role="note">
+                    <strong>実機では拡張ポップアップの <code>#commentInput</code> と「コメント送信」</strong>から、watch ページ上の送信 UI へ <strong>メッセージ（<code>NLS_POST_COMMENT</code>）</strong>が届きます。この枠は<strong>動かない見本</strong>で、<strong>入力・送信はできません</strong>。
+                    手順・トラブル時は<a href="#lp-comment-compose-guide">コメント送信の流れ</a>、語句は<a href="#extension-guide-comment-voice">用語⑧</a>・<a href="#extension-guide-kindness-nudge">用語⑨</a>へ。
+                    <strong>音声入力</strong>は<strong>ブラウザやOSの音声入力</strong>で文字を入れ、確定したあと<strong>Enter</strong>など通常どおり送る想定です（環境依存）。<strong>Windows 10/11</strong>では<strong>Windows キー + H</strong>で音声入力パネルを開けます。
+                  </p>
+                </div>
+                <p class="lp-site-look-mock__foot-hint" aria-hidden="true">ページ内パネルの位置・幅（watch）… などの細かい設定行のイメージ</p>
+              </div>
+              <details class="lp-site-look-mock__details">
+                <summary>内訳・用語（詳しく見る）— 見本</summary>
+                <div class="lp-site-look-mock__dense" aria-hidden="true">
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×2</span></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" decoding="async"><span class="lp-site-look-mock__dense-mult">×5</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" decoding="async"><span class="lp-site-look-mock__dense-mult">×12</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×3</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×2</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" decoding="async"><span class="lp-site-look-mock__dense-mult">×8</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×4</span></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×6</span></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-closed.webp" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×2</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" alt="" decoding="async"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><span class="lp-site-look-mock__dense-mult">×5</span></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"></div>
+                  <div class="lp-site-look-mock__dense-cell"><img loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-smile-mouth-closed.webp" alt="" decoding="async"><span class="lp-site-look-mock__dense-mult">×3</span></div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="board fade d2">
+            <h3>アイコン列・グリッド・診断（見本）</h3>
+            <p>
+              拡張の一覧では<strong>サムネ（アイコン）がいちばん目に入る</strong>。下の見本では、<strong>りんく→こん太→たぬ姉の吹き出しのすぐ下</strong>に、そのランクにだけ当てはまるカードを並べ、段が混ざらないようにしています（架空データです）。
+            </p>
+            <div class="lp-dev-grid-mock" aria-label="拡張UIの架空プレビュー">
+              <p class="lp-dev-grid-mock__title">アイコン列・グリッド・診断を表示</p>
+              <div class="lp-dev-grid-mock__lead">
+                <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="36" height="36" alt="" decoding="async">
+                <p>この見本では、<strong>りんくの吹き出しのすぐ下＝いちばん上のランク</strong>、<strong>こん太の下＝その次</strong>、<strong>たぬ姉の下＝もう一段下</strong>と、段が混ざらないように並べているのだ（実機のポップアップも同じ優先の気持ちで並べるのだ）。</p>
+              </div>
+
+              <div class="lp-dev-grid-mock__tier-block" aria-label="優先1・りんくとそのグリッド">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="りんく" width="92" height="92" decoding="async">
+                      <span>りんく</span>
+                    </div>
+                    <div class="bubble">
+                      <strong>この下の列だけ</strong>が「優先1」なのだ。<strong>ニコ生の個人サムネがちゃんと入っていて</strong>、かつ表示名が<strong>「匿名」「（未取得）」になっていない人</strong>だけを並べるイメージなのだ（シルエットだけ・名前だけ、はここには入れないのだ）。
+                    </div>
+                  </div>
+                </div>
+                <div class="lp-icon-crowd__band-cells" role="list" aria-label="優先1・個人サムネと表示名がそろった例">
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--rink lp-icon-crowd__cell--vocal-bg" role="listitem" data-nl-activity="vocal" title="活発（5件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">124751981</span>
+                  <span class="lp-icon-crowd__nick">じゅんちー</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--rink lp-icon-crowd__cell--vocal-bg" role="listitem" data-nl-activity="vocal" title="活発（4件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">88210441</span>
+                  <span class="lp-icon-crowd__nick">nora</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--rink" role="listitem" data-nl-activity="light" title="発言あり（2件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">30492811</span>
+                  <span class="lp-icon-crowd__nick">えだ</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--rink" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">guest_07</span>
+                  <span class="lp-icon-crowd__nick">ゲスト</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--rink" role="listitem" data-nl-activity="light" title="発言あり（2件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-closed.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">9912033</span>
+                  <span class="lp-icon-crowd__nick">みかん</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--rink" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">4488120</span>
+                  <span class="lp-icon-crowd__nick">たろう</span>
+                </div>
+                </div>
+              </div>
+
+              <div class="lp-dev-grid-mock__tier-block" aria-label="優先2・こん太とそのグリッド">
+                <div class="yukkuri-thread">
+                  <div class="y-row reverse">
+                    <div class="bubble">
+                      <strong>この下の列だけ</strong>が「優先2」なのだ。<strong>りんくの下には入れないが</strong>、表示名<strong>か</strong>個人サムネの<strong>どちらか一方</strong>は取れている人（<strong>（未取得）だけど画像はある</strong>、<strong>匿名だけどサムネは拾えた</strong>、など）を並べるイメージなのだ。
+                    </div>
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="こん太" width="92" height="92" decoding="async">
+                      <span>こん太</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="lp-icon-crowd__band-cells" role="list" aria-label="優先2・片方まで取れた例">
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta lp-icon-crowd__cell--vocal-bg" role="listitem" data-nl-activity="vocal" title="活発（3件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-closed.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">16055877</span>
+                  <span class="lp-icon-crowd__nick">（未取得）</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-closed.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">77882104</span>
+                  <span class="lp-icon-crowd__nick">（未取得）</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">a:nawQ-T0PpXx3iMsz</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（2件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--silhouette" aria-hidden="true">●</div>
+                  <span class="lp-icon-crowd__id">a:-yM0…</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--silhouette" aria-hidden="true">●</div>
+                  <span class="lp-icon-crowd__id">a:0u26…</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--silhouette" aria-hidden="true">●</div>
+                  <span class="lp-icon-crowd__id">a:xGHr…</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（2件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--silhouette" aria-hidden="true">●</div>
+                  <span class="lp-icon-crowd__id">a:El_UaV2k…</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--konta" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar"><img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-closed.webp" width="40" height="40" alt="" decoding="async"></div>
+                  <span class="lp-icon-crowd__id">204881</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                </div>
+              </div>
+
+              <div class="lp-dev-grid-mock__tier-block" aria-label="優先3・たぬ姉とそのグリッド">
+                <div class="yukkuri-thread">
+                  <div class="y-row">
+                    <div class="speaker">
+                      <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="たぬ姉" width="92" height="92" decoding="async">
+                      <span>たぬ姉</span>
+                    </div>
+                    <div class="bubble">
+                      <strong>この下の列だけ</strong>が「優先3」なのだ。<strong>IDはあるのに、表示名もサムネもまだ薄い</strong>人を並べるイメージなのだ。<strong>ユーザーIDが付かないコメント</strong>は区別できないから、どの段にも載せられないのだ。
+                    </div>
+                  </div>
+                </div>
+                <div class="lp-icon-crowd__band-cells" role="list" aria-label="優先3・取得がいちばん薄い例">
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--tanu" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--missing" aria-hidden="true">?</div>
+                  <span class="lp-icon-crowd__id">715502</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--tanu" role="listitem" data-nl-activity="light" title="発言あり（2件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--missing" aria-hidden="true">?</div>
+                  <span class="lp-icon-crowd__id">a:b7Kq…mZ</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--tanu" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--missing" aria-hidden="true">?</div>
+                  <span class="lp-icon-crowd__id">88001233</span>
+                  <span class="lp-icon-crowd__nick">匿名</span>
+                </div>
+                <div class="lp-icon-crowd__cell lp-icon-crowd__cell--tanu" role="listitem" data-nl-activity="light" title="発言あり（1件）">
+                  <div class="lp-icon-crowd__avatar lp-icon-crowd__avatar--missing" aria-hidden="true">?</div>
+                  <span class="lp-icon-crowd__id">662901</span>
+                  <span class="lp-icon-crowd__nick">（未取得）</span>
+                </div>
+                </div>
+              </div>
+
+              <div class="lp-dev-grid-mock__hints">
+                <div class="lp-dev-grid-mock__hint">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                  <span><strong>りんく</strong>：吹き出しの<strong>すぐ下</strong>が優先1なのだ。実機でも<strong>サムネ＋強い表示名</strong>がそろった人から手前に寄せるのだ。</span>
+                </div>
+                <div class="lp-dev-grid-mock__hint">
+                  <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                  <span><strong>こん太</strong>：その<strong>次の吹き出しの下</strong>が優先2なのだ。片方だけ取れている人は、りんくの下には混ぜないのだ。</span>
+                </div>
+                <div class="lp-dev-grid-mock__hint">
+                  <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                  <span><strong>たぬ姉</strong>：<strong>もう一段下の吹き出しの下</strong>が優先3なのだ。診断行で欠けを数字で追うのだ。</span>
+                </div>
+              </div>
+              <p class="lp-dev-grid-mock__debug" aria-label="架空の取得診断行">avatar保存 26/286 · uid 166/286 · nickname 240/286 · 公式コメント比 54%（見本）</p>
+            </div>
+          </div>
+
+          <div class="board fade d2" id="lp-commenter-activity" style="margin-top:var(--space-md)" data-lp-feature="commenter-activity">
+            <h3>コメント回数で色分け（活発度）― v0.1.6 で追加</h3>
+            <p>
+              上の<strong>りんく／こん太／たぬ姉の段</strong>は「<strong>どのくらい情報がそろっているか</strong>」の軸でした（個人サムネ・表示名がそろっているほど上の段）。
+              ここから加わる「<strong>活発度の色分け</strong>」はそれとは<strong>別の軸</strong>で、「<strong>この放送でそのユーザーが何回コメントしたか</strong>」だけを見て、アイコンの<strong>左上に小さなドット</strong>を出します。段は混ぜ替えません。
+            </p>
+
+            <div class="yukkuri-thread" style="margin-top:var(--space-sm)">
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="りんく" width="92" height="92" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  ドットは段とは関係ないのだ。<strong>りんく段の人にも</strong>、<strong>こん太段の人にも</strong>、<strong>たぬ姉段の人にも</strong>、同じルールで付くのだ。<strong>放送の中で何回コメントしたか</strong>、それだけを見ているのだ。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  既定では「<strong>3 件以上で活発（暖色）</strong>」「<strong>1〜2 件で発言あり（緑）</strong>」「<strong>0 件はドットなし</strong>」なのだ。1 回つぶやいただけの人と、ずっと盛り上げてる人が一目で見分けられるのだ。
+                </div>
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="こん太" width="92" height="92" decoding="async">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="たぬ姉" width="92" height="92" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  <strong>段は「情報がどのくらい取れたか」</strong>、<strong>ドットは「その放送で何回喋ったか」</strong>なのだ。<strong>2 つの軸を重ねて</strong>読めるのが、今回の色分けの狙いなのだ。
+                </div>
+              </div>
+            </div>
+
+            <div class="lp-activity-legend" aria-label="活発度ドットの凡例">
+              <div class="lp-activity-legend__item">
+                <span class="lp-activity-legend__dot lp-activity-legend__dot--vocal" aria-hidden="true"></span>
+                <span><strong>活発</strong>（暖色ドット＋うっすら暖色背景）：3 件以上</span>
+              </div>
+              <div class="lp-activity-legend__item">
+                <span class="lp-activity-legend__dot lp-activity-legend__dot--light" aria-hidden="true"></span>
+                <span><strong>発言あり</strong>（緑ドット）：1〜2 件</span>
+              </div>
+              <div class="lp-activity-legend__item">
+                <span class="lp-activity-legend__dot lp-activity-legend__dot--casual" aria-hidden="true"></span>
+                <span><strong>ドットなし</strong>：0 件（今の仕様では段に乗らない想定）</span>
+              </div>
+            </div>
+
+            <p style="margin-top:var(--space-sm);font-size:.82rem;color:var(--text-secondary)">
+              上のりんく／こん太／たぬ姉段の見本にも、同じドットをうっすら重ねています。拡張の実機では、アイコンに<strong>マウスを重ねる</strong>と「活発（5件）」「発言あり（2件）」のように件数も吹き出しで出るのだ（スクリーンリーダーでも<strong>件数まで読み上げ</strong>されるのだ）。
+            </p>
+            <p style="margin-top:var(--space-xs);font-size:.76rem;color:var(--text-secondary)">
+              ※ この色分けは「この放送でコメントした人」に対してだけ行います。<strong>無言で観ているだけの人</strong>（サイレント観戦）は別の仕組みで把握する必要があり、今後の検討対象です。
+            </p>
+          </div>
+
+          <div class="board lp-top-commenters-board fade d3" id="lp-top-commenters" style="margin-top:var(--space-md)">
+            <h3>数値カードの下に「コメント多い順・上位10」（イメージ）</h3>
+            <p>
+              実際の視聴タブでは、<strong>動画と公式コメント列の下あたり</strong>に拡張のパネルが載ります。下はその<strong>並びを真似た見本</strong>なのだ（見た目は実機に寄せつつ、数値・ID は架空なのだ）。
+              動画まわりのデモは<strong>アイコン画像は置かず</strong>、コメントが<strong>流れ星のように斜めに大量に過ぎるイメージ</strong>で世界観に寄せています。
+              記録した応援コメントをユーザー別に数え、<strong>件数の多い順に最大10名</strong>をカード列の下に横並び表示します（<strong>狭いと横スクロール</strong>。実機と同じで、無理に1画面に詰めないのだ）。
+            </p>
+            <div class="lp-faux-watch-chrome" role="group" aria-label="視聴ページと拡張パネル位置の見本">
+              <div class="lp-faux-watch-chrome__player lp-faux-watch-chrome__player--meteor-field">
+                <div class="lp-faux-watch-mini-fx" aria-hidden="true">
+                  <span class="lp-faux-meteor lp-faux-meteor--warm lp-faux-meteor--burst" style="top:5%;left:4%;animation-delay:0s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long" style="top:10%;left:38%;animation-delay:.2s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--burst" style="top:3%;left:72%;animation-delay:.45s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--warm lp-faux-meteor--hide-sm" style="top:16%;left:58%;animation-delay:.7s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long lp-faux-meteor--warm" style="top:22%;left:12%;animation-delay:.95s"></span>
+                  <span class="lp-faux-meteor" style="top:28%;left:86%;animation-delay:.15s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--warm lp-faux-meteor--burst" style="top:34%;left:26%;animation-delay:1.2s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long" style="top:8%;left:48%;animation-delay:1.45s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--hide-sm" style="top:40%;left:6%;animation-delay:1.65s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--warm" style="top:46%;left:68%;animation-delay:.55s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--burst" style="top:52%;left:34%;animation-delay:1.9s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long lp-faux-meteor--warm" style="top:12%;left:92%;animation-delay:2.1s"></span>
+                  <span class="lp-faux-meteor" style="top:58%;left:18%;animation-delay:2.35s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--warm lp-faux-meteor--hide-sm" style="top:64%;left:54%;animation-delay:.85s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long" style="top:70%;left:78%;animation-delay:2.55s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--burst" style="top:76%;left:10%;animation-delay:2.8s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--warm" style="top:82%;left:44%;animation-delay:1.05s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long lp-faux-meteor--warm" style="top:88%;left:22%;animation-delay:3.05s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--hide-sm" style="top:18%;left:62%;animation-delay:3.25s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--burst" style="top:48%;left:88%;animation-delay:3.5s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--warm" style="top:60%;left:2%;animation-delay:3.75s"></span>
+                  <span class="lp-faux-meteor lp-faux-meteor--long" style="top:26%;left:30%;animation-delay:4s"></span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--cyan" style="top:8%;left:-6%;animation-delay:0s">りんく</span>
+                  <span class="lp-faux-shoot-comment" style="top:14%;left:-10%;animation-delay:.6s">かわいい</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast" style="top:20%;left:-4%;animation-delay:1.2s">88888</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--pink" style="top:26%;left:-12%;animation-delay:1.8s">がんばれ！</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--slow" style="top:32%;left:-8%;animation-delay:2.4s">きたああ</span>
+                  <span class="lp-faux-shoot-comment" style="top:38%;left:-14%;animation-delay:3s">ないす</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast" style="top:44%;left:-3%;animation-delay:3.6s">ｗｗｗ</span>
+                  <span class="lp-faux-shoot-comment" style="top:50%;left:-11%;animation-delay:4.2s">応援してるよ</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--slow" style="top:56%;left:-7%;animation-delay:.3s">おつかれさま</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--cyan" style="top:62%;left:-15%;animation-delay:.9s">初見です</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast" style="top:68%;left:-5%;animation-delay:1.5s">こんばんわ</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--hide-sm" style="top:74%;left:-9%;animation-delay:2.1s">たのしみ</span>
+                  <span class="lp-faux-shoot-comment" style="top:80%;left:-2%;animation-delay:2.7s">いつもありがとう</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--pink" style="top:86%;left:-13%;animation-delay:3.3s">だいすき</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast" style="top:11%;left:-16%;animation-delay:3.9s">草</span>
+                  <span class="lp-faux-shoot-comment" style="top:17%;left:-1%;animation-delay:4.5s">おめでとう</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--slow" style="top:23%;left:-18%;animation-delay:5.1s">ずっと見てる</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--cyan" style="top:29%;left:-6%;animation-delay:5.7s">ないすぱ</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast" style="top:35%;left:-20%;animation-delay:6.3s">えらい</span>
+                  <span class="lp-faux-shoot-comment" style="top:41%;left:-4%;animation-delay:6.9s">コメント流れる</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--pink" style="top:47%;left:-17%;animation-delay:7.5s">きゅん</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--slow" style="top:53%;left:-8%;animation-delay:8.1s">おつ</span>
+                  <span class="lp-faux-shoot-comment" style="top:59%;left:-14%;animation-delay:8.7s">はやい</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast" style="top:65%;left:-3%;animation-delay:9.3s">瞬間</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--cyan" style="top:71%;left:-12%;animation-delay:9.9s">星みたい</span>
+                  <span class="lp-faux-shoot-comment" style="top:77%;left:-7%;animation-delay:10.5s">きらめき</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--fast lp-faux-shoot-comment--hide-sm" style="top:83%;left:-5%;animation-delay:11.1s">ｗ</span>
+                  <span class="lp-faux-shoot-comment lp-faux-shoot-comment--slow" style="top:89%;left:-11%;animation-delay:11.7s">またきたよ</span>
+                </div>
+                <div class="lp-faux-watch-chrome__player-main">
+                  <p>
+                    <strong>視聴ページ（イメージ）</strong>　動画エリア・再生バー・公式コメント列…（ここは本拡張の外側の画面なのだ）
+                  </p>
+                </div>
+              </div>
+              <p class="lp-faux-watch-chrome__arrow">↓ この下に拡張パネル（デモ）</p>
+            </div>
+            <div class="lp-ext-stat-row" aria-hidden="true">
+              <div class="lp-ext-stat-card">
+                <div class="lp-ext-stat-card__label">記録</div>
+                <div class="lp-ext-stat-card__value">161</div>
+                <div class="lp-ext-stat-card__unit">応援コメント</div>
+              </div>
+              <div class="lp-ext-stat-card">
+                <div class="lp-ext-stat-card__label">推定同時接続</div>
+                <div class="lp-ext-stat-card__value">~137</div>
+                <div class="lp-ext-stat-card__unit">人</div>
+              </div>
+              <div class="lp-ext-stat-card">
+                <div class="lp-ext-stat-card__label">来場者数</div>
+                <div class="lp-ext-stat-card__value">795</div>
+                <div class="lp-ext-stat-card__unit">人</div>
+              </div>
+            </div>
+            <div class="lp-ext-strip" aria-label="架空の上位コメンター列">
+              <p class="lp-ext-strip__note">記録内・ユーザー別の応援件数が多い順です。（見本）</p>
+              <div class="lp-ext-strip__list" role="list">
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">1</span>
+                  <span class="lp-ext-strip__count">9件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-half-eyes-mouth-closed.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">46231694</span>
+                  <span class="lp-ext-strip__nick">nora</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">2</span>
+                  <span class="lp-ext-strip__count">7件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">a:El_UaV…</span>
+                  <span class="lp-ext-strip__nick">匿名</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">3</span>
+                  <span class="lp-ext-strip__count">6件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">88210441</span>
+                  <span class="lp-ext-strip__nick">えだ</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">4</span>
+                  <span class="lp-ext-strip__count">5件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">30492811</span>
+                  <span class="lp-ext-strip__nick">みかん</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">5</span>
+                  <span class="lp-ext-strip__count">4件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">guest_07</span>
+                  <span class="lp-ext-strip__nick">ゲスト</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">6</span>
+                  <span class="lp-ext-strip__count">4件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-closed.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">715502</span>
+                  <span class="lp-ext-strip__nick">—</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">7</span>
+                  <span class="lp-ext-strip__count">3件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">9912033</span>
+                  <span class="lp-ext-strip__nick">ルナ</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">8</span>
+                  <span class="lp-ext-strip__count">3件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-smile-mouth-closed.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">@fan_ring</span>
+                  <span class="lp-ext-strip__nick">リング</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">9</span>
+                  <span class="lp-ext-strip__count">2件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">viewer_k</span>
+                  <span class="lp-ext-strip__nick">K</span>
+                </div>
+                <div class="lp-ext-strip__item" role="listitem">
+                  <span class="lp-ext-strip__place" aria-hidden="true">10</span>
+                  <span class="lp-ext-strip__count">2件</span>
+                  <img loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" alt="" decoding="async">
+                  <span class="lp-ext-strip__id">luna_e</span>
+                  <span class="lp-ext-strip__nick">えり</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="lp-comment-compose-guide" aria-labelledby="lp-comment-compose-heading" data-lp-feature="comment-compose-guide">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="lp-comment-compose-heading">ポップアップからコメントを送る（安定化・やさしい注意）</h2>
+            <p>
+              応援を<strong>書いたあとも手元に残す</strong>拡張の延長として、<strong>ニコ生の watch（視聴）ページを開いたタブ</strong>へコメントを届ける流れがあります。
+              送信は<strong>ページ側の公式コメント UI</strong>を拡張が操作する形のため、ニコ生の表示・規約・一時的な不調に依存します。ここでは手順と、つまずきやすい点だけ整理します。
+            </p>
+          </div>
+          <div class="board fade d1">
+            <h3 id="lp-nameplate-block">なふだ: 放送者さんに「自分」を見せるかどうかを選ぶ（v0.1.1477〜1478）</h3>
+            <p>
+              「表示する」にすると、コメントしたとき<strong>放送者さんのコメント欄にあなたのアイコンと名前が出ます</strong>。
+              見えるのは<strong>放送者さんだけ</strong>で、ほかの視聴者さんには見えません。
+              これはニコ生そのものの設定で、<strong>この拡張の記録には出ません</strong>（切り替えを手元から押せるようにしただけです）。
+            </p>
+            <p class="lp-feature-note">
+              切り替えは<strong>コメント入力欄のすぐ隣</strong>にあります（v0.1.1478）。
+              以前は詳細設定の中にあり、<strong>コメントを打つ場所から離れていて見つけられませんでした</strong>。
+              「表示する / 隠す」のボタンと、りんくの吹き出しでの説明がその場に出ます。
+            </p>
+            <h3>基本の流れ</h3>
+            <ol class="lp-compose-steps">
+              <li><strong>watch ページ</strong>を開いたタブを用意し、コメント欄が読み込まれるまで待つ。</li>
+              <li>拡張の<strong>ポップアップ</strong>（または同じ UI を載せたページ内パネル）を開き、<strong>コメント入力欄</strong>に文章を入れる。</li>
+              <li><strong>コメント送信</strong>を押す。<strong>やさしい注意</strong>が出たときは、送る前に一度立ち止まれる。同じ文面でもう一度押すと送れる。文面を変えると最初から（<a href="#extension-guide-kindness-nudge">用語⑨</a>）。</li>
+              <li>結果はポップアップの表示で確認。長く止まるときは watch の<strong>再読み込み</strong>、<strong>別タブが前面</strong>になっていないか、<strong>拡張更新後のタブ再読み込み</strong>を試す。</li>
+            </ol>
+            <p class="lp-feature-note lp-compose-guide-foot">
+              <strong>Windows 10/11</strong>では<strong>Windows キー + H</strong>で音声入力パネルを開き、入力欄へ文字を入れてから送れます（環境・設定により利用できない場合があります）。手順の図と、<strong>声で入力するイメージ</strong>の補足は<a href="#lp-voice-comment">音声コメント（Windows）</a>へ。メッセージ名や JSON の話は<a href="#extension-guide-comment-voice">用語⑧</a>と<a href="#extension-guide">画面の見方</a>のほかの項目へ。マーケ分析と末尾 JSON は<a href="report.html#marketing-deep-features">分析の深掘り</a>・<a href="#extension-guide-marketing-export">用語⑩</a>です。
+            </p>
+          </div>
+          <div class="yukkuri-thread fade d2 lp-compose-yuki">
+            <div class="y-row">
+              <div class="speaker">
+                <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="りんく" width="92" height="92" decoding="async">
+                <span>りんく</span>
+              </div>
+              <div class="bubble">
+                拡張は手元の文言を見て、送る前に一度立ち止まれるようにするのだ。コメント本文をサーバへ送って調べることはしない。送るかどうかはキミなのだ。
+              </div>
+            </div>
+            <div class="y-row reverse">
+              <div class="bubble">
+                画面が重い・別の拡張が前面、のときは届かないこともあるのだ。おかしいときはいったん<strong>F5</strong>してから試すのだ。
+              </div>
+              <div class="speaker">
+                <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="こん太" width="92" height="92" decoding="async">
+                <span>こん太</span>
+              </div>
+            </div>
+            <div class="y-row">
+              <div class="speaker">
+                <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="たぬ姉" width="92" height="92" decoding="async">
+                <span>たぬ姉</span>
+              </div>
+              <div class="bubble">
+                このページのダッシュボード見本や配信デモの入力欄は<strong>静止画</strong>なのだ。実際に試すのは<strong>拡張ポップアップ</strong>と<strong>本物の watch</strong>の組み合わせなのだ。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="section"
+        id="lp-voice-comment"
+        aria-labelledby="lp-voice-comment-heading"
+        data-lp-feature="voice-comment-windows"
+      >
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="lp-voice-comment-heading">音声でもコメントできる（Windows）</h2>
+            <p class="lp-voice-section__lead">
+              音声入力は、キーボードで打つ代わりに<strong>話した内容を文字として入力欄に置く</strong>手段のひとつです。<strong>向くことがある</strong>人・場面もあります（環境や設定により使えません）。
+            </p>
+            <p class="lp-voice-section__lead">
+              拡張の<strong>コメント入力欄</strong>は、キーボードのほか<strong>Windows の音声入力</strong>でも文字を入れられます。音声は<strong>OS の機能</strong>で、拡張がマイクを直接取る仕組みではありません。下の<strong>見本</strong>は、<a href="https://kimito-link.com/kobou/" rel="noopener noreferrer">君斗りんく工房</a>のページのような雰囲気の<strong>示意図</strong>です（実ブラウザのキャプチャではありません）。くわしくは<a href="#extension-guide-comment-voice">用語⑧</a>も参照してください。
+            </p>
+          </div>
+          <div class="board fade d1 lp-voice-section">
+            <h3 class="visually-hidden">音声入力の流れ</h3>
+            <div class="lp-voice-why" data-lp-feature="voice-comment-why">
+              <p class="lp-voice-why__title">向くことがある人・場面（例）</p>
+              <p class="lp-voice-why__lead">
+                次のようなとき、<strong>音声で文字を入れる</strong>のが<strong>向くことがあります</strong>（個人差があります）。
+              </p>
+              <ul class="lp-voice-why__list">
+                <li><strong>タイピング</strong>や<strong>変換のやり直し</strong>に時間がかかるとき</li>
+                <li><strong>片手</strong>がふさがっている・<strong>マウス操作</strong>が中心のとき</li>
+                <li><strong>勢い</strong>や<strong>話し言葉</strong>の方が先に出るとき（あとから整えて送れる）</li>
+                <li><strong>体や環境の事情</strong>でキーボードを長く打ちにくいとき</li>
+              </ul>
+              <p class="lp-voice-why__note" role="note">
+                <strong>注意:</strong> 職場・公共の場では使いにくいことがあります。<strong>認識ミス</strong>もあるため、<strong>送信前に内容を確認</strong>してください。使えるかは<strong>端末・OS・ブラウザ・配信ページ</strong>の状態によります。細かい手順のつまずきは<a href="#lp-comment-compose-guide">コメント送信ガイド</a>へ。
+              </p>
+            </div>
+            <div class="lp-voice-benefits-yukkuri" data-lp-feature="voice-comment-benefits-yukkuri">
+              <p class="lp-voice-benefits-yukkuri__ribbon">ゆっくり解説（便利さと限界）</p>
+              <h4 class="visually-hidden">りんく・こん太・たぬ姉の解説</h4>
+              <div class="yukkuri-thread">
+                <div class="y-row">
+                  <div class="speaker">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                    <span>りんく</span>
+                  </div>
+                  <div class="bubble">
+                    音声入力は<strong>キーボードの別ルート</strong>なのだ。<strong>誰にでも・いつでも最高</strong>というわけじゃないから、合わなきゃ普通に打てばいいのだ。
+                  </div>
+                </div>
+                <div class="y-row reverse">
+                  <div class="bubble">
+                    タイピングがだるい日とか、手がキーボードから離せないとき、<strong>喋ってから直す</strong>のがラクなこともあるのだ。勢いで応援したいときにも向くことがあるのだ。
+                  </div>
+                  <div class="speaker">
+                    <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                    <span>こん太</span>
+                  </div>
+                </div>
+                <div class="y-row">
+                  <div class="speaker">
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                    <span>たぬ姉</span>
+                  </div>
+                  <div class="bubble">
+                    <strong>OS の音声入力</strong>と、ブラウザがサイトに渡す<strong>マイク</strong>は<strong>別物</strong>なのだ。変な文字になったら<strong>直してから送る</strong>のが無難なのだ。つまずいたら<a href="#lp-comment-compose-guide">コメント送信ガイド</a>も見るのだ。
+                  </div>
+                </div>
+                <div class="y-row reverse">
+                  <div class="bubble">
+                    技術の細かい話は<a href="#extension-guide-comment-voice">用語⑧</a>に任せて、このあとは<strong>手順と図</strong>で追うのだ。
+                  </div>
+                  <div class="speaker">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                    <span>りんく</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <ol class="lp-voice-section__steps">
+              <li>拡張の<strong>ポップアップ</strong>で<strong>コメント入力欄</strong>をクリックし、カーソルを置く。</li>
+              <li><strong>Windows キー + H</strong>で音声入力パネルを開く（Windows 10/11。環境・設定により使えない場合があります）。</li>
+              <li>話した内容が文字になったら<strong>確定</strong>し、必要なら編集する。</li>
+              <li><strong>コメント送信</strong>で watch ページ側へ届ける（<a href="#lp-comment-compose-guide">基本の流れ</a>と同じ）。</li>
+            </ol>
+            <p class="lp-voice-section__collab" role="note">
+              <strong>まるで画面に向かって話しかけるように</strong>、声で文字を入れてコメントできます。配信の見え方（コメント欄の位置など）は番組や端末によって変わりますが、<strong>ニコ生の watch で公式コメント欄が使える状態なら</strong>、上の流れと考え方は通常の視聴と同じです。
+            </p>
+            <div class="lp-voice-section__rinku yukkuri-thread" data-lp-feature="voice-comment-rinku">
+              <div class="y-row">
+                <div class="speaker">
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  このあとの<strong>図はスクリーンショットじゃない</strong>のだ。<strong>カードと紫のトーン</strong>は<a href="https://kimito-link.com/kobou/" rel="noopener noreferrer">君斗りんく工房</a>の雰囲気の<strong>示意図</strong>なのだ。左はコメント欄＋<strong>Windows キー + H</strong>、右は<strong>サイト情報</strong>の<strong>見本</strong>なのだ。実機と違っても許してほしいのだ。
+                </div>
+              </div>
+            </div>
+            <div class="lp-voice-kobou-mock" data-lp-feature="voice-comment-kobou-mock" aria-label="音声コメントの流れの見本（君斗りんく工房風の示意図。実画面のキャプチャではありません）">
+              <p class="lp-voice-kobou-mock__ribbon">示意図（工房ページ風の見本・実ブラウザのキャプチャではありません）</p>
+              <div class="lp-voice-kobou-trio">
+                <a
+                  class="lp-voice-kobou-char lp-voice-kobou-char--link"
+                  href="https://kimito-link.com/yukkurikonta/"
+                  rel="noopener noreferrer"
+                >
+                  <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" alt="" width="120" height="120" decoding="async">
+                  <span class="lp-voice-kobou-char__name">こん太</span>
+                </a>
+                <a
+                  class="lp-voice-kobou-char lp-voice-kobou-char--lead lp-voice-kobou-char--link"
+                  href="https://kimito-link.com/yukkurilink/"
+                  rel="noopener noreferrer"
+                >
+                  <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" width="140" height="140" decoding="async">
+                  <span class="lp-voice-kobou-char__name">りんく</span>
+                </a>
+                <a
+                  class="lp-voice-kobou-char lp-voice-kobou-char--link"
+                  href="https://kimito-link.com/yukkuritanunee/"
+                  rel="noopener noreferrer"
+                >
+                  <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" alt="" width="120" height="120" decoding="async">
+                  <span class="lp-voice-kobou-char__name">たぬ姉</span>
+                </a>
+              </div>
+              <div class="lp-voice-kobou-cards">
+                <section class="lp-voice-kobou-card" aria-label="視聴ページと拡張の見本">
+                  <h4 class="lp-voice-kobou-card__head">配信の下・コメント入力欄（見本）</h4>
+                  <div class="lp-voice-kobou-nico">
+                    <div class="lp-voice-kobou-nico__bar" aria-hidden="true"></div>
+                    <div class="lp-voice-kobou-ext">
+                      <div class="lp-voice-kobou-ext__stat"><span>記録</span><strong>388</strong></div>
+                      <div class="lp-voice-kobou-ext__stat"><span>推定同接</span><strong>~314</strong></div>
+                      <div class="lp-voice-kobou-ext__stat"><span>来場</span><strong>2689</strong></div>
+                    </div>
+                    <p class="lp-voice-kobou-comment__hint">Windows キー + H → 音声入力</p>
+                    <div class="lp-voice-kobou-comment__field" aria-hidden="true">応援してる！　がんばって</div>
+                  </div>
+                </section>
+                <section class="lp-voice-kobou-card" aria-label="サイト情報でマイクを選ぶ見本">
+                  <h4 class="lp-voice-kobou-card__head">ブラウザのサイト情報（見本）</h4>
+                  <div class="lp-voice-kobou-chrome">
+                    <div class="lp-voice-kobou-chrome__dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <div class="lp-voice-kobou-chrome__url">https://live.nicovideo.jp/watch/lv…</div>
+                  </div>
+                  <div class="lp-voice-kobou-pop">
+                    <div class="lp-voice-kobou-pop__row">
+                      <span>マイク</span>
+                      <span class="lp-voice-kobou-pop__badge">許可</span>
+                    </div>
+                    <div class="lp-voice-kobou-pop__row">
+                      <span>音声</span>
+                      <span class="lp-voice-kobou-pop__badge">オン</span>
+                    </div>
+                    <div class="lp-voice-kobou-pop__select">入力デバイス：ヘッドセット（例）を選択 ▼</div>
+                  </div>
+                </section>
+              </div>
+              <p class="lp-voice-kobou-foot">※ 実際のボタン名・位置はブラウザと配信ページの版で異なります。<strong>サイト情報</strong>から<strong>マイクを許可</strong>し、<strong>入力デバイスを切り替え</strong>られることがあります。<strong>Windows キー + H</strong>の音声入力（OS）と、<strong>サイトに渡すマイク</strong>は別のことがあります。</p>
+              <div class="lp-voice-userlink" data-lp-feature="voice-comment-userlink-mock">
+                <h4 class="lp-voice-userlink__title">アイコン・表示名・ID をクリック（見本）</h4>
+                <div class="lp-voice-userlink-yukkuri" data-lp-feature="voice-comment-userlink-yukkuri">
+                  <p class="lp-voice-userlink-yukkuri__ribbon">ゆっくり解説（ユーザーページへ飛ぶときのメリット）</p>
+                  <h5 class="visually-hidden">りんく・こん太・たぬ姉の解説</h5>
+                  <div class="yukkuri-thread">
+                    <div class="y-row">
+                      <div class="speaker">
+                        <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                        <span>りんく</span>
+                      </div>
+                      <div class="bubble">
+                        ニコニコのコメント欄やランキングでは、<strong>アイコン</strong>・<strong>表示名</strong>・<strong>ユーザーID</strong>や<strong>匿名の a: 行</strong>をクリックすると、その人の<strong>ユーザーページ</strong>を開けることがあるのだ。<strong>画面の版</strong>や<strong>ログイン状態</strong>で<strong>違う</strong>のだ。
+                      </div>
+                    </div>
+                    <div class="y-row reverse">
+                      <div class="bubble">
+                        <strong>サムネと表示名がそろってる</strong>と「誰の行か」が一発で分かるから、<strong>プロフィールへ進みやすい</strong>こともあるのだ。逆に<strong>サムネなし</strong>・<strong>ハンドルだけ</strong>・<strong>匿名</strong>もあって、<strong>見え方はバラバラ</strong>なのだ。
+                      </div>
+                      <div class="speaker">
+                        <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                        <span>こん太</span>
+                      </div>
+                    </div>
+                    <div class="y-row">
+                      <div class="speaker">
+                        <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" alt="" width="72" height="72" decoding="async">
+                        <span>たぬ姉</span>
+                      </div>
+                      <div class="bubble">
+                        <strong>このページ</strong>では下のクリックで<strong>同じページ内</strong>の<strong>こん太</strong>の<strong>見本</strong>へスクロールするだけで、<strong>外部サイトには飛ばない</strong>のだ。本番のニコニコでは飛んだ先に<strong>投稿・生放送・実績</strong>など<strong>活動の記録</strong>がまとまっていると、<strong>気に留めてもらいやすい</strong>こともあるのだ（<strong>版やアカウントで違う</strong>のだ）。
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="lp-voice-userlink__lead">
+                  上の<strong>ゆっくり解説</strong>の要点を、下の<strong>クリック見本</strong>と<strong>ユーザーページ見本</strong>で確認できます。ニコニコ本番では<strong>外部のユーザーページ</strong>に遷移することがあります。
+                </p>
+                <div class="lp-voice-userlink__demo">
+                  <div class="lp-voice-userlink__comment">
+                    <a
+                      class="lp-voice-userlink__who lp-voice-userlink__who--stack"
+                      href="#lp-voice-konta-userpage-mock"
+                    >
+                      <img
+                        src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp"
+                        alt=""
+                        width="32"
+                        height="32"
+                        decoding="async"
+                      >
+                      <span class="lp-voice-userlink__anon-stack">
+                        <span class="lp-voice-userlink__anon-hash">a:7eBN…</span>
+                        <span class="lp-voice-userlink__anon-label">こん太</span>
+                      </span>
+                    </a>
+                    <span class="lp-voice-userlink__sep">:</span>
+                    <span class="lp-voice-userlink__msg">スタバに勝てないやろ（仮コメント）</span>
+                  </div>
+                  <div class="lp-voice-userlink__profile-snippet">
+                    <a
+                      class="lp-voice-userlink__profile-link"
+                      href="#lp-voice-konta-userpage-mock"
+                    >
+                      <span class="lp-voice-userlink__profile-id">a:7eBN…</span>
+                      <span class="lp-voice-userlink__profile-nick">こん太</span>
+                    </a>
+                    <span class="lp-voice-userlink__note">吹き出し風の ID＋表示名もクリックでユーザーページ（このページでは下の見本へ）</span>
+                  </div>
+                  <div class="lp-voice-userlink__strip">
+                    <a
+                      class="lp-voice-userlink__card"
+                      href="#lp-voice-konta-userpage-mock"
+                    >
+                      <span class="lp-voice-userlink__badge" aria-hidden="true">2</span>
+                      <span class="lp-voice-userlink__count">2件</span>
+                      <img
+                        class="lp-voice-userlink__card-av"
+                        src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp"
+                        alt=""
+                        width="40"
+                        height="40"
+                        decoding="async"
+                      >
+                      <span class="lp-voice-userlink__id">a:7eBN…</span>
+                      <span class="lp-voice-userlink__nick">こん太</span>
+                    </a>
+                  </div>
+                  <div class="lp-voice-userlink__boxed">
+                    <a class="lp-voice-userlink__boxed-link" href="#lp-voice-konta-userpage-mock">
+                      <img
+                        src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp"
+                        alt=""
+                        width="28"
+                        height="28"
+                        decoding="async"
+                      >
+                      <span class="lp-voice-userlink__boxed-text"><span class="lp-voice-userlink__boxed-name">こん太</span>：2番目の優先として、表示名か…（見本）</span>
+                    </a>
+                  </div>
+                  <div class="lp-voice-userlink__nip" aria-label="プロフィールヘッダー風の見本">
+                    <p class="lp-voice-userlink__nip-label">プロフィールヘッダー風（見本）</p>
+                    <a class="lp-voice-userlink__nip-link" href="#lp-voice-konta-userpage-mock">
+                      <img
+                        src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp"
+                        alt=""
+                        width="48"
+                        height="48"
+                        decoding="async"
+                      >
+                      <span class="lp-voice-userlink__nip-text">
+                        <span class="lp-voice-userlink__nip-name">こん太</span>
+                        <span class="lp-voice-userlink__nip-meta">a:7eBN… ・ こん太</span>
+                      </span>
+                    </a>
+                  </div>
+                  <div class="lp-voice-userlink__variants" data-lp-feature="voice-comment-userlink-variants-mock" aria-label="表示パターンの見本">
+                    <p class="lp-voice-userlink__variants-title">表示のばらつき（見本）</p>
+                    <p class="lp-voice-userlink__variants-lead">
+                      実際の画面では次のような違いがあります。いずれも<strong>このページでは</strong>同じ見本へリンクします。
+                    </p>
+                    <div class="lp-voice-userlink__variant-row">
+                      <span class="lp-voice-userlink__variant-label">匿名＋Identicon</span>
+                      <a
+                        class="lp-voice-userlink__who lp-voice-userlink__who--stack"
+                        href="#lp-voice-konta-userpage-mock"
+                      >
+                        <div class="lp-mock-identicon lp-mock-identicon--b" aria-hidden="true" title="Identicon 見本"></div>
+                        <span class="lp-voice-userlink__anon-stack">
+                          <span class="lp-voice-userlink__anon-hash">a:k9mX…</span>
+                          <span class="lp-voice-userlink__anon-label">匿名</span>
+                        </span>
+                      </a>
+                      <span class="lp-voice-userlink__sep">:</span>
+                      <span class="lp-voice-userlink__msg">（仮コメント）</span>
+                    </div>
+                    <div class="lp-voice-userlink__variant-row">
+                      <span class="lp-voice-userlink__variant-label">サムネなし・ハンドル</span>
+                      <a class="lp-voice-userlink__who" href="#lp-voice-konta-userpage-mock">
+                        <span class="lp-voice-userlink__placeholder-av" aria-hidden="true"></span>
+                        <span class="lp-voice-userlink__anon-hash">@yukkurikonta</span>
+                      </a>
+                      <span class="lp-voice-userlink__sep">:</span>
+                      <span class="lp-voice-userlink__msg">名前だけの行（見本）</span>
+                    </div>
+                    <div class="lp-voice-userlink__variant-row">
+                      <span class="lp-voice-userlink__variant-label">テキストリンクのみ</span>
+                      <span>コメント内の</span>
+                      <a class="lp-voice-userlink__text-link" href="#lp-voice-konta-userpage-mock">こん太</a>
+                      <span>だけがリンクのとき（見本）</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="lp-voice-userlink__fineprint">
+                  ※ 表示は<strong>仮データ</strong>です。実際のニコニコでは外部のユーザーページに遷移することがあります。匿名や仕様変更でリンクが出ない場合もあります。上のブロックは<strong>複数パターンの見本</strong>です。
+                </p>
+              </div>
+              <section
+                class="lp-voice-konta-page"
+                id="lp-voice-konta-userpage-mock"
+                data-lp-feature="voice-comment-konta-userpage-mock"
+                aria-labelledby="lp-voice-konta-userpage-mock-heading"
+              >
+                <p class="lp-voice-konta-page__ribbon">このページ内の見本（外部サイトへは飛びません）</p>
+                <p class="lp-voice-konta-page__value">
+                  本番のユーザーページでは、<strong>アイコンと表示名</strong>がそろっていると「誰のページか」が伝わりやすく、さらに<strong>投稿・生放送・実績</strong>など<strong>活動の記録</strong>がまとまっていると、訪れた人が<strong>気に留めてくれやすい</strong>こともあります（画面の版やアカウントで異なります）。
+                </p>
+                <div class="lp-voice-konta-page__hero">
+                  <img
+                    class="lp-voice-konta-page__hero-av"
+                    src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp"
+                    alt=""
+                    width="64"
+                    height="64"
+                    decoding="async"
+                  >
+                  <div class="lp-voice-konta-page__hero-body">
+                    <h4 class="lp-voice-konta-page__hero-name" id="lp-voice-konta-userpage-mock-heading">こん太</h4>
+                    <p class="lp-voice-konta-page__hero-meta">
+                      a:7eBN…（匿名の見本）・<strong>このページの仮ユーザーページ</strong>・ファン視点のキャラ
+                    </p>
+                    <p class="lp-voice-konta-page__nudge-badge" role="presentation">ニコニコ風・架空のバッジ見本（LP）</p>
+                    <div class="lp-voice-konta-page__stats" role="presentation">
+                      <span><strong>フォロー中</strong> 0</span>
+                      <span><strong>フォロワー</strong> 0</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="lp-voice-konta-page__tabs" role="presentation">
+                  <span class="is-active">新着</span>
+                  <span>フォロー</span>
+                  <span>マイリスト</span>
+                  <span>動画</span>
+                  <span>生放送</span>
+                  <span>実績</span>
+                </div>
+                <div class="lp-voice-konta-page__main">
+                  <div class="lp-voice-konta-page__aside">
+                    <strong>表示切替（見本）</strong>
+                    投稿したコンテンツ
+                  </div>
+                  <div class="lp-voice-konta-page__body-col">
+                    <p class="lp-voice-konta-page__empty">
+                      アクティビティは存在しないか、表示期限を過ぎています（見本の文面です）
+                    </p>
+                    <div class="lp-voice-konta-page__ach" data-lp-feature="voice-comment-konta-ach-mock">
+                      <h5>実績（見本）</h5>
+                      <p>
+                        実際のサービスでは、視聴・配信のマイルストーンや参加イベントなどが一覧になることがあります。下は<strong>架空の仮データ</strong>です。
+                      </p>
+                      <ul>
+                        <li>累計コメント参加（見本） 1,000 回達成（仮）</li>
+                        <li>ニコニコ生放送アワード（見本） ノミネート（仮）</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="html-save" aria-labelledby="html-save-heading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="html-save-heading">HTML保存: 来てくれた人がサムネ付きで分かる</h2>
+            <p>
+              まず残したいのは、グラフより前に<strong>その枠に誰が来てくれたか</strong>をあとから辿れることです。
+              HTML保存では、記録に残ったコメントを<strong>サムネ・表示名・匿名 Identicon</strong>付きで振り返りやすくし、
+              長時間配信でも顔ぶれの記憶を残しやすい方向をLP上で見せます。
+            </p>
+          </div>
+          <div class="board fade d1">
+            <div class="lp-html-report-preview__surface" data-lp-feature="html-save-avatar-preview">
+              <div class="lp-html-report-preview__toolbar">
+                <span class="lp-html-report-preview__file">2026-06-02_lv123456789.html</span>
+                <span class="lp-html-report-preview__pill">PC保存・HTML出力</span>
+                <span class="lp-html-report-preview__pill">検索可</span>
+                <span class="lp-html-report-preview__pill">サムネ付き振り返り</span>
+              </div>
+              <div class="lp-html-report-preview__search" aria-hidden="true">
+                <span class="lp-html-report-preview__search-icon">⌕</span>
+                <span class="lp-html-report-preview__search-label">来てくれた人・コメント本文を、この保存ファイルの中から探せるイメージ</span>
+              </div>
+              <div class="lp-html-report-preview__panel">
+                <h3>来てくれた人がサムネ付きで分かる</h3>
+                <p>
+                  この枠で記録に残った応援コメントの人を、あとから辿りやすくする見本です。
+                  数字の合計だけで終わらず、「誰が来てくれたか」を思い出しやすくします。
+                </p>
+                <div class="lp-site-look-mock__avatar-scroll" aria-hidden="true">
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <div class="lp-mock-identicon lp-mock-identicon--a" aria-hidden="true" title="Identicon 見本"></div>
+                    <span>a:0zxK...</span><span>匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>119410388</span><span>ちんたまくん</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>123192997</span><span>ガチブリ</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>125222316</span><span>user520...</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>134004020</span><span>sigh2525</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/kitsune-yukkuri-smile-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>27380116</span><span>Tくん</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <div class="lp-mock-identicon lp-mock-identicon--b" aria-hidden="true" title="Identicon 見本"></div>
+                    <span>a:2YTC...</span><span>匿名</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/tanuki-yukkuri-smile-mouth-closed.webp" width="32" height="32" alt="" decoding="async">
+                    <span>91428901</span><span>ネギトロ</span>
+                  </div>
+                  <div class="lp-site-look-mock__avatar-cell">
+                    <img loading="lazy" src="images/yukkuri/link-yukkuri-smile-mouth-open.webp" width="32" height="32" alt="" decoding="async">
+                    <span>17403248</span><span>本隊</span>
+                  </div>
+                </div>
+                <p class="lp-html-report-preview__note">
+                  ※「来てくれた人」は、このPCで記録できたコメントと識別情報の範囲です。全視聴者の完全一覧ではありません。
+                </p>
+              </div>
+            </div>
+            <div class="yukkuri-thread fade d2 lp-mkt-yukkuri">
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="りんく" width="92" height="92" loading="lazy" decoding="async">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  HTML保存で最初に見たいのは、<strong>その枠に来てくれた人の顔ぶれ</strong>なのだ。グラフの前に、サムネと表示名で「この人たちがいた」を残せると、振り返りの温度がかなり変わるのだ。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  こん太としては、<strong>件数だけよりサムネ付き</strong>のほうがうれしいのだ。あとから見返したとき、「あ、この人も来てたんだ」が分かると、実際の配信の空気を思い出しやすいのだ。
+                </div>
+                <div class="speaker">
+                  <img src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="こん太" width="92" height="92" loading="lazy" decoding="async">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="たぬ姉" width="92" height="92" loading="lazy" decoding="async">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  将来の有料化を考えるなら、<strong>HTML保存で来てくれた人が分かる土台</strong>は基本機能として残しやすいのだ。料金が乗りやすいのは、この先の比較・深掘り・自動化の層なのだ。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="algorithm">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2>「推定同時接続」は、どうやって計算しているの？</h2>
+            <p>
+              ニコ生には同時接続 API がありません。配信ページが表示する数字は累計来場者数（watchCount）です。
+              君斗りんくの追憶のきらめきは、コメントと来場者の情報から独自に推定しています。
+            </p>
+            <p>
+              この推定は、世界のライブ配信研究で使われてきた考え方
+              （<strong>リトルの法則</strong>・<strong>チャット密度</strong>・<strong>参加不平等（lurker は視聴者の 6〜9 割）</strong>）
+              を下敷きにしています。「ニコ生に無い同接を、限りなく近い計算式で出す」のがこのアプリの特徴です。
+            </p>
+          </div>
+
+          <div class="board fade d1">
+            <h3>3人がアルゴリズムを解説するのだ</h3>
+            <p>推定同時接続は、2つのシグナルの幾何平均で算出しています。役割は<strong>りんく＝式と前提の説明</strong>、<strong>こん太＝ファン目線でついてくる</strong>、<strong>たぬ姉＝統合と例外</strong>くらいのイメージです。</p>
+            <div class="yukkuri-thread">
+              <div class="y-row">
+                <div class="speaker">
+                  <img decoding="async" loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-half-eyes-mouth-open.webp" alt="りんく">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  まず<strong>シグナル A「アクティブコメンター法」</strong>なのだ。<br>
+                  直近 5 分間にコメントしたユニークな人数を数えて、<strong>動的倍率</strong>をかけるのだ。
+                  <div class="formula">
+                    <span class="formula-label sig-a">Signal A</span><br>
+                    <span class="var">A</span> <span class="op">=</span> <span class="var">activeCommenters</span><sub>5min</sub> <span class="op">×</span> <span class="var">m</span>(<span class="var">visitors</span>)
+                    <br><span class="comment">activeCommenters = 直近5分のユニークコメンター数</span>
+                    <br><span class="comment">m(visitors) = 来場者数から対数補間で算出する動的倍率</span>
+                  </div>
+                  倍率は来場者数に応じて変わるのだ。大規模配信ほどコメント参加率が下がるから倍率が上がるのだ。
+                  <div class="formula-table-wrap">
+                  <table class="formula-table">
+                    <tr><th>来場者数</th><th>倍率 m</th><th>意味</th></tr>
+                    <tr><td>〜50</td><td>×4</td><td>小規模：参加率が高い</td></tr>
+                    <tr><td>500</td><td>×6</td><td></td></tr>
+                    <tr><td>1,000</td><td>×7</td><td>中規模のデフォルト</td></tr>
+                    <tr><td>3,000</td><td>×10</td><td>Dさん較正ポイント</td></tr>
+                    <tr><td>8,000</td><td>×15</td><td>Aさん較正ポイント</td></tr>
+                    <tr><td>50,000〜</td><td>×25</td><td>大規模：lurker effect 最大</td></tr>
+                  </table>
+                  </div>
+                  <span class="comment" style="font-size:.85rem">中間値は対数補間で滑らかに繋ぐのだ。ちくわちゃんランキング pts ≈ 同接として較正しているのだ。</span>
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  次に<strong>シグナル B「滞留率法」</strong>なのだ。<br>
+                  累計来場者数に、配信経過時間に応じた<strong>指数減衰の滞留率</strong>をかけるのだ。
+                  <div class="formula">
+                    <span class="formula-label sig-b">Signal B</span><br>
+                    <span class="var">B</span> <span class="op">=</span> <span class="var">visitors</span> <span class="op">×</span> <span class="var">r</span>(<span class="var">t</span>)
+                    <br><br>
+                    <span class="var">r</span>(<span class="var">t</span>) <span class="op">=</span> max( 0.08, &nbsp;0.48 <span class="op">×</span> e<sup><span class="op">−</span>0.005 <span class="op">×</span> <span class="var">t</span></sup> )
+                    <br><span class="comment">visitors = 累計来場者数、t = 配信経過分数</span>
+                    <br><span class="comment">0.48 = 開始直後のピーク滞留率、0.08 = 底値（長時間配信の下限）</span>
+                  </div>
+                  <div class="formula-table-wrap">
+                  <table class="formula-table">
+                    <tr><th>経過</th><th>滞留率 r(t)</th><th>例：来場 3,000人</th></tr>
+                    <tr><td>0分</td><td>48%</td><td>→ 1,440人</td></tr>
+                    <tr><td>30分</td><td>41%</td><td>→ 1,230人</td></tr>
+                    <tr><td>60分</td><td>35%</td><td>→ 1,050人</td></tr>
+                    <tr><td>120分</td><td>26%</td><td>→ 780人</td></tr>
+                    <tr><td>180分</td><td>20%</td><td>→ 600人</td></tr>
+                    <tr><td>300分〜</td><td>8%（底値）</td><td>→ 240人</td></tr>
+                  </table>
+                  </div>
+                  来場者がたくさんいても、時間が経つと離脱していく自然な減り方を表現しているのだ。
+                </div>
+                <div class="speaker">
+                  <img decoding="async" loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-half-eyes-mouth-open.webp" alt="こん太">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img decoding="async" loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-half-eyes-mouth-open.webp" alt="たぬ姉">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  最後にこの 2 つを<strong>幾何平均</strong>で統合するのだ。
+                  <div class="formula">
+                    <span class="formula-label combined">統合</span><br>
+                    <span class="var">estimated</span> <span class="op">=</span> √( <span class="var">A</span> <span class="op">×</span> <span class="var">B</span> )
+                    <br><span class="comment">算術平均 (A+B)/2 ではなく幾何平均を使うことで、片方が極端でも引っ張られにくいのだ</span>
+                  </div>
+                  でも A と B が両方揃わないこともあるのだ。そのときはこうなるのだ。
+                  <div class="formula">
+                    <span class="comment">■ 分岐ロジック</span><br>
+                    A &gt; 0 かつ B &gt; 0 → <span class="var">√(A × B)</span> &nbsp;<span class="comment">… combined</span><br>
+                    A &gt; 0 かつ B = 0 → <span class="var">A</span> &nbsp;<span class="comment">… active_only（配信経過不明）</span><br>
+                    A = 0 かつ B &gt; 0 → <span class="var">B</span> &nbsp;<span class="comment">… retention_only（コメントなし）</span><br>
+                    A = 0 かつ B = 0 → <span class="var">0</span> &nbsp;<span class="comment">… none（データ不足）</span>
+                  </div>
+                  <span class="comment" style="font-size:.85rem">active_only のときはソフトキャップ（visitors × 35%）がかかるのだ。combined なら幾何平均が自然に抑制するからキャップ不要なのだ。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="board fade d2" style="margin-top:20px">
+            <h3>較正データと安全弁</h3>
+            <div class="two-col">
+              <section class="lane left">
+                <div class="lane-title">較正ポイント</div>
+                <div class="stack">
+                  <div class="node gold"><strong>Dさん配信</strong><span>30 active / 2,580 来場 → 305 pts → 倍率 ≈ 10</span></div>
+                  <div class="node brick"><strong>Aさん配信</strong><span>60 active / 8,754 来場 → 929 pts → 倍率 ≈ 15</span></div>
+                  <div class="node red"><strong>Yさん配信</strong><span>94 active / 1,114 来場 → ソフトキャップ適用で ≈ 390</span></div>
+                </div>
+                <div class="formula" style="margin-top:14px">
+                  <span class="comment">■ Aさん配信の計算例</span><br>
+                  <span class="var">A</span> = 60 <span class="op">×</span> 15 = <strong>900</strong>
+                  <br><span class="var">B</span> = 8,754 <span class="op">×</span> r(173min) = 8,754 <span class="op">×</span> 0.20 ≈ <strong>1,751</strong>
+                  <br><span class="var">estimated</span> = √(900 × 1,751) ≈ <strong>1,255</strong>
+                  <br><span class="comment">実測（ちくわpt）929 → オーダーとして妥当</span>
+                </div>
+                <div class="lane-note">ちくわちゃんランキングのポイント ≈ 同時接続の代理指標として、実測と照合しているのだ。</div>
+              </section>
+              <section class="lane right">
+                <div class="lane-title">安全弁（キャップ）</div>
+                <div class="stack">
+                  <div class="node blue"><strong>ソフトキャップ</strong><span>コメンター法のみ（配信経過不明）のとき、来場者数 × 35% を上限にするのだ。高エンゲージメント配信での過大推定を防ぐ安全弁なのだ。</span></div>
+                  <div class="node slate"><strong>ハードキャップ</strong><span>どの方法でも、推定値は累計来場者数を超えないのだ。来場より多い同接はありえないのだ。</span></div>
+                </div>
+                <div class="lane-note">キャップはあくまで安全装置。幾何平均の統合だけで、ほとんどの配信で自然な範囲に収まるのだ。</div>
+              </section>
+            </div>
+          </div>
+
+          <div class="board fade d3" style="margin-top:20px">
+            <h3>なぜ「来場者数」と「推定同時接続」が違うの？</h3>
+            <div class="yukkuri-thread">
+              <div class="y-row">
+                <div class="speaker">
+                  <img decoding="async" loading="lazy" width="400" height="400" src="images/yukkuri/link-yukkuri-normal-mouth-open.webp" alt="りんく">
+                  <span>りんく</span>
+                </div>
+                <div class="bubble">
+                  ニコ生の配信ページにある数字（右上の 👁 アイコン）は<strong>累計来場者数</strong>なのだ。
+                  配信中にどんどん増えるけど、離脱した人も含むから「今何人見ているか」とは違うのだ。
+                </div>
+              </div>
+              <div class="y-row reverse">
+                <div class="bubble">
+                  たとえば来場 3,000 人 / 3 時間経過の配信を計算してみるのだ。
+                  <div class="formula">
+                    <span class="comment">■ 例：来場 3,000 / 経過 180 分 / 5分内コメンター 40 人</span><br>
+                    <span class="var">A</span> = 40 <span class="op">×</span> m(3000) = 40 <span class="op">×</span> 10 = <strong>400</strong><br>
+                    <span class="var">B</span> = 3,000 <span class="op">×</span> r(180) = 3,000 <span class="op">×</span> 0.20 = <strong>600</strong><br>
+                    <span class="var">推定同接</span> = √(400 × 600) ≈ <strong>~490 人</strong><br>
+                    <span class="comment">来場者数「3,000」とは大きく異なるのだ</span>
+                  </div>
+                  推定同時接続は「今、ここにいる人」の近似値なのだ。
+                </div>
+                <div class="speaker">
+                  <img decoding="async" loading="lazy" width="400" height="400" src="images/yukkuri/kitsune-yukkuri-normal.webp" alt="こん太">
+                  <span>こん太</span>
+                </div>
+              </div>
+              <div class="y-row">
+                <div class="speaker">
+                  <img decoding="async" loading="lazy" width="400" height="400" src="images/yukkuri/tanuki-yukkuri-normal-mouth-closed.webp" alt="たぬ姉">
+                  <span>たぬ姉</span>
+                </div>
+                <div class="bubble">
+                  あくまで独自推定なので、公式の同接表示ではないのだ。
+                  でも「応援してくれている人は今どのくらいいるんだろう」を見るための参考値として、
+                  <strong>反応の数字に振り回されにくい体験</strong>の助けになればいいのだ。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="board fade d3" style="margin-top:20px">
+            <h3>世界の推定研究を下敷きにしているのだ</h3>
+            <p>同接を公開しない配信（ニコ生・TikTok など）では、外部ツールも含めて「推定」が世界標準なのだ。下の3つの考え方を土台にしているのだ。</p>
+            <div class="two-col">
+              <section class="lane left">
+                <div class="lane-title">土台にしている考え方</div>
+                <div class="stack">
+                  <div class="node blue"><strong>リトルの法則 L = λ × W</strong><span>同時にいる人数 ＝ 来場の増えるペース（人/分）× 平均滞在時間。性能工学でも「同時ユーザー数 ＝ スループット × 滞在」で使う定番なのだ。シグナル B（滞留率法）はこの簡易版なのだ。</span></div>
+                  <div class="node gold"><strong>参加不平等（90-9-1 / lurker 6〜9割）</strong><span>オンラインでは見る専が大多数で、コメントするのは1〜数割。だからコメンター数に倍率をかけて全体を推定するのだ（シグナル A）。規模が大きいほど lurker 率が上がる実測とも一致するのだ。</span></div>
+                  <div class="node brick"><strong>チャット密度（コメ/分）</strong><span>YouTube も内部指標にしている「コメント速度 ÷ 同接」。コメントの勢いは“今いる人数”の有力な手がかりなのだ。</span></div>
+                </div>
+                <div class="lane-note">出典の考え方：Little's law（待ち行列理論）／Nielsen の参加不平等（90-9-1）／Twitch の lurker 実測 60〜90%／YouTube のチャット密度。</div>
+              </section>
+              <section class="lane right">
+                <div class="lane-title">さらに精度を上げる研究中の信号</div>
+                <div class="stack">
+                  <div class="node slate"><strong>シグナル C：リトルの法則（研究中）</strong><span>来場者数の時系列の傾きから「1分あたり何人来たか」を実測し、平均滞在時間をかけて同接を出すのだ。原理ベースでいちばん素直なのだ。</span></div>
+                  <div class="node slate"><strong>シグナル D：チャット密度（研究中）</strong><span>コメ/分を「1人あたりの発言ペース」で割って“今いる人数”を出すのだ。盛り上がりに即応できるのだ。</span></div>
+                </div>
+                <div class="lane-note">C・D は現在のシグナル A・B に<strong>足す</strong>形で検証中なのだ（既存の計算は壊さないのだ）。揃うほど推定の幅が狭まるのだ。</div>
+              </section>
+            </div>
+          </div>
+
+          <div class="board fade d3" style="margin-top:20px">
+            <h3>グラフで見る推定の3つの土台</h3>
+            <p>言葉だけだと分かりにくいので、上の考え方を図にしてみたのだ。①②はアプリが実際に使っている係数をそのまま描いているのだ。</p>
+            <div class="lp-est-charts">
+              <div class="lp-est-chart">
+                <h4>① 規模が大きいほど倍率↑（参加不平等）</h4>
+                <p>来場が増えるほど「見る専」が増え、コメンターにかける倍率 m を上げるのだ（Twitch 等の lurker 6〜9 割の実測とも整合）。</p>
+                <svg viewBox="0 0 400 240" role="img" aria-label="来場規模が大きいほど倍率mが上がる曲線">
+                  <line class="lp-est-grid" x1="50" y1="70.5" x2="382" y2="70.5"/>
+                  <line class="lp-est-grid" x1="50" y1="151.4" x2="382" y2="151.4"/>
+                  <line class="lp-est-axis" x1="50" y1="24" x2="50" y2="200"/>
+                  <line class="lp-est-axis" x1="50" y1="200" x2="382" y2="200"/>
+                  <text class="lp-est-tick" x="46" y="73" text-anchor="end">×20</text>
+                  <text class="lp-est-tick" x="46" y="154" text-anchor="end">×10</text>
+                  <text class="lp-est-tick" x="46" y="203" text-anchor="end">×4</text>
+                  <polyline fill="none" stroke="#c98e2b" stroke-width="2.5" stroke-linejoin="round" points="50,200 157,183.8 189,175.7 240,151.4 285,111 370,30"/>
+                  <g fill="#9a5c08">
+                    <circle cx="50" cy="200" r="3.2"/>
+                    <circle cx="157" cy="183.8" r="3.2"/>
+                    <circle cx="189" cy="175.7" r="3.2"/>
+                    <circle cx="240" cy="151.4" r="3.2"/>
+                    <circle cx="285" cy="111" r="3.2"/>
+                    <circle cx="370" cy="30" r="3.2"/>
+                  </g>
+                  <text class="lp-est-val" x="370" y="22" text-anchor="middle">×25</text>
+                  <g class="lp-est-tick" text-anchor="middle">
+                    <text x="50" y="214">50</text>
+                    <text x="157" y="214">500</text>
+                    <text x="189" y="214">1千</text>
+                    <text x="240" y="214">3千</text>
+                    <text x="285" y="214">8千</text>
+                    <text x="370" y="214">5万</text>
+                  </g>
+                  <text class="lp-est-label" x="216" y="231" text-anchor="middle">来場規模（人・対数）</text>
+                </svg>
+              </div>
+              <div class="lp-est-chart">
+                <h4>② 時間が経つほど残る人は減る（滞留率）</h4>
+                <p>累計来場に「滞留率 r(t)」をかけるのだ。開始直後 48% から指数的に減り、底値 8% で下げ止まるのだ。</p>
+                <svg viewBox="0 0 400 240" role="img" aria-label="配信経過が長いほど滞留率が下がる曲線">
+                  <line class="lp-est-grid" x1="50" y1="36.8" x2="382" y2="36.8"/>
+                  <line class="lp-est-grid" x1="50" y1="172.8" x2="382" y2="172.8"/>
+                  <line class="lp-est-axis" x1="50" y1="24" x2="50" y2="200"/>
+                  <line class="lp-est-axis" x1="50" y1="200" x2="382" y2="200"/>
+                  <text class="lp-est-tick" x="46" y="40" text-anchor="end">48%</text>
+                  <text class="lp-est-tick" x="46" y="176" text-anchor="end">8%</text>
+                  <polyline fill="none" stroke="#255d9b" stroke-width="2.5" stroke-linejoin="round" points="50,36.8 82,59.5 114,79.1 146,95.9 178,110.4 242,133.6 306,150.8 370,163.6"/>
+                  <g fill="#1f568d">
+                    <circle cx="50" cy="36.8" r="3.2"/>
+                    <circle cx="114" cy="79.1" r="3.2"/>
+                    <circle cx="178" cy="110.4" r="3.2"/>
+                    <circle cx="242" cy="133.6" r="3.2"/>
+                    <circle cx="370" cy="163.6" r="3.2"/>
+                  </g>
+                  <text class="lp-est-tick" x="58" y="170" text-anchor="start">底値 8%</text>
+                  <g class="lp-est-tick" text-anchor="middle">
+                    <text x="50" y="214">0分</text>
+                    <text x="114" y="214">60分</text>
+                    <text x="178" y="214">120分</text>
+                    <text x="242" y="214">180分</text>
+                    <text x="370" y="214">300分</text>
+                  </g>
+                  <text class="lp-est-label" x="216" y="231" text-anchor="middle">配信からの経過時間</text>
+                </svg>
+              </div>
+              <div class="lp-est-chart">
+                <h4>③ 信号が増えるほど“幅”が狭まる</h4>
+                <p>信号を足すほど「ありえる範囲」が狭まるのだ。だから表示も幅つき（例：150〜320）で正直に出すのだ。③は考え方のイメージなのだ。</p>
+                <svg viewBox="0 0 400 240" role="img" aria-label="シグナルが増えるほど推定の幅が狭まる図">
+                  <line class="lp-est-grid" x1="216" y1="34" x2="216" y2="208"/>
+                  <text class="lp-est-label" x="216" y="26" text-anchor="middle">推定の中心</text>
+                  <text class="lp-est-label" x="50" y="52" text-anchor="start">A だけ（コメンター法）</text>
+                  <rect x="96" y="58" width="240" height="20" rx="10" fill="#637081" fill-opacity="0.45"/>
+                  <circle cx="216" cy="68" r="3.6" fill="#46515f"/>
+                  <text class="lp-est-tick" x="342" y="72" text-anchor="start">広い</text>
+                  <text class="lp-est-label" x="50" y="112" text-anchor="start">A＋B（現行）</text>
+                  <rect x="140" y="118" width="152" height="20" rx="10" fill="#3472b0" fill-opacity="0.5"/>
+                  <circle cx="216" cy="128" r="3.6" fill="#1f568d"/>
+                  <text class="lp-est-label" x="50" y="172" text-anchor="start">A＋B＋C＋D（目標）</text>
+                  <rect x="176" y="178" width="80" height="20" rx="10" fill="#c98e2b" fill-opacity="0.6"/>
+                  <circle cx="216" cy="188" r="3.6" fill="#9a5c08"/>
+                  <text class="lp-est-tick" x="262" y="192" text-anchor="start">狭い</text>
+                </svg>
+              </div>
+            </div>
+            <div class="lane-note" style="margin-top:8px">①②はアプリが使う実際の係数（倍率テーブル／減衰式 r(t)=max(0.08, 0.48·e<sup>−0.005t</sup>)）をそのまま描いているのだ。③は「信号が揃うほど不確かさが減る」考え方のイメージなのだ。</div>
+          </div>
+
+          <div class="board fade d3" style="margin-top:20px">
+            <h3>どのくらい信じていいの？（信用度の正直な話）</h3>
+            <p>
+              ニコ生は配信者にも実際の同接を出さないので、<strong>“答え合わせ”ができません</strong>。
+              だから「ぴったり当てる」より、<strong>幅つき・信頼度つきで正直に出す</strong>方針なのだ。
+            </p>
+            <div class="formula-table-wrap">
+            <table class="formula-table">
+              <tr><th>何を見るか</th><th>信用度の目安</th><th>ひとこと</th></tr>
+              <tr><td>桁・規模感（数百人か数千人か）</td><td>9 割以上</td><td>来場・コメンター・コメント速度が揃って効く</td></tr>
+              <tr><td>トレンド（増減・ピークの位置）</td><td>8〜9 割</td><td>時系列の傾きは素直に出る</td></tr>
+              <tr><td>絶対値が ±20% 以内</td><td>6〜7 割</td><td>lurker 率 6〜9割・平均滞在の幅が効く</td></tr>
+              <tr><td>絶対値が ±10% 以内</td><td>3〜5 割</td><td>答え合わせ無しでは届きにくい</td></tr>
+            </table>
+            </div>
+            <p style="margin-top:14px">
+              なので表示も「<strong>推定 約240人（150〜320・信頼度 中）</strong>」のように、断定ではなく幅で出すのが正直なのだ。
+              チャットから盛り上がりを当てる研究の精度もおおむね 8 割前後で、「もっともらしい目安」がこの種の推定の実力なのだ。
+            </p>
+          </div>
+
+          <div class="board fade d3" style="margin-top:20px">
+            <h3>いずれは“同接を出さない配信”全般へ（対応予定マップ）</h3>
+            <p>同接推定の考え方はサイト共通なのだ。だから「ニコ生から始めて、同接を出さない配信全般へ」広げていくのが狙いなのだ。サイトごとに違うのは<strong>データの取り方</strong>と<strong>文化ごとの係数</strong>だけなのだ。</p>
+            <div class="two-col">
+              <section class="lane left">
+                <div class="lane-title">A群：推定が刺さる（同接が非公開・累計のみ）</div>
+                <div class="formula-table-wrap">
+                <table class="formula-table">
+                  <tr><th>サイト</th><th>同接まわりの状況</th></tr>
+                  <tr><td>ニコ生</td><td>来場者数＝累計。同接は非公開（現行対応）</td></tr>
+                  <tr><td>Pococha</td><td>合計視聴者中心・同接は前面に出さない</td></tr>
+                  <tr><td>SHOWROOM</td><td>星／ポイント・ランキング主体</td></tr>
+                  <tr><td>IRIAM</td><td>視聴者数は控えめ・数字非重視</td></tr>
+                  <tr><td>17LIVE / ふわっち / ミラティブ</td><td>応援pt・累計寄りで同接が読みにくい</td></tr>
+                  <tr><td>TikTok / Instagram / X</td><td>同接を明示しない場面が多い（海外）</td></tr>
+                </table>
+                </div>
+                <div class="lane-note">ここが本アプリの主戦場なのだ。「累計来場 ≠ 今いる人」を推定で埋めるのだ。</div>
+              </section>
+              <section class="lane right">
+                <div class="lane-title">B群：答え合わせに使える（同接が公開）</div>
+                <div class="formula-table-wrap">
+                <table class="formula-table">
+                  <tr><th>サイト</th><th>同接</th></tr>
+                  <tr><td>YouTube Live</td><td>公式に同時視聴者を表示・取得可</td></tr>
+                  <tr><td>Twitch</td><td>公式に同接を表示・取得可</td></tr>
+                  <tr><td>Kick</td><td>公式に同接を表示・取得可</td></tr>
+                  <tr><td>OPENREC / ABEMA ほか</td><td>API 等で同接を取得可</td></tr>
+                </table>
+                </div>
+                <div class="lane-note">B群の“正解の同接”で計算式を較正 → A群へ転用するのだ。式を増やすより、この答え合わせ元を持つことが精度の最大のレバーなのだ。</div>
+              </section>
+            </div>
+            <p style="margin-top:14px;font-size:.9rem;color:var(--muted)">
+              ※各サイトの表示仕様は変わりやすいので、対応着手時に実機で再確認するのだ。設計は「共通の推定コア ＋ サイト別アダプタ ＋ サイト別の係数プロファイル」で、ニコ生をまず固めてから順次広げていくのだ。
+            </p>
+          </div>
+
+          <div class="mini-notes fade d3" style="margin-top:18px">
+            <div class="mini-note"><strong>りんく</strong>（技術）<br>公式に同接 API がないから、コメントと来場の複合で推定しているのだ。精度は完璧じゃないけど、「累計来場 = 今見てる人」という誤解よりはずっと近いのだ。</div>
+            <div class="mini-note"><strong>こん太</strong>（ファン）<br>動的倍率テーブルは実測で較正しているのだ。推しの配信がデカいほど、コメントしてる人の割合は小さく見えるから倍率が上がる、とざっくり覚えればいいのだ。</div>
+            <div class="mini-note"><strong>たぬ姉</strong><br>コメントしていない「見る専」の人も滞留率法で拾えるのがポイントなのだ。コメンターだけ数えたら見る専の人が見えなくなるのだ。</div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="lp-page-more" aria-labelledby="lp-page-more-heading">
+        <div class="shell">
+          <h2 id="lp-page-more-heading">ほかの説明</h2>
+          <ul class="lp-page-links">
+              <li><a href="./#lp-sb-start">はじめ方</a></li>
+              <li><a href="features.html">機能のくわしい説明</a></li>
+              <li><a href="report.html">マーケ分析レポート</a></li>
+              <li><a href="records.html">記録のしくみと保存先</a></li>
+              <li><a href="story.html">作った理由</a></li>
+          </ul>
+        </div>
+      </nav>
+    </main>
+
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base=""></script>
+    <script src="assets/js/lp-page.js"></script>
+    <script type="module" src="/app/referral-passthrough.js"></script>
+  </body>
+</html>

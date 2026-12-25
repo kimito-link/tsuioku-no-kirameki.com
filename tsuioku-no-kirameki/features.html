@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>機能のくわしい説明 | 君斗りんくの追憶のきらめき</title>
+    <link rel="icon" href="images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+    <meta name="description" content="会場モード・コメビュ・読み上げなど、配信中に使う機能と、対応している10サービスの違いをまとめています。">
+    <meta name="theme-color" content="#0a1228">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="canonical" href="https://tsuioku-no-kirameki.com/features.html">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://tsuioku-no-kirameki.com/features.html">
+    <meta property="og:title" content="機能のくわしい説明 | 君斗りんくの追憶のきらめき">
+    <meta property="og:description" content="会場モード・コメビュ・読み上げなど、配信中に使う機能と、対応している10サービスの違いをまとめています。">
+    <meta property="og:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="君斗りんくの追憶のきらめき">
+    <meta property="og:locale" content="ja_JP">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="assets/css/lp-base.css">
+    <!-- ヘッダー/ドロワー/フッターとゆっくり吹き出しは /live/ と共用。読む順は lp-base.css の頭に書いてある。 -->
+    <link rel="stylesheet" href="assets/css/site-chrome-lp.css">
+    <link rel="stylesheet" href="assets/css/app-download.css">
+    <link rel="stylesheet" href="assets/css/lp-layout.css">
+    <link rel="stylesheet" href="assets/css/yukkuri-thread.css">
+    <link rel="stylesheet" href="assets/css/lp-sections.css">
+    <script>
+      if (location.hash.length > 1) document.documentElement.classList.add('lp-jump');
+      addEventListener('click', (e) => {
+        if (e.target.closest?.('a[href^="#"]')) document.documentElement.classList.add('lp-jump');
+      }, true);
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">メインコンテンツへ</a>
+    <div id="page-top" aria-hidden="true"></div>
+    <script src="assets/js/site-chrome-lp.js" data-part="header" data-base="" data-current="features"></script>
+
+    <main id="main-content">
+      <header class="lp-page-head">
+        <div class="shell">
+          <p class="lp-page-head__back"><a href="./">追憶のきらめき トップ</a></p>
+          <h1>機能のくわしい説明</h1>
+          <p class="lp-page-head__lead">会場モード・コメビュ・読み上げなど、配信中に使う機能と、対応している10サービスの違いをまとめています。</p>
+          <nav aria-label="このページの目次">
+            <ul class="lp-page-links">
+              <li><a href="#supported-platforms">対応10サービス</a></li>
+              <li><a href="#venue">会場モード</a></li>
+              <li><a href="#comeview">コメビュ</a></li>
+              <li><a href="#voice-reading">読み上げ</a></li>
+              <li><a href="#yukkuri-face-avatar">匿名さんの顔アイコン</a></li>
+              <li><a href="#lp-support-counting">応援の数え方</a></li>
+              <li><a href="#supporter-power">応援者パワー診断</a></li>
+              <li><a href="#status-share">状態ページ</a></li>
+              <li><a href="#difference">ほかのツールとの違い</a></li>
+            </ul>
+          </nav>
+        </div>
+      </header>
+
+      <section class="section" id="supported-platforms" aria-labelledby="supported-platforms-heading" data-lp-feature="supported-platforms">
+        <div class="shell">
+          <div class="board">
+            <div class="section-head" style="margin-bottom:var(--space-md)">
+              <h2 id="supported-platforms-heading">対応10サービスと、サービスごとの見える数字・言葉</h2>
+              <p>
+                <strong>ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の 10 サービス</strong>に対応しています。
+                どのサービスでも、配信ページを開いて記録すると、コメントと応援を<strong>この PC の中</strong>（<code>chrome.storage.local</code> / IndexedDB）に残し、横の欄・会場・コメビュ・VOICEVOX 読み上げを<strong>無料</strong>で使えます。
+                公式の数字とこの PC の記録の数は区別して表示し、<strong>他のサービスの言葉や無い数字は出しません</strong>。
+              </p>
+            </div>
+            <div class="lp-pf-tabs" role="tablist" aria-label="対応サービス切り替え">
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="true" aria-controls="pf-panel-niconico" id="pf-tab-niconico" data-pf-tab="niconico">ニコ生</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-youtube" id="pf-tab-youtube" data-pf-tab="youtube">YouTube</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-twitch" id="pf-tab-twitch" data-pf-tab="twitch">Twitch</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-kick" id="pf-tab-kick" data-pf-tab="kick">Kick</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-showroom" id="pf-tab-showroom" data-pf-tab="showroom">SHOWROOM</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-whowatch" id="pf-tab-whowatch" data-pf-tab="whowatch">ふわっち</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-mixch" id="pf-tab-mixch" data-pf-tab="mixch">ミクチャ</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-tiktok" id="pf-tab-tiktok" data-pf-tab="tiktok">TikTok LIVE</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-twitcasting" id="pf-tab-twitcasting" data-pf-tab="twitcasting">ツイキャス</button>
+              <button type="button" class="lp-pf-tab" role="tab" aria-selected="false" aria-controls="pf-panel-abema" id="pf-tab-abema" data-pf-tab="abema">ABEMA</button>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-niconico" aria-labelledby="pf-tab-niconico">
+              <div class="lp-pf-panel__head">
+                <h3>ニコニコ生放送（niconico）</h3>
+                <span class="lp-badge lp-badge--free">スマホ共有：可（初期 OFF・24時間削除）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>推定同時接続（独自推定）／ 来場者 ／ 本家コメ・経過 ／ 広告 pt ／ ギフト pt ／ なふだ ／ 興味タグ ／ 匿名（184）</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント記録・後補完・配信終了後回収 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>応援コメントをこの PC に記録。後補完や配信終了後の一括回収にも対応します。</p>
+                  <p class="lp-pf-gain">あると：流れ去った言葉を放送後も手元で辿れる。／ 無いと：流れて振り返れない。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>推定同時接続・来場者・広告 pt・ギフト pt <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>独自推定の「推定同時接続」と、公式の来場・本家コメ・広告 pt・ギフト pt・なふだを同じ欄で表示。</p>
+                  <p class="lp-pf-gain">あると：公式数字とこの PC の記録件数を並べて追える。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>3 レーン・会場・コメビュ・読み上げ・送信 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>りんく / こん太 / たぬ姉の 3 レーン、匿名 identicon、VOICEVOX 読み上げ、音声コメント（Windows）に対応。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：興味タグ・ギフトの瞬間・メディアキット <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>興味タグ別来場、広告・来場→コメント変換、ギフトの瞬間・深掘り、メディアキットを 1 枚の HTML に。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-youtube" aria-labelledby="pf-tab-youtube" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>YouTube Live</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>同時視聴者数 ／ スーパーチャット ／ メンバー ／ スーパーステッカー ／ 公式「トップファン」（読めたとき）／ 円換算（推定）</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・スーパーチャット記録とリプレイ補完 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>配信ページとチャット欄から時系列に記録し、アーカイブのリプレイチャットも取り寄せます。</p>
+                  <p class="lp-pf-gain">あると：スパチャやメンバー加入が時系列で残る。／ 無いと：配信終了後に流れて追いにくい。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>同時視聴者数・トップファン・スパチャ合計 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>公式の同時視聴者数（推定では埋めません）と、公式が読めたときの「トップファン」・スパチャ合計額を表示。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>コメント送信・会場・コメビュ・読み上げ <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>サイドパネル・会場から公式チャットへ送信でき、会場モードや VOICEVOX 読み上げも使えます。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：スーパーチャットとメンバーの時刻・円換算（推定） <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>課金とメンバー加入の時刻、通貨の円換算（推定）、チャンネル登録者（概数）の増減まで分析 HTML に記録（<strong>使えます</strong>）。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-twitch" aria-labelledby="pf-tab-twitch" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>Twitch</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数 ／ Bits ／ サブスク ／ ギフトサブ ／ レイド ／ ハイプトレイン ／ Twitch 公式の Bits ランキング</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・Bits・サブスク・レイド等の記録 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>チャット・Bits・サブスク・ギフトサブ・レイド（回数と人数合計）をこの PC に記録。絵文字も画像で表示します。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>視聴者数・公式 Bits ランキング・2つめの順位欄 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>公式の視聴者数と公式 Bits ランキング（読めたとき）に加え、この PC で記録したサブスク・ギフトサブ履歴を表示。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>コメント送信・会場・コメビュ・読み上げ <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>パネル・会場からの送信と、共通の会場モード・OBS 透過コメビュ・読み上げに対応します。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：Bits・サブスク・レイドの時刻、ハイプトレイン <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>課金とレイドのタイミング、フォロワー推移・直前60秒コメント（推定）まで分析 HTML で振り返れます（<strong>使えます</strong>）。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-kick" aria-labelledby="pf-tab-kick" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>Kick</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数 ／ Kicks ／ サブスク ／ ギフトサブ ／ Kick 公式の Kicks ランキング ／ 歴代トップKICKユーザー ／ 匿名</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・Kicks・サブスク・ギフトサブ記録 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>Kick の言葉のまま記録し、絵文字も画像で表示。2つめの欄ではギフトサブの履歴も確認できます。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>視聴者数・公式 Kicks ランキング・コメント送信 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>公式の視聴者数と公式 Kicks ランキングを表示。欄からのコメント送信・会場・コメビュ・読み上げにも対応。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：Kicks とサブスクの時刻 <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>Kicks とサブスクが届いた時刻、フォロワー推移まで分析 HTML に記録します（<strong>使えます</strong>）。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-showroom" aria-labelledby="pf-tab-showroom" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>SHOWROOM</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数 ／ ギフト（pt） ／ 貢献ランキング ／ イベント順位 ／ イベント pt ／ 目標 Lv（支援 pt）</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・ギフト（pt）の記録と貢献ランキング <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>公式の「貢献ランキング」（2つめの欄）と、この PC に記録したギフト履歴（pt 単位）を並べて見られます。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>イベント順位・イベント pt・目標 Lv <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>部屋の画面に出ている公式のイベント順位・イベント pt・目標 Lv までの距離を表示。コメント送信・読み上げ等も利用可能。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：ギフト pt の多い時刻・イベント順位 <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>ギフトが集まった時間帯とイベント順位、直前60秒コメント（推定）等の章を分析 HTML に出力します（<strong>使えます</strong>）。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-whowatch" aria-labelledby="pf-tab-whowatch" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>ふわっち（whowatch）</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数 ／ アイテム ／ 累計視聴（ページの数） ／ イベント順位</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・アイテムの記録と合計順 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>この PC にコメントとアイテムの履歴を残し、アイテムの合計順で誰が応援してくれたか振り返れます。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>視聴者数・累計視聴・イベント順位・送信 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>公式の視聴者数・累計視聴・イベント順位を表示。コメント送信・会場・コメビュ・読み上げに対応。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：アイテムの多い時刻・累計視聴・イベント順位 <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>アイテムが集まった時間とページの累計視聴数、イベント順位を分析 HTML にまとめます。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-mixch" aria-labelledby="pf-tab-mixch" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>ミクチャ（mixch）</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数 ／ ギフト（コイン） ／ ファン登録 ／ ファン ／ ガチファン ／ ライバーランク pt ／ 今月のファンランキング ／ 匿名</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・ギフト（コイン）の記録と匿名表示 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>コメントとギフト履歴（コイン）をこの PC に記録。名前の無い贈り主は「匿名」として誤った本名で出しません。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>レベル・ファン・ガチファン・今月のファンランキング <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>画面の言葉のまま「ガチファン」やライバーランク pt・イベント順位・公式「今月のファンランキング」を表示（実ページと値がずれるイベント pt は出しません）。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：ファン登録とコインの時刻・イベント順位 <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>ファン登録と課金のタイミング、イベント順位を単位の注記付きで分析 HTML に記録します。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-tiktok" aria-labelledby="pf-tab-tiktok" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>TikTok LIVE</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数 ／ ギフト（コイン） ／ LIVE ／ 配信中の視聴者ランキング</p>
+              <p class="lp-pf-words"><strong>つなぎ方：</strong>配信者の Chrome で開いている TikTok LIVE のページが受け取っているコメント・ギフトを、そのまま読み取ります。追憶のサーバーや外部のサーバーから TikTok につなぐことはありません。コメントを送るのは、パネルや会場から自分で送ったときだけです。</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・ギフト（コイン）と視聴者ランキング <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>LIVE のコメント・ギフト履歴（コイン）と、公式「配信中の視聴者ランキング」・視聴者数を記録・表示します。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>コメント送信・会場・コメビュ・読み上げ <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>パネル・会場からの送信、会場モード、OBS 透過コメビュ、VOICEVOX 読み上げに対応。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：コインの多い時刻 <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>LIVE でギフトが集まった時間帯やフォロワー推移を分析 HTML で振り返れます（<strong>使えます</strong>）。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-twitcasting" aria-labelledby="pf-tab-twitcasting" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>ツイキャス（TwitCasting）</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴者数（現在 / 累計）／ コメント ／ ギフト ／ 🍡（スコア）／ サポーターランキング（配信者ページの公式順位）</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>コメント・ギフト（🍡スコア）の記録と公式順位 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>配信ページの現在/累計視聴者数・コメント数・公式「サポーターランキング」（5分おき読取）と、この PC のギフト履歴（🍡スコア）を表示。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>コメント送信・会場・コメビュ・読み上げ・匿名表示 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>欄からの送信や会場モード・VOICEVOX 読み上げに加え、匿名表示にも対応しています。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：スコアとギフトの時刻・累計（ページの数） <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>ギフトが集まった時間とページの累計数、フォロワー推移を分析 HTML に残します（<strong>使えます</strong>）。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-panel" role="tabpanel" id="pf-panel-abema" aria-labelledby="pf-tab-abema" hidden>
+              <div class="lp-pf-panel__head">
+                <h3>ABEMA</h3>
+                <span class="lp-badge lp-badge--note">スマホ共有：送らない（PC のみ）</span>
+              </div>
+              <p class="lp-pf-words"><strong>使う言葉：</strong>視聴数 ／ コメント ／ 番組</p>
+              <div class="lp-pf-grid">
+                <article class="lp-pf-card">
+                  <h4>番組のコメント記録と視聴数・コメント数 <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>番組のコメントをこの PC に記録し、ページの「視聴数」と公式コメント数・経過を表示します。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>コメント送信・会場・コメビュ・読み上げ <span class="lp-badge lp-badge--free">無料</span></h4>
+                  <p>ギフトの段を出さずに、コメント中心で会場モード・OBS 透過コメビュ・読み上げ・送信が使えます。</p>
+                </article>
+                <article class="lp-pf-card">
+                  <h4>マーケ分析：コメントの多い時刻・視聴数の推移 <span class="lp-badge lp-badge--paid">有料</span></h4>
+                  <p>盛り上がりの時間と視聴数（ページの数）の推移を記録。ギフト章やフォロワー章は出しません。</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="lp-pf-overview-wrap">
+              <table class="lp-pf-overview" aria-label="10サービス対応早見表">
+                <thead>
+                  <tr>
+                    <th>サービス</th>
+                    <th>記録・会場・コメビュ・読み上げ</th>
+                    <th>使う固有の言葉・公式欄</th>
+                    <th>マーケ分析</th>
+                    <th>スマホ共有</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>ニコ生</strong></td><td>無料</td><td>推定同時接続・来場者・本家コメ・広告pt・ギフトpt・なふだ</td><td>有料（専用章含む）</td><td>可（初期OFF）</td></tr>
+                  <tr><td><strong>YouTube</strong></td><td>無料</td><td>同時視聴者数・スパチャ・メンバー・トップファン・円換算(推定)</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>Twitch</strong></td><td>無料</td><td>視聴者数・Bits・サブスク・ギフトサブ・レイド・Bitsランキング</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>Kick</strong></td><td>無料</td><td>視聴者数・Kicks・サブスク・ギフトサブ・Kicksランキング</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>SHOWROOM</strong></td><td>無料</td><td>視聴者数・ギフト(pt)・貢献ランキング・イベント順位/pt/目標Lv</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>ふわっち</strong></td><td>無料</td><td>視聴者数・アイテム・累計視聴・イベント順位</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>ミクチャ</strong></td><td>無料</td><td>視聴者数・ギフト(コイン)・ファン・ガチファン・今月のファンランキング</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>TikTok LIVE</strong></td><td>無料</td><td>視聴者数・ギフト(コイン)・LIVE・配信中の視聴者ランキング</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>ツイキャス</strong></td><td>無料</td><td>視聴者数(現在/累計)・ギフト(🍡スコア)・公式サポーターランキング</td><td>有料</td><td>送らない</td></tr>
+                  <tr><td><strong>ABEMA</strong></td><td>無料</td><td>視聴数・コメント・番組（ギフト欄・フォロワー欄なし）</td><td>有料（ギフト章なし）</td><td>送らない</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="lp-unreleased-box" role="note" aria-label="近日公開の機能">
+              <h3>近日公開</h3>
+              <p style="margin:0 0 6px">
+                以下は <strong>v0.1.2167 時点ではまだ入っていない機能</strong> です（使える機能とは分けて記載しています）。
+              </p>
+              <ul style="margin:0;padding-left:18px">
+                <li><strong>近日公開</strong>：複数配信の統合コメビュ、OBS ブラウザソース HTTPS URL、透過色調整、VOICEVOX の CPU 既定選択など。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="venue" aria-labelledby="venue-heading" data-lp-feature="venue">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="venue-heading">🎪 会場モード: 配信を「ライブ会場」に — みんなで<strong>一緒に過ごしている感</strong>（観客が並ぶ・しゃべると吹き出し・常連さんが光る・読み上げ・アイコンに乗せると分かる／v0.1.707〜1192）</h2>
+            <p>
+              配信ページの下に、コメントした人たちが<strong>アバターで並ぶ「ライブ会場」</strong>が現れます。SHOWROOM のような会場感を、ごちゃごちゃさせず整理して出す、追憶のきらめき独自の体験です。配信を見ながら、ひとりで見ていても<strong>「みんなで一緒に過ごしている」空気</strong>をそのまま感じられます。
+            </p>
+            <figure class="venue-demo fade d1">
+              <div class="venue-demo__frame">
+                <video id="venue-demo-video"
+                  src="images/venue/venue-mode.mp4"
+                  poster="images/venue/venue-poster.jpg"
+                  width="600" height="820"
+                  autoplay loop muted playsinline preload="metadata"
+                  aria-label="会場モードの実機デモ：観客のアバターがペンライトを振り、コメントが吹き出しで出て、常連さんの席が金色に光る様子。読み上げの声つき（音声オフで再生中）"></video>
+                <button type="button" id="venue-demo-sound" class="venue-demo__sound" aria-pressed="false"
+                  aria-label="読み上げの声を聞く（音声オン）">🔈 <span class="venue-demo__sound-label">声を聞く</span></button>
+              </div>
+              <figcaption class="venue-demo__cap">
+                実機の会場モード。<strong>観客が並んでペンライトを振り</strong>、しゃべると<strong>吹き出し</strong>が出て、<strong>常連さん・応援してくれた人の席が金色に光ります</strong>。ひとりの配信でも「満員の会場でみんなと観ている」気持ちに。<br>
+                <span class="venue-demo__cap-voice">🔈「声を聞く」を押すと、<strong>人ごとに違う声の読み上げ</strong>（VOICEVOX 連携）を体験できます。</span><br>
+                <span class="venue-demo__cap-credit">この動画の音声は VOICEVOX（ずんだもん／四国めたん／春日部つむぎ／雨晴はう）で生成しています。</span>
+              </figcaption>
+            </figure>
+            <div class="venue-gallery fade d2">
+              <figure class="venue-gallery__item">
+                <video src="images/venue/venue-living-overview.mp4"
+                  poster="images/venue/venue-living-overview.jpg"
+                  width="900" height="374"
+                  autoplay loop muted playsinline preload="metadata"
+                  aria-label="満員の会場モードの実機映像。たくさんの観客アバターが並び、サムネ（顔写真）を持つ人は大きく金色の縁で際立ち、観客がそよぐように動いて会場全体が生きて見える様子。"></video>
+                <figcaption class="venue-gallery__cap"><strong>満員の「生きている会場」（v0.1.743〜744）</strong><br>実機の大規模配信（観客2500人超）。<strong>サムネ（顔写真）を持つ人がひと目で分かる大きさ＋金色の縁</strong>で際立ち、<strong>観客は静かなときも呼吸するようにそよぎ、盛り上がると一斉に揺れます</strong>。コメントが来ない時間でも「みんなで一緒に観ている」気配が続きます。</figcaption>
+              </figure>
+              <figure class="venue-gallery__item">
+                <video src="images/venue/venue-living-vip.mp4"
+                  poster="images/venue/venue-living-vip.jpg"
+                  width="900" height="330"
+                  autoplay loop muted playsinline preload="metadata"
+                  aria-label="会場モードの前列のアップ。顔写真アイコンを持つ人が大きく金色の縁で並び、コメントが吹き出しで出ている様子。"></video>
+                <figcaption class="venue-gallery__cap"><strong>サムネ持ちの人が前列で特別に（v0.1.744）</strong><br>前列のアップ。<strong>本物の顔写真アイコンを持つ人を、はっきり大きく＋金色の縁</strong>で際立たせます。動かさず「大きさと金縁」で見せるので、うるさくならず上品なまま、誰が会場を支えているかが直感的に伝わります。</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="board fade d2">
+            <p><strong>しゃべった人が前に出て吹き出す</strong> — 発言した人（匿名でも）が会場の前方に座り、コメントが<strong>頭上の吹き出し</strong>で出ます。ニコ生の実況は匿名の人が主役なので、匿名さんもちゃんと会場に参加して見えます。</p>
+            <p><strong>サムネ付きの人を前列に（v0.1.725）</strong> — 顔写真とハンドルネームのある人を会場の<strong>前列（手前・大きい段）</strong>に並べ、匿名の人は後ろの段へ。満員感は保ちつつ、常連さんが手前で目立ちます。</p>
+            <p><strong>人数で会場が変わる</strong> — 5人なら特大アイコンで VIP 感、増えるほどひな壇が立体的に広がって「満員の会場」に。少人数でもスカスカに見えない設計です。</p>
+            <p id="lp-feat-1890"><strong>YouTube Live にも対応（v0.1.1890〜1892）</strong> — YouTube のライブ配信を開くと、サイドパネルが<strong>YouTube 用に自動で切り替わります</strong>。チャットとスーパーチャットを記録し、3つのレーン・会場モード・コメビュ・読み上げ・マーケ分析（最大同接つき）まで<strong>ニコ生と同じ画面・同じ使い方</strong>で振り返れます。YouTube の記録はこの PC の中だけに保存し、外へは送りません。</p>
+            <p><strong>会場でも配信の数字が見える（v0.1.1960〜2005）</strong> — 横の欄の上にある<strong>記録・推定同時接続・来場者数・本家コメ・経過・広告pt・ギフトpt</strong>を、会場モードのヘッダーにも同じ数字で出します。横の欄を開いていなくても数字が出ます（v0.1.1995）。開いた直後の古い数字で止まらないようにしました（v0.1.2031）。ニコ生でも YouTube でも出ます。</p>
+            <p id="lp-feat-1916"><strong>Kick・ふわっち・SHOWROOM・ミクチャ・TikTok LIVE にも対応（v0.1.2036）</strong> — それぞれの配信ページを開くと、ニコ生・YouTube・Twitch と同じ<strong>サイドパネル・同じ使い方</strong>でコメントと応援（ギフト・アイテム）を記録し、読み上げ・会場モード・振り返りまで使えます。記録はこの PC の中だけに保存し、外へは送りません。<strong>ABEMA（abema.tv）の放送ページ</strong>でも、そのページが受け取っているコメントを同じ画面で記録します。TikTok LIVE で配信情報が取れず、コメント記録・横の欄・マーケ分析が止まっていた不具合は直しています（v0.1.2350）。</p>
+            <p id="lp-feat-2087"><strong>ツイキャスにも対応・どのサービスでもギフト音（v0.1.2087〜2097）</strong> — ツイキャスの配信ページでも同じサイドパネルでコメントとギフトを記録できます。会場モードのギフト・広告・順位の効果音は、YouTube・Twitch・Kick・ツイキャスなどの会場でも<strong>最初の1回目からきちんと鳴ります</strong>。</p>
+            <p id="lp-perf-2228"><strong>遅いPCでも横の欄がコメントで詰まりにくく（v0.1.2228）</strong> — コメントが速い配信で、横の欄（サイドパネル）が<strong>同じ描き直しを2回</strong>していたところを1回にし、数字や名前が変わっていないアイコン・応援レーンのタイルは書き直さないようにしました。CPU を4倍遅くした試験（8コメント/秒・90秒）では、横の欄が固まっていた時間が<strong>約16秒→約12秒</strong>に減りました。表示される数字・並び・見た目は変わらず、コメントも1件も捨てません。</p>
+            <p id="lp-feat-2158"><strong>応援が届いた時刻とフォロワーの増え方（v0.1.2155〜2167）</strong> — マーケティングレポートの先頭に、応援（ギフト・スーパーチャット・フォローなど）が届いた時刻と、その直前のコメントを出します。配信中のフォロワー（チャンネル登録者・ファン・サポーター）の始まりと終わり、増えた時間も同じ章に出します。応援も人数の標本も無いときは、この章は出しません。</p>
+            <p id="lp-feat-2230"><strong>「記録」の数は、保存したコメントの数と同じ（v0.1.2230）</strong> — コメントが速いときや、まとめて取り込んだときも、同じコメントを二重に数えません。横の欄・会場の「記録」は、この PC に保存したコメントの数と同じになります。一度出た数が途中で減って見えないしくみはそのままです。</p>
+            <p id="lp-feat-2291"><strong>動画の横の欄に、そのサービスの公式の数字を出す（v0.1.2291）</strong> — YouTube・ニコ動・ツイキャスなどの動画や録画のページで、横の欄の「この動画のデータ」に、読めた高評価・ハイプポイント・マイリスト・ギフトに加えて、<strong>ニコニ広告・アイテム・お茶爆</strong>も出します。お茶爆はアイテムの内訳なので、アイテムと一緒のときは「うちお茶爆」と出します。読めていない項目は出さず、0件と混ぜません。</p>
+            <p id="lp-feat-2229"><strong>更新したら版番号と一言だけ・詳しくは更新履歴へ（v0.1.2229）</strong> — 拡張を新しい版にすると、ポップアップや横の欄に<strong>版番号と一言</strong>だけが一度出ます。版番号か「詳しく」を押すと、<a href="/changelog.html">すべての版の更新履歴</a>のその版が開きます。古い版の場所もずっと残すので、拡張から開いたリンクが切れません。</p>
+            <p id="lp-feat-2289"><strong>動画・録画のページもマーケ分析で振り返れる（v0.1.2289〜2291）</strong> — YouTube・ニコ動・Twitch・Kick・ツイキャスなどの動画や録画のページで、ページに出ている公式の数（再生・コメント・高評価・マイリスト・ギフト など）と、コメントの気持ちの分布をマーケ分析レポートに出します。読めなかった数は0件とせず「未取得」と書きます。ニコ動の動画やツイキャスの録画のページからも、横の欄の「マーケHTML」でその動画のレポートを開けます。ツイキャスのライブでは、会場の帯と横の欄に「うちお茶爆（記録）」も出します。</p>
+            <p id="lp-feat-2322"><strong>動画・録画のページでも、ライブと同じ会場と「記録」が出る（v0.1.2292〜2329）</strong> — YouTube・ニコニコ動画・Twitch・Kick・ツイキャスなどの動画や録画でも、横の欄に「記録」と再生数をライブと同じ形で出します。ニコニコ動画などのページにも「🏟 会場モード」のボタンがあり、席はスクロールするだけで最後まで見られます。チャットのリプレイがある動画でも席が出ます。「続きを読む」で読み込んだコメントは、会場の席とマーケ分析レポートの両方に入ります。公式のコメント欄が途中までしか出ていない録画でも、ページと同じ一覧を読み足して「記録」に入れます。途中で画面から消えたコメントで「記録」が減ることはありません。ログインが必要な録画は、ログインしていないとコメントが読めません。</p>
+            <p id="lp-feat-2323"><strong>場の空気と、いまの話題が横の欄と会場に出る（v0.1.2294〜2323）</strong> — ライブ配信の横の欄では、記録したコメントから数えた「場の空気」の帯を数字のすぐ下に出します。会場の先頭と横の欄には、いまの話題も出します。マーケ分析レポートには、時間帯ごとの空気の変化と、全体のバランスも出します。</p>
+            <p id="lp-feat-2338"><strong>タブや動画の切り替えでも「記録」が一瞬 0 にならない・混んでいても軽く（v0.1.2317〜2338）</strong> — タブや窓を切り替えたとき、別の動画・配信へ移ったとき、YouTube のミックスや再生リストで次の動画に進んだときも、読み込みが終わるまでは「記録」や会場の顔が 0 や空に見えません。コメントが多い配信でも、横の欄と会場が固まりにくくなりました。スクショは対応しているどのサービスでも使え、撮れなかったときは理由を日本語で出します。</p>
+            <p id="lp-feat-2348"><strong>ライブ会場の吹き出しも気持ちの色で分かりやすく（v0.1.2336〜2348）</strong> — ライブ配信の会場モードで流れる席の吹き出しと PICK UP 枠に、動画モードと同じ気持ちの色（枠と薄い背景色）が付きます。ギフト・スパチャ・メンバーシップ・Bits・サブスクなどの自動文には色を付けません。ふつうのコメントの色分けと、PICK UP のオレンジバッジはそのままです。</p>
+            <p id="lp-feat-2345"><strong>マーケ分析のまとめに、全体の割合が戻る（v0.1.2315〜2345）</strong> — レポートの先頭のまとめに、コメントした人が全体の何%かを出します。ニコ生では来場者数のうちの割合、来場が取れないサービスではいちばん多いときの視聴者数（または再生数）のうちの割合です。分母が分からないときは「—」と出し、計算できない数字は出しません。ギフトやスパチャは、コメントした人のうち何%が贈ったかを、同じまとめに小さく出します。途中からしか記録できていない配信では、視聴維持率を記録できた区間で見ます。文字も読みやすくしています。</p>
+            <p><strong>会場からコメント・ギフト（v0.1.1867〜1883）</strong> — 会場モードのまま下の入力欄から<strong>コメントを送れます</strong>。「🎁 ギフト」を押すと公式のギフト画面が開き、会場の上には<strong>公式と同じアイテム</strong>（1,000pt まで・安い順）が並びます。押すとまず値段を出し、もう一度押すとニコニコ公式の購入の手続きを通して贈ります。</p>
+            <p><strong>常連さん・応援者が金色に光る（v0.1.739）</strong> — その配信で<strong>よく発言してくれる常連さん</strong>や<strong>ギフトを送ってくれた人</strong>の席を、やわらかい<strong>金色のオーラ</strong>でそっと光らせます（上位の方だけ）。誰が会場を支えてくれているか、ひと目で伝わります。</p>
+            <p><strong>サムネ持ちが一目で特別に（v0.1.744）</strong> — <strong>本物の顔写真アイコンを持つ人を、はっきり大きく＋金色の縁</strong>で際立たせます。これまでは差が小さく分かりにくかったのを、<strong>「大きさと金縁」だけ</strong>で（動かさず上品に）一目で伝わるようにしました。</p>
+            <p><strong>会場が「生きている」（v0.1.743）</strong> — 観客たちが、<strong>静かなときはゆっくり呼吸するようにそよぎ、盛り上がるとペンライトを一斉に（同期して）揺らします</strong>。コメントが来ない時間でも会場が止まって見えず、「みんなで一緒に観ている」気配が続きます。</p>
+            <p><strong>連続で喋る人の席が輝く（v0.1.743）</strong> — 同じ人が短い間隔で続けてコメントすると、<strong>その席が暖色でだんだん強く輝きます</strong>。ひとつひとつの発言が孤立せず、会話が続いている雰囲気になります。</p>
+            <p><strong>本物のサムネ＋ゆっくり顔</strong> — アイコンが設定されている人は実サムネ、匿名さんには人ごとに違う優しい顔を自動で割り当て。後方の観客席にも顔つきで並びます。</p>
+            <p><strong>会場モードでも読み上げ（v0.1.726〜727）</strong> — 会場を開くと読み上げが<strong>自動で ON</strong>。VOICEVOX 連携で、しゃべった人のコメントを人ごとに違う声で読み上げます。会場バーのボタンで OFF にもできます。</p>
+            <p><strong>一度応援してくれた人は、ずっと並び続ける（v0.1.1232〜1237）</strong> — これまでは表示できる人数に上限があり、新しい人が来ると<strong>古い人から静かに消えていました</strong>。上限をなくし、<strong>その配信に来てくれた全員がずっと残る</strong>ようにしました。実際の配信で <strong>500人を超えても全員が並び、一人も消えないこと</strong>を確認しています。</p>
+            <p id="lp-fix-1684"><strong>サイドパネルを開いたときの固まり・ちらつきを減らしました（v0.1.1678〜1684）</strong> — パネルを開く瞬間に画面が固まったり、アイコンがちらついたりする原因を、実際の配信データで一つずつ測って直しています。<strong>記録件数が一瞬だけ二重（たとえば 25 件が 50 件）になり、そのまま居座る</strong>ことがあった不具合を直しました。<strong>匿名の方の顔のアイコン</strong>は、開くたびにゼロから作り直していたのをやめ、<strong>作った顔を拡張の中に保存して使い回す</strong>ようにしました。まだ保存が無い顔も、画面を動かす本体とは<strong>別のスレッド</strong>で作るので、開いた直後に画面が固まりにくくなります（見た目は同じで、60 通りの顔で前後の画像が完全に一致することを確認しています）。アイコンが並ぶ部分で、更新のたびに<strong>仮の絵へ戻っていたちらつき</strong>も止めました。実機での効き方は、これから配信で確かめていきます。</p>
+            <p id="lp-fix-1702"><strong>タブを切り替えても黒い幕が出ない・顔がちらつかない・順位が入れ替わり続けない（v0.1.1685〜1704）</strong> — サイドパネルを<strong>全タブ共通のパネル</strong>にしたので、タブを切り替えて戻ったときに出ていた<strong>黒地に灰色の縞（読み込み中の幕）</strong>が出なくなりました（パネルは視聴ページ以外のタブでも開いたままになり、閉じるのはパネルの ✕ です）。応援レーン・応援マスの顔は、作ってある顔を<strong>最初から本顔で</strong>出すので、仮の顔から一斉に差し替わるちらつきを減らしました。応援ランキングは、間引いたサンプルではなく<strong>全部のコメントで数える</strong>ようにしたので、件数は実際の件数になり、同じ件数の人は前の順位を保つので、コメントが1件増えるたびに並びが入れ替わることがなくなりました。効き方は、引き続き実際の配信で確かめています。</p>
+            <p id="lp-feat-1620"><strong>応援レーンの並びが、コメントの多い人から（v0.1.1620〜1623）</strong> — タイルが、段ごとに<strong>コメントの多い人から</strong>並ぶようになりました（並べ替えは<strong>1分に1回まで</strong>・新しく来た人は末尾に足されるだけで、出ている人は動いたり消えたりしません）。<strong>りんく段</strong>は、ギフトか広告で応援してくれた人だけが並び、コメントだけの人は、<strong>こん太段</strong>に出ます。</p>
+            <p id="lp-feat-1562"><strong>応援者のタイルに「どれだけ応援してくれたか」が出ます（v0.1.1562〜1569）</strong> — 応援レーンの各タイルの下に、その人の<strong>ギフトのポイント・広告のポイント・コメントの件数</strong>を小さく表示します。ギフトと広告は公式が公開している値、コメントの件数はこの拡張が記録した件数で、レーンの下にそう注記します。ギフトのポイントが増えた人には<strong>「+500pt」</strong>、ごく最近コメントが増えた人には<strong>「+3件」</strong>の小さなバッジとやわらかい光が出て、公式の「本家コメ」の隣には<strong>コメントの勢い（+66/分）</strong>も出ます。各段の見出しには人数も出ます。サイドパネル・会場モード・別窓で同じ表示になり、数字が変わってもアイコンは貼り替えないのでちらつきません。取れていない数字は出さず、0を作って見せることはしません。</p>
+            <p id="lp-fix-1509"><strong>サイドパネルが固まる・黒いままの真因を直しました（v0.1.1509）</strong> — コメントが増えると<strong>サイドパネルが数十秒〜数分止まり</strong>、Chrome の「読み込み中」表示が出続けてスクロールもできなくなることがありました。原因は、応援者のアイコンを引くたびに<strong>記録コメント全件を頭から見直していた</strong>こと（コメント2万件で4.7億回の比較）。<strong>1回だけ索引を作って引く形</strong>に直し、答えは前と同じままです。</p>
+            <p id="lp-fix-1475"><strong>大人数でも応援レーンが画面を突き抜けない（v0.1.1475〜1476）</strong> — 上の「ずっと並び続ける」おかげで人数が増えると、応援レーンが縦に伸び続けて<strong>画面からはみ出し、下にある表示が押し出されてしまう</strong>ことがありました。<strong>49 人を超えたときだけ</strong>レーンに高さの上限をつけ、その中でスクロールできるようにしています。<strong>並んでいる人を減らしてはいません</strong>（全員そのままです）。実測では 857 人のとき、レーンの高さが 2,010px から 380px になり、<strong>並んでいる人数は 857 のまま変わりません</strong>でした。
+            <p><strong>会場を長く開いても重くならない（v0.1.1237〜1239）</strong> — 会場モードを閉じても解放されずに溜まっていたメモリを解放し、匿名の方のアイコンの持ち方も見直して、<strong>あわせて約32MB</strong>を削減しました。診断ページの最初の表示も<strong>12.6秒から4.3秒</strong>になりました。</p>
+            <p><strong>アイコンに乗せると、その人のことが分かる（v0.1.1191〜1192）</strong> — 観客のアイコンに<strong>マウスを乗せるだけ</strong>で、表示名・発言数・応援者ランキングの順位・<strong>最後にコメントした時刻</strong>がカードで出ます。クリックも待ち時間もなし。「さっきから応援してくれているこの人、誰だっけ」がその場で分かります。</p>
+            <p><strong>混雑しても「今」のコメントが読まれる（v0.1.1181）</strong> — コメントが多い配信で読み上げが追いつかなくなったとき、<strong>待ち行列を自動で減らして</strong>ラグを抑えます。全部は読まれませんが、何分も前のコメントを延々読み続けることがなくなり、<strong>いつも「今」に近い声</strong>が返ってきます。</p>
+            <p><strong>顔アイコンが白丸のままにならない（v0.1.1167〜1188）</strong> — 一度サムネの取得に失敗すると白丸で固まったままだった不具合を根治しました。<strong>時間を置いて自動で取り直す</strong>ので、大人数の配信でも会場がだんだん「顔の見える」状態に育っていきます。</p>
+            <p><strong>並びや光り方が細かくチラつかない（v0.1.1182・v0.1.1190）</strong> — 上位3名の順位バッジ（🥇🥈🥉）が細かく明滅したり、序盤のコメントが少ない時間帯に応援者ランキングが頻繁に入れ替わる挙動を抑えました。<strong>見ていて落ち着く会場</strong>になります。</p>
+            <p><strong>記録件数がリアルタイムで動く（v0.1.1171）</strong> — 会場モードの「記録している応援コメント」の件数が、<strong>ポップアップを開いていなくても</strong>その場で更新されるようになりました。</p>
+            <p><strong>別窓化・OBS 対応</strong> — 会場モードは<strong>別ウィンドウ</strong>でも開けるので、OBS のウィンドウキャプチャで配信画面に重ねられます。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="comeview" aria-labelledby="comeview-heading" data-lp-feature="comeview">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="comeview-heading">コメビュ: 大きく読みやすく・すぐ動く（別窓・OBS 透過対応／v0.1.652〜681）</h2>
+            <p>
+              コメントが<strong>大きなアイコン＋名前＋本文の2行でゆったり読める「コメビュ（KIRAMEKI Comment View）」</strong>。新着は<strong>書き込まれた瞬間に下へ滑り込み</strong>、配信しながら横目で読める「読む道具」に仕上げています。パネルの「💬 コメビュ」ボタンからワンクリックで開けます。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>大きくて見やすい表示（v0.1.681）</strong> — 1行目に名前と ID、2行目に本文を<strong>切らずに全文</strong>表示。匿名さんも「匿名938」のような固定番号と人ごとに違う模様アイコンで見分けられます。</p>
+            <p><strong>すぐ動く（v0.1.677）</strong> — 新着コメントを<strong>待ち時間ゼロで即時反映</strong>。画面を組み直さず新着だけを足すので、長く開いても軽いままです。</p>
+            <p><strong>コメントごとの操作（v0.1.666〜）</strong> — マウスを載せると<strong>コピー／ピン留め（コメピタ）／この行を隠す／この人を非表示</strong>のボタンが出ます。ピン留めは質問などを画面上部に固定でき、<strong>OBS 窓にも同期表示</strong>されます。</p>
+            <p><strong>匿名さんにもニックネーム（v0.1.667）</strong> — コメントをクリックすると<strong>ユーザー詳細</strong>が開き、ニックネーム・ラベル・メモを付けられます。匿名 ID は人ごとに固定なので、<strong>一度名付ければ次の配信でも同じ名前</strong>で表示。この配信での発言一覧（時刻付き）もさかのぼれます。</p>
+            <p><strong>OBS 透過モード</strong> — <code>?obs=1</code> で背景を透過し、半透明の黒カード＋白文字で<strong>配信画面に直接重ねられます</strong>。無料プランでは画面の隅に小さく「💬 追憶のきらめき」が表示されます（サポーターでは非表示になります）。</p>
+            <p><strong>これから</strong> — 弾幕・3キャラのきらめき演出を順次足していきます。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="voice-reading" aria-labelledby="voice-reading-heading" data-lp-feature="voice-reading">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="voice-reading-heading">🔊 人ごとに違う声で読み上げ（VOICEVOX 連携／v0.1.698〜699）</h2>
+            <p>
+              コメビュの「🔊 読み上げ」を ON にすると、<strong>コメントした人ごとに違う声</strong>で新着コメントを読み上げます。声はユーザーごとに自動で固定されるので、<strong>同じ常連さんはいつ来ても同じ声</strong>。「声で常連さんがわかる」コメビュです。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>約900通りのユニークボイス</strong> — 無料のローカル音声合成 <strong>VOICEVOX</strong> と連携し、声の種類×高さ×話速の組み合わせで人ごとに声を割り当てます。通信先は同一 PC の <code>127.0.0.1:50021</code> のみで音声データがインターネットに出ることはありません（ニコ生のスマホ共有を自分で ON にしたときだけスマホへ届けます）。既定の音質は標準（16kHz）、複数人で重ねて読む「合唱」は既定 ON、遅い PC では声の種類を自動で絞ります。</p>
+            <p><strong>渋滞しない読み上げ</strong> — コメントが速い配信では自動で少し早口になり、溜まりすぎた分は古い順にスキップして追いつきます。</p>
+            <p><strong>名前読みの切り替え（v0.1.699）</strong> — ハンドルネームを読むかどうかを選べます（既定は本文だけ）。</p>
+            <p><strong>ご利用には</strong> — VOICEVOX（無料）を別途インストールして起動しておくだけ。音声を配信に乗せる場合は、使用キャラクターのクレジット表記ルールに従ってください。</p>
+          </div>
+          <div class="board fade d2" id="voice-reading-speed" aria-labelledby="voice-reading-speed-heading" style="margin-top:var(--space-md)">
+            <h3 id="voice-reading-speed-heading">読み上げについて（声が出るまでの待ち時間）</h3>
+            <p><strong>声はあなたのパソコンの中で作られます</strong> — 拡張は、パソコンで起動している VOICEVOX に「この文を読んで」と頼んでいるだけです。なので、声が出るまでの速さは<strong>パソコンの力によって変わります</strong>。</p>
+            <p><strong>VOICEVOX には2つの動かし方があります</strong> — どのパソコンでも動く「CPU モード」と、グラフィックボード（GPU）を使う速い「GPU モード」です。グラフィックボードが付いていないパソコンも多く、その場合は CPU モードで動きます。</p>
+            <!-- 出典: 2026-10-28 開発者PC（RTX 4070 Ti・Core i7-13700F）での VOICEVOX 実測（GPUモード短文≈0.3秒／CPUモード≈2秒／長文はほぼ同等）。他のPCは未測定。 -->
+            <p><strong>開発者のパソコンで測った目安</strong> — 短いひとことは、GPU モードで約 0.3 秒、CPU モードで約 2 秒でした。長めの文では、どちらもほとんど同じ速さでした。ほかのパソコンでは測っていないので、<strong>これより待つこともあります</strong>。</p>
+            <p><strong>少し遅れて聞こえても、こわれていません</strong> — CPU モードだと、コメントから声が出るまで少し間があくことがあります。コメントが多いときは、古いものを飛ばして「今」のコメントに追いつくようにしています。</p>
+            <!-- 出典: VOICEVOX 公式 howtouse.md「オプション」節・qAndA.md「GPU 版」（Windows は DirectML 対応 GPU・Mac は GPU モード非対応・CPU 版では GPU モード不可）。 -->
+            <p><strong>速くしたいとき（Windows）</strong> — 対応するグラフィックボードがあれば、VOICEVOX の「設定」→「オプション」→「エンジン」にある<strong>エンジンモード</strong>を「GPU」にすると速くなります。CPU 版の VOICEVOX を入れている場合は、GPU 版が必要です（インストーラー版は「エンジン」→「エンジンの管理」から切り替えられます）。Mac 版は GPU モードに対応していません。</p>
+            <p><strong>GPU モードの注意</strong> — グラフィックボードのメモリを多めに使います。重いゲームを配信しながら使うときは、様子を見ながら選んでください。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="yukkuri-face-avatar" aria-labelledby="yukkuri-face-avatar-heading" data-lp-feature="yukkuri-face-avatar">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="yukkuri-face-avatar-heading">匿名さんもゆっくり風の顔アイコンに（v0.1.700〜701）</h2>
+            <p>
+              アイコンの無い匿名さんにも、<strong>人ごとに違うゆっくり風の優しい顔アイコン</strong>を自動で割り当てます。<strong>同じ人はいつも同じ顔</strong>なので、読み上げの声と合わせて「あの顔のあの声の常連さん」を覚えられます。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>数千通りの顔</strong> — 髪色・髪型・表情・ほっぺの組み合わせで人ごとに違う顔を自動生成。男女どちらにも見える優しいタッチで、コメビュ・応援タイムライン・応援者一覧のすべてに反映されます。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="lp-support-counting" aria-labelledby="lp-support-counting-heading" data-lp-feature="support-counting">
+        <div class="shell">
+          <div class="board">
+            <div class="section-head">
+              <h2 id="lp-support-counting-heading">応援の数え方と、円にするもの・しないもの（v0.1.2227）</h2>
+              <p>会場で投げの演出と効果音が出た応援は、横の欄・ページ内パネル・会場の帯・マーケ分析のどれかの数字が必ず動きます（全サービス同じ決まり）。円の推定は、<strong>公式が値段や率を公開しているものだけ</strong>です。公式に無い数字は作らず「—」と出し、件数や pt だけを数えます。「推定（配信者の受取）」の欄はどのサービスでも同じ場所（推定（視聴者の購入額）のすぐ後ろ）にあり、率が非公開のサービスは「—（公式の率が非公開）」と出します。</p>
+            </div>
+            <div class="lp-pf-overview-wrap">
+              <table class="lp-pf-overview" aria-label="応援の数え方と円にするもの">
+                <thead>
+                  <tr><th>サービス</th><th>数えるもの（演出が出る応援）</th><th>推定（視聴者の購入額）</th><th>推定（配信者の受取）</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>YouTube</strong></td><td>スーパーチャット・スーパーステッカー（通貨ごとの合計と件数）、メンバー加入、メンバーギフト、ギフト（ジュエル・件数）</td><td>スパチャ・ステッカーを ECB 基準為替で円に</td><td>スパチャ・ステッカーの 70%（YouTube ヘルプ）。メンバーとジュエルのギフトは値段が記録に出ないので入れません</td></tr>
+                  <tr><td><strong>Twitch</strong></td><td>Bits、サブスク、ギフトサブ、レイド</td><td>サブスク・ギフトサブ（Tier 1 $4.99 など）</td><td>Bits 1つにつき 1セント（Twitch Partners）。サブスクの取り分は契約で変わるので入れません</td></tr>
+                  <tr><td><strong>Kick</strong></td><td>KICKs（数）、サブスク、ギフトサブ、ホスト</td><td>サブスク・ギフトサブ 1件 $5</td><td>サブスク・ギフトサブ 1件 $4.75（Kick ヘルプの 95%）。KICKs は 1 KICK の値段が公式に無いので入れません</td></tr>
+                  <tr><td><strong>SHOWROOM</strong></td><td>ギフトの pt と件数（一覧に無いギフトも件数に入ります。星・種の無料ギフトは記録しません）</td><td>出しません（「1G＝1円」の公式の表記が無いため）</td><td>—（公式の率が非公開）。シェア率は非公開と公式が明記</td></tr>
+                  <tr><td><strong>ミクチャ</strong></td><td>ギフトのコインと件数、ファン登録</td><td>1コイン 1.2円（公式 Web の最小パック）</td><td>—（公式の率が非公開）。公式の分配率が見当たらない</td></tr>
+                  <tr><td><strong>TikTok LIVE</strong></td><td>ギフトのコインと件数、フォロー</td><td>1コイン 56/30円（公式 Web の最小パック）</td><td>—（公式の率が非公開）。公式の固定の率が見当たらない</td></tr>
+                  <tr><td><strong>ふわっち</strong></td><td>アイテムの個数と件数</td><td>出しません（値段がコメントにも公開の情報にも出ず、セットで 1個の値段が変わるため）</td><td>—（公式の率が非公開）。ポイントの付与条件は非公開と公式が明記</td></tr>
+                  <tr><td><strong>ツイキャス</strong></td><td>アイテムの件数（お茶も含む）、お茶爆の消費 pt</td><td>公式チケット表にあるお茶爆（チケット基準）。お茶は入れません</td><td>—（公式の率が非公開）。公式の率が見当たらない</td></tr>
+                  <tr><td><strong>ニコ生</strong></td><td>公式のギフト pt・広告 pt</td><td>ギフト 1pt＝1円</td><td>—（公式の率が非公開）。奨励金の計算は非公開</td></tr>
+                  <tr><td><strong>ABEMA</strong></td><td>応援は記録しません（コメントのみ）</td><td>—</td><td>—（応援を記録しないので欄も出しません）</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="margin:12px 0 0">「推定（配信者の受取）」は<strong>手数料・税差引前の目安</strong>です。事務所・MCN との契約、iOS の手数料、地方消費税、源泉徴収などで実際の額は変わります。率と出典・確認日（2026-11-25）は、拡張のカードの説明とマーケ分析の注記に書いてあります。数字はこの PC で記録を始めてから後の分です。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="supporter-power" aria-labelledby="supporter-power-heading" data-lp-feature="supporter-power">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="supporter-power-heading">応援者パワー診断: 誰がどれだけ支えてくれたかを可視化（v0.1.484〜）</h2>
+            <p>
+              応援コメント・ギフト・常連度などから、<strong>一人ひとりの「応援者パワー」</strong>を 0〜100 点・S/A/B/C/D/E の階級で見える化します。マーケ分析レポートと HTML レポートに表示されます。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>スコアの内訳</strong> — 応援量 45%＋常連度 35%＋外部影響 20% を合算した 0〜100 点で、S/A/B/C/D/E の階級に分けます（v0.1.484）。</p>
+            <p><strong>レポートに反映</strong> — Tier 別の人数バー・階級表・トップ応援者の表を、マーケ分析 HTML と保存レポートに表示します（v0.1.465 / 475）。</p>
+            <p><strong>サムネ＋リンク付き</strong> — トップ応援者の表にユーザーサムネと niconico ユーザーページへのリンクを付け、誰が支えてくれたかをたどれます（v0.1.456）。</p>
+            <p><strong>プライバシー</strong> — 集計はすべてこの PC 内で完結し、視聴者の情報を外部に送ることはありません。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="status-share" aria-labelledby="status-share-heading" data-lp-feature="status-share">
+        <div class="shell">
+          <div class="section-head fade">
+            <h2 id="status-share-heading">状態ページ: 取得状況をひと目で・診断も共有できる（v0.1.312〜）</h2>
+            <p>
+              <strong>固定 URL の状態ページ</strong>を開くと、視聴中の配信の<strong>最新速報＋診断情報</strong>が自動更新で表示されます。スクリーンショットやコピペの作業なしで、いまの取得状況をそのまま確認・共有できます。
+            </p>
+          </div>
+          <div class="board fade d2">
+            <p><strong>速報を自動更新</strong> — 視聴中の配信の件数・来場者数などの速報が定期的に自動で更新されます。</p>
+            <p><strong>取り込みの「完了／止まった理由」が分かる（v0.1.659）</strong> — 過去ログの取り込みが完了したか、途中で止まったか、その理由（コメントが少ない区間で進めなかった／入口が見つからない／混雑など）を表示します。うまく取れないときの原因究明に役立ちます。</p>
+            <p id="lp-fix-1728"><strong>診断が事実と違うことを言わないように（v0.1.1715〜1728）</strong> — 状態ページの表示を、実際の状態と食い違わないように見直しました。<strong>前に見ていた配信</strong>のギフト音・読み上げ・送信取り消しの失敗を、<strong>いまの配信の問題として出さない</strong>ようにしました。記録件数が<strong>まだ取れていない</strong>ときは「記録 0」ではなく<strong>「記録 —」</strong>と出し、取得率の計算にも混ぜません（本当に0件のときは0と出ます）。記録が公式の件数を上回るときは「100%」ではなく<strong>「100%超」</strong>と出します。広告・ギフトのポイントは、どの画面でも同じ順番で取るようにそろえました。</p>
+            <p id="lp-fix-1789"><strong>読み上げがもっと速く・聞きやすく（v0.1.1770〜1789）</strong> — まだ準備できていない声のコメントも、準備のできた声で<strong>待たずに読み始め</strong>、本来の声は手が空いたときに裏で準備します。会場とコメビュを同時に開いていても、声の準備でお互いを待たせないようにしました。声ごとの音量は、VOICEVOX の全127の声を実際に測った値をもとに<strong>聞こえの大きさで揃える</strong>ので、キャラが入れ替わっても急に大きく・小さくなりにくくなりました。コメントが一気に来ても声が途切れにくくしています。</p>
+            <p><strong>コメビュへの入口</strong> — 状態ページから「💬 コメビュを開く」でコメビュを起動できます。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section lp-record-foundation" id="difference" aria-labelledby="difference-heading" data-lp-feature="difference">
+        <div class="shell">
+          <div class="board fade" style="margin-bottom:var(--space-md)">
+            <h2 id="difference-heading" style="margin:0 0 var(--space-sm)">ほかのコメントツールとの違い</h2>
+            <p>
+              パソコンにアプリを入れて使うコメントビューアと比べたときの、追憶のきらめきの違いです。
+              <strong>入れるのが手軽</strong>で、<strong>配信しているその場で応援が見える</strong>ことを大事にしています。
+            </p>
+          </div>
+          <div class="lp-record-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))">
+            <article class="lp-record-card fade d1">
+              <h3>1. インストール不要、ボタン1つで始まる</h3>
+              <p>
+                Chrome ウェブストアで「Chrome に追加」を押すだけです。アプリを落として入れる手間も、配信ごとに URL を貼る手間もありません。
+                放送ページを開けば、そのまま記録が始まります。
+              </p>
+            </article>
+            <article class="lp-record-card fade d2">
+              <h3>2. 配信中に、応援の順位がその場で見える</h3>
+              <p>
+                だれがたくさんコメントしてくれたか、だれがギフトを贈ってくれたかを、<strong>配信しながら</strong>順位で見られます。
+                配信が終わってから集計を開く必要はありません。名前を呼ぶきっかけが、その場で手に入ります。
+              </p>
+            </article>
+            <article class="lp-record-card fade d3">
+              <h3>3. 人ごとに違う声で読み上げ（特許出願中）</h3>
+              <p>
+                コメントした人ごとに声が自動で決まり、同じ人はいつ来ても同じ声です。設定は要りません。
+                声で「あの人だ」と分かります（読み上げには無料の VOICEVOX が必要です）。
+              </p>
+            </article>
+            <article class="lp-record-card fade d1">
+              <h3>4. 配信が「会場」になる</h3>
+              <p>
+                来てくれた人がアイコンで並び、しゃべると吹き出しが出ます。コメント欄を文字で追うだけでなく、
+                みんなで一緒に過ごしている様子を目で見られます。
+              </p>
+            </article>
+            <article class="lp-record-card fade d2">
+              <h3>5. 配信のあとは、1ファイルで振り返り</h3>
+              <p>
+                来てくれた人・応援の内訳・盛り上がった時間を、1つの HTML ファイルにまとめて保存できます。
+                案件や事務所への実績の共有にも使えます。
+              </p>
+            </article>
+            <article class="lp-record-card fade d3">
+              <h3>6. 記録は自分のパソコンの中に</h3>
+              <p>
+                コメントの記録は、まず自分のパソコンの中に残ります。外へ送る機能は、自分でオンにしたときだけ動きます。
+              </p>
+            </article>
+          </div>
+          <div class="actions" style="margin-top:var(--space-md)">
+            <a class="btn primary" href="./#lp-sb-start">導入・試用へ進む</a>
+            <a class="btn secondary" href="#venue">会場モードを見る</a>
+            <a class="btn secondary" href="#voice-reading">読み上げを見る</a>
+          </div>
+        </div>
+      </section>
+
+      <nav class="lp-page-more" aria-labelledby="lp-page-more-heading">
+        <div class="shell">
+          <h2 id="lp-page-more-heading">ほかの説明</h2>
+          <ul class="lp-page-links">
+              <li><a href="./#lp-sb-start">はじめ方</a></li>
+              <li><a href="guide.html">画面の見方と使い方</a></li>
+              <li><a href="report.html">マーケ分析レポート</a></li>
+              <li><a href="records.html">記録のしくみと保存先</a></li>
+              <li><a href="story.html">作った理由</a></li>
+          </ul>
+        </div>
+      </nav>
+    </main>
+
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base=""></script>
+    <script src="assets/js/lp-page.js"></script>
+    <script type="module" src="/app/referral-passthrough.js"></script>
+  </body>
+</html>

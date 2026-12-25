@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LP_DIR = path.join(ROOT, 'tsuioku-no-kirameki');
-const HTML = path.join(LP_DIR, 'index.html');
+const PAGES = ['index', 'features', 'guide', 'report', 'records', 'story'];
 const CHECK = process.argv.includes('--check');
 
 /** 変換の対象: LP が参照している元画像。キャラは正方形 400px、ロゴは幅 400px(縦横比そのまま)。 */
@@ -44,7 +44,7 @@ function convert(srcAbs, destAbs, scale) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const html = fs.readFileSync(HTML, 'utf8');
+  const html = PAGES.map((p) => fs.readFileSync(path.join(LP_DIR, `${p}.html`), 'utf8')).join('\n');
   const targets = collectTargets(html);
   let converted = 0; let skipped = 0; let stale = 0; let srcBytes = 0; let destBytes = 0;
   for (const [rel, t] of targets) {

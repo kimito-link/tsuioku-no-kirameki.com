@@ -1,5 +1,5 @@
 /**
- * LP（tsuioku-no-kirameki/index.html）の平易な注意書きと「LP 用」連呼の削減を契約する。
+ * LP（tsuioku-no-kirameki/guide.html）の平易な注意書きと「LP 用」連呼の削減を契約する。
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const lpIndexPath = path.join(repoRoot, 'tsuioku-no-kirameki', 'index.html');
+const lpPagePath = path.join(repoRoot, 'tsuioku-no-kirameki', 'guide.html');
 
 /** <style>…</style> を除いた文字列（ユーザー向け文言のざっくり近似） */
 function htmlWithoutStyleBlocks(html) {
@@ -15,7 +15,7 @@ function htmlWithoutStyleBlocks(html) {
 }
 
 describe('lpIndexPlainLanguage', () => {
-  const raw = readFileSync(lpIndexPath, 'utf8');
+  const raw = readFileSync(lpPagePath, 'utf8');
   const html = htmlWithoutStyleBlocks(raw);
 
   it('共通の平易な見本注意（data-lp-plain）が extension-visual 内にある', () => {

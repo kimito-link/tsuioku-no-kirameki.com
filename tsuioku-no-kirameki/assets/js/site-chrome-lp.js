@@ -11,7 +11,8 @@
   使い方(2 か所に置く。どちらも【同期的に】その場へ差し込むので、後続スクリプトから DOM が見える):
     <script src="assets/js/site-chrome-lp.js" data-part="header" data-base=""></script>   ← body 先頭付近
     <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.1509"></script> ← main の後
-  data-base: LP からの相対パス(LP 自身は "" / /live/ は "../")。ナビの #アンカーは LP のセクションへ飛ぶ。
+  data-base: トップからの相対パス(トップと説明ページは "" / /live/ は "../")。
+  data-current: いまのページ("live"・"articles"、説明ページは features / guide / report / records / story)。トップは付けない。
   data-version: フッターに出す版数(LP だけ。無ければ出さない)。★版数の正本は package.json→LP の 4 か所(verify:bump が照合)。
 */
 /* global document */
@@ -29,56 +30,58 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  // ★LP のナビと【同じ順・同じ文言】。1 か所だけ直せば全ページに効く。
+  // 全ページで同じメニュー。1つ目はトップ、あとは説明ページごとのまとまり。[リンク, 文言, 種類]
   var NAV = [
-    ['#worldview', 'はじめに'],
-    ['#supported-platforms', '対応10サービス'],
-    ['#marketing-features', 'マーケ分析'],
-    ['#marketing-what-you-can-do', '分析の読み方'],
-    ['#extension-visual', '拡張の見え方'],
-    ['#venue', '会場モード'],
-    ['#comeview', 'コメビュ'],
-    ['#voice-reading', '読み上げ'],
-    ['#trust-privacy', '保存と信頼'],
-    ['#smartphone', 'スマホアプリ'],
-    ['#supporter-pricing', '料金（サポーター）'],
-    ['#record-cta', '導入・試用', 'cta', 'cta'],
-    ['#record-foundation', '記録安定'],
-    ['#record-results', '取りこぼし対策'],
-    ['#record-transparency', '透明性'],
-    ['#tanabata-preview', '七夕プレビュー'],
-    ['#voices', 'タイムライン'],
-    ['#context-scale', '背景の数字'],
-    ['#multi-live', '同時視聴'],
-    ['#lp-comment-compose-guide', 'コメント送信'],
-    ['#lp-voice-comment', '音声コメント'],
-    ['#lp-anonymous-identicon', '匿名 Identicon'],
-    ['#html-save', 'HTML保存'],
-    ['#problem', '問題'],
-    ['#impact', '反応の階段'],
-    ['#comments', '配信コメント'],
-    ['#extension-guide', '画面の見方'],
-    ['#algorithm', '同接推定'],
-    ['#solution', '解決の方向'],
-    ['#product-policy', '提供の考え方'],
-    ['live/', '追憶のきらめき ランキング', 'live'],
-    ['articles/', '技術記事', 'articles']
+    ['./#lp-sb-start', 'はじめ方', 'cta'],
+    ['./#lp-sb-benefits', 'できること'],
+    ['./#smartphone', 'スマホアプリ'],
+    ['./#supporter-pricing', '料金（サポーター）'],
+    ['./#lp-whats-new', 'この版で変わったこと'],
+    ['features.html', '機能のくわしい説明', 'page'],
+    ['features.html#supported-platforms', '対応10サービス'],
+    ['features.html#venue', '会場モード'],
+    ['features.html#comeview', 'コメビュ'],
+    ['features.html#voice-reading', '読み上げ'],
+    ['guide.html', '画面の見方と使い方', 'page'],
+    ['guide.html#extension-guide', '画面の見方'],
+    ['guide.html#extension-visual', '拡張の見え方'],
+    ['guide.html#lp-comment-compose-guide', 'コメント送信'],
+    ['guide.html#lp-voice-comment', '音声コメント'],
+    ['guide.html#lp-anonymous-identicon', '匿名 Identicon'],
+    ['guide.html#html-save', 'HTML保存'],
+    ['guide.html#algorithm', '同接推定'],
+    ['report.html', 'マーケ分析レポート', 'page'],
+    ['report.html#marketing-what-you-can-do', '分析の読み方'],
+    ['records.html', '記録のしくみと保存先', 'page'],
+    ['records.html#trust-privacy', '保存と信頼'],
+    ['records.html#record-results', '取りこぼし対策'],
+    ['records.html#record-transparency', '透明性'],
+    ['story.html', '作った理由', 'page'],
+    ['story.html#voices', 'タイムライン'],
+    ['story.html#impact', '反応の階段'],
+    ['story.html#product-policy', '提供の考え方'],
+    ['live/', '追憶のきらめき ランキング', 'page'],
+    ['articles/', '技術記事', 'page']
   ];
+  // いま開いているページの中の節へは「#節」だけにする(読み込み直さずに動き、メニューも閉じる)。
+  // トップは data-base も data-current も無い。
+  var here = current ? current + '.html' : base ? '' : './';
   function href(h) {
-    // "#x" → base + "#x"(LP 自身なら "#x" のまま) / "live/" → base + "live/"
-    return base + h;
+    var cut = h.indexOf('#');
+    if (here && cut > 0 && h.slice(0, cut) === here) return h.slice(cut);
+    return base + (base && h.indexOf('./') === 0 ? h.slice(2) : h);
   }
 
   function headerHtml() {
     var nav = NAV.map(function (it) {
-      var cls = it[3] ? ' class="' + esc(it[3]) + '"' : '';
-      var cur = current && it[2] === current ? ' aria-current="page"' : '';
+      var cls = it[2] ? ' class="' + esc(it[2]) + '"' : '';
+      var cur = it[0] === here || it[0] === current + '/' ? ' aria-current="page"' : '';
       return '          <a href="' + esc(href(it[0])) + '"' + cls + cur + '>' + esc(it[1]) + '</a>';
     }).join('\n');
     return [
       '<header class="topbar" id="site-header">',
       '      <div class="shell topbar-inner">',
-      '        <a class="topbar__logo" href="' + esc(base + '#worldview') + '" aria-label="君斗りんくの追憶のきらめき（はじめにへ）">',
+      '        <a class="topbar__logo" href="' + esc(base || './') + '" aria-label="君斗りんくの追憶のきらめき トップ">',
       '          <img src="' + esc(base + '../extension/images/logo/kimito-link-color.png') + '" width="160" height="40" alt="Kimito-Link Project（キミトリンク）" loading="eager" decoding="async">',
       '        </a>',
       '        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn">',
@@ -90,12 +93,12 @@
       '    <dialog class="topbar__drawer" id="topbar-drawer" aria-labelledby="topbar-drawer-title">',
       '      <h2 id="topbar-drawer-title" class="visually-hidden">サイトメニュー</h2>',
       '      <form method="dialog"><button class="topbar__drawer-close">閉じる</button></form>',
-      '      <p class="topbar__drawer-hint" aria-hidden="true">' + (base ? 'サイト内リンク' : 'ページ内リンク') + '</p>',
+      '      <p class="topbar__drawer-hint" aria-hidden="true">サイト内リンク</p>',
       '      <nav class="topbar__nav" aria-label="主要リンク">',
       nav,
       '        </nav>',
       '      <p class="topbar__drawer-intro">',
-      '        <strong>君斗りんくの追憶のきらめき</strong> — 応援が流れてしまう現実と、「なかったことにしたくない」気持ちに寄り添うページです。<strong>ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービス</strong>に対応しています。見え方や仕組みは、上のリンクから章ごとにたどれます。',
+      '        <strong>君斗りんくの追憶のきらめき</strong> — 応援が流れてしまう現実と、「なかったことにしたくない」気持ちに寄り添うページです。<strong>ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービス</strong>に対応しています。見え方や仕組みは、上のリンクからたどれます。',
       '      </p>',
       '    </dialog>'
     ].join('\n');
@@ -106,7 +109,9 @@
       '<footer class="footer-note">',
       '      <div class="shell">',
       version ? '        <div>追憶のきらめき v' + esc(version) + ' ― Kimito-Link Project</div>' : '        <div>追憶のきらめき ― Kimito-Link Project</div>',
-      '        <div class="footer-note__links"><a href="' + esc(base + 'live/') + '">追憶のきらめき ランキング</a> ／ <a href="' + esc(base + 'articles/') + '">技術記事</a> ／ <a href="https://kimitotalk.link/talent/" target="_blank" rel="noopener">キミトトーク</a> ／ <a href="https://line.me/R/ti/p/@kimitolink" target="_blank" rel="noopener">公式 LINE</a> ／ <a href="' + esc(base + 'tokushoho.html') + '">特定商取引法に基づく表記</a> ／ <a href="' + esc(base + 'privacy.html') + '">プライバシーポリシー</a></div>',
+      '        <div class="footer-note__links">' + NAV.filter(function (it) { return it[2] === 'page' && /\.html$/.test(it[0]); }).map(function (it) {
+        return '<a href="' + esc(base + it[0]) + '">' + esc(it[1]) + '</a>';
+      }).join(' ／ ') + ' ／ <a href="' + esc(base + 'live/') + '">追憶のきらめき ランキング</a> ／ <a href="' + esc(base + 'articles/') + '">技術記事</a> ／ <a href="https://kimitotalk.link/talent/" target="_blank" rel="noopener">キミトトーク</a> ／ <a href="https://line.me/R/ti/p/@kimitolink" target="_blank" rel="noopener">公式 LINE</a> ／ <a href="' + esc(base + 'tokushoho.html') + '">特定商取引法に基づく表記</a> ／ <a href="' + esc(base + 'privacy.html') + '">プライバシーポリシー</a></div>',
       '        <div class="footer-note__ip">',
       '          コメントを投稿者ごとの声で読み上げる仕組みは<strong>特許出願中</strong>です（特願2026-159890）。<br>',
       '          「キミトリンク」は商標登録第7069215号。',

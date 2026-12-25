@@ -34,7 +34,7 @@ describe('スマホアプリのストアへの導線', () => {
   it('App Store のリンクに出所の印（ct）が付く', () => {
     const ios = Array.from(sandbox.AppStoreBadges.storesForUserAgent(IPHONE), (s) => s);
     expect(ios).toEqual([]); // 公開前
-    expect(topHtml).toContain('data-place="footer"');
+    expect(topHtml).toContain('data-place="middle"');
   });
 
   it('Android は Google Play だけ', () => {
@@ -51,8 +51,9 @@ describe('スマホアプリのストアへの導線', () => {
     expect(isInsideApp({})).toBe(false);
   });
 
-  it('トップに冒頭と下部の導線があり、スクリプトと CSS を読み込んでいる', () => {
-    expect((topHtml.match(/data-app-store-badges/g) || []).length).toBeGreaterThanOrEqual(2);
+  it('トップのスマホアプリの節に導線があり、スクリプトと CSS を読み込んでいる', () => {
+    const smartphone = topHtml.slice(topHtml.indexOf('id="smartphone"'), topHtml.indexOf('id="supporter-pricing"'));
+    expect(smartphone).toContain('data-app-store-badges');
     expect(topHtml).toContain('<script src="assets/js/app-store-badges.js"></script>');
     expect(topHtml).toContain('<link rel="stylesheet" href="assets/css/app-download.css">');
   });

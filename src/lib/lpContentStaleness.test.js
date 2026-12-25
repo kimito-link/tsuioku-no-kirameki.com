@@ -144,16 +144,16 @@ describe('★実物のLPで判定する(通し検査)', () => {
   });
 
   it('★今日の4件が実際にLPに載っている(数で固定)', () => {
-    const html = readFileSync(path.join(ROOT, 'tsuioku-no-kirameki/index.html'), 'utf8');
+    const read = (name) => readFileSync(path.join(ROOT, `tsuioku-no-kirameki/${name}.html`), 'utf8');
     // ★実名で固定する。消したら赤くなる。
-    expect(html).toContain('lp-nameplate-block');
-    expect(html).toContain('lp-fix-1473');
-    expect(html).toContain('lp-fix-1475');
+    expect(read('guide')).toContain('id="lp-nameplate-block"');
+    expect(read('records')).toContain('id="lp-fix-1473"');
+    expect(read('features')).toContain('id="lp-fix-1475"');
   });
 
   it('★なふだの説明が「放送者さんだけ」と言っている(誤った説明への退化を止める)', () => {
-    const html = readFileSync(path.join(ROOT, 'tsuioku-no-kirameki/index.html'), 'utf8');
-    const i = html.indexOf('lp-nameplate-block');
+    const html = readFileSync(path.join(ROOT, 'tsuioku-no-kirameki/guide.html'), 'utf8');
+    const i = html.indexOf('id="lp-nameplate-block"');
     expect(i).toBeGreaterThan(-1);
     const near = html.slice(i, i + 900);
     // ★ユーザーの指摘: 公式機能の説明でなく「この拡張で何が起きるか」を書く
