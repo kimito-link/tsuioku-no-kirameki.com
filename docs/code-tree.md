@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 22 / 1831 件
+## ⚠️ 役割コメントが無いソース 22 / 1834 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -63,7 +63,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (175)
+- 📁 **.cross-review/** (179)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -211,6 +211,8 @@
   - `20261225-2a523962.json`
   - `20261225-301a0b3e.json`
   - `20261225-33b0b024.json`
+  - `20261225-34a38802.json`
+  - `20261225-3de669b6.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
   - `20261225-5aaccab0.json`
@@ -219,6 +221,7 @@
   - `20261225-76623001.json`
   - `20261225-7778d2ed.json`
   - `20261225-7e34501e.json`
+  - `20261225-80624721.json`
   - `20261225-83a2df1f.json`
   - `20261225-92c67c59.json`
   - `20261225-9364ea08.json`
@@ -235,6 +238,7 @@
   - `20261225-d84bbefb.json`
   - `20261225-dde7f22d.json`
   - `20261225-e1c71f96.json`
+  - `20261225-e36a827a.json`
   - `20261225-eb921cc2.json`
   - `20261225-f12b2bb6.json`
   - `20261225-official-board-influence-id.json`
@@ -1009,7 +1013,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (171)
+- 📁 **extension-youtube/** (172)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1133,11 +1137,12 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (42)
+  - 📁 **src/** (43)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
     - `background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
+    - `chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
     - `comeview-nico-entry.js` — ニコ生版のコメビュ(本物 comeview-entry.js)を YouTube の記録で動かす入口。
     - `content-chat-entry.js` — YouTube Live チャット欄 DOM の監視・コメント取得 Content Script
     - `content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
@@ -1538,7 +1543,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3872)
+- 📁 **src/** (3879)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2069,7 +2074,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3355)
+  - 📁 **lib/** (3362)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2188,10 +2193,12 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (105)
+    - 📁 **platform/** (107)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
+      - `chatItemsResend.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
+      - `chatItemsResend.test.js`
       - `diagTabShare.extra.test.js`
       - `diagTabShare.js` — 計器(yt_diag_*_chat)は1つの置き場を全タブで分け合う。
       - `diagTabShare.test.js`
@@ -2330,8 +2337,9 @@
       - `tcStreamSwitchFollowerEnd.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (16)
+    - 📁 **twitch/** (17)
       - `twChannelSwitchFollowerEnd.test.js`
+      - `twChatBatchResend.test.js`
       - `twGiftSubMarketingParity.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
@@ -2452,7 +2460,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (243)
+    - 📁 **youtube/** (244)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2481,6 +2489,7 @@
       - `ytActiveVideoId.test.js`
       - `ytChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytChannelCommenterIndex.test.js`
+      - `ytChatBatchResend.test.js`
       - `ytChatContinuationVideoId.js` — チャット欄(/live_chat?continuation=…)の URL から、そのチャットが「どの配信のものか」を読む純関数。
       - `ytChatContinuationVideoId.test.js`
       - `ytChatDeleted.js` — YouTube のチャットで消されたコメント(本人の取り消し・モデレーターの削除・投稿者の非表示)の扱い。
@@ -3425,6 +3434,7 @@
     - `forceRefetchFollowReadId.wiring.test.js`
     - `foreignFunctionWords.js` — 外国語の「どの話でも出る語」(冠詞・代名詞・前置詞・あいさつ・笑い声)の正本。
     - `foreignFunctionWords.test.js`
+    - `foreignNoAnonymousNumber.test.js`
     - `formatDateTime.extra.test.js`
     - `formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
     - `formatDateTime.test.js`
@@ -4451,6 +4461,8 @@
     - `profileCacheChainWriter.test.js`
     - `profileCacheOwner.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `profileCacheOwner.test.js`
+    - `profileCacheRaw.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `profileCacheRaw.test.js`
     - `profileCacheWritePace.js` — 横の欄が「名前・顔の控え」(nls_user_comment_profile_v1)を書く間隔(v0.1.1976)。
     - `profileCacheWritePace.test.js`
     - `profileResolveState.js` — v0.1.720 PR-T2: プロフィール解決の状態管理（純関数）。

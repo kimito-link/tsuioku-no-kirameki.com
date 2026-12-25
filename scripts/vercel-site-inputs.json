@@ -613,6 +613,7 @@
     "src/lib/priorFollowEntries.js",
     "src/lib/privacyDisplay.js",
     "src/lib/profileCacheOwner.js",
+    "src/lib/profileCacheRaw.js",
     "src/lib/profileCacheWritePace.js",
     "src/lib/protobufVarint.js",
     "src/lib/provisionalLaneCommentRows.js",

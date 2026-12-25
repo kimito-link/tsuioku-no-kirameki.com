@@ -41,6 +41,11 @@ async function checkEveryone(page, people, service) {
   await expect(page.locator('.nlsb-seats .nl-story-userlane-cell')).toHaveCount(people.length, { timeout: 30_000 });
   await expect(page.locator('.nlsb-topbar-cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.nlsb-pickup__meta')).toBeVisible({ timeout: 30_000 });
+  if (service !== 'niconico') {
+    const pickup = page.locator('.nlsb-pickup__meta');
+    expect(await pickup.innerText(), `[${service}] PICK UP に画面の中だけの番号を出さない`).not.toMatch(/8\d{9}|匿名\d/);
+    expect(await pickup.getAttribute('href') || '', `[${service}] PICK UP の行き先`).not.toContain('nicovideo.jp');
+  }
   for (const [where, sel] of [['席', '.nlsb-seats .nl-story-userlane-avatar'], ['応援者トップ', '.nlsb-topbar-cell .nl-story-userlane-avatar'], ['PICK UP', '.nlsb-pickup__meta']]) {
     const count = await page.locator(sel).count();
     const seen = new Set();
@@ -86,11 +91,13 @@ test('niconico: 会場の席・応援者トップ・PICK UP から、その人�
   const base = sw.url().replace(/\/[^/]*$/, '');
   const LV = 'lv348877002';
   const now = Date.now();
-  const rows = NICO_PEOPLE.map((p, i) => ({ id: `c${i}`, no: i + 1, commentNo: i + 1, text: `こんにちは${i}`, userId: p.userId, nickname: p.name, liveId: LV, capturedAt: now - 1000 * (NICO_PEOPLE.length - i) }));
+  // 名前がまだ届いていない登録ユーザー(匿名ではないので「匿名N」にしない)
+  const nicoPeople = [...NICO_PEOPLE, { name: 'ID 10000003', userId: '10000003', page: 'https://www.nicovideo.jp/user/10000003' }];
+  const rows = nicoPeople.map((p, i) => ({ id: `c${i}`, no: i + 1, commentNo: i + 1, text: `こんにちは${i}`, userId: p.userId, nickname: p.name.startsWith('ID ') ? '' : p.name, liveId: LV, capturedAt: now - 1000 * (nicoPeople.length - i) }));
   await sw.evaluate(([lv, r]) => chrome.storage.local.set({ [`nls_comments_${lv}`]: r, [`nls_ctail_${lv}`]: r }), /** @type {const} */ ([LV, rows]));
   const page = await context.newPage();
   await page.goto(`${base}/venue.html?lv=${LV}`);
-  await checkEveryone(page, NICO_PEOPLE, 'niconico');
+  await checkEveryone(page, nicoPeople, 'niconico');
   await expectInfluenceFacesShown(page, expect, { label: 'ニコ生 会場', unread: false });
 });
 

@@ -28,6 +28,22 @@ export function parseYtChatClock(ts) {
   return { h, m: min };
 }
 
+/** 拾った時刻(seenAt)を信じる幅。記録に届くまでこれより長くかかった行は、届いた時刻のままにする(壊れた値で時刻を飛ばさない) */
+const SEEN_AT_MAX_LAG_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 記録した行の「コメントを拾った時刻」(画面の時刻 capturedAt の元)。保存の行は書き換えない。
+ *   recordedAt は記録係に届いた時刻なので、書けなかった束を送り直すと(chatItemsResend.js・ytUnwrittenChatRows.js)、
+ *   そのあいだに書けた新しいコメントより後ろの時刻になる。画面の側で拾った時刻(seenAt)があれば、そちらを使う。
+ * @param {any} row 記録の行(ytIdbStore)
+ * @returns {number} ms(recordedAt が無ければ 0)
+ */
+export function ytRowCapturedAt(row) {
+  const rec = Number(row?.recordedAt || 0);
+  const seen = Number(row?.seenAt || 0);
+  return Number.isFinite(rec) && Number.isFinite(seen) && seen > 0 && seen < rec && rec - seen <= SEEN_AT_MAX_LAG_MS ? seen : rec;
+}
+
 /**
  * 受け取った時刻(recordedAt)より前で、時計の表示に合ういちばん近い時刻を返す。
  * 表示の時刻は分単位なので、受け取りとの差が 90 秒以内なら受け取った時刻(より細かい)をそのまま使う。
