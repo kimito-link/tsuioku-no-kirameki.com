@@ -10,8 +10,9 @@
  * コメント本文は読んでも結果に入れない。
  */
 
-import { influenceKeysForPerson, isInfluentialViewer, readInfluenceCount } from './influentialViewer.js';
-import { FOLLOWER_NOUN, followerSamplesWithinBroadcast, usableFollowerSamples } from './platform/followerCountSample.js';
+import { influenceKeysForPerson, isInfluentialViewer } from './influentialViewer.js';
+import { isBroadcasterRow, reportFollowerNoun, reportInfluenceCount, reportInfluenceKeyPrefix } from './reportInfluence.js';
+import { followerSamplesWithinBroadcast, usableFollowerSamples } from './platform/followerCountSample.js';
 import { toEpochMs } from './timeAuthority.js';
 import { isViewerCommentRow } from './viewerCommentPace.js';
 
@@ -20,17 +21,6 @@ export const INFLUENCE_MOMENT_WINDOW_MS = 5 * 60 * 1000;
 
 /** カードに載せる件数。人数の多い人を優先し、画面では時刻順。 */
 export const INFLUENCE_MOMENT_SHOW = 12;
-
-/** 印があるサービス。キーの接頭辞は influentialViewer.js と同じ。 */
-export const INFLUENCE_MOMENT_PLATFORM = Object.freeze({
-  niconico: 'nico',
-  youtube: 'yt',
-  twitch: 'tw',
-  whowatch: 'ww',
-  showroom: 'sr',
-  mixch: 'mx',
-  kick: 'kk',
-});
 
 /**
  * @typedef {{ at: number, count: number }} ExactSample
@@ -66,16 +56,6 @@ export function formatInfluencePace(count) {
   if (!(minutes > 0)) return '';
   const pace = Math.round((count / minutes) * 10) / 10;
   return Number.isInteger(pace) ? String(pace) : pace.toFixed(1);
-}
-
-/**
- * @param {unknown} platformId
- * @returns {string}
- */
-function nounFor(platformId) {
-  const table = /** @type {Record<string, string>} */ (FOLLOWER_NOUN);
-  const noun = table[String(platformId || '')];
-  return noun || 'フォロワー';
 }
 
 /**
@@ -141,26 +121,6 @@ function lowerBound(rows, x) {
 }
 
 /**
- * @param {unknown} row
- * @param {string} broadcaster
- */
-function sameBroadcaster(row, broadcaster) {
-  if (!broadcaster || !row || typeof row !== 'object') return false;
-  const rec = /** @type {Record<string, unknown>} */ (row);
-  const values = [rec.userId, rec.channelId, rec.ytChannelId];
-  for (const value of values) {
-    const s = String(value ?? '').trim();
-    if (!s) continue;
-    if (s === broadcaster) return true;
-    const cut = s.indexOf(':');
-    if (cut > 0 && s.slice(cut + 1) === broadcaster) return true;
-    const cutB = broadcaster.indexOf(':');
-    if (cutB > 0 && broadcaster.slice(cutB + 1) === s) return true;
-  }
-  return false;
-}
-
-/**
  * @param {string[]} keys
  * @param {unknown} row
  * @param {string} prefix
@@ -175,22 +135,6 @@ function personKey(keys, row, prefix) {
   const ch = String(rec.channelId || rec.ytChannelId || '').trim();
   if (ch) return `ch:${ch}`;
   return '';
-}
-
-/**
- * @param {string[]} keys
- * @param {unknown} cache
- * @param {number} now
- * @param {string} prefix
- * @returns {number | null}
- */
-function viewerCount(keys, cache, now, prefix) {
-  for (const key of keys) {
-    if (!key.startsWith(prefix)) continue;
-    const n = readInfluenceCount(cache, key, now);
-    if (typeof n === 'number') return n;
-  }
-  return null;
 }
 
 /**
@@ -215,11 +159,10 @@ function httpAvatar(url) {
  */
 export function analyzeInfluenceMoments(input) {
   const platformId = String(input?.platformId || '').trim() || 'niconico';
-  const code = /** @type {Record<string, string>} */ (INFLUENCE_MOMENT_PLATFORM)[platformId];
+  const prefix = reportInfluenceKeyPrefix(platformId);
   /** @type {InfluenceMomentAnalysis} */
-  const empty = { platformId, noun: nounFor(platformId), moments: [], omitted: 0 };
-  if (!code) return empty;
-  const prefix = `${code}:`;
+  const empty = { platformId, noun: reportFollowerNoun(platformId), moments: [], omitted: 0 };
+  if (!prefix) return empty;
   const comments = Array.isArray(input?.comments) ? input.comments : [];
   const now = typeof input?.now === 'number' && Number.isFinite(input.now) ? input.now : Date.now();
   const cache = input?.influenceCache;
@@ -233,13 +176,13 @@ export function analyzeInfluenceMoments(input) {
   const hits = [];
   for (const row of comments) {
     if (!isViewerCommentRow(row)) continue;
-    if (sameBroadcaster(row, broadcaster)) continue;
+    if (isBroadcasterRow(row, broadcaster)) continue;
     const at = toEpochMs(/** @type {{ capturedAt?: unknown }} */ (row).capturedAt);
     if (!(at > 0)) continue;
     const keys = influenceKeysForPerson(row);
     const key = personKey(keys, row, prefix);
     indexed.push({ at, key });
-    const count = viewerCount(keys, cache, now, prefix);
+    const count = reportInfluenceCount([row], cache, platformId, now);
     if (count == null || !key) continue;
     const streamer = latestAtMost(exact, at);
     if (!streamer || !isInfluentialViewer(count, streamer.count)) continue;
@@ -292,7 +235,7 @@ export function analyzeInfluenceMoments(input) {
       change: fitsAt(hit.at) ? windowChange(hit.at, indexed, exact) : null,
     };
   });
-  return { platformId, noun: nounFor(platformId), moments, omitted };
+  return { platformId, noun: reportFollowerNoun(platformId), moments, omitted };
 }
 
 /**

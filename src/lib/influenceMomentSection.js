@@ -13,7 +13,7 @@ import { faceOnErrorAttr } from './faceOnError.js';
 import { formatInfluencePace, INFLUENCE_MOMENT_WINDOW_MS } from './influenceMomentAnalytics.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSafeForeignProfileUrl } from './personDisplayResolver.js';
-import { FOLLOWER_NOUN } from './platform/followerCountSample.js';
+import { reportFollowerNoun } from './reportInfluence.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
 import { isTwLogin } from './twitch/twIrcParse.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
@@ -26,14 +26,6 @@ function clock(ms) {
   const d = new Date(ms);
   const p2 = (/** @type {number} */ n) => String(n).padStart(2, '0');
   return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
-}
-
-/**
- * @param {string} platformId
- */
-function nounFor(platformId) {
-  const table = /** @type {Record<string, string>} */ (FOLLOWER_NOUN);
-  return table[platformId] || 'フォロワー';
 }
 
 /**
@@ -71,7 +63,7 @@ export function renderInfluenceMomentSection(analysis, opts = {}) {
   const moments = analysis && Array.isArray(analysis.moments) ? analysis.moments : [];
   if (!moments.length) return '';
   const platformId = String(analysis?.platformId || '');
-  const noun = analysis?.noun || nounFor(platformId);
+  const noun = analysis?.noun || reportFollowerNoun(platformId);
   const minutes = INFLUENCE_MOMENT_WINDOW_MS / 60_000;
   const maskShare = opts.maskShare === true;
   const cards = moments.map((m) => {

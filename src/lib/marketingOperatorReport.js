@@ -6,7 +6,7 @@
 
 import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { toEpochMs } from './timeAuthority.js';
-import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
+import { buildInfluenceRanking, reportInfluenceLabel } from './reportInfluence.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
@@ -47,6 +47,7 @@ export const OPERATOR_SECTION_ORDER = Object.freeze([
   'cheers',
   'who',
   'missed',
+  'influence',
   'top',
   'threads',
   'gifts',
@@ -562,29 +563,13 @@ export function inferOperatorPlatform(input) {
 
 
 /**
- * 2026-12-17: コメントした人の登録者数・フォロワー数（控え nls_influence_v1 にあるときだけ。無ければ空で、数は作らない）。
+ * コメントした人の登録者数・フォロワー数(控えにあるときだけ)。
  * @param {{ uid?: string, login?: string, comments?: any[] }} p
  * @param {unknown} cache
  * @param {string} platformId
  */
 function commenterFollowerLabel(p, cache, platformId) {
-  if (!cache || typeof cache !== 'object') return '';
-  const keys = [];
-  const add = (/** @type {string[]} */ ks) => { for (const k of ks) if (k && !keys.includes(k)) keys.push(k); };
-  add(influenceKeysForPerson({ userId: p.uid, login: p.login }));
-  for (const c of Array.isArray(p.comments) ? p.comments : []) {
-    add(influenceKeysForPerson({ userId: c?.userId, channelId: c?.channelId, ytChannelId: c?.ytChannelId, login: c?.login }));
-  }
-  for (const k of keys) {
-    const n = readInfluenceCount(/** @type {any} */ (cache), k, Date.now());
-    if (typeof n === 'number') {
-      const label = formatInfluenceCount(n);
-      if (!label) return '';
-      const noun = platformId === 'youtube' ? '登録者' : 'フォロワー';
-      return `${noun} ${label}`;
-    }
-  }
-  return '';
+  return reportInfluenceLabel([{ userId: p.uid, login: p.login }, ...(Array.isArray(p.comments) ? p.comments : [])], cache, platformId);
 }
 
 /**
@@ -1015,6 +1000,39 @@ export function buildOperatorReportModel(input) {
       pastCount: sameIds ? sameIds.size : 0,
     },
     missed.rows.length === 0,
+  );
+
+  const influence = buildInfluenceRanking({
+    people: speechPeople.map((p) => ({ ...p, commentCount: p.comments.filter((c) => !isMarketingSupportRow(c)).length })),
+    influenceCache: input?.influenceCache,
+    followerSamples: input?.followerSamples,
+    followerEndedAtMs: input?.followerEndedAtMs,
+    broadcasterUserId: broadcasterUid,
+    platformId,
+  });
+  push(
+    'influence',
+    '影響力ランキング',
+    `コメントした人を、${influence.noun}数の多い順に並べています。人数を読めた人だけを載せています。`,
+    {
+      ...influence,
+      giftWord,
+      rows: influence.rows.map((p) => ({
+        name: p.name,
+        uid: p.uid,
+        login: p.login,
+        comparable: p.comparable,
+        avatarUrl: p.avatarUrl,
+        rank: p.rank,
+        followerCount: p.followerCount,
+        countLabel: p.countLabel,
+        gold: p.gold,
+        commentCount: p.commentCount,
+        giftLabel: p.giftRows.length ? summarizeGiftRows(p.giftRows, giftWord, view) : '',
+        returning: p.returning,
+      })),
+    },
+    influence.rows.length === 0,
   );
 
   push(
