@@ -108,7 +108,8 @@ test('動画の会場: アイコンがあとから届いた人も、1回目に�
 test('動画の会場: 80人を超えても、アイコンがあとから届いた人は本人のアイコンになる', async ({ context }) => {
   test.setTimeout(150_000);
   const { page, add, faces, showAllIcons } = await openVideo(context, () => false);
-  const crowd = Array.from({ length: 90 }, (_, i) => `guest${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`);
+  // @ を外した名前が16文字以上だと、ニコ生のタイムシフトの匿名 ID と同じ形になる(本物の動画で1,096人中277人が丸のままだった)
+  const crowd = Array.from({ length: 90 }, (_, i) => `octopusenthusiast${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`);
   await add(crowd, []);
   await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
   await expect.poll(async () => Object.keys(await faces()).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(60);

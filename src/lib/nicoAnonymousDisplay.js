@@ -22,12 +22,24 @@ export const NICO_HASHED_ANON_USER_ID_RE = /^[A-Za-z0-9_-]{16,40}$/;
 /** YouTube のチャンネル ID(24文字)。上の形に入ってしまうが匿名ではない(2026-12-23 レポートで全員が「匿名応援」1行になっていた)。 */
 const YT_CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
 
+/*
+ * `a:` の無い匿名 ID があるのはニコ生だけ。YouTube のハンドルや Twitch のログイン名も16文字以上なら同じ形なので、
+ *   ニコ生以外の画面の入口(extension-youtube/src/ytNicoShim.js)が最初に false にする。
+ *   (2026-12-25 本物の YouTube 動画: 1,096人中277人が、アイコンがあるのに匿名とみなされ頭文字の丸になっていた)
+ */
+let nicoHashedAnonymousIdEnabled = true;
+/** @param {boolean} on */
+export function setNicoHashedAnonymousIdEnabled(on) {
+  nicoHashedAnonymousIdEnabled = on !== false;
+}
+
 /**
  * `a:` 無しの hashed 匿名 ID か。数値 uid・内部キー（`__anon_ad_2` 等の `__` 始まり）・空は false。
  * @param {unknown} userId
  * @returns {boolean}
  */
 export function isNiconicoHashedAnonymousUserId(userId) {
+  if (!nicoHashedAnonymousIdEnabled) return false;
   const s = String(userId ?? '').trim();
   if (!s) return false;
   if (s.startsWith('__')) return false;
