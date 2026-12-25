@@ -216,6 +216,15 @@ describe('Slate の欄(Twitch)', () => {
     expect(await insertTextIntoChatEditableAsync(el, 'お', { sleep: nap })).toMatchObject({ ok: true });
     expect(state.value).toBe('お');
   });
+
+  it('値へ写るのを待つあいだに欄が作り直されたら、成功にせず input-hidden を返す', async () => {
+    const { el } = mountSlate();
+    let shown = 0;
+    const sleep = async () => {
+      if (el.textContent === 'お' && ++shown === 3) el.remove();
+    };
+    expect(await insertTextIntoChatEditableAsync(el, 'お', { sleep })).toEqual({ ok: false, reason: 'input-hidden' });
+  });
 });
 
 describe('chatEditableHasExactText', () => {

@@ -45,7 +45,7 @@ export async function confirmChatSent({ text, written, findBox, rulesOpen, sleep
       const box = currentBox();
       const current = box ? normalizeChatInputText(box) : text; // 欄が無いのは作り直しの途中。次の欄が出るまで待つ
       reads += 1;
-      stoppedByRules = current === text && reads >= RULES_CHECK_FROM_READ && !!rulesOpen?.();
+      stoppedByRules = !!box && current === text && reads >= RULES_CHECK_FROM_READ && !!rulesOpen?.();
       if (stoppedByRules) return ''; // 待つのをここで終える
       return current;
     },

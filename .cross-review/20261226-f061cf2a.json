@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "f061cf2adf83514c8784cf7e205b87eaadb219a7",
+  "base": "71521b685626e15582da688a895cdb107756e372",
+  "at": "2026-12-25T15:27:43+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch の公式の入力欄(Slate)へ文字を入れる方法を、execCommand をやめて beforeinput を先・paste を後にした。Slate の欄では、フォーカスして待つ→全選択→選択が全部を覆っているか確認→消す、を空になるまで最大4回やり、送信用の値が入るのを150ms×4拍待つ。confirmChatSent に rulesOpen を足し、押して約700ms後にルール同意の窓が出ていて文が残っていれば、最後まで待たずに理由 chat-rules を返す",
+  "why": "execCommand の文字は画面に出るだけで Twitch の中の値は空のままになり、送信ボタンを押しても空の発言として止められ、文字が欄に残っていた。別の欄にフォーカスがあると書きかけの文が消し切れず送信に失敗していた(どちらも本物の Twitch のページで実測)。同意の窓で止まったときは、横の欄が5秒で待つのをやめて理由が届かなかった",
+  "focus": "src/lib/chat/chatSendConfirm.js の rulesOpen で、送れたのに失敗と返さないか・待つのを終える数え方は正しいか・二重送信にならないか。src/lib/chat/slateEditableInsert.js の Slate の道で、文が二重に入らないか・前に残った文字を消し切れるか・待ち時間は足りるか。Slate でないサービス(Kick・TikTok・ABEMA・YouTube など)の動きが変わっていないか",
+  "files": [
+    ".pending-changelog/twitch-send-slate.md",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/extension/voiceInputButton.js",
+    "src/lib/chat/chatEditableInsertAsync.test.js",
+    "src/lib/chat/chatSendConfirm.js",
+    "src/lib/chat/chatSendConfirm.test.js",
+    "src/lib/chat/slateEditableInsert.js",
+    "src/lib/youtube/ytCommentSendReason.js",
+    "src/lib/youtube/ytCommentSendReason.test.js",
+    "tests/e2e/twitch-recording.spec.js",
+    "tests/e2e/twitchSlateComposer.js",
+    "tests/e2e/venue-own-comment.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 647,
+      "log": "20261226-001652-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/chat/slateEditableInsert.js",
+          "line": 428,
+          "reason": "文が一致したら `el.isConnected` を見ずに `{ ok: true }` を返す。同じ関数の Slate 以外の待ち（516行）は外れた時点で `input-hidden` にする。呼び出し側 `extension-youtube/src/tw-content-entry.js:909` は `!inserted.ok && !input.isConnected` のときだけ新しい欄へ入れ直すので、外れた欄に文が残っていると成功のまま 934行で送信ボタンを押す。`confirmChatSent` は `findBox()` の空欄を「消えた」と見て成功にする（`isEditorReflectingSubmit` は空文字で true）。",
+          "handled": "直した: 待ったあとに欄が外れていれば input-hidden を返し、呼び出し側が新しい欄へ入れ直す。送信を押す直前にも isConnected を見る。単体試験を足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/chat/chatSendConfirm.js",
+          "line": 48,
+          "reason": "46行は欄が無いとき `current` に `text` を入れる（作り直し中は待ち続けるため）。そのため `current === text` は、文を読めていなくても真になる。`reads >= 5`（0・70・150・280ms の次の 700ms）かつ `rulesOpen()` なら、そこで `''` を返して `chat-rules` で終わる。55–56行は欄が戻らないとき `boxGone` で成功にするので、送信後に欄が外れている間に同意ボタンがあると、文が残っていなくても失敗になる。`chatSendWasPressed` は `chat-rules` を押した扱いにするため別タブには再送しない。失敗のあと同じ文を送り直すと、先の送信が届いていれば二重になる。",
+          "handled": "直した: 欄が実際にあり、その中に文が残っているときだけ chat-rules にする。単体試験を足した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

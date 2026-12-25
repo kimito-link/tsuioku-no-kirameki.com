@@ -927,7 +927,7 @@ try {
         noteSendFail('send-disabled');
         return { ok: false, reason: 'send-disabled' };
       }
-      if (!chatEditableHasExactText(input, text)) {
+      if (!input.isConnected || !chatEditableHasExactText(input, text)) {
         noteSendFail('value-not-set');
         return { ok: false, reason: 'value-not-set' };
       }

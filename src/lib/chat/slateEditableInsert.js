@@ -425,7 +425,8 @@ async function insertIntoSlateAsync(el, want, nap, waitMs) {
       await nap(SLATE_TICK_MS);
       if (!chatEditableHasExactText(el, want)) continue;
       for (let i = 0; i < SLATE_SETTLE_STEPS; i += 1) await nap(SLATE_TICK_MS);
-      if (chatEditableHasExactText(el, want)) return { ok: true, via };
+      // 待つあいだに欄が作り直されたら、外れた欄の文では送れない。呼び出し側が新しい欄へ入れ直す
+      if (el.isConnected && chatEditableHasExactText(el, want)) return { ok: true, via };
     }
   }
   if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
