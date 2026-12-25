@@ -68,7 +68,8 @@ export function mergeChatResendRows(rows, maxRows, drop) {
 
 /**
  * @param {ChatItemsTransport} transport
- * @param {{ retryDelaysMs?: readonly number[], maxRows?: number, maxStreams?: number, piggybackMax?: number }} [opts]
+ * @param {{ retryDelaysMs?: readonly number[], maxRows?: number, maxStreams?: number, piggybackMax?: number, onPendingChange?: (videoId: string) => void }} [opts]
+ *   onPendingChange: まだ書けたと返っていない行(持っている行・返事を待っている行)が変わったとき(タブに置く控え chatPendingSession.js)
  */
 export function createChatItemsResend(transport, opts = {}) {
   const delays = Array.isArray(opts.retryDelaysMs) && opts.retryDelaysMs.length ? opts.retryDelaysMs : CHAT_RESEND_DELAYS_MS;
@@ -83,6 +84,17 @@ export function createChatItemsResend(transport, opts = {}) {
   const extras = new Map();
   /** @type {Set<string>} 消されたコメント。持っている行と、いま届くのを待っている行から外す */
   const forgotten = new Set();
+  /** @type {Map<string, Set<any[]>>} 送って返事を待っている行(配信ごと)。返事の前にページが閉じても控えに残す */
+  const inflight = new Map();
+  /** @param {string} key */
+  const changed = (key) => {
+    if (!key || typeof opts.onPendingChange !== 'function') return;
+    try {
+      opts.onPendingChange(key);
+    } catch {
+      /* 控えを置く側の失敗で送り直しを止めない */
+    }
+  };
 
   /** @param {string} key */
   const takeHeld = (key) => {
@@ -119,6 +131,7 @@ export function createChatItemsResend(transport, opts = {}) {
       const oldest = held.keys().next().value;
       if (oldest === undefined) break;
       takeHeld(oldest);
+      changed(oldest);
     }
     resendLater(key);
   };
@@ -132,10 +145,21 @@ export function createChatItemsResend(transport, opts = {}) {
     const alone = Boolean(heldNow && fresh.length && heldNow.rows.length > piggybackMax);
     const rows = key ? mergeChatResendRows((alone ? [] : takeHeld(key)).concat(fresh), maxRows, forgotten) : fresh;
     let finished = false;
+    const waiting = key && rows.length ? rows : null;
+    if (waiting) {
+      const set = inflight.get(key) || new Set();
+      set.add(waiting);
+      inflight.set(key, set);
+    }
     /** @param {unknown} res */
     const done = (res) => {
       if (finished) return;
       finished = true;
+      if (waiting) {
+        const set = inflight.get(key);
+        set?.delete(waiting);
+        if (set && !set.size) inflight.delete(key);
+      }
       if (key) {
         if (isChatSaveConfirmed(res)) {
           if (!held.has(key)) failures.delete(key);
@@ -143,6 +167,7 @@ export function createChatItemsResend(transport, opts = {}) {
         } else if (rows.length) {
           keep(key, rows, alone);
         }
+        changed(key);
       }
       if (typeof onDone === 'function') {
         try {
@@ -152,6 +177,7 @@ export function createChatItemsResend(transport, opts = {}) {
         }
       }
     };
+    if (waiting) changed(key);
     try {
       transport({ ...payload, items: rows }, done);
     } catch {
@@ -193,7 +219,19 @@ export function createChatItemsResend(transport, opts = {}) {
       for (const [key, entry] of held) {
         entry.rows = entry.rows.filter((row) => !(row && row.id != null && forgotten.has(String(row.id))));
         if (!entry.rows.length) takeHeld(key);
+        changed(key);
       }
+      for (const key of inflight.keys()) changed(key);
+    },
+    /** 書けたと返っていない行(持っている行と返事を待っている行・消されたコメントは除く) @param {string} videoId */
+    pending(videoId) {
+      const key = String(videoId || '');
+      const rows = [...(inflight.get(key) || [])].flat().concat(held.get(key)?.rows || []);
+      return rows.length ? mergeChatResendRows(rows, maxRows, forgotten) : [];
+    },
+    /** 書けたと返っていない行がある配信 */
+    pendingKeys() {
+      return [...new Set([...inflight.keys(), ...held.keys()])];
     },
     /** 計器・テスト用: まだ届いていない行の数 @param {string} videoId */
     size(videoId) {

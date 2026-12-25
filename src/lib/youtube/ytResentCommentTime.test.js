@@ -129,6 +129,8 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-25T12:00:00+09:00'));
   vi.resetModules();
   globalThis.indexedDB = new IDBFactory();
+  // 試験ごとに別のタブとして始める(送り口はまだ書けていない行をタブの sessionStorage に置き、同じタブで読み込み直すと読み戻す)
+  window.sessionStorage.clear();
   bgListeners = [];
   chatSends = [];
   stallFirst = false;
