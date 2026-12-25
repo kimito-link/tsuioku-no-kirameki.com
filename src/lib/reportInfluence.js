@@ -13,6 +13,7 @@ import {
   readInfluenceCount,
   writeInfluenceCache,
 } from './influentialViewer.js';
+import { isChatBot } from './chatBots.js';
 import { isBroadcasterRow } from './commentPerson.js';
 import { rankByInfluence } from './influenceRanking.js';
 import { FOLLOWER_NOUN, followerSampleForDisplay, followerSamplesWithinBroadcast } from './platform/followerCountSample.js';
@@ -107,6 +108,18 @@ export function withReportFollowCounts(cache, report, now = Date.now()) {
   const out = { .../** @type {Record<string, unknown>} */ (cache && typeof cache === 'object' ? cache : {}) };
   for (const { key, count } of pairs) Object.assign(out, writeInfluenceCache({}, key, count, now));
   return out;
+}
+
+/**
+ * 自動応答の bot の人数を控えの写しから外す。人数が何十万でも視聴者の影響力ではない。
+ * 章ごとに名前を渡す・渡さないの差が出ないように、レポートの入口で1回だけ外す。
+ * @param {unknown} cache
+ * @param {readonly unknown[]} rows コメントの行・人のまとめ
+ */
+export function withoutChatBotCounts(cache, rows) {
+  const keys = new Set(rows.filter(isChatBot).flatMap(influenceKeysForPerson));
+  if (!keys.size || !cache || typeof cache !== 'object') return cache;
+  return Object.fromEntries(Object.entries(cache).filter(([key]) => !keys.has(key)));
 }
 
 /**

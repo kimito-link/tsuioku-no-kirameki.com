@@ -1,0 +1,27 @@
+{
+  "reviewedSha": "d03db0cb679b9d4bdb3a1771cf1dcd97d75b8a53",
+  "base": "0646bd93d6fa081c0ac3882b94168d09d9fb61b4",
+  "at": "2026-12-25T10:33:27+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートの影響力ランキングと人数の札に、有名なチャット bot(StreamElements など)の人数を出さない",
+  "why": "実際の Twitch 配信2つで bot が1位になった",
+  "focus": "(1) src/lib/reportInfluence.js の withoutChatBotCounts が、bot でない人の人数まで消す入り方(鍵の衝突)が無いか。(2) src/lib/marketingChartsHtml.js の入口で外したあと、bot の人数が残って出る章が無いか。(3) src/lib/chatBots.js の名前の一致で、人を bot と誤る例",
+  "files": [
+    ".pending-changelog/marketing-influence-bots.md",
+    "src/lib/chatBots.js",
+    "src/lib/chatBots.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/reportInfluence.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 952,
+      "log": "20261225-191729-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
