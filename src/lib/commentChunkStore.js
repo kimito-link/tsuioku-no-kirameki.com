@@ -292,11 +292,13 @@ export async function readChunkedComments(liveId, mainKey, getMany) {
     }
     const bag = await getMany(keys);
     /** @type {Array<unknown>} */
-    let rows = [];
+    const rows = [];
     let complete = true;
     for (const key of keys) {
       const part = bag ? bag[key] : null;
-      if (Array.isArray(part)) rows = rows.concat(part);
+      // ★2026-12-25: 1つの配列へうしろに足す。畳み込みごとに小さなチャンクが1つ増えるので、15万行・750チャンクの配信では
+      //   チャンクごとに「それまでの全行の写し」を作っていた(rows.concat・チャンクの数×行の数)。並びも中身も同じ。
+      if (Array.isArray(part)) for (const r of part) rows.push(r);
       else complete = false; // ★非配列(read失敗/未flush)=部分読み。seed を信用させない。
     }
     // ★v0.1.1013 追加ガード: 全チャンクが配列で読めても、合計件数がインデックスの total に満たないなら
