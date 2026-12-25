@@ -67,7 +67,7 @@ describe.each(kinds)('confirmChatSent(%s)', (_name, create, write) => {
   it('ルールの同意の窓が出たまま残っていれば、最後まで待たずにその理由を返す', async () => {
     const p = confirmChatSent({ text: 'こんにちは', written: box, findBox, rulesOpen: () => true });
     await vi.advanceTimersByTimeAsync(750);
-    await expect(p).resolves.toEqual({ ok: false, reason: 'chat-rules', boxGone: false });
+    await expect(p).resolves.toEqual({ ok: false, reason: 'chat-rules', boxGone: false, pressed: true });
     expect(chatSendWasPressed(await p)).toBe(true);
   });
 
@@ -104,6 +104,7 @@ it('押したあとの結果なら別のタブで送り直さない。押す前�
   expect(chatSendWasPressed({ ok: true })).toBe(true);
   expect(chatSendWasPressed({ ok: false, reason: 'still-in-box' })).toBe(true);
   expect(chatSendWasPressed({ ok: false, reason: 'no-input' })).toBe(false);
+  expect(chatSendWasPressed({ ok: false, reason: 'chat-rules' }), '同意の窓で、押す前に止まった').toBe(false);
   expect(chatSendWasPressed(undefined)).toBe(false);
 });
 

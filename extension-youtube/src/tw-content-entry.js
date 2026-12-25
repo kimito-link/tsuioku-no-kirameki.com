@@ -849,6 +849,8 @@ const TW_INPUT_SEL = '[data-a-target="chat-input"] [contenteditable="true"], [da
 const TW_SEND_SEL = 'button[data-a-target="chat-send-button"]';
 /** チャンネルのルールへの同意を求める窓。同意するまで Twitch は発言を通さない */
 const TW_RULES_SEL = '[data-test-selector="chat-rules-ok-button"]';
+/** Twitch が閉じている欄(ルールの同意待ち・チャンネルの制限)。欄は残ったまま書けなくなる */
+const TW_LOCKED_INPUT_SEL = '[data-a-target="chat-input"][contenteditable="false"], [data-a-target="chat-input"] [data-slate-editor][contenteditable="false"], textarea[data-a-target="chat-input"]:disabled';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -868,17 +870,36 @@ const sendOnce = createSendOnce();
 /** @param {string} reason */
 function noteSendFail(reason) {
   try {
-    void chrome.storage.local.set({ yt_diag_tw_send_fail: { at: Date.now(), reason, channel: diag.channel } });
+    const btn = /** @type {HTMLButtonElement | null} */ (document.querySelector(TW_SEND_SEL));
+    // 欄が書けない・無い・窓が狭い、のどれで止まったかをあとから見分ける
+    const box = {
+      open: document.querySelectorAll(TW_INPUT_SEL).length,
+      locked: document.querySelectorAll(TW_LOCKED_INPUT_SEL).length,
+      rules: !!document.querySelector(TW_RULES_SEL),
+      button: btn ? (btn.disabled ? 'disabled' : 'enabled') : 'none',
+      width: window.innerWidth,
+    };
+    void chrome.storage.local.set({ yt_diag_tw_send_fail: { at: Date.now(), reason, channel: diag.channel, box } });
   } catch {
     /* no-op */
   }
 }
 
-/** 入力欄が無い理由 */
-function twInputBlockReason() {
+/**
+ * 入力欄に書けなかった理由。ルールに同意していない人が欄に触れると、Twitch は同意の窓を出して欄を閉じる
+ *   (2026-12-26 本物の maimaittv で再現。1回目は文字が入らず、2回目は書ける欄が見つからない)。
+ * @param {string} fallback ほかに理由が見つからないときの理由コード
+ */
+async function twInputBlockReason(fallback) {
   if (twSignedOut()) return 'not-signed-in';
+  const locked = () => !!document.querySelector(TW_LOCKED_INPUT_SEL);
+  const rules = () => !!document.querySelector(TW_RULES_SEL);
+  // 欄が閉じてから窓が出るまでの間を待つ
+  for (let i = 0; i < 4 && locked() && !rules(); i += 1) await sleep(150);
+  if (rules()) return 'chat-rules';
+  if (locked()) return 'chat-restricted';
   if (document.querySelector('[data-test-selector="chat-input-restricted"], [data-a-target="chat-input-restricted"]')) return 'chat-restricted';
-  return 'no-input';
+  return fallback;
 }
 
 try {
@@ -897,10 +918,15 @@ try {
         return { ok: false, reason: 'not-signed-in' };
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
+      // 同意の窓が出たままなら、書ける欄は待っても出てこない
+      if (document.querySelector(TW_RULES_SEL)) {
+        noteSendFail('chat-rules');
+        return { ok: false, reason: 'chat-rules' };
+      }
       // 欄は作り直されることがある(再接続・絵文字の窓)。触れる欄が出るまで最大3秒待ち、見えない予備の欄は拾わない
       let input = (await waitForUsableChatInput(() => findUsableChatInput(document, TW_INPUT_SEL), { sleep })).input;
       if (!input) {
-        const reason = twInputBlockReason();
+        const reason = await twInputBlockReason('no-input');
         noteSendFail(reason);
         return { ok: false, reason };
       }
@@ -914,8 +940,9 @@ try {
         }
       }
       if (!inserted.ok) {
-        noteSendFail(inserted.reason);
-        return { ok: false, reason: inserted.reason };
+        const reason = await twInputBlockReason(inserted.reason);
+        noteSendFail(reason);
+        return { ok: false, reason };
       }
       await sleep(120);
       const btn = /** @type {HTMLButtonElement | null} */ (document.querySelector(TW_SEND_SEL));
@@ -939,7 +966,7 @@ try {
         /* no-op */
       }
       if (!sent.ok) noteSendFail(sent.reason);
-      return { ok: sent.ok, reason: sent.reason };
+      return { ok: sent.ok, reason: sent.reason, pressed: sent.pressed };
       });
     })
       .then((r) => sendResponse(r))

@@ -6,7 +6,7 @@ import { waitUntilEditorReflectsSubmit } from '../commentSubmitConfirm.js';
 
 /** 押したあとも同じ文が公式の欄に残っているときの理由コード */
 const STILL_IN_BOX = 'still-in-box';
-/** 押したが、ルールへの同意を求める窓が出て止まっているときの理由コード */
+/** ルールへの同意を求める窓が出て止まっているときの理由コード(押す前に止まったときも同じ理由を出すので、押したかは pressed で見る) */
 const CHAT_RULES = 'chat-rules';
 /** 同意の窓を見始める回(0・70・150・280ms のあと、700ms から)。速く送れたときに窓の有無で失敗にしない */
 const RULES_CHECK_FROM_READ = 5;
@@ -33,7 +33,7 @@ export function normalizeChatInputText(el) {
  *   sleep?: (ms: number) => Promise<void>
  * }} opts written は文を書き込んだ欄、findBox は今の公式の欄の探し方(サービスごと)。
  *   rulesOpen は同意の窓が出ているか。出ていれば最後まで待たずに知らせる(横の欄は5秒で待つのをやめ、理由が届かないため)
- * @returns {Promise<{ ok: boolean, reason: string, boxGone: boolean }>}
+ * @returns {Promise<{ ok: boolean, reason: string, boxGone: boolean, pressed?: boolean }>}
  */
 export async function confirmChatSent({ text, written, findBox, rulesOpen, sleep }) {
   let reads = 0;
@@ -51,7 +51,7 @@ export async function confirmChatSent({ text, written, findBox, rulesOpen, sleep
     },
     ...(sleep ? { sleep } : {}),
   });
-  if (stoppedByRules) return { ok: false, reason: CHAT_RULES, boxGone: false };
+  if (stoppedByRules) return { ok: false, reason: CHAT_RULES, boxGone: false, pressed: true };
   const boxGone = !cleared && !currentBox();
   const ok = cleared || boxGone;
   return { ok, reason: ok ? '' : STILL_IN_BOX, boxGone };
@@ -59,10 +59,10 @@ export async function confirmChatSent({ text, written, findBox, rulesOpen, sleep
 
 /**
  * 送信をもう押した結果か。押したあとの失敗を別のタブでやり直すと、同じ文が2回流れる。
- * @param {{ ok?: boolean, reason?: string } | null | undefined} res
+ * @param {{ ok?: boolean, reason?: string, pressed?: boolean } | null | undefined} res
  */
 export function chatSendWasPressed(res) {
-  return Boolean(res && (res.ok || res.reason === STILL_IN_BOX || res.reason === CHAT_RULES));
+  return Boolean(res && (res.ok || res.reason === STILL_IN_BOX || res.pressed));
 }
 
 /**
