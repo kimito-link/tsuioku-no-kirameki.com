@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "22ceda97f6e04dff116676162109d8cfddacb238",
+  "base": "0c7a4edcf852d3c4297bf38e48af2d286ce7be27",
+  "at": "2026-12-26T06:43:14+00:00",
+  "fixedBy": "grok",
+  "what": "総合ランキング専用の OGP 画像を足し、/live/ の OGP を RGB に直して X の灰色プレビューを防ぐ",
+  "why": "公開中の og-live-ranking.png が indexed PNG で X が落とし、文言も総合向けではなかった",
+  "focus": "画像形式(RGB)・総合とリアルタイムの取り違え・meta の絶対URL",
+  "files": [
+    ".pending-changelog/og-live-total.md",
+    "src/lib/streamerTotalOgHtml.js",
+    "src/lib/streamerTotalOgHtml.test.js",
+    "tools/gen-og-live-ranking.py",
+    "tools/gen-og-live-total.py",
+    "tsuioku-no-kirameki/images/og-live-ranking.png",
+    "tsuioku-no-kirameki/images/og-live-total.png",
+    "tsuioku-no-kirameki/live/index.html",
+    "tsuioku-no-kirameki/live/total/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "クラウドエージェントに Antigravity CLI が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "クラウドエージェントに Codex CLI が無い"
+    },
+    {
+      "name": "claude",
+      "status": "unavailable",
+      "reason": "クラウドエージェントから会社PCの Claude CLI を呼べない"
+    }
+  ],
+  "note": "別AIレビュー: neon=使えず (Antigravity CLI無し) / codex=使えず (Codex CLI無し) / claude=使えず (会社PC CLI無し)"
+}
