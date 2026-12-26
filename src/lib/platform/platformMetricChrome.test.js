@@ -237,6 +237,8 @@ describe('applyPlatformMetricChrome', () => {
     const css = document.getElementById('nl-platform-capability-style')?.textContent || '';
     expect(css).toContain('html.nl-cap-foreign:not(.nl-cap-subboard) [data-lane="adRanking"]');
     expect(css).toContain('[data-lane="adRanking"] .nl-north-star-ad-stats__row:first-child{display:none!important;}');
+    // 2つめの順位表が来るまでは中身が無い。空のニコニ広告の段を見せない
+    expect(css).toContain('html.nl-cap-foreign [data-lane="adRanking"]:not(:has([role="listitem"])){display:none!important;}');
     applyPlatformMetricChrome(root, { platform: 'abema', facts: {} });
     expect(document.documentElement.classList.contains('nl-cap-subboard')).toBe(false);
   });

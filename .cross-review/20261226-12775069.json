@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "12775069300b1baa3fc2215840814b20d4456071",
+  "base": "6f8744cd00104a87bd184a47e1fe0f2deb77f820",
+  "at": "2026-12-26T01:07:24+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄の合計順の額の単位を各サービスにそろえ、空の広告ランキングの段を隠す",
+  "why": "Twitch などで合計順だけ pt と出ていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/panel-gift-rank-unit.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/yt-loading-boot.js",
+    "src/lib/platform/giftHistoryLaneUnits.test.js",
+    "src/lib/platform/platformMetricChrome.js",
+    "src/lib/platform/platformMetricChrome.test.js",
+    "src/lib/youtube/ytWording.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
