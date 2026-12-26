@@ -5,8 +5,8 @@
 
 ## storage の出入り
 
-- 書くキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_VOICE_DIAG`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`
-- 読むキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_LAST_WATCH_URL`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
+- 書くキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_UPDATE_READY_DISMISSED`, `KEY_VOICE_DIAG`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`
+- 読むキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_LAST_WATCH_URL`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_UPDATE_READY`, `KEY_UPDATE_READY_DISMISSED`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -24,6 +24,7 @@ graph LR
   n_comeview --> n_src_extension_moodPrefsStorage_js["extension/moodPrefsStorage.js"]:::shared
   n_comeview --> n_src_extension_muteButton_js["extension/muteButton.js"]:::shared
   n_comeview --> n_src_extension_soundHush_js["extension/soundHush.js"]:::shared
+  n_comeview --> n_src_extension_updateBadge_js["extension/updateBadge.js"]:::shared
   n_comeview --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   n_comeview --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   n_comeview --> n_src_extension_voicePersonSelect_js["extension/voicePersonSelect.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_comeview --> n_src_lib_chatBots_js["lib/chatBots.js"]:::shared
   n_comeview --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
   n_comeview --> n_src_lib_comeviewCanonicalRead_js["lib/comeviewCanonicalRead.js"]
-  n_comeview --> n_src_lib_comeviewInstantRender_js["lib/comeviewInstantRender.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 160 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 165 ファイル省略（全件は storage-bus.md / metafile 参照）。
