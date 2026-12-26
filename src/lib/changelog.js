@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2656',
+    date: '2026-12-26',
+    summary: '開いた直後に会場ボタンと横の欄が出ます',
+    items: Object.freeze([
+      '配信や動画を開いてすぐ「🏟 会場モード」のボタンが出ます。PC が忙しいときも待たせません。',
+      '準備が終わる前にボタンを押しても、準備ができしだい会場が開きます。',
+      'ツールバーのボタンを押すと、横の欄がすぐ開きます。もう一度押すと閉じます。',
+      'ポップアップのマーケ分析ボタンを続けて押したとき、分析のタブが2枚開いていたのを直しました',
+      '1回だけ押したときは今までどおり、タブが無ければ開き、開いていればそのタブを前に出します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2655',
     date: '2026-12-26',
     summary: '保存ボタンを続けて押しても保存は1回に',
@@ -239,16 +251,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'twitcasting', 'whowatch', 'mixch', 'abema']),
     items: Object.freeze([
       '記録へ届かず送り直したコメントが、あとに書かれたコメントより新しく扱われ、会場のホバーの「最後の発言」や最初のコメントの時刻がずれていたのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2636',
-    date: '2026-12-25',
-    summary: '名前が届く前の人に「匿名」と出るのを直しました',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '会場の席や PICK UP で、名前がまだ届いていない登録ユーザーに「匿名4074」のような番号が出ることがあるのを直しました。名前が届くまでは「ID 123456」と出ます。',
-      '動画でギフトや広告を贈った人の名前が、PICK UP で「匿名」になることがあるのを直しました。',
     ]),
   })
 ]);

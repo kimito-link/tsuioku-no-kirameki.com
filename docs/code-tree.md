@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1854 件
+## ⚠️ 役割コメントが無いソース 24 / 1858 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (227)
+- 📁 **.cross-review/** (229)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -207,6 +207,7 @@
   - `20261224-video-seat-influence-late.json`
   - `20261224-voice-mute-mic.json`
   - `20261225-01f98d25.json`
+  - `20261225-072b2362.json`
   - `20261225-0ae3de49.json`
   - `20261225-0b9c0952.json`
   - `20261225-0cdea928.json`
@@ -287,6 +288,7 @@
   - `20261225-video-reply-influence-late.json`
   - `20261225-ww-admin-account-skip.json`
   - `20261226-05abe7ff.json`
+  - `20261226-1b57baeb.json`
   - `20261226-4c33f798.json`
   - `20261226-51055400.json`
   - `20261226-78f9114c.json`
@@ -1595,7 +1597,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3926)
+- 📁 **src/** (3933)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1632,7 +1634,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (319)
+  - 📁 **extension/** (322)
     - 📁 **popup/** (46)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1754,6 +1756,8 @@
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
     - `marketingAdPoints.wiring.test.js`
+    - `marketingExportTabOpen.js` — 2026-07-17(marketing-export-tab-DESIGN.md・PR2): マーケ分析タブ(marketing-export.html?lv=<lid>)を
+    - `marketingExportTabOpen.test.js`
     - `moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
     - `muteButton.js` — 読み上げのミュートボタン(会場・横の欄・コメント一覧で同じ部品)。
     - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
@@ -1876,6 +1880,7 @@
     - `venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
     - `venueEmptyMessage.js` — 会場にまだ誰もいないときの案内。同意がまだなら、その場で「同意して始める」を出す。
     - `venueEmptyMessage.test.js`
+    - `venueEntryBoot.js` — 視聴ページの入口が、会場の本体を待たずに「🏟 会場モード」を出す(ニコ生・ニコ動・他サービス共通)。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
     - `venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
@@ -2137,7 +2142,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3398)
+  - 📁 **lib/** (3402)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3696,6 +3701,8 @@
     - `improvementStaleness.test.js`
     - `inFlightGuard.js` — 状態速報「重さ根治 P3」: runStorageOpWithTimeout(storageOpTimeout.js)は Promise.race で
     - `inFlightGuard.test.js`
+    - `inFlightJoinByKey.js` — 同じ key の非同期処理が走っている間は新しく始めず、走っている Promise に合流させる(純関数コア)。
+    - `inFlightJoinByKey.test.js`
     - `inferBroadcasterUserIdFromComments.js` — snapshot の broadcasterUserId が空のとき、保存済みコメント内の表示名から
     - `inferBroadcasterUserIdFromComments.test.js`
     - `influenceBadge.js` — 【層】L0 判定層(札の class と文字を決める純粋関数。要素は呼び出し側の document で作る)
@@ -5318,6 +5325,8 @@
     - `venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueTileCountCensus.test.js`
     - `venueTileCountCensusWiring.wiring.test.js`
+    - `venueToggleButton.js` — 「🏟 会場モード」ボタンの正本(文字・見た目・先に出す・会場へ渡す。全サービス共通)。
+    - `venueToggleButton.test.js`
     - `venueToggleClearance.js` — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
     - `venueToggleClearance.test.js`
     - `venueTuck.wiring.test.js`
@@ -5613,7 +5622,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (235)
+- 📁 **tests/** (236)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5627,7 +5636,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (213)
+  - 📁 **e2e/** (214)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5730,6 +5739,7 @@
     - `nicoWatchMock.js` — ニコ生の視聴ページの代わり。記録の画面と保存を、本物のサイトへ出ずに確かめる試験で使う。
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`
+    - `open-instantly.spec.js`
     - `operator-gift-sort-unconverted-currency.spec.js`
     - `page-frame.spec.js`
     - `page-translate.spec.js`

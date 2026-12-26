@@ -35,6 +35,7 @@ graph LR
   n_popup --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
   n_popup --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_popup --> n_src_extension_installStyleOnce_js["extension/installStyleOnce.js"]:::shared
+  n_popup --> n_src_extension_marketingExportTabOpen_js["extension/marketingExportTabOpen.js"]
   n_popup --> n_src_extension_moodPrefsStorage_js["extension/moodPrefsStorage.js"]:::shared
   n_popup --> n_src_extension_muteButton_js["extension/muteButton.js"]:::shared
   n_popup --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_videoBoardScrollAnchor_js["extension/popup/videoBoardScrollAnchor.js"]
   n_popup --> n_src_extension_popup_viewerSurgeNote_js["extension/popup/viewerSurgeNote.js"]
   n_popup --> n_src_extension_popup_wireEmotionColorControls_js["extension/popup/wireEmotionColorControls.js"]
-  n_popup --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 751 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 753 ファイル省略（全件は storage-bus.md / metafile 参照）。
