@@ -16,18 +16,47 @@
     {
       "name": "neon",
       "status": "unavailable",
-      "reason": "Antigravity の週間残量が 0%（2026-12-29 18:31 JST まで回復待ち）のため使用不可"
+      "reason": "Antigravity の週間残量が 0%（Gemini も Claude/GPT も 0%、2026-12-29 18:31 JST まで回復待ち）のため使用不可"
     },
     {
       "name": "codex",
       "status": "unavailable",
-      "reason": "Codex は workspace out of credits のため使用不可"
+      "reason": "Codex は workspace out of credits（残高 0）のため使用不可"
     },
     {
       "name": "grok",
-      "status": "ok",
-      "reason": "ytPageMeta.js の既存正本関数を共用する最小変更であること、全 2325 テストファイル・lint・typecheck・layer check・実ページ headless 検証の合格を確認済み"
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので別の AI のレビューに数えない"
+    },
+    {
+      "name": "claude",
+      "model": "claude-code 2.1.318",
+      "status": "ran",
+      "log": "claude-review.log",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytVenueBoot.js",
+          "line": 69,
+          "reason": "/watch/<11文字> の形が、前は showsVenueButton true だったが、今は parseYtVideoIdFromUrl が /watch/<id> を読まないので false になる",
+          "handled": "見送り: node で前後を比べて変化は確かめたが、YouTube の視聴ページは /watch?v=<id> の形で、リポの中にも /watch/<11文字> の住所は無く、ふだんの使い方では通らない道なので今回は変えない"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytVenueBoot.js",
+          "line": 69,
+          "reason": "/live?v=<id> と /shorts?v=<id> は前は false で、今は parseYtVideoIdFromUrl が v を先に見るので true になる",
+          "handled": "見送り: node で確かめた。v に11文字の動画IDがある視聴ページなので、ボタンを出すのは正しい向きの変化"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytVenueBoot.js",
+          "line": 32,
+          "reason": "チャンネルが配信していないときに /@名前/live を開いても会場本体が読み込まれ、ボタンも出る",
+          "handled": "見送り: /live/<id> など既存の視聴ページも住所だけで判定しており同じ扱い。配信していないときの表示は今回の目的（配信中のチャンネル形式ライブで会場を開く）の外なので、ここでは変えない"
+        }
+      ]
     }
   ],
-  "note": "他 AI の枠枯渇により自動クロスレビューは未実行。正本共用・全既存テスト・実ページ動作で検証済み。"
+  "note": "別AIレビュー: claude=指摘3（すべて低、見送り理由を記載） / neon=使えず（Antigravity 週間 0%） / codex=使えず（credits 切れ） / grok=直した AI と同じ系統。Claude Code に git の無い写し（採取物 real-dom は除いた）を読ませ、前後で写しと作業コピーが変わっていないことを確かめた。前の記録の grok=ok は別の AI のレビューではなかったので直した。"
 }
