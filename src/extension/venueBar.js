@@ -88,6 +88,8 @@ import {
   resolveVenueSpeechPaintSkip, shouldAnimateVenueCrowd, shouldSyncVenueSeatCommit,
   unusedSeatNeedsCleanup,
 } from '../lib/venuePaintSchedule.js';
+import { paintVenueBubbleText } from './venueBubbleText.js';
+import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
 import { REMEMBERED_EMOTE_KEYS, rememberedEmoteChanges, rememberedEmoteDict } from '../lib/platform/streamEmotes.js';
 
 /**
@@ -3298,6 +3300,7 @@ export function mountVenueBarButton(options = {}) {
   const adoptVenueEmoteBag = (/** @type {unknown} */ bag) => {
     if (!bag) return;
     venueEmoteDict = rememberedEmoteDict(venueEmoteByKey, bag);
+    videoGrid.repaintEmotes();
   };
   // 「会話の連鎖」(v0.1.743+): 発言者キー→{連続数,最終発言時刻}。連続発言で席が継続的に輝く。
   /** @type {Map<string, { count: number, lastAt: number }>} */
@@ -4424,24 +4427,7 @@ export function mountVenueBarButton(options = {}) {
       (whoName && !isGenericComeviewName(whoName) ? whoName : '') || anonymousDisplayLabel(whoUid || speech.speakerKey);
     const textSpan = document.createElement('span');
     textSpan.className = 'nlsb-bubble-text';
-    if (hasEmote && segments) {
-      for (const raw of segments) {
-        const sg = /** @type {{ t?: string, v?: string, url?: string }} */ (raw);
-        if (!sg || sg.t === 'text') {
-          if (sg && sg.v) textSpan.append(document.createTextNode(String(sg.v)));
-          continue;
-        }
-        const em = document.createElement('span');
-        em.className = 'nl-emote is-ready';
-        em.title = '';
-        em.setAttribute('role', 'img');
-        em.style.cssText = 'display:inline-block;width:1.6em;height:1.6em;vertical-align:middle;overflow:hidden;color:transparent;background:center/contain no-repeat;';
-        em.style.backgroundImage = `url("${String(sg.url)}")`;
-        textSpan.append(em);
-      }
-    } else {
-      textSpan.textContent = text;
-    }
+    paintVenueBubbleText(textSpan, text, segments);
     element.append(whoSpan, textSpan);
 
     element.setAttribute('aria-hidden', 'true');
@@ -5323,6 +5309,7 @@ export function mountVenueBarButton(options = {}) {
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
     getVideoBoard: options.getVideoBoard, renderTopSupporters: (list, pool) => renderTopBar(list, pool), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
     buildTile: (p) => buildVenuePersonTile(p, '視聴者', String(options.statPlatform || '')), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
+    emoteDict: () => venueEmoteByKey[Object.values(STREAM_PLATFORMS).find((p) => p.id === options.statPlatform)?.emotesKey || ''],
     retryFaces: () => { venueAvatarLoadGuard.retrySweep(root, Date.now()); },
     onLoadChange: () => loadingSign.paint(), syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });

@@ -57,6 +57,18 @@ describe('Kick 録画のコメントの口(v0.1.2375)', () => {
     expect(rows.map((r) => [r.commentId, r.slug, r.offsetSec])).toEqual([['a', 'ua', 12]]);
     expect(kickVodRowsFromHistory(null, START)).toEqual([]);
   });
+  it('絵文字の印 [emote:数字:名前] は名前にし、画像の URL を渡す。行には持たせない', async () => {
+    const m = { ...msg('a', 1), content: '[emote:37226:KEKW] わこつ[emote:9:Clap]' };
+    expect(kickVodRowsFromHistory({ data: { messages: [m] } }, START)[0].text).toBe('KEKW わこつ Clap');
+    const got = [];
+    const seed = createKkVodCommentSeed({ resolve: meta(5), fetchJson: server([m]).fetchJson, sleep: async () => {}, onEmotes: (e) => got.push(...e) });
+    await seed.ensure('vid');
+    expect(got).toEqual([
+      { name: 'KEKW', url: 'https://files.kick.com/emotes/37226/fullsize' },
+      { name: 'Clap', url: 'https://files.kick.com/emotes/9/fullsize' },
+    ]);
+    expect(seed.rows('vid')[0]).not.toHaveProperty('emotes');
+  });
 });
 
 describe('createKkVodCommentSeed(v0.1.2375)', () => {

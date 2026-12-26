@@ -19,7 +19,7 @@
  *   ★録画の開始時刻・長さ: kick.com/api/v1/video/<uuid> は GET が 405(2026-12-04 実測「Supported methods: DELETE」)。
  *     ページ自身が呼ぶ web.kick.com/api/v1/channels/<チャンネルの id>/videos(資格情報なしで 200)の data[] から同じ id の 1 件を使う。
  */
-import { parseKickTime, isKickSlug, safeKickImageUrl } from './kickChatParse.js';
+import { parseKickTime, isKickSlug, safeKickImageUrl, stripKickEmotes, kickEmotesOfMessage } from './kickChatParse.js';
 import { safeSlice } from '../htmlText.js';
 
 /** 1 回の応答の窓(秒) */
@@ -121,7 +121,7 @@ export function parseKickVideo(json) {
 }
 
 /**
- * @typedef {{ commentId: string, userId?: string, slug: string, name: string, avatarUrl: string, text: string, offsetSec: number, createdAtMs: number, timeText?: string }} KkVodSeedRow
+ * @typedef {{ commentId: string, userId?: string, slug: string, name: string, avatarUrl: string, text: string, offsetSec: number, createdAtMs: number, timeText?: string, emotes?: { name: string, url: string }[] }} KkVodSeedRow
  */
 
 /**
@@ -140,7 +140,7 @@ export function kickVodRowsFromHistory(json, vodStartMs) {
     if (!m) continue;
     const id = String(m.id ?? '').trim();
     const sender = obj(m.sender);
-    const text = String(m.content ?? '').replace(/\s+/g, ' ').trim();
+    const text = stripKickEmotes(m.content).replace(/\s+/g, ' ').trim();
     if (!id || !sender || !text) continue;
     if (m.type != null && m.type !== 'message' && m.type !== 'reply') continue;
     const slug = String(sender.slug || '').trim().toLowerCase().replace(/_/g, '-');
@@ -159,6 +159,7 @@ export function kickVodRowsFromHistory(json, vodStartMs) {
       text: safeSlice(text, 600),
       offsetSec: Math.max(0, Math.floor((createdAtMs - vodStartMs) / 1000)),
       createdAtMs,
+      ...kickEmotesOfMessage(m.content, m),
     });
   }
   return out;
@@ -197,6 +198,7 @@ export async function kickPageJson(url) {
  *   maxRows?: number,
  *   onLoaded?: (videoId: string) => void,
  *   onState?: (videoId: string) => void,
+ *   onEmotes?: (emotes: { name: string, url: string }[]) => void,
  * }} KkVodSeedDeps
  */
 
@@ -278,7 +280,8 @@ export function createKkVodCommentSeed(deps) {
         }
         if (byVideo.get(id) !== st) return added;
         st.chatFixed = true;
-        for (const r of kickVodRowsFromHistory(json, meta.startMs)) {
+        for (const { emotes, ...r } of kickVodRowsFromHistory(json, meta.startMs)) {
+          if (emotes) deps.onEmotes?.(emotes);
           if (st.ids.has(r.commentId)) continue;
           if (st.rows.length >= maxRows) break;
           st.ids.add(r.commentId);

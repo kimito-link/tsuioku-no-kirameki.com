@@ -13,6 +13,7 @@
 
 import { isAvatarUrlForUserId } from './avatarBroadcasterGuard.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { personFaceUrlOf } from './personDisplayResolver.js';
 
 /**
  * http(s) URL か。data URL や空は false。
@@ -60,6 +61,15 @@ export function enrichVenueRowsWithProfileAvatars(rows, profileMap) {
       // 取り違えガード: URL 埋め込み uid とエントリ uid が一致するときだけ採用。
       if (isHttpUrl(profileAvatar) && isAvatarUrlForUserId(profileAvatar, userId)) {
         avatar = profileAvatar;
+        observed = true;
+      }
+    }
+    // ニコ生以外の人は、記録から分かっている本人のアイコン(PICK UP と同じ引き方)。
+    //   発言で座った席は顔を持たず、30秒ごとの集計が来るまで仮の顔のままだった(2026-12-26)。
+    if (!observed && userId) {
+      const face = personFaceUrlOf(userId);
+      if (isHttpUrl(face)) {
+        avatar = face;
         observed = true;
       }
     }
