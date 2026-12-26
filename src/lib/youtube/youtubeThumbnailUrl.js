@@ -37,7 +37,7 @@ export function looksLikeNonYoutubeMediaKey(id, opts) {
   const s = String(id || '').trim();
   if (!s) return false;
   if (/^(sm|so|nm|lv)\d+$/i.test(s)) return true;
-  if (/^(twvod|kkvod|tcmov|abep|ttvid|srpl|mxarc|mxoff|wwarc|igpost|ytlive):/i.test(s)) return true;
+  if (/^(twvod|kkvod|tcmov|abep|ttvid|srpl|mxarc|mxoff|mxmov|wwarc|igpost|ytlive):/i.test(s)) return true;
   if (/^(tw|kk|sr|mx|tt|ab|ww|tc)\./i.test(s)) return true;
   // 数字だけの 11 文字は、ツイキャスの録画 ID などを YouTube と取り違えやすい。
   if (/^\d{11}$/.test(s) && !opts?.allowAllDigit) return true;
