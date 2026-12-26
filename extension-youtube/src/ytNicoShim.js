@@ -34,7 +34,7 @@ import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytRowCapturedAt, ytTrustedStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
-import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
+import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, giftUnitForLane, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { buildYtChannelUrl } from '../../src/lib/youtube/ytChannelUrl.js';
@@ -2698,9 +2698,9 @@ function fixTextNode(node) {
   if (/lv9\d{11}/.test(next)) next = ytFixPseudoLvText(next);
   // 額の pt を、そのサービスのギフトの単位に(ツイキャスは🍡スコア。YouTube のスーパーチャットは円に直した額なので円)
   if (/pt|ポイント/.test(next)) {
-    const p = screenPlatformBase();
-    const lanes = p ? '[data-lane="giftHistory"], #giftSubAppHistoryMount' : '[data-lane="giftHistory"], [data-lane="contributionRanking"], #giftSubAppHistoryMount';
-    if (node.parentElement?.closest(lanes)) next = ytGiftUnitWording(next, p ? String(p.giftUnit || '') : '円');
+    const laneEl = node.parentElement?.closest('[data-lane], #giftSubAppHistoryMount');
+    const lane = laneEl?.id === 'giftSubAppHistoryMount' ? 'giftHistory' : String(laneEl?.getAttribute('data-lane') || '');
+    next = ytGiftUnitWording(next, giftUnitForLane(lane, screenPlatformBase(), platformOfficial));
   }
   if (next !== v) node.nodeValue = next;
 }
