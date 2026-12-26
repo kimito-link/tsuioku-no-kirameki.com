@@ -8,7 +8,7 @@ import { anonymousIdenticonDataUrl } from '../../lib/anonymousIdenticon.js';
 import { isSiteDefaultSilhouetteUrl } from '../../lib/avatarFallbackFromUrl.js';
 import { noteFaceName } from '../../lib/letterFace.js';
 import { drawShareCard } from '../../lib/share/shareCardDraw.js';
-import { pickShareStats, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf, SHARE_CARD_HASHTAG, SHARE_CARD_SUPPORTERS_MAX } from '../../lib/share/shareCardModel.js';
+import { pickShareStats, shareCardShown, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf, SHARE_CARD_HASHTAG, SHARE_CARD_SUPPORTERS_MAX } from '../../lib/share/shareCardModel.js';
 import { KEY_SHARE_CARD_PREFS } from '../../lib/storageKeys.js';
 import { buildVideoTopSupporters } from '../../lib/videoWatch/videoTopSupporters.js';
 
@@ -38,15 +38,15 @@ const textOf = (root, sel) => {
   return el?.checkVisibility() ? String(el.textContent || '').trim() : '';
 };
 
-/** 画面に出ている札だけを読む(隠れている札は別の配信の値が残っていることがある)。 @param {ParentNode} root */
-function readStats(root) {
+/** 画面に出ている札だけを読む(隠れている札は別の配信の値が残っていることがある)。 @param {ParentNode} root @param {string} casterCount */
+function readStats(root, casterCount) {
   const read = (/** @type {string} */ box, /** @type {string} */ part) =>
     [...root.querySelectorAll(box)].map((el) => ({
       label: textOf(el, `.${part}label`),
       value: textOf(el, `.${part}${part.startsWith('nl-live') ? 'value' : 'val'}`),
       unit: textOf(el, `.${part}unit`)
     }));
-  return pickShareStats(read('.nl-live-stat-card', 'nl-live-stat-'), read('.nl-official-nico-stats__chip', 'nl-official-nico-stats__'));
+  return pickShareStats(read('.nl-live-stat-card', 'nl-live-stat-'), read('.nl-official-nico-stats__chip', 'nl-official-nico-stats__'), casterCount);
 }
 
 /** 配信者の顔。data: は「未取得」の札なので使わない(頭文字の丸にする)。 @param {ParentNode} doc @param {string} sel */
@@ -67,14 +67,15 @@ export async function readShareCard(doc, deps) {
     const stats = doc.querySelector('[data-nl-video-top-stats]');
     if (!url || !card || !stats) return null;
     const head = '[data-nl-caster-head]';
+    const count = textOf(doc, `${head} .nl-caster-banner__count`);
     return {
       tag: shareCardTag(url, 'video'),
       kind: 'video',
       title: String(card.title || ''),
       url,
       at,
-      caster: { name: textOf(doc, `${head} .nl-caster-banner__name`), count: textOf(doc, `${head} .nl-caster-banner__count`), iconSrc: iconOf(doc, `${head} .nl-caster-banner__icon`) },
-      stats: readStats(stats),
+      caster: { name: textOf(doc, `${head} .nl-caster-banner__name`), count, iconSrc: iconOf(doc, `${head} .nl-caster-banner__icon`) },
+      stats: readStats(stats, count),
       supportersTitle: 'コメントした人（コメント数）',
       supporters: buildVideoTopSupporters(card.behavior, SHARE_CARD_SUPPORTERS_MAX).map(({ rank, participant }) => ({
         place: rank,
@@ -88,6 +89,7 @@ export async function readShareCard(doc, deps) {
   const url = shareLinkOf(await deps.livePageUrl());
   const stats = doc.getElementById('liveStatCards');
   if (!url || !stats) return null;
+  const count = textOf(doc, '#casterBannerCount');
   const known = (/** @type {string} */ id) => String(doc.getElementById(id)?.textContent || '').trim().replace(/^-$/, '');
   return {
     tag: shareCardTag(url, 'live'),
@@ -95,8 +97,8 @@ export async function readShareCard(doc, deps) {
     title: known('watchTitle'),
     url,
     at,
-    caster: { name: known('watchBroadcaster'), count: textOf(doc, '#casterBannerCount'), iconSrc: iconOf(doc, '#casterBannerIcon') },
-    stats: readStats(stats),
+    caster: { name: known('watchBroadcaster'), count, iconSrc: iconOf(doc, '#casterBannerIcon') },
+    stats: readStats(stats, count),
     supportersTitle: '応援してくれた人（コメント数）',
     supporters: deps.liveSupporters().filter((x) => x.placeNumber != null).slice(0, SHARE_CARD_SUPPORTERS_MAX).map((x) => ({
       place: Number(x.placeNumber),
@@ -178,21 +180,23 @@ export function wireShareCard(doc, deps) {
 
   const facesBtn = /** @type {HTMLButtonElement} */ (el('shareCardFacesBtn'));
 
-  /** @param {ShareCardModel} m */
+  /** 名前を載せないときは、応援者の画像を読みに行かない。 @param {ShareCardModel} m */
   const loadFaces = async (m) => {
+    const people = useNames.checked ? m.supporters : [];
     const [caster, ...supporters] = await Promise.all([
       loadFace(m.caster.iconSrc, `name:${m.caster.name}`, m.caster.name),
-      ...m.supporters.map((p) => loadFace(p.faceSrc, p.faceKey, p.name))
+      ...people.map((p) => loadFace(p.faceSrc, p.faceKey, p.name))
     ]);
-    const blocked = await Promise.all([m.caster.iconSrc, ...m.supporters.map((p) => p.faceSrc)].map(isBlocked));
+    const blocked = await Promise.all([m.caster.iconSrc, ...people.map((p) => p.faceSrc)].map(isBlocked));
     facesBtn.hidden = !blocked.includes(true) || (await chrome.permissions.contains({ origins: faceOrigins() }));
     return { caster, supporters };
   };
 
   const draw = () => {
     if (!model) return;
-    const m = { ...model, supporters: useNames.checked ? model.supporters : [] };
-    drawShareCard(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), m, { ...pics, frame: useFrame.checked ? pics.frame : null });
+    const frame = useFrame.checked ? pics.frame : null;
+    const m = shareCardShown(model, { frame: Boolean(frame), names: useNames.checked });
+    drawShareCard(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), m, { ...pics, frame });
     canvas.setAttribute('aria-label', shareCardSpoken(m));
   };
 
@@ -210,18 +214,21 @@ export function wireShareCard(doc, deps) {
     dialog.showModal();
     if (!model) return;
     const m = model;
-    const [saved, shot, faces, mascots] = await Promise.all([
-      chrome.storage.local.get(KEY_SHARE_CARD_PREFS),
+    const saved = await chrome.storage.local.get(KEY_SHARE_CARD_PREFS);
+    const prefs = /** @type {{ frame?: boolean, names?: boolean }} */ (saved[KEY_SHARE_CARD_PREFS] || {});
+    useFrame.checked = prefs.frame !== false;
+    useNames.checked = prefs.names !== false;
+    const [shot, faces, mascots] = await Promise.all([
       m.kind === 'live' ? deps.captureFrame().catch(noFrame) : noFrame(),
       loadFaces(m),
       Promise.all(MASCOTS.map(loadPic))
     ]);
     const frame = await loadPic(shot?.ok ? String(shot.dataUrl || '') : '');
+    // 待つ間に横の欄が別の配信へ替わったら、前の配信の物と混ぜず、最初から読み直す
+    const now = await readShareCard(doc, deps);
     if (turn !== opened || !dialog.open) return;
+    if (now?.url !== m.url || now.title !== m.title || now.caster.name !== m.caster.name) return open();
     pics = { frame, ...faces, mascots: mascots.filter((x) => x !== null) };
-    const prefs = /** @type {{ frame?: boolean, names?: boolean }} */ (saved[KEY_SHARE_CARD_PREFS] || {});
-    useFrame.checked = prefs.frame !== false;
-    useNames.checked = prefs.names !== false;
     /** @type {HTMLElement} */ (useFrame.closest('label')).hidden = !frame;
     /** @type {HTMLElement} */ (useNames.closest('label')).hidden = !m.supporters.length;
     if (m.kind === 'live' && !frame) status.textContent = 'いまは配信の画面を撮れないため、題と数字のカードにしています。';
@@ -274,7 +281,8 @@ export function wireShareCard(doc, deps) {
   onPress('shareCardSaveBtn', () => save().then(() => '画像をダウンロードに保存しました。'));
 
   for (const box of [useFrame, useNames]) {
-    box.addEventListener('change', () => {
+    box.addEventListener('change', async () => {
+      if (box === useNames && model) pics = { ...pics, ...(await loadFaces(model)) };
       draw();
       void chrome.storage.local.set({ [KEY_SHARE_CARD_PREFS]: { frame: useFrame.checked, names: useNames.checked } }).catch(() => {});
     });

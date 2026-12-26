@@ -155,9 +155,23 @@ for (const width of [390, 1280]) test(`ニコニコ生放送(幅${width}): X へ
   await panel.locator('#shareCardUseNames').uncheck();
   await expect(panel.locator('#shareCardCanvas')).not.toHaveAttribute('aria-label', /見本さん/);
   await panel.locator('#shareCardCloseBtn').click();
+  // 作っている間に別の配信へ替わったら(1回目の撮影の間に題が変わる)、混ぜずに読み直して作る
+  await panel.evaluate(() => {
+    const send = chrome.tabs.sendMessage.bind(chrome.tabs);
+    let shots = 0;
+    chrome.tabs.sendMessage = async (id, msg, ...rest) => {
+      const res = await send(id, msg, ...rest);
+      if (msg?.type !== 'NLS_CAPTURE_SCREENSHOT') return res;
+      shots += 1;
+      document.body.dataset.shots = String(shots);
+      if (shots === 1) document.getElementById('watchTitle').textContent = '別の配信';
+      return res;
+    };
+  });
   await panel.locator('#shareCardBtn').click();
   await expect(panel.locator('#shareCardCanvas')).toBeVisible();
   await expect(panel.locator('#shareCardUseNames')).not.toBeChecked();
+  expect(Number(await panel.evaluate(() => document.body.dataset.shots))).toBeGreaterThanOrEqual(2);
 
   await panel.bringToFront();
   const [x] = await Promise.all([context.waitForEvent('page'), panel.locator('#shareCardXBtn').click()]);
@@ -201,6 +215,14 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   await expect(panel.locator('#shareCardFacesBtn')).toBeHidden();
   expect(asked).toBeGreaterThanOrEqual(1);
   if (process.env.SHARE_SHOTS) await panel.screenshot({ path: `${process.env.SHARE_SHOTS}/faces-after-panel.png` });
+
+  // 名前を載せない設定なら、応援者の画像は読みに行かない(配信者の1枚だけ)
+  await panel.locator('#shareCardUseNames').uncheck();
+  await panel.locator('#shareCardCloseBtn').click();
+  asked = 0;
+  await panel.locator('#shareCardBtn').click();
+  await expect(panel.locator('#shareCardCanvas')).toBeVisible();
+  expect(asked).toBeLessThanOrEqual(1);
 });
 
 test('配信も動画も開いていないときは、使い方を言う', async ({ context }) => {

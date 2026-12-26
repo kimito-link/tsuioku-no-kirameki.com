@@ -1747,6 +1747,8 @@ function resetPerBroadcastPopupCachesIfLiveIdChanged(nextLiveId) {
   _giftHistoryThrowsPanelHtmlKey = '';
   _giftHistoryNorthStarCapturedAtMs = 0;
   _lastTopSupportRankStripStableKey = null;
+  lastTopSupportRankRooms = [];
+  lastTopSupportRankModels = [];
   _prevSupportCount = null;
   _prevMilestoneCommentHighWater = null;
   _prevViewerCount = null;

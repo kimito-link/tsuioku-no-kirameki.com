@@ -7,6 +7,7 @@
  */
 import { buildXIntentUrl } from '../xIntentUrl.js';
 import { trimToCodePoints } from '../liveRankingView.js';
+import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { platformOfHostname } from '../platform/streamPlatform.js';
 
 export const SHARE_CARD_HASHTAG = '追憶のきらめき';
@@ -25,17 +26,22 @@ export const SHARE_CARD_SUPPORTERS_MAX = 5;
 
 const clean = (/** @type {unknown} */ v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 
+/** @type {Set<string>} */
+const FOLLOWER_LABELS = new Set(Object.values(FOLLOWER_NOUN));
+
 /**
  * 横の欄に出ている札から、カードに載せる数を選ぶ。まだ無い数(「—」・0)は載せない。
  * コメントの数は1つだけ: 公式の件数があればそれ、無ければこのPCで記録した件数。
  * @param {Array<{ label?: unknown, value?: unknown, unit?: unknown }>} cards 大きい札
  * @param {Array<{ label?: unknown, value?: unknown, unit?: unknown }>} chips 小さい札
+ * @param {string} [casterCount] 配信者の名前の横に出すフォロワー数。あれば、同じ数の札は載せない
  * @returns {ShareStat[]}
  */
-export function pickShareStats(cards, chips) {
+export function pickShareStats(cards, chips, casterCount = '') {
   const read = (/** @type {typeof cards} */ list) =>
     list
       .map((x) => ({ label: clean(x.label), value: clean(x.value), unit: clean(x.unit) }))
+      .filter((x) => !casterCount || !FOLLOWER_LABELS.has(x.label))
       .filter((x) => x.label && /[1-9]/.test(x.value) && !/^(?:関連|記録の開始)/.test(x.label)); // 配信の様子ではない札
   const big = read(cards);
   const small = read(chips);
@@ -43,6 +49,17 @@ export function pickShareStats(cards, chips) {
   const official = small.filter((x) => /コメント$/.test(x.label)).map((x) => ({ ...x, unit: x.unit || '件' }));
   const comments = [...official, ...recorded].slice(0, 1);
   return [...big.filter((x) => x.label !== '記録'), ...comments, ...small.filter((x) => !/コメント$/.test(x.label))].slice(0, SHARE_CARD_STATS_MAX);
+}
+
+/**
+ * 画像に入る分だけにしたカードの中身。絵と、画像を見ない人への説明の両方がこれを使う。
+ * @param {ShareCardModel} m
+ * @param {{ frame: boolean, names: boolean }} use 配信の画面・応援者の名前を載せるか
+ * @returns {ShareCardModel}
+ */
+export function shareCardShown(m, use) {
+  const supporters = use.names ? m.supporters : [];
+  return { ...m, supporters, stats: use.frame && supporters.length ? m.stats.slice(0, 4) : m.stats };
 }
 
 /**

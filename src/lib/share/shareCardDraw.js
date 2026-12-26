@@ -228,7 +228,7 @@ export function drawShareCard(ctx, m, pics) {
   drawHead(ctx, m, pics);
   drawTitle(ctx, m, at.title, Boolean(pics.frame));
   if (pics.frame && at.frame) cover(ctx, pics.frame, at.frame, 18);
-  if (at.stats) drawStats(ctx, at.supporters && pics.frame ? m.stats.slice(0, 4) : m.stats, at.stats, at.statCols);
+  if (at.stats) drawStats(ctx, m.stats, at.stats, at.statCols);
   if (at.supporters) drawSupporters(ctx, m, pics, at.supporters);
   drawFoot(ctx, m, pics);
 }

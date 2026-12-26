@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickShareStats, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf } from './shareCardModel.js';
+import { pickShareStats, shareCardShown, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf } from './shareCardModel.js';
 import { SHARE_CARD_H, SHARE_CARD_W, shareCardLayout, wrapText } from './shareCardDraw.js';
 
 const model = (/** @type {any} */ over = {}) => ({
@@ -22,6 +22,19 @@ describe('カードに載せる数', () => {
   it('公式のコメント数が無いサービスは、記録した件数だと分かる言葉で載せる', () => {
     expect(pickShareStats([{ label: '記録', value: '120', unit: '応援コメント' }], [{ label: 'コメント', value: '—' }, { label: '記録の開始', value: '9:14〜' }]))
       .toEqual([{ label: '記録したコメント', value: '120', unit: '件' }]);
+  });
+});
+
+describe('画像に入る分', () => {
+  it('配信者の横にフォロワー数があれば、同じ数の札は載せない', () => {
+    const chips = [{ label: 'チャンネル登録者', value: '1,234人' }, { label: '高評価', value: '56' }];
+    expect(pickShareStats([], chips, 'チャンネル登録者 1,234人').map((x) => x.label)).toEqual(['高評価']);
+    expect(pickShareStats([], chips).map((x) => x.label)).toEqual(['チャンネル登録者', '高評価']);
+  });
+  it('画面と応援者の両方を載せるときは数を4つまでにし、説明も同じ4つを言う', () => {
+    const stats = [1, 2, 3, 4, 5, 6].map((n) => ({ label: `数${n}`, value: String(n), unit: '' }));
+    expect(shareCardSpoken(shareCardShown(model({ stats }), { frame: true, names: true }))).not.toContain('数5');
+    expect(shareCardShown(model({ stats }), { frame: true, names: false })).toMatchObject({ stats, supporters: [] });
   });
 });
 
