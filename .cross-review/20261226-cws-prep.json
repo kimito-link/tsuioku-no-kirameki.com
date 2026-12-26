@@ -1,10 +1,49 @@
 {
-  "when": "2026-12-26",
-  "pr_topic": "CWS prep consolidate #2148+#2156",
-  "why": "#2148 と #2156 のストア申請文書が二重だったので1本にまとめた。update-notes の一言を60字以内にした。",
-  "reviewers": {
-    "neon": "使えず",
-    "codex": "使えず",
-    "grok": "直した AI と同じ系統なので頼まない"
-  }
+  "reviewedSha": "a1f81d77675f49d8882a99a2c2b88f310965cbc1",
+  "base": "43070055bb",
+  "at": "2026-12-26T08:00:00+00:00",
+  "fixedBy": "cursor",
+  "what": "#2148 と #2156 の CWS 申請文書を1本にまとめ、update-notes の一言を60字以内にし、features.html に影響力の順位とシェアを足した",
+  "why": "ストア申請の文書が二重で、#2156 は note 長すぎで試験が落ちていたため。申請自体はこの PR ではしない",
+  "focus": "公開中版の記述・update-notes 60字・features.html の追加行の文体・任意ホスト権限の提出手順の誤読",
+  "files": [
+    "AGENTS.md",
+    "docs/releases/cws-next-submission.md",
+    "docs/releases/cws-store-listing.md",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/update-notes.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "medium",
+          "file": "docs/releases/cws-next-submission.md",
+          "line": 5,
+          "issue": "公開中 0.1.2631 には optional_host_permissions が無く、いまの master ではシェア用の任意ホストが 16 件増える。それなのに『必須権限は増えないので欄の貼り替えが要るのは §2-8y が出たときだけ。ZIP のアップロードと送信は cws-publish.mjs だけで済む』と書いてあり、任意ホスト増でも API 提出だけで足りると読める",
+          "handled": "直した: 任意ホストでも §2-8y の欄を送る前に確認して貼る旨に書き換え、欄の確認は人手で残すと明記した"
+        },
+        {
+          "severity": "low",
+          "file": "tsuioku-no-kirameki/update-notes.json",
+          "line": 1,
+          "issue": "先頭に 0.1.2659 の一言を足す以外に、既存の extension / app / android を pretty-print している。中身は同じで申請準備には不要な差分",
+          "handled": "見送り: 中身は同じで、既存エントリの整形だけ。申請の一言と試験（60字）には影響しない"
+        }
+      ]
+    }
+  ],
+  "note": "実装 AI は cursor。レビューは grok（別系統 xai）。各指摘に handled を書いた"
 }
