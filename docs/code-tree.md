@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1860 件
+## ⚠️ 役割コメントが無いソース 24 / 1861 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (231)
+- 📁 **.cross-review/** (233)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -231,6 +231,7 @@
   - `20261225-3de669b6.json`
   - `20261225-3fa8e9f6.json`
   - `20261225-426dfeb3.json`
+  - `20261225-44856d47.json`
   - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
@@ -262,6 +263,7 @@
   - `20261225-b012e62a.json`
   - `20261225-bdc9a95f.json`
   - `20261225-c116270a.json`
+  - `20261225-c18a5550.json`
   - `20261225-c9c065f9.json`
   - `20261225-ca9b3007.json`
   - `20261225-cb7de674.json`
@@ -1067,7 +1069,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (173)
+- 📁 **extension-youtube/** (172)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1191,7 +1193,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (44)
+  - 📁 **src/** (43)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1207,7 +1209,6 @@
     - `marketing-export-nico-entry.js` — ニコ生版のマーケ画面(本物 marketing-export-entry.js)を YouTube の記録で動かす入口。
     - `mx-content-entry.js` — ミクチャの配信ページ(mixch.tv/u/<番号>/live)で、コメントとギフトを読んで記録に渡す入口。
     - `offscreen-entry.js` — サイドパネルを閉じていても VOICEVOX 読み上げを継続する Offscreen Document プレイヤー
-    - `pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
     - `pfLastStreamUrl.js` — YouTube 系(YouTube・Twitch・Kick・ふわっち・SHOWROOM・ミクチャ・TikTok・ABEMA)の配信ページが、
     - `sharedDiagSaver.js` — 計器を2秒ごとにまとめて保存する関数を作る(サービスのページの読み取り役の共通部品)。
     - `sidepanel-entry.js` — ニコ生版（extension/popup.html）と同一構成の YouTube Live サイドパネル UI（差分更新対応）
@@ -1599,7 +1600,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3936)
+- 📁 **src/** (3938)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1636,7 +1637,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (323)
+  - 📁 **extension/** (325)
     - 📁 **popup/** (46)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1795,6 +1796,7 @@
     - `pageInterceptStatsPollResume.test.js`
     - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
+    - `pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -1876,6 +1878,7 @@
     - `venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
     - `venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
     - `venueBubbleSeatWait.test.js`
+    - `venueBubbleText.js` — 会場の吹き出しの本文を描く(ライブの吹き出しと、録画の席の吹き出しで共通)。
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
     - `venueDockLayout.extra.test.js`
@@ -5627,7 +5630,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (237)
+- 📁 **tests/** (238)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5641,7 +5644,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (215)
+  - 📁 **e2e/** (216)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5710,6 +5713,7 @@
     - `inline-panel-visibility-recover.spec.js`
     - `instagram-post.spec.js`
     - `kick-recording.spec.js`
+    - `kick-vod-emotes.spec.js`
     - `known-flakes.json`
     - `lane-wait-honest.spec.js`
     - `layout-all-widths.spec.js`

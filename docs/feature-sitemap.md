@@ -142,7 +142,6 @@
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
 - `extension-youtube/src/liveIconSaver.js` — Twitch/Kick の視聴ページ(content)で分かった顔(名前 → 顔の URL)を storage に置く。
-- `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `extension-youtube/src/videoRecordedCardStore.js` — 録画・動画共通の永続記録ホスト。既存IDBに動画別で足す。ライブ・上限付きvc控えとは別の名前空間。
 - `extension-youtube/src/ytIdbStore.js` — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
 - `extension-youtube/src/ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
@@ -164,6 +163,7 @@
 - `src/extension/influenceMarks.js` — 【層】L2 配線(chrome.storage を読む)
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
 - `src/extension/moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
+- `src/extension/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
 - `src/extension/recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
 - `src/extension/recordingConsentGate.js` — 記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、書く前に同意を確かめる(lib/recordingConsent.js)。
@@ -432,7 +432,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 442</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 443</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -508,6 +508,7 @@
 - `src/extension/venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
 - `src/extension/venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
+- `src/extension/venueBubbleText.js` — 会場の吹き出しの本文を描く(ライブの吹き出しと、録画の席の吹き出しで共通)。
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 - `src/extension/venueEmptyMessage.js` — 会場にまだ誰もいないときの案内。同意がまだなら、その場で「同意して始める」を出す。
@@ -2135,10 +2136,8 @@
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 
-### 🙂 匿名(184) (1版)
-- `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
-
 ### 🏟 会場・席 (14版)
+- `v0.1.2658` 2026-12-26 — Kick の録画の会場で絵文字が画像で出ます
 - `v0.1.2657` 2026-12-26 — 会場の「元のタブへ」を続けて押してもタブは1枚に
 - `v0.1.2656` 2026-12-26 — 開いた直後に会場ボタンと横の欄が出ます
 - `v0.1.2655` 2026-12-26 — 保存ボタンを続けて押しても保存は1回に
@@ -2152,7 +2151,6 @@
 - `v0.1.2641` 2026-12-25 — 大きな記録の配信でも開くのを速くしました
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
-- `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 
 ### 🎁 ギフト (8版)
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
