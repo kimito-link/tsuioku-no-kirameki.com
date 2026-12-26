@@ -19887,7 +19887,7 @@ async function initPopup() {
     const confirmMsg =
       '「表示キャッシュ」を消すと、このPCが覚えたユーザー名・アイコンURLだけを忘れます。\n' +
       '記録した応援コメント・設定・定期サムネは消えません。\n' +
-      'まず試していないなら、キャンセルして上の「watch を再読み込み」だけでも構いません。\n' +
+      'まず試していないなら、キャンセルして上の「配信ページを再読み込み」だけでも構いません。\n' +
       '消しますか？';
     if (!window.confirm(confirmMsg)) return;
     try {
@@ -19905,7 +19905,7 @@ async function initPopup() {
       popupUserCommentProfileMap = null;
       if (statusEl) {
         statusEl.textContent =
-          '消しました。続けて「watch を再読み込み」を押すか、watch タブを F5 で更新してください。';
+          '消しました。続けて「配信ページを再読み込み」を押すか、watch タブを F5 で更新してください。';
       }
       safeRefresh();
     } catch {
