@@ -9,14 +9,12 @@
 import { setTextWithLoading } from '../loadingMark.js';
 import { statTextHasNoObtainableNumber } from '../liveStatValuePlaceholder.js';
 import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
-import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
+import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
 
 /** 数でない値の札。ニコ生の「（接続中…）」「（取得不可）」「推定中」「計測中…」や最初の「—」は、ほかのサービスでは「読み込み中」にする。 */
 const NOT_A_COUNT = /^(?:—|-|（接続中…）|（取得不可）|（数字非公開）|推定中|計測中…|)$/u;
 /** v0.1.2317: 配信していないチャンネルの数の札(待っても埋まらない) */
 export const OFFLINE_COUNT = '—';
-/** yt-loading-boot.js が同じ文字で見分ける(試験が突き合わせる) */
-export const NO_PAGE_TITLE = '配信や動画のページを開くと出ます';
 
 /** @param {Element|null|undefined} el */
 function hideEl(el) {

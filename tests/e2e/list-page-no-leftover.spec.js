@@ -69,10 +69,11 @@ test('どのサービスのトップでも、横の欄に前のニコ生を出�
     await tab.bringToFront();
     await expect.poll(() => panel.evaluate(() => document.querySelector('iframe[data-nl-src]')?.getAttribute('src')), { timeout: 15_000 }).toMatch(new RegExp(`site=${site}$`));
     await expect(panelBody(panel).locator('#noWatchRankingHint'), site).toBeVisible({ timeout: 15_000 });
-    await panel.waitForTimeout(1500);
+    // 待っても来ない数を「読み込み中」のまま止めない
+    await expect(panelBody(panel), site).not.toContainText('読み込み中', { timeout: 15_000, useInnerText: true });
+    await panel.waitForTimeout(1000);
     const text = await panelBody(panel).innerText();
-    expect(text, site).not.toMatch(/658|267|前の生主|前のニコ生/);
-    expect(text, site).not.toContain('読み込み中');
+    expect(text, site).not.toMatch(/読み込み中|658|267|前の生主|前のニコ生/);
   }
 });
 
