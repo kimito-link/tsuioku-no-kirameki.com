@@ -96,9 +96,20 @@ export function syncInfluenceBadge(el, mark, kind, place, doc) {
  * @param {Element | null | undefined} nameEl
  * @param {InfluenceMarkLike | null | undefined} mark
  */
+
 export function syncNameInfluenceBadge(nameEl, mark) {
   if (!nameEl || !nameEl.parentElement) return;
   const next = nameEl.nextElementSibling;
   const el = next && next.classList.contains('nlsb-speech-count') ? /** @type {HTMLElement} */ (next) : null;
   syncInfluenceBadge(el, mark, 'name', (made) => nameEl.insertAdjacentElement('afterend', made), nameEl.ownerDocument);
+}
+
+/**
+ * 名前の要素のすぐ後ろに付いている影響力・発言回数の札を返す(正本)。
+ * @param {Element | null | undefined} nameEl
+ * @returns {HTMLElement | null}
+ */
+export function findNameInfluenceBadge(nameEl) {
+  const next = nameEl?.nextElementSibling;
+  return next && next.classList.contains('nlsb-speech-count') ? /** @type {HTMLElement} */ (next) : null;
 }

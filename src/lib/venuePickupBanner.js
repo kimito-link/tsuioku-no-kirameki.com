@@ -38,6 +38,72 @@ import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
 /**
+ * 本文の段に残す幅(本文の文字の em)。これより狭くなるくらいなら段を折り返す。
+ * 日本語の本文が1行に数文字しか入らない縦長の列にならない幅。
+ */
+export const PICKUP_BODY_LINE_EM = 8;
+
+/**
+ * 本文を、行をまたいで割ってはいけないまとまり（文節）に分ける。
+ * Intl.Segmenter の語は助詞・送り仮名まで分かれるので、行頭に来られない語は前の語へつなぐ。
+ * 返す文字列をつなぐと元の本文と同じ（見えない連結文字は除く）。
+ */
+const PICKUP_GLUE = new Set('は が を に へ と で も の や か ね よ な わ ぞ ぜ さ ば て た だ し ん から まで より ほど など って ても では には とは ので のに けど けれど です ます ない ぬ う よう たい れる られる せる させる らしい みたい そう さん ちゃん くん 様 氏 でき ある いる なる する くれ くる いく おく しまう ちゃ じゃ たら なら れば だけ しか こそ でも かも かな よね とも とか ながら っぽい ぽい じゃん っす っ 個 人 件 回 円 本 枚 歳 時 分 秒 年 月 日 目 たち ら 等 した ました'.split(/\s+/));
+const PICKUP_NO_START = /^[んンぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶー〜～、。，．,.！？!?)\]｝」』】〕〉》…]/;
+const PICKUP_KANJI_END = /[\u4E00-\u9FFF々]$/;
+const PICKUP_BREAK_AFTER = new Set(['は', 'が', 'を', 'で', 'から', 'まで', 'より', 'ので', 'のに', 'けど', 'けれど', '、', '。']);
+const PICKUP_COMPOUND_PARTICLE = new Set(['は', 'も', 'の', 'に', 'へ', 'こそ', 'だけ', 'しか', 'でも', 'さえ', 'まで', 'から']);
+const PICKUP_TRAIL_PARTICLE = new Set(['って', 'ね', 'よ', 'な', 'わ', 'か']);
+
+/** @param {string} text @returns {string[]} */
+export function splitPickupPhrases(text) {
+  const raw = String(text || '').replace(/\u2060/g, '');
+  if (!raw) return [];
+  let segs;
+  try {
+    const S = typeof Intl !== 'undefined' ? Intl.Segmenter : undefined;
+    segs = typeof S === 'function' ? [...new S('ja', { granularity: 'word' }).segment(raw)].map((x) => x.segment) : [raw];
+  } catch {
+    segs = [raw];
+  }
+  /** @type {string[]} */
+  const out = [];
+  // URL は途中で割らない。区切りの記号（: / - など）で語が分かれるので、URL の文字が続く間は1つにまとめる。
+  const merged = [];
+  let inUrl = false;
+  for (const part of segs) {
+    if (/^https?$/i.test(part)) inUrl = true;
+    else if (inUrl && !/^[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/.test(part)) inUrl = false;
+    if (inUrl && merged.length && merged[merged.length - 1].url) merged[merged.length - 1].s += part;
+    else merged.push({ s: part, url: inUrl });
+  }
+  let prevPart = '';
+  for (let i = 0; i < merged.length; i += 1) {
+    const part = merged[i].s;
+    const next = i + 1 < merged.length ? merged[i + 1].s : '';
+    const prev = out.length ? out[out.length - 1] : undefined;
+    const afterBreak = PICKUP_BREAK_AFTER.has(prevPart);
+    const isRealDouble = afterBreak && (PICKUP_COMPOUND_PARTICLE.has(part) || (PICKUP_TRAIL_PARTICLE.has(part) && !/^[ぁ-ゖ]/.test(next)));
+    const glue = prev !== undefined && !/^\s+$/.test(prev) && (
+      PICKUP_NO_START.test(part)
+      || /^\s+$/.test(part)
+      || (afterBreak ? isRealDouble : (
+        PICKUP_GLUE.has(part)
+        || /[っッ]$/.test(prev)
+        || /^[ぁ-ゖ]/.test(part)
+        || (PICKUP_KANJI_END.test(prev) && /^[一-鿿々]/.test(part))
+        || (/\d$/.test(prev) && /^[個本件回円枚歳時分秒年月日人目]/.test(part))
+      ))
+    );
+    if (glue) out[out.length - 1] = prev + part;
+    else out.push(part);
+    prevPart = part;
+  }
+  return out;
+}
+
+
+/**
  * 会場 CSS に差し込む PICK UP の見た目。ニコ生も他の配信もこの1つ。
  * 幅は窓（100vw）。親の 100% だと細い枠で calc(100% - 180px) が約250pxになり、本文が2行になる。
  * 広い窓では上限 860px で、ニコ生の本編映像に合わせたときと同じ大きさ。
@@ -47,7 +113,7 @@ export const VENUE_PICKUP_CSS = `
     position: absolute;
     top: 20px;
     left: 50%;
-    z-index: 7;
+    z-index: 5;
     transform: translateX(-50%) !important;
     zoom: 1 !important;
     box-sizing: border-box;
@@ -56,9 +122,10 @@ export const VENUE_PICKUP_CSS = `
     min-width: min(${VENUE_PICKUP_MIN_PX}px, calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
     max-width: calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px) !important;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: calc(12px * min(var(--nlsb-pickup-s, 1), 1.5));
-    min-height: calc(64px * var(--nlsb-pickup-s, 1));
+    min-height: calc(64px * min(var(--nlsb-pickup-s, 1), 1.5));
     padding: calc(10px * min(var(--nlsb-pickup-s, 1), 1.5)) calc(22px * min(var(--nlsb-pickup-s, 1), 1.5));
     border-radius: calc(28px * min(var(--nlsb-pickup-s, 1), 1.5));
     border: 2px solid rgba(255, 176, 62, 0.9);
@@ -109,7 +176,6 @@ export const VENUE_PICKUP_CSS = `
     zoom: 1 !important;
     transform: none !important;
     word-break: normal !important;
-    white-space: nowrap !important;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__main,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__body,
@@ -124,45 +190,69 @@ export const VENUE_PICKUP_CSS = `
     height: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
     max-width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
   }
-  /* 大きくしたら長いコメントも折り返して全部読めるようにする */
-  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__main { flex: 1 1 0 !important; }
-  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__body {
-    white-space: normal !important;
-    overflow-wrap: anywhere;
+  /* どの窓の幅・どの大きさでも同じ決まり:
+     本文の段(名前+本文)には、本文の文字で PICKUP_BODY_LINE_EM 文字ぶんの幅を必ず残す。
+     残りが足りなければ、本文の段が次の段へ折り返して吹き出しの幅いっぱいを使う(ボタンや顔に幅を取られない)。
+     大きさのボタンとつまみは、入らなければ自分の段へ下りる。本文の上に重ねない。 */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__main {
+    flex: 1 1 ${PICKUP_BODY_LINE_EM}em !important;
+    min-width: min(100%, ${PICKUP_BODY_LINE_EM}em) !important;
+    line-height: calc(16px * min(var(--nlsb-pickup-s, 1), 3));
   }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__body {
+    white-space: normal !important;
+    overflow-wrap: normal;
+    /* 折り返すとき、最後の行に1〜2文字だけ落ちないように行の長さをそろえる(狭い窓の最大で「値段は可愛くな / いよ」になっていた)。 */
+    /* balance は行の長さをそろえるために早い位置で折り、狭い窓の最大で「シヴァ負ける / なwwwwww」のように「な」が次の行の先頭へ落ちた。pretty は最後の行だけを見て、詰め込める所では折らない。 */
+    text-wrap: pretty;
+  }
+  /* 名前は途中で割らない(入り切らないときだけ折る)。anywhere だと「yuna_macaro / n」のように1文字だけ次の行へ落ちた。 */
+  /* 名前は1行に収める。入り切らないときは venuePickupDrag.js が名前と人数の札の文字だけを縮める。
+     折り返しを許すと、狭い窓の最大で「broccolip / unch02 1」「ponde072 / 1 4」のように名前の末尾が次の行へ落ちた。 */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__meta {
+    white-space: nowrap !important;
+  }
+  html .nlsb-root .nlsb-pickup .nlsb-speech-count {
+    white-space: nowrap;
+  }
+  /* 影響力の札は名前のすぐ横に置く。本文の段を縦並びにしたままだと、札だけが名前と本文の間の1行になり、文字も 12px のまま残った。 */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__main {
+    display: block !important;
+  }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__meta {
+    display: inline !important;
+  }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__body {
+    display: block;
+    font-size: calc(18px * var(--nlsb-pickup-s, 1));
+    line-height: 1.35;
+  }
+  html .nlsb-root .nlsb-pickup .nlsb-speech-count {
+    font-size: calc(12px * min(var(--nlsb-pickup-s, 1), 3));
+    margin-left: 0.5em;
+    opacity: 0.7;
+  }
+  /* 文節の中では折り返さない。折り返しは文節の境目だけ。 */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__ph { white-space: nowrap; }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__ph[data-split] { white-space: normal; }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__wd { white-space: nowrap; }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__wd[data-split] { white-space: normal; overflow-wrap: anywhere; }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__ck { white-space: nowrap; }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__ck[data-split] { white-space: normal; overflow-wrap: anywhere; }
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__size { margin-left: auto; }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__grip,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__hint {
     zoom: 1 !important;
     transform: none !important;
   }
-  /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら重ねて触れたときだけ出す */
-  @media (width <= 720px) and (hover: none) {
-    .nlsb-pickup { flex-wrap: wrap; }
-    .nlsb-pickup__main { flex: 1 1 0; }
-    .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
-  }
-  @media (width <= 720px) and (hover: hover) {
-    .nlsb-pickup__size {
-      position: absolute;
-      right: 2.4em;
-      opacity: 0 !important;
-      pointer-events: none;
-    }
-    .nlsb-pickup:is(:hover, :focus-within) .nlsb-pickup__size {
-      opacity: 1 !important;
-      pointer-events: auto;
-    }
-  }
   .nlsb-pickup__body {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-weight: 700;
   }
   .nlsb-pickup__meta {
     flex: 0 0 auto;
-    font-size: calc(12px * var(--nlsb-pickup-s, 1));
+    font-size: calc(12px * min(var(--nlsb-pickup-s, 1), 3));
     opacity: 0.75;
     color: inherit;
     text-decoration: none;

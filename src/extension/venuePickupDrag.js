@@ -10,6 +10,8 @@ import {
   VENUE_PICKUP_SCALE_MAX,
   VENUE_PICKUP_SCALE_STEP,
   normalizeVenuePickupScale,
+  PICKUP_BODY_LINE_EM,
+  splitPickupPhrases,
   venuePickupScaledWidth,
   clampVenuePickupPx,
   normalizeVenuePickupSavedPos,
@@ -19,6 +21,7 @@ import {
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
 import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE } from '../lib/storageKeys.js';
+import { findNameInfluenceBadge } from '../lib/influenceBadge.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
 
 /** 会場で人が並ぶ所。[スクロールの枠, その中の人]。枠の外に隠れた人は数えない。 */
@@ -149,7 +152,180 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     root.toggleAttribute('data-big', s > 1);
   };
   /** 吹き出し(尻尾 20px 込み)が窓に収まり、横にもあふれていないか。 */
-  const fitsWindow = () => root.getBoundingClientRect().height + 20 <= window.innerHeight - 8 && root.scrollWidth <= root.clientWidth + 1;
+  const fitsWindow = () => { fitName(); fitBodyWrap(); const body = root.querySelector('.nlsb-pickup__body'); const bodyOk = !(body instanceof HTMLElement) || body.scrollWidth <= body.clientWidth + 1; return root.getBoundingClientRect().height + 20 <= window.innerHeight - 8 && root.scrollWidth <= root.clientWidth + 1 && bodyOk; };
+  /**
+   * 本文が読める形か。1行に収まるか、折り返しても1行に本文 PICKUP_BODY_LINE_EM 文字ぶんは入る。
+   *   さらに、文節の途中で折れていない、どの行も1〜2文字だけになっていない。
+   *   狭い窓で「最大」にすると、窓の高さに収まるまで文字だけが大きくなり、1行に1〜4文字ずつに割れていた。
+   */
+  const bodyLines = (/** @type {HTMLElement} */ body) => {
+    /** @type {{ top: number, s: string }[]} */
+    const lines = [];
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    let t;
+    while ((t = walker.nextNode())) {
+      const data = /** @type {Text} */ (t).data;
+      for (let i = 0; i < data.length; i += 1) {
+        if (/\s/.test(data[i]) || data[i] === '\u2060') continue;
+        const rg = document.createRange();
+        rg.setStart(t, i);
+        rg.setEnd(t, i + 1);
+        const q = rg.getBoundingClientRect();
+        if (!q.width && !q.height) continue;
+        const top = Math.round(q.top);
+        let line = lines.find((l) => Math.abs(l.top - top) <= 4);
+        if (!line) { line = { top, s: '' }; lines.push(line); }
+        line.s += data[i];
+      }
+    }
+    return lines.sort((a, b) => a.top - b.top);
+  };
+  const readableLines = () => {
+    const body = root.querySelector('.nlsb-pickup__body');
+    if (!(body instanceof HTMLElement)) return true;
+    const fs = parseFloat(getComputedStyle(body).fontSize) || 0;
+    const w = body.getBoundingClientRect().width;
+    if (!(fs > 0) || !(w > 0)) return true;
+    const lines = bodyLines(body);
+    for (const ph of body.querySelectorAll('.nlsb-pickup__ph:not([data-split])')) {
+      if (ph.getBoundingClientRect().width > w + 0.5) return false;
+    }
+    if (lines.length < 2) return true;
+    if (w / fs + 0.05 < PICKUP_BODY_LINE_EM) return false;
+    if (lines.some((l) => Array.from(l.s).length <= 2)) return false;
+    if (scale > 1.001 && lines.length >= 2) {
+      const lastLen = Array.from(lines[lines.length - 1].s).length;
+      const prevLen = Array.from(lines[lines.length - 2].s).length;
+      if (lastLen <= 3 && prevLen >= 8) return false;
+    }
+    // 文節（または、文節が1行に入らないときの語）が2行にまたがっていたら、語の途中で折れている。
+    for (const unit of body.querySelectorAll('.nlsb-pickup__ph:not([data-split]), .nlsb-pickup__wd:not([data-split])')) {
+      const tops = [...unit.getClientRects()].filter((q) => q.width || q.height).map((q) => q.top);
+      if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) return false;
+    }
+    return true;
+  };
+  const fitsAndReads = () => fitsWindow() && readableLines();
+  /**
+   * 名前と、その横の人数の札を1行に収める。名前は折り返さない(CSS)ので、入り切らないと吹き出しの横へはみ出す。
+   *   はみ出すときは名前と札の文字だけを、収まる倍率まで縮める。本文の大きさは変えない。
+   */
+  /**
+   * 本文を文節ごとの span にする。折り返しは文節の境目だけで起きる（CSS で文節は nowrap）。
+   *   以前は overflow-wrap: anywhere で、どの文字の間でも折れたので「お金を稼 / ぐ才能ある」「寒い上に水も冷 / たい」になった。
+   *   文節そのものが1行より長いときだけ、その文節の中を語の境目で折る。語も1行より長いときだけ、その語の中で折る。
+   */
+  const fitBodyWrap = () => {
+    const body = root.querySelector('.nlsb-pickup__body');
+    if (!(body instanceof HTMLElement)) return;
+    body.style.removeProperty('text-wrap');
+    if (root.hasAttribute('data-empty') || !body.textContent) return;
+    if (body.querySelector('img, .nl-emote')) return;
+    const raw = (body.textContent || '').replace(/\u2060/g, '');
+    if (body.dataset.nlPh !== raw || !body.querySelector('.nlsb-pickup__ph')) {
+      const doc = body.ownerDocument;
+      const frag = doc.createDocumentFragment();
+      for (const phrase of splitPickupPhrases(raw)) {
+        const ph = doc.createElement('span');
+        ph.className = 'nlsb-pickup__ph';
+        let words = [phrase];
+        try {
+          const S = /** @type {any} */ (Intl).Segmenter;
+          if (typeof S === 'function') words = [...new S('ja', { granularity: 'word' }).segment(phrase)].map((x) => x.segment);
+        } catch { /* 語に分けられなければ文節のまま */ }
+        if (words.join('') !== phrase) words = [phrase];
+        // URL は「/」の後ろでだけ折る。語に分けると「-」の後ろでも折れて、ID の途中で切れていた。
+        if (/^https?:\/\//i.test(phrase)) words = phrase.match(/[^/]*\/+|[^/]+$/g) || [phrase];
+        for (const wd of words) {
+          const w = doc.createElement('span');
+          w.className = 'nlsb-pickup__wd';
+          w.textContent = wd;
+          ph.append(w);
+        }
+        if (frag.childNodes.length) frag.append(doc.createElement('wbr'));
+        frag.append(ph);
+      }
+      body.replaceChildren(frag);
+      body.dataset.nlPh = raw;
+    }
+    const avail = body.getBoundingClientRect().width;
+    if (!(avail > 0)) return;
+    const canShrink = scale > 1.001;
+    for (const ph of body.querySelectorAll('.nlsb-pickup__ph')) {
+      if (!(ph instanceof HTMLElement)) continue;
+      // 前回のまとめを戻す
+      for (const wbr of [...ph.querySelectorAll('wbr')]) wbr.remove();
+      for (const ck of [...ph.querySelectorAll('.nlsb-pickup__ck')]) ck.replaceWith(...ck.childNodes);
+      ph.removeAttribute('data-split');
+      for (const wd of ph.querySelectorAll('.nlsb-pickup__wd')) wd.removeAttribute('data-split');
+      if (ph.getBoundingClientRect().width <= avail + 0.5) continue;
+      // 文節が1行より長い。まだ縮められるなら縮めて文節を割らない。最小の大きさでも入らないときだけ、
+      //   文節の中の「かな以外で始まる語」の前で折る（かなで始まる語＝送り仮名・助詞の続きでは折らない）。
+      const isUrlPh = /^https?:\/\//i.test(ph.textContent || '');
+      if (canShrink && !isUrlPh) continue;
+      ph.setAttribute('data-split', '');
+      const doc = ph.ownerDocument;
+      let ck = /** @type {HTMLElement | null} */ (null);
+      for (const wd of [...ph.children]) {
+        const head = (wd.textContent || '').replace(/\u2060/g, '');
+        const prevText = ck ? ck.textContent || '' : '';
+        const urlBreak = isUrlPh ? /\/$/.test(prevText) : /[/:\-_?=&.]$/.test(prevText);
+        const join = ck && !isUrlPh && /^[\u3041-\u3096]/.test(head) && !urlBreak;
+        if (!join) {
+          if (ck) ph.insertBefore(doc.createElement('wbr'), wd);
+          ck = doc.createElement('span');
+          ck.className = 'nlsb-pickup__ck';
+          ph.insertBefore(ck, wd);
+        }
+        /** @type {HTMLElement} */ (ck).append(wd);
+      }
+      for (const c of ph.querySelectorAll('.nlsb-pickup__ck')) {
+        if (c.getBoundingClientRect().width > avail + 0.5) {
+          c.setAttribute('data-split', '');
+          for (const wd of c.querySelectorAll('.nlsb-pickup__wd')) wd.setAttribute('data-split', '');
+        }
+      }
+    }
+  };
+  const fitName = () => {
+    const meta = root.querySelector('.nlsb-pickup__meta');
+    const main = root.querySelector('.nlsb-pickup__main');
+    if (!(meta instanceof HTMLElement) || !(main instanceof HTMLElement)) return;
+    meta.style.removeProperty('font-size');
+    const count = findNameInfluenceBadge(meta);
+    if (count) count.style.removeProperty('font-size');
+    if (root.hasAttribute('data-empty') || !meta.textContent) return;
+    const avail = main.getBoundingClientRect().width;
+    if (!(avail > 0)) return;
+    let need = meta.getBoundingClientRect().width;
+    if (count) need += count.getBoundingClientRect().width + (parseFloat(getComputedStyle(count).marginLeft) || 0);
+    if (!(need > avail + 0.5)) return;
+    const fs = parseFloat(getComputedStyle(meta).fontSize) || 0;
+    if (!(fs > 0)) return;
+    const ratio = (avail / need) * 0.98;
+    meta.style.fontSize = Math.floor(fs * ratio * 100) / 100 + 'px';
+    if (count) {
+      const cf = parseFloat(getComputedStyle(count).fontSize) || 0;
+      if (cf > 0) count.style.fontSize = Math.floor(cf * ratio * 100) / 100 + 'px';
+    }
+  };
+  /**
+   * 位置の基準は会場(layoutEl)。吹き出しの親が会場でなくても、親との差を足して同じ場所に出す。
+   *   親を吹き出しの層より手前へ移したので、親は会場の外(stage)になりうる。
+   */
+  const writePos = (/** @type {number} */ left, /** @type {number} */ top) => {
+    const op = root.offsetParent;
+    let dx = 0;
+    let dy = 0;
+    if (op && op !== layoutEl && op.contains(layoutEl)) {
+      const L = layoutEl.getBoundingClientRect();
+      const P = op.getBoundingClientRect();
+      dx = L.left - P.left - op.clientLeft;
+      dy = L.top - P.top - op.clientTop;
+    }
+    root.style.left = `${Math.round((left + dx) * 100) / 100}px`;
+    root.style.top = `${Math.round((top + dy) * 100) / 100}px`;
+  };
   const paintButtons = () => {
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
     maxBtn.textContent = atMax ? '戻す' : '最大';
@@ -161,17 +337,20 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   const fit = () => {
     if (root.hasAttribute('data-empty')) return;
     const key = `${desired}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}`;
-    if (key === fittedFor) return;
+    // 同じ中身でも、あとから影響力の札が付くなどで高さが変わることがある。収まって読める間だけ測り直さない。
+    if (key === fittedFor && (desired <= 1 || scale <= 1 || fitsAndReads())) return;
     fittedFor = key;
-    applyScale(desired);
+    const maxReadable = Math.max(4, Math.min(8, Math.floor((window.innerHeight * 0.14) / 18 * 100) / 100));
+    const target = Math.min(desired, maxReadable);
+    applyScale(target);
     relayout();
-    if (desired > 1 && !fitsWindow()) {
+    if (target > 1 && !fitsAndReads()) {
       let lo = 1;
-      let hi = desired;
+      let hi = target;
       for (let i = 0; i < 9; i += 1) {
         applyScale((lo + hi) / 2);
         relayout();
-        if (fitsWindow()) lo = scale; else hi = scale;
+        if (fitsAndReads()) lo = scale; else hi = scale;
       }
       applyScale(Math.floor(lo * 100) / 100);
       relayout();
@@ -216,7 +395,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       if (wasDrag) return;
       const uid = String(root.dataset.nlPickupUid || '').trim();
       if (!uid) return; // 誰か分からない行(ギフトの旧入力等)は開かない
-      const body = String(root.querySelector('.nlsb-pickup__body')?.textContent || '').trim();
+      const body = String(root.querySelector('.nlsb-pickup__body')?.textContent || '').replace(/⁠/g, '').trim();
       openWho({ uid, displayName: String(root.dataset.nlPickupName || ''), avatarSrc: String(root.dataset.nlPickupAvatar || ''), fallbackTexts: body ? [body] : [] });
     });
   }
@@ -269,8 +448,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     ev.preventDefault();
     const L = layoutEl.getBoundingClientRect();
     const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, L, root.getBoundingClientRect(), viewportBounds(L));
-    root.style.left = `${p.left}px`;
-    root.style.top = `${p.top}px`;
+    writePos(p.left, p.top);
   });
   const endDrag = (/** @type {PointerEvent} */ ev) => {
     const d = drag;
@@ -318,14 +496,18 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     place(at) {
       if (drag) return;
       if (!fitting && desired > 1) { fitting = true; try { fit(); } finally { fitting = false; } }
+      if (!fitting) fitName();
+      fitBodyWrap();
       const L = layoutEl.getBoundingClientRect();
       const box = root.getBoundingClientRect();
       const saved = venuePickupSavedPlacement(savedPos, L, box, viewportBounds(L));
-      // 大きくしたときは自動位置も窓の内側に締める(映像の上端からだと下がはみ出す)
+      // 自動位置も、大きさに関係なく窓の内側に締める。
+      //   狭い窓では映像の中央が窓の右寄りになり、いつもの大きさでも吹き出しの右(大きさのボタン)が窓の外へ出ていた。
       const auto = at || { left: box.left + box.width / 2 - L.left, top: box.top - L.top };
-      const pos = saved || (scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : at);
-      root.style.left = pos ? `${pos.left}px` : '';
-      root.style.top = pos ? `${pos.top}px` : '';
+      const pos = saved || (at || scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : at);
+      if (pos) writePos(pos.left, pos.top);
+      else if (root.offsetParent && root.offsetParent !== layoutEl) writePos(L.width / 2, 20);
+      else { root.style.left = ''; root.style.top = ''; }
       root.toggleAttribute('data-moved', !!saved);
       if (!learned && !introShown && !root.hasAttribute('data-empty')) {
         introShown = true;

@@ -140,12 +140,21 @@ describe('applyVenuePickupView — diff-skip', () => {
 });
 
 describe('PICK UP の見た目は1つ', () => {
-  it('狭い窓で大きさのボタンを隠すのはマウスのときだけ。指で触る画面では下の段に出したまま', async () => {
+  it('どの窓の幅でも大きさのボタンを隠したり本文に重ねたりしない。入らなければ段を折り返す', async () => {
+    const { VENUE_PICKUP_CSS, PICKUP_BODY_LINE_EM } = await import('./venuePickupBanner.js');
+    expect(VENUE_PICKUP_CSS).not.toContain('hover: none');
+    expect(VENUE_PICKUP_CSS).not.toContain('hover: hover');
+    expect(VENUE_PICKUP_CSS).not.toMatch(/nlsb-pickup__size \{[^}]*position: absolute/);
+    expect(VENUE_PICKUP_CSS).toMatch(/\.nlsb-pickup \{[^}]*flex-wrap: wrap/);
+    expect(PICKUP_BODY_LINE_EM).toBeGreaterThanOrEqual(6);
+    expect(VENUE_PICKUP_CSS).toContain(`min-width: min(100%, ${PICKUP_BODY_LINE_EM}em) !important`);
+  });
+
+  it('折り返した本文は行の長さをそろえ、最後の行に1〜2文字だけ落とさない', async () => {
     const { VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');
-    const touch = VENUE_PICKUP_CSS.split('and (hover: none) {')[1].split('@media')[0];
-    expect(touch).toContain('flex: 0 0 100% !important');
-    expect(touch).not.toMatch(/opacity: 0|pointer-events: none/);
-    expect(VENUE_PICKUP_CSS.split('opacity: 0 !important')[0]).toMatch(/and \(hover: hover\) \{[^@]*$/);
+    expect(VENUE_PICKUP_CSS).toMatch(/\.nlsb-pickup__body \{[^}]*text-wrap: pretty/);
+    expect(VENUE_PICKUP_CSS.includes('text-wrap: balance')).toBe(false);
+    expect(/nlsb-pickup__meta \{[^}]*white-space: nowrap/.test(VENUE_PICKUP_CSS)).toBe(true);
   });
 
   it('幅は窓。欄へ縮める関数も配信ごとの分岐も無い', async () => {
@@ -458,5 +467,23 @@ describe('venuePickupHintSide(「ドラッグで移動」の案内を顔に重�
   });
   it('案内に届かない顔と、スクロールで隠れた顔では動かさない', () => {
     expect(venuePickupHintSide(pickup, hint, 800, [face(20, 150), { left: 300, top: 180, right: 344, bottom: 170 }])).toBe('above');
+  });
+});
+
+describe('PICK UP の本文は文節の境目でだけ折り返す', () => {
+  it('語の途中・送り仮名・助詞の前で切れないまとまりにする', async () => {
+    const { splitPickupPhrases } = await import('./venuePickupBanner.js');
+    expect(splitPickupPhrases('お金を稼ぐ才能ある')).toEqual(['お金を', '稼ぐ', '才能ある']);
+    expect(splitPickupPhrases('急につまらなくなった、他いくわ')).toEqual(['急につまらなくなった、', '他いくわ']);
+    expect(splitPickupPhrases('冬用タイヤにされてるかチェックされます')).toEqual(['冬用', 'タイヤにされてるか', 'チェックされます']);
+    expect(splitPickupPhrases('寒い上に水も冷たい')).toEqual(['寒い', '上に', '水も', '冷たい']);
+    expect(splitPickupPhrases('値段は可愛くないよ')).toEqual(['値段は', '可愛くないよ']);
+    expect(splitPickupPhrases('明日からもよろしくお願いします')).toEqual(['明日からもよろしくお願いします']);
+    expect(splitPickupPhrases('今日はここまでにしましょう')).toEqual(['今日は', 'ここまでにしましょう']);
+    const url = 'https://www.youtube.com/channel/UCjg5-lUiUzdmzzBRY9Xqrhw';
+    expect(splitPickupPhrases(url)).toEqual([url]);
+    for (const t of ['言わんこっちゃない', 'チュートリアルで2個判別できたのはよかったと思おう', 'Hell Yeahを贈りました']) {
+      expect(splitPickupPhrases(t).join('')).toBe(t);
+    }
   });
 });
