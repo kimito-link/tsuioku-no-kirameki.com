@@ -334,6 +334,28 @@ async function checkAll(report, view, gifts) {
   expect(text.split('\n').filter((l) => /ニコ生|ニコニコ|(?<!\d)184(?!\d)|プレミアム会員|広告pt/.test(l)).slice(0, 5)).toEqual([]);
 }
 
+/**
+ * 横の欄の「合計順」の段が、レポートと同じ額・同じ単位で出る。中身の無い「広告ランキング」(ニコニ広告)の段は出ない。
+ *   旧: Twitch・Kick・TikTok・ふわっち・ミクチャ・ツイキャスの合計順だけ「1,200 pt」、公式の順位表が2つある
+ *   サービスでは順位表が来るまで空の「ニコニ広告の貢献度ランキング」が出ていた(2026-12-26)
+ */
+async function checkPanelGiftRanks(context, base, svc, gifts) {
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 900 });
+  await panel.goto(`${base}/yt-sidepanel.html`);
+  await expect(panel.locator('html')).toHaveClass(new RegExp(svc === 'youtube' ? 'nl-cap-foreign' : `nl-cap-${svc}(?![\\w-])`));
+  if (gifts) {
+    const view = marketingViewFor(svc);
+    const tight = (s) => String(s).replace(/\s+/g, '');
+    const amounts = GIFTS.map(([, a]) => tight(svc === 'youtube' ? `${a.toLocaleString('ja-JP')}円` : giftAmountText(a, view))).sort();
+    const shown = async () => (await panel.locator('[data-lane="contributionRanking"] .nl-top-support-rank__count').allInnerTexts())
+      .map(tight).filter((t) => !/^0\D/.test(t)).sort();
+    await expect.poll(shown, { message: `${svc}: 横の欄の合計順の額` }).toEqual(amounts);
+  }
+  await expect(panel.locator('[data-lane="adRanking"]'), `${svc}: 中身の無い広告ランキングの段`).toBeHidden();
+  await panel.close();
+}
+
 test.describe('ライブのレポート', () => {
   test('niconico', async ({ context }, testInfo) => {
     const { base, helper } = await openHelper(context);
@@ -348,6 +370,7 @@ test.describe('ライブのレポート', () => {
     const report = await exportReport(context, base, target, testInfo);
     await checkAll(report, marketingViewFor(live[0]), !!live[2]);
     await checkKitFaces(report, live[0], !!live[2]);
+    await checkPanelGiftRanks(context, base, live[0], !!live[2]);
   });
 });
 
