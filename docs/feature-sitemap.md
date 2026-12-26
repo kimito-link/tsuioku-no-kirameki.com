@@ -137,12 +137,11 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 120</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 121</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
 - `extension-youtube/src/liveIconSaver.js` — Twitch/Kick の視聴ページ(content)で分かった顔(名前 → 顔の URL)を storage に置く。
-- `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `extension-youtube/src/videoRecordedCardStore.js` — 録画・動画共通の永続記録ホスト。既存IDBに動画別で足す。ライブ・上限付きvc控えとは別の名前空間。
 - `extension-youtube/src/ytIdbStore.js` — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
 - `extension-youtube/src/ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
@@ -164,6 +163,7 @@
 - `src/extension/influenceMarks.js` — 【層】L2 配線(chrome.storage を読む)
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
 - `src/extension/moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
+- `src/extension/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
 - `src/extension/recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
 - `src/extension/recordingConsentGate.js` — 記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、書く前に同意を確かめる(lib/recordingConsent.js)。
@@ -235,6 +235,7 @@
 - `src/lib/storyDetailRelatedEntries.js` — ストーリー詳細／プレビュー脇の「同一ユーザーの直近」リスト用。
 - `src/lib/storyDiagMonotonic.js` — 診断カウンタchurn(内訳・用語の顔一覧が増減して見える)の根治。
 - `src/lib/twitch/twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
+- `src/lib/updateReadyKeys.js` — 更新の案内の、保存場所のキーと裏方への頼みの名前(全サービス・全画面で同じ1つ)。
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
@@ -431,7 +432,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 442</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 443</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -507,6 +508,7 @@
 - `src/extension/venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
 - `src/extension/venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
+- `src/extension/venueBubbleText.js` — 会場の吹き出しの本文を描く(ライブの吹き出しと、録画の席の吹き出しで共通)。
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 - `src/extension/venueEmptyMessage.js` — 会場にまだ誰もいないときの案内。同意がまだなら、その場で「同意して始める」を出す。
@@ -1338,6 +1340,10 @@
   - `src/lib/comeviewUserDetailLink.js`
   - `src/extension/popup/wireLaneUserDetailOpen.js`
   - `src/extension/comeview-entry.js`
+- **新しい版の案内(右上の赤い数字)** — ストア版に新しい版が届いたとき、横の欄・会場・コメント一覧の右上に赤い数字つきのアイコンを出す。覚えるのは裏方の storeUpdateReady.js、判定は updateReady.js
+  - `src/extension/updateBadge.js`
+  - `src/extension/storeUpdateReady.js`
+  - `src/lib/updateReady.js`
 - **会場読み上げ診断(遅延の切り分け)** — 会場モード(comeview)の読み上げ待機件数/間引き/最終発話/合成msを観測し KEY_VOICE_DIAG 経由で status 速報へ集約。「たまに遅れる」の真因(キュー詰まり/合成遅延)を F12 不要で割る純観測
   - `src/lib/voiceDiag.js`
   - `src/lib/voiceDiagKey.js`
@@ -1538,7 +1544,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 578</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 576</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1723,8 +1729,6 @@
 - `src/extension/self-update.kit-test.mjs` — self-update.test.mjs — self-update.js の試験。拡張へ写すときは import 先のパスだけ直す。
 - `src/extension/speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
-- `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
-- `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
@@ -1774,6 +1778,7 @@
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/commentWarmInvite.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/compareSemver.js` — `MAJOR.MINOR.PATCH` の semver を数値として比較する。
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
 - `src/lib/cssContrastRatchet.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2018,7 +2023,6 @@
 - `src/lib/twitch/twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
 - `src/lib/twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-- `src/lib/updateReady.js` — 「新しい版の用意ができました」の判定(純関数。スマホアプリでも使う)。
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
@@ -2132,10 +2136,9 @@
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 
-### 🙂 匿名(184) (1版)
-- `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
-
 ### 🏟 会場・席 (14版)
+- `v0.1.2658` 2026-12-26 — Kick の録画の会場で絵文字が画像で出ます
+- `v0.1.2657` 2026-12-26 — 会場の「元のタブへ」を続けて押してもタブは1枚に
 - `v0.1.2656` 2026-12-26 — 開いた直後に会場ボタンと横の欄が出ます
 - `v0.1.2655` 2026-12-26 — 保存ボタンを続けて押しても保存は1回に
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
@@ -2148,8 +2151,6 @@
 - `v0.1.2641` 2026-12-25 — 大きな記録の配信でも開くのを速くしました
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
-- `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
-- `v0.1.2637` 2026-12-25 — 送り直したコメントを拾った時刻で並べる
 
 ### 🎁 ギフト (8版)
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます

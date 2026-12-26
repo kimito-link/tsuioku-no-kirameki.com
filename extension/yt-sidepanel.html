@@ -11218,19 +11218,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
         id="nlPopupPrimary"
         aria-busy="true"
       >
-      <!-- ストアの新しい版が届いたとき(updateReadyNoticeUi.js)。決まりは docs/policies/UPDATE-NOTICE.md -->
-      <aside id="updateReadyNotice" class="nl-whats-new-notice" hidden aria-label="更新のお知らせ">
-        <p class="nl-whats-new-notice__head">
-          <span class="nl-whats-new-notice__title">新しい版の用意ができました</span>
-          <span id="updateReadyVersion"></span>
-          <span id="updateReadyNote" class="nl-whats-new-notice__summary"></span>
-          <span>更新するとこの画面は一度閉じ、開いている配信ページは読み込み直します。</span>
-        </p>
-        <div class="nl-whats-new-notice__actions">
-          <button type="button" id="updateReadyApply">更新する</button>
-          <button type="button" id="updateReadyLater">あとで</button>
-        </div>
-      </aside>
       <!-- 記録の説明と同意(recordingConsentUi.js)。まだ同意していない人と、記録するものが増えたことを知らせる人にだけ出る -->
       <section id="recordingConsent" class="nl-recording-consent" hidden></section>
       <!-- 使い始めに一度だけ、見守り機能を ON にするか選んでもらう(watchOverUi.js)。選ぶと消える -->
