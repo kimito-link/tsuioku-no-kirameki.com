@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "d3291ac6df148022e4d578fde65c0a0a7351c041",
+  "base": "0c7a4edcf852d3c4297bf38e48af2d286ce7be27",
+  "at": "2026-12-26T06:10:54+00:00",
+  "fixedBy": "grok",
+  "what": "公式サイトのBGM上限を 0.72 から 0.4 に下げた",
+  "why": "りんくさんの依頼。LPの音が大きいので控えめにする。無音にはしない",
+  "focus": "フェードイン後の上限が 0.4 になっているか、再生・停止・ページ移動の動きが前と同じか、音が急に大きくならないか",
+  "files": [
+    ".pending-changelog/lp-bgm-quieter.md",
+    "tsuioku-no-kirameki/assets/js/lp-page.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    },
+    {
+      "name": "gemini-4-neon",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "cross_review.py では neon/codex/grok が使えず。代わりに Gemini 4 Neon に読むだけでレビューさせ、指摘なし。フェード後 volume=0.4 は Playwright で確認した。"
+}
