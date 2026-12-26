@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "f4b2cd2fbb7730ca45f7265becd54111bbb27d56",
+  "base": "4540004714d1e4c77a5b0c5e82e1daa77c823a0c",
+  "at": "2026-12-26T01:49:54+00:00",
+  "fixedBy": "claude",
+  "what": "Instagram のホームで横の欄に前のニコ生が出るのを直し、見ている投稿の会場を開けるボタンを出す",
+  "why": "りんくの報告「ニコ生のがでます」「見た瞬間会場モードもでてないですよ」",
+  "focus": "前の配信の内容が別のページに残らないか、一覧へ戻ったときの動き、ライブの表示を壊していないか",
+  "files": [
+    ".pending-changelog/instagram-home-venue.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension/yt-loading-boot.js",
+    "src/extension/igHomeVenueList.js",
+    "src/extension/venueEntryBoot.js",
+    "src/extension/yt-page-boot.js",
+    "src/lib/instagram/igHomePost.js",
+    "src/lib/instagram/igHomePost.test.js",
+    "src/lib/platform/noWatchHint.js",
+    "src/lib/platform/platformMetricChrome.js",
+    "src/lib/platform/platformMetricChrome.test.js",
+    "src/lib/venueToggleButton.js",
+    "src/lib/venueToggleClearance.js",
+    "tests/e2e/list-page-no-leftover.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "レビューの道具(cross_review.py)がこの環境に無いため、形をそろえて手で書いた記録。別AIのレビューは受けていない"
+}
