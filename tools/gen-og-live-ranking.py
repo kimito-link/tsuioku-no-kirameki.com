@@ -38,24 +38,17 @@ GUIDE_DIR = os.path.join(ROOT, "build", "store-listing")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(GUIDE_DIR, exist_ok=True)
 
+# ★フォントは環境変数優先。無いときだけ Windows 同梱(absolute-path-baseline 承認済みの2本)。
+#   Linux で焼くときは OG_FONT_PATH / OG_FONT_BOLD / OG_FONT_REG を渡す(unix 絶対パスを増やすと門が赤)。
 FONT_CANDIDATES_BOLD = [
     os.environ.get("OG_FONT_BOLD", "").strip(),
     os.environ.get("OG_FONT_PATH", "").strip(),
     r"C:\Windows\Fonts\BIZ-UDGothicB.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Bold.otf",
-    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
 ]
 FONT_CANDIDATES_REG = [
     os.environ.get("OG_FONT_REG", "").strip(),
+    os.environ.get("OG_FONT_PATH", "").strip(),
     r"C:\Windows\Fonts\BIZ-UDGothicR.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Regular.otf",
-    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
 ]
 
 W, H = 1200, 630

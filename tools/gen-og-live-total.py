@@ -25,24 +25,15 @@ GUIDE_DIR = os.path.join(ROOT, "build", "store-listing")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(GUIDE_DIR, exist_ok=True)
 
+# ★絶対パスをソースに書かない(absolute-path-baseline が増える)。焼くときは OG_FONT_* を渡す。
+#   Windows なら BIZ UDGothic のフォントファイルを OG_FONT_BOLD / OG_FONT_REG に指定する。
 FONT_CANDIDATES_BOLD = [
     os.environ.get("OG_FONT_BOLD", "").strip(),
     os.environ.get("OG_FONT_PATH", "").strip(),
-    r"C:\Windows\Fonts\BIZ-UDGothicB.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Bold.otf",
-    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
 ]
 FONT_CANDIDATES_REG = [
     os.environ.get("OG_FONT_REG", "").strip(),
-    r"C:\Windows\Fonts\BIZ-UDGothicR.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Regular.otf",
-    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+    os.environ.get("OG_FONT_PATH", "").strip(),
 ]
 
 W, H = 1200, 630
@@ -60,7 +51,7 @@ def _pick_font(candidates):
     for p in candidates:
         if p and os.path.exists(p):
             return p
-    raise SystemExit("japanese font not found (set OG_FONT_PATH or install Noto/WQY)")
+    raise SystemExit("japanese font not found (set OG_FONT_PATH / OG_FONT_BOLD / OG_FONT_REG)")
 
 
 FONT_BOLD = _pick_font(FONT_CANDIDATES_BOLD)
