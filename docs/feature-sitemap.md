@@ -12,7 +12,7 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 19</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 20</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
 - `src/extension/self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
@@ -26,6 +26,7 @@
 - `src/lib/commentSendTroubleshootHint.js` — コメント送信エラー文に「再読み込み案内」を 1 回だけ追加する純関数。
 - `src/lib/commentSubmitSteps.js` — コメント送信パイプラインの純粋な判定ロジック。
 - `src/lib/gzipBody.js` — v0.1.1735: 送信本文を gzip に縮める(状態速報 → api/status)。
+- `src/lib/instagram/igHomePost.js` — Instagram のホームの一覧で、いま画面にいちばん大きく見えている投稿のリンクを探す(DOM を読むだけ)。
 - `src/lib/liveEventSender.js` — v0.1.1757: PC 側の「スマホへ新着をすぐ届ける係」。status.html?publisher=1 の送信の返事が
 - `src/lib/liveviewPublishOutcomeKey.js` — 純Web公開送信(POST /api/status)結果の【ページ横断】記録キー（council/diagnostics-completeness-root-SYNTHESIS.md 第3段）。
 - `src/lib/ownPostedUserIdSet.js` — v0.1.773: 「自分が投稿した userId」の集合を1パスで作る純関数。
@@ -432,7 +433,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 443</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 444</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -489,6 +490,7 @@
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+- `src/extension/igHomeVenueList.js` — Instagram のホームの一覧で「🏟 会場モード」を押したら、いま画面に見えている投稿を開いて会場を始める(L1)。
 - `src/extension/live-gifts-entry.js` — `/live/gifts/` 新しく出たギフト(ニコ生)の画面。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
@@ -2134,13 +2136,13 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (4版)
+### 💾 記録件数 (3版)
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
 - `v0.1.2643` 2026-12-25 — 昔の配信を記録し直したときの横の欄を軽くしました
 - `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
-- `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 - `v0.1.2658` 2026-12-26 — Kick の録画の会場で絵文字が画像で出ます
 - `v0.1.2657` 2026-12-26 — 会場の「元のタブへ」を続けて押してもタブは1枚に
 - `v0.1.2656` 2026-12-26 — 開いた直後に会場ボタンと横の欄が出ます
@@ -2153,16 +2155,15 @@
 - `v0.1.2643` 2026-12-25 — 昔の配信を記録し直したときの横の欄を軽くしました
 - `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
 - `v0.1.2641` 2026-12-25 — 大きな記録の配信でも開くのを速くしました
-- `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 
 ### 🎁 ギフト (7版)
+- `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 - `v0.1.2650` 2026-12-26 — 投げ一覧の「時刻」を時計の時刻にそろえる
 - `v0.1.2649` 2026-12-26 — 会場やコメビュの時刻も日本時間で出します
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
-- `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 
 ### 🩺 診断・状態速報 (1版)
 - `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
