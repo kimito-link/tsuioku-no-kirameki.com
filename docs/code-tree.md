@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1861 件
+## ⚠️ 役割コメントが無いソース 24 / 1864 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (233)
+- 📁 **.cross-review/** (236)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -291,7 +291,10 @@
   - `20261225-video-reply-influence-late.json`
   - `20261225-ww-admin-account-skip.json`
   - `20261226-05abe7ff.json`
+  - `20261226-12775069.json`
+  - `20261226-18a39d3f.json`
   - `20261226-1b57baeb.json`
+  - `20261226-2a372d9e.json`
   - `20261226-4c33f798.json`
   - `20261226-51055400.json`
   - `20261226-78f9114c.json`
@@ -1600,7 +1603,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3938)
+- 📁 **src/** (3943)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1637,8 +1640,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (325)
-    - 📁 **popup/** (46)
+  - 📁 **extension/** (326)
+    - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1677,6 +1680,7 @@
       - `wirePopHelpers.test.js`
       - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
       - `wirePopKeyboardScroll.test.js`
+      - `wireShareCard.js` — 横の欄の「シェア」ボタンと、その窓。画面に出ている題・数字・応援者をカード画像にして、見てから配れるようにする。
       - `wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
@@ -2148,7 +2152,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3404)
+  - 📁 **lib/** (3408)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2381,6 +2385,10 @@
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
       - `ytFrameCapture.test.js`
+    - 📁 **share/** (3)
+      - `shareCardDraw.js` — 【層】L0 判定層(描く先の ctx と読み込み済みの絵を受け取るだけ・I/O禁止)
+      - `shareCardModel.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `shareCardModel.test.js`
     - 📁 **showroom/** (6)
       - `srCommentInput.js` — SHOWROOM の公式コメント欄を探す(会場の「ここから発言」は拾わない)。
       - `srCommentInput.test.js`
@@ -2435,7 +2443,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (102)
+    - 📁 **videoWatch/** (103)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2496,6 +2504,7 @@
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+      - `videoPanelVsReport.test.js`
       - `videoPersonName.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoPersonName.test.js`
       - `videoPersonPage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5630,7 +5639,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (238)
+- 📁 **tests/** (239)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5644,7 +5653,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (216)
+  - 📁 **e2e/** (217)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5797,6 +5806,7 @@
     - `self-posted-any-route.spec.js`
     - `self-posted-burst-mark.spec.js`
     - `self-posted-timeout.spec.js`
+    - `share-card.spec.js`
     - `showroom-recording.spec.js`
     - `sidepanel-first-byte-paint.spec.js`
     - `sidepanel-flash-capture.spec.js`
