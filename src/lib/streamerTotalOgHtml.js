@@ -17,7 +17,7 @@ import { escapeHtml } from './htmlText.js';
 import { trimToCodePoints } from './liveRankingView.js';
 import { streamerTotalPageUrl, SHARE_STREAMER_NAME_MAX } from './streamerRankingShare.js';
 
-export const STREAMER_TOTAL_OG_IMAGE = 'https://tsuioku-no-kirameki.com/images/og-live-ranking.png';
+export const STREAMER_TOTAL_OG_IMAGE = 'https://tsuioku-no-kirameki.com/images/og-live-total.png';
 /** 汎用カードの見出し・説明(/live/total/index.html の og:* と同文)。 */
 export const TOTAL_OG_TITLE = '総合ランキング（ギフト・広告・コメント）';
 export const TOTAL_OG_DESCRIPTION = '配信をまたいで一番応援している人。今週・今月・全期間。';
@@ -57,6 +57,7 @@ export function buildStreamerTotalOgHtml(input) {
     + `<meta property="og:url" content="${u}">`
     + `<meta property="og:title" content="${t}"><meta property="og:description" content="${d}">`
     + `<meta property="og:image" content="${img}"><meta property="og:image:type" content="image/png">`
+    + `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`
     + `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${img}">`
     + `<meta name="twitter:image:alt" content="${escapeHtml(SITE_NAME)}">`
     + `</head><body><p>${t}</p>`

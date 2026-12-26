@@ -15,14 +15,20 @@
   - 素材は正本だけ(ロゴ = extension/images/logo/kimito-link-ginga-color.png、
     キャラ = extension/images/yukkuri-charactore-english)。
     LOGO-RULES.md: ロゴは主役・明るい地に置く(濃紺なので暗い地に直置きしない)→ クリームのカードに載せる。
-  - 配色は LP の夜空(濃紺)＋ロゴの紺/オレンジ。文字は BIZ UDゴシック(Windows 同梱)。
-  - 数字は書かない(実績値の出典が無い数字を載せない)。「⚡ リアルタイム」はページの
+  - 配色は LP の夜空(濃紺)＋ロゴの紺/オレンジ。文字は BIZ UDゴシック(Windows 同梱)、
+    無ければ Noto / WQY / Droid に倒す(Linux でも焼き直せる)。
+  - 数字は書かない(実績値の出典が無い数字を載せない)。「リアルタイム更新」はページの
     .realtime-badge と同語。
   - セーフ枠は上下左右 8% 内側(x 96〜1104 / y 50〜580)。要素は全部この内側。
   - X の画像上限は 5MB。焼いた直後に寸法とバイト数を print する。
+
+★ X 向けの保存形式(2026-12-26)
+  RGB の truecolor PNG(カラー種別 2)。256 色へ quantize した indexed PNG は X が黙って落として
+  灰色プレビューになることがある。サイズは 200KB 前後で十分軽いので、減色しない。
 """
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import os, random
+import os
+import random
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHAR_DIR = os.path.join(ROOT, "extension", "images", "yukkuri-charactore-english")
@@ -32,8 +38,25 @@ GUIDE_DIR = os.path.join(ROOT, "build", "store-listing")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(GUIDE_DIR, exist_ok=True)
 
-FONT_BOLD = r"C:\Windows\Fonts\BIZ-UDGothicB.ttc"
-FONT_REG = r"C:\Windows\Fonts\BIZ-UDGothicR.ttc"
+FONT_CANDIDATES_BOLD = [
+    os.environ.get("OG_FONT_BOLD", "").strip(),
+    os.environ.get("OG_FONT_PATH", "").strip(),
+    r"C:\Windows\Fonts\BIZ-UDGothicB.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Bold.otf",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+]
+FONT_CANDIDATES_REG = [
+    os.environ.get("OG_FONT_REG", "").strip(),
+    r"C:\Windows\Fonts\BIZ-UDGothicR.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Regular.otf",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+]
 
 W, H = 1200, 630
 NAVY_TOP = (8, 15, 34)
@@ -46,6 +69,17 @@ INK = (26, 18, 8)
 
 # セーフ枠(上下左右 8% 内側)
 SAFE = (96, 50, 1104, 580)
+
+
+def _pick_font(candidates):
+    for p in candidates:
+        if p and os.path.exists(p):
+            return p
+    raise SystemExit("japanese font not found (set OG_FONT_PATH or install Noto/WQY)")
+
+
+FONT_BOLD = _pick_font(FONT_CANDIDATES_BOLD)
+FONT_REG = _pick_font(FONT_CANDIDATES_REG)
 
 
 def f(path, size):
@@ -69,7 +103,6 @@ def bg():
     img.paste(band, (0, 0), band)
     # 星
     rnd = random.Random(20260914)
-    sd = ImageDraw.Draw(img)
     for _ in range(260):
         x, y = rnd.randrange(W), rnd.randrange(H)
         r = rnd.choice([1, 1, 1, 2, 2, 3])
@@ -124,16 +157,16 @@ def main():
     # 左: ロゴ(主役・明るい地)
     logo_card(img, 110, 150, 300, 236)
 
-    # 右: 文言(セーフ枠 x<1104 の内側に収める)
+    # 右: 文言。総合ランキングと取り違えないよう「いま支えている人」を主役にする。
     tx = 450
-    d.text((tx, 150), "追憶のきらめき", font=f(FONT_BOLD, 64), fill=CREAM)
-    d.text((tx, 228), "ランキング", font=f(FONT_BOLD, 54), fill=GOLD)
-    d.text((tx, 310), "いま配信を支えている人が、リアルタイムで見える", font=f(FONT_BOLD, 28), fill=(232, 240, 255))
-    d.text((tx, 352), "ニコニコ生放送 ／ ギフト・広告で応援した人を配信ごとに", font=f(FONT_REG, 22), fill=(190, 205, 235))
+    d.text((tx, 118), "いま支えている人", font=f(FONT_BOLD, 64), fill=CREAM)
+    d.text((tx, 200), "リアルタイム", font=f(FONT_BOLD, 56), fill=GOLD)
+    d.text((tx, 290), "配信ごとに、応援した人が見える", font=f(FONT_BOLD, 30), fill=(232, 240, 255))
+    d.text((tx, 340), "ニコニコ生放送 ／ ギフト・広告・コメント", font=f(FONT_REG, 24), fill=(190, 205, 235))
     # ピル: URL(オレンジ)と「リアルタイム」(クリーム地)。★数字は載せない。
     # ★⚡(U+26A1)は BIZ UDゴシックに無く豆腐(□)になる(_guide.png で実測)。絵文字は載せない。
-    pill(d, tx, 392, "tsuioku-no-kirameki.com/live/", f(FONT_BOLD, 24), ORANGE, (255, 255, 255))
-    pill(d, tx, 462, "リアルタイム更新", f(FONT_BOLD, 24), CREAM, INK)
+    pill(d, tx, 400, "tsuioku-no-kirameki.com/live/", f(FONT_BOLD, 24), ORANGE, (255, 255, 255))
+    pill(d, tx, 470, "リアルタイム更新", f(FONT_BOLD, 24), CREAM, INK)
 
     # 左下: 3キャラ(笑顔)。ロゴの下・ピル(x>=450)と重ねない位置に確定(_guide.png で目視調整)。
     char(img, "tanunee", "tanuki-yukkuri-smile-mouth-open.png", 132, (100, 448))
@@ -141,11 +174,8 @@ def main():
     char(img, "link", "link-yukkuri-smile-mouth-open.png", 156, (200, 424))
 
     out = os.path.join(OUT_DIR, "og-live-ranking.png")
-    # 256色に減色して保存（2026-12-08）。フルカラーだと 193KB、減色で 54KB。見た目は変わらない。
-    # kimito.link の公開ページのリンクカードでこの画像がそのまま読まれ、表示を重くしていた。
-    img.convert("RGB").quantize(
-        colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG
-    ).save(out, "PNG", optimize=True)
+    # ★RGB truecolor。256色減色(indexed)は X が落とすことがあるのでやらない。
+    img.convert("RGB").save(out, "PNG", optimize=True)
 
     # 確認用: セーフ枠(上下左右 8% 内側)
     g = img.copy()
@@ -154,7 +184,7 @@ def main():
     g.save(os.path.join(GUIDE_DIR, "og-live-ranking_guide.png"), "PNG")
 
     im = Image.open(out)
-    print(im.size, os.path.getsize(out))
+    print(im.size, os.path.getsize(out), im.mode)
 
 
 if __name__ == "__main__":

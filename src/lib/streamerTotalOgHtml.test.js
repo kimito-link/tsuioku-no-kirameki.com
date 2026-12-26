@@ -39,6 +39,9 @@ describe('buildStreamerTotalOgHtml', () => {
     const page = readFileSync(new URL('../../tsuioku-no-kirameki/live/total/index.html', import.meta.url), 'utf8');
     expect(page).toContain(`<meta property="og:title" content="${TOTAL_OG_TITLE}">`);
     expect(page).toContain(`<meta property="og:description" content="${TOTAL_OG_DESCRIPTION}">`);
+    expect(page).toContain('images/og-live-total.png');
+    const h = buildStreamerTotalOgHtml({});
+    expect(meta(h, 'og:image')).toBe('https://tsuioku-no-kirameki.com/images/og-live-total.png');
   });
 });
 
