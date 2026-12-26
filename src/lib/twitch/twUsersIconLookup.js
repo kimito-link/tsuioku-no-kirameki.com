@@ -124,13 +124,15 @@ export async function fetchTwUsersIcons(logins, gqlFn) {
  * 顔とフォロワー数を、同じ問い合わせ1回で読む。
  * @param {string[]} logins
  * @param {(body: any) => Promise<any>} gqlFn
- * @returns {Promise<{ icons: Map<string, string>, followers: Map<string, { id: string, login: string, count: number | null }>, answered: boolean, logins: string[] }>} answered: 応答に users の一覧があった(聞いた人が載っていなければ退会・停止)
+ * @returns {Promise<{ icons: Map<string, string>, followers: Map<string, { id: string, login: string, count: number | null }>, logins: string[] }>} 聞いた人が載っていなければ退会・停止
  */
 export async function fetchTwUsersFaceBundle(logins, gqlFn) {
   const q = buildTwUsersIconQuery(logins);
-  if (!q.logins.length) return { icons: new Map(), followers: new Map(), answered: false, logins: q.logins };
+  if (!q.logins.length) return { icons: new Map(), followers: new Map(), logins: q.logins };
   const json = await gqlFn({ query: q.query });
-  return { icons: parseTwUsersIcons(json), followers: parseTwUsersFollowerCounts(json), answered: Array.isArray(json?.data?.users), logins: q.logins };
+  // 200 でも一覧が無い応答は失敗にする(「顔が無い人」と覚えると、聞き直されない)
+  if (!Array.isArray(json?.data?.users)) throw new Error('gql_no_users');
+  return { icons: parseTwUsersIcons(json), followers: parseTwUsersFollowerCounts(json), logins: q.logins };
 }
 
 /**

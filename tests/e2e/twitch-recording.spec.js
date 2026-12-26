@@ -647,3 +647,33 @@ test.describe('一度に大勢が書いたとき', () => {
     await expect.poll(() => asked.size, { timeout: 30_000 }).toBe(150);
   });
 });
+
+test.describe('顔の問い合わせに失敗したとき', () => {
+  test.use({ ircLines: [0, 1, 2].map(faceFan) });
+  test('中身の空の応答が返っても、あとで聞き直して顔が入る(本人がもう書かなくても)', async ({ context, irc }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    let empty = true;
+    await context.route('https://gql.twitch.tv/**', (route) => {
+      const body = String(route.request().postData() || '');
+      const logins = body.includes('users(logins') ? [...new Set(body.match(/face_\d+/g) || [])] : [];
+      const json = body.includes('ChannelLeaderboards') || (logins.length && empty)
+        ? { data: {} }
+        : logins.length
+          ? { data: { users: logins.map((login) => ({ login, profileImageURL: `https://static-cdn.jtvnw.net/jtv_user_pictures/${login}-70x70.png` })) } }
+          : { data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } };
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(json) });
+    });
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    const gqlFail = () => sw.evaluate(async () => (await chrome.storage.local.get('yt_diag_tw_chat')).yt_diag_tw_chat?.gqlFail || 0);
+    await expect.poll(gqlFail, { timeout: 30_000 }).toBeGreaterThan(0);
+    empty = false;
+    await page.waitForTimeout(10_500);
+    irc.say([faceFan(3)]);
+    await expect
+      .poll(() => sw.evaluate(async () => Object.keys((await chrome.storage.local.get('yt_tw_icons_late')).yt_tw_icons_late || {}).sort()), { timeout: 20_000 })
+      .toEqual(expect.arrayContaining(['face_0', 'face_1', 'face_2']));
+  });
+});
