@@ -90,10 +90,11 @@ function paintOpening(toggle, opening) {
  * 会場の本体より先にボタンだけを出す。会場がもうあるページでは何もしない。
  * @param {Document} doc
  * @param {() => void} onPress 押されたとき(会場を頼み直す)
+ * @param {{ besideVenue?: boolean }} [opts] besideVenue=会場が隠れて残っている一覧のページでも出す
  * @returns {boolean} 出したか
  */
-export function showEarlyVenueToggle(doc, onPress) {
-  if (doc.querySelector('.nlsb-toggle')) return false;
+export function showEarlyVenueToggle(doc, onPress, { besideVenue = false } = {}) {
+  if (besideVenue ? earlyVenueToggle(doc) : doc.querySelector('.nlsb-toggle')) return false;
   const host = doc.createElement('div');
   host.id = EARLY_HOST_ID;
   host.style.cssText = 'font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -119,6 +120,15 @@ export function removeEarlyVenueToggle(doc) {
 export function resetEarlyVenueToggle(doc) {
   const toggle = earlyVenueToggle(doc);
   if (toggle) paintOpening(toggle, false);
+}
+
+/** 押しても開けなかった理由を、ボタンの中に出す @param {Document} doc @param {string} text */
+export function explainEarlyVenueToggle(doc, text) {
+  const toggle = earlyVenueToggle(doc);
+  if (!toggle) return;
+  paintOpening(toggle, false);
+  toggle.textContent = text;
+  setTimeout(() => { if (toggle.textContent === text) toggle.textContent = VENUE_TOGGLE_LABEL; }, 4000);
 }
 
 /**

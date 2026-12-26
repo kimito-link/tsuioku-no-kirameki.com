@@ -4,7 +4,7 @@ import { applyVenueToggleClearance } from '../lib/venueToggleClearance.js';
 import { platformOfHostname } from '../lib/platform/streamPlatform.js';
 import { isVenueButtonVisible } from '../lib/storageKeys.js';
 import {
-  VENUE_TOGGLE_ADOPTED_EVENT, earlyVenueToggle, removeEarlyVenueToggle, resetEarlyVenueToggle, showEarlyVenueToggle,
+  VENUE_TOGGLE_ADOPTED_EVENT, earlyVenueToggle, explainEarlyVenueToggle, removeEarlyVenueToggle, resetEarlyVenueToggle, showEarlyVenueToggle, takeVenueToggle,
 } from '../lib/venueToggleButton.js';
 
 export const VENUE_ENTRY_DIAG_KEY = 'yt_diag_venue_entry';
@@ -22,11 +22,16 @@ async function saveDiag(row) {
 }
 
 /**
- * @param {{ wanted: () => boolean, settingKey: string, ignoresSetting?: () => boolean, askEngine: () => void }} o
- *   wanted=このページで会場を出すか / settingKey=「ボタンを出す」設定の保存キー / ignoresSetting=その設定が効かないページか / askEngine=会場の本体を頼む
+ * @typedef {{ here: () => boolean, open: () => boolean, takeOpened: () => boolean, empty: string }} VenueList
+ *   here=一覧のページか / open=いま見ている1本を開く(無ければ false) / takeOpened=一覧で押して開いたページか(1回だけ true) / empty=開くものが無いときの文
+ */
+
+/**
+ * @param {{ wanted: () => boolean, settingKey: string, ignoresSetting?: () => boolean, askEngine: () => void, list?: VenueList }} o
+ *   wanted=このページで会場を出すか / settingKey=「ボタンを出す」設定の保存キー / ignoresSetting=その設定が効かないページか / askEngine=会場の本体を頼む / list=会場は無いが、いま見ている1本を開ける一覧のページ
  * @returns {() => void} ページの中で移ったときにも呼ぶ
  */
-export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () => false, askEngine }) {
+export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () => false, askEngine, list }) {
   let allowed = true;
   let settled = false;
   let movedAt = 0;
@@ -51,8 +56,21 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
     }, GIVE_UP_MS);
   };
 
+  /** 一覧で出していたボタンを、隠れて残っていた会場へ返す。押されていれば会場を開く */
+  const handBack = () => {
+    const mounted = /** @type {HTMLElement | null} */ (document.querySelector('#nlsb-venue-root .nlsb-toggle'));
+    if (mounted && earlyVenueToggle(document) && takeVenueToggle(document).pressed) mounted.click();
+  };
+  const press = () => {
+    if (seen) seen.pressedMs = sinceMove();
+    waitForEngine();
+    if (!list?.here()) askEngine();
+    else if (!list.open()) explainEarlyVenueToggle(document, list.empty);
+  };
+
   const paint = () => {
-    if (!wanted() || (!allowed && !ignoresSetting())) {
+    const onList = Boolean(list?.here());
+    if (!(onList || wanted()) || (!allowed && !ignoresSetting())) {
       removeEarlyVenueToggle(document);
       clearTimeout(giveUp);
       seen = null;
@@ -60,14 +78,17 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
     }
     if (!settled && !ignoresSetting()) return;
     applyVenueToggleClearance(document, platformOfHostname(location.hostname)?.id);
-    const shown = showEarlyVenueToggle(document, () => {
-      if (seen) seen.pressedMs = sinceMove();
-      waitForEngine();
-      askEngine();
-    });
+    if (onList) {
+      showEarlyVenueToggle(document, press, { besideVenue: true });
+      return;
+    }
+    handBack();
+    const openedFromList = list?.takeOpened();
+    const shown = showEarlyVenueToggle(document, press);
     if (!shown) return;
     seen = { shownMs: sinceMove() };
     waitForEngine();
+    if (openedFromList) earlyVenueToggle(document)?.click();
   };
 
   const settle = () => { settled = true; paint(); };

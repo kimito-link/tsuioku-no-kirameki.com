@@ -15,6 +15,8 @@ import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignW
 const NOT_A_COUNT = /^(?:—|-|（接続中…）|（取得不可）|（数字非公開）|推定中|計測中…|)$/u;
 /** v0.1.2317: 配信していないチャンネルの数の札(待っても埋まらない) */
 export const OFFLINE_COUNT = '—';
+/** yt-loading-boot.js が同じ文字で見分ける(試験が突き合わせる) */
+export const NO_PAGE_TITLE = '配信や動画のページを開くと出ます';
 
 /** @param {Element|null|undefined} el */
 function hideEl(el) {
@@ -472,10 +474,12 @@ export function applyPlatformMetricChrome(root, state) {
       || curTitle === VIEWERS_UNAVAILABLE_TITLE
       || curTitle === SNAPSHOT_FETCH_FAILED_TITLE
     );
-    const stopLoading = offline || unavailable;
+    const noPage = facts.noPage === true;
+    const stopLoading = offline || unavailable || noPage;
     const wait = stopLoading ? OFFLINE_COUNT : LOADING;
     const reasonTitle = offline
       ? CHANNEL_OFFLINE_TITLE
+      : noPage ? NO_PAGE_TITLE
       : (curTitle === SNAPSHOT_FETCH_FAILED_TITLE ? SNAPSHOT_FETCH_FAILED_TITLE : VIEWERS_UNAVAILABLE_TITLE);
     if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中') || (stopLoading && t === LOADING)) {
       setTextWithLoading(est, wait);
@@ -520,7 +524,7 @@ export function applyPlatformMetricChrome(root, state) {
       //   回り続けていた(手元計測: 何もしていない5秒で 299回・DOM の変化 8,045件・ニコ生以外の全サービス)。
       if (row.lastElementChild !== ageChip) row.appendChild(ageChip);
     }
-    const extras = panelExtraChips(plan.id, facts).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
+    const extras = (facts.noPage === true ? [] : panelExtraChips(plan.id, facts)).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
     const want = new Set(extras.map((c) => c.key));
     for (const el of row.querySelectorAll('[data-nl-metric]')) {
       if (!want.has(el.getAttribute('data-nl-metric') || '')) el.remove();
