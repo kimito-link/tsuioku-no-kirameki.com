@@ -2378,7 +2378,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // lv は content から渡る生値。固定リテラル path に正規化済み lv だけ載せる(injection 面遮断)。
   const lv = COMEVIEW_LV_RE.test(String(msg.liveId || '')) ? String(msg.liveId) : '';
   const base = chrome.runtime.getURL('comeview.html');
-  const url = lv ? `${base}?lv=${lv}` : base;
+  const noCompose = msg.noCompose === true ? '&nocompose=1' : '';
+  const url = lv ? `${base}?lv=${lv}${noCompose}` : base;
   (async () => {
     try {
       let place = {};

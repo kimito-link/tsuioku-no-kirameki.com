@@ -92,7 +92,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // 2026-12-05: 別窓の会場は ?lv= だけだとどのサービスか分からず、最初の数秒ニコ生の数字の帯(推定同時接続・来場者数・広告pt)を出していた。
   //   開いた会場のサービス(英小文字の id だけ)を ?pf= で渡す(venue-nico-entry.js が読む)。
   const pf = /^[a-z]{2,20}$/.test(String(msg.platform || '')) ? String(msg.platform) : '';
-  const url = lv ? `${base}?lv=${lv}${pf ? `&pf=${pf}` : ''}` : base;
+  const noCompose = msg.noCompose === true ? '&nocompose=1' : '';
+  const url = lv ? `${base}?lv=${lv}${pf ? `&pf=${pf}` : ''}${noCompose}` : base;
   (async () => {
     try {
       // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く

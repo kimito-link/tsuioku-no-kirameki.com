@@ -2437,7 +2437,7 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string, getVposBaseMs?: () => number|null, windowPage?: Parameters<typeof createVenueWindowVideo>[1]['page'] }} options windowPage: 別ウィンドウの会場だけ(元のタブを前に出す・映像の枠)
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, canPostComment?: () => boolean, postReasonText?: (reason: string, note?: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string, getVposBaseMs?: () => number|null, windowPage?: Parameters<typeof createVenueWindowVideo>[1]['page'] }} options windowPage: 別ウィンドウの会場だけ(元のタブを前に出す・映像の枠)
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
@@ -2619,7 +2619,7 @@ export function mountVenueBarButton(options = {}) {
   }
   /** @param {object} [extra] 会場をつかんだまま運ぶときの位置(venueMoveDrag.js) */
   async function requestVenueWindow(extra) {
-    return chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}), ...extra }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
+    return chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}), ...(composeBox && !composeBox.hidden ? {} : { noCompose: true }), ...extra }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
   }
   // 別窓化したらインライン版は一旦閉じる
   function closeForVenueWindow() {
@@ -2644,7 +2644,7 @@ export function mountVenueBarButton(options = {}) {
   }
   const giftBtn = !isStandalone && typeof options.openGift === 'function' ? createVenueGiftButton(options.openGift, { label: options.giftLabel, reasonText: options.giftReasonText, tuck: (on, note) => setTucked(on, note), stripHint: !!options.giftItems }) : null; // v0.1.1870 公式のギフト画面を開く(lib の venueComposeBox.js)
   const giftStrip = !isStandalone && options.giftItems ? createVenueGiftStrip({ ...options.giftItems, tuck: (on, note) => setTucked(on, note) }) : null; // v0.1.1875 公式と同じアイテムの帯(lib の venueComposeBox.js)
-  const composeBox = !isStandalone && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { platform: options.statPlatform || '', reasonText: options.postReasonText, mountVoiceInput: (parts) => mountVoiceInput({ ...parts, faceUrl: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.link), start: startVoiceInputSession }) }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
+  const composeBox = !isObsCapture && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { platform: options.statPlatform || '', reasonText: options.postReasonText, mountVoiceInput: (parts) => mountVoiceInput({ ...parts, faceUrl: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.link), start: startVoiceInputSession }) }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
   const venueMaximize = mountVenueMaximize(root, document, hasVenueExtensionContext);
   const venueScaleButton = mountVenueUserScale(seating, document);
   const windowVideo = options.windowPage && !isObsCapture ? createVenueWindowVideo(root, { page: options.windowPage, maximize: venueMaximize }) : null;
@@ -2793,6 +2793,18 @@ export function mountVenueBarButton(options = {}) {
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
   placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox, controls });
+  const syncComposeVisibility = () => {
+    if (!composeBox) return;
+    const hide = timeshift.isTimeshift() || (typeof options.canPostComment === 'function' && options.canPostComment() === false);
+    if (composeBox.hidden === hide) return;
+    composeBox.hidden = hide;
+    if (hide) {
+      if (controls.toolsHost.parentElement === composeBox) seating.append(controls.toolsHost);
+    } else if (controls.toolsHost.parentElement !== composeBox) {
+      composeBox.append(controls.toolsHost);
+    }
+  };
+  syncComposeVisibility();
   /** 開いて最初の記録の読み取りが(読めても読めなくても)終わったか */
   let venueReadDone = false;
   const loadingSign = createVenueLoadingSign({
@@ -3565,7 +3577,7 @@ export function mountVenueBarButton(options = {}) {
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } controls.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
-      if (composeBox) composeBox.hidden = timeshift.isTimeshift();
+      syncComposeVisibility();
       try { if (composeBox) paintVenueComposeWarmInvite(composeBox, readPaintedMoodTemp(seating), Date.now(), typeof options.isLivePage !== 'function' || options.isLivePage() !== false); } catch { /* 一言で帯を止めない */ }
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       loadingSign.paint();
