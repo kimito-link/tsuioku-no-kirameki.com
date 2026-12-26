@@ -36,6 +36,7 @@ describe('1か所だけに置く決まり', () => {
       'video-person-name': "const name = fromAria.replace(/^@/, '').slice(0, 80);",
       'loading-mark': "status.textContent = '読み込み中…';",
       'face-person-key': 'img.src = guard.pickDisplaySrc(row.avatarUrl);',
+      'x-intent-url': 'chrome.tabs.create({ url: `https://x.com/intent/post?text=${t}` });',
     }[rule.id];
     expect(bad, 'この決まりの悪い例を足してください').toBeTruthy();
     expect(findScattered(rule, [{ file: 'src/new-screen.js', text: `\n${bad}` }])).toEqual(['src/new-screen.js:2']);
