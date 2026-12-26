@@ -830,7 +830,7 @@ export function analyzeCommenterBroadcasterFollow(rows, listMap = {}, broadcaste
 /**
  * 複数コメンターが共通してフォローしている userId TOP。
  * @param {Record<string, unknown>} [listMap] 全部の配信で使い回す控え(見た配信ごとに人が足されていく)
- * @param {{ topN?: number, minOverlap?: number, commenterUserIds?: readonly string[] }} [opts] commenterUserIds: この配信でコメントした人。渡すとその人たちだけで数える
+ * @param {{ topN?: number, minOverlap?: number, commenterUserIds?: readonly string[], excludeUserId?: string }} [opts] commenterUserIds: この配信でコメントした人。渡すとその人たちだけで数える。excludeUserId: 配信者など、重なりから外す人
  * @returns {CommenterCommonFolloweeRow[]}
  */
 export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
@@ -846,6 +846,7 @@ export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
   /** @type {Map<string, number>} */
   const counter = new Map();
   const only = Array.isArray(opts.commenterUserIds) ? new Set(opts.commenterUserIds) : null;
+  const excludeUid = String(opts.excludeUserId || '').trim();
   for (const [commenterUid, entryRaw] of Object.entries(map)) {
     if (only && !only.has(commenterUid)) continue;
     const entry = asRecord(entryRaw);
@@ -854,7 +855,7 @@ export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
     const seen = new Set();
     for (const rawId of ids) {
       const uid = String(rawId || '').trim();
-      if (!/^\d{1,18}$/.test(uid) || seen.has(uid)) continue;
+      if (!/^\d{1,18}$/.test(uid) || seen.has(uid) || uid === excludeUid) continue;
       seen.add(uid);
       counter.set(uid, (counter.get(uid) || 0) + 1);
     }
@@ -885,7 +886,7 @@ export function buildCommenterFollowingListInsights(broadcasterFollow, coverage)
     );
   }
   if (coverage?.notAttempted > 0 && coverage?.attempted === 0) {
-    lines.push('フォロー一覧はまだ取得していません。配信中またはレポート出力時に上位コメンターから順に取得します。');
+    lines.push('フォロー一覧はまだ読んでいません。ニコ生のレポート完了画面で説明を読み、「調べる」を押したときだけ読みます。');
   }
   if (coverage?.forbidden > 0) {
     lines.push(`${coverage.forbidden}名は公開設定によりフォロー一覧を取得できませんでした。`);
@@ -944,7 +945,8 @@ export function buildCommenterFollowAnalytics(allNumericCommenters, opts = {}) {
   );
   const commonFollowees = analyzeCommonFolloweesAmongCommenters(opts.followingListMap, {
     topN: 20,
-    commenterUserIds: rows.map((row) => row.userId)
+    commenterUserIds: rows.map((row) => row.userId),
+    excludeUserId: opts.excludeUserId
   });
   const followingListInsights = buildCommenterFollowingListInsights(
     broadcasterFollow,

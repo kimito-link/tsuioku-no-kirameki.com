@@ -45,6 +45,17 @@ describe('nicoUserFollowingApi', () => {
     expect(page?.totalCount).toBe(99);
   });
 
+  it('reads followees, hasNext, and cursor from data.summary', () => {
+    const page = normalizeNicoUserFollowingListPage({
+      meta: { status: 200 },
+      data: {
+        items: [{ id: 10 }],
+        summary: { followees: 28, hasNext: true, cursor: 'abc' }
+      }
+    });
+    expect(page).toMatchObject({ userIds: ['10'], totalCount: 28, hasNext: true, nextCursor: 'abc' });
+  });
+
   it('merges pages with max cap', () => {
     const merged = mergeNicoUserFollowingListPages(
       [

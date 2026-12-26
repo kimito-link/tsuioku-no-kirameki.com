@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: e0ed2b5aa8ce
+// nls-sw-fingerprint: efcd3ae3bdd2
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -3281,9 +3281,16 @@ function _normalizeFollowingListAggregate(json) {
     seen.add(uid);
     userIds.push(uid);
   }
-  const totalCount = Number(data.totalCount ?? data.total ?? data.count);
+  const summary = data.summary && typeof data.summary === 'object' ? data.summary : null;
+  const totalCount = Number(
+    (summary && summary.followees != null ? summary.followees : null) ??
+      data.totalCount ??
+      data.total ??
+      data.count
+  );
   const nextPage = Number(data.nextPage);
   const hasMore =
+    (summary != null && summary.hasNext === true) ||
     (Number.isFinite(nextPage) && nextPage > 0) ||
     (Number.isFinite(totalCount) && totalCount > userIds.length && data.items.length > 0);
   /** @type {{ userIds: string[], totalCount?: number, hasMore: boolean, pageCount: number }} */
@@ -3336,7 +3343,11 @@ async function fetchNicoUserFollowingListJson(uid) {
         cache: 'no-store',
         redirect: 'error',
         referrerPolicy: 'no-referrer',
-        headers: { Referer: 'https://www.nicovideo.jp/' },
+        headers: {
+          Referer: 'https://www.nicovideo.jp/',
+          'X-Frontend-Id': '6',
+          'X-Frontend-Version': '0'
+        },
         signal: ac.signal
       });
       lastStatus = res.status;

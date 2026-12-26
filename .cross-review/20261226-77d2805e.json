@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "77d2805e6a0c93af780d02be70aadfa2a7a5a2da",
+  "base": "0c7a4edcf852d3c4297bf38e48af2d286ce7be27",
+  "at": "2026-12-26T04:34:21+00:00",
+  "fixedBy": "grok",
+  "what": "ニコ生の有料レポートで、同意のあとだけ公開フォロー一覧を読み、2人以上が重なる人を全体の集計で出す",
+  "why": "同意の無い配信中の自動取得をやめ、ヘッダー不足で失敗していた共通フォロー先を直す",
+  "focus": "同意が無いときに取りに行かないこと、人ごとの一覧をJSONに残さないこと、配信者本人を集計から外すこと、他サービスへ同じ取得を足していないこと",
+  "files": [
+    ".pending-changelog/follow-taste.md",
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/cws-submission-texts.md",
+    "extension/background.js",
+    "extension/marketing-export.html",
+    "src/extension/content-entry.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/chBroadcastFollowTimeline.wiring.test.js",
+    "src/lib/commenterFollowAnalytics.js",
+    "src/lib/commenterFollowAnalytics.test.js",
+    "src/lib/commenterFollowingListCap.wiring.test.js",
+    "src/lib/commenterFollowingListConsent.wiring.test.js",
+    "src/lib/followingListReadsChunks.wiring.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingEmbedFollowCacheMask.test.js",
+    "src/lib/marketingReportEmbed.js",
+    "src/lib/nicoUserFollowingApi.js",
+    "src/lib/nicoUserFollowingApi.test.js",
+    "src/lib/nicoUserFollowingHeaderContract.test.js",
+    "src/lib/storageKeys.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 76h56m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -448,6 +448,51 @@ test('共有用に伏せる: 埋め込み JSON にフォロー情報の控えの
   for (const id of [OTHER, FOLLOWEE]) expect(html, id).not.toContain(id);
 });
 
+test('ニコ生: 調べる前はフォロー一覧を読まず、押したあとは重なる人の名前が出る', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  let followingHits = 0;
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/\d+\/following\/users/, async (route) => {
+    followingHits += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        meta: { status: 200 },
+        data: {
+          items: [{ id: 424242, nickname: '重なりさん' }],
+          summary: { followees: 1, hasNext: false, cursor: '' }
+        }
+      })
+    });
+  });
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/424242(?:\?|$)/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        meta: { status: 200 },
+        data: { user: { id: 424242, nickname: '重なりさん' } }
+      })
+    });
+  });
+  const page = await context.newPage();
+  const first = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await first;
+  expect(followingHits).toBe(0);
+  await expect(page.locator('#mktFollowTaste')).toBeVisible();
+  const second = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('#mktFollowTasteYes').click();
+  const download = await second;
+  const file = testInfo.outputPath('follow-taste.html');
+  await download.saveAs(file);
+  const html = await fs.readFile(file, 'utf8');
+  expect(followingHits).toBeGreaterThan(0);
+  expect(html).toContain('重なりさん');
+  expect(html).toContain('調べられた');
+});
+
 test.describe('動画・録画のレポート', () => {
   for (const video of VIDEOS) test(video[0], async ({ context }, testInfo) => {
     const { base, helper } = await openHelper(context);

@@ -53,6 +53,7 @@ import {
   watchSnapshotStorageKey,
   broadcasterProfileStorageKey,
   KEY_ANONYMOUS_IDENTICON_ENABLED,
+  KEY_COMMENTER_FOLLOWING_LIST_CONSENT,
   KEY_MARKETING_EXPORT_MASK_LABELS,
   KEY_NICO_VIDEO_WATCH_CARD,
   KEY_VOD_VIDEO_WATCH_CARD,
@@ -526,8 +527,40 @@ function markTabFinished(state) {
   }
 }
 
-/** @param {string} text */
-function showDoneStage(text) {
+/** ニコ生のライブだけ。説明を読んで「調べる」を押したとき、同意を保存してレポートを作り直す。 */
+function paintFollowTasteOffer(show) {
+  const box = document.getElementById('mktFollowTaste');
+  if (!box) return;
+  if (!show) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const yes = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktFollowTasteYes'));
+  const no = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktFollowTasteNo'));
+  if (yes) {
+    yes.onclick = () => {
+      void chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CONSENT]: '1' }).then(() => {
+        box.hidden = true;
+        document.getElementById('mktDoneStage')?.classList.remove('is-visible');
+        const wait = document.getElementById('mktWaitStage');
+        if (wait) wait.style.display = 'flex';
+        clearTabFinished();
+        document.title = marketingExportTabTitle('wait');
+        startWaitCharCycle();
+        void runExport(liveIdFromUrl());
+      });
+    };
+  }
+  if (no) {
+    no.onclick = () => {
+      void chrome.storage.local.remove(KEY_COMMENTER_FOLLOWING_LIST_CONSENT);
+    };
+  }
+}
+
+/** @param {string} text @param {{ offerFollowTaste?: boolean }} [opts] */
+function showDoneStage(text, opts = {}) {
   stopWaitCharCycle();
   markTabFinished('done');
   document.title = marketingExportTabTitle('done');
@@ -537,6 +570,7 @@ function showDoneStage(text) {
   if (wait) wait.style.display = 'none';
   if (doneText) doneText.textContent = text;
   paintSupporterStatusNotice();
+  paintFollowTasteOffer(Boolean(opts.offerFollowTaste));
   if (done) done.classList.add('is-visible');
 }
 
@@ -1025,7 +1059,19 @@ async function runExport(lid) {
       kokenGiftResp,
       broadcasterProfileForMkt
     ] = await Promise.all([
-      attachCommenterFollowToReport(report, lid, { cacheOnly: true }, buildHtmlReportDeps(snapshot)),
+      (async () => {
+        const bag = await chrome.storage.local.get(KEY_COMMENTER_FOLLOWING_LIST_CONSENT).catch(() => ({}));
+        const fetchFollowingList =
+          bag?.[KEY_COMMENTER_FOLLOWING_LIST_CONSENT] === '1' &&
+          isBroadcastId(lid) &&
+          !isYtPseudoLvShape(lid);
+        await attachCommenterFollowToReport(
+          report,
+          lid,
+          { cacheOnly: true, fetchFollowingList },
+          buildHtmlReportDeps(snapshot)
+        );
+      })(),
       (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
@@ -1300,7 +1346,8 @@ async function runExport(lid) {
     playReportCompleteVoiceSequence();
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
+      { offerFollowTaste: isBroadcastId(lid) && !isYtPseudoLvShape(lid) }
     );
   } catch (e) {
     const msg = String(

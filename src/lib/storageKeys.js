@@ -354,6 +354,12 @@ export const KEY_VIEWER_BEHAVIOR_BOARD = 'nls_viewer_behavior_board_v1';
 export const KEY_COMMENTER_FOLLOWING_LIST_CACHE = 'nls_commenter_following_list_v1';
 
 /**
+ * 有料レポートの完了画面で「調べる」を押したときだけ '1'。
+ * 配信中の自動取得はしない。やめるとキーを消す。
+ */
+export const KEY_COMMENTER_FOLLOWING_LIST_CONSENT = 'nls_commenter_following_list_consent_v1';
+
+/**
  * v0.1.545: 配信ごとのマイルストーン演出済み dedupe キー。
  * 値: { [liveId]: string[] }（例: comment_100, event_rank_5, gift_10）
  */
