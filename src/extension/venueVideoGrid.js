@@ -20,6 +20,8 @@ import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { placeVideoGridChrome } from './venueDockLayout.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 import { faceForMarkedImg } from '../lib/faceOnError.js';
+import { splitTextByEmotes } from '../lib/platform/streamEmotes.js';
+import { paintVenueBubbleText } from './venueBubbleText.js';
 import { videoAuthorLineHtml, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
@@ -259,6 +261,7 @@ export function videoGridFeedExhausted(st) {
  *   hoverDataByEl: WeakMap<object, any>,
  *   closeHoverCard: () => void,
  *   buildTile: (participant: any) => HTMLElement,
+ *   emoteDict?: () => Record<string, string> | undefined,
  *   retryFaces?: () => void,
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
@@ -572,6 +575,17 @@ export function createVenueVideoGrid(deps) {
   let videoGridHeatStep = () => 0;
   /** @param {any} seat */
   const seatHeatScore = (seat) => reactionHeatScore({ likes: seat.likeTotal, replies: seat.replyCount });
+  /** Twitch・Kick で覚えた絵文字(名前 → 画像)。ほかのサービスは空 */
+  const emoteMap = () => new Map(Object.entries(deps.emoteDict?.() || {}));
+  /** 席を描いたあとに覚えた絵文字を、まだ文字だけの吹き出しにも当てる */
+  const repaintEmotes = () => {
+    const dict = videoGridOn ? emoteMap() : null;
+    if (!dict?.size) return;
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (videoGridBody.querySelectorAll('.nlsb-vgrid-text:not(:has(.nl-emote))'))) {
+      const segments = splitTextByEmotes(el.textContent, dict);
+      if (segments) paintVenueBubbleText(el, '', segments);
+    }
+  };
   /** @param {any} seat */
   const buildVideoGridUnit = (seat) => {
     const unit = document.createElement('div');
@@ -587,7 +601,7 @@ export function createVenueVideoGrid(deps) {
     applyEmotionTone(bubble, seat.text, { emotion: seat.emotion });
     const text = document.createElement('div');
     text.className = 'nlsb-vgrid-text';
-    text.textContent = seat.text;
+    paintVenueBubbleText(text, seat.text, splitTextByEmotes(seat.text, emoteMap()));
     if (seat.emotion && seat.emotion.icon) {
       const ico = document.createElement('span');
       ico.className = 'nlsb-vgrid-ico';
@@ -1006,6 +1020,7 @@ export function createVenueVideoGrid(deps) {
     lastBoard: () => (isVideoVenueContentKind(videoGridLastKind) ? videoGridLastBoard : null),
     /** 会場の「読み込み中」(venueLoadingSign.js)に渡す、いまの読み込みの様子 */
     loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
+    repaintEmotes,
     /** テスト・診断用 */
     isOn: () => videoGridOn,
     /** いま描いている席の数（最初は 60）。見出しの人数には使わない。 */

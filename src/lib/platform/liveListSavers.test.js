@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ICON_LIST_GAP_MS, LATE_ICONS_GAP_MS, createLiveIconSaver } from '../../../extension-youtube/src/liveIconSaver.js';
-import { EMOTE_FIRST_SAVE_MS, EMOTE_KEEP_GAP_MS, EMOTE_SAVE_GAP_MS, createEmoteSaver } from '../../../extension-youtube/src/pfEmoteStore.js';
+import { EMOTE_FIRST_SAVE_MS, EMOTE_KEEP_GAP_MS, EMOTE_SAVE_GAP_MS, createEmoteSaver } from '../../extension/pfEmoteStore.js';
 
 /** @type {Record<string, any>} */
 let disk = {};

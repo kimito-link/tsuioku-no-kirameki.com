@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enrichVenueRowsWithProfileAvatars } from './venueAvatar.js';
+import { setPersonFaceResolver } from './personDisplayResolver.js';
 
 const NICO_ICON = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/103/10340018.jpg';
 
@@ -27,6 +28,21 @@ describe('enrichVenueRowsWithProfileAvatars', () => {
     // 取り違えの NICO_ICON(10340018 のもの)は採用しないが、999 自身の確定パターン URL は生成される。
     expect(out[0].avatar).toBe('https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/0/999.jpg');
     expect(out[0].avatarObserved).toBe(true);
+  });
+
+  it('ニコ生以外の人は、記録から分かっている本人のアイコンを入れる(集計を待たない)', () => {
+    const own = 'https://files.kick.com/images/user/70777/own.webp';
+    setPersonFaceResolver((uid) => (uid === '8123456789' ? own : ''));
+    try {
+      const out = enrichVenueRowsWithProfileAvatars([
+        { userId: '8123456789', name: 'じぶん', avatar: '', capturedAt: 1 },
+        { userId: '8123456780', name: 'べつの人', avatar: '', capturedAt: 1 },
+      ], {});
+      expect(out[0]).toMatchObject({ avatar: own, avatarObserved: true });
+      expect(out[1].avatar).not.toBe(own);
+    } finally {
+      setPersonFaceResolver(null);
+    }
   });
 
   it('匿名(数値以外)uid はプロファイルにサムネが無ければ avatar 空のまま(=会場側でゆっくり顔生成)', () => {

@@ -343,7 +343,7 @@ const test = base.extend({
 });
 
 for (const service of SERVICES) {
-  test(`${service.label}: 会場から送った自分のコメントが、会場と記録件数に1件だけ入る`, async ({ context, hub }) => {
+  test(`${service.label}: 会場から送った自分のコメントが、会場と記録件数に1件だけ入る・横の欄からも送れる`, async ({ context, hub }) => {
     test.setTimeout(180_000);
     const { label } = service;
     /** @type {any} */ (hub).box.onSocket = service.onSocket;
@@ -365,6 +365,17 @@ for (const service of SERVICES) {
       savedTexts,
       face: MY_FACE[label],
     });
+
+    // 横の欄の送信ボタンからも、公式の欄に1回だけ届く
+    const panel = await context.newPage();
+    await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    await page.bringToFront();
+    const fromPanel = 'よこの欄から送った文';
+    await panel.locator('#commentInput').fill(fromPanel);
+    await panel.locator('#postCommentBtn').click({ timeout: 20_000 });
+    await expect(panel.locator('#postStatus'), `${label}: 横の欄に送れたと出る`).toContainText('コメントを送信しました', { timeout: 15_000 });
+    const sentTexts = await (service.frame ? service.frame(page) : page).evaluate(() => /** @type {any} */ (window).__sent);
+    expect(sentTexts.filter((/** @type {string} */ t) => t === fromPanel), `${label}: 横の欄から送った文が公式の欄に1回だけ届く`).toHaveLength(1);
   });
 }
 
