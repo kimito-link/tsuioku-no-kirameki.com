@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "4ddbfbb5736de6b4a560586826257bbe3df12181",
+  "base": "8e7f8de9ece14a92111afdfea3fa849be4308a92",
+  "at": "2026-12-26T11:19:44+00:00",
+  "fixedBy": "grok",
+  "what": "ミクチャのムービーページ(/m/<id>)を動画・会場のURL判定に追加(mxmov:<id>)",
+  "why": "vodWatchUrl.js が /u/<id>/live_archives/<id> と /official/archive/<id> のみ対象にしており /m/<id> で会場スクリプトが起動しなかった",
+  "focus": "ライブ配信(/u/<id>/live)や既存アーカイブ(/live_archives, /official/archive)を壊さないこと、YouTubeサムネ誤生成を防ぐこと",
+  "files": [
+    ".pending-changelog/mixch-movie-venue.md",
+    "src/lib/venueToggleButton.test.js",
+    "src/lib/videoWatch/venueButtonAllPlatforms2322.test.js",
+    "src/lib/videoWatch/videoIdentity.js",
+    "src/lib/videoWatch/vodWatchUrl.extra.test.js",
+    "src/lib/videoWatch/vodWatchUrl.js",
+    "src/lib/videoWatch/vodWatchUrl.test.js",
+    "src/lib/youtube/youtubeThumbnailUrl.js",
+    "src/lib/youtube/youtubeThumbnailUrl.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の週間利用枠が 0% (2026-12-29 18:31 JST まで利用不可)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の利用枠切れ (追加課金しない方針)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
