@@ -136,7 +136,7 @@ for (const [tag, platform, key, url, storageKey, build] of VIDEOS) {
   });
 }
 
-test('ニコニコ生放送: X へは画像をコピーして渡し、名前は外せて、その選び方を覚える', async ({ context }) => {
+for (const width of [390, 1280]) test(`ニコニコ生放送(幅${width}): X へは画像をコピーして渡し、名前は外せて、その選び方を覚える`, async ({ context }) => {
   const { sw, base } = await start(context);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await sw.evaluate((rows) => chrome.storage.local.set({ nls_comments_lv888888888: rows, nls_last_watch_url: 'https://live.nicovideo.jp/watch/lv888888888' }),
@@ -144,10 +144,10 @@ test('ニコニコ生放送: X へは画像をコピーして渡し、名前は�
   const tab = await context.newPage();
   await tab.goto('https://live.nicovideo.jp/watch/lv888888888?ref=top');
   const panel = await context.newPage();
-  await panel.setViewportSize({ width: 420, height: 900 });
+  await panel.setViewportSize({ width, height: 900 });
   await panel.goto(`${base}/popup.html`);
   await tab.bringToFront();
-  const { spoken, link } = await share(panel, 'nico', (s) => s.includes('1位 見本さん1 3件'));
+  const { spoken, link } = await share(panel, `nico-${width}`, (s) => s.includes('1位 見本さん1 3件'));
   expect(link).toBe('https://live.nicovideo.jp/watch/lv888888888 #追憶のきらめき');
   expect(spoken).toContain('記録したコメント 6件');
   await expect(panel.locator('#shareCardTitle')).toBeVisible();
