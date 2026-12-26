@@ -13,6 +13,7 @@ import { yieldToMainThread } from '../lib/bigRecordYield.js';
 import { youtubeExportPageMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { KEY_VENUE_BUTTON_VISIBLE, YT_MERGED_KEY_PREFIX } from '../lib/storageKeys.js';
 import { createVenueEntryBoot } from './venueEntryBoot.js';
+import { igHomeVenueList } from './igHomeVenueList.js';
 import { installWatchFrameCaptureListener } from '../lib/platform/watchFrameCapture.js';
 
 /** @param {string} [href] */
@@ -129,6 +130,7 @@ if (!root.__NLS_YT_VENUE_BOOT_ASKED__) {
     wanted: () => showsVenueButton(watchPageUrl()),
     settingKey: YT_MERGED_KEY_PREFIX + KEY_VENUE_BUTTON_VISIBLE,
     askEngine: () => { retries = 0; ask(); },
+    list: igHomeVenueList,
   });
   ask();
   onPageMove(() => {

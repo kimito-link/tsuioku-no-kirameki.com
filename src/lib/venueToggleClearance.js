@@ -5,7 +5,7 @@
 // @layer L2
 
 export const VENUE_TOGGLE_CLEARANCE_STYLE_ID = 'nlsb-venue-toggle-clearance';
-export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom', 'tiktok']);
+export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom', 'tiktok', 'instagram']);
 export const VENUE_TOGGLE_CLEARANCE_CSS_VAR = '--nlsb-venue-toggle-bottom';
 /** 送信ボタンより上へ上げた従来の下限。入力欄がまだ無いときはこの値。 */
 export const VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX = 132;
@@ -17,7 +17,9 @@ export const VENUE_TOGGLE_CLEARANCE_CSS = [
   'html[data-nlsb-platform="twitch"] .nlsb-toggle,',
   'html[data-nlsb-platform="kick"] .nlsb-toggle,',
   'html[data-nlsb-platform="showroom"] .nlsb-toggle,',
-  'html[data-nlsb-platform="tiktok"] .nlsb-toggle {',
+  'html[data-nlsb-platform="tiktok"] .nlsb-toggle,',
+  // Instagram は右下に「メッセージ」の札、狭い窓では下にメニューの列がある(入力欄は測らず下限の高さ)
+  'html[data-nlsb-platform="instagram"] .nlsb-toggle {',
   `  bottom: var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, ${VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX}px);`,
   '  right: 20px;',
   '}',

@@ -28,7 +28,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wirePopHelpers } from './popup/wirePopHelpers.js'; import { wireVenueSplit } from './popup/wireVenueSplit.js'; import { sendStatCards } from './statCardsLive.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wirePopHelpers } from './popup/wirePopHelpers.js'; import { wireVenueSplit } from './popup/wireVenueSplit.js'; import { sendStatCards } from './statCardsLive.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -2936,7 +2936,7 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
     isLiveStatValueAwaitingData(concEst.textContent) &&
     concEst.title !== CHANNEL_OFFLINE_TITLE &&
     concEst.title !== VIEWERS_UNAVAILABLE_TITLE &&
-    concEst.title !== SNAPSHOT_FETCH_FAILED_TITLE && // v0.1.2317: 配信していない部屋・取得不可・取得失敗は待たない
+    concEst.title !== SNAPSHOT_FETCH_FAILED_TITLE && concEst.title !== NO_PAGE_TITLE && // v0.1.2317: 配信していない部屋・取得不可・取得失敗は待たない
     !concurrentLoadBusy;
 
   const visitorAwaiting =
@@ -9286,7 +9286,10 @@ function clearWatchMetaCard(opts = {}) {
   // ただし取得失敗(error あり・非 inflight)のときは「読み込み中」で上書きせず「—」と理由を出す。
   const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
   const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
-  const gate = opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' }
+  // 配信も動画も開いていない一覧のページ(焼いた配信も無い)。待っても数は来ない
+  const noPage = Boolean(opts.noBroadcast) && pageCountOnly && !new URLSearchParams(location.search).get('stream');
+  const gate = noPage ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
+    : opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' }
     : pageCountOnly
     ? (pageCountFetchFailed
       ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
@@ -9299,10 +9302,9 @@ function clearWatchMetaCard(opts = {}) {
   if (concurrentEstEl) {
     setTextWithLoading(concurrentEstEl, gate.concurrentLabel);
     setClassFlag(concurrentEstEl, 'is-placeholder', isStatValuePlaceholderText(gate.concurrentLabel));
-    if (pageCountFetchFailed) {
-      if (concurrentEstEl.getAttribute('title') !== SNAPSHOT_FETCH_FAILED_TITLE) {
-        concurrentEstEl.setAttribute('title', SNAPSHOT_FETCH_FAILED_TITLE);
-      }
+    const reason = noPage ? NO_PAGE_TITLE : pageCountFetchFailed ? SNAPSHOT_FETCH_FAILED_TITLE : '';
+    if (reason) {
+      if (concurrentEstEl.getAttribute('title') !== reason) concurrentEstEl.setAttribute('title', reason);
     } else {
       removeAttrIfPresent(concurrentEstEl, 'title');
     }
