@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "f4b2cd2fbb7730ca45f7265becd54111bbb27d56",
+  "reviewedSha": "3996ecef01e4c9b0c9f08210a97e3e1e9f55dc64",
   "base": "4540004714d1e4c77a5b0c5e82e1daa77c823a0c",
-  "at": "2026-12-26T01:49:54+00:00",
+  "at": "2026-12-26T02:08:52+00:00",
   "fixedBy": "claude",
   "what": "Instagram のホームで横の欄に前のニコ生が出るのを直し、見ている投稿の会場を開けるボタンを出す",
   "why": "りんくの報告「ニコ生のがでます」「見た瞬間会場モードもでてないですよ」",
@@ -11,6 +11,7 @@
     "extension-youtube/src/ytNicoShim.js",
     "extension/yt-loading-boot.js",
     "src/extension/igHomeVenueList.js",
+    "src/extension/popup-entry.js",
     "src/extension/venueEntryBoot.js",
     "src/extension/yt-page-boot.js",
     "src/lib/instagram/igHomePost.js",
@@ -18,6 +19,7 @@
     "src/lib/platform/noWatchHint.js",
     "src/lib/platform/platformMetricChrome.js",
     "src/lib/platform/platformMetricChrome.test.js",
+    "src/lib/platform/platformMetrics.js",
     "src/lib/venueToggleButton.js",
     "src/lib/venueToggleClearance.js",
     "tests/e2e/list-page-no-leftover.spec.js"
