@@ -180,6 +180,8 @@
 | `KEY_THUMB_AUTO` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_THUMB_INTERVAL_MS` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_TOP_SUPPORTERS_MIRROR` | — | extension/popup-entry.js |
+| `KEY_UPDATE_READY` | extension/storeUpdateReady.js | extension/updateBadge.js |
+| `KEY_UPDATE_READY_DISMISSED` | extension/updateBadge.js | extension/updateBadge.js |
 | `KEY_VENUE_BUTTON_VISIBLE` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |

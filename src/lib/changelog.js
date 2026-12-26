@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2657',
+    date: '2026-12-26',
+    summary: '会場の「元のタブへ」を続けて押してもタブは1枚に',
+    items: Object.freeze([
+      '別ウィンドウの会場で「元のタブへ」を続けて押したとき、配信のタブが2枚以上開いていたのを直しました',
+      '1回だけ押したときは今までどおり、配信のタブがあれば前に出し、無ければ新しいタブで開きます',
+      '新しい版が届くと、横の欄・会場・コメント一覧の右上に赤い数字のついたアイコンが出て、押すとその場で更新できます',
+      'ニコ生以外の横の欄で、新しい版が届いてもお知らせが出なかったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2656',
     date: '2026-12-26',
     summary: '開いた直後に会場ボタンと横の欄が出ます',
@@ -242,15 +253,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'Kick の再サブスクが2行に出ることがあったのを、1行にしました',
       '記録が5,000件を超えたニコ生でも、新しいコメントが届くたびの裏の書き込みが増えないようにしました',
       '匿名の人が増えるたびに横の欄を丸ごと描き直していたのをやめ、まとめて描くようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2637',
-    date: '2026-12-25',
-    summary: '送り直したコメントを拾った時刻で並べる',
-    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'twitcasting', 'whowatch', 'mixch', 'abema']),
-    items: Object.freeze([
-      '記録へ届かず送り直したコメントが、あとに書かれたコメントより新しく扱われ、会場のホバーの「最後の発言」や最初のコメントの時刻がずれていたのを直しました',
     ]),
   })
 ]);

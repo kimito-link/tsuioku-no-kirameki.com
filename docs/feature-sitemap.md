@@ -137,7 +137,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 120</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 121</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -235,6 +235,7 @@
 - `src/lib/storyDetailRelatedEntries.js` — ストーリー詳細／プレビュー脇の「同一ユーザーの直近」リスト用。
 - `src/lib/storyDiagMonotonic.js` — 診断カウンタchurn(内訳・用語の顔一覧が増減して見える)の根治。
 - `src/lib/twitch/twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
+- `src/lib/updateReadyKeys.js` — 更新の案内の、保存場所のキーと裏方への頼みの名前(全サービス・全画面で同じ1つ)。
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
@@ -1338,6 +1339,10 @@
   - `src/lib/comeviewUserDetailLink.js`
   - `src/extension/popup/wireLaneUserDetailOpen.js`
   - `src/extension/comeview-entry.js`
+- **新しい版の案内(右上の赤い数字)** — ストア版に新しい版が届いたとき、横の欄・会場・コメント一覧の右上に赤い数字つきのアイコンを出す。覚えるのは裏方の storeUpdateReady.js、判定は updateReady.js
+  - `src/extension/updateBadge.js`
+  - `src/extension/storeUpdateReady.js`
+  - `src/lib/updateReady.js`
 - **会場読み上げ診断(遅延の切り分け)** — 会場モード(comeview)の読み上げ待機件数/間引き/最終発話/合成msを観測し KEY_VOICE_DIAG 経由で status 速報へ集約。「たまに遅れる」の真因(キュー詰まり/合成遅延)を F12 不要で割る純観測
   - `src/lib/voiceDiag.js`
   - `src/lib/voiceDiagKey.js`
@@ -1538,7 +1543,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 578</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 576</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1723,8 +1728,6 @@
 - `src/extension/self-update.kit-test.mjs` — self-update.test.mjs — self-update.js の試験。拡張へ写すときは import 先のパスだけ直す。
 - `src/extension/speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
-- `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
-- `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
@@ -1774,6 +1777,7 @@
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/commentWarmInvite.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/compareSemver.js` — `MAJOR.MINOR.PATCH` の semver を数値として比較する。
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
 - `src/lib/cssContrastRatchet.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2018,7 +2022,6 @@
 - `src/lib/twitch/twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
 - `src/lib/twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-- `src/lib/updateReady.js` — 「新しい版の用意ができました」の判定(純関数。スマホアプリでも使う)。
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
@@ -2136,6 +2139,7 @@
 - `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
 
 ### 🏟 会場・席 (14版)
+- `v0.1.2657` 2026-12-26 — 会場の「元のタブへ」を続けて押してもタブは1枚に
 - `v0.1.2656` 2026-12-26 — 開いた直後に会場ボタンと横の欄が出ます
 - `v0.1.2655` 2026-12-26 — 保存ボタンを続けて押しても保存は1回に
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
@@ -2149,7 +2153,6 @@
 - `v0.1.2640` 2026-12-25 — 分析レポートの人数と件数を、どの章でも同じ数え方に
 - `v0.1.2639` 2026-12-25 — 隠した人をアプリの応援ランキングからも隠す
 - `v0.1.2638` 2026-12-25 — 自分のコメントの印と記録の抜けを直しました
-- `v0.1.2637` 2026-12-25 — 送り直したコメントを拾った時刻で並べる
 
 ### 🎁 ギフト (8版)
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます

@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2637',
+    date: '2026-12-25',
+    summary: '送り直したコメントを拾った時刻で並べる',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'twitcasting', 'whowatch', 'mixch', 'abema']),
+    items: Object.freeze([
+      '記録へ届かず送り直したコメントが、あとに書かれたコメントより新しく扱われ、会場のホバーの「最後の発言」や最初のコメントの時刻がずれていたのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2636',
     date: '2026-12-25',
     summary: '名前が届く前の人に「匿名」と出るのを直しました',
