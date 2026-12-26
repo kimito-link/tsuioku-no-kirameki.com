@@ -1013,6 +1013,8 @@ import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { openOrFocusMarketingExportTab } from './marketingExportTabOpen.js';
 import { wireComposeQuickSheet } from './composeQuickSheet.js';
+import { wireShareCard } from './popup/wireShareCard.js';
+import { videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
 import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
 import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted, withSelfPostedUnconfirmed } from '../lib/selfPostedRecentsOwner.js';
 
@@ -10232,6 +10234,8 @@ function bindOnErrorHandlersWithin(root) {
  */
 /** @type {unknown[]} */
 let lastTopSupportRankRooms = [];
+/** いま帯に出ている順位の行(シェアのカードにも同じ順位・同じ名前を載せる) @type {ReturnType<typeof topSupportRankLineModels>} */
+let lastTopSupportRankModels = [];
 
 /** @type {Map<HTMLElement, [any[], any]>} */
 const rankPaintArgsByEl = new Map();
@@ -10364,6 +10368,7 @@ function renderTopSupportRankStrip(stripRooms) {
   const strip = /** @type {HTMLElement|null} */ ($('topSupportRankStrip'));
   if (!strip) return;
   if (!stripRooms.length) {
+    lastTopSupportRankModels = [];
     // 2026-12-07: 配信者カードは横の欄の一番上(#casterBanner)に出すので、ここは応援者だけ。まだ居なければ隠す。
     if (!strip.hidden) strip.hidden = true;
     if (strip.firstChild) { strip.innerHTML = ''; noteHtmlWrittenElsewhere(strip); }
@@ -10383,6 +10388,7 @@ function renderTopSupportRankStrip(stripRooms) {
       ? (uid) => getCachedAnonymousIdenticonDataUrl(uid)
       : undefined
   });
+  lastTopSupportRankModels = models;
   for (const m of models) {
     const mark = rankInfluenceMark(m.userKey, m.influenceId);
     m.influenceLabel = mark?.label || '';
@@ -16818,7 +16824,7 @@ async function collectWatchTabCandidates(watchUrl) {
 
 /** @param {string} watchUrl */
 async function collectWatchTabCandidatesUncached(watchUrl) {
-  /** @type {{ id: number, url: string, lastAccessed: number, active: boolean, audible: boolean }[]} */
+  /** pageUrl はタブの本当の URL(ほかのサービスの url はニコ生の形に写したもの) @type {{ id: number, url: string, lastAccessed: number, active: boolean, audible: boolean, pageUrl: string }[]} */
   const out = [];
   const w = String(watchUrl || '').trim();
 
@@ -16837,7 +16843,8 @@ async function collectWatchTabCandidatesUncached(watchUrl) {
       url: tab.url,
       lastAccessed: la,
       active: Boolean(tab.active),
-      audible: Boolean(tab.audible)
+      audible: Boolean(tab.audible),
+      pageUrl: videoPageUrlOfTab(tab)
     });
   };
 
@@ -19423,6 +19430,13 @@ async function initPopup() {
   const voiceDeviceCheckStatusEl = $('voiceDeviceCheckStatus');
   const commentInput = /** @type {HTMLTextAreaElement} */ ($('commentInput'));
   const dismissErr = $('dismissStorageError');
+  const shownWatchUrl = () => captureBtn?.dataset.watchUrl || '';
+  wireShareCard(document, {
+    livePageUrl: async () => (shownWatchUrl() && (await collectWatchTabCandidates(shownWatchUrl()))[0]?.pageUrl) || '',
+    liveSupporters: () => lastTopSupportRankModels,
+    video: videoPageIdentityForSidePanel,
+    captureFrame: () => sendMessageToWatchTabs(shownWatchUrl(), { type: 'NLS_CAPTURE_SCREENSHOT' })
+  });
   let stopVoiceInput = () => {};
   // 話した内容を文字にする(既定 OFF・押したときだけ配信タブで動く・speechTranscriptPanel.js)
   if (!webCommentRelay()) {
