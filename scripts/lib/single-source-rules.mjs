@@ -189,6 +189,13 @@ export const SINGLE_SOURCE_RULES = [
       'src/extension/comeview-entry.js': '別ウィンドウのコメント一覧（今回の対象外）',
     },
   },
+  {
+    id: 'x-intent-url',
+    what: 'X の投稿画面を開く URL の作り方(場所ごとに書くと、文字の逃がし方やハッシュタグの付け方がずれる)',
+    canonical: 'src/lib/xIntentUrl.js',
+    pattern: /['"`]https:\/\/(?:x|twitter)\.com\/(?:intent|share)/,
+    allowed: {},
+  },
 ];
 
 /**

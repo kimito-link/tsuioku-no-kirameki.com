@@ -45,6 +45,24 @@
     "http://127.0.0.1:3456/*",
     "http://localhost:3456/*"
   ],
+  "optional_host_permissions": [
+    "https://*.nimg.jp/*",
+    "https://static-cdn.jtvnw.net/*",
+    "https://*.kick.com/*",
+    "https://*.twitcasting.tv/*",
+    "https://pbs.twimg.com/*",
+    "https://*.whowatch.tv/*",
+    "https://*.showroom-live.com/*",
+    "https://*.showroom-cdn.com/*",
+    "https://*.mixch.tv/*",
+    "https://d2jtsb989t238a.cloudfront.net/*",
+    "https://*.tiktokcdn.com/*",
+    "https://*.ibyteimg.com/*",
+    "https://*.abema-tv.com/*",
+    "https://*.hayabusa.io/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*"
+  ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; frame-src 'self' https://app.tsuioku-no-kirameki.com https://player.kick.com https://twitcasting.tv;"
   },

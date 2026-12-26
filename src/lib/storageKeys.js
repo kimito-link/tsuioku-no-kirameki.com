@@ -34,6 +34,8 @@ export const KEY_STORAGE_WRITE_ERROR = 'nls_storage_write_error';
 export const KEY_RECORDING_WATCHDOG = 'nls_recording_watchdog_v1';
 /** 2026-12-05 初めて配信ページを開いた人への「記録しています」吹き出しを一度出したか(src/extension/venueFirstHint.js) */
 export const KEY_VENUE_FIRST_HINT_SEEN = 'nls_venue_first_hint_seen_v1';
+/** 「シェア」のカードに配信の画面・応援者の名前を載せるか。値 `{ frame, names }`。全サービスで1つ */
+export const KEY_SHARE_CARD_PREFS = 'nls_share_card_prefs_v1';
 /** 配信ページに出した記録の説明(同意の前)を × で閉じたか。全サービスで1つ */
 export const KEY_CONSENT_HINT_CLOSED = 'nls_consent_hint_closed_v1';
 

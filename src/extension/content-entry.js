@@ -3864,7 +3864,7 @@ function ensureInlinePopupIframe(host) {
     iframe = document.createElement('iframe');
     iframe.id = INLINE_POPUP_IFRAME_ID;
     iframe.setAttribute('title', 'nicolivelog inline panel');
-    iframe.setAttribute('allow', 'microphone');
+    iframe.setAttribute('allow', 'microphone; clipboard-write');
     iframe.style.pointerEvents = 'auto';
     iframe.style.visibility = 'hidden';
     // 読み込み直後の下地が白っぽく見えるのを防ぐ（透明にして親の背景に馴染ませる）

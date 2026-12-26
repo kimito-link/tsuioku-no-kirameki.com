@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "2a372d9e3d85be4bb18ffebe1e44b8a35726bcac",
+  "base": "675618737879284ac39078baae96d5847c5000d8",
+  "at": "2026-12-26T01:27:43+00:00",
+  "fixedBy": "claude",
+  "what": "動画の場の空気の1人あたり・上位3人の数え方",
+  "why": "コメントの番号を人の ID と読んでいた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/video-air-people.md",
+    "src/lib/atmosphereBalance.js",
+    "src/lib/videoWatch/videoPanelVsReport.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
