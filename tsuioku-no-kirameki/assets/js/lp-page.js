@@ -27,7 +27,9 @@
   'use strict';
   var FADE_MS = 1400;
   var FADE_STEPS = 18;
-  var BGM_MAX_VOLUME = 0.72;
+  // 曲ファイル実測は約 -13.4 LUFS / ピーク -1.2 dBTP。0.72 だと体感が大きく、
+  // 0.4（約 -5 dB）で聞き取れるまま控えめにする（実行時の実効は約 -21 LUFS）。
+  var BGM_MAX_VOLUME = 0.4;
   var el = document.getElementById('lp-bgm');
   var btn = document.getElementById('lp-bgm-toggle');
   if (!el || !btn) return;
