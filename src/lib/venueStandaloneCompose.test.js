@@ -79,4 +79,15 @@ describe('venueStandaloneCompose', () => {
     expect(src).toContain("const giftBtn = !isStandalone && typeof options.openGift === 'function'");
     expect(src).toContain('const giftStrip = !isStandalone && options.giftItems');
   });
+
+  it('ニコ生の別ウィンドウ venue.html にも、ページ内に入力欄が無いときの nocompose=1 を渡す', () => {
+    const bg = readFileSync('extension/background.js', 'utf8');
+    const at = bg.indexOf("chrome.runtime.getURL('venue.html')");
+    expect(at).toBeGreaterThan(0);
+    const block = bg.slice(at, at + 600);
+    expect(block).toContain("msg.noCompose === true ? '&nocompose=1' : ''");
+    expect(block).toContain('${noCompose}');
+    const relay = readFileSync('extension-youtube/src/background-nico-relay.js', 'utf8');
+    expect(relay).toContain("msg.noCompose === true ? '&nocompose=1' : ''");
+  });
 });
