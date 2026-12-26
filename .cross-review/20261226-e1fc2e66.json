@@ -1,0 +1,62 @@
+{
+  "reviewedSha": "e1fc2e663485a9a090e4134c8e4649eabab1f9ec",
+  "base": "8e7f8de9ece14a92111afdfea3fa849be4308a92",
+  "at": "2026-12-26T14:00:34+00:00",
+  "fixedBy": "grok",
+  "what": "会場モードを別ウィンドウに切り離したときも、ページ内と同じコメント入力欄（ここから発言）を出す。OBS 用ウィンドウと、ページ内に入力欄が出ていない場合（nocompose=1）と、公式コメント欄の無い録画では出さない",
+  "why": "切り離した別ウィンドウの会場にコメント入力欄が付いてこなかった。ニコ生の別ウィンドウ venue.html には、ページ内に入力欄が無いときの nocompose=1 が届いていなかった",
+  "focus": "入力欄を出すべきでない場合（OBS・タイムシフト・公式コメント欄の無い録画）に出てしまわないか、出すべきライブで消えないか、別ウィンドウからの送信の中継、他サービスへの影響",
+  "files": [
+    ".pending-changelog/detached-venue-comment-input.md",
+    "extension-youtube/src/background-nico-relay.js",
+    "extension-youtube/src/venue-nico-entry.js",
+    "extension-youtube/src/ytVenueStandaloneCompose.js",
+    "extension/background.js",
+    "src/extension/venue-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/venueStandaloneCompose.js",
+    "src/lib/venueStandaloneCompose.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 67h30m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "claude",
+      "model": "claude-code 2.1.318",
+      "status": "ran",
+      "log": "claude-review.log",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/venueBar.js",
+          "line": 2798,
+          "reason": "ニコ生の別ウィンドウは canPostComment を渡さないので、タイムシフト判定が届くまではタイムシフトの別ウィンドウにも入力欄が出るのではないか",
+          "handled": "見送り: headless Chromium でニコ生タイムシフト lv351900000 を開き、会場を開いた直後（約0.05秒後）に別ウィンドウを押しても、ページ内の入力欄はすでに隠れていて、切り離し先は venue.html?lv=lv351900000&nocompose=1 になり、0.5秒ごとの40回の確認で入力欄は一度も作られなかった（0件）。15秒待ってから押した場合も同じ"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venueBar.js",
+          "line": 2622,
+          "reason": "nocompose=1 は押した瞬間にページ内の入力欄が hidden かだけで決まるので、タイムシフト判定前に押すと付かないのではないか",
+          "handled": "見送り: 同じ実ページ確認で、会場を開いた直後に押した場合も15秒後に押した場合も nocompose=1 が付き、入力欄は作られなかった。ニコ生ライブ lv352092791 では直後に押しても nocompose なしで入力欄が出た"
+        },
+        {
+          "severity": "低",
+          "file": "extension-youtube/src/ytVenueStandaloneCompose.js",
+          "line": 25,
+          "reason": "canPostStandaloneStreamKey はキーが空なら送信可とするので、キーが届く前は公式コメント欄の無い録画でも入力欄が一時的に見えるのではないか",
+          "handled": "見送り: headless Chromium でツイキャス・Twitch・Kick の録画を切り離し、別ウィンドウを0.25秒ごとに60回確かめた。3つとも URL に nocompose=1 が付き、入力欄は最初から一度も作られなかった（0件）"
+        }
+      ]
+    }
+  ],
+  "note": "別AIレビュー: claude=指摘3（中2・低1、実ページで確かめて見送り理由を記載） / neon=使えず（Antigravity 枠切れ） / codex=使えず（囲いが無い役）。Claude Code に git の無い写し（採取物は除いた）を読ませ、読む道具だけ（Read・Grep・Glob）で実行し、前後で写しと作業コピーが変わっていないことを確かめた。"
+}
