@@ -68,7 +68,12 @@ const CASES = {
     'applyFrameCode',
     'calibrationExportJsonBtn',
     'calibrationExportCsvBtn',
-    'calibrationClearBtn'
+    'calibrationClearBtn',
+    'reloadWatchTabPanelBtn',
+    'devMonitorRefresh',
+    'devMonitorExportTrendBtn',
+    'devMonitorExportMarketingBtn',
+    'exportSessionSummaryJsonBtn'
   ],
   'extension/comeview.html': ['cvBtnVoice', 'cvBtnVoiceName', 'cvBtnWindow', 'cvBtnObs', 'cvBtnPause'],
   'extension/live-view.html': ['lvPublishBtn']
@@ -87,6 +92,35 @@ describe('主な操作部品に、押すと何が起きるかの一言がある'
       });
     }
   }
+});
+
+/** 中の文字・ラベル・説明のどれも無い部品。後から足した部品も拾う(上の一覧に書き忘れても赤になる) */
+function namelessControls(html) {
+  const body = html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '');
+  const text = (part) => part.replace(/<[^>]*>/g, '').trim();
+  const labels = [...body.matchAll(/<label\b[^>]*>[\s\S]*?<\/label>/g)].map((m) => ({ from: m.index, to: m.index + m[0].length, html: m[0] }));
+  const out = [];
+  for (const m of body.matchAll(/<(button|input|select|textarea|summary)\b(?:"[^"]*"|[^>"])*>/g)) {
+    const [tag, kind] = m;
+    if (attr(tag, 'type') === 'hidden' || attr(tag, 'title') || attr(tag, 'aria-label') || attr(tag, 'aria-labelledby')) continue;
+    // 確かめの窓の実行ボタンは、開くときに moderationActions が「BAN する」などの文字を入れる
+    if (/\sdata-mod-run\b/.test(tag)) continue;
+    const end = m.index + tag.length;
+    if (/button|summary/.test(kind) && text(body.slice(end, body.indexOf(`</${kind}>`, end)))) continue;
+    const id = attr(tag, 'id');
+    if (labels.some((l) => text(l.html) && ((m.index > l.from && m.index < l.to) || (id && attr(l.html.slice(0, l.html.indexOf('>') + 1), 'for') === id)))) continue;
+    out.push(id || tag.replace(/\s+/g, ' ').slice(0, 80));
+  }
+  return out;
+}
+
+describe('何の部品か分からない物を置かない(名前も説明も無いボタン・入力欄)', () => {
+  for (const file of ['popup', 'comeview', 'live-view', 'venue', 'status', 'sidepanel']) {
+    it(`${file}.html`, () => expect(namelessControls(read(`extension/${file}.html`))).toEqual([]));
+  }
+  it('名前の無い部品を見つける', () => {
+    expect(namelessControls('<button id="a"><svg></svg></button><input id="b"><label for="c">色</label><input id="c"><button title="閉じます">×</button>')).toEqual(['a', 'b']);
+  });
 });
 
 describe('会場の操作部品(会場はスクリプトで作るので元のソースを見る)', () => {

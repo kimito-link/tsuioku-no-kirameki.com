@@ -12705,7 +12705,7 @@
                 表示がおかしいとき
               </div>
               <p class="nl-display-help__text" id="nlDisplayHelpDesc">
-                まず<strong>watch を再読み込み</strong>（ページをやり直す）。それでも名前やアイコンだけ変なときだけ、
+                まず<strong>配信ページを再読み込み</strong>（ページをやり直す）。それでも名前やアイコンだけ変なときだけ、
                 <strong>表示キャッシュを消す</strong>（このPCが覚えた表示名・アイコンURLを忘れる。記録した応援コメントや設定は消えません）。
               </p>
               <div class="nl-display-help__actions">
@@ -12713,9 +12713,10 @@
                   type="button"
                   id="reloadWatchTabPanelBtn"
                   class="nl-panel-reload-btn"
+                  title="視聴しているページを読み込み直します（F5 と同じ）"
                   aria-describedby="nlDisplayHelpDesc"
                 >
-                  watch を再読み込み
+                  配信ページを再読み込み
                 </button>
                 <button
                   type="button"
@@ -13398,10 +13399,10 @@
             >
               AI 診断を JSON で保存
             </button>
-            <button type="button" class="nl-dev-monitor__btn" id="devMonitorRefresh">
+            <button type="button" class="nl-dev-monitor__btn" id="devMonitorRefresh" title="この欄の数字を、いまの状態で読み直します">
               スナップショット再取得
             </button>
-            <button type="button" class="nl-dev-monitor__btn" id="devMonitorExportTrendBtn">
+            <button type="button" class="nl-dev-monitor__btn" id="devMonitorExportTrendBtn" title="この欄の数字の移り変わりをコピーします。不具合を伝えるときに貼り付けて使えます">
               推移JSONをコピー
             </button>
             <button type="button" class="nl-dev-monitor__btn" id="devMonitorExportIngestBtn" title="コメント保存のたびに溜まる監査ログ（経路・件数のみ）">
@@ -13418,7 +13419,7 @@
                 </span>
               </label>
             </div>
-            <button type="button" class="nl-dev-monitor__btn nl-dev-monitor__btn--accent" id="devMonitorExportMarketingBtn" disabled>
+            <button type="button" class="nl-dev-monitor__btn nl-dev-monitor__btn--accent" id="devMonitorExportMarketingBtn" title="この配信のマーケ分析レポートを作り、ファイルに保存します" disabled>
               📊 マーケ分析DL
             </button>
             <!-- v0.1.608 Phase 1-C: コメンターのフォロー情報を強制再取得(キャッシュ無視) -->
@@ -13807,7 +13808,7 @@
         </p>
         <div id="sessionSummaryCompareMount" class="nl-session-summary-mount"></div>
         <div class="nl-session-summary-actions">
-          <button type="button" id="exportSessionSummaryJsonBtn">
+          <button type="button" id="exportSessionSummaryJsonBtn" title="この放送の記録の移り変わりをファイルに保存します">
             サマリをJSONで保存
           </button>
           <button
