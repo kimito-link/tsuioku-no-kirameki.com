@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2661',
+    date: '2026-12-26',
+    summary: 'YouTubeのチャンネル形式ライブでも会場を開けるようになりました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube の /@チャンネル名/live や /channel/…/live などの配信ページでも、横の欄の「会場だけにする」から会場モードを開けるようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2660',
     date: '2026-12-26',
     summary: '説明の無かったボタンに説明が付きました',
@@ -231,18 +240,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '番号の付かないコメントで、同じ人が同じ言葉を続けて書いたとき、一覧の件数が保存した件数より少なくなることがあったのを直しました。',
       '届いたコメントの通信を大きさの都合で読めなかったとき、その件数を状態の画面の診断に残すようにしました。',
       '動画の会場を開いた直後だけ名前の前に「@」が付き、続きを読むと消えることがありました。いつも「@」なしの名前で出ます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2641',
-    date: '2026-12-25',
-    summary: '大きな記録の配信でも開くのを速くしました',
-    platforms: Object.freeze(['niconico', 'youtube', 'twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'twitcasting']),
-    items: Object.freeze([
-      '何万件もコメントを記録したニコ生で、横の欄・会場・コメビュを開くときや、HTML レポート・分析レポートを作るときの記録の読み込みを速くしました（並びと中身は今までと同じです）',
-      '横の欄に「影響力」の段ができました。コメントした人を、フォロワー・登録者の多い順に並べます',
-      '会場の上の帯で「応援」と「影響力」を切り替えられるようになりました',
-      'マーケ分析レポートの影響力ランキングで、StreamElements や Nightbot などの自動応答のアカウントが1位になることがあったのを直しました。',
     ]),
   })
 ]);

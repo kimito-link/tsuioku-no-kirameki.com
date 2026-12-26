@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2641',
+    date: '2026-12-25',
+    summary: '大きな記録の配信でも開くのを速くしました',
+    platforms: Object.freeze(['niconico', 'youtube', 'twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'twitcasting']),
+    items: Object.freeze([
+      '何万件もコメントを記録したニコ生で、横の欄・会場・コメビュを開くときや、HTML レポート・分析レポートを作るときの記録の読み込みを速くしました（並びと中身は今までと同じです）',
+      '横の欄に「影響力」の段ができました。コメントした人を、フォロワー・登録者の多い順に並べます',
+      '会場の上の帯で「応援」と「影響力」を切り替えられるようになりました',
+      'マーケ分析レポートの影響力ランキングで、StreamElements や Nightbot などの自動応答のアカウントが1位になることがあったのを直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2640',
     date: '2026-12-25',
     summary: '分析レポートの人数と件数を、どの章でも同じ数え方に',
