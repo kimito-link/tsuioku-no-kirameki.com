@@ -13,7 +13,6 @@
 > 🟠 = 書いているが誰も読まない（書きっぱなし＝消す候補）
 > 🔵 = 読んでいるが誰も書かない（★常に空を読む＝バグの可能性が高い）
 
-- 🟠 **data-nl-caster-head** — 書く人だけ: lib/broadcasterHead.js
 - 🟠 **data-nl-popup-content-painted** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-score-final** — 書く人だけ: lib/broadcastScoreHtml.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
@@ -39,7 +38,7 @@
 - 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-timeshift** — 読む人だけ: lib/replayCompose.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
-- 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
+- 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/popup/wireShareCard.js, extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
 
 ## 全属性
@@ -51,7 +50,7 @@
 | `data-nl-anonymous-avatar-key` | lib/avatarPartsComposer.js<br>lib/supportTimelineHtml.js | lib/avatarPartsComposer.js |
 | `data-nl-author-photo` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytChatParse.js<br>lib/youtube/ytCommentPhotoTag.js<br>lib/youtube/ytVideoWatchMeta.js |
 | `data-nl-bound` | extension/popup-entry.js | extension/popup-entry.js |
-| `data-nl-caster-head` | lib/broadcasterHead.js | — |
+| `data-nl-caster-head` | lib/broadcasterHead.js | extension/popup/wireShareCard.js |
 | `data-nl-caster-req` | extension/popup/broadcasterCasterThumb.js | extension/popup/broadcasterCasterThumb.js |
 | `data-nl-click-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
@@ -120,9 +119,9 @@
 | `data-nl-video-metric` | lib/videoWatch/videoTopStats.js | lib/marketingExportGate.js |
 | `data-nl-video-page` | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
-| `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
+| `data-nl-video-top-stats` | — | extension/popup/wireShareCard.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
-| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/popup-entry.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js<br>lib/panelPresence.js |
+| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/popup/wireShareCard.js<br>extension/popup-entry.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js<br>lib/panelPresence.js |
 | `data-nl-vod-feed` | lib/videoWatch/vodVenueCommentFeed.js | lib/videoWatch/vodVenueCommentFeed.js |
 | `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
