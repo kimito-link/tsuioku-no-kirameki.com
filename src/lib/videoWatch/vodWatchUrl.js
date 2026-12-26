@@ -149,6 +149,7 @@ export function parseShowroomPremiumLiveFromUrl(raw) {
  * ミクチャの配信アーカイブ 1 本: https://mixch.tv/u/<userId>/live_archives/<archiveId>
  *   一覧 /u/<id>/live_archives とライブ /u/<id>/live は対象外。
  *   公式番組の個別: /official/archive/<id>（一覧 /official/archive/series は対象外）。
+ *   ムービー（動画）: /m/<id>。
  * @param {unknown} raw
  * @returns {VodWatchPage | null}
  */
@@ -163,6 +164,10 @@ export function parseMixchArchiveFromUrl(raw) {
   const official = /^\/official\/archive\/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(path);
   if (official && official[1].toLowerCase() !== 'series') {
     return { platform: 'mixch', videoId: official[1], pageKey: `mxoff:${official[1]}`, ownerId: '', href: u.href };
+  }
+  const movie = /^\/m\/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(path);
+  if (movie) {
+    return { platform: 'mixch', videoId: movie[1], pageKey: `mxmov:${movie[1]}`, ownerId: '', href: u.href };
   }
   return null;
 }
@@ -270,6 +275,8 @@ export function vodIdentityFromPageKey(key) {
   if (m) return { platform: 'mixch', videoId: m[2], pageKey: k, ownerId: m[1] };
   m = /^mxoff:([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(k);
   if (m && m[1].toLowerCase() !== 'series') return { platform: 'mixch', videoId: m[1], pageKey: k, ownerId: '' };
+  m = /^mxmov:([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(k);
+  if (m) return { platform: 'mixch', videoId: m[1], pageKey: k, ownerId: '' };
   m = /^wwarc:(\d{1,20})$/.exec(k);
   if (m && isWwLiveId(m[1])) return { platform: 'whowatch', videoId: m[1], pageKey: k, ownerId: '' };
   m = /^igpost:(.+)$/.exec(k);
@@ -306,6 +313,7 @@ export function vodPageHrefFromPageKey(key) {
   if (p.platform === 'showroom') return `https://www.showroom-live.com/premium_live/${p.ownerId}/${p.videoId}`;
   if (p.platform === 'mixch') {
     if (p.pageKey.startsWith('mxoff:')) return `https://mixch.tv/official/archive/${p.videoId}`;
+    if (p.pageKey.startsWith('mxmov:')) return `https://mixch.tv/m/${p.videoId}`;
     return p.ownerId ? `https://mixch.tv/u/${p.ownerId}/live_archives/${p.videoId}` : '';
   }
   if (p.platform === 'whowatch') return `https://whowatch.tv/archives/${p.videoId}`;

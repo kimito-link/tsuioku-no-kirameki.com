@@ -59,6 +59,8 @@ describe('会場モードのボタンを先に出す', () => {
     ['https://www.youtube.com/live/jfKfPfyJRdk', true],
     ['https://www.youtube.com/watch', false],
     ['https://www.instagram.com/p/DAbcdefghij/', true],
+    ['https://mixch.tv/m/HNnBL3fV', true],
+    ['https://mixch.tv/m/', false],
     ['', false],
   ])('%s → %s', (url, want) => expect(showsVenueButton(url)).toBe(want));
 });
