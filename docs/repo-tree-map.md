@@ -502,7 +502,7 @@ graph LR
 <sub>ファイル 2 件</sub>
 
 ## `.cross-review/` — ⚠️ 未記入（ROLES に追記）
-<sub>ファイル 237 件</sub>
+<sub>ファイル 238 件</sub>
 
 ## `.pending-changelog/` — master への取り込み後に版を付けるための利用者向け変更メモ  〔リリース / 変更履歴〕
 <sub>ファイル 1 件</sub>
@@ -621,16 +621,16 @@ graph LR
 - `setup/`（3 件） — ⚠️ 未記入（ROLES に追記）
 
 ## `tools/` — 補助ツール(LP overflow 監査・MCP サーバ・OG カード画像合成 等)  〔ツール〕
-<sub>ファイル 8 件</sub>
+<sub>ファイル 9 件</sub>
 
 - `mcp-nicolive/`（3 件） — ニコ生状態を読む MCP サーバ(司令塔の状態取得用)  〔MCP / 診断〕
 
 ## `tsuioku-no-kirameki/` — 本番 LP の配信ディレクトリ(Cloudflare Pages へ deploy)  〔LP / 公開〕
-<sub>ファイル 107 件</sub>
+<sub>ファイル 108 件</sub>
 
 - `articles/`（14 件） — 技術記事(防御的公開)。手法を再利用可能な形で解説  〔記事 / 公開〕
 - `assets/`（14 件） — 公開ページ群が共有する静的資産の置き場(2026-09-14)  〔LP / 共有〕
-- `images/`（54 件） — LP 用の favicon・OG 画像等  〔画像〕
+- `images/`（55 件） — LP 用の favicon・OG 画像等  〔画像〕
 - `live/`（7 件） — /live/ 追憶のきらめき ランキング(描画は app/dist/live-ranking.js・収集は api/live-ranking.js)。/live/event/<id>/ は公式イベントpt。古い /live/kouhaku/ は紅白へ転送  〔LP / 公開 / ランキング〕
 - `sound/`（1 件） — LP 公開用の音声素材(エール音等)  〔音声 / 公開〕
 

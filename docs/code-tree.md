@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (237)
+- 📁 **.cross-review/** (238)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -294,6 +294,7 @@
   - `20261226-12775069.json`
   - `20261226-18a39d3f.json`
   - `20261226-1b57baeb.json`
+  - `20261226-22ceda97.json`
   - `20261226-2a372d9e.json`
   - `20261226-4c33f798.json`
   - `20261226-51055400.json`
@@ -5890,17 +5891,18 @@
     - `animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
     - `isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
     - `pageTimers.js` — 画面(happy-dom)の試験が終わったら、本体が仕掛けたまま残っている時計を止める。
-- 📁 **tools/** (8)
+- 📁 **tools/** (9)
   - 📁 **mcp-nicolive/** (3)
     - `README.md`
     - `server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
     - `store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
   - `audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
   - `gen-og-live-ranking.py`
+  - `gen-og-live-total.py`
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (107)
+- 📁 **tsuioku-no-kirameki/** (108)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -5935,7 +5937,7 @@
       - `lp-moved.js` — トップにあった説明を別のページへ移したので、前からある「/#venue」のようなリンクを移した先へ送る。
       - `lp-page.js` — 公式サイトのトップと説明ページの動き。使う要素が無いページでは、それぞれ何もしない。
       - `site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
-  - 📁 **images/** (54)
+  - 📁 **images/** (55)
     - 📁 **lp/** (18)
       - 📁 **phone/** (2)
         - `phone-start.webp`
@@ -5994,6 +5996,7 @@
     - `og-image.png`
     - `og-kouhaku.jpg`
     - `og-live-ranking.png`
+    - `og-live-total.png`
     - `twitter-icon.png`
   - 📁 **live/** (7)
     - 📁 **event/** (2)
