@@ -120,6 +120,7 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
+import { analyzeCommonFolloweesAmongCommenters } from '../../../lib/commenterFollowAnalytics.js';
 import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
 import {
   aggregationBroadcasterUserId,
@@ -322,7 +323,7 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
  * @param {{ allNumericCommenters?: any[], commenterFollowDataset?: unknown, commenterFollowingListCache?: Record<string, unknown>, followingListCoverage?: unknown, broadcasterUserId?: string }} report
  * @param {string} liveId
  * @param {string} broadcasterUidHint
- * @param {{ skipNetworkFetch?: boolean }} opts
+ * @param {{ skipNetworkFetch?: boolean, consentFetch?: boolean }} opts
  * @param {{ watchMetaSnapshot: any }} deps
  * @returns {Promise<void>}
  */
@@ -334,6 +335,11 @@ async function attachCommenterFollowingListToReport(
   deps
 ) {
   const skipNetworkFetch = Boolean(opts?.skipNetworkFetch);
+  const consentFetch = Boolean(opts?.consentFetch);
+  const maxPeople = consentFetch ? 30 : COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE;
+  const deadlineMs = consentFetch ? 20_000 : 0;
+  const gapMs = consentFetch ? 450 : 500;
+  const started = Date.now();
   try {
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
@@ -370,18 +376,19 @@ async function attachCommenterFollowingListToReport(
       }))
       .filter((u) => /^\d{1,18}$/.test(u.userId))
       .sort((a, b) => b.commentCount - a.commentCount)
-      .slice(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE);
+      .slice(0, maxPeople);
 
     const candidateUids = stats.map((s) => s.userId);
     const toFetch = pickFollowingListUidsToFetch(stats, followingListMap, {
-      limit: Math.max(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE - 3),
-      maxRank: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
+      limit: consentFetch ? maxPeople : Math.max(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE - 3),
+      maxRank: maxPeople,
       forceRetryStatuses: ['error', 'login_required']
     });
 
     let listTouched = false;
     if (!skipNetworkFetch) {
       for (const uid of toFetch) {
+        if (deadlineMs && Date.now() - started >= deadlineMs) break;
         const resp = await new Promise((resolve) => {
           try {
             chrome.runtime.sendMessage({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, (r) => {
@@ -398,9 +405,49 @@ async function attachCommenterFollowingListToReport(
           listTouched = true;
         }
         if (toFetch.indexOf(uid) < toFetch.length - 1) {
-          await new Promise((r) => setTimeout(r, 500));
+          await new Promise((r) => setTimeout(r, gapMs));
         }
       }
+
+      const common = analyzeCommonFolloweesAmongCommenters(followingListMap, {
+        topN: 10,
+        commenterUserIds: candidateUids,
+        excludeUserId: broadcasterUid
+      });
+      /** @type {Record<string, { nickname: string, avatarUrl: string }>} */
+      const profiles = {};
+      for (const row of common) {
+        if (deadlineMs && Date.now() - started >= deadlineMs) break;
+        const resp = await new Promise((resolve) => {
+          try {
+            chrome.runtime.sendMessage(
+              { type: NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, uid: row.userId },
+              (r) => {
+                const le = chrome.runtime.lastError;
+                if (le) return resolve(null);
+                resolve(r);
+              }
+            );
+          } catch {
+            resolve(null);
+          }
+        });
+        if (resp && resp.ok === true && resp.json != null) {
+          try {
+            const profile = normalizeNicoUserProfileResponse(resp.json);
+            if (profile && profile.userId === row.userId) {
+              profiles[row.userId] = {
+                nickname: String(profile.nickname || ''),
+                avatarUrl: String(profile.avatarUrl || '')
+              };
+            }
+          } catch {
+            /* 名前が取れなくても集計は出す */
+          }
+        }
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      report.commonFolloweeProfiles = profiles;
 
       if (listTouched) {
         await chrome.storage.local
@@ -454,12 +501,13 @@ async function readPriorFollowEntries(liveId, currentFetchedAt) {
  * に全量行も載せ、JSON 埋め込み・全コメンター表の正本にする。
  * @param {{ topUsers?: any[], allNumericCommenters?: any[], commenterFollowDataset?: unknown }} report
  * @param {string} [liveId]
- * @param {{ cacheOnly?: boolean }} [opts]
+ * @param {{ cacheOnly?: boolean, fetchFollowingList?: boolean }} [opts]
  * @param {{ inlinePassive: boolean, watchMetaSnapshot: any }} deps
  * @returns {Promise<void>}
  */
 export async function attachCommenterFollowToReport(report, liveId, opts = {}, deps) {
   const cacheOnly = Boolean(opts?.cacheOnly);
+  const fetchFollowingList = Boolean(opts?.fetchFollowingList);
   try {
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
@@ -502,7 +550,8 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
     );
 
     await attachCommenterFollowingListToReport(report, lid, broadcasterUid, {
-      skipNetworkFetch: cacheOnly
+      skipNetworkFetch: !fetchFollowingList,
+      consentFetch: fetchFollowingList
     }, deps);
   } catch {
     /* best-effort */

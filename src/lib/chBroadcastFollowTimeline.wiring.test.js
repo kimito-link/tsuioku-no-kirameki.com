@@ -29,10 +29,12 @@ const LV_ONLY = /\/\^lv\\d/;
 
 describe('content: 名前/アイコン・フォロー・フォロー先の取得は ch… のタブでも走る', () => {
   const content = read('src/extension/content-entry.js');
+  it('フォロー先一覧の配信中の自動取得は無い', () => {
+    expect(content).not.toContain('maybeFetchCommenterFollowingListBatchOnce');
+  });
   for (const fn of [
     'maybeResolveNamedUserProfilesOnce',
-    'maybeFetchCommenterFollowBatchOnce',
-    'maybeFetchCommenterFollowingListBatchOnce'
+    'maybeFetchCommenterFollowBatchOnce'
   ]) {
     it(fn, () => {
       const b = bodyOf(content, fn);

@@ -5115,7 +5115,7 @@ ${distTable('LV 分布', levelRows)}
       : '';
   return `<div class="mkt-cfa-profile">
 <h3 class="mkt-subhead">コメンターのフォロー先・属性傾向</h3>
-<p class="mkt-note">フォロー先リスト自体は取得していません。各コメンターの「フォロー数（followee）」・LV・プレミアム率から、視聴者層の広がりを推定します。</p>
+<p class="mkt-note">この表は、各コメンターのフォロー数・LV・プレミアム率からの推定です。公開しているフォロー一覧そのものは、ニコ生の有料レポートで説明を読んで「調べる」を押したときだけ読み、2人以上が重なる人を全体の集計で出します。</p>
 ${insights}
 ${distGrid}
 </div>`;
@@ -5139,7 +5139,7 @@ function commenterFollowingListPanelHtml(analytics, r) {
     );
   }
   if (cov?.notAttempted > 0 && (cov?.attempted ?? 0) === 0) {
-    notes.push('フォロー一覧は未取得です。配信中またはレポート出力時に上位コメンターから順に取得します。');
+    notes.push('フォロー一覧はまだ読んでいません。ニコ生のレポート完了画面で説明を読み、「調べる」を押したときだけ読みます。');
   }
   const noteHtml = notes.length
     ? notes.map((line) => `<p class="mkt-spec-note">${escapeHtml(line)}</p>`).join('')
@@ -5151,21 +5151,37 @@ function commenterFollowingListPanelHtml(analytics, r) {
       ? `<div class="mkt-cfa-stat"><span>配信者フォロー</span><strong>${escapeHtml(String(bf.followedCount))} / ${escapeHtml(String(bf.sampleSize))}名（${escapeHtml(String(bf.pct))}%）</strong><small>フォロー一覧取得済みコメンター</small></div>`
       : '';
 
+  const profiles =
+    r.commonFolloweeProfiles && typeof r.commonFolloweeProfiles === 'object' ? r.commonFolloweeProfiles : {};
+  const looked = Number(cov?.attempted) || 0;
+  const readOk = Number(cov?.ok) || 0;
+  const coverageLine =
+    looked > 0
+      ? `<p class="mkt-note">調べられた ${escapeHtml(String(looked))}人のうち ${escapeHtml(String(readOk))}人の公開しているフォロー一覧を読めました。</p>`
+      : '';
   const commonRows = (analytics.commonFollowees || [])
-    .slice(0, 15)
-    .map(
-      (row) => `<tr>
-<td data-label="userId">${buildUserProfileLinkedLabelHtml(row.userId, row.userId)}</td>
-<td data-label="重複" class="mkt-num">${formatEventRankingNumber(row.overlapCount)}名</td>
-</tr>`
-    )
+    .slice(0, 10)
+    .map((row) => {
+      const prof = profiles[row.userId] && typeof profiles[row.userId] === 'object' ? profiles[row.userId] : {};
+      const nick = String(prof.nickname || '').trim();
+      const label = buildUserProfileLinkedLabelHtml(row.userId, nick || row.userId);
+      const avatar = String(prof.avatarUrl || '').trim();
+      const icon = /^https:\/\//i.test(avatar)
+        ? `<img src="${escapeAttr(avatar)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+        : '';
+      return `<tr>
+<td data-label="人">${icon}${label}</td>
+<td data-label="重なり" class="mkt-num">${formatEventRankingNumber(row.overlapCount)}名</td>
+</tr>`;
+    })
     .join('');
 
   const commonTable = commonRows
     ? `<h3 class="mkt-subhead">共通フォロー先 TOP</h3>
-<p class="mkt-note">複数の上位コメンターが共通してフォローしている userId です。</p>
-<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>userId</th><th>重複人数</th></tr></thead><tbody>${commonRows}</tbody></table></div>`
-    : '';
+<p class="mkt-note">2人以上のコメントした人が公開しているフォロー先です。一人ずつの一覧は出しません。</p>
+${coverageLine}
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>人</th><th>重なり</th></tr></thead><tbody>${commonRows}</tbody></table></div>`
+    : coverageLine;
 
   // v0.1.1854: 取得失敗の案内は上の注記と同じ内容が二重に出ていた=注記があるときは失敗系の行を出さない。
   const followingInsightLines = (analytics.followingListInsights || []).filter(

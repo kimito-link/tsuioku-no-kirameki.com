@@ -224,6 +224,15 @@ describe('commenterFollowAnalytics', () => {
     });
     expect(commonFollowees).toEqual([{ userId: '7', overlapCount: 2 }]);
   });
+
+  it('共通フォロー先から配信者本人を外す', () => {
+    const entry = (/** @type {string[]} */ userIds) => ({ userIds, status: 'ok', fetchedAt: 1, truncated: false, pageCount: 1 });
+    const { commonFollowees } = buildCommenterFollowAnalytics(USERS, {
+      excludeUserId: '7',
+      followingListMap: { '1': entry(['7', '99']), '2': entry(['7', '99']) }
+    });
+    expect(commonFollowees).toEqual([{ userId: '99', overlapCount: 2 }]);
+  });
 });
 
 /* -------------------------------------------------------------------------- */

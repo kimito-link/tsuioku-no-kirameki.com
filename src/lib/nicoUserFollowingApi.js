@@ -14,7 +14,8 @@ const NVAPI_FOLLOWING_BASE = 'https://nvapi.nicovideo.jp/v1/users';
  *   userIds: string[],
  *   totalCount?: number,
  *   nextPage?: number,
- *   nextCursor?: string
+ *   nextCursor?: string,
+ *   hasNext?: boolean
  * }} NicoUserFollowingListPage
  */
 
@@ -88,14 +89,25 @@ export function normalizeNicoUserFollowingListPage(json) {
     seen.add(uid);
     userIds.push(uid);
   }
-  const totalCountRaw = data.totalCount ?? data.total ?? data.count;
+  const summary =
+    data.summary && typeof data.summary === 'object' && !Array.isArray(data.summary)
+      ? /** @type {Record<string, unknown>} */ (data.summary)
+      : null;
+  const totalCountRaw =
+    (summary && summary.followees != null ? summary.followees : null) ??
+    data.totalCount ??
+    data.total ??
+    data.count;
   const totalCount = Number(totalCountRaw);
   /** @type {NicoUserFollowingListPage} */
   const out = { userIds };
   if (Number.isFinite(totalCount) && totalCount >= 0) out.totalCount = Math.floor(totalCount);
   const nextPage = Number(data.nextPage);
   if (Number.isFinite(nextPage) && nextPage > 0) out.nextPage = Math.floor(nextPage);
-  const nextCursor = String(data.nextCursor ?? data.cursor ?? '').trim();
+  if (summary && summary.hasNext === true) out.hasNext = true;
+  const nextCursor = String(
+    (summary && summary.cursor != null ? summary.cursor : '') || data.nextCursor || data.cursor || ''
+  ).trim();
   if (nextCursor) out.nextCursor = nextCursor;
   return out;
 }
