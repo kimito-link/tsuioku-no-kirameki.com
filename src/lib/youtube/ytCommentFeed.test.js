@@ -211,7 +211,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(posts[0].state.hasMore).toBe(true);
   });
 
-  it('more: YouTube の最後のトークンで 1 ページだけ・ログインなし扱い・context は client だけ', async () => {
+  it('more: YouTube の最後のトークンで 1 ページだけ・同じサイトの cookie を付ける・context は client だけ', async () => {
     const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND]);
     feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`);
@@ -219,7 +219,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     await flush();
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe('/youtubei/v1/next?prettyPrint=false');
-    expect(calls[0].init.credentials).toBe('omit');
+    expect(calls[0].init.credentials).toBe('same-origin');
     const body = JSON.parse(calls[0].init.body);
     expect(body.continuation).toBe('TOKEN-PAGE-2');
     expect(Object.keys(body.context)).toEqual(['client']);
@@ -355,7 +355,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(calls).toHaveLength(2);
     // 2 回目は返信の列(上の階を読み終えるまで待たない)
     expect(JSON.parse(calls[1].init.body).continuation).toMatch(/^REPLYTOKEN-/);
-    expect(calls[1].init.credentials).toBe('omit');
+    expect(calls[1].init.credentials).toBe('same-origin');
     expect(feed.snapshot().token).toBe('TOKEN-PAGE-3');
     expect(feed.snapshot().done).toBe(false);
     expect(timers.at(-1).ms).toBe(2000);
@@ -379,7 +379,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     await flush();
     expect(calls).toHaveLength(1);
     expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
-    expect(calls[0].init.credentials).toBe('omit');
+    expect(calls[0].init.credentials).toBe('same-origin');
     expect(timers).toHaveLength(0);
     expect(feed.snapshot().mode).toBe('');
     expect(feed.snapshot().done).toBe(false);
