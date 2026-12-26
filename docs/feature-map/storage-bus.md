@@ -164,6 +164,7 @@
 | `KEY_REPORT_PREVIEW` | lib/reportPreviewPublish.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_SCORE_ANNOUNCE_DIAG` | extension/popup-entry.js | — |
 | `KEY_SELF_POSTED_RECENTS` | — | extension/content-entry.js<br>extension/popup-entry.js |
+| `KEY_SHARE_CARD_PREFS` | extension/popup/wireShareCard.js | extension/popup/wireShareCard.js |
 | `KEY_SHARE_KEYS_SEEDED` | extension/status-entry.js | extension/status-entry.js |
 | `KEY_SIDEPANEL_SELF_DIAG` | extension/sidepanel-entry.js | — |
 | `KEY_SOUND_MUTED` | extension/soundHush.js | extension/soundHush.js |
