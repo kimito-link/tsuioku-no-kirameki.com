@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "君斗りんくの追憶のきらめき",
-  "version": "0.1.2657",
+  "version": "0.1.2658",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy2D/OmG4MwfDWDpw0lQ0BuMFStFPcDuuAHvQ5RB/TF2jzUKYjIFNqi+QDrnLEdFz7zNe3Wo6t8TzTeMJmTAguvlHM9hLHsF4jkwWL/lWz0x3DWZqTnw+lCh418eCFbjO+MkjDyDIOwIAO1gV2q+8wJ0HwSfGO8jcToBilHAP4kaxJSpC+MZftfbhngPI7TFrZY0j2BTpkp2HHG5ocXzsqhSD+Z2VU/xHvRNm9o823Bcfn8p3QIrRBu2w2iOlSuVl2j2b4nNR59GLis20aorT6HS5Jr8AYp/raftka/uiS0FWcJFpp3jshxpOqQ7OmPaAIoTcpshBTC+o6krbW9x0lwIDAQAB",
   "description": "ライブ配信の応援コメントをこのPCの中だけに記録し、配信後に3つのレーンで振り返れます（開発識別子: nicolivelog）。",
   "icons": {
@@ -44,6 +44,24 @@
     "http://127.0.0.1:50021/*",
     "http://127.0.0.1:3456/*",
     "http://localhost:3456/*"
+  ],
+  "optional_host_permissions": [
+    "https://*.nimg.jp/*",
+    "https://static-cdn.jtvnw.net/*",
+    "https://*.kick.com/*",
+    "https://*.twitcasting.tv/*",
+    "https://pbs.twimg.com/*",
+    "https://*.whowatch.tv/*",
+    "https://*.showroom-live.com/*",
+    "https://*.showroom-cdn.com/*",
+    "https://*.mixch.tv/*",
+    "https://d2jtsb989t238a.cloudfront.net/*",
+    "https://*.tiktokcdn.com/*",
+    "https://*.ibyteimg.com/*",
+    "https://*.abema-tv.com/*",
+    "https://*.hayabusa.io/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; frame-src 'self' https://app.tsuioku-no-kirameki.com https://player.kick.com https://twitcasting.tv;"

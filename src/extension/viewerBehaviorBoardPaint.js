@@ -785,11 +785,11 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   }
   if (embeddedVideoKey) notePageTab({ url: bakedUrl }, true);
   refresh();
-  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey, card: pageCardWrap } : null) };
+  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey, url: pageTabUrl, card: pageCardWrap } : null) };
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean, autoMore?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean, autoMore?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, url?: string, card?: any } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**
@@ -809,7 +809,7 @@ export function pulseVideoPageTabForSidePanel() {
 /**
  * v0.1.2280: 横の欄が照合に使っている前面の動画ページの身元(無ければ null)。詳しい状況の計器が、ニコ動の動画のときに使う
  *   v0.1.2291: card = いまのページ用に塗った動画のカード(マーケHTML のボタンの対象)。
- * @returns {{ service: string, key: string, card?: any } | null}
+ * @returns {{ service: string, key: string, url?: string, card?: any } | null}
  */
 export function videoPageIdentityForSidePanel() {
   try {

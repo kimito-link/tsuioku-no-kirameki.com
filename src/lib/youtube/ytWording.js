@@ -294,6 +294,22 @@ export function ytWordingForTwitch(text) {
 }
 
 /**
+ * 横の欄のどの段の pt を、どの単位に直すか。直さない段は ''。
+ *   合計順の段は、記録から数えたとき(公式の順位表が無いとき)は投げ一覧と同じ額なので同じ単位にする。
+ *   公式の順位表を出しているときは、その順位表の単位(boardUnit)のまま触らない。
+ * @param {string} lane data-lane の値(投げ一覧の外部欄は 'giftHistory')
+ * @param {{ giftUnit?: string } | null | undefined} platform null なら YouTube(スーパーチャットは円に直した額)
+ * @param {boolean} [officialBoard] その段に公式の順位表を出しているか
+ * @returns {string}
+ */
+export function giftUnitForLane(lane, platform, officialBoard = false) {
+  if (lane !== 'giftHistory' && lane !== 'contributionRanking') return '';
+  if (!platform) return '円';
+  if (lane === 'contributionRanking' && officialBoard) return '';
+  return String(platform.giftUnit || '');
+}
+
+/**
  * 「この番組へのギフト履歴」の欄の pt を、そのサービスのギフトの単位にする(ツイキャスはページに「+🍡90」と出る🍡スコア)。
  *   欄の中の文字にだけ使う(コメント本文には使わない)。数だけの文字「61pt」「60 pt」と、欄の決まった文の「累計pt」だけを直す。
  * @param {string} text

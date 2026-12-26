@@ -44,6 +44,7 @@ const CASES = {
     'openComeviewBtn',
     'openComeviewVoiceBtn',
     'reloadWatchTabBtn',
+    'shareCardBtn',
     'lastBroadcastReopenBtn',
     'extensionContextBannerReload',
     'enableGiftRankingFetchBtn',
