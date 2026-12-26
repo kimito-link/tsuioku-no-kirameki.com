@@ -14,6 +14,7 @@ import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
 import { platformChannelOfUrl } from '../platform/streamPlatform.js';
 import { parseTcUserFromUrl } from '../twitcasting/tcParse.js';
 import { parseKickVodFromUrl, venueVideoPageFromUrl } from '../videoWatch/vodWatchUrl.js';
+import { parseYtVideoIdFromUrl, ytHandleLivePath } from './ytPageMeta.js';
 
 /**
  * @param {string} href
@@ -28,7 +29,7 @@ export function needsYtVenue(href) {
   }
   const host = url.hostname.toLowerCase();
   const path = url.pathname || '';
-  if (host === 'www.youtube.com') return /^\/(watch|live|shorts)(\/|$)/.test(path);
+  if (host === 'www.youtube.com') return /^\/(watch|live|shorts)(\/|$)/.test(path) || Boolean(ytHandleLivePath(url.href));
   // v0.1.2263: Twitch・Kick・ツイキャスの録画、TikTok の動画のページにも会場を載せる(YouTube の動画と同じ会場)
   // v0.1.2322: 録画・動画のページは全サービス(ABEMA の見逃し・SHOWROOM のプレミアム・ミクチャ・ふわっちのアーカイブ)と
   //   ニコニコ動画も(venueVideoPageFromUrl が正本)。下のライブの判定より先に見る(ミクチャの /live_archives を配信と取り違えない)
@@ -64,8 +65,8 @@ export function needsYtVenue(href) {
 export function showsVenueButton(href) {
   if (!needsYtVenue(href)) return false;
   const url = new URL(href);
-  if (url.hostname === 'www.youtube.com') {
-    return /^[\w-]{11}$/.test(url.pathname === '/watch' ? url.searchParams.get('v') || '' : url.pathname.split('/')[2] || '');
+  if (url.hostname.toLowerCase() === 'www.youtube.com') {
+    return Boolean(parseYtVideoIdFromUrl(url.href) || ytHandleLivePath(url.href));
   }
   return Boolean(venueVideoPageFromUrl(url.href) || platformChannelOfUrl(url.href));
 }
