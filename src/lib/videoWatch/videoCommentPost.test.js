@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe('canPostVideoComment', () => {
   it('公式にコメント欄がある動画だけ書ける', () => {
-    expect(VIDEO_COMMENT_SERVICES).toEqual(['youtube', 'niconico', 'tiktok']);
+    expect(VIDEO_COMMENT_SERVICES).toEqual(['youtube', 'niconico', 'tiktok', 'instagram']);
     for (const s of ['twitch', 'kick', 'twitcasting', 'abema', 'showroom', 'mixch', 'whowatch', '', null]) {
       expect(canPostVideoComment(s)).toBe(false);
     }
@@ -108,5 +108,41 @@ describe('postVideoComment 書けない録画', () => {
   it('Twitch の録画などは欄を探さずに理由を返す', async () => {
     expect(await postVideoComment(document, 'twitch', 'a', { sleep })).toEqual({ ok: false, reason: 'video-no-comment-box' });
     expect(await postVideoComment(document, 'youtube', '  ', { sleep })).toEqual({ ok: false, reason: 'empty' });
+  });
+});
+
+describe('postVideoComment Instagram', () => {
+  /** ログインしている投稿: コメントの form に「コメントを追加…」の textarea と「投稿」。押すと欄が空になる */
+  function mountIg() {
+    document.body.innerHTML = `
+      <form>
+        <textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea>
+        <div role="button" tabindex="0">投稿</div>
+      </form>`;
+    const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+    /** @type {string[]} */
+    const posted = [];
+    document.querySelector('[role="button"]').addEventListener('click', () => {
+      posted.push(ta.value);
+      ta.value = '';
+    });
+    return posted;
+  }
+
+  it('コメント入力欄へ書いて「投稿」を押す', async () => {
+    const posted = mountIg();
+    expect(await postVideoComment(document, 'instagram', 'すてきな投稿ですね', { sleep })).toEqual({ ok: true });
+    expect(posted).toEqual(['すてきな投稿ですね']);
+  });
+
+  it('ログインしていない投稿(入力欄の場所がログインへのリンク)は書かずにログインの理由を返す', async () => {
+    // 2026-12-27 headless の実ページ /p/DhXJe8pj_mU/ と同じ: textarea は無く、ログインへのリンクがある
+    document.body.innerHTML = '<a href="/accounts/login/?next=%2Fp%2FDhXJe8pj_mU%2F&source=post_comment_input">ログイン</a><span>すると「いいね！」やコメントができます。</span>';
+    expect(await postVideoComment(document, 'instagram', 'a', { sleep })).toEqual({ ok: false, reason: 'not-signed-in' });
+  });
+
+  it('入力欄もログインへのリンクも無ければコメント欄なしの理由を返す', async () => {
+    document.body.innerHTML = '<main></main>';
+    expect(await postVideoComment(document, 'instagram', 'a', { sleep })).toEqual({ ok: false, reason: 'video-no-comment-box' });
   });
 });

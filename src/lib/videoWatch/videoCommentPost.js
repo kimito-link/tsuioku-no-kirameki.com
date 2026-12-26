@@ -11,6 +11,7 @@
  *     YouTube 動画・ライブのアーカイブ : 下のコメント欄(「コメントする...」→ 入力 → コメント)
  *     ニコニコ動画                     : 動画の下の「コメントを入力」(75 文字まで・再生位置に流れる)
  *     TikTok 動画                      : 右のコメント欄(閉じていれば吹き出しのボタンで開く)
+ *     Instagram 投稿・リール            : コメント欄の入力(ログインしていないと「ログインすると…コメントができます」とログインへのリンクになる)
  *   書けない(公式に欄が無い): Twitch・Kick・ツイキャスの録画、ABEMA、SHOWROOM プレミアム、ミクチャ・ふわっちのアーカイブ。
  *     これらの動画ページでは会場に入力欄を出さない。
  */
@@ -22,7 +23,7 @@ import { withRevealedVenueOfficialComposer } from '../venueRevealOfficialCompose
 /** @typedef {(ms: number) => Promise<unknown>} Sleep */
 
 /** 動画のコメント欄へ書けるサービス */
-export const VIDEO_COMMENT_SERVICES = Object.freeze(['youtube', 'niconico', 'tiktok']);
+export const VIDEO_COMMENT_SERVICES = Object.freeze(['youtube', 'niconico', 'tiktok', 'instagram']);
 
 /**
  * @param {string | null | undefined} service videoIdentity の service
@@ -171,6 +172,47 @@ async function postTiktok(doc, text, sleep) {
   return ok ? { ok: true } : { ok: false, reason: 'still-in-box' };
 }
 
+
+/** Instagram のコメント入力欄の呼び名(日本語・英語) */
+const IG_COMMENT_LABEL = /コメントを追加|add a comment/i;
+
+/**
+ * Instagram: 投稿・リールのコメント入力欄。form の中の textarea(または入力欄)へ書き、「投稿」を押す。
+ *   ログインしていないページには入力欄が無く、同じ場所がログインへのリンク(source=post_comment_input)になる(2026-12-27 headless の実ページで確認)。
+ * @param {Document} doc
+ * @param {string} text
+ * @param {Sleep} sleep
+ * @returns {Promise<PostResult>}
+ */
+async function postInstagram(doc, text, sleep) {
+  const findBox = () => {
+    for (const el of doc.querySelectorAll('textarea, [contenteditable="true"]')) {
+      const label = `${el.getAttribute('aria-label') || ''} ${el.getAttribute('placeholder') || ''}`;
+      if (IG_COMMENT_LABEL.test(label)) return el;
+    }
+    return null;
+  };
+  const box = /** @type {HTMLElement | null} */ (await waitFor(findBox, sleep, 2000));
+  if (!box) {
+    const signedOut = doc.querySelector('a[href*="source=post_comment_input"], a[href^="/accounts/login"]');
+    return { ok: false, reason: signedOut ? 'not-signed-in' : 'video-no-comment-box' };
+  }
+  const readText = () => (box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement ? String(box.value || '') : String(box.textContent || ''));
+  const inserted = await insertTextIntoChatEditableAsync(box, text, { sleep, allowHidden: true });
+  if (!inserted.ok) return { ok: false, reason: ('reason' in inserted && inserted.reason) || 'value-not-set' };
+  const form = box.closest('form') || doc;
+  const btn = await waitFor(() => {
+    const cands = [...form.querySelectorAll('button, [role="button"]')];
+    const b = cands.find((c) => /^(投稿|Post)$/i.test(String(c.textContent || '').trim()))
+      || cands.find((c) => c.getAttribute('type') === 'submit');
+    return b && !isDisabled(b) ? b : null;
+  }, sleep, 1500);
+  if (!btn) return { ok: false, reason: 'send-disabled' };
+  /** @type {HTMLElement} */ (btn).click();
+  const ok = await waitCleared(readText, sleep);
+  return ok ? { ok: true } : { ok: false, reason: 'still-in-box' };
+}
+
 /**
  * 動画のコメント欄へ 1 件書く。
  * @param {Document} doc
@@ -187,6 +229,7 @@ export async function postVideoComment(doc, service, text, opts = {}) {
   return withRevealedVenueOfficialComposer(doc, async () => {
     if (service === 'youtube') return postYoutube(doc, t, sleep);
     if (service === 'niconico') return postNiconico(doc, t, sleep);
+    if (service === 'instagram') return postInstagram(doc, t, sleep);
     return postTiktok(doc, t, sleep);
   });
 }
