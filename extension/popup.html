@@ -10441,6 +10441,28 @@
       /* 0.1.52 (AH) → 0.1.56 (AL): watch ページ未検出時の導線。
          確実に表示されるよう display:block を明示し、margin・padding を
          はっきり付け、目立つ配色にする。 */
+      /*
+       * 公開の応援ランキング(/live/)への常時導線。
+       * 配信の有無・動画・空状態・サイドパネルでも消さない(hidden / data-nl-toolbar-only を付けない)。
+       * 新しいカードにせず、既存の accent 色の一行リンクだけにする。
+       */
+      .nl-live-ranking-link {
+        margin: 8px 12px 4px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+      .nl-live-ranking-link a {
+        color: var(--nl-accent);
+        text-decoration: none;
+      }
+      .nl-live-ranking-link a:hover,
+      .nl-live-ranking-link a:focus-visible {
+        color: var(--nl-accent-hover);
+        text-decoration: underline;
+        outline: none;
+      }
+
       .nl-no-watch-hint {
         display: block !important;
         margin: 10px 12px 6px;
@@ -11341,6 +11363,18 @@
           <button type="button" id="whatsNewNoticeClose">閉じる</button>
         </div>
       </aside>
+      <!--
+        公開の応援ランキング(/live/)。ギフト・広告・コメントで支えた人の順位はそこに出る。
+        配信の有無・動画・空状態でも消さない(hidden / data-nl-toolbar-only を付けない)。
+      -->
+      <p class="nl-live-ranking-link" id="liveRankingLink">
+        <a
+          href="https://tsuioku-no-kirameki.com/live/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="公開の応援ランキングを新しいタブで開きます（ギフト・広告・コメント）"
+        >いま支えている人（公開ランキング）</a>
+      </p>
       <!--
         0.1.55 (AK) → 0.1.106: 既定は hidden。refresh が「非 watch」のときだけ外す。
         FOUC（ランキングだけ先に見える）防止。
@@ -12705,7 +12739,7 @@
                 表示がおかしいとき
               </div>
               <p class="nl-display-help__text" id="nlDisplayHelpDesc">
-                まず<strong>watch を再読み込み</strong>（ページをやり直す）。それでも名前やアイコンだけ変なときだけ、
+                まず<strong>配信ページを再読み込み</strong>（ページをやり直す）。それでも名前やアイコンだけ変なときだけ、
                 <strong>表示キャッシュを消す</strong>（このPCが覚えた表示名・アイコンURLを忘れる。記録した応援コメントや設定は消えません）。
               </p>
               <div class="nl-display-help__actions">
@@ -12713,9 +12747,10 @@
                   type="button"
                   id="reloadWatchTabPanelBtn"
                   class="nl-panel-reload-btn"
+                  title="視聴しているページを読み込み直します（F5 と同じ）"
                   aria-describedby="nlDisplayHelpDesc"
                 >
-                  watch を再読み込み
+                  配信ページを再読み込み
                 </button>
                 <button
                   type="button"
@@ -13398,10 +13433,10 @@
             >
               AI 診断を JSON で保存
             </button>
-            <button type="button" class="nl-dev-monitor__btn" id="devMonitorRefresh">
+            <button type="button" class="nl-dev-monitor__btn" id="devMonitorRefresh" title="この欄の数字を、いまの状態で読み直します">
               スナップショット再取得
             </button>
-            <button type="button" class="nl-dev-monitor__btn" id="devMonitorExportTrendBtn">
+            <button type="button" class="nl-dev-monitor__btn" id="devMonitorExportTrendBtn" title="この欄の数字の移り変わりをコピーします。不具合を伝えるときに貼り付けて使えます">
               推移JSONをコピー
             </button>
             <button type="button" class="nl-dev-monitor__btn" id="devMonitorExportIngestBtn" title="コメント保存のたびに溜まる監査ログ（経路・件数のみ）">
@@ -13418,7 +13453,7 @@
                 </span>
               </label>
             </div>
-            <button type="button" class="nl-dev-monitor__btn nl-dev-monitor__btn--accent" id="devMonitorExportMarketingBtn" disabled>
+            <button type="button" class="nl-dev-monitor__btn nl-dev-monitor__btn--accent" id="devMonitorExportMarketingBtn" title="この配信のマーケ分析レポートを作り、ファイルに保存します" disabled>
               📊 マーケ分析DL
             </button>
             <!-- v0.1.608 Phase 1-C: コメンターのフォロー情報を強制再取得(キャッシュ無視) -->
@@ -13807,7 +13842,7 @@
         </p>
         <div id="sessionSummaryCompareMount" class="nl-session-summary-mount"></div>
         <div class="nl-session-summary-actions">
-          <button type="button" id="exportSessionSummaryJsonBtn">
+          <button type="button" id="exportSessionSummaryJsonBtn" title="この放送の記録の移り変わりをファイルに保存します">
             サマリをJSONで保存
           </button>
           <button
