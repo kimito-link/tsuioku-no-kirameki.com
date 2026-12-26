@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "1ef2387d91b3ca60e9c3b257dd6936a634c71992",
+  "base": "0c7a4edcf",
+  "at": "2026-12-26T13:40:00+09:00",
+  "fixedBy": "grok",
+  "what": "次のストア申請の準備文。必須権限は 0.1.2631 と同じで、増えるのはシェアの任意ホスト 16 件だけ、と書いた。更新の一言と機能の表にシェアを足した",
+  "why": "2148 の準備を grok の下書きに移し、権限の説明を公開中の版と比べた結果に合わせる",
+  "focus": "必須権限が増えたと書いていないか。シェアの一言が機能の表と更新の一言の両方にあるか",
+  "files": [
+    "docs/releases/cws-next-submission.md",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/update-notes.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この3ファイルの文言差分にはレビュー役を起動していない。同じファイルは 76e8d63d の記録で見ている"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この3ファイルの文言差分にはレビュー役を起動していない。同じファイルは 76e8d63d の記録で見ている"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した本人なので、この文言差分のレビュー役にはしていない"
+    }
+  ],
+  "note": "使えたレビュー役は無い。権限の差は公開中 0.1.2631 の manifest とこの版の manifest を比べて、optional_host_permissions が 16 件増えるだけだと確認した。送信はしていない。"
+}
