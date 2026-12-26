@@ -145,4 +145,76 @@ describe('postVideoComment Instagram', () => {
     document.body.innerHTML = '<main></main>';
     expect(await postVideoComment(document, 'instagram', 'a', { sleep })).toEqual({ ok: false, reason: 'video-no-comment-box' });
   });
+
+  /** 欄と「投稿」を持つ form を作る。押すと posted に [名前, 書いた文字] を足して欄を空にする */
+  function igForm(name, code, opts = {}) {
+    const wrap = document.createElement(opts.tag || 'div');
+    if (opts.role) wrap.setAttribute('role', opts.role);
+    if (opts.hidden) wrap.style.display = 'none';
+    wrap.innerHTML = (code ? '<a href="/p/' + code + '/">投稿</a>' : '')
+      + '<form><textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea><div role="button" tabindex="0">投稿</div></form>';
+    if (opts.noForm) wrap.querySelector('form').replaceWith(...wrap.querySelector('form').childNodes);
+    document.body.appendChild(wrap);
+    const ta = wrap.querySelector('textarea');
+    const posted = opts.posted;
+    wrap.querySelector('[role="button"]').addEventListener('click', () => {
+      posted.push([name, ta.value]);
+      ta.value = '';
+    });
+    return ta;
+  }
+
+  it('ホームのフィードから投稿を開いたとき(裏のフィードにも欄がある)は、手前の窓の欄にだけ書く', async () => {
+    window.history.replaceState({}, '', '/p/OPEN123/');
+    const posted = [];
+    const feedTa = igForm('feed', 'FEED999', { tag: 'article', posted });
+    igForm('feed2', 'FEED888', { tag: 'article', posted });
+    const dialogTa = igForm('dialog', 'OPEN123', { role: 'dialog', posted });
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: true });
+    expect(posted).toEqual([['dialog', 'こんにちは']]);
+    expect(feedTa.value).toBe('');
+    expect(dialogTa.value).toBe('');
+  });
+
+  it('窓が無く欄が複数あり、住所の投稿の欄が1つに決まらなければ書かない', async () => {
+    window.history.replaceState({}, '', '/p/OPEN123/');
+    const posted = [];
+    igForm('a', 'AAA111', { tag: 'article', posted });
+    igForm('b', 'BBB222', { tag: 'article', posted });
+    const res = await postVideoComment(document, 'instagram', 'x', { sleep });
+    expect(res.ok).toBe(false);
+    expect(posted).toEqual([]);
+  });
+
+  it('窓が無く欄が複数でも、住所の投稿のリンクを持つ欄が1つならそこへ書く', async () => {
+    window.history.replaceState({}, '', '/reel/OPEN123/');
+    const posted = [];
+    igForm('a', 'AAA111', { tag: 'article', posted });
+    igForm('open', 'OPEN123', { tag: 'article', posted });
+    expect(await postVideoComment(document, 'instagram', 'リール', { sleep })).toEqual({ ok: true });
+    expect(posted).toEqual([['open', 'リール']]);
+  });
+
+  it('隠れている欄には書かない', async () => {
+    window.history.replaceState({}, '', '/p/OPEN123/');
+    const posted = [];
+    igForm('hidden', 'OPEN123', { tag: 'article', hidden: true, posted });
+    expect(await postVideoComment(document, 'instagram', 'x', { sleep })).toEqual({ ok: false, reason: 'input-hidden' });
+    expect(posted).toEqual([]);
+  });
+
+  it('欄が form の中に無ければ、ページの「投稿」ボタンを押さない', async () => {
+    window.history.replaceState({}, '', '/p/OPEN123/');
+    const posted = [];
+    const ta = igForm('noform', 'OPEN123', { tag: 'article', noForm: true, posted });
+    const other = document.createElement('button');
+    other.textContent = '投稿';
+    let otherClicked = 0;
+    other.addEventListener('click', () => { otherClicked += 1; });
+    document.body.appendChild(other);
+    expect(await postVideoComment(document, 'instagram', 'x', { sleep })).toEqual({ ok: false, reason: 'send-disabled' });
+    expect(posted).toEqual([]);
+    expect(otherClicked).toBe(0);
+    expect(ta.value).toBe('');
+  });
 });

@@ -176,31 +176,120 @@ async function postTiktok(doc, text, sleep) {
 /** Instagram のコメント入力欄の呼び名(日本語・英語) */
 const IG_COMMENT_LABEL = /コメントを追加|add a comment/i;
 
+/** Instagram の投稿・リールの住所から shortcode を取る(/p/<code>/・/reel/<code>/・/reels/<code>/・/<user>/p/<code>/ など) */
+const IG_SHORTCODE = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/;
+
 /**
- * Instagram: 投稿・リールのコメント入力欄。form の中の textarea(または入力欄)へ書き、「投稿」を押す。
+ * @param {string | null | undefined} href
+ * @returns {string} shortcode。無ければ ''
+ */
+function igShortcodeOf(href) {
+  const m = IG_SHORTCODE.exec(String(href || ''));
+  return m ? m[1] : '';
+}
+
+/**
+ * 欄が入っている投稿のまとまり(開いた投稿の窓、無ければ article、無ければ form)。
+ * @param {Element} box
+ * @returns {Element}
+ */
+function igPostContainer(box) {
+  return box.closest('[role="dialog"]') || box.closest('article') || box.closest('form') || box.parentElement || box;
+}
+
+/**
+ * そのまとまりの中のリンクが指す投稿の shortcode。
+ * @param {Element} container
+ * @returns {Set<string>}
+ */
+function igContainerCodes(container) {
+  /** @type {Set<string>} */
+  const codes = new Set();
+  for (const a of container.querySelectorAll('a[href]')) {
+    const c = igShortcodeOf(a.getAttribute('href'));
+    if (c) codes.add(c);
+  }
+  return codes;
+}
+
+/**
+ * 欄や窓が見えているか。chatInputIsUsable に加えて、祖先の display:none / visibility:hidden / hidden も見る
+ *   (レイアウトの無い試験の DOM では chatInputIsUsable が大きさを見ないため)。
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function igShown(el) {
+  if (!chatInputIsUsable(el)) return false;
+  const view = el.ownerDocument && el.ownerDocument.defaultView;
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+    if (e.hasAttribute('hidden') || e.getAttribute('aria-hidden') === 'true') return false;
+    if (view && typeof view.getComputedStyle === 'function') {
+      const cs = view.getComputedStyle(e);
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Instagram の、いま開いている投稿のコメント入力欄を選ぶ。
+ *   別の投稿へ書かない: 見えている欄だけを見て、コメント欄を持つ開いた投稿の窓([role="dialog"])があればその中だけを見る。
+ *     住所の shortcode が分かるときは、その投稿のリンクを含むまとまりの欄だけを選ぶ。1つに決まらなければ書かない。
+ * @param {Document} doc
+ * @returns {{ box: HTMLElement | null, ambiguous: boolean, hiddenOnly: boolean }}
+ */
+function findInstagramBox(doc) {
+  const all = [...doc.querySelectorAll('textarea, [contenteditable="true"]')].filter((el) =>
+    IG_COMMENT_LABEL.test((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('placeholder') || '')),
+  );
+  const dialogs = [...doc.querySelectorAll('[role="dialog"]')].filter((d) => igShown(d));
+  const dialogHasBox = dialogs.some((d) => all.some((el) => d.contains(el)));
+  const inScope = dialogHasBox ? all.filter((el) => dialogs.some((d) => d.contains(el))) : all;
+  const usable = inScope.filter((el) => igShown(el));
+  if (!usable.length) return { box: null, ambiguous: false, hiddenOnly: inScope.length > 0 };
+  const want = igShortcodeOf(doc.defaultView && doc.defaultView.location ? doc.defaultView.location.href : '');
+  if (want) {
+    const matched = usable.filter((el) => igContainerCodes(igPostContainer(el)).has(want));
+    if (matched.length === 1) return { box: /** @type {HTMLElement} */ (matched[0]), ambiguous: false, hiddenOnly: false };
+    if (matched.length > 1) return { box: null, ambiguous: true, hiddenOnly: false };
+    // どのまとまりも住所の投稿を指していない。欄が1つだけで、別の投稿を指してもいなければそれを使う
+    if (usable.length === 1 && igContainerCodes(igPostContainer(usable[0])).size === 0) {
+      return { box: /** @type {HTMLElement} */ (usable[0]), ambiguous: false, hiddenOnly: false };
+    }
+    return { box: null, ambiguous: true, hiddenOnly: false };
+  }
+  if (usable.length === 1) return { box: /** @type {HTMLElement} */ (usable[0]), ambiguous: false, hiddenOnly: false };
+  return { box: null, ambiguous: true, hiddenOnly: false };
+}
+
+/**
+ * Instagram: 投稿・リールのコメント入力欄へ書き、同じ form の「投稿」を押す。
  *   ログインしていないページには入力欄が無く、同じ場所がログインへのリンク(source=post_comment_input)になる(2026-12-27 headless の実ページで確認)。
+ *   関係ないボタンを押さない: 欄が form の中に無ければ押さない。隠れた欄には書かない(allowHidden を付けない)。
  * @param {Document} doc
  * @param {string} text
  * @param {Sleep} sleep
  * @returns {Promise<PostResult>}
  */
 async function postInstagram(doc, text, sleep) {
-  const findBox = () => {
-    for (const el of doc.querySelectorAll('textarea, [contenteditable="true"]')) {
-      const label = `${el.getAttribute('aria-label') || ''} ${el.getAttribute('placeholder') || ''}`;
-      if (IG_COMMENT_LABEL.test(label)) return el;
-    }
-    return null;
-  };
-  const box = /** @type {HTMLElement | null} */ (await waitFor(findBox, sleep, 2000));
+  /** @type {{ box: HTMLElement | null, ambiguous: boolean, hiddenOnly: boolean }} */
+  let found = { box: null, ambiguous: false, hiddenOnly: false };
+  await waitFor(() => {
+    found = findInstagramBox(doc);
+    return found.box;
+  }, sleep, 2000);
+  const box = found.box;
   if (!box) {
+    if (found.ambiguous) return { ok: false, reason: 'no-input' };
+    if (found.hiddenOnly) return { ok: false, reason: 'input-hidden' };
     const signedOut = doc.querySelector('a[href*="source=post_comment_input"], a[href^="/accounts/login"]');
     return { ok: false, reason: signedOut ? 'not-signed-in' : 'video-no-comment-box' };
   }
+  const form = box.closest('form');
+  if (!form) return { ok: false, reason: 'send-disabled' };
   const readText = () => (box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement ? String(box.value || '') : String(box.textContent || ''));
-  const inserted = await insertTextIntoChatEditableAsync(box, text, { sleep, allowHidden: true });
+  const inserted = await insertTextIntoChatEditableAsync(box, text, { sleep });
   if (!inserted.ok) return { ok: false, reason: ('reason' in inserted && inserted.reason) || 'value-not-set' };
-  const form = box.closest('form') || doc;
   const btn = await waitFor(() => {
     const cands = [...form.querySelectorAll('button, [role="button"]')];
     const b = cands.find((c) => /^(投稿|Post)$/i.test(String(c.textContent || '').trim()))
