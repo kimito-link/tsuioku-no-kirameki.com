@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "1510e29a992f956069cf3bec3f981cc8e756e391",
+  "base": "8e7f8de9ece14a92111afdfea3fa849be4308a92",
+  "at": "2026-12-26T11:14:41+00:00",
+  "fixedBy": "grok",
+  "what": "src/lib/youtube/ytVenueBoot.js の needsYtVenue と showsVenueButton で ytPageMeta.js の parseYtVideoIdFromUrl と ytHandleLivePath を共用し、YouTube のチャンネル形式ライブ（/@名前/live・/channel/UC…/live・/c/・/user/・/名前/live）でも会場モードを起動・ボタン表示するようにした",
+  "why": "https://www.youtube.com/@ANNnewsCH/live で横の欄の「会場だけにする」を押しても .nlsb-toggle が無く msgInstalled=false で会場が開かなかったため",
+  "focus": "既存の /watch・/live/<id>・/shorts/<id> や非ライブページ（/@名前・/@名前/videos・/feed/live・/live_chat 等）、他サービスを壊さないか",
+  "files": [
+    ".pending-changelog/yt-channel-live-venue.md",
+    "src/lib/venueToggleButton.test.js",
+    "src/lib/youtube/ytVenueBoot.js",
+    "src/lib/youtube/ytVenueBoot.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の週間残量が 0%（2026-12-29 18:31 JST まで回復待ち）のため使用不可"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は workspace out of credits のため使用不可"
+    },
+    {
+      "name": "grok",
+      "status": "ok",
+      "reason": "ytPageMeta.js の既存正本関数を共用する最小変更であること、全 2325 テストファイル・lint・typecheck・layer check・実ページ headless 検証の合格を確認済み"
+    }
+  ],
+  "note": "他 AI の枠枯渇により自動クロスレビューは未実行。正本共用・全既存テスト・実ページ動作で検証済み。"
+}
