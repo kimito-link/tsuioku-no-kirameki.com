@@ -5222,6 +5222,20 @@
       ]
     },
     {
+      "file": "src/lib/speechEvidence.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/srcKeyFingerprint.js",
       "featureCount": 3,
       "features": [
@@ -5600,6 +5614,20 @@
       ]
     },
     {
+      "file": "src/lib/venueSeats.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/venueStatStrip.js",
       "featureCount": 3,
       "features": [
@@ -5685,6 +5713,20 @@
     },
     {
       "file": "src/lib/videoWatch/videoTopStats.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoTopSupporters.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -7644,18 +7686,6 @@
       ]
     },
     {
-      "file": "src/lib/speechEvidence.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/statusFastDiagLite.js",
       "featureCount": 2,
       "features": [
@@ -8352,18 +8382,6 @@
       ]
     },
     {
-      "file": "src/lib/venueSeats.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/venueSeatsDiag.js",
       "featureCount": 2,
       "features": [
@@ -8580,18 +8598,6 @@
       ]
     },
     {
-      "file": "src/lib/videoWatch/videoTopSupporters.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/viewerCelebrationMatch.js",
       "featureCount": 2,
       "features": [
@@ -8649,6 +8655,18 @@
       "labels": [
         "状態速報ページ",
         "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/xIntentUrl.js",
+      "featureCount": 2,
+      "features": [
+        "live-ranking",
+        "popup"
+      ],
+      "labels": [
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -9187,6 +9205,16 @@
     },
     {
       "file": "src/extension/popup/wirePopKeyboardScroll.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/popup/wireShareCard.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -13896,6 +13924,26 @@
       ]
     },
     {
+      "file": "src/lib/share/shareCardDraw.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/share/shareCardModel.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/shareKeysFile.js",
       "featureCount": 1,
       "features": [
@@ -15053,16 +15101,6 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/xIntentUrl.js",
-      "featureCount": 1,
-      "features": [
-        "live-ranking"
-      ],
-      "labels": [
-        "Web版 追憶のきらめき ランキング(/live/)"
       ]
     },
     {
