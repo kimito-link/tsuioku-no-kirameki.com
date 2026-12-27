@@ -22,7 +22,7 @@ import {
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
-import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { venueTopBarInfluenceEmpty, wireVenueTopBarMode } from './venueTopBarMode.js';
+import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
 import {
@@ -3088,7 +3088,7 @@ export function mountVenueBarButton(options = {}) {
   };
   wireHoverCardDelegation(seatsHost);
   wireHoverCardDelegation(topBarList);
-  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), { uid: () => _lastBroadcasterUid, source: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())) }); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
+  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), { uid: () => _lastBroadcasterUid, source: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())) }, options.statPlatform, typeof options.getVideoBoard === 'function'); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
 
   /**
    * v0.1.1205: アイコンをクリックしたら、その人の発言を全部出すパネルを開く。
@@ -5412,15 +5412,15 @@ export function mountVenueBarButton(options = {}) {
   //   sig(上位の userId+順位)が無変化なら DOM を触らない=毎フレーム作り直さない(hot path 保護)。
   //   一度でも非空を描いたら、一瞬の空(データ遅延)では畳まない=高さ振動を作らない(v0.1.1026)。
   //   状態フラグは clearDisplay(先に定義)からも触るため、宣言は関数より前(下の hasRenderedNonEmpty 付近)。
-  /** @param {any[]} topSupporters @param {() => any[]} [pool] 影響力の順に並べ直す元(会場に来た人・配信者は入れない) */
+  /** @param {any[]} topSupporters @param {() => any[]} [pool] 影響力・いいねの順に並べ直す元(会場に来た人・配信者は入れない) */
   const renderTopBar = (topSupporters, pool) => { topBarMode.setSource(topSupporters, pool); paintTopBar(); };
   const paintTopBar = () => {
-    const influence = topBarMode.mode() === 'influence';
+    const bySupport = topBarMode.mode() === 'support';
     const { sig: faceSig, list } = topSupporterFaces.resolve(topBarMode.list());
     const sig = `${topBarMode.mode()}|${faceSig}`;
-    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。影響力は前の顔が別の並びなので一言に替える
+    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。ほかの順位は前の顔が別の並びなので一言に替える
     if (list.length === 0) {
-      if (influence && _topBarShownOnce && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarInfluenceEmpty()); noteVenueTopTiles([]); }
+      if (!bySupport && _topBarShownOnce && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarEmpty(topBarMode.mode())); noteVenueTopTiles([]); }
       if (!_topBarShownOnce) topBar.hidden = true;
       return;
     }
@@ -5437,6 +5437,12 @@ export function mountVenueBarButton(options = {}) {
       if (item.rank >= 1 && item.rank <= 3) cell.dataset.venueRank = String(item.rank);
       const topTile = buildVenuePersonTile(item.participant, '応援者', String(options.statPlatform || ''));
       cell.appendChild(topTile);
+      if (item.likes) {
+        const likes = document.createElement('span');
+        likes.className = 'nlsb-topbar-likes';
+        likes.textContent = `👍${likeCountLabel(item.likes)}`;
+        cell.appendChild(likes);
+      }
       if (topTile instanceof HTMLElement) topTiles.push({ tile: topTile, person: item.participant }); // 応援者トップにも影響力の数字
       // 2026-07-30(wayfinder→to-spec方式・venue-avatar-hover-preview-SPEC.md §4.3): ホバー
       //   プレビューカード用データをWeakMapへ相乗り登録。sig-skipで一度も再構築されない間は
@@ -5448,7 +5454,7 @@ export function mountVenueBarButton(options = {}) {
         count: Number(p.count) || 0,
         hasGift: p.hasGift === true,
         giftCount: Number(p.giftCount) || 0,
-        venueRank: influence ? 0 : Math.max(0, Math.floor(Number(item.rank) || 0)), // 影響力の順位は応援の順位ではない
+        venueRank: bySupport ? Math.max(0, Math.floor(Number(item.rank) || 0)) : 0, // 影響力・いいねの順位は応援の順位ではない
         // 2026-07-30(MVP-2・venue-hover-card-content-DESIGN.md): 最終発言時刻(既存データ・
         //   新規取得ゼロ)。ホバーカードで相対時刻(「3分前」等)に変換して表示する。
         lastAt: Number(p.lastAt) || 0,

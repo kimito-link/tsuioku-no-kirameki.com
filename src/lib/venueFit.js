@@ -265,6 +265,20 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
     color: #f4f6f8;
     font-weight: 500;
   }
+  /* いいねの順の数。影響力の数字と同じ顔の右下 */
+  .nlsb-topbar-likes {
+    position: absolute;
+    top: 32px;
+    right: 4px;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #3c4450;
+    color: #f4f6f8;
+    font-size: 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+  }
   /* 上位3位は金・銀・銅の縁 + 順位バッジ(席と同じ🥇🥈🥉)。静的=ピカピカしない。 */
   .nlsb-topbar-cell[data-venue-rank] .nl-story-userlane-avatar { border-width: 3px; }
   .nlsb-topbar-cell[data-venue-rank='1'] .nl-story-userlane-avatar { border-color: #ffcf5a; }
