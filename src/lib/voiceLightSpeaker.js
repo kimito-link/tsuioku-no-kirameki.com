@@ -13,6 +13,12 @@ import { pickJapaneseVoices, lightVoiceToneFor } from './voiceLightFallback.js';
 /** 1文字あたりの読み上げ時間の上限の見積もり(ms)。これ+余裕で打ち切る。 */
 const MAX_MS_PER_CHAR = 400;
 const WATCHDOG_EXTRA_MS = 5000;
+/**
+ * 頼んでから鳴り始めるまで待つ上限。過ぎたら 'no-start' として次へ進む。
+ *   2026-12-27 会社PC の実測: 使い始めの声は 1.7〜3.7秒、9秒待っても来ないことがあった。温まれば0.3秒以内。
+ *   ほかのタブが読んでいる間は、それが終わるまで始まらない。
+ */
+export const LIGHT_VOICE_START_TIMEOUT_MS = 12000;
 
 /**
  * @param {{ synth?: any, Utterance?: any }} [deps]
@@ -61,7 +67,7 @@ export function createLightSpeaker(deps = {}) {
         u.lang = u.voice?.lang || 'ja-JP';
         u.pitch = tone.pitch;
         u.rate = tone.rate;
-        u.onstart = () => { started = true; try { hooks.onStart?.(); } catch { /* 吹き出し側の失敗で読みを止めない */ } };
+        u.onstart = () => { if (done) return; started = true; clearTimeout(timer); timer = setTimeout(giveUp, t.length * MAX_MS_PER_CHAR + WATCHDOG_EXTRA_MS); try { hooks.onStart?.(); } catch { /* 吹き出し側の失敗で読みを止めない */ } };
         u.onend = finish;
         u.onerror = (/** @type {any} */ ev) => {
           const code = typeof ev?.error === 'string' ? ev.error : 'unknown';
@@ -69,7 +75,9 @@ export function createLightSpeaker(deps = {}) {
           if (code !== 'canceled' && code !== 'interrupted') lastError = code;
           finish();
         };
-        const timer = setTimeout(() => { try { synth.cancel(); } catch { /* no-op */ } finish(); }, t.length * MAX_MS_PER_CHAR + WATCHDOG_EXTRA_MS);
+        const giveUp = () => { if (!started) lastError = 'no-start'; try { synth.cancel(); } catch { /* no-op */ } finish(); };
+        // 読み終わりの見積もりは、鳴り始めてから数える(頼んだ時から数えると、始まりが遅い声を鳴る前に止めてしまう)。
+        let timer = setTimeout(giveUp, LIGHT_VOICE_START_TIMEOUT_MS);
         try { synth.speak(u); } catch { lastError = 'speak-threw'; finish(); }
       });
     }

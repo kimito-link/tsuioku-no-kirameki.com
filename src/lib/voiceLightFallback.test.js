@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 2026-11-03: VOICEVOX が追いつかないときだけ軽い声(Windows の声)で読む。人ごとに違う声は保つ。
 import { describe, it, expect, vi } from 'vitest';
 import {
@@ -22,8 +23,26 @@ const VOICES = [
 describe('voiceLightFallback(純関数)', () => {
   it('PC の中の日本語の声だけを、毎回同じ順に並べる', () => {
     expect(pickJapaneseVoices(VOICES).map((v) => v.name)).toEqual(['Microsoft Ayumi', 'Microsoft Haruka', 'Microsoft Ichiro']);
-    expect(pickJapaneseVoices([{ name: 'G', lang: 'ja-JP', localService: false }]).map((v) => v.name)).toEqual(['G']);
     expect(pickJapaneseVoices(null)).toEqual([]);
+  });
+
+  it('★ネットの声しか無い PC では使わない(コメントを外へ送らない)。PC の声があとから届けば、それで読む', async () => {
+    const net = [{ name: 'Google 日本語', lang: 'ja-JP', localService: false }, { name: '種別なし', lang: 'ja-JP' }];
+    expect(pickJapaneseVoices(net)).toEqual([]);
+    let list = /** @type {any[]} */ (net);
+    const speak = vi.fn((u) => { u.onstart?.(); u.onend?.(); });
+    const sp = createLightSpeaker({ synth: { getVoices: () => list, speak, cancel() {} }, Utterance: class { constructor(t) { this.text = t; } } });
+    expect(sp?.available()).toBe(false);
+    expect(await sp?.speak('こんにちは', { voiceIndex: 0, pitch: 1, rate: 1 })).toBe(false);
+    expect(speak).not.toHaveBeenCalled();
+    list = VOICES;
+    expect(await sp?.speak('こんにちは', { voiceIndex: 0, pitch: 1, rate: 1 })).toBe(true);
+    expect(speak.mock.calls[0][0].voice.localService).toBe(true);
+  });
+
+  it('YouTube 版の裏方(chrome.tts)も、ネットの声(remote)を外す', () => {
+    const src = readFileSync(new URL('../../extension-youtube/src/background-entry.js', import.meta.url), 'utf8');
+    expect(src).toContain('localService: v.remote === false');
   });
 
   it('★人ごとに違う声になり、同じ人はいつも同じ声', () => {
@@ -255,7 +274,7 @@ describe('2026-11-09 Chrome に止められた PC の声(not-allowed)', () => {
     synth.blocked = false;
     target.dispatchEvent(new Event('pointerdown'));
     expect(p.diag.lightVoiceBlocked).toBe(false);
-    expect(p._lightFailStreak).toBe(0);
+    expect(p._lightHealth.silent()).toBe(false);
     p.enqueue([{ kind: 'comment', userId: 'u2', nickname: 'B', text: 'こめんと2' }]);
     await new Promise((r) => setTimeout(r, 20));
     expect(synth.spoken.length).toBe(1);

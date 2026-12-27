@@ -545,11 +545,11 @@ function rebuildReport(readPartOnly = false) {
 /** 終わった画面の文を、このタブだけに覚える(再読み込み・タブの復元で同じ画面を出す) */
 const DONE_SESSION_KEY = 'nl_marketing_export_done';
 
-/** @param {string} text @param {boolean} offerFollowTaste @param {boolean} [reopened] 前に作り終えたタブを開き直した */
-function showDoneStage(text, offerFollowTaste, reopened = false) {
+/** @param {string} text @param {boolean} offerFollowTaste @param {boolean} followTasteIncluded @param {boolean} [reopened] 前に作り終えたタブを開き直した */
+function showDoneStage(text, offerFollowTaste, followTasteIncluded, reopened = false) {
   stopWaitCharCycle();
   markTabFinished('done');
-  sessionStorage.setItem(DONE_SESSION_KEY, JSON.stringify({ text, offerFollowTaste }));
+  sessionStorage.setItem(DONE_SESSION_KEY, JSON.stringify({ text, offerFollowTaste, followTasteIncluded }));
   document.title = marketingExportTabTitle('done');
   const wait = document.getElementById('mktWaitStage');
   const done = document.getElementById('mktDoneStage');
@@ -564,7 +564,7 @@ function showDoneStage(text, offerFollowTaste, reopened = false) {
     rebuildBtn.onclick = () => rebuildReport();
   }
   paintSupporterStatusNotice();
-  void paintFollowTaste(offerFollowTaste, rebuildReport);
+  void paintFollowTaste(offerFollowTaste, followTasteIncluded, rebuildReport);
   if (done) done.classList.add('is-visible');
 }
 
@@ -1337,7 +1337,8 @@ async function runExport(lid, readPartOnly = false) {
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
       `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
-      followTasteEligible
+      followTasteEligible,
+      (report.followingListCoverage?.readable ?? 0) > 0
     );
   } catch (e) {
     const msg = String(
@@ -1354,8 +1355,8 @@ function bootstrap() {
   /** @type {any} */ (window).__NL_MKTEXPORT_BOOTED = true;
   // 作り終えたタブの再読み込み・復元では、もう一度ダウンロードしない(横の欄から押したときは印の無い URL で開く)
   if (new URL(location.href).searchParams.get(MARKETING_EXPORT_STATE_PARAM) === 'done') {
-    const { text = '', offerFollowTaste = false } = JSON.parse(sessionStorage.getItem(DONE_SESSION_KEY) || '{}');
-    showDoneStage(text, offerFollowTaste, true);
+    const { text = '', offerFollowTaste = false, followTasteIncluded = false } = JSON.parse(sessionStorage.getItem(DONE_SESSION_KEY) || '{}');
+    showDoneStage(text, offerFollowTaste, followTasteIncluded, true);
     return;
   }
   clearTabFinished();

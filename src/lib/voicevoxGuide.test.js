@@ -47,11 +47,11 @@ describe('shouldShowVoicevoxGuide', () => {
 });
 
 describe('文言と自動の戻り', () => {
-  it('公式サイトだけを指し、起動すれば戻る話は隣の一言に任せて繰り返さない', () => {
+  it('PC の声の一言は VOICEVOX を求めず、違いと切り替わりは案内だけが言う', () => {
     expect(VOICEVOX_OFFICIAL_URL).toBe('https://voicevox.hiroshiba.jp/');
     expect(VOICE_ENGINE_RETRY_MS).toBe(8000);
-    expect(VOICE_ENGINE_MISSING_LIGHT_TEXT).toContain('起動すると自動でその声に切り替わります');
-    expect(VOICEVOX_GUIDE_TEXT).not.toContain('起動');
+    expect(VOICE_ENGINE_MISSING_LIGHT_TEXT).not.toContain('VOICEVOX');
+    expect(VOICEVOX_GUIDE_TEXT).toContain('起動すると自動で切り替わり');
     expect(VOICEVOX_GUIDE_TEXT).toContain('無料');
     expect(VOICEVOX_GUIDE_LINK_LABEL).toBe('公式サイトから入手');
     expect(VOICEVOX_GUIDE_CLOSE_LABEL).toBe('閉じる');

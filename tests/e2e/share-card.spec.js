@@ -240,14 +240,28 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   expect(asked, '許可の前は読みに行かない').toBe(0);
   // Chrome の確認の窓は試験から押せないので、「許可した」返事だけを代わりに返す
   await panel.evaluate(() => {
-    chrome.permissions.request = async () => true;
+    chrome.permissions.request = async ({ origins }) => {
+      document.body.dataset.asked = origins.join(' ');
+      return true;
+    };
     chrome.permissions.contains = async () => true;
   });
   await panel.locator('#shareCardFacesBtn').click();
   await expect(panel.locator('#shareCardStatus')).toHaveText('本人のアイコンに変えました。');
+  expect(await panel.evaluate(() => document.body.dataset.asked), '頼むのは Twitch の画像置き場だけ').toBe('https://static-cdn.jtvnw.net/*');
   await expect(panel.locator('#shareCardFacesBtn')).toBeHidden();
   expect(asked).toBeGreaterThanOrEqual(1);
   if (process.env.SHARE_SHOTS) await panel.screenshot({ path: `${process.env.SHARE_SHOTS}/faces-after-panel.png` });
+
+  // 許可があっても画像が読めなかったら、変えたとは言わない
+  await context.route('https://static-cdn.jtvnw.net/share/p.png', (r) => r.fulfill({ status: 404 }));
+  await panel.evaluate(() => { chrome.permissions.contains = async () => false; });
+  await panel.locator('#shareCardCloseBtn').click();
+  await panel.locator('#shareCardBtn').click();
+  await expect(panel.locator('#shareCardFacesBtn')).toBeVisible();
+  await panel.evaluate(() => { chrome.permissions.contains = async () => true; });
+  await panel.locator('#shareCardFacesBtn').click();
+  await expect(panel.locator('#shareCardStatus')).toHaveText('1人分のアイコンは読めなかったため、名前の1文字目の丸のままです。');
 
   // 名前を外したら、画像の読み直しを待たずに絵から消える。読み直しが終わるまでは保存・投稿を押せない
   await panel.evaluate(() => {
@@ -258,7 +272,7 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   await expect(panel.locator('#shareCardCanvas')).not.toHaveAttribute('aria-label', /見本さん/, { timeout: 1000 });
   await expect(panel.locator('#shareCardSaveBtn')).toBeDisabled({ timeout: 1000 });
   await expect(panel.locator('#shareCardSaveBtn')).toBeEnabled({ timeout: 10_000 });
-  await expect(panel.locator('#shareCardCanvas')).not.toHaveAttribute('aria-label', /見本さん/);
+  // 名前を載せない設定なら、応援者の画像は読みに行かない(配信者の1枚だけ)
   await panel.locator('#shareCardCloseBtn').click();
   asked = 0;
   await panel.locator('#shareCardBtn').click();

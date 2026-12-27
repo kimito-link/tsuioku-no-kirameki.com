@@ -190,6 +190,7 @@
 | `KEY_VENUE_MAXIMIZED` | extension/venueMaximize.js | extension/venueMaximize.js |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_PICKUP_SCALE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
+| `KEY_VENUE_PICKUP_WIDE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
 | `KEY_VENUE_USER_SCALE` | extension/venueUserScale.js | extension/venueUserScale.js |
 | `KEY_VENUE_WINDOW_VIDEO` | extension/venueWindowVideo.js | extension/venueWindowVideo.js |
@@ -218,7 +219,7 @@
 | `fn:commenterFollowLiveStorageKey` | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js | extension/popup/report/htmlReportDocument.js |
 | `fn:eventDomStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:eventParticipationStorageKey` | extension/content-entry.js | extension/popup/eventLiveBoardPopup.js |
-| `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js |
+| `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js<br>extension/venueEventBoard.js |
 | `fn:eventVotingRankingStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js |
 | `fn:giftHistoryThrowsStorageKey` | — | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |

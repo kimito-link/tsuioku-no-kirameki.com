@@ -135,7 +135,7 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     // 読み上げの案内が長い状態(VOICEVOX が無い PC・GPU の案内あり)にする。実ページの Twitch ではこの分ヘッダーが高く、席が見えなくなった
     await page.evaluate(() => {
       const st = document.querySelector('.nlsb-voice-status');
-      if (st) st.textContent = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+      if (st) st.textContent = 'いまは PC の声で読んでいます';
       const tip = /** @type {HTMLElement|null} */ (document.querySelector('.nlsb-voice-gpu-tip'));
       if (tip) { tip.hidden = false; tip.textContent = '⚡ 読み上げを速くするには: VOICEVOX の「設定」→「オプション」→「エンジンモード」を「GPU」に(切り替えると VOICEVOX が再起動します)'; }
     });
@@ -197,7 +197,7 @@ async function fillLikeYoutube(page) {
     }
     const lag = /** @type {HTMLElement} */ (document.querySelector('.nlsb-voice-lag'));
     lag.hidden = false;
-    lag.querySelector('.nlsb-voice-lag__text').textContent = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+    lag.querySelector('.nlsb-voice-lag__text').textContent = 'いまは PC の声で読んでいます';
     /** @type {HTMLElement} */ (lag.querySelector('.nlsb-voicevox-guide')).hidden = false;
   });
 }
@@ -248,7 +248,7 @@ test('数字とボタンが多くても席は広いままで、入らない分�
     if (b.seatFacesFullyVisible < 5) problems.push(`${at} 全部見える席の顔が ${b.seatFacesFullyVisible}`);
 
     await page.locator('.nlsb-voice-note-btn').click();
-    await expect(page.locator('.nlsb-voice-note')).toContainText('無料で使えます');
+    await expect(page.locator('.nlsb-voice-note')).toContainText('VOICEVOX（無料）');
     await expect(page.locator('.nlsb-voice-note').getByRole('link', { name: '公式サイトから入手' })).toHaveAttribute('href', 'https://voicevox.hiroshiba.jp/');
     problems.push(...(await popupProblems(page, '.nlsb-voice-note')).map((x) => `${at} ${x}`));
     await page.keyboard.press('Escape');
