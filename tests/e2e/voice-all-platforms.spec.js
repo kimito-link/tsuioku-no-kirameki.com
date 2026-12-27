@@ -179,7 +179,7 @@ test('ニコ生: 会場(venue.html)が新しいコメントを読み上げる', 
   expect(voicevoxGot('会場なしniconico')).toBe(false);
 });
 
-test('ニコ生: 声を作っている途中でミュートしても、解いたらすぐ次のコメントを読む', async ({ context }) => {
+test('ニコ生: 声を作っている途中でミュートしても、読み上げを OFF・ON しても、すぐ次のコメントを読む', async ({ context }) => {
   await stubPcVoice(context);
   const sw = await extSw(context);
   const LV = 'lv348877002';
@@ -210,6 +210,19 @@ test('ニコ生: 声を作っている途中でミュートしても、解いた
     await say('解いたあとのこえ');
     await expect.poll(() => engineOf(page, '解いたあと'), { timeout: 20_000, message: 'ミュートを解いても読まれない' }).not.toBe('none');
     console.log('[voice-mute] 解いてから頼むまで', Date.now() - at, 'ms');
+
+    // 読み上げを OFF にしてすぐ ON に戻しても同じ(以前は最大75秒読まなかった)。
+    const voice = page.locator('.nlsb-voice-btn');
+    await say('切る前につくるこえ');
+    await expect.poll(() => voicevoxGot('切る前につくる'), { timeout: 20_000 }).toBe(true);
+    await voice.click();
+    await expect(voice).toContainText('OFF');
+    const readyHits = hits.length;
+    await voice.click();
+    await expect(voice).toContainText('ON');
+    await waitVoiceReady(readyHits);
+    await say('入れ直したあとのこえ');
+    await expect.poll(() => engineOf(page, '入れ直したあと'), { timeout: 20_000, message: 'OFF から ON に戻しても読まれない' }).not.toBe('none');
   } finally {
     synthDelayMs = 0;
   }

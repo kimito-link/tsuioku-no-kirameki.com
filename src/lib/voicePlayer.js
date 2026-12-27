@@ -457,7 +457,7 @@ export class VoicePlayer {
     this._silenceStartedAt = 0;
     if (this._silenceTimer) { clearTimeout(this._silenceTimer); this._silenceTimer = 0; }
     // 詰まった Promise/再生/待機列を世代ごと捨て、次の新着を新しい世代で処理する。
-    this.stop();
+    this.stop({ abortSynth: true });
     // VOICEVOX を直ちに重ねず、利用できれば PC の軽い声へ。2分後の再試行は既存ロジックが担う。
     this._overload.overloaded = true;
     this._overload.overloadedAt = now;
@@ -589,11 +589,12 @@ export class VoicePlayer {
   }
 
   /**
-   * @param {{ letSynthFinish?: boolean }} [opts] letSynthFinish: 作りかけの声はエンジンに作り終えさせ、できても鳴らさない。
-   *   途中で切ると、いつ計算が終わったか分からず75秒は次を頼めない(ミュートを解いても無音のままになった・2026-12-28)。
+   * 作りかけの声はエンジンに作り終えさせ、できても鳴らさない。途中で切ると、いつ計算が終わったか分からず
+   *   75秒は次を頼めない(ミュートを解いても・OFF から ON に戻しても無音のままになった・2026-12-28)。
+   * @param {{ abortSynth?: boolean }} [opts] abortSynth: エンジンが詰まったと見たとき(無音からの立て直し)だけ、依頼も切る。
    */
-  stop({ letSynthFinish = false } = {}) {
-    if (letSynthFinish) {
+  stop({ abortSynth = false } = {}) {
+    if (!abortSynth) {
       for (const job of this._engineJobs) job.discard();
     } else {
       // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
@@ -605,7 +606,7 @@ export class VoicePlayer {
     const dropped = this.queue;
     this.queue = [];
     this.generation += 1;
-    if (!letSynthFinish) {
+    if (abortSynth) {
       for (const entry of this.prefetches.values()) {
         try { entry.abort?.abort(); } catch { /* no-op */ }
       }
@@ -748,7 +749,7 @@ export class VoicePlayer {
     if (this.hushed === on) return;
     this.hushed = on;
     if (!on) return;
-    this.stop({ letSynthFinish: true });
+    this.stop();
     this._lastVoiceInputAt = 0; // 黙っているのは故障ではない(無音からの立て直しを働かせない)
     this._silenceStartedAt = 0;
   }
