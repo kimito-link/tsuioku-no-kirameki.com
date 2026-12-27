@@ -2,7 +2,7 @@
  * commenterFollowingListCap — フォロー先リストの横断キャッシュ(nls_commenter_following_list_v1)の上限。
  *
  * ★なぜ要るか
- *   この1キーには、見た配信ごとに最大 10 名(配信中 3 + レポート 7)× 最大 200 ID が足されていくのに、
+ *   この1キーには、見た配信ごとに最大 30 名× 最大 200 ID が足されていくのに、
  *   消す処理がどこにも無かった(年単位で使うと storage と HTML レポートの埋め込みが太り続ける)。
  *   中身は取り直せるキャッシュだが、「forbidden」(非公開・ブロックで 403/404)の印は
  *   「この人には二度と聞かない」の役も持つ(pickFollowingListUidsToFetch が既定で飛ばす)。
@@ -11,15 +11,15 @@
  * ★決まり(書くときに毎回かける。仕事量は件数の上限で抑えられる)
  *   - 中身のある行(status 'ok'): 取った時刻が新しい順に、最大 {@link FOLLOWING_LIST_FULL_MAX_ENTRIES} 名・
  *     ID の合計 {@link FOLLOWING_LIST_FULL_MAX_TOTAL_IDS} 個まで。{@link FOLLOWING_LIST_FULL_TTL_MS} より古い行は捨てる
- *     (再取得の鮮度は 12h なので、それより古い行は表示の後付けにしか使っていない)。
+ *     (再取得の鮮度は 24h なので、それより古い行は表示の後付けにしか使っていない)。
  *   - forbidden の印: 元から ID を持たない小さな行(約 100 バイト)。中身のある行とは別枠で、新しい順に最大
  *     {@link FOLLOWING_LIST_FORBIDDEN_MAX_ENTRIES} 名・{@link FOLLOWING_LIST_FORBIDDEN_TTL_MS} まで残す
  *     (中身の行がいくら増えても印は押し出されない)。行の形は変えない(読む側が userIds を数えるため)。
- *   - error / login_required: 鮮度(12h)を過ぎると再取得されるので、鮮度を過ぎたら捨てる。
+ *   - error / login_required: 鮮度(24h)を過ぎると再取得されるので、鮮度を過ぎたら捨てる。
  *   - 時刻が無い・壊れた行は古い扱いで捨てる。
  *
  * ★参考: 隣の nls_commenter_follow_v1 は upsertCommenterFollowEntry の中で 8000 件・古い順に捨てる。
- *   ここも同じく upsertFollowingListEntry の中でかける(書く所は content と HTML レポートの 2 か所)。
+ *   ここも同じく upsertFollowingListEntry の中でかける(書く所はレポートだけ)。
  *
  * 純関数のみ(chrome 依存なし)。
  */
@@ -28,14 +28,14 @@
 export const FOLLOWING_LIST_FULL_MAX_ENTRIES = 300;
 /** 中身のある行の ID の合計の上限(1 名 200 個まで × 150 名ぶん。1 ID ≒ 13 バイトで約 400KB) */
 export const FOLLOWING_LIST_FULL_MAX_TOTAL_IDS = 30000;
-/** 中身のある行を残す長さ(取り直しの鮮度 12h より長く、レポートの後付けに使える間) */
+/** 中身のある行を残す長さ(取り直しの鮮度 24h より長く、レポートの後付けに使える間) */
 export const FOLLOWING_LIST_FULL_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** forbidden の印の名数の上限(1 印 ≒ 100 バイトで約 300KB) */
 export const FOLLOWING_LIST_FORBIDDEN_MAX_ENTRIES = 3000;
 /** forbidden の印を残す長さ(過ぎたら 1 度だけ聞き直し、まだ非公開ならまた印が付く) */
 export const FOLLOWING_LIST_FORBIDDEN_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 /** error / login_required を残す長さの既定(= 取り直しの鮮度。upsert は COMMENTER_FOLLOWING_LIST_TTL_MS を渡す) */
-export const FOLLOWING_LIST_RETRY_TTL_MS = 12 * 60 * 60 * 1000;
+export const FOLLOWING_LIST_RETRY_TTL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * @param {unknown} v

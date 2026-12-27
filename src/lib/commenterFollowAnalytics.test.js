@@ -224,6 +224,22 @@ describe('commenterFollowAnalytics', () => {
     });
     expect(commonFollowees).toEqual([{ userId: '7', overlapCount: 2 }]);
   });
+
+  it('空の一覧と、途中までで見つからない一覧は、配信者フォロー率の母数に入れない', () => {
+    const rows = normalizeCommenterFollowAnalyticsRows(USERS);
+    const entry = (/** @type {string[]} */ userIds, truncated = false) => ({ userIds, status: 'ok', fetchedAt: 1, truncated, pageCount: 1 });
+    const bf = analyzeCommenterBroadcasterFollow(rows, { '1': entry(['7']), '2': entry([]), '3': entry(['99'], true) }, '7');
+    expect(bf).toMatchObject({ sampleSize: 1, followedCount: 1, pct: 100 });
+  });
+
+  it('共通フォロー先から配信者本人を外す', () => {
+    const entry = (/** @type {string[]} */ userIds) => ({ userIds, status: 'ok', fetchedAt: 1, truncated: false, pageCount: 1 });
+    const { commonFollowees } = buildCommenterFollowAnalytics(USERS, {
+      excludeUserId: '7',
+      followingListMap: { '1': entry(['7', '99']), '2': entry(['7', '99']) }
+    });
+    expect(commonFollowees).toEqual([{ userId: '99', overlapCount: 2 }]);
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -285,7 +301,6 @@ describe('buildCommenterFollowAnalytics + supporterPower (Phase 2-B)', () => {
     expect(a2.followTiming).toEqual(a1.followTiming);
     expect(a2.broadcasterFollow).toEqual(a1.broadcasterFollow);
     expect(a2.commonFollowees).toEqual(a1.commonFollowees);
-    expect(a2.followingListInsights).toEqual(a1.followingListInsights);
   });
 
   it('giftTotalsByUserId と loyaltyCountsByUserId を opts で渡せる', () => {

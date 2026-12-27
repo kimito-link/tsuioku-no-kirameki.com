@@ -44,11 +44,12 @@ function reportWithFollowCache() {
 const ALL_IDS = [...UIDS, OTHER_UID, ...FOLLOWEE_UIDS];
 
 describe('共有用に伏せる: 埋め込み JSON のフォロー情報の控え', () => {
-  it('伏せないときは控えが JSON に入る(この試験が本当にこの欄を見ていることの確認)', () => {
+  it('伏せなくても、人ごとのフォロー一覧は JSON に入れない(前の配信の数の控えは残す)', () => {
     const { r } = reportWithFollowCache();
     const json = JSON.parse(buildMarketingEmbedScriptInnerText(r, { maskShareLabels: false }));
     expect(Object.keys(json.report.commenterFollowPriorEntries)).toContain(OTHER_UID);
-    expect(json.report.commenterFollowingListCache[UIDS[0]].userIds).toEqual(FOLLOWEE_UIDS);
+    expect(json.report.commenterFollowingListCache).toBeUndefined();
+    expect(r.commenterFollowingListCache[UIDS[0]].userIds).toEqual(FOLLOWEE_UIDS);
   });
 
   it('伏せるときは、人の ID の表を JSON に入れない(数の集計は残す)', () => {

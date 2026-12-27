@@ -120,6 +120,7 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
+import { COMMON_FOLLOWEES_SHOWN, analyzeCommonFolloweesAmongCommenters } from '../../../lib/commenterFollowAnalytics.js';
 import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
 import {
   aggregationBroadcasterUserId,
@@ -317,12 +318,77 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
   return '';
 }
 
+/** 一覧を読む時間の合計と、名前を引く時間の合計。過ぎたら読めた分だけで出す(レポートを待たせない) */
+const FOLLOWING_LISTS_BUDGET_MS = 20_000;
+const FOLLOWEE_NAMES_BUDGET_MS = 8_000;
+const FOLLOWING_FETCH_GAP_MS = 450;
+/** 続けてこの回数読めなければ、断られているとみて止める */
+const FOLLOWING_FETCH_MAX_MISSES = 3;
+
+/** service worker に頼む。waitMs を過ぎたら null @param {object} message @param {number} waitMs @returns {Promise<any>} */
+function askServiceWorker(message, waitMs) {
+  return Promise.race([
+    chrome.runtime.sendMessage(message).catch(() => null),
+    new Promise((resolve) => setTimeout(resolve, waitMs, null))
+  ]);
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, FOLLOWING_FETCH_GAP_MS));
+
 /**
- * レポート生成時にフォロー一覧を最大10名まで補完取得し、dataset / coverage を付与する。
+ * コメントの多い人から順にフォロー一覧を読み、map に足して保存する。
+ * @param {{ userId: string, commentCount: number }[]} stats
+ * @param {Record<string, import('../../../lib/commenterFollowingListCache.js').CommenterFollowingListEntry>} map
+ */
+async function readFollowingLists(stats, map) {
+  const deadline = Date.now() + FOLLOWING_LISTS_BUDGET_MS;
+  const uids = pickFollowingListUidsToFetch(stats, map, {
+    limit: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
+    maxRank: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
+    forceRetryStatuses: ['error', 'login_required']
+  });
+  let misses = 0;
+  for (const uid of uids) {
+    const left = deadline - Date.now();
+    if (left <= 0 || misses >= FOLLOWING_FETCH_MAX_MISSES) break;
+    const resp = await askServiceWorker({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, left);
+    misses = resp?.ok === true ? 0 : misses + 1;
+    const entry = buildFollowingListEntryFromFetchResponse(resp, Date.now());
+    if (entry) upsertFollowingListEntry(map, uid, entry);
+    await pause();
+  }
+  if (uids.length) await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
+}
+
+/**
+ * 集計に出す人の名前とアイコン。引けなかった人は ID だけで出る。
+ * @param {{ userId: string }[]} followees
+ * @returns {Promise<Record<string, { nickname: string, avatarUrl: string }>>}
+ */
+async function readFolloweeProfiles(followees) {
+  const deadline = Date.now() + FOLLOWEE_NAMES_BUDGET_MS;
+  /** @type {Record<string, { nickname: string, avatarUrl: string }>} */
+  const out = {};
+  for (const { userId } of followees) {
+    const left = deadline - Date.now();
+    if (left <= 0) break;
+    // force: 10分の間引きに当たると、作り直したレポートで名前が消える
+    const resp = await askServiceWorker({ type: NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, uid: userId, force: true }, left);
+    const profile = resp?.ok === true ? normalizeNicoUserProfileResponse(resp.json) : null;
+    if (profile?.userId === userId) {
+      out[userId] = { nickname: profile.nickname || '', avatarUrl: profile.avatarUrl || '' };
+    }
+    await pause();
+  }
+  return out;
+}
+
+/**
+ * フォロー一覧の控えをレポートに付ける。同意があるときだけ(fetchFollowingList)、足りない人の分を読みに行く。
  * @param {{ allNumericCommenters?: any[], commenterFollowDataset?: unknown, commenterFollowingListCache?: Record<string, unknown>, followingListCoverage?: unknown, broadcasterUserId?: string }} report
  * @param {string} liveId
  * @param {string} broadcasterUidHint
- * @param {{ skipNetworkFetch?: boolean }} opts
+ * @param {{ fetchFollowingList?: boolean }} opts
  * @param {{ watchMetaSnapshot: any }} deps
  * @returns {Promise<void>}
  */
@@ -333,7 +399,6 @@ async function attachCommenterFollowingListToReport(
   opts = {},
   deps
 ) {
-  const skipNetworkFetch = Boolean(opts?.skipNetworkFetch);
   try {
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
@@ -373,40 +438,15 @@ async function attachCommenterFollowingListToReport(
       .slice(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE);
 
     const candidateUids = stats.map((s) => s.userId);
-    const toFetch = pickFollowingListUidsToFetch(stats, followingListMap, {
-      limit: Math.max(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE - 3),
-      maxRank: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
-      forceRetryStatuses: ['error', 'login_required']
-    });
-
-    let listTouched = false;
-    if (!skipNetworkFetch) {
-      for (const uid of toFetch) {
-        const resp = await new Promise((resolve) => {
-          try {
-            chrome.runtime.sendMessage({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, (r) => {
-              const le = chrome.runtime.lastError;
-              if (le) return resolve(null);
-              resolve(r);
-            });
-          } catch {
-            resolve(null);
-          }
-        });
-        const entry = buildFollowingListEntryFromFetchResponse(resp, Date.now());
-        if (entry && upsertFollowingListEntry(followingListMap, uid, entry)) {
-          listTouched = true;
-        }
-        if (toFetch.indexOf(uid) < toFetch.length - 1) {
-          await new Promise((r) => setTimeout(r, 500));
-        }
-      }
-
-      if (listTouched) {
-        await chrome.storage.local
-          .set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: followingListMap })
-          .catch(() => {});
-      }
+    if (opts?.fetchFollowingList) {
+      await readFollowingLists(stats, followingListMap);
+      report.commonFolloweeProfiles = await readFolloweeProfiles(
+        analyzeCommonFolloweesAmongCommenters(followingListMap, {
+          topN: COMMON_FOLLOWEES_SHOWN,
+          commenterUserIds: (report.allNumericCommenters || []).map((u) => String(u?.userId || '').trim()),
+          excludeUserId: broadcasterUid
+        })
+      );
     }
 
     const baseRows = liveSnapshot?.rows?.length
@@ -454,7 +494,7 @@ async function readPriorFollowEntries(liveId, currentFetchedAt) {
  * に全量行も載せ、JSON 埋め込み・全コメンター表の正本にする。
  * @param {{ topUsers?: any[], allNumericCommenters?: any[], commenterFollowDataset?: unknown }} report
  * @param {string} [liveId]
- * @param {{ cacheOnly?: boolean }} [opts]
+ * @param {{ cacheOnly?: boolean, fetchFollowingList?: boolean }} [opts]
  * @param {{ inlinePassive: boolean, watchMetaSnapshot: any }} deps
  * @returns {Promise<void>}
  */
@@ -502,7 +542,7 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
     );
 
     await attachCommenterFollowingListToReport(report, lid, broadcasterUid, {
-      skipNetworkFetch: cacheOnly
+      fetchFollowingList: Boolean(opts?.fetchFollowingList)
     }, deps);
   } catch {
     /* best-effort */

@@ -3,7 +3,7 @@
  *
  * なぜ要るか: 上限(commenterFollowingListCap.js)は upsertFollowingListEntry の中でかけている。
  *   書く所が upsert を通らずに map をいじったり、新しい書き手が増えたりすると、また上限なしで太り続ける。
- *   書き手は content(配信中に 1 名ずつ)と HTML レポート(最大 7 名)の 2 か所だけ、を断言する。
+ *   書き手は HTML レポートだけ、を断言する。配信中の自動取得は撤去した。
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,6 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const read = (rel) => String(readSourceIfPresent(path.join(repoRoot, rel)) || '').replace(/\r\n/g, '\n');
 
 const WRITERS = Object.freeze([
-  { file: 'src/extension/content-entry.js', fn: 'async function maybeFetchCommenterFollowingListBatchOnce(' },
   { file: 'src/extension/popup/report/htmlReportDocument.js', fn: 'async function attachCommenterFollowingListToReport(' }
 ]);
 
@@ -49,7 +48,7 @@ function functionBody(src, head) {
 }
 
 describe('フォロー先リストの横断キャッシュを書く所は上限を通る', () => {
-  it('書き手は content と HTML レポートの 2 か所だけ(キー文字列の直書きも無い)', () => {
+  it('書き手は HTML レポートの 1 か所だけ(キー文字列の直書きも無い)', () => {
     /** @type {string[]} */
     const writers = [];
     for (const f of walk(path.join(repoRoot, 'src'), [])) {

@@ -448,6 +448,68 @@ test('共有用に伏せる: 埋め込み JSON にフォロー情報の控えの
   for (const id of [OTHER, FOLLOWEE]) expect(html, id).not.toContain(id);
 });
 
+test('ニコ生: 同意するまでフォロー一覧を読まず、同意すると重なる人の名前が出て、やめると消える', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  await helper.evaluate((k) => chrome.storage.local.set({ [k]: false }), KEY_MARKETING_EXPORT_MASK_LABELS);
+  /** @type {string[]} */
+  const asked = [];
+  const reply = (route, data) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ meta: { status: 200 }, data }) });
+  // 1人目の一覧は空(非公開と見分けがつかない)。ほかの人は 424242 をフォローしている
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/\d+\/following\/users/, (route) => {
+    expect(route.request().headers()['x-frontend-id']).toBe('6');
+    const uid = new URL(route.request().url()).pathname.split('/')[3];
+    asked.push(uid);
+    const items = uid === '91001' ? [] : [{ id: 424242 }, { id: Number(`5${uid}`) }];
+    return reply(route, { items, summary: { followees: items.length, hasNext: false, cursor: '' } });
+  });
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/424242$/, (route) => reply(route, { user: { id: 424242, nickname: '重なりさん', icons: { small: 'https://example.test/s.jpg', large: 'https://example.test/l.jpg' } } }));
+
+  const page = await context.newPage();
+  const first = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await first;
+  await expect(page.locator('#mktFollowTasteAsk')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteOn')).toBeHidden();
+  expect(asked).toEqual([]);
+  await page.locator('#mktDoneStage').screenshot({ path: testInfo.outputPath('ask.png') });
+
+  const second = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('#mktFollowTasteYes').click();
+  const file = testInfo.outputPath('follow-taste.html');
+  await (await second).saveAs(file);
+  expect(asked).toHaveLength(COUNTS.length);
+  const report = await context.newPage();
+  await report.goto(pathToFileURL(file).href);
+  await report.locator('details').evaluateAll((xs) => xs.forEach((x) => { x.open = true; }));
+  const panel = report.locator('.mkt-cfa-following-list').first();
+  await expect(panel).toContainText(`${COUNTS.length}人を調べ、${COUNTS.length - 1}人のフォロー一覧を読めました`);
+  await expect(panel.locator('tbody tr')).toHaveCount(1);
+  await expect(panel.locator('tbody tr')).toContainText('重なりさん');
+  await expect(panel.locator('tbody tr')).toContainText(`${COUNTS.length - 1}人中 ${COUNTS.length - 1}人`);
+  await panel.screenshot({ path: testInfo.outputPath('panel.png') });
+  // 誰が誰をフォローしているかはファイルに残らない
+  expect(await fs.readFile(file, 'utf8')).not.toContain('591002');
+
+  await expect(page.locator('#mktFollowTasteOn')).toBeVisible();
+  await page.locator('#mktFollowTasteNo').click();
+  await expect(page.locator('#mktFollowTasteStopped')).toBeVisible();
+  expect(await helper.evaluate((k) => chrome.storage.local.get(k), KEY_COMMENTER_FOLLOWING_LIST_CACHE)).toEqual({});
+  await page.locator('#mktDoneStage').screenshot({ path: testInfo.outputPath('stopped.png') });
+});
+
+test('ニコ生: 名前を伏せるレポートでは、フォロー一覧の案内を出さない', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  await helper.evaluate((k) => chrome.storage.local.set({ [k]: true }), KEY_MARKETING_EXPORT_MASK_LABELS);
+  const page = await context.newPage();
+  const done = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await done;
+  await expect(page.locator('#mktDoneStage')).toBeVisible();
+  await expect(page.locator('#mktFollowTaste')).toBeHidden();
+});
+
 test.describe('動画・録画のレポート', () => {
   for (const video of VIDEOS) test(video[0], async ({ context }, testInfo) => {
     const { base, helper } = await openHelper(context);

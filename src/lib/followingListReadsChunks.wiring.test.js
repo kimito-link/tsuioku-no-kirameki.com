@@ -16,39 +16,13 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const src = readFileSync(path.join(repoRoot, 'src/extension/content-entry.js'), 'utf8').replace(/\r\n/g, '\n');
 
-/** 関数本体(次の関数宣言の手前まで)を切り出す。 */
-function functionBody(name) {
-  const start = src.indexOf(`async function ${name}(`);
-  expect(start, `${name} が見つからない(構造が変わったら本テストを見直すこと)`).toBeGreaterThan(-1);
-  const next = src.indexOf('\nasync function ', start + 10);
-  const nextSync = src.indexOf('\nfunction ', start + 10);
-  const ends = [next, nextSync].filter((n) => n > -1);
-  return src.slice(start, ends.length ? Math.min(...ends) : undefined);
-}
-
-describe('★フォロー先一覧の取得はチャンクを読む(本体キーを直読みしない)', () => {
-  it('maybeFetchCommenterFollowingListBatchOnce は readChunkedComments を呼ぶ', () => {
-    const body = functionBody('maybeFetchCommenterFollowingListBatchOnce');
-    expect(body).toContain('readChunkedComments(');
-  });
-
-  it('maybeFetchCommenterFollowingListBatchOnce は本体キーの値(bag[commentsKey])を使わず、get の対象にも入れない', () => {
-    const body = functionBody('maybeFetchCommenterFollowingListBatchOnce');
-    expect(body).not.toContain('bag[commentsKey]');
-    // get([...]) の引数に commentsKey を直接並べていない(本体キーを get しない)
-    const getAt = body.indexOf('chrome.storage.local.get([');
-    expect(getAt).toBeGreaterThan(-1);
-    const getArgs = body.slice(getAt, body.indexOf(']);', getAt));
-    expect(getArgs).not.toMatch(/\bcommentsKey\b/);
+describe('配信中のフォロー先一覧の自動取得は無い', () => {
+  it('maybeFetchCommenterFollowingListBatchOnce を呼ばない(同意の前に読みに行かない)', () => {
+    expect(src).not.toContain('maybeFetchCommenterFollowingListBatchOnce');
+    expect(src).not.toContain('NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE');
   });
 
   it('content-entry.js 全体で bag[commentsKey] を値として読む箇所が無い(別の直読みを増やさない)', () => {
     expect(src.includes('bag[commentsKey]')).toBe(false);
-  });
-
-  it('コメント一覧の変数名・以降の処理は不変(stats の入力は comments)', () => {
-    const body = functionBody('maybeFetchCommenterFollowingListBatchOnce');
-    expect(body).toMatch(/const comments = Array\.isArray\(chunkRead\?\.rows\) \? chunkRead\.rows : \[\];/);
-    expect(body).toContain('collectNumericCommentersFromComments(comments');
   });
 });
