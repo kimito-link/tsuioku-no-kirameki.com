@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "66880acdf7f13064b563bc6099662b2d99142234",
+  "reviewedSha": "e198a71fad8c3e13ae67165523480b3562b03206",
   "base": "5d036a5e67a97c5cc87e24e1b9ec64234688b4bb",
-  "at": "2026-12-27T17:04:33+00:00",
+  "at": "2026-12-27T17:53:11+00:00",
   "fixedBy": "claude",
   "what": "隠れて音の出ていない YouTube のタブでも、チャット欄のタイマーを裏方の合図で遅らせない",
   "why": "Chrome が隠れて音の出ていないタブのタイマーを減らし、YouTube が行を足せず会場のコメントが止まっていた",
@@ -11,14 +11,15 @@
     "extension-youtube/src/background-entry.js",
     "extension-youtube/src/content-chat-entry.js",
     "extension-youtube/src/content-chat-main-entry.js",
+    "src/extension/ytHiddenTimers.js",
+    "src/extension/ytHiddenTimers.test.js",
     "src/lib/youtube/ytChatHiddenRows.js",
     "src/lib/youtube/ytChatHiddenRows.test.js",
     "src/lib/youtube/ytChatRemoval.js",
     "src/lib/youtube/ytCommentFeed.test.js",
     "src/lib/youtube/ytCommentFeedPage.js",
-    "src/extension/ytHiddenTimers.js",
-    "src/extension/ytHiddenTimers.test.js",
     "src/lib/youtube/ytReplayChatJson.js",
+    "src/lib/youtube/ytResentCommentTime.test.js",
     "tests/e2e/yt-chat-recording.spec.js"
   ],
   "reviewers": [
@@ -30,7 +31,7 @@
     {
       "name": "codex",
       "status": "unavailable",
-      "reason": "この環境に Codex CLI が無い"
+      "reason": "会社PC で cross_review.py に頼んだが、本物の画面の控え(11件)があるリポでは写しの外を読ませない囲いが無い役に頼まない決まりで、呼ばれなかった"
     },
     {
       "name": "grok",
