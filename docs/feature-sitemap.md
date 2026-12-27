@@ -1561,7 +1561,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 578</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 579</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -2128,6 +2128,7 @@
 - `tests/e2e/readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
 - `tests/e2e/twitchSlateComposer.js` — Twitch の公式チャット欄の代わり(2026-12-25 に本物のページで測った動きを写した形)。
+- `tests/e2e/whowatchPage.js` — ふわっちの視聴ページの代わり(作り物の応答)と、拡張を読み込んだブラウザ。
 - `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
 - `tests/setup/animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
@@ -2158,7 +2159,8 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🏟 会場・席 (14版)
+### 🏟 会場・席 (15版)
+- `v0.1.2666` 2026-12-27 — コメントが来る前からイベント順位が見えます
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 - `v0.1.2663` 2026-12-27 — ホームへ戻ったとき、前の投稿の人が残らないように
@@ -2193,8 +2195,7 @@
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
 
-### その他 (4版)
+### その他 (3版)
 - `v0.1.2659` 2026-12-26 — 公式サイトのBGMを少し小さくしました
 - `v0.1.2653` 2026-12-26 — Kick で配信を渡り歩いても見張りが残らない
 - `v0.1.2651` 2026-12-26 — 番組を渡り歩いてもページが重くなりにくく
-- `v0.1.2646` 2026-12-26 — ニコ生以外で外した「軽い辛口」が戻らない

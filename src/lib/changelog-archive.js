@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2646',
+    date: '2026-12-26',
+    summary: 'ニコ生以外で外した「軽い辛口」が戻らない',
+    items: Object.freeze([
+      'ニコ生以外の横の欄で「軽い辛口・いじりもネガティブに数える」を外していた人が、拡張の更新のあと入った状態に戻っていたのを直しました（外した選択を引き継ぎます）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2645',
     date: '2026-12-25',
     summary: 'コメントの種類が多い配信の分析レポートを速く作ります',

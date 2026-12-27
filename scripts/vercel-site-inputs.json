@@ -52,6 +52,7 @@
     "src/extension/chProgramReadIdStore.js",
     "src/extension/composeQuickSheet.js",
     "src/extension/emotionColorOverrideBind.js",
+    "src/extension/followTasteConsent.js",
     "src/extension/hydrateNicoVideoVenueMore.js",
     "src/extension/influenceCacheClient.js",
     "src/extension/influenceFaceAuditHook.js",
