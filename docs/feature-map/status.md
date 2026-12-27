@@ -21,7 +21,7 @@ graph LR
   n_status --> n_src_extension_influenceMarks_js["extension/influenceMarks.js"]:::shared
   n_status --> n_src_extension_liveEventsPublisher_js["extension/liveEventsPublisher.js"]
   n_status --> n_src_extension_moodPrefsStorage_js["extension/moodPrefsStorage.js"]:::shared
-  n_status --> n_src_extension_phonePostRelay_js["extension/phonePostRelay.js"]
+  n_status --> n_src_extension_phonePostRelay_js["extension/phonePostRelay.js"]:::shared
   n_status --> n_src_extension_phoneVoicePublisher_js["extension/phoneVoicePublisher.js"]
   n_status --> n_src_extension_popup_influenceLane_js["extension/popup/influenceLane.js"]:::shared
   n_status --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]:::shared

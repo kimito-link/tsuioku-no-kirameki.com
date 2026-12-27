@@ -104,7 +104,8 @@
 | `KEY_CHEER_RECENT_V1` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_CH_PROGRAM_ALIAS` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js<br>extension/venue-entry.js |
 | `KEY_COMEVIEW_WINDOW_GEOMETRY` | extension/comeview-entry.js | extension/comeview-entry.js |
-| `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/popup/report/htmlReportDocument.js | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js |
+| `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/followTasteConsent.js<br>extension/popup/report/htmlReportDocument.js | extension/popup/report/htmlReportDocument.js |
+| `KEY_COMMENTER_FOLLOWING_LIST_CONSENT` | extension/followTasteConsent.js | extension/followTasteConsent.js |
 | `KEY_COMMENTER_FOLLOW_CACHE` | — | extension/content-entry.js |
 | `KEY_COMMENT_IDB_ENABLED` | — | extension/content-entry.js |
 | `KEY_COMMENT_INGEST_LOG` | extension/content-entry.js<br>extension/popup-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
