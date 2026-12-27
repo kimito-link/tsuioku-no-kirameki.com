@@ -487,6 +487,10 @@ test('ニコ生: 同意するまでフォロー一覧を読まず、同意する
   await expect(panel.locator('tbody tr')).toHaveCount(1);
   await expect(panel.locator('tbody tr')).toContainText('重なりさん');
   await expect(panel.locator('tbody tr')).toContainText(`${COUNTS.length - 1}人中 ${COUNTS.length - 1}人`);
+  // スマホの幅でも、人数の列は横に送らずに見える
+  await report.setViewportSize({ width: 390, height: 800 });
+  const count = await panel.locator('td[data-label="人数"]').boundingBox();
+  expect(count && count.x + count.width).toBeLessThanOrEqual(390);
   await panel.screenshot({ path: testInfo.outputPath('panel.png') });
   // 誰が誰をフォローしているかはファイルに残らない
   expect(await fs.readFile(file, 'utf8')).not.toContain('591002');

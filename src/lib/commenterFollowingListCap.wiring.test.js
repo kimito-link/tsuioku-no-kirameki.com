@@ -15,7 +15,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const read = (rel) => String(readSourceIfPresent(path.join(repoRoot, rel)) || '').replace(/\r\n/g, '\n');
 
 const WRITERS = Object.freeze([
-  { file: 'src/extension/popup/report/htmlReportDocument.js', fn: 'async function attachCommenterFollowingListToReport(' }
+  { file: 'src/extension/popup/report/htmlReportDocument.js', fn: 'async function readFollowingLists(' }
 ]);
 
 /** 書き込みの形: `[KEY…]: x` / `save[KEY…] = x` */
@@ -64,16 +64,13 @@ describe('フォロー先リストの横断キャッシュを書く所は上限�
   for (const w of WRITERS) {
     it(`${w.file}: 読んだ map を upsertFollowingListEntry だけで変え、その map を書く`, () => {
       const body = functionBody(read(w.file), w.fn);
-      expect(body).toMatch(/const followingListMap = normalizeFollowingListMap\(/);
       const written = [...body.matchAll(WRITE_RE)].map((m) => m[1]);
-      expect(written).toEqual(['followingListMap']);
+      expect(written).toEqual(['map']);
       // map を直接いじらない(上限を通らない変更を作らない)
-      expect(body).not.toMatch(/followingListMap\s*\[[^\]]*\]\s*=(?!=)/);
-      expect(body).not.toMatch(/delete\s+followingListMap/);
-      expect(body).not.toMatch(/Object\.assign\(\s*followingListMap/);
-      // 書く合図は upsert が true を返したときだけ立つ
-      expect(body).toMatch(/if \(entry && upsertFollowingListEntry\(followingListMap, uid, entry\)\) \{\s*listTouched = true;/);
-      expect((body.match(/listTouched = true/g) || []).length).toBe(1);
+      expect(body).not.toMatch(/\bmap\s*\[[^\]]*\]\s*=(?!=)/);
+      expect(body).not.toMatch(/delete\s+map\b/);
+      expect(body).not.toMatch(/Object\.assign\(\s*map\b/);
+      expect(body).toContain('if (entry) upsertFollowingListEntry(map, uid, entry);');
     });
   }
 

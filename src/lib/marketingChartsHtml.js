@@ -5158,14 +5158,13 @@ function commenterFollowingListPanelHtml(analytics, r) {
         : '<span class="mkt-cf-thumb mkt-cf-thumb--empty"></span>';
       return `<tr>
 <td data-label="サムネ">${wrapThumbWithProfileLink(userId, img, false)}</td>
-<td data-label="名前">${buildUserProfileLinkedLabelHtml(userId, nickname || `ID ${userId}`)}</td>
-<td data-label="ID">${escapeHtml(userId)}</td>
-<td data-label="フォローしている人" class="mkt-num">${readable}人中 ${overlapCount}人</td>
+<td data-label="名前">${buildUserProfileLinkedLabelHtml(userId, nickname || '名前を取れませんでした')}<br><small>ID ${escapeHtml(userId)}</small></td>
+<td data-label="人数" class="mkt-num">${readable}人中 ${overlapCount}人</td>
 </tr>`;
     })
     .join('');
   const table = rows
-    ? `<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>サムネ</th><th>名前</th><th>ID</th><th>フォローしている人</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ? `<div class="mkt-table-scroll"><table class="mkt-rank" style="min-width:0"><thead><tr><th>サムネ</th><th>名前</th><th>人数</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : '<p class="mkt-note">2人以上が共通してフォローしている人はいませんでした。</p>';
 
   return wrap(`<p class="mkt-note">コメントの多い人から${looked.length}人を調べ、${readable}人のフォロー一覧を読めました。そのうち2人以上がフォローしている人を、配信者本人を除いて多い順に出しています。${failed}</p>
