@@ -3466,6 +3466,34 @@ function videoComposeTarget() {
   return page && canPostVideoComment(page.service) ? page : null;
 }
 
+/**
+ * 前面の動画のコメント欄へ1件書く(background が、その動画を開いているタブへ渡す)。
+ * @param {{ service: string, key: string }} video
+ * @param {string} text
+ * @param {HTMLTextAreaElement} input
+ */
+async function sendVideoComment(video, text, input) {
+  COMMENT_POST_UI_STATE.submitting = true;
+  clearCommentPostNotice();
+  paintCommentComposeUi();
+  triggerOpSoundHandlePress();
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: video.key, text });
+    if (res?.ok) {
+      input.value = '';
+      COMMENT_KINDNESS_UI_STATE.armedText = '';
+      setCommentPostNotice('コメントを送信しました。', 'success');
+    } else {
+      setCommentPostNotice(ytCommentSendReasonText(String(res?.reason || ''), String(res?.note || ''), video.service) || '送れませんでした。', 'error');
+    }
+  } catch {
+    setCommentPostNotice('返事を受け取れませんでした。届いているかもしれないので、コメント欄を確認してください。', 'error');
+  } finally {
+    COMMENT_POST_UI_STATE.submitting = false;
+    paintCommentComposeUi();
+  }
+}
+
 function paintCommentComposeUi() {
   syncCommentWarmInvite();
   const video = videoComposeTarget();
@@ -20553,25 +20581,7 @@ async function initPopup() {
       return;
     }
     if (video) {
-      COMMENT_POST_UI_STATE.submitting = true;
-      clearCommentPostNotice();
-      paintCommentComposeUi();
-      triggerOpSoundHandlePress();
-      try {
-        const res = await chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: video.key, text });
-        if (res?.ok) {
-          if (commentInput) commentInput.value = '';
-          COMMENT_KINDNESS_UI_STATE.armedText = '';
-          setCommentPostNotice('コメントを送信しました。', 'success');
-        } else {
-          setCommentPostNotice(ytCommentSendReasonText(String(res?.reason || ''), String(res?.note || ''), video.service) || '送れませんでした。', 'error');
-        }
-      } catch {
-        setCommentPostNotice('返事を受け取れませんでした。届いているかもしれないので、コメント欄を確認してください。', 'error');
-      } finally {
-        COMMENT_POST_UI_STATE.submitting = false;
-        paintCommentComposeUi();
-      }
+      await sendVideoComment(video, text, commentInput);
       return;
     }
     // v0.1.1734: スマホの WEB版は PC の拡張に預ける(届いたかは帯の下の ⏱/✓/✓✓ で後から出す=ここでは「届いた」と言わない)。
