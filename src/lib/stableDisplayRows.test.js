@@ -42,4 +42,13 @@ describe('stableDisplayRows(中身が同じ行は前と同じ物で返す)', () 
     const other = stable('lv2', [row(1)]);
     expect(other[0]).not.toBe(first[0]);
   });
+
+  it('読み終える前に頭の部分だけが来たら前の行を保ち、読み終えたら減った行を返す', () => {
+    const stable = createStableDisplayRows();
+    const first = stable('lv1', [row(1), row(2), row(3)]);
+    expect(stable('lv1', [row(1), row(2)], false)).toBe(first);
+    expect(stable('lv1', [row(1), row(9)], false).map((r) => r.commentNo)).toEqual(['1', '9']);
+    stable('lv1', first);
+    expect(stable('lv1', [row(1), row(2)])).toHaveLength(2);
+  });
 });

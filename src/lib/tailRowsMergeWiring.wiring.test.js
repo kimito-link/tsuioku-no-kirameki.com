@@ -26,7 +26,7 @@ describe('テールの連結は mergeTailRowsIntoDisplay を通す', () => {
       expect(src).toContain("from '../lib/mergeTailRowsIntoDisplay.js'".replace('../lib/', file.startsWith('src/lib/') ? './' : '../lib/'));
       const uses = src.match(/mergeTailRowsIntoDisplay\(/g) || [];
       expect(uses.length).toBeGreaterThanOrEqual(min);
-      if (file.endsWith('popup-entry.js')) expect((src.match(/arr = withTailRows\(arr\)/g) || []).length).toBe(2);
+      if (file.endsWith('popup-entry.js')) expect((src.match(/arr = withTailRows\(arr[,)]/g) || []).length).toBe(2);
     });
   }
 

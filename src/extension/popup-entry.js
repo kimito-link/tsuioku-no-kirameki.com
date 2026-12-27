@@ -15936,16 +15936,16 @@ async function refresh() {
   };
   // まだ本体に畳み込まれていない新着を足す(書き戻しは本体だけなので二重に残らない)。
   //   配信中にはじめて書いた人は、しばらくここにしか居ない。名前と顔もここで覚える。
-  const withTailRows = (/** @type {PopupCommentEntry[]} */ rows) => {
-    if (!tailDisplayRows.length) return stableDisplayRows(lv, rows);
+  const withTailRows = (/** @type {PopupCommentEntry[]} */ rows, settled = true) => {
+    if (!tailDisplayRows.length) return stableDisplayRows(lv, rows, settled);
     const learned = popupMergeUserCommentProfileCache(tailDisplayRows);
     if (learned.cacheTouched) offerProfileCacheChanges();
-    return stableDisplayRows(lv, mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv })); // 中身が同じ新着は前の行のまま(下流の控えを外さない)
+    return stableDisplayRows(lv, mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv }), settled); // 中身が同じ新着は前の行のまま(下流の控えを外さない)
   };
   _refreshStageClock.enter('apply', Date.now());
   arr = await applyStoredCommentEntries(arr, readCommentsOk);
   _refreshStageClock.enter('paint', Date.now());
-  arr = withTailRows(arr); // v0.1.1678: summary 由来の arr と tail は同じ直近コメントを指す=重複を畳む(25+25=50 の二重を防ぐ)。
+  arr = withTailRows(arr, !canReuseHeavyChunkRead); // 使い回しの回は、すぐあとの全件の回で確定する。v0.1.1678: summary 由来の arr と tail は同じ直近コメントを指す=重複を畳む(25+25=50 の二重を防ぐ)。
   // v0.1.117x(story-diag-realtime-sync設計 §E-箇所2): 件数の正本はnls_panel_summary_<lv>
   //   (content-entry.jsのpopup非依存publish)。不在時のみarr.lengthへfallback(§12.8: maxで
   //   混ぜない)。panelLiveSummaryは16048行目でrefresh内に既に読み込み・検証済み。

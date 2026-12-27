@@ -18,19 +18,24 @@
 function sameFields(a, b) {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  // 行が1つ抜けると後ろの10万行が全部ずれて並ぶ。違う行は、項目を全部並べる前にここで分かる
+  if (a.commentNo !== b.commentNo || a.text !== b.text) return false;
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((k) => k in b && a[k] === b[k]);
 }
 
 /**
  * 配信ごとに、最後に渡した行を覚えておく。
- * @returns {<T>(liveId: string, rows: T[]) => T[]} 前と全部同じなら前の配列そのもの
+ * settled が false(全部を読み終える前)のとき、前の行の頭の部分だけが来たら前の行を返す。
+ *   新着をまとめ直した直後は、まとめた分が一瞬どちらにも無く、行が減って見えるため(減った行で数え直すと10万行ぶんやり直しになる)。
+ *   本当に減ったときは、読み終えた回(settled)で減る。
+ * @returns {<T>(liveId: string, rows: T[], settled?: boolean) => T[]} 前と全部同じなら前の配列そのもの
  */
 export function createStableDisplayRows() {
   let lastId = '';
   /** @type {any[]} */
   let last = [];
-  return (liveId, rows) => {
+  return (liveId, rows, settled = true) => {
     if (!Array.isArray(rows)) return rows;
     if (liveId !== lastId) last = [];
     lastId = liveId;
@@ -43,7 +48,7 @@ export function createStableDisplayRows() {
       out[i] = last[i];
     }
     const next = out ?? rows;
-    if (next.length === last.length && next.every((r, i) => r === last[i])) return last;
+    if ((next.length === last.length || (!settled && next.length > 0 && next.length < last.length)) && next.every((r, i) => r === last[i])) return last;
     last = next;
     return next;
   };
