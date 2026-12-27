@@ -2,6 +2,7 @@
 import { VENUE_OWN_WINDOW_CLASS, VENUE_WINDOW_VIDEO_CLASS, YOUTUBE_PLAYER_PAGE } from '../lib/venueWindowVideo.js';
 import { KEY_VENUE_WINDOW_VIDEO } from '../lib/storageKeys.js';
 import { createInFlightJoinByKey } from '../lib/inFlightJoinByKey.js';
+import { matchedTabUrl } from '../lib/tabUrlMatch.js';
 
 /** 中継ページから何も言ってこないときに、出せなかったと決めるまでの時間。 */
 const REPORT_WAIT_MS = 15_000;
@@ -30,7 +31,8 @@ export function focusOrOpenWatchTab(url, matches) {
 async function focusOrOpenWatchTabOnce(url, matches) {
   // YouTube 系の画面ではタブの url がニコ生の形に写されていて、本物は __ytUrl にある
   const tabs = /** @type {Array<chrome.tabs.Tab & { __ytUrl?: string }>} */ (await chrome.tabs.query({}));
-  const hit = tabs.find((t) => matches(t.__ytUrl || t.url || ''));
+  // 開いたばかりで読み込み中のタブは url が空で pendingUrl にだけ行き先がある(2026-12-27)
+  const hit = tabs.find((t) => (t.__ytUrl ? matches(t.__ytUrl) : matchedTabUrl(t, matches) !== ''));
   if (hit?.id === undefined) {
     if (url) await chrome.tabs.create({ url });
     return;
