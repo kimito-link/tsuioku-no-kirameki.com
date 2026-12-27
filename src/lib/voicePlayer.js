@@ -845,6 +845,8 @@ export class VoicePlayer {
   async enable({ persist = true } = {}) {
     if (this.isObsMode()) return;
     const serial = this._intentSerial;
+    // ON にし直したら、鳴らずに休んでいた PC の声もすぐ試す(休みが残ると最大60秒は無音だった)。
+    if (!this.readingWanted) this._resetLightHealth();
     this.readingWanted = true;
     this._emitToggle();
     if (persist && this.storage && serial === this._intentSerial && this.readingWanted) {
@@ -1818,6 +1820,11 @@ export class VoicePlayer {
     }
   }
 
+  _resetLightHealth() {
+    this._lightHealth.reset();
+    this.diag.lightVoiceSilent = false;
+  }
+
   /** ページがクリック・キー操作されたら、止められていた PC の声をもう一度試せるようにする。 */
   _listenForActivation() {
     const g = /** @type {any} */ (this._activationTarget);
@@ -1831,8 +1838,7 @@ export class VoicePlayer {
       this._activationListening = false;
       this._lightBlocked = false;
       this.diag.lightVoiceBlocked = false;
-      this._lightHealth.reset();
-      this.diag.lightVoiceSilent = false;
+      this._resetLightHealth();
       this.diag.lightActivatedAt = Date.now();
       this._emitDiag();
       this._updateLagNotice();
