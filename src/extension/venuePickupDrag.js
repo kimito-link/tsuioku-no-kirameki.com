@@ -20,6 +20,8 @@ import {
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
 import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE } from '../lib/storageKeys.js';
+import { isOutsideVenueWindow } from '../lib/venueWindowGeometry.js';
+import { carryVenueWindow } from './venueMoveDrag.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
 
 /** 会場で人が並ぶ所。[スクロールの枠, その中の人]。枠の外に隠れた人は数えない。 */
@@ -47,15 +49,16 @@ const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
+ * @param {{ request: (extra?: object) => Promise<any>, open: () => void, onWho: (fn: any) => void }} [windowed] PICK UP だけの別ウィンドウ(venuePickupWindow.js)。窓の外まで引っぱると、これになってポインタについてくる
  * @returns {{ scaleWidth: (px: number) => number, placeSoon: () => void, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, moved: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
-export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
+export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed) {
   /** @type {{ cx:number, top:number } | null} */
   let savedPos = null;
   /** 一度でも動かしたことがあるか(保存キーが在る=null でも学習済み)。無ければ初めて出たときに案内を数秒出す。 */
   let learned = true;
   let introShown = false;
-  /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean } | null} */
+  /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
   /** 直前の押下がドラッグだったか(その後に来る click で発言パネルを開かない)。 */
   let justDragged = false;
@@ -106,7 +109,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   Object.assign(grip.style, { flex: '0 0 auto', marginLeft: 'auto', fontSize: '22px', lineHeight: '1', color: 'rgba(31, 35, 40, 0.4)', letterSpacing: '-2px' });
   const hint = root.ownerDocument.createElement('span');
   hint.className = 'nlsb-pickup__hint';
-  hint.textContent = openWho ? '✋ ドラッグで移動 ・ 顔か名前をクリックでこの人の発言' : '✋ ドラッグで動かせます(ダブルクリックで元の位置)';
+  hint.textContent = openWho ? '✋ ドラッグで移動(ブラウザの外へも) ・ 顔か名前をクリックでこの人の発言' : '✋ ドラッグで動かせます(ダブルクリックで元の位置)';
   hint.setAttribute('aria-hidden', 'true');
   Object.assign(hint.style, {
     position: 'absolute', top: '-30px', right: '18px', padding: '3px 10px', borderRadius: '999px',
@@ -133,6 +136,12 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   const biggerBtn = sizeBtn('A＋', '文字を大きく(最大は画面いっぱい)');
   const maxBtn = sizeBtn('最大', '画面いっぱいにする');
   sizeBar.append(smallerBtn, biggerBtn, maxBtn);
+  if (windowed) {
+    windowed.onWho(openWho);
+    const outBtn = sizeBtn('↗', 'PICK UP だけを別ウィンドウにする(ほかのモニターへも動かせます)');
+    outBtn.addEventListener('click', () => windowed.open());
+    sizeBar.append(outBtn);
+  }
   grip.style.marginLeft = '0';
   root.append(sizeBar, grip, hint);
   root.addEventListener('pointerenter', () => { sizeBar.style.opacity = '1'; });
@@ -283,6 +292,16 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       showHint(false);
     }
     ev.preventDefault();
+    const at = { x: ev.screenX, y: ev.screenY };
+    if (d.carry) return d.carry.move(at);
+    if (windowed && isOutsideVenueWindow(at, window)) {
+      // 会場と同じ: 窓の外(ほかのモニター)まで来たら、別ウィンドウになってポインタについてくる。
+      //   ページ側は、消すとつかんだ手が外れるので、離すまで見えなくするだけ
+      root.style.opacity = '0';
+      const back = () => { root.style.opacity = ''; relayout(); };
+      d.carry = carryVenueWindow(windowed.request, at, { onDone: back, onFail: () => { drag = null; root.removeAttribute('data-dragging'); back(); } });
+      return;
+    }
     const L = layoutEl.getBoundingClientRect();
     const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, L, root.getBoundingClientRect(), viewportBounds(L));
     writePos(p.left, p.top);
@@ -296,6 +315,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     if (!d.moved) return;
     justDragged = true;
     learned = true;
+    if (d.carry) return d.carry.drop();
     const L = layoutEl.getBoundingClientRect();
     const r = root.getBoundingClientRect();
     const toSave = venuePickupPosToSave({ left: r.left + r.width / 2 - L.left, top: r.top - L.top }, L);
@@ -306,6 +326,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   };
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
+  root.addEventListener('lostpointercapture', endDrag); // 窓が増えたときに OS がつかみを外しても、運んだ所で終わる
   root.addEventListener('dblclick', (ev) => {
     if (ev.target instanceof Element && ev.target.closest('a[href], .nlsb-pickup__size')) return;
     if (openWho && ev.target instanceof Element && whoTargets().some((el) => el.contains(/** @type {Node} */ (ev.target)))) return; // 顔・名前はクリック=発言パネル

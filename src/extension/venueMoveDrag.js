@@ -239,6 +239,16 @@ export function bindVenueWindowGrip(seating) {
   setFixedLabel(grip, '⋮⋮ 動かす');
   grip.title = 'つかんでこのウィンドウごと動かす(ほかのモニターへも)';
   bar.prepend(grip);
+  bindWindowDrag(bar, (target) => isVenueMoveStart(target, bar));
+}
+
+/**
+ * つかんだ所で、この別ウィンドウを窓ごと動かす(会場の持ち手と、PICK UP だけの窓)。
+ * @param {HTMLElement} handle
+ * @param {(target: EventTarget | null) => boolean} canStart
+ */
+export function bindWindowDrag(handle, canStart) {
+  const windows = globalThis.chrome.windows;
   /** @type {{ id: number, left: number, top: number, x: number, y: number } | null} */
   let drag = null;
   /** @type {{ left: number, top: number } | null} */
@@ -251,18 +261,18 @@ export function bindVenueWindowGrip(seating) {
     busy = true;
     windows.update(windows.WINDOW_ID_CURRENT, pos).catch(() => {}).finally(() => { busy = false; flush(); });
   };
-  bar.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !isVenueMoveStart(e.target, bar)) return;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !canStart(e.target)) return;
     drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY };
-    try { bar.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
+    try { handle.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
     e.preventDefault();
   });
-  bar.addEventListener('pointermove', (e) => {
+  handle.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     pending = venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY });
     flush();
   });
   const end = (/** @type {PointerEvent} */ e) => { if (drag && e.pointerId === drag.id) drag = null; };
-  bar.addEventListener('pointerup', end);
-  bar.addEventListener('pointercancel', end);
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
 }
