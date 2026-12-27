@@ -2830,7 +2830,7 @@ export function mountVenueBarButton(options = {}) {
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
-  stageLayout.append(crowdCanvas, ...new Set([pickupHost, safeArea]), charFrameLayer, seating, center, residentsLayer, pickupEls.root);
+  stageLayout.append(crowdCanvas, ...new Set([pickupHost, safeArea]), charFrameLayer, seating, center, residentsLayer);
   // 吹き出し専用の最上位レイヤー(会議確定A): 席コンテナの overflow:hidden の外に置くことで
   //   セリフがクリップされず・アバターに潜らない。席の座標を測ってこの上に頭上配置する。
   const bubbleLayer = document.createElement('div');
@@ -2857,7 +2857,9 @@ export function mountVenueBarButton(options = {}) {
   //   DOM数は人数非依存)。stage.appendの最後に置くことで、同z-index(6)の常駐レイヤーより
   //   DOM順で手前に来る。
   const hoverCardEl = createVenueHoverCardEl(document);
-  stage.append(stageLayout, bubbleLayer, rosterPanel, speechPanel, diagPanel, hoverCardEl);
+  // PICK UP は吹き出しの層(.nlsb-bubble-layer z5)より手前に置く。stageLayout(z1)の中だと、大きくしたとき吹き出しが本文の上に乗った。
+  //   位置は今までどおり stageLayout を基準にした px で、書くときに親との差を足す(venuePickupDrag.js)。
+  stage.append(stageLayout, bubbleLayer, pickupEls.root, rosterPanel, speechPanel, diagPanel, hoverCardEl);
 
   // 2026-07-30(wayfinder→to-spec方式・venue-avatar-hover-preview-SPEC.md §4.3/§7):
   //   委譲リスナー2個(seatsHost/topBarList)+シングルトンカードのみ。タイル個別リスナー・
