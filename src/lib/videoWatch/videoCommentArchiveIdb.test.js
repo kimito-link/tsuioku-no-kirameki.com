@@ -32,6 +32,16 @@ describe('ytVideoCommentArchive(記録の箱)', () => {
     expect((await idb.scanYtCommentsByVideoIdPrefix('vc:')).counts).toEqual({ 'vc:sm1': 8 });
   });
 
+  it('控えが無ければ空・読み取りに失敗したら投げる(0件と取り違えない)', async () => {
+    const { arc } = await fresh();
+    expect(await arc.readVideoCommentArchive('vc:sm1')).toEqual([]);
+    await arc.queueVideoCommentArchive('vc:sm1', rowsOf('a', 5));
+    const broken = vi.spyOn(IDBIndex.prototype, 'getAll').mockImplementation(() => { throw new Error('read failed'); });
+    await expect(arc.readVideoCommentArchive('vc:sm1')).rejects.toThrow('read failed');
+    broken.mockRestore();
+    expect(await arc.readVideoCommentArchive('vc:sm1')).toHaveLength(5);
+  });
+
   it('先に入った行へ、あとから届いたアイコンの URL を書き足す(空で消さない)', async () => {
     const { arc } = await fresh();
     const withIcon = rowsOf('a', 2).map((r) => ({ ...r, iconUrl: `https://yt3.ggpht.com/${r.commentId}` }));
