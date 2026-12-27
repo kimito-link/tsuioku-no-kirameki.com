@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "e245d08410fe2c36f75970ad0c7d4bdf7ee93f22",
+  "base": "5f8ca99dd4489a89cc273819f9069c931abb39d3",
+  "at": "2026-12-27T10:37:51+00:00",
+  "fixedBy": "claude",
+  "what": "会場の「応援者トップ」の右に、その配信が出ているイベントの順位(この配信の順位・点・1つ上までの差・上位3人)を出す。ニコ生は保存値、ふわっち・SHOWROOM・ミクチャは公式の口(eventStandingReader.js)から読む。見出しに部門とイベントの名前を出し、2つ以上あれば「1/2」で切り替える",
+  "why": "りんく「会場モードに イベント関連のランキングをだすのはこれからですか?」「どのプラットフォームでもそうですよ」",
+  "focus": "配信を切り替えたときに前の配信の順位が残らないか・公式が隠している点や推定の数を出していないか・ブロック/部門/年間の順位をイベント全体の順位と取り違えていないか・会場を閉じている間に通信しないか・狭い幅で帯が崩れないか",
+  "files": [
+    ".cross-review/20261227-3707a0c6.json",
+    ".pending-changelog/venue-event-ranking.md",
+    "extension-youtube/src/eventStandingReader.js",
+    "extension-youtube/src/venue-inline-entry.js",
+    "extension-youtube/src/ytEventStanding.js",
+    "extension-youtube/src/ytVenueEventBoards.js",
+    "extension-youtube/src/ytVenueStandaloneSources.js",
+    "src/extension/eventStandingReader.test.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueEventBoard.js",
+    "src/extension/venueEventBoard.test.js",
+    "src/extension/venuePickupDrag.js",
+    "src/lib/influenceFaceAudit.js",
+    "src/lib/platform/eventStandingParsers.js",
+    "src/lib/venueEventBoardView.js",
+    "src/lib/venueEventBoardView.test.js",
+    "src/lib/venueFit.js",
+    "tests/e2e/mixch-recording.spec.js",
+    "tests/e2e/showroom-recording.spec.js",
+    "tests/e2e/venue-fit.spec.js",
+    "tests/e2e/venueProbe.js",
+    "tests/e2e/whowatch-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 46h53m)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

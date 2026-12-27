@@ -9,11 +9,12 @@ import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
 import { requestWatchSnapshotViaTabs } from '../../src/lib/venueStatCardsSelf.js';
 import { videoCardWrapForPseudoLv, videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
+import { readPlatformEventBoards } from './ytVenueEventBoards.js';
 import { createYtVenueStandaloneCommentFeed } from './ytVenueStandaloneCommentFeed.js';
 
 /**
  * @param {string} lv 別窓の会場の ?lv=(疑似 lv)
- * @returns {{ getVideoBoard: () => Promise<any>, getStatCardsSource: () => Promise<any>, videoCommentFeed: ReturnType<typeof createYtVenueStandaloneCommentFeed> }}
+ * @returns {{ getVideoBoard: () => Promise<any>, getStatCardsSource: () => Promise<any>, readEventBoards: typeof readPlatformEventBoards, videoCommentFeed: ReturnType<typeof createYtVenueStandaloneCommentFeed> }}
  */
 export function ytVenueStandaloneOptions(lv) {
   const want = String(lv || '').trim().toLowerCase();
@@ -26,6 +27,7 @@ export function ytVenueStandaloneOptions(lv) {
   return {
     // v0.1.2304: 別窓でも「全 N 件のうち M 件」と「コメントを全部読む」を出す(視聴ページの中の会場と同じ行)
     videoCommentFeed: createYtVenueStandaloneCommentFeed(want),
+    readEventBoards: readPlatformEventBoards,
     // 会場は種類が 'video' のときだけ呼ぶ(venueVideoGrid.js)。一度も合うカードが無ければ null=席は出さない
     getVideoBoard: async () => {
       const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]); // v0.1.2322: ニコ動のカードも

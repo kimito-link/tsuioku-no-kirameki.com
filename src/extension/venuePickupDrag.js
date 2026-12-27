@@ -25,7 +25,7 @@ import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLoca
 /** 会場で人が並ぶ所。[スクロールの枠, その中の人]。枠の外に隠れた人は数えない。 */
 const FACE_AREAS = [
   ['.nlsb-topbar-list', '.nlsb-topbar-cell'],
-  ['.nlsb-topbar', '.nlsb-topbar-official'],
+  ['.nlsb-topbar', '.nlsb-topbar-official, .nlsb-topbar-event'],
   ['.nlsb-seats', '.nl-story-userlane-cell, .nlsb-vgrid-unit, .nlsb-seat:not(.nlsb-is-empty)']
 ];
 

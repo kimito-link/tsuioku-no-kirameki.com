@@ -427,7 +427,7 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js';
+import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { createVenueEventBoard, VENUE_EVENT_BOARD_CSS } from './venueEventBoard.js';
 import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
@@ -2251,7 +2251,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     padding: 0;
   }
 
-  ${VENUE_VIDEO_GRID_CSS} ${VENUE_OFFICIAL_BOARD_CSS}
+  ${VENUE_VIDEO_GRID_CSS} ${VENUE_OFFICIAL_BOARD_CSS} ${VENUE_EVENT_BOARD_CSS}
 `;
 
 // colorFromKey(名前/IDから色生成)は person-tile-unify 第3コミットで不要になり削除。
@@ -2437,7 +2437,7 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, canPostComment?: () => boolean, postReasonText?: (reason: string, note?: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string, getVposBaseMs?: () => number|null, windowPage?: Parameters<typeof createVenueWindowVideo>[1]['page'] }} options windowPage: 別ウィンドウの会場だけ(元のタブを前に出す・映像の枠)
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, canPostComment?: () => boolean, postReasonText?: (reason: string, note?: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, readEventBoards?: Parameters<typeof createVenueEventBoard>[0]['read'], videoCommentFeed?: any, isLivePage?: () => boolean, getChannelLiveId?: () => string, getVposBaseMs?: () => number|null, windowPage?: Parameters<typeof createVenueWindowVideo>[1]['page'] }} options windowPage: 別ウィンドウの会場だけ(元のタブを前に出す・映像の枠)
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
@@ -2686,7 +2686,9 @@ export function mountVenueBarButton(options = {}) {
   topBarList.className = 'nlsb-topbar-list';
   topBar.append(topBarLabel, topBarList);
   const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), markFor: venueInfluenceMarkFor, onMarksChange: onVenueInfluenceChange }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
+  const eventBoard = createVenueEventBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), isShown: () => open && !isPageHidden(), read: options.readEventBoards }); // 2026-12-27: イベントの順位(配信者どうし)
   topBar.appendChild(officialBoard.el);
+  topBar.appendChild(eventBoard.el);
   const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: !!composeBox, noteHost: () => topBar, onChange: controls.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
 
   const seatsHost = document.createElement('div');
@@ -3576,7 +3578,7 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      syncPanelPresence(); officialBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
+      syncPanelPresence(); officialBoard.tick(); void eventBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } controls.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
@@ -3694,7 +3696,7 @@ export function mountVenueBarButton(options = {}) {
       adoptVoiceBroadcasterCtx(changes[KEY_LIVE_BROADCASTER_CTX].newValue);
     }
     adoptVenueEmoteBag(rememberedEmoteChanges(changes));
-    officialBoard.onStorageChanged(changes);
+    officialBoard.onStorageChanged(changes); eventBoard.onStorageChanged(changes);
   });
 
   // Phase A(2026-07-05): マイ効果音(IndexedDB取込+割当)。起動時+customSoundRev変化時に
@@ -5337,7 +5339,7 @@ export function mountVenueBarButton(options = {}) {
     _lastTopBarSig = ''; topSupporterFaces.reset();
     topBar.hidden = true;
     topBarList.replaceChildren(); officialBoard.reset();
-    renderSeats([]); loadingSign.paint();
+    renderSeats([]); eventBoard.reset(); loadingSign.paint();
   };
 
   let residentsRendered = false;
