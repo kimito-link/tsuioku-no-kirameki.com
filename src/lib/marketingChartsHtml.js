@@ -56,6 +56,7 @@ import {
 /** 振り返りで受取（推定）を出すサービス(応援を記録するサービス。金額は公式の率がある YouTube・Kick・Twitch だけ) */
 const MARKETING_TAKE_HOME_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 import { buildCommenterFollowAnalytics } from './commenterFollowAnalytics.js';
+import { isFollowingListReadable } from './commenterFollowingListCache.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { memberAccountBadgeHtml } from './accountStatusKind.js';
 import {
@@ -5115,7 +5116,7 @@ ${distTable('LV 分布', levelRows)}
       : '';
   return `<div class="mkt-cfa-profile">
 <h3 class="mkt-subhead">コメンターのフォロー先・属性傾向</h3>
-<p class="mkt-note">フォロー先リスト自体は取得していません。各コメンターの「フォロー数（followee）」・LV・プレミアム率から、視聴者層の広がりを推定します。</p>
+<p class="mkt-note">各コメンターのフォロー数・LV・プレミアム率から、視聴者層の広がりを推定します。</p>
 ${insights}
 ${distGrid}
 </div>`;
@@ -5126,64 +5127,49 @@ ${distGrid}
  * @param {import('./marketingAggregate.js').MarketingReport} r
  */
 function commenterFollowingListPanelHtml(analytics, r) {
-  const cov = r.followingListCoverage;
-  const notes = [];
-  if (cov?.loginRequired > 0) {
-    notes.push(
-      'ニコニコにログインした状態でレポートを出力すると、上位コメンターのフォロー先一覧が取得できます。'
-    );
+  const lists = r.commenterFollowingListCache || {};
+  const looked = analytics.rows.filter((row) => lists[row.userId]);
+  const readable = looked.filter((row) => isFollowingListReadable(lists[row.userId])).length;
+  const wrap = (/** @type {string} */ body) =>
+    `<div class="mkt-cfa-following-list"><h3 class="mkt-subhead">コメントした人がよくフォローしている人</h3>${body}</div>`;
+  if (!looked.length) {
+    return wrap('<p class="mkt-note">まだ調べていません。レポートを作り終えた画面から調べられます。</p>');
   }
-  if ((cov?.error ?? 0) > 0 && !(cov?.loginRequired ?? 0)) {
-    notes.push(
-      `${cov.error}名のフォロー一覧取得に失敗しました。ログイン状態を確認のうえ、レポートを再出力してください。`
-    );
-  }
-  if (cov?.notAttempted > 0 && (cov?.attempted ?? 0) === 0) {
-    notes.push('フォロー一覧は未取得です。配信中またはレポート出力時に上位コメンターから順に取得します。');
-  }
-  const noteHtml = notes.length
-    ? notes.map((line) => `<p class="mkt-spec-note">${escapeHtml(line)}</p>`).join('')
+  const failed = r.followingListCoverage?.error || r.followingListCoverage?.loginRequired
+    ? ' 読めなかった人は、レポートを作り直すともう一度調べます。'
     : '';
+  if (!readable) {
+    return wrap(`<p class="mkt-note">${looked.length}人を調べましたが、フォロー一覧が空か非公開でした。${failed}</p>`);
+  }
 
   const bf = analytics.broadcasterFollow;
   const bfCard =
     bf.broadcasterUserId && bf.sampleSize > 0
-      ? `<div class="mkt-cfa-stat"><span>配信者フォロー</span><strong>${escapeHtml(String(bf.followedCount))} / ${escapeHtml(String(bf.sampleSize))}名（${escapeHtml(String(bf.pct))}%）</strong><small>フォロー一覧取得済みコメンター</small></div>`
+      ? `<div class="mkt-cfa-stats"><div class="mkt-cfa-stat"><span>配信者をフォロー</span><strong>${bf.followedCount} / ${bf.sampleSize}人（${bf.pct}%）</strong><small>フォロー一覧を読めた人のうち</small></div></div>`
       : '';
 
-  const commonRows = (analytics.commonFollowees || [])
-    .slice(0, 15)
-    .map(
-      (row) => `<tr>
-<td data-label="userId">${buildUserProfileLinkedLabelHtml(row.userId, row.userId)}</td>
-<td data-label="重複" class="mkt-num">${formatEventRankingNumber(row.overlapCount)}名</td>
-</tr>`
-    )
+  const profiles = r.commonFolloweeProfiles || {};
+  const rows = analytics.commonFollowees
+    .map(({ userId, overlapCount }) => {
+      const { nickname = '', avatarUrl = '' } = profiles[userId] || {};
+      const src = resolveReportUserThumbSrc({ userId, avatarUrl });
+      const img = src
+        ? `<img class="mkt-cf-thumb" src="${escapeHtml(src)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(src, userId)}>`
+        : '<span class="mkt-cf-thumb mkt-cf-thumb--empty"></span>';
+      return `<tr>
+<td data-label="サムネ">${wrapThumbWithProfileLink(userId, img, false)}</td>
+<td data-label="名前">${buildUserProfileLinkedLabelHtml(userId, nickname || '名前を取れませんでした')}<br><small>ID ${escapeHtml(userId)}</small></td>
+<td data-label="人数" class="mkt-num">${readable}人中 ${overlapCount}人</td>
+</tr>`;
+    })
     .join('');
+  const table = rows
+    ? `<div class="mkt-table-scroll"><table class="mkt-rank" style="min-width:0"><thead><tr><th>サムネ</th><th>名前</th><th>人数</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : '<p class="mkt-note">2人以上が共通してフォローしている人はいませんでした。</p>';
 
-  const commonTable = commonRows
-    ? `<h3 class="mkt-subhead">共通フォロー先 TOP</h3>
-<p class="mkt-note">複数の上位コメンターが共通してフォローしている userId です。</p>
-<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>userId</th><th>重複人数</th></tr></thead><tbody>${commonRows}</tbody></table></div>`
-    : '';
-
-  // v0.1.1854: 取得失敗の案内は上の注記と同じ内容が二重に出ていた=注記があるときは失敗系の行を出さない。
-  const followingInsightLines = (analytics.followingListInsights || []).filter(
-    (line) => !(noteHtml && /取得に失敗|ログイン/.test(String(line)))
-  );
-  const insights = followingInsightLines.length
-    ? `<ul class="mkt-insight-list">${followingInsightLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
-    : '';
-
-  if (!noteHtml && !bfCard && !commonTable && !insights) return '';
-
-  return `<div class="mkt-cfa-following-list">
-<h3 class="mkt-subhead">フォロー先一覧分析</h3>
-${noteHtml}
-${insights}
-<div class="mkt-cfa-stats">${bfCard}</div>
-${commonTable}
-</div>`;
+  return wrap(`<p class="mkt-note">コメントの多い人から${looked.length}人を調べ、${readable}人のフォロー一覧を読めました。そのうち2人以上がフォローしている人を、配信者本人を除いて多い順に出しています。${failed}</p>
+${bfCard}
+${table}`);
 }
 
 /**

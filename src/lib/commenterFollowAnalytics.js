@@ -13,6 +13,7 @@ import {
   computeAllSupporterPowers,
   buildSupporterPowerSummary
 } from './supporterPowerScoring.js';
+import { isFollowingListReadable } from './commenterFollowingListCache.js';
 
 export const COMMENTER_FOLLOW_CSV_BOM = '\ufeff';
 
@@ -105,7 +106,6 @@ export const COMMENTER_FOLLOW_CSV_BOM = '\ufeff';
  *   followTiming: CommenterFollowTimingAnalysis,
  *   broadcasterFollow: CommenterBroadcasterFollowAnalysis,
  *   commonFollowees: CommenterCommonFolloweeRow[],
- *   followingListInsights: string[],
  *   supporterPowerRows?: SupporterPowerRowEx[],
  *   supporterPowerSummary?: {
  *     sampleSize: number,
@@ -810,13 +810,14 @@ export function analyzeCommenterBroadcasterFollow(rows, listMap = {}, broadcaste
     if (!uid || seen.has(uid)) continue;
     seen.add(uid);
     const hit = asRecord(map[uid]);
-    if (!hit || hit.status !== 'ok') {
+    const follows = isFollowingListReadable(hit) && /** @type {unknown[]} */ (hit.userIds).map(String).includes(bUid);
+    // 中身の無い一覧と、途中までしか読めず配信者が見つからない一覧は、フォローしているか分からないので母数に入れない
+    if (!isFollowingListReadable(hit) || (hit.truncated === true && !follows)) {
       notFetchedCount += 1;
       continue;
     }
     sampleSize += 1;
-    const ids = Array.isArray(hit.userIds) ? hit.userIds.map((v) => String(v)) : [];
-    if (bUid && ids.includes(bUid)) followedCount += 1;
+    if (follows) followedCount += 1;
   }
   return {
     followedCount,
@@ -827,10 +828,13 @@ export function analyzeCommenterBroadcasterFollow(rows, listMap = {}, broadcaste
   };
 }
 
+/** レポートに出す共通フォロー先の人数 */
+export const COMMON_FOLLOWEES_SHOWN = 10;
+
 /**
  * 複数コメンターが共通してフォローしている userId TOP。
  * @param {Record<string, unknown>} [listMap] 全部の配信で使い回す控え(見た配信ごとに人が足されていく)
- * @param {{ topN?: number, minOverlap?: number, commenterUserIds?: readonly string[] }} [opts] commenterUserIds: この配信でコメントした人。渡すとその人たちだけで数える
+ * @param {{ topN?: number, minOverlap?: number, commenterUserIds?: readonly string[], excludeUserId?: string }} [opts] commenterUserIds: この配信でコメントした人。渡すとその人たちだけで数える。excludeUserId: 配信者など、重なりから外す人
  * @returns {CommenterCommonFolloweeRow[]}
  */
 export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
@@ -846,6 +850,7 @@ export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
   /** @type {Map<string, number>} */
   const counter = new Map();
   const only = Array.isArray(opts.commenterUserIds) ? new Set(opts.commenterUserIds) : null;
+  const excludeUid = String(opts.excludeUserId || '').trim();
   for (const [commenterUid, entryRaw] of Object.entries(map)) {
     if (only && !only.has(commenterUid)) continue;
     const entry = asRecord(entryRaw);
@@ -854,7 +859,7 @@ export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
     const seen = new Set();
     for (const rawId of ids) {
       const uid = String(rawId || '').trim();
-      if (!/^\d{1,18}$/.test(uid) || seen.has(uid)) continue;
+      if (!/^\d{1,18}$/.test(uid) || seen.has(uid) || uid === excludeUid) continue;
       seen.add(uid);
       counter.set(uid, (counter.get(uid) || 0) + 1);
     }
@@ -864,40 +869,6 @@ export function analyzeCommonFolloweesAmongCommenters(listMap = {}, opts = {}) {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, topN)
     .map(([userId, overlapCount]) => ({ userId, overlapCount }));
-}
-
-/**
- * @param {CommenterBroadcasterFollowAnalysis} broadcasterFollow
- * @param {{ attempted?: number, ok?: number, forbidden?: number, loginRequired?: number, error?: number, notAttempted?: number }|undefined} coverage
- * @returns {string[]}
- */
-export function buildCommenterFollowingListInsights(broadcasterFollow, coverage) {
-  /** @type {string[]} */
-  const lines = [];
-  if (coverage?.loginRequired > 0) {
-    lines.push(
-      'ニコニコにログインした状態でレポートを出力すると、上位コメンターのフォロー先一覧が取得できます。'
-    );
-  }
-  if (coverage?.error > 0 && !coverage?.loginRequired) {
-    lines.push(
-      `${coverage.error}名のフォロー一覧取得に失敗しました。ニコニコにログインしているか確認し、レポートを再出力してください。`
-    );
-  }
-  if (coverage?.notAttempted > 0 && coverage?.attempted === 0) {
-    lines.push('フォロー一覧はまだ取得していません。配信中またはレポート出力時に上位コメンターから順に取得します。');
-  }
-  if (coverage?.forbidden > 0) {
-    lines.push(`${coverage.forbidden}名は公開設定によりフォロー一覧を取得できませんでした。`);
-  }
-  if (broadcasterFollow.sampleSize > 0 && broadcasterFollow.broadcasterUserId) {
-    lines.push(
-      `フォロー一覧取得済み ${broadcasterFollow.sampleSize}名のうち ${broadcasterFollow.followedCount}名が配信者をフォロー（${broadcasterFollow.pct}%）。`
-    );
-  } else if (broadcasterFollow.notFetchedCount > 0 && !lines.length) {
-    lines.push('配信者フォロー率を出すには、上位コメンターのフォロー一覧取得が必要です。');
-  }
-  return lines;
 }
 
 /**
@@ -943,13 +914,10 @@ export function buildCommenterFollowAnalytics(allNumericCommenters, opts = {}) {
     opts.excludeUserId
   );
   const commonFollowees = analyzeCommonFolloweesAmongCommenters(opts.followingListMap, {
-    topN: 20,
-    commenterUserIds: rows.map((row) => row.userId)
+    topN: COMMON_FOLLOWEES_SHOWN,
+    commenterUserIds: rows.map((row) => row.userId),
+    excludeUserId: opts.excludeUserId
   });
-  const followingListInsights = buildCommenterFollowingListInsights(
-    broadcasterFollow,
-    opts.followingListCoverage
-  );
 
   /** @type {CommenterFollowAnalytics} */
   const out = {
@@ -962,8 +930,7 @@ export function buildCommenterFollowAnalytics(allNumericCommenters, opts = {}) {
     followeeProfile,
     followTiming,
     broadcasterFollow,
-    commonFollowees,
-    followingListInsights
+    commonFollowees
   };
 
   // v0.1.610 Phase 2-B: opt-in で応援者パワー診断を計算。既存 fields は維持。

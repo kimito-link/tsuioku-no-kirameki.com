@@ -3206,35 +3206,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* コメンター フォロー一覧 nvapi（非公式・Cookie 必須）                          */
+/* コメンター フォロー一覧 nvapi（非公式・公開の一覧だけ）                       */
 /* src/lib/nicoUserFollowingApi.js の NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE 同期 */
 /* ------------------------------------------------------------------ */
 
 const NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE = 'NLS_NICO_USER_FOLLOWING_FETCH';
 const NICO_USER_FOLLOWING_FETCH_TIMEOUT_MS = 12_000;
-const NICO_USER_FOLLOWING_LRU_MAX = 64;
-const NICO_USER_FOLLOWING_LRU_TTL_MS = 10 * 60 * 1000;
 const NICO_USER_FOLLOWING_PAGE_SIZE = 100;
 const NICO_USER_FOLLOWING_MAX_PAGES = 2;
 const NICO_USER_FOLLOWING_MAX_USER_IDS = 200;
-/** @type {Map<string, number>} */
-const _nicoUserFollowingLru = new Map();
-
-function _nicoUserFollowingLruShouldSkip(uid, now) {
-  const at = _nicoUserFollowingLru.get(uid);
-  return at != null && now - at < NICO_USER_FOLLOWING_LRU_TTL_MS;
-}
-
-function _nicoUserFollowingLruNote(uid, now) {
-  if (_nicoUserFollowingLru.has(uid)) _nicoUserFollowingLru.delete(uid);
-  _nicoUserFollowingLru.set(uid, now);
-  while (_nicoUserFollowingLru.size > NICO_USER_FOLLOWING_LRU_MAX) {
-    const oldest = _nicoUserFollowingLru.keys().next().value;
-    if (oldest === undefined) break;
-    _nicoUserFollowingLru.delete(oldest);
-  }
-}
-
 function _buildNicoUserFollowingListUrl(uid, page) {
   const params = new URLSearchParams();
   params.set('pageSize', String(NICO_USER_FOLLOWING_PAGE_SIZE));
@@ -3283,9 +3263,16 @@ function _normalizeFollowingListAggregate(json) {
     seen.add(uid);
     userIds.push(uid);
   }
-  const totalCount = Number(data.totalCount ?? data.total ?? data.count);
+  const summary = data.summary && typeof data.summary === 'object' ? data.summary : null;
+  const totalCount = Number(
+    (summary && summary.followees != null ? summary.followees : null) ??
+      data.totalCount ??
+      data.total ??
+      data.count
+  );
   const nextPage = Number(data.nextPage);
   const hasMore =
+    (summary != null && summary.hasNext === true) ||
     (Number.isFinite(nextPage) && nextPage > 0) ||
     (Number.isFinite(totalCount) && totalCount > userIds.length && data.items.length > 0);
   /** @type {{ userIds: string[], totalCount?: number, hasMore: boolean, pageCount: number }} */
@@ -3308,9 +3295,6 @@ function _classifyFollowingFetchFailure(status) {
 async function fetchNicoUserFollowingListJson(uid) {
   const id = String(uid == null ? '' : uid).trim();
   if (!NICO_USER_PROFILE_UID_RE.test(id) || Number(id) <= 0) return { ok: false };
-  const now = Date.now();
-  if (_nicoUserFollowingLruShouldSkip(id, now)) return { ok: false, skipped: true };
-  _nicoUserFollowingLruNote(id, now);
 
   /** @type {string[]} */
   const allIds = [];
@@ -3334,11 +3318,12 @@ async function fetchNicoUserFollowingListJson(uid) {
     try {
       res = await fetch(url, {
         method: 'GET',
-        credentials: 'include',
+        // Same headers as the profile fetch: nvapi answers 400 without them. Public lists need no login, so no cookies are sent.
+        credentials: 'omit',
         cache: 'no-store',
         redirect: 'error',
         referrerPolicy: 'no-referrer',
-        headers: { Referer: 'https://www.nicovideo.jp/' },
+        headers: { 'X-Frontend-Id': '6', 'X-Frontend-Version': '0' },
         signal: ac.signal
       });
       lastStatus = res.status;
