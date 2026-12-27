@@ -29,6 +29,7 @@ graph LR
   n_pickup --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_pickup --> n_src_lib_commentEmotionHeatmap_js["lib/commentEmotionHeatmap.js"]:::shared
   n_pickup --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
+  n_pickup --> n_src_lib_dragCarry_js["lib/dragCarry.js"]:::shared
   n_pickup --> n_src_lib_emotionColorOverride_js["lib/emotionColorOverride.js"]:::shared
   n_pickup --> n_src_lib_emotionLexicon_js["lib/emotionLexicon.js"]:::shared
   n_pickup --> n_src_lib_estimatedViewerSpend_js["lib/estimatedViewerSpend.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_pickup --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_pickup --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_pickup --> n_src_lib_noPageTranslate_js["lib/noPageTranslate.js"]:::shared
-  n_pickup --> n_src_lib_personDisplayResolver_js["lib/personDisplayResolver.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 36 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 37 ファイル省略（全件は storage-bus.md / metafile 参照）。

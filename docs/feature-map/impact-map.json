@@ -4672,6 +4672,20 @@
       ]
     },
     {
+      "file": "src/lib/dragCarry.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "pickup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "PICK UP だけの別ウィンドウ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/effectDirector.js",
       "featureCount": 3,
       "features": [

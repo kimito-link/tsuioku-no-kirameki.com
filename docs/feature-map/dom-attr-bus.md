@@ -34,6 +34,8 @@
 - 🟠 **data-nls-page-intercept-href** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-page-intercept-referrer** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-warmup-state** — 書く人だけ: extension/content-entry.js
+- 🔵 **data-nl-gift-id** — 読む人だけ: lib/youtube/ytChatParse.js
+- 🔵 **data-nl-gift-image** — 読む人だけ: lib/youtube/ytChatParse.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-timeshift** — 読む人だけ: lib/replayCompose.js
@@ -62,6 +64,8 @@
 | `data-nl-foreign-wording` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-gauge-subject` | extension/pageCaptureGaugePaint.js | extension/pageCaptureGaugePaint.js |
 | `data-nl-gift-has` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-gift-id` | — | lib/youtube/ytChatParse.js |
+| `data-nl-gift-image` | — | lib/youtube/ytChatParse.js |
 | `data-nl-gift-rank-metric` | lib/paintTopSupportRankStyleIntoElement.js | extension/popup-entry.js<br>lib/paintTopSupportRankStyleIntoElement.js |
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
