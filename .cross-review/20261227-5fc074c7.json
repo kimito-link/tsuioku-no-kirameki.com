@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "5fc074c7ed784465565c7c51876624362803e7c2",
+  "base": "a94939e04b51bd61fdbb8c16daa5b390273cc280",
+  "at": "2026-12-27T17:45:03+00:00",
+  "fixedBy": "claude",
+  "what": "つかんでいる間の位置をアニメーションの値で書く。会場の外枠の overflow: hidden をやめる",
+  "why": "style で書くと1コマごとにページ全体の層が組み直され、YouTubeで会場とPICK UPを動かすとカクカクする",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/smooth-drag-heavy-pages.md",
+    "scripts/measure-venue-motion.mjs",
+    "src/extension/venueBar.js",
+    "src/extension/venueMaximize.test.js",
+    "src/extension/venueMoveDrag.js",
+    "src/extension/venuePickupDrag.js",
+    "src/lib/dragCarry.js",
+    "tests/e2e/venue-drag-no-relayer.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

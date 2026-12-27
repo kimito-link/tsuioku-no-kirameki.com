@@ -21,6 +21,7 @@ import {
   venuePickupTopClearOf
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
+import { createDragCarry } from '../lib/dragCarry.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { openOrTell } from './openFailNote.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
@@ -672,7 +673,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     display: grid;
     box-sizing: border-box;
     padding: clamp(52px, 7vh, 76px) clamp(14px, 3vw, 44px) 64px;
-    overflow: hidden;
+    /* overflow: hidden にしない。画面いっぱいの固定の箱なので画面の外はどのみち見えず、箱を運ぶ間、切り抜きのやり直しでページ全体の層が毎コマ組み直される(dragCarry.js) */
     /* FX(ビネット等)の mix-blend を中央映像へ漏らさないため独立スタッキング(会議確定)。 */
     isolation: isolate;
     /*
@@ -2835,9 +2836,8 @@ export function mountVenueBarButton(options = {}) {
     rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
     bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
   } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }, (by) => { // 吹き出しも箱と1枚で運ぶ(席から置いていかれない)
-    bubbleLayer.style.willChange = by ? 'translate' : '';
-    bubbleLayer.style.translate = by ? `${by.dx}px ${by.dy}px` : '';
-    if (!by) repositionAllBubbles();
+    if (by) bubbleCarry.to(by.dx, by.dy);
+    else { bubbleCarry.end(); repositionAllBubbles(); }
   }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
@@ -2848,6 +2848,7 @@ export function mountVenueBarButton(options = {}) {
   const bubbleLayer = document.createElement('div');
   bubbleLayer.className = 'nlsb-bubble-layer';
   bubbleLayer.setAttribute('aria-live', 'polite');
+  const bubbleCarry = createDragCarry(bubbleLayer);
   // 診断: メンバー一覧パネル(モーダル風)。DOM はここで作り、描画関数は下(lastRosterInput 宣言後)で定義。
   // 2026-07-31(ユーザー要望): アイコンをクリックすると、その人の発言を全部読めるパネル。
   //   ホバーカードは直前の1件しか出せない(マウスを外すと消える小さな吹き出し)ため、

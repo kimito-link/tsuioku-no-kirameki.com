@@ -5,6 +5,7 @@ import {
   isVenueMoveStart,
   normalizeVenueMoveSaved
 } from '../lib/venueMoveDrag.js';
+import { createDragCarry } from '../lib/dragCarry.js';
 import { setFixedLabel } from '../lib/noPageTranslate.js';
 import { isOutsideVenueWindow, isVenueWindowRescaled, VENUE_WINDOW_SETTLE_MS, venueWindowDragPosition } from '../lib/venueWindowGeometry.js';
 
@@ -12,8 +13,6 @@ import { isOutsideVenueWindow, isVenueWindowRescaled, VENUE_WINDOW_SETTLE_MS, ve
 export const KEY_VENUE_MOVE_POS = 'nls_venue_move_pos';
 
 export const VENUE_MOVE_DRAG_CSS = `
-  /* つかんでいる間だけ1枚の絵として運ぶ(中の顔を描き直さない)。離したら戻す */
-  .nlsb-is-moving { will-change: translate; }
   .nlsb-bar { position: relative; cursor: move; }
   .nlsb-bar button { cursor: pointer; }
   .nlsb-bar .nlsb-move-grip {
@@ -155,7 +154,8 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
   };
   window.addEventListener('resize', () => apply(offset));
 
-  const stopMoving = () => { seating.classList.remove('nlsb-is-moving'); follow(null); };
+  const carry = createDragCarry(seating);
+  const stopMoving = () => { carry.end(); follow(null); };
   /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean, from?: ReturnType<typeof measure>, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
   let onGrip = false;
@@ -191,7 +191,6 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
       }
       // 動かすたびに測ると、席の並べ直しを毎回待つ。測るのはここで1回だけ
       drag.from = measure();
-      seating.classList.add('nlsb-is-moving');
     }
     const at = { x: e.screenX, y: e.screenY };
     e.preventDefault();
@@ -212,14 +211,15 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
     // つかんでいる間は窓のふちを越えてついてくる(ふちで止めると、動かないように見える)。離したら窓の中へ戻す
     const kept = inside(to, drag.from);
     if (Math.hypot(to.dx - kept.dx, to.dy - kept.dy) > OUT_PUSH_PX) showOutHint(true);
-    place(to);
+    offset = to;
+    carry.to(to.dx, to.dy);
     if (drag.from) follow({ dx: to.dx - drag.from.offset.dx, dy: to.dy - drag.from.offset.dy });
   });
   const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
-    const { moved, carry } = drag;
+    const { moved, carry: windowCarry } = drag;
     drag = null;
-    if (carry) return carry.drop();
+    if (windowCarry) return windowCarry.drop();
     if (moved) { apply(offset); stopMoving(); }
     if (!outHint.hidden) outHintTimer = setTimeout(() => showOutHint(false), 6000);
     if (moved) save();
