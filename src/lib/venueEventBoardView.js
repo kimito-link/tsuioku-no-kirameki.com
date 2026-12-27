@@ -82,7 +82,7 @@ export function eventBoardsFromNicoStore(data, liveId, annotationOf = () => null
       unit: '💎',
       fetchedAt: m.gotAt,
       selfId: m.self?.id || '',
-      self: m.self && { rank: m.self.rank, point: m.self.score, toNext: m.self.toNext, toNextKind: 'pass' },
+      self: m.self && { rank: m.self.rank, point: m.self.score, toNext: m.self.toNext, toNextKind: 'diff' },
       rows: people.map((r) => ({ id: String(r.id || r.userId), name: String(r.name || ''), rank: r.rank, point: count(r.score), thumbnailUrl: String(r.thumbnailUrl || '') })),
     };
   });

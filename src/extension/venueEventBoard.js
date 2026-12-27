@@ -11,6 +11,8 @@ import { buildVenueEventBoardView, eventBoardsFromNicoStore } from '../lib/venue
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
 
 export const VENUE_EVENT_BOARD_READ_MS = 60_000;
+/** まだ何も出せていないうちに読めなかったときの、次に読むまでの間(失敗が続けば倍にする) */
+export const VENUE_EVENT_BOARD_RETRY_MS = 15_000;
 const MAX_WAIT_MS = 600_000;
 
 export const VENUE_EVENT_BOARD_CSS = `
@@ -122,7 +124,7 @@ export function createVenueEventBoard(deps) {
   let index = 0;
   let live = '';
   let nextReadAt = 0;
-  let wait = VENUE_EVENT_BOARD_READ_MS;
+  let failures = 0;
   let reading = false;
   let sig = '';
 
@@ -184,7 +186,7 @@ export function createVenueEventBoard(deps) {
     boards = [];
     index = 0;
     nextReadAt = 0;
-    wait = VENUE_EVENT_BOARD_READ_MS;
+    failures = 0;
     paint(0);
   };
 
@@ -202,14 +204,15 @@ export function createVenueEventBoard(deps) {
       const got = await read(lv);
       if (live !== lv) return;
       if (got) boards = got;
-      wait = VENUE_EVENT_BOARD_READ_MS;
+      failures = 0;
     } catch {
       if (live !== lv) return;
-      wait = Math.min(MAX_WAIT_MS, wait * 2); // 読めない間は前の表示のまま、間隔をあける(古くなると見出しに時刻が出る)
+      failures += 1; // 読めない間は前の表示のまま、間隔をあける(古くなると見出しに時刻が出る)
     } finally {
       reading = false;
     }
-    nextReadAt = nowMs + wait;
+    const wait = failures && !boards.length ? VENUE_EVENT_BOARD_RETRY_MS * 2 ** (failures - 1) : VENUE_EVENT_BOARD_READ_MS * 2 ** failures;
+    nextReadAt = nowMs + Math.min(MAX_WAIT_MS, wait);
     paint(nowMs);
   };
 

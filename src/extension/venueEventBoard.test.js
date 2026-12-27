@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { createVenueEventBoard, VENUE_EVENT_BOARD_READ_MS } from './venueEventBoard.js';
+import { createVenueEventBoard, VENUE_EVENT_BOARD_READ_MS, VENUE_EVENT_BOARD_RETRY_MS } from './venueEventBoard.js';
 
 const LV = 'lv900000000001';
 /** @param {number} rank @param {string} [scope] @returns {any} */
@@ -39,6 +39,15 @@ describe('createVenueEventBoard', () => {
     expect(reads).toBe(2);
     await b.tick(180_000);
     expect(reads).toBe(3);
+  });
+
+  it('最初の読み取りに失敗したら、2分待たずに読み直す', async () => {
+    let reads = 0;
+    const b = createVenueEventBoard({ liveKey: () => LV, isShown: () => true, read: async () => { if ((reads += 1) === 1) throw new Error('HTTP 500'); return [board(3)]; } });
+    await b.tick(0);
+    expect(b.el.hidden).toBe(true);
+    await b.tick(VENUE_EVENT_BOARD_RETRY_MS);
+    expect(b.el.textContent).toContain('3位');
   });
 
   it('いくつも出ていればボタンで切り替える・無ければ何も出さない', async () => {

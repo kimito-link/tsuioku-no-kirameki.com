@@ -54,15 +54,25 @@ export async function readStandings(platform, key, ctx, { now = Date.now, alive 
       ctx.groups = parseWwEventGroups(await getJson(wwEventInfoUrlForStanding(wwLiveIdOfStreamKey(key)))).slice(0, 3);
       ctx.groupsAt = now();
     }
+    /** @type {Map<string, any>} 部門 → 最後に読めた分。1つ読めないだけで全部の部門を消さない */
+    const last = (ctx.last ||= new Map());
     const cards = [];
     for (const grp of ctx.groups) {
       if (!alive()) return null;
-      const raw = await getJson(wwRankingUrl(grp, ctx.selfId, { limit: Math.max(1, rows) }));
+      const raw = await getJson(wwRankingUrl(grp, ctx.selfId, { limit: Math.max(1, rows) })).catch(() => null);
+      if (!raw) {
+        if (last.has(grp.rankingType)) cards.push(last.get(grp.rankingType));
+        continue;
+      }
       const r = parseWwRanking(raw, { eventName: grp.eventName, group: grp.group });
       const name = String((Array.isArray(raw) ? raw[0] : raw)?.publisher_ranking?.user?.name || '').trim();
       if (name) ctx.who = name.slice(0, 40);
-      if (r) cards.push({ standing: r.standing, rows: r.rows, fetchedAt: now(), listKey: grp.rankingType, grp });
+      if (!r) continue;
+      const card = { standing: r.standing, rows: r.rows, fetchedAt: now(), listKey: grp.rankingType, grp };
+      last.set(grp.rankingType, card);
+      cards.push(card);
     }
+    if (ctx.groups.length && !cards.length) throw new Error('ranking');
     return cards;
   }
   if (platform === 'showroom') {

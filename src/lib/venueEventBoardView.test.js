@@ -46,7 +46,7 @@ describe('会場のイベント順位の材料', () => {
     };
     const boards = eventBoardsFromNicoStore(data, lv, (k) => (k === 'b' ? /** @type {any} */ ({ ok: true, separateEventRanking: true }) : null));
     expect(boards.map((b) => buildVenueEventBoardView(b, AT)?.heading)).toEqual(['イベント順位', 'イベント順位・年間']);
-    expect(buildVenueEventBoardView(boards[0], AT)?.self).toEqual({ rank: '2位', point: '💎900', next: '次まであと 💎100' });
+    expect(buildVenueEventBoardView(boards[0], AT)?.self).toEqual({ rank: '2位', point: '💎900', next: '1つ上と差 💎100' });
     expect(eventBoardsFromNicoStore(data, 'lv999')).toEqual([]);
   });
 
