@@ -11,7 +11,7 @@ import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtu
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
-import { installYtHiddenTimers, relayYtHiddenTicks } from '../../src/lib/youtube/ytHiddenTimers.js';
+import { installYtHiddenTimers, relayYtHiddenTicks } from '../../src/extension/ytHiddenTimers.js';
 import { ytReplayRowTs } from '../../src/lib/youtube/ytPostedAt.js';
 import {
   parseYtVideoIdFromUrl,

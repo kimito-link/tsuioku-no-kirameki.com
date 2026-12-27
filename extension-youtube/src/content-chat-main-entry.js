@@ -4,7 +4,7 @@ import '../content-chat-main.js';
 import { startYtPageViewerReader } from '../../src/lib/youtube/ytPageViewerReader.js';
 import { installYtCommentPhotoTagger } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { installYtChatRemovalRelay } from '../../src/lib/youtube/ytChatRemoval.js';
-import { installYtHiddenTimers } from '../../src/lib/youtube/ytHiddenTimers.js';
+import { installYtHiddenTimers } from '../../src/extension/ytHiddenTimers.js';
 
 startYtPageViewerReader();
 // v0.1.2247: 動画のコメント欄の、まだ読み込まれていない顔の URL を属性に写す(合図が来たときだけ・ytCommentPhotoTag.js)

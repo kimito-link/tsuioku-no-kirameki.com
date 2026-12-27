@@ -16,8 +16,8 @@
     "src/lib/youtube/ytChatRemoval.js",
     "src/lib/youtube/ytCommentFeed.test.js",
     "src/lib/youtube/ytCommentFeedPage.js",
-    "src/lib/youtube/ytHiddenTimers.js",
-    "src/lib/youtube/ytHiddenTimers.test.js",
+    "src/extension/ytHiddenTimers.js",
+    "src/extension/ytHiddenTimers.test.js",
     "src/lib/youtube/ytReplayChatJson.js",
     "tests/e2e/yt-chat-recording.spec.js"
   ],
