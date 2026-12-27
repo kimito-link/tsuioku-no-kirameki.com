@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "89c96fb58320b7b55019d7d806ddebc594310d23",
+  "base": "a4c9bd1951921dcf32f9da961c8601524b2a0213",
+  "at": "2026-12-27T19:07:30+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の金額の出ないギフトを、横の欄の投げ一覧と会場の人の詳細に出す",
+  "why": "表示の側が 0pt の行と数字でない ID を捨てていて、絵が出ず「0円」になっていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/yt-gift-picture.md",
+    "extension-youtube/src/ytGiftToNico.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/giftHistoryMirror.js",
+    "src/lib/giftHistoryMirror.test.js",
+    "src/lib/giftHistoryViewModel.js",
+    "src/lib/giftThrowLedgerTableHtml.js",
+    "src/lib/kokenGiftHistoryApi.js",
+    "src/lib/platform/venueGiftUnit.js",
+    "src/lib/venueGiftThrowsForUser.js",
+    "src/lib/venueGiftThrowsForUser.test.js",
+    "src/lib/youtube/ytZeroPtGiftLabel.js",
+    "src/lib/youtube/ytZeroPtGiftLabel.test.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "会社PC で cross_review.py に頼んだが、本物の画面の控え(11件)があるリポでは写しの外を読ませない囲いが無い役に頼まない決まりで、呼ばれなかった"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

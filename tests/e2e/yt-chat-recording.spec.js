@@ -3,6 +3,7 @@ import { test as base, chromium, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserWindow } from '../../scripts/lib/browser-window.mjs';
+import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 
 const extensionPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../extension');
 const VID = 'abcdefghijk';
@@ -106,6 +107,40 @@ test('同じ人が同じギフトを続けて贈っても、1個ずつ記録に�
   });
   await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'g1', 'g2']);
   await expect(chat.locator('[data-nl-gift-image="//www.gstatic.com/pdg/gift/assets/hi.png"]')).toHaveCount(2);
+});
+
+// 会社PC の本物のライブ(2026-12-28): ギフトが全部「金額なし」だと投げ一覧が隠れ、送り主は「0円」、会場の人の詳細にも出なかった
+test('金額の出ないギフトだけの配信でも、横の欄と会場の人の詳細に絵と名前が出る', async ({ context }) => {
+  test.setTimeout(120_000);
+  const { page, chat, saved } = await openChat(context);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await context.route('https://www.gstatic.com/**', (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  await chat.evaluate(() => {
+    window.addGift('g1', '@こはる', 'ハイ を送信しました');
+    window.addRow('c1', '@こはる', 'どうぞ');
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['c1', 'first', 'g1']);
+  const base = context.serviceWorkers().find((w) => w.url().includes('/background')).url().replace(/\/[^/]*$/, '');
+  const giftImage = 'img[src*="gstatic.com/pdg/gift/assets/hi.png"]';
+
+  const panel = await context.newPage();
+  await panel.goto(`${base}/yt-sidepanel.html`);
+  await page.bringToFront();
+  await panel.reload();
+  const throws = panel.locator('#northStarLaneThrows-giftHistory');
+  await expect(throws.locator(`table ${giftImage}`)).toBeVisible({ timeout: 30_000 });
+  await expect(throws).toContainText('ハイ');
+  for (const lane of ['giftHistory', 'contributionRanking']) {
+    await expect(panel.locator(`#northStarLaneBody-${lane} .nl-top-support-rank__count`)).toHaveText(['ハイ']);
+  }
+  await expect(panel.locator('#northStarLaneGadgetSummary-giftHistory')).toBeHidden();
+
+  const venue = await context.newPage();
+  await venue.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(VID)}`);
+  await venue.locator('.nlsb-seats .nl-story-userlane-cell', { hasText: 'こはる' }).first().locator('.nl-story-userlane-avatar').click({ timeout: 30_000 });
+  const gifts = venue.locator('.nlsb-speech-panel .nlsb-speech-gifts');
+  await expect(gifts).toContainText('ギフトの記録(1回)');
+  await expect(gifts.locator(giftImage)).toBeVisible();
 });
 
 test('自分の送信の仮の行が本物の行に替わっても、記録は1件', async ({ context }) => {

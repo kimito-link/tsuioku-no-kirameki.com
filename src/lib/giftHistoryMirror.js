@@ -55,7 +55,7 @@ function toRoom(r) {
 function toLedgerRow(r) {
   const it = r && typeof r === 'object' ? r : {};
   const points = nonNegInt(it.points);
-  if (!points) return null; // pt 無し=台帳に出さない(giftThrowRowFromSubAppHistory と同基準)
+  if (!points && it.points !== 0) return null; // 0 は金額の出ないギフト。ニコ生の 0 は giftThrowRowFromSubAppHistory が先に外す
   return {
     timeLabel: s(it.timeLabel) || '—',
     itemName: s(it.itemName) || '（名称未取得）',

@@ -38,6 +38,21 @@ describe('結びつけは数値uidの完全一致だけ(名前では引かない
   });
 });
 
+describe('金額の出ないギフト(YouTube のジュエル)', () => {
+  const gift = row({ userId: 'UCabc', itemName: 'ハイ', points: 0, contribution: 0, kokenHistoryId: 'yt:g1' });
+  const from = (extra) => giftThrowsForUser({ payload: payload([gift], extra), uid: 'UCabc', liveId: LV, tileGiftPt: 5, nowMs: NOW });
+  it('ほかのサービスの記録なら、絵と名前を出して額は書かない', () => {
+    const html = giftThrowsSectionHtml(from({ keepZeroPointSenders: true }), String, NOW, true, '円');
+    expect(html).toContain('ギフトの記録(1回)');
+    expect(html).toContain('https://example.com/i.png');
+    expect(html).toContain('ハイ');
+    expect(html).not.toContain('円');
+  });
+  it('ニコ生の 0pt は壊れた行なので出さない', () => {
+    expect(from({}).reason).toBe('empty');
+  });
+});
+
 describe('配信の取り違え防止', () => {
   it('★別の配信の保存は使わない', () => {
     const r = giftThrowsForUser({ payload: payload([row({})], { liveId: 'lv999' }), uid: '111', liveId: LV, tileGiftPt: null, nowMs: NOW });

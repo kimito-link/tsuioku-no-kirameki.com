@@ -11336,6 +11336,12 @@ function paintNorthStarGiftHistorySummaryGadget(body, rooms, unitSuffix, totals 
           Number.isFinite(totals.pointsSumDisplayed)
         ? Math.max(0, Math.floor(totals.pointsSumDisplayed))
         : displayed;
+  // 金額の出ないギフトだけの配信(YouTube のジュエル)では、合計「0円」は間違いに見えるので出さない
+  if (showPts <= 0) {
+    summary.hidden = true;
+    summary.setAttribute('aria-hidden', 'true');
+    return;
+  }
   const numEl = summary.querySelector('.nl-north-star-lane__summary-pt-num');
   const unitEl = summary.querySelector('.nl-north-star-lane__summary-pt-unit');
   const noteEl = summary.querySelector('.nl-north-star-lane__summary-note');
