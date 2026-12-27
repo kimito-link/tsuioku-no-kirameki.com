@@ -19,6 +19,7 @@
  */
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isBackfilledComment } from './commentBeforeOpen.js';
+import { createAppendOnlyRowsFold } from './appendOnlyRowsFold.js';
 import { safeSlice } from './htmlText.js';
 import { vposToWallMs } from './vposBase.js';
 
@@ -55,6 +56,26 @@ function positiveMs(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
+
+/**
+ * 大きな記録の「全行に本文があるか・時刻順に並んでいるか・最後の時刻」。3秒ごとに10万行を頭から見ていたので、増えた行だけ見る(2026-12-27)。
+ * 本文の無い行は名前と顔の解決で載るかどうかが変わるので、1行でもあれば使わない(allText=false)。
+ */
+const textRowsFold = createAppendOnlyRowsFold({
+  init: () => ({ allText: true, sorted: true, lastAt: 0 }),
+  step: (st, row) => {
+    if (!st.allText) return;
+    if (!row || typeof row !== 'object' || !NON_SPACE_RE.test(String(row.text == null ? '' : row.text))) {
+      st.allText = false;
+      return;
+    }
+    const at = pickRowWallMs(row);
+    if (st.lastAt > at) st.sorted = false;
+    st.lastAt = at;
+  },
+  minRows: 5000,
+  slots: 1
+});
 
 /** コメント1件 → 鏡 row(最小フィールド)。表示名/本文/顔/時刻のみ。null は捨てる。 */
 function toTimelineRow(item, resolveName, resolveAvatar, asGift = false) {
@@ -150,7 +171,14 @@ export function buildCommentTimelineMirrorSnapshot(args) {
       totalSeen += 1;
     }
   };
-  countPass(comments, false);
+  const known = textRowsFold.fold(comments);
+  if (comments.length && known.allText) {
+    totalSeen = comments.length;
+    sorted = known.sorted;
+    lastAt = known.lastAt;
+  } else {
+    countPass(comments, false);
+  }
   countPass(gifts, true);
   if (!totalSeen) return null;
 

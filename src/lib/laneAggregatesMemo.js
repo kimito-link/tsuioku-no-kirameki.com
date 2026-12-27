@@ -52,7 +52,7 @@ export function commentRowsAppendIndex(prev, list) {
   if (rowStableId(prev[n - 1]) !== rowStableId(list[n - 1])) return -1;
   if (rowStableId(prev[0]) !== rowStableId(list[0])) return -1;
   for (let i = 1; i < n - 1; i += 1) {
-    if (rowStableId(prev[i]) !== rowStableId(list[i])) return -1;
+    if (prev[i] !== list[i] && rowStableId(prev[i]) !== rowStableId(list[i])) return -1;
   }
   return n;
 }
@@ -66,6 +66,7 @@ export function commentRowsAppendIndex(prev, list) {
 export function commentRowsSameIds(prev, list) {
   if (!prev || !list || prev.length !== list.length || !prev.length) return false;
   for (let i = 0; i < prev.length; i += 1) {
+    if (prev[i] === list[i]) continue; // 同じ物なら id を読まない(10万行の id 読みが描き直しごとにかかっていた)
     const id = rowStableId(prev[i]);
     if (!id || id !== rowStableId(list[i])) return false;
   }

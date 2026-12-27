@@ -167,3 +167,11 @@ describe('2026-12-14: チャンネル放送の ch→lv 対応表は遅い側', (
     expect(isThrottledExtraStorageKey('nls_ch_program_alias_v1')).toBe(false);
   });
 });
+
+describe('2026-12-27: 小分けにしたコメントの本体は間引き側', () => {
+  it('nls_cchunk_<lv>_<番号>・移した印・一覧のどれも同じ', () => {
+    for (const k of ['nls_cchunk_lv123_0', 'nls_cchunk_migrated_lv123', 'nls_cchunk_index_lv123']) {
+      expect(isThrottledExtraStorageKey(k), k).toBe(true);
+    }
+  });
+});
