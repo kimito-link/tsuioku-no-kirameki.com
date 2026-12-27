@@ -25,6 +25,7 @@ import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
+import { abViewCounterText } from '../abema/abParse.js';
 import { igMediaIdFromShortcode, isIgReelsUrl } from '../instagram/igParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
@@ -1071,7 +1072,7 @@ function readInstagramPost(doc, code, rows, post) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string, loadedHref?: string }} page loadedHref: この文書を読み込んだときの URL
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], mxRows?: import('../mixch/mxMovieCommentFeed.js').MxMovieRow[], pageInfo?: { title?: string, ownerId: string, ownerName: string, ownerIconUrl: string, views?: number | null } | null, commentTotal?: number | null, igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -1086,9 +1087,12 @@ export function readVodWatchDom(doc, page, extra) {
   const headOk = headIsCurrent(doc, page?.loadedHref);
   const ld = headOk ? jsonLdVideos(doc)[0] : null;
   const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
-  const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
+  const info = extra?.pageInfo;
+  const pageOwner = info
+    ? { name: info.ownerName, id: info.ownerId, iconUrl: info.ownerIconUrl }
+    : vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
   const ownerName = text(ld?.author?.name) || pageOwner.name;
-  const title = titleFromDoc(doc, platform, headOk) || (feed && ownerName ? `${ownerName}の動画` : '');
+  const title = info?.title || titleFromDoc(doc, platform, headOk) || (feed && ownerName ? `${ownerName}の動画` : '');
   const ldImg = typeof ld?.author?.image === 'string'
     ? ld.author.image
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
@@ -1098,12 +1102,12 @@ export function readVodWatchDom(doc, page, extra) {
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
   const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';
-  let viewCount = ld ? viewCountFromLd(ld) : null;
+  let viewCount = info?.views ?? (ld ? viewCountFromLd(ld) : null);
   /** @type {VodDomRead['authors']} */
   let authors = [];
   let commentsVerified = false;
   /** @type {VodDomRead['facts'] | undefined} */
-  let facts;
+  let facts = extra?.commentTotal != null ? { commentTotal: extra.commentTotal } : undefined;
   /** @type {VodPageSignals | undefined} */
   let pageSignals;
   if (platform === 'tiktok') {
@@ -1116,9 +1120,14 @@ export function readVodWatchDom(doc, page, extra) {
     // v0.1.2366: 配信履歴は、開いたときに公開の API で 1 回読んだコメント(wwArchiveSeed.js)から。ログイン不要
     authors = readWhowatchArchiveSeed(extra?.wwSeedRows);
     commentsVerified = authors.length > 0;
+  } else if (platform === 'abema') {
+    // 一覧に並ぶ別の回の「○万視聴」を拾わないよう、題のすぐ下だけを見る
+    const views = [...(doc?.querySelectorAll('.com-video-EpisodeTitleBlock__supplement-item') || [])].find((el) => /視聴$/.test(text(el.textContent)));
+    viewCount ??= abViewCounterText(views?.textContent);
   } else if (platform === 'showroom' || platform === 'mixch') {
-    // 録画入口の受け皿。ライブ部品は動かさない。ページ上会場は出さない。既読の題・再生だけ。
-    authors = [];
+    // SHOWROOM と、ミクチャの配信アーカイブは、コメントを読む口が無い
+    authors = mergeAuthors((extra?.mxRows || []).map((r) => ({ ...r, id: `mx:${r.userId}` })).reverse());
+    commentsVerified = authors.length > 0;
   } else if (platform === 'twitch') {
     authors = readTwitchVodReplayChat(doc, extra?.twSeedRows);
     commentsVerified = true;

@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
-import { createWwArchiveCommentSeed, parseWwArchiveComments, WW_ARCHIVE_SEED_RETRY_GAP_MS, WW_ARCHIVE_SEED_LIMIT } from './wwArchiveSeed.js';
-import { wwLiveApiUrl, isWwApiUrl } from './wwParse.js';
+import { createWwArchiveCommentSeed, parseWwArchiveComments, wwArchiveCommentsUrl } from './wwArchiveSeed.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 
 /** 実測(2026-12-04 lives/76720919?last_updated_at=0&limit=500・ログイン不要・終わった配信)の形を縮めたもの。新しい順 */
@@ -22,10 +21,8 @@ const page = { platform: 'whowatch', videoId: '76720919' };
 const docOf = () => { const w = new Window(); w.document.documentElement.innerHTML = '<head></head><body><div></div></body>'; return w.document; };
 
 describe('ふわっち配信履歴のコメントを開いたとき 1 回読む(0.1.2366)', () => {
-  it('読む先はライブと同じ公開の口(終わった配信でも新しい順に最大 500 件)', () => {
-    const url = wwLiveApiUrl('76720919', 0, WW_ARCHIVE_SEED_LIMIT);
-    expect(url).toBe('https://api.whowatch.tv/lives/76720919?last_updated_at=0&limit=500');
-    expect(isWwApiUrl(url)).toBe(true);
+  it('ページ自身と同じ値の名前で頼む(ライブの last_updated_at だと普通のコメントが 200 件で切れる)', () => {
+    expect(wwArchiveCommentsUrl('76720919', 0)).toBe('https://api.whowatch.tv/lives/76720919?next_comment_updated_at=0&limit=500');
   });
 
   it('運営のお知らせは除き、アイテムは点(本文の「(N点)」)と個数つきの記録にする', () => {
@@ -36,15 +33,35 @@ describe('ふわっち配信履歴のコメントを開いたとき 1 回読む(
     expect(parseWwArchiveComments(null, '1')).toEqual([]);
   });
 
-  it('配信履歴 1 本につき 1 回だけ送り、読めたら onLoaded を 1 回呼ぶ', async () => {
+  it('配信履歴 1 本につき 1 回だけ送り、読めたら onProgress を 1 回呼ぶ', async () => {
     const getJson = vi.fn(async () => RESP);
-    const onLoaded = vi.fn();
-    const seed = createWwArchiveCommentSeed({ getJson, onLoaded });
+    const onProgress = vi.fn();
+    const seed = createWwArchiveCommentSeed({ getJson, onProgress });
     await Promise.all([seed.ensure('76720919'), seed.ensure('76720919')]);
     await seed.ensure('76720919');
     expect(getJson).toHaveBeenCalledTimes(1);
-    expect(onLoaded).toHaveBeenCalledTimes(1);
+    expect(onProgress).toHaveBeenCalledTimes(1);
     expect(seed.rows('76720919')).toHaveLength(4);
+  });
+
+  it('下まで送ると続きを頼み、空の返事で終わる。配信者・再生数・公式の件数も同じ返事から取る', async () => {
+    const live = { ...RESP.live, title: '題', user: user(9, 'w:owner', '配信する人'), comment_count: 8958 };
+    /** @type {string[]} */
+    const asked = [];
+    const pages = [
+      { ...RESP, live, archive_play_count: 110, next_comment_updated_at: 1791530000000 },
+      { live, comments: [{ ...RESP.comments[0], id: 5, posted_at: 1791520000000 }], next_comment_updated_at: 1791520000000 },
+      { live, comments: [], next_comment_updated_at: 1791520000000 },
+    ];
+    const seed = createWwArchiveCommentSeed({ getJson: async (url) => { asked.push(url); return pages[asked.length - 1]; } });
+    await seed.ensure('76720919');
+    expect(await seed.more('76720919')).toBe(true);
+    expect(await seed.more('76720919')).toBe(false);
+    expect(await seed.more('76720919')).toBe(false);
+    expect(asked.map((u) => new URL(u).searchParams.get('next_comment_updated_at'))).toEqual(['0', '1791530000000', '1791520000000']);
+    expect(seed.feedState('76720919')).toMatchObject({ loaded: 5, done: true });
+    const read = readVodWatchDom(docOf(), page, { wwSeedRows: seed.rows('76720919'), pageInfo: seed.info('76720919'), commentTotal: seed.total('76720919') });
+    expect(read).toMatchObject({ ownerName: '配信する人', ownerId: '9', viewCount: 110, facts: { commentTotal: 8958 } });
   });
 
   it('失敗(形違い含む)のあとは間をあけて 1 回だけ読み直す。別の配信履歴へ移ったら捨てる', async () => {
@@ -53,8 +70,8 @@ describe('ふわっち配信履歴のコメントを開いたとき 1 回読む(
     const seed = createWwArchiveCommentSeed({ getJson, now: () => t });
     await seed.ensure('5'); await seed.ensure('5');
     expect(getJson).toHaveBeenCalledTimes(1);
-    t += WW_ARCHIVE_SEED_RETRY_GAP_MS; await seed.ensure('5');
-    t += WW_ARCHIVE_SEED_RETRY_GAP_MS; await seed.ensure('5');
+    t += 10_000; await seed.ensure('5');
+    t += 10_000; await seed.ensure('5');
     expect(getJson).toHaveBeenCalledTimes(2);
     await seed.ensure('abc'); // 数字でなければ送らない
     expect(getJson).toHaveBeenCalledTimes(2);

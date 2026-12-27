@@ -20,7 +20,7 @@ import {
   scheduleTcCommenterSupporters,
   scheduleTtCommenterFollowers,
 } from './influenceCacheClient.js';
-import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
+import { isMixchMoviePageKey, isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vodCommentsFromDom.js';
 import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../lib/videoWatch/videoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
@@ -34,6 +34,7 @@ import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting
 import { isTtFeedUrl } from '../lib/tiktok/ttFeedVideo.js';
 import { igMediaIdFromShortcode } from '../lib/instagram/igParse.js';
 import { createIgPostFeed } from './igPostFeed.js';
+import { createMxMovieCommentFeed } from '../lib/mixch/mxMovieCommentFeed.js';
 import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
 import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
@@ -117,7 +118,7 @@ function publishTwFeedState() {
   // 2026-12-05: 読み込み(ensure)が終わる前にページ(試験の環境)が片づくと location が無い=何もしない(未処理の失敗を出さない)。
   if (typeof location === 'undefined' || typeof document === 'undefined') return;
   const page = vodWatchPageFromUrl(watchPageUrl());
-  const reader = page ? vodFeedReaders[page.platform] : null;
+  const reader = feedReaderOf(page);
   if (!page || !reader) return;
   publishVodFeedState(document, page.videoId, reader.feedState(page));
 }
@@ -127,7 +128,7 @@ const vodAutoFeed = createVodAutoFeedGuard();
 let twMoreAll = false;
 async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
   const page = vodWatchPageFromUrl(watchPageUrl());
-  const reader = page ? vodFeedReaders[page.platform] : null;
+  const reader = feedReaderOf(page);
   if (!page || !reader) return;
   if (mode === 'stop') { twMoreAll = false; vodAutoFeed.onUserStop(page.videoId); return; }
   vodAutoFeed.onUserResume(page.videoId);
@@ -144,12 +145,10 @@ async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
 onVodFeedRequest(document, (mode) => { void twVodReadMore(mode); });
 
 /**
- * v0.1.2366: ふわっちの配信履歴(/archives/<番号>)のコメント。ライブと同じ公開の API を、録画 1 本につき 1 回だけ読む。
+ * v0.1.2366: ふわっちの配信履歴(/archives/<番号>)のコメント。ライブと同じ公開の API から読む。
  *   ページから直接読む(ライブの入口と同じ・資格情報なし)。タイマー・Observer は使わない。
  */
-const wwArchiveSeed = createWwArchiveCommentSeed({
-  onLoaded: () => { if (isVodVideoWatchUrl(watchPageUrl())) refresh(); },
-});
+const wwArchiveSeed = createWwArchiveCommentSeed({ onProgress: () => refresh(), onState: () => publishTwFeedState() });
 
 /** URL の ?t=1h2m3s(再生位置) を秒に。無ければ 0 @param {string} href */
 function twitchVodStartSec(href) {
@@ -174,6 +173,8 @@ const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh(), onState:
  */
 /** v0.1.2375: TikTok の動画のコメント(一覧の口・最初の 1 ページ+続きを読むとき) */
 const ttVodFeed = createTtVodCommentFeed({ onProgress: () => refresh(), onState: () => publishTwFeedState() });
+/** ミクチャの動画(/m/<番号>)のコメント。配信アーカイブのページにはコメント欄が無い */
+const mxMovieFeed = createMxMovieCommentFeed({ onProgress: () => refresh(), onState: () => publishTwFeedState() });
 const kkEmoteSaver = createEmoteSaver('yt_kk_emotes');
 const kkVodSeed = createKkVodCommentSeed({
   resolve: async (videoId, channelSlug) => {
@@ -202,8 +203,16 @@ const vodFeedReaders = {
   kick: { more: (p) => kkVodSeed.more(p.videoId), feedState: (p) => kkVodSeed.feedState(p.videoId) },
   twitcasting: { more: (p) => tcVodWalk.more(p.ownerId, p.videoId), feedState: (p) => tcVodWalk.feedState(p.ownerId, p.videoId) },
   tiktok: { more: (p) => ttVodFeed.more(p.videoId), feedState: (p) => ttVodFeed.feedState(p.videoId) },
+  whowatch: { more: (p) => wwArchiveSeed.more(p.videoId), feedState: (p) => wwArchiveSeed.feedState(p.videoId) },
+  mixch: { more: (p) => mxMovieFeed.more(p.videoId), feedState: (p) => mxMovieFeed.feedState(p.videoId) },
   ...(igFeed ? { instagram: { more: (p) => igFeed.more(igMediaIdFromShortcode(p.videoId)), feedState: (p) => igFeed.feedState(igMediaIdFromShortcode(p.videoId)) } } : {}),
 };
+
+/** このページのコメントの読み手(無いページは null) @param {ReturnType<typeof vodWatchPageFromUrl>} page */
+function feedReaderOf(page) {
+  if (!page || (page.platform === 'mixch' && !isMixchMoviePageKey(page.pageKey))) return null;
+  return vodFeedReaders[page.platform] || null;
+}
 
 /** この文書を読み込んだときの URL。ページの中で録画へ移ると、ページの頭の題や説明は前のページのまま残ることがある */
 const LOADED_HREF = location.href;
@@ -231,8 +240,10 @@ function refresh() {
   const isTtVideo = page.platform === 'tiktok';
   if (isTtVideo) void ttVodFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
   const isWwArchive = page.platform === 'whowatch';
-  if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
-  const read = readVodWatchDom(document, { ...page, loadedHref: LOADED_HREF }, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
+  if (isWwArchive) void wwArchiveSeed.ensure(page.videoId).then(publishTwFeedState); // 1録画につき1回(最初の 1 ページ)・続きは下まで送ったとき
+  const isMxMovie = isMixchMoviePageKey(page.pageKey);
+  if (isMxMovie) void mxMovieFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
+  const read = readVodWatchDom(document, { ...page, loadedHref: LOADED_HREF }, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId), pageInfo: wwArchiveSeed.info(page.videoId), commentTotal: wwArchiveSeed.total(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : isMxMovie ? { mxRows: mxMovieFeed.rows(page.videoId), pageInfo: mxMovieFeed.info(page.videoId), commentTotal: mxMovieFeed.total(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
   // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
   if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
   if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);
@@ -268,7 +279,7 @@ function refresh() {
   });
   // 2026-12-07(りんく「全部プラットフォームがいいです」): 続きを読む読み手があるサービスは、読み込みの状態をカードに載せる
   //   (横の欄の「読み込み中 / 最後まで読み込み済み」・ニコ動・YouTube と同じ commentFeed の形)
-  const feedReader = vodFeedReaders[page.platform];
+  const feedReader = feedReaderOf(page);
   const feedNow = feedReader ? feedReader.feedState(page) : null;
   if (card && feedNow) /** @type {any} */ (card).commentFeed = feedNow;
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
@@ -332,7 +343,7 @@ function refresh() {
         void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)。v0.1.2375: Kick・ツイキャスも同じ振り分けで
       } else if (msg.autoMore === true && !twMoreAll && !isTtFeedUrl(location.href)) {
         const page = vodWatchPageFromUrl(watchPageUrl());
-        const reader = page ? vodFeedReaders[page.platform] : null;
+        const reader = feedReaderOf(page);
         if (page && reader && vodAutoFeed.shouldAutoStep({ videoId: page.videoId, readerState: reader.feedState(page) })) {
           void reader.more(page).then(() => { publishTwFeedState(); refresh(); }); // 状態(読み込み済みなど)もカードに書き直す
         }

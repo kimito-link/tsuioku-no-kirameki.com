@@ -35,7 +35,7 @@ import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandalone
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { canPostVideoComment, postVideoComment } from '../../src/lib/videoWatch/videoCommentPost.js';
-import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { isMixchMoviePageKey, venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { ytChatDeletedHintKey, ytSummaryWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
@@ -79,13 +79,18 @@ let mountedVid = '';
 let shownVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
 // 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
-const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico', 'instagram']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico', 'instagram', 'mixch', 'whowatch']);
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
  *  v0.1.2375: Kick・ツイキャスの録画も同じ形(動画の id は録画の入口が書くのと同じ vodWatchPageFromUrl から)。ほかのサービスでは使わない */
 const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, {
-  getVideoId: () => (IS_NICO_VIDEO_PAGE ? (videoIdentityFromUrl(location.href)?.key || '') : (vodWatchPageFromUrl(watchPageUrl())?.videoId || '')),
+  getVideoId: () => {
+    if (IS_NICO_VIDEO_PAGE) return videoIdentityFromUrl(location.href)?.key || '';
+    const page = vodWatchPageFromUrl(watchPageUrl());
+    if (!page || (page.platform === 'mixch' && !isMixchMoviePageKey(page.pageKey))) return '';
+    return page.videoId;
+  },
 }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
