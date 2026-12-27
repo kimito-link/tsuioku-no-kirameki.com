@@ -630,6 +630,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
   .nlsb-root.nlsb-is-open {
     pointer-events: none;
   }
+  /* 閉じている間は会場ボタンだけ。画面の下いっぱいに出るパネルに隠れない高さへ(venueToggleButton.js と同じ値) */
+  .nlsb-root:not(.nlsb-is-open) {
+    z-index: 2147483646;
+  }
   /* ★2026-08-11 v0.1.1323 ユーザー報告「会場モードにするボタンがないかも？どこ？」:
      見つけられなかったのは position:absolute + 暗色 + 13px の三重苦だった。
        ① absolute = .nlsb-root(ページ内)の右下 = スクロールすると流れて画面外へ出る
