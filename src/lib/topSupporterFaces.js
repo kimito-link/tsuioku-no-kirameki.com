@@ -12,7 +12,7 @@
 
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 
-/** @template {{ rank: number, sig?: string, participant?: any }} T */
+/** @template {{ rank: number, sig?: string, participant?: any, likes?: number }} T */
 export function createTopSupporterFaces() {
   /** @type {Map<string, string>} */
   const known = new Map();

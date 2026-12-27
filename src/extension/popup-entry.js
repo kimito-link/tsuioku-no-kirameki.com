@@ -7078,6 +7078,7 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
   const totalCells =
     buckets.link.length + buckets.gift.length + buckets.ad.length + buckets.konta.length + buckets.tanu.length;
   if (totalCells === 0) return; // 供給0=出すものが無い(空ガイドは heavy 経路に委ねる)
+  if (laneTickTarget().lid !== lid) return; // 読んでいる間に配信を離れた・移った
   // 再チェック: await 中に heavy が描いていたら譲る。
   if (countStoryUserLaneDomTiles(els) > 0) return;
   const faces = {
@@ -7112,6 +7113,22 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
   }
 }
 
+/** ニコ生以外で、配信も動画も開いていない一覧のページか(焼いた配信も無い) */
+function isListPageWithoutStream() {
+  return document.documentElement?.getAttribute('data-nl-page-count-only') === '1' && !new URLSearchParams(location.search).get('stream');
+}
+
+/** 重い読み直しを待たない経路が、いま描く配信。どの配信も見ていなければ '' */
+function laneTickTarget() {
+  return resolveLaneTickLiveId({
+    inlineOwnWatchUrl: INLINE_OWN_WATCH_URL,
+    snapshotLiveId: watchMetaCache?.snapshot?.liveId,
+    lastPaintedLiveId: watchPopupLastPaintedLiveId,
+    // PR B1: 自タブの URL が watch/ch… のときは refresh が決めた読む ID(今の番組の lv… にデータがあれば lv…)で描く。
+    readIdFor: popupChReadIdFor
+  });
+}
+
 /**
  * v0.1.991(council/render-not-firing 続き・最後の根): 応援レーン(アイコン列グリッド)を、重い全件
  *   コメント読み(heavy refresh の syncStorySourceEntries)を待たずに【現配信の軽いコメント源】から起動する。
@@ -7142,6 +7159,7 @@ async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
   } catch {
     return;
   }
+  if (laneTickTarget().lid !== live) return; // 読んでいる間に配信を離れた・移ったら、前の人を戻さない
   // 現配信の直近コメント(summary.recent + tail)を表示行へ。heavy の light path と同じ整形を流用。
   const recent = isCommentSummary(summaryRaw, live) && Array.isArray(summaryRaw.recent)
     ? normalizeTailRowsForDisplay(summaryRaw.recent, live)
@@ -9288,7 +9306,7 @@ function clearWatchMetaCard(opts = {}) {
   const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
   const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
   // 配信も動画も開いていない一覧のページ(焼いた配信も無い)。待っても数は来ない
-  const noPage = Boolean(opts.noBroadcast) && pageCountOnly && !new URLSearchParams(location.search).get('stream');
+  const noPage = Boolean(opts.noBroadcast) && isListPageWithoutStream();
   const gate = noPage ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
     : opts.noBroadcast ? { ...gate0, viewerLabel: '（まだありません）', concurrentLabel: '（まだありません）' }
     : pageCountOnly
@@ -15357,6 +15375,7 @@ async function refresh() {
 
   if (treatAsNoActiveWatch) {
     if (!isFreshRefresh()) return;
+    if (isListPageWithoutStream()) _storyUserLaneLastTiledLid = ''; // 一覧へ戻ったのは確か。空の瞬間に顔を守る仕組みで、前の投稿の人を残さない
     resetPerBroadcastPopupCachesIfLiveIdChanged('');
     const pinnedStream = new URLSearchParams(location.search).get('stream') || '';
     if (liveEl) liveEl.textContent = pinnedStream ? 'この配信の記録がありません' : '（ニコ生watchを開いてください）';
@@ -21340,13 +21359,7 @@ async function initPopup() {
     //   (実機 v0.1.987・2配信視聴で再現: watchSnapshotMeta=しすたー なのに probe 全0)。
     //   解決順: ①自タブ &lv=(embedded) → ②自タブ snapshot.liveId → ③watchPopupLastPaintedLiveId(standalone popup)。
     //   ch…(チャンネル枠)も通す(正本 resolveLaneTickLiveId)。lv 限定だとチャンネル放送では毎回 lid-miss。
-    const { lid, lidSource } = resolveLaneTickLiveId({
-      inlineOwnWatchUrl: INLINE_OWN_WATCH_URL,
-      snapshotLiveId: watchMetaCache?.snapshot?.liveId,
-      lastPaintedLiveId: watchPopupLastPaintedLiveId,
-      // PR B1: 自タブの URL が watch/ch… のときは refresh が決めた読む ID(今の番組の lv… にデータがあれば lv…)で描く。
-      readIdFor: popupChReadIdFor
-    });
+    const { lid, lidSource } = laneTickTarget();
     if (!lid) {
       recordLaneTick(_laneTickProbe, LANE_TICK_REASONS.LID_MISS);
       return;
