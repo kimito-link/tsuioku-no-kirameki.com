@@ -377,3 +377,10 @@ describe('英語の機能語', () => {
     for (const w of ['elephant', 'google', 'listening']) expect(isBlockedTopicWord(w)).toBe(false);
   });
 });
+
+describe('YouTube のギフトの行の文', () => {
+  it('「を送信しました」を話題の語にしない', () => {
+    expect(tokensForTopic('バイスシティのハート を送信しました')).toEqual([]);
+    expect(tokensForTopic('ハートがたくさん')).not.toEqual([]);
+  });
+});

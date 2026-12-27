@@ -34,6 +34,15 @@ const CHAT = `<!doctype html><meta charset="utf-8"><title>チャット</title>
     row.querySelector('#message').textContent = text;
     items.append(row);
   };
+  window.addPaid = (id, name, amount, text) => {
+    const row = document.createElement('yt-live-chat-paid-message-renderer');
+    row.id = id;
+    row.innerHTML = '<span id="author-name"></span><span id="purchase-amount"></span><span id="message"></span>';
+    row.querySelector('#author-name').textContent = name;
+    row.querySelector('#purchase-amount').textContent = amount;
+    row.querySelector('#message').textContent = text;
+    items.append(row);
+  };
 </script>`;
 
 const test = base.extend({
@@ -164,12 +173,27 @@ test('金額の出ないギフトだけの配信でも、横の欄と会場の�
   }
   await expect(panel.locator('#northStarLaneGadgetSummary-giftHistory')).toBeHidden();
 
+  await chat.evaluate(() => window.addPaid('p1', '@なつみ', '$99.99', '応援しています'));
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['c1', 'first', 'g1', 'p1']);
   const venue = await context.newPage();
   await venue.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(VID)}`);
   await venue.locator('.nlsb-seats .nl-story-userlane-cell', { hasText: 'こはる' }).first().locator('.nl-story-userlane-avatar').click({ timeout: 30_000 });
   const gifts = venue.locator('.nlsb-speech-panel .nlsb-speech-gifts');
   await expect(gifts).toContainText('ギフトの記録(1回)');
   await expect(gifts.locator(giftImage)).toBeVisible();
+
+  // 低い窓でも、開いたところでギフトの絵まで見える
+  await venue.setViewportSize({ width: 1280, height: 720 });
+  await expect(gifts.locator(giftImage)).toBeInViewport({ ratio: 1 });
+  if (process.env.VENUE_TOP_SHOTS) await venue.screenshot({ path: `${process.env.VENUE_TOP_SHOTS}/gift-low.png` });
+  await venue.locator('.nlsb-speech-panel .nlsb-roster-close').click();
+  // 絵の無いスーパーチャットの行も、名前が1行で読める
+  await venue.locator('.nlsb-seats .nl-story-userlane-cell', { hasText: 'なつみ' }).first().locator('.nl-story-userlane-avatar').click();
+  const item = gifts.locator('.nlsb-speech-gifts__item');
+  await expect(item).toContainText('$99.99');
+  await expect(item).toBeInViewport({ ratio: 1 });
+  expect((await item.boundingBox()).height).toBeLessThan(24);
+  if (process.env.VENUE_TOP_SHOTS) await venue.screenshot({ path: `${process.env.VENUE_TOP_SHOTS}/superchat-low.png` });
 });
 
 test('自分の送信の仮の行が本物の行に替わっても、記録は1件', async ({ context }) => {

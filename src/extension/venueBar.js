@@ -1601,6 +1601,27 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     color: #ffd98a;
     overflow-wrap: anywhere;
   }
+  /*
+   * 低い窓では、見出しの下をまとめてスクロールする。欄ごとに縮めると、ギフトの記録が8pxになって絵が見えなかった
+   *   (2026-12-28 会社PC・ページの高さ749px)。
+   */
+  .nlsb-speech-panel {
+    max-height: max(min(300px, 84vh), calc(92vh - var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}) - 88px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .nlsb-speech-panel > * {
+    flex: none;
+  }
+  .nlsb-speech-panel > .nlsb-roster-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #12161e;
+  }
+  .nlsb-speech-panel > .nlsb-roster-list {
+    overflow: visible;
+  }
   /* v0.1.1659: ギフトの記録(1回ごとの明細)。最大でも約6行ぶんでスクロールし、発言一覧を押し出さない。 */
   .nlsb-speech-panel .nlsb-speech-gifts {
     padding: 0 14px 8px;
@@ -1626,6 +1647,9 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     width: 20px;
     height: 20px;
     object-fit: contain;
+  }
+  .nlsb-speech-panel .nlsb-speech-gifts__item:first-child {
+    grid-column: 1 / 3; /* 絵の無い行(スーパーチャットなど)は、名前が絵の列に押し込まれないようにする */
   }
   .nlsb-speech-panel .nlsb-speech-gifts__item {
     overflow-wrap: anywhere;
