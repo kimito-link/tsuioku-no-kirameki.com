@@ -92,7 +92,7 @@ import { marketingExportErrorText } from '../lib/marketingExportErrorText.js';
 import { triggerAnchorBlobDownload } from '../lib/blobDownload.js';
 import { createObjectUrlRevokeQueue } from '../lib/objectUrlRevokeQueue.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
-import { SUPPORTER_PAGE_URL, checkMarketingAccess, saveSupporterCode } from '../lib/supporterAccess.js';
+import { SUPPORTER_PAGE_URL, checkMarketingAccess, saveSupporterCode, startSupporterTrial } from '../lib/supporterAccess.js';
 import { supporterLockPitch, supporterStatusNotice } from '../lib/supporterUpsell.js';
 import { isCommentDbAvailable, openCommentDb, countCommentsForLive, readAllCommentsForLive as readAllCommentsFromDb } from '../lib/commentDb.js';
 import { readStorageBagWithRetry, normalizeUserCommentProfileMap } from '../lib/userCommentProfileCache.js';
@@ -1314,6 +1314,13 @@ async function runExport(lid, readPartOnly = false) {
     const htmlWithFaces = await swapFacesInHtml(html, identiconKeysByUrl(), smallFaces.request);
     await downloadBlobViaChromeDownloads(new Blob([htmlWithFaces], { type: 'text/html;charset=utf-8' }), mktFilename);
     mktProf.mark('download');
+    if (lastSupporterDecision && lastSupporterDecision.reason !== 'dev_build') {
+      try {
+        lastSupporterDecision.firstSeenAtMs = await startSupporterTrial(chrome.storage.local);
+      } catch {
+        /* 保存できなくてもレポートはできている */
+      }
+    }
     const mktDone = mktProf.finish('マーケ');
     logExportStageProfileIfEnabled('マーケ', mktDone.rows);
 

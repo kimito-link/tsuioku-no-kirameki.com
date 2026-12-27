@@ -667,10 +667,22 @@ test.describe('無料とサポーターの出し分け(ストアの版と同じ�
         const real = globalThis.chrome?.runtime?.getManifest;
         if (real) chrome.runtime.getManifest = () => ({ ...real.call(chrome.runtime), update_url: 'https://clients2.google.com/service/update2/crx' });
       });
+      const trialStart = () => helper.evaluate((k) => chrome.storage.local.get(k).then((b) => b[k] ?? null), KEY_SUPPORTER_FIRST_SEEN_AT);
+      const empty = await context.newPage();
+      await empty.goto(`${base}/${target.page}?lv=lv350009999`);
+      await expect(empty.locator('#mktErrorText')).toContainText('コメントが0件です。');
+      expect(await trialStart(), '0件のレポートではお試しを始めない').toBeNull();
+      const before = Date.now();
+      await exportReport(context, base, target, testInfo);
+      await expect.poll(trialStart, { message: 'レポートができた日から数える' }).toBeGreaterThanOrEqual(before);
+      const first = context.pages().find((p) => p.url().includes(target.id));
+      await expect(first.locator('#mktDoneSupporterTitle')).toContainText('あと14日');
+      await first.close();
+
       const firstSeen = (/** @type {number} */ days) => helper.evaluate(([k, at]) => chrome.storage.local.set({ [k]: at }), [KEY_SUPPORTER_FIRST_SEEN_AT, Date.now() - days * DAY]);
       await firstSeen(3);
       await exportReport(context, base, target, testInfo);
-      const done = context.pages().find((p) => p.url().includes(target.page));
+      const done = context.pages().find((p) => p.url().includes(target.id));
       await expect(done.locator('#mktDoneSupporter')).toBeVisible();
 
       await firstSeen(15);
