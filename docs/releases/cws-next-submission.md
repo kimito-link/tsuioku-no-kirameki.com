@@ -94,7 +94,7 @@ No account or login is needed.
 2. Open any public live stream, e.g. from https://live.nicovideo.jp/ or YouTube.
 3. Click the extension icon. The side panel shows recorded comments and top supporters.
 4. Click the pink button at the bottom right of the page to open the venue view.
-5. Paid report: click "マーケHTML" in the panel. It opens free for 14 days from first use; no code needed.
+5. Paid report: click "マーケHTML" in the panel. It is free for 14 days from the first report; no code needed.
 ```
 
 ## 画像の撮り直し
