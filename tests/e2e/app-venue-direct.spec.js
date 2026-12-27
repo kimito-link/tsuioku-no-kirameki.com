@@ -141,7 +141,9 @@ for (const [name, width, height] of SIZES) {
     }
     // 公式の順位(1,200pt・300pt)に、届いた花火(500pt)がその場で足される。
     await expect(venue.locator('[data-kind="gift"] li').first()).toContainText('ほしぞら');
-    await expect(venue.locator('[data-kind="gift"] li').first()).toContainText('1,700pt');
+    // 花火は届き続けるので、遅い機械では1発目の 1,700pt を見る前に増えている。
+    const topPt = async () => Number((await venue.locator('[data-kind="gift"] li').first().textContent()).match(/([\d,]+)pt/)?.[1].replaceAll(',', ''));
+    await expect.poll(async () => { const added = (await topPt()) - 1200; return added > 0 && added % 500 === 0; }, { timeout: 15_000 }).toBe(true);
     await expect(venue.locator('[data-kind="comment"] li').first()).toContainText('件');
     await expect(venue.locator('.v-status')).toContainText('会場参加者');
     // まとめて10件届いても、同時に出る吹き出しは読める数まで。
