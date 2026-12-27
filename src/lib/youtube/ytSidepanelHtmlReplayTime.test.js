@@ -5,7 +5,7 @@
  *   「💾 HTML」→ downloadCommentsHtml → resolveCommentsForHtmlExport → readCommentsForExport(lib)
  *   → chrome.storage の nls_comments_<疑似lv>(ytNicoShim.js が ytRecordToNicoEntry で作る行)。
  *   横の欄の行の capturedAt は「いま来た」の判定のため受け取った時刻のままなので、書き出しのときだけ直す。
- * (#1473 は使われていない extension-youtube/src/sidepanel-entry.js を直していた)
+ * (#1473 は使われていない古い入口を直していた)
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

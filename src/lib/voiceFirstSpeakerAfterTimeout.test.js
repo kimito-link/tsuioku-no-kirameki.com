@@ -11,8 +11,7 @@ import { buildCommentDedupeState, mergeNewCommentsIncremental } from './commentR
 import { ndgrChatsToMergeRows } from './ndgrChatRows.js';
 import { chunkIndexKey, planAppendRowsAsChunks, planMigrateMainToChunks, readChunkedComments } from './commentChunkStore.js';
 import { commentsStorageKey } from './storageKeys.js';
-import { readComeviewCanonicalRows } from './comeviewCanonicalRead.js';
-import { combineCanonicalComeviewRows } from './comeviewRows.js';
+import { combineCanonicalComeviewRows, readComeviewCanonicalRows } from './comeviewCanonicalRead.js';
 import { runStorageOpWithTimeout } from './storageOpTimeout.js';
 import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import {

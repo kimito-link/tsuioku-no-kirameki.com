@@ -20,7 +20,7 @@ import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js
 import { videoPersonPageUrl } from '../videoWatch/videoPersonPage.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore, videoCommentReadCount, videoCommentReadReplyCount } from '../videoWatch/videoCommentRows.js';
-import { videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
+import { videoCardRecordedCount, videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 import { videoCommentFeedLine, videoCommentFeedMore, videoCommentFeedBarHtml } from '../videoWatch/videoCommentFeedBar.js';
@@ -386,7 +386,7 @@ export function videoCardCommentTotal(wrap, videoId) {
 }
 
 /**
- * このPCが読み込んだコメントの件数。ページの公式の件数（facts.commentTotal / commentFeed.total）は使わない。
+ * このPCが読み込んだコメントの件数。横の欄の上の「記録」と同じ決め方(videoSurfaceRoster.js)。
  * @param {any} wrap
  * @param {string} videoId
  * @returns {number | null}
@@ -394,14 +394,7 @@ export function videoCardCommentTotal(wrap, videoId) {
 export function videoCardReadComments(wrap, videoId) {
   const vid = String(videoId || '').trim();
   if (!vid || !wrap || typeof wrap !== 'object' || String(wrap.videoId || '') !== vid) return null;
-  const card = wrap.card && typeof wrap.card === 'object' ? wrap.card : null;
-  const read = Number(card?.readComments);
-  if (Number.isFinite(read) && read > 0) return Math.floor(read);
-  const loaded = Number(card?.commentFeed?.loaded);
-  if (Number.isFinite(loaded) && loaded > 0) return Math.floor(loaded);
-  // 行の数も公式の件数も無いカード(録画)は、投稿者ごとの合計。公式があるときは写しかもしれないので使わない
-  const people = videoCardCommentTotal(wrap, videoId) == null ? Number(card?.behavior?.commentsTotal) : 0;
-  return Number.isFinite(people) && people > 0 ? Math.floor(people) : null;
+  return videoCardRecordedCount(wrap.card);
 }
 
 /**
@@ -413,7 +406,7 @@ export function videoCardReadComments(wrap, videoId) {
  */
 export function videoRecordedCountHint(sum, wrap, videoId) {
   const read = videoCardReadComments(wrap, videoId);
-  if (read != null) return read;
+  if (read) return read;
   const item = Number(sum?.itemCount);
   if (!Number.isFinite(item) || item < 0) return null;
   const official = Number(sum?.slotCommentCount);

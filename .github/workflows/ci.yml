@@ -78,6 +78,7 @@ jobs:
         run: npm run verify
 
       # 2026-12-15 #1473: どの束にも入っていない sidepanel-entry.js・ytReportHtml.js だけを直し、利用者に何も届かなかった。
+      # 2026-12-28: 使われていないファイルが新しく増えたときも止める。
       #   束に入っているかは、直前の npm run verify の build が書いた .dist-fingerprint.json(esbuild の metafile)で決める。
       - name: PR が どの束にも入らないファイルを書き換えていないか
         if: github.event_name == 'pull_request'

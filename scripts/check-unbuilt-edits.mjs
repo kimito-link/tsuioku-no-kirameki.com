@@ -6,6 +6,8 @@
  *   レビューも CI も緑のまま、利用者には何も届かなかった(本物の経路は #1489 で直した)。
  *   見張りは ytUnbuiltEntryGuard.test.js の入口2つだけだったので、src/ ・extension/ ・extension-youtube/src の全部へ広げる。
  *
+ * 2026-12-28: 書き換えていなくても、束に入っていないファイルが新しく増えたら止める(KNOWN_UNBUILT に無い物)。
+ *
  * 「束に入っている」= 次のどれかから import でたどれる:
  *   1. scripts/build.mjs の全部の束(本体に同梱する YouTube 版を含む)。esbuild の metafile の入力を
  *      build.mjs が .dist-fingerprint.json の inputs に書いている(★build はここでは走らせない。CI は直前の
@@ -19,6 +21,7 @@
  *   node scripts/check-unbuilt-edits.mjs --base HEAD^1   PR の差分を見る(CI。先に npm run build)
  *   npm run check:unbuilt-edits                         手元(origin/master から分かれた後の差分。先に npm run build)
  *   node scripts/check-unbuilt-edits.mjs --list          束に入っていないファイルの一覧(テストを除く・常に exit 0)
+ *                                                       テストしか呼ばない関数の一覧も出す
  *   node scripts/check-unbuilt-edits.mjs --selftest      毒を入れて赤になるか
  */
 import * as esbuild from 'esbuild';
@@ -30,7 +33,9 @@ import { fileURLToPath } from 'node:url';
 import { fingerprintText } from '../src/lib/distFingerprint.js';
 import {
   extensionHandScripts,
+  findStrayUnbuilt,
   findUnbuiltEdits,
+  findUncalledExports,
   formatUnbuiltReport,
   isGuardedCodePath,
   normPath,
@@ -52,6 +57,35 @@ const ALLOW = Object.freeze({
   'src/lib/liveviewMirrorSections.js': 'テストが読む③WEB丸写しの配線の台帳(liveviewMirrorSections.wiring.test.js)。製品には入らない',
   'src/lib/timeAuthorityRegistry.js': 'テストが読む時点フィールドの凍結リスト(timeAuthorityRegistry.test.js)。製品には入らない'
 });
+
+/**
+ * 前から残っている、束に入っていないファイル。★減らすだけ。使わないなら専用のテストと一緒に消して、行も消す。
+ *   ここに載っていても書き換えは止まる(直しても利用者に届かないため)。
+ */
+const KNOWN_UNBUILT = Object.freeze([
+  'src/domain/observations/StatObservation.js',
+  'src/domain/observations/observationStore.js',
+  'src/domain/user/avatarResolver.js',
+  'src/extension/popup/wireVoiceNativeToggle.js',
+  'src/lib/aboutBlankGapVerdict.js',
+  'src/lib/adMessageCensus.js',
+  'src/lib/broadcasterCommentCount.js',
+  'src/lib/bundleBuildId.js',
+  'src/lib/diagPublisher.js',
+  'src/lib/diagWordingGuard.js',
+  'src/lib/heatLevel.js',
+  'src/lib/initShadeDismissPolicy.js',
+  'src/lib/marketingDynamicAdvice.js',
+  'src/lib/marketingHtmlAdvisorAvatars.js',
+  'src/lib/mcpBridge/mergeLiveMcpSnapshot.js',
+  'src/lib/northStarLaneDom.js',
+  'src/lib/parseInterestArrivalComment.js',
+  'src/lib/personProfiles.js',
+  'src/lib/sidePanelPrearm.js',
+  'src/lib/videoWatch/primeVideoGridFirstPage.js',
+  'src/lib/voiceNativeClient.js',
+  'src/lib/waitAndSendExtensionMessage.js'
+]);
 
 /** @param {string[]} args @param {import('node:child_process').ExecFileSyncOptionsWithStringEncoding} [opt] */
 function git(args, opt = {}) {
@@ -149,6 +183,18 @@ function selftest() {
     allow
   });
   if (bad.join(',') !== 'extension-youtube/src/sidepanel-entry.js,src/lib/youtube/ytReportHtml.js') fails.push(`findUnbuiltEdits: ${bad.join(',')}`);
+  const stray = findStrayUnbuilt({
+    all: ['src/lib/a.js', 'src/lib/old.js', 'src/lib/known.js', 'src/lib/registry.js', 'src/lib/old.test.js'], // 毒: old.js
+    reachable,
+    allow,
+    known: ['src/lib/known.js']
+  });
+  if (stray.join(',') !== 'src/lib/old.js') fails.push(`findStrayUnbuilt: ${stray.join(',')}`);
+  const uncalled = findUncalledExports({
+    'src/lib/a.js': 'export function used() {}\n/** onlyTest を使う */\nexport function onlyTest() {}\nexport function clearForTest() {}', // 毒: onlyTest
+    'src/lib/b.js': "import { used } from './a.js';\nused();"
+  });
+  if (uncalled.map((u) => u.name).join(',') !== 'onlyTest') fails.push(`findUncalledExports: ${JSON.stringify(uncalled)}`);
   const stale = staleAllowEntries({
     allow: { 'src/lib/a.js': '理由', 'src/lib/gone.js': '理由', 'src/lib/empty.js': ' ' },
     reachable,
@@ -177,6 +223,12 @@ async function main() {
   if (argv.includes('--list')) {
     const list = all.filter((p) => isGuardedCodePath(p) && !reachable.has(p));
     for (const p of list) console.log(`${p}${ALLOW[p] ? `  (許可: ${ALLOW[p]})` : ''}`);
+    const live = all.filter((p) => isGuardedCodePath(p) && reachable.has(p));
+    const callers = all.filter((p) => /^(?:api|scripts|tools|app)\//.test(p) && /\.(?:m?js|cjs)$/.test(p) && !/\.test\.|\/dist\//.test(p));
+    const uncalled = findUncalledExports(Object.fromEntries([...live, ...callers].map((p) => [p, readFileSync(join(ROOT, p), 'utf8')])))
+      .filter((u) => isGuardedCodePath(u.path));
+    for (const u of uncalled) console.log(`${u.path}: ${u.name}()`);
+    console.log(`${TAG} 製品から呼ばれていない export 関数 ${uncalled.length} 個`);
     console.log(`${TAG} 束に入っていない ${list.length} 件(テストを除く)`);
     return;
   }
@@ -187,7 +239,9 @@ async function main() {
     process.exit(2);
   }
   const changed = git(['diff', '--name-only', '--diff-filter=d', '-z', `${base}...HEAD`]).split('\0').filter(Boolean);
-  const stale = staleAllowEntries({ allow: ALLOW, reachable, exists });
+  const known = Object.fromEntries(KNOWN_UNBUILT.map((p) => [p, '前からある物']));
+  const stale = staleAllowEntries({ allow: { ...ALLOW, ...known }, reachable, exists });
+  const stray = findStrayUnbuilt({ all, reachable, allow: ALLOW, known: KNOWN_UNBUILT });
   const bad = findUnbuiltEdits({ changed, reachable, allow: ALLOW });
   // 健全さ: 本物の入口が束に入っていると数えられているか(数え方が壊れて全部緑になるのを防ぐ)
   const mustReach = ['src/extension/popup-entry.js', 'extension-youtube/src/sidepanel-nico-entry.js', 'extension/background.js'];
@@ -197,10 +251,13 @@ async function main() {
     process.exit(1);
   }
   if (stale.length) {
-    console.error(`${TAG} ALLOW の古い行を消してください:\n${stale.map((s) => `  - ${s.path}(${s.why})`).join('\n')}`);
+    console.error(`${TAG} ALLOW・KNOWN_UNBUILT の古い行を消してください:\n${stale.map((s) => `  - ${s.path}(${s.why})`).join('\n')}`);
   }
   if (bad.length) console.error(formatUnbuiltReport(bad));
-  if (stale.length || bad.length) process.exit(1);
+  if (stray.length) {
+    console.error(`${TAG} どの束にも入っていないファイルがあります(使う所から import するか、専用のテストと一緒に消す):\n${stray.map((p) => `  - ${p}`).join('\n')}`);
+  }
+  if (stale.length || bad.length || stray.length) process.exit(1);
   const note = scriptFailures ? `・束ねられなかったスクリプト ${scriptFailures} 本は数えていない` : '';
   console.log(`${TAG} OK(変更 ${changed.length} 件・束に入っているファイル ${reachable.size} 件・${Date.now() - t0}ms${note})`);
 }

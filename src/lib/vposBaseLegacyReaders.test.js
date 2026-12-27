@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { correctBeginBasedVposRowsForSnapshot } from './vposBase.js';
 import { pickAppendedComeviewSnapshotRows } from './comeviewInstantRender.js';
-import { combineCanonicalComeviewRows } from './comeviewRows.js';
+import { combineCanonicalComeviewRows } from './comeviewCanonicalRead.js';
 import { extractUserCommentRows, comeviewUserKeyForRow } from './comeviewActions.js';
 import { formatVenueHoverRelativeTime } from './venueHoverCard.js';
 
@@ -112,7 +112,8 @@ describe('コメビュ: テール(nls_ctail_<lv>)の行も直す', () => {
   it('新着の差分(processHotSnapshots)は、今のテールも前のテールも同じ基準で直してから比べる', () => {
     const b = body('processHotSnapshots');
     expect(b).toMatch(/const tail = fixTailTimes\(capComeviewHotTail\(nextTail\)\)/);
-    expect(b).toMatch(/pickAppendedComeviewSnapshotRows\(fixTailTimes\(_tailRows\), tail, 'comment'\)/);
+    expect(b).toMatch(/const prevTail = fixTailTimes\(_tailRows\);/);
+    expect(b).toMatch(/pickAppendedComeviewSnapshotRows\(prevTail, tail, 'comment'\)/);
   });
 
   it('全量の描き直し(performFullRefresh)はスナップショットも一緒に読み、テールを直して持つ', () => {

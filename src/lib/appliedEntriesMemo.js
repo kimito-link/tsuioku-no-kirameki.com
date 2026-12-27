@@ -137,7 +137,7 @@ export function createAppliedEntriesMemo(opts = {}) {
         return /** @type {any} */ ({ next: hit.next, changed: hit.changed });
       }
       const prev = lastFold ? lastFold.input : null;
-      let extends_ = !!prev && arr.length > prev.length;
+      let extends_ = !!prev && arr.length >= prev.length; // 同じ行のまま配列だけ新しいとき(コメビュの読み直し)も、やり直さない
       for (let i = 0; extends_ && i < /** @type {unknown[]} */ (prev).length; i++) {
         if (arr[i] !== /** @type {unknown[]} */ (prev)[i]) extends_ = false;
       }

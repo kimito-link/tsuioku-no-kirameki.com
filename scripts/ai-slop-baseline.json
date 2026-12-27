@@ -187,9 +187,6 @@
     "color-comma": 22,
     "fine-duration": 5
   },
-  "src/lib/youtube/ytReportHtml.js": {
-    "color-comma": 1
-  },
   "src/lib/youtube/ytSplitPersist.js": {
     "supported-fallback": 1
   },

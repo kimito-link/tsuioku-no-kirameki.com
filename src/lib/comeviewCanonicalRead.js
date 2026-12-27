@@ -14,13 +14,52 @@
  *     もう書かれないので、件数と一番新しい行が同じあいだは前に読んだ行を使い回す(cache)。
  *     行は重ねたあとの新しい側 recent 件・件数は重ねたあとの1件ずつの数。
  *
+ * 同じコメントの写しは POP と同じ決まりで1行にする(件数もまとめたあとの数)。
+ *
  * I/O(IndexedDB を開く・chrome.storage を読む)は呼び出し側が deps で渡す。ここは重ね方だけ。
  *
  * @module comeviewCanonicalRead
  */
 
-import { combineCanonicalComeviewRows } from './comeviewRows.js';
 import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
+import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
+import { normalizeStoredCommentEntries } from './storedCommentEntriesNormalize.js';
+
+/** @typedef {(rows: any[]) => { next: any[] }} FoldRows 同じコメントの写しを1行にまとめる(normalizeStoredCommentEntries の形) */
+
+/**
+ * 記録の行を、POP の一覧と同じ決まり(storedCommentDedupeKey.js)で1コメント1行にする。
+ * @param {unknown} rows
+ * @param {FoldRows} [fold]
+ * @returns {any[]}
+ */
+export function foldStoredCommentRows(rows, fold = normalizeStoredCommentEntries) {
+  const list = Array.isArray(rows) ? rows : [];
+  const broken = list.some((r) => !r || typeof r !== 'object');
+  return fold(broken ? list.filter((r) => r && typeof r === 'object') : list).next;
+}
+
+/**
+ * 本体(チャンク)にテールを足す。コメビュと会場の発言パネルが使う。
+ *   以前は番号だけで重なりを見ていたので、番号の無いコメントが本体とテールの両方にあると2行出ていた(POP は1行)。
+ * @param {unknown} baseRows
+ * @param {unknown} tailRows
+ * @param {FoldRows} [fold] 大きな記録で前回の続きだけまとめる物(appliedEntriesMemo.js)を渡せる
+ * @returns {any[]}
+ */
+export function combineCanonicalComeviewRows(baseRows, tailRows, fold) {
+  return mergeTailRowsIntoDisplay(foldStoredCommentRows(baseRows, fold), foldStoredCommentRows(tailRows), { lookbackAll: true });
+}
+
+/**
+ * rows のうち、known のどれとも同じコメントでない行だけ(画面に足す新着)。
+ * @param {any[]} known
+ * @param {any[]} rows
+ * @returns {any[]}
+ */
+export function pickCommentRowsNotIn(known, rows) {
+  return rows.length ? mergeTailRowsIntoDisplay(known, rows, { lookbackAll: true }).slice(known.length) : rows;
+}
 
 /**
  * @typedef {{
@@ -28,7 +67,8 @@ import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
  *   readDbAll: () => Promise<unknown[]|null>,
  *   readLocalRows: () => Promise<unknown[]>,
  *   readTail: () => Promise<unknown[]>,
- *   dbCache?: { key: string, rows: unknown[] }
+ *   dbCache?: { key: string, rows: unknown[] },
+ *   fold?: FoldRows
  * }} ComeviewCanonicalReadDeps
  */
 
@@ -102,12 +142,14 @@ export async function readComeviewCanonicalRows(lv, recent, deps) {
       }
     }
   }
-  let rows = base;
+  /** @type {unknown[]} */
+  let tail = [];
   try {
-    rows = combineCanonicalComeviewRows(base, await deps.readTail());
+    tail = await deps.readTail();
   } catch {
     /* テールは任意 */
   }
+  let rows = combineCanonicalComeviewRows(base, tail, deps.fold);
   const total = rows.length + unreadDbRows;
   // 両方を重ねたときも、渡す行は新しい側 recent 件(IndexedDB だけのときと同じ量)
   if (want > 0 && db.total > 0 && local.length && rows.length > want) rows = rows.slice(rows.length - want);
