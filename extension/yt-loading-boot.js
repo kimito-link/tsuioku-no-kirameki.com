@@ -217,6 +217,13 @@
       function trim(t) { return String(t || '').replace(/^\s+|\s+$/g, ''); }
       function paint() {
         var t = trim(est.textContent);
+        // 一覧のページへ戻ったら、前の配信の数も「読み込み中」も残さない(platformMetricChrome.js の NO_PAGE_TITLE)
+        if (t === '—' && est.getAttribute('title') === '配信や動画のページを開くと出ます') {
+          last = '';
+          lastSub = '';
+          root.classList.remove('nl-count-loading');
+          return;
+        }
         if (/^[0-9,]+$/.test(t)) {
           last = t;
           lastSub = sub ? sub.textContent : '';

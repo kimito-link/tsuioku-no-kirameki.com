@@ -58,7 +58,7 @@ import { ytImportantVoiceReason, ytImportantVoiceReasons } from '../../src/lib/y
 import { ytLocalAssetUrlFor } from './ytLocalAssetUrls.js';
 import { buildZeroPtSenderLabels, isZeroPtCountText } from '../../src/lib/youtube/ytZeroPtGiftLabel.js';
 import { YT_LAST_STREAM_URL_KEY } from './pfLastStreamUrl.js';
-import { readYtPanelStreamKey, readYtPanelSite } from '../../src/lib/youtube/ytPanelRoute.js';
+import { readYtPanelStreamKey, readYtPanelSite, ytPanelSiteOfUrl } from '../../src/lib/youtube/ytPanelRoute.js';
 import { recordingKeyForPanelStream, streamKeyMatchesPanel } from '../../src/lib/youtube/ytPanelExportTarget.js';
 import { noWatchHintFor } from '../../src/lib/platform/noWatchHint.js';
 import { mediaKitWordingPlatformId, rewriteForeignWording } from '../../src/lib/platform/platformMetrics.js';
@@ -966,6 +966,8 @@ const panelDiag = /** @type {ReturnType<typeof createPanelStreamDiag>} */ (
 /** @type {any} */ (globalThis).__ytPanelStreamDiag = panelDiagCore;
 /** popup が最後にコメントを聞いてきた配信(=いま画面に出ている配信) */
 let lastAskedLv = '';
+/** 「最後に見た配信」を空で答えた=一覧のページで、見せる配信も動画も無い */
+let nothingToShow = false;
 /** @type {any} 配信ページが最後に書いた「最後に見た配信」(yt_last_stream_url の値) */
 let lastStreamValue = null;
 /** 最後に「最後に見た配信」として知らせた疑似 lv */
@@ -1632,6 +1634,8 @@ const ytDefaultIconJudge = real?.storage?.local ? makeYtDefaultIconJudge(real) :
 if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)) {
   const realLocal = real.storage.local;
   const realGet = realLocal.get.bind(realLocal);
+  /** 写す前のタブの問い合わせ */
+  const realQueryTabs = real.tabs?.query?.bind(real.tabs);
   /** 「記録 N 件」の速い数。裏方の控え(消されて外した行の pk)を渡し、読み出しと同じ決まりの数にする(ytChatDeleted.js) */
   const countRecordedRows = async (/** @type {string} */ vid) => {
     const key = ytChatDeletedHintKey(vid);
@@ -1737,6 +1741,12 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     const lv = lvOfLastStream(lastStreamValue);
     return lv && panelSiteAccepts(videoIdForPseudoLv(lv)) ? lv : '';
   };
+  /** 前面が、このサービスの一覧(ホーム・トップ・検索など)か。TikTok のおすすめのように動画を見ている画面は含まない */
+  const frontIsListPage = async () => {
+    const [tab] = await Promise.resolve(realQueryTabs?.({ active: true, currentWindow: true })).catch(() => []) || [];
+    const url = String(withFeedVideo(tab)?.url || '');
+    return ytPanelSiteOfUrl(url) === PANEL_SITE && !isWatchLikeTabUrl(url);
+  };
   const lastWatchUrl = async () => {
     await knownVideosReady;
     // 焼いた配信がある欄は、その記録だけ。最後に更新された別のサービスや、閉じたあとの全局の「最後に見た配信」は使わない。
@@ -1747,6 +1757,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       return pinnedLv ? `https://live.nicovideo.jp/watch/${pinnedLv}` : '';
     }
     const lv = lvToFollow();
+    // 動画・録画・投稿から一覧へ戻ったら、前の1本を残さず案内を出す(ライブは裏で記録が続くので保つ)
+    if (lv && PANEL_SITE && vodPageHrefFromPageKey(videoIdForPseudoLv(lv)) && (await frontIsListPage())) return '';
     if (lv) {
       panelDiag.lastWatch('page', lv);
       if (!lastAnnouncedLv) lastAnnouncedLv = lv;
@@ -1790,8 +1802,15 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (k === LAST_WATCH_URL_KEY) {
           // ニコ生版のコメビュ等は「最後に見ていた配信」をこのキーから決める。YouTube 版では、
           // 記録がいちばん新しく更新された配信(=いま見ている配信)の疑似 watch URL を渡す。
+          //   見せる配信が無いときは空で返す。前の版が控えに残した本物のニコ生の番号を返すと、
+          //   Instagram のホームのような配信の無いページに、前に見たニコ生の内容が出る(2026-12-26 りんく)
           const url = await lastWatchUrl();
           if (url) bag[k] = url;
+          else delete bag[k];
+          if (nothingToShow !== !url) {
+            nothingToShow = !url;
+            schedulePlatformChrome();
+          }
           continue;
         }
         if (k.startsWith(COMMENTS_PREFIX) || k.startsWith(TAIL_PREFIX)) {
@@ -1973,16 +1992,17 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       //   yt_last_stream_url へ向け直す(ニコ生の引き出しに疑似 lv を漏らさない)。同じ配信なら書かない(書き合いで描き直しを起こさない)
       const m = /\/watch\/(lv\d{1,15})/.exec(String(items[LAST_WATCH_URL_KEY] || ''));
       const key = m ? videoIdForPseudoLv(m[1].toLowerCase()) : '';
+      // こちらの配信の番号でなければ控えない(本物のニコ生の番号を残さない)
+      items = { ...items };
+      delete items[LAST_WATCH_URL_KEY];
       if (key) {
-        items = { ...items };
-        delete items[LAST_WATCH_URL_KEY];
         const url = watchUrlForStreamKey(key);
         if (url && pseudoLvForVideoId(key) !== lvOfLastStream(lastStreamValue)) {
           lastStreamValue = { url, key, at: Date.now() };
           items[YT_LAST_STREAM_URL_KEY] = lastStreamValue;
         }
-        if (!Object.keys(items).length) return Promise.resolve(typeof cb === 'function' ? cb() : undefined);
       }
+      if (!Object.keys(items).length) return Promise.resolve(typeof cb === 'function' ? cb() : undefined);
     }
     try {
       const m = items && items.nls_stat_cards_mirror_v1;
@@ -2776,7 +2796,9 @@ function installPlatformMetricChromeOnce() {
       //   付けると、ミクチャ等の見出しを持たないサービスで「スーパーチャット・ギフト」が残っていた(0.1.2083・e2e)
       if (!base && !lastAskedLv && !PANEL_STREAM_KEY && !knownSummariesLoaded) return null;
       const id = base?.id || 'youtube';
-      const vid = lastAskedLv ? videoIdForPseudoLv(lastAskedLv) : '';
+      // 一覧へ戻ったあとは、前に聞かれた配信の数を持ち越さない
+      const noPage = nothingToShow && !!PANEL_SITE && !PANEL_STREAM_KEY;
+      const vid = lastAskedLv && !noPage ? videoIdForPseudoLv(lastAskedLv) : '';
       const sum = vid ? knownSummaries?.[vid] : null;
       // イベントの今の順位(ふわっち・SHOWROOM・ミクチャ)/ イベント順位の無いサービスの一言(ytEventStanding.js)。同じ配信なら何もしない
       if (!eventStanding) eventStanding = createEventStandingController();
@@ -2786,6 +2808,8 @@ function installPlatformMetricChromeOnce() {
         : { viewers: null, support: vid ? supportTallyByVid.get(vid) || null : null };
       // v0.1.2317: 記録の無いチャンネル(仮のキー=配信していない部屋)は、待っても視聴者数が来ない。「読み込み中」のまま止めない印
       if (vid && !sum && isPlaceholderStreamKey(vid)) facts.offline = true;
+      // 配信も動画も開いていない一覧のページでも、待っても数は来ない
+      if (noPage) facts.noPage = true;
       // ギフト貢献度の欄に公式の順位表(トップファン・Bits/Kicks ランキング)を入れているか=見出しを「公式の〜」にする
       return { platform: id, facts, officialBoard: base ? platformOfficial : kokenIsTopFans };
     });
@@ -2823,6 +2847,8 @@ function applyNoWatchHintOnce() {
     sec.setAttribute('aria-label', hint.label);
     const lead = sec.querySelector('.nl-no-watch-hint__lead');
     if (lead) lead.textContent = hint.lead;
+    const sub = sec.querySelector('.nl-no-watch-hint__sub')?.firstChild;
+    if (sub && hint.sub) sub.textContent = hint.sub;
     const group = sec.querySelector('.nl-no-watch-hint__group');
     if (group) group.textContent = hint.label;
     const items = [...sec.querySelectorAll('.nl-no-watch-hint__links > li')];

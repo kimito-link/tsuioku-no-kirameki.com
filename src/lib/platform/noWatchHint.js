@@ -5,7 +5,7 @@
 //   行き先はそのサービスの公開ページだけ(拡張の権限を増やさない・リンクは新しいタブで開くだけ)。
 
 /** @typedef {{ href: string, text: string }} NoWatchHintLink */
-/** @typedef {{ label: string, lead: string, links: NoWatchHintLink[] }} NoWatchHint */
+/** @typedef {{ label: string, lead: string, sub?: string, links: NoWatchHintLink[] }} NoWatchHint */
 
 /** @type {Record<string, NoWatchHint>} */
 const HINTS = {
@@ -55,9 +55,10 @@ const HINTS = {
     links: [{ href: 'https://twitcasting.tv/', text: '📺 ツイキャス トップ' }],
   },
   instagram: {
-    label: 'Instagram の投稿を開く',
+    label: 'Instagram のリールを見る',
     lead: 'Instagram の投稿かリールを開くと、ここに記録が出ます',
-    links: [{ href: 'https://www.instagram.com/', text: '📷 Instagram トップ' }],
+    sub: 'ホームの一覧では、右下の「🏟 会場モード」を押すと、いま見ている投稿が開いて会場にコメントが並びます。 ',
+    links: [{ href: 'https://www.instagram.com/reels/', text: 'Instagram のリール' }],
   },
 };
 
