@@ -44,3 +44,11 @@ it('URL だけ先に変わり、移り終わりの知らせがまだのときも
   history.pushState(null, '', '/watch?v=FFFFFFFFFFF');
   expect(count()).toBeNull();
 });
+
+it('移り終わりの知らせが来て新しい数がまだ届いていない間も、画面に残る前の数を使わない', async () => {
+  await move('GGGGGGGGGGG', 'チャンネル登録者数 13.9万人');
+  history.pushState(null, '', '/watch?v=HHHHHHHHHHH');
+  window.dispatchEvent(new CustomEvent('yt-navigate-finish', { detail: {} }));
+  expect(root.hasAttribute('data-nl-yt-subscribers')).toBe(false);
+  expect(count()).toBeNull();
+});

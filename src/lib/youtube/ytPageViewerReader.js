@@ -485,9 +485,9 @@ export function startYtPageViewerReader() {
     root?.removeAttribute('data-nl-yt-owner-icon');
     root?.removeAttribute('data-nl-yt-owner-icon-video-id');
     root?.removeAttribute('data-nl-yt-view-count-video-id');
-    // 登録者数を隠しているチャンネルの動画へ移ると新しい数が来ないので、消さないと前のチャンネルの人数が残る
+    // 登録者数を隠しているチャンネルの動画へ移ると新しい数が来ないので、消さないと前のチャンネルの人数が残る。
+    // どの動画の数かの印は消さない(消すと新しい印が付くまでの間、読む側が画面に残る前の人数を拾う)
     root?.removeAttribute('data-nl-yt-subscribers');
-    root?.removeAttribute('data-nl-yt-subscribers-video-id');
     root?.removeAttribute('data-nl-yt-is-live');
     root?.removeAttribute('data-nl-yt-is-live-content');
     root?.removeAttribute('data-nl-yt-content-kind');
