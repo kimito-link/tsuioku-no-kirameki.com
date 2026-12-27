@@ -53,6 +53,7 @@ import {
 import { tailStorageKey, TAIL_MAX_ROWS } from '../lib/commentTailBuffer.js';
 import { checkCreditBadge } from '../lib/supporterAccess.js';
 import { readChunkedComments } from '../lib/commentChunkStore.js';
+import { createChunkReuse } from '../lib/commentChunkReuse.js';
 import {
   isCommentDbAvailable,
   openCommentDb,
@@ -2220,6 +2221,8 @@ async function readCanonicalComments(lv) {
 
 /** 昔 IndexedDB を使った配信の IndexedDB の全件(もう書かれないので、件数と最新の行が同じあいだ使い回す) */
 const _canonicalDbCache = { key: '', rows: [] };
+/** 1分ごとの読み直しで、前に読んだ小分けを storage から写し直さない */
+const _reuseChunks = createChunkReuse();
 
 /**
  * readCanonicalComments と同じ行を、新しい側 recent 件だけ返す(recent=0 なら全件)。
@@ -2253,7 +2256,7 @@ async function readCanonicalCommentsWithTotal(lv, recent) {
       (await withDb((db) => readRecentCommentsWithCountForLive(db, lv, n))) || { rows: [], total: 0 },
     readDbAll: () => withDb((db) => readAllCommentsFromDb(db, lv)),
     readLocalRows: async () =>
-      (await readChunkedComments(lv, commentsStorageKey(lv), (keys) => chrome.storage.local.get(keys))).rows,
+      (await readChunkedComments(lv, commentsStorageKey(lv), _reuseChunks(lv, (keys) => chrome.storage.local.get(keys)))).rows,
     readTail: async () => {
       bag = (await chrome.storage.local.get([tKey, snapKey])) || {};
       return Array.isArray(bag[tKey]) ? bag[tKey] : [];
