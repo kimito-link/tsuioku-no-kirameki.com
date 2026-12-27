@@ -123,7 +123,8 @@ async function postYoutube(doc, text, sleep) {
 async function postNiconico(doc, text, sleep) {
   if (text.length > NICO_VIDEO_COMMENT_MAX) return { ok: false, reason: 'too-long' };
   const input = /** @type {HTMLTextAreaElement | null} */ (await waitFor(() => doc.querySelector('textarea[placeholder="コメントを入力"]'), sleep, 2000));
-  if (!input) return { ok: false, reason: doc.querySelector('a[href*="account.nicovideo.jp/login"]') ? 'not-signed-in' : 'no-input' };
+  const signedOut = () => !!doc.querySelector('a[href*="account.nicovideo.jp/login"]');
+  if (!input) return { ok: false, reason: signedOut() ? 'not-signed-in' : 'no-input' };
   if (input.disabled || input.readOnly) return { ok: false, reason: 'send-disabled' };
   const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep, allowHidden: true });
   if (!inserted.ok) return { ok: false, reason: ('reason' in inserted && inserted.reason) || 'value-not-set' };
@@ -132,7 +133,8 @@ async function postNiconico(doc, text, sleep) {
     // 押せないときは見た目だけ変わる(class に cursor_not-allowed)
     return b && !isDisabled(b) && !/cursor_not-allowed/.test(String(b.className)) ? b : null;
   }, sleep, 1500);
-  if (!btn) return { ok: false, reason: 'send-disabled' };
+  // ログインしていなくても欄には書けて、ボタンだけが押せない(2026-12-28 会社PC・sm9)
+  if (!btn) return { ok: false, reason: signedOut() ? 'not-signed-in' : 'send-disabled' };
   /** @type {HTMLElement} */ (btn).click();
   const ok = await waitCleared(() => String(input.value || ''), sleep);
   return ok ? { ok: true } : { ok: false, reason: 'still-in-box' };

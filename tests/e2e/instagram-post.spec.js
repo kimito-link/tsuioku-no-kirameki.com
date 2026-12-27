@@ -163,6 +163,19 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   expect(asked).toHaveLength(3);
 });
 
+test('コメントが最初から全部ページに入っている投稿では、会場に「続きを見る」を残さない', async ({ context }) => {
+  test.setTimeout(90_000);
+  const nodes = [1, 2, 3].map((n) => ({ node: comment(n) }));
+  const whole = `<!doctype html><meta charset="utf-8"><title>Instagram</title><script type="application/json">${JSON.stringify({ items: [media(POST, '夕方の海', 3)] })}</script><script type="application/json">${JSON.stringify({ data: { comments_media: { id: `POLARIS_${POST.id}`, comments_connection: { edges: nodes, page_info: { has_next_page: false } } } } })}</script>`;
+  await context.route(/^https:\/\/(?!127)/, (r) => (r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: whole }) : r.abort()));
+  const page = await context.newPage();
+  await page.goto(`https://www.instagram.com/p/${POST.code}/`);
+  await page.locator('#nlsb-venue-root .nlsb-toggle').click();
+  const venue = page.locator('#nlsb-venue-root');
+  await expect(venue).toContainText('person.3', { timeout: 30_000 });
+  await expect(venue.locator('.nlsb-vgrid-more')).toHaveText('すべて表示しました', { timeout: 10_000 });
+});
+
 test('リールは、横の欄のボタンを押すとコメントが並び、送った文がそのリールに入る。押すまでページは触らない', async ({ context }) => {
   test.setTimeout(120_000);
   const asked = await serveInstagram(context);

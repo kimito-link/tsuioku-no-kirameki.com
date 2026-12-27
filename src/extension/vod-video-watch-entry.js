@@ -192,7 +192,7 @@ const kkVodSeed = createKkVodCommentSeed({
 });
 
 /** Instagram の投稿・リール。ページが受け取ったコメントをためる(igPostFeed.js・Instagram のページでだけ聞く) */
-const igFeed = /(^|\.)instagram\.com$/.test(location.hostname) ? createIgPostFeed({ onChange: () => refresh() }) : null;
+const igFeed = /(^|\.)instagram\.com$/.test(location.hostname) ? createIgPostFeed({ onChange: () => { publishTwFeedState(); refresh(); } }) : null;
 
 /**
  * v0.1.2375: 「続きを読む」の読み手をサービスごとに 1 つ(more は新しい行が足されたら true)。ここに無いサービスは続きを読まない。

@@ -92,6 +92,7 @@ export function createIgPostFeed({ onChange }) {
   const readEmbedded = () => {
     if (embeddedRead || document.readyState !== 'complete') return;
     embeddedRead = true;
+    let found = false;
     for (const el of document.querySelectorAll('script[type="application/json"]')) {
       const text = el.textContent || '';
       if (!text.includes('"comments_connection"')) continue;
@@ -102,11 +103,14 @@ export function createIgPostFeed({ onChange }) {
           // 通信で続きが届いたあとなら、「続きがあるか」はそちらが新しい
           s.hasMore ??= page.hasMore;
           if (page.signedOut) s.signedOut = true;
+          found = true;
         }
       } catch {
         /* 壊れた1つは飛ばす */
       }
     }
+    // 全部ここにある投稿では、このあと通信が1つも来ない。知らせないと、会場に「続きを見る」が残る
+    if (found) setTimeout(onChange, 0);
   };
 
   window.addEventListener('message', (ev) => {
@@ -189,6 +193,7 @@ export function createIgPostFeed({ onChange }) {
     },
     /** @param {string} mediaId */
     feedState(mediaId) {
+      readEmbedded();
       const s = slots.get(mediaId);
       if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
       return { loaded: s.rows.size, loading: s.loading, hasMore: moreOf(s) === true, done: moreOf(s) === false, auto: false, ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
