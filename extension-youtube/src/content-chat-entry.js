@@ -11,6 +11,7 @@ import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtu
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
+import { YT_CHAT_HIDDEN_ROWS_EVENT, parseYtChatHiddenRows } from '../../src/lib/youtube/ytChatHiddenRows.js';
 import { ytReplayRowTs } from '../../src/lib/youtube/ytPostedAt.js';
 import {
   parseYtVideoIdFromUrl,
@@ -1224,6 +1225,7 @@ function setupLiveChatObserver() {
   };
 
   const flushBatch = () => {
+    if (flushTimer !== null) clearTimeout(flushTimer);
     flushTimer = null;
     const filterLabel = readChatFilterLabel();
     if (pendingBatch.length === 0 && filterLabel === lastFilterLabel) return;
@@ -1480,6 +1482,30 @@ function setupLiveChatObserver() {
     const vid = boundVideoId;
     setTimeout(() => markRemoved(vid, r), 3000);
   });
+
+  // タブが隠れている間は YouTube が行を足すのを止めるので、ページの世界が受け取った分を直接記録する(ytChatHiddenRows.js)。
+  //   隠れたタブではタイマーも間引かれるので、待たずにその場で送る。あとで行が出ても、同じ id なので増えない。
+  const recordHiddenRows = (/** @type {{ row: any, clientId: string }[]} */ rows) => {
+    checkVideoSwitch();
+    if (retired || Date.now() < switchGraceUntil) return;
+    for (const { row, clientId } of rows) {
+      if (seenIds.has(row.id) || deletedSentIds.has(row.id)) continue;
+      rememberId(row.id);
+      if (row.iconUrl) rememberIconId(row.id);
+      if (clientId) {
+        if (seenIds.has(clientId)) {
+          echoAlias.note(row.id, clientId);
+          continue;
+        }
+        rememberId(clientId);
+        rememberIconId(clientId);
+      }
+      pendingBatch.push({ ...row, seenAt: Date.now(), seenTz: new Date().getTimezoneOffset() });
+      noteYtViewerCount(row.channelId, row.name.startsWith('@') ? row.name : '');
+    }
+    if (pendingBatch.length) flushBatch();
+  };
+  document.addEventListener(YT_CHAT_HIDDEN_ROWS_EVENT, (/** @type {any} */ ev) => recordHiddenRows(parseYtChatHiddenRows(ev?.detail)));
 
   let lastChatScrollAt = 0;
   const noteChatScroll = () => {
