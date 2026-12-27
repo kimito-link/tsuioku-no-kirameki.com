@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "db15d45798607767064bd7ce2e662faff8815483",
+  "base": "d45faaf8170fead1adca0080b80b527302e6ea57",
+  "at": "2026-12-27T13:27:06+00:00",
+  "fixedBy": "claude",
+  "what": "シェアで頼む画像の許可を、いまのカードに要る置き場だけにする。読めなかった顔があるときは人数を言う。マイク・読み上げ・人数の保存期間の説明を実際の動きに合わせる",
+  "why": "申請前の点検で、16件の許可を一度に頼むことと、説明と動きの食い違いが指摘された",
+  "focus": "許可の選び方の抜け、押した直後の許可の呼び出し、説明文の事実",
+  "files": [
+    ".pending-changelog/share-faces-needed-only.md",
+    "extension/popup.html",
+    "src/extension/popup/wireShareCard.js",
+    "src/lib/share/shareCardModel.js",
+    "src/lib/share/shareCardModel.test.js",
+    "tests/e2e/share-card.spec.js",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/index.html",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

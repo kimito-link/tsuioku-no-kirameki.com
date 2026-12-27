@@ -8,7 +8,7 @@ import { anonymousIdenticonDataUrl } from '../../lib/anonymousIdenticon.js';
 import { isSiteDefaultSilhouetteUrl } from '../../lib/avatarFallbackFromUrl.js';
 import { noteFaceName } from '../../lib/letterFace.js';
 import { drawShareCard } from '../../lib/share/shareCardDraw.js';
-import { pickShareStats, shareCardShown, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf, SHARE_CARD_HASHTAG, SHARE_CARD_SUPPORTERS_MAX } from '../../lib/share/shareCardModel.js';
+import { pickShareStats, shareFaceOrigins, shareCardShown, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf, SHARE_CARD_HASHTAG, SHARE_CARD_SUPPORTERS_MAX } from '../../lib/share/shareCardModel.js';
 import { KEY_SHARE_CARD_PREFS } from '../../lib/storageKeys.js';
 import { buildVideoTopSupporters } from '../../lib/videoWatch/videoTopSupporters.js';
 
@@ -113,8 +113,6 @@ export async function readShareCard(doc, deps) {
 /** 映像を撮れないとき @returns {{ ok: boolean, dataUrl?: string }} */
 const noFrame = () => ({ ok: false });
 
-/** ほかのサイトの画像置き場の許可(manifest の optional_host_permissions)。ボタンを押したときだけ頼む */
-const faceOrigins = () => chrome.runtime.getManifest().optional_host_permissions || [];
 /** 許可が無くて取りに行けない画像か @param {string} src */
 const isBlocked = async (src) => /^https?:/.test(src) && !(await chrome.permissions.contains({ origins: [`${new URL(src).origin}/*`] }));
 
@@ -149,10 +147,12 @@ async function loadPic(src) {
   }
 }
 
-/** 本人の顔。取れなければ、ほかの画面と同じ頭文字の丸かゆっくり顔。 @param {string} src @param {string} key @param {string} name */
+/** 本人の顔。取れなければ、ほかの画面と同じ頭文字の丸かゆっくり顔(unread に取れなかった画像の場所)。 @param {string} src @param {string} key @param {string} name */
 async function loadFace(src, key, name) {
   noteFaceName(key, name);
-  return (isSiteDefaultSilhouetteUrl(src) ? null : await loadPic(src)) || loadPic(anonymousIdenticonDataUrl(key, 128));
+  const own = isSiteDefaultSilhouetteUrl(src) ? '' : src;
+  const pic = await loadPic(own);
+  return pic ? { pic, unread: '' } : { pic: await loadPic(anonymousIdenticonDataUrl(key, 128)), unread: own };
 }
 
 /**
@@ -179,16 +179,24 @@ export function wireShareCard(doc, deps) {
   let opened = 0;
 
   const facesBtn = /** @type {HTMLButtonElement} */ (el('shareCardFacesBtn'));
+  /** いまのカードの顔のうち、まだ許可の無い画像置き場(押されたときに頼むのは、この分だけ) @type {string[]} */
+  let missingOrigins = [];
+  /** 許可はあるのに読めなかった顔の数 */
+  let failedFaces = 0;
 
   /** 名前を載せないときは、応援者の画像を読みに行かない。 @param {ShareCardModel} m */
   const loadFaces = async (m) => {
     const people = useNames.checked ? m.supporters : [];
-    const [caster, ...supporters] = await Promise.all([
+    const faces = await Promise.all([
       loadFace(m.caster.iconSrc, `name:${m.caster.name}`, m.caster.name),
       ...people.map((p) => loadFace(p.faceSrc, p.faceKey, p.name))
     ]);
-    const blocked = await Promise.all([m.caster.iconSrc, ...people.map((p) => p.faceSrc)].map(isBlocked));
-    facesBtn.hidden = !blocked.includes(true) || (await chrome.permissions.contains({ origins: faceOrigins() }));
+    const unread = faces.map((f) => f.unread).filter(Boolean);
+    const isBlockedAt = await Promise.all(unread.map(isBlocked));
+    failedFaces = isBlockedAt.filter((x) => !x).length;
+    missingOrigins = shareFaceOrigins(unread.filter((_, i) => isBlockedAt[i]), chrome.runtime.getManifest().optional_host_permissions || []);
+    facesBtn.hidden = !missingOrigins.length;
+    const [caster, ...supporters] = faces.map((f) => f.pic);
     return { caster, supporters };
   };
 
@@ -263,10 +271,12 @@ export function wireShareCard(doc, deps) {
   });
 
   onPress('shareCardFacesBtn', async () => {
-    if (!(await chrome.permissions.request({ origins: faceOrigins() }))) return '名前の1文字目の丸のままにしました。';
+    if (!(await chrome.permissions.request({ origins: missingOrigins }))) return '名前の1文字目の丸のままにしました。';
     if (model) pics = { ...pics, ...(await loadFaces(model)) };
     draw();
-    return '本人のアイコンに変えました。';
+    return failedFaces
+      ? `${failedFaces}人分のアイコンは読めなかったため、名前の1文字目の丸のままです。`
+      : '本人のアイコンに変えました。';
   });
   onPress('shareCardXBtn', async () => {
     const url = shareCardXUrl(text.value.trim(), model?.url || '');

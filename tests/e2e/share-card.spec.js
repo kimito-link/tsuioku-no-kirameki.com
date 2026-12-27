@@ -240,14 +240,28 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   expect(asked, '許可の前は読みに行かない').toBe(0);
   // Chrome の確認の窓は試験から押せないので、「許可した」返事だけを代わりに返す
   await panel.evaluate(() => {
-    chrome.permissions.request = async () => true;
+    chrome.permissions.request = async ({ origins }) => {
+      document.body.dataset.asked = origins.join(' ');
+      return true;
+    };
     chrome.permissions.contains = async () => true;
   });
   await panel.locator('#shareCardFacesBtn').click();
   await expect(panel.locator('#shareCardStatus')).toHaveText('本人のアイコンに変えました。');
+  expect(await panel.evaluate(() => document.body.dataset.asked), '頼むのは Twitch の画像置き場だけ').toBe('https://static-cdn.jtvnw.net/*');
   await expect(panel.locator('#shareCardFacesBtn')).toBeHidden();
   expect(asked).toBeGreaterThanOrEqual(1);
   if (process.env.SHARE_SHOTS) await panel.screenshot({ path: `${process.env.SHARE_SHOTS}/faces-after-panel.png` });
+
+  // 許可があっても画像が読めなかったら、変えたとは言わない
+  await context.route('https://static-cdn.jtvnw.net/share/p.png', (r) => r.fulfill({ status: 404 }));
+  await panel.evaluate(() => { chrome.permissions.contains = async () => false; });
+  await panel.locator('#shareCardCloseBtn').click();
+  await panel.locator('#shareCardBtn').click();
+  await expect(panel.locator('#shareCardFacesBtn')).toBeVisible();
+  await panel.evaluate(() => { chrome.permissions.contains = async () => true; });
+  await panel.locator('#shareCardFacesBtn').click();
+  await expect(panel.locator('#shareCardStatus')).toHaveText('1人分のアイコンは読めなかったため、名前の1文字目の丸のままです。');
 
   // 名前を載せない設定なら、応援者の画像は読みに行かない(配信者の1枚だけ)
   await panel.locator('#shareCardUseNames').uncheck();
