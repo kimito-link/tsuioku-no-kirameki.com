@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "56cefd60702e663c8064ada82e28aadfd03bfa95",
+  "base": "1f54fe6c7475b9ec361363fe4165faf8055c3c42",
+  "at": "2026-12-27T11:54:24+00:00",
+  "fixedBy": "claude",
+  "what": "会場の PICK UP のふちと角を引っぱって大きさを変え、倍率の違うモニターをまたいでも別ウィンドウが縮まないようにする",
+  "why": "大きさはボタンでしか変えられず、150%のモニターから戻すと窓が縮んで文字が切れていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/pickup-edge-resize.md",
+    "extension/background.js",
+    "src/extension/pickup-entry.js",
+    "src/extension/venueMoveDrag.js",
+    "src/extension/venuePickupDrag.js",
+    "src/extension/venueWindowRemember.js",
+    "src/lib/storageKeys.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/venue-pickup-size.spec.js",
+    "tests/e2e/venue-pickup-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
