@@ -175,13 +175,13 @@ function viewCountFromLd(video) {
  *   id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string,
  *   seq?: number, text?: string, timeText?: string,
  *   replyTo?: string, replyToName?: string, replyToAuthor?: string,
- *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
+ *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number, giftCount?: number,
  *   userId?: string, login?: string, followerCount?: number, writtenAtMs?: number,
  *   parentId?: string, likeCount?: number | null, replyCount?: number | null, isCreator?: boolean, verified?: boolean, postedAtKnown?: boolean,
  * }[]} rows  writtenAtMs: その 1 件が書かれた時刻(postedAtMs は人の並びに使う。再生チャットは再生位置で並べるので 0 のまま)
  */
 function mergeAuthors(rows) {
-  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number, writtenAtMs?: number }[] }>} */
+  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number, giftCount?: number, writtenAtMs?: number }[] }>} */
   const byId = new Map();
   for (const row of rows) {
     const id = String(row.id || '').trim();
@@ -203,6 +203,7 @@ function mergeAuthors(rows) {
         paid: true,
         giftName: text(row.giftName || row.giftLabel).slice(0, 40),
         amount: Number(row.giftAmount || row.amount) > 0 ? Number(row.giftAmount || row.amount) : 0,
+        ...(Number(row.giftCount) > 1 ? { giftCount: Math.floor(Number(row.giftCount)) } : {}),
       } : {}),
       ...(row.parentId ? { parentId: row.parentId } : {}),
       ...(row.likeCount != null ? { likeCount: row.likeCount } : {}),
@@ -518,7 +519,7 @@ function twitchVodNormalizedFromDoc(doc) {
 
 /**
  * v0.1.2366: ふわっちの配信履歴を開いたときに読めたコメント(wwArchiveSeed.js・新しい順)を、人ごとの形にする。
- *   本文は 1 件ずつ comments に載せる(会場の吹き出し・話題の 1 行バーが使う)。ふわっちのアイテム(ギフト)は個数で数える。
+ *   本文は 1 件ずつ comments に載せる(会場の吹き出し・話題の 1 行バーが使う)。人ごとのギフトの件数は贈った回数で、1回に贈った個数は comments の giftCount に持つ。
  * @param {readonly Record<string, any>[] | undefined} seedRows
  */
 function readWhowatchArchiveSeed(seedRows) {
@@ -534,6 +535,7 @@ function readWhowatchArchiveSeed(seedRows) {
     hasGift: r.kind === 'superchat',
     giftName: String(r.giftName || ''),
     giftAmount: Number(r.amount) || 0,
+    giftCount: Number(r.giftCount) || 1,
   }));
   // mergeAuthors は DOM の並び(下ほど新しい)を前提にするので、古い順にして渡す
   return mergeAuthors(rows.reverse());

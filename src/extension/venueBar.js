@@ -1419,6 +1419,14 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     color: var(--nl-muted);
   }
   /* LANE_CSS_SYNC_END */
+  /* 一番下の小さな2行は席の札の外にあり、うしろの再生ボタンや経過時間が透けて重なっていた。会場だけ暗い地を敷く */
+  .nlsb-venue-lane-stack :is(.nl-story-userlane-guide__foot, .nl-story-userlane-guide__legend) {
+    width: fit-content;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: rgb(9 13 19 / 80%);
+    color: #dbe4ee;
+  }
   .nlsb-story-diag {
     margin: 8px 0 10px;
     padding: 8px 10px 10px;

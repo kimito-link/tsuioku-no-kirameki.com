@@ -238,10 +238,11 @@ export function videoLoadState(card) {
   // ログインや会員の種類が要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
   if (!cf || videoFeedWallErrorText(cf.error)) return { state: 'none', label: '' };
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
+  // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
+  if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' };
   if (cf.done === true) {
     return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
   }
-  if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' }; // 続きが残っているので「完了」と言わない
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };

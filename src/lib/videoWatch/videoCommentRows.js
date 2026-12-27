@@ -184,6 +184,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
         paid: true,
         giftName: String(c.giftName || ''),
         amount: Number(c.amount) > 0 ? Number(c.amount) : 0,
+        ...(Number(c.giftCount) > 1 ? { giftCount: Number(c.giftCount) } : {}),
       } : {}),
       // 2026-12-06(りんく「顔に その人のコメントへの反応(いいね数・返信数)を出す」): 記録の箱へもページが出した数をそのまま残す。
       //   落としていたため、箱から戻した横の欄では全員 👍0・💬0 になり顔のバッジが出なかった(実ページで 318 人とも 0)
