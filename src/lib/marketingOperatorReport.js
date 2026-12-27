@@ -771,7 +771,7 @@ export function buildOperatorReportModel(input) {
   const peaks = useDayBuckets ? dayPeakBuckets(speechTimes) : commentPeakBuckets(speech);
   const silentSpan = useDayBuckets ? null : silentSpanBeforeOpen(speech);
   const peakNote = peaks.length
-    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length, silentSpan != null)
+    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length, silentSpan)
     : '';
 
   const related = input?.relatedChip && (input.relatedChip.videos?.length || input.relatedChip.chipLabels?.length)
@@ -1281,7 +1281,8 @@ function silentSpanNote(span) {
   return `${formatClock(span.fromMs)}〜${formatClock(span.toMs)} のコメントは記録にありません。途中から開いた配信では、開く前の分をまだ読み終えていないことがあります。`;
 }
 
-function peakSummary(buckets, useDay, hasUntimed, partial = false) {
+/** @param {{ fromMs: number, toMs: number } | null} [silentSpan] */
+function peakSummary(buckets, useDay, hasUntimed, silentSpan = null) {
   if (!buckets.length) return '';
   // 山が1つだけの記録では、その1つに全部が入る。「いちばん多い」と比べる相手がいない。
   if (buckets.length === 1) {
@@ -1297,9 +1298,11 @@ function peakSummary(buckets, useDay, hasUntimed, partial = false) {
   if (!top || top.count <= 0) return '';
   const second = buckets.slice().sort((a, b) => b.count - a.count)[1];
   const unit = useDay ? '' : 'ごろ';
-  let s = `${partial ? '記録にある中で' : ''}いちばん多いのは ${top.label}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
+  // 記録の無い時間から始まる山は、最初のコメントの時刻で呼ぶ
+  const at = (b) => (silentSpan && b.startAt > silentSpan.fromMs && b.startAt < silentSpan.toMs ? formatClock(silentSpan.toMs) : b.label);
+  let s = `${silentSpan ? '記録にある中で' : ''}いちばん多いのは ${at(top)}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
   if (second && second.count > 0 && second !== top) {
-    s += ` 次は ${second.label}${unit}（${second.count.toLocaleString('ja-JP')}件）です。`;
+    s += ` 次は ${at(second)}${unit}（${second.count.toLocaleString('ja-JP')}件）です。`;
   }
   return s;
 }

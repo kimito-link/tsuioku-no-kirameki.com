@@ -19,6 +19,7 @@ describe('途中から開いた配信の「コメントが集まった時間」'
     const sec = peaks([...past('18:06', 9), ...past('18:19', 5), ...live('00:36', 3)]);
     const note = String(sec?.data?.note);
     expect(note).toContain('記録にある中でいちばん多いのは 18:06ごろ');
+    expect(note).toContain('次は 00:36ごろ（3件）');
     expect(note).toContain('18:19〜00:36 のコメントは記録にありません');
   });
   it('読み足しが開いた時刻まで届いていれば、何も足さない', () => {
