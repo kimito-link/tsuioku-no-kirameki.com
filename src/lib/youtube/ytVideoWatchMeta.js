@@ -498,8 +498,8 @@ export function parseYtPaidCommentAmount(node) {
   const parsed = parsePurchaseAmount(text);
   if (parsed.currency && parsed.amount > 0) return parsed;
   // 数字だけ(「500」)で、通貨は別の欄にあるとき
-  const n = /^\d[\d.,\s\u202f]*$/.test(text) ? localeAmountNumber(text) : Number.NaN;
   const cur = String(node.currency || '').trim().toUpperCase();
+  const n = /^\d[\d.,\s\u202f]*$/.test(text) ? localeAmountNumber(text, cur) : Number.NaN;
   if (cur && Number.isFinite(n) && n > 0) return { amount: n, currency: cur };
   return null;
 }

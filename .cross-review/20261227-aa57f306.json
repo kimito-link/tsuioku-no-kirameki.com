@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "aa57f3067f4c9d2ad86107e5ef8db94597ae7aa1",
+  "base": "98d0a4ced42e12302e447d997bd8753ce0056f97",
+  "at": "2026-12-27T20:56:45+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube 関連動画の新しい札の読み方、動画を移ったあとの登録者数、小数3桁の通貨の金額",
+  "why": "関連動画のチャンネル名・再生数・時期が全件空、前のチャンネルの人数が残る、KWD 1.500 を 1500 と読む",
+  "focus": "古い形の札と他の通貨・他サービスの読み方が変わっていないか",
+  "files": [
+    ".cross-review/20261227-5433025f.json",
+    ".pending-changelog/yt-subs-move-three-decimals.md",
+    "src/lib/platform/followerCountSample.js",
+    "src/lib/purchaseAmount.js",
+    "src/lib/youtube/ytLockupMeta.js",
+    "src/lib/youtube/ytLockupMeta.test.js",
+    "src/lib/youtube/ytPageViewerReader.js",
+    "src/lib/youtube/ytRelatedChipSnapshot.js",
+    "src/lib/youtube/ytRelatedVideos.js",
+    "src/lib/youtube/ytSubscribersStaleOnMove.test.js",
+    "src/lib/youtube/ytSupportRanking.js",
+    "src/lib/youtube/ytThreeDecimalCurrency.test.js",
+    "src/lib/youtube/ytVideoWatchMeta.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
