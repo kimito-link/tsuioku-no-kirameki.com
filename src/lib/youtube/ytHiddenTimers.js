@@ -10,7 +10,8 @@
 /** 裏方との線の名前と、チャット欄の2つの世界へ配る DOM イベントの名前 */
 const TICK = 'nl-yt-hidden-tick';
 const TICK_MS = 500;
-const RECONNECT_MS = 1000;
+const CHECK_MS = 1000;
+const SILENT_MS = 3000;
 
 /**
  * チャット欄の文書の世界1つで、タイマーを合図でも動くようにする。ページの世界と隔離された世界の両方で呼ぶ
@@ -72,21 +73,31 @@ export function relayYtHiddenTicks(win, chrome) {
   const doc = win.document;
   /** @type {any} */
   let port = null;
-  const connect = () => {
-    if (port || !doc.hidden || !chrome.runtime?.id) return; // 拡張が入れ替わったあとは、つなぎ直さない
-    port = chrome.runtime.connect({ name: TICK });
-    port.onMessage.addListener(() => doc.dispatchEvent(new win.CustomEvent(TICK)));
-    port.onDisconnect.addListener(() => {
-      port = null;
-      win.setTimeout(connect, RECONNECT_MS);
-    });
-  };
-  doc.addEventListener('visibilitychange', () => {
-    if (doc.hidden) return connect();
+  let lastTickAt = 0;
+  const close = () => {
     port?.disconnect();
     port = null;
-  });
+  };
+  const connect = () => {
+    if (port || !doc.hidden || !chrome.runtime?.id) return; // 拡張が入れ替わったあとは、つなぎ直さない
+    lastTickAt = Date.now();
+    const opened = chrome.runtime.connect({ name: TICK });
+    port = opened;
+    opened.onMessage.addListener(() => {
+      lastTickAt = Date.now();
+      doc.dispatchEvent(new win.CustomEvent(TICK));
+    });
+    opened.onDisconnect.addListener(() => {
+      if (port === opened) port = null;
+    });
+  };
+  doc.addEventListener('visibilitychange', () => (doc.hidden ? connect() : close()));
   connect();
+  // 裏方が途中で止まると、切れた知らせが来ないまま合図だけ止まる(2026-12-28 会社PC)。来なくなったらつなぎ直す
+  win.setInterval(() => {
+    if (port && Date.now() - lastTickAt > SILENT_MS) close();
+    connect();
+  }, CHECK_MS);
 }
 
 /** 裏方で、つながっている間だけ合図を送る。 @param {any} chrome */

@@ -114,10 +114,13 @@ it('隠れている間だけ裏方につながり、切れたらつなぎ直す'
   show(false);
   vi.advanceTimersByTime(1000);
   expect(ticks).toHaveBeenCalledTimes(2);
-  ports[0].server.onDisconnect.emit();
-  ports[0].client.onDisconnect.emit(); // 裏方が止まった
+  ports[0].server.onDisconnect.emit(); // 裏方が止まり、切れた知らせは来ない
   vi.advanceTimersByTime(60_000);
   expect(ports).toHaveLength(2);
+  ports[1].server.onDisconnect.emit();
+  ports[1].client.onDisconnect.emit(); // 切れた知らせが来る止まり方
+  vi.advanceTimersByTime(60_000);
+  expect(ports).toHaveLength(3);
   show(true);
   ticks.mockClear();
   vi.advanceTimersByTime(5000);
