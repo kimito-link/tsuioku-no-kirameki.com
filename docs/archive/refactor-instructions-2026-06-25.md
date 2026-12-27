@@ -3,7 +3,7 @@
 > 実装担当モデル(Codex / Opus / Cursor)向けの作業指示書。
 > **目的は「負債を減らすこと」であって「機能を変えること」ではない。** 1行も挙動を変えてはいけない。
 > この指示書は司令塔(Claude Code 本体)が証拠調査(Explore 3体 + 実コード裏取り)の上で書いた。
-> 着手前に必ず [AGENTS.md](../../AGENTS.md) §12「実装前ゲート」と [memory/MEMORY.md](../../memory/MEMORY.md) を読むこと。
+> 着手前に必ず [AGENTS.md](../../AGENTS.md) §12「実装前ゲート」と `memory/MEMORY.md` を読むこと。
 
 ---
 
