@@ -10,7 +10,7 @@
  * 方針の正本は docs/policies/MONETIZATION.md。価格・お試しの日数・有料の範囲はここで変えない
  * (金額は app/supporter-pricing.js、日数は supporterLicense.js の TRIAL_MS を読むだけ)。
  *
- * ★数字を作らない: 出すのは「判定が返した残り日数」「初めて開いた日+TRIAL_MS」「料金表の金額」だけ。
+ * ★数字を作らない: 出すのは「判定が返した残り日数」「初めてレポートができた日+TRIAL_MS」「料金表の金額」だけ。
  * ★各サービスに合わせる: ギフトの呼び方は marketingViewFor の giftWord(YouTube=スーパーチャット・メンバー 等)。
  *   ABEMA のようにギフトの章が無いサービスでは、ギフトの行を出さない。
  */

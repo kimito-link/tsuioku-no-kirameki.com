@@ -707,6 +707,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
       visibility 0s linear 180ms,
       background 800ms ease;
   }
+  /* 閉じた会場・しまった会場は見えないだけで箱は残る。中の動きを止めないと、見えない絵の描き直しでページ全体が重くなる(2026-12-27 会社PC の YouTube: 毎秒 29〜35 コマ、止めると 105〜138 コマ) */
+  .nlsb-root:is(:not(.nlsb-is-open), .nlsb-is-tucked) .nlsb-stage {
+    &, *, *::before, *::after { animation-play-state: paused !important; }
+  }
   .nlsb-root.nlsb-is-open .nlsb-stage {
     opacity: 1;
     transform: translateY(0);
@@ -2817,6 +2821,7 @@ export function mountVenueBarButton(options = {}) {
       const video = videoGrid.loadState();
       return {
         video: video.on,
+        unread: video.unread,
         feed: video.feed,
         seats: Boolean(emptyMessage.hidden) || video.seats,
         paused: emptyMessage.dataset.paused === 'true',

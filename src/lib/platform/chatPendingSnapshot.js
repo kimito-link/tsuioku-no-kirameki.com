@@ -11,14 +11,16 @@
  *   同じコメントは記録の鍵(配信+id)で二重にならないので、書きかけの控えを送り直しても行は増えない。
  */
 
+import { CHAT_RESEND_MAX_ROWS } from './chatItemsResend.js';
+
 /** sessionStorage のキーの頭(後ろに配信キーが付く) */
 export const CHAT_PENDING_KEY_PREFIX = 'tsuioku_chat_pending_v1:';
 
-/** タブに置く行の上限(このタブで持つ配信の合計)。超えたら古い行から外す */
-export const CHAT_PENDING_MAX_ROWS = 2000;
+/** タブに置く行の上限(このタブで持つ配信の合計)。画面の控えと同じ数にする(少ないと、書けない間に溜まった分が読み込み直しで消える) */
+export const CHAT_PENDING_MAX_ROWS = CHAT_RESEND_MAX_ROWS;
 
-/** タブに置く文字数の上限(合計・約2MB)。sessionStorage の枠(サイトごと)を食い尽くさない */
-export const CHAT_PENDING_MAX_CHARS = 1_000_000;
+/** タブに置く文字数の上限(合計)。サイトの枠は約500万字で、サイト自身も使う。置けなければ次の小さい上限で置き直す */
+export const CHAT_PENDING_CHAR_LIMITS = Object.freeze([3_500_000, 1_000_000, 250_000]);
 
 /** これより前に受け取った行は読み戻さない(読み込み直しの数秒を埋めるためのもの) */
 export const CHAT_PENDING_MAX_AGE_MS = 30 * 60 * 1000;
@@ -47,7 +49,7 @@ const isFresh = (row, now, maxAgeMs) => {
  */
 export function buildChatPendingValues(streams, now, opts = {}) {
   const maxRows = Number(opts.maxRows) > 0 ? Number(opts.maxRows) : CHAT_PENDING_MAX_ROWS;
-  const maxChars = Number(opts.maxChars) > 0 ? Number(opts.maxChars) : CHAT_PENDING_MAX_CHARS;
+  const maxChars = Number(opts.maxChars) > 0 ? Number(opts.maxChars) : CHAT_PENDING_CHAR_LIMITS[0];
   const maxAgeMs = Number(opts.maxAgeMs) > 0 ? Number(opts.maxAgeMs) : CHAT_PENDING_MAX_AGE_MS;
   /** @type {Array<{ key: string, row: any, i: number, json: string }>} */
   const all = [];
@@ -66,7 +68,7 @@ export function buildChatPendingValues(streams, now, opts = {}) {
     });
   }
   // 新しい順に、行数と文字数の上限まで残す
-  const newestFirst = all.slice().sort((a, b) => rowAt(b.row) - rowAt(a.row));
+  const newestFirst = all.slice().sort((a, b) => rowAt(b.row) - rowAt(a.row) || b.i - a.i); // 同じ束の行は時刻が同じ
   /** @type {Set<typeof all[number]>} */
   const kept = new Set();
   let chars = 0;

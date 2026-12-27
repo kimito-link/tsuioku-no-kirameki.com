@@ -2,8 +2,8 @@
  * サポーター申し込みページの料金表示用の純関数。
  * 金額は SUPPORTER_PRICE_YEN（Stripe / tokushoho と同じ 月額 980 / 年額 9,800）。
  * お試しの長さは src/lib/supporterLicense.js の TRIAL_MS と同じ値（ずれはテストが見る）。
- * 数え始めは「初めてマーケ HTML を開いた日」。このページでは拡張の記録を読めないので、
- * firstSeenAtMs が無いときは「今日開いた場合」として nowMs を開始にする
+ * 数え始めは「初めてマーケ HTML ができた日」。このページでは拡張の記録を読めないので、
+ * firstSeenAtMs が無いときは「今日できた場合」として nowMs を開始にする
  * （decideFeatureAccess が firstSeenAtMs 未記録のとき TRIAL_MS 残すのと同じ）。
  */
 export const SUPPORTER_PRICE_YEN = Object.freeze({ monthly: 980, yearly: 9800 });
@@ -68,6 +68,6 @@ export function formatTrialBillingNotice(input) {
   const yearly = formatPriceLabel('yearly');
   const monthly = formatPriceLabel('monthly');
   const knownStart = input.firstSeenAtMs != null && Number.isFinite(input.firstSeenAtMs);
-  const when = knownStart ? `お試しは${date}までです。` : `今日初めて開いた場合、お試しは${date}までです。`;
-  return `マーケ分析レポートは、初めて開いた日から${days}日間、お試しで見られます。${when}そのあと続けるときの料金は、${monthly}、または${yearly}です。支払いは、サポーターを申し込んだときです。`;
+  const when = knownStart ? `お試しは${date}までです。` : `今日初めてレポートができた場合、お試しは${date}までです。`;
+  return `マーケ分析レポートは、初めてレポートができた日から${days}日間、お試しで見られます。${when}そのあと続けるときの料金は、${monthly}、または${yearly}です。支払いは、サポーターを申し込んだときです。`;
 }

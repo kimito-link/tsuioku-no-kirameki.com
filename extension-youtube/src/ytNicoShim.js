@@ -64,6 +64,7 @@ import { noWatchHintFor } from '../../src/lib/platform/noWatchHint.js';
 import { mediaKitWordingPlatformId, rewriteForeignWording } from '../../src/lib/platform/platformMetrics.js';
 import { callerNameFromStack, createPanelStreamDiag, panelStreamDiagContext, serviceOfStreamKey, YT_PANEL_STREAM_DIAG_KEY_PREFIX } from '../../src/lib/youtube/ytPanelStreamDiag.js';
 import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js';
+import { pickStreamsToRelease } from '../../src/lib/youtube/ytHeldStreams.js';
 import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
@@ -970,6 +971,17 @@ function isWatchedByThisScreen(lv) {
   const at = recentlyAskedLvs.get(lv);
   return at != null && Date.now() - at < RECENT_ASK_MS;
 }
+/** 前に見た配信の全行を手放す(選び方は ytHeldStreams.js)。並びの番号(stableOrderByLv)は、戻ったときに読み上げが新着と取り違えないよう残す。 */
+function releaseOldStreams() {
+  const rowsOf = (/** @type {string} */ lv) => inPageCommentCache.get(videoIdForPseudoLv(lv))?.byPk.size || 0;
+  for (const lv of pickStreamsToRelease(recentlyAskedLvs, rowsOf, Date.now())) {
+    const vid = videoIdForPseudoLv(lv);
+    if (inPageReading.has(vid) || commentsCache.get(lv)?.done === false) continue; // 読んでいる途中
+    for (const m of [commentsCache, lastFullAnswered, builtMemo, everBuiltLvs, recentlyAskedLvs]) m.delete(lv);
+    inPageCommentCache.delete(vid);
+    supportTallyByVid.delete(vid); // 控えの番号が振り直しになるので、数えた合計も一緒に外す
+  }
+}
 /** @type {(lv: string, reason: string) => void} 知らせる口(storage の見張りを付けたところで差し替わる) */
 let announceLastWatch = () => {};
 /**
@@ -1813,6 +1825,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           if (await staleFrameHold.wait(isOtherServiceThanPanel(lv))) shimDiag.staleFrameHeld = staleFrameHold.heldCount();
           lastAskedLv = lv;
           recentlyAskedLvs.set(lv, Date.now());
+          releaseOldStreams();
           shimDiag.commentGets += 1;
           // ★v0.1.1978: 横の欄の軽量読み(テールと件数の控えを一緒に聞く)には、最初の組み立てが終わるまでテールを待たせない。
           //   待たせると件数の控えまで一緒に遅れ、popup は 900ms×4回の時間切れで何も受け取れなかった。
