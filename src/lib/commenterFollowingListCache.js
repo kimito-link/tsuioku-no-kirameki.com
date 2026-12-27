@@ -142,8 +142,6 @@ export function normalizeFollowingListMap(raw) {
 
 /**
  * uid の行を入れ、横断キャッシュ全体に上限をかける(commenterFollowingListCap.js)。
- * 書く所(content の配信中取得・HTML レポート)はどちらもこれを通してから storage へ書くので、
- * 上限は「書くとき」に毎回かかる(隣の upsertCommenterFollowEntry の 8000 件と同じ作り)。
  * 入れた行は取った時刻がいちばん新しいので、上限で押し出されない。
  * @param {Record<string, CommenterFollowingListEntry>} map
  * @param {string} uid
@@ -157,7 +155,7 @@ export function upsertFollowingListEntry(map, uid, entry, opts = {}) {
   if (!map || typeof map !== 'object') return false;
   map[id] = entry;
   const nowMs = Number(opts.nowMs) > 0 ? Number(opts.nowMs) : Number(entry.fetchedAt);
-  capFollowingListMap(map, { nowMs, retryTtlMs: COMMENTER_FOLLOWING_LIST_TTL_MS });
+  capFollowingListMap(map, { nowMs });
   return true;
 }
 
@@ -216,32 +214,6 @@ export function isFollowingListReadable(entry) {
 }
 
 /**
- * @param {import('./commenterFollowCache.js').CommenterFollowRow[]} rows
- * @param {Record<string, CommenterFollowingListEntry>} listMap
- * @param {string} broadcasterUserId
- * @returns {import('./commenterFollowCache.js').CommenterFollowRow[]}
- */
-export function mergeFollowingListIntoRows(rows, listMap, broadcasterUserId) {
-  if (!Array.isArray(rows) || !rows.length) return rows || [];
-  const map = listMap && typeof listMap === 'object' ? listMap : {};
-  const bUid = String(broadcasterUserId || '').trim();
-  return rows.map((row) => {
-    const hit = map[row.userId];
-    if (!hit) return row;
-    /** @type {import('./commenterFollowCache.js').CommenterFollowRow} */
-    const next = { ...row };
-    next.followingListStatus = hit.status;
-    next.followingListCount = hit.userIds.length;
-    if (bUid && isFollowingListReadable(hit)) {
-      const follows = hit.userIds.includes(bUid);
-      // 途中までしか読んでいない一覧に居なくても「フォローしていない」とは言えない
-      if (follows || !hit.truncated) next.followsBroadcaster = follows;
-    }
-    return next;
-  });
-}
-
-/**
  * background fetch 応答から storage エントリを組み立てる。
  * @param {unknown} resp
  * @param {number} [nowMs]
@@ -286,6 +258,7 @@ export function buildFollowingListEntryFromFetchResponse(resp, nowMs) {
  * @returns {{
  *   attempted: number,
  *   ok: number,
+ *   readable: number,
  *   forbidden: number,
  *   loginRequired: number,
  *   error: number,
@@ -298,6 +271,7 @@ export function summarizeFollowingListCoverage(listMap, candidateUids) {
   const out = {
     attempted: 0,
     ok: 0,
+    readable: 0,
     forbidden: 0,
     loginRequired: 0,
     error: 0,
@@ -312,6 +286,7 @@ export function summarizeFollowingListCoverage(listMap, candidateUids) {
       continue;
     }
     out.attempted += 1;
+    if (isFollowingListReadable(hit)) out.readable += 1;
     if (hit.status === 'ok') out.ok += 1;
     else if (hit.status === 'forbidden') out.forbidden += 1;
     else if (hit.status === 'login_required') out.loginRequired += 1;

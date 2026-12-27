@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   COMMENTER_FOLLOWING_LIST_MAX_UIDS_STORED,
   isFreshFollowingListEntry,
-  mergeFollowingListIntoRows,
   normalizeCommenterFollowingListEntry,
   pickFollowingListUidsToFetch,
   shouldSkipFollowingListFetch,
@@ -77,25 +76,6 @@ describe('commenterFollowingListCache', () => {
     ).toEqual(['1']);
   });
 
-  it('merges followsBroadcaster into rows', () => {
-    const rows = mergeFollowingListIntoRows(
-      [{ userId: '1', commentCount: 5, nickname: 'A' }],
-      {
-        '1': {
-          userIds: ['42', '7'],
-          status: 'ok',
-          fetchedAt: 1,
-          truncated: false,
-          pageCount: 1
-        }
-      },
-      '7'
-    );
-    expect(rows[0].followsBroadcaster).toBe(true);
-    expect(rows[0].followingListCount).toBe(2);
-    expect(rows[0].followingListStatus).toBe('ok');
-  });
-
   it('summarizes coverage for candidate uids', () => {
     const cov = summarizeFollowingListCoverage(
       {
@@ -108,6 +88,7 @@ describe('commenterFollowingListCache', () => {
     expect(cov).toMatchObject({
       attempted: 3,
       ok: 1,
+      readable: 1,
       loginRequired: 1,
       forbidden: 1,
       notAttempted: 1

@@ -12,20 +12,25 @@ export async function hasFollowTasteConsent() {
 
 /**
  * @param {boolean} eligible ニコ生のライブで、名前を伏せないレポートか
+ * @param {boolean} included 1人以上のフォロー一覧を読めて、このレポートに集計が入ったか
  * @param {() => void} rebuild レポートを作り直す
  */
-export async function paintFollowTaste(eligible, rebuild) {
+export async function paintFollowTaste(eligible, included, rebuild) {
   const box = document.getElementById('mktFollowTaste');
   const ask = document.getElementById('mktFollowTasteAsk');
   const on = document.getElementById('mktFollowTasteOn');
+  const inReport = document.getElementById('mktFollowTasteIn');
+  const notInReport = document.getElementById('mktFollowTasteNotIn');
   const stopped = document.getElementById('mktFollowTasteStopped');
   const yes = document.getElementById('mktFollowTasteYes');
   const no = document.getElementById('mktFollowTasteNo');
-  if (!box || !ask || !on || !stopped || !yes || !no) return;
+  if (!box || !ask || !on || !inReport || !notInReport || !stopped || !yes || !no) return;
 
   const agreed = eligible && (await hasFollowTasteConsent());
   ask.hidden = agreed;
   on.hidden = !agreed;
+  inReport.hidden = !included;
+  notInReport.hidden = included;
   stopped.hidden = true;
   box.hidden = !eligible;
 

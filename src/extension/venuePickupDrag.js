@@ -21,11 +21,13 @@ import {
   venuePickupHintSide,
   venuePickupPosToSave,
   venuePickupSavedPlacement,
+  venuePickupTopClearOf,
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
 import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE } from '../lib/storageKeys.js';
 import { isOutsideVenueWindow } from '../lib/venueWindowGeometry.js';
 import { carryVenueWindow } from './venueMoveDrag.js';
+import { openOrTell } from './openFailNote.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
 
 /** 会場で人が並ぶ所。[スクロールの枠, その中の人]。枠の外に隠れた人は数えない。 */
@@ -53,7 +55,7 @@ const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @param {{ request: (extra?: object) => Promise<any>, open: () => void, onWho: (fn: any) => void }} [windowed] PICK UP だけの別ウィンドウ(venuePickupWindow.js)。窓の外まで引っぱると、これになってポインタについてくる
+ * @param {{ request: (extra?: object) => Promise<any>, onWho: (fn: any) => void }} [windowed] PICK UP だけの別ウィンドウ(venuePickupWindow.js)。窓の外まで引っぱると、これになってポインタについてくる
  * @returns {{ scaleWidth: (px: number) => number, placeSoon: () => void, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, moved: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed) {
@@ -145,7 +147,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   if (windowed) {
     windowed.onWho(openWho);
     const outBtn = sizeBtn('↗', 'PICK UP だけを別ウィンドウにする(ほかのモニターへも動かせます)');
-    outBtn.addEventListener('click', () => windowed.open());
+    outBtn.addEventListener('click', () => { void openOrTell(outBtn, () => windowed.request()); }); // 開けなかったら枠はページに出たまま
     sizeBar.append(outBtn);
   }
   grip.style.marginLeft = '0';
@@ -182,6 +184,16 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const P = (root.offsetParent || layoutEl).getBoundingClientRect();
     root.style.left = `${left + L.left - P.left}px`;
     root.style.top = `${top + L.top - P.top}px`;
+  };
+  /**
+   * 会場の「動かす」は隠さない。重なるとつかめるのが吹き出しだけになり、会場を動かせなかった(2026-12-27 会社PC のニコ生)。
+   * @param {{ left:number, top:number }} pos left は吹き出しの中央 @param {DOMRect} L @param {DOMRect} box
+   */
+  const offGrip = (pos, L, box) => {
+    const grip = layoutEl.querySelector('.nlsb-move-grip')?.getBoundingClientRect();
+    const left = pos.left + L.left - box.width / 2;
+    if (!grip || left >= grip.right || left + box.width <= grip.left) return pos;
+    return { left: pos.left, top: venuePickupTopClearOf(pos.top, box.height, { top: grip.top - L.top, bottom: grip.bottom - L.top }, window.innerHeight - L.top) };
   };
   const paintButtons = () => {
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
@@ -381,7 +393,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const L = layoutEl.getBoundingClientRect();
     const r = root.getBoundingClientRect();
     // 運んでいる間に中の発言が替わって大きさが変わることがあるので、置く時にもう一度収める
-    const p = clampVenuePickupPx(r.left + r.width / 2 - L.left, r.top - L.top, L, r, viewportBounds(L));
+    const p = offGrip(clampVenuePickupPx(r.left + r.width / 2 - L.left, r.top - L.top, L, r, viewportBounds(L)), L, r);
     root.style.translate = '';
     writePos(p.left, p.top);
     const toSave = venuePickupPosToSave(p, L);
@@ -438,7 +450,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       // 自動位置も窓の内側に締める(大きくすると下が、狭い窓では映像の中央が右寄りになって右のボタンがはみ出す)
       const auto = at || { left: box.left + box.width / 2 - L.left, top: box.top - L.top };
       const pos = saved || (at || scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : { left: L.width / 2, top: 20 });
-      writePos(pos.left, pos.top);
+      const clear = offGrip(pos, L, box);
+      writePos(clear.left, clear.top);
       root.toggleAttribute('data-moved', !!saved);
       if (!learned && !introShown && !root.hasAttribute('data-empty')) {
         introShown = true;

@@ -22,7 +22,7 @@ import {
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
-import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
+import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { openOrTell } from './openFailNote.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
 import {
@@ -440,6 +440,7 @@ import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { isNegativeHidden, isNegativeKindHidden, withoutHiddenNegative } from '../lib/negativeVisibility.js';
+import { setHiddenIfChanged } from '../lib/domWriteIfChanged.js';
 
 bindEmotionColorOverrideStorage();
 bindMoodPrefsStorage();
@@ -2581,14 +2582,8 @@ export function mountVenueBarButton(options = {}) {
   comeviewBtn.className = 'nlsb-comeview-btn';
   comeviewBtn.textContent = 'コメント一覧';
   comeviewBtn.title = '読み上げ付きコメントビューア(別ウィンドウ)を開く';
-  comeviewBtn.addEventListener('click', () => {
-    // content script は chrome.windows を直接呼べないので SW へ依頼(status.html と同経路)。
-    try {
-      chrome.runtime.sendMessage({ type: 'NLS_OPEN_COMEVIEW', liveId: liveIdFromPathname() });
-    } catch {
-      // 拡張コンテキスト切れ等は黙って無視(次回クリックで再試行)。
-    }
-  });
+  // content script は chrome.windows を直接呼べないので SW へ依頼(status.html と同経路)。
+  comeviewBtn.addEventListener('click', () => { void openOrTell(comeviewBtn, async () => chrome.runtime.sendMessage({ type: 'NLS_OPEN_COMEVIEW', liveId: liveIdFromPathname() })); });
 
   const voiceBtn = document.createElement('button');
   voiceBtn.type = 'button';
@@ -2615,7 +2610,9 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.className = 'nlsb-comeview-btn'; // スタイル流用
     venueWindowBtn.textContent = '別ウィンドウ';
     venueWindowBtn.title = '会場を別のウィンドウで開く。ほかの画面やモニターへ自由に動かせ、置いた場所と大きさを覚えます(OBS にも使えます)';
-    venueWindowBtn.addEventListener('click', () => openVenueWindow());
+    venueWindowBtn.addEventListener('click', async (e) => {
+      if (await openOrTell(/** @type {Element} */ (e.currentTarget), () => requestVenueWindow())) closeForVenueWindow(); // 開けなかったら会場は出したまま
+    });
   }
   /** @param {object} [extra] 会場をつかんだまま運ぶときの位置(venueMoveDrag.js) */
   async function requestVenueWindow(extra) {
@@ -2625,9 +2622,6 @@ export function mountVenueBarButton(options = {}) {
   function closeForVenueWindow() {
     userChangedOpen = true;
     setOpen(false, true);
-  }
-  function openVenueWindow() {
-    requestVenueWindow().then(closeForVenueWindow, () => {}); // 開けなかったら会場は出したまま
   }
 
   // v0.1.1654: コメントを打つあいだ会場をしまう。押すと箱だけ隠れ、右下のピル『▲ 会場に戻る』で瞬時に戻る(集計・席順は保持)。
@@ -2679,7 +2673,7 @@ export function mountVenueBarButton(options = {}) {
   //   高さは CSS 固定 + 「一度描いたら空では畳まない」で下の席を揺らさない(v0.1.1026 高さ振動対策)。
   const topBar = document.createElement('div');
   topBar.className = 'nlsb-topbar';
-  topBar.hidden = true; // 上位が居ない(全員無言)間は出さない。一度出たら空で畳まない(下記 sig ガード)。
+  topBar.hidden = true; // 応援者・公式・イベントの順位のどれも無い間は出さない。応援者が一度出たら空で畳まない(paintTopBar)。
   const topBarLabel = document.createElement('div');
   topBarLabel.className = 'nlsb-topbar-label';
   const topBarList = document.createElement('div');
@@ -2689,7 +2683,7 @@ export function mountVenueBarButton(options = {}) {
   const eventBoard = createVenueEventBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), isShown: () => open && !isPageHidden(), read: options.readEventBoards }); // 2026-12-27: イベントの順位(配信者どうし)
   topBar.appendChild(officialBoard.el);
   topBar.appendChild(eventBoard.el);
-  const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: !!composeBox, noteHost: () => topBar, onChange: controls.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
+  const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: () => !!composeBox && !composeBox.hidden, noteHost: () => topBar, onChange: controls.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
 
   const seatsHost = document.createElement('div');
   seatsHost.className = 'nlsb-seats nlsb-mode-empty';
@@ -3588,7 +3582,7 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      syncPanelPresence(); officialBoard.tick(); void eventBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
+      syncPanelPresence(); officialBoard.tick(); void eventBoard.tick(); if (!_topBarShownOnce) paintTopBar(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } controls.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
@@ -5431,10 +5425,11 @@ export function mountVenueBarButton(options = {}) {
     const bySupport = topBarMode.mode() === 'support';
     const { sig: faceSig, list } = topSupporterFaces.resolve(topBarMode.list());
     const sig = `${topBarMode.mode()}|${faceSig}`;
-    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。ほかの順位は前の顔が別の並びなので一言に替える
+    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。ほかの順位は前の顔が別の並びなので一言に替える。
+    //   応援者がまだいなくても、同じ帯の公式・イベントの順位は出す
     if (list.length === 0) {
-      if (!bySupport && _topBarShownOnce && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarEmpty(topBarMode.mode())); noteVenueTopTiles([]); }
-      if (!_topBarShownOnce) topBar.hidden = true;
+      if ((!bySupport || !_topBarShownOnce) && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarEmpty(topBarMode.mode())); noteVenueTopTiles([]); }
+      if (!_topBarShownOnce) setHiddenIfChanged(topBar, !!(officialBoard.el.hidden && eventBoard.el.hidden));
       return;
     }
     // sig=上位の key と順位の並び(capturedAt など時刻は入れない=v0.1.1022 明滅の教訓)。
@@ -6822,7 +6817,7 @@ export function mountVenueBarButton(options = {}) {
       return;
     }
     // 熱量の色温度: コメントが来ない時もこの poll は回る(窓が空けば level 0 へ自然に冷める)。
-    applyVenueHeat(recentRows60s.captured());
+    applyVenueHeat(recentRows60s.captured(speechReceivedAt));
     // 「会話の連鎖」: 発言が途切れた人のストリークを掃除(席のグローが自然に消える)。
     pruneSpeechStreaks(speechStreaks, Date.now());
     // ピックアップ枠: 届いた発言をリングへ積み、その場で枠を更新する(commit を待たない=本文を持つ唯一の瞬間を逃さない)。

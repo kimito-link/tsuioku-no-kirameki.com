@@ -105,13 +105,13 @@ import {
   COMMENTER_FOLLOW_FETCH_BATCH
 } from '../../../lib/commenterFollowCache.js';
 import { buildPriorFollowEntries, pickPriorFollowLiveKeys } from '../../../lib/priorFollowEntries.js';
+import { hasFollowTasteConsent } from '../../followTasteConsent.js';
 import { createProfileCacheClient } from '../../../lib/profileCacheOwner.js';
 import {
   normalizeFollowingListMap,
   pickFollowingListUidsToFetch,
   buildFollowingListEntryFromFetchResponse,
   upsertFollowingListEntry,
-  mergeFollowingListIntoRows,
   summarizeFollowingListCoverage,
   COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE
 } from '../../../lib/commenterFollowingListCache.js';
@@ -119,6 +119,7 @@ import {
   normalizeNicoUserProfileResponse,
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
+import { capFollowingListMap } from '../../../lib/commenterFollowingListCap.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
 import { COMMON_FOLLOWEES_SHOWN, analyzeCommonFolloweesAmongCommenters } from '../../../lib/commenterFollowAnalytics.js';
 import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
@@ -357,7 +358,10 @@ async function readFollowingLists(stats, map) {
     if (entry) upsertFollowingListEntry(map, uid, entry);
     await pause();
   }
-  if (uids.length) await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
+  // 読んでいる間に、ほかのタブで「調べるのをやめる」が押されていたら残さない
+  if (uids.length && (await hasFollowTasteConsent())) {
+    await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
+  }
 }
 
 /**
@@ -408,6 +412,7 @@ async function attachCommenterFollowingListToReport(
       .get([KEY_COMMENTER_FOLLOWING_LIST_CACHE, commenterFollowLiveStorageKey(lid)])
       .catch(() => ({}));
     const followingListMap = normalizeFollowingListMap(bag?.[KEY_COMMENTER_FOLLOWING_LIST_CACHE]);
+    capFollowingListMap(followingListMap);
     const liveSnapshot =
       normalizeCommenterFollowLiveSnapshot(bag?.[commenterFollowLiveStorageKey(lid)]) ||
       (report.commenterFollowDataset
@@ -456,8 +461,8 @@ async function attachCommenterFollowingListToReport(
           commentCount: s.commentCount,
           nickname: ''
         }));
-    const mergedRows = mergeFollowingListIntoRows(baseRows, followingListMap, broadcasterUid);
-    const snapshot = buildCommenterFollowLiveSnapshot(lid, mergedRows, Date.now());
+    // 誰が配信者をフォローしているかは、この行(配信ごとの控えとレポートの JSON に残る)に書かない
+    const snapshot = buildCommenterFollowLiveSnapshot(lid, baseRows, Date.now());
     if (snapshot) {
       report.commenterFollowDataset = snapshot;
       await chrome.storage.local

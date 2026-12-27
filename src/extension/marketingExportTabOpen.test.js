@@ -99,8 +99,8 @@ describe('マーケ分析タブを開く(続けて押しても 1 枚)', () => {
 
   it('タブを開くのに失敗しても、次に押せばまた開こうとする', async () => {
     chrome.tabs.create.mockRejectedValueOnce(new Error('ctx'));
-    await openOrFocusMarketingExportTab('lv1');
-    await openOrFocusMarketingExportTab('lv1');
+    expect(await openOrFocusMarketingExportTab('lv1'), '開けなかったと分かる').toEqual({ ok: false });
+    expect(await openOrFocusMarketingExportTab('lv1')).toEqual({ ok: true });
     expect(chrome.tabs.create).toHaveBeenCalledTimes(2);
     expect(tabs).toHaveLength(1);
   });
@@ -118,6 +118,6 @@ describe('ポップアップの「マーケ」ボタンがこの関数を使っ�
   it('マーケボタンの押下でこの関数を待つ', () => {
     const body = src.slice(src.indexOf("$('devMonitorExportMarketingBtn')?.addEventListener('click'"));
     const handler = body.slice(0, body.indexOf('});'));
-    expect(handler).toContain('await openOrFocusMarketingExportTab(lid);');
+    expect(handler).toMatch(/await openOrTell\(.*openOrFocusMarketingExportTab\(lid\)\)/);
   });
 });

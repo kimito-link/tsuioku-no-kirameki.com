@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: dab2f1d57537
+// nls-sw-fingerprint: 1aa63b2c1666
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -722,6 +722,25 @@ async function pruneAutoBackupSnapshotsToLives(keepLiveIds) {
   return removed;
 }
 
+// Same value as FOLLOWING_LIST_TTL_MS in src/lib/commenterFollowingListCap.js.
+const FOLLOWING_LIST_KEEP_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes the commenters' following lists once any of them is over 24 hours old.
+ * Removes the whole key instead of rewriting it, so a list the user has just deleted can never come back.
+ */
+async function purgeExpiredFollowingLists() {
+  const key = 'nls_commenter_following_list_v1';
+  try {
+    const lists = (await chrome.storage.local.get(key))[key];
+    if (!lists) return;
+    const oldest = Date.now() - FOLLOWING_LIST_KEEP_MS;
+    if (Object.values(lists).some((row) => !(Number(row?.fetchedAt) >= oldest))) await chrome.storage.local.remove(key);
+  } catch {
+    // no-op
+  }
+}
+
 async function ensureAutoBackupAlarm() {
   try {
     const existing = await chrome.alarms.get(AUTO_BACKUP_ALARM);
@@ -1319,6 +1338,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 chrome.runtime.onStartup.addListener(() => {
   ensureSelfUpdateAlarm();
+  void purgeExpiredFollowingLists();
   void ensureAutoBackupAlarm();
   void ensureBackfillBgKickAlarm();
   void ensureMcpDiagDumpAlarm();
@@ -1374,6 +1394,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     return;
   }
   if (alarm?.name === AUTO_BACKUP_ALARM) {
+    void purgeExpiredFollowingLists();
     void runAutoBackupCycle();
     return;
   }

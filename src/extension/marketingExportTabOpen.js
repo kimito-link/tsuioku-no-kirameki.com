@@ -18,14 +18,14 @@ const joinByUrl = createInFlightJoinByKey();
 
 /**
  * @param {string} lv
- * @returns {Promise<void>}
+ * @returns {Promise<{ ok: boolean }>} 開けたか・前に出せたか
  */
 export function openOrFocusMarketingExportTab(lv) {
   let url = '';
   try {
     url = chrome.runtime.getURL(`marketing-export.html?lv=${encodeURIComponent(lv)}`);
   } catch {
-    return Promise.resolve(); // context切れ等は無視(致命ではない)
+    return Promise.resolve({ ok: false }); // 拡張の更新などで、つながりが切れている
   }
   return joinByUrl(url, () => openOrFocusOnce(lv, url));
 }
@@ -49,10 +49,11 @@ async function openOrFocusOnce(lv, url) {
     if (match && match.id != null) {
       await chrome.tabs.update(match.id, isMarketingExportTabFinished(match.url || '') ? { url, active: true } : { active: true }); // v0.1.1858: 終わったタブは作り直す
       if (match.windowId != null) await chrome.windows.update(match.windowId, { focused: true });
-      return;
+      return { ok: true };
     }
     await chrome.tabs.create({ url });
+    return { ok: true };
   } catch {
-    /* context切れ等は無視(致命ではない) */
+    return { ok: false };
   }
 }

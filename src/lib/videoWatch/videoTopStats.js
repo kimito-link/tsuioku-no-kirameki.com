@@ -222,7 +222,8 @@ export function videoLoadState(card) {
   // ログインが要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
   if (!cf || cf.error === VIDEO_FEED_SIGNED_OUT) return { state: 'none', label: '' };
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
-  if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
+  if (cf.done === true) return { state: 'done', label: '✓ 読み込み完了' };
+  if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' }; // 続きが残っているので「完了」と言わない
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
@@ -272,7 +273,7 @@ function videoLoadStateHtml(card, m = null) {
 function howToRepeatsLoadState(card, howTo) {
   const { state } = videoLoadState(card);
   if (state === 'loading' || state === 'waiting') return howTo === '続きを読み込み中…' || howTo === '待っていると自動で増える';
-  return state === 'done' && howTo === '最後まで読み込み済み';
+  return state === 'done' && (howTo === '最後まで読み込み済み' || howTo === '読み込み上限まで到達');
 }
 
 /** @param {{ recorded: number | null, officialComments: number | null }} m */

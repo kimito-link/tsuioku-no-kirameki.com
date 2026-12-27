@@ -66,7 +66,10 @@ function idStr(s) {
  *   toNextKind: 'pass'|'diff'|'',
  *   realtimeLabel: string,
  *   total: number|null,
- * }} Standing
+ *   unit?: string,
+ * }} Standing unit: 公式の表記が pt でないとき
+ * @typedef {{ eventKey: string, rankingType: string, eventName: string, group: string, rank: number|null, limited?: { group: string, period: string } }} WwEventGroup
+ *   limited: 日替わりの順位表(下の wwRankingUrl)。rankingType はその表の名前(ranking_param)
  */
 
 // ---- ふわっち ----
@@ -81,41 +84,52 @@ export function wwEventInfoUrlForStanding(liveId) {
 /**
  * events/event_info → 出ているランキング(部門)の一覧。ボタンの ranking_type が一覧の口の名前。
  * @param {unknown} json
- * @returns {Array<{ eventKey: string, rankingType: string, eventName: string, group: string, rank: number|null }>}
+ * @returns {WwEventGroup[]}
  */
 export function parseWwEventGroups(json) {
   const list = Array.isArray(json) ? json : [];
-  /** @type {Array<{ eventKey: string, rankingType: string, eventName: string, group: string, rank: number|null }>} */
+  /** @type {WwEventGroup[]} */
   const out = [];
   for (const e of list) {
     const o = obj(e);
     if (!o) continue;
-    const btn = (Array.isArray(o.buttons) ? o.buttons : []).map(obj).find((b) => b && b.type === 'RANKING' && b.ranking_type);
-    const rankingType = String(btn?.ranking_type || '').trim();
+    const buttons = (Array.isArray(o.buttons) ? o.buttons : []).map(obj);
+    const rankingType = String(buttons.find((b) => b?.type === 'RANKING' && b.ranking_type)?.ranking_type || '').trim();
     const eventKey = String(o.event_key || '').trim();
+    // 「【年忘れ】デイリー」など(2026-12-27 実測)。ranking_param は「event_key-部門-日付」。部門名の項目は無く、event_name に入っている
+    const param = String(buttons.find((b) => b?.type === 'RANKING_LIMITED_ITEM')?.ranking_param || '').trim();
+    const limited = /^([A-Za-z0-9_]{1,80})-([A-Za-z0-9_]{1,80})-([A-Za-z0-9_]{1,40})$/.exec(param);
+    if (!rankingType && limited && limited[1] === eventKey) {
+      const eventName = text(o.event_name, 80);
+      out.push({ eventKey, rankingType: param, eventName, group: text(o.group_name, 60) || eventName, rank: rank(o.rank), limited: { group: limited[2], period: limited[3] } });
+      continue;
+    }
     if (!/^[A-Za-z0-9_]{1,80}$/.test(rankingType) || !/^[A-Za-z0-9_]{1,80}$/.test(eventKey)) continue;
     out.push({ eventKey, rankingType, eventName: text(o.event_name, 80), group: text(o.group_name, 60), rank: rank(o.rank) });
-    if (out.length >= 6) break;
   }
-  return out;
+  return out.slice(0, 6);
 }
 
 /**
  * ふわっちの順位の口。limit=1 なら自分の順位だけ(約1.4KB)、一覧は limit を大きく。
- * @param {{ rankingType: string, eventKey: string }} g @param {string} publisherId @param {{ limit?: number, detail?: boolean }} [opts]
+ * @param {Pick<WwEventGroup, 'rankingType' | 'eventKey' | 'limited'>} g @param {string} publisherId @param {{ limit?: number, detail?: boolean }} [opts]
  */
 export function wwRankingUrl(g, publisherId, opts = {}) {
+  const publisher = /^\d{1,20}$/.test(String(publisherId || '')) ? String(publisherId) : '';
+  if (g?.limited) {
+    return `${WW_API}/events/limited_item_rankings?${new URLSearchParams({ period: g.limited.period, event_key: g.eventKey, group: g.limited.group, publisher_id: publisher })}`;
+  }
   if (!g || !/^[A-Za-z0-9_]{1,80}$/.test(g.rankingType) || !/^[A-Za-z0-9_]{1,80}$/.test(g.eventKey)) return '';
   const q = new URLSearchParams();
   if (opts.limit) q.set('limit', String(Math.max(1, Math.min(1000, Math.floor(opts.limit)))));
   if (opts.detail) q.set('detail', 'true');
   q.set('event_key', g.eventKey);
-  if (/^\d{1,20}$/.test(String(publisherId || ''))) q.set('publisher_id', String(publisherId));
+  if (publisher) q.set('publisher_id', publisher);
   return `${WW_API}/rankings/${g.rankingType.toLowerCase()}?${q.toString()}`;
 }
 
 /**
- * rankings/<type> の応答 → 自分の順位と一覧。
+ * rankings/<type> と events/limited_item_rankings の応答 → 自分の順位と一覧。後者は人の項目が平らで、差は rank_up_point(1つ上の点との差そのもの・単位は「点」)。
  * @param {unknown} json @param {{ eventName?: string, group?: string }} [meta]
  * @returns {null | { standing: Standing, rows: StandingRow[] }}
  */
@@ -123,13 +137,14 @@ export function parseWwRanking(json, meta = {}) {
   const top = Array.isArray(json) ? obj(json[0]) : obj(json);
   if (!top) return null;
   const rows = (Array.isArray(top.rankings) ? top.rankings : [])
-    .map((/** @type {any} */ r) => ({ id: idStr(r?.user?.id), name: text(r?.user?.name, 60), rank: rank(r?.rank), point: count(r?.point), ...face(r?.user?.icon_url) }))
+    .map((/** @type {any} */ r) => ({ id: idStr(r?.user?.id ?? r?.user_id), name: text(r?.user?.name ?? r?.user_name, 60), rank: rank(r?.rank), point: count(r?.point), ...face(r?.user?.icon_url ?? r?.icon_url) }))
     .filter((/** @type {any} */ r) => r.id && r.rank != null)
     .map((/** @type {any} */ r) => /** @type {StandingRow} */ (r));
   const pr = obj(top.publisher_ranking);
   const myRank = rank(pr?.rank);
   const nextRank = rank(pr?.next_rank);
-  const toNext = count(pr?.ranking_up_point);
+  const limited = pr?.user_id != null; // 1位では rank_up_point が無いことがあるので、人の項目の形で見分ける
+  const toNext = count(limited ? pr.rank_up_point : pr?.ranking_up_point);
   return {
     standing: {
       platform: 'whowatch',
@@ -142,9 +157,10 @@ export function parseWwRanking(json, meta = {}) {
       toNext: myRank != null && myRank > 1 && nextRank != null ? toNext : null,
       toNextSource: myRank != null && myRank > 1 && nextRank != null && toNext != null ? 'official' : '',
       // ふわっちの ranking_up_point は「抜くのに要る pt」(差 10 のとき 11)
-      toNextKind: 'pass',
+      toNextKind: limited ? 'diff' : 'pass',
       realtimeLabel: text(top.title, 30),
       total: null,
+      ...(limited && { unit: '点' }),
     },
     rows,
   };

@@ -502,13 +502,44 @@ test('ニコ生: 同意するまでフォロー一覧を読まず、同意する
   expect(count && count.x + count.width).toBeLessThanOrEqual(390);
   await panel.screenshot({ path: testInfo.outputPath('panel.png') });
   // 誰が誰をフォローしているかはファイルに残らない
-  expect(await fs.readFile(file, 'utf8')).not.toContain('591002');
+  const html = await fs.readFile(file, 'utf8');
+  expect(html).not.toContain('591002');
+  expect(html).not.toMatch(/followsBroadcaster|followingListStatus|followingListCount/);
+  const liveRows = await helper.evaluate(async (k) => JSON.stringify((await chrome.storage.local.get(k))[k]), `nls_commenter_follow_live_${target.id}`);
+  expect(liveRows).toContain('91002');
+  expect(liveRows).not.toMatch(/followsBroadcaster|followingListStatus|followingListCount/);
 
-  await expect(page.locator('#mktFollowTasteOn')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteIn')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteNotIn')).toBeHidden();
   await page.locator('#mktFollowTasteNo').click();
   await expect(page.locator('#mktFollowTasteStopped')).toBeVisible();
   expect(await helper.evaluate((k) => chrome.storage.local.get(k), KEY_COMMENTER_FOLLOWING_LIST_CACHE)).toEqual({});
   await page.locator('#mktDoneStage').screenshot({ path: testInfo.outputPath('stopped.png') });
+});
+
+test('ニコ生: 誰のフォロー一覧も読めなければ「入っていません」と出す。読んだ一覧は24時間で消える', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  await helper.evaluate((k) => chrome.storage.local.set({ [k]: false }), KEY_MARKETING_EXPORT_MASK_LABELS);
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/\d+\/following\/users/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  const page = await context.newPage();
+  const first = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await first;
+  const second = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('#mktFollowTasteYes').click();
+  await second;
+  await expect(page.locator('#mktFollowTasteNotIn')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteIn')).toBeHidden();
+
+  const [sw] = context.serviceWorkers();
+  const keptAfterPurge = (ageHours) => sw.evaluate(async ([key, h]) => {
+    await chrome.storage.local.set({ [key]: { 91001: { userIds: ['1'], status: 'ok', fetchedAt: Date.now() - h * 3_600_000 } } });
+    await globalThis.purgeExpiredFollowingLists();
+    return key in (await chrome.storage.local.get(key));
+  }, [KEY_COMMENTER_FOLLOWING_LIST_CACHE, ageHours]);
+  expect(await keptAfterPurge(23)).toBe(true);
+  expect(await keptAfterPurge(25)).toBe(false);
 });
 
 test('ニコ生: コメントした人が全員匿名なら、フォロー一覧の案内を出さない', async ({ context }) => {
@@ -579,6 +610,50 @@ test('録画のコメントの読み出しに8秒より長くかかっても、�
     };
   });
   await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(video[0]), false);
+});
+
+test('録画のコメントを最後まで読めなかったら、読み直すか、読めた分だけで作るかを選べる', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedVideo(helper, VIDEOS[3]);
+  await context.addInitScript(() => {
+    if (!location.pathname.endsWith('marketing-export.html')) return;
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = async (...args) => (args[0]?.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET' ? { ok: false, items: [] } : send(...args));
+  });
+  const page = await context.newPage();
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktErrorText')).toContainText('コメントを最後まで読めませんでした。');
+  await expect(page.locator('#mktErrorText')).toContainText(`今読めているのは ${COMMENTS}件です。`);
+  await page.screenshot({ path: testInfo.outputPath('read-failed.png') });
+  await page.locator('#mktRetryBtn').click();
+  await expect(page.locator('#mktErrorStage')).toBeHidden();
+  await expect(page.locator('#mktErrorStage')).toBeVisible();
+  expect(downloads, '黙って作らない').toBe(0);
+  await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktPartBtn').click()]);
+  await expect(page.locator('#mktDoneText')).toContainText('(読めた分だけ)');
+});
+
+test('作り終えたタブを再読み込みしても作り直さず、「もう一度作る」で作り直せる', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  const page = await context.newPage();
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktDoneStage')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#mktRebuildBtn')).toBeHidden();
+  const said = await page.locator('#mktDoneText').textContent();
+  await expect.poll(() => downloads).toBe(1);
+  await page.reload();
+  await expect(page.locator('#mktDoneTitle')).toHaveText('このレポートはダウンロード済みです');
+  await expect(page.locator('#mktDoneText')).toHaveText(said || '');
+  await page.waitForTimeout(3000);
+  expect(downloads).toBe(1);
+  await page.screenshot({ path: testInfo.outputPath('reopened.png') });
+  await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktRebuildBtn').click()]);
+  await expect(page.locator('#mktDoneTitle')).toHaveText('ダウンロードを開始しました');
 });
 
 test.describe('無料とサポーターの出し分け(ストアの版と同じ関所)', () => {

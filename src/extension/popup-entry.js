@@ -1013,6 +1013,7 @@ import { extractNicoUserIdFromProfileUrl } from '../lib/nicoUserProfilePage.js';
 import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { openOrFocusMarketingExportTab } from './marketingExportTabOpen.js';
+import { openOrTell } from './openFailNote.js';
 import { wireComposeQuickSheet } from './composeQuickSheet.js';
 import { wireShareCard } from './popup/wireShareCard.js';
 import { videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
@@ -19866,7 +19867,7 @@ async function initPopup() {
     if (original && !original.disabled) original.click();
   });
 
-  $('devMonitorExportMarketingBtn')?.addEventListener('click', async () => {
+  $('devMonitorExportMarketingBtn')?.addEventListener('click', async (e) => {
     const prm = lastDevMonitorPanelParams;
     const stEl = /** @type {HTMLElement|null} */ ($('devMonitorExportTrendStatus'));
     // v0.1.527: ボタンを lv 判明時点で早期有効化したため、devMonitor パネルの params が
@@ -19878,8 +19879,9 @@ async function initPopup() {
       return;
     }
     if (stEl) stEl.textContent = '別タブでマーケ分析を開いています…';
-    await openOrFocusMarketingExportTab(lid);
-    if (stEl) stEl.textContent = '別タブで分析中…（このポップアップは閉じても大丈夫です）';
+    const pressed = [e.currentTarget, $('exportMarketingQuickBtn')].find((b) => b instanceof HTMLElement && b.checkVisibility());
+    const ok = await openOrTell(/** @type {Element} */ (pressed || e.currentTarget), () => openOrFocusMarketingExportTab(lid));
+    if (stEl) stEl.textContent = ok ? '別タブで分析中…（このポップアップは閉じても大丈夫です）' : 'レポートのタブを開けませんでした。もう一度押してください。';
   });
 
   // 枠テーマの readCustomFrameInputs / applyAndSaveFrame は frameTheme.js へ移設。
