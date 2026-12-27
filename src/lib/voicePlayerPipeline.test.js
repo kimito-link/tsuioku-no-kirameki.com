@@ -81,7 +81,7 @@ describe('指定声の先読みとPC音声の共存', () => {
     const synth=vi.fn(()=>new Promise(()=>{}));
     const p=new VoicePlayer({fetchSynthesizeVoice:synth,resolveVoice:()=>({styleId:3})});
     p.enabled=true;p.queue=[{body:'前',userKey:'a',enqueuedAt:Date.now()}];p._startPrefetch(p.generation);
-    p.stop();await Promise.resolve();
+    p.stop({abortSynth:true});await Promise.resolve();
     p.queue=[{body:'後',userKey:'b',enqueuedAt:Date.now()}];p._startPrefetch(p.generation);
     expect(synth).toHaveBeenCalledTimes(1);expect(p._pipeline.blockedUntil).toBeGreaterThan(Date.now());p.stop();
   });

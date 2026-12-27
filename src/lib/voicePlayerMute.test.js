@@ -101,12 +101,45 @@ describe('ミュートと作りかけの声', () => {
     expect(asked.at(-1)?.text).toContain('といた');
   });
 
-  it('読み上げを OFF にしたときは今までどおり頼みを切る', async () => {
-    const { player, say, signals } = setup();
+  /** つなぎ直しに要る返事だけを足す。 */
+  function connectable(player) {
+    player.probeVoicevoxAlive = async () => ({ ok: true, reason: '' });
+    player.fetchVoiceStyleIds = async () => [3];
+    player.lightSpeaker = null;
+  }
+
+  it.each([
+    ['読み上げを OFF にしてすぐ ON に戻し', async (player) => {
+      player.disable({ persist: false });
+      await player.enable({ persist: false });
+    }],
+    ['別の配信へ移っ', async (player) => {
+      player.setPageTarget('lv1');
+      player.setPageTarget('lv2');
+      player.setPageAllowed(true);
+    }]
+  ])('作っている途中で%sても、次のコメントをすぐ読み、途中の声は鳴らさない', async (_name, act) => {
+    const { player, say, asked, played, signals } = setup();
+    connectable(player);
     say('まえのこえ');
     await vi.advanceTimersByTimeAsync(100);
-    player.setHushed(true);
-    player.disable({ persist: false });
+    const acting = act(player);
+    await vi.advanceTimersByTimeAsync(10);
+    await acting;
+    expect(player.enabled).toBe(true);
+    say('もどしたあとのこえ');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(signals[0].aborted).toBe(false);
+    expect(asked).toHaveLength(2);
+    expect(played).toHaveLength(1);
+    expect(played[0]).toContain('もどした');
+  });
+
+  it('返事が来なくなったエンジンを立て直すときは、今までどおり依頼を切る', async () => {
+    const { player, say, signals } = setup(() => new Promise(() => {}));
+    say('まえのこえ');
+    await vi.advanceTimersByTimeAsync(100);
+    player.stop({ abortSynth: true });
     expect(signals[0].aborted).toBe(true);
   });
 });
