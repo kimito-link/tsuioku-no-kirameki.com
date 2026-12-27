@@ -148,6 +148,14 @@ describe('PICK UP の見た目は1つ', () => {
     expect(VENUE_PICKUP_CSS.split('opacity: 0 !important')[0]).toMatch(/and \(hover: hover\) \{[^@]*$/);
   });
 
+  it('本文は省略せず、文節の切れ目で折る。日本語と分かる印も付ける', async () => {
+    const { VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');
+    const css = VENUE_PICKUP_CSS.split('.nlsb-pickup .nlsb-pickup__body {')[1].split('}')[0];
+    expect(css).toContain('white-space: normal !important');
+    expect(css).toContain('word-break: auto-phrase !important');
+    expect(createVenuePickupBanner(/** @type {any} */ (makeDocStub())).body.lang).toBe('ja');
+  });
+
   it('幅は窓。欄へ縮める関数も配信ごとの分岐も無い', async () => {
     const { readFileSync } = await import('node:fs');
     const { VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');

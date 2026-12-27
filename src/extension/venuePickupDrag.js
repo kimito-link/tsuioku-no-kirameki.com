@@ -7,6 +7,7 @@
  */
 import {
   VENUE_PICKUP_DRAG_THRESHOLD_PX,
+  VENUE_PICKUP_LINE_CHARS,
   VENUE_PICKUP_SCALE_MAX,
   VENUE_PICKUP_SCALE_STEP,
   normalizeVenuePickupScale,
@@ -72,7 +73,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     relayout();
     placeSoon();
   };
-  const viewportBounds = (/** @type {DOMRect} */ L) => venuePickupViewportBounds(L, { width: window.innerWidth, height: window.innerHeight });
+  /** 右端はスクロールバーを除いた幅で見る(innerWidth だと、縦に長いページで枠の右がスクロールバーに隠れる)。 */
+  const viewportBounds = (/** @type {DOMRect} */ L) => venuePickupViewportBounds(L, { width: document.documentElement.clientWidth, height: window.innerHeight });
   void safeStorageLocalGet(KEY_VENUE_PICKUP_POS).then((bag) => {
     learned = !!bag && Object.prototype.hasOwnProperty.call(bag, KEY_VENUE_PICKUP_POS);
     savedPos = normalizeVenuePickupSavedPos(bag?.[KEY_VENUE_PICKUP_POS]);
@@ -150,6 +152,20 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   };
   /** 吹き出し(尻尾 20px 込み)が窓に収まり、横にもあふれていないか。 */
   const fitsWindow = () => root.getBoundingClientRect().height + 20 <= window.innerHeight - 8 && root.scrollWidth <= root.clientWidth + 1;
+  /** 本文が1行に収まっているか、折り返した1行に VENUE_PICKUP_LINE_CHARS 文字ぶんの幅があるか。 */
+  const readable = () => {
+    const body = /** @type {HTMLElement} */ (root.querySelector('.nlsb-pickup__body'));
+    const font = parseFloat(getComputedStyle(body).fontSize);
+    return body.offsetHeight < font * 2 || body.offsetWidth >= font * VENUE_PICKUP_LINE_CHARS;
+  };
+  const fits = () => fitsWindow() && readable();
+  /** 会場(layoutEl)を基準にした位置を書く。吹き出しの親は会場の外側(stage)なので、その差を足す。 */
+  const writePos = (/** @type {number} */ left, /** @type {number} */ top) => {
+    const L = layoutEl.getBoundingClientRect();
+    const P = (root.offsetParent || layoutEl).getBoundingClientRect();
+    root.style.left = `${left + L.left - P.left}px`;
+    root.style.top = `${top + L.top - P.top}px`;
+  };
   const paintButtons = () => {
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
     maxBtn.textContent = atMax ? '戻す' : '最大';
@@ -165,13 +181,13 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     fittedFor = key;
     applyScale(desired);
     relayout();
-    if (desired > 1 && !fitsWindow()) {
+    if (desired > 1 && !fits()) {
       let lo = 1;
       let hi = desired;
       for (let i = 0; i < 9; i += 1) {
         applyScale((lo + hi) / 2);
         relayout();
-        if (fitsWindow()) lo = scale; else hi = scale;
+        if (fits()) lo = scale; else hi = scale;
       }
       applyScale(Math.floor(lo * 100) / 100);
       relayout();
@@ -269,8 +285,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     ev.preventDefault();
     const L = layoutEl.getBoundingClientRect();
     const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, L, root.getBoundingClientRect(), viewportBounds(L));
-    root.style.left = `${p.left}px`;
-    root.style.top = `${p.top}px`;
+    writePos(p.left, p.top);
   });
   const endDrag = (/** @type {PointerEvent} */ ev) => {
     const d = drag;
@@ -314,18 +329,17 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       boxObserver?.observe(el);
       el.addEventListener('pointerup', relayoutSoon);
     },
-    /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=CSS の既定)。 */
+    /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=会場の上端中央)。 */
     place(at) {
       if (drag) return;
       if (!fitting && desired > 1) { fitting = true; try { fit(); } finally { fitting = false; } }
       const L = layoutEl.getBoundingClientRect();
       const box = root.getBoundingClientRect();
       const saved = venuePickupSavedPlacement(savedPos, L, box, viewportBounds(L));
-      // 大きくしたときは自動位置も窓の内側に締める(映像の上端からだと下がはみ出す)
+      // 自動位置も窓の内側に締める(大きくすると下が、狭い窓では映像の中央が右寄りになって右のボタンがはみ出す)
       const auto = at || { left: box.left + box.width / 2 - L.left, top: box.top - L.top };
-      const pos = saved || (scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : at);
-      root.style.left = pos ? `${pos.left}px` : '';
-      root.style.top = pos ? `${pos.top}px` : '';
+      const pos = saved || (at || scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : { left: L.width / 2, top: 20 });
+      writePos(pos.left, pos.top);
       root.toggleAttribute('data-moved', !!saved);
       if (!learned && !introShown && !root.hasAttribute('data-empty')) {
         introShown = true;

@@ -38,6 +38,12 @@ import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
 /**
+ * 折り返した本文の1行に必ず残す文字数。これより細くなるなら、顔やボタンと段を分け、大きくした文字は小さくする。
+ * 14 あれば Chrome の文節の折り返し(word-break: auto-phrase)で「お願いしま/す」のような割れ方がほぼ出ない。
+ */
+export const VENUE_PICKUP_LINE_CHARS = 14;
+
+/**
  * 会場 CSS に差し込む PICK UP の見た目。ニコ生も他の配信もこの1つ。
  * 幅は窓（100vw）。親の 100% だと細い枠で calc(100% - 180px) が約250pxになり、本文が2行になる。
  * 広い窓では上限 860px で、ニコ生の本編映像に合わせたときと同じ大きさ。
@@ -47,7 +53,7 @@ export const VENUE_PICKUP_CSS = `
     position: absolute;
     top: 20px;
     left: 50%;
-    z-index: 7;
+    z-index: 6;
     transform: translateX(-50%) !important;
     zoom: 1 !important;
     box-sizing: border-box;
@@ -56,9 +62,10 @@ export const VENUE_PICKUP_CSS = `
     min-width: min(${VENUE_PICKUP_MIN_PX}px, calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
     max-width: calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px) !important;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: calc(12px * min(var(--nlsb-pickup-s, 1), 1.5));
-    min-height: calc(64px * var(--nlsb-pickup-s, 1));
+    min-height: calc(64px * min(var(--nlsb-pickup-s, 1), 1.5));
     padding: calc(10px * min(var(--nlsb-pickup-s, 1), 1.5)) calc(22px * min(var(--nlsb-pickup-s, 1), 1.5));
     border-radius: calc(28px * min(var(--nlsb-pickup-s, 1), 1.5));
     border: 2px solid rgba(255, 176, 62, 0.9);
@@ -95,11 +102,10 @@ export const VENUE_PICKUP_CSS = `
   }
   .nlsb-pickup__face[hidden] { display: none; }
   .nlsb-pickup__main {
-    flex: 1 1 auto;
-    min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 0.3em;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__main,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__body,
@@ -119,32 +125,42 @@ export const VENUE_PICKUP_CSS = `
     max-width: none !important;
     min-width: 0 !important;
   }
+  /* 横に入らないときは、顔の下の段へ回って吹き出しの幅いっぱいを使う */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__main {
+    flex: 1 1 ${VENUE_PICKUP_LINE_CHARS}em !important;
+    min-width: min(100%, ${VENUE_PICKUP_LINE_CHARS}em) !important;
+  }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__face {
     width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
     height: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
     max-width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
   }
-  /* 大きくしたら長いコメントも折り返して全部読めるようにする */
-  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__main { flex: 1 1 0 !important; }
-  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__body {
+  /* どの大きさでも全文を出し、文節の切れ目で折る */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__body {
     white-space: normal !important;
+    word-break: auto-phrase !important;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__grip,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__hint {
     zoom: 1 !important;
     transform: none !important;
   }
-  /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら重ねて触れたときだけ出す */
+  /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら触れたときだけ下の縁に出す */
+  @media (width <= 720px) {
+    html .nlsb-root .nlsb-pickup { padding-right: 36px; }
+    .nlsb-pickup__grip { position: absolute; right: 12px; top: calc(50% - 11px); }
+  }
   @media (width <= 720px) and (hover: none) {
-    .nlsb-pickup { flex-wrap: wrap; }
-    .nlsb-pickup__main { flex: 1 1 0; }
     .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
   }
   @media (width <= 720px) and (hover: hover) {
     .nlsb-pickup__size {
       position: absolute;
-      right: 2.4em;
+      right: 1em;
+      bottom: 0;
+      transform: translateY(60%);
       opacity: 0 !important;
       pointer-events: none;
     }
@@ -154,15 +170,12 @@ export const VENUE_PICKUP_CSS = `
     }
   }
   .nlsb-pickup__body {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 1 0 100%;
     font-weight: 700;
   }
   .nlsb-pickup__meta {
-    flex: 0 0 auto;
-    font-size: calc(12px * var(--nlsb-pickup-s, 1));
+    flex: 0 1 auto;
+    font-size: calc(12px * min(var(--nlsb-pickup-s, 1), 3));
     opacity: 0.75;
     color: inherit;
     text-decoration: none;
@@ -207,6 +220,7 @@ export function createVenuePickupBanner(doc) {
   main.className = 'nlsb-pickup__main';
   const body = doc.createElement('span');
   body.className = 'nlsb-pickup__body';
+  body.lang = 'ja'; // 文節の折り返しは日本語と分かる要素だけに効く。配信ページの言語に任せない
   const meta = doc.createElement('a');
   meta.className = 'nlsb-pickup__meta';
   main.append(meta, body);
@@ -299,6 +313,19 @@ export function refreshVenuePickupFace(els) {
 }
 
 /**
+ * 本文の URL を「/」の後ろで折れるようにする(ブラウザに任せると「youtube.co/m」のように途中で折れる)。
+ * @param {HTMLElement} body
+ */
+function breakUrlsAtSlash(body) {
+  const text = /** @type {Text} */ (body.firstChild);
+  for (const url of [...text.data.matchAll(/https?:\/\/[!-~]+/g)].reverse()) {
+    for (const slash of [...url[0].matchAll(/\/(?=[^/])/g)].reverse()) {
+      text.splitText(url.index + slash.index + 1).before(body.ownerDocument.createElement('wbr'));
+    }
+  }
+}
+
+/**
  * 枠の中身を更新する。同じ内容なら DOM を書き換えない(diff-skip)。
  *
  * ★「消す側」も同じ経路を通す(消す/空にする側に計器も diff-skip も無いのが
@@ -325,6 +352,7 @@ export function applyVenuePickupView(els, view) {
     }
   }
   els.body.textContent = String(view?.text || '');
+  if (/https?:\/\//.test(els.body.textContent)) breakUrlsAtSlash(els.body);
   if (els.meta) {
     els.meta.textContent = String(view?.meta || '');
     // 数値IDだけユーザーページへのリンク(匿名・ギフトは href なし=リンクにしない)。
