@@ -85,6 +85,18 @@ test('Instagram のホームで会場モードを押すと、見えている投�
   const button = page.locator('.nlsb-toggle:visible').first();
   await expect(button).toBeVisible({ timeout: 5000 });
   const panel = await context.newPage();
+  // 遅い PC: 読み込みの戻る順が入れ替わっても、ホームへ戻った後に前の投稿の人を描かない
+  await panel.addInitScript(() => {
+    const local = globalThis.chrome?.storage?.local;
+    if (!local) return;
+    const get = local.get.bind(local);
+    let n = 0;
+    local.get = async (...args) => {
+      n += 1;
+      await new Promise((done) => setTimeout(done, (n * 337) % 900));
+      return get(...args);
+    };
+  });
   await panel.goto(`${base}/sidepanel.html`);
   await page.bringToFront();
   await expect(panelBody(panel)).toContainText('いま見ている投稿が開いて', { timeout: 15_000 });
