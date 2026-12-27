@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "8defc3d57b478debf155f4e69a4d212494e33100",
+  "base": "d45faaf8170fead1adca0080b80b527302e6ea57",
+  "at": "2026-12-27T13:19:08+00:00",
+  "fixedBy": "claude",
+  "what": "フォロワー数の控えを読み直しの失敗で消さない・会場の件数からギフトを外す・読んだ印の上限を古い順に入れ替える",
+  "why": "Codex の点検 3・5・6。試験で3件とも再現した",
+  "focus": "30日を過ぎた人数を出し続けないか、同じ人へ何度も聞きに行かないか",
+  "files": [
+    ".pending-changelog/influence-kept-after-reread.md",
+    "src/extension/influenceCacheClient.js",
+    "src/extension/influenceCacheClient.test.js",
+    "src/lib/influenceCacheOwner.js",
+    "src/lib/influenceCacheOwner.test.js",
+    "src/lib/influentialViewer.js",
+    "src/lib/venueRecentRows.js",
+    "src/lib/venueRecentRows.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
