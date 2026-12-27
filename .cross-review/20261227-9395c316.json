@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "9395c316b0e202cc6c9cbfbe28dbfe6f8c849370",
+  "base": "1f54fe6c7475b9ec361363fe4165faf8055c3c42",
+  "at": "2026-12-27T11:46:09+00:00",
+  "fixedBy": "claude",
+  "what": "各サービスのトップで流れている配信を会場モードで開けるようにする",
+  "why": "りんくの指摘: kick.com のトップで会場が出ない",
+  "focus": "違う配信を開かないか、配信ページと Instagram の会場を変えていないか",
+  "files": [
+    ".pending-changelog/top-page-venue.md",
+    "src/extension/content-boot.js",
+    "src/extension/igHomeVenueList.js",
+    "src/extension/listVenue.js",
+    "src/extension/yt-page-boot.js",
+    "src/lib/platform/noWatchHint.js",
+    "src/lib/platform/topLiveLink.js",
+    "src/lib/platform/topLiveLink.test.js",
+    "tests/e2e/top-live-venue.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
