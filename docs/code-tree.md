@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1889 件
+## ⚠️ 役割コメントが無いソース 24 / 1890 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (297)
+- 📁 **.cross-review/** (300)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -315,6 +315,7 @@
   - `20261227-0abcd536.json`
   - `20261227-0d829627.json`
   - `20261227-0eb2666c.json`
+  - `20261227-1105d03a.json`
   - `20261227-14dfeec8.json`
   - `20261227-26271075.json`
   - `20261227-3391ea11.json`
@@ -347,7 +348,9 @@
   - `20261227-b8100678.json`
   - `20261227-c008d8a0.json`
   - `20261227-c0add30e.json`
+  - `20261227-c161b74c.json`
   - `20261227-c22fd0d3.json`
+  - `20261227-d1c709b1.json`
   - `20261227-db15d457.json`
   - `20261227-de97ea82.json`
   - `20261227-e010cabc.json`
@@ -1673,7 +1676,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3988)
+- 📁 **src/** (3990)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2233,7 +2236,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3441)
+  - 📁 **lib/** (3443)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2642,7 +2645,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (251)
+    - 📁 **youtube/** (253)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2661,6 +2664,8 @@
       - `exportStoredReplayStart.test.js`
       - `foreignSeatIdLeak2268.test.js`
       - `pfLastStreamUrl.test.js`
+      - `summaryChromeWriter.js` — 配信のまとめ(記録の件数・再生数など)を chrome.storage に書く口。
+      - `summaryChromeWriter.test.js`
       - `youtubeExportTabMatch.extra.test.js`
       - `youtubeExportTabMatch.js` — マーケ書き出しが、今開いている YouTube タブの DOM を読んでよいか。
       - `youtubeExportTabMatch.test.js`
@@ -5754,7 +5759,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (254)
+- 📁 **tests/** (255)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5768,7 +5773,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (232)
+  - 📁 **e2e/** (233)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5885,6 +5890,7 @@
     - `panel-metrics-cold-open.spec.js`
     - `panel-topics-cleared-on-switch.spec.js`
     - `panel-vanish-debounce.spec.js`
+    - `pc-voice-retry-on-toggle.spec.js`
     - `person-links.spec.js`
     - `personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
     - `phone-confirm-waiting.spec.js`
