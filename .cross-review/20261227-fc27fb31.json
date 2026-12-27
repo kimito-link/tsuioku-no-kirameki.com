@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "fc27fb311c58cd2abc16aa1c31a0e034236c4acf",
+  "base": "47bcfb342ab22bf98d4de28b47c9ece7a0a35c4e",
+  "at": "2026-12-27T10:48:18+00:00",
+  "fixedBy": "claude",
+  "what": "会場モードのボタンを押している間に会場の本体が引き取ると、クリックが失われるのを直す",
+  "why": "Chrome は押下中の要素が差し替わると click を出さない。CI の page-translate で会場が開かず落ちた",
+  "focus": "二重に開閉しないか、指の操作に影響しないか",
+  "files": [
+    ".pending-changelog/venue-press-not-lost.md",
+    "src/lib/venueToggleButton.js",
+    "src/lib/venueToggleButton.test.js",
+    "tests/e2e/kick-recording.spec.js",
+    "tests/e2e/open-instantly.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
