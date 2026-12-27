@@ -336,8 +336,13 @@ describe('7. 動画の数字(ある値だけ)と、ライブだけの枠を隠�
     const b = summaryFactsSignature(slimSummaryForStorage({ videoId: 'v', contentKind: 'video', slotCommentCount: 10, slotViewCount: 6780000 }));
     expect(a).not.toBe(b);
     expect(summaryFactsSignature(slimSummaryForStorage({ videoId: 'v', contentKind: 'video', slotCommentCount: 10, title: 'x' }))).toBe(a);
-    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../extension-youtube/src/background-entry.js'), 'utf8');
-    expect(src).toMatch(/summaryChromeWriteDue\(summaryChromeAt\.get\(id\) \|\| 0, now\) && summaryChromeSig\.get\(id\) === sig/);
+    const { createSummaryChromeWriter } = await import('../youtube/summaryChromeWriter.js');
+    /** @type {unknown[]} */
+    const written = [];
+    const writer = createSummaryChromeWriter({ write: async (_id, slim) => { written.push(slim.slotViewCount ?? null); } });
+    await writer.publish('v', { contentKind: 'video', slotCommentCount: 10 });
+    await writer.publish('v', { contentKind: 'video', slotCommentCount: 10, slotViewCount: 6780000 });
+    expect(written).toEqual([null, 6780000]);
   });
   it('TikTok の動画のいいねは、動画IDが合う itemStruct.stats.diggCount だけ(投稿者の合計は使わない)', async () => {
     const { tiktokVideoStatsFromDoc } = await import('./vodCommentsFromDom.js');
