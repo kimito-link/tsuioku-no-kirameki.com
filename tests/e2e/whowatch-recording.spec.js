@@ -251,7 +251,7 @@ test.describe(() => {
     await expectVenueBasics(page, expect, { label: 'whowatch', minSeats: 5 });
     await expectVenueEventBoard(page, expect, {
       label: 'whowatch',
-      heading: 'イベント順位・新人部門',
+      heading: 'イベント順位・新人部門・テストイベントA',
       self: ['この配信 2位', '80,000pt', '次まであと 10,001pt'],
       rows: ['1. トップさん 90,000pt', '2. この配信さん 80,000pt', '3. さんばんさん 700pt'],
     });

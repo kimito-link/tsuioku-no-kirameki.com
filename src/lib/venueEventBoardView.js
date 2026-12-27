@@ -124,7 +124,8 @@ export function buildVenueEventBoardView(board, nowMs) {
   };
   const at = formatJstHm(board.fetchedAt);
   const old = (ageMsOf(board.fetchedAt, nowMs) || 0) > VENUE_EVENT_BOARD_OLD_MS ? `（${at} の値）` : '';
-  const heading = `イベント順位${board.scope ? `・${board.scope}` : ''}${old}`;
+  // いくつも出ている配信で、どれの順位か見て分かるように、部門とイベントの名前まで(長ければ画面の側で切る)
+  const heading = [`イベント順位${old}`, board.scope, board.eventName.replace(board.scope, '').trim()].filter(Boolean).join('・');
   const title = [board.eventName, `${board.service}公式の値`, at && `${at} 取得`].filter(Boolean).join('\n');
   return { heading, title, self, rows, sig: JSON.stringify([heading, board.eventName, self, rows]) };
 }

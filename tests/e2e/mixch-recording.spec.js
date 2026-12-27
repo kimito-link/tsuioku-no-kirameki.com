@@ -323,7 +323,7 @@ test.describe(() => {
     await expectVenueBasics(page, expect, { label: 'mixch', minSeats: 7 });
     await expectVenueEventBoard(page, expect, {
       label: 'mixch',
-      heading: 'イベント順位',
+      heading: 'イベント順位・テストのイベント',
       self: ['この配信 2位', '8,888pt', '1つ上と差 112pt'],
       rows: ['1. トップさん 9,000pt', '2. この配信さん 8,888pt'],
     });

@@ -39,6 +39,7 @@ export const VENUE_EVENT_BOARD_CSS = `
 
     span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     button {
+      position: relative;
       flex: none;
       margin-left: auto;
       padding: 0 5px;
@@ -48,6 +49,8 @@ export const VENUE_EVENT_BOARD_CSS = `
       color: inherit;
       font: inherit;
       cursor: pointer;
+
+      &::after { content: ''; position: absolute; inset: -6px -9px; } /* 指で押せる広さ */
     }
     button[hidden] { display: none; }
   }

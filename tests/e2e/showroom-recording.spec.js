@@ -292,7 +292,7 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   await expectVenueBasics(page, expect, { label: 'showroom', minSeats: 4 });
   await expectVenueEventBoard(page, expect, {
     label: 'showroom',
-    heading: 'イベント順位',
+    heading: 'イベント順位・テストのイベント',
     self: ['この配信 4位', '123,456pt', '1つ上と差 5,000pt'],
     rows: ['1. いちばんの部屋', '2. にばんの部屋', '3. さんばんの部屋'],
   });

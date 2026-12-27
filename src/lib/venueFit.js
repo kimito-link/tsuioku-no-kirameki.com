@@ -356,6 +356,9 @@ export const VENUE_FIT_CSS = `
       min-width: 0;
       overflow: hidden;
     }
+    .nlsb-topbar-event-head span {
+      text-overflow: clip; /* 「イベント順位」までは読めるように、「…」に幅を使わない */
+    }
     .nlsb-topbar-event-self:not([hidden]) + .nlsb-topbar-event-rows {
       display: none;
     }
