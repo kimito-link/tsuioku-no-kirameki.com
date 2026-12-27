@@ -273,8 +273,7 @@
         color: var(--nl-text-sub);
         white-space: pre-wrap;
       }
-      #mktDoneSupporter,
-      .mkt-done-box {
+      #mktDoneSupporter {
         width: 100%;
         box-sizing: border-box;
         margin-top: 6px;
@@ -287,15 +286,13 @@
         align-items: center;
         gap: 6px;
       }
-      #mktDoneSupporter[hidden],
-      .mkt-done-box[hidden] {
+      #mktDoneSupporter[hidden] {
         display: none;
       }
       #mktDoneSupporter.is-urgent {
         border-color: var(--nl-accent);
       }
-      #mktDoneSupporterTitle,
-      .mkt-done-box-title {
+      #mktDoneSupporterTitle {
         margin: 0;
         font-size: 14px;
         font-weight: 800;
@@ -303,8 +300,7 @@
       #mktDoneSupporter.is-urgent #mktDoneSupporterTitle {
         color: var(--nl-accent);
       }
-      #mktDoneSupporterText,
-      .mkt-done-box p:not(.mkt-done-box-title) {
+      #mktDoneSupporterText {
         margin: 0;
         font-size: 12px;
         line-height: 1.6;
@@ -446,19 +442,6 @@
         <p id="mktDoneSupporterTitle"></p>
         <p id="mktDoneSupporterText"></p>
         <button id="mktDoneSupporterBtn" class="mkt-retry-btn" type="button">サポーターについて見る</button>
-      </div>
-      <!-- ニコ生のライブで、名前を伏せないときだけ出す(src/extension/followTasteConsent.js) -->
-      <div id="mktFollowTaste" class="mkt-done-box" hidden>
-        <p class="mkt-done-box-title">コメントした人がよくフォローしている人</p>
-        <p id="mktFollowTasteStopped" hidden>やめました。読んだフォロー一覧も、このPCから消しました。</p>
-        <div id="mktFollowTasteAsk">
-          <p>コメントの多い30人が公開しているフォロー一覧をニコニコから読み、2人以上がフォローしている人をレポートに出します。読んだ一覧はこのPCの中だけに保存し、外へは送りません。次に作るレポートでも調べます。</p>
-          <button id="mktFollowTasteYes" class="mkt-retry-btn" type="button">調べてレポートを作り直す</button>
-        </div>
-        <div id="mktFollowTasteOn" hidden>
-          <p>このレポートに入っています。次に作るレポートでも調べます。</p>
-          <button id="mktFollowTasteNo" class="mkt-retry-btn" type="button">調べるのをやめる</button>
-        </div>
       </div>
     </section>
 
