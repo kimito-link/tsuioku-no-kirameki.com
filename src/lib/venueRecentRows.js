@@ -7,6 +7,7 @@ import { LANE_HEAT_WINDOW_MS, laneHeatFromRows } from './laneHeatTracker.js';
 import { attachLaneTilePulse, heatPulseByUid } from './laneTileStats.js';
 import { isLaneMirrorStopped } from './laneMirrorWriteGate.js';
 import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
+import { VENUE_HEAT_WINDOW_MS } from './venueHeat.js';
 import { VENUE_LANE_MIRROR_HARD_WINDOW_MS } from './venueLaneParity.js';
 import { venueSpeechKey } from './venueSpeech.js';
 
@@ -114,8 +115,17 @@ export function createVenueRecentRows() {
     /**
      * 会場の熱量(venueHeat.js)を数える行。届いた束だけで数えると、視聴ページから直送された数行(時刻なし)で「静か」、
      * 保存の末尾で「大盛況」と1秒ごとに往復し、そのたびに会場全体を塗り直していた(2026-12-27 計測)。
+     * 渡すのは熱量の窓の中の行だけ。控えは2分ぶんあり、コメントが多い配信では届くたびに数千行を写していた。
+     * @param {number} nowMs
      */
-    captured: () => Array.from(byKey.values(), (h) => ({ ...h.row, capturedAt: h.capturedAt })),
+    captured(nowMs) {
+      const since = nowMs - VENUE_HEAT_WINDOW_MS;
+      const rows = [];
+      for (const { row, capturedAt } of byKey.values()) {
+        if (capturedAt >= since) rows.push(row.capturedAt === capturedAt ? row : { ...row, capturedAt });
+      }
+      return rows;
+    },
     clear() {
       byKey.clear();
       recentByUid.clear();

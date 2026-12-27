@@ -128,7 +128,7 @@ describe('会場の熱量を数える行', () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ userId: `u${i}`, text: `c${i}`, commentNo: i + 1, capturedAt: T + i }));
     recent.note(many, T + 100);
     recent.note([{ userId: 'u99', text: 'new', commentNo: 99 }], T + 1000);
-    const level = resolveVenueHeatLevel(recent.captured(), { now: T + 1000 });
+    const level = resolveVenueHeatLevel(recent.captured(T + 1000), { now: T + 1000 });
     expect(level).toBe(resolveVenueHeatLevel(many, { now: T + 1000 }));
     expect(level).toBeGreaterThan(0.45);
   });
@@ -136,7 +136,16 @@ describe('会場の熱量を数える行', () => {
     const recent = createVenueRecentRows();
     recent.note([{ userId: 'u1', text: 'a', commentNo: 1 }], T);
     recent.note([{ userId: 'u1', text: 'a', commentNo: 1, capturedAt: T + 5 }], T + 1000);
-    expect(recent.captured().map((r) => r.capturedAt)).toEqual([T + 5]);
+    expect(recent.captured(T + 1000).map((r) => r.capturedAt)).toEqual([T + 5]);
+  });
+  it('渡すのは熱量の窓の中の行だけで、数えた結果は控えの全部から数えたときと同じ', () => {
+    const recent = createVenueRecentRows();
+    const all = Array.from({ length: 100 }, (_, i) => ({ userId: `u${i}`, text: `c${i}`, commentNo: i + 1, capturedAt: T + i * 1000 }));
+    recent.note(all, T + 99_000);
+    const rows = recent.captured(T + 99_000);
+    expect(rows).toEqual(all.slice(79));
+    expect(rows[0]).toBe(all[79]); // 写さない
+    expect(resolveVenueHeatLevel(rows, { now: T + 99_000 })).toBe(resolveVenueHeatLevel(all, { now: T + 99_000 }));
   });
 });
 
