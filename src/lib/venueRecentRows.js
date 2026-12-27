@@ -14,7 +14,7 @@ import { venueSpeechKey } from './venueSpeech.js';
 const KEEP_MS = LANE_HEAT_WINDOW_MS * 2;
 
 export function createVenueRecentRows() {
-  /** @type {Map<string, { row: any, seenAt: number }>} */
+  /** @type {Map<string, { row: any, seenAt: number, capturedAt: number }>} */
   const byKey = new Map();
   /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
   const recentByUid = new Map();
@@ -30,9 +30,11 @@ export function createVenueRecentRows() {
       for (const row of rows || []) {
         const key = venueSpeechKey(row);
         const held = byKey.get(key);
-        if (held) held.seenAt = nowMs; // 末尾の控えに載っている間は落とさない(落とすと次に読んだとき新着に見える)
-        else {
-          byKey.set(key, { row, seenAt: nowMs });
+        if (held) {
+          held.seenAt = nowMs; // 末尾の控えに載っている間は落とさない(落とすと次に読んだとき新着に見える)
+          held.capturedAt ||= Number(row?.capturedAt) || 0;
+        } else {
+          byKey.set(key, { row, seenAt: nowMs, capturedAt: Number(row?.capturedAt) || 0 });
           const uid = String(row?.userId || '').trim();
           const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
           if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
@@ -109,6 +111,11 @@ export function createVenueRecentRows() {
       const heat = heatAt(nowMs, bases.length ? Math.min(...bases) : null);
       return { buckets: /** @type {B} */ (attachLaneTilePulse(out, heat)), hot: heat.size > 0 || (mirrorHasPulse && !stopped) };
     },
+    /**
+     * 会場の熱量(venueHeat.js)を数える行。届いた束だけで数えると、視聴ページから直送された数行(時刻なし)で「静か」、
+     * 保存の末尾で「大盛況」と1秒ごとに往復し、そのたびに会場全体を塗り直していた(2026-12-27 計測)。
+     */
+    captured: () => Array.from(byKey.values(), (h) => ({ ...h.row, capturedAt: h.capturedAt })),
     clear() {
       byKey.clear();
       recentByUid.clear();

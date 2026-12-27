@@ -12,6 +12,8 @@
 
 /** 飾りの動きを止める熱量(heatLevelToLabel の「盛り上がり」の下端=約27件/分)。 */
 export const VENUE_BUSY_CALM_HEAT = 0.45;
+/** 止めたあと、ここまで落ち着いたら動きを戻す(直近20秒に1件以下)。境目で行き来すると、戻るたびに全席の弾みが鳴り直して固まる。 */
+export const VENUE_BUSY_CALM_RELEASE_HEAT = 0.35;
 
 /**
  * 会場の飾りの動きを止める混み具合か。
@@ -30,8 +32,9 @@ export function isVenueBusyForCalm(heatLevel) {
  */
 export function applyVenueBusyCalm(stage, heatLevel) {
   if (!stage) return;
-  const busy = isVenueBusyForCalm(heatLevel);
-  if (busy !== stage.hasAttribute(VENUE_BUSY_CALM_ATTR)) stage.toggleAttribute(VENUE_BUSY_CALM_ATTR, busy);
+  const calm = stage.hasAttribute(VENUE_BUSY_CALM_ATTR);
+  const busy = isVenueBusyForCalm(heatLevel) || (calm && heatLevel > VENUE_BUSY_CALM_RELEASE_HEAT);
+  if (busy !== calm) stage.toggleAttribute(VENUE_BUSY_CALM_ATTR, busy);
 }
 
 /** stage に付ける印(付いている間だけ下の CSS が効く)。 */
