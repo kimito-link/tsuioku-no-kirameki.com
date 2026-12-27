@@ -485,6 +485,11 @@ export function createLiveLaneAggregatesMemo(minRows = 400) {
      * @param {{ broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }} opts
      */
     get(rows, liveId, opts) {
+      // 直近だけの短い記録は、その場で数えて控えに触らない(触ると、10万行の控えが2つとも捨てられて全部数え直しになっていた・2026-12-27)
+      if (!Array.isArray(rows) || rows.length < minRows) {
+        diag.bypassed += 1;
+        return createUserLaneCandidateFolder(liveId, opts, true).add(Array.isArray(rows) ? rows : []);
+      }
       for (const i of [lastUsed, 1 - lastUsed]) {
         const r = slots[i].tryReuse(rows, liveId, opts);
         if (r.ok) {

@@ -279,4 +279,13 @@ describe('createLiveLaneAggregatesMemo(控えを2つ持つ)', () => {
     // 1回目の全部と直近だけの回は数え直す。2回目以降の全部は足しただけ
     expect(memo.diag.folded).toBe(19);
   });
+
+  it('短い記録を続けて渡しても、全部の記録の控えは残る(2026-12-27・10万件の配信で毎回数え直していた)', () => {
+    const all = randomRows(rng(6), 3000, { people: 40 });
+    const memo = createLiveLaneAggregatesMemo(400);
+    memo.get(all.slice(0, 2000), 'lv1', { requireText: true });
+    for (let i = 0; i < 5; i += 1) memo.get(all.slice(1900 - i * 40, 2000), 'lv1', { requireText: true });
+    memo.get(all.slice(0, 2100), 'lv1', { requireText: true });
+    expect([memo.diag.misses, memo.diag.folded, memo.diag.bypassed]).toEqual([1, 1, 5]);
+  });
 });
