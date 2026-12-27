@@ -30,7 +30,8 @@
   };
   /** @param {Element} el */
   const tag = (el) => {
-    if (el.hasAttribute('data-nl-author-photo') || el.hasAttribute('data-nl-gift-id')) return;
+    const isGift = el.matches('yt-gift-message-view-model');
+    if (el.hasAttribute(isGift ? 'data-nl-gift-image' : 'data-nl-author-photo')) return;
     /** @type {any} */
     const any = el;
     let d = null;
@@ -43,7 +44,7 @@
     if (url) el.setAttribute('data-nl-author-photo', url);
     // ギフトの行には id も時刻も出ない。番号が無いと、同じ人が同じギフトを2回贈ったときに1件にまとまる(2026-12-28 会社PC: 102件中12件)
     //   絵も、行が出た直後の img にはまだ入っていない
-    if (d?.id && el.matches('yt-gift-message-view-model')) {
+    if (d?.id && isGift) {
       el.setAttribute('data-nl-gift-id', d.id);
       const image = d.giftImage?.sources?.at(-1)?.url;
       if (image) el.setAttribute('data-nl-gift-image', image);
@@ -60,6 +61,9 @@
     scan(document);
     new MutationObserver((muts) => {
       for (const m of muts) {
+        // 行のデータは、行が出たあとに入ることがある。中身が描かれたらもう一度見る
+        const row = m.target instanceof Element ? m.target.closest(SEL) : null;
+        if (row) tag(row);
         for (const n of m.addedNodes) {
           if (!(n instanceof Element)) continue;
           if (n.matches(SEL)) tag(n);

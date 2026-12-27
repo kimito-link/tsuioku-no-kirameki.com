@@ -71,8 +71,8 @@ const savedIds = (sw) =>
     return rows.filter((row) => row.videoId === videoId).map((row) => String(row.id)).sort();
   }, VID);
 
-/** @param {import('@playwright/test').BrowserContext} context @param {string} [url] @param {string} [watch] ページの HTML */
-async function openChat(context, url = `https://www.youtube.com/watch?v=${VID}`, watch = WATCH) {
+/** @param {import('@playwright/test').BrowserContext} context @param {string} [url] @param {string} [watch] ページの HTML @param {(page: import('@playwright/test').Page) => Promise<void>} [afterFirst] 最初の行が出たあとにすること */
+async function openChat(context, url = `https://www.youtube.com/watch?v=${VID}`, watch = WATCH, afterFirst = undefined) {
   const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
   await context.route(/^https?:/, (route) => {
     const url = new URL(route.request().url());
@@ -83,6 +83,7 @@ async function openChat(context, url = `https://www.youtube.com/watch?v=${VID}`,
   await page.goto(url);
   const chat = page.frame({ url: /live_chat/ });
   await chat.evaluate(() => window.addRow('first', '@さくら', 'こんばんは'));
+  await afterFirst?.(page);
   const saved = () => savedIds(sw);
   await expect.poll(saved, { timeout: 30_000 }).toEqual(['first']);
   return { page, chat, saved };
@@ -97,6 +98,34 @@ test('流れの速いチャットで同じ人が続けて書いた同じ文は�
     window.addRow('a2', '@こはる', '888');
   });
   await expect.poll(async () => (await saved()).filter((id) => id.startsWith('a')), { timeout: 15_000 }).toEqual(['a1', 'a2']);
+});
+
+test('ギフトの番号と絵が行よりあとに入っても、1個ずつ1件で記録に残る', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    for (const [i, id] of ['g1', 'g2'].entries()) {
+      window.addGift(id, '@こはる', 'ハイ を送信しました');
+      const row = document.getElementById('items').lastElementChild;
+      const { data } = row;
+      row.data = undefined;
+      setTimeout(() => { row.data = { id }; row.append(document.createElement('span')); }, 700 + i * 300);
+      setTimeout(() => { row.data = data; row.append(document.createElement('span')); }, 1500);
+    }
+  });
+  await expect(chat.locator('[data-nl-gift-image]')).toHaveCount(2);
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'g1', 'g2']);
+  await chat.page().waitForTimeout(3000);
+  expect(await saved()).toEqual(['first', 'g1', 'g2']);
+});
+
+test('/@名前/live で、どの配信かがチャット欄よりあとに分かっても、待っていた分から記録する', async ({ context }) => {
+  const watch = '<!doctype html><meta charset="utf-8"><title>テスト配信 - YouTube</title><ytd-watch-flexy></ytd-watch-flexy><iframe id="chatframe" src="/live_chat?continuation=unknown"></iframe>';
+  const { chat, saved } = await openChat(context, 'https://www.youtube.com/@sample/live', watch, async (page) => {
+    await page.waitForTimeout(3000);
+    await page.evaluate((id) => document.querySelector('ytd-watch-flexy').setAttribute('video-id', id), VID);
+  });
+  await chat.evaluate(() => window.addRow('next', '@こはる', '888'));
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'next']);
 });
 
 test('同じ人が同じギフトを続けて贈っても、1個ずつ記録に残る', async ({ context }) => {
