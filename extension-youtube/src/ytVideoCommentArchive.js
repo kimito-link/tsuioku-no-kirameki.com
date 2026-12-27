@@ -92,19 +92,14 @@ export function queueVideoCommentArchive(key, rows, limits = {}) {
 }
 
 /**
- * 控えを読む(古い順)。控えが無い・読めないときは []。
+ * 控えを読む(古い順)。控えが無いときだけ []。読めなかったときは投げる(0件と取り違えると、直近だけのレポートが黙ってできる)。
  * @param {string} key
  * @returns {Promise<any[]>}
  */
 export async function readVideoCommentArchive(key) {
   if (!isVideoArchiveKey(key) && !/^vrec:(?:lv[0-9]+|(?:sm|so|nm)[0-9]+)$/.test(key)) return [];
   await chain.catch(() => {});
-  try {
-    const recorded = await getYtStreamCommentsByVideoId(key.replace(/^vc:/, 'vrec:'));
-    if (recorded.length) return recorded.filter(r => r.id !== '__video_card__');
-    const rows = await getYtStreamCommentsByVideoId(key);
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
-  }
+  const recorded = await getYtStreamCommentsByVideoId(key.replace(/^vc:/, 'vrec:'));
+  if (recorded.length) return recorded.filter(r => r.id !== '__video_card__');
+  return getYtStreamCommentsByVideoId(key);
 }
