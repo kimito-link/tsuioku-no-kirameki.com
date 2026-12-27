@@ -29,7 +29,7 @@ const timeOf = (r) => Number(r?.postedAtMs) || Number(r?.recordedAt) || 0;
 
 /**
  * アーカイブから読んだ行のうち、配信中に記録したジュエルのギフトと同じものを外す。
- * ギフトだけは配信中とアーカイブで id が違うので、id の重なりでは見分けられない。
+ * id の無いまま記録したギフト(古い版)はアーカイブと id が違うので、id の重なりだけでは見分けられない。id が同じ物は先に組にする。
  * 記録の新しい方から1件ずつ、それより前に贈られた一番近い1個と組にする。どれだけ遅れていてもよい
  * (チャット欄に残っていた行は開いた時刻で記録される。静かな配信では何十分も前の行が残っている)。組は配信のギフト全部で決めるので、
  * items には1回で全部渡す(分けて渡すと、記録1件が何個も外してしまう)。
@@ -39,9 +39,10 @@ const timeOf = (r) => Number(r?.postedAtMs) || Number(r?.recordedAt) || 0;
  */
 export function withoutRecordedJewelGifts(items, rows) {
   const savedIds = new Set(rows.map((r) => r.id));
+  const itemIds = new Set(items.map((x) => x.id));
   const left = items.filter((x) => x.kind === 'yt_gift' && !savedIds.has(x.id)).sort((a, b) => timeOf(b) - timeOf(a));
   const recorded = new Set();
-  const live = rows.filter((r) => r.kind === 'yt_gift' && !r.backfill).sort((a, b) => timeOf(b) - timeOf(a));
+  const live = rows.filter((r) => r.kind === 'yt_gift' && !r.backfill && !itemIds.has(r.id)).sort((a, b) => timeOf(b) - timeOf(a));
   for (const row of live) {
     const at = left.findIndex((x) => {
       const late = timeOf(row) - timeOf(x);

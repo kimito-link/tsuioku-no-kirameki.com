@@ -346,7 +346,7 @@ export function parseYtChatElement(el) {
       return null;
     }
 
-    const rawId = String(el.getAttribute?.('id') || '').trim();
+    const rawId = String(el.getAttribute?.('id') || el.getAttribute?.('data-nl-gift-id') || '').trim();
 
     const authorEl = el.querySelector?.('#author-name, #author-name-v2');
     const name = String(authorEl?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -392,9 +392,9 @@ export function parseYtChatElement(el) {
     let giftImageUrl = '';
     let jewelCount = 0;
     if (tag === 'yt-gift-message-view-model') {
-      const imgs = el.querySelectorAll?.('img') || [];
-      for (let i = 0; i < imgs.length; i += 1) {
-        const src = String(imgs[i].getAttribute?.('src') || '');
+      const imgs = [...(el.querySelectorAll?.('img') || [])].map((img) => img.getAttribute?.('src'));
+      for (const url of [el.getAttribute?.('data-nl-gift-image'), ...imgs]) {
+        const src = String(url || '');
         if (/\/pdg\/gift\/assets\//.test(src)) {
           giftImageUrl = src.startsWith('//') ? `https:${src}` : src;
           break;
