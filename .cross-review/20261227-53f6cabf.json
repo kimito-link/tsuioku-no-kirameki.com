@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "53f6cabf6bcad3c8cce888782d39f77f63005b7f",
+  "base": "08c0da84c59576700dd6171d49584028c2e57421",
+  "at": "2026-12-27T15:58:33+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch のマーケ分析「Bits・サブスク・レイドの時刻」にギフトサブを件数つきで出す",
+  "why": "Twitch の時刻の列が membership しか見ず、ギフトサブ(membership_gift)が1行も出なかった(Kick・YouTube は出る)",
+  "focus": "内訳の行(giftPartOf)を二重に出さないか、Kick・YouTube の時刻の章が変わらないか",
+  "files": [
+    ".pending-changelog/twitch-gift-sub-moments.md",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/marketingPlatformPlan.js",
+    "src/lib/twitch/twGiftSubMoments.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
