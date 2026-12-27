@@ -61,16 +61,16 @@ const savedIds = (sw) =>
     return rows.filter((row) => row.videoId === videoId).map((row) => String(row.id)).sort();
   }, VID);
 
-/** @param {import('@playwright/test').BrowserContext} context */
-async function openChat(context) {
+/** @param {import('@playwright/test').BrowserContext} context @param {string} [url] @param {string} [watch] ページの HTML */
+async function openChat(context, url = `https://www.youtube.com/watch?v=${VID}`, watch = WATCH) {
   const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
   await context.route(/^https?:/, (route) => {
     const url = new URL(route.request().url());
     if (route.request().resourceType() !== 'document' || url.hostname !== 'www.youtube.com') return route.fulfill({ status: 204, body: '' });
-    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: url.pathname === '/live_chat' ? CHAT : WATCH });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: url.pathname === '/live_chat' ? CHAT : watch });
   });
   const page = await context.newPage();
-  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  await page.goto(url);
   const chat = page.frame({ url: /live_chat/ });
   await chat.evaluate(() => window.addRow('first', '@さくら', 'こんばんは'));
   const saved = () => savedIds(sw);
@@ -130,6 +130,19 @@ test('元のタブが隠れて行が足されない間のコメントも記録�
   await expect.poll(saved, { timeout: 15_000 }).toContain('last');
   expect(await saved()).toEqual(['first', 'h1', 'h2', 'last', 'temp']);
 });
+
+// 本物(2026-12-28 会社PC): この開き方だけ、チャットに行が出ているのに記録が0件のままだった
+for (const [how, mark] of [
+  ['ページの正式な URL', `<link rel="canonical" href="https://www.youtube.com/watch?v=${VID}">`],
+  ['画面の枠の番号', `<link rel="canonical" href="https://www.youtube.com/@sample"><ytd-watch-flexy video-id="${VID}"></ytd-watch-flexy>`]
+]) {
+  test(`/@名前/live で開き、チャット欄の URL からも番号が分からないときは、${how}で記録する`, async ({ context }) => {
+    const watch = `<!doctype html><meta charset="utf-8">${mark}<title>テスト配信 - YouTube</title><h1>テスト配信</h1><iframe id="chatframe" src="/live_chat?continuation=unknown"></iframe>`;
+    const { chat, saved } = await openChat(context, 'https://www.youtube.com/@sample/live', watch);
+    await chat.evaluate(() => window.addRow('next', '@こはる', '888'));
+    await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'next']);
+  });
+}
 
 test('ページを閉じる直前に出た行も記録に入る', async ({ context }) => {
   const { page, chat, saved } = await openChat(context);

@@ -18,6 +18,7 @@ import {
   isYtWatchLikeUrl,
   pickYtBroadcasterIconUrl,
   ytOwnerIconFromRoot,
+  ytHandleLivePendingKey,
 } from '../../src/lib/youtube/ytPageMeta.js';
 import {
   classifyYtWatchContentKind,
@@ -199,6 +200,18 @@ function canonicalVideoId() {
   }
 }
 
+/**
+ * /@名前/live のページは URL に動画の番号が無い。いま映している枠の番号、無ければページの正式な URL から読む。
+ * @param {Document} doc
+ * @param {string} href
+ */
+function handleLiveVideoId(doc, href) {
+  if (!ytHandleLivePendingKey(href)) return '';
+  const id = String(doc.querySelector('ytd-watch-flexy[video-id]')?.getAttribute('video-id') || '');
+  if (/^[A-Za-z0-9_-]{11}$/.test(id)) return id;
+  return parseYtVideoIdFromUrl(String(doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || ''));
+}
+
 function resolveCurrentVideoId() {
   const frameVid = chatFrameOwnVideoId();
   if (frameVid) return frameVid;
@@ -210,7 +223,8 @@ function resolveCurrentVideoId() {
   if (published) return published;
   try {
     if (window.top && window.top !== window) {
-      const top = parseYtVideoIdFromUrl(String(window.top.location.href || ''));
+      const href = String(window.top.location.href || '');
+      const top = parseYtVideoIdFromUrl(href) || handleLiveVideoId(window.top.document, href);
       if (top) return top;
     }
   } catch {
