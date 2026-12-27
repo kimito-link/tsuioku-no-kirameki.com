@@ -56,10 +56,10 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
     }, GIVE_UP_MS);
   };
 
-  /** 一覧で出していたボタンを、隠れて残っていた会場へ返す。押されていれば会場を開く */
-  const handBack = () => {
-    const mounted = /** @type {HTMLElement | null} */ (document.querySelector('#nlsb-venue-root .nlsb-toggle'));
-    if (mounted && earlyVenueToggle(document) && takeVenueToggle(document).pressed) mounted.click();
+  /** 会場がもう載っているページ: 一覧で出していたボタンを片づけ、一覧で押されていれば会場を開く */
+  const handBack = (/** @type {HTMLElement} */ mounted, /** @type {boolean} */ openedFromList) => {
+    const pressed = Boolean(earlyVenueToggle(document)) && takeVenueToggle(document).pressed;
+    if ((pressed || openedFromList) && !document.documentElement.classList.contains('nlsb-venue-open')) mounted.click();
   };
   const press = () => {
     if (seen) seen.pressedMs = sinceMove();
@@ -82,10 +82,14 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
       showEarlyVenueToggle(document, press, { besideVenue: true });
       return;
     }
-    handBack();
-    const openedFromList = list?.takeOpened();
-    const shown = showEarlyVenueToggle(document, press);
-    if (!shown) return;
+    const openedFromList = Boolean(list?.takeOpened());
+    // 会場の本体が、設定を読むより先に載ることもある
+    const mounted = /** @type {HTMLElement | null} */ (document.querySelector('#nlsb-venue-root .nlsb-toggle'));
+    if (mounted) {
+      handBack(mounted, openedFromList);
+      return;
+    }
+    if (!showEarlyVenueToggle(document, press)) return;
     seen = { shownMs: sinceMove() };
     waitForEngine();
     if (openedFromList) earlyVenueToggle(document)?.click();

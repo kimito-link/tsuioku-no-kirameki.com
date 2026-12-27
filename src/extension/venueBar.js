@@ -2817,6 +2817,7 @@ export function mountVenueBarButton(options = {}) {
       const video = videoGrid.loadState();
       return {
         video: video.on,
+        unread: video.unread,
         feed: video.feed,
         seats: Boolean(emptyMessage.hidden) || video.seats,
         paused: emptyMessage.dataset.paused === 'true',

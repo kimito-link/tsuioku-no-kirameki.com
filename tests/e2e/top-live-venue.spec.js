@@ -12,20 +12,22 @@ const SITES = {
   ニコ生: { top: 'https://live.nicovideo.jp/', live: '/watch/lv351971752', html: '<iframe src="https://ext.live.nicovideo.jp/watch/lv351971752" style="width:100%;height:420px"></iframe>' },
 };
 
-/** @param {import('@playwright/test').BrowserContext} context */
-async function prepare(context) {
-  await context.route(/^https:\/\/(?!127)/, (r) => {
+/** @param {import('@playwright/test').BrowserContext} context @param {{ spaMs?: number, loadMs?: number }} [slow] ページの中の移動・配信ページの読み込みにかかる時間 */
+async function prepare(context, { spaMs = 0, loadMs = 0 } = {}) {
+  await context.route(/^https:\/\/(?!127)/, async (r) => {
     const u = new URL(r.request().url());
     if (r.request().resourceType() !== 'document') return r.abort();
     const site = Object.values(SITES).find((s) => new URL(s.top).hostname === u.hostname);
     const top = site?.html || '';
     const body = u.pathname === '/' && site ? top : '配信のページ';
+    if (u.pathname !== '/') await new Promise((done) => { setTimeout(done, loadMs); });
     return r.fulfill({
       contentType: 'text/html; charset=utf-8',
       body: `<!doctype html><meta charset="utf-8"><title>${u.hostname}</title><main>${body}</main><script>
         if (${Boolean(site?.spa)}) document.addEventListener('click', (e) => {
           const a = e.target.closest?.('a'); if (!a) return;
-          e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); document.querySelector('main').textContent = '配信のページ';
+          e.preventDefault();
+          setTimeout(() => { history.pushState({}, '', a.getAttribute('href')); document.querySelector('main').textContent = '配信のページ'; }, ${spaMs});
         });
         window.__top = () => { history.pushState({}, '', '/'); document.querySelector('main').innerHTML = ${JSON.stringify(top).replaceAll('</', '<\\/')}; };
       </script>`,
@@ -58,6 +60,17 @@ for (const [name, site] of Object.entries(SITES)) {
     await expect(page.locator('html')).toHaveClass(/nlsb-venue-open/, { timeout: 20_000 });
   });
 }
+
+// 0.1.2664 の Kick: 2回に1回、配信ページへ移っても会場が開かなかった
+test('配信ページへの移動が遅くても、会場が開く', async ({ context }) => {
+  await prepare(context, { spaMs: 1700, loadMs: 1500 });
+  const page = await context.newPage();
+  await page.goto(SITES.Kick.top);
+  await page.locator('.nlsb-toggle').click();
+  await expect(page).toHaveURL('https://kick.com/herolive');
+  await page.waitForTimeout(2500); // 読み込み直しが済むまで
+  await expect(page.locator('html')).toHaveClass(/nlsb-venue-open/, { timeout: 20_000 });
+});
 
 test('流れている配信が無ければ理由を出し、ボタンを隠す設定ではトップにも出さない', async ({ context }) => {
   const sw = await prepare(context);
