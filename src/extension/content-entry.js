@@ -132,6 +132,7 @@ import {
   TAIL_BULK_BYPASS_MIN_ROWS,
   COMMENT_NO_LESS_COMPACT_MIN
 } from '../lib/commentTailBuffer.js';
+import { readPersistedTail } from '../lib/persistedTailRead.js';
 import {
   summaryStorageKey,
   buildCommentSummary,
@@ -10900,22 +10901,18 @@ async function ensureLiveDedupeStateSeeded(lid, mainKey) {
  * メイン正本＋既存テールからキー集合・件数を seed する（放送開始/リロード後の初回のみ）。
  * リロード前に未畳み込みだったテール行も復元し、次回 compaction で取りこぼさない。
  * @param {string} lid
+ * @returns {Promise<boolean>} false = 前のテールが読めなかった(何も変えていない)。届いた束は書かずに持ち直すこと。
  */
 async function seedTailFromMain(lid) {
   const mainKey = commentsStorageKey(lid);
   const tKey = tailStorageKey(lid);
   // 1) テール（小さい）を先に確実に復元する。巨大放送でも軽いので timeout しにくい。
-  let persistedTail = [];
-  try {
-    const tailBag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(tKey),
-      INGEST_TIMING.persistWriteTimeoutMs
-    );
-    persistedTail = Array.isArray(tailBag[tKey]) ? tailBag[tKey] : [];
-  } catch (err) {
-    if (err !== STORAGE_OP_TIMED_OUT) throw err;
-    persistedTail = [];
+  const tailRead = await readPersistedTail(tKey, (k) => runStorageOpWithTimeout(() => chrome.storage.local.get(k), INGEST_TIMING.persistWriteTimeoutMs));
+  if (!tailRead.ok) {
+    if (tailRead.error !== STORAGE_OP_TIMED_OUT) reportSilentErrorToStorage('tailSeedRead', tailRead.error);
+    return false;
   }
+  const persistedTail = tailRead.rows;
   // 2) 本体（dedup キー seed 用）を best-effort で読む。v0.1.509: チャンク移行済みなら
   //   チャンクから、未移行なら従来 main から読む。未移行で main が読めたらこの場でチャンクへ
   //   冪等移行する（既存 main は削除せずバックアップとして温存）。
@@ -11022,6 +11019,7 @@ async function seedTailFromMain(lid) {
   //   表示用サマリが古い「記録 5」のまま残る（v0.1.2201 実機 lv351559154）。
   _lastPanelSummaryRecordedWritten = recordedCountForDisplay(lid);
   void persistPanelLiveSummaryIfDue(true);
+  return true;
 }
 
 const PANEL_SUMMARY_WRITE_MIN_MS = 2_000;
@@ -11677,7 +11675,18 @@ async function flushBatchViaTail(batch) {
   }
   const lid = liveId;
   if (tailSeededLiveId !== lid) {
-    await seedTailFromMain(lid);
+    let seeded = false;
+    try {
+      seeded = await seedTailFromMain(lid);
+    } catch (err) {
+      reportSilentErrorToStorage('tailSeed', err);
+    }
+    if (!seeded) {
+      // 前の記録が読めない間に書くと上書きで消す。届いた束は持っておき、少し後にもう一度出す。
+      persistRowLiveIdTags.tag(batch, lid);
+      retainPersistRowsUntilWritten(batch);
+      return;
+    }
     if (liveId !== lid) return; // 放送が切り替わった
   }
   // v0.1.696「一気に取れない」最終真因の根治: backfill等の大口バッチはテール(上限2000)を
