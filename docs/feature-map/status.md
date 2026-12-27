@@ -40,6 +40,7 @@ graph LR
   n_status --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_status --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_status --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_status --> n_src_lib_appendOnlyRowsFold_js["lib/appendOnlyRowsFold.js"]:::shared
   n_status --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_status --> n_src_lib_autoPublishDecision_js["lib/autoPublishDecision.js"]
   n_status --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_status --> n_src_lib_backfillBottleneck_js["lib/backfillBottleneck.js"]
   n_status --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
   n_status --> n_src_lib_backfillRinkuNarration_js["lib/backfillRinkuNarration.js"]:::shared
-  n_status --> n_src_lib_backgroundWatchTab_js["lib/backgroundWatchTab.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 252 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 254 ファイル省略（全件は storage-bus.md / metafile 参照）。
