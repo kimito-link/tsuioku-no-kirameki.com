@@ -77,6 +77,21 @@ export function normalizeYtRelatedVideos(list) {
   return out;
 }
 
+/** 関連動画の1件の題・チャンネル名の要素(ライブかどうかの判定では読まない) */
+const RELATED_NAME_SEL = '#video-title, h3, .yt-lockup-metadata-view-model__title, ytd-channel-name, a[href^="/@"], a[href^="/channel/"]';
+
+/**
+ * 関連動画の1件がいまライブ中か。題やチャンネル名の「LIVE」「Streamed」では決めない
+ * (「【LIVE】東京ドーム公演」のような普通の動画がライブ中に数えられ、横の欄・会場の「関連ライブ」が増えていた)。
+ * @param {Element} el
+ */
+function ytRelatedItemLooksLive(el) {
+  const probe = /** @type {Element} */ (el.cloneNode(true));
+  for (const n of Array.from(probe.querySelectorAll(RELATED_NAME_SEL))) n.remove();
+  const text = String(probe.textContent || '');
+  return /ライブ配信中|視聴中|LIVE|watching/.test(text) && !/前に配信|Streamed/.test(text);
+}
+
 /**
  * 視聴ページの右の欄(関連動画)を DOM から読む。新しいレイアウト(yt-lockup-view-model)と古いもの(ytd-compact-video-renderer)の両方。
  * @param {Document | null | undefined} doc
@@ -105,8 +120,7 @@ export function ytRelatedVideosFromDom(doc) {
       const parts = metaRow.split(/[•・]/).map((x) => x.trim()).filter(Boolean);
       const viewsText = parts.find((x) => /回|視聴|views|watching/.test(x)) || '';
       const whenText = parts.find((x) => /前|ago|配信/.test(x) && x !== viewsText) || '';
-      const text = String(el.textContent || '');
-      const isLive = /ライブ配信中|視聴中|LIVE|watching/.test(text) && !/前に配信|Streamed/.test(text);
+      const isLive = ytRelatedItemLooksLive(el);
       const img = el.querySelector('img[src^="https://"]');
       raw.push({
         url: a.getAttribute('href') || '',

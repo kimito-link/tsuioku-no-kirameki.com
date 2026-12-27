@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 126</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 125</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -251,7 +251,6 @@
 - `src/lib/viewerCommentPace.js` — 「記録できた区間の長さ」と「1分あたりのコメント（CPM）」の正本。
 - `src/lib/whowatch/wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/youtube/fixtures/ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
-- `src/lib/youtube/ytChatHiddenRows.js` — 【この箱の仕事】YouTube のタブが隠れている間も、チャットのコメントを記録係へ渡す(ページの世界で読む側と、受け取って読む側)。
 - `src/lib/youtube/ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
 - `src/lib/youtube/ytCrossVideoDuplicates.js` — 別の配信の記録に紛れ込んだコメントを見分ける純関数(片付け用)。
 - `src/lib/youtube/ytDerivedCachePrune.js` — 【層】L0 判定層(純粋関数・storage は呼び出し側が渡す)
@@ -439,7 +438,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 453</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 454</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -601,6 +600,7 @@
 - `src/lib/diagPaintDeferGate.js` — v0.1.639: paint 内の「重い diag 集計(全件 O(N))をスクロール中スキップしてよいか」の純判定。
 - `src/lib/displayEntriesMemo.js` — 横の欄・ポップアップの「表示用の行」(buildDisplayCommentEntries の結果)を使い回してよいか。
 - `src/lib/domHarvestScrollDefer.js` — 「ユーザーが今まさにスクロール中か」を判定して、コメントの DOM ハーベスト
+- `src/lib/dragCarry.js` — つかんでいる間だけ、要素をポインタの所へ運ぶ(会場の箱・吹き出しの層・PICK UP 共通)。
 - `src/lib/effectDirector.js` — 「演出ディレクター」層(パチンコ的ゲーム性 Phase 1・Fable設計 2026-07-04)。
 - `src/lib/enrichmentAvatarFallback.js` — enrichRowsWithInterceptedUserIds 内で、全ソースにアバターURLがない場合に
 - `src/lib/eventLiveBoardModel.js` — イベント💎「いまの順位・pt・次の順位まで」ボードの表示モデル（純関数・2026-11-21 Phase 2）。
@@ -1566,7 +1566,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 582</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 583</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1755,6 +1755,7 @@
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
+- `src/extension/ytHiddenTimers.js` — 【この箱の仕事】隠れて音も出ていない YouTube のタブでも、チャット欄のタイマーを遅らせない。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
 - `src/lib/adMessageCensus.js` — 「広告/ギフトの生データに【メッセージ】が入っているか」を数えるだけの計器。
 - `src/lib/adObservationLog.js` — 広告(ニコニ広告)の「いつ増えたか」を、拡張が【気づいた時刻】として残す(純関数)。v0.1.1665。
@@ -2169,7 +2170,9 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🏟 会場・席 (16版)
+### 🏟 会場・席 (17版)
+- `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
+- `v0.1.2671` 2026-12-28 — 音を消した YouTube でもコメントが止まりません
 - `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
 - `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 - `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
@@ -2185,27 +2188,27 @@
 - `v0.1.2656` 2026-12-26 — 開いた直後に会場ボタンと横の欄が出ます
 - `v0.1.2655` 2026-12-26 — 保存ボタンを続けて押しても保存は1回に
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
-- `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
 ### 🎁 ギフト (6版)
+- `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 - `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
-- `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 
-### 🔊 読み上げ (2版)
+### 🔊 読み上げ (3版)
+- `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2670` 2026-12-28 — ミュートを解いたらすぐ読み上げが戻ります
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 
-### ⚡ 描画・性能 (1版)
+### ⚡ 描画・性能 (2版)
+- `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
 
-### その他 (3版)
+### その他 (2版)
 - `v0.1.2659` 2026-12-26 — 公式サイトのBGMを少し小さくしました
 - `v0.1.2653` 2026-12-26 — Kick で配信を渡り歩いても見張りが残らない
-- `v0.1.2651` 2026-12-26 — 番組を渡り歩いてもページが重くなりにくく

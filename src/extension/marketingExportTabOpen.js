@@ -12,6 +12,7 @@
  */
 import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
 import { createInFlightJoinByKey } from '../lib/inFlightJoinByKey.js';
+import { matchedTabUrl } from '../lib/tabUrlMatch.js';
 
 /** 開く途中の URL ごとに 1 本だけ走らせる */
 const joinByUrl = createInFlightJoinByKey();
@@ -39,15 +40,18 @@ async function openOrFocusOnce(lv, url) {
     const existing = await chrome.tabs.query({
       url: chrome.runtime.getURL('marketing-export.html*')
     });
-    const match = (existing || []).find((t) => {
+    const isThisLv = (/** @type {string} */ u) => {
       try {
-        return new URL(t.url || '').searchParams.get('lv') === lv;
+        return new URL(u).searchParams.get('lv') === lv;
       } catch {
         return false;
       }
-    });
+    };
+    // 開いたばかりで読み込み中のタブは url が空で pendingUrl にだけ行き先がある(2026-12-27)
+    let matchUrl = '';
+    const match = (existing || []).find((t) => (matchUrl = matchedTabUrl(t, isThisLv)) !== '');
     if (match && match.id != null) {
-      await chrome.tabs.update(match.id, isMarketingExportTabFinished(match.url || '') ? { url, active: true } : { active: true }); // v0.1.1858: 終わったタブは作り直す
+      await chrome.tabs.update(match.id, isMarketingExportTabFinished(matchUrl) ? { url, active: true } : { active: true }); // v0.1.1858: 終わったタブは作り直す
       if (match.windowId != null) await chrome.windows.update(match.windowId, { focused: true });
       return { ok: true };
     }

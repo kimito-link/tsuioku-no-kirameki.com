@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { normalizeYtRelatedVideos, ytRelatedVideosFromDom, ytRelatedVideosHtml } from './ytRelatedVideos.js';
+import { countYtRelatedLiveVideos, normalizeYtRelatedVideos, ytRelatedVideosFromDom, ytRelatedVideosHtml } from './ytRelatedVideos.js';
 
 describe('ytRelatedVideos(v0.1.2308)', () => {
   it('形をそろえる: YouTube の住所だけ・重複と題なしは捨てる・サムネは ytimg だけ', () => {
@@ -39,5 +39,32 @@ describe('ytCommentCountFromInitialData(v0.1.2308)', () => {
     expect(ytCommentCountFromInitialData(data)).toBe(7496);
     expect(ytCommentCountFromInitialData({})).toBeNull();
     expect(ytCommentCountFromInitialData({ engagementPanels: [{ engagementPanelSectionListRenderer: { panelIdentifier: 'other' } }] })).toBeNull();
+  });
+});
+
+describe('ytRelatedVideosFromDom: 題・チャンネル名の「LIVE」でライブ中にしない', () => {
+  it('題に LIVE とあるだけの動画(再生数と「◯年前」)はライブ中に数えない。本当のライブ(視聴中)は数える', () => {
+    document.body.innerHTML = `<ytd-watch-next-secondary-results-renderer>
+      <yt-lockup-view-model><a href="/watch?v=FFFFFFFFFFF"><h3 title="【LIVE】東京ドーム公演 ダイジェスト">【LIVE】東京ドーム公演 ダイジェスト</h3></a>
+        <div class="yt-content-metadata-view-model__metadata-row">idol ch</div>
+        <div class="yt-content-metadata-view-model__metadata-row">120万 回視聴 • 2 年前</div>
+      </yt-lockup-view-model>
+      <ytd-compact-video-renderer><a href="/watch?v=GGGGGGGGGGG"><h3><span id="video-title" title="Coldplay - Yellow (LIVE at Wembley)">Coldplay - Yellow (LIVE at Wembley)</span></h3></a>
+        <ytd-channel-name><div id="text">Coldplay</div></ytd-channel-name>
+        <div id="metadata-line"><span>12M views</span><span>5 years ago</span></div>
+      </ytd-compact-video-renderer>
+      <yt-lockup-view-model><a href="/watch?v=HHHHHHHHHHH"><h3 title="Streamed music marathon">Streamed music marathon</h3></a>
+        <div class="yt-content-metadata-view-model__metadata-row">radio ch</div>
+        <div class="yt-content-metadata-view-model__metadata-row">1.2K watching</div>
+      </yt-lockup-view-model>
+    </ytd-watch-next-secondary-results-renderer>`;
+    const list = ytRelatedVideosFromDom(document);
+    expect(list.map((r) => [r.videoId, r.isLive])).toEqual([
+      ['FFFFFFFFFFF', false],
+      ['GGGGGGGGGGG', false],
+      ['HHHHHHHHHHH', true],
+    ]);
+    expect(countYtRelatedLiveVideos(list)).toBe(1);
+    expect(ytRelatedVideosHtml(list).match(/ライブ中/g) || []).toHaveLength(1);
   });
 });

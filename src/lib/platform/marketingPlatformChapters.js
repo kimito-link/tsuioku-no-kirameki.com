@@ -506,6 +506,8 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         let tag = spec.label;
         let units = 0;
         if (kind === 'membership_gift') {
+          // Twitch のまとめ贈りの内訳の行(giftPartOf)は親の行が件数を持つので、1行ずつは出さない
+          if (c.giftPartOf) continue;
           // 加入(YouTube「メンバー」・Kick「サブスク」)と分ける。まとめ贈りの1行は件数も書く(横の欄・「この配信の記録」と同じ数)
           const word = view?.id === 'youtube' ? 'メンバーギフト' : 'ギフトサブ';
           units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
