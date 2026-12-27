@@ -61,6 +61,8 @@ export function resolveVenueBoxMaxHeightPx(viewportHeight, baseVh = VENUE_MAX_HE
 
 /** これ以下の幅(px・窓の幅)なら詰めた形。 */
 export const VENUE_FIT_COMPACT_MAX_WIDTH_PX = 800;
+/** 応援者トップの帯に3つ並べられない幅(スマホ) */
+export const VENUE_FIT_PHONE_MAX_WIDTH_PX = 460;
 /** これ以下の高さ(px・窓の高さ)なら詰めた形。 */
 export const VENUE_FIT_COMPACT_MAX_HEIGHT_PX = 720;
 
@@ -356,14 +358,32 @@ export const VENUE_FIT_CSS = `
       min-width: 0;
       overflow: hidden;
     }
-    .nlsb-topbar-event-head span {
-      text-overflow: clip; /* 「イベント順位」までは読めるように、「…」に幅を使わない */
-    }
     .nlsb-topbar-event-self:not([hidden]) + .nlsb-topbar-event-rows {
       display: none;
     }
     .nlsb-topbar-official:has(+ .nlsb-topbar-event:not([hidden])) {
       max-width: 32%;
+    }
+  }
+  /* スマホの幅では3つ並べると点が枠からはみ出すので、イベントの順位は下の段に全幅で出す(名前まで読める)。 */
+  @container nlsb-venue (width <= ${VENUE_FIT_PHONE_MAX_WIDTH_PX}px) {
+    .nlsb-topbar {
+      flex-wrap: wrap;
+    }
+    .nlsb-topbar-list {
+      flex-basis: 0;
+    }
+    .nlsb-topbar-event {
+      flex: 1 0 100%;
+      max-width: none;
+    }
+    .nlsb-topbar-event-self {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .nlsb-topbar-official:has(+ .nlsb-topbar-event:not([hidden])) {
+      max-width: 42%;
     }
   }
 `;

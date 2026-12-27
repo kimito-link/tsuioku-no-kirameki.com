@@ -18,7 +18,10 @@ import { VENUE_FIT_COMPACT_BOTTOM_GAP_PX, findVenueClippings, findVenueOverlaps,
 
 const LV = 'lv888888888';
 const SIZES = [
+  [461, 800], // 3つ並べるいちばん狭い幅
   [480, 520], // 見守り機能の案内が場所を取って、席の顔が1つも見えなかった大きさ
+  [360, 740],
+  [390, 844], // スマホの幅(12/27 ミクチャの実ページで、公式の点がイベント順位の枠に重なった)
   [400, 600],
   [400, 760],
   [480, 700], // 狭い窓で案内が出るいちばん小さい大きさ
@@ -42,7 +45,7 @@ function seed(now) {
   return {
     [`nls_comments_${LV}`]: comments,
     // 公式の応援ランキング(名前が長くても重ならないこと)
-    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1000 * r })) },
+    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1_000_000 * r })) },
     // イベントの順位も一緒に出ているとき(2つ参加・名前が長い)
     [`nls_event_score_ranking_${LV}`]: {
       liveId: LV,
@@ -106,6 +109,8 @@ function readBoxes(page) {
         const vis = visibleRect(c);
         return full.height > 0 && vis.height >= full.height - 1 && vis.width >= full.width - 1;
       }).length,
+      // 名前は「…」で切れてよいが、順位・点・次までの数は枠からはみ出さない
+      boardOverflows: Array.from(document.querySelectorAll('.nlsb-topbar-official, .nlsb-topbar-event')).flatMap((box) => Array.from(box.querySelectorAll('span, button')).filter((x) => x.getBoundingClientRect().width && x.getBoundingClientRect().right > box.getBoundingClientRect().right).map((x) => x.textContent)),
       bottomGap: parseFloat(getComputedStyle(document.querySelector('.nlsb-stage')).paddingBottom),
       stripHeight: strip ? strip.getBoundingClientRect().height : 0,
       viewport: { width: window.innerWidth, height: window.innerHeight }
@@ -138,6 +143,7 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     const b = await readBoxes(page);
     const at = `${width}x${height}`;
 
+    if (SHOTS) await page.locator('.nlsb-seating').screenshot({ path: path.join(SHOTS, `topbar-${at}.png`) });
     const topRow = [
       { name: 'label', rect: b.label },
       { name: 'official', rect: b.official },
@@ -145,6 +151,7 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
       ...b.cells.map((rect, i) => ({ name: `cell${i}`, rect }))
     ];
     for (const o of findVenueOverlaps(topRow)) problems.push(`${at} 応援者トップで ${o.a} と ${o.b} が重なる(${o.overlapPx}px²)`);
+    for (const text of b.boardOverflows) problems.push(`${at} 順位表の「${text}」が枠からはみ出す`);
     if (!b.cells.some((c) => c.width >= 40)) problems.push(`${at} 応援者トップの顔が1つも見えない`);
     for (const c of findVenueClippings(b.topbarClippings)) {
       problems.push(`${at} 応援者トップの ${c.name} が上下に見切れる`);
