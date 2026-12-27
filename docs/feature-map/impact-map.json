@@ -14306,6 +14306,16 @@
       ]
     },
     {
+      "file": "src/lib/stableDisplayRows.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/stallTrace.js",
       "featureCount": 1,
       "features": [

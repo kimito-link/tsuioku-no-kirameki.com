@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 124</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 126</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -205,6 +205,7 @@
 - `src/lib/mergeCommentDbRowsWithLocal.js` — IndexedDB の行と chrome.storage の行を1本にする(読むだけ・保存は書き換えない)。
 - `src/lib/mergeTailRowsIntoDisplay.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/mirrorPayloadWrite.js` — 【層】L1 書き込み層(storage を引数で受ける=テストで差し替えられる)
+- `src/lib/mixch/mxMovieCommentFeed.js` — 【層】L1 小さな状態(DOM / storage / Observer は持たない)
 - `src/lib/niconico/nicoVideoCommentWalk.js` — 【層】L1 小さな読み手(通信は差し替えられる fetchJson 1 本だけ・既定は fetch。DOM / storage / タイマー / Observer は持たない)
 - `src/lib/northStarDetailCells.js` — 公式値レーン(ギフト/広告/イベント)の【実績】をセルにする(純関数)。
 - `src/lib/northStarMirrorKey.js` — 北極星レーン鏡(公式値レーン)の storage キー。
@@ -242,6 +243,7 @@
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
+- `src/lib/videoWatch/pagedCommentFeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / Observer は持たない)
 - `src/lib/videoWatch/readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
 - `src/lib/videoWatch/videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoCommentPost.js` — 【層】L2 ページの欄へ書く層(渡された doc の入力欄へ文字を入れてボタンを押すだけ・通信・storage なし)
@@ -1564,7 +1566,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 581</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 582</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -2011,6 +2013,7 @@
 - `src/lib/slicedImageSrc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/smallFace.js` — 【層】L0 判定層(純粋関数・送り方は deps で注入)
 - `src/lib/speechEvidence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/stableDisplayRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/standalonePopupClose.js` — v0.1.433: 別ウィンドウ POP（standalone popup window）を「配信に飛ばしたら閉じる」判定（純ロジック）。
 - `src/lib/storageErrorState.js` — ストレージ書き込みエラーをポップアップ向けにシリアライズする純関数
 - `src/lib/storageKeyMemo.js` — 【層】L0 判定層(純粋関数・I/O禁止。時計は引数で受け取る)
@@ -2165,7 +2168,8 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (16版)
+- `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 - `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
 - `v0.1.2666` 2026-12-27 — コメントが来る前からイベント順位が見えます
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
@@ -2186,6 +2190,7 @@
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
 ### 🎁 ギフト (8版)
+- `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 - `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
@@ -2193,13 +2198,9 @@
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 - `v0.1.2650` 2026-12-26 — 投げ一覧の「時刻」を時計の時刻にそろえる
 - `v0.1.2649` 2026-12-26 — 会場やコメビュの時刻も日本時間で出します
-- `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
 
 ### 🔊 読み上げ (1版)
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
-
-### 🗺 地図・ドキュメント (1版)
-- `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
 
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました

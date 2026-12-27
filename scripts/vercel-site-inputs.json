@@ -694,6 +694,7 @@
     "src/lib/smallFace.js",
     "src/lib/speechEvidence.js",
     "src/lib/srcKeyFingerprint.js",
+    "src/lib/stableDisplayRows.js",
     "src/lib/standalonePopupClose.js",
     "src/lib/statCardsMirror.js",
     "src/lib/statCardsMirrorDom.js",
