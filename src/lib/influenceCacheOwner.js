@@ -15,7 +15,8 @@ import { OWNER_RETRY_DELAYS_MS, OWNER_TIMEOUT_MS, sendToOwner } from './ownerMes
  *   読んでから書くまでの間に別のタブが書いた人が、上書きで消えた(サービスを問わず起きる)。
  *   消えた人はそのページでは読み直さないので、数字は戻らなかった。
  * 直し方: 人数を「足す操作」として裏方へ送り、裏方が1本の列で読み直してから当てる。
- *   24時間以内の人数は「無い」で上書きしない(別の読み方で取れなかっただけで、人数は消えていない)。
+ *   出している人数は「無い」で上書きしない。「無い」には、応答の形が違った・本人と確かめられなかった、も混ざる。
+ *   24時間たって読み直した人は、試した時刻(triedAt)だけ足す。人数は、最後に読めた時刻から30日で出さなくなる。
  */
 
 /** 裏方へ送るメッセージ type。 */
@@ -45,8 +46,13 @@ export function applyInfluencePairs(rawMap, pairs, now) {
     const key = String(row?.key || '');
     if (!key) continue;
     const count = isStorableCount(row?.count) ? /** @type {number} */ (row?.count) : null;
-    const before = influenceReadDue(map, key, now) ? undefined : readInfluenceCount(map, key, now);
-    if (count === null && typeof before === 'number') continue;
+    const before = readInfluenceCount(map, key, now);
+    if (count === null && typeof before === 'number') {
+      if (!influenceReadDue(map, key, now)) continue;
+      map = { ...map, [key]: { ...map[key], triedAt: now } };
+      changed = true;
+      continue;
+    }
     if (before === count && now - (map[key]?.at || 0) < 60_000) continue;
     map = writeInfluenceCache(map, key, count, now);
     changed = true;
@@ -68,8 +74,8 @@ export const INFLUENCE_NEW_MAX_MS = 60_000;
 
 /**
  * 当てた後の控えを、どの鍵へどう書くか(純関数)。
- * @param {Record<string, { count: number | null, at: number }>} before 当てる前の控え(2つの鍵を合わせた物)
- * @param {Record<string, { count: number | null, at: number }>} after 当てた後の控え
+ * @param {Record<string, { count: number | null, at: number, triedAt?: number }>} before 当てる前の控え(2つの鍵を合わせた物)
+ * @param {Record<string, { count: number | null, at: number, triedAt?: number }>} after 当てた後の控え
  * @param {unknown} rawNew 小さい鍵の今の中身
  * @param {number} now
  * @returns {Record<string, unknown>}
@@ -77,11 +83,11 @@ export const INFLUENCE_NEW_MAX_MS = 60_000;
 export function planInfluenceWrite(before, after, rawNew, now) {
   const recent = normalizeInfluenceCache(rawNew);
   for (const [key, row] of Object.entries(after)) {
-    if (row.at !== before[key]?.at || row.count !== before[key]?.count) recent[key] = row;
+    if (row.at !== before[key]?.at || row.count !== before[key]?.count || row.triedAt !== before[key]?.triedAt) recent[key] = row;
   }
   const rows = Object.values(recent);
   const small = Object.keys(after).length <= INFLUENCE_WRITE_FREE_PEOPLE;
-  if (small || rows.length > INFLUENCE_NEW_MAX || rows.some((row) => now - row.at > INFLUENCE_NEW_MAX_MS)) {
+  if (small || rows.length > INFLUENCE_NEW_MAX || rows.some((row) => now - (row.triedAt ?? row.at) > INFLUENCE_NEW_MAX_MS)) {
     return { [INFLUENCE_CACHE_KEY]: after, ...(rawNew ? { [INFLUENCE_NEW_KEY]: {} } : {}) };
   }
   return { [INFLUENCE_NEW_KEY]: recent };

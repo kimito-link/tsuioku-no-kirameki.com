@@ -46,6 +46,19 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     expect(buckets.konta[0]).toMatchObject({ stats: { commentCount: 5, giftPt: 50 }, pulse: { heat: 3 } });
     expect(hot).toBe(true);
   });
+  it('ギフトや加入の行は、本文があっても件数に足さない(鏡・保存の集計・レポートと同じ)', () => {
+    const recent = createVenueRecentRows();
+    const support = (/** @type {number} */ n, /** @type {string} */ ytKind, extra = {}) => ({ ...no(n, T + 5000), ytKind, ...extra });
+    recent.note([
+      support(11, 'text'),
+      support(12, 'paid'),
+      support(13, 'membership'),
+      support(14, 'text', { ytGiftName: '花束', ytPlatform: 'showroom' }),
+    ], T + 5000);
+    expect(recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10)).buckets.konta[0].stats.commentCount).toBe(4);
+    const stored = [{ userId: 'u1', commentCount: 7 }];
+    expect(recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10), stored, 10).buckets.konta[0].stats.commentCount).toBe(8);
+  });
   it('札が消えたあとも件数は残り、横の欄が書き直した鏡には足さない', () => {
     const recent = createVenueRecentRows();
     recent.note([no(11, T + 5000), no(12, T + 5000)], T + 5000);

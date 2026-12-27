@@ -9,6 +9,7 @@ import { isLaneMirrorStopped } from './laneMirrorWriteGate.js';
 import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
 import { VENUE_LANE_MIRROR_HARD_WINDOW_MS } from './venueLaneParity.js';
 import { venueSpeechKey } from './venueSpeech.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
 
 /** 札の窓より長く持つ(窓の外かどうかは laneHeatFromRows が決める)。 */
 const KEEP_MS = LANE_HEAT_WINDOW_MS * 2;
@@ -16,7 +17,7 @@ const KEEP_MS = LANE_HEAT_WINDOW_MS * 2;
 export function createVenueRecentRows() {
   /** @type {Map<string, { row: any, seenAt: number, capturedAt: number }>} */
   const byKey = new Map();
-  /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
+  /** 人ごとの、届いた発言の番号と時刻(ギフト・加入などの行は、鏡と保存の集計と同じく件数に入れない)。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
   const recentByUid = new Map();
   let prunedAt = 0;
   /** 保存から集計した人の一覧と、その件数の索引(同じ一覧なら作り直さない)。 @type {{ list: unknown, byUid: Map<string, number> }} */
@@ -37,7 +38,7 @@ export function createVenueRecentRows() {
           byKey.set(key, { row, seenAt: nowMs, capturedAt: Number(row?.capturedAt) || 0 });
           const uid = String(row?.userId || '').trim();
           const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
-          if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
+          if (uid && String(row?.text || '').trim() && !isMarketingSupportRow(row) && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
             const recent = (recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS);
             // 直近の控え(byKey)から落ちた後に同じ行がもう一度来ても、2件と数えない
             if (!recent.some((r) => r.key === key)) recent.push({ key, no: Number(row?.commentNo) || 0, at });

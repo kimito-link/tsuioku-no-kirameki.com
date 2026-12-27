@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INFLUENCE_CACHE_KEY, INFLUENCE_NEW_KEY, influenceMapAfterChanges, influenceMapFromBag } from './influentialViewer.js';
+import { INFLUENCE_CACHE_KEY, INFLUENCE_NEW_KEY, influenceMapAfterChanges, influenceMapFromBag, influenceReadDue, readInfluenceCount } from './influentialViewer.js';
 import {
   INFLUENCE_NEW_MAX,
   INFLUENCE_NEW_MAX_MS,
@@ -75,10 +75,33 @@ describe('影響力の控えの書き手(裏方1人)', () => {
     expect(next['tt:2'].count).toBeNull();
   });
 
-  it('24時間より古い人数は「無い」に置き換わる', () => {
+  it('24時間たって読み直し、人数が取れなくても、前の人数を出し続ける。次に聞くのは24時間後', () => {
+    const DAY = 24 * 60 * 60 * 1000;
     const now = 1_000_000_000_000;
-    const map = { 'tt:1': { count: 117, at: now - 25 * 60 * 60 * 1000 } };
-    expect(applyInfluencePairs(map, [{ key: 'tt:1', count: null }], now)['tt:1'].count).toBeNull();
+    const at = now - DAY - 1;
+    const tried = applyInfluencePairs({ 'tt:1': { count: 117, at } }, [{ key: 'tt:1', count: null }], now);
+    expect(tried['tt:1']).toEqual({ count: 117, at, triedAt: now });
+    expect(influenceReadDue(tried, 'tt:1', now + DAY - 1)).toBe(false);
+    expect(influenceReadDue(tried, 'tt:1', now + DAY)).toBe(true);
+    expect(applyInfluencePairs(tried, [{ key: 'tt:1', count: null }], now + 1000)).toBeNull();
+    // 読めたら新しい人数に替わり、試した印は消える
+    expect(applyInfluencePairs(tried, [{ key: 'tt:1', count: 130 }], now + 1000)['tt:1']).toEqual({ count: 130, at: now + 1000 });
+  });
+
+  it('30日より古い人数は「無い」に置き換わる(読めないまま、いつまでも出し続けない)', () => {
+    const now = 1_000_000_000_000;
+    const map = { 'tt:1': { count: 117, at: now - 31 * 24 * 60 * 60 * 1000, triedAt: now - 25 * 60 * 60 * 1000 } };
+    expect(readInfluenceCount(map, 'tt:1', now)).toBeUndefined();
+    expect(applyInfluencePairs(map, [{ key: 'tt:1', count: null }], now)['tt:1']).toEqual({ count: null, at: now });
+  });
+
+  it('大きい控えでも、試した時刻は小さい鍵へ書かれ、読み戻しても残る', () => {
+    const now = 1_000_000_000_000;
+    const before = { ...Object.fromEntries(Array.from({ length: INFLUENCE_WRITE_FREE_PEOPLE + 1 }, (_, i) => [`tw:${i}`, { count: i, at: now }])), 'kk:9': { count: 50, at: now - 2 * 24 * 60 * 60 * 1000 } };
+    const after = applyInfluencePairs(before, [{ key: 'kk:9', count: null }], now);
+    const wrote = planInfluenceWrite(before, after, {}, now);
+    expect(Object.keys(wrote)).toEqual([INFLUENCE_NEW_KEY]);
+    expect(influenceMapFromBag({ [INFLUENCE_CACHE_KEY]: before, ...wrote })['kk:9']).toEqual({ ...before['kk:9'], triedAt: now });
   });
 
   it('同時に来た書き込みは1本の列で全部残る', async () => {

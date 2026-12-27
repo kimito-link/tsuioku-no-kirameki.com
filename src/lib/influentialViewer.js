@@ -181,14 +181,15 @@ export function readInfluenceCount(map, key, now) {
 }
 
 /**
- * 人数を読みに行く番か(まだ読んでいない・読んでから24時間たった)。
+ * 人数を読みに行く番か(まだ読んでいない・読んでから24時間たった)。読み直して人数が取れなかった人(triedAt)も、24時間は聞き直さない。
  * @param {unknown} map
  * @param {unknown} key
  * @param {unknown} now
  */
 export function influenceReadDue(map, key, now) {
   if (readInfluenceCount(map, key, now) === undefined) return true;
-  return !influenceCacheFresh(/** @type {Record<string, unknown>} */ (map)[String(key)], now);
+  const entry = /** @type {Record<string, { at: number, triedAt?: number }>} */ (map)[String(key)];
+  return !influenceCacheFresh(entry, now) && !influenceCacheFresh({ at: entry.triedAt }, now);
 }
 
 /**
@@ -219,7 +220,7 @@ export function influenceMissingText(entry, map, now) {
  */
 export function writeInfluenceCache(map, key, count, now) {
   const base = map && typeof map === 'object' && !Array.isArray(map)
-    ? { .../** @type {Record<string, { count: number | null, at: number }>} */ (map) }
+    ? { .../** @type {Record<string, { count: number | null, at: number, triedAt?: number }>} */ (map) }
     : {};
   const k = String(key || '');
   if (!k || typeof now !== 'number') return base;
@@ -237,15 +238,14 @@ export function writeInfluenceCache(map, key, count, now) {
  * @param {unknown} raw
  */
 export function normalizeInfluenceCache(raw) {
-  /** @type {Record<string, { count: number | null, at: number }>} */
+  /** @type {Record<string, { count: number | null, at: number, triedAt?: number }>} */
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [key, value] of Object.entries(raw)) {
     if (!value || typeof value !== 'object') continue;
-    const at = /** @type {{ at?: unknown, count?: unknown }} */ (value).at;
-    const count = /** @type {{ count?: unknown }} */ (value).count;
+    const { at, count, triedAt } = /** @type {{ at?: unknown, count?: unknown, triedAt?: unknown }} */ (value);
     if (typeof at !== 'number') continue;
-    if (count === null || isCount(count)) out[key] = { count: count === null ? null : /** @type {number} */ (count), at };
+    if (count === null || isCount(count)) out[key] = { count: /** @type {number | null} */ (count), at, ...(typeof triedAt === 'number' ? { triedAt } : {}) };
   }
   return out;
 }

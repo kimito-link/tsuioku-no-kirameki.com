@@ -5,7 +5,6 @@
  */
 import {
   INFLUENCE_CACHE_KEYS,
-  INFLUENCE_CACHE_MAX,
   INFLUENCE_CACHE_TTL_MS,
   influenceMapFromBag,
   influenceReadDue,
@@ -24,7 +23,9 @@ const queue = [];
  * 画面の顔の計器(influenceFaceAudit)は「いま未読が何人」しか分からず、何秒待ったか・失敗したかが見えなかった。
  */
 const stats = { asked: 0, read: 0, failed: 0, fullKeys: /** @type {Set<string>} */ (new Set()), waits: /** @type {number[]} */ ([]), failures: /** @type {string[]} */ ([]) };
-/** 読んだ人と時刻。24時間たったら、開きっぱなしのページでも読み直す @type {Map<string, number>} */
+/** 読んだ人の印の数。超えたら古い人から忘れる(TikTok は1人で2つ使うので、控えの上限と同じ4,000では約2,000人で新しい人を読まなくなった) */
+const ATTEMPTED_MAX = 20_000;
+/** 読んだ人と時刻(古い順)。24時間たったら、開きっぱなしのページでも読み直す @type {Map<string, number>} */
 const attempted = new Map();
 /** @type {Record<string, { count: number | null, at: number }> | null} */
 let mem = null;
@@ -102,7 +103,7 @@ export function scheduleInfluenceRead(key, load, opts = {}) {
   // 控えが新しい人は「読んだ」にしない。このページを見ている間に24時間たったら読み直す
   if (mem && !influenceReadDue(mem, id, Date.now())) return;
   const later = opts.later === true;
-  if (attempted.size >= INFLUENCE_CACHE_MAX || queue.filter((job) => !!job.later === later).length >= (later ? LATER_MAX : QUEUE_MAX)) {
+  if (queue.filter((job) => !!job.later === later).length >= (later ? LATER_MAX : QUEUE_MAX)) {
     // 同じ人は何度も頼まれる(動画は読み直すたびに全員を頼む)ので、人数で数える
     if (stats.fullKeys.size < 5000) stats.fullKeys.add(id);
     return;
@@ -138,6 +139,7 @@ async function drain() {
       const consentStore = storeOrNull();
       if (consentStore && await isRecordingConsentPending((key) => consentStore.get(key)).catch(() => false)) continue;
       attempted.set(job.key, Date.now());
+      if (attempted.size > ATTEMPTED_MAX) attempted.delete(/** @type {string} */ (attempted.keys().next().value));
       let map = null;
       try { map = await currentMap(); } catch { map = null; }
       if (map && !influenceReadDue(map, job.key, Date.now())) {
