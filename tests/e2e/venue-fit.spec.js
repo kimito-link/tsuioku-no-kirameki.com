@@ -45,7 +45,7 @@ function seed(now) {
   return {
     [`nls_comments_${LV}`]: comments,
     // 公式の応援ランキング(名前が長くても重ならないこと)
-    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1_000_000 * r })) },
+    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1_000_000_000 * r })) },
     // イベントの順位も一緒に出ているとき(2つ参加・名前が長い)
     [`nls_event_score_ranking_${LV}`]: {
       liveId: LV,

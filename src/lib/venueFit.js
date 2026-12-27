@@ -362,6 +362,7 @@ export const VENUE_FIT_CSS = `
       display: none;
     }
     .nlsb-topbar-official:has(+ .nlsb-topbar-event:not([hidden])) {
+      min-width: 150px; /* 順位・顔・数の札・点が枠に収まる幅(12/27 実ページ) */
       max-width: 32%;
     }
   }
