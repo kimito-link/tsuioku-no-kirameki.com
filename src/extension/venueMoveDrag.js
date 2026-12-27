@@ -60,7 +60,7 @@ const OUT_PUSH_PX = 40;
 /**
  * 窓の外まで引っぱった会場を別ウィンドウにして、つかんでいる間ポインタについてこさせる。
  * 頼みは1つずつ送り、待っている間に動いた分は最後の位置だけ送る。
- * @param {(extra: object) => Promise<{ ok?: boolean, windowId?: number } | undefined>} request 裏方への頼み
+ * @param {(extra: object) => Promise<{ ok?: boolean, windowId?: number, width?: number, height?: number } | undefined>} request 裏方への頼み
  * @param {{ x: number, y: number }} at 画面上のポインタ
  * @param {{ onDone: () => void, onFail: () => void }} on 離したあと窓が残った / 窓を開けなかった
  */
@@ -69,23 +69,23 @@ export function carryVenueWindow(request, at, on) {
   let next = null;
   let dropped = false;
   let running = true;
-  /** @type {number | undefined} */
-  let windowId;
+  /** 運ぶ窓と、開いたときの大きさ。表示倍率の違うモニターをまたぐと窓の大きさが変わるので、位置と一緒に送り直す。 */
+  let win = {};
   const run = async () => {
     running = true;
     while (next) {
       const to = next;
       next = null;
-      await request({ windowId, at: to }).catch(() => {}); // 画面の端などで断られても、次の位置へ進む
+      await request({ ...win, at: to }).catch(() => {}); // 画面の端などで断られても、次の位置へ進む
     }
     running = false;
     if (!dropped) return;
-    await request({ windowId, drop: true }).catch(() => {});
+    await request({ ...win, drop: true }).catch(() => {});
     on.onDone();
   };
   request({ at, carrying: true }).then((reply) => {
     if (!reply?.ok) return on.onFail();
-    windowId = reply.windowId;
+    win = { windowId: reply.windowId, width: reply.width, height: reply.height };
     return run();
   }).catch(on.onFail);
   return {
@@ -249,9 +249,9 @@ export function bindVenueWindowGrip(seating) {
  */
 export function bindWindowDrag(handle, canStart) {
   const windows = globalThis.chrome.windows;
-  /** @type {{ id: number, left: number, top: number, x: number, y: number } | null} */
+  /** @type {{ id: number, left: number, top: number, x: number, y: number, width: number, height: number } | null} */
   let drag = null;
-  /** @type {{ left: number, top: number } | null} */
+  /** @type {{ left: number, top: number, width: number, height: number } | null} */
   let pending = null;
   let busy = false;
   const flush = () => {
@@ -261,18 +261,27 @@ export function bindWindowDrag(handle, canStart) {
     busy = true;
     windows.update(windows.WINDOW_ID_CURRENT, pos).catch(() => {}).finally(() => { busy = false; flush(); });
   };
+  /** 表示倍率の違うモニターへ移ると窓の大きさが変わるので、つかんだときの大きさも一緒に送る。 */
+  const move = (/** @type {PointerEvent} */ e) => {
+    if (!drag) return;
+    pending = { ...venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY }), width: drag.width, height: drag.height };
+    flush();
+  };
   handle.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !canStart(e.target)) return;
-    drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY };
+    drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY, width: window.outerWidth, height: window.outerHeight };
     try { handle.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
     e.preventDefault();
   });
   handle.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    pending = venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY });
-    flush();
+    move(e);
   });
-  const end = (/** @type {PointerEvent} */ e) => { if (drag && e.pointerId === drag.id) drag = null; };
+  const end = (/** @type {PointerEvent} */ e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (pending || window.outerWidth !== drag.width || window.outerHeight !== drag.height) move(e);
+    drag = null;
+  };
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
 }

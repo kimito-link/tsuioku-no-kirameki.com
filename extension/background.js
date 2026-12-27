@@ -2519,8 +2519,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (Number.isInteger(msg.windowId)) {
     // つかんだまま運んでいる窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
     const to = buildVenueWindowOptions('', null, msg.at);
+    // 表示倍率の違うモニターをまたぐと大きさが変わるので、開いたときの大きさも毎回渡す
+    const size = Number.isInteger(msg.width) && Number.isInteger(msg.height) ? { width: msg.width, height: msg.height } : {};
     chrome.windows
-      .update(msg.windowId, msg.drop === true ? { focused: true } : { left: to.left, top: to.top })
+      .update(msg.windowId, msg.drop === true ? { ...size, focused: true } : { ...size, left: to.left, top: to.top })
       .then(() => reply({ ok: true }), (err) => reply({ ok: false, error: String(err && err.message) }));
     return true;
   }
@@ -2556,7 +2558,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
       }
       if (!win) throw placeErr;
-      reply({ ok: true, windowId: win.id });
+      reply({ ok: true, windowId: win.id, width: win.width, height: win.height });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
     }

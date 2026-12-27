@@ -1,7 +1,7 @@
 // pickup-entry.js — PICK UP だけの別ウィンドウ(pickup.html)。会場の枠と同じ部品で、会場から届いた中身を写す。
 //   文字は窓の幅に合わせて大きくなる(窓を広げれば大きく読める)。会場側の口は venuePickupWindow.js。
 import '../lib/extDocBusyCensusBoot.js';
-import { applyVenuePickupView, buildVenuePickupView, createVenuePickupBanner, VENUE_PICKUP_CSS, VENUE_PICKUP_SCALE_MAX } from '../lib/venuePickupBanner.js';
+import { applyVenuePickupView, buildVenuePickupView, createVenuePickupBanner, venuePickupKeyStep, VENUE_PICKUP_CSS, VENUE_PICKUP_SCALE_MAX } from '../lib/venuePickupBanner.js';
 import { syncNameInfluenceBadge } from '../lib/influenceBadge.js';
 import { KEY_PICKUP_WINDOW_GEOMETRY, PICKUP_WINDOW_PORT, PICKUP_WINDOW_SHAPE } from '../lib/venueWindowGeometry.js';
 import { VENUE_INFLUENCE_CSS } from './venueInfluenceMark.js';
@@ -38,7 +38,7 @@ const wrap = document.createElement('div');
 wrap.className = 'nlsb-root nlsb-pickup-window';
 wrap.append(els.root);
 document.body.append(wrap);
-els.root.title = 'つかむと、このウィンドウごと動かせます(ほかのモニターへも)。閉じると会場へ戻ります';
+els.root.title = 'つかむと、このウィンドウごと動かせます(ほかのモニターへも)。大きさはふちか矢印キーで変わります。閉じると会場へ戻ります';
 
 /** この幅で、会場のいつもの大きさ(18px)と同じになる。 */
 const BASE_WIDTH = 440;
@@ -64,6 +64,18 @@ const show = (/** @type {any} */ view, /** @type {any} */ mark = null) => {
 };
 show(null);
 window.addEventListener('resize', fit);
+// 矢印キーで窓ごと大きさを変える(ふちを引っぱるのと同じ)。モニターの外へは広げない
+document.addEventListener('keydown', (ev) => {
+  const step = venuePickupKeyStep(ev);
+  if (!step) return;
+  ev.preventDefault();
+  const { availLeft, availTop, availWidth, availHeight } = /** @type {Screen & { availLeft: number, availTop: number }} */ (window.screen);
+  const width = Math.round(Math.min(availWidth, Math.max(PICKUP_WINDOW_SHAPE.minWidth, window.outerWidth * step)));
+  const height = Math.round(Math.min(availHeight, Math.max(PICKUP_WINDOW_SHAPE.minHeight, window.outerHeight * step)));
+  const left = Math.max(availLeft, Math.min(window.screenX, availLeft + availWidth - width));
+  const top = Math.max(availTop, Math.min(window.screenY, availTop + availHeight - height));
+  void chrome.windows.update(chrome.windows.WINDOW_ID_CURRENT, { left, top, width, height });
+});
 rememberVenueWindowGeometry(KEY_PICKUP_WINDOW_GEOMETRY, PICKUP_WINDOW_SHAPE);
 
 const onWho = (/** @type {EventTarget | null} */ target) => target instanceof Element && !!target.closest('.nlsb-pickup__face, .nlsb-pickup__meta');
