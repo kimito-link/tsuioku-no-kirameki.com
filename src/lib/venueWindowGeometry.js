@@ -93,11 +93,15 @@ export function readVenueWindowGeometry(win, shape = VENUE_WINDOW_SHAPE) {
   return g;
 }
 
+/** ページの横のふちをこれだけ越えたら、横の欄の上とみなす。窓の枠(8px ほど)と、ふちへ寄せただけの手の行き過ぎは数えない */
+const BESIDE_PAGE_PX = 40;
+
 /**
  * 画面上の点が窓(ブラウザのウィンドウ)の外か。会場を窓の外まで引っぱったかの判定。
  * 同じモニターの下や右のタスクバーの上は外に数えない(最大化した窓で会場を下へ寄せただけで別の窓にしない)。
- * @param {{ x: number, y: number }} pt screenX / screenY
- * @param {{ outerWidth: number, outerHeight: number, screenX: number, screenY: number, screen?: { width: number, height: number, availWidth: number, availHeight: number, availLeft?: number, availTop?: number } }} win
+ * 横の欄(サイドパネル)の上は、窓の内側でもページの外なので外に数える。ページの絵は横の欄の裏に隠れて、そこで止まってしまう。
+ * @param {{ x: number, y: number, pageX?: number }} pt screenX / screenY と、ページの中での横の位置(clientX)
+ * @param {{ innerWidth?: number, outerWidth: number, outerHeight: number, screenX: number, screenY: number, screen?: { width: number, height: number, availWidth: number, availHeight: number, availLeft?: number, availTop?: number } }} win
  */
 export function isOutsideVenueWindow(pt, win) {
   const x = Number(pt?.x);
@@ -110,6 +114,8 @@ export function isOutsideVenueWindow(pt, win) {
     const onScreen = dx >= 0 && dy >= 0 && dx < s.width && dy < s.height;
     if (onScreen && (dx >= s.availWidth || dy >= s.availHeight)) return false;
   }
+  const over = Math.max(-Number(pt.pageX), Number(pt.pageX) - Number(win.innerWidth)); // 数が無ければ NaN=数えない
+  if (over > BESIDE_PAGE_PX) return true;
   return x < win.screenX || y < win.screenY || x >= win.screenX + win.outerWidth || y >= win.screenY + win.outerHeight;
 }
 

@@ -113,7 +113,8 @@ const INVENTORY = Object.freeze([
   { file: 'src/lib/laneTickProbe.js', pattern: 'extractCall', count: 1, role: 'resolved', note: 'resolveLaneTickLiveId: URL の生の ID を readIdFor(popup の popupChReadIdFor)に通してから描く' },
   { file: 'src/lib/comeviewLivePush.js', pattern: 'extractCall', count: 1, role: 'mixed', note: 'resolved: comeviewLiveIdFromUrl(生の ID。コメビュの resolveComeviewReadId が読む ID に通す) / tabMatch: pickWatchTabIdForLive(aliasCtx で両辺)' },
   { file: 'src/lib/viewerBehaviorMatch.js', pattern: 'extractCall', count: 1, role: 'unused', note: 'pageKeysForWatchUrl: 製品のコードからは呼ばれていない(テストだけ)。使い始めるなら読む ID に通す' },
-  { file: 'src/lib/watchContext.js', pattern: 'extractCall', count: 1, role: 'resolved', note: 'resolveWatchPageContext: URL の ID。content は withStorageLiveId で保存 ID(chStorageLiveId.js の decideChStorageLiveId)に差し替えてから使う(PR B2)' }
+  { file: 'src/lib/watchContext.js', pattern: 'extractCall', count: 1, role: 'resolved', note: 'resolveWatchPageContext: URL の ID。content は withStorageLiveId で保存 ID(chStorageLiveId.js の decideChStorageLiveId)に差し替えてから使う(PR B2)' },
+  { file: 'src/lib/platform/topLiveLink.js', pattern: 'extractCall', count: 1, role: 'tabMatch', note: 'topLiveId: ニコ生のトップで押した番組と、開いたページの URL 同士の照合だけ(URL の ID のまま。保存キーには使わない)' }
 ]);
 
 /** @param {string} dir @param {string[]} out */

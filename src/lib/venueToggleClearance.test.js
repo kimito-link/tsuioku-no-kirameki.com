@@ -162,6 +162,21 @@ describe('applyVenueToggleClearance の実測', () => {
   });
 });
 
+  it.each([
+    ['Cookie の案内(狭い窓)', 'div', 'cc-window', { top: 966, height: 134 }, 142],
+    ['イベント順位の枠(狭い窓)', 'a', 'trigger-button', { top: 825, height: 79 }, 283],
+    ['案内を閉じたあと', 'div', 'cc-window', { top: 0, width: 0, height: 0 }, 132],
+  ])('ふわっちでは %s より上へ上げる', (_name, tag, cls, rect, want) => {
+    document.body.replaceChildren();
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1100 });
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.getBoundingClientRect = () => /** @type {DOMRect} */ ({ width: 100, ...rect });
+    document.body.append(el);
+    expect(applyVenueToggleClearance(document, 'whowatch')).toBe(true);
+    expect(measureVenueToggleBottomPx(document, 'whowatch')).toBe(want);
+  });
+
   it('入力の直前のスタンプ案内の上端まで上げる', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 960 });
     const column = document.createElement('div');

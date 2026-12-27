@@ -7,6 +7,7 @@ import { needsYtVenue, showsVenueButton } from '../lib/youtube/ytVenueBoot.js';
 import { isNicoLiveWatchUrl } from '../lib/broadcastUrl.js';
 import { KEY_VENUE_BUTTON_VISIBLE } from '../lib/storageKeys.js';
 import { createVenueEntryBoot } from './venueEntryBoot.js';
+import { pageVenueList } from './listVenue.js';
 import { installOrphanErrorQuiet } from '../lib/orphanErrorQuiet.js';
 
 installOrphanErrorQuiet();
@@ -95,8 +96,9 @@ if (!root.__NLS_BOOT_ASKED__) {
     const showEntry = createVenueEntryBoot({
       wanted: () => isLive() || showsVenueButton(location.href),
       settingKey: KEY_VENUE_BUTTON_VISIBLE,
-      ignoresSetting: () => !isLive(), // ニコ動の会場はこの設定を見ない(venue-inline-entry.js と同じ)
+      ignoresSetting: () => !isLive() && !pageVenueList.here(), // ニコ動の会場はこの設定を見ない(venue-inline-entry.js と同じ)
       askEngine: askAll,
+      list: pageVenueList,
     });
     onPageMove(() => {
       showEntry();

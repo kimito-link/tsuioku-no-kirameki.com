@@ -1,11 +1,11 @@
-// venueToggleClearance.js — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
+// venueToggleClearance.js — Twitch / Kick / SHOWROOM / TikTok / ふわっち で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
 //   venueBar.js の行数上限に触れず、ページ側で印と CSS だけ足す(新規タイマー・Observer なし)。
 //   位置は入力欄コンテナの実測。既存の見回り(venue-inline の sync)から再計測する。
 //   会場オープン中の非表示契約(html.nlsb-venue-open .nlsb-toggle { display:none })は上書きしない。
 // @layer L2
 
 export const VENUE_TOGGLE_CLEARANCE_STYLE_ID = 'nlsb-venue-toggle-clearance';
-export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom', 'tiktok', 'instagram']);
+export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom', 'tiktok', 'whowatch', 'instagram']);
 export const VENUE_TOGGLE_CLEARANCE_CSS_VAR = '--nlsb-venue-toggle-bottom';
 /** 送信ボタンより上へ上げた従来の下限。入力欄がまだ無いときはこの値。 */
 export const VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX = 132;
@@ -18,6 +18,7 @@ export const VENUE_TOGGLE_CLEARANCE_CSS = [
   'html[data-nlsb-platform="kick"] .nlsb-toggle,',
   'html[data-nlsb-platform="showroom"] .nlsb-toggle,',
   'html[data-nlsb-platform="tiktok"] .nlsb-toggle,',
+  'html[data-nlsb-platform="whowatch"] .nlsb-toggle,',
   // Instagram は右下に「メッセージ」の札、狭い窓では下にメニューの列がある(入力欄は測らず下限の高さ)
   'html[data-nlsb-platform="instagram"] .nlsb-toggle {',
   `  bottom: var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, ${VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX}px);`,
@@ -47,6 +48,7 @@ export const VENUE_TOGGLE_CHAT_INPUT_SELECTORS = Object.freeze({
   tiktok: Object.freeze([
     '[data-e2e="room-chat-input-field"]',
   ]),
+  whowatch: Object.freeze([]),
 });
 
 export const VENUE_TOGGLE_CHAT_SEND_SELECTORS = Object.freeze({
@@ -63,6 +65,8 @@ export const VENUE_TOGGLE_CHAT_SEND_SELECTORS = Object.freeze({
     '.st-activate__button',
   ]),
   tiktok: Object.freeze(['[data-e2e="room-chat-send-btn"]']),
+  // ふわっちの右下は、初めての人への Cookie の案内(「閉じる」がある)と、配信ページのイベント順位の枠(2026-12-27 PC 実測で両方に重なっていた)
+  whowatch: Object.freeze(['.cc-window', 'a.trigger-button']),
 });
 
 /**
@@ -191,7 +195,7 @@ export function measureVenueToggleChatRects(doc, platformId) {
     if (r.width <= 0 && r.height <= 0) return;
     rects.push({ top: r.top, height: r.height });
   };
-  const known = id === 'twitch' || id === 'kick' || id === 'showroom' || id === 'tiktok';
+  const known = id === 'twitch' || id === 'kick' || id === 'showroom' || id === 'tiktok' || id === 'whowatch';
   const inputSels = known ? VENUE_TOGGLE_CHAT_INPUT_SELECTORS[id] : undefined;
   const sendSels = known ? VENUE_TOGGLE_CHAT_SEND_SELECTORS[id] : undefined;
   const input = inputSels ? firstMatch(doc, inputSels) : null;

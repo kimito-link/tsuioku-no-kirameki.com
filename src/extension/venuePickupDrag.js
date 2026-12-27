@@ -2,6 +2,7 @@
  * v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
  *   位置は会場(layoutEl)に対する割合で KEY_VENUE_PICKUP_POS に保存。ダブルクリックで自動位置(映像の上端中央)へ戻す。
  *   名前のリンク(a[href])から始めた押下はドラッグにしない(リンクを開けるように)。計算は lib/venuePickupBanner.js の純関数。
+ *   大きさはふちと角を引っぱる(ウィンドウと同じ)・矢印キー・ボタンのどれでも変わる。覚える値は KEY_VENUE_PICKUP_SCALE、ふちで決めた幅は KEY_VENUE_PICKUP_WIDE。
  * 【この箱に入らないもの】自動位置の計算(venueBar の placePickup)・吹き出しの中身
  * @module venuePickupDrag
  */
@@ -11,15 +12,18 @@ import {
   VENUE_PICKUP_SCALE_MAX,
   VENUE_PICKUP_SCALE_STEP,
   normalizeVenuePickupScale,
+  normalizeVenuePickupWide,
   venuePickupScaledWidth,
   clampVenuePickupPx,
+  venuePickupEdgeAt,
+  venuePickupKeyStep,
   normalizeVenuePickupSavedPos,
   venuePickupHintSide,
   venuePickupPosToSave,
   venuePickupSavedPlacement,
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
-import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE } from '../lib/storageKeys.js';
+import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE } from '../lib/storageKeys.js';
 import { isOutsideVenueWindow } from '../lib/venueWindowGeometry.js';
 import { carryVenueWindow } from './venueMoveDrag.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
@@ -58,7 +62,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 一度でも動かしたことがあるか(保存キーが在る=null でも学習済み)。無ければ初めて出たときに案内を数秒出す。 */
   let learned = true;
   let introShown = false;
-  /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean, carry?: ReturnType<typeof carryVenueWindow> } | null} */
+  /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean, edge: string, box: DOMRect, layout: DOMRect, scale0: number, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
   /** 直前の押下がドラッグだったか(その後に来る click で発言パネルを開かない)。 */
   let justDragged = false;
@@ -99,6 +103,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   //   上に「ドラッグで動かせます」の札を、触れたとき・まだ動かしたことのない人には初めて出たときに数秒出す。
   //   スタイルはインライン(会場の CSS は venueBar の行数ラチェットがあるため・ここで完結させる)。
   // ★吹き出し全体の title は付けない(自前の札とブラウザの吹き出しが二重に出て、名前の行を隠した・りんく実機 11/06)。
+  root.tabIndex = 0; // 枠を押すかタブで選ぶと、矢印キーで大きさが変わる
   root.style.cursor = 'grab';
   root.style.touchAction = 'none';
   root.style.userSelect = 'none';
@@ -109,13 +114,14 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   Object.assign(grip.style, { flex: '0 0 auto', marginLeft: 'auto', fontSize: '22px', lineHeight: '1', color: 'rgba(31, 35, 40, 0.4)', letterSpacing: '-2px' });
   const hint = root.ownerDocument.createElement('span');
   hint.className = 'nlsb-pickup__hint';
-  hint.textContent = openWho ? '✋ ドラッグで移動(ブラウザの外へも) ・ 顔か名前をクリックでこの人の発言' : '✋ ドラッグで動かせます(ダブルクリックで元の位置)';
+  hint.textContent = openWho ? '✋ ドラッグで移動(ブラウザの外へも) ・ ふちで大きさ ・ 顔か名前で発言' : '✋ ドラッグで動かせます(ダブルクリックで元の位置)';
   hint.setAttribute('aria-hidden', 'true');
   Object.assign(hint.style, {
     position: 'absolute', top: '-30px', right: '18px', padding: '3px 10px', borderRadius: '999px',
     background: 'rgba(31, 35, 40, 0.88)', color: '#fff', fontSize: '12px', fontWeight: '700', whiteSpace: 'nowrap',
     pointerEvents: 'none', opacity: '0', transition: 'opacity 0.2s'
   });
+  // 2026-12-27 りんく「ふちのところで拡大縮小するタイプがよいかも」: ふちと角を引っぱる。ボタンはひと押しで変えたいとき用に残す。
   // 2026-12-19 りんく「好きなだけ大きく・最大は画面いっぱい・目が悪い人でも」: 文字の大きさのボタン。
   //   吹き出しと一緒に大きくなる(押しやすい)。大きさは KEY_VENUE_PICKUP_SCALE に覚え、全サービスの会場で同じ。
   const sizeBar = root.ownerDocument.createElement('span');
@@ -132,8 +138,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     });
     return b;
   };
-  const smallerBtn = sizeBtn('A−', '文字を小さく');
-  const biggerBtn = sizeBtn('A＋', '文字を大きく(最大は画面いっぱい)');
+  const smallerBtn = sizeBtn('A−', '文字を小さく(枠のふちを引っぱるか、矢印キーでも)');
+  const biggerBtn = sizeBtn('A＋', '文字を大きく(枠のふちを引っぱるか、矢印キーでも)');
   const maxBtn = sizeBtn('最大', '画面いっぱいにする');
   sizeBar.append(smallerBtn, biggerBtn, maxBtn);
   if (windowed) {
@@ -150,6 +156,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 選んだ大きさ(覚える値)。scale は実際に出している大きさ=窓に収まるところまで締めたもの。 */
   let desired = 1;
   let scale = 1;
+  /** ふちで決めた幅(baseWidth の何倍か)。null は文字の大きさなり。 @type {number | null} */
+  let wide = null;
   /** 同じ中身・同じ窓なら測り直さない。 */
   let fittedFor = '';
   /** fit の中の relayout が place をまた呼ぶので、入れ子にしない。 */
@@ -179,7 +187,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
     maxBtn.textContent = atMax ? '戻す' : '最大';
     maxBtn.title = atMax ? 'いつもの大きさへ戻す' : '画面いっぱいにする';
-    smallerBtn.disabled = scale <= 1 && !atMax;
+    smallerBtn.disabled = scale <= 1 && !atMax && wide === null;
     biggerBtn.disabled = atMax || scale < desired;
   };
   /** 選んだ大きさを、窓に収まるいちばん大きいところまでで出す(実際に置いて測る)。 */
@@ -203,21 +211,65 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     }
     paintButtons();
   };
-  const choose = (/** @type {number} */ next) => {
+  const choose = (/** @type {number} */ next, /** @type {number | null} */ nextWide = null) => {
     desired = normalizeVenuePickupScale(next);
+    wide = normalizeVenuePickupWide(nextWide);
     fittedFor = '';
     fit();
-    void safeStorageLocalSet({ [KEY_VENUE_PICKUP_SCALE]: desired }).catch(() => {});
+    void safeStorageLocalSet({ [KEY_VENUE_PICKUP_SCALE]: desired, [KEY_VENUE_PICKUP_WIDE]: wide }).catch(() => {});
   };
+  /** 1段変える。ふちで決めた幅も同じだけ変え、いつもの大きさまで戻ったら幅も戻す。 */
+  const stepBy = (/** @type {number} */ by) => choose(scale * by, wide === null || scale * by < 1 ? null : wide * by);
+  /** 映像に合わせた幅(大きさ 1 のときの幅)。venueBar の placePickup が scaleWidth に渡す値。 */
+  let baseWidth = 0;
+  const widthNow = () => venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide);
+  /** 今の幅のまま、枠の高さが height を超えない、いちばん大きい大きさ。 */
+  const scaleForHeight = (/** @type {number} */ height) => {
+    root.style.setProperty('width', `${widthNow()}px`, 'important');
+    let lo = 0;
+    let hi = Math.log(VENUE_PICKUP_SCALE_MAX);
+    for (let i = 0; i < 9; i += 1) {
+      const mid = (lo + hi) / 2;
+      applyScale(Math.exp(mid));
+      if (root.offsetHeight <= height) lo = mid; else hi = mid;
+    }
+    return Math.exp(lo);
+  };
+  let resizeRaf = 0;
+  /**
+   * つかんだふちをポインタへ寄せる。反対側のふちは動かさない(place)。
+   *   左右のふち: 幅が変わり、文字も同じ割合で変わる。上下と角: 枠の四角の中で、文字をいちばん大きくする。
+   */
+  const resizeTo = (/** @type {number} */ dx, /** @type {number} */ dy) => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      if (!drag || !baseWidth) return;
+      const { edge, box, scale0 } = drag;
+      const width = edge.includes('w') ? box.width - dx : edge.includes('e') ? box.width + dx : box.width;
+      wide = normalizeVenuePickupWide(width / baseWidth) ?? wide;
+      desired = normalizeVenuePickupScale(/[ns]/.test(edge) ? scaleForHeight(edge.includes('n') ? box.height - dy : box.height + dy) : scale0 * width / box.width);
+      fittedFor = '';
+      fit();
+      desired = scale;
+    });
+  };
+  root.addEventListener('keydown', (ev) => {
+    const step = venuePickupKeyStep(ev);
+    if (!step) return;
+    ev.preventDefault();
+    ev.stopPropagation(); // 配信ページの音量や早送りを動かさない
+    stepBy(step);
+  });
   // 小さく/大きくは今出ている大きさから1段(最大のあとに「小さく」を押しても1段ずつ戻る)
-  smallerBtn.addEventListener('click', () => choose(scale / VENUE_PICKUP_SCALE_STEP));
-  biggerBtn.addEventListener('click', () => choose(scale * VENUE_PICKUP_SCALE_STEP));
+  smallerBtn.addEventListener('click', () => stepBy(1 / VENUE_PICKUP_SCALE_STEP));
+  biggerBtn.addEventListener('click', () => stepBy(VENUE_PICKUP_SCALE_STEP));
   maxBtn.addEventListener('click', () => {
     choose(desired >= VENUE_PICKUP_SCALE_MAX ? 1 : VENUE_PICKUP_SCALE_MAX);
   });
   paintButtons();
-  void safeStorageLocalGet(KEY_VENUE_PICKUP_SCALE).then((bag) => {
+  void safeStorageLocalGet([KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE]).then((bag) => {
     desired = normalizeVenuePickupScale(bag?.[KEY_VENUE_PICKUP_SCALE]);
+    wide = normalizeVenuePickupWide(bag?.[KEY_VENUE_PICKUP_WIDE]);
     fittedFor = '';
     fit();
   }).catch(() => {});
@@ -267,6 +319,14 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   root.addEventListener('pointerenter', () => { if (!drag) showHint(true); });
   root.addEventListener('pointerleave', () => { if (!drag) showHint(false); });
 
+  const edgeOf = (/** @type {PointerEvent} */ ev) => (ev.target instanceof Element && ev.target.closest('.nlsb-pickup__size') ? ''
+    : venuePickupEdgeAt(root.getBoundingClientRect(), ev.clientX, ev.clientY, ev.pointerType === 'touch' ? 18 : undefined));
+  root.addEventListener('pointermove', (ev) => {
+    if (drag) return;
+    const edge = edgeOf(ev);
+    root.style.cursor = edge ? `${edge}-resize` : 'grab';
+  });
+
   root.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0) return;
     if (ev.target instanceof Element && ev.target.closest('.nlsb-pickup__size')) return; // 大きさのボタンはドラッグにしない
@@ -275,7 +335,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (!openWho && ev.target instanceof Element && ev.target.closest('a[href]')) return;
     const r = root.getBoundingClientRect();
     const L = layoutEl.getBoundingClientRect();
-    drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, cx0: r.left + r.width / 2 - L.left, top0: r.top - L.top, moved: false };
+    drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, cx0: r.left + r.width / 2 - L.left, top0: r.top - L.top, moved: false, edge: edgeOf(ev), box: r, layout: L, scale0: scale };
   });
   // ★動きと離しは window で受ける(速く動かすと最初の move で吹き出しの外へ出て、吹き出しに届かず止まった・e2e で実測)。
   window.addEventListener('pointermove', (ev) => {
@@ -288,27 +348,29 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       d.moved = true;
       try { root.setPointerCapture(ev.pointerId); } catch { /* 取れなくても動かす */ }
       root.setAttribute('data-dragging', '1');
-      root.style.cursor = 'grabbing';
+      if (!d.edge) root.style.cursor = 'grabbing';
       showHint(false);
     }
     ev.preventDefault();
+    if (d.edge) return resizeTo(dx, dy);
     const at = { x: ev.screenX, y: ev.screenY };
     if (d.carry) return d.carry.move(at);
-    if (windowed && isOutsideVenueWindow(at, window)) {
+    if (windowed && isOutsideVenueWindow({ ...at, pageX: ev.clientX }, window)) {
       // 会場と同じ: 窓の外(ほかのモニター)まで来たら、別ウィンドウになってポインタについてくる。
       //   ページ側は、消すとつかんだ手が外れるので、離すまで見えなくするだけ
       root.style.opacity = '0';
-      const back = () => { root.style.opacity = ''; relayout(); };
+      const back = () => { root.style.opacity = ''; root.style.translate = ''; relayout(); };
       d.carry = carryVenueWindow(windowed.request, at, { onDone: back, onFail: () => { drag = null; root.removeAttribute('data-dragging'); back(); } });
       return;
     }
-    const L = layoutEl.getBoundingClientRect();
-    const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, L, root.getBoundingClientRect(), viewportBounds(L));
-    writePos(p.left, p.top);
+    // 動かしている間は translate だけを書く。left / top を書いて測り直すと、会場全体の並べ直しを毎回待つ
+    const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, d.layout, d.box, viewportBounds(d.layout));
+    root.style.translate = `${p.left - d.cx0}px ${p.top - d.top0}px`;
   });
   const endDrag = (/** @type {PointerEvent} */ ev) => {
     const d = drag;
     if (!d || ev.pointerId !== d.id) return;
+    cancelAnimationFrame(resizeRaf);
     drag = null;
     root.removeAttribute('data-dragging');
     root.style.cursor = 'grab';
@@ -318,10 +380,15 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (d.carry) return d.carry.drop();
     const L = layoutEl.getBoundingClientRect();
     const r = root.getBoundingClientRect();
-    const toSave = venuePickupPosToSave({ left: r.left + r.width / 2 - L.left, top: r.top - L.top }, L);
+    // 運んでいる間に中の発言が替わって大きさが変わることがあるので、置く時にもう一度収める
+    const p = clampVenuePickupPx(r.left + r.width / 2 - L.left, r.top - L.top, L, r, viewportBounds(L));
+    root.style.translate = '';
+    writePos(p.left, p.top);
+    const toSave = venuePickupPosToSave(p, L);
     if (!toSave) return;
     savedPos = toSave;
     root.setAttribute('data-moved', '1');
+    if (d.edge) choose(scale, wide);
     void safeStorageLocalSet({ [KEY_VENUE_PICKUP_POS]: toSave }).catch(() => {});
   };
   window.addEventListener('pointerup', endDrag);
@@ -336,7 +403,10 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   });
   return {
     /** 映像に合わせた幅を今の大きさに広げる(venueBar の placePickup が書く幅)。 */
-    scaleWidth: (px) => venuePickupScaledWidth(px, scale, window.innerWidth),
+    scaleWidth(px) {
+      baseWidth = px;
+      return widthNow();
+    },
     placeSoon,
     /** 映像（別窓は中央の枠）の大きさが変わったら幅を計算し直す。同じ要素は一度だけ見る。 */
     watch(el) {
@@ -352,6 +422,14 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     },
     /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=会場の上端中央)。 */
     place(at) {
+      if (drag?.edge && drag.moved) {
+        const { edge, box: from } = drag;
+        const L = layoutEl.getBoundingClientRect();
+        const box = root.getBoundingClientRect();
+        const cx = edge.includes('w') ? from.right - box.width / 2 : edge.includes('e') ? from.left + box.width / 2 : from.left + from.width / 2;
+        const p = clampVenuePickupPx(cx - L.left, (edge.includes('n') ? from.bottom - box.height : from.top) - L.top, L, box, viewportBounds(L));
+        return writePos(p.left, p.top);
+      }
       if (drag) return;
       if (!fitting && desired > 1) { fitting = true; try { fit(); } finally { fitting = false; } }
       const L = layoutEl.getBoundingClientRect();

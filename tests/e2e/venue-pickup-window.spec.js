@@ -4,7 +4,7 @@
  */
 import { testWithRealWindow as test, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
-import { openInlineVenue } from './venueProbe.js';
+import { besidePageX, openInlineVenue, openSidePanel } from './venueProbe.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 
 const LV = 'lv888888888';
@@ -54,6 +54,25 @@ async function openByButton(context, page) {
   await page.locator('.nlsb-pickup__size button', { hasText: '↗' }).evaluate((b) => b.click());
   return popupP;
 }
+
+test('横の欄を開いたままでも、PICK UP はその裏に隠れて止まらず、別ウィンドウになって横の欄の上へ動かせる', async ({ context }) => {
+  const { sw, page, banner } = await openNico(context);
+  await openSidePanel(context, page, sw);
+  const popupP = context.waitForEvent('page', { timeout: 20_000 });
+  await expect(async () => {
+    const b = await page.locator('.nlsb-pickup__body').boundingBox();
+    await page.mouse.move(b.x + 10, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 40, b.y + 40, { steps: 5 });
+    const held = await banner.getAttribute('data-dragging');
+    if (!held) await page.mouse.up();
+    expect(held).toBe('1');
+  }).toPass({ timeout: 15_000 });
+  await page.mouse.move(await besidePageX(page), 150, { steps: 10 });
+  expect((await popupP).url()).toContain('/pickup.html');
+  await page.mouse.up();
+  await expect(banner).toBeHidden();
+});
 
 test('PICK UP を窓の外まで引っぱると、別ウィンドウになってついてきて、離した場所に残る。閉じると会場へ戻る', async ({ context }) => {
   const { sw, page, banner } = await openNico(context);
@@ -139,6 +158,14 @@ test('別ウィンドウは、つかんで窓ごと動かせ、置いた形を�
     font.push(m.font);
   }
   expect(font[2]).toBeGreaterThan(font[1]);
+
+  // 矢印キーでも、窓ごと大きさが変わる
+  await sw.evaluate((id) => chrome.windows.update(id, { width: 400, height: 200, focused: true }), before.id);
+  await expect.poll(() => popup.evaluate(() => window.outerWidth)).toBe(400);
+  await popup.keyboard.press('ArrowRight');
+  await expect.poll(async () => { const [w] = await popups(sw); return [w.width, w.height]; }).toEqual([500, 250]);
+  await popup.keyboard.press('ArrowDown');
+  await expect.poll(async () => { const [w] = await popups(sw); return [w.width, w.height]; }).toEqual([400, 200]);
 
   // 画面(1280)に収まる大きさに戻してから、閉じて開き直す
   await sw.evaluate((id) => chrome.windows.update(id, { width: 400, height: 300 }), before.id);

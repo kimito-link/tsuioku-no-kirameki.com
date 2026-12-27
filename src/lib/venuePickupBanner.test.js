@@ -3,7 +3,9 @@ import {
   applyVenuePickupView,
   buildVenuePickupView,
   createVenuePickupBanner,
-  venuePickupHintSide
+  venuePickupEdgeAt,
+  venuePickupHintSide,
+  venuePickupKeyStep
 } from './venuePickupBanner.js';
 
 /**
@@ -444,6 +446,8 @@ describe('PICK UP の大きさ(2026-12-19 目が悪い人でも)', () => {
     expect(venuePickupScaledWidth(860, 1, 1280)).toBe(860);
     expect(venuePickupScaledWidth(600, 1.25, 1280)).toBe(750);
     expect(venuePickupScaledWidth(860, 3, 1280)).toBe(1248);
+    expect(venuePickupScaledWidth(800, 3, 1280, 0.5)).toBe(400); // ふちで決めた幅は、文字の大きさに引かれない
+    expect(venuePickupScaledWidth(800, 1, 1280, 2)).toBe(1248);
   });
 });
 
@@ -466,5 +470,23 @@ describe('venuePickupHintSide(「ドラッグで移動」の案内を顔に重�
   });
   it('案内に届かない顔と、スクロールで隠れた顔では動かさない', () => {
     expect(venuePickupHintSide(pickup, hint, 800, [face(20, 150), { left: 300, top: 180, right: 344, bottom: 170 }])).toBe('above');
+  });
+});
+
+describe('PICK UP のふちと矢印キー(2026-12-27 りんく「ふちのところで拡大縮小するタイプがよいかも」)', () => {
+  const box = { left: 100, top: 50, right: 700, bottom: 130 };
+
+  it('辺・角・内側・外側を見分ける', () => {
+    const at = (x, y) => venuePickupEdgeAt(box, x, y);
+    expect([at(105, 90), at(695, 90), at(400, 53), at(400, 127)]).toEqual(['w', 'e', 'n', 's']);
+    expect([at(112, 62), at(688, 62), at(112, 118), at(688, 118)]).toEqual(['nw', 'ne', 'sw', 'se']); // 角は丸いので、辺より内側まで
+    expect([at(400, 90), at(125, 90), at(99, 90), at(400, 131)]).toEqual(['', '', '', '']);
+  });
+
+  it('↑→ は大きく、↓← は小さく。Ctrl などと一緒のときとほかのキーは何もしない', () => {
+    const step = (key, mod = {}) => venuePickupKeyStep({ key, ...mod });
+    expect([step('ArrowUp'), step('ArrowRight')]).toEqual([1.25, 1.25]);
+    expect([step('ArrowDown'), step('ArrowLeft')]).toEqual([0.8, 0.8]);
+    expect([step('a'), step('ArrowUp', { ctrlKey: true }), step('ArrowRight', { altKey: true })]).toEqual([0, 0, 0]);
   });
 });
