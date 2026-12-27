@@ -47,6 +47,8 @@ describe('ふわっち', () => {
     ] };
     const [g] = parseWwEventGroups([event]);
     expect(wwRankingUrl(g, '42', { limit: 3 })).toBe('https://api.whowatch.tv/events/limited_item_rankings?period=20261227&event_key=2026_12_toshiwasure&group=gold_a&publisher_id=42');
+    const overall = parseWwEventGroups([{ ...event, buttons: [{ type: 'RANKING_LIMITED_ITEM', ranking_param: '2026_12_toshiwasure-overall' }] }]);
+    expect(wwRankingUrl(overall[0], '42')).toBe('https://api.whowatch.tv/events/limited_item_rankings?period=OVERALL&event_key=2026_12_toshiwasure&group=overall&publisher_id=42');
     const r = parseWwRanking({
       rankings: [{ user_id: 31, user_name: 'トップさん', icon_url: 'https://img.whowatch.tv/u/31.jpg', rank: 1, point: 43515 }],
       publisher_ranking: { user_id: 42, user_name: 'この配信さん', rank: 7, next_rank: 6, point: 11740, rank_up_point: 2110 },
