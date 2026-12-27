@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "89c96fb58320b7b55019d7d806ddebc594310d23",
+  "base": "a4c9bd1951921dcf32f9da961c8601524b2a0213",
+  "at": "2026-12-27T19:07:30+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の同じギフトを1個ずつ記録し、絵も残す。Instagram のリールで読み込み中を出し続けず、押す物を案内する",
+  "why": "ギフトの行に id も時刻も無く、人と文で1件にまとまっていた。リールは人がコメント欄を開くまでコメントが届かない",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/ig-reel-hint.md",
+    ".pending-changelog/yt-gift-repeat.md",
+    "extension-youtube/content-chat-main.js",
+    "src/extension/igPostFeed.js",
+    "src/extension/venueLoadingSign.js",
+    "src/extension/venueLoadingSign.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/youtube/ytChatParse.js",
+    "src/lib/youtube/ytChatParse.test.js",
+    "src/lib/youtube/ytJewelGift.js",
+    "src/lib/youtube/ytJewelGift.test.js",
+    "tests/e2e/instagram-post.spec.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "会社PC で cross_review.py に頼んだが、本物の画面の控え(11件)があるリポでは写しの外を読ませない囲いが無い役に頼まない決まりで、呼ばれなかった"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
