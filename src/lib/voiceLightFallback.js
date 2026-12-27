@@ -61,17 +61,17 @@ export function createLightVoiceHealth() {
 export const LIGHT_VOICE_PROBE_TEXT = 'てすと';
 
 /**
- * 使える日本語の声を、順番が毎回同じになるように並べて返す(PC の中だけで読む声を優先)。
+ * PC の中だけで読む日本語の声を、順番が毎回同じになるように並べて返す。
+ *   ネットの声(Google 日本語など・localService が true でない)は、読む文=コメントを外のサーバーへ送るので使わない。
+ *   privacy.html §4-2 と審査の申請文(cws-submission-texts.md §2-8f)の「外部へ送信しない」はここが守る。
  * @param {readonly { name?: string, lang?: string, localService?: boolean, voiceURI?: string }[]|null|undefined} voices
  * @returns {any[]}
  */
 export function pickJapaneseVoices(voices) {
   if (!Array.isArray(voices)) return [];
-  const ja = voices.filter((v) => v && /^ja([-_]|$)/i.test(String(v.lang || '')));
-  const local = ja.filter((v) => v.localService === true);
-  // ネットに出る声(Google 日本語など)は遅れ・失敗があるので、PC の中の声が1つでもあればそれだけ使う。
-  const use = local.length ? local : ja;
-  return [...use].sort((a, b) => String(a.name || a.voiceURI || '').localeCompare(String(b.name || b.voiceURI || '')));
+  return voices
+    .filter((v) => v?.localService === true && /^ja([-_]|$)/i.test(String(v.lang || '')))
+    .sort((a, b) => String(a.name || a.voiceURI || '').localeCompare(String(b.name || b.voiceURI || '')));
 }
 
 /**

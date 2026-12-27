@@ -184,7 +184,7 @@ Chrome Web Store の Developer Dashboard で各バージョン提出時に入力
 
 ### 2-8f. tts が必要な理由(0.1.1890〜・YouTube 同梱で追加)
 
-> コメントの読み上げで、VOICEVOX を入れていない利用者のために、PC に最初から入っている声 (Windows の Haruka など) でコメントを読み上げるために必要です (chrome.tts)。読み上げを利用者が ON にしたときだけ使い、読むのはそのとき表示しているコメントだけです。音声は PC のスピーカーで再生するだけで、録音・保存・外部への送信はしません。
+> コメントの読み上げで、VOICEVOX を入れていない利用者のために、PC に最初から入っている声 (Windows の Haruka など) でコメントを読み上げるために必要です (chrome.tts)。読み上げを利用者が ON にしたときだけ使い、読むのはそのとき表示しているコメントだけです。使うのは PC の中だけで動く声に限り、文章を外部へ送るオンラインの声は選びません。音声は PC のスピーカーで再生するだけで、録音・保存・外部への送信はしません。
 
 ### 2-9b. ホスト権限 YouTube (`https://www.youtube.com/*`・`https://yt3.ggpht.com/*`・`https://yt4.ggpht.com/*`・`https://yt3.googleusercontent.com/*`) が必要な理由(0.1.1890〜)
 
