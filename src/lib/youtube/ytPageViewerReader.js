@@ -60,6 +60,15 @@ function commentVideoId(body) {
 }
 
 /**
+ * 視聴ページのデータに、配信者の欄(登録者数が載る所)があるか。ショートには無い。
+ * @param {any} data
+ */
+function hasYtOwnerRow(data) {
+  const rows = data?.contents?.twoColumnWatchNextResults?.results?.results?.contents;
+  return Array.isArray(rows) && rows.some((r) => r?.videoSecondaryInfoRenderer?.owner?.videoOwnerRenderer);
+}
+
+/**
  * ページの世界で fetch / XHR と ytInitialData を見て、documentElement に数を書く。
  * チャット欄 iframe と、ページの中の別フレームでは動かない。
  */
@@ -165,10 +174,9 @@ export function startYtPageViewerReader() {
     }
     const count = concurrentViewersInInnertube(data, id);
     const subText = subscriberCountTextInInnertube(data);
-    if (subText) {
-      document.documentElement?.setAttribute('data-nl-yt-subscribers', subText);
-      document.documentElement?.setAttribute('data-nl-yt-subscribers-video-id', id);
-    }
+    if (subText) document.documentElement?.setAttribute('data-nl-yt-subscribers', subText);
+    // 配信者の欄はあるのに人数が無い=隠している。印だけ書き、画面に残った前のチャンネルの人数を使わせない
+    if (subText || hasYtOwnerRow(data)) document.documentElement?.setAttribute('data-nl-yt-subscribers-video-id', id);
     if (count != null) publish(id, count);
     else flushPending();
     const ownerIcon = ytOwnerIconFromInitialData(data);

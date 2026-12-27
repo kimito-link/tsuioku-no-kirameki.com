@@ -429,6 +429,10 @@ export function followerSampleFromDom(doc, platformId) {
   const sels = DOM_SELECTORS[platformId];
   if (!doc || typeof doc.querySelectorAll !== 'function' || !sels) return null;
   const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platformId] || 'フォロワー';
+  if (platformId === 'youtube') {
+    const marked = youtubeMarkedFollowerSample(doc, noun);
+    if (marked !== undefined) return marked;
+  }
   for (const sel of sels) {
     /** @type {Element[]} */
     let nodes = [];
@@ -452,6 +456,23 @@ export function followerSampleFromDom(doc, platformId) {
   }
   if (platformId === 'youtube') return youtubeOwnerFollowerSample(doc, noun);
   return null;
+}
+
+/**
+ * 動画を移ったあと、画面の人数は 2〜3 秒ほど前のチャンネルのまま(2026-12-28 本物のページで実測)。
+ * ページの世界が「どの動画の数か」の印を付けているときは、今の動画の数だけを使い、画面は読まない。
+ * @param {ParentNode} doc
+ * @param {string} noun
+ * @returns {ReturnType<typeof sampleOf> | null | undefined} 印が無ければ undefined(画面を読む)
+ */
+function youtubeMarkedFollowerSample(doc, noun) {
+  const page = /** @type {{ documentElement?: Element, URL?: string }} */ (doc);
+  const writtenFor = String(page.documentElement?.getAttribute?.('data-nl-yt-subscribers-video-id') || '');
+  const nowVideo = writtenFor ? parseYtVideoIdFromUrl(String(page.URL || '')) : '';
+  if (!nowVideo) return undefined;
+  if (writtenFor !== nowVideo) return null;
+  const own = parseFollowerCountText(String(page.documentElement?.getAttribute?.('data-nl-yt-subscribers') || ''));
+  return own ? sampleOf(own, noun, 'page-count') : null;
 }
 
 /**
@@ -494,13 +515,8 @@ function youtubeOwnerFollowerSample(doc, noun) {
       else if (!exact) exact = parsed;
     }
   }
-  const rootEl = /** @type {{ documentElement?: Element, getAttribute?: (n: string) => string | null, URL?: string }} */ (doc);
-  const html = rootEl.documentElement;
-  // 動画を移った直後は、まだ前の動画の数が書かれている。どの動画の数かの印が今の動画と違えば使わない
-  const writtenFor = String(html?.getAttribute?.('data-nl-yt-subscribers-video-id') || '');
-  const nowVideo = writtenFor ? parseYtVideoIdFromUrl(String(rootEl.URL || '')) : '';
-  const isStale = !!nowVideo && writtenFor !== nowVideo;
-  const published = isStale ? '' : String(html?.getAttribute?.('data-nl-yt-subscribers') || rootEl.getAttribute?.('data-nl-yt-subscribers') || '');
+  const rootEl = /** @type {{ documentElement?: Element, getAttribute?: (n: string) => string | null }} */ (doc);
+  const published = String(rootEl.documentElement?.getAttribute?.('data-nl-yt-subscribers') || rootEl.getAttribute?.('data-nl-yt-subscribers') || '');
   const fromAttr = parseFollowerCountText(published);
   if (fromAttr?.rounded) bestRounded = preferPreciseCompact(bestRounded, fromAttr);
   if (exact && !(bestRounded && isMisparsedExactCount([bestRounded], exact.count, false))) {

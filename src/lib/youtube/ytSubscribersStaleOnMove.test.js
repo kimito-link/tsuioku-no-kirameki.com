@@ -7,7 +7,9 @@ import { startYtPageViewerReader } from './ytPageViewerReader.js';
 const root = document.documentElement;
 const page = (/** @type {string} */ videoId, /** @type {string} */ subs) => ({
   currentVideoEndpoint: { watchEndpoint: { videoId } },
-  contents: { owner: { videoOwnerRenderer: subs ? { subscriberCountText: { simpleText: subs } } : {} } },
+  contents: { twoColumnWatchNextResults: { results: { results: { contents: [
+    { videoSecondaryInfoRenderer: { owner: { videoOwnerRenderer: subs ? { subscriberCountText: { simpleText: subs } } : {} } } },
+  ] } } } },
 });
 const move = async (/** @type {string} */ id, /** @type {string} */ subs) => {
   history.pushState(null, '', `/watch?v=${id}`);
@@ -17,7 +19,8 @@ const move = async (/** @type {string} */ id, /** @type {string} */ subs) => {
 const count = () => followerSampleFromDom(document, 'youtube')?.count ?? null;
 
 beforeEach(() => {
-  document.body.innerHTML = '<div id="owner"></div>';
+  // 本物のページでは、移ったあとも 2〜3 秒は前のチャンネルの人数が画面に残る
+  document.body.innerHTML = '<div id="owner"><span id="owner-sub-count">チャンネル登録者数 13.9万人</span></div>';
   startYtPageViewerReader();
 });
 
