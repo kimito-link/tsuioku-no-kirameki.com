@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "1e448ff75314620c11c3406fb00e6b3a2295a31e",
+  "base": "0f65bf6a7b1e0772da0549c2525da553b9894e5e",
+  "at": "2026-12-27T22:56:21+00:00",
+  "fixedBy": "claude",
+  "what": "版上げの PR 作成が HTTP 502 でも、できた PR を探して続ける",
+  "why": "差分が114万行の版で GitHub が PR を作ったのに 502 を返し、版上げが止まった",
+  "focus": "PR が本当に無いときは今までどおり赤で止まるか",
+  "files": [
+    ".github/workflows/release-on-master.yml"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
