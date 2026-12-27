@@ -1,6 +1,7 @@
 // topLiveLink.js — 各サービスのトップで、いま画面にいちばん大きく流れている配信の住所を探す(DOM を読むだけ)。
 //   2026-12-27 本物のページで確認: Kick・ミクチャは映像を包むリンク、Twitch は映像の横の説明欄、ふわっちは映像の部品(shadow DOM)の外のリンク、
 //   ニコ生は埋め込みの枠の住所が配信を指す。SHOWROOM・ツイキャス・YouTube のトップの見える所に配信は流れず、ABEMA は広告、TikTok は録画なので入れない。
+import { buildWatchUrlFromBroadcastId, extractLiveIdFromUrl, isNicoLiveWatchUrl } from '../broadcastUrl.js';
 import { platformChannelOfUrl } from './streamPlatform.js';
 
 const TOP_HOSTS = new Set(['kick.com', 'www.twitch.tv', 'mixch.tv', 'whowatch.tv', 'live.nicovideo.jp']);
@@ -58,15 +59,17 @@ function parentOf(el) {
 /** 配信のリンクなら、その配信者 @param {string} href */
 const loginOf = (href) => platformChannelOfUrl(href)?.login || '';
 
+/** 開いた先が押した配信かを照合する番号(ニコ生は放送の ID・ほかは配信者) @param {string} href */
+export const topLiveId = (href) => loginOf(href) || extractLiveIdFromUrl(href) || undefined;
+
 /**
  * @param {Document} doc
  * @returns {{ href: string, link: HTMLAnchorElement | null } | null} link=押せばページを読み込み直さずに移れるリンク
  */
 export function topLiveInView(doc) {
   if (doc.location.hostname === 'live.nicovideo.jp') {
-    const frames = [...doc.querySelectorAll('iframe')].filter((f) => /\/watch\/lv\d+/.test(f.src));
-    const lv = largestInView(frames)?.src.match(/\/watch\/(lv\d+)/)?.[1];
-    return lv ? { href: `https://live.nicovideo.jp/watch/${lv}`, link: null } : null;
+    const frame = largestInView([...doc.querySelectorAll('iframe')].filter((f) => isNicoLiveWatchUrl(f.src)));
+    return frame && { href: buildWatchUrlFromBroadcastId(topLiveId(frame.src)), link: null };
   }
   /** @type {Element | null} */
   let el = largestInView(videosIn(doc));

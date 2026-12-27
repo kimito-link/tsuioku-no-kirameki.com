@@ -1,9 +1,7 @@
 // listVenue.js — 一覧のページで「🏟 会場モード」を押したら、いま見えている1本を開いて会場を始める(L1・全サービス共通)。
 //   一覧にはコメントが届いていないので、その場では会場を作れない。ページのリンクを押すだけで、拡張から取りには行かない。
 import { igPostLinkInView, isIgHomeUrl } from '../lib/instagram/igHomePost.js';
-import { isTopWithLive, topLiveInView } from '../lib/platform/topLiveLink.js';
-import { platformChannelOfUrl } from '../lib/platform/streamPlatform.js';
-import { extractLiveIdFromUrl } from '../lib/broadcastUrl.js';
+import { isTopWithLive, topLiveId, topLiveInView } from '../lib/platform/topLiveLink.js';
 import { parseInstagramPostFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 
 /** 押して開いた1本。ページごと読み込み直しても、開いた先で会場を始められるように残す */
@@ -57,7 +55,7 @@ const igHome = listVenue({
 const liveTop = listVenue({
   here: () => isTopWithLive(location.href),
   find: () => topLiveInView(document),
-  idOf: (href) => platformChannelOfUrl(href)?.login || extractLiveIdFromUrl(href) || undefined,
+  idOf: topLiveId,
   empty: '配信が流れてから押してください',
 });
 

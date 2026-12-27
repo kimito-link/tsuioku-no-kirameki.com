@@ -71,5 +71,7 @@ describe('トップでいま流れている配信', () => {
   it('ニコ生: 埋め込みの枠の放送番号', () => {
     page('https://live.nicovideo.jp/', '<iframe src="https://ext.live.nicovideo.jp/watch/lv351971752?x=1" data-r="0,0,640,360"></iframe><iframe src="https://ads.example/watch" data-r="0,0,900,700"></iframe>');
     expect(found()).toBe('https://live.nicovideo.jp/watch/lv351971752');
+    page('https://live.nicovideo.jp/', '<iframe src="https://ext.live.nicovideo.jp/watch/ch2648319" data-r="0,0,640,360"></iframe>');
+    expect(found()).toBe('https://live.nicovideo.jp/watch/ch2648319');
   });
 });
