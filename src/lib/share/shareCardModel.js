@@ -63,6 +63,19 @@ export function shareCardShown(m, use) {
 }
 
 /**
+ * 画像を読むのに要る、画像置き場の許可だけを選ぶ。関係の無いサービスの許可は頼まない。
+ * @param {string[]} srcs 読みたい画像の場所
+ * @param {string[]} patterns manifest の optional_host_permissions(https://ホスト/* か https://*.ホスト/*)
+ */
+export function shareFaceOrigins(srcs, patterns) {
+  const hosts = srcs.map((src) => new URL(src).host);
+  return patterns.filter((pattern) => {
+    const want = pattern.replace(/^https:\/\/(\*\.)?|\/\*$/g, '');
+    return hosts.some((host) => host === want || (pattern.includes('://*.') && host.endsWith(`.${want}`)));
+  });
+}
+
+/**
  * カードの右上の札。「YouTube ライブ」「Twitch 動画」。
  * @param {string} url
  * @param {'live' | 'video'} kind
