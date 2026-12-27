@@ -18,6 +18,7 @@ import { isAvatarObservedInCommentProfileMap } from './popupAvatarResolver.js';
 import { createLaneAggregatesMemo, createLaneAggregatesMemoDiag } from './laneAggregatesMemo.js';
 import { createAppendOnlyRowsFold } from './appendOnlyRowsFold.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
 
 /** コメント行を userId ごとに束ねる(元の配列順のまま)。enrichUserLaneAggregatesWithProfileAndDisplay が使う。 */
 const hitsByUidFold = createAppendOnlyRowsFold({
@@ -196,9 +197,11 @@ export function createUserLaneCandidateFolder(liveId, opts, filterByLive) {
       nickname = pickBetterInterceptNickname(userId, nickname, n);
     }
     const lastCapturedAt = chronological.length ? rowCapturedAt(chronological[chronological.length - 1]) : 0;
-    const commentCount = chronological.length;
+    // ギフト・加入などの行は発言ではない。レポートの人ごとの件数と同じ決まりで数える(顔は残す)
+    let commentCount = 0;
     let giftCount = 0;
     for (const g of chronological) {
+      if (!isMarketingSupportRow(g)) commentCount += 1;
       const gg = /** @type {{ isGift?: unknown, gift?: unknown, kind?: unknown }} */ (g);
       if (gg.isGift === true || gg.gift != null || gg.kind === 'gift') giftCount += 1;
     }

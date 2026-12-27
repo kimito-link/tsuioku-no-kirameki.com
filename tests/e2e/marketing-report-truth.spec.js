@@ -69,12 +69,12 @@ async function openHelper(context) {
 /** その人のフォロワー(登録者)の数。コメントの多い順とは逆に並ぶ */
 const followersOf = (p) => p * 2000;
 
-/** 影響力の人数の控え。横の欄や会場が読んだ後と同じ形 */
+/** 影響力の人数の控え。横の欄や会場が2日前に読んだ形(読んでから24時間でレポートから人数が消えていた・2026-12-27) */
 async function seedFollowers(helper) {
   const persons = [...LIVES.map((x) => x[3]), ...VIDEOS.map((x) => x[3])];
   const cache = {};
   for (const person of persons) for (let p = 1; p <= COUNTS.length; p += 1) {
-    for (const key of influenceKeysForPerson({ userId: person(p) })) cache[key] = { count: followersOf(p), at: Date.now() };
+    for (const key of influenceKeysForPerson({ userId: person(p) })) cache[key] = { count: followersOf(p), at: Date.now() - 2 * 86_400_000 };
   }
   await helper.evaluate((bag) => chrome.storage.local.set(bag), { [INFLUENCE_CACHE_KEY]: cache });
 }
@@ -352,6 +352,12 @@ async function checkPanelGiftRanks(context, base, svc, gifts) {
       .map(tight).filter((t) => !/^0\D/.test(t)).sort();
     await expect.poll(shown, { message: `${svc}: 横の欄の合計順の額` }).toEqual(amounts);
   }
+  // 人ごとの件数は、ギフト・加入の行を入れないコメントだけの数(レポートの人ごとの件数と同じ)
+  const roomCounts = () => panel.locator('#topSupportRankStrip .nl-top-support-rank__line').evaluateAll((lines) => Object.fromEntries(lines
+    .filter((l) => /応援\d/.test(l.textContent || ''))
+    .map((l) => [(l.textContent || '').match(/応援\d+/)?.[0], parseInt(l.querySelector('.nl-top-support-rank__count')?.textContent || '0', 10)])));
+  await expect.poll(roomCounts, { message: `${svc}: 横の欄の人ごとの件数` })
+    .toEqual(Object.fromEntries(COUNTS.map((n, i) => [`応援${i + 1}`, n])));
   await expect(panel.locator('[data-lane="adRanking"]'), `${svc}: 中身の無い広告ランキングの段`).toBeHidden();
   await panel.close();
 }

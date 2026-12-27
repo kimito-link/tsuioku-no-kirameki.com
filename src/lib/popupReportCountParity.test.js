@@ -9,6 +9,9 @@ import { aggregateMarketingReport } from './marketingAggregate.js';
 import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
 import { buildGiftQuickStatsHtml } from './giftQuickStatsHtml.js';
 import { resolveMarketingSupportParticipationCounts } from './marketingSupportParticipationCounts.js';
+import { aggregateCommentsByUser } from './userRooms.js';
+import { userLaneCandidatesFromStorage } from './userLaneCandidatesFromStorage.js';
+import { exportCommentFromStoredRow } from './youtube/exportStoredComments.js';
 import { buildAudienceParticipationLeadSectionHtml, buildMarketingDashboardHtml } from './marketingChartsHtml.js';
 
 const nowMs = 1_700_000_000_000;
@@ -123,5 +126,39 @@ describe('来場のお知らせ・本文が空の行があっても、ポップ�
     });
     expect(html).toContain('手元記録 6件');
     expect(html).not.toContain('手元記録 8件');
+  });
+});
+
+// 外部サービスのライブ: ギフトや加入の行は文が付いていても発言ではない。横の欄の人ごとの「件」も、レポートと同じくコメントだけを数える。
+//   旧: 横の欄だけギフトの行も1件に数え、ギフトを投げた人の件数がレポートより多かった(2026-12-27)。
+describe('外部サービスのライブで、横の欄の人ごとの件数がレポートとそろう', () => {
+  /** @type {Array<[string, string, string, Record<string, unknown>]>} platform・ID の頭・ギフトの行の種類・足す欄 */
+  const SERVICES = [
+    ['youtube', 'UCtestperson000000000000', 'superchat', {}],
+    ['twitch', 'tw:100', 'superchat', {}],
+    ['kick', 'kk:200', 'superchat', {}],
+    ['tiktok', 'tt:300', 'text', { giftName: 'バラ' }],
+    ['whowatch', 'ww:400', 'superchat', {}],
+    ['showroom', 'sr:500', 'text', { giftName: '花火' }],
+    ['mixch', 'mx:600', 'text', { giftName: 'ハート' }],
+    ['twitcasting', 'tc:c:fan', 'text', { giftName: 'お茶' }]
+  ];
+  it.each(SERVICES)('%s', (platform, idHead, kind, extra) => {
+    const row = (/** @type {number} */ i, /** @type {number} */ p, /** @type {Record<string, unknown>} */ more) => ({
+      id: `r${i}`, channelId: `${idHead}${p}`, name: `応援${p}`, platform, kind: 'text', recordedAt: nowMs + i * 1000, ...more
+    });
+    // 応援1は3件、応援2は1件とギフト2回、応援3はギフトだけ
+    const stored = [
+      row(0, 1, { text: 'こんばんは' }), row(1, 1, { text: 'わこつ' }), row(2, 1, { text: '888' }), row(3, 2, { text: '初見です' }),
+      ...[2, 2, 3].map((p, g) => row(4 + g, p, { kind, text: 'ギフトを贈りました', amount: 100, currency: 'JPY', ...extra }))
+    ];
+    const rows = stored.map((r, i) => exportCommentFromStoredRow(r, i, 'lv1'));
+    const report = Object.fromEntries(aggregateMarketingReport(/** @type {any} */ (rows), 'lv1').topUsers.map((u) => [u.nickname, u.count]));
+    expect(report).toEqual({ 応援1: 3, 応援2: 1 });
+    const rooms = aggregateCommentsByUser(/** @type {any} */ (rows), { requireText: true });
+    expect(Object.fromEntries(rooms.map((r) => [r.nickname, r.count]))).toEqual(report);
+    // 顔の段はギフトだけの人も残し、件数は0
+    const faces = userLaneCandidatesFromStorage(rows, 'lv1', { requireText: true });
+    expect(Object.fromEntries(faces.map((f) => [f.nickname, f.commentCount]))).toEqual({ ...report, 応援3: 0 });
   });
 });

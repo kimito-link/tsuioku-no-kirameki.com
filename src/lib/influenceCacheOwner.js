@@ -1,4 +1,4 @@
-import { INFLUENCE_CACHE_KEY, INFLUENCE_CACHE_KEYS, INFLUENCE_NEW_KEY, influenceMapFromBag, normalizeInfluenceCache, readInfluenceCount, writeInfluenceCache } from './influentialViewer.js';
+import { INFLUENCE_CACHE_KEY, INFLUENCE_CACHE_KEYS, INFLUENCE_NEW_KEY, influenceMapFromBag, influenceReadDue, normalizeInfluenceCache, readInfluenceCount, writeInfluenceCache } from './influentialViewer.js';
 import { OWNER_RETRY_DELAYS_MS, OWNER_TIMEOUT_MS, sendToOwner } from './ownerMessage.js';
 
 /**
@@ -45,7 +45,7 @@ export function applyInfluencePairs(rawMap, pairs, now) {
     const key = String(row?.key || '');
     if (!key) continue;
     const count = isStorableCount(row?.count) ? /** @type {number} */ (row?.count) : null;
-    const before = readInfluenceCount(map, key, now);
+    const before = influenceReadDue(map, key, now) ? undefined : readInfluenceCount(map, key, now);
     if (count === null && typeof before === 'number') continue;
     if (before === count && now - (map[key]?.at || 0) < 60_000) continue;
     map = writeInfluenceCache(map, key, count, now);

@@ -55,9 +55,14 @@ describe('控えがあるのに札が出ていない顔を数える', () => {
     expect(auditInfluenceFaces([{ where: 'venue', keys: 'kk:1001', hasBadge: false }], map, now)).toMatchObject({ dropped: 0, lost: 0, missing: 1 });
   });
 
-  it('期限切れの控えは、まだ読んでいない顔に数える', () => {
-    const old = { 'kk:1001': { count: 5, at: now - 2 * 24 * 60 * 60 * 1000 } };
+  it('30日より前の控えは、まだ読んでいない顔に数える', () => {
+    const old = { 'kk:1001': { count: 5, at: now - 31 * 24 * 60 * 60 * 1000 } };
     expect(auditInfluenceFaces([{ where: 'lane', keys: 'kk:1001', hasBadge: false }], old, now)).toMatchObject({ missing: 0, unread: 1 });
+  });
+
+  it('読んでから24時間たっただけの人の札が無ければ、抜けに数える', () => {
+    const day = { 'kk:1001': { count: 5, at: now - 2 * 24 * 60 * 60 * 1000 } };
+    expect(auditInfluenceFaces([{ where: 'lane', keys: 'kk:1001', hasBadge: false }], day, now)).toMatchObject({ missing: 1, unread: 0 });
   });
 
   it('タイルに刻んだ鍵と札を画面から読み、札が付けば抜けは0になる', () => {

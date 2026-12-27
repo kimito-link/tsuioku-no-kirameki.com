@@ -130,8 +130,10 @@ test('サイドパネル: 最初の数百msを1フレームずつ記録して黒
   await page.goto(panelUrl, { waitUntil: 'commit', timeout: 45_000 });
 
   // 最初の 600ms を細かくスクショ（黒はこの窓にしか出ない）
+  //   証拠の絵だけ。開いた直後は Chromium が撮れないことがある(Unable to capture screenshot)。合否は下の rAF の記録で決める
   for (let i = 0; i < 8; i += 1) {
-    await page.screenshot({ path: path.join(OUT_DIR, `frame-${String(i).padStart(2, '0')}.png`) });
+    await page.screenshot({ path: path.join(OUT_DIR, `frame-${String(i).padStart(2, '0')}.png`) })
+      .catch((e) => console.log(`[warn] frame-${i} を撮れなかった:`, String(e?.message || e).split('\n')[0]));
     await page.waitForTimeout(60);
   }
 

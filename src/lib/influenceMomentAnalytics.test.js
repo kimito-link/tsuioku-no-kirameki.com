@@ -145,11 +145,11 @@ describe('影響力のある人のコメント前後', () => {
     expect(result.moments).toEqual([]);
   });
 
-  it('5,000未満、10%未満、人数が無い人、期限切れは出さない', () => {
+  it('5,000未満、10%未満、人数が無い人、30日より前の人数は出さない', () => {
     expect(run({ influenceCache: cache('nico:42', 4999) }).moments).toEqual([]);
     expect(run({ influenceCache: cache('nico:42', 9999) }).moments).toEqual([]);
     expect(run({ influenceCache: cache('nico:42', null) }).moments).toEqual([]);
-    expect(run({ influenceCache: { 'nico:42': { count: 12_000, at: NOW - 25 * 60 * 60 * 1000 } } }).moments).toEqual([]);
+    expect(run({ influenceCache: { 'nico:42': { count: 12_000, at: NOW - 31 * 24 * 60 * 60 * 1000 } } }).moments).toEqual([]);
     expect(run({ influenceCache: {} }).moments).toEqual([]);
     expect(run({ comments: [] }).moments).toEqual([]);
   });
