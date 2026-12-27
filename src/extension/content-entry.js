@@ -41,7 +41,6 @@ import {
   KEY_POPUP_FRAME_CUSTOM,
   KEY_RECORDING,
   KEY_VENUE_BUTTON_VISIBLE,
-  isVenueButtonVisible,
   KEY_DEEP_HARVEST_QUIET_UI,
   KEY_SELF_POSTED_RECENTS,
   KEY_COMMENTER_FOLLOW_CACHE,
@@ -77,6 +76,7 @@ import {
   normalizeInlineFloatingAnchor,
   KEY_PROFILE_RESOLVE_STATE
 } from '../lib/storageKeys.js';
+import { readVenueButtonSetting } from '../lib/venueButtonSetting.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
 import { applyResolvedProfilesToBag, createProfileCacheChainWriter, resolvedProfileRows } from '../lib/profileCacheChainWriter.js';
 import { createProfileCacheClient, profileRowsChanged, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
@@ -10409,17 +10409,14 @@ async function readRecordingFlag() {
 
 /**
  * 会場モードのボタンを出してよいか(既定 true=出す)。
- * ★読めなかったときは【出す】側に倒す。設定の読み取り失敗で機能が黙って消えると
- *   「壊れた」と誤解されるため(既定を安全側=従来どおりに保つ)。
+ * 待つ上限と、読めなかったときの決まりは venueButtonSetting.js。遅れて OFF と分かったら隠す。
  */
 async function readVenueButtonVisible() {
   if (!hasExtensionContext()) return true;
-  try {
-    const r = await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE);
-    return isVenueButtonVisible(r[KEY_VENUE_BUTTON_VISIBLE]);
-  } catch {
-    return true;
-  }
+  return readVenueButtonSetting(
+    async () => (await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE))[KEY_VENUE_BUTTON_VISIBLE],
+    () => { const root = document.getElementById('nlsb-venue-root'); if (root) root.style.display = 'none'; },
+  );
 }
 
 async function readDeepHarvestQuietUiFromStorage() {

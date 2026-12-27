@@ -27,7 +27,8 @@ import { watchPageUrl, WATCH_VIDEO_CHANGED_EVENT } from '../../src/extension/wat
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
-import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD, KEY_VENUE_BUTTON_VISIBLE, isVenueButtonVisible } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD, KEY_VENUE_BUTTON_VISIBLE } from '../../src/lib/storageKeys.js';
+import { readVenueButtonSetting } from '../../src/lib/venueButtonSetting.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
@@ -259,17 +260,15 @@ function syncVenueGiftButton() {
  *   ページを開いたときに1回読み、OFF なら会場のボタンを出さない(反映は視聴ページの再読み込みのあと)。
  *   キーは仕切り(ytMergedIsolation)を通るので、横の欄(yt-sidepanel.html)が書いた値をそのまま読む。
  *   ニコニコ動画のページの横の欄はニコ生版の画面(仕切りの外)なので、ここでは読まない(従来どおり出す)。
- *   読めなかったときは出す(設定の読み取り失敗で機能が黙って消えるのを避ける)。
+ *   待つ上限と、読めなかったときの決まりは venueButtonSetting.js。遅れて OFF と分かったら次の見回りで隠す。
  */
 let venueButtonAllowed = true;
 async function readVenueButtonAllowed() {
   if (IS_NICO_VIDEO_PAGE) return;
-  try {
-    const r = await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE);
-    venueButtonAllowed = isVenueButtonVisible(r?.[KEY_VENUE_BUTTON_VISIBLE]);
-  } catch {
-    venueButtonAllowed = true;
-  }
+  venueButtonAllowed = await readVenueButtonSetting(
+    async () => (await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE))?.[KEY_VENUE_BUTTON_VISIBLE],
+    () => { venueButtonAllowed = false; },
+  );
 }
 
 function sync() {
@@ -288,7 +287,7 @@ function sync() {
     shownVid = vid;
     document.dispatchEvent(new CustomEvent(WATCH_VIDEO_CHANGED_EVENT));
   }
-  setRootShown(true);
+  setRootShown(venueButtonAllowed);
   paintVideoWatchCard(vid);
   paintViewerBehaviorBoard(vid);
   // 設定で会場のボタンを出さないときは、カード・行動ボード(横の欄の材料)だけ描いて会場は作らない
