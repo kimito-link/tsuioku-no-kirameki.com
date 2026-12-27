@@ -706,7 +706,7 @@ function messageKey(m, userId, elapsed, text) {
 
 /**
  * @param {unknown} raw
- * @returns {{ key: string, userId: string, name: string, nameIsFallback?: boolean, iconUrl: string, text: string, elapsedMs: number | null, createdAtMs: number | null, chatId: string } | null}
+ * @returns {{ key: string, userId: string, name: string, iconUrl: string, text: string, elapsedMs: number | null, createdAtMs: number | null, chatId: string } | null}
  */
 function normalizeMessage(raw) {
   const m = obj(raw);
@@ -719,12 +719,10 @@ function normalizeMessage(raw) {
   const elapsed = numOrNull(m.elapsedMs);
   const key = messageKey(m, userId, elapsed, text);
   if (!key) return null;
-  const pickedName = pickName(m);
   return {
     key,
     userId,
-    name: pickedName || userId,
-    nameIsFallback: !pickedName,
+    name: pickName(m) || userId,
     iconUrl: safeAbImageUrl(pickIcon(m)),
     text,
     elapsedMs: elapsed != null && elapsed < 1e12 ? elapsed : null,
@@ -876,7 +874,7 @@ function keyHash(s) {
 /**
  * 記録の 1 件。投稿時刻は createdAtMs。無いときはいま。
  * speak が false の過去分は skipVoice（記録はする。読み上げと PICK UP には流さない）。
- * @param {{ key?: string, userId?: string, name?: string, nameIsFallback?: boolean, iconUrl?: string, text?: string, createdAtMs?: number | null, speak?: boolean }} msg
+ * @param {{ key?: string, userId?: string, name?: string, iconUrl?: string, text?: string, createdAtMs?: number | null, speak?: boolean }} msg
  * @param {{ pageLogin?: string, nowMs?: number }} ctx
  */
 export function abCommentRow(msg, ctx) {
@@ -894,7 +892,6 @@ export function abCommentRow(msg, ctx) {
     id: `ab-${idPart}`,
     channelId: `ab:${msg.userId}`,
     name: String(msg.name || msg.userId).slice(0, 40),
-    ...(msg.nameIsFallback === true ? { nameFallback: true } : {}),
     login: '',
     // コメント応答に絵は無い。チャンネル画像をここへ入れない（描画側の生成顔のまま）。
     iconUrl: safeAbImageUrl(msg.iconUrl),
@@ -952,7 +949,6 @@ export function shrinkAbPayload(raw) {
         key: m.key,
         userId: m.userId,
         name: m.name,
-        ...(m.nameIsFallback === true ? { nameIsFallback: true } : {}),
         iconUrl: m.iconUrl,
         text: m.text,
         elapsedMs: m.elapsedMs,

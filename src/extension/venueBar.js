@@ -2759,6 +2759,7 @@ export function mountVenueBarButton(options = {}) {
   };
   /** 選んだ1件を枠に出す。届いた発言・声・吹き出しのどれで選んでもここを通す。 @param {any} picked */
   function showPickup(picked) {
+    if (isNegativeHidden(picked?.entry?.text)) return; // 声を待っている間に見守り機能が ON になった発言
     applyVenuePickupView(pickupEls, buildVenuePickupView(picked));
     markVenuePickup(pickupEls.meta, picked?.entry);
     pickupDrag.placeSoon();

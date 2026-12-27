@@ -446,12 +446,9 @@ setPersonDisplayResolver((uid, ctx) => {
   const hit = personDisplayMemo.get(memoKey);
   if (hit && hit.key === key && hit.login === login) return hit.d;
   const pp = key ? platformOfPersonKey(key) : null;
-  // ABEMA のコメント API に表示名は無く abParse が userId を name へ補っている。実名ではなく内部IDと同一のときだけ伏せる(実名が英数字の人は消さない)。
-  const abRawId = pp?.id === 'abema' && key.startsWith('ab:') ? key.slice(3) : '';
-  const cleanCtx = abRawId ? { ...ctx, title: ctx.title === abRawId ? '' : ctx.title, nameLine: ctx.nameLine === abRawId ? '' : ctx.nameLine } : ctx;
   const d = foreignPersonDisplay({
     uid,
-    ...cleanCtx,
+    ...ctx,
     url: key ? ytChannelUrlForNumericUid(uid) : '',
     publicLabel: key ? ytLabelForUid(uid) : '',
     platformId: pp ? pp.id : 'youtube'
@@ -498,9 +495,7 @@ setPersonFaceResolver(ytIconForNumericUid);
  */
 export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
   const channelId = String(r?.channelId || '').trim();
-  const rawName = String(r?.name || '').trim();
-  // ABEMA で表示名が無く userId を補完した行は名簿・吹き出し・PICK UP すべてで実名扱いしない(本物の表示名は英数字でも残す)。
-  const name = r?.nameFallback === true || (r?.nameFallback === undefined && channelId.startsWith('ab:') && rawName === channelId.slice(3)) ? '' : rawName;
+  const name = String(r?.name || '').trim();
   const key = personKey || channelId || (name ? `name:${name}` : '');
   if (platformOfPersonKey(key) && r?.login) loginByPersonKey.set(key, String(r.login));
   const at = ytRowCapturedAt(r) || Date.now(); // 送り直して遅れて届いた行も、拾った時刻で並ぶ
