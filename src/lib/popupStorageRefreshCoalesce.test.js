@@ -289,6 +289,17 @@ describe('0.1.1985: 描き直し1回まるごとの時間でも間隔を広げ�
     clock.advance(100); // t=6250 (>= 200+6000)
     expect(n).toBe(2);
   });
+  it('ranWithin: 描いた直後と予約がある間だけ true。間隔 0(小さい記録)は常に false', () => {
+    const clock = createClock();
+    clock.advance(60_000);
+    const sched = createCoalescedRefreshScheduler({ throttleMs: 450, maxAdaptiveMs: 60_000, deps: clock });
+    expect(sched.ranWithin(3000)).toBe(false); // まだ描いていない
+    sched.schedule({ allHighFreq: true, initialDone: true }, () => {});
+    expect(sched.ranWithin(3000)).toBe(true);
+    expect(sched.ranWithin(0)).toBe(false);
+    clock.advance(3000);
+    expect(sched.ranWithin(3000)).toBe(false);
+  });
   it('設定トグルなど高頻度でない変更は、重くても待たせない', () => {
     const sched = createCoalescedRefreshScheduler({ throttleMs: 450, maxAdaptiveMs: 60_000, deps: createClock() });
     let n = 0;

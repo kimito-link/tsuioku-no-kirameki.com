@@ -252,6 +252,9 @@ export function venueVideoPageFromUrl(raw) {
   return nico ? { platform: 'niconico', videoId: nico, pageKey: nico, ownerId: '', href: String(raw || '') } : null;
 }
 
+/** ミクチャの動画(/m/<番号>)か。配信アーカイブは含まない @param {unknown} key */
+export const isMixchMoviePageKey = (key) => String(key || '').startsWith('mxmov:');
+
 /**
  * 録画・動画の鍵(pageKey)から、サービスと動画 id。分からなければ null。
  * @param {unknown} key

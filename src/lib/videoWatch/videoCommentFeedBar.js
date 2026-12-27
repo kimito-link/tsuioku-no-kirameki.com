@@ -41,6 +41,18 @@ export const VIDEO_FEED_RETRYING_TEXT = '少し待って続きを読みます';
 export const VIDEO_FEED_SIGNED_OUT = 'signed-out';
 export const VIDEO_FEED_SIGNED_OUT_TEXT = 'ログインすると続きも読めます';
 
+/** 故障ではなく、サービスの決まりで続きを出さないときの commentFeed.error と、画面の一言。待っても読み直しても変わらない */
+const VIDEO_FEED_WALL_TEXTS = new Map([
+  [VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT],
+  ['login', 'ログインすると古いコメントも読めます'], // ニコニコ動画の過去ログ(nicoVideoCommentWalk.js)
+  ['premium', '古いコメントはプレミアム会員だけ読めます'],
+]);
+
+/** @param {unknown} error commentFeed.error @returns {string} 壁でないとき '' */
+export function videoFeedWallErrorText(error) {
+  return VIDEO_FEED_WALL_TEXTS.get(String(error || '')) || '';
+}
+
 /**
  * 公式の件数が0件で、読む続きも無い。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
  * @param {VideoCommentFeedState | null | undefined} state
@@ -112,8 +124,9 @@ export function videoCommentFeedLine(state, opts = {}) {
   if (s && s.error && s.retrying === true) {
     return { ...base, text, status: `読み込み中… ${VIDEO_FEED_RETRYING_TEXT}`, action: '', actionLabel: '', busy: true };
   }
-  if (s && s.error === VIDEO_FEED_SIGNED_OUT) {
-    return { ...base, text, status: VIDEO_FEED_SIGNED_OUT_TEXT, action: '', actionLabel: '', busy: false };
+  const wall = videoFeedWallErrorText(s?.error);
+  if (wall) {
+    return { ...base, text, status: wall, action: '', actionLabel: '', busy: false };
   }
   if (s && s.error) {
     return { ...base, text, status: '続きを読めませんでした', action: 'all', actionLabel: 'もう一度読む', busy: false };

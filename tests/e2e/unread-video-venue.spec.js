@@ -3,11 +3,11 @@
 import { test, expect } from './fixtures.js';
 
 for (const [name, url] of [
-  ['ミクチャ', 'https://mixch.tv/m/HNnBL3fV'],
+  ['ミクチャの配信アーカイブ', 'https://mixch.tv/official/archive/2723'],
   ['SHOWROOM', 'https://www.showroom-live.com/premium_live/abc/123'],
   ['ABEMA', 'https://abema.tv/video/episode/1-2_s1_p1'],
 ]) {
-  test(`${name}の動画の会場は、読めない理由をすぐ出す`, async ({ context }) => {
+  test(`${name}: 動画の会場は、読めない理由をすぐ出す`, async ({ context }) => {
     await context.route(/^https:\/\/(?!127)/, (r) => (r.request().resourceType() === 'document'
       ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><meta charset="utf-8"><title>動画</title><main>動画のページ</main>' })
       : r.abort()));

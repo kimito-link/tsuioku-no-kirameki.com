@@ -12,7 +12,7 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
@@ -171,6 +171,7 @@ export function videoRecordedHowTo(card, recorded) {
     if (cf.done === true) {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
+      if (feedEndedFarShort(c)) return 'ページが出すコメントはここまでです';
       const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
@@ -200,13 +201,22 @@ export function videoRecordedHowTo(card, recorded) {
  * @param {any} cf
  */
 export function videoFeedWallText(platform, cf) {
-  if (cf.error === VIDEO_FEED_SIGNED_OUT) return VIDEO_FEED_SIGNED_OUT_TEXT;
-  if (platform === 'niconico') {
-    if (cf.error === 'login') return 'ログインすると古いコメントも読めます';
-    if (cf.error === 'premium') return '古いコメントはプレミアム会員だけ読めます';
-  }
+  const wall = videoFeedWallErrorText(cf.error);
+  if (wall) return wall;
   if (platform === 'twitcasting' && cf.full === true) return 'ツイキャスが出すのは新しい約1,000件までです';
   return '';
+}
+
+/**
+ * 一覧の最後まで読んだのに、公式の件数の半分にも届かない(ツイキャスの録画で 全32,806件のうち22件)。
+ *   返信や非表示の分だけ少ないのはふつうなので、半分までは「完了」のままにする。
+ * @param {any} card
+ */
+function feedEndedFarShort(card) {
+  const m = videoTopStatsModel(card);
+  const total = m?.officialComments ?? null;
+  const got = Math.max(m?.recorded ?? 0, count(card.commentFeed?.loaded) ?? 0);
+  return total != null && got > 0 && got * 2 < total;
 }
 
 /**
@@ -219,10 +229,12 @@ export function videoFeedWallText(platform, cf) {
 export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
-  // ログインが要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
-  if (!cf || cf.error === VIDEO_FEED_SIGNED_OUT) return { state: 'none', label: '' };
+  // ログインや会員の種類が要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
+  if (!cf || videoFeedWallErrorText(cf.error)) return { state: 'none', label: '' };
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
-  if (cf.done === true) return { state: 'done', label: '✓ 読み込み完了' };
+  if (cf.done === true) {
+    return { state: 'done', label: feedEndedFarShort(c) ? '読めるところまで読みました' : '✓ 読み込み完了' };
+  }
   if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' }; // 続きが残っているので「完了」と言わない
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない

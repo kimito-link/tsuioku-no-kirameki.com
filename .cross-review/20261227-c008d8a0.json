@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "c008d8a04dec5512555fa54d9fe18a5a586137ef",
+  "base": "5dba0436ff380510856ebdc6b05ad64e468a325a",
+  "at": "2026-12-27T14:50:27+00:00",
+  "fixedBy": "claude",
+  "what": "別ウィンドウを倍率の違うモニターへ素早く運んですぐ離しても、大きさが変わらないようにする",
+  "why": "100%から150%のモニターへ素早く運ぶと、離したあとに Windows が窓を1.5倍に広げたままになっていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/pickup-window-fast-move.md",
+    "extension/background.js",
+    "src/extension/venueMoveDrag.js",
+    "src/lib/venueWindowGeometry.js",
+    "src/lib/venueWindowGeometry.test.js",
+    "tests/e2e/venue-pickup-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

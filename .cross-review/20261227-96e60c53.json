@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "96e60c53471f06b8107d24d4b1d9ae362ed4e99e",
+  "base": "648f40cfdb38df8d61ad521f425d01289e538bc7",
+  "at": "2026-12-27T15:12:53+00:00",
+  "fixedBy": "claude",
+  "what": "ミクチャの動画とふわっちの過去の配信のコメントを読む",
+  "why": "本物のページで抜けていた",
+  "focus": "続きの読み方・終わりの判定・失敗時",
+  "files": [
+    ".pending-changelog/video-comments-mixch-whowatch.md",
+    "extension-youtube/src/venue-inline-entry.js",
+    "scripts/layer-subfolder-baseline.json",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/mixch/mxMovieCommentFeed.js",
+    "src/lib/mixch/mxMovieCommentFeed.test.js",
+    "src/lib/tiktok/ttVodCommentFeed.js",
+    "src/lib/twitch/twVodMore2369.test.js",
+    "src/lib/videoWatch/pagedCommentFeed.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "src/lib/videoWatch/vodWatchUrl.js",
+    "src/lib/whowatch/wwArchiveSeed.js",
+    "src/lib/whowatch/wwArchiveSeed2366.test.js",
+    "tests/e2e/unread-video-venue.spec.js",
+    "tests/e2e/video-comment-feed.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

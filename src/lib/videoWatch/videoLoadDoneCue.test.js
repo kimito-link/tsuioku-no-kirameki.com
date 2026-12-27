@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createVideoLoadDoneCue } from './videoLoadDoneCue.js';
-import { videoLoadState, videoLoadProgressText } from './videoTopStats.js';
+import { videoLoadState, videoLoadProgressText, videoRecordedHowTo } from './videoTopStats.js';
+import { videoCommentFeedLine } from './videoCommentFeedBar.js';
 
 describe('videoLoadDoneCue', () => {
   it('読み込み中を見てから完了したときだけ1回鳴らす', () => {
@@ -36,6 +37,21 @@ describe('videoLoadState', () => {
     expect(videoLoadState({ commentFeed: { full: true } })).toEqual({ state: 'done', label: '上限まで読み込みました' });
     expect(videoLoadState({ commentFeed: { full: true, done: true } }).label).toBe('✓ 読み込み完了');
     expect(videoLoadState({ commentFeed: { error: 'x', loading: true } }).state).toBe('stopped');
+  });
+  it('一覧の最後まで読んでも公式の件数の半分に届かないときは「読み込み完了」と言わない', () => {
+    // 会社PC 実測 2026-12-28: ツイキャスの録画。22 件読んで一覧が終わり、ページの表示は全 32,806 件
+    const card = { platform: 'twitcasting', readComments: 22, facts: { commentTotal: 32806 }, commentFeed: { loaded: 12, done: true, hasMore: false } };
+    expect(videoLoadState(card)).toEqual({ state: 'done', label: '読めるところまで読みました' });
+    expect(videoRecordedHowTo(card, 22)).toBe('ページが出すコメントはここまでです');
+    // 返信や非表示の分だけ少ないのは「完了」のまま
+    expect(videoLoadState({ ...card, readComments: 715, facts: { commentTotal: 998 } }).label).toBe('✓ 読み込み完了');
+  });
+  it.each(['login', 'premium', 'signed-out'])('サービスの決まりで続きが出ない(%s)ときは「止まりました」と言わず、理由だけ言う', (error) => {
+    const commentFeed = { loaded: 983, hasMore: false, done: false, error };
+    expect(videoLoadState({ platform: 'niconico', commentFeed })).toEqual({ state: 'none', label: '' });
+    const line = videoCommentFeedLine(commentFeed, { pageTotal: 5714841 });
+    expect(line?.status).toBe(videoRecordedHowTo({ platform: 'niconico', commentFeed }, 983));
+    expect(line?.action).toBe('');
   });
 });
 

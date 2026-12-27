@@ -20,7 +20,7 @@ describe('supporterStatusNotice(書き出し後のお試し・猶予のお知ら
     expect(supporterStatusNotice({ reason: 'trial', trialDaysLeft: 1 })?.title).toBe('お試しは あと1日 です');
   });
 
-  it('初めて開いた日が分からなければ日付を作らない', () => {
+  it('初めてレポートができた日が分からなければ日付を作らない', () => {
     const n = supporterStatusNotice({ reason: 'trial', trialDaysLeft: 5 });
     expect(n?.text).not.toMatch(/月\d+日まで/);
   });
