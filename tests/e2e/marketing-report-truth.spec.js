@@ -380,6 +380,25 @@ test.describe('ライブのレポート', () => {
   });
 });
 
+// 途中から開いた配信は、開く前の分を配信の最初から順に読み足す。読み終わる前のレポートで、読んでいない時間を0件のように見せない
+test('途中から開いた配信のレポートは、まだ読んでいない時間を書く', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const key = 'tw.testchan.41234567891';
+  const now = Date.now();
+  const row = (id, p, postedAtMs, extra = {}) => ({ id: `late-${id}`, channelId: `tw:100${p}`, name: `応援${p}`, text: `こんばんは${id}`, kind: 'text', amount: 0, currency: '', iconUrl: '', badges: [], ts: '', postedAtMs, ...extra });
+  const items = [
+    ...Array.from({ length: 20 }, (_, i) => row(`p${i}`, (i % 4) + 1, now - 6 * 3_600_000 + i * 1000, { skipVoice: true })),
+    ...Array.from({ length: 5 }, (_, i) => row(`l${i}`, (i % 4) + 1, now - 5000 + i * 1000)),
+  ];
+  await helper.evaluate((payload) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload }), { videoId: key, items });
+  const lv = computePseudoLvForVideoId(key);
+  await seedSummary(helper, lv, { broadcasterName: '配信者テスト', broadcasterIconUrl: '' });
+  const report = await exportReport(context, base, { page: 'yt-marketing-export.html', id: lv }, testInfo);
+  const peaks = report.locator('#mkt-op-peaks');
+  await expect(peaks).toContainText('記録にある中でいちばん多いのは');
+  await expect(peaks).toContainText('のコメントは記録にありません');
+});
+
 // ch…(チャンネル放送)は同じ保存キーに毎週の番組が積まれる。「過去の配信と比べる」は番組ごとに日付の名前で出し、
 //   今の番組を過去に入れない(旧: 今の配信が ch… だと前の週が 1 つも出なかった)。
 test('チャンネル放送: 同じ ch… の前の週が「ch2525 12/15」の名前で別々に並ぶ', async ({ context }, testInfo) => {
