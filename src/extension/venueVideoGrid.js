@@ -504,7 +504,7 @@ export function createVenueVideoGrid(deps) {
     // v0.1.2354: 開いた直後に最初の 1 ページを読んでいるあいだは「読み込み中」。読めなかったときだけ今までの案内(ショートの「コメントボタンを押す」等)
     const st = feedState();
     const none = videoHasNoComments(st, board?.commentTotal);
-    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
+    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.needsOpen && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
     const text = loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint;
     setTextWithLoading(videoGridCaption, text);
     setTextWithLoading(videoGridEmpty, text);

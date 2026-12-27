@@ -430,8 +430,10 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { createVenueEventBoard, VENUE_EVENT_BOARD_CSS } from './venueEventBoard.js';
 import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
+import { VENUE_SPEECH_GIFTS_CSS } from './venueSpeechGiftsCss.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { venueGiftUnitOf } from '../lib/platform/venueGiftUnit.js';
 import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; import { VENUE_PANEL_OPEN_CSS } from '../lib/panelPresence.js'; import { watchPanelPresence } from './panelPresence.js'; import { receiveStatCards } from './statCardsLive.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, bindVenueWindowGrip, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js'; import { rememberVenueWindowGeometry } from './venueWindowRemember.js';
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
@@ -1612,50 +1614,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     color: #ffd98a;
     overflow-wrap: anywhere;
   }
-  /* v0.1.1659: ギフトの記録(1回ごとの明細)。最大でも約6行ぶんでスクロールし、発言一覧を押し出さない。 */
-  .nlsb-speech-panel .nlsb-speech-gifts {
-    padding: 0 14px 8px;
-    max-height: 150px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__head {
-    font-size: 12px;
-    font-weight: 700;
-    color: #ffd98a;
-    margin-bottom: 4px;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__row {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    padding: 2px 0;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__item {
-    overflow-wrap: anywhere;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__pt {
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__time {
-    opacity: 0.8;
-    font-size: 11px;
-    text-align: right;
-    max-width: 11em;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__note {
-    font-size: 11px;
-    opacity: 0.7;
-    margin-top: 4px;
-  }
+  ${VENUE_SPEECH_GIFTS_CSS}
   .nlsb-speech-panel .nlsb-roster-title {
     flex: 1 1 0;
     min-width: 0;
@@ -4107,7 +4066,8 @@ export function mountVenueBarButton(options = {}) {
         giftThrowsForUser({ payload: gBag?.[gKey], uid, liveId: lidG, tileGiftPt: parseTileStatsText(statsText).gift, nowMs: Date.now() }),
         escapeHtml,
         Date.now(),
-        parseTileStatsText(statsText).gift != null
+        parseTileStatsText(statsText).gift != null,
+        venueGiftUnitOf(venuePlatformOfLiveId(lidG))
       );
     } catch {
       return '';

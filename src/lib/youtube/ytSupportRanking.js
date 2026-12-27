@@ -3,6 +3,7 @@
 
 import { formatNumberJa, safeHttpUrl } from '../htmlText.js';
 import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
+import { isThreeDecimalCurrency } from '../purchaseAmount.js';
 import { isYtMemberMilestoneRow } from './ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from './ytMembershipGift.js';
 import { buildYtChannelUrl } from './ytChannelUrl.js';
@@ -31,7 +32,8 @@ export function formatYtCurrencyAmount(amount, currency) {
   if (ZERO_DECIMAL_CURRENCIES.has(code)) {
     return `${code} ${formatNumberJa(Math.round(n))}`;
   }
-  const fixed = (Math.round(n * 100) / 100).toFixed(2);
+  const digits = isThreeDecimalCurrency(code) ? 3 : 2;
+  const fixed = (Math.round(n * 10 ** digits) / 10 ** digits).toFixed(digits);
   return code ? `${code} ${fixed}` : fixed;
 }
 

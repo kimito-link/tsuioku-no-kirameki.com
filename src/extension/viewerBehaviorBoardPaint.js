@@ -1,4 +1,5 @@
 import { REPLAY_COMPOSE_SELECTORS } from '../lib/replayCompose.js';
+import { applyVideoComposeMark, VIDEO_COMPOSE_ATTR } from '../lib/videoWatch/videoPanelCompose.js';
 import { readSavedVideoCard } from '../lib/videoWatch/readSavedVideoCard.js';
 /**
  * 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
@@ -182,6 +183,10 @@ export function bindViewerBehaviorBoardEvents(box) {
       } catch {
         /* ページ側に届かなくてもボードは残す */
       }
+      return;
+    }
+    if (t.closest('[data-open-comments]')) {
+      lastInstalledBoard?.askPageToReread(true);
       return;
     }
     // v0.1.2308: 横の欄の「コメントを全部読む/止める」。会場と同じ合図を、その動画を開いているタブへ送るだけ(通信は視聴ページ側)
@@ -408,13 +413,14 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #nlEventStanding,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] section.nl-stats,` +
-  // v0.1.2263(りんく 11-27 監査): 動画ページでは「配信ページが見つかりません」の箱と、送れないコメント欄(「watchページを開くと…」)も出さない
+  // v0.1.2263(りんく 11-27 監査): 動画ページでは「配信ページが見つかりません」の箱も出さない
+  // 発言欄は、公式にコメント欄がある動画だけに出す(videoPanelCompose.js)
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #noWatchRankingHint,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #topSupportRankStrip,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #commentInput,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-cheer-palette-wrapper,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postCommentBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postStatus,` +
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"]:not([${VIDEO_COMPOSE_ATTR}]) #commentInput,` +
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"]:not([${VIDEO_COMPOSE_ATTR}]) .nl-cheer-palette-wrapper,` +
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"]:not([${VIDEO_COMPOSE_ATTR}]) #postCommentBtn,` +
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"]:not([${VIDEO_COMPOSE_ATTR}]) #postStatus,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-record-nav-hint{display:none !important;}` +
   // 記録の無い録画・ニコ動の動画では、スクショ・再読み込みは、この動画を対象にできない。
   // コメビュは、その動画の保存行を開く（読み上げは過去のコメントなので押せないまま）。
@@ -427,8 +433,7 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}` +
-  // 動画では横の欄の発言欄を出さないので、右下の鉛筆と「話して入力」も出さない
-  REPLAY_COMPOSE_SELECTORS.map((x) => `html[${VIDEO_WATCH_ROOT_ATTR}="1"] ${x}`).join(',') +
+  REPLAY_COMPOSE_SELECTORS.map((x) => `html[${VIDEO_WATCH_ROOT_ATTR}="1"]:not([${VIDEO_COMPOSE_ATTR}]) ${x}`).join(',') +
   '{display:none !important;}';
 
 /**
@@ -563,6 +568,12 @@ export function installViewerBehaviorBoardFromStorage(opts) {
     embeddedVideoService = bakedId.service;
   }
 
+  /** 発言欄を出すか・どこへ送るかを、いまの動画に合わせる */
+  const syncCompose = () => {
+    applyVideoComposeMark(doc, pageTabService);
+    opts.onVideoPage?.();
+  };
+
   const refresh = () => {
     const sequence = ++refreshSequence;
     try {
@@ -616,6 +627,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           else if (ytLiveNow) ytVideoHold = { tabId: null, at: 0 };
           const markVideo = shouldMarkVideoWatch({ html, urlIsVideoOnly, ytKindVideo, ytHold });
           applyVideoWatchRootMark(doc, markVideo, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold || !!html ? 'youtube-video' : '')));
+          syncCompose();
           // v0.1.2375: 同じ動画で前に戻せた名簿の方が多ければ、読みを待たずにそれを塗る。人数を減らさない
           const card = planned.wrap?.card;
           const kept = card?.rosterInArchive ? popVideoRosterKeeper.peek(videoWatchCardArchiveKey(card, planned.wrap)) : null;
@@ -691,6 +703,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       pageTabKey = key;
       pageTabService = service;
       pageTabUrl = url;
+      syncCompose();
       pageTabId = key && tab && typeof tab.id === 'number' ? tab.id : null;
       if (!changed && !forceRefresh) return;
       refresh();
@@ -794,11 +807,11 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   }
   if (embeddedVideoKey) notePageTab({ url: bakedUrl }, true);
   refresh();
-  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey, url: pageTabUrl, card: pageCardWrap } : null) };
+  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey, url: pageTabUrl, card: pageCardWrap, tabId: pageTabId } : null) };
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean, autoMore?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, url?: string, card?: any } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean, autoMore?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, url?: string, card?: any, tabId?: number | null } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**
@@ -818,7 +831,7 @@ export function pulseVideoPageTabForSidePanel() {
 /**
  * v0.1.2280: 横の欄が照合に使っている前面の動画ページの身元(無ければ null)。詳しい状況の計器が、ニコ動の動画のときに使う
  *   v0.1.2291: card = いまのページ用に塗った動画のカード(マーケHTML のボタンの対象)。
- * @returns {{ service: string, key: string, url?: string, card?: any } | null}
+ * @returns {{ service: string, key: string, url?: string, card?: any, tabId?: number | null } | null}
  */
 export function videoPageIdentityForSidePanel() {
   try {

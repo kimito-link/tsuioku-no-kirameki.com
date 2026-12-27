@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copiedPageRemovalNotes, releaseRemovalNotes } from './release-removal-notes.mjs';
+import { archiveBlankLineNotes, copiedPageRemovalNotes, releaseRemovalNotes } from './release-removal-notes.mjs';
 
 const features = [{ name: 'ポリシーと履歴', anchors: [{ file: 'privacy.html', contains: 'プライバシーポリシー' }] }];
 const page = (/** @type {string} */ box, link = '<a>プライバシーポリシー</a>') =>
@@ -60,5 +60,21 @@ describe('版上げで作り直す写しの画面から消えた分の宣言', (
     expect(copiedPageRemovalNotes({
       copy: 'yt.html', sourceBefore: before, sourceAfter: '<p id="edit" class="n"></p>', copyBefore: before, copyAfter: ''
     })).toEqual([]);
+  });
+});
+
+describe('更新履歴の書庫から空行だけが消えたときの宣言', () => {
+  it('中身のある行が全部残っていれば宣言する', () => {
+    expect(archiveBlankLineNotes('a\n\n\nb\n', 'new\na\nb\n')).toEqual([
+      expect.stringMatching(/^消してよい: src\/lib\/changelog-archive\.js（理由: .+）$/)
+    ]);
+  });
+
+  it('中身のある行が1行でも減ったら宣言しない', () => {
+    expect(archiveBlankLineNotes('a\n\n\n\nb\n', 'a\n')).toEqual([]);
+  });
+
+  it('行が減っていなければ宣言しない', () => {
+    expect(archiveBlankLineNotes('a\nb\n', 'new\na\nb\n')).toEqual([]);
   });
 });

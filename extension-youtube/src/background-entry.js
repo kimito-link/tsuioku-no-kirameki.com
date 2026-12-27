@@ -2023,7 +2023,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return { added: res.newlyAdded.length, total: res.totalCount };
     })
       .then((res) => sendResponse(res))
-      .catch((err) => sendResponse({ added: 0, error: String(err) }));
+      .catch((err) => {
+        resetYtCommentsDb(); // 切れたつながりのままだと、送り直しも全部失敗する
+        sendResponse({ added: 0, error: String(err) });
+      });
     return true;
   }
   if (message.type === 'YT_BACKFILL_DONE') {

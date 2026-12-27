@@ -7,7 +7,7 @@ import {
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
-import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
+import { firstYtReplayContinuation, readYtReplayChat, saveYtReplayItems } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
@@ -1240,13 +1240,17 @@ function setupLiveChatObserver() {
 
   const flushBatch = () => {
     flushTimer = null;
+    if (!boundVideoId) { // /@名前/live では、どの配信か後から分かる。分かるまで持っておく
+      pendingBatch = pendingBatch.slice(-MAX_SEEN_IDS);
+      return;
+    }
     const filterLabel = readChatFilterLabel();
     if (pendingBatch.length === 0 && filterLabel === lastFilterLabel) return;
     lastFilterLabel = filterLabel;
 
     const items = pendingBatch;
     pendingBatch = [];
-    if (!boundVideoId || retired) return;
+    if (retired) return;
     chatSender.send({ videoId: boundVideoId, chatFilterLabel: filterLabel, items });
   };
 
@@ -1303,6 +1307,10 @@ function setupLiveChatObserver() {
   const checkVideoSwitch = () => {
     const vid = resolveCurrentVideoId();
     noteFrameTopMismatch();
+    if (!boundVideoId) { // 初めて分かっただけで、別の配信へ移ったのではない
+      boundVideoId = vid;
+      return;
+    }
     // チャット欄自身の印で配信が分かるときは、その印が変わった(=このチャット欄が別の配信のチャットに移った)ときだけ区切る。
     //   親のページだけが別の配信へ移っても、このチャット欄の中身はこのチャット欄の配信のものとして記録し続ける。
     if (chatFrameOwnVideoId()) {
@@ -1344,6 +1352,9 @@ function setupLiveChatObserver() {
   //   記録に印を付け、入口(ytNicoShim)が時計として読まないようにする。
   const isReplay = String(window.location.pathname || '').startsWith('/live_chat_replay');
 
+  /** @type {WeakSet<Element>} 番号が入らず、代わりの番号で記録したギフトの行 */
+  const unnumberedGifts = new WeakSet();
+
   const inspectElement = (el, retryCount = 0) => {
     if (!el || typeof el.tagName !== 'string') return;
     checkVideoSwitch();
@@ -1373,6 +1384,17 @@ function setupLiveChatObserver() {
       return;
     }
     if (rawId && seenWithIconIds.has(rawId)) return;
+
+    if (!rawId && el.matches('yt-gift-message-view-model')) {
+      // ギフトの番号は、行が出たあとに入ることがある。少し待ち、代わりの番号で記録した行は、あとから番号が入っても2件にしない
+      const numbered = el.hasAttribute('data-nl-gift-id');
+      if (numbered && unnumberedGifts.has(el)) return;
+      if (!numbered && retryCount < 5) {
+        setTimeout(() => inspectElement(el, retryCount + 1), 400);
+        return;
+      }
+      if (!numbered) unnumberedGifts.add(el);
+    }
 
     const parsed = parseYtChatElement(el);
     if (!parsed) {
@@ -2068,8 +2090,7 @@ function setupArchiveBackfillRunner() {
         onItems: async (items) => {
           const size = items[0].kind === 'yt_gift' ? items.length : 200; // ギフトは照らし合わせるので分けない(ytJewelGift.js)
           for (let i = 0; i < items.length; i += size) {
-            const r = await ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + size) } });
-            added += Number(r?.added || 0);
+            added += await saveYtReplayItems(() => ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + size) } }), sleep);
           }
         },
       });
