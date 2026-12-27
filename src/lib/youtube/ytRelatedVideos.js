@@ -3,6 +3,8 @@
 // 【この箱に入らないもの】通信(ページに出ている分を読むだけ)・保存(裏方の publishVideoWatchCard)。
 // りんく 2026-11-30「関連になにがでているかなども」。新しい通信・権限は足さない。
 
+import { readYtLockupMeta } from './ytLockupMeta.js';
+
 /** 一度に持つ関連動画の数(右の欄に最初に出る数より少し多め) */
 export const YT_RELATED_MAX = 30;
 
@@ -111,6 +113,7 @@ export function ytRelatedVideosFromDom(doc) {
       if (!a) continue;
       const titleEl = el.querySelector('#video-title, h3 [title], h3, .yt-lockup-metadata-view-model__title');
       const title = titleEl?.getAttribute?.('title') || titleEl?.textContent || a.getAttribute('title') || '';
+      const lockup = readYtLockupMeta(el);
       const rows = Array.from(el.querySelectorAll('.yt-content-metadata-view-model__metadata-row, #metadata-line span, ytd-channel-name #text'))
         .map((x) => str(x.textContent, 120))
         .filter(Boolean);
@@ -120,15 +123,15 @@ export function ytRelatedVideosFromDom(doc) {
       const parts = metaRow.split(/[•・]/).map((x) => x.trim()).filter(Boolean);
       const viewsText = parts.find((x) => /回|視聴|views|watching/.test(x)) || '';
       const whenText = parts.find((x) => /前|ago|配信/.test(x) && x !== viewsText) || '';
-      const isLive = ytRelatedItemLooksLive(el);
+      const isLive = lockup ? lockup.isLive : ytRelatedItemLooksLive(el);
       const img = el.querySelector('img[src^="https://"]');
       raw.push({
         url: a.getAttribute('href') || '',
         title,
-        channel,
+        channel: lockup ? lockup.channel : channel,
         channelUrl: chA ? chA.getAttribute('href') || '' : '',
-        viewsText,
-        whenText,
+        viewsText: lockup ? lockup.viewsText : viewsText,
+        whenText: lockup ? lockup.whenText : whenText,
         isLive,
         thumb: img ? img.getAttribute('src') || '' : '',
       });

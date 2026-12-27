@@ -495,12 +495,12 @@ function youtubeOwnerFollowerSample(doc, noun) {
     }
   }
   const rootEl = /** @type {{ documentElement?: Element, getAttribute?: (n: string) => string | null, URL?: string }} */ (doc);
-  const attr = (/** @type {string} */ name) =>
-    String(rootEl.documentElement?.getAttribute?.(name) || rootEl.getAttribute?.(name) || '');
+  const html = rootEl.documentElement;
   // 動画を移った直後は、まだ前の動画の数が書かれている。どの動画の数かの印が今の動画と違えば使わない
-  const writtenFor = attr('data-nl-yt-subscribers-video-id');
+  const writtenFor = String(html?.getAttribute?.('data-nl-yt-subscribers-video-id') || '');
   const nowVideo = writtenFor ? parseYtVideoIdFromUrl(String(rootEl.URL || '')) : '';
-  const published = writtenFor && nowVideo && writtenFor !== nowVideo ? '' : attr('data-nl-yt-subscribers');
+  const isStale = !!nowVideo && writtenFor !== nowVideo;
+  const published = isStale ? '' : String(html?.getAttribute?.('data-nl-yt-subscribers') || rootEl.getAttribute?.('data-nl-yt-subscribers') || '');
   const fromAttr = parseFollowerCountText(published);
   if (fromAttr?.rounded) bestRounded = preferPreciseCompact(bestRounded, fromAttr);
   if (exact && !(bestRounded && isMisparsedExactCount([bestRounded], exact.count, false))) {
