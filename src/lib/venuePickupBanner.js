@@ -40,8 +40,11 @@ export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 /**
  * 本文の段に残す幅(本文の文字の em)。これより狭くなるくらいなら段を折り返す。
  * 日本語の本文が1行に数文字しか入らない縦長の列にならない幅。
+ * 8 だと窓の幅 400〜440・520〜600 で、本文の段が顔の横や大きさボタンの横に残ったまま 1行 8〜11文字ぶんまで細くなり、
+ * ボタンが下の段へ下りる 480 や、本文の段が顔の下へ回る 360 より本文が細くなっていた（headless 実測）。
+ * 15 にすると、本文の段が細くなる前にボタンが下の段へ下り、顔の横に入らないときは顔の下へ回って吹き出しの幅いっぱいを使う。
  */
-export const PICKUP_BODY_LINE_EM = 8;
+export const PICKUP_BODY_LINE_EM = 15;
 
 /**
  * 本文を、行をまたいで割ってはいけないまとまり（文節）に分ける。
@@ -102,6 +105,25 @@ export function splitPickupPhrases(text) {
   return out;
 }
 
+
+/**
+ * 1行より長い文節を、中で折ってよいまとまりに分けるときの「前のまとまりへつなぐ語」か。
+ *   助詞・助動詞・送り仮名は前へつなぐ。ひらがなだけの語でも「よろしく」「お願い」のように
+ *   自分で意味を持つ長い語の前では折ってよい（全部つなぐと文節が1つのかたまりになり、
+ *   どこでも折れる扱いに落ちて「…お願いし / ます」のように語尾だけが次の行へ落ちていた）。
+ * @param {string} prevText 直前までのまとまり @param {string} word 次の語 @returns {boolean}
+ */
+const PICKUP_INNER_TAIL = /^(しょう|しよう|ました|ません|でした|だろう)$/;
+export function pickupJoinsPreviousChunk(/** @type {string} */ prevText, /** @type {string} */ word) {
+  const prev = String(prevText || '');
+  const head = String(word || '');
+  if (!prev || !head) return false;
+  if (PICKUP_NO_START.test(head) || PICKUP_GLUE.has(head)) return true;
+  if (/^\s+$/.test(head) || /^\s+$/.test(prev) || /[っッ]$/.test(prev)) return true;
+  if (PICKUP_KANJI_END.test(prev) && /^[ぁ-ゖ一-鿿々]/.test(head)) return true;
+  if (/^[ぁ-ゖ]+$/.test(head) && Array.from(head).length <= 2) return true;
+  return PICKUP_INNER_TAIL.test(head);
+}
 
 /**
  * 会場 CSS に差し込む PICK UP の見た目。ニコ生も他の配信もこの1つ。

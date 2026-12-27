@@ -12,6 +12,7 @@ import {
   normalizeVenuePickupScale,
   PICKUP_BODY_LINE_EM,
   splitPickupPhrases,
+  pickupJoinsPreviousChunk,
   venuePickupScaledWidth,
   clampVenuePickupPx,
   normalizeVenuePickupSavedPos,
@@ -215,6 +216,131 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
    *   以前は overflow-wrap: anywhere で、どの文字の間でも折れたので「お金を稼 / ぐ才能ある」「寒い上に水も冷 / たい」になった。
    *   文節そのものが1行より長いときだけ、その文節の中を語の境目で折る。語も1行より長いときだけ、その語の中で折る。
    */
+  /**
+   * 1行より長いまとまりを、語の境目で複数行に折る。<br> を入れて折れたら true。
+   *   折れ目の候補は語の境目。行頭に来られない語（助詞・助動詞・送り仮名）の前と、漢字が続く途中は候補にしない。
+   *   候補だけでどの行も収められないとき（長い英数字など）だけ、文字の間も候補にする。
+   *   行数をいちばん少なくしたうえで、いちばん長い行がいちばん短くなる折り方を選ぶ（最後の行に1〜2文字だけ残さない）。
+   */
+  const breakLongChunk = (/** @type {HTMLElement} */ c, /** @type {number} */ avail) => {
+    const wds = [...c.querySelectorAll('.nlsb-pickup__wd')].filter((w) => w instanceof HTMLElement);
+    if (wds.length < 2 && !(c.textContent || '').length) return false;
+    /** @type {{ node: Text, offset: number, endNode: Text, endOffset: number, before: string, after: string, wordStart: boolean }[]} */
+    /** @type {{ node: Text, text: string, wordStart: boolean }[]} */
+    const chars = [];
+    for (const wd of wds.length ? wds : [c]) {
+      // 語の中の文字が複数のテキスト節に分かれていることがある（「まで」が「ま」「で」）。全部の文字を順に見る。
+      const walker = wd.ownerDocument.createTreeWalker(wd, NodeFilter.SHOW_TEXT);
+      let tn;
+      let first = true;
+      while ((tn = walker.nextNode())) {
+        if (!(tn instanceof Text)) continue;
+        let off = 0;
+        for (const ch of Array.from(tn.data)) {
+          chars.push({ node: tn, text: ch, wordStart: first && off === 0 && chars.length > 0 });
+          off += ch.length;
+        }
+      }
+      first = false;
+    }
+    if (chars.length < 2) return false;
+    const left = c.getBoundingClientRect().left;
+    const xOf = (/** @type {number} */ i) => {
+      if (i >= chars.length) {
+        const last = chars[chars.length - 1];
+        const rg = document.createRange();
+        rg.setStart(last.node, last.node.data.length);
+        rg.collapse(true);
+        const q = rg.getBoundingClientRect();
+        return q.left || c.getBoundingClientRect().right;
+      }
+      const rg = document.createRange();
+      rg.setStart(chars[i].node, 0);
+      // offset within node
+      let o = 0;
+      for (let k = 0; k < i; k += 1) if (chars[k].node === chars[i].node) o += chars[k].text.length;
+      rg.setStart(chars[i].node, o);
+      rg.collapse(true);
+      return rg.getBoundingClientRect().left;
+    };
+    void left;
+    /** @type {number[]} */
+    const xs = [];
+    for (let i = 0; i <= chars.length; i += 1) xs.push(xOf(i));
+    const width = (/** @type {number} */ a, /** @type {number} */ b) => xs[b] - xs[a];
+    const textOf = (/** @type {number} */ a, /** @type {number} */ b) => chars.slice(a, b).map((x) => x.text).join('');
+    const wordAfter = (/** @type {number} */ i) => {
+      let e = i + 1;
+      while (e < chars.length && !chars[e].wordStart) e += 1;
+      return textOf(i, e);
+    };
+    // 行頭に来てもまだ読める語の前か。助詞・語尾（ましょう の しょう 等）・1文字のかなの前では折らない。
+    const softStart = (/** @type {number} */ i) => {
+      const prev = textOf(0, i);
+      const next = wordAfter(i);
+      if (/^[ごお]$/.test(next)) return true;
+      if (!pickupJoinsPreviousChunk(prev, next)) return true;
+      if (/^(しま|いたし|くださ|なさ)$/.test(next)) return true;
+      return false;
+    };
+    const allowed = (/** @type {number} */ i, /** @type {boolean} */ loose) => {
+      if (!chars[i].wordStart) return loose && !/^[んンぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶー〜～、。，．,.！？!?]$/.test(chars[i].text);
+      return softStart(i);
+    };
+    const solve = (/** @type {boolean} */ loose) => {
+      const n = chars.length;
+      /** @type {number[]} */
+      const cand = [0];
+      for (let i = 1; i < n; i += 1) if (allowed(i, loose)) cand.push(i);
+      cand.push(n);
+      const m = cand.length;
+      const INF = Infinity;
+      /** @type {number[]} */
+      const lines = new Array(m).fill(INF);
+      /** @type {number[]} */
+      const worst = new Array(m).fill(INF);
+      /** @type {number[]} */
+      const prev = new Array(m).fill(-1);
+      lines[0] = 0; worst[0] = 0;
+      for (let j = 1; j < m; j += 1) {
+        for (let k = j - 1; k >= 0; k -= 1) {
+          const w = width(cand[k], cand[j]);
+          if (w > avail + 0.5) break;
+          if (lines[k] === INF) continue;
+          // 語の途中で折るより、語の境目で折るほうを選ぶ。
+          const ln = lines[k] + 1 + (cand[j] < n && !chars[cand[j]].wordStart ? 0.25 : 0);
+          const wo = Math.max(worst[k], w);
+          if (ln < lines[j] || (ln === lines[j] && wo < worst[j] - 0.5)) { lines[j] = ln; worst[j] = wo; prev[j] = k; }
+        }
+      }
+      if (lines[m - 1] === INF) return null;
+      /** @type {number[]} */
+      const cuts = [];
+      for (let j = prev[m - 1]; j > 0; j = prev[j]) cuts.push(cand[j]);
+      return cuts.reverse();
+    };
+    let cuts = solve(false);
+    if (!cuts || cuts.some((i) => !chars[i].wordStart)) {
+      const strict = solve(false);
+      const looseCuts = solve(true);
+      cuts = strict && !(looseCuts && looseCuts.length < strict.length) ? strict : (looseCuts || strict);
+    }
+    if (!cuts || !cuts.length) return false;
+    const doc = c.ownerDocument;
+    for (const i of cuts) {
+      const br = doc.createElement('br');
+      const ch = chars[i];
+      let o = 0;
+      for (let k = 0; k < i; k += 1) if (chars[k].node === ch.node) o += chars[k].text.length;
+      if (o === 0) ch.node.parentNode?.parentNode?.insertBefore(br, ch.node.parentNode);
+      else {
+        const tail = ch.node.splitText(o);
+        // 語の途中で折るときは、その文字の直前（同じ語の span の中）に入れる。
+        tail.parentNode?.insertBefore(br, tail);
+      }
+    }
+    return true;
+  };
   const fitBodyWrap = () => {
     const body = root.querySelector('.nlsb-pickup__body');
     if (!(body instanceof HTMLElement)) return;
@@ -255,9 +381,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       if (!(ph instanceof HTMLElement)) continue;
       // 前回のまとめを戻す
       for (const wbr of [...ph.querySelectorAll('wbr')]) wbr.remove();
+      for (const br of [...ph.querySelectorAll('br')]) br.remove();
       for (const ck of [...ph.querySelectorAll('.nlsb-pickup__ck')]) ck.replaceWith(...ck.childNodes);
       ph.removeAttribute('data-split');
       for (const wd of ph.querySelectorAll('.nlsb-pickup__wd')) wd.removeAttribute('data-split');
+      for (const wd of ph.querySelectorAll('.nlsb-pickup__wd')) if (wd instanceof HTMLElement) wd.style.removeProperty('font-size');
       if (ph.getBoundingClientRect().width <= avail + 0.5) continue;
       // 文節が1行より長い。まだ縮められるなら縮めて文節を割らない。最小の大きさでも入らないときだけ、
       //   文節の中の「かな以外で始まる語」の前で折る（かなで始まる語＝送り仮名・助詞の続きでは折らない）。
@@ -270,7 +398,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
         const head = (wd.textContent || '').replace(/\u2060/g, '');
         const prevText = ck ? ck.textContent || '' : '';
         const urlBreak = isUrlPh ? /\/$/.test(prevText) : /[/:\-_?=&.]$/.test(prevText);
-        const join = ck && !isUrlPh && /^[\u3041-\u3096]/.test(head) && !urlBreak;
+        const join = !!ck && !isUrlPh && !urlBreak && pickupJoinsPreviousChunk(prevText, head);
         if (!join) {
           if (ck) ph.insertBefore(doc.createElement('wbr'), wd);
           ck = doc.createElement('span');
@@ -281,8 +409,27 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       }
       for (const c of ph.querySelectorAll('.nlsb-pickup__ck')) {
         if (c.getBoundingClientRect().width > avail + 0.5) {
-          c.setAttribute('data-split', '');
-          for (const wd of c.querySelectorAll('.nlsb-pickup__wd')) wd.setAttribute('data-split', '');
+          // まとまり自体が1行より長い。どこでも折れる扱い(overflow-wrap: anywhere)にすると
+          //   「ありがとうございま / した」「ここまでにし / ましょう」のように語尾だけが次の行へ落ちる。
+          //   まとまりの中の語の境目から、どの行も短くなりすぎず行の長さがそろう折り方を選んで <br> で折る。
+          // URL の「/」で区切ったまとまりが1行より少しだけ長いとき（幅320でチャンネルIDが約248px・本文の幅240px）、
+          //   どこでも折れる扱いにすると「UCjg5- / lUiUzdmzzBRY9Xqrhw」のように「-」の後ろでIDの途中が切れていた。
+          //   そのまとまりの文字だけを、1行に収まる大きさまで小さくして折らない（12px より小さくなるときは従来どおり折る）。
+          let urlFitted = false;
+          if (isUrlPh) {
+            const cw = c.getBoundingClientRect().width;
+            const fs = parseFloat(getComputedStyle(c).fontSize) || 0;
+            const fit = cw > 0 && fs > 0 ? Math.floor(fs * (avail / cw) * 0.98 * 100) / 100 : 0;
+            if (fit >= 12 && fit < fs) {
+              for (const wd of c.querySelectorAll('.nlsb-pickup__wd')) if (wd instanceof HTMLElement) wd.style.fontSize = fit + 'px';
+              urlFitted = c.getBoundingClientRect().width <= avail + 0.5;
+              if (!urlFitted) for (const wd of c.querySelectorAll('.nlsb-pickup__wd')) if (wd instanceof HTMLElement) wd.style.removeProperty('font-size');
+            }
+          }
+          if (!urlFitted && (isUrlPh || !breakLongChunk(/** @type {HTMLElement} */ (c), avail))) {
+            c.setAttribute('data-split', '');
+            for (const wd of c.querySelectorAll('.nlsb-pickup__wd')) wd.setAttribute('data-split', '');
+          }
         }
       }
     }
