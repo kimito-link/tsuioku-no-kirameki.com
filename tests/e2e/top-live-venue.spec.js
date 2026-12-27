@@ -73,3 +73,21 @@ test('流れている配信が無ければ理由を出し、ボタンを隠す�
     await expect(page.locator('.nlsb-toggle'), s.top).toHaveCount(0);
   }
 });
+
+// 位置は 2026-12-27 に本物のふわっちで測ったもの(1280×800 と 640×1100)
+for (const [width, height, bar, close] of [[1280, 800, 86, 23], [640, 1100, 134, 47]]) {
+  test(`ふわっちの Cookie 案内の「閉じる」を、会場のボタンが隠さない(${width}×${height})`, async ({ context }) => {
+    await prepare(context);
+    const page = await context.newPage();
+    await page.setViewportSize({ width, height });
+    // 案内は拡張のボタンより先に出ていることも、後から出ることもある
+    await page.addInitScript(([h, top]) => {
+      document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('beforeend',
+        `<div class="cc-window" style="position:fixed;inset:auto 0 0;height:${h}px;z-index:9999;background:#ccc"><a class="cc-btn cc-dismiss" style="position:absolute;right:29px;top:${top}px;width:140px;height:40px" onclick="this.parentNode.style.display='none'">閉じる</a></div>`));
+    }, [bar, close]);
+    await page.goto(SITES.ふわっち.top);
+    await expect(page.locator('.nlsb-toggle')).toBeVisible();
+    await page.locator('.cc-dismiss').click({ timeout: 3000, position: { x: 100, y: 20 } });
+    await expect(page.locator('.cc-window')).toBeHidden();
+  });
+}
