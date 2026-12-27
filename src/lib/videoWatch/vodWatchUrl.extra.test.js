@@ -68,6 +68,13 @@ const ROUND_TRIPS = [
     href: 'https://mixch.tv/official/archive/abc123',
   },
   {
+    pageKey: 'mxmov:HNnBL3fV',
+    platform: 'mixch',
+    videoId: 'HNnBL3fV',
+    ownerId: '',
+    href: 'https://mixch.tv/m/HNnBL3fV',
+  },
+  {
     pageKey: 'wwarc:12345',
     platform: 'whowatch',
     videoId: '12345',

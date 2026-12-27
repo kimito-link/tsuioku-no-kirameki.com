@@ -2519,7 +2519,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   const lv = COMEVIEW_LV_RE.test(String(msg.liveId || '')) ? String(msg.liveId) : '';
   const base = chrome.runtime.getURL('venue.html');
-  const url = lv ? `${base}?lv=${lv}` : base;
+  // ページ内の会場に入力欄が出ていないとき(タイムシフトなど)は、別ウィンドウにも出さない印を渡す(venue-entry.js が読む)。
+  const noCompose = msg.noCompose === true ? '&nocompose=1' : '';
+  const url = lv ? `${base}?lv=${lv}${noCompose}` : base;
   (async () => {
     try {
       // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く。

@@ -8,6 +8,7 @@ import { YT_VENUE_OVERLAY } from './ytVenueOverlayPrep.js';
 import '../../src/lib/extDocBusyCensusBoot.js';
 import { mountVenueStandalone } from '../../src/extension/venueBar.js';
 import { ytVenueStandaloneOptions } from './ytVenueStandaloneSources.js';
+import { ytVenueStandaloneComposeOptions } from './ytVenueStandaloneCompose.js';
 import { ytVenueWindowPage } from './ytVenueWindowPage.js';
 import { venueStandalonePlatform } from '../../src/lib/platform/venuePagePlatform.js';
 
@@ -16,5 +17,5 @@ const liveId = sp.get('lv');
 if (liveId) {
   const statPlatform = venueStandalonePlatform(sp);
   // 視聴ページに重ねた会場では、真ん中の場所にページの本物のプレーヤーが映る
-  mountVenueStandalone(liveId, { ...ytVenueStandaloneOptions(liveId), ...(statPlatform ? { statPlatform } : {}), ...(YT_VENUE_OVERLAY ? {} : { windowPage: ytVenueWindowPage(liveId) }) });
+  mountVenueStandalone(liveId, { ...ytVenueStandaloneOptions(liveId), ...(statPlatform ? { statPlatform } : {}), ...ytVenueStandaloneComposeOptions(liveId, sp, statPlatform), ...(YT_VENUE_OVERLAY ? {} : { windowPage: ytVenueWindowPage(liveId) }) });
 }
