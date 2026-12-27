@@ -20,7 +20,8 @@
     "src/lib/youtube/ytJewelGift.js",
     "src/lib/youtube/ytJewelGift.test.js",
     "tests/e2e/instagram-post.spec.js",
-    "tests/e2e/yt-chat-recording.spec.js"
+    "tests/e2e/yt-chat-recording.spec.js",
+    "scripts/feature-map.mjs"
   ],
   "reviewers": [
     {
