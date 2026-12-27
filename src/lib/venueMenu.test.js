@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VENUE_MENU_CSS, createVenueControls, venueControlsFit, venueVoiceNoteLabel } from './venueMenu.js';
-import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
+import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_SILENT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
 import { voiceEngineDeviceNote } from './voiceLoadingState.js';
 
 const mk = (/** @type {string} */ tag, /** @type {string} */ cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -137,6 +137,7 @@ describe('読み上げの印', () => {
   it('伝えることがあるときだけ、短い言葉で出す', () => {
     expect(venueVoiceNoteLabel({})).toBe('');
     expect(venueVoiceNoteLabel({ lag: VOICE_ENGINE_MISSING_LIGHT_TEXT, error: true })).toBe('PCの声 ?');
+    expect(venueVoiceNoteLabel({ lag: VOICE_LIGHT_SILENT_TEXT })).toBe('声が出ません ?');
     expect(venueVoiceNoteLabel({ lag: VOICE_LIGHT_BLOCKED_TEXT })).toBe('押すと声が出ます');
     expect(venueVoiceNoteLabel({ loading: true })).toBe('声の準備中 ?');
     expect(venueVoiceNoteLabel({ error: true })).toBe('声が出ません ?');

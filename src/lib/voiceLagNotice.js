@@ -55,7 +55,10 @@ export const VOICE_LIGHT_ACTIVE_TEXT = 'VOICEVOX が追いつかないので、�
  *   初めて入れた人が「声が出た」まま、より良い声への道(VOICEVOX)と、起動すれば勝手に切り替わることを知れるように。
  *   裏取り: voicePlayer._connect が生存確認に失敗し、shouldFallbackToLightWhenEngineMissing が true のときだけ diag.engineMissingLight=true。
  */
-export const VOICE_ENGINE_MISSING_LIGHT_TEXT = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+export const VOICE_ENGINE_MISSING_LIGHT_TEXT = 'いまは PC の声で読んでいます';
+
+/** 2026-12-27: PC の声が続けて鳴らなかった間(createLightVoiceHealth.silent)。休みながら試し直し、鳴れば上の一言に戻る。 */
+export const VOICE_LIGHT_SILENT_TEXT = 'PC の声が鳴っていません。少し待って自動で試し直します';
 
 /**
  * 2026-12-15: 上の一言の隣に出す、VOICEVOX の入手案内。
@@ -63,9 +66,12 @@ export const VOICE_ENGINE_MISSING_LIGHT_TEXT = 'VOICEVOX が見つからない�
  *   「8秒以内」の裏取り: voicePlayer.VOICE_ENGINE_RETRY_MS は 8000。見つからない間は
  *   _scheduleEngineRetry がその間隔で生存確認し、つながったら _setEngineMissing(false) で VOICEVOX の声へ戻る
  *   （コメビュの scheduleVoiceEngineRetry も同じ定数）。起動ボタンは置かない。
- *   2026-12-22: 起動すれば戻ることは隣の一言(VOICE_ENGINE_MISSING_LIGHT_TEXT)が言っているので、ここでは繰り返さず入手先だけ伝える。
+ *   2026-12-27: 隣の一言(VOICE_ENGINE_MISSING_LIGHT_TEXT)は今の声だけを言い、VOICEVOX の話はここだけに置く(同じ話を2回しない)。
  */
-export const VOICEVOX_GUIDE_TEXT = 'VOICEVOX は無料で使えます';
+/* 2026-12-27 りんく「立ち上げるメリットがわかったほうがいい」。PC の声(入っている数種を高さだけ変える)との実際の違いだけを書く。 */
+export const VOICEVOX_GUIDE_TEXT = 'VOICEVOX（無料）を起動すると自動で切り替わり、ずんだもんなど声の種類が増えます。人ごとに好きな声も選べます';
+/** コメビュで、押した人にだけ上の説明を開く見出し(会場は「PCの声 ?」がその役)。VOICEVOX なしで使えるので勧めて見せない。 */
+export const VOICEVOX_GUIDE_SUMMARY = 'VOICEVOX の声も使えます';
 /** 入手先のリンク文言。飛び先は voicevoxGuide.VOICEVOX_OFFICIAL_URL だけ。 */
 export const VOICEVOX_GUIDE_LINK_LABEL = '公式サイトから入手';
 /** 一度押したら案内を出さない。 */
@@ -114,13 +120,15 @@ export function decideVoiceGpuTip(diag, gpuCapable) {
 
 /**
  * @param {boolean} prevShown 直前に出していたか
- * @param {{ e2eAvgMs?: number, upstreamEmaMs?: number, queueNow?: number, warmSynthEmaMs?: number, warmSynthSamples?: number, coldSynthMaxMs?: number, voiceOverloaded?: boolean, lightVoiceActive?: boolean, lightVoiceBlocked?: boolean, engineMissingLight?: boolean }} diag
+ * @param {{ e2eAvgMs?: number, upstreamEmaMs?: number, queueNow?: number, warmSynthEmaMs?: number, warmSynthSamples?: number, coldSynthMaxMs?: number, voiceOverloaded?: boolean, lightVoiceActive?: boolean, lightVoiceBlocked?: boolean, lightVoiceSilent?: boolean, engineMissingLight?: boolean }} diag
  * @param {{ gpuCapable?: boolean|null }} [_opts] 2026-11-01 から GPU の案内は decideVoiceGpuTip へ移した(呼び出し側の互換のため受け取るだけ)
  * @returns {{ shown: boolean, lagMs: number, text: string }}
  */
 export function decideVoiceLagNotice(prevShown, diag, _opts = {}) {
   // 2026-11-09: Chrome に止められて無音のときは、何をすれば鳴るかを最優先で出す(声の切り替えより先)。
   if (diag?.lightVoiceBlocked === true) return { shown: true, lagMs: -1, text: VOICE_LIGHT_BLOCKED_TEXT };
+  // 2026-12-27: PC の声も鳴っていないのに「PC の声で読んでいます」と出さない。
+  if (diag?.engineMissingLight === true && diag?.lightVoiceSilent === true) return { shown: true, lagMs: -1, text: VOICE_LIGHT_SILENT_TEXT };
   // 2026-12-05: VOICEVOX が居ないので PC の声で読んでいる(混雑とは理由が違うので文言を分ける)。
   if (diag?.engineMissingLight === true) return { shown: true, lagMs: -1, text: VOICE_ENGINE_MISSING_LIGHT_TEXT };
   // 2026-11-03: 軽い声で読んでいる間は、遅れではなく「声を切り替えた」ことを伝える(遅れの平均は VOICEVOX の頃の値)。

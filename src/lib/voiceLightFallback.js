@@ -28,21 +28,50 @@ export const LIGHT_VOICE_MAX_CHARS = 60;
  *   (短い「てすと」1回なのでエンジンの邪魔は小さい・YouTube 版 0.1.94 で確認)。
  */
 export const LIGHT_VOICE_PROBE_INTERVAL_MS = 6000;
+/** PC の声がこの回数続けて鳴らなければ、いったん休む。 */
+export const LIGHT_VOICE_FAIL_LIMIT = 3;
+/** 休む長さ。鳴らないたびに倍にし、上限で止める。 */
+export const LIGHT_VOICE_REST_MS = 10000;
+export const LIGHT_VOICE_REST_MAX_MS = 60000;
+
+/**
+ * PC の声が実際に鳴っているかの正本(会場 VoicePlayer とコメビュの共通)。
+ *   2026-12-27: 3回鳴らないと二度と試さず、画面は「PC の声で読んでいます」のままだった(Kick で無音)。
+ *   休んだあとに必ず試し直し、鳴っていない間は silent() で画面に伝える。
+ */
+export function createLightVoiceHealth() {
+  let streak = 0;
+  let restUntil = 0;
+  return {
+    /** @param {boolean} started 鳴り始めたか @param {number} nowMs */
+    note(started, nowMs) {
+      if (started) { streak = 0; restUntil = 0; return; }
+      streak += 1;
+      if (streak < LIGHT_VOICE_FAIL_LIMIT) return;
+      restUntil = nowMs + Math.min(LIGHT_VOICE_REST_MAX_MS, LIGHT_VOICE_REST_MS * 2 ** (streak - LIGHT_VOICE_FAIL_LIMIT));
+    },
+    /** @param {number} nowMs */
+    usable: (nowMs) => nowMs >= restUntil,
+    silent: () => streak >= LIGHT_VOICE_FAIL_LIMIT,
+    reset() { streak = 0; restUntil = 0; }
+  };
+}
+
 /** 速さを確かめるときに VOICEVOX に頼む文(短いほどエンジンを邪魔しない)。 */
 export const LIGHT_VOICE_PROBE_TEXT = 'てすと';
 
 /**
- * 使える日本語の声を、順番が毎回同じになるように並べて返す(PC の中だけで読む声を優先)。
+ * PC の中だけで読む日本語の声を、順番が毎回同じになるように並べて返す。
+ *   ネットの声(Google 日本語など・localService が true でない)は、読む文=コメントを外のサーバーへ送るので使わない。
+ *   privacy.html §4-2 と審査の申請文(cws-submission-texts.md §2-8f)の「外部へ送信しない」はここが守る。
  * @param {readonly { name?: string, lang?: string, localService?: boolean, voiceURI?: string }[]|null|undefined} voices
  * @returns {any[]}
  */
 export function pickJapaneseVoices(voices) {
   if (!Array.isArray(voices)) return [];
-  const ja = voices.filter((v) => v && /^ja([-_]|$)/i.test(String(v.lang || '')));
-  const local = ja.filter((v) => v.localService === true);
-  // ネットに出る声(Google 日本語など)は遅れ・失敗があるので、PC の中の声が1つでもあればそれだけ使う。
-  const use = local.length ? local : ja;
-  return [...use].sort((a, b) => String(a.name || a.voiceURI || '').localeCompare(String(b.name || b.voiceURI || '')));
+  return voices
+    .filter((v) => v?.localService === true && /^ja([-_]|$)/i.test(String(v.lang || '')))
+    .sort((a, b) => String(a.name || a.voiceURI || '').localeCompare(String(b.name || b.voiceURI || '')));
 }
 
 /**

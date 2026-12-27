@@ -7,6 +7,7 @@
 import {
   VOICEVOX_GUIDE_CLOSE_LABEL,
   VOICEVOX_GUIDE_LINK_LABEL,
+  VOICEVOX_GUIDE_SUMMARY,
   VOICEVOX_GUIDE_TEXT
 } from '../lib/voiceLagNotice.js';
 import {
@@ -49,8 +50,15 @@ export function mountVoicevoxGuide(host, opts = {}) {
   const close = doc.createElement('button');
   close.type = 'button';
   close.textContent = VOICEVOX_GUIDE_CLOSE_LABEL;
-  host.replaceChildren(text, link, ...(opts.closable === false ? [] : [close]));
-  host.title = VOICEVOX_GUIDE_TEXT;
+  if (opts.closable === false) {
+    host.replaceChildren(text, link);
+  } else {
+    const details = doc.createElement('details');
+    const summary = doc.createElement('summary');
+    summary.textContent = VOICEVOX_GUIDE_SUMMARY;
+    details.append(summary, text, link);
+    host.replaceChildren(details, close);
+  }
   host.hidden = true;
 
   let seen = false;

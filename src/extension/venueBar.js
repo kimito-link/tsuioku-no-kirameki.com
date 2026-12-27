@@ -3290,7 +3290,7 @@ export function mountVenueBarButton(options = {}) {
   wireVoiceWarmupHooks(venueVoiceWarmup, () => !voicePlayer.playing && voicePlayer.queue.length === 0, () => voicePlayer.diag, chromeVoiceEngineLink()); // 裏の読み込みは両ページとも手が空いた時だけ
   wireVenueVoiceTestHook(voicePlayer); // 読み上げ試験の入口(開発版だけ)+鳴らない理由の計器(voiceTestHook.js)
   // v0.1.1794: 同じ配信をコメビュでも読んでいる時は、先に読み始めた方だけが読む(開いて ON の間だけ名乗る・voiceReaderLease.js)。
-  const venueReaderLease = startVoiceReaderLease(() => voicePlayer.enabled, liveIdFromPathname, { onPageHide: (fn) => window.addEventListener('pagehide', fn), priority: () => (open === true && tucked !== true && !isPageHidden() ? VOICE_READER_PRIO_VISIBLE : VOICE_READER_PRIO_HEADLESS), onLost: () => { try { voicePlayer.flushPendingQueue(); } catch { /* 片付けの失敗で読み上げは止めない */ } } }); // 2026-11-25: 見えている会場が読み手(閉じた会場は譲る)。引き継がれたら待ちの声は捨てる(今の1本は最後まで)
+  const venueReaderLease = startVoiceReaderLease(() => voicePlayer.enabled, liveIdFromPathname, { onPageHide: (fn) => window.addEventListener('pagehide', fn), priority: () => (open === true && (pickupWindow.isOut() || (tucked !== true && !isPageHidden())) ? VOICE_READER_PRIO_VISIBLE : VOICE_READER_PRIO_HEADLESS), onLost: () => { try { voicePlayer.flushPendingQueue(); } catch { /* 片付けの失敗で読み上げは止めない */ } } }); // 2026-11-25: 見えている会場・PICK UP を別ウィンドウで見ている会場が読み手(閉じた会場は譲る)。引き継がれたら待ちの声は捨てる(今の1本は最後まで)
   voiceBtn.addEventListener('click', () => {
     if (voicePlayer.readingWanted) {
       voicePlayer.disable();
@@ -6792,12 +6792,13 @@ export function mountVenueBarButton(options = {}) {
     const allSpeeches = result.speeches; // 席と在席の名簿は全部で作る。吹き出し・PICK UP・声は出してよい分だけ
     result.speeches = withoutHiddenNegative(allSpeeches);
     const pageHidden = isPageHidden();
-    if (open && (tucked || pageHidden) && pickupWindow.isOut() && result.speeches.length) showPickupOutside(result.speeches);
+    const pickupOut = open && pickupWindow.isOut(); // 別ウィンドウの PICK UP を見ている間は、このタブが裏でも声を続ける
+    if (pickupOut && (tucked || pageHidden) && result.speeches.length) showPickupOutside(result.speeches);
     if (!open || tucked || pageHidden) {
       voicePlayer.diag.venueGate = resolveVenueSpeechPaintSkip({
-        open, tucked, hidden: pageHidden, voiceEnabled: voicePlayer.enabled, readingWanted: voicePlayer.readingWanted,
+        open, tucked: tucked || pickupOut, hidden: pageHidden, voiceEnabled: voicePlayer.enabled, readingWanted: voicePlayer.readingWanted,
       }).venueGate;
-      if (pageHidden) {
+      if (pageHidden && !pickupOut) {
         if (voicePlayer.enabled || voicePlayer.readingWanted) hiddenSpeechBuf.push(result.speeches, { isPrimeBurst: primeBurst });
         return;
       }
@@ -7495,7 +7496,7 @@ export function mountVenueBarButton(options = {}) {
     venuePaint.kick();
     if (!voicePlayer.readingWanted) { hiddenSpeechBuf.clear(); return; }
     if (!voicePlayer.enabled) return;
-    if (open) try { voicePlayer.flushPendingQueue(); } catch { /* no-op */ }
+    if (open && !pickupWindow.isOut()) try { voicePlayer.flushPendingQueue(); } catch { /* no-op */ }
     const liveId = liveIdFromPathname();
     const receivedAt = Date.now();
     for (const sp of hiddenSpeechBuf.drain().voiceSpeeches) {

@@ -95,6 +95,7 @@ import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } fr
 import { isWwApiUrl } from '../../src/lib/whowatch/wwParse.js';
 import { createMxGiftImageResolver } from '../../src/lib/mixch/mxGiftImages.js';
 import { pickJapaneseVoices, lightVoiceToneFor } from '../../src/lib/voiceLightFallback.js';
+import { LIGHT_VOICE_START_TIMEOUT_MS } from '../../src/lib/voiceLightSpeaker.js';
 import { ytLeaderboardSig } from '../../src/lib/youtube/ytLeaderboardSig.js';
 import { normalizeSubBoardPayload, subBoardSig, SUB_BOARD_KEY_PREFIX } from '../../src/lib/platform/platformSubBoard.js';
 import { ytVoiceAssignPersistDecision, YT_VOICE_ASSIGN_PERSIST_MS } from '../../src/lib/youtube/ytVoiceAssignPersist.js';
@@ -928,7 +929,7 @@ async function getJapaneseTtsVoices() {
       name: String(v.voiceName || ''),
       voiceURI: String(v.voiceName || ''),
       lang: String(v.lang || ''),
-      localService: v.remote !== true,
+      localService: v.remote === false, // ネットの声はコメントを外へ送るので使わない(pickJapaneseVoices)
     })),
   );
 }
@@ -955,14 +956,16 @@ async function speakLightTts(text, userKey) {
       clearTimeout(timer);
       resolve({ ok: started, reason: started ? '' : 'not-started' });
     };
-    const timer = setTimeout(() => {
+    const giveUp = () => {
       try {
         chrome.tts.stop();
       } catch {
         // no-op
       }
       finish();
-    }, t.length * 400 + 5000);
+    };
+    // 読み終わりの見積もりは鳴り始めてから数える(voiceLightSpeaker.js と同じ)
+    let timer = setTimeout(giveUp, LIGHT_VOICE_START_TIMEOUT_MS);
     try {
       chrome.tts.speak(
         t,
@@ -973,8 +976,11 @@ async function speakLightTts(text, userKey) {
           rate: tone.rate,
           enqueue: false,
           onEvent: (ev) => {
-            if (ev.type === 'start') started = true;
-            else if (['end', 'interrupted', 'cancelled', 'error'].includes(ev.type)) {
+            if (ev.type === 'start') {
+              started = true;
+              clearTimeout(timer);
+              timer = setTimeout(giveUp, t.length * 400 + 5000);
+            } else if (['end', 'interrupted', 'cancelled', 'error'].includes(ev.type)) {
               if (ev.type === 'end') started = true;
               finish();
             }

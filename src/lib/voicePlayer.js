@@ -29,7 +29,8 @@ import {
   shouldProbeVoicevox,
   shouldUseLightVoice,
   shouldPauseVoicevoxFeed,
-  shouldFallbackToLightWhenEngineMissing
+  shouldFallbackToLightWhenEngineMissing,
+  createLightVoiceHealth
 } from './voiceLightFallback.js';
 import { createLightSpeaker, speakLightVoiceLine } from './voiceLightSpeaker.js';
 import { createVoiceClipCache, voiceClipKey } from './voiceClipCache.js';
@@ -196,8 +197,8 @@ export class VoicePlayer {
     /** 'auto'(既定)か 'off'(VOICEVOX だけで読む)。 */
     this.lightVoiceSetting = 'auto';
     this._lightProbeAt = 0;
-    /** 軽い声で続けて読めなかった回数。3回続いたらこの ON の間は使わない(無音のまま切り替え続けないため)。 */
-    this._lightFailStreak = 0;
+    /** 軽い声が実際に鳴っているか。続けて鳴らなければ休み、あとで試し直す(voiceLightFallback.js)。 */
+    this._lightHealth = createLightVoiceHealth();
     /**
      * 2026-11-09: PC の声が Chrome に止められている('not-allowed'=読み込み直したあと未クリック)。
      *   この間は「配信ページを1回クリックして」と画面に出し、クリックされたら数え直して再び試す。
@@ -1641,7 +1642,7 @@ export class VoicePlayer {
   voiceHoldBudgetMs() { return VOICE_PIPELINE_MAX_AGE_MS; }
 
   _lightAvailable() {
-    try { return this.lightVoiceSetting !== 'off' && this._lightFailStreak < 3 && !!this.lightSpeaker?.available(); }
+    try { return this.lightVoiceSetting !== 'off' && this._lightHealth.usable(Date.now()) && !!this.lightSpeaker?.available(); }
     catch { return false; }
   }
 
@@ -1680,7 +1681,7 @@ export class VoicePlayer {
       }
     } catch { /* 計器・切り替えの失敗は読み上げを止めない */ }
     let available = false;
-    try { available = !!this.lightSpeaker && this._lightFailStreak < 3 && this.lightSpeaker.available(); } catch { available = false; }
+    try { available = !!this.lightSpeaker && this._lightHealth.usable(Date.now()) && this.lightSpeaker.available(); } catch { available = false; }
     const on = shouldUseLightVoice({ overloaded: this._overload.overloaded, available, setting: this.lightVoiceSetting, engineMissing: this._engineMissing });
     // 2026-12-05: VOICEVOX が居ないだけの PC の声は「混雑」ではない(会場の動きを軽くする判定 venueCrowdFramePolicy に混ぜない)。
     this.diag.lightVoiceActive = on && !this._engineMissing;
@@ -1739,8 +1740,8 @@ export class VoicePlayer {
     if (started && typeof item.onAudioEnd === 'function') item.onAudioEnd();
     if (typeof item.onPlayStart === 'function') item.onPlayStart();
     if (text && speaker) {
-      this._lightFailStreak = started ? 0 : this._lightFailStreak + 1;
-      this._noteLightResult(started, speaker);
+      // 止めた・OFF にした件(世代替わり)は、PC の声の失敗に数えない。
+      if (started || generation === this.generation) this._noteLightResult(started, speaker);
     }
     if (!started || generation !== this.generation) {
       this._notifyDropped(item);
@@ -1763,6 +1764,13 @@ export class VoicePlayer {
    * @param {any} speaker
    */
   _noteLightResult(started, speaker) {
+    this._lightHealth.note(started, Date.now());
+    const silent = this._lightHealth.silent();
+    if (silent !== (this.diag.lightVoiceSilent === true)) {
+      this.diag.lightVoiceSilent = silent;
+      this._emitDiag();
+      this._updateLagNotice();
+    }
     let err = '';
     try { err = typeof speaker.lastError === 'function' ? String(speaker.lastError() || '') : ''; } catch { err = ''; }
     if (started) {
@@ -1796,7 +1804,8 @@ export class VoicePlayer {
       this._activationListening = false;
       this._lightBlocked = false;
       this.diag.lightVoiceBlocked = false;
-      this._lightFailStreak = 0;
+      this._lightHealth.reset();
+      this.diag.lightVoiceSilent = false;
       this.diag.lightActivatedAt = Date.now();
       this._emitDiag();
       this._updateLagNotice();

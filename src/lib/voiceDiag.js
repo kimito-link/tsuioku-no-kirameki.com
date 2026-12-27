@@ -67,6 +67,9 @@ export const VOICE_DIAG_FRESH_MS = 60_000;
  *   lightSpokenTotal: number,  // 2026-11-03計器: VOICEVOX が追いつかず軽い声(Windows の声)で読んだ件数
  *   lightVoiceActive: boolean, // 2026-11-03計器: 今、軽い声で読んでいるか
  *   lightVoiceBlocked?: boolean,     // 2026-11-09: PC の声が Chrome に止められている(クリック待ち)
+ *   lightVoiceSilent: boolean,       // 2026-12-27計器: PC の声が続けて鳴っていないか
+ *   lightLastError: string,          // 同上: 最後に鳴らなかった理由(not-allowed / no-start など)
+ *   lightErrorTotal: number,         // 同上: 理由つきで鳴らなかった件数
  *   engineMissingLight: boolean,     // 2026-12-05計器: VOICEVOX が見つからないので PC の声で読んでいるか
  *   engineMissingLightTotal: number, // 2026-12-05計器: VOICEVOX が見つからず PC の声に切り替えた回数
  *   engineMissingRecoverTotal: number, // 2026-12-05計器: PC の声の間に VOICEVOX がつながって戻った回数
@@ -206,6 +209,9 @@ export function makeInitialVoiceDiag() {
     dropSweepStaleTotal: 0,
     lightSpokenTotal: 0,
     lightVoiceActive: false,
+    lightVoiceSilent: false,
+    lightLastError: '',
+    lightErrorTotal: 0,
     engineMissingLight: false,
     engineMissingLightTotal: 0,
     engineMissingRecoverTotal: 0,
@@ -406,6 +412,9 @@ export function buildVoiceDiagSnapshot(diag, nowMs, liveId) {
     dropSweepStaleTotal: num(d.dropSweepStaleTotal, base.dropSweepStaleTotal),
     lightSpokenTotal: num(d.lightSpokenTotal, base.lightSpokenTotal),
     lightVoiceActive: d.lightVoiceActive === true,
+    lightVoiceSilent: d.lightVoiceSilent === true,
+    lightLastError: typeof d.lightLastError === 'string' ? d.lightLastError.slice(0, 40) : '',
+    lightErrorTotal: num(d.lightErrorTotal, base.lightErrorTotal),
     engineMissingLight: d.engineMissingLight === true,
     engineMissingLightTotal: num(d.engineMissingLightTotal, base.engineMissingLightTotal),
     engineMissingRecoverTotal: num(d.engineMissingRecoverTotal, base.engineMissingRecoverTotal),
