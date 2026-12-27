@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (264)
+- 📁 **.cross-review/** (267)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -316,6 +316,7 @@
   - `20261227-3707a0c6.json`
   - `20261227-43291295.json`
   - `20261227-4697399d.json`
+  - `20261227-539c3a08.json`
   - `20261227-61f948a9.json`
   - `20261227-7dbd2553.json`
   - `20261227-7f76c8c0.json`
@@ -326,8 +327,10 @@
   - `20261227-ab38a3c5.json`
   - `20261227-b8100678.json`
   - `20261227-c0add30e.json`
+  - `20261227-db15d457.json`
   - `20261227-e16908fb.json`
   - `20261227-e245d084.json`
+  - `20261227-e4758f2d.json`
   - `20261227-e9d8e0ed.json`
   - `20261227-fc27fb31.json`
 - 📁 **.pending-changelog/** (1)
@@ -5695,7 +5698,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (243)
+- 📁 **tests/** (244)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5709,7 +5712,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (221)
+  - 📁 **e2e/** (222)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5771,6 +5774,7 @@
     - `hidden-iframe-audition-only.spec.js`
     - `html-report-event-ranking.spec.js`
     - `ime-compose.spec.js`
+    - `influence-kept-after-reread.spec.js`
     - `influence-ranking-pop.spec.js`
     - `influenceFaces.js` — 計器: 人数の控えがある人の顔に、どの場所でも札が出ているか(src/lib/influenceFaceAudit.js)。
     - `inline-panel-align.spec.js`
