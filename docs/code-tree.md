@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1890 件
+## ⚠️ 役割コメントが無いソース 24 / 1895 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (300)
+- 📁 **.cross-review/** (305)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -317,6 +317,7 @@
   - `20261227-0eb2666c.json`
   - `20261227-1105d03a.json`
   - `20261227-14dfeec8.json`
+  - `20261227-1ac6ffe4.json`
   - `20261227-26271075.json`
   - `20261227-3391ea11.json`
   - `20261227-352f5ae6.json`
@@ -344,13 +345,16 @@
   - `20261227-a56397bf.json`
   - `20261227-a5a44a21.json`
   - `20261227-a8dd44b3.json`
+  - `20261227-aa57f306.json`
   - `20261227-ab38a3c5.json`
   - `20261227-b8100678.json`
   - `20261227-c008d8a0.json`
   - `20261227-c0add30e.json`
   - `20261227-c161b74c.json`
   - `20261227-c22fd0d3.json`
+  - `20261227-cd2c9560.json`
   - `20261227-d1c709b1.json`
+  - `20261227-d49b5f71.json`
   - `20261227-db15d457.json`
   - `20261227-de97ea82.json`
   - `20261227-e010cabc.json`
@@ -364,6 +368,7 @@
   - `20261228-5289f35a.json`
   - `20261228-6a4ccabc.json`
   - `20261228-89c96fb5.json`
+  - `20261228-ab1a300e.json`
   - `20261228-c257fc35.json`
   - `20261228-e198a71f.json`
 - 📁 **.pending-changelog/** (1)
@@ -1416,7 +1421,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (230)
+- 📁 **scripts/** (231)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1624,6 +1629,7 @@
   - `site-health.mjs` — 公開ページ(LP/記事/docs)の「内部リンク健全性」を検証する(2026-06-18・COUNCIL bug-proof-map)。
   - `split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
   - `split-changelog.mjs` — scripts/split-changelog.mjs — changelog.js を直近20版(本体)と旧版(archive)に分割
+  - `split-changelog.test.js`
   - `stage-submission.py`
   - `stage-youtube-submission.mjs` — YouTube Live 版 Chrome ウェブストア提出用 ZIP ステージングスクリプト
   - `status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
@@ -1676,7 +1682,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3990)
+- 📁 **src/** (3999)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1713,7 +1719,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (337)
+  - 📁 **extension/** (338)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1996,6 +2002,7 @@
     - `venueSeatFaceBox.test.js`
     - `venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
     - `venueSeatingBackdropDom.test.js`
+    - `venueSpeechGiftsCss.js` — 会場で人を押したときの詳細のうち、低い窓での収め方と、ギフトの記録の見た目(venueBar.js の <style> に入る)
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
@@ -2236,7 +2243,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3443)
+  - 📁 **lib/** (3451)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2267,12 +2274,13 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
-    - 📁 **instagram/** (5)
+    - 📁 **instagram/** (6)
       - `igHomePost.js` — Instagram のホームの一覧で、いま画面にいちばん大きく見えている投稿のリンクを探す(DOM を読むだけ)。
       - `igHomePost.test.js`
       - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `igParse.test.js`
       - `igPostCard.test.js`
+      - `igReelComments.js` — 【層】L2 ページの物を探す層(渡された doc を読むだけ・通信・storage なし)
     - 📁 **kick/** (12)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
@@ -2360,7 +2368,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (113)
+    - 📁 **platform/** (114)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2466,6 +2474,7 @@
       - `tcTeaBombChip2289.test.js`
       - `topLiveLink.js` — 各サービスのトップで、いま画面にいちばん大きく流れている配信の住所を探す(DOM を読むだけ)。
       - `topLiveLink.test.js`
+      - `venueGiftUnit.js` — 会場の人の詳細に出すギフトの額の単位。横の欄の投げ一覧と同じ。
       - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
       - `venuePagePlatform.test.js`
       - `venuePlatformOfLiveId2376.test.js`
@@ -2534,7 +2543,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (104)
+    - 📁 **videoWatch/** (106)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2595,6 +2604,8 @@
       - `videoOfficialMetricsExtras.test.js`
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
+      - `videoPanelCompose.js` — 【層】L2 画面の印(渡された doc の印と入力欄の上限だけ・通信・storage なし)
+      - `videoPanelCompose.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
       - `videoPanelVsReport.test.js`
       - `videoPersonName.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2645,7 +2656,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (253)
+    - 📁 **youtube/** (257)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2750,6 +2761,8 @@
       - `ytLiveRowOrder.test.js`
       - `ytLiveRowsAccept.js` — 視聴ページの会場へ、保存より先に届く新着行(YT_LIVE_ROWS)を受け取ってよいか。
       - `ytLiveRowsAccept.test.js`
+      - `ytLockupMeta.js` — YouTube の動画の札(yt-lockup-view-model)の、題より下の行とサムネの札を読む。
+      - `ytLockupMeta.test.js`
       - `ytLvKeyBridge.extra.test.js`
       - `ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
       - `ytMemberGiftMarketingParity.test.js`
@@ -2839,6 +2852,7 @@
       - `ytStreamStartSpaScript.test.js`
       - `ytStreamStorePolicy.js` — YouTube Live 配信コメントの保存要約・IndexedDB レコード正規化・差分更新状態計算（純関数）
       - `ytStreamStorePolicy.test.js`
+      - `ytSubscribersStaleOnMove.test.js`
       - `ytSuperChatTier.extra.test.js`
       - `ytSuperChatTier.js` — YouTube のスーパーチャットは金額で色が決まる(青→水色→緑→黄→橙→赤紫→赤)。
       - `ytSuperChatTier.test.js`
@@ -2853,6 +2867,7 @@
       - `ytThreadSnapshotCreatorHeart.test.js`
       - `ytThreadSnapshotIdentity2265.test.js`
       - `ytThreadSnapshotSubThread.test.js`
+      - `ytThreeDecimalCurrency.test.js`
       - `ytUnbuiltEntryGuard.test.js`
       - `ytUnreadReplies2269.test.js`
       - `ytUnwrittenChatRows.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
@@ -5759,7 +5774,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (255)
+- 📁 **tests/** (256)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5773,7 +5788,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (233)
+  - 📁 **e2e/** (234)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6007,6 +6022,7 @@
     - `whowatch-event-board.spec.js`
     - `whowatch-recording.spec.js`
     - `whowatchPage.js` — ふわっちの視聴ページの代わり(作り物の応答)と、拡張を読み込んだブラウザ。
+    - `youtube-archive-backfill.spec.js`
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-replay-to-live.spec.js`
     - `youtube-video-board-2263.spec.js`
