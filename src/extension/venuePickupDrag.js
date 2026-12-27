@@ -25,6 +25,7 @@ import {
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
 import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE } from '../lib/storageKeys.js';
+import { createDragCarry } from '../lib/dragCarry.js';
 import { isOutsideVenueWindow } from '../lib/venueWindowGeometry.js';
 import { carryVenueWindow } from './venueMoveDrag.js';
 import { openOrTell } from './openFailNote.js';
@@ -66,6 +67,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   let introShown = false;
   /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean, edge: string, box: DOMRect, layout: DOMRect, scale0: number, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
+  const carry = createDragCarry(root);
   /** 直前の押下がドラッグだったか(その後に来る click で発言パネルを開かない)。 */
   let justDragged = false;
   let laterTimer = 0;
@@ -371,13 +373,13 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       // 会場と同じ: 窓の外(ほかのモニター)まで来たら、別ウィンドウになってポインタについてくる。
       //   ページ側は、消すとつかんだ手が外れるので、離すまで見えなくするだけ
       root.style.opacity = '0';
-      const back = () => { root.style.opacity = ''; root.style.translate = ''; relayout(); };
+      const back = () => { root.style.opacity = ''; carry.end(); relayout(); };
       d.carry = carryVenueWindow(windowed.request, at, { onDone: back, onFail: () => { drag = null; root.removeAttribute('data-dragging'); back(); } });
       return;
     }
-    // 動かしている間は translate だけを書く。left / top を書いて測り直すと、会場全体の並べ直しを毎回待つ
+    // left / top を書いて測り直すと、会場全体の並べ直しを毎回待つ。離すまでは位置だけ運ぶ
     const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, d.layout, d.box, viewportBounds(d.layout));
-    root.style.translate = `${p.left - d.cx0}px ${p.top - d.top0}px`;
+    carry.to(p.left - d.cx0, p.top - d.top0);
   });
   const endDrag = (/** @type {PointerEvent} */ ev) => {
     const d = drag;
@@ -394,7 +396,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const r = root.getBoundingClientRect();
     // 運んでいる間に中の発言が替わって大きさが変わることがあるので、置く時にもう一度収める
     const p = offGrip(clampVenuePickupPx(r.left + r.width / 2 - L.left, r.top - L.top, L, r, viewportBounds(L)), L, r);
-    root.style.translate = '';
+    carry.end();
     writePos(p.left, p.top);
     const toSave = venuePickupPosToSave(p, L);
     if (!toSave) return;

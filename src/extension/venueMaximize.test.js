@@ -35,7 +35,10 @@ it('最大化したままでも、つかんで動かすと元の高さに戻っ�
   const bar = seating.firstElementChild;
   const control = createVenueMaximizeControl(root, { doc: document });
   control.setMaximized(true);
-  const top = () => (control.isMaximized() ? 8 : 400 + (parseFloat(seating.style.translate.split(' ')[1]) || 0));
+  // happy-dom には animate が無い。運んでいる間の位置は、アニメーションの値が style より優先される
+  let carried = '';
+  seating.animate = () => ({ effect: { setKeyframes: ([at]) => { carried = at.translate; } }, cancel: () => { carried = ''; } });
+  const top = () => (control.isMaximized() ? 8 : 400 + (parseFloat((carried || seating.style.translate).split(' ')[1]) || 0));
   seating.getBoundingClientRect = () => new DOMRect(12, top(), 600, 300);
   bar.getBoundingClientRect = () => new DOMRect(12, top(), 600, 30);
   bindVenueMoveDrag(seating, control);
@@ -43,5 +46,9 @@ it('最大化したままでも、つかんで動かすと元の高さに戻っ�
   bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 20 }));
   bar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 100, clientY: 120 }));
   expect(control.isMaximized()).toBe(false);
+  expect(bar.getBoundingClientRect().top + 15).toBe(120);
+  // 離しても、離した所に残る
+  bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 100, clientY: 120 }));
+  expect(carried).toBe('');
   expect(bar.getBoundingClientRect().top + 15).toBe(120);
 });
