@@ -36,7 +36,7 @@ import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytRowCa
 import { buildGiftThrowLedgerTableSectionHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, giftUnitForLane, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
-import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
+import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { buildYtChannelUrl } from '../../src/lib/youtube/ytChannelUrl.js';
 import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl.js';
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
@@ -59,7 +59,7 @@ import { ytLocalAssetUrlFor } from './ytLocalAssetUrls.js';
 import { buildZeroPtSenderLabels, isZeroPtCountText } from '../../src/lib/youtube/ytZeroPtGiftLabel.js';
 import { YT_LAST_STREAM_URL_KEY } from './pfLastStreamUrl.js';
 import { readYtPanelStreamKey, readYtPanelSite, ytPanelSiteOfUrl } from '../../src/lib/youtube/ytPanelRoute.js';
-import { recordingKeyForPanelStream, streamKeyMatchesPanel } from '../../src/lib/youtube/ytPanelExportTarget.js';
+import { recordingKeyForPanelStream, resolvePanelStreamKey, streamKeyMatchesPanel, videoIdForPendingLiveKey } from '../../src/lib/youtube/ytPanelExportTarget.js';
 import { noWatchHintFor } from '../../src/lib/platform/noWatchHint.js';
 import { mediaKitWordingPlatformId, rewriteForeignWording } from '../../src/lib/platform/platformMetrics.js';
 import { callerNameFromStack, createPanelStreamDiag, panelStreamDiagContext, serviceOfStreamKey, YT_PANEL_STREAM_DIAG_KEY_PREFIX } from '../../src/lib/youtube/ytPanelStreamDiag.js';
@@ -294,7 +294,7 @@ export function mapTab(tab) {
     return tab;
   }
   // 横の欄は一つの配信を焼いて開く。別のサービスのタブをニコ生の視聴タブに見せると、書き出しがそちらになる。
-  if (PANEL_STREAM_KEY && !streamKeyMatchesPanel(PANEL_STREAM_KEY, vid)) return tab;
+  if (PANEL_STREAM_KEY && !streamKeyMatchesPanel(PANEL_STREAM_KEY, vid, knownSummaries)) return tab;
   if (!panelSiteAccepts(vid)) return tab;
   const lv = pseudoLvForVideoId(vid);
   return { ...tab, url: `https://live.nicovideo.jp/watch/${lv}`, pendingUrl: undefined, __ytUrl: url };
@@ -327,22 +327,7 @@ function newestKeyForChannel(keyHead, login) {
  */
 export function videoIdForYtHandleLive(url, summaries) {
   // /@名前/live・/名前/live・/c/名前/live・/channel/UC…/live のどれでも(YouTube が古い形へ送り直すことがある)
-  const path = ytHandleLivePath(String(url || ''));
-  if (!path) return '';
-  let best = '';
-  let bestAt = -1;
-  const bag = summaries && typeof summaries === 'object' ? summaries : {};
-  for (const [key, sum] of Object.entries(bag)) {
-    if (!/^[A-Za-z0-9_-]{11}$/.test(key)) continue;
-    const stored = ytHandleLivePath(sum?.sourceUrl);
-    if (!stored || stored !== path) continue;
-    const at = Number(sum?.viewersReadAt || sum?.updatedAt || 0);
-    if (at >= bestAt) {
-      bestAt = at;
-      best = key;
-    }
-  }
-  return best;
+  return videoIdForPendingLiveKey(ytHandleLivePendingKey(String(url || '')), summaries);
 }
 
 /**
@@ -2219,6 +2204,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         }
       }
     };
+    /** /@名前/live で開いた横の欄は、最初の記録で動画 id が決まる。決まったら知らせて、その記録へ切り替える */
+    const announcePinnedLive = () => {
+      const key = resolvePanelStreamKey(PANEL_STREAM_KEY, knownSummaries);
+      if (key !== PANEL_STREAM_KEY) announceLastWatch(pseudoLvForVideoId(key.slice(3)), 'resolve');
+    };
     /** @type {Map<string, string>} lv → 最後に知らせた記録の「件数:最後のid」 */
     const lastNotified = new Map();
     /**
@@ -2358,6 +2348,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (!lastAnnouncedLv && !lvToFollow() && panelSiteAccepts(vid)) announceLastWatch(lvOf, 'newest');
         // 配信の最初の記録より先に開いた画面は、部屋の仮のキー(末尾 .00000)を見ている。本物のキーが決まったら知らせ直す
         if (lastAnnouncedLv) announceLastWatch(lvToFollow(), 'resolve');
+        announcePinnedLive();
         if (!isWatchedByThisScreen(lvOf)) {
           panelDiag.notify(false);
           continue;
@@ -2374,6 +2365,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       // 0.1.1948: 記録の更新で「最後に見た配信が変わった」とは知らせない(裏のタブの記録で別の配信へ飛ばない・PC 計測 1946: 362回)。
       //   例外は1つ: いま見ている部屋の引き当てが変わったとき(記録の無かった部屋が配信を始めた=仮のキー→本物のキー)
       if (lastAnnouncedLv) announceLastWatch(lvToFollow(), 'resolve');
+      announcePinnedLive();
       for (const vid of Object.keys(next)) {
         if (prev[vid] && Number(prev[vid].updatedAt || 0) === Number(next[vid]?.updatedAt || 0)) continue;
         // 0.1.1953: この画面が見ていない配信の記録は組み立てない(裏のタブの全件を IndexedDB から毎回組み、
