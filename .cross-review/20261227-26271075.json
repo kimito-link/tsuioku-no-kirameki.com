@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "26271075d4c30c299d6c815cddf3565be5bb88cd",
+  "base": "40587a7fbab8a62aa9e416fe0fbd948fe10de981",
+  "at": "2026-12-27T18:18:35+00:00",
+  "fixedBy": "claude",
+  "what": "読み上げを OFF にしてすぐ ON・別の配信へ移ったあとも、すぐ次のコメントを VOICEVOX に頼む",
+  "why": "作りかけの依頼を切ると75秒は次を頼めない決まりで、無音が続いた",
+  "focus": "止めたあとに前の声が鳴らないか・無音からの立て直しだけが依頼を切るか",
+  "files": [
+    ".pending-changelog/voice-off-on-during-synthesis.md",
+    "src/lib/voicePlayer.js",
+    "src/lib/voicePlayer.test.js",
+    "src/lib/voicePlayerMute.test.js",
+    "src/lib/voicePlayerPipeline.test.js",
+    "tests/e2e/voice-all-platforms.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
