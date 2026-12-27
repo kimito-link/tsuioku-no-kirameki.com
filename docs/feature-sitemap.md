@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 122</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 124</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -178,6 +178,7 @@
 - `src/lib/bootTimeline.js` — 【層】L0 判定層(純粋関数・DOM/chrome.* には触れない。時刻・記録は呼び出し側が渡す)
 - `src/lib/broadcastSessionSummaryDb.js` — 配信セッション単位の軽量サマリ（ポップアップの IndexedDB）
 - `src/lib/broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
+- `src/lib/commentChunkReuse.js` — 【層】L0 判定層(I/O は get の注入だけ)
 - `src/lib/commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
 - `src/lib/commentChunkTopUp.js` — 【層】L0 判定層(I/O は getMany の注入だけ)
 - `src/lib/commentDb.js` — v0.1.514: コメント本体の保存先を `chrome.storage.local`（値まるごと structured clone・
@@ -208,6 +209,7 @@
 - `src/lib/northStarDetailCells.js` — 公式値レーン(ギフト/広告/イベント)の【実績】をセルにする(純関数)。
 - `src/lib/northStarMirrorKey.js` — 北極星レーン鏡(公式値レーン)の storage キー。
 - `src/lib/persistableCommentRow.js` — v0.1.362: DOM ハーベスト経路で拾ったコメント行を `nls_comments_<lv>` に保存して
+- `src/lib/persistedTailRead.js` — 【層】L0 判定層(I/O は get の注入だけ)
 - `src/lib/persistRowLiveIdRoute.js` — 保存待ちのコメント行を【拾った配信】の記録へ書くための純関数群(storage は呼び出し側が渡す)。
 - `src/lib/persistThrottle.js` — v0.1.431: 連続フラッシュの合間にイベントループへ制御を返す既定の yield。
 - `src/lib/pickCountToShow.js` — popup の見出し「記録コメント N 件」の元の値を選ぶ純関数(2026-10-20)。
@@ -435,7 +437,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 452</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 453</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -783,6 +785,7 @@
 - `src/lib/venueBubbleBurst.js` — 会場の吹き出しが「一気に出る」瞬間を数える計器(観測のみ・2026-11-04)。
 - `src/lib/venueBubbleChurn.js` — 会場「応援TOP」吹き出しchurnの実測計器(診断先行アプローチ)。
 - `src/lib/venueBusyCalm.js` — コメントが速い間だけ、会場の「飾りの動き」を止めて軽くする(見た目の情報は残す)。
+- `src/lib/venueButtonSetting.js` — 設定「視聴ページに『会場モード』ボタンを出す」を、会場を作る前に読む(ニコ生・ほかのサービス共通)。
 - `src/lib/venueCharacterFrame.js` — 会場モードの「額縁(フレーム)」: ゆっくり3キャラ(りんく/こん太/たぬ姉)の全表情サムネを、
 - `src/lib/venueComposeBox.js` — 会場モードから発言する1行の入力欄(2026-11-05 りんく「会場モードにも発言送信できたら」)。
 - `src/lib/venueCrowdCanvasHost.js` — 【層】L2 配線層(Worker を持つ・chrome.* には触れない。Worker の作り方は deps で注入)
@@ -1561,7 +1564,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 579</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 581</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1731,13 +1734,14 @@
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
 - `src/extension/onPageMove.js` — ページを読み直さずに URL が変わったら、すぐ知らせる(L1・視聴ページの入口が共通で使う)。
+- `src/extension/openFailNote.js` — 押したのに別ウィンドウや別タブが開かなかったとき、押した所のそばに理由と次にすることを出す。
 - `src/extension/orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
 - `src/extension/popup/eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
 - `src/extension/popup/init/frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
 - `src/extension/popup/wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
 - `src/extension/popup/wireMicQuickButton.js` — POP の右下、鉛筆の隣に置く「話して入力」(りんくの顔とマイク)。
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
-- `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「見守り機能」は詳細設定の上のほうと「はじめに」ページに置く。
+- `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」のチェック(正本の値は moodPrefs.js)。「見守り機能」は詳細設定の上のほうに置く。「はじめに」ページの2択は watchOverUi.js。
 - `src/extension/popup/wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
 - `src/extension/profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
 - `src/extension/rowPacer.js` — まとまって届いたコメントを、付いた時刻の間隔どおりに少しずつ渡す。
@@ -2091,6 +2095,7 @@
 - `src/lib/youtube/ytCommentRowVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytCommentScanGate.js` — v0.1.2249: YouTube 動画のコメント欄の読み直し(既存の 5 秒ごとの sendMeta)を、変わっていないときは省く。
 - `src/lib/youtube/ytCommentSendReason.js` — YouTube のチャットへ送れなかった理由コード(content-chat-entry が返す)を日本語にする。
+- `src/lib/youtube/ytHeldStreams.js` — 【層】L0 判定層(I/O禁止・時計は呼び出し側が渡す)
 - `src/lib/youtube/ytLiveRowOrder.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytMembershipEvent.js` — YouTube のメンバー加入と、メンバー歴(マイルストーン)のチャットを見分ける純関数。
 - `src/lib/youtube/ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
@@ -2149,7 +2154,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
+### 💾 記録件数 (3版)
+- `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
@@ -2160,6 +2166,7 @@
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
 ### 🏟 会場・席 (15版)
+- `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
 - `v0.1.2666` 2026-12-27 — コメントが来る前からイベント順位が見えます
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
@@ -2174,7 +2181,6 @@
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 - `v0.1.2649` 2026-12-26 — 会場やコメビュの時刻も日本時間で出します
-- `v0.1.2647` 2026-12-26 — レポートの表の日時を日本時間で出します
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
@@ -2194,6 +2200,9 @@
 
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
+
+### ⚡ 描画・性能 (1版)
+- `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
 
 ### その他 (3版)
 - `v0.1.2659` 2026-12-26 — 公式サイトのBGMを少し小さくしました

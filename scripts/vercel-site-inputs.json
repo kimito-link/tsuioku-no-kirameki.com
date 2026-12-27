@@ -66,6 +66,7 @@
     "src/extension/moodPrefsStorage.js",
     "src/extension/muteButton.js",
     "src/extension/nico-timeshift-surface.js",
+    "src/extension/openFailNote.js",
     "src/extension/pageCaptureGaugePaint.js",
     "src/extension/popup-entry.js",
     "src/extension/popup/attachAiDiagButtonHandler.js",
