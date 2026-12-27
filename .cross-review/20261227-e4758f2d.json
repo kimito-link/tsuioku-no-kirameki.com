@@ -1,0 +1,54 @@
+{
+  "reviewedSha": "e4758f2d363eb5c98a3b6c4d660270243de86236",
+  "base": "d45faaf8170fead1adca0080b80b527302e6ea57",
+  "at": "2026-12-27T13:27:35+00:00",
+  "fixedBy": "claude",
+  "what": "VOICEVOX なしの PC の声が黙ったままになるのを直し、端末の中の声だけに限り、別ウィンドウの PICK UP でも声を続ける",
+  "why": "始まりの遅い PC の声を鳴る前に止め、3回で試すのをやめていた。ネットの声が候補に残り、コメントが外へ出る可能性があった",
+  "focus": "PC の声の休みと試し直し、ネットの声が選ばれる道が残っていないか、別ウィンドウと隠れたタブの読み手の優先度",
+  "files": [
+    ".pending-changelog/pc-voice-local-only.md",
+    ".pending-changelog/pc-voice-retry.md",
+    ".pending-changelog/pickup-window-voice.md",
+    "docs/releases/cws-submission-texts.md",
+    "extension-youtube/src/background-entry.js",
+    "extension/comeview.html",
+    "src/extension/comeview-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/voicevoxGuideMount.js",
+    "src/extension/voicevoxGuideMount.test.js",
+    "src/lib/venueMenu.js",
+    "src/lib/venueMenu.test.js",
+    "src/lib/venueVoiceBubbleTogether.wiring.test.js",
+    "src/lib/voiceDiag.js",
+    "src/lib/voiceLagNotice.js",
+    "src/lib/voiceLightFallback.js",
+    "src/lib/voiceLightFallback.test.js",
+    "src/lib/voiceLightSpeaker.js",
+    "src/lib/voicePlayer.js",
+    "src/lib/voicePlayerEngineMissingLight.test.js",
+    "src/lib/voicevoxGuide.test.js",
+    "tests/e2e/venue-fit.spec.js",
+    "tests/e2e/venue-pickup-window.spec.js",
+    "tests/e2e/voicevox-guide.spec.js",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
