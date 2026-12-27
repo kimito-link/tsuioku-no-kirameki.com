@@ -110,6 +110,33 @@ for (const [tag, key, url, person] of LIVES) {
   });
 }
 
+for (const early of [true, false]) test(`YouTube のチャンネルの /live: 横の欄を${early ? '記録の前' : '記録の後'}に開いても、記録とシェアが出る`, async ({ context }) => {
+  const { sw, base } = await start(context);
+  const key = 'chanLIVE123';
+  const url = 'https://www.youtube.com/@testchan/live';
+  const tab = await context.newPage();
+  await tab.goto(url);
+  const seed = await context.newPage();
+  await seed.goto(`${base}/yt-comeview.html`);
+  const record = () => seed.evaluate(async ([k, u, items]) => {
+    await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId: k, title: '冬の夜の見本配信', broadcasterName: '見本の配信者', isLive: true, sourceUrl: u } });
+    await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: k, items } });
+  }, /** @type {const} */ ([key, url, [1, 1, 1, 2].map((n, i) => ({ id: `c${i}`, channelId: `UCtestperson00000000000${n}`, name: `見本さん${n}`, text: `こんばんは${i}`, kind: 'text', amount: 0, currency: '', postedAtMs: Date.now() - 9000 + i * 1000, iconUrl: '' }))]));
+  if (!early) await record();
+  await sw.evaluate((u) => chrome.storage.local.set({ yt_last_stream_url: { url: u, key: 'ytlive:@testchan', at: Date.now() } }), url);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 900 });
+  await panel.goto(`${base}/yt-sidepanel.html?inline=1&dock=sidepanel&stream=${encodeURIComponent('yt:ytlive:@testchan')}&site=youtube`);
+  await tab.bringToFront();
+  if (early) {
+    await panel.waitForTimeout(3000);
+    await record();
+  }
+  const { spoken, link } = await share(panel, `yt-channel-live-${early}`, (s) => s.includes('1位 見本さん1 3件'));
+  expect(spoken).toContain('冬の夜の見本配信');
+  expect(link).toBe(`${url} #追憶のきらめき`);
+});
+
 for (const [tag, platform, key, url, storageKey, build] of VIDEOS) {
   test(`${tag}: 題・数字・コメントした人が載る`, async ({ context }) => {
     const { sw, base } = await start(context);
