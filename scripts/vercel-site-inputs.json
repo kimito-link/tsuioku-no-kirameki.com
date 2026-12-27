@@ -756,6 +756,7 @@
     "src/lib/supporterRanking.js",
     "src/lib/supportersGiftsSection.js",
     "src/lib/swBackfillStaging.js",
+    "src/lib/tabUrlMatch.js",
     "src/lib/thumbSettings.js",
     "src/lib/tiktok/ttParse.js",
     "src/lib/tiktok/ttProto.js",
