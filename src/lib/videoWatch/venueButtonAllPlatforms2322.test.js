@@ -74,6 +74,13 @@ describe('会場モードのボタン: 全サービスの動画・アーカイ�
     expect(venueVideoPageFromUrl('https://mixch.tv/u/19024635/live')).toBe(null);
   });
 
+  it('ミクチャのムービー(/m/<id>)も会場のボタンと動画の鍵で開く', () => {
+    const url = 'https://mixch.tv/m/HNnBL3fV';
+    expect(needsYtVenue(url)).toBe(true);
+    expect(venueVideoPageFromUrl(url)?.pageKey).toBe('mxmov:HNnBL3fV');
+    expect(videoIdentityFromUrl(url)?.key).toBe('mxmov:HNnBL3fV');
+  });
+
   it('ニコニコ動画: 動画のページだけ(ニコ生・一覧・トップは対象外)・記録エンジンは今まで通り載せない', () => {
     expect(venueVideoPageFromUrl('https://www.nicovideo.jp/watch/sm9')).toMatchObject({ platform: 'niconico', videoId: 'sm9', pageKey: 'sm9' });
     expect(venueVideoPageFromUrl('https://live.nicovideo.jp/watch/lv351927475')).toBe(null);
