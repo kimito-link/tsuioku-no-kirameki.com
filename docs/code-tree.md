@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1866 件
+## ⚠️ 役割コメントが無いソース 24 / 1868 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (242)
+- 📁 **.cross-review/** (244)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -299,6 +299,7 @@
   - `20261226-2a372d9e.json`
   - `20261226-3996ecef.json`
   - `20261226-4c33f798.json`
+  - `20261226-4ddbfbb5.json`
   - `20261226-51055400.json`
   - `20261226-78f9114c.json`
   - `20261226-8befe19d.json`
@@ -306,6 +307,7 @@
   - `20261226-9fb5abeb.json`
   - `20261226-baa6b574.json`
   - `20261226-d3291ac6.json`
+  - `20261226-e1fc2e66.json`
   - `20261226-f061cf2a.json`
   - `20261226-f992d424.json`
 - 📁 **.pending-changelog/** (1)
@@ -1078,7 +1080,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (172)
+- 📁 **extension-youtube/** (173)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1202,7 +1204,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (43)
+  - 📁 **src/** (44)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1243,6 +1245,7 @@
     - `ytVenueCommentFeed.js` — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
     - `ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
     - `ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
+    - `ytVenueStandaloneCompose.js` — 別窓の会場(yt-venue.html)のコメント入力欄オプション。
     - `ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
     - `ytVenueWindowPage.js` — 別ウィンドウの会場(yt-venue.html)へ渡す、元の配信のタブと映像の枠。
     - `ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
@@ -1609,7 +1612,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3947)
+- 📁 **src/** (3949)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2159,7 +2162,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3411)
+  - 📁 **lib/** (3413)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5340,6 +5343,8 @@
     - `venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
     - `venueSpeechStreak.test.js`
     - `venueSpeechSupport.wiring.test.js`
+    - `venueStandaloneCompose.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueStandaloneCompose.test.js`
     - `venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
     - `venueStatCardsSelf.test.js`
     - `venueStatStrip.js` — 会場モードの「数字の帯」(2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」)。

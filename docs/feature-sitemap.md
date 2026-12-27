@@ -433,7 +433,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 444</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 446</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -447,6 +447,7 @@
 - `extension-youtube/src/ytVenueCommentFeed.js` — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
 - `extension-youtube/src/ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
 - `extension-youtube/src/ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
+- `extension-youtube/src/ytVenueStandaloneCompose.js` — 別窓の会場(yt-venue.html)のコメント入力欄オプション。
 - `extension-youtube/src/ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
 - `extension-youtube/src/ytVenueWindowPage.js` — 別ウィンドウの会場(yt-venue.html)へ渡す、元の配信のタブと映像の枠。
 - `extension-youtube/venue-inline.js` — ニコ生版の視聴ページの会場モード(venueBar.js 本物)+ YouTube の記録を読む入口のバンドル
@@ -828,6 +829,7 @@
 - `src/lib/venueSpeechPollGate.js` — 会場の0.8秒ごとの発言読み(pollSpeech)で、storage の読み直しを省いてよいか(純関数)。
 - `src/lib/venueSpeechStats.js` — 会場の発言パネルに出す「この人の応援(ギフト・広告)」の一行(純関数・DOM 非依存)。v0.1.1658。
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
+- `src/lib/venueStandaloneCompose.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
 - `src/lib/venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
 - `src/lib/venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2136,12 +2138,12 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (3版)
+### 💾 記録件数 (2版)
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
 - `v0.1.2643` 2026-12-25 — 昔の配信を記録し直したときの横の欄を軽くしました
-- `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2662` 2026-12-27 — 別ウィンドウの会場からもコメント送信できるようになりました
 - `v0.1.2661` 2026-12-26 — YouTubeのチャンネル形式ライブでも会場を開けるようになりました
 - `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 - `v0.1.2658` 2026-12-26 — Kick の録画の会場で絵文字が画像で出ます
@@ -2154,7 +2156,6 @@
 - `v0.1.2647` 2026-12-26 — レポートの表の日時を日本時間で出します
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
 - `v0.1.2643` 2026-12-25 — 昔の配信を記録し直したときの横の欄を軽くしました
-- `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
 
 ### 🎁 ギフト (7版)
 - `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
@@ -2164,9 +2165,6 @@
 - `v0.1.2649` 2026-12-26 — 会場やコメビュの時刻も日本時間で出します
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
 - `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
-
-### 🩺 診断・状態速報 (1版)
-- `v0.1.2642` 2026-12-25 — チャンネル放送の題名と経過時間を出します
 
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
