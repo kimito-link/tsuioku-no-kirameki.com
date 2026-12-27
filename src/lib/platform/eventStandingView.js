@@ -75,6 +75,9 @@ export function noEventRankingNote(platformId) {
 
 const PLATFORM_NAME = Object.freeze({ whowatch: 'ふわっち', showroom: 'SHOWROOM', mixch: 'ミクチャ' });
 
+/** @param {Standing} s */
+const unitOf = (s) => escapeHtml(s.unit || 'pt');
+
 /** 2行目などに出す短い範囲名 @param {Standing} s */
 function scopeShort(s) {
   if (s.scope === 'block') return s.group ? `ブロック「${s.group}」` : 'ブロック';
@@ -87,12 +90,12 @@ function nextText(s) {
   if (s.rank === 1) return 'いま1位';
   if (s.toNext == null || s.nextRank == null) return '';
   const calc = s.toNextSource === 'derived' ? '（公式の数字から計算）' : '';
-  return s.toNextKind === 'pass' ? `次の${s.nextRank}位まで あと ${fmt(s.toNext)}pt${calc}` : `1つ上の${s.nextRank}位との差 ${fmt(s.toNext)}pt${calc}`;
+  return s.toNextKind === 'pass' ? `次の${s.nextRank}位まで あと ${fmt(s.toNext)}${unitOf(s)}${calc}` : `1つ上の${s.nextRank}位との差 ${fmt(s.toNext)}${unitOf(s)}${calc}`;
 }
 
 /** 大きな数字が何の順位かを、こん太がひとこと @param {Standing} s @param {string} pf */
 function guideFor(s, pf) {
-  if (s.platform === 'whowatch') return `大きな数字は${scopeShort(s)}の順位だよ。「あと◯pt」もふわっち公式の数字だよ。`;
+  if (s.platform === 'whowatch') return `大きな数字は${scopeShort(s)}の順位だよ。「${s.toNextKind === 'pass' ? 'あと' : '差'}◯${unitOf(s)}」もふわっち公式の数字だよ。`;
   if (s.platform === 'showroom') {
     return s.scope === 'block'
       ? `大きな数字は${scopeShort(s)}の中の順位で、イベント全体の順位とは違うよ。`
@@ -117,15 +120,15 @@ export function buildStandingCardHtml(s, meta) {
   if (s.rank == null) {
     return `<section class="nl-evb__card" data-evs-platform="${escapeHtml(s.platform)}">${head}<p class="nl-evb__muted">この配信者さんの順位は、まだ${escapeHtml(pf)}の公式に出ていません。${escapeHtml(got)}</p></section>`;
   }
-  const pt = s.point != null ? `<p class="nl-evb__score"><span class="nl-evb__tag">イベントpt（公式）</span> <strong>${fmt(s.point)}pt</strong></p>` : '';
+  const pt = s.point != null ? `<p class="nl-evb__score"><span class="nl-evb__tag">イベント${unitOf(s)}（公式）</span> <strong>${fmt(s.point)}${unitOf(s)}</strong></p>` : '';
   let next = '';
   if (s.rank === 1) next = `<p class="nl-evb__next">🎉 いま<strong>1位</strong>です</p>`;
   else if (s.toNext != null && s.nextRank != null) {
     const calc = s.toNextSource === 'derived' ? '<span class="nl-evb__tag nl-evs__tag--calc">公式の数字から計算</span> ' : '';
     next =
       s.toNextKind === 'pass'
-        ? `<p class="nl-evb__next">${calc}次の<strong>${s.nextRank}位</strong>まで あと <strong>${fmt(s.toNext)}pt</strong></p>`
-        : `<p class="nl-evb__next">${calc}1つ上の<strong>${s.nextRank}位</strong>との差 <strong>${fmt(s.toNext)}pt</strong></p>`;
+        ? `<p class="nl-evb__next">${calc}次の<strong>${s.nextRank}位</strong>まで あと <strong>${fmt(s.toNext)}${unitOf(s)}</strong></p>`
+        : `<p class="nl-evb__next">${calc}1つ上の<strong>${s.nextRank}位</strong>との差 <strong>${fmt(s.toNext)}${unitOf(s)}</strong></p>`;
   }
   const second = (meta.secondary || [])
     .filter((x) => x && x.rank != null)
@@ -133,7 +136,7 @@ export function buildStandingCardHtml(s, meta) {
       const nt = nextText(x);
       return (
         `<p class="nl-evb__annual"><span class="nl-evb__tag">${escapeHtml(scopeShort(x))}</span> <strong>${x.rank}位</strong>` +
-        (x.point != null ? `・<span class="nl-evb__nowrap">${fmt(x.point)}pt</span>` : '') +
+        (x.point != null ? `・<span class="nl-evb__nowrap">${fmt(x.point)}${unitOf(x)}</span>` : '') +
         (nt ? `・<span class="nl-evb__nowrap">${escapeHtml(nt)}</span>` : '') +
         `</p>`
       );
@@ -155,7 +158,7 @@ export function buildStandingCardHtml(s, meta) {
 /**
  * 参加者一覧(開いたときだけ作る)。自分の行は強調、前回取得からの変化を添える。行の形はニコ生と同じ nl-evb__row。
  * @param {{ rows: StandingRow[], selfId: string, changes: ReturnType<typeof diffStandingRows>, pointsVisible: boolean,
- *   fetchedAt: number, prevFetchedAt: number, scope: string, note?: string, limit: number }} p
+ *   fetchedAt: number, prevFetchedAt: number, scope: string, note?: string, limit: number, unit?: string }} p
  */
 export function buildStandingListHtml(p) {
   const shown = p.rows.slice(0, Math.max(1, p.limit));
@@ -169,14 +172,14 @@ export function buildStandingListHtml(p) {
     else if (c) {
       if (c.rankDelta > 0) bits.push(`↑${c.rankDelta}`);
       if (c.rankDelta < 0) bits.push(`↓${-c.rankDelta}`);
-      if (p.pointsVisible && c.pointDelta != null && c.pointDelta > 0) bits.push(`+${fmt(c.pointDelta)}pt`);
+      if (p.pointsVisible && c.pointDelta != null && c.pointDelta > 0) bits.push(`+${fmt(c.pointDelta)}${p.unit || 'pt'}`);
     }
     const self = r.id === p.selfId;
     html +=
       `<li class="nl-evb__row${self ? ' nl-evb__row--self' : ''}"${self ? ' data-evb-self="1"' : ''}>` +
       `<span class="nl-evb__row-rank">${r.rank}</span>` +
       `<span class="nl-evb__row-name">${escapeHtml(r.name || '—')}${self ? '（この配信）' : ''}</span>` +
-      `<span class="nl-evb__row-score">${p.pointsVisible && r.point != null ? `${fmt(r.point)}pt` : ''}</span>` +
+      `<span class="nl-evb__row-score">${p.pointsVisible && r.point != null ? `${fmt(r.point)}${p.unit || 'pt'}` : ''}</span>` +
       (bits.length ? `<span class="nl-evb__row-extra nl-evs__change">${escapeHtml(bits.join('・'))}</span>` : '') +
       `</li>`;
   }
