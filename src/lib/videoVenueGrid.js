@@ -43,6 +43,10 @@ export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメン�
 export const VIDEO_GRID_EMPTY_HINT_POST = 'この投稿には、まだコメントがありません。';
 const REPLAY_PLATFORMS = new Set(['twitch', 'kick']);
 const UNREAD_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+/** コメントを読む仕組みがまだ無いサービス。待っても並ばないので「読み込み中」と言わない */
+const NEVER_READ_PLATFORMS = new Set(['abema', 'showroom', 'mixch']);
+/** @param {unknown} platform @returns {boolean} */
+export const isVideoCommentsNeverRead = (platform) => NEVER_READ_PLATFORMS.has(String(platform || ''));
 /** Shorts（/shorts/）でコメントパネルがまだ開いていないときの案内 */
 export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押すと、ここに書いた人が並びます。';
 
