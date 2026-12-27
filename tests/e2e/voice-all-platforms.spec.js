@@ -179,6 +179,42 @@ test('ニコ生: 会場(venue.html)が新しいコメントを読み上げる', 
   expect(voicevoxGot('会場なしniconico')).toBe(false);
 });
 
+test('ニコ生: 声を作っている途中でミュートしても、解いたらすぐ次のコメントを読む', async ({ context }) => {
+  await stubPcVoice(context);
+  const sw = await extSw(context);
+  const LV = 'lv348877002';
+  /** @type {any[]} */
+  const rows = [];
+  const say = (/** @type {string} */ text) => {
+    const no = rows.length + 1;
+    rows.push({ id: `c${no}`, no, commentNo: no, text, userId: String(10000000 + no), nickname: `なまえ${no}`, liveId: LV, capturedAt: Date.now() });
+    return sw.evaluate(({ lv, rows }) => chrome.storage.local.set({ [`nls_comments_${lv}`]: rows, [`nls_ctail_${lv}`]: rows }), { lv: LV, rows });
+  };
+  await say('さいしょのコメント');
+  const hitsBefore = hits.length;
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${new URL(sw.url()).hostname}/venue.html?lv=${LV}`, { waitUntil: 'domcontentloaded' });
+  await page.mouse.click(640, 400).catch(() => {}); // 音の解錠
+  await waitVoiceReady(hitsBefore);
+  synthDelayMs = 3000;
+  try {
+    const mute = page.locator('.nl-mute-btn');
+    await say('作っている途中のこえ');
+    await expect.poll(() => voicevoxGot('作っている途中'), { timeout: 20_000 }).toBe(true);
+    await mute.click();
+    await expect(mute).toHaveText('ミュート中');
+    await page.waitForTimeout(4000);
+    await mute.click();
+    await expect(mute).toHaveText('ミュート');
+    const at = Date.now();
+    await say('解いたあとのこえ');
+    await expect.poll(() => engineOf(page, '解いたあと'), { timeout: 20_000, message: 'ミュートを解いても読まれない' }).not.toBe('none');
+    console.log('[voice-mute] 解いてから頼むまで', Date.now() - at, 'ms');
+  } finally {
+    synthDelayMs = 0;
+  }
+});
+
 // ---------------- YouTube と他サービス(同じ記録の口) ----------------
 /**
  * @typedef {{ id: string, key: string, person: (n: number) => string }} Plat

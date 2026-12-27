@@ -290,6 +290,7 @@ export class StreamedVoice {
     this._listeners = new Set();
     /** @type {null | (() => void)} */
     this._cancel = null;
+    this._keep = false;
     /** @type {(ok: boolean) => void} */
     this._resolveDone = () => {};
     /** 届き終わったら true(途中で途切れたら false)。 */
@@ -335,8 +336,14 @@ export class StreamedVoice {
     this._emit();
   }
 
+  /** このあと cancel されても、作り終わりまで受け取る(ミュート用: 途中で切るとエンジンがいつ空くか分からない)。 */
+  keepReceiving() {
+    this._keep = true;
+  }
+
   /** 受け取りをやめる(鳴らすのをやめた・読み上げを止めた)。 */
   cancel() {
+    if (this._keep) return;
     const c = this._cancel;
     this._cancel = null;
     if (c) { try { c(); } catch { /* no-op */ } }
