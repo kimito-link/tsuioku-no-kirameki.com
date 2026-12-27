@@ -1,7 +1,7 @@
 # refactor-instructions — popup-entry.js の肥大を止め、ラチェットを効く状態に戻す
 
 > 実装担当モデル向け指示書（2026-08-29 作成）。
-> 前回の指示書 [`docs/refactor-instructions.md`](refactor-instructions.md)（2026-08-06・点滅追跡計器の撤去）は
+> 前回の指示書 [`docs/refactor-instructions.md`](../refactor-instructions.md)（2026-08-06・点滅追跡計器の撤去）は
 > **完遂済み**（v0.1.1278 で7系統撤去。残る `styleReattach` は計器ではなく実挙動なので意図的に残置）。
 > 本書はその続き。★前回の Non-Negotiables は今も有効なので踏襲する。
 
@@ -33,7 +33,7 @@
 IndexedDB）に記録し、放送後に3レーン＋活発度で振り返る Chrome 拡張（MV3）。
 正式名「君斗りんくの追憶のきらめき」、内部コードネーム `nicolivelog`、現行 v0.1.1491。
 
-- **正本ドキュメント**: [`AGENTS.md`](../AGENTS.md)（505行・**最初に読む**）／入口は [`docs/MAP.md`](MAP.md)
+- **正本ドキュメント**: [`AGENTS.md`](../../AGENTS.md)（505行・**最初に読む**）／入口は [`docs/MAP.md`](../MAP.md)
 - `CLAUDE.md` は AGENTS.md への案内板（Claude Code が AGENTS.md を自動読込しないため）
 
 ### 2.2 エントリーポイント（`scripts/build.mjs` の `targets` が正本・全13本）
@@ -58,7 +58,7 @@ esbuild で `iife` にバンドル。`minifyIdentifiers: false`（dist を grep 
 
 | 場所 | 役割 | 実測 |
 |---|---|---|
-| `src/lib` | **純粋関数の箱**（判定・変換・集計）。専用ルール [`src/lib/AGENTS.md`](../src/lib/AGENTS.md) | 739ファイル・中央値102行・純粋678/719・テスト848 |
+| `src/lib` | **純粋関数の箱**（判定・変換・集計）。専用ルール [`src/lib/AGENTS.md`](../../src/lib/AGENTS.md) | 739ファイル・中央値102行・純粋678/719・テスト848 |
 | `src/domain` | ドメイン正本（レーン集約・列ポリシー・identity） | 20 |
 | `src/extension` | バンドル entry（機能境界） | 46 |
 | `src/shared` / `src/data` | 共有小部品 / acquirer・source 層 | 7 / 7 |

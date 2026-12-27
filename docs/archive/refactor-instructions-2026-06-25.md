@@ -3,7 +3,7 @@
 > 実装担当モデル(Codex / Opus / Cursor)向けの作業指示書。
 > **目的は「負債を減らすこと」であって「機能を変えること」ではない。** 1行も挙動を変えてはいけない。
 > この指示書は司令塔(Claude Code 本体)が証拠調査(Explore 3体 + 実コード裏取り)の上で書いた。
-> 着手前に必ず [AGENTS.md](AGENTS.md) §12「実装前ゲート」と [memory/MEMORY.md](memory/MEMORY.md) を読むこと。
+> 着手前に必ず [AGENTS.md](../../AGENTS.md) §12「実装前ゲート」と [memory/MEMORY.md](../../memory/MEMORY.md) を読むこと。
 
 ---
 
@@ -59,7 +59,7 @@
 
 1. **挙動を変えない。** これはリファクタであって機能改修ではない。抽出した関数は入出力が元と完全一致すること。
 2. **抽出した純関数には必ずテストを書く。** `src/lib` の既存 1:1 規律(402関数 : 406テスト)を守る。テストなしの抽出は不可。
-3. **eslint `max-lines` の上限値を上げない。** 抽出して減ったら**下げる**のは可。増やすのは禁止([eslint.config.js:64](eslint.config.js))。
+3. **eslint `max-lines` の上限値を上げない。** 抽出して減ったら**下げる**のは可。増やすのは禁止([eslint.config.js:64](../../eslint.config.js))。
 4. **storageKeys の文字列値を変更しない。** `src/lib/storageKeys.js` は 98 個のキーを export。**キー文字列を変えると保存済みユーザーデータが消える。** 名前(変数名)も触らない。
 5. **version 整合を守る。** `extension/manifest.json` を上げたら `CHANGELOG` も対応させる(`npm run verify:bump`)。でっち上げ厳禁。リファクタのみで機能追加が無いなら version を上げる必要はない。
 6. **`background.js` は bundle されない別系統。** 後述 §3 参照。esbuild の entry ではなく素の `script`。安易に import を足さない。
@@ -73,12 +73,12 @@
 
 | 危険境界 | 場所 | 壊れると | 扱い |
 |---|---|---|---|
-| **persistCommentRows** | [content-entry.js:10718](src/extension/content-entry.js) / Impl:10876 | コメント取りこぼし・保存破損 | 計算(行整形・dedupe判定)は抽出可。**enqueue/flush/storage書込の本体は残す。** |
+| **persistCommentRows** | [content-entry.js:10718](../../src/extension/content-entry.js) / Impl:10876 | コメント取りこぼし・保存破損 | 計算(行整形・dedupe判定)は抽出可。**enqueue/flush/storage書込の本体は残す。** |
 | **NDGR 受信ループ** | content-entry.js(backfill本体) | 取得停止・二重取得 | 状態機械は残す。純粋なパース/判定のみ抽出可。 |
 | **backfill 制御** | content-entry.js / backfill-sw-entry.js | 一気取り破綻 | 既に `src/lib` に多数の純関数あり(backfillSlotPool等)。それに倣う。 |
-| **background.js (SW)** | [extension/background.js](extension/background.js)(3,478行・**bundle対象外**) | windows.create / 孤児popup掃除 / SWライフサイクル破綻 | **原則触らない。** import を足さない(bundleされないため別ファイルの関数を呼べない)。 |
+| **background.js (SW)** | [extension/background.js](../../extension/background.js)(3,478行・**bundle対象外**) | windows.create / 孤児popup掃除 / SWライフサイクル破綻 | **原則触らない。** import を足さない(bundleされないため別ファイルの関数を呼べない)。 |
 | **凍結/無効化コード(削除禁止)** | `KILL_SWITCH=true`(autopatrol・content-entry.js:14902付近) / `STATUS_POPUP_EMBED_ENABLED=false` / `KEY_BACKFILL_AUTO_DISABLED` 分岐 | 再発防止の喪失 | **デッドコードではなく意図的に無効化された生きた分岐。** 削除・有効化は §3 Stop And Ask。MEMORY に「再発防止として残す」明記。 |
-| **storageKeys** | [src/lib/storageKeys.js](src/lib/storageKeys.js)(98 export) | 保存済みデータ消失 | **キー文字列値は不変。** 参照の追加のみ可。 |
+| **storageKeys** | [src/lib/storageKeys.js](../../src/lib/storageKeys.js)(98 export) | 保存済みデータ消失 | **キー文字列値は不変。** 参照の追加のみ可。 |
 
 ### Stop And Ask(必ず止まって司令塔に確認する)
 - 上記 Danger Map の **I/O・状態・キー文字列** に手を入れる必要が出たとき。
@@ -124,7 +124,7 @@ wc -l src/extension/popup-entry.js src/extension/content-entry.js extension/back
 | (app/app.js) | — | app/dist/app.js |
 | **extension/background.js** | **3,478** | **bundle対象外**(素のSW・`sourceType:'script'`) |
 
-### eslint max-lines ラチェット([eslint.config.js:74-79](eslint.config.js))
+### eslint max-lines ラチェット([eslint.config.js:74-79](../../eslint.config.js))
 ```
 popup-entry.js   : max 21028  ← 現状ピッタリ。1行も増やせない
 content-entry.js : max 17267  ← この上限で固定。増やせない
