@@ -255,7 +255,7 @@ describe('2026-11-09 Chrome に止められた PC の声(not-allowed)', () => {
     synth.blocked = false;
     target.dispatchEvent(new Event('pointerdown'));
     expect(p.diag.lightVoiceBlocked).toBe(false);
-    expect(p._lightFailStreak).toBe(0);
+    expect(p._lightHealth.silent()).toBe(false);
     p.enqueue([{ kind: 'comment', userId: 'u2', nickname: 'B', text: 'こめんと2' }]);
     await new Promise((r) => setTimeout(r, 20));
     expect(synth.spoken.length).toBe(1);

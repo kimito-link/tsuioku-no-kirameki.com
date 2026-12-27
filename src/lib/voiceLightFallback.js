@@ -28,6 +28,35 @@ export const LIGHT_VOICE_MAX_CHARS = 60;
  *   (短い「てすと」1回なのでエンジンの邪魔は小さい・YouTube 版 0.1.94 で確認)。
  */
 export const LIGHT_VOICE_PROBE_INTERVAL_MS = 6000;
+/** PC の声がこの回数続けて鳴らなければ、いったん休む。 */
+export const LIGHT_VOICE_FAIL_LIMIT = 3;
+/** 休む長さ。鳴らないたびに倍にし、上限で止める。 */
+export const LIGHT_VOICE_REST_MS = 10000;
+export const LIGHT_VOICE_REST_MAX_MS = 60000;
+
+/**
+ * PC の声が実際に鳴っているかの正本(会場 VoicePlayer とコメビュの共通)。
+ *   2026-12-27: 3回鳴らないと二度と試さず、画面は「PC の声で読んでいます」のままだった(Kick で無音)。
+ *   休んだあとに必ず試し直し、鳴っていない間は silent() で画面に伝える。
+ */
+export function createLightVoiceHealth() {
+  let streak = 0;
+  let restUntil = 0;
+  return {
+    /** @param {boolean} started 鳴り始めたか @param {number} nowMs */
+    note(started, nowMs) {
+      if (started) { streak = 0; restUntil = 0; return; }
+      streak += 1;
+      if (streak < LIGHT_VOICE_FAIL_LIMIT) return;
+      restUntil = nowMs + Math.min(LIGHT_VOICE_REST_MAX_MS, LIGHT_VOICE_REST_MS * 2 ** (streak - LIGHT_VOICE_FAIL_LIMIT));
+    },
+    /** @param {number} nowMs */
+    usable: (nowMs) => nowMs >= restUntil,
+    silent: () => streak >= LIGHT_VOICE_FAIL_LIMIT,
+    reset() { streak = 0; restUntil = 0; }
+  };
+}
+
 /** 速さを確かめるときに VOICEVOX に頼む文(短いほどエンジンを邪魔しない)。 */
 export const LIGHT_VOICE_PROBE_TEXT = 'てすと';
 

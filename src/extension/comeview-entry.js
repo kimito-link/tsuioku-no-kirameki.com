@@ -166,7 +166,7 @@ import {
 } from '../lib/voiceStageTiming.js';
 import { decideVoiceGpuTip, decideVoiceLagNotice } from '../lib/voiceLagNotice.js';
 import { mountVoicevoxGuide } from './voicevoxGuideMount.js';
-import { LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
+import { createLightVoiceHealth, LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
 import { createLightSpeaker, speakLightVoiceLine } from '../lib/voiceLightSpeaker.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, isWeakVoicePc,
@@ -385,11 +385,14 @@ let _voiceSynthInFlight = 0;
  *   判定・一言・1行読む口は会場と共通(voiceLightFallback / voiceLagNotice / voiceLightSpeaker)。
  */
 let _voiceEngineMissing = false;
+const _voiceLightHealth = createLightVoiceHealth();
 const _voiceLightSpeaker = createLightSpeaker();
 /** @param {boolean} on */
 function setVoiceEngineMissing(on) {
   _voiceEngineMissing = on === true;
   _voiceDiag.engineMissingLight = _voiceEngineMissing;
+  _voiceLightHealth.reset();
+  _voiceDiag.lightVoiceSilent = false;
   if (!_voiceEngineMissing) _voiceDiag.lightVoiceBlocked = false;
 }
 // v0.1.1794: 同じ配信を会場でも読んでいる時は、先に読み始めた方だけが読む(声の二重・VOICEVOX の取り合いを防ぐ)。
@@ -1205,6 +1208,11 @@ function startVoicePrefetch(generation) {
  * @param {number} generation
  */
 async function playComeviewLightVoice(item, generation) {
+  if (!_voiceLightHealth.usable(Date.now())) {
+    notifyVoiceItemDropped(item);
+    _voiceDiag.engineMissingDropTotal = (Number(_voiceDiag.engineMissingDropTotal) || 0) + 1;
+    return;
+  }
   const text = buildMergedVoiceText(item, { maxChars: LIGHT_VOICE_MAX_CHARS });
   markVoicePhase('await_light');
   const started = await speakLightVoiceLine(_voiceLightSpeaker, text, String(item.userKey || ''), {
@@ -1217,13 +1225,24 @@ async function playComeviewLightVoice(item, generation) {
   });
   let err = '';
   try { err = String(_voiceLightSpeaker?.lastError?.() || ''); } catch { err = ''; }
+  if (text && (started || generation === _voiceGeneration)) {
+    _voiceLightHealth.note(started, Date.now());
+    if (!started && err) {
+      _voiceDiag.lightLastError = err;
+      _voiceDiag.lightErrorTotal = (Number(_voiceDiag.lightErrorTotal) || 0) + 1;
+    }
+    if (_voiceDiag.lightVoiceSilent !== _voiceLightHealth.silent()) {
+      _voiceDiag.lightVoiceSilent = _voiceLightHealth.silent();
+      updateVoiceLagNotice();
+    }
+  }
   if (!started || generation !== _voiceGeneration) {
     notifyVoiceItemDropped(item);
     _voiceDiag.engineMissingDropTotal = (Number(_voiceDiag.engineMissingDropTotal) || 0) + 1;
     if (err === 'not-allowed' && !_voiceDiag.lightVoiceBlocked) {
       // Chrome がクリック前の声を止めている。どこかをクリックしたら次の件からまた試す。
       _voiceDiag.lightVoiceBlocked = true;
-      const clear = () => { _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); };
+      const clear = () => { _voiceLightHealth.reset(); _voiceDiag.lightVoiceSilent = false; _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); };
       document.addEventListener('pointerdown', clear, { once: true, capture: true });
       updateVoiceLagNotice();
     }
