@@ -251,16 +251,20 @@ export function wireShareCard(doc, deps) {
     }
   };
 
-  /** @param {string} id @param {() => Promise<string>} run 終わったときの一言を返す */
-  const onPress = (id, run) => el(id).addEventListener('click', async () => {
+  /**
+   * 終わるまで保存・コピー・投稿を押せなくする。待つ間に窓を開き直したら、開き直した側に任せる。
+   * @param {() => Promise<string>} run 終わったときの一言を返す
+   */
+  const whileLocked = async (run) => {
+    const turn = opened;
     form.disabled = true;
-    try {
-      status.textContent = await run();
-    } catch {
-      status.textContent = 'うまくいきませんでした。もう一度押してください。';
-    }
+    const said = await run().catch(() => 'うまくいきませんでした。もう一度押してください。');
+    if (turn !== opened) return;
+    status.textContent = said;
     form.disabled = false;
-  });
+  };
+  /** @param {string} id @param {() => Promise<string>} run */
+  const onPress = (id, run) => el(id).addEventListener('click', () => whileLocked(run));
 
   onPress('shareCardFacesBtn', async () => {
     if (!(await chrome.permissions.request({ origins: faceOrigins() }))) return '名前の1文字目の丸のままにしました。';
@@ -282,9 +286,18 @@ export function wireShareCard(doc, deps) {
 
   for (const box of [useFrame, useNames]) {
     box.addEventListener('change', async () => {
-      if (box === useNames && model) pics = { ...pics, ...(await loadFaces(model)) };
-      draw();
+      draw(); // 名前を外したら、画像を読み直す前に名前の無い絵へ替える
       void chrome.storage.local.set({ [KEY_SHARE_CARD_PREFS]: { frame: useFrame.checked, names: useNames.checked } }).catch(() => {});
+      if (box !== useNames) return;
+      await whileLocked(async () => {
+        const m = model;
+        if (!m) return '';
+        const faces = await loadFaces(m);
+        if (m === model) pics = { ...pics, ...faces };
+        draw();
+        return '';
+      });
+      box.focus(); // 押せなくした間に外れた選択を戻す
     });
   }
   openBtn.addEventListener('click', () => void open());

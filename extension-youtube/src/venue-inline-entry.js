@@ -311,7 +311,9 @@ function sync() {
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,
       // 動画・録画は動画のコメント欄へ書く。公式にコメント欄が無い録画(Twitch・Kick・ツイキャス等)は入力欄を出さない(押しても送れない欄を置かない)
-      ...(venueCanPostHere() ? { postComment: postFromVenue } : {}),
+      //   同じタブで録画とライブを行き来しても会場は作り直さないので、会場の見回りがそのたびに聞き直す
+      postComment: postFromVenue,
+      canPostComment: venueCanPostHere,
       postReasonText: (reason) => ytCommentSendReasonText(reason, '', STAT_PLATFORM),
     });
   if (!document.getElementById('nlsb-venue-root'))

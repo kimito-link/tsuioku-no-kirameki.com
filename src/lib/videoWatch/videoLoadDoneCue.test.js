@@ -33,7 +33,8 @@ describe('videoLoadState', () => {
     expect(videoLoadState({ commentFeed: { loading: true } })).toEqual({ state: 'loading', label: '読み込み中…' });
     expect(videoLoadState({ commentFeed: { loading: false } }).state).toBe('waiting');
     expect(videoLoadState({ commentFeed: { done: true } })).toEqual({ state: 'done', label: '✓ 読み込み完了' });
-    expect(videoLoadState({ commentFeed: { full: true } }).state).toBe('done');
+    expect(videoLoadState({ commentFeed: { full: true } })).toEqual({ state: 'done', label: '上限まで読み込みました' });
+    expect(videoLoadState({ commentFeed: { full: true, done: true } }).label).toBe('✓ 読み込み完了');
     expect(videoLoadState({ commentFeed: { error: 'x', loading: true } }).state).toBe('stopped');
   });
 });

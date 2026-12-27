@@ -3551,6 +3551,12 @@
         text-overflow: ellipsis;
       }
 
+      /* 動画の数字: 「件読んだ（全1,234件）」を途中で切らない */
+      [data-nl-video-top-stats] :is(.nl-live-stat-unit, .nl-live-stat-sub) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
       .nl-live-stat-sub--official {
         white-space: normal;
         overflow-wrap: anywhere;

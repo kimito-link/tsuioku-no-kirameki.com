@@ -65,3 +65,18 @@ test('コメント一覧で、読めない顔だけが代わりの顔になる',
   await expect.poll(() => faces.evaluateAll((els) => els.filter((el) => el.complete && el.naturalWidth > 0).length)).toBe(3);
   await expect(page.locator('#cvList img[src$="/20000001.jpg"]'), '読める顔は本人のまま').toHaveCount(1);
 });
+
+test('初回の案内は、低い窓でも画面からはみ出さず、中を送れば同意のボタンを押せる', async ({ context }) => {
+  await routeDemoVideo(context);
+  await beginPending(context);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 260, height: 300 });
+  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  const hint = page.locator('#nlsb-first-hint');
+  await expect(hint.getByRole('heading', { name: '記録を始める前に' })).toBeAttached({ timeout: 30_000 });
+  const box = await hint.boundingBox();
+  expect(box && box.y >= 0 && box.x >= 0 && box.y + box.height <= 300, JSON.stringify(box)).toBe(true);
+  await expect(hint.getByRole('button', { name: '閉じる' })).toBeInViewport();
+  await hint.getByRole('button', { name: '同意して始める' }).click();
+  await expect(hint).toContainText('記録しています');
+});

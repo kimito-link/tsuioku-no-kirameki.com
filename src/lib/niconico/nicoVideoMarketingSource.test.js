@@ -194,7 +194,7 @@ describe('マーケ分析タブが受け付ける ID(チャンネル放送の ch
 
 describe('書き出しの配線(marketing-export-entry.js)', () => {
   const src = readFileSync(join(process.cwd(), 'src/extension/marketing-export-entry.js'), 'utf8').replace(/\r\n/g, '\n');
-  const run = src.slice(src.indexOf('async function runExport(lid)'));
+  const run = src.slice(src.indexOf('async function runExport(lid'));
   it('関所(passSupporterGate)を通ってから、ニコ動のカードを読む', () => {
     const gate = run.indexOf('passSupporterGate()');
     const card = run.indexOf('KEY_NICO_VIDEO_WATCH_CARD');

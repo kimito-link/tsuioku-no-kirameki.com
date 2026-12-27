@@ -35,7 +35,7 @@ export function videoSurfacePeople(rows) {
 }
 
 /**
- * 記録件数。本文の行が1件でもあればその数。無ければ名簿の人数(顔と揃える)。
+ * 記録件数。本文の行が1件でもあればその数。無ければ名簿の人が書いた件数の合計(顔が出ているのに 0件 と言わない)。
  * @param {unknown} rows
  * @param {unknown} bodyCount
  * @returns {number}
@@ -43,7 +43,7 @@ export function videoSurfacePeople(rows) {
 export function videoSurfaceRecordedCount(rows, bodyCount) {
   const bodies = Math.max(0, Math.floor(Number(bodyCount) || 0));
   if (bodies > 0) return bodies;
-  return videoSurfacePeople(rows).length;
+  return videoSurfacePeople(rows).reduce((sum, p) => sum + Math.max(1, Math.floor(Number(p.commentCount) || 0)), 0);
 }
 
 /**

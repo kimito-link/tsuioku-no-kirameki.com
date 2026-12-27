@@ -249,8 +249,16 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   expect(asked).toBeGreaterThanOrEqual(1);
   if (process.env.SHARE_SHOTS) await panel.screenshot({ path: `${process.env.SHARE_SHOTS}/faces-after-panel.png` });
 
-  // 名前を載せない設定なら、応援者の画像は読みに行かない(配信者の1枚だけ)
+  // 名前を外したら、画像の読み直しを待たずに絵から消える。読み直しが終わるまでは保存・投稿を押せない
+  await panel.evaluate(() => {
+    const real = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function slow() { await new Promise((done) => { setTimeout(done, 2500); }); return real.call(this); };
+  });
   await panel.locator('#shareCardUseNames').uncheck();
+  await expect(panel.locator('#shareCardCanvas')).not.toHaveAttribute('aria-label', /見本さん/, { timeout: 1000 });
+  await expect(panel.locator('#shareCardSaveBtn')).toBeDisabled({ timeout: 1000 });
+  await expect(panel.locator('#shareCardSaveBtn')).toBeEnabled({ timeout: 10_000 });
+  await expect(panel.locator('#shareCardCanvas')).not.toHaveAttribute('aria-label', /見本さん/);
   await panel.locator('#shareCardCloseBtn').click();
   asked = 0;
   await panel.locator('#shareCardBtn').click();

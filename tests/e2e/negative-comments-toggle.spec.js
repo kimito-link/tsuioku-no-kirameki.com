@@ -39,8 +39,11 @@ test('はじめにページと詳細設定: ふだんは OFF・ON にすると�
   const sw = await worker(context);
   const welcome = await context.newPage();
   await welcome.goto(`${baseOf(sw)}welcome.html`);
-  const box = welcome.getByLabel('見守り機能を ON にする');
+  const box = welcome.getByRole('radio', { name: 'ON にする' });
+  const off = welcome.getByRole('radio', { name: 'OFF のまま' });
+  // 選ぶまでは、どちらにも印が無い(あとで開いたときに聞かれる)
   await expect(box).not.toBeChecked();
+  await expect(off).not.toBeChecked();
   if (SHOTS) await welcome.locator('.choice').scrollIntoViewIfNeeded();
   await shot(welcome, 'welcome');
   await box.check();
@@ -54,7 +57,20 @@ test('はじめにページと詳細設定: ふだんは OFF・ON にすると�
   await openNlPopupSettings(popup);
   await expect(popup.locator('#moodWatchOver')).toBeChecked();
   await popup.locator('#moodWatchOver').uncheck();
-  await expect(box, '開いたままのページにも伝わる').not.toBeChecked();
+  await expect(off, '開いたままのページにも伝わる').toBeChecked();
+});
+
+test('はじめにページで「OFF のまま」を選んだ人には、横の欄でもう一度聞かない', async ({ context }) => {
+  const sw = await worker(context);
+  const welcome = await context.newPage();
+  await welcome.goto(`${baseOf(sw)}welcome.html`);
+  await welcome.getByRole('radio', { name: 'OFF のまま' }).check();
+  await expect.poll(() => sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], KEY)).toBe(true);
+  const popup = await context.newPage();
+  await popup.goto(`${baseOf(sw)}popup.html`, { waitUntil: 'domcontentloaded' });
+  await dismissExtensionUsageTermsGate(popup);
+  await expect.poll(() => popup.locator('#watchOverChoice').evaluate((el) => el.childElementCount)).toBeGreaterThan(0);
+  await expect(popup.locator('#watchOverChoice')).toBeHidden();
 });
 
 // 会場と横の欄は同じ部品(watchOverUi.js)。どちらで選んでも、両方から消えて次からは出ない
@@ -215,14 +231,14 @@ for (const [service, key] of [['YouTube', 'abcdEFGH123'], ['Twitch', 'tw.testcha
     await expect.poll(async () => (await found(list, HARSH)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect(venue.locator('.nlsb-venue-lane-stack .nl-story-userlane-cell').first()).toBeVisible({ timeout: 40_000 });
 
-    await welcome.getByLabel('見守り機能を ON にする').check();
+    await welcome.getByRole('radio', { name: 'ON にする' }).check();
     await expect.poll(() => found(list, HARSH), { timeout: 20_000 }).toEqual([]);
     await send([LATE, `${GOOD}の続き`]);
     await expect.poll(async () => (await found(list, `${GOOD}の続き`)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect.poll(async () => (await found(venue, `${GOOD}の続き`)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     for (const page of [list, venue]) for (const text of [HARSH, LATE]) expect(await found(page, text)).toEqual([]);
 
-    await welcome.getByLabel('見守り機能を ON にする').uncheck();
+    await welcome.getByRole('radio', { name: 'OFF のまま' }).check();
     await expect.poll(async () => (await found(list, LATE)).length, { timeout: 20_000 }).toBeGreaterThan(0);
   });
 }
