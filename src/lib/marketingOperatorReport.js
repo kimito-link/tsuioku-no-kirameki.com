@@ -769,8 +769,9 @@ export function buildOperatorReportModel(input) {
   // 2026-12-17: 動画・録画は 1 日に収まっていても「何時ごろ」は読んだ時刻で、意味がない。日で出す。
   const useDayBuckets = isVideo;
   const peaks = useDayBuckets ? dayPeakBuckets(speechTimes) : commentPeakBuckets(speech);
+  const silentSpan = useDayBuckets ? null : silentSpanBeforeOpen(speech);
   const peakNote = peaks.length
-    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length)
+    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length, silentSpan != null)
     : '';
 
   const related = input?.relatedChip && (input.relatedChip.videos?.length || input.relatedChip.chipLabels?.length)
@@ -1058,8 +1059,8 @@ export function buildOperatorReportModel(input) {
     useDayBuckets ? 'コメントが集まった日' : 'コメントが集まった時間',
     isVideo
       ? '画面に出ていたコメントの、おおよその投稿日です（「3日前」などの表示から換算することがあります）。'
-      : 'このPCがコメントを受け取った時刻です。',
-    { buckets: peaks, note: peakNote, concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
+      : 'コメントが書かれた時刻です。分からないものは、このPCが受け取った時刻です。',
+    { buckets: peaks, note: [peakNote, silentSpanNote(silentSpan)].filter(Boolean).join(' '), concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
     peaks.length === 0,
   );
 
@@ -1250,7 +1251,37 @@ function dayPeakBuckets(comments) {
   return out;
 }
 
-function peakSummary(buckets, useDay, hasUntimed) {
+/** 開く前の空きがこれより長いときだけ、読んでいない時間があるかもしれないと言う(山の1本と同じ幅) */
+const SILENT_SPAN_MIN_MS = 15 * 60_000;
+
+/**
+ * 途中から開いた配信は、開く前の分を配信の最初から順に読み足す(skipVoice の行)。読み終わる前に作ったレポートでは、
+ *   読み足した最後の行と、開いてから届いた最初の行のあいだが空く。その空きの始まりと終わり。無ければ null。
+ * @param {readonly any[]} comments
+ * @returns {{ fromMs: number, toMs: number } | null}
+ */
+export function silentSpanBeforeOpen(comments) {
+  let toMs = Infinity;
+  for (const c of comments) {
+    const at = c?.skipVoice === true ? 0 : capturedAtOf(c);
+    if (at && at < toMs) toMs = at;
+  }
+  if (toMs === Infinity) return null;
+  let fromMs = 0;
+  for (const c of comments) {
+    const at = c?.skipVoice === true ? capturedAtOf(c) : 0;
+    if (at < toMs && at > fromMs) fromMs = at;
+  }
+  return fromMs && toMs - fromMs >= SILENT_SPAN_MIN_MS ? { fromMs, toMs } : null;
+}
+
+/** @param {{ fromMs: number, toMs: number } | null} span */
+function silentSpanNote(span) {
+  if (!span) return '';
+  return `${formatClock(span.fromMs)}〜${formatClock(span.toMs)} のコメントは記録にありません。途中から開いた配信では、開く前の分をまだ読み終えていないことがあります。`;
+}
+
+function peakSummary(buckets, useDay, hasUntimed, partial = false) {
   if (!buckets.length) return '';
   // 山が1つだけの記録では、その1つに全部が入る。「いちばん多い」と比べる相手がいない。
   if (buckets.length === 1) {
@@ -1266,7 +1297,7 @@ function peakSummary(buckets, useDay, hasUntimed) {
   if (!top || top.count <= 0) return '';
   const second = buckets.slice().sort((a, b) => b.count - a.count)[1];
   const unit = useDay ? '' : 'ごろ';
-  let s = `いちばん多いのは ${top.label}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
+  let s = `${partial ? '記録にある中で' : ''}いちばん多いのは ${top.label}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
   if (second && second.count > 0 && second !== top) {
     s += ` 次は ${second.label}${unit}（${second.count.toLocaleString('ja-JP')}件）です。`;
   }

@@ -381,11 +381,8 @@ export function videoCardCommentTotal(wrap, videoId) {
   if (!vid || !wrap || typeof wrap !== 'object' || String(wrap.videoId || '') !== vid) return null;
   const v = wrap.card?.facts?.commentTotal;
   const n = v == null || v === '' ? NaN : Number(v);
-  if (Number.isFinite(n) && n >= 0) return Math.floor(n);
-  // 録画・動画のサービス(Twitch・Kick・ツイキャス・TikTok)はページに総数が出ないことが多い。
-  //   そのときは、横の欄と同じ「いまページに出ているコメント」の数(behavior.commentsTotal)。0 は「まだ読めていない」とみて出さない
-  const b = Number(wrap.card?.behavior?.commentsTotal);
-  return Number.isFinite(b) && b > 0 ? Math.floor(b) : null;
+  // 総数がページに出ないサービス(Twitch・Kick の録画など)では null。読み込んだ件数を総数として出さない(それは videoCardReadComments)
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 }
 
 /**
@@ -402,7 +399,9 @@ export function videoCardReadComments(wrap, videoId) {
   if (Number.isFinite(read) && read > 0) return Math.floor(read);
   const loaded = Number(card?.commentFeed?.loaded);
   if (Number.isFinite(loaded) && loaded > 0) return Math.floor(loaded);
-  return null;
+  // 行の数も公式の件数も無いカード(録画)は、投稿者ごとの合計。公式があるときは写しかもしれないので使わない
+  const people = videoCardCommentTotal(wrap, videoId) == null ? Number(card?.behavior?.commentsTotal) : 0;
+  return Number.isFinite(people) && people > 0 ? Math.floor(people) : null;
 }
 
 /**
