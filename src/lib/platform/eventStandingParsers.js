@@ -96,12 +96,12 @@ export function parseWwEventGroups(json) {
     const buttons = (Array.isArray(o.buttons) ? o.buttons : []).map(obj);
     const rankingType = String(buttons.find((b) => b?.type === 'RANKING' && b.ranking_type)?.ranking_type || '').trim();
     const eventKey = String(o.event_key || '').trim();
-    // 「【年忘れ】デイリー」など(2026-12-27 実測)。ranking_param は「event_key-部門-日付」。部門名の項目は無く、event_name に入っている
+    // 「【年忘れ】デイリー」など(2026-12-27 実測)。ranking_param は「event_key-部門-日付」、全期間の総合だけ「event_key-overall」。部門名の項目は無く、event_name に入っている
     const param = String(buttons.find((b) => b?.type === 'RANKING_LIMITED_ITEM')?.ranking_param || '').trim();
-    const limited = /^([A-Za-z0-9_]{1,80})-([A-Za-z0-9_]{1,80})-([A-Za-z0-9_]{1,40})$/.exec(param);
+    const limited = /^([A-Za-z0-9_]{1,80})-(?:([A-Za-z0-9_]{1,80})-([A-Za-z0-9_]{1,40})|overall)$/.exec(param);
     if (!rankingType && limited && limited[1] === eventKey) {
       const eventName = text(o.event_name, 80);
-      out.push({ eventKey, rankingType: param, eventName, group: text(o.group_name, 60) || eventName, rank: rank(o.rank), limited: { group: limited[2], period: limited[3] } });
+      out.push({ eventKey, rankingType: param, eventName, group: text(o.group_name, 60) || eventName, rank: rank(o.rank), limited: { group: limited[2] || 'overall', period: limited[3] || 'OVERALL' } });
       continue;
     }
     if (!/^[A-Za-z0-9_]{1,80}$/.test(rankingType) || !/^[A-Za-z0-9_]{1,80}$/.test(eventKey)) continue;
