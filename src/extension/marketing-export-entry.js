@@ -527,54 +527,62 @@ function markTabFinished(state) {
   }
 }
 
-/** 同意のあと、同じ配信のレポートを作り直す */
-function rebuildReport() {
-  document.getElementById('mktDoneStage')?.classList.remove('is-visible');
+/**
+ * 終わった画面・止まった画面から、同じ配信のレポートを作り直す。
+ * @param {boolean} [readPartOnly] 全部のコメントを読み直さず、読めた分だけで作る
+ */
+function rebuildReport(readPartOnly = false) {
+  for (const id of ['mktDoneStage', 'mktErrorStage']) document.getElementById(id)?.classList.remove('is-visible');
   const wait = document.getElementById('mktWaitStage');
   if (wait) wait.style.display = 'flex';
   clearTabFinished();
   document.title = marketingExportTabTitle('wait');
+  // 待っている間のキャラの台詞をもう一度動かす(止めたままだと、やり直しても固まって見える)
   startWaitCharCycle();
-  void runExport(liveIdFromUrl());
+  void runExport(liveIdFromUrl(), readPartOnly);
 }
 
-/** @param {string} text @param {boolean} offerFollowTaste @param {boolean} followTasteIncluded */
-function showDoneStage(text, offerFollowTaste, followTasteIncluded) {
+/** 終わった画面の文を、このタブだけに覚える(再読み込み・タブの復元で同じ画面を出す) */
+const DONE_SESSION_KEY = 'nl_marketing_export_done';
+
+/** @param {string} text @param {boolean} offerFollowTaste @param {boolean} followTasteIncluded @param {boolean} [reopened] 前に作り終えたタブを開き直した */
+function showDoneStage(text, offerFollowTaste, followTasteIncluded, reopened = false) {
   stopWaitCharCycle();
   markTabFinished('done');
+  sessionStorage.setItem(DONE_SESSION_KEY, JSON.stringify({ text, offerFollowTaste, followTasteIncluded }));
   document.title = marketingExportTabTitle('done');
   const wait = document.getElementById('mktWaitStage');
   const done = document.getElementById('mktDoneStage');
+  const doneTitle = document.getElementById('mktDoneTitle');
   const doneText = document.getElementById('mktDoneText');
+  const rebuildBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktRebuildBtn'));
   if (wait) wait.style.display = 'none';
+  if (doneTitle) doneTitle.textContent = reopened ? 'このレポートはダウンロード済みです' : 'ダウンロードを開始しました';
   if (doneText) doneText.textContent = text;
+  if (rebuildBtn) {
+    rebuildBtn.hidden = !reopened;
+    rebuildBtn.onclick = () => rebuildReport();
+  }
   paintSupporterStatusNotice();
   void paintFollowTaste(offerFollowTaste, followTasteIncluded, rebuildReport);
   if (done) done.classList.add('is-visible');
 }
 
-/** @param {string} text @param {boolean} [showRetry] */
-function showErrorStage(text, showRetry) {
+/** @param {string} text @param {boolean} [showRetry] @param {boolean} [offerPart] - 「読めた分だけで作る」も選べる */
+function showErrorStage(text, showRetry, offerPart) {
   stopWaitCharCycle();
   markTabFinished('error');
   document.title = marketingExportTabTitle('error');
   const wait = document.getElementById('mktWaitStage');
   const err = document.getElementById('mktErrorStage');
   const errText = document.getElementById('mktErrorText');
-  const retryBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktRetryBtn'));
   if (wait) wait.style.display = 'none';
   if (errText) errText.textContent = text;
-  if (retryBtn) {
-    retryBtn.hidden = !showRetry;
-    retryBtn.onclick = () => {
-      err?.classList.remove('is-visible');
-      if (wait) wait.style.display = 'flex';
-      clearTabFinished();
-      document.title = marketingExportTabTitle('wait');
-      // 待っている間のキャラの台詞をもう一度動かす(止めたままだと、やり直しても固まって見える)
-      startWaitCharCycle();
-      void runExport(liveIdFromUrl());
-    };
+  for (const [id, show, readPartOnly] of /** @type {const} */ ([['mktRetryBtn', showRetry, false], ['mktPartBtn', offerPart, true]])) {
+    const btn = /** @type {HTMLButtonElement|null} */ (document.getElementById(id));
+    if (!btn) continue;
+    btn.hidden = !show;
+    btn.onclick = () => rebuildReport(readPartOnly);
   }
   if (err) err.classList.add('is-visible');
 }
@@ -832,27 +840,28 @@ async function readYoutubePageExportSnapshot(snapshot, liveId) {
 
 /**
  * v0.1.2310: 動画・録画は、記録の箱に控えた全部のコメント(最大 20,000 件・videoCommentArchive.js)を background から読む。
- *   動画の ID でないとき・控えが無い・届かないときは [](今までどおりカードの行で作る)。
+ *   動画の ID でないとき・控えが無いときは [](カードの行で作る)。読めなかったときは null(直近だけのレポートを黙って作らない)。
  * @param {string} lid
+ * @returns {Promise<import('../lib/commentRecord.js').StoredComment[] | null>}
  */
 async function readArchivedVideoExportComments(lid) {
   if (!videoArchiveKey(lid) || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return [];
   try {
-    const res = /** @type {{ items?: unknown }} */ (await withTimeout(
+    const res = /** @type {{ ok?: boolean, items?: unknown }} */ (await withTimeout(
       // 名前は YT_ で始める: yt-marketing-export.html の仕切り(ytMergedIsolation)は NLS_ の頼みを捨てる
       chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId: lid }),
-      60_000, // 遅い PC で長い録画を読んでいる最中は数秒待つ。短く切ると、カードの直近200件だけのレポートになる
+      60_000, // 遅い PC で長い録画を読んでいる最中は数秒待つ
       'video_archive_timeout'
     ));
-    const items = res && Array.isArray(res.items) ? res.items : [];
-    return items.length ? await exportCommentsFromStoredRows(items, lid) : [];
+    if (!res?.ok || !Array.isArray(res.items)) return null;
+    return res.items.length ? /** @type {any} */ (await exportCommentsFromStoredRows(res.items, lid)) : [];
   } catch {
-    return [];
+    return null;
   }
 }
 
-/** @param {string} lid */
-async function runExport(lid) {
+/** @param {string} lid @param {boolean} [readPartOnly] 全部のコメントを読めなかったあと、読めた分だけで作る */
+async function runExport(lid, readPartOnly = false) {
   if (!lid) {
     showErrorStage('どの配信のレポートか分かりません。\n配信ページを開いて、拡張のポップアップからレポートを開いてください。');
     return;
@@ -931,8 +940,17 @@ async function runExport(lid) {
       if (fromCard.length) commentsRaw = fromCard;
     }
     // v0.1.2310: 動画・録画は、控えた全部のコメントを足す(カードの行は 200 件まで)。同じコメントは1つ
-    const archivedVideoComments = await readArchivedVideoExportComments(lid);
-    if (archivedVideoComments.length) {
+    const archivedVideoComments = readPartOnly ? [] : await readArchivedVideoExportComments(lid);
+    const readCount = Array.isArray(commentsRaw) ? commentsRaw.length : 0;
+    if (!archivedVideoComments && (videoAlign.isVideo || videoCardWrap || !readCount)) {
+      showErrorStage(
+        `コメントを最後まで読めませんでした。\n「もう一度実行」を押すと読み直します。${readCount ? `\n今読めているのは ${readCount}件です。` : ''}`,
+        true,
+        readCount > 0
+      );
+      return;
+    }
+    if (archivedVideoComments?.length) {
       commentsRaw = mergeArchivedExportComments(Array.isArray(commentsRaw) ? commentsRaw : [], archivedVideoComments);
     }
     if (!Array.isArray(commentsRaw)) {
@@ -1318,7 +1336,7 @@ async function runExport(lid) {
     playReportCompleteVoiceSequence();
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
       followTasteEligible,
       (report.followingListCoverage?.readable ?? 0) > 0
     );
@@ -1335,6 +1353,12 @@ async function runExport(lid) {
 
 function bootstrap() {
   /** @type {any} */ (window).__NL_MKTEXPORT_BOOTED = true;
+  // 作り終えたタブの再読み込み・復元では、もう一度ダウンロードしない(横の欄から押したときは印の無い URL で開く)
+  if (new URL(location.href).searchParams.get(MARKETING_EXPORT_STATE_PARAM) === 'done') {
+    const { text = '', offerFollowTaste = false, followTasteIncluded = false } = JSON.parse(sessionStorage.getItem(DONE_SESSION_KEY) || '{}');
+    showDoneStage(text, offerFollowTaste, followTasteIncluded, true);
+    return;
+  }
   clearTabFinished();
   startWaitCharCycle();
   const skipBtn = document.getElementById('mktSkipBtn');

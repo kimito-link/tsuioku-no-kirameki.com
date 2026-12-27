@@ -22,7 +22,7 @@ import {
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
-import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
+import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { openOrTell } from './openFailNote.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
 import {
@@ -2582,14 +2582,8 @@ export function mountVenueBarButton(options = {}) {
   comeviewBtn.className = 'nlsb-comeview-btn';
   comeviewBtn.textContent = 'コメント一覧';
   comeviewBtn.title = '読み上げ付きコメントビューア(別ウィンドウ)を開く';
-  comeviewBtn.addEventListener('click', () => {
-    // content script は chrome.windows を直接呼べないので SW へ依頼(status.html と同経路)。
-    try {
-      chrome.runtime.sendMessage({ type: 'NLS_OPEN_COMEVIEW', liveId: liveIdFromPathname() });
-    } catch {
-      // 拡張コンテキスト切れ等は黙って無視(次回クリックで再試行)。
-    }
-  });
+  // content script は chrome.windows を直接呼べないので SW へ依頼(status.html と同経路)。
+  comeviewBtn.addEventListener('click', () => { void openOrTell(comeviewBtn, async () => chrome.runtime.sendMessage({ type: 'NLS_OPEN_COMEVIEW', liveId: liveIdFromPathname() })); });
 
   const voiceBtn = document.createElement('button');
   voiceBtn.type = 'button';
@@ -2616,7 +2610,9 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.className = 'nlsb-comeview-btn'; // スタイル流用
     venueWindowBtn.textContent = '別ウィンドウ';
     venueWindowBtn.title = '会場を別のウィンドウで開く。ほかの画面やモニターへ自由に動かせ、置いた場所と大きさを覚えます(OBS にも使えます)';
-    venueWindowBtn.addEventListener('click', () => openVenueWindow());
+    venueWindowBtn.addEventListener('click', async (e) => {
+      if (await openOrTell(/** @type {Element} */ (e.currentTarget), () => requestVenueWindow())) closeForVenueWindow(); // 開けなかったら会場は出したまま
+    });
   }
   /** @param {object} [extra] 会場をつかんだまま運ぶときの位置(venueMoveDrag.js) */
   async function requestVenueWindow(extra) {
@@ -2626,9 +2622,6 @@ export function mountVenueBarButton(options = {}) {
   function closeForVenueWindow() {
     userChangedOpen = true;
     setOpen(false, true);
-  }
-  function openVenueWindow() {
-    requestVenueWindow().then(closeForVenueWindow, () => {}); // 開けなかったら会場は出したまま
   }
 
   // v0.1.1654: コメントを打つあいだ会場をしまう。押すと箱だけ隠れ、右下のピル『▲ 会場に戻る』で瞬時に戻る(集計・席順は保持)。
@@ -2690,7 +2683,7 @@ export function mountVenueBarButton(options = {}) {
   const eventBoard = createVenueEventBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), isShown: () => open && !isPageHidden(), read: options.readEventBoards }); // 2026-12-27: イベントの順位(配信者どうし)
   topBar.appendChild(officialBoard.el);
   topBar.appendChild(eventBoard.el);
-  const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: !!composeBox, noteHost: () => topBar, onChange: controls.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
+  const syncPanelPresence = !isStandalone && hasVenueExtensionContext() ? watchPanelPresence(root, { live: () => String(activeLiveId || liveIdFromPathname() || ''), compose: () => !!composeBox && !composeBox.hidden, noteHost: () => topBar, onChange: controls.paint }) : () => {}; // 横の欄と分担する(lib/panelPresence.js)
 
   const seatsHost = document.createElement('div');
   seatsHost.className = 'nlsb-seats nlsb-mode-empty';

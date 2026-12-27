@@ -66,6 +66,18 @@ describe('使い始めに、見守り機能を ON にするか選ぶ', () => {
     expect(box.childElementCount).toBe(0);
   });
 
+  it('会場の切り替えは、保存した値を読むまで ON とも OFF とも言わず、読めなければ OFF にする', async () => {
+    const on = createWatchOverButton(document, fakeStorage({ [KEY]: false }));
+    expect([on.textContent, on.disabled]).toEqual(['見守り機能', true]);
+    await settle();
+    expect([on.textContent, on.disabled]).toEqual(['見守り機能: ON', false]);
+    const broken = fakeStorage({});
+    broken.local.get = async () => { throw new Error('storage'); };
+    const off = createWatchOverButton(document, broken);
+    await settle();
+    expect([off.textContent, off.disabled]).toEqual(['見守り機能: OFF', false]);
+  });
+
   // 受け止めないと、vitest が未処理のエラーとして赤にする
   it('拡張の更新後に残った古いページでは、保存できなくてもエラーを出さず、選んだことにもしない', async () => {
     const storage = fakeStorage({});

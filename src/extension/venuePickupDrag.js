@@ -27,6 +27,7 @@ import {
 import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE } from '../lib/storageKeys.js';
 import { isOutsideVenueWindow } from '../lib/venueWindowGeometry.js';
 import { carryVenueWindow } from './venueMoveDrag.js';
+import { openOrTell } from './openFailNote.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
 
 /** 会場で人が並ぶ所。[スクロールの枠, その中の人]。枠の外に隠れた人は数えない。 */
@@ -54,7 +55,7 @@ const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @param {{ request: (extra?: object) => Promise<any>, open: () => void, onWho: (fn: any) => void }} [windowed] PICK UP だけの別ウィンドウ(venuePickupWindow.js)。窓の外まで引っぱると、これになってポインタについてくる
+ * @param {{ request: (extra?: object) => Promise<any>, onWho: (fn: any) => void }} [windowed] PICK UP だけの別ウィンドウ(venuePickupWindow.js)。窓の外まで引っぱると、これになってポインタについてくる
  * @returns {{ scaleWidth: (px: number) => number, placeSoon: () => void, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, moved: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed) {
@@ -146,7 +147,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   if (windowed) {
     windowed.onWho(openWho);
     const outBtn = sizeBtn('↗', 'PICK UP だけを別ウィンドウにする(ほかのモニターへも動かせます)');
-    outBtn.addEventListener('click', () => windowed.open());
+    outBtn.addEventListener('click', () => { void openOrTell(outBtn, () => windowed.request()); }); // 開けなかったら枠はページに出たまま
     sizeBar.append(outBtn);
   }
   grip.style.marginLeft = '0';

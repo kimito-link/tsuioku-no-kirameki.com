@@ -76,10 +76,10 @@ describe('videoSurfaceRecordedCount', () => {
     expect(videoSurfaceRecordedCount(null, 1)).toBe(1);
   });
 
-  it('本文の行が無ければ名簿の人数に揃える（匿名は数えない）', () => {
+  it('本文の行が無ければ、名簿の人が書いた件数を足す（匿名は数えない）', () => {
     const rows = [withText, countOnly, anonymous];
     for (const bodyCount of [0, -3, null, undefined, '', 'abc', NaN]) {
-      expect(videoSurfaceRecordedCount(rows, bodyCount)).toBe(2);
+      expect(videoSurfaceRecordedCount(rows, bodyCount)).toBe(3);
     }
   });
 
@@ -123,9 +123,9 @@ describe('videoSurfaceSnapshot', () => {
     for (const seatCount of [undefined, null, 0, -2, 'abc', NaN, Infinity]) {
       expect(videoSurfaceSnapshot({ ...base, venue: { seatCount } })).toEqual({
         faces: 2,
-        recorded: 2,
+        recorded: 3,
         venuePeople: 2,
-        venueItems: 2,
+        venueItems: 3,
       });
     }
     expect(videoSurfaceSnapshot(base).venuePeople).toBe(2);
@@ -177,12 +177,12 @@ describe('videoSurfaceSnapshot', () => {
     }
   });
 
-  it('本文がまだ無くても、名簿の人数で記録と会場を 0 のままにしない', () => {
+  it('本文がまだ無くても、記録と会場を 0 のままにしない', () => {
     expect(videoSurfaceSnapshot({ behavior: { rows: [countOnly, avatarOnly] } })).toEqual({
       faces: 2,
-      recorded: 2,
+      recorded: 3,
       venuePeople: 2,
-      venueItems: 2,
+      venueItems: 3,
     });
   });
 });
@@ -343,8 +343,8 @@ describe('identitySurfaceCount', () => {
         },
       }),
     ).toBe(3);
-    // 本文が無くても名簿の人数を返す
-    expect(identitySurfaceCount({ card: { card: { behavior: { rows: [countOnly] } } } })).toBe(1);
+    // 本文が無くても、名簿の人が書いた件数を返す
+    expect(identitySurfaceCount({ card: { card: { behavior: { rows: [countOnly] } } } })).toBe(2);
   });
 
   it('包みの内側の card がオブジェクトでなければ、外側をカードとして読む', () => {
@@ -352,6 +352,6 @@ describe('identitySurfaceCount', () => {
       identitySurfaceCount({
         card: { card: 'sample_card', behavior: { rows: [withText, countOnly] } },
       }),
-    ).toBe(2);
+    ).toBe(3);
   });
 });
