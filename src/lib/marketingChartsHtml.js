@@ -5138,6 +5138,7 @@ function commenterFollowingListPanelHtml(analytics, r) {
   const failed = r.followingListCoverage?.error || r.followingListCoverage?.loginRequired
     ? ' 読めなかった人は、レポートを作り直すともう一度調べます。'
     : '';
+  const partial = looked.some((row) => /** @type {{ truncated?: boolean }} */ (lists[row.userId]).truncated === true) ? ' フォローの多い人は200人まで読んでいるので、実際の人数はもう少し多いことがあります。' : '';
   if (!readable) {
     return wrap(`<p class="mkt-note">${looked.length}人を調べましたが、フォロー一覧が空か非公開でした。${failed}</p>`);
   }
@@ -5167,7 +5168,7 @@ function commenterFollowingListPanelHtml(analytics, r) {
     ? `<div class="mkt-table-scroll"><table class="mkt-rank" style="min-width:0"><thead><tr><th>サムネ</th><th>名前</th><th>人数</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : '<p class="mkt-note">2人以上が共通してフォローしている人はいませんでした。</p>';
 
-  return wrap(`<p class="mkt-note">コメントの多い人から${looked.length}人を調べ、${readable}人のフォロー一覧を読めました。そのうち2人以上がフォローしている人を、配信者本人を除いて多い順に出しています。${failed}</p>
+  return wrap(`<p class="mkt-note">コメントの多い人から${looked.length}人を調べ、${readable}人のフォロー一覧を読めました。そのうち2人以上がフォローしている人を、配信者本人を除いて多い順に出しています。${partial}${failed}</p>
 ${bfCard}
 ${table}`);
 }

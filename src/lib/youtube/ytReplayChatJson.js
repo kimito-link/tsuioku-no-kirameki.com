@@ -121,7 +121,7 @@ const lastSourceUrl = (image) => lastThumbUrl({ thumbnails: image?.sources });
  * 時刻は再生位置から出す(ytReplayAllChatContinuation.js)。
  * @param {any} g giftMessageViewModel
  */
-function jewelGiftToRecord(g) {
+export function ytJewelGiftToRecord(g) {
   const id = String(g?.id || '').trim();
   const name = String(g?.authorName?.content || '').trim();
   const text = String(g?.text?.content || '').trim();
@@ -168,7 +168,7 @@ export function ytReplayResponseToRecords(json) {
     for (const inner of Array.isArray(rep.actions) ? rep.actions : []) {
       const item = inner?.addChatItemAction?.item;
       if (item?.giftMessageViewModel) {
-        const record = jewelGiftToRecord(item.giftMessageViewModel);
+        const record = ytJewelGiftToRecord(item.giftMessageViewModel);
         if (record) gifts.push({ offsetMs: off, record });
         continue;
       }

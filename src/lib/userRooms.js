@@ -7,6 +7,7 @@ import { anonymousNumberedDisplayName, isNameOnlyPersonKey } from './nicoAnonymo
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
 import { commentRowsAppendIndex, commentRowsSameIds } from './laneAggregatesMemo.js';
 import { safeSlice } from './htmlText.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
 
 /** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
 export { anonymousNumberedDisplayName, isNameOnlyPersonKey };
@@ -43,7 +44,7 @@ export function displayUserLabel(userKey, nickname) {
 /**
  * @param {{ userId?: string|null, nickname?: string, text?: string, capturedAt?: number, avatarUrl?: string|null }[]} entries
  * @param {{ requireText?: boolean, sampleMaxEntries?: number }} [options]
- *   - `requireText: true` のとき、`text` が空の entry は集計から除外する。
+ *   - `requireText: true` のとき、`text` が空の entry と、ギフト・加入などの行は集計から除外する。
  *   - `sampleMaxEntries`: 件数超過時に均等サンプルしてから集計（heavy HTML 用）。
  *     ギフト送信のみ（コメント無し）のユーザーが「ユーザー別の応援件数」に
  *     混入する事象（ポンコツびぃちゃん lv350459157 で確認）を防ぐための filter。
@@ -92,6 +93,8 @@ export function createAggregateCommentsFolder(options) {
         const text = String(e?.text || '').trim();
         if (requireText && !text) continue;
         if (requireText && isRecommendedUserChipPollutionRow(e)) continue;
+        // ギフト・加入などの行は文があっても発言ではない。レポートの人ごとの件数と同じ決まり
+        if (requireText && isMarketingSupportRow(e)) continue;
         const nickname = String(e?.nickname || '').trim();
         const rawAv = String(e?.avatarUrl || '').trim();
         const avatarCandidate = isHttpOrHttpsUrl(rawAv) ? rawAv : '';

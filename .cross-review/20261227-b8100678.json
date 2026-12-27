@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "b8100678906e7c90a67ac571f0759ced43539470",
+  "base": "47bcfb342ab22bf98d4de28b47c9ece7a0a35c4e",
+  "at": "2026-12-27T10:59:49+00:00",
+  "fixedBy": "claude",
+  "what": "フォロー先の案内を、数字の ID の人が2人以上いる配信だけに出す。200人までしか読まないことを書く。2ページの上限で止めたら途中までと記録する。読む時間の上限を30秒にする",
+  "why": "全員匿名の番組で押しても何も出ないのに『入っています』と出た。人数が少なく出る理由が画面に無かった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/follow-taste-anonymous.md",
+    "extension/background.js",
+    "extension/marketing-export.html",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/commenterFollowingListConsent.wiring.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 46h31m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    }
+  ],
+  "note": "使えたレビュー役は0。指摘は0件だが、レビューを通ったという意味ではない。対応した指摘は無い。grok は利用制限中のため頼んでいない。"
+}

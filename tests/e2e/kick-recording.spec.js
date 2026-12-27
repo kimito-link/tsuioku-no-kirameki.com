@@ -457,7 +457,7 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
     .poll(() => ext.evaluate(() => {
       const e = document.querySelector('.nl-tl-row__text .nl-emote');
       const row = (e?.closest('.nl-tl-row__text')?.textContent || '').replace(/\s+/g, ' ').trim();
-      return e ? `${e.textContent}|${e.classList.contains('is-ready')}|${row}` : '';
+      return e ? `${e.textContent}|${e.classList.contains('is-ready')}|${row}` : `絵文字なし 欄が開いている=${document.getElementById('supportTimelineDetails')?.open} 行=${[...document.querySelectorAll('.nl-tl-row__text')].map((x) => x.innerHTML).join(' / ')}`;
     }), { timeout: 20_000 })
     .toBe('|true|わこつ');
   await captureSupportEvidence(ext, 'kick');

@@ -94,6 +94,26 @@ test('会場が届く前に押すと「ひらいています」と出て、届�
   await expect(button).toHaveText('🏟 会場モード');
 });
 
+test('マウスを押している間に会場が届いても、離したら開く', async ({ context }) => {
+  test.setTimeout(120_000);
+  const sw = await worker(context);
+  for (const name of /** @type {const} */ (['ニコ生', 'YouTube', 'Twitch'])) {
+    const page = await context.newPage();
+    const busy = blockWorker(sw);
+    await page.goto(PAGES[name], { waitUntil: 'commit' });
+    await page.locator('.nlsb-toggle').hover();
+    await page.mouse.down();
+    await expect(page.locator('#nlsb-early-entry'), `${name}: 会場より先に押している`).toHaveCount(1);
+    await busy;
+    await expect(page.locator('#nlsb-venue-root .nlsb-toggle'), `${name}: 会場が届く`).toBeVisible({ timeout: 20_000 });
+    await page.mouse.up();
+    await expect(page.locator('html'), name).toHaveClass(/nlsb-venue-open/, { timeout: 10_000 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('html'), `${name}: 開いたまま`).toHaveClass(/nlsb-venue-open/);
+    await page.close();
+  }
+});
+
 test('会場を出さないページと、ボタンを隠す設定では出さない', async ({ context }) => {
   const sw = await worker(context);
   const page = await context.newPage();

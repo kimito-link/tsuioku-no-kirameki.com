@@ -16,7 +16,7 @@ describe('フォロー一覧は同意があるニコ生の書き出しだけ', (
   const keys = read('src/lib/storageKeys.js');
 
   it('伏せないニコ生のライブで、同意があるときだけ読む指定を渡す', () => {
-    expect(entry).toContain('const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid)');
+    expect(entry).toContain('const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid) && (report.allNumericCommenters?.length ?? 0) >= 2');
     expect(entry).toContain('const fetchFollowingList = followTasteEligible && (await hasFollowTasteConsent())');
   });
 

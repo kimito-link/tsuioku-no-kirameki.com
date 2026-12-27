@@ -76,10 +76,14 @@ export const VENUE_PICKUP_CSS = `
     line-height: 1.4;
     pointer-events: auto;
   }
+  .nlsb-pickup[data-dragging] { will-change: translate; }
+  .nlsb-pickup:focus { outline: none; }
+  .nlsb-pickup:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
   .nlsb-pickup::before, .nlsb-pickup::after { content: ''; position: absolute; left: 48px; width: 0; height: 0; border-style: solid; }
   .nlsb-pickup::before { bottom: -20px; border-width: 20px 14px 0 0; border-color: rgba(255, 176, 62, 0.9) transparent transparent transparent; }
   .nlsb-pickup::after { bottom: -15px; left: 50px; border-width: 16px 11px 0 0; border-color: #fffdf8 transparent transparent transparent; }
-  html .nlsb-root .nlsb-pickup[data-empty='1'] { display: none; }
+  html .nlsb-root .nlsb-pickup[data-empty='1'],
+  html .nlsb-root .nlsb-pickup[data-out]:not([data-dragging]) { display: none; }
   .nlsb-pickup__badge {
     flex: 0 0 auto;
     font-size: calc(10px * min(var(--nlsb-pickup-s, 1), 2));
@@ -164,7 +168,7 @@ export const VENUE_PICKUP_CSS = `
       opacity: 0 !important;
       pointer-events: none;
     }
-    .nlsb-pickup:is(:hover, :focus-within) .nlsb-pickup__size {
+    .nlsb-pickup:is(:hover, :focus-visible, :has(:focus-visible)) .nlsb-pickup__size {
       opacity: 1 !important;
       pointer-events: auto;
     }
@@ -272,6 +276,16 @@ export function buildVenuePickupView(picked, opts = {}) {
   return { text, meta, empty: false, speaker };
 }
 
+/** 枠ごとの、いま出している中身。 @type {WeakMap<HTMLElement, any>} */
+const shownViews = new WeakMap();
+
+/** いま出している中身。顔は、あとから差し替わったものも含めて今出ている絵にする(別ウィンドウへ写す)。 @param {HTMLElement} root */
+export function venuePickupShownView(root) {
+  const view = shownViews.get(root);
+  if (!view?.speaker) return view || null;
+  return { ...view, speaker: { ...view.speaker, avatar: root.dataset.nlPickupAvatar || view.speaker.avatar } };
+}
+
 /** 枠ごとの、いま出している人。 @type {WeakMap<HTMLElement, any>} */
 const shownSpeakers = new WeakMap();
 
@@ -341,6 +355,7 @@ export function applyVenuePickupView(els, view) {
   const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}`;
   if (els.root.dataset.nlPickupKey === key) return false;
   els.root.dataset.nlPickupKey = key;
+  shownViews.set(els.root, view);
   const em = applyEmotionTone(els.root, view?.text, { skip: Boolean(view?.empty || String(view?.meta || '').includes('ギフト')) });
   if (els.ico) {
     if (em && em.icon) {
@@ -556,18 +571,59 @@ export function normalizeVenuePickupScale(raw) {
 }
 
 /**
+ * ふちで決めた幅の保存値(映像に合わせた幅の何倍か)。
+ * @param {unknown} raw
+ * @returns {number | null} null は「文字の大きさなり」
+ */
+export function normalizeVenuePickupWide(raw) {
+  return typeof raw === 'number' && raw > 0 && raw <= VENUE_PICKUP_SCALE_MAX ? Math.round(raw * 10000) / 10000 : null;
+}
+
+/**
  * 映像に合わせた幅(venuePickupDisplayWidth)を大きさに合わせて広げる。窓の幅より広くはしない。
  * @param {number} baseWidth 0 は「書けない」のまま返す
  * @param {number} scale
  * @param {number} viewportWidth
+ * @param {number | null} [wide] ふちで決めた幅(baseWidth の何倍か)。null は文字の大きさなり
  */
-export function venuePickupScaledWidth(baseWidth, scale, viewportWidth) {
+export function venuePickupScaledWidth(baseWidth, scale, viewportWidth, wide = null) {
   const base = Number(baseWidth) || 0;
   if (!(base > 0)) return 0;
-  const s = normalizeVenuePickupScale(scale);
+  const s = wide ?? normalizeVenuePickupScale(scale);
   const vw = Number(viewportWidth) || 0;
   const scaled = Math.round(base * s);
   return vw > 0 ? Math.min(scaled, Math.max(base, Math.round(vw - VENUE_PICKUP_VW_GUTTER))) : scaled;
+}
+
+/**
+ * 矢印キーで変える倍率。↑→ で大きく、↓← で小さく(ボタンの1段と同じ)。ほかのキーは 0。
+ * @param {{ key: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean, shiftKey?: boolean }} ev
+ */
+export function venuePickupKeyStep(ev) {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return 0;
+  if (ev.key === 'ArrowUp' || ev.key === 'ArrowRight') return VENUE_PICKUP_SCALE_STEP;
+  return ev.key === 'ArrowDown' || ev.key === 'ArrowLeft' ? 1 / VENUE_PICKUP_SCALE_STEP : 0;
+}
+
+/** 角とみなす幅。角は丸いので、辺より広く取る。 */
+const CORNER_PX = 24;
+
+/**
+ * ポインタが枠のどのふちにいるか(ウィンドウと同じ8方向)。
+ * @param {{ left:number, top:number, right:number, bottom:number }} box
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [edge] 辺とみなす幅
+ * @returns {'' | 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'} CSS の `${値}-resize` にそのまま使える
+ */
+export function venuePickupEdgeAt(box, x, y, edge = 8) {
+  const [l, r, t, b] = [x - box.left, box.right - x, y - box.top, box.bottom - y];
+  if (Math.min(l, r, t, b) < 0) return '';
+  const side = (/** @type {number} */ px) => /** @type {const} */ ([t <= px ? 'n' : b <= px ? 's' : '', l <= px ? 'w' : r <= px ? 'e' : '']);
+  const [cv, ch] = side(CORNER_PX);
+  if (cv && ch) return `${cv}${ch}`;
+  const [v, h] = side(edge);
+  return v || h;
 }
 
 /** 案内の位置。venuePickupDrag.js の -30px・18px は枠線(2px)の内側から数えるので、外側から見ると 28px・20px。 */

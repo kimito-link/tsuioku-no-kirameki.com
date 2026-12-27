@@ -65,6 +65,7 @@ const FEATURES = [
   { entry: 'src/extension/voice-native-guide-entry.js', feature: 'voice-native-guide', label: 'ローカル音声補助の導入案内' },
   { entry: 'src/extension/content-entry.js', feature: 'content', label: '記録エンジン(watchページ常駐)' },
   { entry: 'src/extension/popup-entry.js', feature: 'popup', label: 'ポップアップ(応援レーン)' },
+  { entry: 'src/extension/pickup-entry.js', feature: 'pickup', label: 'PICK UP だけの別ウィンドウ' },
   { entry: 'src/extension/venue-entry.js', feature: 'venue', label: '会場モード(standalone)' },
   { entry: 'src/extension/comeview-entry.js', feature: 'comeview', label: 'コメビュ(別窓)' },
   { entry: 'src/extension/status-entry.js', feature: 'status', label: '状態速報ページ' },

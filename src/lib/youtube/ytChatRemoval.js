@@ -39,7 +39,7 @@ function channelIdOf(v) {
  * @param {any} actions
  * @returns {any[]}
  */
-function flatActions(actions) {
+export function flatYtChatActions(actions) {
   if (!Array.isArray(actions)) return [];
   /** @type {any[]} */
   const out = [];
@@ -68,7 +68,7 @@ export function ytChatRemovalsFromActions(actions) {
   const ids = new Set();
   /** @type {Set<string>} */
   const channelIds = new Set();
-  for (const a of flatActions(actions)) {
+  for (const a of flatYtChatActions(actions)) {
     const one = a.removeChatItemAction || a.markChatItemAsDeletedAction;
     const id = itemIdOf(one?.targetItemId);
     if (id) ids.add(id);
@@ -87,7 +87,7 @@ export function ytChatRemovalsFromActions(actions) {
 export function ytChatAddedAuthors(actions) {
   /** @type {Array<[string, string]>} */
   const out = [];
-  for (const a of flatActions(actions)) {
+  for (const a of flatYtChatActions(actions)) {
     const item = a.addChatItemAction?.item;
     if (!item || typeof item !== 'object') continue;
     for (const k of Object.keys(item)) {

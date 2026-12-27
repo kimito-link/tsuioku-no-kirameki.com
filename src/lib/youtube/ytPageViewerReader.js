@@ -18,6 +18,7 @@ import {
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
 import { readYouTubeHypePoints, readYouTubeHypeRank } from '../videoWatch/videoOfficialMetrics.js';
+import { ytVideoIdFromCommentContinuation } from './ytChatContinuationVideoId.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
 import { isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_LOAD_EVENT } from './ytCommentFeedStore.js';
@@ -38,6 +39,24 @@ function videoIdFromRequestBody(body) {
   if (typeof body !== 'string') return '';
   const m = body.match(/"videoId"\s*:\s*"([A-Za-z0-9_-]{11})"/);
   return m ? m[1] : '';
+}
+
+/** YouTube は本文を gzip で縮めて送る。 @param {Request} req */
+async function requestText(req) {
+  if (req.headers.get('content-encoding') !== 'gzip' || !req.body) return req.text();
+  return new Response(req.body.pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+/** 自動再生で URL が変わった直後にも前の動画のコメントが要求される。
+ * @param {unknown} body
+ */
+function commentVideoId(body) {
+  if (typeof body !== 'string') return '';
+  try {
+    return ytVideoIdFromCommentContinuation(JSON.parse(body)?.continuation);
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -353,15 +372,25 @@ export function startYtPageViewerReader() {
   const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);
   if (typeof origFetch === 'function') {
     window.fetch = function (input, init) {
+      // 送信すると Request の本文は読めなくなる。送信前は複製だけにする。
+      let copy;
+      try {
+        if (input instanceof Request && isNextUrl(input.url) && init?.body == null) copy = input.clone();
+      } catch {
+        /* 複製できなくてもそのまま送る */
+      }
       const ret = origFetch.apply(this, /** @type {any} */ (arguments));
       try {
         const url = typeof input === 'string' ? input : String(/** @type {any} */ (input)?.url || '');
         if (commentFeed && isNextUrl(url)) {
-          const askedVid = pageVideoId();
+          const atSend = pageVideoId();
+          const body = copy ? requestText(copy).catch(() => '') : init?.body;
           Promise.resolve(ret)
-            .then((res) => {
+            .then(async (res) => {
               if (!res || typeof res.clone !== 'function' || !res.ok) return;
-              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next', askedVid)).catch(() => {});
+              const [data, text] = await Promise.all([res.clone().json(), body]);
+              const askedVid = commentVideoId(text) || atSend;
+              commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next', askedVid);
             })
             .catch(() => {});
         }
@@ -394,10 +423,11 @@ export function startYtPageViewerReader() {
   XMLHttpRequest.prototype.send = function (/** @type {any} */ body) {
     try {
       if (commentFeed && isNextUrl(String(/** @type {any} */ (this).__nlUrl || ''))) {
-        const askedVid = pageVideoId();
+        const atSend = pageVideoId();
         this.addEventListener('load', () => {
           try {
             if (this.status === 200) {
+              const askedVid = commentVideoId(body) || atSend;
               const reqUrl = String(/** @type {any} */ (this).__nlUrl || '');
               commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')), reqUrl.includes('/youtubei/v1/browse') ? 'browse' : 'next', askedVid);
             }

@@ -40,6 +40,11 @@ function text(s, max) {
     .trim()
     .slice(0, max);
 }
+/** 顔の画像。https の住所だけ(無ければ項目ごと付けない) @param {unknown} url */
+function face(url) {
+  const u = String(url ?? '').trim();
+  return /^https:\/\/\S{1,1000}$/.test(u) ? { thumbnailUrl: u } : {};
+}
 /** @param {unknown} s */
 function idStr(s) {
   const v = String(s ?? '').trim();
@@ -47,7 +52,7 @@ function idStr(s) {
 }
 
 /**
- * @typedef {{ id: string, name: string, rank: number, point: number|null }} StandingRow
+ * @typedef {{ id: string, name: string, rank: number, point: number|null, thumbnailUrl?: string }} StandingRow
  * @typedef {{
  *   platform: 'whowatch'|'showroom'|'mixch',
  *   eventName: string,
@@ -118,7 +123,7 @@ export function parseWwRanking(json, meta = {}) {
   const top = Array.isArray(json) ? obj(json[0]) : obj(json);
   if (!top) return null;
   const rows = (Array.isArray(top.rankings) ? top.rankings : [])
-    .map((/** @type {any} */ r) => ({ id: idStr(r?.user?.id), name: text(r?.user?.name, 60), rank: rank(r?.rank), point: count(r?.point) }))
+    .map((/** @type {any} */ r) => ({ id: idStr(r?.user?.id), name: text(r?.user?.name, 60), rank: rank(r?.rank), point: count(r?.point), ...face(r?.user?.icon_url) }))
     .filter((/** @type {any} */ r) => r.id && r.rank != null)
     .map((/** @type {any} */ r) => /** @type {StandingRow} */ (r));
   const pr = obj(top.publisher_ranking);
@@ -249,7 +254,7 @@ export function parseSrEventRankingPage(json) {
     o.is_point_visible_period === true ||
     (isBlockList && o.is_point_visible_period !== false && list.some((/** @type {any} */ r) => (count(r?.point) || 0) > 0));
   const rows = list
-    .map((/** @type {any} */ r) => ({ id: idStr(r?.room_id), name: text(r?.room_name, 60), rank: rank(r?.rank), point: pointsVisible ? count(r?.point) : null }))
+    .map((/** @type {any} */ r) => ({ id: idStr(r?.room_id), name: text(r?.room_name, 60), rank: rank(r?.rank), point: pointsVisible ? count(r?.point) : null, ...face(r?.image_s || r?.room_image) }))
     .filter((/** @type {any} */ r) => r.id && r.rank != null)
     .map((/** @type {any} */ r) => /** @type {StandingRow} */ (r));
   const total = count(o.total_entries);
@@ -299,7 +304,7 @@ export function parseMxEventRanking(json, userId, ref = {}) {
   for (const r of o.ranking) {
     const id = idStr(r?.id);
     if (!id) continue;
-    rows.push({ id, name: text(r?.name, 60), rank: rows.length + 1, point: count(r?.score) });
+    rows.push({ id, name: text(r?.name, 60), rank: rows.length + 1, point: count(r?.score), ...face(r?.profile_image_url) });
     if (rows.length >= 200) break;
   }
   const uid = String(userId || '');

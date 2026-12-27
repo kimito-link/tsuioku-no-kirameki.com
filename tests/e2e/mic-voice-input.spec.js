@@ -26,7 +26,14 @@ async function extensionWorld(page, extensionId) {
   await expect.poll(() => ids.length).toBeGreaterThan(0);
   return async (/** @type {string} */ expression) => {
     const values = [];
-    for (const contextId of [...ids]) values.push((await cdp.send('Runtime.evaluate', { expression, contextId, returnByValue: true })).result.value);
+    for (const contextId of [...ids]) {
+      try {
+        values.push((await cdp.send('Runtime.evaluate', { expression, contextId, returnByValue: true })).result.value);
+      } catch (e) {
+        // 枠が入れ替わると、番号を控えてから聞くまでに世界が消えることがある。消えた分だけ飛ばす
+        if (!/Cannot find context/.test(String(e))) throw e;
+      }
+    }
     return values;
   };
 }

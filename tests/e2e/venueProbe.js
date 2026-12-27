@@ -3,6 +3,7 @@
  * 2026-12-05 りんく「全部の機能がちゃんと動くようになってから動画・申請」→ 会場の全機能を全サービスで確かめる。
  * 見た目をりんくに聞かず、DOM と storage の計器で判定する([[feedback-instrument-not-ask]])。
  */
+import { expect } from '@playwright/test';
 import { expectOwnUiKeptFromTranslate } from './pageTranslateGuard.js';
 
 /** 会場の今の状態(席・吹き出し・気持ちの色・PICK UP・数字の帯・壊れ画像)。 */
@@ -80,6 +81,27 @@ export function readVenueChromeProblems(page) {
     if (!shown.some((el) => el.classList.contains('nlsb-close-btn'))) bad.push('閉じるがメニューに隠れている');
     return bad;
   });
+}
+
+/**
+ * 会場の「イベント順位」に、公式の値がそのまま出ているか(全サービス共通の計器)。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, heading: string, self: string[], rows: string[] }} want self=順位・点・次まで / rows=「順位 名前 点」
+ */
+export async function expectVenueEventBoard(page, expect, { label, heading, self, rows }) {
+  const read = () => page.evaluate(() => {
+    const el = /** @type {HTMLElement | null} */ (document.querySelector('.nlsb-topbar-event'));
+    if (!el?.offsetParent) return null;
+    const texts = (/** @type {string} */ s) => Array.from(el.querySelectorAll(s), (e) => e.textContent);
+    return {
+      heading: texts('.nlsb-topbar-event-head > span')[0],
+      self: texts('.nlsb-topbar-event-self > *'),
+      rows: Array.from(el.querySelectorAll('.nlsb-topbar-event-row'), (r) => Array.from(r.querySelectorAll('span'), (e) => e.textContent).filter(Boolean).join(' ')),
+    };
+  });
+  await expect.poll(read, { timeout: 30_000, message: `${label}: 会場のイベント順位` }).toEqual({ heading, self, rows });
+  await page.locator('.nlsb-topbar').screenshot({ path: `test-results/venue-event-${label}.png` });
 }
 
 /** 吹き出しの効果音の計器(会場が書く)。 */
@@ -197,3 +219,26 @@ export async function expectOwnCommentCounted(page, expect, { label, sent, echo,
   await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 40_000, message: `${label}: 自分のコメントが帯の記録件数に入る` }).toBe(before + 1);
   expect((await savedTexts()).filter((t) => t === text), `${label}: 自分のコメントは1件だけ記録される`).toHaveLength(1);
 }
+
+/**
+ * ツールバーのボタンを押して、本物の横の欄(サイドパネル)を開く。実窓サイズ(testWithRealWindow)で使う。
+ * 窓は、仮想画面の中央(640,512)に止まっている本物のマウスに掛からない高さにする(掛かると、つかみが外れることがある)。
+ * @param {import('@playwright/test').BrowserContext} context
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Worker} sw
+ */
+export async function openSidePanel(context, page, sw) {
+  await sw.evaluate(async () => {
+    const [w] = await chrome.windows.getAll({ windowTypes: ['normal'] });
+    await chrome.windows.update(w.id, { left: 0, top: 0, width: 1240, height: 500 });
+  });
+  const cdp = await /** @type {any} */ (context.browser()).newBrowserCDPSession();
+  const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+  await page.bringToFront();
+  const targetId = targetInfos.find((/** @type {any} */ t) => t.url === page.url()).targetId;
+  await cdp.send('Extensions.triggerAction', { id: new URL(sw.url()).host, targetId });
+  await expect.poll(() => page.evaluate(() => window.outerWidth - window.innerWidth), { timeout: 15_000 }).toBeGreaterThan(200);
+}
+
+/** 横の欄の真ん中の横の位置(ブラウザの窓の中だが、ページの外) @param {import('@playwright/test').Page} page */
+export const besidePageX = (page) => page.evaluate(() => (window.innerWidth + window.outerWidth) / 2);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildVenueWindowOptions, isOutsideVenueWindow, readVenueWindowGeometry, VENUE_WINDOW_DEFAULT, VENUE_WINDOW_GRAB, venueWindowDragPosition, venueWindowPlacements } from './venueWindowGeometry.js';
+import { buildVenueWindowOptions, isOutsideVenueWindow, PICKUP_WINDOW_SHAPE, readVenueWindowGeometry, VENUE_WINDOW_DEFAULT, VENUE_WINDOW_GRAB, venueWindowDragPosition, venueWindowPlacements } from './venueWindowGeometry.js';
 
 describe('venueWindowGeometry', () => {
   it('覚えた形が無ければ今までの大きさで、位置は Chrome 任せ', () => {
@@ -43,6 +43,14 @@ describe('窓の外で離した場所に開く・窓ごと動かす', () => {
     expect(isOutsideVenueWindow({ x: -300, y: 1060 }, win)).toBe(true);
     expect(isOutsideVenueWindow({ x: 900, y: 1100 }, win)).toBe(true);
   });
+  it('横の欄(サイドパネル)の上は、窓の内側でも外に数える。ふちへ寄せただけなら数えない', () => {
+    const win = { screenX: 0, screenY: 0, outerWidth: 1600, outerHeight: 900, innerWidth: 1200 };
+    expect(isOutsideVenueWindow({ x: 1400, y: 300, pageX: 1400 }, win)).toBe(true);
+    expect(isOutsideVenueWindow({ x: 1220, y: 300, pageX: 1220 }, win)).toBe(false);
+    expect(isOutsideVenueWindow({ x: 700, y: 300, pageX: 700 }, win)).toBe(false);
+    // 横の欄を左に置いているとき
+    expect(isOutsideVenueWindow({ x: 200, y: 300, pageX: -200 }, win)).toBe(true);
+  });
   it('離した点に置けないときの候補も、最後の1つを除いて全部その点の上', () => {
     const at = { x: -100, y: 1000 };
     const list = venueWindowPlacements(buildVenueWindowOptions('u', { width: 1000, height: 720 }, at), at);
@@ -56,5 +64,21 @@ describe('窓の外で離した場所に開く・窓ごと動かす', () => {
   });
   it('窓ごと動かす位置はポインタの動いた分だけずれる', () => {
     expect(venueWindowDragPosition({ left: 100, top: 50, x: 300, y: 80 }, { x: 2300, y: 60 })).toEqual({ left: 2100, top: 30 });
+  });
+});
+
+describe('PICK UP だけの別ウィンドウ', () => {
+  it('横長の小さい窓も覚えた大きさで開く(会場の窓の下限では既定に戻ってしまう)', () => {
+    const small = { width: 420, height: 160, left: 10, top: 20 };
+    expect(buildVenueWindowOptions('u', small, null, PICKUP_WINDOW_SHAPE)).toMatchObject(small);
+    expect(readVenueWindowGeometry({ outerWidth: 420, outerHeight: 160, screenX: 10, screenY: 20 }, PICKUP_WINDOW_SHAPE)).toEqual(small);
+    expect(readVenueWindowGeometry({ outerWidth: 420, outerHeight: 160, screenX: 10, screenY: 20 })).toBeNull();
+    expect(buildVenueWindowOptions('u', null, null, PICKUP_WINDOW_SHAPE)).toMatchObject({ width: PICKUP_WINDOW_SHAPE.width, height: PICKUP_WINDOW_SHAPE.height });
+  });
+  it('置けないときの候補で、小さい窓を大きくしない', () => {
+    const at = { x: -100, y: 1000 };
+    for (const w of venueWindowPlacements(buildVenueWindowOptions('u', { width: 420, height: 160 }, at, PICKUP_WINDOW_SHAPE), at)) {
+      expect([w.width, w.height]).toEqual([420, 160]);
+    }
   });
 });

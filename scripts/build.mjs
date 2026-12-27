@@ -227,6 +227,7 @@ const targets = [
     outfile: 'extension/dist/comeview.js',
     target: 'chrome100'
   },
+  { entryPoints: ['src/extension/pickup-entry.js'], outfile: 'extension/dist/pickup.js', target: 'chrome111' },
   {
     entryPoints: ['src/extension/venue-entry.js'],
     outfile: 'extension/dist/venue.js',

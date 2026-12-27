@@ -10,6 +10,8 @@
 
 export const INFLUENCE_MIN_FOLLOWERS = 5000;
 export const INFLUENCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** 読み直しが済むまで、前に読んだ人数を出しておく長さ。24時間で消すと、毎日同じ時刻の配信の途中や翌日のレポートで数字が消える。 */
+export const INFLUENCE_SHOW_MS = 30 * INFLUENCE_CACHE_TTL_MS;
 export const INFLUENCE_HIGHLIGHT_MS = 5000;
 export const INFLUENCE_CACHE_MAX = 4000;
 export const INFLUENCE_CACHE_KEY = 'nls_influence_v1';
@@ -161,7 +163,8 @@ export function influenceCacheFresh(entry, now, ttl = INFLUENCE_CACHE_TTL_MS) {
 }
 
 /**
- * 控えから人数を読む。未読は undefined、読んだが無かった人は null、人数は整数。
+ * 控えから、画面とレポートに出す人数を読む。未読は undefined、読んだが無かった人は null、人数は整数。
+ * 人数は30日まで出す。「無かった」は24時間まで。読み直すかどうかは influenceReadDue で決める。
  * @param {unknown} map
  * @param {unknown} key
  * @param {unknown} now
@@ -171,10 +174,21 @@ export function readInfluenceCount(map, key, now) {
   const k = String(key || '');
   if (!k || !map || typeof map !== 'object' || Array.isArray(map)) return undefined;
   const entry = /** @type {Record<string, unknown>} */ (map)[k];
-  if (!influenceCacheFresh(entry, now)) return undefined;
+  if (!influenceCacheFresh(entry, now, INFLUENCE_SHOW_MS)) return undefined;
   const count = /** @type {{ count?: unknown }} */ (entry).count;
-  if (count === null) return null;
+  if (count === null) return influenceCacheFresh(entry, now) ? null : undefined;
   return isCount(count) ? count : undefined;
+}
+
+/**
+ * 人数を読みに行く番か(まだ読んでいない・読んでから24時間たった)。
+ * @param {unknown} map
+ * @param {unknown} key
+ * @param {unknown} now
+ */
+export function influenceReadDue(map, key, now) {
+  if (readInfluenceCount(map, key, now) === undefined) return true;
+  return !influenceCacheFresh(/** @type {Record<string, unknown>} */ (map)[String(key)], now);
 }
 
 /**
@@ -283,7 +297,7 @@ export function planInfluenceReads(ids, map, now, opts = {}) {
     const key = String(id || '');
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    if (readInfluenceCount(map, key, now) !== undefined) continue;
+    if (!influenceReadDue(map, key, now)) continue;
     out.push(key);
     if (out.length >= limit) break;
   }
@@ -502,7 +516,7 @@ export function influencePairsFromFollowCache(uids, followMap, influenceMap, now
     const count = follow[uid]?.followerCount;
     if (!isCount(count)) continue;
     const key = influenceCacheKey('nico', uid);
-    if (!key || readInfluenceCount(influenceMap, key, now) !== undefined) continue;
+    if (!key || !influenceReadDue(influenceMap, key, now)) continue;
     out.push({ key, count: /** @type {number} */ (count) });
     if (out.length >= limit) break;
   }

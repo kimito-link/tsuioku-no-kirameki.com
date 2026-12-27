@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "3391ea1105c68ef7dec3298ba6ec8b4d38e85a71",
+  "base": "47bcfb342ab22bf98d4de28b47c9ece7a0a35c4e",
+  "at": "2026-12-27T10:58:07+00:00",
+  "fixedBy": "claude",
+  "what": "会場モードのボタンを押している間に会場の本体が引き取ると、クリックが失われるのを直す。落ちやすい試験2本を直す",
+  "why": "Chrome は押下中の要素が差し替わると click を出さない",
+  "focus": "二重に開閉しないか、指の操作に影響しないか",
+  "files": [
+    ".cross-review/20261227-fc27fb31.json",
+    ".pending-changelog/venue-press-not-lost.md",
+    "src/lib/venueToggleButton.js",
+    "src/lib/venueToggleButton.test.js",
+    "tests/e2e/app-venue-direct.spec.js",
+    "tests/e2e/kick-recording.spec.js",
+    "tests/e2e/mic-voice-input.spec.js",
+    "tests/e2e/open-instantly.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -22,6 +22,7 @@ const PAGES = [
   'yt-comeview.html',
   'yt-marketing-export.html',
   'voice-native-guide.html',
+  'pickup.html',
   'welcome.html'
 ];
 const SIZES = [

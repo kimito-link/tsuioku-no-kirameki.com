@@ -626,6 +626,8 @@ export const KEY_VENUE_PICKUP_POS = 'nls_venue_pickup_pos_v1';
 
 /** 会場の PICK UP 吹き出しの大きさ(1=いつもの大きさ・上限は窓いっぱい)。全サービスで1つ。2026-12-19 */
 export const KEY_VENUE_PICKUP_SCALE = 'nls_venue_pickup_scale_v1';
+/** PICK UP のふちで決めた幅(映像に合わせた幅の何倍か)。null・無しは文字の大きさなり */
+export const KEY_VENUE_PICKUP_WIDE = 'nls_venue_pickup_wide_v1';
 
 /** ギフト/広告/順位変動の効果音を鳴らすか(既定 true=ON)。 */
 export const KEY_EFFECT_SOUND_ENABLED = 'nls_effect_sound_enabled_v1';

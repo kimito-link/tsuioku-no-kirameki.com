@@ -28,6 +28,21 @@ function b64ToBinary(s) {
   }
 }
 
+/** 動画コメントの continuation は 0x12 0x0b の後に動画IDが1回だけ入る。
+ * @param {unknown} token
+ */
+export function ytVideoIdFromCommentContinuation(token) {
+  if (typeof token !== 'string') return '';
+  try {
+    const bin = b64ToBinary(decodeURIComponent(token));
+    const pos = bin.indexOf('\x12\x0b');
+    const id = pos < 0 ? '' : bin.slice(pos + 2, pos + 13);
+    return VIDEO_ID_RE.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * @param {string} bin
  * @param {Map<string, number>} counts
