@@ -588,17 +588,27 @@ export class VoicePlayer {
     this._synthAborts.clear();
   }
 
-  stop() {
-    // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
-    for (const job of this._engineJobs) if (!(job.until > 0)) job.until = Date.now() + 75000;
-    this._refreshEngineBlock();
+  /**
+   * @param {{ letSynthFinish?: boolean }} [opts] letSynthFinish: 作りかけの声はエンジンに作り終えさせ、できても鳴らさない。
+   *   途中で切ると、いつ計算が終わったか分からず75秒は次を頼めない(ミュートを解いても無音のままになった・2026-12-28)。
+   */
+  stop({ letSynthFinish = false } = {}) {
+    if (letSynthFinish) {
+      for (const job of this._engineJobs) job.discard();
+    } else {
+      // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
+      for (const job of this._engineJobs) if (!(job.until > 0)) job.until = Date.now() + 75000;
+      this._refreshEngineBlock();
+      this._abortSynthControllers();
+    }
     this._signalPipeline();
-    this._abortSynthControllers();
     const dropped = this.queue;
     this.queue = [];
     this.generation += 1;
-    for (const entry of this.prefetches.values()) {
-      try { entry.abort?.abort(); } catch { /* no-op */ }
+    if (!letSynthFinish) {
+      for (const entry of this.prefetches.values()) {
+        try { entry.abort?.abort(); } catch { /* no-op */ }
+      }
     }
     this.prefetches.clear();
     this._chorusPending = [];
@@ -738,7 +748,7 @@ export class VoicePlayer {
     if (this.hushed === on) return;
     this.hushed = on;
     if (!on) return;
-    this.stop();
+    this.stop({ letSynthFinish: true });
     this._lastVoiceInputAt = 0; // 黙っているのは故障ではない(無音からの立て直しを働かせない)
     this._silenceStartedAt = 0;
   }
@@ -1388,7 +1398,21 @@ export class VoicePlayer {
     this._synthInFlight += 1;
     let settled = false;
     const settle = () => { if (!settled) { settled = true; this._synthInFlight = Math.max(0, this._synthInFlight - 1); } };
-    const engineJob = { until: 0, settled: false };
+    let releaseWaiter = /** @type {(value: null) => void} */ (() => {});
+    const discarded = new Promise((resolve) => { releaseWaiter = resolve; });
+    const engineJob = {
+      until: 0,
+      settled: false,
+      discarded: false,
+      /** @type {any} */
+      stream: null,
+      /** できた声は鳴らさず、待っている側はすぐ放す。エンジンへの依頼は最後まで続ける。 */
+      discard() {
+        this.discarded = true;
+        this.stream?.keepReceiving();
+        releaseWaiter(null);
+      }
+    };
     this._engineJobs.add(engineJob);
     // 同期で呼ぶ(enqueue 直後に合成が起動していることを既存テストが固定している=v0.1.800)。
     let started;
@@ -1418,6 +1442,8 @@ export class VoicePlayer {
     void Promise.resolve(started).then(async (wav) => {
       if (isStreamedVoice(wav)) {
         let ok = false;
+        engineJob.stream = wav;
+        if (engineJob.discarded) wav.keepReceiving();
         try { ok = await wav.whenDone; } catch { /* 完了不明 */ }
         engineJob.settled = true;
         engineJob.until = ok ? 0 : engineJob.until || Date.now() + 75000;
@@ -1448,7 +1474,7 @@ export class VoicePlayer {
           removeAbort = () => extra.signal.removeEventListener('abort', onAbort);
         })
       : null;
-    const awaited = cancellable ? Promise.race([Promise.resolve(started), cancellable]) : Promise.resolve(started);
+    const awaited = Promise.race([Promise.resolve(started), discarded, ...(cancellable ? [cancellable] : [])]);
     return awaited
       .then(
         (wav) => {
