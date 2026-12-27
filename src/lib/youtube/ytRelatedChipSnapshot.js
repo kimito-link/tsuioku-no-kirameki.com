@@ -4,6 +4,8 @@
  * チップは切り替えない（選ばれているチップの中身だけ）。
  */
 
+import { readYtLockupMeta } from './ytLockupMeta.js';
+
 /**
  * @typedef {{
  *   title: string,
@@ -141,6 +143,8 @@ function videoFromCard(el, opts) {
     q(el, '.yt-lockup-metadata-view-model-wiz__title') ||
     q(el, 'a.yt-lockup-metadata-view-model__title') ||
     q(el, 'yt-formatted-string#video-title') ||
+    q(el, 'h3[title]') ||
+    q(el, 'h3') ||
     links.find((a) => ytVideoIdFromHref(String(a.getAttribute?.('href') || ''))) ||
     null;
   const title = text(
@@ -153,8 +157,9 @@ function videoFromCard(el, opts) {
     q(el, '.yt-content-metadata-view-model__metadata-row') ||
     q(el, '#channel-name') ||
     q(el, 'yt-formatted-string.yt-core-attributed-string');
-  let channel = '';
-  if (channelEl) {
+  const lockup = readYtLockupMeta(el);
+  let channel = (lockup?.channel || '').slice(0, 80);
+  if (!channel && channelEl) {
     // メタ行は「チャンネル名 · 再生数 · 日時」のことがある
     const raw = text(channelEl.textContent);
     channel = raw.split(/[·•|]/)[0].trim().slice(0, 80);
@@ -172,7 +177,7 @@ function videoFromCard(el, opts) {
     }
   }
   const durEl = q(el, '#text.ytd-thumbnail-overlay-time-status-renderer, .ytp-time-duration, badge-shape .yt-badge-shape__text, .yt-badge-shape__text');
-  const duration = text(durEl?.textContent);
+  const duration = lockup?.duration || text(durEl?.textContent);
   if (!title && !videoId) return null;
   const ownByHref = opts.operatorChannelId
     ? links.some((a) => String(a.getAttribute?.('href') || '').includes(`/channel/${opts.operatorChannelId}`))

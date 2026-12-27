@@ -191,6 +191,34 @@ it('PC の声が鳴らなくなっても、鳴るようになれば押し直さ�
   p.disable({ persist: false });
 });
 
+it('PC の声が休んでいる間に OFF にして ON に戻すと、休みを待たずに読む', async () => {
+  vi.useFakeTimers(); vi.setSystemTime(1800000000000);
+  let ok = false;
+  const { p, pcSaid, states, notices } = makePlayer({ speakOk: () => ok });
+  const enabling = p.enable({ persist: false });
+  await vi.advanceTimersByTimeAsync(10000);
+  await enabling;
+  // 休みは鳴らないたびに倍になる。上限の60秒まで伸ばす。
+  for (let i = 0; i < 120; i += 1) {
+    p.enqueue([{ kind: 'comment', userId: 'm' + i, liveId: 'lv1', text: '無音' + i }]);
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+  expect(p._lightHealth.usable(Date.now())).toBe(false);
+  ok = true;
+  p.disable({ persist: false });
+  states.length = 0;
+  const again = p.enable({ persist: false });
+  await vi.advanceTimersByTimeAsync(3000);
+  await again;
+  expect(p.enabled).toBe(true);
+  expect(states.some(([s]) => s === 'notfound')).toBe(false);
+  p.enqueue([{ kind: 'comment', userId: 'z', liveId: 'lv1', text: '入れ直したあと' }]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(pcSaid.some((t) => t.includes('入れ直したあと'))).toBe(true);
+  expect(notices.at(-1)).toBe(VOICE_ENGINE_MISSING_LIGHT_TEXT);
+  p.disable({ persist: false });
+});
+
 it('鳴り始めの合図が来ない声は12秒で見切り、理由を残す', async () => {
   vi.useFakeTimers();
   let cancels = 0;

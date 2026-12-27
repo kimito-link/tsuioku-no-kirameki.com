@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1888 件
+## ⚠️ 役割コメントが無いソース 24 / 1889 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (293)
+- 📁 **.cross-review/** (297)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -318,10 +318,13 @@
   - `20261227-14dfeec8.json`
   - `20261227-26271075.json`
   - `20261227-3391ea11.json`
+  - `20261227-352f5ae6.json`
   - `20261227-3707a0c6.json`
   - `20261227-43291295.json`
+  - `20261227-443e8a4c.json`
   - `20261227-4697399d.json`
   - `20261227-539c3a08.json`
+  - `20261227-53f6cabf.json`
   - `20261227-562ee8f0.json`
   - `20261227-5d5f7534.json`
   - `20261227-5fc074c7.json`
@@ -339,6 +342,7 @@
   - `20261227-9aa94dc5.json`
   - `20261227-a56397bf.json`
   - `20261227-a5a44a21.json`
+  - `20261227-a8dd44b3.json`
   - `20261227-ab38a3c5.json`
   - `20261227-b8100678.json`
   - `20261227-c008d8a0.json`
@@ -561,7 +565,11 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (387)
+- 📁 **docs/** (389)
+  - 📁 **archive/** (3)
+    - `README.md`
+    - `refactor-instructions-2026-06-25.md`
+    - `refactor-instructions-2026-08-29.md`
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -947,7 +955,6 @@
   - `plan-avatar-resolver-refactor.md`
   - `plan-empty-state-no-broadcast.md`
   - `plan-story-user-lane-tiers.md`
-  - `refactor-instructions-2026-08-29.md`
   - `refactor-instructions.md`
   - `reference_deterministic_backfill.md`
   - `referral-commission.md`
@@ -1666,7 +1673,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3985)
+- 📁 **src/** (3988)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2226,7 +2233,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3438)
+  - 📁 **lib/** (3441)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2504,11 +2511,12 @@
       - `tcStreamSwitchFollowerEnd.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (18)
+    - 📁 **twitch/** (19)
       - `twChannelSwitchFollowerEnd.test.js`
       - `twChatBatchResend.test.js`
       - `twChatReloadPending.test.js`
       - `twGiftSubMarketingParity.test.js`
+      - `twGiftSubMoments.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
       - `twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
@@ -5154,6 +5162,8 @@
     - `symptomVerdicts.wiring.test.js`
     - `tabLeaderLock.js` — PR1-b/PR2（feat/multitab-scale-ultraC）: 同一 origin の複数タブのうち「1タブだけ」が
     - `tabLeaderLock.test.js`
+    - `tabUrlMatch.js` — タブが「その行き先のタブか」を見分けるときの、共通の決まり(純関数)。
+    - `tabUrlMatch.test.js`
     - `tabsQuerySlowPipeline.test.js`
     - `tailRowsMergeWiring.wiring.test.js`
     - `thumbDb.js` — サムネイル用 IndexedDB（コンテンツスクリプトのみで使用）
@@ -5744,7 +5754,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (253)
+- 📁 **tests/** (254)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5758,7 +5768,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (231)
+  - 📁 **e2e/** (232)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5942,6 +5952,7 @@
     - `timeline-fill-standalone-window.spec.js`
     - `top-live-venue.spec.js`
     - `twitcasting-recording.spec.js`
+    - `twitch-gift-sub-moments.spec.js`
     - `twitch-recording.spec.js`
     - `twitchSlateComposer.js` — Twitch の公式チャット欄の代わり(2026-12-25 に本物のページで測った動きを写した形)。
     - `unread-video-venue.spec.js`
