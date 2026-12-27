@@ -346,7 +346,7 @@ export function parseYtChatElement(el) {
       return null;
     }
 
-    const rawId = String(el.getAttribute?.('id') || '').trim();
+    const rawId = String(el.getAttribute?.('id') || el.getAttribute?.('data-nl-gift-id') || '').trim();
 
     const authorEl = el.querySelector?.('#author-name, #author-name-v2');
     const name = String(authorEl?.textContent || '').replace(/\s+/g, ' ').trim();

@@ -24,6 +24,15 @@ const CHAT = `<!doctype html><meta charset="utf-8"><title>チャット</title>
     items.append(row);
     while (items.children.length > keep) items.firstElementChild.remove();
   };
+  // 本物のギフトの行は id も時刻も画面に無く、行のデータだけが番号を持つ
+  window.addGift = (id, name, text) => {
+    const row = document.createElement('yt-gift-message-view-model');
+    row.data = { id };
+    row.innerHTML = '<span id="author-name"></span><span id="message"></span><img src="https://www.gstatic.com/pdg/gift/assets/hi.png">';
+    row.querySelector('#author-name').textContent = name;
+    row.querySelector('#message').textContent = text;
+    items.append(row);
+  };
 </script>`;
 
 const test = base.extend({
@@ -87,6 +96,15 @@ test('流れの速いチャットで同じ人が続けて書いた同じ文は�
     window.addRow('a2', '@こはる', '888');
   });
   await expect.poll(async () => (await saved()).filter((id) => id.startsWith('a')), { timeout: 15_000 }).toEqual(['a1', 'a2']);
+});
+
+test('同じ人が同じギフトを続けて贈っても、1個ずつ記録に残る', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    window.addGift('g1', '@こはる', 'ハイ を送信しました');
+    window.addGift('g2', '@こはる', 'ハイ を送信しました');
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'g1', 'g2']);
 });
 
 test('自分の送信の仮の行が本物の行に替わっても、記録は1件', async ({ context }) => {

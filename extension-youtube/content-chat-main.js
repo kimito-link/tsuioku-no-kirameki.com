@@ -1,8 +1,8 @@
 // content-chat-main.js — YouTube のチャット欄(ページ自身の世界)で動く小さな手伝い。
 // チャット欄の行は、画面に出るまで送り主の顔の img に 1×1 の透明な絵しか入れない(画面の外のギフトで実例)。
 // 本物の顔の URL は行のデータ(rawProps.data() / data)に最初から入っているが、拡張の content script(隔離された世界)からは
-// そのデータを読めない。ここ(ページの世界)で読んで、行の属性 data-nl-author-photo に書いておく。content-chat.js がそれを読む。
-// 読むだけで、YouTube の画面には何も足さない・変えない(属性を1つ置くだけ)。
+// そのデータを読めない。ここ(ページの世界)で読んで、行の属性 data-nl-author-photo(ギフトの番号は data-nl-gift-id)に書いておく。content-chat.js がそれを読む。
+// 読むだけで、YouTube の画面には何も足さない・変えない(属性を置くだけ)。
 // 同時視聴者数は、同じページ世界の束（content-chat-main-entry.js）が ytInitialData と
 // updated_metadata から読み、html の data-nl-yt-viewers に置く。画面の文字は変えない。
 (() => {
@@ -30,7 +30,7 @@
   };
   /** @param {Element} el */
   const tag = (el) => {
-    if (el.hasAttribute('data-nl-author-photo')) return;
+    if (el.hasAttribute('data-nl-author-photo') || el.hasAttribute('data-nl-gift-id')) return;
     /** @type {any} */
     const any = el;
     let d = null;
@@ -41,6 +41,8 @@
     }
     const url = pickUrl(d);
     if (url) el.setAttribute('data-nl-author-photo', url);
+    // ギフトの行には id も時刻も出ない。番号が無いと、同じ人が同じギフトを2回贈ったときに1件にまとまる(2026-12-28 会社PC: 102件中12件)
+    if (d?.id && el.matches('yt-gift-message-view-model')) el.setAttribute('data-nl-gift-id', d.id);
   };
   const scan = (/** @type {ParentNode} */ root) => {
     try {
