@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "a5a44a21250110a391db521e57c3453c39597d87",
+  "base": "d45faaf8170fead1adca0080b80b527302e6ea57",
+  "at": "2026-12-27T13:34:59+00:00",
+  "fixedBy": "claude",
+  "what": "フォロー一覧を調べたとき、だれが配信者をフォローしているかの判定をレポートの JSON と配信ごとの控えに書かない。読んだ一覧は全部24時間で消す(起動時と5分おき)。1人以上読めたときだけ『入っています』と出す",
+  "why": "ストア申請前の点検で、プライバシーポリシーの説明と実際の動きが違うと分かった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/follow-taste-privacy.md",
+    "extension/background.js",
+    "extension/marketing-export.html",
+    "src/extension/followTasteConsent.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/commenterFollowCache.js",
+    "src/lib/commenterFollowingListCache.js",
+    "src/lib/commenterFollowingListCache.test.js",
+    "src/lib/commenterFollowingListCap.js",
+    "src/lib/commenterFollowingListCap.test.js",
+    "src/lib/marketingAggregate.js",
+    "src/lib/storageKeys.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 43h56m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    }
+  ],
+  "note": "使えたレビュー役は0。指摘は0件だが、レビューを通ったという意味ではない。対応した指摘は無い。grok は利用制限中のため頼んでいない。"
+}
