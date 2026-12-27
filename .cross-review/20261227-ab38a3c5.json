@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "ab38a3c57e1c134407821110ba0eabfb57542c30",
+  "base": "25304e47551cad5875ca802e2b1714700a0097ec",
+  "at": "2026-12-27T12:36:40+00:00",
+  "fixedBy": "claude",
+  "what": "会場と PICK UP をなめらかに動かし、横の欄の上へも別ウィンドウで出せるようにする",
+  "why": "熱量の往復で全席の弾みが鳴り直し、つかんでいる間も毎回測っていた。横の欄の上では会場が裏に隠れて止まっていた",
+  "focus": "つかむ・離すの途中で終わったときの後始末、横の欄の上かどうかの判定、熱量の数え方",
+  "files": [
+    ".pending-changelog/venue-smooth-motion.md",
+    "scripts/measure-venue-motion.mjs",
+    "src/extension/venueBar.js",
+    "src/extension/venueMoveDrag.js",
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venueBusyCalm.js",
+    "src/lib/venueBusyCalm.test.js",
+    "src/lib/venueHeadlessVoice.wiring.test.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venueRecentRows.js",
+    "src/lib/venueRecentRows.test.js",
+    "src/lib/venueWindowGeometry.js",
+    "src/lib/venueWindowGeometry.test.js",
+    "tests/e2e/venue-move-anywhere.spec.js",
+    "tests/e2e/venue-pickup-drag.spec.js",
+    "tests/e2e/venue-pickup-window.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

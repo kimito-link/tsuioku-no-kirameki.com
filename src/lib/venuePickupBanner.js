@@ -76,6 +76,7 @@ export const VENUE_PICKUP_CSS = `
     line-height: 1.4;
     pointer-events: auto;
   }
+  .nlsb-pickup[data-dragging] { will-change: translate; }
   .nlsb-pickup:focus { outline: none; }
   .nlsb-pickup:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
   .nlsb-pickup::before, .nlsb-pickup::after { content: ''; position: absolute; left: 48px; width: 0; height: 0; border-style: solid; }
