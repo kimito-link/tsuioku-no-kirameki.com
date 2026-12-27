@@ -319,7 +319,7 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
 }
 
 /** 一覧を読む時間の合計と、名前を引く時間の合計。過ぎたら読めた分だけで出す(レポートを待たせない) */
-const FOLLOWING_LISTS_BUDGET_MS = 20_000;
+const FOLLOWING_LISTS_BUDGET_MS = 30_000;
 const FOLLOWEE_NAMES_BUDGET_MS = 8_000;
 const FOLLOWING_FETCH_GAP_MS = 450;
 /** 続けてこの回数読めなければ、断られているとみて止める */

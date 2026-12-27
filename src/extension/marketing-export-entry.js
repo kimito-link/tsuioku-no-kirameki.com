@@ -1033,8 +1033,8 @@ async function runExport(lid) {
     } catch {
       maskShareLabels = true;
     }
-    // 伏せるレポートには人の名前の表を出さないので、フォロー一覧も読まない
-    const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid);
+    // 伏せるレポートには人の名前の表を出さない。数字の ID の人が2人いなければ(匿名だけの配信など)、重なりも出せない
+    const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid) && (report.allNumericCommenters?.length ?? 0) >= 2;
     const fetchFollowingList = followTasteEligible && (await hasFollowTasteConsent());
     if (fetchFollowingList) setWaitStageText('コメントした人のフォロー先を調べています…（30秒ほど）', 45);
 

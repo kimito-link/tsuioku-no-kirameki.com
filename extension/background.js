@@ -3370,7 +3370,7 @@ async function fetchNicoUserFollowingListJson(uid) {
       allIds.push(followUid);
       if (allIds.length >= NICO_USER_FOLLOWING_MAX_USER_IDS) break;
     }
-    const truncated = allIds.length >= NICO_USER_FOLLOWING_MAX_USER_IDS;
+    const truncated = allIds.length >= NICO_USER_FOLLOWING_MAX_USER_IDS || (normalized.hasMore && page >= NICO_USER_FOLLOWING_MAX_PAGES);
     if (truncated || !normalized.hasMore || page >= NICO_USER_FOLLOWING_MAX_PAGES) {
       return {
         ok: true,
