@@ -347,9 +347,12 @@ async function checkPanelGiftRanks(context, base, svc, gifts) {
   if (gifts) {
     const view = marketingViewFor(svc);
     const tight = (s) => String(s).replace(/\s+/g, '');
-    const amounts = GIFTS.map(([, a]) => tight(svc === 'youtube' ? `${a.toLocaleString('ja-JP')}円` : giftAmountText(a, view))).sort();
+    const amounts = GIFTS.map(([, a]) => tight(svc === 'youtube' ? `${a.toLocaleString('ja-JP')}円` : giftAmountText(a, view)));
+    // 額の出ない加入は「0円」でなく、何をしてくれたかを出す
+    if (svc === 'youtube') amounts.push('メンバー加入');
+    amounts.sort();
     const shown = async () => (await panel.locator('[data-lane="contributionRanking"] .nl-top-support-rank__count').allInnerTexts())
-      .map(tight).filter((t) => !/^0\D/.test(t)).sort();
+      .map(tight).sort();
     await expect.poll(shown, { message: `${svc}: 横の欄の合計順の額` }).toEqual(amounts);
   }
   // 人ごとの件数は、ギフト・加入の行を入れないコメントだけの数(レポートの人ごとの件数と同じ)

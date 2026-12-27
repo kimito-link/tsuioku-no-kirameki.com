@@ -5,7 +5,7 @@
  *   公式 koken の /histories は【1回ごとの記録に数値の supporterId】を持つ(記名のみ・匿名は無い)。
  *   拡張は既に取得して `nls_gift_subapp_history_<lv>` に保存している(各行 userId・kokenHistoryId)。
  *   事故は「名前で結びつける」ことで起きる(同名・「名無し」・改名で別人の明細が混ざる)。そこで:
- *     1. 結びつけは row.userId === 押した人の数値uid の完全一致だけ(名前では絶対に引かない)
+ *     1. 結びつけは row.userId === 押した人の uid の完全一致だけ(名前では絶対に引かない)
  *     2. uid の無い行(匿名・DOM 由来)は誰にも付けない。含まない旨を注記する
  *     3. 保存の liveId が今の配信と一致するときだけ使う(空でも不使用=fail-closed)
  *     4. 明細の合計がタイルの🎁ptを超えたら出さない(嘘の明細を出さない)・下回れば「全部ではありません」
@@ -16,9 +16,11 @@
 
 import { ageMsOf } from './timeAuthority.js';
 import { formatVenueHoverRelativeTime } from './venueHoverCard.js';
+import { isCountedGiftRow } from './kokenGiftHistoryApi.js';
 import { jstParts } from './kouhaku/time.js';
 
-const NUMERIC_UID_RE = /^[1-9]\d{0,17}$/;
+/** ニコ生は数字、YouTube は「UC…」「handle:…」、ほかは「tw:5001」の形。匿名(a: 始まり)は誰のものか分からないので引かない。 */
+const PERSON_UID_RE = /^(?:[1-9]\d{0,17}|UC[\w-]+|[a-z]{2,}:\S.*)$/;
 const STALE_MS = 5 * 60_000;
 /** パネルに出す明細の最大件数(新しい順)。 */
 export const GIFT_THROWS_PANEL_MAX = 30;
@@ -48,7 +50,7 @@ export function giftThrowsForUser(p) {
   /** @param {string} reason @returns {GiftThrowsResult} */
   const no = (reason) => ({ ok: false, reason, rows: [], sumPoints: 0, count: 0, notes: [] });
   const uid = String(p?.uid == null ? '' : p.uid).trim();
-  if (!NUMERIC_UID_RE.test(uid)) return no('no-uid');
+  if (!PERSON_UID_RE.test(uid)) return no('no-uid');
   const payload = /** @type {Record<string, any>|null} */ (p?.payload && typeof p.payload === 'object' ? p.payload : null);
   if (!payload || !Array.isArray(payload.history)) return no('no-history');
   const want = norm(p.liveId);
@@ -80,7 +82,7 @@ export function giftThrowsForUser(p) {
     if (!rowUid) continue;
     if (rowUid !== uid) continue; // ★完全一致だけ
     const points = Math.floor(Number(h.points));
-    if (!Number.isFinite(points) || points <= 0) continue;
+    if (!isCountedGiftRow(h, payload)) continue;
     const key = String(h.kokenHistoryId || '').trim() || `${h.itemName}|${h.time}|${points}|${h.sortKey}`;
     if (byId.has(key)) continue;
     byId.set(key, {
@@ -104,7 +106,8 @@ export function giftThrowsForUser(p) {
   //   contribution を持たない古い保存の行が1つでもあれば、単位が分からないので照合しない(超過・不足を言わない)。
   const hasContribution = all.every((r) => r.contribution > 0);
   const sumContribution = all.reduce((s, r) => s + r.contribution, 0);
-  const tile = Number(p.tileGiftPt);
+  // ほかのサービスのタイルの数は公式の順位表の値(XP など)のことがあり、明細の額と単位が違うので比べない。
+  const tile = payload.keepZeroPointSenders === true ? NaN : Number(p.tileGiftPt);
   const canReconcile = hasContribution && Number.isFinite(tile) && tile > 0;
   if (canReconcile && sumContribution > tile) return { ...no('over-total'), sumPoints, count: all.length };
 
@@ -169,7 +172,9 @@ export function giftThrowWhenLabel(row, nowMs) {
  * @param {(s: unknown) => string} escapeHtml
  * @returns {string}
  */
-export function giftThrowsSectionHtml(r, escapeHtml, nowMs = Date.now(), hasGift = false) {
+export function giftThrowsSectionHtml(r, escapeHtml, nowMs = Date.now(), hasGift = false, unit = 'pt') {
+  /** 額の出ないギフトは額を書かない @param {number} n */
+  const amount = (n) => (n > 0 ? `${ja(n)}${unit}` : '');
   if (!r) return '';
   if (!r.ok) {
     /** @param {string} t */
@@ -187,12 +192,12 @@ export function giftThrowsSectionHtml(r, escapeHtml, nowMs = Date.now(), hasGift
       return (
         `<div class="nlsb-speech-gifts__row">${thumb}` +
         `<span class="nlsb-speech-gifts__item">${escapeHtml(x.itemName)}</span>` +
-        `<span class="nlsb-speech-gifts__pt">${escapeHtml(ja(x.points))}pt</span>` +
+        `<span class="nlsb-speech-gifts__pt">${escapeHtml(amount(x.points))}</span>` +
         `<span class="nlsb-speech-gifts__time">${escapeHtml(giftThrowWhenLabel(x, nowMs))}</span></div>`
       );
     })
     .join('');
-  const head = `🎁 ギフトの記録(${r.count}回・合計 ${ja(r.sumPoints)}pt)`;
+  const head = `🎁 ギフトの記録(${r.count}回${r.sumPoints > 0 ? `・合計 ${amount(r.sumPoints)}` : ''})`;
   const notes = r.notes.map((n) => `<div class="nlsb-speech-gifts__note">${escapeHtml(n)}</div>`).join('');
   return `<div class="nlsb-speech-gifts"><div class="nlsb-speech-gifts__head">${escapeHtml(head)}</div>${rows}${notes}</div>`;
 }

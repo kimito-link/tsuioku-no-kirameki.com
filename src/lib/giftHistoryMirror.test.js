@@ -52,13 +52,14 @@ describe('buildGiftHistoryMirrorSnapshot', () => {
     expect(snap).not.toHaveProperty('throwsTableHtml');
   });
 
-  it('pt<=0 の ledger 行は捨てる', () => {
+  it('額の無い壊れた ledger 行は捨て、金額の出ないギフト(0)は残す', () => {
     const snap = buildGiftHistoryMirrorSnapshot(vm({ ledgerRows: [
-      { timeLabel: 't', itemName: 'a', points: 0, userId: 'u' },
+      { timeLabel: 't', itemName: 'a', points: -1, userId: 'u' },
+      { timeLabel: 't', itemName: 'なし', userId: 'u' },
+      { timeLabel: 't1', itemName: 'ハイ', points: 0, userId: 'u' },
       { timeLabel: 't2', itemName: 'b', points: 100, userId: 'u2' }
     ] }), { liveId: 'lv1', nowMs: NOW });
-    expect(snap.ledgerRows).toHaveLength(1);
-    expect(snap.ledgerRows[0].itemName).toBe('b');
+    expect(snap.ledgerRows.map((r) => r.itemName)).toEqual(['ハイ', 'b']);
   });
 
   it('rooms は roomsCap・ledger は ledgerCap で頭打ち', () => {

@@ -25,7 +25,7 @@ export function buildGiftHistoryNorthStarViewModel(payload, opts = {}) {
   const payloadSource = String(payload?.source || 'gift-sub-app').trim();
   const ledgerRows = history
     .slice(0, maxThrows)
-    .map((raw) => giftThrowRowFromSubAppHistory(raw, payloadSource))
+    .map((raw) => giftThrowRowFromSubAppHistory(raw, payload))
     .filter((r) => r != null);
   const recentThrows = ledgerRows.map((r) => ({
     senderName: r.senderLabel,
@@ -51,7 +51,7 @@ export function buildGiftHistoryNorthStarViewModel(payload, opts = {}) {
       history,
       history.length,
       maxThrows,
-      payloadSource
+      payload
     )
   };
 }
@@ -70,17 +70,17 @@ function buildGiftKindsHtml(payload) {
  * @param {readonly unknown[]} history
  * @param {number} totalCount
  * @param {number} shownCount
- * @param {string} [payloadSource]
+ * @param {{ source?: unknown, keepZeroPointSenders?: boolean }|null} [payload]
  */
 export function buildGiftHistoryThrowsTableHtml(
   history,
   totalCount,
   shownCount,
-  payloadSource = ''
+  payload = null
 ) {
   const rows = (Array.isArray(history) ? history : [])
     .slice(0, shownCount)
-    .map((raw) => giftThrowRowFromSubAppHistory(raw, payloadSource))
+    .map((raw) => giftThrowRowFromSubAppHistory(raw, payload))
     .filter((r) => r != null);
   if (!rows.length) return '';
   return buildGiftThrowLedgerTableSectionHtml(rows, {

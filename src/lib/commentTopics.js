@@ -16,6 +16,7 @@ import { isForeignFunctionWord, withoutCutWords } from './foreignFunctionWords.j
 import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { safeSlice } from './htmlText.js';
 import { isNegativeHidden } from './negativeVisibility.js';
+import { parseYtJewelGiftText } from './youtube/ytJewelGift.js';
 
 export const COMMENT_TOPICS_MAX_TEXTS = ATMOSPHERE_LIVE_TEXT_CAP;
 export const COMMENT_TOPICS_MAX_KEYS = 400;
@@ -231,7 +232,8 @@ export function tokensForTopic(text) {
   const hit = _tokenMemo.get(raw);
   if (hit) return hit;
   const src = raw.normalize('NFKC');
-  if (!src.trim()) return [];
+  // ギフトの行の文(「ハイ を送信しました」)は YouTube が付けた物で、その人の言葉ではない
+  if (!src.trim() || parseYtJewelGiftText(src).giftName) return [];
   /** @type {Set<string>} */
   const set = new Set();
   const uncut = withoutCutWords(src);
