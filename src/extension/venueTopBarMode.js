@@ -131,10 +131,14 @@ export function withoutBroadcaster(people, hint) {
   ));
 }
 
-/** 切り替えた順位に出せる人がいないときの一言。 @param {VenueTopBarMode} mode */
+/** 順位に出せる人がいないときの一言。 @param {VenueTopBarMode} mode */
 export function venueTopBarEmpty(mode) {
   const empty = document.createElement('p');
   empty.className = 'nlsb-topbar-empty';
-  empty.textContent = mode === 'likes' ? 'コメントに反応が付いた人はまだいません' : 'フォロワー・登録者の人数が分かった人はまだいません';
+  empty.textContent = {
+    support: 'コメントした人がここに並びます',
+    likes: 'コメントに反応が付いた人はまだいません',
+    influence: 'フォロワー・登録者の人数が分かった人はまだいません',
+  }[mode];
   return empty;
 }

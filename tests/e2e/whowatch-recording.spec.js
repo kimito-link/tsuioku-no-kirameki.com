@@ -10,7 +10,7 @@ import { readStreamSummary } from './readStreamSummary.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics, expectVenueEventBoard } from './venueProbe.js';
+import { expectVenueBasics, expectVenueEventBoard, openInlineVenue } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
@@ -97,6 +97,39 @@ const WANT_ROWS = [
   'text:ww:n:匿名たぬきB:匿名たぬきB:たぬB:0::-',
 ].sort();
 
+/**
+ * イベントの問い合わせなら答える。
+ * @param {import('@playwright/test').Route} route
+ * @param {URL} u
+ * @param {Record<string, string>} headers
+ */
+async function answerEvent(route, u, headers) {
+  // イベントの順位(ログイン不要・2026-11-11 PC 実測の形・値は作り物)。1つの配信が複数のイベントに出ている
+  if (u.pathname === '/events/event_info' && u.searchParams.get('live_id') === LIVE_ID) {
+    const ev = [
+      { event_key: 'b', event_name: 'テストイベントB', group_name: '', rank: 12 },
+      { event_key: 'a', event_name: 'テストイベントA', group_name: '新人部門', rank: 2, buttons: [{ type: 'RANKING', ranking_type: 'TEST_A' }] },
+    ];
+    await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(ev) });
+    return true;
+  }
+  // 部門の順位表(2026-12-27 実ページの形・値は作り物)
+  if (u.pathname === '/rankings/test_a' && u.searchParams.get('publisher_id') === String(HOST_ID)) {
+    const rankings = [['トップさん', 90000, 31], ['この配信さん', 80000, HOST_ID], ['さんばんさん', 700, 33]].map(([name, point, id], i) => ({ rank: i + 1, point, user: { ...user(Number(id), String(name)) } }));
+    const body = [{ title: 'リアルタイム更新中', rankings, publisher_ranking: { rank: 2, point: 80000, next_rank: 1, ranking_up_point: 10001 } }];
+    await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(body) });
+    return true;
+  }
+  return false;
+}
+
+const EVENT_BOARD = {
+  label: 'whowatch',
+  heading: 'イベント順位・新人部門・テストイベントA',
+  self: ['この配信 2位', '80,000pt', '次まであと 10,001pt'],
+  rows: ['1. トップさん 90,000pt', '2. この配信さん 80,000pt', '3. さんばんさん 700pt'],
+};
+
 /** @param {any} sw */
 const readRows = async (sw) => (await readRecordRows(sw, KEY)).map(recordRowLine).sort();
 
@@ -114,20 +147,7 @@ test.describe(() => {
       const cors = { 'Access-Control-Allow-Origin': 'https://whowatch.tv' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
       const u = new URL(req.url());
-      // イベントの順位(ログイン不要・2026-11-11 PC 実測の形・値は作り物)。1つの配信が複数のイベントに出ている
-      if (u.pathname === '/events/event_info' && u.searchParams.get('live_id') === LIVE_ID) {
-        const ev = [
-          { event_key: 'b', event_name: 'テストイベントB', group_name: '', rank: 12 },
-          { event_key: 'a', event_name: 'テストイベントA', group_name: '新人部門', rank: 2, buttons: [{ type: 'RANKING', ranking_type: 'TEST_A' }] },
-        ];
-        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(ev) });
-      }
-      // 部門の順位表(2026-12-27 実ページの形・値は作り物)
-      if (u.pathname === '/rankings/test_a' && u.searchParams.get('publisher_id') === String(HOST_ID)) {
-        const rankings = [['トップさん', 90000, 31], ['この配信さん', 80000, HOST_ID], ['さんばんさん', 700, 33]].map(([name, point, id], i) => ({ rank: i + 1, point, user: { ...user(Number(id), String(name)) } }));
-        const body = [{ title: 'リアルタイム更新中', rankings, publisher_ranking: { rank: 2, point: 80000, next_rank: 1, ranking_up_point: 10001 } }];
-        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
-      }
+      if (await answerEvent(route, u, cors)) return;
       // 公式のフォロワーランキング(ログイン不要・2026-12-05 PC 実測の形・値は作り物)。今月 → ギフト貢献度の欄、今日 → 2つめの欄
       const fr = /^\/users\/(\d+)\/follower\/rankings\/(daily|monthly)$/.exec(u.pathname);
       if (fr && fr[1] === String(HOST_ID)) {
@@ -249,12 +269,7 @@ test.describe(() => {
     await captureSupportEvidence(ext, 'whowatch');
     // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
     await expectVenueBasics(page, expect, { label: 'whowatch', minSeats: 5 });
-    await expectVenueEventBoard(page, expect, {
-      label: 'whowatch',
-      heading: 'イベント順位・新人部門・テストイベントA',
-      self: ['この配信 2位', '80,000pt', '次まであと 10,001pt'],
-      rows: ['1. トップさん 90,000pt', '2. この配信さん 80,000pt', '3. さんばんさん 700pt'],
-    });
+    await expectVenueEventBoard(page, expect, EVENT_BOARD);
   });
 });
 
@@ -284,4 +299,23 @@ test.describe(() => {
       }, { timeout: 15_000 })
       .toBe(`bg|${KEY}`);
   });
+});
+
+test('コメントがまだ1件も無くても、会場にイベントの順位が出る', async ({ context }) => {
+  await context.route('https://whowatch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+  await context.route('https://img.whowatch.tv/**', (route) => route.fulfill({ status: 404, body: '' }));
+  await context.route('https://api.whowatch.tv/**', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': 'https://whowatch.tv' };
+    const u = new URL(route.request().url());
+    if (await answerEvent(route, u, headers)) return;
+    if (u.pathname !== `/lives/${LIVE_ID}`) return route.fulfill({ status: 404, headers, body: '' });
+    return route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify({ live: LIVE('PUBLISHING'), comments: [], updated_at: 1000 }) });
+  });
+  const sw = await extWorker(context);
+  const page = await context.newPage();
+  await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
+  await expect.poll(async () => (await readStreamSummary(sw, KEY))?.title, { timeout: 30_000 }).toBe('テストざつだん');
+  await openInlineVenue(page);
+  await expectVenueEventBoard(page, expect, { ...EVENT_BOARD, label: 'whowatch-no-comments' });
+  await expect(page.locator('.nlsb-topbar-list')).toHaveText('コメントした人がここに並びます');
 });
