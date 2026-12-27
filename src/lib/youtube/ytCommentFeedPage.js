@@ -7,7 +7,7 @@
 //     通信は増えない(ytPageViewerReader.js の既存の fetch/XHR フックから呼ばれる)。
 //  2. 続きを読む: 隔離された世界から合図(人が会場を下まで送った=more・「全部読む」ボタン=all・止める=stop)が来たときだけ、
 //     YouTube と同じ続きの要求を 1 ページ(20 件)ずつ送る。
-//     決まり: ログインなし扱い(credentials:'omit'・アカウントに結びつけない)/前の要求が終わるまで次を送らない/
+//     決まり: 同じサイトの cookie を付ける(credentials:'same-origin'。cookie を外すと YouTube が 403 の Sorry を返す・2026-12-26 実測)/前の要求が終わるまで次を送らない/
 //     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
 //     ★開いただけでは何も送らない(合図が来たときだけ)。
 import { parseYtCommentNextPage, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
@@ -218,7 +218,7 @@ export function createYtCommentFeedPage(deps) {
     try {
       p = Promise.resolve(deps.fetchFn(api === 'browse' ? '/youtubei/v1/browse?prettyPrint=false' : '/youtubei/v1/next?prettyPrint=false', {
         method: 'POST',
-        credentials: 'omit',
+        credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
         body,
       }));

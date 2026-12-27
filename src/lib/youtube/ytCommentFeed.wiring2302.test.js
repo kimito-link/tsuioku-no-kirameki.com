@@ -16,9 +16,10 @@ describe('v0.1.2303 コメントを全部読む: 配線', () => {
     expect(src).toContain('fetchFn: (url, init) => origFetch.call(window, url, init)');
   });
 
-  it('続きの要求はログインなし扱い・2 秒あける・429 で止める', () => {
+  it('続きの要求は同じサイトの cookie を付ける・2 秒あける・429 で止める', () => {
     const src = read('src/lib/youtube/ytCommentFeedPage.js');
-    expect(src).toContain("credentials: 'omit'");
+    expect(src).toContain("credentials: 'same-origin'");
+    expect(src).not.toContain("credentials: 'omit'");
     expect(src).toContain('YT_COMMENT_FEED_GAP_MS = 2000');
     expect(src).toMatch(/status === 429/);
     // 開いただけでは送らない: 送るのは step() だけで、step は合図(onSignal)からしか始まらない
