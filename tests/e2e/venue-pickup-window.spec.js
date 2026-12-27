@@ -19,14 +19,6 @@ test.beforeEach(async ({ context }) => {
 const worker = async (context) => context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || context.waitForEvent('serviceworker', { timeout: 60_000 });
 const popups = (sw) => sw.evaluate(async () => (await chrome.windows.getAll({ windowTypes: ['popup'] })).map(({ id, left, top, width, height }) => ({ id, left, top, width, height })));
 
-/** 表示倍率150%のモニターで離したあとに、Windows が窓を1.5倍に広げるのをまねる。離した大きさへ戻ること。 */
-async function rescaleAfterDrop(sw) {
-  const [{ id, width, height }] = await popups(sw);
-  const grown = await sw.evaluate(({ id, width, height }) => chrome.windows.update(id, { width, height }).then((w) => w.width), { id, width: Math.round(width * 1.5), height: Math.round(height * 1.5) });
-  expect(grown).toBeGreaterThan(width);
-  await expect.poll(async () => { const [w] = await popups(sw); return [w.width, w.height]; }).toEqual([width, height]);
-}
-
 /** ニコ生の記録に発言を足す係。 */
 function nicoTalk(sw, lv) {
   const rows = [];
@@ -104,7 +96,12 @@ test('PICK UP を窓の外まで引っぱると、別ウィンドウになって
     await expect.poll(async () => { const [w] = await popups(sw); return [w.left, w.top]; }).toEqual([at.x - 120, at.y - 90]);
   }
   await page.mouse.up();
-  await rescaleAfterDrop(sw);
+  // 離してすぐに矢印キーで変えた大きさは、そのまま残る(2026-12-28 離したあとの見張りが元へ戻していた)
+  const [placed] = await popups(sw);
+  await popup.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await popups(sw))[0].width).toBeGreaterThan(placed.width * 1.2);
+  await popup.waitForTimeout(2000);
+  expect((await popups(sw))[0].width).toBeGreaterThan(placed.width * 1.2);
   await expect(popup.locator('.nlsb-pickup__body')).toHaveText('さいしょの発言です');
   await expect(popup.locator('.nlsb-pickup__meta')).toContainText('10000001');
   await expect(banner).toBeHidden();
@@ -149,7 +146,6 @@ test('別ウィンドウは、つかんで窓ごと動かせ、置いた形を�
   await popup.mouse.move(b.x + 170, b.y + 90, { steps: 6 });
   await popup.mouse.up();
   await expect.poll(async () => (await popups(sw))[0].left - before.left).toBeGreaterThan(100);
-  await rescaleAfterDrop(sw);
 
   const font = [];
   for (const [width, height] of [[300, 300], [560, 220], [1000, 500], [1200, 260]]) {

@@ -127,17 +127,3 @@ export function isOutsideVenueWindow(pt, win) {
 export function venueWindowDragPosition(start, now) {
   return { left: Math.round(start.left + now.x - start.x), top: Math.round(start.top + now.y - start.y) };
 }
-
-/** 窓を離してから、表示倍率による大きさの変化を見張る時間。 */
-export const VENUE_WINDOW_SETTLE_MS = 1500;
-
-/**
- * 表示倍率の違うモニターへ移って、窓の大きさが変わったか。倍率の違いは一番小さい組(150%と175%)でも約17%で、縦横が同じ割合で変わる。
- * background.js に同じ判定の写しがある。
- * @param {{ width: number, height: number }} size 運んでいた窓の大きさ
- * @param {{ width: number, height: number }} now
- */
-export function isVenueWindowRescaled(size, now) {
-  const wide = now.width / size.width;
-  return Math.abs(wide - 1) > 0.1 && Math.abs(wide - now.height / size.height) < 0.05;
-}

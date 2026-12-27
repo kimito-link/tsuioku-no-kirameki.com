@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildVenueWindowOptions, isOutsideVenueWindow, isVenueWindowRescaled, PICKUP_WINDOW_SHAPE, readVenueWindowGeometry, VENUE_WINDOW_DEFAULT, VENUE_WINDOW_GRAB, venueWindowDragPosition, venueWindowPlacements } from './venueWindowGeometry.js';
+import { buildVenueWindowOptions, isOutsideVenueWindow, PICKUP_WINDOW_SHAPE, readVenueWindowGeometry, VENUE_WINDOW_DEFAULT, VENUE_WINDOW_GRAB, venueWindowDragPosition, venueWindowPlacements } from './venueWindowGeometry.js';
 
 describe('venueWindowGeometry', () => {
   it('覚えた形が無ければ今までの大きさで、位置は Chrome 任せ', () => {
@@ -81,12 +81,4 @@ describe('PICK UP だけの別ウィンドウ', () => {
       expect([w.width, w.height]).toEqual([420, 160]);
     }
   });
-});
-
-it('表示倍率で変わった大きさだけを見分ける(ふちを引いた・1〜2pxの丸めは対象外)', () => {
-  const size = { width: 560, height: 220 };
-  expect(isVenueWindowRescaled(size, { width: 840, height: 331 })).toBe(true); // 100%→150% の実測
-  expect(isVenueWindowRescaled(size, { width: 373, height: 147 })).toBe(true); // 150%→100% の実測
-  expect(isVenueWindowRescaled(size, { width: 562, height: 223 })).toBe(false);
-  expect(isVenueWindowRescaled(size, { width: 840, height: 220 })).toBe(false);
 });

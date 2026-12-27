@@ -7,7 +7,7 @@ import {
 } from '../lib/venueMoveDrag.js';
 import { createDragCarry } from '../lib/dragCarry.js';
 import { setFixedLabel } from '../lib/noPageTranslate.js';
-import { isOutsideVenueWindow, isVenueWindowRescaled, VENUE_WINDOW_SETTLE_MS, venueWindowDragPosition } from '../lib/venueWindowGeometry.js';
+import { isOutsideVenueWindow, venueWindowDragPosition } from '../lib/venueWindowGeometry.js';
 
 /** 覚えた位置（chrome.storage.local） */
 export const KEY_VENUE_MOVE_POS = 'nls_venue_move_pos';
@@ -265,8 +265,6 @@ export function bindWindowDrag(handle, canStart) {
   /** @type {{ left: number, top: number, width: number, height: number } | null} */
   let pending = null;
   let busy = false;
-  /** 離したときの位置と大きさ。離したあとしばらく見張る。 @type {{ left: number, top: number, width: number, height: number, until: number } | null} */
-  let dropped = null;
   const flush = () => {
     if (busy || !pending) return;
     const pos = pending;
@@ -281,7 +279,6 @@ export function bindWindowDrag(handle, canStart) {
     flush();
   };
   handle.addEventListener('pointerdown', (e) => {
-    dropped = null;
     if (e.button !== 0 || !canStart(e.target)) return;
     drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY, width: window.outerWidth, height: window.outerHeight };
     try { handle.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
@@ -294,18 +291,8 @@ export function bindWindowDrag(handle, canStart) {
   const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (pending || window.outerWidth !== drag.width || window.outerHeight !== drag.height) move(e);
-    const { width, height } = drag;
-    dropped = { ...venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY }), width, height, until: Date.now() + VENUE_WINDOW_SETTLE_MS };
     drag = null;
   };
-  // 素早く運んですぐ離すと、Windows が倍率に合わせて窓を広げるのは離したあとになる。そのときは離した大きさへ戻す
-  window.addEventListener('resize', () => {
-    if (!dropped || Date.now() > dropped.until || !isVenueWindowRescaled(dropped, { width: window.outerWidth, height: window.outerHeight })) return;
-    const { left, top, width, height } = dropped;
-    pending = { left, top, width, height };
-    flush();
-  });
-  window.addEventListener('keydown', () => { dropped = null; }); // 矢印キーで変えた大きさは戻さない
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
 }
