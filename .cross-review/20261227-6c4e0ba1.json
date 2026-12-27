@@ -1,0 +1,59 @@
+{
+  "reviewedSha": "6c4e0ba1659d84300401f521ea8aa3f17010da91",
+  "base": "a8a794c18e8bedfdea61f29af1af95a263e366cf",
+  "at": "2026-12-27T21:03:04+00:00",
+  "fixedBy": "claude",
+  "what": "録画のギフトの個数と読み込み状態の判定を1か所に寄せる",
+  "why": "画面ごとに数と言葉が食い違っていた",
+  "focus": "videoFeedPhase の順番・vodGiftUnits の二重計上",
+  "files": [
+    ".pending-changelog/recorded-gift-count-and-load-limit.md",
+    "src/extension/hydrateNicoVideoVenueMore.js",
+    "src/extension/nico-video-watch-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/niconico/nicoVideoCommentWalk.js",
+    "src/lib/niconico/nicoVideoCommentWalk.test.js",
+    "src/lib/tiktok/ttVodCommentFeed.js",
+    "src/lib/tiktok/ttVodCommentFeed.test.js",
+    "src/lib/twitchVodReplayParser.js",
+    "src/lib/twitchVodReplayParser.test.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/giftUnitsEverySurface.test.js",
+    "src/lib/videoWatch/pagedCommentShapes.test.js",
+    "src/lib/videoWatch/twitchVodMassGift.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.extra.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoCommentRows.js",
+    "src/lib/videoWatch/videoLoadDoneCue.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopSupporters.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "src/lib/whowatch/wwArchiveSeed2366.test.js",
+    "src/lib/youtube/ytMembershipGift.js",
+    "src/lib/youtube/ytSideCommentFeed2308.test.js",
+    "tests/e2e/nico-video-past-log-walk.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
