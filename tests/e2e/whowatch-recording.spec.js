@@ -5,76 +5,16 @@ import { knownFlakeRetries } from '../../scripts/lib/e2e-flake-policy.mjs';
 // 本物のふわっちには出ない(CI もクラウドも出られない):
 //   - whowatch.tv のページ・api.whowatch.tv/lives/<番号> の応答 → Playwright の route で差し替え
 //   ★応答の形は 2018〜2025 の非公式資料による推定。PC 実測で本物の形が分かったら、ここも本物に合わせる。
-import { test as base, chromium, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { readStreamSummary } from './readStreamSummary.js';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { captureSupportEvidence } from './supportEvidence.js';
 import { expectVenueBasics, expectVenueEventBoard } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
 import { expectInfluenceFacesShown } from './influenceFaces.js';
+import { EVENT_BOARD, HOST_ID, KEY, LIVE, LIVE_ID, PAGE_HTML, answerEvent, extWorker, test, user } from './whowatchPage.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, '../../extension');
-
-const LIVE_ID = '24680';
-const HOST_ID = 42;
-const KEY = `ww.${LIVE_ID}.${HOST_ID}`;
-
-const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>ふわっち</title></head><body>
-<form id="f" class="item-form-area"><input type="text" placeholder="コメントを入力"><button type="submit">送信</button></form>
-<script>
-  window.__sent = [];
-  const el = document.querySelector('input');
-  let value = ''; // 本物と同じく、input の知らせで受け取った値だけを送る
-  el.addEventListener('input', () => { value = el.value; });
-  document.getElementById('f').addEventListener('submit', (e) => {
-    e.preventDefault();
-    window.__sent.push(value);
-    value = '';
-    el.value = '';
-  });
-</script></body></html>`;
-
-const test = base.extend({
-  // eslint-disable-next-line no-empty-pattern -- Playwright fixture API
-  context: async ({}, use) => {
-    const context = await chromium.launchPersistentContext('', {
-      channel: 'chromium',
-      env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(?:https?|all)_proxy$/i.test(k))),
-      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`, '--no-proxy-server'],
-    });
-    try {
-      await use(context);
-    } finally {
-      await context.close();
-    }
-  },
-});
-
-/** @param {import('@playwright/test').BrowserContext} context */
-async function extWorker(context) {
-  const deadline = Date.now() + 60_000;
-  for (;;) {
-    const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
-    if (sw) return sw;
-    if (Date.now() > deadline) throw new Error('service worker not found');
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
-
-const user = (id, name, extra = {}) => ({ id, name, user_path: `w:u${id}`, ...extra });
-const LIVE = (status) => ({
-  id: Number(LIVE_ID),
-  title: 'テストざつだん',
-  user: user(HOST_ID, 'テストはいしん', { icon_url: 'https://img.whowatch.tv/u/42.jpg' }),
-  started_at: Date.parse('2026-11-08T09:00:00Z'),
-  view_count: 33,
-  total_view_count: 4567,
-  live_status: status,
-});
 // 新しい順で届く
 const FIRST = [
   // アイテムの形は 2026-11-08 の PC 実測(本物)から写した(値は作りもの)
@@ -114,20 +54,7 @@ test.describe(() => {
       const cors = { 'Access-Control-Allow-Origin': 'https://whowatch.tv' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
       const u = new URL(req.url());
-      // イベントの順位(ログイン不要・2026-11-11 PC 実測の形・値は作り物)。1つの配信が複数のイベントに出ている
-      if (u.pathname === '/events/event_info' && u.searchParams.get('live_id') === LIVE_ID) {
-        const ev = [
-          { event_key: 'b', event_name: 'テストイベントB', group_name: '', rank: 12 },
-          { event_key: 'a', event_name: 'テストイベントA', group_name: '新人部門', rank: 2, buttons: [{ type: 'RANKING', ranking_type: 'TEST_A' }] },
-        ];
-        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(ev) });
-      }
-      // 部門の順位表(2026-12-27 実ページの形・値は作り物)
-      if (u.pathname === '/rankings/test_a' && u.searchParams.get('publisher_id') === String(HOST_ID)) {
-        const rankings = [['トップさん', 90000, 31], ['この配信さん', 80000, HOST_ID], ['さんばんさん', 700, 33]].map(([name, point, id], i) => ({ rank: i + 1, point, user: { ...user(Number(id), String(name)) } }));
-        const body = [{ title: 'リアルタイム更新中', rankings, publisher_ranking: { rank: 2, point: 80000, next_rank: 1, ranking_up_point: 10001 } }];
-        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
-      }
+      if (await answerEvent(route, u, cors)) return;
       // 公式のフォロワーランキング(ログイン不要・2026-12-05 PC 実測の形・値は作り物)。今月 → ギフト貢献度の欄、今日 → 2つめの欄
       const fr = /^\/users\/(\d+)\/follower\/rankings\/(daily|monthly)$/.exec(u.pathname);
       if (fr && fr[1] === String(HOST_ID)) {
@@ -249,12 +176,7 @@ test.describe(() => {
     await captureSupportEvidence(ext, 'whowatch');
     // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
     await expectVenueBasics(page, expect, { label: 'whowatch', minSeats: 5 });
-    await expectVenueEventBoard(page, expect, {
-      label: 'whowatch',
-      heading: 'イベント順位・新人部門・テストイベントA',
-      self: ['この配信 2位', '80,000pt', '次まであと 10,001pt'],
-      rows: ['1. トップさん 90,000pt', '2. この配信さん 80,000pt', '3. さんばんさん 700pt'],
-    });
+    await expectVenueEventBoard(page, expect, EVENT_BOARD);
   });
 });
 

@@ -440,6 +440,7 @@ import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 import { bindMoodPrefsStorage } from './moodPrefsStorage.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { isNegativeHidden, isNegativeKindHidden, withoutHiddenNegative } from '../lib/negativeVisibility.js';
+import { setHiddenIfChanged } from '../lib/domWriteIfChanged.js';
 
 bindEmotionColorOverrideStorage();
 bindMoodPrefsStorage();
@@ -2679,7 +2680,7 @@ export function mountVenueBarButton(options = {}) {
   //   高さは CSS 固定 + 「一度描いたら空では畳まない」で下の席を揺らさない(v0.1.1026 高さ振動対策)。
   const topBar = document.createElement('div');
   topBar.className = 'nlsb-topbar';
-  topBar.hidden = true; // 上位が居ない(全員無言)間は出さない。一度出たら空で畳まない(下記 sig ガード)。
+  topBar.hidden = true; // 応援者・公式・イベントの順位のどれも無い間は出さない。応援者が一度出たら空で畳まない(paintTopBar)。
   const topBarLabel = document.createElement('div');
   topBarLabel.className = 'nlsb-topbar-label';
   const topBarList = document.createElement('div');
@@ -3588,7 +3589,7 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      syncPanelPresence(); officialBoard.tick(); void eventBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
+      syncPanelPresence(); officialBoard.tick(); void eventBoard.tick(); if (!_topBarShownOnce) paintTopBar(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } controls.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
@@ -5431,10 +5432,11 @@ export function mountVenueBarButton(options = {}) {
     const bySupport = topBarMode.mode() === 'support';
     const { sig: faceSig, list } = topSupporterFaces.resolve(topBarMode.list());
     const sig = `${topBarMode.mode()}|${faceSig}`;
-    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。ほかの順位は前の顔が別の並びなので一言に替える
+    // 空入力でも、一度出したバーは畳まない(前回の顔を残す=明滅/高さ振動を防ぐ)。ほかの順位は前の顔が別の並びなので一言に替える。
+    //   応援者がまだいなくても、同じ帯の公式・イベントの順位は出す
     if (list.length === 0) {
-      if (!bySupport && _topBarShownOnce && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarEmpty(topBarMode.mode())); noteVenueTopTiles([]); }
-      if (!_topBarShownOnce) topBar.hidden = true;
+      if ((!bySupport || !_topBarShownOnce) && sig !== _lastTopBarSig) { _lastTopBarSig = sig; topBarList.replaceChildren(venueTopBarEmpty(topBarMode.mode())); noteVenueTopTiles([]); }
+      if (!_topBarShownOnce) setHiddenIfChanged(topBar, !!(officialBoard.el.hidden && eventBoard.el.hidden));
       return;
     }
     // sig=上位の key と順位の並び(capturedAt など時刻は入れない=v0.1.1022 明滅の教訓)。

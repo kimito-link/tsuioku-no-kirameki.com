@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "e4129b55f9aeedc68521e59a5b7a3c906979081c",
+  "base": "d45faaf8170fead1adca0080b80b527302e6ea57",
+  "at": "2026-12-27T13:49:13+00:00",
+  "fixedBy": "claude",
+  "what": "コメントがまだ1件も無い(応援者トップが空の)会場でも、イベント順位と公式の応援ランキングの帯を出す。応援者の場所には「コメントが届くと順位が出ます」と出す。ふわっちの日替わりイベント(RANKING_LIMITED_ITEM)の順位も limited_item_rankings から読んで出す(単位は点・部門は最大6)",
+  "why": "りんくが貼った別AIの点検結果の8番「イベント順位を取得しても表示されない: 応援者トップがまだ空の場合、イベント順位を含む親要素ごと非表示になる」",
+  "focus": "応援者が来たあとに一言が残らないか・イベントも公式ランキングも無いときに空の帯が出ないか・帯が出たり消えたりして下の席が揺れないか・配信を切り替えたときに前の配信の順位や一言が残らないか",
+  "files": [
+    ".pending-changelog/event-ranking-before-comments.md",
+    "extension-youtube/src/eventStandingReader.js",
+    "extension-youtube/src/ytEventStanding.js",
+    "src/extension/eventStandingReader.test.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueTopBarMode.js",
+    "src/lib/platform/eventStandingParsers.js",
+    "src/lib/platform/eventStandingParsers.test.js",
+    "src/lib/platform/eventStandingView.js",
+    "src/lib/venueEventBoardView.js",
+    "tests/e2e/whowatch-event-board.spec.js",
+    "tests/e2e/whowatch-recording.spec.js",
+    "tests/e2e/whowatchPage.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 43h41m)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

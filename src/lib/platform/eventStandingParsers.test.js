@@ -39,6 +39,22 @@ describe('ふわっち', () => {
     // 1つ上(22,950)との差は 10、抜くのに 11(公式の値)
     expect(r?.rows[1].point - r?.rows[2].point).toBe(10);
   });
+  it('日替わりの順位表(RANKING_LIMITED_ITEM)は別の口・点と差は公式の値のまま', () => {
+    // 2026-12-27 実測(名前と番号だけ置き換え・数はそのまま)
+    const event = { event_key: '2026_12_toshiwasure', event_name: '【年忘れ】デイリー 12/27(日) ゴールド A', rank: 7, buttons: [
+      { type: 'RANKING_LIMITED_ITEM', prefix: 'limited-item', ranking_param: '2026_12_toshiwasure-gold_a-20261227' },
+      { type: 'EVENT_DETAIL', event_key: '2026_12_toshiwasure' },
+    ] };
+    const [g] = parseWwEventGroups([event]);
+    expect(wwRankingUrl(g, '42', { limit: 3 })).toBe('https://api.whowatch.tv/events/limited_item_rankings?period=20261227&event_key=2026_12_toshiwasure&group=gold_a&publisher_id=42');
+    const r = parseWwRanking({
+      rankings: [{ user_id: 31, user_name: 'トップさん', icon_url: 'https://img.whowatch.tv/u/31.jpg', rank: 1, point: 43515 }],
+      publisher_ranking: { user_id: 42, user_name: 'この配信さん', rank: 7, next_rank: 6, point: 11740, rank_up_point: 2110 },
+    }, g);
+    expect(r?.standing).toMatchObject({ eventName: event.event_name, rank: 7, point: 11740, nextRank: 6, toNext: 2110, toNextKind: 'diff', unit: '点' });
+    expect(r?.rows).toEqual([{ id: '31', name: 'トップさん', rank: 1, point: 43515, thumbnailUrl: 'https://img.whowatch.tv/u/31.jpg' }]);
+    expect(parseWwEventGroups([{ ...event, buttons: [{ type: 'RANKING_LIMITED_ITEM', ranking_param: '../x' }] }])).toEqual([]);
+  });
   it('1位なら次は無い・壊れた応答は null', () => {
     const one = JSON.parse(JSON.stringify(F.wwRanking));
     one[0].publisher_ranking.rank = 1;
