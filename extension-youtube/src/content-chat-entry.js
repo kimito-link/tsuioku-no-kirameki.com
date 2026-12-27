@@ -7,7 +7,7 @@ import {
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
-import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
+import { firstYtReplayContinuation, readYtReplayChat, saveYtReplayItems } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
@@ -2090,8 +2090,7 @@ function setupArchiveBackfillRunner() {
         onItems: async (items) => {
           const size = items[0].kind === 'yt_gift' ? items.length : 200; // ギフトは照らし合わせるので分けない(ytJewelGift.js)
           for (let i = 0; i < items.length; i += size) {
-            const r = await ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + size) } });
-            added += Number(r?.added || 0);
+            added += await saveYtReplayItems(() => ask({ type: 'YT_BACKFILL_ITEMS', payload: { videoId, items: items.slice(i, i + size) } }), sleep);
           }
         },
       });

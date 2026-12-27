@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2653',
+    date: '2026-12-26',
+    summary: 'Kick で配信を渡り歩いても見張りが残らない',
+    platforms: Object.freeze(['kick']),
+    items: Object.freeze([
+      '同じタブで Kick の配信を移るたびに、前の配信の順位表を読み直す見張りが最長1分残って溜まっていたのを、移った時点で止めるようにしました',
+      '移らずに見ている配信の順位表は、今までどおり5分ごとに読み直します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2652',
     date: '2026-12-26',
     summary: 'トップから番組へ戻っても公式の数を取り直す',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allYtReplayContinuation, firstYtReplayContinuation, readYtReplayChat } from './ytReplayAllChatContinuation.js';
+import { allYtReplayContinuation, firstYtReplayContinuation, readYtReplayChat, saveYtReplayItems } from './ytReplayAllChatContinuation.js';
 
 /** @param {string} title @param {boolean} selected @param {string} cont */
 const item = (title, selected, cont) => ({
@@ -107,5 +107,33 @@ describe('readYtReplayChat: 終わった配信のチャットを最初から最�
   });
   it('途中で断られたら失敗として返す(済みにしない)', async () => {
     await expect(read({ 'TOP-0': reply(['a'], 'TOP-1') })).rejects.toThrow('http_400');
+  });
+});
+
+describe('saveYtReplayItems: 保存できたと返ってくるまで先へ進まない', () => {
+  /** @param {any[]} replies 裏方の返事(尽きたら最後の返事を続ける) */
+  const run = async (replies) => {
+    /** @type {number[]} */
+    const waits = [];
+    let calls = 0;
+    const result = await saveYtReplayItems(
+      async () => replies[Math.min(calls++, replies.length - 1)],
+      async (ms) => void waits.push(ms),
+    ).catch((err) => String(err.message));
+    return { result, calls, waits };
+  };
+  it('保存できたら足せた件数を返す(全部記録済みの0件も成功)', async () => {
+    expect(await run([{ added: 7, total: 9 }])).toEqual({ result: 7, calls: 1, waits: [] });
+    expect(await run([{ added: 0 }])).toEqual({ result: 0, calls: 1, waits: [] });
+  });
+  it('保存の失敗・返事なしは、間をあけて同じ束を送り直す', async () => {
+    expect(await run([{ added: 0, error: 'QuotaExceededError' }, null, { added: 3 }])).toEqual({ result: 3, calls: 3, waits: [1000, 5000] });
+  });
+  it('最後まで保存できなければ失敗として返す(済みにしない)', async () => {
+    expect(await run([{ added: 0, error: 'QuotaExceededError' }])).toEqual({ result: 'save_failed: QuotaExceededError', calls: 4, waits: [1000, 5000, 15_000] });
+    expect((await run([null])).result).toBe('save_failed: no_reply');
+  });
+  it('途中で記録をOFFにしたら送り直さず止める', async () => {
+    expect(await run([{ added: 0, recording: false }])).toEqual({ result: 'recording_off', calls: 1, waits: [] });
   });
 });

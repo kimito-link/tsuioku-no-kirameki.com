@@ -33,12 +33,28 @@ export const CURRENCY_PREFIX_MAP = [
 ];
 
 /**
+ * 小数が3桁の通貨(中東・北アフリカのディナールとオマーン・リアル)。「KWD 1.500」は 1.5 で、1,500 ではない。
+ * どの言語でも小数3桁まで書く(Intl.NumberFormat で確認)。イラク・ディナールは小数を書かないので入れない。
+ */
+const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
+
+/**
+ * @param {unknown} currency ISO コード
+ * @returns {boolean}
+ */
+export function isThreeDecimalCurrency(currency) {
+  return THREE_DECIMAL_CURRENCIES.has(String(currency || '').trim().toUpperCase());
+}
+
+/**
  * 表示の言語で書き方が違う金額の数字を読む（「5.00」「5,00」「1,000」「1.000,50」「1 000」）。
  * 最後の区切りの後ろが3桁ちょうどなら桁区切り、それ以外は小数点とみなす。
+ * 小数が3桁の通貨だけは、1つしか無い区切りの後ろの3桁を小数とみなす。
  * @param {string} raw
+ * @param {string} [currency] ISO コード（分かっているとき）
  * @returns {number}
  */
-export function localeAmountNumber(raw) {
+export function localeAmountNumber(raw, currency = '') {
   const t = String(raw || '').replace(/[\s\u202f]/g, '');
   if (!/^\d[\d.,]*$/.test(t)) return Number.NaN;
   const last = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
@@ -47,7 +63,9 @@ export function localeAmountNumber(raw) {
   const head = t.slice(0, last).replace(/[.,]/g, '');
   const other = t[last] === ',' ? '.' : ',';
   // 後ろが3桁で、もう片方の区切りが前に無い: 「1,000」「1.000」「1,000,000」は桁区切り
-  if (tail.length === 3 && !t.slice(0, last).includes(other)) return Number(head + tail);
+  const onlyOneSeparator = !/[.,]/.test(t.slice(0, last));
+  const threeDecimals = onlyOneSeparator && isThreeDecimalCurrency(currency);
+  if (tail.length === 3 && !threeDecimals && !t.slice(0, last).includes(other)) return Number(head + tail);
   return Number(`${head}.${tail}`);
 }
 
@@ -91,7 +109,7 @@ export function parsePurchaseAmount(raw) {
 
   if (!currency) return { amount: 0, currency: '' };
 
-  const amount = localeAmountNumber(rest);
+  const amount = localeAmountNumber(rest, currency);
   if (!Number.isFinite(amount) || amount <= 0) {
     return { amount: 0, currency: '' };
   }

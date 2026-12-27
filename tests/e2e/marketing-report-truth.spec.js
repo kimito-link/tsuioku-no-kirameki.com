@@ -634,20 +634,34 @@ test('録画のコメントの読み出しに8秒より長くかかっても、�
   await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(video[0]), false);
 });
 
+/** 控えだけに全部の行がある録画を作り、裏方の IndexedDB の読み取りを本当に失敗させる。戻す関数を返す */
+async function videoWithBrokenArchive(context, helper) {
+  const target = await seedVideo(helper, VIDEOS[3]);
+  const archived = () => helper.evaluate((liveId) => chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId }).then((r) => r?.items?.length || 0), target.id);
+  await expect.poll(archived, { timeout: 20_000 }).toBe(COMMENTS);
+  await helper.evaluate(async (k) => {
+    const wrap = (await chrome.storage.local.get(k))[k];
+    wrap.card.videoRows = wrap.card.videoRows.slice(-3);
+    await chrome.storage.local.set({ [k]: wrap });
+  }, VIDEOS[3][4]);
+  const [sw] = context.serviceWorkers();
+  await sw.evaluate(() => {
+    const real = IDBIndex.prototype.getAll;
+    IDBIndex.prototype.getAll = () => { throw new DOMException('read failed', 'UnknownError'); };
+    self.__healReads = () => { IDBIndex.prototype.getAll = real; };
+  });
+  return { target, heal: () => sw.evaluate(() => self.__healReads()) };
+}
+
 test('録画のコメントを最後まで読めなかったら、読み直すか、読めた分だけで作るかを選べる', async ({ context }, testInfo) => {
   const { base, helper } = await openHelper(context);
-  const target = await seedVideo(helper, VIDEOS[3]);
-  await context.addInitScript(() => {
-    if (!location.pathname.endsWith('marketing-export.html')) return;
-    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
-    chrome.runtime.sendMessage = async (...args) => (args[0]?.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET' ? { ok: false, items: [] } : send(...args));
-  });
+  const { target } = await videoWithBrokenArchive(context, helper);
   const page = await context.newPage();
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
   await page.goto(`${base}/${target.page}?lv=${target.id}`);
   await expect(page.locator('#mktErrorText')).toContainText('コメントを最後まで読めませんでした。');
-  await expect(page.locator('#mktErrorText')).toContainText(`今読めているのは ${COMMENTS}件です。`);
+  await expect(page.locator('#mktErrorText')).toContainText('今読めているのは 3件です。');
   await page.screenshot({ path: testInfo.outputPath('read-failed.png') });
   await page.locator('#mktRetryBtn').click();
   await expect(page.locator('#mktErrorStage')).toBeHidden();
@@ -655,6 +669,18 @@ test('録画のコメントを最後まで読めなかったら、読み直す�
   expect(downloads, '黙って作らない').toBe(0);
   await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktPartBtn').click()]);
   await expect(page.locator('#mktDoneText')).toContainText('(読めた分だけ)');
+});
+
+test('録画のコメントの読み取りが直ったら、「もう一度実行」で全部の件数のレポートになる', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const { target, heal } = await videoWithBrokenArchive(context, helper);
+  const page = await context.newPage();
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktErrorStage')).toBeVisible();
+  await heal();
+  await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktRetryBtn').click()]);
+  await expect(page.locator('#mktDoneText')).toContainText(`${COMMENTS}件`);
+  await expect(page.locator('#mktDoneText')).not.toContainText('(読めた分だけ)');
 });
 
 test('作り終えたタブを再読み込みしても作り直さず、「もう一度作る」で作り直せる', async ({ context }, testInfo) => {
