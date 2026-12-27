@@ -3,10 +3,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { venueTopBarEmpty, wireVenueTopBarMode, withoutBroadcaster } from './venueTopBarMode.js';
 
 describe('会場の上の帯の切り替え(出せる順位だけをボタンにする)', () => {
-  const setup = (platformId) => {
+  const setup = (platformId, video) => {
     const label = document.createElement('div');
     const repaint = vi.fn();
-    const bar = wireVenueTopBarMode(label, repaint, undefined, platformId);
+    const bar = wireVenueTopBarMode(label, repaint, undefined, platformId, video);
     const shown = () => [...label.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.textContent);
     return { bar, repaint, shown, press: (text) => [...label.querySelectorAll('button')].find((b) => b.textContent === text)?.click() };
   };
@@ -21,7 +21,7 @@ describe('会場の上の帯の切り替え(出せる順位だけをボタンに
   it('Instagram: いいねの多い順。同じ数は同じ順位、付いていない人は入れない', () => {
     const { bar, press, repaint } = setup('instagram');
     const support = [{ rank: 1, participant: { key: 'a' } }];
-    bar.setSource(support, () => [{ key: 'a' }, { key: 'b', likeTotal: 3 }, { key: 'c', likeTotal: 12 }, { key: 'd', likeTotal: 3 }], true);
+    bar.setSource(support, () => [{ key: 'a' }, { key: 'b', likeTotal: 3 }, { key: 'c', likeTotal: 12 }, { key: 'd', likeTotal: 3 }]);
     expect(bar.list()).toBe(support);
     press('いいね');
     expect(repaint).toHaveBeenCalledTimes(1);
@@ -29,16 +29,13 @@ describe('会場の上の帯の切り替え(出せる順位だけをボタンに
     expect(venueTopBarEmpty(bar.mode()).textContent).toBe('コメントに反応が付いた人はまだいません');
   });
 
-  it('ニコニコ動画だけ「ニコる」になり、配信へ移ると応援に戻る', () => {
-    const { bar, press, shown } = setup('niconico');
-    expect(shown()).toEqual(['応援', '影響力']);
-    bar.setSource([], () => [], true);
+  it('ニコニコは動画だけ「ニコる」。会場を作り直しても、選んだ順位のまま', () => {
+    expect(setup('niconico').shown()).toEqual(['応援', '影響力']);
+    const { bar, press, shown } = setup('niconico', true);
     expect(shown()).toEqual(['応援', 'ニコる']);
     press('ニコる');
+    bar.setSource([], () => []);
     expect(bar.mode()).toBe('likes');
-    bar.setSource([], () => [], false);
-    expect(bar.mode()).toBe('support');
-    expect(shown()).toEqual(['応援', '影響力']);
   });
 });
 

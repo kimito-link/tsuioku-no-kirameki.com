@@ -31,11 +31,12 @@ export function venueSecondRanking(platformId, video) {
  * @param {{ uid: () => unknown, source?: () => unknown }} [broadcaster] 配信者(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)。
  *   source は会場の数字の帯と同じ材料(ニコ生は同期・ほかのサービスは Promise)で、その snapshot の配信者の欄を使う
  * @param {unknown} [platformId]
+ * @param {boolean} [video] 動画のコメントを読む会場か
  */
-export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '' }, platformId = '') {
+export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '' }, platformId = '', video = false) {
   /** @type {VenueTopBarMode} */
   let mode = 'support';
-  let second = venueSecondRanking(platformId, false);
+  const second = venueSecondRanking(platformId, video);
   for (const [value, text] of [['support', '応援'], [second?.mode || '', second?.text || '']]) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -46,21 +47,10 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
     btn.hidden = !value;
     label.appendChild(btn);
   }
-  const secondBtn = /** @type {HTMLButtonElement} */ (label.lastElementChild);
   /** @param {VenueTopBarMode} next */
   const setMode = (next) => {
     mode = next;
     for (const el of label.children) el.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (el).dataset.mode === mode));
-  };
-  /** 配信から動画へ移ると、出せる順位が変わることがある @param {boolean} video */
-  const syncSecond = (video) => {
-    const next = venueSecondRanking(platformId, video);
-    if (next?.mode === second?.mode && next?.text === second?.text) return;
-    if (mode === second?.mode) setMode('support');
-    second = next;
-    secondBtn.hidden = !next;
-    secondBtn.dataset.mode = next?.mode || '';
-    secondBtn.textContent = next?.text || '';
   };
   label.addEventListener('click', (ev) => {
     const btn = ev.target instanceof Element ? ev.target.closest('.nlsb-topbar-mode') : null;
@@ -97,10 +87,8 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
     /**
      * @param {unknown} supportList 応援の順
      * @param {() => any[]} [poolOf] 会場に来た人(配信者は入れない)。影響力・いいねの順はここから並べる
-     * @param {boolean} [video] 動画・投稿のページか
      */
-    setSource(supportList, poolOf, video = false) {
-      syncSecond(video);
+    setSource(supportList, poolOf) {
       support = Array.isArray(supportList) ? supportList : [];
       if (poolOf) pool = poolOf;
     },

@@ -3086,7 +3086,7 @@ export function mountVenueBarButton(options = {}) {
   };
   wireHoverCardDelegation(seatsHost);
   wireHoverCardDelegation(topBarList);
-  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), { uid: () => _lastBroadcasterUid, source: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())) }, options.statPlatform); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
+  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), { uid: () => _lastBroadcasterUid, source: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())) }, options.statPlatform, typeof options.getVideoBoard === 'function'); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
 
   /**
    * v0.1.1205: アイコンをクリックしたら、その人の発言を全部出すパネルを開く。
@@ -5319,7 +5319,7 @@ export function mountVenueBarButton(options = {}) {
   // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出し(中身は venueVideoGrid.js・ニコ生版は getVideoBoard が無いので何もしない)
   const videoGrid = createVenueVideoGrid({
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
-    getVideoBoard: options.getVideoBoard, renderTopSupporters: (list, pool) => renderTopBar(list, pool, true), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
+    getVideoBoard: options.getVideoBoard, renderTopSupporters: (list, pool) => renderTopBar(list, pool), commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
     buildTile: (p) => buildVenuePersonTile(p, '視聴者', String(options.statPlatform || '')), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
     emoteDict: () => venueEmoteByKey[Object.values(STREAM_PLATFORMS).find((p) => p.id === options.statPlatform)?.emotesKey || ''],
     retryFaces: () => { venueAvatarLoadGuard.retrySweep(root, Date.now()); },
@@ -5410,8 +5410,8 @@ export function mountVenueBarButton(options = {}) {
   //   sig(上位の userId+順位)が無変化なら DOM を触らない=毎フレーム作り直さない(hot path 保護)。
   //   一度でも非空を描いたら、一瞬の空(データ遅延)では畳まない=高さ振動を作らない(v0.1.1026)。
   //   状態フラグは clearDisplay(先に定義)からも触るため、宣言は関数より前(下の hasRenderedNonEmpty 付近)。
-  /** @param {any[]} topSupporters @param {() => any[]} [pool] 影響力・いいねの順に並べ直す元(会場に来た人・配信者は入れない) @param {boolean} [video] */
-  const renderTopBar = (topSupporters, pool, video) => { topBarMode.setSource(topSupporters, pool, video); paintTopBar(); };
+  /** @param {any[]} topSupporters @param {() => any[]} [pool] 影響力・いいねの順に並べ直す元(会場に来た人・配信者は入れない) */
+  const renderTopBar = (topSupporters, pool) => { topBarMode.setSource(topSupporters, pool); paintTopBar(); };
   const paintTopBar = () => {
     const bySupport = topBarMode.mode() === 'support';
     const { sig: faceSig, list } = topSupporterFaces.resolve(topBarMode.list());
