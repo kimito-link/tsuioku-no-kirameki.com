@@ -7,6 +7,9 @@
 /** @typedef {{ href: string, text: string }} NoWatchHintLink */
 /** @typedef {{ label: string, lead: string, sub?: string, links: NoWatchHintLink[] }} NoWatchHint */
 
+/** トップで配信が流れるサービス(topLiveLink.js) */
+const TOP_LIVE_SUB = 'トップで配信が流れているときは、右下の「🏟 会場モード」を押すと、その配信が開いて会場が始まります。 ';
+
 /** @type {Record<string, NoWatchHint>} */
 const HINTS = {
   youtube: {
@@ -17,16 +20,19 @@ const HINTS = {
   twitch: {
     label: 'Twitch の配信を探す',
     lead: 'Twitch の配信を開くと、ここに記録が出ます',
+    sub: TOP_LIVE_SUB,
     links: [{ href: 'https://www.twitch.tv/directory', text: '📺 Twitch のカテゴリ一覧' }],
   },
   kick: {
     label: 'Kick の配信を探す',
     lead: 'Kick の配信を開くと、ここに記録が出ます',
+    sub: TOP_LIVE_SUB,
     links: [{ href: 'https://kick.com/browse', text: '📺 Kick の配信一覧' }],
   },
   whowatch: {
     label: 'ふわっちの配信を探す',
     lead: 'ふわっちの配信を開くと、ここに記録が出ます',
+    sub: TOP_LIVE_SUB,
     links: [{ href: 'https://whowatch.tv/', text: '📺 ふわっち トップ' }],
   },
   showroom: {
@@ -37,6 +43,7 @@ const HINTS = {
   mixch: {
     label: 'ミクチャの配信を探す',
     lead: 'ミクチャの配信を開くと、ここに記録が出ます',
+    sub: TOP_LIVE_SUB,
     links: [{ href: 'https://mixch.tv/', text: '📺 ミクチャ トップ' }],
   },
   tiktok: {
