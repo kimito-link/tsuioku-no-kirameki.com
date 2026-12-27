@@ -140,6 +140,14 @@ test('別ウィンドウは、つかんで窓ごと動かせ、置いた形を�
   }
   expect(font[2]).toBeGreaterThan(font[1]);
 
+  // 矢印キーでも、窓ごと大きさが変わる
+  await sw.evaluate((id) => chrome.windows.update(id, { width: 400, height: 200, focused: true }), before.id);
+  await expect.poll(() => popup.evaluate(() => window.outerWidth)).toBe(400);
+  await popup.keyboard.press('ArrowRight');
+  await expect.poll(async () => { const [w] = await popups(sw); return [w.width, w.height]; }).toEqual([500, 250]);
+  await popup.keyboard.press('ArrowDown');
+  await expect.poll(async () => { const [w] = await popups(sw); return [w.width, w.height]; }).toEqual([400, 200]);
+
   // 画面(1280)に収まる大きさに戻してから、閉じて開き直す
   await sw.evaluate((id) => chrome.windows.update(id, { width: 400, height: 300 }), before.id);
   await expect.poll(async () => (await popups(sw))[0].width).toBe(400);

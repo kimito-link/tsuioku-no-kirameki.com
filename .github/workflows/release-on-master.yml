@@ -144,6 +144,10 @@ jobs:
           npm run tree-map
           npm run feature-map
           git add -A
+          # site-health は git ls-files のファイル数を書くので、増えた地図が索引に入ったあとに作り直す
+          # (2026-12-27 画面が1つ増えて docs/feature-map/pickup.md ができ、1つ足りない数のまま 0.1.2664 が止まった)。
+          npm run site-health
+          git add -A
           if [ "${{ steps.pending.outputs.has }}" = "1" ]; then
             br="release/${{ steps.bump.outputs.version }}"
             title="chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
