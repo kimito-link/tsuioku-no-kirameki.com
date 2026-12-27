@@ -4042,6 +4042,20 @@
       ]
     },
     {
+      "file": "src/extension/openFailNote.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/recordingConsentUi.js",
       "featureCount": 3,
       "features": [
@@ -10372,6 +10386,16 @@
       ]
     },
     {
+      "file": "src/lib/commentChunkReuse.js",
+      "featureCount": 1,
+      "features": [
+        "comeview"
+      ],
+      "labels": [
+        "コメビュ(別窓)"
+      ]
+    },
+    {
       "file": "src/lib/commentChunkTopUp.js",
       "featureCount": 1,
       "features": [
@@ -13212,6 +13236,16 @@
       ]
     },
     {
+      "file": "src/lib/persistedTailRead.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/persistRowLiveIdRoute.js",
       "featureCount": 1,
       "features": [
@@ -14909,6 +14943,16 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/venueButtonSetting.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
       ]
     },
     {
