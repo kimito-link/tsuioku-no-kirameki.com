@@ -55,6 +55,7 @@
 | `data-nl-click-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-detail-hover-bound` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-early-held` | lib/venueToggleButton.js | lib/venueToggleButton.js |
 | `data-nl-early-pressed` | lib/venueToggleButton.js | lib/venueToggleButton.js |
 | `data-nl-err-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-face` | lib/personTileDom.js | lib/personTileDom.js<br>lib/videoWatch/videoReplyAuthor.js |
