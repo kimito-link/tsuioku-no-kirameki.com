@@ -87,7 +87,7 @@ import { createRefreshCoalescer } from '../lib/refreshCoalescer.js';
 import { shouldSkipLaneSecondRender } from '../lib/laneSecondRenderPolicy.js';
 import { paintCommentCharacterCounter } from '../lib/commentCharacterLimit.js';
 import { installCommentComposeLayoutStyles } from '../lib/commentComposeLayout.js';
-import { shouldDeferLanePaintForBigRecord, shouldYieldForBigRecord, yieldToMainThread } from '../lib/bigRecordYield.js';
+import { bigRecordRefreshGapMs, shouldDeferLanePaintForBigRecord, shouldYieldForBigRecord, yieldToMainThread } from '../lib/bigRecordYield.js';
 import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/storyGrowthAppendPlan.js';
 // v0.1.1248: refresh() の自己フィードバックループ(ちらつきの真因)を断つ判定と理由別内訳。
 import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from '../lib/selfWrittenStorageKeys.js';
@@ -985,6 +985,7 @@ import { countUniqueAvatarEntries } from '../lib/avatarEntryCounts.js';
 import { resolveStoryLaneAvatarSrc } from '../lib/storyLaneAvatarSrc.js';
 import { pickAvatarUrlForUid, extractUidFromAvatarUrl } from '../lib/deriveAvatarUrlFromUid.js';
 import { createRememberedAvatarLookup } from '../lib/rememberedAvatarIndex.js';
+import { createAppendOnlyRowsFold } from '../lib/appendOnlyRowsFold.js';
 // v0.1.1386: 実在が確認できたサムネ(uid)を覚えて、次から本物として数える。
 import { addVerifiedAvatarUids, verifiedAvatarUidSet, KEY_VERIFIED_AVATAR_UIDS } from '../lib/verifiedAvatarRegistry.js';
 import { attachAiDiagButtonHandler } from './popup/attachAiDiagButtonHandler.js';
@@ -10308,8 +10309,18 @@ function paintInfluenceRankingLane() {
   });
 }
 
+/** 増えた行だけ足す(10万行の索引を、配列が作り直されるたびに作っていた・2026-12-27)。 */
+const rankEntryIndex = createAppendOnlyRowsFold({
+  init: () => /** @type {Map<string, unknown>} */ (new Map()),
+  step: (map, row) => {
+    const uid = String(row?.userId || '');
+    if (uid) map.set(uid, row);
+  },
+  minRows: 5000,
+  slots: 1
+});
 /** @type {{ rows: unknown, map: Map<string, unknown> }} */
-let rankEntryIndex = { rows: null, map: new Map() };
+let rankEntryLast = { rows: null, map: new Map() };
 
 /**
  * 順位の行は userId しか持たない。YouTube などは userId が仮の数字なので、本人のコメント行(ytChannelId 等を持つ)から引く。
@@ -10317,15 +10328,8 @@ let rankEntryIndex = { rows: null, map: new Map() };
  */
 function rankEntryByUid() {
   const rows = STORY_SOURCE_STATE.storageRowsForCurrentLive;
-  if (rankEntryIndex.rows !== rows) {
-    const map = new Map();
-    for (const row of Array.isArray(rows) ? rows : []) {
-      const uid = String(row?.userId || '');
-      if (uid) map.set(uid, row);
-    }
-    rankEntryIndex = { rows, map };
-  }
-  return rankEntryIndex.map;
+  if (rankEntryLast.rows !== rows) rankEntryLast = { rows, map: rankEntryIndex.fold(Array.isArray(rows) ? rows : []) };
+  return rankEntryLast.map;
 }
 
 /**
@@ -16010,7 +16014,7 @@ async function refresh() {
     try {
       paintWatchPopupUiBody();
     } finally {
-      coalescedRefreshScheduler.notePaintCost(performance.now() - _paintT0);
+      _cyclePaintMs += performance.now() - _paintT0; // 1回の読み直しで3回ほど描く。合計を1回分として知らせる
     }
   }
   function paintWatchPopupUiBody() {
@@ -16184,12 +16188,8 @@ async function refresh() {
     const laneFeedEntries = !laneLvKey
       ? displayEntries
       : displayEntries.filter((e) => {
-          const a = normalizeLv(e?.liveId);
-          const b = normalizeLv(e?.lvId);
-          return (
-            (Boolean(a) && a === laneLvKey) ||
-            (Boolean(b) && b === laneLvKey)
-          );
+          // ほとんどの行は同じ番組の同じ文字。そのまま比べて合えば形をそろえ直さない
+          return e?.liveId === laneLvKey || normalizeLv(e?.liveId) === laneLvKey || normalizeLv(e?.lvId) === laneLvKey;
         });
     const laneFeedPick = selectLaneFeedCommentRows({
       liveId: lv,
@@ -17794,6 +17794,8 @@ async function downloadBlobViaChromeDownloads(blob, filename) {
  * バースト中でも throttleMs（=450ms）ごとに必ず一度は描画が走るようにする。
  * 純関数側は src/lib/popupStorageRefreshCoalesce.js にあり、ユニットテスト済み。
  */
+/** いまの読み直し1回で描くのにかかった時間の合計(ms) */
+let _cyclePaintMs = 0;
 const coalescedRefreshScheduler = createCoalescedRefreshScheduler({
   throttleMs: 450,
   // ★v0.1.1981: 描き直しが重いときの間隔の上限を 1.5秒→20秒に(間隔は描き直しの時間の3倍)。1回が数秒かかる配信(8万行・遅い PC)で
@@ -17801,7 +17803,7 @@ const coalescedRefreshScheduler = createCoalescedRefreshScheduler({
   // ★v0.1.1985: 上限を 20秒→60秒に(定期の見回りの門と同じ上限)。間隔は「描き直し1回まるごとの時間」の3倍でも決まるようになった。
   maxAdaptiveMs: 60_000,
   // ★v0.1.2228: 会場・応援レーンと同じ決まり(renderCadence.js)にも従う=心拍が固まりかけ(200ms 以上)なら 800ms に1回まで。コメントは捨てない。
-  minIntervalMs: () => resolveListRenderGapMs({ baseMs: 0, recentLagMs: readExtDocRecentLagMs() })
+  minIntervalMs: () => resolveListRenderGapMs({ baseMs: bigRecordRefreshGapMs(STORY_SOURCE_STATE.storageRowsForCurrentLive?.length), recentLagMs: readExtDocRecentLagMs() })
 });
 /**
  * ★v0.1.1450: 北極星 tick(独立レーン描画)専用のスロットル。
@@ -19492,6 +19494,8 @@ async function initPopup() {
     _refreshStageClock.begin(t0);
     return Promise.resolve(refresh()).finally(() => {
       _refreshStageClock.end(Date.now());
+      coalescedRefreshScheduler.notePaintCost(_cyclePaintMs);
+      _cyclePaintMs = 0;
       coalescedRefreshScheduler.noteCycleCost(Date.now() - t0);
       // ★v0.1.1986: 休みの門には1回ごとに知らせる。前は「続けて走る分が全部終わってから」知らせていたので、
       //   走っている最中に定期の見回りが「あとでもう1回」を積み続けると、いつまでも終わらず門が一度も閉じなかった

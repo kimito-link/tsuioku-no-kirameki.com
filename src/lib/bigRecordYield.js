@@ -32,6 +32,16 @@ export function shouldDeferLanePaintForBigRecord(people) {
 }
 
 /**
+ * 大きな記録で、コメントが届いたときの描き直しをあける最短の間隔。5万行で1秒・10万行以上で2秒。
+ * 自分が送ったコメントはこの間隔を待たない(popupStorageRefreshCoalesce.js の scheduleImmediate)。
+ * @param {unknown} rows 行数
+ * @returns {number} ms。ふつうの大きさの配信は 0(今までの間隔のまま)
+ */
+export function bigRecordRefreshGapMs(rows) {
+  return shouldYieldForBigRecord(rows) ? Math.min(2000, Math.round(Number(rows) / 50)) : 0;
+}
+
+/**
  * 今の仕事を切り上げて、画面(入力・描画)に手を返す。
  * @returns {Promise<void>}
  */

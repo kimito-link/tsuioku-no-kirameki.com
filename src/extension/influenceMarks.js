@@ -89,6 +89,24 @@ export function createInfluenceMarks(deps = {}) {
     }
     return botKeys.size > 0 && influenceKeysForPerson(person).some((key) => botKeys.has(key));
   };
+  /**
+   * 順位づけで引いた人数の控え(人の行 → 人数)。人が数千人いる配信で、描き直しのたびに全員を引き直していた(2026-12-27)。
+   * 人数の控え(map)・bot の顔ぶれ・1分ごとの区切り(控えの期限)が変わったら捨てる。
+   */
+  let rankCounts = { map, bots: 0, minute: 0, byPerson: /** @type {WeakMap<object, number | null | 'bot'>} */ (new WeakMap()) };
+  /** @param {unknown} person @param {number} t @returns {number | null | 'bot'} */
+  const rankCountOf = (person, t) => {
+    const minute = Math.floor(t / 60_000);
+    if (rankCounts.map !== map || rankCounts.bots !== botKeys.size || rankCounts.minute !== minute) {
+      rankCounts = { map, bots: botKeys.size, minute, byPerson: new WeakMap() };
+    }
+    if (!person || typeof person !== 'object') return null;
+    const hit = rankCounts.byPerson.get(person);
+    if (hit !== undefined) return hit;
+    const n = isBot(person) ? 'bot' : influenceCountFromMap(map, person, t);
+    rankCounts.byPerson.set(person, n);
+    return n;
+  };
   /** @param {string} key @param {number} t */
   const countOfKey = (key, t) => (botKeys.has(key) ? null : readInfluenceCount(map, key, t));
   /** @param {unknown} person */
@@ -254,14 +272,9 @@ export function createInfluenceMarks(deps = {}) {
       ensureLoaded();
       const t = now();
       const people = items.map((item) => {
-        let followerCount = null;
-        const persons = how.personsOf(item);
-        if (persons.some(isBot)) return { item, followerCount, commentCount: how.commentsOf(item) };
-        for (const person of persons) {
-          followerCount = influenceCountFromMap(map, person, t);
-          if (followerCount !== null) break;
-        }
-        return { item, followerCount, commentCount: how.commentsOf(item) };
+        const counts = how.personsOf(item).map((person) => rankCountOf(person, t));
+        const found = counts.includes('bot') ? undefined : counts.find((n) => typeof n === 'number');
+        return { item, followerCount: typeof found === 'number' ? found : null, commentCount: how.commentsOf(item) };
       });
       return rankByInfluence(people, streamerCount());
     },

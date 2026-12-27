@@ -37,7 +37,9 @@ const THROTTLED_EXTRA_PATTERNS = Object.freeze([
   /^yt_voice_state$/i,
   /^yt_voice_assignments$/i,
   /^yt_voice_queue$/i,
-  /^yt_active_video_id$/i
+  /^yt_active_video_id$/i,
+  // 2026-12-27: 小分けにしたコメントの本体(nls_cchunk_<lv>_<番号>)と、小分けへ移した印。本体の一覧(index)だけが間引き側だった。
+  /^nls_cchunk_/i
 ]);
 
 /**
