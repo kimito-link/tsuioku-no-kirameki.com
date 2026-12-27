@@ -136,7 +136,7 @@ export function venueTopBarEmpty(mode) {
   const empty = document.createElement('p');
   empty.className = 'nlsb-topbar-empty';
   empty.textContent = {
-    support: 'コメントした人がここに並びます',
+    support: 'コメントが届くと順位が出ます',
     likes: 'コメントに反応が付いた人はまだいません',
     influence: 'フォロワー・登録者の人数が分かった人はまだいません',
   }[mode];

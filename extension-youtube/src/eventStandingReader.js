@@ -51,7 +51,7 @@ export async function readStandings(platform, key, ctx, { now = Date.now, alive 
   if (platform === 'whowatch') {
     ctx.selfId = String(key.split('.')[2] || '');
     if (!ctx.groups || now() - ctx.groupsAt > GROUPS_EVERY_MS) {
-      ctx.groups = parseWwEventGroups(await getJson(wwEventInfoUrlForStanding(wwLiveIdOfStreamKey(key)))).slice(0, 3);
+      ctx.groups = parseWwEventGroups(await getJson(wwEventInfoUrlForStanding(wwLiveIdOfStreamKey(key))));
       ctx.groupsAt = now();
     }
     /** @type {Map<string, any>} 部門 → 最後に読めた分。1つ読めないだけで全部の部門を消さない */
@@ -65,7 +65,8 @@ export async function readStandings(platform, key, ctx, { now = Date.now, alive 
         continue;
       }
       const r = parseWwRanking(raw, { eventName: grp.eventName, group: grp.group });
-      const name = String((Array.isArray(raw) ? raw[0] : raw)?.publisher_ranking?.user?.name || '').trim();
+      const own = (Array.isArray(raw) ? raw[0] : raw)?.publisher_ranking;
+      const name = String(own?.user?.name || own?.user_name || '').trim();
       if (name) ctx.who = name.slice(0, 40);
       if (!r) continue;
       const card = { standing: r.standing, rows: r.rows, fetchedAt: now(), listKey: grp.rankingType, grp };

@@ -19,5 +19,5 @@ test('コメントがまだ1件も無くても、会場にイベントの順位�
   await expect.poll(async () => (await readStreamSummary(sw, KEY))?.title, { timeout: 30_000 }).toBe('テストざつだん');
   await openInlineVenue(page);
   await expectVenueEventBoard(page, expect, { ...EVENT_BOARD, label: 'whowatch-no-comments' });
-  await expect(page.locator('.nlsb-topbar-list')).toHaveText('コメントした人がここに並びます');
+  await expect(page.locator('.nlsb-topbar-list')).toHaveText('コメントが届くと順位が出ます');
 });

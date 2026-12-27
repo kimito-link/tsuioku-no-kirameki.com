@@ -169,6 +169,7 @@ export function createEventStandingController(opts = {}) {
         scope: L.scope || '',
         note,
         limit: L.limit,
+        unit: c.standing.unit,
       }),
     );
   };

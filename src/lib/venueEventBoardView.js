@@ -19,7 +19,7 @@ export const VENUE_EVENT_BOARD_OLD_MS = 10 * 60_000;
 /**
  * @typedef {{ id: string, name: string, rank: number, point: number | null, thumbnailUrl?: string }} EventBoardPerson
  * @typedef {{
- *   service: string, eventName: string, scope: string, unit: 'pt' | '💎', fetchedAt: number, selfId: string,
+ *   service: string, eventName: string, scope: string, unit: string, fetchedAt: number, selfId: string,
  *   self: { rank: number, point: number | null, toNext: number | null, toNextKind: 'pass' | 'diff' } | null,
  *   rows: EventBoardPerson[],
  * }} VenueEventBoardData scope: イベント全体の順位でないときの範囲の名前(部門・ブロック)
@@ -48,7 +48,7 @@ export function eventBoardsFromStandings(cards, selfId) {
     service: SERVICE_NAME[s.platform] || '',
     eventName: s.eventName,
     scope: s.scope === 'event' ? '' : s.group || (s.scope === 'block' ? 'ブロック内' : '部門内'),
-    unit: 'pt',
+    unit: s.unit || 'pt',
     fetchedAt,
     selfId,
     self: s.rank == null ? null : { rank: s.rank, point: s.point, toNext: s.toNext, toNextKind: s.toNextKind === 'pass' ? 'pass' : 'diff' },
