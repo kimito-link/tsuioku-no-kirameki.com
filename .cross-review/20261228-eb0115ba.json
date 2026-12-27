@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "89c96fb58320b7b55019d7d806ddebc594310d23",
-  "base": "a4c9bd1951921dcf32f9da961c8601524b2a0213",
-  "at": "2026-12-27T19:07:30+00:00",
+  "reviewedSha": "eb0115ba2c89f5bff7e0e2a3d380ef46bd4fe03e",
+  "base": "fec6ac1940421b64e05dd181e8290e696f7df3c8",
+  "at": "2026-12-27T19:52:16+00:00",
   "fixedBy": "claude",
   "what": "YouTube の金額の出ないギフトを、横の欄の投げ一覧と会場の人の詳細に出す",
   "why": "表示の側が 0pt の行と数字でない ID を捨てていて、絵が出ず「0円」になっていた",
@@ -33,7 +33,7 @@
     {
       "name": "codex",
       "status": "unavailable",
-      "reason": "会社PC で cross_review.py に頼んだが、本物の画面の控え(11件)があるリポでは写しの外を読ませない囲いが無い役に頼まない決まりで、呼ばれなかった"
+      "reason": "この差分では頼み直していない。同じ日の前の差分で会社PC の cross_review.py に頼んだとき、本物の画面の控え(11件)があるこのリポでは役に頼まない決まりで呼ばれなかった"
     },
     {
       "name": "grok",
