@@ -16019,6 +16019,11 @@ async function refresh() {
 
   /** この読み直しで最後に描いたときの中身。大きな記録で、同じ中身をもう一度描かないため */
   let _paintedWith = { arr: /** @type {unknown} */ (null), snapshot: /** @type {unknown} */ (null), settled: false };
+  /** 大きな記録で、最後に描いたときと中身が何も変わっていないか(変わっていなければ、もう一度描かない) */
+  const bigRecordAlreadyPainted = () => shouldYieldForBigRecord(arr.length) && _paintedWith.arr === arr && _paintedWith.snapshot === watchSnapshot && _paintedWith.settled === watchPopupHeavyCommentsSettled;
+  /** 視聴ページからの返事が届いた合図。大きな記録では、すぐ届くならそれと一緒に1回で描く */
+  let _snapshotArrived = () => {};
+  const snapshotArrived = /** @type {Promise<void>} */ (new Promise((resolve) => { _snapshotArrived = resolve; }));
   function paintWatchPopupUi() {
     _paintedWith = { arr, snapshot: watchSnapshot, settled: watchPopupHeavyCommentsSettled };
     // 0.1.1957: 描き直しの時間を測り、重いときだけ次の描き直しまでの間隔を広げる(popupStorageRefreshCoalesce.js)
@@ -16376,7 +16381,11 @@ async function refresh() {
       _giftBahamutSeededEntryCountByLive.delete(lv);
       _seenGiftCommentKeys.clear();
     }
-    if (_bigRecord && _paintedWith.arr === arr && _paintedWith.snapshot === watchSnapshot && _paintedWith.settled) return;
+    if (_bigRecord && canReuseHeavyChunkRead && watchMetaCache.snapshotFetchActive) {
+      await Promise.race([snapshotArrived, new Promise((resolve) => { setTimeout(resolve, 600); })]);
+      if (!heavyResultStillTargetsThisWatch({ cacheKey: watchMetaCache.key, snapshotKey })) return;
+    }
+    if (bigRecordAlreadyPainted()) return;
     paintWatchPopupUi();
   });
 
@@ -16534,6 +16543,7 @@ async function refresh() {
 
   if (thumbCountEl) thumbCountEl.textContent = '…';
   paintWatchPopupUi();
+  _snapshotArrived();
   markPopupRefreshContentPainted();
   revealPopupPrimaryOnce();
   // ★v0.1.1315: ここは heavy read の【後】=実機で t+1238ms。上流で先に外すので通常 no-op。
@@ -16616,6 +16626,7 @@ async function refresh() {
       );
       const interceptItems = interceptResult.items;
       const interceptDiag = interceptResult.diag;
+      let interceptCacheTouched = false;
       if (refreshGen !== watchPopupRefreshGeneration) return;
       if (shouldDeep) {
         INTERCEPT_BACKFILL_STATE.deepTried = true;
@@ -16648,7 +16659,6 @@ async function refresh() {
         if (merged.patched > 0) {
           arr = merged.next;
         }
-        let interceptCacheTouched = false;
         for (const it of interceptItems) {
           if (upsertUserCommentProfileFromIntercept(popupUserCommentProfileMap, it)) {
             interceptCacheTouched = true;
@@ -16733,7 +16743,7 @@ async function refresh() {
             ? String(stats.count)
             : '0';
       }
-      paintWatchPopupUi();
+      if (interceptCacheTouched || !bigRecordAlreadyPainted()) paintWatchPopupUi();
     } catch (e) {
       if (isExtensionContextInvalidatedError(e)) {
         renderExtensionContextBanner(true);
