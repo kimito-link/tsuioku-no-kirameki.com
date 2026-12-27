@@ -77,7 +77,7 @@ export function createAppendOnlyRowsFold(deps) {
     if (list.length < n) return false;
     if (n && (!same(rows[n - 1], list[n - 1]) || !same(rows[0], list[0]))) return false;
     for (let i = 1; i < n - 1; i += 1) {
-      if (!same(rows[i], list[i])) return false;
+      if (rows[i] !== list[i] && !same(rows[i], list[i])) return false; // ほとんどは同じ物。関数を呼ばずに済ませる
     }
     return true;
   };

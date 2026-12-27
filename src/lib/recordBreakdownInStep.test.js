@@ -299,6 +299,20 @@ describe('うしろに足された行だけ数える(2026-12-05・大きな記�
     }
   });
 
+  it('途中の行が別の物に替わっても、まっさらな台帳で数えた結果と同じ(2026-12-27・違いが始まる所から数える)', () => {
+    const st = createRecordBreakdownInStepState();
+    let rows = nicoRecord(300);
+    resolveRecordBreakdownInStep(st, 'lv9', rows.length, { rows, broadcasterUid: 'bc' });
+    for (let step = 0; step < 5; step++) {
+      rows = rows.slice();
+      rows[250 + step] = { ...rows[250 + step] };
+      rows.push(normalRow(1000 + step));
+      const got = resolveRecordBreakdownInStep(st, 'lv9', rows.length, { rows, broadcasterUid: 'bc' });
+      const fresh = resolveRecordBreakdownInStep(createRecordBreakdownInStepState(), 'lv9', rows.length, { rows, broadcasterUid: 'bc' });
+      expect(got).toEqual(fresh);
+    }
+  });
+
   it('Twitch の有料と知らせを各サービスの言葉で分ける(Bits・サブスク・再サブ・レイド)', () => {
     const st = createRecordBreakdownInStepState();
     const tw = { ytPlatform: 'twitch' };

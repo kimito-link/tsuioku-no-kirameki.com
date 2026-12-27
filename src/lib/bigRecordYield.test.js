@@ -40,6 +40,9 @@ describe('bigRecordYield', () => {
 
 describe('大きな記録の描き直しの間隔', () => {
   it('ふつうの配信は 0、5万行で1秒、10万行以上は2秒で頭打ち', () => {
-    expect([undefined, 0, 19_999, 50_000, 100_000, 300_000].map(bigRecordRefreshGapMs)).toEqual([0, 0, 0, 1000, 2000, 2000]);
+    expect([undefined, 0, 19_999, 50_000, 100_000, 300_000].map((n) => bigRecordRefreshGapMs(n))).toEqual([0, 0, 0, 1000, 2000, 2000]);
+    // 前の描き直しで画面が埋まっていた時間の3倍まで延ばす(上限12秒)。小さい記録は変えない
+    expect([0, 500, 1800, 9000].map((busy) => bigRecordRefreshGapMs(100_000, busy))).toEqual([2000, 2000, 5400, 12_000]);
+    expect(bigRecordRefreshGapMs(5000, 9000)).toBe(0);
   });
 });

@@ -538,6 +538,7 @@ import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgram
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
+import { createStableDisplayRows } from '../lib/stableDisplayRows.js';
 import { correctBeginBasedVposRowsForSnapshot, vposBaseMsFromSnapshot } from '../lib/vposBase.js';
 import { canReuseDisplayEntriesMemo, displayEntriesMemoKey } from '../lib/displayEntriesMemo.js';
 import {
@@ -584,7 +585,7 @@ import {
 } from '../lib/viewerCountProbeMerge.js';
 import { yieldToBrowserPaint } from '../lib/yieldToBrowserPaint.js';
 import { createCoalescedRepaintScheduler } from '../lib/coalescedRepaintScheduler.js';
-import { resolveListRenderGapMs, createArrivalRateMeter } from '../lib/renderCadence.js'; import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
+import { resolveListRenderGapMs, createArrivalRateMeter } from '../lib/renderCadence.js'; import { readExtDocBusyMs, readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
 import { buildStorageRefreshTriggerTag } from '../lib/storageRefreshTriggerKey.js';
 import { prefersReducedMotion } from '../lib/prefersReducedMotion.js';
 import { pushLaneTileSample, summarizeLaneTileOscillation } from '../lib/laneTileOscillation.js';
@@ -7151,6 +7152,10 @@ async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
   // 既に現配信のレーンが描けているなら何もしない(heavy の良い描画を上書きしない・冪等)。
   if (countStoryUserLaneDomTiles(els) > 0 &&
       String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase() === live) return;
+  // 全件をもう持っているなら、直近だけの記録には戻さない(マスが0枚の配信で、10万行と百行を数秒おきに入れ替えて数え直していた・2026-12-27)
+  const hasFullRows = () => STORY_SOURCE_STATE.entriesProvisional === false && STORY_SOURCE_STATE.storageRowsForCurrentLive.length > 0 &&
+    String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase() === live;
+  if (hasFullRows()) return;
   let summaryRaw = null;
   let tailRaw = null;
   try {
@@ -7160,6 +7165,7 @@ async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
   } catch {
     return;
   }
+  if (hasFullRows()) return;
   if (laneTickTarget().lid !== live) return; // 読んでいる間に配信を離れた・移ったら、前の人を戻さない
   // 現配信の直近コメント(summary.recent + tail)を表示行へ。heavy の light path と同じ整形を流用。
   const recent = isCommentSummary(summaryRaw, live) && Array.isArray(summaryRaw.recent)
@@ -10962,6 +10968,8 @@ let _kokenLaneResult = null;
  *   頻繁な refresh で read が多重発生し追い越しレースを起こしていた主因への対処。
  *   joinCount() で合流回数(=新規 read を省けた回数)を状態速報の計器として読む。 */
 const _heavyReadSingleFlight = createSingleFlightByKey();
+const stableDisplayRows = createStableDisplayRows();
+const stableLaneRows = createStableDisplayRows();
 const _popupHeavyRead = createPopupHeavyCommentRead(); // 横の欄の全件読み・読み足し(IDB とチャンクが両方ある配信は重ねる)
 /** 鮮度注記用の最終データ反映時刻（epoch ms）。 */
 let _giftHistoryNorthStarCapturedAtMs = 0;
@@ -15929,10 +15937,10 @@ async function refresh() {
   // まだ本体に畳み込まれていない新着を足す(書き戻しは本体だけなので二重に残らない)。
   //   配信中にはじめて書いた人は、しばらくここにしか居ない。名前と顔もここで覚える。
   const withTailRows = (/** @type {PopupCommentEntry[]} */ rows) => {
-    if (!tailDisplayRows.length) return rows;
+    if (!tailDisplayRows.length) return stableDisplayRows(lv, rows);
     const learned = popupMergeUserCommentProfileCache(tailDisplayRows);
     if (learned.cacheTouched) offerProfileCacheChanges();
-    return mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv });
+    return stableDisplayRows(lv, mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv })); // 中身が同じ新着は前の行のまま(下流の控えを外さない)
   };
   _refreshStageClock.enter('apply', Date.now());
   arr = await applyStoredCommentEntries(arr, readCommentsOk);
@@ -16009,7 +16017,10 @@ async function refresh() {
     arr.length >= 30 &&
     missingIdCount >= Math.ceil(arr.length * 0.4);
 
+  /** この読み直しで最後に描いたときの中身。大きな記録で、同じ中身をもう一度描かないため */
+  let _paintedWith = { arr: /** @type {unknown} */ (null), snapshot: /** @type {unknown} */ (null), settled: false };
   function paintWatchPopupUi() {
+    _paintedWith = { arr, snapshot: watchSnapshot, settled: watchPopupHeavyCommentsSettled };
     // 0.1.1957: 描き直しの時間を測り、重いときだけ次の描き直しまでの間隔を広げる(popupStorageRefreshCoalesce.js)
     const _paintT0 = performance.now();
     try {
@@ -16203,6 +16214,7 @@ async function refresh() {
     // ★heavyRace再発の即効対策(HANDOFF-heavyrace A-2): heavy未settleなら supply は暫定。
     //   laneFeedPick.provisional 単独では穴(provisionalLaneCommentRows.js: merged≦primary で heavy未settleでも false)
     //   →!watchPopupHeavyCommentsSettled を OR で必ず併記。settled なら false=完全描画として単調性ガードを通す。
+    laneFeedPick.entries = stableLaneRows(lv, laneFeedPick.entries); // 顔ぶれが同じなら前の配列のまま(下流は配列が同じなら数え直さない)
     syncStorySourceEntries(lv, displayEntries, laneFeedPick.entries, {
       provisional: laneFeedPick.provisional === true || !watchPopupHeavyCommentsSettled || (laneFeedPick.entries.length === 0 && (_zeroSettling || watchMetaCache.fetchInflight)),
       origin: LANE_SUPPLY_ORIGIN.HEAVY
@@ -16364,6 +16376,7 @@ async function refresh() {
       _giftBahamutSeededEntryCountByLive.delete(lv);
       _seenGiftCommentKeys.clear();
     }
+    if (_bigRecord && _paintedWith.arr === arr && _paintedWith.snapshot === watchSnapshot && _paintedWith.settled) return;
     paintWatchPopupUi();
   });
 
@@ -16397,7 +16410,8 @@ async function refresh() {
     watchMetaCache.fetchInflight = !hasUsableStaleSnapshot;
     watchMetaCache.fetchError = '';
     if (isFreshRefresh()) {
-      paintWatchPopupUi();
+      // 大きな記録の2回目からは、すぐあとに続く全件の描画(heavyDataPromise)に任せる=1回の読み直しで同じ10万行を続けて描かない
+      if (!(canReuseHeavyChunkRead && shouldYieldForBigRecord(arr.length) && _lastUserRoomsPaintedLiveId === lv)) paintWatchPopupUi();
       // ★v0.1.1315: 描けた直後に外す(従来は1500msの保険任せ=中身が描けているのに隠れていた)。
       //   保険は最終防衛として残す。冪等なので二重実行しない。
       markPopupRefreshContentPainted();
@@ -17797,6 +17811,9 @@ async function downloadBlobViaChromeDownloads(blob, filename) {
  */
 /** いまの読み直し1回で描くのにかかった時間の合計(ms) */
 let _cyclePaintMs = 0;
+/** いまの読み直しが始まったときの、画面が埋まっていた時間の合計(ms) */
+let _cycleBusyFromMs = 0;
+const bigRecordGapNow = () => bigRecordRefreshGapMs(STORY_SOURCE_STATE.storageRowsForCurrentLive?.length, readExtDocBusyMs() - _cycleBusyFromMs);
 const coalescedRefreshScheduler = createCoalescedRefreshScheduler({
   throttleMs: 450,
   // ★v0.1.1981: 描き直しが重いときの間隔の上限を 1.5秒→20秒に(間隔は描き直しの時間の3倍)。1回が数秒かかる配信(8万行・遅い PC)で
@@ -17804,7 +17821,7 @@ const coalescedRefreshScheduler = createCoalescedRefreshScheduler({
   // ★v0.1.1985: 上限を 20秒→60秒に(定期の見回りの門と同じ上限)。間隔は「描き直し1回まるごとの時間」の3倍でも決まるようになった。
   maxAdaptiveMs: 60_000,
   // ★v0.1.2228: 会場・応援レーンと同じ決まり(renderCadence.js)にも従う=心拍が固まりかけ(200ms 以上)なら 800ms に1回まで。コメントは捨てない。
-  minIntervalMs: () => resolveListRenderGapMs({ baseMs: bigRecordRefreshGapMs(STORY_SOURCE_STATE.storageRowsForCurrentLive?.length), recentLagMs: readExtDocRecentLagMs() })
+  minIntervalMs: () => resolveListRenderGapMs({ baseMs: bigRecordGapNow(), recentLagMs: readExtDocRecentLagMs() })
 });
 /**
  * ★v0.1.1450: 北極星 tick(独立レーン描画)専用のスロットル。
@@ -19492,6 +19509,7 @@ async function initPopup() {
   // v0.1.1985: 描き直し1回まるごとの時間を間隔係に知らせる(重い配信で、終わった直後に次が始まるのを防ぐ・popupStorageRefreshCoalesce.js)
   const refreshCoalescer = createRefreshCoalescer(() => {
     const t0 = Date.now();
+    _cycleBusyFromMs = readExtDocBusyMs();
     _refreshStageClock.begin(t0);
     return Promise.resolve(refresh()).finally(() => {
       _refreshStageClock.end(Date.now());
@@ -21290,6 +21308,8 @@ async function initPopup() {
         // ★v0.1.1986: 描き直しが走っている最中は、定期の見回りで「あとでもう1回」を積まない(新しいコメントは storage の知らせが別に積む)。
         if (refreshCoalescer.isRunning()) { void applyLightweightPanelSummaryCards(); return; }
         if (_refreshDutyGate.shouldSkip(Date.now())) { void applyLightweightPanelSummaryCards(); return; }
+        // 大きな記録では、コメントが届いて描き直したばかりなら見回りの分は描かない(スナップショットの取り直しだけ、次の描き直しに頼む)
+        if (coalescedRefreshScheduler.ranWithin(bigRecordGapNow())) { watchMetaCache.key = ''; void applyLightweightPanelSummaryCards(); return; }
         // 0.1.92: stale-while-revalidate パターン。
         //   key だけ無効化して fetch を促し、snapshot 自体は保持して
         //   fetch 中も古い数値を表示し続ける（loading 状態の点滅を防ぐ）。

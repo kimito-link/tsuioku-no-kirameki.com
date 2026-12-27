@@ -13,11 +13,14 @@
 //   MEASURE_MS        流し込む時間(既定 300000=5分)
 //   MEASURE_SAMPLE_MS ヒープ・DOM を記録する間隔(既定 30000)
 //   MEASURE_PROFILE   1 で CPU プロファイル(関数の比較は CPU_THROTTLE=1 で取る)
+//   MEASURE_RAW       置き場所を渡すと、CPU プロファイルをそのまま書く(DevTools で開ける)
 //   MEASURE_FOCUS     関数名: その関数の下の時間を子ごとに分ける
 //   MEASURE_OUT       結果 JSON(既定 .artifacts/panel-load-<PANEL>.json)
 //   MEASURE_NOPANEL   1 で横の欄を開かない(記録側だけの対照)
 //   MEASURE_SW_PROFILE 1 で裏方(service worker)の CPU プロファイルも取る(記録の遅れの犯人探し)
 //   MEASURE_GET_KEYS  1 で chrome.storage.local.get を鍵ごとに数える(返事までの時間・受け取った大きさ)
+//   MEASURE_STORE     chunk で、ニコ生の記録を本物と同じ形(chrome.storage のチャンク+テール+集計)にする。既定 idb は 2026-06-01 より前の形
+//   MEASURE_TOTAL_GAP chunk のとき、索引の total を実際の行数よりこの数だけ多くする(読めた行が足りない記録の再現)
 //   MEASURE_ALLOC     1 で割り当ての抜き取り(HeapProfiler.startSampling)。割り当ての多い関数 上位を出す
 // 記録側の件数(IndexedDB: ニコ生 nls_comment_db_v1 / 他サービス yt_kirameki_db)も同じ間隔で数え、
 //   画面の件数が止まったのが「記録が増えていない」のか「表示が追いついていない」のかを分ける(recorded)。
@@ -45,6 +48,8 @@ const wantAlloc = String(process.env.MEASURE_ALLOC || '') === '1';
 const outPath = resolve(process.env.MEASURE_OUT || `.artifacts/panel-load-${PANEL}.json`);
 const isNico = PANEL === 'nico' || PANEL === 'popup';
 const LV = 'lv349990001';
+const chunkStore = isNico && process.env.MEASURE_STORE === 'chunk';
+const totalGap = Number(process.env.MEASURE_TOTAL_GAP || 0);
 const isYt = PANEL === 'yt';
 const KICK_KEY = isYt ? 'panelBench1' : 'kk.benchch.777';
 const KICK_URL = isYt ? `https://www.youtube.com/watch?v=${KICK_KEY}` : 'https://kick.com/benchch';
@@ -81,6 +86,8 @@ function summarizeProfile(profile) {
   const incl = new Map();
   const focus = process.env.MEASURE_FOCUS || '';
   const focusChild = new Map();
+  /** どこから始まった仕事か(一番外側の名前3つ)。同じ関数が別々の合図から呼ばれているのを見分ける */
+  const roots = new Map();
   for (let i = 0; i < samples.length; i += 1) {
     const ms = (dt[i] || 0) / 1000;
     const n = nodes.get(samples[i]);
@@ -104,6 +111,8 @@ function summarizeProfile(profile) {
       }
       id = parent.get(id);
     }
+    const named = chain.filter((nm) => nm !== '(anon)' && !nm.startsWith('(')).reverse().slice(0, 3).join(' > ');
+    if (named) roots.set(named, (roots.get(named) || 0) + ms);
     if (focus) {
       const at = chain.indexOf(focus);
       if (at >= 0) {
@@ -113,7 +122,7 @@ function summarizeProfile(profile) {
     }
   }
   const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v)]);
-  return { topSelf: top(self, 30), topInclusive: top(incl, 40), focusChild: top(focusChild, 20) };
+  return { topSelf: top(self, 30), topInclusive: top(incl, 80), topRoots: top(roots, 40), focusChild: top(focusChild, 20) };
 }
 
 /** 割り当ての抜き取り結果を、関数(名前+場所)ごとの自分の割り当て MB 上位にまとめる */
@@ -141,6 +150,38 @@ function summarizeAllocByCaller(head) {
   };
   walk(head, '');
   return [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v / 1048576 * 10) / 10]);
+}
+
+/** 視聴タブの記録と同じ書き方で流す: 1.5秒ごとにテールへ足し、foldAt 行たまったらチャンクへ畳む(ページの中で動く) */
+async function floodChunks({ ms, perSec, ppl, LV, startAt, foldAt }) {
+  const tailKey = `nls_ctail_${LV}`;
+  const idxKey = `nls_cchunk_index_${LV}`;
+  const until = performance.now() + ms;
+  let n = startAt;
+  let tail = [];
+  let due = 0;
+  while (performance.now() < until) {
+    due += perSec * 1.5;
+    const now = Date.now();
+    for (; due >= 1; due -= 1, n += 1) {
+      const u = n % 10 < 7 ? n % ppl : ppl + n;
+      tail.push({ commentNo: String(n + 1), text: `ライブ ${n} おめでとう`, userId: String(10000000 + u), nickname: `応援${u}`, avatarUrl: u % 5 < 3 ? `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/${Math.floor((10000000 + u) / 10000)}/${10000000 + u}.jpg` : '', vpos: n * 15, capturedAt: now, arrivalCapture: 'ndgr' });
+    }
+    await chrome.storage.local.set({ [tailKey]: tail });
+    const recent = tail.slice(-50).map((r) => ({ ...r, liveId: LV }));
+    const summary = { v: 1, liveId: LV, recordedCount: n, officialCount: n, lastIngestAt: now, updatedAt: now, recent };
+    await chrome.storage.local.set({ [`nls_csummary_${LV}`]: summary, [`nls_panel_summary_${LV}`]: summary });
+    if (tail.length >= foldAt) {
+      const index = (await chrome.storage.local.get(idxKey))[idxKey];
+      const seq = Math.max(-1, ...index.seqs) + 1;
+      const rows = tail.map((r) => ({ ...r, id: `${LV}-${r.commentNo}`, liveId: LV, is184: false }));
+      await chrome.storage.local.set({ [`nls_cchunk_${LV}_${seq}`]: rows, [idxKey]: { ...index, seqs: [...index.seqs, seq], total: index.total + rows.length } });
+      tail = [];
+      await chrome.storage.local.set({ [tailKey]: tail });
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return { sent: n - startAt, fail: 0 };
 }
 
 /** 裏方(service worker)に生の CDP でつなぐ(Playwright は worker に CDP セッションを開けないため) */
@@ -185,10 +226,33 @@ try {
   const seed = await context.newPage();
   await seed.goto(`chrome-extension://${extId}/status.html`, { waitUntil: 'domcontentloaded' });
   const t0 = Date.now();
-  report.prefillRes = await seed.evaluate(async ({ n, ppl, isNico, isYt, face, LV, KICK_KEY, KICK_URL }) => {
+  report.prefillRes = await seed.evaluate(async ({ n, ppl, isNico, isYt, face, LV, KICK_KEY, KICK_URL, chunkStore, totalGap }) => {
     const now = Date.now();
     let last = null;
-    if (isNico) {
+    if (chunkStore) {
+      // 本物の記録と同じ形: チャンク(200行ずつの追記)・索引・記録側が書く集計。流し込みはテール→畳み込み
+      const size = 500;
+      const seqs = [];
+      for (let i = 0; i < n; i += size) {
+        const bag = {};
+        const rows = [];
+        for (let j = i; j < Math.min(n, i + size); j += 1) {
+          const u = j % ppl;
+          const at = now - (n - j) * 150;
+          rows.push({ id: `${LV}-${j + 1}`, liveId: LV, commentNo: String(j + 1), text: `コメント ${j} ${'わこつ'.repeat(1 + (j % 4))}`, userId: String(10000000 + u), nickname: `応援${u}`, avatarUrl: u % 5 < 3 ? `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/${Math.floor((10000000 + u) / 10000)}/${10000000 + u}.jpg` : '', vpos: j * 15, is184: false, capturedAt: at, arrivalCapture: 'ndgr' });
+        }
+        seqs.push(i / size);
+        bag[`nls_cchunk_${LV}_${i / size}`] = rows;
+        await chrome.storage.local.set(bag);
+      }
+      const probe = await chrome.storage.local.get(null);
+      last = { keys: Object.keys(probe).filter((k) => k.startsWith('nls_cchunk_')).length };
+      await chrome.storage.local.set({
+        nls_last_watch_url: `https://live.nicovideo.jp/watch/${LV}`,
+        [`nls_cchunk_index_${LV}`]: { v: 1, liveId: LV, seqs, total: n + totalGap, maxPerChunk: size },
+        [`nls_cchunk_migrated_${LV}`]: true
+      });
+    } else if (isNico) {
       await chrome.storage.local.set({ nls_last_watch_url: `https://live.nicovideo.jp/watch/${LV}` });
       for (let i = 0; i < n; i += 300) {
         const rawRows = [];
@@ -211,7 +275,7 @@ try {
       }
     }
     return { last: JSON.stringify(last).slice(0, 200) };
-  }, { n: prefill, ppl: people, isNico, isYt, face: fakeYtFaceParts, LV, KICK_KEY, KICK_URL });
+  }, { n: prefill, ppl: people, isNico, isYt, face: fakeYtFaceParts, LV, KICK_KEY, KICK_URL, chunkStore, totalGap });
   report.prefillMs = Date.now() - t0;
   report.influenceSeed = await seedInfluence(seed, isNico ? 'nico' : isYt ? 'yt' : 'kk');
 
@@ -297,7 +361,8 @@ try {
   const snap = async (label) => frame.evaluate((label) => {
     const w = /** @type {any} */ (window);
     const top = /** @type {any} */ (window.top);
-    const lt = [...(w.__lt || []), ...(top !== w ? top.__lt || [] : [])];
+    // 同じプロセスの枠には同じ仕事の知らせが両方へ届くので、多い方だけを数える
+    const lt = (top !== w && (top.__lt || []).length > (w.__lt || []).length ? top.__lt : w.__lt) || [];
     const pm = /** @type {any} */ (performance).memory;
     return {
       label,
@@ -311,6 +376,8 @@ try {
       roomsDiag: /** @type {any} */ (globalThis).__nlRoomsDiag ? { .../** @type {any} */ (globalThis).__nlRoomsDiag } : null,
       appendFold: (() => { const d = /** @type {any} */ (globalThis).__appendFoldDiag; return d ? JSON.parse(JSON.stringify(d)) : null; })(),
       laneMemo: /** @type {any} */ (globalThis).__laneAggregatesMemoDiag ? { .../** @type {any} */ (globalThis).__laneAggregatesMemoDiag } : null,
+      supply: (() => { const g = /** @type {any} */ (globalThis); return { light: g.__lightSupplyGuardDiag, second: g.__laneSecondRenderDiag, applied: g.__appliedEntriesMemoDiag }; })(),
+      tiles: document.querySelectorAll('[class*=story-userlane] img').length,
       shim: (() => { const d = /** @type {any} */ (globalThis).__ytNicoShimDiag; return d ? { builds: d.builds, buildMsLast: d.buildMsLast, buildRowsLast: d.buildRowsLast, notified: d.notified, notifyCoalesced: d.notifyCoalesced, lastCount: d.lastCount, liveRows: d.liveRows } : null; })(),
       refresh: (() => { const d = /** @type {any} */ (globalThis).__refreshStageDiag; return d ? { runs: d.runs, stage: d.stage, lastTotalMs: d.lastTotalMs, lastTotals: d.lastTotals, maxStage: d.maxStage, maxStageMs: d.maxStageMs, reasons: d.reasons } : null; })(),
       duty: /** @type {any} */ (globalThis).__refreshDutyGateDiag ? { .../** @type {any} */ (globalThis).__refreshDutyGateDiag } : null,
@@ -337,7 +404,7 @@ try {
     await sw2.send('Profiler.setSamplingInterval', { interval: 1000 });
     await sw2.send('Profiler.start');
   }
-  const flood = seed.evaluate(async ({ ms, perSec, ppl, isNico, isYt, face, LV, KICK_KEY, startAt }) => {
+  const flood = chunkStore ? seed.evaluate(floodChunks, { ms: floodMs, perSec: rate, ppl: people, LV, startAt: prefill, foldAt: Number(process.env.MEASURE_FOLD_AT || 200) }) : seed.evaluate(async ({ ms, perSec, ppl, isNico, isYt, face, LV, KICK_KEY, startAt }) => {
     const perTick = Math.max(1, Math.round(perSec * 0.25));
     let n = startAt;
     let fail = 0;
@@ -412,6 +479,7 @@ try {
   if (wantProfile) {
     const { profile } = await cdp.send('Profiler.stop');
     report.profile = summarizeProfile(profile);
+    if (process.env.MEASURE_RAW) writeFileSync(process.env.MEASURE_RAW, JSON.stringify(profile));
   }
   if (wantAlloc) {
     const { profile } = await cdp.send('HeapProfiler.stopSampling');
@@ -434,6 +502,8 @@ try {
   if (profile) {
     console.log('--- 含み時間(ms) ---');
     for (const [k, v] of profile.topInclusive) console.log(String(v).padStart(7), k);
+    console.log('--- 始まりごと(ms) ---');
+    for (const [k, v] of profile.topRoots) console.log(String(v).padStart(7), k);
     console.log('--- 自分時間(行ごと) ---');
     for (const [k, v] of profile.topSelf) console.log(String(v).padStart(7), k);
     if (profile.focusChild.length) {

@@ -393,3 +393,13 @@ export const EXT_CENSUS_ONCHANGED_SKIP_SURFACES = Object.freeze(['offscreen', 's
 export function shouldCensusCountOnChanged(surface) {
   return !EXT_CENSUS_ONCHANGED_SKIP_SURFACES.includes(String(surface || ''));
 }
+
+/**
+ * この文書が開いてから、自分の長い処理(50ms 以上)に使った時間の合計[ms]。計器が無い文書では 0。
+ * @returns {number}
+ */
+export function readExtDocBusyMs() {
+  const c = /** @type {any} */ (globalThis).__nlsExtDocBusyCensus;
+  const v = Number(c?.busyMs?.());
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}

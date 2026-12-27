@@ -51,7 +51,7 @@ const FIRST_REPORT_MS = 10_000;
 
 /**
  * @param {CensusEnv} env
- * @returns {{ stop: () => void, recentLagMs: () => number }}
+ * @returns {{ stop: () => void, recentLagMs: () => number, busyMs: () => number }}
  */
 export function startExtDocBusyCensus(env) {
   const now = typeof env.now === 'function' ? env.now : () => Date.now();
@@ -154,7 +154,8 @@ export function startExtDocBusyCensus(env) {
       for (const fn of cleanups.splice(0)) fn();
     },
     /** v0.1.2214: 直近の遅れ[ms](可視中の心拍のずれの EMA)。 */
-    recentLagMs: () => recentLag
+    recentLagMs: () => recentLag,
+    busyMs: () => census.lt.ms
   };
 }
 
