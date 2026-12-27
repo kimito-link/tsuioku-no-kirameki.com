@@ -98,9 +98,9 @@ describe('ふわっち配信履歴のコメントを開いたとき 1 回読む(
     expect(read.authors[0].id).toBe('ww:11'); // 最後に話した人が先頭
   });
 
-  it('まとめて贈ったアイテムは、レポートの行まで個数を持つ。人の件数は贈った回数のまま', () => {
+  it('まとめて贈ったアイテムは、レポートの行まで個数を持つ。人の件数も同じ個数', () => {
     const { authors } = readVodWatchDom(docOf(), page, { wwSeedRows: parseWwArchiveComments(RESP, '76720919') });
-    expect(authors.find((a) => a.id === 'ww:33')?.giftCount).toBe(1);
+    expect(authors.find((a) => a.id === 'ww:33')?.giftCount).toBe(3);
     const card = buildVodVideoWatchCardModel({ platform: 'whowatch', videoId: '76720919', videoAuthors: authors });
     const rows = card?.videoRows.map((r, i) => exportCommentFromStoredRow(r, i, 'lv1')) || [];
     expect(rows.find((r) => r.ytGiftName === 'ポンボン')?.ytGiftCount).toBe(3);

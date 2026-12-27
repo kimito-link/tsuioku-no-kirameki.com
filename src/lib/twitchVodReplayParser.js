@@ -348,6 +348,17 @@ export function dropTwitchVodMassGiftRecipients(items) {
 // 5. Summarize ------------------------------------------------------------
 
 /**
+ * 1 行が何個ぶんか。まとめ贈り(is gifting 10)は 10、ビッツ・サブスクは 1。ライブの Twitch と同じ数え方。
+ * @param {any} it normalizeTwitchVodComment の行
+ * @returns {number}
+ */
+export function twitchVodGiftUnits(it) {
+  if (it?.hasGift !== true) return 0;
+  const n = it.giftKind === 'sub_gift' ? toFiniteNumber(it.giftAmount) : null;
+  return n !== null && n >= 1 ? Math.floor(n) : 1;
+}
+
+/**
  * @param {unknown} normalizedItems
  * @returns {{ totalComments: number, uniqueAuthors: number, replyCount: number, giftCount: number, totalBits: number, withOffsetCount: number }}
  */
@@ -377,9 +388,7 @@ export function summarizeTwitchVodCapture(normalizedItems) {
       if (typeof it.replyToAuthor === 'string' && it.replyToAuthor !== '') {
         replyCount += 1;
       }
-      if (it.hasGift === true) {
-        giftCount += 1;
-      }
+      giftCount += twitchVodGiftUnits(it);
       if (it.giftKind === 'bits') {
         const amt = toFiniteNumber(it.giftAmount);
         if (amt !== null && amt > 0) totalBits += amt;

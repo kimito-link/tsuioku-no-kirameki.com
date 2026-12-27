@@ -13,7 +13,7 @@ import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
 import { buildVideoVenueGridModel, videoSeatSig, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint, isVideoCommentsNeverRead } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
-import { videoCommentFeedMore, videoFeedWallErrorText, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { videoFeedWallErrorText, videoFeedPhase, videoFeedExhausted, videoFeedEndLine, VIDEO_FEED_END_DONE, videoCommentFeedMore, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
@@ -229,11 +229,6 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
 export const VIDEO_GRID_PAGE_SEATS = 60;
 /** v0.1.2354: 会場の下端のボタン(押しても・下まで送っても同じ)。全部出したら「すべて表示しました」 */
 export const VIDEO_GRID_MORE_SEATS_PREFIX = '▼ 続きを見る';
-export const VIDEO_GRID_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
-/** 読み損ねて止まった(横の欄の「続きを読めませんでした」と同じ意味)。押せば読み直す */
-export const VIDEO_GRID_MORE_FAILED = '▼ 続きを読めませんでした。もう一度読む';
-export const VIDEO_GRID_MORE_DONE = 'すべて表示しました';
-export const VIDEO_GRID_MORE_LOADING = '読み込み中…';
 /** v0.1.2354: 会場を開いて最初のコメントを読んでいるあいだの一言 */
 export const VIDEO_GRID_LOADING_CAPTION = 'コメントを読み込んでいます…';
 /** 下端からこの距離まで来たら、続きの顔を足す */
@@ -245,17 +240,6 @@ export const VIDEO_GRID_RETRY_BASE_MS = 4000;
 export const VIDEO_GRID_RETRY_MAX_MS = 30000;
 /** v0.1.2359(レビュー①): 失敗(429 の busy を含む)・0 件が続いたら、この回数で自動の再試行をやめる(押せばまた読む) */
 export const VIDEO_GRID_RETRY_LIMIT = 5;
-
-/**
- * v0.1.2359(レビュー②): もう続きを頼まない状態か。「すべて表示しました」(videoCommentFeedMore が null)と同じ判定。
- *   上の階を読み終えた(hasMore=false で 1 件以上読んだ)なら、たたまれた返信が残っていても続きは頼まない。
- * @param {any} st
- */
-export function videoGridFeedExhausted(st) {
-  if (!st) return true;
-  if (st.done === true || st.full === true) return true;
-  return st.hasMore === false && (Number(st.loaded) || 0) > 0;
-}
 
 /**
  * @param {{
@@ -388,19 +372,15 @@ export function createVenueVideoGrid(deps) {
     if (videoGridOn && rest > 0) {
       show(`${VIDEO_GRID_MORE_SEATS_PREFIX}（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
-      const moreLine = videoCommentFeedMore(st, { pageTotal: pageTotal() });
-      const reading = !!st && !videoGridFeedExhausted(st) && (st.loading === true || st.retrying === true);
-      if (moreLine || reading) show(reading ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
-      // 読み終わったときだけ「すべて表示しました」。読み損ねて止まったら、押せば続きを読める
-      else if (videoGridPainted.length > 0) {
-        if (videoGridFeedExhausted(st)) show(VIDEO_GRID_MORE_DONE, 'done');
-        else if (videoFeedWallErrorText(st?.error)) show(videoFeedWallErrorText(st?.error), 'done');
-        else show(st && st.error ? VIDEO_GRID_MORE_FAILED : VIDEO_GRID_MORE_FEED, 'feed');
+      const reading = ['loading', 'retrying'].includes(videoFeedPhase(st));
+      if (videoGridPainted.length > 0 || reading || videoCommentFeedMore(st, { pageTotal: pageTotal() })) {
+        const end = st ? videoFeedEndLine(st) : { text: VIDEO_FEED_END_DONE, kind: 'done' };
+        show(end.text, end.kind);
       }
       else if (videoHasNoComments(st, pageTotal())) show(VIDEO_NO_COMMENTS_TEXT, 'done');
       else setHiddenIfChanged(videoGridMore, true);
     } else if (videoGridOn && videoGridPainted.length > 0) {
-      show(VIDEO_GRID_MORE_DONE, 'done'); // commentFeed が無い動画(ニコ動・録画)も全部出したら同じ一言
+      show(VIDEO_FEED_END_DONE, 'done'); // commentFeed が無い動画(ニコ動・録画)も全部出したら同じ一言
     } else {
       setHiddenIfChanged(videoGridMore, true);
     }
@@ -417,7 +397,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     // v0.1.2354: 押したときは失敗のあとでもすぐ読み直す(request が失敗の印を消す)。読み込み中・全部読んだら何もしない
     // v0.1.2359: 上の階を読み終えた(返信だけ残る)ときも頼まない。人が押したら再試行の回数は数え直す
-    if (deps.commentFeed && st && !st.loading && !videoGridFeedExhausted(st)) {
+    if (deps.commentFeed && st && !st.loading && videoFeedEndLine(st).kind === 'feed') {
       feedRetryStreak = 0;
       feedRetryAt = 0;
       askFeedMore(Date.now());
@@ -469,7 +449,7 @@ export function createVenueVideoGrid(deps) {
   const nextFeedWaitMs = (now) => {
     const st = feedState();
     if (!st) return -1;
-    if (videoGridFeedExhausted(st)) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯・上の階の読み終わりも)ときだけ止める
+    if (videoFeedExhausted(st)) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯・上の階の読み終わりも)ときだけ止める
     if (videoFeedWallErrorText(st.error)) return -1; // 待っても頼んでも、ログインするまで変わらない
     if (st.retrying === true) return -1; // 間をあけて自分で読み直すところ。ここで頼むと待ちが縮んで、また断られる
     if (st.loading) { feedSawLoading = feedAskLoaded >= 0 || feedSawLoading; return -1; }
@@ -649,8 +629,8 @@ export function createVenueVideoGrid(deps) {
       channelUrl: seat.channelUrl,
       displayName: seat.name || deps.displayName(seat.name, seat.tileUserId),
       count: seat.count,
-      hasGift: false,
-      giftCount: 0,
+      hasGift: seat.giftCount > 0,
+      giftCount: seat.giftCount,
       venueRank: 0,
       lastAt: seat.lastAt,
       lastText: seat.text,

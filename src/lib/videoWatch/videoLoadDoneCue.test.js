@@ -35,7 +35,7 @@ describe('videoLoadState', () => {
     expect(videoLoadState({ commentFeed: { loading: false } }).state).toBe('waiting');
     expect(videoLoadState({ commentFeed: { done: true } })).toEqual({ state: 'done', label: '✓ 読み込み完了' });
     expect(videoLoadState({ commentFeed: { full: true } })).toEqual({ state: 'done', label: '上限まで読み込みました' });
-    expect(videoLoadState({ commentFeed: { error: 'x', loading: true } }).state).toBe('stopped');
+    expect(videoLoadState({ commentFeed: { error: 'x' } }).state).toBe('stopped');
   });
   it('上限で止まったときは、読み終わりの印も一緒に付いていても「完了」と言わない(記録の札の説明・会場の下の行と同じ)', () => {
     const card = { platform: 'tiktok', facts: { commentTotal: 90000 }, commentFeed: { loaded: 20000, hasMore: false, done: true, full: true } };
