@@ -1,13 +1,13 @@
 {
-  "reviewedSha": "41ae6b9a62a4eb618e240fece810faa3bce7025e",
+  "reviewedSha": "4f93d17a6ed2ed206745c2696ccd1b395d600295",
   "base": "a8a794c18e8bedfdea61f29af1af95a263e366cf",
-  "at": "2026-12-27T21:52:19+00:00",
+  "at": "2026-12-27T22:00:21+00:00",
   "fixedBy": "claude",
   "what": "動画・録画の読み込み状態とギフトの個数を1か所にする。声を替えた直後の読み上げ停止と会場の記録の数の遅れを直す",
   "why": "画面ごとに数と言葉が食い違っていた。声の依頼を途中で切ると75秒頼めない",
   "focus": "状態の判定・個数・声の作り置き・会場の数字の帯",
   "files": [
-    ".cross-review/20261227-6c4e0ba1.json",
+    ".cross-review/20261227-41ae6b9a.json",
     ".pending-changelog/recorded-gift-count-and-load-limit.md",
     ".pending-changelog/voice-switch-and-live-record-count.md",
     "src/extension/hydrateNicoVideoVenueMore.js",
