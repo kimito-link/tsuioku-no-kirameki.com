@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "b83630bc1da52d28772f84f6e2b5c73c63af9d72",
+  "base": "a8a794c18e8bedfdea61f29af1af95a263e366cf",
+  "at": "2026-12-27T21:31:28+00:00",
+  "fixedBy": "claude",
+  "what": "10万件の記録で、描き直しの最短の間隔を2秒から4秒にし、同じ中身を描く回数を減らした",
+  "why": "本物のニコ生で1分のうち27〜31秒画面が止まっていた",
+  "focus": "視聴ページの返事が来ないときも描くか・自分のコメントが遅れないか",
+  "files": [
+    ".cross-review/20261227-304db59b.json",
+    ".pending-changelog/nico-100k-third.md",
+    "src/extension/popup-entry.js",
+    "src/lib/bigRecordYield.js",
+    "src/lib/bigRecordYield.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
