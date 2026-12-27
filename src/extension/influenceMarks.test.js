@@ -52,6 +52,29 @@ describe('まだ人数を取りに行っていない顔(2026-12-24)', () => {
   });
 });
 
+describe('読んでから24時間たった人(2026-12-27)', () => {
+  it('配信の途中で24時間をまたいでも札は消えず、その人を読み直してもらう', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    let clock = 1_000_000;
+    const marks = createInfluenceMarks({
+      storage: { get: async () => ({ nls_influence_v1: { 'nico:1': { count: 12_000, at: 1_000_000 } } }) },
+      onChanged: null,
+      now: () => clock,
+    });
+    /** @type {string[][]} */
+    const asked = [];
+    marks.readUnreadWith((keys) => asked.push(keys));
+    marks.streamerCount();
+    await new Promise((r) => setTimeout(r, 0));
+    const before = marks.markFor({ userId: '1' })?.label;
+    expect(before).toBeTruthy();
+    expect(asked).toEqual([]);
+    clock += day;
+    expect(marks.markFor({ userId: '1' })?.label).toBe(before);
+    expect(asked).toEqual([['nico:1']]);
+  });
+});
+
 describe('影響力ランキング(横の欄・会場・2026-12-25)', () => {
   it('人数の多い順に並べ、人数の無い人と匿名は入れず、人数は聞きに行かない', async () => {
     const marks = await loadWith({ 'nico:1': { count: 300, at: 999_000 }, 'nico:2': { count: 52_000, at: 999_000 }, 'nico:3': { count: null, at: 999_000 } });
