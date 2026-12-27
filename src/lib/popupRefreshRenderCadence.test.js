@@ -90,6 +90,6 @@ describe('refresh の間隔: renderCadence の共通の決まり', () => {
     const at = src.indexOf('const coalescedRefreshScheduler = createCoalescedRefreshScheduler({');
     expect(at).toBeGreaterThan(0);
     const block = src.slice(at, src.indexOf('});', at));
-    expect(block).toMatch(/minIntervalMs: \(\) => resolveListRenderGapMs\(\{ baseMs: 0, recentLagMs: readExtDocRecentLagMs\(\) \}\)/);
+    expect(block).toMatch(/minIntervalMs: \(\) => resolveListRenderGapMs\(\{ baseMs: bigRecordRefreshGapMs\(STORY_SOURCE_STATE\.storageRowsForCurrentLive\?\.length\), recentLagMs: readExtDocRecentLagMs\(\) \}\)/);
   });
 });

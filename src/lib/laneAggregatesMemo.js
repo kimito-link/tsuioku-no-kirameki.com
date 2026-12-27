@@ -66,7 +66,7 @@ export function commentRowsAppendIndex(prev, list) {
 export function commentRowsSameIds(prev, list) {
   if (!prev || !list || prev.length !== list.length || !prev.length) return false;
   for (let i = 0; i < prev.length; i += 1) {
-    if (prev[i] === list[i]) continue; // 同じ物なら id を読まない(10万行の id 読みが描き直しごとにかかっていた)
+    if (prev[i] && prev[i] === list[i]) continue; // 同じ物なら id を読まない(10万行の id 読みが描き直しごとにかかっていた)
     const id = rowStableId(prev[i]);
     if (!id || id !== rowStableId(list[i])) return false;
   }
