@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "443e8a4c8cc87cf19cf7f6412d71cd12867dd010",
+  "base": "ba2056ddd336e01bcf8acc4b80ef5beda1f47b7e",
+  "at": "2026-12-27T13:02:43+00:00",
+  "fixedBy": "claude",
+  "what": "開いたばかりで読み込み中(url が空・pendingUrl だけ)のタブを同じタブと見て、マーケ分析・会場の「元のタブへ」で2枚目を開かない",
+  "why": "1回目が終わったあと読み込み中のうちにもう一度押すと url だけで探していたため2枚目を開いていた",
+  "focus": "1回押しの動き(前に出す・開く・終わったマーケタブの作り直し)が変わっていないか、__ytUrl の扱い",
+  "files": [
+    ".pending-changelog/qa-x242-loading-tab-match.md",
+    "src/extension/marketingExportTabOpen.js",
+    "src/extension/marketingExportTabOpen.test.js",
+    "src/extension/venueWindowVideo.js",
+    "src/extension/venueWindowVideo.test.js",
+    "src/lib/tabUrlMatch.js",
+    "src/lib/tabUrlMatch.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
