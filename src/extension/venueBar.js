@@ -6822,7 +6822,7 @@ export function mountVenueBarButton(options = {}) {
       return;
     }
     // 熱量の色温度: コメントが来ない時もこの poll は回る(窓が空けば level 0 へ自然に冷める)。
-    applyVenueHeat(recentRows60s.captured());
+    applyVenueHeat(recentRows60s.captured(speechReceivedAt));
     // 「会話の連鎖」: 発言が途切れた人のストリークを掃除(席のグローが自然に消える)。
     pruneSpeechStreaks(speechStreaks, Date.now());
     // ピックアップ枠: 届いた発言をリングへ積み、その場で枠を更新する(commit を待たない=本文を持つ唯一の瞬間を逃さない)。
