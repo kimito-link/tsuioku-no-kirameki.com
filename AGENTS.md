@@ -50,8 +50,9 @@ Cursor / Claude Code / その他エージェントが共通で参照する前提
 - **拡張 ID（公開版/CWS）**: `cjbabignmmodaickpeckiojjabnlogdb`
 - **拡張 ID（開発版/unpacked・恒久固定）**: `ohifblceplfkfajfecaoaclmkiahfflm`
   （v0.1.1529 で manifest に `key` を追加して固定。以前はフォルダパス由来で不安定（旧 `edpellgokebgpjboflekdmmlnjgajnfn`）＝リロード固着の一因だった。`key` の公開鍵は秘密でないので git 管理。CRX秘密鍵 `dev-extension.pem` は gitignore 済＝コミットしない。提出版には `stage-submission.py` が `key` を落とす。`scripts/check-chrome-load-path.mjs` がこの恒久IDを参照する）
-- **審査中**: 0.1.2631（2026-12-25 13:26 JST ごろ API で提出・応答 OK。コミット a3a847c7f のストア用ビルド・ZIP 20,890,914 bytes・178ファイル・権限は `declarativeNetRequestWithHostAccess` が減り、ホスト権限は `https://www.instagram.com/*` が増えた。通れば自動公開）
-- **公開中**: **0.1.2569**（2026-12-24 公開・公開ストアページで確認。2026-12-23 19:34 JST ごろ API で提出・master 7fee386fab のストア用ビルド・ZIP 20,390,371 bytes・173ファイル・権限は 0.1.2510 と同じ）
+- **審査中**: なし
+- **公開中**: **0.1.2631**（2026-12-25 22:02 JST 公開・公開ストアページで確認。同日 13:26 JST ごろ API で提出。コミット a3a847c7f のストア用ビルド・ZIP 20,890,914 bytes・178ファイル・権限は `declarativeNetRequestWithHostAccess` が減り、ホスト権限は `https://www.instagram.com/*` が増えた。）
+- **前回公開**: 0.1.2569（2026-12-24 公開・公開ストアページで確認。2026-12-23 19:34 JST ごろ API で提出・master 7fee386fab のストア用ビルド・ZIP 20,390,371 bytes・173ファイル・権限は 0.1.2510 と同じ）
 - **前回公開**: 0.1.2510（2026-12-16 更新・権限は 0.1.2210 と同じ）
 - **前回公開**: 0.1.2210（2026-11-24 公開。権限・ホストは 0.1.2167 / 0.1.2139 から新規追加なし。旧メモの「公開中 0.1.2139 / 審査中 0.1.2167」を更新）
 - **前回公開**: 0.1.2167（2026-11-18 23:04 JST 提出・master 0b31ef5f0 のストア用ビルド・ZIP 18,505,333 bytes・権限は 0.1.2139 と同じ・自動公開 ON）
