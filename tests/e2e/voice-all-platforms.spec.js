@@ -213,6 +213,8 @@ test('ニコ生: 声を作っている途中でミュートしても、読み上
 
     // 読み上げを OFF にしてすぐ ON に戻しても同じ(以前は最大75秒読まなかった)。
     const voice = page.locator('.nlsb-voice-btn');
+    // 前の声(3秒かかる)が終わってから送る。後ろに並ぶと、会場は3秒で読むのをあきらめて吹き出しだけにする(venueBubbleVoiceHold.js)。
+    await page.waitForTimeout(4000);
     await say('切る前につくるこえ');
     await expect.poll(() => voicevoxGot('切る前につくる'), { timeout: 20_000 }).toBe(true);
     await voice.click();
