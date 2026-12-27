@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "19c55d96834db74641d0c92aaae1ca6396e8fc36",
+  "base": "24e88e2450743256a38aef1336ed0b35858bec10",
+  "at": "2026-12-27T08:00:03+00:00",
+  "fixedBy": "claude",
+  "what": "会場の上の帯の2つ目の順位を、フォロワー数の分からないサービスでは「いいね」「ニコる」の多い順に替え、ABEMA では出さない。Instagram のリールでコメントが来ていないとき、席の所に何を押すかを出す",
+  "why": "りんく「Instagramと 会場モードでもランキングが出る仕組みもまだですよね」。本物の投稿で「影響力」が0人のままだった",
+  "focus": "YouTube など影響力が出るサービスの帯が変わらないか・動画から配信へ移ったときの切り替え",
+  "files": [
+    ".pending-changelog/venue-likes-ranking.md",
+    "src/extension/igPostFeed.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueLoadingSign.js",
+    "src/extension/venueLoadingSign.test.js",
+    "src/extension/venueTopBarMode.js",
+    "src/extension/venueTopBarMode.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/topSupporterFaces.js",
+    "src/lib/venueFit.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoTopSupporters.js",
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の週間残量が 0%(2026-12-29 18:31 JST まで)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex は credits 切れ"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2026-12-27 りんく「もうGrokは制限来てますよ」"
+    }
+  ],
+  "note": "別の AI のレビューは受けていない。直した Claude 自身が単体・e2e・画面写真で確かめた"
+}
