@@ -102,33 +102,35 @@ test('自分の送信の仮の行が本物の行に替わっても、記録は1�
   expect(await saved()).toEqual(['first', 'last', 'temp']);
 });
 
-// 本物(2026-12-27 会社PC): 会場の窓の後ろなどで元のタブが隠れると、YouTube は返事を受け取り続けるのに行を足さない
-test('元のタブが隠れて行が足されない間のコメントも記録し、見えたあとに行が出ても1件のまま', async ({ context }) => {
-  const { chat, saved } = await openChat(context);
-  await context.route(/\/live_chat\/get_live_chat\?/, (route) => {
-    const action = (/** @type {string} */ id, /** @type {string} */ name, clientId = '') => ({
-      addChatItemAction: { clientId, item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, message: { runs: [{ text: `コメント ${id}` }] } } } }
-    });
-    return route.fulfill({ json: { continuationContents: { liveChatContinuation: { actions: [action('first', '@さくら'), action('h1', '@こはる'), action('h2', '@なぎ'), action('mine', '@わたし', 'temp')] } } } });
+// 本物(2026-12-27 会社PC): 隠れて音も出ていないタブでは Chrome がタイマーを最長1分に1回まで減らし、YouTube が行を足せなくなる
+//   Playwright の操作中のタブはいつも「見えている」扱いなので、2つの世界に隠れた印を付け、ページのタイマーを1分遅らせて再現する
+test('隠れて音の出ていないタブでも、タイマーで足される行が遅れずに記録される', async ({ context }) => {
+  await context.addInitScript(() => {
+    const native = window.setTimeout;
+    window.setTimeout = /** @type {any} */ ((/** @type {any} */ fn, /** @type {number} */ ms) => native(fn, document.hidden ? 60_000 : ms));
   });
-  await chat.evaluate(() => window.addRow('temp', '@わたし', 'コメント mine'));
-  await expect.poll(saved).toContain('temp');
-  const setHidden = (/** @type {boolean} */ hidden) =>
-    chat.evaluate((value) => {
-      Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => value });
-      Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (value ? 'hidden' : 'visible') });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
-  await setHidden(true);
-  await chat.evaluate(async () => { await fetch('/youtubei/v1/live_chat/get_live_chat?prettyPrint=false', { method: 'POST' }); });
-  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'h1', 'h2', 'temp']);
-  await setHidden(false);
+  const { page, chat, saved } = await openChat(context);
+  const cdp = await context.newCDPSession(page);
+  /** @type {any[]} */
+  const worlds = [];
+  cdp.on('Runtime.executionContextCreated', ({ context: world }) => worlds.push(world));
+  await cdp.send('Runtime.enable');
+  const chatFrame = (await cdp.send('Page.getFrameTree')).frameTree.childFrames?.[0].frame.id;
+  const inChat = worlds.filter((world) => world.auxData.frameId === chatFrame && (world.auxData.isDefault || world.origin.startsWith('chrome-extension://')));
+  expect(inChat).toHaveLength(2);
+  for (const world of inChat) {
+    await cdp.send('Runtime.evaluate', { contextId: world.id, expression: "Object.defineProperty(document, 'hidden', { get: () => true })" });
+  }
   await chat.evaluate(() => {
-    window.addRow('h1', '@こはる', 'コメント h1');
-    window.addRow('last', '@さくら', 'またね');
+    document.dispatchEvent(new Event('visibilitychange'));
+    let n = 0;
+    const next = () => {
+      window.addRow(`t${(n += 1)}`, '@こはる', `コメント ${n}`);
+      if (n < 5) setTimeout(next, 1000);
+    };
+    setTimeout(next, 1000);
   });
-  await expect.poll(saved, { timeout: 15_000 }).toContain('last');
-  expect(await saved()).toEqual(['first', 'h1', 'h2', 'last', 'temp']);
+  await expect.poll(saved, { timeout: 20_000 }).toEqual(['first', 't1', 't2', 't3', 't4', 't5']);
 });
 
 test('ページを閉じる直前に出た行も記録に入る', async ({ context }) => {

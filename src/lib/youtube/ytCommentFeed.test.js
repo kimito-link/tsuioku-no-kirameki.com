@@ -211,6 +211,15 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(posts[0].state.hasMore).toBe(true);
   });
 
+  it('URL の動画として渡されても、返事の続きの印が別の動画なら混ぜない', () => {
+    const { feed, posts } = rig([]);
+    const next = (/** @type {string} */ id) => JSON.parse(JSON.stringify(YT_NEXT_FIRST).replace('TOKEN-PAGE-2', btoa(`\x12\x0b${id}`)));
+    feed.onNextResponse(next('otherVideo1'), '', VID);
+    expect(posts).toHaveLength(0);
+    feed.onNextResponse(next(VID), '', VID);
+    expect(posts).toHaveLength(1);
+  });
+
   it('more: YouTube の最後のトークンで 1 ページだけ・同じサイトの cookie を付ける・context は client だけ', async () => {
     const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND]);
     feed.onNextResponse(YT_NEXT_FIRST, '', VID);

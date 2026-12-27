@@ -11,6 +11,7 @@
 //     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
 //     ★開いただけでは何も送らない(合図が来たときだけ)。
 import { parseYtCommentNextPage, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
+import { ytVideoIdFromCommentContinuation } from './ytChatContinuationVideoId.js';
 import { YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 
 /** all のときの間隔(人が下へ送る速さより遅い) */
@@ -277,6 +278,9 @@ export function createYtCommentFeedPage(deps) {
         if (!v || v !== askedVid) return;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
         if (!page.isComments) return;
+        // 送った本文から動画を読めず URL の動画とみなしたときも、返事の中の続きの印が別の動画なら使わない
+        const pageVid = [page.nextToken, ...page.replyTokens].map(ytVideoIdFromCommentContinuation).find(Boolean);
+        if (pageVid && pageVid !== v) return;
         const kind = sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '';
         const comments = takePage(page, false, kind);
         post(comments);
