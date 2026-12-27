@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "95df913a722a7124121a3abc8213928303c37c1b",
+  "base": "de86a32bc7f7e9c8d90020bd111f82cb2ceccf40",
+  "at": "2026-12-27T20:27:03+00:00",
+  "fixedBy": "claude",
+  "what": "会場の記録件数の最後の書き込みを捨てない・+N件にお知らせとギフトの行を数えない",
+  "why": "TikTok のライブで記録 0件のまま止まった",
+  "focus": "タイマーの取り残し・二重書き・古い件数での上書き",
+  "files": [
+    ".pending-changelog/live-record-count-stuck-zero.md",
+    "extension-youtube/src/background-entry.js",
+    "src/lib/laneHeatTracker.js",
+    "src/lib/laneHeatTracker.test.js",
+    "src/lib/youtube/summaryChromeWriter.js",
+    "src/lib/youtube/summaryChromeWriter.test.js",
+    "tests/e2e/tiktok-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
