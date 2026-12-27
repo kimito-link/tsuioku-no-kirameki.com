@@ -22,7 +22,7 @@ import { nicoVideoWatchCardHeadHtml, nicoVideoWatchCardInnerHtml } from '../lib/
 import { vodVideoWatchCardHeadHtml, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml, videoTopStatsModel, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
 import { shouldMarkVideoWatch, videoSurfacePeople } from '../lib/videoWatch/videoSurfaceRoster.js';
-import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { VIDEO_COMMENT_FEED_BAR_CSS, VIDEO_FEED_END_DONE, VIDEO_FEED_END_MORE, videoFeedEndLine, videoFeedPhase } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
@@ -276,7 +276,15 @@ export function askVideoCommentsMore(el, opts = {}) {
   }
   // コメントの続きを読む仕組みが無いページ(ニコ動・録画): ページに読み直してもらうだけ。ページが持つ分は既に出ているので繰り返さない
   try { lastInstalledBoard?.askPageToReread(true); } catch { /* 頼めなくても一覧は残す */ } // v0.1.2369: 下まで送ったので、続きがあるサービス(Twitch 録画)は次の 1 ページも足す
-  return 'done';
+  // 読めずに止まっている間は、失敗として数えさせる(間をあけ、続けて失敗したら自動では頼まない)
+  return videoFeedPhase(/** @type {any} */ (el).__nlsbCommentFeed) === 'failed' ? 'failed' : 'done';
+}
+
+/** 一番下の 1 行。カードが読み込みの状態を持たないときは、進捗バーの残りで見る @param {any} el */
+function boardEndLine(el) {
+  const feed = el.__nlsbCommentFeed;
+  if (feed && Object.keys(feed).length) return videoFeedEndLine(feed);
+  return hasMoreVideoComments(el) ? { text: VIDEO_FEED_END_MORE, kind: /** @type {const} */ ('feed') } : { text: VIDEO_FEED_END_DONE, kind: /** @type {const} */ ('done') };
 }
 
 /** v0.1.2354: YouTube のコメントの続きがまだあるか(読み込み中・進捗が残っているあいだも「ある」) @param {Element} el */
@@ -308,11 +316,12 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     if (opts.board) {
       try {
         el.__nlsbBoard = opts.board;
+        el.__nlsbCommentFeed = opts.card?.commentFeed || null;
         const people = opts.board.contentKind === 'video' ? videoSurfacePeople(opts.board.rows).length : 0;
         if (people > 0) el.dataset.nlSurfacePeople = String(people);
         else delete el.dataset.nlSurfacePeople;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
-        hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
+        hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), endLine: () => boardEndLine(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     // 配信者カードの顔が読めなければ、ライブと同じ「未取得」の札にする(白い丸を残さない)

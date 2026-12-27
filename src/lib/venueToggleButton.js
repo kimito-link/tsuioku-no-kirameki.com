@@ -18,7 +18,8 @@ export const VENUE_TOGGLE_CSS = `
     position: fixed;
     right: 20px;
     bottom: 20px;
-    z-index: 2147483000;
+    /* 画面の下いっぱいに出るパネル(2147483646)に隠れない。同じ値なら後ろに置かれたこちらが上になる */
+    z-index: 2147483646;
     min-height: 44px;
     padding: 12px 20px;
     border: 2px solid rgb(255 255 255 / 90%);

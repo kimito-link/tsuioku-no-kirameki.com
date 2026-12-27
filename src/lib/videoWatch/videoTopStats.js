@@ -12,7 +12,7 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { videoCardRecordedCount } from './videoSurfaceRoster.js';
@@ -159,11 +159,12 @@ export function videoRecordedHowTo(card, recorded) {
   if (cf) {
     const wall = videoFeedWallText(platform, cf);
     if (wall) return wall;
-    if (cf.loading === true) return '続きを読み込み中…';
-    if (cf.error && cf.retrying === true) return VIDEO_FEED_RETRYING_TEXT;
-    if (cf.error) return '続きの取得に失敗しました';
-    if (cf.full === true) return '読み込み上限まで到達';
-    if (cf.done === true) {
+    const phase = videoFeedPhase(cf);
+    if (phase === 'loading') return '続きを読み込み中…';
+    if (phase === 'retrying') return VIDEO_FEED_RETRYING_TEXT;
+    if (phase === 'failed') return '続きの取得に失敗しました';
+    if (phase === 'full') return '読み込み上限まで到達';
+    if (phase === 'done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
       const short = feedShortfall(c);
@@ -231,13 +232,13 @@ export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
   // ログインや会員の種類が要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
-  if (!cf || videoFeedWallErrorText(cf.error)) return { state: 'none', label: '' };
-  if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
-  if (cf.done === true) {
-    return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
-  }
-  if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' }; // 続きが残っているので「完了」と言わない
-  if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  const phase = videoFeedPhase(cf);
+  if (!cf || phase === 'wall') return { state: 'none', label: '' };
+  if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
+  // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
+  if (phase === 'full') return { state: 'done', label: '上限まで読み込みました' };
+  if (phase === 'done') return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
+  if (phase === 'loading') return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)

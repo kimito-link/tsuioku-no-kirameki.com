@@ -1,0 +1,72 @@
+{
+  "reviewedSha": "2d79906f3671d7436f628d100f0bd35961bbe0e3",
+  "base": "5c80b6528ea9a5e321dd78e54470b0c19ebbaacc",
+  "at": "2026-12-27T22:22:29+00:00",
+  "fixedBy": "claude",
+  "what": "動画・録画の読み込み状態とギフトの個数を1か所にする。声を替えた直後の読み上げ停止・会場の記録の数の遅れ・会場ボタンがパネルに隠れるのを直す",
+  "why": "画面ごとに数と言葉が食い違っていた。声の依頼を途中で切ると75秒頼めない。会場ボタンを押しても開かないことがあった",
+  "focus": "状態の判定・個数・声の作り置き・会場の数字の帯・ボタンの重なり",
+  "files": [
+    ".cross-review/20261227-4f93d17a.json",
+    ".pending-changelog/recorded-gift-count-and-load-limit.md",
+    ".pending-changelog/venue-button-under-panel.md",
+    ".pending-changelog/voice-switch-and-live-record-count.md",
+    "src/extension/hydrateNicoVideoVenueMore.js",
+    "src/extension/nico-video-watch-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/niconico/nicoVideoCommentWalk.js",
+    "src/lib/niconico/nicoVideoCommentWalk.test.js",
+    "src/lib/tiktok/ttVodCommentFeed.js",
+    "src/lib/tiktok/ttVodCommentFeed.test.js",
+    "src/lib/twitchVodReplayParser.js",
+    "src/lib/twitchVodReplayParser.test.js",
+    "src/lib/venueStatCardsSelf.js",
+    "src/lib/venueStatCardsSelf.test.js",
+    "src/lib/venueStatStrip.js",
+    "src/lib/venueStatStrip.test.js",
+    "src/lib/venueToggleButton.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/giftUnitsEverySurface.test.js",
+    "src/lib/videoWatch/pagedCommentShapes.test.js",
+    "src/lib/videoWatch/twitchVodMassGift.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.extra.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoCommentRows.js",
+    "src/lib/videoWatch/videoLoadDoneCue.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopSupporters.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodCommentsFromDom.test.js",
+    "src/lib/voiceAssignmentPrefetch.js",
+    "src/lib/voiceAssignmentPrefetch.test.js",
+    "src/lib/voicePlayer.test.js",
+    "src/lib/voicePlayerMute.test.js",
+    "src/lib/whowatch/wwArchiveSeed2366.test.js",
+    "src/lib/youtube/ytMembershipGift.js",
+    "src/lib/youtube/ytSideCommentFeed2308.test.js",
+    "tests/e2e/nico-video-past-log-walk.spec.js",
+    "tests/e2e/venue-toggle-not-covered.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

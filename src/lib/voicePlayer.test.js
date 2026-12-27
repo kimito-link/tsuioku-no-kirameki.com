@@ -514,7 +514,7 @@ describe('VoicePlayer', () => {
     const stopCurrent = vi.fn();
     player.stopCurrent = stopCurrent;
     listener({ nls_voice_assignments_v1: { newValue: { a1: { styleId: 3 } } } }, 'local');
-    expect(abort.signal.aborted).toBe(true);
+    expect(abort.signal.aborted).toBe(false); // 切るとエンジンがいつ空くか分からず、75秒は次を頼めない
     expect(player.prefetches.has(item)).toBe(false);
     expect(stopCurrent).not.toHaveBeenCalled();
     player.resolveVoice = resolveVoiceForUser;

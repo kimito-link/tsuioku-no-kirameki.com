@@ -26,11 +26,9 @@ export function buildVideoTopSupporters(board, max = VENUE_TOP_SUPPORTERS_BAR) {
   const top = (Array.isArray(board?.rows) ? board.rows : [])
     .filter((/** @type {any} */ r) => isVideoSeatAuthor(r) && !isCreatorRow(r)) // 投稿者本人は応援する側ではない
     .map((/** @type {any} */ row) => {
-      const giftCount = Math.max(0, Number(row.giftCount) || 0);
       return {
         row,
-        giftCount,
-        score: resolveVenueRegularScore({ count: videoRowCommentCount(row), hasGift: giftCount > 0 }),
+        score: resolveVenueRegularScore({ count: videoRowCommentCount(row), hasGift: Number(row.giftCount) > 0 }),
         reactions: reactionHeatScore(videoRowReactions(row))
       };
     })
@@ -38,7 +36,7 @@ export function buildVideoTopSupporters(board, max = VENUE_TOP_SUPPORTERS_BAR) {
     .slice(0, max);
   const model = buildVideoVenueGridModel({ ...board, rows: top.map((/** @type {any} */ x) => x.row) }, { maxSeats: max });
   const seatById = new Map((model ? model.bands : []).flatMap((b) => b.seats).map((x) => [x.userId, x]));
-  return top.flatMap((/** @type {any} */ { row, giftCount }, /** @type {number} */ i) => {
+  return top.flatMap((/** @type {any} */ { row }, /** @type {number} */ i) => {
     const seat = seatById.get(String(row.id).trim());
     if (!seat) return [];
     return [{
@@ -48,8 +46,7 @@ export function buildVideoTopSupporters(board, max = VENUE_TOP_SUPPORTERS_BAR) {
         ...seat,
         userId: seat.tileUserId,
         avatar: seat.avatarUrl,
-        hasGift: giftCount > 0,
-        giftCount,
+        hasGift: seat.giftCount > 0,
         lastText: seat.text
       }
     }];

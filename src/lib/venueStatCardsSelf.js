@@ -132,19 +132,22 @@ export function createStatMirrorLiveness(opts = {}) {
  * @returns {{ tick: (nowMs: number, ctx: { liveId: string, mirrorFresh: boolean, recordedCount?: number|null }) => boolean,
  *   poke: () => void, pokeIfSourceChanged: (changes: Record<string, unknown>|null|undefined) => boolean,
  *   diag: () => { runs: number, built: number, failed: number, lastAt: number } }}
- *   tick は取りに行ったら true(間隔内・鏡が新しい・取得中は false)
+ *   tick は取りに行ったら true(間隔内・取得中・材料が変わっておらず鏡が新しいときは false)
  */
 export function createVenueStatSelfPoller(deps) {
   const intervalMs = Number(deps?.intervalMs) > 0 ? Number(deps.intervalMs) : VENUE_STAT_SELF_INTERVAL_MS;
   const retryMs = Math.min(intervalMs, Number(deps?.retryMs) > 0 ? Number(deps.retryMs) : VENUE_STAT_SELF_RETRY_MS);
   let lastAt = 0;
   let inflight = false;
+  /** 件数の材料が変わった。横の欄が開いていても1回取り、欄の描き直しを待たずに記録の数を進める(2026-12-28 混んだ PC で最大9秒遅れた)。 */
+  let sourceChanged = false;
   const d = { runs: 0, built: 0, failed: 0, lastAt: 0 };
   return {
     tick(nowMs, ctx) {
-      if (inflight || !ctx || !ctx.liveId || ctx.mirrorFresh) return false;
+      if (inflight || !ctx || !ctx.liveId || (ctx.mirrorFresh && !sourceChanged)) return false;
       if (lastAt && nowMs - lastAt < intervalMs) return false;
       lastAt = nowMs;
+      sourceChanged = false;
       inflight = true;
       d.runs += 1;
       d.lastAt = nowMs;
@@ -188,6 +191,7 @@ export function createVenueStatSelfPoller(deps) {
       if (!changes || typeof changes !== 'object') return false;
       if (!Object.keys(changes).some((k) => /_video_watch_card_v\d+$/.test(k) || k.startsWith('ytm:sum:v1:') || k.startsWith('sum:v1:'))) return false;
       lastAt = 0;
+      sourceChanged = true;
       return true;
     },
     diag: () => ({ ...d })

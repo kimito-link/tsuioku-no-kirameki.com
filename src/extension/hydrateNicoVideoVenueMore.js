@@ -2,6 +2,7 @@
 // 最初の 24 人はカードの HTML。続きは「続きを見る」で 24 人ずつ。全員を一度に DOM へ入れない。
 // 新しい Observer・タイマー・通信は使わない。覚えておく人数は、消えない枠(ホスト)に置く。
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, nicoVideoVenueMoreLabel, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
+import { VIDEO_FEED_END_DONE } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { negativeVisibilitySig } from '../lib/moodPrefs.js';
 import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 
@@ -60,7 +61,6 @@ export const NICO_VIDEO_VENUE_RETRY_MAX_MS = 30000;
 /** v0.1.2359(レビュー③): 頼んでも増えない空振りがこの回数続いたら、自動では頼まない(押す・増えたら数え直す) */
 export const NICO_VIDEO_VENUE_RETRY_LIMIT = 5;
 /** 続きのコメントがあるのに全員描き終えたとき、下端の一行に出す文 */
-export const NICO_VIDEO_VENUE_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
 
 /**
  * @typedef {{ lastSeatsAt: number, lastFeedAt: number, askedCount: number, streak: number, pending: boolean, timer: any, dueAt: number, scrolled: boolean, onScroll: (() => void) | null }} PagingState
@@ -98,11 +98,11 @@ const loadedCount = (b, host) => {
 
 /**
  * @param {HTMLElement & { __nlsbBoard?: any }} host
- * @param {{ onReachEnd?: (intent?: { issue?: boolean }) => (boolean | 'busy' | 'inflight' | 'started' | 'failed' | 'empty' | 'done' | void), hasMoreFeed?: () => boolean }} [opts]
+ * @param {{ onReachEnd?: (intent?: { issue?: boolean }) => (boolean | 'busy' | 'inflight' | 'started' | 'failed' | 'empty' | 'done' | void), endLine?: () => { text: string, kind: 'feed' | 'done' } }} [opts]
  *   onReachEnd: 全員を描いたあと一番下まで送ったとき(コメントの続きを 1 ページ頼む。'all' は使わない)。
  *     'started'/true = 今頼んだ。'inflight'/'busy' = 前の読み込みが途中(頼まない・数えない・予算は戻さない)。
  *     'failed'/'empty' = 0 件か失敗で確定(1 回だけ数える)。'done'/false = もう続きは無い(ここでだけ予算を戻して止める)。
- *   hasMoreFeed: コメントの続きがまだあるか(あれば全員描いても「すべて表示しました」にしない)
+ *   endLine: 全員を描き終えたときの一番下の 1 行(会場と同じ videoFeedEndLine)
  */
 export function hydrateNicoVideoVenueMore(host, opts = {}) {
   if (!host || host.nodeType !== 1) return;
@@ -111,7 +111,7 @@ export function hydrateNicoVideoVenueMore(host, opts = {}) {
   shownByHost.set(host, shown);
   if (board) withVideoBoardScrollAnchor(host, () => paintShown(host, board, shown));
   /** @type {any} */ (host).__nlsbNvvReachEnd = typeof opts.onReachEnd === 'function' ? opts.onReachEnd : null;
-  /** @type {any} */ (host).__nlsbNvvHasMoreFeed = typeof opts.hasMoreFeed === 'function' ? opts.hasMoreFeed : null;
+  /** @type {any} */ (host).__nlsbNvvEndLine = typeof opts.endLine === 'function' ? opts.endLine : null;
   paintDoneLine(host);
   if (host.getAttribute('data-nl-nvv-bound') === '1') {
     // 描き直し(新しいコメントが届いた)のたび: 一番下にいれば、スクロールを待たずに次へ(途中で止まらない)
@@ -168,16 +168,14 @@ function showMore(host) {
   return true;
 }
 
-/** 全員描いたが、コメントの続きがまだある: 「すべて表示しました」ではなく「続きを見る」(押しても読める) @param {HTMLElement} host */
+/** 全員描いたあとの 1 行。読み終わったときだけ「すべて表示しました」(続きがある・失敗したときは押せば読める) @param {HTMLElement} host */
 function paintDoneLine(host) {
   const line = host.querySelector('.nlsb-nvv__more--done, [data-nl-nvv-feed]');
   if (!line) return;
-  const fn = /** @type {any} */ (host).__nlsbNvvHasMoreFeed;
-  let more = false;
-  try { more = typeof fn === 'function' && fn() === true; } catch { more = false; }
-  const text = more ? NICO_VIDEO_VENUE_MORE_FEED : 'すべて表示しました';
+  const fn = /** @type {any} */ (host).__nlsbNvvEndLine;
+  const { text, kind } = typeof fn === 'function' ? fn() : { text: VIDEO_FEED_END_DONE, kind: 'done' };
   if (line.textContent !== text) line.textContent = text;
-  if (more) {
+  if (kind === 'feed') {
     line.setAttribute('data-nl-nvv-feed', '1');
     line.classList.remove('nlsb-nvv__more--done');
     line.setAttribute('role', 'button');

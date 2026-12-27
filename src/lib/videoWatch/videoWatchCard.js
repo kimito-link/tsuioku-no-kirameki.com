@@ -182,7 +182,7 @@ export function vodCommentsInPageOrder(authors) {
         postedAtMs: Number(a?.postedAtMs) > 0 ? Math.floor(Number(a.postedAtMs)) : 0,
         ...(Number(c?.writtenAtMs) > 0 ? { writtenAtMs: Math.floor(Number(c.writtenAtMs)) } : {}),
         ...(c?.replyToName ? { replyToName: String(c.replyToName), replyLevel: 1, parentId: String(c.parentId || '') } : {}),
-        ...(c?.paid || c?.giftName ? { paid: true, giftName: String(c.giftName || ''), amount: Number(c.amount) > 0 ? Number(c.amount) : 0 } : {}),
+        ...(c?.paid || c?.giftName ? { paid: true, giftName: String(c.giftName || ''), amount: Number(c.amount) > 0 ? Number(c.amount) : 0, ...(Number(c.giftCount) > 1 ? { giftCount: Number(c.giftCount) } : {}) } : {}),
         ...(c?.parentId ? { parentId: c.parentId } : {}),
         ...(c?.likeCount != null ? { likeCount: c.likeCount } : {}),
         ...(c?.replyCount != null ? { replyCount: c.replyCount } : {}),
