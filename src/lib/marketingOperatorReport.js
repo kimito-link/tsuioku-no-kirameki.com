@@ -4,6 +4,7 @@
  * 同じ順で出し、埋まらない章は落とす。記録とページ DOM に無い数字は作らない。
  */
 
+import { isBackfilledComment } from './commentBeforeOpen.js';
 import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { toEpochMs } from './timeAuthority.js';
 import { JST_OFFSET_MS, jstParts } from './kouhaku/time.js';
@@ -1263,13 +1264,13 @@ const SILENT_SPAN_MIN_MS = 15 * 60_000;
 export function silentSpanBeforeOpen(comments) {
   let toMs = Infinity;
   for (const c of comments) {
-    const at = c?.skipVoice === true ? 0 : capturedAtOf(c);
+    const at = isBackfilledComment(c) ? 0 : capturedAtOf(c);
     if (at && at < toMs) toMs = at;
   }
   if (toMs === Infinity) return null;
   let fromMs = 0;
   for (const c of comments) {
-    const at = c?.skipVoice === true ? capturedAtOf(c) : 0;
+    const at = isBackfilledComment(c) ? capturedAtOf(c) : 0;
     if (at < toMs && at > fromMs) fromMs = at;
   }
   return fromMs && toMs - fromMs >= SILENT_SPAN_MIN_MS ? { fromMs, toMs } : null;
