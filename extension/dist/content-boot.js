@@ -63,7 +63,8 @@
     position: fixed;
     right: 20px;
     bottom: 20px;
-    z-index: 2147483000;
+    /* \u753B\u9762\u306E\u4E0B\u3044\u3063\u3071\u3044\u306B\u51FA\u308B\u30D1\u30CD\u30EB(2147483646)\u306B\u96A0\u308C\u306A\u3044\u3002\u540C\u3058\u5024\u306A\u3089\u5F8C\u308D\u306B\u7F6E\u304B\u308C\u305F\u3053\u3061\u3089\u304C\u4E0A\u306B\u306A\u308B */
+    z-index: 2147483646;
     min-height: 44px;
     padding: 12px 20px;
     border: 2px solid rgb(255 255 255 / 90%);
