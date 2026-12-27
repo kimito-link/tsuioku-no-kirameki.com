@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1884 件
+## ⚠️ 役割コメントが無いソース 24 / 1887 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (276)
+- 📁 **.cross-review/** (279)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -327,14 +327,17 @@
   - `20261227-81c4452d.json`
   - `20261227-8620eabe.json`
   - `20261227-961fd378.json`
+  - `20261227-96e60c53.json`
   - `20261227-9aa94dc5.json`
   - `20261227-a5a44a21.json`
   - `20261227-ab38a3c5.json`
   - `20261227-b8100678.json`
+  - `20261227-c008d8a0.json`
   - `20261227-c0add30e.json`
   - `20261227-c22fd0d3.json`
   - `20261227-db15d457.json`
   - `20261227-de97ea82.json`
+  - `20261227-e010cabc.json`
   - `20261227-e16908fb.json`
   - `20261227-e245d084.json`
   - `20261227-e4129b55.json`
@@ -1649,7 +1652,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3977)
+- 📁 **src/** (3982)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2207,7 +2210,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3432)
+  - 📁 **lib/** (3437)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2294,11 +2297,13 @@
       - `schema.test.js`
       - `validateAndMerge.test.js`
       - `validateLiveMcpSnapshot.js` — Canonical Snapshot の構造検証。schema.js の isCanonicalLiveSnapshot より詳細な
-    - 📁 **mixch/** (8)
+    - 📁 **mixch/** (10)
       - `mxCommentInput.js` — ミクチャの公式コメント欄を探す(会場の「ここから発言」は拾わない)。
       - `mxCommentInput.test.js`
       - `mxGiftImages.js` — ミクチャのギフトの絵を resource_id から引く(バックグラウンドで使う・council/mixch-support-PLAN.md)。
       - `mxGiftImages.test.js`
+      - `mxMovieCommentFeed.js` — 【層】L1 小さな状態(DOM / storage / Observer は持たない)
+      - `mxMovieCommentFeed.test.js`
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
@@ -2502,7 +2507,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (103)
+    - 📁 **videoWatch/** (104)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2511,6 +2516,7 @@
       - `kickVodReplay2247.test.js`
       - `otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
       - `otherPlatformsVodParser.test.js`
+      - `pagedCommentFeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / Observer は持たない)
       - `platformOfficialMetrics2285.test.js`
       - `primeVideoGridFirstPage.extra.test.js`
       - `primeVideoGridFirstPage.js` — open?: boolean,
@@ -4905,6 +4911,8 @@
     - `speechEvidence.test.js`
     - `srcKeyFingerprint.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `srcKeyFingerprint.test.js`
+    - `stableDisplayRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `stableDisplayRows.test.js`
     - `stallTrace.js` — 画面が止まったときの記録。時刻・長さ・拡張のファイル名とドメインだけ。
     - `stallTrace.test.js`
     - `stallTrace.wiring.test.js`
@@ -5719,7 +5727,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (251)
+- 📁 **tests/** (252)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5733,7 +5741,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (229)
+  - 📁 **e2e/** (230)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5953,6 +5961,7 @@
     - `venue-voice-switch-1281.spec.js`
     - `venue-window-video.spec.js`
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
+    - `video-comment-feed.spec.js`
     - `viewer-surge-panel-note.spec.js`
     - `voice-all-platforms.spec.js`
     - `voice-foreign-superchat.spec.js`

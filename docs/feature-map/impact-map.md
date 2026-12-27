@@ -1537,6 +1537,7 @@
 | `src/lib/silentFailureCells.js` | 1 | 状態速報ページ |
 | `src/lib/singleFlightByKey.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/sourceProvenance.js` | 1 | 状態速報ページ |
+| `src/lib/stableDisplayRows.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/stallTrace.js` | 1 | 状態速報ページ |
 | `src/lib/standalonePopupClose.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/statCardsMirrorDom.js` | 1 | ポップアップ(応援レーン) |
