@@ -1017,6 +1017,7 @@
 | `src/extension/content-entry.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/extension/ext-census-sw.js` | 1 | バックフィル SW |
 | `src/extension/fanLinkClient.js` | 1 | 状態速報ページ |
+| `src/extension/followTasteConsent.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/hydrateNicoVideoVenueMore.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/live-ranking-entry.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |
 | `src/extension/liveDirectComments.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |

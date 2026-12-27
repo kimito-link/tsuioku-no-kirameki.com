@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1878 件
+## ⚠️ 役割コメントが無いソース 24 / 1879 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (267)
+- 📁 **.cross-review/** (271)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -311,7 +311,9 @@
   - `20261226-e1fc2e66.json`
   - `20261226-f061cf2a.json`
   - `20261226-f992d424.json`
+  - `20261227-0287d7e1.json`
   - `20261227-0abcd536.json`
+  - `20261227-0eb2666c.json`
   - `20261227-3391ea11.json`
   - `20261227-3707a0c6.json`
   - `20261227-43291295.json`
@@ -324,12 +326,14 @@
   - `20261227-8620eabe.json`
   - `20261227-961fd378.json`
   - `20261227-9aa94dc5.json`
+  - `20261227-a5a44a21.json`
   - `20261227-ab38a3c5.json`
   - `20261227-b8100678.json`
   - `20261227-c0add30e.json`
   - `20261227-db15d457.json`
   - `20261227-e16908fb.json`
   - `20261227-e245d084.json`
+  - `20261227-e4129b55.json`
   - `20261227-e4758f2d.json`
   - `20261227-e9d8e0ed.json`
   - `20261227-fc27fb31.json`
@@ -5698,7 +5702,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (244)
+- 📁 **tests/** (246)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5712,7 +5716,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (222)
+  - 📁 **e2e/** (224)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5934,7 +5938,9 @@
     - `voice-nico-before-open.spec.js`
     - `voicevox-guide.spec.js`
     - `watch-messaging.spec.js`
+    - `whowatch-event-board.spec.js`
     - `whowatch-recording.spec.js`
+    - `whowatchPage.js` — ふわっちの視聴ページの代わり(作り物の応答)と、拡張を読み込んだブラウザ。
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-replay-to-live.spec.js`
     - `youtube-video-board-2263.spec.js`
