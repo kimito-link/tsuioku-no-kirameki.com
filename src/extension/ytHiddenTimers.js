@@ -93,18 +93,40 @@ export function relayYtHiddenTicks(win, chrome) {
   };
   doc.addEventListener('visibilitychange', () => (doc.hidden ? connect() : close()));
   connect();
-  // 裏方が途中で止まると、切れた知らせが来ないまま合図だけ止まる(2026-12-28 会社PC)。来なくなったらつなぎ直す
+  // 裏方が途中で止まると、切れた知らせが来ないまま合図だけ止まる(2026-12-28 会社PC)。
+  //   裏方が動き直した知らせでつなぎ直す。下の見張りもページのタイマーなので、隠れて5分を過ぎると当てにできない
+  chrome.runtime.onMessage.addListener((/** @type {any} */ msg) => {
+    if (msg?.type !== TICK) return;
+    close();
+    connect();
+  });
   win.setInterval(() => {
     if (port && Date.now() - lastTickAt > SILENT_MS) close();
     connect();
   }, CHECK_MS);
 }
 
-/** 裏方で、つながっている間だけ合図を送る。 @param {any} chrome */
+/**
+ * 裏方で、つながっている間だけ合図を送る。つながっている間は目覚ましも掛け、裏方が止まっても30秒以内に動き直させる。
+ * 動き始めたら YouTube のタブへ知らせ、前の線を切ってつなぎ直してもらう。
+ * @param {any} chrome
+ */
 export function serveYtHiddenTicks(chrome) {
+  const ports = new Set();
   chrome.runtime.onConnect.addListener((/** @type {any} */ port) => {
     if (port.name !== TICK) return;
+    ports.add(port);
+    chrome.alarms.create(TICK, { periodInMinutes: 0.5 });
     const timer = setInterval(() => port.postMessage(0), TICK_MS);
-    port.onDisconnect.addListener(() => clearInterval(timer));
+    port.onDisconnect.addListener(() => {
+      clearInterval(timer);
+      ports.delete(port);
+    });
+  });
+  chrome.alarms.onAlarm.addListener((/** @type {any} */ alarm) => {
+    if (alarm.name === TICK && ports.size === 0) chrome.alarms.clear(TICK);
+  });
+  chrome.tabs.query({ url: 'https://www.youtube.com/*' }).then((/** @type {any[]} */ tabs) => {
+    for (const tab of tabs) chrome.tabs.sendMessage(tab.id, { type: TICK }).catch(() => {}); // 読み込み中などで受け手が無いタブ
   });
 }

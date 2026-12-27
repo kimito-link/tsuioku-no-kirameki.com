@@ -78,7 +78,7 @@ it('チャット欄でないページのタイマーは触らない', () => {
   expect(win.setTimeout).toBe(before);
 });
 
-it('隠れている間だけ裏方につながり、切れたらつなぎ直す', () => {
+it('隠れている間だけ裏方につながり、切れたらつなぎ直す', async () => {
   /** @type {any} */
   let onConnect;
   /** @type {any[]} */
@@ -86,11 +86,16 @@ it('隠れている間だけ裏方につながり、切れたらつなぎ直す'
   const event = () => {
     /** @type {any[]} */
     const fns = [];
-    return { addListener: (/** @type {any} */ fn) => fns.push(fn), emit: () => fns.forEach((fn) => fn()) };
+    return { addListener: (/** @type {any} */ fn) => fns.push(fn), emit: (/** @type {any} */ value) => fns.forEach((fn) => fn(value)) };
   };
+  const onMessage = event();
+  const onAlarm = event();
   const chrome = {
+    alarms: { create: vi.fn(), clear: vi.fn(), onAlarm },
+    tabs: { query: async () => [{ id: 1 }], sendMessage: async (/** @type {number} */ _id, /** @type {any} */ msg) => onMessage.emit(msg) },
     runtime: {
       id: 'x',
+      onMessage,
       onConnect: { addListener: (/** @type {any} */ fn) => (onConnect = fn) },
       connect: ({ name = '' }) => {
         const client = { onMessage: event(), onDisconnect: event(), disconnect: () => server.onDisconnect.emit() };
@@ -102,6 +107,7 @@ it('隠れている間だけ裏方につながり、切れたらつなぎ直す'
     }
   };
   serveYtHiddenTicks(chrome);
+  await vi.advanceTimersByTimeAsync(0);
   const win = throttledWindow();
   const ticks = vi.fn();
   win.document.addEventListener(TICK, ticks);
@@ -121,7 +127,16 @@ it('隠れている間だけ裏方につながり、切れたらつなぎ直す'
   ports[1].client.onDisconnect.emit(); // 切れた知らせが来る止まり方
   vi.advanceTimersByTime(60_000);
   expect(ports).toHaveLength(3);
+  expect(chrome.alarms.create).toHaveBeenCalledWith(TICK, { periodInMinutes: 0.5 });
+  onAlarm.emit({ name: TICK });
+  expect(chrome.alarms.clear).not.toHaveBeenCalled();
+  ports[2].server.onDisconnect.emit();
+  serveYtHiddenTicks(chrome); // 裏方が動き直した。ページのタイマーを待たずにつなぎ直す
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ports).toHaveLength(4);
   show(true);
+  onAlarm.emit({ name: TICK });
+  expect(chrome.alarms.clear).toHaveBeenCalledWith(TICK);
   ticks.mockClear();
   vi.advanceTimersByTime(5000);
   expect(ticks).not.toHaveBeenCalled();
