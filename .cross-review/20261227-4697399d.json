@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "4697399df5ede348ebbe1a3a46f4a52625733cd3",
+  "base": "927977991d104adeb4e3c264b16d6add61ad91c9",
+  "at": "2026-12-27T08:17:03+00:00",
+  "fixedBy": "claude",
+  "what": "チャンネルの /live で開いた横の欄に記録とシェアを出す",
+  "why": "仮の配信キーのままタブと記録を照合し、動画 id の記録に当たらなかった",
+  "focus": "別の配信の記録を混ぜないか、知らせの繰り返しが起きないか",
+  "files": [
+    ".pending-changelog/yt-channel-live-panel.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/youtube/ytPanelExportTarget.js",
+    "src/lib/youtube/ytPanelExportTarget.test.js",
+    "tests/e2e/share-card.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
