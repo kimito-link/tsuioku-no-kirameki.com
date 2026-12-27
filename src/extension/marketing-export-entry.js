@@ -37,6 +37,7 @@ import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.
 import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
 loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
+import { hasFollowTasteConsent, paintFollowTaste } from './followTasteConsent.js';
 import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
 import { hasBroadcasterKey, listPastSameBroadcasterLiveIds, PAST_SAME_BROADCASTER_SCAN_LIMIT, readEarlierBroadcasts, sortProgramsNewestFirst } from '../lib/pastSameBroadcasterLiveIds.js';
 import { startedAtOfComments } from '../lib/atmosphereBalance.js';
@@ -526,8 +527,19 @@ function markTabFinished(state) {
   }
 }
 
-/** @param {string} text */
-function showDoneStage(text) {
+/** 同意のあと、同じ配信のレポートを作り直す */
+function rebuildReport() {
+  document.getElementById('mktDoneStage')?.classList.remove('is-visible');
+  const wait = document.getElementById('mktWaitStage');
+  if (wait) wait.style.display = 'flex';
+  clearTabFinished();
+  document.title = marketingExportTabTitle('wait');
+  startWaitCharCycle();
+  void runExport(liveIdFromUrl());
+}
+
+/** @param {string} text @param {boolean} offerFollowTaste */
+function showDoneStage(text, offerFollowTaste) {
   stopWaitCharCycle();
   markTabFinished('done');
   document.title = marketingExportTabTitle('done');
@@ -537,6 +549,7 @@ function showDoneStage(text) {
   if (wait) wait.style.display = 'none';
   if (doneText) doneText.textContent = text;
   paintSupporterStatusNotice();
+  void paintFollowTaste(offerFollowTaste, rebuildReport);
   if (done) done.classList.add('is-visible');
 }
 
@@ -1011,6 +1024,20 @@ async function runExport(lid) {
     const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind, vposBaseAtMs: reportVposBaseAtMs, programBeginAtMs: reportProgramStartAtMs });
     mktProf.mark('aggregate');
 
+    // v0.1.1661: popup の「共有用に伏せる」設定を使う。別タブ化後は false 固定で、伏せたつもりのHTMLに実名・サムネURLが出ていた。
+    //   読めないとき(storage エラー)は伏せる側に倒す(実名を出さない)。
+    let maskShareLabels = true;
+    try {
+      const maskBag = await chrome.storage.local.get(KEY_MARKETING_EXPORT_MASK_LABELS);
+      maskShareLabels = normalizeMarketingExportMaskLabels(maskBag?.[KEY_MARKETING_EXPORT_MASK_LABELS]);
+    } catch {
+      maskShareLabels = true;
+    }
+    // 伏せるレポートには人の名前の表を出さないので、フォロー一覧も読まない
+    const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid);
+    const fetchFollowingList = followTasteEligible && (await hasFollowTasteConsent());
+    if (fetchFollowingList) setWaitStageText('コメントした人のフォロー先を調べています…（30秒ほど）', 45);
+
     /** 同じ配信者の配信だと確かめられた過去の配信(分からなければ undefined=「今回は見かけなかった人」を出さない)。 @type {string[] | undefined} */
     let pastSameBroadcasterLiveIds;
     /** 同じ配信者の、今の配信より前の配信(「前向きなコメント」の常連さんと比べ)。件数の多い配信でも読む。 @type {{ liveId: string, comments: import('../lib/commentRecord.js').StoredComment[] }[]} */
@@ -1025,7 +1052,7 @@ async function runExport(lid) {
       kokenGiftResp,
       broadcasterProfileForMkt
     ] = await Promise.all([
-      attachCommenterFollowToReport(report, lid, { cacheOnly: true }, buildHtmlReportDeps(snapshot)),
+      attachCommenterFollowToReport(report, lid, { cacheOnly: true, fetchFollowingList }, buildHtmlReportDeps(snapshot)),
       (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
@@ -1150,15 +1177,6 @@ async function runExport(lid) {
 
     setWaitStageText('分析中… (3/3) HTML生成', 75);
     await yieldToBrowserPaint();
-    // v0.1.1661: popup の「共有用に伏せる」設定を使う。別タブ化後は false 固定で、伏せたつもりのHTMLに実名・サムネURLが出ていた。
-    //   読めないとき(storage エラー)は伏せる側に倒す(実名を出さない)。
-    let maskShareLabels = true;
-    try {
-      const maskBag = await chrome.storage.local.get(KEY_MARKETING_EXPORT_MASK_LABELS);
-      maskShareLabels = normalizeMarketingExportMaskLabels(maskBag?.[KEY_MARKETING_EXPORT_MASK_LABELS]);
-    } catch {
-      maskShareLabels = true;
-    }
     if (!maskShareLabels) for (const c of comments) noteFaceName(c.userId, c.nickname);
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
@@ -1300,7 +1318,8 @@ async function runExport(lid) {
     playReportCompleteVoiceSequence();
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
+      followTasteEligible
     );
   } catch (e) {
     const msg = String(

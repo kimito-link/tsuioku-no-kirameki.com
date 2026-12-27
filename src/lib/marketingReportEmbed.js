@@ -16,6 +16,10 @@ export function cloneReportForJsonEmbed(report, maskShareLabels) {
   const r = /** @type {MarketingReport} */ (JSON.parse(JSON.stringify(report)));
   // アイコン付きユーザー一覧の候補(種別ごと 60 名・集計で選んだ人)は画面を組み立てる材料。JSON には入れない(上位の人は topUsers にある)
   delete r.thumbGridUsers;
+  // 人ごとのフォロー一覧と、集計に出す人の名前の表も、画面を組み立てる材料。伏せ字の設定に関係なく JSON に入れない
+  const follow = /** @type {{ commenterFollowingListCache?: unknown, commonFolloweeProfiles?: unknown }} */ (r);
+  delete follow.commenterFollowingListCache;
+  delete follow.commonFolloweeProfiles;
   if (!maskShareLabels) return r;
   /** @param {import('./marketingAggregate.js').UserCommentProfile} u */
   const maskUser = (u) => ({

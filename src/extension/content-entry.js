@@ -45,7 +45,6 @@ import {
   KEY_DEEP_HARVEST_QUIET_UI,
   KEY_SELF_POSTED_RECENTS,
   KEY_COMMENTER_FOLLOW_CACHE,
-  KEY_COMMENTER_FOLLOWING_LIST_CACHE,
   KEY_COMMENT_PANEL_STATUS,
   KEY_COMMENT_INGEST_LOG,
   KEY_STORAGE_WRITE_ERROR,
@@ -206,14 +205,6 @@ import {
   buildCommenterFollowLiveSnapshot,
   pickFollowUidsToFetch
 } from '../lib/commenterFollowCache.js';
-import {
-  COMMENTER_FOLLOWING_LIST_LIVE_MAX,
-  buildFollowingListEntryFromFetchResponse,
-  mergeFollowingListIntoRows,
-  normalizeFollowingListMap,
-  pickFollowingListUidsToFetch,
-  upsertFollowingListEntry
-} from '../lib/commenterFollowingListCache.js';
 import { mergeGiftUsers } from '../lib/giftRecord.js';
 import {
   collectOfficialEventDomBundle,
@@ -439,7 +430,6 @@ import {
 import { PROFILE_CACHE_KEYS, profileRawFromBag } from '../lib/profileCacheRaw.js';
 import { INFLUENCE_CACHE_KEYS, influenceCacheKey, influenceMapFromBag, influencePairsFromFollowCache } from '../lib/influentialViewer.js';
 import { rememberInfluenceCounts } from './influenceCacheClient.js';
-import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowingApi.js';
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
@@ -14945,16 +14935,8 @@ let _eventParticipationApiLastAttemptAt = 0;
 const NICO_PROFILE_RESOLVE_BATCH = 8;
 /** follow 専用バッチの再入抑止（nvapi レート制限対策）。 */
 const COMMENTER_FOLLOW_FETCH_MIN_GAP_MS = 8_000;
-/** フォロー一覧専用バッチの再入抑止（1 req が重い）。 */
-const COMMENTER_FOLLOWING_LIST_FETCH_MIN_GAP_MS = 30_000;
 /** @type {number} */
 let _commenterFollowFetchLastAt = 0;
-/** @type {number} */
-let _commenterFollowingListFetchLastAt = 0;
-/** @type {string} */
-let _followingListCountLiveId = '';
-/** @type {number} */
-let _followingListFetchedThisLive = 0;
 
 /**
  * PR1-b（多タブ集約）: 外部 API fetch（koken/nicoad/profile/参加者）を、同一 liveId を
@@ -14989,7 +14971,6 @@ function runExternalApiFetchesAsTabLeader(opts = {}) {
     maybeFetchBroadcasterProfileMirrorOnce();
     void maybeResolveNamedUserProfilesOnce();
     void maybeFetchCommenterFollowBatchOnce();
-    void maybeFetchCommenterFollowingListBatchOnce();
   }).then((r) => {
     // v0.1.616: 観測。このタブがリーダーとして実行したか（ran=true）／フォロワーで
     //   スキップしたか（ran=false）を数える。「誰も fetch しない谷」の検出用。
@@ -15863,100 +15844,6 @@ async function maybeFetchCommenterFollowBatchOnce() {
 
     await chrome.storage.local.set({ [commenterFollowLiveStorageKey(lid)]: snapshot });
     if (fetched.length) await profileCacheClient.add({ follows: fetched });
-  } catch (err) {
-    if (!isContextInvalidatedError(err)) {
-      /* best-effort */
-    }
-  }
-}
-
-/**
- * @param {unknown} resp
- * @param {number} now
- * @returns {import('../lib/commenterFollowingListCache.js').CommenterFollowingListEntry|null}
- */
-function followingListEntryFromFetchResponse(resp, now) {
-  return buildFollowingListEntryFromFetchResponse(resp, now);
-}
-
-/**
- * 数値 ID コメンター上位から、フォロー先 userId リストを nvapi で少数取得する。
- * 配信あたり最大 {@link COMMENTER_FOLLOWING_LIST_LIVE_MAX} 名・30秒間隔。
- */
-async function maybeFetchCommenterFollowingListBatchOnce() {
-  try {
-    if (!hasExtensionContext()) return;
-    if (typeof window !== 'undefined' && window.self !== window.top) return;
-    const lid = String(liveId || '').trim().toLowerCase();
-    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
-    const now = Date.now();
-    if (now - _commenterFollowingListFetchLastAt < COMMENTER_FOLLOWING_LIST_FETCH_MIN_GAP_MS) return;
-    if (lid !== _followingListCountLiveId) {
-      _followingListCountLiveId = lid;
-      _followingListFetchedThisLive = 0;
-    }
-    if (_followingListFetchedThisLive >= COMMENTER_FOLLOWING_LIST_LIVE_MAX) return;
-    _commenterFollowingListFetchLastAt = now;
-
-    const commentsKey = commentsStorageKey(lid);
-    // v0.1.1699: 本体キー(nls_comments_<lv>)の直読みをやめ、表示経路と同じ readChunkedComments(チャンク優先・
-    //   無ければ main)で読む。v0.1.509 以降の配信では本体キーは popup/content の書き戻しが作った【複製】で、
-    //   その書き戻しを止める(設計 docs/handoff/storage-writeback-reduction-DESIGN-2026-10-20.md V2/V3)と
-    //   直読みだけが「コメント0件」で黙って死ぬ。先にここを移す(隣の2関数は v0.1.807 で移行済み)。
-    const bag = await chrome.storage.local.get([
-      ...PROFILE_CACHE_KEYS,
-      KEY_COMMENTER_FOLLOW_CACHE,
-      KEY_COMMENTER_FOLLOWING_LIST_CACHE
-    ]);
-    const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
-    const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
-    const profileMap = normalizeUserCommentProfileMap(profileRawFromBag(bag));
-    const followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]);
-    const followingListMap = normalizeFollowingListMap(bag[KEY_COMMENTER_FOLLOWING_LIST_CACHE]);
-    const broadcasterUid = String(detectBroadcasterUserIdFromDom() || broadcasterUidCache || '').trim();
-    const stats = collectNumericCommentersFromComments(comments, {
-      excludeUserId: broadcasterUid
-    });
-    if (!stats.length) return;
-
-    const toFetch = pickFollowingListUidsToFetch(stats, followingListMap, { nowMs: now, limit: 1 });
-    if (!toFetch.length) return;
-
-    const uid = toFetch[0];
-    const resp = await new Promise((resolve) => {
-      try {
-        chrome.runtime.sendMessage({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, (r) => {
-          const le = chrome.runtime.lastError;
-          if (le) return resolve(null);
-          resolve(r);
-        });
-      } catch {
-        resolve(null);
-      }
-    });
-
-    _followingListFetchedThisLive += 1;
-    const entry = followingListEntryFromFetchResponse(resp, now);
-    let listTouched = false;
-    if (entry && upsertFollowingListEntry(followingListMap, uid, entry)) {
-      listTouched = true;
-    }
-
-    const curLid = String(liveId || '').trim().toLowerCase();
-    if (curLid !== lid) return;
-
-    const rows = mergeFollowingListIntoRows(
-      buildCommenterFollowRows(stats, followMap, profileMap),
-      followingListMap,
-      broadcasterUid
-    );
-    const snapshot = buildCommenterFollowLiveSnapshot(lid, rows, Date.now());
-    if (!snapshot) return;
-
-    /** @type {Record<string, unknown>} */
-    const save = { [commenterFollowLiveStorageKey(lid)]: snapshot };
-    if (listTouched) save[KEY_COMMENTER_FOLLOWING_LIST_CACHE] = followingListMap;
-    await chrome.storage.local.set(save);
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */

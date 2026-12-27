@@ -107,6 +107,7 @@ import { MARKETING_THUMB_GRID_MAX_PER_KIND, pickThumbGridCandidates } from './us
  *   commenterFollowDataset?: import('./commenterFollowCache.js').CommenterFollowLiveSnapshot|null,
  *   commenterFollowPriorEntries?: Record<string, unknown>,
  *   commenterFollowingListCache?: Record<string, unknown>,
+ *   commonFolloweeProfiles?: Record<string, { nickname: string, avatarUrl: string }>,
  *   followingListCoverage?: {
  *     attempted: number,
  *     ok: number,
