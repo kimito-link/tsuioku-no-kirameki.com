@@ -213,11 +213,20 @@ jobs:
             publish-behind) echo "::notice::版を作る間に master が進んだ（$base → $now）。この版は出し、後の分は次の版にまとめる" ;;
             *) retry_from_master "master の位置が分からない（$base → $now）。先頭から取り直す" ;;
           esac
+          # 差分がとても大きいと、GitHub は PR を作ったのに 502 を返す(2026-12-28 0.1.2675。更新履歴の書庫の空行114万行を消した版)。
+          # 失敗の返事だけで止めず、この枝の PR ができていないかを見る。
+          open_pr() {
+            for _ in 1 2 3; do
+              sleep 10
+              gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY%%/*}:$br" --jq '.[0].number // empty' | grep . && return 0
+            done
+            return 1
+          }
           if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
             -f title="$TITLE" \
             -f head="$br" -f base=master \
             -f body="$BODY"$'\n\n'"$(git log -1 --format=%b)" \
-            --jq .number)"; then
+            --jq .number)" && ! pr="$(open_pr)"; then
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
             exit 1
           fi
@@ -281,8 +290,10 @@ jobs:
             merged_sha="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
               -f merge_method=merge -f sha="$sha" \
               -f commit_title="$TITLE" --jq 'select(.merged) | .sha')" && break
-            merged_sha=""
             sleep 10
+            # 失敗の返事でも、マージは済んでいることがある
+            merged_sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq 'select(.merged) | .merge_commit_sha')" || merged_sha=""
+            if [ -n "$merged_sha" ]; then break; fi
           done
           test -n "$merged_sha"
           # 良い版の印は、検査した中身に付ける。途中で master が進んでいたら、マージ後の中身には測っていない変更が
