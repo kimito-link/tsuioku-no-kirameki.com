@@ -94,6 +94,9 @@ import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from
 import { isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
 import { deriveCommentPostUiState } from '../lib/commentPostUi.js'; import { applyTimeshiftComposeMark } from '../lib/replayCompose.js';
+import { canPostVideoComment } from '../lib/videoWatch/videoCommentPost.js';
+import { applyVideoComposeLimit } from '../lib/videoWatch/videoPanelCompose.js';
+import { ytCommentSendReasonText } from '../lib/youtube/ytCommentSendReason.js';
 import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
 import {
   resolveCommentPostStatus,
@@ -3456,20 +3459,29 @@ function noteWarmPaint() {
   if (syncCommentWarmInvite(Number.isFinite(painted) ? painted : 0, warmInviteLiveNow())) paintCommentComposeUi();
 }
 
+/** 前面が、公式にコメント欄のある動画なら、その動画。発言欄はその動画のコメント欄へ書く */
+function videoComposeTarget() {
+  if (warmInviteLiveNow()) return null;
+  const page = videoPageIdentityForSidePanel();
+  return page && canPostVideoComment(page.service) ? page : null;
+}
+
 function paintCommentComposeUi() {
   syncCommentWarmInvite();
+  const video = videoComposeTarget();
   const commentInput = /** @type {HTMLTextAreaElement|null} */ ($('commentInput'));
   const postBtn = /** @type {HTMLButtonElement|null} */ ($('postCommentBtn'));
   const rawText = String(commentInput?.value || '');
+  if (commentInput) applyVideoComposeLimit(commentInput, video?.service || '');
   const commentCounter = /** @type {HTMLElement|null} */ ($('commentCharCounter'));
   if (commentInput && commentCounter) paintCommentCharacterCounter(commentInput, commentCounter);
   const kindnessView = paintCommentKindnessUi(rawText);
   let baseState = deriveCommentPostUiState({
-    hasWatchUrl: Boolean(COMMENT_POST_UI_STATE.watchUrl),
-    hasLiveId: Boolean(COMMENT_POST_UI_STATE.liveId), isTimeshift: isConfirmedNicoTimeshift(watchMetaCache.snapshot, COMMENT_POST_UI_STATE.liveId),
+    hasWatchUrl: Boolean(video || COMMENT_POST_UI_STATE.watchUrl),
+    hasLiveId: Boolean(video || COMMENT_POST_UI_STATE.liveId), isTimeshift: !video && isConfirmedNicoTimeshift(watchMetaCache.snapshot, COMMENT_POST_UI_STATE.liveId),
     hasText: Boolean(rawText.trim()),
     isSubmitting: COMMENT_POST_UI_STATE.submitting,
-    panelStatusCode: COMMENT_POST_UI_STATE.panelStatusCode
+    panelStatusCode: video ? '' : COMMENT_POST_UI_STATE.panelStatusCode
   });
   applyTimeshiftComposeMark(document, baseState.mode === 'timeshift'); // 録画と同じく発言欄をしまい、理由だけ出す
   // v0.1.1734: スマホの WEB版は PC とつながっている間だけ送れる(理由は入力欄の上の帯に出る)。
@@ -19497,7 +19509,7 @@ async function initPopup() {
         setCommentPostNotice(text, 'error');
         paintCommentComposeUi();
       },
-      start: (on) => startVoiceInputInTab(() => findWatchTabIdForVoice(exportBtn.dataset.watchUrl || ''), on)
+      start: (on) => startVoiceInputInTab(async () => videoComposeTarget()?.tabId ?? findWatchTabIdForVoice(exportBtn.dataset.watchUrl || ''), on)
     });
     stopVoiceInput = voiceInput.stop;
     if (voiceInput.button) wireMicQuickButton(document, voiceInput.button);
@@ -20523,7 +20535,8 @@ async function initPopup() {
       paintCommentComposeUi();
       return;
     }
-    if (!watchUrl) {
+    const video = videoComposeTarget();
+    if (!watchUrl && !video) {
       clearCommentPostNotice();
       paintCommentComposeUi();
       return;
@@ -20537,6 +20550,28 @@ async function initPopup() {
       requestCommentKindnessHop();
       setCommentPostNotice('送信の前に、りんくのひとことを見てね。', 'idle');
       paintCommentComposeUi();
+      return;
+    }
+    if (video) {
+      COMMENT_POST_UI_STATE.submitting = true;
+      clearCommentPostNotice();
+      paintCommentComposeUi();
+      triggerOpSoundHandlePress();
+      try {
+        const res = await chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: video.key, text });
+        if (res?.ok) {
+          if (commentInput) commentInput.value = '';
+          COMMENT_KINDNESS_UI_STATE.armedText = '';
+          setCommentPostNotice('コメントを送信しました。', 'success');
+        } else {
+          setCommentPostNotice(ytCommentSendReasonText(String(res?.reason || ''), String(res?.note || ''), video.service) || '送れませんでした。', 'error');
+        }
+      } catch {
+        setCommentPostNotice('返事を受け取れませんでした。届いているかもしれないので、コメント欄を確認してください。', 'error');
+      } finally {
+        COMMENT_POST_UI_STATE.submitting = false;
+        paintCommentComposeUi();
+      }
       return;
     }
     // v0.1.1734: スマホの WEB版は PC の拡張に預ける(届いたかは帯の下の ⏱/✓/✓✓ で後から出す=ここでは「届いた」と言わない)。
@@ -21655,6 +21690,7 @@ try {
       mountParent: document.getElementById('nlPopupPrimary'),
       // 動画ページの入口に「DOM を読み直して」と頼む(既存の見回りに乗せる)・前面タブは chrome.tabs の既存の知らせで受け取る(v0.1.2244)
       sendToTab: (tabId, msg) => chrome.tabs.sendMessage(tabId, msg), tabs: chrome.tabs, windows: chrome.windows,
+      onVideoPage: paintCommentComposeUi,
       // 2026-12-07(りんく「終わったら効果音ほしい」): 動画のコメントを全部読み終えた瞬間に1回だけ鳴らす(効果音の設定に従う)
       onVideoLoadState: (/** @type {string} */ key, /** @type {string} */ state) => {
         if (!_videoLoadDoneCue.observe(key, state) || !_effectSoundEnabledCache) return;

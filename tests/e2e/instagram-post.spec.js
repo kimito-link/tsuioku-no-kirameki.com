@@ -20,21 +20,40 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram<
 <script>
   const get = (url, body) => new Promise((r) => { const x = new XMLHttpRequest(); x.open(body ? 'POST' : 'GET', url); x.onload = () => r(JSON.parse(x.responseText)); x.send(body); });
   const main = document.getElementById('main');
+  // ログインしたときの入力欄。送ると欄が空になり、送った文が window.__sent に残る
+  window.__sent = [];
+  const composer = (code) => '<form data-code="' + code + '"><textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea><div role="button" tabindex="0">投稿する</div></form>';
+  document.addEventListener('click', (ev) => {
+    const form = ev.target.matches('form [role="button"]') && ev.target.closest('form');
+    if (!form) return;
+    const box = form.querySelector('textarea');
+    window.__sent.push(form.dataset.code + ':' + box.value);
+    box.value = '';
+  });
   const show = (d) => {
     const more = d.has_more_headload_comments ? '<li><button id="more"><svg aria-label="他のコメントを見る" width="20" height="20"></svg></button></li>' : '';
-    main.innerHTML = '<ul>' + d.comments.map((c) => '<li><a href="/' + c.user.username + '/">' + c.user.username + '</a> ' + c.text + '</li>').join('') + more + '</ul>';
+    main.innerHTML = composer('${POST.code}') + '<ul>' + d.comments.map((c) => '<li><a href="/' + c.user.username + '/">' + c.user.username + '</a> ' + c.text + '</li>').join('') + more + '</ul>';
     document.getElementById('more')?.addEventListener('click', () => get('/api/v1/media/${POST.id}/comments/?min_id=2').then(show));
   };
-  get('/api/v1/media/${POST.id}/comments/').then(show);
+  if (location.pathname.startsWith('/reels/')) setTimeout(() => showReel()); else get('/api/v1/media/${POST.id}/comments/').then(show);
   window.__toReel = () => {
     history.pushState({}, '', '/reels/${REEL.code}/');
-    main.innerHTML = '';
-    get('/api/graphql', new URLSearchParams({ variables: JSON.stringify({ media_id: '${REEL.id}' }) }).toString());
+    showReel();
+  };
+  // リールは、コメントボタンを押すまでコメントも入力欄も無い
+  window.__pressed = 0;
+  const showReel = () => {
+    main.innerHTML = '<div style="height:60vh"></div><div id="open" role="button" tabindex="0"><svg aria-label="コメント" width="24" height="24"></svg></div>';
+    document.getElementById('open').addEventListener('click', () => {
+      window.__pressed += 1;
+      main.insertAdjacentHTML('beforeend', composer('${REEL.code}'));
+      get('/api/graphql', new URLSearchParams({ variables: JSON.stringify({ media_id: '${REEL.id}' }) }).toString());
+    });
   };
 </script></body></html>`;
 
-test('Instagram の投稿のコメントが横の欄と会場に並び、続きが足され、リールへ移ると付いてくる', async ({ context }) => {
-  test.setTimeout(150_000);
+/** Instagram のページと応答。ページが取りに行った先を返す @param {import('@playwright/test').BrowserContext} context */
+async function serveInstagram(context) {
   /** @type {string[]} */
   const asked = [];
   await context.route(/^https:\/\/(?!127)/, (r) => {
@@ -46,10 +65,16 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
       }
       const next = u.searchParams.has('min_id');
       const first = row('18000001', 'person.1', '1番目のコメント', { child_comment_count: 1, preview_child_comments: [row('18000009', 'owner.san', '投稿した人の返信')] });
-      return r.fulfill({ json: { comment_count: 4, has_more_comments: false, has_more_headload_comments: !next, comments: next ? [comment(3)] : [first, comment(2)] } });
+      return r.fulfill({ json: { comment_count: 5, has_more_comments: false, has_more_headload_comments: true, comments: next ? [comment(3)] : [first, comment(2)] } });
     }
     return r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: PAGE }) : r.abort();
   });
+  return asked;
+}
+
+test('Instagram の投稿のコメントが横の欄と会場に並び、続きが足され、リールへ移ると付いてくる', async ({ context }) => {
+  test.setTimeout(150_000);
+  const asked = await serveInstagram(context);
   const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
   const base = sw.url().replace(/\/[^/]*$/, '');
 
@@ -97,6 +122,23 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect.poll(venueText, { timeout: 30_000 }).toContain('person.3');
   await expect.poll(panelText, { timeout: 30_000 }).toContain('person.3');
 
+  // 2026-12-28 りんくの画面: 件数どおり全部読めたら、応答が「続きあり」でも「続きを見る」を残さない
+  await expect(page.locator('#nlsb-venue-root').getByRole('button', { name: '続きを見る' })).toBeHidden();
+
+  // 会場と横の欄(POP)の両方から、開いている投稿のコメント欄へ書ける
+  const sent = () => page.evaluate(() => /** @type {any} */ (window).__sent);
+  const pop = panel.frameLocator('iframe[data-nl-src]');
+  await shot('compose');
+  await page.locator('#nlsb-venue-root .nlsb-compose input, #nlsb-venue-root .nlsb-compose textarea').first().fill('会場から');
+  await page.locator('#nlsb-venue-root .nlsb-compose').getByRole('button', { name: '送信' }).click();
+  await expect.poll(sent).toEqual([`${POST.code}:会場から`]);
+  await expect(pop.locator('#commentInput')).toBeVisible();
+  await pop.locator('#commentInput').fill('横の欄から');
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/ig-pop-compose.png` });
+  await pop.locator('#postCommentBtn').click();
+  await expect.poll(sent).toEqual([`${POST.code}:会場から`, `${POST.code}:横の欄から`]);
+  await expect(pop.locator('#postStatus')).toHaveText('コメントを送信しました。');
+
   // 2026-12-27 りんく「Instagramと 会場モードでもランキングが出る仕組みもまだですよね」: 応援者トップと、いいねの多い順。
   //   コメントの応答にフォロワー数が無いので「影響力」は出さない
   const venue = page.locator('#nlsb-venue-root');
@@ -109,6 +151,7 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect(venue.locator('.nlsb-topbar-likes')).toHaveText(['👍30', '👍20', '👍3', '👍3']);
   await shot('likes');
 
+  // 会場を開いたまま次のリールへ移ると、コメント欄も開いて並ぶ
   await page.evaluate(() => /** @type {any} */ (window).__toReel());
   await expect.poll(topNames, { timeout: 15_000 }).toEqual(['reel.person']);
   await expect.poll(card, { timeout: 15_000 }).toEqual({ key: `igpost:${REEL.code}`, title: '朝の山', owner: 'おーなー' });
@@ -118,4 +161,29 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   expect(await panelText()).not.toContain('夕方の海');
   // ページが取りに行った3回だけ
   expect(asked).toHaveLength(3);
+});
+
+test('リールは、横の欄のボタンを押すとコメントが並び、送った文がそのリールに入る。押すまでページは触らない', async ({ context }) => {
+  test.setTimeout(120_000);
+  const asked = await serveInstagram(context);
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
+  const page = await context.newPage();
+  await page.goto(`https://www.instagram.com/reels/${REEL.code}/`);
+  const panel = await context.newPage();
+  await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`);
+  await page.bringToFront();
+  const pop = panel.frameLocator('iframe[data-nl-src]');
+  const open = pop.getByRole('button', { name: 'コメントを読む' });
+  await expect(open).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(4000);
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/ig-pop-reel.png` });
+  expect(asked).toEqual([]);
+
+  await open.click();
+  await expect(pop.locator('body')).toContainText('reel.person', { timeout: 30_000 });
+  await expect(open).toBeHidden();
+  await pop.locator('#commentInput').fill('いいリール');
+  await pop.locator('#postCommentBtn').click();
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual([`${REEL.code}:いいリール`]);
+  expect(await page.evaluate(() => /** @type {any} */ (window).__pressed)).toBe(1);
 });

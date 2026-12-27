@@ -15,7 +15,7 @@ import { loadingAttrHtml } from '../loadingMark.js';
 import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
@@ -179,7 +179,7 @@ export function videoRecordedHowTo(card, recorded) {
       return '最後まで読み込み済み';
     }
     // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
-    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : '💬を開くと増える';
+    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : c.emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS ? '「コメントを読む」で増える' : '💬を開くと増える';
     if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
