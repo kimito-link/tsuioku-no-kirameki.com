@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 126</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 125</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -251,7 +251,6 @@
 - `src/lib/viewerCommentPace.js` — 「記録できた区間の長さ」と「1分あたりのコメント（CPM）」の正本。
 - `src/lib/whowatch/wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/youtube/fixtures/ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
-- `src/lib/youtube/ytChatHiddenRows.js` — 【この箱の仕事】YouTube のタブが隠れている間も、チャットのコメントを記録係へ渡す(ページの世界で読む側と、受け取って読む側)。
 - `src/lib/youtube/ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
 - `src/lib/youtube/ytCrossVideoDuplicates.js` — 別の配信の記録に紛れ込んだコメントを見分ける純関数(片付け用)。
 - `src/lib/youtube/ytDerivedCachePrune.js` — 【層】L0 判定層(純粋関数・storage は呼び出し側が渡す)
@@ -1566,7 +1565,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 582</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 583</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1755,6 +1754,7 @@
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
+- `src/extension/ytHiddenTimers.js` — 【この箱の仕事】隠れて音も出ていない YouTube のタブでも、チャット欄のタイマーを遅らせない。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
 - `src/lib/adMessageCensus.js` — 「広告/ギフトの生データに【メッセージ】が入っているか」を数えるだけの計器。
 - `src/lib/adObservationLog.js` — 広告(ニコニ広告)の「いつ増えたか」を、拡張が【気づいた時刻】として残す(純関数)。v0.1.1665。
@@ -2169,7 +2169,8 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🏟 会場・席 (16版)
+### 🏟 会場・席 (17版)
+- `v0.1.2671` 2026-12-28 — 音を消した YouTube でもコメントが止まりません
 - `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
 - `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 - `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
@@ -2205,7 +2206,6 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
 
-### その他 (3版)
+### その他 (2版)
 - `v0.1.2659` 2026-12-26 — 公式サイトのBGMを少し小さくしました
 - `v0.1.2653` 2026-12-26 — Kick で配信を渡り歩いても見張りが残らない
-- `v0.1.2651` 2026-12-26 — 番組を渡り歩いてもページが重くなりにくく

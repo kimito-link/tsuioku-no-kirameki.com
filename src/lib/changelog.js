@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2671',
+    date: '2026-12-28',
+    summary: '音を消した YouTube でもコメントが止まりません',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      '音を消したり一時停止したりした YouTube のタブが会場の後ろに隠れても、会場のコメントが遅れずに出るようになりました',
+      '次の動画へ移った直後に、前の動画の人が会場や横の欄に混ざる場合をさらに減らしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2670',
     date: '2026-12-28',
     summary: 'ミュートを解いたらすぐ読み上げが戻ります',
@@ -282,16 +292,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '同じタブで番組を渡り歩く長い視聴で、ページの中で覚える人の名前とアイコンを5万人までにしました(今コメントしている人は忘れません)',
       'コメント欄が出るまでの間に、コメント欄を探す走査が何重にも張られ、番組ページとトップを行き来するたびに溜まっていたのを1本にしました',
       '日本で記録した YouTube のスパチャを、時間帯の違う国の設定のパソコンで開くと、投げ一覧とレポートの時刻がずれていたのを直しました（これから記録する分に効きます）',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2651',
-    date: '2026-12-26',
-    summary: '番組を渡り歩いてもページが重くなりにくく',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '同じタブで次の放送へ何度も移る長い視聴で、離れた番組の重複よけの記録を覚え続けないようにしました',
-      '覚えておくのは直近の4番組までです。今の番組と戻る・進むで行き来する番組のコメントは今までどおり1回ずつ記録します',
     ]),
   })
 ]);
