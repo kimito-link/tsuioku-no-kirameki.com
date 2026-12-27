@@ -16543,9 +16543,9 @@ async function refresh() {
 
   if (thumbCountEl) thumbCountEl.textContent = '…';
   paintWatchPopupUi();
-  _snapshotArrived();
   markPopupRefreshContentPainted();
   revealPopupPrimaryOnce();
+  _snapshotArrived();
   // ★v0.1.1315: ここは heavy read の【後】=実機で t+1238ms。上流で先に外すので通常 no-op。
 
   /*
