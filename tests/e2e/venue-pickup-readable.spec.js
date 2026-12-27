@@ -3,6 +3,8 @@
  * 狭い窓や「最大」で「料金表がた/くさん」と語の途中で折れ、1行が1〜4文字になっていた。
  */
 import { test, expect } from './fixtures.js';
+import { E2E_MOCK_WATCH_URL } from './constants.js';
+import { openInlineVenue } from './venueProbe.js';
 import { VENUE_PICKUP_LINE_CHARS } from '../../src/lib/venuePickupBanner.js';
 
 const LONG = 'Dラボ入会するのに料金表がたくさんあって、どれを選べばいいのか分からなくて迷っています';
@@ -79,6 +81,34 @@ test('PICK UP の本文は、窓の幅と大きさを変えても文節で折れ
       await expect.poll(async () => (await measure(page)).sizeShown, at).toBe(true);
       expect((await measure(page)).sizeOverBody, at).toBe(false);
     }
+  }
+});
+
+test('縦に長いページでも、PICK UP の右端がスクロールバーに隠れない', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { document.body.style.minHeight = '3000px'; });
+  test.skip(await page.evaluate(() => innerWidth === document.documentElement.clientWidth), 'スクロールバーが幅を取らない環境');
+  await openInlineVenue(page);
+  for (const button of ['', '最大']) {
+    await page.evaluate((text) => {
+      const el = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+      el.removeAttribute('data-empty');
+      el.dataset.nlPickupKey = 'scrollbar-test';
+      el.querySelector('.nlsb-pickup__body').textContent = text;
+      // 映像の中央が右へ寄っているページと同じ形にする
+      const v = document.createElement('video');
+      v.style.cssText = 'position: fixed; left: 0; top: 300px; width: 900px; height: 300px;';
+      document.body.append(v);
+      window.dispatchEvent(new Event('resize'));
+    }, LONG);
+    if (button) await page.locator('.nlsb-pickup__size button', { hasText: button }).evaluate((b) => b.click());
+    await page.waitForTimeout(200);
+    const r = await page.evaluate(() => ({ right: document.querySelector('.nlsb-pickup').getBoundingClientRect().right, seen: document.documentElement.clientWidth }));
+    console.log('[pickup-scrollbar]', button, JSON.stringify(r));
+    expect(r.right).toBeLessThanOrEqual(r.seen + 1);
   }
 });
 

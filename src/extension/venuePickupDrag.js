@@ -73,7 +73,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     relayout();
     placeSoon();
   };
-  const viewportBounds = (/** @type {DOMRect} */ L) => venuePickupViewportBounds(L, { width: window.innerWidth, height: window.innerHeight });
+  /** 右端はスクロールバーを除いた幅で見る(innerWidth だと、縦に長いページで枠の右がスクロールバーに隠れる)。 */
+  const viewportBounds = (/** @type {DOMRect} */ L) => venuePickupViewportBounds(L, { width: document.documentElement.clientWidth, height: window.innerHeight });
   void safeStorageLocalGet(KEY_VENUE_PICKUP_POS).then((bag) => {
     learned = !!bag && Object.prototype.hasOwnProperty.call(bag, KEY_VENUE_PICKUP_POS);
     savedPos = normalizeVenuePickupSavedPos(bag?.[KEY_VENUE_PICKUP_POS]);
