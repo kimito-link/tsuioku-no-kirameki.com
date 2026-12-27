@@ -20,6 +20,7 @@ import { setNicoAnonymousEnabled } from '../../src/lib/nicoAnonymousDisplay.js';
 import { setPersonDisplayResolver, setPersonFaceResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
 import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
+import { createYtTopFanRest } from './ytTopFanRest.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPeople, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
@@ -84,7 +85,6 @@ import { watchPlatformMetricChrome } from '../../src/lib/platform/platformMetric
 import { requestWatchFrameCapture } from '../../src/lib/platform/watchFrameCapture.js';
 import { createEventStandingController } from './ytEventStanding.js';
 import { influenceMarks } from '../../src/extension/influenceMarks.js';
-import { createInfluenceBadge } from '../../src/lib/influenceBadge.js';
 import { SUB_BOARD_KEY_PREFIX, subBoardToNicoadApiValue, subBoardLaneWording, subBoardCelebrationWording } from '../../src/lib/platform/platformSubBoard.js';
 // v0.1.2250: ニコ生以外の画面では、数字の ID からニコの顔 URL を組まない(Twitch・Kick の数字 ID を 404 の白丸にしない)
 setNicoUidAvatarGuessEnabled(false);
@@ -3125,25 +3125,8 @@ function scheduleTopFanRest() {
     ensureTopFanRest();
   }, 0);
 }
-// 顔の絵が無い(トップファンの画面がまだ絵を読み込んでいない・読み込みに失敗した)ときは、YouTube と同じく頭文字の丸を出す
-/** @param {string} url @param {string} name */
-function ytFaceOrLetter(url, name) {
-  const wrap = document.createElement('span');
-  const letter = (String(name || '').replace(/^@/, '').trim().charAt(0) || '?').toUpperCase();
-  let hue = 0;
-  for (const ch of String(name || '')) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  wrap.textContent = letter;
-  wrap.style.cssText = `width:22px;height:22px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:hsl(${hue} 45% 50%);overflow:hidden;position:relative;`;
-  if (/^https:\/\//.test(url)) {
-    const img = document.createElement('img');
-    img.alt = '';
-    img.src = url;
-    img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
-    img.addEventListener('error', () => img.remove(), { once: true });
-    wrap.appendChild(img);
-  }
-  return wrap;
-}
+/** @type {ReturnType<typeof createYtTopFanRest> | null} */
+let topFanRest = null;
 
 // 投げ一覧: ニコ生版の表は pt が 0 の行を出さない(ニコ生のギフトには必ず pt がある)。YouTube の「ギフト」
 //   (ジュエルのスタンプ)は金額が画面に出ないので落ちていた(見出し4件・表2行)。YouTube 版だけ、ニコ生版と同じ
@@ -3240,56 +3223,15 @@ function ensureZeroPtGifts() {
 function ensureTopFanRest() {
   ensureZeroPtGifts();
   const body = document.getElementById('northStarLaneBody-contributionRanking');
-  const old = document.getElementById('yt-topfan-rest');
-  const rows = kokenIsTopFans ? topFanRestRows : [];
-  if (!body || !rows.length || !body.querySelector('img, [class*="thumb"]')) {
-    if (old) old.remove();
-    return;
+  const rows = kokenIsTopFans && body?.querySelector('img, [class*="thumb"]') ? topFanRestRows : [];
+  if (!topFanRest) {
+    if (!rows.length) return;
+    topFanRest = createYtTopFanRest({
+      markFor: (person) => influenceMarks().markFor(person),
+      onMarksChange: (fn) => influenceMarks().subscribe(fn),
+    });
   }
-  const sig = rows.map((r) => `${r.rank}:${r.name}:${r.contribution}`).join('|');
-  if (old && old.parentElement === body && old.getAttribute('data-sig') === sig) return;
-  const wasOpen = !!(old && /** @type {HTMLDetailsElement} */ (old).open);
-  if (old) old.remove();
-  const det = document.createElement('details');
-  det.id = 'yt-topfan-rest';
-  det.setAttribute('data-sig', sig);
-  det.open = wasOpen;
-  det.style.cssText = 'margin:8px 4px 2px;font-size:12px;';
-  const sum = document.createElement('summary');
-  sum.textContent = `11位から下（${rows.length}人）`;
-  sum.style.cssText = 'cursor:pointer;color:#2563eb;';
-  det.appendChild(sum);
-  const ol = document.createElement('ol');
-  ol.style.cssText = 'list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 10px;';
-  for (const r of rows) {
-    const li = document.createElement('li');
-    li.style.cssText = 'display:flex;align-items:center;gap:6px;min-width:0;';
-    const rank = document.createElement('span');
-    rank.textContent = String(r.rank || '');
-    rank.style.cssText = 'width:22px;text-align:right;color:#64748b;flex:none;';
-    li.appendChild(rank);
-    const name = String(r.name || '');
-    li.appendChild(ytFaceOrLetter(String(r.thumbnailUrl || ''), name));
-    const a = document.createElement('a');
-    a.textContent = name;
-    const url = buildYtChannelUrl(name);
-    if (url) {
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-    }
-    a.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;color:inherit;';
-    li.appendChild(a);
-    const tag = createInfluenceBadge(document, influenceMarks().markFor({ handle: name }), 'line');
-    if (tag) li.appendChild(tag);
-    const xp = document.createElement('span');
-    xp.textContent = `${Number(r.contribution || 0).toLocaleString('ja-JP')} XP`;
-    xp.style.cssText = 'color:#64748b;flex:none;';
-    li.appendChild(xp);
-    ol.appendChild(li);
-  }
-  det.appendChild(ol);
-  body.appendChild(det);
+  topFanRest.paint(body, rows);
 }
 
 function startDomFixer() {

@@ -18,7 +18,6 @@ import {
   maxOfList,
   seriesBucketMs
 } from '../marketingTimeSpan.js';
-import { buildYtMarketingReportHtml } from '../youtube/ytReportHtml.js';
 import { ytVideoCommentsFromInnertube } from '../youtube/ytVideoWatchMeta.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 
@@ -135,7 +134,7 @@ describe('YouTube 動画のマーケHTML: 長い幅のコメントでも落ち�
     });
   }
 
-  it('公開キャプチャ mlfY1WYFpEc (1年前〜19年前) の行で、書き出しと YouTube 版レポートが落ちない', () => {
+  it('公開キャプチャ mlfY1WYFpEc (1年前〜19年前) の行で、書き出しが落ちない', () => {
     const page = JSON.parse(
       readFileSync(join(import.meta.dirname, '../youtube/fixtures/real-dom/mlfY1WYFpEc.comments-page1.json'), 'utf8')
     );
@@ -163,12 +162,6 @@ describe('YouTube 動画のマーケHTML: 長い幅のコメントでも落ち�
     expect(html).toContain('id="mkt-velocity"');
     expect(html).toContain('id="mkt-sentiment"');
     expect(html).toMatch(/速さ・笑い・気分はコメント全部を\d+(日|時間)ごとに、沈黙・疲れは新しい側7日分/);
-    const yt = buildYtMarketingReportHtml({
-      nowMs: NOW,
-      summary: null,
-      items: rows.map((r) => ({ ...r, at: r.recordedAt, author: r.name, authorChannelId: r.channelId, message: r.text })),
-    });
-    expect(yt.length).toBeLessThan(2_000_000);
   });
 });
 

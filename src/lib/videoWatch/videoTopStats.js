@@ -15,6 +15,7 @@ import { loadingAttrHtml } from '../loadingMark.js';
 import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
+import { videoCardRecordedCount } from './videoSurfaceRoster.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
@@ -68,16 +69,10 @@ export function videoTopStatsModel(card) {
   //   同じ人が二重に入ると倍になっていた(PqJNc9KVIZE 実測: 80 件で 160)。行の数が無いカード(録画・ニコ動・古いカード)は今までどおり
   const read = count(card.readComments);
   const feed = card.commentFeed && typeof card.commentFeed === 'object' ? card.commentFeed : {};
-  // ためた行の数。commentFeed.total はページの見出し（公式）なので記録に使わない。
   const feedLoaded = count(feed.loaded);
-  const fromRows = read != null && read > 0 ? read : (feedLoaded != null && feedLoaded > 0 ? feedLoaded : null);
-  const fromPeople = count(b.commentsTotal);
-  // 0 件は「まだ読めていない」ことが多い(ページの下のコメント欄が描かれる前)。公式が 0 件と分かっているときだけ 0 と出す
+  const fromRows = read || feedLoaded || null;
   const officialComments = count(f.commentTotal);
-  // 行の数が無い古いカードは投稿者の合計。それが公式の見出しと同じときは、公式を記録として出さない。
-  const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
-  const recordedRaw = fromRows != null ? fromRows : peopleCount;
-  const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
+  const recorded = videoCardRecordedCount(card);
   const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
   // 2026-12-22: videoRows は先頭 200 行で切る(VIDEO_ROWS_CAP)。読み込んだ全部から数えた返信の件数(readReplies)があればそれを使う。
   //   前は 201 行目より後の返信が抜け、その分が「コメント」に足され、会場の席・顔の札(videoReplyCountOf)の合計と合わなかった

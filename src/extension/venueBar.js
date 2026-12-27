@@ -8,7 +8,8 @@ import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
 import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluencePersonFor, venueSpeechFaceAttr, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, onVenueInfluenceChange, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { influenceBadgeHtml } from '../lib/influenceBadge.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
-import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
+import { isGenericComeviewName } from '../lib/comeviewRows.js';
+import { combineCanonicalComeviewRows } from '../lib/comeviewCanonicalRead.js';
 import {
   applyVenuePickupView,
   buildVenuePickupView,
@@ -3995,7 +3996,7 @@ export function mountVenueBarButton(options = {}) {
      *
      * ■ 正しい読み方の正本は comeview(comeview-entry.js:1172-1177)
      *   あちらは「チャンク → テールを合流」の2段で読む。会場だけがこの2段目を欠いていた。
-     *   合流は既存の純関数 combineCanonicalComeviewRows(commentNo で重複排除)をそのまま使う
+     *   合流は既存の純関数 combineCanonicalComeviewRows(重複の決まりは POP と同じ)をそのまま使う
      *   =独自実装を作らない。
      *
      * ■ テールは任意(失敗しても握る)

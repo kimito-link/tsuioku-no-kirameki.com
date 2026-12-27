@@ -64,6 +64,37 @@ export function findUnbuiltEdits({ changed, reachable, allow }) {
 }
 
 /**
+ * どの束にも入っていないのに、一覧(allow・known)に載っていないファイル。PR の差分に関係なく見る。
+ *   前は書き換えたときだけ止めていたので、使われなくなった画面と部品がテストだけに守られて残っていた(2026-12-28)。
+ *   テストが読む本体はここで必ず束に入っている物になる(入っていなければ、そのファイルがここで赤になる)。
+ * @param {{ all: string[], reachable: Set<string>, allow: Record<string, string>, known: readonly string[] }} input
+ * @returns {string[]}
+ */
+export function findStrayUnbuilt({ all, reachable, allow, known }) {
+  const listed = new Set([...Object.keys(allow), ...known]);
+  return all.map(normPath).filter((p) => isGuardedCodePath(p) && !reachable.has(p) && !listed.has(p)).sort();
+}
+
+/**
+ * 製品のプログラムのどこからも呼ばれていない export 関数(テストだけが呼ぶ・誰も呼ばない)。名前で数えるので、
+ *   同じ名前がほかにあると見逃す。見つけたら消すか、使う所から呼ぶ。テスト用と名前で分かる物(…ForTest)は除く。
+ * @param {Record<string, string>} sources ファイル → 中身(束に入っている物だけ・テストは含めない)
+ * @returns {Array<{ path: string, name: string }>}
+ */
+export function findUncalledExports(sources) {
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  /** @type {Array<{ path: string, name: string }>} */
+  const exported = [];
+  for (const [path, text] of Object.entries(sources)) {
+    const code = String(text).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+    for (const m of code.matchAll(/[A-Za-z_$][\w$]*/g)) seen.set(m[0], (seen.get(m[0]) || 0) + 1);
+    for (const m of code.matchAll(/^export (?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)) exported.push({ path, name: m[1] });
+  }
+  return exported.filter(({ name }) => seen.get(name) === 1 && !/ForTests?$/.test(name));
+}
+
+/**
  * 許可一覧の古い行(束に入った・消えた・理由が無い)。一覧は減らすだけにするため、古い行は消させる。
  * @param {{ allow: Record<string, string>, reachable: Set<string>, exists: Set<string> }} input
  * @returns {Array<{ path: string, why: string }>}

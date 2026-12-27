@@ -53,9 +53,7 @@ export const SINGLE_SOURCE_RULES = [
     canonical: 'src/lib/faceOnError.js',
     pattern: /onerror="(?!this\.onerror=null;this\.remove\(\)")|\b(?:avatarImg|thumb|face|img|av)\.onerror\s*=|\b(?:avatarImg|thumb|face|img|av)\.addEventListener\(\s*['"]error['"]/,
     allowed: {
-      'extension-youtube/src/sidepanelNicoView.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
-      'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
-      'extension-youtube/src/ytNicoShim.js': 'トップファンは頭文字に戻すため画像を消す。ギフト表の絵と絵文字の先読みは人の顔の差し替えではない',
+      'extension-youtube/src/ytNicoShim.js': 'ギフト表の絵と絵文字の先読みは人の顔の差し替えではない',
       'src/extension/live-ranking-entry.js': '順位の顔は灰色アイコンかキャラの絵へ戻し、読めないサムネの行は外す',
       'src/extension/live-total-entry.js': '順位の顔は未設定の灰色アイコンへ戻す（今回の対象外）',
       'src/extension/liveDirectComments.js': '直コメントの数値IDは、その場で作ったゆっくり顔へ戻す',
@@ -184,7 +182,6 @@ export const SINGLE_SOURCE_RULES = [
     pattern: /rotate\(360deg\)|\.textContent = ['"`][^'"`\n]*(?:読み込み中|読み込んでいます|取得中|接続中)|setTextIfChanged\([^\n]*(?:読み込み中|読み込んでいます|取得中|接続中)|<(?:p|div|span|b|strong)\b(?![^>\n]*(?:data-nl-loading|loadingAttrHtml))[^>\n]*>[^<'"`\n]*(?:読み込み中|読み込んでいます|取得中|接続中)/,
     allowed: {
       'src/extension/venueLoadingSign.js': '部品で作った表示の文字に、進み具合の%を書き足すだけ',
-      'extension-youtube/src/sidepanel-entry.js': 'どの束にも入っていない古い入口(直しても画面に届かない)',
       'src/extension/live-total-entry.js': 'サイトの総合ランキングのページ（拡張の画面ではない）',
       'src/extension/comeview-entry.js': '別ウィンドウのコメント一覧（今回の対象外）',
     },
