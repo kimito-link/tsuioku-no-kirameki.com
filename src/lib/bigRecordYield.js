@@ -32,7 +32,8 @@ export function shouldDeferLanePaintForBigRecord(people) {
 }
 
 /**
- * 大きな記録で、コメントが届いたときの描き直しをあける最短の間隔。5万行で1秒・10万行以上で2秒。
+ * 大きな記録で、コメントが届いたときの描き直しをあける最短の間隔。5万行で2秒・10万行以上で4秒。
+ * 2秒では、10万行の本物のニコ生で1分のうち半分近く画面が止まっていた(2026-12-28 会社PC の計測)。件数のカードは別に毎回更新する。
  * 自分が送ったコメントはこの間隔を待たない(popupStorageRefreshCoalesce.js の scheduleImmediate)。
  * 遅い PC では、前の描き直しで画面が埋まっていた時間の3倍まで延ばす(上限12秒)。描き直しが終わってから後回しで走る
  * 応援レーンの組み立ても数えるため、かかった時間は文書の計器(extDocBusyCensus)から受け取る(2026-12-27)。
@@ -41,7 +42,7 @@ export function shouldDeferLanePaintForBigRecord(people) {
  * @returns {number} ms。ふつうの大きさの配信は 0(今までの間隔のまま)
  */
 export function bigRecordRefreshGapMs(rows, busyMs = 0) {
-  return shouldYieldForBigRecord(rows) ? Math.max(Math.min(2000, Math.round(Number(rows) / 50)), Math.min(12_000, Math.round(busyMs * 3))) : 0;
+  return shouldYieldForBigRecord(rows) ? Math.max(Math.min(4000, Math.round(Number(rows) / 25)), Math.min(12_000, Math.round(busyMs * 3))) : 0;
 }
 
 /**
