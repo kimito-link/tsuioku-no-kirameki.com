@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (248)
+- 📁 **.cross-review/** (250)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -313,7 +313,9 @@
   - `20261226-f992d424.json`
   - `20261227-0abcd536.json`
   - `20261227-4697399d.json`
+  - `20261227-8620eabe.json`
   - `20261227-9aa94dc5.json`
+  - `20261227-c0add30e.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
