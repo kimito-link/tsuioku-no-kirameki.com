@@ -434,7 +434,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 446</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 451</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -446,6 +446,7 @@
 - `extension-youtube/src/ytGiftToNico.js` — YouTube の有料の応援(スーパーチャット・スーパーステッカー・メンバー加入・メンバーシップギフト)を、
 - `extension-youtube/src/ytLocalAssetUrls.js` — YouTube の視聴ページの中の会場(content script)で、拡張の中の画像・音を
 - `extension-youtube/src/ytVenueCommentFeed.js` — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
+- `extension-youtube/src/ytVenueEventBoards.js` — 会場の「イベント順位」(src/extension/venueEventBoard.js)へ渡す、ニコ生以外のサービスの材料。
 - `extension-youtube/src/ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
 - `extension-youtube/src/ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
 - `extension-youtube/src/ytVenueStandaloneCompose.js` — 別窓の会場(yt-venue.html)のコメント入力欄オプション。
@@ -497,6 +498,7 @@
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
+- `src/extension/pickup-entry.js` — PICK UP だけの別ウィンドウ(pickup.html)。会場の枠と同じ部品で、会場から届いた中身を写す。
 - `src/extension/popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
 - `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
@@ -517,6 +519,7 @@
 - `src/extension/venueDockLayout.js` — 窓のボタンと応援者を席の上、数字と発言欄を箱の下に置く。
 - `src/extension/venueEmptyMessage.js` — 会場にまだ誰もいないときの案内。同意がまだなら、その場で「同意して始める」を出す。
 - `src/extension/venueEntryBoot.js` — 視聴ページの入口が、会場の本体を待たずに「🏟 会場モード」を出す(ニコ生・ニコ動・他サービス共通)。
+- `src/extension/venueEventBoard.js` — 会場の「応援者トップ」の右に、その配信が出ているイベントの順位(配信者どうし)を出す(DOM の配線)。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
@@ -525,6 +528,7 @@
 - `src/extension/venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
+- `src/extension/venuePickupWindow.js` — PICK UP だけの別ウィンドウ(pickup.html)の、会場側の口。全サービス共通。
 - `src/extension/venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
 - `src/extension/venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -785,6 +789,7 @@
 - `src/lib/venueDisplayRows.js` — 会場モードの「空っぽ・途中で消える・ちらつき」根治の正本(2026-06-15・会議+根本原因調査)。
 - `src/lib/venueDomCensus.js` — 会場5段の【実DOM国勢調査(census)】。
 - `src/lib/venueEntryQueue.js` — venueEntryQueue — 会場「入場演出」の差分検出と間引き（純ロジック・DOM を触らない）。
+- `src/lib/venueEventBoardView.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueFallbackSupportPicks.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueFit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueGeometryVerdict.js` — 会場と①POPのタイル寸法差が「CSS不整合」か「測定対象ズレ」かを見分ける純関数(v0.1.1212)。
@@ -1554,7 +1559,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 576</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 577</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1574,11 +1579,12 @@
 - `eval/comment-emotion/set.mjs` — コメント感情の評価セット（自作・2026-12-08）。
 - `extension-youtube/content-chat-main.js` — YouTube のチャット欄(ページ自身の世界)で動く小さな手伝い。
 - `extension-youtube/src/content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
+- `extension-youtube/src/eventStandingReader.js` — global fetch
 - `extension-youtube/src/sidepanel-entry.js` — ニコ生版（extension/popup.html）と同一構成の YouTube Live サイドパネル UI（差分更新対応）
 - `extension-youtube/src/sidepanel-nico-entry.js` — YouTube 版サイドパネル = ニコ生版の本物 popup-entry.js をそのまま動かす。
 - `extension-youtube/src/sidepanelNicoView.js` — ニコ生版 popup.html を丸写ししたサイドパネルに、YouTube のデータを流し込む。
 - `extension-youtube/src/ytDefaultIcon.js` — YouTube の「最初からの文字アイコン」(色付きの丸に1文字)を画像から見分ける。
-- `extension-youtube/src/ytEventStanding.js` — global document, setTimeout, clearTimeout, fetch
+- `extension-youtube/src/ytEventStanding.js` — global document, setTimeout, clearTimeout
 - `extension-youtube/src/ytMergedIsolationBoot.js` — 本体に同梱した YouTube 版の画面・視聴ページの入口で、いちばん先に動く仕切り。
 - `extension/background.js` — MV3 Service Worker
 - `mobile/capacitor.config.ts` — server.url リモート読込型の Capacitor 設定(web-ios-android キットの金型に準拠)。
@@ -2140,9 +2146,16 @@
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 💾 記録件数 (1版)
-- `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
+- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
+
+### 📥 コメント取得 (1版)
+- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
+
+### 🙂 匿名(184) (1版)
+- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 - `v0.1.2663` 2026-12-27 — ホームへ戻ったとき、前の投稿の人が残らないように
 - `v0.1.2662` 2026-12-27 — 別ウィンドウの会場からもコメント送信できるようになりました
 - `v0.1.2661` 2026-12-26 — YouTubeのチャンネル形式ライブでも会場を開けるようになりました
@@ -2155,16 +2168,18 @@
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 - `v0.1.2649` 2026-12-26 — 会場やコメビュの時刻も日本時間で出します
 - `v0.1.2647` 2026-12-26 — レポートの表の日時を日本時間で出します
-- `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
+
+### 🎈 吹き出し (1版)
+- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
 ### 🎁 ギフト (7版)
+- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 - `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 - `v0.1.2654` 2026-12-26 — コメント一覧のギフトに贈った人の顔が出ます
 - `v0.1.2652` 2026-12-26 — トップから番組へ戻っても公式の数を取り直す
 - `v0.1.2650` 2026-12-26 — 投げ一覧の「時刻」を時計の時刻にそろえる
 - `v0.1.2649` 2026-12-26 — 会場やコメビュの時刻も日本時間で出します
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します
-- `v0.1.2644` 2026-12-25 — ギフトの多い配信で分析レポートを速く作ります
 
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2648` 2026-12-26 — マーケ分析と前回の時刻も日本時間で出します

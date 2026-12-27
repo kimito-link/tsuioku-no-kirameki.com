@@ -9,6 +9,7 @@
 - [ローカル音声補助の導入案内](voice-native-guide.md) — `src/extension/voice-native-guide-entry.js`
 - [記録エンジン(watchページ常駐)](content.md) — `src/extension/content-entry.js`
 - [ポップアップ(応援レーン)](popup.md) — `src/extension/popup-entry.js`
+- [PICK UP だけの別ウィンドウ](pickup.md) — `src/extension/pickup-entry.js`
 - [会場モード(standalone)](venue.md) — `src/extension/venue-entry.js`
 - [コメビュ(別窓)](comeview.md) — `src/extension/comeview-entry.js`
 - [状態速報ページ](status.md) — `src/extension/status-entry.js`

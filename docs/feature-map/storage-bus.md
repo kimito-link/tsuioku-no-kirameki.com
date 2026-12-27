@@ -218,7 +218,7 @@
 | `fn:commenterFollowLiveStorageKey` | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js | extension/popup/report/htmlReportDocument.js |
 | `fn:eventDomStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:eventParticipationStorageKey` | extension/content-entry.js | extension/popup/eventLiveBoardPopup.js |
-| `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js |
+| `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js<br>extension/venueEventBoard.js |
 | `fn:eventVotingRankingStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js |
 | `fn:giftHistoryThrowsStorageKey` | — | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
