@@ -245,7 +245,7 @@ export function normalizeInfluenceCache(raw) {
     if (!value || typeof value !== 'object') continue;
     const { at, count, triedAt } = /** @type {{ at?: unknown, count?: unknown, triedAt?: unknown }} */ (value);
     if (typeof at !== 'number') continue;
-    if (count === null || isCount(count)) out[key] = { count, at, ...(typeof triedAt === 'number' ? { triedAt } : {}) };
+    if (count === null || isCount(count)) out[key] = { count: /** @type {number | null} */ (count), at, ...(typeof triedAt === 'number' ? { triedAt } : {}) };
   }
   return out;
 }
