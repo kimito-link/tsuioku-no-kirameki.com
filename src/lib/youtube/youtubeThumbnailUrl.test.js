@@ -45,6 +45,7 @@ describe('youtubeHqThumbnailUrl: YouTube のときだけ公式サムネを作る
       'srpl:1234567/abcd',
       'mxarc:12/clip1',
       'mxoff:official1',
+      'mxmov:HNnBL3fV',
       'wwarc:1234567890',
       '',
       '   ',

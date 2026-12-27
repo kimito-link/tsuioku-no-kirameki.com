@@ -19,7 +19,7 @@
  *   ABEMA          : abep:<episode>
  *   TikTok 動画    : ttvid:<user>/<id>
  *   SHOWROOM プレミアム : srpl:<room>/<id>
- *   ミクチャアーカイブ : mxarc:<user>/<id> / mxoff:<id>
+ *   ミクチャアーカイブ・ムービー : mxarc:<user>/<id> / mxoff:<id> / mxmov:<id>
  *   ふわっちアーカイブ : wwarc:<id>
  *   Instagram 投稿 : igpost:<shortcode>(大文字と小文字は別)
  *   ライブ配信・一覧ページ・知らないページは null(動画カードを出さない=ライブの画面は何も変わらない)。
