@@ -1198,7 +1198,6 @@ function setupLiveChatObserver() {
   const staleEls = new WeakSet();
   let switchGraceUntil = 0;
   const SWITCH_GRACE_MS = 4000;
-  const HIDDEN_ROW_WAIT_MS = 1500;
   // 0.1.1905: 自分の送ったコメントは仮の行→本物の行に id が変わるので、同じコメントを2回記録・2回読み上げていた
   //   (2026-11-06 りんく実機「2回うったことになっている」)。差し替えは1件として扱う(ytChatEchoDedupe.js)。
   const echoDedupe = createYtEchoDedupe();
@@ -1226,6 +1225,7 @@ function setupLiveChatObserver() {
   };
 
   const flushBatch = () => {
+    if (flushTimer !== null) clearTimeout(flushTimer);
     flushTimer = null;
     const filterLabel = readChatFilterLabel();
     if (pendingBatch.length === 0 && filterLabel === lastFilterLabel) return;
@@ -1484,10 +1484,10 @@ function setupLiveChatObserver() {
   });
 
   // タブが隠れている間は YouTube が行を足すのを止めるので、ページの世界が受け取った分を直接記録する(ytChatHiddenRows.js)。
-  //   隠れた直後はまだ行が足されることがある。少し待ち、行から読めた分は数えない。あとで行が出ても、同じ id なので増えない。
+  //   隠れたタブではタイマーも間引かれるので、待たずにその場で送る。あとで行が出ても、同じ id なので増えない。
   const recordHiddenRows = (/** @type {{ row: any, clientId: string }[]} */ rows) => {
     checkVideoSwitch();
-    if (retired) return;
+    if (retired || Date.now() < switchGraceUntil) return;
     for (const { row, clientId } of rows) {
       if (seenIds.has(row.id) || deletedSentIds.has(row.id)) continue;
       rememberId(row.id);
@@ -1502,13 +1502,10 @@ function setupLiveChatObserver() {
       }
       pendingBatch.push({ ...row, seenAt: Date.now(), seenTz: new Date().getTimezoneOffset() });
       noteYtViewerCount(row.channelId, row.name.startsWith('@') ? row.name : '');
-      queueFlush();
     }
+    if (pendingBatch.length) flushBatch();
   };
-  document.addEventListener(YT_CHAT_HIDDEN_ROWS_EVENT, (/** @type {any} */ ev) => {
-    const rows = parseYtChatHiddenRows(ev?.detail);
-    if (rows.length) setTimeout(() => recordHiddenRows(rows), Math.max(HIDDEN_ROW_WAIT_MS, switchGraceUntil - Date.now()));
-  });
+  document.addEventListener(YT_CHAT_HIDDEN_ROWS_EVENT, (/** @type {any} */ ev) => recordHiddenRows(parseYtChatHiddenRows(ev?.detail)));
 
   let lastChatScrollAt = 0;
   const noteChatScroll = () => {
