@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "7bb6defc3b1c23c313c87700bed9f9bdef97cbe1",
+  "base": "8bb1cb16ec3e4d98bb9db5ef33e70534d278b631",
+  "at": "2026-12-27T18:34:34+00:00",
+  "fixedBy": "claude",
+  "what": "新着をまとめ直した直後に行が一瞬減って10万件を数え直すのをやめた",
+  "why": "読み終える前に頭の部分だけが来たら前の行を保つ。呼び出しの引数が増えたので配線の試験も合わせた",
+  "focus": "本当に減ったとき(削除・切り替え)に古い行が残らないか",
+  "files": [
+    ".cross-review/20261227-80360436.json",
+    ".pending-changelog/nico-100k-second.md",
+    "src/extension/popup-entry.js",
+    "src/lib/stableDisplayRows.js",
+    "src/lib/stableDisplayRows.test.js",
+    "src/lib/tailRowsMergeWiring.wiring.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
