@@ -27,7 +27,7 @@ import { KEY_SHARE_CARD_PREFS, YT_MERGED_KEY_PREFIX, KEY_RECORDING_CONSENT, KEY_
 import { followerSamplesStorageKey } from '../platform/followerSampleStore.js';
 import { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../moodPrefs.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
-import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
+import { KEY_VENUE_WINDOW_GEOMETRY, OPEN_PICKUP_WINDOW_MSG } from '../venueWindowGeometry.js';
 import { KEY_PAGE_TRANSLATE_DIAG_PANEL, KEY_PAGE_TRANSLATE_DIAG_VENUE } from '../pageTranslateProbe.js';
 import { PANEL_PRESENCE_HELLO } from '../panelPresence.js';
 import { installOrphanErrorQuiet } from '../orphanErrorQuiet.js';
@@ -72,6 +72,8 @@ const PASS_MESSAGE_TYPES = new Set([
   APPLY_UPDATE_MSG,
   // 自分の投稿の控え。通さないと、送るたびに送り直しで1秒以上待ち、「自分のコメント」の印も付かなかった(2026-12-23 Kick の試験で実測)
   SELF_POSTED_RECENTS_OPS_MSG,
+  // PICK UP だけの別ウィンドウ。答えるのは本体の裏方1つで、窓は頼んだ会場のタブと直接つながる(venuePickupWindow.js)
+  OPEN_PICKUP_WINDOW_MSG,
 ]);
 /** 名前を変えて YouTube 版の裏方へ */
 export const YT_MERGED_RENAMED_MESSAGES = Object.freeze({

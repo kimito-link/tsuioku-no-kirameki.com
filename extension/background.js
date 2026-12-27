@@ -2455,7 +2455,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 const OPEN_VENUE_MESSAGE_TYPE = 'NLS_OPEN_VENUE';
 // src/lib/venueWindowGeometry.js と同じ判定(background は import 不可の手書き)。直すときは両方。
 const VENUE_WINDOW_GEOMETRY_KEY = 'nls_venue_window_geometry_v1';
-function buildVenueWindowOptions(url, saved, at) {
+const VENUE_WINDOW_SHAPE = { width: 1000, height: 720, minWidth: 320, minHeight: 240 };
+const PICKUP_WINDOW_GEOMETRY_KEY = 'nls_pickup_window_geometry_v1';
+const PICKUP_WINDOW_SHAPE = { width: 560, height: 220, minWidth: 240, minHeight: 100 };
+function buildVenueWindowOptions(url, saved, at, shape = VENUE_WINDOW_SHAPE) {
   const o = saved && typeof saved === 'object' ? saved : {};
   const p = at && typeof at === 'object' ? at : {};
   const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
@@ -2469,8 +2472,8 @@ function buildVenueWindowOptions(url, saved, at) {
   const opts = {
     url,
     type: 'popup',
-    width: w !== null && w >= 320 && w <= 8000 ? w : 1000,
-    height: h !== null && h >= 240 && h <= 8000 ? h : 720
+    width: w !== null && w >= shape.minWidth && w <= 8000 ? w : shape.width,
+    height: h !== null && h >= shape.minHeight && h <= 8000 ? h : shape.height
   };
   if (left !== null && top !== null && Math.abs(left) < 8000 && Math.abs(top) < 8000) {
     opts.left = left;
@@ -2489,11 +2492,15 @@ function venueWindowPlacements(opts, at) {
   if (opts.left === undefined) return [free];
   if (x === null || y === null) return [opts, free];
   const centered = (width, height) => ({ ...free, width, height, left: Math.round(x - width / 2), top: Math.round(y - height / 2) });
-  return [opts, centered(opts.width, opts.height), centered(480, 360), free];
+  return [opts, centered(opts.width, opts.height), centered(Math.min(opts.width, 480), Math.min(opts.height, 360)), free];
 }
 
+// PICK UP だけの別ウィンドウ(pickup.html)。全サービス共通。中身は、頼んだ会場のタブと直接つながって受け取る。
+const OPEN_PICKUP_MESSAGE_TYPE = 'NLS_OPEN_PICKUP';
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== OPEN_VENUE_MESSAGE_TYPE) return undefined;
+  if (!msg || (msg.type !== OPEN_VENUE_MESSAGE_TYPE && msg.type !== OPEN_PICKUP_MESSAGE_TYPE)) return undefined;
+  const pickup = msg.type === OPEN_PICKUP_MESSAGE_TYPE;
   if (!sender || sender.id !== chrome.runtime.id) {
     try {
       sendResponse({ ok: false });
@@ -2510,7 +2517,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
   };
   if (Number.isInteger(msg.windowId)) {
-    // つかんだまま運んでいる会場の窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
+    // つかんだまま運んでいる窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
     const to = buildVenueWindowOptions('', null, msg.at);
     chrome.windows
       .update(msg.windowId, msg.drop === true ? { focused: true } : { left: to.left, top: to.top })
@@ -2521,18 +2528,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const base = chrome.runtime.getURL('venue.html');
   // ページ内の会場に入力欄が出ていないとき(タイムシフトなど)は、別ウィンドウにも出さない印を渡す(venue-entry.js が読む)。
   const noCompose = msg.noCompose === true ? '&nocompose=1' : '';
-  const url = lv ? `${base}?lv=${lv}${noCompose}` : base;
+  const url = pickup
+    ? `${chrome.runtime.getURL('pickup.html')}?tab=${Number(sender.tab?.id)}&frame=${Number(sender.frameId) || 0}`
+    : lv ? `${base}?lv=${lv}${noCompose}` : base;
+  const geometryKey = pickup ? PICKUP_WINDOW_GEOMETRY_KEY : VENUE_WINDOW_GEOMETRY_KEY;
   (async () => {
     try {
       // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く。
       // 2026-12-19: 前に置いた場所と大きさで開く(別のモニターにも)。判定は src/lib/venueWindowGeometry.js の写し。
       let g = null;
       try {
-        g = (await chrome.storage.local.get(VENUE_WINDOW_GEOMETRY_KEY))[VENUE_WINDOW_GEOMETRY_KEY];
+        g = (await chrome.storage.local.get(geometryKey))[geometryKey];
       } catch {
         /* 読めなければ今までの大きさ */
       }
-      const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
+      const opts = buildVenueWindowOptions(url, g, msg.at, pickup ? PICKUP_WINDOW_SHAPE : VENUE_WINDOW_SHAPE); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
       let win = null;
       let placeErr = null;
       // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かないので、次の置き方を試す

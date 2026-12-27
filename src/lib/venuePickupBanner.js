@@ -79,7 +79,8 @@ export const VENUE_PICKUP_CSS = `
   .nlsb-pickup::before, .nlsb-pickup::after { content: ''; position: absolute; left: 48px; width: 0; height: 0; border-style: solid; }
   .nlsb-pickup::before { bottom: -20px; border-width: 20px 14px 0 0; border-color: rgba(255, 176, 62, 0.9) transparent transparent transparent; }
   .nlsb-pickup::after { bottom: -15px; left: 50px; border-width: 16px 11px 0 0; border-color: #fffdf8 transparent transparent transparent; }
-  html .nlsb-root .nlsb-pickup[data-empty='1'] { display: none; }
+  html .nlsb-root .nlsb-pickup[data-empty='1'],
+  html .nlsb-root .nlsb-pickup[data-out]:not([data-dragging]) { display: none; }
   .nlsb-pickup__badge {
     flex: 0 0 auto;
     font-size: calc(10px * min(var(--nlsb-pickup-s, 1), 2));
@@ -272,6 +273,16 @@ export function buildVenuePickupView(picked, opts = {}) {
   return { text, meta, empty: false, speaker };
 }
 
+/** 枠ごとの、いま出している中身。 @type {WeakMap<HTMLElement, any>} */
+const shownViews = new WeakMap();
+
+/** いま出している中身。顔は、あとから差し替わったものも含めて今出ている絵にする(別ウィンドウへ写す)。 @param {HTMLElement} root */
+export function venuePickupShownView(root) {
+  const view = shownViews.get(root);
+  if (!view?.speaker) return view || null;
+  return { ...view, speaker: { ...view.speaker, avatar: root.dataset.nlPickupAvatar || view.speaker.avatar } };
+}
+
 /** 枠ごとの、いま出している人。 @type {WeakMap<HTMLElement, any>} */
 const shownSpeakers = new WeakMap();
 
@@ -341,6 +352,7 @@ export function applyVenuePickupView(els, view) {
   const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}`;
   if (els.root.dataset.nlPickupKey === key) return false;
   els.root.dataset.nlPickupKey = key;
+  shownViews.set(els.root, view);
   const em = applyEmotionTone(els.root, view?.text, { skip: Boolean(view?.empty || String(view?.meta || '').includes('ギフト')) });
   if (els.ico) {
     if (em && em.icon) {

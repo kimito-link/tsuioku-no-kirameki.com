@@ -17,9 +17,16 @@ export const KEY_VENUE_WINDOW_GEOMETRY = 'nls_venue_window_geometry_v1';
 export const VENUE_WINDOW_DEFAULT = Object.freeze({ width: 1000, height: 720 });
 /** 別ウィンドウの左上から持ち手までのおおよその距離(離した点の下に持ち手が来るように) */
 export const VENUE_WINDOW_GRAB = Object.freeze({ x: 120, y: 90 });
-const MIN_W = 320;
-const MIN_H = 240;
 const MAX = 8000;
+/** 会場の別ウィンドウの、既定の大きさと、これより小さければ覚えた値を信じない下限 */
+export const VENUE_WINDOW_SHAPE = Object.freeze({ ...VENUE_WINDOW_DEFAULT, minWidth: 320, minHeight: 240 });
+/** PICK UP だけの別ウィンドウ。横長の小さい窓で使うので下限も小さい */
+export const KEY_PICKUP_WINDOW_GEOMETRY = 'nls_pickup_window_geometry_v1';
+/** PICK UP の窓を開く・運ぶ裏方への頼み */
+export const OPEN_PICKUP_WINDOW_MSG = 'NLS_OPEN_PICKUP';
+/** PICK UP の窓が会場のタブへつなぐときの名前 */
+export const PICKUP_WINDOW_PORT = 'nls-pickup-window';
+export const PICKUP_WINDOW_SHAPE = Object.freeze({ width: 560, height: 220, minWidth: 240, minHeight: 100 });
 
 /** @param {unknown} v */
 const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
@@ -30,8 +37,9 @@ const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) 
  * @param {string} url
  * @param {unknown} saved
  * @param {unknown} [at] { x, y }(画面の座標)
+ * @param {typeof VENUE_WINDOW_SHAPE} [shape]
  */
-export function buildVenueWindowOptions(url, saved, at) {
+export function buildVenueWindowOptions(url, saved, at, shape = VENUE_WINDOW_SHAPE) {
   const o = saved && typeof saved === 'object' ? /** @type {Record<string, unknown>} */ (saved) : {};
   const p = at && typeof at === 'object' ? /** @type {Record<string, unknown>} */ (at) : {};
   const w = int(o.width);
@@ -45,8 +53,8 @@ export function buildVenueWindowOptions(url, saved, at) {
   const opts = {
     url: String(url || ''),
     type: 'popup',
-    width: w !== null && w >= MIN_W && w <= MAX ? w : VENUE_WINDOW_DEFAULT.width,
-    height: h !== null && h >= MIN_H && h <= MAX ? h : VENUE_WINDOW_DEFAULT.height
+    width: w !== null && w >= shape.minWidth && w <= MAX ? w : shape.width,
+    height: h !== null && h >= shape.minHeight && h <= MAX ? h : shape.height
   };
   if (left !== null && top !== null && Math.abs(left) < MAX && Math.abs(top) < MAX) {
     opts.left = left;
@@ -71,16 +79,17 @@ export function venueWindowPlacements(opts, at) {
   if (opts.left === undefined) return [free];
   if (x === null || y === null) return [opts, free];
   const centered = (/** @type {number} */ width, /** @type {number} */ height) => ({ ...free, width, height, left: Math.round(x - width / 2), top: Math.round(y - height / 2) });
-  return [opts, centered(opts.width, opts.height), centered(480, 360), free];
+  return [opts, centered(opts.width, opts.height), centered(Math.min(opts.width, 480), Math.min(opts.height, 360)), free];
 }
 
 /**
  * 今の窓の形。覚える値として妥当でなければ null。
  * @param {{ outerWidth: number, outerHeight: number, screenX: number, screenY: number }} win
+ * @param {{ minWidth: number, minHeight: number }} [shape]
  */
-export function readVenueWindowGeometry(win) {
+export function readVenueWindowGeometry(win, shape = VENUE_WINDOW_SHAPE) {
   const g = { width: int(win.outerWidth), height: int(win.outerHeight), left: int(win.screenX), top: int(win.screenY) };
-  if (g.width === null || g.height === null || g.width < MIN_W || g.height < MIN_H) return null;
+  if (g.width === null || g.height === null || g.width < shape.minWidth || g.height < shape.minHeight) return null;
   return g;
 }
 

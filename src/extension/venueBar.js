@@ -22,7 +22,7 @@ import {
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
-import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
+import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
 import {
@@ -2766,9 +2766,14 @@ export function mountVenueBarButton(options = {}) {
     markVenuePickup(pickupEls.meta, picked?.entry);
     pickupDrag.placeSoon();
   }
+  /** 会場が見えていなくても、別ウィンドウの PICK UP は読まれている。声や吹き出しを待たずに替える。 @param {any[]} speeches */
+  function showPickupOutside(speeches) {
+    pickupRing = appendPickupRows(pickupRing, speeches, Date.now(), { resolveSpeaker: pickupSpeakerOf });
+    showPickup(pickTickerHighlightEntry(pickupRing, Date.now()));
+  }
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
-    if (pickupEmpty()) { root.style.removeProperty('--nlsb-pickup-room'); return; }
+    if (pickupEmpty() || pickupWindow.isOut()) { root.style.removeProperty('--nlsb-pickup-room'); return; }
     const videoEl = largestVisibleVideo(isStandalone ? [pickupHost] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const layout = stageLayout.getBoundingClientRect();
@@ -2786,7 +2791,8 @@ export function mountVenueBarButton(options = {}) {
     pickupDrag.watch(videoEl);
     pickupDrag.place(at); // v0.1.1899 ドラッグで置いた位置があればそこ・無ければ自動位置(venuePickupDrag.js)
   }
-  const pickupDrag = attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) => { if (!speechPanel.hidden) closeSpeechPanel(); void openSpeechPanelFor(who); }); // ドラッグで動かし位置を覚える・resize で置き直す・顔/名前クリックでその人の発言パネル(v0.1.1900)
+  const pickupWindow = createVenuePickupWindow(pickupEls, () => pickupDrag.placeSoon()); // PICK UP だけの別ウィンドウ(ほかのモニターへ)
+  const pickupDrag = attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) => { if (!speechPanel.hidden) closeSpeechPanel(); void openSpeechPanelFor(who); }, pickupWindow); // ドラッグで動かし位置を覚える・resize で置き直す・顔/名前クリックでその人の発言パネル(v0.1.1900)
   pickupDrag.avoid(seating);
   pickupVoice = createVenuePickupVoiceLink({
     getLiveId: liveIdFromPathname,
@@ -6782,6 +6788,7 @@ export function mountVenueBarButton(options = {}) {
     const allSpeeches = result.speeches; // 席と在席の名簿は全部で作る。吹き出し・PICK UP・声は出してよい分だけ
     result.speeches = withoutHiddenNegative(allSpeeches);
     const pageHidden = isPageHidden();
+    if (open && (tucked || pageHidden) && pickupWindow.isOut() && result.speeches.length) showPickupOutside(result.speeches);
     if (!open || tucked || pageHidden) {
       voicePlayer.diag.venueGate = resolveVenueSpeechPaintSkip({
         open, tucked, hidden: pageHidden, voiceEnabled: voicePlayer.enabled, readingWanted: voicePlayer.readingWanted,
@@ -7332,6 +7339,7 @@ export function mountVenueBarButton(options = {}) {
    */
   const setOpen = (nextOpen, persist) => {
     open = nextOpen === true;
+    if (!open) pickupWindow.close();
     voicePlayer.diag.venueGate = open
       ? 'no-input'
       : (voicePlayer.enabled ? 'headless' : (voicePlayer.readingWanted ? 'headless-waiting-engine' : 'panel-closed'));
