@@ -1,12 +1,13 @@
 {
-  "reviewedSha": "5433025fd1131a265cd6ee2fe3d6cc12ecaf00d0",
+  "reviewedSha": "aa57f3067f4c9d2ad86107e5ef8db94597ae7aa1",
   "base": "98d0a4ced42e12302e447d997bd8753ce0056f97",
-  "at": "2026-12-27T20:51:52+00:00",
+  "at": "2026-12-27T20:56:45+00:00",
   "fixedBy": "claude",
   "what": "YouTube 関連動画の新しい札の読み方、動画を移ったあとの登録者数、小数3桁の通貨の金額",
   "why": "関連動画のチャンネル名・再生数・時期が全件空、前のチャンネルの人数が残る、KWD 1.500 を 1500 と読む",
   "focus": "古い形の札と他の通貨・他サービスの読み方が変わっていないか",
   "files": [
+    ".cross-review/20261227-5433025f.json",
     ".pending-changelog/yt-subs-move-three-decimals.md",
     "src/lib/platform/followerCountSample.js",
     "src/lib/purchaseAmount.js",
