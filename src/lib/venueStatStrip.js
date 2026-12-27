@@ -24,7 +24,7 @@
 
 import { isLoadingText, setTextWithLoading } from './loadingMark.js';
 import { ageMsOf } from './timeAuthority.js';
-import { resolveRecordsCountForDisplay } from './displayRecordedCount.js';
+import { resolveRecordsCountForDisplay, parseDisplayCountText } from './displayRecordedCount.js';
 import { venueItemsForPlatform } from './platform/platformMetrics.js';
 import { estimateNiconicoGiftSpendJpy, formatEstimatedViewerSpendDisplay, formatStreamerTakeHomeDisplay } from './estimatedViewerSpend.js';
 import { venueVideoPageFromUrl } from './videoWatch/vodWatchUrl.js';
@@ -140,7 +140,9 @@ export function buildVenueStatStripModel(snap, opts = {}) {
   const ageMs = picked.age;
   const stale = usable && !picked.fresh;
 
-  const mirrorRecords = usable ? str(s.recordsText).trim() : '';
+  // 記録の数だけは、鏡と写しのうち後から取った方を使う(横の欄が描き直すまで会場の数が進まなかった)。
+  const selfIsNewer = self.fresh && mirror.ok && self.o.capturedAt > mirror.o.capturedAt && parseDisplayCountText(self.o.recordsText) != null;
+  const mirrorRecords = selfIsNewer ? str(self.o.recordsText).trim() : usable ? str(s.recordsText).trim() : '';
 
   // 記録: 正本(panel_summary の recordedCount)と、同じ配信の鏡/写しの数字の大きい方。
   //   開いた瞬間の「記録 1」が鏡に凍っても、状態ページと同じ正本を潰さない。

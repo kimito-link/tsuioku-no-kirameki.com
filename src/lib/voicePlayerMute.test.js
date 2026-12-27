@@ -135,6 +135,22 @@ describe('ミュートと作りかけの声', () => {
     expect(played[0]).toContain('もどした');
   });
 
+  it('作っている途中で人ごとの声を替えても、次のコメントをすぐ頼み、替えた人の分は新しい声で作り直す', async () => {
+    /** @type {Function} */
+    let changed = () => {};
+    const { player, say, asked, played, signals } = setup();
+    player.storageOnChanged = /** @type {any} */ ({ addListener: (/** @type {Function} */ fn) => { changed = fn; } });
+    player._watchVolumeSetting();
+    say('まえのこえ', { userId: '7' });
+    await vi.advanceTimersByTimeAsync(100);
+    changed({ nls_voice_assignments_v1: { newValue: { 7: { styleId: 8 } } } }, 'local');
+    say('かえたあとのこえ');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(signals[0].aborted).toBe(false);
+    expect(asked).toHaveLength(3);
+    expect(played).toHaveLength(2);
+  });
+
   it('返事が来なくなったエンジンを立て直すときは、今までどおり依頼を切る', async () => {
     const { player, say, signals } = setup(() => new Promise(() => {}));
     say('まえのこえ');

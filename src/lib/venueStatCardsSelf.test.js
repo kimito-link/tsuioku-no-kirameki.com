@@ -204,4 +204,19 @@ describe('v0.1.2308: pokeIfSourceChanged は材料のキーが変わったとき
     expect(p.pokeIfSourceChanged({ other_key: {} })).toBe(false);
     expect(p.pokeIfSourceChanged(null)).toBe(false);
   });
+
+  it('横の欄が開いていても、材料が変わったら1回だけ取る。取っている間に変わった分は次の見回りで取る', async () => {
+    const fetchSource = vi.fn(async () => null);
+    const p = createVenueStatSelfPoller({ fetchSource, onSnap: () => {} });
+    const ctx = { liveId: 'lv1', mirrorFresh: true };
+    expect(p.tick(1_000, ctx)).toBe(false);
+    p.pokeIfSourceChanged({ 'sum:v1:tt.a.1': {} });
+    expect(p.tick(1_100, ctx)).toBe(true);
+    p.pokeIfSourceChanged({ 'sum:v1:tt.a.1': {} });
+    expect(p.tick(1_200, ctx)).toBe(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(p.tick(60_000, ctx)).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(p.tick(120_000, ctx)).toBe(false);
+  });
 });
