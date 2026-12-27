@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (282)
+- 📁 **.cross-review/** (284)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -331,6 +331,7 @@
   - `20261227-961fd378.json`
   - `20261227-96e60c53.json`
   - `20261227-9aa94dc5.json`
+  - `20261227-a56397bf.json`
   - `20261227-a5a44a21.json`
   - `20261227-ab38a3c5.json`
   - `20261227-b8100678.json`
@@ -347,6 +348,7 @@
   - `20261227-e9d8e0ed.json`
   - `20261227-f0bf0362.json`
   - `20261227-fc27fb31.json`
+  - `20261228-5289f35a.json`
   - `20261228-6a4ccabc.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1655,7 +1657,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3983)
+- 📁 **src/** (3984)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2213,7 +2215,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3438)
+  - 📁 **lib/** (3439)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5577,6 +5579,7 @@
     - `voicePlayerClipCache.test.js`
     - `voicePlayerEngineMissingLight.test.js`
     - `voicePlayerMaxCharsCap.wiring.test.js`
+    - `voicePlayerMute.test.js`
     - `voicePlayerOverloadFeedPause.test.js`
     - `voicePlayerOverloadKeep.test.js`
     - `voicePlayerPageGate2265.test.js`
