@@ -1,0 +1,53 @@
+{
+  "reviewedSha": "e9d8e0ed409b113b2998068748aaeb307c57868d",
+  "base": "28e7e0b2b686527a6f32d0d9b88bd62079a3f855",
+  "at": "2026-12-27T10:21:33+00:00",
+  "fixedBy": "claude",
+  "what": "会場の PICK UP だけを別ウィンドウにして、窓の外や別のモニターへ動かせるようにする",
+  "why": "会場は外へ出せるのに PICK UP はブラウザの中でしか動かせなかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/pickup-window.md",
+    "extension-verify.json",
+    "extension/background.js",
+    "extension/pickup.html",
+    "scripts/build.mjs",
+    "scripts/feature-map.mjs",
+    "scripts/monkey-all-pages.mjs",
+    "src/extension/pickup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueBubblePlacement.wiring.test.js",
+    "src/extension/venueMoveDrag.js",
+    "src/extension/venuePickupDrag.js",
+    "src/extension/venuePickupWindow.js",
+    "src/extension/venueWindowRemember.js",
+    "src/lib/extCensusWiring.test.js",
+    "src/lib/influenceBadge.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venueWindowGeometry.js",
+    "src/lib/venueWindowGeometry.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/layout-all-widths.spec.js",
+    "tests/e2e/venue-pickup-drag.spec.js",
+    "tests/e2e/venue-pickup-size.spec.js",
+    "tests/e2e/venue-pickup-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
