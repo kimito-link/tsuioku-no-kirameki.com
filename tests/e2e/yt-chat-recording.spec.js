@@ -102,6 +102,35 @@ test('自分の送信の仮の行が本物の行に替わっても、記録は1�
   expect(await saved()).toEqual(['first', 'last', 'temp']);
 });
 
+// 本物(2026-12-27 会社PC): 会場の窓の後ろなどで元のタブが隠れると、YouTube は返事を受け取り続けるのに行を足さない
+test('元のタブが隠れて行が足されない間のコメントも記録し、見えたあとに行が出ても1件のまま', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await context.route(/\/live_chat\/get_live_chat\?/, (route) => {
+    const action = (/** @type {string} */ id, /** @type {string} */ name, clientId = '') => ({
+      addChatItemAction: { clientId, item: { liveChatTextMessageRenderer: { id, authorName: { simpleText: name }, message: { runs: [{ text: `コメント ${id}` }] } } } }
+    });
+    return route.fulfill({ json: { continuationContents: { liveChatContinuation: { actions: [action('first', '@さくら'), action('h1', '@こはる'), action('h2', '@なぎ'), action('mine', '@わたし', 'temp')] } } } });
+  });
+  await chat.evaluate(() => window.addRow('temp', '@わたし', 'コメント mine'));
+  await expect.poll(saved).toContain('temp');
+  const setHidden = (/** @type {boolean} */ hidden) =>
+    chat.evaluate((value) => {
+      Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => value });
+      Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (value ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await setHidden(true);
+  await chat.evaluate(async () => { await fetch('/youtubei/v1/live_chat/get_live_chat?prettyPrint=false', { method: 'POST' }); });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'h1', 'h2', 'temp']);
+  await setHidden(false);
+  await chat.evaluate(() => {
+    window.addRow('h1', '@こはる', 'コメント h1');
+    window.addRow('last', '@さくら', 'またね');
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toContain('last');
+  expect(await saved()).toEqual(['first', 'h1', 'h2', 'last', 'temp']);
+});
+
 test('ページを閉じる直前に出た行も記録に入る', async ({ context }) => {
   const { page, chat, saved } = await openChat(context);
   await chat.evaluate(() => {
