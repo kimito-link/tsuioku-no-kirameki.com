@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createVenueRecentRows } from './venueRecentRows.js';
+import { resolveVenueHeatLevel } from './venueHeat.js';
 import { bucketVenueLaneSeats } from './venueLaneBuckets.js';
 
 const T = 1_800_000_000_000;
@@ -118,6 +119,24 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();
     expect(hot).toBe(false);
+  });
+});
+
+describe('会場の熱量を数える行', () => {
+  it('時刻の無い数行だけが届いても、前に届いた行を忘れない', () => {
+    const recent = createVenueRecentRows();
+    const many = Array.from({ length: 30 }, (_, i) => ({ userId: `u${i}`, text: `c${i}`, commentNo: i + 1, capturedAt: T + i }));
+    recent.note(many, T + 100);
+    recent.note([{ userId: 'u99', text: 'new', commentNo: 99 }], T + 1000);
+    const level = resolveVenueHeatLevel(recent.captured(), { now: T + 1000 });
+    expect(level).toBe(resolveVenueHeatLevel(many, { now: T + 1000 }));
+    expect(level).toBeGreaterThan(0.45);
+  });
+  it('時刻が後から分かった行は、その時刻で数える', () => {
+    const recent = createVenueRecentRows();
+    recent.note([{ userId: 'u1', text: 'a', commentNo: 1 }], T);
+    recent.note([{ userId: 'u1', text: 'a', commentNo: 1, capturedAt: T + 5 }], T + 1000);
+    expect(recent.captured().map((r) => r.capturedAt)).toEqual([T + 5]);
   });
 });
 

@@ -62,7 +62,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 一度でも動かしたことがあるか(保存キーが在る=null でも学習済み)。無ければ初めて出たときに案内を数秒出す。 */
   let learned = true;
   let introShown = false;
-  /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean, edge: string, box: DOMRect, scale0: number, carry?: ReturnType<typeof carryVenueWindow> } | null} */
+  /** @type {{ id:number, sx:number, sy:number, cx0:number, top0:number, moved:boolean, edge: string, box: DOMRect, layout: DOMRect, scale0: number, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
   /** 直前の押下がドラッグだったか(その後に来る click で発言パネルを開かない)。 */
   let justDragged = false;
@@ -335,7 +335,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (!openWho && ev.target instanceof Element && ev.target.closest('a[href]')) return;
     const r = root.getBoundingClientRect();
     const L = layoutEl.getBoundingClientRect();
-    drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, cx0: r.left + r.width / 2 - L.left, top0: r.top - L.top, moved: false, edge: edgeOf(ev), box: r, scale0: scale };
+    drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, cx0: r.left + r.width / 2 - L.left, top0: r.top - L.top, moved: false, edge: edgeOf(ev), box: r, layout: L, scale0: scale };
   });
   // ★動きと離しは window で受ける(速く動かすと最初の move で吹き出しの外へ出て、吹き出しに届かず止まった・e2e で実測)。
   window.addEventListener('pointermove', (ev) => {
@@ -355,17 +355,17 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (d.edge) return resizeTo(dx, dy);
     const at = { x: ev.screenX, y: ev.screenY };
     if (d.carry) return d.carry.move(at);
-    if (windowed && isOutsideVenueWindow(at, window)) {
+    if (windowed && isOutsideVenueWindow({ ...at, pageX: ev.clientX }, window)) {
       // 会場と同じ: 窓の外(ほかのモニター)まで来たら、別ウィンドウになってポインタについてくる。
       //   ページ側は、消すとつかんだ手が外れるので、離すまで見えなくするだけ
       root.style.opacity = '0';
-      const back = () => { root.style.opacity = ''; relayout(); };
+      const back = () => { root.style.opacity = ''; root.style.translate = ''; relayout(); };
       d.carry = carryVenueWindow(windowed.request, at, { onDone: back, onFail: () => { drag = null; root.removeAttribute('data-dragging'); back(); } });
       return;
     }
-    const L = layoutEl.getBoundingClientRect();
-    const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, L, root.getBoundingClientRect(), viewportBounds(L));
-    writePos(p.left, p.top);
+    // 動かしている間は translate だけを書く。left / top を書いて測り直すと、会場全体の並べ直しを毎回待つ
+    const p = clampVenuePickupPx(d.cx0 + dx, d.top0 + dy, d.layout, d.box, viewportBounds(d.layout));
+    root.style.translate = `${p.left - d.cx0}px ${p.top - d.top0}px`;
   });
   const endDrag = (/** @type {PointerEvent} */ ev) => {
     const d = drag;
@@ -380,7 +380,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (d.carry) return d.carry.drop();
     const L = layoutEl.getBoundingClientRect();
     const r = root.getBoundingClientRect();
-    const toSave = venuePickupPosToSave({ left: r.left + r.width / 2 - L.left, top: r.top - L.top }, L);
+    // 運んでいる間に中の発言が替わって大きさが変わることがあるので、置く時にもう一度収める
+    const p = clampVenuePickupPx(r.left + r.width / 2 - L.left, r.top - L.top, L, r, viewportBounds(L));
+    root.style.translate = '';
+    writePos(p.left, p.top);
+    const toSave = venuePickupPosToSave(p, L);
     if (!toSave) return;
     savedPos = toSave;
     root.setAttribute('data-moved', '1');

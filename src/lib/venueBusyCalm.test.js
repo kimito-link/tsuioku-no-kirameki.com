@@ -41,4 +41,12 @@ describe('venueBusyCalm', () => {
     expect(attrs.has(VENUE_BUSY_CALM_ATTR)).toBe(false);
     applyVenueBusyCalm(null, 1);
   });
+  it('境目の前後で行き来しない(戻すのは、もう少し落ち着いてから)', () => {
+    let on = false;
+    let writes = 0;
+    const stage = { hasAttribute: () => on, toggleAttribute: (_n, f) => { writes += 1; on = f; return on; } };
+    for (const level of [0.5, 0.42, 0.46, 0.4, 0.47]) applyVenueBusyCalm(stage, level);
+    expect(writes).toBe(1);
+    expect(on).toBe(true);
+  });
 });

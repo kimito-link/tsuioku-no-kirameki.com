@@ -2835,7 +2835,11 @@ export function mountVenueBarButton(options = {}) {
   if (isStandalone) {
     rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
     bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
-  } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
+  } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }, (by) => { // 吹き出しも箱と1枚で運ぶ(席から置いていかれない)
+    bubbleLayer.style.willChange = by ? 'translate' : '';
+    bubbleLayer.style.translate = by ? `${by.dx}px ${by.dy}px` : '';
+    if (!by) repositionAllBubbles();
+  }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
@@ -6817,7 +6821,7 @@ export function mountVenueBarButton(options = {}) {
       return;
     }
     // 熱量の色温度: コメントが来ない時もこの poll は回る(窓が空けば level 0 へ自然に冷める)。
-    applyVenueHeat(rows);
+    applyVenueHeat(recentRows60s.captured());
     // 「会話の連鎖」: 発言が途切れた人のストリークを掃除(席のグローが自然に消える)。
     pruneSpeechStreaks(speechStreaks, Date.now());
     // ピックアップ枠: 届いた発言をリングへ積み、その場で枠を更新する(commit を待たない=本文を持つ唯一の瞬間を逃さない)。
@@ -7263,13 +7267,17 @@ export function mountVenueBarButton(options = {}) {
   // リサイズ/スクロールで席の座標が変わったら吹き出しを席頭上へ追従(rAF で間引き)。
   let reflowRaf = 0;
   let reflowListening = false;
-  const onBubbleReflow = () => {
+  let reflowBackdrop = false;
+  /** @param {Event} [e] 席の一覧を送っただけなら箱も映像も動かない=吹き出しだけ追わせる */
+  const onBubbleReflow = (e) => {
+    if (e?.target !== seatsHost) reflowBackdrop = true;
     if (reflowRaf) return;
     reflowRaf =
       typeof requestAnimationFrame === 'function'
         ? requestAnimationFrame(() => {
             reflowRaf = 0;
-            repositionAllBubbles(); syncSeatingBackdrop(seating, open && !isStandalone);
+            repositionAllBubbles(); if (reflowBackdrop) syncSeatingBackdrop(seating, open && !isStandalone);
+            reflowBackdrop = false;
           })
         : 0;
     if (!reflowRaf) repositionAllBubbles();

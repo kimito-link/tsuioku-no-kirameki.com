@@ -5,7 +5,7 @@
  */
 import { test, testWithRealWindow, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
-import { openInlineVenue } from './venueProbe.js';
+import { besidePageX, openInlineVenue, openSidePanel } from './venueProbe.js';
 
 const LV = 'lv888888889';
 
@@ -104,6 +104,32 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱる�
   await expect(page.locator('.nlsb-root')).not.toHaveClass(/nlsb-is-open/);
   expect(await sw.evaluate(async () => (await chrome.windows.getAll({ windowTypes: ['popup'] })).length)).toBe(1);
   await expect(page.locator('.nlsb-seating')).toBeHidden();
+});
+
+testWithRealWindow('横の欄を開いたままでも、会場はその裏に隠れて止まらず、別ウィンドウになって横の欄の上へ動かせる', async ({ context }) => {
+  test.setTimeout(120_000);
+  let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const page = await context.newPage();
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await sw.evaluate(() => chrome.storage.local.set({ nls_venue_window_geometry_v1: { width: 400, height: 400, left: 0, top: 0 } }));
+  await openSidePanel(context, page, sw);
+  await openInlineVenue(page);
+  const grip = page.locator('.nlsb-move-grip');
+  const popupP = context.waitForEvent('page', { timeout: 20_000 });
+  await expect(async () => {
+    const b = await grip.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2 + 30, b.y + 20, { steps: 5 });
+    const moved = await page.locator('.nlsb-seating').evaluate((el) => el.style.translate);
+    if (!moved) await page.mouse.up();
+    expect(moved).not.toBe('');
+  }).toPass({ timeout: 15_000 });
+  await page.mouse.move(await besidePageX(page), 150, { steps: 10 });
+  expect((await popupP).url()).toContain('/venue.html');
+  await page.mouse.up();
+  await expect(page.locator('.nlsb-root')).not.toHaveClass(/nlsb-is-open/);
 });
 
 testWithRealWindow('細い窓・最大化のままの他サービス(ABEMA)でも、「動かす」だけで窓の外へ移せる', async ({ context }) => {

@@ -61,7 +61,8 @@ test('PICK UP: つまみと札が出て、ドラッグで動き、窓の外へ�
   const m = await rectOf(page);
   await page.mouse.move(m.x + 30, m.y + 10);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i += 1) await page.mouse.move(m.x + 30 + 300 * i, m.y + 10 + 300 * i);
+  // 横はページのふちを少し越える所まで。もっと外は横の欄の上とみなされて、別ウィンドウになる
+  for (let i = 1; i <= 10; i += 1) await page.mouse.move(Math.min(1310, m.x + 30 + 300 * i), m.y + 10 + 300 * i);
   await page.mouse.up();
   const edge = await rectOf(page);
   console.log('[pickup-drag] edge', JSON.stringify(edge));
