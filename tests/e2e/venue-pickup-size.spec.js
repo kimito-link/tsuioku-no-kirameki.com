@@ -164,6 +164,43 @@ test('PICK UP: ふちと角に乗せると両矢印になり、引っぱると�
   expect(context.pages().filter((p) => p.url().includes('pickup.html')).length).toBe(0);
 });
 
+// 2026-12-28 角を引くと、1コマに10回前後も文字を並べ直して、遅い PC で 14 コマ/秒まで落ちていた
+test('PICK UP: 角を引いている間、1コマに大きさを試すのは数回まで。止めるとぴったりになる', async ({ context }) => {
+  const page = await openVenue(context);
+  const base = await measure(page);
+  const from = { x: base.x + base.w - 12, y: base.y + base.h - 12 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 6, from.y + 10);
+  await page.evaluate(() => {
+    const el = document.querySelector('.nlsb-pickup');
+    const sizeIn = (css) => /--nlsb-pickup-s:\s*([\d.]+)/.exec(css || '')?.[1];
+    window.__tries = [];
+    new MutationObserver((list) => {
+      const sizes = [...list.map((m) => sizeIn(m.oldValue)), sizeIn(el.getAttribute('style'))];
+      const tries = sizes.filter((s, i) => i && s !== sizes[i - 1]).length;
+      if (tries) window.__tries.push(tries);
+    }).observe(el, { attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+  });
+  for (let i = 1; i <= 40; i += 1) {
+    await page.mouse.move(from.x + 6 + i, from.y + 10 + i * 5);
+    await page.evaluate(() => new Promise((r) => { requestAnimationFrame(r); }));
+  }
+  const tries = await page.evaluate(() => window.__tries.sort((a, b) => a - b));
+  console.log('[pickup-edge] tries', JSON.stringify(tries));
+  expect(tries.length).toBeGreaterThan(5);
+  expect(tries[Math.floor(tries.length * 0.8)]).toBeLessThanOrEqual(3);
+
+  await page.waitForTimeout(300);
+  const still = await measure(page);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  const kept = await measure(page);
+  expect([kept.font, Math.round(kept.w), Math.round(kept.h)]).toEqual([still.font, Math.round(still.w), Math.round(still.h)]);
+  expect(kept.h).toBeLessThanOrEqual(base.h + 212);
+  inWindow(kept);
+});
+
 test('PICK UP: 上と左のふちは、下と右を動かさずに広がる。狭い窓(480px)でも角から大きくできる', async ({ context }) => {
   const page = await openVenue(context);
   await pull(page, { x: 640, y: (await measure(page)).y + 14 }, { x: 0, y: 250 }); // 上に余地を作る
