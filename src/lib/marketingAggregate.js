@@ -111,6 +111,7 @@ import { MARKETING_THUMB_GRID_MAX_PER_KIND, pickThumbGridCandidates } from './us
  *   followingListCoverage?: {
  *     attempted: number,
  *     ok: number,
+ *     readable: number,
  *     forbidden: number,
  *     loginRequired: number,
  *     error: number,

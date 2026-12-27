@@ -538,8 +538,8 @@ function rebuildReport() {
   void runExport(liveIdFromUrl());
 }
 
-/** @param {string} text @param {boolean} offerFollowTaste */
-function showDoneStage(text, offerFollowTaste) {
+/** @param {string} text @param {boolean} offerFollowTaste @param {boolean} followTasteIncluded */
+function showDoneStage(text, offerFollowTaste, followTasteIncluded) {
   stopWaitCharCycle();
   markTabFinished('done');
   document.title = marketingExportTabTitle('done');
@@ -549,7 +549,7 @@ function showDoneStage(text, offerFollowTaste) {
   if (wait) wait.style.display = 'none';
   if (doneText) doneText.textContent = text;
   paintSupporterStatusNotice();
-  void paintFollowTaste(offerFollowTaste, rebuildReport);
+  void paintFollowTaste(offerFollowTaste, followTasteIncluded, rebuildReport);
   if (done) done.classList.add('is-visible');
 }
 
@@ -1319,7 +1319,8 @@ async function runExport(lid) {
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
       `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
-      followTasteEligible
+      followTasteEligible,
+      (report.followingListCoverage?.readable ?? 0) > 0
     );
   } catch (e) {
     const msg = String(

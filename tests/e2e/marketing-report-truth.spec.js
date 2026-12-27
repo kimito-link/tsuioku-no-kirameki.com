@@ -502,13 +502,44 @@ test('ニコ生: 同意するまでフォロー一覧を読まず、同意する
   expect(count && count.x + count.width).toBeLessThanOrEqual(390);
   await panel.screenshot({ path: testInfo.outputPath('panel.png') });
   // 誰が誰をフォローしているかはファイルに残らない
-  expect(await fs.readFile(file, 'utf8')).not.toContain('591002');
+  const html = await fs.readFile(file, 'utf8');
+  expect(html).not.toContain('591002');
+  expect(html).not.toMatch(/followsBroadcaster|followingListStatus|followingListCount/);
+  const liveRows = await helper.evaluate(async (k) => JSON.stringify((await chrome.storage.local.get(k))[k]), `nls_commenter_follow_live_${target.id}`);
+  expect(liveRows).toContain('91002');
+  expect(liveRows).not.toMatch(/followsBroadcaster|followingListStatus|followingListCount/);
 
-  await expect(page.locator('#mktFollowTasteOn')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteIn')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteNotIn')).toBeHidden();
   await page.locator('#mktFollowTasteNo').click();
   await expect(page.locator('#mktFollowTasteStopped')).toBeVisible();
   expect(await helper.evaluate((k) => chrome.storage.local.get(k), KEY_COMMENTER_FOLLOWING_LIST_CACHE)).toEqual({});
   await page.locator('#mktDoneStage').screenshot({ path: testInfo.outputPath('stopped.png') });
+});
+
+test('ニコ生: 誰のフォロー一覧も読めなければ「入っていません」と出す。読んだ一覧は24時間で消える', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  await helper.evaluate((k) => chrome.storage.local.set({ [k]: false }), KEY_MARKETING_EXPORT_MASK_LABELS);
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/\d+\/following\/users/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  const page = await context.newPage();
+  const first = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await first;
+  const second = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('#mktFollowTasteYes').click();
+  await second;
+  await expect(page.locator('#mktFollowTasteNotIn')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteIn')).toBeHidden();
+
+  const [sw] = context.serviceWorkers();
+  const keptAfterPurge = (ageHours) => sw.evaluate(async ([key, h]) => {
+    await chrome.storage.local.set({ [key]: { 91001: { userIds: ['1'], status: 'ok', fetchedAt: Date.now() - h * 3_600_000 } } });
+    await globalThis.purgeExpiredFollowingLists();
+    return key in (await chrome.storage.local.get(key));
+  }, [KEY_COMMENTER_FOLLOWING_LIST_CACHE, ageHours]);
+  expect(await keptAfterPurge(23)).toBe(true);
+  expect(await keptAfterPurge(25)).toBe(false);
 });
 
 test('ニコ生: コメントした人が全員匿名なら、フォロー一覧の案内を出さない', async ({ context }) => {
