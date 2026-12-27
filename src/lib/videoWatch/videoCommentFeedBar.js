@@ -6,7 +6,7 @@
 import { loadingAttrHtml } from '../loadingMark.js';
 
 /**
- * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, retrying?: unknown, unreadReplies?: unknown, needsOpen?: unknown }} VideoCommentFeedState needsOpen = 人がページのコメント欄を開くまで読む物が無い
+ * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, retrying?: unknown, unreadReplies?: unknown }} VideoCommentFeedState
  * @typedef {{
  *   text: string,
  *   status: string,
@@ -141,7 +141,7 @@ export function videoCommentFeedLine(state, opts = {}) {
  */
 export function videoCommentFeedMore(state, opts = {}) {
   if (!state || typeof state !== 'object') return null;
-  if (state.done === true || state.error || state.full === true || state.needsOpen === true || state.mode === 'all' || videoHasNoComments(state, opts.pageTotal)) return null;
+  if (state.done === true || state.error || state.full === true || state.mode === 'all' || videoHasNoComments(state, opts.pageTotal)) return null;
   if (state.loading === true) return { action: 'more', label: '続きを読み込み中…' };
   const loaded = count(state.loaded);
   // hasMore は上の階の続きだけ。false かつ一度は読んだなら、返信が残っていても「続きを読む」は出さない(返信は全部読む)

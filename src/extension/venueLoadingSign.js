@@ -16,7 +16,7 @@ export const VENUE_LOADING_LINGER_MS = 1_500;
 /**
  * @typedef {{
  *   video: boolean, seats: boolean, elapsedMs: number, readDone?: boolean, recordedCount?: number | null, paused?: boolean,
- *   feed?: { loading?: unknown, done?: unknown, full?: unknown, error?: unknown, loaded?: unknown, total?: unknown, needsOpen?: unknown } | null,
+ *   feed?: { loading?: unknown, done?: unknown, full?: unknown, error?: unknown, loaded?: unknown, total?: unknown } | null,
  * }} VenueLoadingInput
  */
 
@@ -38,7 +38,7 @@ export function venueLoadingState(s) {
         : '';
       return { mode: s.seats ? 'more' : 'empty', percent: /\d+%/.exec(label)?.[0] || '' };
     }
-    if (s.seats || feed?.done === true || feed?.full === true || feed?.error || feed?.needsOpen === true) return none;
+    if (s.seats || feed?.done === true || feed?.full === true || feed?.error) return none;
     return s.elapsedMs < VENUE_LOADING_MAX_MS ? { mode: 'empty', percent: '' } : none;
   }
   if (s.seats) return none;
@@ -59,8 +59,7 @@ export const VENUE_LOADING_SIGN_CSS = `
     container-type: size;
     &[hidden] { display: none; }
   }
-  .nlsb-seats.nlsb-is-loading > :is(.nlsb-empty-message, .nlsb-story-diag),
-  .nlsb-seats.nlsb-is-loading .nlsb-vgrid-hint { display: none; }
+  .nlsb-seats.nlsb-is-loading > :is(.nlsb-empty-message, .nlsb-story-diag) { display: none; }
   /* 「続きを見る」は輪の真下に来る。画面に入ると続きを読む目印でもあるので、場所は残して見えなくする */
   .nlsb-seats.nlsb-is-loading .nlsb-vgrid-more { visibility: hidden; }
   /* 席が無いと会場の箱が1行まで縮むので、読み込み中の表示が入る高さを取る */

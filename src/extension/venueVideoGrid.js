@@ -202,13 +202,6 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     cursor: default;
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
-  .nlsb-vgrid-hint {
-    margin: 0;
-    padding: 16px;
-    color: rgb(255 255 255 / 85%);
-    font-size: 14px;
-    text-align: center;
-  }
   .nlsb-vgrid .nlsb-vgrid-replies {
     margin-top: 4px;
     padding: 3px 6px;
@@ -294,11 +287,7 @@ export function createVenueVideoGrid(deps) {
   videoGridMore.type = 'button';
   videoGridMore.className = 'nlsb-vgrid-more';
   videoGridMore.hidden = true;
-  // 誰も並んでいないとき、何をすれば並ぶか(案内の本体はメニューの中にあり、席の所には何も出ていなかった)
-  const videoGridHint = document.createElement('p');
-  videoGridHint.className = 'nlsb-vgrid-hint';
-  videoGridHint.hidden = true;
-  videoGridHost.append(videoGridCaption, videoGridFeed, videoGridHint, videoGridBody, videoGridMore);
+  videoGridHost.append(videoGridCaption, videoGridFeed, videoGridBody, videoGridMore);
   if (typeof deps.getVideoBoard === 'function') deps.seatsHost.appendChild(videoGridHost); // ニコ生版の会場には何も足さない
   if (typeof deps.getVideoBoard === 'function') placeVideoGridChrome(videoGridHost);
   //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
@@ -434,7 +423,7 @@ export function createVenueVideoGrid(deps) {
     if (videoGridPrimedKey === key) return;
     const st = feedState();
     if (!st || st.loading || st.done || st.error || st.full) return;
-    if (Number(st.loaded) > 0 || st.needsOpen === true) return;
+    if (Number(st.loaded) > 0) return;
     videoGridPrimedKey = key;
     try { deps.commentFeed.request('more'); } catch { /* 読めなくても会場は止めない */ }
   };
@@ -524,12 +513,10 @@ export function createVenueVideoGrid(deps) {
     // v0.1.2354: 開いた直後に最初の 1 ページを読んでいるあいだは「読み込み中」。読めなかったときだけ今までの案内(ショートの「コメントボタンを押す」等)
     const st = feedState();
     const none = videoHasNoComments(st, board?.commentTotal);
-    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.needsOpen && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
+    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
     videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint));
     markLoading(videoGridCaption, loading ? 'text' : '');
     videoGridCaption.dataset.guide = 'hint';
-    setTextIfChanged(videoGridHint, hint);
-    setHiddenIfChanged(videoGridHint, loading || none);
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
   };
@@ -742,7 +729,6 @@ export function createVenueVideoGrid(deps) {
   };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
   const paintVideoGrid = (model) => {
-    setHiddenIfChanged(videoGridHint, true);
     if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
     videoGridSig = model.sig;
     videoGridSeatCount = model.seatCount;
