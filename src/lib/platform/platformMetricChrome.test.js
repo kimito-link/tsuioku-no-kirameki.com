@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyPlatformMetricChrome, buildForeignCapabilityCss, watchPlatformMetricChrome } from './platformMetricChrome.js';
-import { PLATFORM_CAPABILITIES, bootSubBoardIds, rewriteForeignWording, tallySupportItems, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from './platformMetrics.js';
+import { PLATFORM_CAPABILITIES, bootSubBoardIds, rewriteForeignWording, tallySupportItems, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE } from './platformMetrics.js';
 
 function mount() {
   document.body.innerHTML = `
@@ -237,6 +237,8 @@ describe('applyPlatformMetricChrome', () => {
     const css = document.getElementById('nl-platform-capability-style')?.textContent || '';
     expect(css).toContain('html.nl-cap-foreign:not(.nl-cap-subboard) [data-lane="adRanking"]');
     expect(css).toContain('[data-lane="adRanking"] .nl-north-star-ad-stats__row:first-child{display:none!important;}');
+    // 2つめの順位表が来るまでは中身が無い。空のニコニ広告の段を見せない
+    expect(css).toContain('html.nl-cap-foreign [data-lane="adRanking"]:not(:has([role="listitem"])){display:none!important;}');
     applyPlatformMetricChrome(root, { platform: 'abema', facts: {} });
     expect(document.documentElement.classList.contains('nl-cap-subboard')).toBe(false);
   });
@@ -451,5 +453,18 @@ describe('開いた瞬間の CSS', () => {
     const paint = boot.slice(boot.indexOf('function paint()'), boot.indexOf('paint();'));
     expect(paint).toContain(`indexOf('${head}') === 0`);
     expect(paint.indexOf(head)).toBeLessThan(paint.indexOf("est.textContent = '読み込み中'"));
+  });
+
+  it('一覧のページ(facts.noPage)では、前の配信の札も「読み込み中」も残さず「—」と理由を出す。boot も書き戻さない', () => {
+    for (const platform of ['instagram', 'abema', 'youtube']) {
+      const root = mount();
+      const est = root.querySelector('#watchConcurrentEst');
+      est.textContent = '読み込み中';
+      applyPlatformMetricChrome(root, { platform, facts: { viewers: null, noPage: true } });
+      expect(est.textContent, platform).toBe('—');
+      expect(est.getAttribute('title')).toBe(NO_PAGE_TITLE);
+      expect(root.querySelector('#liveStatCards').textContent, platform).not.toContain('読み込み中');
+    }
+    expect(readFileSync(join(process.cwd(), 'extension/yt-loading-boot.js'), 'utf8')).toContain(`=== '${NO_PAGE_TITLE}'`);
   });
 });

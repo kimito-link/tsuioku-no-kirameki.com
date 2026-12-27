@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { needsYtVenue } from './ytVenueBoot.js';
+import { needsYtVenue, showsVenueButton } from './ytVenueBoot.js';
 
 describe('ytVenueBoot: 会場は配信の視聴ページだけに載せる', () => {
   it('YouTube は視聴ページだけ', () => {
@@ -27,5 +27,36 @@ describe('ytVenueBoot: 会場は配信の視聴ページだけに載せる', () 
     expect(needsYtVenue('https://www.tiktok.com/@example_user/live')).toBe(true);
     expect(needsYtVenue('https://whowatch.tv/viewer/24680')).toBe(true);
     expect(needsYtVenue('https://example.com/watch')).toBe(false);
+  });
+  it('YouTube のチャンネル形式ライブ(/@名前/live・/channel/UC…/live・/c/・/user/・/名前/live)も会場を載せ、ボタンも出す', () => {
+    const channelLives = [
+      'https://www.youtube.com/@ANNnewsCH/live',
+      'https://www.youtube.com/@ANNnewsCH/live/',
+      'https://www.youtube.com/channel/UCGCZAYq5Xxojl_tSXcVJhiQ/live',
+      'https://www.youtube.com/c/ANNnewsCH/live',
+      'https://www.youtube.com/user/ANNnewsCH/live',
+      'https://www.youtube.com/weathernews/live',
+    ];
+    for (const url of channelLives) {
+      expect(needsYtVenue(url), url).toBe(true);
+      expect(showsVenueButton(url), url).toBe(true);
+    }
+    const notLives = [
+      'https://www.youtube.com/@ANNnewsCH',
+      'https://www.youtube.com/@ANNnewsCH/videos',
+      'https://www.youtube.com/@ANNnewsCH/streams',
+      'https://www.youtube.com/feed/live',
+      'https://www.youtube.com/gaming/live',
+      'https://www.youtube.com/live_chat?v=0pEmNWpYIBY',
+    ];
+    for (const url of notLives) {
+      expect(needsYtVenue(url), url).toBe(false);
+      expect(showsVenueButton(url), url).toBe(false);
+    }
+    expect(showsVenueButton('https://www.youtube.com/watch?v=0pEmNWpYIBY')).toBe(true);
+    expect(showsVenueButton('https://www.youtube.com/live/0pEmNWpYIBY')).toBe(true);
+    expect(showsVenueButton('https://www.youtube.com/shorts/0pEmNWpYIBY')).toBe(true);
+    expect(showsVenueButton('https://www.youtube.com/watch')).toBe(false);
+    expect(showsVenueButton('https://www.youtube.com/live')).toBe(false);
   });
 });

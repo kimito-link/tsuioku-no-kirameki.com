@@ -88,6 +88,7 @@ export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
  *   atMs?: number | null,
  *   timeAxis?: 'elapsed' | 'absolute' | '',
  *   paid?: boolean,
+ *   more?: number,
  * }} AtmosphereComment
  *
  * @typedef {{
@@ -625,7 +626,8 @@ export function normalizeAtmosphereComments(source, bases = null) {
       }
 
       // レーンの鏡のメモリ上のセルは人の ID を entry.userId・名前を meta.nameLine に持つ(横の欄の帯が読む形)。
-      const userId = str(o.userId ?? o.uid ?? o.id ?? o.entry?.userId ?? inheritedId).trim();
+      // 人の中のコメント(動画・録画のボードの comments)の id はコメントの番号。人の ID は親から受け取る。
+      const userId = str(o.userId ?? o.uid ?? (inheritedId || o.id || o.entry?.userId)).trim();
       const name = str(o.name ?? o.nameLine ?? o.meta?.nameLine ?? o.title ?? inheritedName).replace(/\s+/g, ' ').trim();
       const relation = str(o.relation ?? inheritedRelation).trim();
       const anon = o.isAnonymous === true || o.isAnonymous === false
@@ -637,6 +639,9 @@ export function normalizeAtmosphereComments(source, bases = null) {
         const before = out.length;
         walk(texts, userId, name, anon, relation);
         const added = out.length - before;
+        // 保存したボードの本文は1人8件まで。残りの件数を持たせ、1人あたり・上位3人は全部の件数で数える
+        const more = Array.isArray(o.recentTexts) ? 0 : Math.floor(Number(o.commentCount)) - added;
+        if (added > 0 && more > 0) out[out.length - 1].more = more;
         // 件数だけ分かって本文が少ないときは、広がりの人数に使う空の行を足さない
         // (本文がある行だけで空気と人数を揃える)。stats.c は参考にしない。
         if (added === 0) {
@@ -759,10 +764,13 @@ export function computeAtmosphereBalance(source, opts = {}) {
   let unknownRows = 0;
   let newComments = 0;
   let relationKnown = 0;
+  let spoken = total;
   for (let i = 0; i < comments.length; i += 1) {
     const c = comments[i];
+    const count = 1 + (Number(c.more) || 0);
+    spoken += count - 1;
     const anon = c.isAnonymous === true || isAnon(c.userId, c.name);
-    if (anon) anonymousComments += 1;
+    if (anon) anonymousComments += count;
     if (c.relation === 'new' || c.relation === 'regular') {
       relationKnown += 1;
       if (c.relation === 'new') newComments += 1;
@@ -772,8 +780,8 @@ export function computeAtmosphereBalance(source, opts = {}) {
       : (c.userId || `named:${c.name || i}`);
     if (anon ? genericAnonId(c.userId) : !c.userId && !c.name) unknownRows += 1;
     const cur = people.get(key);
-    if (cur) cur.count += 1;
-    else people.set(key, { count: 1, named: !anon, isAnonymous: anon, relation: c.relation || '' });
+    if (cur) cur.count += count;
+    else people.set(key, { count, named: !anon, isAnonymous: anon, relation: c.relation || '' });
   }
 
   // 誰の発言か分からない行は人数に入れない(commentPerson.js と同じ決まり)。平均も、その件数を外して割る
@@ -781,9 +789,9 @@ export function computeAtmosphereBalance(source, opts = {}) {
   const namedPeople = [...people.values()].filter((p) => p.named).length;
   const namedCounts = [...people.values()].filter((p) => p.named).map((p) => p.count).sort((a, b) => b - a);
   const top3 = namedCounts.slice(0, 3).reduce((s, n) => s + n, 0);
-  const top3Share = namedPeople > 0 && total > 0 ? top3 / total : null;
-  const perPersonAvg = uniquePeople > 0 ? Math.round(((total - unknownRows) / uniquePeople) * 10) / 10 : null;
-  const anonymousRate = total > 0 && anonymousComments > 0 ? anonymousComments / total : null;
+  const top3Share = namedPeople > 0 ? top3 / spoken : null;
+  const perPersonAvg = uniquePeople > 0 ? Math.round(((spoken - unknownRows) / uniquePeople) * 10) / 10 : null;
+  const anonymousRate = anonymousComments > 0 ? anonymousComments / spoken : null;
   const newShare = relationKnown > 0 ? newComments / relationKnown : null;
 
   const spreadLabel = pickSpreadLabel({

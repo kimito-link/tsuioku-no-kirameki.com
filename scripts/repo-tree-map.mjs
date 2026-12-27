@@ -60,6 +60,7 @@ const ROLES = {
   'src': { role: 'LP 側 + 純粋関数ライブラリの源', tags: ['ソース'] },
   'src/lib': { role: '純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半', tags: ['色', '速度', 'コメント', 'レポート', '純粋関数'] },
   'src/lib/twitcasting': { role: 'ツイキャスの配信・コメント・ギフト(🍡)・ページの数・サポーターランキングを YouTube 版の記録の形にする', tags: ['ツイキャス', 'コメント', '純粋関数'] },
+  'src/lib/share': { role: '「シェア」のカード画像の中身・投稿の文・描き方(全サービス共通の純関数)', tags: ['共有', '純粋関数'] },
   'src/lib/instagram': { role: 'Instagram の投稿・リールの番号と、ページが受け取ったコメント・投稿の JSON の読み取り(純関数)', tags: ['Instagram', 'コメント', '純粋関数'] },
   'src/lib/abema': { role: 'ABEMA のコメント JSON を YouTube 版の記録の形にする純関数', tags: ['ABEMA', 'コメント', '純粋関数'] },
   'src/domain': { role: 'ドメイン正本(応援レーンの集約・列ポリシー等。識別子判定など)', tags: ['応援', '集約', '識別子'] },
@@ -144,6 +145,7 @@ const ROLES = {
  * @type {{ feature: string, desc: string, paths: string[], tags?: string[] }[]}
  */
 const FEATURES = [
+  { feature: '「シェア」のカード画像', desc: '横の欄の「シェア」。画面に出ている題・配信者・数字・応援者を1枚の画像にし、見てから X・コピー・保存へ。全サービスのライブと動画・録画で同じ部品。中身の選び方と文は shareCardModel、見た目は shareCardDraw、窓と画像の読み込みは wireShareCard', paths: ['src/lib/share/shareCardModel.js', 'src/lib/share/shareCardDraw.js', 'src/extension/popup/wireShareCard.js', 'tests/e2e/share-card.spec.js'], tags: ['表示', '共有', '他プラットフォーム'] },
   { feature: 'CIで絶対パスの新規混入を防ぐ', desc: '追跡対象のテキストを走査し、承認済みの既存ファイル・パス値・出現数だけを許可する。読めない時や名簿破損は失敗', paths: ['scripts/check-absolute-paths.mjs', 'scripts/lib/absolute-path-policy.mjs', 'absolute-path-baseline.json', '.github/workflows/ci.yml'], tags: ['CI', '検査'] },
   { feature: '既知のE2Eフレークだけを再実行する', desc: 'ファイル名とテスト名の完全一致だけ最大3回再試行。名簿外と同じファイルの新規テストは再試行しない', paths: ['tests/e2e/known-flakes.json', 'scripts/lib/e2e-flake-policy.mjs', 'playwright.config.js'], tags: ['CI', 'E2E', '検査'] },
   { feature: '任意のローカル音声補助', desc: '明示同意・任意権限の下で指定声を同一PC内で合成。完了不明時の二重投入を防ぐ', paths: ['src/lib/voiceNativeProtocol.js', 'src/lib/voiceNativeBroker.js', 'src/lib/voiceNativeClient.js', 'src/extension/native-voice-sw-entry.js', 'src/extension/popup/wireVoiceNativeToggle.js', 'native/voice-bridge/VoiceBridge.cs'], tags: ['読み上げ', 'ローカル', '検証'] },

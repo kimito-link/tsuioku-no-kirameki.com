@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1860 件
+## ⚠️ 役割コメントが無いソース 24 / 1866 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (231)
+- 📁 **.cross-review/** (242)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -231,6 +231,7 @@
   - `20261225-3de669b6.json`
   - `20261225-3fa8e9f6.json`
   - `20261225-426dfeb3.json`
+  - `20261225-44856d47.json`
   - `20261225-46ce41e2.json`
   - `20261225-507c3a8a.json`
   - `20261225-57b56e38.json`
@@ -262,6 +263,7 @@
   - `20261225-b012e62a.json`
   - `20261225-bdc9a95f.json`
   - `20261225-c116270a.json`
+  - `20261225-c18a5550.json`
   - `20261225-c9c065f9.json`
   - `20261225-ca9b3007.json`
   - `20261225-cb7de674.json`
@@ -289,12 +291,21 @@
   - `20261225-video-reply-influence-late.json`
   - `20261225-ww-admin-account-skip.json`
   - `20261226-05abe7ff.json`
+  - `20261226-12775069.json`
+  - `20261226-1510e29a.json`
+  - `20261226-18a39d3f.json`
   - `20261226-1b57baeb.json`
+  - `20261226-22ceda97.json`
+  - `20261226-2a372d9e.json`
+  - `20261226-3996ecef.json`
   - `20261226-4c33f798.json`
   - `20261226-51055400.json`
   - `20261226-78f9114c.json`
   - `20261226-8befe19d.json`
+  - `20261226-90c29349.json`
+  - `20261226-9fb5abeb.json`
   - `20261226-baa6b574.json`
+  - `20261226-d3291ac6.json`
   - `20261226-f061cf2a.json`
   - `20261226-f992d424.json`
 - 📁 **.pending-changelog/** (1)
@@ -1067,7 +1078,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (173)
+- 📁 **extension-youtube/** (172)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -1191,7 +1202,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (44)
+  - 📁 **src/** (43)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1207,7 +1218,6 @@
     - `marketing-export-nico-entry.js` — ニコ生版のマーケ画面(本物 marketing-export-entry.js)を YouTube の記録で動かす入口。
     - `mx-content-entry.js` — ミクチャの配信ページ(mixch.tv/u/<番号>/live)で、コメントとギフトを読んで記録に渡す入口。
     - `offscreen-entry.js` — サイドパネルを閉じていても VOICEVOX 読み上げを継続する Offscreen Document プレイヤー
-    - `pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
     - `pfLastStreamUrl.js` — YouTube 系(YouTube・Twitch・Kick・ふわっち・SHOWROOM・ミクチャ・TikTok・ABEMA)の配信ページが、
     - `sharedDiagSaver.js` — 計器を2秒ごとにまとめて保存する関数を作る(サービスのページの読み取り役の共通部品)。
     - `sidepanel-entry.js` — ニコ生版（extension/popup.html）と同一構成の YouTube Live サイドパネル UI（差分更新対応）
@@ -1599,7 +1609,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3936)
+- 📁 **src/** (3947)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1636,8 +1646,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (323)
-    - 📁 **popup/** (46)
+  - 📁 **extension/** (327)
+    - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1676,6 +1686,7 @@
       - `wirePopHelpers.test.js`
       - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
       - `wirePopKeyboardScroll.test.js`
+      - `wireShareCard.js` — 横の欄の「シェア」ボタンと、その窓。画面に出ている題・数字・応援者をカード画像にして、見てから配れるようにする。
       - `wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
@@ -1727,6 +1738,7 @@
     - `giftHistoryLaneStateWiring.test.js`
     - `heavyReuseNotDoubleGated.wiring.test.js`
     - `hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+    - `igHomeVenueList.js` — Instagram のホームの一覧で「🏟 会場モード」を押したら、いま画面に見えている投稿を開いて会場を始める(L1)。
     - `igPostFeed.js` — Instagram の投稿・リールのコメント。ページが自分で受け取った分(ig-main-entry.js の写し)をためる。
     - `igPostFeed.test.js`
     - `influence-cache-sw-entry.js` — 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする(lib/influenceCacheOwner.js)。
@@ -1795,6 +1807,7 @@
     - `pageInterceptStatsPollResume.test.js`
     - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
+    - `pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -1876,6 +1889,7 @@
     - `venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
     - `venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
     - `venueBubbleSeatWait.test.js`
+    - `venueBubbleText.js` — 会場の吹き出しの本文を描く(ライブの吹き出しと、録画の席の吹き出しで共通)。
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
     - `venueDockLayout.extra.test.js`
@@ -2145,7 +2159,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3404)
+  - 📁 **lib/** (3411)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2176,7 +2190,9 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
-    - 📁 **instagram/** (3)
+    - 📁 **instagram/** (5)
+      - `igHomePost.js` — Instagram のホームの一覧で、いま画面にいちばん大きく見えている投稿のリンクを探す(DOM を読むだけ)。
+      - `igHomePost.test.js`
       - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `igParse.test.js`
       - `igPostCard.test.js`
@@ -2378,6 +2394,10 @@
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
       - `ytFrameCapture.test.js`
+    - 📁 **share/** (3)
+      - `shareCardDraw.js` — 【層】L0 判定層(描く先の ctx と読み込み済みの絵を受け取るだけ・I/O禁止)
+      - `shareCardModel.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `shareCardModel.test.js`
     - 📁 **showroom/** (6)
       - `srCommentInput.js` — SHOWROOM の公式コメント欄を探す(会場の「ここから発言」は拾わない)。
       - `srCommentInput.test.js`
@@ -2432,7 +2452,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (102)
+    - 📁 **videoWatch/** (103)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2493,6 +2513,7 @@
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+      - `videoPanelVsReport.test.js`
       - `videoPersonName.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoPersonName.test.js`
       - `videoPersonPage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3987,6 +4008,7 @@
     - `livePlatformsHtml.js` — /live/ の「ほかの配信サービス」セクション(Kick・後で YouTube)の HTML 文字列を作る純関数。
     - `livePlatformsHtml.test.js`
     - `liveRankingAgeText.test.js`
+    - `liveRankingPanelLink.test.js`
     - `liveRankingView.js` — `/live/`「追憶のきらめき ランキング」の純ロジック(DOM を触らない)。
     - `liveRankingView.test.js`
     - `liveRecentHoverCard.js` — `/live/` の「コメントで応援した人」にホバーしたとき出す
@@ -5627,7 +5649,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (237)
+- 📁 **tests/** (240)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5641,7 +5663,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (215)
+  - 📁 **e2e/** (218)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5710,10 +5732,12 @@
     - `inline-panel-visibility-recover.spec.js`
     - `instagram-post.spec.js`
     - `kick-recording.spec.js`
+    - `kick-vod-emotes.spec.js`
     - `known-flakes.json`
     - `lane-wait-honest.spec.js`
     - `layout-all-widths.spec.js`
     - `layoutAudit.js` — 画面の崩れを窓の大きさごとに見つける計器(2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」
+    - `list-page-no-leftover.spec.js`
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `live-total-streamer.spec.js`
@@ -5793,6 +5817,7 @@
     - `self-posted-any-route.spec.js`
     - `self-posted-burst-mark.spec.js`
     - `self-posted-timeout.spec.js`
+    - `share-card.spec.js`
     - `showroom-recording.spec.js`
     - `sidepanel-first-byte-paint.spec.js`
     - `sidepanel-flash-capture.spec.js`
@@ -5875,17 +5900,18 @@
     - `animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
     - `isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
     - `pageTimers.js` — 画面(happy-dom)の試験が終わったら、本体が仕掛けたまま残っている時計を止める。
-- 📁 **tools/** (8)
+- 📁 **tools/** (9)
   - 📁 **mcp-nicolive/** (3)
     - `README.md`
     - `server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
     - `store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
   - `audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
   - `gen-og-live-ranking.py`
+  - `gen-og-live-total.py`
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (107)
+- 📁 **tsuioku-no-kirameki/** (108)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -5920,7 +5946,7 @@
       - `lp-moved.js` — トップにあった説明を別のページへ移したので、前からある「/#venue」のようなリンクを移した先へ送る。
       - `lp-page.js` — 公式サイトのトップと説明ページの動き。使う要素が無いページでは、それぞれ何もしない。
       - `site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
-  - 📁 **images/** (54)
+  - 📁 **images/** (55)
     - 📁 **lp/** (18)
       - 📁 **phone/** (2)
         - `phone-start.webp`
@@ -5979,6 +6005,7 @@
     - `og-image.png`
     - `og-kouhaku.jpg`
     - `og-live-ranking.png`
+    - `og-live-total.png`
     - `twitter-icon.png`
   - 📁 **live/** (7)
     - 📁 **event/** (2)

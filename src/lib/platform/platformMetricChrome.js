@@ -9,7 +9,7 @@
 import { setTextWithLoading } from '../loadingMark.js';
 import { statTextHasNoObtainableNumber } from '../liveStatValuePlaceholder.js';
 import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
-import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
+import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
 
 /** 数でない値の札。ニコ生の「（接続中…）」「（取得不可）」「推定中」「計測中…」や最初の「—」は、ほかのサービスでは「読み込み中」にする。 */
 const NOT_A_COUNT = /^(?:—|-|（接続中…）|（取得不可）|（数字非公開）|推定中|計測中…|)$/u;
@@ -192,7 +192,7 @@ export function buildForeignCapabilityCss() {
     'html.nl-cap-foreign #northStarLanes:not(:has([data-lane]:not([hidden]))){display:none!important;}',
     // 行の無いトップファン（見出しと「このPCの記録です。」だけ）は出さない。行が付いたら出す。
     // どのサービスも、順位の行が1つも無い「公式の数字」は枠ごと出さない。
-    'html.nl-cap-foreign [data-lane="contributionRanking"]:not(:has([role="listitem"])){display:none!important;}',
+    'html.nl-cap-foreign [data-lane="contributionRanking"]:not(:has([role="listitem"])),html.nl-cap-foreign [data-lane="adRanking"]:not(:has([role="listitem"])){display:none!important;}',
     'html.nl-cap-foreign #northStarLanes:not(:has([role="listitem"])){display:none!important;}',
     // 送信口が能力表に無いサービスだけ、コメントを書く欄を出さない。
     'html.nl-cap-no-post .nl-comment-compose{display:none!important;}',
@@ -472,10 +472,12 @@ export function applyPlatformMetricChrome(root, state) {
       || curTitle === VIEWERS_UNAVAILABLE_TITLE
       || curTitle === SNAPSHOT_FETCH_FAILED_TITLE
     );
-    const stopLoading = offline || unavailable;
+    const noPage = facts.noPage === true;
+    const stopLoading = offline || unavailable || noPage;
     const wait = stopLoading ? OFFLINE_COUNT : LOADING;
     const reasonTitle = offline
       ? CHANNEL_OFFLINE_TITLE
+      : noPage ? NO_PAGE_TITLE
       : (curTitle === SNAPSHOT_FETCH_FAILED_TITLE ? SNAPSHOT_FETCH_FAILED_TITLE : VIEWERS_UNAVAILABLE_TITLE);
     if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中') || (stopLoading && t === LOADING)) {
       setTextWithLoading(est, wait);
@@ -520,7 +522,7 @@ export function applyPlatformMetricChrome(root, state) {
       //   回り続けていた(手元計測: 何もしていない5秒で 299回・DOM の変化 8,045件・ニコ生以外の全サービス)。
       if (row.lastElementChild !== ageChip) row.appendChild(ageChip);
     }
-    const extras = panelExtraChips(plan.id, facts).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
+    const extras = (facts.noPage === true ? [] : panelExtraChips(plan.id, facts)).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
     const want = new Set(extras.map((c) => c.key));
     for (const el of row.querySelectorAll('[data-nl-metric]')) {
       if (!want.has(el.getAttribute('data-nl-metric') || '')) el.remove();

@@ -1,0 +1,106 @@
+{
+  "reviewedSha": "18a39d3f48039d896cf9539ad7cb4a703409cee5",
+  "base": "d95e523f2e49475e1de356f8114578b69079aac8",
+  "at": "2026-12-26T01:18:26+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄に「シェア」を足し、配信の様子を1枚のカード画像にして X・コピー・保存へ渡す。本人のアイコンは optional_host_permissions を押したときだけ許可",
+  "why": "りんくの依頼『みんなにシェアする機能欲しい』。全サービスのライブと動画で同じ部品にする",
+  "focus": "許可の取り方と画像の読み込み・違う配信のリンクや人が載らないか・同じ数字を二重に出さないか・既にある画面を壊していないか",
+  "files": [
+    ".pending-changelog/share-card.md",
+    "app/live-view-phone-fit.js",
+    "docs/releases/cws-submission-texts.md",
+    "extension/manifest.json",
+    "extension/popup.html",
+    "scripts/lib/single-source-rules.mjs",
+    "scripts/lib/single-source-rules.test.js",
+    "scripts/repo-tree-map.mjs",
+    "src/extension/content-entry.js",
+    "src/extension/phoneFit.wiring.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/wireShareCard.js",
+    "src/extension/selfExplanatoryControls.test.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/manifestHostPermissions.test.js",
+    "src/lib/share/shareCardDraw.js",
+    "src/lib/share/shareCardModel.js",
+    "src/lib/share/shareCardModel.test.js",
+    "src/lib/storageKeys.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/compose-toolbar.spec.js",
+    "tests/e2e/popup-native-controls-guard.spec.js",
+    "tests/e2e/share-card.spec.js",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 80h47m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 918,
+      "log": "20261226-100303-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/popup/wireShareCard.js",
+          "line": 88,
+          "reason": "ライブのリンクは await した pageUrl で、題・配信者・数字・応援者はその後に読む。captureFrame はさらに後で shownWatchUrl() を読み直して撮る。待ちのあいだに横の欄が別の配信へ変わると、別の配信のリンク・人・画面が1枚に入る。",
+          "handled": "直した: 作り終えたところで読み直し、リンク・題・配信者のどれかが変わっていたら最初から作り直す。配信が替わったときに前の配信の応援者の控えも捨てる(popup-entry.js)。e2e で確認"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/popup/wireShareCard.js",
+          "line": 216,
+          "reason": "open() は「本人のアイコンを載せる」より前に loadFaces を呼ぶ。yt3.ggpht.com などは最初から host_permissions にあるので、YouTube のアイコンはボタンを押さずに読みに行く。",
+          "handled": "見送り: 横の欄に同じ画像をすでに表示しているホストで、許可も前からある。もう一度聞く理由が無い。ボタンは許可の無いホストのためのもの。privacy.html 4-4d にその旨を書き足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup/wireShareCard.js",
+          "line": 259,
+          "reason": "permissions.request の origins は manifest の optional_host_permissions 全件。今止まっている画像のホストだけではない。",
+          "handled": "見送り: りんくが「最初の1回だけ許可の確認が出る」形を選んだ。ホストごとに聞くとサービスの数だけ窓が出る。対象は公開の画像置き場だけで、読むのは画像だけ"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup/wireShareCard.js",
+          "line": 76,
+          "reason": "動画はバナーの caster.count と followers の札を両方載せる。どちらも同じ facts.followers。",
+          "handled": "直した: 配信者の横に数があるときは、フォロワー・登録者の札を載せない(pickShareStats)。単体試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/share/shareCardDraw.js",
+          "line": 231,
+          "reason": "配信画面と応援者が両方あるとき描く数字は slice(0, 4) だけだが、aria-label は切る前の stats を読む。",
+          "handled": "直した: 画像に入る分を決める shareCardShown を1つにし、絵と説明の両方が使う。単体試験を足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup/wireShareCard.js",
+          "line": 213,
+          "reason": "保存した prefs を適用する前に loadFaces を走らせる。名前を載せない設定でも応援者の画像 URL へ fetch する。",
+          "handled": "直した: 先に設定を読み、名前を載せないときは応援者の画像を読みに行かない。e2e で確認"
+        },
+        {
+          "severity": "低",
+          "file": "extension/popup.html",
+          "line": 9801,
+          "reason": "h2 を隠す例外が dialog 配下のすべてになった。usageTermsGateTitle と composeQuickTitle も表示される。",
+          "handled": "見送り: 意図した直し。どちらも窓の見出しで、窓の名前として参照されているのに隠れていた。PR 本文に書いてある"
+        }
+      ]
+    }
+  ]
+}

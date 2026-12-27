@@ -19,6 +19,7 @@ export const PHONE_HIDDEN_SELECTORS = Object.freeze([
   '#exportJson', // 💾 HTML保存(拡張のダウンロード)
   '#exportMarketingQuickBtn', // 📊 マーケ(拡張の別タブ)
   '#exportMediaKitBtn', // 📣 メディアキット(拡張の別タブ)
+  '#shareCardBtn', // シェア(拡張の権限で画像を作り、PC の放送タブを撮る)
   '#captureScreenshot', // 📷 スクショ(PC の放送タブを撮る)
   '#reloadWatchTabBtn', // ↻ 再読み込み(PC の放送タブ)
   '#openComeviewBtn', // 💬 コメビュ(拡張の別窓)

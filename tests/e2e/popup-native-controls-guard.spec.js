@@ -167,14 +167,15 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
       expect(rects.map((r) => r.id)).toEqual([
         'exportMarketingQuickBtn',
         'captureScreenshot',
+        'shareCardBtn',
         'reloadWatchTabBtn',
         'openComeviewBtn',
         'openComeviewVoiceBtn'
       ]);
       const rows = [...new Set(rects.map((r) => r.top))];
       expect(rows.length, `行数 ${JSON.stringify(rects)}`).toBeLessThanOrEqual(2);
-      // 1つだけ次の段に落ちて横いっぱいにならない(3つ+2つ か 5つ)
-      if (rows.length === 2) expect(rows.map((top) => rects.filter((r) => r.top === top).length)).toEqual([3, 2]);
+      // 1つだけ次の段に落ちて横いっぱいにならない(3つ+3つ か 6つ)
+      if (rows.length === 2) expect(rows.map((top) => rects.filter((r) => r.top === top).length)).toEqual([3, 3]);
       for (const top of rows) {
         const heights = new Set(rects.filter((r) => r.top === top).map((r) => r.height));
         expect(heights.size, `同じ行の高さ ${JSON.stringify(rects)}`).toBe(1);

@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "90c29349d4ae844fbd655216c585f3532a090805",
+  "base": "0c7a4edcf852d3c4297bf38e48af2d286ce7be27",
+  "at": "2026-12-26T06:50:14+00:00",
+  "fixedBy": "grok",
+  "what": "横の欄(popup.html)に公開ランキング /live/ への常時リンクを足し、配線テストを追加した",
+  "why": "コメントした人とギフトを送った人のランキングへ、サイドパネルのどの画面・状態からでも既存の専用ページで行けるようにするため",
+  "focus": "動画・空状態でリンクが消えないか、新しいランキングを作っていないか、内訳・用語を出していないか、リンクの文言と行き先",
+  "files": [
+    ".pending-changelog/sidepanel-live-ranking-link.md",
+    "extension/popup.html",
+    "src/lib/liveRankingPanelLink.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -5,7 +5,7 @@ import { exportCommentFromStoredRow } from '../youtube/exportStoredComments.js';
 import { buildYtGiftBags } from '../../../extension-youtube/src/ytGiftToNico.js';
 import { buildGiftHistoryNorthStarViewModel, giftSenderNote } from '../giftHistoryViewModel.js';
 import { renderTopSupportRankStripInto } from '../paintTopSupportRankStyleIntoElement.js';
-import { ytGiftUnitWording } from '../youtube/ytWording.js';
+import { giftUnitForLane, ytGiftUnitWording } from '../youtube/ytWording.js';
 import { STREAM_PLATFORMS } from './streamPlatform.js';
 import { marketingViewFor } from './marketingPlatformPlan.js';
 import { SR_CURRENCY } from '../showroom/srParse.js';
@@ -108,5 +108,24 @@ describe('ギフト履歴の欄の額: そのサービスの単位で書く', ()
     }
     // ABEMA はギフトを出さない=直さない
     expect(STREAM_PLATFORMS.abema.giftUnit).toBe('');
+  });
+});
+
+describe('横の欄の段ごとの単位', () => {
+  it('合計順の段は、公式の順位表が無いとき投げ一覧と同じ単位にする', () => {
+    for (const p of Object.values(STREAM_PLATFORMS)) {
+      expect(giftUnitForLane('contributionRanking', p, false), p.id).toBe(giftUnitForLane('giftHistory', p, false));
+    }
+    expect(ytGiftUnitWording('1,200 pt', giftUnitForLane('contributionRanking', STREAM_PLATFORMS.twitch, false))).toBe('1,200 Bits');
+  });
+  it('公式の順位表を出している合計順の段は、順位表の単位のまま触らない', () => {
+    expect(giftUnitForLane('contributionRanking', STREAM_PLATFORMS.mixch, true)).toBe('');
+    expect(giftUnitForLane('giftHistory', STREAM_PLATFORMS.mixch, true)).toBe(STREAM_PLATFORMS.mixch.giftUnit);
+  });
+  it('YouTube はどちらの段も円。ほかの段は触らない', () => {
+    expect(giftUnitForLane('contributionRanking', null, true)).toBe('円');
+    expect(giftUnitForLane('giftHistory', null)).toBe('円');
+    expect(giftUnitForLane('adRanking', STREAM_PLATFORMS.twitch)).toBe('');
+    expect(giftUnitForLane('', null)).toBe('');
   });
 });
