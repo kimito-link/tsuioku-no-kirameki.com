@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "fdec8eea5e380dab4d0fe8eecd36d75349268e56",
+  "reviewedSha": "f50b579312593e96327eddb8e45caa3e5eb04b45",
   "base": "98d0a4ced42e12302e447d997bd8753ce0056f97",
-  "at": "2026-12-27T21:01:56+00:00",
+  "at": "2026-12-27T21:25:02+00:00",
   "fixedBy": "claude",
   "what": "Instagram の会場と横の欄に書く欄を出す・リールのコメントを読む・YouTube の金額の出ないギフトを出す・番号があとから分かる配信とギフトを抜けなく記録する",
   "why": "Instagram は会場と横の欄でコメントを書けず、リールはコメントが並ばなかった。YouTube は 0pt のギフトを表示側が捨て、番号があとから分かると記録を止めていた",
@@ -22,6 +22,7 @@
     "src/extension/venueSpeechGiftsCss.js",
     "src/extension/venueVideoGrid.js",
     "src/extension/viewerBehaviorBoardPaint.js",
+    "src/extension/vod-video-watch-entry.js",
     "src/lib/commentTopics.js",
     "src/lib/commentTopics.test.js",
     "src/lib/giftHistoryMirror.js",
@@ -44,6 +45,7 @@
     "src/lib/youtube/ytZeroPtGiftLabel.js",
     "src/lib/youtube/ytZeroPtGiftLabel.test.js",
     "tests/e2e/instagram-post.spec.js",
+    "tests/e2e/marketing-report-truth.spec.js",
     "tests/e2e/youtube-replay-to-live.spec.js",
     "tests/e2e/yt-chat-recording.spec.js"
   ],
