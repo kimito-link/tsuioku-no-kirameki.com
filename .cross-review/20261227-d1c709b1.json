@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "d1c709b17e476125f2a8db45c7d610da36188f2b",
+  "base": "2647c071806ec2f2a1befcce82387ea6d005c31a",
+  "at": "2026-12-27T20:40:02+00:00",
+  "fixedBy": "claude",
+  "what": "PC の声が続けて鳴らず休んでいるとき、読み上げを OFF・ON したら休みを解いてすぐ試す",
+  "why": "休みが残り、最大60秒は PC の声を使えないと見て無音になった",
+  "focus": "ON のままの呼び出しでは休みを解かないか",
+  "files": [
+    ".pending-changelog/pc-voice-retry-on-toggle.md",
+    "src/lib/voicePlayer.js",
+    "src/lib/voicePlayerEngineMissingLight.test.js",
+    "tests/e2e/pc-voice-retry-on-toggle.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
