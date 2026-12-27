@@ -165,7 +165,10 @@ export function startYtPageViewerReader() {
     }
     const count = concurrentViewersInInnertube(data, id);
     const subText = subscriberCountTextInInnertube(data);
-    if (subText) document.documentElement?.setAttribute('data-nl-yt-subscribers', subText);
+    if (subText) {
+      document.documentElement?.setAttribute('data-nl-yt-subscribers', subText);
+      document.documentElement?.setAttribute('data-nl-yt-subscribers-video-id', id);
+    }
     if (count != null) publish(id, count);
     else flushPending();
     const ownerIcon = ytOwnerIconFromInitialData(data);
@@ -337,7 +340,10 @@ export function startYtPageViewerReader() {
           root.setAttribute('data-nl-yt-view-count', String(facts.views));
           root.setAttribute('data-nl-yt-view-count-video-id', vid);
         }
-        if (facts.subscribersText) root.setAttribute('data-nl-yt-subscribers', facts.subscribersText);
+        if (facts.subscribersText) {
+          root.setAttribute('data-nl-yt-subscribers', facts.subscribersText);
+          root.setAttribute('data-nl-yt-subscribers-video-id', vid);
+        }
         if (facts.commentTotal != null) {
           root.setAttribute('data-nl-yt-comment-count-init', String(facts.commentTotal));
           root.setAttribute('data-nl-yt-comment-count-init-video-id', vid);
@@ -471,6 +477,9 @@ export function startYtPageViewerReader() {
     root?.removeAttribute('data-nl-yt-owner-icon');
     root?.removeAttribute('data-nl-yt-owner-icon-video-id');
     root?.removeAttribute('data-nl-yt-view-count-video-id');
+    // 登録者数を隠しているチャンネルの動画へ移ると新しい数が来ないので、消さないと前のチャンネルの人数が残る
+    root?.removeAttribute('data-nl-yt-subscribers');
+    root?.removeAttribute('data-nl-yt-subscribers-video-id');
     root?.removeAttribute('data-nl-yt-is-live');
     root?.removeAttribute('data-nl-yt-is-live-content');
     root?.removeAttribute('data-nl-yt-content-kind');

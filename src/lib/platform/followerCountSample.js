@@ -10,6 +10,7 @@
  */
 
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { parseYtVideoIdFromUrl } from '../youtube/ytPageMeta.js';
 
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
@@ -493,8 +494,13 @@ function youtubeOwnerFollowerSample(doc, noun) {
       else if (!exact) exact = parsed;
     }
   }
-  const rootEl = /** @type {{ documentElement?: Element, getAttribute?: (n: string) => string | null }} */ (doc);
-  const published = String(rootEl.documentElement?.getAttribute?.('data-nl-yt-subscribers') || rootEl.getAttribute?.('data-nl-yt-subscribers') || '');
+  const rootEl = /** @type {{ documentElement?: Element, getAttribute?: (n: string) => string | null, URL?: string }} */ (doc);
+  const attr = (/** @type {string} */ name) =>
+    String(rootEl.documentElement?.getAttribute?.(name) || rootEl.getAttribute?.(name) || '');
+  // 動画を移った直後は、まだ前の動画の数が書かれている。どの動画の数かの印が今の動画と違えば使わない
+  const writtenFor = attr('data-nl-yt-subscribers-video-id');
+  const nowVideo = writtenFor ? parseYtVideoIdFromUrl(String(rootEl.URL || '')) : '';
+  const published = writtenFor && nowVideo && writtenFor !== nowVideo ? '' : attr('data-nl-yt-subscribers');
   const fromAttr = parseFollowerCountText(published);
   if (fromAttr?.rounded) bestRounded = preferPreciseCompact(bestRounded, fromAttr);
   if (exact && !(bestRounded && isMisparsedExactCount([bestRounded], exact.count, false))) {
