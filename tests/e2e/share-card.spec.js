@@ -191,7 +191,13 @@ for (const width of [390, 1280]) test(`ニコニコ生放送(幅${width}): X へ
       if (msg?.type !== 'NLS_CAPTURE_SCREENSHOT') return res;
       shots += 1;
       document.body.dataset.shots = String(shots);
-      if (shots === 1) document.getElementById('watchTitle').textContent = '別の配信';
+      const title = document.getElementById('watchTitle');
+      if (shots === 1) {
+        // 横の欄は2秒以内に題を描き直す。戻されると替わったことにならないので、2回目の撮影まで別の題のままにする
+        const keep = () => { if (shots === 1 && title.textContent !== '別の配信') title.textContent = '別の配信'; };
+        new MutationObserver(keep).observe(title, { childList: true, characterData: true, subtree: true });
+        keep();
+      }
       return res;
     };
   });
