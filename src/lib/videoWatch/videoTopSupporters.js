@@ -3,7 +3,7 @@
  * 【この箱に入るもの】動画の会場の「応援者トップ」に出す人と順位(席と同じ動画のボードから)
  * 【この箱に入らないもの】fetch / storage / DOM / chrome.*
  * 【書けるstorageキー】なし
- * 【正本宣言】動画の応援者トップの並びはこのファイルのみ(点数の正本は venueSeats.js の resolveVenueRegularScore)
+ * 【正本宣言】動画の応援者トップといいねの順の並びはこのファイルのみ(点数の正本は venueSeats.js の resolveVenueRegularScore)
  *
  * 2026-12-22 りんく「今見ると会場モードにランキングない」: 席は動画のボードから、応援者トップは配信の記録の集計から
  *   別々に描いていた。会場を先に開くと集計は空のまま次の全件読み(30秒ごと)まで動かず、席だけ並んで順位が出なかった。
@@ -54,4 +54,19 @@ export function buildVideoTopSupporters(board, max = VENUE_TOP_SUPPORTERS_BAR) {
       }
     }];
   });
+}
+
+/**
+ * コメントに付いたいいねの多い順。同じ数は同じ順位。いいねの無い人は入れない。
+ * @template {{ likeTotal?: number }} P
+ * @param {readonly P[]} people
+ * @param {number} [max]
+ * @returns {Array<{ rank: number, sig: string, participant: P, likes: number }>}
+ */
+export function rankVideoCommentLikes(people, max = VENUE_TOP_SUPPORTERS_BAR) {
+  const sorted = people
+    .map((participant) => ({ participant, likes: Number(participant.likeTotal) || 0 }))
+    .filter((x) => x.likes > 0)
+    .sort((a, b) => b.likes - a.likes);
+  return sorted.slice(0, max).map((x) => ({ ...x, rank: sorted.findIndex((y) => y.likes === x.likes) + 1, sig: String(x.likes) }));
 }
