@@ -9112,6 +9112,16 @@
       ]
     },
     {
+      "file": "src/extension/followTasteConsent.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/hydrateNicoVideoVenueMore.js",
       "featureCount": 1,
       "features": [

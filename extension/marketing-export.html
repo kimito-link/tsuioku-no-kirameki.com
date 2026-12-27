@@ -363,6 +363,11 @@
       .mkt-retry-btn:hover {
         opacity: 0.92;
       }
+      .mkt-retry-btn.mkt-part-btn {
+        margin-top: 0;
+        background: transparent;
+        color: var(--nl-accent);
+      }
 
       /* ── スキップボタン(演出を長く感じるときの安全弁) ─── */
       #mktSkipBtn {
@@ -441,6 +446,7 @@
       <div class="mkt-done-icon">✅</div>
       <p id="mktDoneTitle">ダウンロードを開始しました</p>
       <p id="mktDoneText"></p>
+      <button id="mktRebuildBtn" class="mkt-retry-btn" type="button" hidden>もう一度作る</button>
       <!-- お試し中・期限切れの猶予中だけ出す(サポーター・開発用には出さない)。文言は src/lib/supporterUpsell.js。 -->
       <div id="mktDoneSupporter" hidden>
         <p id="mktDoneSupporterTitle"></p>
@@ -469,6 +475,7 @@
       <p id="mktErrorTitle">分析でエラーが発生しました</p>
       <p id="mktErrorText"></p>
       <button id="mktRetryBtn" class="mkt-retry-btn" type="button" hidden>もう一度実行</button>
+      <button id="mktPartBtn" class="mkt-retry-btn mkt-part-btn" type="button" hidden>読めた分だけで作る</button>
     </section>
 
     <!-- サポーター(有料)の案内。v0.1.1893: 関所(SUPPORTER_GATE_ENFORCED)が閉まっていてお試しも過ぎたときだけ出る。 -->

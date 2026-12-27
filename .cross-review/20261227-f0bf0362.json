@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "f0bf0362fe88ecb79955358774651a830c8624e5",
+  "base": "b243c04a6c79a45e4a36d32e74bd4af8ae2eb032",
+  "at": "2026-12-27T14:50:44+00:00",
+  "fixedBy": "claude",
+  "what": "お試し14日の数え始めを、初めてレポートができた日に変える",
+  "why": "りんくの点検結果2。0件や失敗でも始まっていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cursor/rules/monetization.mdc",
+    ".pending-changelog/trial-from-first-report.md",
+    "AGENTS.md",
+    "app/supporter-pricing.js",
+    "docs/policies/MONETIZATION.md",
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/description-ja.txt",
+    "src/extension/marketing-export-entry.js",
+    "src/lib/supporterAccess.js",
+    "src/lib/supporterAccess.test.js",
+    "src/lib/supporterLicense.js",
+    "src/lib/supporterPricingDisplay.test.js",
+    "src/lib/supporterUpsell.js",
+    "src/lib/supporterUpsell.test.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tsuioku-no-kirameki/index.html",
+    "tsuioku-no-kirameki/terms.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

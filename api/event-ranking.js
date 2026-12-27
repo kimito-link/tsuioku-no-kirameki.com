@@ -28,7 +28,7 @@ import {
   mergeBaselines,
   buildPublicPayload
 } from '../src/server/eventRankingSnapshot.js';
-import { sendServerError } from '../src/server/apiGuard.js';
+import { clientRateLimit, sendServerError } from '../src/server/apiGuard.js';
 
 const UA = 'tsuioku-no-kirameki-event-snapshot/1.0 (+https://app.tsuioku-no-kirameki.com/)';
 const CAPI = 'https://audition.nicovideo.jp/capi/v1';
@@ -40,6 +40,8 @@ const MIN_REFRESH_MS = 4 * 60 * 1000;
 const LOCK_TTL_SECONDS = 120;
 /** 控えるイベントの上限（勝手に増やされても負荷が青天井にならない）。 */
 const MAX_KEYS = 12;
+/** 控えていないイベントを、1つの送り元が1時間に問い合わせられる数。 */
+const NEW_KEYS_HOURLY_LIMIT = 60;
 /** 公式ブログを読み直す間隔。 */
 const OFFICIAL_REFETCH_MS = 30 * 60 * 1000;
 /** 公式ブログの「イベントランキング」ページ探し（詳細ページのリンクを辿る）をやり直す間隔。 */
@@ -112,23 +114,27 @@ async function fetchAuditionInfo(key) {
   };
 }
 
-async function registerKey(key, now) {
+/** @returns {Promise<{ watched: boolean, retryAfterSec?: number }>} retryAfterSec があれば、同じ送り元からの新しいイベントが多すぎる */
+async function registerKey(key, now, req) {
   const keys = (await getJson(KEYS_KEY)) || {};
-  if (keys[key]) {
+  if (Object.hasOwn(keys, key)) {
     // 読まれた時刻だけ更新（毎回書かない: 10分に1回で十分）
     if (now - (Number(keys[key].lastReqAt) || 0) > 10 * 60 * 1000) {
       keys[key].lastReqAt = now;
       await setJson(KEYS_KEY, keys);
     }
-    return true;
+    return { watched: true };
   }
-  if (Object.keys(keys).length >= MAX_KEYS) return false;
+  if (Object.keys(keys).length >= MAX_KEYS) return { watched: false };
+  // ここから先はニコニコへ取りに行く。鍵の要らない受け口なので、違う key を並べて叩かれても送り元ごとに頭打ちにする
+  const rl = await clientRateLimit({ req, bucket: 'event-new', limit: NEW_KEYS_HOURLY_LIMIT, windowSec: 3600, upstash });
+  if (!rl.allow) return { watched: false, retryAfterSec: rl.retryAfterSec };
   const info = await fetchAuditionInfo(key);
-  if (!info) return false;
-  if (info.votingEndAt && now - info.votingEndAt > KEY_AFTER_END_MS) return false;
+  if (!info) return { watched: false };
+  if (info.votingEndAt && now - info.votingEndAt > KEY_AFTER_END_MS) return { watched: false };
   keys[key] = { addedAt: now, lastReqAt: now, ...info };
   await setJson(KEYS_KEY, keys);
-  return true;
+  return { watched: true };
 }
 
 async function snapshotRankings(key) {
@@ -281,7 +287,12 @@ export default async function handler(req, res) {
       res.status(400).json({ ok: false, error: 'bad key' });
       return;
     }
-    const watched = await registerKey(key, now);
+    const { watched, retryAfterSec } = await registerKey(key, now, req);
+    if (retryAfterSec) {
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({ ok: false, error: 'too many requests', retryAfterSec });
+      return;
+    }
     const [meta, official, anchor, baselines] = await Promise.all([
       getJson(`evr:${key}:meta`),
       getJson(`evr:${key}:official`),

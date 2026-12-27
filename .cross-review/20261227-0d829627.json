@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "0d82962769e35d61f715527d204bfd70a94ca039",
+  "base": "3f29f514100bfba36a67c41e511b30839a5301be",
+  "at": "2026-12-27T14:27:11+00:00",
+  "fixedBy": "claude",
+  "what": "長く開いた配信で記録が抜ける・重くなる4件と、api/event-ranking の回数制限",
+  "why": "前のテールの読み込みが時間切れになると空として始め、次の束で上書きして前の行を消していた など",
+  "focus": "コメントが消えないか・二重にならないか",
+  "files": [
+    ".pending-changelog/long-session-keep.md",
+    ".record-path-baseline.json",
+    "api/event-ranking.js",
+    "extension-youtube/src/chatPendingSession.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/comeview-entry.js",
+    "src/extension/content-entry.js",
+    "src/lib/commentChunkReuse.js",
+    "src/lib/commentChunkReuse.test.js",
+    "src/lib/persistedTailRead.js",
+    "src/lib/persistedTailRead.test.js",
+    "src/lib/platform/chatPendingSnapshot.js",
+    "src/lib/platform/chatPendingSnapshot.test.js",
+    "src/lib/youtube/ytHeldStreams.js",
+    "src/lib/youtube/ytHeldStreams.test.js",
+    "src/lib/youtube/ytHeldStreamsRelease.test.js",
+    "src/server/eventRankingLimit.test.js",
+    "tests/e2e/nico-tail-read-stall.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

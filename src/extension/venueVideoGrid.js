@@ -11,7 +11,7 @@ import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
-import { buildVideoVenueGridModel, videoSeatSig, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
+import { buildVideoVenueGridModel, videoSeatSig, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint, isVideoCommentsNeverRead } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoCommentFeedMore, VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
@@ -57,6 +57,14 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     color: #ffd88a;
     border-radius: 8px;
     background: rgba(14, 19, 27, 0.55);
+  }
+  .nlsb-vgrid-empty {
+    margin: 0;
+    padding: 28px 12px;
+    color: rgb(255 255 255 / 80%);
+    font-size: 13px;
+    text-align: center;
+    &:empty { display: none; }
   }
   .nlsb-venue-lane-stack.nlsb-vgrid .nl-story-userlane {
     align-items: flex-start;
@@ -287,7 +295,10 @@ export function createVenueVideoGrid(deps) {
   videoGridMore.type = 'button';
   videoGridMore.className = 'nlsb-vgrid-more';
   videoGridMore.hidden = true;
-  videoGridHost.append(videoGridCaption, videoGridFeed, videoGridBody, videoGridMore);
+  /** 席が1つも無いときの理由。上の説明はメニューの中へ移る(placeVideoGridChrome)ので、席の場所にはこちらを出す */
+  const videoGridEmpty = document.createElement('p');
+  videoGridEmpty.className = 'nlsb-vgrid-empty';
+  videoGridHost.append(videoGridCaption, videoGridFeed, videoGridEmpty, videoGridBody, videoGridMore);
   if (typeof deps.getVideoBoard === 'function') deps.seatsHost.appendChild(videoGridHost); // ニコ生版の会場には何も足さない
   if (typeof deps.getVideoBoard === 'function') placeVideoGridChrome(videoGridHost);
   //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
@@ -514,8 +525,9 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     const none = videoHasNoComments(st, board?.commentTotal);
     const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
-    videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint));
-    markLoading(videoGridCaption, loading ? 'text' : '');
+    const text = loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint;
+    setTextWithLoading(videoGridCaption, text);
+    setTextWithLoading(videoGridEmpty, text);
     videoGridCaption.dataset.guide = 'hint';
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
@@ -731,6 +743,7 @@ export function createVenueVideoGrid(deps) {
   const paintVideoGrid = (model) => {
     if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
     videoGridSig = model.sig;
+    videoGridEmpty.textContent = '';
     videoGridSeatCount = model.seatCount;
     videoGridMoodLabel = String(model.mood?.summaryLabel || '');
     const seats = model.bands.flatMap((b) => b.seats);
@@ -1019,7 +1032,7 @@ export function createVenueVideoGrid(deps) {
      */
     lastBoard: () => (isVideoVenueContentKind(videoGridLastKind) ? videoGridLastBoard : null),
     /** 会場の「読み込み中」(venueLoadingSign.js)に渡す、いまの読み込みの様子 */
-    loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
+    loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), unread: isVideoVenueContentKind(videoGridLastKind) && isVideoCommentsNeverRead(deps.platformId), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
     repaintEmotes,
     /** テスト・診断用 */
     isOn: () => videoGridOn,

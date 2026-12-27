@@ -51,7 +51,8 @@ describe('venueButtonVisible — 配線(読む・書く・使う)', () => {
     expect(i).toBeGreaterThan(-1);
     const body = contentSrc.slice(i, contentSrc.indexOf('\n}\n', i));
     expect(body).toMatch(/if \(!hasExtensionContext\(\)\) return true;/);
-    expect(body).toMatch(/catch \{\n\s*return true;\n\s*\}/);
+    // 失敗・遅れの決まりそのものは venueButtonSetting.test.js が動かして確かめる
+    expect(body).toMatch(/return readVenueButtonSetting\(/);
   });
 
   it('★popup: 設定キーを storage 読み出しの一覧に入れている', () => {

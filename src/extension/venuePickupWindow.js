@@ -42,7 +42,6 @@ export function createVenuePickupWindow(els, onChange) {
     /** 窓で顔や名前を押したとき、会場に開くもの。 @param {((who: any) => void) | undefined} fn */
     onWho: (fn) => { openWho = fn; },
     request,
-    open: () => { request().catch(() => {}); }, // 開けなかったら枠はページに出たまま
     isOut: () => !!port,
     close: () => { if (port) disconnect(); }
   };

@@ -201,6 +201,50 @@ describe('chatItemsSender: タブの控え', () => {
     expect(sends.flatMap((p) => p.items.map((/** @type {any} */ r) => r.id))).toContain('c9');
   });
 
+  it('書けない間に2,000行を超えて溜まっても、読み込み直した後に全部戻る', async () => {
+    const storage = tabStorage();
+    const old = await loadSender(storage);
+    runtimeId = undefined;
+    old.send({ videoId: 'k', items: Array.from({ length: 6000 }, (_, i) => ({ id: `c${i}`, text: 'こめんと' })) });
+    pagehide();
+    vi.clearAllTimers();
+    runtimeId = 'x';
+    (await loadSender(storage)).send({ videoId: 'k', items: [{ id: 'next' }] });
+    expect(sends.flatMap((p) => p.items)).toHaveLength(6001);
+  });
+
+  it('枠が足りないときは、新しい行だけに減らして置く', async () => {
+    const storage = tabStorage({ quota: 1_200_000 });
+    const old = await loadSender(storage);
+    runtimeId = undefined;
+    const text = 'あ'.repeat(200);
+    old.send({ videoId: 'k', items: Array.from({ length: 6000 }, (_, i) => ({ id: `c${i}`, text })) });
+    pagehide();
+    vi.clearAllTimers();
+    runtimeId = 'x';
+    (await loadSender(storage)).send({ videoId: 'k', items: [{ id: 'next' }] });
+    const ids = sends.flatMap((p) => p.items.map((/** @type {any} */ r) => r.id));
+    expect(ids.length).toBeGreaterThan(3000);
+    expect(ids.slice(-2)).toEqual(['c5999', 'next']);
+  });
+
+  it('溜まりが多い間は、置く間隔をあける(配信ページを重くしない)', async () => {
+    const storage = tabStorage();
+    const setItem = vi.spyOn(storage, 'setItem');
+    const s = await loadSender(storage);
+    runtimeId = undefined;
+    s.send({ videoId: 'k', items: Array.from({ length: 3000 }, (_, i) => ({ id: `c${i}` })) });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(setItem).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 40; i += 1) {
+      s.send({ videoId: 'k', items: [{ id: `n${i}` }] });
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(setItem).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(setItem).toHaveBeenCalledTimes(2);
+  });
+
   it('読み込んだとき、30分より前の控えは片付ける', async () => {
     const storage = tabStorage();
     storage.setItem(chatPendingStorageKey('k'), JSON.stringify({ v: 1, key: 'k', savedAt: NOW - CHAT_PENDING_MAX_AGE_MS - 1, rows: [row('x', NOW - CHAT_PENDING_MAX_AGE_MS - 1)] }));

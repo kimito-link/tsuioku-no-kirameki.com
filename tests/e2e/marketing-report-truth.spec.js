@@ -612,6 +612,50 @@ test('録画のコメントの読み出しに8秒より長くかかっても、�
   await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(video[0]), false);
 });
 
+test('録画のコメントを最後まで読めなかったら、読み直すか、読めた分だけで作るかを選べる', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedVideo(helper, VIDEOS[3]);
+  await context.addInitScript(() => {
+    if (!location.pathname.endsWith('marketing-export.html')) return;
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = async (...args) => (args[0]?.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET' ? { ok: false, items: [] } : send(...args));
+  });
+  const page = await context.newPage();
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktErrorText')).toContainText('コメントを最後まで読めませんでした。');
+  await expect(page.locator('#mktErrorText')).toContainText(`今読めているのは ${COMMENTS}件です。`);
+  await page.screenshot({ path: testInfo.outputPath('read-failed.png') });
+  await page.locator('#mktRetryBtn').click();
+  await expect(page.locator('#mktErrorStage')).toBeHidden();
+  await expect(page.locator('#mktErrorStage')).toBeVisible();
+  expect(downloads, '黙って作らない').toBe(0);
+  await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktPartBtn').click()]);
+  await expect(page.locator('#mktDoneText')).toContainText('(読めた分だけ)');
+});
+
+test('作り終えたタブを再読み込みしても作り直さず、「もう一度作る」で作り直せる', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  const page = await context.newPage();
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktDoneStage')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#mktRebuildBtn')).toBeHidden();
+  const said = await page.locator('#mktDoneText').textContent();
+  await expect.poll(() => downloads).toBe(1);
+  await page.reload();
+  await expect(page.locator('#mktDoneTitle')).toHaveText('このレポートはダウンロード済みです');
+  await expect(page.locator('#mktDoneText')).toHaveText(said || '');
+  await page.waitForTimeout(3000);
+  expect(downloads).toBe(1);
+  await page.screenshot({ path: testInfo.outputPath('reopened.png') });
+  await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktRebuildBtn').click()]);
+  await expect(page.locator('#mktDoneTitle')).toHaveText('ダウンロードを開始しました');
+});
+
 test.describe('無料とサポーターの出し分け(ストアの版と同じ関所)', () => {
   const DAY = 86_400_000;
   for (const [label, seed] of [['ニコ生', seedNicoLive], ['ほかのサービス', (h) => seedForeignLive(h, LIVES[1])]]) {
@@ -623,10 +667,22 @@ test.describe('無料とサポーターの出し分け(ストアの版と同じ�
         const real = globalThis.chrome?.runtime?.getManifest;
         if (real) chrome.runtime.getManifest = () => ({ ...real.call(chrome.runtime), update_url: 'https://clients2.google.com/service/update2/crx' });
       });
+      const trialStart = () => helper.evaluate((k) => chrome.storage.local.get(k).then((b) => b[k] ?? null), KEY_SUPPORTER_FIRST_SEEN_AT);
+      const empty = await context.newPage();
+      await empty.goto(`${base}/${target.page}?lv=lv350009999`);
+      await expect(empty.locator('#mktErrorText')).toContainText('コメントが0件です。');
+      expect(await trialStart(), '0件のレポートではお試しを始めない').toBeNull();
+      const before = Date.now();
+      await exportReport(context, base, target, testInfo);
+      await expect.poll(trialStart, { message: 'レポートができた日から数える' }).toBeGreaterThanOrEqual(before);
+      const first = context.pages().find((p) => p.url().includes(target.id));
+      await expect(first.locator('#mktDoneSupporterTitle')).toContainText('あと14日');
+      await first.close();
+
       const firstSeen = (/** @type {number} */ days) => helper.evaluate(([k, at]) => chrome.storage.local.set({ [k]: at }), [KEY_SUPPORTER_FIRST_SEEN_AT, Date.now() - days * DAY]);
       await firstSeen(3);
       await exportReport(context, base, target, testInfo);
-      const done = context.pages().find((p) => p.url().includes(target.page));
+      const done = context.pages().find((p) => p.url().includes(target.id));
       await expect(done.locator('#mktDoneSupporter')).toBeVisible();
 
       await firstSeen(15);

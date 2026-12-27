@@ -39,10 +39,12 @@ export function shouldShowVenueFirstHint(s) {
 }
 
 const CSS = `
-#${HINT_ID}{pointer-events:auto;position:fixed;right:20px;bottom:calc(var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, 20px) + 62px);z-index:2147483001;max-width:300px;box-sizing:border-box;
+#${HINT_ID}{pointer-events:auto;position:fixed;right:20px;bottom:calc(var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, 20px) + 62px);z-index:2147483001;box-sizing:border-box;
+  max-width:min(300px, calc(100vw - 40px));display:flex;flex-direction:column;max-height:calc(100dvh - var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, 20px) - 74px);
   padding:12px 34px 12px 14px;border-radius:14px;background:#fff;color:#2b2b38;border:2px solid #ff8fb1;
   box-shadow:0 8px 24px rgb(214 51 108 / 35%);font:13px/1.6 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;text-align:left}
 #${HINT_ID}::after{content:"";position:absolute;right:40px;bottom:-10px;border:9px solid transparent;border-bottom:0;border-top-color:#ff8fb1}
+#${HINT_ID} > section{min-height:0;overflow:auto;overscroll-behavior:contain}
 #${HINT_ID} .nlsb-consent{padding:0;border-radius:0}
 #${HINT_ID} b{display:block;font-size:14px;color:#d6336c;margin-bottom:2px}
 #${HINT_ID} .nlsb-first-hint__close{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;border-radius:50%;
