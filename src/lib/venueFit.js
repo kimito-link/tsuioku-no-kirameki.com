@@ -335,4 +335,18 @@ export const VENUE_FIT_CSS = `
       min-width: 0;
     }
   }
+  /* 幅が足りないときのイベントの順位は、この配信の順位だけ(上位の一覧まで出すと応援者の顔が1つも残らない)。背の低い窓では一覧も出す。 */
+  @container nlsb-venue (width <= ${VENUE_FIT_COMPACT_MAX_WIDTH_PX}px) {
+    .nlsb-topbar-event {
+      max-width: 34%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .nlsb-topbar-event-self:not([hidden]) + .nlsb-topbar-event-rows {
+      display: none;
+    }
+    .nlsb-topbar-official:has(+ .nlsb-topbar-event:not([hidden])) {
+      max-width: 32%;
+    }
+  }
 `;

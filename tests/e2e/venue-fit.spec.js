@@ -42,7 +42,19 @@ function seed(now) {
   return {
     [`nls_comments_${LV}`]: comments,
     // 公式の応援ランキング(名前が長くても重ならないこと)
-    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1000 * r })) }
+    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1000 * r })) },
+    // イベントの順位も一緒に出ているとき(2つ参加・名前が長い)
+    [`nls_event_score_ranking_${LV}`]: {
+      liveId: LV,
+      capturedAt: now,
+      events: [1, 2].map((n) => ({
+        key: `test-${n}`,
+        title: `とてもながいなまえのイベント${n}`,
+        gotAt: now,
+        self: { id: '12', name: 'この配信', rank: 12, score: 1234567, scoreToNext: 98765 },
+        rows: [1, 2, 3].map((r) => ({ id: String(r), name: `とてもながいなまえのはいしんしゃさん${r}`, rank: r, score: 9000000 - r })),
+      }))
+    }
   };
 }
 
@@ -80,8 +92,9 @@ function readBoxes(page) {
       topbar: one('.nlsb-topbar'),
       label: one('.nlsb-topbar-label'),
       official: one('.nlsb-topbar-official'),
-      topbarClippings: Array.from(document.querySelectorAll('.nlsb-topbar-label, .nlsb-topbar-official, .nlsb-topbar-cell')).map((el, i) => ({
-        name: el.classList.contains('nlsb-topbar-label') ? 'label' : el.classList.contains('nlsb-topbar-official') ? 'official' : `cell${i}`,
+      event: one('.nlsb-topbar-event'),
+      topbarClippings: Array.from(document.querySelectorAll('.nlsb-topbar-label, .nlsb-topbar-official, .nlsb-topbar-event, .nlsb-topbar-cell')).map((el, i) => ({
+        name: el.classList.contains('nlsb-topbar-label') ? 'label' : el.classList.contains('nlsb-topbar-official') ? 'official' : el.classList.contains('nlsb-topbar-event') ? 'event' : `cell${i}`,
         rect: rawRect(el),
         containerRect: visibleRect(el)
       })),
@@ -112,6 +125,7 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
     await openInlineVenue(page);
     await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.nlsb-topbar-event-self')).toContainText('12位', { timeout: 30_000 });
     await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
     // 読み上げの案内が長い状態(VOICEVOX が無い PC・GPU の案内あり)にする。実ページの Twitch ではこの分ヘッダーが高く、席が見えなくなった
     await page.evaluate(() => {
@@ -127,9 +141,11 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     const topRow = [
       { name: 'label', rect: b.label },
       { name: 'official', rect: b.official },
+      { name: 'event', rect: b.event },
       ...b.cells.map((rect, i) => ({ name: `cell${i}`, rect }))
     ];
     for (const o of findVenueOverlaps(topRow)) problems.push(`${at} 応援者トップで ${o.a} と ${o.b} が重なる(${o.overlapPx}px²)`);
+    if (!b.cells.some((c) => c.width >= 40)) problems.push(`${at} 応援者トップの顔が1つも見えない`);
     for (const c of findVenueClippings(b.topbarClippings)) {
       problems.push(`${at} 応援者トップの ${c.name} が上下に見切れる`);
     }

@@ -82,6 +82,27 @@ export function readVenueChromeProblems(page) {
   });
 }
 
+/**
+ * 会場の「イベント順位」に、公式の値がそのまま出ているか(全サービス共通の計器)。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, heading: string, self: string[], rows: string[] }} want self=順位・点・次まで / rows=「順位 名前 点」
+ */
+export async function expectVenueEventBoard(page, expect, { label, heading, self, rows }) {
+  const read = () => page.evaluate(() => {
+    const el = /** @type {HTMLElement | null} */ (document.querySelector('.nlsb-topbar-event'));
+    if (!el?.offsetParent) return null;
+    const texts = (/** @type {string} */ s) => Array.from(el.querySelectorAll(s), (e) => e.textContent);
+    return {
+      heading: texts('.nlsb-topbar-event-head > span')[0],
+      self: texts('.nlsb-topbar-event-self > *'),
+      rows: Array.from(el.querySelectorAll('.nlsb-topbar-event-row'), (r) => Array.from(r.querySelectorAll('span'), (e) => e.textContent).filter(Boolean).join(' ')),
+    };
+  });
+  await expect.poll(read, { timeout: 30_000, message: `${label}: 会場のイベント順位` }).toEqual({ heading, self, rows });
+  await page.locator('.nlsb-topbar').screenshot({ path: `test-results/venue-event-${label}.png` });
+}
+
 /** 吹き出しの効果音の計器(会場が書く)。 */
 export async function readGiftEffectDiag(sw) {
   return sw.evaluate(async () => {

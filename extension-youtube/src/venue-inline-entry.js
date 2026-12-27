@@ -39,6 +39,7 @@ import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } fro
 import { ytChatDeletedHintKey, ytSummaryWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
+import { readPlatformEventBoards } from './ytVenueEventBoards.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
 import { createVodVenueCommentFeed } from '../../src/lib/videoWatch/vodVenueCommentFeed.js';
 
@@ -305,6 +306,7 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      readEventBoards: readPlatformEventBoards,
       ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,
@@ -316,6 +318,7 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      readEventBoards: readPlatformEventBoards,
       ...(ytCommentFeed ? { videoCommentFeed: ytCommentFeed } : {}),
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,

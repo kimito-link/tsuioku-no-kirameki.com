@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics } from './venueProbe.js';
+import { expectVenueBasics, expectVenueEventBoard } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
@@ -169,6 +169,7 @@ test.describe(() => {
       const u = new URL(route.request().url());
       const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
       if (u.pathname === `/api-web/users/${A}/live`) return json(live ? LIVE : { broadcasterInfo: { ...LIVE.broadcasterInfo, live_status: 0 }, liveInfo: null });
+      if (u.pathname === '/api-web/live/events/9/users/ranking') return json({ ranking: [{ id: 71, name: 'トップさん', score: 9000 }, { id: Number(A), name: 'この配信さん', score: 8888 }] });
       if (u.pathname === `/api-web/lives/${A}/messages`) return json(MESSAGES);
       if (u.pathname === '/items/available' || u.pathname === '/api-web/items/available') return u.searchParams.get('live_session_id') === String(SESSION) ? json(ITEMS) : route.fulfill({ status: 400, body: '' });
       if (u.pathname === `/api-web/users/${A}/fans/ranking/monthly`) return json({ month: 11, superfans: [{ id: 15, name: 'おおもの', score: 90000, profile_image_url: ICON }, { id: 13, name: 'ギフトさん', score: 500 }] });
@@ -318,6 +319,13 @@ test.describe(() => {
       .toBeGreaterThan(0);
     await captureSupportEvidence(ext, 'mixch');
     // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+    live = true;
     await expectVenueBasics(page, expect, { label: 'mixch', minSeats: 7 });
+    await expectVenueEventBoard(page, expect, {
+      label: 'mixch',
+      heading: 'イベント順位',
+      self: ['この配信 2位', '8,888pt', '1つ上と差 112pt'],
+      rows: ['1. トップさん 9,000pt', '2. この配信さん 8,888pt'],
+    });
   });
 });
