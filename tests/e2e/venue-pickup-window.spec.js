@@ -226,3 +226,48 @@ test('ほかのサービス(ABEMA)の配信ページからも、PICK UP の窓�
   await page.locator('.nlsb-toggle').evaluate((b) => b.click());
   await closed;
 });
+
+test('PICK UP を別ウィンドウで見ている間は、元のタブを隠しても読み上げが続く。閉じれば隠れたタブは黙る', async ({ context }) => {
+  const lv = 'lv348877005';
+  /** @type {string[]} */
+  const asked = [];
+  await context.route('http://127.0.0.1:50021/**', (route) => {
+    const url = new URL(route.request().url());
+    const headers = { 'Access-Control-Allow-Origin': '*' };
+    if (url.pathname === '/audio_query') asked.push(url.searchParams.get('text') || '');
+    if (url.pathname === '/synthesis') {
+      const wav = Buffer.alloc(1644);
+      wav.write('RIFF', 0); wav.writeUInt32LE(1636, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+      wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28);
+      wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(1600, 40);
+      return route.fulfill({ headers, contentType: 'audio/wav', body: wav });
+    }
+    const json = { '/version': '0.25.0', '/speakers': [{ name: 'あ', speaker_uuid: 's', styles: [{ name: 'あ', id: 3 }] }], '/audio_query': {} }[url.pathname];
+    return json === undefined ? route.fulfill({ status: 404, headers, body: '' }) : route.fulfill({ headers, json });
+  });
+  const sw = await worker(context);
+  const say = nicoTalk(sw, lv);
+  await say('さいしょの発言です');
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${new URL(sw.url()).hostname}/venue.html?lv=${lv}`, { waitUntil: 'domcontentloaded' });
+  await page.mouse.click(300, 300);
+  await expect(page.locator('.nlsb-pickup')).toBeVisible({ timeout: 30_000 });
+  await expect(async () => {
+    await say('見えている間');
+    await expect.poll(() => asked.join(), { timeout: 4000 }).toContain('見えている間');
+  }).toPass({ timeout: 30_000 });
+  const popup = await openByButton(context, page);
+  await expect(page.locator('.nlsb-pickup')).toHaveAttribute('data-out', '1');
+  await page.evaluate(() => {
+    Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await say('隠している間');
+  await expect.poll(() => asked.join(), { timeout: 20_000 }).toContain('隠している間');
+
+  await popup.close();
+  await expect(page.locator('.nlsb-pickup')).not.toHaveAttribute('data-out', '1');
+  await say('窓を閉じたあと');
+  await page.waitForTimeout(5000);
+  expect(asked.join()).not.toContain('窓を閉じたあと');
+});
