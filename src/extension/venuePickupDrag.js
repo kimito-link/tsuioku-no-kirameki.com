@@ -38,6 +38,9 @@ const FACE_AREAS = [
   ['.nlsb-seats', '.nl-story-userlane-cell, .nlsb-vgrid-unit, .nlsb-seat:not(.nlsb-is-empty)']
 ];
 
+/** ふちを引っぱっている間、文字の大きさを探すときの1歩(倍率)。 */
+const FOLLOW_STEP = 1.03;
+
 /** 見えている人の四角。 @param {HTMLElement} layoutEl */
 const visibleFaces = (layoutEl) => FACE_AREAS.flatMap(([area, face]) => {
   const areaEl = layoutEl.querySelector(area);
@@ -71,7 +74,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 直前の押下がドラッグだったか(その後に来る click で発言パネルを開かない)。 */
   let justDragged = false;
   let laterTimer = 0;
-  const relayout = () => { try { replace(); } catch { /* 位置合わせの失敗は無視 */ } };
+  const relayout = () => { try { if (drag?.edge && drag.moved) placeHeld(drag); else replace(); } catch { /* 位置合わせの失敗は無視 */ } };
   // サイドパネルの開閉は窓の幅を変える。resize が1回で終わることがあり、細く書いた幅が残る。
   // 窓・visualViewport・html・今の映像を見て、細くなったときも広がったときも placePickup をやり直す。
   let relayoutRaf = 0;
@@ -204,6 +207,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     smallerBtn.disabled = scale <= 1 && !atMax && wide === null;
     biggerBtn.disabled = atMax || scale < desired;
   };
+  /** 大きさを試す。置き直しはしない(試すたびに映像や会場の箱まで測ることになる)。 */
+  const trySize = (/** @type {number} */ s) => {
+    applyScale(s);
+    if (baseWidth) root.style.setProperty('width', `${widthNow()}px`, 'important');
+  };
   /** 選んだ大きさを、窓に収まるいちばん大きいところまでで出す(実際に置いて測る)。 */
   const fit = () => {
     if (root.hasAttribute('data-empty')) return;
@@ -216,8 +224,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       let lo = 1;
       let hi = desired;
       for (let i = 0; i < 9; i += 1) {
-        applyScale((lo + hi) / 2);
-        relayout();
+        trySize((lo + hi) / 2);
         if (fits()) lo = scale; else hi = scale;
       }
       applyScale(Math.floor(lo * 100) / 100);
@@ -249,23 +256,62 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     }
     return Math.exp(lo);
   };
-  let resizeRaf = 0;
+  /** ふちをつかんでいる間の置き方。つかんでいない側のふちを動かさない。 @param {NonNullable<typeof drag>} held */
+  const placeHeld = ({ edge, box: from }) => {
+    const L = layoutEl.getBoundingClientRect();
+    const box = root.getBoundingClientRect();
+    const cx = edge.includes('w') ? from.right - box.width / 2 : edge.includes('e') ? from.left + box.width / 2 : from.left + from.width / 2;
+    const p = clampVenuePickupPx(cx - L.left, (edge.includes('n') ? from.bottom - box.height : from.top) - L.top, L, box, viewportBounds(L));
+    writePos(p.left, p.top);
+  };
   /**
-   * つかんだふちをポインタへ寄せる。反対側のふちは動かさない(place)。
+   * 引っぱっている間の大きさ。1回試すたびに文字を並べ直すので、from から近い所だけを探し、1〜3回で済ませる。
+   * @param {number} from @param {number} height 枠の高さの上限
+   */
+  const followScale = (from, height) => {
+    const ok = () => root.offsetHeight <= height && fits();
+    trySize(from);
+    if (!ok()) {
+      while (scale > 1 && !ok()) trySize(Math.max(1, scale / FOLLOW_STEP));
+    } else if (height < Infinity && root.offsetHeight * FOLLOW_STEP <= height) { // 文字が大きくなれば、枠も少なくとも同じだけ高くなる
+      trySize(normalizeVenuePickupScale(from * FOLLOW_STEP));
+      if (!ok()) trySize(from);
+    }
+  };
+  let resizeRaf = 0;
+  let settleTimer = 0;
+  /** ポインタが止まったか離したときに、ぴったりの大きさへ合わせる。 */
+  let settle = () => {};
+  /**
+   * つかんだふちをポインタへ寄せる。反対側のふちは動かさない(placeHeld)。
    *   左右のふち: 幅が変わり、文字も同じ割合で変わる。上下と角: 枠の四角の中で、文字をいちばん大きくする。
    */
   const resizeTo = (/** @type {number} */ dx, /** @type {number} */ dy) => {
+    if (!drag || !baseWidth) return;
+    const { edge, box, scale0 } = drag;
+    const width = edge.includes('w') ? box.width - dx : edge.includes('e') ? box.width + dx : box.width;
+    const height = /[ns]/.test(edge) ? (edge.includes('n') ? box.height - dy : box.height + dy) : Infinity;
+    const byWidth = normalizeVenuePickupScale(scale0 * width / box.width);
     cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => {
-      if (!drag || !baseWidth) return;
-      const { edge, box, scale0 } = drag;
-      const width = edge.includes('w') ? box.width - dx : edge.includes('e') ? box.width + dx : box.width;
-      wide = normalizeVenuePickupWide(width / baseWidth) ?? wide;
-      desired = normalizeVenuePickupScale(/[ns]/.test(edge) ? scaleForHeight(edge.includes('n') ? box.height - dy : box.height + dy) : scale0 * width / box.width);
+    clearTimeout(settleTimer);
+    const widen = () => { wide = normalizeVenuePickupWide(width / baseWidth) ?? wide; };
+    settle = () => {
+      cancelAnimationFrame(resizeRaf);
+      clearTimeout(settleTimer);
+      settle = () => {};
+      widen();
+      desired = height === Infinity ? byWidth : normalizeVenuePickupScale(scaleForHeight(height));
       fittedFor = '';
       fit();
       desired = scale;
+    };
+    resizeRaf = requestAnimationFrame(() => {
+      widen();
+      followScale(height === Infinity ? byWidth : scale, height);
+      desired = scale;
+      relayout();
     });
+    settleTimer = Number(setTimeout(() => settle(), 80));
   };
   root.addEventListener('keydown', (ev) => {
     const step = venuePickupKeyStep(ev);
@@ -384,7 +430,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   const endDrag = (/** @type {PointerEvent} */ ev) => {
     const d = drag;
     if (!d || ev.pointerId !== d.id) return;
-    cancelAnimationFrame(resizeRaf);
+    settle();
     drag = null;
     root.removeAttribute('data-dragging');
     root.style.cursor = 'grab';
@@ -434,16 +480,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       boxObserver?.observe(el);
       el.addEventListener('pointerup', relayoutSoon);
     },
-    /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=会場の上端中央)。 */
+    /** 置く: 動かしている間は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=会場の上端中央)。 */
     place(at) {
-      if (drag?.edge && drag.moved) {
-        const { edge, box: from } = drag;
-        const L = layoutEl.getBoundingClientRect();
-        const box = root.getBoundingClientRect();
-        const cx = edge.includes('w') ? from.right - box.width / 2 : edge.includes('e') ? from.left + box.width / 2 : from.left + from.width / 2;
-        const p = clampVenuePickupPx(cx - L.left, (edge.includes('n') ? from.bottom - box.height : from.top) - L.top, L, box, viewportBounds(L));
-        return writePos(p.left, p.top);
-      }
       if (drag) return;
       if (!fitting && desired > 1) { fitting = true; try { fit(); } finally { fitting = false; } }
       const L = layoutEl.getBoundingClientRect();

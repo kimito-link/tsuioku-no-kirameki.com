@@ -2,6 +2,7 @@
 //   りんく「会場モードもピックアップももっとぬるぬる」。重さの合計ではなく、動かしている間のコマの間隔だけを見る。
 //
 // 測る操作: 会場の箱を持ち手で動かす・PICK UP を動かす・席をホイールで送る・席を引っぱって送る・何もしない(吹き出しと PICK UP の出入りだけ)。
+//   PICK UP の右下の角(resize)と右のふち(resizeSide)を引っぱって大きさを変える、も同じ。
 //   どれも、コメントが流れ続けるニコ生の放送ページの中の会場(content script)で行う。会場は全サービス共通の部品(venueBar)。
 //
 // 使い方(クラウドは画面が無いので xvfb-run を付ける。GPU の無い環境=塗りも CPU で行う):
@@ -117,7 +118,7 @@ try {
     let last = '';
     const tick = (now) => {
       w.__frames.push(now);
-      const at = [document.querySelector('.nlsb-seating'), document.querySelector('.nlsb-pickup')].map((el) => (el instanceof HTMLElement ? `${getComputedStyle(el).translate}|${el.style.left}|${el.style.top}` : '')).join('/');
+      const at = [document.querySelector('.nlsb-seating'), document.querySelector('.nlsb-pickup')].map((el) => (el instanceof HTMLElement ? `${getComputedStyle(el).translate}|${el.style.left}|${el.style.top}|${el.style.width}|${el.style.getPropertyValue('--nlsb-pickup-s')}` : '')).join('/');
       if (at !== last) { last = at; w.__moves += 1; }
       requestAnimationFrame(tick);
     };
@@ -179,10 +180,10 @@ try {
 
   const mouse = (type, x, y, extra = {}) => cdp.send('Input.dispatchMouseEvent', { type, x: Math.round(x), y: Math.round(y), ...extra }).catch(() => {});
   /** 押したまま行ったり来たりさせる(左上の窓の外へは出ない=別ウィンドウにしない)。人の手と同じで、画面が追いつくのを待たない。 */
-  const drag = async (selector, at, rx, ry) => {
+  const drag = async (selector, at, rx, ry, inset = 0) => {
     const b = await page.locator(selector).first().boundingBox({ timeout: 5000 }).catch(() => null);
     if (!b) throw new Error(`${selector} が見えない(会場が閉じた・別ウィンドウになった)`);
-    const [x, y] = [b.x + b.width * at[0], b.y + b.height * at[1]];
+    const [x, y] = [b.x + b.width * at[0] + inset, b.y + b.height * at[1] + (at[1] === 1 ? inset : 0)];
     await mouse('mouseMoved', x, y);
     await mouse('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
     const t0 = Date.now();
@@ -198,6 +199,8 @@ try {
   const ops = {
     box: () => drag('.nlsb-move-grip', [0.5, 0.5], 120, 40),
     pickup: () => drag('.nlsb-pickup__grip', [0.5, 0.5], 120, 60),
+    resize: () => drag('.nlsb-pickup', [1, 1], 100, 60, -12),
+    resizeSide: () => drag('.nlsb-pickup', [1, 0.5], 100, 0, -4),
     seatDrag: () => drag('.nlsb-seats', [0.5, 0.7], 0, -60),
     wheel: async () => {
       const b = await page.locator('.nlsb-seats').boundingBox();
