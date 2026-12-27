@@ -13,9 +13,9 @@
 > 過去の指示書とその状態（本書は**置き換え**ではなく続き。Non-Negotiables は累積で有効）:
 > | 指示書 | 内容 | 状態（2026-09-17 実コードで確認） |
 > |---|---|---|
-> | ルート `refactor-instructions.md`（2026-06-25） | I/O を含まない純関数を `src/lib` へ抽出（Phase A）・Danger Map | 一部実施（`5feeb50a` `161117f3` `eaab67ad` `dbc31875`）。§1 の 8 挙動と §3 Danger Map は**今も有効** |
+> | `docs/archive/refactor-instructions-2026-06-25.md`（2026-06-25・旧ルート `refactor-instructions.md`） | I/O を含まない純関数を `src/lib` へ抽出（Phase A）・Danger Map | 一部実施（`5feeb50a` `161117f3` `eaab67ad` `dbc31875`）。§1 の 8 挙動と §3 Danger Map は**今も有効** |
 > | `docs/refactor-instructions.md` 旧版（2026-08-06） | 点滅追跡計器の撤去 | **完遂**（v0.1.1278）。本書で上書きした。旧文は `git show 31c0646c:docs/refactor-instructions.md` |
-> | `docs/refactor-instructions-2026-08-29.md` | content ラチェット復活（D-1）・popup の I/O 無し関数を lib へ（D-2） | **D-1 未実施**（directive が残っている）。**D-2 の候補 3 件も未抽出**（本書 Phase 4 Track A に引き継ぐ。ただし同書の行数は古い: `mergeInterceptCacheItems` は 187 行ではなく実測 26 行） |
+> | `docs/archive/refactor-instructions-2026-08-29.md` | content ラチェット復活（D-1）・popup の I/O 無し関数を lib へ（D-2） | **D-1 未実施**（directive が残っている）。**D-2 の候補 3 件も未抽出**（本書 Phase 4 Track A に引き継ぐ。ただし同書の行数は古い: `mergeInterceptCacheItems` は 187 行ではなく実測 26 行） |
 
 ---
 
@@ -124,7 +124,7 @@ NDGR（ニコ生コメント配信）／nicoad API／koken（貢献度）API／u
 | B12 | プライバシー方針: 新しい送信先・新しい通信・新しい権限を**足さない**（CWS 審査文書 3 点同期の対象） | `AGENTS.md §3.3, §10` |
 | B13 | 純 Web 版 `app/live-view.js` が popup-entry を dynamic import して動く（chrome シム前提）。新モジュールの top-level で本物の `chrome.*` を要求しない | `app/live-view.js:166-171, 821` |
 | B14 | **凍結フラグは生きた分岐（削除・有効化禁止）**: `AUTOPATROL_KILL_SWITCH = true`（`background.js:1231`）／`STATUS_POPUP_EMBED_ENABLED`（status-entry）／`KEY_BACKFILL_AUTO_DISABLED` 分岐。wiring テストが文字列で固定 | `src/lib/statusPopupEmbed.wiring.test.js:37, 66`、ルート `refactor-instructions.md §3` |
-| B15 | ルート `refactor-instructions.md §1` の 8 挙動（backfill の継続・件数の単調増加・開いた瞬間の全件表示・読み上げの配信追従・会場モード・公式値レーン即表示・来場/同接の区別・本家 DOM 非破壊）も維持 | ルート `refactor-instructions.md:40-54` |
+| B15 | `docs/archive/refactor-instructions-2026-06-25.md §1`（旧ルート指示書）の 8 挙動（backfill の継続・件数の単調増加・開いた瞬間の全件表示・読み上げの配信追従・会場モード・公式値レーン即表示・来場/同接の区別・本家 DOM 非破壊）も維持 | ルート `refactor-instructions.md:40-54` |
 
 ---
 

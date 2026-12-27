@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "a8dd44b3fae5fe0173a7315ae183bd12c74b0a2c",
+  "base": "3f29f514100bfba36a67c41e511b30839a5301be",
+  "at": "2026-12-27T14:39:56+00:00",
+  "fixedBy": "claude",
+  "what": "終わった指示書2つを docs/archive へ移し、参照とリンクを合わせた",
+  "why": "D10: 古い指示書が残ると実装担当が古い手順に従って CI を赤にする",
+  "focus": "参照の取りこぼし・リンク切れ・今の指示書を誤って移していないか",
+  "files": [
+    "docs/archive/README.md",
+    "docs/archive/refactor-instructions-2026-06-25.md",
+    "docs/archive/refactor-instructions-2026-08-29.md",
+    "docs/refactor-instructions.md"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
