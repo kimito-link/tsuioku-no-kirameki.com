@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const LP = 'tsuioku-no-kirameki/index.html';
+const ARCHIVE = 'src/lib/changelog-archive.js';
 const SECTION_RE = /<section[^>]*id="lp-whats-new"[\s\S]*?<\/section>/;
 
 /**
@@ -81,6 +82,17 @@ export function copiedPageRemovalNotes({ copy, sourceBefore, sourceAfter, copyBe
   return notes;
 }
 
+/**
+ * @param {string} before
+ * @param {string} after
+ * @returns {string[]}
+ */
+export function archiveBlankLineNotes(before, after) {
+  const filled = (/** @type {string} */ text) => text.split('\n').filter((line) => line.trim()).join('\n');
+  if (after.split('\n').length >= before.split('\n').length || removedLines(filled(before), filled(after)).length) return [];
+  return [`消してよい: ${ARCHIVE}（理由: 溜まった空行だけを消した。中身のある行は1行も減っていない）`];
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const now = (/** @type {string} */ path) => readFileSync(path, 'utf8');
@@ -100,5 +112,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       copyAfter: now(copy)
     }));
   }
+  notes.push(...archiveBlankLineNotes(git('show', `HEAD:${ARCHIVE}`), now(ARCHIVE)));
   console.log(notes.join('\n'));
 }

@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "cd2c956068c61dbffab652c5f557b8c8e0290cad",
+  "base": "e1ca909bb49cd9600e25c851e821b642721b62e0",
+  "at": "2026-12-27T21:21:50+00:00",
+  "fixedBy": "claude",
+  "what": "更新履歴の書庫の空行を版上げのときに消し、CRLF で改行が重なるのを直す",
+  "why": "書庫117万行のうち114万行が空行。空行だけを消す PR は GitHub がマージできない",
+  "focus": "書庫の版が減らないか、版上げの検査が止まらないか",
+  "files": [
+    "scripts/release-removal-notes.mjs",
+    "scripts/release-removal-notes.test.js",
+    "scripts/split-changelog.mjs",
+    "scripts/split-changelog.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

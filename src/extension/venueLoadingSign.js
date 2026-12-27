@@ -16,7 +16,7 @@ export const VENUE_LOADING_LINGER_MS = 1_500;
 /**
  * @typedef {{
  *   video: boolean, unread?: boolean, seats: boolean, elapsedMs: number, readDone?: boolean, recordedCount?: number | null, paused?: boolean,
- *   feed?: { loading?: unknown, done?: unknown, full?: unknown, error?: unknown, loaded?: unknown, total?: unknown } | null,
+ *   feed?: { loading?: unknown, done?: unknown, full?: unknown, error?: unknown, loaded?: unknown, total?: unknown, needsOpen?: unknown } | null,
  * }} VenueLoadingInput
  */
 
@@ -39,7 +39,7 @@ export function venueLoadingState(s) {
         : '';
       return { mode: s.seats ? 'more' : 'empty', percent: /\d+%/.exec(label)?.[0] || '' };
     }
-    if (s.seats || feed?.done === true || feed?.full === true || feed?.error) return none;
+    if (s.seats || feed?.done === true || feed?.full === true || feed?.error || feed?.needsOpen === true) return none;
     return s.elapsedMs < VENUE_LOADING_MAX_MS ? { mode: 'empty', percent: '' } : none;
   }
   if (s.seats) return none;

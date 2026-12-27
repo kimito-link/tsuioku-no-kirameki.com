@@ -3168,15 +3168,17 @@ function ytDecorateLedger(root) {
 }
 
 /**
- * 「この番組へのギフト履歴」の送り主カードで、金額の出ない応援(YouTube のギフト・メンバーシップギフト等)だけの人は
- *   「0pt」ではなく何を送ったかを出し、ホバーで中身が分かるようにする(ytZeroPtGiftLabel.js)。
+ * 「この番組へのギフト履歴」と合計順の送り主カードで、金額の出ない応援(YouTube のギフト・メンバーシップギフト等)だけの人は
+ *   「0円」ではなく何を送ったかを出し、ホバーで中身が分かるようにする(ytZeroPtGiftLabel.js)。
  */
 function ytLabelZeroPtGiftCards() {
-  const body = document.getElementById('northStarLaneBody-giftHistory');
-  if (!body || !zeroPtGifts.length) return;
+  if (!zeroPtGifts.length) return;
   const labels = buildZeroPtSenderLabels(allThrowHistory);
   if (!labels.size) return;
-  body.querySelectorAll('[role="listitem"]').forEach((line) => {
+  // 合計順の欄は、公式の順位表を出しているとき(XP など)は触らない
+  const official = screenPlatform() ? platformOfficial : kokenIsTopFans;
+  const lanes = official ? ['giftHistory'] : ['giftHistory', 'contributionRanking'];
+  document.querySelectorAll(lanes.map((lane) => `#northStarLaneBody-${lane} [role="listitem"]`).join()).forEach((line) => {
     const countEl = line.querySelector('.nl-top-support-rank__count');
     if (!countEl || !isZeroPtCountText(countEl.textContent)) return;
     const name = String(line.querySelector('.nl-top-support-rank__name')?.textContent || '').trim();

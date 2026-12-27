@@ -43,6 +43,10 @@ describe('venueStandaloneCompose', () => {
     }
   });
 
+  it('Instagram の投稿・リールの別ウィンドウにも入力欄を出す', () => {
+    expect(shouldShowStandaloneCompose(new URLSearchParams(), '', 'igpost:CxYz123AbCd')).toBe(true);
+  });
+
   it('公式コメント欄の無い録画・アーカイブでは入力欄を出さない', () => {
     for (const key of [
       'twvod:123456789',
@@ -53,7 +57,6 @@ describe('venueStandaloneCompose', () => {
       'mxarc:123456/arc_1',
       'mxoff:off_1',
       'wwarc:12345678',
-      'igpost:CxYz123AbCd',
     ]) {
       expect(canPostStandaloneStreamKey(key), key).toBe(false);
       expect(shouldShowStandaloneCompose(new URLSearchParams('lv=lv900000000001'), '', key), key).toBe(false);

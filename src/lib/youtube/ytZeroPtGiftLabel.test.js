@@ -50,5 +50,8 @@ describe('isZeroPtCountText(単位を直したあと)', () => {
     const { isZeroPtCountText } = await import('./ytZeroPtGiftLabel.js');
     expect(isZeroPtCountText('0 スコア')).toBe(true);
     expect(isZeroPtCountText('10 スコア')).toBe(false);
+    expect(isZeroPtCountText('0円')).toBe(true);
+    expect(isZeroPtCountText('0.5円')).toBe(false);
+    expect(isZeroPtCountText('1,000円')).toBe(false);
   });
 });

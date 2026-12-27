@@ -150,7 +150,12 @@ console.log(`changelog.js を ${recentEntries.length}版に削減して書き直
  * ★冪等性: 既に archive に在る version は足さない(二重登録を防ぐ)。
  */
 const archivePath = path.join(root, 'src/lib/changelog-archive.js');
-const prevArchive = fs.existsSync(archivePath) ? fs.readFileSync(archivePath, 'utf8') : '';
+/*
+ * ★既存 archive も changelog.js と同じく \r\n → \n へ直してから読む(2026-12-27)。
+ *   直さずに切り出すと本文に \r\n が残り、書き戻しの toEol() で \r\r\n になる。
+ *   CRLF のリポで走らせるたびに改行が重なり、archive は 116万行のうち114万行が空行になっていた。
+ */
+const prevArchive = fs.existsSync(archivePath) ? fs.readFileSync(archivePath, 'utf8').replace(/\r\n/g, '\n') : '';
 
 /** 既存 archive のエントリ本文を、changelog と同じ手順で切り出す。 */
 const extractEntries = (text, marker) => {
@@ -190,7 +195,12 @@ const prevEntries = (() => {
 const verOf = (s) => (s.match(/version: '([\d.]+)'/) || [])[1] || '';
 const prevVers = new Set(prevEntries.map(verOf));
 const incoming = archiveEntries.filter((e) => !prevVers.has(verOf(e)));
-const mergedEntries = [...incoming, ...prevEntries]; // 新しい順を保つ
+/*
+ * 版の本文に空行は要らない(文字列は必ず1行で書いてある)。改行が重なって溜まった空行は、書き直すときにここで消す。
+ * 空行だけを消す PR は差分が114万行になり、GitHub がマージできなかった(#2202)。
+ */
+const withoutBlankLines = (s) => s.replace(/\n\s*(?=\n)/g, '');
+const mergedEntries = [...incoming, ...prevEntries].map(withoutBlankLines); // 新しい順を保つ
 
 console.log(`archive: 既存${prevEntries.length}版 + 新規${incoming.length}版 = ${mergedEntries.length}版`);
 if (prevEntries.length > 0 && mergedEntries.length < prevEntries.length) {

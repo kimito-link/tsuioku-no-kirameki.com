@@ -145,7 +145,7 @@ for (const [name, url] of [['nico', E2E_MOCK_WATCH_URL], ['youtube', YT_URL]]) {
   });
 }
 
-test('YouTube 動画の POP: 発言欄が無いので「話して入力」・鉛筆・ミュートを出さず、読み上げはライブだけと分かる', async ({ context }) => {
+test('動画の POP: コメントを書けるサービスでは発言欄と鉛筆を出し、書けないサービスでは出さない。ミュートは出さず、読み上げはライブだけと分かる', async ({ context }) => {
   const { sw, id } = await setup(context);
   const video = { videoDetails: { videoId: VID, isLive: false, isLiveContent: false, viewCount: '19390', lengthSeconds: '2691' } };
   await context.route('https://www.youtube.com/watch**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><html><head><meta charset="utf-8"><link rel="canonical" href="${YT_URL}"><title>テスト動画 - YouTube</title></head><body><h1>テスト動画</h1><ytd-watch-flexy video-id="${VID}"></ytd-watch-flexy><script>var ytInitialData = ${JSON.stringify({ currentVideoEndpoint: { watchEndpoint: { videoId: VID } } })}; var ytInitialPlayerResponse = ${JSON.stringify(video)};</script><div id="comments"></div></body></html>` }));
@@ -160,6 +160,19 @@ test('YouTube 動画の POP: 発言欄が無いので「話して入力」・鉛
   await expect(panel.locator('html')).toHaveAttribute('data-nl-video-watch', '1', { timeout: 30_000 });
   await expect(panel.locator('#openComeviewVoiceBtn')).toHaveText('読み上げはライブで');
   await expect(panel.locator('#nlInitialLoadShade')).toBeHidden({ timeout: 15_000 });
-  for (const gone of ['.nl-comment-compose__field', '#micQuickOpenBtn', '#composeQuickOpenBtn', '.nl-mute-btn']) await expect(panel.locator(gone), gone).toBeHidden();
+  await expect(panel.locator('#composeQuickOpenBtn')).toBeVisible();
+  await expect(panel.locator('.nl-mute-btn')).toBeHidden();
+  await panel.locator('#commentInput').scrollIntoViewIfNeeded();
+  await expect(panel.locator('#commentInput')).toBeVisible();
+  await expect(panel.locator('#postCommentBtn')).toBeVisible();
   if (shots) await panel.screenshot({ path: `${shots}/pop-video.png` });
+
+  // Twitch の録画には、公式の画面にコメント欄が無い
+  await context.route('https://www.twitch.tv/**', (route) => route.request().resourceType() === 'document'
+    ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><meta charset="utf-8"><title>テスト録画 - Twitch</title><h1>テスト録画</h1>' })
+    : route.fulfill({ status: 204, body: '' }));
+  await page.goto('https://www.twitch.tv/videos/2942148710', { waitUntil: 'domcontentloaded' });
+  await page.bringToFront();
+  await expect(panel.locator('html')).toHaveAttribute('data-nl-video-watch', '1', { timeout: 30_000 });
+  for (const gone of ['.nl-comment-compose__field', '#micQuickOpenBtn', '#composeQuickOpenBtn', '.nl-mute-btn']) await expect(panel.locator(gone), gone).toBeHidden({ timeout: 30_000 });
 });

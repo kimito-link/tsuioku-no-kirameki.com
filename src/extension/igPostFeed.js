@@ -1,10 +1,12 @@
 /**
  * igPostFeed.js — Instagram の投稿・リールのコメント。ページが自分で受け取った分(ig-main-entry.js の写し)をためる。
  *   ★Instagram へ自分では取りに行かない。続きは、ページの「他のコメントを見る」を押すか、ページのコメント欄を下まで送って、
- *     ページに読ませる。押すのは、人が会場・横の欄で続きを読んだときだけ。
+ *     ページに読ませる。リールはコメントボタンを押すまで1件も届かないので、そのボタンを押す。
+ *     押すのは、人が会場を開いたときと、会場・横の欄で続きを読んだときだけ。
  * 【書けるstorageキー】なし
  */
-import { igCommentPagesIn, igPostsIn, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+import { igCommentPagesIn, igPostsIn, isIgReelsUrl, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+import { igReelCommentButton } from '../lib/instagram/igReelComments.js';
 import { VIDEO_FEED_SIGNED_OUT } from '../lib/videoWatch/videoCommentFeedBar.js';
 
 /** ためておく投稿の数(リールは前後も先に届く) */
@@ -71,6 +73,10 @@ export function createIgPostFeed({ onChange }) {
   /** @type {Set<string>} 埋め込みの JSON を見終わった投稿 */
   const searched = new Set();
   let embeddedRead = false;
+  /** コメント欄を開いて、届くのを待っている投稿 */
+  let opening = '';
+  /** @type {Set<string>} 開いても届かなかった投稿 */
+  const unopened = new Set();
   /** @type {Set<() => void>} */
   const waiting = new Set();
 
@@ -86,6 +92,7 @@ export function createIgPostFeed({ onChange }) {
   const readEmbedded = () => {
     if (embeddedRead || document.readyState !== 'complete') return;
     embeddedRead = true;
+    let found = false;
     for (const el of document.querySelectorAll('script[type="application/json"]')) {
       const text = el.textContent || '';
       if (!text.includes('"comments_connection"')) continue;
@@ -96,11 +103,14 @@ export function createIgPostFeed({ onChange }) {
           // 通信で続きが届いたあとなら、「続きがあるか」はそちらが新しい
           s.hasMore ??= page.hasMore;
           if (page.signedOut) s.signedOut = true;
+          found = true;
         }
       } catch {
         /* 壊れた1つは飛ばす */
       }
     }
+    // 全部ここにある投稿では、このあと通信が1つも来ない。知らせないと、会場に「続きを見る」が残る
+    if (found) setTimeout(onChange, 0);
   };
 
   window.addEventListener('message', (ev) => {
@@ -123,6 +133,38 @@ export function createIgPostFeed({ onChange }) {
     onChange();
   });
   window.postMessage({ source: 'nl-ig-iso' }, location.origin);
+
+  /**
+   * まだ続きがあるか。全部届いたあとも Instagram の応答は「続きあり」のことがある(2026-12-28 りんくの画面: 3件中3件で「続きを見る」が残った)。
+   *   届いた数が公式の件数に足りていれば、続きは無い。
+   * @param {IgSlot} s
+   */
+  const moreOf = (s) => (s.hasMore && s.total !== null && s.rows.size >= s.total ? false : s.hasMore);
+
+  /** ページがコメントを受け取るまで待つ */
+  const nextArrival = () => new Promise((r) => {
+    const done = () => { waiting.delete(done); r(undefined); };
+    waiting.add(done);
+    setTimeout(done, MORE_WAIT_MS);
+  });
+
+  /** リールのコメント欄をページに開かせる。コメントが届いたら true @param {string} mediaId */
+  const openReel = async (mediaId) => {
+    if (opening || !isIgReelsUrl(location.href)) return false;
+    const button = igReelCommentButton(document);
+    if (button) {
+      opening = mediaId;
+      onChange();
+      const arrived = nextArrival();
+      button.click();
+      await arrived;
+      opening = '';
+    }
+    const opened = slots.has(mediaId);
+    if (!opened) unopened.add(mediaId);
+    onChange();
+    return opened;
+  };
 
   return {
     /** @param {string} mediaId */
@@ -151,14 +193,16 @@ export function createIgPostFeed({ onChange }) {
     },
     /** @param {string} mediaId */
     feedState(mediaId) {
+      readEmbedded();
       const s = slots.get(mediaId);
-      if (!s) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false };
-      return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore === true, done: s.hasMore === false, auto: false, ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
+      if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
+      return { loaded: s.rows.size, loading: s.loading, hasMore: moreOf(s) === true, done: moreOf(s) === false, auto: false, ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
     },
     /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
     async more(mediaId) {
       const s = slots.get(mediaId);
-      if (!s || s.loading || !s.hasMore || s.walled) return false;
+      if (!s) return openReel(mediaId);
+      if (s.loading || !moreOf(s) || s.walled) return false;
       const before = s.rows.size;
       s.loading = true;
       onChange();
@@ -169,11 +213,7 @@ export function createIgPostFeed({ onChange }) {
       const button = moreButton(known);
       const box = button ? null : commentScroller(known);
       if (button || box) {
-        const arrived = new Promise((r) => {
-          const done = () => { waiting.delete(done); r(undefined); };
-          waiting.add(done);
-          setTimeout(done, MORE_WAIT_MS);
-        });
+        const arrived = nextArrival();
         if (button) button.click();
         else if (box) box.scrollTop = box.scrollHeight;
         await arrived;
