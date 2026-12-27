@@ -6,7 +6,8 @@
  * ★v0.1.1893(課金 第3段): 関所はまだ開けたまま(SUPPORTER_GATE_ENFORCED=false)。
  * ★v0.1.2176: 開発用の読み込み(未パック / NL_STORE_BUILD ではないビルド)だけ、
  *   isDevMarketingUnlock でマーケ HTML を通す。ストア提出ビルドとストアから入れた版は通さない。
- *   - お試しの14日は「初めてマーケ HTML を開いた日」から数える(最初の配信でマーケ HTML の良さを丸ごと体験してもらう)。
+ *   - お試しの14日は「初めてマーケ HTML ができた日」から数える(0件や失敗で開いただけの日は使わない。2026-12-27 りんく)。
+ *     判定は日を保存しない。保存するのは、できたあとに呼ぶ startSupporterTrial だけ。
  *   - サーバーに届かない・Stripe が落ちている → 手元の証明書(期限+7日の猶予)で判定し、止めない。
  *   - 保存キーは nls_supporter_ で始める(YouTube 版の画面とも共有する=ytMergedIsolation が素通しする)。
  * @module supporterAccess
@@ -117,7 +118,7 @@ export async function fetchSupporterLicense(code, opts = {}) {
 }
 
 /**
- * マーケ HTML を開けるか(必要なら初めての日を記録し、証明書を取り直す)。
+ * マーケ HTML を開けるか(必要なら証明書を取り直す)。
  * @param {{
  *   storage: StorageLike,
  *   nowMs?: number,
@@ -147,15 +148,7 @@ export async function checkMarketingAccess(deps) {
   } catch {
     bag = {};
   }
-  let firstSeenAtMs = Number.isFinite(bag[KEY_SUPPORTER_FIRST_SEEN_AT]) ? bag[KEY_SUPPORTER_FIRST_SEEN_AT] : null;
-  if (firstSeenAtMs == null) {
-    firstSeenAtMs = nowMs;
-    try {
-      await deps.storage.set({ [KEY_SUPPORTER_FIRST_SEEN_AT]: nowMs });
-    } catch {
-      /* 記録できなくても判定は続ける */
-    }
-  }
+  const firstSeenAtMs = Number.isFinite(bag[KEY_SUPPORTER_FIRST_SEEN_AT]) ? bag[KEY_SUPPORTER_FIRST_SEEN_AT] : null;
   const code = typeof bag[KEY_SUPPORTER_CODE] === 'string' ? bag[KEY_SUPPORTER_CODE] : '';
   let license = typeof bag[KEY_SUPPORTER_LICENSE] === 'string' ? bag[KEY_SUPPORTER_LICENSE] : '';
   const deviceId = await getOrCreateDeviceId(deps.storage);
@@ -213,6 +206,19 @@ export async function checkMarketingAccess(deps) {
     }
   }
   return { ...decision, hasCode, deviceLimit, firstSeenAtMs };
+}
+
+/**
+ * マーケ HTML ができたときに呼ぶ。初めてならこの日からお試しを数え始める(2回目からは変えない)。
+ * @param {StorageLike} storage
+ * @param {number} [nowMs]
+ * @returns {Promise<number>} 数え始めの時刻
+ */
+export async function startSupporterTrial(storage, nowMs = Date.now()) {
+  const saved = (await storage.get([KEY_SUPPORTER_FIRST_SEEN_AT]))?.[KEY_SUPPORTER_FIRST_SEEN_AT];
+  if (Number.isFinite(saved)) return saved;
+  await storage.set({ [KEY_SUPPORTER_FIRST_SEEN_AT]: nowMs });
+  return nowMs;
 }
 
 /**

@@ -39,18 +39,18 @@ describe('supporter pricing display', () => {
     const endDate = formatJpDate(nowMs + TRIAL_MS, 'Asia/Tokyo');
     expect(endDate).toBe('2026年12月7日');
     expect(text).toContain('14日間');
-    expect(text).toContain('今日初めて開いた場合、お試しは2026年12月7日までです。');
+    expect(text).toContain('今日初めてレポートができた場合、お試しは2026年12月7日までです。');
     expect(text).toContain('月額 980円（税込）');
     expect(text).toContain('年額 9,800円（税込）');
     expect(text).toContain('支払いは、サポーターを申し込んだときです。');
     expect(text).not.toMatch(/今すぐ|限定|急い|お急ぎ|見逃|損を/);
   });
 
-  it('uses the recorded first-open day when one is provided', () => {
+  it('uses the recorded first-report day when one is provided', () => {
     const firstSeenAtMs = Date.UTC(2026, 10, 20, 3, 0, 0);
     const nowMs = Date.UTC(2026, 10, 23, 3, 0, 0);
     const text = formatTrialBillingNotice({ firstSeenAtMs, nowMs, timeZone: 'Asia/Tokyo' });
     expect(text).toContain('お試しは2026年12月4日までです。');
-    expect(text).not.toContain('今日初めて開いた場合');
+    expect(text).not.toContain('今日初めてレポートができた場合');
   });
 });

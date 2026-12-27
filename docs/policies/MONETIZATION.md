@@ -38,7 +38,7 @@
 | 項目 | 値 | 正本のコード / 文書 |
 |---|---|---|
 | 価格 | **月額 980 円 / 年額 9,800 円(税込)** | Stripe 本番の価格 `tsuioku_supporter_monthly` / `tsuioku_supporter_yearly`・`tsuioku-no-kirameki/tokushoho.html` |
-| お試し | **14 日**。数え始めは「初めてマーケ HTML を開いた日」 | `src/lib/supporterLicense.js` `TRIAL_MS` |
+| お試し | **14 日**。数え始めは「初めてマーケ HTML ができた日」。0件や失敗で開いただけの日は使わない（2026-12-27 りんく） | `src/lib/supporterLicense.js` `TRIAL_MS` |
 | 台数 | **1 コード 1 台**(PC を移すときはサポーターのページの「この PC に移す」・30 日に 1 回) | `supporterLicense.js`・`src/server/billingApi.js` |
 | 期限切れ | 期限後 **7 日は使える**(猶予) | `supporterLicense.js` `GRACE_MS` |
 | 確かめられないとき | **開ける側に倒す**(払った人を締め出さない)。コードを入れたのにサーバーに届かないときも、届かなくなってから **7 日** は開ける(届いて答えが返ったら数え直し・2026-12-05 りんく) | `decideFeatureAccess()` の `unverifiable`・`checkMarketingAccess()` の `KEY_SUPPORTER_OFFLINE_SINCE` |
