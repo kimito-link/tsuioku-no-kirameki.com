@@ -40,6 +40,10 @@ describe('動画・録画の会場', () => {
     expect(venueLoadingState({ ...video, seats: true, feed, elapsedMs: VENUE_FEED_LOADING_MAX_MS }).mode).toBe('more');
   });
 
+  it('人がコメント欄を開くのを待っているときは、読み込み中と言わない(Instagram のリール)', () => {
+    expect(venueLoadingState({ ...video, feed: { loading: false, needsOpen: true } }).mode).toBe('');
+  });
+
   it('全部読んだ・失敗した・長く待ったときは消す', () => {
     expect(venueLoadingState({ ...video, feed: { done: true } }).mode).toBe('');
     expect(venueLoadingState({ ...video, feed: { error: 'x' } }).mode).toBe('');

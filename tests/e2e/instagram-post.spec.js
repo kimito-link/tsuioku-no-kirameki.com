@@ -4,12 +4,14 @@
 import { test, expect } from './fixtures.js';
 import { igMediaIdFromShortcode } from '../../src/lib/instagram/igParse.js';
 
+/** 目で見る画面写真の置き場(VENUE_TOP_SHOTS=<dir>) */
+const SHOTS = process.env.VENUE_TOP_SHOTS || '';
 const POST = { code: 'DSampleAb1_', id: igMediaIdFromShortcode('DSampleAb1_') };
 const REEL = { code: 'DSampleAb2_', id: igMediaIdFromShortcode('DSampleAb2_') };
 
 const media = ({ code, id }, text, comments) => ({ code, pk: id, taken_at: 1_797_900_000, like_count: 1200, comment_count: comments, caption: { text }, user: { username: 'owner.san', full_name: 'おーなー', profile_pic_url: '' } });
 const row = (pk, username, text, over = {}) => ({ pk, text, created_at: 1_798_000_000, comment_like_count: 3, child_comment_count: 0, user: { username, full_name: '', is_verified: false, profile_pic_url: '' }, ...over });
-const comment = (n) => row(`1800000${n}`, `person.${n}`, `${n}番目のコメント`);
+const comment = (n) => row(`1800000${n}`, `person.${n}`, `${n}番目のコメント`, { comment_like_count: n * 10 });
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram</title></head><body>
 <script type="application/json">${JSON.stringify({ require: [[{ items: [media(POST, '夕方の海', 3), media(REEL, '朝の山', 1)] }]] })}</script>
@@ -27,6 +29,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram<
   window.__toReel = () => {
     history.pushState({}, '', '/reels/${REEL.code}/');
     main.innerHTML = '';
+  };
+  window.__openReelComments = () => {
     get('/api/graphql', new URLSearchParams({ variables: JSON.stringify({ media_id: '${REEL.id}' }) }).toString());
   };
 </script></body></html>`;
@@ -52,6 +56,14 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   const base = sw.url().replace(/\/[^/]*$/, '');
 
   const page = await context.newPage();
+  const shot = async (/** @type {string} */ name) => {
+    if (!SHOTS) return;
+    for (const [width, height] of [[1280, 900], [1280, 620], [560, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${SHOTS}/ig-${name}-${width}.${height}.png` });
+    }
+  };
   await page.goto(`https://www.instagram.com/p/${POST.code}/`);
   const button = page.locator('#nlsb-venue-root .nlsb-toggle');
   await expect(button).toBeVisible({ timeout: 10_000 });
@@ -87,7 +99,27 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect.poll(venueText, { timeout: 30_000 }).toContain('person.3');
   await expect.poll(panelText, { timeout: 30_000 }).toContain('person.3');
 
+  // 2026-12-27 りんく「Instagramと 会場モードでもランキングが出る仕組みもまだですよね」: 応援者トップと、いいねの多い順。
+  //   コメントの応答にフォロワー数が無いので「影響力」は出さない
+  const venue = page.locator('#nlsb-venue-root');
+  const topNames = () => venue.locator('.nlsb-topbar-cell .nl-story-userlane-meta').allInnerTexts();
+  await expect(venue.locator('.nlsb-topbar-mode:visible')).toHaveText(['応援', 'いいね']);
+  await expect.poll(async () => (await topNames()).length).toBe(4);
+  await shot('support');
+  await venue.getByRole('button', { name: 'いいね', exact: true }).click();
+  await expect.poll(topNames).toEqual(['person.3', 'person.2', 'person.1', 'embedded.person']);
+  await expect(venue.locator('.nlsb-topbar-likes')).toHaveText(['👍30', '👍20', '👍3', '👍3']);
+  await shot('likes');
+
+  // リールは、人がコメントボタンを押すまでコメントが来ない。押す物を席の所で案内し、回り続けない
   await page.evaluate(() => /** @type {any} */ (window).__toReel());
+  await expect(venue.locator('.nlsb-vgrid-hint')).toHaveText('右のコメントボタンを押すと、ここに書いた人が並びます。', { timeout: 10_000 });
+  await expect(venue.locator('.nlsb-vgrid-hint')).toBeVisible();
+  await expect(venue.getByRole('button', { name: '続きを見る' })).toBeHidden();
+  await shot('reel-hint');
+  await page.evaluate(() => /** @type {any} */ (window).__openReelComments());
+  await expect(venue.locator('.nlsb-vgrid-hint')).toBeHidden({ timeout: 15_000 });
+  await expect.poll(topNames, { timeout: 15_000 }).toEqual(['reel.person']);
   await expect.poll(card, { timeout: 15_000 }).toEqual({ key: `igpost:${REEL.code}`, title: '朝の山', owner: 'おーなー' });
   await expect.poll(venueText, { timeout: 30_000 }).toContain('reel.person');
   await expect.poll(panelText, { timeout: 30_000 }).toContain('reel.person');
