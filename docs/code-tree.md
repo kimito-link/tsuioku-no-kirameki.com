@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (279)
+- 📁 **.cross-review/** (282)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -315,6 +315,7 @@
   - `20261227-0abcd536.json`
   - `20261227-0d829627.json`
   - `20261227-0eb2666c.json`
+  - `20261227-14dfeec8.json`
   - `20261227-3391ea11.json`
   - `20261227-3707a0c6.json`
   - `20261227-43291295.json`
@@ -322,6 +323,7 @@
   - `20261227-539c3a08.json`
   - `20261227-562ee8f0.json`
   - `20261227-61f948a9.json`
+  - `20261227-74f0da07.json`
   - `20261227-7dbd2553.json`
   - `20261227-7f76c8c0.json`
   - `20261227-81c4452d.json`
@@ -345,6 +347,7 @@
   - `20261227-e9d8e0ed.json`
   - `20261227-f0bf0362.json`
   - `20261227-fc27fb31.json`
+  - `20261228-6a4ccabc.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1652,7 +1655,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3982)
+- 📁 **src/** (3983)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2210,7 +2213,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3437)
+  - 📁 **lib/** (3438)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4196,6 +4199,7 @@
     - `marketingOperatorReport.test.js`
     - `marketingOperatorReportHtml.js` — 運営者向けマーケHTMLの見た目（暖色）。章の中身は buildOperatorReportModel の結果だけを描く。
     - `marketingOperatorThanksDedupe2265.test.js`
+    - `marketingPeakLateOpen.test.js`
     - `marketingReportEmbed.js` — マーケ分析 HTML に埋め込む JSON（表計算・ツール連携用）。
     - `marketingReportEmbed.test.js`
     - `marketingReportReadability.test.js`
