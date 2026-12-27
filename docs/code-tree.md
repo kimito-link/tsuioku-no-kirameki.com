@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (284)
+- 📁 **.cross-review/** (285)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -350,6 +350,7 @@
   - `20261227-fc27fb31.json`
   - `20261228-5289f35a.json`
   - `20261228-6a4ccabc.json`
+  - `20261228-e198a71f.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1694,7 +1695,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (335)
+  - 📁 **extension/** (337)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2034,6 +2035,8 @@
     - `yt-page-boot.js` — 会場(yt-venue-inline.js・約800KB)を配信の視聴ページだけに載せる。
     - `ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
     - `ytChatModerationMenu.test.js`
+    - `ytHiddenTimers.js` — 【この箱の仕事】隠れて音も出ていない YouTube のタブでも、チャット欄のタイマーを遅らせない。
+    - `ytHiddenTimers.test.js`
   - 📁 **fixtures/** (3)
     - 📁 **kouhaku/** (2)
       - `niconews-15106.headers.txt`
@@ -2215,7 +2218,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3439)
+  - 📁 **lib/** (3437)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2623,7 +2626,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (253)
+    - 📁 **youtube/** (251)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2661,8 +2664,6 @@
       - `ytChatDeleted.wiring.test.js`
       - `ytChatEchoDedupe.js` — 自分の送ったコメントが「2回」記録・読み上げされるのを防ぐ(0.1.1905・2026-11-06 りんく実機)。
       - `ytChatEchoDedupe.test.js`
-      - `ytChatHiddenRows.js` — 【この箱の仕事】YouTube のタブが隠れている間も、チャットのコメントを記録係へ渡す(ページの世界で読む側と、受け取って読む側)。
-      - `ytChatHiddenRows.test.js`
       - `ytChatInputBlock.js` — YouTube のチャット欄に入力欄が無いとき、その理由を見分ける(content-chat-entry の「ここから発言」用)。
       - `ytChatInputBlock.test.js`
       - `ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
