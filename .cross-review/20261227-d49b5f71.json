@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "d49b5f712f355b0cf608c1bcbdb7f2a251ac23cf",
+  "base": "2647c071806ec2f2a1befcce82387ea6d005c31a",
+  "at": "2026-12-27T20:56:39+00:00",
+  "fixedBy": "claude",
+  "what": "PICK UP の角を引く間、大きさの試し直しを1コマ10回から1〜2回へ減らし、止めた時に合わせ直す",
+  "why": "1回試すたびに文字を並べ直し、遅い PC で大きさの変更が引っかかるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/pickup-resize-light.md",
+    "scripts/measure-venue-motion.mjs",
+    "src/extension/venuePickupDrag.js",
+    "tests/e2e/venue-pickup-size.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
