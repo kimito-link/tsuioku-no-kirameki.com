@@ -131,6 +131,9 @@ import { pruneYtDerivedCaches } from '../../src/lib/youtube/ytDerivedCachePrune.
 import { shouldRunDerivedCachePrune } from '../../src/lib/derivedCachePrune.js';
 import { buildYtRecordWriteError, isYtRecordWriteError, ytStorageWriteErrorKey } from '../../src/lib/youtube/ytRecordWriteError.js';
 import { withoutRecordedJewelGifts } from '../../src/lib/youtube/ytJewelGift.js';
+import { serveYtHiddenTicks } from '../../src/extension/ytHiddenTimers.js';
+
+serveYtHiddenTicks(chrome);
 /** @type {Map<string, string>} 配信 → 最後に書いた公式ランキングの指紋(0.1.1959) */
 const lastLeaderboardSig = new Map();
 /** @type {Map<string, string>} 配信キー → 前に置いた2つめの順位表の印 */

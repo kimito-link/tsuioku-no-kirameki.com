@@ -91,6 +91,7 @@ export function exportCommentFromStoredRow(row, index, liveId, opts) {
     ...(channelId ? { channelId } : {}),
     ...(avatarUrl ? { avatarUrl } : {}),
     capturedAt,
+    ...(backfilled ? { skipVoice: true } : {}), // レポートが「開く前の分」を見分ける(marketingOperatorReport.js の silentSpanBeforeOpen)
     ytKind: String(row?.kind || row?.ytKind || ''),
     ytAmount: row?.amount ?? row?.ytAmount ?? '',
     ytCurrency: String(row?.currency || row?.ytCurrency || ''),

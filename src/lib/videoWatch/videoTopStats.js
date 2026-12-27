@@ -171,7 +171,9 @@ export function videoRecordedHowTo(card, recorded) {
     if (cf.done === true) {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
-      if (feedEndedFarShort(c)) return 'ページが出すコメントはここまでです';
+      const short = feedShortfall(c);
+      if (short === 'few') return 'ページが出すコメントはここまでです';
+      if (short === 'none') return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
       const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
@@ -208,16 +210,20 @@ export function videoFeedWallText(platform, cf) {
 }
 
 /**
- * 一覧の最後まで読んだのに、公式の件数の半分にも届かない(ツイキャスの録画で 全32,806件のうち22件)。
- *   返信や非表示の分だけ少ないのはふつうなので、半分までは「完了」のままにする。
+ * 一覧の最後まで読んだのに、公式の件数の半分にも届かない(ツイキャスの録画で 全32,806件のうち22件、のちに0件)。
+ *   返信や非表示の分だけ少ないのはふつうなので、半分までは '' (「完了」のまま)。読んだ数が分からないときも ''。
  * @param {any} card
+ * @returns {'' | 'few' | 'none'} none=1件も読めなかった
  */
-function feedEndedFarShort(card) {
+function feedShortfall(card) {
   const m = videoTopStatsModel(card);
-  const total = m?.officialComments ?? null;
-  const got = Math.max(m?.recorded ?? 0, count(card.commentFeed?.loaded) ?? 0);
-  return total != null && got > 0 && got * 2 < total;
+  const loaded = count(card.commentFeed?.loaded);
+  if (m?.officialComments == null || (m.recorded == null && loaded == null)) return '';
+  const got = Math.max(m.recorded ?? 0, loaded ?? 0);
+  if (got * 2 >= m.officialComments) return '';
+  return got > 0 ? 'few' : 'none';
 }
+const SHORTFALL_LABELS = { '': '✓ 読み込み完了', few: '読めるところまで読みました', none: 'コメントを読めませんでした' };
 
 /**
  * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」): 記録の札の一番上に出す、読み込みの状態。
@@ -233,7 +239,7 @@ export function videoLoadState(card) {
   if (!cf || videoFeedWallErrorText(cf.error)) return { state: 'none', label: '' };
   if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
   if (cf.done === true) {
-    return { state: 'done', label: feedEndedFarShort(c) ? '読めるところまで読みました' : '✓ 読み込み完了' };
+    return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
   }
   if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' }; // 続きが残っているので「完了」と言わない
   if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };

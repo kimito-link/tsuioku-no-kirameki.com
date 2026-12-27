@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2670',
+    date: '2026-12-28',
+    summary: 'ミュートを解いたらすぐ読み上げが戻ります',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '声を作っている途中でミュートすると、解いてもしばらく読み上げが戻らないことがあったのを直しました（マイクで話して入力したあとも同じです）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2669',
     date: '2026-12-28',
     summary: '途中から見た配信のレポートが分かりやすくなりました',
@@ -283,15 +292,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '同じタブで次の放送へ何度も移る長い視聴で、離れた番組の重複よけの記録を覚え続けないようにしました',
       '覚えておくのは直近の4番組までです。今の番組と戻る・進むで行き来する番組のコメントは今までどおり1回ずつ記録します',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2650',
-    date: '2026-12-26',
-    summary: '投げ一覧の「時刻」を時計の時刻にそろえる',
-    items: Object.freeze([
-      'マーケ分析レポートの「投げ一覧」と、応援者ごとのギフトの「時刻」に、配信開始からの経過時間が出ていました。コメントの表と同じ、時計の時刻にそろえました。',
-      '横の欄の「投げ一覧」は経過時間のままなので、見出しを「時刻」から「経過」に直しました。',
     ]),
   })
 ]);

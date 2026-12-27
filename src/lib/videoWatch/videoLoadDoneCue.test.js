@@ -43,6 +43,10 @@ describe('videoLoadState', () => {
     const card = { platform: 'twitcasting', readComments: 22, facts: { commentTotal: 32806 }, commentFeed: { loaded: 12, done: true, hasMore: false } };
     expect(videoLoadState(card)).toEqual({ state: 'done', label: '読めるところまで読みました' });
     expect(videoRecordedHowTo(card, 22)).toBe('ページが出すコメントはここまでです');
+    // 同じ録画がのちに1件も出さなくなった(0.1.2669 で実測)。行もカードに入らない
+    const none = { platform: 'twitcasting', facts: { commentTotal: 32806 }, commentFeed: { loaded: 0, done: true, hasMore: false } };
+    expect(videoLoadState(none)).toEqual({ state: 'done', label: 'コメントを読めませんでした' });
+    expect(videoRecordedHowTo(none, null)).toBe('ページにコメントが出ていません');
     // 返信や非表示の分だけ少ないのは「完了」のまま
     expect(videoLoadState({ ...card, readComments: 715, facts: { commentTotal: 998 } }).label).toBe('✓ 読み込み完了');
   });
