@@ -150,7 +150,12 @@ console.log(`changelog.js を ${recentEntries.length}版に削減して書き直
  * ★冪等性: 既に archive に在る version は足さない(二重登録を防ぐ)。
  */
 const archivePath = path.join(root, 'src/lib/changelog-archive.js');
-const prevArchive = fs.existsSync(archivePath) ? fs.readFileSync(archivePath, 'utf8') : '';
+/*
+ * ★既存 archive も changelog.js と同じく \r\n → \n へ直してから読む(2026-12-27)。
+ *   直さずに切り出すと本文に \r\n が残り、書き戻しの toEol() で \r\r\n になる。
+ *   CRLF のリポで走らせるたびに改行が重なり、archive は 116万行のうち114万行が空行になっていた。
+ */
+const prevArchive = fs.existsSync(archivePath) ? fs.readFileSync(archivePath, 'utf8').replace(/\r\n/g, '\n') : '';
 
 /** 既存 archive のエントリ本文を、changelog と同じ手順で切り出す。 */
 const extractEntries = (text, marker) => {
