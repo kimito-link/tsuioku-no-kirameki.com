@@ -11,6 +11,7 @@ import { firstYtReplayContinuation, readYtReplayChat } from '../../src/lib/youtu
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
+import { YT_CHAT_HIDDEN_ROWS_EVENT, parseYtChatHiddenRows } from '../../src/lib/youtube/ytChatHiddenRows.js';
 import { ytReplayRowTs } from '../../src/lib/youtube/ytPostedAt.js';
 import {
   parseYtVideoIdFromUrl,
@@ -1197,6 +1198,7 @@ function setupLiveChatObserver() {
   const staleEls = new WeakSet();
   let switchGraceUntil = 0;
   const SWITCH_GRACE_MS = 4000;
+  const HIDDEN_ROW_WAIT_MS = 1500;
   // 0.1.1905: 自分の送ったコメントは仮の行→本物の行に id が変わるので、同じコメントを2回記録・2回読み上げていた
   //   (2026-11-06 りんく実機「2回うったことになっている」)。差し替えは1件として扱う(ytChatEchoDedupe.js)。
   const echoDedupe = createYtEchoDedupe();
@@ -1479,6 +1481,33 @@ function setupLiveChatObserver() {
     if (!r.ids.length && !r.channelIds.length) return;
     const vid = boundVideoId;
     setTimeout(() => markRemoved(vid, r), 3000);
+  });
+
+  // タブが隠れている間は YouTube が行を足すのを止めるので、ページの世界が受け取った分を直接記録する(ytChatHiddenRows.js)。
+  //   隠れた直後はまだ行が足されることがある。少し待ち、行から読めた分は数えない。あとで行が出ても、同じ id なので増えない。
+  const recordHiddenRows = (/** @type {{ row: any, clientId: string }[]} */ rows) => {
+    checkVideoSwitch();
+    if (retired) return;
+    for (const { row, clientId } of rows) {
+      if (seenIds.has(row.id) || deletedSentIds.has(row.id)) continue;
+      rememberId(row.id);
+      if (row.iconUrl) rememberIconId(row.id);
+      if (clientId) {
+        if (seenIds.has(clientId)) {
+          echoAlias.note(row.id, clientId);
+          continue;
+        }
+        rememberId(clientId);
+        rememberIconId(clientId);
+      }
+      pendingBatch.push({ ...row, seenAt: Date.now(), seenTz: new Date().getTimezoneOffset() });
+      noteYtViewerCount(row.channelId, row.name.startsWith('@') ? row.name : '');
+      queueFlush();
+    }
+  };
+  document.addEventListener(YT_CHAT_HIDDEN_ROWS_EVENT, (/** @type {any} */ ev) => {
+    const rows = parseYtChatHiddenRows(ev?.detail);
+    if (rows.length) setTimeout(() => recordHiddenRows(rows), Math.max(HIDDEN_ROW_WAIT_MS, switchGraceUntil - Date.now()));
   });
 
   let lastChatScrollAt = 0;
