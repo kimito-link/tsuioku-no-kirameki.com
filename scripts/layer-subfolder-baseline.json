@@ -6,6 +6,10 @@
       "reason": "fetch。Kick の録画チャットを読む"
     },
     {
+      "path": "src/lib/mixch/mxMovieCommentFeed.js",
+      "reason": "fetch。ミクチャの動画のコメント一覧を読む"
+    },
+    {
       "path": "src/lib/niconico/nicoVideoCommentWalk.js",
       "reason": "fetch。ニコニコ動画の過去コメントを読む"
     },

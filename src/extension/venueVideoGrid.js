@@ -1032,7 +1032,7 @@ export function createVenueVideoGrid(deps) {
      */
     lastBoard: () => (isVideoVenueContentKind(videoGridLastKind) ? videoGridLastBoard : null),
     /** 会場の「読み込み中」(venueLoadingSign.js)に渡す、いまの読み込みの様子 */
-    loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), unread: isVideoVenueContentKind(videoGridLastKind) && isVideoCommentsNeverRead(deps.platformId), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
+    loadState: () => ({ on: isVideoVenueContentKind(videoGridLastKind), unread: isVideoVenueContentKind(videoGridLastKind) && !feedState() && isVideoCommentsNeverRead(deps.platformId), seats: videoGridSeatCount > 0, feed: feedState() ?? videoGridLastBoard?.commentFeed ?? null }),
     repaintEmotes,
     /** テスト・診断用 */
     isOn: () => videoGridOn,

@@ -286,3 +286,14 @@ describe('一覧からページの中で録画へ移ったとき(ページの頭
     expect(r.description).toBeUndefined();
   });
 });
+
+describe('ABEMA の見逃しの再生数', () => {
+  it('題のすぐ下の「○万視聴」を読む。一覧に並ぶ別の回の数は拾わない', () => {
+    const w = new Window();
+    const other = '<span class="com-contentlist-ContentlistEpisodeItemViewCount">5 万視聴</span>';
+    w.document.body.innerHTML = `${other}<p class="com-video-EpisodeTitleBlock__supplement"><span class="com-video-EpisodeTitleBlock__supplement-item">無料</span><span class="com-video-EpisodeTitleBlock__supplement-item">92.8 万視聴</span></p>`;
+    expect(readVodWatchDom(/** @type {any} */ (w.document), { platform: 'abema' }).viewCount).toBe(928_000);
+    w.document.body.innerHTML = other;
+    expect(readVodWatchDom(/** @type {any} */ (w.document), { platform: 'abema' }).viewCount).toBe(null);
+  });
+});
