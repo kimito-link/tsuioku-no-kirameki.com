@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "5d5f7534294ef7e8566834c1085ec124b50fb1d9",
+  "base": "a94939e04b51bd61fdbb8c16daa5b390273cc280",
+  "at": "2026-12-27T17:51:04+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の /@名前/live でチャット欄が動画の番号を見つけられず記録0件になるのを直した",
+  "why": "親ページの URL に番号が無い開き方で、枠の番号と正式な URL を読む",
+  "focus": "別の動画の番号で記録しないか",
+  "files": [
+    ".pending-changelog/yt-handle-live-record.md",
+    "extension-youtube/src/content-chat-entry.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
