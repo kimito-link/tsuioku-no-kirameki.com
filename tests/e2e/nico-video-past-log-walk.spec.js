@@ -161,9 +161,11 @@ test.describe('ニコニコ動画の過去ログを最後まで読む', () => {
     await page.goto(`https://www.nicovideo.jp/watch/${VID}`);
     await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
     const end = page.locator('.nlsb-vgrid-more');
-    await page.evaluate(() => document.dispatchEvent(new CustomEvent('nls-vod-feed-request', { detail: 'more' })));
+    // ページのコメントが入って「続きを見る」が出てから、人と同じように押す(入る前の合図は読む相手が無く、何も起きない)
+    await expect(end).toHaveText(/続きを見る/, { timeout: 30_000 });
+    await end.click();
     await expect(end).toHaveText('▼ 続きを読めませんでした。もう一度読む', { timeout: 30_000 });
-    expect((await readCard(sw)).card.commentFeed).toMatchObject({ error: 'failed', hasMore: true });
+    await expect.poll(async () => (await readCard(sw))?.card?.commentFeed, { timeout: 15_000 }).toMatchObject({ error: 'failed', hasMore: true });
     server.down = false;
     await end.click();
     await expect.poll(async () => (await readCard(sw))?.card?.commentFeed?.loaded || 0, { timeout: 15_000 }).toBeGreaterThan(300);
