@@ -67,6 +67,7 @@ function chromeStub(path) {
       if (at === 'runtime.lastError') return undefined;
       if (at === 'runtime.sendMessage') return fakeSendMessage;
       if (at === 'runtime.getURL') return (/** @type {string} */ p) => p;
+      if (at === 'tabs.query') return async () => [];
       if (at === 'runtime.onMessage') {
         return { addListener: (/** @type {any} */ fn) => bgListeners.push(fn), removeListener() {}, hasListener: () => false };
       }
