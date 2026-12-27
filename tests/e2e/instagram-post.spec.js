@@ -29,8 +29,6 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram<
   window.__toReel = () => {
     history.pushState({}, '', '/reels/${REEL.code}/');
     main.innerHTML = '';
-  };
-  window.__openReelComments = () => {
     get('/api/graphql', new URLSearchParams({ variables: JSON.stringify({ media_id: '${REEL.id}' }) }).toString());
   };
 </script></body></html>`;
@@ -111,14 +109,7 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect(venue.locator('.nlsb-topbar-likes')).toHaveText(['👍30', '👍20', '👍3', '👍3']);
   await shot('likes');
 
-  // リールは、人がコメントボタンを押すまでコメントが来ない。押す物を席の所で案内し、回り続けない
   await page.evaluate(() => /** @type {any} */ (window).__toReel());
-  await expect(venue.locator('.nlsb-vgrid-empty')).toHaveText('右のコメントボタンを押すと、ここに書いた人が並びます。', { timeout: 10_000 });
-  await expect(venue.locator('.nlsb-vgrid-empty')).toBeVisible();
-  await expect(venue.getByRole('button', { name: '続きを見る' })).toBeHidden();
-  await shot('reel-hint');
-  await page.evaluate(() => /** @type {any} */ (window).__openReelComments());
-  await expect(venue.locator('.nlsb-vgrid-empty')).toBeHidden({ timeout: 15_000 });
   await expect.poll(topNames, { timeout: 15_000 }).toEqual(['reel.person']);
   await expect.poll(card, { timeout: 15_000 }).toEqual({ key: `igpost:${REEL.code}`, title: '朝の山', owner: 'おーなー' });
   await expect.poll(venueText, { timeout: 30_000 }).toContain('reel.person');

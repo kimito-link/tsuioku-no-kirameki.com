@@ -3,25 +3,18 @@
   "base": "a4c9bd1951921dcf32f9da961c8601524b2a0213",
   "at": "2026-12-27T19:07:30+00:00",
   "fixedBy": "claude",
-  "what": "YouTube の同じギフトを1個ずつ記録し、絵も残す。Instagram のリールで読み込み中を出し続けず、押す物を案内する",
-  "why": "ギフトの行に id も時刻も無く、人と文で1件にまとまっていた。リールは人がコメント欄を開くまでコメントが届かない",
+  "what": "YouTube の同じギフトを1個ずつ記録し、絵も残す",
+  "why": "ギフトの行に id も時刻も無く、人と文で1件にまとまっていた。絵も行が出た直後は空だった",
   "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
   "files": [
-    ".pending-changelog/ig-reel-hint.md",
     ".pending-changelog/yt-gift-repeat.md",
     "extension-youtube/content-chat-main.js",
-    "src/extension/igPostFeed.js",
-    "src/extension/venueLoadingSign.js",
-    "src/extension/venueLoadingSign.test.js",
-    "src/extension/venueVideoGrid.js",
-    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "scripts/feature-map.mjs",
     "src/lib/youtube/ytChatParse.js",
     "src/lib/youtube/ytChatParse.test.js",
     "src/lib/youtube/ytJewelGift.js",
     "src/lib/youtube/ytJewelGift.test.js",
-    "tests/e2e/instagram-post.spec.js",
-    "tests/e2e/yt-chat-recording.spec.js",
-    "scripts/feature-map.mjs"
+    "tests/e2e/yt-chat-recording.spec.js"
   ],
   "reviewers": [
     {

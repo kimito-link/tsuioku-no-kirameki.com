@@ -4,7 +4,7 @@
  *     ページに読ませる。押すのは、人が会場・横の欄で続きを読んだときだけ。
  * 【書けるstorageキー】なし
  */
-import { igCommentPagesIn, igPostsIn, isIgReelsUrl, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+import { igCommentPagesIn, igPostsIn, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
 import { VIDEO_FEED_SIGNED_OUT } from '../lib/videoWatch/videoCommentFeedBar.js';
 
 /** ためておく投稿の数(リールは前後も先に届く) */
@@ -152,8 +152,7 @@ export function createIgPostFeed({ onChange }) {
     /** @param {string} mediaId */
     feedState(mediaId) {
       const s = slots.get(mediaId);
-      // リールのコメントは、人がページのコメントボタンを押すまで来ない。待てば出るように見せない
-      if (!s) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false, ...(embeddedRead && isIgReelsUrl(location.href) ? { needsOpen: true } : {}) };
+      if (!s) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false };
       return { loaded: s.rows.size, loading: s.loading, hasMore: s.hasMore === true, done: s.hasMore === false, auto: false, ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
     },
     /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
