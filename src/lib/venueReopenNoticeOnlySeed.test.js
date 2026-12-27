@@ -107,9 +107,9 @@ describe('会場を開き直したとき、知らせだけの人は「もうコ�
   it('レイドのあとに本当のコメントもした人は覚える(参加者に写る最初の行の種類では決めない)', async () => {
     const stored = await storeAndReread([regular, raid, raiderTalk]);
     const rows = countableRowsOfPart(stored, new Set());
-    // 全件の集計: 参加者には最初の行の種類(レイド)が写る。差分の集計(マージ)では種類が消える。
+    // 全件の集計: 参加者には最初の行の種類(レイド)が写り、件数はレイドを除いた1件。差分の集計(マージ)では種類が消える。
     const participants = userLaneCandidatesFromStorage(rows, LV, LANE_OPTS);
-    expect(participants.find((p) => p.userId === String(raid.userId))).toMatchObject({ ytKind: 'tw_raid', commentCount: 2 });
+    expect(participants.find((p) => p.userId === String(raid.userId))).toMatchObject({ ytKind: 'tw_raid', commentCount: 1 });
     expect(voiceSpeakerKeysOfParticipants(participants, rows).sort()).toEqual([String(raid.userId), String(regular.userId)].sort());
     const merged = mergeUserLaneAggregates([], participants);
     expect(voiceSpeakerKeysOfParticipants(merged, rows).sort()).toEqual([String(raid.userId), String(regular.userId)].sort());

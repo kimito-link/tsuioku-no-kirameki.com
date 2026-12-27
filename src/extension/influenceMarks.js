@@ -18,6 +18,7 @@ import {
   influenceMapAfterChanges,
   influenceMapFromBag,
   influenceMissingText,
+  influenceReadDue,
   normalizeInfluenceCache,
   readInfluenceCount,
 } from '../lib/influentialViewer.js';
@@ -114,7 +115,7 @@ export function createInfluenceMarks(deps = {}) {
     // 控えを読み終える前は全員が未読に見える。読み終えてから聞く
     if (!readUnread || !ready || !person || isBot(person)) return;
     const keys = influenceKeysForPerson(person);
-    if (keys.length && keys.every((key) => readInfluenceCount(map, key, now()) === undefined)) readUnread(keys);
+    if (keys.length && keys.every((key) => influenceReadDue(map, key, now()))) readUnread(keys);
   };
   /** @type {Set<() => void>} */
   const listeners = new Set();
@@ -251,7 +252,7 @@ export function createInfluenceMarks(deps = {}) {
       ensureLoaded();
       if (isBot(person)) return null;
       const mark = influenceMarkFromMap(map, person, streamerCount(), now());
-      if (!mark) askIfUnread(person);
+      askIfUnread(person);
       return mark;
     },
     /**

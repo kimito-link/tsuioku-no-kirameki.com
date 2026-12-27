@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "81c4452defcfc8b454a11a0c460acda308f9c9ff",
+  "base": "32a2c9581e219a56389ae71467f82ab4901bd411",
+  "at": "2026-12-27T10:02:04+00:00",
+  "fixedBy": "claude",
+  "what": "影響力の人数を24時間で消さず、横の欄の人ごとの件数からギフトの行を外す",
+  "why": "表示の期限と読み直しの期限が同じで、配信の途中や翌日のレポートで人数が消えた。件数はレポートだけがギフトを除いていた",
+  "focus": "古い人数が残り続けないか、読み直しが増えすぎないか、ギフトだけの人が顔の段から消えないか",
+  "files": [
+    ".pending-changelog/influence-and-counts-stay.md",
+    "src/extension/influenceCacheClient.js",
+    "src/extension/influenceCacheClient.test.js",
+    "src/extension/influenceMarks.js",
+    "src/extension/influenceMarks.test.js",
+    "src/lib/influenceCacheOwner.js",
+    "src/lib/influenceFaceAudit.test.js",
+    "src/lib/influenceMomentAnalytics.test.js",
+    "src/lib/influentialViewer.extra.test.js",
+    "src/lib/influentialViewer.js",
+    "src/lib/influentialViewer.test.js",
+    "src/lib/popupReportCountParity.test.js",
+    "src/lib/userLaneCandidatesFromStorage.js",
+    "src/lib/userRooms.js",
+    "src/lib/venueReopenNoticeOnlySeed.test.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tests/e2e/sidepanel-flash-capture.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

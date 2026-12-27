@@ -85,6 +85,36 @@ describe('影響力の控え', () => {
     }
   });
 
+  it('控えが新しくて読まなかった人も、開きっぱなしのページで24時間たったら読み直す', async () => {
+    const prev = globalThis.chrome;
+    const start = Date.now();
+    const mem = memoryStorage({ [INFLUENCE_CACHE_KEY]: { 'nico:daily': { count: 12000, at: start } } });
+    globalThis.chrome = fakeChrome(mem);
+    // 手元の控えはページごとに1つ。開いた直後のページから始める
+    vi.resetModules();
+    const page = await import('./influenceCacheClient.js');
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      let fetched = 0;
+      const read = async () => { fetched += 1; return 13000; };
+      page.scheduleInfluenceRead('nico:daily', read);
+      page.scheduleInfluenceRead('nico:first', async () => 100);
+      await waitFor(() => mem.data[INFLUENCE_CACHE_KEY]?.['nico:first']?.count === 100);
+      expect(fetched).toBe(0);
+      clock.mockImplementation(() => start + 24 * 60 * 60 * 1000 + 1);
+      page.scheduleInfluenceRead('nico:daily', read);
+      await vi.waitFor(() => expect(mem.data[INFLUENCE_CACHE_KEY]['nico:daily'].count).toBe(13000), { timeout: 2000 });
+      expect(fetched).toBe(1);
+      page.scheduleInfluenceRead('nico:daily', read);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(fetched).toBe(1);
+    } finally {
+      clock.mockRestore();
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
+
   it('後回しの人(公式の順位表だけに載った人)は、話している人を先に読み、話している人の席も取らない', async () => {
     const prev = globalThis.chrome;
     const mem = memoryStorage({});
