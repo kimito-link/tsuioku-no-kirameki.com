@@ -1928,11 +1928,22 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     line-height: 1.4;
   }
   .nlsb-hover-card__name {
+    display: flex;
+    align-items: center;
     font-size: 15px;
     font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  .nlsb-hover-card__name > .nlsb-speech-count {
+    flex: none;
     white-space: nowrap;
+  }
+  .nlsb-hover-card__name-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   .nlsb-hover-card__id {
     /* 2026-07-30(council-fable設計・venue-hover-card-content-DESIGN.md 必答1): 文言は

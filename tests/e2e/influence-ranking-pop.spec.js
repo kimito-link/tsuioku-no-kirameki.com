@@ -68,7 +68,8 @@ for (const s of PERSON_PAGES) {
 /** コメントの無い、ギフトだけの人も応援した人。会場と横の欄で同じ人が同じ順に並ぶ(2026-12-28 ミクチャの本物のページ: 会場の8人が全員、横の欄に居なかった) */
 for (const service of ['twitch', 'kick', 'showroom', 'tiktok']) {
   test(`${service}: ギフトだけの人も、影響力の順位が会場と横の欄で同じになる`, async ({ context }) => {
-    const s = PERSON_PAGES.find((x) => x.service === service) || PERSON_PAGES[0];
+    const found = PERSON_PAGES.find((x) => x.service === service) || PERSON_PAGES[0];
+    const s = { ...found, people: found.people.map((p, i) => (i === 1 ? { ...p, name: 'とてもながいなまえのおうえんしゃさんですよ' } : p)) };
     await blankOutsidePages(context);
     const sw = await extWorker(context);
     const base = sw.url().replace(/\/[^/]*$/, '');
@@ -87,6 +88,18 @@ for (const service of ['twitch', 'kick', 'showroom', 'tiktok']) {
     await venue.locator('.nlsb-topbar-mode[data-mode="influence"]').click({ timeout: 30_000 });
     const names = () => venue.locator('.nlsb-topbar-cell .nl-story-userlane-meta').allTextContents();
     await expect.poll(async () => (await names()).map((n) => n.trim()), { timeout: 20_000 }).toEqual(want.map((n) => expect.stringContaining(n.replace(/^@/, ''))));
+
+    // 名前が長くて切れても、カードの人数の札は切れない
+    await venue.locator('.nlsb-topbar-cell').first().hover();
+    const cardName = venue.locator('.nlsb-hover-card--open .nlsb-hover-card__name');
+    await expect(cardName.locator('.nlsb-speech-count')).toContainText('5.2万');
+    expect(await cardName.evaluate((el) => {
+      const badge = /** @type {HTMLElement} */ (el.querySelector('.nlsb-speech-count')).getBoundingClientRect();
+      const card = /** @type {HTMLElement} */ (el.closest('.nlsb-hover-card')).getBoundingClientRect();
+      const text = /** @type {HTMLElement} */ (el.querySelector('.nlsb-hover-card__name-text') || el);
+      return { cut: text.scrollHeight > text.clientHeight, inside: badge.width > 0 && badge.right <= Math.min(card.right, el.getBoundingClientRect().right) + 1 };
+    })).toEqual({ cut: true, inside: true });
+    if (process.env.INFLUENCE_SHOTS) await venue.screenshot({ path: `${process.env.INFLUENCE_SHOTS}/card-${service}.png` });
   });
 }
 
