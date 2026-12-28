@@ -94,7 +94,11 @@ export async function readYtReplayChat(first, { send, onItems, onCall, resume, o
     seen.add(c);
     onCall?.();
     const json = await send(c);
-    if (!json?.continuationContents?.liveChatContinuation) throw new Error('bad_response');
+    const chat = json?.continuationContents?.liveChatContinuation;
+    // 投稿がない区間は続きだけでも読める。壊れた配列を最終ページと取り違えない。
+    if ((!Array.isArray(chat?.actions) && !Array.isArray(chat?.continuations))
+      || (chat.actions !== undefined && !Array.isArray(chat.actions))
+      || (chat.continuations !== undefined && !Array.isArray(chat.continuations))) throw new Error('bad_response');
     return json;
   };
   const callUnlessRefused = (/** @type {string} */ c) =>

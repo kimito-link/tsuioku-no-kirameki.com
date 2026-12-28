@@ -108,6 +108,9 @@ describe('readYtReplayChat: 終わった配信のチャットを最初から最�
   });
   it.each([
     ['返事の形が違う', { 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': { responseContext: {} } }, 'bad_response'],
+    ['途中の中身が空のオブジェクト', { 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': { continuationContents: { liveChatContinuation: {} } } }, 'bad_response'],
+    ['チャットの配列が壊れた', { 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': { continuationContents: { liveChatContinuation: { actions: {}, continuations: [] } } } }, 'bad_response'],
+    ['続きの配列が壊れた', { 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': { continuationContents: { liveChatContinuation: { actions: [], continuations: {} } } } }, 'bad_response'],
     ['続きが前と同じ', { 'TOP-0': reply(['a'], 'TOP-1'), 'TOP-1': reply(['b'], 'TOP-0') }, 'same_continuation'],
   ])('%sなら失敗として返す(済みにしない)', async (_name, pages, want) => {
     await expect(read(/** @type {any} */ (pages))).rejects.toThrow(want);
