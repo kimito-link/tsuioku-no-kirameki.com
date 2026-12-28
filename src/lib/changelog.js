@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2691',
+    date: '2026-12-29',
+    summary: '動画の会場の記録の数が横の欄と一緒に進みます',
+    items: Object.freeze([
+      '動画や録画のコメントを読み込んでいるあいだ、会場の「記録」が横の欄より遅れて増えるのを直しました',
+      '会場を画面の上まで動かしたとき、3人の顔が PICK UP の後ろに隠れるのを直しました',
+      'ツイキャスの録画で、再生するとコメントが並ぶことを会場と横の欄に書きました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2690',
     date: '2026-12-29',
     summary: 'スマホのギフトが早く出てコメントは二重になりません',
@@ -286,16 +296,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'YouTube のライブで同じ人が同じギフトを続けて贈ったとき、1個にまとまらず、贈った回数だけ数えるようになりました',
       'YouTube のギフトの絵が記録に残るようになりました',
       'チャンネルの「/live」のアドレスから配信を開いたとき、コメントの記録が0件のままになることがあったのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2671',
-    date: '2026-12-28',
-    summary: '音を消した YouTube でもコメントが止まりません',
-    platforms: Object.freeze(['youtube']),
-    items: Object.freeze([
-      '音を消したり一時停止したりした YouTube のタブが会場の後ろに隠れても、会場のコメントが遅れずに出るようになりました',
-      '次の動画へ移った直後に、前の動画の人が会場や横の欄に混ざる場合をさらに減らしました',
     ]),
   })
 ]);

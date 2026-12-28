@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1900 件
+## ⚠️ 役割コメントが無いソース 24 / 1901 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (358)
+- 📁 **.cross-review/** (360)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -398,6 +398,7 @@
   - `20261228-70f56602.json`
   - `20261228-739e2215.json`
   - `20261228-79075aa4.json`
+  - `20261228-7a65cf45.json`
   - `20261228-83bd7ef1.json`
   - `20261228-84ffb2d2.json`
   - `20261228-85e83575.json`
@@ -424,6 +425,7 @@
   - `20261228-ef0ddf65.json`
   - `20261228-fe5d00bb.json`
   - `20261229-46a52988.json`
+  - `20261229-9ae2cde4.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1473,7 +1475,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (233)
+- 📁 **scripts/** (235)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1575,6 +1577,8 @@
   - `ci-safety.integration.test.js`
   - `copy-ext.mjs` — 検証した拡張を配布先(既定は defaultDestination())へ入れ替える。自己更新キットは無改変。
   - `copy-ext.test.js`
+  - `council-claude-credit.mjs` — 会議の統括・統合の席に Claude を、Ultra の「毎月 $200 の API クレジット」で座らせる（2026-12-29）。
+  - `council-claude-credit.test.js`
   - `council-cleanup.mjs` — 会議ハーネス(meeting.mjs)の後始末。
   - `council-daily.mjs` — 会議ハーネスの日課を1本にまとめる（2026-09-16 新設）
   - `council-env.mjs` — 会議ハーネスに必要な env の診断と流し込み（2026-08-25 新設）

@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2671',
+    date: '2026-12-28',
+    summary: '音を消した YouTube でもコメントが止まりません',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      '音を消したり一時停止したりした YouTube のタブが会場の後ろに隠れても、会場のコメントが遅れずに出るようになりました',
+      '次の動画へ移った直後に、前の動画の人が会場や横の欄に混ざる場合をさらに減らしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2670',
     date: '2026-12-28',
     summary: 'ミュートを解いたらすぐ読み上げが戻ります',
