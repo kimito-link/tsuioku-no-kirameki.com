@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2677',
+    date: '2026-12-28',
+    summary: 'YouTubeの絵文字が名前の文字で出るのを直しました',
+    items: Object.freeze([
+      'YouTubeのライブと録画のチャットで、絵文字だけのコメントが「face-purple-smiling-fangs」のような名前の文字で出ていたのを、絵で出すようにしました。会場の吹き出し・PICK UP・コメント一覧のどこでも同じです',
+      'メンバー限定の絵文字も絵で出ます。コメント一覧の読み上げは、絵文字の名前を読みません',
+      'PICK UP の別ウィンドウで、TwitchとKickの絵文字も名前の文字でなく絵で出るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2676',
     date: '2026-12-28',
     summary: 'コメビュの件数が多く出るのを直しました',
@@ -302,17 +312,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'Kick の録画の会場と横の欄で、絵文字が「[emote:数字:名前]」という文字のまま出ていたのを直しました。会場では画像で出ます',
       'YouTube や Twitch などの会場で、コメントした人の席の顔が、すぐに本人のアイコンで出るようになりました（今までは最大30秒ほど仮の絵でした）',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2657',
-    date: '2026-12-26',
-    summary: '会場の「元のタブへ」を続けて押してもタブは1枚に',
-    items: Object.freeze([
-      '別ウィンドウの会場で「元のタブへ」を続けて押したとき、配信のタブが2枚以上開いていたのを直しました',
-      '1回だけ押したときは今までどおり、配信のタブがあれば前に出し、無ければ新しいタブで開きます',
-      '新しい版が届くと、横の欄・会場・コメント一覧の右上に赤い数字のついたアイコンが出て、押すとその場で更新できます',
-      'ニコ生以外の横の欄で、新しい版が届いてもお知らせが出なかったのを直しました',
     ]),
   })
 ]);
