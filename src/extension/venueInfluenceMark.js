@@ -523,7 +523,7 @@ export function unwireVenueInfluence() {
 export function venueInfluenceTop(participants, max) {
   const mark = venueMark();
   return influenceMarks()
-    .rankPeople(participants, { personsOf: (p) => [p, mark.personForUid(p.userId)], commentsOf: (p) => Number(p.count) || 0 })
+    .rankPeople(participants, { personsOf: (p) => [p, mark.personForUid(p.userId)], commentsOf: (p) => Number(p.count) || 0, uidOf: (p) => p.userId })
     .slice(0, max)
     .map((r) => ({ rank: r.rank, participant: r.item }));
 }

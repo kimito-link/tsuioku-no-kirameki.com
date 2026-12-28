@@ -10354,7 +10354,7 @@ function paintInfluenceRankingLane() {
   if (!(section instanceof HTMLElement) || !(body instanceof HTMLElement)) return;
   const pool = document.documentElement.getAttribute('data-nl-video-watch') === '1' ? videoInfluencePool : influenceRankingPool;
   const ranked = influenceMarks()
-    .rankPeople(pool, { personsOf: (r) => [r.person || rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0 })
+    .rankPeople(pool, { personsOf: (r) => [r.person || rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0, uidOf: (r) => r.userKey })
     .slice(0, 10);
   if (!ranked.length) {
     if (!section.hidden) section.hidden = true;
