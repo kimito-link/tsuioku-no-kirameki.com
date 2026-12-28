@@ -129,8 +129,9 @@
     line-height: 1.4;
     pointer-events: auto;
   }
-  /* \u5F8C\u308D\u306B\u56DE\u3057\u305F\u9593\u306F\u3001\u4F1A\u5834(.nlsb-stage-layout z1)\u3068\u5439\u304D\u51FA\u3057(z5)\u306E\u4E0B\u3002\u4F1A\u5834\u306E\u7121\u3044\u6240\u3067\u306F\u898B\u3048\u3066\u62BC\u305B\u308B */
-  html .nlsb-root .nlsb-pickup[data-behind] { z-index: 0; }
+  /* \u5F8C\u308D\u306B\u56DE\u3057\u305F\u9593\u306F\u5439\u304D\u51FA\u3057(z5)\u306E\u4E0B\u3002\u4F1A\u5834\u306E\u7BB1\u306E\u4E0B\u306B\u306A\u308B\u6240\u306F venuePickupLayer.js \u304C\u5207\u308A\u629C\u304F\u3002\u89B3\u5BA2\u306E\u7D75(.nlsb-stage-layout z1 \u306E\u4E2D)\u3088\u308A\u524D\u306A\u306E\u3067\u3001\u7BB1\u306E\u5916\u3067\u306F\u8AAD\u3081\u308B */
+  html .nlsb-root .nlsb-pickup[data-behind] { z-index: 1; }
+  html .nlsb-root .nlsb-pickup[data-behind='under'] { z-index: 0; }
   .nlsb-pickup[data-dragging] { will-change: translate; }
   .nlsb-pickup:focus { outline: none; }
   .nlsb-pickup:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }

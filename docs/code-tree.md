@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (332)
+- 📁 **.cross-review/** (339)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -370,7 +370,10 @@
   - `20261227-e9d8e0ed.json`
   - `20261227-f0bf0362.json`
   - `20261227-fc27fb31.json`
+  - `20261228-03a7676b.json`
+  - `20261228-05b402be.json`
   - `20261228-19345fff.json`
+  - `20261228-1e337c2d.json`
   - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
   - `20261228-258ed40f.json`
@@ -380,10 +383,12 @@
   - `20261228-3569141d.json`
   - `20261228-396e9fb3.json`
   - `20261228-5289f35a.json`
+  - `20261228-54d0a86a.json`
   - `20261228-568b064a.json`
   - `20261228-6780ed95.json`
   - `20261228-6a4ccabc.json`
   - `20261228-6b278d51.json`
+  - `20261228-70f56602.json`
   - `20261228-739e2215.json`
   - `20261228-79075aa4.json`
   - `20261228-84ffb2d2.json`
@@ -392,9 +397,11 @@
   - `20261228-a658b8fd.json`
   - `20261228-a9a42076.json`
   - `20261228-ab1a300e.json`
+  - `20261228-bdb9051c.json`
   - `20261228-be831219.json`
   - `20261228-c257fc35.json`
   - `20261228-cc08e7ca.json`
+  - `20261228-cef8539f.json`
   - `20261228-d743e23b.json`
   - `20261228-e198a71f.json`
   - `20261228-ea8a8b34.json`
@@ -1708,7 +1715,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4004)
+- 📁 **src/** (4006)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1745,7 +1752,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (342)
+  - 📁 **extension/** (343)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2020,6 +2027,7 @@
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
+    - `venuePickupLayer.test.js`
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venuePickupWindow.js` — PICK UP だけの別ウィンドウ(pickup.html)の、会場側の口。全サービス共通。
     - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
@@ -2273,7 +2281,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3452)
+  - 📁 **lib/** (3453)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4253,6 +4261,7 @@
     - `marketingFullCount.wiring.test.js`
     - `marketingGiftThrowLedger.js` — マーケ分析 HTML 用: 「誰が・どのアイテムを・いくら投げたか」の投げ履歴台帳を組み立てる純関数。
     - `marketingGiftThrowLedger.test.js`
+    - `marketingGrowthMeterZero.test.js`
     - `marketingHeroCopyFallback.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingHtmlFollowerNounParity.test.js`
@@ -5805,7 +5814,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (264)
+- 📁 **tests/** (266)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5819,7 +5828,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (242)
+  - 📁 **e2e/** (244)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5904,6 +5913,7 @@
     - `live-view-gift-history.spec.js`
     - `loading-mark.spec.js`
     - `lp-preview.spec.js`
+    - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
     - `media-kit-gift-units.spec.js`
@@ -5974,6 +5984,7 @@
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `reopened-program-count.spec.js`
+    - `report-emoji-char-count.spec.js`
     - `same-face-venue-and-panel.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `screen-readability.spec.js`
