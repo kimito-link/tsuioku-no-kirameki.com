@@ -80,9 +80,9 @@ export function createPhoneRealtime(a) {
         try { a.onLiveChanged(String(e.liveId || m.liveId)); } catch { /* 画面の都合で止めない */ }
         continue;
       }
-      // ギフトは送る形に品名と pt が無い=ここで足すと、品名・pt つきで届く鏡の行と別物に見え、効果音・通知・会場が2回出る。
-      //   ギフトはポーリングの鏡(品名・pt つき)だけで出す。
-      if (e.type === 'gift') continue;
+      // 品名の無いギフト(古い版の PC が送る形)はここで足さない。品名・pt つきで後から届く鏡の行と別物に見え、
+      //   効果音・通知・会場が2回出る。鏡(約5秒ごと)だけで出す。
+      if (e.type === 'gift' && !e.itemName) continue;
       const r = liveEventToMirrorRow(e);
       if (r) rows.push(r);
     }

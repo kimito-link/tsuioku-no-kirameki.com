@@ -13124,6 +13124,8 @@ async function refreshSupportActivityTimeline(liveId) {
   }
   const myEpoch = supportTimelineRefreshEpoch;
   const lid = String(liveId || '').trim().toLowerCase();
+  // スマホの画面(app/live-view.js)が鏡から描いた一覧がある。ここには保存した記録が無いので、空の案内で消さない。
+  if (body.dataset.nlFromMirror === '1') return;
   // チャンネル放送(ch…)もコメント・ギフトは ch… のキーで保存されている=同じく読む。
   if (!isBroadcastId(lid)) {
     // watch 未解決はタイムラインを畳んで空に(誤誘導しない)。
@@ -13177,7 +13179,8 @@ async function refreshSupportActivityTimeline(liveId) {
   if (
     myEpoch !== supportTimelineRefreshEpoch ||
     !detailsStillOpen ||
-    currentLid !== lid
+    currentLid !== lid ||
+    body.dataset.nlFromMirror === '1' // 読んでいる間に鏡の一覧が描かれた
   ) {
     return;
   }
