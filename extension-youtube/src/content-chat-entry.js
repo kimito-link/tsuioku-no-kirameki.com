@@ -1393,7 +1393,6 @@ function setupLiveChatObserver() {
         setTimeout(() => inspectElement(el, retryCount + 1), 400);
         return;
       }
-      if (!numbered) unnumberedGifts.add(el);
     }
 
     const parsed = parseYtChatElement(el);
@@ -1403,6 +1402,8 @@ function setupLiveChatObserver() {
       }
       return;
     }
+    // 読めてから覚える。名前も番号も遅れて届いた行を先に覚えると、届いたあとも読まない
+    if (!rawId && el.matches('yt-gift-message-view-model') && !el.hasAttribute('data-nl-gift-id')) unnumberedGifts.add(el);
 
     if (!seenIds.has(parsed.id)) {
       const echoPrevId = !isReplay && parsed.kind === 'text' ? echoDedupe.lastIdFor(parsed) : '';
@@ -2055,8 +2056,8 @@ function setupArchiveBackfillRunner() {
     });
   const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
-  /** @param {string} videoId */
-  const runOne = async (videoId) => {
+  /** @param {string} videoId @param {any} resume 前に途中まで読んだ所の控え */
+  const runOne = async (videoId, resume) => {
     let calls = 0;
     let added = 0;
     try {
@@ -2076,6 +2077,9 @@ function setupArchiveBackfillRunner() {
       const url = `https://www.youtube.com/youtubei/v1/live_chat/get_live_chat_replay?prettyPrint=false${apiKey ? `&key=${encodeURIComponent(apiKey)}` : ''}`;
       await readYtReplayChat(cont, {
         onCall: () => { calls += 1; },
+        resume,
+        onProgress: (at) => ask({ type: 'YT_BACKFILL_PROGRESS', payload: { videoId, resume: at } }),
+        pageStartMs: startMsFromTimestampBlob(html, Date.now(), videoId) || 0,
         send: async (continuation) => {
           if (calls > 1) await sleep(700); // YouTube に負担をかけないよう間をあける
           const res = await fetch(url, {
@@ -2105,7 +2109,7 @@ function setupArchiveBackfillRunner() {
     running = true;
     try {
       const job = await ask({ type: 'YT_BACKFILL_NEXT' });
-      if (job && job.videoId) await runOne(String(job.videoId));
+      if (job && job.videoId) await runOne(String(job.videoId), job.resume || null);
     } finally {
       running = false;
     }

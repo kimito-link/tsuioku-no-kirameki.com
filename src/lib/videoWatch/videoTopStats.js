@@ -164,9 +164,9 @@ export function videoRecordedHowTo(card, recorded) {
     if (phase === 'retrying') return VIDEO_FEED_RETRYING_TEXT;
     if (phase === 'failed') return '続きの取得に失敗しました';
     if (phase === 'full') return '読み込み上限まで到達';
-    if (phase === 'done') {
+    if (phase === 'done' || phase === 'parents-done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
-      if (unread > 0) return '未読の返信を開くと増える';
+      if (unread > 0 || phase === 'parents-done') return '未読の返信を開くと増える';
       const short = feedShortfall(c);
       if (short === 'few') return 'ページが出すコメントはここまでです';
       if (short === 'none') return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
@@ -237,6 +237,7 @@ export function videoLoadState(card) {
   if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
   // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
   if (phase === 'full') return { state: 'done', label: '上限まで読み込みました' };
+  if (phase === 'parents-done' || (phase === 'done' && Number(c.unreadReplies) > 0)) return { state: 'done', label: '親コメントは最後まで読みました' };
   if (phase === 'done') return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
   if (phase === 'loading') return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない

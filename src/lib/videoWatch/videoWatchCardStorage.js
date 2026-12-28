@@ -96,6 +96,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     avatarUrl: String(a.avatarUrl || '').trim(),
     commentCount: Number(a.commentCount) > 0 ? Math.floor(Number(a.commentCount)) : 1,
     at: Number(a.postedAtMs || a.at) > 0 ? Math.floor(Number(a.postedAtMs || a.at)) : 0,
+    ...(a.giftCount ? { giftCount: a.giftCount } : {}),
     handle: String(a.handle || '').trim(),
     channelId: String(a.channelId || '').trim(),
     ...(a.login ? { login: String(a.login) } : {}),

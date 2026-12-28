@@ -128,6 +128,22 @@ test('ギフトの番号と絵が行よりあとに入っても、1個ずつ1件
   expect(await saved()).toEqual(['first', 'g1', 'g2']);
 });
 
+test('ギフトの名前と文と番号が、行よりずっとあとに入っても記録に残る', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    window.addGift('late', '', '');
+    const row = document.getElementById('items').lastElementChild;
+    const { data } = row;
+    row.data = undefined;
+    setTimeout(() => {
+      row.data = data;
+      row.querySelector('#author-name').textContent = '@こはる';
+      row.querySelector('#message').textContent = 'ハイ を送信しました';
+    }, 5000);
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'late']);
+});
+
 test('/@名前/live で、どの配信かがチャット欄よりあとに分かっても、待っていた分から記録する', async ({ context }) => {
   const watch = '<!doctype html><meta charset="utf-8"><title>テスト配信 - YouTube</title><ytd-watch-flexy></ytd-watch-flexy><iframe id="chatframe" src="/live_chat?continuation=unknown"></iframe>';
   const { chat, saved } = await openChat(context, 'https://www.youtube.com/@sample/live', watch, async (page) => {

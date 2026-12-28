@@ -57,7 +57,9 @@ export function mergeVideoRecordedRows(previous, incoming) {
       const icon = !prev.iconUrl && r.iconUrl ? { iconUrl: r.iconUrl } : null;
       // 前の版の控えは読み込んだ時刻が入っている。書かれた時刻が分かったら入れ替える
       const time = !prev.writtenAtKnown && r.writtenAtKnown ? { recordedAt: r.recordedAt, postedAtMs: r.postedAtMs, writtenAtKnown: true } : null;
-      if (icon || time) rows.set(id, { ...prev, ...icon, ...time });
+      // 前の版は、録画のギフトの個数を残していなかった
+      const gift = r.paid && (!prev.paid || (r.giftCount && !prev.giftCount)) ? { paid: true, giftName: prev.giftName || r.giftName, amount: prev.amount || r.amount, ...(r.giftCount ? { giftCount: r.giftCount } : {}) } : null;
+      if (icon || time || gift) rows.set(id, { ...prev, ...icon, ...time, ...gift });
     }
   }
   return [...rows.values()];

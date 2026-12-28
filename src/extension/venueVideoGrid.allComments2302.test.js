@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { videoLoadState, videoRecordedHowTo } from '../lib/videoWatch/videoTopStats.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
-import { videoFeedEndLine, videoFeedExhausted } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { videoFeedEndLine, videoFeedExhausted, videoHasNoComments } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { createVenueVideoGrid, VIDEO_GRID_PAGE_SEATS, VIDEO_GRID_RETRY_LIMIT } from './venueVideoGrid.js';
 import { videoCommentFeedLine } from '../lib/videoWatch/videoCommentFeedBar.js';
 
@@ -308,7 +308,7 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
       const t = setup({ people: 10, feedState: { loaded: 40, total: 60, hasMore: false, done: false } });
       t.grid.sync('video');
       await vi.advanceTimersByTimeAsync(10);
-      expect(t.more().textContent).toBe('すべて表示しました');
+      expect(t.more().textContent).toBe('コメントは最後まで表示しました（返信は開くと読みます）');
       ios[0].cb([{ isIntersecting: true }]);
       t.seatsHost.dispatchEvent(new Event('wheel'));
       for (const cb of t.feedListeners) cb();
@@ -372,7 +372,7 @@ describe('途中まで読んで止まったとき、会場・記録の札・進�
     ['失敗(続きの印あり)', { error: 'read_failed', hasMore: true, done: false }, FAILED, 'stopped', '続きの取得に失敗しました', '続きを読めませんでした'],
     ['ログインの壁', { error: 'login', hasMore: false, done: false }, LOGIN, 'none', LOGIN, LOGIN],
     ['会員の壁', { error: 'premium', hasMore: false, done: false }, PREMIUM, 'none', PREMIUM, PREMIUM],
-    ['上限', { hasMore: false, done: true, full: true }, 'すべて表示しました', 'done', '読み込み上限まで到達', '1 本の動画で読み込めるのはここまでです'],
+    ['上限', { hasMore: false, done: true, full: true }, '読み込めるのはここまでです', 'done', '読み込み上限まで到達', '1 本の動画で読み込めるのはここまでです'],
     ['読み終わり', { hasMore: false, done: true }, 'すべて表示しました', 'done', '一覧の最後まで読み込み済み', '一覧の最後まで読み込み済み'],
   ])('%s', async (_name, st, end, state, howTo, bar) => {
     const feed = { loaded: 40, total: 60, ...st };
@@ -555,5 +555,23 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     t.grid.sync('video');
     await flush();
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('まだ誰も出せていない会場でも、理由ともう一度読むボタンを出す', () => {
+  it.each([
+    ['失敗', { loaded: 0, error: 'failed' }, '▼ コメントを読めませんでした。もう一度読む', true],
+    ['ログインの壁', { loaded: 0, error: 'login' }, 'ログインすると古いコメントも読めます', false],
+    ['読み直しを待つ間', { loaded: 0, error: 'busy', retrying: true }, '読み込み中…', true],
+  ])('%s(公式の件数が 0 と出ていても「まだありません」と言わない)', async (_name, feedState, text, again) => {
+    const t = setup({ people: 0, feedState });
+    t.grid.sync('video');
+    await flush();
+    expect(t.more().hidden).toBe(false);
+    expect(t.more().textContent).toBe(text);
+    t.request.mockClear();
+    t.more().click();
+    expect(t.request.mock.calls).toEqual(again ? [['more']] : []);
+    expect(videoHasNoComments(feedState, 0)).toBe(false);
   });
 });

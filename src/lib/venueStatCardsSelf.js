@@ -158,7 +158,8 @@ export function createVenueStatSelfPoller(deps) {
             if (!d.built) lastAt = nowMs - intervalMs + retryMs; // 材料がまだ無い: 早めに取り直す
             return;
           }
-          const recordedCount = source.recordedCount != null ? source.recordedCount : ctx.recordedCount;
+          // 取り直した材料に付いた数を先に使う。ctx の数は頼んだ時の物なので、先に使うと新しい数を古い数で隠す
+          const recordedCount = source.recordedCount ?? source.snapshot?.recordedCountHint ?? ctx.recordedCount;
           const snap = buildStatCardsFromWatchSnapshot({ snapshot: source.snapshot, recordedCount }, { liveId: ctx.liveId, nowMs: Date.now() });
           if (snap) {
             d.built += 1;

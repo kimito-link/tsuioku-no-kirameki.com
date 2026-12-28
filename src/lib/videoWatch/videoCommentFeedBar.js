@@ -80,7 +80,13 @@ export function videoFeedExhausted(state) {
 export const VIDEO_FEED_END_MORE = '▼ 続きを見る（コメントの続きを読み込みます）';
 /** 読み損ねて止まった。押せば読み直す */
 export const VIDEO_FEED_END_FAILED = '▼ 続きを読めませんでした。もう一度読む';
+/** まだ1件も読めていない */
+export const VIDEO_FEED_END_FIRST_FAILED = '▼ コメントを読めませんでした。もう一度読む';
 export const VIDEO_FEED_END_DONE = 'すべて表示しました';
+/** 上限で止めた(続きは残っている) */
+export const VIDEO_FEED_END_FULL = '読み込めるのはここまでです';
+/** 親コメントは最後まで出した。たたまれた返信は、ページで開くと読む */
+export const VIDEO_FEED_END_PARENTS = 'コメントは最後まで表示しました（返信は開くと読みます）';
 export const VIDEO_FEED_END_LOADING = '読み込み中…';
 
 /**
@@ -90,20 +96,23 @@ export const VIDEO_FEED_END_LOADING = '読み込み中…';
  */
 export function videoFeedEndLine(state) {
   const phase = videoFeedPhase(state);
-  if (videoFeedExhausted(state)) return { text: VIDEO_FEED_END_DONE, kind: 'done' };
+  if (phase === 'full') return { text: VIDEO_FEED_END_FULL, kind: 'done' };
+  if (phase === 'parents-done' || (phase === 'done' && Number(state?.unreadReplies) > 0)) return { text: VIDEO_FEED_END_PARENTS, kind: 'done' };
+  if (phase === 'done') return { text: VIDEO_FEED_END_DONE, kind: 'done' };
   if (phase === 'wall') return { text: videoFeedWallErrorText(state?.error), kind: 'done' };
   if (phase === 'loading' || phase === 'retrying') return { text: VIDEO_FEED_END_LOADING, kind: 'feed' };
-  return { text: phase === 'failed' ? VIDEO_FEED_END_FAILED : VIDEO_FEED_END_MORE, kind: 'feed' };
+  if (phase === 'failed') return { text: Number(state?.loaded) > 0 ? VIDEO_FEED_END_FAILED : VIDEO_FEED_END_FIRST_FAILED, kind: 'feed' };
+  return { text: VIDEO_FEED_END_MORE, kind: 'feed' };
 }
 
 /**
- * 公式の件数が0件で、読む続きも無い。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
+ * 公式の件数が0件で、読む続きも無い(読めなかった・ログインが要る・読み直すのを待っているときは、まだ分からない)。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
  * @param {VideoCommentFeedState | null | undefined} state
  * @param {unknown} pageTotal ページの見出しの件数
  */
 export function videoHasNoComments(state, pageTotal) {
   if (pageTotal == null || pageTotal === '' || Number(pageTotal) !== 0) return false;
-  return state?.loading !== true && state?.hasMore !== true && !(Number(state?.loaded) > 0);
+  return !['loading', 'wall', 'retrying', 'failed'].includes(videoFeedPhase(state)) && state?.hasMore !== true && !(Number(state?.loaded) > 0);
 }
 
 /** @param {number} n @param {number | null} total */
