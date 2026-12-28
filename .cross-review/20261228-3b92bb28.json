@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "3b92bb28d1dbae69b9b4e3f0bc55ed61d798dd0a",
+  "base": "177d1cf3d60b1dc2a4fc45ff85c72b5c72fa7da9",
+  "at": "2026-12-28T16:13:56+00:00",
+  "fixedBy": "claude",
+  "what": "会場を素早く下へ戻すと3人の顔が箱の下に残るのを直す",
+  "why": "CSSの position-try がブラウザに覚えられ、1コマで離すと忘れない",
+  "focus": "charaDockCarry.js の離した後の処理",
+  "files": [
+    ".pending-changelog/chara-face-back-above.md",
+    "src/extension/charaDockCarry.js",
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
