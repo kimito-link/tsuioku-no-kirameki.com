@@ -593,6 +593,7 @@
     "src/lib/platform/streamEmotes.js",
     "src/lib/platform/streamPlatform.js",
     "src/lib/platform/supportArrival.js",
+    "src/lib/platform/venuePagePlatform.js",
     "src/lib/popHelpers.js",
     "src/lib/popScrollKeyForward.js",
     "src/lib/popupAiDiagOrchestrator.js",
