@@ -107,6 +107,8 @@ describe('応援が届いた瞬間', () => {
       'スーパーチャット:USD 5',
       'メンバー加入:',
       'メンバーギフト:3件',
+      // 2026-12-29: スーパーステッカーもほかの章(isSupportEventRow)と同じく応援として並べる(supportArrivalAllSupports.test.js)
+      'スーパーステッカー:¥9',
       'メンバーギフト:',
     ]);
     expect(analyzeSupportArrivals({

@@ -9,7 +9,7 @@
  */
 
 import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
-import { yenSortValue } from '../estimatedViewerSpend.js';
+import { isSupportEventRow, yenSortValue } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
@@ -56,7 +56,10 @@ export function supportArrivalSpecs(platformId) {
  */
 function matchSpec(row, specs) {
   const kind = String(/** @type {{ ytKind?: unknown }} */ (row).ytKind || '');
-  if (!kind || kind === 'text') return null;
+  if (!kind) return null;
+  // 値段の分からない名前つきのギフト(SHOWROOM の一覧に無いギフト・ふわっちの点の出ないアイテム・ミクチャ/TikTok のコイン不明)は
+  //   kind=text のまま記録される。ほかの章(isSupportEventRow)と同じく応援に数え、そのサービスのギフトの種類に入れる(金額は出さない)
+  if (kind === 'text') return isSupportEventRow(row) ? specs.find((spec) => spec.kinds.includes('superchat')) || null : null;
   const cur = String(/** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency || '').trim().toUpperCase();
   const sub = String(/** @type {{ subEvent?: unknown }} */ (row).subEvent || '');
   for (const spec of specs) {
