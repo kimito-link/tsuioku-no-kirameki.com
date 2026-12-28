@@ -33,6 +33,7 @@ graph LR
   n_backfill_sw --> n_src_lib_extProcessCensusKey_js["lib/extProcessCensusKey.js"]:::shared
   n_backfill_sw --> n_src_lib_htmlText_js["lib/htmlText.js"]:::shared
   n_backfill_sw --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
+  n_backfill_sw --> n_src_lib_intlReuse_js["lib/intlReuse.js"]:::shared
   n_backfill_sw --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
   n_backfill_sw --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrBackfillCrawl_js["lib/ndgrBackfillCrawl.js"]:::shared
@@ -52,6 +53,7 @@ graph LR
   n_backfill_sw --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
   n_backfill_sw --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
   n_backfill_sw --> n_src_lib_vposBase_js["lib/vposBase.js"]:::shared
-  n_backfill_sw --> n_src_shared_avatar_clampAvatarUrl_js["shared/avatar/clampAvatarUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
+
+> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。

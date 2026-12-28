@@ -44,6 +44,7 @@ graph LR
   n_pickup --> n_src_lib_influenceRanking_js["lib/influenceRanking.js"]:::shared
   n_pickup --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
   n_pickup --> n_src_lib_instagram_igParse_js["lib/instagram/igParse.js"]:::shared
+  n_pickup --> n_src_lib_intlReuse_js["lib/intlReuse.js"]:::shared
   n_pickup --> n_src_lib_jaCompoundCount_js["lib/jaCompoundCount.js"]:::shared
   n_pickup --> n_src_lib_kick_kickChatParse_js["lib/kick/kickChatParse.js"]:::shared
   n_pickup --> n_src_lib_kouhaku_time_js["lib/kouhaku/time.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_pickup --> n_src_lib_moodPrefs_js["lib/moodPrefs.js"]:::shared
   n_pickup --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_pickup --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
-  n_pickup --> n_src_lib_noPageTranslate_js["lib/noPageTranslate.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 39 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 40 ファイル省略（全件は storage-bus.md / metafile 参照）。
