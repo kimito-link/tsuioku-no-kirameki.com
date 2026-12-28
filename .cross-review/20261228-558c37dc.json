@@ -1,17 +1,19 @@
 {
-  "reviewedSha": "7ed70bb49a77869f04f4503e3107ede2df8af62f",
+  "reviewedSha": "558c37dc65189c73a8e9187ce3c1f73739d5024d",
   "base": "177d1cf3d60b1dc2a4fc45ff85c72b5c72fa7da9",
-  "at": "2026-12-28T15:27:48+00:00",
+  "at": "2026-12-28T15:33:19+00:00",
   "fixedBy": "claude",
   "what": "箱の上の3人の顔が、ページのボタンに重ならない所(右・中央・左)に立つ",
   "why": "YouTube の狭い窓で、チャット欄の「︙」と「×」に顔が重なっていた",
   "focus": "当たり判定の回数と重さ・動かしている間に場所が変わらないこと・ニコ生と別ウィンドウは変わらないこと",
   "files": [
     ".pending-changelog/chara-face-clear-buttons.md",
+    "extension/popup.html",
     "src/extension/charaDockCarry.js",
     "src/extension/charaDockCarry.test.js",
     "src/extension/venueBar.js",
     "src/lib/charaLiveStage.js",
+    "tests/e2e/influence-ranking-pop.spec.js",
     "tests/e2e/yt-chat-recording.spec.js"
   ],
   "reviewers": [
