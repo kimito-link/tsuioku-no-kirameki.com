@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (316)
+- 📁 **.cross-review/** (321)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -371,12 +371,17 @@
   - `20261227-f0bf0362.json`
   - `20261227-fc27fb31.json`
   - `20261228-19345fff.json`
+  - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
   - `20261228-283f2868.json`
+  - `20261228-396e9fb3.json`
   - `20261228-5289f35a.json`
+  - `20261228-568b064a.json`
   - `20261228-6a4ccabc.json`
   - `20261228-79075aa4.json`
+  - `20261228-84ffb2d2.json`
   - `20261228-89c96fb5.json`
+  - `20261228-a658b8fd.json`
   - `20261228-a9a42076.json`
   - `20261228-ab1a300e.json`
   - `20261228-be831219.json`
@@ -1692,7 +1697,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3996)
+- 📁 **src/** (3997)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2252,7 +2257,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3449)
+  - 📁 **lib/** (3450)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3342,6 +3347,7 @@
     - `commentPanelStatus.js` — コメントパネル検出失敗（DOM 変更等）をポップアップ向けに解釈する純関数
     - `commentPanelStatus.test.js`
     - `commentPeakBucketsLarge.test.js`
+    - `commentPeakBucketsMultiDay.test.js`
     - `commentPerson.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `commentPerson.test.js`
     - `commentPipelineLog.extra.test.js`
