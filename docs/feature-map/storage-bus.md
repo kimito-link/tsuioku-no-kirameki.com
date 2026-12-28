@@ -212,7 +212,7 @@
 | `fn:adObservationStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/venueBar.js |
 | `fn:backfillHeartbeatKey` | extension/content-entry.js | — |
 | `fn:broadcasterProfileStorageKey` | extension/popup-entry.js | extension/marketing-export-entry.js<br>extension/popup-entry.js |
-| `fn:chunkIndexKey` | extension/content-entry.js | extension/popup-entry.js |
+| `fn:chunkIndexKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/popup-entry.js |
 | `fn:chunkMigratedKey` | extension/content-entry.js | — |
 | `fn:comeviewPinStorageKey` | extension/comeview-entry.js | extension/comeview-entry.js |
 | `fn:commentDbSummaryKey` | — | extension/popup-entry.js |
