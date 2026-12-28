@@ -9,6 +9,7 @@
 
 const CHAT_BOT_NAMES = new Set([
   'streamelements', 'nightbot', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'soundalerts', 'sery_bot', 'botrix', 'kickbot',
+  'ananonymousgifter', // Twitch が匿名のサブスクギフトに使う共通のアカウント
 ]);
 
 /**
