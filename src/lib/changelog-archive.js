@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2658',
+    date: '2026-12-26',
+    summary: 'Kick の録画の会場で絵文字が画像で出ます',
+    items: Object.freeze([
+      'Kick の録画の会場と横の欄で、絵文字が「[emote:数字:名前]」という文字のまま出ていたのを直しました。会場では画像で出ます',
+      'YouTube や Twitch などの会場で、コメントした人の席の顔が、すぐに本人のアイコンで出るようになりました（今までは最大30秒ほど仮の絵でした）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2657',
     date: '2026-12-26',
     summary: '会場の「元のタブへ」を続けて押してもタブは1枚に',
