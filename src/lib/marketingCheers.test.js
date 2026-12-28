@@ -111,6 +111,49 @@ describe('前向きなコメントの集計', () => {
   });
 });
 
+describe('これまでの配信との比べの、配信の名前', () => {
+  /** 前向き pos 件・ふつう rest 件の配信を、始まりの時刻 at から @param {number} pos @param {number} rest @param {number} at */
+  const castAt = (pos, rest, at) => cast(pos, rest).map((r, i) => ({ ...r, capturedAt: at + (i % 40) * MIN }));
+  const HOUR = 60 * MIN;
+  /** @param {number[]} pastStarts */
+  const compare = (pastStarts) => run({
+    comments: castAt(150, 150, START),
+    programBeginAtMs: START,
+    earlierBroadcasts: pastStarts.map((at) => ({ comments: castAt(60, 240, at) })),
+  }).compare;
+
+  it('日付の違う配信は、今までどおり月日だけ', () => {
+    const c = compare([START - 24 * HOUR, START - 48 * HOUR]);
+    expect(c.rows.map((r) => r.label)).toEqual(['今回（12月20日）', '12月19日', '12月18日']);
+    expect(c.prevLabel).toBe('12月19日');
+  });
+
+  it('同じ日の配信がいくつもあると、始まった時刻も付けて見分けられる', () => {
+    // ニコ生は 1 日に枠を取り直して何度も配信することがある。月日だけだと「12月20日」が並んで、どれがどれか分からない
+    const c = compare([START - 3 * HOUR, START - 6 * HOUR, START - 24 * HOUR]);
+    expect(c.rows.map((r) => r.label)).toEqual(['今回（12月20日 21:00）', '12月20日 18:00', '12月20日 15:00', '12月19日']);
+    expect(c.prevLabel).toBe('12月20日 18:00');
+    expect(new Set(c.rows.map((r) => r.label)).size).toBe(c.rows.length);
+  });
+
+  it('年の違う配信は年も付ける(去年の 12月27日 が、今回の 12月20日 より後に見えない)', () => {
+    const lastYear = Date.parse('2025-12-27T12:00:00Z');
+    const c = compare([lastYear]);
+    expect(c.rows.map((r) => r.label)).toEqual(['今回（12月20日）', '2025年12月27日']);
+    expect(c.prevLabel).toBe('2025年12月27日');
+  });
+
+  it('年をまたいだ直後でも、去年の配信には年が付く', () => {
+    const newYear = Date.parse('2027-01-02T12:00:00Z');
+    const c = run({
+      comments: castAt(150, 150, newYear),
+      programBeginAtMs: newYear,
+      earlierBroadcasts: [{ comments: castAt(60, 240, newYear - 3 * 24 * HOUR) }],
+    }).compare;
+    expect(c.rows.map((r) => r.label)).toEqual(['今回（1月2日）', '2026年12月30日']);
+  });
+});
+
 describe('レポートの「前向きなコメント」の章', () => {
   const comments = [...cast(20, 60), ...['2', '3', '4'].map((u) => row(u, '<b>最高の歌でした</b>', 21))];
   const html = (/** @type {any} */ opts = {}) => buildMarketingDashboardHtml(aggregateMarketingReport(/** @type {any} */ (comments), 'lv10'), {
