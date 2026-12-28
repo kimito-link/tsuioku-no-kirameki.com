@@ -291,7 +291,7 @@ const CHAPTER_CHECKS = {
   // 影響力ランキング。人数の多い順で、コメントの数はトップコメンターの章と同じ
   influence: async (report, view) => {
     const chapter = report.locator('#mkt-op-influence');
-    if (view && ['abema', 'instagram'].includes(view.id)) return expect(chapter, '人数を読めないサービス').toHaveCount(0);
+    if (view?.id === 'abema') return expect(chapter, '人数を読めないサービス').toHaveCount(0);
     const rows = await chapter.locator('[data-influence-rank]').evaluateAll((trs) => trs.map((tr) => [
       tr.querySelector('.mkt-op-name')?.textContent, ...[...tr.querySelectorAll('td.num')].map((td) => td.textContent),
     ]));
