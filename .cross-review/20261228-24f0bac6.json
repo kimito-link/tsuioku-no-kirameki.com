@@ -1,13 +1,13 @@
 {
-  "reviewedSha": "40b9ddaebbb75566f036e1fade91ab529dd2769b",
+  "reviewedSha": "24f0bac6e7e81066102ac0fb169eaddcbf21e05a",
   "base": "a13912602129810d41daf69548af54fabfcdcd86",
-  "at": "2026-12-28T01:36:28+00:00",
+  "at": "2026-12-28T01:43:51+00:00",
   "fixedBy": "claude",
   "what": "YouTube の絵文字を名前の文字でなく絵で出す",
   "why": "絵文字だけのコメントが PICK UP に英語の名前で出ていた",
   "focus": "会場・PICK UP・コメント一覧で絵文字が文字に戻る経路が残っていないか",
   "files": [
-    ".cross-review/20261228-39e4140e.json",
+    ".cross-review/20261228-40b9ddae.json",
     ".pending-changelog/youtube-emoji-as-picture.md",
     "extension-youtube/src/ytNicoShim.js",
     "src/extension/comeview-entry.js",
