@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1892 件
+## ⚠️ 役割コメントが無いソース 24 / 1893 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (329)
+- 📁 **.cross-review/** (330)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -395,6 +395,7 @@
   - `20261228-cc08e7ca.json`
   - `20261228-d743e23b.json`
   - `20261228-e198a71f.json`
+  - `20261228-ea8a8b34.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1705,7 +1706,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4001)
+- 📁 **src/** (4002)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1742,7 +1743,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (339)
+  - 📁 **extension/** (340)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2015,6 +2016,7 @@
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
+    - `venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venuePickupWindow.js` — PICK UP だけの別ウィンドウ(pickup.html)の、会場側の口。全サービス共通。
     - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
@@ -5799,7 +5801,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (263)
+- 📁 **tests/** (264)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5813,7 +5815,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (241)
+  - 📁 **e2e/** (242)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6025,6 +6027,7 @@
     - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-hint.spec.js`
+    - `venue-pickup-layer.spec.js`
     - `venue-pickup-readable.spec.js`
     - `venue-pickup-resize.spec.js`
     - `venue-pickup-size.spec.js`
