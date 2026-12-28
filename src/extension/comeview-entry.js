@@ -60,7 +60,7 @@ import {
   readAllCommentsForLive as readAllCommentsFromDb,
   readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
-import { combineCanonicalComeviewRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { influenceMarks } from './influenceMarks.js';
@@ -515,6 +515,8 @@ const _hiddenSigs = new Set();
 let _unfilteredTimeline = [];
 /** 直近の全量描画で使った記録の行(人の詳細の読み込みが時間切れのときの代わり) */
 let _lastCanonicalRows = [];
+/** 件数に入れた行の控え。読み直しのあと、最初の新着が来たときに作る @type {ReturnType<typeof createCountedCommentRows>|null} */
+let _countedRows = null;
 const UNFILTERED_TIMELINE_MAX = 3000;
 /** 人の詳細の発言一覧を読む時間の上限(混雑で止まらないように) */
 const USER_DETAIL_READ_TIMEOUT_MS = 6000;
@@ -660,6 +662,8 @@ async function switchToLiveId(nextLiveId) {
   void _livePush.ensure(); // P5b: 新しい配信の watch タブへ繋ぎ直す
   _seenGiftAtBySig.clear();
   _tailRows = [];
+  _lastCanonicalRows = [];
+  _countedRows = null;
   _watchSnapshot = null;
   _giftRows = [];
   _canonicalReconciled = false;
@@ -2706,6 +2710,7 @@ async function performFullRefresh(forceBottom) {
   const unfiltered = buildAllComeviewTimeline(comments, _giftRows);
   rememberUnfilteredTimeline(unfiltered, true);
   _lastCanonicalRows = comments;
+  _countedRows = null;
   const timeline = keepLatestComeviewTimelineItems(
     filterVisibleComeviewTimeline(unfiltered, _ngKeys, _hiddenSigs),
     TIMELINE_LIMIT
@@ -2795,10 +2800,9 @@ function processHotSnapshots(nextTail, nextGifts) {
   //   コメント=commentNo(テール/IDB/再キャプチャで唯一安定)・ギフト=内容sig±90秒。
   //   capturedAt 違いの再キャプチャ複製や、整合リフレッシュ済み行の再appendを防ぐ。
   const prevTail = fixTailTimes(_tailRows);
-  const addedComments = filterUnseenComeviewComments(
-    pickCommentRowsNotIn(prevTail, pickAppendedComeviewSnapshotRows(prevTail, tail, 'comment')),
-    _seenCommentNos
-  );
+  const appendedToTail = pickAppendedComeviewSnapshotRows(prevTail, tail, 'comment');
+  if (appendedToTail.length) _countedRows ||= createCountedCommentRows(_lastCanonicalRows);
+  const addedComments = filterUnseenComeviewComments(_countedRows?.takeNew(appendedToTail) ?? [], _seenCommentNos);
   const addedGifts = pickUnseenComeviewGifts(
     pickAppendedComeviewSnapshotRows(_giftRows, gifts, 'gift'),
     _seenGiftAtBySig

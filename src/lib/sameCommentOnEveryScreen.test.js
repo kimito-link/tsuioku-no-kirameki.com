@@ -2,7 +2,7 @@
 //   別の投稿は連投でも両方残り、同じ投稿の読み直しは1行になる。
 import { describe, expect, it } from 'vitest';
 import { createCommentEntry, mergeNewComments } from './commentRecord.js';
-import { combineCanonicalComeviewRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from './comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from './comeviewCanonicalRead.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { normalizeStoredCommentEntries } from './storedCommentEntriesNormalize.js';
 import { createAppliedEntriesMemo } from './appliedEntriesMemo.js';
@@ -91,5 +91,24 @@ describe('コメビュの新着の足し方', () => {
     expect(pickCommentRowsNotIn(shown, [row({ vpos: 1000, capturedAt: T0 + 5000 }), next])).toEqual([next]);
     expect(pickCommentRowsNotIn([], [next])).toEqual([next]);
     expect(pickCommentRowsNotIn(shown, [])).toEqual([]);
+  });
+
+  it('本体へ移ったコメントの読み直しは数えず、本当の新着だけ数える(読み直したときの件数と同じ)', async () => {
+    const body = [row({ vpos: 1000 }), row({ commentNo: '10', text: 'こんにちは', vpos: 1200 }), row({ text: '8888', vpos: 1400 })];
+    const counted = createCountedCommentRows((await screens(body, [])).comeview);
+    const next = row({ commentNo: '11', text: 'はじめまして', vpos: 5000 });
+    const tail = [
+      row({ vpos: 1000, capturedAt: T0 + 5000 }),
+      row({ commentNo: '10', text: 'こんにちは', vpos: 1200, ndgrUpgrade: true }),
+      row({ text: '8888', capturedAt: T0 + 2000 }),
+      next,
+      next
+    ];
+    const added = counted.takeNew(tail);
+    expect(added).toEqual([next]);
+    expect(counted.takeNew(tail)).toEqual([]);
+    const s = await screens(body, tail);
+    expect(s.comeviewTotal).toBe(body.length + added.length);
+    expect(s.pop).toHaveLength(s.comeviewTotal);
   });
 });
