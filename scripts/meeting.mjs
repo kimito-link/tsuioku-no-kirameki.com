@@ -40,6 +40,7 @@ import {
   orderSynthChain, shouldWaitAndRetry,
   SYNTH_MAX_TOKENS, buildSynthSystem, buildSynthPrompt, checkSynthAnswer, pickLeastIncomplete,
 } from './council-synth.mjs';
+import { creditChat, unavailableReason as creditUnavailableReason, DEFAULT_MODEL as CREDIT_DEFAULT_MODEL, CREDIT_SYNTH_MAX_TOKENS, CREDIT_ANSWER_MAX_TOKENS } from './council-claude-credit.mjs';
 
 const args = process.argv.slice(2);
 let question = '';
@@ -463,6 +464,19 @@ for (const entry of LINEUP) {
 const ANTHRO = process.env.ANTHROPIC_API_KEY;
 const ANTHRO_MODEL = process.env.COUNCIL_CLAUDE_MODEL || 'claude-opus-5-5';
 if (ANTHRO) push(`anthropic/${ANTHRO_MODEL}`, 'cloud', (p, s, o) => anthropicChat(ANTHRO_MODEL, p, s, undefined, o?.minOutTokens || undefined));
+// 2026-12-29: Ultra の月 $200 API クレジット（ANTHROPIC_CREDIT_API_KEY）で Claude を統括・統合の席に座らせる。
+//  帳簿と上限は claude_credit.py と共有（council-claude-credit.mjs 冒頭）。上限に達した・鍵が無いときは席に着かず、
+//  統合は下の priority の次（groq/gpt-oss-120b → gemini-3.5-flash-lite → …）へ落ちる。ANTHROPIC_API_KEY は使わない。
+//  統合だけ出力上限を広げる: Opus 5.6 は 3000 トークンで手順4つ＋4見出しを書き切れず途中切れした（12/29 の比較で 1/2）。
+const CREDIT_MODEL = process.env.COUNCIL_CREDIT_MODEL || CREDIT_DEFAULT_MODEL;
+const CREDIT_LABEL = `anthropic/${CREDIT_MODEL}`;
+{
+  const why = creditUnavailableReason({ model: CREDIT_MODEL });
+  if (why) console.error(`[claude-credit] ${CREDIT_LABEL} は席に着かない: ${why}`);
+  else if (!(ANTHRO && ANTHRO_MODEL === CREDIT_MODEL)) {
+    push(CREDIT_LABEL, 'cloud', (p, s, o) => creditChat(CREDIT_MODEL, p, s, 240000, o?.minOutTokens ? CREDIT_SYNTH_MAX_TOKENS : CREDIT_ANSWER_MAX_TOKENS));
+  }
+}
 // ローカル(オフライン保険・別頭脳・無料無制限)。MEETING_LOCAL_MODELS=csv で上書き可。
 // ※ glm-5.2:cloud は Ollama サブスク必須(無料は subscription エラー)のため不採用。
 // 2026-06-24 棚卸し: gemma4:31b(19GB/最重量・統括は latest+Opus で代替) を削除。
@@ -1022,7 +1036,10 @@ async function council(members, label, key) {
       // 2026-11-26: 3番手の cloudflare/nemotron-120b は Cloudflare 側で 11/20 に廃止（410）され名簿から外れた＝findが永久に外れる死に要素。
       //  cloudflare/deepseek-v4.1-flash（推論オフ・max_tokens 2400）に替えた。統合の実測（digest 11000字・4見出し指定）で
       //  2/2 合格・9.2/10.7秒・本文1276/1642字・finish=stop（りんくのPC）。groq と gemini が両方落ちた日の最後の砦。
-      priority = ['groq/gpt-oss-120b', 'gemini-3.5-flash-lite', 'cloudflare/deepseek-v4.1-flash'];
+      // 2026-12-29: 先頭に Claude（API クレジット）を足した。過去の実会議2件の digest で比べ、Opus 5.6 は 2/2 で手順4つ＋4見出し・
+      //  根拠の無い主張を「規約違反」と鵜呑みにせず却下し1案に断定した（groq・gemini は鵜呑みにして採用）。groq は大きい digest で 413。
+      //  遅さ（25〜44秒）と費用（1回 $0.08〜0.12）は、消えるクレジットで払う。席が無いときは find が外れて次へ進む。
+      priority = [CREDIT_LABEL, 'groq/gpt-oss-120b', 'gemini-3.5-flash-lite', 'cloudflare/deepseek-v4.1-flash'];
       synth = priority.map(l => allMembers.find(m => m.label === l && !exhaustedLabels.has(l))).find(Boolean)
         || allMembers.find(m => m.kind === 'cloud' && !exhaustedLabels.has(m.label));
       if (synth) console.error(`[${label}] ②統合役(能力優先): ${synth.label}`);

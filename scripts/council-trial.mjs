@@ -86,7 +86,8 @@ async function catalog() {
     // 2026-11-11: 404 になった kimi-k2.6・nemotron-3-super を外し、/v1/models で見つけた新顔を足した。
     //  /v1/models の created は全件同じ固定値（1993-04-26）で公開日では絞れない＝この一覧は名前を見て手で足す。
     //  2026-11-29: 11/24 に提供終了（410）した meta/muse-glimmer-30b・google/gemma-4-31b-it を外した。
-    safe('nvidia', async () => ['mistralai/mistral-large-4-1t-a52b', 'z-ai/glm-5.3-flash', 'stepfun-ai/step-5-preview',
+    //  2026-12-29: mistral-large-4 は 12/15 に提供終了（410）で外し、qwen/qwen4-35b-a3b は名簿入りしたので外した。
+    safe('nvidia', async () => ['z-ai/glm-5.3-flash', 'stepfun-ai/step-5-preview',
       'minimaxai/minimax-m3.1-flash', 'poolside/laguna-xs-2.1',
       'nvidia/nemotron-3.5-bolt-e4b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'moonshotai/kimi-k3.1-pro']),
     // OpenRouter は :free だけを信頼する（pricing=0 表示は課金された実例あり）。
@@ -178,14 +179,14 @@ if (MODELS) for (const spec of MODELS.split(',')) {
   const [p, ...rest] = spec.split(':'); const id = rest.join(':');
   const cur = current.find((c) => c.provider === p && c.model === id);
   (jobs[p] ||= []).push(cur ? { ...cur, kind: 'current' } : { provider: p, model: id, extra: {}, kind: 'new' });
-  if (!cur && /deepseek|qwen3|glm|kimi|nemotron|step|minimax|magistral|reason|think/i.test(id) && p !== 'gemini') jobs[p].push({ provider: p, model: id, extra: { chat_template_kwargs: { enable_thinking: false } }, kind: 'new(推論オフ)' });
+  if (!cur && /deepseek|qwen[34]|glm|kimi|nemotron|step|minimax|magistral|reason|think/i.test(id) && p !== 'gemini') jobs[p].push({ provider: p, model: id, extra: { chat_template_kwargs: { enable_thinking: false } }, kind: 'new(推論オフ)' });
   if (!cur && /gpt-oss/i.test(id)) jobs[p].push({ provider: p, model: id, extra: { reasoning_effort: 'low' }, kind: 'new(effort=low)' });
 }
 if (!MODELS) for (const c of current) if (want(c.provider) && c.provider !== 'anthropic') (jobs[c.provider] ||= []).push({ ...c, kind: 'current' });
 if (!MODELS) for (const [p, ids] of Object.entries(fresh)) if (want(p)) for (const id of ids) {
   // 推論モデルは「推論オフ」と「既定」の両方を試す（v4.1-flash は enable_thinking=false 必須だった）
   (jobs[p] ||= []).push({ provider: p, model: id, extra: {}, kind: 'new' });
-  if (/deepseek|qwen3|glm|kimi|nemotron|step|minimax|magistral|reason|think/i.test(id) && p !== 'gemini')
+  if (/deepseek|qwen[34]|glm|kimi|nemotron|step|minimax|magistral|reason|think/i.test(id) && p !== 'gemini')
     jobs[p].push({ provider: p, model: id, extra: { chat_template_kwargs: { enable_thinking: false } }, kind: 'new(推論オフ)' });
   if (/gpt-oss/i.test(id)) jobs[p].push({ provider: p, model: id, extra: { reasoning_effort: 'low' }, kind: 'new(effort=low)' });
 }
