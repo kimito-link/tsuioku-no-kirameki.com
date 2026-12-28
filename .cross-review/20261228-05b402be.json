@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "05b402beaabe1599302f9438d708911162cfa5c4",
+  "base": "88cd607a7dded52e39608eb06f6a48a349233895",
+  "at": "2026-12-28T13:47:53+00:00",
+  "fixedBy": "claude",
+  "what": "自動バックアップの控えで、同じ番号の印付きの通信の行(ndgrUpgrade)を POP と同じ foldNdgrUpgradeRows で畳む",
+  "why": "控えにチャンクの行をそのままつないでいたため、同じ番号のコメントが2件(本文の欠けた画面の行+印付きの行)入っていた",
+  "focus": "extension/background.js backupLiveCommentsIfNeeded と comment-merge-sw の束",
+  "files": [
+    ".pending-changelog/sw-backup-fold-ndgr-upgrade.md",
+    "extension/background.js",
+    "src/extension/comment-merge-sw-entry.js",
+    "src/lib/autoBackupReadsBothStores.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
