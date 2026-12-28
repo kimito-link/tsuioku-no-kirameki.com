@@ -249,6 +249,18 @@ test('最後の集計が去年のままだと、数え始めにも年が付き�
   }
 });
 
+test('一覧に居ない配信者の URL で開いても、選択欄は「ID …」ではなくその人の名前(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000003`);
+    await expect(page.locator('.total-head')).toContainText('配信者ゆきの応援者');
+    const sel = page.locator('#streamer');
+    await expect(sel).toHaveValue('91000003');
+    await expect(sel.locator('option:checked')).toHaveText('配信者ゆき');
+    await expect(sel.locator('option')).toHaveText(['全体（集めた配信の合計）', '配信者ゆき', '配信者あかね', '配信者そら']);
+  }
+});
+
 test('/live/ でギフトの内訳を開くと、種類ごとの個数と pt が出て、一覧を更新しても閉じない', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(`${base}/live/`);
