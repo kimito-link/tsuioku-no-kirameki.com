@@ -77,8 +77,9 @@ export const VENUE_PICKUP_CSS = `
     line-height: 1.4;
     pointer-events: auto;
   }
-  /* 後ろに回した間は、会場(.nlsb-stage-layout z1)と吹き出し(z5)の下。会場の無い所では見えて押せる */
-  html .nlsb-root .nlsb-pickup[data-behind] { z-index: 0; }
+  /* 後ろに回した間は吹き出し(z5)の下。会場の箱の下になる所は venuePickupLayer.js が切り抜く。観客の絵(.nlsb-stage-layout z1 の中)より前なので、箱の外では読める */
+  html .nlsb-root .nlsb-pickup[data-behind] { z-index: 1; }
+  html .nlsb-root .nlsb-pickup[data-behind='under'] { z-index: 0; }
   .nlsb-pickup[data-dragging] { will-change: translate; }
   .nlsb-pickup:focus { outline: none; }
   .nlsb-pickup:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
