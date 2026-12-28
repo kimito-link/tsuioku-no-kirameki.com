@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (312)
+- 📁 **.cross-review/** (314)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -306,6 +306,7 @@
   - `20261226-8befe19d.json`
   - `20261226-90c29349.json`
   - `20261226-9fb5abeb.json`
+  - `20261226-a1028060.json`
   - `20261226-baa6b574.json`
   - `20261226-d3291ac6.json`
   - `20261226-e1fc2e66.json`
@@ -369,6 +370,7 @@
   - `20261227-e9d8e0ed.json`
   - `20261227-f0bf0362.json`
   - `20261227-fc27fb31.json`
+  - `20261228-19345fff.json`
   - `20261228-24f0bac6.json`
   - `20261228-5289f35a.json`
   - `20261228-6a4ccabc.json`
@@ -5777,7 +5779,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (259)
+- 📁 **tests/** (260)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5791,7 +5793,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (237)
+  - 📁 **e2e/** (238)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6035,6 +6037,7 @@
     - `youtube-video-reply-thread.spec.js`
     - `yt-chat-recording.spec.js`
     - `yt-gift-unconverted-currency.spec.js`
+    - `yt-video-comment-emotes.spec.js`
   - 📁 **helpers/** (7)
     - `countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
     - `failInlineImg.js` — ⚠️ 役割コメント無し
