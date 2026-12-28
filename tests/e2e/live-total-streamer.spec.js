@@ -34,7 +34,13 @@ const STREAMERS = {
     { id: '91000002', name: '配信者そら', at: NOW - 1000, icon: '' }
   ]
 };
+/** 日本時間の去年。去年の 12/13 20:37 から数えている配信者は、全期間と「から数えています」に年が付く。 */
+const LAST_YEAR = new Date(NOW + 9 * 3600000).getUTCFullYear() - 1;
 const BY_STREAMER = {
+  91000003: {
+    ok: true, streamer: { id: '91000003', name: '配信者ゆき', icon: '' }, since: Date.UTC(LAST_YEAR, 11, 13, 11, 37), at: NOW,
+    boards: boards([['31', 'ゆき推し', 700]], [], [])
+  },
   91000001: {
     ok: true, streamer: { id: '91000001', name: '配信者あかね', icon: '' }, since: NOW - 86400000, at: NOW,
     boards: boards([['21', 'あかね推し', 1200], ['22', 'ふたりめ', 300]], [['23', '広告の人', 500]], [['24', 'よく話す人', 88]])
@@ -198,6 +204,15 @@ test('期間は URL に残り、?period= で開くとその期間で出て、シ
   expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
   await page.locator('label:has-text("今週")').click();
   expect(new URL(page.url()).searchParams.get('period')).toBeNull();
+});
+
+test('去年から数えている配信者は、全期間の見出しと「から数えています」に年が付く(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000003&period=all`);
+    await expect(page.locator('#meta')).toContainText(`${LAST_YEAR}/12/13から数えています`);
+    await expect(page.locator('.total-head')).toContainText(`全期間${LAST_YEAR}/12/13から`);
+  }
 });
 
 test('/live/ でギフトの内訳を開くと、種類ごとの個数と pt が出て、一覧を更新しても閉じない', async ({ page }) => {

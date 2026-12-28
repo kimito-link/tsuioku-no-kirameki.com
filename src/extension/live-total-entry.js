@@ -14,7 +14,7 @@ import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 import { supportRowText } from '../lib/supportAmount.js';
-import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
+import { totalPeriodNote, totalPageHeading, totalSinceDay } from '../lib/totalPeriodNote.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -47,18 +47,13 @@ let streamerId = '';
 let loadSeq = 0;
 
 /** @param {number} ms */
-function jstDate(ms) {
-  return new Date(ms).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' });
-}
-
-/** @param {number} ms */
 function jstTime(ms) {
   return new Date(ms).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
 }
 
 /** @param {string} period @param {any} board */
 function periodNote(period, board) {
-  return totalPeriodNote(period, board && board.key, data.since);
+  return totalPeriodNote(period, board && board.key, data.since, data.at);
 }
 
 /** @param {{ rank: number, uid: string, name: string, value: number }} r @param {import('../lib/supportAmount.js').SupportKind} kind */
@@ -147,7 +142,7 @@ async function load() {
   const next = await res.json();
   if (seq !== loadSeq) return;
   data = next;
-  elMeta.innerHTML = `<b>${esc(jstDate(data.since))}</b>から数えています。最後の集計 ${esc(jstTime(data.at))}`;
+  elMeta.innerHTML = `<b>${esc(totalSinceDay(data.since, data.at))}</b>から数えています。最後の集計 ${esc(jstTime(data.at))}`;
   render(currentPeriod());
 }
 
