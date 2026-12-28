@@ -59,6 +59,12 @@ describe('pbVarint', () => {
     expect(pbVarint(buf, 0)).toEqual([300, 2]);
   });
 
+  it('負の数(10バイト)を正確に戻し、次の位置へ進む', () => {
+    // -1 と -12345(64ビットの2の補数)
+    expect(pbVarint(new Uint8Array([255, 255, 255, 255, 255, 255, 255, 255, 255, 1, 7]), 0)).toEqual([-1, 10]);
+    expect(pbVarint(new Uint8Array([0xc7, 0x9f, 0xff, 255, 255, 255, 255, 255, 255, 1]), 0)).toEqual([-12345, 10]);
+  });
+
   it('returns null for truncated varint', () => {
     const buf = new Uint8Array([0x80]);
     expect(pbVarint(buf, 0)).toBeNull();
@@ -203,6 +209,20 @@ describe('mergeNdgrStatistics', () => {
 });
 
 describe('decodeChat', () => {
+  it('開演前のコメント(vpos が負)でも、うしろの利用者IDと番号まで読む', () => {
+    const minus6000 = [...new Uint8Array(new BigInt64Array([-6000n]).buffer)]
+      .reduce((n, b, i) => n + (BigInt(b) << BigInt(8 * i)), 0n);
+    const bytes = [];
+    for (let v = minus6000; ; v >>= 7n) {
+      if (v < 128n) { bytes.push(Number(v)); break; }
+      bytes.push(Number(v & 127n) | 128);
+    }
+    const buf = new Uint8Array([
+      ...strField(1, 'はじまる'), ...tag(3, 0), ...bytes, ...strField(6, 'a:abcdefgh1234'), ...varintField(8, 2)
+    ]);
+    expect(decodeChat(buf, 0, buf.length)).toMatchObject({ no: 2, vpos: -6000, hashedUserId: 'a:abcdefgh1234', content: 'はじまる' });
+  });
+
   it('decodes chat with raw_user_id', () => {
     const buf = new Uint8Array([
       ...strField(1, 'こんにちは'),

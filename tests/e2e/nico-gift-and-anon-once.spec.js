@@ -39,6 +39,18 @@ test('番号の無い匿名コメントは、ライブと過去の取り込み�
   await expect.poll(saved, POLL).toEqual([1200, 1500]);
 });
 
+test('「LIVE」「5分前」とだけ書いたコメントも、通信で届けば記録に残る', async ({ context }) => {
+  const live = 'lv137500009';
+  await routeWatchOnly(context);
+  const sw = await extWorker(context);
+  const page = await openWatch(context, live);
+  await drawComments(page, [[1, 'わこつ']]);
+  await expect.poll(async () => (await shownRows(sw, live)).length, POLL).toBe(1);
+  await postIntercept(page, { type: 'NLS_INTERCEPT_CHAT_ROWS', rows: ['LIVE', '5分前'].map((text, i) => (
+    { commentNo: String(i + 2), text, userId: 'a:testAnonymous02', vpos: 1000 + i })) });
+  await expect.poll(async () => (await shownRows(sw, live)).map((r) => r.text).sort(), POLL).toEqual(['5分前', 'LIVE', 'わこつ']);
+});
+
 test('コメント欄に並んだ同じギフト通知2行は2回分。描き直しても読み直しても増えない', async ({ context }) => {
   test.setTimeout(120_000);
   const live = 'lv136200001';

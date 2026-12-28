@@ -30,6 +30,15 @@ describe('isPersistableHarvestedCommentRow', () => {
     expect(isPersistableHarvestedCommentRow(undefined)).toBe(true);
   });
 
+  it('コメントの通信から読んだ行は「LIVE」「5分前」でも残し、画面から拾った行は今までどおり落とす', () => {
+    for (const text of ['LIVE', 'タイムシフト', '5分前', '22:28 開始']) {
+      const row = { commentNo: '3552', text, userId: 'a:abc' };
+      expect(isPersistableHarvestedCommentRow(row, true)).toBe(true);
+      expect(isPersistableHarvestedCommentRow(row)).toBe(false);
+    }
+    expect(isPersistableHarvestedCommentRow({ text: '◯◯さんがギフト「メガホン（10pt）」を贈りました' }, true)).toBe(false);
+  });
+
   it('おすすめ生/スクレイプ汚染行は保存しない', () => {
     // isCommentUiScraperPollutionRow が拾う形（おすすめ生由来のリンク行など）。
     // 代表として content が空 + リンクだけの汚染行を模す。
