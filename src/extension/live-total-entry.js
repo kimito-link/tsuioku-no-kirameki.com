@@ -140,6 +140,21 @@ async function load() {
   const now = Date.now();
   elMeta.innerHTML = `<b>${esc(totalSinceDay(data.since, data.at, now))}</b>から数えています。最後の集計 ${esc(totalLastAggregated(data.at, now))}`;
   render(currentPeriod());
+  nameStreamerOption();
+}
+
+/**
+ * 一覧(最近見た200人)に居ない配信者の URL で開くと、選択肢は「ID …」で足される。
+ * 順位と一緒に届いた名前があれば、その選択肢を名前にする(見出しと選択欄で同じ人に見えるように)。
+ * 一覧と順位はどちらが先に届くか決まっていないので、両方から呼ぶ。
+ */
+function nameStreamerOption() {
+  const st = data && data.streamer;
+  const name = st ? String(st.name || '').trim() : '';
+  if (!elStreamer || !name) return;
+  for (const opt of elStreamer.options) {
+    if (opt.value === String(st.id) && opt.textContent === `ID ${opt.value}`) opt.textContent = name;
+  }
 }
 
 function showLoadError() {
@@ -165,6 +180,7 @@ async function loadStreamers() {
     elStreamer.append(opt);
   }
   elStreamer.value = streamerId;
+  nameStreamerOption();
 }
 
 function initStreamerFromUrl() {
