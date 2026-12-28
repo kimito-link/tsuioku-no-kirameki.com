@@ -387,7 +387,7 @@ test('会場の3人の顔は、チャット欄のボタンに重ならない所�
   const { page, chat } = await openChat(context, undefined, watch, (p) => p.setViewportSize({ width: 536, height: 800 }));
   await openInlineVenue(page);
   const faces = page.locator('.nlcl-stage');
-  await expect(faces).toHaveAttribute('data-spot', 'right');
+  await expect(faces).toHaveAttribute('data-spot', 'center');
   const at = await faces.boundingBox();
   // いつもの場所の右端に「閉じる」がある。窓の大きさを変えると立ち位置を見直す
   await chat.evaluate(({ x, y, width }) => {
@@ -396,7 +396,7 @@ test('会場の3人の顔は、チャット欄のボタンに重ならない所�
     document.body.append(b);
   }, at);
   await page.evaluate(() => dispatchEvent(new Event('resize')));
-  await expect(faces).toHaveAttribute('data-spot', 'center');
+  await expect(faces).toHaveAttribute('data-spot', 'left');
   const [now, close] = [await faces.boundingBox(), await chat.locator('#close').boundingBox()];
   expect(now.x + now.width).toBeLessThanOrEqual(close.x);
   await page.screenshot({ path: test.info().outputPath('faces-clear.png') });

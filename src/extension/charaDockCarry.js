@@ -1,7 +1,7 @@
 // charaDockCarry.js — 会場の箱に付いて立つ3人の顔の、立ち位置と運び。
 //   普段はアンカー配置で箱に付いているが、動いている箱を追わせると毎コマ層の組み直しが走る(dragCarry.js)。
 //   つかんだ時に今の場所へ止め、離すまでは箱と同じ分だけ運ぶ。
-//   止まったら、右・中央・左のうち、ページのボタンやリンクに一番重ならない所を選ぶ。箱の上と下のどちらに立つかは CSS(charaLiveStage.js)が決める。
+//   止まったら、中央・左・右のうち、ページのボタンやリンクに一番重ならない所を選ぶ。箱の上と下のどちらに立つかは CSS(charaLiveStage.js)が決める。
 import { createDragCarry } from '../lib/dragCarry.js';
 
 const PRESSABLE = 'a[href], button, input, textarea, select, summary, [role="button"], [contenteditable="true"]';
@@ -30,24 +30,23 @@ export function isPressableAt(x, y, own, doc = document) {
 }
 
 /**
- * 重なりが一番少ない立ち位置。同じなら今の所のまま、次に first、次に並び順。
+ * 重なりが一番少ない立ち位置。同じなら中央、次に左(右はチャット欄が流れていて、空いて見えてもすぐ埋まる)。
  * @param {{ left: number, right: number, top: number, bottom: number }} box 会場の箱
  * @param {{ width: number, height: number }} faces
- * @param {{ height: number, now: string, first: string, covered: (x: number, y: number) => boolean }} page
+ * @param {{ height: number, covered: (x: number, y: number) => boolean }} page
  * @returns {string} 立てる所が無ければ空
  */
-export function pickFaceSpot(box, faces, { height, now, first, covered }) {
+export function pickFaceSpot(box, faces, { height, covered }) {
   const lefts = {
-    right: box.right - 12 - faces.width,
     center: (box.left + box.right - faces.width) / 2,
-    left: box.left + 12
+    left: box.left + 12,
+    right: box.right - 12 - faces.width
   };
   const fits = (/** @type {number} */ top) => top >= 0 && top + faces.height <= height;
   const over = box.top - 4 - faces.height;
   const under = box.bottom + 4;
   if (!fits(over) && !fits(under)) return '';
   const top = fits(over) ? over : under;
-  const spots = Object.entries(lefts);
   const count = (/** @type {number} */ left) => {
     let hits = 0;
     for (let x = left + STEP / 2; x < left + faces.width; x += STEP) {
@@ -55,11 +54,9 @@ export function pickFaceSpot(box, faces, { height, now, first, covered }) {
     }
     return hits;
   };
-  const rank = (/** @type {string} */ spot) => (spot === now ? 0 : spot === first ? 1 : 2);
-  spots.sort((a, b) => rank(a[0]) - rank(b[0]));
   let best = '';
   let least = Infinity;
-  for (const [spot, left] of spots) {
+  for (const [spot, left] of Object.entries(lefts)) {
     const hits = count(left);
     if (hits < least) [best, least] = [spot, hits];
     if (!least) break;
@@ -78,11 +75,8 @@ export function createCharaDockCarry(root, box) {
   const settle = () => {
     if (held || !onDock() || !root.offsetWidth) return;
     const own = root.closest('.nlsb-root');
-    const { spot = '', platform } = root.dataset;
     const at = pickFaceSpot(box.getBoundingClientRect(), { width: root.offsetWidth, height: root.offsetHeight }, {
       height: innerHeight,
-      now: spot,
-      first: platform === 'instagram' ? 'center' : 'right',
       covered: (x, y) => isPressableAt(x, y, own)
     });
     if (at) root.dataset.spot = at;
