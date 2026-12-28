@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "24f0bac6e7e81066102ac0fb169eaddcbf21e05a",
+  "base": "a13912602129810d41daf69548af54fabfcdcd86",
+  "at": "2026-12-28T01:43:51+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の絵文字を名前の文字でなく絵で出す",
+  "why": "絵文字だけのコメントが PICK UP に英語の名前で出ていた",
+  "focus": "会場・PICK UP・コメント一覧で絵文字が文字に戻る経路が残っていないか",
+  "files": [
+    ".cross-review/20261228-40b9ddae.json",
+    ".pending-changelog/youtube-emoji-as-picture.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/comeview-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/comeviewInstantRender.js",
+    "src/lib/platform/streamEmotes.js",
+    "src/lib/supportActivityTimeline.js",
+    "src/lib/venueBubbleText.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupPlayback.js",
+    "src/lib/venuePickupRing.js",
+    "src/lib/venueSpeech.js",
+    "src/lib/youtube/ytChatEmote.js",
+    "src/lib/youtube/ytChatEmote.test.js",
+    "src/lib/youtube/ytChatParse.js",
+    "src/lib/youtube/ytReplayChatJson.js",
+    "src/lib/youtube/ytStreamStorePolicy.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

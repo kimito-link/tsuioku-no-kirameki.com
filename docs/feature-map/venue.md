@@ -43,7 +43,6 @@ graph LR
   n_venue --> n_src_extension_venueBar_js["extension/venueBar.js"]:::shared
   n_venue --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_venue --> n_src_extension_venueBubbleSeatWait_js["extension/venueBubbleSeatWait.js"]:::shared
-  n_venue --> n_src_extension_venueBubbleText_js["extension/venueBubbleText.js"]:::shared
   n_venue --> n_src_extension_venueClientWidthCache_js["extension/venueClientWidthCache.js"]:::shared
   n_venue --> n_src_extension_venueDockLayout_js["extension/venueDockLayout.js"]:::shared
   n_venue --> n_src_extension_venueEmptyMessage_js["extension/venueEmptyMessage.js"]:::shared
@@ -53,6 +52,7 @@ graph LR
   n_venue --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
   n_venue --> n_src_extension_venueLoadingSign_js["extension/venueLoadingSign.js"]:::shared
   n_venue --> n_src_extension_venueMaximize_js["extension/venueMaximize.js"]:::shared
+  n_venue --> n_src_extension_venueMoveDrag_js["extension/venueMoveDrag.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 

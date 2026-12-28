@@ -78,8 +78,9 @@ export function createPagedCommentFeed(deps) {
           st.rows.push(r);
           added += 1;
         }
-        // 続きが無い・カーソルが進まないときは終わり(同じページを読み続けない)
-        if (!page.hasMore || !page.cursor || st.cursors.has(page.cursor)) { st.exhausted = true; break; }
+        if (!page.hasMore) { st.exhausted = true; break; }
+        // 続きがあるのに次の場所が無い・進まない: 読み終わりではなく失敗(読めた行は残し、押せば読み直せる)
+        if (!page.cursor || st.cursors.has(page.cursor)) throw new Error('cursor_stuck');
         st.cursor = page.cursor;
         st.cursors.add(page.cursor);
       }

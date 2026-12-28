@@ -7,6 +7,7 @@ import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
 import { parseYtJewelGiftText } from './ytJewelGift.js';
 import { parsePurchaseAmount } from '../purchaseAmount.js';
+import { joinYtMessage, ytPartFromImg } from './ytChatEmote.js';
 
 // 金額の文字の読み方(記号の表)は読み上げでも使うので ../purchaseAmount.js に置く。ここからも今まで通り読める
 export { localeAmountNumber, parsePurchaseAmount } from '../purchaseAmount.js';
@@ -83,30 +84,25 @@ export function extractChannelIdFromContextMenuParams(params) {
 
 
 /**
- * DOM ノードからテキストと絵文字 `<img alt="...">` を安全に連結して取り出す。
+ * DOM ノードから本文と、絵の絵文字(名前 → 画像)を取り出す。
  * @param {any} root
- * @returns {string}
  */
-function extractMessageTextWithEmoji(root) {
-  if (!root) return '';
-  let out = '';
+function readMessage(root) {
+  /** @type {import('./ytChatEmote.js').YtMessagePart[]} */
+  const parts = [];
 
   /** @param {any} node */
   const walk = (node) => {
     if (!node) return;
     const nodeType = node.nodeType;
     if (nodeType === 3) {
-      out += node.nodeValue || '';
+      parts.push({ text: node.nodeValue || '' });
       return;
     }
     if (nodeType === 1) {
       const tag = String(node.tagName || '').toLowerCase();
       if (tag === 'img') {
-        const alt =
-          (typeof node.getAttribute === 'function' &&
-            (node.getAttribute('alt') || node.getAttribute('shared-tooltip-text'))) ||
-          '';
-        out += alt;
+        parts.push(ytPartFromImg(node));
         return;
       }
       const children = node.childNodes;
@@ -119,8 +115,12 @@ function extractMessageTextWithEmoji(root) {
   };
 
   walk(root);
-  return out.replace(/\s+/g, ' ').trim();
+  const { text, emotes } = joinYtMessage(parts);
+  return { text: text.replace(/\s+/g, ' ').trim(), emotes };
 }
+
+/** @param {any} root */
+const extractMessageTextWithEmoji = (root) => readMessage(root).text;
 
 /**
  * 要素から投稿者バッジ一覧（`owner` / `moderator` / `member` / `verified`）を抽出する。
@@ -318,7 +318,8 @@ function extractChannelId(el, name) {
  *   ts: string,
  *   subEvent?: 'sub' | 'resub',
  *   subMonths?: number,
- *   giftCount?: number
+ *   giftCount?: number,
+ *   emotes?: { name: string, url: string }[]
  * } | null}
  */
 export function parseYtChatElement(el) {
@@ -358,11 +359,9 @@ export function parseYtChatElement(el) {
 
     const badges = extractBadges(el);
 
-    let text = '';
-    const msgEl = el.querySelector?.('#message, #message-v2');
-    if (msgEl) {
-      text = extractMessageTextWithEmoji(msgEl);
-    }
+    const message = readMessage(el.querySelector?.('#message, #message-v2'));
+    const { emotes } = message;
+    let { text } = message;
 
     // 加入とメンバー歴(マイルストーン)は同じ renderer。上の行(#header-primary-text)が空なら加入(ytMembershipEvent.js)
     /** @type {{ subEvent?: 'sub' | 'resub', subMonths?: number }} */
@@ -449,6 +448,7 @@ export function parseYtChatElement(el) {
       currency,
       badges,
       ts,
+      ...(emotes.length ? { emotes } : {}),
       ...(kind === 'yt_gift' ? { giftName, giftImageUrl } : {}),
       ...(kind === 'membership' ? memberEvent : {}),
       ...(giftCount > 0 ? { giftCount } : {}),

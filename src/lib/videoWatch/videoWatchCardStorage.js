@@ -12,6 +12,7 @@
  */
 
 import { ytAuthorsFromCommentRows, unifyYtCommentPersonIds } from '../youtube/ytCommentFeedStore.js';
+import { videoEmotesOfRows } from '../youtube/ytChatEmote.js';
 import { attachVideoCommentsToPeople } from './videoCommentDetail.js';
 import { storedVideoCommentTimeText } from './videoCommentRows.js';
 import { buildViewerBehaviorBoard, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
@@ -96,12 +97,13 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     avatarUrl: String(a.avatarUrl || '').trim(),
     commentCount: Number(a.commentCount) > 0 ? Math.floor(Number(a.commentCount)) : 1,
     at: Number(a.postedAtMs || a.at) > 0 ? Math.floor(Number(a.postedAtMs || a.at)) : 0,
+    ...(a.giftCount ? { giftCount: a.giftCount } : {}),
     handle: String(a.handle || '').trim(),
     channelId: String(a.channelId || '').trim(),
     ...(a.login ? { login: String(a.login) } : {}),
     ...(a.verified === true ? { verified: true } : {}),
   })), comments);
-  return buildViewerBehaviorBoard({
+  const board = buildViewerBehaviorBoard({
     cap: Math.max(VIEWER_BEHAVIOR_GRID_CAP, people.length),
     visiblePeople: people,
     historyReady: !!card.behavior?.historyReady,
@@ -111,4 +113,5 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     platform,
     contentKind: 'video',
   });
+  return { ...board, ...videoEmotesOfRows([card.behavior, ...list]) };
 }

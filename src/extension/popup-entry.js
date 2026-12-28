@@ -15430,7 +15430,10 @@ async function refresh() {
 
   if (treatAsNoActiveWatch) {
     if (!isFreshRefresh()) return;
-    if (isListPageWithoutStream()) _storyUserLaneLastTiledLid = ''; // 一覧へ戻ったのは確か。空の瞬間に顔を守る仕組みで、前の投稿の人を残さない
+    if (isListPageWithoutStream()) {
+      _storyUserLaneLastTiledLid = ''; // 一覧へ戻ったのは確か。空の瞬間に顔を守る仕組みで、前の投稿の人を残さない
+      dismissInitialLoadShade(); // 一覧では待っても配信のデータは来ない。案内が出たら「読み込み中」の幕を閉じる
+    }
     resetPerBroadcastPopupCachesIfLiveIdChanged('');
     const pinnedStream = new URLSearchParams(location.search).get('stream') || '';
     if (liveEl) liveEl.textContent = pinnedStream ? 'この配信の記録がありません' : '（ニコ生watchを開いてください）';

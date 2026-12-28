@@ -34,6 +34,7 @@ import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
 import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
 import { coveredBubbleIndexes } from './bubblePlacement.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
+import { paintVenueBubbleText } from './venueBubbleText.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
@@ -238,7 +239,7 @@ export function createVenuePickupBanner(doc) {
  *
  * @param {{ entry?: any, why?: string }|null|undefined} picked pickTickerHighlightEntry の戻り
  * @param {{ maxChars?: number }} [opts]
- * @returns {{ text: string, meta: string, empty: boolean, speaker: any }}
+ * @returns {{ text: string, meta: string, empty: boolean, speaker: any, segments?: unknown }}
  */
 export function buildVenuePickupView(picked, opts = {}) {
   const maxChars = Math.max(8, Math.floor(Number(opts.maxChars) || 60));
@@ -268,12 +269,36 @@ export function buildVenuePickupView(picked, opts = {}) {
       speaker: null
     };
   }
+  const segments = Array.isArray(e?.segments) ? cutSegments(e.segments, maxChars) : null;
   const chars = Array.from(raw);
   const text = chars.length > maxChars ? `${chars.slice(0, maxChars).join('')}…` : raw;
   // 誰の発言かを添える(匿名は名前を出さない=無い名前を捏造しない)。
   const speakerMeta = speaker ? [String(speaker.name || ''), String(speaker.idLine || '')].filter(Boolean).join(' ・ ') : '';
   const meta = isGift ? '🎁 ギフト' : (speakerMeta || giftName || '');
-  return { text, meta, empty: false, speaker };
+  return { text, meta, empty: false, speaker, ...(segments ? { segments } : {}) };
+}
+
+/**
+ * 絵文字の入った本文を、絵文字1つを1文字と数えて切る(名前の途中で切ると、絵が文字に戻る)。
+ * @param {{ t: string, v?: string }[]} segments streamEmotes.js の部品
+ * @param {number} max
+ */
+function cutSegments(segments, max) {
+  let left = max;
+  const out = [];
+  for (const sg of segments) {
+    if (left <= 0) return [...out, { t: 'text', v: '…' }];
+    if (sg.t !== 'text') {
+      out.push(sg);
+      left -= 1;
+      continue;
+    }
+    const chars = Array.from(String(sg.v || ''));
+    out.push(chars.length > left ? { t: 'text', v: `${chars.slice(0, left).join('')}…` } : sg);
+    if (chars.length > left) return out;
+    left -= chars.length;
+  }
+  return out;
 }
 
 /** 枠ごとの、いま出している中身。 @type {WeakMap<HTMLElement, any>} */
@@ -346,13 +371,13 @@ function breakUrlsAtSlash(body) {
  *   ちらつき7版の真犯人だった、という既存の教訓に倣う)。
  *
  * @param {{ root: HTMLElement, body: HTMLElement, meta: HTMLElement, face?: HTMLElement|any, ico?: HTMLElement|any }|null|undefined} els
- * @param {{ text: string, meta: string, empty: boolean, speaker?: any }} view
+ * @param {{ text: string, meta: string, empty: boolean, speaker?: any, segments?: unknown }} view
  * @returns {boolean} DOM を書き換えたら true
  */
 export function applyVenuePickupView(els, view) {
   if (!els || !els.root || !els.body) return false;
   const sp = view?.speaker && typeof view.speaker === 'object' ? view.speaker : null;
-  const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}`;
+  const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}|${view?.segments ? 'p' : ''}`;
   if (els.root.dataset.nlPickupKey === key) return false;
   els.root.dataset.nlPickupKey = key;
   shownViews.set(els.root, view);
@@ -366,8 +391,8 @@ export function applyVenuePickupView(els, view) {
       els.ico.setAttribute('hidden', '');
     }
   }
-  els.body.textContent = String(view?.text || '');
-  if (/https?:\/\//.test(els.body.textContent)) breakUrlsAtSlash(els.body);
+  paintVenueBubbleText(els.body, String(view?.text || ''), view?.segments);
+  if (!view?.segments && /https?:\/\//.test(els.body.textContent)) breakUrlsAtSlash(els.body);
   if (els.meta) {
     els.meta.textContent = String(view?.meta || '');
     // 数値IDだけユーザーページへのリンク(匿名・ギフトは href なし=リンクにしない)。

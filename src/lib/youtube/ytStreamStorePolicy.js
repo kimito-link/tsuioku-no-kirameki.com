@@ -5,6 +5,7 @@ import { assignYtCommentLane } from './ytLaneAssign.js';
 import { ytHandleLivePath } from './ytPageMeta.js';
 import { normalizePlatformStats } from '../platform/platformStats.js';
 import { appendFollowerSample } from '../platform/followerCountSample.js';
+import { ytEmoteUrl } from '../platform/streamEmotes.js';
 import {
   createYtSupportRankingAccumulator,
   applyYtSupportRankingDelta,
@@ -312,7 +313,8 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
  * @param {string} videoId
  * @param {any[]} incomingItems
  * @param {number} [nowMs]
- * @param {{ keepEmotes?: boolean }} [opts] keepEmotes: 会場へ先に届ける行だけ絵文字の画像を残す。保存には残さない。
+ * @param {{ keepEmotes?: boolean }} [opts] keepEmotes: 会場へ先に届ける行だけ絵文字の画像を残す。保存には残さない(Twitch・Kick は名前と絵の一覧を別に覚える)。
+ *   YouTube だけは保存にも残す。メンバー限定の名前(_kusa)は別のチャンネルにもあり、一覧にすると違う絵になる。
  * @returns {any[]}
  */
 export function prepareYtCommentsForIdb(videoId, incomingItems, nowMs = Date.now(), opts = {}) {
@@ -336,7 +338,7 @@ export function prepareYtCommentsForIdb(videoId, incomingItems, nowMs = Date.now
     seenPks.add(pk);
 
     const { emotes, ...withoutEmotes } = item;
-    const body = keepEmotes && Array.isArray(emotes) && emotes.length ? { ...withoutEmotes, emotes } : withoutEmotes;
+    const body = Array.isArray(emotes) && emotes.length && (keepEmotes || ytEmoteUrl(emotes[0]?.url)) ? { ...withoutEmotes, emotes } : withoutEmotes;
     records.push({
       ...body,
       id: commentId,

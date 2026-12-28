@@ -1205,8 +1205,8 @@ function rememberYtCommentOwners(videoId, res) {
 }
 
 const KEY_BACKFILL_STATE = 'yt_backfill_state';
-/** 読み方の版。上げると、前の読み方で済み・打ち切りにした配信(1週間以内)も読み直す。2 = 「全部」とジュエルのギフトを読む(2026-12-25) */
-const BACKFILL_READER = 2;
+/** 読み方の版。上げると、前の読み方で済み・打ち切りにした配信(1週間以内)も読み直す。2 = 「全部」とジュエルのギフトを読む(2026-12-25)。3 = 最後まで読めたときだけ済みにする(2026-12-28) */
+const BACKFILL_READER = 3;
 /** @param {Record<string, any>} state @param {string} vid */
 const backfillStateOf = (state, vid) => (state[vid]?.reader === BACKFILL_READER ? state[vid] : {});
 /**
@@ -1961,7 +1961,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const prev = backfillStateOf(state, vid);
       state[vid] = { ...prev, reader: BACKFILL_READER, status: 'running', lastTryAt: now, tries: Number(prev.tries || 0) + 1 };
       await chrome.storage.local.set({ [KEY_BACKFILL_STATE]: state });
-      return { videoId: vid, endedAt: Number(summaries[vid]?.endedAt || 0) };
+      return { videoId: vid, endedAt: Number(summaries[vid]?.endedAt || 0), resume: prev.resume || null };
     })
       .then((res) => sendResponse(res))
       .catch(() => sendResponse({ videoId: '' }));
@@ -2029,6 +2029,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
     return true;
   }
+  // 長い配信を途中まで読んだ所。タブを閉じても次はここから読む。読めている間は、ほかのタブが同じ配信を読み始めない(lastTryAt)
+  if (message.type === 'YT_BACKFILL_PROGRESS') {
+    runSerialized(async () => {
+      const { videoId, resume } = message.payload || {};
+      const state = (await chrome.storage.local.get(KEY_BACKFILL_STATE))[KEY_BACKFILL_STATE] || {};
+      if (!state[videoId]) return;
+      state[videoId] = { ...state[videoId], resume, lastTryAt: Date.now(), tries: 1 };
+      await chrome.storage.local.set({ [KEY_BACKFILL_STATE]: state });
+    })
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
   if (message.type === 'YT_BACKFILL_DONE') {
     runSerialized(async () => {
       const payload = message.payload || {};
@@ -2044,6 +2057,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         calls: Number(payload.calls || 0),
         reason: String(payload.reason || '').slice(0, 200),
       };
+      if (payload.status === 'done') delete state[videoId].resume;
       await chrome.storage.local.set({ [KEY_BACKFILL_STATE]: state });
     })
       .then(() => sendResponse({ ok: true }))

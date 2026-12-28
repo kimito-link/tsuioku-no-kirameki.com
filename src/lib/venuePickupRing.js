@@ -22,7 +22,7 @@ export const PICKUP_RING_MAX = 40;
 export const PICKUP_RING_MAX_AGE_MS = 120_000;
 
 /**
- * @typedef {{ userId: string, name: string, text: string, capturedAt: number, kind: string, speaker?: any }} PickupRow
+ * @typedef {{ userId: string, name: string, text: string, segments?: unknown, capturedAt: number, kind: string, speaker?: any }} PickupRow
  */
 
 /**
@@ -49,7 +49,7 @@ export function latestPickupRow(rows) {
  * 新着の発言をリングへ足した【新しい配列】を返す(入力は破壊しない)。
  *   - 本文が空の発言は足さない / 同じ key(コメント)は二重に足さない / 古い行は落とす / 上限で古い順に切る。
  * @param {ReadonlyArray<PickupRow & { key?: string }>|null|undefined} ring
- * @param {ReadonlyArray<{ key?: unknown, userId?: unknown, name?: unknown, text?: unknown }>|null|undefined} speeches 新着の発言(processSpeechRows の speeches)
+ * @param {ReadonlyArray<{ key?: unknown, userId?: unknown, name?: unknown, text?: unknown, segments?: unknown }>|null|undefined} speeches 新着の発言(processSpeechRows の speeches)
  * @param {number} nowMs
  * @param {{ max?: number, maxAgeMs?: number, resolveSpeaker?: (speech: any) => any }} [opts]
  *   resolveSpeaker: 発言者の情報セット(サムネ・ハンドル名・ID・リンク)を作る関数(venuePickupSpeaker.js)。行に speaker として持たせる。
@@ -70,7 +70,7 @@ export function appendPickupRows(ring, speeches, nowMs, opts = {}) {
     /** @type {any} */
     let speaker = null;
     try { speaker = typeof opts.resolveSpeaker === 'function' ? opts.resolveSpeaker(s) : null; } catch { speaker = null; }
-    base.push({ key, userId: String(s?.userId ?? '').trim(), name: String(s?.name ?? '').trim(), text, capturedAt: Number.isFinite(now) && now > 0 ? now : 0, kind: 'comment', speaker });
+    base.push({ key, userId: String(s?.userId ?? '').trim(), name: String(s?.name ?? '').trim(), text, segments: s?.segments, capturedAt: Number.isFinite(now) && now > 0 ? now : 0, kind: 'comment', speaker });
   }
   const fresh = Number.isFinite(now) && now > 0 ? base.filter((r) => now - toEpochMs(r.capturedAt) <= maxAge) : base;
   return fresh.length > max ? fresh.slice(fresh.length - max) : fresh;
