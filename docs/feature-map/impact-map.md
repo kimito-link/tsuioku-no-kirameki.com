@@ -5,7 +5,7 @@
 > **波及機能数(blast radius)が多いファイルほど、変更時の影響が大きい**(共有部品)。
 > 実装前にここで「触るファイルが何に波及するか」を確認すると誤前提を潰せる。
 
-## ⚠️ 影響大（3機能以上に波及・401 ファイル）
+## ⚠️ 影響大（3機能以上に波及・402 ファイル）
 
 ここを変えると複数の実行コンテキストに影響する。変更時は各 feature の動作確認を。
 
@@ -365,6 +365,7 @@
 - `src/lib/userLaneMergeGiftThrowers.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/userProfileLinkHtml.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/userThumbGrid.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
+- `src/lib/venueBubbleText.js` → **3 機能**: 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / 会場モード(standalone)
 - `src/lib/venueBubbleVoiceHold.js` → **3 機能**: 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / 会場モード(standalone)
 - `src/lib/venueCrowdFramePolicy.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/venueDomCensus.js` → **3 機能**: 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone)
@@ -771,6 +772,7 @@
 | `src/lib/userLaneMergeGiftThrowers.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/userProfileLinkHtml.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/userThumbGrid.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
+| `src/lib/venueBubbleText.js` | 3 | 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / 会場モード(standalone) |
 | `src/lib/venueBubbleVoiceHold.js` | 3 | 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / 会場モード(standalone) |
 | `src/lib/venueCrowdFramePolicy.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/venueDomCensus.js` | 3 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 会場モード(standalone) |
@@ -826,7 +828,6 @@
 | `src/extension/venueBar.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/extension/venueBubblePlacer.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/extension/venueBubbleSeatWait.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
-| `src/extension/venueBubbleText.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/extension/venueClientWidthCache.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/extension/venueDockLayout.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/extension/venueEmptyMessage.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
@@ -1672,6 +1673,7 @@
 | `src/lib/yieldToBrowserPaint.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/exportStoredComments.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/youtubeExportTabMatch.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/youtube/ytChatEmote.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytChatParse.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytCommentFeedStore.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytCommentFeedTabSignal.js` | 1 | ポップアップ(応援レーン) |

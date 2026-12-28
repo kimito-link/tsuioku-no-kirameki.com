@@ -883,6 +883,7 @@
     "src/lib/youtube/exportStoredComments.js",
     "src/lib/youtube/youtubeExportTabMatch.js",
     "src/lib/youtube/ytChannelUrl.js",
+    "src/lib/youtube/ytChatEmote.js",
     "src/lib/youtube/ytChatParse.js",
     "src/lib/youtube/ytCommentFeedStore.js",
     "src/lib/youtube/ytCommentFeedTabSignal.js",

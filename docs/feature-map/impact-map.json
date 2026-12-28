@@ -5978,6 +5978,20 @@
       ]
     },
     {
+      "file": "src/lib/venueBubbleText.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "pickup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "PICK UP だけの別ウィンドウ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/venueBubbleVoiceHold.js",
       "featureCount": 3,
       "features": [
@@ -6717,18 +6731,6 @@
     },
     {
       "file": "src/extension/venueBubbleSeatWait.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/extension/venueBubbleText.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -15587,6 +15589,16 @@
     },
     {
       "file": "src/lib/youtube/youtubeExportTabMatch.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytChatEmote.js",
       "featureCount": 1,
       "features": [
         "popup"
