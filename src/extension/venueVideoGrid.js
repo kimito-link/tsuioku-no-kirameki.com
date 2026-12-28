@@ -11,7 +11,7 @@ import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { onNegativeVisibilityChange } from '../lib/moodPrefs.js';
-import { buildVideoVenueGridModel, videoSeatSig, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint, isVideoCommentsNeverRead } from '../lib/videoVenueGrid.js';
+import { buildVideoVenueGridModel, videoSeatSig, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint, videoGridHintWhileFeed, isVideoCommentsNeverRead } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoFeedWallErrorText, videoFeedPhase, videoFeedExhausted, videoFeedEndLine, VIDEO_FEED_END_DONE, videoCommentFeedMore, videoCommentFeedBarHtml, videoHasNoComments, VIDEO_NO_COMMENTS_TEXT, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
@@ -507,7 +507,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     const none = videoHasNoComments(st, board?.commentTotal);
     const loading = !none && (!!(st && (st.loading || st.retrying)) || (!!videoGridPrimedKey && !!st && !st.needsOpen && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
-    const text = loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint;
+    const text = loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : videoGridHintWhileFeed(hint, st);
     setTextWithLoading(videoGridCaption, text);
     setTextWithLoading(videoGridEmpty, text);
     videoGridCaption.dataset.guide = 'hint';
