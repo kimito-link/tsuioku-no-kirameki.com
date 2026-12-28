@@ -275,7 +275,13 @@ describe('ギフトや加入だけの人(keepSupportOnly)', () => {
   it('件数 0 で残り、コメントした人の件数には足さない', () => {
     const live = createLiveAggregateComments({ requireText: true, keepSupportOnly: true });
     live(rows.slice(0, 1));
-    expect(live(rows).map((r) => [r.nickname, r.count])).toEqual([['はな', 1], ['くにじゅう', 0]]);
+    expect(live(rows).map((r) => [r.nickname, r.count])).toEqual([['くにじゅう', 0], ['はな', 1]]);
+  });
+
+  it('コメントした人の最後の発言は、ギフトの行では替わらない', () => {
+    const last = (/** @type {any[]} */ list) => aggregateCommentsByUser(list, { requireText: true, keepSupportOnly: true }).find((r) => r.userKey === 'u1');
+    expect(last(rows)).toMatchObject({ lastText: 'こんにちは', lastAt: 1, count: 1 });
+    expect(last([rows[2], rows[0]])).toMatchObject({ lastText: 'こんにちは', lastAt: 1, count: 1 });
   });
 
   it('付けなければ、今までどおり入らない', () => {

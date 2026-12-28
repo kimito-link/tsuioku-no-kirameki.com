@@ -114,7 +114,8 @@ export function createAggregateCommentsFolder(options) {
           if (!row.nickname) row.nickname = nickname;
           else if (nickname.length > row.nickname.length) row.nickname = nickname;
         }
-        if (capturedAt >= row.lastAt) {
+        // コメントした人の「最後の発言」は、ギフトの行では替えない
+        if (supportOnly ? row.count === 0 && capturedAt >= row.lastAt : row.count === 1 || capturedAt >= row.lastAt) {
           row.lastAt = capturedAt;
           row.lastText = text.length > 60 ? `${safeSlice(text, 60)}…` : text;
           if (userKey !== UNKNOWN_USER_KEY && avatarCandidate) row.avatarUrl = avatarCandidate;
