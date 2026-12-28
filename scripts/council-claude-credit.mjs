@@ -1,0 +1,147 @@
+// council-claude-credit.mjs — 会議の統括・統合の席に Claude を、Ultra の「毎月 $200 の API クレジット」で座らせる（2026-12-29）。
+//
+// なぜ要るか: クレジットは前払い・持ち越しなしで、ほぼ毎月使わずに消えていた（claude_credit.py 冒頭）。
+//   会議の統合（全員の回答を1案にまとめる工程）は質が結論を左右するので、消えるお金で一番強い頭脳を座らせる。
+//
+// 新しい課金を起こさないための決まり（どれも web-ios-android/docs/ai-workflows/tools/claude_credit.py と同じ）:
+//   - 鍵はユーザー環境変数 ANTHROPIC_CREDIT_API_KEY。ANTHROPIC_API_KEY は使わない・PC 全体に置かない。
+//     鍵はこのファイルの1リクエストの x-api-key にだけ載せる（子プロセスにも渡さない）。
+//   - 帳簿は claude_credit.py と同じ <LOCALAPPDATA>/llm-proxy/claude-credit-ledger.jsonl。dispatch の claude-api と財布を共有する。
+//   - 使ってよい額も同じ: 毎月18日(JST)始まりのサイクルで $140、次の付与日の4日前から $195（残しても消えるため）。
+//     環境変数 CLAUDE_CREDIT_CYCLE_DAY / CLAUDE_CREDIT_BUDGET_USD / CLAUDE_CREDIT_LAST_DAYS_BUDGET_USD も同じ名前で効く。
+//   - 1回の上限 COUNCIL_CLAUDE_MAX_USD（既定 $0.50）。呼ぶ前に最悪の費用を見積もり、上限か残りを超えるなら呼ばない。
+//   - 上限に達したら席に着かない（meeting.mjs は従来の統合順へ落ちる）。
+//   - Claude Code 経由（購入残高から引かれる）は使わない。Messages API を直接呼ぶ（クレジットの対象）。
+//
+// 料金（$/100万トークン）: Opus 5.6・5.5 とも入力 $4・出力 $20（claude_credit.py の DEFAULT_MODEL 注記・12/29 確認）。
+//   表に無いモデルは呼ばない（費用を記録できないまま使うと上限が効かない）。
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export const KEY_ENV = 'ANTHROPIC_CREDIT_API_KEY';
+export const DEFAULT_MODEL = 'claude-opus-5-6';
+
+/** $/100万トークン。キャッシュは使わない（会議の入力は毎回ちがう）。 */
+export const PRICES = {
+  'claude-opus-5-6': { in: 4, out: 20 },
+  'claude-opus-5-5': { in: 4, out: 20 },
+};
+
+const num = (v, d) => (String(v ?? '').trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+const CYCLE_DAY = () => num(process.env.CLAUDE_CREDIT_CYCLE_DAY, 18);
+const BUDGET = () => num(process.env.CLAUDE_CREDIT_BUDGET_USD, 140);
+const LAST_DAYS_BUDGET = () => num(process.env.CLAUDE_CREDIT_LAST_DAYS_BUDGET_USD, 195);
+const LAST_DAYS = 4;
+const JST_MS = 9 * 3600 * 1000;
+/** 統合の出力上限。3000 では手順4つ＋4見出しを書き切れず途中切れした（12/29 の比較）。6000 で 2/2・2852字/1950字・$0.12/$0.08。 */
+export const CREDIT_SYNTH_MAX_TOKENS = 6000;
+/** ふつうの回答（400〜900字の依頼）の出力上限。1600 だと日本語で切れる余地があるので少し広げる。 */
+export const CREDIT_ANSWER_MAX_TOKENS = 2400;
+export const MAX_USD_PER_CALL = () => num(process.env.COUNCIL_CLAUDE_MAX_USD, 0.5);
+
+export function ledgerPath() {
+  const base = path.join(process.env.LOCALAPPDATA || os.homedir(), 'llm-proxy');
+  return path.join(base, 'claude-credit-ledger.jsonl');
+}
+
+/** このサイクルの [始まり, 次の付与日] を、JST の CYCLE_DAY 0:00 で（UTC の Date として）返す。 */
+export function cycleBounds(now = new Date()) {
+  const day = CYCLE_DAY();
+  const j = new Date(now.getTime() + JST_MS); // UTC の各欄を JST の暦として読む
+  let y = j.getUTCFullYear();
+  let m = j.getUTCMonth();
+  if (j.getUTCDate() < day) { m -= 1; if (m < 0) { m = 11; y -= 1; } }
+  const start = new Date(Date.UTC(y, m, day) - JST_MS);
+  const next = new Date(Date.UTC(m === 11 ? y + 1 : y, (m + 1) % 12, day) - JST_MS);
+  return [start, next];
+}
+
+export function budgetNow(now = new Date()) {
+  const [, next] = cycleBounds(now);
+  return (next.getTime() - now.getTime()) <= LAST_DAYS * 86400000 ? LAST_DAYS_BUDGET() : BUDGET();
+}
+
+export function spentThisCycle(now = new Date(), file = ledgerPath()) {
+  const [start] = cycleBounds(now);
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return 0; }
+  let total = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const rec = JSON.parse(line);
+      if (Date.parse(rec.at) >= start.getTime()) total += Number(rec.cost_usd) || 0;
+    } catch { /* 壊れた行は数えない（claude_credit.py と同じ） */ }
+  }
+  return Math.round(total * 10000) / 10000;
+}
+
+/** 使ってよい残り（ドル）。 */
+export function leftUsd(now = new Date(), file = ledgerPath()) {
+  return Math.max(0, budgetNow(now) - spentThisCycle(now, file));
+}
+
+/** 席に着けない理由（着けるなら null）。 */
+export function unavailableReason({ model = DEFAULT_MODEL, now = new Date(), file = ledgerPath(), env = process.env } = {}) {
+  if (!env[KEY_ENV]) return `${KEY_ENV} が無い`;
+  if (!PRICES[model]) return `料金表に無いモデル ${model}（費用を記録できないので呼ばない）`;
+  const left = leftUsd(now, file);
+  if (left < MAX_USD_PER_CALL()) return `API クレジットの残り $${left.toFixed(2)} が1回の上限 $${MAX_USD_PER_CALL()} を下回った（帳簿 ${file}）`;
+  return null;
+}
+
+/** 日本語は1字≒1.3トークンで見積もる（council-synth.mjs の TOKENS_PER_CHAR と同じ・多めに出る側）。 */
+export function worstCaseUsd(model, promptChars, maxTokens) {
+  const p = PRICES[model];
+  if (!p) return Infinity;
+  return (Math.ceil(promptChars * 1.3) * p.in + maxTokens * p.out) / 1e6;
+}
+
+export function costOfUsage(model, usage = {}) {
+  const p = PRICES[model];
+  if (!p || !usage) return 0;
+  const inTok = (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + (usage.cache_read_input_tokens || 0);
+  return Math.round((inTok * p.in + (usage.output_tokens || 0) * p.out)) / 1e6;
+}
+
+export function record(cost, model, ok, file = ledgerPath()) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const at = new Date(Date.now() + JST_MS).toISOString().replace(/\.\d{3}Z$/, '+09:00');
+  fs.appendFileSync(file, JSON.stringify({ at, cost_usd: cost || 0, model, cwd: 'council', ok: !!ok }) + '\n');
+}
+
+/**
+ * クレジットの鍵で Messages API を1回呼ぶ。帳簿の上限と1回の上限を呼ぶ前に確かめ、使った額を帳簿に書く。
+ * 戻り値は本文。失敗は例外（meeting.mjs の席の失敗として扱われる）。
+ */
+export async function creditChat(model, prompt, system = '', timeoutMs = 180000, maxTokens = 1600, { file = ledgerPath(), onUsage } = {}) {
+  const why = unavailableReason({ model, file });
+  if (why) throw new Error('claude-credit: ' + why);
+  const est = worstCaseUsd(model, String(prompt).length + String(system || '').length, maxTokens);
+  const cap = Math.min(MAX_USD_PER_CALL(), leftUsd(new Date(), file));
+  if (est > cap) throw new Error(`claude-credit: 見積もり $${est.toFixed(3)} が上限 $${cap.toFixed(2)} を超えるので呼ばない`);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const body = { model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] };
+    if (system) body.system = system;
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env[KEY_ENV], 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    const cost = costOfUsage(model, j.usage);
+    const text = (j?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+    const ok = r.ok && !j.error && !!text && j.stop_reason !== 'max_tokens';
+    // 失敗でも usage があれば請求されているので記録する（上限を正しく効かせるため）。
+    if (j.usage) record(cost, model, ok, file);
+    if (onUsage) onUsage({ cost, usage: j.usage || null, stop: j.stop_reason || null });
+    if (!r.ok || j.error) throw new Error('HTTP ' + r.status + ' ' + (j.error?.message || JSON.stringify(j).slice(0, 160)));
+    if (!text) throw new Error('empty content');
+    if (j.stop_reason === 'max_tokens') throw new Error(`truncated (stop_reason=max_tokens, out_tokens=${j.usage?.output_tokens}, max_tokens=${maxTokens})`);
+    return text;
+  } finally { clearTimeout(timer); }
+}
