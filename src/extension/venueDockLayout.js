@@ -154,6 +154,15 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     .nlsb-seating > .nlsb-compose { flex-wrap: wrap; }
     .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex-basis: calc(100% - 80px); }
   }
+  /* スマホの幅では「PICK UP を前へ」が増えると「閉じる」が切れるので、その間は場の空気と参加者を譲る */
+  @media (width < 480px) {
+    .nlsb-bar:has(.nlsb-pickup-front-btn:not([hidden])) {
+      gap: 4px;
+      padding-inline: 4px;
+      > :is(.nlsb-atm, .nlsb-title) { display: none; }
+      > .nlsb-move-grip { margin-inline: 0; }
+    }
+  }
   /* 発言欄の無いページ(ニコ動の動画など)では、ボタンだけが下の端に並ぶ */
   .nlsb-seating > .nlsb-tools {
     grid-area: compose;

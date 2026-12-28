@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (327)
+- 📁 **.cross-review/** (329)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -377,6 +377,7 @@
   - `20261228-283f2868.json`
   - `20261228-2a8ab97b.json`
   - `20261228-2c4c5409.json`
+  - `20261228-3569141d.json`
   - `20261228-396e9fb3.json`
   - `20261228-5289f35a.json`
   - `20261228-568b064a.json`
@@ -391,6 +392,7 @@
   - `20261228-ab1a300e.json`
   - `20261228-be831219.json`
   - `20261228-c257fc35.json`
+  - `20261228-cc08e7ca.json`
   - `20261228-d743e23b.json`
   - `20261228-e198a71f.json`
 - 📁 **.pending-changelog/** (1)
@@ -1703,7 +1705,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4000)
+- 📁 **src/** (4001)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1740,7 +1742,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (338)
+  - 📁 **extension/** (339)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2043,6 +2045,7 @@
     - `venueWindowVideo.js` — 別ウィンドウの会場の映像の枠と、そのボタン。出せるサービスと並びは lib の venueWindowVideo.js。
     - `venueWindowVideo.test.js`
     - `videoBoardSafety2263.test.js`
+    - `videoEmotesBeforePaint.test.js`
     - `videoLanePressWhileRepaint.test.js`
     - `videoSeatFace.test.js`
     - `viewerBehaviorBoardInfluence.test.js`
@@ -5796,7 +5799,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (262)
+- 📁 **tests/** (263)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5810,7 +5813,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (240)
+  - 📁 **e2e/** (241)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5837,6 +5840,7 @@
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
     - `caster-follower-count.spec.js`
+    - `celebration-words-by-service.spec.js`
     - `comeview-all-platforms.spec.js`
     - `comeview-count-reread.spec.js`
     - `comeview-follow-live.spec.js`

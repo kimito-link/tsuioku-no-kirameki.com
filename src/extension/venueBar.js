@@ -2632,9 +2632,10 @@ export function mountVenueBarButton(options = {}) {
   header.append(statStrip.el);
   // ボタンは最初から見せ、入りきらない分だけ「メニュー」へ(venueMenu.js)。OBS のときの閉じるは display:none 済みなので出ない
   const windowOnly = [...(venueWindowBtn ? [venueWindowBtn] : []), ...(windowVideo?.buttons || [])];
+  const pickupFrontBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'nlsb-comeview-btn nlsb-pickup-front-btn', hidden: true }); // 中身は venuePickupLayer.js
   const updateBadge = isObsCapture ? null : createUpdateBadge(document);
   const controls = createVenueControls(seating, {
-    windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, ...(updateBadge ? [updateBadge.button, updateBadge.panel] : []), close],
+    windowButtons: [venueScaleButton, ...(tuckBtn ? [tuckBtn] : []), venueMaximize.button, ...windowOnly, pickupFrontBtn, ...(updateBadge ? [updateBadge.button, updateBadge.panel] : []), close],
     windowMenuButtons: [venueScaleButton, venueMaximize.button, ...windowOnly],
     tools: [...(giftBtn ? [giftBtn] : []), comeviewBtn, rosterBtn, diagBtn], menuButtons: [createWatchOverButton(document)],
     voiceButton: voiceBtn,
@@ -2753,7 +2754,7 @@ export function mountVenueBarButton(options = {}) {
     const width = pickupDrag.scaleWidth(venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth)); // 大きさのボタンで広げた分(venuePickupDrag.js)
     if (width > 0) pickupEls.root.style.setProperty('width', `${width}px`, 'important');
     else pickupEls.root.style.removeProperty('width');
-    const up = venueMaximize.isMaximized() && !pickupDrag.moved() ? venuePickupMaximizedRoom(pickupEls.root.offsetHeight, window.innerHeight) : { room: 0, top: 0 };
+    const up = venueMaximize.isMaximized() && !pickupDrag.moved() && !pickupDrag.behind() ? venuePickupMaximizedRoom(pickupEls.root.offsetHeight, window.innerHeight) : { room: 0, top: 0 };
     root.style.setProperty('--nlsb-pickup-room', `${up.room}px`);
     if (up.room) at = { left: Math.round(layout.width / 2), top: up.top, width };
     else if (at) { // 幅を書いたあとの高さで測り、会場の箱に掛かるなら箱の外へ
@@ -2764,7 +2765,7 @@ export function mountVenueBarButton(options = {}) {
     pickupDrag.place(at); // v0.1.1899 ドラッグで置いた位置があればそこ・無ければ自動位置(venuePickupDrag.js)
   }
   const pickupWindow = createVenuePickupWindow(pickupEls, () => pickupDrag.placeSoon()); // PICK UP だけの別ウィンドウ(ほかのモニターへ)
-  const pickupDrag = attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) => { if (!speechPanel.hidden) closeSpeechPanel(); void openSpeechPanelFor(who); }, pickupWindow); // ドラッグで動かし位置を覚える・resize で置き直す・顔/名前クリックでその人の発言パネル(v0.1.1900)
+  const pickupDrag = attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) => { if (!speechPanel.hidden) closeSpeechPanel(); void openSpeechPanelFor(who); }, pickupWindow, pickupFrontBtn); // ドラッグで動かし位置を覚える・resize で置き直す・顔/名前クリックでその人の発言パネル(v0.1.1900)
   pickupDrag.avoid(seating);
   pickupVoice = createVenuePickupVoiceLink({
     getLiveId: liveIdFromPathname,
@@ -2810,7 +2811,7 @@ export function mountVenueBarButton(options = {}) {
     bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
   } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }, (by) => { // 吹き出しも箱と1枚で運ぶ(席から置いていかれない)
     charaCarry.follow(by);
-    if (by) bubbleCarry.to(by.dx, by.dy);
+    if (by) { bubbleCarry.to(by.dx, by.dy); pickupDrag.unclip(); }
     else { bubbleCarry.end(); repositionAllBubbles(); }
   }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
