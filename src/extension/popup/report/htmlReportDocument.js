@@ -63,6 +63,7 @@ import { resolveReportUserThumbSrc } from '../../../lib/reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from '../../../lib/userThumbGrid.js';
 import { buildReportThumbedUsersSectionHtml } from '../../../lib/reportThumbedUsersSectionHtml.js';
 import { isYtPseudoLvShape } from '../../../lib/youtube/ytPseudoLv.js';
+import { pseudoLvReportWatchUrl } from '../../../lib/reportPseudoLvWatchUrl.js';
 import { marketingViewFor, awardAllDescriptionForKind } from '../../../lib/platform/marketingPlatformPlan.js';
 import { computeKiramekiAwards } from '../../../lib/kiramekiAwards.js';
 import { buildKiramekiAwardsSectionHtml, KIRAMEKI_AWARDS_CSS } from '../../../lib/kiramekiAwardsSectionHtml.js';
@@ -591,7 +592,11 @@ export async function buildHtmlReportDocument(
   const exportedAtIso = new Date().toISOString();
   const exportedAtJst = formatDateTime(Date.now());
   const safeLiveId = escapeHtml(liveId);
-  const safeWatchUrl = escapeHtml(watchUrl || snapshot?.url || '-');
+  // 疑似 lv(Twitch・YouTube など)は本当の配信のページだけ。分からなければ URL の行を出さない(ニコ生の作り物の住所を出さない)。
+  const pseudoLvUrl = isYtPseudoLvShape(liveId);
+  const pseudoWatchUrl = pseudoLvUrl ? pseudoLvReportWatchUrl(liveId, [snapshot?.url, watchUrl]) : '';
+  const hideWatchUrl = pseudoLvUrl && !pseudoWatchUrl;
+  const safeWatchUrl = escapeHtml(pseudoLvUrl ? pseudoWatchUrl : watchUrl || snapshot?.url || '-');
   const safeTitle = escapeHtml(snapshot?.title || '-');
   const safeBroadcastTitle = escapeHtml(
     snapshot?.broadcastTitle || snapshot?.title || '-'
@@ -1708,7 +1713,7 @@ export async function buildHtmlReportDocument(
       ${embed ? '' : `<header class="hero">
         <h1>君斗りんくの追憶のきらめき HTMLレポート <span class="pill">${safeLiveId}</span></h1>
         <p>出力日時: ${escapeHtml(exportedAtJst)} / ISO: ${escapeHtml(exportedAtIso)}</p>
-        <p class="mono">watch URL: ${safeWatchUrl}</p>
+        ${hideWatchUrl ? '' : `<p class="mono">watch URL: ${safeWatchUrl}</p>`}
       </header>`}
 
       ${embed ? '' : participationLeadHtml}
@@ -1761,7 +1766,7 @@ export async function buildHtmlReportDocument(
               <tr><th>記録できた区間の長さ</th><td>${escapeHtml(durationLabel)}</td></tr>
               <tr><th>1分あたりのコメント（CPM）</th><td>${reportTiming.commentsPerMinute || '-'}</td></tr>
               <tr><th>配信者レベル</th><td>${reportTiming.broadcasterLevel != null ? `LV${reportTiming.broadcasterLevel}` : '-'}</td></tr>
-              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.url || watchUrl || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>
+              ${hideWatchUrl ? '' : `<tr class="search-item" data-search="${escapeAttr(String((pseudoLvUrl ? pseudoWatchUrl : snapshot?.url || watchUrl) || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>`}
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>ページの題名</th><td>${safeTitle}</td></tr>
               <tr><th>保存コメント数</th><td>${comments.length}</td></tr>
               <tr><th>ユーザー別件数</th><td>${userRoomCountLabel}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>

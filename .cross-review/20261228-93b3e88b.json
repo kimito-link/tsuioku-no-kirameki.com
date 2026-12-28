@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "93b3e88b8459015396ecf92a82f8de5e93510c54",
+  "base": "e1ed4a3d75d61b848e633aa3e8f88dccfd3f6240",
+  "at": "2026-12-28T17:44:34+00:00",
+  "fixedBy": "claude",
+  "what": "レポートのコメント記録の章で、疑似 lv(Twitch・YouTube など)の概要の URL に本当の配信ページを出し、分からなければ行を出さない",
+  "why": "マーケの書き出しとスナップショットが疑似 lv から作ったニコ生の住所を渡し、関係のない住所がレポートに出ていた",
+  "focus": "ニコ生の出力が変わらないこと、http/https 以外の住所を出さないこと、ytLvMetaForLv の戻り値に watchUrl を足した影響",
+  "files": [
+    ".pending-changelog/report-pseudo-lv-url.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/htmlReportPseudoLvUrl.test.js",
+    "src/lib/reportPseudoLvWatchUrl.js",
+    "src/lib/youtube/ytLvKeyBridge.js",
+    "tests/e2e/report-pseudo-lv-url.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
