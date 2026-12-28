@@ -137,7 +137,8 @@ function amountText(row, spec) {
   if (!(Number.isFinite(amount) && amount > 0)) return '';
   if (spec.amount === 'viewers') return `${formatInt(amount)}人`;
   if (spec.amount === 'count') return `${formatInt(amount)}個`;
-  if (spec.amount === 'point') return `${formatInt(amount)}pt`;
+  // ニコ生・SHOWROOM は pt、ツイキャスは 🍡スコア(単位の正本は nativeCurrencyUnits.js・ほかの章と同じ言葉)
+  if (spec.amount === 'point') return `${formatInt(amount)}${nativeCurrencyUnitWord(spec.currency) || 'pt'}`;
   if (spec.amount === 'money') {
     const rounded = cur === 'JPY' || cur === 'BITS' || cur === 'KICKS' || Number.isInteger(amount)
       ? Math.round(amount)

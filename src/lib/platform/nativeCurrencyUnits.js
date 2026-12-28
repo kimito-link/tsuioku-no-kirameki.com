@@ -61,3 +61,14 @@ export function nativeCurrencyUnitOf(code) {
 export function nativeCurrencyUnitWord(code) {
   return nativeCurrencyUnitOf(code)?.unit || '';
 }
+
+/**
+ * そのサービスの応援の単位の言葉(ミクチャ・TikTok は「コイン」、ふわっちは「点」、ツイキャスは「スコア」)。
+ *   以前の版の記録だけの単位(legacy)は使わない。表に無いサービス(ニコ生など)は ''。
+ * @param {unknown} platformId
+ */
+export function nativeUnitWordOfPlatform(platformId) {
+  const id = String(platformId ?? '').trim().toLowerCase();
+  if (!id) return '';
+  return Object.values(NATIVE_CURRENCY_UNITS).find((u) => u.platform === id && !u.legacy)?.unit || '';
+}
