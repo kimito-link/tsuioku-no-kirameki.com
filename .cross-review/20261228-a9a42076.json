@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "a9a42076c8ed1232f3c4501107ffc66b656c7888",
+  "base": "a13912602129810d41daf69548af54fabfcdcd86",
+  "at": "2026-12-28T00:53:11+00:00",
+  "fixedBy": "claude",
+  "what": "コメビュの件数で、記録済みのコメントの読み直しを新着と数えないようにした",
+  "why": "テールが本体へ移って空になると、同じコメントの読み直しが新着扱いになり件数が横の欄より多く出ていた",
+  "focus": "本当の新着(連投・番号なし)を落としていないか、配信を移ったとき前の配信の行と比べていないか",
+  "files": [
+    ".pending-changelog/comeview-count-reread.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/comeviewCanonicalRead.js",
+    "src/lib/sameCommentOnEveryScreen.test.js",
+    "tests/e2e/comeview-count-reread.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

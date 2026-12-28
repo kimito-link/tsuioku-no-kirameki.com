@@ -23,6 +23,7 @@
 
 import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
+import { createStoredCommentIndex } from './storedCommentDedupeKey.js';
 import { normalizeStoredCommentEntries } from './storedCommentEntriesNormalize.js';
 
 /** @typedef {(rows: any[]) => { next: any[] }} FoldRows 同じコメントの写しを1行にまとめる(normalizeStoredCommentEntries の形) */
@@ -59,6 +60,33 @@ export function combineCanonicalComeviewRows(baseRows, tailRows, fold) {
  */
 export function pickCommentRowsNotIn(known, rows) {
   return rows.length ? mergeTailRowsIntoDisplay(known, rows, { lookbackAll: true }).slice(known.length) : rows;
+}
+
+/**
+ * もう数えたコメントの控え。takeNew は、控えのどれとも同じでない行だけを返し、返した行も控えに入れる。
+ *   テールは本体へ移すたびに空になるので、直前のテールとだけ比べると、本体に移った行の読み直しを新着と数えてしまう。
+ * @param {any[]} counted 直近の読み直しで数えた行
+ */
+export function createCountedCommentRows(counted) {
+  /** @type {any[]} */
+  const rows = [];
+  const index = createStoredCommentIndex((i) => rows[i]);
+  const add = (/** @type {any} */ row) => {
+    index.add(row, rows.length);
+    rows.push(row);
+  };
+  counted.forEach(add);
+  return {
+    /** @param {any[]} incoming @returns {any[]} */
+    takeNew(incoming) {
+      return incoming.filter((row) => {
+        const at = index.find(row);
+        if (at == null) add(row);
+        else index.join(row, at);
+        return at == null;
+      });
+    }
+  };
 }
 
 /**
