@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "c49acbef7602c276f9002d4003d42354e71fde8c",
+  "base": "e1ed4a3d75d61b848e633aa3e8f88dccfd3f6240",
+  "at": "2026-12-28T18:15:24+00:00",
+  "fixedBy": "claude",
+  "what": "レポートの単位の言葉をサービスごとに直す(ツイキャスの🍡をスコア・受取の注記をコイン/スコア/点)",
+  "why": "ツイキャスの応援が届いた瞬間が30ptと出てほかの章の30スコアと食い違い、受取の注記がミクチャ・TikTok・ツイキャス・ふわっちでも件数と pt だけと書いていた",
+  "focus": "ニコ生・SHOWROOM の字が1文字も変わらないか、単位の正本(nativeCurrencyUnits.js)から引けているか",
+  "files": [
+    ".pending-changelog/report-unit-word-score-coin.md",
+    "src/lib/estimatedViewerSpend.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "src/lib/platform/nativeCurrencyUnits.js",
+    "src/lib/platform/reportUnitWordPerPlatform.test.js",
+    "src/lib/platform/supportArrival.js",
+    "src/lib/platform/supportArrival.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
