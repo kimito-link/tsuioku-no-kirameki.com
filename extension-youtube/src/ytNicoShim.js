@@ -3283,6 +3283,8 @@ const ytEmotesByLv = new Map();
 function noteYtEmotes(lv, emotes) {
   for (const e of emotes || []) if (isEmoteName(e.name) && ytEmoteUrl(e.url)) ytEmotesByLv.set(lv, (ytEmotesByLv.get(lv) || new Map()).set(e.name, e.url));
 }
+// 横の欄の動画は、本文を記録の箱から戻して描く。箱の行は絵の一覧を持つカードより先に増えるので、描く側が描く前に渡す(viewerBehaviorBoardPaint.js)
+/** @type {any} */ (globalThis).__nlNoteVideoEmotes = (/** @type {string} */ videoKey, /** @type {any} */ emotes) => noteYtEmotes(pseudoLvForVideoId(videoKey), emotes);
 /** URL → 読めたか(読み込み中は Promise) @type {Map<string, boolean | Promise<boolean>>} */
 const emoteImgState = new Map();
 
