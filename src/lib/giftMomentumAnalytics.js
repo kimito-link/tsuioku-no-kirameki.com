@@ -558,11 +558,10 @@ export function analyzeGiftMomentum(input, options = {}) {
     })
     .slice(0, maxSenders);
 
+  // 時刻の分かるギフトがある人の「人ごとの記録」は時刻の分析に使わない。近似の件数・注記も、使った分だけ数える。
   const exactKeys = new Set(timingEvents.map((e) => e.key));
-  const timingSource = [
-    ...timingEvents,
-    ...approxEvents.filter((e) => !exactKeys.has(e.key))
-  ].sort((a, b) => a.at - b.at);
+  const usedApproxEvents = approxEvents.filter((e) => !exactKeys.has(e.key));
+  const timingSource = [...timingEvents, ...usedApproxEvents].sort((a, b) => a.at - b.at);
   const streamStart = resolveStreamStart(
     comments,
     timingSource.length ? timingSource[0].at : 0,
@@ -591,7 +590,7 @@ export function analyzeGiftMomentum(input, options = {}) {
   if (giftEvents.length) {
     dataNotes.push('ギフトの時刻は、配信中にこのPCへ届いた時刻を優先しています。');
   }
-  if (approxEvents.length) {
+  if (usedApproxEvents.length) {
     dataNotes.push('人ごとの記録だけがあるギフトの時刻は、見つけた時刻の目安です。');
   }
   if (officialGiftHistory.length || giftHistoryThrows.length) {
@@ -619,7 +618,7 @@ export function analyzeGiftMomentum(input, options = {}) {
       totalPoints: Math.round(totalPointsAll),
       knownPointRows,
       exactEventCount: timingEvents.length,
-      approxEventCount: approxEvents.length,
+      approxEventCount: usedApproxEvents.length,
       officialGiftPoints: Math.round(officialGiftPoints),
       topSenderSharePct: topShare
     },
