@@ -3,6 +3,8 @@
  * chrome.downloads の filename に渡す。パス区切り・禁止文字は除去する。
  */
 
+import { ytLvMetaForLv } from './youtube/ytLvKeyBridge.js';
+
 const JST_TIME_ZONE = 'Asia/Tokyo';
 
 /**
@@ -82,16 +84,31 @@ export function resolveBroadcastStartMs(input = {}) {
 }
 
 /**
+ * ファイル名の「配信」の部分。ニコ生以外(YouTube・Twitch 等)は内部の番号(疑似 lv・lv9…)ではなく配信キー
+ * (動画の ID・tw.配信者.番号)を使う。streamKey が無ければ、YouTube 版などの束が登録した 疑似 lv → 配信キー の引き方で探す
+ * (ニコ生版の束は登録しないので、ニコ生の lv は今までと同じ名前)。
+ * @param {unknown} liveId
+ * @param {unknown} streamKey
+ * @returns {string}
+ */
+function streamPartForFilename(liveId, streamKey) {
+  const raw = String(streamKey || '') || String(ytLvMetaForLv(String(liveId || '').trim().toLowerCase())?.key || '');
+  const key = raw.replace(/[^\w.-]+/g, '-').replace(/\.{2,}/g, '.').slice(0, 80);
+  return key || sanitizeLiveIdForFilename(String(liveId || ''));
+}
+
+/**
  * @param {string} liveId
  * @param {{
  *   comments?: Array<{ capturedAt?: unknown }>|null,
  *   snapshot?: { startAtMs?: unknown, programStartAtMs?: unknown }|null,
- *   nowMs?: number
- * }} [opts]
- * @returns {string} 例: `2026-06-02_lv350663807.html`
+ *   nowMs?: number,
+ *   streamKey?: unknown
+ * }} [opts] streamKey: ニコ生以外の配信の見分け。省くと疑似 lv から引く(streamPartForFilename)
+ * @returns {string} 例: `2026-06-02_lv350663807.html` / YouTube: `2026-06-02_dQw4w9WgXcQ.html`
  */
 export function buildHtmlReportDownloadFilename(liveId, opts = {}) {
-  const lv = sanitizeLiveIdForFilename(liveId);
+  const lv = streamPartForFilename(liveId, opts.streamKey);
   const date = formatBroadcastDateYmdJst(resolveBroadcastStartMs(opts));
   return `${date}_${lv}.html`;
 }
@@ -107,8 +124,7 @@ export function buildHtmlReportDownloadFilename(liveId, opts = {}) {
  * @returns {string} 例: `2026-06-02_lv350663807_marketing.html`
  */
 export function buildMarketingReportDownloadFilename(liveId, opts = {}) {
-  const key = String(opts.streamKey || '').replace(/[^\w.-]+/g, '-').replace(/\.{2,}/g, '.').slice(0, 80);
-  const lv = key || sanitizeLiveIdForFilename(liveId);
+  const lv = streamPartForFilename(liveId, opts.streamKey);
   const date = formatBroadcastDateYmdJst(resolveBroadcastStartMs(opts));
   return `${date}_${lv}_marketing.html`;
 }
