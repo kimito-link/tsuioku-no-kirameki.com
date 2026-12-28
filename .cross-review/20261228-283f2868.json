@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "283f28686c4f80f37d0710ff044e68853e24d5db",
+  "base": "7081a336ebb688664ae57f2460e3c636570ee138",
+  "at": "2026-12-28T02:43:56+00:00",
+  "fixedBy": "claude",
+  "what": "コメビュを開いた直後、過去のコメントが本体へまとめて入ったら1分待たずに読み直すようにした",
+  "why": "横の欄・会場が約2000件のとき、コメビュだけ数件〜500件のまま最大1分残っていた",
+  "focus": "読み直しが続けて走り、遅い PC で重くならないか",
+  "files": [
+    ".pending-changelog/comeview-catch-up.md",
+    "src/extension/comeview-entry.js",
+    "src/lib/comeviewCanonicalRead.js",
+    "src/lib/sameCommentOnEveryScreen.test.js",
+    "tests/e2e/comeview-count-reread.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
