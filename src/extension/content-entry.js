@@ -612,7 +612,7 @@ import {
 } from '../lib/reportSilentError.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
 import { foldNdgrFlushRows } from '../lib/ndgrFlushDedupKey.js';
-import { stampArrivalCapture } from '../lib/arrivalNoticeRows.js';
+import { arrivalCaptureKindForSource, stampArrivalCapture } from '../lib/arrivalNoticeRows.js';
 import {
   parseGiftCommentText,
   parseNicoadCommentText,
@@ -12037,8 +12037,9 @@ function persistCommentRows(rows, opts = {}) {
   //   mutation の3経路がここを共有）にはガードが無く、NDGR ギフト event を取り逃した
   //   配信でコメントテーブルのギフト行が「ユーザー別応援件数」に混入し得た（NDGR/DOM
   //   の非対称）。判定は isPersistableHarvestedCommentRow（純関数・両経路で共有）に集約。
+  const fromNdgr = arrivalCaptureKindForSource(opts?.source) === 'ndgr';
   const filtered = Array.isArray(rows)
-    ? rows.filter((r) => isPersistableHarvestedCommentRow(r))
+    ? rows.filter((r) => isPersistableHarvestedCommentRow(r, fromNdgr))
     : [];
   const gate = diagnosePersistGate({
     hasRows: !!filtered.length,

@@ -58,12 +58,40 @@ function positiveMs(v) {
 }
 
 /**
+ * 時刻の新しい行を cap 件だけ覚える(同じ時刻は後ろの行が新しい)。
+ * @param {number} cap
+ */
+function createNewestRows(cap) {
+  /** @type {{ row: any, at: number, index: number }[]} */
+  let kept = [];
+  let floor = -1;
+  const trim = () => {
+    kept.sort((x, y) => x.at - y.at || x.index - y.index);
+    kept = kept.slice(-cap);
+    if (kept.length === cap) floor = kept[0].at;
+  };
+  return {
+    add(/** @type {any} */ row, /** @type {number} */ at, /** @type {number} */ index) {
+      if (at < floor) return;
+      kept.push({ row, at, index });
+      if (kept.length >= cap * 4) trim();
+    },
+    /** 新しい cap 件(記録の並び順) */
+    list() {
+      trim();
+      return [...kept].sort((x, y) => x.index - y.index);
+    }
+  };
+}
+
+/**
  * 大きな記録の「全行に本文があるか・時刻順に並んでいるか・最後の時刻」。3秒ごとに10万行を頭から見ていたので、増えた行だけ見る(2026-12-27)。
+ * 時刻順でない記録(過去のコメントを後ろから読んだニコ生)は、新しい方の TIMELINE_MIRROR_CAP 件も一緒に控える。
  * 本文の無い行は名前と顔の解決で載るかどうかが変わるので、1行でもあれば使わない(allText=false)。
  */
 const textRowsFold = createAppendOnlyRowsFold({
-  init: () => ({ allText: true, sorted: true, lastAt: 0 }),
-  step: (st, row) => {
+  init: () => ({ allText: true, sorted: true, lastAt: 0, newest: createNewestRows(TIMELINE_MIRROR_CAP) }),
+  step: (st, row, index) => {
     if (!st.allText) return;
     if (!row || typeof row !== 'object' || !NON_SPACE_RE.test(String(row.text == null ? '' : row.text))) {
       st.allText = false;
@@ -72,6 +100,7 @@ const textRowsFold = createAppendOnlyRowsFold({
     const at = pickRowWallMs(row);
     if (st.lastAt > at) st.sorted = false;
     st.lastAt = at;
+    st.newest.add(row, at, index);
   },
   minRows: 5000,
   slots: 1
@@ -203,6 +232,8 @@ export function buildCommentTimelineMirrorSnapshot(args) {
     tailIt.reverse();
     tailGift.reverse();
   } else {
+    // 新しい順の控えがあれば、10万行をもう一度集めない(同じ結果)
+    const newest = known.allText && comments.length && cap <= TIMELINE_MIRROR_CAP ? known.newest.list() : null;
     // 並んでいない: 全部控えて時刻順(同時刻は元の順)に並べ替え、最新 cap 件を取る。
     /** @type {any[]} */
     const keptIt = [];
@@ -219,7 +250,15 @@ export function buildCommentTimelineMirrorSnapshot(args) {
         keptAt.push(at);
       }
     };
-    collect(comments, false);
+    if (newest) {
+      for (const r of newest) {
+        keptIt.push(r.row);
+        keptGift.push(false);
+        keptAt.push(r.at);
+      }
+    } else {
+      collect(comments, false);
+    }
     collect(gifts, true);
     const order = keptAt.map((_, i) => i);
     order.sort((x, y) => keptAt[x] - keptAt[y]);

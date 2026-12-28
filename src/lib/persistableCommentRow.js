@@ -27,10 +27,12 @@ import { parseGiftCommentText } from './parseGiftComment.js';
 
 /**
  * @param {{ text?: unknown }|null|undefined} row
+ * @param {boolean} [fromNdgr] ニコニコのコメントの通信から読んだ行。画面のおすすめ欄は混ざらないので、
+ *   「LIVE」「5分前」のような本文でも本物のコメントとして残す
  * @returns {boolean} 保存してよい通常コメント行なら true、汚染/ギフト行なら false
  */
-export function isPersistableHarvestedCommentRow(row) {
-  if (isCommentUiScraperPollutionRow(row)) return false;
+export function isPersistableHarvestedCommentRow(row, fromNdgr = false) {
+  if (!fromNdgr && isCommentUiScraperPollutionRow(row)) return false;
   if (parseGiftCommentText(String(row?.text ?? ''))) return false;
   return true;
 }

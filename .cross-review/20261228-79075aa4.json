@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "79075aa4e60b8619a2206ff3e47de706ebe07d31",
+  "base": "27cbe849947cabca9895cec06a79c0d2c3f80719",
+  "at": "2026-12-28T03:01:35+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生で抜けていたコメント(開演前・LIVE など)を記録し、10万件の横の欄でコメントの鏡を作る手間を減らした",
+  "why": "本物の番組で番号の抜けを確かめたため",
+  "focus": "負の varint の読み方・長さが負のときの止まり方・新しい60件の選び方",
+  "files": [
+    ".pending-changelog/nico-missing-numbers.md",
+    "src/extension/content-entry.js",
+    "src/lib/commentTimelineMirror.js",
+    "src/lib/commentTimelineMirror.test.js",
+    "src/lib/ndgrDecode.js",
+    "src/lib/ndgrDecode.test.js",
+    "src/lib/persistableCommentRow.js",
+    "src/lib/persistableCommentRow.test.js",
+    "tests/e2e/nico-gift-and-anon-once.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
