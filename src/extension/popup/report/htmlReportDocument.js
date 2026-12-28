@@ -88,6 +88,7 @@ import {
   HTML_REPORT_HEAVY_COMMENT_THRESHOLD
 } from '../../../lib/reportCommentsTableSection.js';
 import { escapeHtml, escapeAttr } from '../../../lib/htmlEscape.js';
+import { visibleCharLength } from '../../../lib/htmlText.js';
 import {
   listYukkuriCharacterImagePaths,
   yukkuriBroadcastSummaryEmbeddedCss
@@ -717,7 +718,7 @@ export async function buildHtmlReportDocument(
       const uid = c?.userId ? String(c.userId).trim() : '';
       if (reportBroadcasterUserId && uid === reportBroadcasterUserId) continue;
       const userKey = uid || UNKNOWN_USER_KEY;
-      const len = String(c?.text == null ? '' : c.text).length;
+      const len = visibleCharLength(c?.text); // 見た目の1文字で数える(絵文字を2字以上にしない)
       userKeyToTotalChars.set(userKey, (userKeyToTotalChars.get(userKey) || 0) + len);
     }
   }
