@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "7ed70bb49a77869f04f4503e3107ede2df8af62f",
+  "base": "177d1cf3d60b1dc2a4fc45ff85c72b5c72fa7da9",
+  "at": "2026-12-28T15:27:48+00:00",
+  "fixedBy": "claude",
+  "what": "箱の上の3人の顔が、ページのボタンに重ならない所(右・中央・左)に立つ",
+  "why": "YouTube の狭い窓で、チャット欄の「︙」と「×」に顔が重なっていた",
+  "focus": "当たり判定の回数と重さ・動かしている間に場所が変わらないこと・ニコ生と別ウィンドウは変わらないこと",
+  "files": [
+    ".pending-changelog/chara-face-clear-buttons.md",
+    "src/extension/charaDockCarry.js",
+    "src/extension/charaDockCarry.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/charaLiveStage.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
