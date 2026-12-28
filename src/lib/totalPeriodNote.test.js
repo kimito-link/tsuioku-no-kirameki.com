@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { totalPeriodNote, totalPeriodStartMs, totalPageHeading, totalSinceDay } from './totalPeriodNote.js';
+import { totalPeriodNote, totalPeriodStartMs, totalPageHeading, totalSinceDay, totalLastAggregated } from './totalPeriodNote.js';
 
 const jst = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 
@@ -62,5 +62,29 @@ describe('totalPageHeading: 配信者を選んだら大見出しも誰の順位�
     expect(src).toContain('esc(totalSinceDay(data.since, data.at))');
     expect(src).toContain('elHeadingText.nodeValue = totalPageHeading(who);');
     expect(src).not.toContain('function weekLabel(');
+  });
+});
+
+describe('totalLastAggregated: 「最後の集計 〇〇」は今日でなければ月日も付ける', () => {
+  const now = jst(2026, 12, 28, 21, 30);
+  it('今日(日本時間)の集計は今までどおり時刻だけ', () => {
+    expect(totalLastAggregated(jst(2026, 12, 28, 21, 0), now)).toBe('21:00');
+    expect(totalLastAggregated(jst(2026, 12, 28, 0, 5), now)).toBe('00:05');
+  });
+  it('集計が止まって前の日のままなら、今日の時刻に読めないよう月日を付ける', () => {
+    expect(totalLastAggregated(jst(2026, 12, 27, 23, 59), now)).toBe('12/27 23:59');
+    expect(totalLastAggregated(jst(2026, 12, 20, 21, 0), now)).toBe('12/20 21:00');
+  });
+  it('年が違えば年も付ける', () => {
+    expect(totalLastAggregated(jst(2026, 12, 31, 21, 0), jst(2027, 1, 1, 9))).toBe('2026/12/31 21:00');
+  });
+  it('ちょうどの分(秒もミリ秒も0)でも前の分にならない', () => {
+    expect(totalLastAggregated(jst(2026, 12, 25, 21, 0) + 0, now)).toBe('12/25 21:00');
+    expect(totalLastAggregated(jst(2026, 12, 28, 21, 0) + 999, now)).toBe('21:00');
+  });
+  it('総合ランキングのページは「最後の集計」をこれで書く(見ている今と比べる)', () => {
+    const src = readFileSync(new URL('../extension/live-total-entry.js', import.meta.url), 'utf8');
+    expect(src).toContain('最後の集計 ${esc(totalLastAggregated(data.at, Date.now()))}');
+    expect(src).not.toContain('esc(jstTime(data.at))');
   });
 });
