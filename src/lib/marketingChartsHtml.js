@@ -92,6 +92,7 @@ import {
   sectionSupportersGiftsHtml,
   SUPPORTERS_GIFTS_CSS
 } from './supportersGiftsSection.js';
+import { giftLedgerItemLabel } from './giftLedgerItemLabel.js';
 import { sectionMediaKitHtml } from './mediaKitEmbed.js';
 import { estimateViewerRetention } from './viewerRetentionEstimate.js';
 import { buildViewerRetentionSectionHtml } from './viewerRetentionSectionHtml.js';
@@ -1947,7 +1948,7 @@ function sectionGiftThrowLedger(ledger, maskShare, identiconResolver = undefined
       const itemsHtml = (row.items || [])
         .map((it) => {
           const itemThumb = giftLedgerItemThumbHtml(it.thumbnailUrl, maskShare, 24);
-          return `<li class="mkt-gift-sender-item">${itemThumb}<span class="mkt-gift-sender-item__name">${escapeHtml(it.itemName)}</span> <strong>×${it.throwCount}</strong> <span class="mkt-gift-sender-item__pt">${escapeHtml(giftAmountCell(it.totalPoints, view))}</span></li>`;
+          return `<li class="mkt-gift-sender-item">${itemThumb}<span class="mkt-gift-sender-item__name">${escapeHtml(giftLedgerItemLabel(it.itemName, view))}</span> <strong>×${it.throwCount}</strong> <span class="mkt-gift-sender-item__pt">${escapeHtml(giftAmountCell(it.totalPoints, view))}</span></li>`;
         })
         .join('');
       return `<tr>
@@ -1982,7 +1983,7 @@ ${ledger.uniqueSenders > ledger.senderAggregates.length ? `<p class="mkt-note">�
             : '<span class="mkt-gift-ledger-item__thumb mkt-gift-ledger-item__thumb--empty"></span>';
           const ptNote =
             row.points > 0 ? ` / ${escapeHtml(giftAmountText(row.points, view))}` : '';
-          return `<span class="mkt-gift-ledger-item">${thumb}<span class="mkt-gift-ledger-item__name">${escapeHtml(row.itemName)}</span><strong>×${row.count}</strong>${ptNote}</span>`;
+          return `<span class="mkt-gift-ledger-item">${thumb}<span class="mkt-gift-ledger-item__name">${escapeHtml(giftLedgerItemLabel(row.itemName, view))}</span><strong>×${row.count}</strong>${ptNote}</span>`;
         })
         .join('')}</div>`
     : '';
@@ -1998,7 +1999,7 @@ ${ledger.uniqueSenders > ledger.senderAggregates.length ? `<p class="mkt-note">�
       return `<tr>
 <td data-label="#">${i + 1}</td>
 <td data-label="時刻" class="mkt-gift-ledger-time">${escapeHtml(row.timeLabel)}</td>
-<td data-label="アイテム" class="mkt-gift-ledger-itemcell">${itemThumbInner}<span>${escapeHtml(row.itemName)}</span></td>
+<td data-label="アイテム" class="mkt-gift-ledger-itemcell">${itemThumbInner}<span>${escapeHtml(giftLedgerItemLabel(row.itemName, view))}</span></td>
 <td data-label="サムネ">${idCells.thumbCell}</td>
 <td data-label="アカウント" class="mkt-gift-sender">${idCells.accountHtml}</td>
 <td data-label="ID">${idCells.idHtml}</td>

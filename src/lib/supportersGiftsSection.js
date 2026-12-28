@@ -19,6 +19,7 @@ import { classifyCommentEmotion, MOOD_THERMO_CSS } from './commentEmotionHeatmap
 import { escapeHtml } from './htmlEscape.js';
 import { moodLeanOf, MOOD_PERSON_MIN_COMMENTS } from './moodPeople.js';
 import { formatClockJst, giftLedgerSenderKey } from './marketingGiftThrowLedger.js';
+import { giftLedgerItemLabel } from './giftLedgerItemLabel.js';
 import { giftAmountCell, giftAmountText } from './platform/marketingPlatformPlan.js';
 import { toEpochMs } from './timeAuthority.js';
 
@@ -336,7 +337,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
  *   maskShare?: boolean,
  *   renderIdentity?: (row: SupportersGiftsRow) => { thumbCell: string, accountHtml: string, idHtml: string },
  *   openTop?: number,
- *   view?: { pointColumn?: string, pointUnit?: string } | null
+ *   view?: { id?: string, pointColumn?: string, pointUnit?: string } | null
  * }} [opts]
  * @returns {string}
  */
@@ -378,7 +379,7 @@ ${head}
       : { thumbCell: '', accountHtml: escapeHtml(row.label || row.userKey), idHtml: escapeHtml(row.userId) };
     const giftsHtml = row.gifts.length
       ? `<h4>ギフト(${fmt(row.gifts.length)}回)</h4><table class="mkt-sg__table"><thead><tr><th>時刻</th><th>アイテム</th><th>${escapeHtml(unitHeading)}</th></tr></thead><tbody>${row.gifts
-          .map((g) => `<tr><td class="mkt-sg__time">${escapeHtml(g.timeLabel)}</td><td>${escapeHtml(g.itemName)}</td><td>${escapeHtml(giftAmountCell(g.points, opts.view))}</td></tr>`)
+          .map((g) => `<tr><td class="mkt-sg__time">${escapeHtml(g.timeLabel)}</td><td>${escapeHtml(giftLedgerItemLabel(g.itemName, opts.view))}</td><td>${escapeHtml(giftAmountCell(g.points, opts.view))}</td></tr>`)
           .join('')}</tbody></table>`
       : '';
     if (row.comments.length) lazyComments[String(i)] = row.comments.map((cm) => [formatClockJst(cm.at), cm.text]);
