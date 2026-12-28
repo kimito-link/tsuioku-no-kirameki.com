@@ -2,7 +2,7 @@
  * 紅白の順位を、当サイトの /api/kouhaku-ranking だけから描く。
  * ニコニコのページは取りに行かない。アイコンは返ってきた公開URLをブラウザが見る。
  */
-/* global document, location, fetch, navigator */
+/* global document, location, fetch, navigator, AbortSignal */
 (function () {
   'use strict';
   var BLANK_ICON = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/defaults/blank.jpg';
@@ -115,6 +115,14 @@
     text.appendChild(el('b', '', label || '—'));
     text.appendChild(document.createTextNode(ended ? '。イベントは終了しました。' : '。公式は1日1回更新です。'));
     meta.appendChild(text);
+  }
+
+  // 順位を出せないとき。見出しの下の「読み込み中…」も残さない
+  function renderMessage(text) {
+    var meta = document.getElementById('official-meta');
+    if (meta) meta.remove();
+    root.textContent = '';
+    root.appendChild(el('p', 'empty', text));
   }
 
   // 終わったイベントは「いま支えている人」の下へ(/live/ だけ。順位ページには一覧が無い)
@@ -247,14 +255,13 @@
     root.appendChild(hero);
   }
 
-  fetch(endpoint, { cache: 'no-store' })
+  fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
     .then(function (res) { return res.json(); })
     .then(function (data) {
       if (!data || data.ok === false) throw new Error('unavailable');
       if (userId) {
         if (!data.found || !data.entry) {
-          root.textContent = '';
-          root.appendChild(el('p', 'empty', 'この順位表には、いまその人は載っていません。'));
+          renderMessage('この順位表には、いまその人は載っていません。');
           return;
         }
         renderProfile(data);
@@ -263,7 +270,6 @@
       renderBoard(data);
     })
     .catch(function () {
-      root.textContent = '';
-      root.appendChild(el('p', 'empty', 'いまは順位を表示できません。しばらくしてから、もう一度開いてください。'));
+      renderMessage('いまは順位を表示できません。しばらくしてから、もう一度開いてください。');
     });
 })();

@@ -144,6 +144,21 @@ describe('スマホ: 新着が切れてつながり直したとき(再送・順�
     expect(p.venueEvents.filter((e) => e.type === 'gift').map((e) => [e.itemName, e.point])).toEqual([['ロケット', 5000]]);
   });
 
+  it('品名つきのギフトは、鏡を待たずに新着で出し、後から同じギフトの鏡が届いても1回だけ', async () => {
+    const p = mkPhone();
+    p.poll({ liveId: 'lv100', capturedAt: 1, rows: [row(1, 1000, 'はじめ')], totalSeen: 1 });
+    p.rt.start();
+    await flush();
+    const gift = { at: 2000, name: '花子', text: '', avatarUrl: '', userId: 'g1', kind: 'gift', itemName: 'ロケット', point: 5000 };
+    FakeES.last.emit('message', msg('lv100', [{ type: 'gift', ...gift }]));
+    expect(p.notices).toEqual([{ name: '花子', itemName: 'ロケット', point: 5000 }]);
+    p.poll({ liveId: 'lv100', capturedAt: 3, rows: [row(1, 1000, 'はじめ'), gift], totalSeen: 2 });
+    expect(p.mirror().rows.filter((r) => r.kind === 'gift')).toHaveLength(1);
+    expect(p.notices).toHaveLength(1);
+    expect(p.soundKinds).toHaveLength(1);
+    expect(p.venueEvents.filter((e) => e.type === 'gift').map((e) => [e.itemName, e.point])).toEqual([['ロケット', 5000]]);
+  });
+
   it('つながり直しで同じコメントが何度届いても、鏡の件数(totalSeen)は増えない', async () => {
     const p = mkPhone();
     p.poll({ liveId: 'lv100', capturedAt: 1, rows: [row(1, 1000, 'はじめ')], totalSeen: 1 });

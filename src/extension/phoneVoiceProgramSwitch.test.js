@@ -186,4 +186,17 @@ describe('スマホの読み上げは、PC が別の配信に移っても新し�
     await flush();
     expect(played).toEqual(['12']);
   });
+
+  it('PC が先に次の番組へ移っても、スマホが前の番組を映している間は次の番組の声を鳴らさない', async () => {
+    await pcSend(700, OLD_LV);
+    const { v, played } = makePhone();
+    await flush();
+    paint(v, snap(OLD_LV, [700]));
+    await pcSend(701, OLD_LV);
+    await pcSend(1, NEW_LV);
+    await pcSend(702, NEW_LV);
+    await v.poll();
+    await flush();
+    expect(played).toEqual(['701']);
+  });
 });

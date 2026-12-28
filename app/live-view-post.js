@@ -18,6 +18,7 @@ import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 import {
   PHONE_POST_MIN_GAP_MS,
+  PHONE_POST_STALE_MS,
   findSeenPhonePosts,
   isValidPostKey,
   normalizePostText,
@@ -31,6 +32,9 @@ import {
 /** 状態の照会の間隔(ms): 入力中・届くのを待っている間 / それ以外(画面が表のとき)。 */
 const STATUS_POLL_FAST_MS = 2_000;
 const STATUS_POLL_IDLE_MS = 15_000;
+/** 1回の送信で答えを待つ長さ(ms)と、通信が切れたときに同じ番号で送り直すまでの間(ms)。 */
+const SEND_TIMEOUT_MS = 8_000;
+const SEND_RETRY_WAITS_MS = [1_000, 3_000];
 /** 画面に出す自分のコメントの件数。 */
 const MY_POSTS_SHOWN = 3;
 
@@ -76,7 +80,12 @@ export function createPhonePostClient(opts) {
     composing: false,
     lastPostAt: 0,
     /** @type {{ id: string, text: string, at: number, state: string, reason: string, seen: boolean }[]} */
-    posts: []
+    posts: [],
+    /**
+     * 答えが届かず、預かられたか分からない1件。照会で番号が見つかれば posts に移す(arrived)。
+     * @type {{ id: string, text: string, lv: string, at: number, arrived: boolean } | null}
+     */
+    unsure: null
   };
   /** @type {(() => void)[]} */
   const listeners = [];
@@ -98,9 +107,33 @@ export function createPhonePostClient(opts) {
 
   const waiting = () => state.posts.some((p) => !phonePostMark(p, Date.now()).done);
 
+  const addPost = (post) => {
+    state.posts.push(post);
+    if (state.posts.length > 20) state.posts.splice(0, state.posts.length - 20);
+  };
+
+  /** 1件を送る。答えが届かなければ、同じ番号のまま送り直す(サーバーは同じ番号を1回しか預からない)。 */
+  const sendWithRetry = async (body) => {
+    for (let i = 0; ; i += 1) {
+      try {
+        return await fetch('/api/post', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-post-key': postKey },
+          body,
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
+        });
+      } catch (err) {
+        if (i >= SEND_RETRY_WAITS_MS.length) throw err;
+        await new Promise((r) => setTimeout(r, SEND_RETRY_WAITS_MS[i]));
+      }
+    }
+  };
+
   const pollStatus = async () => {
     if (!postKey) return;
-    const ids = state.posts.filter((p) => p.state !== 'failed' && !p.seen).map((p) => p.id).slice(0, 10);
+    const ids = state.posts.filter((p) => p.state !== 'failed' && !p.seen).map((p) => p.id).slice(0, 9);
+    const unsure = state.unsure && !state.unsure.arrived ? state.unsure : null;
+    if (unsure) ids.unshift(unsure.id);
     const q = new URLSearchParams();
     if (ids.length) q.set('ids', ids.join(','));
     if (state.composing || waiting()) q.set('active', '1');
@@ -127,6 +160,12 @@ export function createPhonePostClient(opts) {
           p.state = st.state;
           p.reason = st.reason;
         }
+      }
+      const late = unsure && unsure === state.unsure ? parsePhonePostState(body.states?.[unsure.id]) : null;
+      if (late) {
+        addPost({ id: unsure.id, text: unsure.text, at: unsure.at, state: late.state, reason: late.reason, seen: false });
+        if (late.state === 'failed') state.unsure = null;
+        else unsure.arrived = true;
       }
       state.checked = true;
       state.networkError = false;
@@ -184,32 +223,38 @@ export function createPhonePostClient(opts) {
       if (Date.now() - state.lastPostAt < PHONE_POST_MIN_GAP_MS) {
         return { ok: false, error: '続けて送るときは、3秒ほどあけてね。' };
       }
-      const id = newPostId();
+      // さっき答えが届かなかったのと同じコメント: 照会で届いていたと分かれば送らない。分からなければ同じ番号で送る
+      const again = state.unsure && state.unsure.text === text && state.unsure.lv === lv ? state.unsure : null;
+      if (again && again.arrived && Date.now() - again.at < PHONE_POST_STALE_MS) {
+        state.unsure = null;
+        return { ok: true, queued: true };
+      }
+      const id = again && !again.arrived ? again.id : newPostId();
       const prevPostAt = state.lastPostAt;
       state.lastPostAt = Date.now();
       // 送れなかったときは「3秒あけて」を数えない(「もう一度送ってね」と出したのに、すぐ押すと断られていた)。
       //   サーバーが「送りすぎ」と言ったときだけは、間を空けてもらう。
       const forgetGap = () => { state.lastPostAt = prevPostAt; };
       try {
-        const res = await fetch('/api/post', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-post-key': postKey },
-          body: JSON.stringify({ id, text, lv })
-        });
+        const res = await sendWithRetry(JSON.stringify({ id, text, lv }));
         if (!res.ok) {
           const err = String((await res.json().catch(() => ({})))?.error || '');
+          state.unsure = res.status >= 500 ? { id, text, lv, at: Date.now(), arrived: false } : null;
           if (err !== 'too_fast') forgetGap();
           return { ok: false, error: phonePostFailureText(res.status === 401 ? 'no_key' : err) };
         }
-        state.posts.push({ id, text, at: Date.now(), state: 'queued', reason: '', seen: false });
-        if (state.posts.length > 20) state.posts.splice(0, state.posts.length - 20);
+        state.unsure = null;
+        // 送っている間に照会で先に見つかっていたら、二重に並べない
+        if (!state.posts.some((p) => p.id === id)) addPost({ id, text, at: Date.now(), state: 'queued', reason: '', seen: false });
         emit();
         schedule();
         return { ok: true, queued: true };
       } catch {
         forgetGap();
+        state.unsure = { id, text, lv, at: Date.now(), arrived: false };
         state.networkError = true;
         emit();
+        void pollStatus(); // つながり直したらすぐ、届いていたかを確かめる
         return { ok: false, error: phonePostFailureText('network') };
       }
     },

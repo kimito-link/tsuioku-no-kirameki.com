@@ -214,7 +214,9 @@ export function createPhoneVoice(a) {
     inFlight = true;
     const myEpoch = epoch;
     try {
-      const q = `/api/status?v=${encodeURIComponent(a.token)}&action=voice&after=${encodeURIComponent(lastNo || '')}`;
+      // 映している番組を伝える。PC が先に次の番組へ移っている間も、別の番組の声を混ぜない
+      const lv = mirrorLv ? `&lv=${encodeURIComponent(mirrorLv)}` : '';
+      const q = `/api/status?v=${encodeURIComponent(a.token)}&action=voice&after=${encodeURIComponent(lastNo || '')}${lv}`;
       const res = await fetchImpl(q, { cache: 'no-store' });
       if (!res.ok) return;
       const clips = (await res.json())?.clips;
