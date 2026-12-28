@@ -9,7 +9,7 @@ import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 import { buildVodVideoWatchCardModel } from '../videoWatch/videoWatchCard.js';
 import { videoRecordedHowTo } from '../videoWatch/videoTopStats.js';
 import { videoBoardFromWatchCard } from '../youtube/ytVenueStandaloneVideo.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_UNREAD, videoGridEmptyHint } from '../videoVenueGrid.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_REPLAY, videoGridEmptyHint } from '../videoVenueGrid.js';
 
 /** 実ページ(ログインなし)の鍵の部分と同じ形。文字は作り物 */
 const LOCKED = `<main><div class="tw-page tw-basic-page"><div class="tw-basic-page-single-column">
@@ -64,12 +64,12 @@ describe('ツイキャスのメンバーシップ限定の録画', () => {
     expect(videoGridEmptyHint({ emptyHint: board?.emptyHint, platform: board?.platform })).toBe(VIDEO_GRID_EMPTY_HINT_MEMBERS);
   });
 
-  it('鍵の無い録画で読めなかったときは今までどおり', async () => {
+  it('鍵の無い録画で、まだ並んでいないときは、再生すると並ぶと言う', async () => {
     const { read, card } = await cardFor('<main></main>');
     expect(read.access).toBeUndefined();
     expect(card?.emptyHint).toBeUndefined();
-    expect(card?.recordedSummary).toBe(VIDEO_GRID_EMPTY_HINT_UNREAD);
-    expect(videoRecordedHowTo(card, null)).toBe('この動画はまだ読めません');
+    expect(card?.recordedSummary).toBe(VIDEO_GRID_EMPTY_HINT_REPLAY);
+    expect(videoRecordedHowTo(card, null)).toBe('再生すると増える');
   });
 
   it('鍵があってもコメントが読めていれば(入会済みなど)案内は出さない', async () => {

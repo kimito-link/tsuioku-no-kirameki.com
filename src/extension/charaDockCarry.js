@@ -14,6 +14,9 @@ const RECHECK_MS = [0, 1000, 4000, 10_000];
 /** 画面の右上に立つ顔の下の端(CSS の top 4px + 顔の大きさ)に、少しの空きを足した高さ */
 const CORNER_BOTTOM_PX = 4 + CHARA_LIVE_COMPACT_SIZE_PX + 8;
 
+/** PICK UP の吹き出しのしっぽ */
+const PICKUP_TAIL_PX = 20;
+
 /** @param {Element | null | undefined} el */
 const isSmallPressable = (el) => {
   const target = el?.closest(PRESSABLE);
@@ -32,6 +35,17 @@ export function isPressableAt(x, y, own, doc = document) {
   return isSmallPressable(inner?.elementFromPoint(x - at.left, y - at.top));
 }
 
+/** 立ち位置ごとの左の端 */
+const spotLefts = (/** @type {{ left: number, right: number }} */ box, /** @type {{ width: number }} */ faces) => ({
+  center: (box.left + box.right - faces.width) / 2,
+  left: box.left + 12,
+  right: box.right - 12 - faces.width
+});
+/** 箱の上に立てなければ下 */
+const spotTop = (/** @type {{ top: number, bottom: number }} */ box, /** @type {{ height: number }} */ faces) => (
+  box.top - 4 - faces.height >= 0 ? box.top - 4 - faces.height : box.bottom + 4
+);
+
 /**
  * 重なりが一番少ない立ち位置。同じなら中央、次に左(右はチャット欄が流れていて、空いて見えてもすぐ埋まる)。
  * @param {{ left: number, right: number, top: number, bottom: number }} box 会場の箱
@@ -40,16 +54,8 @@ export function isPressableAt(x, y, own, doc = document) {
  * @returns {string} 立てる所が無ければ空
  */
 export function pickFaceSpot(box, faces, { height, covered }) {
-  const lefts = {
-    center: (box.left + box.right - faces.width) / 2,
-    left: box.left + 12,
-    right: box.right - 12 - faces.width
-  };
-  const fits = (/** @type {number} */ top) => top >= 0 && top + faces.height <= height;
-  const over = box.top - 4 - faces.height;
-  const under = box.bottom + 4;
-  if (!fits(over) && !fits(under)) return '';
-  const top = fits(over) ? over : under;
+  const top = spotTop(box, faces);
+  if (top + faces.height > height) return '';
   const count = (/** @type {number} */ left) => {
     let hits = 0;
     for (let x = left + STEP / 2; x < left + faces.width; x += STEP) {
@@ -59,12 +65,31 @@ export function pickFaceSpot(box, faces, { height, covered }) {
   };
   let best = '';
   let least = Infinity;
-  for (const [spot, left] of Object.entries(lefts)) {
+  for (const [spot, left] of Object.entries(spotLefts(box, faces))) {
     const hits = count(left);
     if (hits < least) [best, least] = [spot, hits];
     if (!least) break;
   }
   return best;
+}
+
+/**
+ * 立ち位置と、箱の下へ回るか。PICK UP は顔より前に出るので、箱の横幅いっぱいに重なるときは、PICK UP の無い側(箱の下か、PICK UP のさらに下)へ回る。
+ * @param {{ left: number, right: number, top: number, bottom: number }} box 会場の箱
+ * @param {{ width: number, height: number }} faces
+ * @param {{ height: number, covered: (x: number, y: number) => boolean }} page
+ * @param {{ left: number, right: number, top: number, bottom: number } | undefined} pickup 出ていなければ大きさ 0 か undefined
+ * @returns {{ spot: string, under: boolean }}
+ */
+export function placeFaces(box, faces, { height, covered }, pickup) {
+  const inPickup = (/** @type {number} */ x, /** @type {number} */ y) => !!pickup && x > pickup.left && x < pickup.right && y > pickup.top && y < pickup.bottom;
+  const page = { height, covered: (/** @type {number} */ x, /** @type {number} */ y) => inPickup(x, y) || covered(x, y) };
+  const spot = /** @type {'' | 'center' | 'left' | 'right'} */ (pickFaceSpot(box, faces, page));
+  if (!spot || !pickup) return { spot, under: false };
+  const [left, top] = [spotLefts(box, faces)[spot], spotTop(box, faces)];
+  const hidden = left < pickup.right && left + faces.width > pickup.left && top < pickup.bottom && top + faces.height > pickup.top;
+  const below = hidden && pickFaceSpot({ ...box, top: 0, bottom: Math.max(box.bottom, pickup.bottom + PICKUP_TAIL_PX) }, faces, page);
+  return below ? { spot: below, under: true } : { spot, under: false };
 }
 
 /**
@@ -86,11 +111,22 @@ export function createCharaDockCarry(root, box, { corner = false } = {}) {
     }
     if (!onDock()) return;
     const own = root.closest('.nlsb-root');
-    const at = pickFaceSpot(box.getBoundingClientRect(), { width: root.offsetWidth, height: root.offsetHeight }, {
+    const pickup = own?.querySelector('.nlsb-pickup');
+    if (pickup && !pickupSize) (pickupSize = new ResizeObserver(onPickupSize)).observe(pickup);
+    const { spot, under } = placeFaces(box.getBoundingClientRect(), { width: root.offsetWidth, height: root.offsetHeight }, {
       height: innerHeight,
       covered: (x, y) => isPressableAt(x, y, own)
-    });
-    if (at) root.dataset.spot = at;
+    }, pickup?.getBoundingClientRect());
+    if (spot) root.dataset.spot = spot;
+    root.toggleAttribute('data-under', under);
+  };
+  /** @type {ResizeObserver | undefined} */
+  let pickupSize;
+  /** PICK UP が後から出た・消えた・伸びたとき。発言のたびに呼ばれるので、顔に掛かったときと消えたときだけ選び直す */
+  const onPickupSize = (/** @type {ResizeObserverEntry[]} */ [{ target }]) => {
+    if (held || !onDock()) return;
+    const [p, f] = [target.getBoundingClientRect(), root.getBoundingClientRect()];
+    if (p.height ? p.left < f.right && p.right > f.left && p.top < f.bottom && p.bottom > f.top : root.hasAttribute('data-under')) settleSoon();
   };
   /** @type {ReturnType<typeof setTimeout>[]} */
   let timers = [];

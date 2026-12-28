@@ -107,6 +107,19 @@ export function venueVoicePageGate(contentKind, platform, pageUrl = '') {
 }
 
 /**
+ * 動画・録画の帯の「記録」は facts の読み込んだ件数を出す。横の欄の鏡は間をあけて書かれるので、
+ * 読み込みの途中は会場の写しの方が進んでいる(2026-12-29 実測: 横の欄 904 件のとき会場 305 件)。多い方を出す。
+ * @param {any} facts
+ * @param {Array<{ o: any, fresh: boolean }>} sources
+ */
+function withLatestReadComments(facts, sources) {
+  if (!facts || typeof facts !== 'object') return facts;
+  const counts = [facts.readComments, ...sources.filter((x) => x.fresh).map((x) => x.o.platformFacts?.readComments)]
+    .filter((n) => typeof n === 'number' && Number.isFinite(n));
+  return counts.length ? { ...facts, readComments: Math.max(...counts) } : facts;
+}
+
+/**
  * 鏡(と記録件数の正本)から、帯に出す8つの数字を決める純関数。
  *
  * @param {any} snap KEY_STAT_CARDS_MIRROR の中身(StatCardsMirrorSnapshot)。null 可
@@ -185,7 +198,7 @@ export function buildVenueStatStripModel(snap, opts = {}) {
         records,
         concurrent,
         streamAge,
-        facts: usable && s ? s.platformFacts : null,
+        facts: withLatestReadComments(usable && s ? s.platformFacts : null, [mirror, self]),
       })
     : null;
   if (foreign) {

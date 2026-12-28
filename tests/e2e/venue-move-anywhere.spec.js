@@ -234,6 +234,31 @@ for (const width of [1280, 390]) {
     await expect.poll(overlap).toBe(0);
     await grip.dblclick();
     await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
+      // 箱の下に PICK UP が出ているときは、その後ろに隠れない。後から出ても、伸びても
+    await page.evaluate(() => {
+      const v = document.createElement('video');
+      v.style.cssText = 'position: fixed; left: 0; top: 60px; width: max(70vw, 640px); height: 360px; background: #333;';
+      document.body.append(v);
+    });
+    const pickup = page.locator('.nlsb-pickup');
+    const say = (/** @type {string} */ text) => pickup.evaluate((el, t) => {
+      el.removeAttribute('data-empty');
+      el.querySelector('.nlsb-pickup__body').textContent = t;
+      window.dispatchEvent(new Event('resize'));
+    }, text);
+    const clear = () => expect.poll(async () => {
+      const [f, p, b] = [await faces.boundingBox(), await pickup.boundingBox(), await seating.boundingBox()];
+      const apart = (/** @type {any} */ o) => f.x >= o.x + o.width || f.x + f.width <= o.x || f.y >= o.y + o.height || f.y + f.height <= o.y;
+      return p.y >= b.y + b.height && apart(p) && apart(b) && f.y + f.height <= 900;
+    }, { timeout: 15_000 }).toBe(true);
+    await carryTo(10);
+    await say('セブンでコーヒー買いなよ');
+    await clear();
+    await say('セブンでコーヒー買いなよ。'.repeat(12));
+    await clear();
+    await page.screenshot({ path: test.info().outputPath('faces-below-pickup.png') });
+    await carryTo(200);
+    await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
   });
 }
 

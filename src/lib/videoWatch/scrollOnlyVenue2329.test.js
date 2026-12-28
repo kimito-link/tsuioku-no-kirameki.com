@@ -19,7 +19,7 @@ describe('記録の札の一言(サービスごと)', () => {
     [{ platform: 'niconico' }, 10, 'ニコニコ動画が返すのはここまでです'],
     [{ platform: 'twitch' }, null, '再生すると増える'],
     [{ platform: 'kick' }, 4, '再生すると増える'],
-    [{ platform: 'twitcasting' }, null, 'この動画はまだ読めません'],
+    [{ platform: 'twitcasting' }, null, '再生すると増える'],
     [{ platform: 'tiktok' }, 0, '待っていると自動で増える'], // v0.1.2375: 一覧の口で読める
     [{ platform: 'abema' }, 5, '読めた分だけ'],
   ])('%j (記録 %s) → %s', (card, rec, want) => {

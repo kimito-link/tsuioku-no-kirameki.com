@@ -187,6 +187,12 @@ export function charaLiveStageCss() {
   left: calc(anchor(left) + 12px);
   right: auto;
 }
+/* 箱の上が PICK UP でふさがっているとき・箱の下に PICK UP があるとき(決めるのは charaDockCarry.js)。PICK UP が伸びても付いていく */
+.nlsb-pickup { anchor-name: --nlsb-pickup; }
+.nlcl-stage[data-placement="top"][data-over="dock"][data-under] {
+  top: max(anchor(bottom) + 4px, anchor(--nlsb-pickup bottom, 0px) + 24px);
+  bottom: auto;
+}
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
   height: ${CHARA_LIVE_COMPACT_SIZE_PX}px;

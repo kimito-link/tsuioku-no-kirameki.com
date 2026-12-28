@@ -186,7 +186,7 @@ export function videoRecordedHowTo(card, recorded) {
   if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
     if (recorded != null && recorded > 0) return '読めた分だけ';
     // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
-    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
+    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : platform === 'twitcasting' ? '再生すると増える' : 'この動画はまだ読めません';
   }
   return '待っていると自動で増える';
 }

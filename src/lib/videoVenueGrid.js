@@ -29,7 +29,7 @@ export const VIDEO_GRID_LEGEND = '枠の色と印はコメントの気持ちで�
 export const VIDEO_GRID_EMPTY_HINT = '待っていると、コメントを書いた人が自動でここに並びます。';
 /** 0.1.2388 までに保存したカードの案内(いまの言い方に直す) */
 export const VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL = '下へスクロールすると、コメントを書いた人がここに並びます。';
-/** v0.1.2329: 録画のチャットを読むサービス(Twitch・Kick) */
+/** 録画のチャットを読むサービス(Twitch・Kick)と、再生するまで並ばない録画があるツイキャス(2026-12-29 本物のページで確認) */
 export const VIDEO_GRID_EMPTY_HINT_REPLAY = '再生すると、チャットを書いた人がここに並びます。';
 /** v0.1.2329: まだコメントを読めない録画・動画 */
 export const VIDEO_GRID_EMPTY_HINT_UNREAD = 'この動画のコメントは、まだ読めません。';
@@ -42,8 +42,8 @@ export const VIDEO_GRID_EMPTY_HINT_MEMBERS = 'メンバーシップ限定の録�
 export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメントがありません。';
 /** Instagram の投稿(コメントの数が 0 と分かっているとき) */
 export const VIDEO_GRID_EMPTY_HINT_POST = 'この投稿には、まだコメントがありません。';
-const REPLAY_PLATFORMS = new Set(['twitch', 'kick']);
-const UNREAD_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+const REPLAY_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting']);
+const UNREAD_PLATFORMS = new Set(['abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
 /** コメントを読む仕組みがまだ無いサービス。待っても並ばないので「読み込み中」と言わない */
 const NEVER_READ_PLATFORMS = new Set(['abema', 'showroom', 'mixch']);
 /** @param {unknown} platform @returns {boolean} */
