@@ -72,6 +72,7 @@ export function createCharaDockCarry(root, box) {
   const carry = createDragCarry(root);
   const onDock = () => root.dataset.over === 'dock';
   let held = false;
+  let respelled = false;
   const settle = () => {
     if (held || !onDock() || !root.offsetWidth) return;
     const own = root.closest('.nlsb-root');
@@ -108,6 +109,10 @@ export function createCharaDockCarry(root, box) {
         held = false;
         carry.end();
         for (const p of ['right', 'bottom', 'top', 'left', 'position-try-fallbacks']) root.style.removeProperty(p);
+        // ブラウザは前に立った側を覚えていて、つかんで離すまでが1コマに収まると、箱を下ろしても顔が下に残る。
+        // 指定の値が前と変われば忘れるので、離すたびに同じ意味の別の書き方へ替える
+        respelled = !respelled;
+        if (respelled) root.style.positionTryFallbacks = '--nlcl-under-dock, --nlcl-under-dock';
         settleSoon();
       }
     }
