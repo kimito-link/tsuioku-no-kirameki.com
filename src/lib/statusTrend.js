@@ -28,6 +28,8 @@
  * @typedef {{ id: string, severity: 'bad'|'warn', message: string }} TrendFinding
  */
 
+import { comparableCaptureTotals } from './comparableCaptureRate.js';
+
 export const STATUS_TREND_VERSION = 1;
 export const STATUS_TREND_MAX_POINTS = 120; // 30秒 throttle で約1時間ぶん。
 export const STATUS_TREND_MIN_GAP_MS = 30_000; // 積み過ぎない(storage 競合を増やさない)。
@@ -50,8 +52,6 @@ function num(v) {
 export function sumTrendKpiTotals(rows) {
   let recorded = 0;
   let official = 0;
-  let rateRec = 0;
-  let rateOff = 0;
   for (const r of Array.isArray(rows) ? rows : []) {
     const rawRec = r?.recordedCount;
     const rec = rawRec == null || rawRec === '' ? null : num(rawRec);
@@ -59,10 +59,10 @@ export function sumTrendKpiTotals(rows) {
     official += off;
     if (rec == null) continue; // 未観測=合計にも率にも入れない(0件と混同しない)
     recorded += rec;
-    rateRec += rec;
-    rateOff += off;
   }
-  const ratePct = rateOff > 0 ? Math.round((rateRec / rateOff) * 100) : null;
+  // ★B3: 率は記録と公式の両方が分かっている配信だけ(comparableCaptureRate.js が正本)。
+  //   公式がまだ 0/不明の配信の記録まで分子に足すと、取得率が実際より高い点が推移に積まれていた。
+  const { ratePct } = comparableCaptureTotals(rows);
   return { recorded, official, ratePct };
 }
 

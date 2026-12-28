@@ -18,6 +18,7 @@
 
 import { buildPerfDiagLine } from './perfDiag.js';
 import { backfillThroughputLine } from './backfillRinkuNarration.js';
+import { comparableCaptureTotals } from './comparableCaptureRate.js';
 
 /**
  * 概要テキスト(配信数・累計記録・公式累計・取得率)を組み立てる。
@@ -65,7 +66,9 @@ export function buildOverviewText(livesData, opts = {}) {
    *   ★累計の表示は従来どおり床で据え置く(後退させない目的は達成したまま)。
    */
   recordedSum = flooredSum;
-  const rawRatePct = officialSum > 0 ? Math.round((sumRecordedFromLives(livesData) / officialSum) * 100) : null;
+  // ★B3: 率の分子・分母は記録と公式の両方が分かっている配信だけ(comparableCaptureRate.js が正本・床は混ぜない)。
+  //   公式がまだ取れていない配信の記録まで分子に足すと、取得率が実際より高く見えていた。
+  const rawRatePct = comparableCaptureTotals(livesData).ratePct;
   lines.push(`記録中 ${total} 配信 / 累計 記録 ${recordedSum.toLocaleString('ja-JP')} 件`);
   if (officialSum > 0) {
     lines.push(

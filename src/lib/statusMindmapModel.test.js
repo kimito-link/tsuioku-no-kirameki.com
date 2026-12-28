@@ -41,6 +41,13 @@ describe('buildStatusMindmapModel', () => {
     expect(live.badge).toBe('ok');
   });
 
+  // ★B3: 累計の率は記録と公式の両方が分かっている配信だけ。「累計 記録」は全配信の合計のまま。
+  it('公式未取得の配信の記録は取得率(累計)に入れない', () => {
+    const m = buildStatusMindmapModel({ livesData: [{ recordedCount: 500, officialCommentCount: null }, { recordedCount: 100, officialCommentCount: 1000 }] });
+    expect(find(m, '取得率(累計)').value).toBe('10% (記録 100 / 公式 1000)');
+    expect(find(m, '累計 記録').value).toBe('600 件');
+  });
+
   it('低取得率は bad', () => {
     const m = buildStatusMindmapModel({
       livesData: [{ liveId: 'lv1', recordedCount: 2, officialCommentCount: 100, officialRatePct: 2, recording: true }]
