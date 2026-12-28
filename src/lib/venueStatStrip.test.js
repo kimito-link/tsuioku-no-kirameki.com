@@ -214,6 +214,18 @@ describe('パネルを開かなくても数字が付く(会場が自分で作っ
     expect(buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW, selfSnap: self(), mirrorLive: true }).source).toBe('mirror');
   });
 
+  it('横の欄が開いていても、記録の数だけは後から取った方を出す(欄の描き直しを待たない)', () => {
+    const records = (/** @type {any} */ mirrorSnap, /** @type {any} */ selfSnap) =>
+      buildVenueStatStripModel(mirrorSnap, { liveId: 'lv123', nowMs: NOW, selfSnap, mirrorLive: true }).items.find((i) => i.key === 'records')?.text;
+    const older = { capturedAt: NOW - 5_000 };
+    const newer = { capturedAt: NOW - 1_000 };
+    expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '6' }))).toBe('6');
+    // 配信者が消したコメントの分は減ってよい
+    expect(records(mirror({ ...newer, recordsText: '5' }), mirror({ ...older, recordsText: '6' }))).toBe('5');
+    expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '—' }))).toBe('5');
+    expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '6', liveId: 'lv9' }))).toBe('5');
+  });
+
   it('別の配信の写し・古い写しは使わない', () => {
     expect(buildVenueStatStripModel(null, { liveId: 'lv123', nowMs: NOW, selfSnap: mirror({ liveId: 'lv9' }) }).source).toBe('none');
     const old = buildVenueStatStripModel(null, { liveId: 'lv123', nowMs: NOW, selfSnap: mirror({ capturedAt: NOW - 300_000 }) });

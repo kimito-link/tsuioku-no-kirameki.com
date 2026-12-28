@@ -706,6 +706,18 @@ export function normalizeKokenGiftHistoryResponse(json, options = {}) {
 }
 
 /**
+ * ギフトとして数える行か。送り主の集計・投げ一覧・会場の人の詳細が同じ基準を使う。
+ * ニコ生のギフトは必ず pt があるので 0pt は壊れた行。ほかのサービスには金額の出ないギフト(YouTube のジュエル等)がある。
+ * @param {unknown} raw
+ * @param {unknown} payload
+ */
+export function isCountedGiftRow(raw, payload) {
+  const r = /** @type {Record<string, unknown>} */ (raw || {});
+  if (Number(r.points) > 0) return true;
+  return Number(r.points) === 0 && (/** @type {any} */ (payload)?.keepZeroPointSenders === true || r.unconvertedAmount === true);
+}
+
+/**
  * sub-app / koken `history[]` を北極星・ランク帯用の rooms 形に集計（送り主別 pt 降順）。
  *
  * @param {{ history?: readonly unknown[], capturedAt?: number, source?: string, keepZeroPointSenders?: boolean }|null|undefined} payload
@@ -731,11 +743,10 @@ export function aggregateGiftSubAppHistoryBySender(payload, opts = {}) {
 
   // 値段がページに出ないギフト(ツイキャスの有料アイテム「✨」など)しか投げていない人も、送り主として並べる(pt は 0 のまま・後ろ)。
   //   ニコ生のギフトは必ず pt があるので、ニコ生の payload はこの印を持たない=これまでどおり。
-  const keepZero = payload?.keepZeroPointSenders === true;
   for (const raw of history) {
     const r = /** @type {Record<string, unknown>} */ (raw || {});
     const points = nonNegativeInt(r.points);
-    if (!points && !keepZero && r.unconvertedAmount !== true) continue;
+    if (!isCountedGiftRow(r, payload)) continue;
     const uid = String(r.userId || '').trim();
     const hasUid = NUMERIC_UID_RE.test(uid);
     const nickname = String(r.senderName || '').trim() || (hasUid ? uid : '名無し');

@@ -388,7 +388,7 @@ it('summarize: totalBits only sums bits kind, not sub gifts', () => {
     normalizeTwitchVodComment({ author: 'C', text: 'x', bits: 70 }),
   ];
   const s = summarizeTwitchVodCapture(items);
-  expect(s.giftCount).toBe(3);
+  expect(s.giftCount).toBe(7); // ギフトサブ 5 個 + サブスク 1 + ビッツ 1
   expect(s.totalBits).toBe(70);
 });
 });

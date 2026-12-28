@@ -2,6 +2,7 @@
 //   りんく「会場モードもピックアップももっとぬるぬる」。重さの合計ではなく、動かしている間のコマの間隔だけを見る。
 //
 // 測る操作: 会場の箱を持ち手で動かす・PICK UP を動かす・席をホイールで送る・席を引っぱって送る・何もしない(吹き出しと PICK UP の出入りだけ)。
+//   PICK UP の右下の角(resize)と右のふち(resizeSide)を引っぱって大きさを変える、も同じ。
 //   どれも、コメントが流れ続けるニコ生の放送ページの中の会場(content script)で行う。会場は全サービス共通の部品(venueBar)。
 //
 // 使い方(クラウドは画面が無いので xvfb-run を付ける。GPU の無い環境=塗りも CPU で行う):
@@ -10,6 +11,7 @@
 //   EXT_DIR(既定 extension)・CPU_THROTTLE(既定 4)・MOTION_MS(1操作の時間・既定 6000)・MOTION_ROUNDS(繰り返し・既定 3)
 //   MOTION_PEOPLE(既定 400)・MOTION_PREFILL(既定 3000)・MOTION_RATE(1秒あたりの新着・既定 10)
 //   MOTION_ONLY=box,pickup… で操作を絞る・MOTION_TRACE=1 で並べ直し(レイアウト)などの内訳・MOTION_PROFILE=1 で関数ごとの時間も出す・
+//   MOTION_LAYERS=600 で YouTube のように層の多いページにする(層の組み直し=Layerize が重い)・
 //   MOTION_CSS=… で CSS を足して切り分ける・MOTION_OUT(既定 .artifacts/venue-motion.json)
 // 出るもの: 操作ごとの コマ/秒・コマの間隔 p95・最長・50ms を超えて止まった時間の割合・位置が変わったコマの数(0 なら、つかめていない=測れていない)。中央値はラウンドの中央値。
 import { chromium } from 'playwright';
@@ -67,17 +69,19 @@ function summarizeTrace(events) {
   for (const e of events) if (e.ph === 'X' && e.name === 'RunTask') add(busy, `${e.pid}:${e.tid}`, e.dur || 0);
   const main = [...busy].sort((a, b) => b[1] - a[1])[0]?.[0];
   const byName = new Map();
+  const count = {};
   const forcedBy = new Map();
   const styled = { n: 0, elements: 0 };
   for (const e of events) {
     if (e.name === 'UpdateLayoutTree' && `${e.pid}:${e.tid}` === main) { styled.n += 1; styled.elements += e.args?.elementCount || 0; }
     if (e.ph !== 'X' || `${e.pid}:${e.tid}` !== main) continue;
     add(byName, e.name, (e.dur || 0) / 1000);
+    if (['Layerize', 'Commit', 'Paint', 'PrePaint'].includes(e.name)) { const c = (count[e.name] ||= { n: 0, over1ms: 0 }); c.n += 1; if (e.dur > 1000) c.over1ms += 1; }
     const st = e.args?.beginData?.stackTrace;
     if ((e.name === 'Layout' || e.name === 'UpdateLayoutTree') && st?.length) add(forcedBy, `${e.name}<-${st.slice(0, 3).map((f) => f.functionName || '(anon)').join('<-')}`, (e.dur || 0) / 1000);
   }
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v)]);
-  return { styled, byName: top(byName, 22), forcedBy: top(forcedBy, 12) };
+  return { count, styled, byName: top(byName, 22), forcedBy: top(forcedBy, 12) };
 }
 
 /** 関数ごとの含み時間(その関数の下で使われた時間)と自分の時間 */
@@ -109,12 +113,12 @@ try {
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window);
     w.__frames = [];
-    // 本当に動いたか: 書かれた位置が何通りあったか(測ると並べ直しが増えるので、書かれた値だけ読む)と、送りの回数
+    // 本当に動いたか: 位置が何通りあったか(四角を測ると並べ直しが増えるので、style だけ読む)と、送りの回数
     w.__moves = 0;
     let last = '';
     const tick = (now) => {
       w.__frames.push(now);
-      const at = [document.querySelector('.nlsb-seating'), document.querySelector('.nlsb-pickup')].map((el) => (el instanceof HTMLElement ? `${el.style.translate}|${el.style.left}|${el.style.top}` : '')).join('/');
+      const at = [document.querySelector('.nlsb-seating'), document.querySelector('.nlsb-pickup')].map((el) => (el instanceof HTMLElement ? `${getComputedStyle(el).translate}|${el.style.left}|${el.style.top}|${el.style.width}|${el.style.getPropertyValue('--nlsb-pickup-s')}` : '')).join('/');
       if (at !== last) { last = at; w.__moves += 1; }
       requestAnimationFrame(tick);
     };
@@ -140,6 +144,18 @@ try {
   await page.locator('.nlsb-toggle').click({ timeout: 30000 });
   await page.waitForFunction(() => document.documentElement.classList.contains('nlsb-venue-open'), null, { timeout: 15000 });
 
+  if (env.MOTION_LAYERS) await page.evaluate((n) => {
+    const box = document.createElement('div');
+    for (let i = 0; i < n; i += 1) {
+      const el = document.createElement('div');
+      el.textContent = 'a';
+      el.style.cssText = `display:inline-block;width:40px;height:30px;${i % 2 ? 'overflow:scroll' : 'will-change:transform'}`;
+      if (i % 2) el.innerHTML = '<p>x<p>x<p>x';
+      box.append(el);
+    }
+    document.body.append(box);
+  }, Number(env.MOTION_LAYERS));
+
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   let flowing = rate > 0;
@@ -164,10 +180,10 @@ try {
 
   const mouse = (type, x, y, extra = {}) => cdp.send('Input.dispatchMouseEvent', { type, x: Math.round(x), y: Math.round(y), ...extra }).catch(() => {});
   /** 押したまま行ったり来たりさせる(左上の窓の外へは出ない=別ウィンドウにしない)。人の手と同じで、画面が追いつくのを待たない。 */
-  const drag = async (selector, at, rx, ry) => {
+  const drag = async (selector, at, rx, ry, inset = 0) => {
     const b = await page.locator(selector).first().boundingBox({ timeout: 5000 }).catch(() => null);
     if (!b) throw new Error(`${selector} が見えない(会場が閉じた・別ウィンドウになった)`);
-    const [x, y] = [b.x + b.width * at[0], b.y + b.height * at[1]];
+    const [x, y] = [b.x + b.width * at[0] + inset, b.y + b.height * at[1] + (at[1] === 1 ? inset : 0)];
     await mouse('mouseMoved', x, y);
     await mouse('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
     const t0 = Date.now();
@@ -183,6 +199,8 @@ try {
   const ops = {
     box: () => drag('.nlsb-move-grip', [0.5, 0.5], 120, 40),
     pickup: () => drag('.nlsb-pickup__grip', [0.5, 0.5], 120, 60),
+    resize: () => drag('.nlsb-pickup', [1, 1], 100, 60, -12),
+    resizeSide: () => drag('.nlsb-pickup', [1, 0.5], 100, 0, -4),
     seatDrag: () => drag('.nlsb-seats', [0.5, 0.7], 0, -60),
     wheel: async () => {
       const b = await page.locator('.nlsb-seats').boundingBox();

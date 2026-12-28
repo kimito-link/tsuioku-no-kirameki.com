@@ -30,11 +30,14 @@
  *   ・視聴ページから先に届いた行(instantPush)で vpos の無いものは、書いた時刻が分からないので数えない
  *     (1〜2秒後に保存した行と入れ替わり、そこで数える)。
  *   ・時刻の無い行・userId の無い行は数えない(書いた時刻が分からない行を「いま」とみなさない)。
+ *   ・フォロー・来場などのお知らせ(isNoticeRecordRow)と、ギフト・加入など(isMarketingSupportRow)は数えない。席の件数と同じく、書いたコメントだけを数える。
  *   ・同じ行が2度入らないよう、呼ぶ側は記録の行(重複を除いた保存行)を渡す。
  * 結果は行と now だけで決まる(タイマーは無い。行ごとの時刻の控えだけ持つ: laneHeatRowKeys)。
  */
 import { tierForCommentDelta } from './commentDeltaTier.js';
+import { isNoticeRecordRow } from './commentRecordBreakdown.js';
 import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
 
 export const LANE_HEAT_WINDOW_MS = 60_000;
 /** 端末と配信サーバーの時計のずれの許容(先の時刻の行もこの分だけ入れる)。 */
@@ -83,7 +86,7 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
   function count(i) {
     const r = list[i];
     const uid = r && r.userId != null ? String(r.userId).trim() : '';
-    if (!uid) return;
+    if (!uid || isNoticeRecordRow(r) || isMarketingSupportRow(r)) return;
     const at = k.at[i];
     const seenAt = at > 0 ? at : 0;
     const cur = acc.get(uid);

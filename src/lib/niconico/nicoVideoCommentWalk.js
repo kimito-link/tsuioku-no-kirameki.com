@@ -246,6 +246,14 @@ export function createNicoVideoCommentWalk(deps) {
         st.inFlight = false;
       }
     },
+    /** 人が「もう一度読む」を押した: 失敗の印を消し、読む鍵から取り直す(ログイン・会員の壁は消さない) @param {string} videoId */
+    clearFailure(videoId) {
+      const st = byVideo.get(String(videoId || ''));
+      if (!st || st.inFlight || st.error !== 'failed') return;
+      st.error = '';
+      st.nv = null;
+      st.keyRetried = false;
+    },
     /** 読み足した行(古い方へ読んだ順) @param {string} videoId */
     rows(videoId) {
       const st = byVideo.get(String(videoId || ''));
@@ -267,7 +275,7 @@ export function createNicoVideoCommentWalk(deps) {
       return {
         loaded: base + added,
         loading: st.inFlight,
-        hasMore: !done && !full && !st.error,
+        hasMore: !done && !full && (!st.error || st.error === 'failed'), // 失敗は続きが残っている。ログイン・会員の壁は先が無い
         done,
         full,
         ...(st.error ? { error: st.error } : {}),

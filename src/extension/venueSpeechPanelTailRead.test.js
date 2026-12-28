@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
+import { combineCanonicalComeviewRows } from '../lib/comeviewCanonicalRead.js';
 import { extractUserCommentRows, comeviewUserKeyForRow } from '../lib/comeviewActions.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -83,7 +83,7 @@ describe('★配線: 会場の発言パネルがテールを読んでいる', ()
   it('★合流関数を実 import している(コメント言及だけでは配線されない)', () => {
     const importLine = venueBarSrc
       .split('\n')
-      .find((l) => l.includes('from') && l.includes('comeviewRows.js'));
+      .find((l) => l.includes('from') && l.includes('comeviewCanonicalRead.js'));
     expect(importLine).toBeTruthy();
     expect(importLine).toContain('combineCanonicalComeviewRows');
   });

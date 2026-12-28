@@ -109,3 +109,23 @@ export async function readYtReplayChat(first, { send, onItems, onCall }) {
   // コメントが1件も無い配信は始まりの時刻が分からないので、ギフトも入れられない
   if (start && allGifts.size) await onItems([...allGifts.values()].map((g) => ({ ...g.record, postedAtMs: start + g.offsetMs })));
 }
+
+/** 保存できなかった束を送り直すまでの間 */
+const SAVE_RETRY_WAITS_MS = [1000, 5000, 15_000];
+
+/**
+ * 読んだ束を1つ保存する。保存できたと返ってくるまで、同じ束を間をあけて送り直す(同じ id は保存側が飛ばすので二重にならない)。
+ * 最後までだめなら投げる。呼んだ側は「済み」にせず、15分あけた次の見回りで読み直す。
+ * @param {() => Promise<any>} save 裏方の返事({ added } / 失敗は { error } / 記録OFFは { recording: false } / 届かなければ null)
+ * @param {(ms: number) => Promise<unknown>} sleep
+ * @returns {Promise<number>} 足せた件数
+ */
+export async function saveYtReplayItems(save, sleep) {
+  for (let i = 0; ; i += 1) {
+    const res = await save();
+    if (res?.recording === false) throw new Error('recording_off');
+    if (res && !res.error) return Number(res.added) || 0;
+    if (i >= SAVE_RETRY_WAITS_MS.length) throw new Error(`save_failed: ${res?.error || 'no_reply'}`);
+    await sleep(SAVE_RETRY_WAITS_MS[i]);
+  }
+}

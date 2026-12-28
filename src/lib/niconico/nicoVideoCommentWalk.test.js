@@ -125,6 +125,23 @@ describe('ログインしていないときの本物の応答(2026-12-22 sm9 で
     await walk.more('sm9', []);
     expect(walk.feedState('sm9', 5).error).toBe('failed');
   });
+
+  it('途中で失敗しても続きは残っている。「もう一度読む」で鍵から取り直して読める', async () => {
+    const server = fakeServer();
+    let down = false;
+    const walk = createNicoVideoCommentWalk({ fetchJson: async (url, init) => (down ? { status: 500, json: null } : server.fetchJson(url, init)), now: () => T0 + 2_000_000 });
+    await walk.more('sm1', []);
+    const before = walk.feedState('sm1', 0);
+    down = true;
+    await walk.more('sm1', []);
+    expect(walk.feedState('sm1', 0)).toMatchObject({ error: 'failed', hasMore: true, loaded: before.loaded });
+    down = false;
+    expect(await walk.more('sm1', [])).toBe(false); // 自動では読み直さない
+    walk.clearFailure('sm1');
+    await walk.more('sm1', []);
+    expect(walk.feedState('sm1', 0).error).toBeUndefined();
+    expect(walk.feedState('sm1', 0).loaded).toBeGreaterThan(before.loaded);
+  });
 });
 
 describe('記録の札の一言(全サービス共通の commentFeed)', () => {

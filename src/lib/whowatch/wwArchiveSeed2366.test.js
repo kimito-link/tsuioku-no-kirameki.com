@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 import { createWwArchiveCommentSeed, parseWwArchiveComments, wwArchiveCommentsUrl } from './wwArchiveSeed.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
+import { buildVodVideoWatchCardModel } from '../videoWatch/videoWatchCard.js';
+import { exportCommentFromStoredRow } from '../youtube/exportStoredComments.js';
 
 /** 実測(2026-12-04 lives/76720919?last_updated_at=0&limit=500・ログイン不要・終わった配信)の形を縮めたもの。新しい順 */
 const user = (id, path, name) => ({ id, user_path: path, name, icon_url: `https://img.whowatch.tv/user_files/${id}/profile_icon/1.jpeg`, user_profile: {} });
@@ -94,6 +96,15 @@ describe('ふわっち配信履歴のコメントを開いたとき 1 回読む(
     expect(taro?.avatarUrl).toMatch(/^https:\/\/img\.whowatch\.tv\//);
     expect(read.authors.find((a) => a.id === 'ww:33')?.comments?.[0]?.paid).toBe(true);
     expect(read.authors[0].id).toBe('ww:11'); // 最後に話した人が先頭
+  });
+
+  it('まとめて贈ったアイテムは、レポートの行まで個数を持つ。人の件数も同じ個数', () => {
+    const { authors } = readVodWatchDom(docOf(), page, { wwSeedRows: parseWwArchiveComments(RESP, '76720919') });
+    expect(authors.find((a) => a.id === 'ww:33')?.giftCount).toBe(3);
+    const card = buildVodVideoWatchCardModel({ platform: 'whowatch', videoId: '76720919', videoAuthors: authors });
+    const rows = card?.videoRows.map((r, i) => exportCommentFromStoredRow(r, i, 'lv1')) || [];
+    expect(rows.find((r) => r.ytGiftName === 'ポンボン')?.ytGiftCount).toBe(3);
+    expect(rows.find((r) => r.text === 'ハァ')?.ytGiftCount).toBeUndefined();
   });
 
   it('入口は新しいタイマー・Observer を作らず、既存の refresh の中で読む', () => {

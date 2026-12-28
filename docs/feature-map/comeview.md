@@ -37,6 +37,7 @@ graph LR
   n_comeview --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_comeview --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_comeview --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_comeview --> n_src_lib_appliedEntriesMemo_js["lib/appliedEntriesMemo.js"]:::shared
   n_comeview --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_comeview --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   n_comeview --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
@@ -46,14 +47,13 @@ graph LR
   n_comeview --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_comeview --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   n_comeview --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
+  n_comeview --> n_src_lib_bigRecordYield_js["lib/bigRecordYield.js"]:::shared
   n_comeview --> n_src_lib_broadcastContext_js["lib/broadcastContext.js"]:::shared
   n_comeview --> n_src_lib_broadcastNarrativeBuilder_js["lib/broadcastNarrativeBuilder.js"]:::shared
   n_comeview --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_comeview --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
   n_comeview --> n_src_lib_chatBots_js["lib/chatBots.js"]:::shared
-  n_comeview --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
-  n_comeview --> n_src_lib_comeviewCanonicalRead_js["lib/comeviewCanonicalRead.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 166 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 175 ファイル省略（全件は storage-bus.md / metafile 参照）。

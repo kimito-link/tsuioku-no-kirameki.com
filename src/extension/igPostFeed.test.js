@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createIgPostFeed } from './igPostFeed.js';
 
 const row = (commentId, over = {}) => ({ commentId, parentId: '', username: `u${commentId}`, name: '', avatarUrl: '', text: 'あ', postedAtMs: 1, likeCount: null, replyCount: null, verified: false, ...over });
@@ -114,4 +114,53 @@ it('ログインしていない投稿で続きが届かなければ、ログイ�
   };
   expect(await open('xig_polaris_media')).toEqual({ error: 'signed-out', clicks: 1 });
   expect(await open('comments_media')).toEqual({ error: undefined, clicks: 2 });
+});
+
+it('公式の件数まで届いたら、応答が「続きあり」でも続きは無い', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  document.body.innerHTML = '<button id="more"><svg aria-label="他のコメントを見る"></svg></button>';
+  const click = vi.fn();
+  document.getElementById('more')?.addEventListener('click', click);
+  comments('100', [row('1'), row('2'), row('3')], { total: 3 });
+  expect(feed.feedState('100')).toMatchObject({ loaded: 3, hasMore: false, done: true });
+  expect(await feed.more('100')).toBe(false);
+  expect(click).not.toHaveBeenCalled();
+});
+
+describe('リール(コメントボタンを押すまでコメントが来ない)', () => {
+  /** @param {string} id @param {number} top */
+  const reelButton = (id, top) => {
+    const b = document.createElement('div');
+    b.id = id;
+    b.setAttribute('role', 'button');
+    b.innerHTML = '<svg aria-label="コメント"></svg>';
+    b.getBoundingClientRect = () => /** @type {any} */ ({ width: 24, height: 24, top, bottom: top + 24 });
+    document.body.append(b);
+    return b;
+  };
+  beforeEach(() => /** @type {any} */ (window).happyDOM.setURL('https://www.instagram.com/reels/DSampleAb2_/'));
+  afterEach(() => /** @type {any} */ (window).happyDOM.setURL('about:blank'));
+
+  it('見えているリールのコメント欄を開いて、届いた分を並べる', async () => {
+    const feed = createIgPostFeed({ onChange: () => {} });
+    const pressed = [];
+    reelButton('prev', -400).addEventListener('click', () => pressed.push('prev'));
+    reelButton('now', window.innerHeight / 2).addEventListener('click', () => { pressed.push('now'); setTimeout(() => comments('200', [row('1')]), 200); });
+    reelButton('next', window.innerHeight + 300).addEventListener('click', () => pressed.push('next'));
+    const more = feed.more('200');
+    expect(feed.feedState('200').loading).toBe(true);
+    await vi.runAllTimersAsync();
+    expect(await more).toBe(true);
+    expect(pressed).toEqual(['now']);
+    expect(feed.feedState('200')).toMatchObject({ loaded: 1, loading: false });
+  });
+
+  it('開いても届かなければ、読み込み中のまま待たせない', async () => {
+    const feed = createIgPostFeed({ onChange: () => {} });
+    reelButton('now', 100);
+    const more = feed.more('200');
+    await vi.runAllTimersAsync();
+    expect(await more).toBe(false);
+    expect(feed.feedState('200')).toMatchObject({ loading: false, needsOpen: true });
+  });
 });

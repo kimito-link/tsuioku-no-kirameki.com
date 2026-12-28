@@ -3,6 +3,8 @@
 // 【この箱に入らないもの】通信(ページに出ている分を読むだけ)・保存(裏方の publishVideoWatchCard)。
 // りんく 2026-11-30「関連になにがでているかなども」。新しい通信・権限は足さない。
 
+import { readYtLockupMeta } from './ytLockupMeta.js';
+
 /** 一度に持つ関連動画の数(右の欄に最初に出る数より少し多め) */
 export const YT_RELATED_MAX = 30;
 
@@ -77,6 +79,21 @@ export function normalizeYtRelatedVideos(list) {
   return out;
 }
 
+/** 関連動画の1件の題・チャンネル名の要素(ライブかどうかの判定では読まない) */
+const RELATED_NAME_SEL = '#video-title, h3, .yt-lockup-metadata-view-model__title, ytd-channel-name, a[href^="/@"], a[href^="/channel/"]';
+
+/**
+ * 関連動画の1件がいまライブ中か。題やチャンネル名の「LIVE」「Streamed」では決めない
+ * (「【LIVE】東京ドーム公演」のような普通の動画がライブ中に数えられ、横の欄・会場の「関連ライブ」が増えていた)。
+ * @param {Element} el
+ */
+function ytRelatedItemLooksLive(el) {
+  const probe = /** @type {Element} */ (el.cloneNode(true));
+  for (const n of Array.from(probe.querySelectorAll(RELATED_NAME_SEL))) n.remove();
+  const text = String(probe.textContent || '');
+  return /ライブ配信中|視聴中|LIVE|watching/.test(text) && !/前に配信|Streamed/.test(text);
+}
+
 /**
  * 視聴ページの右の欄(関連動画)を DOM から読む。新しいレイアウト(yt-lockup-view-model)と古いもの(ytd-compact-video-renderer)の両方。
  * @param {Document | null | undefined} doc
@@ -96,6 +113,7 @@ export function ytRelatedVideosFromDom(doc) {
       if (!a) continue;
       const titleEl = el.querySelector('#video-title, h3 [title], h3, .yt-lockup-metadata-view-model__title');
       const title = titleEl?.getAttribute?.('title') || titleEl?.textContent || a.getAttribute('title') || '';
+      const lockup = readYtLockupMeta(el);
       const rows = Array.from(el.querySelectorAll('.yt-content-metadata-view-model__metadata-row, #metadata-line span, ytd-channel-name #text'))
         .map((x) => str(x.textContent, 120))
         .filter(Boolean);
@@ -105,16 +123,15 @@ export function ytRelatedVideosFromDom(doc) {
       const parts = metaRow.split(/[•・]/).map((x) => x.trim()).filter(Boolean);
       const viewsText = parts.find((x) => /回|視聴|views|watching/.test(x)) || '';
       const whenText = parts.find((x) => /前|ago|配信/.test(x) && x !== viewsText) || '';
-      const text = String(el.textContent || '');
-      const isLive = /ライブ配信中|視聴中|LIVE|watching/.test(text) && !/前に配信|Streamed/.test(text);
+      const isLive = lockup ? lockup.isLive : ytRelatedItemLooksLive(el);
       const img = el.querySelector('img[src^="https://"]');
       raw.push({
         url: a.getAttribute('href') || '',
         title,
-        channel,
+        channel: lockup ? lockup.channel : channel,
         channelUrl: chA ? chA.getAttribute('href') || '' : '',
-        viewsText,
-        whenText,
+        viewsText: lockup ? lockup.viewsText : viewsText,
+        whenText: lockup ? lockup.whenText : whenText,
         isLive,
         thumb: img ? img.getAttribute('src') || '' : '',
       });

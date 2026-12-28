@@ -10,6 +10,7 @@
  */
 
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { parseYtVideoIdFromUrl } from '../youtube/ytPageMeta.js';
 
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
@@ -428,6 +429,10 @@ export function followerSampleFromDom(doc, platformId) {
   const sels = DOM_SELECTORS[platformId];
   if (!doc || typeof doc.querySelectorAll !== 'function' || !sels) return null;
   const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platformId] || 'フォロワー';
+  if (platformId === 'youtube') {
+    const marked = youtubeMarkedFollowerSample(doc, noun);
+    if (marked !== undefined) return marked;
+  }
   for (const sel of sels) {
     /** @type {Element[]} */
     let nodes = [];
@@ -451,6 +456,23 @@ export function followerSampleFromDom(doc, platformId) {
   }
   if (platformId === 'youtube') return youtubeOwnerFollowerSample(doc, noun);
   return null;
+}
+
+/**
+ * 動画を移ったあと、画面の人数は 2〜3 秒ほど前のチャンネルのまま(2026-12-28 本物のページで実測)。
+ * ページの世界が「どの動画の数か」の印を付けているときは、今の動画の数だけを使い、画面は読まない。
+ * @param {ParentNode} doc
+ * @param {string} noun
+ * @returns {ReturnType<typeof sampleOf> | null | undefined} 印が無ければ undefined(画面を読む)
+ */
+function youtubeMarkedFollowerSample(doc, noun) {
+  const page = /** @type {{ documentElement?: Element, URL?: string }} */ (doc);
+  const writtenFor = String(page.documentElement?.getAttribute?.('data-nl-yt-subscribers-video-id') || '');
+  const nowVideo = writtenFor ? parseYtVideoIdFromUrl(String(page.URL || '')) : '';
+  if (!nowVideo) return undefined;
+  if (writtenFor !== nowVideo) return null;
+  const own = parseFollowerCountText(String(page.documentElement?.getAttribute?.('data-nl-yt-subscribers') || ''));
+  return own ? sampleOf(own, noun, 'page-count') : null;
 }
 
 /**

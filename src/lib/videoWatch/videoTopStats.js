@@ -12,10 +12,11 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
+import { videoCardRecordedCount } from './videoSurfaceRoster.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
@@ -68,16 +69,10 @@ export function videoTopStatsModel(card) {
   //   同じ人が二重に入ると倍になっていた(PqJNc9KVIZE 実測: 80 件で 160)。行の数が無いカード(録画・ニコ動・古いカード)は今までどおり
   const read = count(card.readComments);
   const feed = card.commentFeed && typeof card.commentFeed === 'object' ? card.commentFeed : {};
-  // ためた行の数。commentFeed.total はページの見出し（公式）なので記録に使わない。
   const feedLoaded = count(feed.loaded);
-  const fromRows = read != null && read > 0 ? read : (feedLoaded != null && feedLoaded > 0 ? feedLoaded : null);
-  const fromPeople = count(b.commentsTotal);
-  // 0 件は「まだ読めていない」ことが多い(ページの下のコメント欄が描かれる前)。公式が 0 件と分かっているときだけ 0 と出す
+  const fromRows = read || feedLoaded || null;
   const officialComments = count(f.commentTotal);
-  // 行の数が無い古いカードは投稿者の合計。それが公式の見出しと同じときは、公式を記録として出さない。
-  const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
-  const recordedRaw = fromRows != null ? fromRows : peopleCount;
-  const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
+  const recorded = videoCardRecordedCount(card);
   const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
   // 2026-12-22: videoRows は先頭 200 行で切る(VIDEO_ROWS_CAP)。読み込んだ全部から数えた返信の件数(readReplies)があればそれを使う。
   //   前は 201 行目より後の返信が抜け、その分が「コメント」に足され、会場の席・顔の札(videoReplyCountOf)の合計と合わなかった
@@ -164,20 +159,23 @@ export function videoRecordedHowTo(card, recorded) {
   if (cf) {
     const wall = videoFeedWallText(platform, cf);
     if (wall) return wall;
-    if (cf.loading === true) return '続きを読み込み中…';
-    if (cf.error && cf.retrying === true) return VIDEO_FEED_RETRYING_TEXT;
-    if (cf.error) return '続きの取得に失敗しました';
-    if (cf.full === true) return '読み込み上限まで到達';
-    if (cf.done === true) {
+    const phase = videoFeedPhase(cf);
+    if (phase === 'loading') return '続きを読み込み中…';
+    if (phase === 'retrying') return VIDEO_FEED_RETRYING_TEXT;
+    if (phase === 'failed') return '続きの取得に失敗しました';
+    if (phase === 'full') return '読み込み上限まで到達';
+    if (phase === 'done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
-      if (feedEndedFarShort(c)) return 'ページが出すコメントはここまでです';
+      const short = feedShortfall(c);
+      if (short === 'few') return 'ページが出すコメントはここまでです';
+      if (short === 'none') return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
       const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
     }
     // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
-    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : '💬を開くと増える';
+    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : c.emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS ? '「コメントを読む」で増える' : '💬を開くと増える';
     if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
@@ -208,16 +206,20 @@ export function videoFeedWallText(platform, cf) {
 }
 
 /**
- * 一覧の最後まで読んだのに、公式の件数の半分にも届かない(ツイキャスの録画で 全32,806件のうち22件)。
- *   返信や非表示の分だけ少ないのはふつうなので、半分までは「完了」のままにする。
+ * 一覧の最後まで読んだのに、公式の件数の半分にも届かない(ツイキャスの録画で 全32,806件のうち22件、のちに0件)。
+ *   返信や非表示の分だけ少ないのはふつうなので、半分までは '' (「完了」のまま)。読んだ数が分からないときも ''。
  * @param {any} card
+ * @returns {'' | 'few' | 'none'} none=1件も読めなかった
  */
-function feedEndedFarShort(card) {
+function feedShortfall(card) {
   const m = videoTopStatsModel(card);
-  const total = m?.officialComments ?? null;
-  const got = Math.max(m?.recorded ?? 0, count(card.commentFeed?.loaded) ?? 0);
-  return total != null && got > 0 && got * 2 < total;
+  const loaded = count(card.commentFeed?.loaded);
+  if (m?.officialComments == null || (m.recorded == null && loaded == null)) return '';
+  const got = Math.max(m.recorded ?? 0, loaded ?? 0);
+  if (got * 2 >= m.officialComments) return '';
+  return got > 0 ? 'few' : 'none';
 }
+const SHORTFALL_LABELS = { '': '✓ 読み込み完了', few: '読めるところまで読みました', none: 'コメントを読めませんでした' };
 
 /**
  * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」): 記録の札の一番上に出す、読み込みの状態。
@@ -230,13 +232,13 @@ export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
   // ログインや会員の種類が要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
-  if (!cf || videoFeedWallErrorText(cf.error)) return { state: 'none', label: '' };
-  if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
-  if (cf.done === true) {
-    return { state: 'done', label: feedEndedFarShort(c) ? '読めるところまで読みました' : '✓ 読み込み完了' };
-  }
-  if (cf.full === true) return { state: 'done', label: '上限まで読み込みました' }; // 続きが残っているので「完了」と言わない
-  if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  const phase = videoFeedPhase(cf);
+  if (!cf || phase === 'wall') return { state: 'none', label: '' };
+  if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
+  // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
+  if (phase === 'full') return { state: 'done', label: '上限まで読み込みました' };
+  if (phase === 'done') return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
+  if (phase === 'loading') return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)

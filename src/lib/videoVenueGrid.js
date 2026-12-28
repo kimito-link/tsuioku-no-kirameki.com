@@ -140,6 +140,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   emotion: import('./commentEmotionHeatmap.js').CommentEmotion,
  *   lastAt: number,
  *   count: number,
+ *   giftCount: number,
  *   recentTexts: string[],
  *   recentMetas: string[],
  *   replyCount?: number,
@@ -308,6 +309,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       sentiment: commentSentiment(text),
       lastAt: Number(r.pageAt) > 0 ? Math.floor(Number(r.pageAt)) : 0,
       count: videoRowCommentCount(r),
+      giftCount: Math.max(0, Math.floor(Number(r.giftCount) || 0)), // 応援者ランキングと人物の詳細が同じ数を出す
       recentTexts: recent.map((/** @type {{ text: string }} */ x) => x.text),
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),

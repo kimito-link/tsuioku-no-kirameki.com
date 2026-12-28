@@ -347,9 +347,12 @@ async function checkPanelGiftRanks(context, base, svc, gifts) {
   if (gifts) {
     const view = marketingViewFor(svc);
     const tight = (s) => String(s).replace(/\s+/g, '');
-    const amounts = GIFTS.map(([, a]) => tight(svc === 'youtube' ? `${a.toLocaleString('ja-JP')}円` : giftAmountText(a, view))).sort();
+    const amounts = GIFTS.map(([, a]) => tight(svc === 'youtube' ? `${a.toLocaleString('ja-JP')}円` : giftAmountText(a, view)));
+    // 額の出ない加入は「0円」でなく、何をしてくれたかを出す
+    if (svc === 'youtube') amounts.push('メンバー加入');
+    amounts.sort();
     const shown = async () => (await panel.locator('[data-lane="contributionRanking"] .nl-top-support-rank__count').allInnerTexts())
-      .map(tight).filter((t) => !/^0\D/.test(t)).sort();
+      .map(tight).sort();
     await expect.poll(shown, { message: `${svc}: 横の欄の合計順の額` }).toEqual(amounts);
   }
   // 人ごとの件数は、ギフト・加入の行を入れないコメントだけの数(レポートの人ごとの件数と同じ)
@@ -378,6 +381,25 @@ test.describe('ライブのレポート', () => {
     await checkKitFaces(report, live[0], !!live[2]);
     await checkPanelGiftRanks(context, base, live[0], !!live[2]);
   });
+});
+
+// 途中から開いた配信は、開く前の分を配信の最初から順に読み足す。読み終わる前のレポートで、読んでいない時間を0件のように見せない
+test('途中から開いた配信のレポートは、まだ読んでいない時間を書く', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const key = 'tw.testchan.41234567891';
+  const now = Date.now();
+  const row = (id, p, postedAtMs, extra = {}) => ({ id: `late-${id}`, channelId: `tw:100${p}`, name: `応援${p}`, text: `こんばんは${id}`, kind: 'text', amount: 0, currency: '', iconUrl: '', badges: [], ts: '', postedAtMs, ...extra });
+  const items = [
+    ...Array.from({ length: 20 }, (_, i) => row(`p${i}`, (i % 4) + 1, now - 6 * 3_600_000 + i * 1000, { skipVoice: true })),
+    ...Array.from({ length: 5 }, (_, i) => row(`l${i}`, (i % 4) + 1, now - 5000 + i * 1000)),
+  ];
+  await helper.evaluate((payload) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload }), { videoId: key, items });
+  const lv = computePseudoLvForVideoId(key);
+  await seedSummary(helper, lv, { broadcasterName: '配信者テスト', broadcasterIconUrl: '' });
+  const report = await exportReport(context, base, { page: 'yt-marketing-export.html', id: lv }, testInfo);
+  const peaks = report.locator('#mkt-op-peaks');
+  await expect(peaks).toContainText('記録にある中でいちばん多いのは');
+  await expect(peaks).toContainText('のコメントは記録にありません');
 });
 
 // ch…(チャンネル放送)は同じ保存キーに毎週の番組が積まれる。「過去の配信と比べる」は番組ごとに日付の名前で出し、
@@ -612,20 +634,34 @@ test('録画のコメントの読み出しに8秒より長くかかっても、�
   await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(video[0]), false);
 });
 
+/** 控えだけに全部の行がある録画を作り、裏方の IndexedDB の読み取りを本当に失敗させる。戻す関数を返す */
+async function videoWithBrokenArchive(context, helper) {
+  const target = await seedVideo(helper, VIDEOS[3]);
+  const archived = () => helper.evaluate((liveId) => chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId }).then((r) => r?.items?.length || 0), target.id);
+  await expect.poll(archived, { timeout: 20_000 }).toBe(COMMENTS);
+  await helper.evaluate(async (k) => {
+    const wrap = (await chrome.storage.local.get(k))[k];
+    wrap.card.videoRows = wrap.card.videoRows.slice(-3);
+    await chrome.storage.local.set({ [k]: wrap });
+  }, VIDEOS[3][4]);
+  const [sw] = context.serviceWorkers();
+  await sw.evaluate(() => {
+    const real = IDBIndex.prototype.getAll;
+    IDBIndex.prototype.getAll = () => { throw new DOMException('read failed', 'UnknownError'); };
+    self.__healReads = () => { IDBIndex.prototype.getAll = real; };
+  });
+  return { target, heal: () => sw.evaluate(() => self.__healReads()) };
+}
+
 test('録画のコメントを最後まで読めなかったら、読み直すか、読めた分だけで作るかを選べる', async ({ context }, testInfo) => {
   const { base, helper } = await openHelper(context);
-  const target = await seedVideo(helper, VIDEOS[3]);
-  await context.addInitScript(() => {
-    if (!location.pathname.endsWith('marketing-export.html')) return;
-    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
-    chrome.runtime.sendMessage = async (...args) => (args[0]?.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET' ? { ok: false, items: [] } : send(...args));
-  });
+  const { target } = await videoWithBrokenArchive(context, helper);
   const page = await context.newPage();
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
   await page.goto(`${base}/${target.page}?lv=${target.id}`);
   await expect(page.locator('#mktErrorText')).toContainText('コメントを最後まで読めませんでした。');
-  await expect(page.locator('#mktErrorText')).toContainText(`今読めているのは ${COMMENTS}件です。`);
+  await expect(page.locator('#mktErrorText')).toContainText('今読めているのは 3件です。');
   await page.screenshot({ path: testInfo.outputPath('read-failed.png') });
   await page.locator('#mktRetryBtn').click();
   await expect(page.locator('#mktErrorStage')).toBeHidden();
@@ -633,6 +669,18 @@ test('録画のコメントを最後まで読めなかったら、読み直す�
   expect(downloads, '黙って作らない').toBe(0);
   await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktPartBtn').click()]);
   await expect(page.locator('#mktDoneText')).toContainText('(読めた分だけ)');
+});
+
+test('録画のコメントの読み取りが直ったら、「もう一度実行」で全部の件数のレポートになる', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const { target, heal } = await videoWithBrokenArchive(context, helper);
+  const page = await context.newPage();
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktErrorStage')).toBeVisible();
+  await heal();
+  await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktRetryBtn').click()]);
+  await expect(page.locator('#mktDoneText')).toContainText(`${COMMENTS}件`);
+  await expect(page.locator('#mktDoneText')).not.toContainText('(読めた分だけ)');
 });
 
 test('作り終えたタブを再読み込みしても作り直さず、「もう一度作る」で作り直せる', async ({ context }, testInfo) => {

@@ -457,7 +457,7 @@ export class VoicePlayer {
     this._silenceStartedAt = 0;
     if (this._silenceTimer) { clearTimeout(this._silenceTimer); this._silenceTimer = 0; }
     // 詰まった Promise/再生/待機列を世代ごと捨て、次の新着を新しい世代で処理する。
-    this.stop();
+    this.stop({ abortSynth: true });
     // VOICEVOX を直ちに重ねず、利用できれば PC の軽い声へ。2分後の再試行は既存ロジックが担う。
     this._overload.overloaded = true;
     this._overload.overloadedAt = now;
@@ -588,17 +588,28 @@ export class VoicePlayer {
     this._synthAborts.clear();
   }
 
-  stop() {
-    // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
-    for (const job of this._engineJobs) if (!(job.until > 0)) job.until = Date.now() + 75000;
-    this._refreshEngineBlock();
+  /**
+   * 作りかけの声はエンジンに作り終えさせ、できても鳴らさない。途中で切ると、いつ計算が終わったか分からず
+   *   75秒は次を頼めない(ミュートを解いても・OFF から ON に戻しても無音のままになった・2026-12-28)。
+   * @param {{ abortSynth?: boolean }} [opts] abortSynth: エンジンが詰まったと見たとき(無音からの立て直し)だけ、依頼も切る。
+   */
+  stop({ abortSynth = false } = {}) {
+    if (!abortSynth) {
+      for (const job of this._engineJobs) job.discard();
+    } else {
+      // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
+      for (const job of this._engineJobs) if (!(job.until > 0)) job.until = Date.now() + 75000;
+      this._refreshEngineBlock();
+      this._abortSynthControllers();
+    }
     this._signalPipeline();
-    this._abortSynthControllers();
     const dropped = this.queue;
     this.queue = [];
     this.generation += 1;
-    for (const entry of this.prefetches.values()) {
-      try { entry.abort?.abort(); } catch { /* no-op */ }
+    if (abortSynth) {
+      for (const entry of this.prefetches.values()) {
+        try { entry.abort?.abort(); } catch { /* no-op */ }
+      }
     }
     this.prefetches.clear();
     this._chorusPending = [];
@@ -834,6 +845,8 @@ export class VoicePlayer {
   async enable({ persist = true } = {}) {
     if (this.isObsMode()) return;
     const serial = this._intentSerial;
+    // ON にし直したら、鳴らずに休んでいた PC の声もすぐ試す(休みが残ると最大60秒は無音だった)。
+    if (!this.readingWanted) this._resetLightHealth();
     this.readingWanted = true;
     this._emitToggle();
     if (persist && this.storage && serial === this._intentSerial && this.readingWanted) {
@@ -1388,7 +1401,21 @@ export class VoicePlayer {
     this._synthInFlight += 1;
     let settled = false;
     const settle = () => { if (!settled) { settled = true; this._synthInFlight = Math.max(0, this._synthInFlight - 1); } };
-    const engineJob = { until: 0, settled: false };
+    let releaseWaiter = /** @type {(value: null) => void} */ (() => {});
+    const discarded = new Promise((resolve) => { releaseWaiter = resolve; });
+    const engineJob = {
+      until: 0,
+      settled: false,
+      discarded: false,
+      /** @type {any} */
+      stream: null,
+      /** できた声は鳴らさず、待っている側はすぐ放す。エンジンへの依頼は最後まで続ける。 */
+      discard() {
+        this.discarded = true;
+        this.stream?.keepReceiving();
+        releaseWaiter(null);
+      }
+    };
     this._engineJobs.add(engineJob);
     // 同期で呼ぶ(enqueue 直後に合成が起動していることを既存テストが固定している=v0.1.800)。
     let started;
@@ -1418,6 +1445,8 @@ export class VoicePlayer {
     void Promise.resolve(started).then(async (wav) => {
       if (isStreamedVoice(wav)) {
         let ok = false;
+        engineJob.stream = wav;
+        if (engineJob.discarded) wav.keepReceiving();
         try { ok = await wav.whenDone; } catch { /* 完了不明 */ }
         engineJob.settled = true;
         engineJob.until = ok ? 0 : engineJob.until || Date.now() + 75000;
@@ -1448,7 +1477,7 @@ export class VoicePlayer {
           removeAbort = () => extra.signal.removeEventListener('abort', onAbort);
         })
       : null;
-    const awaited = cancellable ? Promise.race([Promise.resolve(started), cancellable]) : Promise.resolve(started);
+    const awaited = Promise.race([Promise.resolve(started), discarded, ...(cancellable ? [cancellable] : [])]);
     return awaited
       .then(
         (wav) => {
@@ -1791,6 +1820,11 @@ export class VoicePlayer {
     }
   }
 
+  _resetLightHealth() {
+    this._lightHealth.reset();
+    this.diag.lightVoiceSilent = false;
+  }
+
   /** ページがクリック・キー操作されたら、止められていた PC の声をもう一度試せるようにする。 */
   _listenForActivation() {
     const g = /** @type {any} */ (this._activationTarget);
@@ -1804,8 +1838,7 @@ export class VoicePlayer {
       this._activationListening = false;
       this._lightBlocked = false;
       this.diag.lightVoiceBlocked = false;
-      this._lightHealth.reset();
-      this.diag.lightVoiceSilent = false;
+      this._resetLightHealth();
       this.diag.lightActivatedAt = Date.now();
       this._emitDiag();
       this._updateLagNotice();

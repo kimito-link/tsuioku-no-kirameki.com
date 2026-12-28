@@ -20,6 +20,7 @@ import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { unpackNicoVideoCommentRows, unpackNicoVideoSupport, nicoVideoPeopleAndComments } from '../lib/niconico/nicoVideoComments.js';
 import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { createNicoVideoCommentWalk, nicoWalkRowKey } from '../lib/niconico/nicoVideoCommentWalk.js';
+import { videoFeedPhase } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
 import { isRecordingConsentPending } from './recordingConsentGate.js';
@@ -186,7 +187,8 @@ async function walkOnce() {
     publishWalkState(); // 読み込み中
     added = await p;
     publishWalkState();
-    if (!walkFeedState()?.hasMore) break;
+    const st = walkFeedState();
+    if (!st?.hasMore || videoFeedPhase(st) === 'failed') break;
   }
   refresh();
   return added;
@@ -198,6 +200,7 @@ async function readMore(mode) {
   if (!id) return;
   if (mode === 'stop') { readingAll = false; autoFeed.onUserStop(id); return; }
   autoFeed.onUserResume(id);
+  commentWalk.clearFailure(id);
   if (mode === 'more') { await walkOnce(); return; }
   if (readingAll) return;
   readingAll = true;

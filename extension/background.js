@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: f4186f4fec5e
+// nls-sw-fingerprint: 918572ec936f
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -2502,15 +2502,6 @@ function buildVenueWindowOptions(url, saved, at, shape = VENUE_WINDOW_SHAPE) {
   }
   return opts;
 }
-// 素早く運んですぐ離すと、Windows が表示倍率に合わせて窓を広げるのは離したあとになる。しばらく見て、変わっていたら離した大きさへ戻す。
-async function settleVenueWindowSize(windowId, size) {
-  for (let i = 0; i < 5; i += 1) {
-    await new Promise((done) => setTimeout(done, 300));
-    const now = await chrome.windows.get(windowId);
-    const wide = now.width / size.width; // 判定は venueWindowGeometry.js の isVenueWindowRescaled の写し
-    if (Math.abs(wide - 1) > 0.1 && Math.abs(wide - now.height / size.height) < 0.05) await chrome.windows.update(windowId, size);
-  }
-}
 function venueWindowPlacements(opts, at) {
   const p = at && typeof at === 'object' ? at : {};
   const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
@@ -2553,10 +2544,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const size = Number.isInteger(msg.width) && Number.isInteger(msg.height) ? { width: msg.width, height: msg.height } : {};
     chrome.windows
       .update(msg.windowId, msg.drop === true ? { ...size, focused: true } : { ...size, left: to.left, top: to.top })
-      .then(() => {
-        reply({ ok: true });
-        if (msg.drop === true && size.width) settleVenueWindowSize(msg.windowId, size).catch(() => {}); // 見ている間に窓を閉じた
-      }, (err) => reply({ ok: false, error: String(err && err.message) }));
+      .then(() => reply({ ok: true }), (err) => reply({ ok: false, error: String(err && err.message) }));
     return true;
   }
   const lv = COMEVIEW_LV_RE.test(String(msg.liveId || '')) ? String(msg.liveId) : '';

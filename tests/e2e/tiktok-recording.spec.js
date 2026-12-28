@@ -537,6 +537,14 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await expect.poll(readMoved, { timeout: 10_000 }).toContain('text:tt:99:わたし:会場から送った:0::face');
   await expect.poll(records, { timeout: 30_000 }).toBe(before + 1);
   await expectPickupFace(page, expect, { label: 'tiktok', text: '会場から送った', face: AV });
+  // 続けて届いたあと静かになっても、最後の1件まで会場の件数に入る(2026-12-28 本物のライブで「記録 0件」のまま止まった)
+  const quietBefore = await records();
+  const movedSocket = /** @type {any} */ (sock).sockets.at(-1);
+  for (let i = 0; i < 2; i += 1) {
+    movedSocket.send(frame([['WebcastChatMessage', roomChat(MOVED_ROOM, `6${i}`, `つづけて${i}`, `つづけて${i}`, T0 + 9000 + i), 9001 + i]]));
+    await page.waitForTimeout(700);
+  }
+  await expect.poll(records, { timeout: 5_000 }).toBe(quietBefore + 2);
   // 計器は2秒ごとにまとめて書く
   await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 2, ownAdded: 2, ownNoViewer: 0 });
 });

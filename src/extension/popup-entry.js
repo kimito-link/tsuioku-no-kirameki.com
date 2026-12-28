@@ -94,6 +94,9 @@ import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from
 import { isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
 import { deriveCommentPostUiState } from '../lib/commentPostUi.js'; import { applyTimeshiftComposeMark } from '../lib/replayCompose.js';
+import { canPostVideoComment } from '../lib/videoWatch/videoCommentPost.js';
+import { applyVideoComposeLimit } from '../lib/videoWatch/videoPanelCompose.js';
+import { ytCommentSendReasonText } from '../lib/youtube/ytCommentSendReason.js';
 import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
 import {
   resolveCommentPostStatus,
@@ -3456,20 +3459,57 @@ function noteWarmPaint() {
   if (syncCommentWarmInvite(Number.isFinite(painted) ? painted : 0, warmInviteLiveNow())) paintCommentComposeUi();
 }
 
+/** 前面が、公式にコメント欄のある動画なら、その動画。発言欄はその動画のコメント欄へ書く */
+function videoComposeTarget() {
+  if (warmInviteLiveNow()) return null;
+  const page = videoPageIdentityForSidePanel();
+  return page && canPostVideoComment(page.service) ? page : null;
+}
+
+/**
+ * 前面の動画のコメント欄へ1件書く(background が、その動画を開いているタブへ渡す)。
+ * @param {{ service: string, key: string }} video
+ * @param {string} text
+ * @param {HTMLTextAreaElement} input
+ */
+async function sendVideoComment(video, text, input) {
+  COMMENT_POST_UI_STATE.submitting = true;
+  clearCommentPostNotice();
+  paintCommentComposeUi();
+  triggerOpSoundHandlePress();
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: video.key, text });
+    if (res?.ok) {
+      input.value = '';
+      COMMENT_KINDNESS_UI_STATE.armedText = '';
+      setCommentPostNotice('コメントを送信しました。', 'success');
+    } else {
+      setCommentPostNotice(ytCommentSendReasonText(String(res?.reason || ''), String(res?.note || ''), video.service) || '送れませんでした。', 'error');
+    }
+  } catch {
+    setCommentPostNotice('返事を受け取れませんでした。届いているかもしれないので、コメント欄を確認してください。', 'error');
+  } finally {
+    COMMENT_POST_UI_STATE.submitting = false;
+    paintCommentComposeUi();
+  }
+}
+
 function paintCommentComposeUi() {
   syncCommentWarmInvite();
+  const video = videoComposeTarget();
   const commentInput = /** @type {HTMLTextAreaElement|null} */ ($('commentInput'));
   const postBtn = /** @type {HTMLButtonElement|null} */ ($('postCommentBtn'));
   const rawText = String(commentInput?.value || '');
+  if (commentInput) applyVideoComposeLimit(commentInput, video?.service || '');
   const commentCounter = /** @type {HTMLElement|null} */ ($('commentCharCounter'));
   if (commentInput && commentCounter) paintCommentCharacterCounter(commentInput, commentCounter);
   const kindnessView = paintCommentKindnessUi(rawText);
   let baseState = deriveCommentPostUiState({
-    hasWatchUrl: Boolean(COMMENT_POST_UI_STATE.watchUrl),
-    hasLiveId: Boolean(COMMENT_POST_UI_STATE.liveId), isTimeshift: isConfirmedNicoTimeshift(watchMetaCache.snapshot, COMMENT_POST_UI_STATE.liveId),
+    hasWatchUrl: Boolean(video || COMMENT_POST_UI_STATE.watchUrl),
+    hasLiveId: Boolean(video || COMMENT_POST_UI_STATE.liveId), isTimeshift: !video && isConfirmedNicoTimeshift(watchMetaCache.snapshot, COMMENT_POST_UI_STATE.liveId),
     hasText: Boolean(rawText.trim()),
     isSubmitting: COMMENT_POST_UI_STATE.submitting,
-    panelStatusCode: COMMENT_POST_UI_STATE.panelStatusCode
+    panelStatusCode: video ? '' : COMMENT_POST_UI_STATE.panelStatusCode
   });
   applyTimeshiftComposeMark(document, baseState.mode === 'timeshift'); // 録画と同じく発言欄をしまい、理由だけ出す
   // v0.1.1734: スマホの WEB版は PC とつながっている間だけ送れる(理由は入力欄の上の帯に出る)。
@@ -11336,6 +11376,12 @@ function paintNorthStarGiftHistorySummaryGadget(body, rooms, unitSuffix, totals 
           Number.isFinite(totals.pointsSumDisplayed)
         ? Math.max(0, Math.floor(totals.pointsSumDisplayed))
         : displayed;
+  // 金額の出ないギフトだけの配信(YouTube のジュエル)では、合計「0円」は間違いに見えるので出さない
+  if (showPts <= 0) {
+    summary.hidden = true;
+    summary.setAttribute('aria-hidden', 'true');
+    return;
+  }
   const numEl = summary.querySelector('.nl-north-star-lane__summary-pt-num');
   const unitEl = summary.querySelector('.nl-north-star-lane__summary-pt-unit');
   const noteEl = summary.querySelector('.nl-north-star-lane__summary-note');
@@ -15936,16 +15982,16 @@ async function refresh() {
   };
   // まだ本体に畳み込まれていない新着を足す(書き戻しは本体だけなので二重に残らない)。
   //   配信中にはじめて書いた人は、しばらくここにしか居ない。名前と顔もここで覚える。
-  const withTailRows = (/** @type {PopupCommentEntry[]} */ rows) => {
-    if (!tailDisplayRows.length) return stableDisplayRows(lv, rows);
+  const withTailRows = (/** @type {PopupCommentEntry[]} */ rows, settled = true) => {
+    if (!tailDisplayRows.length) return stableDisplayRows(lv, rows, settled);
     const learned = popupMergeUserCommentProfileCache(tailDisplayRows);
     if (learned.cacheTouched) offerProfileCacheChanges();
-    return stableDisplayRows(lv, mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv })); // 中身が同じ新着は前の行のまま(下流の控えを外さない)
+    return stableDisplayRows(lv, mergeTailRowsIntoDisplay(rows, learned.arr, { liveId: lv }), settled); // 中身が同じ新着は前の行のまま(下流の控えを外さない)
   };
   _refreshStageClock.enter('apply', Date.now());
   arr = await applyStoredCommentEntries(arr, readCommentsOk);
   _refreshStageClock.enter('paint', Date.now());
-  arr = withTailRows(arr); // v0.1.1678: summary 由来の arr と tail は同じ直近コメントを指す=重複を畳む(25+25=50 の二重を防ぐ)。
+  arr = withTailRows(arr, !canReuseHeavyChunkRead); // 使い回しの回は、すぐあとの全件の回で確定する。v0.1.1678: summary 由来の arr と tail は同じ直近コメントを指す=重複を畳む(25+25=50 の二重を防ぐ)。
   // v0.1.117x(story-diag-realtime-sync設計 §E-箇所2): 件数の正本はnls_panel_summary_<lv>
   //   (content-entry.jsのpopup非依存publish)。不在時のみarr.lengthへfallback(§12.8: maxで
   //   混ぜない)。panelLiveSummaryは16048行目でrefresh内に既に読み込み・検証済み。
@@ -16019,6 +16065,11 @@ async function refresh() {
 
   /** この読み直しで最後に描いたときの中身。大きな記録で、同じ中身をもう一度描かないため */
   let _paintedWith = { arr: /** @type {unknown} */ (null), snapshot: /** @type {unknown} */ (null), settled: false };
+  /** 大きな記録で、最後に描いたときと中身が何も変わっていないか(変わっていなければ、もう一度描かない) */
+  const bigRecordAlreadyPainted = () => shouldYieldForBigRecord(arr.length) && _paintedWith.arr === arr && _paintedWith.snapshot === watchSnapshot && _paintedWith.settled === watchPopupHeavyCommentsSettled;
+  /** 視聴ページからの返事が届いた合図。大きな記録では、すぐ届くならそれと一緒に1回で描く */
+  let _snapshotArrived = () => {};
+  const snapshotArrived = /** @type {Promise<void>} */ (new Promise((resolve) => { _snapshotArrived = resolve; }));
   function paintWatchPopupUi() {
     _paintedWith = { arr, snapshot: watchSnapshot, settled: watchPopupHeavyCommentsSettled };
     // 0.1.1957: 描き直しの時間を測り、重いときだけ次の描き直しまでの間隔を広げる(popupStorageRefreshCoalesce.js)
@@ -16376,7 +16427,11 @@ async function refresh() {
       _giftBahamutSeededEntryCountByLive.delete(lv);
       _seenGiftCommentKeys.clear();
     }
-    if (_bigRecord && _paintedWith.arr === arr && _paintedWith.snapshot === watchSnapshot && _paintedWith.settled) return;
+    if (_bigRecord && canReuseHeavyChunkRead && watchMetaCache.snapshotFetchActive) {
+      await Promise.race([snapshotArrived, new Promise((resolve) => { setTimeout(resolve, 600); })]);
+      if (!heavyResultStillTargetsThisWatch({ cacheKey: watchMetaCache.key, snapshotKey })) return;
+    }
+    if (bigRecordAlreadyPainted()) return;
     paintWatchPopupUi();
   });
 
@@ -16536,6 +16591,7 @@ async function refresh() {
   paintWatchPopupUi();
   markPopupRefreshContentPainted();
   revealPopupPrimaryOnce();
+  _snapshotArrived();
   // ★v0.1.1315: ここは heavy read の【後】=実機で t+1238ms。上流で先に外すので通常 no-op。
 
   /*
@@ -16616,6 +16672,7 @@ async function refresh() {
       );
       const interceptItems = interceptResult.items;
       const interceptDiag = interceptResult.diag;
+      let interceptCacheTouched = false;
       if (refreshGen !== watchPopupRefreshGeneration) return;
       if (shouldDeep) {
         INTERCEPT_BACKFILL_STATE.deepTried = true;
@@ -16648,7 +16705,6 @@ async function refresh() {
         if (merged.patched > 0) {
           arr = merged.next;
         }
-        let interceptCacheTouched = false;
         for (const it of interceptItems) {
           if (upsertUserCommentProfileFromIntercept(popupUserCommentProfileMap, it)) {
             interceptCacheTouched = true;
@@ -16733,7 +16789,7 @@ async function refresh() {
             ? String(stats.count)
             : '0';
       }
-      paintWatchPopupUi();
+      if (interceptCacheTouched || !bigRecordAlreadyPainted()) paintWatchPopupUi();
     } catch (e) {
       if (isExtensionContextInvalidatedError(e)) {
         renderExtensionContextBanner(true);
@@ -19491,7 +19547,7 @@ async function initPopup() {
         setCommentPostNotice(text, 'error');
         paintCommentComposeUi();
       },
-      start: (on) => startVoiceInputInTab(() => findWatchTabIdForVoice(exportBtn.dataset.watchUrl || ''), on)
+      start: (on) => startVoiceInputInTab(async () => videoComposeTarget()?.tabId ?? findWatchTabIdForVoice(exportBtn.dataset.watchUrl || ''), on)
     });
     stopVoiceInput = voiceInput.stop;
     if (voiceInput.button) wireMicQuickButton(document, voiceInput.button);
@@ -20517,7 +20573,8 @@ async function initPopup() {
       paintCommentComposeUi();
       return;
     }
-    if (!watchUrl) {
+    const video = videoComposeTarget();
+    if (!watchUrl && !video) {
       clearCommentPostNotice();
       paintCommentComposeUi();
       return;
@@ -20531,6 +20588,10 @@ async function initPopup() {
       requestCommentKindnessHop();
       setCommentPostNotice('送信の前に、りんくのひとことを見てね。', 'idle');
       paintCommentComposeUi();
+      return;
+    }
+    if (video) {
+      await sendVideoComment(video, text, commentInput);
       return;
     }
     // v0.1.1734: スマホの WEB版は PC の拡張に預ける(届いたかは帯の下の ⏱/✓/✓✓ で後から出す=ここでは「届いた」と言わない)。
@@ -21649,6 +21710,7 @@ try {
       mountParent: document.getElementById('nlPopupPrimary'),
       // 動画ページの入口に「DOM を読み直して」と頼む(既存の見回りに乗せる)・前面タブは chrome.tabs の既存の知らせで受け取る(v0.1.2244)
       sendToTab: (tabId, msg) => chrome.tabs.sendMessage(tabId, msg), tabs: chrome.tabs, windows: chrome.windows,
+      onVideoPage: paintCommentComposeUi,
       // 2026-12-07(りんく「終わったら効果音ほしい」): 動画のコメントを全部読み終えた瞬間に1回だけ鳴らす(効果音の設定に従う)
       onVideoLoadState: (/** @type {string} */ key, /** @type {string} */ state) => {
         if (!_videoLoadDoneCue.observe(key, state) || !_effectSoundEnabledCache) return;

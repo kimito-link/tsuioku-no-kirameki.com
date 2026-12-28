@@ -8,6 +8,7 @@ import { escapeHtml } from './htmlEscape.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { anonymousNumberedDisplayName } from './userRooms.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
+import { isCountedGiftRow } from './kokenGiftHistoryApi.js';
 import { safeHttpUrl as sanitizeHttpUrl } from './htmlText.js';
 
 // ★インラインの onerror は拡張画面の CSP(script-src 'self')で止められ、毎回エラーが積もっていた
@@ -109,7 +110,7 @@ export function buildGiftThrowLedgerTableRowHtml(row, index, opts = {}) {
     opts
   );
   const itemThumbInner = buildGiftLedgerItemThumbHtml(row.thumbnailUrl, 28);
-  const points = `${formatLedgerNumber(row.points)} pt`;
+  const points = row.points > 0 ? `${formatLedgerNumber(row.points)} pt` : '—';
   return `<tr>
 <td data-label="#">${index + 1}</td>
 <td data-label="経過" class="nl-gift-ledger-time">${escapeHtml(row.timeLabel || '—')}</td>
@@ -150,23 +151,22 @@ export function buildGiftThrowLedgerTableSectionHtml(rows, meta, opts = {}) {
  * sub-app history 行を台帳表示行に正規化。
  *
  * @param {unknown} raw
- * @param {string} [payloadSource]
+ * @param {{ source?: unknown, keepZeroPointSenders?: boolean }|null} [payload]
  * @returns {GiftThrowLedgerDisplayRow|null}
  */
-export function giftThrowRowFromSubAppHistory(raw, payloadSource = '') {
+export function giftThrowRowFromSubAppHistory(raw, payload = null) {
   const r = /** @type {Record<string, unknown>} */ (raw || {});
-  const points = Number(r.points);
-  if (!Number.isFinite(points) || points <= 0) return null;
+  if (!isCountedGiftRow(r, payload)) return null;
   const userId = String(r.userId || '').trim();
   const senderName = String(r.senderName || '').trim() || '名無し';
   return {
     timeLabel: String(r.time || '').trim() || '—',
     itemName: String(r.itemName || '').trim() || '（名称未取得）',
-    points: Math.trunc(points),
+    points: Math.trunc(Number(r.points)),
     thumbnailUrl: sanitizeHttpUrl(r.thumbnailUrl),
     userId,
     senderLabel: senderName,
     senderAvatarUrl: sanitizeHttpUrl(r.senderAvatarUrl),
-    source: payloadSource || 'koken-api'
+    source: String(payload?.source || '').trim() || 'koken-api'
   };
 }

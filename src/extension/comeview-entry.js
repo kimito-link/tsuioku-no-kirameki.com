@@ -60,8 +60,8 @@ import {
   readAllCommentsForLive as readAllCommentsFromDb,
   readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
-import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
-import { readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
+import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { influenceMarks } from './influenceMarks.js';
 import { createInfluenceBadge } from '../lib/influenceBadge.js';
@@ -318,8 +318,10 @@ function setWatchSnapshot(next) {
   if (changed) _timeBasisChanged = true;
   return changed;
 }
-/** @param {unknown[]} rows */
-const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(/** @type {any[]} */ (rows), _watchSnapshot, _liveId);
+/** テールは本体と同じ決まりで1コメント1行にしてから使う @param {unknown[]} rows */
+const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(foldStoredCommentRows(rows), _watchSnapshot, _liveId);
+/** 大きな記録は、前回の続きの行だけまとめる(60秒ごとの読み直しで全部やり直さない) */
+const _foldMemo = createAppliedEntriesMemo();
 /** @type {Array<Record<string, unknown>>} */
 let _giftRows = [];
 /** @type {Array<Record<string, unknown>>|null} */
@@ -2261,7 +2263,8 @@ async function readCanonicalCommentsWithTotal(lv, recent) {
       bag = (await chrome.storage.local.get([tKey, snapKey])) || {};
       return Array.isArray(bag[tKey]) ? bag[tKey] : [];
     },
-    dbCache: _canonicalDbCache
+    dbCache: _canonicalDbCache,
+    fold: _foldMemo.normalize
   });
   let rows = res.rows;
   // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
@@ -2693,9 +2696,9 @@ async function performFullRefresh(forceBottom) {
     canonicalReadDone = false;
   }
   // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
-  //   commentNo dedupe 付きで合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
+  //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
   const beforeTailMerge = comments.length;
-  comments = combineCanonicalComeviewRows(comments, _tailRows);
+  comments = comments.concat(pickCommentRowsNotIn(comments, _tailRows));
   canonicalTotal += comments.length - beforeTailMerge;
   if (Object.keys(_profileCache).length) {
     comments = applyUserCommentProfileMapToEntries(comments, _profileCache).next;
@@ -2791,8 +2794,9 @@ function processHotSnapshots(nextTail, nextGifts) {
   // v0.1.679: スナップショット差分のあとに「経路を跨いだ既出」を遮断する。
   //   コメント=commentNo(テール/IDB/再キャプチャで唯一安定)・ギフト=内容sig±90秒。
   //   capturedAt 違いの再キャプチャ複製や、整合リフレッシュ済み行の再appendを防ぐ。
+  const prevTail = fixTailTimes(_tailRows);
   const addedComments = filterUnseenComeviewComments(
-    pickAppendedComeviewSnapshotRows(fixTailTimes(_tailRows), tail, 'comment'),
+    pickCommentRowsNotIn(prevTail, pickAppendedComeviewSnapshotRows(prevTail, tail, 'comment')),
     _seenCommentNos
   );
   const addedGifts = pickUnseenComeviewGifts(

@@ -8,7 +8,8 @@ import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
 import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluencePersonFor, venueSpeechFaceAttr, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, onVenueInfluenceChange, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { influenceBadgeHtml } from '../lib/influenceBadge.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
-import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
+import { isGenericComeviewName } from '../lib/comeviewRows.js';
+import { combineCanonicalComeviewRows } from '../lib/comeviewCanonicalRead.js';
 import {
   applyVenuePickupView,
   buildVenuePickupView,
@@ -21,6 +22,7 @@ import {
   venuePickupTopClearOf
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
+import { createDragCarry } from '../lib/dragCarry.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { openOrTell } from './openFailNote.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
@@ -429,8 +431,10 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { createVenueEventBoard, VENUE_EVENT_BOARD_CSS } from './venueEventBoard.js';
 import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
+import { VENUE_SPEECH_GIFTS_CSS } from './venueSpeechGiftsCss.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { venueGiftUnitOf } from '../lib/platform/venueGiftUnit.js';
 import { createVenueControls, VENUE_MENU_CSS } from '../lib/venueMenu.js'; import { VENUE_PANEL_OPEN_CSS } from '../lib/panelPresence.js'; import { watchPanelPresence } from './panelPresence.js'; import { receiveStatCards } from './statCardsLive.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, bindVenueWindowGrip, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js'; import { rememberVenueWindowGeometry } from './venueWindowRemember.js';
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
@@ -629,6 +633,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
   .nlsb-root.nlsb-is-open {
     pointer-events: none;
   }
+  /* 閉じている間は会場ボタンだけ。画面の下いっぱいに出るパネルに隠れない高さへ(venueToggleButton.js と同じ値) */
+  .nlsb-root:not(.nlsb-is-open) {
+    z-index: 2147483646;
+  }
   /* ★2026-08-11 v0.1.1323 ユーザー報告「会場モードにするボタンがないかも？どこ？」:
      見つけられなかったのは position:absolute + 暗色 + 13px の三重苦だった。
        ① absolute = .nlsb-root(ページ内)の右下 = スクロールすると流れて画面外へ出る
@@ -672,7 +680,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     display: grid;
     box-sizing: border-box;
     padding: clamp(52px, 7vh, 76px) clamp(14px, 3vw, 44px) 64px;
-    overflow: hidden;
+    /* overflow: hidden にしない。画面いっぱいの固定の箱なので画面の外はどのみち見えず、箱を運ぶ間、切り抜きのやり直しでページ全体の層が毎コマ組み直される(dragCarry.js) */
     /* FX(ビネット等)の mix-blend を中央映像へ漏らさないため独立スタッキング(会議確定)。 */
     isolation: isolate;
     /*
@@ -1418,6 +1426,14 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     color: var(--nl-muted);
   }
   /* LANE_CSS_SYNC_END */
+  /* 一番下の小さな2行は席の札の外にあり、うしろの再生ボタンや経過時間が透けて重なっていた。会場だけ暗い地を敷く */
+  .nlsb-venue-lane-stack :is(.nl-story-userlane-guide__foot, .nl-story-userlane-guide__legend) {
+    width: fit-content;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: rgb(9 13 19 / 80%);
+    color: #dbe4ee;
+  }
   .nlsb-story-diag {
     margin: 8px 0 10px;
     padding: 8px 10px 10px;
@@ -1599,50 +1615,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     color: #ffd98a;
     overflow-wrap: anywhere;
   }
-  /* v0.1.1659: ギフトの記録(1回ごとの明細)。最大でも約6行ぶんでスクロールし、発言一覧を押し出さない。 */
-  .nlsb-speech-panel .nlsb-speech-gifts {
-    padding: 0 14px 8px;
-    max-height: 150px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__head {
-    font-size: 12px;
-    font-weight: 700;
-    color: #ffd98a;
-    margin-bottom: 4px;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__row {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    padding: 2px 0;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__item {
-    overflow-wrap: anywhere;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__pt {
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__time {
-    opacity: 0.8;
-    font-size: 11px;
-    text-align: right;
-    max-width: 11em;
-  }
-  .nlsb-speech-panel .nlsb-speech-gifts__note {
-    font-size: 11px;
-    opacity: 0.7;
-    margin-top: 4px;
-  }
+  ${VENUE_SPEECH_GIFTS_CSS}
   .nlsb-speech-panel .nlsb-roster-title {
     flex: 1 1 0;
     min-width: 0;
@@ -2835,9 +2808,8 @@ export function mountVenueBarButton(options = {}) {
     rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
     bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
   } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }, (by) => { // 吹き出しも箱と1枚で運ぶ(席から置いていかれない)
-    bubbleLayer.style.willChange = by ? 'translate' : '';
-    bubbleLayer.style.translate = by ? `${by.dx}px ${by.dy}px` : '';
-    if (!by) repositionAllBubbles();
+    if (by) bubbleCarry.to(by.dx, by.dy);
+    else { bubbleCarry.end(); repositionAllBubbles(); }
   }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
@@ -2848,6 +2820,7 @@ export function mountVenueBarButton(options = {}) {
   const bubbleLayer = document.createElement('div');
   bubbleLayer.className = 'nlsb-bubble-layer';
   bubbleLayer.setAttribute('aria-live', 'polite');
+  const bubbleCarry = createDragCarry(bubbleLayer);
   // 診断: メンバー一覧パネル(モーダル風)。DOM はここで作り、描画関数は下(lastRosterInput 宣言後)で定義。
   // 2026-07-31(ユーザー要望): アイコンをクリックすると、その人の発言を全部読めるパネル。
   //   ホバーカードは直前の1件しか出せない(マウスを外すと消える小さな吹き出し)ため、
@@ -3994,7 +3967,7 @@ export function mountVenueBarButton(options = {}) {
      *
      * ■ 正しい読み方の正本は comeview(comeview-entry.js:1172-1177)
      *   あちらは「チャンク → テールを合流」の2段で読む。会場だけがこの2段目を欠いていた。
-     *   合流は既存の純関数 combineCanonicalComeviewRows(commentNo で重複排除)をそのまま使う
+     *   合流は既存の純関数 combineCanonicalComeviewRows(重複の決まりは POP と同じ)をそのまま使う
      *   =独自実装を作らない。
      *
      * ■ テールは任意(失敗しても握る)
@@ -4094,7 +4067,8 @@ export function mountVenueBarButton(options = {}) {
         giftThrowsForUser({ payload: gBag?.[gKey], uid, liveId: lidG, tileGiftPt: parseTileStatsText(statsText).gift, nowMs: Date.now() }),
         escapeHtml,
         Date.now(),
-        parseTileStatsText(statsText).gift != null
+        parseTileStatsText(statsText).gift != null,
+        venueGiftUnitOf(venuePlatformOfLiveId(lidG))
       );
     } catch {
       return '';
