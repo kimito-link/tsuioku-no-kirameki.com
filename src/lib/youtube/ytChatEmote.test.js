@@ -8,7 +8,7 @@ import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 import { videoArchiveRowsFromRecordRows } from '../videoWatch/videoCommentArchive.js';
 import { hydrateVideoWatchCardBehavior } from '../videoWatch/videoWatchCardStorage.js';
 import { prepareYtCommentsForIdb } from './ytStreamStorePolicy.js';
-import { bubbleEmotePlan, splitTextByEmotes } from '../platform/streamEmotes.js';
+import { bubbleEmotePlan, splitTextByEmotes, ytEmoteUrl } from '../platform/streamEmotes.js';
 import { comeviewVoiceBodyOf } from '../comeviewInstantRender.js';
 import { buildSupportActivityTimeline } from '../supportActivityTimeline.js';
 import { withEmoteSegments } from '../venueSpeech.js';
@@ -133,6 +133,13 @@ describe('YouTube の動画のコメントの絵文字', () => {
     const row = ytCommentRowFromEntity(entity('泣いた:_ごうきゅう::face-purple-crying:😀 9:30', [run(3, 8, small), run(11, 20, small), run(31, 2, smile)]));
     expect(row.text).toBe('泣いた_ごうきゅうface-purple-crying😀 9:30');
     expect(row.emotes).toEqual([{ name: '_ごうきゅう', url: big }, { name: 'face-purple-crying', url: big }]);
+  });
+  it('★置き場が lh3 の絵も絵にする(face-red-heart-shape など)。Google の外の置き場は通さない', () => {
+    const at = (host) => `https://${host}/sample_heart_0123456789=s16-w24-h24-c-k-nd`;
+    const row = ytCommentRowFromEntity(entity('好き:face-red-heart-shape:', [run(2, 22, at('lh3.googleusercontent.com'))]));
+    expect(row.text).toBe('好きface-red-heart-shape');
+    expect(row.emotes).toEqual([{ name: 'face-red-heart-shape', url: 'https://lh3.googleusercontent.com/sample_heart_0123456789=w72-h72-c-k-nd' }]);
+    for (const host of ['lh3.googleusercontent.com.evil.example', 'evil.example', 'xlh3.googleusercontent.com']) expect(ytEmoteUrl(at(host))).toBe('');
   });
   it('絵の無いコメントは今までどおり(コロンの文字も残す)', () => {
     const row = ytCommentRowFromEntity(entity('好き :heart: 1:03', undefined));
