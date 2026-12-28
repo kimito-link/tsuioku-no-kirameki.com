@@ -29,6 +29,8 @@ try { importScripts('dist/small-face-sw.js'); } catch (e) { console.warn('[NLS] 
 try { importScripts('dist/profile-cache-sw.js'); } catch (e) { console.warn('[NLS] profile-cache load failed', e); } // eslint-disable-line no-undef
 // 新しく入れた人は、説明を読んで同意するまで記録を始めない(lib/recordingConsent.js)。
 try { importScripts('dist/recording-consent-sw.js'); } catch (e) { console.warn('[NLS] recording-consent load failed', e); } // eslint-disable-line no-undef
+// 自動バックアップで IDB と chrome.storage の行を重ねる決まり。POP と同じ物(lib/mergeCommentDbRowsWithLocal.js・同じコメントは buildDedupeKey)。
+try { importScripts('dist/comment-merge-sw.js'); } catch (e) { console.warn('[NLS] comment-merge load failed', e); } // eslint-disable-line no-undef
 // 2026-11-05 りんく「メインに統合したい」: YouTube Live 版を同梱(記録・会場・コメビュの受け口は YT_… の名前だけで答える)。
 //   中身は extension-youtube/src/background-entry.js(scripts/youtube-build.mjs が本体向けに束ねる)。
 try { importScripts('dist/yt-background.js'); } catch (e) { console.warn('[NLS] youtube load failed', e); } // eslint-disable-line no-undef
@@ -756,52 +758,16 @@ async function ensureAutoBackupAlarm() {
 
 /**
  * 自動バックアップ用に、IDB の行と chrome.storage の行を1本にする。
- * 同じコメント(buildDedupeKeyLocal が同じ)は chrome.storage の行を IDB の位置に置く(IDB の行は項目を絞って保存している)。
- * chrome.storage の行に無い項目(undefined・null・空文字)だけ IDB の行から足す(ある値は上書きしない・id/dkey/liveId は足さない・両方に人の ID があって違えば何も足さない)。
- * src/lib/mergeCommentDbRowsWithLocal.js と同じ決まり(popupReadsBothStores.test.js が確かめる)。
- * IDB に無い chrome.storage の行は、その後ろへ元の順のまま足す。
+ * POP と同じ物(src/lib/mergeCommentDbRowsWithLocal.js を dist/comment-merge-sw.js で読む)を使う。
+ *   2026-12-28: 以前はここに手書きの写しがあり、同じコメントの決め方が保存の正本(buildDedupeKey)から遅れていた
+ *   (番号の無い行を秒で決めていた)。控えに同じ匿名コメントが2件入る・同じ秒の別のコメントが1件消えることがあった。
+ *   束が読めないときは投げる(この周期は控えを作らない。違う決まりで重ねた控えを作らない)。
  * @param {string} liveId
  * @param {unknown[]} dbRows
  * @param {unknown[]} localRows
  */
 function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
-  const db = Array.isArray(dbRows) ? dbRows : [];
-  const local = Array.isArray(localRows) ? localRows : [];
-  if (!db.length) return local;
-  const fillFromDb = (localRow, dbRow) => {
-    const missing = (v) => v === undefined || v === null || v === '';
-    // 両方に人の ID があって違うなら別の人の記録なので、名前・アイコンなどを持ち込まない。
-    if (!missing(localRow.userId) && !missing(dbRow.userId) && String(localRow.userId) !== String(dbRow.userId)) return localRow;
-    let out = null;
-    for (const k of Object.keys(dbRow)) {
-      if (k === 'id' || k === 'dkey' || k === 'liveId') continue;
-      if (missing(dbRow[k]) || !missing(localRow[k])) continue;
-      if (!out) out = { ...localRow };
-      out[k] = dbRow[k];
-    }
-    return out || localRow;
-  };
-  const localByKey = new Map();
-  for (const r of local) {
-    if (!r || typeof r !== 'object') continue;
-    const k = buildDedupeKeyLocal(liveId, r);
-    if (!localByKey.has(k)) localByKey.set(k, r);
-  }
-  const dbKeys = new Set();
-  const out = [];
-  for (const r of db) {
-    if (!r || typeof r !== 'object') continue;
-    const k = buildDedupeKeyLocal(liveId, r);
-    if (dbKeys.has(k)) continue;
-    dbKeys.add(k);
-    out.push(localByKey.has(k) ? fillFromDb(localByKey.get(k), r) : r);
-  }
-  for (const r of local) {
-    if (!r || typeof r !== 'object') continue;
-    if (dbKeys.has(buildDedupeKeyLocal(liveId, r))) continue;
-    out.push(r);
-  }
-  return out;
+  return globalThis.__nlsCommentMerge.mergeCommentDbRowsWithLocal(liveId, dbRows, localRows);
 }
 
 async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
