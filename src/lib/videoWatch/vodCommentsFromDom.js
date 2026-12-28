@@ -571,7 +571,7 @@ function twitchVodSameKey(login, off, body) {
  * @param {readonly { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[] | undefined} seedRows
  */
 export function twitchVodNormalizedFromSeed(seedRows) {
-  /** @type {ReturnType<typeof normalizeTwitchVodComment>[]} */
+  /** @type {(ReturnType<typeof normalizeTwitchVodComment> & { officialId?: string })[]} */
   const out = [];
   if (!Array.isArray(seedRows)) return out;
   for (const r of seedRows) {
@@ -580,14 +580,17 @@ export function twitchVodNormalizedFromSeed(seedRows) {
     const body = text(r.text);
     const timeText = twitchVodOffsetText(r.offsetSec);
     const hints = twitchVodSupportHintsFromText(body);
-    out.push(normalizeTwitchVodComment({
+    const row = normalizeTwitchVodComment({
       id: videoRecordedCommentId({ author: login, time: timeText, text: body }),
       author: text(r.displayName) || login,
       authorLogin: login,
       text: body,
       offsetText: timeText,
       ...hints,
-    }));
+    });
+    // DOM との照合用の印と、履歴が持つ投稿番号を分ける。
+    const officialId = String(r.commentId || '').trim();
+    out.push(officialId ? { ...row, officialId } : row);
   }
   return out;
 }
@@ -595,13 +598,17 @@ export function twitchVodNormalizedFromSeed(seedRows) {
 /**
  * DOM の行と開いた直後の種を合わせる。同じコメント(login・秒・本文が同じ)は種の方を残す(id を 1 つにする)。
  * @param {ReturnType<typeof normalizeTwitchVodComment>[]} fromDom
- * @param {ReturnType<typeof normalizeTwitchVodComment>[]} fromSeed
+ * @param {ReturnType<typeof twitchVodNormalizedFromSeed>} fromSeed
  */
 function mergeTwitchVodSeed(fromDom, fromSeed) {
   if (!fromSeed.length) return fromDom;
+  const seed = fromSeed.map((it) => it.officialId ? { ...it, id: videoRecordedCommentId({ officialId: it.officialId }) } : it);
+  const ids = new Set(seed.map((it) => it.id));
   const seen = new Set(fromSeed.map((it) => twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
-  const rest = fromDom.filter((it) => !seen.has(twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
-  return [...fromSeed, ...rest];
+  const rest = fromDom.filter((it) => String(it.id).startsWith('vr2:id:')
+    ? !ids.has(it.id)
+    : !seen.has(twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
+  return [...seed, ...rest];
 }
 
 /**
@@ -725,6 +732,7 @@ export function mergeKickVodSeedRows(domRows, seedRows) {
   const startMs = vodStartMsFromSeed(seedRows);
   const seed = seedRows.filter((r) => r && r.slug).map((r) => ({
     id: `kk:@${r.slug}`,
+    commentId: r.commentId,
     name: r.name,
     avatarUrl: String(r.avatarUrl || ''),
     postedAtMs: 0,
