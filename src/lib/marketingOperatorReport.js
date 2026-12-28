@@ -346,6 +346,14 @@ function formatDay(ms) {
   return `${j.month}月${j.day}日`;
 }
 
+/** 「1月10日」。refMs(今回の配信)と日本時間の年が違うときだけ「2025年1月10日」。 @param {number} ms @param {number} refMs */
+function formatDayWithYear(ms, refMs) {
+  const day = formatDay(ms);
+  if (!day || !(refMs > 0)) return day;
+  const y = jstParts(new Date(ms)).year;
+  return y === jstParts(new Date(refMs)).year ? day : `${y}年${day}`;
+}
+
 /** 「いつも来てくれる人」とみなす、過去の配信に書いてくれた回数の下限。 */
 export const MISSED_REGULAR_MIN_BROADCASTS = 2;
 
@@ -370,12 +378,17 @@ export function findMissedRegulars(input) {
   const bUid = String(input?.broadcasterUserId || '').trim();
   /** @type {Set<string>} */
   const seen = new Set();
+  // 「最後は」の年の基準。今回の記録の最初の時刻(無ければ過去の記録でいちばん新しい時刻)
+  let refMs = 0;
   for (const c of Array.isArray(input?.currentComments) ? input.currentComments : []) {
     const u = uidOf(c);
     if (u) seen.add(u);
     const raw = String(c?.userId || '').trim();
     if (raw) seen.add(raw);
+    const at = capturedAtOf(c);
+    if (at && (!refMs || at < refMs)) refMs = at;
   }
+  let newestPastMs = 0;
   /** @type {Map<string, { uid: string, name: string, login: string, avatarUrl: string, lids: Set<string>, pastComments: number, lastSeenMs: number }>} */
   const byUid = new Map();
   for (const b of Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : []) {
@@ -393,6 +406,7 @@ export function findMissedRegulars(input) {
       row.lids.add(lid);
       row.pastComments += 1;
       const at = capturedAtOf(c);
+      if (at > newestPastMs) newestPastMs = at;
       if (at > row.lastSeenMs) {
         row.lastSeenMs = at;
         if (nameOf(c)) row.name = nameOf(c);
@@ -419,7 +433,8 @@ export function findMissedRegulars(input) {
       pastBroadcasts: r.lids.size,
       pastComments: r.pastComments,
       lastSeenMs: r.lastSeenMs,
-      lastSeenText: r.lastSeenMs ? formatDay(r.lastSeenMs) : '',
+      // 1年以上前の人が「最後は 1月10日」と最近来たように読めないよう、今回と年が違えば年を付ける
+      lastSeenText: r.lastSeenMs ? formatDayWithYear(r.lastSeenMs, refMs || newestPastMs) : '',
     })),
   };
 }
@@ -1073,7 +1088,7 @@ export function buildOperatorReportModel(input) {
     isVideo
       ? '画面に出ていたコメントの、おおよその投稿日です（「3日前」などの表示から換算することがあります）。'
       : 'コメントが書かれた時刻です。分からないものは、このPCが受け取った時刻です。',
-    { buckets: peaks, note: [peakNote, silentSpanNote(silentSpan)].filter(Boolean).join(' '), concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
+    { buckets: peaks, note: [peakNote, silentSpanNote(silentSpan, peaks)].filter(Boolean).join(' '), concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
     peaks.length === 0,
   );
 
@@ -1288,10 +1303,14 @@ export function silentSpanBeforeOpen(comments) {
   return fromMs && toMs - fromMs >= SILENT_SPAN_MIN_MS ? { fromMs, toMs } : null;
 }
 
-/** @param {{ fromMs: number, toMs: number } | null} span */
-function silentSpanNote(span) {
+/**
+ * @param {{ fromMs: number, toMs: number } | null} span
+ * @param {readonly { label: string }[]} buckets 山。24時間を超える記録では山の名前に日付が付く(commentPeakBuckets)。同じ書き方にそろえる
+ */
+function silentSpanNote(span, buckets) {
   if (!span) return '';
-  return `${formatClock(span.fromMs)}〜${formatClock(span.toMs)} のコメントは記録にありません。途中から開いた配信では、開く前の分をまだ読み終えていないことがあります。`;
+  const clock = buckets[0]?.label.includes('/') ? formatDayClock : formatClock;
+  return `${clock(span.fromMs)}〜${clock(span.toMs)} のコメントは記録にありません。途中から開いた配信では、開く前の分をまだ読み終えていないことがあります。`;
 }
 
 /** @param {{ fromMs: number, toMs: number } | null} [silentSpan] */
