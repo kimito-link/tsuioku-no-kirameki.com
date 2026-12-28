@@ -879,6 +879,7 @@
 | `src/lib/commentPostDiag.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/commentPostDiagKey.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/commentSubmitProfiling.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
+| `src/lib/comparableCaptureRate.js` | 2 | 状態速報ページ / Web版 状態(スマホ) |
 | `src/lib/concurrentCalibrationLog.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/consoleErrorBuffer.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/copyTextWithFallback.js` | 2 | コメビュ(別窓) / 状態速報ページ |
@@ -1538,6 +1539,7 @@
 | `src/lib/reportNextMemoSectionHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportPreviewCtx.js` | 1 | 状態速報ページ |
 | `src/lib/reportPreviewPublish.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/reportPseudoLvWatchUrl.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportSelfPostedRowsHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportThumbedUsersSectionHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportUserRoomTableHtml.js` | 1 | ポップアップ(応援レーン) |
@@ -1685,6 +1687,7 @@
 | `src/lib/youtube/ytCommentRowVideo.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytCommentSendReason.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytLockupMeta.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/youtube/ytLvKeyBridge.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytPostedAt.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytRelatedVideos.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytReplyCount.js` | 1 | ポップアップ(応援レーン) |
