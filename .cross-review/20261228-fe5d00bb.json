@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "fe5d00bb8c6a243b2742541f5ce00fccaf28e667",
+  "base": "1841c670c50d0546ab872433e06df3341ff27774",
+  "at": "2026-12-28T15:26:40+00:00",
+  "fixedBy": "claude",
+  "what": "スマホのコメントの同じ番号の送り直しを二度預けない・送れなかった分を1日の上限に数えない",
+  "why": "送り直しで二重に投稿され得た・失敗した投稿でも1日の上限が減っていた",
+  "focus": "SET NX の印の外し忘れ(預けなかったのに送り直せない)・上限の戻しすぎ・古い拡張と0.1.2631の形の互換",
+  "files": [
+    ".pending-changelog/phone-post-retry-once.md",
+    "api/post.js",
+    "src/lib/phonePost.js",
+    "src/server/phonePostApi.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
