@@ -7,6 +7,7 @@ import { createDragCarry } from '../lib/dragCarry.js';
 export function createCharaDockCarry(root) {
   const carry = createDragCarry(root);
   let held = false;
+  let respelled = false;
   return {
     /** @param {{ dx: number, dy: number } | null} by つかんでから動いた分。離したら null。最初の1回は、箱が動く前に呼ぶ */
     follow(by) {
@@ -25,6 +26,10 @@ export function createCharaDockCarry(root) {
         held = false;
         carry.end();
         for (const p of ['right', 'bottom', 'top', 'position-try-fallbacks']) root.style.removeProperty(p);
+        // ブラウザは前に立った側を覚えていて、つかんで離すまでが1コマに収まると、箱を下ろしても顔が下に残る。
+        // 指定の値が前と変われば忘れるので、離すたびに同じ意味の別の書き方へ替える
+        respelled = !respelled;
+        if (respelled) root.style.positionTryFallbacks = '--nlcl-under-dock, --nlcl-under-dock';
       }
     }
   };

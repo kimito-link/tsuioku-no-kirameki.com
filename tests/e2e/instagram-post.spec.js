@@ -147,6 +147,22 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await shot('faces-under');
   await grab(150);
   await expect.poll(gap).toBe(4);
+  // つかんで離すまでが1コマに収まる速さでも同じ
+  const flick = (/** @type {number} */ dy) => page.locator('.nlsb-move-grip').evaluate((el, dy) => {
+    const { x, y } = el.getBoundingClientRect();
+    const fire = (/** @type {string} */ type, /** @type {number} */ by) => el.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, composed: true, pointerId: 1, clientX: x + 10, clientY: y + 10 + by, screenX: screenX + x + 10, screenY: screenY + y + 110 + by
+    }));
+    fire('pointerdown', 0);
+    fire('pointermove', dy);
+    fire('pointerup', dy);
+  }, dy);
+  for (let i = 0; i < 2; i += 1) {
+    await flick(-150);
+    await expect.poll(under).toBe(4);
+    await flick(150);
+    await expect.poll(gap).toBe(4);
+  }
 
   // 直接開いた投稿の最初のコメントは、通信ではなくページに埋め込まれている
   expect(await venueText()).toContain('embedded.person');
