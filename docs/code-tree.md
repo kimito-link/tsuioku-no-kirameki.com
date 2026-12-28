@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (327)
+- 📁 **.cross-review/** (328)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -391,6 +391,7 @@
   - `20261228-ab1a300e.json`
   - `20261228-be831219.json`
   - `20261228-c257fc35.json`
+  - `20261228-cc08e7ca.json`
   - `20261228-d743e23b.json`
   - `20261228-e198a71f.json`
 - 📁 **.pending-changelog/** (1)
