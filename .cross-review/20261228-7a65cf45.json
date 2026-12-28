@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "7a65cf458015597c7eef144ee54ea856d9633db2",
+  "base": "40752e67a0680c05bd73a5fe5fc936a6e366f057",
+  "at": "2026-12-28T21:56:45+00:00",
+  "fixedBy": "claude",
+  "what": "会場の動画の「記録」の遅れ・3人の顔が PICK UP の後ろに隠れるのを直す",
+  "why": "本物のページの通し確認で、YouTube 動画の会場の記録が横の欄より約90秒遅れ、ニコ生で会場を上へ動かすと顔が隠れた",
+  "focus": "PICK UP があるときの立ち位置の選び方と、鏡と写しの新しい方の選び方",
+  "files": [
+    ".pending-changelog/venue-records-and-faces.md",
+    "src/extension/charaDockCarry.js",
+    "src/extension/charaDockCarry.test.js",
+    "src/lib/charaLiveStage.js",
+    "src/lib/twitcasting/tcMembersOnlyVod.test.js",
+    "src/lib/venueStatStrip.js",
+    "src/lib/venueStatStrip.test.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/scrollOnlyVenue2329.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "tests/e2e/venue-move-anywhere.spec.js",
+    "tests/e2e/youtube-video-board-2263.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
