@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "9e1b61cb7ca161a3c14e02e2793254d9a4a316b2",
+  "base": "7f270c6a8e82e73a44e6218de03e4dc9458e0b0e",
+  "at": "2026-12-28T22:36:36+00:00",
+  "fixedBy": "claude",
+  "what": "総合ランキングの今週・今月の見出しに、去年の板なら年を付ける",
+  "why": "集計が去年で止まると「今週 12月22日(月)から」「今月 12月」が今年の週・月に読めた",
+  "focus": "同じ年の出力が1文字も変わらないか・年を日本時間で数えているか・key が空や壊れているときに NaN年 などが出ないか",
+  "files": [
+    ".pending-changelog/live-total-week-month-heading-year.md",
+    "src/lib/totalPeriodNote.js",
+    "src/lib/totalPeriodNote.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
