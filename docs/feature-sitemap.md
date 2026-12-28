@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 129</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 130</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -197,6 +197,7 @@
 - `src/lib/flickerMeter.js` — 【層】L0 判定層(純粋関数・DOM/chrome.* には触れない。変化の記録は呼び出し側が渡す)
 - `src/lib/giftRecord.js` — ギフト/広告ユーザーの永続化（純関数）
 - `src/lib/heavyChunkReadReuse.js` — heavy 全件コメント read の再利用判定純関数
+- `src/lib/heldRowsWithTail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/inFlightGuard.js` — 状態速報「重さ根治 P3」: runStorageOpWithTimeout(storageOpTimeout.js)は Promise.race で
 - `src/lib/instagram/igReelComments.js` — 【層】L2 ページの物を探す層(渡された doc を読むだけ・通信・storage なし)
 - `src/lib/instantCommentPush.js` — 「コメント即時プッシュレーン(storage迂回)」の純関数部。
@@ -442,7 +443,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 458</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 460</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -471,6 +472,7 @@
 - `scripts/check-ipad-simulator.mjs` — iPad のシミュレータの Safari(アプリの中の画面と同じ WebKit)で、会場と数字が並ぶかを縦横で確かめる。
 - `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/lib/venue-pop-compare.mjs` — 会場と POP(横の欄)の見え方をくらべる計器の部品(venue-check.mjs が使う)。
 - `scripts/lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
 - `scripts/lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
 - `scripts/measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
@@ -499,7 +501,7 @@
 - `src/domain/user/nickname.js` — 表示名（ニックネーム）の「強弱」判定。
 - `src/extension/anonNumberClient.js` — 各画面(横の欄・会場・コメビュ・watch ページ等)で、匿名番号の台帳を読んで
 - `src/extension/avatar-face-worker-entry.js` — 匿名の顔を合成する専用 Worker(v0.1.1681)。
-- `src/extension/charaDockCarry.js` — 会場の箱をつかんで動かしている間、箱の上に立つ3人の顔も一緒に運ぶ。
+- `src/extension/charaDockCarry.js` — 会場の箱に付いて立つ3人の顔の、立ち位置と運び。
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
@@ -850,6 +852,7 @@
 - `src/lib/venueSpeechPollGate.js` — 会場の0.8秒ごとの発言読み(pollSpeech)で、storage の読み直しを省いてよいか(純関数)。
 - `src/lib/venueSpeechStats.js` — 会場の発言パネルに出す「この人の応援(ギフト・広告)」の一行(純関数・DOM 非依存)。v0.1.1658。
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
+- `src/lib/venueSpokenHold.js` — 話したばかりで、まだ記録の集計に入っていない人の席を持っておく。
 - `src/lib/venueStandaloneCompose.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
 - `src/lib/venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
@@ -2176,10 +2179,12 @@
 ### 📥 コメント取得 (1版)
 - `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
-### 🙂 匿名(184) (1版)
+### 🙂 匿名(184) (2版)
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
 - `v0.1.2686` 2026-12-28 — 動画を送った直後の「記録」の数が早く出ます
 - `v0.1.2685` 2026-12-28 — 会場と PICK UP の前後を選べます
@@ -2192,18 +2197,17 @@
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2671` 2026-12-28 — 音を消した YouTube でもコメントが止まりません
 - `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
-- `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
 
 ### 🎁 ギフト (6版)
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 - `v0.1.2674` 2026-12-28 — 会場の「記録 0件」が止まる不具合を直しました
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
-- `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
 
 ### 🔊 読み上げ (5版)
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
@@ -2211,6 +2215,9 @@
 - `v0.1.2674` 2026-12-28 — 会場の「記録 0件」が止まる不具合を直しました
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2670` 2026-12-28 — ミュートを解いたらすぐ読み上げが戻ります
+
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します

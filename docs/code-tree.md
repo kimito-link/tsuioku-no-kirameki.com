@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1894 件
+## ⚠️ 役割コメントが無いソース 24 / 1897 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (332)
+- 📁 **.cross-review/** (343)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -370,20 +370,27 @@
   - `20261227-e9d8e0ed.json`
   - `20261227-f0bf0362.json`
   - `20261227-fc27fb31.json`
+  - `20261228-03a7676b.json`
+  - `20261228-05b402be.json`
   - `20261228-19345fff.json`
+  - `20261228-1e337c2d.json`
   - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
   - `20261228-258ed40f.json`
   - `20261228-283f2868.json`
   - `20261228-2a8ab97b.json`
   - `20261228-2c4c5409.json`
+  - `20261228-31bd528d.json`
   - `20261228-3569141d.json`
   - `20261228-396e9fb3.json`
+  - `20261228-3c6474c5.json`
   - `20261228-5289f35a.json`
+  - `20261228-54d0a86a.json`
   - `20261228-568b064a.json`
   - `20261228-6780ed95.json`
   - `20261228-6a4ccabc.json`
   - `20261228-6b278d51.json`
+  - `20261228-70f56602.json`
   - `20261228-739e2215.json`
   - `20261228-79075aa4.json`
   - `20261228-84ffb2d2.json`
@@ -392,12 +399,16 @@
   - `20261228-a658b8fd.json`
   - `20261228-a9a42076.json`
   - `20261228-ab1a300e.json`
+  - `20261228-bdb9051c.json`
   - `20261228-be831219.json`
   - `20261228-c257fc35.json`
   - `20261228-cc08e7ca.json`
+  - `20261228-cef8539f.json`
+  - `20261228-d29a1ff8.json`
   - `20261228-d743e23b.json`
   - `20261228-e198a71f.json`
   - `20261228-ea8a8b34.json`
+  - `20261229-46a52988.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1447,13 +1458,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (231)
+- 📁 **scripts/** (233)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (23)
+  - 📁 **lib/** (25)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1477,6 +1488,8 @@
     - `today-jst.mjs` — 運用日（JST）を返す唯一の正本。
     - `unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
     - `unbuilt-edits.test.js`
+    - `venue-pop-compare.mjs` — 会場と POP(横の欄)の見え方をくらべる計器の部品(venue-check.mjs が使う)。
+    - `venue-pop-compare.test.js`
   - 📁 **perf-ab/** (13)
     - `README.md`
     - `boot-profile.mjs` — パネル(popup)の【起動の瞬間】のメインスレッド CPU プロファイル。「押した瞬間の黒い幕」の原因探し用。
@@ -1708,7 +1721,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4004)
+- 📁 **src/** (4013)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1745,7 +1758,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (342)
+  - 📁 **extension/** (345)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1816,7 +1829,9 @@
     - `backfill-sw-entry.js` — Service Worker 側の過去ログ取得(バックフィル)エンジン。NDGR を遡って取り込む。
     - `chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
     - `chProgramReadIdStore.test.js`
-    - `charaDockCarry.js` — 会場の箱をつかんで動かしている間、箱の上に立つ3人の顔も一緒に運ぶ。
+    - `charaDockCarry.js` — 会場の箱に付いて立つ3人の顔の、立ち位置と運び。
+    - `charaDockCarry.release.test.js`
+    - `charaDockCarry.test.js`
     - `cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
     - `comeview-entry.js` — v0.1.652: 独自コメビュ「KIRAMEKI Comment View」(comeview.html)。
     - `comeviewCopyFallback.wiring.test.js`
@@ -2020,6 +2035,7 @@
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
+    - `venuePickupLayer.test.js`
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venuePickupWindow.js` — PICK UP だけの別ウィンドウ(pickup.html)の、会場側の口。全サービス共通。
     - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
@@ -2273,7 +2289,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3452)
+  - 📁 **lib/** (3458)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3822,6 +3838,8 @@
     - `heavyChunkReadReuse.js` — heavy 全件コメント read の再利用判定純関数
     - `heavyChunkReadReuse.test.js`
     - `heavyRacePaintFromCache.wiring.test.js`
+    - `heldRowsWithTail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `heldRowsWithTail.test.js`
     - `hiddenLanePublishGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `hiddenLanePublishGate.test.js`
     - `hiddenOfficialIframeReinjectGate.js` — hidden audition iframe を「再 inject してよいか」を判定する純関数（v0.1.394）。
@@ -3878,6 +3896,7 @@
     - `influenceMomentSection.extra.test.js`
     - `influenceMomentSection.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influenceRanking.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influenceRanking.test.js`
     - `influentialViewer.extra.test.js`
     - `influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influentialViewer.test.js`
@@ -4253,6 +4272,7 @@
     - `marketingFullCount.wiring.test.js`
     - `marketingGiftThrowLedger.js` — マーケ分析 HTML 用: 「誰が・どのアイテムを・いくら投げたか」の投げ履歴台帳を組み立てる純関数。
     - `marketingGiftThrowLedger.test.js`
+    - `marketingGrowthMeterZero.test.js`
     - `marketingHeroCopyFallback.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingHtmlFollowerNounParity.test.js`
@@ -5492,6 +5512,8 @@
     - `venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
     - `venueSpeechStreak.test.js`
     - `venueSpeechSupport.wiring.test.js`
+    - `venueSpokenHold.js` — 話したばかりで、まだ記録の集計に入っていない人の席を持っておく。
+    - `venueSpokenHold.test.js`
     - `venueStandaloneCompose.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueStandaloneCompose.test.js`
     - `venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
@@ -5805,7 +5827,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (264)
+- 📁 **tests/** (266)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5819,7 +5841,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (242)
+  - 📁 **e2e/** (244)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5904,6 +5926,7 @@
     - `live-view-gift-history.spec.js`
     - `loading-mark.spec.js`
     - `lp-preview.spec.js`
+    - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
     - `media-kit-gift-units.spec.js`
@@ -5974,6 +5997,7 @@
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `reopened-program-count.spec.js`
+    - `report-emoji-char-count.spec.js`
     - `same-face-venue-and-panel.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `screen-readability.spec.js`
