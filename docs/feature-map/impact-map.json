@@ -7358,6 +7358,18 @@
       ]
     },
     {
+      "file": "src/lib/comparableCaptureRate.js",
+      "featureCount": 2,
+      "features": [
+        "status",
+        "web-status"
+      ],
+      "labels": [
+        "状態速報ページ",
+        "Web版 状態(スマホ)"
+      ]
+    },
+    {
       "file": "src/lib/concurrentCalibrationLog.js",
       "featureCount": 2,
       "features": [
@@ -14260,6 +14272,16 @@
       ]
     },
     {
+      "file": "src/lib/reportPseudoLvWatchUrl.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/reportSelfPostedRowsHtml.js",
       "featureCount": 1,
       "features": [
@@ -15721,6 +15743,16 @@
     },
     {
       "file": "src/lib/youtube/ytLockupMeta.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytLvKeyBridge.js",
       "featureCount": 1,
       "features": [
         "popup"
