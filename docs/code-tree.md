@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (310)
+- 📁 **.cross-review/** (311)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -372,6 +372,7 @@
   - `20261228-5289f35a.json`
   - `20261228-6a4ccabc.json`
   - `20261228-89c96fb5.json`
+  - `20261228-a9a42076.json`
   - `20261228-ab1a300e.json`
   - `20261228-be831219.json`
   - `20261228-c257fc35.json`
@@ -5773,7 +5774,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (258)
+- 📁 **tests/** (259)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5787,7 +5788,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (236)
+  - 📁 **e2e/** (237)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5815,6 +5816,7 @@
     - `card-freshness-note.spec.js`
     - `caster-follower-count.spec.js`
     - `comeview-all-platforms.spec.js`
+    - `comeview-count-reread.spec.js`
     - `comeview-follow-live.spec.js`
     - `comeview-late-time-basis.spec.js`
     - `comeview-past-place.spec.js`
