@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: f9839f4fb5e4
+// nls-sw-fingerprint: 934d54ea4fbc
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -770,6 +770,17 @@ function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
   return globalThis.__nlsCommentMerge.mergeCommentDbRowsWithLocal(liveId, dbRows, localRows);
 }
 
+/**
+ * 同じ番号の「画面の行 → 通信の行」で足された印付きの行(ndgrUpgrade)を、POP と同じく画面の行へ畳む。
+ *   チャンクは追記専用なので通信の行を印付きで足し、読む側(readChunkedComments)で1行にする決まり
+ *   (src/lib/ndgrSameNoUpgrade.js)。控えは畳まずにつないでいたので、2行(本文の欠けた画面の行+印付きの行)が入っていた。
+ *   束が読めないときは投げる(この周期は控えを作らない)。
+ * @param {unknown[]} rows
+ */
+function foldNdgrUpgradeRowsForBackup(rows) {
+  return globalThis.__nlsCommentMerge.foldNdgrUpgradeRows(rows).rows;
+}
+
 async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return null;
@@ -791,7 +802,7 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   // 記録の書き先は 2026-06-01 から常に chrome.storage(content の FORCE_DISABLE_COMMENT_IDB_PATH)。
   //   移行済みの印は昔 IDB を使った配信に残るので、印があっても chrome.storage を必ず読み、IDB の行と重ねる。
   //   IDB が読めないときは今まで通り投げる(この周期は控えを作らない=読めない分を「無い」として控えにしない)。
-  comments = await readAllCommentsForLiveLocal(lid);
+  comments = foldNdgrUpgradeRowsForBackup(await readAllCommentsForLiveLocal(lid));
   if (migratedToDb && isIndexedDbAvailable()) {
     const db = await openCommentDb();
     let fromDb = [];

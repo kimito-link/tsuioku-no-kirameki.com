@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "70f56602ce116840f01edb1adbfeed8a424b77ee",
+  "base": "476b40d015c964d45376d3457244cef9fcece7bc",
+  "at": "2026-12-28T11:02:00+00:00",
+  "fixedBy": "claude",
+  "what": "HTML レポートの本文の平均/中央値/最大字数・累計字数と、マーケ分析の平均文字数・中央値文字数を、絵文字を見た目の1文字として数える",
+  "why": "UTF-16 の .length で数えていて「草🌱」が3字、「がんばれ👍🏻」が8字と表示されていた",
+  "focus": "絵文字の無い本文が今までと同じ数になること・何字まで残す/送るの上限は変えていないこと・Intl.Segmenter が無い環境の戻り",
+  "files": [
+    ".pending-changelog/report-emoji-char-count.md",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/htmlReportDocument.test.js",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/broadcastReportSummary.js",
+    "src/lib/broadcastReportSummary.test.js",
+    "src/lib/htmlText.js",
+    "src/lib/htmlText.test.js",
+    "src/lib/marketingAggregate.js",
+    "src/lib/marketingAggregate.test.js",
+    "src/lib/userRooms.js",
+    "src/lib/userRooms.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

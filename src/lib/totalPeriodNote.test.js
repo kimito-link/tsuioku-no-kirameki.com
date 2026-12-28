@@ -49,6 +49,27 @@ describe('totalSinceDay: 「〇〇から数えています」の日付', () => {
   it('最後の集計の時刻が分からなければ、今までどおり月日だけ', () => {
     expect(totalSinceDay(jst(2026, 12, 13, 12), 0)).toBe('12/13');
   });
+  it('最後の集計も見ている今も同じ年なら、今までどおり月日だけ', () => {
+    expect(totalSinceDay(jst(2026, 12, 13, 12), jst(2026, 12, 28, 21), jst(2026, 12, 28, 21, 30))).toBe('12/13');
+    expect(totalSinceDay(jst(2026, 12, 20, 21), jst(2026, 12, 25, 21), jst(2026, 12, 28, 21, 30))).toBe('12/20');
+  });
+  it('最後の集計が去年のままなら、見ている今(今年)と年が違うので数え始めにも年を付ける', () => {
+    // 「12/20から数えています。最後の集計 2025/12/25 21:00」だと、12/20 が今年の日に読めた
+    expect(totalSinceDay(jst(2025, 12, 20, 21), jst(2025, 12, 25, 21), jst(2026, 12, 28, 21, 30))).toBe('2025/12/20');
+  });
+  it('年は日本時間で数える(見ている今が日本の元日0時台なら新しい年)', () => {
+    expect(totalSinceDay(jst(2026, 12, 20, 21), jst(2026, 12, 31, 23, 55), jst(2027, 1, 1, 0, 5))).toBe('2026/12/20');
+    expect(totalSinceDay(jst(2026, 12, 20, 21), jst(2026, 12, 31, 23, 55), jst(2026, 12, 31, 23, 59))).toBe('12/20');
+  });
+  it('全期間の見出しも同じ: 最後の集計が去年なら年を付け、今年なら今までどおり', () => {
+    expect(totalPeriodNote('all', '', jst(2025, 12, 20, 21), jst(2025, 12, 25, 21), jst(2026, 12, 28, 21, 30))).toBe('2025/12/20から');
+    expect(totalPeriodNote('all', '', jst(2026, 12, 13, 12), jst(2026, 12, 28, 21), jst(2026, 12, 28, 21, 30))).toBe('12/13から');
+  });
+  it('総合ランキングのページは見ている今も渡す(「から数えています」と見出しの両方)', () => {
+    const src = readFileSync(new URL('../extension/live-total-entry.js', import.meta.url), 'utf8');
+    expect(src).toContain('esc(totalSinceDay(data.since, data.at, now))');
+    expect(src).toContain('return totalPeriodNote(period, board && board.key, data.since, data.at, Date.now());');
+  });
 });
 
 describe('totalPageHeading: 配信者を選んだら大見出しも誰の順位かにする', () => {
@@ -58,8 +79,8 @@ describe('totalPageHeading: 配信者を選んだら大見出しも誰の順位�
   });
   it('総合ランキングのページがこの見出しを使う', () => {
     const src = readFileSync(new URL('../extension/live-total-entry.js', import.meta.url), 'utf8');
-    expect(src).toContain('return totalPeriodNote(period, board && board.key, data.since, data.at);');
-    expect(src).toContain('esc(totalSinceDay(data.since, data.at))');
+    expect(src).toContain('return totalPeriodNote(period, board && board.key, data.since, data.at, Date.now());');
+    expect(src).toContain('esc(totalSinceDay(data.since, data.at, now))');
     expect(src).toContain('elHeadingText.nodeValue = totalPageHeading(who);');
     expect(src).not.toContain('function weekLabel(');
   });
@@ -84,7 +105,8 @@ describe('totalLastAggregated: 「最後の集計 〇〇」は今日でなけれ
   });
   it('総合ランキングのページは「最後の集計」をこれで書く(見ている今と比べる)', () => {
     const src = readFileSync(new URL('../extension/live-total-entry.js', import.meta.url), 'utf8');
-    expect(src).toContain('最後の集計 ${esc(totalLastAggregated(data.at, Date.now()))}');
+    expect(src).toContain('const now = Date.now();');
+    expect(src).toContain('最後の集計 ${esc(totalLastAggregated(data.at, now))}');
     expect(src).not.toContain('esc(jstTime(data.at))');
   });
 });

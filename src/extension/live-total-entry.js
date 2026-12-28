@@ -48,7 +48,7 @@ let loadSeq = 0;
 
 /** @param {string} period @param {any} board */
 function periodNote(period, board) {
-  return totalPeriodNote(period, board && board.key, data.since, data.at);
+  return totalPeriodNote(period, board && board.key, data.since, data.at, Date.now());
 }
 
 /** @param {{ rank: number, uid: string, name: string, value: number }} r @param {import('../lib/supportAmount.js').SupportKind} kind */
@@ -137,7 +137,8 @@ async function load() {
   const next = await res.json();
   if (seq !== loadSeq) return;
   data = next;
-  elMeta.innerHTML = `<b>${esc(totalSinceDay(data.since, data.at))}</b>から数えています。最後の集計 ${esc(totalLastAggregated(data.at, Date.now()))}`;
+  const now = Date.now();
+  elMeta.innerHTML = `<b>${esc(totalSinceDay(data.since, data.at, now))}</b>から数えています。最後の集計 ${esc(totalLastAggregated(data.at, now))}`;
   render(currentPeriod());
 }
 

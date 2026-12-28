@@ -82,3 +82,29 @@ for (const [width, height] of [[1280, 800], [560, 800], [390, 844], [360, 740]])
     await expect.poll(() => sw.evaluate((k) => chrome.storage.local.get(k).then((bag) => bag[k]), KEY)).toBe(false);
   });
 }
+
+test('後ろに回しても、会場の箱の外では観客の絵に隠れず読める', async ({ context }) => {
+  const sw = await worker(context);
+  const row = { id: 'c500', no: 500, commentNo: 500, text: '箱の外にいる発言', userId: '10000001', nickname: 'ファン', liveId: LV, capturedAt: Date.now() };
+  await sw.evaluate(({ lv, rows, key }) => chrome.storage.local.set({ nls_voice_reading_enabled_v1: false, nls_venue_pickup_pos_v1: { cx: 0.5, top: 0.05 }, [key]: true, [`nls_comments_${lv}`]: rows, [`nls_ctail_${lv}`]: rows }), { lv: LV, rows: [row], key: KEY });
+  const page = await context.newPage();
+  await open(context, page, { width: 1280, height: 800 });
+  await expect(page.locator('.nlsb-window-buttons').getByRole('button', { name: 'PICK UP を前へ' })).toBeVisible();
+  expect(await onTop(page)).toBe('none');
+  // 観客の絵を画面いっぱいに広げ、押せるようにして、どちらが上かを見る
+  await page.addStyleTag({ content: '.nlsb-crowd-canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }' });
+  const top = () => page.evaluate(() => {
+    const r = document.querySelector('.nlsb-pickup__body').getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + 10, r.top + r.height / 2);
+    return el?.closest('.nlsb-pickup') ? 'pickup' : String(el?.className);
+  });
+  await expect.poll(top).toBe('pickup');
+
+  // 会場を動かして離したあとも同じ
+  const grip = await page.locator('.nlsb-move-grip').boundingBox();
+  await page.mouse.move(grip.x + 20, grip.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 20, grip.y - 30, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(top).toBe('pickup');
+});

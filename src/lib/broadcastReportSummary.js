@@ -10,6 +10,7 @@
 
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { summarizeViewerCommentPace } from './viewerCommentPace.js';
+import { visibleCharLength } from './htmlText.js';
 
 /**
  * @typedef {{
@@ -77,7 +78,8 @@ export function summarizeCommentBodyStats(comments) {
   let total = 0;
   let max = 0;
   for (const c of list) {
-    const len = String(c?.text == null ? '' : c.text).length;
+    // 見た目の1文字で数える(「草🌱」は2字。.length だと絵文字が2字以上になっていた)
+    const len = visibleCharLength(c?.text);
     lengths.push(len);
     total += len;
     if (len > max) max = len;

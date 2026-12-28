@@ -51,6 +51,11 @@ const BY_STREAMER = {
     ok: true, streamer: { id: '91000004', name: '配信者みお', icon: '' }, since: NOW - 10 * 86400000, at: STALE_AT,
     boards: boards([['41', 'みお推し', 400]], [], [])
   },
+  /** 最後の集計そのものが去年(12/25 21:00)で止まっている配信者。数え始め(去年の 12/20)にも年が付く。 */
+  91000005: {
+    ok: true, streamer: { id: '91000005', name: '配信者りん', icon: '' }, since: Date.UTC(LAST_YEAR, 11, 20, 12, 0), at: Date.UTC(LAST_YEAR, 11, 25, 12, 0),
+    boards: boards([['51', 'りん推し', 500]], [], [])
+  },
   91000001: {
     ok: true, streamer: { id: '91000001', name: '配信者あかね', icon: '' }, since: NOW - 86400000, at: NOW,
     boards: boards([['21', 'あかね推し', 1200], ['22', 'ふたりめ', 300]], [['23', '広告の人', 500]], [['24', 'よく話す人', 88]])
@@ -232,6 +237,15 @@ test('集計が前の日で止まっていると「最後の集計」に月日�
     await expect(page.locator('#meta')).toContainText(STALE_LABEL);
     await page.goto(`${base}/live/total/`);
     await expect(page.locator('#meta')).toContainText(/最後の集計 \d{2}:\d{2}$/);
+  }
+});
+
+test('最後の集計が去年のままだと、数え始めにも年が付き今年の日に見えない(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000005&period=all`);
+    await expect(page.locator('#meta')).toHaveText(`${LAST_YEAR}/12/20から数えています。最後の集計 ${LAST_YEAR}/12/25 21:00`);
+    await expect(page.locator('.total-head')).toContainText(`全期間${LAST_YEAR}/12/20から`);
   }
 });
 

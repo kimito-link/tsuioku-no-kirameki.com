@@ -11,8 +11,10 @@
  *
  * ■ この箱に入るもの: 「文字列 → HTML に安全に置ける文字列」の変換だけ。
  *   (短く切るときに絵文字を割らない safeSlice も、化けた文字を画面に置かないためにここに置く)
+ *   (画面に出す「字数」を見た目の1文字で数える visibleCharLength も、safeSlice と対でここに置く)
  *   URL の意味的な検疫(ニコ生ユーザーページだけ通す等)は各 API モジュールの責務で、ここには入れない。
  */
+import { reusedSegmenter } from './intlReuse.js';
 
 /**
  * HTML の特殊文字 5 種を実体参照にする。
@@ -73,4 +75,42 @@ export function safeSlice(s, end) {
   const code = t.charCodeAt(n - 1);
   // 切れ目のすぐ前が上位サロゲートなら、その対は残さない
   return code >= 0xd800 && code <= 0xdbff ? t.slice(0, n - 1) : t.slice(0, n);
+}
+
+/**
+ * 結合文字・ZWJ・異体字セレクタ・サロゲート・絵文字の多い範囲など、見た目の1文字と .length がずれうる文字があるか。
+ * 1つも無い本文(ふつうの日本語・英数字・全角記号)は .length のままでよい(分かち書きを呼ばずに速く・同じ数で返す)。
+ * @param {string} t
+ */
+function mayHaveMultiUnitChar(t) {
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (c < 0x300) {
+      if (c === 0x0d && t.charCodeAt(i + 1) === 0x0a) return true;
+      continue;
+    }
+    if (c <= 0x2fff || c === 0x3099 || c === 0x309a) return true;
+    if (c >= 0xd800 && c <= 0xdfff) return true;
+    if ((c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xfe20 && c <= 0xfe2f)) return true;
+  }
+  return false;
+}
+
+/**
+ * 画面に出す「字数」。見た目の1文字を1と数える(「草🌱」は2字、👍🏻・👨‍👩‍👧・🇯🇵 も1字)。
+ * `.length` は UTF-16 の単位なので、絵文字1つが2〜8字に数えられていた。
+ * 絵文字・結合文字の無い本文は `.length` と同じ数。Intl.Segmenter が無い環境ではコードポイントの数。
+ * ★表示する数のためだけ。何字まで残す・送るの上限(safeSlice など)には使わない。
+ * @param {unknown} s
+ * @returns {number}
+ */
+export function visibleCharLength(s) {
+  const t = String(s ?? '');
+  if (!mayHaveMultiUnitChar(t)) return t.length;
+  const seg = reusedSegmenter('ja', 'grapheme');
+  if (!seg) return Array.from(t).length;
+  let n = 0;
+  const it = seg.segment(t)[Symbol.iterator]();
+  while (!it.next().done) n++;
+  return n;
 }
