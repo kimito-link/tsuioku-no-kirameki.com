@@ -172,6 +172,7 @@ import {
 import { highlightLedgerReadKeys, isHighlightWorthyKind, planHighlightAppend } from '../lib/highlightLedger.js';
 // anonymousIdenticonDataUrl は P3(v0.1.1117)で venueLaneBuckets(①正本委譲)側へ移動=venueBar 直参照なし。
 import { tailStorageKey } from '../lib/commentTailBuffer.js';
+import { createVenueSpokenHold } from '../lib/venueSpokenHold.js';
 import { pickNewVenueSpeech, withEmoteSegments, mergeSpeakersIntoVenueRows, liveFeedSpeechRows } from '../lib/venueSpeech.js';
 import { speechSupportLine, speechEmptyMessage, speechFallbackListHtml, speechMetaHtml, parseTileStatsText } from '../lib/venueSpeechStats.js'; import { commentMetaLineOf } from '../lib/commentMetaLine.js';
 import { giftThrowsForUser, giftThrowsSectionHtml } from '../lib/venueGiftThrowsForUser.js';
@@ -3404,6 +3405,7 @@ export function mountVenueBarButton(options = {}) {
 
   /** @type {VenueRow[]} */
   let baseRows = [];
+  const spokenHold = createVenueSpokenHold(); // 話したばかりで集計にまだ居ない人
   // v0.1.754 3時間安定化: 参加者集計のインクリメンタル状態。チャンクは append-only なので一度
   //   集約した seq の結果は不変=未処理 seq だけ読んで既存集約へマージすれば全件再読みと同じ総数に。
   /** @type {number[]} 既に集約済みのチャンク seq(この配信で) */
@@ -6229,6 +6231,12 @@ export function mountVenueBarButton(options = {}) {
    * @returns {VenueRow[]}
    */
   const composeVenueBaseRows = (candidates, fallbackRows) => {
+    const recorded = new Set((Array.isArray(candidates) ? candidates : []).map((c) => String(c?.userId || '').trim()));
+    return /** @type {VenueRow[]} */ (spokenHold.appendTo(composeRecordedVenueRows(candidates, fallbackRows), recorded, Date.now(),
+      (uid) => uid === _lastBroadcasterUid || deletedComments.hasPerson(uid)));
+  };
+  /** @type {typeof composeVenueBaseRows} */
+  const composeRecordedVenueRows = (candidates, fallbackRows) => {
     const liveId = String(activeLiveId || liveIdFromPathname() || '');
     /** @type {Map<string, any>} */
     const byUid = new Map();
@@ -6374,7 +6382,7 @@ export function mountVenueBarButton(options = {}) {
     spokenUserIds.clear(); // 別配信の昇格匿名を持ち越さない
     aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
     aggregatedCandidates = [];
-    recentRows60s.clear(); liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
+    recentRows60s.clear(); liveRoster.clear(); spokenHold.clear(); // v0.1.754: 別配信の在席を持ち越さない
     // v0.1.1111: 別配信の鏡/暫定(X層)を持ち越さない(鏡はliveId不一致でも弾かれるが明示クリア)。
     laneMirrorPaintSnap = null;
     venueFallbackSupportReadSeq += 1;
@@ -6844,6 +6852,7 @@ export function mountVenueBarButton(options = {}) {
             if (!venueTransientFirstSeen.has(k)) venueTransientFirstSeen.set(k, wallNow);
           }
         }
+        spokenHold.note(allSpeeches, nowMs);
         baseRows = mergeSpeakersIntoVenueRows(baseRows, allSpeeches, nowMs);
       }
       seatCommitOwed = true;
@@ -7365,7 +7374,7 @@ export function mountVenueBarButton(options = {}) {
       //   (配信切替時 :5408 と同じ経路)。
       clearDisplay();
       aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = [];
-      aggregatedCandidates = [];
+      aggregatedCandidates = []; spokenHold.clear();
       spokenUserIds.clear();
       laneMirrorPaintSnap = null;
       venueTransientFirstSeen.clear();
