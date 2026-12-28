@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "ea5c5b11a27b73bb56fb3fd3b5b23d1cbd4bbc51",
+  "base": "7f270c6a8e82e73a44e6218de03e4dc9458e0b0e",
+  "at": "2026-12-28T22:48:13+00:00",
+  "fixedBy": "claude",
+  "what": "分析レポートの「応援が届いた瞬間」で、YouTube のスーパーステッカー・ジュエルのギフトと、SHOWROOM・ふわっち・ミクチャ・TikTok の値段の分からない名前つきのギフトも並べる（supportArrival.js の matchSpec が kind=text の名前つきギフトを isSupportEventRow で拾う・platformMetrics.js の YouTube に sticker / yt_gift の種類を足す）",
+  "why": "ほかの章（この配信の記録・ギフトの表）は数えているのにこの章だけ抜け、章の頭の件数が食い違っていた",
+  "focus": "ふつうのコメントやほかのサービス（Twitch・Kick・ニコ生）の行を応援に数えてしまわないか、件数・並び順の変化",
+  "files": [
+    ".pending-changelog/report-support-arrival-all-supports.md",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/supportArrival.js",
+    "src/lib/platform/supportArrival.test.js",
+    "src/lib/platform/supportArrivalAllSupports.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
