@@ -27,8 +27,9 @@ export function venueSecondRanking(platformId, video) {
 /**
  * @param {HTMLElement} label 帯の左の見出し(ここにボタンを2つ置く)
  * @param {() => void} repaint 切り替えたとき・影響力の並びが変わりうるときに帯を描き直す
- * @param {{ uid: () => unknown, source?: () => unknown }} [broadcaster] 配信者(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)。
+ * @param {{ uid: () => unknown, source?: () => unknown, onInfluence?: () => void }} [broadcaster] 配信者(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)。
  *   source は会場の数字の帯と同じ材料(ニコ生は同期・ほかのサービスは Promise)で、その snapshot の配信者の欄を使う
+ *   onInfluence は影響力の順を出している間、人が増えうるたびに呼ぶ(Instagram は、ここで初めて人数を読み始める)
  * @param {unknown} [platformId]
  * @param {boolean} [video] 動画のコメントを読む会場か
  */
@@ -56,7 +57,10 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
     const next = btn instanceof HTMLElement ? btn.dataset.mode : '';
     if ((next !== 'support' && next !== second?.mode) || next === mode) return;
     setMode(/** @type {VenueTopBarMode} */ (next));
-    if (mode === 'influence') readCaster();
+    if (mode === 'influence') {
+      readCaster();
+      broadcaster.onInfluence?.();
+    }
     repaint();
   });
   /** @type {BroadcasterHint['snapshot']} */
@@ -90,6 +94,7 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
     setSource(supportList, poolOf) {
       support = Array.isArray(supportList) ? supportList : [];
       if (poolOf) pool = poolOf;
+      if (mode === 'influence') broadcaster.onInfluence?.();
     },
     /** いまの切り替えで帯に出す人。 */
     list: () => {

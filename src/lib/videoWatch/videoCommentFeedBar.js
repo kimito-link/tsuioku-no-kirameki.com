@@ -83,6 +83,8 @@ export const VIDEO_FEED_END_FAILED = '▼ 続きを読めませんでした。�
 /** まだ1件も読めていない */
 export const VIDEO_FEED_END_FIRST_FAILED = '▼ コメントを読めませんでした。もう一度読む';
 export const VIDEO_FEED_END_DONE = 'すべて表示しました';
+/** 最後まで読んだが、公式の件数に足りない(非表示の分などをページが出さない) */
+export const VIDEO_FEED_END_SHORT = 'ページが出すコメントはここまでです';
 /** 上限で止めた(続きは残っている) */
 export const VIDEO_FEED_END_FULL = '読み込めるのはここまでです';
 /** 親コメントは最後まで出した。たたまれた返信は、ページで開くと読む */
@@ -98,7 +100,7 @@ export function videoFeedEndLine(state) {
   const phase = videoFeedPhase(state);
   if (phase === 'full') return { text: VIDEO_FEED_END_FULL, kind: 'done' };
   if (phase === 'parents-done' || (phase === 'done' && Number(state?.unreadReplies) > 0)) return { text: VIDEO_FEED_END_PARENTS, kind: 'done' };
-  if (phase === 'done') return { text: VIDEO_FEED_END_DONE, kind: 'done' };
+  if (phase === 'done') return { text: Number(state?.total) > Number(state?.loaded) ? VIDEO_FEED_END_SHORT : VIDEO_FEED_END_DONE, kind: 'done' };
   if (phase === 'wall') return { text: videoFeedWallErrorText(state?.error), kind: 'done' };
   if (phase === 'loading' || phase === 'retrying') return { text: VIDEO_FEED_END_LOADING, kind: 'feed' };
   if (phase === 'failed') return { text: Number(state?.loaded) > 0 ? VIDEO_FEED_END_FAILED : VIDEO_FEED_END_FIRST_FAILED, kind: 'feed' };

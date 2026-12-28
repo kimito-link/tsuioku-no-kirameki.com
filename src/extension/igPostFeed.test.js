@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { igMediaIdFromShortcode } from '../lib/instagram/igParse.js';
 import { createIgPostFeed } from './igPostFeed.js';
+import { rememberInfluenceCounts, scheduleInfluenceRead } from './influenceCacheClient.js';
+
+vi.mock('./influenceCacheClient.js', () => ({ rememberInfluenceCounts: vi.fn(), scheduleInfluenceRead: vi.fn() }));
 
 const row = (commentId, over = {}) => ({ commentId, parentId: '', username: `u${commentId}`, name: '', avatarUrl: '', text: 'あ', postedAtMs: 1, likeCount: null, replyCount: null, verified: false, ...over });
 const send = (msg) => window.dispatchEvent(new MessageEvent('message', { source: window, data: { source: 'nl-ig-main', ...msg } }));
@@ -163,4 +167,46 @@ describe('リール(コメントボタンを押すまでコメントが来ない
     expect(await more).toBe(false);
     expect(feed.feedState('200')).toMatchObject({ loading: false, needsOpen: true });
   });
+});
+
+it('まだ届いていない返信の数を出す', () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments('100', [row('1', { replyCount: 3 }), row('2', { parentId: '1' })], { hasMore: false, total: 4 });
+  expect(feed.feedState('100')).toMatchObject({ done: true, unreadReplies: 2 });
+});
+
+it('ページが受け取ったフォロワー数を控える。名前の形でない物は捨てる', () => {
+  document.body.innerHTML = `<script type="application/json">${JSON.stringify({ data: { xig_user_by_username: { username: 'Owner.San', follower_count: 113_000 } } })}</script>`;
+  createIgPostFeed({ onChange: () => {} });
+  expect(rememberInfluenceCounts).toHaveBeenLastCalledWith([{ key: 'ig:owner.san', count: 113_000 }]);
+  send({ t: 'followers', people: [{ username: 'hana', count: 20 }, { username: '<b>', count: 9 }] });
+  expect(rememberInfluenceCounts).toHaveBeenLastCalledWith([{ key: 'ig:hana', count: 20 }]);
+});
+
+it('「影響力」を選んだら、名前に触れた合図で1人ずつ読む。会場を閉じたら読まない。案内が来なければもう読まない', async () => {
+  const id = igMediaIdFromShortcode('DSampleAb1_');
+  window.happyDOM?.setURL?.('https://www.instagram.com/p/DSampleAb1_/');
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments(id, Array.from({ length: 30 }, (_, i) => row(String(i))));
+  document.body.innerHTML = '<a href="/u0/">u0</a><a href="/u1/">u1</a><a href="/u2/">u2</a>';
+  const touched = [];
+  document.body.addEventListener('mouseover', (ev) => {
+    touched.push(ev.target.textContent);
+    if (ev.target.textContent === 'u0') setTimeout(() => send({ t: 'followers', people: [{ username: 'u0', count: 70 }] }), 100);
+  });
+  vi.mocked(scheduleInfluenceRead).mockClear();
+  feed.readInfluence(id);
+  const jobs = vi.mocked(scheduleInfluenceRead).mock.calls;
+  expect(jobs).toHaveLength(20);
+  expect(jobs[0][0]).toBe('ig:u0');
+  const run = async (i) => { const p = jobs[i][1](); await vi.runAllTimersAsync(); return p; };
+
+  expect(await run(0)).toBeUndefined();
+  expect(touched).toEqual([]);
+  document.documentElement.classList.add('nlsb-venue-open');
+  expect(await run(0)).toBe(70);
+  expect(await run(1)).toBeUndefined();
+  expect(await run(2)).toBeUndefined();
+  expect(touched).toEqual(['u0', 'u1']);
+  document.documentElement.classList.remove('nlsb-venue-open');
 });

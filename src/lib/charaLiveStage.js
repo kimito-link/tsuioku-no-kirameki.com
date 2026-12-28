@@ -162,6 +162,15 @@ export function charaLiveStageCss() {
   bottom: auto;
   align-items: flex-start;
 }
+/* ニコ生以外: 画面の右上にはログインや投稿者の名前があるので、会場の箱のすぐ上に立つ。箱を動かすと付いてくる(venueMoveDrag.js) */
+.nlsb-seating { anchor-name: --nlsb-dock; }
+.nlcl-stage[data-placement="top"][data-over="dock"] {
+  position-anchor: --nlsb-dock;
+  top: auto;
+  right: calc(anchor(right) + 12px);
+  bottom: calc(anchor(top) + 4px);
+  translate: var(--nlsb-dock-translate, none);
+}
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
   height: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
@@ -207,6 +216,10 @@ export function charaLiveStageCss() {
   top: calc(100% + 8px);
   bottom: auto;
   transform-origin: 100% 0;
+}
+.nlcl-stage[data-over="dock"] .nlcl-cheer-badge {
+  top: auto;
+  bottom: calc(100% + 8px);
 }
 .nlcl-cheer-badge[hidden] { display: none; }
 @keyframes nlcl-cheer {

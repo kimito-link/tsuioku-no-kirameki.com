@@ -3073,7 +3073,7 @@ export function mountVenueBarButton(options = {}) {
   };
   wireHoverCardDelegation(seatsHost);
   wireHoverCardDelegation(topBarList);
-  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), { uid: () => _lastBroadcasterUid, source: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())) }, options.statPlatform, typeof options.getVideoBoard === 'function'); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
+  const topBarMode = wireVenueTopBarMode(topBarLabel, () => paintTopBar(), { uid: () => _lastBroadcasterUid, source: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())), onInfluence: () => { if (options.statPlatform === 'instagram') options.videoCommentFeed?.request('influence'); } }, options.statPlatform, typeof options.getVideoBoard === 'function'); // 「応援／影響力」(venueTopBarMode.js)・配信者は順位に入れない
 
   /**
    * v0.1.1205: アイコンをクリックしたら、その人の発言を全部出すパネルを開く。
@@ -3343,6 +3343,7 @@ export function mountVenueBarButton(options = {}) {
   // 会場は「必ず閉じた状態から始まる」設計(:2386)。開くのは setOpen(true) の時だけ。
   //   ここで明示的に閉じておかないと、開く前からキャラだけが放送画面に浮かぶ。
   charaLive.setVisible(false);
+  if (options.statPlatform && options.statPlatform !== 'niconico' && !isStandalone) charaLive.root.dataset.over = 'dock';
 
   /*
    * ★キャラライブ実測フック(2026-08-25)。

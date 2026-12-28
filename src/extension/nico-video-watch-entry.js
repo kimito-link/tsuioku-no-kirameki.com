@@ -209,7 +209,7 @@ async function readMore(mode) {
   }
   readingAll = false;
 }
-onVodFeedRequest(document, (mode) => { void readMore(mode); });
+onVodFeedRequest(document, (mode) => { if (mode !== 'influence') void readMore(mode); });
 
 /**
  * v0.1.2241: 視聴ページの右下には何も浮かせない(カードは横の欄にだけ出す・YouTube の venue-inline-entry.js と同じ)。

@@ -46,3 +46,13 @@ describe('buildVideoTopSupporters', () => {
     expect(buildVideoTopSupporters(null)).toEqual([]);
   });
 });
+
+it('横の欄の影響力の段は、投稿した本人を入れず、コメント数を持つ', async () => {
+  const { videoInfluencePeople } = await import('./videoTopSupporters.js');
+  const board = { rows: [
+    { id: 'ig:owner', name: '本人', isCreator: true, count: 1 },
+    { id: 'ig:hana', name: 'はな', count: 3 },
+  ] };
+  expect(videoInfluencePeople(board)).toEqual([expect.objectContaining({ userKey: 'ig:hana', nickname: 'はな', count: 3, person: board.rows[1] })]);
+  expect(videoInfluencePeople(null)).toEqual([]);
+});

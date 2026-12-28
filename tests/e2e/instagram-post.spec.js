@@ -30,6 +30,12 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram<
     window.__sent.push(form.dataset.code + ':' + box.value);
     box.value = '';
   });
+  // 名前に触れると、ページが人の案内(フォロワー数)を取りに行く
+  document.addEventListener('mouseover', (ev) => {
+    const name = ev.target.closest?.('#main li a')?.textContent;
+    if (name) window.__touch(name);
+  });
+  window.__touch = (name) => { get('/api/graphql', new URLSearchParams({ variables: JSON.stringify({ username: name }) }).toString()); };
   const show = (d) => {
     const more = d.has_more_headload_comments ? '<li><button id="more"><svg aria-label="他のコメントを見る" width="20" height="20"></svg></button></li>' : '';
     main.innerHTML = composer('${POST.code}') + '<ul>' + d.comments.map((c) => '<li><a href="/' + c.user.username + '/">' + c.user.username + '</a> ' + c.text + '</li>').join('') + more + '</ul>';
@@ -60,6 +66,8 @@ async function serveInstagram(context) {
     const u = new URL(r.request().url());
     if (u.pathname.startsWith('/api/')) {
       asked.push(u.pathname + u.search);
+      const touched = new URLSearchParams(r.request().postData() || '').get('variables')?.match(/"username":"person\.(\d)"/)?.[1];
+      if (touched) return r.fulfill({ json: { data: { user: { username: `person.${touched}`, follower_count: Number(touched) * 10_000 } } } });
       if (u.pathname === '/api/graphql') {
         return r.fulfill({ json: { data: { comments_media: { comments_connection: { edges: [{ node: row('18000090', 'reel.person', 'リールのコメント') }], page_info: { has_next_page: false } } } } } });
       }
@@ -139,17 +147,26 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect.poll(sent).toEqual([`${POST.code}:会場から`, `${POST.code}:横の欄から`]);
   await expect(pop.locator('#postStatus')).toHaveText('コメントを送信しました。');
 
-  // 2026-12-27 りんく「Instagramと 会場モードでもランキングが出る仕組みもまだですよね」: 応援者トップと、いいねの多い順。
-  //   コメントの応答にフォロワー数が無いので「影響力」は出さない
+  // 2026-12-27 りんく「Instagramと 会場モードでもランキングが出る仕組みもまだですよね」、12-28「他のプラットフォームと同様にして」: 応援者トップと影響力。
   const venue = page.locator('#nlsb-venue-root');
   const topNames = () => venue.locator('.nlsb-topbar-cell .nl-story-userlane-meta').allInnerTexts();
-  await expect(venue.locator('.nlsb-topbar-mode:visible')).toHaveText(['応援', 'いいね']);
+  await expect(venue.locator('.nlsb-topbar-mode:visible')).toHaveText(['応援', '影響力']);
   await expect.poll(async () => (await topNames()).length).toBe(4);
   await shot('support');
-  await venue.getByRole('button', { name: 'いいね', exact: true }).click();
-  await expect.poll(topNames).toEqual(['person.3', 'person.2', 'person.1', 'embedded.person']);
-  await expect(venue.locator('.nlsb-topbar-likes')).toHaveText(['👍30', '👍20', '👍3', '👍3']);
-  await shot('likes');
+  // フォロワー数はコメントに付いてこない。人が名前に触れたときと、「影響力」を選んだときに、ページが受け取った分が並ぶ
+  await page.evaluate(() => /** @type {any} */ (window).__touch('person.2'));
+  await expect.poll(() => asked.length).toBe(3);
+  await venue.getByRole('button', { name: '影響力', exact: true }).click();
+  await expect.poll(topNames, { timeout: 15_000 }).toEqual(['person.3', 'person.2']);
+  expect(asked).toHaveLength(4);
+  const lane = pop.locator('#northStarLaneBody-influenceRanking');
+  await expect(lane).toBeVisible({ timeout: 15_000 });
+  await expect(lane).toContainText('person.3');
+  expect((await lane.innerText()).indexOf('person.3')).toBeLessThan((await lane.innerText()).indexOf('person.2'));
+  await shot('influence');
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/ig-pop-influence.png`, fullPage: true });
+
+  await venue.getByRole('button', { name: '応援', exact: true }).click();
 
   // 会場を開いたまま次のリールへ移ると、コメント欄も開いて並ぶ
   await page.evaluate(() => /** @type {any} */ (window).__toReel());
@@ -159,8 +176,8 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect.poll(panelText, { timeout: 30_000 }).toContain('reel.person');
   expect(await venueText()).not.toContain('person.1');
   expect(await panelText()).not.toContain('夕方の海');
-  // ページが取りに行った3回だけ
-  expect(asked).toHaveLength(3);
+  // ページが取りに行った3回と、名前に触れた2人の分だけ
+  expect(asked).toHaveLength(5);
 });
 
 test('コメントが最初から全部ページに入っている投稿では、会場に「続きを見る」を残さない', async ({ context }) => {
@@ -199,4 +216,17 @@ test('リールは、横の欄のボタンを押すとコメントが並び、�
   await pop.locator('#postCommentBtn').click();
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual([`${REEL.code}:いいリール`]);
   expect(await page.evaluate(() => /** @type {any} */ (window).__pressed)).toBe(1);
+});
+
+test('メッセージの画面には会場のボタンも記録も出さず、相手のフォロワー数も控えない', async ({ context }) => {
+  await serveInstagram(context);
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
+  const page = await context.newPage();
+  await page.goto('https://www.instagram.com/direct/t/1000001/');
+  await page.evaluate(() => /** @type {any} */ (window).__touch('person.2'));
+  await page.waitForTimeout(4000);
+  await expect(page.locator('#nlsb-venue-root .nlsb-toggle')).toBeHidden();
+  const kept = await sw.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
+  expect(kept).not.toContain('person.2');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/ig-direct.png` });
 });

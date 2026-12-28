@@ -105,6 +105,16 @@ export function isIgGraphqlUrl(raw) {
   }
 }
 
+/** 人の情報の口(名前に触れたときの案内・プロフィール) @param {unknown} raw */
+export function isIgUsersApiUrl(raw) {
+  try {
+    const u = new URL(String(raw || ''), 'https://www.instagram.com');
+    return /(?:^|\.)instagram\.com$/i.test(u.hostname) && u.pathname.startsWith('/api/v1/users/');
+  } catch {
+    return false;
+  }
+}
+
 /** graphql の要求の本文から、どの投稿のコメントか。分からなければ '' @param {unknown} body */
 export function igMediaIdFromGraphqlBody(body) {
   try {

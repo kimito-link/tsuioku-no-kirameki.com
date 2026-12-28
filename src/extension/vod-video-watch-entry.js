@@ -32,7 +32,7 @@ import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js'
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting/tcVodCommentWalk.js';
 import { isTtFeedUrl } from '../lib/tiktok/ttFeedVideo.js';
-import { igMediaIdFromShortcode } from '../lib/instagram/igParse.js';
+import { igMediaIdFromShortcode, igShortcodeFromUrl } from '../lib/instagram/igParse.js';
 import { createIgPostFeed } from './igPostFeed.js';
 import { createMxMovieCommentFeed } from '../lib/mixch/mxMovieCommentFeed.js';
 import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
@@ -142,7 +142,10 @@ async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
   publishTwFeedState();
   refresh();
 }
-onVodFeedRequest(document, (mode) => { void twVodReadMore(mode); });
+onVodFeedRequest(document, (mode) => {
+  if (mode !== 'influence') void twVodReadMore(mode);
+  else igFeed?.readInfluence(igMediaIdFromShortcode(igShortcodeFromUrl(location.href)));
+});
 
 /**
  * v0.1.2366: ふわっちの配信履歴(/archives/<番号>)のコメント。ライブと同じ公開の API から読む。
@@ -196,7 +199,7 @@ const igFeed = /(^|\.)instagram\.com$/.test(location.hostname) ? createIgPostFee
 
 /**
  * v0.1.2375: 「続きを読む」の読み手をサービスごとに 1 つ(more は新しい行が足されたら true)。ここに無いサービスは続きを読まない。
- * @type {Record<string, { more: (page: { videoId: string, ownerId: string }) => Promise<boolean>, feedState: (page: { videoId: string, ownerId: string }) => { loaded?: number, loading?: boolean, hasMore?: boolean, done?: boolean, full?: boolean, error?: string, auto?: boolean } }>}
+ * @type {Record<string, { more: (page: { videoId: string, ownerId: string }) => Promise<boolean>, feedState: (page: { videoId: string, ownerId: string }) => { loaded?: number, loading?: boolean, hasMore?: boolean, done?: boolean, full?: boolean, error?: string, auto?: boolean, unreadReplies?: number } }>}
  */
 const vodFeedReaders = {
   twitch: { more: (p) => twVodSeed.more(p.videoId), feedState: (p) => twVodSeed.feedState(p.videoId) },
@@ -281,7 +284,7 @@ function refresh() {
   //   (横の欄の「読み込み中 / 最後まで読み込み済み」・ニコ動・YouTube と同じ commentFeed の形)
   const feedReader = feedReaderOf(page);
   const feedNow = feedReader ? feedReader.feedState(page) : null;
-  if (card && feedNow) /** @type {any} */ (card).commentFeed = feedNow;
+  if (card && feedNow) Object.assign(card, { commentFeed: feedNow }, feedNow.unreadReplies ? { unreadReplies: feedNow.unreadReplies } : {});
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
   const textN = read.authors.reduce((n, a) => n + (Array.isArray(/** @type {any} */ (a).comments) ? /** @type {any} */ (a).comments.length : 0), 0);
   const ps = read.pageSignals;

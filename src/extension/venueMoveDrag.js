@@ -123,6 +123,8 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
     offset = next;
     if (offset.dx || offset.dy) seating.style.translate = offset.dx + 'px ' + offset.dy + 'px';
     else seating.style.removeProperty('translate');
+    // 箱の上に立っている3人(charaLiveStage.js)も一緒に動かす
+    /** @type {HTMLElement | null} */ (seating.closest('.nlsb-stage'))?.style.setProperty('--nlsb-dock-translate', seating.style.translate || 'none');
   };
   // 最大化中は CSS が translate を無効にする。通常時の位置は元の高さに戻ってから画面内に収める。
   const apply = (/** @type {{ dx: number, dy: number }} */ next) => place(maximize.isMaximized() ? next : inside(next));
