@@ -9,6 +9,7 @@
 
 const CHAT_BOT_NAMES = new Set([
   'streamelements', 'nightbot', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'soundalerts', 'sery_bot', 'botrix', 'kickbot',
+  'ananonymousgifter', // Twitch が匿名のサブスクギフトに使う共通のアカウント
 ]);
 
 /**
@@ -18,5 +19,5 @@ const CHAT_BOT_NAMES = new Set([
 export function isChatBot(person) {
   if (!person || typeof person !== 'object') return false;
   const p = /** @type {Record<string, unknown>} */ (person);
-  return [p.login, p.nickname, p.name].some((v) => CHAT_BOT_NAMES.has(String(v ?? '').trim().replace(/^@/, '').toLowerCase()));
+  return [p.login, p.nickname, p.name].some((v) => CHAT_BOT_NAMES.has(String(v ?? '').replace(/（\d+）\s*$/, '').trim().replace(/^@/, '').toLowerCase())); // 会場の人の名前は「名前（番号）」で届くことがある
 }

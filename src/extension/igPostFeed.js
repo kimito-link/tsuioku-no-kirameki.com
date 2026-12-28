@@ -3,14 +3,20 @@
  *   ★Instagram へ自分では取りに行かない。続きは、ページの「他のコメントを見る」を押すか、ページのコメント欄を下まで送って、
  *     ページに読ませる。リールはコメントボタンを押すまで1件も届かないので、そのボタンを押す。
  *     押すのは、人が会場を開いたときと、会場・横の欄で続きを読んだときだけ。
- * 【書けるstorageキー】なし
+ *   フォロワー数はコメントの応答に無く、名前に触れたときの案内とプロフィールにある。ページが受け取った数を控える。
+ *     会場で人が「影響力」を選んだときだけ、名前に触れた合図をページへ送り、1人ずつゆっくり案内を読ませる。
+ * 【書けるstorageキー】なし(人数は influenceCacheClient.js が裏方へ渡す)
  */
-import { igCommentPagesIn, igPostsIn, isIgReelsUrl, isIgShortcode, mergeIgPost } from '../lib/instagram/igParse.js';
+import { rememberInfluenceCounts, scheduleInfluenceRead } from './influenceCacheClient.js';
+import { igCommentPagesIn, igFollowersIn, igPostsIn, igMediaIdFromShortcode, igShortcodeFromUrl, isIgReelsUrl, isIgShortcode, isIgUsername, mergeIgPost } from '../lib/instagram/igParse.js';
 import { igReelCommentButton } from '../lib/instagram/igReelComments.js';
 import { VIDEO_FEED_SIGNED_OUT } from '../lib/videoWatch/videoCommentFeedBar.js';
 
 /** ためておく投稿の数(リールは前後も先に届く) */
 const MAX_POSTS = 60;
+/** 1つの投稿で、フォロワー数を読ませる人の数。多いと、使っている人のアカウントが機械の操作とみなされうる */
+const FOLLOWER_READ_MAX = 20;
+const FOLLOWER_GAP_MS = 2500;
 /** ページが続きを受け取るまで待つ長さ */
 const MORE_WAIT_MS = 8000;
 /** 続きを続けて頼むときの間 */
@@ -64,6 +70,39 @@ function moreButton(rows) {
   return best === Infinity ? null : buttons[steps.lastIndexOf(best)];
 }
 
+/** 名前に触れた・離れた合図 @param {Element} link @param {boolean} over */
+function touchName(link, over) {
+  for (const type of over ? ['pointerover', 'mouseover', 'pointermove', 'mousemove'] : ['pointerout', 'mouseout']) {
+    const Ev = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+    link.dispatchEvent(new Ev(type, { bubbles: true, cancelable: true }));
+  }
+}
+
+/** @param {{ username: string, count: number }[]} people */
+function rememberFollowers(people) {
+  void rememberInfluenceCounts(people.map((p) => ({ key: `ig:${p.username}`, count: p.count })));
+}
+
+/** プロフィールを直接開いたとき、フォロワー数は通信で来ず、ページに埋め込まれている */
+function readEmbeddedFollowers() {
+  for (const el of document.querySelectorAll('script[type="application/json"]')) {
+    const text = el.textContent || '';
+    if (!text.includes('"follower_count"')) continue;
+    try {
+      rememberFollowers(igFollowersIn(JSON.parse(text)));
+    } catch {
+      /* 壊れた1つは飛ばす */
+    }
+  }
+}
+
+/** まだ届いていない返信の数。親コメントに付いた件数から、届いた分を引く @param {IgSlot} s */
+function unreadRepliesOf(s) {
+  const rows = [...s.rows.values()];
+  const all = rows.reduce((n, r) => n + (r.replyCount || 0), 0);
+  return Math.max(0, all - rows.filter((r) => r.parentId).length);
+}
+
 /** @param {{ onChange: () => void }} deps */
 export function createIgPostFeed({ onChange }) {
   /** @type {Map<string, IgSlot>} 投稿の番号 → コメント */
@@ -79,6 +118,10 @@ export function createIgPostFeed({ onChange }) {
   const unopened = new Set();
   /** @type {Set<() => void>} */
   const waiting = new Set();
+  /** この文書で届いたフォロワー数 @type {Map<string, number>} */
+  const followers = new Map();
+  /** 案内が届かなかった。断られているかもしれないので、この文書ではもう読ませない */
+  let followersStopped = false;
 
   /** @param {string} mediaId */
   const slotOf = (mediaId) => {
@@ -115,7 +158,14 @@ export function createIgPostFeed({ onChange }) {
 
   window.addEventListener('message', (ev) => {
     if (ev.source !== window || ev.data?.source !== 'nl-ig-main') return;
-    const { t, page, posts: list } = ev.data;
+    const { t, page, posts: list, people } = ev.data;
+    if (t === 'followers' && Array.isArray(people)) {
+      const found = people.filter((p) => isIgUsername(p?.username));
+      for (const p of found) followers.set(p.username, p.count);
+      rememberFollowers(found);
+      waiting.forEach((done) => done());
+      return;
+    }
     if (t === 'posts' && Array.isArray(list)) {
       for (const p of list) if (isIgShortcode(p?.code)) posts.set(p.code, mergeIgPost(posts.get(p.code), p));
       trim(posts);
@@ -133,6 +183,8 @@ export function createIgPostFeed({ onChange }) {
     onChange();
   });
   window.postMessage({ source: 'nl-ig-iso' }, location.origin);
+  if (document.readyState === 'complete') readEmbeddedFollowers();
+  else window.addEventListener('load', readEmbeddedFollowers, { once: true });
 
   /**
    * まだ続きがあるか。全部届いたあとも Instagram の応答は「続きあり」のことがある(2026-12-28 りんくの画面: 3件中3件で「続きを見る」が残った)。
@@ -166,7 +218,32 @@ export function createIgPostFeed({ onChange }) {
     return opened;
   };
 
+  /** ページに、この人の案内を読ませる。まだ頼めないときは undefined @param {string} username @param {string} mediaId */
+  const readFollowers = async (username, mediaId) => {
+    const here = () => igMediaIdFromShortcode(igShortcodeFromUrl(location.href)) === mediaId && document.documentElement.classList.contains('nlsb-venue-open');
+    if (followersStopped || !here()) return undefined;
+    const known = followers.get(username.toLowerCase());
+    if (known !== undefined) return known;
+    const link = document.querySelector(`a[href="/${username}/"]`);
+    if (!link) return undefined;
+    touchName(link, true);
+    const until = Date.now() + MORE_WAIT_MS;
+    while (!followers.has(username.toLowerCase()) && Date.now() < until) await nextArrival();
+    touchName(link, false);
+    await new Promise((r) => setTimeout(r, FOLLOWER_GAP_MS));
+    const got = followers.get(username.toLowerCase());
+    if (got === undefined) followersStopped = true;
+    return got;
+  };
+
   return {
+    /** 会場で「影響力」を選んでいる間に呼ばれる。同じ人は24時間に1回 @param {string} mediaId */
+    readInfluence(mediaId) {
+      const names = new Set([...(slots.get(mediaId)?.rows.values() || [])].map((r) => r.username));
+      for (const username of [...names].slice(0, FOLLOWER_READ_MAX)) {
+        scheduleInfluenceRead(`ig:${username.toLowerCase()}`, () => readFollowers(username, mediaId));
+      }
+    },
     /** @param {string} mediaId */
     rows(mediaId) {
       readEmbedded();
@@ -195,8 +272,8 @@ export function createIgPostFeed({ onChange }) {
     feedState(mediaId) {
       readEmbedded();
       const s = slots.get(mediaId);
-      if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
-      return { loaded: s.rows.size, loading: s.loading, hasMore: moreOf(s) === true, done: moreOf(s) === false, auto: false, ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
+      if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, unreadReplies: 0, ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
+      return { loaded: s.rows.size, loading: s.loading, hasMore: moreOf(s) === true, done: moreOf(s) === false, auto: false, unreadReplies: unreadRepliesOf(s), ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
     },
     /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
     async more(mediaId) {

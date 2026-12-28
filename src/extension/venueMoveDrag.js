@@ -212,8 +212,8 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
     const kept = inside(to, drag.from);
     if (Math.hypot(to.dx - kept.dx, to.dy - kept.dy) > OUT_PUSH_PX) showOutHint(true);
     offset = to;
-    carry.to(to.dx, to.dy);
     if (drag.from) follow({ dx: to.dx - drag.from.offset.dx, dy: to.dy - drag.from.offset.dy });
+    carry.to(to.dx, to.dy);
   });
   const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;

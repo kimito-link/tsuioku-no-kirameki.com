@@ -156,3 +156,11 @@ it('人のページと顔の画像は、Instagram の住所だけ', () => {
   expect(safeIgImageUrl('https://example.com/a.jpg')).toBe('');
   expect(safeIgImageUrl('javascript:alert(1)')).toBe('');
 });
+
+it('人とフォロワー数を、案内・プロフィール・埋め込みの形から取り出す', async () => {
+  const { igFollowersIn, isIgUsersApiUrl } = await import('./igParse.js');
+  expect(igFollowersIn({ data: { user: { username: 'Hana', follower_count: 12 }, other: [{ username: 'taro', edge_followed_by: { count: 0 } }, { username: 'jiro' }] } }))
+    .toEqual([{ username: 'hana', count: 12 }, { username: 'taro', count: 0 }]);
+  expect(isIgUsersApiUrl('/api/v1/users/web_profile_info/?username=a')).toBe(true);
+  expect(isIgUsersApiUrl('https://example.com/api/v1/users/1/')).toBe(false);
+});

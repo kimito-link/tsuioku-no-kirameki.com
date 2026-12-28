@@ -20,6 +20,7 @@ const IDS = {
   kick: ['kk:41', 'kk:42', 'kk:43'],
   twitcasting: ['tc:alice', 'tc:bobby', 'tc:carol'],
   tiktok: ['tt:51', 'tt:52', 'tt:53'],
+  instagram: ['ig:aoi.sample', 'ig:budou.sample', 'ig:chimaki.sample'],
 };
 /** @param {string} platform @param {string} id */
 const cacheKey = (platform, id) => (platform === 'niconico' ? `nico:${id}` : platform === 'youtube' ? `yt:${id}` : id);
