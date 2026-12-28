@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "46f4133835949fff96dcee6aa208796ce429ab53",
+  "base": "b9c2f95e138c26d0c9c27bf3d6e0c13b106d332c",
+  "at": "2026-12-28T19:26:56+00:00",
+  "fixedBy": "claude",
+  "what": "レポートのコメントCSVの末尾に応援の 種類・金額・単位 の3列を足す(src/lib/reportCommentsCsv.js)。前の9列の名前・順は変えない",
+  "why": "Twitch の 100 Bits は本文「がんばれ」だけ、SHOWROOM の 花火 500pt は本文「花火」だけで、CSV から応援も額も分からなかった",
+  "focus": "前の9列の名前・順と値が変わっていないか、式よけ・引用符、YouTube の行(ytPlatform 無し)の扱い、単位の取り方(nativeCurrencyUnits の既存の関数だけ)",
+  "files": [
+    ".pending-changelog/report-comments-csv-support-columns.md",
+    "src/lib/reportCommentsCsv.js",
+    "src/lib/reportCommentsCsv.test.js",
+    "src/lib/reportCommentsCsvSupportColumns.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
