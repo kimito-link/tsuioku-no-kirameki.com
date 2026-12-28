@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "1f15fbd0134124c9b09677cea25715d2949b0ee5",
+  "reviewedSha": "1d9f1efda5826c5e24bf58dddbd4ece68c68decf",
   "base": "88cd607a7dded52e39608eb06f6a48a349233895",
-  "at": "2026-12-28T12:42:51+00:00",
+  "at": "2026-12-28T12:51:34+00:00",
   "fixedBy": "claude",
   "what": "動画の横の欄に影響力の段を出す・Instagram の影響力・会場の並びの右の空き・3人の顔の位置",
   "why": "動画の横の欄で影響力の段ごと隠れていた。Instagram は人数を読んでいなかった",
@@ -9,11 +9,13 @@
   "files": [
     ".pending-changelog/ig-influence-pop.md",
     "extension-youtube/src/ig-main-entry.js",
+    "src/extension/charaDockCarry.js",
     "src/extension/igPostFeed.js",
     "src/extension/igPostFeed.test.js",
     "src/extension/nico-video-watch-entry.js",
     "src/extension/popup-entry.js",
     "src/extension/venueBar.js",
+    "src/extension/venueMoveDrag.js",
     "src/extension/venueTopBarMode.js",
     "src/extension/venueTopBarMode.test.js",
     "src/extension/venueVideoGrid.allComments2302.test.js",
