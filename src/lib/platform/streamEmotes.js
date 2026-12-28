@@ -14,8 +14,11 @@
  * 印から来た語は、画像が無いときに文字へ戻さない。外部の形が変わっても、読めない所だけ捨てる(§3.6)。
  */
 
-/** 画像にする名前(英数字と _ と - 。2〜64字)。「:)」のような記号は普通の文字と見分けにくいので画像にしない */
-const NAME_RE = /^[A-Za-z0-9_-]{2,64}$/;
+/**
+ * 画像にする名前(英数字と _ と - 。2〜64字)。「:)」のような記号は普通の文字と見分けにくいので画像にしない。
+ * YouTube のメンバー限定は日本語の名前もある(_ごうきゅう)。頭の _ があるときだけ通す。
+ */
+const NAME_RE = /^(?:[A-Za-z0-9_-]{2,64}|_[\p{L}\p{M}\p{N}_-]{1,64})$/u;
 const TW_ID_RE = /^[A-Za-z0-9_]{1,80}$/;
 const KICK_ID_RE = /^\d{1,20}$/;
 
@@ -367,7 +370,7 @@ export function mergeEmoteDict(dict, list, max = EMOTE_DICT_MAX) {
 
 /**
  * 本文を「文字」と「絵文字」に分ける。空白で区切られた語が覚えている名前と同じときだけ絵文字にする。
- * YouTube は「ありがとう(絵文字)」のように空白なしで書けるので、英数字のひと続きが名前と同じなら絵文字にする。
+ * YouTube は「ありがとう(絵文字)」のように空白なしで書けるので、名前の前後が英数字でなければ絵文字にする。
  * 絵文字が1つも無ければ null(書き換え不要)。
  * @param {string} text
  * @param {Map<string, string>} dict 名前 → URL
@@ -376,7 +379,7 @@ export function mergeEmoteDict(dict, list, max = EMOTE_DICT_MAX) {
 export function splitTextByEmotes(text, dict) {
   const s = String(text ?? '');
   if (!s || !dict || !dict.size) return null;
-  const parts = s.split([...dict.values()].some((u) => YT_EMOTE_RE.test(u)) ? /([A-Za-z0-9_-]+)/ : /(\s+)/);
+  const parts = s.split([...dict.values()].some((u) => YT_EMOTE_RE.test(u)) ? ytNamesRe(dict) : /(\s+)/);
   /** @type {({ t: 'text', v: string } | { t: 'emote', name: string, url: string })[]} */
   const out = [];
   let buf = '';
@@ -393,6 +396,12 @@ export function splitTextByEmotes(text, dict) {
   if (!hit) return coverWithEmoteNames(s, dict);
   if (buf) out.push({ t: 'text', v: buf });
   return out;
+}
+
+/** 覚えている名前のどれか。長い名前を先に見る。英数字の側だけ、単語の途中で当てない。 @param {Map<string, string>} dict */
+function ytNamesRe(dict) {
+  const names = [...dict.keys()].sort((a, b) => b.length - a.length).map((n) => (/[A-Za-z0-9_-]$/.test(n) ? `${n}(?![A-Za-z0-9_-])` : n));
+  return new RegExp(`(?<![A-Za-z0-9_-])(${names.join('|')})`);
 }
 
 /**

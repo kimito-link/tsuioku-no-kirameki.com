@@ -14,7 +14,7 @@ import { applyVenuePickupView, buildVenuePickupView, createVenuePickupBanner } f
 // 形は 2026-12-28 に会社PC の本物のライブ3本で見たもの(番号と絵の場所は伏せ字)
 const SHARED = 'UCkszU2WH9gy1mb0dV-11UJg/AbCdEfGhIjK';
 const MEMBER = 'UCaaaaaaaaaaaaaaaaaaaaaa/AbCdEfGhIjK';
-const pic = (name, size = 24) => `https://yt3.ggpht.com/sample_${name}_0123456789=w${size}-h${size}-c-k-nd`;
+const pic = (name, size = 24) => `https://yt3.ggpht.com/sample_${encodeURIComponent(name).replaceAll('%', '')}_0123456789=w${size}-h${size}-c-k-nd`;
 const img = (id, alt, tip) => `<img data-emoji-id="${id}" alt="${alt}" shared-tooltip-text="${tip}" src="${pic(alt)}">`;
 const FANGS = img(SHARED, 'face-purple-smiling-fangs', ':face-purple-smiling-fangs:');
 const PAT = img(MEMBER, 'pat', ':_pat:');
@@ -45,7 +45,7 @@ describe('YouTube の絵の絵文字(チャット欄の画面)', () => {
 });
 
 it('リプレイの JSON からも、ライブと同じ名前と絵になる', () => {
-  const emoji = (id, name) => ({ emoji: { emojiId: id, isCustomEmoji: true, shortcuts: [`:${name}:`], image: { thumbnails: [{ url: pic('pat') }, { url: pic('pat', 48) }] } } });
+  const emoji = (id, name) => ({ emoji: { emojiId: id, isCustomEmoji: true, shortcuts: [`:${name}:`, `:${name.slice(1)}:`], image: { thumbnails: [{ url: pic('pat') }, { url: pic('pat', 48) }] } } });
   const row = ytReplayItemToRecord({
     liveChatTextMessageRenderer: { id: 'A1', authorName: { simpleText: '@foo' }, message: { runs: [{ text: 'nice' }, emoji(MEMBER, '_pat')] }, timestampUsec: '1762212485000000' }
   });
@@ -63,6 +63,14 @@ it('日本語に空白なしでくっついた絵文字も絵になる', () => {
   const { text, emotes } = chatRow(`ありがとう${FANGS}${FANGS}また来ます`);
   const dict = new Map(emotes.map((e) => [e.name, e.url]));
   expect(splitTextByEmotes(text, dict).map((s) => (s.t === 'text' ? s.v : '(絵)')).join('')).toBe('ありがとう(絵) (絵)また来ます');
+});
+
+it('日本語の名前の絵文字(メンバー限定)も絵になり、読み上げない', () => {
+  const row = chatRow(`草${img(MEMBER, 'ごうきゅう', ':_ごうきゅう:')}${img(MEMBER, 'ごう', ':_ごう:')}だ`);
+  expect(row.text).toBe('草_ごうきゅう_ごうだ');
+  const plan = bubbleEmotePlan(row.text, row.emotes);
+  expect(plan.segments.map((s) => (s.t === 'text' ? s.v : `(${s.name})`)).join('')).toBe('草(_ごうきゅう)(_ごう)だ');
+  expect(plan.voiceText).toBe('草 だ');
 });
 
 it('コメント一覧の読み上げは、絵文字の名前を読まない', () => {
