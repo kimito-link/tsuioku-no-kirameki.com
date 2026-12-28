@@ -126,6 +126,7 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await page.mouse.move(grip.x + 10, grip.y + 10);
   await page.mouse.down();
   await page.mouse.move(grip.x + 10, grip.y - 60, { steps: 5 });
+  await expect.poll(gap).toBe(4);
   await page.mouse.up();
   await expect.poll(gap).toBe(4);
 

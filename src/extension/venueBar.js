@@ -23,6 +23,7 @@ import {
 } from '../lib/venuePickupBanner.js';
 import { createVenueWindowVideo } from './venueWindowVideo.js'; import { VENUE_WINDOW_VIDEO_CSS } from '../lib/venueWindowVideo.js';
 import { createDragCarry } from '../lib/dragCarry.js';
+import { createCharaDockCarry } from './charaDockCarry.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop, syncSeatingBackdropSoon } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js'; import { createVenuePickupWindow } from './venuePickupWindow.js'; import { openOrTell } from './openFailNote.js'; import { venueTopBarEmpty, wireVenueTopBarMode } from './venueTopBarMode.js'; import { likeCountLabel } from '../lib/likeText.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
@@ -2808,6 +2809,7 @@ export function mountVenueBarButton(options = {}) {
     rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
     bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
   } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, { request: requestVenueWindow, close: closeForVenueWindow }, (by) => { // 吹き出しも箱と1枚で運ぶ(席から置いていかれない)
+    charaCarry.follow(by);
     if (by) bubbleCarry.to(by.dx, by.dy);
     else { bubbleCarry.end(); repositionAllBubbles(); }
   }); // 窓の外まで引っぱると、別ウィンドウになってついてくる
@@ -3344,6 +3346,7 @@ export function mountVenueBarButton(options = {}) {
   //   ここで明示的に閉じておかないと、開く前からキャラだけが放送画面に浮かぶ。
   charaLive.setVisible(false);
   if (options.statPlatform && options.statPlatform !== 'niconico' && !isStandalone) charaLive.root.dataset.over = 'dock';
+  const charaCarry = createCharaDockCarry(charaLive.root);
 
   /*
    * ★キャラライブ実測フック(2026-08-25)。
