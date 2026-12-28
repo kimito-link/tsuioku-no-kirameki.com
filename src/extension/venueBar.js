@@ -3358,8 +3358,9 @@ export function mountVenueBarButton(options = {}) {
   // 会場は「必ず閉じた状態から始まる」設計(:2386)。開くのは setOpen(true) の時だけ。
   //   ここで明示的に閉じておかないと、開く前からキャラだけが放送画面に浮かぶ。
   charaLive.setVisible(false);
-  if (options.statPlatform && options.statPlatform !== 'niconico' && !isStandalone) charaLive.root.dataset.over = 'dock';
-  const charaCarry = createCharaDockCarry(charaLive.root, seating);
+  const charaAtCorner = !options.statPlatform || options.statPlatform === 'niconico';
+  if (!charaAtCorner && !isStandalone) charaLive.root.dataset.over = 'dock';
+  const charaCarry = createCharaDockCarry(charaLive.root, seating, { corner: charaAtCorner && !isStandalone });
 
   /*
    * ★キャラライブ実測フック(2026-08-25)。

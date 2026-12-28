@@ -199,6 +199,44 @@ test('「動かす」のダブルクリックで元の位置に戻り、最大�
   await expect(faces).toBeVisible();
 });
 
+for (const width of [1280, 390]) {
+  test(`ニコ生で会場を画面の上まで運ぶと、3人の顔は会場のボタンの上から退き、下へ戻すと画面の右上に戻る(幅${width})`, async ({ context }) => {
+    test.setTimeout(120_000);
+    const page = await context.newPage();
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+    await openInlineVenue(page);
+    const [seating, grip, faces] = ['.nlsb-seating', '.nlsb-move-grip', '.nlcl-stage'].map((sel) => page.locator(sel));
+    await expect(faces).toBeVisible();
+    const home = await faces.boundingBox();
+    // 開いた直後は箱が伸びて持ち手が動くので、狙った高さに来るまで運び直す
+    const carryTo = (/** @type {number} */ top) => expect(async () => {
+      const [box, b] = [await seating.boundingBox(), await grip.boundingBox()];
+      await page.mouse.move(b.x + 10, b.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(b.x + 10, b.y + 10 + top - box.y, { steps: 5 });
+      await page.mouse.up();
+      expect(Math.abs((await seating.boundingBox()).y - top)).toBeLessThan(3);
+    }).toPass({ timeout: 15_000 });
+    /** 顔と箱の重なりの高さ(離れていれば 0) */
+    const overlap = async () => {
+      const [f, b] = [await faces.boundingBox(), await seating.boundingBox()];
+      return Math.max(0, Math.round(Math.min(f.y + f.height, b.y + b.height) - Math.max(f.y, b.y)));
+    };
+    await carryTo(10);
+    await page.screenshot({ path: test.info().outputPath('faces-aside.png') });
+    await expect.poll(overlap).toBe(0);
+    await page.screenshot({ path: test.info().outputPath('faces-aside.png') });
+    await carryTo(200);
+    await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
+    // 上まで運んだあと「動かす」のダブルクリックで元の位置に戻しても、顔は右上へ戻る
+    await carryTo(10);
+    await expect.poll(overlap).toBe(0);
+    await grip.dblclick();
+    await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
+  });
+}
+
 test('覚えた位置が画面の外(外したモニター)でも、別ウィンドウは開く', async ({ context }) => {
   test.setTimeout(120_000);
   let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));

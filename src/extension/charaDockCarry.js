@@ -3,6 +3,7 @@
 //   つかんだ時に今の場所へ止め、離すまでは箱と同じ分だけ運ぶ。
 //   止まったら、中央・左・右のうち、ページのボタンやリンクに一番重ならない所を選ぶ。箱の上と下のどちらに立つかは CSS(charaLiveStage.js)が決める。
 import { createDragCarry } from '../lib/dragCarry.js';
+import { CHARA_LIVE_COMPACT_SIZE_PX } from '../lib/charaLiveStage.js';
 
 const PRESSABLE = 'a[href], button, input, textarea, select, summary, [role="button"], [contenteditable="true"]';
 const STEP = 12;
@@ -10,6 +11,8 @@ const STEP = 12;
 const SURFACE_PX = 96;
 /** 会場を開いた後は、箱に人が並び、ページのチャット欄も遅れて出るので、少しの間は見直す */
 const RECHECK_MS = [0, 1000, 4000, 10_000];
+/** 画面の右上に立つ顔の下の端(CSS の top 4px + 顔の大きさ)に、少しの空きを足した高さ */
+const CORNER_BOTTOM_PX = 4 + CHARA_LIVE_COMPACT_SIZE_PX + 8;
 
 /** @param {Element | null | undefined} el */
 const isSmallPressable = (el) => {
@@ -67,14 +70,21 @@ export function pickFaceSpot(box, faces, { height, covered }) {
 /**
  * @param {HTMLElement} root 3人の顔(.nlcl-stage)
  * @param {HTMLElement} box 会場の箱
+ * @param {{ corner?: boolean }} [at] corner=ふだんは画面の右上に立つ(ニコ生)。箱がそこまで上がってきた間だけ、箱に付いて立つ
  */
-export function createCharaDockCarry(root, box) {
+export function createCharaDockCarry(root, box, { corner = false } = {}) {
   const carry = createDragCarry(root);
   const onDock = () => root.dataset.over === 'dock';
   let held = false;
   let respelled = false;
   const settle = () => {
-    if (held || !onDock() || !root.offsetWidth) return;
+    if (held || !root.offsetWidth) return;
+    if (corner) {
+      const { top, right } = box.getBoundingClientRect();
+      if (top < CORNER_BOTTOM_PX && right > innerWidth - 12 - root.offsetWidth) root.dataset.over = 'dock';
+      else delete root.dataset.over;
+    }
+    if (!onDock()) return;
     const own = root.closest('.nlsb-root');
     const at = pickFaceSpot(box.getBoundingClientRect(), { width: root.offsetWidth, height: root.offsetHeight }, {
       height: innerHeight,
@@ -93,7 +103,8 @@ export function createCharaDockCarry(root, box) {
     settleSoon,
     /** @param {{ dx: number, dy: number } | null} by つかんでから動いた分。離したら null。最初の1回は、箱が動く前に呼ぶ */
     follow(by) {
-      if (by && onDock()) {
+      if (by) {
+        if (!onDock()) return;
         if (!held && root.offsetParent) {
           const area = root.offsetParent.getBoundingClientRect();
           const face = root.getBoundingClientRect();
@@ -105,7 +116,9 @@ export function createCharaDockCarry(root, box) {
           held = true;
         }
         if (held) carry.to(by.dx, by.dy);
-      } else if (held) {
+        return;
+      }
+      if (held) {
         held = false;
         carry.end();
         for (const p of ['right', 'bottom', 'top', 'left', 'position-try-fallbacks']) root.style.removeProperty(p);
@@ -113,8 +126,8 @@ export function createCharaDockCarry(root, box) {
         // 指定の値が前と変われば忘れるので、離すたびに同じ意味の別の書き方へ替える
         respelled = !respelled;
         if (respelled) root.style.positionTryFallbacks = '--nlcl-under-dock, --nlcl-under-dock';
-        settleSoon();
       }
+      settleSoon();
     }
   };
 }
