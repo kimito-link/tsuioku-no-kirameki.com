@@ -135,10 +135,12 @@ describe('formatLpStalenessLine', () => {
 });
 
 describe('★実物のLPで判定する(通し検査)', () => {
-  it('いまのLPは fresh である', () => {
+  it('いまのLPは、次に上げる版でも fresh である', () => {
     const html = readFileSync(path.join(ROOT, 'tsuioku-no-kirameki/index.html'), 'utf8');
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    const v = judgeLpContentStaleness({ html, currentVersion: pkg.version });
+    // 次の版で見る。いまの版で見ると PR は緑のまま、版を1つ上げる版上げ bot だけが赤で止まる(2026-12-29 0.1.2689)。
+    const next = pkg.version.replace(/\d+$/, (/** @type {string} */ n) => String(Number(n) + 1));
+    const v = judgeLpContentStaleness({ html, currentVersion: next });
     // ★もし将来また放置されたら、ここが赤くなって気づける
     expect(v.state).toBe('fresh');
   });

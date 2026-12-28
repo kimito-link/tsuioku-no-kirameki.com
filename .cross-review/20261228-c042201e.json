@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "c042201ec2194e70a4d522119808781ec0e825c0",
+  "base": "9905b275a9c8bbf3ea116523ec5d451f3f43d914",
+  "at": "2026-12-28T19:30:27+00:00",
+  "fixedBy": "claude",
+  "what": "LP に Instagram のコメント送信を1文足し、LP の古さの検査を次に上げる版で見る",
+  "why": "0.1.2689 の版上げが LP の古さの検査で止まったため",
+  "focus": "次の版の計算と、LP の文が実物と合うか",
+  "files": [
+    "src/lib/lpContentStaleness.test.js",
+    "tsuioku-no-kirameki/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
