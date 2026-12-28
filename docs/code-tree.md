@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1891 件
+## ⚠️ 役割コメントが無いソース 24 / 1892 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (325)
+- 📁 **.cross-review/** (327)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -375,6 +375,7 @@
   - `20261228-24f0bac6.json`
   - `20261228-258ed40f.json`
   - `20261228-283f2868.json`
+  - `20261228-2a8ab97b.json`
   - `20261228-2c4c5409.json`
   - `20261228-396e9fb3.json`
   - `20261228-5289f35a.json`
@@ -390,6 +391,7 @@
   - `20261228-ab1a300e.json`
   - `20261228-be831219.json`
   - `20261228-c257fc35.json`
+  - `20261228-d743e23b.json`
   - `20261228-e198a71f.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1701,7 +1703,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3998)
+- 📁 **src/** (4000)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1738,7 +1740,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (337)
+  - 📁 **extension/** (338)
     - 📁 **popup/** (47)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1814,6 +1816,7 @@
     - `comeviewCopyFallback.wiring.test.js`
     - `comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
     - `comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
+    - `comment-merge-sw-entry.js` — 自動バックアップ(background.js)が IDB の行と chrome.storage の行を重ねるときの決まり。
     - `commentTickerStarvation.wiring.test.js`
     - `composeQuickSheet.js` — 右下の鉛筆ボタン → すぐ書ける下の欄(2026-12-20 りんく「押したらすぐ書き込める仕組み」)。
     - `composeQuickSheet.test.js`
@@ -2261,7 +2264,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3451)
+  - 📁 **lib/** (3452)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4254,6 +4257,7 @@
     - `marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
     - `marketingOperatorReport.test.js`
     - `marketingOperatorReportHtml.js` — 運営者向けマーケHTMLの見た目（暖色）。章の中身は buildOperatorReportModel の結果だけを描く。
+    - `marketingOperatorReportOldDates.test.js`
     - `marketingOperatorThanksDedupe2265.test.js`
     - `marketingPeakLateOpen.test.js`
     - `marketingReportEmbed.js` — マーケ分析 HTML に埋め込む JSON（表計算・ツール連携用）。
