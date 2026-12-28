@@ -1593,6 +1593,8 @@ setYtLvMetaResolver((lv) => {
     platform: plat?.id || 'youtube',
     channelId: String(sum?.broadcasterChannelId || ''),
     key,
+    // コメント記録の章の「URL」(疑似 lv から作ったニコ生の住所を出さない・reportPseudoLvWatchUrl.js)
+    watchUrl: watchUrlForStreamKey(key),
   };
 });
 // 「ギフト貢献度」の欄に入れたのが YouTube のトップファン(XP)か、スパチャの合計の順位(pt)か。言葉の直しを切り替える。
