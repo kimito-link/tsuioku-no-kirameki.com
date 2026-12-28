@@ -67,6 +67,8 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     &:empty { display: none; }
   }
   .nlsb-venue-lane-stack.nlsb-vgrid .nl-story-userlane {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(188px, calc(50% - 5px)), 1fr));
     align-items: flex-start;
     gap: 8px 10px;
   }
@@ -75,8 +77,6 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     flex-direction: column;
     align-items: flex-start;
     gap: 3px;
-    width: 188px;
-    max-width: calc(50% - 8px);
     min-width: 0;
   }
   .nlsb-vgrid .nlsb-vgrid-bubble {

@@ -223,6 +223,8 @@ describe('パネルを開かなくても数字が付く(会場が自分で作っ
     // 配信者が消したコメントの分は減ってよい
     expect(records(mirror({ ...newer, recordsText: '5' }), mirror({ ...older, recordsText: '6' }))).toBe('5');
     expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '—' }))).toBe('5');
+    // 横の欄が読み終わる前に書いた「—」は、先に取れている数を隠さない(2026-12-28 TikTok のおすすめで動画を送った直後)
+    expect(records(mirror({ ...newer, recordsText: '—' }), mirror({ ...older, recordsText: '1' }))).toBe('1');
     expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '6', liveId: 'lv9' }))).toBe('5');
   });
 

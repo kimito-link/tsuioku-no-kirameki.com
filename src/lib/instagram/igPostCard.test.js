@@ -94,8 +94,8 @@ it('投稿者の顔の住所が長くても切らない(切ると表示できな
   expect(cardOf([comment('18000001', 'aoi.sample', 'いい')], { ...post, avatarUrl }).card.ownerIconUrl).toBe(avatarUrl);
 });
 
-it('人数を取れないサービスなので、影響力の控えを引く鍵を作らない(同じ名前の YouTube の人とも取り違えない)', () => {
-  expect(influenceKeysForPerson({ userId: 'ig:aoi.sample', handle: '@aoi.sample', login: 'aoi.sample' })).toEqual([]);
+it('影響力の控えを引く鍵は Instagram の名前だけ(同じ名前の YouTube の人と取り違えない)', () => {
+  expect(influenceKeysForPerson({ userId: 'ig:aoi.sample', handle: '@aoi.sample', login: 'aoi.sample' })).toEqual(['ig:aoi.sample']);
 });
 
 it('会場の帯も、ページと同じ「いいね」と呼ぶ', () => {

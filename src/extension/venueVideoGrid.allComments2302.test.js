@@ -373,7 +373,7 @@ describe('途中まで読んで止まったとき、会場・記録の札・進�
     ['ログインの壁', { error: 'login', hasMore: false, done: false }, LOGIN, 'none', LOGIN, LOGIN],
     ['会員の壁', { error: 'premium', hasMore: false, done: false }, PREMIUM, 'none', PREMIUM, PREMIUM],
     ['上限', { hasMore: false, done: true, full: true }, '読み込めるのはここまでです', 'done', '読み込み上限まで到達', '1 本の動画で読み込めるのはここまでです'],
-    ['読み終わり', { hasMore: false, done: true }, 'すべて表示しました', 'done', '一覧の最後まで読み込み済み', '一覧の最後まで読み込み済み'],
+    ['読み終わり', { hasMore: false, done: true }, 'ページが出すコメントはここまでです', 'done', '一覧の最後まで読み込み済み', '一覧の最後まで読み込み済み'],
   ])('%s', async (_name, st, end, state, howTo, bar) => {
     const feed = { loaded: 40, total: 60, ...st };
     const t = setup({ people: 10, feedState: feed });

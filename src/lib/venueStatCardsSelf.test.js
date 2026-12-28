@@ -227,4 +227,22 @@ describe('v0.1.2308: pokeIfSourceChanged は材料のキーが変わったとき
     await new Promise((r) => setTimeout(r, 0));
     expect(p.tick(120_000, ctx)).toBe(false);
   });
+
+  it('次の動画へ移った直後に前の動画の材料が返っても、合図を使い切らず2秒で取り直す', async () => {
+    let live = 'lv1';
+    const p = createVenueStatSelfPoller({ fetchSource: async () => ({ snapshot: { liveId: live, recordedCountHint: 1 } }), onSnap: () => {} });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    expect(p.tick(1_000, { liveId: 'lv1', mirrorFresh: false })).toBe(true);
+    await flush();
+    // 移った。横の欄は次の動画の鏡を書いているが、材料はまだ前の動画
+    p.poke();
+    const next = { liveId: 'lv2', mirrorFresh: true };
+    expect(p.tick(2_000, next)).toBe(true);
+    await flush();
+    live = 'lv2';
+    expect(p.tick(3_000, next)).toBe(false);
+    expect(p.tick(4_000, next)).toBe(true);
+    await flush();
+    expect(p.tick(60_000, next)).toBe(false); // 取れたあとは鏡に任せる
+  });
 });

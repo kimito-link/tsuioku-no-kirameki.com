@@ -14,16 +14,16 @@ describe('会場の上の帯の切り替え(出せる順位だけをボタンに
   it('サービスごとのボタン', () => {
     expect(setup('youtube').shown()).toEqual(['応援', '影響力']);
     expect(setup(undefined).shown()).toEqual(['応援', '影響力']);
-    expect(setup('instagram').shown()).toEqual(['応援', 'いいね']);
+    expect(setup('instagram').shown()).toEqual(['応援', '影響力']);
     expect(setup('abema').shown()).toEqual(['応援']);
   });
 
-  it('Instagram: いいねの多い順。同じ数は同じ順位、付いていない人は入れない', () => {
-    const { bar, press, repaint } = setup('instagram');
+  it('ニコニコ動画: 「ニコる」の多い順。同じ数は同じ順位、付いていない人は入れない', () => {
+    const { bar, press, repaint } = setup('niconico', true);
     const support = [{ rank: 1, participant: { key: 'a' } }];
     bar.setSource(support, () => [{ key: 'a' }, { key: 'b', likeTotal: 3 }, { key: 'c', likeTotal: 12 }, { key: 'd', likeTotal: 3 }]);
     expect(bar.list()).toBe(support);
-    press('いいね');
+    press('ニコる');
     expect(repaint).toHaveBeenCalledTimes(1);
     expect(bar.list().map((x) => [x.rank, x.participant.key, x.likes])).toEqual([[1, 'c', 12], [2, 'b', 3], [2, 'd', 3]]);
     expect(venueTopBarEmpty(bar.mode()).textContent).toBe('コメントに反応が付いた人はまだいません');

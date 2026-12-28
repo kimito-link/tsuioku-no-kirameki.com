@@ -77,6 +77,8 @@ export const VENUE_PICKUP_CSS = `
     line-height: 1.4;
     pointer-events: auto;
   }
+  /* 後ろに回した間は、会場(.nlsb-stage-layout z1)と吹き出し(z5)の下。会場の無い所では見えて押せる */
+  html .nlsb-root .nlsb-pickup[data-behind] { z-index: 0; }
   .nlsb-pickup[data-dragging] { will-change: translate; }
   .nlsb-pickup:focus { outline: none; }
   .nlsb-pickup:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
