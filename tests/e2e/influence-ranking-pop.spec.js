@@ -80,5 +80,8 @@ test('niconico: 横の欄の影響力の段が、フォロワーの多い順に�
   await sw.evaluate(() => chrome.storage.local.set({ nls_influence_v1: { 'nico:10000001': { count: 300, at: Date.now() }, 'nico:10000002': { count: 52_000, at: Date.now() } } }));
   await checkLane(page, ['たろう', 'はな'], 'niconico');
   await expect(page.locator('#northStarLaneBody-influenceRanking .nl-top-support-rank__thumb-wrap').first()).toContainText('5.2万');
+  // 広い欄で、右側に何も無い列が空かない
+  await page.setViewportSize({ width: 420, height: 900 });
+  await expect.poll(() => page.locator('#northStarLaneBody-influenceRanking').evaluate((el) => Math.round(el.parentElement.getBoundingClientRect().right - el.getBoundingClientRect().right))).toBe(0);
   if (process.env.INFLUENCE_SHOTS) { await page.locator("#influenceRankingSection").scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.INFLUENCE_SHOTS}/pop-influence.png` }); }
 });
