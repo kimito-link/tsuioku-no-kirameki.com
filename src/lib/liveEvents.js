@@ -13,6 +13,7 @@
  * @module liveEvents
  */
 
+import { safeSlice } from './htmlText.js';
 import { toEpochMs } from './timeAuthority.js';
 
 /** 1回の送信に入れてよいイベント数(liveEventBatch の上限と同じ)。 */
@@ -43,6 +44,31 @@ function str(v, max) {
   return typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(v).slice(0, max) : '';
 }
 
+/** ギフトの品名の長さの上限(コメント鏡の品名と同じ=鏡の行と新着の行が同じ品名になる)。 */
+export const LIVE_EVENT_ITEM_NAME_MAX = 120;
+/** ギフトの pt の上限(ありえない大きさの数で画面を壊さない)。 */
+export const LIVE_EVENT_POINT_MAX = 1_000_000_000;
+
+/**
+ * ギフトの品名: 文字列だけ。HTML の記号(< >)と制御文字は取り、前後の空白を落とし、絵文字を割らずに切る。
+ * @param {unknown} v
+ */
+function giftItemName(v) {
+  if (typeof v !== 'string') return '';
+  // eslint-disable-next-line no-control-regex -- 制御文字を取り除くための指定
+  return safeSlice(v.replace(/[<>\u0000-\u001f\u007f]/g, '').trim(), LIVE_EVENT_ITEM_NAME_MAX);
+}
+
+/**
+ * ギフトの pt: 数か数字の文字だけ。0 より大きい整数(小数は切り捨て・上限まで)。それ以外は 0(=欄を付けない)。
+ * @param {unknown} v
+ */
+function giftPoint(v) {
+  if (typeof v !== 'number' && !(typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v))) return 0;
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, LIVE_EVENT_POINT_MAX) : 0;
+}
+
 /** 画像の URL は https のものだけ通す(それ以外は空=スマホは代わりの顔を出す)。 @param {unknown} v */
 function safeUrl(v) {
   const s = str(v, 400);
@@ -52,7 +78,9 @@ function safeUrl(v) {
 /**
  * 1件のイベントを検査して、通してよい形に整える。駄目なら null(=その1件だけ捨てる)。
  * @param {unknown} raw
- * @returns {{ type: string, no: string, at: number, name: string, text: string, avatarUrl: string, userId: string, kind: string, liveId?: string } | null}
+ *   ★ギフトだけ、品名(itemName)と pt(point)を値があるときだけ足す(無ければ欄ごと省く=
+ *     品名と pt を送らない古い PC(ストア版 0.1.2631 など)の出力は今までと同じ)。
+ * @returns {{ type: string, no: string, at: number, name: string, text: string, avatarUrl: string, userId: string, kind: string, liveId?: string, itemName?: string, point?: number } | null}
  */
 export function sanitizeLiveEvent(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -76,6 +104,12 @@ export function sanitizeLiveEvent(raw) {
   }
   // コメント・ギフト・広告は「いつ」と「何か」が無ければ描けない。
   if (!out.at || (!out.text && !out.name)) return null;
+  if (type === 'gift') {
+    const itemName = giftItemName(e.itemName);
+    const point = giftPoint(e.point);
+    if (itemName) /** @type {any} */ (out).itemName = itemName;
+    if (point) /** @type {any} */ (out).point = point;
+  }
   return out;
 }
 
@@ -112,7 +146,10 @@ export function mirrorRowToLiveEvent(row) {
     text: row.text,
     avatarUrl: row.avatarUrl,
     userId: row.userId,
-    kind
+    kind,
+    // ギフトの品名と pt(鏡の行が持つとき)。コメントの行は sanitizeLiveEvent が付けない。
+    itemName: row.itemName,
+    point: row.point
   });
 }
 
@@ -126,6 +163,8 @@ export function liveEventToMirrorRow(ev) {
   /** @type {Record<string, unknown>} */
   const row = { at: e.at, name: e.name, text: e.text, avatarUrl: e.avatarUrl, userId: e.userId, kind: e.kind || (e.type === 'gift' ? 'gift' : '') };
   if (e.no) row.no = e.no;
+  if (e.itemName) row.itemName = e.itemName;
+  if (e.point) row.point = e.point;
   return row;
 }
 
