@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { retentionRate } from './concurrentEstimate.js';
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import {
-  watchUrlOf, jstClock, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
+  watchUrlOf, jstClock, jstWhen, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
   cacheBust, supporterRows, identifiedSupporters, identifiedSupportersByName, commentRows, isBlankIcon, uidFromUserPageUrl,
   createRowChangeTracker, rowKey, STALE_MIN,
   pinLiveFirst, mergePinnedLive, liveShareText, liveOgTitle, SHARE_NAME_MAX, SHARE_TITLE_MAX, SHARE_TEXT_MAX
@@ -22,6 +23,36 @@ describe('liveRankingView', () => {
     expect(jstClock(1789358607)).toBe('13:03');
     expect(jstClock(0)).toBe('');
     expect(jstClock('x')).toBe('');
+  });
+
+  it('jstWhen: 今日(日本時間)の時刻は HH:MM だけ、ほかの日は月日、去年より前は年も付ける', () => {
+    // 2026-12-28 21:00 JST に見ている
+    const now = Date.UTC(2026, 11, 28, 12, 0);
+    const sec = (/** @type {number} */ ms) => ms / 1000;
+    // 同じ日(JST)は今までどおり HH:MM
+    expect(jstWhen(sec(Date.UTC(2026, 11, 28, 10, 30)), now)).toBe('19:30');
+    expect(jstWhen(sec(Date.UTC(2026, 11, 27, 15, 5)), now)).toBe('00:05');
+    // 前の日に終わった配信を貼って開いた: 今日の時刻に見えないよう月日を付ける
+    expect(jstWhen(sec(Date.UTC(2026, 11, 27, 14, 59)), now)).toBe('12/27 23:59');
+    expect(jstWhen(sec(Date.UTC(2026, 11, 20, 13, 30)), now)).toBe('12/20 22:30');
+    // 放送中の終了予定が明日
+    expect(jstWhen(sec(Date.UTC(2026, 11, 28, 16, 0)), now)).toBe('12/29 01:00');
+    // 年が違えば年も
+    expect(jstWhen(sec(Date.UTC(2025, 11, 20, 13, 30)), now)).toBe('2025/12/20 22:30');
+    expect(jstWhen(sec(Date.UTC(2027, 0, 2, 3, 0)), now)).toBe('2027/1/2 12:00');
+    // 無い・読めない時刻は何も書かない
+    expect(jstWhen(0, now)).toBe('');
+    expect(jstWhen('x', now)).toBe('');
+    // 今が分からないときは今までどおり HH:MM だけ
+    expect(jstWhen(sec(Date.UTC(2026, 11, 20, 13, 30)), NaN)).toBe('22:30');
+  });
+
+  it('/live/ の配信カードは、開始・終了の時刻と「〜に終わっています」を jstWhen で書く(前の日の配信が今日に見えない)', () => {
+    const src = readFileSync(new URL('../extension/live-ranking-entry.js', import.meta.url), 'utf8');
+    expect(src).toContain('const begin = jstWhen(l.beginTime, nowMs);');
+    expect(src).toContain('const end = jstWhen(l.endTime, nowMs);');
+    expect(src).toContain('この配信は${end ? ` ${esc(end)} に` : \'\'}終わっています。');
+    expect(src).not.toMatch(/jstClock\(l\.(?:beginTime|endTime)\)/);
   });
 
   it('elapsedText: 時間・分の文言。未来や無しは空', () => {
