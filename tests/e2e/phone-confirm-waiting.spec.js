@@ -142,6 +142,21 @@ test('コメントを送っている途中で通信が切れても、同じ番�
   expect(new Set(server.postIds).size).toBe(1);
 });
 
+test('時系列を開いても、出ていたコメントが「まだありません」に変わらない', async ({ page }) => {
+  await openLiveView(page);
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    const body = /** @type {HTMLElement} */ (document.getElementById('supportTimelineBody'));
+    w.timelineTexts = [body.textContent];
+    new MutationObserver(() => w.timelineTexts.push(body.textContent)).observe(body, { childList: true, subtree: true });
+  });
+  await page.locator('#supportTimelineDetails > summary').click();
+  await page.waitForTimeout(3000); // 開いたときの読み直し(約1秒)が終わるまで
+  const texts = await page.evaluate(() => /** @type {any} */ (window).timelineTexts);
+  expect(texts.length).toBeGreaterThan(1);
+  for (const t of texts) expect(t).toContain('こんばんは');
+});
+
 test('品名つきのギフトは、鏡に載る前に新着で出る', async ({ page }) => {
   await openLiveView(page);
   await page.locator('#supportTimelineDetails > summary').click();
