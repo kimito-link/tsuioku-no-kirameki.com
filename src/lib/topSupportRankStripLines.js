@@ -270,7 +270,7 @@ export function topSupportRankLineModels(stripRooms, opts) {
     }
     const thumbNeedsNoReferrer = isHttpOrHttpsUrl(thumbSrc);
 
-    const nickRaw = scrubGiftRankingNickname(String(r?.nickname ?? ''));
+    const nickRaw = scrubGiftRankingNickname(String(r?.nickname ?? ''), userKey);
     const hideIdLine = Boolean(r?.hideIdLine);
     const useOfficialDomNick =
       /^__(ad|contrib)_\d+_/i.test(userKey) && Boolean(nickRaw);

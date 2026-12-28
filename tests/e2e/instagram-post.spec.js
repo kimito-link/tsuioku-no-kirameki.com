@@ -129,6 +129,24 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await expect.poll(gap).toBe(4);
   await page.mouse.up();
   await expect.poll(gap).toBe(4);
+  // 画面の上まで運ぶと、顔は切れずに箱の下へ回る。戻すと上に戻る
+  const grab = async (/** @type {number} */ dy) => {
+    const at = await page.locator('.nlsb-move-grip').boundingBox();
+    await page.mouse.move(at.x + 10, at.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 10, at.y + 10 + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+  const under = async () => {
+    const [faces, box] = await Promise.all(['.nlcl-stage', '.nlsb-seating'].map((sel) => page.locator(sel).boundingBox()));
+    return Math.round(faces.y - box.y - box.height);
+  };
+  const boxTop = (await page.locator('.nlsb-seating').boundingBox()).y;
+  await grab(10 - boxTop);
+  await expect.poll(under).toBe(4);
+  await shot('faces-under');
+  await grab(150);
+  await expect.poll(gap).toBe(4);
 
   // 直接開いた投稿の最初のコメントは、通信ではなくページに埋め込まれている
   expect(await venueText()).toContain('embedded.person');

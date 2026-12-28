@@ -9,6 +9,7 @@ describe('チャット bot', () => {
     expect(isChatBot({ login: 'streamelements' })).toBe(true);
     expect(isChatBot({ nickname: 'StreamElements' })).toBe(true);
     expect(isChatBot({ name: '@Nightbot' })).toBe(true);
+    expect(isChatBot({ name: 'StreamElements（8123456789）' })).toBe(true);
     for (const nickname of ['nightbot_fan', 'ボット好き', 'robot', '', null]) expect(isChatBot({ nickname })).toBe(false);
   });
 

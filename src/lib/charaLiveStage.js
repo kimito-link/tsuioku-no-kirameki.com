@@ -171,6 +171,16 @@ export function charaLiveStageCss() {
   bottom: calc(anchor(top) + 4px);
   /* 箱の上には PICK UP やメニューも出る。その裏に回る */
   z-index: 0;
+  /* 箱を画面の上まで運んで上に立てなくなったら、箱の下へ */
+  position-try-fallbacks: --nlcl-under-dock;
+}
+@position-try --nlcl-under-dock {
+  top: calc(anchor(bottom) + 4px);
+  bottom: auto;
+}
+/* Instagram の右側は投稿者の名前と「フォローする」。写真の上になる中央に立つ */
+.nlcl-stage[data-placement="top"][data-over="dock"][data-platform="instagram"] {
+  right: calc(anchor(center) - 106px);
 }
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;

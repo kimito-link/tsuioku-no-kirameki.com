@@ -3345,7 +3345,7 @@ export function mountVenueBarButton(options = {}) {
   // 会場は「必ず閉じた状態から始まる」設計(:2386)。開くのは setOpen(true) の時だけ。
   //   ここで明示的に閉じておかないと、開く前からキャラだけが放送画面に浮かぶ。
   charaLive.setVisible(false);
-  if (options.statPlatform && options.statPlatform !== 'niconico' && !isStandalone) charaLive.root.dataset.over = 'dock';
+  if (options.statPlatform && options.statPlatform !== 'niconico' && !isStandalone) Object.assign(charaLive.root.dataset, { over: 'dock', platform: options.statPlatform });
   const charaCarry = createCharaDockCarry(charaLive.root);
 
   /*

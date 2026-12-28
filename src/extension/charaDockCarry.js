@@ -16,14 +16,15 @@ export function createCharaDockCarry(root) {
           const box = root.getBoundingClientRect();
           root.style.right = `${area.right - box.right}px`;
           root.style.bottom = `${area.bottom - box.bottom}px`;
+          root.style.top = 'auto';
+          root.style.positionTryFallbacks = 'none';
           held = true;
         }
         if (held) carry.to(by.dx, by.dy);
       } else if (held) {
         held = false;
         carry.end();
-        root.style.right = '';
-        root.style.bottom = '';
+        for (const p of ['right', 'bottom', 'top', 'position-try-fallbacks']) root.style.removeProperty(p);
       }
     }
   };
