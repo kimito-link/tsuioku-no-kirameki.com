@@ -15,9 +15,13 @@ import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLoca
 export function createVenuePickupLayer(root, { toggle, bar, isOut, onChange }) {
   /** 前に来る会場の箱 @type {HTMLElement | null} */
   let cover = null;
-  /** 箱の下になる所を切り抜く。動かしている間は切り抜きがずれるので、止まるまで切り抜かない。 */
+  /**
+   * 箱の下になる所を切り抜く。切り抜いた残りは、観客の絵など箱のほかの飾りより前に出す。
+   * 動かしている間は切り抜きがずれるので、止まるまでは切り抜かず、会場全体の下に置く(data-behind="under")。
+   */
   const clip = (/** @type {boolean} */ on) => {
     const p = root.getBoundingClientRect();
+    if (isBehind()) root.setAttribute('data-behind', on ? '' : 'under');
     const c = on && isBehind() && cover?.getBoundingClientRect();
     if (!c || c.left >= p.right || c.right <= p.left || c.top >= p.bottom || c.bottom <= p.top) return root.style.removeProperty('clip-path');
     const [l, t, r, b] = [c.left - p.left, c.top - p.top, c.right - p.left, c.bottom - p.top].map((v) => `${Math.round(v)}px`);
@@ -51,7 +55,7 @@ export function createVenuePickupLayer(root, { toggle, bar, isOut, onChange }) {
   return {
     isBehind,
     sync,
-    unclip: () => { if (root.style.clipPath) clip(false); },
+    unclip: () => { if (root.getAttribute('data-behind') === '') clip(false); },
     coverBy: (/** @type {HTMLElement} */ el) => { cover = el; }
   };
 }
