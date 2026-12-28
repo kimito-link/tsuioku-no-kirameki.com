@@ -4,6 +4,8 @@
  * ★#1232: 配信者ごとの数え上げは途中(例 12/13)から始まることがある。そのとき見出しが
  *   「今週 12月7日(月)から」のままだと、12/7 からの合計に見えて数字を読み違える。
  *   数え始めが期間の始まりより後なら、実際に数えた日から書く(「今週 12/13から」)。
+ * 2026-12-28: 全期間の「12/13から」・「12/13から数えています」は年が無く、年が明けると何年の 12/13 か分からず、
+ *   1年たつと今年の 12/13 からの1週間に見えた。最後の集計と年が違えば年も付ける(「2026/12/13から」)。
  */
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -12,6 +14,23 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 function jstMonthDay(ms) {
   const t = new Date(ms + JST_OFFSET_MS);
   return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+}
+
+/** @param {number} ms */
+function jstYear(ms) {
+  return new Date(ms + JST_OFFSET_MS).getUTCFullYear();
+}
+
+/**
+ * 数え始めた日(日本時間)。最後の集計と年が違えば年も付ける。集計の時刻が分からなければ月日だけ。
+ * @param {number} sinceMs 数え始めた時刻
+ * @param {number} [atMs] 最後の集計の時刻
+ * @returns {string} 例「12/13」「2026/12/13」
+ */
+export function totalSinceDay(sinceMs, atMs) {
+  const since = Number(sinceMs) || 0;
+  const at = Number(atMs) || 0;
+  return at > 0 && jstYear(at) !== jstYear(since) ? `${jstYear(since)}/${jstMonthDay(since)}` : jstMonthDay(since);
 }
 
 /**
@@ -30,12 +49,12 @@ export function totalPeriodStartMs(period, key) {
  * @param {string} period 'week' | 'month' | 'all'
  * @param {string} key その期間の板の key
  * @param {number} sinceMs 数え始めた時刻
- * @returns {string} 例「12月7日(月)から」「12月」「12/13から」
+ * @param {number} [atMs] 最後の集計の時刻(年が違えば年を付ける)
+ * @returns {string} 例「12月7日(月)から」「12月」「12/13から」「2026/12/13から」
  */
-export function totalPeriodNote(period, key, sinceMs) {
+export function totalPeriodNote(period, key, sinceMs, atMs) {
   const since = Number(sinceMs) || 0;
-  if (period === 'all') return `${jstMonthDay(since)}から`;
-  if (since > totalPeriodStartMs(period, key)) return `${jstMonthDay(since)}から`;
+  if (period === 'all' || since > totalPeriodStartMs(period, key)) return `${totalSinceDay(since, atMs)}から`;
   if (period === 'week') {
     const [, m, d] = String(key).split('-').map(Number);
     return `${m}月${d}日(月)から`;

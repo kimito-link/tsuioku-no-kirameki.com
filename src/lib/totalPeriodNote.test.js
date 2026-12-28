@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { totalPeriodNote, totalPeriodStartMs, totalPageHeading } from './totalPeriodNote.js';
+import { totalPeriodNote, totalPeriodStartMs, totalPageHeading, totalSinceDay } from './totalPeriodNote.js';
 
 const jst = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 
@@ -22,9 +22,32 @@ describe('totalPeriodNote: 数え始めが期間の途中なら、実際に数�
   it('全期間は数え始めた日から', () => {
     expect(totalPeriodNote('all', '', jst(2026, 12, 13, 12))).toBe('12/13から');
   });
+  it('全期間: 最後の集計と同じ年なら月日だけ(今までどおり)', () => {
+    expect(totalPeriodNote('all', '', jst(2026, 12, 13, 12), jst(2026, 12, 28, 21))).toBe('12/13から');
+  });
+  it('全期間: 年が明けたら、去年から数えていることが分かるように年を付ける', () => {
+    expect(totalPeriodNote('all', '', jst(2026, 12, 13, 12), jst(2027, 1, 5, 21))).toBe('2026/12/13から');
+  });
+  it('全期間: 1年以上たつと、月日だけでは今年の 12/13 からの1週間に見えるので年を付ける', () => {
+    expect(totalPeriodNote('all', '', jst(2026, 12, 13, 12), jst(2027, 12, 20, 21))).toBe('2026/12/13から');
+  });
+  it('年は日本時間で数える(日本の元日0時台の集計は新しい年)', () => {
+    expect(totalPeriodNote('all', '', jst(2026, 12, 31, 23), jst(2027, 1, 1, 0, 5))).toBe('2026/12/31から');
+    expect(totalPeriodNote('all', '', jst(2027, 1, 1, 0, 1), jst(2027, 1, 1, 0, 5))).toBe('1/1から');
+  });
   it('期間の始まりは日本時間の0時', () => {
     expect(totalPeriodStartMs('week', '2026-12-07')).toBe(jst(2026, 12, 7));
     expect(totalPeriodStartMs('month', '2026-12')).toBe(jst(2026, 12, 1));
+  });
+});
+
+describe('totalSinceDay: 「〇〇から数えています」の日付', () => {
+  it('最後の集計と同じ年なら月日だけ、年が違えば年も付ける', () => {
+    expect(totalSinceDay(jst(2026, 12, 13, 12), jst(2026, 12, 28, 21))).toBe('12/13');
+    expect(totalSinceDay(jst(2026, 12, 13, 12), jst(2027, 1, 5, 21))).toBe('2026/12/13');
+  });
+  it('最後の集計の時刻が分からなければ、今までどおり月日だけ', () => {
+    expect(totalSinceDay(jst(2026, 12, 13, 12), 0)).toBe('12/13');
   });
 });
 
@@ -35,7 +58,8 @@ describe('totalPageHeading: 配信者を選んだら大見出しも誰の順位�
   });
   it('総合ランキングのページがこの見出しを使う', () => {
     const src = readFileSync(new URL('../extension/live-total-entry.js', import.meta.url), 'utf8');
-    expect(src).toContain('return totalPeriodNote(period, board && board.key, data.since);');
+    expect(src).toContain('return totalPeriodNote(period, board && board.key, data.since, data.at);');
+    expect(src).toContain('esc(totalSinceDay(data.since, data.at))');
     expect(src).toContain('elHeadingText.nodeValue = totalPageHeading(who);');
     expect(src).not.toContain('function weekLabel(');
   });
