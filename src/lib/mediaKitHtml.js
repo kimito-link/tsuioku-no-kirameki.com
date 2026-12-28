@@ -11,7 +11,7 @@ import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { nicoUserPageUrl } from './nicoUserPage.js';
 import { mediaKitServiceCopy } from './platform/platformMetrics.js';
-import { giftAmountText, marketingViewFor } from './platform/marketingPlatformPlan.js';
+import { giftAmountCell, marketingViewFor } from './platform/marketingPlatformPlan.js';
 
 const RASTER_DATA_URL_RE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
 
@@ -63,13 +63,15 @@ function formatVisitors(visitors) {
 
 /**
  * ギフトの額。ニコ生以外の記録の額は ytGiftToNico.js がそのサービスの数(Bits・コイン 等)や円にしたおよその額で入れるので、
- *   マーケの章と同じ giftAmountText でそのサービスの単位を付ける(以前は Twitch の 300 Bits も「300 pt」)。ニコ生(view が null)は「300 pt」のまま。
+ *   マーケの章と同じ giftAmountCell でそのサービスの単位を付ける(以前は Twitch の 300 Bits も「300 pt」)。ニコ生(view が null)は「300 pt」のまま。
+ *   金額の出ない応援(サブスク・メンバー加入・🍡や点の無いアイテム)はマーケの章と同じ「—」(以前は「0 Bits」「0円」「0 スコア」)。
  * @param {unknown} points
  * @param {ReturnType<typeof marketingViewFor>} view
  */
 function formatGiftAmount(points, view) {
-  if (finiteNumber(points) == null) return '-';
-  return view ? giftAmountText(points, view) : `${formatInteger(points)} pt`;
+  const n = finiteNumber(points);
+  if (n == null) return '-';
+  return view ? giftAmountCell(n, view) : `${formatInteger(n)} pt`;
 }
 
 /** @param {unknown} points @param {unknown} count @param {ReturnType<typeof marketingViewFor>} view */
@@ -230,7 +232,7 @@ function supporterListHtml(entries, valueLabel, masked, platformId) {
  * @param {unknown} supportersRaw
  * @param {boolean} [masked]
  * @param {string} [supportLead]
- * @param {ReturnType<typeof marketingViewFor>} [giftView]
+ * @param {ReturnType<typeof marketingViewFor>} [giftView] hideGift(ABEMA)のサービスはギフト応援の欄を出さない(マーケの章と同じ)
  * @param {string} [platformId]
  */
 function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', giftView = null, platformId = 'niconico') {
@@ -238,7 +240,8 @@ function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', 
   const supporters = /** @type {{ giftTop?: unknown, commentTop?: unknown, regulars?: unknown }} */ (
     supportersRaw
   );
-  const giftTop = Array.isArray(supporters.giftTop) ? supporters.giftTop : [];
+  const hideGift = giftView?.hideGift === true;
+  const giftTop = !hideGift && Array.isArray(supporters.giftTop) ? supporters.giftTop : [];
   const commentTop = Array.isArray(supporters.commentTop) ? supporters.commentTop : [];
   const regulars =
     supporters.regulars && typeof supporters.regulars === 'object'
@@ -261,11 +264,11 @@ function supportersSectionHtml(supportersRaw, masked = false, supportLead = '', 
       <section class="supporters">
         <h2>この配信を支えた応援者たち</h2>
         <p class="s-lead">配信の熱量をつくっているのは応援者のみなさんです。${escapeHtml(supportLead)}</p>
-        <div class="s-grid">
+        <div class="s-grid">${hideGift ? '' : `
           <div class="s-col">
             <h3>🎁 ギフト応援</h3>
             ${supporterListHtml(giftTop, (entry) => `${formatGiftAmount(entry.points, giftView)}・${formatInteger(entry.count)} 件`, masked, platformId)}
-          </div>
+          </div>`}
           <div class="s-col">
             <h3>💬 コメント応援</h3>
             ${supporterListHtml(commentTop, (entry) => `${formatInteger(entry.count)} 件・${formatInteger(entry.liveCount)} 配信`, masked, platformId)}
@@ -335,6 +338,8 @@ export function buildMediaKitHtml(stats, options = {}) {
   const platformId = options.platformId || 'niconico';
   const serviceCopy = mediaKitServiceCopy(platformId);
   const giftView = marketingViewFor(options.platformId);
+  // ギフトの無いサービス(ABEMA)は、マーケの章(hideGift)と同じくギフトの行・欄・出所の文を出さない
+  const hideGift = giftView?.hideGift === true;
 
   const followerLabels =
     stats && typeof stats === 'object' && /** @type {{ followerLabels?: { countLabel?: string, gainLabel?: string } }} */ (stats).followerLabels;
@@ -354,7 +359,11 @@ export function buildMediaKitHtml(stats, options = {}) {
     ['コメント数（累計）', (window) => formatInteger(window.comments)],
     ['チャット率', (window) => formatChatRate(window.chatRatePerMin)],
     ['応援者数（ユニーク目安）', (window) => formatPeople(window.uniqueSupporters)],
-    ['ギフト（累計）', (window) => formatGifts(window.giftPoints, window.giftCount, giftView)],
+    ...(hideGift
+      ? []
+      : /** @type {Array<[string, (window: Record<string, unknown>) => string]>} */ ([
+          ['ギフト（累計）', (window) => formatGifts(window.giftPoints, window.giftCount, giftView)]
+        ])),
     ['配信頻度', (window) => formatFrequency(window.broadcastsPerWeek)],
     ['集計配信数', (window) => formatInteger(window.liveCount)]
   ];
@@ -557,7 +566,7 @@ export function buildMediaKitHtml(stats, options = {}) {
           <li>${serviceCopy.id === 'niconico' ? '同時視聴者数は配信中サンプルの推定値です。公式の同時接続数ではありません。' : '同時視聴者数は、配信ページに出ている同時視聴者数を配信中に記録した値です（読めなかったときだけ推定値）。最大は、分析レポートに出る最大の人数と同じ数え方です。'}</li>
           <li>チャット率は記録できたコメント数と、最初・最後のサンプル間の推定配信時間から算出します。</li>
           <li>応援者数は各配信で確認できた既知コメント投稿者数の最大値で、期間全体の厳密なユニーク人数ではありません。</li>
-          <li>ギフトはこのPCに保存されたギフトイベントのポイント合計と件数です。</li>
+          ${hideGift ? '' : '<li>ギフトはこのPCに保存されたギフトイベントのポイント合計と件数です。</li>'}
           <li>${escapeHtml(limitNote)}</li>
           <li>応援者の表彰は、${escapeHtml(serviceCopy.awardSource)}の集計です。コメント応援と常連の集計は処理負荷を抑えるため直近の配信に限っています。</li>
         </ul>
