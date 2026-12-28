@@ -11,7 +11,7 @@
 
 import { escapeHtml as esc, safeHttpUrl, formatNumberJa as num } from '../lib/htmlText.js';
 import {
-  watchUrlOf, jstClock, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
+  watchUrlOf, jstWhen, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
   cacheBust, supporterRows, commentRows, isBlankIcon, createRowChangeTracker, rowKey,
   LIVE_ID_RE, pinLiveFirst, mergePinnedLive, liveShareText, minutesAgoText
 } from '../lib/liveRankingView.js';
@@ -283,8 +283,8 @@ function renderHead(l, rankNo, capturedAt, nowMs) {
     ? `<a class="sname" href="${esc(sPage)}" target="_blank" rel="noopener noreferrer">${esc(sName)}</a>`
     : `<span class="sname">${esc(sName)}</span>`;
 
-  const begin = jstClock(l.beginTime);
-  const end = jstClock(l.endTime);
+  const begin = jstWhen(l.beginTime, nowMs);
+  const end = jstWhen(l.endTime, nowMs);
   const endSec = Number(l.endTime) || 0;
   const elapsed = elapsedText(l.beginTime, ended && endSec ? endSec * 1000 : nowMs);
   const times = '<div class="times">'
@@ -380,10 +380,11 @@ function render(data) {
     const rate0 = track.ratePerMin('comment') ?? lifetimeCommentRatePerMin(l, receivedAt);
     const sx = shareHref(l);
     const ended = l.onAir === false;
+    const end = jstWhen(l.endTime, nowMs); // 前の日に終わった配信は月日も(今日の時刻に読めないように)
     // ★(v0.1.2177) 終わった配信には「いま動いた人」の代わりに、終わったことと「いま放送中」への道を出す。
     const endedNote = ended
       ? `<div class="ended-note"><img src="${esc(FACE.tanuHalf)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
-        + `この配信は${jstClock(l.endTime) ? ` ${esc(jstClock(l.endTime))} に` : ''}終わっています。下は最後の順位表よ。`
+        + `この配信は${end ? ` ${esc(end)} に` : ''}終わっています。下は最後の順位表よ。`
         + ` <a href="${esc(location.pathname)}">いま放送中のランキングを見る</a></div>`
       : '';
     return `<section class="live${ended ? ' is-ended' : ''}${l.liveId === PINNED_LV ? ' is-pinned' : ''}" data-lv="${esc(l.liveId)}">`
