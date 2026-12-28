@@ -9,7 +9,7 @@ test('会場を離すたびに、顔の立つ側の指定が前と違う値に�
   document.body.append(root);
   Object.defineProperty(root, 'offsetParent', { value: document.body });
   root.animate = () => /** @type {any} */ ({ effect: { setKeyframes() {} }, cancel() {} });
-  const carry = createCharaDockCarry(root);
+  const carry = createCharaDockCarry(root, document.createElement('div'));
   /** 空は「CSS の指定のまま」 */
   const release = () => {
     carry.follow({ dx: 0, dy: 10 });

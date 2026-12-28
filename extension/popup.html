@@ -5236,6 +5236,10 @@
         .nl-north-star-lane__shell {
           grid-template-columns: minmax(0, 1fr) minmax(76px, 92px);
         }
+        /* 右の列に置く物が無い段(影響力)は、横幅いっぱいに並べる */
+        .nl-north-star-lane__shell > .nl-north-star-lane__body:only-child {
+          grid-column: 1 / -1;
+        }
         .nl-north-star-lane[data-lane='giftHistory'] > .nl-north-star-lane__shell {
           grid-template-columns: minmax(0, 1fr) 58px;
         }
