@@ -21,7 +21,7 @@ import { placeVideoGridChrome } from './venueDockLayout.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 import { faceForMarkedImg } from '../lib/faceOnError.js';
 import { splitTextByEmotes } from '../lib/platform/streamEmotes.js';
-import { paintVenueBubbleText } from './venueBubbleText.js';
+import { paintVenueBubbleText } from '../lib/venueBubbleText.js';
 import { videoAuthorLineHtml, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 

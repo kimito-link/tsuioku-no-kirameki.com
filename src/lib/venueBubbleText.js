@@ -14,10 +14,10 @@ export function paintVenueBubbleText(el, text, segments) {
   el.replaceChildren();
   for (const part of parts) {
     if (!part || part.t === 'text') {
-      if (part?.v) el.append(document.createTextNode(String(part.v)));
+      if (part?.v) el.append(el.ownerDocument.createTextNode(String(part.v)));
       continue;
     }
-    const em = document.createElement('span');
+    const em = el.ownerDocument.createElement('span');
     em.className = 'nl-emote is-ready';
     em.title = '';
     em.setAttribute('role', 'img');
