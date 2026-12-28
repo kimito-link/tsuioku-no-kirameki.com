@@ -141,8 +141,10 @@ export function buildVenueStatStripModel(snap, opts = {}) {
   const stale = usable && !picked.fresh;
 
   // 記録の数だけは、鏡と写しのうち後から取った方を使う(横の欄が描き直すまで会場の数が進まなかった)。
-  const selfIsNewer = self.fresh && mirror.ok && self.o.capturedAt > mirror.o.capturedAt && parseDisplayCountText(self.o.recordsText) != null;
-  const mirrorRecords = selfIsNewer ? str(self.o.recordsText).trim() : usable ? str(s.recordsText).trim() : '';
+  //   鏡にまだ数が無いとき(横の欄が読み終わる前に書いた鏡)は、先に取った写しの数でも使う。
+  const useSelfRecords = self.fresh && mirror.ok && parseDisplayCountText(self.o.recordsText) != null
+    && (self.o.capturedAt > mirror.o.capturedAt || parseDisplayCountText(s.recordsText) == null);
+  const mirrorRecords = useSelfRecords ? str(self.o.recordsText).trim() : usable ? str(s.recordsText).trim() : '';
 
   // 記録: 正本(panel_summary の recordedCount)と、同じ配信の鏡/写しの数字の大きい方。
   //   開いた瞬間の「記録 1」が鏡に凍っても、状態ページと同じ正本を潰さない。

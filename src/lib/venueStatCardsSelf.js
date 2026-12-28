@@ -141,7 +141,13 @@ export function createVenueStatSelfPoller(deps) {
   let inflight = false;
   /** 件数の材料が変わった。横の欄が開いていても1回取り、欄の描き直しを待たずに記録の数を進める(2026-12-28 混んだ PC で最大9秒遅れた)。 */
   let sourceChanged = false;
+  /** 最後に写しを作れた配信。前の配信で作れていても、移った先でまだなら「まだ作れていない」と扱う。 */
+  let builtFor = '';
   const d = { runs: 0, built: 0, failed: 0, lastAt: 0 };
+  /** 空振り: この配信でまだ作れていなければ早めに取り直す。取っている間に合図が来ていたら(lastAt が 0)そのままにする。 */
+  const missed = (/** @type {number} */ at, /** @type {string} */ liveId) => {
+    if (builtFor !== liveId && lastAt === at) lastAt = at - intervalMs + retryMs;
+  };
   return {
     tick(nowMs, ctx) {
       if (inflight || !ctx || !ctx.liveId || (ctx.mirrorFresh && !sourceChanged)) return false;
@@ -155,7 +161,7 @@ export function createVenueStatSelfPoller(deps) {
         .then(() => deps.fetchSource())
         .then((source) => {
           if (!source || typeof source !== 'object') {
-            if (!d.built) lastAt = nowMs - intervalMs + retryMs; // 材料がまだ無い: 早めに取り直す
+            missed(nowMs, ctx.liveId); // 材料がまだ無い
             return;
           }
           // 取り直した材料に付いた数を先に使う。ctx の数は頼んだ時の物なので、先に使うと新しい数を古い数で隠す
@@ -163,14 +169,16 @@ export function createVenueStatSelfPoller(deps) {
           const snap = buildStatCardsFromWatchSnapshot({ snapshot: source.snapshot, recordedCount }, { liveId: ctx.liveId, nowMs: Date.now() });
           if (snap) {
             d.built += 1;
+            builtFor = ctx.liveId;
             deps.onSnap(snap);
-          } else if (!d.built) {
-            lastAt = nowMs - intervalMs + retryMs; // まだ一度も作れていない: 15 秒待たずに次の見回りで取り直す
+          } else {
+            if (source.snapshot) sourceChanged = true; // 材料がまだ前の配信の物: 合図を使い切らず、取り直しに回す
+            missed(nowMs, ctx.liveId);
           }
         })
         .catch(() => {
           d.failed += 1; // 取れなくても会場は止めない(帯は「—」か前の値のまま)
-          if (!d.built) lastAt = nowMs - intervalMs + retryMs;
+          missed(nowMs, ctx.liveId);
         })
         .then(() => {
           inflight = false;
@@ -183,6 +191,7 @@ export function createVenueStatSelfPoller(deps) {
      */
     poke() {
       lastAt = 0;
+      sourceChanged = true;
     },
     /**
      * storage の変化に数字の帯の材料(動画のカード・配信のまとめ)が含まれていたら poke する(全サービス共通)。
