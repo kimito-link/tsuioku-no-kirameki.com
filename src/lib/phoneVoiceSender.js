@@ -72,7 +72,7 @@ function countRowsWithoutNumber(rows) {
  *   loadSettings: () => Promise<{ assignments?: unknown, readName?: boolean, ngKeys?: Set<string>, personModes?: Map<string, 'mute'|'first'>, skipSymbols?: unknown }>,
  *   synth: (text: string, voice: { styleId: number, pitchOffset: number, speedOffset: number }) => Promise<ArrayBuffer|null>,
  *   encode: (wav: ArrayBuffer) => Promise<Uint8Array|null>,
- *   post: (clip: { no: string, ogg: string }) => Promise<boolean>,
+ *   post: (clip: { no: string, ogg: string, lv?: string }) => Promise<boolean>,
  *   now?: () => number
  * }} deps
  */
@@ -84,7 +84,7 @@ export function createPhoneVoiceSender(deps) {
   let open = null;
   let liveId = '';
   let busy = false;
-  /** @type {{ no: string, userId: string, name: string, text: string }[]} */
+  /** @type {{ no: string, userId: string, name: string, text: string, lv: string }[]} */
   let pending = [];
   /** @type {number[]} */
   let styleIds = [];
@@ -127,7 +127,8 @@ export function createPhoneVoiceSender(deps) {
     //   次の回に届いた過去のコメントを新着として読んでいた)。
     if (seen || r.seen.size) ({ seen, open } = r);
     // 来場のお知らせは読まない(会場・コメビュと同じ決まり・visitNoticeVoice.js)。既読には入ったので次の回にも拾わない。
-    const picks = r.picks.filter((p) => !isUnvoicedVisitNotice(p));
+    // 2026-12-28: どの番組のコメントかを覚えておく(送るときにサーバーへ伝える・合成中に番組が変わったら送らない)。
+    const picks = r.picks.filter((p) => !isUnvoicedVisitNotice(p)).map((p) => ({ ...p, lv: liveId }));
     counts.picked += picks.length;
     counts.noNumber = countRowsWithoutNumber(a.rows);
     const merged = pending.concat(picks);
@@ -152,7 +153,7 @@ export function createPhoneVoiceSender(deps) {
       setVoiceSymbolSkip(settings.skipSymbols);
       // 合成している間に次の回が列へ足した分も、この回のうちに続けて読む。
       while (pending.length) {
-        const p = /** @type {{ no: string, userId: string, name: string, text: string }} */ (pending.shift());
+        const p = /** @type {{ no: string, userId: string, name: string, text: string, lv: string }} */ (pending.shift());
         // v0.1.1812: コメビュで NG にした人は声にしない(PC の会場・コメビュと同じ)。
         if (isVoiceItemNgMuted(p, settings.ngKeys)) continue;
         if (isNegativeHidden(p.text)) continue;
@@ -179,7 +180,10 @@ export function createPhoneVoiceSender(deps) {
           break;
         }
         state = 'ok';
-        if (await safe(() => deps.post({ no: p.no, ogg: bytesToBase64(ogg) }), false)) sent += 1;
+        // 2026-12-28: 合成している間に次の番組へ移っていたら、前の番組の声は送らない(スマホで読ませない)。
+        if (p.lv !== liveId) continue;
+        const clip = { no: p.no, ogg: bytesToBase64(ogg) };
+        if (await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false)) sent += 1;
         else counts.failed += 1;
       }
     } finally {

@@ -4,6 +4,7 @@
  * v0.1.1740: スマホの読み上げ(PC の VOICEVOX の声)を預かる受け口。api/status.js から呼ぶ。
  *   POST /api/status?action=voice        PC が声1件 {no, ogg(base64)} を送る(鍵の照合は呼び出し側)。
  *   GET  /api/status?action=voice&v=&after=  スマホが「この番号より後」の声を受け取る。
+ *     2026-12-28: 声には番組の印(lv・任意)が付く。返すのは、いちばん新しい声の番組(&lv= を言えばその番組)の分だけ。
  *     取りに来ること自体が「声がほしい」目印(30秒)。PC は送信の返事 voiceWanted でそれを知る。
  *   声は最新20件を2分だけ預かる(読み上げは「いま」のためのもの)。決まりごとは src/lib/phoneVoice.js。
  */
@@ -15,6 +16,7 @@ import {
   PHONE_VOICE_MAX_B64,
   PHONE_VOICE_TTL_SEC,
   VOICE_WANT_TTL_SEC,
+  normalizeVoiceLiveId,
   phoneVoiceKeys,
   pickVoiceClipsAfter,
   validateVoiceClip
@@ -50,18 +52,21 @@ export async function saveVoiceClip(a) {
   const limit = Number(process.env.PHONE_VOICE_DAILY_LIMIT) || DEFAULT_PHONE_VOICE_DAILY_LIMIT;
   if (used > limit) return { code: 429, json: { ok: false, error: 'voice_quota' } };
   const key = phoneVoiceKeys.list(a.token);
-  await upstash(['LPUSH', key, JSON.stringify({ no: clip.no, ogg: clip.b64 })]);
+  // 2026-12-28: 番組の印(lv)は新しい拡張だけが付ける(無くてもよい)。無ければ今までと同じ形で預かる。
+  const lv = normalizeVoiceLiveId(/** @type {any} */ (a.body).lv);
+  await upstash(['LPUSH', key, JSON.stringify(lv ? { no: clip.no, ogg: clip.b64, lv } : { no: clip.no, ogg: clip.b64 })]);
   await upstash(['LTRIM', key, '0', String(PHONE_VOICE_KEEP - 1)]);
   await upstash(['EXPIRE', key, String(PHONE_VOICE_TTL_SEC)]);
   return { code: 200, json: { ok: true, voiceWanted: await isVoiceWanted(a.token) } };
 }
 
 /**
- * スマホへ「after より後」の声を返す(古い順)。
+ * スマホへ「after より後」の声を返す(古い順)。いちばん新しい声の番組(スマホが lv を言えばその番組)の分だけ。
  * @param {string} token
  * @param {unknown} after
+ * @param {unknown} [lv] スマホが映している番組(今のスマホは言わない)
  */
-export async function loadVoiceClips(token, after) {
+export async function loadVoiceClips(token, after, lv) {
   const raw = await upstash(['LRANGE', phoneVoiceKeys.list(token), '0', String(PHONE_VOICE_KEEP - 1)]);
-  return pickVoiceClipsAfter(raw, after);
+  return pickVoiceClipsAfter(raw, after, lv);
 }

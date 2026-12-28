@@ -373,7 +373,7 @@ export default async function handler(req, res) {
       }
       if (req.query?.action === 'voice') {
         if (!fan && (await hasSnapshot(token))) await markVoiceWanted(token);
-        res.status(200).json({ ok: true, clips: await loadVoiceClips(token, req.query?.after) });
+        res.status(200).json({ ok: true, clips: await loadVoiceClips(token, req.query?.after, req.query?.lv) });
         return;
       }
       // ★v0.1.1736: 「いまスマホで開いている」目印を置く(30秒で消える・中身は '1' だけ)。
