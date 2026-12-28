@@ -413,7 +413,8 @@ export const VIDEO_WATCH_HIDE_STYLE_ID = 'nlsb-video-watch-hide-live-stats';
 export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #watchConcurrentCard,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards .nl-official-nico-stats__row,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards,` +
+  // 影響力の段だけは残す(中身はいまの動画のコメントの人・popup-entry.js の paintInfluenceRankingLane)
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards > :not(#influenceRankingSection),` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #nlEventStanding,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] section.nl-stats,` +
   // v0.1.2263(りんく 11-27 監査): 動画ページでは「配信ページが見つかりません」の箱も出さない
@@ -647,6 +648,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             collapsed: opts.collapsed === true,
           };
           paintViewerBehaviorBoardEl(paintOpts);
+          opts.onVideoBoard?.(html ? paintOpts.board : null);
           // 2026-12-07: 読み込みの状態を呼び出し側へ(全部読み終えた合図の効果音)。動画の鍵は前面タブの鍵、無ければ動画 ID
           if (html && typeof opts.onVideoLoadState === 'function') {
             const loadKey = String(pageTabKey || planned.wrap?.videoId || '');
@@ -659,6 +661,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             currentSequence: () => refreshSequence,
             paint: (/** @type {any} */ hydrated) => {
               paintViewerBehaviorBoardEl({ ...paintOpts, board: hydrated });
+              opts.onVideoBoard?.(hydrated);
             },
           });
         } catch {

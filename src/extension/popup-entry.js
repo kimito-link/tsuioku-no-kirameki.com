@@ -16,6 +16,7 @@ import '../lib/bootTimelineBoot.js';
 import { buildWatchUrlFromBroadcastId, canonicalBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
 import { chProgramReadIdCandidates } from '../lib/chProgramReadId.js';
 import { createChProgramReadIdCache, loadChProgramAliasBag } from './chProgramReadIdStore.js';
+import { videoInfluencePeople } from '../lib/videoWatch/videoTopSupporters.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
@@ -10339,16 +10340,19 @@ function rankInfluenceMark(userKey, influenceId) {
   return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid, ...(influenceId ? { channelId: influenceId } : {}) });
 }
 
-/** 影響力ランキングの元(コメントした人・配信者は抜いた後)。 @type {Array<{ userKey: string, nickname?: string, count: number, avatarUrl?: string }>} */
+/** 影響力ランキングの元(コメントした人・配信者は抜いた後)。 @type {Array<{ userKey: string, nickname?: string, count: number, avatarUrl?: string, person?: unknown }>} */
 let influenceRankingPool = [];
+/** 動画のページの影響力ランキングの元(videoInfluencePeople)。 @type {ReturnType<typeof videoInfluencePeople>} */
+let videoInfluencePool = [];
 
 /** 横の欄の「影響力」の段。並べ方はマーケレポートと同じ(influenceMarks.rankPeople → influenceRanking.js)。 */
 function paintInfluenceRankingLane() {
   const section = document.getElementById('influenceRankingSection');
   const body = document.getElementById('northStarLaneBody-influenceRanking');
   if (!(section instanceof HTMLElement) || !(body instanceof HTMLElement)) return;
+  const pool = document.documentElement.getAttribute('data-nl-video-watch') === '1' ? videoInfluencePool : influenceRankingPool;
   const ranked = influenceMarks()
-    .rankPeople(influenceRankingPool, { personsOf: (r) => [rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0 })
+    .rankPeople(pool, { personsOf: (r) => [r.person || rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0 })
     .slice(0, 10);
   if (!ranked.length) {
     if (!section.hidden) section.hidden = true;
@@ -21720,6 +21724,7 @@ try {
       // 動画ページの入口に「DOM を読み直して」と頼む(既存の見回りに乗せる)・前面タブは chrome.tabs の既存の知らせで受け取る(v0.1.2244)
       sendToTab: (tabId, msg) => chrome.tabs.sendMessage(tabId, msg), tabs: chrome.tabs, windows: chrome.windows,
       onVideoPage: paintCommentComposeUi,
+      onVideoBoard: (/** @type {any} */ board) => { videoInfluencePool = videoInfluencePeople(board); paintInfluenceRankingLane(); },
       // 2026-12-07(りんく「終わったら効果音ほしい」): 動画のコメントを全部読み終えた瞬間に1回だけ鳴らす(効果音の設定に従う)
       onVideoLoadState: (/** @type {string} */ key, /** @type {string} */ state) => {
         if (!_videoLoadDoneCue.observe(key, state) || !_effectSoundEnabledCache) return;

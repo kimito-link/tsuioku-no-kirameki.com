@@ -284,3 +284,23 @@ export function mergeIgPost(prev, next) {
   if (!prev) return next;
   return /** @type {IgPost} */ ({ ...prev, ...Object.fromEntries(Object.entries(next).filter(([, v]) => v !== null && v !== '' && v !== 0)) });
 }
+
+/**
+ * 応答や、ページに埋め込まれた JSON の中の、人とフォロワー数。コメントの応答には無く、名前に触れたときの案内とプロフィールにある。
+ * @param {unknown} json @returns {{ username: string, count: number }[]}
+ */
+export function igFollowersIn(json) {
+  /** @type {Map<string, number>} */
+  const out = new Map();
+  /** @param {any} node @param {number} depth */
+  const walk = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 24) return;
+    if (!Array.isArray(node) && isIgUsername(node.username)) {
+      const n = count(node.follower_count) ?? count(obj(node.edge_followed_by)?.count);
+      if (n !== null) out.set(node.username.toLowerCase(), n);
+    }
+    for (const v of Array.isArray(node) ? node : Object.values(node)) walk(v, depth + 1);
+  };
+  walk(json, 0);
+  return [...out].map(([username, n]) => ({ username, count: n }));
+}

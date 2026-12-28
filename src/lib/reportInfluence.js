@@ -32,6 +32,7 @@ export const REPORT_INFLUENCE_PLATFORM = Object.freeze({
   kick: 'kk',
   twitcasting: 'tc',
   tiktok: 'tt',
+  instagram: 'ig',
 });
 
 /** そのサービスの控えの鍵の頭('yt:' など)。人数を読めないサービスは ''。 @param {unknown} platformId */

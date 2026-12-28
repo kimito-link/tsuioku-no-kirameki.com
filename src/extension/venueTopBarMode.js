@@ -1,7 +1,7 @@
 /**
  * 会場の上の帯「応援／影響力」の切り替え(2026-12-25 りんく決定: 帯の高さは変えず中身だけ入れ替える)。
  * 影響力の並べ方はレポート・横の欄と同じ(venueInfluenceTop → influenceRanking.js)。
- * コメントした人のフォロワー数が分からないサービスは、影響力を押してもずっと空になる(2026-12-27 Instagram)。
+ * コメントした人のフォロワー数が分からない所(ニコニコ動画・ABEMA)は、影響力を押してもずっと空になる。
  *   その場所には、コメントに付いたいいねの順を出す。いいねも無い所(ABEMA)はボタンを出さない。
  */
 import { VENUE_TOP_SUPPORTERS_BAR } from '../lib/venueSeats.js';
@@ -19,7 +19,6 @@ import { onVenueInfluenceChange, venueInfluenceTop } from './venueInfluenceMark.
 export function venueSecondRanking(platformId, video) {
   const id = String(platformId || '');
   if (id === 'abema') return null;
-  if (id === 'instagram') return { mode: 'likes', text: 'いいね' };
   // ニコニコ動画のコメントは誰が書いたかが暗号の番号で届き、本人のページに結べない
   if (id === 'niconico' && video) return { mode: 'likes', text: 'ニコる' };
   return { mode: 'influence', text: '影響力' };
