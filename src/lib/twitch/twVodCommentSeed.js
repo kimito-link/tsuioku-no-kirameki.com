@@ -33,6 +33,13 @@ export function createTwVodCommentSeed(deps) {
   /** @type {Map<string, { rows: ReturnType<typeof parseTwVideoComments>, attempts: number, inFlight: boolean, failedAt: number, done: boolean, ids: Set<string>, exhausted: boolean, stalls: number, skipSec: number, moreError: boolean }>} */
   const byVideo = new Map();
   const now = typeof deps.now === 'function' ? deps.now : () => Date.now();
+  // 通信が成功しても GraphQL のエラーだけなら、空の最終ページと区別して再試行する。
+  const readPage = async (/** @type {any} */ q) => {
+    const json = await deps.gql(q);
+    const one = Array.isArray(json) ? json[0] : json;
+    if (!Array.isArray(one?.data?.video?.comments?.edges)) throw new Error('tw_vod_comments_shape');
+    return json;
+  };
   return {
     /**
      * まだ読んでいなければ 1 回だけ読む。読み込み中・読み終わり・失敗の直後は何もしない。
@@ -56,7 +63,7 @@ export function createTwVodCommentSeed(deps) {
       st.inFlight = true;
       st.attempts += 1;
       try {
-        const json = await deps.gql(q);
+        const json = await readPage(q);
         st.rows = parseTwVideoComments(json);
         st.ids = new Set(st.rows.map((r) => r.commentId).filter(Boolean));
         st.exhausted = !parseTwVideoCommentsHasNext(json);
@@ -91,7 +98,7 @@ export function createTwVodCommentSeed(deps) {
       try { deps.onState?.(id); } catch { /* 読み込み中の知らせが出せなくても読む */ }
       let added = 0;
       try {
-        const json = await deps.gql(q);
+        const json = await readPage(q);
         const page = parseTwVideoComments(json);
         const hasNext = parseTwVideoCommentsHasNext(json);
         for (const r of page) {
