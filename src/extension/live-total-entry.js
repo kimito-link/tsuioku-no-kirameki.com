@@ -161,6 +161,14 @@ function showLoadError() {
   data = null;
   updateShare('');
   elMeta.textContent = '読み込めませんでした。少し待ってから開き直してください。';
+  elRoot.innerHTML = '';
+}
+
+/** 読み込んで、失敗したら案内を出す。後から選んだ人の読み込みが始まっていたら、古い失敗は出さない。 */
+function reload() {
+  const pending = load();
+  const seq = loadSeq;
+  pending.catch(() => { if (seq === loadSeq) showLoadError(); });
 }
 
 /** 配信者の一覧を選択肢に入れる。URL で選ばれた人が一覧に無くても選択肢に足す。 */
@@ -219,11 +227,13 @@ if (elStreamer) {
     data = null;
     updateShare('');
     elMeta.textContent = '読み込み中…';
-    load().catch(showLoadError);
+    // 前の人の表を残すと、見出しや選択欄と別の人の順位に見える。
+    elRoot.innerHTML = '';
+    reload();
   });
 }
 
 initStreamerFromUrl();
 initPeriodFromUrl();
-load().catch(showLoadError);
+reload();
 loadStreamers();

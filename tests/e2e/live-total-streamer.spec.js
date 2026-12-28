@@ -261,6 +261,34 @@ test('一覧に居ない配信者の URL で開いても、選択欄は「ID …
   }
 });
 
+test('配信者を切り替えると、読み込み中も読み込みに失敗しても前の人の表は残らない(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    /** @type {() => void} */
+    let release = () => {};
+    const held = new Promise((ok) => { release = () => ok(undefined); });
+    const sora = (/** @type {URL} */ u) => u.pathname === '/api/live-ranking' && u.searchParams.get('streamer') === '91000002';
+    await page.route(sora, async (route) => {
+      await held;
+      await route.abort('failed');
+    });
+    await page.goto(`${base}/live/total/?streamer=91000001`);
+    await expect(page.locator('.total-head')).toContainText('配信者あかねの応援者');
+    await expect(page.locator('#streamer option')).toHaveCount(3);
+    await page.locator('#streamer').selectOption('91000002');
+    await expect(page.locator('#meta')).toHaveText('読み込み中…');
+    await expect(page.locator('#total-root')).toBeEmpty();
+    await expect(page.locator('h1')).toContainText('総合ランキング');
+    release();
+    await expect(page.locator('#meta')).toHaveText('読み込めませんでした。少し待ってから開き直してください。');
+    await expect(page.locator('#streamer')).toHaveValue('91000002');
+    await expect(page.locator('#total-root')).toBeEmpty();
+    await expect(page.locator('#total-root')).not.toContainText('あかね');
+    await expect(page.locator('#total-share')).toBeHidden();
+    await page.unroute(sora);
+  }
+});
+
 test('/live/ でギフトの内訳を開くと、種類ごとの個数と pt が出て、一覧を更新しても閉じない', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(`${base}/live/`);
