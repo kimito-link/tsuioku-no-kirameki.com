@@ -99,7 +99,7 @@ test('続きを読んで届いた返信の絵文字も、会場と横の欄で�
   ], [entity('R1', `${PARENT}.r1`, 1, { content: `私も${name}`, attachmentRuns: run(2) }, 2), entity('R2', `${PARENT}.r2`, 1, { content: name, attachmentRuns: run(0) }, 3)]);
   const initial = { currentVideoEndpoint: { watchEndpoint: { videoId: VID } }, contents: { twoColumnWatchNextResults: { results: { results: { contents: [
     { itemSectionRenderer: { sectionIdentifier: 'comment-item-section', targetId: 'comments-section', contents: [token('FIRST-COMMENT-TOKEN')] } }] } } } } };
-  const html = `${pageHtml.replace(/var ytInitialData = .*?; var ytInitialPlayerResponse/, () => `window.ytcfg = { get: () => ({ client: { clientName: 'WEB', clientVersion: '2.0' } }) }; var ytInitialData = ${JSON.stringify(initial)}; var ytInitialPlayerResponse`)}`;
+  const html = `${pageHtml.replace(/\bvar ytInitialData = .*?; var ytInitialPlayerResponse/, () => `window.ytcfg = { get: () => ({ client: { clientName: 'WEB', clientVersion: '2.0' } }) }; var ytInitialData = ${JSON.stringify(initial)}; var ytInitialPlayerResponse`)}`;
 
   await context.route(/^https:\/\/(yt3|lh3)\.googleusercontent\.com\//, (r) => r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG }));
   await context.route('https://www.youtube.com/**', (r) => {
