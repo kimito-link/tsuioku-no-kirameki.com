@@ -101,7 +101,8 @@ import { diagnoseKeyboardTypes } from './keyboardTypeDiagnostic.js';
 import {
   buildRecentBroadcastComparison,
   buildWeekdayHourHeatmap,
-  computeBroadcastGrowthScore
+  computeBroadcastGrowthScore,
+  formatGrowthDeltaPct
 } from './broadcastCrossCompare.js';
 import { buildBroadcastNarrative } from './broadcastNarrativeBuilder.js';
 import { buildOpeningFiveMinutePoints } from './openingFiveMinuteCorrelation.js';
@@ -1205,9 +1206,8 @@ function sectionWeekdayHourHeatmap(heat) {
  */
 function sectionGrowthMeter(growth, label) {
   if (!growth || growth.average == null) return '';
-  const deltaPct = growth.deltaPct != null ? `${(growth.deltaPct * 100).toFixed(1)}%` : '-';
+  const { text: deltaPct, sign } = formatGrowthDeltaPct(growth.deltaPct); // 丸めて 0 は「0.0%」(-0.0% にしない)
   const z = growth.zScore != null ? growth.zScore.toFixed(2) : '-';
-  const sign = growth.deltaPct != null && growth.deltaPct > 0 ? '＋' : '';
   return `<section class="mkt-section" id="mkt-growth-meter">
 <h2>成長メーター</h2>
 <p class="mkt-note">${escapeHtml(label)}：過去配信の平均（${growth.average}）と比べて<strong>${sign}${escapeHtml(deltaPct)}</strong>（z-score=${escapeHtml(z)}）。</p>
