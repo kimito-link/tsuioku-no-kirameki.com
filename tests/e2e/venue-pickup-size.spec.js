@@ -43,7 +43,7 @@ test('PICK UP: A＋で大きく、最大で窓いっぱい(はみ出さない)�
   const base = await measure(page);
   console.log('[pickup-size] base', JSON.stringify(base));
   expect(base.font).toBe(18);
-  await expect(page.locator('.nlsb-pickup__size button')).toHaveCount(4);
+  await expect(page.locator('.nlsb-pickup__size button')).toHaveCount(5);
 
   await page.getByRole('button', { name: 'A＋' }).click();
   await page.getByRole('button', { name: 'A＋' }).click();
