@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "ef0ddf65da292df41764850ddd7f194268be8b5d",
+  "base": "f1f62f87b65aa1399962d4086114b879c11bbcfc",
+  "at": "2026-12-28T16:27:33+00:00",
+  "fixedBy": "claude",
+  "what": "総合ランキング(/live/total/)を配信者の一覧(最近見た200人)に居ない配信者の ?streamer= で開いたとき、選ぶ欄の「ID …」の選択肢を、順位と一緒に届いた名前にする(live-total-entry.js の nameStreamerOption を load と loadStreamers の後で呼ぶ)。happy-dom で本物の画面と entry を読む試験と、e2e(390・1280)を足した",
+  "why": "シェアされた配信者の順位の URL を、その配信者が一覧から外れた後に開くと、見出しは名前なのに選ぶ欄だけ「ID 91000003」と数字で出ていた",
+  "focus": "一覧に居る配信者の選択肢・全体の選択肢は1文字も変わらないこと、名前が空なら「ID …」のままなこと、一覧と順位のどちらが先に届いても名前になること、配信者を切り替えたとき別の人の選択肢を書き換えないこと",
+  "files": [
+    ".pending-changelog/live-total-streamer-option-name.md",
+    "src/extension/live-total-entry.js",
+    "src/extension/liveTotalStreamerOptionName.test.js",
+    "tests/e2e/live-total-streamer.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
