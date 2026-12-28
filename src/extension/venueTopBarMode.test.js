@@ -29,10 +29,10 @@ describe('会場の上の帯の切り替え(出せる順位だけをボタンに
     expect(venueTopBarEmpty(bar.mode()).textContent).toBe('コメントに反応が付いた人はまだいません');
   });
 
-  it('ニコニコは動画だけ「ニコる」。会場を作り直しても、選んだ順位のまま', () => {
+  it('ニコニコは動画だけ「ニコる」も出る。会場を作り直しても、選んだ順位のまま', () => {
     expect(setup('niconico').shown()).toEqual(['応援', '影響力']);
     const { bar, press, shown } = setup('niconico', true);
-    expect(shown()).toEqual(['応援', 'ニコる']);
+    expect(shown()).toEqual(['応援', '影響力', 'ニコる']);
     press('ニコる');
     bar.setSource([], () => []);
     expect(bar.mode()).toBe('likes');
