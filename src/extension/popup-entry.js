@@ -403,6 +403,7 @@ import {
   flyTextLinesForSupportCelebration,
   flyTextLinesForGiftBahamut
 } from '../lib/celebrationFlyText.js';
+import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import {
   pikaTierForSupportCelebration,
   pikaTierForGiftBahamut,
@@ -1883,10 +1884,15 @@ function maybePulseCommentMilestoneStatCard(spec) {
   }, 3200);
 }
 
+/** いま出しているのがニコ生の配信か(ほかのサービスと、ニコニコも含めた動画は false) */
+function isNicoLiveScreen() {
+  return !venuePlatformOfLiveId(watchPopupLastPaintedLiveId) && document.documentElement.getAttribute('data-nl-video-watch') !== '1';
+}
+
 function playSupportCelebrationDomLocal(spec) {
   playSupportCelebrationShower(document, spec, {
     resolveImageUrl: extensionCelebrationAssetUrl,
-    flyTextLines: flyTextLinesForSupportCelebration(spec),
+    flyTextLines: flyTextLinesForSupportCelebration(spec, { nicoLive: isNicoLiveScreen() }),
     pikaTier: pikaTierForSupportCelebration(spec),
     watchPage: false
   });
@@ -1939,7 +1945,7 @@ function playSupportCelebrationDom(spec) {
       const ok = await relayCelebrationToWatchWindow({
         variant: 'support',
         spec,
-        flyTextLines: flyTextLinesForSupportCelebration(spec),
+        flyTextLines: flyTextLinesForSupportCelebration(spec, { nicoLive: isNicoLiveScreen() }),
         pikaTier: pikaTierForSupportCelebration(spec)
       });
       if (ok) {
@@ -1959,7 +1965,7 @@ function playSupportCelebrationDom(spec) {
 function playGiftBahamutDomLocal(spec) {
   playGiftBahamutCelebration(document, spec, {
     resolveImageUrl: extensionCelebrationAssetUrl,
-    flyTextLines: flyTextLinesForGiftBahamut(spec),
+    flyTextLines: flyTextLinesForGiftBahamut(spec, { nicoLive: isNicoLiveScreen() }),
     pikaTier: pikaTierForGiftBahamut(spec),
     watchPage: false
   });
@@ -1974,7 +1980,7 @@ function playGiftBahamutDom(spec) {
       const ok = await relayCelebrationToWatchWindow({
         variant: 'gift_bahamut',
         spec,
-        flyTextLines: flyTextLinesForGiftBahamut(spec),
+        flyTextLines: flyTextLinesForGiftBahamut(spec, { nicoLive: isNicoLiveScreen() }),
         pikaTier: pikaTierForGiftBahamut(spec)
       });
       if (!ok) playGiftBahamutDomLocal(spec);

@@ -128,3 +128,39 @@ test('続きを読んで届いた返信の絵文字も、会場と横の欄で�
   await expect(lines.locator('.nl-emote')).toHaveCount(2);
   expect((await lines.allTextContents()).map((s) => s.trim()).sort()).toEqual(['', '私も']);
 });
+
+// 2026-12-28 会社PC(0.1.2682): 横の欄は本文を記録の箱から戻すので、絵の一覧を持つカードより先に新しい行が来る。
+//   その間の約6秒、名前の文字のまま出ていた。カードの書き込みを止めた形で同じ順番を作る
+test('新しいコメントがカードより先に箱から届いても、横の欄に絵文字の名前の文字を出さない', async ({ context }) => {
+  test.setTimeout(120_000);
+  await context.route(/^https:\/\/(yt3|lh3)\.googleusercontent\.com\//, (r) => r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG }));
+  await context.route('https://www.youtube.com/**', (r) => (r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: pageHtml }) : r.fulfill({ status: 204, body: '' })));
+  const page = await context.newPage();
+  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  const add = (name, body, i) => page.evaluate(({ html, name: who, body: text, i: n }) => {
+    const host = document.createElement('div');
+    host.innerHTML = html.replaceAll('HikakinTV', who).replaceAll('Ugw27FMYslim-puwlZl4AaABAg', `Ugw27FMYslim-puwlZl4Aa000${n}`);
+    const el = host.firstElementChild;
+    el.querySelector('#replies')?.remove();
+    el.querySelector('#content-text').innerHTML = text;
+    document.getElementById('comments').append(el);
+  }, { html: thread, name, body, i });
+  await add('aozora', 'おめでとう', 0);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  const panel = await context.newPage();
+  await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`);
+  await page.bringToFront();
+  const lines = panel.frameLocator('iframe[data-nl-src]').locator('.nlsb-nvv__text');
+  await expect(lines).toHaveCount(1, { timeout: 30_000 });
+  // カードを今の中身で止める。箱には新しい行が入り、横の欄は古いカードのまま描き直す
+  await sw.evaluate(async () => {
+    const KEY = 'yt_video_watch_card_v1';
+    const old = (await chrome.storage.local.get(KEY))[KEY];
+    const set = chrome.storage.local.set.bind(chrome.storage.local);
+    chrome.storage.local.set = (items, ...rest) => set(items[KEY] ? { ...items, [KEY]: { ...old, at: Date.now() } } : items, ...rest);
+  });
+  await add('bunko', `泣いた<img alt="face-red-heart-shape" src="${HEART}">`, 1);
+  await expect(lines).toHaveCount(2, { timeout: 30_000 });
+  await expect(lines.locator('.nl-emote')).toHaveCount(1);
+  expect((await lines.allTextContents()).map((t) => t.trim()).sort()).toEqual(['おめでとう', '泣いた']);
+});

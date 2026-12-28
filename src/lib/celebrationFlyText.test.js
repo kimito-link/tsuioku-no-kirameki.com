@@ -46,4 +46,13 @@ describe('celebrationFlyText', () => {
     expect(nicoFlyPhraseAt(0)).toBeTruthy();
     expect(nicoFlyPhraseAt(99)).toBeTruthy();
   });
+
+  it('ニコ生の配信ではない画面に「いいニコ生」を流さない', () => {
+    const spec = pickCommentMilestoneCelebration(199, 200);
+    const gift = pickGiftBahamutCelebration({ sender: 'テスト', item: '星', point: 500 }, 'lv1|no:1');
+    const texts = (opts) => [...flyTextLinesForSupportCelebration({ ...spec, durationMs: 6500 }, opts), ...flyTextLinesForGiftBahamut({ ...gift, durationMs: 6500 }, opts)].map((l) => l.text);
+    expect(texts({ nicoLive: true })).toContain('いいニコ生');
+    expect(texts({ nicoLive: false }).filter((t) => t.includes('ニコ生'))).toEqual([]);
+    expect(texts({ nicoLive: false })).toContain('いいね！');
+  });
 });
