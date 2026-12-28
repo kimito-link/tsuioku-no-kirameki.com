@@ -78,6 +78,6 @@ for (const width of [390, 1280]) {
     const giftCol = page.locator('.s-col', { has: page.locator('h3', { hasText: '🎁 ギフト応援' }) });
     await giftCol.scrollIntoViewIfNeeded();
     await expect(giftCol.locator('.s-value')).toHaveText(['300 Bits・1 件', '—・1 件']);
-    await expect(page.locator('body')).not.toContainText('0 Bits');
+    await expect(page.locator('body')).not.toContainText(/(?:^|[^0-9,])0 Bits/); // 「300 Bits」の中の「0 Bits」は数えない
   });
 }
