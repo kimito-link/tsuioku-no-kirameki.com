@@ -381,3 +381,33 @@ test('絵文字だけのコメントは、会場の PICK UP・吹き出し・別
   await expect(list.locator('body')).not.toContainText('face-purple');
   await list.screenshot({ path: test.info().outputPath('comeview.png') });
 });
+
+test('会場の3人の顔は、チャット欄のボタンに重ならない所に立つ(幅536)', async ({ context }) => {
+  const watch = WATCH.replace('<iframe', '<iframe style="position:fixed;inset:0;width:100%;height:100%;border:0"');
+  const { page, chat } = await openChat(context, undefined, watch, (p) => p.setViewportSize({ width: 536, height: 800 }));
+  await openInlineVenue(page);
+  const faces = page.locator('.nlcl-stage');
+  await expect(faces).toHaveAttribute('data-spot', 'right');
+  const at = await faces.boundingBox();
+  // いつもの場所の右端に「閉じる」がある。窓の大きさを変えると立ち位置を見直す
+  await chat.evaluate(({ x, y, width }) => {
+    const b = Object.assign(document.createElement('button'), { id: 'close', textContent: '×' });
+    b.style.cssText = `position:fixed;left:${x + width - 40}px;top:${y + 12}px;width:36px;height:36px`;
+    document.body.append(b);
+  }, at);
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  await expect(faces).toHaveAttribute('data-spot', 'center');
+  const [now, close] = [await faces.boundingBox(), await chat.locator('#close').boundingBox()];
+  expect(now.x + now.width).toBeLessThanOrEqual(close.x);
+  await page.screenshot({ path: test.info().outputPath('faces-clear.png') });
+  // 動かして離しても、箱のすぐ上に付いている
+  const grip = await page.locator('.nlsb-move-grip').boundingBox();
+  await page.mouse.move(grip.x + 10, grip.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 10, grip.y - 60, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => {
+    const [f, b] = [await faces.boundingBox(), await page.locator('.nlsb-seating').boundingBox()];
+    return Math.round(b.y - f.y - f.height);
+  }).toBe(4);
+});

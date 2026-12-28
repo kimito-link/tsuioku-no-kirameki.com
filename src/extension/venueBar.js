@@ -3347,7 +3347,7 @@ export function mountVenueBarButton(options = {}) {
   //   ここで明示的に閉じておかないと、開く前からキャラだけが放送画面に浮かぶ。
   charaLive.setVisible(false);
   if (options.statPlatform && options.statPlatform !== 'niconico' && !isStandalone) Object.assign(charaLive.root.dataset, { over: 'dock', platform: options.statPlatform });
-  const charaCarry = createCharaDockCarry(charaLive.root);
+  const charaCarry = createCharaDockCarry(charaLive.root, seating);
 
   /*
    * ★キャラライブ実測フック(2026-08-25)。
@@ -7341,7 +7341,7 @@ export function mountVenueBarButton(options = {}) {
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     stage.setAttribute('aria-hidden', open ? 'false' : 'true');
     // キャラライブは会場と同じ寿命。閉じている間は描画も止める(CPU を食わせない)。
-    try { charaLive.setVisible(open); } catch { /* キャラの失敗で会場を止めない */ }
+    try { charaLive.setVisible(open); if (open) charaCarry.settleSoon(); } catch { /* キャラの失敗で会場を止めない */ }
     if (open) {
       try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();

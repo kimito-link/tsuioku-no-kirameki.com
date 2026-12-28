@@ -182,6 +182,17 @@ export function charaLiveStageCss() {
 .nlcl-stage[data-placement="top"][data-over="dock"][data-platform="instagram"] {
   right: calc(anchor(center) - 106px);
 }
+/* ページのボタンに重なるときの別の立ち位置(選ぶのは charaDockCarry.js) */
+.nlcl-stage[data-placement="top"][data-over="dock"][data-spot="right"] {
+  right: calc(anchor(right) + 12px);
+}
+.nlcl-stage[data-placement="top"][data-over="dock"][data-spot="center"] {
+  right: calc(anchor(center) - 106px);
+}
+.nlcl-stage[data-placement="top"][data-over="dock"][data-spot="left"] {
+  left: calc(anchor(left) + 12px);
+  right: auto;
+}
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
   height: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
