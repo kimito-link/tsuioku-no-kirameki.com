@@ -103,6 +103,33 @@ for (const service of ['twitch', 'kick', 'showroom', 'tiktok']) {
   });
 }
 
+/** 2026-12-28 Twitch の大きな配信: 横の欄を開いたあとに1回だけ書いた人が、約2,000行あとに順位から消えた(src/lib/heldRowsWithTail.js) */
+test('twitch: 横の欄を開いたあとに書いた人が、コメントが3,000行進んでも影響力の順位に残る', async ({ context }) => {
+  test.setTimeout(180_000);
+  const s = PERSON_PAGES.find((x) => x.service === 'twitch') || PERSON_PAGES[0];
+  await blankOutsidePages(context);
+  const sw = await extWorker(context);
+  const base = sw.url().replace(/\/[^/]*$/, '');
+  const helper = await context.newPage();
+  await helper.goto(`${base}/status.html`);
+  const items = chatItemsOf(s);
+  const send = (/** @type {object[]} */ list) => helper.evaluate(([videoId, rows]) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId, items: rows, claimActive: true } }), /** @type {const} */ ([s.key, list]));
+  const crowd = (/** @type {number} */ from, /** @type {number} */ n) => Array.from({ length: n }, (_, i) => ({ ...items[0], id: `crowd-${from + i}`, text: `わいわい${from + i}`, name: `客${(from + i) % 40}`, channelId: `UCcrowd${(from + i) % 40}`, login: `crowd${(from + i) % 40}`, postedAtMs: Date.now() + i }));
+  await send(crowd(0, 50));
+  const want = await writeCounts(sw, s.people);
+  const panel = await context.newPage();
+  await panel.goto(`${base}/yt-sidepanel.html`);
+  await expect(panel.locator('#influenceRankingSection')).toBeHidden();
+  await panel.waitForTimeout(3000);
+  await send(items);
+  await checkLane(panel, want, 'twitch');
+  for (let at = 50; at < 3500; at += 300) {
+    await send(crowd(at, 300));
+    await panel.waitForTimeout(3500);
+  }
+  await checkLane(panel, want, 'twitch 3,000行あと');
+});
+
 test('niconico: 横の欄の影響力の段が、フォロワーの多い順に並び、あとから届いた人数で並び直る', async ({ context }) => {
   await blankOutsidePages(context);
   const sw = await extWorker(context);
