@@ -1191,8 +1191,12 @@ function giftSortKey(rows, _view) {
   return n;
 }
 
-/** @param {string} cur @param {any} view */
-function currencyUnit(cur) {
+/**
+ * 金額のあとに付ける単位(「500円」「5 USD」「100 Bits」)。数は toLocaleString('ja-JP') で書いて、この単位を続ける。
+ * マーケの「スーパーチャットとメンバーの時刻」(marketingPlatformChapters.js)も同じ書き方にそろえるためにここから引く。
+ * @param {string} cur
+ */
+export function currencyUnit(cur) {
   if (cur === 'JPY' || cur === '¥' || cur === '￥') return '円';
   if (cur === 'BITS') return ' Bits';
   if (cur === 'KICKS') return ' KICKs';
