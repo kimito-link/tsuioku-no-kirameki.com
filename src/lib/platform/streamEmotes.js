@@ -93,12 +93,13 @@ export function kickEmoteUrl(id) {
   return KICK_ID_RE.test(id) ? `https://files.kick.com/emotes/${id}/fullsize` : '';
 }
 
-const YT_EMOTE_RE = /^https:\/\/yt[34]\.ggpht\.com\/[A-Za-z0-9_/-]{10,300}=w\d{2,3}-h\d{2,3}-c-k-nd$/;
+// チャットの絵は ggpht.com、動画のコメントの絵は googleusercontent.com(大きさの前に s16- が付く・2026-12-28 会社PC)
+const YT_EMOTE_RE = /^https:\/\/yt[34]\.(?:ggpht|googleusercontent)\.com\/[A-Za-z0-9_/-]{10,300}=(?:s\d{2,3}-)?w\d{2,3}-h\d{2,3}-c-k-nd$/;
 
 /** YouTube の絵文字。画面の絵は 24px なので、会場で大きく出してもぼけない大きさにする。 @param {unknown} src */
 export function ytEmoteUrl(src) {
   const url = String(src ?? '');
-  return YT_EMOTE_RE.test(url) ? url.replace(/=w\d+-h\d+-/, '=w72-h72-') : '';
+  return YT_EMOTE_RE.test(url) ? url.replace(/=(?:s\d+-)?w\d+-h\d+-/, '=w72-h72-') : '';
 }
 
 /** 画面に出してよい絵文字の画像の URL か(この3つの置き場所の形だけ通す) @param {unknown} url */

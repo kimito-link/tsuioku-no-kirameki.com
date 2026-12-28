@@ -13,6 +13,7 @@ import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtra
 import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { safeSlice } from '../htmlText.js';
+import { joinYtMessage, ytPartFromCommentImg } from './ytChatEmote.js';
 import { ytCommentRowVideoId } from './ytCommentRowVideo.js';
 import { videoPersonName } from '../videoWatch/videoPersonName.js';
 
@@ -1312,8 +1313,10 @@ export function ytCommentExtrasFromViewModel(el, publishedText) {
   const out = {};
   try {
     const body = queryDeep(el, '#content-text');
-    const text = body ? textWithEmojiAlt(body).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
+    const message = body ? messageFromCommentBody(body) : null;
+    const text = message ? message.text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
     if (text) out.text = safeSlice(text, YT_COMMENT_TEXT_MAX);
+    if (message?.emotes.length) out.emotes = message.emotes;
     const timeText = String(publishedText || '').replace(/\s+/g, ' ').trim();
     if (timeText) out.timeText = timeText.replace(/\s*[（(](?:編集済み|edited)[）)]\s*/i, '').trim();
     if (/編集済み|edited/i.test(timeText)) out.edited = true;
@@ -1362,32 +1365,34 @@ export function ytCommentExtrasFromViewModel(el, publishedText) {
 /**
  * 本文の文字。絵文字の画像は alt の文字にする(画面に出ている文字のまま)。
  * @param {Element} node
- * @returns {string}
  */
-function textWithEmojiAlt(node) {
-  let s = '';
+function messageFromCommentBody(node) {
+  /** @type {import('./ytChatEmote.js').YtMessagePart[]} */
+  const parts = [];
+  let size = 0;
+  const add = (/** @type {import('./ytChatEmote.js').YtMessagePart} */ p) => { parts.push(p); size += p.text.length; };
   /** @param {any} n @param {number} depth */
   const walk = (n, depth) => {
-    if (!n || depth > 30 || s.length > YT_COMMENT_TEXT_MAX * 2) return;
+    if (!n || depth > 30 || size > YT_COMMENT_TEXT_MAX * 2) return;
     if (n.nodeType === 3) {
-      s += String(n.nodeValue || '');
+      add({ text: String(n.nodeValue || '') });
       return;
     }
     if (n.nodeType !== 1) return;
     const tag = String(n.tagName || '').toLowerCase();
     if (tag === 'img') {
-      s += String(n.getAttribute?.('alt') || '');
+      add(ytPartFromCommentImg(n));
       return;
     }
     if (tag === 'br') {
-      s += '\n';
+      add({ text: '\n' });
       return;
     }
     const kids = n.childNodes || [];
     for (let i = 0; i < kids.length; i += 1) walk(kids[i], depth + 1);
   };
   walk(node, 0);
-  return s;
+  return joinYtMessage(parts);
 }
 
 /**

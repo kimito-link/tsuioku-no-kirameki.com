@@ -9,6 +9,7 @@
 //   関連動画も同じ /next で来る(targetId 'watch-next-feed')ので、targetId で見分ける。
 // ★外部の形は変わる前提: 形を確かめてから使い、壊れた1件だけ捨てる。読めなければ isComments:false(呼び出し側は今までの DOM 読みのまま)。
 import { isYtChannelId, parentYtCommentId, parseYtCommentAgeMs, parseYtCommentPublishedAtMs, YT_COMMENT_TEXT_MAX } from './ytVideoWatchMeta.js';
+import { ytMessageFromCommentContent } from './ytChatEmote.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
 import { safeSlice } from '../htmlText.js';
 import { videoPersonName } from '../videoWatch/videoPersonName.js';
@@ -103,7 +104,8 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const parentId = parentYtCommentId(commentId);
   const replyLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? 1 : (parentId ? 1 : 0);
   const timeText = String(props.publishedTime || '').replace(/\s+/g, ' ').trim();
-  const text = safeSlice(String(props.content?.content || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), YT_COMMENT_TEXT_MAX);
+  const message = ytMessageFromCommentContent(props.content);
+  const text = safeSlice(message.text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), YT_COMMENT_TEXT_MAX);
   const toolbar = entity.toolbar && typeof entity.toolbar === 'object' ? entity.toolbar : {};
   /** @type {Record<string, any>} */
   const row = {
@@ -124,6 +126,7 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const ageMs = parseYtCommentAgeMs(timeText);
   if (ageMs != null) row.pageAgeMs = ageMs;
   if (text) row.text = text;
+  if (message.emotes.length) row.emotes = message.emotes;
   const timeMarks = timeMarksFromContent(props.content);
   if (timeMarks.length) row.timeMarks = timeMarks;
   if (timeText) {

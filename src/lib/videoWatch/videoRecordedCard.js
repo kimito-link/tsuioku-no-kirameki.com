@@ -59,7 +59,9 @@ export function mergeVideoRecordedRows(previous, incoming) {
       const time = !prev.writtenAtKnown && r.writtenAtKnown ? { recordedAt: r.recordedAt, postedAtMs: r.postedAtMs, writtenAtKnown: true } : null;
       // 前の版は、録画のギフトの個数を残していなかった
       const gift = r.paid && (!prev.paid || (r.giftCount && !prev.giftCount)) ? { paid: true, giftName: prev.giftName || r.giftName, amount: prev.amount || r.amount, ...(r.giftCount ? { giftCount: r.giftCount } : {}) } : null;
-      if (icon || time || gift) rows.set(id, { ...prev, ...icon, ...time, ...gift });
+      // 前の版は、絵の絵文字を名前の文字だけで残していた
+      const emotes = r.emotes?.length && !prev.emotes ? { text: r.text, emotes: r.emotes } : null;
+      if (icon || time || gift || emotes) rows.set(id, { ...prev, ...icon, ...time, ...gift, ...emotes });
     }
   }
   return [...rows.values()];

@@ -2,6 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseYtChatElement } from './ytChatParse.js';
 import { ytReplayItemToRecord } from './ytReplayChatJson.js';
+import { ytCommentRowFromEntity } from './ytCommentNextPage.js';
+import { ytCommentExtrasFromViewModel } from './ytVideoWatchMeta.js';
+import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
+import { videoArchiveRowsFromRecordRows } from '../videoWatch/videoCommentArchive.js';
+import { hydrateVideoWatchCardBehavior } from '../videoWatch/videoWatchCardStorage.js';
 import { prepareYtCommentsForIdb } from './ytStreamStorePolicy.js';
 import { bubbleEmotePlan, splitTextByEmotes } from '../platform/streamEmotes.js';
 import { comeviewVoiceBodyOf } from '../comeviewInstantRender.js';
@@ -109,5 +114,39 @@ describe('PICK UP', () => {
     applyVenuePickupView(els, buildVenuePickupView({ entry }));
     applyVenuePickupView(els, buildVenuePickupView({ entry: withEmoteSegments(entry, { KEKW: 'https://files.kick.com/emotes/37226/fullsize' }) }));
     expect(els.body.querySelectorAll('.nl-emote')).toHaveLength(1);
+  });
+});
+
+// 形は 2026-12-28 に会社PC の本物の動画のコメント欄で見たもの(絵の場所は伏せ字)
+describe('YouTube の動画のコメントの絵文字', () => {
+  const cry = (size) => `https://yt3.googleusercontent.com/sample_cry_0123456789=${size}-c-k-nd`;
+  const small = cry('s16-w24-h24');
+  const big = cry('w72-h72');
+  const run = (startIndex, length, url) => ({ startIndex, length, element: { type: { imageType: { image: { sources: [{ url, width: 16, height: 16 }] } } } } });
+  const entity = (content, attachmentRuns) => ({
+    properties: { commentId: 'UgzAAAAAAAAAAAAAAAAAAA', content: { content, attachmentRuns } },
+    author: { channelId: 'UCaaaaaaaaaaaaaaaaaaaaaa', displayName: '@foo' },
+  });
+
+  it('★ページのデータは、絵の場所を attachmentRuns から読む。ふつうの絵文字は字のまま', () => {
+    const smile = 'https://www.youtube.com/s/gaming/emoji/7ff574f2/emoji_u1f600.png';
+    const row = ytCommentRowFromEntity(entity('泣いた:_ごうきゅう::face-purple-crying:😀 9:30', [run(3, 8, small), run(11, 20, small), run(31, 2, smile)]));
+    expect(row.text).toBe('泣いた_ごうきゅうface-purple-crying😀 9:30');
+    expect(row.emotes).toEqual([{ name: '_ごうきゅう', url: big }, { name: 'face-purple-crying', url: big }]);
+  });
+  it('絵の無いコメントは今までどおり(コロンの文字も残す)', () => {
+    const row = ytCommentRowFromEntity(entity('好き :heart: 1:03', undefined));
+    expect(row.text).toBe('好き :heart: 1:03');
+    expect(row).not.toHaveProperty('emotes');
+  });
+  it('画面の行も同じ名前と絵になる', () => {
+    document.body.innerHTML = `<ytd-comment-view-model><yt-attributed-string id="content-text">泣いた<img alt="ごうきゅう" src="${small}"><img alt="😀" src="https://www.youtube.com/s/gaming/emoji/7ff574f2/emoji_u1f600.png"></yt-attributed-string></ytd-comment-view-model>`;
+    expect(ytCommentExtrasFromViewModel(document.body.firstElementChild, '')).toMatchObject({ text: '泣いた_ごうきゅう😀', emotes: [{ name: '_ごうきゅう', url: big }] });
+  });
+  it('控えて読み戻したあとも、会場と横の欄が絵の場所を持つ', () => {
+    const rows = videoArchiveRowsFromRecordRows(videoCommentRowsForStore([ytCommentRowFromEntity(entity(':_ごうきゅう:', [run(0, 8, small)]))], { videoId: 'v', platform: 'youtube' }));
+    const board = hydrateVideoWatchCardBehavior({ behavior: { platform: 'youtube', rows: [] } }, rows);
+    expect(board.emotes).toEqual([{ name: '_ごうきゅう', url: big }]);
+    expect(splitTextByEmotes(rows[0].text, new Map(board.emotes.map((e) => [e.name, e.url])))).toEqual([{ t: 'emote', name: '_ごうきゅう', url: big }]);
   });
 });

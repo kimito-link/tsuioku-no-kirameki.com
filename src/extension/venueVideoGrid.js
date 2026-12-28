@@ -569,8 +569,8 @@ export function createVenueVideoGrid(deps) {
   let videoGridHeatStep = () => 0;
   /** @param {any} seat */
   const seatHeatScore = (seat) => reactionHeatScore({ likes: seat.likeTotal, replies: seat.replyCount });
-  /** Twitch・Kick で覚えた絵文字(名前 → 画像)。ほかのサービスは空 */
-  const emoteMap = () => new Map(Object.entries(deps.emoteDict?.() || {}));
+  /** 絵文字(名前 → 画像)。Twitch・Kick はサービスごとに覚えた物、YouTube はこの動画のコメントにある物 */
+  const emoteMap = () => new Map([...Object.entries(deps.emoteDict?.() || {}), .../** @type {{ name: string, url: string }[]} */ (videoGridLastBoard?.emotes || []).map((e) => /** @type {[string, string]} */ ([e.name, e.url]))]);
   /** 席を描いたあとに覚えた絵文字を、まだ文字だけの吹き出しにも当てる */
   const repaintEmotes = () => {
     const dict = videoGridOn ? emoteMap() : null;
@@ -679,7 +679,7 @@ export function createVenueVideoGrid(deps) {
         if (r.text) {
           const body = document.createElement('span');
           body.className = 'nlsb-vgrid-reply-text';
-          body.textContent = r.text;
+          paintVenueBubbleText(body, r.text, splitTextByEmotes(r.text, emoteMap()));
           line.appendChild(body);
         }
         const img = /** @type {HTMLImageElement | null} */ (line.querySelector('img.nl-reply-author__face'));

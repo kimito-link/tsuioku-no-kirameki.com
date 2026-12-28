@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createVideoLoadDoneCue } from './videoLoadDoneCue.js';
 import { videoLoadState, videoLoadProgressText, videoRecordedHowTo } from './videoTopStats.js';
-import { videoCommentFeedLine } from './videoCommentFeedBar.js';
+import { videoCommentFeedLine, videoFeedEndLine } from './videoCommentFeedBar.js';
 
 describe('videoLoadDoneCue', () => {
   it('読み込み中を見てから完了したときだけ1回鳴らす', () => {
@@ -42,6 +42,12 @@ describe('videoLoadState', () => {
     expect(videoLoadState(card)).toEqual({ state: 'done', label: '上限まで読み込みました' });
     expect(videoRecordedHowTo(card, 20000)).toBe('読み込み上限まで到達');
     expect(videoCommentFeedLine(card.commentFeed, { pageTotal: 90000 })?.status).toBe('1 本の動画で読み込めるのはここまでです');
+  });
+  it('未読の返信が残っているときは「完了」と言わず、会場の一番下の行も同じ理由を言う', () => {
+    const card = { platform: 'youtube', unreadReplies: 3, commentFeed: { loaded: 20, done: true, hasMore: false } };
+    expect(videoLoadState(card)).toEqual({ state: 'done', label: '親コメントは最後まで読みました' });
+    expect(videoRecordedHowTo(card, 20)).toBe('未読の返信を開くと増える');
+    expect(videoFeedEndLine({ ...card.commentFeed, unreadReplies: 3 }).text).toBe('コメントは最後まで表示しました（返信は開くと読みます）');
   });
   it('一覧の最後まで読んでも公式の件数の半分に届かないときは「読み込み完了」と言わない', () => {
     // 会社PC 実測 2026-12-28: ツイキャスの録画。22 件読んで一覧が終わり、ページの表示は全 32,806 件

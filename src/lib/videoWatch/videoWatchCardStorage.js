@@ -12,6 +12,7 @@
  */
 
 import { ytAuthorsFromCommentRows, unifyYtCommentPersonIds } from '../youtube/ytCommentFeedStore.js';
+import { videoEmotesOfRows } from '../youtube/ytChatEmote.js';
 import { attachVideoCommentsToPeople } from './videoCommentDetail.js';
 import { storedVideoCommentTimeText } from './videoCommentRows.js';
 import { buildViewerBehaviorBoard, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
@@ -102,7 +103,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     ...(a.login ? { login: String(a.login) } : {}),
     ...(a.verified === true ? { verified: true } : {}),
   })), comments);
-  return buildViewerBehaviorBoard({
+  const board = buildViewerBehaviorBoard({
     cap: Math.max(VIEWER_BEHAVIOR_GRID_CAP, people.length),
     visiblePeople: people,
     historyReady: !!card.behavior?.historyReady,
@@ -112,4 +113,5 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     platform,
     contentKind: 'video',
   });
+  return { ...board, ...videoEmotesOfRows([card.behavior, ...list]) };
 }
