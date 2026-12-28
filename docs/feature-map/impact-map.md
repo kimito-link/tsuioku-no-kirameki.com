@@ -36,6 +36,7 @@
 - `src/lib/embeddedDataExtract.js` → **7 機能**: バックフィル SW / コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/extDocBusyCensusBoot.js` → **7 機能**: コメビュ(別窓) / コメント IDB 書き手 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) / ローカル音声補助の導入案内
 - `src/lib/jaCompoundCount.js` → **7 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
+- `src/lib/kouhaku/time.js` → **7 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/videoWatch/videoFacts.js` → **7 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/videoWatch/videoOfficialMetrics.js` → **7 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/videoWatch/videoOfficialMetricsExtras.js` → **7 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
@@ -56,7 +57,6 @@
 - `src/lib/influenceRanking.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/instagram/igParse.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/kick/kickChatParse.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
-- `src/lib/kouhaku/time.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/mixch/mxParse.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/moodPrefs.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/parseGiftComment.js` → **6 機能**: バックフィル SW / コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / ポップアップ(応援レーン) / 会場モード(standalone)
@@ -443,6 +443,7 @@
 | `src/lib/embeddedDataExtract.js` | 7 | バックフィル SW / コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/extDocBusyCensusBoot.js` | 7 | コメビュ(別窓) / コメント IDB 書き手 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) / ローカル音声補助の導入案内 |
 | `src/lib/jaCompoundCount.js` | 7 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
+| `src/lib/kouhaku/time.js` | 7 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/videoWatch/videoFacts.js` | 7 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/videoWatch/videoOfficialMetrics.js` | 7 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/videoWatch/videoOfficialMetricsExtras.js` | 7 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
@@ -463,7 +464,6 @@
 | `src/lib/influenceRanking.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/instagram/igParse.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/kick/kickChatParse.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
-| `src/lib/kouhaku/time.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/mixch/mxParse.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/moodPrefs.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/parseGiftComment.js` | 6 | バックフィル SW / コメビュ(別窓) / 記録エンジン(watchページ常駐) / ページ傍受 / ポップアップ(応援レーン) / 会場モード(standalone) |

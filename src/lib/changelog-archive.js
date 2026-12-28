@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2661',
+    date: '2026-12-26',
+    summary: 'YouTubeのチャンネル形式ライブでも会場を開けるようになりました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube の /@チャンネル名/live や /channel/…/live などの配信ページでも、横の欄の「会場だけにする」から会場モードを開けるようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2660',
     date: '2026-12-26',
     summary: '説明の無かったボタンに説明が付きました',

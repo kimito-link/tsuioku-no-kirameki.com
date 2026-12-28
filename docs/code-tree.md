@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (321)
+- 📁 **.cross-review/** (324)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -374,10 +374,13 @@
   - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
   - `20261228-283f2868.json`
+  - `20261228-2c4c5409.json`
   - `20261228-396e9fb3.json`
   - `20261228-5289f35a.json`
   - `20261228-568b064a.json`
+  - `20261228-6780ed95.json`
   - `20261228-6a4ccabc.json`
+  - `20261228-739e2215.json`
   - `20261228-79075aa4.json`
   - `20261228-84ffb2d2.json`
   - `20261228-89c96fb5.json`
@@ -5787,7 +5790,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (260)
+- 📁 **tests/** (261)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5801,7 +5804,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (238)
+  - 📁 **e2e/** (239)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5880,6 +5883,7 @@
     - `list-page-no-leftover.spec.js`
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
+    - `live-ranking-past-pinned.spec.js`
     - `live-total-streamer.spec.js`
     - `live-view-gift-history.spec.js`
     - `loading-mark.spec.js`
