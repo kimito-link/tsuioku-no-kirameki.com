@@ -532,6 +532,11 @@ const venuePersonTileIo = {
     if (faceKey) venueSmallFaces.paint(img, faceKey, () => venueFaceSrcQueue.set(img, src));
     else venueFaceSrcQueue.set(img, src);
   } };
+/** 応援者トップの顔。数百人の席の順番を待つと最大1分空の丸のままだった(2026-12-28 ニコニコ動画) */
+const venueTopTileIo = { ...venuePersonTileIo, scheduleImageSrc: (/** @type {HTMLImageElement} */ img, /** @type {string} */ src, /** @type {string} */ faceKey) => {
+  if (faceKey) venueSmallFaces.paint(img, faceKey, () => venueFaceSrcQueue.set(img, src), true);
+  else img.src = src;
+} };
 /** PICK UP の顔も席と同じ絵にする。まだ描けていなければ、描けたときに枠の顔を替える。 @param {any} sp @param {HTMLElement} faceImg */
 const withSmallFace = (sp, faceImg) => {
   if (!sp?.uid || sp.avatar !== sp.fallbackAvatar || faceLetterOf(sp.uid)) return sp; // 本人のアイコンか頭文字の丸がある
@@ -583,7 +588,7 @@ const venueLanePickCtx = {
  * @param {string} [platformId] 画面のサービス
  * @returns {HTMLElement}
  */
-function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId = '') {
+function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId = '', io = venuePersonTileIo) {
   // v0.1.1117 白円根治(P3): トップバー独自の第2導出(推測URL直入れ=白円の同型)を削除し、
   //   席と同じ venueSeatEntryToLaneItem(=①正本 buildStoryUserLaneCandidateRow へ委譲)一本に統一。
   const item = venueSeatEntryToLaneItem(
@@ -593,7 +598,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId 
   if (item) {
     return buildPersonTileEl(
       { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, faceKey: item.faceKey, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
-      venuePersonTileIo
+      io
     );
   }
   // participant 不正(uid も key も無い)時の最終フォールバック=旧実装と同じく描画は止めない。
@@ -604,7 +609,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId 
       meta: { idLine: '', nameLine: '' },
       entry: { userId: '' }
     },
-    venuePersonTileIo
+    io
   );
 }
 
@@ -5419,7 +5424,7 @@ export function mountVenueBarButton(options = {}) {
       const cell = document.createElement('div');
       cell.className = 'nlsb-topbar-cell';
       if (item.rank >= 1 && item.rank <= 3) cell.dataset.venueRank = String(item.rank);
-      const topTile = buildVenuePersonTile(item.participant, '応援者', String(options.statPlatform || ''));
+      const topTile = buildVenuePersonTile(item.participant, '応援者', String(options.statPlatform || ''), venueTopTileIo);
       cell.appendChild(topTile);
       if (item.likes) {
         const likes = document.createElement('span');

@@ -10358,6 +10358,7 @@ function paintInfluenceRankingLane() {
   paintTopSupportRankStyleIntoElement(body, ranked.map((r) => ({ ...r.item, rankHint: r.rank })), {
     noteText: '人数を読めた人だけを並べています',
     unitSuffix: '件',
+    zeroCountText: '応援', // ギフトや加入だけでコメントの無い人
     ariaLabel: '影響力ランキング'
   });
 }
@@ -13520,7 +13521,7 @@ async function refreshGiftRankStrip(liveId) {
   });
 }
 
-const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true });
+const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true, keepSupportOnly: true });
 try { /** @type {any} */ (globalThis).__nlRoomsDiag = aggregateRoomsForPaint.diag; } catch { /* 計器 */ }
 // 2026-12-06: 「うしろに足された行だけ数える」控えの計器(appendOnlyRowsFold.js)。
 try { /** @type {any} */ (globalThis).__appendFoldDiag = { selfPosted: selfPostedFoldDiag, recent: recentCommentsByUserFoldDiag, hitsByUid: hitsByUidFoldDiag }; } catch { /* 計器 */ }
@@ -13730,8 +13731,9 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       _nicknameResolveMap.set(room.userKey, room.nickname);
     }
   }
-  const rooms = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
-  influenceRankingPool = rooms;
+  // 影響力は会場と同じく、ギフトだけの人も入れて並べる(2026-12-28 ミクチャ: 会場の8人が全員、横の欄に居なかった)。件数の一覧はコメントした人だけ
+  influenceRankingPool = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
+  const rooms = influenceRankingPool.filter((room) => room.count > 0);
   paintInfluenceRankingLane();
 
   if (!rooms.length) {

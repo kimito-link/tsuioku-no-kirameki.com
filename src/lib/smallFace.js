@@ -29,11 +29,14 @@ export function createSmallFaceClient({ send, later = (cb) => { setTimeout(cb, 3
   const known = new Map();
   /** @type {Map<string, Array<(url: string) => void>>} */
   const waiting = new Map();
+  /** 先に描く人(応援者トップ)。席が数百人待っていても後ろに並ばせない @type {Set<string>} */
+  const first = new Set();
   let running = false;
 
   const pump = async () => {
     while (waiting.size) {
-      const keys = [...waiting.keys()].slice(0, SMALL_FACE_BATCH);
+      const keys = [...new Set([...first, ...waiting.keys()])].slice(0, SMALL_FACE_BATCH);
+      for (const key of keys) first.delete(key);
       /** @type {Record<string, string>} */
       let faces = {};
       try {
@@ -57,11 +60,12 @@ export function createSmallFaceClient({ send, later = (cb) => { setTimeout(cb, 3
   const client = {
     /** もう描いてある顔。無ければ ''。 @param {string} key */
     get: (key) => known.get(key) || '',
-    /** @param {string} key @returns {Promise<string>} 描けなければ '' */
-    request(key) {
+    /** @param {string} key @param {boolean} [urgent] 待っている人より先に描く @returns {Promise<string>} 描けなければ '' */
+    request(key, urgent = false) {
       const hit = known.get(key);
       if (hit) return Promise.resolve(hit);
       return new Promise((resolve) => {
+        if (urgent) first.add(key);
         const list = waiting.get(key);
         if (list) list.push(resolve);
         else waiting.set(key, [resolve]);
@@ -75,11 +79,12 @@ export function createSmallFaceClient({ send, later = (cb) => { setTimeout(cb, 3
      * @param {HTMLImageElement} img
      * @param {string} key
      * @param {() => void} fallback
+     * @param {boolean} [urgent]
      */
-    paint(img, key, fallback) {
+    paint(img, key, fallback, urgent = false) {
       const hit = known.get(key);
       if (hit) { img.src = hit; return; }
-      void client.request(key).then((url) => {
+      void client.request(key, urgent).then((url) => {
         if (img.hasAttribute('src')) return; // 待つ間に本人のアイコンが入った
         if (url) img.src = url;
         else fallback();

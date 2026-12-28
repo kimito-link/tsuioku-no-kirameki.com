@@ -6,6 +6,8 @@
 //   (2026-12-28 ツイキャスの本物のページ: 23人が座った0.6秒後に1人になり、117秒で143人中32人の席の番号が変わった)。
 // 集計に入ったら手放す。いつまでも入らない人(記録しない設定など)は、最後に話してから HOLD_MS で手放す。
 
+import { ageMsOf } from './timeAuthority.js';
+
 /** 記録のまとめ書きを待つ長さ。集計(30秒おき)が数回まわれば足りる */
 export const VENUE_SPOKEN_HOLD_MS = 5 * 60_000;
 
@@ -38,7 +40,7 @@ export function createVenueSpokenHold() {
      */
     appendTo(rows, recorded, nowMs, isExcluded) {
       for (const [userId, row] of held) {
-        if (recorded.has(userId) || isExcluded(userId) || nowMs - row.capturedAt > VENUE_SPOKEN_HOLD_MS) held.delete(userId);
+        if (recorded.has(userId) || isExcluded(userId) || (ageMsOf(row.capturedAt, nowMs) || 0) > VENUE_SPOKEN_HOLD_MS) held.delete(userId);
       }
       if (!held.size) return /** @type {Array<R | HeldRow>} */ (rows);
       const seated = new Set(rows.map((r) => String(r?.userId || '').trim()));

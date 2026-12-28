@@ -35,8 +35,8 @@ describe('venue avatar retry wiring (venueBar.js §C-1b/1c/1d)', () => {
     expect(venueBarSrc).toContain('retryFaces: () => { venueAvatarLoadGuard.retrySweep(root, Date.now()); }');
   });
 
-  it('composeVenueBaseRowsが鏡capturedAt前進時にclearTimedOutFailures(timeout種別のみ)を呼ぶ', () => {
-    const start = venueBarSrc.indexOf('const composeVenueBaseRows = (candidates, fallbackRows) => {');
+  it('composeRecordedVenueRowsが鏡capturedAt前進時にclearTimedOutFailures(timeout種別のみ)を呼ぶ', () => {
+    const start = venueBarSrc.indexOf('const composeRecordedVenueRows = (candidates, fallbackRows) => {');
     expect(start).toBeGreaterThanOrEqual(0);
     const end = venueBarSrc.indexOf('\n  };', start);
     const block = venueBarSrc.slice(start, end);

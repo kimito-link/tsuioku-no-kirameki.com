@@ -176,6 +176,11 @@ describe('コメント', () => {
     expect(a?.login).toBe('');
     expect(b?.channelId).toBe('ww:n:たぬきB');
     // 本物の形: 匿名の印はコメントの直下
+    // 2026-12-28 PC 実測: 「きつねN号」は印が全部 false のまま、全員が id 1184
+    const fox = (/** @type {number} */ n) => parseWwComment({ id: 20 + n, anonymized: false, is_tanuki: false, comment_type: 'BY_PUBLIC', user: { id: 1184, name: `きつね${n}号`, user_path: 'w:きつね' }, message: 'x' }, { liveId: '1' });
+    expect([fox(10)?.channelId, fox(35)?.channelId]).toEqual(['ww:n:きつね10号', 'ww:n:きつね35号']);
+    const real = parseWwComment({ id: 60, user: { id: 777, name: '花火2号', user_path: 'w:hanabi2' }, message: 'x' }, { liveId: '1' });
+    expect(real?.channelId).toBe('ww:777');
     const c = parseWwComment({ id: 12, anonymized: true, is_tanuki: true, user: { id: 1, name: 'たぬきC', user_path: 'w:shared' }, message: 'z' }, { liveId: '1' });
     expect(c?.channelId).toBe('ww:n:たぬきC');
     expect(c?.login).toBe('');

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createVenueSpokenHold, VENUE_SPOKEN_HOLD_MS } from './venueSpokenHold.js';
 import { buildVenueSeating } from './venueSeats.js';
@@ -21,9 +22,9 @@ describe('話したばかりの人の席', () => {
 
   it('集計に入った人・配信者・消された人・話してから長い人は手放す', () => {
     const hold = createVenueSpokenHold();
-    hold.note([{ userId: 'in' }, { userId: 'caster' }, { userId: 'x' }], 0);
+    hold.note([{ userId: 'in' }, { userId: 'caster' }, { userId: 'x' }], 1);
     expect(ids(hold.appendTo([], new Set(['in']), 10, (id) => id === 'caster'))).toEqual(['x']);
-    expect(hold.appendTo([], new Set(), VENUE_SPOKEN_HOLD_MS + 1, none)).toEqual([]);
+    expect(hold.appendTo([], new Set(), VENUE_SPOKEN_HOLD_MS + 2, none)).toEqual([]);
   });
 
   it('集計が追いつくまで席の番号が変わらない', () => {
@@ -40,5 +41,12 @@ describe('話したばかりの人の席', () => {
       expect(seatOf(second, id)).toBe(seatOf(first, id));
       expect(seatOf(third, id)).toBe(seatOf(first, id));
     }
+  });
+
+  it('会場は、話した人を控えに入れ、席の行を作り直すたびに控えを通す', () => {
+    const bar = readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
+    expect(bar).toMatch(/spokenHold\.note\(allSpeeches, nowMs\);\s+baseRows = mergeSpeakersIntoVenueRows\(/);
+    expect(bar.match(/composeRecordedVenueRows\(/g), '控えを通さずに席の行を作らない').toHaveLength(1);
+    expect(bar).toContain('spokenHold.appendTo(composeRecordedVenueRows(candidates, fallbackRows)');
   });
 });

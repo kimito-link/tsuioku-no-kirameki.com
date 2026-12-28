@@ -5,6 +5,7 @@
  */
 import { testOffline as test, expect } from './fixtures.js';
 import { NICO_PEOPLE, PERSON_PAGES, blankOutsidePages, chatItemsOf } from './personPages.js';
+import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 import { influenceKeysForPerson } from '../../src/lib/influentialViewer.js';
 
 const LV = 'lv348877002';
@@ -61,6 +62,31 @@ for (const s of PERSON_PAGES) {
     const want = await writeCounts(sw, s.people);
     await page.goto(`${base}/yt-sidepanel.html`);
     await checkLane(page, want, s.service);
+  });
+}
+
+/** コメントの無い、ギフトだけの人も応援した人。会場と横の欄で同じ人が同じ順に並ぶ(2026-12-28 ミクチャの本物のページ: 会場の8人が全員、横の欄に居なかった) */
+for (const service of ['twitch', 'kick', 'showroom', 'tiktok']) {
+  test(`${service}: ギフトだけの人も、影響力の順位が会場と横の欄で同じになる`, async ({ context }) => {
+    const s = PERSON_PAGES.find((x) => x.service === service) || PERSON_PAGES[0];
+    await blankOutsidePages(context);
+    const sw = await extWorker(context);
+    const base = sw.url().replace(/\/[^/]*$/, '');
+    const helper = await context.newPage();
+    await helper.goto(`${base}/status.html`);
+    const items = chatItemsOf(s).map((it, i) => (i === 0 ? { ...it, text: 'ギフト', kind: 'superchat', amount: 100, currency: 'JPY', giftName: 'ギフト' } : it));
+    await helper.evaluate(([videoId, list]) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId, items: list, claimActive: true } }), /** @type {const} */ ([s.key, items]));
+    const want = await writeCounts(sw, s.people);
+    expect(want.length).toBeGreaterThan(1);
+    const panel = await context.newPage();
+    await panel.goto(`${base}/yt-sidepanel.html`);
+    await checkLane(panel, want, service);
+    await expect(panel.locator('#northStarLaneBody-influenceRanking .nl-top-support-rank__count').last(), 'コメントの無い人に「0件」と出さない').toHaveText('応援');
+    const venue = await context.newPage();
+    await venue.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(s.key)}`);
+    await venue.locator('.nlsb-topbar-mode[data-mode="influence"]').click({ timeout: 30_000 });
+    const names = () => venue.locator('.nlsb-topbar-cell .nl-story-userlane-meta').allTextContents();
+    await expect.poll(async () => (await names()).map((n) => n.trim()), { timeout: 20_000 }).toEqual(want.map((n) => expect.stringContaining(n.replace(/^@/, ''))));
   });
 }
 
