@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (357)
+- 📁 **.cross-review/** (358)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -379,6 +379,7 @@
   - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
   - `20261228-258ed40f.json`
+  - `20261228-2825c56b.json`
   - `20261228-283f2868.json`
   - `20261228-2a8ab97b.json`
   - `20261228-2c4c5409.json`
@@ -1735,7 +1736,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4025)
+- 📁 **src/** (4026)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1772,7 +1773,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (349)
+  - 📁 **extension/** (350)
     - 📁 **popup/** (48)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1885,6 +1886,7 @@
     - `inlineHostMoveProbe.wiring.test.js`
     - `inputAccessibleName.wiring.test.js`
     - `installStyleOnce.js` — 部品の見た目を、その画面に1回だけ足す。
+    - `kouhakuBoardFailure.test.js`
     - `laneInfluenceIdentity.wiring.test.js`
     - `laneMirrorRecordsLastTiled.wiring.test.js`
     - `listVenue.js` — 一覧のページで「🏟 会場モード」を押したら、いま見えている1本を開いて会場を始める(L1・全サービス共通)。

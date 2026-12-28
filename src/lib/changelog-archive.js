@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2670',
+    date: '2026-12-28',
+    summary: 'ミュートを解いたらすぐ読み上げが戻ります',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '声を作っている途中でミュートすると、解いてもしばらく読み上げが戻らないことがあったのを直しました（マイクで話して入力したあとも同じです）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2669',
     date: '2026-12-28',
     summary: '途中から見た配信のレポートが分かりやすくなりました',
