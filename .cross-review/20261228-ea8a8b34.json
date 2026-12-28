@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "ea8a8b34baf64dd5211e9990cc8b3d8a3f7effa3",
+  "base": "88cd607a7dded52e39608eb06f6a48a349233895",
+  "at": "2026-12-28T12:52:27+00:00",
+  "fixedBy": "claude",
+  "what": "会場と PICK UP のどちらを前に出すかを選べるようにした",
+  "why": "PICK UP がいつも会場の前にあり、重なると会場が押せなかった",
+  "focus": "後ろへ回した PICK UP を必ず前へ戻せるか",
+  "files": [
+    ".pending-changelog/venue-pickup-front-back.md",
+    "src/extension/venueBar.js",
+    "src/extension/venueBubblePlacement.wiring.test.js",
+    "src/extension/venueDockLayout.js",
+    "src/extension/venuePickupDrag.js",
+    "src/extension/venuePickupLayer.js",
+    "src/lib/storageKeys.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/venue-pickup-layer.spec.js",
+    "tests/e2e/venue-pickup-size.spec.js",
+    "tests/e2e/venueProbe.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
