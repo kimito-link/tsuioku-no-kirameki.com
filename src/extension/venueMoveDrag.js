@@ -232,6 +232,7 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
     if (!onGrip || maximize.isMaximized()) return;
     e.preventDefault();
     apply({ dx: 0, dy: 0 });
+    stopMoving();
     save();
   });
 }
