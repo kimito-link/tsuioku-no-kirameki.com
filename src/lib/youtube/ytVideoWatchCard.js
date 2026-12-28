@@ -15,6 +15,7 @@ import {
   formatStreamerTakeHomeDisplay,
 } from '../estimatedViewerSpend.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
+import { videoEmotesOfRows } from './ytChatEmote.js';
 import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount } from './ytVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { videoPersonPageUrl } from '../videoWatch/videoPersonPage.js';
@@ -221,7 +222,7 @@ export function buildYtVideoWatchCardModel(input) {
     superThanksCount: thanks.count,
     spend,
     takeHome,
-    behavior,
+    behavior: { ...behavior, ...videoEmotesOfRows(src.videoComments) },
     // v0.1.2294: 横の欄に描く「動画の会場」(顔+本文の吹き出し+気持ちの色+空気の帯)。ニコ動の動画と同じ作り(videoVenueGrid.js)。
     //   前は顔とハンドルだけで本文が出ず、凡例はあるのに席に色が付かなかった。計器はここの数を「出ている数」に使う(pageCaptureGauge.js)
     // v0.1.2308: 保存するのは最初の 24 人だけ。続きは描く側がボタンで 24 人ずつ足す(全員を保存しない)

@@ -518,7 +518,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
   const emotes = Array.isArray(r?.emotes)
     ? r.emotes.filter((e) => e && isEmoteName(e.name) && isSafeEmoteUrl(e.url)).slice(0, 40)
     : [];
-  for (const e of emotes) if (ytEmoteUrl(e.url)) ytEmotesByLv.set(lv, (ytEmotesByLv.get(lv) || new Map()).set(e.name, e.url));
+  noteYtEmotes(lv, emotes);
   return {
     id: String(r?.id || r?.pk || `yt${i}`),
     liveId: lv,
@@ -1781,7 +1781,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     // 動画のカードだけがある動画・録画(ライブとして記録していない)も、疑似 lv から元のページへ戻せるようにする
     for (const k of VIDEO_WATCH_CARD_KEYS) {
       const key = bag?.[k]?.card?.platform === 'niconico' ? '' : videoCardKey(bag?.[k]);
-      if (key) pseudoLvForVideoId(key);
+      if (key) noteYtEmotes(pseudoLvForVideoId(key), bag[k].card?.behavior?.emotes);
     }
     if ((!list || list.includes(KEY_YT_SUMMARIES)) && knownSummaries && Object.keys(knownSummaries).length) {
       bag[KEY_YT_SUMMARIES] = knownSummaries;
@@ -3272,13 +3272,17 @@ function hideNicoOnlyParts() {
 // ---- Twitch・Kick・YouTube の絵文字を画像で見せる(0.1.1928) ----
 // 記録の本文は絵文字の名前(Kappa・KEKW)のまま。コメントの本文が出る所だけ、名前と同じ語を画像に見せる。
 //   印から来た名前は文字に戻さない。画像が読めなければその語だけ消す(空の吹き出しも残さない)。
-/** コメントの本文が出る所(コメビュの一覧・会場の吹き出し・ピン・PICK UP・人の詳細・ホバーの最後の一言) */
+/** コメントの本文が出る所(コメビュの一覧・横の欄の動画の会場・会場の吹き出し・ピン・PICK UP・人の詳細・ホバーの最後の一言) */
 const EMOTE_HOST_SEL =
-  '.nl-tl-row__text, .nlsb-bubble-text, .cv-panel-text, .cv-pin-text, .nlsb-hover-card__last-text, .nlsb-pickup__body';
+  '.nl-tl-row__text, .nlsb-nvv__text, .nlsb-nvv__reply-text, .nlsb-person-detail__comment-text, .nlsb-person-detail__reply-body, .nlsb-bubble-text, .cv-panel-text, .cv-pin-text, .nlsb-hover-card__last-text, .nlsb-pickup__body';
 /** サービス(twitch/kick)→ 名前 → URL @type {Map<string, Map<string, string>>} */
 const emoteDicts = new Map();
 /** YouTube: 配信(疑似 lv)→ 名前 → URL。メンバー限定の名前はチャンネルごとに違う絵なので、その配信の記録の行からだけ覚える @type {Map<string, Map<string, string>>} */
 const ytEmotesByLv = new Map();
+/** @param {string} lv @param {{ name: string, url: string }[] | undefined} emotes */
+function noteYtEmotes(lv, emotes) {
+  for (const e of emotes || []) if (isEmoteName(e.name) && ytEmoteUrl(e.url)) ytEmotesByLv.set(lv, (ytEmotesByLv.get(lv) || new Map()).set(e.name, e.url));
+}
 /** URL → 読めたか(読み込み中は Promise) @type {Map<string, boolean | Promise<boolean>>} */
 const emoteImgState = new Map();
 

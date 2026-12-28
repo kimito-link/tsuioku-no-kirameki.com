@@ -25,13 +25,13 @@ export function ttCommentListUrl(videoId, cursor) {
 
 /**
  * 一覧の返事から行を作る(形が違うものは捨てる)。コメントが無いとき TikTok は comments に null を入れて status_code 0 を返す。
- *   どちらでもない返事(混み合い・断りなど)は読み終わりではなく失敗にして、あとで読み直せるようにする。
+ *   番号が 0 でない返事(空の一覧が付くことがある)や、どちらでもない返事(混み合い・断りなど)は読み終わりではなく失敗にして、あとで読み直せるようにする。
  * @param {any} json
  * @returns {{ rows: TtVodRow[], hasMore: boolean, cursor: number, total: number | null }}
  */
 export function ttVodRowsFromCommentList(json) {
   const none = json?.comments === null && json.status_code === 0;
-  if (!none && !Array.isArray(json?.comments)) throw new Error('tt_comment_list_shape');
+  if ((json?.status_code ?? 0) !== 0 || (!none && !Array.isArray(json?.comments))) throw new Error('tt_comment_list_shape');
   const list = none ? [] : json.comments;
   /** @type {TtVodRow[]} */
   const rows = [];

@@ -472,7 +472,7 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
     hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, endLine: () => videoFeedEndLine({ loaded: 10, hasMore: more }) });
     expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('▼ 続きを見る（コメントの続きを読み込みます）');
     more = false;
-    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, endLine: () => videoFeedEndLine({ loaded: 10, hasMore: more }) });
+    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, endLine: () => videoFeedEndLine({ loaded: 10, hasMore: more, done: !more }) });
     expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('すべて表示しました');
   });
 

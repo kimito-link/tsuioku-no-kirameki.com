@@ -283,7 +283,7 @@ export function askVideoCommentsMore(el, opts = {}) {
 /** 一番下の 1 行。カードが読み込みの状態を持たないときは、進捗バーの残りで見る @param {any} el */
 function boardEndLine(el) {
   const feed = el.__nlsbCommentFeed;
-  if (feed && Object.keys(feed).length) return videoFeedEndLine(feed);
+  if (feed && Object.keys(feed).length) return videoFeedEndLine(el.__nlsbUnreadReplies > 0 ? { ...feed, unreadReplies: el.__nlsbUnreadReplies } : feed);
   return hasMoreVideoComments(el) ? { text: VIDEO_FEED_END_MORE, kind: /** @type {const} */ ('feed') } : { text: VIDEO_FEED_END_DONE, kind: /** @type {const} */ ('done') };
 }
 
@@ -317,6 +317,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       try {
         el.__nlsbBoard = opts.board;
         el.__nlsbCommentFeed = opts.card?.commentFeed || null;
+        el.__nlsbUnreadReplies = Number(opts.card?.unreadReplies) || 0;
         const people = opts.board.contentKind === 'video' ? videoSurfacePeople(opts.board.rows).length : 0;
         if (people > 0) el.dataset.nlSurfacePeople = String(people);
         else delete el.dataset.nlSurfacePeople;

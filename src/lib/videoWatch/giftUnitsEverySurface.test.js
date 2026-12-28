@@ -7,6 +7,8 @@ import { buildVodVideoWatchCardModel } from './videoWatchCard.js';
 import { buildVideoTopSupporters } from './videoTopSupporters.js';
 import { buildVideoVenueGridModel } from '../videoVenueGrid.js';
 import { exportCommentFromStoredRow } from '../youtube/exportStoredComments.js';
+import { accumulatedVideoCard, mergeVideoRecordedRows, videoRecordedCommentId } from './videoRecordedCard.js';
+import { hydrateVideoWatchCardBehavior } from './videoWatchCardStorage.js';
 import { giftRowUnits } from '../youtube/ytMembershipGift.js';
 import { parseWwArchiveComments } from '../whowatch/wwArchiveSeed.js';
 
@@ -61,10 +63,17 @@ describe('1 回で 3 個のギフトは、どの集計でも 3 個', () => {
       expect(saved.map(giftRowUnits)).toEqual([3]);
       expect(saved.map((/** @type {any} */ r, /** @type {number} */ i) => giftRowUnits(exportCommentFromStoredRow(r, i, 'v1')))).toEqual([3]);
 
-      const seats = buildVideoVenueGridModel(card.behavior)?.bands.flatMap((b) => b.seats) || [];
-      expect(seats.map((s) => s.giftCount).sort()).toEqual([0, 3]);
-      const top = buildVideoTopSupporters(card.behavior).map((x) => x.participant).find((p) => p.giftCount > 0);
-      expect(top).toMatchObject({ hasGift: true, giftCount: 3 });
+      // 記録に残してカードを作り直したあと、控えから戻したあと、個数の無い前の版の控えへ読み足したあと
+      const observed = card.videoRows.map((/** @type {any} */ r) => ({ ...r, id: videoRecordedCommentId({ officialId: r.id }) }));
+      const rows = JSON.parse(JSON.stringify(mergeVideoRecordedRows([], observed)));
+      const kept = JSON.parse(JSON.stringify(accumulatedVideoCard(null, { ...card, videoId: '1' }, rows, 'k')));
+      const old = rows.map((/** @type {any} */ { giftCount: _, ...r }) => r);
+      for (const behavior of [card.behavior, kept.behavior, hydrateVideoWatchCardBehavior(kept, rows), hydrateVideoWatchCardBehavior(kept, mergeVideoRecordedRows(old, rows))]) {
+        const seats = buildVideoVenueGridModel(behavior)?.bands.flatMap((b) => b.seats) || [];
+        expect(seats.map((s) => s.giftCount).sort()).toEqual([0, 3]);
+        const top = buildVideoTopSupporters(behavior).map((x) => x.participant).find((p) => p.giftCount > 0);
+        expect(top).toMatchObject({ hasGift: true, giftCount: 3 });
+      }
     });
   }
 });

@@ -237,6 +237,7 @@ export function videoLoadState(card) {
   if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
   // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
   if (phase === 'full') return { state: 'done', label: '上限まで読み込みました' };
+  if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'done', label: '親コメントは最後まで読みました' };
   if (phase === 'done') return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
   if (phase === 'loading') return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない

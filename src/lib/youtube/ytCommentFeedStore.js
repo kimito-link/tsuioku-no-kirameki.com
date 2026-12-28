@@ -3,6 +3,7 @@
 //   読んで postMessage で渡してくる。ここでは commentId で重複を除き、届いた順に並べるだけ(通信・タイマー・Observer なし)。
 //   持つのは「いま見ている動画」1本だけ(別の動画に移ったら捨てる)。
 
+import { giftRowUnits } from './ytMembershipGift.js';
 import { isYtChannelId } from './ytVideoWatchMeta.js';
 
 /** 1 動画でためるコメントの上限(これを超えたら足さない・正直に「読み込み済み N 件」と出す) */
@@ -148,6 +149,7 @@ export function ytAuthorsFromCommentRows(comments) {
     const key = String(c.channelId || c.handle || (c.name ? `name:${c.name}` : '')).trim();
     if (!key) continue;
     const prev = by.get(key);
+    const gifts = c.paid === true ? Math.max(1, Math.floor(giftRowUnits(c))) : 0;
     if (!prev) {
       by.set(key, {
         channelId: String(c.channelId || ''),
@@ -158,6 +160,7 @@ export function ytAuthorsFromCommentRows(comments) {
         ...(c.avatarUrl ? { avatarUrl: String(c.avatarUrl) } : {}),
         ...(c.commentId ? { commentId: String(c.commentId) } : {}),
         commentCount: 1,
+        ...(gifts ? { giftCount: gifts } : {}),
         ...(c.postedAtMs ? { postedAtMs: c.postedAtMs } : {}),
         ...(c.pageAgeMs != null ? { pageAgeMs: c.pageAgeMs } : {}),
         ...(c.heart === true && Number(c.replyLevel) === 0 ? { creatorHeart: true } : {}),
@@ -166,6 +169,7 @@ export function ytAuthorsFromCommentRows(comments) {
       continue;
     }
     prev.commentCount = (Number(prev.commentCount) || 0) + 1;
+    if (gifts) prev.giftCount = (prev.giftCount || 0) + gifts;
     if (!prev.avatarUrl && c.avatarUrl) prev.avatarUrl = String(c.avatarUrl);
     if (c.verified === true) prev.verified = true;
     if (c.postedAtMs && (!prev.postedAtMs || c.postedAtMs > prev.postedAtMs)) prev.postedAtMs = c.postedAtMs;

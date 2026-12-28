@@ -90,6 +90,14 @@ describe('createVenueStatSelfPoller(重くしない)', () => {
     expect(p.diag().built).toBe(2);
   });
 
+  it('取り直した材料に付いた記録の数を、頼んだ時の古い数より先に使う', async () => {
+    const onSnap = vi.fn();
+    const p = createVenueStatSelfPoller({ fetchSource: async () => ({ snapshot: ytSnap({ recordedCountHint: 12 }) }), onSnap });
+    p.tick(NOW, { liveId: 'lv900000001', mirrorFresh: false, recordedCount: 10 });
+    await flush();
+    expect(onSnap.mock.calls[0][0].recordsText).toBe('12');
+  });
+
   it('取れなかった(例外・null)とき会場を止めず、次の間隔でまた試す', async () => {
     let n = 0;
     const fetchSource = vi.fn(async () => { n += 1; if (n === 1) throw new Error('x'); return null; });

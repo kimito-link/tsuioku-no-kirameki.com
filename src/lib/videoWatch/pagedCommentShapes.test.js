@@ -25,8 +25,23 @@ describe('コメント一覧の返事の形', () => {
         await feed.ensure(s.id);
         const st = feed.feedState(s.id);
         expect(videoFeedPhase(st)).toBe('failed');
-        expect(videoFeedEndLine(st).text).toBe('▼ 続きを読めませんでした。もう一度読む');
+        expect(videoFeedEndLine(st).text).toBe('▼ コメントを読めませんでした。もう一度読む');
       });
     }
   }
+
+  it('tiktok: 番号が異常なら、空の一覧が付いていても失敗', async () => {
+    const feed = SERVICES[0].make({ status_code: 5, comments: [], has_more: 0, cursor: 0 });
+    await feed.ensure(SERVICES[0].id);
+    expect(videoFeedPhase(feed.feedState(SERVICES[0].id))).toBe('failed');
+  });
+  it.each([['次の場所が無い', 0], ['次の場所が進まない', 20]])('tiktok: 続きがあるのに%sなら、読めた行を残して失敗', async (_name, cursor) => {
+    const comments = [{ cid: '1', text: 'あ', create_time: 1_798_000_000, user: { uid: '9', unique_id: 'a' } }];
+    const { id, make } = SERVICES[0];
+    const feed = make({ status_code: 0, has_more: 1, cursor, comments });
+    await feed.more(id);
+    expect(feed.rows(id)).toHaveLength(1);
+    expect(videoFeedPhase(feed.feedState(id))).toBe('failed');
+    expect(videoFeedEndLine(feed.feedState(id)).text).toBe('▼ 続きを読めませんでした。もう一度読む');
+  });
 });

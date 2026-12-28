@@ -75,9 +75,9 @@ describe('v0.1.2375 TikTok 動画のコメント(一覧の口)', () => {
     const feed = createTtVodCommentFeed({ gapMs: 0, maxRows: 30, fetchJson: async () => page(0, 20, 1) });
     const id = '6718335390845095173';
     await feed.ensure(id);
-    await feed.more(id); // カーソルが進まないので終わり
+    await feed.more(id); // 続きがあると言うのにカーソルが進まない: 止めるが、読み終わりとは言わない
     expect(feed.rows(id).length).toBe(20);
-    expect(feed.feedState(id).done).toBe(true);
+    expect(feed.feedState(id)).toMatchObject({ done: false, error: 'read_failed' });
   });
 
   it('読めた行は会場・横の欄の人(本文つき)になる', () => {

@@ -332,7 +332,9 @@ export function createVenueVideoGrid(deps) {
   };
   const feedState = () => {
     try {
-      return deps.commentFeed ? deps.commentFeed.getState() : null;
+      const st = deps.commentFeed ? deps.commentFeed.getState() : null;
+      const unreadReplies = videoGridLastBoard?.unreadReplies;
+      return st && unreadReplies > 0 ? { ...st, unreadReplies } : st;
     } catch {
       return null;
     }
@@ -372,8 +374,8 @@ export function createVenueVideoGrid(deps) {
     if (videoGridOn && rest > 0) {
       show(`${VIDEO_GRID_MORE_SEATS_PREFIX}（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
-      const reading = ['loading', 'retrying'].includes(videoFeedPhase(st));
-      if (videoGridPainted.length > 0 || reading || videoCommentFeedMore(st, { pageTotal: pageTotal() })) {
+      const told = ['loading', 'retrying', 'failed', 'wall'].includes(videoFeedPhase(st)); // まだ誰も出せていなくても、理由ともう一度読むボタンは出す
+      if (videoGridPainted.length > 0 || told || videoCommentFeedMore(st, { pageTotal: pageTotal() })) {
         const end = st ? videoFeedEndLine(st) : { text: VIDEO_FEED_END_DONE, kind: 'done' };
         show(end.text, end.kind);
       }
@@ -504,7 +506,7 @@ export function createVenueVideoGrid(deps) {
     // v0.1.2354: 開いた直後に最初の 1 ページを読んでいるあいだは「読み込み中」。読めなかったときだけ今までの案内(ショートの「コメントボタンを押す」等)
     const st = feedState();
     const none = videoHasNoComments(st, board?.commentTotal);
-    const loading = !none && (!!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.needsOpen && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
+    const loading = !none && (!!(st && (st.loading || st.retrying)) || (!!videoGridPrimedKey && !!st && !st.needsOpen && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full));
     const text = loading ? VIDEO_GRID_LOADING_CAPTION : none ? VIDEO_NO_COMMENTS_TEXT : hint;
     setTextWithLoading(videoGridCaption, text);
     setTextWithLoading(videoGridEmpty, text);
@@ -567,8 +569,8 @@ export function createVenueVideoGrid(deps) {
   let videoGridHeatStep = () => 0;
   /** @param {any} seat */
   const seatHeatScore = (seat) => reactionHeatScore({ likes: seat.likeTotal, replies: seat.replyCount });
-  /** Twitch・Kick で覚えた絵文字(名前 → 画像)。ほかのサービスは空 */
-  const emoteMap = () => new Map(Object.entries(deps.emoteDict?.() || {}));
+  /** 絵文字(名前 → 画像)。Twitch・Kick はサービスごとに覚えた物、YouTube はこの動画のコメントにある物 */
+  const emoteMap = () => new Map([...Object.entries(deps.emoteDict?.() || {}), .../** @type {{ name: string, url: string }[]} */ (videoGridLastBoard?.emotes || []).map((e) => /** @type {[string, string]} */ ([e.name, e.url]))]);
   /** 席を描いたあとに覚えた絵文字を、まだ文字だけの吹き出しにも当てる */
   const repaintEmotes = () => {
     const dict = videoGridOn ? emoteMap() : null;
@@ -677,7 +679,7 @@ export function createVenueVideoGrid(deps) {
         if (r.text) {
           const body = document.createElement('span');
           body.className = 'nlsb-vgrid-reply-text';
-          body.textContent = r.text;
+          paintVenueBubbleText(body, r.text, splitTextByEmotes(r.text, emoteMap()));
           line.appendChild(body);
         }
         const img = /** @type {HTMLImageElement | null} */ (line.querySelector('img.nl-reply-author__face'));

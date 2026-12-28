@@ -137,7 +137,9 @@ function jewelGiftToRecord(g) {
  * get_live_chat_replay の返事から、記録の形の配列と次の続き番号を取り出す。
  * ジュエルのギフトは時刻が入っていないので、再生位置と一緒に gifts で返す。startMs は再生位置 0 の時刻(分からなければ 0)。
  * @param {any} json
- * @returns {{ items: any[], gifts: Array<{ offsetMs: number, record: any }>, next: string, lastOffsetMs: number, startMs: number }}
+ * next は順番に読む続き、seek は「再生位置を指定して取り直す」種類。途中の返事には両方あり、最後の返事には seek だけが残る
+ *   (2026-12-28 会社PC・終わった配信7本。seek を送ると頭へ戻る)。
+ * @returns {{ items: any[], gifts: Array<{ offsetMs: number, record: any }>, next: string, seek: string, lastOffsetMs: number, startMs: number }}
  */
 export function ytReplayResponseToRecords(json) {
   const cont = json?.continuationContents?.liveChatContinuation || {};
@@ -166,14 +168,7 @@ export function ytReplayResponseToRecords(json) {
       if (!startMs && off > 0 && rec.postedAtMs > 0) startMs = rec.postedAtMs - off;
     }
   }
-  let next = '';
-  for (const c of Array.isArray(cont.continuations) ? cont.continuations : []) {
-    // 最初の返事のあとは「再生位置を指定して取り直す」種類(playerSeek)が来て、そこから頭から順に進む
-    const v = c?.liveChatReplayContinuationData?.continuation || c?.playerSeekContinuationData?.continuation || '';
-    if (v) {
-      next = String(v);
-      break;
-    }
-  }
-  return { items, gifts, next, lastOffsetMs, startMs };
+  const conts = Array.isArray(cont.continuations) ? cont.continuations : [];
+  const pick = (/** @type {string} */ kind) => String(conts.find((/** @type {any} */ c) => c?.[kind]?.continuation)?.[kind].continuation || '');
+  return { items, gifts, next: pick('liveChatReplayContinuationData'), seek: pick('playerSeekContinuationData'), lastOffsetMs, startMs };
 }

@@ -544,6 +544,8 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
     movedSocket.send(frame([['WebcastChatMessage', roomChat(MOVED_ROOM, `6${i}`, `つづけて${i}`, `つづけて${i}`, T0 + 9000 + i), 9001 + i]]));
     await page.waitForTimeout(700);
   }
+  // 保存と会場の表示は別々に見る(どちらが遅れたか分かるように)
+  await expect.poll(async () => (await readMoved()).filter((/** @type {string} */ r) => /:つづけて[01]:/.test(r)).length, { timeout: 5_000 }).toBe(2);
   await expect.poll(records, { timeout: 5_000 }).toBe(quietBefore + 2);
   // 計器は2秒ごとにまとめて書く
   await expect.poll(ttDiag, { timeout: 10_000 }).toMatchObject({ ownSent: 1, ownAccepted: 2, ownAdded: 2, ownNoViewer: 0 });

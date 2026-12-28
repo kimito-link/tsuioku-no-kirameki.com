@@ -1,0 +1,66 @@
+{
+  "reviewedSha": "19345fff9cc0f542a58c2fd319cfa4cd9507fd0c",
+  "base": "f823b7e104a9cbf337c45f9b4e059f11f466a35d",
+  "at": "2026-12-28T02:20:13+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の録画チャットの埋め直しを最後まで読めたときだけ完了にし途中から再開する・ギフトの取りこぼし・会場の終わりの行・TikTok のエラー応答・動画コメントの絵文字",
+  "why": "記録やギフトが抜けたまま完了と出ていた",
+  "focus": "readYtReplayChat の終わりの判定と再開、pagedCommentFeed の失敗、videoFeedEndLine の状態の分け方、絵文字の文字位置",
+  "files": [
+    ".pending-changelog/gifts-and-honest-endings.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/platform/streamEmotes.js",
+    "src/lib/tiktok/ttVodCommentFeed.js",
+    "src/lib/tiktok/ttVodCommentFeed.test.js",
+    "src/lib/venueStatCardsSelf.js",
+    "src/lib/venueStatCardsSelf.test.js",
+    "src/lib/videoWatch/giftUnitsEverySurface.test.js",
+    "src/lib/videoWatch/pagedCommentFeed.js",
+    "src/lib/videoWatch/pagedCommentShapes.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoCommentRows.js",
+    "src/lib/videoWatch/videoLoadDoneCue.test.js",
+    "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoWatchCardStorage.js",
+    "src/lib/youtube/ytChatEmote.js",
+    "src/lib/youtube/ytChatEmote.test.js",
+    "src/lib/youtube/ytCommentFeedStore.js",
+    "src/lib/youtube/ytCommentNextPage.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.test.js",
+    "src/lib/youtube/ytReplayChatJson.js",
+    "src/lib/youtube/ytSideCommentFeed2308.test.js",
+    "src/lib/youtube/ytVenueStandaloneVideo.js",
+    "src/lib/youtube/ytVideoWatchCard.js",
+    "src/lib/youtube/ytVideoWatchMeta.js",
+    "tests/e2e/list-page-no-leftover.spec.js",
+    "tests/e2e/tiktok-recording.spec.js",
+    "tests/e2e/yt-chat-recording.spec.js",
+    "tests/e2e/yt-video-comment-emotes.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
