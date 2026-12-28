@@ -89,6 +89,18 @@ export function createCountedCommentRows(counted) {
   };
 }
 
+/** 読み直しを早める最小の遅れ(件) */
+const FAR_BEHIND_MIN_ROWS = 100;
+
+/**
+ * 記録の本体が、一覧に入れた分よりずっと先へ進んだか。過去のコメントはまとめて本体へ直に入り、テールの新着には出てこない。
+ *   遅れの線を件数の1割にするので、大きな記録ほど読み直しの間があく(遅い PC で続けて読み直さない)。
+ * @param {{ savedNow: number, savedAtRead: number, addedSinceRead: number, shown: number }} counts
+ */
+export function isFarBehindSavedRows({ savedNow, savedAtRead, addedSinceRead, shown }) {
+  return savedNow - savedAtRead - addedSinceRead >= Math.max(FAR_BEHIND_MIN_ROWS, shown / 10);
+}
+
 /**
  * @typedef {{
  *   readDbRecentWithCount: (n: number) => Promise<{ rows: unknown[], total: number }>,

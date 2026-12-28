@@ -28,3 +28,29 @@ test('コメビュ: 記録済みのコメントが読み直されても件数は
   await expect(count).toHaveText('4 件');
   await expect(page.locator('#cvList .nl-tl-row')).toHaveCount(4);
 });
+
+test('コメビュ: 開いたあとに過去のコメントがまとめて記録されたら、1分待たずに件数がそろう', async ({ context }) => {
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  await waitExtensionStorageReady(sw);
+  const base = `chrome-extension://${sw.url().split('/')[2]}`;
+  const lv = 'lv900000013';
+  const rows = Array.from({ length: 600 }, (_, i) => ({
+    id: `p${i}`, commentNo: String(i + 1), text: `過去${i}`, liveId: lv, userId: String(200000 + i), capturedAt: Date.now() - 600_000 + i * 100
+  }));
+  // 本体は書き直さず、後ろに小分けを足していく(commentChunkStore.js)
+  const append = (/** @type {number} */ seq, /** @type {typeof rows} */ part, /** @type {number} */ total) =>
+    sw.evaluate(async (o) => {
+      await chrome.storage.local.set({
+        [`nls_cchunk_${o.lv}_${o.seq}`]: o.part,
+        [`nls_cchunk_index_${o.lv}`]: { v: 1, liveId: o.lv, seqs: Array.from({ length: o.seq + 1 }, (_, i) => i), total: o.total, maxPerChunk: 1000 }
+      });
+    }, { lv, seq, part, total });
+  await append(0, rows.slice(0, 4), 4);
+
+  const page = await context.newPage();
+  await page.goto(`${base}/comeview.html?lv=${lv}`);
+  const count = page.locator('#cvCount');
+  await expect(count).toHaveText('4 件', { timeout: 20_000 });
+  await append(1, rows.slice(4), rows.length);
+  await expect(count).toHaveText('600 件', { timeout: 15_000 });
+});

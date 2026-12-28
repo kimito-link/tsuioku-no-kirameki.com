@@ -2,7 +2,7 @@
 //   別の投稿は連投でも両方残り、同じ投稿の読み直しは1行になる。
 import { describe, expect, it } from 'vitest';
 import { createCommentEntry, mergeNewComments } from './commentRecord.js';
-import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from './comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, isFarBehindSavedRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from './comeviewCanonicalRead.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { normalizeStoredCommentEntries } from './storedCommentEntriesNormalize.js';
 import { createAppliedEntriesMemo } from './appliedEntriesMemo.js';
@@ -110,5 +110,15 @@ describe('コメビュの新着の足し方', () => {
     const s = await screens(body, tail);
     expect(s.comeviewTotal).toBe(body.length + added.length);
     expect(s.pop).toHaveLength(s.comeviewTotal);
+  });
+
+  it('過去のコメントがまとめて本体に入ったら早めに読み直し、もう足した新着の分や少しの遅れでは読み直さない', () => {
+    const at = (/** @type {number} */ savedNow, /** @type {number} */ addedSinceRead, /** @type {number} */ shown) =>
+      isFarBehindSavedRows({ savedNow, savedAtRead: 0, addedSinceRead, shown });
+    expect(at(1973, 0, 4)).toBe(true);
+    expect(at(500, 480, 480)).toBe(false);
+    expect(at(99, 0, 0)).toBe(false);
+    expect(isFarBehindSavedRows({ savedNow: 30_500, savedAtRead: 30_000, addedSinceRead: 0, shown: 30_000 })).toBe(false);
+    expect(isFarBehindSavedRows({ savedNow: 33_000, savedAtRead: 30_000, addedSinceRead: 0, shown: 30_000 })).toBe(true);
   });
 });

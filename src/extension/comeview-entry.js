@@ -52,7 +52,7 @@ import {
 } from '../lib/comeviewWindowGeometry.js';
 import { tailStorageKey, TAIL_MAX_ROWS } from '../lib/commentTailBuffer.js';
 import { checkCreditBadge } from '../lib/supporterAccess.js';
-import { readChunkedComments } from '../lib/commentChunkStore.js';
+import { chunkIndexKey, readChunkedComments } from '../lib/commentChunkStore.js';
 import { createChunkReuse } from '../lib/commentChunkReuse.js';
 import {
   isCommentDbAvailable,
@@ -60,7 +60,7 @@ import {
   readAllCommentsForLive as readAllCommentsFromDb,
   readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
-import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, isFarBehindSavedRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { influenceMarks } from './influenceMarks.js';
@@ -517,6 +517,9 @@ let _unfilteredTimeline = [];
 let _lastCanonicalRows = [];
 /** 件数に入れた行の控え。読み直しのあと、最初の新着が来たときに作る @type {ReturnType<typeof createCountedCommentRows>|null} */
 let _countedRows = null;
+/** 直近の読み直しのときの本体の件数と、そのとき画面に出した件数 */
+let _savedAtRead = 0;
+let _countAtRead = 0;
 const UNFILTERED_TIMELINE_MAX = 3000;
 /** 人の詳細の発言一覧を読む時間の上限(混雑で止まらないように) */
 const USER_DETAIL_READ_TIMEOUT_MS = 6000;
@@ -665,6 +668,8 @@ async function switchToLiveId(nextLiveId) {
   _watchSnapshot = null;
   _lastCanonicalRows = [];
   _countedRows = null;
+  _savedAtRead = 0;
+  _countAtRead = 0;
   _giftRows = [];
   _canonicalReconciled = false;
   _voiceQueue = [];
@@ -2650,6 +2655,7 @@ async function performFullRefresh(forceBottom) {
         giftKey,
         pinKey,
         snapKey,
+        chunkIndexKey(lv),
         COMEVIEW_USER_NOTES_KEY,
         ...PROFILE_CACHE_KEYS
       ]),
@@ -2717,6 +2723,8 @@ async function performFullRefresh(forceBottom) {
     TIMELINE_LIMIT
   );
   _commentCount = canonicalTotal;
+  _countAtRead = canonicalTotal;
+  if (canonicalReadDone) _savedAtRead = savedRowCount(bag[chunkIndexKey(lv)]);
   _canonicalReconciled = true;
   // v0.1.1804: 初回以外は、この全量描画で初めて出る新しいコメントも読む(下の既出登録より先に拾う)。
   const refreshVoiceItems = _initialVoicesPrimed
@@ -2841,12 +2849,27 @@ async function flushDeferredHotSnapshots() {
   processHotSnapshots(tail, gifts);
 }
 
+/** @param {any} index 本体の目次 */
+const savedRowCount = (index) => Number(index?.total) || 0;
+
 async function pollHotSnapshots() {
   if (_paused || document.hidden || !_liveId || _fullRefreshRunning) return;
   const tKey = tailStorageKey(_liveId);
   const giftKey = `nls_gift_events_${_liveId}`;
+  const indexKey = chunkIndexKey(_liveId);
   try {
-    const bag = await chrome.storage.local.get([tKey, giftKey]);
+    const bag = await chrome.storage.local.get([tKey, giftKey, indexKey]);
+    if (
+      isFarBehindSavedRows({
+        savedNow: savedRowCount(bag[indexKey]),
+        savedAtRead: _savedAtRead,
+        addedSinceRead: _commentCount - _countAtRead,
+        shown: _commentCount
+      })
+    ) {
+      await requestFullRefresh();
+      return;
+    }
     processHotSnapshots(
       Array.isArray(bag[tKey]) ? bag[tKey] : [],
       bag[giftKey]
