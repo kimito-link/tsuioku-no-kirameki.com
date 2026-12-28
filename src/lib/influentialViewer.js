@@ -25,11 +25,11 @@ export const INFLUENCE_CACHE_KEYS = Object.freeze([INFLUENCE_CACHE_KEY, INFLUENC
 export const INFLUENCE_ANNOUNCE_KEY = 'nls_influence_announce';
 
 const COUNT_MAX = 2_000_000_000;
-export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt']);
+export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt', 'ig']);
 const PLATFORMS = new Set(INFLUENCE_PLATFORM_CODES);
-const PLATFORM_PREFIX_RE = /^(nico|yt|tw|ww|sr|mx|kk|tc|tt):/i;
+const PLATFORM_PREFIX_RE = /^(nico|yt|tw|ww|sr|mx|kk|tc|tt|ig):/i;
 const FOREIGN_PLATFORM_PREFIX_RE = /^(?:yt|tw|ww|sr|mx|kk|tc|tt|ab|ig):/i;
-const LOWERCASE_PLATFORMS = new Set(['tw', 'kk', 'tc', 'tt']);
+const LOWERCASE_PLATFORMS = new Set(['tw', 'kk', 'tc', 'tt', 'ig']);
 const PERSON_IDENTITY_FIELDS = Object.freeze(['ytChannelId', 'channelId', 'login', 'handle', 'ytKind', 'ytPlatform']);
 
 /**
@@ -395,8 +395,8 @@ export function influenceKeysForPerson(entry) {
   const absorb = (/** @type {unknown} */ raw) => {
     const s = String(raw ?? '').trim();
     if (!s) return;
-    // ABEMA は人のページが無い。Instagram はコメントの応答に人数が無く、プロフィールは取りに行かない
-    if (/^(?:ab|ig):/i.test(s)) {
+    // ABEMA は人のページが無い
+    if (/^ab:/i.test(s)) {
       sawForeignPrefix = true;
       return;
     }
@@ -437,7 +437,7 @@ export function influenceKeysForPerson(entry) {
   const nicoVideo = row.ytPlatform === 'niconico';
   const foreign = namedPlatform || Boolean(row.ytChannelId) || (!nicoVideo && Boolean(row.ytKind || row.ytPlatform));
   // YouTube 動画の DOM コメント投稿者は @handle だけ（UC... 無し）のことがある。他サービス接頭辞が無い @handle は yt:@handle として照合する。
-  const hasNonYtPlatform = sawForeignPrefix || keys.some((key) => /^(?:nico|tw|ww|sr|mx|kk|tc|tt):/.test(key));
+  const hasNonYtPlatform = sawForeignPrefix || keys.some((key) => /^(?:nico|tw|ww|sr|mx|kk|tc|tt|ig):/.test(key));
   if (!hasNonYtPlatform) {
     const handleFields = [row.handle, row.channelId, row.id, row.userId];
     if (row.ytKind) handleFields.push(row.login);
@@ -472,7 +472,7 @@ export function influenceKeysForPerson(entry) {
   }
   if (/^[a-z0-9_]{3,25}$/.test(login)) {
     const hasTw = keys.some((key) => key.startsWith('tw:'));
-    const hasOther = sawForeignPrefix || keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk|tc|tt):/.test(key));
+    const hasOther = sawForeignPrefix || keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk|tc|tt|ig):/.test(key));
     if (hasTw || !hasOther) add(`tw:@${login}`);
   }
   return keys;

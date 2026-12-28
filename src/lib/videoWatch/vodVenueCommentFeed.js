@@ -33,12 +33,12 @@ export function publishVodFeedState(doc, videoId, st) {
 /**
  * 入口が、会場からの合図を受ける。
  * @param {Document} doc
- * @param {(mode: 'more' | 'all' | 'stop') => void} cb
+ * @param {(mode: 'more' | 'all' | 'stop' | 'influence') => void} cb
  */
 export function onVodFeedRequest(doc, cb) {
   doc.addEventListener(VOD_FEED_REQUEST_EVENT, (ev) => {
     const mode = String(/** @type {CustomEvent} */ (ev).detail || '');
-    if (mode === 'more' || mode === 'all' || mode === 'stop') cb(mode);
+    if (mode === 'more' || mode === 'all' || mode === 'stop' || mode === 'influence') cb(mode);
   });
 }
 
@@ -65,7 +65,7 @@ export function createVodVenueCommentFeed(doc, deps) {
       } catch { /* 読めなければ「まだ」 */ }
       return {};
     },
-    /** @param {'more' | 'all' | 'stop'} mode */
+    /** @param {'more' | 'all' | 'stop' | 'influence'} mode */
     request(mode) {
       try { doc.dispatchEvent(new CustomEvent(VOD_FEED_REQUEST_EVENT, { detail: mode })); } catch { /* 合図が送れなくても会場は止めない */ }
     },

@@ -159,7 +159,7 @@ describe('応援が届いた瞬間', () => {
     expect(analyzeSupportArrivals({
       platformId: 'twitcasting',
       comments: [{ capturedAt: at, ytKind: 'superchat', ytCurrency: 'TCSCORE', ytAmount: 30, nickname: 'C' }],
-    })?.rows[0].amountText).toBe('30pt');
+    })?.rows[0].amountText).toBe('30スコア'); // 🍡 はスコア(ほかの章と同じ・pt ではない)
   });
 
   it('ニコ生のギフトはギフト記録だけを使い、他のサービスのギフト記録は混ぜない', () => {

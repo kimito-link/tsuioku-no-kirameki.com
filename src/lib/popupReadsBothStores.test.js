@@ -14,6 +14,8 @@ import { appendCommentsToDb, countCommentsForLive, openCommentDb, readAllComment
 import { tailStorageKey } from './commentTailBuffer.js';
 import { readAllCommentsForLive, readCommentsForExport } from './readAllCommentsForLive.js';
 import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
+// background.js が importScripts で読む束の中身(globalThis.__nlsCommentMerge を置く)。
+import '../extension/comment-merge-sw-entry.js';
 
 const LV = 'lv349876543';
 

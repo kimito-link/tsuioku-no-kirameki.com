@@ -143,6 +143,12 @@ describe('buildOverviewText', () => {
       '記録中 2 配信 / 累計 記録 150 件\n公式累計 150 件 (取得率 100%)'
     );
   });
+  // ★B3: 公式が分からない配信の記録を分子に混ぜない(累計 記録は全配信の合計のまま)。
+  it('公式未取得の配信の記録は取得率に入れない(10%を60%と言わない)', () => {
+    expect(buildOverviewText([{ recordedCount: 500, officialCommentCount: null }, { recordedCount: 100, officialCommentCount: 1000 }])).toBe(
+      '記録中 2 配信 / 累計 記録 600 件\n公式累計 1,000 件 (取得率 10%)'
+    );
+  });
   it('公式が 0 のときは公式行を出さない', () => {
     const lives = [{ recordedCount: 10, officialCommentCount: 0 }];
     expect(buildOverviewText(lives)).toBe('記録中 1 配信 / 累計 記録 10 件');

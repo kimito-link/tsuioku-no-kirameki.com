@@ -24,6 +24,9 @@ export const NICO_FLY_COLORS = Object.freeze([
   '#c8a0ff'
 ]);
 
+/** ニコ生の配信にだけ合う言葉。ほかのサービスと動画では「いいね！」にする */
+const NICO_LIVE_PHRASE = 'いいニコ生';
+
 /** @type {readonly string[]} */
 export const NICO_FLY_PHRASES = Object.freeze([
   '888888888',
@@ -35,7 +38,7 @@ export const NICO_FLY_PHRASES = Object.freeze([
   '来たー！',
   'てぇてぇ',
   '応援してる',
-  'いいニコ生',
+  NICO_LIVE_PHRASE,
   'ヾ(＾∇＾)',
   '(*´∀`)',
   'うp主神',
@@ -65,17 +68,20 @@ export function nicoFlyColorAt(index) {
 
 /**
  * @param {number} index
+ * @param {{ nicoLive?: boolean }} [opts] nicoLive=false はニコ生の配信ではない画面
  * @returns {string}
  */
-export function nicoFlyPhraseAt(index) {
-  return NICO_FLY_PHRASES[Math.abs(index) % NICO_FLY_PHRASES.length];
+export function nicoFlyPhraseAt(index, opts) {
+  const phrase = NICO_FLY_PHRASES[Math.abs(index) % NICO_FLY_PHRASES.length];
+  return phrase === NICO_LIVE_PHRASE && opts?.nicoLive === false ? 'いいね！' : phrase;
 }
 
 /**
  * @param {import('./supportCelebration.js').SupportCelebrationSpec} spec
+ * @param {{ nicoLive?: boolean }} [opts]
  * @returns {CelebrationFlyTextLine[]}
  */
-export function flyTextLinesForSupportCelebration(spec) {
+export function flyTextLinesForSupportCelebration(spec, opts) {
   if (!spec) return [];
   const count = flyTextCountForDuration(spec.durationMs);
   /** @type {CelebrationFlyTextLine[]} */
@@ -155,7 +161,7 @@ export function flyTextLinesForSupportCelebration(spec) {
   for (let i = lines.length; i < count; i++) {
     const scroll = i % 3 !== 1;
     lines.push({
-      text: nicoFlyPhraseAt(i),
+      text: nicoFlyPhraseAt(i, opts),
       motion: scroll ? 'scroll' : 'burst',
       color: nicoFlyColorAt(i),
       sizePx: scroll ? 18 + (i % 5) * 4 : 24 + (i % 4) * 6,
@@ -168,9 +174,10 @@ export function flyTextLinesForSupportCelebration(spec) {
 
 /**
  * @param {import('./giftBahamutCelebration.js').GiftBahamutSpec} spec
+ * @param {{ nicoLive?: boolean }} [opts]
  * @returns {CelebrationFlyTextLine[]}
  */
-export function flyTextLinesForGiftBahamut(spec) {
+export function flyTextLinesForGiftBahamut(spec, opts) {
   if (!spec) return [];
   const count = flyTextCountForDuration(spec.durationMs);
   /** @type {CelebrationFlyTextLine[]} */
@@ -193,7 +200,7 @@ export function flyTextLinesForGiftBahamut(spec) {
 
   for (let i = lines.length; i < count; i++) {
     lines.push({
-      text: nicoFlyPhraseAt(i + 3),
+      text: nicoFlyPhraseAt(i + 3, opts),
       motion: i % 2 === 0 ? 'scroll' : 'burst',
       color: nicoFlyColorAt(i),
       sizePx: 20 + (i % 6) * 4,

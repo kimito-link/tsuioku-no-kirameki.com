@@ -265,6 +265,30 @@ describe('createLiveAggregateComments', () => {
   });
 });
 
+describe('ギフトや加入だけの人(keepSupportOnly)', () => {
+  const rows = [
+    { id: '1', userId: 'u1', nickname: 'はな', text: 'こんにちは', capturedAt: 1, ytKind: 'text' },
+    { id: '2', userId: 'u2', nickname: 'くにじゅう', text: 'ギフト', capturedAt: 2, ytKind: 'superchat' },
+    { id: '3', userId: 'u1', nickname: 'はな', text: 'ギフト', capturedAt: 3, ytKind: 'superchat' }
+  ];
+
+  it('件数 0 で残り、コメントした人の件数には足さない', () => {
+    const live = createLiveAggregateComments({ requireText: true, keepSupportOnly: true });
+    live(rows.slice(0, 1));
+    expect(live(rows).map((r) => [r.nickname, r.count])).toEqual([['くにじゅう', 0], ['はな', 1]]);
+  });
+
+  it('コメントした人の最後の発言は、ギフトの行では替わらない', () => {
+    const last = (/** @type {any[]} */ list) => aggregateCommentsByUser(list, { requireText: true, keepSupportOnly: true }).find((r) => r.userKey === 'u1');
+    expect(last(rows)).toMatchObject({ lastText: 'こんにちは', lastAt: 1, count: 1 });
+    expect(last([rows[2], rows[0]])).toMatchObject({ lastText: 'こんにちは', lastAt: 1, count: 1 });
+  });
+
+  it('付けなければ、今までどおり入らない', () => {
+    expect(aggregateCommentsByUser(rows, { requireText: true }).map((r) => r.nickname)).toEqual(['はな']);
+  });
+});
+
 describe('名前だけで届いたギフト・広告の人', () => {
   it('内部の番号(gift:ななみ)を表に出さず、名前だけ出す', () => {
     expect(displayUserLabel('gift:ななみ', 'ななみ')).toBe('ななみ');
@@ -272,5 +296,20 @@ describe('名前だけで届いたギフト・広告の人', () => {
     expect(shortUserKeyDisplay('gift:ななみ')).toBe('');
     expect(formatNicknameWithUidFallback('gift:ななみ', '')).toBe('ななみ');
     expect(displayUserLabel('5428353', '○●丸')).toBe('○●丸（5428353）');
+  });
+});
+
+describe('aggregateCommentsByUser trackCharTotals: 累計字数は絵文字を見た目の1文字で数える', () => {
+  it('★「草🌱」+「がんばれ👍🏻」= 7字（UTF-16 の .length だと 11字になっていた）', () => {
+    const rows = aggregateCommentsByUser(
+      [
+        { userId: 'u1', nickname: 'あ', text: '草🌱', capturedAt: 1 },
+        { userId: 'u1', nickname: 'あ', text: 'がんばれ👍🏻', capturedAt: 2 },
+        { userId: 'u2', nickname: 'い', text: 'こんばんは', capturedAt: 3 }
+      ],
+      { requireText: true, trackCharTotals: true }
+    );
+    const byKey = Object.fromEntries(rows.map((r) => [r.userKey, r.totalChars]));
+    expect(byKey).toEqual({ u1: 7, u2: 5 });
   });
 });

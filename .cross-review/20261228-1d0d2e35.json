@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "1d0d2e3560d754eeadbbbddef8b7aeafe6e339f9",
+  "base": "e1ed4a3d75d61b848e633aa3e8f88dccfd3f6240",
+  "at": "2026-12-28T18:05:06+00:00",
+  "fixedBy": "claude",
+  "what": "新しく出たギフト(/live/gifts/)の上の1行を newGiftsMeta.js に移し、記録を始めた日と最後の集計に、見ている今か最後の集計と年が違えば年を付ける(totalSinceDay を使い回す)。最後の集計が /live/ と同じしきい値(freshness・STALE_MIN=60分)を過ぎたら上の1行に古いという注意を添え、一覧の「放送中」を「届いた配信」にする(newGiftsListHtml の stale)。本物の entry を束ねて本物の HTML に描かせる試験と、390/1280 幅の e2e を足した",
+  "why": "集計が止まっても最後の集計の onAir のまま「放送中: 配信名」が残り古いと分からなかった。「12/24 12:00から記録しています」に年が無く、年が明けると何年の 12/24 か分からなかった",
+  "focus": "今年の新しい集計では上の1行と一覧が今までと1文字も変わらないこと(toLocaleString の書き方と totalSinceDay+jstClock の組み立てが同じか)、年を日本時間で数えること(元日0時台)、時計ずれで集計が未来に見えるときに古いと言わないこと",
+  "files": [
+    ".pending-changelog/live-gifts-stale-and-year.md",
+    "src/extension/live-gifts-entry.js",
+    "src/extension/liveGiftsStale.test.js",
+    "src/lib/newGifts.js",
+    "src/lib/newGiftsMeta.js",
+    "tests/e2e/live-gifts-stale.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

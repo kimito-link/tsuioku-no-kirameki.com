@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "2825c56b7c5cb986717e110dbc637162bb10c7cb",
+  "base": "bb7e7eba0d0e284efac20ba4e21190e352466f92",
+  "at": "2026-12-28T20:52:22+00:00",
+  "fixedBy": "claude",
+  "what": "スマホ画面の新着ギフト・読み上げの番組・コメントの送り直し・時系列の空の案内と、イベント順位の失敗時の表示",
+  "why": "サーバー側の直しに画面側が合っていない。時系列を開くと空の案内が上書きする",
+  "focus": "コメントが二重に流れる・送られない経路、拡張側の時系列への影響",
+  "files": [
+    ".pending-changelog/phone-gift-voice-resend.md",
+    "app/live-view-post.js",
+    "app/live-view-realtime.js",
+    "app/live-view-voice.js",
+    "app/live-view.js",
+    "src/extension/kouhakuBoardFailure.test.js",
+    "src/extension/liveEventsPhoneReconnect.test.js",
+    "src/extension/phonePostRetry.test.js",
+    "src/extension/phoneVoiceProgramSwitch.test.js",
+    "src/extension/popup-entry.js",
+    "tests/e2e/phone-confirm-waiting.spec.js",
+    "tsuioku-no-kirameki/assets/js/kouhaku-board.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

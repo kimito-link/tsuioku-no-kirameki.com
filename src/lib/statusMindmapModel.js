@@ -1,5 +1,6 @@
 // @ts-nocheck — 任意の診断 JSON を歩く動的整形(statusFormat.js と同系。厳密型は付けない)
 import { otherServiceNames } from './statusActionAdvisor.js';
+import { comparableCaptureTotals } from './comparableCaptureRate.js';
 
 /**
  * status.html「全体マインドマップ」のツリーモデルを組み立てる純関数(2026-06-18 ユーザー要望)。
@@ -64,17 +65,19 @@ export function buildStatusMindmapModel(data) {
 /** 概要(記録/取得率の要約) */
 function buildOverviewBranch(livesData) {
   const recordedSum = livesData.reduce((a, lv) => a + (num(lv?.recordedCount) || 0), 0);
-  const officialSum = livesData.reduce((a, lv) => a + (num(lv?.officialCommentCount) || 0), 0);
   const recordingCount = livesData.filter((lv) => lv?.recording).length;
   /** @type {MindNode} */
   const node = { label: '概要', badge: 'info', open: true, children: [] };
   node.children.push({ label: '記録中の配信', value: `${recordingCount} 件`, badge: recordingCount > 0 ? 'ok' : 'info' });
   node.children.push({ label: '累計 記録', value: `${recordedSum} 件` });
-  if (officialSum > 0) {
-    const pct = Math.round((recordedSum / officialSum) * 100);
+  // ★B3: 取得率は記録と公式の両方が分かっている配信だけ(comparableCaptureRate.js が正本)。
+  //   「累計 記録」は全配信の合計のまま(事実)。率の括弧内は率の計算に使った分子・分母を出す。
+  const cmp = comparableCaptureTotals(livesData);
+  if (cmp.ratePct != null) {
+    const pct = cmp.ratePct;
     node.children.push({
       label: '取得率(累計)',
-      value: `${pct}% (記録 ${recordedSum} / 公式 ${officialSum})`,
+      value: `${pct}% (記録 ${cmp.recorded} / 公式 ${cmp.official})`,
       badge: pct >= 80 ? 'ok' : pct >= 40 ? 'warn' : 'bad'
     });
   }

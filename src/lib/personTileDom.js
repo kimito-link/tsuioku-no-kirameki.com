@@ -309,6 +309,7 @@ export function collectUnregisteredFaces(root, selector) {
   /** @type {Array<{ where: string, cls: string }>} */
   const out = [];
   for (const img of root.querySelectorAll(selector)) {
+    if (img.closest('.nlsb-entry-proj')) continue; // 席へ飛ぶ演出の間だけの写し(本人の顔は席にある)
     if (!img.getAttribute('src') || nearestNoted(img)) continue; // 顔がまだ入っていない画像(使い回すカードの空きなど)は数えない
     const box = img.parentElement ? img.parentElement.closest('[id]') : null;
     out.push({ where: box ? box.id : 'unknown', cls: String(img.getAttribute('class') || img.tagName.toLowerCase()) });

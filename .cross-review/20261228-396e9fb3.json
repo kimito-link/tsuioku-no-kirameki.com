@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "396e9fb3c2be05b0b1796f463c525b3ead93e29e",
+  "base": "459567b933561107668fcc4dd51731af5ef3e946",
+  "at": "2026-12-28T06:02:07+00:00",
+  "fixedBy": "claude",
+  "what": "24時間を超える配信のマーケ分析で「コメントが集まった時間」の山に日付を付ける",
+  "why": "時刻だけだと1日目と2日目の同じ時刻の山が同じ名前になり、どの日の話か読めなかった",
+  "focus": "山の名前の切り替え(24時間ちょうどは時刻だけ)・日本時間の日付・グラフの2段表示・既存の出力が変わらないこと",
+  "files": [
+    ".pending-changelog/report-peaks-multiday.md",
+    "src/lib/commentPeakBucketsMultiDay.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

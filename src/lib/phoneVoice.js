@@ -53,24 +53,49 @@ export function validateVoiceClip(body) {
   return { no, b64 };
 }
 
+/** 番組の印(lv…・ch… など)。英数字と _ . : - だけ・64文字まで。 */
+const LIVE_ID_RE = /^[a-z0-9_.:-]{1,64}$/;
+
+/**
+ * 2026-12-28: 声に付いてきた番組の印をそろえる(小文字)。無い・形が違うなら ''(=番組なし。声そのものは受ける)。
+ * @param {unknown} v
+ * @returns {string}
+ */
+export function normalizeVoiceLiveId(v) {
+  if (typeof v !== 'string') return '';
+  const s = v.trim().toLowerCase();
+  return LIVE_ID_RE.test(s) ? s : '';
+}
+
 /**
  * 預かっている声(Redis のリスト・新しい順の JSON 文字列)から、after より後の番号を古い順に返す。
  *   壊れた1件は捨てて残りを返す。
+ *   2026-12-28: 声の列はトークンごとに1本で、番組の区別が無かった(PC が次の番組へ移ると前の番組の声が混ざる)。
+ *     いちばん新しい声に番組の印があれば、その番組(スマホが lv を言えばその番組)の声だけを返す。
+ *     いちばん新しい声に印が無い(印を付けない古い拡張が送っている)なら、今までどおり番組で分けない。
  * @param {unknown} raw LRANGE の結果
  * @param {unknown} after スマホが最後に受け取った番号('' なら全部)
+ * @param {unknown} [lv] スマホが映している番組(言わなければ '')
  * @returns {{ no: string, ogg: string }[]}
  */
-export function pickVoiceClipsAfter(raw, after) {
+export function pickVoiceClipsAfter(raw, after, lv) {
   const list = Array.isArray(raw) ? raw : [];
   const a = NO_RE.test(String(after ?? '')) ? Number(after) : -1;
-  /** @type {{ no: string, ogg: string }[]} */
-  const out = [];
-  const seen = new Set();
+  /** @type {{ no: string, b64: string, lv: string }[]} */
+  const clips = [];
   for (const item of list) {
     let v = null;
     try { v = JSON.parse(String(item)); } catch { v = null; }
     const clip = validateVoiceClip(v);
-    if (!clip || Number(clip.no) <= a || seen.has(clip.no)) continue;
+    if (clip) clips.push({ ...clip, lv: normalizeVoiceLiveId(v.lv) });
+  }
+  const newestLv = clips.length ? clips[0].lv : '';
+  const only = newestLv ? normalizeVoiceLiveId(lv) || newestLv : '';
+  /** @type {{ no: string, ogg: string }[]} */
+  const out = [];
+  const seen = new Set();
+  for (const clip of clips) {
+    if ((only && clip.lv !== only) || Number(clip.no) <= a || seen.has(clip.no)) continue;
     seen.add(clip.no);
     out.push({ no: clip.no, ogg: clip.b64 });
   }

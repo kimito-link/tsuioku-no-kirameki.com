@@ -67,3 +67,14 @@ export function rankVideoCommentLikes(people, max = VENUE_TOP_SUPPORTERS_BAR) {
     .sort((a, b) => b.likes - a.likes);
   return sorted.slice(0, max).map((x) => ({ ...x, rank: sorted.findIndex((y) => y.likes === x.likes) + 1, sig: String(x.likes) }));
 }
+
+/**
+ * 横の欄の影響力ランキングの元。並べるのは influenceRanking.js。
+ * @param {any} board
+ * @returns {Array<{ userKey: string, nickname: string, count: number, avatarUrl: string, person: any }>}
+ */
+export function videoInfluencePeople(board) {
+  return (Array.isArray(board?.rows) ? board.rows : [])
+    .filter((/** @type {any} */ r) => isVideoSeatAuthor(r) && !isCreatorRow(r))
+    .map((/** @type {any} */ row) => ({ userKey: String(row.id).trim(), nickname: String(row.name || ''), count: videoRowCommentCount(row), avatarUrl: String(row.avatarUrl || ''), person: row }));
+}

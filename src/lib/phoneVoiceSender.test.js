@@ -19,7 +19,7 @@ describe('createPhoneVoiceSender', () => {
     const s = createPhoneVoiceSender(d);
     expect(await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2) })).toBe(0);
     expect(await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2, 3) })).toBe(1);
-    expect(d.post).toHaveBeenCalledWith({ no: '3', ogg: 'T2dnUw==' });
+    expect(d.post).toHaveBeenCalledWith({ no: '3', ogg: 'T2dnUw==', lv: 'lv1' });
     expect(d.synth.mock.calls[0][0]).toBe('c3');
     expect(s.state()).toBe('ok');
   });
@@ -112,6 +112,41 @@ describe('createPhoneVoiceSender', () => {
     expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 30)))).toBe(0);
     expect(d.post).not.toHaveBeenCalled();
     expect(await sendTick(s, 'lv2', mirror('lv2', ...range(500, 31)))).toBe(1);
+  });
+  // 2026-12-28: サーバーが番組ごとに分けられるよう、声に番組(コメント鏡の配信)を付けて送る。
+  it('声には番組(コメント鏡の配信・小文字)を付けて送る・番組が分からなければ今までどおり付けない', async () => {
+    const d = deps();
+    const s = createPhoneVoiceSender(d);
+    await sendTick(s, 'lv1', mirror('LV9', 1));
+    await sendTick(s, 'lv1', mirror('LV9', 1, 2));
+    expect(d.post.mock.calls.at(-1)[0]).toEqual({ no: '2', ogg: 'T2dnUw==', lv: 'lv9' });
+    const plain = deps();
+    const t = createPhoneVoiceSender(plain);
+    await t.tick({ wanted: true, rows: rows(1) });
+    await t.tick({ wanted: true, rows: rows(1, 2) });
+    expect(plain.post.mock.calls[0][0]).toEqual({ no: '2', ogg: 'T2dnUw==' });
+    expect('lv' in plain.post.mock.calls[0][0]).toBe(false);
+  });
+  it('合成している間に次の番組へ移ったら、前の番組の声は送らない(前の番組の声をスマホで読ませない)', async () => {
+    /** @type {() => void} */
+    let release = () => {};
+    let first = true;
+    const d = deps({
+      synth: vi.fn(async () => {
+        if (first) { first = false; await new Promise((r) => { release = () => r(undefined); }); }
+        return new ArrayBuffer(8);
+      })
+    });
+    const s = createPhoneVoiceSender(d);
+    await sendTick(s, 'lv1', mirror('lv1', 1));
+    const running = sendTick(s, 'lv1', mirror('lv1', 1, 2));
+    await new Promise((r) => setTimeout(r, 0)); // lv1 の 2 を合成している途中
+    expect(await sendTick(s, 'lv2', mirror('lv2', 1))).toBe(0); // 次の番組へ(覚えるだけ)
+    release();
+    expect(await running).toBe(0);
+    expect(d.post).not.toHaveBeenCalled();
+    expect(await sendTick(s, 'lv2', mirror('lv2', 1, 2))).toBe(1);
+    expect(d.post.mock.calls.map((c) => c[0])).toEqual([{ no: '2', ogg: 'T2dnUw==', lv: 'lv2' }]);
   });
   it('VOICEVOX が動いていなければ voicevox_down・縮められなければ no_encoder', async () => {
     const down = createPhoneVoiceSender(deps({ listStyleIds: async () => [] }));

@@ -16,6 +16,7 @@ import '../lib/bootTimelineBoot.js';
 import { buildWatchUrlFromBroadcastId, canonicalBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
 import { chProgramReadIdCandidates } from '../lib/chProgramReadId.js';
 import { createChProgramReadIdCache, loadChProgramAliasBag } from './chProgramReadIdStore.js';
+import { videoInfluencePeople } from '../lib/videoWatch/videoTopSupporters.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
@@ -403,6 +404,7 @@ import {
   flyTextLinesForSupportCelebration,
   flyTextLinesForGiftBahamut
 } from '../lib/celebrationFlyText.js';
+import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import {
   pikaTierForSupportCelebration,
   pikaTierForGiftBahamut,
@@ -541,6 +543,7 @@ import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgram
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
+import { heldRowsWithTail } from '../lib/heldRowsWithTail.js';
 import { createStableDisplayRows } from '../lib/stableDisplayRows.js';
 import { correctBeginBasedVposRowsForSnapshot, vposBaseMsFromSnapshot } from '../lib/vposBase.js';
 import { canReuseDisplayEntriesMemo, displayEntriesMemoKey } from '../lib/displayEntriesMemo.js';
@@ -1883,10 +1886,15 @@ function maybePulseCommentMilestoneStatCard(spec) {
   }, 3200);
 }
 
+/** いま出しているのがニコ生の配信か(ほかのサービスと、ニコニコも含めた動画は false) */
+function isNicoLiveScreen() {
+  return !venuePlatformOfLiveId(watchPopupLastPaintedLiveId) && document.documentElement.getAttribute('data-nl-video-watch') !== '1';
+}
+
 function playSupportCelebrationDomLocal(spec) {
   playSupportCelebrationShower(document, spec, {
     resolveImageUrl: extensionCelebrationAssetUrl,
-    flyTextLines: flyTextLinesForSupportCelebration(spec),
+    flyTextLines: flyTextLinesForSupportCelebration(spec, { nicoLive: isNicoLiveScreen() }),
     pikaTier: pikaTierForSupportCelebration(spec),
     watchPage: false
   });
@@ -1939,7 +1947,7 @@ function playSupportCelebrationDom(spec) {
       const ok = await relayCelebrationToWatchWindow({
         variant: 'support',
         spec,
-        flyTextLines: flyTextLinesForSupportCelebration(spec),
+        flyTextLines: flyTextLinesForSupportCelebration(spec, { nicoLive: isNicoLiveScreen() }),
         pikaTier: pikaTierForSupportCelebration(spec)
       });
       if (ok) {
@@ -1959,7 +1967,7 @@ function playSupportCelebrationDom(spec) {
 function playGiftBahamutDomLocal(spec) {
   playGiftBahamutCelebration(document, spec, {
     resolveImageUrl: extensionCelebrationAssetUrl,
-    flyTextLines: flyTextLinesForGiftBahamut(spec),
+    flyTextLines: flyTextLinesForGiftBahamut(spec, { nicoLive: isNicoLiveScreen() }),
     pikaTier: pikaTierForGiftBahamut(spec),
     watchPage: false
   });
@@ -1974,7 +1982,7 @@ function playGiftBahamutDom(spec) {
       const ok = await relayCelebrationToWatchWindow({
         variant: 'gift_bahamut',
         spec,
-        flyTextLines: flyTextLinesForGiftBahamut(spec),
+        flyTextLines: flyTextLinesForGiftBahamut(spec, { nicoLive: isNicoLiveScreen() }),
         pikaTier: pikaTierForGiftBahamut(spec)
       });
       if (!ok) playGiftBahamutDomLocal(spec);
@@ -3718,7 +3726,8 @@ const watchMetaCache = {
   // v0.1.513: chunkTotal は「この arr が映しているチャンク index.total」。次回 refresh で total が
   //   不変なら全チャンク再読みを skip して再利用する版印（非チャンク経路では null）。
   // readAtMs(heavyRace根治B): この arr を read で得た epoch ms。fresh-read 再利用判定に使う(旧形式は欠落=後方互換)。
-  /** @type {{ lv: string, arr: unknown[], chunkTotal: number|null, readAtMs?: number }|null} */
+  // gap: 使い回す全件とテールの間が抜けている(次に全件を読み直す・heldRowsWithTail.js)。
+  /** @type {{ lv: string, arr: unknown[], chunkTotal: number|null, readAtMs?: number, gap?: boolean }|null} */
   lastCommentsArr: null
 };
 let casterFollowerStorageWatchStarted = false;
@@ -10333,16 +10342,19 @@ function rankInfluenceMark(userKey, influenceId) {
   return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid, ...(influenceId ? { channelId: influenceId } : {}) });
 }
 
-/** 影響力ランキングの元(コメントした人・配信者は抜いた後)。 @type {Array<{ userKey: string, nickname?: string, count: number, avatarUrl?: string }>} */
+/** 影響力ランキングの元(コメントした人・配信者は抜いた後)。 @type {Array<{ userKey: string, nickname?: string, count: number, avatarUrl?: string, person?: unknown }>} */
 let influenceRankingPool = [];
+/** 動画のページの影響力ランキングの元(videoInfluencePeople)。 @type {ReturnType<typeof videoInfluencePeople>} */
+let videoInfluencePool = [];
 
 /** 横の欄の「影響力」の段。並べ方はマーケレポートと同じ(influenceMarks.rankPeople → influenceRanking.js)。 */
 function paintInfluenceRankingLane() {
   const section = document.getElementById('influenceRankingSection');
   const body = document.getElementById('northStarLaneBody-influenceRanking');
   if (!(section instanceof HTMLElement) || !(body instanceof HTMLElement)) return;
+  const pool = document.documentElement.getAttribute('data-nl-video-watch') === '1' ? videoInfluencePool : influenceRankingPool;
   const ranked = influenceMarks()
-    .rankPeople(influenceRankingPool, { personsOf: (r) => [rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0 })
+    .rankPeople(pool, { personsOf: (r) => [r.person || rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0, uidOf: (r) => r.userKey })
     .slice(0, 10);
   if (!ranked.length) {
     if (!section.hidden) section.hidden = true;
@@ -10352,6 +10364,7 @@ function paintInfluenceRankingLane() {
   paintTopSupportRankStyleIntoElement(body, ranked.map((r) => ({ ...r.item, rankHint: r.rank })), {
     noteText: '人数を読めた人だけを並べています',
     unitSuffix: '件',
+    zeroCountText: '応援', // ギフトや加入だけでコメントの無い人
     ariaLabel: '影響力ランキング'
   });
 }
@@ -13111,6 +13124,8 @@ async function refreshSupportActivityTimeline(liveId) {
   }
   const myEpoch = supportTimelineRefreshEpoch;
   const lid = String(liveId || '').trim().toLowerCase();
+  // スマホの画面(app/live-view.js)が鏡から描いた一覧がある。ここには保存した記録が無いので、空の案内で消さない。
+  if (body.dataset.nlFromMirror === '1') return;
   // チャンネル放送(ch…)もコメント・ギフトは ch… のキーで保存されている=同じく読む。
   if (!isBroadcastId(lid)) {
     // watch 未解決はタイムラインを畳んで空に(誤誘導しない)。
@@ -13164,7 +13179,8 @@ async function refreshSupportActivityTimeline(liveId) {
   if (
     myEpoch !== supportTimelineRefreshEpoch ||
     !detailsStillOpen ||
-    currentLid !== lid
+    currentLid !== lid ||
+    body.dataset.nlFromMirror === '1' // 読んでいる間に鏡の一覧が描かれた
   ) {
     return;
   }
@@ -13514,7 +13530,7 @@ async function refreshGiftRankStrip(liveId) {
   });
 }
 
-const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true });
+const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true, keepSupportOnly: true });
 try { /** @type {any} */ (globalThis).__nlRoomsDiag = aggregateRoomsForPaint.diag; } catch { /* 計器 */ }
 // 2026-12-06: 「うしろに足された行だけ数える」控えの計器(appendOnlyRowsFold.js)。
 try { /** @type {any} */ (globalThis).__appendFoldDiag = { selfPosted: selfPostedFoldDiag, recent: recentCommentsByUserFoldDiag, hitsByUid: hitsByUidFoldDiag }; } catch { /* 計器 */ }
@@ -13724,8 +13740,9 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       _nicknameResolveMap.set(room.userKey, room.nickname);
     }
   }
-  const rooms = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
-  influenceRankingPool = rooms;
+  // 影響力は会場と同じく、ギフトだけの人も入れて並べる(2026-12-28 ミクチャ: 会場の8人が全員、横の欄に居なかった)。件数の一覧はコメントした人だけ
+  influenceRankingPool = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
+  const rooms = influenceRankingPool.filter((room) => room.count > 0);
   paintInfluenceRankingLane();
 
   if (!rooms.length) {
@@ -15752,7 +15769,7 @@ async function refresh() {
   _heavyReuseLastReason = heavyReuseDecision.reason || ''; // ★v1341: 0回のとき「なぜ0か」を言うため
   // ★v0.1.1344: 判定は純関数に一本化(旧条件は idbMode||commentsChunked の二重掛けで
   //   非チャンク配信を締め出し、自己修復が構造的に働かなかった。正本=heavyChunkReadReuse.js)。
-  const canReuseHeavyChunkRead = Boolean(cachedHeavy) && heavyReuseDecision.reuse;
+  const canReuseHeavyChunkRead = Boolean(cachedHeavy) && !cachedHeavy.gap && heavyReuseDecision.reuse;
   /** heavy 全件読み完了前はマイルストーン／ギフト Bahamut の誤爆を抑止 */
   let watchPopupHeavyCommentsSettled = canReuseHeavyChunkRead;
   // v0.1.509: 本体は追記専用チャンク（無ければ従来 main にフォールバック）から読む。
@@ -16422,7 +16439,13 @@ async function refresh() {
     if (_bigRecord) await yieldToMainThread();
     arr = await applyStoredCommentEntries(arr, true);
     if (_bigRecord) await yieldToMainThread();
+    const base = arr;
     arr = withTailRows(arr);
+    // チャンクの無い記録(ニコ生以外)は、使い回す全件に新着を移しておく。チャンクの記録は commentChunkTopUp.js が読み足す
+    if (currentChunkTotal == null && watchMetaCache.lastCommentsArr?.lv === lv) {
+      const held = heldRowsWithTail({ base, tailCount: tailDisplayRows.length, merged: arr });
+      if (held.rows || held.gap) watchMetaCache.lastCommentsArr = { ...watchMetaCache.lastCommentsArr, arr: held.rows || base, gap: held.gap };
+    }
     watchPopupHeavyCommentsSettled = true;
     recordStoryUserLaneHeavySettle(_storyUserLaneRenderProbe, STORY_USER_LANE_HEAVY_SETTLE.SETTLED);
     if (wasHeavyPending) {
@@ -21714,6 +21737,7 @@ try {
       // 動画ページの入口に「DOM を読み直して」と頼む(既存の見回りに乗せる)・前面タブは chrome.tabs の既存の知らせで受け取る(v0.1.2244)
       sendToTab: (tabId, msg) => chrome.tabs.sendMessage(tabId, msg), tabs: chrome.tabs, windows: chrome.windows,
       onVideoPage: paintCommentComposeUi,
+      onVideoBoard: (/** @type {any} */ board) => { videoInfluencePool = videoInfluencePeople(board); paintInfluenceRankingLane(); },
       // 2026-12-07(りんく「終わったら効果音ほしい」): 動画のコメントを全部読み終えた瞬間に1回だけ鳴らす(効果音の設定に従う)
       onVideoLoadState: (/** @type {string} */ key, /** @type {string} */ state) => {
         if (!_videoLoadDoneCue.observe(key, state) || !_effectSoundEnabledCache) return;

@@ -73,8 +73,9 @@ describe('スマホの読み上げは、PC が別の配信に移っても新し�
   });
 
   /** PC が声1件を送る(本物の受け口)。 */
-  const pcSend = async (no) => {
-    const res = await call(statusHandler, { method: 'POST', query: { action: 'voice' }, headers: { 'x-device-id': c.deviceId, 'x-write-key': c.writeKey }, body: { no, ogg: 'T2dnUw==' } });
+  const pcSend = async (no, lv) => {
+    const body = lv ? { no, ogg: 'T2dnUw==', lv } : { no, ogg: 'T2dnUw==' };
+    const res = await call(statusHandler, { method: 'POST', query: { action: 'voice' }, headers: { 'x-device-id': c.deviceId, 'x-write-key': c.writeKey }, body });
     expect(res.code).toBe(200);
   };
   /** スマホの取得を本物の受け口へつなぐ。 */
@@ -149,5 +150,53 @@ describe('スマホの読み上げは、PC が別の配信に移っても新し�
     await v.poll();
     await flush();
     expect(played).toEqual(['12']);
+  });
+  // 2026-12-28: 前の番組の声がサーバーに残っていると、スマホはその番号を「鳴らさない番号」として覚え続け、
+  //   新しい番組のコメントが同じ番号まで進むと、その声を読まなかった(前の番組の声が混ざって返っていたため)。
+  //   新しい拡張は声に番組を付けて送る=サーバーは新しい番組の声だけを返す(スマホの WEB版は今のまま)。
+  it('前の番組の声が残っていても、新しい番組のコメントが同じ番号まで進んだらその声を読む(番組を付けて送る拡張)', async () => {
+    for (let no = 5; no <= 14; no += 1) await pcSend(no, OLD_LV);
+    const { v, played } = makePhone();
+    await flush();
+    paint(v, snap(OLD_LV, [12, 13, 14]));
+    await v.poll();
+
+    // 次の番組へ。番号は 1 から。前の番組の声(5〜14)はサーバーに残ったまま。
+    await pcSend(1, NEW_LV);
+    paint(v, snap(NEW_LV, [1]));
+    await v.poll(); // 覚えるだけ
+    for (const no of [2, 3, 4]) await pcSend(no, NEW_LV);
+    await v.poll();
+    await flush();
+    expect(played).toEqual(['2', '3', '4']);
+    // 新しい番組のコメントが、前の番組の声と同じ番号(5・6)に進む。
+    for (const no of [5, 6]) await pcSend(no, NEW_LV);
+    await v.poll();
+    await flush();
+    expect(played).toEqual(['2', '3', '4', '5', '6']);
+  });
+
+  it('★番組を付けない拡張(0.1.2631 の形)なら、サーバーの返し方は今までと同じ', async () => {
+    for (const no of [10, 11]) await pcSend(no);
+    const { v, played } = makePhone();
+    paint(v, snap(OLD_LV, [10, 11]));
+    await flush();
+    await pcSend(12);
+    await v.poll();
+    await flush();
+    expect(played).toEqual(['12']);
+  });
+
+  it('PC が先に次の番組へ移っても、スマホが前の番組を映している間は次の番組の声を鳴らさない', async () => {
+    await pcSend(700, OLD_LV);
+    const { v, played } = makePhone();
+    await flush();
+    paint(v, snap(OLD_LV, [700]));
+    await pcSend(701, OLD_LV);
+    await pcSend(1, NEW_LV);
+    await pcSend(702, NEW_LV);
+    await v.poll();
+    await flush();
+    expect(played).toEqual(['701']);
   });
 });

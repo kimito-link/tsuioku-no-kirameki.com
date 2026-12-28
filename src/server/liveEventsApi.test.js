@@ -69,6 +69,30 @@ describe('api/status ?action=events / realtime(v0.1.1756 Ably)', () => {
     expect((await call(statusHandler, { method: 'POST', headers: auth(c), body: { a: 1 } })).body.realtime).toBe(true);
   });
 
+  it('★ギフトの品名と pt は Ably へ渡す中身に残る(コメントには付けない・知らない欄は捨てる)', async () => {
+    process.env.ABLY_API_KEY = 'app1.key1:secret';
+    const gift = { type: 'gift', no: '', at: 2000, name: '花子', text: '', avatarUrl: '', userId: 'g1', kind: 'gift', itemName: '<b>ロケット</b>', point: 5000, html: '<i>x</i>' };
+    const comment = { type: 'comment', no: '5', at: 1000, name: 'a', text: 'こんにちは', avatarUrl: '', userId: '1', kind: 'comment', itemName: 'x', point: 9 };
+    const r = await sendEvents(auth(c), batch({ events: [comment, gift] }));
+    expect(r.body).toMatchObject({ ok: true, realtime: true, sent: 2 });
+    const [sentComment, sentGift] = JSON.parse(ably[0].body.data).events;
+    expect(sentGift).toEqual({ type: 'gift', no: '', at: 2000, name: '花子', text: '', avatarUrl: '', userId: 'g1', kind: 'gift', itemName: 'bロケット/b', point: 5000 });
+    expect(sentComment).not.toHaveProperty('itemName');
+    expect(sentComment).not.toHaveProperty('point');
+  });
+
+  it('★ストア版 0.1.2631 の PC が送る形(品名と pt なし)は、Ably へ渡す中身が今までと同じ', async () => {
+    process.env.ABLY_API_KEY = 'app1.key1:secret';
+    // 0.1.2631 の mirrorRowToLiveEvent が作る形(8つの欄だけ)。
+    const events = [
+      { type: 'comment', no: '5', at: 1000, name: 'a', text: 'こんにちは', avatarUrl: 'https://x.example/a.jpg', userId: '1', kind: 'comment' },
+      { type: 'gift', no: '', at: 2000, name: '花子', text: '', avatarUrl: '', userId: 'g1', kind: 'gift' }
+    ];
+    const r = await sendEvents(auth(c), batch({ events, dropped: 2 }));
+    expect(r.body).toEqual({ ok: true, realtime: true, sent: 2 });
+    expect(JSON.parse(ably[0].body.data)).toEqual({ liveId: 'lv123', events, dropped: 2 });
+  });
+
   it('鍵が違えば 401・形が違えば 400・上限を超えたら 429(1日・月)', async () => {
     process.env.ABLY_API_KEY = 'app1.key1:secret';
     expect((await sendEvents({ 'x-device-id': c.deviceId, 'x-write-key': 'y'.repeat(43) }, batch())).code).toBe(401);

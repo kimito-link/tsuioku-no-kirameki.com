@@ -598,7 +598,7 @@ function paintSupportTimelineMirror(snap) {
   const items = restoreTimelineItemsForHtml(snap); // 新しい順(desc)・空行除去済み
   if (!items.length) {
     // データ無し=popup の空文言 paint を上書きしない(死に画面回避・:465 と同流儀)。全部出さない設定になったときだけ空の文へ戻す
-    if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; }
+    if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; delete body.dataset.nlFromMirror; }
     return;
   }
   const sig = `${String(snap?.liveId || '')}|${Number(snap?.capturedAt) || 0}|${items.length}|${String(items[0]?.key || '')}`;
@@ -607,6 +607,7 @@ function paintSupportTimelineMirror(snap) {
   try {
     const now = Date.now();
     body.innerHTML = buildSupportTimelineBodyHtml(items, { defaultAvatar: _STRIP_DEFAULT_THUMB, now });
+    body.dataset.nlFromMirror = '1'; // popup の空の案内で上書きさせない(popup-entry.js の refreshSupportActivityTimeline が見る)
     // ギフト集計メタ(件数/pt/贈り主数)を出す。ギフトが無ければ hidden のまま。
     const meta = document.getElementById('supportTimelineGiftMeta');
     if (meta) {

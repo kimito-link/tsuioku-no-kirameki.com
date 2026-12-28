@@ -15,6 +15,7 @@ graph LR
   n_web_status["Web版 状態(スマホ)"]
   n_web_status --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
   n_web_status --> n_src_lib_backfillRinkuNarration_js["lib/backfillRinkuNarration.js"]:::shared
+  n_web_status --> n_src_lib_comparableCaptureRate_js["lib/comparableCaptureRate.js"]:::shared
   n_web_status --> n_src_lib_liveElapsedExtrapolate_js["lib/liveElapsedExtrapolate.js"]
   n_web_status --> n_src_lib_perfDiag_js["lib/perfDiag.js"]:::shared
   n_web_status --> n_src_lib_phoneFetchErrorText_js["lib/phoneFetchErrorText.js"]

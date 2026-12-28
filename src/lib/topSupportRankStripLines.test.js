@@ -618,3 +618,15 @@ describe('公式DOMランキング 同一実URL重複の解消（v0.1.282 実機
     expect(thumbs[1]).toBe(DUP);
   });
 });
+
+describe('ほかのサービスの人の名前', () => {
+  it('英数字だけの長い名前・数字で始まる名前も、番号にせずそのまま出す(ニコ生の内部ラベルの決まりを当てない)', () => {
+    const names = ['abcdefghijklmnopqrstuvwxyz12', '1234abcdefghij'];
+    for (const key of ['UCabcdefghijklmnopqrstuv', '8123456789', 'ig:someone']) {
+      const lines = topSupportRankLineModels(names.map((nickname, i) => ({ userKey: key.slice(0, -1) + i, nickname, count: 2 - i })), { defaultThumbSrc: DEF_THUMB });
+      expect(lines.map((m) => m.nameLine)).toEqual(names);
+    }
+    const [nico] = topSupportRankLineModels([{ userKey: '12345678', nickname: '202408unei_niconico_27', count: 1 }], { defaultThumbSrc: DEF_THUMB });
+    expect(nico.nameLine).toBe('u/12345678');
+  });
+});

@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "1e337c2d2fded22ae360f0dd87922c6496183e98",
+  "base": "c6ee91dc7d6ce0631c43de82030834b65958b6d8",
+  "at": "2026-12-28T14:31:44+00:00",
+  "fixedBy": "claude",
+  "what": "成長メーターで丸めて0になるずれを符号なしの0.0%にした",
+  "why": "過去平均とほぼ同じとき -0.0% や ＋0.0% と出ていた",
+  "focus": "ふつうのずれの字が1文字も変わらないか",
+  "files": [
+    ".pending-changelog/marketing-growth-meter-zero.md",
+    "src/lib/broadcastCrossCompare.js",
+    "src/lib/broadcastCrossCompare.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingGrowthMeterZero.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

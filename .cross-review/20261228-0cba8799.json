@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "0cba8799e20b1959b91e7c29c5dd0ffbd130dc0b",
+  "base": "1841c670c50d0546ab872433e06df3341ff27774",
+  "at": "2026-12-28T15:28:53+00:00",
+  "fixedBy": "claude",
+  "what": "スマホの読み上げの声の列を番組ごとに分ける(拡張が lv を付けて送り、サーバーはいちばん新しい声の番組の分だけ返す)",
+  "why": "声の列に番組の区別が無く、前の番組の声が残って返り、新しい番組の同じ番号のコメントをスマホが読まなかった",
+  "focus": "lv の無い古い拡張(0.1.2631)・今のスマホの WEB版で返し方が変わらないこと、保存の形が足すだけであること",
+  "files": [
+    ".pending-changelog/phone-voice-program-split.md",
+    "api/status.js",
+    "src/extension/phoneVoiceProgramSwitch.test.js",
+    "src/lib/phoneVoice.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/phoneVoiceSender.test.js",
+    "src/server/phoneVoiceApi.js",
+    "src/server/phoneVoiceApi.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

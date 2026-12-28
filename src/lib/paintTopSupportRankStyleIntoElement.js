@@ -79,10 +79,12 @@ function defaultColorScheme() {
  * `nl-top-support-rank` ブロックを el に描画する(popup の paintTopSupportRankStyleIntoElement 本体)。
  *
  * @param {HTMLElement} el
+ * opts.zeroCountText は、件数 0 の人に数の代わりに出す言葉。
  * @param {{ userKey: string; nickname: string; count: number; avatarUrl?: string }[]} rooms
  * @param {{
  *   noteText: string;
  *   unitSuffix: string;
+ *   zeroCountText?: string;
  *   ariaLabel: string;
  *   prependHtml?: string;
  *   beforeNoteHtml?: string;
@@ -111,6 +113,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
   const {
     noteText,
     unitSuffix,
+    zeroCountText = '',
     ariaLabel,
     prependHtml = '',
     beforeNoteHtml = '',
@@ -209,7 +212,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
           ? ''
           : `<span class="nl-top-support-rank__id" title="${idTitle}">${idText}</span>`;
       const inner = `${placeHtml}
-        <span class="nl-top-support-rank__count">${m.count.toLocaleString('ja-JP')}${escapeHtml(unitSuffix)}</span>
+        <span class="nl-top-support-rank__count">${!m.count && zeroCountText ? escapeHtml(zeroCountText) : `${m.count.toLocaleString('ja-JP')}${escapeHtml(unitSuffix)}`}</span>
         <span class="nl-top-support-rank__thumb-wrap"${m.isBroadcaster ? '' : influenceFaceAttr({ userId: m.userKey, channelId: m.influenceId })}>
           <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceTagHtml(m)}
         </span>

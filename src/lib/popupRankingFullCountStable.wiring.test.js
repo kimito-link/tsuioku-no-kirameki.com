@@ -36,7 +36,7 @@ describe('★popup の応援ランキング: 全件で数え、並びを安定�
 
   it('ユーザー別件数は list(全件)から数える', () => {
     expect(body).toContain('aggregateRoomsForPaint(list)');
-    expect(src).toContain('createLiveAggregateComments({ requireText: true })');
+    expect(src).toContain('createLiveAggregateComments({ requireText: true, keepSupportOnly: true })');
     expect(src).not.toContain('sampleMaxEntries');
   });
 

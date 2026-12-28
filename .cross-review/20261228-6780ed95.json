@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "6780ed95c4444446c533e972d726b3ca5bfb1b2e",
+  "base": "459567b933561107668fcc4dd51731af5ef3e946",
+  "at": "2026-12-28T05:29:40+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube 動画のコメントの絵文字の置き場に lh3 を足す",
+  "why": "0.1.2679 の本物のページで :face-red-heart-shape: などが文字のまま出た",
+  "focus": "通す URL の形が広すぎないか",
+  "files": [
+    ".pending-changelog/yt-video-emote-lh3.md",
+    "src/lib/platform/streamEmotes.js",
+    "src/lib/youtube/ytChatEmote.test.js",
+    "tests/e2e/yt-video-comment-emotes.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

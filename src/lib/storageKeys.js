@@ -628,6 +628,9 @@ export const KEY_VENUE_PICKUP_SCALE = 'nls_venue_pickup_scale_v1';
 /** PICK UP のふちで決めた幅(映像に合わせた幅の何倍か)。null・無しは文字の大きさなり */
 export const KEY_VENUE_PICKUP_WIDE = 'nls_venue_pickup_wide_v1';
 
+/** PICK UP を会場の後ろに回しているか(true のときだけ後ろ)。全サービスの会場で同じ。 */
+export const KEY_VENUE_PICKUP_BEHIND = 'nls_venue_pickup_behind_v1';
+
 /** ギフト/広告/順位変動の効果音を鳴らすか(既定 true=ON)。 */
 export const KEY_EFFECT_SOUND_ENABLED = 'nls_effect_sound_enabled_v1';
 

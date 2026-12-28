@@ -20,10 +20,13 @@ const row = (no, userId, name, text) => ({ kind: 'comment', no: String(no), at: 
  */
 async function openLiveView(page, { rows = [row(1, '101', 'はなこ', 'こんばんは')], postAnswers = [], app = false } = {}) {
   await servePhoneDemo(page);
-  const server = { clips: /** @type {{ no: string, ogg: string }[]} */ ([]), voiceReads: 0, posts: /** @type {string[]} */ ([]) };
+  const server = { clips: /** @type {{ no: string, ogg: string }[]} */ ([]), voiceReads: 0, voiceLv: '', posts: /** @type {string[]} */ ([]), postIds: /** @type {string[]} */ ([]) };
   await page.route('**/api/status*', (route) => {
-    if (new URL(route.request().url()).searchParams.get('action') === 'voice') {
+    const q = new URL(route.request().url()).searchParams;
+    if (q.get('action') === 'realtime') return route.fulfill({ json: { ok: true, realtime: true, sseUrl: 'https://realtime.example.invalid/sse', expires: 0 } });
+    if (q.get('action') === 'voice') {
       server.voiceReads += 1;
+      server.voiceLv = q.get('lv') || '';
       return route.fulfill({ json: { clips: server.clips } });
     }
     return route.fulfill({ json: { data: {
@@ -35,12 +38,17 @@ async function openLiveView(page, { rows = [row(1, '101', 'はなこ', 'こん�
   });
   await page.route('**/api/post*', (route) => {
     if (route.request().method() !== 'POST') return route.fulfill({ json: { now: Date.now(), pcSeenAt: Date.now(), states: {} } });
-    server.posts.push(JSON.parse(route.request().postData() || '{}').text);
+    const { id, text } = JSON.parse(route.request().postData() || '{}');
+    server.postIds.push(id);
+    server.posts.push(text);
     const a = postAnswers.shift() || { status: 200, json: { ok: true } };
     return a === 'abort' ? route.abort() : route.fulfill(a);
   });
   await page.addInitScript((inApp) => {
     if (inApp) /** @type {any} */ (window).Capacitor = { isNativePlatform: () => true, isPluginAvailable: () => false, Plugins: {} };
+    // 新着の知らせ(SSE)を手元から流す口
+    class FakeEventSource extends EventTarget { constructor() { super(); /** @type {any} */ (window).sse = this; } close() {} }
+    /** @type {any} */ (window).EventSource = FakeEventSource;
     // 作られた AudioContext と、鳴らし始めた音の長さを覚える(止めて「別アプリへ行った」形を作るため)
     const w = /** @type {any} */ (window);
     w.audio = { list: [], played: [] };
@@ -123,6 +131,43 @@ test('#1230 コメントが送れなかった直後に、3秒待たずに送り�
   expect(server.posts).toEqual(['送り直しの試し', '送り直しの試し']);
 });
 
+test('コメントを送っている途中で通信が切れても、同じ番号で送り直して1件だけになる', async ({ page }) => {
+  const server = await openLiveView(page, { postAnswers: ['abort'] });
+  await expect(page.locator('#lvWebPostBand')).toContainText('PCとつながっています');
+  await page.locator('#commentInput').fill('トンネルの中から');
+  await page.locator('#postCommentBtn').click();
+  await expect(page.locator('#lvWebMyPosts li')).toHaveCount(1, { timeout: 5000 });
+  await expect(page.locator('#lvWebMyPosts')).toContainText('トンネルの中から');
+  expect(server.posts).toHaveLength(2);
+  expect(new Set(server.postIds).size).toBe(1);
+});
+
+test('時系列を開いても、出ていたコメントが「まだありません」に変わらない', async ({ page }) => {
+  await openLiveView(page);
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    const body = /** @type {HTMLElement} */ (document.getElementById('supportTimelineBody'));
+    w.timelineTexts = [body.textContent];
+    new MutationObserver(() => w.timelineTexts.push(body.textContent)).observe(body, { childList: true, subtree: true });
+  });
+  await page.locator('#supportTimelineDetails > summary').click();
+  await page.waitForTimeout(3000); // 開いたときの読み直し(約1秒)が終わるまで
+  const texts = await page.evaluate(() => /** @type {any} */ (window).timelineTexts);
+  expect(texts.length).toBeGreaterThan(1);
+  for (const t of texts) expect(t).toContain('こんばんは');
+});
+
+test('品名つきのギフトは、鏡に載る前に新着で出る', async ({ page }) => {
+  await openLiveView(page);
+  await page.locator('#supportTimelineDetails > summary').click();
+  await expect.poll(() => page.evaluate(() => Boolean(/** @type {any} */ (window).sse))).toBe(true);
+  await page.evaluate((lv) => {
+    const event = { type: 'gift', no: '', at: Date.now(), name: 'たろう', text: '', userId: '102', kind: 'gift', itemName: 'ロケット', point: 5000 };
+    /** @type {any} */ (window).sse.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ liveId: lv, events: [event] }) }));
+  }, LV);
+  await expect(page.locator('#supportTimelineBody')).toContainText('ロケット', { timeout: 1000 });
+});
+
 test('#1214 効果音は、別のアプリから戻って止まっても、画面をタップすると戻る', async ({ page }) => {
   await openLiveView(page);
   const btn = page.locator('#lvWebSoundBtn');
@@ -140,6 +185,7 @@ test('#1214・#1234 読み上げは、止まっていた間に届いた声が、
   await btn.click();
   await expect(btn).toHaveText('🗣 読み上げ中');
   await expect.poll(() => server.voiceReads).toBeGreaterThanOrEqual(1); // 最初の1回は覚えるだけ
+  await expect.poll(() => server.voiceLv).toBe(LV); // 映している番組を伝える
   await stopAudio(page);
   await expect(btn).toHaveText('🗣 タップで声');
   const readsBefore = server.voiceReads;

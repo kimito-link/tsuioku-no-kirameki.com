@@ -1,6 +1,7 @@
 // v0.1.1056: パリティ根本修正 Phase4(この修正自体が動いているかを診断シートで検証可能にする)。
 //   parityVerdict.js の世代パリティ判定を再利用(一方向 import・循環なし)。
 import { judgePreviewGenerationParity } from './parityVerdict.js';
+import { comparableCaptureTotals } from './comparableCaptureRate.js';
 // ★v0.1.1362: 取り込みの律速判定は backfillBottleneck.js が正本(ここでは再判定しない)。
 import { judgeBackfillBottleneck } from './backfillBottleneck.js';
 // ★v0.1.1390(ユーザー要望の特化計器5種)。判定は各 lib が正本=ここは束ねるだけ。
@@ -544,9 +545,9 @@ export function buildHealthCells(data) {
   const ratesInProgress = bfRunning || anyCatchingUp;
 
   // 1. 取得率(記録/公式・累計)。公式0件は na。追いつき中(放送中×未達 or backfill中)は processing(青)。
-  const recordedSum = livesData.reduce((a, lv) => a + (num(lv?.recordedCount) || 0), 0);
-  const officialSum = livesData.reduce((a, lv) => a + (num(lv?.officialCommentCount) || 0), 0);
-  cells.push(pctCell('capture-rate', '取得率', officialSum > 0 ? (recordedSum / officialSum) * 100 : null, { processing: ratesInProgress }));
+  //   ★B3: 記録と公式の両方が分かっている配信だけで合算する(comparableCaptureRate.js が正本)。
+  //   公式がまだ取れていない配信の記録まで分子に足すと、取得率が実際より高く見えていた。
+  cells.push(pctCell('capture-rate', '取得率', comparableCaptureTotals(livesData).ratio, { processing: ratesInProgress }));
 
   // 2. userId 付き保存率。保存0は na。
   //   v0.1.860: 匿名(184)主体の配信は userId 付き率が低くて当然=仕様であってバグではない

@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "49689f7190f429736463158d0697d2d5a53994e5",
+  "base": "4c0195f12eede653caf0094f287afad539f248a5",
+  "at": "2026-12-28T19:03:33+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生で会場を上へ運ぶと3人の顔がボタンに重なるのを直す",
+  "why": "ニコ生だけ顔を画面の右上に固定していた",
+  "focus": "charaDockCarry.js の settle と follow",
+  "files": [
+    ".pending-changelog/nico-faces-clear-buttons.md",
+    "src/extension/charaDockCarry.corner.test.js",
+    "src/extension/charaDockCarry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueMoveDrag.js",
+    "tests/e2e/venue-move-anywhere.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -14,7 +14,7 @@ import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 import { supportRowText } from '../lib/supportAmount.js';
-import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
+import { totalPeriodNote, totalPageHeading, totalSinceDay, totalLastAggregated } from '../lib/totalPeriodNote.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -46,19 +46,9 @@ let streamerId = '';
 /** 読み込みの番号。遅れて返ってきた古い応答で描き直さない。 */
 let loadSeq = 0;
 
-/** @param {number} ms */
-function jstDate(ms) {
-  return new Date(ms).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' });
-}
-
-/** @param {number} ms */
-function jstTime(ms) {
-  return new Date(ms).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
-}
-
 /** @param {string} period @param {any} board */
 function periodNote(period, board) {
-  return totalPeriodNote(period, board && board.key, data.since);
+  return totalPeriodNote(period, board && board.key, data.since, data.at, Date.now());
 }
 
 /** @param {{ rank: number, uid: string, name: string, value: number }} r @param {import('../lib/supportAmount.js').SupportKind} kind */
@@ -147,8 +137,24 @@ async function load() {
   const next = await res.json();
   if (seq !== loadSeq) return;
   data = next;
-  elMeta.innerHTML = `<b>${esc(jstDate(data.since))}</b>から数えています。最後の集計 ${esc(jstTime(data.at))}`;
+  const now = Date.now();
+  elMeta.innerHTML = `<b>${esc(totalSinceDay(data.since, data.at, now))}</b>から数えています。最後の集計 ${esc(totalLastAggregated(data.at, now))}`;
   render(currentPeriod());
+  nameStreamerOption();
+}
+
+/**
+ * 一覧(最近見た200人)に居ない配信者の URL で開くと、選択肢は「ID …」で足される。
+ * 順位と一緒に届いた名前があれば、その選択肢を名前にする(見出しと選択欄で同じ人に見えるように)。
+ * 一覧と順位はどちらが先に届くか決まっていないので、両方から呼ぶ。
+ */
+function nameStreamerOption() {
+  const st = data && data.streamer;
+  const name = st ? String(st.name || '').trim() : '';
+  if (!elStreamer || !name) return;
+  for (const opt of elStreamer.options) {
+    if (opt.value === String(st.id) && opt.textContent === `ID ${opt.value}`) opt.textContent = name;
+  }
 }
 
 function showLoadError() {
@@ -174,6 +180,7 @@ async function loadStreamers() {
     elStreamer.append(opt);
   }
   elStreamer.value = streamerId;
+  nameStreamerOption();
 }
 
 function initStreamerFromUrl() {

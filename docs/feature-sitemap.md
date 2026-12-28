@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 128</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 130</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -158,6 +158,7 @@
 - `scripts/record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
 - `scripts/record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
 - `src/extension/chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
+- `src/extension/comment-merge-sw-entry.js` — 自動バックアップ(background.js)が IDB の行と chrome.storage の行を重ねるときの決まり。
 - `src/extension/content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
 - `src/extension/emotionColorOverrideBind.js` — 直した言葉の色を chrome.storage.local から読む。
 - `src/extension/ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
@@ -196,6 +197,7 @@
 - `src/lib/flickerMeter.js` — 【層】L0 判定層(純粋関数・DOM/chrome.* には触れない。変化の記録は呼び出し側が渡す)
 - `src/lib/giftRecord.js` — ギフト/広告ユーザーの永続化（純関数）
 - `src/lib/heavyChunkReadReuse.js` — heavy 全件コメント read の再利用判定純関数
+- `src/lib/heldRowsWithTail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/inFlightGuard.js` — 状態速報「重さ根治 P3」: runStorageOpWithTimeout(storageOpTimeout.js)は Promise.race で
 - `src/lib/instagram/igReelComments.js` — 【層】L2 ページの物を探す層(渡された doc を読むだけ・通信・storage なし)
 - `src/lib/instantCommentPush.js` — 「コメント即時プッシュレーン(storage迂回)」の純関数部。
@@ -441,7 +443,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 456</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 461</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -470,6 +472,7 @@
 - `scripts/check-ipad-simulator.mjs` — iPad のシミュレータの Safari(アプリの中の画面と同じ WebKit)で、会場と数字が並ぶかを縦横で確かめる。
 - `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/lib/venue-pop-compare.mjs` — 会場と POP(横の欄)の見え方をくらべる計器の部品(venue-check.mjs が使う)。
 - `scripts/lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
 - `scripts/lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
 - `scripts/measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
@@ -498,6 +501,7 @@
 - `src/domain/user/nickname.js` — 表示名（ニックネーム）の「強弱」判定。
 - `src/extension/anonNumberClient.js` — 各画面(横の欄・会場・コメビュ・watch ページ等)で、匿名番号の台帳を読んで
 - `src/extension/avatar-face-worker-entry.js` — 匿名の顔を合成する専用 Worker(v0.1.1681)。
+- `src/extension/charaDockCarry.js` — 会場の箱に付いて立つ3人の顔の、立ち位置と運び。
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
@@ -535,6 +539,7 @@
 - `src/extension/venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
+- `src/extension/venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
 - `src/extension/venuePickupWindow.js` — PICK UP だけの別ウィンドウ(pickup.html)の、会場側の口。全サービス共通。
 - `src/extension/venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
 - `src/extension/venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
@@ -706,6 +711,7 @@
 - `src/lib/mixch/mxGiftImages.js` — ミクチャのギフトの絵を resource_id から引く(バックグラウンドで使う・council/mixch-support-PLAN.md)。
 - `src/lib/nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
 - `src/lib/newGifts.js` — ニコ生で新しく出たギフトの一覧(/live/gifts/)の正本(純関数)。集計と HTML の両方。
+- `src/lib/newGiftsMeta.js` — 新しく出たギフト(/live/gifts/)の上の1行。「〇〇から記録しています。最後の集計 〇〇」と、集計が止まったときの注意。
 - `src/lib/nicoadCelebrationKey.js` — ニコ広/ギフトのシステムコメント演出を「同じコメントで二度光らせない」ための
 - `src/lib/nicoAnonymousDisplay.js` — ニコ生の匿名ユーザーID（a: で始まる内部ID）向けの表示補完。
 - `src/lib/niconico/nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -847,6 +853,7 @@
 - `src/lib/venueSpeechPollGate.js` — 会場の0.8秒ごとの発言読み(pollSpeech)で、storage の読み直しを省いてよいか(純関数)。
 - `src/lib/venueSpeechStats.js` — 会場の発言パネルに出す「この人の応援(ギフト・広告)」の一行(純関数・DOM 非依存)。v0.1.1658。
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
+- `src/lib/venueSpokenHold.js` — 話したばかりで、まだ記録の集計に入っていない人の席を持っておく。
 - `src/lib/venueStandaloneCompose.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
 - `src/lib/venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
@@ -1036,7 +1043,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 78</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1098,6 +1105,7 @@
 - `src/lib/reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/reportNextMemoSectionHtml.js` — v0.1.811(星野ロミ式コンポーネント化・第4弾): popup-entry.js の buildHtmlReportDocument 内
 - `src/lib/reportPreviewCtx.js` — レポートプレビューの信頼度注釈に渡す「文脈」を fastDiag から組み立てる純関数。
+- `src/lib/reportPseudoLvWatchUrl.js` — 疑似 lv(Twitch・YouTube など、lv9 + 11桁)のレポートに出す「配信のページ」の住所。
 - `src/lib/reportSelfPostedRowsHtml.js` — v0.1.634: HTML レポートの「自分のコメント抜粋」テーブル行ビルダ（純ロジック）。
 - `src/lib/reportSilentError.js` — 内部エラーを静かに記録する純ロジック(context invalidated 等の判定・メッセージ正規化)。
 - `src/lib/reportThumbedUsersSectionHtml.js` — HTML レポートの「サムネ付きユーザー一覧」セクションを純粋に組み立てる。
@@ -1569,7 +1577,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 583</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 584</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1805,6 +1813,7 @@
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/commentWarmInvite.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/comparableCaptureRate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/compareSemver.js` — `MAJOR.MINOR.PATCH` の semver を数値として比較する。
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
@@ -2161,24 +2170,30 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (9版)
+### 💾 記録件数 (7版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+- `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
 - `v0.1.2679` 2026-12-28 — コメビュの件数が早くそろうようになりました
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2676` 2026-12-28 — コメビュの件数が多く出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
-- `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
-- `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
-- `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
-- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 📥 コメント取得 (1版)
-- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
+### 📥 コメント取得 (2版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+- `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
-### 🙂 匿名(184) (1版)
-- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
+### 🙂 匿名(184) (2版)
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
+- `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
-### 🏟 会場・席 (17版)
+### 🏟 会場・席 (13版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
+- `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
+- `v0.1.2686` 2026-12-28 — 動画を送った直後の「記録」の数が早く出ます
+- `v0.1.2685` 2026-12-28 — 会場と PICK UP の前後を選べます
+- `v0.1.2681` 2026-12-28 — 貼って開いた前の日の配信の時刻に月日も付けます
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
@@ -2186,40 +2201,41 @@
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2671` 2026-12-28 — 音を消した YouTube でもコメントが止まりません
-- `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
-- `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
-- `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
-- `v0.1.2666` 2026-12-27 — コメントが来る前からイベント順位が見えます
-- `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
-- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
-- `v0.1.2663` 2026-12-27 — ホームへ戻ったとき、前の投稿の人が残らないように
-- `v0.1.2662` 2026-12-27 — 別ウィンドウの会場からもコメント送信できるようになりました
-- `v0.1.2661` 2026-12-26 — YouTubeのチャンネル形式ライブでも会場を開けるようになりました
-- `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 
-### 🎈 吹き出し (2版)
+### 🎈 吹き出し (1版)
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
-- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (8版)
+- `v0.1.2690` 2026-12-29 — スマホのギフトが早く出てコメントは二重になりません
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 - `v0.1.2674` 2026-12-28 — 会場の「記録 0件」が止まる不具合を直しました
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
-- `v0.1.2668` 2026-12-28 — コメントが10万件あるニコ生で固まりにくくなりました
-- `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
-- `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
-- `v0.1.2660` 2026-12-26 — 説明の無かったボタンに説明が付きました
 
 ### 🔊 読み上げ (6版)
+- `v0.1.2690` 2026-12-29 — スマホのギフトが早く出てコメントは二重になりません
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 - `v0.1.2674` 2026-12-28 — 会場の「記録 0件」が止まる不具合を直しました
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
-- `v0.1.2670` 2026-12-28 — ミュートを解いたらすぐ読み上げが戻ります
-- `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 
-### ⚡ 描画・性能 (2版)
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
+
+### 🩺 診断・状態速報 (1版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+
+### 🗺 地図・ドキュメント (1版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+
+### ⚡ 描画・性能 (1版)
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
-- `v0.1.2667` 2026-12-28 — 会場を閉じている間、ページが軽くなりました
+
+### その他 (3版)
+- `v0.1.2684` 2026-12-28 — 総合ランキングの最後の集計に、前の日なら月日も付けます
+- `v0.1.2682` 2026-12-28 — 動画のコメントを読めないときの案内を直しました
+- `v0.1.2680` 2026-12-28 — 前向きなコメントの比べで、同じ日や去年の配信が見分けられるように

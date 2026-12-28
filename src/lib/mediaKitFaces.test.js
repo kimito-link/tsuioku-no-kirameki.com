@@ -42,7 +42,10 @@ async function kit({ platformId, comments, store, broadcaster = {}, mask = false
     listSummaryForLive: async () => [0, 1].map((i) => ({ liveId: LV, capturedAt: START + i * 60_000, commentStorageCount: 3, ...broadcaster })),
   });
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  const [gifts, chats] = [...doc.querySelectorAll('.s-col')].map((col) => [...col.querySelectorAll('.s-row')].map((row) => ({
+  // 欄は見出しで選ぶ(ABEMA はギフト応援の欄が無く、コメント応援の欄だけ)
+  const column = (/** @type {string} */ heading) =>
+    [...doc.querySelectorAll('.s-col')].find((col) => col.querySelector('h3')?.textContent === heading);
+  const [gifts, chats] = [column('🎁 ギフト応援'), column('💬 コメント応援')].map((col) => [...(col?.querySelectorAll('.s-row') || [])].map((row) => ({
     name: row.querySelector('.s-name')?.textContent,
     face: row.querySelector('.s-avatar')?.getAttribute('style') || '',
   })));
@@ -76,9 +79,14 @@ describe('メディアキットの顔: 記録にある本人の画像を使う',
         platformId: svc, comments: rows, store: giftStore(rows, panelIds),
         broadcaster: { broadcasterName: '配信者', broadcasterUserId: '8000000099', broadcasterIconUrl: face(svc, 'caster') },
       });
-      expect(out.gifts.map((r) => r.name)).toEqual(['応援2', '応援3']);
-      expect(out.gifts[0].face).toContain(face(svc, '2'));
-      expect(out.gifts[1].face).toContain(face(svc, '3'));
+      if (svc === 'abema') {
+        // ABEMA にギフトは無い。分析レポート(marketingViewFor の hideGift)と同じく、ギフト応援の欄を出さない
+        expect(out.gifts).toEqual([]);
+      } else {
+        expect(out.gifts.map((r) => r.name)).toEqual(['応援2', '応援3']);
+        expect(out.gifts[0].face).toContain(face(svc, '2'));
+        expect(out.gifts[1].face).toContain(face(svc, '3'));
+      }
       const chat = Object.fromEntries(out.chats.map((r) => [r.name, r.face]));
       expect(chat['応援1']).toContain(face(svc, '1'));
       expect(chat['応援2']).toContain(face(svc, '2'));

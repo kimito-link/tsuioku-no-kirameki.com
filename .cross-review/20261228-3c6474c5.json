@@ -1,0 +1,56 @@
+{
+  "reviewedSha": "3c6474c59f4df4e8c733a4af669b19e48c23b530",
+  "base": "be9692957d5e2142b7852445c7f501b0ea68c226",
+  "at": "2026-12-28T14:50:22+00:00",
+  "fixedBy": "claude",
+  "what": "会場と POP に同じ人・同じ影響力を出す",
+  "why": "ギフトだけの人が POP の影響力に出ない、話した人が会場の席から消える、応援者トップの顔が遅い、影響力の札が消える・長い名前で切れる、ふわっちの匿名が1人にまとまる",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/venue-pop-same-people.md",
+    "extension/popup.html",
+    "scripts/lib/venue-pop-compare.mjs",
+    "scripts/lib/venue-pop-compare.test.js",
+    "scripts/venue-check.mjs",
+    "src/extension/popup-entry.js",
+    "src/extension/venueAvatarRetry.wiring.test.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueInfluenceMark.js",
+    "src/extension/venueInfluenceMark.test.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.js",
+    "src/lib/personTileDom.js",
+    "src/lib/popupRankingFullCountStable.wiring.test.js",
+    "src/lib/smallFace.js",
+    "src/lib/smallFace.test.js",
+    "src/lib/userRooms.js",
+    "src/lib/userRooms.test.js",
+    "src/lib/venueHoverCard.js",
+    "src/lib/venueSpokenHold.js",
+    "src/lib/venueSpokenHold.test.js",
+    "src/lib/whowatch/wwParse.js",
+    "src/lib/whowatch/wwParse.test.js",
+    "tests/e2e/influence-ranking-pop.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 18h41m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 15,
+      "log": "20261228-234959-review-grok.log",
+      "fenced": true,
+      "status": "unavailable",
+      "reason": "rc=1 Hooks loaded with 84 errors. See /hooks or grok inspect. Error: Internal error: {   \"message\": \"API error (status 402 Payment Required): Grok Build usage balance exhausted\",   \"http_status\": 402 }"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

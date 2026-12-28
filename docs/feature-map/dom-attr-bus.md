@@ -62,6 +62,7 @@
 | `data-nl-err-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-face` | lib/personTileDom.js | lib/personTileDom.js<br>lib/videoWatch/videoReplyAuthor.js |
 | `data-nl-foreign-wording` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-from-mirror` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-gauge-subject` | extension/pageCaptureGaugePaint.js | extension/pageCaptureGaugePaint.js |
 | `data-nl-gift-has` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-gift-id` | — | lib/youtube/ytChatParse.js |

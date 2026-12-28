@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "54d0a86abeaeb47b7a8a280da32d483c1f4097d2",
+  "base": "be9692957d5e2142b7852445c7f501b0ea68c226",
+  "at": "2026-12-28T14:58:24+00:00",
+  "fixedBy": "claude",
+  "what": "後ろに回した PICK UP が、会場の箱の外で観客の絵に隠れるのを直した",
+  "why": "後ろに回した枠を会場の部品全部の下に置いていた",
+  "focus": "会場の箱に重なった所で PICK UP が前に出ないか",
+  "files": [
+    ".pending-changelog/venue-pickup-behind-crowd.md",
+    "src/extension/venuePickupLayer.js",
+    "src/extension/venuePickupLayer.test.js",
+    "src/lib/venuePickupBanner.js",
+    "tests/e2e/venue-pickup-layer.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

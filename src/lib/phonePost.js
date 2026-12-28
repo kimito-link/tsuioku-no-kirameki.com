@@ -112,6 +112,11 @@ export const phonePostKeys = {
   active: (token) => `post:active:${token}`,
   /** @param {string} token */
   pcSeen: (token) => `post:seen:${token}`,
+  /**
+   * 1件ごとの「もう預かった」印(値=預かった時刻 ms)。同じ番号の送り直しを二度預けないため。寿命は状態と同じ。
+   * @param {string} token @param {string} id
+   */
+  dup: (token, id) => `post:dup:${token}:${id}`,
   /** @param {string} token @param {number} nowMs */
   rate: (token, nowMs) => `post:rl:${token}:${Math.floor(nowMs / (PHONE_POST_WINDOW_SEC * 1000))}`,
   /** @param {string} token @param {number} nowMs */

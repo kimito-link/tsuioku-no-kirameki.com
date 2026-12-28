@@ -73,6 +73,20 @@ describe('wsStalenessState', () => {
   });
 });
 
+describe('記録が公式を上回ったとき(B3)', () => {
+  it('バーの文字の % は 100 で止めない(幅だけ 100)', () => {
+    const st = officialVsRecordedBarState({ displayCount: 120, officialCount: 100 });
+    expect(st.fillPct).toBe(100);
+    expect(st.ratioLabel).toBe('120 / 100（120.0%）');
+  });
+  it('積み上げの注記に「未取り込み -N」を出さない', () => {
+    const h = htmlRecordOfficialGapStack(120, 100);
+    expect(h).not.toContain('未取り込み -');
+    expect(h).not.toContain('差 -');
+    expect(h).toContain('記録が 20 件多い');
+  });
+});
+
 describe('htmlRecordOfficialGapStack', () => {
   it('記録と差を積み上げで示す', () => {
     const h = htmlRecordOfficialGapStack(80, 100);

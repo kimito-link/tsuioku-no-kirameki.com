@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "d3f770b248a1a7e170c5768276d1b50eb11c7dcc",
+  "base": "1841c670c50d0546ab872433e06df3341ff27774",
+  "at": "2026-12-28T15:26:53+00:00",
+  "fixedBy": "claude",
+  "what": "スマホへの新着(Ably)のギフトで品名と pt を落とさないようにした",
+  "why": "送る形が品名と pt を持たず、PC・サーバー・スマホの3か所で捨てていた",
+  "focus": "古い PC(0.1.2631)の形の出力が変わらないか・品名と pt の検査(HTML・長さ・数)",
+  "files": [
+    ".pending-changelog/phone-realtime-gift-item-point.md",
+    "src/extension/liveEventsPhoneReconnect.test.js",
+    "src/lib/liveEvents.js",
+    "src/lib/liveEventsGiftFields.test.js",
+    "src/server/liveEventsApi.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -34,7 +34,28 @@ const STREAMERS = {
     { id: '91000002', name: '配信者そら', at: NOW - 1000, icon: '' }
   ]
 };
+/** 日本時間の去年。去年の 12/13 20:37 から数えている配信者は、全期間と「から数えています」に年が付く。 */
+const LAST_YEAR = new Date(NOW + 9 * 3600000).getUTCFullYear() - 1;
+/** 3日前の 21:00(日本時間)。 */
+const STALE_DAY = new Date(NOW + 9 * 3600000 - 3 * 86400000);
+const STALE_AT = Date.UTC(STALE_DAY.getUTCFullYear(), STALE_DAY.getUTCMonth(), STALE_DAY.getUTCDate(), 12, 0);
+const STALE_YEAR_PREFIX = STALE_DAY.getUTCFullYear() === new Date(NOW + 9 * 3600000).getUTCFullYear() ? '' : `${STALE_DAY.getUTCFullYear()}/`;
+const STALE_LABEL = `最後の集計 ${STALE_YEAR_PREFIX}${STALE_DAY.getUTCMonth() + 1}/${STALE_DAY.getUTCDate()} 21:00`;
 const BY_STREAMER = {
+  91000003: {
+    ok: true, streamer: { id: '91000003', name: '配信者ゆき', icon: '' }, since: Date.UTC(LAST_YEAR, 11, 13, 11, 37), at: NOW,
+    boards: boards([['31', 'ゆき推し', 700]], [], [])
+  },
+  /** 集計が3日前で止まっている配信者。「最後の集計」に月日が付く。 */
+  91000004: {
+    ok: true, streamer: { id: '91000004', name: '配信者みお', icon: '' }, since: NOW - 10 * 86400000, at: STALE_AT,
+    boards: boards([['41', 'みお推し', 400]], [], [])
+  },
+  /** 最後の集計そのものが去年(12/25 21:00)で止まっている配信者。数え始め(去年の 12/20)にも年が付く。 */
+  91000005: {
+    ok: true, streamer: { id: '91000005', name: '配信者りん', icon: '' }, since: Date.UTC(LAST_YEAR, 11, 20, 12, 0), at: Date.UTC(LAST_YEAR, 11, 25, 12, 0),
+    boards: boards([['51', 'りん推し', 500]], [], [])
+  },
   91000001: {
     ok: true, streamer: { id: '91000001', name: '配信者あかね', icon: '' }, since: NOW - 86400000, at: NOW,
     boards: boards([['21', 'あかね推し', 1200], ['22', 'ふたりめ', 300]], [['23', '広告の人', 500]], [['24', 'よく話す人', 88]])
@@ -198,6 +219,46 @@ test('期間は URL に残り、?period= で開くとその期間で出て、シ
   expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
   await page.locator('label:has-text("今週")').click();
   expect(new URL(page.url()).searchParams.get('period')).toBeNull();
+});
+
+test('去年から数えている配信者は、全期間の見出しと「から数えています」に年が付く(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000003&period=all`);
+    await expect(page.locator('#meta')).toContainText(`${LAST_YEAR}/12/13から数えています`);
+    await expect(page.locator('.total-head')).toContainText(`全期間${LAST_YEAR}/12/13から`);
+  }
+});
+
+test('集計が前の日で止まっていると「最後の集計」に月日が付き、今日の集計は時刻だけ(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000004`);
+    await expect(page.locator('#meta')).toContainText(STALE_LABEL);
+    await page.goto(`${base}/live/total/`);
+    await expect(page.locator('#meta')).toContainText(/最後の集計 \d{2}:\d{2}$/);
+  }
+});
+
+test('最後の集計が去年のままだと、数え始めにも年が付き今年の日に見えない(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000005&period=all`);
+    await expect(page.locator('#meta')).toHaveText(`${LAST_YEAR}/12/20から数えています。最後の集計 ${LAST_YEAR}/12/25 21:00`);
+    await expect(page.locator('.total-head')).toContainText(`全期間${LAST_YEAR}/12/20から`);
+  }
+});
+
+test('一覧に居ない配信者の URL で開いても、選択欄は「ID …」ではなくその人の名前(スマホと PC の幅)', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${base}/live/total/?streamer=91000003`);
+    await expect(page.locator('.total-head')).toContainText('配信者ゆきの応援者');
+    const sel = page.locator('#streamer');
+    await expect(sel).toHaveValue('91000003');
+    await expect(sel.locator('option:checked')).toHaveText('配信者ゆき');
+    await expect(sel.locator('option')).toHaveText(['全体（集めた配信の合計）', '配信者ゆき', '配信者あかね', '配信者そら']);
+  }
 });
 
 test('/live/ でギフトの内訳を開くと、種類ごとの個数と pt が出て、一覧を更新しても閉じない', async ({ page }) => {

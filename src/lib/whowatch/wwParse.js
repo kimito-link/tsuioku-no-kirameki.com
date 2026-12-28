@@ -233,7 +233,8 @@ export function parseWwUser(raw) {
   return {
     id,
     // 匿名の人(anonymized / is_tanuki)の id は配信をまたいで十数種類しかない共有の番号(2026-11-08 PC 実測: 1つの id に38人分の名前)
-    anonymous: u.anonymized === true || u.is_tanuki === true,
+    //   「きつねN号」はどちらの印も付かない(2026-12-28 PC 実測: 137人分の名前が全部 id 1184)。共有の番号は user_path が日本語(w:きつね・w:緑たぬき)で、普通の人は英数字だけ
+    anonymous: u.anonymized === true || u.is_tanuki === true || /[^!-~]/.test(userPath),
     name: str(pick(u, ['name', 'nickname', 'screen_name'])).slice(0, 80),
     userPath: isWwUserPath(userPath) ? userPath : '',
     iconUrl: safeWwImageUrl(pick(u, ['icon_url', 'icon', 'image_url', 'profile_image_url'])),

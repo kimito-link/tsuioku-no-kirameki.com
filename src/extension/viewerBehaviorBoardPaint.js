@@ -293,7 +293,7 @@ export function hasMoreVideoComments(el) {
 }
 
 /**
- * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, card?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
+ * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, card?: any, videoKey?: string, collapsed?: boolean, mountParent?: Element | null }} [opts]
  */
 export function paintViewerBehaviorBoardEl(opts = {}) {
   const doc = opts.document || (typeof document !== 'undefined' ? document : null);
@@ -310,6 +310,8 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     st.textContent = viewerBehaviorBoardStyleText('#' + VIEWER_BEHAVIOR_BOARD_EL_ID, opts.placement || 'overlay');
     (doc.head || doc.documentElement).appendChild(st);
   }
+  // 絵文字の名前と絵の対応は、文字を描く前に渡す。あとから渡すと、次に描くまで名前の文字で出る
+  if (opts.videoKey && opts.board?.emotes?.length) /** @type {any} */ (globalThis).__nlNoteVideoEmotes?.(opts.videoKey, opts.board.emotes);
   const afterPaint = (/** @type {any} */ el) => {
     bindViewerBehaviorBoardEvents(el);
     // 動画のタイルは詳細を横の欄に出す。ライブの発言一覧クリックは popup-entry の既存配線のまま。
@@ -411,7 +413,8 @@ export const VIDEO_WATCH_HIDE_STYLE_ID = 'nlsb-video-watch-hide-live-stats';
 export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #watchConcurrentCard,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards .nl-official-nico-stats__row,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards,` +
+  // 影響力の段だけは残す(中身はいまの動画のコメントの人・popup-entry.js の paintInfluenceRankingLane)
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards > :not(#influenceRankingSection),` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #nlEventStanding,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] section.nl-stats,` +
   // v0.1.2263(りんく 11-27 監査): 動画ページでは「配信ページが見つかりません」の箱も出さない
@@ -637,6 +640,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             document: doc,
             html,
             card,
+            videoKey: String(planned.wrap?.videoId || ''),
             placement: opts.placement || 'flow',
             mountParent: opts.mountParent || (opts.placement === 'flow' ? doc.getElementById('nlPopupPrimary') : (doc.body || doc.documentElement)),
             hide: !html,
@@ -644,6 +648,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             collapsed: opts.collapsed === true,
           };
           paintViewerBehaviorBoardEl(paintOpts);
+          opts.onVideoBoard?.(html ? paintOpts.board : null);
           // 2026-12-07: 読み込みの状態を呼び出し側へ(全部読み終えた合図の効果音)。動画の鍵は前面タブの鍵、無ければ動画 ID
           if (html && typeof opts.onVideoLoadState === 'function') {
             const loadKey = String(pageTabKey || planned.wrap?.videoId || '');
@@ -656,6 +661,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             currentSequence: () => refreshSequence,
             paint: (/** @type {any} */ hydrated) => {
               paintViewerBehaviorBoardEl({ ...paintOpts, board: hydrated });
+              opts.onVideoBoard?.(hydrated);
             },
           });
         } catch {

@@ -224,7 +224,8 @@ describe('★累計の床は配信の顔ぶれが変わったら捨てる(2026-0
   it('★表示側にも二重の守り(100%超は比を出さない)', () => {
     const src = read('src/lib/statusFormat.js');
     // ★比は床を掛ける前の実合算で出す
-    expect(src).toContain('sumRecordedFromLives(livesData) / officialSum');
+    //   (B3: 実合算は記録と公式の両方が分かる配信だけ=comparableCaptureTotals。床 flooredSum は混ぜない)
+    expect(src).toContain('const rawRatePct = comparableCaptureTotals(livesData).ratePct;');
     expect(src).toContain('比較不能');
   });
 });
