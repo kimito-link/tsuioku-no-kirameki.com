@@ -302,11 +302,13 @@ export function commentPeakBuckets(comments, opts = {}) {
   const span = Math.max(1, Math.ceil((max - min + 1) / bucketMs));
   const n = Math.min(span, cap);
   const width = Math.max(bucketMs, Math.ceil((max - min + 1) / n));
+  // 24時間を超える配信(耐久・年越し)は、時刻だけだと1日目と2日目の山が同じ名前になる。日付を付ける。
+  const label = max - min > DAY_MS ? formatDayClock : formatClock;
   /** @type {{ startAt: number, count: number, label: string }[]} */
   const buckets = [];
   for (let i = 0; i < n; i += 1) {
     const startAt = min + i * width;
-    buckets.push({ startAt, count: 0, label: formatClock(startAt) });
+    buckets.push({ startAt, count: 0, label: label(startAt) });
   }
   for (const at of times) {
     let i = Math.floor((at - min) / width);
@@ -324,6 +326,16 @@ function formatClock(ms) {
   const j = jstParts(d); // 日本時間(マーケ分析のほかの時刻と同じ)
   const p = (n) => String(n).padStart(2, '0');
   return `${p(j.hour)}:${p(j.minute)}`;
+}
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** 「12/31 21:00」(日本時間)。 @param {number} ms */
+function formatDayClock(ms) {
+  const clock = formatClock(ms);
+  if (!clock) return '';
+  const j = jstParts(new Date(ms));
+  return `${j.month}/${j.day} ${clock}`;
 }
 
 /** @param {number} ms */
@@ -1300,7 +1312,8 @@ function peakSummary(buckets, useDay, hasUntimed, silentSpan = null) {
   const second = buckets.slice().sort((a, b) => b.count - a.count)[1];
   const unit = useDay ? '' : 'ごろ';
   // 記録の無い時間から始まる山は、最初のコメントの時刻で呼ぶ
-  const at = (b) => (silentSpan && b.startAt > silentSpan.fromMs && b.startAt < silentSpan.toMs ? formatClock(silentSpan.toMs) : b.label);
+  const clock = buckets[0].label.includes('/') ? formatDayClock : formatClock; // 山の名前と同じ書き方
+  const at = (b) => (silentSpan && b.startAt > silentSpan.fromMs && b.startAt < silentSpan.toMs ? clock(silentSpan.toMs) : b.label);
   let s = `${silentSpan ? '記録にある中で' : ''}いちばん多いのは ${at(top)}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
   if (second && second.count > 0 && second !== top) {
     s += ` 次は ${at(second)}${unit}（${second.count.toLocaleString('ja-JP')}件）です。`;
