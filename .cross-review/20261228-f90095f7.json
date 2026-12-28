@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "f90095f79e48f079fae76a0f179d853093fdac92",
+  "base": "e38a27423eb64b1942647daedc9083efd17b21e5",
+  "at": "2026-12-28T11:12:09+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄の動画コメントの絵文字を描く前に対応を渡す。お祝いの『いいニコ生』をニコ生の配信だけにした",
+  "why": "箱の行がカードより先に届くと数秒文字で出た。言葉の一覧が全サービス共通だった",
+  "focus": "別の動画の絵文字の対応が混ざらないか、ニコ生のお祝いが変わらないか",
+  "files": [
+    ".pending-changelog/yt-emote-first-paint.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/popup-entry.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/lib/celebrationFlyText.js",
+    "src/lib/celebrationFlyText.test.js",
+    "tests/e2e/celebration-words-by-service.spec.js",
+    "tests/e2e/yt-video-comment-emotes.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
