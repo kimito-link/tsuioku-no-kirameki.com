@@ -8,11 +8,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCommentDedupeState, buildDedupeKey, createCommentEntry, mergeNewCommentsIncremental } from './commentRecord.js';
-import { readAllCommentsForLive } from './readAllCommentsForLive.js';
+import { readAllCommentsForBackup, readAllCommentsForLive } from './readAllCommentsForLive.js';
 import { foldNdgrUpgradeRows } from './ndgrSameNoUpgrade.js';
 import { planMigrateMainToChunks, planAppendRowsAsChunks } from './commentChunkStore.js';
 import { commentDbMigratedKey } from './storageKeys.js';
-import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
+import { SW_BACKFILL_STAGED_ROWS_MAX, buildSwBackfillStagedWrite } from './swBackfillStaging.js';
 // background.js が importScripts で読む束の中身(globalThis.__nlsCommentMerge を置く)。
 import '../extension/comment-merge-sw-entry.js';
 
@@ -64,7 +64,7 @@ function load(chrome) {
     'readAllCommentsForLiveLocal', 'commentDbMigratedKeyLocal', 'normalizeCommentTextLocal', 'buildDedupeKeyLocal',
     'openCommentDb', 'normalizeCommentDbRecord', 'appendCommentsToDb', 'readAllCommentsForLiveDb',
     'isIndexedDbAvailable', 'canonicalWatchUrl', 'openAutoBackupDb', 'saveInternalAutoBackup',
-    'mergeCommentDbRowsWithLocalForBackup', 'foldNdgrUpgradeRowsForBackup', 'backupLiveCommentsIfNeeded'
+    'readAllCommentsForBackupLocal', 'backupLiveCommentsIfNeeded'
   ];
   const body = `${names.map(constLine).join('\n')}
     ${fns.map(cut).join('\n')}
@@ -238,8 +238,10 @@ describe('自動バックアップの「同じコメント」は保存の正本(
     expect(bg).toContain("importScripts('dist/comment-merge-sw.js')");
     const build = readFileSync(join(here, '../../scripts/build.mjs'), 'utf8');
     expect(build).toContain("entryPoints: ['src/extension/comment-merge-sw-entry.js'], outfile: 'extension/dist/comment-merge-sw.js'");
-    expect(/** @type {any} */ (globalThis).__nlsCommentMerge.mergeCommentDbRowsWithLocal).toBe(mergeCommentDbRowsWithLocal);
-    expect(cut('mergeCommentDbRowsWithLocalForBackup')).not.toContain('buildDedupeKeyLocal');
+    expect(/** @type {any} */ (globalThis).__nlsCommentMerge.readAllCommentsForBackup).toBe(readAllCommentsForBackup);
+    expect(readFileSync(join(here, 'readAllCommentsForLive.js'), 'utf8')).toMatch(/export async function readAllCommentsForBackup[\s\S]*mergeCommentDbRowsWithLocal\(lv, dbRows, rows\)/);
+    expect(cut('backupLiveCommentsIfNeeded')).not.toContain('buildDedupeKeyLocal');
+    expect(cut('readAllCommentsForBackupLocal')).not.toContain('buildDedupeKeyLocal');
   });
 
   it('前の決め方の鍵(秒)で IDB に入っている行も、項目から鍵を作り直すので二重にも消えもしない', async () => {
@@ -336,7 +338,122 @@ describe('自動バックアップは、同じ番号の印付きの通信の行�
   });
 
   it('畳む決まりは POP の読みと同じ物(束の foldNdgrUpgradeRows)を使う', () => {
-    expect(/** @type {any} */ (globalThis).__nlsCommentMerge.foldNdgrUpgradeRows).toBe(foldNdgrUpgradeRows);
-    expect(cut('backupLiveCommentsIfNeeded')).toContain('foldNdgrUpgradeRowsForBackup(await readAllCommentsForLiveLocal(lid))');
+    // 控えの読みは POP と同じチャンクの読み(readChunkedComments が foldNdgrUpgradeRows で畳む)を通る。
+    expect(foldNdgrUpgradeRows).toBeTypeOf('function');
+    expect(readFileSync(join(here, 'commentChunkStore.js'), 'utf8')).toContain('rows: foldNdgrUpgradeRows(rows).rows');
+    expect(readFileSync(join(here, 'readAllCommentsForLive.js'), 'utf8')).toMatch(/export async function readAllCommentsForBackup[\s\S]*readChunkedComments\(/);
+    expect(cut('backupLiveCommentsIfNeeded')).toContain('await readAllCommentsForBackupLocal(lid, fromDb)');
+  });
+});
+
+// 2026-12-29: 控えの行は POP・書き出し(readAllCommentsForLive)と同じ行にする。
+//   (a) 畳み込み(テール → チャンク)は「チャンクを書く」と「テールを空にする」が別の書き込み。間で止まる・
+//       テールの書き込みが時間切れになる・タブを閉じると、同じ行がチャンクの末尾とテールの両方に残る。
+//       POP はテールを mergeTailRowsIntoDisplay で本体の末尾と突き合わせるが、控えはつないでいたので2件入っていた。
+//   (b) SW の遡り取得の取り置き(nls_swbf_staged_<lv>)は、その配信を開いたタブが畳み込むまで記録に無い。
+//       ch… のタブが次の枠へ移ると前の枠は開かれないので、取り置きのまま残る。POP は重ねて見せるが、控えには無かった。
+describe('自動バックアップの行は POP の読み(readAllCommentsForLive)と同じ', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+  });
+
+  /** content が受け取る生の行(テールに置く形・createCommentEntry 前) */
+  function raw(no) {
+    return { liveId: LV, commentNo: String(no), text: `コメント${no}`, userId: `u${no % 7}`, nickname: `名前${no}`, vpos: no * 100, capturedAt: 1_766_000_000_000 + no * 1000 };
+  }
+  const anonRaw = { liveId: LV, commentNo: '', text: '番号なし', userId: 'a:Zx9kQ', vpos: 777, capturedAt: 1_766_000_007_500 };
+
+  /** POP・書き出しと同じ読み */
+  async function popRows(store, readAllFromCommentDb = async () => null) {
+    const getMany = async (keys) => fakeChrome(store).storage.local.get(keys);
+    return readAllCommentsForLive(LV, { readAllFromCommentDb, getMany, nowMs: 1_766_000_100_000 });
+  }
+  const keysOf = (rows) => rows.map((r) => `${r.commentNo}|${r.text}`);
+
+  /**
+   * 本物の書き手で「畳み込みはチャンクへ書けたが、テールを空にする書き込みがまだ」の記録を作る。
+   *   1〜4 は前の畳み込みでチャンクへ。テールの 5〜7 と番号の無い行を畳み込み(mergeNewCommentsIncremental →
+   *   planAppendRowsAsChunks)、テールの鍵には同じ生の行が残っている。
+   */
+  function storeFoldedButTailNotCleared(extra = {}) {
+    const state = buildCommentDedupeState(LV, []);
+    const first = mergeNewCommentsIncremental(LV, state, [1, 2, 3, 4].map((n) => createCommentEntry(raw(n))));
+    const plan1 = planMigrateMainToChunks(LV, first.added);
+    const tail = [raw(5), raw(6), anonRaw, raw(7)];
+    const fold = mergeNewCommentsIncremental(LV, state, tail.map((r) => createCommentEntry(r)));
+    expect(fold.added).toHaveLength(4);
+    const plan2 = planAppendRowsAsChunks(LV, plan1.index, fold.added);
+    return { ...plan1.writes, ...plan2.writes, [`nls_cchunk_index_${LV}`]: plan2.index, [`nls_ctail_${LV}`]: tail, ...extra };
+  }
+
+  it('(a) チャンクの末尾とテールに同じ行が残っていても、控えは POP と同じ1件ずつ(番号の無い行も)', async () => {
+    const store = storeFoldedButTailNotCleared();
+    const api = load(fakeChrome(store));
+
+    const done = await api.backupLiveCommentsIfNeeded(LV, meta, '');
+    const shown = await popRows(store);
+    expect(keysOf(shown)).toEqual(['1|コメント1', '2|コメント2', '3|コメント3', '4|コメント4', '5|コメント5', '6|コメント6', '|番号なし', '7|コメント7']);
+    const rows = (await snapshotsInDb(api))[0].payload.comments;
+    expect(keysOf(rows)).toEqual(keysOf(shown));
+    expect(done).toMatchObject({ backupCount: 8 });
+  });
+
+  it('(a) 昔 IndexedDB へ移した印のある配信でも同じ', async () => {
+    const store = storeFoldedButTailNotCleared({ [commentDbMigratedKey(LV)]: true });
+    const api = load(fakeChrome(store));
+    const dbRows = [1, 2].map((n) => createCommentEntry(raw(n)));
+    await putIntoCommentDb(api, dbRows);
+
+    const done = await api.backupLiveCommentsIfNeeded(LV, meta, '');
+    const shown = await popRows(store, async () => dbRows);
+    const rows = (await snapshotsInDb(api))[0].payload.comments;
+    expect(keysOf(rows)).toEqual(keysOf(shown));
+    expect(done).toMatchObject({ backupCount: 8 });
+  });
+
+  it('(a) テールにだけある新しい行は落とさない(畳み込み前のテール)', async () => {
+    const plan = planMigrateMainToChunks(LV, [1, 2, 3].map((n) => createCommentEntry(raw(n))));
+    const store = { ...plan.writes, [`nls_cchunk_index_${LV}`]: plan.index, [`nls_ctail_${LV}`]: [raw(4), anonRaw, raw(5)] };
+    const api = load(fakeChrome(store));
+
+    await api.backupLiveCommentsIfNeeded(LV, meta, '');
+    const shown = await popRows(store);
+    const rows = (await snapshotsInDb(api))[0].payload.comments;
+    expect(keysOf(rows)).toEqual(['1|コメント1', '2|コメント2', '3|コメント3', '4|コメント4', '|番号なし', '5|コメント5']);
+    expect(keysOf(rows)).toEqual(keysOf(shown));
+  });
+
+  it('(b) 取り置き(まだ記録へ畳み込まれていない SW の遡り取得)の行も、POP と同じく控えに入る', async () => {
+    const plan = planMigrateMainToChunks(LV, [3, 4, 5].map((n) => createCommentEntry(raw(n))));
+    // SW の取り置きは本物の書き手(buildSwBackfillStagedWrite)で。1〜2 は記録に無い、5 は記録と重なる。
+    const staged = buildSwBackfillStagedWrite({ lid: LV, existingStaged: null, newRows: [raw(1), raw(2), raw(5)], stopReason: 'done', now: 1_766_000_050_000 });
+    const store = { ...plan.writes, [`nls_cchunk_index_${LV}`]: plan.index, ...staged.items };
+    const api = load(fakeChrome(store));
+
+    const done = await api.backupLiveCommentsIfNeeded(LV, meta, '');
+    const shown = await popRows(store);
+    expect(keysOf(shown).sort()).toEqual(['1|コメント1', '2|コメント2', '3|コメント3', '4|コメント4', '5|コメント5']);
+    const rows = (await snapshotsInDb(api))[0].payload.comments;
+    expect(keysOf(rows)).toEqual(keysOf(shown));
+    expect(done).toMatchObject({ backupCount: 5 });
+  });
+
+  it('(b) 取り置きの本体からあふれた行(spill の鍵)も入る', async () => {
+    const plan = planMigrateMainToChunks(LV, [1].map((n) => createCommentEntry(raw(n))));
+    const first = buildSwBackfillStagedWrite({ lid: LV, existingStaged: null, newRows: [raw(2), raw(3)], stopReason: '', now: 1, spillSuffix: 'a' });
+    // 本体の上限を超えるぶんを足し、古い側(2・3)を spill へ。
+    const many = Array.from({ length: SW_BACKFILL_STAGED_ROWS_MAX }, (_, i) => raw(100 + i));
+    const second = buildSwBackfillStagedWrite({ lid: LV, existingStaged: first.payload, newRows: many, stopReason: 'done', now: 2, spillSuffix: 'b' });
+    expect(Object.keys(second.items)).toHaveLength(2);
+    const store = { ...plan.writes, [`nls_cchunk_index_${LV}`]: plan.index, ...second.items };
+    const api = load(fakeChrome(store));
+
+    const done = await api.backupLiveCommentsIfNeeded(LV, meta, '');
+    const shown = await popRows(store);
+    const rows = (await snapshotsInDb(api))[0].payload.comments;
+    expect(rows.length).toBe(shown.length);
+    expect(keysOf(rows)).toEqual(keysOf(shown));
+    expect(keysOf(rows)).toEqual(expect.arrayContaining(['2|コメント2', '3|コメント3']));
+    expect(done).toMatchObject({ backupCount: SW_BACKFILL_STAGED_ROWS_MAX + 3 });
   });
 });
