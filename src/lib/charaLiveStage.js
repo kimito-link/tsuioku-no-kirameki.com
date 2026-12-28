@@ -162,14 +162,15 @@ export function charaLiveStageCss() {
   bottom: auto;
   align-items: flex-start;
 }
-/* ニコ生以外: 画面の右上にはログインや投稿者の名前があるので、会場の箱のすぐ上に立つ。箱を動かすと付いてくる(venueMoveDrag.js) */
+/* ニコ生以外: 画面の右上にはログインや投稿者の名前があるので、会場の箱のすぐ上に立つ。箱を動かすと付いてくる */
 .nlsb-seating { anchor-name: --nlsb-dock; }
 .nlcl-stage[data-placement="top"][data-over="dock"] {
   position-anchor: --nlsb-dock;
   top: auto;
   right: calc(anchor(right) + 12px);
   bottom: calc(anchor(top) + 4px);
-  translate: var(--nlsb-dock-translate, none);
+  /* 箱の上には PICK UP やメニューも出る。その裏に回る */
+  z-index: 0;
 }
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;

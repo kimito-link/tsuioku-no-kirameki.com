@@ -116,6 +116,19 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   const venueText = () => page.locator('#nlsb-venue-root').innerText();
   await expect.poll(venueText, { timeout: 30_000 }).toContain('person.2');
 
+  // 3人の顔は会場の箱のすぐ上。画面の右上(投稿した人の名前・フォローのボタン)に重ならず、箱を動かすと付いてくる
+  const gap = async () => {
+    const [faces, box] = await Promise.all(['.nlcl-stage', '.nlsb-seating'].map((sel) => page.locator(sel).boundingBox()));
+    return Math.round(box.y - faces.y - faces.height);
+  };
+  await expect.poll(gap).toBe(4);
+  const grip = await page.locator('.nlsb-move-grip').boundingBox();
+  await page.mouse.move(grip.x + 10, grip.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 10, grip.y - 60, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(gap).toBe(4);
+
   // 直接開いた投稿の最初のコメントは、通信ではなくページに埋め込まれている
   expect(await venueText()).toContain('embedded.person');
   expect(await panelText()).toContain('いいね');
