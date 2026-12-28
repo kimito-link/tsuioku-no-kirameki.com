@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "49e19d87061d1e5a7dd3e6173658c18695699b9a",
+  "base": "88cd607a7dded52e39608eb06f6a48a349233895",
+  "at": "2026-12-28T12:30:41+00:00",
+  "fixedBy": "claude",
+  "what": "動画の横の欄に影響力の段を出す・Instagram の影響力・会場の並びの右の空き・3人の顔の位置",
+  "why": "動画の横の欄で影響力の段ごと隠れていた。Instagram は人数を読んでいなかった",
+  "focus": "Instagram への頼みの回数・メッセージの画面で何も控えないこと・ライブの横の欄が変わらないこと",
+  "files": [
+    ".pending-changelog/ig-influence-pop.md",
+    "extension-youtube/src/ig-main-entry.js",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js",
+    "src/extension/nico-video-watch-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueTopBarMode.js",
+    "src/extension/venueTopBarMode.test.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/charaLiveStage.js",
+    "src/lib/commentTopics.js",
+    "src/lib/influentialViewer.js",
+    "src/lib/instagram/igParse.js",
+    "src/lib/instagram/igParse.test.js",
+    "src/lib/instagram/igPostCard.test.js",
+    "src/lib/reportInfluence.js",
+    "src/lib/reportInfluence.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoTopSupporters.js",
+    "src/lib/videoWatch/videoTopSupporters.test.js",
+    "src/lib/videoWatch/vodVenueCommentFeed.js",
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
