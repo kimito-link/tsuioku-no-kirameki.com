@@ -517,7 +517,9 @@ function renderPeaks(data) {
     .map((b) => {
       const h = Math.max(4, Math.round(((Number(b.count) || 0) / max) * 100));
       const isPeak = peak && b.startAt === peak.startAt;
-      return `<div class="mkt-op-bar-col"><div class="mkt-op-bar${isPeak ? ' is-peak' : ''}" style="height:${h}%"></div><span>${escapeHtml(b.label)}</span></div>`;
+      // 日付の付いた山(「12/31 21:00」・24時間を超える配信)は、日付と時刻を2段にして隣の柱の名前と重ねない
+      const label = escapeHtml(b.label).replace(/^(\d+\/\d+) /, '$1<br>');
+      return `<div class="mkt-op-bar-col"><div class="mkt-op-bar${isPeak ? ' is-peak' : ''}" style="height:${h}%"></div><span>${label}</span></div>`;
     })
     .join('');
   const conc = data?.concurrentPeak != null
