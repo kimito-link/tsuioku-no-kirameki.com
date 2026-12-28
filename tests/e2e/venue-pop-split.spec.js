@@ -149,7 +149,6 @@ test('別ウィンドウの会場と POP の記録の件数がずれない', asy
   await expect(pop.locator('#sceneStoryUserLaneStack')).toBeVisible();
   await panel.bringToFront();
 
-  const num = async (loc) => Number((await loc.textContent()).replace(/\D/g, ''));
   let worst = 0;
   let viewersApart = 0;
   const seen = [];
@@ -163,13 +162,13 @@ test('別ウィンドウの会場と POP の記録の件数がずれない', asy
     const { gap, text } = await lastingGap(pop.locator('#liveStatComments'), inVenue);
     worst = Math.max(worst, gap);
     seen.push(text);
-    const [va, vb] = await Promise.all([num(pop.locator('#watchViewerDom')), num(venue.locator('.nlsb-stat-strip [data-stat="visitor"] .nlsb-stat__val'))]);
-    if (va !== vb) viewersApart += 1;
+    const viewers = await lastingGap(pop.locator('#watchViewerDom'), venue.locator('.nlsb-stat-strip [data-stat="visitor"] .nlsb-stat__val'));
+    if (viewers.gap > 0) viewersApart += 1;
   }
   console.log(`POP/会場 ${seen.join(' ')} 最大差 ${worst}・来場者数が違っていた回数 ${viewersApart}/30`);
   expect(new Set(seen).size).toBeGreaterThan(5); // 件数が動いていること
   expect(worst).toBeLessThanOrEqual(1);
-  expect(viewersApart).toBeLessThanOrEqual(2); // 描き替えの瞬間を読んだ分
+  expect(viewersApart).toBe(0);
 });
 
 /** 配信キー(src/lib/platform/streamPlatform.js)と、横の欄がタブの URL から作る指定 */
