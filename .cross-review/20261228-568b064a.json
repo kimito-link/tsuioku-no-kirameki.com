@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "568b064ad27ba302511c586ac8ab94de59cac559",
+  "base": "459567b933561107668fcc4dd51731af5ef3e946",
+  "at": "2026-12-28T07:23:32+00:00",
+  "fixedBy": "claude",
+  "what": "総合ランキング(/live/total/)の全期間の見出しと「〜から数えています」に、最後の集計と年が違えば年を付ける。e2e に去年から数えている配信者を 390 と 1280 の幅で開く試験を足した",
+  "why": "月日だけだと年が明けると何年の 12/13 から数えているか分からず、1年たつと今年の 12/13 からの1週間に見えた",
+  "focus": "年の数え方(日本時間・最後の集計 data.at を基準)と、同じ年のうちは今までどおり月日だけで変わらないこと",
+  "files": [
+    ".cross-review/20261228-a658b8fd.json",
+    ".pending-changelog/live-total-since-year.md",
+    "src/extension/live-total-entry.js",
+    "src/lib/totalPeriodNote.js",
+    "src/lib/totalPeriodNote.test.js",
+    "tests/e2e/live-total-streamer.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
