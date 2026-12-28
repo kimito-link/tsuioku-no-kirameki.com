@@ -90,7 +90,7 @@ import {
   resolveVenueSpeechPaintSkip, shouldAnimateVenueCrowd, shouldSyncVenueSeatCommit,
   unusedSeatNeedsCleanup,
 } from '../lib/venuePaintSchedule.js';
-import { paintVenueBubbleText } from './venueBubbleText.js';
+import { paintVenueBubbleText } from '../lib/venueBubbleText.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
 import { REMEMBERED_EMOTE_KEYS, rememberedEmoteChanges, rememberedEmoteDict } from '../lib/platform/streamEmotes.js';
 
@@ -173,7 +173,7 @@ import {
 import { highlightLedgerReadKeys, isHighlightWorthyKind, planHighlightAppend } from '../lib/highlightLedger.js';
 // anonymousIdenticonDataUrl は P3(v0.1.1117)で venueLaneBuckets(①正本委譲)側へ移動=venueBar 直参照なし。
 import { tailStorageKey } from '../lib/commentTailBuffer.js';
-import { pickNewVenueSpeech, mergeSpeakersIntoVenueRows, liveFeedSpeechRows } from '../lib/venueSpeech.js';
+import { pickNewVenueSpeech, withEmoteSegments, mergeSpeakersIntoVenueRows, liveFeedSpeechRows } from '../lib/venueSpeech.js';
 import { speechSupportLine, speechEmptyMessage, speechFallbackListHtml, speechMetaHtml, parseTileStatsText } from '../lib/venueSpeechStats.js'; import { commentMetaLineOf } from '../lib/commentMetaLine.js';
 import { giftThrowsForUser, giftThrowsSectionHtml } from '../lib/venueGiftThrowsForUser.js';
 import { adObservationNote, adObservationStorageKey } from '../lib/adObservationLog.js';
@@ -2733,7 +2733,7 @@ export function mountVenueBarButton(options = {}) {
   /** 選んだ1件を枠に出す。届いた発言・声・吹き出しのどれで選んでもここを通す。 @param {any} picked */
   function showPickup(picked) {
     if (isNegativeHidden(picked?.entry?.text)) return; // 声を待っている間に見守り機能が ON になった発言
-    applyVenuePickupView(pickupEls, buildVenuePickupView(picked));
+    applyVenuePickupView(pickupEls, buildVenuePickupView(picked && { ...picked, entry: withEmoteSegments(picked.entry, venueEmoteDict) }));
     markVenuePickup(pickupEls.meta, picked?.entry);
     pickupDrag.placeSoon();
   }

@@ -49,7 +49,7 @@ import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/vid
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { platformOfRecordKey } from '../../src/lib/platform/recordKeyPlatform.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
-import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
+import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl, ytEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
 import { buildYtGiftBags } from './ytGiftToNico.js';
 import { ytCommentSendReasonText } from '../../src/lib/youtube/ytCommentSendReason.js';
 import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
@@ -518,6 +518,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
   const emotes = Array.isArray(r?.emotes)
     ? r.emotes.filter((e) => e && isEmoteName(e.name) && isSafeEmoteUrl(e.url)).slice(0, 40)
     : [];
+  for (const e of emotes) if (ytEmoteUrl(e.url)) ytEmotesByLv.set(lv, (ytEmotesByLv.get(lv) || new Map()).set(e.name, e.url));
   return {
     id: String(r?.id || r?.pk || `yt${i}`),
     liveId: lv,
@@ -3268,7 +3269,7 @@ function hideNicoOnlyParts() {
   st.textContent = '.nl-nameplate-inline, .nl-record-sub:has(#nameplateOnBtn) { display: none !important; }';
   (document.head || document.documentElement).appendChild(st);
 }
-// ---- Twitch・Kick の絵文字を画像で見せる(0.1.1928) ----
+// ---- Twitch・Kick・YouTube の絵文字を画像で見せる(0.1.1928) ----
 // 記録の本文は絵文字の名前(Kappa・KEKW)のまま。コメントの本文が出る所だけ、名前と同じ語を画像に見せる。
 //   印から来た名前は文字に戻さない。画像が読めなければその語だけ消す(空の吹き出しも残さない)。
 /** コメントの本文が出る所(コメビュの一覧・会場の吹き出し・ピン・PICK UP・人の詳細・ホバーの最後の一言) */
@@ -3276,17 +3277,19 @@ const EMOTE_HOST_SEL =
   '.nl-tl-row__text, .nlsb-bubble-text, .cv-panel-text, .cv-pin-text, .nlsb-hover-card__last-text, .nlsb-pickup__body';
 /** サービス(twitch/kick)→ 名前 → URL @type {Map<string, Map<string, string>>} */
 const emoteDicts = new Map();
+/** YouTube: 配信(疑似 lv)→ 名前 → URL。メンバー限定の名前はチャンネルごとに違う絵なので、その配信の記録の行からだけ覚える @type {Map<string, Map<string, string>>} */
+const ytEmotesByLv = new Map();
 /** URL → 読めたか(読み込み中は Promise) @type {Map<string, boolean | Promise<boolean>>} */
 const emoteImgState = new Map();
 
-/** 今の画面のサービスの対応表(YouTube・ニコ生なら null) */
+/** 今の画面の対応表(絵文字がまだ無ければ null) */
 function currentEmoteDict() {
   const p = screenPlatformBase();
   const d = p ? emoteDicts.get(p.id) : null;
-  return d && d.size ? d : null;
+  return d && d.size ? d : ytEmotesByLv.get(lastAskedLv) || null;
 }
 function emoteDictReady() {
-  return emoteDicts.size > 0 && currentEmoteDict() !== null;
+  return currentEmoteDict() !== null;
 }
 
 /** @param {string} key @param {unknown} raw */

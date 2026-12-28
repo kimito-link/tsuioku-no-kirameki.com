@@ -90,12 +90,21 @@ export function kickEmoteUrl(id) {
   return KICK_ID_RE.test(id) ? `https://files.kick.com/emotes/${id}/fullsize` : '';
 }
 
-/** 画面に出してよい絵文字の画像の URL か(この2つの置き場所の形だけ通す) @param {unknown} url */
+const YT_EMOTE_RE = /^https:\/\/yt[34]\.ggpht\.com\/[A-Za-z0-9_/-]{10,300}=w\d{2,3}-h\d{2,3}-c-k-nd$/;
+
+/** YouTube の絵文字。画面の絵は 24px なので、会場で大きく出してもぼけない大きさにする。 @param {unknown} src */
+export function ytEmoteUrl(src) {
+  const url = String(src ?? '');
+  return YT_EMOTE_RE.test(url) ? url.replace(/=w\d+-h\d+-/, '=w72-h72-') : '';
+}
+
+/** 画面に出してよい絵文字の画像の URL か(この3つの置き場所の形だけ通す) @param {unknown} url */
 export function isSafeEmoteUrl(url) {
   const s = String(url ?? '');
   return (
     /^https:\/\/static-cdn\.jtvnw\.net\/emoticons\/v2\/[A-Za-z0-9_]{1,80}\/default\/dark\/[123]\.0$/.test(s) ||
-    /^https:\/\/files\.kick\.com\/emotes\/\d{1,20}\/fullsize$/.test(s)
+    /^https:\/\/files\.kick\.com\/emotes\/\d{1,20}\/fullsize$/.test(s) ||
+    YT_EMOTE_RE.test(s)
   );
 }
 
@@ -358,6 +367,7 @@ export function mergeEmoteDict(dict, list, max = EMOTE_DICT_MAX) {
 
 /**
  * 本文を「文字」と「絵文字」に分ける。空白で区切られた語が覚えている名前と同じときだけ絵文字にする。
+ * YouTube は「ありがとう(絵文字)」のように空白なしで書けるので、英数字のひと続きが名前と同じなら絵文字にする。
  * 絵文字が1つも無ければ null(書き換え不要)。
  * @param {string} text
  * @param {Map<string, string>} dict 名前 → URL
@@ -366,7 +376,7 @@ export function mergeEmoteDict(dict, list, max = EMOTE_DICT_MAX) {
 export function splitTextByEmotes(text, dict) {
   const s = String(text ?? '');
   if (!s || !dict || !dict.size) return null;
-  const parts = s.split(/(\s+)/);
+  const parts = s.split([...dict.values()].some((u) => YT_EMOTE_RE.test(u)) ? /([A-Za-z0-9_-]+)/ : /(\s+)/);
   /** @type {({ t: 'text', v: string } | { t: 'emote', name: string, url: string })[]} */
   const out = [];
   let buf = '';

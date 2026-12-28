@@ -3,6 +3,7 @@ import { test as base, chromium, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserWindow } from '../../scripts/lib/browser-window.mjs';
+import { openInlineVenue } from './venueProbe.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 
 const extensionPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../extension');
@@ -322,4 +323,45 @@ test('終わった配信の記録の抜けは、アーカイブのチャット(�
   await (await context.newPage()).goto('https://www.youtube.com/');
   await expect.poll(() => savedIds(sw), { timeout: 60_000 }).toEqual(['before', 'first', 'hidden', 'jewel', 'top']);
   await expect.poll(async () => (await sw.evaluate(() => chrome.storage.local.get('yt_backfill_state'))).yt_backfill_state?.[VID]?.status, { timeout: 15_000 }).toBe('done');
+});
+
+test('絵文字だけのコメントは、会場の PICK UP・吹き出し・別ウィンドウ・コメント一覧のどれでも絵で出る(名前の文字は出ない)', async ({ context }) => {
+  test.setTimeout(120_000);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
+  await sw.evaluate(() => chrome.storage.local.set({ nls_voice_reading_enabled_v1: false }));
+  const { page, chat, saved } = await openChat(context);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+  await context.route('https://yt3.ggpht.com/**', (route) => route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }));
+  await openInlineVenue(page);
+  await expect(page.locator('.nlsb-pickup')).toBeVisible({ timeout: 30_000 });
+  await chat.evaluate(() => {
+    window.addRow('emote', '@こはる', '');
+    const img = document.createElement('img');
+    img.alt = 'face-purple-smiling-fangs';
+    img.setAttribute('shared-tooltip-text', ':face-purple-smiling-fangs:');
+    img.setAttribute('data-emoji-id', 'UCkszU2WH9gy1mb0dV-11UJg/AbCdEfGhIjK');
+    img.src = 'https://yt3.ggpht.com/sample_fangs_0123456789=w24-h24-c-k-nd';
+    document.getElementById('emote').querySelector('#message').append(img);
+  });
+  const picture = /yt3\.ggpht\.com\/sample_fangs/;
+  // 吹き出しは数秒で消えるので先に見る
+  await expect(page.locator('.nlsb-bubble-text .nl-emote').first()).toHaveCSS('background-image', picture, { timeout: 30_000 });
+  const pickup = page.locator('.nlsb-pickup__body');
+  await expect(pickup.locator('.nl-emote')).toHaveCSS('background-image', picture, { timeout: 30_000 });
+  await expect(pickup).toHaveText('');
+
+  const popupP = context.waitForEvent('page', { timeout: 15_000 });
+  await page.locator('.nlsb-pickup__size button', { hasText: '↗' }).evaluate((b) => b.click());
+  const popup = await popupP;
+  await expect(popup.locator('.nlsb-pickup__body .nl-emote')).toHaveCSS('background-image', picture);
+  await expect(popup.locator('.nlsb-pickup__body')).toHaveText('');
+  await page.screenshot({ path: test.info().outputPath('venue.png') });
+  await popup.close();
+
+  await expect.poll(saved).toContain('emote');
+  const list = await context.newPage();
+  await list.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-comeview.html?lv=${computePseudoLvForVideoId(VID)}`);
+  await expect(list.locator('.nl-tl-row__text .nl-emote')).toBeVisible({ timeout: 30_000 });
+  await expect(list.locator('body')).not.toContainText('face-purple');
+  await list.screenshot({ path: test.info().outputPath('comeview.png') });
 });

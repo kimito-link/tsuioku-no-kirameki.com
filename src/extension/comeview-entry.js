@@ -1678,7 +1678,8 @@ function enqueueVoiceTimelineItems(items) {
         text: item.kind === 'gift' ? body : String(item.text || body),
         name: String(item.nickname || ''),
         userId: String(item.userId || ''),
-        key: String(item.key || item.commentNo || '')
+        key: String(item.key || item.commentNo || ''),
+        emotes: item.emotes
       }, _liveId)
     };
     _voiceDiag.voiceEnqueuedTotal = (Number(_voiceDiag.voiceEnqueuedTotal) || 0) + 1; // v0.1.1776計器: 読む列に来た件数
