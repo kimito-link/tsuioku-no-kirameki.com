@@ -443,7 +443,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 461</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 462</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -470,6 +470,7 @@
 - `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
 - `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
 - `scripts/check-ipad-simulator.mjs` — iPad のシミュレータの Safari(アプリの中の画面と同じ WebKit)で、会場と数字が並ぶかを縦横で確かめる。
+- `scripts/council-claude-credit.mjs` — 会議の統括・統合の席に Claude を、Ultra の「毎月 $200 の API クレジット」で座らせる（2026-12-29）。
 - `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
 - `scripts/lib/venue-pop-compare.mjs` — 会場と POP(横の欄)の見え方をくらべる計器の部品(venue-check.mjs が使う)。
@@ -2188,6 +2189,7 @@
 - `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2691` 2026-12-29 — 動画の会場の記録の数が横の欄と一緒に進みます
 - `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
@@ -2200,7 +2202,6 @@
 - `v0.1.2674` 2026-12-28 — 会場の「記録 0件」が止まる不具合を直しました
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
-- `v0.1.2671` 2026-12-28 — 音を消した YouTube でもコメントが止まりません
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
