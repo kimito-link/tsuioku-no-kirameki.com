@@ -10,6 +10,7 @@ export { MARKETING_TIMELINE_MAX_MINUTES };
 import { normalizeLv } from '../shared/niconico/liveId.js';
 import { extractNiconicoUserIdFromIconUrl } from '../shared/avatar/avatarUrlGuard.js';
 import { isSameAvatarUrl } from './avatarUrlCompare.js';
+import { visibleCharLength } from './htmlText.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { createArrivalNoticeGate } from './arrivalNoticeRows.js';
 import { isMarketingSupportRow, paceFromViewerComments } from './viewerCommentPace.js';
@@ -573,7 +574,7 @@ function computeTextStats(filtered) {
   let withEmoji = 0;
   for (const c of filtered) {
     const t = String(c.text || '').trim();
-    lengths.push(t.length);
+    lengths.push(visibleCharLength(t)); // 見た目の1文字で数える(絵文字を2字以上にしない)
     if (URL_RE.test(t)) withUrl++;
     const em = t.match(EMOJI_RE);
     if (em && em.length > 0) withEmoji++;

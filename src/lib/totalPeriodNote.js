@@ -8,6 +8,8 @@
  *   1年たつと今年の 12/13 からの1週間に見えた。最後の集計と年が違えば年も付ける(「2026/12/13から」)。
  * 2026-12-28: 「最後の集計 21:00」は時刻だけで、集計が何日も止まっても今日の 21:00 に読めた。
  *   今日(日本時間)でなければ月日も付ける(totalLastAggregated)。
+ * 2026-12-28: 最後の集計そのものが去年だと「12/20から数えています。最後の集計 2025/12/25 21:00」となり、
+ *   数え始めは集計と同じ年なので年が付かず、今年(見ている今)の 12/20 に読めた。見ている今と年が違っても年を付ける。
  */
 
 import { jstWhen } from './liveRankingView.js';
@@ -26,15 +28,20 @@ function jstYear(ms) {
 }
 
 /**
- * 数え始めた日(日本時間)。最後の集計と年が違えば年も付ける。集計の時刻が分からなければ月日だけ。
+ * 数え始めた日(日本時間)。最後の集計か見ている今と年が違えば年も付ける。どちらも分からなければ月日だけ。
  * @param {number} sinceMs 数え始めた時刻
  * @param {number} [atMs] 最後の集計の時刻
+ * @param {number} [nowMs] 見ている今
  * @returns {string} 例「12/13」「2026/12/13」
  */
-export function totalSinceDay(sinceMs, atMs) {
+export function totalSinceDay(sinceMs, atMs, nowMs) {
   const since = Number(sinceMs) || 0;
-  const at = Number(atMs) || 0;
-  return at > 0 && jstYear(at) !== jstYear(since) ? `${jstYear(since)}/${jstMonthDay(since)}` : jstMonthDay(since);
+  const year = jstYear(since);
+  const otherYear = (/** @type {unknown} */ ms) => {
+    const n = Number(ms) || 0;
+    return n > 0 && jstYear(n) !== year;
+  };
+  return otherYear(atMs) || otherYear(nowMs) ? `${year}/${jstMonthDay(since)}` : jstMonthDay(since);
 }
 
 /**
@@ -66,11 +73,12 @@ export function totalPeriodStartMs(period, key) {
  * @param {string} key その期間の板の key
  * @param {number} sinceMs 数え始めた時刻
  * @param {number} [atMs] 最後の集計の時刻(年が違えば年を付ける)
+ * @param {number} [nowMs] 見ている今(年が違えば年を付ける)
  * @returns {string} 例「12月7日(月)から」「12月」「12/13から」「2026/12/13から」
  */
-export function totalPeriodNote(period, key, sinceMs, atMs) {
+export function totalPeriodNote(period, key, sinceMs, atMs, nowMs) {
   const since = Number(sinceMs) || 0;
-  if (period === 'all' || since > totalPeriodStartMs(period, key)) return `${totalSinceDay(since, atMs)}から`;
+  if (period === 'all' || since > totalPeriodStartMs(period, key)) return `${totalSinceDay(since, atMs, nowMs)}から`;
   if (period === 'week') {
     const [, m, d] = String(key).split('-').map(Number);
     return `${m}月${d}日(月)から`;

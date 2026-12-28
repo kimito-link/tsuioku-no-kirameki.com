@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "cef8539f9cdfb51bb5d8cbbcf2141d5f34f0b4f1",
+  "base": "88cd607a7dded52e39608eb06f6a48a349233895",
+  "at": "2026-12-28T12:57:59+00:00",
+  "fixedBy": "claude",
+  "what": "総合ランキング(/live/total/)の数え始めの日(「〇〇から数えています」と全期間の見出し)に、最後の集計だけでなく見ている今(日本時間)と年が違っても年を付ける(totalSinceDay / totalPeriodNote に nowMs、live-total-entry.js から Date.now() を渡す)。e2e に集計が去年で止まった配信者を 390 と 1280 の幅で開く試験を足した",
+  "why": "最後の集計そのものが去年だと「12/20から数えています。最後の集計 2025/12/25 21:00」となり、数え始めは集計と同じ年なので年が付かず、今年の 12/20 に読めた",
+  "focus": "今年の分(集計も今も同じ年)は今までどおり月日だけで1文字も変わらないこと、年を日本時間で数えること(元日0時台)、nowMs を渡さない呼び出しは今までどおりなこと",
+  "files": [
+    ".pending-changelog/live-total-since-day-year-vs-now.md",
+    "src/extension/live-total-entry.js",
+    "src/lib/totalPeriodNote.js",
+    "src/lib/totalPeriodNote.test.js",
+    "tests/e2e/live-total-streamer.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

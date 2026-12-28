@@ -298,3 +298,18 @@ describe('名前だけで届いたギフト・広告の人', () => {
     expect(displayUserLabel('5428353', '○●丸')).toBe('○●丸（5428353）');
   });
 });
+
+describe('aggregateCommentsByUser trackCharTotals: 累計字数は絵文字を見た目の1文字で数える', () => {
+  it('★「草🌱」+「がんばれ👍🏻」= 7字（UTF-16 の .length だと 11字になっていた）', () => {
+    const rows = aggregateCommentsByUser(
+      [
+        { userId: 'u1', nickname: 'あ', text: '草🌱', capturedAt: 1 },
+        { userId: 'u1', nickname: 'あ', text: 'がんばれ👍🏻', capturedAt: 2 },
+        { userId: 'u2', nickname: 'い', text: 'こんばんは', capturedAt: 3 }
+      ],
+      { requireText: true, trackCharTotals: true }
+    );
+    const byKey = Object.fromEntries(rows.map((r) => [r.userKey, r.totalChars]));
+    expect(byKey).toEqual({ u1: 7, u2: 5 });
+  });
+});

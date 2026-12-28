@@ -4,6 +4,7 @@
  *   - buildRecentBroadcastComparison … 直近 N 配信のコメ数 / ユニーク / 配信時間 を bar 用に
  *   - buildWeekdayHourHeatmap        … 7曜日 × 24時間 のコメ密度ヒートマップ
  *   - computeBroadcastGrowthScore    … 過去 N 配信平均との偏差（成長メーター用 z-score）
+ *   - formatGrowthDeltaPct           … その偏差を「＋4.0%」「-4.0%」「0.0%」の字にする
  */
 
 import { JST_OFFSET_MS } from './kouhaku/time.js';
@@ -149,4 +150,18 @@ export function computeBroadcastGrowthScore(input) {
     zScore,
     deltaPct
   };
+}
+
+/**
+ * 成長メーターの偏差(割合)を、見出しと表で同じ字にする。
+ *   小数1桁に丸めて 0 になるずれ(過去 2,500 件・今回 2,499 件の -0.04% など)は、
+ *   「-0.0%」「＋0.0%」と出さず、符号なしの「0.0%」にする。それ以外は今まで通り。
+ * @param {number|null|undefined} deltaPct computeBroadcastGrowthScore の deltaPct
+ * @returns {{ text: string, sign: '' | '＋' }} text は表の行、見出しは sign + text
+ */
+export function formatGrowthDeltaPct(deltaPct) {
+  if (deltaPct == null) return { text: '-', sign: '' };
+  const text = (deltaPct * 100).toFixed(1);
+  if (Number(text) === 0) return { text: '0.0%', sign: '' };
+  return { text: `${text}%`, sign: deltaPct > 0 ? '＋' : '' };
 }
