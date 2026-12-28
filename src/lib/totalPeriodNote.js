@@ -10,6 +10,9 @@
  *   今日(日本時間)でなければ月日も付ける(totalLastAggregated)。
  * 2026-12-28: 最後の集計そのものが去年だと「12/20から数えています。最後の集計 2025/12/25 21:00」となり、
  *   数え始めは集計と同じ年なので年が付かず、今年(見ている今)の 12/20 に読めた。見ている今と年が違っても年を付ける。
+ * 2026-12-29: 今週・今月の見出し(「12月22日(月)から」「12月」)は週・月の区切りから作り、年が無かった。
+ *   板が去年で止まると今年の 12/22 の週・今年の12月に読めた。全期間と同じ決まりで、最後の集計か見ている今と
+ *   年が違えば年を付ける(「2025年12月22日(月)から」「2025年12月」)。同じ年なら今までどおり。
  */
 
 import { jstWhen } from './liveRankingView.js';
@@ -28,6 +31,20 @@ function jstYear(ms) {
 }
 
 /**
+ * 最後の集計か見ている今(日本時間)が year と違う年か。どちらも分からなければ false。
+ * @param {number} year
+ * @param {unknown} atMs
+ * @param {unknown} nowMs
+ */
+function yearDiffers(year, atMs, nowMs) {
+  const other = (/** @type {unknown} */ ms) => {
+    const n = Number(ms) || 0;
+    return n > 0 && jstYear(n) !== year;
+  };
+  return other(atMs) || other(nowMs);
+}
+
+/**
  * 数え始めた日(日本時間)。最後の集計か見ている今と年が違えば年も付ける。どちらも分からなければ月日だけ。
  * @param {number} sinceMs 数え始めた時刻
  * @param {number} [atMs] 最後の集計の時刻
@@ -37,11 +54,7 @@ function jstYear(ms) {
 export function totalSinceDay(sinceMs, atMs, nowMs) {
   const since = Number(sinceMs) || 0;
   const year = jstYear(since);
-  const otherYear = (/** @type {unknown} */ ms) => {
-    const n = Number(ms) || 0;
-    return n > 0 && jstYear(n) !== year;
-  };
-  return otherYear(atMs) || otherYear(nowMs) ? `${year}/${jstMonthDay(since)}` : jstMonthDay(since);
+  return yearDiffers(year, atMs, nowMs) ? `${year}/${jstMonthDay(since)}` : jstMonthDay(since);
 }
 
 /**
@@ -74,16 +87,18 @@ export function totalPeriodStartMs(period, key) {
  * @param {number} sinceMs 数え始めた時刻
  * @param {number} [atMs] 最後の集計の時刻(年が違えば年を付ける)
  * @param {number} [nowMs] 見ている今(年が違えば年を付ける)
- * @returns {string} 例「12月7日(月)から」「12月」「12/13から」「2026/12/13から」
+ * @returns {string} 例「12月7日(月)から」「12月」「12/13から」「2026/12/13から」「2025年12月22日(月)から」「2025年12月」
  */
 export function totalPeriodNote(period, key, sinceMs, atMs, nowMs) {
   const since = Number(sinceMs) || 0;
   if (period === 'all' || since > totalPeriodStartMs(period, key)) return `${totalSinceDay(since, atMs, nowMs)}から`;
+  const y = Number(String(key).slice(0, 4));
+  const yearText = y > 0 && yearDiffers(y, atMs, nowMs) ? `${y}年` : '';
   if (period === 'week') {
     const [, m, d] = String(key).split('-').map(Number);
-    return `${m}月${d}日(月)から`;
+    return `${yearText}${m}月${d}日(月)から`;
   }
-  return `${Number(String(key).slice(5, 7))}月`;
+  return `${yearText}${Number(String(key).slice(5, 7))}月`;
 }
 
 /**
