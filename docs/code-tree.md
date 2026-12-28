@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (324)
+- 📁 **.cross-review/** (325)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -373,6 +373,7 @@
   - `20261228-19345fff.json`
   - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
+  - `20261228-258ed40f.json`
   - `20261228-283f2868.json`
   - `20261228-2c4c5409.json`
   - `20261228-396e9fb3.json`
@@ -1700,7 +1701,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3997)
+- 📁 **src/** (3998)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2260,7 +2261,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3450)
+  - 📁 **lib/** (3451)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2560,11 +2561,12 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (107)
+    - 📁 **videoWatch/** (108)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
       - `archiveReadPacer.test.js`
+      - `feedStoppedHint.test.js`
       - `giftUnitsEverySurface.test.js`
       - `kickVodLiveIcons2260.test.js`
       - `kickVodReplay2247.test.js`
@@ -5790,7 +5792,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (261)
+- 📁 **tests/** (262)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5804,7 +5806,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (239)
+  - 📁 **e2e/** (240)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5988,6 +5990,7 @@
     - `thumbnail-capture.spec.js`
     - `tiktok-foryou.spec.js`
     - `tiktok-recording.spec.js`
+    - `tiktok-video-comment-errors.spec.js`
     - `timeline-fill-standalone-window.spec.js`
     - `top-live-venue.spec.js`
     - `topfan-rest-late.spec.js`
