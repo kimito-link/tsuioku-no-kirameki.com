@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "be400e22c2668ed31b807a741d814ab0cf186eb1",
+  "base": "e1ed4a3d75d61b848e633aa3e8f88dccfd3f6240",
+  "at": "2026-12-28T18:41:57+00:00",
+  "fixedBy": "claude",
+  "what": "メディアキットで ABEMA のギフトの行と欄を出さず、金額の出ない応援を「—」にした(e2e の確かめの字を直した)",
+  "why": "ABEMA にギフトの行(0pt / 0 件)と空の欄が出て、サブスク等が 0 Bits・0円 と出ていた",
+  "focus": "ニコ生の出力が1バイトも変わらないか・hideGift の無いサービスで欄が消えないか",
+  "files": [
+    ".cross-review/20261228-59d047f8.json",
+    ".pending-changelog/media-kit-gift-abema-dash.md",
+    "src/lib/mediaKitFaces.test.js",
+    "src/lib/mediaKitGiftNoAmount.test.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/platform/mediaKitServiceCopy.test.js",
+    "tests/e2e/media-kit-gift-hidden-dash.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
