@@ -132,7 +132,7 @@ describe('スマホ: 新着が切れてつながり直したとき(再送・順�
     p.poll({ liveId: 'lv100', capturedAt: 1, rows: [row(1, 1000, 'はじめ')], totalSeen: 1 });
     p.rt.start();
     await flush();
-    // PC は鏡のギフト行を送るが、送る形(sanitizeLiveEvent)に品名と pt は無い。
+    // 古い PC(ストア版 0.1.2631 など)が送るギフトの形には品名と pt が無い。
     FakeES.last.emit('message', msg('lv100', [{ type: 'gift', at: 2000, name: '花子', text: '', userId: 'g1', kind: 'gift' }]));
     // 約5秒後のポーリングで、PC の鏡に同じギフトが品名と pt つきで載って届く。
     const gift = { at: 2000, name: '花子', text: '', avatarUrl: '', userId: 'g1', kind: 'gift', itemName: 'ロケット', point: 5000 };
