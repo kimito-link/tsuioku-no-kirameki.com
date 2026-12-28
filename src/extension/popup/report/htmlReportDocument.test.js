@@ -219,6 +219,32 @@ describe('buildHtmlReportDocument (characterization)', () => {
     expect(html).toMatch(/保存コメント数<\/th><td>10<\/td>/); // 保存した行の数は今までどおり全部
   });
 
+  // 本文の字数・累計字数は UTF-16 の .length で数えていて、「草🌱」が3字、「がんばれ👍🏻」が8字になっていた。
+  it('本文の平均/中央値/最大字数と累計字数は、絵文字を見た目の1文字で数える', async () => {
+    const t0 = Date.parse('2026-05-29T12:00:00.000Z');
+    const rows = [
+      { liveId: 'lv1', userId: '1001', text: '草🌱', capturedAt: t0 + 60_000 },
+      { liveId: 'lv1', userId: '1001', text: 'がんばれ👍🏻', capturedAt: t0 + 120_000 },
+      { liveId: 'lv1', userId: '1002', text: '🇯🇵応援してます', capturedAt: t0 + 180_000 },
+      { liveId: 'lv1', userId: null, text: '👨‍👩‍👧', capturedAt: t0 + 240_000 }
+    ];
+    const html = await buildHtmlReportDocument(
+      rows,
+      snapshot,
+      '',
+      'lv1',
+      'https://live.nicovideo.jp/watch/lv1',
+      null,
+      { ...makeDeps(), embedForMarketing: true }
+    );
+    // [2, 5, 7, 1] → 平均 3.75 / 中央 3.5 / 最大 7
+    expect(html).toContain('<tr><th>本文の平均字数</th><td>3.75</td></tr>');
+    expect(html).toContain('<tr><th>本文の中央値字数</th><td>3.5</td></tr>');
+    expect(html).toContain('<tr><th>本文の最大字数</th><td>7</td></tr>');
+    // ID の無い行の累計字数: 家族の絵文字 1 つは 1 字(.length だと 8)
+    expect(html).toMatch(/<td>ID未取得（DOMに投稿者情報なし）<\/td>\s*<td>1<\/td>\s*<td>1（平均 1）<\/td>/);
+  });
+
   // 「ユーザー別件数」は来場のお知らせと ID の無い行を「ID未取得」の1人にまとめて数えていた(上の記録で 5)。
   //   人の数は「コメントした人」・マーケの identifiedUsers と同じく ID のある人だけ(匿名 a: も1人ずつ)。
   //   ID の無い視聴者のコメントは表の「ID未取得」の1行に今までどおり残し、来場のお知らせは入れない。

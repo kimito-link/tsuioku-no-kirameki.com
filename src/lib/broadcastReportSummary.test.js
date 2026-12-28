@@ -135,6 +135,22 @@ describe('summarizeCommentBodyStats', () => {
   });
 });
 
+describe('summarizeCommentBodyStats: 絵文字は見た目の1文字で数える', () => {
+  it('★「草🌱」は2字・「がんばれ👍🏻」は5字（UTF-16 の .length だと 3字・8字になっていた）', () => {
+    const r = summarizeCommentBodyStats([
+      c({ at: t0, text: '草🌱' }), // 2
+      c({ at: t0, text: 'がんばれ👍🏻' }), // 5
+      c({ at: t0, text: '👨‍👩‍👧' }), // 1
+      c({ at: t0, text: 'こんばんは' }) // 5
+    ]);
+    expect(r.totalChars).toBe(13);
+    expect(r.averageChars).toBe(3.25);
+    // sorted: [1,2,5,5] → median = 3.5
+    expect(r.medianChars).toBe(3.5);
+    expect(r.maxChars).toBe(5);
+  });
+});
+
 describe('summarizeIdentifierStats', () => {
   it('数値 ID / 184（"a:..."）/ 自コメ / それ以外 を分類', () => {
     const r = summarizeIdentifierStats([
