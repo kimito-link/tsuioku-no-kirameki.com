@@ -5,8 +5,8 @@
  *   昔 IndexedDB を使った配信には IndexedDB の行が残るので、どちらか片方だけを読むと
  *   「IndexedDB にしか無い行(移行後〜2026-06-01)」か「その後の chrome.storage の行」が落ちる。
  *
- * 決まり(extension/background.js の mergeCommentDbRowsWithLocalForBackup と同じ・同じことを
- *   popupReadsBothStores.test.js が確かめる。background.js は ESM を読めない手書きの SW なので写しを持つ):
+ * 決まり(extension/background.js の自動バックアップもこれを使う。background.js は ESM を読めない手書きの SW なので
+ *   comment-merge-sw-entry.js の束を importScripts で読む。2026-12-28 まで写しを持っていて、同じコメントの決め方が遅れていた):
  *   - 同じコメント(buildDedupeKey が同じ)は chrome.storage の行を IndexedDB の位置に置く
  *     (IndexedDB の行は項目を絞って保存している)。chrome.storage の行に無い項目(undefined・null・空文字)だけ
  *     IndexedDB の行から足す。ある値(0・false も)は上書きしない。IndexedDB の帳簿の項目(id・dkey・liveId)は足さない。
