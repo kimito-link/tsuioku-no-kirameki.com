@@ -162,7 +162,7 @@ export function videoRecordedHowTo(card, recorded) {
     const phase = videoFeedPhase(cf);
     if (phase === 'loading') return '続きを読み込み中…';
     if (phase === 'retrying') return VIDEO_FEED_RETRYING_TEXT;
-    if (phase === 'failed') return '続きの取得に失敗しました';
+    if (phase === 'failed') return recorded != null && recorded > 0 ? '続きの取得に失敗しました' : 'コメントを読めませんでした';
     if (phase === 'full') return '読み込み上限まで到達';
     if (phase === 'done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));

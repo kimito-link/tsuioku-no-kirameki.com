@@ -75,3 +75,56 @@ test('動画のコメントと返信の絵文字は、会場でも横の欄で�
   await panel.waitForTimeout(1500);
   await panel.screenshot({ path: test.info().outputPath('panel.png') });
 });
+
+// 2026-12-28: 返信に絵の絵文字がある本物の動画は、会社PC で17本見ても見つからなかった。返信を読んだ応答の形は本物、絵文字の付き方は親のコメントで見た形で作る
+test('続きを読んで届いた返信の絵文字も、会場と横の欄で絵で出る', async ({ context }) => {
+  test.setTimeout(120_000);
+  const author = (n) => ({ channelId: `UC${String(n).repeat(22)}`, displayName: `@hito${n}`, avatarThumbnailUrl: '', channelCommand: { innertubeCommand: { browseEndpoint: { browseId: `UC${String(n).repeat(22)}`, canonicalBaseUrl: `/@hito${n}` } } } });
+  const token = (t) => ({ continuationItemRenderer: { continuationEndpoint: { continuationCommand: { token: t, request: 'CONTINUATION_REQUEST_TYPE_WATCH_NEXT' } } } });
+  const entity = (key, commentId, replyLevel, content, n, replies) => ({ entityKey: key, payload: { commentEntityPayload: {
+    key, properties: { commentId, content, publishedTime: '1 日前', replyLevel }, author: author(n), toolbar: { likeCountNotliked: '0', replyCount: replies ? String(replies) : '' } } } });
+  const answer = (targetId, continuationItems, mutations) => ({
+    onResponseReceivedEndpoints: [{ appendContinuationItemsAction: { targetId, continuationItems } }],
+    frameworkUpdates: { entityBatchUpdate: { mutations } },
+  });
+  const PARENT = 'UgyPARENTPARENTPAR4AaABAg';
+  const name = ':face-red-heart-shape:';
+  const run = (startIndex) => [{ startIndex, length: name.length, element: { type: { imageType: { image: { sources: [{ url: HEART, width: 16, height: 16 }] } } } } }];
+  const first = answer('comments-section', [{ commentThreadRenderer: {
+    commentViewModel: { commentViewModel: { commentKey: 'K1', commentId: PARENT } },
+    replies: { commentRepliesRenderer: { targetId: `comment-replies-item-${PARENT}`, subThreads: [token('REPLIES-TOKEN')] } },
+  } }], [entity('K1', PARENT, 0, { content: 'おめでとう' }, 1, 2)]);
+  const replies = answer(`comment-replies-item-${PARENT}`, [
+    { commentViewModel: { commentKey: 'R1', commentId: `${PARENT}.r1` } }, { commentViewModel: { commentKey: 'R2', commentId: `${PARENT}.r2` } },
+  ], [entity('R1', `${PARENT}.r1`, 1, { content: `私も${name}`, attachmentRuns: run(2) }, 2), entity('R2', `${PARENT}.r2`, 1, { content: name, attachmentRuns: run(0) }, 3)]);
+  const initial = { currentVideoEndpoint: { watchEndpoint: { videoId: VID } }, contents: { twoColumnWatchNextResults: { results: { results: { contents: [
+    { itemSectionRenderer: { sectionIdentifier: 'comment-item-section', targetId: 'comments-section', contents: [token('FIRST-COMMENT-TOKEN')] } }] } } } } };
+  const html = `${pageHtml.replace(/\bvar ytInitialData = .*?; var ytInitialPlayerResponse/, () => `window.ytcfg = { get: () => ({ client: { clientName: 'WEB', clientVersion: '2.0' } }) }; var ytInitialData = ${JSON.stringify(initial)}; var ytInitialPlayerResponse`)}`;
+
+  await context.route(/^https:\/\/(yt3|lh3)\.googleusercontent\.com\//, (r) => r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG }));
+  await context.route('https://www.youtube.com/**', (r) => {
+    if (r.request().resourceType() === 'document') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    if (!r.request().url().includes('/youtubei/v1/next')) return r.fulfill({ status: 204, body: '' });
+    return r.fulfill({ json: /REPLIES-TOKEN/.test(r.request().postData() || '') ? replies : first });
+  });
+  const page = await context.newPage();
+  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  await page.locator('button', { hasText: '会場モード' }).first().click();
+  await expect(page.locator('.nlsb-vgrid-text')).toHaveCount(1, { timeout: 30_000 });
+  await page.locator('.nlsb-vgrid-more').click();
+  const venueReplies = page.locator('.nlsb-vgrid-reply-text');
+  await expect(venueReplies).toHaveCount(2, { timeout: 30_000 });
+  await page.screenshot({ path: test.info().outputPath('venue.png') });
+  await expect(venueReplies.locator('.nl-emote')).toHaveCount(2);
+  expect((await venueReplies.allTextContents()).map((s) => s.trim()).sort()).toEqual(['', '私も']);
+
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  const panel = await context.newPage();
+  await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`);
+  await page.bringToFront();
+  const lines = panel.frameLocator('iframe[data-nl-src]').locator('.nlsb-nvv__reply-text');
+  await expect(lines).toHaveCount(2, { timeout: 30_000 });
+  await panel.screenshot({ path: test.info().outputPath('panel.png') });
+  await expect(lines.locator('.nl-emote')).toHaveCount(2);
+  expect((await lines.allTextContents()).map((s) => s.trim()).sort()).toEqual(['', '私も']);
+});

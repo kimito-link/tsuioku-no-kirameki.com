@@ -10,6 +10,7 @@ import { withoutHiddenNegative } from './negativeVisibility.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { videoPersonName } from './videoWatch/videoPersonName.js';
+import { videoFeedPhase } from './videoWatch/videoCommentFeedBar.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 import { personFaceKey } from './personFaceKey.js';
@@ -72,6 +73,17 @@ export function videoGridEmptyHint(input) {
     /* URL が取れなければ通常の案内 */
   }
   return VIDEO_GRID_EMPTY_HINT;
+}
+
+/**
+ * 読めずに止まっているあいだは、「待っていると並びます」「まだ読めません」を出さない(理由と「もう一度読む」は読み込みの状態の行が言う)。
+ *   コメントボタンを押す・メンバーシップ限定のように、その人がすることや本当の理由を言う案内は残す。
+ * @param {string} hint
+ * @param {import('./videoWatch/videoCommentFeedBar.js').VideoCommentFeedState | null | undefined} feed
+ */
+export function videoGridHintWhileFeed(hint, feed) {
+  const generic = hint === VIDEO_GRID_EMPTY_HINT || hint === VIDEO_GRID_EMPTY_HINT_UNREAD;
+  return generic && ['failed', 'wall'].includes(videoFeedPhase(feed)) ? '' : hint;
 }
 
 /**

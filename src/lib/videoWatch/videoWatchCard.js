@@ -14,7 +14,7 @@ import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
 import { vodHandleOfId } from './vodHandle.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS, videoGridEmptyHint } from '../videoVenueGrid.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS, videoGridEmptyHint, videoGridHintWhileFeed } from '../videoVenueGrid.js';
 
 export const VOD_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -252,7 +252,7 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
   // 前に開いたときの記録も足したカード(videoRecordedCard.js)は、上の「記録」・会場と同じ全部の人数で言う
   const card = /** @type {any} */ (model);
   const openButton = openCommentsButtonHtml(card);
-  const summary = card.recordKey && model.videoAuthorCount > 0 ? authorsSummary('このPCに記録した', model.videoAuthorCount, Number(card.readComments) || 0) : model.recordedSummary;
+  const summary = card.recordKey && model.videoAuthorCount > 0 ? authorsSummary('このPCに記録した', model.videoAuthorCount, Number(card.readComments) || 0) : videoGridHintWhileFeed(model.recordedSummary, card.commentFeed);
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
     (opts.head === false ? '' : vodVideoWatchCardHeadHtml(model)) +
@@ -263,7 +263,7 @@ export function vodVideoWatchCardInnerHtml(model, opts = {}) {
     // 横の欄では同じ数字が一番上の札(videoTopStats.js)に出ているので、ここでは繰り返さない
     (opts.head === false ? '' : views + videoFactsLineHtml(model.facts, likesLabelFor(model.platform))) +
     // 開くボタンがあるあいだは、同じことを言う案内を出さない。開いても届かなかったときは、ページで押す物を案内する
-    (openButton && card.commentFeed?.needsOpen !== true ? '' : `<p class="nlsb-video-watch-card__recorded">${esc(summary)}</p>`) +
+    (!summary || (openButton && card.commentFeed?.needsOpen !== true) ? '' : `<p class="nlsb-video-watch-card__recorded">${esc(summary)}</p>`) +
     `</section>`
   );
 }
