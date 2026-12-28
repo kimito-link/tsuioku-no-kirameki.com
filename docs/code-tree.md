@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1897 件
+## ⚠️ 役割コメントが無いソース 24 / 1900 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (343)
+- 📁 **.cross-review/** (357)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -372,7 +372,9 @@
   - `20261227-fc27fb31.json`
   - `20261228-03a7676b.json`
   - `20261228-05b402be.json`
+  - `20261228-0cba8799.json`
   - `20261228-19345fff.json`
+  - `20261228-1d0d2e35.json`
   - `20261228-1e337c2d.json`
   - `20261228-24b3af3a.json`
   - `20261228-24f0bac6.json`
@@ -384,30 +386,42 @@
   - `20261228-3569141d.json`
   - `20261228-396e9fb3.json`
   - `20261228-3c6474c5.json`
+  - `20261228-49689f71.json`
   - `20261228-5289f35a.json`
   - `20261228-54d0a86a.json`
   - `20261228-568b064a.json`
+  - `20261228-59d047f8.json`
   - `20261228-6780ed95.json`
   - `20261228-6a4ccabc.json`
   - `20261228-6b278d51.json`
   - `20261228-70f56602.json`
   - `20261228-739e2215.json`
   - `20261228-79075aa4.json`
+  - `20261228-83bd7ef1.json`
   - `20261228-84ffb2d2.json`
   - `20261228-85e83575.json`
   - `20261228-89c96fb5.json`
+  - `20261228-93b3e88b.json`
   - `20261228-a658b8fd.json`
   - `20261228-a9a42076.json`
   - `20261228-ab1a300e.json`
   - `20261228-bdb9051c.json`
+  - `20261228-be400e22.json`
   - `20261228-be831219.json`
+  - `20261228-c042201e.json`
   - `20261228-c257fc35.json`
+  - `20261228-c49acbef.json`
   - `20261228-cc08e7ca.json`
   - `20261228-cef8539f.json`
   - `20261228-d29a1ff8.json`
+  - `20261228-d3f770b2.json`
   - `20261228-d743e23b.json`
+  - `20261228-d972ebc4.json`
+  - `20261228-de45a0ed.json`
   - `20261228-e198a71f.json`
   - `20261228-ea8a8b34.json`
+  - `20261228-ef0ddf65.json`
+  - `20261228-fe5d00bb.json`
   - `20261229-46a52988.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1721,7 +1735,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4013)
+- 📁 **src/** (4025)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1758,19 +1772,20 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (345)
-    - 📁 **popup/** (47)
+  - 📁 **extension/** (349)
+    - 📁 **popup/** (48)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
         - `devMonitorExportDoubleClick.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
-      - 📁 **report/** (4)
+      - 📁 **report/** (5)
         - `htmlReportChProgram.test.js`
         - `htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
         - `htmlReportDocument.test.js`
         - `htmlReportKiramekiPast.test.js`
+        - `htmlReportPseudoLvUrl.test.js`
       - `attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
       - `attachAiDiagButtonHandler.test.js`
       - `broadcasterCasterThumb.js` — 「配信者」カード／バナーのサムネ。ゆっくり顔へ倒さず、本人アイコンか中立な「未取得」を使う。
@@ -1829,6 +1844,7 @@
     - `backfill-sw-entry.js` — Service Worker 側の過去ログ取得(バックフィル)エンジン。NDGR を遡って取り込む。
     - `chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
     - `chProgramReadIdStore.test.js`
+    - `charaDockCarry.corner.test.js`
     - `charaDockCarry.js` — 会場の箱に付いて立つ3人の顔の、立ち位置と運び。
     - `charaDockCarry.release.test.js`
     - `charaDockCarry.test.js`
@@ -1882,8 +1898,10 @@
     - `liveEventsPhone.test.js`
     - `liveEventsPhoneReconnect.test.js`
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
+    - `liveGiftsStale.test.js`
     - `liveRankingHiddenPeople.test.js`
     - `liveRankingTabReturn.test.js`
+    - `liveTotalStreamerOptionName.test.js`
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
@@ -2289,7 +2307,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3458)
+  - 📁 **lib/** (3466)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2414,7 +2432,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (114)
+    - 📁 **platform/** (115)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2491,6 +2509,7 @@
       - `recordKeyPlatform.js` — 記録の鍵(配信キー・録画の鍵) → サービス。横の欄が「いまどのサービスの記録を見せているか」を決める正本。
       - `recordKeyPlatform.test.js`
       - `recordKeyPlatform.wiring.test.js`
+      - `reportUnitWordPerPlatform.test.js`
       - `saveAck.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
       - `saveAck.test.js`
       - `sharedDiagSaver.test.js`
@@ -3480,6 +3499,8 @@
     - `compactLaneAvatarUrl.extra.test.js`
     - `compactLaneAvatarUrl.js` — 横の欄・応援レーンの顔画像を、表示サイズ（40px）に近い小さな URL にする。
     - `compactLaneAvatarUrl.test.js`
+    - `comparableCaptureRate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `comparableCaptureRate.test.js`
     - `compareSemver.js` — `MAJOR.MINOR.PATCH` の semver を数値として比較する。
     - `completenessScore.js` — 状態速報「網羅的完全性診断(PageSpeed 型)」のスコア集計(純関数)。
     - `completenessScore.test.js`
@@ -4141,6 +4162,7 @@
     - `liveEventSender.test.js`
     - `liveEvents.js` — 【層】L0 判定層(純粋関数)
     - `liveEvents.test.js`
+    - `liveEventsGiftFields.test.js`
     - `liveGiftPulse.js` — この間隔を超えた2実測は差分を出さない(15分)。
     - `liveGiftPulse.test.js`
     - `liveGiftPulse.wiring.test.js`
@@ -4302,12 +4324,14 @@
     - `mcpDiagDumpServices.js` — ニコ生以外のサービス計器・タブを軽量ダンプするための純粋ロジック（L0）。
     - `mcpDiagDumpServices.test.js`
     - `mediaKitChPrograms.test.js`
+    - `mediaKitCommentTopSupportRows.test.js`
     - `mediaKitEmbed.js` — メディアキットを分析レポートの1章として埋め込むときの、CSS の囲い(id)。
     - `mediaKitEmbed.test.js`
     - `mediaKitExport.js` — ⚠️ 役割コメント無し
     - `mediaKitExport.test.js`
     - `mediaKitExportWiring.wiring.test.js`
     - `mediaKitFaces.test.js`
+    - `mediaKitGiftNoAmount.test.js`
     - `mediaKitGiftUnits.test.js`
     - `mediaKitHeadlineParity.test.js`
     - `mediaKitHtml.js` — 追憶メディアキットの共有用 single-file HTML。
@@ -4402,6 +4426,7 @@
     - `networkErrorProbe.test.js`
     - `newGifts.js` — ニコ生で新しく出たギフトの一覧(/live/gifts/)の正本(純関数)。集計と HTML の両方。
     - `newGifts.test.js`
+    - `newGiftsMeta.js` — 新しく出たギフト(/live/gifts/)の上の1行。「〇〇から記録しています。最後の集計 〇〇」と、集計が止まったときの注意。
     - `newVsRepeatBasis.extra.test.js`
     - `newVsRepeatBasis.js` — マーケレポートの「新規 vs 常連」を出してよいか判定する純関数(2026-10-20)。
     - `newVsRepeatBasis.test.js`
@@ -4849,6 +4874,7 @@
     - `reportPreviewKey.test.js`
     - `reportPreviewPublish.js` — ⚠️ 役割コメント無し
     - `reportPreviewPublish.test.js`
+    - `reportPseudoLvWatchUrl.js` — 疑似 lv(Twitch・YouTube など、lv9 + 11桁)のレポートに出す「配信のページ」の住所。
     - `reportSelfPostedRowsHtml.js` — v0.1.634: HTML レポートの「自分のコメント抜粋」テーブル行ビルダ（純ロジック）。
     - `reportSelfPostedRowsHtml.test.js`
     - `reportSilentError.js` — 内部エラーを静かに記録する純ロジック(context invalidated 等の判定・メッセージ正規化)。
@@ -5827,7 +5853,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (266)
+- 📁 **tests/** (270)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5841,7 +5867,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (244)
+  - 📁 **e2e/** (248)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5920,6 +5946,7 @@
     - `layoutAudit.js` — 画面の崩れを窓の大きさごとに見つける計器(2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」
     - `list-page-no-leftover.spec.js`
     - `live-chat-check.spec.js`
+    - `live-gifts-stale.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `live-ranking-past-pinned.spec.js`
     - `live-total-streamer.spec.js`
@@ -5929,6 +5956,8 @@
     - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
+    - `media-kit-comment-top-support-rows.spec.js`
+    - `media-kit-gift-hidden-dash.spec.js`
     - `media-kit-gift-units.spec.js`
     - `mic-voice-input.spec.js`
     - `mixch-recording.spec.js`
@@ -5998,6 +6027,7 @@
     - `refresh-storage-hang-resilient.spec.js`
     - `reopened-program-count.spec.js`
     - `report-emoji-char-count.spec.js`
+    - `report-pseudo-lv-url.spec.js`
     - `same-face-venue-and-panel.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `screen-readability.spec.js`

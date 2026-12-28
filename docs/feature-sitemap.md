@@ -443,7 +443,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 460</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 461</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -711,6 +711,7 @@
 - `src/lib/mixch/mxGiftImages.js` — ミクチャのギフトの絵を resource_id から引く(バックグラウンドで使う・council/mixch-support-PLAN.md)。
 - `src/lib/nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
 - `src/lib/newGifts.js` — ニコ生で新しく出たギフトの一覧(/live/gifts/)の正本(純関数)。集計と HTML の両方。
+- `src/lib/newGiftsMeta.js` — 新しく出たギフト(/live/gifts/)の上の1行。「〇〇から記録しています。最後の集計 〇〇」と、集計が止まったときの注意。
 - `src/lib/nicoadCelebrationKey.js` — ニコ広/ギフトのシステムコメント演出を「同じコメントで二度光らせない」ための
 - `src/lib/nicoAnonymousDisplay.js` — ニコ生の匿名ユーザーID（a: で始まる内部ID）向けの表示補完。
 - `src/lib/niconico/nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1042,7 +1043,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 78</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1104,6 +1105,7 @@
 - `src/lib/reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/reportNextMemoSectionHtml.js` — v0.1.811(星野ロミ式コンポーネント化・第4弾): popup-entry.js の buildHtmlReportDocument 内
 - `src/lib/reportPreviewCtx.js` — レポートプレビューの信頼度注釈に渡す「文脈」を fastDiag から組み立てる純関数。
+- `src/lib/reportPseudoLvWatchUrl.js` — 疑似 lv(Twitch・YouTube など、lv9 + 11桁)のレポートに出す「配信のページ」の住所。
 - `src/lib/reportSelfPostedRowsHtml.js` — v0.1.634: HTML レポートの「自分のコメント抜粋」テーブル行ビルダ（純ロジック）。
 - `src/lib/reportSilentError.js` — 内部エラーを静かに記録する純ロジック(context invalidated 等の判定・メッセージ正規化)。
 - `src/lib/reportThumbedUsersSectionHtml.js` — HTML レポートの「サムネ付きユーザー一覧」セクションを純粋に組み立てる。
@@ -1575,7 +1577,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 583</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 584</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1811,6 +1813,7 @@
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/commentWarmInvite.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/comparableCaptureRate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/compareSemver.js` — `MAJOR.MINOR.PATCH` の semver を数値として比較する。
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
@@ -2168,15 +2171,16 @@
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 💾 記録件数 (7版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
 - `v0.1.2679` 2026-12-28 — コメビュの件数が早くそろうようになりました
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2676` 2026-12-28 — コメビュの件数が多く出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
-- `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
 
-### 📥 コメント取得 (1版)
+### 📥 コメント取得 (2版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
 ### 🙂 匿名(184) (2版)
@@ -2184,6 +2188,7 @@
 - `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
 - `v0.1.2686` 2026-12-28 — 動画を送った直後の「記録」の数が早く出ます
@@ -2196,12 +2201,12 @@
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 - `v0.1.2671` 2026-12-28 — 音を消した YouTube でもコメントが止まりません
-- `v0.1.2669` 2026-12-28 — 途中から見た配信のレポートが分かりやすくなりました
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
 
-### 🎁 ギフト (6版)
+### 🎁 ギフト (7版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
@@ -2209,7 +2214,8 @@
 - `v0.1.2673` 2026-12-28 — 開いたばかりのタブでも2枚目を開かない
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
 
-### 🔊 読み上げ (5版)
+### 🔊 読み上げ (6版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
 - `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 - `v0.1.2674` 2026-12-28 — 会場の「記録 0件」が止まる不具合を直しました
@@ -2218,6 +2224,12 @@
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
+
+### 🩺 診断・状態速報 (1版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
+
+### 🗺 地図・ドキュメント (1版)
+- `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2672` 2026-12-28 — 途中から見た配信のレポートに読んでいない時間を出します
