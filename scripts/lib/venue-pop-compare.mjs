@@ -95,7 +95,8 @@ export function judgeInfluenceRanking(venue, pop, withCount) {
   const marks = [...(venue?.influence || []), ...(pop?.influenceShown ? pop.influence : [])].filter((x) => !x.mark).length;
   const top = (/** @type {any[]} */ l) => (l || []).slice(0, 3).map((x) => `${x.name} ${x.mark}`).join('、');
   const detail = `会場 ${venue?.influence ? `${v}人` : `ボタン無し(${(venue?.modes || []).join('・')})`}・POP ${pop ? `${p}人${pop.influenceHiddenBy ? `(${pop.influenceHiddenBy})` : ''}` : '開けず'}・人数の分かる顔 ${withCount}・札の無い行 ${marks}【会場】${top(venue?.influence)}【POP】${top(pop?.influence)}`;
-  if (!withCount && !v && !p) return { mark: '—', detail };
+  // 分かるのが1人だけなら、順位に入れない配信者本人かもしれないので × にしない
+  if (withCount <= 1 && !v && !p) return { mark: '—', detail };
   return { mark: v && p && !marks ? '○' : '×', detail };
 }
 
@@ -160,21 +161,26 @@ export function readColumnGap(page) {
       const rects = cells.filter((c) => c.parentElement === host).map((c) => c.getBoundingClientRect()).filter((r) => r.width > 20);
       if (rects.length < 2) continue;
       const box = host.getBoundingClientRect();
+      // 名前の長さで1人の幅が違うので、次の段の先頭の人が前の段の空きに入るかで見る
+      const cs = getComputedStyle(host);
+      const blank = box.right - (parseFloat(cs.paddingRight) || 0) - Math.max(...rects.map((r) => r.right));
+      const fits = rects.some((r, i) => i > 0 && r.top >= rects[i - 1].bottom && r.width + (parseFloat(cs.columnGap) || 0) + 1 < blank);
       out.push({
         sel: `.${String(host.getAttribute('class') || '').trim().split(/\s+/).pop()}`,
         rows: new Set(rects.map((r) => Math.round(r.top / 8))).size,
         cells: rects.length,
-        blank: Math.round(box.right - Math.max(...rects.map((r) => r.right))),
+        blank: Math.round(blank),
         cellWidth: Math.round(Math.min(...rects.map((r) => r.width))),
+        fits,
       });
     }
     return out;
   });
 }
 
-/** @param {{ sel: string, rows: number, cells: number, blank: number, cellWidth: number }[]} gaps */
+/** @param {{ sel: string, rows: number, cells: number, blank: number, cellWidth: number, fits: boolean }[]} gaps */
 export function judgeColumnGap(gaps) {
   if (!gaps?.length) return { mark: '—', detail: '人の並びが無い' };
-  const bad = gaps.filter((g) => g.rows >= 2 && g.blank > g.cellWidth);
+  const bad = gaps.filter((g) => g.rows >= 2 && g.fits);
   return { mark: bad.length ? '×' : '○', detail: gaps.map((g) => `${g.sel} ${g.rows}段 右の空き ${g.blank}px(1人 ${g.cellWidth}px)`).join('、') };
 }

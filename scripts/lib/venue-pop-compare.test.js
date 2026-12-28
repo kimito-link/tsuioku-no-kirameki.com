@@ -25,12 +25,15 @@ describe('会場と POP をくらべる計器', () => {
     expect(judgeInfluenceRanking({ influence: null, modes: ['応援', 'いいね'] }, { influenceShown: true, influence: row }, 1).mark).toBe('×');
     expect(judgeInfluenceRanking({ influence: [{ name: 'はな', mark: '' }] }, { influenceShown: true, influence: row }, 1).mark).toBe('×');
     expect(judgeInfluenceRanking({ influence: null }, { influenceShown: false, influence: [] }, 0).mark).toBe('—');
+    // 人数の分かる人が配信者本人だけ(ふわっちの本物の配信で出た形)
+    expect(judgeInfluenceRanking({ influence: [] }, { influenceShown: false, influence: [] }, 1).mark).toBe('—');
+    expect(judgeInfluenceRanking({ influence: [] }, { influenceShown: false, influence: [] }, 2).mark).toBe('×');
   });
 
-  it('2段以上並んで右に1人ぶんより広い空きが残れば ×', () => {
-    const g = { sel: '.x', rows: 3, cells: 9, blank: 170, cellWidth: 160 };
+  it('次の段の人が入るほどの空きが右に残れば ×(名前が長くて入らないのは ○)', () => {
+    const g = { sel: '.x', rows: 3, cells: 9, blank: 170, cellWidth: 160, fits: true };
     expect(judgeColumnGap([g]).mark).toBe('×');
     expect(judgeColumnGap([{ ...g, rows: 1 }]).mark).toBe('○');
-    expect(judgeColumnGap([{ ...g, blank: 40 }]).mark).toBe('○');
+    expect(judgeColumnGap([{ ...g, fits: false }]).mark).toBe('○');
   });
 });
