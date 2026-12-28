@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "d441527edbb3deeec480e19456e74ddf7171fe07",
+  "base": "88cd607a7dded52e39608eb06f6a48a349233895",
+  "at": "2026-12-28T12:21:51+00:00",
+  "fixedBy": "claude",
+  "what": "HTMLレポートのダウンロード名で、ニコ生以外の配信は疑似lvではなく配信キー(動画ID等)を使う",
+  "why": "YouTube等でファイル名がlv9…になり、どの配信か分からなかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/html-report-filename-stream-key.md",
+    "src/lib/exportDownloadFilename.js",
+    "src/lib/exportDownloadFilename.streamKey.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
