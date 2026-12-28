@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 128</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 129</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -158,6 +158,7 @@
 - `scripts/record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
 - `scripts/record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
 - `src/extension/chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
+- `src/extension/comment-merge-sw-entry.js` — 自動バックアップ(background.js)が IDB の行と chrome.storage の行を重ねるときの決まり。
 - `src/extension/content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
 - `src/extension/emotionColorOverrideBind.js` — 直した言葉の色を chrome.storage.local から読む。
 - `src/extension/ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
@@ -2172,13 +2173,15 @@
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 📥 コメント取得 (1版)
+### 📥 コメント取得 (2版)
+- `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🙂 匿名(184) (1版)
+### 🙂 匿名(184) (2版)
+- `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (14版)
 - `v0.1.2681` 2026-12-28 — 貼って開いた前の日の配信の時刻に月日も付けます
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
@@ -2193,7 +2196,6 @@
 - `v0.1.2666` 2026-12-27 — コメントが来る前からイベント順位が見えます
 - `v0.1.2665` 2026-12-27 — フォロワー数の消えと、会場の件数のずれを直しました
 - `v0.1.2664` 2026-12-27 — フォロー先の案内を調べられる配信だけに出す
-- `v0.1.2663` 2026-12-27 — ホームへ戻ったとき、前の投稿の人が残らないように
 
 ### 🎈 吹き出し (2版)
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました

@@ -6,7 +6,11 @@
  *   数え始めが期間の始まりより後なら、実際に数えた日から書く(「今週 12/13から」)。
  * 2026-12-28: 全期間の「12/13から」・「12/13から数えています」は年が無く、年が明けると何年の 12/13 か分からず、
  *   1年たつと今年の 12/13 からの1週間に見えた。最後の集計と年が違えば年も付ける(「2026/12/13から」)。
+ * 2026-12-28: 「最後の集計 21:00」は時刻だけで、集計が何日も止まっても今日の 21:00 に読めた。
+ *   今日(日本時間)でなければ月日も付ける(totalLastAggregated)。
  */
+
+import { jstWhen } from './liveRankingView.js';
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -31,6 +35,18 @@ export function totalSinceDay(sinceMs, atMs) {
   const since = Number(sinceMs) || 0;
   const at = Number(atMs) || 0;
   return at > 0 && jstYear(at) !== jstYear(since) ? `${jstYear(since)}/${jstMonthDay(since)}` : jstMonthDay(since);
+}
+
+/**
+ * 「最後の集計 〇〇」の時刻。今日(日本時間)なら「21:00」(今までどおり)、ほかの日は「12/25 21:00」、
+ * 年が違えば「2025/12/25 21:00」。書き方は /live/ の配信カード(liveRankingView.js の jstWhen)と同じ。
+ * @param {number} atMs 最後の集計の時刻(ミリ秒)
+ * @param {number} nowMs 見ている今
+ * @returns {string}
+ */
+export function totalLastAggregated(atMs, nowMs) {
+  // 秒に切り捨ててから渡す(分の表示は変わらない。ミリ秒÷1000の端数で前の分に読まれないように)
+  return jstWhen(Math.floor((Number(atMs) || 0) / 1000), nowMs);
 }
 
 /**

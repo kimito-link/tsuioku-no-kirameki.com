@@ -293,7 +293,7 @@ export function hasMoreVideoComments(el) {
 }
 
 /**
- * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, card?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
+ * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, card?: any, videoKey?: string, collapsed?: boolean, mountParent?: Element | null }} [opts]
  */
 export function paintViewerBehaviorBoardEl(opts = {}) {
   const doc = opts.document || (typeof document !== 'undefined' ? document : null);
@@ -310,6 +310,8 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     st.textContent = viewerBehaviorBoardStyleText('#' + VIEWER_BEHAVIOR_BOARD_EL_ID, opts.placement || 'overlay');
     (doc.head || doc.documentElement).appendChild(st);
   }
+  // 絵文字の名前と絵の対応は、文字を描く前に渡す。あとから渡すと、次に描くまで名前の文字で出る
+  if (opts.videoKey && opts.board?.emotes?.length) /** @type {any} */ (globalThis).__nlNoteVideoEmotes?.(opts.videoKey, opts.board.emotes);
   const afterPaint = (/** @type {any} */ el) => {
     bindViewerBehaviorBoardEvents(el);
     // 動画のタイルは詳細を横の欄に出す。ライブの発言一覧クリックは popup-entry の既存配線のまま。
@@ -637,6 +639,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             document: doc,
             html,
             card,
+            videoKey: String(planned.wrap?.videoId || ''),
             placement: opts.placement || 'flow',
             mountParent: opts.mountParent || (opts.placement === 'flow' ? doc.getElementById('nlPopupPrimary') : (doc.body || doc.documentElement)),
             hide: !html,
