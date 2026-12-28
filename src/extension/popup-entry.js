@@ -543,6 +543,7 @@ import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgram
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
+import { heldRowsWithTail } from '../lib/heldRowsWithTail.js';
 import { createStableDisplayRows } from '../lib/stableDisplayRows.js';
 import { correctBeginBasedVposRowsForSnapshot, vposBaseMsFromSnapshot } from '../lib/vposBase.js';
 import { canReuseDisplayEntriesMemo, displayEntriesMemoKey } from '../lib/displayEntriesMemo.js';
@@ -3725,7 +3726,8 @@ const watchMetaCache = {
   // v0.1.513: chunkTotal は「この arr が映しているチャンク index.total」。次回 refresh で total が
   //   不変なら全チャンク再読みを skip して再利用する版印（非チャンク経路では null）。
   // readAtMs(heavyRace根治B): この arr を read で得た epoch ms。fresh-read 再利用判定に使う(旧形式は欠落=後方互換)。
-  /** @type {{ lv: string, arr: unknown[], chunkTotal: number|null, readAtMs?: number }|null} */
+  // gap: 使い回す全件とテールの間が抜けている(次に全件を読み直す・heldRowsWithTail.js)。
+  /** @type {{ lv: string, arr: unknown[], chunkTotal: number|null, readAtMs?: number, gap?: boolean }|null} */
   lastCommentsArr: null
 };
 let casterFollowerStorageWatchStarted = false;
@@ -10352,7 +10354,7 @@ function paintInfluenceRankingLane() {
   if (!(section instanceof HTMLElement) || !(body instanceof HTMLElement)) return;
   const pool = document.documentElement.getAttribute('data-nl-video-watch') === '1' ? videoInfluencePool : influenceRankingPool;
   const ranked = influenceMarks()
-    .rankPeople(pool, { personsOf: (r) => [r.person || rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0 })
+    .rankPeople(pool, { personsOf: (r) => [r.person || rankEntryByUid().get(r.userKey) || { userId: r.userKey }], commentsOf: (r) => Number(r.count) || 0, uidOf: (r) => r.userKey })
     .slice(0, 10);
   if (!ranked.length) {
     if (!section.hidden) section.hidden = true;
@@ -10362,6 +10364,7 @@ function paintInfluenceRankingLane() {
   paintTopSupportRankStyleIntoElement(body, ranked.map((r) => ({ ...r.item, rankHint: r.rank })), {
     noteText: '人数を読めた人だけを並べています',
     unitSuffix: '件',
+    zeroCountText: '応援', // ギフトや加入だけでコメントの無い人
     ariaLabel: '影響力ランキング'
   });
 }
@@ -13524,7 +13527,7 @@ async function refreshGiftRankStrip(liveId) {
   });
 }
 
-const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true });
+const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true, keepSupportOnly: true });
 try { /** @type {any} */ (globalThis).__nlRoomsDiag = aggregateRoomsForPaint.diag; } catch { /* 計器 */ }
 // 2026-12-06: 「うしろに足された行だけ数える」控えの計器(appendOnlyRowsFold.js)。
 try { /** @type {any} */ (globalThis).__appendFoldDiag = { selfPosted: selfPostedFoldDiag, recent: recentCommentsByUserFoldDiag, hitsByUid: hitsByUidFoldDiag }; } catch { /* 計器 */ }
@@ -13734,8 +13737,9 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
       _nicknameResolveMap.set(room.userKey, room.nickname);
     }
   }
-  const rooms = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
-  influenceRankingPool = rooms;
+  // 影響力は会場と同じく、ギフトだけの人も入れて並べる(2026-12-28 ミクチャ: 会場の8人が全員、横の欄に居なかった)。件数の一覧はコメントした人だけ
+  influenceRankingPool = excludeBroadcasterFromRankedRooms(sanitizedRooms, inferredBroadcasterUid);
+  const rooms = influenceRankingPool.filter((room) => room.count > 0);
   paintInfluenceRankingLane();
 
   if (!rooms.length) {
@@ -15762,7 +15766,7 @@ async function refresh() {
   _heavyReuseLastReason = heavyReuseDecision.reason || ''; // ★v1341: 0回のとき「なぜ0か」を言うため
   // ★v0.1.1344: 判定は純関数に一本化(旧条件は idbMode||commentsChunked の二重掛けで
   //   非チャンク配信を締め出し、自己修復が構造的に働かなかった。正本=heavyChunkReadReuse.js)。
-  const canReuseHeavyChunkRead = Boolean(cachedHeavy) && heavyReuseDecision.reuse;
+  const canReuseHeavyChunkRead = Boolean(cachedHeavy) && !cachedHeavy.gap && heavyReuseDecision.reuse;
   /** heavy 全件読み完了前はマイルストーン／ギフト Bahamut の誤爆を抑止 */
   let watchPopupHeavyCommentsSettled = canReuseHeavyChunkRead;
   // v0.1.509: 本体は追記専用チャンク（無ければ従来 main にフォールバック）から読む。
@@ -16432,7 +16436,13 @@ async function refresh() {
     if (_bigRecord) await yieldToMainThread();
     arr = await applyStoredCommentEntries(arr, true);
     if (_bigRecord) await yieldToMainThread();
+    const base = arr;
     arr = withTailRows(arr);
+    // チャンクの無い記録(ニコ生以外)は、使い回す全件に新着を移しておく。チャンクの記録は commentChunkTopUp.js が読み足す
+    if (currentChunkTotal == null && watchMetaCache.lastCommentsArr?.lv === lv) {
+      const held = heldRowsWithTail({ base, tailCount: tailDisplayRows.length, merged: arr });
+      if (held.rows || held.gap) watchMetaCache.lastCommentsArr = { ...watchMetaCache.lastCommentsArr, arr: held.rows || base, gap: held.gap };
+    }
     watchPopupHeavyCommentsSettled = true;
     recordStoryUserLaneHeavySettle(_storyUserLaneRenderProbe, STORY_USER_LANE_HEAVY_SETTLE.SETTLED);
     if (wasHeavyPending) {

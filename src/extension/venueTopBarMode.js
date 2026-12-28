@@ -1,8 +1,8 @@
 /**
  * 会場の上の帯「応援／影響力」の切り替え(2026-12-25 りんく決定: 帯の高さは変えず中身だけ入れ替える)。
  * 影響力の並べ方はレポート・横の欄と同じ(venueInfluenceTop → influenceRanking.js)。
- * コメントした人のフォロワー数が分からない所(ニコニコ動画・ABEMA)は、影響力を押してもずっと空になる。
- *   その場所には、コメントに付いたいいねの順を出す。いいねも無い所(ABEMA)はボタンを出さない。
+ * フォロワー数がだれも分からない所(ABEMA)は「影響力」を出さない。
+ * ニコニコ動画のコメントは誰が書いたか分からないが、ギフトや広告の人は分かる。影響力はその人たちで並べ、コメントに付いた「ニコる」の順も出す。
  */
 import { VENUE_TOP_SUPPORTERS_BAR } from '../lib/venueSeats.js';
 import { rankVideoCommentLikes } from '../lib/videoWatch/videoTopSupporters.js';
@@ -11,21 +11,20 @@ import { onVenueInfluenceChange, venueInfluenceTop } from './venueInfluenceMark.
 /** @typedef {'support' | 'influence' | 'likes'} VenueTopBarMode */
 
 /**
- * 「応援」の隣に出す順位。
+ * 帯に出す順位のボタン。
  * @param {unknown} platformId
  * @param {boolean} video 動画・投稿のページか
- * @returns {{ mode: VenueTopBarMode, text: string } | null}
+ * @returns {Array<[VenueTopBarMode, string]>}
  */
-export function venueSecondRanking(platformId, video) {
+export function venueTopBarRankings(platformId, video) {
   const id = String(platformId || '');
-  if (id === 'abema') return null;
-  // ニコニコ動画のコメントは誰が書いたかが暗号の番号で届き、本人のページに結べない
-  if (id === 'niconico' && video) return { mode: 'likes', text: 'ニコる' };
-  return { mode: 'influence', text: '影響力' };
+  if (id === 'abema') return [['support', '応援']];
+  if (id === 'niconico' && video) return [['support', '応援'], ['influence', '影響力'], ['likes', 'ニコる']];
+  return [['support', '応援'], ['influence', '影響力']];
 }
 
 /**
- * @param {HTMLElement} label 帯の左の見出し(ここにボタンを2つ置く)
+ * @param {HTMLElement} label 帯の左の見出し(ここにボタンを置く)
  * @param {() => void} repaint 切り替えたとき・影響力の並びが変わりうるときに帯を描き直す
  * @param {{ uid: () => unknown, source?: () => unknown, onInfluence?: () => void }} [broadcaster] 配信者(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)。
  *   source は会場の数字の帯と同じ材料(ニコ生は同期・ほかのサービスは Promise)で、その snapshot の配信者の欄を使う
@@ -36,15 +35,13 @@ export function venueSecondRanking(platformId, video) {
 export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '' }, platformId = '', video = false) {
   /** @type {VenueTopBarMode} */
   let mode = 'support';
-  const second = venueSecondRanking(platformId, video);
-  for (const [value, text] of [['support', '応援'], [second?.mode || '', second?.text || '']]) {
+  for (const [value, text] of venueTopBarRankings(platformId, video)) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'nlsb-topbar-mode';
     btn.dataset.mode = value;
     btn.textContent = text;
     btn.setAttribute('aria-pressed', String(value === mode));
-    btn.hidden = !value;
     label.appendChild(btn);
   }
   /** @param {VenueTopBarMode} next */
@@ -55,7 +52,7 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
   label.addEventListener('click', (ev) => {
     const btn = ev.target instanceof Element ? ev.target.closest('.nlsb-topbar-mode') : null;
     const next = btn instanceof HTMLElement ? btn.dataset.mode : '';
-    if ((next !== 'support' && next !== second?.mode) || next === mode) return;
+    if (!next || next === mode) return;
     setMode(/** @type {VenueTopBarMode} */ (next));
     if (mode === 'influence') {
       readCaster();

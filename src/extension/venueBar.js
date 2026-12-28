@@ -5,8 +5,7 @@ import { VENUE_TOGGLE_CSS, VENUE_TOGGLE_LABEL, takeVenueToggle } from '../lib/ve
 import { appendPageUi } from '../lib/noPageTranslate.js';
 import { installPageTranslateProbe, KEY_PAGE_TRANSLATE_DIAG_VENUE, pageTranslateSaver } from '../lib/pageTranslateProbe.js';
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluencePersonFor, venueSpeechFaceAttr, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, onVenueInfluenceChange, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
-import { influenceBadgeHtml } from '../lib/influenceBadge.js';
+import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueSpeechFaceAttr, setVenueHoverCard, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, onVenueInfluenceChange, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName } from '../lib/comeviewRows.js';
 import { combineCanonicalComeviewRows } from '../lib/comeviewCanonicalRead.js';
@@ -174,6 +173,7 @@ import {
 import { highlightLedgerReadKeys, isHighlightWorthyKind, planHighlightAppend } from '../lib/highlightLedger.js';
 // anonymousIdenticonDataUrl は P3(v0.1.1117)で venueLaneBuckets(①正本委譲)側へ移動=venueBar 直参照なし。
 import { tailStorageKey } from '../lib/commentTailBuffer.js';
+import { createVenueSpokenHold } from '../lib/venueSpokenHold.js';
 import { pickNewVenueSpeech, withEmoteSegments, mergeSpeakersIntoVenueRows, liveFeedSpeechRows } from '../lib/venueSpeech.js';
 import { speechSupportLine, speechEmptyMessage, speechFallbackListHtml, speechMetaHtml, parseTileStatsText } from '../lib/venueSpeechStats.js'; import { commentMetaLineOf } from '../lib/commentMetaLine.js';
 import { giftThrowsForUser, giftThrowsSectionHtml } from '../lib/venueGiftThrowsForUser.js';
@@ -264,7 +264,7 @@ import { isNumericNicoUserId } from '../domain/user/identity.js';
 // person-tile-unify 第3コミット(2026-06-22): 会場の席タイルを popup の本物ビルダーで描く。
 //   独自DOM生成をやめ、popup「アイコン列・グリッド・診断」と同じ顔ぶれ・見た目にする。
 //   依存(io)も popup と同じ本物を会場が生成・import する(スタブ化しない)。
-import { buildPersonTileEl, noteInfluenceFace } from '../lib/personTileDom.js'; import { createSlicedImageSrcQueue } from '../lib/slicedImageSrc.js'; import { boxVenueSeatFace, VENUE_SEAT_FACE_BOX_CSS } from './venueSeatFaceBox.js'; // 席の顔を少しずつ・顔の箱(2026-12-05)
+import { buildPersonTileEl } from '../lib/personTileDom.js'; import { createSlicedImageSrcQueue } from '../lib/slicedImageSrc.js'; import { boxVenueSeatFace, VENUE_SEAT_FACE_BOX_CSS } from './venueSeatFaceBox.js'; // 席の顔を少しずつ・顔の箱(2026-12-05)
 import { seatTitleFor, seatLinkFor } from '../lib/personDisplayResolver.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import {
@@ -533,6 +533,11 @@ const venuePersonTileIo = {
     if (faceKey) venueSmallFaces.paint(img, faceKey, () => venueFaceSrcQueue.set(img, src));
     else venueFaceSrcQueue.set(img, src);
   } };
+/** 応援者トップの顔。数百人の席の順番を待つと最大1分空の丸のままだった(2026-12-28 ニコニコ動画) */
+const venueTopTileIo = { ...venuePersonTileIo, scheduleImageSrc: (/** @type {HTMLImageElement} */ img, /** @type {string} */ src, /** @type {string} */ faceKey) => {
+  if (faceKey) venueSmallFaces.paint(img, faceKey, () => venueFaceSrcQueue.set(img, src), true);
+  else img.src = src;
+} };
 /** PICK UP の顔も席と同じ絵にする。まだ描けていなければ、描けたときに枠の顔を替える。 @param {any} sp @param {HTMLElement} faceImg */
 const withSmallFace = (sp, faceImg) => {
   if (!sp?.uid || sp.avatar !== sp.fallbackAvatar || faceLetterOf(sp.uid)) return sp; // 本人のアイコンか頭文字の丸がある
@@ -584,7 +589,7 @@ const venueLanePickCtx = {
  * @param {string} [platformId] 画面のサービス
  * @returns {HTMLElement}
  */
-function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId = '') {
+function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId = '', io = venuePersonTileIo) {
   // v0.1.1117 白円根治(P3): トップバー独自の第2導出(推測URL直入れ=白円の同型)を削除し、
   //   席と同じ venueSeatEntryToLaneItem(=①正本 buildStoryUserLaneCandidateRow へ委譲)一本に統一。
   const item = venueSeatEntryToLaneItem(
@@ -594,7 +599,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId 
   if (item) {
     return buildPersonTileEl(
       { displaySrc: item.displaySrc, title: item.title, meta: item.meta, entry: item.entry, faceKey: item.faceKey, pageUrl: venueRowPageUrl(/** @type {any} */ (participant)?.channelUrl, platformId) },
-      venuePersonTileIo
+      io
     );
   }
   // participant 不正(uid も key も無い)時の最終フォールバック=旧実装と同じく描画は止めない。
@@ -605,7 +610,7 @@ function buildVenuePersonTile(participant, fallbackLabel = '会場', platformId 
       meta: { idLine: '', nameLine: '' },
       entry: { userId: '' }
     },
-    venuePersonTileIo
+    io
   );
 }
 
@@ -1924,11 +1929,22 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     line-height: 1.4;
   }
   .nlsb-hover-card__name {
+    display: flex;
+    align-items: center;
     font-size: 15px;
     font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  .nlsb-hover-card__name > .nlsb-speech-count {
+    flex: none;
     white-space: nowrap;
+  }
+  .nlsb-hover-card__name-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   .nlsb-hover-card__id {
     /* 2026-07-30(council-fable設計・venue-hover-card-content-DESIGN.md 必答1): 文言は
@@ -2864,6 +2880,7 @@ export function mountVenueBarButton(options = {}) {
     const anchorEl = _hoverCardOpenFor;
     _hoverCardOpenFor = null;
     hoverCardEl.classList.remove('nlsb-hover-card--open');
+    setVenueHoverCard(null, '');
     if (!(anchorEl instanceof HTMLElement)) return;
     const backup = _hoverCardTitleBackupByEl.get(anchorEl);
     if (!backup) return;
@@ -3001,16 +3018,11 @@ export function mountVenueBarButton(options = {}) {
     renderVenueHoverCard(hoverCardEl, model);
     // 席の顔がまだ描けていなければ、描けたときにカードにも出す
     if (imgEl instanceof HTMLImageElement && !imgEl.hasAttribute('src')) imgEl.addEventListener('load', () => {
-      if (_hoverCardOpenFor === anchorEl) renderVenueHoverCard(hoverCardEl, { ...model, avatarSrc: imgEl.src });
+      if (_hoverCardOpenFor !== anchorEl) return;
+      renderVenueHoverCard(hoverCardEl, { ...model, avatarSrc: imgEl.src });
+      setVenueHoverCard(hoverCardEl, data.uid); // 描き直すと名前の横の人数が消える
     }, { once: true });
-    const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
-    noteInfluenceFace(hoverCardEl, venueInfluencePersonFor(String(data.uid || '')));
-    const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
-    if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` ${influenceBadgeHtml(hoverMark, 'name')}`);
-    hoverCardEl.querySelector('.nlsb-hover-card__none')?.remove(); // カードは使い回すので前の人の一言を消す
-    const hoverMissing = hoverMark ? '' : venueInfluenceMissingFor(String(data.uid || ''));
-    const hoverId = hoverCardEl.querySelector('.nlsb-hover-card__id');
-    if (hoverMissing && hoverId) hoverId.insertAdjacentHTML('afterend', `<div class="nlsb-hover-card__id nlsb-hover-card__none">${escapeHtml(hoverMissing)}</div>`);
+    setVenueHoverCard(hoverCardEl, data.uid);
     hoverCardEl.classList.add('nlsb-hover-card--open');
 
     const anchorRect = anchorEl.getBoundingClientRect();
@@ -3414,6 +3426,7 @@ export function mountVenueBarButton(options = {}) {
 
   /** @type {VenueRow[]} */
   let baseRows = [];
+  const spokenHold = createVenueSpokenHold(); // 話したばかりで集計にまだ居ない人
   // v0.1.754 3時間安定化: 参加者集計のインクリメンタル状態。チャンクは append-only なので一度
   //   集約した seq の結果は不変=未処理 seq だけ読んで既存集約へマージすれば全件再読みと同じ総数に。
   /** @type {number[]} 既に集約済みのチャンク seq(この配信で) */
@@ -5427,7 +5440,7 @@ export function mountVenueBarButton(options = {}) {
       const cell = document.createElement('div');
       cell.className = 'nlsb-topbar-cell';
       if (item.rank >= 1 && item.rank <= 3) cell.dataset.venueRank = String(item.rank);
-      const topTile = buildVenuePersonTile(item.participant, '応援者', String(options.statPlatform || ''));
+      const topTile = buildVenuePersonTile(item.participant, '応援者', String(options.statPlatform || ''), venueTopTileIo);
       cell.appendChild(topTile);
       if (item.likes) {
         const likes = document.createElement('span');
@@ -6239,6 +6252,12 @@ export function mountVenueBarButton(options = {}) {
    * @returns {VenueRow[]}
    */
   const composeVenueBaseRows = (candidates, fallbackRows) => {
+    const recorded = new Set((Array.isArray(candidates) ? candidates : []).map((c) => String(c?.userId || '').trim()));
+    return /** @type {VenueRow[]} */ (spokenHold.appendTo(composeRecordedVenueRows(candidates, fallbackRows), recorded, Date.now(),
+      (uid) => uid === _lastBroadcasterUid || deletedComments.hasPerson(uid)));
+  };
+  /** @type {typeof composeVenueBaseRows} */
+  const composeRecordedVenueRows = (candidates, fallbackRows) => {
     const liveId = String(activeLiveId || liveIdFromPathname() || '');
     /** @type {Map<string, any>} */
     const byUid = new Map();
@@ -6384,7 +6403,7 @@ export function mountVenueBarButton(options = {}) {
     spokenUserIds.clear(); // 別配信の昇格匿名を持ち越さない
     aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
     aggregatedCandidates = [];
-    recentRows60s.clear(); liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
+    recentRows60s.clear(); liveRoster.clear(); spokenHold.clear(); // v0.1.754: 別配信の在席を持ち越さない
     // v0.1.1111: 別配信の鏡/暫定(X層)を持ち越さない(鏡はliveId不一致でも弾かれるが明示クリア)。
     laneMirrorPaintSnap = null;
     venueFallbackSupportReadSeq += 1;
@@ -6854,6 +6873,7 @@ export function mountVenueBarButton(options = {}) {
             if (!venueTransientFirstSeen.has(k)) venueTransientFirstSeen.set(k, wallNow);
           }
         }
+        spokenHold.note(allSpeeches, nowMs);
         baseRows = mergeSpeakersIntoVenueRows(baseRows, allSpeeches, nowMs);
       }
       seatCommitOwed = true;
@@ -7375,7 +7395,7 @@ export function mountVenueBarButton(options = {}) {
       //   (配信切替時 :5408 と同じ経路)。
       clearDisplay();
       aggregatedThroughNo = 0; chunkNosWithoutUser = new Set(); aggregatedChunkSeqs = [];
-      aggregatedCandidates = [];
+      aggregatedCandidates = []; spokenHold.clear();
       spokenUserIds.clear();
       laneMirrorPaintSnap = null;
       venueTransientFirstSeen.clear();

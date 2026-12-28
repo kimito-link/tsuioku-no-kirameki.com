@@ -267,7 +267,7 @@ export function createInfluenceMarks(deps = {}) {
      * 影響力ランキング(並べ方は influenceRanking.js・レポートと同じ)。人数の無い人は入れない。ここでは人数を聞きに行かない。
      * @template T
      * @param {readonly T[]} items
-     * @param {{ personsOf: (item: T) => unknown[], commentsOf: (item: T) => number }} how 人数を引く人(先に見つかった方)と、同じ人数のときの並び
+     * @param {{ personsOf: (item: T) => unknown[], commentsOf: (item: T) => number, uidOf?: (item: T) => unknown }} how 人数を引く人(先に見つかった方)と、同じ人数のときの並び
      */
     rankPeople(items, how) {
       ensureLoaded();
@@ -275,7 +275,7 @@ export function createInfluenceMarks(deps = {}) {
       const people = items.map((item) => {
         const counts = how.personsOf(item).map((person) => rankCountOf(person, t));
         const found = counts.includes('bot') ? undefined : counts.find((n) => typeof n === 'number');
-        return { item, followerCount: typeof found === 'number' ? found : null, commentCount: how.commentsOf(item) };
+        return { item, followerCount: typeof found === 'number' ? found : null, commentCount: how.commentsOf(item), uid: String(how.uidOf?.(item) || '') };
       });
       return rankByInfluence(people, streamerCount());
     },
