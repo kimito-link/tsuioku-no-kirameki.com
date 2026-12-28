@@ -19,13 +19,18 @@
 
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
 
+/** @param {unknown} rows */
+function validRows(rows) {
+  return Array.isArray(rows) ? rows.filter((v) => v && typeof v === 'object' && !Array.isArray(v)) : [];
+}
+
 /**
  * <link rel preload 等> の行。
  * @param {{ rel: string, href: string, as: string, type: string }[]} links
  * @returns {string[]}
  */
 export function buildReportLinkRows(links) {
-  return (Array.isArray(links) ? links : []).map((v) => {
+  return validRows(links).map((v) => {
     const search = escapeAttr(`${v.rel} ${v.href} ${v.as} ${v.type}`.toLowerCase());
     return `
         <tr class="search-item" data-search="${search}">
@@ -44,7 +49,7 @@ export function buildReportLinkRows(links) {
  * @returns {string[]}
  */
 export function buildReportMetaRows(metas) {
-  return (Array.isArray(metas) ? metas : []).map((v) => {
+  return validRows(metas).map((v) => {
     const search = escapeAttr(`${v.key} ${v.value}`.toLowerCase());
     return `
         <tr class="search-item" data-search="${search}">
@@ -61,7 +66,7 @@ export function buildReportMetaRows(metas) {
  * @returns {string[]}
  */
 export function buildReportScriptRows(scripts) {
-  return (Array.isArray(scripts) ? scripts : []).map((v) => {
+  return validRows(scripts).map((v) => {
     const search = escapeAttr(`${v.src} ${v.type}`.toLowerCase());
     return `
         <tr class="search-item" data-search="${search}">
@@ -78,7 +83,7 @@ export function buildReportScriptRows(scripts) {
  * @returns {string[]}
  */
 export function buildReportNoopenerRows(links) {
-  return (Array.isArray(links) ? links : []).map((v) => {
+  return validRows(links).map((v) => {
     const search = escapeAttr(`${v.text} ${v.href}`.toLowerCase());
     return `
         <tr class="search-item" data-search="${search}">

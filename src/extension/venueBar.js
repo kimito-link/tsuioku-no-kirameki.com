@@ -3970,6 +3970,7 @@ export function mountVenueBarButton(options = {}) {
         8000
       );
       rows = Array.isArray(result?.rows) ? result.rows : [];
+      readFailed = !result.complete;
     } catch {
       rows = [];
       readFailed = true; // チャンクが読めなかった(テールだけでは古い発言が欠ける)
@@ -4002,7 +4003,7 @@ export function mountVenueBarButton(options = {}) {
       // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(「◯分前」がずれない・保存は書き換えない)
       rows = correctBeginBasedVposRowsForSnapshot(rows, bag?.[snapKey], lid);
     } catch {
-      /* テールは任意=読めなくてもチャンク分で動く */
+      readFailed = true; // 読めた分は残す。直近の発言が無いとは限らない。
     }
     return { rows, readFailed, contextLost: !hasVenueExtensionContext() };
   };
@@ -4172,7 +4173,8 @@ export function mountVenueBarButton(options = {}) {
           .join('')
       // v0.1.1855: 記録から1件も取れなければ、ホバーと同じ手元の直近の発言で代わりに出す(2026-11-03 実機: ホバーは発言2・パネルは「記録なし」)。
       : speechFallbackListHtml(total ? [] : who?.fallbackTexts, readState, escapeHtml, VENUE_SPEECH_PANEL_MAX, who?.fallbackMetas, topicOf);
-    const note = total > rows.length ? `（新しい ${rows.length} 件を表示 / 全 ${total} 件）` : `（全 ${total} 件）`;
+    const note = readState.readFailed ? `（読み込めた発言のうち ${rows.length} 件を表示）`
+      : total > rows.length ? `（新しい ${rows.length} 件を表示 / 全 ${total} 件）` : `（全 ${total} 件）`;
     /*
      * ★「この人がここでどうしていたか」の一言を見出しにも出す（2026-08-30）。
      *   ホバーカードと同じ純関数(buildVenuePresenceNote)を、
