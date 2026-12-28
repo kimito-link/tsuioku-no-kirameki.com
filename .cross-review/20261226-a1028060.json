@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "a10280602bd1efe0846d07c451e961c1d884a973",
+  "base": "4540004714d1e4c77a5b0c5e82e1daa77c823a0c",
+  "at": "2026-12-26T01:53:24+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch の顔の問い合わせに失敗した人を、10秒以上あけて次の問い合わせに混ぜて聞き直す。一覧の無い 200 の応答も失敗にする",
+  "why": "中身の空の応答で「顔なし」と覚え、ページを読み直すまで聞き直さなかった",
+  "focus": "失敗が続くときの問い合わせの回数・録画の読み取りへの影響",
+  "files": [
+    ".pending-changelog/twitch-face-retry.md",
+    "extension-youtube/src/tw-content-entry.js",
+    "src/lib/twitch/twUsersIconLookup.js",
+    "tests/e2e/twitch-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
