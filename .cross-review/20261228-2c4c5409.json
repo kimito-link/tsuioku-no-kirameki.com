@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "2c4c5409f37c0b4c87f459e46555bf889efd6367",
+  "base": "459567b933561107668fcc4dd51731af5ef3e946",
+  "at": "2026-12-28T05:15:07+00:00",
+  "fixedBy": "claude",
+  "what": "一覧のページの試験で、横の欄の iframe の中の文書がそのサービスの物に入れ替わるまで待ってから幕と『読み込み中』を確かめる",
+  "why": "src の書き換え直後は前の文書が残り、前の文書で確かめたあと新しい文書の幕を拾って時々赤になった",
+  "focus": "試験が弱くなっていないか・待ちが本物の合図か",
+  "files": [
+    "tests/e2e/list-page-no-leftover.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

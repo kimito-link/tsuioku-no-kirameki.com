@@ -57,6 +57,15 @@ async function prepare(context) {
 /** @param {import('@playwright/test').Page} panel */
 const panelBody = (panel) => panel.frameLocator('iframe[data-nl-src]').locator('body');
 
+/**
+ * 横の欄の iframe の中に、いま読み込まれている文書の URL の問い合わせ部分。
+ * iframe の src を書き換えた直後は、中にはまだ前のサービスの文書が残っている。src だけを見て先へ進むと、
+ * 前の文書(幕はとうに閉じている)で「幕が無い・読み込み中が無い」を確かめてしまい、そのあと入れ替わった
+ * 新しい文書の幕(開いて約1秒は残る)を拾って赤になる(2026-12-27 CI: TikTok の番で「読み込み中」)。
+ * @param {import('@playwright/test').Page} panel
+ */
+const panelDocSearch = (panel) => panelBody(panel).evaluate(() => location.search, null, { timeout: 2_000 }).catch(() => '');
+
 test('どのサービスのトップでも、横の欄に前のニコ生を出さず案内を出す', async ({ context }) => {
   test.setTimeout(240_000);
   const base = await prepare(context);
@@ -68,6 +77,8 @@ test('どのサービスのトップでも、横の欄に前のニコ生を出�
     await tab.goto(url);
     await tab.bringToFront();
     await expect.poll(() => panel.evaluate(() => document.querySelector('iframe[data-nl-src]')?.getAttribute('src')), { timeout: 15_000 }).toMatch(new RegExp(`site=${site}$`));
+    // src が変わっただけでなく、中の文書がこのサービスの物に入れ替わってから見る
+    await expect.poll(() => panelDocSearch(panel), { timeout: 15_000, message: `${site}: 横の欄の中身が入れ替わる` }).toMatch(new RegExp(`site=${site}$`));
     await expect(panelBody(panel).locator('#noWatchRankingHint'), site).toBeVisible({ timeout: 15_000 });
     await expect(panelBody(panel).locator('#nlInitialLoadShade'), site).toBeHidden({ timeout: 5_000 });
     // 待っても来ない数を「読み込み中」のまま止めない
