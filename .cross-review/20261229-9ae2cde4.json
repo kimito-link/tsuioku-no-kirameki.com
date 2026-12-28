@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "9ae2cde4dda328443facaf34adfb7f2ed90873da",
+  "base": "bb7e7eba0d0e284efac20ba4e21190e352466f92",
+  "at": "2026-12-28T21:37:36+00:00",
+  "fixedBy": "claude",
+  "what": "会議の統合役の先頭に Claude Opus 5.6 を Ultra の API クレジットで追加（council-claude-credit.mjs 新設・meeting.mjs）、nvidia/qwen4-35b-a3b を予備に追加、council-trial の候補整理",
+  "why": "12/29 の名簿点検。消えている月$200クレジットで統合の質を上げる。新しい課金を起こさないこと・上限で自動的に外れることが要",
+  "focus": "課金の上限と帳簿（新しい課金が起きないか・上限を超えて呼ばないか）、鍵の扱い（ANTHROPIC_CREDIT_API_KEY が子プロセスやログに漏れないか）、上限到達時に従来の統合順へ落ちるか",
+  "files": [
+    "scripts/council-claude-credit.mjs",
+    "scripts/council-claude-credit.test.js",
+    "scripts/council-lineup.mjs",
+    "scripts/council-roles.mjs",
+    "scripts/council-trial.mjs",
+    "scripts/meeting.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "残高切れの記録あり (あと 5h)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
