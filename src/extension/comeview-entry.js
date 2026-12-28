@@ -662,9 +662,9 @@ async function switchToLiveId(nextLiveId) {
   void _livePush.ensure(); // P5b: 新しい配信の watch タブへ繋ぎ直す
   _seenGiftAtBySig.clear();
   _tailRows = [];
+  _watchSnapshot = null;
   _lastCanonicalRows = [];
   _countedRows = null;
-  _watchSnapshot = null;
   _giftRows = [];
   _canonicalReconciled = false;
   _voiceQueue = [];
