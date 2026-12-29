@@ -10,7 +10,7 @@
 import { rememberInfluenceCounts, scheduleInfluenceRead } from './influenceCacheClient.js';
 import { igCommentPagesIn, igFollowersIn, igPostsIn, igMediaIdFromShortcode, igShortcodeFromUrl, isIgReelsUrl, isIgShortcode, isIgUsername, mergeIgPost } from '../lib/instagram/igParse.js';
 import { igReelCommentButton } from '../lib/instagram/igReelComments.js';
-import { VIDEO_FEED_SIGNED_OUT } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { VIDEO_FEED_COMMENTS_OFF, VIDEO_FEED_SIGNED_OUT } from '../lib/videoWatch/videoCommentFeedBar.js';
 
 /** ためておく投稿の数(リールは前後も先に届く) */
 const MAX_POSTS = 60;
@@ -272,6 +272,7 @@ export function createIgPostFeed({ onChange }) {
     feedState(mediaId) {
       readEmbedded();
       const s = slots.get(mediaId);
+      if (!s?.rows.size && [...posts.values()].some((p) => p.mediaId === mediaId && p.commentsOff)) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false, unreadReplies: 0, error: VIDEO_FEED_COMMENTS_OFF };
       if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, unreadReplies: 0, ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
       return { loaded: s.rows.size, loading: s.loading, hasMore: moreOf(s) === true, done: moreOf(s) === false, auto: false, unreadReplies: unreadRepliesOf(s), ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
     },

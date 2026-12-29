@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "2684eec13bd76641bcb1aec0862ff123122fdcd9",
+  "base": "9743d5ec791958cf25b1cff444eca8045d6ef39b",
+  "at": "2026-12-29T06:10:40+00:00",
+  "fixedBy": "claude",
+  "what": "コメントをオフにした Instagram の投稿と YouTube の動画で、会場と横の欄にオフだと出す",
+  "why": "まだありません・読み込み中のままでは、待てば出るように読める",
+  "focus": "コメントのある投稿や動画でオフと言わないか",
+  "files": [
+    ".cross-review/20261229-b0589ba8.json",
+    ".pending-changelog/comments-off-notice.md",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js",
+    "src/lib/instagram/igParse.js",
+    "src/lib/instagram/igPostCard.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedPage.js",
+    "src/lib/youtube/ytCommentNextPage.js",
+    "src/lib/youtube/ytVideoWatchCard.js",
+    "tests/e2e/instagram-post.spec.js",
+    "tests/e2e/youtube-comments-off.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

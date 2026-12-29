@@ -324,6 +324,20 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(posts.at(-1).comments.length).toBeGreaterThan(0);
   });
 
+  it('投稿した人がコメントをオフにしている動画は、何も送らずオフだと知らせる(2026-12-29 本物のページの形)', async () => {
+    const section = (url) => ({ contents: { twoColumnWatchNextResults: { results: { results: { contents: [{ itemSectionRenderer: { sectionIdentifier: 'comment-item-section', contents: [{ messageRenderer: { text: { runs: [{ text: 'Comments are turned off. ' }, { text: 'Learn more', navigationEndpoint: { urlEndpoint: { url } } }] } } }] } }] } } } } });
+    const off = rig([], { getInitialData: () => section('https://support.google.com/youtube/answer/9706180?hl=en') });
+    off.feed.onSignal(`all:${VID}`);
+    await off.flush();
+    expect(off.calls).toHaveLength(0);
+    expect(off.posts.at(-1).state).toMatchObject({ error: 'comments-off', loading: false, done: false });
+    // ほかの理由の知らせをオフと言わない
+    const other = rig([], { getInitialData: () => section('https://support.google.com/youtube/answer/174084') });
+    other.feed.onSignal(`all:${VID}`);
+    await other.flush();
+    expect(other.posts.at(-1).state.error).toBe('');
+  });
+
   it('v0.1.2354: 最初の続きが見つからない(別のショートの応答しか無い)ときは送らず「これ以上ありません」', async () => {
     const { feed, calls, posts, flush } = rig([], { getInitialData: () => null });
     feed.onSignal(`more:${VID}`);

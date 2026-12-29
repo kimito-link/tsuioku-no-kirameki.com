@@ -1072,7 +1072,7 @@ function readInstagramPost(doc, code, rows, post) {
   })).sort((a, b) => a.postedAtMs - b.postedAtMs));
   const ownerName = known ? known.name || known.username : '';
   const caption = known?.caption || '';
-  const emptyHint = known?.comments === 0 ? VIDEO_GRID_EMPTY_HINT_POST : isIgReelsUrl(doc?.location?.href) ? VIDEO_GRID_EMPTY_HINT_SHORTS : '';
+  const emptyHint = known?.commentsOff ? '' : known?.comments === 0 ? VIDEO_GRID_EMPTY_HINT_POST : isIgReelsUrl(doc?.location?.href) ? VIDEO_GRID_EMPTY_HINT_SHORTS : '';
   return {
     title: safeSlice(text(caption.split('\n').find((l) => l.trim())), 120) || (ownerName ? `${ownerName}の投稿` : ''),
     ownerName,

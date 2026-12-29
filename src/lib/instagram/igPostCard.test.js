@@ -11,7 +11,7 @@ import { vodPageHrefFromPageKey, vodWatchPageFromUrl } from '../videoWatch/vodWa
 import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
 import { videoGridEmptyHint } from '../videoVenueGrid.js';
 import { influenceKeysForPerson } from '../influentialViewer.js';
-import { igMediaIdFromShortcode } from './igParse.js';
+import { igMediaIdFromShortcode, igPostsIn } from './igParse.js';
 
 const CODE = 'DSampleAb1_';
 const URL_ = `https://www.instagram.com/p/${CODE}/`;
@@ -59,6 +59,19 @@ it('コメントがまだ無いとき、本当の理由だけを言う', () => {
   expect(videoGridEmptyHint(cardOf([], { ...post, comments: 0 }).card)).toBe('この投稿には、まだコメントがありません。');
   expect(videoGridEmptyHint(cardOf([], post, reels).card)).toContain('コメントボタンを押すと');
   expect(cardOf([], null).card).toMatchObject({ title: '', viewCount: null });
+});
+
+it('投稿した人がコメントをオフにしている投稿では「まだ」と言わず、オフだと言う', () => {
+  const [off] = igPostsIn({ code: CODE, pk: post.mediaId, comment_count: 0, comments_disabled: true, user: { username: 'owner.san' } });
+  const [on] = igPostsIn({ code: CODE, pk: post.mediaId, comment_count: 0, comments_disabled: null, user: { username: 'owner.san' } });
+  expect(vodVideoWatchCardInnerHtml(cardOf([], on).card)).toContain('まだコメントがありません');
+  for (const url of [URL_, `https://www.instagram.com/reels/${CODE}/`]) {
+    const card = { ...cardOf([], off, url).card, commentFeed: { loaded: 0, auto: false, hasMore: false, error: 'comments-off' } };
+    const html = vodVideoWatchCardInnerHtml(card);
+    expect(html).not.toMatch(/まだコメントがありません|待っていると|data-open-comments|もう一度読む/);
+    expect(videoRecordedHowTo(card, 0)).toBe('コメントはオフになっています');
+    expect(videoLoadState(card).label).toBe('');
+  }
 });
 
 it('続きは自動で読まないので、待っていれば増えるとは言わない', () => {

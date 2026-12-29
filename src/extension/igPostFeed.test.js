@@ -30,6 +30,17 @@ it('投稿ごとにためる。番号の無い返信は、親コメントのあ�
   expect(onChange).toHaveBeenCalled();
 });
 
+it('コメントをオフにした投稿は、オフだと知らせる。0件なだけの投稿では言わない', () => {
+  const code = 'DSampleAb1_';
+  const mediaId = igMediaIdFromShortcode(code);
+  for (const disabled of [true, null]) {
+    document.body.innerHTML = `<script type="application/json">${JSON.stringify({ code, pk: mediaId, comment_count: 0, comments_disabled: disabled, user: { username: 'owner.san' } })}</script>`;
+    const feed = createIgPostFeed({ onChange: () => {} });
+    feed.post(code);
+    expect(feed.feedState(mediaId).error).toBe(disabled ? 'comments-off' : undefined);
+  }
+});
+
 it('続きはページのボタンを押して、届いたら true', async () => {
   const feed = createIgPostFeed({ onChange: () => {} });
   document.body.innerHTML = '<div role="dialog">会場の枠</div><button id="more"><svg aria-label="他のコメントを見る"></svg></button>';

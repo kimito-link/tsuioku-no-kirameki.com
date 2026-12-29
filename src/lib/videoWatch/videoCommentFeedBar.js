@@ -41,9 +41,13 @@ export const VIDEO_FEED_RETRYING_TEXT = '少し待って続きを読みます';
 export const VIDEO_FEED_SIGNED_OUT = 'signed-out';
 export const VIDEO_FEED_SIGNED_OUT_TEXT = 'ログインすると続きも読めます';
 
+/** 投稿した人がコメントをオフにしている。「まだありません」と言うと、待てば出るように読める(2026-12-29 りんく「これからちゃんとでるのですよね」) */
+export const VIDEO_FEED_COMMENTS_OFF = 'comments-off';
+
 /** 故障ではなく、サービスの決まりで続きを出さないときの commentFeed.error と、画面の一言。待っても読み直しても変わらない */
 const VIDEO_FEED_WALL_TEXTS = new Map([
   [VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT],
+  [VIDEO_FEED_COMMENTS_OFF, 'コメントはオフになっています'],
   ['login', 'ログインすると古いコメントも読めます'], // ニコニコ動画の過去ログ(nicoVideoCommentWalk.js)
   ['premium', '古いコメントはプレミアム会員だけ読めます'],
 ]);

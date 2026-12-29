@@ -268,17 +268,21 @@ export function isYtCommentResponseUrl(url, pathname = '') {
   return u.includes('/youtubei/v1/browse') && String(pathname || '').startsWith('/shorts/');
 }
 
+/** YouTube のヘルプ「コメントがオフになっている」 */
+const COMMENTS_OFF_HELP = 'support.google.com/youtube/answer/9706180';
+
 /**
  * 最初のページの続き(コメント欄の先頭)を探す。通常の動画は /next、ショートは /browse で取りに行く(v0.1.2354 実測:
  *   ショートの ytInitialData の engagementPanels にある comment-item-section の続きは apiUrl が /youtubei/v1/browse)。
  * @param {any} data ytInitialData か、移動後の応答
- * @returns {{ token: string, api: 'next' | 'browse' }}
+ * @returns {{ token: string, api: 'next' | 'browse', off?: true }} off=投稿した人がコメントをオフにしている
  */
 export function ytFirstCommentContinuationFromInitialData(data) {
   /** @type {{ token: string, api: 'next' | 'browse', target: string }[]} */
   const found = [];
   let budget = 0;
   let stop = false;
+  let off = false;
   const walk = (/** @type {any} */ node, /** @type {number} */ depth) => {
     if (stop || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
     budget += 1;
@@ -286,6 +290,8 @@ export function ytFirstCommentContinuationFromInitialData(data) {
     if (sec && typeof sec === 'object' && String(sec.sectionIdentifier || '') === 'comment-item-section') {
       const contents = Array.isArray(sec.contents) ? sec.contents : [];
       const target = String(sec.targetId || '');
+      // 続きの代わりに「コメントはオフになっています。詳細」だけが入る(2026-12-29 本物のページ)。文は表示の言語で変わるので、詳細のリンク先で見分ける
+      if (contents.some((/** @type {any} */ c) => JSON.stringify(c?.messageRenderer || '').includes(COMMENTS_OFF_HELP))) off = true;
       for (const c of contents) {
         const t = tokenOfContinuationItem(c);
         if (!t || found.some((f) => f.token === t)) continue;
@@ -309,7 +315,7 @@ export function ytFirstCommentContinuationFromInitialData(data) {
   const best = found.find((f) => f.target === 'comments-section' && f.api === 'next')
     || found.find((f) => f.api === 'next')
     || found[0];
-  return best ? { token: best.token, api: best.api } : { token: '', api: 'next' };
+  return best ? { token: best.token, api: best.api } : { token: '', api: 'next', ...(off ? { off: true } : {}) };
 }
 
 /**
