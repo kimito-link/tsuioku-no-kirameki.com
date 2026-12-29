@@ -81,7 +81,8 @@ export function mergeVideoRecordedRows(previous, incoming) {
 /** @param {any} previous @param {any} observed @param {readonly any[]} rows @param {string} recordKey */
 export function accumulatedVideoCard(previous, observed, rows, recordKey) {
   const prior = previous && previous.videoId === observed.videoId ? previous : null;
-  const card = { ...prior, ...observed,
+  // 空のときの案内は、いま読んだ結果だけ。前の「まだコメントがありません」を残すと、オフの知らせと並ぶ(2026-12-29 本物のリール)
+  const card = { ...prior, emptyHint: '', ...observed,
     title: observed.title || prior?.title || '',
     viewCountText: observed.viewCountText || prior?.viewCountText || '',
     ownerName: observed.ownerName || prior?.ownerName || '',

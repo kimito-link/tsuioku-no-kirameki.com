@@ -994,6 +994,7 @@ export function createVenueVideoGrid(deps) {
     deps.commentFeed?.onChange?.(() => {
       deps.onLoadChange?.();
       if (!videoGridOn) return;
+      if (videoGridSig === 'empty') paintEmptyVideoGrid(videoGridLastBoard); // 「読み込んでいます…」を、止まった理由と並べて残さない
       paintFeedBar();
       paintMoreButton();
     });
