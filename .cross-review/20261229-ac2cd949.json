@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "ac2cd94960a38f8babe11ff957680250055bc4ec",
+  "base": "2c8f49d4f3c8e3e820e38b7df922ef7f8766c53c",
+  "at": "2026-12-29T11:01:05+00:00",
+  "fixedBy": "claude",
+  "what": "会場と横の欄の数字を、共有の置き場が別のタブの動画に替わっていたら動画別の控えから読む",
+  "why": "2026-12-29 本物の Instagram で、別のタブを開くと会場の数字の段が消えて戻らなかった",
+  "focus": "別の動画の数字を混ぜないこと・ライブでは控えを読まないこと・余計な読みを増やさないこと",
+  "files": [
+    ".pending-changelog/venue-numbers-stay.md",
+    "extension-youtube/src/venue-inline-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "extension-youtube/src/ytVenueStandaloneSources.js",
+    "src/lib/videoWatch/readSavedVideoCard.js",
+    "src/lib/videoWatch/readSavedVideoCard.test.js",
+    "src/lib/youtube/ytVenueStripPlayCount2263.test.js",
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

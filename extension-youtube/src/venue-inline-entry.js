@@ -1,4 +1,4 @@
-import { readSavedVideoCard } from '../../src/lib/videoWatch/readSavedVideoCard.js';
+import { readVideoCardOf } from '../../src/lib/videoWatch/readSavedVideoCard.js';
 // venue-inline-entry.js — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
 //   YouTube の視聴ページでそのまま動かす入口(content script・上の枠だけ)。
 //   ニコ生版は視聴ページの URL(/watch/lv…)で配信を決める。YouTube の視聴ページは /watch?v=… なので、
@@ -105,7 +105,9 @@ async function statCardsSource() {
   const deletedKey = ytChatDeletedHintKey(vid);
   const bag = await chrome.storage.local.get(['yt_stream_summaries', deletedKey, ...VIDEO_WATCH_CARD_KEYS]);
   const all = (bag && bag.yt_stream_summaries) || {};
-  const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
+  const isLive = all[vid]?.contentKind === 'live' || all[vid]?.isLive === true;
+  const wraps = VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]);
+  const card = isLive ? videoCardWrapForKey(wraps, vid) : await readVideoCardOf(wraps, vid, chrome.runtime);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
   // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
   let sum = venueVideoSummarySeed(vid, all, card);
@@ -143,7 +145,7 @@ async function videoBoardSource() {
   const vid = mountedVid;
   if (!vid) return null;
   const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]);
-  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid) || await readSavedVideoCard(vid, '', chrome.runtime);
+  const wrap = await readVideoCardOf(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid, chrome.runtime);
   // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
   return hydrateVideoBoard(wrap, videoBoardFromWatchCard);
 }
