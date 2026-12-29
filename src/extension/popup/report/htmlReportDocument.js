@@ -326,7 +326,7 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
 const FOLLOWING_LISTS_BUDGET_MS = 30_000;
 const FOLLOWEE_NAMES_BUDGET_MS = 8_000;
 const FOLLOWING_FETCH_GAP_MS = 450;
-/** 続けてこの回数読めなければ、断られているとみて止める */
+/** 続けてこの回数読めなければ、断られているとみて止める(429 は1回で止める。403 は一覧を見せない人でも返るので数える) */
 const FOLLOWING_FETCH_MAX_MISSES = 3;
 
 /** service worker に頼む。waitMs を過ぎたら null @param {object} message @param {number} waitMs @returns {Promise<any>} */
@@ -355,13 +355,15 @@ async function readFollowingLists(stats, map) {
   for (const uid of uids) {
     const left = deadline - Date.now();
     if (left <= 0 || misses >= FOLLOWING_FETCH_MAX_MISSES) break;
+    // 読んでいる間に、ほかのタブで「調べるのをやめる」が押されたら、そこで止める
+    if (!(await hasFollowTasteConsent())) return;
     const resp = await askServiceWorker({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, left);
+    if (resp?.status === 429) break;
     misses = resp?.ok === true ? 0 : misses + 1;
     const entry = buildFollowingListEntryFromFetchResponse(resp, Date.now());
     if (entry) upsertFollowingListEntry(map, uid, entry);
     await pause();
   }
-  // 読んでいる間に、ほかのタブで「調べるのをやめる」が押されていたら残さない
   if (uids.length && (await hasFollowTasteConsent())) {
     await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
   }
@@ -455,6 +457,11 @@ async function attachCommenterFollowingListToReport(
           excludeUserId: broadcasterUid
         })
       );
+      // 途中でやめた人のレポートには、読めた分も入れない
+      if (!(await hasFollowTasteConsent())) {
+        for (const uid of Object.keys(followingListMap)) delete followingListMap[uid];
+        report.commonFolloweeProfiles = {};
+      }
     }
 
     const baseRows = liveSnapshot?.rows?.length
