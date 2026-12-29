@@ -2,6 +2,7 @@
  * v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
  *   判定と順番は src/lib/phoneVoiceSender.js。ここは部品を差し込むだけ。
  */
+import { publishQuotaId } from '../lib/devicePublishCredentials.js';
 import { createPhoneVoiceSender, readVoicePostReply } from '../lib/phoneVoiceSender.js';
 import { encodeWavToOggOpus } from '../lib/phoneVoiceEncode.js';
 import { listVoicevoxStyleIds, probeVoicevoxStreaming, synthesizeVoice } from '../lib/voicevoxClient.js';
@@ -44,7 +45,7 @@ export function createPcPhoneVoice(getTarget) {
     // stream を渡さないので必ず丸ごとの WAV(または null)が返る。
     synth: async (text, voice) => /** @type {ArrayBuffer|null} */ (await synthesizeVoice(text, voice)),
     encode: (wav) => encodeWavToOggOpus(wav),
-    targetId: () => getTarget()?.creds.viewToken || '',
+    quotaId: () => publishQuotaId(getTarget()?.creds),
     post: async (clip) => {
       const t = getTarget();
       if (!t) return false;

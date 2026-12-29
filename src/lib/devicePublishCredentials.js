@@ -80,6 +80,13 @@ export function resolvePublishCredentials(uploadCfg, deviceCred) {
 }
 
 /**
+ * 1日の上限をサーバーがどの枠で数えているか(api/status.js の resolveSideWriter と同じ)。
+ * 閲覧トークンは作り直せて、作り直しても枠は変わらないので、枠の見分けには使わない。
+ * @param {{ headers: Record<string, string> } | null | undefined} creds
+ */
+export const publishQuotaId = (creds) => (creds ? creds.headers['x-device-id'] || 'shared' : '');
+
+/**
  * 鍵をもらいに行ってよいか。★同意していなければ絶対に行かない(鍵の発行もサーバーとの通信なので)。
  * @param {{ optedIn?: boolean, hasCredentials?: boolean, inFlight?: boolean, lastAttemptAtMs?: number, nowMs?: number }} a
  * @returns {boolean}

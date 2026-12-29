@@ -89,3 +89,30 @@ it('同意を切ったあとは、視聴期限が残っていても次のコメ�
   expect(set.mock.calls.some((c) => c[0][KEY_LIVE_EVENTS_WANTED] === 0)).toBe(true);
   expect(publisher.stats().sends).toBe(1);
 });
+
+it('上限で止まっても、サーバーが別の枠で数える鍵に替わったら送る。閲覧トークンだけの作り直しでは止まったまま', async () => {
+  vi.useFakeTimers();
+  const addListener = vi.fn();
+  vi.stubGlobal('chrome', { storage: { onChanged: { addListener }, local: { set: async () => {} } } });
+  const send = vi.fn()
+    .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ ok: false, error: 'events_quota', realtime: false }) })
+    .mockResolvedValue({ ok: true, json: async () => ({ ok: true, realtime: true }) });
+  vi.stubGlobal('fetch', send);
+  let creds = { mode: 'device', viewToken: 'v1', headers: { 'x-device-id': 'd1' } };
+  const publisher = createPcLiveEvents(() => ({ creds, ingestUrl: '/api/status' }), () => true);
+  publisher.onAck({ realtime: true, viewingUntilMs: Date.now() + 60_000 });
+  const change = addListener.mock.calls[0][0];
+  const emit = async (no) => {
+    change({ [KEY_LIVE_EVENTS_TAIL]: { newValue: { liveId: 'lv123456', rows: [{ no, text: 'こんにちは', at: Date.now() }] } } }, 'local');
+    await vi.advanceTimersByTimeAsync(3000);
+  };
+  await emit('1');
+  await emit('2');
+  expect(send).toHaveBeenCalledTimes(1);
+  creds = { ...creds, viewToken: 'v2' };
+  await emit('3');
+  expect(send).toHaveBeenCalledTimes(1);
+  creds = { mode: 'device', viewToken: 'v3', headers: { 'x-device-id': 'd2' } };
+  await emit('4');
+  expect(send).toHaveBeenCalledTimes(2);
+});

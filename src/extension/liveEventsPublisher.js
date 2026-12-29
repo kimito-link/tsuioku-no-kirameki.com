@@ -4,6 +4,7 @@
  *   ★サーバーにキーが無い(realtime:false)・スマホが見ていない間は、期限のキーを置かず何も送らない
  *     =視聴ページも TAIL を書かない(今までと同じ動き)。
  */
+import { publishQuotaId } from '../lib/devicePublishCredentials.js';
 import { createLiveEventSender, liveEventsTickEnabled, readLiveEventsPostReply } from '../lib/liveEventSender.js';
 import { KEY_LIVE_EVENTS_TAIL, KEY_LIVE_EVENTS_WANTED } from '../lib/liveEvents.js';
 
@@ -28,6 +29,7 @@ export function createPcLiveEvents(getTarget, readOptedIn) {
   let timer = null;
   const sender = createLiveEventSender({
     newSendId,
+    quotaId: () => publishQuotaId(getTarget()?.creds),
     post: async (body) => {
       const t = getTarget();
       if (!t) return { ok: false };

@@ -48,7 +48,8 @@ const PENDING_MAX = 200;
 /**
  * @param {{
  *   post: (body: { liveId: string, sendId: string, events: any[], dropped: number }) => Promise<{ ok: boolean, realtime?: boolean }>,
- *   newSendId: () => string
+ *   newSendId: () => string,
+ *   quotaId?: () => string
  * }} deps
  */
 export function createLiveEventSender(deps) {
@@ -64,6 +65,7 @@ export function createLiveEventSender(deps) {
   let inFlight = false;
   /** サーバーが realtime:false を返したら(上限の 429 も)、日付が変わるか次に有効化されるまで送らない。 */
   const serverOff = createDailyStop();
+  const quotaId = () => String(deps.quotaId?.() ?? '');
   const stats = { sends: 0, events: 0, dropped: 0, failed: 0 };
 
   /** @param {string} k */
@@ -122,7 +124,7 @@ export function createLiveEventSender(deps) {
       return;
     }
     if (inFlight) return;
-    if (serverOff.isStopped(a.nowMs)) {
+    if (serverOff.isStopped(a.nowMs, quotaId())) {
       pending = [];
       return;
     }
@@ -132,10 +134,11 @@ export function createLiveEventSender(deps) {
     lastFlushAt = a.nowMs;
     if (!plan.send.length) return;
     inFlight = true;
+    const quota = quotaId();
     try {
       const r = await deps.post({ liveId, sendId: deps.newSendId(), events: plan.send, dropped: plan.dropped });
       // 停止の合図は realtime:false だけ。送れなかった回(ok が false)でも、上限で断られた合図はここで受ける。
-      if (r && r.realtime === false) serverOff.stop(a.nowMs);
+      if (r && r.realtime === false) serverOff.stop(a.nowMs, quota);
       if (r && r.ok) {
         stats.sends += 1;
         stats.events += plan.send.length;

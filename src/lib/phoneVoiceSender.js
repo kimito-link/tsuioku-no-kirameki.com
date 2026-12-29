@@ -84,7 +84,7 @@ export function readVoicePostReply(a) {
  *   synth: (text: string, voice: { styleId: number, pitchOffset: number, speedOffset: number }) => Promise<ArrayBuffer|null>,
  *   encode: (wav: ArrayBuffer) => Promise<Uint8Array|null>,
  *   post: (clip: { no: string, ogg: string, lv?: string }) => Promise<boolean|'quota'>,
- *   targetId?: () => string,
+ *   quotaId?: () => string,
  *   now?: () => number
  * }} deps
  */
@@ -96,10 +96,10 @@ export function createPhoneVoiceSender(deps) {
   let open = null;
   let liveId = '';
   let busy = false;
-  /** 1日の上限で断られた送り先。日付が変わるまで、声を作らず送らない。 */
+  /** 1日の上限で断られた枠。日付が変わるまで、声を作らず送らない。 */
   const quota = createDailyStop();
-  const targetId = () => String(deps.targetId?.() ?? '');
-  const overQuota = () => quota.isStopped(now(), targetId());
+  const quotaId = () => String(deps.quotaId?.() ?? '');
+  const overQuota = () => quota.isStopped(now(), quotaId());
   /** @type {{ no: string, userId: string, name: string, text: string, lv: string }[]} */
   let pending = [];
   /** @type {number[]} */
@@ -203,11 +203,11 @@ export function createPhoneVoiceSender(deps) {
         // 2026-12-28: 合成している間に次の番組へ移っていたら、前の番組の声は送らない(スマホで読ませない)。
         if (p.lv !== liveId) continue;
         const clip = { no: p.no, ogg: bytesToBase64(ogg) };
-        const target = targetId();
+        const slot = quotaId();
         const r = await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false);
         if (r === true) sent += 1;
         else counts.failed += 1;
-        if (r === 'quota') quota.stop(now(), target);
+        if (r === 'quota') quota.stop(now(), slot);
         if (overQuota()) {
           counts.failed += pending.length;
           pending = [];

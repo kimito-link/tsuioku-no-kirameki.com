@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  publishQuotaId,
   DEVICE_REGISTER_RETRY_MS,
   buildPublishBody,
   deviceApiUrl,
@@ -57,5 +58,16 @@ describe('devicePublishCredentials(スマホ版の利用者ごとの鍵・v0.1.1
   });
   it('送信先 URL は末尾のスラッシュを落とす', () => {
     expect(deviceApiUrl('https://a.example/')).toBe('https://a.example/api/device');
+  });
+});
+
+describe('publishQuotaId: サーバーが1日の上限を数える枠', () => {
+  it('利用者の鍵は端末ごと、共有キーは全員で1つ。閲覧トークンを作り直しても同じ枠', () => {
+    const id = 'a'.repeat(32);
+    const device = (viewToken) => ({ headers: { 'x-device-id': id, 'x-write-key': 'k' }, viewToken });
+    expect(publishQuotaId(device('v1'))).toBe(id);
+    expect(publishQuotaId(device('v2'))).toBe(id);
+    expect(publishQuotaId({ headers: { 'x-share-key': 'k' } })).toBe('shared');
+    expect(publishQuotaId(null)).toBe('');
   });
 });

@@ -221,7 +221,7 @@ describe('1日の上限で断られたあと', () => {
 
   it('送り先が変わったら、前の送り先の上限を引き継がない', async () => {
     let to = 'A';
-    const d = deps({ targetId: () => to, post: vi.fn(async () => (to === 'A' ? 'quota' : true)) });
+    const d = deps({ quotaId: () => to, post: vi.fn(async () => (to === 'A' ? 'quota' : true)) });
     const s = createPhoneVoiceSender(d);
     await tick(s, 1);
     await tick(s, 1, 2);

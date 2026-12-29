@@ -9,7 +9,7 @@
  *     Web Locks で1つに絞り、ロックの中で storage を読み直してから発行する(二重発行を防ぐ)。
  */
 
-import { KEY_STATUS_DEVICE_CRED } from '../lib/storageKeys.js';
+import { KEY_STATUS_DEVICE_CRED, KEY_WEB_PUBLISH_OPT_IN } from '../lib/storageKeys.js';
 import {
   deviceApiUrl,
   parseDeviceCred,
@@ -46,6 +46,19 @@ export async function refreshDeviceCredCache(defaultOrigin) {
     _cred = null;
   }
   return _cred;
+}
+
+/**
+ * 共有の同意と鍵が、ほかの画面で変わったらすぐ合わせる。
+ * 見えない送信担当は、状態画面のタブで共有を切られても開いたままなので、起動時に読んだ値だけでは送り続ける。
+ * @param {{ getDefaultOrigin: () => string, onOptIn: (optedIn: boolean) => void }} a
+ */
+export function followPublishSettings(a) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes[KEY_WEB_PUBLISH_OPT_IN]) a.onOptIn(changes[KEY_WEB_PUBLISH_OPT_IN].newValue === true);
+    if (changes[KEY_STATUS_DEVICE_CRED]) _cred = parseDeviceCred(changes[KEY_STATUS_DEVICE_CRED].newValue, a.getDefaultOrigin());
+  });
 }
 
 /**
