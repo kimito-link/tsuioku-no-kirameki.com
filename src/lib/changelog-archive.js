@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2676',
+    date: '2026-12-28',
+    summary: 'コメビュの件数が多く出るのを直しました',
+    items: Object.freeze([
+      '記録済みのコメントを読み直したとき、コメビュの件数と一覧に同じコメントがもう一度足されないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2675',
     date: '2026-12-28',
     summary: 'Instagram でコメントを送れるようになりました',

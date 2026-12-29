@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2696',
+    date: '2026-12-29',
+    summary: '欠けた控えの読み直しと、二重のコメントを直しました',
+    items: Object.freeze([
+      '記録の一部が読めなかったとき、自動の控えを欠けたままで終わりにせず、もう一度読み直します',
+      '同じコメントが2件並ぶことがあるのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2695',
     date: '2026-12-29',
     summary: '時刻の章の Bits などを「10,000 Bits」と書く',
@@ -303,14 +312,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'YouTubeのライブと録画のチャットで、絵文字だけのコメントが「face-purple-smiling-fangs」のような名前の文字で出ていたのを、絵で出すようにしました。会場の吹き出し・PICK UP・コメント一覧のどこでも同じです',
       'メンバー限定の絵文字も絵で出ます。コメント一覧の読み上げは、絵文字の名前を読みません',
       'PICK UP の別ウィンドウで、TwitchとKickの絵文字も名前の文字でなく絵で出るようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2676',
-    date: '2026-12-28',
-    summary: 'コメビュの件数が多く出るのを直しました',
-    items: Object.freeze([
-      '記録済みのコメントを読み直したとき、コメビュの件数と一覧に同じコメントがもう一度足されないようにしました',
     ]),
   })
 ]);
