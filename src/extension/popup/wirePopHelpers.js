@@ -3,7 +3,8 @@
  *   TOPへ … いちばん上へすぐ戻る。列は中身と一緒に流れて見えなくなるので、これだけ右下に浮かせ、
  *            下へ進んだときだけ出す(2026-12-22 りんく。「ゆっくり上へ/下へ」は流れて消えるので廃止)。
  *   閉じる … POP を閉じる(サイドパネル・ページ内パネル・別窓)。
- *   会場だけにする … POP を閉じて、ページの会場モードだけを開く。
+ *   会場だけにする … POP を閉じて、ページの会場モードだけを開く。小さなボタンの並びでは気づけないので(2026-12-29 りんく)、
+ *                     ページの「🏟 会場モード」と同じ色で、欄のいちばん上に横いっぱいで出す。
  *   大きさ … 小・普通・大 を順に回る。開き直しても残る。
  * TOPへ以外はボタン列(.nl-compose-quick-toolbar)の最後に入れ、列ごと上部へ移るので一緒に上に出る。
  * popup-entry の行数を増やさないため、ここへ出す。
@@ -15,7 +16,7 @@ export const POP_HELPERS_CSS = `
   .nl-pop-helpers {
     flex: 1 0 100%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 4px;
     margin-top: 2px;
   }
@@ -40,6 +41,33 @@ export const POP_HELPERS_CSS = `
     &:focus-visible {
       outline: 2px solid var(--nl-accent, #0a74b4);
       outline-offset: 1px;
+    }
+  }
+  .nl-compose-quick-toolbar .nl-pop-venue-only {
+    order: -1;
+    flex: 1 0 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #d6336c;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    cursor: pointer;
+    touch-action: manipulation;
+    & small {
+      display: block;
+      font-size: 11px;
+    }
+    &:hover {
+      background: #b82a5b;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--nl-accent, #0a74b4);
+      outline-offset: 2px;
     }
   }
   .nl-pop-top {
@@ -221,10 +249,17 @@ export function wirePopHelpers() {
   close.textContent = '閉じる';
   close.title = 'この横の欄(POP)を閉じる';
   const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn');
-  venueOnly.textContent = '会場だけにする';
-  venueOnly.title = 'この横の欄を閉じて、ページの会場モードだけを開く';
-  row.append(size, close, venueOnly);
-  toolbar.appendChild(row);
+  venueOnly.className = 'nl-pop-venue-only';
+  /** @param {string} label @param {string} note */
+  const paintVenueOnly = (label, note) => {
+    const small = doc.createElement('small');
+    small.textContent = note;
+    venueOnly.replaceChildren(label, small);
+  };
+  const venueOnlyReady = () => paintVenueOnly('🏟 会場だけにする', 'この欄を閉じて、ページに会場を開きます');
+  venueOnlyReady();
+  row.append(size, close);
+  toolbar.append(venueOnly, row);
 
   mountTopButton(doc);
   close.addEventListener('click', () => {
@@ -232,7 +267,11 @@ export function wirePopHelpers() {
   });
   venueOnly.addEventListener('click', () => {
     void askWatchTabs({ type: POP_VENUE_MESSAGE, action: 'open' }).then((res) => {
-      if (!res) { venueOnly.title = 'ページに会場モードが見つかりません。配信や動画のページを開いてください'; return; }
+      if (!res) {
+        paintVenueOnly('このページには会場がありません', '配信か動画のページを開いてから押してください');
+        setTimeout(venueOnlyReady, 4000);
+        return;
+      }
       void closePop(doc);
     });
   });

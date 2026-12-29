@@ -34,32 +34,33 @@ describe('videoLoadState', () => {
     expect(videoLoadState({ commentFeed: { loading: true } })).toEqual({ state: 'loading', label: '読み込み中…' });
     expect(videoLoadState({ commentFeed: { loading: false } }).state).toBe('waiting');
     expect(videoLoadState({ commentFeed: { done: true } })).toEqual({ state: 'done', label: '✓ 読み込み完了' });
-    expect(videoLoadState({ commentFeed: { full: true } })).toEqual({ state: 'done', label: '上限まで読み込みました' });
+    expect(videoLoadState({ commentFeed: { full: true } })).toEqual({ state: 'partial', label: '上限まで読み込みました' });
     expect(videoLoadState({ commentFeed: { error: 'x' } }).state).toBe('stopped');
   });
   it('上限で止まったときは、読み終わりの印も一緒に付いていても「完了」と言わない(記録の札の説明・会場の下の行と同じ)', () => {
     const card = { platform: 'tiktok', facts: { commentTotal: 90000 }, commentFeed: { loaded: 20000, hasMore: false, done: true, full: true } };
-    expect(videoLoadState(card)).toEqual({ state: 'done', label: '上限まで読み込みました' });
+    expect(videoLoadState(card)).toEqual({ state: 'partial', label: '上限まで読み込みました' });
     expect(videoRecordedHowTo(card, 20000)).toBe('読み込み上限まで到達');
     expect(videoCommentFeedLine(card.commentFeed, { pageTotal: 90000 })?.status).toBe('1 本の動画で読み込めるのはここまでです');
   });
   it('未読の返信が残っているときは「完了」と言わず、会場の一番下の行も同じ理由を言う', () => {
     const card = { platform: 'youtube', unreadReplies: 3, commentFeed: { loaded: 20, done: true, hasMore: false } };
-    expect(videoLoadState(card)).toEqual({ state: 'done', label: '親コメントは最後まで読みました' });
+    expect(videoLoadState(card)).toEqual({ state: 'partial', label: '返信があと 3 件' });
     expect(videoRecordedHowTo(card, 20)).toBe('未読の返信を開くと増える');
-    expect(videoFeedEndLine({ ...card.commentFeed, unreadReplies: 3 }).text).toBe('コメントは最後まで表示しました（返信は開くと読みます）');
+    expect(videoFeedEndLine({ ...card.commentFeed, unreadReplies: 3 }).text).toBe('返信があと 3 件残っています（ページで開くと読みます）');
   });
-  it('一覧の最後まで読んでも公式の件数の半分に届かないときは「読み込み完了」と言わない', () => {
+  it('一覧の最後まで読んでも公式の件数に足りないときは「読み込み完了」と言わない', () => {
     // 会社PC 実測 2026-12-28: ツイキャスの録画。22 件読んで一覧が終わり、ページの表示は全 32,806 件
     const card = { platform: 'twitcasting', readComments: 22, facts: { commentTotal: 32806 }, commentFeed: { loaded: 12, done: true, hasMore: false } };
-    expect(videoLoadState(card)).toEqual({ state: 'done', label: '読めるところまで読みました' });
-    expect(videoRecordedHowTo(card, 22)).toBe('ページが出すコメントはここまでです');
+    expect(videoLoadState(card)).toEqual({ state: 'partial', label: 'ページに出る分は読みました' });
+    expect(videoRecordedHowTo(card, 22)).toBe('残り 32,784 件はページに出ていません');
     // 同じ録画がのちに1件も出さなくなった(0.1.2669 で実測)。行もカードに入らない
     const none = { platform: 'twitcasting', facts: { commentTotal: 32806 }, commentFeed: { loaded: 0, done: true, hasMore: false } };
-    expect(videoLoadState(none)).toEqual({ state: 'done', label: 'コメントを読めませんでした' });
+    expect(videoLoadState(none)).toEqual({ state: 'partial', label: 'コメントを読めませんでした' });
     expect(videoRecordedHowTo(none, null)).toBe('ページにコメントが出ていません');
-    // 返信や非表示の分だけ少ないのは「完了」のまま
-    expect(videoLoadState({ ...card, readComments: 715, facts: { commentTotal: 998 } }).label).toBe('✓ 読み込み完了');
+    // 少しの差でも「完了」と言わない(2026-12-29 りんく)
+    expect(videoLoadState({ ...card, readComments: 204, facts: { commentTotal: 207 } }).label).toBe('ページに出る分は読みました');
+    expect(videoLoadState({ ...card, readComments: 207, facts: { commentTotal: 207 } }).label).toBe('✓ 読み込み完了');
   });
   it.each(['login', 'premium', 'signed-out'])('サービスの決まりで続きが出ない(%s)ときは「止まりました」と言わず、理由だけ言う', (error) => {
     const commentFeed = { loaded: 983, hasMore: false, done: false, error };

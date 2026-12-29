@@ -1487,7 +1487,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const tabId = sender.tab?.id;
     if (typeof tabId !== 'number') return false;
     try {
-      const p = chrome.tabs.sendMessage(tabId, { type: 'NLS_VIDEO_WATCH_REREAD', key: String(message.key || ''), ...(message.more === true ? { more: true } : {}) });
+      const p = chrome.tabs.sendMessage(tabId, { type: 'NLS_VIDEO_WATCH_REREAD', key: String(message.key || ''), ...(message.more === true ? { more: true } : {}), ...(message.autoMore === true ? { autoMore: true } : {}) });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch { /* 入口がまだ無いタブ */ }
     return false;

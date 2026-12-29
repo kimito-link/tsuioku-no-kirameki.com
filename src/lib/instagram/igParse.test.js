@@ -111,9 +111,9 @@ describe('コメントの応答', () => {
     }
   });
 
-  it('GIF だけのコメントも人が消えないように [GIF] で出す。中身の無い行は捨てる', () => {
-    const json = { child_comments: [row('18000001', 'gif.sample', '', { giphy_media_info: { first_party_cdn_proxied_images: {} } }), row('18000002', 'empty.sample', '')] };
-    expect(igCommentPageFromApi(json, { mediaId: MEDIA_ID, parentId: '18000009' }).rows.map((r) => r.text)).toEqual(['[GIF]']);
+  it('GIF や写真だけのコメントも人が消えないように [GIF]・[写真] で出す。コメントの形でない行は捨てる', () => {
+    const json = { child_comments: [row('18000001', 'gif.sample', '', { giphy_media_info: { first_party_cdn_proxied_images: {} } }), row('18000002', 'photo.sample', '', { child_comment_count: 3 }), { ...row('18000003', 'empty.sample', ''), text: null }] };
+    expect(igCommentPageFromApi(json, { mediaId: MEDIA_ID, parentId: '18000009' }).rows.map((r) => r.text)).toEqual(['[GIF]', '[写真]']);
   });
 
   it('graphql: 一覧でない応答の、ほかの投稿の見出しのコメントは入れない', () => {

@@ -135,7 +135,10 @@ function commentOf(c, parentId) {
   const user = obj(c?.user);
   const commentId = String(c?.pk || c?.id || '');
   // GIF だけのコメントは本文が空で届く(2026-12-25 本物のページ)。一覧から人が消えないように印を出す
-  const text = [String(c?.text ?? '').trim(), obj(c?.giphy_media_info) ? '[GIF]' : ''].filter(Boolean).join(' ');
+  // 写真のコメントも本文が空で届き、ページは「アプリで写真を利用できます」と出す(2026-12-29 本物のページ)。捨てると、付いた返信も入らない
+  const gif = obj(c?.giphy_media_info) ? '[GIF]' : '';
+  const body = String(c?.text ?? '').trim();
+  const text = [body, gif].filter(Boolean).join(' ') || (c?.text === '' && 'child_comment_count' in c ? '[写真]' : '');
   if (!user || !text || !msOf(c.created_at) || !/^\d{5,30}$/.test(commentId) || !isIgUsername(user.username)) return null;
   return {
     commentId,

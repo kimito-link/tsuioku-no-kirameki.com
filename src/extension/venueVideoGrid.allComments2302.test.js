@@ -129,7 +129,7 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     expect(t.retryFaces).toHaveBeenCalledTimes(1);
   });
 
-  it('v0.1.2329/2354: 下端の一言が見えたら、押さなくても続きの席を足す。通信は人がスクロールしてから・止まらず続ける', async () => {
+  it('v0.1.2329/2354: 下端の一言が見えたら、押さなくても続きの席を足す。続きのコメントは、スクロールしなくても読む', async () => {
     vi.useFakeTimers();
     /** @type {any[]} */
     const ios = [];
@@ -155,12 +155,8 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
       expect(t.units()).toHaveLength(180);
       await vi.advanceTimersByTimeAsync(1300);
       expect(t.units()).toHaveLength(200);
-      // 全部描いても、開いて見ているだけでは通信しない
-      await vi.advanceTimersByTimeAsync(5000);
-      expect(t.request).not.toHaveBeenCalled();
-      // 人が会場をスクロールしたら、続きを読む。届くたびに次の 1 ページ(旧版の「3 ページで止まる」は無い)
-      t.seatsHost.dispatchEvent(new Event('wheel'));
-      await vi.advanceTimersByTimeAsync(100);
+      // 全部描いたら、開いて見ているだけで続きを読む(2026-12-29)。届くたびに次の 1 ページ
+      await vi.advanceTimersByTimeAsync(2100);
       expect(t.request).toHaveBeenCalledTimes(1);
       for (let i = 0; i < 6; i += 1) {
         t.cur.feed = { ...t.cur.feed, loading: true };
@@ -171,11 +167,20 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
       }
       expect(t.request).toHaveBeenCalledTimes(7);
       expect(t.request.mock.calls.every((c) => c[0] === 'more')).toBe(true);
-      // 目印が見えなくなったら止まる
+      // 目印が見えなくなっても続ける。人が止めたら(全部読む→途中)、下まで送るまで頼まない
       ios[0].cb([{ isIntersecting: false }]);
-      for (const cb of t.feedListeners) cb();
+      const push = (/** @type {any} */ patch) => { t.cur.feed = { ...t.cur.feed, ...patch }; for (const cb of t.feedListeners) cb(); };
+      push({ loading: false, loaded: 200 });
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(t.request).toHaveBeenCalledTimes(8);
+      push({ loading: true, mode: 'all', loaded: 220 });
+      push({ loading: false, mode: '' });
       await vi.advanceTimersByTimeAsync(60000);
-      expect(t.request).toHaveBeenCalledTimes(7);
+      expect(t.request).toHaveBeenCalledTimes(8);
+      ios[0].cb([{ isIntersecting: true }]);
+      t.seatsHost.dispatchEvent(new Event('wheel'));
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(t.request).toHaveBeenCalledTimes(9);
     } finally {
       vi.unstubAllGlobals();
       vi.useRealTimers();
@@ -389,8 +394,8 @@ describe('途中まで読んで止まったとき、会場・記録の札・進�
     ['失敗(続きの印あり)', { error: 'read_failed', hasMore: true, done: false }, FAILED, 'stopped', '続きの取得に失敗しました', '続きを読めませんでした'],
     ['ログインの壁', { error: 'login', hasMore: false, done: false }, LOGIN, 'none', LOGIN, LOGIN],
     ['会員の壁', { error: 'premium', hasMore: false, done: false }, PREMIUM, 'none', PREMIUM, PREMIUM],
-    ['上限', { hasMore: false, done: true, full: true }, '読み込めるのはここまでです', 'done', '読み込み上限まで到達', '1 本の動画で読み込めるのはここまでです'],
-    ['読み終わり', { hasMore: false, done: true }, 'ページが出すコメントはここまでです', 'done', '一覧の最後まで読み込み済み', '一覧の最後まで読み込み済み'],
+    ['上限', { hasMore: false, done: true, full: true }, '読み込めるのはここまでです', 'partial', '読み込み上限まで到達', '1 本の動画で読み込めるのはここまでです'],
+    ['読み終わり', { hasMore: false, done: true }, 'ページが出すコメントはここまでです', 'partial', '残り 20 件はページに出ていません', '一覧の最後まで読み込み済み'],
   ])('%s', async (_name, st, end, state, howTo, bar) => {
     const feed = { loaded: 40, total: 60, ...st };
     const t = setup({ people: 10, feedState: feed });
@@ -509,7 +514,7 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     t.grid.sync('video');
     await flush();
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(sendMessage).toHaveBeenCalledWith({ type: 'NLS_VIDEO_WATCH_REREAD', key: 'lv1' });
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'NLS_VIDEO_WATCH_REREAD', key: 'lv1', autoMore: true });
     t.grid.sync('video'); // 1.5 秒以内はもう送らない
     await flush();
     expect(sendMessage).toHaveBeenCalledTimes(1);

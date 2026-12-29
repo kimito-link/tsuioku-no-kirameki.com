@@ -1,6 +1,7 @@
 // venueEntryBoot.js — 視聴ページの入口が、会場の本体を待たずに「🏟 会場モード」を出す(ニコ生・ニコ動・他サービス共通)。
 //   ボタンの正本は src/lib/venueToggleButton.js。出た時刻と会場が届いた時刻を yt_diag_venue_entry に残す(遅いと言われたとき、どちらが遅いか分かる)。
 import { applyVenueToggleClearance } from '../lib/venueToggleClearance.js';
+import { installVenuePopToggleMessage } from './venuePopToggleMessage.js';
 import { platformOfHostname } from '../lib/platform/streamPlatform.js';
 import { isVenueButtonVisible } from '../lib/storageKeys.js';
 import {
@@ -32,6 +33,7 @@ async function saveDiag(row) {
  * @returns {() => void} ページの中で移ったときにも呼ぶ
  */
 export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () => false, askEngine, list }) {
+  installVenuePopToggleMessage();
   let allowed = true;
   let settled = false;
   let movedAt = 0;

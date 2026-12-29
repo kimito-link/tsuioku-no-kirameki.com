@@ -169,14 +169,13 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   expect(await panelText()).toContain('いいね');
   expect(await panelText()).not.toContain('高評価');
 
-  // 待っていても、拡張がページのボタンを勝手に押すことはない
-  await page.waitForTimeout(4000);
-  expect(asked).toHaveLength(1);
-
-  // 会場の「続きを見る」で、ページの「他のコメントを見る」が押されて足される
-  await page.locator('#nlsb-venue-root').getByRole('button', { name: '続きを見る' }).click();
+  // 2026-12-29 りんく「会場モードスクロールしないとPOPなどがよみこまれなかった」: 何も触らなくても、ページのボタンが押されて続きが足される
   await expect.poll(venueText, { timeout: 30_000 }).toContain('person.3');
   await expect.poll(panelText, { timeout: 30_000 }).toContain('person.3');
+
+  // 読み終えたら、もう取りに行かせない
+  await page.waitForTimeout(4000);
+  expect(asked).toHaveLength(2);
 
   // 2026-12-28 りんくの画面: 件数どおり全部読めたら、応答が「続きあり」でも「続きを見る」を残さない
   await expect(page.locator('#nlsb-venue-root').getByRole('button', { name: '続きを見る' })).toBeHidden();
