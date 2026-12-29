@@ -60,7 +60,7 @@ import {
   readAllCommentsForLive as readAllCommentsFromDb,
   readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
-import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, isFarBehindSavedRows, pickCommentRowsNotIn, readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, isFarBehindSavedRows, keepsShownOnPartialRead, pickCommentRowsNotIn, readComeviewCanonicalRows, shownRowsOfCurrentLive } from '../lib/comeviewCanonicalRead.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { influenceMarks } from './influenceMarks.js';
@@ -2131,6 +2131,7 @@ async function showUserDetail(row) {
   //     時間切れのときは直近に描いた記録の行で出す(何も出ないより良い)。
   let rawRows = [];
   let partial = false;
+  const shownRows = shownRowsOfCurrentLive(() => _liveId, () => _lastCanonicalRows.concat(_tailRows));
   try {
     const archive = await runStorageOpWithTimeout(
       () => readCanonicalComments(_liveId),
@@ -2141,7 +2142,7 @@ async function showUserDetail(row) {
   } catch {
     partial = true;
   }
-  if (partial) rawRows = combineCanonicalComeviewRows(rawRows, _lastCanonicalRows.concat(_tailRows));
+  if (partial) rawRows = combineCanonicalComeviewRows(rawRows, shownRows());
 
   const { rows, total, noneShown } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
   loading.remove();
@@ -2719,7 +2720,12 @@ async function performFullRefresh(forceBottom) {
     canonicalReadDone = false;
   }
   if (_liveId !== lv) return;
-  if (!canonicalReadDone && _commentCount > 0 && (_canonicalReconciled || !comments.length)) {
+  // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
+  //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
+  const readRows = comments.length;
+  comments = comments.concat(pickCommentRowsNotIn(comments, _tailRows));
+  canonicalTotal += comments.length - readRows;
+  if (!canonicalReadDone && keepsShownOnPartialRead({ shown: _commentCount, shownComplete: _canonicalReconciled, readRows, total: canonicalTotal })) {
     // ★時間切れ(2026-12-05 遅い PC 計測): 一度でも全体を描けていれば、テールだけで描き直さない。
     //   テールだけで描くと件数が「94 件」「0 件」へ落ち、一覧も短くなる。前の件数と一覧を保ったまま
     //   新着は今までどおり差分で足し(下の flushDeferredHotSnapshots / 5秒ごとの確認)、次の整合で読み直す。
@@ -2731,11 +2737,6 @@ async function performFullRefresh(forceBottom) {
     _lastReconcileAt = Date.now();
     return;
   }
-  // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
-  //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
-  const beforeTailMerge = comments.length;
-  comments = comments.concat(pickCommentRowsNotIn(comments, _tailRows));
-  canonicalTotal += comments.length - beforeTailMerge;
   if (Object.keys(_profileCache).length) {
     comments = applyUserCommentProfileMapToEntries(comments, _profileCache).next;
   }
