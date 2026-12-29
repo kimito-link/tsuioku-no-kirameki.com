@@ -431,7 +431,7 @@ function stagedKeyOrThrow(lid, storageKey) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg && (msg.type === 'nls_park_staged_rows' || msg.type === 'nls_fold_staged_rows')) {
+  if (msg && (msg.type === 'nls_backfill_sw_park_rows' || msg.type === 'nls_backfill_sw_fold_rows')) {
     if (!sender || sender.id !== chrome.runtime.id) {
       try { sendResponse({ ok: false }); } catch { /* no-op */ }
       return false;
@@ -439,7 +439,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const lid = normalizeSwLid(msg.lid ?? '');
     const work = enqueueStagedWrite(lid, async () => {
       const key = stagedKeyOrThrow(lid, msg.storageKey);
-      if (msg.type === 'nls_park_staged_rows') {
+      if (msg.type === 'nls_backfill_sw_park_rows') {
         const rows = Array.isArray(msg.rows) ? msg.rows : [];
         const n = await parkRowsForCapturedLive({
           lid,

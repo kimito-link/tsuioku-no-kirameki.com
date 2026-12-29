@@ -11792,7 +11792,7 @@ async function flushCommentTailNow(opts = {}) {
 async function parkPersistRowsForLive(lid, rows) {
   try {
     const res = await runStorageOpWithTimeout(() => chrome.runtime.sendMessage({
-      type: 'nls_park_staged_rows',
+      type: 'nls_backfill_sw_park_rows',
       lid,
       storageKey: swBackfillStagedKey(lid),
       rows,
@@ -11807,7 +11807,7 @@ async function parkPersistRowsForLive(lid, rows) {
 }
 
 async function commitStagedFold(op) {
-  const res = await chrome.runtime.sendMessage({ type: 'nls_fold_staged_rows', ...op });
+  const res = await chrome.runtime.sendMessage({ type: 'nls_backfill_sw_fold_rows', ...op });
   if (!res?.ok) throw new Error('staged fold commit failed');
   return res;
 }
@@ -12575,15 +12575,10 @@ async function persistCommentRowsImpl(rows, opts = {}) {
         ? rememberedWatchUrl
         : `https://live.nicovideo.jp/watch/${liveId}`;
     /*
-     * 0.1.44 (Z): KEY_AUTO_BACKUP_STATE は content（commentCount/updatedAt
-     *   /lastCommentAt/watchUrl 担当）と background SW（lastBackupAt/
-     *   lastBackedUpdatedAt/lastBackupCount 担当）の両方が更新する。
-     *   旧コードは bag を冒頭で 1 回読んだだけで write したため、その間に
-     *   background が更新した backup 系フィールドを stale 値で上書きする
-     *   race があった（重複バックアップが IDB に溜まる原因）。
-     *   write 直前に再 read → background 担当フィールドは fresh 値、content
-     *   担当フィールドは新規値で merge し、他の live のエントリは fresh state
-     *   をそのまま使う。
+     * KEY_AUTO_BACKUP_STATE は視聴ページだけが書く。控えを作った位置は background SW が
+     *   KEY_AUTO_BACKUP_CURSOR に書く。lastBackup* は前の版が残した印で、位置がまだ無い
+     *   配信の初期値に使うので消さずに持ち越す。
+     *   ほかのタブも書くので、write 直前に再 read し、他の live のエントリは fresh state をそのまま使う。
      */
     const lidLowerForBackup = String(liveId || '').trim().toLowerCase();
     let freshBackupBag;
