@@ -522,7 +522,7 @@ export function applyPlatformMetricChrome(root, state) {
       //   回り続けていた(手元計測: 何もしていない5秒で 299回・DOM の変化 8,045件・ニコ生以外の全サービス)。
       if (row.lastElementChild !== ageChip) row.appendChild(ageChip);
     }
-    const extras = (facts.noPage === true ? [] : panelExtraChips(plan.id, facts)).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
+    const extras = (facts.noPage === true ? [] : panelExtraChips(plan.id, facts, Date.now())).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
     const want = new Set(extras.map((c) => c.key));
     for (const el of row.querySelectorAll('[data-nl-metric]')) {
       if (!want.has(el.getAttribute('data-nl-metric') || '')) el.remove();

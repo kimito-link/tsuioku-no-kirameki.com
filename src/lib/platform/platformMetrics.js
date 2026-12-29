@@ -935,21 +935,28 @@ const SERVICE_NAME = Object.freeze({ twitch: 'Twitch', kick: 'Kick', youtube: 'Y
 
 /**
  * 数え始めた時刻のチップ(例「13:02〜」)。時刻が分からなければ出さない(空の配列)。
+ * 2026-12-29: 今(nowMs)が渡されて日本時間の日が違えば月日も付ける(「12/30 20:00〜」・大みそかの記録を元日に見ると「12/31 23:59〜」)。
+ *   24時間を超える配信(年越しの耐久・YouTube の24時間配信)で、きのう 20:00 からの数が「20:00〜」=1時間前からの数に読めていた。
+ *   チップは5列に並ぶ細い枠なので年は付けない(説明の「12月30日 20:00 に…」と同じく月日まで)。
+ *   今を渡さない呼び出し(会場・マーケ分析)は今までどおり時刻だけ。
  * @param {string} id
  * @param {any} support
+ * @param {number} [nowMs] 見ている今
  * @returns {Array<{ key: string, label: string, text: string, unit: string, placeholder: boolean, title: string }>}
  */
-function countSinceChip(id, support) {
+function countSinceChip(id, support, nowMs) {
   const at = num(support?.firstRecordedAt);
   if (at == null || at <= 0) return [];
   const d = jstParts(new Date(at)); // 日本時間(PC の時間帯によらない)
   const hm = `${d.hour}:${String(d.minute).padStart(2, '0')}`;
   const day = `${d.month}月${d.day}日`;
+  const now = Number(nowMs) > 0 ? jstParts(new Date(Number(nowMs))) : null;
+  const dayHead = !now || (now.year === d.year && now.month === d.month && now.day === d.day) ? '' : `${d.month}/${d.day} `;
   const svc = SERVICE_NAME[/** @type {keyof typeof SERVICE_NAME} */ (id)] || 'この配信サービス';
   return [{
     key: 'countSince',
     label: '記録の開始',
-    text: `${hm}〜`,
+    text: `${dayHead}${hm}〜`,
     unit: '',
     placeholder: false,
     title: `${day} ${hm} にこのPCで記録を始めました。横の数字はこの時刻から後に来た分です。それより前の分は、${svc} が過去の分を出していないため数えられません。`,
@@ -999,10 +1006,11 @@ function takeHomeChip(id, support) {
  *   数え始めは panelExtraChips が公式の数の後ろに回す。
  * @param {string} id
  * @param {any} support
+ * @param {number} [nowMs] 見ている今(数え始めの月日)
  * @returns {Array<{ key: string, label: string, text: string, unit: string, placeholder: boolean, title: string }>}
  */
-function supportChips(id, support) {
-  const base = supportChipsBase(id, support);
+function supportChips(id, support, nowMs) {
+  const base = supportChipsBase(id, support, nowMs);
   if (!base.length || !TAKE_HOME_CHIP_PLATFORMS.has(id)) return base;
   // 推定（視聴者の購入額・消費）の直後に受取（推定）を置く。率の無いサービスは理由つきの「—」(v0.1.2227)
   let at = 0;
@@ -1015,8 +1023,8 @@ function supportChips(id, support) {
  *   ニコ生は横欄(nicoEstimatedSpendChip.js)・会場の帯(venueStatStrip.js)で同じ欄を出す。ABEMA は応援を記録しないので出さない。 */
 const TAKE_HOME_CHIP_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 
-/** @param {string} id @param {any} support */
-function supportChipsBase(id, support) {
+/** @param {string} id @param {any} support @param {number} [nowMs] 見ている今(数え始めの月日) */
+function supportChipsBase(id, support, nowMs) {
   if (!support || support.ready !== true) return [];
   const amounts = support.amounts && typeof support.amounts === 'object' ? support.amounts : {};
   const native = support.nativeTotals && typeof support.nativeTotals === 'object' ? support.nativeTotals : {};
@@ -1070,7 +1078,7 @@ function supportChipsBase(id, support) {
     // YouTube の「ギフト」(ジュエル)。会場では投げと効果音が出るのに、どの数字にも入っていなかった(v0.1.2227)。値段は出ないので件数だけ
     const ytGifts = num(support.ytGiftCount) || 0;
     if (ytGifts > 0) out.push(chip('ytGifts', 'ギフト', `${formatInt(ytGifts)}件`, '', `${RECORDED}YouTube のギフト（ジュエル）は値段が出ていないので、円にも推定にも入れていません。`));
-    return out.concat(countSinceChip(id, support));
+    return out.concat(countSinceChip(id, support, nowMs));
   }
   if (id === 'twitch') {
     const bits = money('BITS', 'Bits');
@@ -1094,7 +1102,7 @@ function supportChipsBase(id, support) {
         `${RECORDED}届いた人数の合計 ${formatInt(num(support.raidViewers) || 0)} 人。`,
       ),
     );
-    return out.concat(countSinceChip(id, support));
+    return out.concat(countSinceChip(id, support, nowMs));
   }
   if (id === 'kick') {
     const kicks = money('KICKS', 'KICKs');
@@ -1115,7 +1123,7 @@ function supportChipsBase(id, support) {
         `${RECORDED}届いた人数の合計 ${formatInt(num(support.hostViewers) || 0)} 人。`,
       ),
     );
-    return out.concat(countSinceChip(id, support));
+    return out.concat(countSinceChip(id, support, nowMs));
   }
   if (id === 'twitcasting') {
     const out = estimateChips(id, estimateTwitcastingConsumptionPt(support.tcConsumption));
@@ -1139,7 +1147,7 @@ function supportChipsBase(id, support) {
       const follows = num(support.followCount) || 0;
       if (follows > 0) out.push(chip('follows', 'フォロー', `${formatInt(follows)}人`, '', RECORDED));
       // TikTok もコメントのソケットをつないだ後の分しか流さない(過去の分の口が無い)= 数え始めを出す
-      return out.concat(countSinceChip(id, support));
+      return out.concat(countSinceChip(id, support, nowMs));
     }
     return out;
   }
@@ -1248,12 +1256,13 @@ export function sidePanelKontaCount(platformId, facts, officialViewerCount) {
  * 公式の小さいチップ(経過以外)。ABEMA のコメント数は公式の数があるときだけ。
  * @param {string} platformId
  * @param {any} facts
+ * @param {number} [nowMs] 見ている今。渡すと、今日(日本時間)でない数え始めに月日を付ける(横の欄だけが渡す)
  */
-export function panelExtraChips(platformId, facts) {
+export function panelExtraChips(platformId, facts, nowMs) {
   const id = resolvePlatformId(platformId);
   if (id === 'niconico') return [];
   // 並び(v0.1.2207): 推定・合計・件数・反応(記録) → 公式の数 → 数え始め。いちばん知りたい応援の数を先頭に。
-  const support = supportChips(id, facts?.support);
+  const support = supportChips(id, facts?.support, nowMs);
   const since = support.filter((c) => c.key === 'countSince');
   const officialList = officialChips(id, facts?.official);
   const capWant = new Set(platformCapability(id).chips || []);
