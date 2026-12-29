@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2677',
+    date: '2026-12-28',
+    summary: 'YouTubeの絵文字が名前の文字で出るのを直しました',
+    items: Object.freeze([
+      'YouTubeのライブと録画のチャットで、絵文字だけのコメントが「face-purple-smiling-fangs」のような名前の文字で出ていたのを、絵で出すようにしました。会場の吹き出し・PICK UP・コメント一覧のどこでも同じです',
+      'メンバー限定の絵文字も絵で出ます。コメント一覧の読み上げは、絵文字の名前を読みません',
+      'PICK UP の別ウィンドウで、TwitchとKickの絵文字も名前の文字でなく絵で出るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2676',
     date: '2026-12-28',
     summary: 'コメビュの件数が多く出るのを直しました',

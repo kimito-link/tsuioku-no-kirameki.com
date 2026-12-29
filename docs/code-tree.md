@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (388)
+- 📁 **.cross-review/** (390)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -438,6 +438,7 @@
   - `20261229-07182065.json`
   - `20261229-09d135ca.json`
   - `20261229-22774c5b.json`
+  - `20261229-2684eec1.json`
   - `20261229-28169d06.json`
   - `20261229-29c9d377.json`
   - `20261229-3265980e.json`
@@ -448,6 +449,7 @@
   - `20261229-6b39a3e8.json`
   - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
+  - `20261229-b0589ba8.json`
   - `20261229-c23f30bc.json`
   - `20261229-c864e15e.json`
   - `20261229-d80b2ca8.json`
@@ -5916,7 +5918,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (278)
+- 📁 **tests/** (279)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5930,7 +5932,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (256)
+  - 📁 **e2e/** (257)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6186,6 +6188,7 @@
     - `whowatch-recording.spec.js`
     - `whowatchPage.js` — ふわっちの視聴ページの代わり(作り物の応答)と、拡張を読み込んだブラウザ。
     - `youtube-archive-backfill.spec.js`
+    - `youtube-comments-off.spec.js`
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-replay-to-live.spec.js`
     - `youtube-video-board-2263.spec.js`
