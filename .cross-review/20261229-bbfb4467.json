@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "bbfb4467f23f518d6766c4a161b4873e9419f1a7",
+  "base": "d67fae68fb35302ce795e668e9ced33772a323a6",
+  "at": "2026-12-29T19:33:09+00:00",
+  "fixedBy": "claude",
+  "what": "名前が空の人に mx: などの中の印を出さない。押せない読み上げボタンは「読み上げはライブで」と出す",
+  "why": "本物のミクチャの動画に、名前が全角の空白2文字の人が居て番号が名前として出た",
+  "focus": "ほかのサービスで名前が変わらないか、ライブの読み上げボタンが変わらないか",
+  "files": [
+    ".pending-changelog/video-venue-names.md",
+    "src/extension/venueBar.js",
+    "src/lib/mixch/mxMovieCommentFeed.js",
+    "src/lib/mixch/mxMovieCommentFeed.test.js",
+    "src/lib/mixch/mxParse.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "tests/e2e/video-comment-feed.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
