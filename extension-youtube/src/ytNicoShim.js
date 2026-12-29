@@ -69,6 +69,7 @@ import { pickStreamsToRelease } from '../../src/lib/youtube/ytHeldStreams.js';
 import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
+import { readVideoCardOf } from '../../src/lib/videoWatch/readSavedVideoCard.js';
 import { VIDEO_WATCH_CARD_KEYS, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { isTtFeedVideoOfTab } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardReadComments, videoCardViewCount, videoCardWrapForKey, videoRecordedCountHint } from '../../src/lib/youtube/ytVideoWatchCard.js';
@@ -2117,7 +2118,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         const cardWrap = sum?.contentKind === 'live' || sum?.isLive === true
           ? null
           : await Promise.resolve(real?.storage?.local?.get?.([...VIDEO_WATCH_CARD_KEYS]))
-              .then((/** @type {any} */ b) => videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid))
+              .then((/** @type {any} */ b) => readVideoCardOf(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid, real?.runtime))
               .catch(() => null);
         // 先に記録を読む(アーカイブかどうか・配信者の UC… が記録から分かるため)
         const gifts = await buildGiftBagsForLv(pseudoLvForVideoId(vid), sum).catch(() => undefined);

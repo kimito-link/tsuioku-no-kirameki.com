@@ -238,6 +238,16 @@ test('コメントが最初から全部ページに入っている投稿では�
   const venue = page.locator('#nlsb-venue-root');
   await expect(venue).toContainText('person.3', { timeout: 30_000 });
   await expect(venue.locator('.nlsb-vgrid-more')).toHaveText('すべて表示しました', { timeout: 10_000 });
+
+  // 2026-12-29 本物の Instagram: 別のタブで動画を開くと、会場の数字の段が消えたまま戻らなかった
+  const numbers = venue.locator('.nlsb-stat-strip');
+  await expect(numbers).toContainText('1,200', { timeout: 20_000 });
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  await sw.evaluate(() => chrome.storage.local.set({
+    nls_vod_video_watch_card_v1: { videoId: 'twvod:123456789', at: Date.now(), card: { videoId: '123456789', platform: 'twitch', kind: 'video' } }
+  }));
+  await page.waitForTimeout(20_000); // 数字の取り直しは15秒に1回
+  await expect(numbers).toContainText('1,200');
 });
 
 test('投稿した人がコメントをオフにしているリールでは、横の欄も会場もオフだと言い、「まだ」と言わない', async ({ context }) => {
