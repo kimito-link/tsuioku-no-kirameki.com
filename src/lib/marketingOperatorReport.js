@@ -39,6 +39,7 @@ import { isKickSlug } from './kick/kickChatParse.js';
 import { sumCommentLikes } from './likeText.js';
 import { supportArrivalLabel } from './platform/supportArrival.js';
 import { giftRowUnits } from './youtube/ytMembershipGift.js';
+import { currencyUnit, reportMoneyText } from './reportMoneyText.js';
 
 
 /** 前向きなコメントの章に並べる常連さんの数。 */
@@ -243,7 +244,7 @@ export function officialEstimatesForOperator(platformId, comments, extra = {}) {
       : [])
     : formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(id, comments));
   for (const item of viewer) {
-    const text = String(item.text || '').trim();
+    const text = reportMoneyText(item.text).trim();
     if (!text || text === '—' || text === '-') continue;
     if (!/[0-9]/.test(text)) continue;
     out.push({
@@ -257,7 +258,7 @@ export function officialEstimatesForOperator(platformId, comments, extra = {}) {
   }
   if (STREAMER_TAKE_HOME_PLATFORMS.includes(/** @type {any} */ (id))) {
     const th = formatStreamerTakeHomeDisplay(id, estimateStreamerTakeHomeFromComments(id, comments));
-    const text = String(th?.text || '').trim();
+    const text = reportMoneyText(th?.text).trim();
     if (th && text && text !== '—' && /[0-9]/.test(text)) {
       out.push({
         key: 'estimatedStreamerTakeHome',
@@ -1161,7 +1162,7 @@ function summarizeGiftRows(rows, giftWord) {
     return `${giftWord} ${amount.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
   }
   if (amounts.size > 1) {
-    // ¥1,000 と $5 を足して「1,005 USD」にしない。全部を円に直せるときだけ、人の表(viewerBehavior.js)と同じ「約¥」で出す
+    // ¥1,000 と $5 を足して「1,005 USD」にしない。全部を円に直せるときだけ、「約5,000円」の形で出す
     let yen = 0;
     for (const [cur, amount] of amounts) {
       const rate = jpyPerCurrencyUnit(cur);
@@ -1171,7 +1172,7 @@ function summarizeGiftRows(rows, giftWord) {
       }
       yen += amount * rate;
     }
-    if (yen > 0) return `${giftWord} 約¥${Math.round(yen).toLocaleString('ja-JP')}`;
+    if (yen > 0) return `${giftWord} 約${Math.round(yen).toLocaleString('ja-JP')}円`;
   }
   return `${giftWord} ${Math.max(count, rows.length).toLocaleString('ja-JP')}件`;
 }
@@ -1191,23 +1192,6 @@ function giftSortKey(rows, _view) {
     else n += giftRowUnits(r);
   }
   return n;
-}
-
-/**
- * 金額のあとに付ける単位(「500円」「5 USD」「100 Bits」)。数は toLocaleString('ja-JP') で書いて、この単位を続ける。
- * マーケの「スーパーチャットとメンバーの時刻」(marketingPlatformChapters.js)も同じ書き方にそろえるためにここから引く。
- * @param {string} cur
- */
-export function currencyUnit(cur) {
-  if (cur === 'JPY' || cur === '¥' || cur === '￥') return '円';
-  if (cur === 'BITS') return ' Bits';
-  if (cur === 'KICKS') return ' KICKs';
-  if (cur === 'SRPT') return 'pt';
-  if (cur === 'MXCOIN' || cur === 'TTCOIN') return 'コイン';
-  if (cur === 'TCSCORE') return 'スコア';
-  if (cur === 'WWITEM') return '個';
-  if (cur === 'WWPT') return '点';
-  return cur ? ` ${cur}` : '';
 }
 
 function buildGiftCards({ support, giftWord, view: _view, officialGiftPts, estimates }) {

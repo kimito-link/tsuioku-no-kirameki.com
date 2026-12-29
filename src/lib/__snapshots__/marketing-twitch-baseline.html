@@ -614,6 +614,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-gift-sender-items li.mkt-gift-sender-item .mkt-gift-ledger-item__thumb{flex:0 0 auto}
 .mkt-gift-chart__sub{display:block;font-size:.72rem;font-weight:400;color:#94a3b8;margin-top:.15rem}
 .mkt-gift-chart-table th:first-child{width:38%}
+.mkt-gift-chart-table tbody th{white-space:normal}
 .mkt-gift-sender-table .mkt-gift-sender-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
 .mkt-gift-sender-items li{font-size:.78rem;line-height:1.4;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .4rem}
 .mkt-gift-sender-item__name{overflow-wrap:anywhere}
@@ -656,7 +657,11 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
   .mkt-gift-sender-table tr{border:1px solid #334155;border-radius:10px;margin:.55rem 0;padding:.45rem;background:#0f172a}
   .mkt-gift-sender-table td{border:0;padding:.28rem .15rem;display:flex;justify-content:space-between;gap:.8rem}
   .mkt-gift-sender-table td::before{content:attr(data-label);color:#94a3b8;font-size:.72rem;flex:0 0 5.8rem}
-  .mkt-gift-ledger-charts{grid-template-columns:1fr}
+  .mkt-gift-ledger-charts{grid-template-columns:minmax(0,1fr)}
+  .mkt-gift-chart-table{min-width:0;table-layout:fixed}
+  .mkt-gift-chart-table th:first-child{width:45%}
+  .mkt-gift-chart-table th:last-child{width:34%}
+  .mkt-gift-chart-table .mkt-num{white-space:normal;overflow-wrap:anywhere}
   .mkt-gift-table thead{display:none}
   .mkt-gift-table,.mkt-gift-table tbody,.mkt-gift-table tr,.mkt-gift-table td{display:block;width:100%}
   .mkt-gift-table tr{border:1px solid #334155;border-radius:10px;margin:.55rem 0;padding:.45rem;background:#0f172a}
