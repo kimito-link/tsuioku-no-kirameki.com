@@ -5,7 +5,7 @@ import { test, expect } from './fixtures.js';
 test('ミクチャの動画の会場に、コメントとギフトをした人が並ぶ', async ({ context }) => {
   test.setTimeout(60_000);
   const comments = Array.from({ length: 30 }, (_, i) => ({
-    id: 100_000_100 - i, secret: false, user_id: 20_000_000 + i, user_name: `見た人${i}`, profile_image_url: '', created: 1_798_000_000 - i * 60,
+    id: 100_000_100 - i, secret: false, user_id: 20_000_000 + i, user_name: i === 3 ? '　　' : `見た人${i}`, profile_image_url: '', created: 1_798_000_000 - i * 60,
     ...(i % 3 === 1 ? { item_name: '花束', item_resource_url: 'https://mixch.tv/i.json' } : { comment: `すてきな歌 ${i}` }),
   }));
   await context.route(/^https:\/\/(?!127)/, (r) => {
@@ -18,7 +18,7 @@ test('ミクチャの動画の会場に、コメントとギフトをした人�
     return r.fulfill({ json: { comments: part, commentsCount: 30, hasNext: from === 0, nextCursor: part.at(-1).id } });
   });
   const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
-  await sw.evaluate(() => chrome.storage.local.set({ nls_recording_consent_v1: 'agreed' }));
+  await sw.evaluate(() => chrome.storage.local.set({ nls_recording_consent_v1: 'agreed', nls_voice_reading_enabled_v1: true }));
   const page = await context.newPage();
   await page.goto('https://mixch.tv/m/HNnBL3fV');
   await page.locator('.nlsb-toggle').click();
@@ -26,6 +26,12 @@ test('ミクチャの動画の会場に、コメントとギフトをした人�
   await expect(seats).toHaveCount(20, { timeout: 15_000 });
   await expect(page.locator('.nlsb-seats')).toContainText('すてきな歌 0');
   await expect(page.locator('.nlsb-seats')).toContainText('花束で応援しました');
+  // 名前が空の人に、中の番号(mx:…)を出さない
+  await expect(page.locator('.nlsb-seats')).toContainText('ミクチャ0003');
+  expect(await page.locator('#nlsb-venue-root').innerText()).not.toContain('mx:');
+  // 動画では読み上げを押せない。「ON」のままにしない
+  await expect(page.locator('.nlsb-voice-btn')).toBeDisabled();
+  await expect(page.locator('.nlsb-voice-btn')).toHaveText('🔈 読み上げはライブで');
   await expect(page.locator('.nlsb-vgrid-empty')).toBeHidden();
   await page.locator('.nlsb-seats').hover();
   await page.mouse.wheel(0, 4000);

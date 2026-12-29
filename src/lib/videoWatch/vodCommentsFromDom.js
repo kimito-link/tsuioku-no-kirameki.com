@@ -29,7 +29,7 @@ import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
 import { abViewCounterText } from '../abema/abParse.js';
 import { igMediaIdFromShortcode, isIgReelsUrl } from '../instagram/igParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
-import { vodHandleOfId } from './vodHandle.js';
+import { publicIdOfPersonKey, vodHandleOfId } from './vodHandle.js';
 import { twitchVodGiftUnits, normalizeTwitchVodComment, summarizeTwitchVodCapture, dropTwitchVodMassGiftRecipients } from '../twitchVodReplayParser.js';
 import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform/followerCountSample.js';
 import { safeSlice } from '../htmlText.js';
@@ -188,6 +188,11 @@ function viewCountFromLd(video) {
  * }[]} rows  writtenAtMs: その 1 件が書かれた時刻(postedAtMs は人の並びに使う。再生チャットは再生位置で並べるので 0 のまま)
  */
 function mergeAuthors(rows) {
+  /** 名前が空の人。鍵の頭の「mx:」などは中の印なので出さない @param {string} id */
+  const shownNameOfId = (id) => {
+    const shown = publicIdOfPersonKey(id);
+    return shown === null ? id : shown || '名前なし';
+  };
   /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number, giftCount?: number, writtenAtMs?: number }[] }>} */
   const byId = new Map();
   for (const row of rows) {
@@ -223,7 +228,7 @@ function mergeAuthors(rows) {
     if (!cur) {
       byId.set(id, {
         id,
-        name: text(row.name).slice(0, 80) || id,
+        name: text(row.name).slice(0, 80) || shownNameOfId(id),
         avatarUrl: String(row.avatarUrl || '').trim(),
         postedAtMs: at,
         commentCount: 1,

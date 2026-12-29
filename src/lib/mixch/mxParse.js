@@ -23,6 +23,11 @@ export function isMxUserId(s) {
   return /^\d{1,15}$/.test(String(s ?? ''));
 }
 
+/** 画面に出す名前。名前が空の人は「ミクチャ1234」(番号の下4桁) @param {unknown} name @param {string} userId */
+export function mxPersonName(name, userId) {
+  return str(name).slice(0, 80) || `ミクチャ${userId.slice(-4)}`;
+}
+
 /** ページの URL → 配信者の番号(ミクチャの配信者のページでなければ '') @param {unknown} url */
 export function parseMxUserIdFromUrl(url) {
   let u;
@@ -247,7 +252,7 @@ export function parseMxMessage(raw, ctx) {
   const uid = str(c.user_id);
   const anonymous = Number(c.anonymous) === 1;
   if (!anonymous && !/^\d{1,15}$/.test(uid)) return null;
-  const name = anonymous ? '匿名' : str(c.name).slice(0, 80) || `ミクチャ${uid.slice(-4)}`;
+  const name = anonymous ? '匿名' : mxPersonName(c.name, uid);
   const postedAtMs = mxTimeMs(c.created) || Number(ctx.nowMs) || Date.now();
   const base = {
     id: `mx-${mid}`,
