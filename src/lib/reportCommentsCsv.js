@@ -6,15 +6,23 @@
  *   - **CSV インジェクション対策**: 値が `= + @ - \t` で始まる場合は先頭に
  *     シングルクォートを付加し、さらに二重引用符で囲む。Excel が
  *     `=cmd|"/C calc"!A1` のような値を関数として実行する事例を防ぐ。
- *   - 列: `#, commentNo, userId, nickname, text, vpos, is184, selfPosted, capturedAtIso`
+ *   - 列: `#, commentNo, userId, nickname, text, vpos, is184, selfPosted, capturedAtIso, 種類, 金額, 単位`
  *     （`capturedAtIso` は ISO 8601、未取得は空欄）。
  *   - `capturedAtIso` は日本時間の時差付き(例 `2026-12-23T00:30:00.000+09:00`)。以前は UTC(末尾 Z)で、
  *     日本の0時〜8時59分のコメントの日付の欄が前の日になっていた(レポートの表の日時とも食い違った)。
  *     指す瞬間は同じなので、読み戻すと元の時刻になる。
+ *   - 末尾の `種類, 金額, 単位`(2026-12-29): 応援の行(Twitch の Bits・SHOWROOM のギフト・YouTube のスーパーチャット等)の
+ *     呼び名・額・単位。以前は本文(「がんばれ」「花火」)しか無く、CSV から応援だったことも額も分からなかった。
+ *     前の9列の名前・順はそのまま、後ろに足すだけ(列の番号で読んでいる表計算を壊さない)。普通のコメントは3列とも空。
+ *     呼び名はレポートの「応援が届いた瞬間」と同じ supportArrivalLabel(表に無い種類は記録の内訳の recordRowSupportLabel)。
+ *     単位は円でない単位の正本 nativeCurrencyUnits.js、お金は通貨コード(JPY・USD)。額は桁区切りなしの数。
  */
 
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { JST_OFFSET_MS } from './kouhaku/time.js';
+import { supportArrivalLabel } from './platform/supportArrival.js';
+import { recordRowSupportLabel } from './commentRecordBreakdown.js';
+import { nativeCurrencyUnitWord } from './platform/nativeCurrencyUnits.js';
 
 /**
  * epoch ms → 日本時間の ISO 8601(`YYYY-MM-DDTHH:mm:ss.sss+09:00`)。
@@ -33,8 +41,49 @@ const HEADER_COLUMNS = Object.freeze([
   'vpos',
   'is184',
   'selfPosted',
-  'capturedAtIso'
+  'capturedAtIso',
+  // ↑ ここまでの9列は名前・順を変えない。新しい列は必ずこの下(末尾)に足す。
+  '種類',
+  '金額',
+  '単位'
 ]);
+
+/** 額の代わりに人数・件数を持つ種類(レポートの「応援が届いた瞬間」の amountText と同じ単位)。 */
+const COUNT_UNIT_BY_KIND = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
+  tw_raid: '人',
+  kk_host: '人'
+}));
+
+/** @param {unknown} v @returns {number} 0 より大きい有限の数、でなければ 0 */
+function positiveNumber(v) {
+  if (v == null || v === '' || typeof v === 'boolean') return 0;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * 応援の行の 種類・金額・単位。普通のコメント(ytKind が無い・text)は3つとも ''。
+ *   サービスは行の ytPlatform。YouTube の行はそれを持たない(ytNicoShim.js は YouTube 以外にだけ付ける)ので youtube とみなす。
+ * @param {Record<string, unknown>} c
+ * @returns {[string, string, string]}
+ */
+function supportColumns(c) {
+  const kind = String(c.ytKind || '');
+  if (!kind || kind === 'text') return ['', '', ''];
+  const platform = String(c.ytPlatform || '').trim().toLowerCase() || 'youtube';
+  const row = { ...c, ytPlatform: platform };
+  const label = supportArrivalLabel(row, platform) || recordRowSupportLabel(row);
+  if (kind === 'membership_gift') {
+    const pieces = positiveNumber(c.ytGiftCount);
+    return [label, pieces ? String(Math.floor(pieces)) : '', pieces ? '件' : ''];
+  }
+  const amount = positiveNumber(c.ytAmount);
+  if (!amount) return [label, '', ''];
+  const countUnit = COUNT_UNIT_BY_KIND[kind];
+  if (countUnit) return [label, String(Math.floor(amount)), countUnit];
+  const cur = String(c.ytCurrency || '').trim().toUpperCase();
+  return [label, String(amount), nativeCurrencyUnitWord(cur) || cur];
+}
 
 /**
  * CSV 1 セルを RFC 4180 + Excel injection 対策でエスケープする。
@@ -62,7 +111,13 @@ export function csvEscapeField(value) {
  *   vpos?: unknown,
  *   capturedAt?: unknown,
  *   selfPosted?: unknown,
- *   is184?: unknown
+ *   is184?: unknown,
+ *   ytKind?: unknown,
+ *   ytPlatform?: unknown,
+ *   ytAmount?: unknown,
+ *   ytCurrency?: unknown,
+ *   ytGiftCount?: unknown,
+ *   subEvent?: unknown
  * }} CsvCommentInput
  */
 
@@ -85,6 +140,7 @@ export function buildReportCommentsCsv(comments) {
       : '';
     const vposStr =
       typeof c.vpos === 'number' && Number.isFinite(c.vpos) ? String(c.vpos) : '';
+    const [supportKind, supportAmount, supportUnit] = supportColumns(c);
     const cells = [
       String(i + 1),
       csvEscapeField(c.commentNo),
@@ -94,7 +150,10 @@ export function buildReportCommentsCsv(comments) {
       vposStr,
       is184 ? 'true' : 'false',
       selfPosted ? 'true' : 'false',
-      csvEscapeField(at)
+      csvEscapeField(at),
+      csvEscapeField(supportKind),
+      csvEscapeField(supportAmount),
+      csvEscapeField(supportUnit)
     ];
     rows.push(cells.join(','));
   }

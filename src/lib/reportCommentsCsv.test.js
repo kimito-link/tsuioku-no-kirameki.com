@@ -50,7 +50,8 @@ describe('buildReportCommentsCsv', () => {
   it('空配列 → ヘッダ行のみ', () => {
     const csv = buildReportCommentsCsv([]);
     expect(csv).toBe(
-      '#,commentNo,userId,nickname,text,vpos,is184,selfPosted,capturedAtIso\r\n'
+      // 前の9列の名前・順はそのまま、応援の 種類・金額・単位 を末尾に足す(reportCommentsCsvSupportColumns.test.js)
+      '#,commentNo,userId,nickname,text,vpos,is184,selfPosted,capturedAtIso,種類,金額,単位\r\n'
     );
   });
 
@@ -66,10 +67,10 @@ describe('buildReportCommentsCsv', () => {
       }
     ]);
     const lines = csv.split('\r\n');
-    expect(lines[0]).toBe('#,commentNo,userId,nickname,text,vpos,is184,selfPosted,capturedAtIso');
-    // index=1, commentNo=42, userId=12345, nickname=taro, text=hello, vpos=100, is184=false, selfPosted=false, ISO
+    expect(lines[0]).toBe('#,commentNo,userId,nickname,text,vpos,is184,selfPosted,capturedAtIso,種類,金額,単位');
+    // index=1, commentNo=42, userId=12345, nickname=taro, text=hello, vpos=100, is184=false, selfPosted=false, ISO, 応援でない行は空3つ
     expect(lines[1]).toBe(
-      '1,42,12345,taro,hello,100,false,false,2026-04-30T19:00:00.000+09:00'
+      '1,42,12345,taro,hello,100,false,false,2026-04-30T19:00:00.000+09:00,,,'
     );
   });
 
@@ -83,7 +84,8 @@ describe('buildReportCommentsCsv', () => {
       { commentNo: '2', text: 'b', capturedAt: at0859 },
       { commentNo: '3', text: 'c', capturedAt: at2359 }
     ]);
-    const cols = csv.split('\r\n').slice(1, 4).map((line) => line.split(',').pop());
+    // capturedAtIso は9列目(末尾には応援の3列が続く)
+    const cols = csv.split('\r\n').slice(1, 4).map((line) => line.split(',')[8]);
     expect(cols).toEqual([
       '2026-12-23T00:30:00.000+09:00',
       '2026-12-23T08:59:59.000+09:00',
