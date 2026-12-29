@@ -218,8 +218,7 @@ export function planVideoArchivePrune(input) {
 
 /**
  * 書き出しのコメント列に、控えから作った列を合わせる。控えが空なら今までの列のまま。
- *   同じコメント(番号が同じ)は1つ。番号が合わなくても、控えに同じ人の同じ本文があれば今までの列の分は足さない
- *   (番号の読めないサービスで二重に数えない)。控えの中の同じ本文の繰り返しはそのまま残す。並びは時刻の古い順。
+ *   同じ番号を優先し、番号のない写しだけ投稿者と本文で1対1に重ねる。並びは時刻の古い順。
  * @param {readonly any[] | null | undefined} primary 今までの列(記録・カードの行・書き出しの形)
  * @param {readonly any[] | null | undefined} archived 控えの列(書き出しの形)
  * @returns {any[]}
@@ -228,13 +227,6 @@ export function mergeArchivedExportComments(primary, archived) {
   const base = Array.isArray(primary) ? primary : [];
   const arch = Array.isArray(archived) ? archived.filter((c) => c && typeof c === 'object') : [];
   if (!arch.length) return [...base];
-  const ids = new Set();
-  const sigs = new Set();
-  for (const c of arch) {
-    const id = String(c.commentId || c.id || '');
-    if (id) ids.add(id);
-    sigs.add(`${String(c.userId || '')}\u0000${String(c.text || '')}`);
-  }
   // 2026-12-17: 控えの行に名前が無いとき(ニコニコ動画は控えの名前が空)、カードの同じコメントの名前・数字の ID を使う
   const baseById = new Map();
   for (const c of base) {
@@ -252,12 +244,48 @@ export function mergeArchivedExportComments(primary, archived) {
     const bid = String(b.userId || '').trim();
     return { ...c, nickname: name, name, ...(/^\d{1,18}$/.test(bid) ? { userId: bid, channelId: bid } : {}) };
   });
+  // 両方に番号があるときは番号だけで照合する。番号のない写しは同じ人・本文の1件とだけ組む。
+  const signature = (/** @type {any} */ c) => JSON.stringify([c.userId || '', c.text || '']);
+  // 並びの番号は 5 桁まで。TikTok・Instagram などの投稿番号(長い数字)は番号として照合する。
+  const fallback = (/** @type {string} */ id) => !id || /^(?:h:|stored_\d+$|vid:(?!s[mo]\d+:|nm\d+:).*:\d{1,5}$)/.test(id);
+  /** @type {Map<string, number[]>} */
+  const unnumbered = new Map();
+  /** @type {Map<string, number>} */
+  const available = new Map();
+  const ids = new Set();
+  for (const [i, c] of out.entries()) {
+    const id = String(c.commentId || c.id || '');
+    const sig = signature(c);
+    if (fallback(id)) {
+      const indices = unnumbered.get(sig) || [];
+      indices.push(i);
+      unnumbered.set(sig, indices);
+    } else {
+      ids.add(id);
+      if (baseById.has(id)) continue;
+    }
+    available.set(sig, (available.get(sig) || 0) + 1);
+  }
+  const loose = [];
   for (const c of base) {
     if (!c || typeof c !== 'object') continue;
     const id = String(c.commentId || c.id || '');
-    if (id && ids.has(id)) continue;
-    if (sigs.has(`${String(c.userId || '')}\u0000${String(c.text || '')}`)) continue;
-    out.push(c);
+    if (fallback(id)) { loose.push(c); continue; }
+    if (ids.has(id)) continue;
+    ids.add(id);
+    const sig = signature(c);
+    const i = unnumbered.get(sig)?.pop();
+    if (i == null) out.push(c);
+    else {
+      out[i] = { ...out[i], id, commentId: id };
+      available.set(sig, (available.get(sig) || 0) - 1);
+    }
+  }
+  for (const c of loose) {
+    const sig = signature(c);
+    const n = available.get(sig) || 0;
+    if (n) available.set(sig, n - 1);
+    else out.push(c);
   }
   return out
     .map((c, i) => ({ c, i }))

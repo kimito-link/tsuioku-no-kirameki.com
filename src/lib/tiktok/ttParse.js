@@ -457,7 +457,7 @@ export function ttChatDropReason(payload, msgId) {
 }
 
 /**
- * @typedef {{ id: string, name: string, diamond: number, combo: boolean, type: number, imageUrl: string }} TtGiftInfo
+ * @typedef {{ id: string, name: string, diamond: number, combo?: boolean, type: number, imageUrl: string }} TtGiftInfo
  */
 
 /**
@@ -477,7 +477,7 @@ export function parseTtGiftList(json) {
       id,
       name: str(g.name).replace(/\s+/g, ' ').slice(0, 60),
       diamond: Math.floor(num(g.diamond_count)),
-      combo: g.combo === true,
+      combo: typeof g.combo === 'boolean' ? g.combo : undefined,
       type: Math.floor(num(g.type)),
       imageUrl: firstUrl(g.image) || firstUrl(g.icon),
     });
@@ -519,7 +519,7 @@ export function parseTtGift(payload, ctx = {}) {
     count: Math.min(100000, Math.max(1, m.num(5) || 1)),
     repeatEnd: m.num(9) === 1,
     // 連打できるギフト = 一覧の combo か type 1(TikTok の連打ギフト)
-    combo: info ? info.combo : type === 1,
+    combo: info?.combo ?? type === 1,
     diamond,
     name,
     imageUrl: imageUrl || info?.imageUrl || '',
@@ -601,15 +601,15 @@ export function createTtComboTracker(opts = {}) {
         }
         doneAt.delete(k); // 間が空いた=新しい連打
       }
+      const prev = pending.get(k)?.g;
+      // 終了通知に単価が無くても、同じ連打で分かった単価と最大個数を残す。
+      const merged = prev ? { ...g, count: Math.max(prev.count, g.count), diamond: g.diamond || prev.diamond } : g;
       if (g.repeatEnd || !g.combo) {
-        const prev = pending.get(k);
         pending.delete(k);
         remember(k, now);
-        // 終わりの印の個数が途中より小さく来たときは、見た中で一番大きい数にする
-        return [prev && prev.g.count > g.count ? { ...g, count: prev.g.count } : g];
+        return [merged];
       }
-      const prev = pending.get(k);
-      pending.set(k, { g: prev && prev.g.count > g.count ? { ...g, count: prev.g.count } : g, at: now });
+      pending.set(k, { g: merged, at: now });
       return [];
     },
     /** 待ちきれなかった連打を数える @param {number} now @param {boolean} [all] 全部(止めるとき) */

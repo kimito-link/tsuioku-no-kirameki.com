@@ -96,6 +96,18 @@ describe('createKkVodCommentSeed(v0.1.2375)', () => {
     await seed.ensure('vid');
     expect(seed.rows('vid').length).toBe(1);
   });
+  it('一覧が欠けた5秒間を飛ばさず同じ時刻から読み直す', async () => {
+    const s = server([msg('1', 1), msg('2', 6)]);
+    let calls = 0;
+    const seed = createKkVodCommentSeed({
+      resolve: meta(10), sleep: async () => {}, later: () => {},
+      fetchJson: async (url) => ++calls === 2 ? { data: null } : s.fetchJson(url),
+    });
+    await seed.ensure('vid');
+    expect(seed.feedState('vid')).toMatchObject({ loaded: 1, hasMore: true });
+    await seed.more('vid');
+    expect(seed.rows('vid').map((r) => r.commentId)).toEqual(['1', '2']);
+  });
   it('録画の終わりで止まり、それ以上は頼まない', async () => {
     const s = server([msg('1', 1)]);
     const seed = createKkVodCommentSeed({ resolve: meta(30), fetchJson: s.fetchJson, sleep: async () => {} });
