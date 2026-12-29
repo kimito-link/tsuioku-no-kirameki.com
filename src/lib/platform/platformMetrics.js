@@ -139,6 +139,9 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     giftUsersLabel: 'スーパーチャット・ギフトのユーザー（簡易）',
     supportArrival: Object.freeze([
       arrivalSpec('superchat', ['superchat'], 'スーパーチャット', 'money'),
+      // スーパーステッカーとジュエルのギフトも、ほかの章(isSupportEventRow)と同じく応援に数える
+      arrivalSpec('sticker', ['sticker'], 'スーパーステッカー', 'money'),
+      arrivalSpec('yt_gift', ['yt_gift'], 'ギフト', 'none'),
       // メンバー歴(続けている人のお知らせ・subEvent=resub)を先に拾う。subEvent の無い古い行は今まで通り加入
       arrivalSpec('member_milestone', ['membership'], YT_MEMBER_MILESTONE_LABEL, 'none', { subEvent: 'resub' }),
       arrivalSpec('member', ['membership'], 'メンバー加入', 'none'),
