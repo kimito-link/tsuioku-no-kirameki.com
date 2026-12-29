@@ -1821,9 +1821,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // 裏の ABEMA タブは claimActive:false(#608)。要約は更新し、いま見ている配信は奪わない。
       if (payload.claimActive !== false) await claimActiveVideo(sender, videoId);
       void ytViewerSampler.maybeSample(videoId, payload.concurrentViewers, summaries[videoId]);
-      // v0.1.2263: 公式の印が両方「配信ではない」なら、前に live と保存されていても動画として扱う(一度 live になると戻らなかった)
-      const officialVideo = payload.isLive === false && payload.isLiveContent === false;
-      const kind = officialVideo ? 'video' : String(summaries[videoId]?.contentKind || payload.contentKind || '');
+      // 公式の印が両方「配信ではない」ときに動画へ戻すのも、上の mergeYtStreamSummary が決める
+      const kind = String(summaries[videoId]?.contentKind || payload.contentKind || '');
       if (kind === 'video' || kind === 'live_replay') {
         // v0.1.2303: 前回と同じ読み取りは中身を省いて届く(1万件を5秒ごとに送らない)。控えが無ければ送り直してもらう
         let lists = videoListsByVideo.get(videoId) || null;
@@ -2011,8 +2010,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           .catch(() => {});
       }
       const summaries = await ensureSummaryMem();
-      if (summaries[videoId] && res.newlyAdded.length) {
-        summaries[videoId] = mergeYtStreamSummary(summaries[videoId], { videoId, itemCount: res.totalCount }, Date.now());
+      if (summaries[videoId] && (res.newlyAdded.length || summaries[videoId].chatReplay !== true)) {
+        summaries[videoId] = mergeYtStreamSummary(summaries[videoId], { videoId, itemCount: res.totalCount, chatReplay: true }, Date.now());
         await publishOneSummary(videoId, summaries[videoId]);
       }
       for (const [v, total] of Object.entries(otherTotals)) {

@@ -20,7 +20,7 @@ const replay = {
 };
 
 /** 最初の束だけ保存できて、そのあと failures 回は書き込みが失敗する配信を用意し、補う動きを始める */
-async function startBackfill(context, failures) {
+async function startBackfill(context, failures, meta = {}) {
   const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   await context.route(/^https?:/, (r) => r.abort());
   await context.route(/https:\/\/www\.youtube\.com\//, (route) => {
@@ -31,7 +31,7 @@ async function startBackfill(context, failures) {
   });
   const helper = await context.newPage();
   await helper.goto(`${sw.url().replace(/\/[^/]*$/, '')}/status.html`);
-  await helper.evaluate((videoId) => chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId, title: '終わった配信', endedAt: Date.now() - 600_000 } }), VIDEO);
+  await helper.evaluate(([videoId, extra]) => chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId, title: '終わった配信', endedAt: Date.now() - 600_000, ...extra } }), [VIDEO, meta]);
   await sw.evaluate((n) => {
     const real = IDBObjectStore.prototype.put;
     self.__failedPuts = 0;
@@ -48,7 +48,9 @@ async function startBackfill(context, failures) {
   await page.goto('https://www.youtube.com/');
   const state = () => helper.evaluate((id) => chrome.storage.local.get('yt_backfill_state').then((b) => b.yt_backfill_state?.[id] || {}), VIDEO);
   const saved = () => helper.evaluate((videoId) => chrome.runtime.sendMessage({ type: 'YT_GET_STREAM_COMMENTS', videoId }).then((r) => new Set((r?.items || []).map((x) => x.id)).size), VIDEO);
-  return { sw, state, saved };
+  const kind = () => helper.evaluate((id) => chrome.storage.local.get(`ytm:sum:v1:${id}`).then((b) => b[`ytm:sum:v1:${id}`]?.contentKind), VIDEO);
+  const readAsVideo = () => helper.evaluate(([videoId, extra]) => chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId, ...extra } }), [VIDEO, meta]);
+  return { sw, state, saved, kind, readAsVideo };
 }
 
 test('途中の束の保存に失敗しても、送り直して全部保存してから済みにする', async ({ context }) => {
@@ -68,3 +70,19 @@ test('保存できないままなら済みにせず、失敗として残す', as
   expect(last.reason).toContain('save_failed');
   expect(await saved()).toBe(200);
 });
+
+for (const [name, flags] of /** @type {const} */ ([
+  ['配信かどうかの印が読めず', {}],
+  ['公式の印が両方「配信ではない」で', { isLive: false, isLiveContent: false }],
+])) {
+  test(`${name}「動画」と見分けたアーカイブでも、読んだチャットを全部渡す`, async ({ context }) => {
+    test.setTimeout(120_000);
+    const { state, saved, kind, readAsVideo } = await startBackfill(context, 0, { contentKind: 'video', slotViewCount: 12_345, ...flags });
+    expect(await kind()).toBe('video');
+    await expect.poll(async () => (await state()).status, { timeout: 90_000 }).toBe('done');
+    expect(await saved()).toBe(COMMENTS);
+    await readAsVideo(); // ページは5秒ごとに同じ見分けを送ってくる
+    expect(await kind()).toBe('live_replay');
+    expect(await saved()).toBe(COMMENTS);
+  });
+}
