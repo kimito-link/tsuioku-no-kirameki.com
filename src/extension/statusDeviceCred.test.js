@@ -50,6 +50,26 @@ describe('statusDeviceCred(拡張側の利用者ごとの鍵・v0.1.1731)', () =
     expect(mod.getPublishCredentials({ appOrigin: ORIGIN })?.mode).toBe('device');
   });
 
+  it('★ほかの画面での変更: 読んでいるあいだに届いた知らせを、古い読み取りで上書きしない', async () => {
+    /** @type {(changes: object, area: string) => void} */
+    let notify = () => {};
+    chrome.storage.onChanged = { addListener: (f) => { notify = f; } };
+    const onOptIn = vi.fn();
+    const onUploadConfig = vi.fn();
+    const noticedOptIn = mod.followPublishSettings({ getDefaultOrigin: () => ORIGIN, onOptIn, onUploadConfig });
+    expect(noticedOptIn()).toBeUndefined();
+    const cred = { ...ISSUED, appOrigin: ORIGIN };
+    store.nls_status_device_cred_v1 = { ...cred, viewToken: 'o'.repeat(32) };
+    const reading = mod.refreshDeviceCredCache(ORIGIN);
+    notify({ nls_status_device_cred_v1: { newValue: cred }, nls_web_publish_opt_in: { newValue: true } }, 'local');
+    await reading;
+    expect(mod.getPublishCredentials({ appOrigin: ORIGIN })?.viewToken).toBe(ISSUED.viewToken);
+    expect(noticedOptIn()).toBe(true);
+    expect(onOptIn).toHaveBeenCalledWith(true);
+    notify({ nls_status_upload_config_v1: { newValue: {} } }, 'local');
+    expect(onUploadConfig).toHaveBeenCalledTimes(1);
+  });
+
   it('別の画面が先に鍵を保存していれば、それを使う(発行しない)', async () => {
     store.nls_status_device_cred_v1 = { deviceId: ISSUED.deviceId, writeKey: ISSUED.writeKey, viewToken: ISSUED.viewToken, appOrigin: ORIGIN };
     mod.maybeRegisterDevice({ optedIn: true, uploadCfg: { appOrigin: ORIGIN } });

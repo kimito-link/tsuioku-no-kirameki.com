@@ -625,8 +625,8 @@ async function bootstrap() {
 
   // ★v0.1.1242(BLOCKING-1): WEB公開の同意フラグを最初に読む(既定OFF)。これより前に自動送信が走ることはない(初期値 false)。
   //   読んだあとに別の画面で切られても、開いたままの送信担当がすぐ止まるようにする。
-  followPublishSettings({ getDefaultOrigin: () => getUploadConfig().appOrigin, onOptIn: (on) => { _webPublishOptIn = on; if (!on) void _phoneVoice.tick({ wanted: false }); } });
-  await refreshWebPublishOptInCache();
+  const noticedOptIn = followPublishSettings({ getDefaultOrigin: () => getUploadConfig().appOrigin, onUploadConfig: () => void refreshUploadConfigCache(), onOptIn: (on) => { _webPublishOptIn = on; if (!on) void _phoneVoice.tick({ wanted: false }); } });
+  _webPublishOptIn = (await refreshWebPublishOptInCache(), noticedOptIn() ?? _webPublishOptIn); // 読んでいるあいだに届いた変更のほうが新しい
   // ★v0.1.1245: 共有キーを storage から読む(ビルドに焼き込まない)。
   //   キャッシュ初期値は未設定なので、これより前に送信やURL提示が走ることはない。
   await refreshUploadConfigCache();
@@ -3807,7 +3807,7 @@ async function uploadStatusSnapshot() {
     _phoneViewingUntilMs = ack.viewingUntilMs;
     _publishGzipOk = ack.gzipOk;
     _phoneVoiceTarget = { creds, ingestUrl };
-    void _phoneVoice.tick({ wanted: ack.voiceWanted, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows, rowsLiveId: jsonBlob.commentTimelineMirror?.liveId });
+    void _phoneVoice.tick({ wanted: ack.voiceWanted && _webPublishOptIn === true, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows, rowsLiveId: jsonBlob.commentTimelineMirror?.liveId });
     _liveEvents.onAck(ack);
     recordLiveviewPublishOutcome({ ok: true, httpStatus: res.status, at: Date.now() });
     persistLiveviewPublishOutcome({ ok: true, httpStatus: res.status, liveId: sentLiveId });

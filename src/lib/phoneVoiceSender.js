@@ -96,6 +96,8 @@ export function createPhoneVoiceSender(deps) {
   let open = null;
   let liveId = '';
   let busy = false;
+  /** 止められた回数。合成しているあいだに増えたら、その1件も送らない。 */
+  let stops = 0;
   /** 1日の上限で断られた枠。日付が変わるまで、声を作らず送らない。 */
   const quota = createDailyStop();
   const quotaId = () => String(deps.quotaId?.() ?? '');
@@ -125,6 +127,7 @@ export function createPhoneVoiceSender(deps) {
       seen = null;
       pending = [];
       state = '';
+      stops += 1;
       return 0;
     }
     counts.ticks += 1;
@@ -183,6 +186,7 @@ export function createPhoneVoiceSender(deps) {
         const text = buildVoiceReadingText({ name: settings.readName ? p.name : '', text: p.text });
         // v0.1.1810: 絵文字・記号だけのコメントは読む文字が無い('')。合成に失敗した扱い(=VOICEVOX 停止)にしない。
         if (!text) continue;
+        const stopsAtStart = stops;
         const wav = await safe(() => deps.synth(text, voice), null);
         if (!wav) {
           // 合成できない=VOICEVOX が止まった可能性。次の回に声の一覧から確かめ直す。
@@ -201,7 +205,7 @@ export function createPhoneVoiceSender(deps) {
         }
         state = 'ok';
         // 2026-12-28: 合成している間に次の番組へ移っていたら、前の番組の声は送らない(スマホで読ませない)。
-        if (p.lv !== liveId) continue;
+        if (p.lv !== liveId || stopsAtStart !== stops) continue;
         const clip = { no: p.no, ogg: bytesToBase64(ogg) };
         const slot = quotaId();
         const r = await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false);

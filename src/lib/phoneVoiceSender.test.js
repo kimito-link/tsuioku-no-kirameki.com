@@ -186,6 +186,22 @@ describe('createPhoneVoiceSender', () => {
     expect(await running).toBe(2);
     expect(d.post.mock.calls.map((c) => c[0].no)).toEqual(['2', '3']);
   });
+  it('★合成しているあいだに止められたら、その1件も送らない(すぐ入れ直しても古い声は届けない)', async () => {
+    /** @type {() => void} */
+    let release = () => {};
+    const d = deps({
+      synth: vi.fn(async () => { await new Promise((r) => { release = () => r(undefined); }); return new ArrayBuffer(8); })
+    });
+    const s = createPhoneVoiceSender(d);
+    await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1) });
+    const running = s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2) });
+    await new Promise((r) => setTimeout(r, 0));
+    await s.tick({ wanted: false });
+    await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2) });
+    release();
+    expect(await running).toBe(0);
+    expect(d.post).not.toHaveBeenCalled();
+  });
   it('v0.1.1746: 声にならなかった内訳を数える(溢れ・番号なし・失敗・送れた数)', async () => {
     const d = deps({ post: vi.fn(async (c) => c.no !== '3') });
     const s = createPhoneVoiceSender(d);
