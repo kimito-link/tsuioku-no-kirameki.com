@@ -41,7 +41,7 @@ graph LR
   n_page_intercept --> n_src_lib_niconico_nicoFiberScanGate_js["lib/niconico/nicoFiberScanGate.js"]
   n_page_intercept --> n_src_lib_niconico_nicoVideoComments_js["lib/niconico/nicoVideoComments.js"]:::shared
   n_page_intercept --> n_src_lib_niconico_nicoVideoWatchMeta_js["lib/niconico/nicoVideoWatchMeta.js"]:::shared
-  n_page_intercept --> n_src_lib_niconicoInterceptLearn_js["lib/niconicoInterceptLearn.js"]
+  n_page_intercept --> n_src_lib_niconicoInterceptLearn_js["lib/niconicoInterceptLearn.js"]:::shared
   n_page_intercept --> n_src_lib_nlsInterceptAuth_js["lib/nlsInterceptAuth.js"]:::shared
   n_page_intercept --> n_src_lib_officialStatsSource_js["lib/officialStatsSource.js"]:::shared
   n_page_intercept --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
