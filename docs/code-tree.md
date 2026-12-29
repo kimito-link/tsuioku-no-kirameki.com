@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (390)
+- 📁 **.cross-review/** (394)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -442,16 +442,20 @@
   - `20261229-28169d06.json`
   - `20261229-29c9d377.json`
   - `20261229-3265980e.json`
+  - `20261229-40a55f57.json`
   - `20261229-46a52988.json`
   - `20261229-52bfce09.json`
   - `20261229-5988385d.json`
+  - `20261229-59c035ba.json`
   - `20261229-68c4a208.json`
   - `20261229-6b39a3e8.json`
   - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
+  - `20261229-a6112287.json`
   - `20261229-b0589ba8.json`
   - `20261229-c23f30bc.json`
   - `20261229-c864e15e.json`
+  - `20261229-d115011c.json`
   - `20261229-d80b2ca8.json`
   - `20261229-e0cbd712.json`
   - `20261229-f120d394.json`
@@ -1772,7 +1776,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4053)
+- 📁 **src/** (4056)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2352,7 +2356,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3486)
+  - 📁 **lib/** (3489)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2479,7 +2483,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (119)
+    - 📁 **platform/** (120)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2509,6 +2513,7 @@
       - `followerReadAfterEnd.test.js`
       - `followerSampleStore.js` — ニコ生の配信者プロフィール（すでに取っている nvapi）と、そのフォロワー数の標本を一緒に書く。
       - `followerSeriesContract.test.js`
+      - `giftDeepTotalUnitOnce.test.js`
       - `giftHistoryLaneUnits.test.js`
       - `historyBackfill.js` — 配信中コメントの過去分さかのぼり(ページ送り・リトライ・上限判定)の共通純粋ロジック
       - `historyBackfill.test.js`
@@ -4313,6 +4318,7 @@
     - `lpIndexUnifiedSnapshotIntegration.test.js`
     - `lpIndexUnifiedSnapshotOverview.test.js`
     - `lpPages.test.js`
+    - `lpPopupButtonNames.test.js`
     - `mainThreadBlocker.wiring.test.js`
     - `mainThreadBlockerBoot.js` — メインスレッドを止めた区間を【実測】する(副作用モジュール)。
     - `mainThreadBlockerCensus.js` — メインスレッドを止めた【当人】を名指しする計器(純関数)。
@@ -4332,6 +4338,7 @@
     - `marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
     - `marketingCheers.test.js`
     - `marketingComparisonCounts.test.js`
+    - `marketingContentShapeWording.test.js`
     - `marketingCrossSupporterMask.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
@@ -5918,7 +5925,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (279)
+- 📁 **tests/** (282)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5932,7 +5939,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (257)
+  - 📁 **e2e/** (260)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6019,8 +6026,11 @@
     - `live-view-gift-history.spec.js`
     - `loading-mark.spec.js`
     - `lp-preview.spec.js`
+    - `lp-report-button-name.spec.js`
+    - `marketing-content-shape-wording.spec.js`
     - `marketing-fixed-unit-moment-amount.spec.js`
     - `marketing-gift-approx-count.spec.js`
+    - `marketing-gift-deep-total-unit.spec.js`
     - `marketing-gift-sub-ledger-label.spec.js`
     - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
