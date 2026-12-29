@@ -40,7 +40,11 @@ function countReadCalls(src) {
  * @type {Record<string, { calls: number, route: 'helper'|'shared'|'writer', why: string }>}
  */
 const STORED_ROW_READERS = {
-  'src/lib/readAllCommentsForLive.js': { calls: 7, route: 'helper', why: '応援タイムライン・HTML レポート・マーケ・メディアキットの共有の読み' },
+  'src/lib/readAllCommentsForLive.js': {
+    calls: 11,
+    route: 'helper',
+    why: '応援タイムライン・HTML レポート・マーケ・メディアキットの共有の読み。readAllCommentsForBackup(自動バックアップの控え・4)は時刻を見せず保存の値のまま控えるので直さない'
+  },
   'src/extension/popup-entry.js': {
     calls: 9,
     route: 'helper',

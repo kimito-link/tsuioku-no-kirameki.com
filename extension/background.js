@@ -757,28 +757,22 @@ async function ensureAutoBackupAlarm() {
 }
 
 /**
- * 自動バックアップ用に、IDB の行と chrome.storage の行を1本にする。
- * POP と同じ物(src/lib/mergeCommentDbRowsWithLocal.js を dist/comment-merge-sw.js で読む)を使う。
- *   2026-12-28: 以前はここに手書きの写しがあり、同じコメントの決め方が保存の正本(buildDedupeKey)から遅れていた
- *   (番号の無い行を秒で決めていた)。控えに同じ匿名コメントが2件入る・同じ秒の別のコメントが1件消えることがあった。
- *   束が読めないときは投げる(この周期は控えを作らない。違う決まりで重ねた控えを作らない)。
+ * 自動バックアップの行を、POP・書き出しの読み(src/lib/readAllCommentsForLive.js)と同じ行で読む。
+ *   dist/comment-merge-sw.js の束の readAllCommentsForBackup(POP と同じ物: チャンクの印付きの行を畳む・
+ *   テールを本体の末尾と突き合わせる・IDB と重ねる・取り置きを重ねる)を使う。
+ *   2026-12-28: 以前はここに手書きの重ね方の写しがあり、同じコメントの決め方が保存の正本(buildDedupeKey)から遅れていた。
+ *   2026-12-29: 以前はチャンクとテールをつないでいたので、畳み込みの途中(チャンクは書けたがテールを空にする前)だと
+ *   同じ行が2件入り、取り置き(nls_swbf_staged_<lv>)の行は入っていなかった。
+ *   束が読めない・本体やテールが読めないときは投げる(この周期は控えを作らない。違う決まりで重ねた控えを作らない)。
  * @param {string} liveId
- * @param {unknown[]} dbRows
- * @param {unknown[]} localRows
+ * @param {unknown[]|null} dbRows 昔 IDB へ移した配信の IDB の行(移していなければ null)
  */
-function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
-  return globalThis.__nlsCommentMerge.mergeCommentDbRowsWithLocal(liveId, dbRows, localRows);
-}
-
-/**
- * 同じ番号の「画面の行 → 通信の行」で足された印付きの行(ndgrUpgrade)を、POP と同じく画面の行へ畳む。
- *   チャンクは追記専用なので通信の行を印付きで足し、読む側(readChunkedComments)で1行にする決まり
- *   (src/lib/ndgrSameNoUpgrade.js)。控えは畳まずにつないでいたので、2行(本文の欠けた画面の行+印付きの行)が入っていた。
- *   束が読めないときは投げる(この周期は控えを作らない)。
- * @param {unknown[]} rows
- */
-function foldNdgrUpgradeRowsForBackup(rows) {
-  return globalThis.__nlsCommentMerge.foldNdgrUpgradeRows(rows).rows;
+function readAllCommentsForBackupLocal(liveId, dbRows) {
+  return globalThis.__nlsCommentMerge.readAllCommentsForBackup(liveId, {
+    dbRows,
+    getMany: (keys) => chrome.storage.local.get(keys),
+    nowMs: Date.now()
+  });
 }
 
 async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
@@ -802,17 +796,16 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   // 記録の書き先は 2026-06-01 から常に chrome.storage(content の FORCE_DISABLE_COMMENT_IDB_PATH)。
   //   移行済みの印は昔 IDB を使った配信に残るので、印があっても chrome.storage を必ず読み、IDB の行と重ねる。
   //   IDB が読めないときは今まで通り投げる(この周期は控えを作らない=読めない分を「無い」として控えにしない)。
-  comments = foldNdgrUpgradeRowsForBackup(await readAllCommentsForLiveLocal(lid));
+  let fromDb = null;
   if (migratedToDb && isIndexedDbAvailable()) {
     const db = await openCommentDb();
-    let fromDb = [];
     try {
       fromDb = await readAllCommentsForLiveDb(db, lid);
     } finally {
       db.close();
     }
-    comments = mergeCommentDbRowsWithLocalForBackup(lid, fromDb, comments);
   }
+  comments = await readAllCommentsForBackupLocal(lid, fromDb);
   if (!comments.length) return null;
 
   const exportedAt = Date.now();

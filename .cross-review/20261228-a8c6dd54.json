@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "a8c6dd5431ae73ac764651ac86c8a593be98828e",
+  "base": "bb7e7eba0d0e284efac20ba4e21190e352466f92",
+  "at": "2026-12-28T21:27:05+00:00",
+  "fixedBy": "claude",
+  "what": "自動バックアップの控えの行を POP の読みと同じ物(readAllCommentsForBackup)で読む。テールとチャンクの末尾の重なりを畳み、取り置きも入れる",
+  "why": "控えはチャンクとテールをつないでいたので、畳み込みの途中だと同じ行が2件入り、取り置き(nls_swbf_staged_)の行が入っていなかった",
+  "focus": "extension/background.js backupLiveCommentsIfNeeded・src/lib/readAllCommentsForLive.js readAllCommentsForBackup(行を落とさないか)",
+  "files": [
+    ".pending-changelog/sw-backup-tail-overlap-staged.md",
+    "extension/background.js",
+    "src/extension/comment-merge-sw-entry.js",
+    "src/lib/autoBackupReadsBothStores.test.js",
+    "src/lib/popupReadsBothStores.test.js",
+    "src/lib/readAllCommentsForLive.js",
+    "src/lib/vposBaseLegacyReaders.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

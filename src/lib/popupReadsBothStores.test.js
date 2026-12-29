@@ -156,21 +156,26 @@ describe('重ね方は自動バックアップ(background.js)と同じ決まり'
     const end = bg.indexOf('\n}\n', start) + 2;
     return bg.slice(from, end);
   }
-  const mergeForBackup = new Function(
-    `${bg.match(/^const COMMENT_TEXT_MAX_CHARS = .*;$/m)?.[0]}
-    ${['normalizeCommentTextLocal', 'buildDedupeKeyLocal', 'mergeCommentDbRowsWithLocalForBackup'].map(cut).join('\n')}
-    return mergeCommentDbRowsWithLocalForBackup;`
-  )();
+  // 裏方の控えの読み(background.js readAllCommentsForBackupLocal → 束の readAllCommentsForBackup)に、
+  //   IDB の行 d と chrome.storage の行 l(本体の鍵)を渡す。
+  const readForBackup = new Function('chrome', `${cut('readAllCommentsForBackupLocal')}\n    return readAllCommentsForBackupLocal;`);
+  /** @param {string} lv @param {unknown[]} d @param {unknown[]} l */
+  const mergeForBackup = (lv, d, l) => {
+    const store = { [`nls_comments_${lv}`]: l };
+    /** @param {string[]} keys */
+    const get = async (keys) => Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]]));
+    return readForBackup({ storage: { local: { get } } })(lv, d);
+  };
 
-  it('番号のある行で、POP の重ね方と裏方の控えの重ね方が同じ行を同じ順で返す', () => {
+  it('番号のある行で、POP の重ね方と裏方の控えの重ね方が同じ行を同じ順で返す', async () => {
     const local = entries(2, 6);
     const db = entries(1, 4).map((r) => ({ ...r, id: undefined, nickname: undefined }));
     for (const [d, l] of [[db, local], [[], local], [db, []], [db.concat(db), local.concat(local)]]) {
-      expect(mergeCommentDbRowsWithLocal(LV, d, l)).toEqual(mergeForBackup(LV, d, l));
+      expect(mergeCommentDbRowsWithLocal(LV, d, l)).toEqual(await mergeForBackup(LV, d, l));
     }
   });
 
-  it('chrome.storage の行に無い項目を IDB の行から足すのも同じ(画面から読み直した人の ID の無い行・番号の無い来場の行)', () => {
+  it('chrome.storage の行に無い項目を IDB の行から足すのも同じ(画面から読み直した人の ID の無い行・番号の無い来場の行)', async () => {
     const db = entries(1, 4).map((r, i) => ({ ...r, id: 100 + i, dkey: buildDedupeKey(LV, r), is184: i === 1 }));
     const arrival = createCommentEntry({
       liveId: LV,
@@ -186,7 +191,7 @@ describe('重ね方は自動バックアップ(background.js)と同じ決まり'
     );
     const dbAll = [arrivalInDb].concat(db);
     const pop = /** @type {any[]} */ (mergeCommentDbRowsWithLocal(LV, dbAll, local));
-    expect(pop).toEqual(mergeForBackup(LV, dbAll, local));
+    expect(pop).toEqual(await mergeForBackup(LV, dbAll, local));
     expect(pop.map((r) => r.commentNo)).toEqual(['', '1', '2', '3', '4', '5', '6']);
     expect(pop[0]).toBe(arrival);
     expect(pop[2]).toMatchObject({ id: local[1].id, userId: 'u2', nickname: '名前2', vpos: 200, is184: true, arrivalCapture: 'dom' });
