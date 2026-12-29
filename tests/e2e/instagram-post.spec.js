@@ -308,6 +308,12 @@ test('リールは、横の欄のボタンを押すとコメントが並び、�
   await pop.locator('#postCommentBtn').click();
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual([`${REEL.code}:いいリール`]);
   expect(await page.evaluate(() => /** @type {any} */ (window).__pressed)).toBe(1);
+
+  // 開き直すと、前の記録から席は並ぶが、コメント欄はまだ閉じている。会場を開くだけで読み始める
+  await page.reload();
+  await page.locator('.nlsb-toggle').click();
+  await expect(page.locator('.nlsb-vgrid-unit').first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__pressed), { timeout: 20_000 }).toBe(1);
 });
 
 test('メッセージの画面には会場のボタンも記録も出さず、相手のフォロワー数も控えない', async ({ context }) => {

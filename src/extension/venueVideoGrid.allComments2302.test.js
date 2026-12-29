@@ -492,6 +492,18 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     expect(t.request).not.toHaveBeenCalled();
   });
 
+  it('前の記録で席が並んでいても、ページにまだ1件も届いていなければ(unread) 1 回だけ頼む', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t = setup({ people: 20, feedState: { loaded: 0, auto: false, unread: true } });
+    t.grid.sync('video');
+    await flush();
+    expect(t.units().length).toBeGreaterThan(0);
+    later(6000);
+    t.grid.sync('video');
+    await flush();
+    expect(t.request.mock.calls).toEqual([['more']]);
+  });
+
   it('reset のあと(別の動画)は、また 1 回だけ頼む', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const t = setup({ people: 0, feedState: { loaded: 0 } });

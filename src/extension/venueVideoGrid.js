@@ -413,17 +413,18 @@ export function createVenueVideoGrid(deps) {
     }
   };
   /**
-   * v0.1.2354: 会場を開いた・席が 0・まだ 1 件も読んでいない → 「コメントの続きを読む」と同じ 1 ページを 1 回だけ頼む。
+   * v0.1.2354: 会場を開いた・まだ 1 件も読んでいない → 「コメントの続きを読む」と同じ 1 ページを 1 回だけ頼む。
    *   これまでは POP(横の欄)を動かさないと最初のコメント読みが始まらず、会場が 0 人のままだった。
-   *   読み込み中・完了・失敗・満杯・既に読んだ件数があるときは何もしない(2 ページ目以降はスクロールの既存の仕組み)。
+   *   前に見たリールは記録から席が並ぶが、コメント欄を開くまでこのページには1件も届かない(unread)。そのときは席があっても頼む(2026-12-30 本物のリール: 39人のまま止まった)。
+   *   読み込み中・完了・失敗・満杯・既に読んだ件数がある・人が止めたときは何もしない(2 ページ目以降は autoStep)。
    */
   const primeVideoCommentFeed = () => {
-    if (!deps.commentFeed || !deps.isOpen() || videoGridSeatCount > 0) return;
+    if (!deps.commentFeed || !deps.isOpen() || feedUserStopped) return;
     const key = String(deps.liveKey() || '') || '-'; // 鍵が分からなくても 1 回(空文字は「まだ」と区別できないため '-')
     if (videoGridPrimedKey === key) return;
     const st = feedState();
     if (!st || st.loading || st.done || st.error || st.full) return;
-    if (Number(st.loaded) > 0) return;
+    if (Number(st.loaded) > 0 || (videoGridSeatCount > 0 && st.unread !== true)) return;
     videoGridPrimedKey = key;
     try { deps.commentFeed.request('more'); } catch { /* 読めなくても会場は止めない */ }
   };
@@ -857,6 +858,7 @@ export function createVenueVideoGrid(deps) {
           return;
         }
         paintVideoGrid(model);
+        primeVideoCommentFeed();
         deps.retryFaces?.(); // 一度読めなかった顔は、間をあけて読み直す(ライブの席と同じ)
         deps.renderTopSupporters?.(buildVideoTopSupporters(board), () => buildVideoTopSupporters(board, allRows.length).map((x) => x.participant)); // 応援者トップも席と同じボードから(影響力の並びは全員から)
       })
