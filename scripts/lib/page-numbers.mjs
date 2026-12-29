@@ -81,19 +81,19 @@ export const PAGE_NUMBER_ROWS = {
     { key: 'comments', label: 'コメント数', at: ['.tw-player-meta__status a[href*="/moviecomment/"]', '#comment-count'], shown: ['コメント'] },
     { key: 'followers', label: 'サポーター', at: ['a[href*="/backers"]'], take: `^サポーター\\s*${NUM}`, shown: FOLLOWERS, must: true },
   ],
-  // コラボ中は相手の欄(.collabo-user-list)にも同じ形のフォロワー数がある
+  // コラボ中は相手の欄(<collabo-user-list>)にも同じ形のフォロワー数がある
   'whowatch-live': [
     { key: 'viewers', label: '視聴者数', at: ['div.count'], take: '^([\\d,]+)\\s*人\\s*/', shown: VIEWERS, live: true, must: true },
     { key: 'views', label: '合計の視聴', at: ['div.count'], take: '合計\\s*([\\d,]+)', shown: VIEWS, live: true, must: true },
     { key: 'comments', label: 'コメント数', at: ['.comment-count'], shown: ['コメント'], live: true, must: true },
     { key: 'likes', label: 'ナイス', at: ['.nice-count'], shown: LIKES, live: true, must: true },
-    { key: 'followers', label: 'フォロワー', at: ['.follower > .number:not(.collabo-user-list *)'], shown: FOLLOWERS },
+    { key: 'followers', label: 'フォロワー', at: ['.follower > .number:not(collabo-user-list *)'], shown: FOLLOWERS },
   ],
   'whowatch-video': [
     { key: 'views', label: '再生数', at: ['.playtime-info'], shown: VIEWS, must: true },
     { key: 'comments', label: 'コメント数', at: ['.archive-info p:has([*|href="#icon-comment-balloon"]) > span'], shown: ['コメント'], must: true },
     { key: 'items', label: 'アイテム数', at: ['.archive-info p:has([*|href="#icon-present-box-filled"]) > span'], shown: ['アイテム'], must: true },
-    { key: 'followers', label: 'フォロワー', at: ['.follower > .number:not(.collabo-user-list *)'], shown: FOLLOWERS, must: true },
+    { key: 'followers', label: 'フォロワー', at: ['.follower > .number:not(collabo-user-list *)'], shown: FOLLOWERS, must: true },
   ],
   'showroom-live': [
     { key: 'viewers', label: '視聴者数', at: ['.st-viewnum'], shown: VIEWERS, live: true, must: true },

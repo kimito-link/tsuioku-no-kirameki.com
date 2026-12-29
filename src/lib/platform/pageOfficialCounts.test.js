@@ -87,7 +87,7 @@ describe('配信中', () => {
     expect(followerSampleFromDom(document, 'whowatch')).toBeNull();
   });
   it('ふわっち: コラボの相手のフォロワー数を、配信者の数にしない', () => {
-    document.body.innerHTML = '<div class="collabo-user-list"><div class="follower"><span class="number">1,140</span></div></div><div class="follower"><span class="number">5,549</span></div>';
+    document.body.innerHTML = '<collabo-user-list><div class="follower"><span class="number">1,140</span></div></collabo-user-list><div class="follower"><span class="number">5,549</span></div>';
     expect(followerSampleFromDom(document, 'whowatch')?.count).toBe(5549);
   });
 });
