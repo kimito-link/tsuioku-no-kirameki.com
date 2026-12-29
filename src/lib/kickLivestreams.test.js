@@ -32,6 +32,14 @@ function rawLive(over = {}) {
   };
 }
 
+describe('normalizeKickLivestreams', () => {
+  it('配信はあるのに1件も読めないときは null(形が変わった)。本当に0件なら空', () => {
+    expect(normalizeKickLivestreams({ data: [{ renamed: 1 }, { renamed: 2 }] })).toBeNull();
+    expect(normalizeKickLivestreams({ data: [] })).toEqual([]);
+    expect(normalizeKickLivestreams({ data: [{ renamed: 1 }, rawLive()] })).toHaveLength(1);
+  });
+});
+
 describe('isLikelyKickLivestreamsShape', () => {
   it('data が配列なら true、null/文字列/data が配列でない object は false', () => {
     expect(isLikelyKickLivestreamsShape({ data: [] })).toBe(true);

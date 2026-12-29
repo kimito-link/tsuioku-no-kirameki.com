@@ -18,6 +18,11 @@ describe('buildStreamerTotalOgHtml', () => {
     expect(meta(h, 'twitter:card')).toBe('summary_large_image');
   });
 
+  it('og:url は、シェアした期間のページを指す', () => {
+    const h = buildStreamerTotalOgHtml({ id: '91000001', name: '配信者あかね', period: 'month' });
+    expect(meta(h, 'og:url')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=91000001&amp;period=month');
+  });
+
   it('名前が無い・ID が不正なら /live/total/ と同じ汎用カード', () => {
     for (const input of [{ id: '91000001', name: '' }, { id: 'x', name: 'だれか' }, undefined]) {
       const h = buildStreamerTotalOgHtml(input);

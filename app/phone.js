@@ -36,7 +36,10 @@ function boot() {
   let autoTimer = 0;
 
   /** @param {string} path */
-  const go = (path) => location.assign(path);
+  const go = (path) => {
+    clearTimeout(autoTimer); // 選んだ先が開くまでの間に、前回の配信へ飛ばない
+    location.assign(path);
+  };
   const openFrom = (/** @type {string} */ raw, /** @type {string} */ emptyMsg = 'リンクを入力欄に貼ってから「開く」を押してください。') => {
     // 空のまま押したときに「このリンクは開けません」と出すと、リンクが悪いのかと迷う。
     if (!String(raw || '').trim()) {
@@ -78,6 +81,7 @@ function boot() {
   $('rankingBtn').addEventListener('click', () => go('/live'));
 
   mountLiveList({ list: $('liveList'), msg: $('liveListMsg') });
+  $('liveList').addEventListener('click', () => clearTimeout(autoTimer));
   void mountAppUpdateNotice();
 
   const saved = readSaved();
@@ -92,8 +96,8 @@ function boot() {
       writeSaved('');
       input.focus();
     });
-    $('resumeOpen').addEventListener('click', () => { clearTimeout(autoTimer); go(saved); });
-    $('resumeRanking').addEventListener('click', () => { clearTimeout(autoTimer); go('/live'); });
+    $('resumeOpen').addEventListener('click', () => go(saved));
+    $('resumeRanking').addEventListener('click', () => go('/live'));
   }
 }
 

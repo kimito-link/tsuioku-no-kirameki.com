@@ -164,12 +164,15 @@ async function handleDevicePost(req, res) {
   }
   const nowMs = Date.now();
   const deviceCount = await incrWithExpiry(deviceKeys.deviceQuota(auth.deviceId, nowMs), 2 * 24 * 60 * 60);
-  const globalCount = await incrWithExpiry(deviceKeys.globalQuota(nowMs), 2 * 24 * 60 * 60);
+  const deviceLimit = Number(process.env.DEVICE_DAILY_LIMIT) || undefined;
+  // 自分の上限で断る送信は、全体の残りを減らさない(1台が送り続けても、ほかの人は止まらない)。
+  const deviceOk = quotaVerdict({ deviceCount, deviceLimit, globalCount: 0 }).allow;
+  const globalCount = deviceOk ? await incrWithExpiry(deviceKeys.globalQuota(nowMs), 2 * 24 * 60 * 60) : 0;
   // v0.1.1755: 全体の月の上限(費用の天井)。
-  const monthCount = await incrWithExpiry(deviceKeys.globalMonthQuota(nowMs), MONTH_QUOTA_TTL_SECONDS);
+  const monthCount = deviceOk ? await incrWithExpiry(deviceKeys.globalMonthQuota(nowMs), MONTH_QUOTA_TTL_SECONDS) : 0;
   const verdict = quotaVerdict({
     deviceCount,
-    deviceLimit: Number(process.env.DEVICE_DAILY_LIMIT) || undefined,
+    deviceLimit,
     globalCount,
     globalLimit: Number(process.env.STATUS_GLOBAL_DAILY_LIMIT) || undefined,
     monthCount,

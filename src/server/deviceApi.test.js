@@ -96,6 +96,9 @@ describe('api/device + api/status: 利用者ごとの鍵(v0.1.1730)', () => {
     expect(third.code).toBe(429);
     expect(third.headers['Retry-After']).toBe('120');
     expect(third.body.error).toBe('device_quota');
+    // 断った送信は、みんなの残りを減らさない
+    const shared = [...store].filter(([k]) => /^quota:/.test(k) && !k.includes(c.deviceId) && !k.includes('register'));
+    expect(shared.map(([, v]) => v)).toEqual(['2', '2']);
     expect((await view(c.viewToken)).body.data).toEqual({ n: 2 });
   });
 
@@ -136,8 +139,22 @@ describe('api/device + api/status: 利用者ごとの鍵(v0.1.1730)', () => {
     expect(r.code).toBe(200);
     expect(r.body.viewToken).not.toBe(c.viewToken);
     expect((await view(c.viewToken)).code).toBe(404);
+    // 次の送信を待たずに、新しいURLで今の画面が見える
+    expect((await view(r.body.viewToken)).body.data).toEqual({ a: 1 });
+    expect(ttl.get(`status:latest:${r.body.viewToken}`)).toBe(86_400);
     await postAs(c, { a: 2 });
     expect((await view(r.body.viewToken)).body.data).toEqual({ a: 2 });
+  });
+
+  it('閲覧URLを作り直しても、スマホで見るを止めても、古いURLに声を残さない', async () => {
+    const c = (await register()).body;
+    const leave = (v) => { store.set(`voice:list:${v}`, '[]'); store.set(`voice:want:${v}`, '1'); };
+    leave(c.viewToken);
+    const next = (await call(deviceHandler, { method: 'POST', query: { action: 'rotate' }, headers: auth(c) })).body.viewToken;
+    expect([...store.keys()].filter((k) => k.startsWith('voice:'))).toEqual([]);
+    leave(next);
+    await call(deviceHandler, { method: 'DELETE', headers: auth(c) });
+    expect([...store.keys()].filter((k) => k.startsWith('voice:'))).toEqual([]);
   });
 
   it('発行の乱発は送信元ごとに1時間5回まで', async () => {
