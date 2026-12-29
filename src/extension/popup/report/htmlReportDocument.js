@@ -83,7 +83,7 @@ import { buildHtmlReportCommenterFollowBlock } from '../../../lib/htmlReportComm
 import { buildReportSelfPostedRows } from '../../../lib/reportSelfPostedRowsHtml.js';
 import { buildReportFriendlyMetaRows } from '../../../lib/reportFriendlyMetaRowsHtml.js';
 import { buildReportCommentsCsv } from '../../../lib/reportCommentsCsv.js';
-import { buildReportAllCommentsCsvHtml } from '../../../lib/reportAllCommentsCsv.js';
+import { buildReportAllCommentsCsvJson } from '../../../lib/reportAllCommentsCsv.js';
 import {
   buildReportCommentsTableSectionHtml,
   HTML_REPORT_AGGREGATE_ROOM_CAP,
@@ -1008,8 +1008,8 @@ export async function buildHtmlReportDocument(
     commentsForReport.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD
       ? ''
       : buildReportCommentsCsv(commentsForReport);
-  // 2,500 件を超える配信も全件を CSV で取り出せるように、5,000 行ずつ手を返しながら作って埋め込む(2026-12-29・reportAllCommentsCsv.js)
-  const allCommentsCsvHtml = reportCommentsCsv ? '' : await buildReportAllCommentsCsvHtml(commentsForReport, { yieldFn: deps.yieldToBrowserPaint });
+  // 2,500 件を超える配信も全件を CSV で取り出せるように、元データを小さな JSON で 5,000 行ずつ手を返しながら作って埋め込む(2026-12-29・reportAllCommentsCsv.js)
+  const allCommentsCsvJson = reportCommentsCsv ? '' : await buildReportAllCommentsCsvJson(commentsForReport, { yieldFn: deps.yieldToBrowserPaint });
   const reportCsvFilename = `tsuioku-comments-${liveId || 'unknown'}.csv`;
   const commentsTableSectionHtml = buildReportCommentsTableSectionHtml({
     comments: commentsForReport,
@@ -1018,7 +1018,8 @@ export async function buildHtmlReportDocument(
     identiconResolver: deps.getCachedAnonymousIdenticonDataUrl,
     formatDateTime,
     reportCommentsCsv,
-    allCommentsCsvHtml
+    allCommentsCsvJson,
+    csvFilename: reportCsvFilename
   });
 
   const headLinkRows = snapshot ? buildReportLinkRows(snapshot.links) : [];

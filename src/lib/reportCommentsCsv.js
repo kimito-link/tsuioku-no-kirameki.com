@@ -127,8 +127,40 @@ export function csvEscapeField(value) {
 export const REPORT_COMMENTS_CSV_HEADER = HEADER_COLUMNS.join(',');
 
 /**
+ * 保存コメント1行の、`#` 以外の11列のセル(エスケープ済み・改行なし)。
+ *   buildReportCommentsCsvLines と、コメントの多い配信で全件を小さく埋め込む reportAllCommentsCsv.js が同じセルを使うための共通部分。
+ * @param {CsvCommentInput} c
+ * @returns {string[]}
+ */
+export function buildReportCommentsCsvRowCells(c) {
+  const uid = c.userId == null ? '' : String(c.userId);
+  // is184 列は保存行の正本 isStoredComment184(レポートの内訳「匿名（184）」と同じ)。列名・列順は不変。
+  // userId の無い行は保存された is184 の印を使う(以前は uid だけで決め、内訳と食い違っていた)。
+  const is184 = isStoredComment184(c);
+  const selfPosted = Boolean(c.selfPosted);
+  const at = typeof c.capturedAt === 'number' && Number.isFinite(c.capturedAt) && c.capturedAt > 0
+    ? toJstIso(c.capturedAt)
+    : '';
+  const vposStr =
+    typeof c.vpos === 'number' && Number.isFinite(c.vpos) ? String(c.vpos) : '';
+  const [supportKind, supportAmount, supportUnit] = supportColumns(c);
+  return [
+    csvEscapeField(c.commentNo),
+    csvEscapeField(uid),
+    csvEscapeField(c.nickname),
+    csvEscapeField(c.text),
+    vposStr,
+    is184 ? 'true' : 'false',
+    selfPosted ? 'true' : 'false',
+    csvEscapeField(at),
+    csvEscapeField(supportKind),
+    csvEscapeField(supportAmount),
+    csvEscapeField(supportUnit)
+  ];
+}
+
+/**
  * 保存コメント配列の [from, to) の行を、CSV の1行ずつ(改行なし)にする。`#` 列は配列の中の位置 + 1。
- *   buildReportCommentsCsv と、コメントの多い配信で全件を小分けに作る reportAllCommentsCsv.js が同じ行を出すための共通部分。
  * @param {CsvCommentInput[]} list
  * @param {number} from
  * @param {number} to
@@ -137,33 +169,7 @@ export const REPORT_COMMENTS_CSV_HEADER = HEADER_COLUMNS.join(',');
 export function buildReportCommentsCsvLines(list, from, to) {
   const rows = [];
   for (let i = from; i < to; i++) {
-    const c = list[i] || {};
-    const uid = c.userId == null ? '' : String(c.userId);
-    // is184 列は保存行の正本 isStoredComment184(レポートの内訳「匿名（184）」と同じ)。列名・列順は不変。
-    // userId の無い行は保存された is184 の印を使う(以前は uid だけで決め、内訳と食い違っていた)。
-    const is184 = isStoredComment184(c);
-    const selfPosted = Boolean(c.selfPosted);
-    const at = typeof c.capturedAt === 'number' && Number.isFinite(c.capturedAt) && c.capturedAt > 0
-      ? toJstIso(c.capturedAt)
-      : '';
-    const vposStr =
-      typeof c.vpos === 'number' && Number.isFinite(c.vpos) ? String(c.vpos) : '';
-    const [supportKind, supportAmount, supportUnit] = supportColumns(c);
-    const cells = [
-      String(i + 1),
-      csvEscapeField(c.commentNo),
-      csvEscapeField(uid),
-      csvEscapeField(c.nickname),
-      csvEscapeField(c.text),
-      vposStr,
-      is184 ? 'true' : 'false',
-      selfPosted ? 'true' : 'false',
-      csvEscapeField(at),
-      csvEscapeField(supportKind),
-      csvEscapeField(supportAmount),
-      csvEscapeField(supportUnit)
-    ];
-    rows.push(cells.join(','));
+    rows.push(`${i + 1},${buildReportCommentsCsvRowCells(list[i] || {}).join(',')}`);
   }
   return rows;
 }

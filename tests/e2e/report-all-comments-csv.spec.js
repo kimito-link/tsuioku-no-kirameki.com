@@ -8,6 +8,7 @@ import { buildHtmlReportDocument } from '../../src/extension/popup/report/htmlRe
 import { aggregateMarketingReport } from '../../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../../src/lib/marketingChartsHtml.js';
 import { buildReportCommentsCsv } from '../../src/lib/reportCommentsCsv.js';
+import { escapeHtml } from '../../src/shared/html/escape.js';
 
 const N = 6_000; // 2,500 件を超え、全件の CSV を作る小分け(5,000 行)が2回以上になる数
 const T0 = Date.parse('2026-12-28T12:00:00.000Z');
@@ -16,7 +17,8 @@ const ROWS = Array.from({ length: N }, (_, i) => ({
   commentNo: String(i + 1),
   userId: i % 11 === 0 ? null : String(10_000 + (i % 300)),
   nickname: `なまえ${i % 300}`,
-  text: i % 13 === 0 ? `"引用", と改行\nを含む ${i}` : `コメント${i}`,
+  // CRLF・CR だけ・NUL の入った本文も混ぜる(前の <pre> の字からブラウザが落とした CSV と1バイトも変わらないかを見る)
+  text: i % 13 === 0 ? `"引用", と改行\nを含む ${i}` : i % 29 === 0 ? `CR\rだけ\r\nと NUL\u0000 ${i}` : `コメント${i}`,
   vpos: i * 100,
   capturedAt: T0 + i * 500
 }));
@@ -55,7 +57,7 @@ async function buildDashboardHtml() {
 }
 
 for (const width of [390, 1280]) {
-  test(`レポート/${width}: ${N} 件の配信でも「CSV をダウンロード」が見えて押せ、全件が落ちる`, async ({ page }) => {
+  test(`レポート/${width}: ${N} 件の配信でも「CSV をダウンロード」が見えて押せ、全件が落ちる`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.route('**/*', (route) => route.abort()); // 合成データだけ。画像・外部通信は不要。
     await page.setContent(await buildDashboardHtml());
@@ -85,10 +87,18 @@ for (const width of [390, 1280]) {
     const raw = await readFile(await download.path(), 'utf8');
     expect(raw.startsWith('\ufeff')).toBe(true);
     // 2,500 件以下のときと同じ組み立て・同じ列で、全件が入っている。
-    //   CSV は HTML の <pre> の文字から取るので、ブラウザが HTML を読むときに改行(CRLF・CR)を LF にそろえる(HTML の決まり)。
-    //   2,500 件以下の CSV も同じ <pre> から取るので同じ(この PR では変えていない)。そろえた後の字で比べる。
+    //   前は CSV を HTML の <pre> の文字から取っていたので、ブラウザが HTML を読むときに改行(CRLF・CR)を LF にそろえていた(HTML の決まり)。
+    //   2,500 件以下の CSV は今も同じ <pre> から取る。2,500 件を超える配信は小さな JSON から組み立てるが、そろえた後の同じ字を作る。
     const body = raw.slice(1);
-    expect(body).toBe(buildReportCommentsCsv(ROWS).replace(/\r\n?/g, '\n'));
+    // 前のやり方(CSV の字を escapeHtml して <pre> に入れ、その textContent を落とす)を同じブラウザで読んだ字と、1バイトも変わらない
+    //   (2026-12-29: 埋め込みを小さな JSON にして、押したときに組み立てるようにした)
+    const oldPage = await context.newPage();
+    await oldPage.setContent(`<!doctype html><meta charset="utf-8"><pre id="p" hidden>${escapeHtml(buildReportCommentsCsv(ROWS))}</pre>`);
+    const oldBody = await oldPage.locator('#p').evaluate((el) => el.textContent || '');
+    await oldPage.close();
+    expect(Buffer.from(body, 'utf8').equals(Buffer.from(oldBody, 'utf8'))).toBe(true);
+    // HTML の決まり: 改行(CRLF・CR)は LF にそろい、NUL は捨てられる
+    expect(body).toBe(buildReportCommentsCsv(ROWS).replace(/\r\n?/g, '\n').replace(/\0/g, ''));
     expect(body.split('\n').filter((line) => /^\d+,/.test(line))).toHaveLength(N);
   });
 }
