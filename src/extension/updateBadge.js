@@ -64,8 +64,9 @@ export function createUpdateBadge(doc) {
     if (!version) return;
     button.hidden = true;
     if (panel.matches(':popover-open')) panel.hidePopover();
-    const later = { [KEY_UPDATE_READY_DISMISSED]: version };
-    void chrome.storage.local.set(later).catch(() => chrome.storage.session?.set(later)).catch(() => {});
+    void chrome.storage.local.set({ [KEY_UPDATE_READY_DISMISSED]: version })
+      .catch(() => chrome.storage.session?.set({ [KEY_UPDATE_READY_DISMISSED]: version }))
+      .catch(() => {});
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if ((area === 'local' || area === 'session') && (changes[KEY_UPDATE_READY] || changes[KEY_UPDATE_READY_DISMISSED])) repaint();
