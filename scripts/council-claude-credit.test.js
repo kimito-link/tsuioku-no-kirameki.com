@@ -36,6 +36,12 @@ describe('帳簿と上限', () => {
     ].join('\n'));
     expect(spentThisCycle(new Date('2026-12-29T00:00:00Z'), f)).toBe(1.75);
   });
+  // 3回目のレビュー(grok)[中]: 帳簿が読めない（無いのではない）ときも支出0として通していた。
+  it('帳簿が読めないときは席に着かない（無いときだけ0）', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ccredit-dir-'));
+    expect(unavailableReason({ file: d, env })).toMatch(/帳簿を読めない/);
+    expect(unavailableReason({ file: path.join(d, 'none.jsonl'), env })).toBeNull();
+  });
   it('上限に達したら席に着かない', () => {
     const f = tmp();
     fs.writeFileSync(f, JSON.stringify({ at: new Date().toISOString(), cost_usd: 999 }) + '\n');
@@ -126,6 +132,14 @@ describe('creditChat', () => {
     await expect(creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f })).rejects.toThrow();
     expect(spentThisCycle(new Date(), f)).toBeCloseTo(worstCaseUsd('claude-opus-5-6', 1, 1000), 4);
   });
+  // 3回目のレビュー(grok)[中]: 成功なのに usage が無い応答で予約を戻していた。
+  it('成功で usage が無い応答は、予約を残す', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'a' }], stop_reason: 'end_turn' }) });
+    expect(await creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f })).toBe('a');
+    expect(spentThisCycle(new Date(), f)).toBeCloseTo(worstCaseUsd('claude-opus-5-6', 1, 1000), 4);
+  });
   // 再レビュー(grok)[低]: 予約と精算の at が別だと、境目をまたいだ精算のマイナスだけが新しいサイクルに入り、残りが増えていた。
   it('精算は予約と同じ at で書く', async () => {
     process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
@@ -157,11 +171,24 @@ describe('creditChat', () => {
     const f = tmp();
     expect(withLedgerLock(f, () => 7)).toBe(7);
     expect(fs.existsSync(f + '.lock')).toBe(false);
-    fs.writeFileSync(f + '.lock', 'x');
+    fs.writeFileSync(f + '.lock', '');
     const old = new Date(Date.now() - 60000);
     fs.utimesSync(f + '.lock', old, old);
     expect(withLedgerLock(f, () => 8)).toBe(8);
   });
+  // 3回目のレビュー(grok)[高]: 終わるときにパスで消していたので、他人が取った lock まで消せた。
+  it('終わるときに、自分のものでない lock は消さない', () => {
+    const f = tmp();
+    // 持っている間に lock が別のファイルへ入れ替わった（古いとみなされ他人が取り直した）場合
+    withLedgerLock(f, () => { fs.unlinkSync(f + '.lock'); fs.writeFileSync(f + '.lock', 'other'); });
+    expect(fs.readFileSync(f + '.lock', 'utf8')).toBe('other');
+  });
+  it('新しい lock は外さない（期限まで待って呼ばない）', () => {
+    const f = tmp();
+    fs.writeFileSync(f + '.lock', '');
+    expect(() => withLedgerLock(f, () => 1)).toThrow(/lock/);
+    expect(fs.existsSync(f + '.lock')).toBe(true);
+  }, 20000);
 });
 
 // 同[中]: ANTHROPIC_API_KEY と同じモデルのとき、クレジットの席が外れ、統合が帳簿なしの従量の鍵で走っていた。

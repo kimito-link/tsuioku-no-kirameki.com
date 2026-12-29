@@ -66,7 +66,8 @@ export function budgetNow(now = new Date()) {
 export function spentThisCycle(now = new Date(), file = ledgerPath()) {
   const [start] = cycleBounds(now);
   let text = '';
-  try { text = fs.readFileSync(file, 'utf8'); } catch { return 0; }
+  // 帳簿が無いときだけ 0。読めない（権限・I/O）ときは支出が分からないので例外にし、呼ばない側に倒す（2026-12-29 別AIレビュー）。
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return 0; throw e; }
   let total = 0;
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -87,7 +88,8 @@ export function leftUsd(now = new Date(), file = ledgerPath()) {
 export function unavailableReason({ model = DEFAULT_MODEL, now = new Date(), file = ledgerPath(), env = process.env } = {}) {
   if (!env[KEY_ENV]) return `${KEY_ENV} が無い`;
   if (!PRICES[model]) return `料金表に無いモデル ${model}（費用を記録できないので呼ばない）`;
-  const left = leftUsd(now, file);
+  let left;
+  try { left = leftUsd(now, file); } catch (e) { return `帳簿を読めない（${e.code || e.message}・${file}）ので呼ばない`; }
   if (left < MAX_USD_PER_CALL()) return `API クレジットの残り $${left.toFixed(2)} が1回の上限 $${MAX_USD_PER_CALL()} を下回った（帳簿 ${file}）`;
   return null;
 }
@@ -119,28 +121,48 @@ export function record(cost, model, ok, file = ledgerPath(), kind, at = nowAt())
 }
 
 const LOCK_WAIT_MS = 10000;
-const LOCK_STALE_MS = 30000;
+/** 判定と予約は同期の数ミリ秒で終わる。これより古い lock は持ち主が途中で落ちた残りとみなす（Windows の一時的な読み書きの詰まり 10秒より十分長く）。 */
+const LOCK_STALE_MS = 60000;
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const inoOf = (f) => { try { return fs.statSync(f, { bigint: true }).ino; } catch { return null; } };
+let lockSeq = 0;
 
-/** 帳簿の判定と予約を、別のプロセスとも1本ずつにする（<帳簿>.lock を排他作成）。
- *  取れないまま待ちが尽きたら呼ばない（上限が甘くなる側に倒さない）。持ち主が落ちて残った古い lock だけ消して取り直す。 */
+/** lock を、ファイルの番号（ino）が ino と同じときだけ外す。パスを直接消さず、自分だけの名前へ rename してから番号を確かめる
+ *  （rename は1本しか通らない）。違ったら元の名前へ戻す（link は既にあれば失敗するので、新しい lock を潰さない）。
+ *  中身は読まない: Windows では作ったばかりの lock を読むと 10秒詰まることがあった（2026-12-29 実測）。 */
+function releaseIfSame(lock, ino) {
+  const mine = `${lock}.${process.pid}.${Date.now()}.${++lockSeq}.del`;
+  try { fs.renameSync(lock, mine); } catch { return false; }
+  const same = inoOf(mine) === ino;
+  if (!same) { try { fs.linkSync(mine, lock); } catch { /* 先に別の lock がある */ } }
+  try { fs.unlinkSync(mine); } catch { /* 既に無い */ }
+  return same;
+}
+
+/** 帳簿の判定と予約を、別のプロセスとも1本ずつにする（<帳簿>.lock を排他作成する）。
+ *  取れないまま10秒たったら呼ばない（上限が甘くなる側に倒さない。stat などが失敗し続けても同じ期限で止まる）。
+ *  外すのは自分が作った lock（同じファイル番号）だけ。60秒より古い lock は、見たときと同じファイルのときだけ外す（2026-12-29 別AIレビュー）。 */
 export function withLedgerLock(file, fn) {
   const lock = file + '.lock';
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const until = Date.now() + LOCK_WAIT_MS;
-  let fd;
+  let myIno;
   for (;;) {
-    try { fd = fs.openSync(lock, 'wx'); break; } catch (e) {
+    try {
+      fs.closeSync(fs.openSync(lock, 'wx'));
+      myIno = inoOf(lock);
+      if (myIno !== null) break;
+    } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      try { if (Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS) { fs.unlinkSync(lock); continue; } } catch { continue; }
-      if (Date.now() > until) throw new Error(`claude-credit: 帳簿の lock（${lock}）が ${LOCK_WAIT_MS / 1000} 秒取れないので呼ばない`);
-      sleepSync(20);
     }
+    try {
+      const st = fs.statSync(lock, { bigint: true });
+      if (Date.now() - Number(st.mtimeMs) > LOCK_STALE_MS) releaseIfSame(lock, st.ino);
+    } catch { /* 見ている間に消えた: 期限の判定へ進む */ }
+    if (Date.now() > until) throw new Error(`claude-credit: 帳簿の lock（${lock}）が ${LOCK_WAIT_MS / 1000} 秒取れないので呼ばない`);
+    sleepSync(20);
   }
-  try { return fn(); } finally {
-    fs.closeSync(fd);
-    try { fs.unlinkSync(lock); } catch { /* 既に無い */ }
-  }
+  try { return fn(); } finally { releaseIfSame(lock, myIno); }
 }
 
 /** 席の決め方（2026-12-29 別AIレビュー）。ANTHROPIC_API_KEY（従量・帳簿なし）と同じモデルでも、クレジットが使えるならクレジットの席を優先する。
@@ -189,9 +211,10 @@ export async function creditChat(model, prompt, system = '', timeoutMs = 180000,
     const text = (j?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
     const ok = r.ok && !j.error && !!text && j.stop_reason !== 'max_tokens';
     // 応答が来たら予約を実額に直す（予約と同じ at で書く）。usage があれば失敗でも請求されているので実額。
-    //  本体が読めて usage が無い（エラー応答）なら請求なしとして予約を戻す。本体が読めないときは請求額が分からないので予約を残す。
+    //  本体が読めて usage が無いエラー応答（!r.ok か error）だけ、請求なしとして予約を戻す。
+    //  成功なのに usage が無い・本体が読めないときは請求額が分からないので予約を残す（2026-12-29 別AIレビュー）。
     if (j.usage) record(cost - est, model, ok, file, 'settle', reservedAt);
-    else if (parsed) record(-est, model, ok, file, 'settle', reservedAt);
+    else if (parsed && (!r.ok || j.error)) record(-est, model, ok, file, 'settle', reservedAt);
     if (onUsage) onUsage({ cost, usage: j.usage || null, stop: j.stop_reason || null });
     if (!r.ok || j.error) throw new Error('HTTP ' + r.status + ' ' + (j.error?.message || JSON.stringify(j).slice(0, 160)));
     if (!text) throw new Error('empty content');
