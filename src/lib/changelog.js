@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2701',
+    date: '2026-12-29',
+    summary: 'コメントがオフのリールで、押すよう案内しないように',
+    platforms: Object.freeze(['instagram', 'youtube']),
+    items: Object.freeze([
+      'コメントがオフのリールやショートの会場で、「右のコメントボタンを押すと並びます」と一緒に出ていたのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2700',
     date: '2026-12-29',
     summary: 'レポートの金額を「5,000円」の書き方にそろえました',
@@ -298,16 +307,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '動画のコメントを読めないときの案内を直しました',
     items: Object.freeze([
       '動画のコメントを最初から読めなかったとき、「もう一度読む」と「まだ読めません」が並んで食い違っていたのを、読めなかったことと押すボタンだけにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2681',
-    date: '2026-12-28',
-    summary: '貼って開いた前の日の配信の時刻に月日も付けます',
-    items: Object.freeze([
-      'サイトのランキング（/live/）で、URL を貼って前の日に終わった配信を開くと「■ 22:30 終了」「この配信は 22:30 に終わっています」と時刻だけで、今日の 22:30 に終わった配信に見えていました',
-      '今日（日本時間）でない時刻には「12/20 22:30」のように月日を、年が違えば「2025/12/20 22:30」のように年も付けます。今日の配信は今までどおり時刻だけです',
-      '動画のコメントで、ハートの顔など一部の絵文字が名前の文字のまま出ていたのを、会場でも横の欄でも絵で出すようにしました',
     ]),
   })
 ]);
