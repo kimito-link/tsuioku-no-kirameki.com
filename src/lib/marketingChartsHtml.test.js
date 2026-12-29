@@ -1450,7 +1450,7 @@ describe('buildSupportCompareRows (v0.1.2207)', () => {
     ]);
     expect(rows.map((r) => r.label)).toEqual(['今回', '前回', '2回前', '3回前', '4回前']);
     expect(rows[0].supportCount).toBe(2);
-    expect(rows[0].estimateText).toMatch(/^約¥/);
+    expect(rows[0].estimateText).toMatch(/^約[\d,]+円$/);
     expect(rows[1]).toMatchObject({ supportCount: 0, estimateText: '—' });
     expect(rows[2]).toMatchObject({ supportCount: null, estimateText: '—' });
   });

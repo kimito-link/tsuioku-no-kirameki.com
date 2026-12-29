@@ -51,6 +51,6 @@ test('マーケ分析: ₫50,000 を円の合計に足さず、¥10,000 の人�
   const first = section.locator('details.mkt-sg').first().locator('summary');
   await expect(first).toContainText('#1');
   await expect(first).toContainText('@yen_fan');
-  // 元の金額は品名に残る
-  await expect(section).toContainText('スーパーチャット ₫50,000');
+  // 元の金額は品名に残る(書き方はレポート共通の「50,000 VND」)
+  await expect(section).toContainText('スーパーチャット 50,000 VND');
 });

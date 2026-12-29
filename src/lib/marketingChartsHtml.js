@@ -92,6 +92,7 @@ import {
   sectionSupportersGiftsHtml,
   SUPPORTERS_GIFTS_CSS
 } from './supportersGiftsSection.js';
+import { reportMoneyText, withReportMoneyText } from './reportMoneyText.js';
 import { giftLedgerItemLabel, giftCountText, giftTimesText, GIFT_COUNT_WORDING_NOTE } from './giftLedgerItemLabel.js';
 import { sectionMediaKitHtml } from './mediaKitEmbed.js';
 import { estimateViewerRetention } from './viewerRetentionEstimate.js';
@@ -1119,7 +1120,7 @@ export function buildSupportCompareRows(platformId, current, pastBroadcasts) {
     }
     if (!shaped) return { label, isCurrent, supportCount: null, estimateText: '—' };
     const disp = formatEstimatedViewerSpendDisplay(estimateViewerSpendFromComments(platformId, list));
-    return { label, isCurrent, supportCount: n, estimateText: disp ? disp.text : '—' };
+    return { label, isCurrent, supportCount: n, estimateText: disp ? reportMoneyText(disp.text) : '—' };
   };
   const out = [rowOf(current, '今回', true)];
   const past = Array.isArray(pastBroadcasts) ? pastBroadcasts.slice(0, SUPPORT_COMPARE_PAST_CAP) : [];
@@ -1610,7 +1611,7 @@ function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = 
             ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc, g.userId)}>`
             : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
           const thumbCell = wrapThumbWithProfileLink(g.userId, thumbImg, maskShare);
-          return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(g.itemName || '(名称未取得)')}</span><span class="mkt-gm-pt">${escapeHtml(giftAmountText(g.points, view))}</span></li>`;
+          return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(giftLedgerItemLabel(g.itemName || '(名称未取得)', view))}</span><span class="mkt-gm-pt">${escapeHtml(giftAmountText(g.points, view))}</span></li>`;
         })
         .join('') +
         (restGifts > 0
@@ -1772,7 +1773,7 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined,
 <div><dt>送り主</dt><dd>${w.senderCount}名</dd></div>
 <div><dt>前後コメント</dt><dd>前 ${w.beforeCommentCount} / 後 ${w.afterCommentCount}</dd></div>
 </dl>
-<p class="mkt-gift-window__sample">代表: ${escapeHtml(maskShare ? ([maskLabelForShare(w.sampleGiftSender || ''), w.sampleGiftItem || ''].filter(Boolean).join(' / ') || 'ギフト') : w.sampleGiftLabel)}</p>
+<p class="mkt-gift-window__sample">代表: ${escapeHtml(maskShare ? ([maskLabelForShare(w.sampleGiftSender || ''), giftLedgerItemLabel(w.sampleGiftItem, view)].filter(Boolean).join(' / ') || 'ギフト') : view ? [w.sampleGiftSender, giftLedgerItemLabel(w.sampleGiftItem, view)].filter(Boolean).join(' / ') || w.sampleGiftLabel : w.sampleGiftLabel)}</p>
 <div class="mkt-gift-words">${words}</div>
 <p class="mkt-gift-window__source">${escapeHtml(source)}</p>
 </article>`;
@@ -3314,7 +3315,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   //   何年にもわたる動画のコメントで、1分ごとの列が数百万になり「Invalid string length」になった。
   //   速さ・笑い・気分の列は点の数を自分で上限まで収める(1点の幅を広げる)ので、コメント全部を使う。
   //   幅が7日以内(ライブ)なら、どちらも同じ配列(コピーしない・今までと同じ出力)。
-  const allCommentsRaw = /** @type {any[]} */ (Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : []);
+  const recordedComments = /** @type {any[]} */ (Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : []);
+  // 一言の無いスーパーチャットの本文「￥5,000のスーパーチャット」は、どの章でも「5,000円の…」で出す
+  const allCommentsRaw = view?.id === 'youtube' ? withReportMoneyText(recordedComments) : recordedComments;
   const timeSpan = boundCommentsToTimeWindow(allCommentsRaw);
   const commentsRaw = /** @type {any[]} */ (timeSpan.comments);
   // 発言だけを分析に渡す。ニコ生は来場のお知らせ、他サービスは応援の行を外す(外すものが無ければ元の配列のまま)。
@@ -3787,14 +3790,14 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
         positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
         positiveMarketingNumber(giftMomentum?.totals?.totalPoints);
       const nicoTh = formatStreamerTakeHomeDisplay('niconico', null);
-      return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)),
-        { key: nicoTh.key, label: nicoTh.label, text: nicoTh.text, title: nicoTh.title, note: nicoTh.note, sourceUrl: '', asOf: '' }];
+      return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)).map((d) => ({ ...d, text: reportMoneyText(d.text) })),
+        { key: nicoTh.key, label: nicoTh.label, text: reportMoneyText(nicoTh.text), title: nicoTh.title, note: nicoTh.note, sourceUrl: '', asOf: '' }];
     }
-    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, allCommentsRaw));
+    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, allCommentsRaw)).map((d) => ({ ...d, text: reportMoneyText(d.text) }));
     // 配信者の受取（推定）。公式の率・単価があるサービス(YouTube・Kick・Twitch)だけ金額、ほかは理由つきの「—」(v0.1.2227)
     if (!MARKETING_TAKE_HOME_PLATFORMS.has(view.id)) return viewer;
     const th = formatStreamerTakeHomeDisplay(view.id, estimateStreamerTakeHomeFromComments(view.id, allCommentsRaw));
-    return [...viewer, { key: th.key, label: th.label, text: th.text, title: th.title, note: th.note, sourceUrl: th.sourceUrl, asOf: th.asOf }];
+    return [...viewer, { key: th.key, label: th.label, text: reportMoneyText(th.text), title: th.title, note: th.note, sourceUrl: th.sourceUrl, asOf: th.asOf }];
   })();
   // v0.1.2207: 前回までの配信との応援の比較(同じサービスの直近 4 配信まで・同じ式)。重い書き出しでは計算しない。
   const supportCompare = view && opts.slimForHeavyExport !== true
@@ -6070,6 +6073,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-gift-sender-items li.mkt-gift-sender-item .mkt-gift-ledger-item__thumb{flex:0 0 auto}
 .mkt-gift-chart__sub{display:block;font-size:.72rem;font-weight:400;color:#94a3b8;margin-top:.15rem}
 .mkt-gift-chart-table th:first-child{width:38%}
+.mkt-gift-chart-table tbody th{white-space:normal}
 .mkt-gift-sender-table .mkt-gift-sender-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
 .mkt-gift-sender-items li{font-size:.78rem;line-height:1.4;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .4rem}
 .mkt-gift-sender-item__name{overflow-wrap:anywhere}
@@ -6112,7 +6116,11 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
   .mkt-gift-sender-table tr{border:1px solid #334155;border-radius:10px;margin:.55rem 0;padding:.45rem;background:#0f172a}
   .mkt-gift-sender-table td{border:0;padding:.28rem .15rem;display:flex;justify-content:space-between;gap:.8rem}
   .mkt-gift-sender-table td::before{content:attr(data-label);color:#94a3b8;font-size:.72rem;flex:0 0 5.8rem}
-  .mkt-gift-ledger-charts{grid-template-columns:1fr}
+  .mkt-gift-ledger-charts{grid-template-columns:minmax(0,1fr)}
+  .mkt-gift-chart-table{min-width:0;table-layout:fixed}
+  .mkt-gift-chart-table th:first-child{width:45%}
+  .mkt-gift-chart-table th:last-child{width:34%}
+  .mkt-gift-chart-table .mkt-num{white-space:normal;overflow-wrap:anywhere}
   .mkt-gift-table thead{display:none}
   .mkt-gift-table,.mkt-gift-table tbody,.mkt-gift-table tr,.mkt-gift-table td{display:block;width:100%}
   .mkt-gift-table tr{border:1px solid #334155;border-radius:10px;margin:.55rem 0;padding:.45rem;background:#0f172a}
