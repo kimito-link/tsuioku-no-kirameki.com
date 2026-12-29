@@ -255,7 +255,10 @@ test('投稿した人がコメントをオフにしているリールでは、�
   await page.bringToFront();
   const pop = panel.frameLocator('iframe[data-nl-src]').locator('body');
   await expect(pop).toContainText('コメントはオフになっています', { timeout: 30_000 });
-  await expect(pop).not.toContainText('まだコメントがありません');
+  // 隠れている欄(ニコ生の順位表)の文は数えず、目に見える文だけ見る
+  await expect.poll(() => pop.evaluate((el) => el.innerText), { timeout: 15_000 }).toContain('この投稿のデータ');
+  await panel.waitForTimeout(3000);
+  expect(await pop.evaluate((el) => el.innerText)).not.toContain('まだコメントがありません');
   await page.locator('#nlsb-venue-root .nlsb-toggle').click();
   const venue = page.locator('#nlsb-venue-root');
   await expect(venue).toContainText('コメントはオフになっています', { timeout: 30_000 });
