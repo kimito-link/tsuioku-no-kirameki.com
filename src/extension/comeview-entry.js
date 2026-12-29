@@ -298,7 +298,7 @@ async function loadBroadcasterCtxForVoice() {
 let _paused = false;
 let _timer = null;
 let _lastReconcileAt = 0;
-/** この配信で一度でも記録の全体(IndexedDB/チャンク)から描けたか。時間切れのときに前の件数を保つ目印 */
+/** 表示中の件数が記録全体を読めたときのものか。 */
 let _canonicalReconciled = false;
 let _fullRefreshPromise = null;
 let _fullRefreshRequested = false;
@@ -672,6 +672,8 @@ async function switchToLiveId(nextLiveId) {
   _countAtRead = 0;
   _giftRows = [];
   _canonicalReconciled = false;
+  _commentCount = 0;
+  updateCommentCount();
   _voiceQueue = [];
   _voiceGeneration += 1;
   _voicePrefetches.clear();
@@ -2130,21 +2132,24 @@ async function showUserDetail(row) {
   let rawRows = [];
   let partial = false;
   try {
-    rawRows = await runStorageOpWithTimeout(
+    const archive = await runStorageOpWithTimeout(
       () => readCanonicalComments(_liveId),
       USER_DETAIL_READ_TIMEOUT_MS
     );
+    rawRows = archive.rows;
+    partial = !archive.complete;
   } catch {
-    rawRows = combineCanonicalComeviewRows(_lastCanonicalRows, _tailRows);
     partial = true;
   }
+  if (partial) rawRows = combineCanonicalComeviewRows(rawRows, _lastCanonicalRows.concat(_tailRows));
 
   const { rows, total, noneShown } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
   loading.remove();
   const countNote = document.createElement('div');
   countNote.className = 'cv-panel-note';
-  countNote.textContent = total
-    ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}${partial ? '(記録の読み込みが混んでいるため直近の分だけ)' : ''}`
+  countNote.textContent = partial
+    ? rows.length ? `読み込めた発言のうち ${rows.length} 件を表示しています` : '記録を読み込めませんでした。もう一度開いてください'
+    : total ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}`
     : noneShown ? '表示できる発言はありません' : buildNoSpeechNote(row);
   bodyEl.appendChild(countNote);
   const frag = document.createDocumentFragment();
@@ -2225,10 +2230,10 @@ function showNgPanel() {
  * コメント本体を POP の readAllCommentsForLive と同じ決まりで読む:
  *   IDB と チャンク/main を lib/mergeCommentDbRowsWithLocal.js で重ね(同じコメントは chrome.storage の行)、テールを足す。
  * @param {string} lv
- * @returns {Promise<Array<Record<string, unknown>>>}
+ * @returns {ReturnType<typeof readCanonicalCommentsWithTotal>}
  */
 async function readCanonicalComments(lv) {
-  return (await readCanonicalCommentsWithTotal(lv, 0)).rows;
+  return readCanonicalCommentsWithTotal(lv, 0);
 }
 
 /** 昔 IndexedDB を使った配信の IndexedDB の全件(もう書かれないので、件数と最新の行が同じあいだ使い回す) */
@@ -2243,15 +2248,22 @@ const _reuseChunks = createChunkReuse();
  *    件数がテールの分だけ「94 件」「0 件」へ落ちていた)
  * @param {string} lv
  * @param {number} recent
- * @returns {Promise<{ rows: Array<Record<string, unknown>>, total: number }>}
+ * @returns {Promise<{ rows: Array<Record<string, unknown>>, total: number, complete: boolean }>}
  */
 async function readCanonicalCommentsWithTotal(lv, recent) {
+  // 読めた行だけでも戻るので、各読み口が最後まで進んだかを表示用に覚える。
+  let dbComplete = true;
+  let localComplete = false;
+  let tailComplete = false;
   /** @param {(db: IDBDatabase) => Promise<any>} fn */
   const withDb = async (fn) => {
     if (!isCommentDbAvailable()) return null;
+    dbComplete = false;
     const db = await openCommentDb();
     try {
-      return await fn(db);
+      const result = await fn(db);
+      dbComplete = true;
+      return result;
     } finally {
       try {
         db.close();
@@ -2267,10 +2279,14 @@ async function readCanonicalCommentsWithTotal(lv, recent) {
     readDbRecentWithCount: async (n) =>
       (await withDb((db) => readRecentCommentsWithCountForLive(db, lv, n))) || { rows: [], total: 0 },
     readDbAll: () => withDb((db) => readAllCommentsFromDb(db, lv)),
-    readLocalRows: async () =>
-      (await readChunkedComments(lv, commentsStorageKey(lv), _reuseChunks(lv, (keys) => chrome.storage.local.get(keys)))).rows,
+    readLocalRows: async () => {
+      const result = await readChunkedComments(lv, commentsStorageKey(lv), _reuseChunks(lv, (keys) => chrome.storage.local.get(keys)));
+      localComplete = result.complete;
+      return result.rows;
+    },
     readTail: async () => {
       bag = (await chrome.storage.local.get([tKey, snapKey])) || {};
+      tailComplete = bag[tKey] == null || Array.isArray(bag[tKey]);
       return Array.isArray(bag[tKey]) ? bag[tKey] : [];
     },
     dbCache: _canonicalDbCache,
@@ -2279,12 +2295,12 @@ async function readCanonicalCommentsWithTotal(lv, recent) {
   let rows = res.rows;
   // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
   rows = correctBeginBasedVposRowsForSnapshot(rows, bag[snapKey], lv);
-  return { rows, total: res.total };
+  return { rows, total: res.total, complete: dbComplete && localComplete && tailComplete };
 }
 
 function updateCommentCount() {
   const countEl = document.getElementById('cvCount');
-  if (countEl) countEl.textContent = `${_commentCount} 件`;
+  if (countEl) countEl.textContent = _canonicalReconciled ? `${_commentCount} 件` : _commentCount ? `一部 ${_commentCount} 件` : '—';
 }
 
 /**
@@ -2387,7 +2403,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
   const diff = domKeys.every((k) => k) ? diffComeviewTimeline(domKeys, items) : null;
 
   // ★何も変わっていない = 触らない(ここが効くとちらつきが消える)。
-  if (diff && !diff.reorderNeeded && diff.unchanged) return;
+  if (diff && !diff.reorderNeeded && diff.unchanged && items.length) return;
 
   // ★空になる場合は差分で描かない。空状態の <p>(「まだコメントもギフトもありません」)を
   //   出す責務は rebuildFullTimeline 側にあるので、そこへ倒す(空の白紙を作らない)。
@@ -2465,7 +2481,9 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   primeComeviewTopics(timeline, true);
   listEl.innerHTML = timeline.length
     ? timeline.map((item) => timelineRowHtml(item)).join('')
-    : '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>';
+    : _canonicalReconciled
+      ? '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>'
+      : '<p class="nl-support-timeline__empty">記録を読み込めませんでした。自動で再試行します</p>';
 
   const elements = Array.from(listEl.children).filter((element) =>
     element.matches('.nl-tl-row, .nl-tl-gift')
@@ -2635,6 +2653,7 @@ function savePin(row) {
 async function performFullRefresh(forceBottom) {
   if (!_liveId) return;
   const lv = _liveId;
+  if (!_canonicalReconciled) updateCommentCount();
   const tKey = tailStorageKey(lv);
   const giftKey = `nls_gift_events_${lv}`;
   const pinKey = comeviewPinStorageKey(lv);
@@ -2662,9 +2681,15 @@ async function performFullRefresh(forceBottom) {
       FULL_REFRESH_STORAGE_TIMEOUT_MS
     );
   } catch {
+    if (_liveId === lv && !_commentCount) {
+      _canonicalReconciled = false;
+      updateCommentCount();
+      if (!_renderedKeys.size) renderFullTimeline([], forceBottom);
+    }
     return;
   }
 
+  if (_liveId !== lv) return;
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
   setWatchSnapshot(bag[snapKey]);
@@ -2689,22 +2714,22 @@ async function performFullRefresh(forceBottom) {
     );
     comments = res.rows;
     canonicalTotal = res.total;
+    canonicalReadDone = res.complete;
   } catch {
+    canonicalReadDone = false;
+  }
+  if (_liveId !== lv) return;
+  if (!canonicalReadDone && _commentCount > 0 && (_canonicalReconciled || !comments.length)) {
     // ★時間切れ(2026-12-05 遅い PC 計測): 一度でも全体を描けていれば、テールだけで描き直さない。
     //   テールだけで描くと件数が「94 件」「0 件」へ落ち、一覧も短くなる。前の件数と一覧を保ったまま
     //   新着は今までどおり差分で足し(下の flushDeferredHotSnapshots / 5秒ごとの確認)、次の整合で読み直す。
-    if (_canonicalReconciled && _liveId === lv) {
-      // いま読んだテールは「描いた」扱いにせず、新着の差分として足す(前のテールに戻して後で比べる)
-      if (!_deferredTailRows) _deferredTailRows = _tailRows;
-      if (!_deferredGiftRows) _deferredGiftRows = _giftRows;
-      _tailRows = prevTailRows;
-      _giftRows = prevGiftRows;
-      _lastReconcileAt = Date.now();
-      return;
-    }
-    comments = [];
-    canonicalTotal = 0;
-    canonicalReadDone = false;
+    // いま読んだテールは「描いた」扱いにせず、新着の差分として足す(前のテールに戻して後で比べる)
+    if (!_deferredTailRows) _deferredTailRows = _tailRows;
+    if (!_deferredGiftRows) _deferredGiftRows = _giftRows;
+    _tailRows = prevTailRows;
+    _giftRows = prevGiftRows;
+    _lastReconcileAt = Date.now();
+    return;
   }
   // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
   //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
@@ -2725,7 +2750,7 @@ async function performFullRefresh(forceBottom) {
   _commentCount = canonicalTotal;
   _countAtRead = canonicalTotal;
   if (canonicalReadDone) _savedAtRead = savedRowCount(bag[chunkIndexKey(lv)]);
-  _canonicalReconciled = true;
+  _canonicalReconciled = canonicalReadDone;
   // v0.1.1804: 初回以外は、この全量描画で初めて出る新しいコメントも読む(下の既出登録より先に拾う)。
   const refreshVoiceItems = _initialVoicesPrimed
     ? pickRefreshVoiceItems(timeline, _seenCommentNos, Date.now(), VOICE_STALE_MS_NORMAL)
@@ -3335,6 +3360,7 @@ function applyCreditBadge() {
 }
 
 async function main() {
+  updateCommentCount();
   if (isObsMode()) document.body.classList.add('is-obs');
   applyCreditBadge();
   const urlLiveId = resolveLiveIdFromUrl();

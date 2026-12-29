@@ -91,6 +91,18 @@ describe('twIrcParse', () => {
     expect(parseTwChatLine(single)).toMatchObject({ kind: 'membership_gift', giftCount: 1 });
   });
 
+  it('匿名のまとめ贈りは内訳を足さず、単独の匿名ギフトは残す', () => {
+    const notice = (tags) => parseTwChatLine(`@display-name=AnAnonymousGifter;msg-id=${tags} :tmi.twitch.tv USERNOTICE #c`);
+    const rows = [
+      notice('anonsubmysterygift;id=m;msg-param-mass-gift-count=2;msg-param-origin-id=123'),
+      notice('anonsubgift;id=a;msg-param-community-gift-id=123'),
+      notice('anonsubgift;id=b;msg-param-community-gift-id=123'),
+      notice('anonsubgift;id=c'),
+    ];
+    expect(rows.filter((r) => !r?.giftPartOf).map((r) => r?.giftCount)).toEqual([2, 1]);
+    expect(rows[1]).toMatchObject({ giftCount: 0, giftPartOf: '123' });
+  });
+
   it('レイド → tw_raid(人数)', () => {
     const line =
       '@display-name=Raider;id=r1;login=raider;msg-id=raid;msg-param-viewerCount=42;system-msg=42\\sraiders;tmi-sent-ts=1;user-id=8 :tmi.twitch.tv USERNOTICE #c';

@@ -13,6 +13,21 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const page = (rows, hasNext) => ({ data: { video: { comments: { edges: rows.map((r) => ({ node: { id: r.id, contentOffsetSeconds: r.off, commenter: { login: `u${r.id}`, displayName: `U${r.id}` }, message: { fragments: [{ text: `c${r.id}` }] } } })), pageInfo: { hasNextPage: hasNext } } } } });
 
 describe('Twitch 録画のコメントを下まで送ると足される (0.1.2369)', () => {
+  it('コメント一覧のない応答で先頭や続きが読み終わりにならない', async () => {
+    let now = 1000;
+    const error = { errors: [{ message: 'unavailable' }] };
+    const pages = [error, page([{ id: '1', off: 5 }], true), [error], page([{ id: '2', off: 9 }], false)];
+    const seed = createTwVodCommentSeed({ gql: async () => pages.shift(), now: () => now });
+    await seed.ensure('123');
+    now += 10000;
+    await seed.ensure('123');
+    expect(seed.feedState('123')).toMatchObject({ loaded: 1, hasMore: true });
+    await seed.more('123');
+    expect(seed.feedState('123')).toMatchObject({ loaded: 1, hasMore: true, error: 'failed' });
+    await seed.more('123');
+    expect(seed.rows('123').map((r) => r.commentId)).toEqual(['1', '2']);
+    expect(seed.feedState('123').done).toBe(true);
+  });
   it('最後の位置から次の 1 ページを足し、同じコメントは足さない・最後で止まる', async () => {
     const asked = [];
     const pages = [page([{ id: '1', off: 1 }, { id: '2', off: 5 }], true), page([{ id: '2', off: 5 }, { id: '3', off: 9 }], true), page([{ id: '4', off: 20 }], false)];

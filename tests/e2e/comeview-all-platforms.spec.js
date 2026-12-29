@@ -315,7 +315,7 @@ for (const service of ['tiktok', 'whowatch']) {
     await expect(nameRows, `[${service}] 混んでいても解除でその場で戻る`).toHaveCount(2, { timeout: 3000 });
 
     await page.locator('#cvList .nl-tl-row', { hasText: 'またきたよ' }).locator('.nl-tl-row__name').click();
-    await expect(page.locator('#cvPanelBody'), `[${service}] 人の詳細が読み込み中のまま止まらない`).toContainText('この配信での発言 全 2 件', { timeout: 12_000 });
+    await expect(page.locator('#cvPanelBody'), `[${service}] 人の詳細が読み込み中のまま止まらない`).toContainText('読み込めた発言のうち 2 件を表示しています', { timeout: 12_000 });
     await expect(page.locator('#cvPanelBody')).not.toContainText('アーカイブから読み込み中');
   });
 }

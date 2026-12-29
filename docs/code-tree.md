@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1901 件
+## ⚠️ 役割コメントが無いソース 24 / 1902 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (360)
+- 📁 **.cross-review/** (372)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -385,18 +385,23 @@
   - `20261228-2c4c5409.json`
   - `20261228-31bd528d.json`
   - `20261228-3569141d.json`
+  - `20261228-36ee5874.json`
   - `20261228-396e9fb3.json`
   - `20261228-3c6474c5.json`
+  - `20261228-46f41338.json`
   - `20261228-49689f71.json`
   - `20261228-5289f35a.json`
   - `20261228-54d0a86a.json`
+  - `20261228-55efc811.json`
   - `20261228-568b064a.json`
   - `20261228-59d047f8.json`
+  - `20261228-6179159e.json`
   - `20261228-6780ed95.json`
   - `20261228-6a4ccabc.json`
   - `20261228-6b278d51.json`
   - `20261228-70f56602.json`
   - `20261228-739e2215.json`
+  - `20261228-7671caba.json`
   - `20261228-79075aa4.json`
   - `20261228-7a65cf45.json`
   - `20261228-83bd7ef1.json`
@@ -404,9 +409,13 @@
   - `20261228-85e83575.json`
   - `20261228-89c96fb5.json`
   - `20261228-93b3e88b.json`
+  - `20261228-9b942e37.json`
+  - `20261228-9e1b61cb.json`
   - `20261228-a658b8fd.json`
+  - `20261228-a8c6dd54.json`
   - `20261228-a9a42076.json`
   - `20261228-ab1a300e.json`
+  - `20261228-b4981a77.json`
   - `20261228-bdb9051c.json`
   - `20261228-be400e22.json`
   - `20261228-be831219.json`
@@ -419,11 +428,14 @@
   - `20261228-d3f770b2.json`
   - `20261228-d743e23b.json`
   - `20261228-d972ebc4.json`
+  - `20261228-da8a21b1.json`
   - `20261228-de45a0ed.json`
   - `20261228-e198a71f.json`
+  - `20261228-ea5c5b11.json`
   - `20261228-ea8a8b34.json`
   - `20261228-ef0ddf65.json`
   - `20261228-fe5d00bb.json`
+  - `20261229-22774c5b.json`
   - `20261229-46a52988.json`
   - `20261229-9ae2cde4.json`
 - 📁 **.pending-changelog/** (1)
@@ -1740,7 +1752,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4026)
+- 📁 **src/** (4037)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1777,7 +1789,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (350)
+  - 📁 **extension/** (353)
     - 📁 **popup/** (48)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1858,7 +1870,8 @@
     - `comeviewCopyFallback.wiring.test.js`
     - `comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
     - `comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
-    - `comment-merge-sw-entry.js` — 自動バックアップ(background.js)が IDB の行と chrome.storage の行を重ねるときの決まり。
+    - `comment-merge-sw-entry.js` — 自動バックアップ(background.js)が控えに入れる行の読み。
+    - `commentReadDisplay.test.js`
     - `commentTickerStarvation.wiring.test.js`
     - `composeQuickSheet.js` — 右下の鉛筆ボタン → すぐ書ける下の欄(2026-12-20 りんく「押したらすぐ書き込める仕組み」)。
     - `composeQuickSheet.test.js`
@@ -1906,8 +1919,10 @@
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
     - `liveGiftsStale.test.js`
     - `liveRankingHiddenPeople.test.js`
+    - `liveRankingPinnedOnly.test.js`
     - `liveRankingTabReturn.test.js`
     - `liveTotalStreamerOptionName.test.js`
+    - `liveTotalSwitchStaleTable.test.js`
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
@@ -2313,7 +2328,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3466)
+  - 📁 **lib/** (3474)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2438,7 +2453,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (115)
+    - 📁 **platform/** (117)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2537,6 +2552,7 @@
       - `streamPlatform.reload.test.js`
       - `supportArrival.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `supportArrival.test.js`
+      - `supportArrivalAllSupports.test.js`
       - `supportArrivalUnconvertedCurrency.test.js`
       - `supportEventParity.test.js`
       - `supportSummaryAllPlatforms.test.js`
@@ -2555,6 +2571,7 @@
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
       - `ytFrameCapture.test.js`
+      - `ytSuperchatMomentAmount.test.js`
     - 📁 **share/** (3)
       - `shareCardDraw.js` — 【層】L0 判定層(描く先の ctx と読み込み済みの絵を受け取るだけ・I/O禁止)
       - `shareCardModel.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2594,10 +2611,11 @@
       - `tcStreamSwitchFollowerEnd.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (19)
+    - 📁 **twitch/** (20)
       - `twChannelSwitchFollowerEnd.test.js`
       - `twChatBatchResend.test.js`
       - `twChatReloadPending.test.js`
+      - `twGiftSubLedgerLabel.test.js`
       - `twGiftSubMarketingParity.test.js`
       - `twGiftSubMoments.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
@@ -3792,11 +3810,13 @@
     - `giftLaneOfficialFill.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `giftLaneOfficialFill.test.js`
     - `giftLaneOfficialFillWiring.test.js`
+    - `giftLedgerItemLabel.js` — マーケHTMLの贈り物の一覧(「Bits・サブスクの履歴」・「応援者とギフト」)に出すアイテムの名前(表示だけ)。
     - `giftMessageIdGhost.test.js`
     - `giftMomentAnalytics.js` — 「ギフトの瞬間」分析(純関数)。マーケレポートの新章用。v0.1.1672。
     - `giftMomentAnalytics.test.js`
     - `giftMomentumAnalytics.js` — HTML マーケ分析向けのギフト深掘り集計。
     - `giftMomentumAnalytics.test.js`
+    - `giftMomentumApproxCount.test.js`
     - `giftMomentumProgramStart.test.js`
     - `giftMomentumTimingWindowsLinear.test.js`
     - `giftNoticeReload.test.js`
@@ -4859,6 +4879,7 @@
     - `replayCompose.test.js`
     - `reportCommentsCsv.js` — 保存コメント配列を「Excel / LibreOffice / Google Sheets で安全に開ける CSV」に変換する純関数。
     - `reportCommentsCsv.test.js`
+    - `reportCommentsCsvSupportColumns.test.js`
     - `reportCommentsTableSection.js` — HTML レポート「保存コメント一覧」セクション。
     - `reportCommentsTableSection.test.js`
     - `reportCompleteVoice.js` — v0.1.806: レポート(HTML/マーケ/メディアキット)の保存が【成功した直後】に、完了の合図として
@@ -4866,6 +4887,7 @@
     - `reportEmotionMemo.test.js`
     - `reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
     - `reportFriendlyMetaRowsHtml.test.js`
+    - `reportHeadInfoInvalidRow.test.js`
     - `reportHeadInfoRowsHtml.js` — HTML レポートの「head 情報」テーブル行（link / meta / script / noopener）を
     - `reportHeadInfoRowsHtml.test.js`
     - `reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5100,6 +5122,7 @@
     - `statusTrend.js` — 状態速報の主要KPIを時系列で記録し、「スナップショットでは見えない劣化」を検知する純関数(v0.1.862)。
     - `statusTrend.test.js`
     - `statusTrendKey.js` — 状態トレンド(時系列KPI)の storage キー正本。status が自分で読み書きする(producer=consumer=status)。
+    - `storageCountReplay.test.js`
     - `storageErrorState.js` — ストレージ書き込みエラーをポップアップ向けにシリアライズする純関数
     - `storageErrorState.test.js`
     - `storageFullReadCensus.test.js`
@@ -5859,7 +5882,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (270)
+- 📁 **tests/** (274)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5873,7 +5896,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (248)
+  - 📁 **e2e/** (252)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5955,13 +5978,17 @@
     - `live-gifts-stale.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `live-ranking-past-pinned.spec.js`
+    - `live-ranking-pinned-only-meta.spec.js`
     - `live-total-streamer.spec.js`
     - `live-view-gift-history.spec.js`
     - `loading-mark.spec.js`
     - `lp-preview.spec.js`
+    - `marketing-gift-approx-count.spec.js`
+    - `marketing-gift-sub-ledger-label.spec.js`
     - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
+    - `marketing-yt-superchat-moment-amount.spec.js`
     - `media-kit-comment-top-support-rows.spec.js`
     - `media-kit-gift-hidden-dash.spec.js`
     - `media-kit-gift-units.spec.js`

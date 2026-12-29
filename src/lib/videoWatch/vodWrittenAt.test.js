@@ -45,6 +45,23 @@ describe('録画のコメントの時刻', () => {
     expect(rows.map((r) => r.recordedAt)).toEqual([START + 3_000, START + 3_600_000]);
   });
 
+  it.each(['twitch', 'kick'])('%s 録画で同じ秒の同文を別番号ごとに保存し、履歴の再取得では増やさない', (platform) => {
+    const read = (ids) => {
+      const seed = ids.map(commentId => ({
+        commentId, login: 'viewer', slug: 'viewer', name: 'viewer', text: '草', offsetSec: 10, createdAtMs: START + 10000,
+      }));
+      return rowsOf(platform, readVodWatchDom(doc(''), { platform }, { twSeedRows: seed, kkSeedRows: seed }));
+    };
+    const first = read(['a', 'b']);
+    expect(first).toHaveLength(2);
+    const merged = mergeVideoRecordedRows(first, read(['b', 'a']));
+    expect(merged).toHaveLength(2);
+    expect(mergeVideoRecordedRows(merged, read(['c']))).toHaveLength(3);
+    const domOnly = read(['']);
+    expect(mergeVideoRecordedRows(domOnly, first)).toHaveLength(2);
+    expect(mergeVideoRecordedRows(first, domOnly)).toHaveLength(2);
+  });
+
   it('長い録画でも、並びの番号で時刻がずれない', () => {
     const seed = Array.from({ length: 5000 }, (_, i) => ({ commentId: `k${i}`, slug: `u${i % 50}`, name: 'u', avatarUrl: '', text: `c${i}`, offsetSec: i, createdAtMs: START + i * 1000 }));
     const rows = rowsOf('kick', readVodWatchDom(doc(''), { platform: 'kick' }, { kkSeedRows: seed }));

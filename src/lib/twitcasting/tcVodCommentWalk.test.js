@@ -59,6 +59,19 @@ describe('createTcVodCommentWalk', () => {
     expect(rows[0].id).toBe(60); // 新しいものが先頭
     expect(w.state('c:yuucho311', '1')).toBe('done');
   });
+  it('続きの一覧が欠けたら最後とせず同じ位置を読み直す', async () => {
+    const s = server(25);
+    let calls = 0;
+    const { w } = walker(25, {
+      initialPages: 1,
+      fetchJson: async (url) => ++calls === 2 ? { comments: null } : s.fetchJson(url),
+    });
+    await w.ensure('abc', '9');
+    await w.more('abc', '9');
+    expect(w.feedState('abc', '9')).toMatchObject({ loaded: 24, hasMore: true, error: 'failed' });
+    await w.more('abc', '9');
+    expect(w.rows('abc', '9')).toHaveLength(25);
+  });
   it('ちょうど24の倍数なら、空のページで止まる', async () => {
     const { w, calls } = walker(48);
     await w.ensure('abc', '9');

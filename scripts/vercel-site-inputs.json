@@ -334,6 +334,7 @@
     "src/lib/giftHistoryViewModel.js",
     "src/lib/giftItemlessCollapse.js",
     "src/lib/giftLaneOfficialFill.js",
+    "src/lib/giftLedgerItemLabel.js",
     "src/lib/giftMomentAnalytics.js",
     "src/lib/giftMomentumAnalytics.js",
     "src/lib/giftQuickStatsHtml.js",

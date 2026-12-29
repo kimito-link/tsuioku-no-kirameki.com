@@ -19,6 +19,12 @@ export const YT_COMMENT_FEED_GAP_MS = 2000;
 /** 失敗のあと 1 回だけやり直すまでの間隔 */
 export const YT_COMMENT_FEED_RETRY_MS = 5000;
 
+/** @param {ReturnType<typeof parseYtCommentNextPage>} page @param {string} videoId */
+function belongsToVideo(page, videoId) {
+  const id = [page.nextToken, ...page.replyTokens].map(ytVideoIdFromCommentContinuation).find(Boolean);
+  return !id || id === videoId;
+}
+
 /**
  * @param {{
  *   fetchFn: (url: string, init: any) => Promise<any>,
@@ -159,6 +165,14 @@ export function createYtCommentFeedPage(deps) {
     // 横読みで件数が付いていても、続きのトークンを取りこぼしていたら最初の続きから読む(20件で止まらない)
     if (!token && !ownStarted) {
       const first = ytFirstCommentContinuationFromInitialData(deps.getInitialData());
+      const firstVid = ytVideoIdFromCommentContinuation(first.token);
+      if (firstVid && firstVid !== v) {
+        // 移動直後は前の動画の続きだけ残ることがある。今の動画を読み終えたことにしない。
+        mode = '';
+        error = 'failed';
+        post([]);
+        return;
+      }
       if (first.token) {
         token = first.token;
         api = first.api;
@@ -248,7 +262,7 @@ export function createYtCommentFeedPage(deps) {
       return res.json().then((/** @type {any} */ data) => {
         if (stale()) return;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
-        if (!page.isComments) {
+        if (!page.isComments || !belongsToVideo(page, v)) {
           fail('failed');
           return;
         }
@@ -279,8 +293,7 @@ export function createYtCommentFeedPage(deps) {
         const page = parseYtCommentNextPage(data, { nowMs: now() });
         if (!page.isComments) return;
         // 送った本文から動画を読めず URL の動画とみなしたときも、返事の中の続きの印が別の動画なら使わない
-        const pageVid = [page.nextToken, ...page.replyTokens].map(ytVideoIdFromCommentContinuation).find(Boolean);
-        if (pageVid && pageVid !== v) return;
+        if (!belongsToVideo(page, v)) return;
         const kind = sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '';
         const comments = takePage(page, false, kind);
         post(comments);
@@ -306,7 +319,7 @@ export function createYtCommentFeedPage(deps) {
       try {
         if (!sync()) return 0;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
-        if (!page.isComments || page.isReplies) return 0;
+        if (!page.isComments || page.isReplies || !belongsToVideo(page, vid)) return 0;
         const room = Math.max(0, max - loaded);
         const comments = page.comments
           .filter((c) => c && typeof c.commentId === 'string' && c.commentId && !seenIds.has(c.commentId))

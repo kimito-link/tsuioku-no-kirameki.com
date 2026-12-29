@@ -11642,6 +11642,16 @@
       ]
     },
     {
+      "file": "src/lib/giftLedgerItemLabel.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/giftMomentumAnalytics.js",
       "featureCount": 1,
       "features": [

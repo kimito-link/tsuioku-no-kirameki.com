@@ -222,7 +222,7 @@ export function parseTwChatLine(line) {
     const count = msgId.includes('mystery') ? Number(tags['msg-param-mass-gift-count'] || 0) || 1 : 1;
     // まとめ贈り(submysterygift)の後に、受け取った人ごとの subgift が count 行続く。二重に数えないよう、
     //   まとめの方は件数だけ持ち、個別の subgift には origin-id 付きで「まとめの内訳」と印を付ける。
-    const partOfMystery = msgId === 'subgift' && Boolean(tags['msg-param-community-gift-id']);
+    const partOfMystery = (msgId === 'subgift' || msgId === 'anonsubgift') && Boolean(tags['msg-param-community-gift-id']);
     return {
       ...base,
       text: msgId.includes('mystery') ? `ギフトサブを${count}件贈りました` : `${String(tags['msg-param-recipient-display-name'] || '').trim() || 'だれか'}さんにギフトサブを贈りました`,
