@@ -36,3 +36,29 @@ test('別の画面で共有を切ると、開いたままの送信担当が新�
   }
   expect(sends).toBe(before);
 });
+
+test('OFF を保存できなくてもサーバーのデータを消し、知らせが画面に残る', async ({ context }) => {
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  let deletes = 0;
+  await context.route(APP, (route) => {
+    if (route.request().method() === 'DELETE') deletes += 1;
+    return route.fulfill({ json: { ok: true, ...DEVICE, viewerActive: true, realtime: true } });
+  });
+  await sw.evaluate((cred) => chrome.storage.local.set({ nls_web_publish_opt_in: true, nls_status_device_cred_v1: cred }), { ...DEVICE, appOrigin: new URL(APP).origin });
+  const page = await context.newPage();
+  await page.goto(new URL('status.html', sw.url()).href);
+  await page.evaluate(() => {
+    const set = chrome.storage.local.set.bind(chrome.storage.local);
+    chrome.storage.local.set = (v) => ('nls_web_publish_opt_in' in v ? Promise.reject(new Error('IO error')) : set(v));
+  });
+  await page.getByRole('checkbox', { name: /スマホで見る：/ }).click();
+  const notice = page.getByText('OFF を保存できませんでした');
+  await expect(notice).toBeVisible();
+  expect(deletes).toBe(1);
+  await page.waitForTimeout(6000); // 画面は数秒ごとに作り直す
+  await expect(notice).toBeVisible();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(notice).toBeInViewport();
+  }
+});

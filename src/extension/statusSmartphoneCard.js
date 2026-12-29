@@ -70,6 +70,7 @@ export function buildUrlQrImage(url) {
  *   optedIn: boolean,
  *   getCreds: () => (import('../lib/devicePublishCredentials.js').PublishCredentials | null),
  *   setOptIn: (next: boolean) => Promise<unknown>,
+ *   offNotSaved?: () => boolean,
  *   registerNow: () => (Promise<unknown> | undefined),
  *   rotate: () => Promise<string | null>,
  *   openUrl: (url: string) => void,
@@ -123,7 +124,11 @@ export function buildSmartphoneCard(deps) {
 
   const renderUrl = (/** @type {string} */ note = '') => {
     urlArea.replaceChildren();
-    if (!cb.checked) return;
+    if (!cb.checked) {
+      // 画面は数秒ごとに作り直すので、押したときだけでなく作るたびに出す
+      if (deps.offNotSaved?.()) urlArea.textContent = 'OFF を保存できませんでした。もう一度 ON にしてから OFF にしてください。';
+      return;
+    }
     const creds = deps.getCreds();
     if (!creds) {
       urlArea.textContent = note || '準備中です(サーバーからこの拡張専用の鍵を受け取っています)。';
@@ -288,14 +293,10 @@ export function buildSmartphoneCard(deps) {
   cb.addEventListener('change', async () => {
     const next = cb.checked === true;
     const prevMode = deps.getCreds()?.mode;
-    const saved = await deps.setOptIn(next);
-    if (!next && saved === false) {
-      renderUrl();
-      urlArea.textContent = 'OFF を保存できませんでした。もう一度 ON にしてから OFF にしてください。';
-      return;
-    }
+    await deps.setOptIn(next);
     if (!next) {
       renderUrl();
+      if (deps.offNotSaved?.()) return;
       // 共有キー(開発者の診断用)の送信先は消さない=消したとは書かない(24時間で消える)。
       urlArea.textContent = prevMode === 'device'
         ? '送信を止め、サーバーのデータを消しました(通信の失敗で消せなかった場合も24時間で消えます)。'

@@ -49,9 +49,9 @@ describe('共有を切ったあと・1日の上限のあと', () => {
     const body = src.match(/async function setWebPublishOptIn\(next\) \{[\s\S]*?\n\}/)[0];
     const del = vi.fn(async () => true);
         const fn = new Function('chrome', 'KEY_WEB_PUBLISH_OPT_IN', 'disablePhonePost', 'disableFanLink', 'deleteDeviceOnServer', 'getPublishCredentials', 'getUploadConfig',
-      `let _webPublishOptIn = true; ${body}; return setWebPublishOptIn;`)(
+      `let _webPublishOptIn = true; let _webPublishOffNotSaved = false; ${body}; return setWebPublishOptIn;`)(
       { storage: { local: { set: async () => { throw new Error('IO error'); } } } }, 'k', async () => {}, async () => {}, del, () => ({}), () => ({ appOrigin: 'o' }));
-    expect(await fn(false)).toBe(false);
+    await fn(false);
     expect(del).toHaveBeenCalled();
   });
 
