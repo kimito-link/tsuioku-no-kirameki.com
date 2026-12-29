@@ -1,0 +1,72 @@
+{
+  "reviewedSha": "3de60c73f0c84a719e95003a85c0d850542dd7bb",
+  "base": "62347d8cf8f7aa8aad548b19dc4ead196e60ecca",
+  "at": "2026-12-29T08:41:29+00:00",
+  "fixedBy": "claude",
+  "what": "別の画面で WEB 共有を切ると、開いたままの見えない送信担当もすぐ送信を止める。1日の送信上限の覚えを、サーバーが数える枠(利用者の鍵の端末ID か 'shared')で見分ける",
+  "why": "共有を切ったのにコメントが送られ続けるのを防ぎ、上限のあとの無駄な送信と声の合成を止め、鍵が替わったときは再開できるようにするため",
+  "focus": "この変更で新しく壊れる使い方。同意が入ったままなのに止まる、切ったのに送り続ける別の経路(状態速報・声・新着・スマホからの投稿の中継)、鍵の作り直しや差し替えで送れなくなる場面が無いか",
+  "files": [
+    "src/extension/liveEventsPublisher.js",
+    "src/extension/liveEventsPublisher.test.js",
+    "src/extension/phoneVoicePublisher.js",
+    "src/extension/status-entry.js",
+    "src/extension/statusDeviceCred.js",
+    "src/lib/dailyStop.js",
+    "src/lib/devicePublishCredentials.js",
+    "src/lib/devicePublishCredentials.test.js",
+    "src/lib/liveEventSender.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/phoneVoiceSender.test.js",
+    "tests/e2e/web-share-off.spec.js",
+    "tests/e2e/yt-video-comment-emotes.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 978,
+      "log": "20261229-172454-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/status-entry.js",
+          "line": 3810,
+          "reason": "同意を切ったあとも、進行中の `uploadStatusSnapshot` は成功すると `_webPublishOptIn` を見ずに `ack.voiceWanted` で `_phoneVoice.tick` する。628行の `tick({wanted:false})` が pending を空にしても、この tick が `phoneVoiceSender.js:150` でコメントを積み直す。合成中なら 157行で return したあと、元の `while`（175行）が 186行で声を作り 207行で送る。合成が終わったあとならこの tick 自身が送る。",
+          "handled": "直した: 返事を待つあいだに共有が切られていたら、声の送信を始めない(status-entry.js の tick の wanted に同意を掛けた)。"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/statusDeviceCred.js",
+          "line": 60,
+          "reason": "新しい追従は `KEY_WEB_PUBLISH_OPT_IN` と `KEY_STATUS_DEVICE_CRED` だけで、共有キー `KEY_STATUS_UPLOAD_CONFIG` を見ない。`resolvePublishCredentials`（devicePublishCredentials.js:59）は共有キーを優先し、送信担当の `_uploadConfigCache` は起動時の `refreshUploadConfigCache`（status-entry.js:632）のままなので、別画面で共有キーを差し替えると古い鍵のまま送るか、無効化した鍵で 401 のままになる。",
+          "handled": "直した: followPublishSettings が共有キーの変更も受け取り、読み直す。試験 statusDeviceCred.test.js。"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/phoneVoiceSender.js",
+          "line": 124,
+          "reason": "`wanted:false` は pending を捨てて return するだけで、別呼び出しの `busy` な `while`（175行）は止めない。`shift` 済みの1件は 186行で合成し 207行で送る。",
+          "handled": "直した: 合成しているあいだに止められたら、その1件も送らない(stops)。試験 phoneVoiceSender.test.js は直す前 expected 1 to be +0 で赤。"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/status-entry.js",
+          "line": 629,
+          "reason": "リスナーの直後の `refreshWebPublishOptInCache` が 344行で `_webPublishOptIn` を get の結果で必ず代入する。待ちのあいだに別画面の変更通知が先に true を入れても、get が掴んだ false が上書きされ、その後キーが変わらなければ 2415行の自動送信は同意があるのに走らない。",
+          "handled": "直した: 読んでいるあいだに知らせが届いていたら、知らされた同意を使う(noticedOptIn)。"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/status-entry.js",
+          "line": 638,
+          "reason": "`refreshDeviceCredCache` が statusDeviceCred.js:44 で `_cred` を get の結果で必ず代入する。待ちのあいだに 60行のリスナーが新しい利用者鍵を入れても古い鍵に戻り、破棄済みなら以後の送信は 401 のままになる。",
+          "handled": "直した: 読んでいるあいだに鍵の知らせが届いていたら、読んだ値を使わない(_credNotices)。試験 statusDeviceCred.test.js。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

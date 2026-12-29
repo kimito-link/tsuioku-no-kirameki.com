@@ -2,7 +2,8 @@
  * v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
  *   判定と順番は src/lib/phoneVoiceSender.js。ここは部品を差し込むだけ。
  */
-import { createPhoneVoiceSender } from '../lib/phoneVoiceSender.js';
+import { publishQuotaId } from '../lib/devicePublishCredentials.js';
+import { createPhoneVoiceSender, readVoicePostReply } from '../lib/phoneVoiceSender.js';
 import { encodeWavToOggOpus } from '../lib/phoneVoiceEncode.js';
 import { listVoicevoxStyleIds, probeVoicevoxStreaming, synthesizeVoice } from '../lib/voicevoxClient.js';
 import { KEY_VOICE_ASSIGNMENTS, KEY_VOICE_NARROW_MODE, KEY_VOICE_READ_NAME_ENABLED, KEY_VOICE_SKIP_SYMBOLS, KEY_VOICE_WEAK_PC } from '../lib/voiceKeys.js';
@@ -44,12 +45,13 @@ export function createPcPhoneVoice(getTarget) {
     // stream を渡さないので必ず丸ごとの WAV(または null)が返る。
     synth: async (text, voice) => /** @type {ArrayBuffer|null} */ (await synthesizeVoice(text, voice)),
     encode: (wav) => encodeWavToOggOpus(wav),
+    quotaId: () => publishQuotaId(getTarget()?.creds),
     post: async (clip) => {
       const t = getTarget();
       if (!t) return false;
       const body = t.creds.mode === 'shared' ? { ...clip, v: t.creds.viewToken } : clip;
       const res = await fetch(`${t.ingestUrl}?action=voice`, { method: 'POST', headers: t.creds.headers, body: JSON.stringify(body) });
-      return res.ok;
+      return readVoicePostReply({ status: res.status, json: res.ok ? null : await res.json().catch(() => /** @type {any} */ (null)) });
     }
   });
 }

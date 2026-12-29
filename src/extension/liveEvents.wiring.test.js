@@ -8,8 +8,9 @@ const publisher = readFileSync(new URL('./liveEventsPublisher.js', import.meta.u
 describe('配線: スマホのリアルタイム化(v0.1.1757)', () => {
   it('★PC: 送信の返事を新着の係へ渡す(realtime と viewerActive の両方が揃う間だけ動く)', () => {
     expect(statusEntry).toContain('_liveEvents.onAck(ack);');
-    expect(publisher).toContain('const until = ack.realtime ? ack.viewingUntilMs : 0;');
-    expect(publisher).toContain('enabled: Date.now() < wantedUntilMs');
+    expect(statusEntry).toContain('createPcLiveEvents(() => _phoneVoiceTarget, () => _webPublishOptIn === true)');
+    expect(publisher).toContain('applyUntil(ack.realtime ? ack.viewingUntilMs : 0)');
+    expect(publisher).toContain('liveEventsTickEnabled({ nowMs, wantedUntilMs, optedIn })');
     expect(publisher).toContain('?action=events');
     expect(publisher).toContain('sender.ingest(changes[KEY_LIVE_EVENTS_TAIL].newValue)');
   });

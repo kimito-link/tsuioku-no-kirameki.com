@@ -11,6 +11,7 @@ import {
   isVideoArchiveKey,
   videoArchiveRowsFromRecordRows,
   videoArchiveFromCardWrap,
+  archiveJobForStoredVideoCard,
   planVideoArchivePrune,
   mergeArchivedExportComments,
 } from './videoCommentArchive.js';
@@ -95,6 +96,12 @@ describe('videoCommentArchive: カードから', () => {
     expect(videoArchiveFromCardWrap({ videoId: 'dQw4w9WgXcQ', card: { platform: 'youtube', videoRows: [{ id: 'a', text: 'x' }] } })).toBeNull();
     expect(videoArchiveFromCardWrap({ videoId: 'twv:1', card: { platform: 'twitch', pageKey: 'twv:1', videoRows: [] } })).toBeNull();
     expect(videoArchiveFromCardWrap(null)).toBeNull();
+  });
+  it('記録の鍵が付いたカードは控えにコピーしない', () => {
+    const videoRows = videoCommentRowsForStore([{ commentId: 'k1', text: 'hi', name: 'A', channelId: 'tw:a' }], { videoId: 'twv:1', platform: 'twitch', nowMs: 10 });
+    const wrap = { videoId: 'twv:1', card: { platform: 'twitch', pageKey: 'twv:1', videoRows } };
+    expect(archiveJobForStoredVideoCard(wrap, { nowMs: 20 })?.key).toBe(videoArchiveFromCardWrap(wrap, { nowMs: 20 })?.key);
+    expect(archiveJobForStoredVideoCard({ ...wrap, card: { ...wrap.card, recordKey: 'vrec:lv1' } })).toBeNull();
   });
 });
 

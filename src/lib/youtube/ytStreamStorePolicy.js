@@ -58,7 +58,8 @@ export function buildYtCommentPrimaryKey(videoId, commentId) {
  *   isLive?: boolean | null,
  *   isLiveContent?: boolean | null,
  *   contentKind?: string,
- * }} patch
+ *   chatReplay?: boolean,
+ * }} patch chatReplay: この動画のアーカイブのチャットを YouTube から読めた(取り込みだけが付ける)
  * @param {number} [nowMs]
  * @returns {{
  *   videoId: string,
@@ -224,6 +225,10 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
             ? prevKind
             : patchKind || prevKind;
   if (officialVideo) contentKind = 'video';
+  // 2026-12-29(会社PC・録画 11,126 件の記録がレポートで 40 件): 配信かどうかの印が読めない回があり、アーカイブが 'video' のまま残った。
+  //   'video' の読み口は記録したチャットを使わない。この動画のリプレイのチャットを読めたことが、アーカイブである証拠になる。
+  const chatReplay = patch?.chatReplay === true || prev.chatReplay === true;
+  if (chatReplay && contentKind === 'video') contentKind = 'live_replay';
   // 2026-12-07(りんく「Tell Your World」ミックス・0.1.2396): 前に一度「live」と保存された通常動画が、ずっと live のままだった
   //   (横の欄が同時視聴者数=再生数・経過 120時間・記録 0)。ページが今「動画(再生数あり)」と言い、配信中の印も無く、
   //   その live でチャットを1件も記録していなければ、前の live は取り違え。動画へ戻し、取り違えた開始時刻と最大同時視聴者数も捨てる。
@@ -244,6 +249,7 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
   if (slotViewCount != null && concurrentViewers === slotViewCount) {
     concurrentViewers = null;
     if (patch?.isLive !== true && patchKind !== 'live') contentKind = officialVideo || patch?.isLiveContent === true ? (patch?.isLiveContent === true ? 'live_replay' : 'video') : 'video';
+    if (chatReplay && contentKind === 'video') contentKind = 'live_replay';
   }
 
   const slotHypeCount =
@@ -300,6 +306,7 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     ...(endedAt ? { endedAt } : {}),
     ...(followerSamples.length ? { followerSamples } : {}),
     ...(contentKind ? { contentKind } : {}),
+    ...(chatReplay ? { chatReplay: true } : {}),
     createdAt,
     updatedAt: nowMs,
   };

@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "63c013783cff867bc536af08182769c1c4de468a",
+  "base": "2c8f49d4f3c8e3e820e38b7df922ef7f8766c53c",
+  "at": "2026-12-29T10:43:10+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の録画のチャットの記録がレポートに全部入るようにする",
+  "why": "録画が動画と見分けられると、記録したチャットを捨てていた",
+  "focus": "ふつうの動画を録画扱いにしないか",
+  "files": [
+    ".pending-changelog/yt-archive-chat-in-report.md",
+    "extension-youtube/src/background-entry.js",
+    "src/lib/youtube/ytSplitPersist.js",
+    "src/lib/youtube/ytStreamStorePolicy.js",
+    "src/lib/youtube/ytStreamStorePolicy.test.js",
+    "tests/e2e/youtube-archive-backfill.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

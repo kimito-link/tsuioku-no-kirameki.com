@@ -397,6 +397,11 @@ import {
   NICOAD_CONTRIB_STORAGE_PREFIX,
   NICOAD_CONTRIB_FETCH_MESSAGE_TYPE
 } from '../lib/nicoadContributionRankingApi.js';
+import {
+  contribRankingMirrorChanged,
+  nextContribRankingMirror,
+  programLvsAreDifferentBroadcasts
+} from '../lib/contribRankingMirror.js';
 import { observeAdRanking, adObservationStorageKey } from '../lib/adObservationLog.js';
 import {
   normalizeEventParticipationResponse,
@@ -631,7 +636,8 @@ import {
 import { shouldSkipShowerForCheer } from '../lib/charaLiveCheerTrigger.js';
 import {
   STORAGE_OP_TIMED_OUT,
-  runStorageOpWithTimeout
+  runStorageOpWithTimeout,
+  createKeyedStorageQueue
 } from '../lib/storageOpTimeout.js';
 import {
   createLongTaskState,
@@ -15016,6 +15022,14 @@ function resolveApiProgramLvForLiveId(lid) {
   return pickApiProgramLvForBroadcastId(props, lid);
 }
 
+/** @type {string} */
+let _kokenMirrorAlignedLv = '';
+/** @type {string} */
+let _nicoadMirrorAlignedLv = '';
+
+/** 同じキーの読み→判断→書きを直列にする。判断そのものは nextContribRankingMirror。 */
+const enqueueContribRankingMirror = createKeyedStorageQueue(INGEST_TIMING.persistWriteTimeoutMs);
+
 /**
  * koken 公式ギフト貢献度ランキング 無認証 API を SW 経由で取得し、専用 storage
  * キー（kokenContribStorageKey）に保存する。核心（視聴中に画面で見る「1位…
@@ -15029,7 +15043,8 @@ function resolveApiProgramLvForLiveId(lid) {
  *    同じ周期ループの sibling として top-frame watch init からのみ呼ばれる。
  *  - CORS の都合上 fetch は SW（host_permissions 特権）が行い、content は liveId を
  *    送るだけ。応答は純関数 normalizeKokenRankingResponse で正規化。
- *  - rows>0 のときだけ専用キーに書く（空/失敗は既存値を保全＝fail-soft）。広告
+ *  - 保存の中身は nextContribRankingMirror が決める（項目が欠けても同じ番組の人は消さない。
+ *    別の番組の順位は残さない）。広告
  *    (nicoad) は SW が gift 固定 URL を叩くので構造的に混入し得ない。relay の
  *    `nls_iframe_official_dom_<lid>` とは別キー＝relay seam 無改変・clobber 不能。
  *  - liveId 切替で stale 書込しないよう応答時に現在 liveId と echo 一致を確認。
@@ -15047,6 +15062,48 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     // API は番組 ID(lv…)しか受けない。ch… のタブは埋め込みデータの番組 ID で叩き、保存キーは lid のまま。
     const apiLv = resolveApiProgramLvForLiveId(lid);
     if (!apiLv) return;
+    const key = kokenContribStorageKey(lid);
+    /** @param {Record<string, unknown>} incoming */
+    const writeMirror = (incoming) => {
+      enqueueContribRankingMirror(key, async (expired) => {
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        let stored = null;
+        try {
+          const bag = await chrome.storage.local.get(key);
+          stored = bag?.[key] ?? null;
+        } catch (err) {
+          if (isContextInvalidatedError(err)) return;
+        }
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        const mirror = nextContribRankingMirror(stored, {
+          ...incoming,
+          liveId: lid,
+          currentProgramLv: resolveApiProgramLvForLiveId(String(liveId || '').trim().toLowerCase())
+        });
+        if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
+        try {
+          await chrome.storage.local.set({
+            [kokenContribStorageKey(lid)]: {
+              rows: mirror.rows,
+              capturedAt: mirror.capturedAt,
+              liveId: lid,
+              lastOk: mirror.lastOk === true,
+              lastStatus: mirror.lastStatus,
+              ...(mirror.programLv ? { programLv: mirror.programLv } : {})
+            }
+          });
+        } catch (err) {
+          if (!isContextInvalidatedError(err)) {
+            /* best-effort */
+          }
+        }
+      });
+    };
+    const alignToken = `${lid}|${apiLv}`;
+    if (alignToken !== _kokenMirrorAlignedLv) {
+      _kokenMirrorAlignedLv = alignToken;
+      writeMirror({ requestedProgramLv: apiLv, capturedAt: Date.now() });
+    }
     const now = Date.now();
     if (now - _kokenContribApiLastAttemptAt < KOKEN_CONTRIB_API_MIN_GAP_MS) return;
     _kokenContribApiLastAttemptAt = now;
@@ -15078,34 +15135,18 @@ function maybeFetchKokenContribRankingMirrorOnce() {
         _externalFetchProbe.kokenLastRows = Array.isArray(rows) ? rows.length : 0;
         // v0.1.621: 診断 state 用に rows 配列もキャッシュ(残課題3根治)。
         _externalFetchProbe.kokenLastRowsArr = Array.isArray(rows) && rows.length > 0 ? rows : null;
-        // ★v0.1.1343: 【成功して0件】でも保存する(nicoad 側と同じ真因・詳細はそちらのコメント)。
-        //   旧実装は早期 return で書き込みごと飛ばしており、popup からは
-        //   「取得失敗」と区別がつかず fetch_error(赤) と誤称していた。
-        const rowsSafe = Array.isArray(rows) ? rows : [];
-        // 応答到着までに別 liveId へ遷移していたら stale 書込しない
+        // 応答到着までに別 liveId へ遷移していたら書かない。中身は nextContribRankingMirror。
         const curLid = String(liveId || '')
           .trim()
           .toLowerCase();
         if (curLid !== lid) return;
-        try {
-          chrome.storage.local
-            .set({
-              [kokenContribStorageKey(lid)]: {
-                rows: rowsSafe,
-                capturedAt: Date.now(),
-                liveId: lid,
-                lastOk: _externalFetchProbe.kokenLastOk === true,
-                lastStatus: Number(_externalFetchProbe.kokenLastStatus) || null
-              }
-            })
-            .catch((err) => {
-              if (!isContextInvalidatedError(err)) {
-                /* best-effort */
-              }
-            });
-        } catch {
-          /* no-op: storage 不可・context 消失 */
-        }
+        writeMirror({
+          requestedProgramLv: apiLv,
+          rows: Array.isArray(rows) ? rows : null,
+          lastOk: _externalFetchProbe.kokenLastOk === true,
+          lastStatus: Number(_externalFetchProbe.kokenLastStatus) || null,
+          capturedAt: Date.now()
+        });
       }
     );
   } catch {
@@ -15125,7 +15166,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
  * の uid リンク化経路が自動発火する。
  *
  * 制約は maybeFetchKokenContribRankingMirrorOnce と同一（NDGR/gift hotpath 非干渉・
- * SW 経由 fetch・rows>0 のみ書込＝fail-soft・専用キーで scrape 値を clobber しない・
+ * SW 経由 fetch・保存は nextContribRankingMirror・専用キーで scrape 値を clobber しない・
  * liveId echo 一致確認・min-gap 再入抑止・callback 喪失時も次 tick で自己回復）。
  */
 function maybeFetchNicoadContribRankingMirrorOnce() {
@@ -15139,6 +15180,48 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
     // koken と同じ: API へは番組 ID(lv…)、保存キーは lid のまま。
     const apiLv = resolveApiProgramLvForLiveId(lid);
     if (!apiLv) return;
+    const key = nicoadContribStorageKey(lid);
+    /** @param {Record<string, unknown>} incoming */
+    const writeMirror = (incoming) => {
+      enqueueContribRankingMirror(key, async (expired) => {
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        let stored = null;
+        try {
+          const bag = await chrome.storage.local.get(key);
+          stored = bag?.[key] ?? null;
+        } catch (err) {
+          if (isContextInvalidatedError(err)) return;
+        }
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        const mirror = nextContribRankingMirror(stored, {
+          ...incoming,
+          liveId: lid,
+          currentProgramLv: resolveApiProgramLvForLiveId(String(liveId || '').trim().toLowerCase())
+        });
+        if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
+        try {
+          await chrome.storage.local.set({
+            [nicoadContribStorageKey(lid)]: {
+              rows: mirror.rows,
+              capturedAt: mirror.capturedAt,
+              liveId: lid,
+              lastOk: mirror.lastOk === true,
+              lastStatus: mirror.lastStatus,
+              ...(mirror.programLv ? { programLv: mirror.programLv } : {})
+            }
+          });
+        } catch (err) {
+          if (!isContextInvalidatedError(err)) {
+            /* best-effort */
+          }
+        }
+      });
+    };
+    const alignToken = `${lid}|${apiLv}`;
+    if (alignToken !== _nicoadMirrorAlignedLv) {
+      _nicoadMirrorAlignedLv = alignToken;
+      writeMirror({ requestedProgramLv: apiLv, capturedAt: Date.now() });
+    }
     const now = Date.now();
     if (now - _nicoadContribApiLastAttemptAt < NICOAD_CONTRIB_API_MIN_GAP_MS) return;
     _nicoadContribApiLastAttemptAt = now;
@@ -15182,45 +15265,24 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
         _externalFetchProbe.nicoadLastRows = Array.isArray(rows) ? rows.length : 0;
         // v0.1.621: 診断 state 用に rows 配列もキャッシュ(残課題3根治)。
         _externalFetchProbe.nicoadLastRowsArr = Array.isArray(rows) && rows.length > 0 ? rows : null;
-        /*
-         * ★v0.1.1343: 【成功して0件】のときも記録する(popup が「取得失敗」と誤称する真因)。
-         *
-         * ■ 旧: `if (!Array.isArray(rows) || rows.length === 0) return;`
-         *   ＝成功0件だと storage に何も書かれず、popup からは「取得できなかった」と
-         *   区別がつかなかった。結果 popup の判定は fetch_error(赤) へ落ちる。
-         *   ★v0.1.851 が content 側で根治した「成功0件=該当無し(灰)」が、
-         *     popup 側にだけ残っていた真因はこれ(引数の配線ではなくデータの不在)。
-         *
-         * ■ 読み手は rows.length > 0 を要求しているので、空配列を保存しても
-         *   既存の描画挙動は一切変わらない(popup-entry.js:12172-12178 で確認済み)。
-         *   足すのは「成功したという事実」だけ。
-         */
-        const rowsSafe = Array.isArray(rows) ? rows : [];
+        // 別番組の返事は観測にも残さない。保存の判断は nextContribRankingMirror。
         const curLid = String(liveId || '')
           .trim()
           .toLowerCase();
+        const rowsSafe =
+          programLvsAreDifferentBroadcasts(apiLv, resolveApiProgramLvForLiveId(curLid)) ||
+          !Array.isArray(rows)
+            ? []
+            : rows;
         if (curLid !== lid) return;
         void recordAdObservation(lid, rowsSafe);
-        try {
-          chrome.storage.local
-            .set({
-              [nicoadContribStorageKey(lid)]: {
-                rows: rowsSafe,
-                capturedAt: Date.now(),
-                liveId: lid,
-                // ★取得の成否(popup が「成功0件」と「取得失敗」を分けるために要る)。
-                lastOk: _externalFetchProbe.nicoadLastOk === true,
-                lastStatus: Number(_externalFetchProbe.nicoadLastStatus) || null
-              }
-            })
-            .catch((err) => {
-              if (!isContextInvalidatedError(err)) {
-                /* best-effort */
-              }
-            });
-        } catch {
-          /* no-op: storage 不可・context 消失 */
-        }
+        writeMirror({
+          requestedProgramLv: apiLv,
+          rows: Array.isArray(rows) ? rows : null,
+          lastOk: _externalFetchProbe.nicoadLastOk === true,
+          lastStatus: Number(_externalFetchProbe.nicoadLastStatus) || null,
+          capturedAt: Date.now()
+        });
       }
     );
   } catch {
@@ -15377,6 +15439,7 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
         .trim()
         .toLowerCase();
       if (curLid !== lid) return;
+      if (programLvsAreDifferentBroadcasts(target.apiLv, resolveApiProgramLvForLiveId(curLid))) return;
       const subKey = giftSubAppHistoryStorageKey(lid);
       const throwsKey = giftHistoryThrowsStorageKey(lid);
       try {

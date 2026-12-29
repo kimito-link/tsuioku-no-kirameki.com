@@ -1,0 +1,66 @@
+{
+  "reviewedSha": "62347d8cf8f7aa8aad548b19dc4ead196e60ecca",
+  "base": "630c4e971292506b56e29eb0742b402b93057d55",
+  "at": "2026-12-29T08:18:12+00:00",
+  "fixedBy": "claude",
+  "what": "同じコメント番号のIDが数字と匿名の2種類でも本人として扱い、同じ種類で違うときだけ別人とする。サーバーの上限で止めた送信(新着コメントと読み上げの声)は UTC の日付が変わったら再開する",
+  "why": "本人の名前と顔が消えたり、上限の翌日も送信が止まったままになるのを防ぎ、上限のあと声を作り続けて PC に負荷をかけないため",
+  "focus": "この変更で新しく壊れる使い方。上限でないのに声が止まる、日付が変わっても再開しない、送り先が変わっても止まる、別人の名前や顔が付く場面が無いか",
+  "files": [
+    ".cross-review/20261229-630c4e97.json",
+    ".pending-changelog/live-events-stop-after-refusal.md",
+    "src/extension/phoneVoicePublisher.js",
+    "src/extension/updateBadge.js",
+    "src/lib/dailyStop.js",
+    "src/lib/interceptCacheMerge.js",
+    "src/lib/interceptCacheMerge.test.js",
+    "src/lib/liveEventSender.js",
+    "src/lib/liveEventSender.test.js",
+    "src/lib/niconicoInterceptLearn.js",
+    "src/lib/niconicoInterceptLearn.test.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/phoneVoiceSender.test.js",
+    "src/lib/userIdPreference.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 951,
+      "log": "20261229-170209-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "src/lib/niconicoInterceptLearn.js",
+          "line": 222,
+          "reason": "`isDifferentPersonId` は観測強度が同じときだけ別人にする（userIdPreference.js:24。数字5〜14桁は強度2、`a:` と hashed は強度1）。入れ子は `chat` の次に `user` を見る（55〜62行）。`chat` で数字の `user_id` が入ったあと、兄弟 `user` の `hashedUserId` が別文字列でも222行は continue しない。名前がまだ無ければ239行、顔が空なら247行でその `user` の名前と顔をコメントへ書く。テスト（niconicoInterceptLearn.test.js:161）の「chat=視聴者、user=配信者」で配信者IDが匿名だと、視聴者の数字IDに配信者の顔が付く。",
+          "handled": "見送り: 1件のコメントには数字のIDと匿名のIDの両方が付くので、種類の違うIDを別人とみなすと本人の名前と顔が消える(前回の指摘3件)。配信者のIDはいつも数字なので、挙げられた「配信者が匿名のIDで来る」形は起きない。実際の配信3本でも名前の取り違えは0件"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/liveEventSender.js",
+          "line": 138,
+          "reason": "`stop(a.nowMs)` と125行の `isStopped(a.nowMs)` は送り先が空のまま。サーバーの新着上限は quotaId ごとで、quotaId は deviceId か `'shared'`（api/status.js:204-211、liveEvents.js:246 の `quota:ev`）。`createPcLiveEvents` は sender を1個だけ作り（liveEventsPublisher.js:29）、鍵が変わっても `reset` は `enabled` が false のときだけ（120-122行）。同意と視聴期限が続いていると、上限に達していない新しい鍵の新着も UTC の日付が変わるまで送られない。",
+          "handled": "直した: 新着の停止も、サーバーが上限を数える枠(publishQuotaId=端末IDか 'shared')で覚える。liveEventsPublisher.test.js に別の枠へ替わったら送る検査を足した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/phoneVoicePublisher.js",
+          "line": 47,
+          "reason": "`targetId` は閲覧トークン。声の上限は `quota:voice:${quotaId}:${日}` で、quotaId は deviceId か固定の `'shared'`（phoneVoice.js:39、api/status.js:204-211、phoneVoiceApi.js:51-53）。`rotateDeviceViewToken` は deviceId を残して viewToken だけ替える（statusDeviceCred.js:151-159）。共有キーは閲覧トークンが違っても quotaId は `'shared'`。トークンが変わると phoneVoiceSender.js:102 の `overQuota` が偽になり、210行で止める前に186行でその日の上限のあとにも声を合成する。閲覧トークンが同じまま、共有キーを足して quotaId だけ deviceId から `'shared'` に変わったとき（devicePublishCredentials.js:59-65 は shared を優先）は、新しい枠が空でも `isStopped` が真",
+          "handled": "直した: 声の停止も閲覧トークンではなく同じ publishQuotaId で見分ける。トークンだけの作り直しでは枠が変わらない検査を devicePublishCredentials.test.js に足した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/liveEventSender.js",
+          "line": 26,
+          "reason": "`realtime === false` の返事は error を捨てて同じ停止にする。月上限も `{ error: 'events_month_quota', realtime: false }`（liveEventsApi.js:62-64）なので138行で日次の `createDailyStop` に入る。比較は `utcDay`（dailyStop.js:11）で、月キーは `utcMonth`（liveEventsApi.js:62）のままなので、翌日 `isStopped` は偽になり月の上限中でも送る。その回は日次の INCR が月判定より先に走る（liveEventsApi.js:58-60）。",
+          "handled": "見送り: 月の上限のあいだは1日1回だけ試して断られる。前は数秒おきに送っていた。月が替わったら自動で再開でき、利用者に見える影響も無い"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

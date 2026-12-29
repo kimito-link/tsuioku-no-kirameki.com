@@ -8,8 +8,9 @@
  * 依存はすべて既存 lib（`userIdPreference` / `supportGrowthTileSrc`）から import する。
  */
 
-import { pickStrongerUserId } from './userIdPreference.js';
+import { isDifferentPersonId, pickStrongerUserId } from './userIdPreference.js';
 import { commentEnrichmentAvatarScore, isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
+import { mergeInterceptPersonFields } from './niconicoInterceptLearn.js';
 
 /**
  * @typedef {object} PopupCommentEntry
@@ -45,12 +46,8 @@ export function mergeCommentsWithInterceptCache(entries, items, opts = {}) {
       byNo.set(it.no, it);
       continue;
     }
-    byNo.set(it.no, {
-      no: it.no,
-      uid: it.uid || prev.uid,
-      name: it.name || prev.name,
-      av: it.av || prev.av
-    });
+    const merged = mergeInterceptPersonFields(prev, it);
+    byNo.set(it.no, { no: it.no, uid: merged.uid, name: merged.name, av: merged.av });
   }
 
   /** @type {Map<string, { total: number, mismatch: number, hitUids: Set<string> }>} */
@@ -111,13 +108,14 @@ export function mergeCommentsWithInterceptCache(entries, items, opts = {}) {
         changed = true;
       }
     }
-    if (hit.name && !curName) {
+    const samePerson = !isDifferentPersonId(hit.uid, out.userId);
+    if (samePerson && hit.name && !curName) {
       out = { ...out, nickname: hit.name };
       changed = true;
     }
     const uidForAv = String(out.userId || '').trim();
     const hitAv = String(hit.av || '').trim();
-    if (hitAv && isHttpOrHttpsUrl(hitAv)) {
+    if (samePerson && hitAv && isHttpOrHttpsUrl(hitAv)) {
       const curSc = commentEnrichmentAvatarScore(uidForAv, curAv);
       const hitSc = commentEnrichmentAvatarScore(uidForAv, hitAv);
       if (hitSc > curSc) {
@@ -185,12 +183,13 @@ export function mergeInterceptCacheItems(items) {
       });
       continue;
     }
-    byNo.set(no, {
-      no,
-      uid: String(it?.uid || '').trim() || prev.uid,
-      name: String(it?.name || '').trim() || prev.name,
-      av: (isHttpOrHttpsUrl(it?.av) ? String(it.av || '').trim() : '') || prev.av
+    const nextAv = isHttpOrHttpsUrl(it?.av) ? String(it.av || '').trim() : '';
+    const merged = mergeInterceptPersonFields(prev, {
+      uid: String(it?.uid || '').trim(),
+      name: String(it?.name || '').trim(),
+      av: nextAv
     });
+    byNo.set(no, { no, uid: merged.uid, name: merged.name, av: merged.av });
   }
   return [...byNo.values()];
 }

@@ -98,6 +98,24 @@ describe('mergeCommentsWithInterceptCache（切り出し前と同じ）', () => 
     expect(r.next[1].userId).toBe('222222222');
   });
 
+  it('別の人のインターセプトでは、残した人の名前と顔を埋めない', () => {
+    const entries = [row({ commentNo: '1', userId: '111111111', nickname: '', avatarUrl: '' })];
+    const items = [item('1', '999999999', '別人', 'https://cdn.example/other.jpg')];
+    const r = mergeCommentsWithInterceptCache(entries, items);
+    expect(r.next[0].userId).toBe('111111111');
+    expect(r.next[0].nickname).toBe('');
+    expect(r.next[0].avatarUrl).toBe('');
+    expect(r.patched).toBe(0);
+  });
+
+  it('匿名のIDで届いた本人の名前と顔は、数字のIDの行にも入れる', () => {
+    const { next } = mergeCommentsWithInterceptCache(
+      [{ commentNo: '1', userId: '11111', nickname: '', avatarUrl: '' }],
+      [{ no: '1', uid: 'a:x', name: '本人', av: 'https://cdn.example/self.jpg' }]
+    );
+    expect(next[0]).toMatchObject({ userId: '11111', nickname: '本人', avatarUrl: 'https://cdn.example/self.jpg' });
+  });
+
   it('同強度（両方 数字）で curUid が空でなければ既定は existing 維持', () => {
     // total<4 でしきい値未満 → tie は 'existing' → 現状維持（置換しない）。
     const entries = [row({ commentNo: '1', userId: '111111111' })];
@@ -162,6 +180,24 @@ describe('mergeInterceptCacheItems（切り出し前と同じ）', () => {
       item('10', '', 'あとの名', '')
     ]);
     expect(out).toEqual([{ no: '10', uid: '111', name: 'あとの名', av: 'https://x/a.jpg' }]);
+  });
+
+  it('あとから匿名のIDだけが届いても、本人の数字のID・名前・顔を消さない', () => {
+    const self = { no: '1', uid: '11111', name: '本人', av: 'https://cdn.example/self.jpg' };
+    const late = { no: '1', uid: 'a:x', name: '', av: '' };
+    expect(mergeInterceptCacheItems([self, late])).toEqual([self]);
+    expect(mergeInterceptCacheItems([late, self])).toEqual([self]);
+  });
+
+  it('同じコメント番号でも、別の人の名前と顔は引き継がない', () => {
+    expect(mergeInterceptCacheItems([
+      item('10', '11111', 'アリス', 'https://cdn.example/alice.jpg'),
+      item('10', '22222', 'ボブ', '')
+    ])).toEqual([{ no: '10', uid: '22222', name: 'ボブ', av: '' }]);
+    expect(mergeInterceptCacheItems([
+      item('10', '11111', 'アリス', 'https://cdn.example/alice.jpg'),
+      item('10', '22222', '', '')
+    ])).toEqual([{ no: '10', uid: '22222', name: '', av: '' }]);
   });
 
   it('av は http(s) のみ採用', () => {
