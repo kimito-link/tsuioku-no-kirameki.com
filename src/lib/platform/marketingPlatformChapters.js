@@ -566,7 +566,9 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         if (!(bestSum > 0) && !(bestN > 0)) continue;
         const unit = spec.currency || !cur ? spec.label : `${spec.label} ${cur}`;
         // 通貨のある行(YouTube のスパチャ)は、運営者向けの章と同じ「500円」「5 USD」。前は「JPY 500」とコードのまま出ていた
-        const sumText = spec.currency || !cur ? `${unit} ${bestSum}` : `${spec.label} ${bestSum.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
+        // 円ではない単位(Bits・KICKs・pt・コイン・スコア・点)も同じ章の「10,000 Bits」「1,500pt」。前は「Bits 10000」と桁区切りなしで単位が前だった
+        const amountText = `${bestSum.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
+        const sumText = !cur ? `${unit} ${bestSum}` : spec.currency ? amountText : `${spec.label} ${amountText}`;
         const body = bestSum > 0
           ? `${clock(bestMin)} に ${sumText}（この分の記録）`
           : `${clock(bestMin)} に ${unit} ${bestN}件（金額は記録にありません）`;

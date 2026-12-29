@@ -77,8 +77,8 @@ describe('YouTube「スーパーチャットとメンバーの時刻」の金額
     for (const t of ['5 USD', '1.23 EUR', '1,000 KRW', '150 TWD']) expect(op).toContain(t);
   });
 
-  it('Twitch の Bits の行は変えない(「Bits 500」のまま)', () => {
+  it('Twitch の Bits の行も同じ「500 Bits」(fixedUnitMomentAmount.test.js)', () => {
     const doc = marketingDom('twitch', [{ amount: 500, currency: 'BITS', min: 12 }]);
-    expect(lines(doc, 'mkt-streamer-moments')).toContain('20:12 に Bits 500（この分の記録）');
+    expect(lines(doc, 'mkt-streamer-moments')).toContain('20:12 に 500 Bits（この分の記録）');
   });
 });
