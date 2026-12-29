@@ -66,7 +66,7 @@ describe('応援が届いた瞬間: ほかの章で数える応援を落とさ�
     expect(dedicated).toContain('2件スーパーチャット・ステッカーの件数（記録）');
     expect(dedicated).toContain('1件ギフトの件数（記録）');
     expect(arrival).toContain('スーパーチャット 1件、スーパーステッカー 1件、ギフト 1件');
-    expect(arrival).toContain('20:08（開始から 8:00） · スーパーステッカー · ¥200 · v2');
+    expect(arrival).toContain('20:08（開始から 8:00） · スーパーステッカー · 200円 · v2');
     expect(arrival).toContain('20:12（開始から 12:00） · ギフト（ハイ） · v3');
   });
 

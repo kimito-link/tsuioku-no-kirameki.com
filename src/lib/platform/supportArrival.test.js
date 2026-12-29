@@ -104,11 +104,12 @@ describe('応援が届いた瞬間', () => {
         { capturedAt: at + 4, ytKind: 'membership_gift', ytGiftCount: 0, nickname: 'E' },
       ],
     })?.rows.map((r) => `${r.kindLabel}:${r.amountText}`)).toEqual([
-      'スーパーチャット:USD 5',
+      // 2026-12-29: お金はほかの章と同じ「5 USD」「9円」(supportArrivalCurrencyUnit.test.js)
+      'スーパーチャット:5 USD',
       'メンバー加入:',
       'メンバーギフト:3件',
       // 2026-12-29: スーパーステッカーもほかの章(isSupportEventRow)と同じく応援として並べる(supportArrivalAllSupports.test.js)
-      'スーパーステッカー:¥9',
+      'スーパーステッカー:9円',
       'メンバーギフト:',
     ]);
     expect(analyzeSupportArrivals({

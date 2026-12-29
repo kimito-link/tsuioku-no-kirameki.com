@@ -30,11 +30,11 @@ test('マーケ分析: ¥10,000 のスーパーチャットは ₩20,000 より�
   await page.locator('details:not(.mkt-arrival-more)').evaluateAll(xs => xs.forEach(x => { x.open = true; }));
 
   const arrival = page.locator('#mkt-support-arrival');
-  const openYen = arrival.locator('.mkt-arrival-list').first().locator('.mkt-arrival-row', { hasText: '¥10,000' });
+  const openYen = arrival.locator('.mkt-arrival-list').first().locator('.mkt-arrival-row', { hasText: '10,000円' });
   await openYen.scrollIntoViewIfNeeded();
   await expect(openYen).toBeVisible();
-  await expect(arrival.locator('.mkt-arrival-more .mkt-arrival-row', { hasText: '¥10,000' })).toHaveCount(0);
-  await expect(arrival.locator('.mkt-arrival-more .mkt-arrival-row', { hasText: 'KRW 20,000' })).toHaveCount(1);
+  await expect(arrival.locator('.mkt-arrival-more .mkt-arrival-row', { hasText: '10,000円' })).toHaveCount(0);
+  await expect(arrival.locator('.mkt-arrival-more .mkt-arrival-row', { hasText: '20,000 KRW' })).toHaveCount(1);
 
   const thanks = page.locator('#mkt-op-thanks');
   await expect(thanks.locator('.mkt-op-name')).toHaveCount(8);
