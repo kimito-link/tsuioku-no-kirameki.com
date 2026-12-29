@@ -14,6 +14,7 @@ import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
+import { currencyUnit } from '../marketingOperatorReport.js';
 
 export const SUPPORT_ARRIVAL_ROW_CAP = 50;
 export const SUPPORT_ARRIVAL_WINDOW_MS = 60_000;
@@ -147,14 +148,13 @@ function amountText(row, spec) {
       ? Math.round(amount)
       : Math.round(amount * 100) / 100;
     const text = rounded.toLocaleString('ja-JP');
-    if (cur === 'JPY') return `¥${text}`;
     if (cur === 'BITS') return `${text} Bits`;
     if (cur === 'KICKS') return `${text} KICKs`;
     if (cur === 'TTCOIN' || cur === 'MXCOIN') return `${text} コイン`;
-    if (cur === 'USD') return `USD ${text}`;
     const word = nativeCurrencyUnitWord(cur);
     if (word) return `${text} ${word}`;
-    return cur ? `${cur} ${text}` : text;
+    // お金(円・USD など)は運営者向けの章・時刻の章と同じ書き方(「500円」「5 USD」)。単位の言葉は currencyUnit が正本
+    return `${text}${currencyUnit(cur)}`;
   }
   return '';
 }

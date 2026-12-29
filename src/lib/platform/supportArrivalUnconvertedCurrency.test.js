@@ -73,16 +73,17 @@ describe('応援が届いた瞬間: 円に直せない通貨', () => {
     const vnd = out?.rows.find((r) => r.who === '@vnd_fan_1');
     expect(yen?.amountValue).toBe(10_000);
     expect(vnd?.amountValue).toBe(0);
-    expect(vnd?.amountText).toBe('VND 50,000');
+    // 2026-12-29: 書き方はほかの章と同じ「数 単位」(supportArrivalCurrencyUnit.test.js)
+    expect(vnd?.amountText).toBe('50,000 VND');
   });
 
   it('¥10,000 は「すべて見る」に畳まれず、上の10件に入る', () => {
     const html = sectionSupportArrivalHtml({ platformId: 'youtube', comments: mixedRows(), startedAtMs: T });
     const foldAt = html.indexOf('<details class="mkt-arrival-more">');
     expect(foldAt).toBeGreaterThan(0);
-    expect(html.slice(0, foldAt)).toContain('¥10,000');
-    expect(html.slice(foldAt)).not.toContain('¥10,000');
-    expect(html.slice(foldAt)).toContain('VND 50,000');
+    expect(html.slice(0, foldAt)).toContain('10,000円');
+    expect(html.slice(foldAt)).not.toContain('10,000円');
+    expect(html.slice(foldAt)).toContain('50,000 VND');
   });
 
   it('円の通貨・Bits・KICKs・アイテムの点など円にしない単位は今まで通り', () => {

@@ -40,12 +40,12 @@ test('応援が届いた瞬間: ₫50,000 を ¥10,000 より上に数えず、�
   const head = section.locator(':scope > ol.mkt-arrival-list > li');
   await expect(head).toHaveCount(10);
   await expect(head.filter({ hasText: '@yen_fan' })).toHaveCount(1);
-  await expect(head.filter({ hasText: '@yen_fan' })).toContainText('¥10,000');
+  await expect(head.filter({ hasText: '@yen_fan' })).toContainText('10,000円');
   const more = section.locator('details.mkt-arrival-more');
   await expect(more.locator('summary')).toHaveText('すべて見る（11件）');
   await more.locator('summary').click();
   await expect(more.locator('li')).toHaveCount(1);
-  await expect(more).not.toContainText('¥10,000');
-  // 元の金額の文字はそのまま
-  await expect(more).toContainText('VND 50,000');
+  await expect(more).not.toContainText('10,000円');
+  // 円に直さず元の通貨のまま(書き方はほかの章と同じ「数 単位」)
+  await expect(more).toContainText('50,000 VND');
 });

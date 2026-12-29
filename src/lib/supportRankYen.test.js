@@ -50,17 +50,18 @@ describe('違う通貨の応援を円のめやすで並べる', () => {
     const won = analysis?.rows.find((r) => r.who === '@supporter_1');
     expect(yen && won && yen.amountValue > won.amountValue).toBe(true);
     // 表示の金額はそのまま(円に直した数は出さない)
-    expect(yen?.amountText).toBe('¥10,000');
-    expect(won?.amountText).toBe('KRW 20,000');
+    // 2026-12-29: 書き方はほかの章と同じ「数 単位」(platform/supportArrivalCurrencyUnit.test.js)
+    expect(yen?.amountText).toBe('10,000円');
+    expect(won?.amountText).toBe('20,000 KRW');
 
     const html = sectionSupportArrivalHtml({ platformId: 'youtube', comments: rows, startedAtMs: T });
     const foldAt = html.indexOf('<details class="mkt-arrival-more">');
     expect(foldAt).toBeGreaterThan(0);
     const head = html.slice(0, foldAt);
     const folded = html.slice(foldAt);
-    expect(head).toContain('¥10,000');
-    expect(folded).not.toContain('¥10,000');
-    expect(folded).toContain('KRW 20,000');
+    expect(head).toContain('10,000円');
+    expect(folded).not.toContain('10,000円');
+    expect(folded).toContain('20,000 KRW');
   });
 
   it('Bits のように円レートの無い単位は数のまま比べる', () => {
