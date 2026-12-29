@@ -46,10 +46,13 @@ export function createUpdateBadge(doc) {
   let ready = '';
   const paint = async () => {
     const bag = await chrome.storage.local.get([KEY_UPDATE_READY, KEY_UPDATE_READY_DISMISSED]);
+    // 「あとで」を local に書けなかった版は session にある
+    const kept = await chrome.storage.session?.get([KEY_UPDATE_READY_DISMISSED]).catch(() => ({}));
     const info = /** @type {{ version?: string, note?: string } | undefined} */ (bag[KEY_UPDATE_READY]);
     ready = String(info?.version || '');
     part('note').textContent = [`v${ready}`, info?.note].filter(Boolean).join(' ');
-    button.hidden = !shouldShowUpdateReady({ running, ready, dismissed: bag[KEY_UPDATE_READY_DISMISSED] });
+    const later = [bag, kept].map((/** @type {any} */ b) => b?.[KEY_UPDATE_READY_DISMISSED]);
+    button.hidden = !later.every((dismissed) => shouldShowUpdateReady({ running, ready, dismissed }));
     if (button.hidden && panel.matches(':popover-open')) panel.hidePopover();
   };
   // 拡張の入れ替え直後は保存場所を読めない。案内が出ないだけで、画面はそのまま使える
@@ -57,10 +60,15 @@ export function createUpdateBadge(doc) {
 
   part('apply').addEventListener('click', () => void chrome.runtime.sendMessage({ type: APPLY_UPDATE_MSG }).catch(() => {}));
   part('later').addEventListener('click', () => {
-    void chrome.storage.local.set({ [KEY_UPDATE_READY_DISMISSED]: ready }).catch(() => {});
+    const version = ready;
+    if (!version) return;
+    button.hidden = true;
+    if (panel.matches(':popover-open')) panel.hidePopover();
+    const later = { [KEY_UPDATE_READY_DISMISSED]: version };
+    void chrome.storage.local.set(later).catch(() => chrome.storage.session?.set(later)).catch(() => {});
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes[KEY_UPDATE_READY] || changes[KEY_UPDATE_READY_DISMISSED])) repaint();
+    if ((area === 'local' || area === 'session') && (changes[KEY_UPDATE_READY] || changes[KEY_UPDATE_READY_DISMISSED])) repaint();
   });
   repaint();
   return { button, panel };

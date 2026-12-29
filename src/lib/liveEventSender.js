@@ -13,6 +13,32 @@
 import { planLiveEventBatch, shouldFlushLiveEvents } from './liveEventBatch.js';
 import { liveRowKey, mirrorRowToLiveEvent } from './liveEvents.js';
 
+/**
+ * 新着送信の HTTP 返事を、送り係が読む形にする。
+ * realtime:false は停止の合図。上限の 429 でも落とさない(ok が false でも止める側が読む)。
+ * 返事が壊れている・realtime が真偽値でないときは止めず、次の新着を試す。
+ * @param {{ httpOk?: boolean, json?: unknown }} reply
+ * @returns {{ ok: boolean, realtime?: boolean }}
+ */
+export function readLiveEventsPostReply(reply) {
+  const j = reply && typeof reply.json === 'object' && reply.json ? /** @type {Record<string, unknown>} */ (reply.json) : null;
+  if (j && j.realtime === false) {
+    const accepted = reply.httpOk === true && j.ok === true;
+    return accepted ? { ok: true, realtime: false } : { ok: false, realtime: false };
+  }
+  if (reply?.httpOk === true && j?.ok === true && j.realtime === true) return { ok: true, realtime: true };
+  return { ok: false };
+}
+
+/**
+ * この拍で新着を送ってよいか。同意が true で、視聴期限の内側だけ。
+ * @param {{ nowMs?: number, wantedUntilMs?: number, optedIn?: boolean }} a
+ * @returns {boolean}
+ */
+export function liveEventsTickEnabled(a) {
+  return a?.optedIn === true && Number(a?.nowMs) < Number(a?.wantedUntilMs);
+}
+
 /** 送った行の目印を覚えておく数(TAIL は20件なので十分)。 */
 const SENT_KEYS_MAX = 400;
 /** ためておく上限(送れない間に膨らまないように)。 */
@@ -35,7 +61,7 @@ export function createLiveEventSender(deps) {
   let pending = [];
   let lastFlushAt = 0;
   let inFlight = false;
-  /** サーバーが realtime:false を返したら、次に有効化されるまで送らない。 */
+  /** サーバーが realtime:false を返したら、次に有効化されるまで送らない。ok が false(上限の 429)でも同じ。 */
   let serverOff = false;
   const stats = { sends: 0, events: 0, dropped: 0, failed: 0 };
 
@@ -103,11 +129,12 @@ export function createLiveEventSender(deps) {
     inFlight = true;
     try {
       const r = await deps.post({ liveId, sendId: deps.newSendId(), events: plan.send, dropped: plan.dropped });
+      // 停止の合図は realtime:false だけ。送れなかった回(ok が false)でも、上限で断られた合図はここで受ける。
+      if (r && r.realtime === false) serverOff = true;
       if (r && r.ok) {
         stats.sends += 1;
         stats.events += plan.send.length;
         stats.dropped += plan.dropped;
-        if (r.realtime === false) serverOff = true;
       } else stats.failed += 1;
     } catch {
       stats.failed += 1;

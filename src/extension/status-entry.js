@@ -3770,7 +3770,7 @@ let _publishGzipOk = false;
 let _phoneVoiceTarget = null;
 const _phoneVoice = createPcPhoneVoice(() => _phoneVoiceTarget);
 /** v0.1.1757: サーバーに Ably のキーがあり、スマホが見ている間だけ、新着を3秒ごとにまとめて送る。 */
-const _liveEvents = createPcLiveEvents(() => _phoneVoiceTarget);
+const _liveEvents = createPcLiveEvents(() => _phoneVoiceTarget, () => _webPublishOptIn === true);
 async function uploadStatusSnapshot() {
   const creds = getPublishCredentials(getUploadConfig()); // v0.1.1731: 共有キー優先・無ければ利用者ごとの鍵
   if (!creds) {

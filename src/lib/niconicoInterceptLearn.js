@@ -130,6 +130,39 @@ function isAdOrRankingObject(rec) {
   return false;
 }
 
+/** @param {Record<string, unknown>} rec */
+function firstInterceptUid(rec) {
+  for (const k of INTERCEPT_UID_KEYS) {
+    if (rec[k] != null && String(rec[k]).trim()) return String(rec[k]).trim();
+  }
+  return '';
+}
+
+/**
+ * 同じコメント番号へ、あとから届いた名前と顔を足す。
+ * ユーザーIDが両方あって違う人なら、前の人の名前と顔は残さない。
+ * IDが同じ、または片方にIDが無いときだけ、空欄を埋める。
+ * @param {{ uid?: string, name?: string, av?: string }|null|undefined} prev
+ * @param {{ uid?: string, name?: string, av?: string }|null|undefined} next
+ * @returns {{ uid: string, name: string, av: string }}
+ */
+export function mergeInterceptPersonFields(prev, next) {
+  const prevUid = String(prev?.uid ?? '').trim();
+  const prevName = String(prev?.name ?? '').trim();
+  const prevAv = String(prev?.av ?? '').trim();
+  const nextUid = String(next?.uid ?? '').trim();
+  const nextName = String(next?.name ?? '').trim();
+  const nextAv = String(next?.av ?? '').trim();
+  if (nextUid && prevUid && nextUid !== prevUid) {
+    return { uid: nextUid, name: nextName, av: nextAv };
+  }
+  return {
+    uid: nextUid || prevUid,
+    name: nextName || prevName,
+    av: nextAv || prevAv
+  };
+}
+
 /**
  * 1オブジェクト（配列でない）について、従来 `dig` 内と同じキー走査でシグナルを返す。
  * @param {unknown} obj
@@ -185,6 +218,10 @@ export function collectInterceptSignalsFromObject(obj) {
       if (isAdOrRankingObject(ch)) {
         childAdOrRank = true;
       }
+      // 親がすでに別の人を指している入れ子からは、名前も顔も借りない。
+      const parentUid = uid != null ? String(uid).trim() : '';
+      const childUid = firstInterceptUid(ch);
+      if (parentUid && childUid && parentUid !== childUid) continue;
       if (no == null) {
         for (const k of INTERCEPT_NO_KEYS) {
           if (ch[k] != null) {

@@ -86,6 +86,30 @@ describe('更新の案内(右上の赤い数字つきのアイコン)', () => {
     await settle();
     expect(a.button.hidden).toBe(false);
   });
+  it('「あとで」の保存が失敗しても、案内は閉じて次に開いても出ない', async () => {
+    bag[KEY_UPDATE_READY] = { version: '0.1.10', note: '' };
+    bag[KEY_UPDATE_READY_DISMISSED] = '0.1.9'; // 前の版の「あとで」が残っている
+    const session = {};
+    chrome.storage.local.set = async () => { throw new Error('quota'); };
+    chrome.storage.session = {
+      get: async (keys) => {
+        const list = Array.isArray(keys) ? keys : [keys];
+        return Object.fromEntries(list.filter((k) => k in session).map((k) => [k, session[k]]));
+      },
+      set: async (o) => Object.assign(session, o)
+    };
+    const { button, panel } = mount();
+    await settle();
+    expect(button.hidden).toBe(false);
+    press(panel, 'later');
+    await settle();
+    expect(button.hidden).toBe(true);
+    expect(session[KEY_UPDATE_READY_DISMISSED]).toBe('0.1.10');
+    document.body.innerHTML = '';
+    const again = mount();
+    await settle();
+    expect(again.button.hidden).toBe(true);
+  });
   it('「更新する」で裏方が読み込み直す', async () => {
     listenForStoreUpdate();
     press(mount().panel, 'apply');

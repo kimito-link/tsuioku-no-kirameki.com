@@ -25,7 +25,8 @@ import {
 } from '../lib/ndgrViewBasePick.js';
 import {
   collectInterceptSignalsFromObject,
-  extractLearnUsersFromNicoUserIconUrlsInString
+  extractLearnUsersFromNicoUserIconUrlsInString,
+  mergeInterceptPersonFields
 } from '../lib/niconicoInterceptLearn.js';
 import { recordUnforwardedInterceptJsonForProbe } from '../lib/interceptVisitorProbeDebug.js';
 /*
@@ -383,12 +384,7 @@ import {
       });
     }
     const prev = batch.get(no);
-    const prevUid = String(prev?.uid || '').trim();
-    const prevName = String(prev?.name || '').trim();
-    const prevAv = String(prev?.av || '').trim();
-    const nextUid = uid || prevUid;
-    const nextName = name || prevName;
-    const nextAv = av || prevAv;
+    const { uid: nextUid, name: nextName, av: nextAv } = mergeInterceptPersonFields(prev, { uid, name, av });
     batch.set(no, {
       ...(nextUid ? { uid: nextUid } : {}),
       ...(nextName ? { name: nextName } : {}),

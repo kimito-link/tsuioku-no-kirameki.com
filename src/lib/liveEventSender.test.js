@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLiveEventSender } from './liveEventSender.js';
+import { createLiveEventSender, liveEventsTickEnabled, readLiveEventsPostReply } from './liveEventSender.js';
 import {
   buildLiveEventsTail,
   LIVE_EVENTS_TAIL_MIN_MS,
@@ -92,6 +92,42 @@ describe('liveEventSender: 3秒ごとに新着だけをまとめて送る(v0.1.1
     await s2.tick({ enabled: true, nowMs: 10_000 });
     expect(s2.stats().failed).toBe(1);
     expect(s2.stats().pending).toBe(0);
+  });
+
+  it('上限で断られた返事(ok:false かつ realtime:false)のあとは、次の新着を送らない', async () => {
+    const post = vi.fn(async () => ({ ok: false, realtime: false }));
+    const s = createLiveEventSender({ post, newSendId: () => 'send-0001' });
+    s.ingest({ liveId: 'lv1', rows: [] });
+    s.ingest({ liveId: 'lv1', rows: [row(1)] });
+    await s.tick({ enabled: true, nowMs: 10_000 });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(s.stats().failed).toBe(1);
+    expect(s.stats().pending).toBe(0);
+    s.ingest({ liveId: 'lv1', rows: [row(1), row(2)] });
+    await s.tick({ enabled: true, nowMs: 20_000 });
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('readLiveEventsPostReply: 上限で断られた合図を落とさない', () => {
+  it('realtime:false は 200 でも 429 でも停止の合図。壊れた返事と、まだ送れと書いてある失敗は止めない', () => {
+    expect(readLiveEventsPostReply({ httpOk: true, json: { ok: true, realtime: true } })).toEqual({ ok: true, realtime: true });
+    expect(readLiveEventsPostReply({ httpOk: true, json: { ok: true, realtime: false } })).toEqual({ ok: true, realtime: false });
+    expect(readLiveEventsPostReply({ httpOk: false, json: { ok: false, error: 'events_quota', realtime: false } })).toEqual({ ok: false, realtime: false });
+    expect(readLiveEventsPostReply({ httpOk: false, json: { ok: false, error: 'events_month_quota', realtime: false } })).toEqual({ ok: false, realtime: false });
+    expect(readLiveEventsPostReply({ httpOk: false, json: { ok: false, error: 'ably_failed', realtime: true } })).toEqual({ ok: false });
+    expect(readLiveEventsPostReply({ httpOk: true, json: null })).toEqual({ ok: false });
+    expect(readLiveEventsPostReply({ httpOk: false, json: { ok: false, error: 'unauthorized' } })).toEqual({ ok: false });
+  });
+});
+
+describe('liveEventsTickEnabled: 同意と視聴期限', () => {
+  it('同意が true で視聴期限の内側だけ送る', () => {
+    expect(liveEventsTickEnabled({ nowMs: 1000, wantedUntilMs: 5000, optedIn: true })).toBe(true);
+    expect(liveEventsTickEnabled({ nowMs: 1000, wantedUntilMs: 5000, optedIn: false })).toBe(false);
+    expect(liveEventsTickEnabled({ nowMs: 1000, wantedUntilMs: 5000 })).toBe(false);
+    expect(liveEventsTickEnabled({ nowMs: 5000, wantedUntilMs: 5000, optedIn: true })).toBe(false);
+    expect(liveEventsTickEnabled({ nowMs: 1000, wantedUntilMs: 5000, optedIn: /** @type {any} */ ('true') })).toBe(false);
   });
 });
 

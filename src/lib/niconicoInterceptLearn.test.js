@@ -115,6 +115,46 @@ describe('collectInterceptSignalsFromObject', () => {
     ]);
   });
 
+  it('親コメントの人と、入れ子の別の人の名前・顔を混ぜない', () => {
+    const { enqueues, learnUsers } = collectInterceptSignalsFromObject({
+      no: '1',
+      user_id: '11111',
+      user: { userId: '99999', nickname: '配信者', iconUrl: 'https://cdn.example/caster.jpg' }
+    });
+    expect(learnUsers).toEqual([]);
+    expect(enqueues).toEqual([{ no: '1', uid: '11111', name: '', av: '' }]);
+  });
+
+  it('同じ人の入れ子(同じID)の名前と顔は足す', () => {
+    const { enqueues } = collectInterceptSignalsFromObject({
+      no: '2',
+      user_id: '11111',
+      user: { userId: '11111', nickname: '本人', iconUrl: 'https://cdn.example/self.jpg' }
+    });
+    expect(enqueues).toEqual([
+      { no: '2', uid: '11111', name: '本人', av: 'https://cdn.example/self.jpg' }
+    ]);
+  });
+
+  it('IDの無い入れ子は、そのコメントの人の名前と顔として足す', () => {
+    const { enqueues } = collectInterceptSignalsFromObject({
+      no: '3',
+      user_id: '11111',
+      user: { nickname: '本人', iconUrl: 'https://cdn.example/self.jpg' }
+    });
+    expect(enqueues).toEqual([
+      { no: '3', uid: '11111', name: '本人', av: 'https://cdn.example/self.jpg' }
+    ]);
+  });
+
+  it('コメントの人と、兄弟の別の人のアイコンを混ぜない', () => {
+    const { enqueues } = collectInterceptSignalsFromObject({
+      chat: { commentNo: '4', user_id: '11111', name: '視聴者' },
+      user: { userId: '99999', nickname: '配信者', iconUrl: 'https://cdn.example/caster.jpg' }
+    });
+    expect(enqueues).toEqual([{ no: '4', uid: '11111', name: '視聴者', av: '' }]);
+  });
+
   it('ネストした子オブジェクトに広告キーが含まれている場合も enqueue をブロックする', () => {
     const { enqueues, learnUsers } = collectInterceptSignalsFromObject({
       no: '6',
