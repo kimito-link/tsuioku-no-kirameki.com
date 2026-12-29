@@ -5310,6 +5310,20 @@
       ]
     },
     {
+      "file": "src/lib/niconicoInterceptLearn.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/nlsInterceptAuth.js",
       "featureCount": 3,
       "features": [
@@ -7917,18 +7931,6 @@
     },
     {
       "file": "src/lib/niconico/nicoVideoComments.js",
-      "featureCount": 2,
-      "features": [
-        "page-intercept",
-        "popup"
-      ],
-      "labels": [
-        "ページ傍受",
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/niconicoInterceptLearn.js",
       "featureCount": 2,
       "features": [
         "page-intercept",

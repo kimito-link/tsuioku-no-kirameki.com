@@ -51,7 +51,7 @@
   - `src/lib/ndgrViewBasePick.js`
 - **コメント重複除去(NDGR)** — 再送/再接続/relay overlap の重複を liveId+messageId の canonical key で排除
   - `src/lib/ndgrMessageDedupe.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 72</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 73</summary>
 
 - `extension-youtube/content-chat.js` — YouTube Live チャット欄 DOM の監視・コメント取得バンドル
 - `extension-youtube/src/background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
@@ -122,6 +122,7 @@
 - `src/lib/swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
 - `src/lib/twitch/twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
 - `src/lib/userIdPreference.js` — コメント記録まわり: userId の「観測強度」（数字 ID を匿名系より優先する等）
+- `src/lib/youtube/ytBackfillPick.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
 - `tests/helpers/pageInterceptHarness.js` — 本物の src/extension/page-intercept-entry.js を試験の中で読み込むときの、後片付けの共通の手順。
 - `tests/helpers/wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
@@ -1583,7 +1584,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 587</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 588</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1695,6 +1696,7 @@
 - `scripts/lib/hold-video.mjs` — 短い動画は見ている間に終わり、YouTube が次の動画へ自動で移る(確かめている動画が変わる)。止めておく
 - `scripts/lib/influence-flow.mjs` — 重さの計器(measure-*-load.mjs)で共用: コメントした人の人数(フォロワー数)が次々届く配信を再現する。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
+- `scripts/lib/page-numbers.mjs` — ページ自身が見せている数(いいね・コメント数・フォロワー・視聴者数・ギフト)と、追憶が出す数を突き合わせる部品。
 - `scripts/lib/single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
 - `scripts/lib/unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
@@ -2179,7 +2181,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (6版)
+### 💾 記録件数 (7版)
+- `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
 - `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました
 - `v0.1.2693` 2026-12-29 — 記録を読めなかったときの件数表示を直しました
@@ -2197,6 +2200,7 @@
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
 - `v0.1.2704` 2026-12-29 — 会場の数字が消えるのを直しました
 - `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
 - `v0.1.2701` 2026-12-29 — コメントがオフのリールで、押すよう案内しないように
@@ -2209,7 +2213,6 @@
 - `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2687` 2026-12-29 — 動画のページでも影響力の順位が出ます
-- `v0.1.2686` 2026-12-28 — 動画を送った直後の「記録」の数が早く出ます
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました

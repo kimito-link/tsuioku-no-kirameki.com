@@ -207,7 +207,7 @@
 | `KEY_VOICE_READ_NAME_ENABLED` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_SKIP_SYMBOLS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_WEAK_PC` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
-| `KEY_WEB_PUBLISH_OPT_IN` | extension/status-entry.js | extension/status-entry.js |
+| `KEY_WEB_PUBLISH_OPT_IN` | extension/status-entry.js | extension/status-entry.js<br>extension/statusDeviceCred.js |
 | `KEY_YT_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
 | `fn:adObservationStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/venueBar.js |
 | `fn:backfillHeartbeatKey` | extension/content-entry.js | — |
