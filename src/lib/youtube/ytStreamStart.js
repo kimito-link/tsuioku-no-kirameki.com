@@ -65,9 +65,10 @@ export function startMsFromTimestampBlob(raw, nowMs, videoId) {
  * 視聴ページの説明欄の文が「配信は終わった」と言っているか。配信中は「…にライブ配信開始」、終わると「…にライブ配信」に変わる。
  *   新しい録画は「4 時間前にライブ配信」、日がたつと「2026/12/28 にライブ配信」と日付で出る(2026-12-29 会社PC。日付の形を見ていなかったので、
  *   ページを開いている間、録画のチャットの取り込みが始まらなかった)。
+ *   チャットのリプレイがあるプレミア公開の動画は「2026/12/28 に公開済み」と出る。
  * @param {unknown} text
  */
 export function ytTextSaysStreamEnded(text) {
   const flat = String(text || '').replace(/\s+/g, ' ');
-  return /(?:\d+ ?(?:分|時間|日|週間|か月|ヶ月|年)前|\d{4}\/\d{1,2}\/\d{1,2}) ?にライブ配信(?!開始|予定)/.test(flat) || /Streamed live/i.test(flat);
+  return /(?:\d+ ?(?:分|時間|日|週間|か月|ヶ月|年)前|\d{4}\/\d{1,2}\/\d{1,2}) ?に(?:ライブ配信(?!開始|予定)|(?:プレミア)?公開済み)/.test(flat) || /Streamed live|\bPremiered\b/i.test(flat);
 }
