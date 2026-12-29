@@ -46,6 +46,8 @@ const MATCH_PATTERNS = [
   'http://localhost:3456/*'
 ];
 const KEY_AUTO_BACKUP_STATE = 'nls_auto_backup_state';
+// 控えを作った位置。書くのはここだけ。件数と時刻の台帳(上の鍵)は視聴ページが書くので、こちらからは書き戻さない
+const KEY_AUTO_BACKUP_CURSOR = 'nls_auto_backup_cursor';
 const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
 /** 配置未保存プロファイル向け: install または update で true → content が一度だけ書込 */
 const KEY_INSTALL_PANEL_PLACEMENT_PENDING = 'nls_install_panel_placement_pending_v1';
@@ -831,49 +833,44 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   };
 }
 
+/** @type {Promise<void>} 遅い PC で前の周期が終わる前に次の周期が来ても、重ねて動かさない */
+let autoBackupCycleChain = Promise.resolve();
+function runAutoBackupCycleQueued() {
+  autoBackupCycleChain = autoBackupCycleChain.then(runAutoBackupCycle).catch(() => {});
+  return autoBackupCycleChain;
+}
+
 async function runAutoBackupCycle() {
-  const bag = await chrome.storage.local.get([KEY_AUTO_BACKUP_STATE, KEY_LAST_WATCH_URL]);
+  const bag = await chrome.storage.local.get([KEY_AUTO_BACKUP_STATE, KEY_AUTO_BACKUP_CURSOR, KEY_LAST_WATCH_URL]);
   const state = normalizeAutoBackupState(bag[KEY_AUTO_BACKUP_STATE]);
+  const cursor = bag[KEY_AUTO_BACKUP_CURSOR] || {};
   const lastWatchUrl = String(bag[KEY_LAST_WATCH_URL] || '').trim();
   const entries = Object.entries(state.lives).sort(
     (a, b) => (Number(a[1]?.updatedAt) || 0) - (Number(b[1]?.updatedAt) || 0)
   );
   if (!entries.length) return;
 
-  const results = [];
+  /** 台帳に残っている配信の位置だけを持ち越す @type {Record<string, { at: number, updatedAt: number, count: number }>} */
+  const next = {};
+  let changed = false;
   for (const [liveId, meta] of entries) {
+    // 位置がまだ無い配信は、台帳にある前の版の印から始める(更新した直後に全部を作り直さない)
+    const lastBackedUpdatedAt = Number(cursor[liveId]?.updatedAt) || meta.lastBackedUpdatedAt;
+    if (cursor[liveId]) next[liveId] = cursor[liveId];
     try {
-      const done = await backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl);
-      if (done) results.push(done);
+      const done = await backupLiveCommentsIfNeeded(liveId, { ...meta, lastBackedUpdatedAt }, lastWatchUrl);
+      if (!done) continue;
+      next[liveId] = { at: done.backupAt, updatedAt: done.backedUpdatedAt, count: done.backupCount };
+      changed = true;
     } catch {
       // no-op
     }
   }
-  if (!results.length) return;
+  if (!changed) return;
 
-  const freshBag = await chrome.storage.local.get(KEY_AUTO_BACKUP_STATE);
-  const freshState = normalizeAutoBackupState(freshBag[KEY_AUTO_BACKUP_STATE]);
-  let changed = false;
-  for (const res of results) {
-    const cur = freshState.lives[res.liveId];
-    if (!cur) continue;
-    freshState.lives[res.liveId] = {
-      ...cur,
-      lastBackupAt: Math.max(Number(cur.lastBackupAt) || 0, res.backupAt),
-      lastBackedUpdatedAt: Math.max(
-        Number(cur.lastBackedUpdatedAt) || 0,
-        res.backedUpdatedAt
-      ),
-      lastBackupCount: Math.max(0, Number(res.backupCount) || 0)
-    };
-    changed = true;
-  }
-  if (changed) {
-    await chrome.storage.local.set({
-      [KEY_AUTO_BACKUP_STATE]: freshState
-    });
-  }
-  await pruneAutoBackupSnapshotsToLives(Object.keys(freshState.lives));
+  await chrome.storage.local.set({ [KEY_AUTO_BACKUP_CURSOR]: next });
+  const fresh = normalizeAutoBackupState((await chrome.storage.local.get(KEY_AUTO_BACKUP_STATE))[KEY_AUTO_BACKUP_STATE]);
+  await pruneAutoBackupSnapshotsToLives(Object.keys(fresh.lives));
 }
 
 async function queryTargetTabs() {
@@ -1365,7 +1362,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
   if (alarm?.name === AUTO_BACKUP_ALARM) {
     void purgeExpiredFollowingLists();
-    void runAutoBackupCycle();
+    void runAutoBackupCycleQueued();
     return;
   }
   if (alarm?.name === AUTOPATROL_ALARM) {

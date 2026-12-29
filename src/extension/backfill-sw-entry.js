@@ -15,6 +15,9 @@ import {
   isSwBackfillStagedForLive,
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
+import { parkRowsForCapturedLive } from '../lib/persistRowLiveIdRoute.js';
+import { commitFoldedStagedRows } from '../lib/swBackfillStagingFold.js';
+import { createLiveWriteChain } from '../lib/liveWriteChain.js';
 import { KEY_BACKFILL_PROGRESS } from '../lib/storageKeys.js';
 import { shouldScheduleBackfillTransientRetry } from '../lib/backfillTransientRetry.js';
 import { calculateBackfillRetryDelayMs } from '../lib/backfillRetryBackoff.js';
@@ -32,6 +35,14 @@ const STAGING_WRITE_INTERVAL_MS = 2_500;
 const KEY_SW_PROGRESS = 'nls_backfill_sw_progress_v1';
 
 const crawlRegistry = new Map();
+// 取り置き(nls_swbf_staged_<lv>)の読み書きは、この SW の中の配信ごと1本だけ。
+// タブが直接 storage へ書くと、遅い PC では後の書き込みが先のコメントを消す。
+const enqueueStagedWrite = createLiveWriteChain();
+const stagedStorage = {
+  get: async (key) => (await chrome.storage.local.get(key))?.[key],
+  set: (key, value) => chrome.storage.local.set({ [key]: value }),
+  remove: (key) => chrome.storage.local.remove(key)
+};
 const pendingRetry = new Map();
 let lastFinished = null;
 
@@ -106,6 +117,10 @@ async function sendRowsToTab(tabId, lid, rows) {
 
 // 取り置き本体が 30,000 行を超えた古い行は spill の鍵へ移る(buildSwBackfillStagedWrite)。items を1回で書く。
 async function writeStagedRows(lid, stagedRows, stopReason) {
+  return enqueueStagedWrite(lid, () => writeStagedRowsNow(lid, stagedRows, stopReason));
+}
+
+async function writeStagedRowsNow(lid, stagedRows, stopReason) {
   const key = swBackfillStagedKey(lid);
   if (!stagedRows.length) {
     const bag = await chrome.storage.local.get(key);
@@ -409,7 +424,54 @@ function startSwCrawl(crawlArgs) {
   return resolution;
 }
 
+function stagedKeyOrThrow(lid, storageKey) {
+  const key = swBackfillStagedKey(lid);
+  if (!lid || storageKey !== key) throw new Error('bad staged key');
+  return key;
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && (msg.type === 'nls_park_staged_rows' || msg.type === 'nls_fold_staged_rows')) {
+    if (!sender || sender.id !== chrome.runtime.id) {
+      try { sendResponse({ ok: false }); } catch { /* no-op */ }
+      return false;
+    }
+    const lid = normalizeSwLid(msg.lid ?? '');
+    const work = enqueueStagedWrite(lid, async () => {
+      const key = stagedKeyOrThrow(lid, msg.storageKey);
+      if (msg.type === 'nls_park_staged_rows') {
+        const rows = Array.isArray(msg.rows) ? msg.rows : [];
+        const n = await parkRowsForCapturedLive({
+          lid,
+          rows,
+          storageKey: key,
+          storage: stagedStorage,
+          now: Number(msg.now) || Date.now()
+        });
+        return { ok: true, n };
+      }
+      if (msg.op === 'remove') {
+        const removeKey = String(msg.removeKey || '');
+        if (!removeKey.startsWith(key)) throw new Error('bad spill key');
+        await stagedStorage.remove(removeKey);
+        return { ok: true, outcome: 'remainder', remaining: 1 };
+      }
+      const committed = await commitFoldedStagedRows({
+        storage: stagedStorage,
+        lid,
+        storageKey: key,
+        foldedIdentities: msg.foldedIdentities,
+        goneSpills: msg.goneSpills
+      });
+      return { ok: true, outcome: committed.outcome, remaining: committed.remaining };
+    });
+    work.then((result) => {
+      try { sendResponse(result); } catch { /* port closed */ }
+    }).catch(() => {
+      try { sendResponse({ ok: false }); } catch { /* port closed */ }
+    });
+    return true;
+  }
   if (!msg || msg.type !== 'nls_backfill_sw_start' &&
       msg.type !== 'nls_backfill_sw_status') {
     return false;

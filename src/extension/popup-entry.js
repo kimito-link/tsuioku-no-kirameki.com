@@ -42,6 +42,7 @@ import {
   sanitizeInstantPushRows,
   toInstantPushDisplayEntry,
   mergeInstantPushBuffer,
+  retainSentAtForBufferedRows,
   composeDisplayEntriesWithInstantPush,
   computeInstantPushGapAverage,
   NLS_LIVE_COMMENT_PUSH_NONCE_PARAM } from '../lib/instantCommentPush.js';
@@ -5840,6 +5841,7 @@ function repaintStoryUserLaneWithInstantPushBuffer() {
   // 正規到着済み行は mergeInstantPushBuffer 側で既に間引かれているはずだが、呼び出しタイミングの
   // ズレに備えてここでも confirmedEntries と突合してから合成する(冪等)。
   _instantPushBuffer = mergeInstantPushBuffer(_instantPushBuffer, baseStorageRows, []);
+  retainSentAtForBufferedRows(_instantPushSentAtByCommentNo, _instantPushBuffer);
   if (!_instantPushBuffer.length) return;
   const mergedEntries = composeDisplayEntriesWithInstantPush(baseEntries, _instantPushBuffer);
   const mergedStorageRows = composeDisplayEntriesWithInstantPush(baseStorageRows, _instantPushBuffer);
@@ -5933,6 +5935,7 @@ function handleInstantCommentPushMessage(event) {
     ? STORY_SOURCE_STATE.storageRowsForCurrentLive
     : [];
   _instantPushBuffer = mergeInstantPushBuffer(_instantPushBuffer, baseStorageRows, displayEntries);
+  retainSentAtForBufferedRows(_instantPushSentAtByCommentNo, _instantPushBuffer);
   // robust-arch Phase 0: 配達 gap は sentAt が実際に載っていたときだけ計測する
   //   (fallback の Date.now() を使ったときは 0 になり無意味なので載せない=嘘をつかない)。
   let deliveryGapDelta = {};
@@ -8159,6 +8162,7 @@ function syncStorySourceEntries(liveId, displayList, storageRowsForLane, opts = 
   //   連結する(記録・鏡・集計・演出/音のトリガには使わない=composeDisplayEntriesWithInstantPush は
   //   表示配列を組み立てるだけの純関数)。INLINE_EMBED_WATCH 以外はバッファが常に空なので無変更。
   _instantPushBuffer = mergeInstantPushBuffer(_instantPushBuffer, confirmedStorageRows, []);
+  retainSentAtForBufferedRows(_instantPushSentAtByCommentNo, _instantPushBuffer);
   STORY_SOURCE_STATE.entries = composeDisplayEntriesWithInstantPush(list, _instantPushBuffer);
   STORY_SOURCE_STATE.storageRowsForCurrentLive = composeDisplayEntriesWithInstantPush(
     confirmedStorageRows,

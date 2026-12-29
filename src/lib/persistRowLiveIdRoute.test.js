@@ -8,6 +8,7 @@ import {
 } from './persistRowLiveIdRoute.js';
 import { swBackfillStagedKey } from './swBackfillStaging.js';
 import { foldSwBackfillStagingOnce } from './swBackfillStagingFold.js';
+import { createLiveWriteChain } from './liveWriteChain.js';
 
 /** chrome.storage.local の代わり(get/set だけ)。 */
 function memoryStorage() {
@@ -110,6 +111,38 @@ describe('保存待ちの行は拾った配信の記録へ書く(配信を移っ
     await p.coalescer.flush();
     expect(p.records.lv200).toBeUndefined();
     expect(/** @type {any} */ (p.storage.bag.get('nls_swbf_staged_lv100')).rows).toHaveLength(1);
+  });
+
+  it('同時に取り置くと、両方のコメントが残る', async () => {
+    const storage = memoryStorage();
+    let active = 0;
+    let maxActive = 0;
+    const rawGet = storage.get;
+    storage.get = async (key) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((r) => setTimeout(r, 20));
+      try {
+        return await rawGet(key);
+      } finally {
+        active -= 1;
+      }
+    };
+    const enqueue = createLiveWriteChain();
+    const park = (rows, now) => enqueue('lv100', () => parkRowsForCapturedLive({
+      lid: 'lv100',
+      rows,
+      storageKey: swBackfillStagedKey('lv100'),
+      storage,
+      now
+    }));
+    await Promise.all([
+      park([{ commentNo: '1', text: 'タブA' }], 1),
+      park([{ commentNo: '2', text: 'タブB' }], 2)
+    ]);
+    expect(maxActive).toBe(1);
+    const staged = /** @type {any} */ (storage.bag.get('nls_swbf_staged_lv100'));
+    expect(staged.rows.map((/** @type {any} */ r) => r.text).sort()).toEqual(['タブA', 'タブB']);
   });
 
   it('取り置きは既にある行(SW の取り置き)を消さずに足す', async () => {

@@ -171,7 +171,8 @@ const SELF_WRITTEN_PATTERNS = Object.freeze([
    *   書くので、未登録だと「コメントだけの変化」にならず、間引きを素通りして保存のたびに全体を描き直していた
    *   (記録10万件・60秒の描き直し 153回のうち 98回)。
    */
-  /^nls_auto_backup_state$/
+  /^nls_auto_backup_state$/,
+  /^nls_auto_backup_cursor$/
 ]);
 
 /**
