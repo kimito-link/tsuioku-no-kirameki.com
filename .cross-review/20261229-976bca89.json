@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "976bca89a8a3a005516371db216db7301bed327c",
+  "base": "813fe76bf23c4bc6cf2510d068ce693291b0444a",
+  "at": "2026-12-29T03:09:03+00:00",
+  "fixedBy": "claude",
+  "what": "紹介ページの全部の機能の一覧と見守り機能の節",
+  "why": "見守り機能がページで目に付かなかった",
+  "focus": "書いてあることが拡張の動きと合っているか",
+  "files": [
+    ".cross-review/20261229-09d135ca.json",
+    ".cross-review/20261229-d80b2ca8.json",
+    ".cross-review/20261229-f120d394.json",
+    "scripts/lp-feature-controls.json",
+    "scripts/lp-shots-watch-over.mjs",
+    "src/lib/lpFeatureList.test.js",
+    "tests/e2e/lp-preview.spec.js",
+    "tsuioku-no-kirameki/assets/css/lp-sections.css",
+    "tsuioku-no-kirameki/assets/js/lp-moved.js",
+    "tsuioku-no-kirameki/assets/js/site-chrome-lp.js",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/images/lp/feature-watch-over-off.webp",
+    "tsuioku-no-kirameki/images/lp/feature-watch-over-on.webp",
+    "tsuioku-no-kirameki/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
