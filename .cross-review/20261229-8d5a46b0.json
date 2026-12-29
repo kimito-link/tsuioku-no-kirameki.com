@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "8d5a46b091bd8e691149ade59049cfd2ccaa1f22",
+  "base": "5da79b5baba0b1ecbacd2be810e00de5338a7657",
+  "at": "2026-12-29T08:45:07+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析(詳しい分析)の注記・見出し・表から開発用の名前と社内の番号を外した: （ラテラル分析 L1〜L15）、再生位置（vpos）→再生位置、latency→までの間隔、liveId→配信、base N 名→N 名、userId→ID、watch/comment/gift→番組メニューの来場・コメント・ギフトの数、（schemaVersion・report 形式）を削除、応援者パワー診断の (pNN) を削除、Tier 判定/score→階級の判定/スコア",
+  "why": "使う人に開発用の名前・社内の番号がそのまま見えていた(#2355 の作者が見つけた)",
+  "focus": "数字・章の並びが変わっていないか(24出力・スナップショット4つは字を戻すと旧と一致)、ほかの章の字を巻き込んでいないか、#2367 と同じファイルで重ならないか",
+  "files": [
+    ".pending-changelog/report-developer-words.md",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingDeveloperWords.test.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "tests/e2e/marketing-developer-words.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
