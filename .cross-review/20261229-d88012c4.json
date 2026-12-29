@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "d88012c4b28bf1c0bcefcb8644651e934c9bfc3b",
+  "base": "b07a5c76b666c0e976c6eb654bdc8c4488dbe7d9",
+  "at": "2026-12-29T09:27:15+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析(詳しい分析)の注記・見出し・表から開発用の名前と社内の番号を外した(ラテラル分析 L1〜L15・vpos・latency・liveId・base N 名・userId・watch/comment/gift・schemaVersion・(pNN)・Tier/score)。#2367 が入った master を取り込み、ハッシュの控え24出力を作り直した",
+  "why": "使う人に開発用の名前・社内の番号がそのまま見えていた",
+  "focus": "数字・章の並びが変わっていないか、#2367 の「円」「合計」の字を巻き込んでいないか",
+  "files": [
+    ".cross-review/20261229-8d5a46b0.json",
+    ".pending-changelog/report-developer-words.md",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingDeveloperWords.test.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "tests/e2e/marketing-developer-words.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
