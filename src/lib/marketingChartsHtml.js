@@ -1669,7 +1669,8 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined,
         analysis.totals.totalPoints > 0
           ? giftAmountText(analysis.totals.totalPoints, view)
           : '—',
-      hint: view ? unitHeading : '重複を避けるため送り主別の最大値を採用'
+      // 単位は数のほうに付く(「600 Bits」)。YouTube だけは円にそろえた推定なので列名「円換算（推定）」を残す
+      hint: view ? (view.pointEstimate ? unitHeading : 'このPCの記録に残った合計') : '重複を避けるため送り主別の最大値を採用'
     },
     // ニコ生以外は公式の累計が取れないので出さない
     ...(view ? [] : [{
