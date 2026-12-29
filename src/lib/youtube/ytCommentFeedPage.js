@@ -11,6 +11,7 @@
 //     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
 //     ★開いただけでは何も送らない(合図が来たときだけ)。
 import { parseYtCommentNextPage, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
+import { VIDEO_FEED_COMMENTS_OFF } from '../videoWatch/videoCommentFeedBar.js';
 import { ytVideoIdFromCommentContinuation } from './ytChatContinuationVideoId.js';
 import { YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 
@@ -170,6 +171,12 @@ export function createYtCommentFeedPage(deps) {
         // 移動直後は前の動画の続きだけ残ることがある。今の動画を読み終えたことにしない。
         mode = '';
         error = 'failed';
+        post([]);
+        return;
+      }
+      if (first.off) {
+        mode = '';
+        error = VIDEO_FEED_COMMENTS_OFF;
         post([]);
         return;
       }

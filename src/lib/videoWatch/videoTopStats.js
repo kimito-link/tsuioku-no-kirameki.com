@@ -12,7 +12,7 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { VIDEO_FEED_COMMENTS_OFF, videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { videoCardRecordedCount } from './videoSurfaceRoster.js';
@@ -152,7 +152,7 @@ const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mix
 export function videoRecordedHowTo(card, recorded) {
   const c = card && typeof card === 'object' ? card : {};
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
-  if (c.isShorts === true) return '💬を開くと増える';
+  if (c.isShorts === true && c.commentFeed?.error !== VIDEO_FEED_COMMENTS_OFF) return '💬を開くと増える';
   // 2026-12-07(りんく「全部プラットフォームがいいです」): 続きを読む仕組み(commentFeed)があるサービスは、
   //   YouTube と同じく読み込みの状態をそのまま言う。サービスの壁で止まるときだけ、その理由を言う。
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;

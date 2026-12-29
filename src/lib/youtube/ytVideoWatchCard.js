@@ -23,7 +23,7 @@ import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFact
 import { videoCommentRowsForStore, videoCommentReadCount, videoCommentReadReplyCount } from '../videoWatch/videoCommentRows.js';
 import { videoCardRecordedCount, videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
-import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
+import { videoGridEmptyHint, videoGridHintWhileFeed, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 import { videoCommentFeedLine, videoCommentFeedMore, videoCommentFeedBarHtml } from '../videoWatch/videoCommentFeedBar.js';
 
 /** カードの見出し */
@@ -127,7 +127,7 @@ export function buildYtVideoWatchCardModel(input) {
   const unreadReplies = ytUnreadReplyCount(src.videoComments);
   let matchSummary = '';
   if (videoAuthorCount === 0) {
-    matchSummary = emptyHint;
+    matchSummary = videoGridHintWhileFeed(emptyHint, src.commentFeed);
   } else if (streamCount === 0) {
     matchSummary = `いま見えているコメントの投稿者は ${videoAuthorCount.toLocaleString('ja-JP')} 人です。`;
   } else if (overlap.matchedCount === 0) {

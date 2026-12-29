@@ -21,7 +21,7 @@ const WALK_DEPTH = 12;
  *   postedAtMs: number, likeCount: number | null, replyCount: number | null, verified: boolean }} IgComment
  * @typedef {{ mediaId: string, rows: IgComment[], hasMore: boolean | null, total: number | null, signedOut?: boolean }} IgCommentPage
  * @typedef {{ code: string, mediaId: string, caption: string, postedAtMs: number, views: number | null, likes: number | null,
- *   comments: number | null, username: string, name: string, avatarUrl: string }} IgPost
+ *   comments: number | null, username: string, name: string, avatarUrl: string, commentsOff?: true }} IgPost
  */
 
 /** @param {unknown} v @returns {any} */
@@ -262,6 +262,7 @@ function postOf(m) {
     views: hidden ? null : count(m.play_count) ?? count(m.view_count),
     likes: hidden ? null : count(m.like_count),
     comments: count(m.comment_count),
+    ...(m.comments_disabled === true ? { commentsOff: true } : {}),
     username: String(user.username),
     name: String(user.full_name || '').trim(),
     avatarUrl: safeIgImageUrl(user.profile_pic_url),

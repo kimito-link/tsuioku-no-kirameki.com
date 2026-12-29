@@ -241,6 +241,38 @@ test('コメントが最初から全部ページに入っている投稿では�
   await expect(venue.locator('.nlsb-vgrid-more')).toHaveText('すべて表示しました', { timeout: 10_000 });
 });
 
+test('投稿した人がコメントをオフにしているリールでは、横の欄も会場もオフだと言い、「まだ」と言わない', async ({ context }) => {
+  test.setTimeout(90_000);
+  const off = { ...media(REEL, '朝の山', 0), comments_disabled: true };
+  const whole = `<!doctype html><meta charset="utf-8"><title>Instagram</title><script type="application/json">${JSON.stringify({ items: [off] })}</script>`;
+  await context.route(/^https:\/\/(?!127)/, (r) => (r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: whole }) : r.abort()));
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
+  const page = await context.newPage();
+  await page.goto(`https://www.instagram.com/owner.san/reel/${REEL.code}/`);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 390, height: 900 });
+  await panel.goto(`${sw.url().replace(/\/[^/]*$/, '')}/sidepanel.html`);
+  await page.bringToFront();
+  const pop = panel.frameLocator('iframe[data-nl-src]').locator('body');
+  await expect(pop).toContainText('コメントはオフになっています', { timeout: 30_000 });
+  await expect(pop).not.toContainText('まだコメントがありません');
+  await page.locator('#nlsb-venue-root .nlsb-toggle').click();
+  const venue = page.locator('#nlsb-venue-root');
+  await expect(venue).toContainText('コメントはオフになっています', { timeout: 30_000 });
+  // 待っても出ないので「読み込み中」を回し続けない
+  await expect(venue.locator('.nlsb-loading-center')).toBeHidden({ timeout: 5000 });
+  await page.waitForTimeout(3000);
+  const seen = await venue.evaluate((el) => /** @type {HTMLElement} */ (el).innerText);
+  expect(seen).not.toMatch(/コメントはまだありません|まだコメントがありません/);
+  if (SHOTS) {
+    await panel.screenshot({ path: `${SHOTS}/ig-off-pop.png` });
+    await page.screenshot({ path: `${SHOTS}/ig-off-venue-1280.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${SHOTS}/ig-off-venue-390.png` });
+  }
+});
+
 test('リールは、横の欄のボタンを押すとコメントが並び、送った文がそのリールに入る。押すまでページは触らない', async ({ context }) => {
   test.setTimeout(120_000);
   const asked = await serveInstagram(context);
