@@ -279,6 +279,8 @@ export function createKkVodCommentSeed(deps) {
           throw e;
         }
         if (byVideo.get(id) !== st) return added;
+        const root = obj(json);
+        if (!Array.isArray((obj(root?.data) || root)?.messages)) throw new Error('kk_vod_messages_shape');
         st.chatFixed = true;
         for (const { emotes, ...r } of kickVodRowsFromHistory(json, meta.startMs)) {
           if (emotes) deps.onEmotes?.(emotes);

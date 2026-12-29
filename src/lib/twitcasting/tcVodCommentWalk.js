@@ -116,7 +116,9 @@ export function createTcVodCommentWalk(deps = {}) {
         if (s.pages >= maxPages) { s.exhausted = true; break; }
         const url = tcVodListUrl(user, movieId, s.from, now());
         if (!url) { s.exhausted = true; break; }
-        const { raw, rows } = readTcVodListPage(await fetchJson(url));
+        const json = await fetchJson(url);
+        if (!Array.isArray(/** @type {any} */ (json)?.comments)) throw new Error('tc_vod_comments_shape');
+        const { raw, rows } = readTcVodListPage(json);
         s.pages += 1;
         if (!raw) { s.exhausted = true; break; } // ここから先は空(ページにも出ていない)
         let fresh = 0;

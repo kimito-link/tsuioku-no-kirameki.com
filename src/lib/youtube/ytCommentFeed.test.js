@@ -567,6 +567,40 @@ describe('v0.1.2364 ショートの続きは、拾ったトークンの送り先
 });
 
 describe('次の動画へ移ったとき、前の動画のコメントを混ぜない(2026-12-25)', () => {
+  const oldToken = btoa('\x12\x0botherVideo1');
+  const oldPage = JSON.parse(JSON.stringify(YT_NEXT_FIRST).replace('TOKEN-PAGE-2', oldToken));
+
+  it('前の動画の最初の続きは送らず、今の動画の続きが届いたら読める', async () => {
+    const oldData = JSON.parse(JSON.stringify(YT_INITIAL_DATA_WITH_COMMENTS).replace('FIRST-COMMENT-TOKEN', oldToken));
+    const { feed, calls, flush } = rig([YT_NEXT_LAST], { getInitialData: () => oldData });
+    feed.onSignal('more:' + VID);
+    await flush();
+    expect(calls).toHaveLength(0);
+    expect(feed.snapshot().done).toBe(false);
+    feed.onNextResponse(YT_NEXT_FIRST, 'next', VID);
+    feed.onSignal('more:' + VID);
+    await flush();
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
+    expect(feed.snapshot().loaded).toBe(4);
+  });
+
+  it('続きを読むの応答が別の動画なら件数も続きを書き換えずに再試行する', async () => {
+    const { feed, timers, flush } = rig([oldPage, YT_NEXT_LAST]);
+    feed.onSignal('more:' + VID);
+    await flush();
+    expect(feed.snapshot()).toMatchObject({ loaded: 0, total: null, token: 'FIRST-COMMENT-TOKEN' });
+    timers[0].fn();
+    await flush();
+    expect(feed.snapshot()).toMatchObject({ loaded: 1, done: true });
+  });
+
+  it('新しい順の読み直しでも別の動画のコメントは足さない', () => {
+    const { feed, posts } = rig([]);
+    expect(feed.onFreshResponse(oldPage)).toBe(0);
+    expect(posts).toHaveLength(0);
+    expect(feed.onFreshResponse(YT_NEXT_FIRST)).toBe(3);
+  });
+
   it('前の動画で頼んだ返事が、移ったあとに届いても数えない', () => {
     const { feed, posts, setVid } = rig([]);
     feed.onNextResponse(YT_NEXT_FIRST, 'next', VID);

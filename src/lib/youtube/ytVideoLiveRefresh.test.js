@@ -116,6 +116,16 @@ describe('ytVideoLiveRefresh: /next から読む値', () => {
 });
 
 describe('ytVideoLiveRefresh: 送り方', () => {
+  it('新しい順の続きが別の動画ならそのコメントを取りに行かない', async () => {
+    const old = JSON.parse(JSON.stringify(NEXT).replace('NEWEST-TOKEN', btoa('\x12\x0botherVideo1')));
+    const h = harness({ responses: [res(200, old), res(200, YT_NEXT_FIRST)] });
+    h.r.onSignal('fresh:' + VID);
+    await flush();
+    await flush();
+    expect(h.calls).toHaveLength(1);
+    expect(h.comments).toHaveLength(0);
+  });
+
   it('合図 1 回で /next を 2 回(動画の情報→新しい順のコメント)。ログインなし', async () => {
     const h = harness({ responses: [res(200, NEXT), res(200, YT_NEXT_FIRST)] });
     expect(h.r.onSignal(`fresh:${VID}`)).toBe(true);

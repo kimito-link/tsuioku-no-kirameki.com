@@ -9,6 +9,7 @@
 //   429 が来たら 15 分止める/2 つの要求のあいだは 2 秒あける/別の動画へ移ったら読みかけを捨てる。
 import { subscriberCountTextInInnertube } from './ytConcurrentViewers.js';
 import { viewCountInInnertube, ytCommentCountFromInitialData } from './ytVideoWatchMeta.js';
+import { ytVideoIdFromCommentContinuation } from './ytChatContinuationVideoId.js';
 
 export const YT_LIVE_REFRESH_MIN_GAP_MS = 150_000;
 export const YT_LIVE_REFRESH_BUSY_MS = 15 * 60_000;
@@ -160,6 +161,8 @@ export function createYtVideoLiveRefresh(deps) {
     const facts = ytLiveFactsFromNext(data, vid);
     deps.onFacts(vid, facts);
     if (!facts.newestToken) return;
+    const tokenVid = ytVideoIdFromCommentContinuation(facts.newestToken);
+    if (tokenVid && tokenVid !== vid) return;
     await wait(YT_LIVE_REFRESH_STEP_MS);
     if (deps.getVideoId() !== vid || now() < busyUntil) return;
     const page = await readJson(post({ context: { client }, continuation: facts.newestToken }));

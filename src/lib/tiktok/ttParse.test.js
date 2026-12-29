@@ -243,6 +243,29 @@ describe('ギフト', () => {
     expect(parseTtGift(gift({ giftId: 5655, count: 1, en: 'Rose' }))?.name).toBe('Rose');
     expect(parseTtGift(gift({ giftId: 5655, count: 1, en: '<b>x</b>' }))?.name).toBe('ギフト');
   });
+  it('一覧に combo が無くても type 1 の連打は最後の個数で1件にする', () => {
+    const list = parseTtGiftList({ data: { gifts: [{ id: 5655, name: 'バラ', type: 1 }] } });
+    const ctx = { gifts: new Map(list.map((g) => [g.id, g])) };
+    const t = createTtComboTracker();
+    const rows = [1, 5].flatMap((count) => {
+      const g = parseTtGift(gift({ giftId: 5655, count, end: count === 5 }), ctx);
+      return g ? t.push(g, count * 100).map((x) => ttGiftRow(x, 'host')) : [];
+    });
+    expect(rows.map((r) => [r.giftCount, r.amount])).toEqual([[5, 5]]);
+  });
+  it.each([true, false])('連打の途中で判明した単価を最後まで残す（終了通知 %s）', (end) => {
+    const t = createTtComboTracker({ waitMs: 1000 });
+    for (const count of [1, 3, 5]) {
+      const g = parseTtGift(gift({ giftId: 5655, count, diamond: count === 1 ? 2 : 0, end: end && count === 5 }));
+      if (!g) throw new Error('gift');
+      const out = t.push(g, count * 100);
+      if (count < 5) expect(out).toEqual([]);
+      else {
+        const rows = [...out, ...t.flushDue(1500)].map((x) => ttGiftRow(x, 'host'));
+        expect(rows).toMatchObject([{ giftCount: 5, amount: 10, currency: 'TTCOIN' }]);
+      }
+    }
+  });
   it('連打は終わりの印で1回だけ・途中の分は重ねない', () => {
     const t = createTtComboTracker({ waitMs: 8000 });
     const p = (/** @type {Uint8Array} */ b) => /** @type {any} */ (parseTtGift(b, { gifts }));
