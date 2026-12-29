@@ -4,12 +4,13 @@ import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { mergeYtStreamSummary } from './ytStreamStorePolicy.js';
 import { slimSummaryForStorage } from './ytSplitPersist.js';
+import { backfillStateOf } from './ytBackfillPick.js';
 import { recordedRowsOrAnyVideoCardRows } from '../videoWatch/videoCommentRows.js';
 
 const src = readFileSync('extension-youtube/src/background-entry.js', 'utf8');
-const a = src.indexOf('const BACKFILL_READER');
+const a = src.indexOf('const backfilledWithoutMark');
 const b = src.indexOf('// 0.1.37 一回きりの片付け');
-const withoutMark = new Function(`${src.slice(a, b)}; return backfilledWithoutMark;`)();
+const withoutMark = new Function('backfillStateOf', `${src.slice(a, b)}; return backfilledWithoutMark;`)(backfillStateOf);
 
 it('前の版で済みになった録画にも、チャットを読めた印を付けて live_replay にする', () => {
   const now = Date.now();

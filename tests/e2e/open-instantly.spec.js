@@ -124,7 +124,8 @@ test('会場を出さないページと、ボタンを隠す設定では出さ�
   for (const url of [PAGES.Twitch, PAGES.YouTube, PAGES.ニコ生]) {
     await page.goto(url);
     await page.waitForTimeout(2000);
-    await expect(page.locator('.nlsb-toggle'), url).toHaveCount(0);
+    // 混んだ PC では設定を 300ms だけ待って会場を作り、OFF と分かってから隠す(venueButtonSetting.js)。要素が在るかでなく、見えるかで確かめる
+    await expect(page.locator('.nlsb-toggle:visible'), url).toHaveCount(0);
   }
 });
 
