@@ -483,6 +483,13 @@ describe('自動バックアップは、本体の一部しか読めないとき'
     expect(await snapshotsInDb(api)).toHaveLength(1);
   });
 
+  it('1件も読めなければ何も返さず、控えの位置を進めない', async () => {
+    const plan = planMigrateMainToChunks(LV, entries(1, 3));
+    const api = load(fakeChrome({ [`nls_cchunk_index_${LV}`]: plan.index }));
+    expect(await api.backupLiveCommentsIfNeeded(LV, meta, '')).toBeNull();
+    expect(await snapshotsInDb(api)).toHaveLength(0);
+  });
+
   it('IDB 移行フラグの読み取りが失敗したら migratedToDb=false 扱いにせず投げる', async () => {
     const plan = planMigrateMainToChunks(LV, entries(1, 3));
     const store = { ...plan.writes, [`nls_cchunk_index_${LV}`]: plan.index, [commentDbMigratedKey(LV)]: true };

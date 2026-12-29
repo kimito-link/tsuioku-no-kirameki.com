@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: e5a5f209c7d9
+// nls-sw-fingerprint: 11c85260c06f
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -807,11 +807,11 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   }
   let partial = false;
   comments = await readAllCommentsForBackupLocal(lid, fromDb, () => { partial = true; });
+  if (!comments.length) return null;
   // 一部しか読めず、前の控えより多くもないなら残さない(1配信の控えは数に上限があり、前の良い控えを押し出す)。
   if (partial && comments.length <= (Number(meta?.lastBackupCount) || 0)) {
     return { liveId: lid, backupAt: 0, backedUpdatedAt: Number(meta?.updatedAt) || 0, backupCount: 0, partial };
   }
-  if (!comments.length) return null;
 
   const exportedAt = Date.now();
   const payload = {
