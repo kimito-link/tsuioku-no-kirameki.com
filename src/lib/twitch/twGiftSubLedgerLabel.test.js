@@ -4,6 +4,7 @@
 //   記録の名前「ギフトサブ ×5」(ytGiftToNico.js が件数を「×5」で付ける)のうしろに、一覧が回数「×1」を足すため。
 //   同じレポートの「Bits・サブスク・レイドの時刻」は「ギフトサブ 5件」と書く(twGiftSubMoments.test.js)。一覧も同じ書き方にする。
 //   保存の名前・台帳の数(回数・アイテム別の数)は変えない。ツイキャスの「お茶ｘ10」のようにサービス自身の名前に × が入るものは今まで通り。
+//   数の書き方(giftLedgerCountWording.test.js): 送り主別は回数「N回」、アイテム別は個数「×N」(名前に個数が入っていれば回数「N回」)。
 // 実際の道筋: Twitch IRC の USERNOTICE → parseTwChatLine → 保存した行 → exportCommentFromStoredRow
 //   → buildYtGiftBags(nls_gift_subapp_history_<lv> の形) → aggregateMarketingReport / buildMarketingDashboardHtml
 import { describe, expect, it } from 'vitest';
@@ -73,17 +74,17 @@ describe('Bits・サブスクの履歴: まとめ贈りのギフトサブに × 
     expect(rich?.items).toEqual([expect.objectContaining({ itemName: 'ギフトサブ ×10', throwCount: 2 })]);
   });
 
-  it('送り主別は「ギフトサブ 5件 ×1」「ギフトサブ 10件 ×2」、1件ずつは今まで通り「ギフトサブ ×1」', () => {
+  it('送り主別は「ギフトサブ 5件 1回」「ギフトサブ 10件 2回」、1件ずつは「ギフトサブ 1回」', () => {
     const { text } = report(exported(LINES));
     const items = text('#mkt-gift-ledger .mkt-gift-sender-item');
-    expect(items).toEqual(expect.arrayContaining(['ギフトサブ 5件 ×1 —', 'ギフトサブ 10件 ×2 —', 'ギフトサブ ×1 —']));
+    expect(items).toEqual(expect.arrayContaining(['ギフトサブ 5件 1回 —', 'ギフトサブ 10件 2回 —', 'ギフトサブ 1回 —']));
     for (const t of items) expect(t).not.toMatch(/×\s*\d+\s*×/);
   });
 
   it('アイテム別の投げ数・投げ一覧・応援者とギフトも同じ「ギフトサブ 5件」', () => {
     const { text } = report(exported(LINES));
     const chips = text('#mkt-gift-ledger .mkt-gift-ledger-item');
-    expect(chips).toEqual(expect.arrayContaining(['ギフトサブ 10件×2', 'ギフトサブ 5件×1', 'ギフトサブ×1']));
+    expect(chips).toEqual(expect.arrayContaining(['ギフトサブ 10件 2回', 'ギフトサブ 5件 1回', 'ギフトサブ ×1']));
     for (const t of chips) expect(t).not.toMatch(/×\s*\d+\s*×/);
 
     const rows = text('#mkt-gift-ledger .mkt-gift-ledger-itemcell');
@@ -95,7 +96,7 @@ describe('Bits・サブスクの履歴: まとめ贈りのギフトサブに × 
     expect(sg.join('|')).not.toContain('×');
   });
 
-  it('ほかのサービスは変えない: Kick・YouTube のまとめ、ツイキャスの「お茶ｘ10」は今まで通りの文字', () => {
+  it('Kick・YouTube のまとめも「N件」(giftLedgerCountWording.test.js)、ツイキャスの「お茶ｘ10」は名前を言い換えない', () => {
     /** @param {string} platform @param {any[]} comments */
     const ledgerText = (platform, comments) => {
       const { subApp } = buildYtGiftBags(comments, LV, { startedAt: T - 60_000, now: T + 3_600_000 });
@@ -104,9 +105,9 @@ describe('Bits・サブスクの履歴: まとめ贈りのギフトサブに × 
       return [...doc.querySelectorAll('#mkt-gift-ledger .mkt-gift-sender-item__name, #mkt-gift-ledger .mkt-gift-ledger-item__name')].map((e) => e.textContent);
     };
     expect(ledgerText('kick', [{ id: 'k1', userId: 'kk:@rich', nickname: 'rich', capturedAt: T, ytPlatform: 'kick', ytKind: 'membership_gift', ytGiftCount: 5, ytAmount: 0, ytCurrency: '' }]))
-      .toEqual(['ギフトサブ ×5', 'ギフトサブ ×5']);
+      .toEqual(['ギフトサブ 5件', 'ギフトサブ 5件']);
     expect(ledgerText('youtube', [{ id: 'y1', userId: 'UCaaaaaaaaaaaaaaaaaaaaaa', nickname: 'y', capturedAt: T, ytKind: 'membership_gift', ytGiftCount: 5, ytAmount: 0, ytCurrency: '' }]))
-      .toEqual(['メンバーシップギフト ×5', 'メンバーシップギフト ×5']);
+      .toEqual(['メンバーシップギフト 5件', 'メンバーシップギフト 5件']);
     expect(ledgerText('twitcasting', [{ id: 't1', userId: 'tc:a', nickname: 'a', capturedAt: T, ytPlatform: 'twitcasting', ytKind: 'superchat', ytGiftName: 'お茶ｘ10', ytGiftCount: 10, ytAmount: 900, ytCurrency: 'TCSCORE' }]))
       .toEqual(['お茶ｘ10', 'お茶ｘ10']);
   });
