@@ -10,7 +10,8 @@ import { sectionHtmlReportChapter } from '../../../lib/htmlReportEmbed.js';
 import { buildReportCommentsCsv } from '../../../lib/reportCommentsCsv.js';
 import { excludeBroadcasterFromCommentEntries } from '../../../lib/excludeBroadcasterFromCommentEntries.js';
 import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../../../lib/reportCommentsTableSection.js';
-import { REPORT_ALL_COMMENTS_CSV_CHUNK_ROWS as CHUNK_ROWS } from '../../../lib/reportAllCommentsCsv.js';
+import { REPORT_ALL_COMMENTS_CSV_CHUNK_ROWS as CHUNK_ROWS, normalizeLikeHtmlText } from '../../../lib/reportAllCommentsCsv.js';
+import { escapeHtml } from '../../../shared/html/escape.js';
 
 const T0 = Date.parse('2026-12-28T12:00:00.000Z');
 const SNAPSHOT = {
@@ -88,6 +89,8 @@ function mountChapter(chapter) {
   const origClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function click() { filenames.push(this.download); };
   for (const s of Array.from(document.querySelectorAll('#mkt-html-report script'))) {
+    // ブラウザと同じく、データの script(type="application/json")は動かさない
+    if (s.getAttribute('type') && s.getAttribute('type') !== 'text/javascript') continue;
     new Function(String(s.textContent || ''))();
   }
   return {
@@ -114,15 +117,21 @@ describe('コメント記録の章: 2,500 件を超えても CSV で全件を取
       expect(btn, 'CSV のボタンが出ていない').not.toBeNull();
       expect(btn?.textContent).toBe('CSV をダウンロード');
       btn?.click();
+      btn?.click(); // 組み立て中にもう一度押しても二重に落とさない
+      // 5,000 行ずつ手を返しながら組み立てるので、落ちるまで待つ
+      await vi.waitFor(() => expect(mounted.blobs).toHaveLength(1), { timeout: 20_000 });
+      await new Promise((r) => setTimeout(r, 50));
       expect(mounted.blobs).toHaveLength(1);
       expect(mounted.filenames).toEqual(['tsuioku-comments-lv1.csv']);
       const text = await mounted.blobs[0].text();
       expect(text.startsWith('\ufeff')).toBe(true);
-      // 2,500 件以下のときと同じ組み立て(配信者本人の行を外した全件)。列・順・書き方まで一致する
+      // 2,500 件以下のときと同じ組み立て(配信者本人の行を外した全件)。列・順・書き方まで一致する。
+      //   前は CSV の字を <pre> に入れて textContent を落としていたので、本物のブラウザでは HTML の決まりで改行が LF にそろっていた
+      //   (tests/e2e/report-all-comments-csv.spec.js)。小さな JSON から組み立てる今も、その字と1バイトも変わらない
       const forReport = excludeBroadcasterFromCommentEntries(rows, '999');
       expect(forReport).toHaveLength(n - 1);
-      expect(text.slice(1)).toBe(buildReportCommentsCsv(forReport));
-      const lines = text.slice(1).split('\r\n').filter((l, i, all) => i < all.length - 1 || l !== '');
+      expect(text.slice(1)).toBe(normalizeLikeHtmlText(buildReportCommentsCsv(forReport)));
+      const lines = text.slice(1).split('\n').filter((l, i, all) => i < all.length - 1 || l !== '');
       expect(lines[0]).toBe('#,commentNo,userId,nickname,text,vpos,is184,selfPosted,capturedAtIso,種類,金額,単位');
       // 最後の行の # が全件の数(途中で切れていない)
       expect(lines[lines.length - 1].split(',')[0]).toBe(String(n - 1));
@@ -147,6 +156,16 @@ describe('コメント記録の章: 2,500 件を超えても CSV で全件を取
     expect(said).toContain(`コメントが ${n - 1} 件あるため、表は先頭 80 件だけにしています。全 ${n - 1} 件は「CSV をダウンロード」で取り出せます。`);
     expect(said).toContain('のうち、先頭 80 件を表示しています。残りは CSV で全件取得できます。');
   }, 60_000);
+
+  it('30,000 件: 全件の CSV のために章へ足す大きさは、CSV の字をそのまま埋めたときの半分以下(レポートが重くなりすぎない)', async () => {
+    const rows = storedRows(30_000);
+    const { chapter } = await buildChapter(rows);
+    const csvAsText = Buffer.byteLength(escapeHtml(buildReportCommentsCsv(excludeBroadcasterFromCommentEntries(rows, '999'))));
+    const embedded = /<pre id="nlReportCsvData" hidden>([\s\S]*?)<\/pre>|<script type="application\/json" id="nlReportCsvRows">([\s\S]*?)<\/script>/.exec(chapter);
+    expect(embedded, '全件の CSV のデータが章に無い').not.toBeNull();
+    const added = Buffer.byteLength(String(embedded?.[1] ?? embedded?.[2] ?? ''));
+    expect(added).toBeLessThan(csvAsText * 0.5);
+  }, 120_000);
 
   it('全件の CSV は 5,000 行ずつ作り、その間に手を返す(書き出しの画面を固めない)', async () => {
     const small = await buildChapter(storedRows(HTML_REPORT_HEAVY_COMMENT_THRESHOLD + 10));

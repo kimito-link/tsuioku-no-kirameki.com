@@ -12,6 +12,7 @@ import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { displayUserLabel, UNKNOWN_USER_KEY } from './userRooms.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
+import { reportAllCommentsCsvScriptHtml } from './reportAllCommentsCsv.js';
 
 /**
  * @typedef {import('./reportCommentsCsv.js').CsvCommentInput & {
@@ -193,7 +194,8 @@ function reportCommentsExpandScriptHtml() {
  *   identiconResolver?: (uid: string) => string,
  *   formatDateTime: (ms: number) => string,
  *   reportCommentsCsv: string,
- *   allCommentsCsvHtml?: string
+ *   allCommentsCsvJson?: string,
+ *   csvFilename?: string
  * }} input
  * @returns {string}
  */
@@ -208,9 +210,15 @@ export function buildReportCommentsTableSectionHtml(input) {
     input?.userKeyToResolvedThumb instanceof Map ? input.userKeyToResolvedThumb : new Map();
   const formatDateTime = input.formatDateTime;
   const reportCommentsCsv = heavyExport ? '' : String(input.reportCommentsCsv || '');
-  // 2,500 件を超える配信の全件 CSV(reportAllCommentsCsv.js が小分けに作った escapeHtml 済みの文字列)。2,500 件以下は使わない(出力は前と同じ)
-  const allCommentsCsvHtml = heavyExport ? String(input.allCommentsCsvHtml || '') : '';
-  const csvPreHtml = reportCommentsCsv ? escapeHtml(reportCommentsCsv) : allCommentsCsvHtml;
+  // 2,500 件を超える配信の全件 CSV の元データ(reportAllCommentsCsv.js が小分けに作った、< を書き換え済みの JSON)。
+  //   押したときにそこから CSV を組み立てる(CSV の字のまま埋めるより約 6 割小さい)。2,500 件以下は使わない(出力は前と同じ)
+  const allCommentsCsvJson = heavyExport ? String(input.allCommentsCsvJson || '') : '';
+  const csvPreHtml = reportCommentsCsv ? escapeHtml(reportCommentsCsv) : '';
+  const csvDataHtml = csvPreHtml
+    ? `<pre id="nlReportCsvData" hidden>${csvPreHtml}</pre>`
+    : allCommentsCsvJson
+      ? `<script type="application/json" id="nlReportCsvRows">${allCommentsCsvJson}</script>${reportAllCommentsCsvScriptHtml(String(input.csvFilename || 'tsuioku-comments-unknown.csv'))}`
+      : '';
   const rowCtx = {
     userKeyToResolvedThumb,
     identiconResolver: input.identiconResolver,
@@ -247,7 +255,7 @@ export function buildReportCommentsTableSectionHtml(input) {
 
   // 以前の「拡張パネルから JSON/マーケ分析の CSV」はもう無い。全件はこの章の CSV で取り出す(2026-12-29)
   const heavyNote = heavyExport
-    ? `<p class="guide-lead nl-report-comments-heavy-note">コメントが ${comments.length} 件あるため、表は先頭 ${visibleComments.length} 件だけにしています。${allCommentsCsvHtml ? `全 ${comments.length} 件は「CSV をダウンロード」で取り出せます。` : ''}</p>`
+    ? `<p class="guide-lead nl-report-comments-heavy-note">コメントが ${comments.length} 件あるため、表は先頭 ${visibleComments.length} 件だけにしています。${allCommentsCsvJson ? `全 ${comments.length} 件は「CSV をダウンロード」で取り出せます。` : ''}</p>`
     : '';
   // 2,500 件を超えると展開ボタン自体が無いので、「展開ボタン対象外」の案内も出さない
   const overflowOmittedNote =
@@ -265,7 +273,7 @@ export function buildReportCommentsTableSectionHtml(input) {
     : `記録した ${comments.length} 件`;
   const displayNote =
     hiddenCount > 0
-      ? `<p class="guide-lead">${lead}${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : allCommentsCsvHtml ? '残りは CSV で全件取得できます。' : ''}</p>`
+      ? `<p class="guide-lead">${lead}${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : allCommentsCsvJson ? '残りは CSV で全件取得できます。' : ''}</p>`
       : `<p class="guide-lead">${lead}${breakdown}を表示しています。</p>`;
 
   return `
@@ -275,12 +283,12 @@ export function buildReportCommentsTableSectionHtml(input) {
         ${displayNote}
         ${overflowOmittedNote}
         ${
-          csvPreHtml
+          csvDataHtml
             ? `<p class="guide-lead">
           <button type="button" id="nlReportCsvDownloadBtn" class="nl-report-csv-btn">CSV をダウンロード</button>
           <span class="nl-report-csv-hint">Excel / Google Sheets で開けるのだ（UTF-8 BOM 付き）。</span>
         </p>
-        <pre id="nlReportCsvData" hidden>${csvPreHtml}</pre>`
+        ${csvDataHtml}`
             : ''
         }
         <div class="nl-report-comments-table-wrap">
