@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures.js';
 
 const VIDEO = 'ENDEDxxxxxx';
+const ARCHIVE = 'DATEDxxxxxx';
 const COMMENTS = 450; // 200件ずつ3つの束に分かれる
 const POSTED_AT_US = (Date.now() - 3600_000) * 1000;
 
@@ -86,3 +87,20 @@ for (const [name, flags] of /** @type {const} */ ([
     expect(await saved()).toBe(COMMENTS);
   });
 }
+
+test('「2026/12/28 にライブ配信」と日付で出る録画は、ページを開いたまま取り込みが始まる', async ({ context }) => {
+  test.setTimeout(150_000);
+  const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+  await context.route(/^https?:/, (r) => r.abort());
+  const body = watchHtml
+    .replace('</script>', ' var meta = {"endTimestamp":"2026-12-01T12:00:00+00:00"};</script>')
+    .concat('<ytd-watch-metadata><h1><yt-formatted-string>録画</yt-formatted-string></h1><ytd-watch-info-text>3,893 回視聴  2026/12/28 にライブ配信</ytd-watch-info-text></ytd-watch-metadata>');
+  await context.route(/https:\/\/www\.youtube\.com\//, (route) => (route.request().url().includes('get_live_chat_replay')
+    ? route.fulfill({ json: replay })
+    : route.fulfill({ contentType: 'text/html; charset=utf-8', body })));
+  const helper = await context.newPage();
+  await helper.goto(`${sw.url().replace(/\/[^/]*$/, '')}/status.html`);
+  const page = await context.newPage();
+  await page.goto(`https://www.youtube.com/watch?v=${ARCHIVE}`);
+  await expect.poll(() => helper.evaluate((id) => chrome.storage.local.get('yt_backfill_state').then((b) => b.yt_backfill_state?.[id]?.status), ARCHIVE), { timeout: 100_000 }).toBe('done');
+});
