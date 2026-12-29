@@ -33,8 +33,9 @@ const HOUR_MS = 3_600_000;
 const AUTO_DRY_MAX = 2;
 /** 返信は、もう届いていて数が増えないことがある。続きより1回多く待つ */
 const AUTO_EMPTY_REPLIES_MAX = 3;
-/** コメント欄を下まで送ってから、読んでいた場所へ戻すまで。短いとページが続きを読み始めない */
-const SCROLL_HOLD_MS = 200;
+/** コメント欄を下まで送ってから、読んでいた場所へ戻すまで。続きが届いたらすぐ戻す。
+ *  短いとページが続きを読み始めない(2026-12-30 会社PC の本物のリール: 200ms は2回とも0件、600ms なら届いた) */
+const SCROLL_HOLD_MS = 1500;
 const REPLY_BUTTON_TEXT = /^(?:返信\d+件を見る|\d+件の返信をすべて見る|View (?:all )?\d+ repl(?:y|ies)|View replies \(\d+\))$/;
 const MORE_BUTTON = 'svg[aria-label="他のコメントを見る"], svg[aria-label="Load more comments"]';
 
@@ -279,7 +280,7 @@ export function createIgPostFeed({ onChange }) {
       const was = box.scrollTop;
       box.scrollTop = box.scrollHeight;
       const bottom = box.scrollTop;
-      await new Promise((r) => setTimeout(r, SCROLL_HOLD_MS));
+      await Promise.race([arrived, new Promise((r) => setTimeout(r, SCROLL_HOLD_MS))]);
       // ページでコメントを読んでいる人の場所を動かさない
       if (Math.abs(box.scrollTop - bottom) < 2) box.scrollTop = was;
       await arrived;

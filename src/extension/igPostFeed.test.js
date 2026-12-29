@@ -236,6 +236,28 @@ it('コメント欄を下まで送ったあと、人が読んでいた場所へ�
   expect(box.scrollTop).toBe(120);
 });
 
+it('重いページが下に着いたことに気づくのが遅くても、続きが届く', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  document.body.innerHTML = '<div id="box" style="overflow-y:auto"><ul><li><a href="/u1/">x</a></li></ul></div>';
+  const box = /** @type {HTMLElement} */ (document.getElementById('box'));
+  Object.defineProperty(box, 'scrollHeight', { value: 900 });
+  Object.defineProperty(box, 'clientHeight', { value: 300 });
+  comments('100', [row('1')]);
+  // ページは600msおきにしか自分の位置を見ない。下にいたら続きを読む
+  const page = setInterval(() => {
+    if (box.scrollTop < 600) return;
+    clearInterval(page);
+    setTimeout(() => comments('100', [row('2')], { hasMore: false }), 300);
+  }, 600);
+  const more = feed.more('100');
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(feed.feedState('100').loaded).toBe(2);
+  expect(box.scrollTop).toBe(0); // 届いたら待たずに戻す
+  await vi.advanceTimersByTimeAsync(9000);
+  clearInterval(page);
+  expect(await more).toBe(true);
+});
+
 it('ページが受け取ったフォロワー数を控える。名前の形でない物は捨てる', () => {
   document.body.innerHTML = `<script type="application/json">${JSON.stringify({ data: { xig_user_by_username: { username: 'Owner.San', follower_count: 113_000 } } })}</script>`;
   createIgPostFeed({ onChange: () => {} });
