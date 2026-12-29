@@ -104,7 +104,7 @@ export function accumulatedVideoCard(previous, observed, rows, recordKey) {
 export function createVideoRecordedCardStore(deps) {
   let chain = Promise.resolve();
   const cache = new Map();
-  /** @type {Map<string, any[]>} 失敗した観測分だけ、次に同じ動画を保存するときに足す。 */
+  /** @type {Map<string, any[]>} 読み書きに失敗した観測分だけ、次に同じ動画を保存するときに足す。 */
   const pending = new Map();
   return (/** @type {any} */ wrap, /** @type {readonly any[]} */ observedRows) => {
     const key = videoRecordedCardKey(wrap);
@@ -113,12 +113,12 @@ export function createVideoRecordedCardStore(deps) {
       const held = pending.get(key);
       const observed = held ? mergeVideoRecordedRows(held, observedRows) : observedRows;
       const cached = cache.get(key);
-      const valid = cached && (!deps.cacheValid || await deps.cacheValid(key, cached.card));
-      const previous = valid ? cached : await deps.load(key, wrap);
-      const rows = mergeVideoRecordedRows(previous.rows || [], observed);
-      const card = accumulatedVideoCard(previous.card, wrap.card, rows, key);
-      const data = { rows, card };
+      let data;
       try {
+        const valid = cached && (!deps.cacheValid || await deps.cacheValid(key, cached.card));
+        const previous = valid ? cached : await deps.load(key, wrap);
+        const rows = mergeVideoRecordedRows(previous.rows || [], observed);
+        data = { rows, card: accumulatedVideoCard(previous.card, wrap.card, rows, key) };
         await deps.save(key, data, previous);
       } catch (err) {
         pending.set(key, [...observed]);
@@ -127,9 +127,9 @@ export function createVideoRecordedCardStore(deps) {
       pending.delete(key);
       cache.set(key, data);
       while (cache.size > 3) cache.delete(cache.keys().next().value);
-      const result = { ...wrap, card };
+      const result = { ...wrap, card: data.card };
       await deps.publish(result);
-      return { count: rows.length };
+      return { count: data.rows.length };
     });
     chain = run.then(/** @returns {void} */ () => {}, () => { cache.delete(key); });
     return run;
