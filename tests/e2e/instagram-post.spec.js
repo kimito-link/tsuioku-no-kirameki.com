@@ -265,7 +265,7 @@ test('投稿した人がコメントをオフにしているリールでは、�
   await expect(venue.locator('.nlsb-loading-center')).toBeHidden({ timeout: 5000 });
   await page.waitForTimeout(3000);
   const seen = await venue.evaluate((el) => /** @type {HTMLElement} */ (el).innerText);
-  expect(seen).not.toMatch(/コメントはまだありません|まだコメントがありません/);
+  expect(seen).not.toMatch(/コメントはまだありません|まだコメントがありません|並びます/);
   if (SHOTS) {
     await panel.screenshot({ path: `${SHOTS}/ig-off-pop.png` });
     await page.screenshot({ path: `${SHOTS}/ig-off-venue-1280.png` });
