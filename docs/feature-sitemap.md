@@ -138,7 +138,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 129</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 131</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -201,8 +201,10 @@
 - `src/lib/instagram/igReelComments.js` — 【層】L2 ページの物を探す層(渡された doc を読むだけ・通信・storage なし)
 - `src/lib/instantCommentPush.js` — 「コメント即時プッシュレーン(storage迂回)」の純関数部。
 - `src/lib/kick/kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
+- `src/lib/kick/kkVodPause.js` — 【層】L1 小さな状態(通信・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/livePersistInterval.js` — v0.1.498〜501: ライブ記録の保存（コアレッサ）最小間隔を決める純粋関数。フリーズ対策 A。
 - `src/lib/liveviewPublishOutcome.js` — 純Web公開（応援ライブビューの /api/status への POST）の直近結果を記録・要約する。
+- `src/lib/liveWriteChain.js` — 同じ配信への storage 書き込みを、この実行環境の中で1本に並べる。
 - `src/lib/longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
 - `src/lib/mergeCommentDbRowsWithLocal.js` — IndexedDB の行と chrome.storage の行を1本にする(読むだけ・保存は書き換えない)。
 - `src/lib/mergeTailRowsIntoDisplay.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1044,7 +1046,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 78</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 79</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1099,6 +1101,7 @@
 - `src/lib/platform/marketingPlatformChapters.js` — ニコ生以外のマーケHTMLに足す章。見た目のクラスは既存の mkt-* を使う。
 - `src/lib/platform/marketingPlatformPlan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/marketingVideoChapter.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/reportAllCommentsCsv.js` — 【層】L0 判定層(chrome.* / DOM 非依存。待ち方は呼ぶ側から yieldFn でもらう)
 - `src/lib/reportCommentsCsv.js` — 保存コメント配列を「Excel / LibreOffice / Google Sheets で安全に開ける CSV」に変換する純関数。
 - `src/lib/reportCommentsTableSection.js` — HTML レポート「保存コメント一覧」セクション。
 - `src/lib/reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
@@ -2173,7 +2176,7 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (9版)
+### 💾 記録件数 (8版)
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました
 - `v0.1.2693` 2026-12-29 — 記録を読めなかったときの件数表示を直しました
 - `v0.1.2692` 2026-12-29 — ランキングで一覧が無いとき「放送中0配信」と出さない
@@ -2182,7 +2185,6 @@
 - `v0.1.2679` 2026-12-28 — コメビュの件数が早くそろうようになりました
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2676` 2026-12-28 — コメビュの件数が多く出るのを直しました
-- `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 
 ### 📥 コメント取得 (4版)
 - `v0.1.2693` 2026-12-29 — 記録を読めなかったときの件数表示を直しました
@@ -2196,6 +2198,7 @@
 - `v0.1.2683` 2026-12-28 — 分析の古い日付に年や日が付くようになりました
 
 ### 🏟 会場・席 (12版)
+- `v0.1.2695` 2026-12-29 — 時刻の章の Bits などを「10,000 Bits」と書く
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました
 - `v0.1.2693` 2026-12-29 — 記録を読めなかったときの件数表示を直しました
 - `v0.1.2691` 2026-12-29 — 動画の会場の記録の数が横の欄と一緒に進みます
@@ -2207,13 +2210,13 @@
 - `v0.1.2681` 2026-12-28 — 貼って開いた前の日の配信の時刻に月日も付けます
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
-- `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 
 ### 🎈 吹き出し (2版)
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
 
 ### 🎁 ギフト (8版)
+- `v0.1.2695` 2026-12-29 — 時刻の章の Bits などを「10,000 Bits」と書く
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました
 - `v0.1.2693` 2026-12-29 — 記録を読めなかったときの件数表示を直しました
 - `v0.1.2692` 2026-12-29 — ランキングで一覧が無いとき「放送中0配信」と出さない
@@ -2221,14 +2224,12 @@
 - `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
 - `v0.1.2678` 2026-12-28 — 記録やギフトが抜けたまま完了と出るのを直しました
-- `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 
-### 🔊 読み上げ (5版)
+### 🔊 読み上げ (4版)
 - `v0.1.2694` 2026-12-29 — スマホの画面が前の配信のまま残る不具合を直しました
 - `v0.1.2690` 2026-12-29 — スマホのギフトが早く出てコメントは二重になりません
 - `v0.1.2689` 2026-12-29 — 記録が公式を上回ったときの表示を正しく
 - `v0.1.2677` 2026-12-28 — YouTubeの絵文字が名前の文字で出るのを直しました
-- `v0.1.2675` 2026-12-28 — Instagram でコメントを送れるようになりました
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2688` 2026-12-29 — 会場を下へ戻すと、3人の顔も箱の上に戻ります
