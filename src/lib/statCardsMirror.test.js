@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { buildStatCardsMirrorSnapshot, buildStatCardsMirrorSignature, preferNewerStatCardsSnapshot } from './statCardsMirror.js';
+import { buildStatCardsMirrorSnapshot, buildStatCardsMirrorSignature } from './statCardsMirror.js';
 
 /**
  * 数字カード鏡: popup の記録カード3枚+公式チップを最小データで保存し、signature で変化検知できることを固定。
@@ -93,52 +92,5 @@ describe('buildStatCardsMirrorSignature', () => {
 
   it('null は空 signature', () => {
     expect(buildStatCardsMirrorSignature(null)).toBe('');
-  });
-});
-
-describe('preferNewerStatCardsSnapshot(あとから届いた古い来場者数では上書きしない)', () => {
-  const newer = {
-    capturedAt: 2000,
-    liveId: 'lv888888888',
-    visitor: { text: '9,821', isPlaceholder: false }
-  };
-  const older = {
-    capturedAt: 1000,
-    liveId: 'lv888888888',
-    visitor: { text: '9,820', isPlaceholder: false }
-  };
-
-  it('同じ配信で、今出している方が新しければ古い到着では来場者数を戻さない', () => {
-    const kept = preferNewerStatCardsSnapshot(newer, older, 'lv888888888');
-    expect(kept).toBe(newer);
-    expect(kept.visitor.text).toBe('9,821');
-  });
-
-  it('別の配信の数字カードでは、今の配信の数字を置き換えない', () => {
-    const other = { ...older, liveId: 'lv777777777', visitor: { text: '1', isPlaceholder: false } };
-    expect(preferNewerStatCardsSnapshot(newer, other, 'lv888888888')).toBe(newer);
-  });
-
-  it('会場が別の配信へ移ったら、前の配信の数字を持ち続けず、新しい配信の数字に替わる', () => {
-    const next = { ...older, liveId: 'lv777777777' };
-    expect(preferNewerStatCardsSnapshot(newer, next, 'lv777777777')).toBe(next);
-  });
-
-  it('今の数字が無ければ届いた方を使い、同じか新しい時刻なら届いた方を使う', () => {
-    expect(preferNewerStatCardsSnapshot(null, older, 'lv888888888')).toBe(older);
-    expect(preferNewerStatCardsSnapshot(older, newer, 'lv888888888')).toBe(newer);
-    const sameTime = { ...older, capturedAt: 2000, visitor: { text: '9,821', isPlaceholder: false } };
-    expect(preferNewerStatCardsSnapshot(newer, sameTime, 'lv888888888')).toBe(sameTime);
-  });
-
-  it('壊れた到着では今の数字を残す', () => {
-    expect(preferNewerStatCardsSnapshot(newer, null, 'lv888888888')).toBe(newer);
-    expect(preferNewerStatCardsSnapshot(null, null, 'lv888888888')).toBeNull();
-  });
-
-  it('会場は開いた時の読み込みと、届いた時の両方でこの正本を使う', () => {
-    const src = readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
-    expect(src).toContain('statCardsMirrorSnap = preferNewerStatCardsSnapshot(statCardsMirrorSnap, snap,');
-    expect(src).toContain('statCardsMirrorSnap = preferNewerStatCardsSnapshot(statCardsMirrorSnap, statSnap,');
   });
 });

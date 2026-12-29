@@ -110,7 +110,6 @@ export function createStatMirrorLiveness(opts = {}) {
         return;
       }
       if (at === lastAt) return;
-      if (lastAt > 0 && at < lastAt) return;
       prevAt = lastAt;
       lastAt = at;
     },

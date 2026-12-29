@@ -140,23 +140,3 @@ export function buildStatCardsMirrorSignature(snap) {
     o.platform || ''
   ].join('|');
 }
-
-/**
- * 会場が今出している数字カードと、あとから届いた数字カードのどちらを残すか。
- * 会場が見ている配信(liveId)の写しを優先し、同じ配信どうしなら capturedAt が新しい方を返す。
- * @param {unknown} current
- * @param {unknown} incoming
- * @param {string} liveId 会場が見ている配信
- * @returns {unknown}
- */
-export function preferNewerStatCardsSnapshot(current, incoming, liveId) {
-  if (!incoming || typeof incoming !== 'object') return current ?? null;
-  if (!current || typeof current !== 'object') return incoming;
-  const curId = String(/** @type {{ liveId?: unknown }} */ (current).liveId || '').trim().toLowerCase();
-  const nextId = String(/** @type {{ liveId?: unknown }} */ (incoming).liveId || '').trim().toLowerCase();
-  if (curId !== nextId) return curId && curId === String(liveId || '').trim().toLowerCase() ? current : incoming;
-  const curAt = Number(/** @type {{ capturedAt?: unknown }} */ (current).capturedAt);
-  const nextAt = Number(/** @type {{ capturedAt?: unknown }} */ (incoming).capturedAt);
-  if (Number.isFinite(curAt) && Number.isFinite(nextAt) && nextAt < curAt) return current;
-  return incoming;
-}
