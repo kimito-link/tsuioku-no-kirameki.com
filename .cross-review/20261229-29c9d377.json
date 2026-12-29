@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "29c9d3772e7720fa78bf2e3f132fb1fc7404e147",
+  "base": "b5c86832da4ee9fd389d84a62439276717acaaf0",
+  "at": "2026-12-29T04:31:32+00:00",
+  "fixedBy": "claude",
+  "what": "動画の会場の人の ID を @ハンドルにする",
+  "why": "TikTok の動画で tt: から始まる中の鍵がそのまま出ていた",
+  "focus": "ニコ生と YouTube の表示が変わらないこと・ハンドルでない鍵を出さないこと",
+  "files": [
+    ".pending-changelog/tiktok-video-handle.md",
+    "src/lib/personTileDom.js",
+    "src/lib/storyUserLaneMeta.js",
+    "src/lib/storyUserLaneMeta.test.js",
+    "src/lib/videoWatch/vodHandle.js",
+    "tests/e2e/tiktok-video-comment-errors.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
