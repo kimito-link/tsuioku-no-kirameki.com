@@ -36,6 +36,7 @@ graph LR
   n_backfill_sw --> n_src_lib_intlReuse_js["lib/intlReuse.js"]:::shared
   n_backfill_sw --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
   n_backfill_sw --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
+  n_backfill_sw --> n_src_lib_liveWriteChain_js["lib/liveWriteChain.js"]
   n_backfill_sw --> n_src_lib_ndgrBackfillCrawl_js["lib/ndgrBackfillCrawl.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrChatRows_js["lib/ndgrChatRows.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
@@ -43,17 +44,16 @@ graph LR
   n_backfill_sw --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_backfill_sw --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
   n_backfill_sw --> n_src_lib_parseGiftComment_js["lib/parseGiftComment.js"]:::shared
+  n_backfill_sw --> n_src_lib_persistRowLiveIdRoute_js["lib/persistRowLiveIdRoute.js"]:::shared
   n_backfill_sw --> n_src_lib_personFaceKey_js["lib/personFaceKey.js"]:::shared
   n_backfill_sw --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared
   n_backfill_sw --> n_src_lib_storageKeys_js["lib/storageKeys.js"]:::shared
   n_backfill_sw --> n_src_lib_storageRefreshTriggerKey_js["lib/storageRefreshTriggerKey.js"]:::shared
   n_backfill_sw --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared
   n_backfill_sw --> n_src_lib_swBackfillStaging_js["lib/swBackfillStaging.js"]:::shared
+  n_backfill_sw --> n_src_lib_swBackfillStagingFold_js["lib/swBackfillStagingFold.js"]:::shared
   n_backfill_sw --> n_src_lib_swCrawlSlots_js["lib/swCrawlSlots.js"]
-  n_backfill_sw --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
-  n_backfill_sw --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
-  n_backfill_sw --> n_src_lib_vposBase_js["lib/vposBase.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 4 ファイル省略（全件は storage-bus.md / metafile 参照）。

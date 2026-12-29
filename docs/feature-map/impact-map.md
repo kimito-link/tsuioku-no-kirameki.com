@@ -79,6 +79,7 @@
 - `src/lib/twitch/twIrcParse.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/twitch/twStreamKey.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/videoWatch/videoVenueKind.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
+- `src/lib/videoWatch/vodHandle.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/voiceAssignment.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/voiceForeignAmount.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/voiceKeys.js` → **6 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / 任意のローカル音声補助 SW / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
@@ -117,7 +118,6 @@
 - `src/lib/videoWatch/videoPersonPage.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/videoWatch/videoReplyAuthor.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/videoWatch/videoReplyTally.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone)
-- `src/lib/videoWatch/vodHandle.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone)
 - `src/lib/voiceDiagKey.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/voiceNarrowing.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
 - `src/lib/voiceQuality.js` → **5 機能**: コメビュ(別窓) / 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone)
@@ -487,6 +487,7 @@
 | `src/lib/twitch/twIrcParse.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/twitch/twStreamKey.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/videoWatch/videoVenueKind.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
+| `src/lib/videoWatch/vodHandle.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/voiceAssignment.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/voiceForeignAmount.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/voiceKeys.js` | 6 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / 任意のローカル音声補助 SW / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
@@ -525,7 +526,6 @@
 | `src/lib/videoWatch/videoPersonPage.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/videoWatch/videoReplyAuthor.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/videoWatch/videoReplyTally.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone) |
-| `src/lib/videoWatch/vodHandle.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / PICK UP だけの別ウィンドウ / ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/voiceDiagKey.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/voiceNarrowing.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
 | `src/lib/voiceQuality.js` | 5 | コメビュ(別窓) / 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) / 状態速報ページ / 会場モード(standalone) |
@@ -902,6 +902,7 @@
 | `src/lib/instagram/igReelComments.js` | 2 | ポップアップ(応援レーン) / 会場モード(standalone) |
 | `src/lib/instantCommentPush.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/kick/kickApi.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
+| `src/lib/kick/kkVodPause.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/kokenGiftHistoryFetchClient.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/laneDiagKey.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/laneMirrorContract.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
@@ -937,6 +938,7 @@
 | `src/lib/panelMetricsExport.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/panelWakeCurtainDiagKey.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/parityVerdict.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
+| `src/lib/persistRowLiveIdRoute.js` | 2 | バックフィル SW / 記録エンジン(watchページ常駐) |
 | `src/lib/phonePost.js` | 2 | 状態速報ページ / 会場モード(standalone) |
 | `src/lib/phoneVoice.js` | 2 | Web版 追憶のきらめき ランキング(/live/) / 状態速報ページ |
 | `src/lib/platform/fetchTimeout.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
@@ -960,6 +962,7 @@
 | `src/lib/supportActivityTimeline.js` | 2 | コメビュ(別窓) / ポップアップ(応援レーン) |
 | `src/lib/supporterRanking.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/supportTimelineHtml.js` | 2 | コメビュ(別窓) / ポップアップ(応援レーン) |
+| `src/lib/swBackfillStagingFold.js` | 2 | バックフィル SW / 記録エンジン(watchページ常駐) |
 | `src/lib/thumbSettings.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/topSupporterFaces.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/lib/trimMap.js` | 2 | 記録エンジン(watchページ常駐) / ページ傍受 |
@@ -1375,6 +1378,7 @@
 | `src/lib/liveviewPublishOutcomeKey.js` | 1 | 状態速報ページ |
 | `src/lib/liveviewPublishSelfDiag.js` | 1 | 状態速報ページ |
 | `src/lib/liveViewPublishSignature.js` | 1 | 状態速報ページ |
+| `src/lib/liveWriteChain.js` | 1 | バックフィル SW |
 | `src/lib/loadLastBroadcastSummary.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/longTaskTracker.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/mainThreadBlockerBoot.js` | 1 | ポップアップ(応援レーン) |
@@ -1466,7 +1470,6 @@
 | `src/lib/pastSameBroadcasterLiveIds.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/persistableCommentRow.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/persistedTailRead.js` | 1 | 記録エンジン(watchページ常駐) |
-| `src/lib/persistRowLiveIdRoute.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/persistThrottle.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/phoneBlocklist.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |
 | `src/lib/phoneFetchErrorText.js` | 1 | Web版 状態(スマホ) |
@@ -1532,6 +1535,7 @@
 | `src/lib/rememberedAvatarIndex.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/replayClassAnimation.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/replayCompose.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/reportAllCommentsCsv.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportCommentsCsv.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportCommentsTableSection.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/reportCompleteVoice.js` | 1 | ポップアップ(応援レーン) |
@@ -1614,7 +1618,6 @@
 | `src/lib/supportersParity.js` | 1 | 状態速報ページ |
 | `src/lib/supportGrowthInsights.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/supportTimelineGuard.js` | 1 | ポップアップ(応援レーン) |
-| `src/lib/swBackfillStagingFold.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/swBackfillTrigger.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/swCrawlSlots.js` | 1 | バックフィル SW |
 | `src/lib/symptomVerdicts.js` | 1 | 状態速報ページ |

@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1903 件
+## ⚠️ 役割コメントが無いソース 24 / 1906 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (377)
+- 📁 **.cross-review/** (387)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -437,12 +437,22 @@
   - `20261228-fe5d00bb.json`
   - `20261229-09d135ca.json`
   - `20261229-22774c5b.json`
+  - `20261229-28169d06.json`
+  - `20261229-29c9d377.json`
+  - `20261229-3265980e.json`
   - `20261229-46a52988.json`
   - `20261229-52bfce09.json`
+  - `20261229-5988385d.json`
+  - `20261229-68c4a208.json`
+  - `20261229-6b39a3e8.json`
   - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
+  - `20261229-c23f30bc.json`
+  - `20261229-c864e15e.json`
   - `20261229-d80b2ca8.json`
+  - `20261229-e0cbd712.json`
   - `20261229-f120d394.json`
+  - `20261229-ff0ad213.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1759,7 +1769,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4042)
+- 📁 **src/** (4053)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1796,15 +1806,16 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (356)
-    - 📁 **popup/** (48)
+  - 📁 **extension/** (357)
+    - 📁 **popup/** (49)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
         - `devMonitorExportDoubleClick.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
-      - 📁 **report/** (5)
+      - 📁 **report/** (6)
+        - `htmlReportAllCommentsCsv.test.js`
         - `htmlReportChProgram.test.js`
         - `htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
         - `htmlReportDocument.test.js`
@@ -2338,7 +2349,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3476)
+  - 📁 **lib/** (3486)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2376,7 +2387,7 @@
       - `igParse.test.js`
       - `igPostCard.test.js`
       - `igReelComments.js` — 【層】L2 ページの物を探す層(渡された doc を読むだけ・通信・storage なし)
-    - 📁 **kick/** (12)
+    - 📁 **kick/** (14)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
       - `kickChatParse.js` — Kick のチャット(ページ自身が使う Pusher)の1件を、YouTube 版の記録と同じ形にする(純関数)
@@ -2389,6 +2400,8 @@
       - `kkStreamSwitchFollowerEnd.test.js`
       - `kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `kkVodCommentSeed.test.js`
+      - `kkVodPause.js` — 【層】L1 小さな状態(通信・DOM / storage / タイマー / Observer は持たない)
+      - `kkVodPause.test.js`
     - 📁 **kouhaku/** (24)
       - `appCta.test.js`
       - `board.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2463,7 +2476,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (117)
+    - 📁 **platform/** (119)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2480,6 +2493,7 @@
       - `eventStandingView.test.js`
       - `fetchTimeout.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `fetchTimeout.test.js`
+      - `fixedUnitMomentAmount.test.js`
       - `followerAfterEnd.test.js`
       - `followerCountSample.extra.test.js`
       - `followerCountSample.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2563,6 +2577,7 @@
       - `supportArrival.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `supportArrival.test.js`
       - `supportArrivalAllSupports.test.js`
+      - `supportArrivalCurrencyUnit.test.js`
       - `supportArrivalUnconvertedCurrency.test.js`
       - `supportEventParity.test.js`
       - `supportSummaryAllPlatforms.test.js`
@@ -3081,6 +3096,7 @@
     - `audienceEngagementGap.test.js`
     - `auditionEventRankingApi.js` — audition 公式「イベント💎ランキング」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `auditionEventRankingApi.test.js`
+    - `autoBackupCursor.test.js`
     - `autoBackupReadsBothStores.test.js`
     - `autoBackupSnapshotPrune.test.js`
     - `autoBackupState.js` — v0.1.808(星野ロミ式コンポーネント化・第1弾): content-entry.js の巨大化を抑えるため、
@@ -3820,6 +3836,7 @@
     - `giftLaneOfficialFill.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `giftLaneOfficialFill.test.js`
     - `giftLaneOfficialFillWiring.test.js`
+    - `giftLedgerCountWording.test.js`
     - `giftLedgerItemLabel.js` — マーケHTMLの贈り物の一覧(「Bits・サブスクの履歴」・「応援者とギフト」)に出すアイテムの名前(表示だけ)。
     - `giftMessageIdGhost.test.js`
     - `giftMomentAnalytics.js` — 「ギフトの瞬間」分析(純関数)。マーケレポートの新章用。v0.1.1672。
@@ -4238,6 +4255,7 @@
     - `liveViewChannelId.test.js`
     - `liveViewPublishSignature.js` — 状態速報「重さ根治 P4」: publishLiveViewPublishPayload(status-entry.js)は 3秒 min-gap を
     - `liveViewPublishSignature.test.js`
+    - `liveWriteChain.js` — 同じ配信への storage 書き込みを、この実行環境の中で1本に並べる。
     - `livesCardSignature.js` — livesCardSignature — 配信カードを作り直すべきかの署名(v0.1.1320)。
     - `livesCardSignature.test.js`
     - `liveviewCurrentLive.js` — 【層】L0 判定層(純粋関数)
@@ -4889,6 +4907,8 @@
     - `replayClassAnimation.test.js`
     - `replayCompose.js` — 録画・タイムシフトではコメントを送れないので、横の欄の発言欄をしまう。
     - `replayCompose.test.js`
+    - `reportAllCommentsCsv.js` — 【層】L0 判定層(chrome.* / DOM 非依存。待ち方は呼ぶ側から yieldFn でもらう)
+    - `reportAllCommentsCsv.test.js`
     - `reportCommentsCsv.js` — 保存コメント配列を「Excel / LibreOffice / Google Sheets で安全に開ける CSV」に変換する純関数。
     - `reportCommentsCsv.test.js`
     - `reportCommentsCsvSupportColumns.test.js`
@@ -5073,6 +5093,7 @@
     - `srcKeyFingerprint.test.js`
     - `stableDisplayRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `stableDisplayRows.test.js`
+    - `stagedRowSingleWriter.wiring.test.js`
     - `stallTrace.js` — 画面が止まったときの記録。時刻・長さ・拡張のファイル名とドメインだけ。
     - `stallTrace.test.js`
     - `stallTrace.wiring.test.js`
@@ -5894,7 +5915,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (274)
+- 📁 **tests/** (278)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5908,7 +5929,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (252)
+  - 📁 **e2e/** (256)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5995,11 +6016,13 @@
     - `live-view-gift-history.spec.js`
     - `loading-mark.spec.js`
     - `lp-preview.spec.js`
+    - `marketing-fixed-unit-moment-amount.spec.js`
     - `marketing-gift-approx-count.spec.js`
     - `marketing-gift-sub-ledger-label.spec.js`
     - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
+    - `marketing-support-arrival-currency-unit.spec.js`
     - `marketing-yt-superchat-moment-amount.spec.js`
     - `media-kit-comment-top-support-rows.spec.js`
     - `media-kit-gift-hidden-dash.spec.js`
@@ -6071,6 +6094,7 @@
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `reopened-program-count.spec.js`
+    - `report-all-comments-csv.spec.js`
     - `report-emoji-char-count.spec.js`
     - `report-pseudo-lv-url.spec.js`
     - `same-face-venue-and-panel.spec.js`
@@ -6088,6 +6112,7 @@
     - `sidepanel-thumbnail-platform-guard.spec.js`
     - `smoke.spec.js`
     - `snapshot-fetch-hang-resilient.spec.js`
+    - `staged-rows-two-tabs.spec.js`
     - `storage-banners.spec.js`
     - `storage-failure-at-start-no-loss.spec.js`
     - `storage-failure-no-loss.spec.js`
