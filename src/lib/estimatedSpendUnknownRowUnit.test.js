@@ -131,7 +131,7 @@ describe('「ほか N件は金額不明」の N は、同じ画面の「ギフ�
   it('TikTok: マーケの「ギフトの件数 1件」と推定の欄・振り返りの式も同じ数え方', () => {
     const { comments, cards } = marketingGiftCards(ttStoredRows([...ttKnown30(), ...ttUnknownX3()]), 'tiktok', 'tt-unknown-x3');
     expect(cards.find((c) => c.label === 'ギフトの件数')?.value).toBe('2件');
-    expect(cards.find((c) => /^推定/.test(c.label))?.value).toBe('約¥56（ほか 1件は金額不明）');
+    expect(cards.find((c) => /^推定/.test(c.label))?.value).toBe('約56円（ほか 1件は金額不明）');
     expect(formatEstimatedViewerSpendDisplay(estimateViewerSpendFromComments('tiktok', comments))?.text).toBe('約¥56（ほか 1件は金額不明）');
   });
 

@@ -609,7 +609,7 @@ describe('estimatedViewerSpend (L0 単価・日付付き為替・純粋計算)',
       commentsForAnalytics: tcComments
     });
     expect(tcHtml).toContain('チケット基準の推定');
-    expect(tcHtml).toContain('約¥11,000');
+    expect(tcHtml).toContain('約11,000円');
     expect(tcHtml).toContain('HELP_TICKET_ITEM_TABLE');
     expect(tcHtml).toContain('ポイント購入・アプリ内課金・オートチャージでは実際の支払と異なる場合');
     expect(tcHtml).toContain('お茶爆の消費pt（推定）');
@@ -625,7 +625,7 @@ describe('estimatedViewerSpend (L0 単価・日付付き為替・純粋計算)',
       commentsForAnalytics: mxComments
     });
     expect(mxHtml).toContain('推定（視聴者の購入額）');
-    expect(mxHtml).toContain('約¥480（ほか 1件は金額不明）');
+    expect(mxHtml).toContain('約480円（ほか 1件は金額不明）');
     expect(mxHtml).toContain('https://mixch.tv/charge/coin?paidy');
     expect(mxHtml).not.toContain('手取り');
 
@@ -638,7 +638,7 @@ describe('estimatedViewerSpend (L0 単価・日付付き為替・純粋計算)',
       commentsForAnalytics: ttComments
     });
     expect(ttHtml).toContain('推定（視聴者の購入額）');
-    expect(ttHtml).toContain('約¥56（ほか 1件は金額不明）');
+    expect(ttHtml).toContain('約56円（ほか 1件は金額不明）');
     expect(ttHtml).toContain('https://www.tiktok.com/coin');
     expect(ttHtml).not.toContain('手取り');
   });

@@ -14,7 +14,7 @@ import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
-import { currencyUnit } from '../marketingOperatorReport.js';
+import { currencyUnit } from '../reportMoneyText.js';
 
 export const SUPPORT_ARRIVAL_ROW_CAP = 50;
 export const SUPPORT_ARRIVAL_WINDOW_MS = 60_000;

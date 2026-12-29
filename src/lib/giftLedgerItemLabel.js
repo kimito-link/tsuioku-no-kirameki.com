@@ -10,10 +10,14 @@
  *   Kick の「ギフトサブ ×5」・YouTube の「メンバーシップギフト ×5」も同じ(→「ギフトサブ 5件」「メンバーシップギフト 5件」)。
  *   ツイキャスの「お茶ｘ10」のように、サービス自身のギフトの名前に × が入るものは言い換えない。
  *
+ * YouTube の「スーパーチャット ￥5,000」は「スーパーチャット 5,000円」にする(reportMoneyText.js)。
+ *
  * 数の書き方(ニコ生以外の一覧と「この配信の記録」の「ギフトの内訳」・giftCountText):
  *   「×N」は個数(TikTok のバラ30個の連打は「バラ ×30」)、「N回」は投げた回数(送り主別はいつも回数)。
  *   名前にもう個数が入っているもの(「お茶ｘ10」「ギフトサブ 5件」)は、× を重ねると掛け算に見えるので回数で書く。
  */
+
+import { reportMoneyText } from './reportMoneyText.js';
 
 /** 言い換えるサービスと、ytGiftToNico.js が「名前 ×件数」で作るまとめ贈りの名前 */
 const BUNDLED_GIFT_NAME_BY_PLATFORM = Object.freeze({
@@ -27,7 +31,7 @@ const COUNT_IN_NAME_RE = /(?:[xｘ×✕]\s*[0-9０-９]{1,6}|\d{1,6}件)\s*$/;
 
 /**
  * @param {unknown} itemName 記録のアイテム名
- * @param {{ id?: string } | null | undefined} view marketingViewFor の結果(ニコ生は null)
+ * @param {{ id?: string, giftWord?: string } | null | undefined} view marketingViewFor の結果(ニコ生は null)
  * @returns {string}
  */
 export function giftLedgerItemLabel(itemName, view) {
@@ -37,7 +41,7 @@ export function giftLedgerItemLabel(itemName, view) {
     ? BUNDLED_GIFT_NAME_BY_PLATFORM[/** @type {keyof typeof BUNDLED_GIFT_NAME_BY_PLATFORM} */ (id)]
     : null;
   const m = re ? re.exec(name) : null;
-  return m ? `${m[1]} ${Number(m[2]).toLocaleString('ja-JP')}件` : name;
+  return m ? `${m[1]} ${Number(m[2]).toLocaleString('ja-JP')}件` : id === 'youtube' ? reportMoneyText(name) : name;
 }
 
 /** 投げた回数の文字(「2回」) @param {number} times */
