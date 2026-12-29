@@ -16,7 +16,7 @@ import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
 import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
-import { FOLLOWER_NOUN, followerKpiLabels, formatFollowerSampleText } from './followerCountSample.js';
+import { FOLLOWER_NOUN, followerKpiLabels, formatFollowerSampleText, roundedPeopleText } from './followerCountSample.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateKickSubSpendJpy,
@@ -1562,7 +1562,7 @@ export function videoVenueItems(facts, platformId = facts?.platform) {
     items.push({
       key: 'supporters',
       label: 'サポーター',
-      text: formatInt(supporterN),
+      text: roundedPeopleText(facts?.broadcasterCount, supporterN) || formatInt(supporterN),
       unit: '',
       isPlaceholder: false,
       face: '',
@@ -1572,11 +1572,12 @@ export function videoVenueItems(facts, platformId = facts?.platform) {
   const followerN = supporterN == null ? num(official.extras && official.extras.followers) : null;
   if (followerN != null) {
     const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[plat] || 'フォロワー';
+    const roundedText = roundedPeopleText(facts?.broadcasterCount, followerN);
     items.push({
       key: 'followers',
       label: noun,
-      text: formatInt(followerN),
-      unit: '人',
+      text: roundedText || formatInt(followerN),
+      unit: roundedText ? '' : '人',
       isPlaceholder: false,
       face: '',
       title: `ページに出ている公式の${noun}数です（このPCの記録ではありません）。`,

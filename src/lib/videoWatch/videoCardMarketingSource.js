@@ -183,6 +183,7 @@ export function videoCardExportSnapshot(wrap) {
       adCount: videoMetricCount(f.ads),
       itemCount: videoMetricCount(f.items),
       teaBombs: videoMetricCount(f.teaBombs),
+      ...(card.broadcasterCount?.rounded === true ? { broadcasterCount: card.broadcasterCount } : {}),
     },
   };
 }

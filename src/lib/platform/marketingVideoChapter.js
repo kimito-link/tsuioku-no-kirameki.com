@@ -36,7 +36,7 @@ import {
 import { describeCaptureDrop } from '../pageCaptureGauge.js';
 import { resolveOperatorContentKind } from '../marketingOperatorReport.js';
 import { videoPageWordFor } from './marketingPlatformPlan.js';
-import { FOLLOWER_NOUN } from './followerCountSample.js';
+import { FOLLOWER_NOUN, roundedPeopleText } from './followerCountSample.js';
 
 /** 章の id(目次と同じ)。 */
 export const VIDEO_CHAPTER_ID = 'mkt-video-page';
@@ -94,7 +94,10 @@ export function videoOfficialMetricRows(platformId, facts) {
     if (key === 'followers' && videoMetricCount(extras.supporters ?? f.supporters) != null) continue;
     const n = videoMetricCount(/** @type {any} */ (extras)[key] ?? f[key]);
     // 項目のあるサービス(ツイキャスのアイテム・お茶爆)は、読めなくても「未取得」で出す。ほかは読めたときだけ
-    if (n != null || (extraConcepts && extraConcepts[key] === true)) rows.push(metricRow(key, n, platform));
+    if (n == null && !(extraConcepts && extraConcepts[key] === true)) continue;
+    const row = metricRow(key, n, platform);
+    const roundedText = key === 'supporters' || key === 'followers' ? roundedPeopleText(f.broadcasterCount, n) : '';
+    rows.push(roundedText ? { ...row, text: roundedText } : row);
   }
   return rows;
 }
