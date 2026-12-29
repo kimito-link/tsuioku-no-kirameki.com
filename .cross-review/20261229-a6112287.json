@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "a6112287b6be4187642b6d2cbabac62e55a9a7e2",
+  "base": "9743d5ec791958cf25b1cff444eca8045d6ef39b",
+  "at": "2026-12-29T06:36:06+00:00",
+  "fixedBy": "claude",
+  "what": "2,500 件を超える配信のレポートで、全件 CSV の埋め込みを CSV の字(<pre>)から小さな JSON(人・応援の表+番号/vpos/時刻の差)に変え、押したときに 5,000 行ずつ組み立てる",
+  "why": "#2341 の全件 CSV でレポートの HTML が大きく増えた(3 万件で約 3.5MB 増)",
+  "focus": "落ちる CSV が前(<pre> の textContent=改行 LF・NUL なし)と1バイトも同じか、2,500 件以下が1字も変わらないか、JSON の script への埋め込み(</script>・XSS)、押したときに画面が固まらないか・二重に落ちないか",
+  "files": [
+    ".pending-changelog/report-all-comments-csv-smaller.md",
+    "src/extension/popup/report/htmlReportAllCommentsCsv.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/reportAllCommentsCsv.js",
+    "src/lib/reportAllCommentsCsv.test.js",
+    "src/lib/reportCommentsCsv.js",
+    "src/lib/reportCommentsTableSection.js",
+    "src/lib/reportCommentsTableSection.test.js",
+    "tests/e2e/report-all-comments-csv.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
