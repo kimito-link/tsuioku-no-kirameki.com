@@ -12533,7 +12533,8 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
             </label>
           </div>
           <div class="nl-record-sub">
-            <label for="autopatrolEnabled" class="nl-record-sub__label">
+            <!-- 自動巡回は止めてある(background.js の AUTOPATROL_KILL_SWITCH)。動かない設定は見せない -->
+            <label for="autopatrolEnabled" class="nl-record-sub__label" hidden>
               <input
                 type="checkbox"
                 id="autopatrolEnabled"

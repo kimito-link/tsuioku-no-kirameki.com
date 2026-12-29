@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2705',
+    date: '2026-12-29',
+    summary: '使えない「自動巡回」の設定を画面から外す',
+    items: Object.freeze([
+      '止めてある「自動巡回」の設定が、横の欄の設定と状態の画面に残っていたのを外しました。配信を裏のタブで開くことはありません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2704',
     date: '2026-12-29',
     summary: '会場の数字が消えるのを直しました',
@@ -310,15 +318,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '動画を送った直後の「記録」の数が早く出ます',
     items: Object.freeze([
       '会場を開いたまま次の動画や配信へ移ったとき、数字の帯の「記録」がしばらく「—」のまま残ることがあるのを直しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2685',
-    date: '2026-12-28',
-    summary: '会場と PICK UP の前後を選べます',
-    items: Object.freeze([
-      'PICK UP の「後ろへ」を押すと、重なった所で会場が前に来ます。戻すときは会場の上の段の「PICK UP を前へ」を押します',
-      '選んだ前後は覚えていて、次に会場を開いたときも、ほかの配信サービスの会場でも同じになります',
     ]),
   })
 ]);
