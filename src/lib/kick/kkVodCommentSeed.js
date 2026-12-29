@@ -21,6 +21,7 @@
  */
 import { parseKickTime, isKickSlug, safeKickImageUrl, stripKickEmotes, kickEmotesOfMessage } from './kickChatParse.js';
 import { safeSlice } from '../htmlText.js';
+import { kkVodPause } from './kkVodPause.js';
 
 /** 1 回の応答の窓(秒) */
 export const KK_VOD_WINDOW_SEC = 5;
@@ -168,7 +169,9 @@ export function kickVodRowsFromHistory(json, vodStartMs) {
 /** kick.com のページの中から、資格情報なしで読む @param {string} url @param {Record<string, string>} [headers] 独自のヘッダーは事前確認が増えるので、続けて読む口には付けない */
 export async function kickVodFetchJson(url, headers = {}) {
   const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10_000) : undefined;
+  const askedAt = Date.now();
   const res = await fetch(url, { credentials: 'omit', headers: { accept: 'application/json', ...headers }, ...(signal ? { signal } : {}) });
+  if (res.status === 429) kkVodPause.limited(askedAt, Date.now());
   if (!res.ok) throw new Error(`kk_vod_${res.status}`);
   return await res.json();
 }
@@ -180,7 +183,9 @@ export async function kickVodFetchJson(url, headers = {}) {
  * @returns {Promise<any>}
  */
 export async function kickPageJson(url) {
+  const askedAt = Date.now();
   const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } });
+  if (res.status === 429) kkVodPause.limited(askedAt, Date.now());
   if (!res.ok) throw new Error(`kk_${res.status}`);
   return await res.json();
 }
