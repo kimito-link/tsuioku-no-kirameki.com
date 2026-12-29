@@ -636,7 +636,8 @@ import {
 import { shouldSkipShowerForCheer } from '../lib/charaLiveCheerTrigger.js';
 import {
   STORAGE_OP_TIMED_OUT,
-  runStorageOpWithTimeout
+  runStorageOpWithTimeout,
+  createKeyedStorageQueue
 } from '../lib/storageOpTimeout.js';
 import {
   createLongTaskState,
@@ -15021,29 +15022,13 @@ function resolveApiProgramLvForLiveId(lid) {
   return pickApiProgramLvForBroadcastId(props, lid);
 }
 
-/** @type {Map<string, Promise<void>>} */
-const _contribRankingMirrorTail = new Map();
 /** @type {string} */
 let _kokenMirrorAlignedLv = '';
 /** @type {string} */
 let _nicoadMirrorAlignedLv = '';
 
-/**
- * 同じキーの読み→判断→書きを直列にする。判断そのものは nextContribRankingMirror。
- * @param {string} storageKey
- * @param {() => Promise<void>} job
- */
-function enqueueContribRankingMirror(storageKey, job) {
-  const prev = _contribRankingMirrorTail.get(storageKey) || Promise.resolve();
-  // 保存が返ってこないと後ろの順位が全部止まるので、待つ時間に上限を付ける。
-  const bounded = () => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs);
-  const next = prev.then(bounded, bounded).catch((err) => {
-    if (!isContextInvalidatedError(err)) {
-      /* best-effort */
-    }
-  });
-  _contribRankingMirrorTail.set(storageKey, next);
-}
+/** 同じキーの読み→判断→書きを直列にする。判断そのものは nextContribRankingMirror。 */
+const enqueueContribRankingMirror = createKeyedStorageQueue(INGEST_TIMING.persistWriteTimeoutMs);
 
 /**
  * koken 公式ギフト貢献度ランキング 無認証 API を SW 経由で取得し、専用 storage
@@ -15080,7 +15065,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     const key = kokenContribStorageKey(lid);
     /** @param {Record<string, unknown>} incoming */
     const writeMirror = (incoming) => {
-      enqueueContribRankingMirror(key, async () => {
+      enqueueContribRankingMirror(key, async (expired) => {
         if (String(liveId || '').trim().toLowerCase() !== lid) return;
         let stored = null;
         try {
@@ -15095,7 +15080,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
           liveId: lid,
           currentProgramLv: resolveApiProgramLvForLiveId(String(liveId || '').trim().toLowerCase())
         });
-        if (!mirror || !contribRankingMirrorChanged(stored, mirror)) return;
+        if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
         try {
           await chrome.storage.local.set({
             [kokenContribStorageKey(lid)]: {
@@ -15198,7 +15183,7 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
     const key = nicoadContribStorageKey(lid);
     /** @param {Record<string, unknown>} incoming */
     const writeMirror = (incoming) => {
-      enqueueContribRankingMirror(key, async () => {
+      enqueueContribRankingMirror(key, async (expired) => {
         if (String(liveId || '').trim().toLowerCase() !== lid) return;
         let stored = null;
         try {
@@ -15213,7 +15198,7 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
           liveId: lid,
           currentProgramLv: resolveApiProgramLvForLiveId(String(liveId || '').trim().toLowerCase())
         });
-        if (!mirror || !contribRankingMirrorChanged(stored, mirror)) return;
+        if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
         try {
           await chrome.storage.local.set({
             [nicoadContribStorageKey(lid)]: {

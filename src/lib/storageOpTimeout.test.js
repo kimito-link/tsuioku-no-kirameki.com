@@ -3,7 +3,8 @@ import {
   STORAGE_OP_TIMED_OUT,
   runStorageOpWithTimeout,
   startStorageOpWithTimeout,
-  readOrApplyLate
+  readOrApplyLate,
+  createKeyedStorageQueue
 } from './storageOpTimeout.js';
 
 beforeEach(() => {
@@ -136,5 +137,35 @@ describe('readOrApplyLate', () => {
 
   it('時間内の読みの失敗は投げる', async () => {
     await expect(readOrApplyLate(async () => { throw new Error('x'); }, 50, () => {})).rejects.toThrow('x');
+  });
+});
+
+describe('createKeyedStorageQueue', () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('★返ってこない件で止まらず、あとから動き出した古い件は新しい値を上書きしない', async () => {
+    const queue = createKeyedStorageQueue(5);
+    let saved = '';
+    let release = () => {};
+    const stuck = new Promise((r) => { release = () => r(undefined); });
+    /** @type {Promise<unknown>} */
+    let oldJob = Promise.resolve();
+    void queue('k', (expired) => (oldJob = (async () => { await stuck; if (!expired()) saved = '古い'; })()));
+    await queue('k', async () => { saved = '新しい'; });
+    expect(saved).toBe('新しい');
+    release();
+    await oldJob;
+    expect(saved).toBe('新しい');
+  });
+
+  it('失敗した件のあとも、同じキーは順番どおりに進む', async () => {
+    const queue = createKeyedStorageQueue(50);
+    const got = [];
+    void queue('k', async () => { await new Promise((r) => setTimeout(r, 5)); got.push(1); });
+    void queue('k', async () => { throw new Error('x'); });
+    await queue('k', async () => { got.push(2); });
+    expect(got).toEqual([1, 2]);
   });
 });

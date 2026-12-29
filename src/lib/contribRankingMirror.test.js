@@ -178,10 +178,11 @@ describe('貢献度ランキングとギフト履歴の配線', () => {
     expect(body).toContain('programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.adRankingProgramLv, rankingPrograms.ad)');
   });
 
-  it('★保存が返ってこなくても、後ろの順位の書き込みを止めない', () => {
+  it('★保存が返ってこなくても後ろの順位を止めず、待つのをやめた件は書かない', () => {
     const content = read('src/extension/content-entry.js');
-    const queue = content.slice(content.indexOf('function enqueueContribRankingMirror('));
-    expect(queue.slice(0, queue.indexOf('\n}'))).toContain('runStorageOpWithTimeout(job');
+    expect(content).toContain('const enqueueContribRankingMirror = createKeyedStorageQueue(');
+    expect(content.split('enqueueContribRankingMirror(key, async (expired) =>')).toHaveLength(3);
+    expect(content.split('if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;')).toHaveLength(3);
   });
 
   it('★追い越された描画は、いま出ている人を消さない(打ち切りの後で入れ替える)', () => {

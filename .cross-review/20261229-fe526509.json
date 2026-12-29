@@ -1,0 +1,51 @@
+{
+  "reviewedSha": "fe526509220fd7fc34718a840fa6ac3758f8fa46",
+  "base": "0aed326441264cc9424f361575d95e7e147bf4fa",
+  "at": "2026-12-29T10:16:40+00:00",
+  "fixedBy": "claude",
+  "what": "前回の指摘3件の直し。順位の保存待ちに上限を付けた。共有キーの変更は知らせの値をそのまま使い、読んでいる間に変わったら読んだ値を捨てる。追い越された描画が今の人を消さないよう、番組替わりの入れ替えを打ち切りの後に移した。取った時刻の読み方を toEpochMs にそろえた",
+  "why": "保存が返らないと順位が止まる、共有キーが消えて送信が止まる、画面の人が一瞬消えるのを防ぐため",
+  "focus": "この差分そのものが新しく壊すこと。元からあった問題は挙げない",
+  "files": [
+    ".cross-review/20261229-3de60c73.json",
+    ".cross-review/20261229-62347d8c.json",
+    ".pending-changelog/ranking-program-mix.md",
+    "src/extension/content-entry.js",
+    "src/extension/phoneVoice.wiring.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/status-entry.js",
+    "src/extension/statusDeviceCred.js",
+    "src/extension/statusDeviceCred.test.js",
+    "src/lib/contribRankingMirror.js",
+    "src/lib/contribRankingMirror.test.js",
+    "src/lib/devicePublishCredentials.js",
+    "src/lib/devicePublishCredentials.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1015,
+      "log": "20261229-185805-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 15039,
+          "reason": "`runStorageOpWithTimeout` は時間切れでも `job` を止めない（`storageOpTimeout.js` 52-55行。`Promise.race` が先に reject するだけで `opFn` は続く）。15040行の `catch` は拒否を握って次の `job` を始める。各 `job` は同じキーを `get` し、`nextContribRankingMirror` の結果を `set` する（15087-15110行、広告は15205-15227行）。先の `job` が `get` の途中で時間切れになると、後の `job` が `set` したあとに先の `job` が古い鏡を `set` し、新しい順位を上書きする。",
+          "handled": "直した: 待つのをやめた件は、書く直前に expired() を見て書かない(createKeyedStorageQueue)。試験 storageOpTimeout.test.js は、その印を外すと新しい値が古い値で上書きされて赤。"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/content-entry.js",
+          "line": 15041,
+          "reason": "時間切れの拒否値は Symbol `STORAGE_OP_TIMED_OUT`（`storageOpTimeout.js` 18行と42行）。ここで呼ぶ `isContextInvalidatedError` は Symbol だと `String(err)` に落ち（`reportSilentError.js` 15行）、`String(symbol)` は TypeError を投げる。拒否を握る `catch` が失敗し、その時点で次の `enqueueContribRankingMirror` が `then` を付けていなければ未処理の拒否になる。",
+          "handled": "見送り: String(Symbol) は例外にならない(実行すると \"Symbol(storage_op_timeout)\" が返る)。直しで、この catch は isContextInvalidatedError を呼ばなくなった。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -95,3 +95,27 @@ export async function readOrApplyLate(opFn, timeoutMs, apply) {
     return false;
   }
 }
+
+/**
+ * 同じキーの「読む→決める→書く」を順番に行う列。1件が返ってこなくても、時間が来たら次へ進む。
+ * 待つのをやめた件はあとから動き出すことがあるので、書く直前に expired() を見て、新しい値を上書きしない。
+ * @param {number} timeoutMs
+ * @returns {(key: string, job: (expired: () => boolean) => Promise<void>) => Promise<void>}
+ */
+export function createKeyedStorageQueue(timeoutMs) {
+  /** @type {Map<string, Promise<void>>} */
+  const tails = new Map();
+  return (key, job) => {
+    const bounded = async () => {
+      let expired = false;
+      try {
+        await runStorageOpWithTimeout(() => job(() => expired), timeoutMs);
+      } catch {
+        expired = true;
+      }
+    };
+    const next = (tails.get(key) || Promise.resolve()).then(bounded);
+    tails.set(key, next);
+    return next;
+  };
+}
