@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1902 件
+## ⚠️ 役割コメントが無いソース 24 / 1903 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (372)
+- 📁 **.cross-review/** (377)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -435,9 +435,14 @@
   - `20261228-ea8a8b34.json`
   - `20261228-ef0ddf65.json`
   - `20261228-fe5d00bb.json`
+  - `20261229-09d135ca.json`
   - `20261229-22774c5b.json`
   - `20261229-46a52988.json`
+  - `20261229-52bfce09.json`
+  - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
+  - `20261229-d80b2ca8.json`
+  - `20261229-f120d394.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1487,7 +1492,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (235)
+- 📁 **scripts/** (237)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1639,12 +1644,14 @@
   - `loop-glossary-status-live.mjs` — 自己改善ループの「用語集」を、拡張のコードから機械的に作る。
   - `loop-glossary-status-live.test.js`
   - `lp-changelog-page.mjs` — 紹介ページの「更新履歴（全版）」tsuioku-no-kirameki/changelog.html を changelog から書き直す。
+  - `lp-feature-controls.json`
   - `lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
   - `lp-shots-demo.mjs` — LP「できること」の実物画面(応援ランキング・場の空気・記録の数)を、WEB 版のデモ(/live-view?v=demo)から撮る。
   - `lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
   - `lp-shots-report.mjs` — LP「できること」の feature-report.webp を撮る(マーケ分析レポートの実物の部品にデモの名前とコメントを入れる)。
   - `lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
   - `lp-shots-video.mjs` — LP「できること」の実物画面(YouTube 動画の横の欄: 反応の多い人・おへんじ待ち)を、デモの名前で撮る。
+  - `lp-shots-watch-over.mjs` — LP「見守り機能」の実物画面(コメント一覧の OFF と ON)を、デモの名前で撮る。
   - `measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
   - `measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
   - `measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
@@ -1752,7 +1759,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4037)
+- 📁 **src/** (4042)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1789,7 +1796,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (353)
+  - 📁 **extension/** (356)
     - 📁 **popup/** (48)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1870,6 +1877,7 @@
     - `comeviewCopyFallback.wiring.test.js`
     - `comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
     - `comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
+    - `comeviewVoiceStop.test.js`
     - `comment-merge-sw-entry.js` — 自動バックアップ(background.js)が控えに入れる行の読み。
     - `commentReadDisplay.test.js`
     - `commentTickerStarvation.wiring.test.js`
@@ -1917,6 +1925,7 @@
     - `liveEventsPhone.test.js`
     - `liveEventsPhoneReconnect.test.js`
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
+    - `liveEventsPublisher.test.js`
     - `liveGiftsStale.test.js`
     - `liveRankingHiddenPeople.test.js`
     - `liveRankingPinnedOnly.test.js`
@@ -1966,6 +1975,7 @@
     - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
     - `pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
+    - `phoneApiRecovery.test.js`
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -2328,7 +2338,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3474)
+  - 📁 **lib/** (3476)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4266,6 +4276,7 @@
     - `lpChangelogPage.test.js`
     - `lpContentStaleness.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `lpContentStaleness.test.js`
+    - `lpFeatureList.test.js`
     - `lpImages.test.js`
     - `lpIndexAnonymousIdenticon.test.js`
     - `lpIndexBoardDarkContrast.test.js`
@@ -4299,6 +4310,7 @@
     - `marketingChartsHtmlAsync.test.js`
     - `marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
     - `marketingCheers.test.js`
+    - `marketingComparisonCounts.test.js`
     - `marketingCrossSupporterMask.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
@@ -6178,7 +6190,7 @@
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (108)
+- 📁 **tsuioku-no-kirameki/** (110)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -6213,8 +6225,8 @@
       - `lp-moved.js` — トップにあった説明を別のページへ移したので、前からある「/#venue」のようなリンクを移した先へ送る。
       - `lp-page.js` — 公式サイトのトップと説明ページの動き。使う要素が無いページでは、それぞれ何もしない。
       - `site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
-  - 📁 **images/** (55)
-    - 📁 **lp/** (18)
+  - 📁 **images/** (57)
+    - 📁 **lp/** (20)
       - 📁 **phone/** (2)
         - `phone-start.webp`
         - `phone-supporters.webp`
@@ -6229,6 +6241,8 @@
       - `feature-report.webp`
       - `feature-video.webp`
       - `feature-voice.webp`
+      - `feature-watch-over-off.webp`
+      - `feature-watch-over-on.webp`
       - `kimito-link-color.webp`
       - `kimito-link-ginga-color.webp`
       - `kimito-maru-black.webp`
