@@ -198,7 +198,7 @@ describe('配信の山', () => {
       { capturedAt: T0, officialViewerCount: 40 },
       { capturedAt: T0 + 20 * 60_000, officialViewerCount: 55 },
     ], 0);
-    expect(html).toContain('Bits 50（この分の記録）');
+    expect(html).toContain('に 50 Bits（この分の記録）');
     expect(html).toContain('継続のサブスク（記録）');
     expect(html).toContain('ハイプトレインがレベル2になりました');
     expect(html).toContain('レイド 42人（記録）');
@@ -229,7 +229,7 @@ describe('配信の山', () => {
       { ytKind: 'superchat', ytCurrency: 'SRPT', ytAmount: 30, capturedAt: T0 },
       { ytKind: 'superchat', ytCurrency: 'SRPT', ytAmount: 90, capturedAt: T0 + 60_000 },
     ], view, [], 0);
-    expect(html).toContain('ギフトpt 90（この分の記録）');
+    expect(html).toContain('に 90pt（この分の記録）');
     expect(html).not.toContain('順位');
     expect(html).not.toContain('推移');
   });
@@ -264,12 +264,12 @@ describe('配信の山', () => {
       { ytKind: 'superchat', ytCurrency: 'WWPT', ytAmount: 25, capturedAt: T0 },
       { ytKind: 'superchat', ytCurrency: 'WWPT', ytAmount: 500, capturedAt: T0 + 60_000 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('whowatch')), [], 0);
-    expect(ww).toContain('アイテムの点 500（この分の記録）');
+    expect(ww).toContain('に 500点（この分の記録）');
     const kick = sectionStreamerMomentsHtml([
       { ytKind: 'superchat', ytCurrency: 'KICKS', ytAmount: 20, capturedAt: T0 },
       { ytKind: 'membership_gift', capturedAt: T0 + 60_000 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('kick')), [], 0);
-    expect(kick).toContain('KICKs 20（この分の記録）');
+    expect(kick).toContain('に 20 KICKs（この分の記録）');
     // ギフトサブの行はサブスクと分けて件数つきで書く(件数の無い行は1件)
     expect(kick).toContain('ギフトサブ 1件（記録）');
     expect(kick).not.toContain(' サブスク（記録）');
@@ -280,7 +280,7 @@ describe('配信の山', () => {
     const tt = sectionStreamerMomentsHtml([
       { ytKind: 'superchat', ytCurrency: 'TTCOIN', ytAmount: 7, capturedAt: T0 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('tiktok')), [], 0);
-    expect(tt).toContain('コイン 7（この分の記録）');
+    expect(tt).toContain('に 7コイン（この分の記録）');
     expect(tt).not.toContain('フォロー');
     const tc = sectionStreamerMomentsHtml([
       { ytKind: 'superchat', ytCurrency: 'TCSCORE', ytAmount: 0, capturedAt: T0 },
