@@ -82,7 +82,8 @@ export function mergeVideoRecordedRows(previous, incoming) {
 export function accumulatedVideoCard(previous, observed, rows, recordKey) {
   const prior = previous && previous.videoId === observed.videoId ? previous : null;
   // 空のときの案内は、いま読んだ結果だけ。前の「まだコメントがありません」を残すと、オフの知らせと並ぶ(2026-12-29 本物のリール)
-  const card = { ...prior, emptyHint: '', ...observed,
+  // 未読の返信の数も同じ。0 になったカードは数を持たないので、前の「あと N 件」を残さない
+  const card = { ...prior, emptyHint: '', unreadReplies: 0, ...observed,
     title: observed.title || prior?.title || '',
     viewCountText: observed.viewCountText || prior?.viewCountText || '',
     ownerName: observed.ownerName || prior?.ownerName || '',
@@ -104,7 +105,7 @@ export function accumulatedVideoCard(previous, observed, rows, recordKey) {
 export function createVideoRecordedCardStore(deps) {
   let chain = Promise.resolve();
   const cache = new Map();
-  /** @type {Map<string, any[]>} 失敗した観測分だけ、次に同じ動画を保存するときに足す。 */
+  /** @type {Map<string, any[]>} 読み書きに失敗した観測分だけ、次に同じ動画を保存するときに足す。 */
   const pending = new Map();
   return (/** @type {any} */ wrap, /** @type {readonly any[]} */ observedRows) => {
     const key = videoRecordedCardKey(wrap);
@@ -113,12 +114,12 @@ export function createVideoRecordedCardStore(deps) {
       const held = pending.get(key);
       const observed = held ? mergeVideoRecordedRows(held, observedRows) : observedRows;
       const cached = cache.get(key);
-      const valid = cached && (!deps.cacheValid || await deps.cacheValid(key, cached.card));
-      const previous = valid ? cached : await deps.load(key, wrap);
-      const rows = mergeVideoRecordedRows(previous.rows || [], observed);
-      const card = accumulatedVideoCard(previous.card, wrap.card, rows, key);
-      const data = { rows, card };
+      let data;
       try {
+        const valid = cached && (!deps.cacheValid || await deps.cacheValid(key, cached.card));
+        const previous = valid ? cached : await deps.load(key, wrap);
+        const rows = mergeVideoRecordedRows(previous.rows || [], observed);
+        data = { rows, card: accumulatedVideoCard(previous.card, wrap.card, rows, key) };
         await deps.save(key, data, previous);
       } catch (err) {
         pending.set(key, [...observed]);
@@ -127,9 +128,9 @@ export function createVideoRecordedCardStore(deps) {
       pending.delete(key);
       cache.set(key, data);
       while (cache.size > 3) cache.delete(cache.keys().next().value);
-      const result = { ...wrap, card };
+      const result = { ...wrap, card: data.card };
       await deps.publish(result);
-      return { count: rows.length };
+      return { count: data.rows.length };
     });
     chain = run.then(/** @returns {void} */ () => {}, () => { cache.delete(key); });
     return run;

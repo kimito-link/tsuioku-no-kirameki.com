@@ -42,6 +42,10 @@ describe('📱 スマホで見る(v0.1.1732)', () => {
     expect(el.textContent).toContain(`https://app.example/live-view?v=${DEVICE.viewToken}`);
     expect(el.textContent).toContain('URLを作り直す');
   });
+  it('OFF を保存できていなければ、画面を作り直しても知らせが残る', () => {
+    expect(mk({ deps: { offNotSaved: () => true } }).el.textContent).toContain('OFF を保存できませんでした');
+    expect(mk({ deps: { offNotSaved: () => false } }).el.textContent).not.toContain('OFF を保存できませんでした');
+  });
   it('鍵を受け取れなかったら、自動で再挑戦すると書く', async () => {
     const { el } = mk({ issue: null });
     const cb = el.querySelector('input');

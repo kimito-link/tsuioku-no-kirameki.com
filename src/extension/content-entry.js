@@ -512,7 +512,8 @@ import { summarizeOfficialCommentHistory } from '../lib/officialStatsWindow.js';
 import { buildWatchSnapshotOfficialFields } from '../lib/watchSnapshotOfficialFields.js';
 import { watchProgramPointsSnapshotFields } from '../lib/resolveOfficialPoints.js';
 import { resolveSnapshotVisitorCount } from '../lib/resolveVisitorCount.js';
-import { mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
+import { isDifferentPersonId, mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
+import { interceptNameForUid, mergeInterceptPersonFields } from '../lib/niconicoInterceptLearn.js';
 import {
   COMMENT_INGEST_SOURCE,
   maybeAppendCommentIngestLog
@@ -1735,10 +1736,7 @@ async function runInterceptReconcile(entries, users) {
   for (const it of entries) {
     const no = String(it?.no || '').trim();
     if (!no) continue;
-    const prev = mergedByNo.get(no) || { no, uid: '', name: '', av: '' };
-    const uid = String(it?.uid || '').trim() || prev.uid;
-    const name = String(it?.name || '').trim() || prev.name;
-    const av = isHttpAvatarUrl(it?.av) ? String(it.av || '').trim() : prev.av;
+    const { uid, name, av } = mergeInterceptPersonFields(mergedByNo.get(no), { ...it, av: isHttpAvatarUrl(it?.av) ? it.av : '' });
     if (!uid && !name && !av) continue;
     mergedByNo.set(no, { no, uid, name, av });
   }
@@ -2398,17 +2396,11 @@ window.addEventListener('message', (e) => {
       const sName = String(name || '').trim();
       const sAv = isHttpAvatarUrl(av) ? String(av).trim() : '';
       if (!sUid && !sName && !sAv) continue;
-      const prev = interceptedUsers.get(sNo);
-      const prevUid = String(prev?.uid || '').trim();
-      const prevName = String(prev?.name || '').trim();
-      const prevAv = isHttpAvatarUrl(prev?.av) ? String(prev?.av || '').trim() : '';
-      const nextUid = sUid || prevUid;
-      const nextName = sName || prevName;
-      const nextAv = sAv || prevAv;
+      const merged = mergeInterceptPersonFields(interceptedUsers.get(sNo), { uid: sUid, name: sName, av: sAv });
       interceptedUsers.set(sNo, {
-        ...(nextUid ? { uid: nextUid } : {}),
-        ...(nextName ? { name: nextName } : {}),
-        ...(nextAv ? { av: nextAv } : {})
+        ...(merged.uid ? { uid: merged.uid } : {}),
+        ...(merged.name ? { name: merged.name } : {}),
+        ...(merged.av ? { av: merged.av } : {})
       });
       if (sName && sUid) interceptedNicknames.set(sUid, sName);
       if (sAv && sUid && isAvatarSafeToAssociate(sUid, sAv)) interceptedAvatars.set(sUid, sAv);
@@ -10310,14 +10302,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             if (!no) continue;
             const av = isHttpAvatarUrl(r?.avatarUrl) ? String(r.avatarUrl).trim() : '';
             if (!uid && !av) continue;
-            const prev = interceptedUsers.get(no);
-            const name = String(prev?.name || '').trim();
-            const prevUid = String(prev?.uid || '').trim();
-            const prevAv = isHttpAvatarUrl(prev?.av) ? String(prev?.av || '').trim() : '';
+            const merged = mergeInterceptPersonFields(interceptedUsers.get(no), { uid, av });
             interceptedUsers.set(no, {
-              ...(uid || prevUid ? { uid: uid || prevUid } : {}),
-              ...(name ? { name } : {}),
-              ...(av || prevAv ? { av: av || prevAv } : {})
+              ...(merged.uid ? { uid: merged.uid } : {}),
+              ...(merged.name ? { name: merged.name } : {}),
+              ...(merged.av ? { av: merged.av } : {})
             });
             if (uid && av && isAvatarSafeToAssociate(uid, av)) interceptedAvatars.set(uid, av);
           }
@@ -10597,17 +10586,11 @@ function enrichRowsWithInterceptedUserIds(rows) {
       rowLikelyContaminated
     );
     const userId = mergedUid;
-    const canUseInterceptMeta = Boolean(
-      entry &&
-        (
-          (interceptedUid && userId === interceptedUid) ||
-          String(entry?.name || '').trim() ||
-          isHttpAvatarUrl(entry?.av)
-        )
-    );
+    // 行のIDを残したときは、別の人の名前と顔を借りない
+    const canUseInterceptMeta = Boolean(entry && !isDifferentPersonId(interceptedUid, userId));
     const rowNick = r.nickname ? String(r.nickname).trim() : '';
     const nickname =
-      (canUseInterceptMeta ? String(entry?.name || '').trim() : '') ||
+      (canUseInterceptMeta ? interceptNameForUid(entry?.name, interceptedUid || userId, userId) : '') ||
       rowNick ||
       (userId ? interceptedNicknames.get(String(userId)) : '') ||
       anonymousNicknameFallback(userId, '') ||
@@ -15072,7 +15055,8 @@ function maybeFetchKokenContribRankingMirrorOnce() {
           const bag = await chrome.storage.local.get(key);
           stored = bag?.[key] ?? null;
         } catch (err) {
-          if (isContextInvalidatedError(err)) return;
+          // 前の順位を読めなかったときは、空の返事で上書きしない
+          if (isContextInvalidatedError(err) || !Array.isArray(incoming.rows) || !incoming.rows.length) return;
         }
         if (String(liveId || '').trim().toLowerCase() !== lid) return;
         const mirror = nextContribRankingMirror(stored, {
@@ -15190,7 +15174,8 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
           const bag = await chrome.storage.local.get(key);
           stored = bag?.[key] ?? null;
         } catch (err) {
-          if (isContextInvalidatedError(err)) return;
+          // 前の順位を読めなかったときは、空の返事で上書きしない
+          if (isContextInvalidatedError(err) || !Array.isArray(incoming.rows) || !incoming.rows.length) return;
         }
         if (String(liveId || '').trim().toLowerCase() !== lid) return;
         const mirror = nextContribRankingMirror(stored, {

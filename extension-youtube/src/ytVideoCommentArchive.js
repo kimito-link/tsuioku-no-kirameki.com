@@ -96,8 +96,8 @@ export function queueVideoCommentArchive(key, rows, limits = {}) {
         return;
       } catch (err) {
         lastErr = err;
-        // 切れたつながりのままだと、書き直しも全部失敗する
-        resetYtCommentsDb();
+        // 切れたつながりのままだと、書き直しも全部失敗する。つながりはライブの記録の読み出しと共用なので、ほかの失敗では最後の1回の前だけ
+        if (/** @type {any} */ (err)?.name === 'InvalidStateError' || attempt === ARCHIVE_WRITE_ATTEMPTS - 2) resetYtCommentsDb();
       }
     }
     // この場で書けなかった分は次の知らせで書き直す。視聴・ライブの記録は止めない

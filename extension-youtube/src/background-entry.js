@@ -28,6 +28,7 @@ import {
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
 import { createYtUnwrittenChatRows } from '../../src/lib/youtube/ytUnwrittenChatRows.js';
+import { BACKFILL_READER, backfillStateOf, pickBackfillVideo } from '../../src/lib/youtube/ytBackfillPick.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives, ytPlaybackCountForKind } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
@@ -1205,40 +1206,14 @@ function rememberYtCommentOwners(videoId, res) {
 }
 
 const KEY_BACKFILL_STATE = 'yt_backfill_state';
-/** 読み方の版。上げると、前の読み方で済み・打ち切りにした配信(1週間以内)も読み直す。2 = 「全部」とジュエルのギフトを読む(2026-12-25)。3 = 最後まで読めたときだけ済みにする(2026-12-28) */
-const BACKFILL_READER = 3;
-/** @param {Record<string, any>} state @param {string} vid */
-const backfillStateOf = (state, vid) => (state[vid]?.reader === BACKFILL_READER ? state[vid] : {});
+
 /**
- * 次に埋める配信を1つ選ぶ。終わって2分以上たち、まだ埋め終わっていない配信。
- * アーカイブの処理が終わるまでチャットが出ないので、出ていなければ15分あけて試し直す(最大48回=約12時間)。
- * 走っている途中で止まったもの(running のまま10分)も試し直す。
+ * 最後まで読み終えたのに「アーカイブのチャットを読めた」印が無い配信(PR #2378 で付け始めた。それより前に読み終えた分には無い)。取り込みはもう走らないので、ここで付ける。
  * @param {Record<string, any>} summaries
  * @param {Record<string, any>} state
- * @param {number} now
  */
-function pickBackfillVideo(summaries, state, now) {
-  let best = '';
-  let bestEnded = 0;
-  for (const [vid, sum] of Object.entries(summaries)) {
-    if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) continue;
-    // 終わった時刻が分かっている配信。分からなくても、20分以上コメントが来ていない配信は終わったかもしれないので
-    //   試す(まだ配信中なら、読みに行った側がアーカイブのチャットが無いと返し、15分あけて試し直す)。
-    const endedAt = Number(sum?.endedAt || 0) || (now - Number(sum?.updatedAt || now) > 20 * 60_000 ? Number(sum.updatedAt) : 0);
-    if (!(endedAt > 0) || now - endedAt < 120_000) continue;
-    if (now - endedAt > 7 * 24 * 3600_000) continue; // 1週間より前の配信は追わない
-    const st = backfillStateOf(state, vid);
-    if (st.status === 'done') continue;
-    if (Number(st.tries || 0) >= 48) continue;
-    const wait = st.status === 'running' ? 600_000 : 900_000;
-    if (st.lastTryAt && now - Number(st.lastTryAt) < wait) continue;
-    if (endedAt > bestEnded) {
-      best = vid;
-      bestEnded = endedAt;
-    }
-  }
-  return best;
-}
+const backfilledWithoutMark = (summaries, state) =>
+  Object.keys(state).filter((vid) => backfillStateOf(state, vid).status === 'done' && Number(summaries[vid]?.itemCount) > 0 && summaries[vid].chatReplay !== true);
 
 // 0.1.37 一回きりの片付け(りんく 2026-11-04 OK): 0.1.35 までは、配信を切り替えた瞬間にチャット欄に残っていた
 //   前の配信のコメントが新しい配信の記録に入っていた。実機で分かった1件(初音ミク ZcCrxy_B4fg → DaiGo GRvNsGECdtc・
@@ -1955,6 +1930,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const summaries = await ensureSummaryMem();
       const state = data[KEY_BACKFILL_STATE] || {};
       const now = Date.now();
+      for (const done of backfilledWithoutMark(summaries, state)) {
+        summaries[done] = mergeYtStreamSummary(summaries[done], { videoId: done, chatReplay: true }, now);
+        await publishOneSummary(done, summaries[done]);
+      }
       const vid = pickBackfillVideo(summaries, state, now);
       if (!vid) return { videoId: '' };
       const prev = backfillStateOf(state, vid);

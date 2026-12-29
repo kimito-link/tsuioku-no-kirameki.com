@@ -1,0 +1,101 @@
+{
+  "reviewedSha": "45d63ae806aaf7f09a3361053377cad4ad1ab448",
+  "base": "da904ec8ee9b1314e541e7714ea54f5414e6c764",
+  "at": "2026-12-29T12:22:53+00:00",
+  "fixedBy": "claude",
+  "what": "録画コメントの読み取りと控え(nicoVideoCommentWalk・videoCommentArchive・vodCommentsFromDom・twVodCommentSeed・tcVodCommentWalk・kkVodCommentSeed・ytCommentFeedPage)、ギフトの控え、TikTok/Twitch の解析、コメビュ画面をまとめて直した",
+  "why": "途中で止まる・別の人や別の動画の記録が混ざる・件数が狂うのを防ぐ",
+  "focus": "動画や配信を切り替えたときの混ざり、途中で止まったのに読み終わった扱いになる所、記録が消える・二重になる所",
+  "files": [
+    ".cross-review/20261229-22774c5b.json",
+    ".pending-changelog/comment-read-display.md",
+    ".pending-changelog/recording-replay-counts.md",
+    ".pending-changelog/stream-gifts-and-replay-retry.md",
+    ".pending-changelog/yt-nico-comment-continuation.md",
+    "src/extension/comeview-entry.js",
+    "src/extension/commentReadDisplay.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/giftEventsArchive.js",
+    "src/lib/kick/kkVodCommentSeed.js",
+    "src/lib/kick/kkVodCommentSeed.test.js",
+    "src/lib/niconico/nicoVideoCommentWalk.js",
+    "src/lib/niconico/nicoVideoCommentWalk.test.js",
+    "src/lib/reportHeadInfoInvalidRow.test.js",
+    "src/lib/reportHeadInfoRowsHtml.js",
+    "src/lib/storageCountReplay.test.js",
+    "src/lib/tiktok/ttParse.js",
+    "src/lib/tiktok/ttParse.test.js",
+    "src/lib/twitcasting/tcVodCommentWalk.js",
+    "src/lib/twitcasting/tcVodCommentWalk.test.js",
+    "src/lib/twitch/twIrcParse.js",
+    "src/lib/twitch/twIrcParse.test.js",
+    "src/lib/twitch/twVodCommentSeed.js",
+    "src/lib/twitch/twVodMore2369.test.js",
+    "src/lib/videoWatch/videoCommentArchive.js",
+    "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodWrittenAt.test.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedPage.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.test.js",
+    "src/lib/youtube/ytVideoLiveRefresh.js",
+    "src/lib/youtube/ytVideoLiveRefresh.test.js",
+    "tests/e2e/comeview-all-platforms.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1812,
+      "log": "20261229-205229-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/comeview-entry.js",
+          "line": 2144,
+          "reason": "partial のとき、await のあとで `_lastCanonicalRows` と `_tailRows` を `rawRows` に足す。`switchToLiveId` は 667 行と 669 行でこの2つを空にしてから `requestFullRefresh` で次の配信の行を入れ、詳細パネルは閉じない。開いた詳細の `readCanonicalComments` が前の配信を読んでいるあいだに配信が変わると、前の配信の行と次の配信の行が 2146 行の `extractUserCommentRows` へ渡る。",
+          "handled": "直した: 読み始める前に見えていた行を控え、待っている間に配信が替わったらそれだけで補う(c3bcf504c)"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/niconico/nicoVideoCommentWalk.js",
+          "line": 236,
+          "reason": "新しい行が 0 で、最古の秒がカーソルの 1 秒前（`oldestSec + 1 < cursor` が偽）のとき `empties` を増やし、238 行で `NICO_VIDEO_WALK_MAX_EMPTY`（2）に達すると `doneTargets` に入れる。234 行の終端（コメント 0 件、または `no <= 1`）は見ていない。283 行の `feedState` は `done` なら `hasMore` を false にする。1 秒ぶんの既読ページが 2 回続くと、そこで読み終わりになる。",
+          "handled": "見送り: when は指定秒を含まず、続きは1回1000件ずつ読む。新しい行が無くて最も古い秒がカーソルの1秒前のままになるのは、同じ1秒に1000件を超えて書かれたときだけで、そのときも2回とも1秒ずつ前へ進めてから終わる。通常の動画では起きない"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/comeview-entry.js",
+          "line": 2722,
+          "reason": "`canonicalReadDone` が false、`_commentCount` が 1 以上、`_canonicalReconciled` が false、今回の `comments` が 1 件以上のとき、この return に入らない。2744 行で `_lastCanonicalRows` を今回の行にし、2750 行で `_commentCount` を今回の total にし、2758 行で一覧を描き直す。前回の一部表示より少ない途中読みが、件数と一覧をその少ない方へ替える。",
+          "handled": "直した: 今の件数より少ない途中の読みでは描き直さない(c3bcf504c)"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/videoWatch/videoCommentArchive.js",
+          "line": 265,
+          "reason": "控えの番号が `baseById` にある行は `available` を増やさずに continue する。同じ `userId` と本文で `fallback` が真の写しは、`available` が 0 のとき 288 行で `out` に残る。控えが id `a`、本体が id `a` と id `h:1`（`userId` も本文も同じ）なら結果は 2 件。274 行は `ids` に既にある番号を、番号なし写しと組む前に continue する。控えが `h:1` と `a`、本体が `a` だけでも `out` は 2 件。",
+          "handled": "見送り: 番号のない写しは、同じ人が同じ言葉を2回書いたものと見分けられない。迷うときは残す方を選んでいる。落とすと本物の発言が記録から消える"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venueBar.js",
+          "line": 4002,
+          "reason": "テールの値が null でなく配列でもないとき空配列に置き、`readFailed` を true にしない。チャンク側が complete なら 4177 行の note は「全 N 件」になる。同じ値は comeview-entry.js:2289 で `tailComplete` を false にする。",
+          "handled": "見送り: 直近の行は追憶だけが配列で書く。配列でない値になる書き込みは無い"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/videoWatch/videoRecordedCard.js",
+          "line": 116,
+          "reason": "`deps.load` が例外を出すと、123 行の `pending.set` に届かない。その回の `observed` は Map に残らず、133 行は `cache.delete` だけを行う。保存の例外のときだけ `pending` に観測分を残す。",
+          "handled": "直した: 前の記録の読み込みに失敗した回の行も、次の保存に持ち越す(c3bcf504c)"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

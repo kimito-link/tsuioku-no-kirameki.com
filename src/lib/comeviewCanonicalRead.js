@@ -195,3 +195,26 @@ export async function readComeviewCanonicalRows(lv, recent, deps) {
   if (want > 0 && db.total > 0 && local.length && rows.length > want) rows = rows.slice(rows.length - want);
   return { rows, total };
 }
+
+/**
+ * 途中までしか読めなかったとき、いまの一覧と件数を残すか。
+ *   全部を描けたあとは残す。まだ一部しか描けていないときも、今回の方が少なければ残す(件数が戻らない)。
+ * @param {{ shown: number, shownComplete: boolean, readRows: number, total: number }} p
+ *   shown=いまの件数 / readRows=今回読めた行 / total=今回の件数(テールを合わせたあと)
+ */
+export function keepsShownOnPartialRead({ shown, shownComplete, readRows, total }) {
+  return shown > 0 && (shownComplete || !readRows || total < shown);
+}
+
+/**
+ * いま出している行を、呼んだときの配信の分だけ返す関数を作る。
+ *   待っているあいだに配信が替わったら、次の配信の行ではなく、替わる前に見えていた行を返す。
+ * @param {() => string} getLiveId
+ * @param {() => any[]} getRows
+ * @returns {() => any[]}
+ */
+export function shownRowsOfCurrentLive(getLiveId, getRows) {
+  const lv = getLiveId();
+  const atStart = getRows();
+  return () => (getLiveId() === lv ? getRows() : atStart);
+}

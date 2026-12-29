@@ -318,6 +318,7 @@ const WATCH_SNAPSHOT_PREFIX = 'nls_watch_snapshot_';
 
 /** 同意フラグのメモリキャッシュ。判定は同期で行うため(コアreadを増やさない)。 */
 let _webPublishOptIn = false;
+let _webPublishOffNotSaved = false; // OFF にしたのに保存できなかった(次に開くと ON に戻る)
 
 /** 同意フラグを storage から読み直してキャッシュする(失敗時は false=送らない側に倒す)。 */
 async function refreshWebPublishOptInCache() {
@@ -349,17 +350,21 @@ async function refreshWebPublishOptInCache() {
   return _webPublishOptIn;
 }
 
-/** 同意フラグを保存してキャッシュも更新する。 */
+/** 同意フラグを保存してキャッシュも更新する。OFF なら、保存できなくてもサーバーのデータは消す。 */
 async function setWebPublishOptIn(next) {
   const value = next === true;
   _webPublishOptIn = value;
-  try {
-    await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value });
-    if (!value) await disablePhonePost(getPublishCredentials(getUploadConfig())); // v0.1.1734: スマホからのコメントも止める
-    if (!value) await disableFanLink(getPublishCredentials(getUploadConfig())); // v0.1.1823: ファンへの公開も止める
-    if (!value) await deleteDeviceOnServer(getUploadConfig().appOrigin); // v0.1.1731: 同意 OFF=サーバーの利用者データも消す(v0.1.1732: 消し終わってから画面に出す)
-  } catch {
-    /* best-effort: 保存に失敗してもキャッシュは反映済み(次回起動で既定OFFに戻る=安全側) */
+  const saved = await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value })
+    // 空きが無くて書けないときも、消すことはできる(無い=OFF)。ほかの画面の送信担当にも伝わる
+    .catch((e) => (value ? Promise.reject(e) : chrome.storage.local.remove(KEY_WEB_PUBLISH_OPT_IN)))
+    .then(() => true, () => false);
+  _webPublishOffNotSaved = !value && !saved;
+  if (_webPublishOffNotSaved) _lastLivesSig = ''; // 保存を待つ間に作り直されたカードにも知らせを出す
+  if (!value) {
+    const cfg = getUploadConfig();
+    await disablePhonePost(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1734: スマホからのコメントも止める
+    await disableFanLink(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1823: ファンへの公開も止める
+    await deleteDeviceOnServer(cfg.appOrigin).catch(() => {}); // v0.1.1731: 同意 OFF=サーバーの利用者データも消す(v0.1.1732: 消し終わってから画面に出す)
   }
   return value;
 }
@@ -3294,6 +3299,7 @@ function buildAutoPublishConsentToggle() {
     optedIn: _webPublishOptIn === true,
     getCreds: () => getPublishCredentials(getUploadConfig()),
     setOptIn: (next) => setWebPublishOptIn(next),
+    offNotSaved: () => _webPublishOffNotSaved,
     registerNow: () => maybeRegisterDevice({ optedIn: _webPublishOptIn === true, uploadCfg: getUploadConfig() }),
     rotate: rotateDeviceViewToken,
     phonePost: { readKey: readPhonePostKey, enable: () => enablePhonePost(getPublishCredentials(getUploadConfig())), disable: () => disablePhonePost(getPublishCredentials(getUploadConfig())), forget: forgetPhonePostKey }, // v0.1.1734

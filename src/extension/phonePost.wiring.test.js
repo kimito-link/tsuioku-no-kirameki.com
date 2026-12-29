@@ -24,7 +24,7 @@ describe('配線: スマホから生放送にコメントを届ける(v0.1.1734)
   });
 
   it('★同意(📱 スマホで見る)を OFF にすると、スマホからのコメントも止める', () => {
-    expect(status).toMatch(/if \(!value\) await disablePhonePost\(getPublishCredentials\(getUploadConfig\(\)\)\);/);
+    expect(status).toMatch(/if \(!value\) \{\n\s+const cfg = getUploadConfig\(\);\n\s+await disablePhonePost\(getPublishCredentials\(cfg\)\)/);
   });
 
   it('★WEB版: 投稿用の鍵は popup を起動する前に口として置く・放送のコメントで ✓✓ を付ける', () => {
