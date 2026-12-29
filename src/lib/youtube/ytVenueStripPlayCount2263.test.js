@@ -52,10 +52,10 @@ describe('会場の帯の「再生」は動画のカードから (単一の正�
     const fn = venue.slice(venue.indexOf('async function statCardsSource'), venue.indexOf('let watchKeyMissingSince'));
     // v0.1.2322: 置き場の並びは VIDEO_WATCH_CARD_KEYS の1つ(YouTube・ニコ動・録画)
     expect(fn).toContain("chrome.storage.local.get(['yt_stream_summaries', deletedKey, ...VIDEO_WATCH_CARD_KEYS])");
-    expect(fn).toContain('videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid)');
+    expect(fn).toContain('await readVideoCardOf(wraps, vid, chrome.runtime)');
     const shim = readFileSync(new URL('../../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
     const ex = shim.slice(shim.indexOf("if (type === 'NLS_EXPORT_WATCH_SNAPSHOT')"), shim.indexOf("if (type === 'NLS_CAPTURE_SCREENSHOT')"));
-    expect(ex).toContain('videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid)');
+    expect(ex).toContain('readVideoCardOf(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid, real?.runtime)');
     expect(ex).toContain(', cardWrap)');
     // ライブは読まない(今までと同じ)
     expect(ex).toContain("sum?.contentKind === 'live' || sum?.isLive === true");

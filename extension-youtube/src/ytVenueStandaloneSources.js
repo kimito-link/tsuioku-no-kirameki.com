@@ -24,6 +24,17 @@ export function ytVenueStandaloneOptions(lv) {
   /** @type {any} */
   let lastBoard = null;
   const hydrate = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome) });
+  /** この窓の動画のカード。共有の置き場が別のタブの動画に替わっていたら、動画別の控えを読む @param {any} bag */
+  const cardOf = async (bag) => {
+    const wrap = videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want);
+    if (wrap) return wrap;
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'YT_READ_VIDEO_RECORDED_CARD', key: `vrec:${want}` });
+      return res?.ok ? videoCardWrapForPseudoLv([res.wrap], want) : null;
+    } catch {
+      return null;
+    }
+  };
   return {
     // v0.1.2304: 別窓でも「全 N 件のうち M 件」と「コメントを全部読む」を出す(視聴ページの中の会場と同じ行)
     videoCommentFeed: createYtVenueStandaloneCommentFeed(want),
@@ -32,8 +43,7 @@ export function ytVenueStandaloneOptions(lv) {
     getVideoBoard: async () => {
       const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]); // v0.1.2322: ニコ動のカードも
       // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
-      let wrap = videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want);
-      if (!wrap) { try { const res = await chrome.runtime.sendMessage({ type: 'YT_READ_VIDEO_RECORDED_CARD', key: `vrec:${want}` }); if (res?.ok) wrap = videoCardWrapForPseudoLv([res.wrap], want); } catch { /* 前の席を残す */ } }
+      const wrap = await cardOf(bag);
       const board = await hydrate(wrap, videoBoardFromWatchCard);
       if (board) lastBoard = board;
       return board || lastBoard;
@@ -41,7 +51,7 @@ export function ytVenueStandaloneOptions(lv) {
     // 数字の帯: 動画のカードがあれば、視聴ページの中の会場と同じ形(ytSummaryToNicoSnapshot)。無ければ今までどおり視聴タブに聞く
     getStatCardsSource: async () => {
       const bag = await chrome.storage.local.get(['yt_stream_summaries', ...VIDEO_WATCH_CARD_KEYS]);
-      const wrap = videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want);
+      const wrap = await cardOf(bag);
       const all = (bag && bag.yt_stream_summaries) || {};
       const vid = wrap ? String(wrap.videoId || '') : '';
       const sum = vid ? all[vid] : null;
