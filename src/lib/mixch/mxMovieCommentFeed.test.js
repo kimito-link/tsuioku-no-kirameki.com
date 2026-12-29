@@ -36,6 +36,13 @@ describe('ミクチャの動画のコメント', () => {
     expect(read.authors.flatMap((a) => a.comments || []).filter((c) => c.giftName === '花束')).toHaveLength(29);
   });
 
+  // 2026-12-30 会社PC の本物の動画に、名前が全角の空白2文字の人が居て「mx:番号」と出た
+  it('名前が空白だけの人は「ミクチャ+番号の下4桁」で出す', () => {
+    const { rows } = parseMxMovieComments({ comments: [row(1, { user_id: 10_004_321, user_name: '　　', comment: 'あ' })] });
+    expect(rows[0].name).toBe('ミクチャ4321');
+    expect(readVodWatchDom(null, { platform: 'mixch', videoId: 'i38yVcFc' }, { mxRows: [{ ...rows[0], name: '' }] }).authors[0].name).toBe('名前なし');
+  });
+
   it('形が違う返事を「0件」と扱わない', async () => {
     const feed = createMxMovieCommentFeed({ fetchJson: vi.fn(async () => ({ error: 'x' })) });
     await feed.ensure('HNnBL3fV');

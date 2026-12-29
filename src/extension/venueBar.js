@@ -351,6 +351,7 @@ import { voiceSpeakerKeysOfParticipants } from '../lib/voiceBusyPriority.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
+import { VOICE_WORD_LIVE_ONLY } from '../lib/voiceButtonLabel.js';
 import { createTrailingPublisher } from '../lib/trailingPublisher.js';
 import { wireVenueVoiceTestHook } from './voiceTestHook.js';
 import {
@@ -3239,8 +3240,8 @@ export function mountVenueBarButton(options = {}) {
       if (!enabled) updatePickupBanner(null);
       if (!voicePlayer.readingWanted) hiddenSpeechBuf.clear();
       voiceBtn.disabled = voicePlayer.pageAllowed === false; voiceBtn.setAttribute('aria-busy', toggleBusy ? 'true' : 'false');
-      voiceBtn.classList.toggle('is-on', enabled);
-      voiceBtn.textContent = enabled ? '🔊 読み上げ: ON' : '🔈 読み上げ: OFF';
+      voiceBtn.classList.toggle('is-on', enabled && !voiceBtn.disabled);
+      voiceBtn.textContent = voiceBtn.disabled ? `🔈 ${VOICE_WORD_LIVE_ONLY}` : enabled ? '🔊 読み上げ: ON' : '🔈 読み上げ: OFF';
     },
     // onStatus は読み上げブロック警告(audio NotAllowedError)等の臨時メッセージ用に温存。
     //   起動待ちの状態表示は onLoadingState(driveVoiceLoading)が所有する。

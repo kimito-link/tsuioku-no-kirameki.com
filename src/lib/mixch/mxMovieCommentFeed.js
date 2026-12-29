@@ -9,7 +9,7 @@
  *   最後のページにも nextCursor が入るので、終わりは hasNext で見る。
  */
 import { createPagedCommentFeed } from '../videoWatch/pagedCommentFeed.js';
-import { MX_ORIGIN, isMxUserId, mxTimeMs, safeMxImageUrl } from './mxParse.js';
+import { MX_ORIGIN, isMxUserId, mxPersonName, mxTimeMs, safeMxImageUrl } from './mxParse.js';
 
 const PAGE_SIZE = 20;
 
@@ -45,7 +45,7 @@ export function parseMxMovieComments(json) {
     rows.push({
       commentId,
       userId,
-      name: String(c.user_name ?? '').trim(),
+      name: mxPersonName(c.user_name, userId),
       avatarUrl: safeMxImageUrl(c.profile_image_url),
       text: comment || `${giftName}で応援しました`,
       postedAtMs: mxTimeMs(c.created),
