@@ -1,0 +1,82 @@
+{
+  "reviewedSha": "9fc5bdda3fef2cff9f6528ccc0ba80d5a36907fa",
+  "base": "c5a5ee9037e2fd4457361bfa45ad8bcf6c52928c",
+  "at": "2026-12-29T13:30:29+00:00",
+  "fixedBy": "claude",
+  "what": "前回のレビュー指摘3件の直しと、共有の OFF を保存できなかった知らせを描き直しても残す直し。statusDeviceCred.js は鍵を保存したあとに同意を読み直し、OFF か読めなければサーバーから消す。igPostFeed.js は返信ボタンが無くて止めたあとも、ボタンが出れば続ける",
+  "why": "共有を切ったあとに鍵が残る・返信を二度と読めなくなるのを防ぐため",
+  "focus": "statusDeviceCred.js・igPostFeed.js・statusSmartphoneCard.js・status-entry.js と、その試験(statusSmartphoneCard.test.js・web-share-off.spec.js)。共有を切る/入れるを続けて押したとき新しい鍵まで消さないか、返信の読み込みが止まらなくならないか、知らせが消えない/出ないままにならないか",
+  "files": [
+    ".cross-review/20261229-0abb8997.json",
+    ".pending-changelog/recheck-names-totals-consent.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/extension/content-entry.js",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js",
+    "src/extension/phonePost.wiring.test.js",
+    "src/extension/phonePostRelay.js",
+    "src/extension/popup/report/followingListStop.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/smartphoneFreshness.wiring.test.js",
+    "src/extension/status-entry.js",
+    "src/extension/statusDeviceCred.js",
+    "src/extension/statusDeviceCred.test.js",
+    "src/extension/statusSmartphoneCard.js",
+    "src/extension/statusSmartphoneCard.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/videoFeedStops.test.js",
+    "src/lib/commenterFollowingListConsent.wiring.test.js",
+    "src/lib/dailyStop.js",
+    "src/lib/interceptPersonAcrossBatches.test.js",
+    "src/lib/niconicoInterceptLearn.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/platform/marketingCurrencyTotalCards.test.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/publishStopAndResume.test.js",
+    "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/youtube/ytArchiveMarkAndSharedDb.test.js",
+    "tests/e2e/web-share-off.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1224,
+      "log": "20261229-220217-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/status-entry.js",
+          "line": 2410,
+          "reason": "`setWebPublishOptIn` は保存が失敗しても 357 行で `_webPublishOptIn` を false にし、363 行で `deleteDeviceOnServer` まで進む。storage の同意は true のままなので、`followPublishSettings`（statusDeviceCred.js:62）は別ページの同意を変えない。送信担当は描画のたびに 2410 行で `optedIn: true` の `maybeRegisterDevice` を呼ぶ。そちらの `_lastRegisterAttemptAtMs` が 0 か 15 分より前なら、消した鍵の直後に新しい鍵を発行して送信を続ける。見ている画面のチェックはメモリの false のまま。",
+          "handled": "直した: OFF を書けないときは同意の項目そのものを消す(空きが無くて書けないときでも消せる。無い=OFF として、ほかの画面にも伝わる)。書くことも消すこともできないときは、ほかの画面へ伝える手段が無いので「OFF を保存できませんでした」の知らせで本人にやり直してもらう。試験は publishStopAndResume.test.js の「OFF を書けず」2本"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/statusDeviceCred.js",
+          "line": 176,
+          "reason": "`deleteDeviceOnServer` は 162 行で捉えた鍵に DELETE を出し、戻りで `forgetDeviceCred` が deviceId を見ずに `_cred` と `KEY_STATUS_DEVICE_CRED` を消す。この DELETE は `REGISTER_LOCK` の外で待つ。待っている間に、入れ直した側の `maybeRegisterDevice` がロックを取って新しい鍵を保存できる。戻った forget はその新しい鍵を手元から消し、サーバーに出した DELETE は古い鍵のままなので新しい鍵は残る。次の OFF は 168 行で cred が無いとして true を返し、その鍵を消さない。",
+          "handled": "直した: 1往復では手元に古い鍵が残るので起きないが、続けて押して削除が2つ重なると起きた。消した鍵と deviceId が違う鍵は残す。試験は publishStopAndResume.test.js の「削除が2つ重なっても」"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/statusDeviceCred.js",
+          "line": 125,
+          "reason": "119 行の同意の再読が true でないとき、124 行で鍵を消したあと `_lastRegisterAttemptAtMs` を登録開始時の `nowMs` に戻す。`forgetDeviceCred` が 140 行で 0 にした値を上書きする。切ってすぐ入れ直しても、再読が切ったあとの値なら、入った状態の鍵を消す。`_registerInFlight` 中の `registerNow` は `shouldRegisterDevice` で落ち、その後は `DEVICE_REGISTER_RETRY_MS`（15 分）が明けるまで発行しない。",
+          "handled": "直した: ON になった知らせで待ち時間を0に戻し、鍵を消しているあいだに ON へ戻されたときも待たせない。試験は publishStopAndResume.test.js の「15分待たずに鍵をもらい直す」"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/status-entry.js",
+          "line": 2043,
+          "reason": "配信があるとき、カード署名が同じならここで作り直さない。署名に `_webPublishOffNotSaved` は無い。フラグは `storage.set` のあと 358 行で立つので、待っている間に 2050 行がカードを捨てて作り直すと、そのカードは知らせ無しになる。終わった change は、もう画面に無い `urlArea` にだけ書く（statusSmartphoneCard.js:298）。次に記録件数か経過分が変わるまで、「OFF を保存できませんでした」は出ない。",
+          "handled": "直した: 保存できなかったら前回の署名を空にし、次の描き直しでカードを作り直す。試験は publishStopAndResume.test.js の「知らせのためにカードを作り直す」"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

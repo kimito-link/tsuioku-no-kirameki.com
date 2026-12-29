@@ -44,16 +44,23 @@ describe('共有を切ったあと・1日の上限のあと', () => {
     });
   }
 
-  it('OFF の保存に失敗しても、サーバーのデータ削除へ進む', async () => {
-    const src = readFileSync('src/extension/status-entry.js', 'utf8');
-    const body = src.match(/async function setWebPublishOptIn\(next\) \{[\s\S]*?\n\}/)[0];
-    const del = vi.fn(async () => true);
-        const fn = new Function('chrome', 'KEY_WEB_PUBLISH_OPT_IN', 'disablePhonePost', 'disableFanLink', 'deleteDeviceOnServer', 'getPublishCredentials', 'getUploadConfig',
-      `let _webPublishOptIn = true; let _webPublishOffNotSaved = false; ${body}; return setWebPublishOptIn;`)(
-      { storage: { local: { set: async () => { throw new Error('IO error'); } } } }, 'k', async () => {}, async () => {}, del, () => ({}), () => ({ appOrigin: 'o' }));
-    await fn(false);
-    expect(del).toHaveBeenCalled();
-  });
+  for (const removable of [true, false]) {
+    it(`OFF を書けず、${removable ? '消すことはできる → OFF が残る' : '消すこともできない → 知らせのためにカードを作り直す'}。どちらもサーバーの削除へ進む`, async () => {
+      const src = readFileSync('src/extension/status-entry.js', 'utf8');
+      const body = src.match(/async function setWebPublishOptIn\(next\) \{[\s\S]*?\n\}/)[0];
+      const del = vi.fn(async () => true);
+      const fail = async () => { throw new Error('IO error'); };
+      const store = { k: true };
+      const remove = removable ? async (key) => { delete store[key]; } : fail;
+      const { set, state } = new Function('chrome', 'KEY_WEB_PUBLISH_OPT_IN', 'disablePhonePost', 'disableFanLink', 'deleteDeviceOnServer', 'getPublishCredentials', 'getUploadConfig',
+        `let _webPublishOptIn = true; let _webPublishOffNotSaved = false; let _lastLivesSig = 'x'; ${body}; return { set: setWebPublishOptIn, state: () => [_webPublishOffNotSaved, _lastLivesSig] };`)(
+        { storage: { local: { set: fail, remove } } }, 'k', async () => {}, async () => {}, del, () => ({}), () => ({ appOrigin: 'o' }));
+      await set(false);
+      expect(del).toHaveBeenCalled();
+      expect(state()).toEqual(removable ? [false, 'x'] : [true, '']);
+      expect('k' in store).toBe(!removable);
+    });
+  }
 
   it('relay: 受け取った2件の1件目の投稿中に OFF なら2件目は流さない', async () => {
     vi.stubGlobal('chrome', {});
@@ -104,4 +111,47 @@ describe('共有を切ったあと・1日の上限のあと', () => {
       expect(ask()).toBeUndefined();
     });
   }
+
+  /** 本物と同じく、変更を知らせる保存先とサーバー */
+  async function shareWorld() {
+    vi.resetModules();
+    const OPT = 'nls_web_publish_opt_in'; const CRED = 'nls_status_device_cred_v1';
+    const store = { [OPT]: true }; const listeners = []; const held = []; const alive = new Set(); let n = 0;
+    const put = (k, v) => { if (v === undefined) delete store[k]; else store[k] = v; for (const l of listeners) l({ [k]: { newValue: v } }, 'local'); };
+    vi.stubGlobal('chrome', { storage: { onChanged: { addListener: (l) => listeners.push(l) }, local: {
+      get: async (k) => ({ [k]: store[k] }), set: async (o) => { for (const k of Object.keys(o)) put(k, o[k]); }, remove: async (k) => put(k, undefined) } } });
+    vi.stubGlobal('fetch', async (_u, init) => {
+      if (init.method === 'DELETE') { await new Promise((r) => held.push(r)); alive.delete(init.headers['x-device-id']); return { ok: true, status: 200 }; }
+      const deviceId = String((n += 1)).padStart(22, 'd'); alive.add(deviceId);
+      return { ok: true, status: 200, json: async () => ({ deviceId, writeKey: 'w'.repeat(43), viewToken: 'v'.repeat(32) }) };
+    });
+    const m = await import('../extension/statusDeviceCred.js');
+    m.followPublishSettings({ getDefaultOrigin: () => 'https://a', onOptIn: () => {}, onUploadConfig: () => {} });
+    const ask = () => m.maybeRegisterDevice({ optedIn: true, uploadCfg: { appOrigin: 'https://a' } });
+    return { m, ask, put, store, held, alive, OPT, CRED };
+  }
+
+  it('OFF→ON→OFF→ON と続けて押し、削除が2つ重なっても、新しくもらった鍵は消さない', async () => {
+    const w = await shareWorld();
+    await w.ask();
+    const a = w.m.deleteDeviceOnServer('https://a'); const b = w.m.deleteDeviceOnServer('https://a');
+    await flush(); w.held[0](); await a;
+    await w.ask();
+    const fresh = w.store[w.CRED].deviceId;
+    w.held[1](); await b;
+    expect(w.store[w.CRED]?.deviceId).toBe(fresh);
+    expect([...w.alive]).toEqual([fresh]);
+    expect(w.m.getPublishCredentials({ appOrigin: 'https://a' })).not.toBeNull();
+  });
+
+  it('鍵の発行中に OFF→ON と押したら、15分待たずに鍵をもらい直す', async () => {
+    const w = await shareWorld();
+    w.put(w.OPT, false);
+    const first = w.ask(); await flush(); // 届いた鍵を消している最中
+    w.put(w.OPT, true);
+    w.held[0](); await first;
+    await w.ask();
+    expect(w.store[w.CRED]?.deviceId).toBe([...w.alive][0]);
+    expect(w.alive.size).toBe(1);
+  });
 });

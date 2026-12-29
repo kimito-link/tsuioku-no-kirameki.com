@@ -354,8 +354,12 @@ async function refreshWebPublishOptInCache() {
 async function setWebPublishOptIn(next) {
   const value = next === true;
   _webPublishOptIn = value;
-  const saved = await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value }).then(() => true, () => false);
+  const saved = await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value })
+    // 空きが無くて書けないときも、消すことはできる(無い=OFF)。ほかの画面の送信担当にも伝わる
+    .catch((e) => (value ? Promise.reject(e) : chrome.storage.local.remove(KEY_WEB_PUBLISH_OPT_IN)))
+    .then(() => true, () => false);
   _webPublishOffNotSaved = !value && !saved;
+  if (_webPublishOffNotSaved) _lastLivesSig = ''; // 保存を待つ間に作り直されたカードにも知らせを出す
   if (!value) {
     const cfg = getUploadConfig();
     await disablePhonePost(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1734: スマホからのコメントも止める

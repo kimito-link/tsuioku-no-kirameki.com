@@ -25,6 +25,8 @@ const REGISTER_LOCK = 'nls-status-device-register';
 let _cred = null;
 /** 変更の知らせが届いた回数。読んでいるあいだに増えたら、読んだ値は古い。 */
 let _credNotices = 0;
+/** 共有が ON になった知らせが届いた回数。 */
+let _optInOnNotices = 0;
 let _registerInFlight = false;
 let _lastRegisterAttemptAtMs = 0;
 
@@ -61,6 +63,10 @@ export function followPublishSettings(a) {
     if (area !== 'local') return;
     if (changes[KEY_WEB_PUBLISH_OPT_IN]) {
       optedIn = changes[KEY_WEB_PUBLISH_OPT_IN].newValue === true;
+      if (optedIn) {
+        _optInOnNotices += 1;
+        _lastRegisterAttemptAtMs = 0; // 入れ直したら、前の失敗の待ち時間を引き継がない
+      }
       a.onOptIn(optedIn);
     }
     if (changes[KEY_STATUS_UPLOAD_CONFIG]) a.onUploadConfig(changes[KEY_STATUS_UPLOAD_CONFIG].newValue);
@@ -113,16 +119,19 @@ export function maybeRegisterDevice(a) {
     const got = parseDeviceCred({ ...(await res.json()), appOrigin }, appOrigin);
     if (!got) return;
     _cred = got;
+    let onNotices = _optInOnNotices;
     try {
       await chrome.storage.local.set({ [KEY_STATUS_DEVICE_CRED]: got });
       // 返事を待つ間に共有を切っていたら、届いた鍵は残さない。保存したあとに見る(見たあとで切られた分は、切った側が保存した鍵を見つけて消す)
       const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(KEY_WEB_PUBLISH_OPT_IN), STORAGE_TIMEOUT_MS);
       if (bag?.[KEY_WEB_PUBLISH_OPT_IN] === true) return;
+      onNotices = _optInOnNotices;
     } catch {
       /* 保存や同意を確かめられない鍵も、サーバーに残さない */
     }
     await deleteDeviceOnServer(appOrigin);
-    _lastRegisterAttemptAtMs = nowMs; // すぐに取り直さない
+    // すぐに取り直さない。ただし消しているあいだに ON へ戻されていたら、次の機会に取り直す
+    _lastRegisterAttemptAtMs = onNotices === _optInOnNotices ? nowMs : 0;
   };
   const locks = globalThis.navigator?.locks;
   return (locks ? locks.request(REGISTER_LOCK, run) : run())
@@ -134,11 +143,16 @@ export function maybeRegisterDevice(a) {
     });
 }
 
-/** 鍵を捨てる(サーバーには触らない)。送信が 401 のとき=サーバーにもう記録が無い。 */
-export async function forgetDeviceCred() {
-  _cred = null;
+/**
+ * 鍵を捨てる(サーバーには触らない)。送信が 401 のとき=サーバーにもう記録が無い。
+ * @param {import('../lib/devicePublishCredentials.js').DeviceCred | null} [gone] 消した鍵。渡したら、待つ間に新しくもらった別の鍵は残す
+ */
+export async function forgetDeviceCred(gone) {
+  const isOther = (/** @type {typeof _cred} */ c) => Boolean(gone && c && c.deviceId !== gone.deviceId);
+  if (!isOther(_cred)) _cred = null;
   _lastRegisterAttemptAtMs = 0;
   try {
+    if (gone && isOther(await readCred(gone.appOrigin).catch(() => /** @type {typeof _cred} */ (null)))) return;
     await chrome.storage.local.remove(KEY_STATUS_DEVICE_CRED);
   } catch {
     /* best-effort */
@@ -173,7 +187,7 @@ export async function deleteDeviceOnServer(defaultOrigin) {
   } catch {
     ok = false;
   }
-  await forgetDeviceCred();
+  await forgetDeviceCred(cred);
   return ok;
 }
 

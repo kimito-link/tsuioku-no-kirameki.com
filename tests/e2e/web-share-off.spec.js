@@ -50,6 +50,8 @@ test('OFF を保存できなくてもサーバーのデータを消し、知ら�
   await page.evaluate(() => {
     const set = chrome.storage.local.set.bind(chrome.storage.local);
     chrome.storage.local.set = (v) => ('nls_web_publish_opt_in' in v ? Promise.reject(new Error('IO error')) : set(v));
+    const remove = chrome.storage.local.remove.bind(chrome.storage.local);
+    chrome.storage.local.remove = (k) => (k === 'nls_web_publish_opt_in' ? Promise.reject(new Error('IO error')) : remove(k));
   });
   await page.getByRole('checkbox', { name: /スマホで見る：/ }).click();
   const notice = page.getByText('OFF を保存できませんでした');
