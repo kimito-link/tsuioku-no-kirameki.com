@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "6179159ebfc81c065348e512ef028425a5b8c083",
+  "base": "78e62ff479fd1d19ecd47078964238d4e6f9647f",
+  "at": "2026-12-28T20:23:52+00:00",
+  "fixedBy": "claude",
+  "what": "Twitch のまとめ贈りのギフトサブを、マーケ分析の贈り物の一覧で「ギフトサブ 5件」と出すようにした(表示だけ)",
+  "why": "「Bits・サブスクの履歴」で「ギフトサブ ×5 ×1」「ギフトサブ ×5×1」と × が2つ並んでいた",
+  "focus": "Twitch 以外(Kick・YouTube・ツイキャスの「お茶ｘ10」)の出力が1バイトも変わらないか・保存の名前と台帳の数を変えていないか",
+  "files": [
+    ".pending-changelog/twitch-gift-sub-ledger-label.md",
+    "src/lib/giftLedgerItemLabel.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/supportersGiftsSection.js",
+    "src/lib/twitch/twGiftSubLedgerLabel.test.js",
+    "tests/e2e/marketing-gift-sub-ledger-label.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
