@@ -1,0 +1,67 @@
+{
+  "reviewedSha": "c811036358caf31cb0fb3d4ee8f6226c48fc0880",
+  "base": "244f7f721733954eac3050dba87f2778ce4d83f7",
+  "at": "2026-12-29T09:26:18+00:00",
+  "fixedBy": "claude",
+  "what": "会場か横の欄が開いていれば人がスクロールしなくても続きと返信を読む。残りがあるとき完了と言わない。会場だけにするを一番上の大きなボタンに。Instagram のプロフィールから会場を開ける",
+  "why": "2026-12-29 りんく: スクロールしないと読み込まれない・全部読んでいないのに完了・プロフィールで会場が出ない・会場だけにするに気づけない",
+  "focus": "自動で読む回数の上限・人の読む位置を奪わないこと・TikTok のおすすめは1本1回のままか・ライブの横の欄が変わらないこと",
+  "files": [
+    ".pending-changelog/ig-read-on-its-own-and-venue-button.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js",
+    "src/extension/listVenue.js",
+    "src/extension/nico-video-watch-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/popup/wirePopHelpers.js",
+    "src/extension/popup/wirePopHelpers.test.js",
+    "src/extension/venueDockLayout.js",
+    "src/extension/venueEntryBoot.js",
+    "src/extension/venuePopToggleMessage.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/instagram/igHomePost.js",
+    "src/lib/instagram/igHomePost.test.js",
+    "src/lib/instagram/igParse.js",
+    "src/lib/instagram/igParse.test.js",
+    "src/lib/instagram/igPostCard.test.js",
+    "src/lib/niconico/nicoVideoCommentWalk.test.js",
+    "src/lib/platform/noWatchHint.js",
+    "src/lib/videoWatch/videoCommentFeedBar.extra.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoFacts.extra.test.js",
+    "src/lib/videoWatch/videoFacts.js",
+    "src/lib/videoWatch/videoLoadDoneCue.js",
+    "src/lib/videoWatch/videoLoadDoneCue.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopStats.test.js",
+    "src/lib/videoWatch/vodAutoFeed.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodVenueCommentFeed.js",
+    "src/lib/youtube/ytVideoWatchCard.test.js",
+    "tests/e2e/instagram-post.spec.js",
+    "tests/e2e/list-page-no-leftover.spec.js",
+    "tests/e2e/venue-fit.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
