@@ -46,7 +46,7 @@ describe('YouTube のマーケ分析レポート全体', () => {
     const bags = buildYtGiftBags(comments, LV, { startedAt: T, now: T + 3_600_000 });
     for (const maskShareLabels of [false, true]) {
       const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, LV), {
-        platform: 'youtube', commentsForAnalytics: comments, giftSubAppHistory: bags.subApp, giftEvents: bags.events, programStartAtMs: T, maskShareLabels,
+        platform: 'youtube', commentsForAnalytics: comments, giftSubAppHistory: bags.subApp, giftEvents: bags.giftEvents, programStartAtMs: T, maskShareLabels,
       });
       const shown = html.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]*>/g, '\n');
       expect(shown.split('\n').filter((l) => /[¥￥]|\$\d|USD \d/.test(l))).toEqual([]);
