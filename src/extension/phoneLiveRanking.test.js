@@ -33,7 +33,7 @@ describe('PC 無しで見られる応援ランキング(app.tsuioku-no-kirameki.
     expect(phoneHtml).toContain('id="rankingBtn"');
     expect(phoneHtml).toContain('id="resumeRanking"');
     expect(phoneJs).toContain("$('rankingBtn').addEventListener('click', () => go('/live'));");
-    expect(phoneJs).toContain("$('resumeRanking').addEventListener('click', () => { clearTimeout(autoTimer); go('/live'); });");
+    expect(phoneJs).toContain("$('resumeRanking').addEventListener('click', () => go('/live'));");
   });
 });
 
