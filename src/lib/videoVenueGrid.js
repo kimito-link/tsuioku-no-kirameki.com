@@ -10,7 +10,7 @@ import { withoutHiddenNegative } from './negativeVisibility.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { videoPersonName } from './videoWatch/videoPersonName.js';
-import { videoFeedPhase } from './videoWatch/videoCommentFeedBar.js';
+import { videoFeedPhase, VIDEO_FEED_COMMENTS_OFF } from './videoWatch/videoCommentFeedBar.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 import { personFaceKey } from './personFaceKey.js';
@@ -82,6 +82,7 @@ export function videoGridEmptyHint(input) {
  * @param {import('./videoWatch/videoCommentFeedBar.js').VideoCommentFeedState | null | undefined} feed
  */
 export function videoGridHintWhileFeed(hint, feed) {
+  if (feed?.error === VIDEO_FEED_COMMENTS_OFF) return ''; // オフなら、ボタンを押しても待っても並ばない
   const generic = hint === VIDEO_GRID_EMPTY_HINT || hint === VIDEO_GRID_EMPTY_HINT_UNREAD;
   return generic && ['failed', 'wall'].includes(videoFeedPhase(feed)) ? '' : hint;
 }
