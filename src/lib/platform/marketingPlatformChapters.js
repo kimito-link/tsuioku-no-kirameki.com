@@ -16,6 +16,7 @@ import { isNoticeRecordRow } from '../commentRecordBreakdown.js';
 import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
+import { currencyUnit } from '../marketingOperatorReport.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
 import { kickRowSubEvent } from '../kick/kickChatParse.js';
@@ -561,8 +562,10 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         }
         if (!(bestSum > 0) && !(bestN > 0)) continue;
         const unit = spec.currency || !cur ? spec.label : `${spec.label} ${cur}`;
+        // 通貨のある行(YouTube のスパチャ)は、運営者向けの章と同じ「500円」「5 USD」。前は「JPY 500」とコードのまま出ていた
+        const sumText = spec.currency || !cur ? `${unit} ${bestSum}` : `${spec.label} ${bestSum.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
         const body = bestSum > 0
-          ? `${clock(bestMin)} に ${unit} ${bestSum}（この分の記録）`
+          ? `${clock(bestMin)} に ${sumText}（この分の記録）`
           : `${clock(bestMin)} に ${unit} ${bestN}件（金額は記録にありません）`;
         const near = plan.besideSpeech ? speech.get(bestMin) || 0 : 0;
         const aside = near > 0 ? ` 推定（同じ分のコメント ${near}件・原因とは限らない）` : '';

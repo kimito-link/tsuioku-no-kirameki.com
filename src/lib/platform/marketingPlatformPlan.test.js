@@ -215,8 +215,9 @@ describe('配信の山', () => {
       { ytKind: 'superchat', ytCurrency: 'JPY', ytAmount: 100, capturedAt: T0 },
       { ytKind: 'membership', capturedAt: T0 + 2 * 60_000 },
     ], view, [], 0);
-    expect(html).toContain('スーパーチャット USD 5（この分の記録）');
-    expect(html).toContain('スーパーチャット JPY 100（この分の記録）');
+    // 金額は運営者向けの章と同じ書き方(「5 USD」「100円」)。前は「USD 5」「JPY 100」とコードのまま出ていた
+    expect(html).toContain('スーパーチャット 5 USD（この分の記録）');
+    expect(html).toContain('スーパーチャット 100円（この分の記録）');
     expect(html).not.toContain('105');
     expect(html).toContain('メンバー（記録）');
     expect(html).toContain('推定（同じ分のコメント 1件・原因とは限らない）');

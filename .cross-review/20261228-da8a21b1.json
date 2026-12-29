@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "da8a21b13fb0e0afb9394786b3c85761139a1d61",
+  "base": "d51016adbac0e10b4ce7caa5a1ea758c68a503be",
+  "at": "2026-12-28T23:30:52+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube の「スーパーチャットとメンバーの時刻」の金額を、運営者向けの章と同じ「500円」「5 USD」で書く",
+  "why": "金額が「JPY 500」と通貨コードのまま・桁区切り無しで出ていて、同じレポートのほかの章(500円)と食い違っていたため",
+  "focus": "YouTube 以外のサービス(Bits・KICKs・pt・コイン・スコア)の行が1文字も変わらないか。通貨が違うスパチャを足していないか。小数のある通貨(USD・EUR)の書き方",
+  "files": [
+    ".pending-changelog/yt-superchat-moment-yen.md",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/marketingPlatformPlan.test.js",
+    "src/lib/platform/ytSuperchatMomentAmount.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
