@@ -176,9 +176,12 @@ export function sortProgramsNewestFirst(programs) {
  */
 export async function readEarlierBroadcasts(liveIds, { beforeAtMs, limit, readComments, currentLiveId = '' }) {
   const current = String(currentLiveId).trim();
-  const ids = current.toLowerCase().startsWith('ch') && !liveIds.some((id) => String(id).toLowerCase() === current.toLowerCase())
+  const isChannel = (/** @type {string} */ id) => String(id).toLowerCase().startsWith('ch');
+  const listed = isChannel(current) && !liveIds.some((id) => String(id).toLowerCase() === current.toLowerCase())
     ? [current, ...liveIds]
     : [...liveIds];
+  // ch… の並びは最初の週の時刻で決まるので、新しい週が入っていても後ろへ回る。枠が埋まる前に先に読む。
+  const ids = [...listed.filter(isChannel), ...listed.filter((id) => !isChannel(id))];
   /** @type {{ liveId: string, comments: C[], startedAt: number }[]} */
   const out = [];
   let next = 0;

@@ -48,6 +48,14 @@ describe('buildSwBackfillStagedWrite の payload', () => {
     expect(payload.rows.map((row) => row.commentNo)).toEqual(['1', '2']);
   });
 
+  it('番号の無い行が送り直されても2件にしない(1回に届いた同じ中身の行は減らさない)', () => {
+    const rows = [{ commentNo: '', text: 'www', userId: 'a:x' }, { commentNo: '', text: 'www', userId: 'a:x' }, { text: '8888', userId: 'a:y' }];
+    const first = build({ newRows: rows });
+    expect(first.rows).toEqual(rows);
+    expect(build({ existingStaged: first, newRows: structuredClone(rows) }).rows).toEqual(rows);
+    expect(build({ existingStaged: first, newRows: [{ text: '別', userId: 'a:y' }] }).rows).toHaveLength(4);
+  });
+
   it('同じ commentNo は1件にし、後着の newRows を優先する', () => {
     const payload = build({
       existingStaged: {
