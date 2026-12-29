@@ -486,10 +486,10 @@ function sectionVposThirds(r) {
     })
     .join('');
   return `<section class="mkt-section">
-<h2>再生位置（vpos）の三分割</h2>
-<p class="mkt-note">vpos が付いたコメントが5件以上あるときだけ表示。配信開始から最後のコメントまでを3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
+<h2>再生位置の三分割</h2>
+<p class="mkt-note">再生位置が付いたコメントが5件以上あるときだけ表示。配信開始から最後のコメントまでを3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
 <div class="mkt-chart-wrap">
-<svg viewBox="0 0 ${W} ${H}" class="mkt-svg mkt-svg--vpos" aria-label="vpos 三分割">${bars}</svg>
+<svg viewBox="0 0 ${W} ${H}" class="mkt-svg mkt-svg--vpos" aria-label="再生位置の三分割">${bars}</svg>
 </div>
 <p class="mkt-note">合計 ${total} 件（該当コメントのみ）</p>
 </section>`;
@@ -754,7 +754,7 @@ function sectionCommentFatigue(fatigue, view = null) {
 
   return `<section class="mkt-section" id="mkt-fatigue">
 <h2>コメント疲労カーブ（在籍時間別）</h2>
-<p class="mkt-note">${view ? '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。userId が取れる行のみ対象（userId が取れない行は同一人物として追跡できないため除外）。' : '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。userId が取れる行のみ対象（匿名184は同一人物として追跡不可のため除外）。'}</p>
+<p class="mkt-note">${view ? '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。ID が取れる行のみ対象（ID が取れない行は同一人物として追跡できないため除外）。' : '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。ID が取れる行のみ対象（匿名184は同一人物として追跡不可のため除外）。'}</p>
 <div class="mkt-kpi-grid">${kpiHtml}</div>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg" role="img" aria-label="在籍時間別のコメント疲労カーブ">
@@ -806,7 +806,7 @@ function sectionSilenceZones(zones) {
     .join('');
   return `<section class="mkt-section" id="mkt-silence">
 <h2>沈黙ゾーン × 沈黙の質</h2>
-<p class="mkt-note">60 秒以上コメントが流れなかった区間 ${zones.length} 件のうち、長い順に最大 10 件。沈黙後 30 秒以内のコメント件数で「ガン見系（5+件）」「離脱系（0-1件）」「ふつう（2-4件）」に分類（ラテラル分析 L2）。</p>
+<p class="mkt-note">60 秒以上コメントが流れなかった区間 ${zones.length} 件のうち、長い順に最大 10 件。沈黙後 30 秒以内のコメント件数で「ガン見系（5+件）」「離脱系（0-1件）」「ふつう（2-4件）」に分類。</p>
 <table class="mkt-rank">
 <thead><tr><th>長さ</th><th>沈黙の質</th><th>直後30秒のコメント数</th><th>沈黙直前のコメント</th><th>沈黙明けのコメント</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -844,7 +844,7 @@ function sectionLaughterDensity(laugh) {
     .join('');
   return `<section class="mkt-section" id="mkt-laughter">
 <h2>笑い密度（盛り上がり指標）</h2>
-<p class="mkt-note">w / 草 / 8888 / 笑 / 爆笑 / ワロタ 等の出現を ${bucketMs === 30_000 ? '30 秒粒度で' : `${formatBucketMsJa(bucketMs)}ごとに`}。全体の笑い比率 ${(laugh.overallRatio * 100).toFixed(1)}% / ピーク: ${laugh.peakBucket != null ? `${formatSeriesOffsetJa(laugh.peakBucket * bucketMs, bucketMs)}〜` : '-'}（${laugh.peakValue}件）（ラテラル分析 L4）</p>
+<p class="mkt-note">w / 草 / 8888 / 笑 / 爆笑 / ワロタ 等の出現を ${bucketMs === 30_000 ? '30 秒粒度で' : `${formatBucketMsJa(bucketMs)}ごとに`}。全体の笑い比率 ${(laugh.overallRatio * 100).toFixed(1)}% / ピーク: ${laugh.peakBucket != null ? `${formatSeriesOffsetJa(laugh.peakBucket * bucketMs, bucketMs)}〜` : '-'}（${laugh.peakValue}件）</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
@@ -926,7 +926,7 @@ function sectionSurvivalCurve(curve) {
     .join('');
   return `<section class="mkt-section" id="mkt-survival">
 <h2>コメンター生存曲線</h2>
-<p class="mkt-note">配信を ${n} 等分し、最初の区間に居た「base ${curve.baseUserCount} 名」のうち各区間にも居た % を表示。「コメント参加維持率」=コメント書く層の残存。</p>
+<p class="mkt-note">配信を ${n} 等分し、最初の区間に居た ${curve.baseUserCount} 名のうち各区間にも居た % を表示。「コメント参加維持率」=コメント書く層の残存。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
@@ -980,7 +980,7 @@ function sectionDepartedHeavy(departed, maskShare, identiconResolver, view = nul
     .join('');
   return `<section class="mkt-section" id="mkt-departed">
 <h2>離反コメンター TOP</h2>
-<p class="mkt-note">過去の${escapeHtml(view ? view.programWord : '放送')}で 5+ コメントだったが、今回は記録に居ないユーザー（ラテラル分析 L8）。引き留め / 復帰アプローチの候補。</p>
+<p class="mkt-note">過去の${escapeHtml(view ? view.programWord : '放送')}で 5+ コメントだったが、今回は記録に居ないユーザー。引き留め / 復帰アプローチの候補。</p>
 <p class="mkt-spec-note">${view ? (view.servicePage ? `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。名前が変わった場合、${escapeHtml(view.servicePage)}の最新と異なることがあります。` : `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。`) : '※ 表示名・サムネはコメント記録時点のもの（仕様）。配信者がハンドルを変えた場合、ニコニコ側の最新と異なることがあります。ID クリックで現在のユーザーページに移動します。'}</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>${escapeHtml(mktFaceWord(view))}</th><th>ユーザー</th><th>ID</th><th>過去累計コメント</th><th>過去参加${escapeHtml(view ? view.programWord : '放送')}数</th></tr></thead>
@@ -1038,7 +1038,7 @@ ${cells}
     .join('');
   return `<section class="mkt-section" id="mkt-attendance">
 <h2>常連出席カレンダー</h2>
-<p class="mkt-note">直近 ${matrix.broadcasts.length} 配信 × TOP ${matrix.users.length} コメンター（ラテラル分析 L9）。● = 出席 / · = 不参加。各列の横軸は左→右が古→新。</p>
+<p class="mkt-note">直近 ${matrix.broadcasts.length} 配信 × TOP ${matrix.users.length} コメンター。● = 出席 / · = 不参加。各列の横軸は左→右が古→新。</p>
 <p class="mkt-spec-note">${view ? (view.servicePage ? `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。名前が変わった場合、${escapeHtml(view.servicePage)}の最新と異なることがあります。` : `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。`) : '※ 表示名・サムネはコメント記録時点のもの（仕様）。配信者がハンドルを変えた場合、ニコニコ側の最新と異なることがあります。'}</p>
 <div class="mkt-chart-wrap">
 <table class="mkt-rank mkt-attendance">
@@ -1088,7 +1088,7 @@ function sectionKeyboardTypes(report) {
     .join('');
   return `<section class="mkt-section" id="mkt-keyboard">
 <h2>キーボード型診断</h2>
-<p class="mkt-note">コメンター ${total} 名を 5 つの型に自動分類（ラテラル分析 L12）。配信スタイルとファン層の傾向把握用。</p>
+<p class="mkt-note">コメンター ${total} 名を 5 つの型に自動分類。配信スタイルとファン層の傾向把握用。</p>
 <table class="mkt-rank">
 <thead><tr><th>型</th><th>人数</th><th>比率</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1254,7 +1254,7 @@ function sectionOpeningFivePrediction(pts) {
       ? `相関係数 r=${pts.correlation.toFixed(2)}（${pts.correlation > 0.5 ? '強い正の相関' : pts.correlation > 0.2 ? '弱い正の相関' : '相関弱'}）`
       : '相関は要件不足';
   return `<section class="mkt-section" id="mkt-opening-five">
-<h2>冒頭 5 分の予兆 → ピーク（ラテラル L13）</h2>
+<h2>冒頭 5 分の予兆 → ピーク</h2>
 <p class="mkt-note">横軸＝冒頭 5 分の CPM、縦軸＝全体ピーク CPM。${escapeHtml(corrLabel)}。配信開始 5 分の盛り上がりが結果に効くかの仮説検証。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
@@ -1284,9 +1284,9 @@ function sectionWaveformSimilarity(similar) {
     .join('');
   return `<section class="mkt-section" id="mkt-waveform">
 <h2>似てる配信（コメント波形指紋）</h2>
-<p class="mkt-note">CPM カーブを 16 次元ベクトルにしてコサイン類似度で比較（ラテラル分析 L3）。盛り上がり方の "形" が今回と似ている過去配信。</p>
+<p class="mkt-note">CPM カーブを 16 次元ベクトルにしてコサイン類似度で比較。盛り上がり方の "形" が今回と似ている過去配信。</p>
 <table class="mkt-rank">
-<thead><tr><th>#</th><th>liveId</th><th>類似度</th><th>総コメント</th></tr></thead>
+<thead><tr><th>#</th><th>配信</th><th>類似度</th><th>総コメント</th></tr></thead>
 <tbody>${rows}</tbody>
 </table>
 </section>`;
@@ -1324,13 +1324,13 @@ function sectionEchoBursts(propagation, sync) {
     .join('');
   return `<section class="mkt-section" id="mkt-echo">
 <h2>コメント伝染 × コメント被り</h2>
-<p class="mkt-note">短時間に同じ語が複数ユーザーから出る瞬間を 2 通りの粒度で検出（ラテラル分析 L1 / L5）。</p>
-${propRows ? `<h3 style="font-size:.95rem;margin:.6rem 0 .4rem">伝染（30秒窓・3名以上、L1）</h3>
+<p class="mkt-note">短時間に同じ語が複数ユーザーから出る瞬間を 2 通りの粒度で検出。</p>
+${propRows ? `<h3 style="font-size:.95rem;margin:.6rem 0 .4rem">伝染（30秒窓・3名以上）</h3>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>ユーザー数</th><th>件数</th><th>持続</th></tr></thead>
 <tbody>${propRows}</tbody>
 </table>` : ''}
-${syncRows ? `<h3 style="font-size:.95rem;margin:.8rem 0 .4rem">被り瞬間（5秒窓・3名以上、L5）</h3>
+${syncRows ? `<h3 style="font-size:.95rem;margin:.8rem 0 .4rem">被り瞬間（5秒窓・3名以上）</h3>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>ユーザー数</th><th>件数</th></tr></thead>
 <tbody>${syncRows}</tbody>
@@ -1358,8 +1358,8 @@ function sectionFirstSecondLatency(latency) {
     })
     .join('');
   return `<section class="mkt-section" id="mkt-first-second">
-<h2>初コメント → 2 コメント目 latency</h2>
-<p class="mkt-note">2 コメント目を打ったユーザー ${latency.totalUsers} 名の「最初のコメントから 2 コメント目までの間隔」分布（ラテラル分析 L6）。短いほど "乗ってきた" 派、長いほど "様子見" 派。</p>
+<h2>初コメント → 2 コメント目までの間隔</h2>
+<p class="mkt-note">2 コメント目を打ったユーザー ${latency.totalUsers} 名の「最初のコメントから 2 コメント目までの間隔」分布。短いほど "乗ってきた" 派、長いほど "様子見" 派。</p>
 <table class="mkt-rank">
 <thead><tr><th>区間</th><th>分布</th><th>件数</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1385,7 +1385,7 @@ function sectionTalentPeak(moments) {
     .join('');
   return `<section class="mkt-section" id="mkt-talent-peak">
 <h2>配信者の話芸ピーク</h2>
-<p class="mkt-note">沈黙（60秒以上）→ 30秒以内に 5+ コメント反応 = 配信者の話芸／リアクション要素が即効性を出した瞬間（ラテラル分析 L10）。${moments.length} 件検出。</p>
+<p class="mkt-note">沈黙（60秒以上）→ 30秒以内に 5+ コメント反応 = 配信者の話芸／リアクション要素が即効性を出した瞬間。${moments.length} 件検出。</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>沈黙の長さ</th><th>沈黙明け 30秒の反応コメント数</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1433,7 +1433,7 @@ function sectionSentimentCurve(sentiment) {
     .map((s) => ({ ...s, color: emotionColorOf(SENTIMENT_EMOTION_KIND[s.key]).color }));
   return `<section class="mkt-section" id="mkt-sentiment">
 <h2>感情曲線</h2>
-<p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を ${(sentiment.bucketMs || 60_000) === 60_000 ? '1 分粒度で' : `${formatBucketMsJa(sentiment.bucketMs)}ごとに`}時系列表示（ラテラル分析 L11）。総計：ポジ ${sentiment.totals.positive} / ネガ ${sentiment.totals.negative} / 驚き ${sentiment.totals.surprise} / 困惑 ${sentiment.totals.confusion}。</p>
+<p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を ${(sentiment.bucketMs || 60_000) === 60_000 ? '1 分粒度で' : `${formatBucketMsJa(sentiment.bucketMs)}ごとに`}時系列表示。総計：ポジ ${sentiment.totals.positive} / ネガ ${sentiment.totals.negative} / 驚き ${sentiment.totals.surprise} / 困惑 ${sentiment.totals.confusion}。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
@@ -1462,7 +1462,7 @@ function sectionUniqueWordSuggestions(suggestions) {
     .join('');
   return `<section class="mkt-section" id="mkt-unique-words">
 <h2>視聴者発の人気語 TOP</h2>
-<p class="mkt-note">配信全体でよく使われ、あなたのコメントと重なっていない視聴者側の言葉（ラテラル分析 L14）。次回の話題づくりヒント。</p>
+<p class="mkt-note">配信全体でよく使われ、あなたのコメントと重なっていない視聴者側の言葉。次回の話題づくりヒント。</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>出現回数</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1479,7 +1479,7 @@ function sectionReachCoefficient(reach, view = null) {
   if (!reach || reach.coefficient == null) return '';
   return `<section class="mkt-section" id="mkt-reach">
 <h2>リーチ係数（${view ? escapeHtml(view.concurrentLabel) : '同接'} / コメンター比）</h2>
-<p class="mkt-note">「現在の${view ? escapeHtml(view.concurrentLabel) : '同接'} ÷ 直近 5 分のユニークコメンター数」= 1 コメンターあたりの観戦者比率（ラテラル分析 L15）。</p>
+<p class="mkt-note">「現在の${view ? escapeHtml(view.concurrentLabel) : '同接'} ÷ 直近 5 分のユニークコメンター数」= 1 コメンターあたりの観戦者比率。</p>
 <div class="mkt-kpi-grid"><div class="mkt-kpi"><span class="mkt-kpi__icon">📡</span><span class="mkt-kpi__val">${reach.coefficient.toFixed(2)}</span><span class="mkt-kpi__label">リーチ係数</span></div></div>
 </section>`;
 }
@@ -2483,7 +2483,7 @@ function buildMarketingDataSummary(input) {
       source: '公式番組統計',
       status: Object.keys(programStats).length ? 'あり' : '未取得',
       value: `ギフト ${marketingMetricLabel(officialGiftPoints, 'pt')}`,
-      detail: `watch/comment/gift 系の番組メニュー値`
+      detail: '番組メニューの来場・コメント・ギフトの数'
     },
     {
       source: 'ギフト送信者・イベント',
@@ -3726,7 +3726,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { id: 'mkt-opening-five', label: '冒頭 5 分の予兆' },
     { id: 'mkt-waveform', label: '似てる配信（波形指紋）' },
     { id: 'mkt-echo', label: 'コメント伝染 × 被り' },
-    { id: 'mkt-first-second', label: '初コメント→2コメント目 latency' },
+    { id: 'mkt-first-second', label: '初コメント→2コメント目までの間隔' },
     { id: 'mkt-talent-peak', label: '配信者の話芸ピーク' },
     { id: 'mkt-sentiment', label: '感情曲線' },
     { id: 'mkt-unique-words', label: '視聴者発の人気語 TOP' },
@@ -3739,7 +3739,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { id: 'mkt-supporter-power', label: '応援者パワー診断（S/A/B/C/D/E）' },
     { id: 'mkt-interest-arrival', label: '興味タグ別来場' },
     { id: 'mkt-thumb-grid', label: `${mktFaceWord(view)}付きユーザー一覧` },
-    { id: 'mkt-vpos', label: 'vpos 三分割（再生位置）' },
+    { id: 'mkt-vpos', label: '再生位置の三分割' },
     { id: 'mkt-hour', label: '時間帯ヒートマップ' },
     { id: 'mkt-json', label: '表計算・ツール向け JSON' },
     { id: 'mkt-platform-dedicated', label: videoChapterWord ? `この${videoChapterWord}の記録` : 'この配信の記録' },
@@ -4336,7 +4336,7 @@ function sectionMachineReadableJson(embedJson, maskShare) {
     : '手元用のため ID がそのまま入ります。第三者に渡すときは拡張の「伏せ字」チェック付きで書き出してください。';
   return `<section class="mkt-section mkt-section--embed" aria-label="JSON データ">
 <h2>表計算・ツール向け JSON</h2>
-<p class="mkt-note">${maskNote} 中身は <code>id="nl-marketing-export-v1"</code> の <code>script</code> 要素にあります（<code>schemaVersion</code>・<code>report</code> 形式）。</p>
+<p class="mkt-note">${maskNote} 中身は <code>id="nl-marketing-export-v1"</code> の <code>script</code> 要素にあります。</p>
 <script type="application/json" id="nl-marketing-export-v1">${embedJson}</script>
 </section>`;
 }
@@ -4786,7 +4786,7 @@ function sectionCommenterFollowDirectory(
 
   return `<section class="mkt-section mkt-section--commenter-follow" id="${escapeAttr(sectionId)}">
 <h2>数値IDコメンター一覧（フォロー情報）</h2>
-<p class="mkt-note">記録に現れた数値 userId ユーザー ${users.length} 名をコメント数順に並べ、背景取得できたフォロワー/フォロー/LV/会員情報を載せます${escapeHtml(dsNote ? ` ${dsNote}` : '')}。</p>
+<p class="mkt-note">記録に現れた数値 ID のユーザー ${users.length} 名をコメント数順に並べ、背景取得できたフォロワー/フォロー/LV/会員情報を載せます${escapeHtml(dsNote ? ` ${dsNote}` : '')}。</p>
 <p class="mkt-spec-note">※ フォロー情報は配信中に少数ずつ取得するため、DL時点で未取得の行は「—」です。同じ配信を開いたまま時間を置くか、再DLすると埋まります。横断キャッシュ（24h）で別配信でも再利用します。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank mkt-cf-table">
 <thead><tr><th>#</th><th>${escapeHtml(mktFaceWord())}</th><th>ユーザー</th><th>コメント</th><th>フォロワー</th><th>フォロー</th><th>LV</th><th>会員</th></tr></thead>
@@ -5451,12 +5451,12 @@ function sectionSupporterPowerDiagnostic(
   if (maskShare) {
     return `<section class="mkt-section mkt-section--supporter-power" id="${escapeAttr(sectionId)}">
 <h2>応援者パワー診断</h2>
-<p class="mkt-note">配信を支えた応援者を「応援量45%＋常連度35%＋外部影響20%」で 0〜100 点にし、S/A/B/C/D/E の階級で見ます。共有向け出力では Tier 別の人数集計のみ表示しています。</p>
+<p class="mkt-note">配信を支えた応援者を「応援量45%＋常連度35%＋外部影響20%」で 0〜100 点にし、S/A/B/C/D/E の階級で見ます。共有向け出力では階級別の人数集計のみ表示しています。</p>
 <div class="mkt-spd-stats">
 <div class="mkt-spd-stat"><span>診断対象</span><strong>${formatEventRankingNumber(summary.sampleSize)}名</strong></div>
 <div class="mkt-spd-stat"><span>中央値スコア</span><strong>${formatEventRankingNumber(summary.medianScore)}点</strong></div>
 </div>
-<div class="mkt-spd-bar" role="img" aria-label="Tier別の構成比">${tierBarParts}</div>
+<div class="mkt-spd-bar" role="img" aria-label="階級別の構成比">${tierBarParts}</div>
 <table class="mkt-spd-tier-table"><thead><tr><th>階級</th><th>意味</th><th style="text-align:right;">人数</th></tr></thead><tbody>${tierTable}</tbody></table>
 </section>`;
   }
@@ -5521,7 +5521,7 @@ function sectionSupporterPowerDiagnostic(
     return `<tr style="background:${style.bg};">
 <td style="text-align:right;font-weight:600;">${i + 1}</td>
 <td><span class="mkt-spd-badge" style="background:#ffffff;color:${style.badge};border-color:${style.badge};">${row.power.tier}</span></td>
-<td><strong>${formatEventRankingNumber(row.power.score)}</strong><span class="mkt-spd-pct"> (p${row.power.percentile})</span></td>
+<td><strong>${formatEventRankingNumber(row.power.score)}</strong></td>
 <td>${thumbCell}</td>
 <td>${nameCellHtml}</td>
 <td style="text-align:right;">${formatEventRankingNumber(row.commentCount)}</td>
@@ -5541,11 +5541,11 @@ function sectionSupporterPowerDiagnostic(
 <div class="mkt-spd-stat"><span>診断対象</span><strong>${formatEventRankingNumber(summary.sampleSize)}名</strong></div>
 <div class="mkt-spd-stat"><span>中央値スコア</span><strong>${formatEventRankingNumber(summary.medianScore)}点</strong></div>
 </div>
-<div class="mkt-spd-bar" role="img" aria-label="Tier別の構成比">${tierBarParts}</div>
+<div class="mkt-spd-bar" role="img" aria-label="階級別の構成比">${tierBarParts}</div>
 <table class="mkt-spd-tier-table"><thead><tr><th>階級</th><th>意味</th><th style="text-align:right;">人数</th></tr></thead><tbody>${tierTable}</tbody></table>
 <h3 class="mkt-spd-top-heading">トップ ${summary.topRows.length} 応援者</h3>
 <table class="mkt-spd-top-table"><thead><tr><th>順位</th><th>階級</th><th>スコア</th><th>${escapeHtml(mktFaceWord())}</th><th>名前</th><th>コメント</th><th>フォロワー</th><th>内訳</th></tr></thead><tbody>${topRows}</tbody></table>
-<p class="mkt-note mkt-spd-formula-note">スコア計算: 応援量(コメント70%＋ギフト30%)・常連度(直近30配信)・外部影響(フォロワー60%＋LV20%＋フォロー先10%＋プレミアム10%)を log 正規化＋偏差値で合算。<br>Tier 判定: S=score≥90&amp;偏差99 / A=80&amp;95 / B=65&amp;80 / C=50&amp;50 / D=35 / E。サンプル20名未満はスコアのみ、5名未満は最高 A。<br>サムネ・名前は数値ID時のみニコニコのユーザーページへリンクします(共有モードでは非表示)。</p>
+<p class="mkt-note mkt-spd-formula-note">スコア計算: 応援量(コメント70%＋ギフト30%)・常連度(直近30配信)・外部影響(フォロワー60%＋LV20%＋フォロー先10%＋プレミアム10%)を log 正規化＋偏差値で合算。<br>階級の判定: S=スコア≥90&amp;偏差99 / A=80&amp;95 / B=65&amp;80 / C=50&amp;50 / D=35 / E。サンプル20名未満はスコアのみ、5名未満は最高 A。<br>サムネ・名前は数値ID時のみニコニコのユーザーページへリンクします(共有モードでは非表示)。</p>
 </section>`;
 }
 
