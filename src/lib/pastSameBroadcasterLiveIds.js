@@ -176,20 +176,26 @@ export function sortProgramsNewestFirst(programs) {
  */
 export async function readEarlierBroadcasts(liveIds, { beforeAtMs, limit, readComments, currentLiveId = '' }) {
   const current = String(currentLiveId).trim();
-  const ids = current.toLowerCase().startsWith('ch') && !liveIds.some((id) => String(id).toLowerCase() === current.toLowerCase())
+  const isChannel = (/** @type {string} */ id) => String(id).toLowerCase().startsWith('ch');
+  const listed = isChannel(current) && !liveIds.some((id) => String(id).toLowerCase() === current.toLowerCase())
     ? [current, ...liveIds]
     : [...liveIds];
+  // ch… の並びは最初の週の時刻で決まるので、新しい週が入っていても後ろへ回る。枠が埋まる前に先に読む。
+  const ids = [...listed.filter(isChannel), ...listed.filter((id) => !isChannel(id))];
   /** @type {{ liveId: string, comments: C[], startedAt: number }[]} */
   const out = [];
   let next = 0;
-  while (out.length < limit && next < ids.length) {
-    const batch = ids.slice(next, next + limit - out.length);
+  let found = 0; // ch… は1つの鍵に何週も入っているので数えない(古い週が枠を埋めると、後ろの新しい配信を読まずに終わる)
+  while (found < limit && next < ids.length) {
+    const batch = ids.slice(next, next + limit - found);
     next += batch.length;
     const lists = await Promise.all(batch.map(readComments));
     const read = batch.map((liveId, i) => ({ liveId, comments: Array.isArray(lists[i]) ? lists[i] : [] }));
     for (const b of splitPastBroadcastPrograms(read, current)) {
       const startedAt = startedAtOfComments(b.comments);
-      if (startedAt && (!beforeAtMs || startedAt < beforeAtMs)) out.push({ ...b, startedAt });
+      if (!startedAt || (beforeAtMs && startedAt >= beforeAtMs)) continue;
+      out.push({ ...b, startedAt });
+      if (!b.liveId.toLowerCase().startsWith('ch')) found += 1;
     }
   }
   return out

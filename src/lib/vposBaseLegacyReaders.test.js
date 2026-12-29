@@ -58,7 +58,7 @@ const STORED_ROW_READERS = {
   },
   'src/extension/marketing-export-entry.js': { calls: 1, route: 'shared', why: 'IndexedDB の読みを readCommentsForExport に渡すだけ' },
   'src/extension/content-entry.js': { calls: 18, route: 'writer', why: '記録の書き手(重複の種・テールの畳み込み・保存)と、開いた時の件数だけの読み(時刻を見ない)' },
-  'src/extension/backfill-sw-entry.js': { calls: 1, route: 'writer', why: '取り置きの書き手' },
+  'src/extension/backfill-sw-entry.js': { calls: 2, route: 'writer', why: '取り置きの書き手(遡り1・タブから渡された行と畳み込み1)' },
   'src/extension/offscreen-entry.js': { calls: 1, route: 'writer', why: 'IndexedDB の要約(recent)の書き手' },
   'src/lib/swBackfillStaging.js': { calls: 2, route: 'writer', why: '取り置きの鍵を作るだけ' }
 };

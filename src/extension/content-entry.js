@@ -567,7 +567,7 @@ import {
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
 import { foldSwBackfillStagingOnce } from '../lib/swBackfillStagingFold.js';
-import { createPersistRowLiveIdTags, normalizePersistLiveId, partitionRowsByCapturedLiveId, parkRowsForCapturedLive } from '../lib/persistRowLiveIdRoute.js';
+import { createPersistRowLiveIdTags, normalizePersistLiveId, partitionRowsByCapturedLiveId } from '../lib/persistRowLiveIdRoute.js';
 import {
   KEY_BACKFILL_SW_MODE,
   shouldTriggerSwBackfill
@@ -11788,16 +11788,28 @@ async function flushCommentTailNow(opts = {}) {
   await guarded;
 }
 
-/** 今の配信でない行を、その配信の取り置き(nls_swbf_staged_<lv>)へ足す。その配信を開いたタブが畳み込む。書けなければ持ち直す(捨てない)。 */
+/** 今の配信でない行を、その配信の取り置き(nls_swbf_staged_<lv>)へ足す。書くのは SW の1本だけ。書けなければ持ち直す(捨てない)。 */
 async function parkPersistRowsForLive(lid, rows) {
-  const storage = { get: async (/** @type {string} */ key) => (await chrome.storage.local.get(key))?.[key], set: (/** @type {string} */ key, /** @type {unknown} */ value) => chrome.storage.local.set({ [key]: value }) };
   try {
-    await runStorageOpWithTimeout(() => parkRowsForCapturedLive({ lid, rows, storageKey: swBackfillStagedKey(lid), storage, now: Date.now() }), INGEST_TIMING.persistWriteTimeoutMs * 2);
+    const res = await runStorageOpWithTimeout(() => chrome.runtime.sendMessage({
+      type: 'nls_backfill_sw_park_rows',
+      lid,
+      storageKey: swBackfillStagedKey(lid),
+      rows,
+      now: Date.now()
+    }), INGEST_TIMING.persistWriteTimeoutMs * 2);
+    if (!res?.ok) throw new Error('park failed');
     console.debug(formatPipelinePhase('park_other_live', { liveId: lid, rows: rows.length }));
     _swStagingFoldedForLiveId = ''; // 同じ配信へ戻ったとき(liveId が一瞬空になっただけ等)、1回 latch に阻まれず畳み込む
   } catch {
     retainPersistRowsUntilWritten(rows);
   }
+}
+
+async function commitStagedFold(op) {
+  const res = await chrome.runtime.sendMessage({ type: 'nls_backfill_sw_fold_rows', ...op });
+  if (!res?.ok) throw new Error('staged fold commit failed');
+  return res;
 }
 
 /** 書けなかった行を少し後にコアレッサへ戻す(拾った配信の印は付いたまま=次も同じ配信へ書く)。 */
@@ -12135,6 +12147,7 @@ async function maybeFoldSwBackfillStaging() {
         set: (key, value) => chrome.storage.local.set({ [key]: value }),
         remove: (key) => chrome.storage.local.remove(key)
       },
+      commitRemainder: (op) => commitStagedFold(op),
       persistRows: (rows) =>
         persistCommentRows(/** @type {ParsedCommentRow[]} */ (rows), {
           source: COMMENT_INGEST_SOURCE.BACKFILL

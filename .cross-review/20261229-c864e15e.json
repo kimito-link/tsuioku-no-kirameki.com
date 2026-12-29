@@ -1,0 +1,27 @@
+{
+  "reviewedSha": "c864e15e401367c25279860463bbb289bc041a46",
+  "base": "c23f30bc4959d383c14bdf8a5d7b65dd170f981b",
+  "at": "2026-12-29T04:45:48+00:00",
+  "fixedBy": "claude",
+  "what": "前のレビューの指摘2件の直し。取り置きへ送り直された番号の無い行を2件にしない。過去の配信との比べで ch… の鍵を先に読む",
+  "why": "返事が時間切れになったあとの送り直しで同じコメントが2件出て、記録の始まりが古い ch… の新しい週が比べから落ちるため",
+  "focus": "この変更で新しく壊れる使い方。本当は別の2件を1件にしてしまわないか、ch… を先に読むことで落ちる配信や重くなる使い方が無いか",
+  "files": [
+    "src/lib/pastBroadcastPrograms.test.js",
+    "src/lib/pastSameBroadcasterLiveIds.js",
+    "src/lib/swBackfillStaging.js",
+    "src/lib/swBackfillStaging.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1200,
+      "log": "20261229-132543-review-grok.log",
+      "fenced": true,
+      "status": "unavailable",
+      "reason": "時間切れ (1200秒)"
+    }
+  ],
+  "note": "上の指摘2件の直しだけを見せたが、20分で時間切れ。この直しは別の AI に見直されていない。直す前は落ちる試験2件で確かめた。"
+}

@@ -192,6 +192,8 @@ export function charaLiveStageCss() {
 .nlcl-stage[data-placement="top"][data-over="dock"][data-under] {
   top: max(anchor(bottom) + 4px, anchor(--nlsb-pickup bottom, 0px) + 24px);
   bottom: auto;
+  /* ブラウザは前に使った控えの位置(箱のすぐ下)を覚えていて、PICK UP に隠れたまま残る。charaDockCarry.js の inline より強くする */
+  position-try-fallbacks: none !important;
 }
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;

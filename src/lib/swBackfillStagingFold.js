@@ -89,6 +89,31 @@ async function firstLiveSpill({ lid, staged, get }, gone) {
 }
 
 /**
+ * 畳み込みのあと、取り置きから入れた行だけを外して書き戻す。
+ * 読み直してから書くので、その間に足された行は残る。
+ * @param {{
+ *   storage: { get: (key: string) => Promise<unknown>, set: (key: string, value: unknown) => Promise<void>, remove: (key: string) => Promise<void> },
+ *   lid: string,
+ *   storageKey: string,
+ *   foldedIdentities: Set<string> | string[],
+ *   goneSpills?: Set<string> | string[]
+ * }} args
+ * @returns {Promise<{ outcome: 'done'|'remainder', remaining: number }>}
+ */
+export async function commitFoldedStagedRows({ storage, lid, storageKey, foldedIdentities, goneSpills }) {
+  const ids = foldedIdentities instanceof Set ? foldedIdentities : new Set(foldedIdentities || []);
+  const gone = goneSpills instanceof Set ? goneSpills : new Set(goneSpills || []);
+  const current = await storage.get(storageKey);
+  const plan = planSwBackfillStagingAfterFold({ lid, foldedIdentities: ids, current, goneSpills: gone });
+  if (plan.action === 'remove') {
+    await storage.remove(storageKey);
+    return { outcome: 'done', remaining: 0 };
+  }
+  if (plan.action === 'write') await storage.set(storageKey, plan.payload);
+  return { outcome: plan.remaining > 0 ? 'remainder' : 'done', remaining: plan.remaining };
+}
+
+/**
  * 取り置きを1回畳み込む。flush の失敗は投げ返す(取り置きは残る)。
  *
  * - outcome 'empty': 取り置きが無い
@@ -105,7 +130,8 @@ async function firstLiveSpill({ lid, staged, get }, gone) {
  *   },
  *   storageKey: string,
  *   persistRows: (rows: object[]) => boolean,
- *   flush: () => Promise<void>
+ *   flush: () => Promise<void>,
+ *   commitRemainder?: (op: Record<string, unknown>) => Promise<{ ok?: boolean, outcome?: string, remaining?: number }>
  * }} deps
  * @returns {Promise<{ outcome: 'empty'|'rejected'|'done'|'remainder', folded: number, remaining: number }>}
  */
@@ -114,7 +140,8 @@ export async function foldSwBackfillStagingOnce({
   storage,
   storageKey,
   persistRows,
-  flush
+  flush,
+  commitRemainder
 }) {
   const staged = await storage.get(storageKey);
   if (!isSwBackfillStagedForLive(staged, lid)) {
@@ -128,7 +155,12 @@ export async function foldSwBackfillStagingOnce({
       return { outcome: 'rejected', folded: 0, remaining: spill.rows.length };
     }
     await flush();
-    await storage.remove(spill.key);
+    if (typeof commitRemainder === 'function') {
+      const removed = await commitRemainder({ op: 'remove', lid, storageKey, removeKey: spill.key });
+      if (!removed || removed.ok === false) throw new Error('staged spill remove failed');
+    } else {
+      await storage.remove(spill.key);
+    }
     // 本体(と残りの spill)は次の回で入れる。
     return { outcome: 'remainder', folded: spill.rows.length, remaining: Math.max(1, /** @type {{ rows: object[] }} */ (staged).rows.length) };
   }
@@ -142,16 +174,22 @@ export async function foldSwBackfillStagingOnce({
     }
     await flush();
   }
-  const current = await storage.get(storageKey);
-  const plan = planSwBackfillStagingAfterFold({ lid, foldedIdentities, current, goneSpills });
-  if (plan.action === 'remove') {
-    await storage.remove(storageKey);
-    return { outcome: 'done', folded: rows.length, remaining: 0 };
+  const foldedCount = rows.length;
+  if (typeof commitRemainder === 'function') {
+    const committed = await commitRemainder({
+      op: 'fold',
+      lid,
+      storageKey,
+      foldedIdentities: [...foldedIdentities],
+      goneSpills: [...goneSpills]
+    });
+    if (!committed || committed.ok === false) throw new Error('staged fold commit failed');
+    return {
+      outcome: committed.outcome === 'remainder' ? 'remainder' : 'done',
+      folded: foldedCount,
+      remaining: Math.max(0, Number(committed.remaining) || 0)
+    };
   }
-  if (plan.action === 'write') {
-    await storage.set(storageKey, plan.payload);
-  }
-  return plan.remaining > 0
-    ? { outcome: 'remainder', folded: rows.length, remaining: plan.remaining }
-    : { outcome: 'done', folded: rows.length, remaining: 0 };
+  const committed = await commitFoldedStagedRows({ storage, lid, storageKey, foldedIdentities, goneSpills });
+  return { outcome: committed.outcome, folded: foldedCount, remaining: committed.remaining };
 }
