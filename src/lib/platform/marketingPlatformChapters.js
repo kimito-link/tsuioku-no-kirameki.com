@@ -20,6 +20,7 @@ import { currencyUnit } from '../marketingOperatorReport.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
 import { kickRowSubEvent } from '../kick/kickChatParse.js';
+import { giftCountText } from '../giftLedgerItemLabel.js';
 import { followerKpiTexts } from './followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
@@ -168,7 +169,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   const byCur = new Map();
   /** @type {Map<string, number>} */
   const extraKinds = new Map();
-  /** @type {Map<string, { n: number, sum: number, unit: string }>} */
+  /** @type {Map<string, { n: number, rows: number, sum: number, unit: string }>} */
   const giftNames = new Map();
   /** @type {Map<string, number>} */
   const commentTypes = new Map();
@@ -216,8 +217,9 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
       const gc = Number(c.ytGiftCount);
       const pieces = Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1;
       const unit = GIFT_UNIT_LABEL[cur] || '';
-      const prev = giftNames.get(giftName) || { n: 0, sum: 0, unit };
+      const prev = giftNames.get(giftName) || { n: 0, rows: 0, sum: 0, unit };
       prev.n += pieces;
+      prev.rows += 1;
       if (unit && Number.isFinite(amt) && amt > 0) prev.sum += amt;
       if (!prev.unit) prev.unit = unit;
       giftNames.set(giftName, prev);
@@ -318,7 +320,8 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
     const names = [...giftNames.entries()]
       .sort((a, b) => b[1].n - a[1].n || b[1].sum - a[1].sum)
       .slice(0, GIFT_NAME_CAP)
-      .map(([name, g]) => `${name} ×${g.n.toLocaleString('ja-JP')}${g.unit && g.sum > 0 ? `（${Math.round(g.sum).toLocaleString('ja-JP')} ${g.unit}）` : ''}`);
+      // 「×N」は個数。名前に個数が入っているもの(ツイキャス「お茶ｘ10」)は回数「N回」(一覧と同じ・giftCountText)
+      .map(([name, g]) => `${name} ${giftCountText(name, g.n, g.rows)}${g.unit && g.sum > 0 ? `（${Math.round(g.sum).toLocaleString('ja-JP')} ${g.unit}）` : ''}`);
     cards.push(['ギフトの内訳（記録・多い順）', names.join('、')]);
   }
   if (commentTypes.size) {

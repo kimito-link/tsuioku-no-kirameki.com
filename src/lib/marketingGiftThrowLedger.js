@@ -27,6 +27,7 @@ export const MARKETING_GIFT_LEDGER_MAX_ROWS = 200;
  * @typedef {{
  *   itemName: string,
  *   count: number,
+ *   throwCount: number,
  *   points: number,
  *   thumbnailUrl: string
  * }} MarketingGiftItemAggregateRow
@@ -277,7 +278,7 @@ function ledgerDedupeKey(sender, item, points, timeLabel) {
 export function buildGiftLedgerItemAggregates(allRows, totalCounts) {
   /** @type {Map<string, number>} */
   const officialCountByKey = new Map();
-  /** @type {Map<string, MarketingGiftItemAggregateRow & { rowCount: number }>} */
+  /** @type {Map<string, Omit<MarketingGiftItemAggregateRow, 'throwCount'> & { rowCount: number }>} */
   const itemMap = new Map();
 
   for (const raw of totalCounts) {
@@ -323,6 +324,8 @@ export function buildGiftLedgerItemAggregates(allRows, totalCounts) {
       return {
         itemName: rest.itemName,
         count: official != null && official > 0 ? official : rowCount,
+        // 投げた回数(一覧の行の数)。表示だけに使う(名前に個数が入るアイテムを「N回」で書く・giftCountText)
+        throwCount: rowCount,
         points: rest.points,
         thumbnailUrl: rest.thumbnailUrl
       };

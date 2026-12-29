@@ -92,7 +92,7 @@ import {
   sectionSupportersGiftsHtml,
   SUPPORTERS_GIFTS_CSS
 } from './supportersGiftsSection.js';
-import { giftLedgerItemLabel } from './giftLedgerItemLabel.js';
+import { giftLedgerItemLabel, giftCountText, giftTimesText, GIFT_COUNT_WORDING_NOTE } from './giftLedgerItemLabel.js';
 import { sectionMediaKitHtml } from './mediaKitEmbed.js';
 import { estimateViewerRetention } from './viewerRetentionEstimate.js';
 import { buildViewerRetentionSectionHtml } from './viewerRetentionSectionHtml.js';
@@ -1858,8 +1858,11 @@ function giftLedgerItemBarChartHtml(aggregates, maskShare, view = null) {
     .map((it) => {
       const w = Math.round((it.points / max) * 100);
       const thumb = giftLedgerItemThumbHtml(it.thumbnailUrl, maskShare, 28);
+      // ニコ生以外は一覧と同じ名前・数の書き方(giftCountText)。ニコ生は今まで通り
+      const label = view ? giftLedgerItemLabel(it.itemName, view) : it.itemName;
+      const countText = view ? giftCountText(label, it.count, it.throwCount) : `×${formatEventRankingNumber(it.count)}`;
       return `<tr>
-<th class="mkt-gift-chart__label"><div class="mkt-gift-chart__identity">${thumb}<span class="mkt-gift-chart__name"><span class="mkt-gift-chart__item-name">${escapeHtml(it.itemName)}</span><span class="mkt-gift-chart__sub">×${escapeHtml(formatEventRankingNumber(it.count))}</span></span></div></th>
+<th class="mkt-gift-chart__label"><div class="mkt-gift-chart__identity">${thumb}<span class="mkt-gift-chart__name"><span class="mkt-gift-chart__item-name">${escapeHtml(label)}</span><span class="mkt-gift-chart__sub">${escapeHtml(countText)}</span></span></div></th>
 <td><div class="mkt-bar"><span class="mkt-bar__fill" style="width:${w}%;background:#fb923c"></span></div></td>
 <td class="mkt-num">${escapeHtml(giftAmountText(it.points, view))}</td>
 </tr>`;
@@ -1948,7 +1951,7 @@ function sectionGiftThrowLedger(ledger, maskShare, identiconResolver = undefined
       const itemsHtml = (row.items || [])
         .map((it) => {
           const itemThumb = giftLedgerItemThumbHtml(it.thumbnailUrl, maskShare, 24);
-          return `<li class="mkt-gift-sender-item">${itemThumb}<span class="mkt-gift-sender-item__name">${escapeHtml(giftLedgerItemLabel(it.itemName, view))}</span> <strong>×${it.throwCount}</strong> <span class="mkt-gift-sender-item__pt">${escapeHtml(giftAmountCell(it.totalPoints, view))}</span></li>`;
+          return `<li class="mkt-gift-sender-item">${itemThumb}<span class="mkt-gift-sender-item__name">${escapeHtml(giftLedgerItemLabel(it.itemName, view))}</span> <strong>${view ? escapeHtml(giftTimesText(it.throwCount)) : `×${it.throwCount}`}</strong> <span class="mkt-gift-sender-item__pt">${escapeHtml(giftAmountCell(it.totalPoints, view))}</span></li>`;
         })
         .join('');
       return `<tr>
@@ -1983,7 +1986,9 @@ ${ledger.uniqueSenders > ledger.senderAggregates.length ? `<p class="mkt-note">�
             : '<span class="mkt-gift-ledger-item__thumb mkt-gift-ledger-item__thumb--empty"></span>';
           const ptNote =
             row.points > 0 ? ` / ${escapeHtml(giftAmountText(row.points, view))}` : '';
-          return `<span class="mkt-gift-ledger-item">${thumb}<span class="mkt-gift-ledger-item__name">${escapeHtml(giftLedgerItemLabel(row.itemName, view))}</span><strong>×${row.count}</strong>${ptNote}</span>`;
+          const label = giftLedgerItemLabel(row.itemName, view);
+          // ニコ生以外: 「×N」は個数、名前に個数が入るものは「N回」(giftCountText)。名前との間の空白は、写したときに数が名前にくっつかないため
+          return `<span class="mkt-gift-ledger-item">${thumb}<span class="mkt-gift-ledger-item__name">${escapeHtml(label)}</span>${view ? ` <strong>${escapeHtml(giftCountText(label, row.count, row.throwCount))}</strong>` : `<strong>×${row.count}</strong>`}${ptNote}</span>`;
         })
         .join('')}</div>`
     : '';
@@ -2027,7 +2032,7 @@ ${itemChartHtml ? `<div><h3 class="mkt-subhead">アイテム別 ${escapeHtml(uni
   return `<section class="mkt-section mkt-section--gift-ledger" id="mkt-gift-ledger">
 <h2>${view && view.giftWord ? escapeHtml(`${view.giftWord}の履歴`) : 'ギフト投げ履歴（誰が・何を・いくら）'}</h2>
 <p class="mkt-note">${view ? `${escapeHtml(`このPCの記録から、${view.giftWord}の送り主・内容・${unit}・時刻を一覧します。`)}${view.pointEstimate ? ' 円にそろえた列は推定です。' : ''}` : 'ニコ生の「この番組へのギフト履歴」に近い形で、送り主・アイテム・pt・時刻を一覧します。書き出すときに公式のギフト履歴をまとめて読みます。'}${summaryBits.length ? ` <strong>${escapeHtml(summaryBits.join(' / '))}</strong>` : ''}</p>
-<p class="mkt-spec-note">${escapeHtml(MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE)}</p>
+<p class="mkt-spec-note">${escapeHtml(MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE)}${view ? escapeHtml(` ${GIFT_COUNT_WORDING_NOTE}`) : ''}</p>
 ${chartsBlock}
 ${senderSection}
 ${itemChips ? `<h3 class="mkt-subhead">アイテム別の投げ数</h3>${itemChips}` : ''}
