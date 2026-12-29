@@ -146,6 +146,43 @@ describe('api/device + api/status: 利用者ごとの鍵(v0.1.1730)', () => {
     expect((await view(r.body.viewToken)).body.data).toEqual({ a: 2 });
   });
 
+  it('★作り直しの途中に届いた送信でも、古いURLは見えるようにならない', async () => {
+    const c = (await register()).body;
+    await postAs(c, { a: 1 });
+    const upstash = globalThis.fetch;
+    let sent = false;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const out = await upstash(url, init);
+      const [op, ...keys] = JSON.parse(init.body);
+      if (!sent && op === 'DEL' && keys.includes(`status:latest:${c.viewToken}`)) {
+        sent = true;
+        await postAs(c, { a: 2 });
+      }
+      return out;
+    });
+    const r = await call(deviceHandler, { method: 'POST', query: { action: 'rotate' }, headers: auth(c) });
+    expect(sent).toBe(true);
+    expect((await view(c.viewToken)).code).toBe(404);
+    expect((await view(r.body.viewToken)).body.data).toEqual({ a: 2 });
+  });
+
+  it('作り直しが途中で失敗したら、今までのURLがそのまま見える', async () => {
+    const c = (await register()).body;
+    await postAs(c, { a: 1 });
+    const upstash = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const [op, key] = JSON.parse(init.body);
+      if (op === 'SET' && String(key).startsWith('status:latest:')) throw new Error('down');
+      return upstash(url, init);
+    });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await call(deviceHandler, { method: 'POST', query: { action: 'rotate' }, headers: auth(c) });
+    err.mockRestore();
+    expect(r.code).toBe(500);
+    vi.stubGlobal('fetch', upstash);
+    expect((await view(c.viewToken)).body.data).toEqual({ a: 1 });
+  });
+
   it('閲覧URLを作り直しても、スマホで見るを止めても、古いURLに声を残さない', async () => {
     const c = (await register()).body;
     const leave = (v) => { store.set(`voice:list:${v}`, '[]'); store.set(`voice:want:${v}`, '1'); };

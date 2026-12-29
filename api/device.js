@@ -58,12 +58,9 @@ export default async function handler(req, res) {
       const viewToken = randomToken(24);
       // v0.1.1734: スマホからコメントする鍵も古いURLに紐づく=一緒に無効にする(PC で ON にし直すと新しいURLが出る)。
       await revokePhonePost(auth.record.v);
-      // v0.1.1823: ファン用リンクは新しい閲覧トークンへ付け替える(ファンに配ったリンクは切らない)。
-      await moveFanLink(auth.record.v, viewToken);
+      // いまの画面を新しい URL へ写してから切り替える(次の送信まで、新しい URL とファン用リンクが「見つかりません」にならないように)。
+      // 途中で失敗しても、古い URL の中身は消さずに残る。
       const latest = await upstash(['GET', deviceKeys.latest(auth.record.v)]);
-      // 古い閲覧URLの中身を先に消す(作り直した瞬間から古いURLは 404。声も残さない)。
-      await upstash(['DEL', ...viewKeys(auth.record.v)]);
-      // いまの画面は新しい URL へ移す(次の送信まで、新しい URL とファン用リンクが「見つかりません」にならないように)。
       if (latest) await upstash(['SET', deviceKeys.latest(viewToken), latest, 'EX', String(STATUS_TTL_SECONDS)]);
       // writeKey は変えない(ハッシュはそのまま)=記録を直接書き換える。
       await upstash([
@@ -72,6 +69,10 @@ export default async function handler(req, res) {
         JSON.stringify({ h: auth.record.h, v: viewToken, c: auth.record.c }),
         'KEEPTTL'
       ]);
+      // 送信先が新しい URL に変わってから、古い URL の中身を消す(先に消すと、その間に届いた送信で古い URL が見えるようになる。声も残さない)。
+      await upstash(['DEL', ...viewKeys(auth.record.v)]);
+      // v0.1.1823: ファン用リンクは新しい閲覧トークンへ付け替える(ファンに配ったリンクは切らない)。
+      await moveFanLink(auth.record.v, viewToken);
       logDevice('rotated');
       res.status(200).json({ ok: true, viewToken });
       return;
