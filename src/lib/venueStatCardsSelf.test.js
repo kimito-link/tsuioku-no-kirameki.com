@@ -161,6 +161,15 @@ describe('createStatMirrorLiveness(パネルが本当に動いているか)', ()
     l.observe({ liveId: 'lv1', capturedAt: T + 64_000 }); // 1分ぶり(静かな配信の「経過」だけ)
     expect(l.isLive(T + 64_500, 'lv1')).toBe(false);
   });
+  it('あとから届いた古い書き込み時刻では、動いている判定を戻さない', async () => {
+    const { createStatMirrorLiveness } = await import('./venueStatCardsSelf.js');
+    const l = createStatMirrorLiveness();
+    l.observe({ liveId: 'lv888888888', capturedAt: T });
+    l.observe({ liveId: 'lv888888888', capturedAt: T + 4000 });
+    expect(l.isLive(T + 5000, 'lv888888888')).toBe(true);
+    l.observe({ liveId: 'lv888888888', capturedAt: T - 60_000 });
+    expect(l.isLive(T + 5000, 'lv888888888')).toBe(true);
+  });
   it('別の配信に変わったら数え直す・壊れた鏡で落ちない', async () => {
     const { createStatMirrorLiveness } = await import('./venueStatCardsSelf.js');
     const l = createStatMirrorLiveness();

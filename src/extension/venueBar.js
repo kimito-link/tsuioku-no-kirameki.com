@@ -429,6 +429,7 @@ import { clearVenueComposerPass, venueToggleShouldUntuck } from '../lib/venueTuc
 import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarizeBubbleVoiceSync } from '../lib/venueBubbleVoiceSync.js';
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
+import { preferNewerStatCardsSnapshot } from '../lib/statCardsMirror.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { createVenueEventBoard, VENUE_EVENT_BOARD_CSS } from './venueEventBoard.js';
 import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
@@ -3572,7 +3573,10 @@ export function mountVenueBarButton(options = {}) {
     onSnap: (snap) => { statCardsSelfSnap = snap; paintStatStrip(); }
   });
   const statMirrorLiveness = createStatMirrorLiveness();
-  const adoptStatCards = (/** @type {any} */ snap) => { statCardsMirrorSnap = snap; paintStatStrip(); };
+  const adoptStatCards = (/** @type {any} */ snap) => {
+    statCardsMirrorSnap = preferNewerStatCardsSnapshot(statCardsMirrorSnap, snap, String(activeLiveId || liveIdFromPathname() || ''));
+    paintStatStrip();
+  };
   if (isStandalone && hasVenueExtensionContext()) receiveStatCards((snap) => { if (snap.liveId === String(activeLiveId || liveIdFromPathname() || '').toLowerCase()) adoptStatCards(snap); });
   const paintStatStrip = () => { // v0.1.2365: 動画の話題1行バーは席が読んだボード(videoBoardForStrip)を同期で使う。旧版は Promise を渡して出ず、0.8秒ごとに storage も読んでいた
     try {
@@ -6714,7 +6718,7 @@ export function mountVenueBarButton(options = {}) {
           renderStoryDiagMirrorPanel();
         }
         const statSnap = bag?.[KEY_STAT_CARDS_MIRROR];
-        if (open && statSnap && typeof statSnap === 'object') statCardsMirrorSnap = statSnap;
+        if (open && statSnap && typeof statSnap === 'object') statCardsMirrorSnap = preferNewerStatCardsSnapshot(statCardsMirrorSnap, statSnap, String(activeLiveId || liveIdFromPathname() || ''));
         if (open) paintStatStrip();
         // v0.1.1207: 鏡の catch-up が決着した瞬間(取れた/空だった のどちらも決着)。
         try {
