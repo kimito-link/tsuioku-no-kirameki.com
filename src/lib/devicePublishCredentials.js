@@ -124,3 +124,17 @@ export function buildPublishBody(creds, jsonBlob) {
 export function deviceApiUrl(appOrigin) {
   return `${String(appOrigin ?? '').replace(/\/+$/, '')}/api/device`;
 }
+
+/**
+ * 保存してある共有キーを決まった形にする(壊れていれば空=送らない側)。
+ * @param {unknown} raw
+ * @param {string} defaultOrigin
+ */
+export function parseUploadConfig(raw, defaultOrigin) {
+  const src = /** @type {any} */ (raw && typeof raw === 'object' ? raw : {});
+  return {
+    ingestKey: String(src.ingestKey || '').trim(),
+    viewToken: String(src.viewToken || '').trim(),
+    appOrigin: String(src.appOrigin || '').trim() || defaultOrigin
+  };
+}

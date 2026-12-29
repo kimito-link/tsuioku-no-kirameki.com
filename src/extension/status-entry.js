@@ -229,6 +229,7 @@ import { runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpT
 import { collectOtherServicesDump, withOtherServiceTabs } from './statusOtherServicesDump.js';
 import { disablePhonePost, enablePhonePost, forgetPhonePostKey, readPhonePostKey, startPhonePostRelay } from './phonePostRelay.js';
 import { buildPublishBody, deleteDeviceOnServer, followPublishSettings, forgetDeviceCred, getPublishCredentials, maybeRegisterDevice, refreshDeviceCredCache, rotateDeviceViewToken, shouldForgetDeviceCred } from './statusDeviceCred.js';
+import { parseUploadConfig } from '../lib/devicePublishCredentials.js';
 import { buildSmartphoneCard } from './statusSmartphoneCard.js';
 import { disableFanLink, enableFanLink, readFanToken } from './fanLinkClient.js';
 /*
@@ -625,7 +626,7 @@ async function bootstrap() {
 
   // ★v0.1.1242(BLOCKING-1): WEB公開の同意フラグを最初に読む(既定OFF)。これより前に自動送信が走ることはない(初期値 false)。
   //   読んだあとに別の画面で切られても、開いたままの送信担当がすぐ止まるようにする。
-  const noticedOptIn = followPublishSettings({ getDefaultOrigin: () => getUploadConfig().appOrigin, onUploadConfig: () => void refreshUploadConfigCache(), onOptIn: (on) => { _webPublishOptIn = on; if (!on) void _phoneVoice.tick({ wanted: false }); } });
+  const noticedOptIn = followPublishSettings({ getDefaultOrigin: () => getUploadConfig().appOrigin, onUploadConfig: (raw) => { _uploadConfigCache = parseUploadConfig(raw, DEFAULT_APP_ORIGIN); }, onOptIn: (on) => { _webPublishOptIn = on; if (!on) void _phoneVoice.tick({ wanted: false }); } });
   await refreshWebPublishOptInCache(); _webPublishOptIn = noticedOptIn() ?? _webPublishOptIn; // 読んでいるあいだに届いた変更のほうが新しい
   // ★v0.1.1245: 共有キーを storage から読む(ビルドに焼き込まない)。
   //   キャッシュ初期値は未設定なので、これより前に送信やURL提示が走ることはない。
@@ -3702,6 +3703,8 @@ async function seedShareKeysFromLocalFile() {
 
 /** storage から共有キーを読み直してキャッシュする(失敗時は未設定=公開機能を出さない側に倒す)。 */
 async function refreshUploadConfigCache() {
+  const before = _uploadConfigCache;
+  let read;
   try {
     // ★v0.1.1371: boot で await されるので必ず有界化する(理由は
     //   refreshWebPublishOptInCache のコメント参照=storage stall で init が止まり白紙になる)。
@@ -3709,28 +3712,19 @@ async function refreshUploadConfigCache() {
       () => chrome.storage.local.get(KEY_STATUS_UPLOAD_CONFIG),
       BOOT_STORAGE_TIMEOUT_MS
     );
-    const raw = bag?.[KEY_STATUS_UPLOAD_CONFIG];
-    const src = raw && typeof raw === 'object' ? raw : {};
-    _uploadConfigCache = {
-      ingestKey: String(src.ingestKey || '').trim(),
-      viewToken: String(src.viewToken || '').trim(),
-      appOrigin: String(src.appOrigin || '').trim() || DEFAULT_APP_ORIGIN
-    };
+    read = parseUploadConfig(bag?.[KEY_STATUS_UPLOAD_CONFIG], DEFAULT_APP_ORIGIN);
   } catch {
     // fail-closed: 読めないなら未設定扱い(送信もURL提示もしない)
-    _uploadConfigCache = { ingestKey: '', viewToken: '', appOrigin: DEFAULT_APP_ORIGIN };
+    read = parseUploadConfig(null, DEFAULT_APP_ORIGIN);
   }
+  // 読んでいるあいだに変更が届いていたら、読んだ値は古い
+  if (_uploadConfigCache === before) _uploadConfigCache = read;
   return _uploadConfigCache;
 }
 
 /** 共有キーを保存してキャッシュも更新する。空文字で保存すれば公開機能を無効化できる。 */
 async function setUploadConfig(next) {
-  const src = next && typeof next === 'object' ? next : {};
-  const value = {
-    ingestKey: String(src.ingestKey || '').trim(),
-    viewToken: String(src.viewToken || '').trim(),
-    appOrigin: String(src.appOrigin || '').trim() || DEFAULT_APP_ORIGIN
-  };
+  const value = parseUploadConfig(next, DEFAULT_APP_ORIGIN);
   _uploadConfigCache = value;
   try {
     await chrome.storage.local.set({ [KEY_STATUS_UPLOAD_CONFIG]: value });

@@ -51,7 +51,7 @@ export async function refreshDeviceCredCache(defaultOrigin) {
 /**
  * 共有の同意と鍵が、ほかの画面で変わったらすぐ合わせる。
  * 見えない送信担当は、状態画面のタブで共有を切られても開いたままなので、起動時に読んだ値だけでは送り続ける。
- * @param {{ getDefaultOrigin: () => string, onOptIn: (optedIn: boolean) => void, onUploadConfig: () => void }} a
+ * @param {{ getDefaultOrigin: () => string, onOptIn: (optedIn: boolean) => void, onUploadConfig: (raw: unknown) => void }} a
  * @returns {() => boolean | undefined} 最後に知らされた同意(まだ知らせが無ければ undefined)
  */
 export function followPublishSettings(a) {
@@ -63,7 +63,7 @@ export function followPublishSettings(a) {
       optedIn = changes[KEY_WEB_PUBLISH_OPT_IN].newValue === true;
       a.onOptIn(optedIn);
     }
-    if (changes[KEY_STATUS_UPLOAD_CONFIG]) a.onUploadConfig();
+    if (changes[KEY_STATUS_UPLOAD_CONFIG]) a.onUploadConfig(changes[KEY_STATUS_UPLOAD_CONFIG].newValue);
     if (changes[KEY_STATUS_DEVICE_CRED]) {
       _credNotices += 1;
       _cred = parseDeviceCred(changes[KEY_STATUS_DEVICE_CRED].newValue, a.getDefaultOrigin());

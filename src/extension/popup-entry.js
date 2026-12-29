@@ -8016,6 +8016,8 @@ async function paintStoryUserLaneCoalesced(liveId, displayEntries, storageRows) 
   let nicoadApiRows = [];
   // ギフト列の補い: 公式ギフト貢献度(koken)。記録で数値IDが取れない配信でも「いるはずの人」を出す(giftLaneOfficialFill.js)。
   let officialGiftRows = [];
+  /** 読めた順位の番組(lv…)。読めなかったら null=前の番組のまま。 @type {{gift: string, ad: string}|null} */
+  let rankingPrograms = null;
   if (lid) {
     try {
       const gk = giftUsersStorageKey(lid);
@@ -8033,16 +8035,7 @@ async function paintStoryUserLaneCoalesced(liveId, displayEntries, storageRows) 
       ) {
         nicoadApiRows = adVal.rows;
       }
-      const nextGiftProgramLv = contribRankingMirrorProgramLv(bag[kokenKey]);
-      const nextAdProgramLv = contribRankingMirrorProgramLv(adVal);
-      if (programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.giftRankingProgramLv, nextGiftProgramLv)) {
-        STORY_SOURCE_STATE.giftThrowerPicks = [];
-      }
-      if (programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.adRankingProgramLv, nextAdProgramLv)) {
-        STORY_SOURCE_STATE.adThrowerPicks = [];
-      }
-      STORY_SOURCE_STATE.giftRankingProgramLv = nextGiftProgramLv;
-      STORY_SOURCE_STATE.adRankingProgramLv = nextAdProgramLv;
+      rankingPrograms = { gift: contribRankingMirrorProgramLv(bag[kokenKey]), ad: contribRankingMirrorProgramLv(adVal) };
     } catch {
       giftUsers = [];
       nicoadApiRows = [];
@@ -8053,6 +8046,13 @@ async function paintStoryUserLaneCoalesced(liveId, displayEntries, storageRows) 
   if (seq !== _storyLanePaintSeq) return;
   if (String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase() !== lid) return;
 
+  // 番組が替わったら前の回の人を引き継がない。追い越された描画が今の人を消さないよう、上の打ち切りより後で行う。
+  if (rankingPrograms) {
+    if (programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.giftRankingProgramLv, rankingPrograms.gift)) STORY_SOURCE_STATE.giftThrowerPicks = [];
+    if (programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.adRankingProgramLv, rankingPrograms.ad)) STORY_SOURCE_STATE.adThrowerPicks = [];
+    STORY_SOURCE_STATE.giftRankingProgramLv = rankingPrograms.gift;
+    STORY_SOURCE_STATE.adRankingProgramLv = rankingPrograms.ad;
+  }
   STORY_SOURCE_STATE.officialGiftRows = officialGiftRows;
   STORY_SOURCE_STATE.nicoadApiRows = nicoadApiRows;
   const giftLimit = INLINE_MODE ? 24 : 16;

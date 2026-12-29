@@ -15035,7 +15035,9 @@ let _nicoadMirrorAlignedLv = '';
  */
 function enqueueContribRankingMirror(storageKey, job) {
   const prev = _contribRankingMirrorTail.get(storageKey) || Promise.resolve();
-  const next = prev.then(job, job).catch((err) => {
+  // 保存が返ってこないと後ろの順位が全部止まるので、待つ時間に上限を付ける。
+  const bounded = () => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs);
+  const next = prev.then(bounded, bounded).catch((err) => {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */
     }

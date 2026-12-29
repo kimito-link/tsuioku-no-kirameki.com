@@ -5,6 +5,7 @@ import {
   buildPublishBody,
   deviceApiUrl,
   parseDeviceCred,
+  parseUploadConfig,
   resolvePublishCredentials,
   shouldForgetDeviceCred,
   shouldRegisterDevice
@@ -69,5 +70,10 @@ describe('publishQuotaId: サーバーが1日の上限を数える枠', () => {
     expect(publishQuotaId(device('v2'))).toBe(id);
     expect(publishQuotaId({ headers: { 'x-share-key': 'k' } })).toBe('shared');
     expect(publishQuotaId(null)).toBe('');
+  });
+
+  it('共有キー: 前後の空白を落とし、無い・壊れた値は空にする', () => {
+    expect(parseUploadConfig({ ingestKey: ' k ', viewToken: 't' }, ORIGIN)).toEqual({ ingestKey: 'k', viewToken: 't', appOrigin: ORIGIN });
+    expect(parseUploadConfig('x', ORIGIN)).toEqual({ ingestKey: '', viewToken: '', appOrigin: ORIGIN });
   });
 });

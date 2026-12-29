@@ -66,8 +66,8 @@ describe('statusDeviceCred(拡張側の利用者ごとの鍵・v0.1.1731)', () =
     expect(mod.getPublishCredentials({ appOrigin: ORIGIN })?.viewToken).toBe(ISSUED.viewToken);
     expect(noticedOptIn()).toBe(true);
     expect(onOptIn).toHaveBeenCalledWith(true);
-    notify({ nls_status_upload_config_v1: { newValue: {} } }, 'local');
-    expect(onUploadConfig).toHaveBeenCalledTimes(1);
+    notify({ nls_status_upload_config_v1: { newValue: { ingestKey: 'k' } } }, 'local');
+    expect(onUploadConfig).toHaveBeenCalledWith({ ingestKey: 'k' });
   });
 
   it('別の画面が先に鍵を保存していれば、それを使う(発行しない)', async () => {
