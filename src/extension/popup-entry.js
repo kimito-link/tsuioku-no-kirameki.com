@@ -597,6 +597,7 @@ import { buildStorageRefreshTriggerTag } from '../lib/storageRefreshTriggerKey.j
 import { prefersReducedMotion } from '../lib/prefersReducedMotion.js';
 import { pushLaneTileSample, summarizeLaneTileOscillation } from '../lib/laneTileOscillation.js';
 import { createGiftAdPicksCarry, keepPicksIfEmptied, resolvePicksOnLiveChange } from '../lib/giftAdPicksCarry.js';
+import { contribRankingMirrorProgramLv, programLvsAreDifferentBroadcasts } from '../lib/contribRankingMirror.js';
 import { createLaneImportShadowState, observeLaneImportShadow, formatLaneImportShadowLine } from '../lib/laneImportShadow.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
 import { NICOAD_RANKING_STRIP_ROWS, NICOAD_CONTRIB_DEFAULT_LIMIT } from '../lib/nicoadContributionRankingApi.js';
@@ -5655,6 +5656,10 @@ const STORY_SOURCE_STATE = {
   giftThrowerPicks: /** @type {readonly unknown[]} */ (Object.freeze([])),
   /** 広告投稿者専用列（公式ニコニ広告ランキング由来・ギフト列とは別段） */
   adThrowerPicks: /** @type {readonly unknown[]} */ (Object.freeze([])),
+  /** いま画面に出しているギフト順位の番組(lv…)。チャンネルは配信IDが同じまま番組だけ替わる。 */
+  giftRankingProgramLv: '',
+  /** いま画面に出している広告順位の番組(lv…)。 */
+  adRankingProgramLv: '',
   /** v0.1.1618: 影運用(laneImportShadow)の入力。公式ギフト/広告の【正規化済みの行】(picks は加工後なので別に持つ)。表示には使わない。 */
   officialGiftRows: /** @type {readonly unknown[]} */ (Object.freeze([])),
   nicoadApiRows: /** @type {readonly unknown[]} */ (Object.freeze([])),
@@ -8028,6 +8033,16 @@ async function paintStoryUserLaneCoalesced(liveId, displayEntries, storageRows) 
       ) {
         nicoadApiRows = adVal.rows;
       }
+      const nextGiftProgramLv = contribRankingMirrorProgramLv(bag[kokenKey]);
+      const nextAdProgramLv = contribRankingMirrorProgramLv(adVal);
+      if (programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.giftRankingProgramLv, nextGiftProgramLv)) {
+        STORY_SOURCE_STATE.giftThrowerPicks = [];
+      }
+      if (programLvsAreDifferentBroadcasts(STORY_SOURCE_STATE.adRankingProgramLv, nextAdProgramLv)) {
+        STORY_SOURCE_STATE.adThrowerPicks = [];
+      }
+      STORY_SOURCE_STATE.giftRankingProgramLv = nextGiftProgramLv;
+      STORY_SOURCE_STATE.adRankingProgramLv = nextAdProgramLv;
     } catch {
       giftUsers = [];
       nicoadApiRows = [];
@@ -13340,6 +13355,11 @@ async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
     const giftSubAppHistoryRaw =
       bag[giftSubKey] && typeof bag[giftSubKey] === 'object' ? bag[giftSubKey] : null;
     const jsonPages = await fetchKokenGiftHistoryAllViaExtension(target.apiLv);
+    const currentTarget = resolveKokenGiftHistoryTarget(
+      lid,
+      canonicalBroadcastId(lid, popupChAliasCtx().aliasBag, Date.now())
+    );
+    if (currentTarget && programLvsAreDifferentBroadcasts(target.apiLv, currentTarget.apiLv)) return;
     const { subApp, throws } = buildKokenGiftPersistPayload(
       jsonPages,
       giftSubAppHistoryRaw,
