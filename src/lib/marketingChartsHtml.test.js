@@ -950,7 +950,7 @@ describe('buildMarketingDashboardHtml', () => {
     const html = buildMarketingDashboardHtml(minimal());
     expect(html).toContain('コメント本文・属性の傾向');
     expect(html).toContain('累積コメント数と5分窓');
-    expect(html).toContain('再生位置（vpos）の三分割');
+    expect(html).toContain('再生位置の三分割');
     expect(html).toContain('自分のコメント');
     expect(html).toContain('184（ID のある行のみ）');
   });
