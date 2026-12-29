@@ -679,6 +679,7 @@
     "src/lib/resolveOfficialCommentCount.js",
     "src/lib/resolveOfficialPoints.js",
     "src/lib/resolveVisitorCount.js",
+    "src/lib/responseOrder.js",
     "src/lib/roomCardInnerHtml.js",
     "src/lib/roomHeatMirror.js",
     "src/lib/roomHeatMirrorKey.js",

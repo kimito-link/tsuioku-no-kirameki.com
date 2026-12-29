@@ -14422,6 +14422,16 @@
       ]
     },
     {
+      "file": "src/lib/responseOrder.js",
+      "featureCount": 1,
+      "features": [
+        "web-status"
+      ],
+      "labels": [
+        "Web版 状態(スマホ)"
+      ]
+    },
+    {
       "file": "src/lib/roomCardInnerHtml.js",
       "featureCount": 1,
       "features": [
