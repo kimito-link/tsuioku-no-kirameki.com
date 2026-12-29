@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  cycleBounds, budgetNow, spentThisCycle, unavailableReason, worstCaseUsd, costOfUsage, record, creditChat,
+  cycleBounds, budgetNow, spentThisCycle, unavailableReason, worstCaseUsd, costOfUsage, record, creditChat, seatPlan,
 } from './council-claude-credit.mjs';
 
 const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ccredit-')), 'ledger.jsonl');
@@ -75,7 +75,9 @@ describe('creditChat', () => {
     const f = tmp();
     expect(await creditChat('claude-opus-5-6', 'q', 's', 5000, 100, { file: f })).toBe('こたえ');
     expect(seen['x-api-key']).toBe('sk-ant-test');
-    expect(JSON.parse(fs.readFileSync(f, 'utf8').trim()).cost_usd).toBeCloseTo((100 * 4 + 50 * 20) / 1e6, 9);
+    // 予約と精算の2行で、合計が実額になる
+    expect(spentThisCycle(new Date(), f)).toBeCloseTo((100 * 4 + 50 * 20) / 1e6, 4);
+    expect(fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l).kind)).toEqual(['reserve', 'settle']);
   });
   it('見積もりが1回の上限を超えたら呼ばない', async () => {
     process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
@@ -83,5 +85,51 @@ describe('creditChat', () => {
     globalThis.fetch = async () => { called = true; return {}; };
     await expect(creditChat('claude-opus-5-6', 'x'.repeat(200000), '', 5000, 3000, { file: tmp() })).rejects.toThrow(/見積もり/);
     expect(called).toBe(false);
+  });
+  // 2026-12-29 別AIレビュー(grok)[高]: 判定から記録までに同時の呼び出しが同じ残りで通り、上限を超えていた。
+  it('同時に呼んでも、残りを超える分は呼ばない（予約が先に帳簿に入る）', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    // 残り $0.60: 1回の上限 $0.50 は通るが、見積もり $0.30 の2回目は残り $0.30 未満になるので止まるべき
+    fs.writeFileSync(f, JSON.stringify({ at: new Date().toISOString(), cost_usd: 139.4 }) + '\n');
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 30));
+      return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'a' }], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } }) };
+    };
+    const maxTok = 15000; // 見積もり 15000*20/1e6 = $0.30
+    const res = await Promise.allSettled([1, 2, 3].map(() => creditChat('claude-opus-5-6', 'q', '', 5000, maxTok, { file: f })));
+    expect(calls).toBe(1);
+    expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  });
+  // 同[中]: 応答の前に失敗すると何も書かれず、費用0のまま次が通っていた。
+  it('応答の前に失敗したら、予約を帳簿に残す', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    globalThis.fetch = async () => { throw new Error('socket hang up'); };
+    await expect(creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f })).rejects.toThrow(/応答の前/);
+    expect(spentThisCycle(new Date(), f)).toBeCloseTo(worstCaseUsd('claude-opus-5-6', 1, 1000), 4);
+  });
+  it('応答が来て usage が無い（請求なし）なら予約を戻す', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    globalThis.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'rate limited' } }) });
+    await expect(creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f })).rejects.toThrow(/429/);
+    expect(spentThisCycle(new Date(), f)).toBe(0);
+  });
+});
+
+// 同[中]: ANTHROPIC_API_KEY と同じモデルのとき、クレジットの席が外れ、統合が帳簿なしの従量の鍵で走っていた。
+describe('seatPlan（クレジットの席を優先）', () => {
+  it('同じモデルでクレジットが使えるなら、従量の席は立てない', () => {
+    expect(seatPlan({ anthroKey: 'k', anthroModel: 'claude-opus-5-6', creditModel: 'claude-opus-5-6', creditWhy: null })).toEqual({ credit: true, anthro: false });
+  });
+  it('クレジットが使えないときだけ従量の席', () => {
+    expect(seatPlan({ anthroKey: 'k', anthroModel: 'claude-opus-5-6', creditModel: 'claude-opus-5-6', creditWhy: '残り' })).toEqual({ credit: false, anthro: true });
+  });
+  it('モデルが違えば両方・鍵が無ければ従量は無し', () => {
+    expect(seatPlan({ anthroKey: 'k', anthroModel: 'claude-opus-5-5', creditModel: 'claude-opus-5-6', creditWhy: null })).toEqual({ credit: true, anthro: true });
+    expect(seatPlan({ anthroKey: '', anthroModel: 'claude-opus-5-6', creditModel: 'claude-opus-5-6', creditWhy: null })).toEqual({ credit: true, anthro: false });
   });
 });

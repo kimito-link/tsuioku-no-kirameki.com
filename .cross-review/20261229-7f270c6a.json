@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "7f270c6a8e82e73a44e6218de03e4dc9458e0b0e",
+  "base": "40752e67a0680c05bd73a5fe5fc936a6e366f057",
+  "at": "2026-12-29T12:20:03+00:00",
+  "fixedBy": "claude",
+  "what": "会議の統合役に Claude Opus 5.6 を Ultra の月$200 API クレジット（ANTHROPIC_CREDIT_API_KEY）で座らせる。帳簿・上限は web-ios-android の claude_credit.py と共有。qwen4 予備を追加",
+  "why": "無料・定額の枠を先に使いつつ、統合の質を上げるため。上限・鍵なしのときは従来の順に落ちる",
+  "focus": "上限を超えて API を呼ばないか・鍵が漏れないか・上限に達したら元の司令塔（統合役）に戻るか",
+  "files": [
+    ".cross-review/20261229-9ae2cde4.json",
+    "scripts/council-claude-credit.mjs",
+    "scripts/council-claude-credit.test.js",
+    "scripts/council-lineup.mjs",
+    "scripts/council-roles.mjs",
+    "scripts/council-trial.mjs",
+    "scripts/meeting.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1058,
+      "log": "20261229-205721-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 123,
+          "reason": "残額の判定（120行の unavailableReason と 123行の leftUsd）から 132行の fetch まで帳簿を排他しておらず、記録は 140行の appendFileSync だけである。meeting.mjs:59 は会議プロセスの並列を許し、meeting.mjs:652 は COUNCIL_SAMPLES>1 のとき creditChat を Promise.allSettled で同時に走らせる。どちらも同じ残額のまま複数回 fetch でき、1回上限とサイクル残額を超える。同時追記で壊れた行は 75行で合計から外れるので、その費用も次の判定に残らない。",
+          "handled": "直した: 呼ぶ前に最悪の見積もりを帳簿へ予約として書き（判定と同じ同期の流れで await を挟まない）、応答後に実額との差を書き戻す。同じプロセス内の同時呼び出し（COUNCIL_SAMPLES>1）は2本目以降が予約込みの残りで止まる（テスト「同時に呼んでも…」）。別プロセスどうしは読みと追記の間の数ミリ秒だけ残るが、1回の上限 $0.50 が上限の超え幅を抑える。1行は1回の appendFileSync で書くので壊れた行は出ない前提"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 140,
+          "reason": "record は fetch の JSON に j.usage があるときだけ実行される。126行の AbortController や通信例外で fetch が throw すると 140行に届かない。139行は請求された失敗を帳簿に残す前提なのに、応答前の失敗は費用 0 のまま次の 123行の判定が通る。",
+          "handled": "直した: 予約を fetch より前に書くので、通信の例外・時間切れでは予約がそのまま残る（請求されたか分からないので上限が甘くなる側に倒さない）。応答が来て usage が無いときだけ予約を戻す"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/meeting.mjs",
+          "line": 476,
+          "reason": "ANTHROPIC_API_KEY があり COUNCIL_CLAUDE_MODEL と COUNCIL_CREDIT_MODEL が同じとき、クレジット席を push しない。1042行の統合順は同じラベルを先頭に探すので、466行で先に登録した anthropicChat（ANTHROPIC_API_KEY、帳簿なし）が統合に使われる。",
+          "handled": "直した: seatPlan で、同じモデルならクレジットの席を優先し、ANTHROPIC_API_KEY（従量・帳簿なし）の席は立てない。クレジットが使えないときだけ従量の席に戻る"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
