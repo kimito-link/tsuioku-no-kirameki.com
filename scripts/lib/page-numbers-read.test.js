@@ -22,6 +22,8 @@ describe('ページの数を読む', () => {
   it('Kick の視聴者数は1桁ずつの要素をつなげる', async () => {
     const digit = (/** @type {number} */ n) => `<span class="relative inline-block overflow-x-visible"><span class="text-transparent">${n}</span></span>`;
     expect(await read('kick-live', [1, 7, 6, 4, 3].map(digit).join(''))).toEqual({ viewers: '17643' });
+    // 同じ数が2か所に出ていても、2つをつなげない(2026-12-29 実測: 16506 と 16546 が 1650616546 になった)
+    expect(await read('kick-live', `<div>${[1, 6, 5, 0, 6].map(digit).join('')}</div><div>${[1, 6, 5, 4, 6].map(digit).join('')}</div>`)).toEqual({ viewers: '16506' });
   });
   it('ツイキャスの「現在/累計」とサポーター', async () => {
     expect(await read('twitcasting-live', '<span class="tw-viewer-indicator__number"><span>581/2414</span></span><span id="comment-count"><a>3246</a></span><a href="/x/backers/">サポーター<span>44.2k</span></a>'))
@@ -41,5 +43,10 @@ describe('ページの数を読む', () => {
   });
   it('Kick の録画の再生数とフォロワー', async () => {
     expect(await read('kick-video', '<span><span title="0">0</span> 回視聴</span><span><span><span title="2938">2938</span></span> フォロワー</span>')).toEqual({ views: '0', followers: '2938' });
+  });
+  it('Instagram の投稿の4つの数', async () => {
+    const part = (/** @type {string} */ label, /** @type {string} */ n) => `<div><svg aria-label="${label}"><title>${label}</title></svg><span>${n}</span></div>`;
+    expect(await read('instagram-video', `<section>${part('いいね！', '2,447')}${part('コメント', '56')}${part('再投稿', '44')}${part('シェアする', '1,877')}</section>`))
+      .toEqual({ likes: '2,447', comments: '56', reposts: '44', shares: '1,877' });
   });
 });

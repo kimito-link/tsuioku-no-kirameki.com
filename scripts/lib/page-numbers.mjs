@@ -106,6 +106,13 @@ export const PAGE_NUMBER_ROWS = {
   'mixch-video': [
     { key: 'followers', label: 'ファン', at: ['span'], take: `^ファン\\s*${NUM}\\s*人$`, shown: FOLLOWERS, must: true },
   ],
+  // いいねを隠した投稿があるので must は付けない
+  'instagram-video': [
+    { key: 'likes', label: 'いいね', at: ['section div:has(svg[aria-label="いいね！"], svg[aria-label="Like"])'], take: `^(?:いいね[!！]|Like)?\\s*${NUM}$`, shown: LIKES },
+    { key: 'comments', label: 'コメント数', at: ['section div:has(svg[aria-label="コメント"], svg[aria-label="Comment"])'], take: `^(?:コメント|Comment)?\\s*${NUM}$`, shown: ['コメント'] },
+    { key: 'reposts', label: '再投稿', at: ['section div:has(svg[aria-label="再投稿"], svg[aria-label="Repost"])'], take: `^(?:再投稿|Repost)?\\s*${NUM}$`, shown: ['再投稿'] },
+    { key: 'shares', label: 'シェア', at: ['section div:has(svg[aria-label="シェアする"], svg[aria-label="Share"])'], take: `^(?:シェアする|Share)?\\s*${NUM}$`, shown: ['シェア'] },
+  ],
   'tiktok-live': [
     { key: 'viewers', label: '視聴者数', at: ['[data-e2e="live-people-count"]'], shown: VIEWERS, live: true },
     { key: 'followers', label: 'フォロワー', at: ['[data-e2e="live-follower-count"]', '[data-e2e*="follower-count"]'], shown: FOLLOWERS },
@@ -203,7 +210,9 @@ export function readPageNumbers(page, rows) {
     const out = {};
     for (const { key, at, take, join } of list) {
       if (join) {
-        const text = [...document.querySelectorAll(at.join(','))].filter((e) => !own(e)).map((e) => String(e.textContent || '').trim()).join('');
+        // 同じ数がページの2か所に出る(Kick の広い幅用と狭い幅用)ので、最初の1か所の分だけをつなげる
+        const hits = [...document.querySelectorAll(at.join(','))].filter((e) => !own(e));
+        const text = hits.filter((e) => e.parentElement?.parentElement === hits[0].parentElement?.parentElement).map((e) => String(e.textContent || '').trim()).join('');
         if (/^\d/.test(text)) out[key] = text;
         continue;
       }

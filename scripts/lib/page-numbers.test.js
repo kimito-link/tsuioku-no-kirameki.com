@@ -61,7 +61,8 @@ describe('くらべる数の表', () => {
     expect(none).toEqual([]);
   });
   it('対象の無い行が残っていない・正規表現が壊れていない', () => {
-    const ids = new Set(TARGETS.map((t) => t.id));
+    // Instagram はログインが要るので自動の対象に無い。ログインした人が投稿を開いて測るときに使う
+    const ids = new Set([...TARGETS.map((t) => t.id), 'instagram-video']);
     for (const [id, rows] of Object.entries(PAGE_NUMBER_ROWS)) {
       expect(ids.has(id), id).toBe(true);
       expect(new Set(rows.map((r) => r.key)).size, id).toBe(rows.length);
