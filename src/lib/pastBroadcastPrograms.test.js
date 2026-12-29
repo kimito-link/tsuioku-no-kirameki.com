@@ -52,6 +52,10 @@ describe('broadcastProgramLabel(番組の名前は 1 か所で作る)', () => {
   it('日付は日本時間で数える(UTC では前の日の 00:30 JST)', () => {
     expect(broadcastProgramLabel(CH, jst('2026-12-15T00:30:00'), true)).toBe('ch2525 12/15 00:30');
   });
+  it('年を付けるときは「年/月/日」', () => {
+    expect(broadcastProgramLabel(CH, jst('2025-12-22T21:00:00'), false, true)).toBe('ch2525 2025/12/22');
+    expect(broadcastProgramLabel(CH, jst('2025-12-22T21:00:00'), true, true)).toBe('ch2525 2025/12/22 21:00');
+  });
   it('始まりが分からなければ保存キーのまま', () => {
     expect(broadcastProgramLabel(CH, 0)).toBe('ch2525');
   });
@@ -79,6 +83,27 @@ describe('splitPastBroadcastPrograms(ch… を番組ごとに分ける・表示�
     const sameDay = [...program(CH, '2026-12-15T10:00:00', 2, 'am'), ...program(CH, '2026-12-15T21:00:00', 2, 'pm'), ...program(CH, '2026-12-08T21:00:00', 1, 'w')];
     const out = splitPastBroadcastPrograms([{ liveId: CH, comments: sameDay }], 'lv1');
     expect(out.map((b) => b.liveId)).toEqual(['ch2525 12/15 21:00', 'ch2525 12/15 10:00', 'ch2525 12/8']);
+  });
+  it('1 年前の同じ日付の番組と同じ名前にしない(年の違う 12/22 は年を付けて分ける・今年だけの名前は今までどおり)', () => {
+    // ch… の保存コメントは消さずに積まれる(commentDb は通常運用で消さない)ので、1 年以上前の週も同じキーに残る
+    const twoYears = [
+      ...program(CH, '2025-12-22T21:00:00', 2, 'lastyear'),
+      ...program(CH, '2026-12-15T21:00:00', 2, 'w2'),
+      ...program(CH, '2026-12-22T21:00:00', 3, 'thisyear')
+    ];
+    const out = splitPastBroadcastPrograms([{ liveId: CH, comments: twoYears }], 'lv1');
+    // 直す前は ['ch2525 12/22 21:00', 'ch2525 12/15', 'ch2525 12/22 21:00'](月/日だけで「同じ日」とみなし、名前が同じ)
+    expect(out.map((b) => b.liveId)).toEqual(['ch2525 2026/12/22', 'ch2525 12/15', 'ch2525 2025/12/22']);
+    expect(out.map((b) => b.comments.length)).toEqual([3, 2, 2]);
+  });
+  it('年の違う同じ日付と、同じ年の同じ日の 2 番組が重なっても、名前が全部ちがう', () => {
+    const rows = [
+      ...program(CH, '2025-12-22T21:00:00', 1, 'ly'),
+      ...program(CH, '2026-12-22T10:00:00', 1, 'am'),
+      ...program(CH, '2026-12-22T21:00:00', 1, 'pm')
+    ];
+    const out = splitPastBroadcastPrograms([{ liveId: CH, comments: rows }], 'lv1');
+    expect(out.map((b) => b.liveId)).toEqual(['ch2525 2026/12/22 21:00', 'ch2525 2026/12/22 10:00', 'ch2525 2025/12/22']);
   });
   it('受け取った記録の配列は書き換えない', () => {
     const copy = JSON.stringify(chWeeks);
@@ -164,6 +189,10 @@ describe('compactBroadcastLabel(グラフの軸の短い名前)', () => {
     expect(compactBroadcastLabel('ch2525 12/15')).toBe('ch2525 12/15');
     expect(compactBroadcastLabel('ch2525 12/15 21:00')).toBe('12/15 21:00');
     expect(compactBroadcastLabel('ch2649010 12/15')).toBe('12/15');
+  });
+  it('年の付いた名前も日付を残す', () => {
+    expect(compactBroadcastLabel('ch2525 2025/12/22')).toBe('2025/12/22');
+    expect(compactBroadcastLabel('ch2525 2025/12/22 21:00')).toBe('2025/12/22 21:00');
   });
   it('lv… は今までどおり 12 文字を超えたら 11 文字 + …', () => {
     expect(compactBroadcastLabel('lv349000001')).toBe('lv349000001');

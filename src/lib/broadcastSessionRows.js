@@ -104,27 +104,30 @@ export function latestBroadcastSessionComments(comments, liveId) {
 /** @param {unknown} liveId */
 const isChKey = (liveId) => String(liveId ?? '').trim().toLowerCase().startsWith('ch');
 
-/** @param {number} ms @param {boolean} withTime */
-function jstDateText(ms, withTime) {
+/** @param {number} ms @param {boolean} withTime @param {boolean} [withYear] */
+function jstDateText(ms, withTime, withYear = false) {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     }).formatToParts(ms).map((x) => [x.type, x.value])
   );
-  return withTime ? `${p.month}/${p.day} ${p.hour}:${p.minute}` : `${p.month}/${p.day}`;
+  const day = withYear ? `${p.year}/${p.month}/${p.day}` : `${p.month}/${p.day}`;
+  return withTime ? `${day} ${p.hour}:${p.minute}` : day;
 }
 
 /**
  * ch… の保存キーから分けた 1 回の番組の名前。「ch2525 12/15」(始まった日・日本時間)。
  * 同じ日に 2 つあるとき(withTime)は「ch2525 12/15 21:00」。始まりが分からなければ保存キーのまま。
+ * 別の年の同じ月/日の番組があるとき(withYear)は「ch2525 2025/12/15」(保存コメントは消さずに積まれるので 1 年前の週も残る)。
  * @param {unknown} liveId 保存キー(ch…)
  * @param {number} startMs 番組のいちばん古い行の時刻
  * @param {boolean} [withTime]
+ * @param {boolean} [withYear]
  * @returns {string}
  */
-export function broadcastProgramLabel(liveId, startMs, withTime = false) {
+export function broadcastProgramLabel(liveId, startMs, withTime = false, withYear = false) {
   const key = String(liveId ?? '').trim();
-  return startMs > 0 ? `${key} ${jstDateText(startMs, withTime)}` : key;
+  return startMs > 0 ? `${key} ${jstDateText(startMs, withTime, withYear)}` : key;
 }
 
 /**
@@ -136,7 +139,7 @@ export function broadcastProgramLabel(liveId, startMs, withTime = false) {
 export function compactBroadcastLabel(label, max = 12) {
   const s = String(label ?? '');
   if (s.length <= max) return s;
-  const dated = s.match(/^\S+ (\d{1,2}\/\d{1,2}(?: \d{2}:\d{2})?)$/);
+  const dated = s.match(/^\S+ ((?:\d{4}\/)?\d{1,2}\/\d{1,2}(?: \d{2}:\d{2})?)$/);
   return dated ? dated[1] : `${s.slice(0, max - 1)}…`;
 }
 
@@ -144,7 +147,7 @@ export function compactBroadcastLabel(label, max = 12) {
  * 過去の配信の一覧で、ch… の保存キーを 1 回の番組ごとに分ける(見せる側だけ・記録は書き換えない)。
  * ch… の保存キーには毎週の番組が積まれるので、そのままだと何週分もが「1 回の配信」に混ざる。
  * - ch… は splitBroadcastSessionRows と同じ切り方で番組ごとに 1 つにし、liveId を broadcastProgramLabel の名前にする
- *   (同じ日に 2 つあればどちらにも時刻を付ける)。時刻の読めない行は落とす
+ *   (同じ日に 2 つあればどちらにも時刻を付け、別の年の同じ月/日があれば年を付ける)。時刻の読めない行は落とす
  * - currentLiveId と同じ ch… は、最新の番組(=今の配信)を外す
  * - lv… などは受け取ったものをそのまま
  * @template {{ liveId: string, comments: unknown[] }} B
@@ -166,10 +169,12 @@ export function splitPastBroadcastPrograms(broadcasts, currentLiveId) {
     const sessions = splitBroadcastSessionRows(rows, key);
     if (key.toLowerCase() === current) sessions.pop();
     const starts = sessions.map((s) => toEpochMs(s[0].capturedAt));
-    const days = starts.map((ms) => jstDateText(ms, false));
+    const days = starts.map((ms) => jstDateText(ms, false, true)); // 「同じ日」は年まで見る
+    const monthDays = starts.map((ms) => jstDateText(ms, false));
     for (let i = sessions.length - 1; i >= 0; i -= 1) {
       const sameDay = days.filter((d) => d === days[i]).length > 1;
-      out.push(/** @type {B} */ ({ ...b, liveId: broadcastProgramLabel(key, starts[i], sameDay), comments: sessions[i] }));
+      const otherYear = monthDays.some((md, j) => md === monthDays[i] && days[j] !== days[i]); // 年だけ違う同じ月/日
+      out.push(/** @type {B} */ ({ ...b, liveId: broadcastProgramLabel(key, starts[i], sameDay, otherYear), comments: sessions[i] }));
     }
   }
   return out;
