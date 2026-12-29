@@ -86,11 +86,14 @@ export function applyPhoneBlocklist(jsonBlob, blocked) {
   const filterKeys = (obj, keys) => {
     const next = { ...obj };
     for (const k of keys) if (Array.isArray(obj[k])) next[k] = obj[k].filter(keep);
+    // 載っていた人を全員隠した欄。空の一覧だけだと読み込み前と見分けられず、前に描いた顔と名前が残る。
+    const emptied = keys.filter((k) => Array.isArray(obj[k]) && obj[k].length && !next[k].length);
+    if (emptied.length) next.allHidden = emptied;
     return next;
   };
   const out = { ...jsonBlob };
   const ctm = jsonBlob.commentTimelineMirror;
-  if (ctm && Array.isArray(ctm.rows)) out.commentTimelineMirror = { ...ctm, rows: ctm.rows.filter(keep) };
+  if (ctm && Array.isArray(ctm.rows)) out.commentTimelineMirror = filterKeys(ctm, ['rows']);
   const lane = jsonBlob.laneMirror;
   if (lane && typeof lane === 'object') {
     out.laneMirror = filterKeys(lane, LANE_TIERS);

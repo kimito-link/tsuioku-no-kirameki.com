@@ -31,4 +31,24 @@ describe('スマホの状態速報は戻ったらすぐ取り直し、一時的�
     expect(livesEl.querySelectorAll('.live-block').length).toBe(1);
     expect(document.getElementById('metaLastUpdate').textContent).toBe(`${shownAt} · 更新できませんでした`);
   });
+
+  it('重なった取得が逆の順で届いても、古い数や失敗で上書きしない', async () => {
+    const waits = [];
+    globalThis.fetch = vi.fn(() => new Promise((resolve, reject) => waits.push({ resolve, reject })));
+    const reply = (n) => ({ status: 200, ok: true, json: async () => ({ data: { generatedAt: '2026-12-13T10:06:00+09:00', lives: [{ liveId: 'lv1', title: `${n}回目`, commentCount: n }] } }) });
+    for (let i = 0; i < 3; i += 1) document.dispatchEvent(new Event('visibilitychange'));
+    expect(waits.length).toBe(3);
+    const livesEl = document.getElementById('livesBody');
+    // 先に始めたものが先に届いたら、ふつうに出す(遅い回線で何も出なくならない)
+    waits[0].resolve(reply(1));
+    await flush();
+    expect(livesEl.textContent).toContain('1回目');
+    waits[2].resolve(reply(3));
+    await flush();
+    expect(livesEl.textContent).toContain('3回目');
+    waits[1].reject(new Error('Failed to fetch'));
+    await flush();
+    expect(livesEl.textContent).toContain('3回目');
+    expect(document.getElementById('metaLastUpdate').textContent).not.toMatch(/更新できませんでした/);
+  });
 });

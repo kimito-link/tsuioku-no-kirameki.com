@@ -881,9 +881,19 @@ describe('billingApi: 紹介ギフト「2か月目無料」(2026-12-09・初月�
     expect(stripe.updateSubscription).not.toHaveBeenCalled();
   });
 
+  it('クーポンを付けるのに1回失敗しても、その場で付け直す(約束の2か月目無料を落とさない)', async () => {
+    const { svc, state, stripe } = await svcWithCoupon();
+    stripe.updateSubscription.mockRejectedValueOnce(new Error('stripe_500'));
+    state.sub = s2('sub_a', 'pm_A');
+    const raw = paid('sub_a', 980);
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).status).toBe(200);
+    expect(stripe.updateSubscription).toHaveBeenCalledTimes(2);
+    expect(stripe.updateSubscription).toHaveBeenLastCalledWith('sub_a', { coupon: 'gift1', metadata: { gift_applied: 'second_month' } });
+  });
+
   it('クーポンを付けるのに失敗しても、支払いの記録(webhook)は成功で返す', async () => {
     const { svc, state, stripe } = await svcWithCoupon();
-    stripe.updateSubscription.mockRejectedValueOnce(new Error('stripe_403'));
+    stripe.updateSubscription.mockRejectedValue(new Error('stripe_403'));
     state.sub = s2('sub_a', 'pm_A');
     const raw = paid('sub_a', 980);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

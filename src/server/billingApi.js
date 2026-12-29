@@ -653,7 +653,8 @@ export function createBillingService(deps) {
           const sub = subId ? await stripe.getSubscription(subId) : null;
           if (sub) await upsertFromSubscription(sub, paid ? { paid: true } : {});
           // 紹介ギフト(2か月目無料): 最初の有料の支払いのあとにクーポンを付ける。失敗しても支払いの記録は止めない。
-          if (sub && paid) await applySecondMonthGift(sub, obj).catch((e) => console.warn('[gift] second month', String(e?.message || e)));
+          //   済みにした知らせは再送されないので、その場でもう1回だけ付け直す(付け損ねると、約束の2か月目が980円になる)。
+          if (sub && paid) await applySecondMonthGift(sub, obj).catch(() => applySecondMonthGift(sub, obj)).catch((e) => console.warn('[gift] second month', String(e?.message || e)));
           // 支払いの事実は invoice.paid。payment_succeeded も同じ請求で届くことがあり、台帳側が eventId で二重を捨てる。
           if (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_succeeded') {
             await reportPaidInvoice(obj, commissionDeps);

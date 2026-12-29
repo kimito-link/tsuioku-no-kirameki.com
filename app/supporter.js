@@ -77,7 +77,7 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
     post('offer', { ref: code }).then(function (j) {
       if (seq !== giftSeq) return;
       if (j && j.gift === 'second_month_free') {
-        show($('giftNote'), 'この紹介コードで月額プランに申し込むと、最初の1か月分（980円）のお支払いのあと、2か月目が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで）。年額プランの料金は変わりません。');
+        show($('giftNote'), 'この紹介コードで月額プランに申し込むと、最初の1か月分（980円）のお支払いのあと、2か月目が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで。以前に使った方は、2か月目も980円です）。年額プランの料金は変わりません。');
       }
     }, function () { /* 確かめられないときは無料と言わない */ });
   }

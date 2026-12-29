@@ -1,0 +1,70 @@
+{
+  "reviewedSha": "33b72127402f6c5c39c9aff4159d3549ce545af3",
+  "base": "64ce9bbefe2c2f452f73cd78f5a2b323cb83c646",
+  "at": "2026-12-29T16:56:51+00:00",
+  "fixedBy": "claude",
+  "what": "公開サイト・スマホで見る画面・api/ の点検で見つけた不具合の直し。遅れて届いた古い返事の捨て方、隠した人の片づけ、読み上げの停止、閲覧URLの作り直しと送信の上限、イベント順位の書き方と共有カード、紹介ギフトの付け直し",
+  "why": "古い表示に戻る・隠した人が残る・新しいURLが404になる・別イベントの順位が出る・約束の2か月目無料が付かない、を防ぐため",
+  "focus": "差分のコードだけを読めば足りる（試験と文書は流し読みでよい）。api/device.js の作り直しの順番、api/status.js の上限の数え方、billingApi の付け直しの二重適用、live-view の描き直し",
+  "files": [
+    ".pending-changelog/site-audit-phone-and-ranking.md",
+    "api/device.js",
+    "api/kouhaku-og.js",
+    "api/live-og.js",
+    "api/status.js",
+    "app/app.js",
+    "app/live-view-voice.js",
+    "app/live-view.js",
+    "app/phone.js",
+    "app/supporter.js",
+    "src/extension/kouhakuBoardFailure.test.js",
+    "src/extension/phoneLiveRanking.test.js",
+    "src/extension/phoneStartAutoOpen.test.js",
+    "src/extension/phoneStatusRefresh.test.js",
+    "src/extension/phoneVoiceStop.test.js",
+    "src/lib/kickLivestreams.js",
+    "src/lib/kickLivestreams.test.js",
+    "src/lib/kouhaku/ogHtml.js",
+    "src/lib/phoneBlocklist.js",
+    "src/lib/phoneBlocklist.test.js",
+    "src/lib/responseOrder.js",
+    "src/lib/responseOrder.test.js",
+    "src/lib/streamerTotalOgHtml.js",
+    "src/lib/streamerTotalOgHtml.test.js",
+    "src/server/billingApi.js",
+    "src/server/billingApi.test.js",
+    "src/server/deviceApi.test.js",
+    "src/server/kouhakuRead.ended.test.js",
+    "tests/e2e/live-view-order-and-block.spec.js",
+    "tsuioku-no-kirameki/assets/js/kouhaku-board.js",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/live/event/index.html",
+    "tsuioku-no-kirameki/live/event/u/index.html",
+    "tsuioku-no-kirameki/privacy.html",
+    "tsuioku-no-kirameki/sitemap.xml"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 2981,
+      "log": "20261230-010703-review-grok.log",
+      "fenced": true,
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた（増えた ref は同じ PC の別の作業が作ったブランチ。grok の操作ではないと見ているが、道具の判定は変えずに残す）",
+      "changed": [
+        "元のリポ の ref に増えた: refs/heads/claude/project-thread-nkkbmz de16cf96d79aeb30a8f86204aed782b059ccc44d"
+      ],
+      "findings": [
+        {
+          "severity": "高",
+          "file": "api/device.js",
+          "line": 65,
+          "issue": "古い閲覧キーを消すのが、新しい URL への保存と端末の記録の更新より前にある。間に届いた送信で古い URL がまた見えるようになり、途中で失敗すると今の URL の中身も消えたままになる",
+          "handled": "直した: 新しい URL へ写す → 端末の記録を切り替える → 古い中身を消す → ファン用リンクを付け替える、の順にした。src/server/deviceApi.test.js に検査を2件足し、直す前は2件とも赤"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

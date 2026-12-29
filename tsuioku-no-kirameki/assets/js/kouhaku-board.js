@@ -11,6 +11,13 @@
   var route = routeFromPath(location.pathname);
   var userId = route.userId;
   var endpoint = rankingEndpoint(route.eventId, userId);
+  // 1つの HTML を全部のイベントと人で使うので、正しい URL はここで付ける(HTML に書くと、どのページも同じ URL の写しに見える)。
+  if (/\/live\/event\//.test(location.pathname) && route.eventId) {
+    var canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = 'https://tsuioku-no-kirameki.com/live/event/' + route.eventId + '/' + (userId ? 'u/' + userId + '/' : '');
+    document.head.appendChild(canonical);
+  }
 
   function routeFromPath(pathname) {
     var event = String(pathname || '').match(/\/live\/event\/([a-z0-9-]{1,40})(?:\/u\/(\d{1,16}))?\/?$/);
@@ -213,12 +220,13 @@
     var entry = data.entry || {};
     fillMeta(data.officialUpdateLabel, data.ended);
     applyChrome(data);
-    if (entry.displayName) document.title = entry.displayName + ' ' + (entry.teamLabel || '') + ' ' + entry.rank + '位 ― ' + (data.eventName || 'イベントpt応援ランキング');
+    if (entry.displayName) document.title = entry.displayName + ' ' + (entry.teamLabel || '') + ' ' + entry.rank + '位' + (data.inLatest === false ? '（最後に載った回）' : '') + ' ― ' + (data.eventName || 'イベントpt応援ランキング');
     root.textContent = '';
     var hero = el('article', entry.team === 'shiro' ? 'hero hero--shiro' : (entry.team === 'aka' ? 'hero hero--aka' : 'hero'));
     if (entry.team !== 'aka' && entry.team !== 'shiro') hero.style.setProperty('--team-color', '#14375c');
     hero.appendChild(iconImage(entry, 72));
     hero.appendChild(el('p', 'team-name', entry.teamLabel || ''));
+    if (data.inLatest === false) hero.appendChild(el('p', '', 'いまの順位表には載っていません。最後に載った回の順位です。'));
     hero.appendChild(el('p', 'big', entry.rank ? String(entry.rank) + '位' : '—'));
     hero.appendChild(el('h2', '', entry.displayName || ''));
     hero.appendChild(el('p', '', entry.scoreLabel ? '公式 ' + entry.scoreLabel : ''));
@@ -258,6 +266,10 @@
   fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
     .then(function (res) { return res.json(); })
     .then(function (data) {
+      if (data && data.error === 'unknown-event') {
+        renderMessage('このイベントはありません。');
+        return;
+      }
       if (!data || data.ok === false) throw new Error('unavailable');
       if (userId) {
         if (!data.found || !data.entry) {

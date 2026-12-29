@@ -39,6 +39,27 @@ describe('イベントの順位を出せないとき、「読み込み中」を�
     expect(document.getElementById('official-meta')).toBeNull();
   });
 
+  it('無いイベント', async () => {
+    await open('/live/event/no-such/', 'event/index.html', answer({ ok: false, error: 'unknown-event' }));
+    expect(document.getElementById('kouhaku-root').textContent).toBe('このイベントはありません。');
+  });
+
+  it('いまの順位表に居ない人は、最後に載った回の順位だと書く', async () => {
+    const entry = { userId: '1', displayName: 'A', teamLabel: '紅組', rank: 3, scoreLabel: '1 pt', gapLabel: '', deltaLabel: '' };
+    const show = (inLatest) => open('/live/event/kouhaku-2026/u/1/', 'event/u/index.html', answer({ ok: true, found: true, inLatest, entry }));
+    expect(await show(false)).toMatch(/最後に載った回の順位です/);
+    expect(await show(true)).not.toMatch(/最後に載った回/);
+  });
+
+  it('検索向けの正しい URL は、開いているイベントと人のページを指す', async () => {
+    for (const [path, page] of [['/live/event/kouhaku-2026/', 'event/index.html'], ['/live/event/kouhaku-2026/u/1/', 'event/u/index.html']]) {
+      expect(readFileSync(`tsuioku-no-kirameki/live/${page}`, 'utf8')).not.toMatch(/rel="canonical"|og:url/);
+      document.head.innerHTML = '';
+      await open(path, page, answer({ ok: false }));
+      expect([...document.querySelectorAll('link[rel=canonical]')].map((l) => l.href)).toEqual([`https://tsuioku-no-kirameki.com${path}`]);
+    }
+  });
+
   it('答えが来ないまま待ち続けない(15秒で切る)', async () => {
     await open('/live/event/kouhaku-2026/', 'event/index.html', () => new Promise(() => {}));
     expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
