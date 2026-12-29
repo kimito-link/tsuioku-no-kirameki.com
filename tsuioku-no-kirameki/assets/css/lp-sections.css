@@ -5416,11 +5416,12 @@ html.lp-jump main section{content-visibility:visible!important}
 @media (width >= 960px){.lp-sb-tiles a{font-size:clamp(.75rem,1.05vw,.95rem);padding:8px}.lp-sb-tiles span{order:-1}}
 .lp-sb-tiles a:hover{border-color:#8f2f2a}
 .lp-sb-tiles img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border-radius:8px;background:#f4f1ec}
-.lp-sb-tiles img[src$="voice.webp"]{object-position:22% center}.lp-sb-tiles img[src$="mood.webp"]{object-position:center}
+.lp-sb-tiles img[src$="voice.webp"]{object-position:left center}.lp-sb-tiles img[src$="mood.webp"]{object-position:right center}
 .lp-sb-tiles img[src$="influence.webp"]{object-position:20% center}
 .lp-sb-tiles img[src$="pickup.webp"]{object-position:28% center}
-@media (width >= 960px){.lp-sb-tiles img{aspect-ratio:8/5;object-fit:contain;object-position:center;background:#f4f1ec}
-  .lp-sb-tiles img[src$="influence.webp"]{object-fit:cover;object-position:12% center}}
+@media (width >= 960px){.lp-sb-tiles img{aspect-ratio:8/5}
+  .lp-sb-tiles img[src$="rank.webp"]{object-position:center 12%}
+  .lp-sb-tiles img[src$="influence.webp"]{object-position:12% center}}
 .lp-sb-also p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 0 6px;font-weight:700;color:var(--ink)}
 .lp-sb-also ul{list-style:none;margin:0;padding:0;display:grid;gap:0 14px;grid-template-columns:repeat(2,minmax(0,1fr));font-size:.9rem;line-height:1.5}
 @media (width >= 1200px){.lp-sb-also ul{grid-template-columns:repeat(3,auto)}}
