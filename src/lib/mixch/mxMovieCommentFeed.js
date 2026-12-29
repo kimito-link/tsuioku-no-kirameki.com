@@ -14,7 +14,7 @@ import { MX_ORIGIN, isMxUserId, mxTimeMs, safeMxImageUrl } from './mxParse.js';
 const PAGE_SIZE = 20;
 
 /** @typedef {{ commentId: string, userId: string, name: string, avatarUrl: string, text: string, postedAtMs: number, giftName: string }} MxMovieRow */
-/** @typedef {{ title: string, ownerId: string, ownerName: string, ownerIconUrl: string }} MxMovieInfo */
+/** @typedef {{ title: string, ownerId: string, ownerName: string, ownerIconUrl: string, likes?: number, followers?: number }} MxMovieInfo likes: 動画のハート / followers: 投稿者のファン数 */
 
 /** @param {string} id */
 export function mxMovieUrl(id) {
@@ -56,6 +56,9 @@ export function parseMxMovieComments(json) {
   return { rows, hasMore: json.hasNext === true, cursor: Number(json.nextCursor) || 0, total: Number.isInteger(total) && total >= 0 ? total : null };
 }
 
+/** @param {unknown} v */
+const isCount = (v) => Number.isInteger(v) && Number(v) >= 0;
+
 /** @param {any} json @returns {MxMovieInfo | null} */
 export function parseMxMovieInfo(json) {
   const m = json?.movie;
@@ -66,6 +69,8 @@ export function parseMxMovieInfo(json) {
     ownerId,
     ownerName: String(m.userName ?? '').trim(),
     ownerIconUrl: safeMxImageUrl(m.profileImageUrl),
+    ...(isCount(m.favCount) ? { likes: m.favCount } : {}),
+    ...(isCount(json.ownerInfo?.fan) ? { followers: json.ownerInfo.fan } : {}),
   };
 }
 

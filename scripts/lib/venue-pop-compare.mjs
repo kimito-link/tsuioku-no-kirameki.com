@@ -108,7 +108,7 @@ export function judgeInfluenceRanking(venue, pop, withCount) {
 export function readPageCovers(page) {
   return page.evaluate(() => {
     const txt = (/** @type {Element} */ e) => (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
-    const own = (/** @type {Element | null} */ e) => e?.closest('[class*="nlsb-"], [id^="nls-"], [id^="nl-"], [class^="nls-"]') || null;
+    const own = (/** @type {Element | null} */ e) => e?.closest('[class*="nlsb-"]:not(html, body), [id^="nls-"], [id^="nl-"], [class^="nls-"]') || null;
     const nameOf = (/** @type {Element} */ e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/)[0]}` : ''}`;
     const stage = document.querySelector('.nlsb-stage')?.getBoundingClientRect();
     /** @type {{ page: string, by: string, at: number[] }[]} */

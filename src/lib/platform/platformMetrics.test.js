@@ -197,7 +197,7 @@ describe('venueItemsForPlatform', () => {
       bookmarks: 183280,
       hypeCount: 3,
     });
-    expect(nico.find((i) => i.key === 'likes')).toMatchObject({ label: '高評価', text: '46,515' });
+    expect(nico.find((i) => i.key === 'likes')).toMatchObject({ label: 'いいね', text: '46,515' });
     expect(nico.find((i) => i.key === 'bookmarks')).toMatchObject({ label: 'マイリスト', text: '183,280' });
     expect(nico.find((i) => i.key === 'hype')).toBeUndefined();
   });

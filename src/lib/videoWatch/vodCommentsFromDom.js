@@ -45,7 +45,7 @@ import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../vid
  *   authors: { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string }[],
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown, items?: unknown },
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
@@ -1090,7 +1090,8 @@ function readInstagramPost(doc, code, rows, post) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string, loadedHref?: string }} page loadedHref: この文書を読み込んだときの URL
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], mxRows?: import('../mixch/mxMovieCommentFeed.js').MxMovieRow[], pageInfo?: { title?: string, ownerId: string, ownerName: string, ownerIconUrl: string, views?: number | null } | null, commentTotal?: number | null, igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], mxRows?: import('../mixch/mxMovieCommentFeed.js').MxMovieRow[], pageInfo?: { title?: string, ownerId: string, ownerName: string, ownerIconUrl: string, views?: number | null, likes?: number, followers?: number, items?: number } | null, counts?: { views?: number | null, followers?: number | null } | null, commentTotal?: number | null, igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ *   counts: ページと同じ口から読めた再生数・フォロワー数(Twitch・Kick の録画。ページの頭に数の印が無い)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -1120,7 +1121,7 @@ export function readVodWatchDom(doc, page, extra) {
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
   const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';
-  let viewCount = info?.views ?? (ld ? viewCountFromLd(ld) : null);
+  let viewCount = info?.views ?? extra?.counts?.views ?? (ld ? viewCountFromLd(ld) : null);
   /** @type {VodDomRead['authors']} */
   let authors = [];
   let commentsVerified = false;
@@ -1156,14 +1157,18 @@ export function readVodWatchDom(doc, page, extra) {
     commentsVerified = authors.length > 0;
   }
   const broadcasterCount = doc ? followerSampleFromDom(doc, platform) : null;
-  if (broadcasterCount) facts = { ...(facts || {}), followers: broadcasterCount.count };
+  // 同じ口から読めた一の位までの数を、画面の縮めた数(「2.3万」)より先に使う
+  const followers = info?.followers ?? extra?.counts?.followers ?? broadcasterCount?.count;
+  if (followers != null) facts = { ...(facts || {}), followers };
+  if (info?.likes != null) facts = { ...(facts || {}), likes: info.likes };
+  if (info?.items != null) facts = { ...(facts || {}), items: info.items };
   // ABEMA の実測 HTML（2026-11-26・未ログイン）にはコメント投稿者が無かった。
   return {
     title,
     ownerName,
     ...(pageOwner.id ? { ownerId: pageOwner.id } : {}),
     ...(ownerIconUrl ? { ownerIconUrl } : {}),
-    ...(broadcasterCount ? { broadcasterCount } : {}),
+    ...(broadcasterCount && followers === broadcasterCount.count ? { broadcasterCount } : {}),
     ...(description ? { description } : {}),
     viewCount,
     authors,

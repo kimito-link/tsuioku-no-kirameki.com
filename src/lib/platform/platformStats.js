@@ -54,11 +54,11 @@ const COUNT_KEYS = Object.freeze([
   'liverRankScore',
   'superfanBonus',
   'totalViews',
-  // ツイキャスの画面のコメント数(#comment-count・配信全体の公式の数)
+  // 画面のコメント数(配信全体の公式の数。ツイキャス #comment-count・ミクチャ liveInfo.comments・ふわっち comment_count)
   'commentTotal',
   // ツイキャスの MP（ムービーポイント）
   'moviePoint',
-  // ライブ中の公式いいね・高評価数（TikTok LIVE 等）
+  // ライブ中の公式いいね・高評価数（TikTok LIVE・ふわっちの「ナイス」）
   'likes',
 ]);
 /** 順位の欄 */
@@ -169,6 +169,7 @@ export function parseMxLiveStats(json) {
     superfans: bi?.superfan,
     liverRankScore: rankOk ? sr?.score : null,
     superfanBonus: rankOk ? sr?.superfan_bonus : null,
+    commentTotal: obj(o.liveInfo)?.comments,
     eventName: ev?.title,
     eventRank: ev?.rank,
     // eventInfo.point は使わない: 2026-11-21 08:21〜08:46 JST の実測で、順位2位(公式の一覧で 1,088,728pt)の配信でも
@@ -197,10 +198,15 @@ export function parseWwEventInfo(json) {
   return normalizePlatformStats({ events, eventRank: events[0].rank, eventName: events[0].name });
 }
 
-/** ふわっちの lives/<番号> の累計視聴(live.total_view_count) @param {unknown} json */
+/**
+ * ふわっちの lives/<番号> の累計視聴・コメント数・ナイス数。
+ *   配信中のコメント数は一番上の comment_count(live.comment_count は配信が終わるまで 0・2026-12-29 実測)。
+ * @param {unknown} json
+ */
 export function parseWwLiveStats(json) {
-  const live = obj(obj(json)?.live);
-  return normalizePlatformStats({ totalViews: live?.total_view_count });
+  const root = obj(json);
+  const live = obj(root?.live);
+  return normalizePlatformStats({ totalViews: live?.total_view_count, commentTotal: root?.comment_count, likes: obj(live?.nice_info)?.total_count });
 }
 
 /** 2つを重ねる(後ろが勝つ・どちらも無ければ null) @param {...(Record<string, any>|null|undefined)} parts */

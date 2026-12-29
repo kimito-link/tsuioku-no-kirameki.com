@@ -101,12 +101,15 @@ export function readTcPageInfo(doc, user) {
   const app = q('#comment-list-app');
   const timer = q('#updatetimer');
   const frac = tcFractionOf(q('#viewer-counter .tw-fraction')?.textContent);
-  const comments = tcIntOf(q('#comment-count a > span')?.textContent);
+  const movieId = String(app?.getAttribute('data-movie-id') || '') || /\/movie\/(\d{1,20})/.exec(String(doc.location?.href || ''))?.[1] || '';
+  // 録画のページには #viewer-counter・#comment-count が無く、「総視聴者: 206」の印と、この録画のコメント一覧へのリンクに数がある(2026-12-29 実測)
+  const total = frac ? frac.total : tcIntOf(/^(?:総視聴者|total view\w*)\s*[:：]\s*([\d,]+)$/i.exec(String(q('.tw-player-meta__status_item[aria-label^="総視聴者"], .tw-player-meta__status_item[aria-label^="Total view" i]')?.getAttribute('aria-label') || '').trim())?.[1]);
+  const comments = tcIntOf(q('#comment-count a > span')?.textContent) ?? (/^\d{1,20}$/.test(movieId) ? tcIntOf(q(`a[href$="/moviecomment/${movieId}"] > span`)?.textContent) : null);
   const mp = tcMpFromDoc(doc);
   const started = Number(timer?.getAttribute('data-started-at'));
   /** @type {Record<string, number>} */
   const stats = {};
-  if (frac) stats.totalViews = frac.total;
+  if (total != null) stats.totalViews = total;
   if (comments != null) stats.commentTotal = comments;
   if (mp != null) stats.moviePoint = mp;
   // 配信者の名前は comment-list-app の印が確か(同じページの題に「(@id) さんのライブ」が付く)

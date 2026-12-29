@@ -15,6 +15,7 @@
  * @property {string[]} at ページの CSS セレクタ(上から順に、数が読めた最初の物を使う)
  * @property {string} [take] 文の中から数を取り出す正規表現(1つめの括弧が数。無ければ文の最初の数)
  * @property {string[]} shown 追憶の見出し(会場の帯か POP のどちらかにあればよい)
+ * @property {boolean} [join] 当たった要素の文を全部つなげて1つの数として読む(1桁ずつ別の要素のとき)
  * @property {boolean} [live] 見ている間に動く数(ずれを 10% まで許す。既定 2%)
  * @property {boolean} [must] ページに必ず出る数。読めなければ計器の側が古いので赤にする
  */
@@ -22,35 +23,98 @@
 const FOLLOWERS = ['フォロワー', 'チャンネル登録者', 'サポーター', 'ファン'];
 const VIEWERS = ['同時視聴者数', '視聴者数', '推定同時接続', '視聴数'];
 const VIEWS = ['再生数', '再生回数', '再生', '累計視聴'];
+const LIKES = ['高評価', 'いいね', 'ナイス'];
+/** 数と、縮めて書くときの単位(「1.2万」「44.2k」) */
+const NUM = '([\\d,.]+\\s*[万億kKmM]?)';
 
 /** @type {Record<string, PageNumberRow[]>} */
 export const PAGE_NUMBER_ROWS = {
+  // 広告の欄は、すぐ隣の「700ptごとに…」の札と文がつながるので、桁区切りの付いた頭の数だけを読む
   'niconico-live': [
-    { key: 'visitors', label: '来場者数', at: ['[class*="watch-count"]', '[data-name="watchCount"]'], shown: ['来場者数'], live: true },
-    { key: 'comments', label: 'コメント数', at: ['[class*="comment-count"]'], shown: ['公式コメント'], live: true },
-    { key: 'ads', label: '広告ポイント', at: ['[class*="nicoad"][class*="count"]', '[class*="ad-point"]'], shown: ['広告pt'], live: true },
+    { key: 'visitors', label: '来場者数', at: ['[class*="watch-count"]'], shown: ['来場者数'], live: true, must: true },
+    { key: 'comments', label: 'コメント数', at: ['[class*="comment-count"]'], shown: ['公式コメント'], live: true, must: true },
+    { key: 'ads', label: '広告ポイント', at: ['[class*="nicoad"][class*="count"]', '[class*="ad-point"]'], take: '^(\\d{1,3}(?:,\\d{3})+|\\d{1,3})', shown: ['広告pt'], live: true },
     { key: 'gifts', label: 'ギフトポイント', at: ['[class*="gift"][class*="point"]', '[class*="gift"][class*="count"]'], shown: ['ギフトpt'], live: true },
   ],
   'niconico-video': [
-    { key: 'views', label: '再生数', at: ['[class*="VideoViewCount"]'], shown: VIEWS },
-    { key: 'comments', label: 'コメント数', at: ['[class*="CommentCount"]'], shown: ['コメント'] },
-    { key: 'likes', label: 'いいね', at: ['button[aria-label*="いいね"]'], shown: ['高評価', 'いいね'] },
-    { key: 'bookmarks', label: 'マイリスト', at: ['[class*="MylistCount"]'], shown: ['マイリスト'] },
+    { key: 'views', label: '再生数', at: ['div:has(> time) > div:nth-of-type(1) > span'], take: `^${NUM}$`, shown: VIEWS, must: true },
+    { key: 'comments', label: 'コメント数', at: ['div:has(> time) > div:nth-of-type(2) > span'], take: `^${NUM}$`, shown: ['コメント'], must: true },
+    { key: 'likes', label: 'いいね', at: ['button'], take: `^いいね[!！]?\\s*${NUM}$`, shown: LIKES, must: true },
   ],
   'youtube-live': [
-    { key: 'viewers', label: '視聴中', at: ['ytd-watch-info-text #view-count', 'ytd-watch-info-text #info', '#view-count'], take: '([\\d,.]+\\s*[万億]?)\\s*人が視聴中', shown: VIEWERS, live: true, must: true },
-    { key: 'likes', label: '高評価', at: ['like-button-view-model button', 'segmented-like-dislike-button-view-model button'], shown: ['高評価'], live: true },
+    { key: 'viewers', label: '視聴中', at: ['ytd-watch-info-text #view-count', 'ytd-watch-info-text #info', '#view-count'], take: `${NUM}\\s*人が視聴中`, shown: VIEWERS, live: true, must: true },
+    { key: 'likes', label: '高評価', at: ['like-button-view-model button', 'segmented-like-dislike-button-view-model button'], shown: LIKES, live: true },
     { key: 'followers', label: '登録者数', at: ['ytd-watch-metadata #owner-sub-count', '#owner-sub-count'], shown: FOLLOWERS, must: true },
   ],
+  // コメント数は下まで送らないとページに出ない
   'youtube-video': [
-    { key: 'views', label: '再生数', at: ['ytd-watch-info-text #view-count', 'ytd-watch-info-text #info'], take: '([\\d,.]+\\s*[万億]?)\\s*回視聴', shown: VIEWS, must: true },
+    { key: 'views', label: '再生数', at: ['ytd-watch-info-text #view-count', 'ytd-watch-info-text #info'], take: `${NUM}\\s*回視聴`, shown: VIEWS, must: true },
     { key: 'comments', label: 'コメント数', at: ['ytd-comments-header-renderer #count'], shown: ['コメント'] },
-    { key: 'likes', label: '高評価', at: ['like-button-view-model button', 'segmented-like-dislike-button-view-model button'], shown: ['高評価'], must: true },
+    { key: 'likes', label: '高評価', at: ['like-button-view-model button', 'segmented-like-dislike-button-view-model button'], shown: LIKES, must: true },
     { key: 'followers', label: '登録者数', at: ['ytd-watch-metadata #owner-sub-count', '#owner-sub-count'], shown: FOLLOWERS, must: true },
   ],
   'twitch-live': [
     { key: 'viewers', label: '視聴者数', at: ['[data-a-target="animated-channel-viewers-count"]'], shown: VIEWERS, live: true, must: true },
-    { key: 'followers', label: 'フォロワー', at: ['[data-a-target="followers-count"]'], shown: FOLLOWERS },
+    { key: 'followers', label: 'フォロワー', at: ['main p', 'main div'], take: `^${NUM}\\s*人のフォロワー$`, shown: FOLLOWERS },
+  ],
+  'twitch-video': [
+    { key: 'views', label: '再生数', at: ['p'], take: `^視聴回数\\s*${NUM}\\s*回$`, shown: VIEWS, must: true },
+    { key: 'followers', label: 'フォロワー', at: ['main div'], take: `(?:^|人の視聴者)${NUM}\\s*人のフォロワー$`, shown: FOLLOWERS },
+  ],
+  // 視聴者数は1桁ずつ別の要素で回るので、つなげて読む
+  'kick-live': [
+    { key: 'viewers', label: '視聴者数', at: ['span.relative.inline-block.overflow-x-visible > span.text-transparent'], join: true, shown: VIEWERS, live: true, must: true },
+  ],
+  'kick-video': [
+    { key: 'views', label: '再生数', at: ['span:has(> span[title])'], take: `^${NUM}\\s*回視聴$`, shown: VIEWS, must: true },
+    { key: 'followers', label: 'フォロワー', at: ['span'], take: `^${NUM}\\s*フォロワー$`, shown: FOLLOWERS, must: true },
+  ],
+  'twitcasting-live': [
+    { key: 'viewers', label: '視聴者数', at: ['.tw-viewer-indicator__number'], take: '^([\\d,]+)\\s*/', shown: VIEWERS, live: true, must: true },
+    { key: 'views', label: '累計視聴', at: ['.tw-viewer-indicator__number'], take: '/\\s*([\\d,]+)', shown: VIEWS, live: true, must: true },
+    { key: 'comments', label: 'コメント数', at: ['#comment-count'], shown: ['コメント'], live: true, must: true },
+    { key: 'mp', label: 'MP', at: ['.tw-item-box-mp-value'], shown: ['MP'], live: true },
+    { key: 'followers', label: 'サポーター', at: ['a[href*="/backers"]'], take: `^サポーター\\s*${NUM}`, shown: FOLLOWERS, must: true },
+  ],
+  'twitcasting-video': [
+    { key: 'views', label: '総視聴者', at: ['.tw-player-meta__status_item'], take: `^総視聴者\\s*[:：]\\s*${NUM}`, shown: VIEWS },
+    { key: 'comments', label: 'コメント数', at: ['.tw-player-meta__status a[href*="/moviecomment/"]', '#comment-count'], shown: ['コメント'] },
+    { key: 'followers', label: 'サポーター', at: ['a[href*="/backers"]'], take: `^サポーター\\s*${NUM}`, shown: FOLLOWERS, must: true },
+  ],
+  'whowatch-live': [
+    { key: 'viewers', label: '視聴者数', at: ['div.count'], take: '^([\\d,]+)\\s*人\\s*/', shown: VIEWERS, live: true, must: true },
+    { key: 'views', label: '合計の視聴', at: ['div.count'], take: '合計\\s*([\\d,]+)', shown: VIEWS, live: true, must: true },
+    { key: 'comments', label: 'コメント数', at: ['.comment-count'], shown: ['コメント'], live: true, must: true },
+    { key: 'likes', label: 'ナイス', at: ['.nice-count'], shown: LIKES, live: true, must: true },
+    { key: 'followers', label: 'フォロワー', at: ['.follower > .number'], shown: FOLLOWERS },
+  ],
+  'whowatch-video': [
+    { key: 'views', label: '再生数', at: ['.playtime-info'], shown: VIEWS, must: true },
+    { key: 'comments', label: 'コメント数', at: ['p:has([*|href="#icon-comment-balloon"]) > span', 'p:has(#icon-comment-balloon) > span'], shown: ['コメント'] },
+    { key: 'followers', label: 'フォロワー', at: ['.follower > .number'], shown: FOLLOWERS, must: true },
+  ],
+  'showroom-live': [
+    { key: 'viewers', label: '視聴者数', at: ['.st-viewnum'], shown: VIEWERS, live: true, must: true },
+  ],
+  // 名前の下の3つ(イベントのポイント・ライブスコア・コメント数)には印の文字が無いので、並びの3つめをコメント数として読む。視聴者数は画面に出ていない
+  'mixch-live': [
+    { key: 'comments', label: 'コメント数', at: ['div:has(> button + span + span) > span:nth-of-type(2)'], take: `^${NUM}$`, shown: ['コメント'], live: true },
+    { key: 'followers', label: 'ファン', at: ['span'], take: `^ファン\\s*${NUM}\\s*人$`, shown: FOLLOWERS, must: true },
+    { key: 'superfans', label: 'ガチファン', at: ['span'], take: `^ガチファン\\s*${NUM}\\s*人$`, shown: ['ガチファン'] },
+    { key: 'liverRank', label: 'ライバーランクのポイント', at: ['.rank-score'], shown: ['ライバーランクpt'] },
+  ],
+  'mixch-video': [
+    { key: 'followers', label: 'ファン', at: ['span'], take: `^ファン\\s*${NUM}\\s*人$`, shown: FOLLOWERS, must: true },
+  ],
+  'tiktok-live': [
+    { key: 'viewers', label: '視聴者数', at: ['[data-e2e="live-people-count"]'], shown: VIEWERS, live: true },
+    { key: 'followers', label: 'フォロワー', at: ['[data-e2e="live-follower-count"]', '[data-e2e*="follower-count"]'], shown: FOLLOWERS },
+  ],
+  'abema-live': [
+    { key: 'comments', label: 'コメント数', at: ['.com-tv-LinearFooterCommentButton__text'], shown: ['コメント'], live: true, must: true },
+  ],
+  'abema-video': [
+    { key: 'views', label: '視聴数', at: ['.com-video-EpisodeTitleBlock__supplement-item'], take: `^${NUM}\\s*視聴$`, shown: VIEWS, must: true },
   ],
 };
 
@@ -134,16 +198,21 @@ export const pageNumberRowsFor = (targetId) => PAGE_NUMBER_ROWS[targetId] || [];
  */
 export function readPageNumbers(page, rows) {
   return page.evaluate((list) => {
-    const own = (/** @type {Element} */ e) => !!e.closest('[class*="nlsb-"], [id^="nls-"], [id^="nl-"], [class^="nls-"]');
+    const own = (/** @type {Element} */ e) => !!e.closest('[class*="nlsb-"]:not(html, body), [id^="nls-"], [id^="nl-"], [class^="nls-"]');
     /** @type {Record<string, string>} */
     const out = {};
-    for (const { key, at, take } of list) {
+    for (const { key, at, take, join } of list) {
+      if (join) {
+        const text = [...document.querySelectorAll(at.join(','))].filter((e) => !own(e)).map((e) => String(e.textContent || '').trim()).join('');
+        if (/^\d/.test(text)) out[key] = text;
+        continue;
+      }
       find: for (const sel of at) {
         for (const el of document.querySelectorAll(sel)) {
           if (own(el)) continue;
           for (const raw of [el.getAttribute('aria-label'), el.getAttribute('title'), el.textContent]) {
             const text = String(raw || '').replace(/\s+/g, ' ').trim();
-            if (text.length > 200) continue;
+            if (!text || text.length > 200) continue;
             const hit = take ? new RegExp(take, 'i').exec(text) : /\d/.exec(text) ? [text, text] : null;
             if (hit?.[1] && /\d/.test(hit[1])) { out[key] = hit[1].trim(); break find; }
           }
@@ -151,7 +220,7 @@ export function readPageNumbers(page, rows) {
       }
     }
     return out;
-  }, rows.map(({ key, at, take }) => ({ key, at, take })));
+  }, rows.map(({ key, at, take, join }) => ({ key, at, take, join })));
 }
 
 /**
@@ -160,7 +229,7 @@ export function readPageNumbers(page, rows) {
  */
 export function dumpPageNumbers(page, max = 160) {
   return page.evaluate((limit) => {
-    const own = (/** @type {Element} */ e) => !!e.closest('[class*="nlsb-"], [id^="nls-"], [id^="nl-"], [class^="nls-"]');
+    const own = (/** @type {Element} */ e) => !!e.closest('[class*="nlsb-"]:not(html, body), [id^="nls-"], [id^="nl-"], [class^="nls-"]');
     const nameOf = (/** @type {Element | null} */ e) => {
       if (!e) return '';
       const data = [...e.attributes].filter((a) => /^data-(e2e|a-target|testid|test-selector|name|type)$|^itemprop$/.test(a.name)).map((a) => `[${a.name}="${a.value}"]`).join('');

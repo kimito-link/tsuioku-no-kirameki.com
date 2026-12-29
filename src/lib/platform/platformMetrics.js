@@ -16,7 +16,7 @@ import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
 import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
-import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
+import { FOLLOWER_NOUN, followerKpiLabels, formatFollowerSampleText } from './followerCountSample.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateKickSubSpendJpy,
@@ -209,7 +209,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     visitorCard: false,
     // eventInfo.point は 2026-11-11 の実ページで 0 なのに画面には別の数が出ていた(どの値か未確定)→ イベントpt は出さない。
     //   「スーパーファン」は画面の言葉「ガチファン」、streamerRank.score はランク記号(B1 等)の横のポイント。
-    chips: Object.freeze(['streamAge', 'level', 'fans', 'superfans', 'liverRank', 'eventRank']),
+    chips: Object.freeze(['streamAge', 'commentTotal', 'level', 'fans', 'superfans', 'liverRank', 'eventRank']),
     paidLabel: 'アイテム',
     timelineLabel: '応援タイムライン（コメント＋アイテム）',
     giftUsersLabel: 'アイテムユーザー（簡易）',
@@ -225,7 +225,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'eventRank', 'totalViews', 'followers']),
+    chips: Object.freeze(['streamAge', 'eventRank', 'totalViews', 'commentTotal', 'likes', 'followers']),
     // 2つめの欄 = 今日のフォロワーランキング(配信者が公開しているときだけ・ww-content-entry.js)
     officialSubBoard: true,
     paidLabel: 'アイテム',
@@ -1206,7 +1206,7 @@ function officialChips(id, official) {
   add('totalViews', '累計視聴', num(o.totalViews), '');
   add('commentTotal', 'コメント', num(o.commentTotal), '');
   add('moviePoint', 'MP', num(o.moviePoint), '');
-  add('likes', id === 'tiktok' ? 'いいね' : '高評価', num(o.likes), '');
+  add('likes', likesLabelFor(id), num(o.likes), '');
   // 並びは能力表の順(そのサービスの画面で目に入る順)
   const order = [...want];
   return out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
@@ -1268,7 +1268,8 @@ export function panelExtraChips(platformId, facts) {
     if (fc != null) {
       const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[id] || 'フォロワー';
       const raw = typeof facts?.followerRaw === 'string' && facts.followerRaw.trim() ? facts.followerRaw.trim() : '';
-      const valText = followerNotationOf(id) === 'ja-compact' && raw ? `${raw}人` : `${formatInt(fc)}人`;
+      // ページが縮めて書いている数は縮めたまま出す(「44.2k」を 44,200人 と細かく見せない)
+      const valText = formatFollowerSampleText({ count: fc, rounded: !!raw, raw }, raw ? 'ja-compact' : followerNotationOf(id));
       officialList.push({ key: 'followers', label: noun, text: valText, unit: '', placeholder: false, title: OFFICIAL });
     }
   }

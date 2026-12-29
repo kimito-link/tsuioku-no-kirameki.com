@@ -368,13 +368,26 @@ export function shouldStopTwVodBackfill(ctx) {
  * @param {unknown} videoId 数字だけの録画 id
  * @param {unknown} [offsetSec] 読み始める再生位置(秒)
  */
-export function buildTwVideoCommentsQuery(videoId, offsetSec = 0) {
+export function buildTwVideoCommentsQuery(videoId, offsetSec = 0, { counts = false } = {}) {
   const id = String(videoId || '').trim();
   if (!/^\d{1,20}$/.test(id)) return null;
   const off = Math.max(0, Math.floor(Number(offsetSec) || 0));
   return {
-    query: `query{video(id:"${id}"){id comments(contentOffsetSeconds:${off}){edges{node{id createdAt contentOffsetSeconds commenter{login displayName} message{fragments{text}}}} pageInfo{hasNextPage}}}}`,
+    query: `query{video(id:"${id}"){id ${counts ? 'viewCount owner{followers{totalCount}} ' : ''}comments(contentOffsetSeconds:${off}){edges{node{id createdAt contentOffsetSeconds commenter{login displayName} message{fragments{text}}}} pageInfo{hasNextPage}}}}`,
   };
+}
+
+/**
+ * 録画の再生数と、配信者のフォロワー数(counts を付けて頼んだ応答だけ)。どちらも読めなければ null。
+ * @param {unknown} json
+ * @returns {{ views: number | null, followers: number | null } | null}
+ */
+export function parseTwVideoCounts(json) {
+  const video = /** @type {any} */ (Array.isArray(json) ? json[0] : json)?.data?.video;
+  const count = (/** @type {unknown} */ v) => (Number.isInteger(v) && Number(v) >= 0 ? Number(v) : null);
+  const views = count(video?.viewCount);
+  const followers = count(video?.owner?.followers?.totalCount);
+  return views == null && followers == null ? null : { views, followers };
 }
 
 /**
