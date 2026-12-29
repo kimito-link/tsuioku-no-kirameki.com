@@ -84,7 +84,11 @@ for (const width of [390, 1280]) {
     expect(download.suggestedFilename()).toBe('tsuioku-comments-lv1.csv');
     const raw = await readFile(await download.path(), 'utf8');
     expect(raw.startsWith('\ufeff')).toBe(true);
-    // 2,500 件以下のときと同じ組み立て・同じ列で、全件が入っている
-    expect(raw.slice(1)).toBe(buildReportCommentsCsv(ROWS));
+    // 2,500 件以下のときと同じ組み立て・同じ列で、全件が入っている。
+    //   CSV は HTML の <pre> の文字から取るので、ブラウザが HTML を読むときに改行(CRLF・CR)を LF にそろえる(HTML の決まり)。
+    //   2,500 件以下の CSV も同じ <pre> から取るので同じ(この PR では変えていない)。そろえた後の字で比べる。
+    const body = raw.slice(1);
+    expect(body).toBe(buildReportCommentsCsv(ROWS).replace(/\r\n?/g, '\n'));
+    expect(body.split('\n').filter((line) => /^\d+,/.test(line))).toHaveLength(N);
   });
 }
