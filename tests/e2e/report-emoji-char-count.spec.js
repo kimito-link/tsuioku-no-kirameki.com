@@ -79,10 +79,10 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('cell', { name: '18（平均 9）', exact: true })).toHaveCount(0);
   });
 
-  test(`マーケ分析/${width}: 平均文字数（trim）と中央値文字数で絵文字を1字と数える`, async ({ page }) => {
+  test(`マーケ分析/${width}: 平均文字数と中央値文字数で絵文字を1字と数える`, async ({ page }) => {
     const report = aggregateMarketingReport(ROWS, 'lv1', { broadcasterUserId: '999' });
     await open(page, buildMarketingDashboardHtml(report, { commentsForAnalytics: ROWS }), width);
-    for (const [label, value] of [['平均文字数（trim）', '6.1'], ['中央値文字数', '5']]) {
+    for (const [label, value] of [['平均文字数', '6.1'], ['中央値文字数', '5']]) {
       const kpi = page.locator('.mkt-kpi', { has: page.locator('.mkt-kpi__label', { hasText: label }) });
       const val = kpi.locator('.mkt-kpi__val');
       await expect(val).toHaveText(value);
