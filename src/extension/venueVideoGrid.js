@@ -299,6 +299,12 @@ export function createVenueVideoGrid(deps) {
   let videoGridReadSeq = 0;
   /** v0.1.2271(TNKC-52): ライブへの切り替え・reset で増やす。読み取りの結果は、始めたときと同じ世代のときだけ使う */
   let videoGridGen = 0;
+  const resetVideoGridRead = () => {
+    videoGridGen += 1;
+    videoGridReadAt = 0;
+    videoGridInFlight = 0;
+    videoGridPending = false;
+  };
   /** 最後に sync で受け取った種類('' は分からない) */
   let videoGridLastKind = '';
   let videoGridJumpKey = '';
@@ -325,6 +331,7 @@ export function createVenueVideoGrid(deps) {
    * @type {any}
    */
   let videoGridLastBoard = null;
+  let videoGridBoardKey = '';
   /** リプレイを手動で開いてライブ席に名前が並んでいるときは、空の動画グリッドで隠さない */
   const liveLaneHasNamedSeats = () => {
     const tiles = deps.seatsHost?.querySelectorAll?.('.nlsb-venue-lane-stack:not(.nlsb-vgrid) .nl-story-userlane-cell');
@@ -551,9 +558,8 @@ export function createVenueVideoGrid(deps) {
       videoGridFeed.hidden = true;
       videoGridFeedSig = '';
       videoGridMore.hidden = true;
-      videoGridGen += 1; // 処理中の読み取りは捨てる
+      resetVideoGridRead();
       videoGridLastBoard = null; // v0.1.2365: ライブへ戻った・閉じたら、前の動画の話題を出さない
-      videoGridReadAt = 0; // 次に動画になったら待たずに読む
       videoGridSig = '';
       videoGridJumpKey = '';
       videoGridJumpName = '';
@@ -723,18 +729,23 @@ export function createVenueVideoGrid(deps) {
   };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
   const paintVideoGrid = (model) => {
-    if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
+    videoGridSeatCount = model.seatCount;
+    const hintText = `新しい順です。${videoGridHeadCount().toLocaleString('ja-JP')}人`;
+    const curHint = videoGridBody.querySelector('.nl-story-userlane-tier-hint');
+    if (model.sig === videoGridSig && videoGridOn) {
+      // まだ描いていない席だけ増えた場合も、段の人数を見出しに合わせる。
+      if (curHint && model.bands.length === 1) setTextIfChanged(curHint, hintText);
+      syncVenueTitle();
+      return;
+    }
     videoGridSig = model.sig;
     videoGridEmpty.textContent = '';
-    videoGridSeatCount = model.seatCount;
     videoGridMoodLabel = String(model.mood?.summaryLabel || '');
     const seats = model.bands.flatMap((b) => b.seats);
     // 顔の温度(反応の多さ)の段は、いま並んでいる全員の数から決める
     videoGridHeatStep = createReactionHeatStepper(seats.map(seatHeatScore));
     const keys = seats.map((x) => x.key);
-    const hintText = `新しい順です。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
     const curLane = videoGridBody.querySelector('.nl-story-userlane');
-    const curHint = videoGridBody.querySelector('.nl-story-userlane-tier-hint');
     // v0.1.2303: 描いた席の並びがそのまま先頭にあり、増えただけなら、増えた席だけ足す(遅延ロード・1万人でも描き直さない)
     const appendOnly = !!curLane && model.bands.length === 1 && videoGridPainted.length > 0
       && keys.length > videoGridPainted.length && videoGridPainted.every((k, i) => keys[i] === k);
@@ -783,7 +794,7 @@ export function createVenueVideoGrid(deps) {
     if (!deps.isOpen() || (kind && !isVideoVenueContentKind(kind))) {
       // v0.1.2271(TNKC-52 #1): 出ていなくても世代を進める(処理中の動画の読み取りが、ライブの席の上に戻ってこない)
       if (videoGridOn) setVideoGridOn(false);
-      else { videoGridGen += 1; videoGridReadAt = 0; }
+      else resetVideoGridRead();
       return;
     }
     if (!isVideoVenueContentKind(kind)) return; // 種類がまだ分からない間は、いまの見た目のまま(行き来させない)
@@ -807,6 +818,10 @@ export function createVenueVideoGrid(deps) {
       .then(() => deps.getVideoBoard())
       .then((board) => {
         if (!stillCurrent()) return;
+        // 同じ動画のカードを読めなかったときだけ前回の席を保つ。正常な空配列は反映する。
+        if (videoGridSeatCount && videoGridBoardKey === forLive &&
+            (board?.contentKind !== 'video' || !Array.isArray(board.rows))) return;
+        videoGridBoardKey = forLive;
         videoGridLastBoard = board && typeof board === 'object' ? board : null;
         // v0.1.2303: 描くのは videoGridShown 席まで(遅延ロード)。人数は全部の席で数える
         const allRows = board && typeof board === 'object' && Array.isArray(board.rows) ? board.rows : [];
@@ -829,7 +844,8 @@ export function createVenueVideoGrid(deps) {
       })
       .catch(() => { /* 動画の席の失敗で会場を止めない */ })
       .finally(() => {
-        if (videoGridInFlight === seq) videoGridInFlight = 0;
+        if (videoGridInFlight !== seq) return;
+        videoGridInFlight = 0;
         // 読み取り中にカードが増えていたら、間隔を待たずに取り直す(新しいタイマーは使わない)
         if (videoGridPending && (isVideoVenueContentKind(videoGridLastKind) || !videoGridLastKind) && deps.isOpen()) {
           videoGridPending = false;
@@ -1006,7 +1022,7 @@ export function createVenueVideoGrid(deps) {
       videoGridLastBoard = null; // v0.1.2365: 別の動画の話題を引きずらない
       resetFeedPaging();
       if (videoGridOn || videoGridSig) setVideoGridOn(false);
-      else { videoGridGen += 1; videoGridReadAt = 0; } // v0.1.2271: まだ出ていなくても、処理中の読み取りは捨てる
+      else resetVideoGridRead();
     },
     /**
      * v0.1.2365: 会場の「場の空気・話題」1行バーに渡す、最後に読めた動画のボード(同期・新しい読み取りなし)。

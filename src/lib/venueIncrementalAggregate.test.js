@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { influenceKeysForPerson } from './influentialViewer.js';
+import { userLaneCandidatesFromStorage } from './userLaneCandidatesFromStorage.js';
+import { collectVenueParticipants, venueRowsFromUserLaneCandidates } from './venueSeats.js';
 import {
   mergeUserLaneAggregates,
   selectNewChunkSeqs
@@ -33,6 +36,21 @@ describe('selectNewChunkSeqs (未処理の新規 seq だけ選ぶ)', () => {
 });
 
 describe('mergeUserLaneAggregates (既存集約 + 新規集約を userId 単位で合成)', () => {
+  it('分割保存から作った席も本人のチャンネルで人数を引き、同じ番号のニコ生の人と混ぜない', () => {
+    const channel = 'UCabcdefghijklmnopqrstuv';
+    const rows = [1, 2].map((capturedAt) => ({
+      liveId: 'lv1', userId: '12345678', text: 'こんにちは', capturedAt, ytKind: 'text', ytPlatform: 'youtube'
+    }));
+    rows[1].ytChannelId = channel;
+    const part = (list) => userLaneCandidatesFromStorage(list, 'lv1', { requireText: true });
+    const keys = (list) => influenceKeysForPerson(collectVenueParticipants(venueRowsFromUserLaneCandidates(list))[0]);
+    const expected = keys(part(rows));
+    expect(expected).toContain(`yt:${channel}`);
+    const merged = mergeUserLaneAggregates(part(rows.slice(0, 1)), part(rows.slice(1)));
+    expect(keys(merged)).toEqual(expected);
+    expect(keys(mergeUserLaneAggregates([], part(rows)))).toEqual(expected);
+  });
+
   const cand = (o) => ({
     userId: o.userId,
     nickname: o.nickname ?? '',

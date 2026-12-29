@@ -42,6 +42,12 @@ export function createLightSpeaker(deps = {}) {
    *   (りんくの PC で実際に無音になり、クリックで鳴り始めた)。理由を捨てると画面で案内できないので残す。
    */
   let lastError = '';
+  // cancel() 後に end/error が来なくても、前の行のタイマーを残さない。
+  const pending = new Set();
+  const cancel = () => {
+    for (const finish of pending) finish();
+    try { synth.cancel(); } catch { /* no-op */ }
+  };
   const refresh = () => {
     try { cached = pickJapaneseVoices(synth.getVoices?.() || []); } catch { cached = []; }
   };
@@ -51,7 +57,7 @@ export function createLightSpeaker(deps = {}) {
   return {
     available: () => { if (!cached.length) refresh(); return cached.length > 0; },
     voices: () => cached,
-    cancel: () => { try { synth.cancel(); } catch { /* no-op */ } },
+    cancel,
     lastError: () => lastError,
     speak(text, tone, hooks = {}) {
       return new Promise((resolve) => {
@@ -61,7 +67,7 @@ export function createLightSpeaker(deps = {}) {
         let started = false;
         let done = false;
         lastError = '';
-        const finish = () => { if (done) return; done = true; clearTimeout(timer); resolve(started); };
+        const finish = () => { if (done) return; done = true; clearTimeout(timer); pending.delete(finish); resolve(started); };
         const u = new Utterance(t);
         u.voice = cached[tone.voiceIndex % cached.length];
         u.lang = u.voice?.lang || 'ja-JP';
@@ -70,14 +76,16 @@ export function createLightSpeaker(deps = {}) {
         u.onstart = () => { if (done) return; started = true; clearTimeout(timer); timer = setTimeout(giveUp, t.length * MAX_MS_PER_CHAR + WATCHDOG_EXTRA_MS); try { hooks.onStart?.(); } catch { /* 吹き出し側の失敗で読みを止めない */ } };
         u.onend = finish;
         u.onerror = (/** @type {any} */ ev) => {
+          if (done) return;
           const code = typeof ev?.error === 'string' ? ev.error : 'unknown';
           // 自分で止めた(cancel/割り込み)のは失敗の理由にしない。
           if (code !== 'canceled' && code !== 'interrupted') lastError = code;
           finish();
         };
-        const giveUp = () => { if (!started) lastError = 'no-start'; try { synth.cancel(); } catch { /* no-op */ } finish(); };
+        const giveUp = () => { if (!started) lastError = 'no-start'; cancel(); };
         // 読み終わりの見積もりは、鳴り始めてから数える(頼んだ時から数えると、始まりが遅い声を鳴る前に止めてしまう)。
         let timer = setTimeout(giveUp, LIGHT_VOICE_START_TIMEOUT_MS);
+        pending.add(finish);
         try { synth.speak(u); } catch { lastError = 'speak-threw'; finish(); }
       });
     }

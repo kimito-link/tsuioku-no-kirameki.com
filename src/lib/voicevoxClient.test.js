@@ -13,6 +13,7 @@ import {
   listVoicevoxStyleIds,
   listVoicevoxStyles,
   probeVoicevoxGpuCapable,
+  probeVoicevoxStreaming,
   synthesizeVoice,
   warmupVoicevoxQuery
 } from './voicevoxClient.js';
@@ -165,6 +166,32 @@ describe('isWhisperStyleName', () => {
     expect(isWhisperStyleName('')).toBe(false);
     expect(isWhisperStyleName(null)).toBe(false);
   });
+});
+
+describe('VOICEVOX がヘッダーだけ返して本文が止まったとき', () => {
+  const fetchFn = async () => ({ ok: true, json: () => new Promise(() => {}) });
+  it('audio_query の本文も時間内に打ち切って失敗の段階を伝える', async () => {
+    vi.useFakeTimers();
+    const onFailure = vi.fn();
+    const pending = synthesizeVoice('本文', { styleId: 3 }, { fetchFn, audioQueryTimeoutMs: 50, onFailure });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(onFailure).toHaveBeenCalledWith({ stage: 'query', error: expect.objectContaining({ message: expect.stringContaining('timeout') }) });
+    await expect(pending).resolves.toBeNull();
+  });
+
+  for (const [name, read, fallback] of /** @type {const} */ ([
+    ['話者一覧', listVoicevoxStyleIds, []],
+    ['ストリーミング対応', probeVoicevoxStreaming, false],
+    ['GPU 対応', probeVoicevoxGpuCapable, null],
+  ])) {
+    it(`${name}の本文が止まっても待ち続けない`, async () => {
+      vi.useFakeTimers();
+      const result = vi.fn();
+      void read({ fetchFn, timeoutMs: 50 }).then(result);
+      await vi.advanceTimersByTimeAsync(50);
+      expect(result).toHaveBeenCalledWith(fallback);
+    });
+  }
 });
 
 describe('synthesizeVoice', () => {

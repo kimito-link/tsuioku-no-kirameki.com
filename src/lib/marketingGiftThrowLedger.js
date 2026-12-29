@@ -267,6 +267,29 @@ function ledgerDedupeKey(sender, item, points, timeLabel) {
 }
 
 /**
+ * 統合済みの履歴にもページの行が含まれる。経過時間と内容が公式ID付きの行に一致する控えだけを外す。
+ * 同じ秒に同じ物を贈った別の公式IDは残す。時間が不明なら照合しない。
+ * @param {readonly unknown[] | undefined} history
+ * @param {readonly unknown[]} [page]
+ */
+export function distinctMarketingGiftHistory(history, page = []) {
+  const rows = Array.isArray(history) ? history : [];
+  if (!page.length && rows.every((r) => r?.kokenHistoryId)) return { history: rows, page };
+  /** @param {any} r */
+  const key = (r) => ledgerDedupeKey(r.senderName || r.advertiserName || r.nickname || '',
+    r.itemName || r.giftName || '', positivePoints(r.points ?? r.point), r.time);
+  const identified = new Set();
+  for (const r of rows) {
+    const time = String(r?.time || '').trim();
+    if (time && time !== '—' && String(r.kokenHistoryId || '').trim()) identified.add(key(r));
+  }
+  if (!identified.size) return { history: rows, page };
+  /** @param {any} r */
+  const keep = (r) => !r || Boolean(String(r.kokenHistoryId || '').trim()) || !identified.has(key(r));
+  return { history: rows.filter(keep), page: page.filter(keep) };
+}
+
+/**
  * アイテム別集計: 回数は totalCounts（公式種類別）を正とし、pt は history 行の合算。
  * totalCounts と history の両方で count を加算しない（水増し防止）。
  *
@@ -386,10 +409,9 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
   const map = new Map();
   /** @type {string[]} */
   const sourceNotes = [];
-
-  const subHistory = Array.isArray(input?.giftSubAppHistory?.history)
-    ? input.giftSubAppHistory.history
-    : [];
+  const { history: subHistory, page: official } = distinctMarketingGiftHistory(
+    input?.giftSubAppHistory?.history, Array.isArray(input?.officialGiftHistory) ? input.officialGiftHistory : []
+  );
   const subSource = String(input?.giftSubAppHistory?.source || '').trim();
   if (subHistory.length) {
     const label =
@@ -438,7 +460,6 @@ export function buildMarketingGiftThrowLedger(input, opts = {}) {
     }
   }
 
-  const official = Array.isArray(input?.officialGiftHistory) ? input.officialGiftHistory : [];
   if (official.length) {
     sourceNotes.push(`ページのギフト履歴 ${official.length} 件`);
     for (const raw of official) {

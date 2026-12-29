@@ -132,6 +132,7 @@ import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
   buildMarketingGiftThrowLedger,
+  distinctMarketingGiftHistory,
   MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE,
   formatClockJst
 } from './marketingGiftThrowLedger.js';
@@ -3345,6 +3346,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   /** @type {(cs: any) => any[]} */
   const filterBroadcaster = (cs) => (Array.isArray(cs) ? withoutArrivalNotices(withoutBroadcaster(cs)) : []);
   const currentCommentsForLayer = filterBroadcaster(commentsForAnalytics);
+  // 配信をまたいで比べる件数・人数には、時間帯の分析用に切った7日間より前の発言も含める。
+  const allSpeech = timeSpan.windowed ? filterBroadcaster(commentsForSeries) : currentCommentsForLayer;
   const broadcastNarrative = buildBroadcastNarrative({
     report: r,
     comments: currentCommentsForLayer,
@@ -3354,7 +3357,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   const pastBroadcastsForLayer = pastBroadcasts.map((b) => ({
     liveId: String(b?.liveId || ''),
-    comments: filterBroadcaster(b?.comments)
+    comments: filterBroadcaster(speechCommentsForMarketing(b?.comments))
   }));
   // 段B(2026-09-22): デバイス内・横断応援者ランキング。配信者除外済みの pastBroadcastsForLayer に
   // 相乗り(自律tick/描画から絶対呼ばない・応援レーン経路は通さない・新規storage getは増やさない)。
@@ -3367,7 +3370,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const newVsRepeatBasis = judgeNewVsRepeatBasis(pastBroadcastsForLayer.length);
   const newVsRepeat = classifyCommentersAgainstHistory({
     currentLiveId: r.liveId,
-    currentComments: currentCommentsForLayer,
+    currentComments: allSpeech,
     pastBroadcasts: pastBroadcastsForLayer,
     heavyThreshold: 5
   });
@@ -3382,7 +3385,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   });
   yield;
   const departedHeavy = findDepartedHeavyCommenters({
-    currentComments: currentCommentsForLayer,
+    currentComments: allSpeech,
     pastBroadcasts: pastBroadcastsForLayer.filter(
       (b) => String(b.liveId).toLowerCase() !== String(r.liveId).toLowerCase()
     ),
@@ -3396,7 +3399,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       ...pastBroadcastsForLayer.filter(
         (b) => String(b.liveId).toLowerCase() !== String(r.liveId).toLowerCase()
       ),
-      { liveId: r.liveId, comments: currentCommentsForLayer }
+      { liveId: r.liveId, comments: allSpeech }
     ],
     topN: 20
   });
@@ -3411,7 +3414,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     ...pastBroadcastsForLayer.filter(
       (b) => String(b.liveId).toLowerCase() !== String(r.liveId).toLowerCase()
     ),
-    { liveId: String(r.liveId || ''), comments: currentCommentsForLayer }
+    { liveId: String(r.liveId || ''), comments: allSpeech }
   ];
   const recentComparison = buildRecentBroadcastComparison({
     broadcasts: allBroadcastsForCompare,
@@ -3469,7 +3472,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const talentPeaks = detectTalentPeakMoments(currentCommentsForLayer);
   yield;
   const sentimentCurve = scoreSentimentTimeline(
-    timeSpan.windowed ? filterBroadcaster(commentsForSeries) : currentCommentsForLayer,
+    allSpeech,
     { bucketMs: 60_000 }
   );
   yield;
@@ -3569,7 +3572,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   // v0.1.1672: ギフトの瞬間(公式の公開時刻×このPCのコメント時刻)。入力は既に手元にある=書き出し側は無変更。
   const giftMomentsAnalysis = view && view.hide.has('mkt-gift-moments') ? null : analyzeGiftMoments({
-    history: Array.isArray(opts.giftSubAppHistory?.history) ? opts.giftSubAppHistory.history : [],
+    history: distinctMarketingGiftHistory(opts.giftSubAppHistory?.history).history,
     comments: currentCommentsForLayer,
     concurrentPoints: concurrentSeries.points,
     officialTotalPoint: /** @type {any} */ (opts.giftSubAppHistory)?.officialTotalPoint ?? null,
