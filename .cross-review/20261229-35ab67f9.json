@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "35ab67f9eb4e84c6a071debdc1af419263548a00",
+  "base": "6f71c025a81f46744ef10f790114f9368acabb47",
+  "at": "2026-12-29T07:58:49+00:00",
+  "fixedBy": "claude",
+  "what": "横の欄(Twitch・Kick・YouTube・TikTok)の「記録の開始」チップに、今(日本時間)と日が違えば月日を付ける(「12/30 20:00〜」)。panelExtraChips に任意の nowMs を足し、横の欄の applyPlatformMetricChrome だけが Date.now() を渡す",
+  "why": "24時間を超える配信で、きのう 20:00 に始めた記録がきょう 21:00 に「20:00〜」と出て、1時間前からの数に読めた",
+  "focus": "今を渡さない会場・マーケ分析の文字が変わらないか、日の境目を PC の時間帯でなく日本時間で数えているか、毎フレームの見張りが回り続けないか",
+  "files": [
+    ".pending-changelog/panel-count-since-day.md",
+    "src/lib/platform/countSinceDay.test.js",
+    "src/lib/platform/platformMetricChrome.js",
+    "src/lib/platform/platformMetrics.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
