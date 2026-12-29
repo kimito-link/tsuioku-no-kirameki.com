@@ -118,6 +118,23 @@ describe('メディアキット: ch… の毎週の番組を 1 配信にまと�
     expect(html).toContain('集計できた応援者 14人');
   });
 
+  it('コメント応援: 1 年前の同じ日付の番組で今年の番組のコメントを上書きしない', async () => {
+    // ch… の保存コメントは消さずに積まれる。記録の行(上限 720 行)は今年の番組の分だけ残っている
+    const thisYear = new Date('2026-12-22T21:00:00+09:00').getTime();
+    const lastYear = new Date('2025-12-22T21:00:00+09:00').getTime();
+    await writeSummaryRows([{ liveId: CH, at: thisYear }]);
+    const comments = [
+      comment(CH, '1', '501', 'たろう', lastYear + MIN),
+      comment(CH, '2', '502', 'はなこ', thisYear + MIN),
+      comment(CH, '3', '503', 'じろう', thisYear + 2 * MIN)
+    ];
+    const { html } = await buildMediaKitDocument({ ...kitDeps({ [CH]: comments }, {}), currentLiveId: undefined });
+    // 直す前は 2 つの番組が同じ名前「ch2525 12/22 21:00」になり、新しい順に入れた今年の番組を 1 年前の番組が上書きして
+    //   「直近1配信」「集計できた応援者 1人」(たろうだけ・今年のはなこ・じろうが消える)
+    expect(html).toContain('直近2配信のコメントから');
+    expect(html).toContain('集計できた応援者 3人');
+  });
+
   it('ギフト: 期間に入った番組で投げられた分だけ数える(何週も前の番組・読めていない古い番組のギフトを直近 30 日に足さない)', async () => {
     await writeSummaryRows([P1, P2, P3].map((at) => ({ liveId: CH, at })));
     /** @type {Record<string, unknown>} */
