@@ -484,12 +484,21 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     }
   });
 
-  it('席がすでにあるときは more を自動で頼まない', async () => {
-    const t = setup({ people: 20, feedState: { loaded: 0 } });
+  it('前の記録で席が並んでいても、ページにまだ1件も届いていなければ(unread) 1 回だけ頼む。ほかの席があるときは頼まない', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t = setup({ people: 20, feedState: { loaded: 0, auto: false, unread: true } });
     t.grid.sync('video');
     await flush();
     expect(t.units().length).toBeGreaterThan(0);
-    expect(t.request).not.toHaveBeenCalled();
+    later(6000);
+    t.grid.sync('video');
+    await flush();
+    expect(t.request.mock.calls).toEqual([['more']]);
+    t.root.remove();
+    const read = setup({ people: 20, feedState: { loaded: 0 } });
+    read.grid.sync('video');
+    await flush();
+    expect(read.request).not.toHaveBeenCalled();
   });
 
   it('reset のあと(別の動画)は、また 1 回だけ頼む', async () => {

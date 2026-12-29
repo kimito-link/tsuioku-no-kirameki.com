@@ -349,7 +349,7 @@ export function createIgPostFeed({ onChange }) {
       readEmbedded();
       const s = slots.get(mediaId);
       if (!s?.rows.size && [...posts.values()].some((p) => p.mediaId === mediaId && p.commentsOff)) return { loaded: 0, loading: false, hasMore: false, done: false, auto: false, unreadReplies: 0, error: VIDEO_FEED_COMMENTS_OFF };
-      if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, unreadReplies: 0, ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
+      if (!s) return { loaded: 0, loading: opening === mediaId, hasMore: false, done: false, auto: false, unreadReplies: 0, unread: isIgReelsUrl(location.href), ...(unopened.has(mediaId) && opening !== mediaId ? { needsOpen: true } : {}) };
       return { loaded: s.rows.size, loading: s.loading, hasMore: canRead(s), done: moreOf(s) === false && !repliesLeft(s), auto: autoOk(s), unreadReplies: unreadRepliesOf(s), ...(s.walled ? { error: VIDEO_FEED_SIGNED_OUT } : {}), ...(s.total !== null ? { total: s.total } : {}) };
     },
     /** 続きをページに読ませる。新しい行が足されたら true @param {string} mediaId */
