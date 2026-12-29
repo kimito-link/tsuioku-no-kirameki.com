@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "d384b96092a3c771d719b214e9f9277796ada93f",
+  "base": "64ce9bbefe2c2f452f73cd78f5a2b323cb83c646",
+  "at": "2026-12-29T16:24:41+00:00",
+  "fixedBy": "claude",
+  "what": "Instagram のコメント欄を下に置く時間を200msから、続きが届くまで(最長1.5秒)に",
+  "why": "重い本物のリールで200msでは続きの読み込みが始まらず15人のまま止まった",
+  "focus": "人が読んでいる場所を動かさないか、届いたらすぐ戻すか",
+  "files": [
+    ".pending-changelog/ig-reel-reads-on.md",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
