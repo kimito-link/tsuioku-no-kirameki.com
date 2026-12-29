@@ -29,6 +29,7 @@ import { isNameOnlyPersonKey } from './nicoAnonymousDisplay.js';
 import { INFLUENCE_FACE_BADGE_SELECTOR, influenceFaceKeysValue } from './influenceFaceAudit.js';
 import { influenceBadgeClass } from './influenceBadge.js';
 import { faceLetterOf } from './letterFace.js';
+import { publicIdOfPersonKey } from './videoWatch/vodHandle.js';
 
 /** 使い回したタイルで、人数が同じなら DOM を触らない。 */
 const influenceStamps = new WeakMap();
@@ -165,9 +166,11 @@ export function buildPersonTileEl(p, io) {
     io.storyTileUsesYukkuriTvStyle(requestedLane, displayLane)
   );
   img.alt = '';
+  // ニコ生以外の人の鍵(tt:… など)の頭は中の印。画面とホバーの文字には、出してよい ID だけを使う
+  const shownUid = publicIdOfPersonKey(fullUid) ?? fullUid;
   const tip = foreign
     ? foreign.title
-    : fullUid && fullUid !== p.meta.idLine && !isNameOnlyPersonKey(fullUid) && !isSamePersonText(fullUid, p.title) ? `${p.title} | ${fullUid}` : p.title;
+    : shownUid && shownUid !== p.meta.idLine && !isNameOnlyPersonKey(shownUid) && !isSamePersonText(shownUid, p.title) ? `${p.title} | ${shownUid}` : p.title;
   img.title = tip;
   cell.title = tip;
   img.decoding = 'async';
@@ -190,7 +193,7 @@ export function buildPersonTileEl(p, io) {
   metaEl.className = 'nl-story-userlane-meta';
   const idRow = document.createElement('span');
   idRow.className = 'nl-story-userlane-meta__id';
-  const lines = foreign ? personTileLines(foreign.idLine, foreign.nameLine) : personTileLines(p.meta.idLine, p.meta.nameLine, fullUid);
+  const lines = foreign ? personTileLines(foreign.idLine, foreign.nameLine) : personTileLines(p.meta.idLine, p.meta.nameLine, shownUid);
   idRow.textContent = lines.idLine;
   const nameRow = document.createElement('span');
   nameRow.className = 'nl-story-userlane-meta__name';

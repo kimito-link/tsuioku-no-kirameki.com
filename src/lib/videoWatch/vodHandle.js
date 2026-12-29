@@ -15,3 +15,17 @@ export function vodHandleOfId(id) {
   const m = /^(?:tc:|ig:|kk:@)(\S+)$/.exec(String(id || '').trim());
   return m ? m[1].toLowerCase() : '';
 }
+
+/**
+ * ニコ生以外の人の鍵(tt:mike / kk:@slug / tw:123)から、画面に出してよい ID。鍵の頭の「tt:」などは中の印なので出さない。
+ *   ハンドルを含む鍵は「@ハンドル」、番号だけ・名前だけの鍵は ''(ID の行を空ける)。
+ * @param {unknown} key
+ * @returns {string | null} この形の鍵でなければ null(ニコ生・YouTube の人は今までどおり)
+ */
+export function publicIdOfPersonKey(key) {
+  const m = /^(tt|ig|tc|kk|tw|ww|mx|sr|ab):(.+)$/.exec(String(key || '').trim());
+  if (!m) return null;
+  const [, head, body] = m;
+  if (body.startsWith('@')) return body;
+  return /^(tt|ig|tc)$/.test(head) && !/^\d+$/.test(body) ? `@${body}` : '';
+}
