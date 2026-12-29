@@ -135,6 +135,12 @@ describe('公開ランキングの集計と終了判定', () => {
     expect(await collectSingle(lv)).toMatchObject({ ok: true, live: { onAir: false } });
   });
 
+  it.each([['ON_AIR', true], ['RELEASED', false], ['ENDED', false]])('番組情報が直下にあるページでも状態を読む (%s)', async (status, onAir) => {
+    html = '<meta property="og:title" content="番組"><script id="embedded-data" data-props="'
+      + JSON.stringify({ status, supplierType: 'user' }).replaceAll('"', '&quot;') + '"></script>';
+    expect(await collectSingle(lv)).toMatchObject({ ok: true, live: { onAir } });
+  });
+
   it('別の項目の放送中表示で終了番組を配信中に戻さない', async () => {
     html = watch({ status: 'ENDED', related: { status: 'ON_AIR' } });
     expect(await collectSingle(lv)).toMatchObject({ ok: true, live: { onAir: false } });

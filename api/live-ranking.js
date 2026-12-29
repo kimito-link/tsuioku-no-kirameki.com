@@ -291,7 +291,9 @@ async function probeWatchPage(lv) {
   const st = html.match(SUPPLIER_TYPE_RE);
   // 関連番組の status は使わない。番組情報が data-props 直下にある形式も読む。
   const props = extractEmbeddedData(html);
-  const status = props ? pickProgramStatus(props) : html.match(FLAT_STATUS_RE)?.[1];
+  const status = props
+    ? pickProgramStatus(props) || pickProgramStatus({ program: props })
+    : html.match(FLAT_STATUS_RE)?.[1];
   return {
     fetched: true,
     onAir: status === 'ON_AIR',
