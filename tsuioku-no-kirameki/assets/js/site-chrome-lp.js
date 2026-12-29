@@ -34,6 +34,7 @@
   var NAV = [
     ['./#lp-sb-start', 'はじめ方', 'cta'],
     ['./#lp-sb-benefits', 'できること'],
+    ['./#lp-sb-all', '全部の機能'],
     ['./#smartphone', 'スマホアプリ'],
     ['./#supporter-pricing', '料金（サポーター）'],
     ['./#lp-whats-new', 'この版で変わったこと'],

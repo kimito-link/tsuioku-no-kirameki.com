@@ -1,0 +1,190 @@
+{
+  "$comment": "拡張の画面にあるボタン・設定(id)が、紹介ページ(tsuioku-no-kirameki/index.html の「全部の機能」)のどの行の物か。ボタンや設定を足したら、新しい機能なら一覧に1行足してその名前の下へ、開発用や閉じるボタンなど載せない物は notListed へ id を書く。src/lib/lpFeatureList.test.js が見る。",
+  "features": {
+    "記録を止める": [
+      "recordToggle"
+    ],
+    "途中から見た配信": [
+      "backfillAutoStartToggle",
+      "deepHarvestQuietUiToggle"
+    ],
+    "応援の順位": [
+      "supportVisualCountToggle",
+      "storyGrowthCollapseBtn",
+      "foldAnonymousInRankStrip"
+    ],
+    "ギフトの内訳": [
+      "enableGiftRankingFetchBtn"
+    ],
+    "匿名の人の見分け": [
+      "anonymousIdenticonEnabled"
+    ],
+    "フォロワー数の札": [
+      "influenceAnnounceToggle"
+    ],
+    "客席": [
+      "venueButtonVisibleToggle"
+    ],
+    "音とお祝い": [
+      "effectSoundToggle",
+      "opSoundEnabledToggle",
+      "myCustomSoundFileInput"
+    ],
+    "いまの話題と場の空気": [
+      "moodLightNegative",
+      "moodShowNegativePeople",
+      "emotionColorPhrase",
+      "emotionColorCheer",
+      "emotionColorPlain",
+      "emotionColorHarsh",
+      "emotionColorForget"
+    ],
+    "見守り機能": [
+      "moodWatchOver"
+    ],
+    "置き場所と色": [
+      "inlinePanelAutoshowToggle",
+      "inlinePanelPlacementDockBottom",
+      "inlinePanelPlacementBelow",
+      "inlinePanelPlacementBeside",
+      "inlinePanelPlacementFloating",
+      "inlineFloatingAnchorTopRight",
+      "inlineFloatingAnchorBottomLeft",
+      "inlinePanelWidthPlayerRow",
+      "inlinePanelWidthVideo",
+      "inlinePanelViewportWideOff",
+      "inlinePanelViewportWideAlways",
+      "inlinePanelViewportWideOnce",
+      "calmPanelMotion",
+      "frameHeaderStart",
+      "frameHeaderEnd",
+      "frameAccent",
+      "saveCustomFrame",
+      "resetCustomFrame",
+      "copyFrameCode",
+      "toggleFrameCodeInput",
+      "frameShareCode",
+      "applyFrameCode"
+    ],
+    "シェア": [
+      "shareCardBtn",
+      "shareCardCloseBtn",
+      "shareCardUseFrame",
+      "shareCardUseNames",
+      "shareCardFacesBtn",
+      "shareCardText",
+      "shareCardXBtn",
+      "shareCardCopyBtn",
+      "shareCardSaveBtn"
+    ],
+    "時系列の一覧": [
+      "openComeviewBtn",
+      "btnComeview",
+      "cvBtnWindow",
+      "cvBtnPause",
+      "cvPanelClose"
+    ],
+    "隠す・上に留める": [
+      "cvBtnNg"
+    ],
+    "OBS に出す": [
+      "cvBtnObs"
+    ],
+    "人ごとの声": [
+      "openComeviewVoiceBtn",
+      "cvBtnVoice"
+    ],
+    "合唱": [
+      "voiceChorusToggle"
+    ],
+    "読み方の調整": [
+      "voiceVolumeRange",
+      "voiceNarrowSelect",
+      "voiceQualitySelect",
+      "voiceSkipSymbolsToggle",
+      "cvBtnVoiceName"
+    ],
+    "横の欄と会場から送る": [
+      "commentInput",
+      "postCommentBtn",
+      "commentEnterSend",
+      "composeQuickOpenBtn",
+      "composeQuickCloseBtn"
+    ],
+    "マイクで入力": [
+      "micQuickOpenBtn",
+      "voiceInputDevice",
+      "voiceDeviceRefresh",
+      "voiceMicCheck",
+      "voiceSrCheck"
+    ],
+    "盛り上げワード": [
+      "cheerToggleBtn"
+    ],
+    "なふだ": [
+      "nameplateOnBtn",
+      "nameplateOffBtn",
+      "nameplateOnBtnInline",
+      "nameplateOffBtnInline"
+    ],
+    "HTML レポート": [
+      "exportJson"
+    ],
+    "画面の写真": [
+      "captureScreenshot",
+      "thumbInterval"
+    ],
+    "話した内容を文字に": [
+      "speechTranscriptToggle"
+    ],
+    "評判チェック": [
+      "btnReputationCheck",
+      "reputationQuery",
+      "btnReputationRun"
+    ],
+    "コメントが集まった時間": [
+      "exportMarketingQuickBtn",
+      "devMonitorExportMarketingBtn",
+      "devMonitorExportMarketingMaskLabels"
+    ]
+  },
+  "notListed": [
+    "aiShareText",
+    "autopatrolEnabled",
+    "btnAutopatrolToggle",
+    "btnCodeMap",
+    "btnCopy",
+    "btnCopyAiShareInline",
+    "btnDownload",
+    "btnMindCollapse",
+    "btnMindExpand",
+    "btnNextLive",
+    "btnSelectAll",
+    "btnShareAll",
+    "btnTogglePause",
+    "calibrationClearBtn",
+    "calibrationExportCsvBtn",
+    "calibrationExportJsonBtn",
+    "devMonitorClearIngestBtn",
+    "devMonitorCopyAiBundleBtn",
+    "devMonitorDownloadAiBundleBtn",
+    "devMonitorExportIngestBtn",
+    "devMonitorExportTrendBtn",
+    "devMonitorForceRefetchCommenterFollowBtn",
+    "devMonitorRefresh",
+    "dismissCommentHarvestBanner",
+    "dismissStorageError",
+    "exportMcpSnapshotJsonBtn",
+    "exportSessionSummaryJsonBtn",
+    "extensionCacheClearBtn",
+    "extensionContextBannerReload",
+    "lastBroadcastReopenBtn",
+    "reloadWatchTabBtn",
+    "reloadWatchTabPanelBtn",
+    "tabChikuran",
+    "tabDiag",
+    "usageTermsAckCheckbox",
+    "usageTermsContinueBtn",
+    "whatsNewNoticeClose"
+  ]
+}
