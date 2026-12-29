@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (369)
+- 📁 **.cross-review/** (372)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -401,6 +401,7 @@
   - `20261228-6b278d51.json`
   - `20261228-70f56602.json`
   - `20261228-739e2215.json`
+  - `20261228-7671caba.json`
   - `20261228-79075aa4.json`
   - `20261228-7a65cf45.json`
   - `20261228-83bd7ef1.json`
@@ -427,12 +428,14 @@
   - `20261228-d3f770b2.json`
   - `20261228-d743e23b.json`
   - `20261228-d972ebc4.json`
+  - `20261228-da8a21b1.json`
   - `20261228-de45a0ed.json`
   - `20261228-e198a71f.json`
   - `20261228-ea5c5b11.json`
   - `20261228-ea8a8b34.json`
   - `20261228-ef0ddf65.json`
   - `20261228-fe5d00bb.json`
+  - `20261229-22774c5b.json`
   - `20261229-46a52988.json`
   - `20261229-9ae2cde4.json`
 - 📁 **.pending-changelog/** (1)
@@ -1749,7 +1752,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4033)
+- 📁 **src/** (4037)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1786,7 +1789,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (352)
+  - 📁 **extension/** (353)
     - 📁 **popup/** (48)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1868,6 +1871,7 @@
     - `comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
     - `comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
     - `comment-merge-sw-entry.js` — 自動バックアップ(background.js)が控えに入れる行の読み。
+    - `commentReadDisplay.test.js`
     - `commentTickerStarvation.wiring.test.js`
     - `composeQuickSheet.js` — 右下の鉛筆ボタン → すぐ書ける下の欄(2026-12-20 りんく「押したらすぐ書き込める仕組み」)。
     - `composeQuickSheet.test.js`
@@ -2324,7 +2328,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3471)
+  - 📁 **lib/** (3474)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2449,7 +2453,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (116)
+    - 📁 **platform/** (117)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2567,6 +2571,7 @@
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
       - `ytFrameCapture.test.js`
+      - `ytSuperchatMomentAmount.test.js`
     - 📁 **share/** (3)
       - `shareCardDraw.js` — 【層】L0 判定層(描く先の ctx と読み込み済みの絵を受け取るだけ・I/O禁止)
       - `shareCardModel.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4882,6 +4887,7 @@
     - `reportEmotionMemo.test.js`
     - `reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
     - `reportFriendlyMetaRowsHtml.test.js`
+    - `reportHeadInfoInvalidRow.test.js`
     - `reportHeadInfoRowsHtml.js` — HTML レポートの「head 情報」テーブル行（link / meta / script / noopener）を
     - `reportHeadInfoRowsHtml.test.js`
     - `reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5116,6 +5122,7 @@
     - `statusTrend.js` — 状態速報の主要KPIを時系列で記録し、「スナップショットでは見えない劣化」を検知する純関数(v0.1.862)。
     - `statusTrend.test.js`
     - `statusTrendKey.js` — 状態トレンド(時系列KPI)の storage キー正本。status が自分で読み書きする(producer=consumer=status)。
+    - `storageCountReplay.test.js`
     - `storageErrorState.js` — ストレージ書き込みエラーをポップアップ向けにシリアライズする純関数
     - `storageErrorState.test.js`
     - `storageFullReadCensus.test.js`
@@ -5875,7 +5882,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (273)
+- 📁 **tests/** (274)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5889,7 +5896,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (251)
+  - 📁 **e2e/** (252)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5981,6 +5988,7 @@
     - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
     - `marketing-report-truth.spec.js`
+    - `marketing-yt-superchat-moment-amount.spec.js`
     - `media-kit-comment-top-support-rows.spec.js`
     - `media-kit-gift-hidden-dash.spec.js`
     - `media-kit-gift-units.spec.js`
