@@ -16,7 +16,7 @@ import { isNoticeRecordRow } from '../commentRecordBreakdown.js';
 import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
-import { currencyUnit } from '../marketingOperatorReport.js';
+import { currencyUnit } from '../reportMoneyText.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
 import { kickRowSubEvent } from '../kick/kickChatParse.js';

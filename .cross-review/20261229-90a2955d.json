@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "90a2955d1aef8c33b1e7851dafcf9fa590133faf",
+  "base": "69246eb8b8f9e78a1a2f4fc8b1ce245d7886bb6f",
+  "at": "2026-12-29T08:41:03+00:00",
+  "fixedBy": "claude",
+  "what": "レポートの金額の書き方を5,000円にそろえ、スマホの幅でギフトの履歴の合計を見えるようにする",
+  "why": "同じ金額が2通りで並び、合計が画面の外に出ていた",
+  "focus": "視聴者が書いた文を書き換えないか",
+  "files": [
+    ".cross-review/20261229-9363dad4.json",
+    ".pending-changelog/report-yen-and-gift-total.md",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/changelog-archive.js",
+    "src/lib/estimatedSpendUnknownRowUnit.test.js",
+    "src/lib/estimatedViewerSpend.test.js",
+    "src/lib/giftLabelUnits.test.js",
+    "src/lib/giftLedgerItemLabel.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/supportArrival.js",
+    "src/lib/reportMoneyText.js",
+    "src/lib/reportMoneyText.test.js",
+    "tests/e2e/marketing-gift-chart-total-visible.spec.js",
+    "tests/e2e/yt-gift-unconverted-currency.spec.js",
+    "tsuioku-no-kirameki/features.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

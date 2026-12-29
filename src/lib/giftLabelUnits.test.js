@@ -76,8 +76,8 @@ describe('お礼の欄の金額: 単位の違う数を足さない', () => {
     expect(rows[1]).toMatchObject({ ytAmount: 5, ytCurrency: 'USD' });
     const [person] = giftItems(rows, 'youtube');
     expect(person.giftLabel).not.toContain('USD');
-    expect(person.giftLabel).toMatch(/^スーパーチャット・メンバー 約¥[\d,]+$/);
-    const yen = Number(person.giftLabel.replace(/^.*約¥/, '').replace(/,/g, ''));
+    expect(person.giftLabel).toMatch(/^スーパーチャット・メンバー 約[\d,]+円$/);
+    const yen = Number(person.giftLabel.replace(/^.*約/, '').replace(/[,円]/g, ''));
     expect(yen).toBeGreaterThan(1_000);
     expect(yen).toBeLessThan(3_000);
   });

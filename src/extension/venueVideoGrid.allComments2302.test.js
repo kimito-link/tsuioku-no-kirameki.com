@@ -462,6 +462,18 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     expect(cap().length).toBeGreaterThan(0);
   });
 
+  it('読み始めたあとでオフだと分かったら、「読み込んでいます…」をすぐ消してオフとだけ言う', async () => {
+    const t = setup({ people: 0, feedState: { loaded: 0, loading: true } });
+    t.grid.sync('video');
+    await flush();
+    const cap = () => String(t.seatsHost.querySelector('.nlsb-vgrid-caption')?.textContent || '');
+    expect(cap()).toBe('コメントを読み込んでいます…');
+    t.cur.feed = { loaded: 0, error: 'comments-off' };
+    for (const cb of t.feedListeners) cb();
+    expect(cap()).toBe('');
+    expect(t.more().textContent).toBe('コメントはオフになっています');
+  });
+
   it('読み込み中・完了・既に読んだ件数があるときは頼まない', async () => {
     for (const feed of [{ loading: true }, { done: true }, { loaded: 20 }, { error: 'failed' }, { full: true }]) {
       const t = setup({ people: 0, feedState: feed });

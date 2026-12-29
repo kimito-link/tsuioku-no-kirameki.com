@@ -74,6 +74,18 @@ it('投稿した人がコメントをオフにしている投稿では「まだ�
   }
 });
 
+it('前に開いたときの「まだコメントがありません」を、オフだと分かったあとに残さない', () => {
+  const page = vodWatchPageFromUrl(URL_);
+  const observe = (igPost) => {
+    const read = readVodWatchDom(/** @type {any} */ ({ location: { href: URL_ } }), page, { igRows: [], igPost });
+    return buildVodVideoWatchCardModel({ ...read, platform: 'instagram', videoId: page.videoId, pageKey: page.pageKey, videoAuthors: read.authors });
+  };
+  const before = accumulatedVideoCard(null, observe({ ...post, comments: 0 }), [], 'vrec:x');
+  expect(before.emptyHint).toContain('まだコメントがありません');
+  const after = accumulatedVideoCard(before, observe({ ...post, comments: 0, commentsOff: true }), [], 'vrec:x');
+  expect(videoGridEmptyHint(after)).not.toContain('まだコメントがありません');
+});
+
 it('続きは自動で読まないので、待っていれば増えるとは言わない', () => {
   const feed = (hasMore) => ({ platform: 'instagram', commentFeed: { loaded: 15, hasMore, done: !hasMore, auto: false } });
   expect(videoRecordedHowTo(feed(true), 15)).toBe('会場の「続きを見る」で増える');
