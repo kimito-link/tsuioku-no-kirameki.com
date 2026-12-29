@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1911 件
+## ⚠️ 役割コメントが無いソース 24 / 1912 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (426)
+- 📁 **.cross-review/** (430)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -460,6 +460,7 @@
   - `20261229-62347d8c.json`
   - `20261229-630c4e97.json`
   - `20261229-63c01378.json`
+  - `20261229-6875d30f.json`
   - `20261229-68c4a208.json`
   - `20261229-6b39a3e8.json`
   - `20261229-6dcbcbc1.json`
@@ -473,6 +474,7 @@
   - `20261229-9e2f17ce.json`
   - `20261229-9fc5bdda.json`
   - `20261229-a6112287.json`
+  - `20261229-abd08380.json`
   - `20261229-ac2cd949.json`
   - `20261229-b0589ba8.json`
   - `20261229-ba73f710.json`
@@ -486,12 +488,14 @@
   - `20261229-d4e61d16.json`
   - `20261229-d80b2ca8.json`
   - `20261229-e0cbd712.json`
+  - `20261229-e51fd5ae.json`
   - `20261229-e82cefc9.json`
   - `20261229-f120d394.json`
   - `20261229-fa827dc0.json`
   - `20261229-fca5cd2b.json`
   - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
+  - `20261230-33b72127.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1811,7 +1815,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4071)
+- 📁 **src/** (4075)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1848,7 +1852,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (359)
+  - 📁 **extension/** (361)
     - 📁 **popup/** (50)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2045,6 +2049,7 @@
     - `phonePostRelayNoDouble.test.js`
     - `phonePostRetry.test.js`
     - `phoneSound.wiring.test.js`
+    - `phoneStartAutoOpen.test.js`
     - `phoneStartInput.test.js`
     - `phoneStatusRefresh.test.js`
     - `phoneVenue.wiring.test.js`
@@ -2053,6 +2058,7 @@
     - `phoneVoiceProgramSwitch.test.js`
     - `phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
     - `phoneVoiceResumePlay.test.js`
+    - `phoneVoiceStop.test.js`
     - `pickup-entry.js` — PICK UP だけの別ウィンドウ(pickup.html)。会場の枠と同じ部品で、会場から届いた中身を写す。
     - `popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
     - `popup-entry.js` — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
@@ -2393,7 +2399,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3502)
+  - 📁 **lib/** (3504)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5016,6 +5022,8 @@
     - `resolveVisitorCount.fields.test.js`
     - `resolveVisitorCount.js` — v0.1.646: 「来場(累計来場者数)」の単一定義。表示場所(popup / status / レポート)で
     - `resolveVisitorCount.test.js`
+    - `responseOrder.js` — 同じ取得が重なったとき、あとから始めた取得の結果を、遅れて届いた前の取得で上書きしないための順番札。
+    - `responseOrder.test.js`
     - `roomCardInnerHtml.js` — 応援ルームカード（renderUserRooms の各 <li class="room-card">）の inner HTML を組む純関数。
     - `roomCardInnerHtml.test.js`
     - `roomHeatMirror.js` — 室温(ルーム熱度・5分増減)の「鏡」スナップショット純関数
@@ -5975,7 +5983,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (284)
+- 📁 **tests/** (285)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5989,7 +5997,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (262)
+  - 📁 **e2e/** (263)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6074,6 +6082,7 @@
     - `live-ranking-pinned-only-meta.spec.js`
     - `live-total-streamer.spec.js`
     - `live-view-gift-history.spec.js`
+    - `live-view-order-and-block.spec.js`
     - `loading-mark.spec.js`
     - `lp-preview.spec.js`
     - `lp-report-button-name.spec.js`
