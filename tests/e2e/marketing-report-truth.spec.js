@@ -8,7 +8,7 @@ import { test, expect } from './fixtures.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 import { OPERATOR_SECTION_ORDER } from '../../src/lib/marketingOperatorReport.js';
 import { giftAmountText, marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
-import { KEY_COMMENTER_FOLLOW_CACHE, KEY_COMMENTER_FOLLOWING_LIST_CACHE, KEY_MARKETING_EXPORT_MASK_LABELS, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { KEY_COMMENTER_FOLLOW_CACHE, KEY_COMMENTER_FOLLOWING_LIST_CACHE, KEY_COMMENTER_FOLLOWING_LIST_CONSENT, KEY_MARKETING_EXPORT_MASK_LABELS, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { maskLabelForShare } from '../../src/lib/privacyDisplay.js';
 import { KEY_SUPPORTER_FIRST_SEEN_AT } from '../../src/lib/supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, influenceKeysForPerson } from '../../src/lib/influentialViewer.js';
@@ -562,6 +562,51 @@ test('ニコ生: 誰のフォロー一覧も読めなければ「入っていま
   }, [KEY_COMMENTER_FOLLOWING_LIST_CACHE, ageHours]);
   expect(await keptAfterPurge(23)).toBe(true);
   expect(await keptAfterPurge(25)).toBe(false);
+});
+
+test('ニコ生: フォロー一覧を読んでいる途中で「やめる」と、残りの人を読まず、レポートにも入れない', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  await helper.evaluate((k) => chrome.storage.local.set({ [k]: false }), KEY_MARKETING_EXPORT_MASK_LABELS);
+  let asked = 0;
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/\d+\/following\/users/, async (route) => {
+    asked += 1;
+    // 2人目を読んでいる間に、ほかのタブの「調べるのをやめる」と同じ2つのキーを消す
+    if (asked === 2) await helper.evaluate((keys) => chrome.storage.local.remove(keys), [KEY_COMMENTER_FOLLOWING_LIST_CONSENT, KEY_COMMENTER_FOLLOWING_LIST_CACHE]);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ meta: { status: 200 }, data: { items: [{ id: 424242 }], summary: { followees: 1, hasNext: false, cursor: '' } } }) });
+  });
+  const page = await context.newPage();
+  const first = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await first;
+  const second = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('#mktFollowTasteYes').click();
+  const html = await fs.readFile(await (await second).path(), 'utf8');
+  expect(asked).toBe(2);
+  expect(html).not.toContain('424242');
+  await expect(page.locator('#mktFollowTasteAsk')).toBeVisible();
+  await expect(page.locator('#mktFollowTasteOn')).toBeHidden();
+  expect(await helper.evaluate((k) => chrome.storage.local.get(k), KEY_COMMENTER_FOLLOWING_LIST_CACHE)).toEqual({});
+});
+
+test('ニコ生: フォロー一覧が 429 で断られたら、1人目で止める', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  await helper.evaluate((k) => chrome.storage.local.set({ [k]: false }), KEY_MARKETING_EXPORT_MASK_LABELS);
+  let asked = 0;
+  await context.route(/nvapi\.nicovideo\.jp\/v1\/users\/\d+\/following\/users/, (route) => {
+    asked += 1;
+    return route.fulfill({ status: 429, contentType: 'application/json', body: '{}' });
+  });
+  const page = await context.newPage();
+  const first = page.waitForEvent('download', { timeout: 60_000 });
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await first;
+  const second = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('#mktFollowTasteYes').click();
+  await second;
+  expect(asked).toBe(1);
+  await expect(page.locator('#mktFollowTasteNotIn')).toBeVisible();
 });
 
 test('ニコ生: コメントした人が全員匿名なら、フォロー一覧の案内を出さない', async ({ context }) => {

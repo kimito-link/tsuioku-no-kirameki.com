@@ -2033,13 +2033,18 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
   };
 
   if (real.tabs) {
+  /** @param {any} tab */
+  const isVideoPageTab = (tab) => Boolean(vodPageHrefFromPageKey(videoIdentityFromUrl(withFeedVideo(tab)?.url)?.key || ''));
   /** @param {Function} fn */
   const wrapTabsFn = (fn) => {
     return (/** @type {any[]} */ ...args) => {
       const cb = typeof args[args.length - 1] === 'function' ? args.pop() : null;
-      const p = Promise.resolve(fn.apply(real.tabs, args)).then((res) =>
-        Array.isArray(res) ? res.map(mapTab) : mapTab(res),
-      );
+      const p = Promise.resolve(fn.apply(real.tabs, args)).then(async (res) => {
+        if (!Array.isArray(res)) return mapTab(res);
+        // 前面が一覧のとき、別のタブで開いたままの動画・投稿を「見ている配信」に数えない(2026-12-29 りんく: プロフィールに別の投稿の187件が出た)
+        const skipVideos = Boolean(PANEL_SITE) && !PANEL_STREAM_KEY && res.some(isVideoPageTab) && (await frontIsListPage());
+        return res.map((tab) => (skipVideos && isVideoPageTab(tab) ? tab : mapTab(tab)));
+      });
       if (cb) {
         p.then(cb, () => cb(undefined));
         return undefined;

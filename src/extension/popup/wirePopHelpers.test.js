@@ -13,7 +13,7 @@ describe('横の欄の補助ボタン', () => {
     expect(POP_HELPERS_CSS).toMatch(/#nlPopupPrimary \{\s*zoom:/);
     expect(POP_HELPERS_CSS).not.toMatch(/\.nl-main\s*\{[^}]*zoom/);
   });
-  it('3つの補助ボタンを .nl-compose-quick-toolbar へ1行のグループで配置し、大きさ切替が動く', () => {
+  it('「会場だけにする」は補助ボタンの前に1つだけ置き、大きさ切替が動く', () => {
     const main = document.createElement('div');
     main.className = 'nl-main';
     const tb = document.createElement('div');
@@ -29,13 +29,27 @@ describe('横の欄の補助ボタン', () => {
     expect(btns.map((b) => b.textContent)).toEqual([
       '大きさ 普通',
       '閉じる',
-      '会場だけにする',
     ]);
+    const venueOnly = document.getElementById('nlPopVenueOnlyBtn');
+    expect(venueOnly?.textContent).toContain('会場だけにする');
+    expect(venueOnly?.nextElementSibling).toBe(row);
     expect(btns.every((b) => !b.hasAttribute('role'))).toBe(true);
 
     /** @type {HTMLButtonElement} */ (document.getElementById('nlPopScaleBtn')).click();
     expect(document.getElementById('nlPopScaleBtn')?.textContent).toBe('大きさ 大');
     expect(document.documentElement.style.getPropertyValue('--nl-pop-user-zoom')).toBe('1.2');
+  });
+  it('会場が無いページで「会場だけにする」を押すと、理由をボタンの中に出してから元へ戻る', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<div class="nl-main"><div class="nl-compose-quick-toolbar"></div></div>';
+    wirePopHelpers();
+    const btn = /** @type {HTMLButtonElement} */ (document.getElementById('nlPopVenueOnlyBtn'));
+    btn.click();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(btn.textContent).toContain('このページには会場がありません');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(btn.textContent).toContain('会場だけにする');
+    vi.useRealTimers();
   });
   it('「TOPへ」は流れる列の外にあり、下へ進んだときだけ出て、押すと一番上へ戻る', () => {
     const main = document.createElement('div');

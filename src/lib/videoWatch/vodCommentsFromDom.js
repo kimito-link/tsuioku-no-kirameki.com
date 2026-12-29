@@ -45,7 +45,7 @@ import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../vid
  *   authors: { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string }[],
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown, items?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, reposts?: unknown, fbComments?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown, items?: unknown },
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
@@ -1082,7 +1082,7 @@ function readInstagramPost(doc, code, rows, post) {
     authors,
     commentsFound: authors.length > 0,
     commentsVerified: authors.length > 0,
-    ...(known ? { facts: { commentTotal: known.comments, likes: known.likes, publishDate: known.postedAtMs ? new Date(known.postedAtMs).toISOString() : '' } } : {}),
+    ...(known ? { facts: { commentTotal: known.comments, likes: known.likes, shares: known.shares, reposts: known.reposts, fbComments: known.fbComments, publishDate: known.postedAtMs ? new Date(known.postedAtMs).toISOString() : '' } } : {}),
     ...(emptyHint ? { emptyHint } : {}),
   };
 }

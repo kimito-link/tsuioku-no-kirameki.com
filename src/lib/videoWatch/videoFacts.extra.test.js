@@ -194,7 +194,7 @@ describe('normalizeVideoFacts: 長さ・投稿日・hypeRank の境界', () => {
       hypeRank: null,
       bookmarks: null,
       gifts: null,
-      shares: null,
+      reposts: null, fbComments: null, shares: null,
       supporters: null,
       ads: null,
       items: null,

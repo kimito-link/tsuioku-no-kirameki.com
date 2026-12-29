@@ -5660,6 +5660,20 @@
       ]
     },
     {
+      "file": "src/lib/reportMoneyText.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/reportUserThumb.js",
       "featureCount": 3,
       "features": [

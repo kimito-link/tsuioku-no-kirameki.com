@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1906 件
+## ⚠️ 役割コメントが無いソース 24 / 1907 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (395)
+- 📁 **.cross-review/** (398)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -438,6 +438,7 @@
   - `20261229-07182065.json`
   - `20261229-09d135ca.json`
   - `20261229-22774c5b.json`
+  - `20261229-2312badd.json`
   - `20261229-2684eec1.json`
   - `20261229-28169d06.json`
   - `20261229-29c9d377.json`
@@ -450,6 +451,8 @@
   - `20261229-59c035ba.json`
   - `20261229-68c4a208.json`
   - `20261229-6b39a3e8.json`
+  - `20261229-90a2955d.json`
+  - `20261229-9363dad4.json`
   - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
   - `20261229-a6112287.json`
@@ -1777,7 +1780,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4056)
+- 📁 **src/** (4058)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2357,7 +2360,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3489)
+  - 📁 **lib/** (3491)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4935,6 +4938,8 @@
     - `reportHeadInfoRowsHtml.test.js`
     - `reportInfluence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `reportInfluence.test.js`
+    - `reportMoneyText.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `reportMoneyText.test.js`
     - `reportNextMemoSectionHtml.js` — v0.1.811(星野ロミ式コンポーネント化・第4弾): popup-entry.js の buildHtmlReportDocument 内
     - `reportNextMemoSectionHtml.test.js`
     - `reportPreview.js` — HTML/マーケ/メディアキットレポートで「ダウンロードして初めて見られる」主要集計を、
@@ -5926,7 +5931,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (282)
+- 📁 **tests/** (283)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5940,7 +5945,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (260)
+  - 📁 **e2e/** (261)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6031,6 +6036,7 @@
     - `marketing-content-shape-wording.spec.js`
     - `marketing-fixed-unit-moment-amount.spec.js`
     - `marketing-gift-approx-count.spec.js`
+    - `marketing-gift-chart-total-visible.spec.js`
     - `marketing-gift-deep-total-unit.spec.js`
     - `marketing-gift-sub-ledger-label.spec.js`
     - `marketing-growth-meter-zero.spec.js`

@@ -109,6 +109,7 @@ export function videoTopStatsModel(card) {
     ['gifts', 'ギフト'],
     ['ads', 'ニコニ広告'],
     ['shares', 'シェア'],
+    ['reposts', '再投稿'],
     ['supporters', 'サポーター'],
     ['items', 'アイテム'],
     ['teaBombs', 'お茶爆'],
@@ -167,14 +168,15 @@ export function videoRecordedHowTo(card, recorded) {
     if (phase === 'done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
-      const short = feedShortfall(c);
-      if (short === 'few') return 'ページが出すコメントはここまでです';
-      if (short === 'none') return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
-      const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
-      if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
+      const { got, missing } = feedShortfall(c, recorded);
+      // Instagram の件数は Facebook の分を含む。ページも「Facebookからのコメントが8件あります」と数だけを出す
+      const fb = count(c.facts?.fbComments) ?? 0;
+      if (missing > 0 && missing <= fb) return `残り ${fmt(missing)} 件は Facebook のコメントです`;
+      if (missing > 0 && got > 0) return `残り ${fmt(missing)} 件${fb ? `(うち Facebook ${fmt(fb)} 件)` : ''}はページに出ていません`;
+      if (missing > 0) return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
       return '最後まで読み込み済み';
     }
-    // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
+    // 人が止めた・自分から続ける上限(igPostFeed.js)。リールはコメントボタンを押すまで届かない
     if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : c.emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS ? '「コメントを読む」で増える' : '💬を開くと増える';
     if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
@@ -206,27 +208,26 @@ export function videoFeedWallText(platform, cf) {
 }
 
 /**
- * 一覧の最後まで読んだのに、公式の件数の半分にも届かない(ツイキャスの録画で 全32,806件のうち22件、のちに0件)。
- *   返信や非表示の分だけ少ないのはふつうなので、半分までは '' (「完了」のまま)。読んだ数が分からないときも ''。
- * @param {any} card
- * @returns {'' | 'few' | 'none'} none=1件も読めなかった
+ * 一覧の最後まで読んだのに、公式の件数に足りない(非表示・削除の分や、ツイキャスのように古い分をページが出さない)。
+ *   少しの差でも「完了」と言わない(2026-12-29 りんく「全部のコメント読みこめてないのに完了になった」)。読んだ数が分からないときは 0。
+ * @param {any} card @param {number | null} [recorded] 画面に出している件数
+ * @returns {{ got: number, missing: number }}
  */
-function feedShortfall(card) {
+function feedShortfall(card, recorded = null) {
   const m = videoTopStatsModel(card);
   const loaded = count(card.commentFeed?.loaded);
-  if (m?.officialComments == null || (m.recorded == null && loaded == null)) return '';
-  const got = Math.max(m.recorded ?? 0, loaded ?? 0);
-  if (got * 2 >= m.officialComments) return '';
-  return got > 0 ? 'few' : 'none';
+  if (m?.officialComments == null || (m.recorded == null && loaded == null && recorded == null)) return { got: 0, missing: 0 };
+  const got = Math.max(m.recorded ?? 0, loaded ?? 0, recorded ?? 0);
+  return { got, missing: Math.max(0, m.officialComments - got) };
 }
-const SHORTFALL_LABELS = { '': '✓ 読み込み完了', few: '読めるところまで読みました', none: 'コメントを読めませんでした' };
 
 /**
  * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」): 記録の札の一番上に出す、読み込みの状態。
  *   コメント欄を読む仕組み(commentFeed)が無いサービスは 'none'(札に何も足さない)。
  *   'waiting' はページを1つ読み終えて次を待っている間(自動で続きを読む)なので、見た目は「読み込み中」と同じ。
  * @param {any} card
- * @returns {{ state: 'none' | 'loading' | 'waiting' | 'done' | 'stopped', label: string }}
+ *   'partial' は読むのは終わったが、公式の件数にはまだ足りない(緑の「完了」と見分ける)。
+ * @returns {{ state: 'none' | 'loading' | 'waiting' | 'done' | 'partial' | 'stopped', label: string }}
  */
 export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
@@ -236,15 +237,19 @@ export function videoLoadState(card) {
   if (!cf || phase === 'wall') return { state: 'none', label: '' };
   if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
   // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
-  if (phase === 'full') return { state: 'done', label: '上限まで読み込みました' };
-  if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'done', label: '親コメントは最後まで読みました' };
-  if (phase === 'done') return { state: 'done', label: SHORTFALL_LABELS[feedShortfall(c)] };
+  if (phase === 'full') return { state: 'partial', label: '上限まで読み込みました' };
+  if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'partial', label: `返信があと ${fmt(c.unreadReplies)} 件` };
+  if (phase === 'done') {
+    const { got, missing } = feedShortfall(c);
+    if (!missing) return { state: 'done', label: '✓ 読み込み完了' };
+    return { state: 'partial', label: got > 0 ? 'ページに出る分は読みました' : 'コメントを読めませんでした' };
+  }
   if (phase === 'loading') return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
   if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
-  if (cf.auto === false) return { state: 'none', label: '' };
+  if (cf.auto === false) return cf.hasMore === true ? { state: 'waiting', label: '途中まで読みました' } : { state: 'none', label: '' };
   return { state: 'waiting', label: '読み込み中…' };
 }
 

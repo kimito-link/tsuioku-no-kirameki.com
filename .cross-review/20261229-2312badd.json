@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "2312badd60f11f6667d7fe2333a20a4ac5e72aa2",
+  "base": "b07a5c76b666c0e976c6eb654bdc8c4488dbe7d9",
+  "at": "2026-12-29T09:32:31+00:00",
+  "fixedBy": "claude",
+  "what": "コメントがオフのとき、どの空の案内も出さない",
+  "why": "本物のリールで「右のコメントボタンを押すと並びます」がオフと並んだ",
+  "focus": "ほかの止まり方では今までの案内が残るか",
+  "files": [
+    ".pending-changelog/comments-off-shorts-hint.md",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/feedStoppedHint.test.js",
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

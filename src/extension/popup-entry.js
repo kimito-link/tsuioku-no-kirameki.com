@@ -15459,7 +15459,7 @@ async function refresh() {
     const pinnedStream = new URLSearchParams(location.search).get('stream') || '';
     if (liveEl) liveEl.textContent = pinnedStream ? 'この配信の記録がありません' : '（ニコ生watchを開いてください）';
     if (pinnedStream) { const trend = $('devMonitorExportTrendStatus'); if (trend) trend.textContent = 'この配信の記録がありません'; }
-    setCountDisplay('（まだありません）');
+    setCountDisplay('（まだありません）', null, null);
     if (exportBtn.dataset.liveId !== '') exportBtn.dataset.liveId = '';
     renderCommentTicker([]);
     exportBtn.disabled = true;
@@ -15573,7 +15573,7 @@ async function refresh() {
   if (!lv) {
     if (!isFreshRefresh()) return;
     resetPerBroadcastPopupCachesIfLiveIdChanged('');
-    setCountDisplay('（まだありません）');
+    setCountDisplay('（まだありません）', null, null);
     renderCommentTicker([]);
     exportBtn.disabled = true;
     if (exportBtn.dataset.watchUrl !== '') exportBtn.dataset.watchUrl = '';

@@ -16,6 +16,8 @@ const TOPS = {
   mixch: 'https://mixch.tv/',
   abema: 'https://abema.tv/',
 };
+/** 目で見る画面写真の置き場(VENUE_TOP_SHOTS=<dir>) */
+const SHOTS = process.env.VENUE_TOP_SHOTS || '';
 const CODES = ['DSampleAb1_', 'DSampleAb2_'];
 
 /** 一覧の投稿。?plain=リンクがページごと読み込み直す形 */
@@ -30,6 +32,8 @@ const IG_HOME = `<!doctype html><meta charset="utf-8"><title>Instagram</title><s
     e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); open();
   });
   window.__home = () => { history.pushState({}, '', '/'); document.querySelector('main').innerHTML = ${JSON.stringify(`<article><a class="post" href="/owner.san/p/${CODES[1]}/">1時間前</a></article>`)}; };
+  // プロフィールは写真が並ぶだけで、article も日時も無い
+  if (location.pathname === '/owner.san/') document.querySelector('main').innerHTML = ${JSON.stringify(CODES.map((c) => `<a class="post" href="/owner.san/p/${c}/" style="display:inline-block;width:300px;height:300px;background:#ddd"></a>`).join(' '))};
   open();
 </script>`;
 
@@ -148,4 +152,35 @@ test('投稿のリンクがページごと読み込み直しても会場が開�
   await page.locator('.nlsb-toggle').click();
   await expect(page.locator('.nlsb-toggle')).toHaveText('投稿が見えてから押してください');
   await expect(page.locator('.nlsb-toggle')).toHaveText('🏟 会場モード', { timeout: 6000 });
+});
+
+// 2026-12-29 りんくの画面: 別のタブに投稿を開いたままプロフィールを見ると、横の欄にその投稿の数字が出て、会場の開き方も分からなかった
+test('Instagram のプロフィールでは、別のタブの投稿の数字を出さず、横の欄の「会場だけにする」で見えている投稿の会場が開く', async ({ context }) => {
+  test.setTimeout(120_000);
+  const base = await prepare(context);
+  const post = await context.newPage();
+  await post.goto(`${TOPS.instagram}p/${CODES[1]}/`);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 800 });
+  await panel.goto(`${base}/sidepanel.html`);
+  await post.bringToFront();
+  await expect(panelBody(panel)).toContainText('person.2', { timeout: 30_000 });
+  await expect(panelBody(panel).locator('#nlInitialLoadShade')).toBeHidden({ timeout: 15_000 });
+  await panel.waitForTimeout(SHOTS ? 6000 : 0);
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/pop-post.png` });
+
+  const page = await context.newPage();
+  await page.goto(`${TOPS.instagram}owner.san/`);
+  await page.bringToFront();
+  await page.waitForTimeout(6000);
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/pop-profile.png` });
+  await expect(panelBody(panel).locator('#noWatchRankingHint')).toBeVisible({ timeout: 15_000 });
+  await expect(panelBody(panel)).not.toContainText('person.2');
+  await expect(panelBody(panel).locator('#liveStatCommentsBreakdown')).toBeHidden();
+  await expect(page.locator('.nlsb-toggle:visible').first()).toBeVisible();
+
+  // 拡張の画面を押すとそのタブが前に出てしまう(本物の横の欄では起きない)ので、押す合図だけを送る
+  await panelBody(panel).locator('#nlPopVenueOnlyBtn').dispatchEvent('click');
+  await expect(page).toHaveURL(new RegExp(`/p/${CODES[0]}/`), { timeout: 15_000 });
+  await expect(page.locator('#nlsb-venue-root')).toContainText('person.1', { timeout: 20_000 });
 });

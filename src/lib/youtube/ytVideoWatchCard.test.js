@@ -148,7 +148,7 @@ describe('コメント件数・投稿者数・読み込み状態とチャンネ�
     });
     const htmlUnread = ytVideoWatchCardInnerHtml(withUnread);
     expect(htmlUnread).not.toContain('続きはもうありません');
-    expect(htmlUnread).toContain('未読の返信が残っています');
+    expect(htmlUnread).toContain('返信があと 13 件残っています');
 
     const withGap = buildYtVideoWatchCardModel({
       videoId: 'abcdefghijk',
