@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "630c4e971292506b56e29eb0742b402b93057d55",
+  "base": "be0c6f5a8adaab0f9dea8cba495d64786f1f9c44",
+  "at": "2026-12-29T07:53:48+00:00",
+  "fixedBy": "claude",
+  "what": "動画・録画コメントの控えを書き直す・空ならカードから作り直す。WEB共有を切ったら、または送信上限で断られたら新着の送信を止める。更新の案内の「あとで」を session にも残す。同じコメント番号の別の人の名前と顔を混ぜない",
+  "why": "保存に一度失敗すると録画のコメントが控えから抜け、共有を切っても約2分半送り続け、別の人の名前や顔が付くため",
+  "focus": "この変更で新しく壊れる使い方。共有が ON なのに送信が止まったままになる、本人の名前や顔が消える（同じ人の数字のIDと a: のIDが混ざる場合を含む）、控えに別の動画のコメントが入る場面が無いか",
+  "files": [
+    ".pending-changelog/live-events-stop-after-refusal.md",
+    ".pending-changelog/names-and-faces.md",
+    ".pending-changelog/update-notice-later.md",
+    ".pending-changelog/video-archive-retry.md",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/extension/liveEvents.wiring.test.js",
+    "src/extension/liveEventsPublisher.js",
+    "src/extension/liveEventsPublisher.test.js",
+    "src/extension/page-intercept-entry.js",
+    "src/extension/status-entry.js",
+    "src/extension/updateBadge.js",
+    "src/extension/updateBadge.test.js",
+    "src/lib/interceptCacheMerge.js",
+    "src/lib/interceptCacheMerge.test.js",
+    "src/lib/liveEventSender.js",
+    "src/lib/liveEventSender.test.js",
+    "src/lib/niconicoInterceptLearn.js",
+    "src/lib/niconicoInterceptLearn.test.js",
+    "src/lib/videoWatch/videoCommentArchive.js",
+    "src/lib/videoWatch/videoCommentArchive.test.js",
+    "src/lib/videoWatch/videoCommentArchiveIdb.test.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1025,
+      "log": "20261229-163614-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "src/lib/niconicoInterceptLearn.js",
+          "line": 156,
+          "reason": "両方にユーザーIDがあり文字列が違うと、前の名前と顔を捨てて後のIDだけを返す。数字IDは `userIdObservationStrength` が 2、`a:` は 1 で、`pickStrongerUserId` は同じコメントの強い方として数字を残す。`interceptCacheMerge.test.js` も同じ commentNo の `a:x` を数字IDへ置き換えている。後から空の `a:` が来ると本人の名前・顔・数字IDが消える。`page-intercept-entry.js` の enqueue（387行）が同じコメント番号のたまりにこの関数を使っている。",
+          "handled": "直した: 別人とみなすのは同じ種類のIDが食い違うときだけにした(userIdPreference.js の isDifferentPersonId)。数字のIDを残して名前と顔も残す"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/niconicoInterceptLearn.js",
+          "line": 224,
+          "reason": "親のIDと入れ子のIDの文字列が違うと、その入れ子の名前と顔を読まずに continue する。`INTERCEPT_UID_KEYS` は `raw_user_id` と `hashedUserId` を別キーにし、`decodeChat` は1件の Chat に `raw_user_id` と `hashed_user_id` を両方持たせる。親が数字で子が `a:` のとき、本人の名前と顔が付かない。",
+          "handled": "直した: 入れ子も同じ isDifferentPersonId で判定する"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/interceptCacheMerge.js",
+          "line": 113,
+          "reason": "`samePerson` は uid 文字列の一致だけを見る。`pickStrongerUserId` が数字IDを残すと `uidNow` は数字、`hit.uid` が `a:` のときは `samePerson` が false になり、114行と120行で hit の名前と顔を入れない。",
+          "handled": "直した: 行へ入れるときも同じ isDifferentPersonId で判定する"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/liveEventSender.js",
+          "line": 133,
+          "reason": "`realtime === false`（上限の 429 を含む）で `serverOff` を true にしたあと、false に戻すのは `reset`（81行）だけで、`tick` は `enabled` が false のときだけ `reset` する（119行）。`liveEventsTickEnabled` は共有が true で `wantedUntilMs` が未来のあいだ true なので、状態の `onAck` が視聴期限を更新し続けると、`liveEventsApi.js:58` の日次キー（`utcDay`）が翌日に切れても新着を送らない。",
+          "handled": "直した: 上限の合図は UTC の日付が変わるまでにした(dailyStop.js)。止まっている間にたまった分は捨てる"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -55,7 +55,8 @@ test('動画のコメントと返信の絵文字は、会場でも横の欄で�
   const seats = page.locator('.nlsb-vgrid-text');
   await expect(seats).toHaveCount(2, { timeout: 30_000 });
   await expect(seats.locator('.nl-emote')).toHaveCount(2);
-  expect(await pictures(seats.locator('.nl-emote'))).toEqual(['lh3', 'yt3']);
+  // 絵は届いてから出るので、出るまで待つ
+  await expect.poll(() => pictures(seats.locator('.nl-emote'))).toEqual(['lh3', 'yt3']);
   expect((await seats.allTextContents()).map((s) => s.trim()).sort()).toEqual(['', '泣いた']);
   // 席を押すと出る発言パネルにも、名前の文字を出さない
   await page.locator('.nlsb-vgrid-unit').first().locator('.nlsb-vgrid-text').click();
@@ -69,7 +70,7 @@ test('動画のコメントと返信の絵文字は、会場でも横の欄で�
   const lines = panel.frameLocator('iframe[data-nl-src]').locator('.nlsb-nvv__text');
   await expect(lines).toHaveCount(2, { timeout: 30_000 });
   await expect(lines.locator('.nl-emote')).toHaveCount(2);
-  expect(await pictures(lines.locator('.nl-emote'))).toEqual(['lh3', 'yt3']);
+  await expect.poll(() => pictures(lines.locator('.nl-emote'))).toEqual(['lh3', 'yt3']);
   expect((await lines.allTextContents()).map((s) => s.trim()).sort()).toEqual(['', '泣いた']);
   await lines.first().click();
   await panel.waitForTimeout(1500);

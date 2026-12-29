@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { applyStoredMoodPrefs, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from './moodPrefs.js';
-import { createPhoneVoiceSender, bytesToBase64, PHONE_VOICE_BACKLOG_MAX } from './phoneVoiceSender.js';
+import { createPhoneVoiceSender, bytesToBase64, PHONE_VOICE_BACKLOG_MAX, readVoicePostReply } from './phoneVoiceSender.js';
 
 const deps = (over = {}) => ({
   listStyleIds: vi.fn(async () => [3, 8]),
@@ -186,6 +186,22 @@ describe('createPhoneVoiceSender', () => {
     expect(await running).toBe(2);
     expect(d.post.mock.calls.map((c) => c[0].no)).toEqual(['2', '3']);
   });
+  it('★合成しているあいだに止められたら、その1件も送らない(すぐ入れ直しても古い声は届けない)', async () => {
+    /** @type {() => void} */
+    let release = () => {};
+    const d = deps({
+      synth: vi.fn(async () => { await new Promise((r) => { release = () => r(undefined); }); return new ArrayBuffer(8); })
+    });
+    const s = createPhoneVoiceSender(d);
+    await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1) });
+    const running = s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2) });
+    await new Promise((r) => setTimeout(r, 0));
+    await s.tick({ wanted: false });
+    await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1, 2) });
+    release();
+    expect(await running).toBe(0);
+    expect(d.post).not.toHaveBeenCalled();
+  });
   it('v0.1.1746: 声にならなかった内訳を数える(溢れ・番号なし・失敗・送れた数)', async () => {
     const d = deps({ post: vi.fn(async (c) => c.no !== '3') });
     const s = createPhoneVoiceSender(d);
@@ -197,5 +213,48 @@ describe('createPhoneVoiceSender', () => {
   });
   it('bytesToBase64', () => {
     expect(bytesToBase64(new Uint8Array([1, 2, 3]))).toBe('AQID');
+  });
+});
+
+describe('1日の上限で断られたあと', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const tick = (s, ...nos) => s.tick({ wanted: true, liveId: 'lv1', rows: rows(...nos) });
+
+  it('声を作らず送らない。日付(UTC)が変わったら、止まっていた間のコメントは読まずに再開する', async () => {
+    let t = DAY - 60_000;
+    const d = deps({ now: () => t, post: vi.fn(async () => 'quota') });
+    const s = createPhoneVoiceSender(d);
+    await tick(s, 1);
+    expect(await tick(s, 1, 2, 3)).toBe(0);
+    await tick(s, 1, 2, 3, 4);
+    expect(d.synth).toHaveBeenCalledTimes(1);
+    expect(d.post).toHaveBeenCalledTimes(1);
+    t = DAY + 1_000;
+    d.post.mockImplementation(async () => true);
+    expect(await tick(s, 1, 2, 3, 4, 5)).toBe(1);
+    expect(d.synth.mock.calls.map((c) => c[0])).toEqual(['c2', 'c5']);
+  });
+
+  it('送り先が変わったら、前の送り先の上限を引き継がない', async () => {
+    let to = 'A';
+    const d = deps({ quotaId: () => to, post: vi.fn(async () => (to === 'A' ? 'quota' : true)) });
+    const s = createPhoneVoiceSender(d);
+    await tick(s, 1);
+    await tick(s, 1, 2);
+    to = 'B';
+    expect(await tick(s, 1, 2, 3)).toBe(1);
+  });
+
+  it('ほかの失敗では止めない', async () => {
+    const d = deps({ post: vi.fn(async () => false) });
+    const s = createPhoneVoiceSender(d);
+    await tick(s, 1);
+    await tick(s, 1, 2, 3);
+    expect(d.post).toHaveBeenCalledTimes(2);
+    expect(readVoicePostReply({ status: 429, json: { error: 'voice_quota' } })).toBe('quota');
+    expect(readVoicePostReply({ status: 429, json: { error: 'busy' } })).toBe(false);
+    expect(readVoicePostReply({ status: 429, json: null })).toBe(false);
+    expect(readVoicePostReply({ status: 500, json: { error: 'voice_quota' } })).toBe(false);
+    expect(readVoicePostReply({ status: 200, json: null })).toBe(true);
   });
 });

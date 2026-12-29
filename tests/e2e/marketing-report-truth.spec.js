@@ -679,6 +679,23 @@ test('録画のコメントの読み出しに8秒より長くかかっても、�
   await checkAll(await exportReport(context, base, target, testInfo), marketingViewFor(video[0]), false);
 });
 
+test('録画のコメントを控えに書けなかったあとでも、残っているカードから控えを作り直して読む', async ({ context }) => {
+  const { helper } = await openHelper(context);
+  const [sw] = context.serviceWorkers();
+  await sw.evaluate(() => {
+    const real = IDBObjectStore.prototype.put;
+    self.__failedPuts = 0;
+    IDBObjectStore.prototype.put = () => { self.__failedPuts += 1; throw new DOMException('write failed', 'UnknownError'); };
+    self.__healWrites = () => { IDBObjectStore.prototype.put = real; };
+  });
+  const target = await seedVideo(helper, VIDEOS[3]);
+  await expect.poll(() => sw.evaluate(() => self.__failedPuts), { timeout: 20_000 }).toBeGreaterThan(0);
+  await helper.waitForTimeout(1000);
+  await sw.evaluate(() => self.__healWrites());
+  const archived = () => helper.evaluate((liveId) => chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId }).then((r) => r?.items?.length || 0), target.id);
+  expect(await archived()).toBe(COMMENTS);
+});
+
 /** 控えだけに全部の行がある録画を作り、裏方の IndexedDB の読み取りを本当に失敗させる。戻す関数を返す */
 async function videoWithBrokenArchive(context, helper) {
   const target = await seedVideo(helper, VIDEOS[3]);
@@ -708,8 +725,12 @@ test('録画のコメントを最後まで読めなかったら、読み直す�
   await expect(page.locator('#mktErrorText')).toContainText('コメントを最後まで読めませんでした。');
   await expect(page.locator('#mktErrorText')).toContainText('今読めているのは 3件です。');
   await page.screenshot({ path: testInfo.outputPath('read-failed.png') });
+  // 読み直しはすぐ失敗して同じ画面に戻るので、隠れた瞬間はページの中で見張る
+  await page.locator('#mktErrorStage').evaluate((el) => {
+    new MutationObserver(() => { if (!el.classList.contains('is-visible')) window.__errorStageHid = true; }).observe(el, { attributes: true });
+  });
   await page.locator('#mktRetryBtn').click();
-  await expect(page.locator('#mktErrorStage')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__errorStageHid === true)).toBe(true);
   await expect(page.locator('#mktErrorStage')).toBeVisible();
   expect(downloads, '黙って作らない').toBe(0);
   await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktPartBtn').click()]);

@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "fa827dc004f2f0fb5d5d06b544c0df1df066cbba",
+  "base": "fe526509220fd7fc34718a840fa6ac3758f8fa46",
+  "at": "2026-12-29T10:42:05+00:00",
+  "fixedBy": "claude",
+  "what": "順位の保存の列を createKeyedStorageQueue に移し、待つのをやめた件は書く直前に expired() を見て書かない",
+  "why": "時間切れになった古い保存が、あとから新しい順位を上書きするのを防ぐため",
+  "focus": "この差分そのものが新しく壊すこと。元からあった問題は挙げない",
+  "files": [
+    ".cross-review/20261229-0aed3264.json",
+    ".cross-review/20261229-fe526509.json",
+    "src/extension/content-entry.js",
+    "src/lib/contribRankingMirror.test.js",
+    "src/lib/storageOpTimeout.js",
+    "src/lib/storageOpTimeout.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 808,
+      "log": "20261229-192823-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/storageOpTimeout.js",
+          "line": 114,
+          "reason": "`runStorageOpWithTimeout` が拒否すると `expired` を true にし、`content-entry.js:15083` と `15201` はそのまま `chrome.storage.local.set` の前に return する。拒否は `persistWriteTimeoutMs`（10000、`timingConstants.js:37`）の経過だけで、同じキーの後ろの job が書いていなくても立つ。`get` が戻った時点でその件が列の最後でも set は呼ばれず、次の `writeMirror` は `KOKEN_CONTRIB_API_FETCH_MS`（30000、`content-entry.js:14897`）まで来ない。before の `content-entry.js:15098` は時間切れのあとでも set まで進んでいた。",
+          "handled": "見送り: 起きるのは保存場所の読み書きに10秒以上かかったときだけで、次の取得(30秒おき)が同じ順位を取り直して書く。表示が最大30秒遅れるだけで、コメントやギフトの記録には触れない。古い順位で新しい順位を上書きしないほうを取る。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

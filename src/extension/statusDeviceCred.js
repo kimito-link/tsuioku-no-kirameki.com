@@ -9,7 +9,7 @@
  *     Web Locks で1つに絞り、ロックの中で storage を読み直してから発行する(二重発行を防ぐ)。
  */
 
-import { KEY_STATUS_DEVICE_CRED } from '../lib/storageKeys.js';
+import { KEY_STATUS_DEVICE_CRED, KEY_STATUS_UPLOAD_CONFIG, KEY_WEB_PUBLISH_OPT_IN } from '../lib/storageKeys.js';
 import {
   deviceApiUrl,
   parseDeviceCred,
@@ -23,6 +23,8 @@ const REGISTER_LOCK = 'nls-status-device-register';
 
 /** @type {import('../lib/devicePublishCredentials.js').DeviceCred | null} */
 let _cred = null;
+/** 変更の知らせが届いた回数。読んでいるあいだに増えたら、読んだ値は古い。 */
+let _credNotices = 0;
 let _registerInFlight = false;
 let _lastRegisterAttemptAtMs = 0;
 
@@ -40,12 +42,34 @@ async function readCred(defaultOrigin) {
  * @param {string} defaultOrigin
  */
 export async function refreshDeviceCredCache(defaultOrigin) {
-  try {
-    _cred = await readCred(defaultOrigin);
-  } catch {
-    _cred = null;
-  }
+  const before = _credNotices;
+  const read = await readCred(defaultOrigin).catch(() => /** @type {typeof _cred} */ (null));
+  if (before === _credNotices) _cred = read;
   return _cred;
+}
+
+/**
+ * 共有の同意と鍵が、ほかの画面で変わったらすぐ合わせる。
+ * 見えない送信担当は、状態画面のタブで共有を切られても開いたままなので、起動時に読んだ値だけでは送り続ける。
+ * @param {{ getDefaultOrigin: () => string, onOptIn: (optedIn: boolean) => void, onUploadConfig: (raw: unknown) => void }} a
+ * @returns {() => boolean | undefined} 最後に知らされた同意(まだ知らせが無ければ undefined)
+ */
+export function followPublishSettings(a) {
+  /** @type {boolean | undefined} */
+  let optedIn;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes[KEY_WEB_PUBLISH_OPT_IN]) {
+      optedIn = changes[KEY_WEB_PUBLISH_OPT_IN].newValue === true;
+      a.onOptIn(optedIn);
+    }
+    if (changes[KEY_STATUS_UPLOAD_CONFIG]) a.onUploadConfig(changes[KEY_STATUS_UPLOAD_CONFIG].newValue);
+    if (changes[KEY_STATUS_DEVICE_CRED]) {
+      _credNotices += 1;
+      _cred = parseDeviceCred(changes[KEY_STATUS_DEVICE_CRED].newValue, a.getDefaultOrigin());
+    }
+  });
+  return () => optedIn;
 }
 
 /**

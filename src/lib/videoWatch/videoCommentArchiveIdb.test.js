@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
+import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../storageKeys.js';
 
 // v0.1.2310: 動画・録画のコメントの控え(記録の箱・鍵の頭 vc:)。上限を超えたら前に控えた動画から消し、ライブの記録には触らない。
 
@@ -97,4 +98,60 @@ describe('ytVideoCommentArchive(記録の箱)', () => {
     expect(await arc.readVideoCommentArchive('dQw4w9WgXcQ')).toEqual([]);
     expect(await idb.getYtStreamCommentsByVideoId('dQw4w9WgXcQ')).toEqual([]);
   });
+
+  it('書き込みが1回失敗しても、次の知らせを待たずに控えへ書き直す', async () => {
+    const { arc, idb } = await fresh();
+    const real = idb.appendYtStreamCommentsIdb.bind(idb);
+    let n = 0;
+    vi.spyOn(idb, 'appendYtStreamCommentsIdb').mockImplementation(async (...args) => {
+      n += 1;
+      if (n === 1) throw new Error('quota');
+      return real(...args);
+    });
+    await arc.queueVideoCommentArchive('vc:sm1', rowsOf('a', 3));
+    expect((await arc.readVideoCommentArchive('vc:sm1')).map((r) => r.commentId)).toEqual(rowsOf('a', 3).map((r) => r.commentId));
+  });
+
+  it('裏方の再起動のあと、storage に残ったカードを読んで控えに書き直す(別の動画は混ぜない)', async () => {
+    const { arc, pol } = await fresh();
+    const kickRows = [
+      { id: 'v0', text: 'こんばんは0', name: '応援1', channelId: 'kk:2001', recordedAt: 10 },
+      { id: 'v1', text: 'こんばんは1', name: '応援2', channelId: 'kk:2002', recordedAt: 20 },
+    ];
+    const kick = {
+      identityKey: 'kkvod:testkick:abcd-1234',
+      videoId: 'kkvod:testkick:abcd-1234',
+      at: 10,
+      card: { platform: 'kick', kind: 'live_replay', videoRows: kickRows },
+    };
+    const nico = {
+      videoId: 'sm9',
+      at: 10,
+      card: {
+        platform: 'niconico',
+        videoId: 'sm9',
+        behavior: { rows: [{ id: '123', name: 'A', comments: [{ id: '55', text: 'わこつ', at: 900 }] }] },
+      },
+    };
+    const kickKey = pol.videoArchiveFromCardWrap(kick, { nowMs: 10 })?.key;
+    const nicoKey = pol.videoArchiveFromCardWrap(nico, { nowMs: 10 })?.key;
+    expect(kickKey).toBeTruthy();
+    expect(nicoKey).toBe('vc:sm9');
+    // 本物の Chrome と同じで、get だけ取り出して呼ぶと投げる
+    const local = {
+      async get(k) {
+        if (this !== local) throw new TypeError('Illegal invocation');
+        const all = { [KEY_VOD_VIDEO_WATCH_CARD]: kick, [KEY_NICO_VIDEO_WATCH_CARD]: nico };
+        return { [k]: all[k] };
+      },
+    };
+    globalThis.chrome = { storage: { local } };
+    expect(await arc.readVideoCommentArchive(kickKey)).toHaveLength(2);
+    expect((await arc.readVideoCommentArchive(nicoKey)).map((r) => r.commentId)).toEqual(['vid:sm9:55']);
+    expect(await arc.readVideoCommentArchive('vc:sm1')).toEqual([]);
+  });
+});
+
+afterEach(() => {
+  delete globalThis.chrome;
 });

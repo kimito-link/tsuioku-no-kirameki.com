@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "0aed326441264cc9424f361575d95e7e147bf4fa",
+  "base": "3de60c73f0c84a719e95003a85c0d850542dd7bb",
+  "at": "2026-12-29T09:34:16+00:00",
+  "fixedBy": "claude",
+  "what": "チャンネル放送のギフト・広告の順位に番組IDを書き、別の回の順位と履歴を混ぜない(contribRankingMirror)。項目が欠けた返事では同じ番組の人を残す。共有を切った瞬間に作っていた声を送らない。読み取り中に届いた設定変更を古い値で上書きしない",
+  "why": "先週の番組の人が今週の画面に残ったり、共有を切ったのに声が届いたりするのを防ぐため",
+  "focus": "この変更で新しく壊れる使い方。lv の放送で順位が消える・更新されなくなる、取った時刻がずれて鮮度表示やギフトの増分が狂う、書き込みが増えて重くなる、同意が入っているのに止まる場面が無いか",
+  "files": [
+    ".pending-changelog/ranking-program-mix.md",
+    "src/extension/content-entry.js",
+    "src/extension/popup-entry.js",
+    "src/extension/status-entry.js",
+    "src/extension/statusDeviceCred.js",
+    "src/extension/statusDeviceCred.test.js",
+    "src/lib/contribRankingMirror.js",
+    "src/lib/contribRankingMirror.test.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/phoneVoiceSender.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1435,
+      "log": "20261229-181014-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/content-entry.js",
+          "line": 15038,
+          "reason": "enqueueContribRankingMirror は前の Promise に次の書き込みを繋ぐ。中の chrome.storage.local.get(15085) と set(15098) は runStorageOpWithTimeout を通さない。storageOpTimeout.js:9 は、この storage が settle しないと直列チェーンが永久に止まり時刻表示も止まったままになると書いている。lv の順位も同じ列で書くので、一度止まると以降の順位と capturedAt は更新されない。",
+          "handled": "直した: 順位の保存待ちに上限を付け、返ってこなくても次の順位を書く(enqueueContribRankingMirror の runStorageOpWithTimeout)。試験 contribRankingMirror.test.js は直す前に赤。"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/status-entry.js",
+          "line": 628,
+          "reason": "onUploadConfig が refreshUploadConfigCache を世代確認なしで呼ぶ。refreshDeviceCredCache は読み取り中の知らせを _credNotices で捨てる(statusDeviceCred.js:47)が、こちらは timeout か例外で _uploadConfigCache の ingestKey と viewToken を空にする(3721)。setUploadConfig が先に書いた鍵(3734)も戻り、共有キーが欠け利用者鍵も無ければ resolvePublishCredentials は null(devicePublishCredentials.js:79)になる。_webPublishOptIn が true のまま uploadStatusSnapshot は 3776 で送信せず、キャッシュを戻す定期の読み直しは無い。",
+          "handled": "直した: 知らせに載っている値をそのまま使い、読み直さない。読んでいるあいだに変わったら読んだ値を捨てる(refreshUploadConfigCache)。試験 statusDeviceCred.test.js は直す前に赤。"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup-entry.js",
+          "line": 8039,
+          "reason": "番組IDが違うと giftThrowerPicks と adThrowerPicks を空にし番組IDを上書きする処理が、seq と liveId の打ち切り(8053・8054)より前にある。遅れて戻った古い lv の描画が今の picks を空にしてから return する。次の paint は await 前の renderStoryUserLane(8006) で空のギフト列・広告列を描く。",
+          "handled": "直した: 番組が替わったときの入れ替えを、追い越しの打ち切りより後に移した(paintStoryUserLaneCoalesced)。試験 contribRankingMirror.test.js は直す前に赤。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

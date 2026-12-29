@@ -185,6 +185,20 @@ export function videoArchiveFromCardWrap(wrap, opts = {}) {
 }
 
 /**
+ * storage に残ったカードを控えへ書き直すときの仕事。記録の鍵が付いたカードは null
+ * (全部の行は vrec: にあり、カードの直近だけを vc: へコピーしない)。
+ * YouTube のカードは videoArchiveFromCardWrap が外す。
+ * @param {any} wrap
+ * @param {{ nowMs?: number }} [opts]
+ * @returns {{ key: string, rows: any[] } | null}
+ */
+export function archiveJobForStoredVideoCard(wrap, opts = {}) {
+  if (!wrap || typeof wrap !== 'object') return null;
+  if (wrap.card && typeof wrap.card === 'object' && wrap.card.recordKey) return null;
+  return videoArchiveFromCardWrap(wrap, opts);
+}
+
+/**
  * 控えが上限を超えたときに消すもの。いちばん前に控えた動画から丸ごと消し、target まで戻す。
  *   いま書いた動画(keepKey)は最後まで残し、それだけで target を超えるときは、その動画の古いコメントから trimKeep 件消す。
  * @param {{ counts: Record<string, number>, lastAt?: Record<string, number>, keepKey?: string, cap?: number, target?: number }} input
