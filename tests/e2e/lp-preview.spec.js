@@ -30,7 +30,7 @@ test.describe('lp-preview', () => {
   test('SEOメタ: 主要キーワード (応援コメント / 取りこぼしにくく / Chrome 拡張) が description に入る', async ({ page }) => {
     await page.goto(lpHref, { waitUntil: 'domcontentloaded' });
 
-    await expect(page).toHaveTitle(/取りこぼしにくく、あとから育つコメント記録へ/);
+    await expect(page).toHaveTitle(/応援の順位が配信中に分かる/);
 
     // v0.1.248: description を v0.1.236-247 進捗反映に最新化 (Phase 5-1 PR #69)。
     // long-lasting な核キーワード (応援コメント / 取りこぼしにくく / Chrome 拡張) を expect。
