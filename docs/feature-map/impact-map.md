@@ -884,6 +884,7 @@
 | `src/lib/comparableCaptureRate.js` | 2 | 状態速報ページ / Web版 状態(スマホ) |
 | `src/lib/concurrentCalibrationLog.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/consoleErrorBuffer.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
+| `src/lib/contribRankingMirror.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/copyTextWithFallback.js` | 2 | コメビュ(別窓) / 状態速報ページ |
 | `src/lib/crowdRasterizer.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/lib/deviceAuth.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
@@ -926,6 +927,7 @@
 | `src/lib/ndgrLiveFollow.js` | 2 | 記録エンジン(watchページ常駐) / Web版 追憶のきらめき ランキング(/live/) |
 | `src/lib/ndgrViewBasePick.js` | 2 | 記録エンジン(watchページ常駐) / ページ傍受 |
 | `src/lib/niconico/nicoVideoComments.js` | 2 | ページ傍受 / ポップアップ(応援レーン) |
+| `src/lib/niconicoInterceptLearn.js` | 2 | ページ傍受 / ポップアップ(応援レーン) |
 | `src/lib/nicoUserProfileApi.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/nicoUserProfilePage.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/northStarLaneReason.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
@@ -1225,6 +1227,7 @@
 | `src/lib/currentLiveIdOrigin.js` | 1 | 状態速報ページ |
 | `src/lib/customSoundDiag.js` | 1 | 状態速報ページ |
 | `src/lib/customSoundPreset.js` | 1 | 状態速報ページ |
+| `src/lib/dailyStop.js` | 1 | 状態速報ページ |
 | `src/lib/deepExportPolicy.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/deepHarvestReason.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/devMonitorAvatarStats.js` | 1 | ポップアップ(応援レーン) |
@@ -1430,7 +1433,6 @@
 | `src/lib/niconico/nicoVideoMarketingSource.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconico/nicoVideoVenueHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconico/nicoVideoWatchCard.js` | 1 | ポップアップ(応援レーン) |
-| `src/lib/niconicoInterceptLearn.js` | 1 | ページ傍受 |
 | `src/lib/nicoUserFollowingApi.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/nlMainScrollReveal.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/noActiveWatchDecision.js` | 1 | ポップアップ(応援レーン) |

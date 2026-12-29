@@ -41,6 +41,11 @@ describe('★埋め込みを再開してよい根拠が生きているか', () =
     expect(backgroundSrc.slice(at, at + 220)).toMatch(/if \(AUTOPATROL_KILL_SWITCH\) return false;/);
   });
 
+  it('止めてある自動巡回の設定を、横の欄にも状態の画面にも出さない(プライバシーポリシーの「裏で別の放送を見に行かない」と食い違う)', () => {
+    expect(read('extension/popup.html')).toMatch(/<label for="autopatrolEnabled"[^>]* hidden>/);
+    expect(read('extension/status.html')).toMatch(/<button id="btnAutopatrolToggle"[^>]* hidden>/);
+  });
+
   it('★根拠②: 埋め込みは受動ビュー(dock=status)で開く', () => {
     // 受動ビュー = 書かない/注入しない/fetch しない（inlineModeFlags.js の定義）。
     expect(flagsSrc).toMatch(/passive: inline && \(dock === 'status' \|\| dock === 'liveview'\)/);
