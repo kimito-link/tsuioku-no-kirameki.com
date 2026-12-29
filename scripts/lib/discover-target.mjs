@@ -28,7 +28,8 @@ async function pick(ctx, t, urlOverrides, foundUrls) {
   try {
     await p.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await p.waitForTimeout(t.listWaitMs ?? 5000);
-    const hit = (await p.$$eval('a[href]', (as) => as.map((a) => a.href))).find((h) => isTargetLink(t, h) && h !== foundUrls.get(t.fromLive)); // 録画の一覧の先頭には、いまの配信が並ぶことがある
+    // この比較が実際に除くのは、ライブと録画が同じ URL の形のサービス(ツイキャス)だけ。録画の一覧の先頭に、いまの配信が並ぶことがある
+    const hit = (await p.$$eval('a[href]', (as) => as.map((a) => a.href))).find((h) => isTargetLink(t, h) && h !== foundUrls.get(t.fromLive));
     return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${listUrl})` };
   } catch (e) {
     return { url: null, how: `一覧が開けない: ${String(e.message || e).slice(0, 80)}` };

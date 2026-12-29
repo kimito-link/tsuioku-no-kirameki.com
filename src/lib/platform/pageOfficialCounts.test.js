@@ -9,7 +9,7 @@ import { parseMxMovieInfo } from '../mixch/mxMovieCommentFeed.js';
 import { readTcPageInfo } from '../twitcasting/tcPageInfo.js';
 import { createTwVodCommentSeed } from '../twitch/twVodCommentSeed.js';
 import { likesLabelFor } from '../videoWatch/videoOfficialMetrics.js';
-import { videoTopStatsModel } from '../videoWatch/videoTopStats.js';
+import { videoTopStatsHtml, videoTopStatsModel } from '../videoWatch/videoTopStats.js';
 import { buildVodVideoWatchCardModel } from '../videoWatch/videoWatchCard.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 import { createWwArchiveCommentSeed } from '../whowatch/wwArchiveSeed.js';
@@ -53,6 +53,37 @@ describe('録画・動画', () => {
       + '<li class="tw-user-nav2-secondary-item"><a href="/abc/backers/">サポーター<span class="tw-user-nav-list-count">1.3k</span></a></li>';
     expect(readTcPageInfo(document, 'abc').stats).toMatchObject({ totalViews: 206, commentTotal: 103 });
     expect(topStats({ platform: 'twitcasting', videoId: '510', ownerId: 'abc' })).toMatchObject({ views: 206, コメント: 103, サポーター: 1300 });
+  });
+  it('ツイキャスの録画: 縮めたサポーター数は万人、細かい数はそのまま', () => {
+    const page = { platform: 'twitcasting', videoId: '510', ownerId: 'abc' };
+    const supporter = (countText) => {
+      document.body.innerHTML = '<div id="comment-list-app" data-movie-id="510"></div>'
+        + '<li class="tw-user-nav2-secondary-item"><a href="/abc/backers/">サポーター<span class="tw-user-nav-list-count">' + countText + '</span></a></li>';
+      const read = readVodWatchDom(document, page);
+      const card = buildVodVideoWatchCardModel({ ...page, videoAuthors: read.authors, facts: read.facts, broadcasterCount: read.broadcasterCount });
+      const chip = videoTopStatsModel(card)?.chips.find((c) => c.label === 'サポーター');
+      return { value: chip?.value, html: videoTopStatsHtml(card) };
+    };
+    const rounded = supporter('44.2k');
+    expect(rounded.value).toBe('4.42万人');
+    expect(rounded.html).toContain('4.42万人');
+    const exact = supporter('1,234');
+    expect(exact.value).toBe(1234);
+    expect(exact.html).toContain('1,234');
+    const followers = buildVodVideoWatchCardModel({
+      platform: 'whowatch',
+      videoId: '1',
+      facts: { followers: 44200 },
+      broadcasterCount: { count: 44200, rounded: true, raw: '44.2k' },
+    });
+    expect(videoTopStatsModel(followers)?.chips.find((c) => c.key === 'followers')?.value).toBe('4.42万人');
+    const followersExact = buildVodVideoWatchCardModel({
+      platform: 'whowatch',
+      videoId: '1',
+      facts: { followers: 1234 },
+      broadcasterCount: { count: 1234, rounded: false },
+    });
+    expect(videoTopStatsModel(followersExact)?.chips.find((c) => c.key === 'followers')?.value).toBe(1234);
   });
   it('ふわっち: 過去の配信のコメント数・アイテム数・フォロワー数', async () => {
     document.body.innerHTML = '<div class="follow"><span class="label">フォロー</span><span class="number">1,913</span></div><div class="follower"><span class="label">フォロワー</span><span class="number">7,209</span></div>';
