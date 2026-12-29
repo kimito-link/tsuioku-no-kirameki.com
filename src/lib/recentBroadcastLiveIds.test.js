@@ -5,7 +5,7 @@ import {
   listBroadcastSessionSummaryForLive,
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
-import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
+import { listRecentUniqueBroadcastLiveIds, sortLiveIdsByFirstSeen } from './recentBroadcastLiveIds.js';
 
 const NOW = Date.UTC(2026, 11, 23);
 const MIN = 60_000;
@@ -30,6 +30,20 @@ const program = (liveId, end, n) =>
   Array.from({ length: n }, (_, i) => ({ liveId, capturedAt: end - i * MIN }));
 
 afterEach(() => vi.restoreAllMocks());
+
+describe('sortLiveIdsByFirstSeen', () => {
+  it('古い配信を見返したあとでも、記録を始めた時刻の新しい順に並べる', async () => {
+    const db = await dbWith([
+      ...program('lv1', NOW - 60 * DAY, 3),
+      ...program('lv2', NOW - 30 * DAY, 3),
+      ...program('lv3', NOW - 2 * DAY, 3),
+      { liveId: 'lv1', capturedAt: NOW }
+    ]);
+    const lastSeen = await listRecentUniqueBroadcastLiveIds(db);
+    expect(lastSeen).toEqual(['lv1', 'lv3', 'lv2']);
+    expect(await sortLiveIdsByFirstSeen(db, ['lv0', ...lastSeen])).toEqual(['lv3', 'lv2', 'lv1', 'lv0']);
+  });
+});
 
 describe('listRecentUniqueBroadcastLiveIds', () => {
   it('何日・何か月も空いた番組も新しい順に返す', async () => {

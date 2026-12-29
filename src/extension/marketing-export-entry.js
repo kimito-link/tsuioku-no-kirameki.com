@@ -74,7 +74,7 @@ import { fetchKokenGiftHistoryViaExtension } from '../lib/kokenGiftHistoryFetchC
 import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableSection.js';
 import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { latestBroadcastSessionRows, splitPastBroadcastPrograms } from '../lib/broadcastSessionRows.js';
-import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
+import { listRecentUniqueBroadcastLiveIds, sortLiveIdsByFirstSeen } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
@@ -1110,6 +1110,7 @@ async function runExport(lid, readPartOnly = false) {
               },
             });
           }
+          sameLiveIds = await sortLiveIdsByFirstSeen(sumDb, sameLiveIds);
           earlierBroadcasts = await readEarlierBroadcasts(sameLiveIds, {
             beforeAtMs: startedAtOfComments(comments),
             limit: pastLimit,

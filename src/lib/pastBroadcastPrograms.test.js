@@ -127,6 +127,23 @@ describe('readEarlierBroadcasts(過去の配信と比べる・番組で数える
   });
 });
 
+describe('readEarlierBroadcasts(ch… の古い週で枠を埋めない)', () => {
+  it('今の配信が ch… でも、後ろにある新しい配信を読む', async () => {
+    const watched = {
+      [CH]: [...program(CH, '2026-11-01T21:00:00', 1, 'oldweek'), ...program(CH, '2026-12-22T21:00:00', 1, 'thisweek')],
+      lv349000001: program('lv349000001', '2026-12-01T20:00:00', 1, 'filler'),
+      lv349000099: program('lv349000099', '2026-12-20T20:00:00', 1, 'newer')
+    };
+    const out = await readEarlierBroadcasts(['lv349000001', 'lv349000099'], {
+      beforeAtMs: jst('2026-12-22T21:00:00'),
+      limit: 2,
+      readComments: async (id) => watched[id] || [],
+      currentLiveId: CH
+    });
+    expect(out.map((b) => b.liveId)).toEqual(['lv349000099', 'lv349000001']);
+  });
+});
+
 describe('compactBroadcastLabel(グラフの軸の短い名前)', () => {
   it('日付付きの名前は日付を残す(キーの側を切る)', () => {
     expect(compactBroadcastLabel('ch2525 12/15')).toBe('ch2525 12/15');

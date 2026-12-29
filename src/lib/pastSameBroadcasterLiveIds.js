@@ -182,14 +182,17 @@ export async function readEarlierBroadcasts(liveIds, { beforeAtMs, limit, readCo
   /** @type {{ liveId: string, comments: C[], startedAt: number }[]} */
   const out = [];
   let next = 0;
-  while (out.length < limit && next < ids.length) {
-    const batch = ids.slice(next, next + limit - out.length);
+  let found = 0; // ch… は1つの鍵に何週も入っているので数えない(古い週が枠を埋めると、後ろの新しい配信を読まずに終わる)
+  while (found < limit && next < ids.length) {
+    const batch = ids.slice(next, next + limit - found);
     next += batch.length;
     const lists = await Promise.all(batch.map(readComments));
     const read = batch.map((liveId, i) => ({ liveId, comments: Array.isArray(lists[i]) ? lists[i] : [] }));
     for (const b of splitPastBroadcastPrograms(read, current)) {
       const startedAt = startedAtOfComments(b.comments);
-      if (startedAt && (!beforeAtMs || startedAt < beforeAtMs)) out.push({ ...b, startedAt });
+      if (!startedAt || (beforeAtMs && startedAt >= beforeAtMs)) continue;
+      out.push({ ...b, startedAt });
+      if (!b.liveId.toLowerCase().startsWith('ch')) found += 1;
     }
   }
   return out

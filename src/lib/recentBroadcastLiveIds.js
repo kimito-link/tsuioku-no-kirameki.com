@@ -49,3 +49,26 @@ export async function listRecentUniqueBroadcastLiveIds(db, opts = {}) {
   );
   return [...seen];
 }
+
+/**
+ * liveId を、記録を始めた時刻の新しい順に並べる(コメントは読まない)。
+ * 一覧は最後に見た順なので、古い配信を見返したあとは新しい配信が後ろに回る。読む本数を絞る前に並べ直す。
+ * 要約の行が無い配信は後ろ(受け取った順のまま)。
+ * @param {IDBDatabase} db
+ * @param {readonly string[]} liveIds
+ * @returns {Promise<string[]>}
+ */
+export async function sortLiveIdsByFirstSeen(db, liveIds) {
+  const index = db.transaction(BROADCAST_SUMMARY_STORE, 'readonly').objectStore(BROADCAST_SUMMARY_STORE).index('byLiveCaptured');
+  const rows = await Promise.all(
+    liveIds.map(
+      (id) =>
+        new Promise((resolve, reject) => {
+          const req = index.openKeyCursor(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]));
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => resolve({ id, at: req.result ? Number(/** @type {any} */ (req.result.key)[1]) : 0 });
+        })
+    )
+  );
+  return rows.sort((a, b) => b.at - a.at).map((r) => r.id);
+}
