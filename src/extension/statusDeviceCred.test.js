@@ -41,6 +41,7 @@ describe('statusDeviceCred(拡張側の利用者ごとの鍵・v0.1.1731)', () =
   });
 
   it('★同意 ON・鍵なしなら1回だけもらって保存し、その鍵で送れる', async () => {
+    store.nls_web_publish_opt_in = true;
     mod.maybeRegisterDevice({ optedIn: true, uploadCfg: { appOrigin: ORIGIN } });
     mod.maybeRegisterDevice({ optedIn: true, uploadCfg: { appOrigin: ORIGIN } }); // 取得中=二重に行かない
     await flush();

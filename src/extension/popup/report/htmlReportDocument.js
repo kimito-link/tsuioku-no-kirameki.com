@@ -89,6 +89,7 @@ import {
   HTML_REPORT_AGGREGATE_ROOM_CAP,
   HTML_REPORT_HEAVY_COMMENT_THRESHOLD
 } from '../../../lib/reportCommentsTableSection.js';
+import { withReportMoneyText } from '../../../lib/reportMoneyText.js';
 import { escapeHtml, escapeAttr } from '../../../lib/htmlEscape.js';
 import { visibleCharLength } from '../../../lib/htmlText.js';
 import {
@@ -343,6 +344,7 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, FOLLOWING_FETCH
  * コメントの多い人から順にフォロー一覧を読み、map に足して保存する。
  * @param {{ userId: string, commentCount: number }[]} stats
  * @param {Record<string, import('../../../lib/commenterFollowingListCache.js').CommenterFollowingListEntry>} map
+ * @returns {Promise<boolean>} このあとも問い合わせを続けてよいか(やめた・断られたら false)
  */
 async function readFollowingLists(stats, map) {
   const deadline = Date.now() + FOLLOWING_LISTS_BUDGET_MS;
@@ -352,21 +354,25 @@ async function readFollowingLists(stats, map) {
     forceRetryStatuses: ['error', 'login_required']
   });
   let misses = 0;
+  let refused = false;
   for (const uid of uids) {
     const left = deadline - Date.now();
     if (left <= 0 || misses >= FOLLOWING_FETCH_MAX_MISSES) break;
     // 読んでいる間に、ほかのタブで「調べるのをやめる」が押されたら、そこで止める
-    if (!(await hasFollowTasteConsent())) return;
+    if (!(await hasFollowTasteConsent())) return false;
     const resp = await askServiceWorker({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, left);
-    if (resp?.status === 429) break;
+    if (resp?.status === 429) {
+      refused = true;
+      break;
+    }
     misses = resp?.ok === true ? 0 : misses + 1;
     const entry = buildFollowingListEntryFromFetchResponse(resp, Date.now());
     if (entry) upsertFollowingListEntry(map, uid, entry);
     await pause();
   }
-  if (uids.length && (await hasFollowTasteConsent())) {
-    await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
-  }
+  if (!(await hasFollowTasteConsent())) return false;
+  if (uids.length) await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
+  return !refused;
 }
 
 /**
@@ -380,7 +386,7 @@ async function readFolloweeProfiles(followees) {
   const out = {};
   for (const { userId } of followees) {
     const left = deadline - Date.now();
-    if (left <= 0) break;
+    if (left <= 0 || !(await hasFollowTasteConsent())) break;
     // force: 10分の間引きに当たると、作り直したレポートで名前が消える
     const resp = await askServiceWorker({ type: NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, uid: userId, force: true }, left);
     const profile = resp?.ok === true ? normalizeNicoUserProfileResponse(resp.json) : null;
@@ -449,14 +455,15 @@ async function attachCommenterFollowingListToReport(
 
     const candidateUids = stats.map((s) => s.userId);
     if (opts?.fetchFollowingList) {
-      await readFollowingLists(stats, followingListMap);
-      report.commonFolloweeProfiles = await readFolloweeProfiles(
-        analyzeCommonFolloweesAmongCommenters(followingListMap, {
-          topN: COMMON_FOLLOWEES_SHOWN,
-          commenterUserIds: (report.allNumericCommenters || []).map((u) => String(u?.userId || '').trim()),
-          excludeUserId: broadcasterUid
-        })
-      );
+      if (await readFollowingLists(stats, followingListMap)) {
+        report.commonFolloweeProfiles = await readFolloweeProfiles(
+          analyzeCommonFolloweesAmongCommenters(followingListMap, {
+            topN: COMMON_FOLLOWEES_SHOWN,
+            commenterUserIds: (report.allNumericCommenters || []).map((u) => String(u?.userId || '').trim()),
+            excludeUserId: broadcasterUid
+          })
+        );
+      }
       // 途中でやめた人のレポートには、読めた分も入れない
       if (!(await hasFollowTasteConsent())) {
         for (const uid of Object.keys(followingListMap)) delete followingListMap[uid];
@@ -1019,7 +1026,7 @@ export async function buildHtmlReportDocument(
   const allCommentsCsvJson = reportCommentsCsv ? '' : await buildReportAllCommentsCsvJson(commentsForReport, { yieldFn: deps.yieldToBrowserPaint });
   const reportCsvFilename = `tsuioku-comments-${liveId || 'unknown'}.csv`;
   const commentsTableSectionHtml = buildReportCommentsTableSectionHtml({
-    comments: commentsForReport,
+    comments: withReportMoneyText(commentsForReport), // CSV は記録のまま
     ownRowCount: comments.length - commentsForReport.length,
     userKeyToResolvedThumb,
     identiconResolver: deps.getCachedAnonymousIdenticonDataUrl,

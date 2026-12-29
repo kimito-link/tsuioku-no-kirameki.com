@@ -82,7 +82,8 @@ export function mergeVideoRecordedRows(previous, incoming) {
 export function accumulatedVideoCard(previous, observed, rows, recordKey) {
   const prior = previous && previous.videoId === observed.videoId ? previous : null;
   // 空のときの案内は、いま読んだ結果だけ。前の「まだコメントがありません」を残すと、オフの知らせと並ぶ(2026-12-29 本物のリール)
-  const card = { ...prior, emptyHint: '', ...observed,
+  // 未読の返信の数も同じ。0 になったカードは数を持たないので、前の「あと N 件」を残さない
+  const card = { ...prior, emptyHint: '', unreadReplies: 0, ...observed,
     title: observed.title || prior?.title || '',
     viewCountText: observed.viewCountText || prior?.viewCountText || '',
     ownerName: observed.ownerName || prior?.ownerName || '',

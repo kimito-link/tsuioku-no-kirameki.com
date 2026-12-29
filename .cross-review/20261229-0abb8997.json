@@ -1,0 +1,77 @@
+{
+  "reviewedSha": "0abb89971851f33b5d753c20595dbd6bd9a9b829",
+  "base": "fce2ef3440b7474e743f852d5397fbeaf4cd3db8",
+  "at": "2026-12-29T12:44:08+00:00",
+  "fixedBy": "claude",
+  "what": "12/29 の直しの点検で見つけた不具合の直し。ニコ生の人の情報の合わせ方(名前と顔の取り違え)、スマホ共有を切ったときの止め方、1日の上限のあとの再開、動画コメントの自動読み込みの止め方、YouTube 録画の印付け、レポートの同意取り消しと金額の桁区切り",
+  "why": "別人の名前や顔が付く・共有を切っても送られる・翌日も止まったままになるのを防ぐため。Chrome ストアへ申請する前の見直し",
+  "focus": "この変更で新しく壊れる使い方。正しい名前や顔まで消えないか、共有を切る/入れるの順番や同時操作で鍵や投稿が残らないか、止めたはずの読み込みが動く/止めていないのに二度と動かない場面が無いか、YouTube の録画に誤って印が付かないか",
+  "files": [
+    ".pending-changelog/recheck-names-totals-consent.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/extension/content-entry.js",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js",
+    "src/extension/phonePost.wiring.test.js",
+    "src/extension/phonePostRelay.js",
+    "src/extension/popup/report/followingListStop.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/smartphoneFreshness.wiring.test.js",
+    "src/extension/status-entry.js",
+    "src/extension/statusDeviceCred.js",
+    "src/extension/statusDeviceCred.test.js",
+    "src/extension/statusSmartphoneCard.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/videoFeedStops.test.js",
+    "src/lib/commenterFollowingListConsent.wiring.test.js",
+    "src/lib/dailyStop.js",
+    "src/lib/interceptPersonAcrossBatches.test.js",
+    "src/lib/niconicoInterceptLearn.js",
+    "src/lib/phoneVoiceSender.js",
+    "src/lib/platform/marketingCurrencyTotalCards.test.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/publishStopAndResume.test.js",
+    "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/youtube/ytArchiveMarkAndSharedDb.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1126,
+      "log": "20261229-212518-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/igPostFeed.js",
+          "line": 286,
+          "reason": "返信が残っているとき、返信ボタンが無くコメントした人の `a[href=\"/ユーザー名/\"]` が文書のどこかにあるだけで `repliesShut` を true にする。このフラグは初期化以外で戻さない。親を読み終えたあとは `repliesLeft` と `canRead` が偽になり、`feedState` は `done: true` のまま `more()` が 358 行で即 return するため、コメント欄を開き直しても返信を二度と開かない。リールの投稿者名リンクでも成立する。",
+          "handled": "直した: 止めたあとも返信のボタンが画面に出てくれば続きを読む(repliesLeft が毎回ボタンを探す)。試験は videoFeedStops.test.js の「あとでボタンが出れば返信の続きを読む」"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/statusDeviceCred.js",
+          "line": 121,
+          "reason": "同意が true と読んだ直後の `storage.set` は `REGISTER_LOCK` の外にある `deleteDeviceOnServer` と並行する。OFF 側は 165 行で `_cred` も storage もまだ無いと true を返してサーバーを消さず、その後 121–122 行が発行済みの鍵を storage と `_cred` に書く。共有を切ったあとも鍵が残る。",
+          "handled": "直した: 鍵を保存したあとに同意を読み直す順にした。読む前に切られていればこちらが消し、読んだあとに切られれば切った側が保存した鍵を見つけて消す。試験は publishStopAndResume.test.js の「鍵を保存している最中に OFF」"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/statusDeviceCred.js",
+          "line": 116,
+          "reason": "発行の POST のあと、同意の `get` が `runStorageOpWithTimeout`（1500ms）で reject すると 118 行の削除に進まず、126 行の catch が握りつぶす。ローカルに鍵が無いので、その後の OFF も 165 行で消す対象なしとして成功し、サーバーに発行済みの鍵が残る。",
+          "handled": "直した: 同意の読み出しや保存に失敗したら、発行された鍵をサーバーから消す。試験は publishStopAndResume.test.js の「同意を読めない」"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

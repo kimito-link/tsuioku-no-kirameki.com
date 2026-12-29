@@ -189,7 +189,7 @@ it('まだ届いていない返信の数を出す', () => {
 it('親コメントを読み終えたら、たたまれた返信を1つずつ開く。開くボタンが無くなったら終わる', async () => {
   const feed = createIgPostFeed({ onChange: () => {} });
   comments('100', [row('1', { replyCount: 2 }), row('2', { replyCount: 1 })], { hasMore: false, total: 9 });
-  document.body.innerHTML = '<button id="a">返信2件を見る</button><button id="b">1件の返信をすべて見る</button><button id="c">返信する</button>';
+  document.body.innerHTML = '<a href="/u1/">u1</a><button id="a">返信2件を見る</button><button id="b">1件の返信をすべて見る</button><button id="c">返信する</button>';
   const pressed = [];
   for (const id of ['a', 'b', 'c']) document.getElementById(id)?.addEventListener('click', () => pressed.push(id));
   document.getElementById('a')?.addEventListener('click', () => setTimeout(() => comments('', [row('3', { parentId: '1' })], { hasMore: null, total: null }), 100));

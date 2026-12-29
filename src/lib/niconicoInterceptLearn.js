@@ -2,7 +2,7 @@
  * page-intercept が JSON から拾う userId / nickname / avatar / commentNo の走査（純関数）
  * MAIN world の IIFE から import してバンドルされる。
  */
-import { isDifferentPersonId, pickStrongerUserId } from './userIdPreference.js';
+import { isDifferentPersonId, pickStrongerUserId, userIdObservationStrength } from './userIdPreference.js';
 
 /**
  * @typedef {{ no: string, uid: string, name: string, av: string }} InterceptEnqueueSignal
@@ -140,6 +140,17 @@ function firstInterceptUid(rec) {
 }
 
 /**
+ * 匿名のIDに付いた仮の名前「匿名」は、数字のIDの人の名前にしない。
+ * @param {unknown} name
+ * @param {unknown} nameUid その名前と一緒に届いたID
+ * @param {unknown} uid 名前を付ける相手のID
+ */
+export function interceptNameForUid(name, nameUid, uid) {
+  const s = String(name ?? '').trim();
+  return s === '匿名' && userIdObservationStrength(nameUid) < userIdObservationStrength(uid) ? '' : s;
+}
+
+/**
  * 同じコメント番号へ、あとから届いた名前と顔を足す。
  * 違う人のIDなら、前の人の名前と顔は残さない。同じ人なら、確かなほうのIDを残して空欄を埋める。
  * @param {{ uid?: string, name?: string, av?: string }|null|undefined} prev
@@ -156,9 +167,10 @@ export function mergeInterceptPersonFields(prev, next) {
   if (isDifferentPersonId(prevUid, nextUid)) {
     return { uid: nextUid, name: nextName, av: nextAv };
   }
+  const uid = pickStrongerUserId(prevUid, nextUid);
   return {
-    uid: pickStrongerUserId(prevUid, nextUid),
-    name: nextName || prevName,
+    uid,
+    name: interceptNameForUid(nextName, nextUid || uid, uid) || interceptNameForUid(prevName, prevUid || uid, uid),
     av: nextAv || prevAv
   };
 }
