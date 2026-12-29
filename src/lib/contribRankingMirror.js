@@ -7,6 +7,7 @@
  */
 
 import { isBroadcastId } from './broadcastUrl.js';
+import { toEpochMs } from './timeAuthority.js';
 
 /**
  * @param {unknown} value
@@ -88,7 +89,7 @@ export function nextContribRankingMirror(prev, incoming) {
   /** @returns {Record<string, unknown>} */
   const keepPrev = () => ({
     rows: prevRows,
-    capturedAt: finiteNumber(prevObj?.capturedAt) ?? finiteNumber(inc.capturedAt) ?? Date.now(),
+    capturedAt: toEpochMs(prevObj?.capturedAt) || toEpochMs(inc.capturedAt) || Date.now(),
     liveId: tabId || String(prevObj?.liveId ?? '').trim().toLowerCase(),
     lastOk: prevObj?.lastOk === true,
     lastStatus: statusOrNull(prevObj?.lastStatus),
@@ -99,7 +100,7 @@ export function nextContribRankingMirror(prev, incoming) {
     if (current && programLvsAreDifferentBroadcasts(prevProgram, current)) {
       return {
         rows: [],
-        capturedAt: finiteNumber(inc.capturedAt) ?? Date.now(),
+        capturedAt: toEpochMs(inc.capturedAt) || Date.now(),
         liveId: tabId,
         lastOk: prevObj?.lastOk === true,
         lastStatus: statusOrNull(prevObj?.lastStatus),
@@ -115,7 +116,7 @@ export function nextContribRankingMirror(prev, incoming) {
     const programLv = active || prevProgram;
     return {
       rows: incomingRows,
-      capturedAt: finiteNumber(inc.capturedAt) ?? Date.now(),
+      capturedAt: toEpochMs(inc.capturedAt) || Date.now(),
       liveId: tabId,
       lastOk: inc.lastOk === true,
       lastStatus: statusOrNull(inc.lastStatus),
@@ -127,7 +128,7 @@ export function nextContribRankingMirror(prev, incoming) {
   if (unlabeledChannel || programLvsAreDifferentBroadcasts(prevProgram, active)) {
     return {
       rows: [],
-      capturedAt: finiteNumber(inc.capturedAt) ?? Date.now(),
+      capturedAt: toEpochMs(inc.capturedAt) || Date.now(),
       liveId: tabId,
       lastOk: inc.lastOk === true,
       lastStatus: statusOrNull(inc.lastStatus),
@@ -138,7 +139,7 @@ export function nextContribRankingMirror(prev, incoming) {
   return {
     rows: prevRows,
     // 前の人を残すときは、その人たちを取った時刻のまま(古い順位を「いま取れた」と見せない)。
-    capturedAt: (prevRows.length > 0 ? finiteNumber(prevObj?.capturedAt) : null) ?? finiteNumber(inc.capturedAt) ?? Date.now(),
+    capturedAt: (prevRows.length > 0 && toEpochMs(prevObj?.capturedAt)) || toEpochMs(inc.capturedAt) || Date.now(),
     liveId: tabId,
     lastOk: inc.lastOk === true,
     lastStatus: statusOrNull(inc.lastStatus),
@@ -160,7 +161,7 @@ export function contribRankingMirrorChanged(prev, next) {
     const v = value && typeof value === 'object' ? /** @type {Record<string, unknown>} */ (value) : {};
     return {
       rows: Array.isArray(v.rows) ? v.rows : [],
-      capturedAt: finiteNumber(v.capturedAt),
+      capturedAt: toEpochMs(v.capturedAt),
       liveId: String(v.liveId ?? '').trim().toLowerCase(),
       programLv: normalizeProgramLv(v.programLv),
       lastOk: v.lastOk === true,

@@ -626,7 +626,7 @@ async function bootstrap() {
   // ★v0.1.1242(BLOCKING-1): WEB公開の同意フラグを最初に読む(既定OFF)。これより前に自動送信が走ることはない(初期値 false)。
   //   読んだあとに別の画面で切られても、開いたままの送信担当がすぐ止まるようにする。
   const noticedOptIn = followPublishSettings({ getDefaultOrigin: () => getUploadConfig().appOrigin, onUploadConfig: () => void refreshUploadConfigCache(), onOptIn: (on) => { _webPublishOptIn = on; if (!on) void _phoneVoice.tick({ wanted: false }); } });
-  _webPublishOptIn = (await refreshWebPublishOptInCache(), noticedOptIn() ?? _webPublishOptIn); // 読んでいるあいだに届いた変更のほうが新しい
+  await refreshWebPublishOptInCache(); _webPublishOptIn = noticedOptIn() ?? _webPublishOptIn; // 読んでいるあいだに届いた変更のほうが新しい
   // ★v0.1.1245: 共有キーを storage から読む(ビルドに焼き込まない)。
   //   キャッシュ初期値は未設定なので、これより前に送信やURL提示が走ることはない。
   await refreshUploadConfigCache();
