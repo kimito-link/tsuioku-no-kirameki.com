@@ -110,3 +110,26 @@ describe('totalLastAggregated: 「最後の集計 〇〇」は今日でなけれ
     expect(src).not.toContain('esc(jstTime(data.at))');
   });
 });
+
+describe('totalPeriodNote: 今週・今月の見出しも、去年の板なら年を付ける', () => {
+  const now = jst(2026, 12, 28, 21, 30);
+  it('最後の集計が去年の週なら「2025年12月22日(月)から」', () => {
+    expect(totalPeriodNote('week', '2025-12-22', jst(2025, 11, 20), jst(2025, 12, 25, 21), now)).toBe('2025年12月22日(月)から');
+  });
+  it('最後の集計が去年の月なら「2025年12月」', () => {
+    expect(totalPeriodNote('month', '2025-12', jst(2025, 11, 20), jst(2025, 12, 25, 21), now)).toBe('2025年12月');
+  });
+  it('年をまたぐ週(12/28 月曜から)を年明けに見たら年を付ける', () => {
+    expect(totalPeriodNote('week', '2026-12-28', jst(2026, 11, 20), jst(2027, 1, 2, 21), jst(2027, 1, 2, 21, 30))).toBe('2026年12月28日(月)から');
+  });
+  it('今年の板は今までどおり(年を付けない)', () => {
+    expect(totalPeriodNote('week', '2026-12-21', jst(2026, 11, 20), jst(2026, 12, 25, 21), now)).toBe('12月21日(月)から');
+    expect(totalPeriodNote('month', '2026-12', jst(2026, 11, 20), jst(2026, 12, 25, 21), now)).toBe('12月');
+    expect(totalPeriodNote('week', '2026-12-21', jst(2026, 11, 20))).toBe('12月21日(月)から');
+    expect(totalPeriodNote('month', '2026-12', jst(2026, 11, 20))).toBe('12月');
+  });
+  it('年は日本時間で数える(見ている今が日本の元日0時台なら新しい年)', () => {
+    expect(totalPeriodNote('month', '2026-12', jst(2026, 11, 20), jst(2026, 12, 31, 23, 55), jst(2027, 1, 1, 0, 5))).toBe('2026年12月');
+    expect(totalPeriodNote('month', '2026-12', jst(2026, 11, 20), jst(2026, 12, 31, 23, 55), jst(2026, 12, 31, 23, 59))).toBe('12月');
+  });
+});
