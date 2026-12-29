@@ -1276,6 +1276,7 @@
 | `src/lib/giftHistoryViewModel.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/giftItemlessHold.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/giftItemsMirror.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/giftLedgerItemLabel.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/giftMomentumAnalytics.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/giftPanelShape.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/giftQuickStatsHtml.js` | 1 | ポップアップ(応援レーン) |
