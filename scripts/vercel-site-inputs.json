@@ -389,6 +389,7 @@
     "src/lib/keyboardTypeDiagnostic.js",
     "src/lib/kick/kickApi.js",
     "src/lib/kick/kickChatParse.js",
+    "src/lib/kick/kkVodPause.js",
     "src/lib/kickLivestreams.js",
     "src/lib/kiramekiAwards.js",
     "src/lib/kiramekiAwardsSectionHtml.js",
