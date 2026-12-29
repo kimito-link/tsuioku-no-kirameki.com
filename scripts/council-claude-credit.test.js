@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  cycleBounds, budgetNow, spentThisCycle, unavailableReason, worstCaseUsd, costOfUsage, record, creditChat, seatPlan,
+  cycleBounds, budgetNow, spentThisCycle, unavailableReason, worstCaseUsd, costOfUsage, record, creditChat, seatPlan, withLedgerLock,
 } from './council-claude-credit.mjs';
 
 const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ccredit-')), 'ledger.jsonl');
@@ -117,6 +117,50 @@ describe('creditChat', () => {
     globalThis.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'rate limited' } }) });
     await expect(creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f })).rejects.toThrow(/429/);
     expect(spentThisCycle(new Date(), f)).toBe(0);
+  });
+  // 再レビュー(grok)[中]: 本体が読めない応答で予約を戻していた（請求されていても帳簿から消えた）。
+  it('応答の本体が読めないときは、予約を残す', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected end of JSON'); } });
+    await expect(creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f })).rejects.toThrow();
+    expect(spentThisCycle(new Date(), f)).toBeCloseTo(worstCaseUsd('claude-opus-5-6', 1, 1000), 4);
+  });
+  // 再レビュー(grok)[低]: 予約と精算の at が別だと、境目をまたいだ精算のマイナスだけが新しいサイクルに入り、残りが増えていた。
+  it('精算は予約と同じ at で書く', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    globalThis.fetch = async () => {
+      await new Promise((r) => setTimeout(r, 1100));
+      return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'a' }], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } }) };
+    };
+    await creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f });
+    const ats = fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l).at);
+    expect(ats).toHaveLength(2);
+    expect(ats[1]).toBe(ats[0]);
+  });
+  // 再レビュー(grok)[高]: 別プロセスの会議どうしは判定と予約の間に排他が無かった。
+  it('帳簿の lock を別の持ち主が握っている間は、判定も予約もしない', async () => {
+    process.env.ANTHROPIC_CREDIT_API_KEY = 'sk-ant-test';
+    const f = tmp();
+    fs.writeFileSync(f + '.lock', String(process.pid));
+    let called = false;
+    globalThis.fetch = async () => { called = true; return {}; };
+    const t0 = Date.now();
+    const p = creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f });
+    await expect(p).rejects.toThrow(/lock/);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(9000);
+    expect(called).toBe(false);
+    expect(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '').toBe('');
+  }, 20000);
+  it('lock は終われば消え、古く残った lock は取り直す', () => {
+    const f = tmp();
+    expect(withLedgerLock(f, () => 7)).toBe(7);
+    expect(fs.existsSync(f + '.lock')).toBe(false);
+    fs.writeFileSync(f + '.lock', 'x');
+    const old = new Date(Date.now() - 60000);
+    fs.utimesSync(f + '.lock', old, old);
+    expect(withLedgerLock(f, () => 8)).toBe(8);
   });
 });
 

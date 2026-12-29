@@ -106,12 +106,41 @@ export function costOfUsage(model, usage = {}) {
   return Math.round((inTok * p.in + (usage.output_tokens || 0) * p.out)) / 1e6;
 }
 
-export function record(cost, model, ok, file = ledgerPath(), kind) {
+export function nowAt() {
+  return new Date(Date.now() + JST_MS).toISOString().replace(/\.\d{3}Z$/, '+09:00');
+}
+
+/** 帳簿に1行足す。at を渡すとその時刻で書く（精算は予約と同じ at にし、サイクルの境目をまたいでも同じサイクルで相殺させる）。 */
+export function record(cost, model, ok, file = ledgerPath(), kind, at = nowAt()) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const at = new Date(Date.now() + JST_MS).toISOString().replace(/\.\d{3}Z$/, '+09:00');
   const rec = { at, cost_usd: Math.round((cost || 0) * 1e6) / 1e6, model, cwd: 'council', ok: !!ok };
   if (kind) rec.kind = kind;
   fs.appendFileSync(file, JSON.stringify(rec) + '\n');
+}
+
+const LOCK_WAIT_MS = 10000;
+const LOCK_STALE_MS = 30000;
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** 帳簿の判定と予約を、別のプロセスとも1本ずつにする（<帳簿>.lock を排他作成）。
+ *  取れないまま待ちが尽きたら呼ばない（上限が甘くなる側に倒さない）。持ち主が落ちて残った古い lock だけ消して取り直す。 */
+export function withLedgerLock(file, fn) {
+  const lock = file + '.lock';
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const until = Date.now() + LOCK_WAIT_MS;
+  let fd;
+  for (;;) {
+    try { fd = fs.openSync(lock, 'wx'); break; } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { if (Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS) { fs.unlinkSync(lock); continue; } } catch { continue; }
+      if (Date.now() > until) throw new Error(`claude-credit: 帳簿の lock（${lock}）が ${LOCK_WAIT_MS / 1000} 秒取れないので呼ばない`);
+      sleepSync(20);
+    }
+  }
+  try { return fn(); } finally {
+    fs.closeSync(fd);
+    try { fs.unlinkSync(lock); } catch { /* 既に無い */ }
+  }
 }
 
 /** 席の決め方（2026-12-29 別AIレビュー）。ANTHROPIC_API_KEY（従量・帳簿なし）と同じモデルでも、クレジットが使えるならクレジットの席を優先する。
@@ -126,15 +155,19 @@ export function seatPlan({ anthroKey, anthroModel, creditModel, creditWhy }) {
  * 戻り値は本文。失敗は例外（meeting.mjs の席の失敗として扱われる）。
  */
 export async function creditChat(model, prompt, system = '', timeoutMs = 180000, maxTokens = 1600, { file = ledgerPath(), onUsage } = {}) {
-  const why = unavailableReason({ model, file });
-  if (why) throw new Error('claude-credit: ' + why);
   const est = worstCaseUsd(model, String(prompt).length + String(system || '').length, maxTokens);
-  const cap = Math.min(MAX_USD_PER_CALL(), leftUsd(new Date(), file));
-  if (est > cap) throw new Error(`claude-credit: 見積もり $${est.toFixed(3)} が上限 $${cap.toFixed(2)} を超えるので呼ばない`);
   // 2026-12-29 別AIレビュー: 判定から記録までの間に、同時に走る呼び出し（COUNCIL_SAMPLES>1・並列の会議）が同じ残りで通り、上限を超えていた。
-  //  呼ぶ前に最悪の見積もりを帳簿へ「予約」として書く（判定と同じ同期の流れで、await を挟まない）。応答が来たら実額との差を書き戻す。
-  //  応答の前に失敗した（通信の例外・時間切れ）ときは、請求されたか分からないので予約を残す（上限が甘くなる側に倒さない）。
-  record(est, model, false, file, 'reserve');
+  //  判定と、最悪の見積もりの「予約」の書き込みを、帳簿の lock の中で1本ずつ行う（別プロセスの会議とも）。応答が来たら実額との差を書き戻す。
+  //  応答の前に失敗した（通信の例外・時間切れ）ときや、応答の本体が読めず請求額が分からないときは、予約を残す（上限が甘くなる側に倒さない）。
+  const reservedAt = withLedgerLock(file, () => {
+    const why = unavailableReason({ model, file });
+    if (why) throw new Error('claude-credit: ' + why);
+    const cap = Math.min(MAX_USD_PER_CALL(), leftUsd(new Date(), file));
+    if (est > cap) throw new Error(`claude-credit: 見積もり $${est.toFixed(3)} が上限 $${cap.toFixed(2)} を超えるので呼ばない`);
+    const at = nowAt();
+    record(est, model, false, file, 'reserve', at);
+    return at;
+  });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -150,12 +183,15 @@ export async function creditChat(model, prompt, system = '', timeoutMs = 180000,
     } catch (e) {
       throw new Error('claude-credit: 応答の前に失敗した（予約 $' + est.toFixed(3) + ' は帳簿に残す）: ' + (e?.message || e));
     }
-    const j = await r.json().catch(() => ({}));
+    let parsed = true;
+    const j = await r.json().catch(() => { parsed = false; return {}; });
     const cost = costOfUsage(model, j.usage);
     const text = (j?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
     const ok = r.ok && !j.error && !!text && j.stop_reason !== 'max_tokens';
-    // 応答が来たら予約を実額に直す。usage があれば失敗でも請求されているので実額、無ければ請求なし（予約を戻す）。
-    record((j.usage ? cost : 0) - est, model, ok, file, 'settle');
+    // 応答が来たら予約を実額に直す（予約と同じ at で書く）。usage があれば失敗でも請求されているので実額。
+    //  本体が読めて usage が無い（エラー応答）なら請求なしとして予約を戻す。本体が読めないときは請求額が分からないので予約を残す。
+    if (j.usage) record(cost - est, model, ok, file, 'settle', reservedAt);
+    else if (parsed) record(-est, model, ok, file, 'settle', reservedAt);
     if (onUsage) onUsage({ cost, usage: j.usage || null, stop: j.stop_reason || null });
     if (!r.ok || j.error) throw new Error('HTTP ' + r.status + ' ' + (j.error?.message || JSON.stringify(j).slice(0, 160)));
     if (!text) throw new Error('empty content');
