@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "b4981a77fcbb811fadc4448bbfac9ab0f7cd8376",
+  "base": "d51016adbac0e10b4ce7caa5a1ea758c68a503be",
+  "at": "2026-12-28T23:25:27+00:00",
+  "fixedBy": "claude",
+  "what": "ギフト深掘りの近似時刻の件数を、時刻の分析に使った近似の分だけ数える",
+  "why": "全員に時刻つきのギフトがあるのに「近似時刻 2件も参照」と出ていた",
+  "focus": "giftMomentumAnalytics.js の usedApproxEvents と注記",
+  "files": [
+    ".pending-changelog/marketing-gift-approx-count-used-only.md",
+    "src/lib/giftMomentumAnalytics.js",
+    "src/lib/giftMomentumApproxCount.test.js",
+    "tests/e2e/marketing-gift-approx-count.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
