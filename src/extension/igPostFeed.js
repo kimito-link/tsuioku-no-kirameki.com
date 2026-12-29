@@ -31,6 +31,8 @@ const AUTO_STEPS_PER_HOUR = 150;
 const HOUR_MS = 3_600_000;
 /** 続けて何も届かなければ、自分からは続けない */
 const AUTO_DRY_MAX = 2;
+/** 返信は、もう届いていて数が増えないことがある。続きより1回多く待つ */
+const AUTO_EMPTY_REPLIES_MAX = 3;
 /** コメント欄を下まで送ってから、読んでいた場所へ戻すまで。短いとページが続きを読み始めない */
 const SCROLL_HOLD_MS = 200;
 const REPLY_BUTTON_TEXT = /^(?:返信\d+件を見る|\d+件の返信をすべて見る|View (?:all )?\d+ repl(?:y|ies)|View replies \(\d+\))$/;
@@ -38,7 +40,7 @@ const MORE_BUTTON = 'svg[aria-label="他のコメントを見る"], svg[aria-lab
 
 /** @typedef {import('../lib/instagram/igParse.js').IgComment} IgComment */
 /** @typedef {import('../lib/instagram/igParse.js').IgPost} IgPost */
-/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean | null, total: number | null, loading: boolean, askedAt: number, signedOut: boolean, walled: boolean, steps: number, dry: number, repliesShut: boolean }} IgSlot */
+/** @typedef {{ rows: Map<string, IgComment>, hasMore: boolean | null, total: number | null, loading: boolean, askedAt: number, signedOut: boolean, walled: boolean, steps: number, dry: number, emptyReplies: number, repliesShut: boolean }} IgSlot */
 
 /** 古いものから捨てる @param {Map<string, any>} map */
 function trim(map) {
@@ -152,7 +154,7 @@ export function createIgPostFeed({ onChange }) {
   /** @param {string} mediaId */
   const slotOf = (mediaId) => {
     let s = slots.get(mediaId);
-    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: null, total: null, loading: false, askedAt: 0, signedOut: false, walled: false, steps: 0, dry: 0, repliesShut: false }));
+    if (!s) slots.set(mediaId, (s = { rows: new Map(), hasMore: null, total: null, loading: false, askedAt: 0, signedOut: false, walled: false, steps: 0, dry: 0, emptyReplies: 0, repliesShut: false }));
     trim(slots);
     return s;
   };
@@ -227,7 +229,7 @@ export function createIgPostFeed({ onChange }) {
   /** 人が押さなくても続けてよいか @param {IgSlot} s */
   const autoOk = (s) => {
     stepTimes = stepTimes.filter((t) => Date.now() - t < HOUR_MS);
-    return s.dry < AUTO_DRY_MAX && s.steps < AUTO_STEPS_PER_POST && stepTimes.length < AUTO_STEPS_PER_HOUR;
+    return s.dry < AUTO_DRY_MAX && s.emptyReplies < AUTO_EMPTY_REPLIES_MAX && s.steps < AUTO_STEPS_PER_POST && stepTimes.length < AUTO_STEPS_PER_HOUR;
   };
 
   /** ページがコメントを受け取るまで待つ */
@@ -281,11 +283,13 @@ export function createIgPostFeed({ onChange }) {
       // ページでコメントを読んでいる人の場所を動かさない
       if (Math.abs(box.scrollTop - bottom) < 2) box.scrollTop = was;
       await arrived;
-    } else if (replies) {
-      s.repliesShut = true; // 開くボタンが無い。残りの数は unreadReplies が言う
+    } else if (replies && known.some((r) => document.querySelector(`a[href="/${r.username}/"]`))) {
+      s.repliesShut = true; // コメント欄は出ているのに、開くボタンが無い。残りの数は unreadReplies が言う
     }
     const added = s.rows.size > before;
     s.dry = added || (button && replies) ? 0 : s.dry + 1;
+    if (added) s.emptyReplies = 0;
+    else if (button && replies) s.emptyReplies += 1;
     return added;
   };
 

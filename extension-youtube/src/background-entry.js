@@ -1240,6 +1240,14 @@ function pickBackfillVideo(summaries, state, now) {
   return best;
 }
 
+/**
+ * 最後まで読み終えたのに「アーカイブのチャットを読めた」印が無い配信(PR #2378 で付け始めた。それより前に読み終えた分には無い)。取り込みはもう走らないので、ここで付ける。
+ * @param {Record<string, any>} summaries
+ * @param {Record<string, any>} state
+ */
+const backfilledWithoutMark = (summaries, state) =>
+  Object.keys(state).filter((vid) => backfillStateOf(state, vid).status === 'done' && Number(summaries[vid]?.itemCount) > 0 && summaries[vid].chatReplay !== true);
+
 // 0.1.37 一回きりの片付け(りんく 2026-11-04 OK): 0.1.35 までは、配信を切り替えた瞬間にチャット欄に残っていた
 //   前の配信のコメントが新しい配信の記録に入っていた。実機で分かった1件(初音ミク ZcCrxy_B4fg → DaiGo GRvNsGECdtc・
 //   11:30:53 の最初の1秒に23件)だけを、見分けの条件(ytSwitchLeakCleanup.js)に当てはまる分に限って消す。
@@ -1955,6 +1963,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const summaries = await ensureSummaryMem();
       const state = data[KEY_BACKFILL_STATE] || {};
       const now = Date.now();
+      for (const done of backfilledWithoutMark(summaries, state)) {
+        summaries[done] = mergeYtStreamSummary(summaries[done], { videoId: done, chatReplay: true }, now);
+        await publishOneSummary(done, summaries[done]);
+      }
       const vid = pickBackfillVideo(summaries, state, now);
       if (!vid) return { videoId: '' };
       const prev = backfillStateOf(state, vid);

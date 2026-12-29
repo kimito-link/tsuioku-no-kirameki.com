@@ -450,12 +450,16 @@ export function createVenueVideoGrid(deps) {
     feedRetryStreak = 0;
     feedRetryAt = 0;
   };
+  const stopFeedByUser = () => {
+    feedUserStopped = true;
+    videoGridUserScrolled = false;
+  };
   /** 知らせが届くたび: 読み込み中を見たら覚える(頼んだ直後の「まだ始まっていない」と「0 件で終わった」を分ける) */
   const noteFeedChange = () => {
     const st = feedState();
     // 横の欄で「止める」が押されたときも、全部読む→途中 への変化で分かる
     const mode = String(st?.mode ?? '');
-    if (feedLastMode === 'all' && mode === '' && st?.hasMore === true && !st.error) feedUserStopped = true;
+    if (feedLastMode === 'all' && mode === '' && st?.hasMore === true && !st.error) stopFeedByUser();
     feedLastMode = mode;
     if (feedAskLoaded < 0) return;
     if (st && st.loading) feedSawLoading = true;
@@ -947,6 +951,7 @@ export function createVenueVideoGrid(deps) {
       if (now - lastAutoAt < FEED_GAP_MS) { kickAuto(FEED_GAP_MS - (now - lastAutoAt)); return; }
       lastAutoAt = now;
       askFeedMore(now, !asked);
+      if (feedState()?.auto === false) videoGridUserScrolled = false; // 自動の上限を超えたら、送るたびに1回だけ
       kickAuto(VIDEO_GRID_FEED_WAIT_MS); // 知らせが 1 つも来なくても、待ちすぎたら 0 件として再試行する
     };
     let autoDueAt = 0;
@@ -1007,7 +1012,8 @@ export function createVenueVideoGrid(deps) {
       e.stopPropagation();
       const mode = String(btn.getAttribute('data-vgrid-feed') || '');
       if (mode === 'all' || mode === 'stop' || mode === 'more') {
-        feedUserStopped = mode === 'stop';
+        if (mode === 'stop') stopFeedByUser();
+        else feedUserStopped = false;
         deps.commentFeed.request(mode);
       }
     });

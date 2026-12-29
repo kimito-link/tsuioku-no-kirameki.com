@@ -208,10 +208,11 @@ export function createPhoneVoiceSender(deps) {
         if (p.lv !== liveId || stopsAtStart !== stops) continue;
         const clip = { no: p.no, ogg: bytesToBase64(ogg) };
         const slot = quotaId();
+        const sentAt = now();
         const r = await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false);
         if (r === true) sent += 1;
         else counts.failed += 1;
-        if (r === 'quota') quota.stop(now(), slot);
+        if (r === 'quota') quota.stop(sentAt, slot);
         if (overQuota()) {
           counts.failed += pending.length;
           pending = [];

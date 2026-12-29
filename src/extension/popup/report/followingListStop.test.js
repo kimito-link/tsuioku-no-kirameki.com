@@ -7,6 +7,8 @@ import { KEY_COMMENTER_FOLLOWING_LIST_CACHE, KEY_COMMENTER_FOLLOWING_LIST_CONSEN
 let store;
 /** @type {string[]} */
 let asked;
+/** 一覧のほかの問い合わせ(名前とアイコン) @type {string[]} */
+let others;
 
 /** @param {(count: number) => object} answer 何人目かを受けて、service worker の返事を返す */
 function fakeChrome(answer) {
@@ -20,7 +22,10 @@ function fakeChrome(answer) {
     },
     runtime: {
       sendMessage: async (msg) => {
-        if (msg.type !== NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE) return { ok: false };
+        if (msg.type !== NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE) {
+          others.push(msg.uid);
+          return { ok: false };
+        }
         asked.push(msg.uid);
         return answer(asked.length);
       }
@@ -48,6 +53,7 @@ describe('フォロー一覧の読み取りを止める', () => {
     vi.useFakeTimers();
     store = { [KEY_COMMENTER_FOLLOWING_LIST_CONSENT]: '1' };
     asked = [];
+    others = [];
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -71,6 +77,29 @@ describe('フォロー一覧の読み取りを止める', () => {
     expect(report.followingListCoverage.readable).toBe(0);
     expect(JSON.stringify(report)).not.toContain('424242');
     expect(store).not.toHaveProperty(KEY_COMMENTER_FOLLOWING_LIST_CACHE);
+  });
+
+  it('やめたあと・429 で断られたあとは、名前とアイコンも引きに行かない', async () => {
+    const two = { ...listOk, userIds: ['424242', '424243'], totalCount: 2 };
+    fakeChrome(() => two);
+    await makeReport();
+    expect(others).toHaveLength(2);
+
+    others = [];
+    store = { [KEY_COMMENTER_FOLLOWING_LIST_CONSENT]: '1' };
+    asked = [];
+    fakeChrome((count) => {
+      if (count === 3) delete store[KEY_COMMENTER_FOLLOWING_LIST_CONSENT];
+      return two;
+    });
+    await makeReport();
+    expect(others).toEqual([]);
+
+    store = { [KEY_COMMENTER_FOLLOWING_LIST_CONSENT]: '1' };
+    asked = [];
+    fakeChrome((count) => (count < 3 ? two : { ok: false, status: 429, followingStatus: 'error' }));
+    await makeReport();
+    expect(others).toEqual([]);
   });
 
   it('429 は1人目で止める。403 は一覧を見せない人でも返るので、3人続いたら止める', async () => {

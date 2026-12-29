@@ -290,7 +290,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   }
   if (view.pageCountLabel && pageCount > 0) cards.push([view.pageCountLabel, `${pageCount.toLocaleString('ja-JP')}`]);
   for (const [cur, sum] of byCur) {
-    cards.push([CURRENCY_LABEL[cur] || `${cur} の合計（記録）`, String(sum)]);
+    cards.push([CURRENCY_LABEL[cur] || `${cur} の合計（記録）`, sum.toLocaleString('ja-JP')]);
   }
   if (view.id === 'youtube') {
     // YouTube で名前のある応援はジュエルのギフトだけ。スパチャの件数とは分けて、横の欄と同じ言葉で出す(v0.1.2227)

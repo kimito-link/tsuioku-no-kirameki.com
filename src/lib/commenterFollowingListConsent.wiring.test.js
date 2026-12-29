@@ -22,7 +22,7 @@ describe('フォロー一覧は同意があるニコ生の書き出しだけ', (
 
   it('一覧を読む所は、読む指定の中の1か所だけ', () => {
     expect(report.match(/await readFollowingLists\(/g)).toHaveLength(1);
-    expect(report).toMatch(/if \(opts\?\.fetchFollowingList\) \{\n\s+await readFollowingLists\(/);
+    expect(report).toMatch(/if \(opts\?\.fetchFollowingList\) \{\n\s+if \(await readFollowingLists\(/);
   });
 
   it('やめると、同意と読んだ一覧の両方を消す', () => {

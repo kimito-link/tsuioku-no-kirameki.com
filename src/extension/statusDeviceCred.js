@@ -112,6 +112,12 @@ export function maybeRegisterDevice(a) {
     if (!res.ok) return;
     const got = parseDeviceCred({ ...(await res.json()), appOrigin }, appOrigin);
     if (!got) return;
+    // 返事を待つ間に共有を切っていたら、届いた鍵は残さない
+    const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(KEY_WEB_PUBLISH_OPT_IN), STORAGE_TIMEOUT_MS);
+    if (bag?.[KEY_WEB_PUBLISH_OPT_IN] !== true) {
+      await requestDeviceDelete(got);
+      return;
+    }
     await chrome.storage.local.set({ [KEY_STATUS_DEVICE_CRED]: got });
     _cred = got;
   };
@@ -136,6 +142,13 @@ export async function forgetDeviceCred() {
   }
 }
 
+/** @param {import('../lib/devicePublishCredentials.js').DeviceCred} cred */
+const requestDeviceDelete = (cred) =>
+  fetch(deviceApiUrl(cred.appOrigin), {
+    method: 'DELETE',
+    headers: { 'x-device-id': cred.deviceId, 'x-write-key': cred.writeKey }
+  });
+
 /**
  * 同意 OFF: サーバーのデータを消してから鍵を捨てる。サーバーへの削除が失敗しても鍵は捨てる
  * (以後は送らない。サーバー側は24時間で消える・鍵の記録も30日で消える)。
@@ -152,10 +165,7 @@ export async function deleteDeviceOnServer(defaultOrigin) {
   if (!cred) return true;
   let ok = false;
   try {
-    const res = await fetch(deviceApiUrl(cred.appOrigin), {
-      method: 'DELETE',
-      headers: { 'x-device-id': cred.deviceId, 'x-write-key': cred.writeKey }
-    });
+    const res = await requestDeviceDelete(cred);
     ok = res.ok || res.status === 401; // 401 = もう記録が無い=消えている
   } catch {
     ok = false;

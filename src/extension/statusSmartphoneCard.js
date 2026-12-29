@@ -288,7 +288,12 @@ export function buildSmartphoneCard(deps) {
   cb.addEventListener('change', async () => {
     const next = cb.checked === true;
     const prevMode = deps.getCreds()?.mode;
-    await deps.setOptIn(next);
+    const saved = await deps.setOptIn(next);
+    if (!next && saved === false) {
+      renderUrl();
+      urlArea.textContent = 'OFF を保存できませんでした。もう一度 ON にしてから OFF にしてください。';
+      return;
+    }
     if (!next) {
       renderUrl();
       // 共有キー(開発者の診断用)の送信先は消さない=消したとは書かない(24時間で消える)。

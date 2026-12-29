@@ -349,19 +349,18 @@ async function refreshWebPublishOptInCache() {
   return _webPublishOptIn;
 }
 
-/** 同意フラグを保存してキャッシュも更新する。 */
+/** 同意フラグを保存してキャッシュも更新する。@param {boolean} next @returns {Promise<boolean>} 保存できたか(できなくても、OFF ならサーバーのデータは消す) */
 async function setWebPublishOptIn(next) {
   const value = next === true;
   _webPublishOptIn = value;
-  try {
-    await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value });
-    if (!value) await disablePhonePost(getPublishCredentials(getUploadConfig())); // v0.1.1734: スマホからのコメントも止める
-    if (!value) await disableFanLink(getPublishCredentials(getUploadConfig())); // v0.1.1823: ファンへの公開も止める
-    if (!value) await deleteDeviceOnServer(getUploadConfig().appOrigin); // v0.1.1731: 同意 OFF=サーバーの利用者データも消す(v0.1.1732: 消し終わってから画面に出す)
-  } catch {
-    /* best-effort: 保存に失敗してもキャッシュは反映済み(次回起動で既定OFFに戻る=安全側) */
+  const saved = await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value }).then(() => true, () => false);
+  if (!value) {
+    const cfg = getUploadConfig();
+    await disablePhonePost(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1734: スマホからのコメントも止める
+    await disableFanLink(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1823: ファンへの公開も止める
+    await deleteDeviceOnServer(cfg.appOrigin).catch(() => {}); // v0.1.1731: 同意 OFF=サーバーの利用者データも消す(v0.1.1732: 消し終わってから画面に出す)
   }
-  return value;
+  return saved;
 }
 
 /** 自動更新の一時停止フラグ。 */

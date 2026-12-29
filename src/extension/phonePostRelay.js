@@ -253,6 +253,7 @@ export function startPhonePostRelay(deps) {
       .map((/** @type {unknown} */ it) => parsePhonePostItem(JSON.stringify(it)))
       .filter(Boolean);
     for (const item of /** @type {import('../lib/phonePost.js').PhonePostItem[]} */ (items)) {
+      if (!deps.isOptedIn()) break; // 投稿している間に共有を切ったら、残りは放送へ流さない
       const r = await post(item.text, item.lv);
       const ack = r.ok
         ? { id: item.id, state: 'sent' }
