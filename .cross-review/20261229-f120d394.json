@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "f120d394630a75475bf8c1cc2de297e08c3e9ff2",
+  "base": "da904ec8ee9b1314e541e7714ea54f5414e6c764",
+  "at": "2026-12-29T00:50:52+00:00",
+  "fixedBy": "claude",
+  "what": "紹介ページの最初の画面と全部の機能の一覧",
+  "why": "絵が小さく、何の機能か読めなかった",
+  "focus": "書いてあることが拡張の動きと合っているか",
+  "files": [
+    ".cross-review/20261229-09d135ca.json",
+    ".cross-review/20261229-d80b2ca8.json",
+    "scripts/lp-feature-controls.json",
+    "src/lib/lpFeatureList.test.js",
+    "tests/e2e/lp-preview.spec.js",
+    "tsuioku-no-kirameki/assets/css/lp-sections.css",
+    "tsuioku-no-kirameki/assets/js/lp-moved.js",
+    "tsuioku-no-kirameki/assets/js/site-chrome-lp.js",
+    "tsuioku-no-kirameki/features.html",
+    "tsuioku-no-kirameki/index.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
