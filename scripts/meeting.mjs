@@ -40,7 +40,7 @@ import {
   orderSynthChain, shouldWaitAndRetry,
   SYNTH_MAX_TOKENS, buildSynthSystem, buildSynthPrompt, checkSynthAnswer, pickLeastIncomplete,
 } from './council-synth.mjs';
-import { creditChat, unavailableReason as creditUnavailableReason, DEFAULT_MODEL as CREDIT_DEFAULT_MODEL, CREDIT_SYNTH_MAX_TOKENS, CREDIT_ANSWER_MAX_TOKENS } from './council-claude-credit.mjs';
+import { creditChat, seatPlan as creditSeatPlan, unavailableReason as creditUnavailableReason, DEFAULT_MODEL as CREDIT_DEFAULT_MODEL, CREDIT_SYNTH_MAX_TOKENS, CREDIT_ANSWER_MAX_TOKENS } from './council-claude-credit.mjs';
 
 const args = process.argv.slice(2);
 let question = '';
@@ -463,7 +463,6 @@ for (const entry of LINEUP) {
 // キーを env に入れた日から自動で会議に降臨する（プランA・従量課金）。OpenAI 非互換なので専用 fetch。
 const ANTHRO = process.env.ANTHROPIC_API_KEY;
 const ANTHRO_MODEL = process.env.COUNCIL_CLAUDE_MODEL || 'claude-opus-5-5';
-if (ANTHRO) push(`anthropic/${ANTHRO_MODEL}`, 'cloud', (p, s, o) => anthropicChat(ANTHRO_MODEL, p, s, undefined, o?.minOutTokens || undefined));
 // 2026-12-29: Ultra の月 $200 API クレジット（ANTHROPIC_CREDIT_API_KEY）で Claude を統括・統合の席に座らせる。
 //  帳簿と上限は claude_credit.py と共有（council-claude-credit.mjs 冒頭）。上限に達した・鍵が無いときは席に着かず、
 //  統合は下の priority の次（groq/gpt-oss-120b → gemini-3.5-flash-lite → …）へ落ちる。ANTHROPIC_API_KEY は使わない。
@@ -473,9 +472,10 @@ const CREDIT_LABEL = `anthropic/${CREDIT_MODEL}`;
 {
   const why = creditUnavailableReason({ model: CREDIT_MODEL });
   if (why) console.error(`[claude-credit] ${CREDIT_LABEL} は席に着かない: ${why}`);
-  else if (!(ANTHRO && ANTHRO_MODEL === CREDIT_MODEL)) {
-    push(CREDIT_LABEL, 'cloud', (p, s, o) => creditChat(CREDIT_MODEL, p, s, 240000, o?.minOutTokens ? CREDIT_SYNTH_MAX_TOKENS : CREDIT_ANSWER_MAX_TOKENS));
-  }
+  // 同じモデルなら、帳簿と上限のあるクレジットの席を優先する（2026-12-29 別AIレビュー。seatPlan の注記）。
+  const seats = creditSeatPlan({ anthroKey: ANTHRO, anthroModel: ANTHRO_MODEL, creditModel: CREDIT_MODEL, creditWhy: why });
+  if (seats.anthro) push(`anthropic/${ANTHRO_MODEL}`, 'cloud', (p, s, o) => anthropicChat(ANTHRO_MODEL, p, s, undefined, o?.minOutTokens || undefined));
+  if (seats.credit) push(CREDIT_LABEL, 'cloud', (p, s, o) => creditChat(CREDIT_MODEL, p, s, 240000, o?.minOutTokens ? CREDIT_SYNTH_MAX_TOKENS : CREDIT_ANSWER_MAX_TOKENS));
 }
 // ローカル(オフライン保険・別頭脳・無料無制限)。MEETING_LOCAL_MODELS=csv で上書き可。
 // ※ glm-5.2:cloud は Ollama サブスク必須(無料は subscription エラー)のため不採用。

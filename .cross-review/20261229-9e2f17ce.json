@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "9e2f17ce2d32f2595d653bba0d0413c33274da78",
+  "base": "94cf97226f7e12be08ae827adb3768739a742d00",
+  "at": "2026-12-29T12:41:13+00:00",
+  "fixedBy": "claude",
+  "what": "API クレジットの帳簿に、呼ぶ前の予約と応答後の精算を入れ、同じモデルの従量席よりクレジット席を優先する",
+  "why": "#2326 の grok レビュー3件（同時呼び出しで上限超え・応答前の失敗が費用0・統合が帳簿なしの鍵で走る）を直す",
+  "focus": "予約と精算の合計が実額と一致するか・どの失敗経路でも上限が甘くならないか・鍵が漏れないか・claude_credit.py と帳簿の形が両立するか",
+  "files": [
+    ".cross-review/20261229-7f270c6a.json",
+    "scripts/council-claude-credit.mjs",
+    "scripts/council-claude-credit.test.js",
+    "scripts/meeting.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 826,
+      "log": "20261229-212642-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 132,
+          "reason": "132行の leftUsd と 137行の予約 record のあいだに排他が無い。91行は残りが1回上限（42行、既定 $0.50）以上なら通し、133行は見積もりがその上限以下なら呼ぶ。meeting.mjs:64 はクラウドの会議プロセスを無制限に並列起動できる。同時に通った各プロセスは同じ残り額のまま最大 $0.50 ずつ API を呼び、サイクル予算の超過は (プロセス数-1)×1回上限まで広がる。",
+          "handled": "直した: 判定と予約の書き込みを <帳簿>.lock の排他作成（withLedgerLock）の中で1本ずつ行う。別プロセス3本を同時に走らせて1本だけ呼ぶのを確かめた。lock が10秒取れなければ呼ばない。持ち主が落ちて30秒以上残った lock だけ取り直す"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 153,
+          "reason": "153行は r.json() の失敗を {} に替える。158行は j.usage が無いと (0−見積もり) を書き、予約を残りへ戻す。応答前の例外は 151行で予約を残す。本体が壊れて usage も請求額も読めない応答は、その予約が帳簿から消える。",
+          "handled": "直した: 本体が読めない応答では精算を書かず予約を残す。本体が読めて usage が無いエラー応答のときだけ予約を戻す"
+        },
+        {
+          "severity": "低",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 75,
+          "reason": "137行の予約と 158行の精算は別々の at を持ち、精算の cost_usd は実額から見積もりを引いた値である。予約の at だけが cycleBounds（56行）より前だと、75行は精算の差分だけを新サイクルに足す。83行はその合計を予算から引くので、新サイクルの残りは実額の見積もり分だけ予算より大きくなる。",
+          "handled": "直した: 精算は予約と同じ at で書くので、サイクルの境目をまたいでも同じサイクルの中で相殺される"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
