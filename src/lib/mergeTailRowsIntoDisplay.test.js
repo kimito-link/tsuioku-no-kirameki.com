@@ -242,4 +242,36 @@ describe('mergeTailRowsIntoDisplay の性質(乱数の本体とテールで確�
     expect(once.map((r) => r.text)).toEqual(['free 1', 'free 2', 'free 3']);
     expect(mergeTailRowsIntoDisplay(once, tail, { liveId: LV })).toBe(once);
   });
+
+  it('テール内に同じ番号の画面の行と印付きの通信の行(ndgrUpgrade)が両方あっても1行に畳み、印を残さない', () => {
+    const base = [
+      { id: 'c1', liveId: LV, commentNo: '1', text: 'one', userId: 'u1', capturedAt: T0 + 1000 }
+    ];
+    const dom4 = { id: 'c4', liveId: LV, commentNo: '4', text: 'abc', userId: 'u4', nickname: '画面名', capturedAt: T0 + 4000 };
+    const up4 = { id: 'c4u', liveId: LV, commentNo: '4', text: 'abc😀', userId: 'u4', vpos: 400, arrivalCapture: 'ndgr', ndgrUpgrade: true, capturedAt: T0 + 3900 };
+    const out = mergeTailRowsIntoDisplay(base, [dom4, up4], { liveId: LV });
+    expect(out).toHaveLength(2);
+    expect(out[1]).toMatchObject({ id: 'c4', commentNo: '4', text: 'abc😀', nickname: '画面名', vpos: 400 });
+    expect(out.some((r) => r.ndgrUpgrade === true)).toBe(false);
+  });
+
+  it('本体が空でもテール内の ndgrUpgrade を畳み、印を残さない', () => {
+    const dom4 = { id: 'c4', liveId: LV, commentNo: '4', text: 'abc', userId: 'u4', nickname: '画面名', capturedAt: T0 + 4000 };
+    const up4 = { id: 'c4u', liveId: LV, commentNo: '4', text: 'abc😀', userId: 'u4', vpos: 400, arrivalCapture: 'ndgr', ndgrUpgrade: true, capturedAt: T0 + 3900 };
+    const out = mergeTailRowsIntoDisplay([], [dom4, up4], { liveId: LV });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ id: 'c4', commentNo: '4', text: 'abc😀', nickname: '画面名', vpos: 400 });
+    expect(out.some((r) => r.ndgrUpgrade === true)).toBe(false);
+  });
+
+  it('画面の行が見つからない孤立した ndgrUpgrade 行は印を外して1行として残す', () => {
+    const base = [
+      { id: 'c1', liveId: LV, commentNo: '1', text: 'one', userId: 'u1', capturedAt: T0 + 1000 }
+    ];
+    const orphan = { id: 'c9u', liveId: LV, commentNo: '9', text: '孤立😀', userId: 'u9', vpos: 900, arrivalCapture: 'ndgr', ndgrUpgrade: true, capturedAt: T0 + 9000 };
+    const out = mergeTailRowsIntoDisplay(base, [orphan], { liveId: LV });
+    expect(out).toHaveLength(2);
+    expect(out[1]).toMatchObject({ id: 'c9u', commentNo: '9', text: '孤立😀', vpos: 900 });
+    expect(out[1].ndgrUpgrade).toBeUndefined();
+  });
 });

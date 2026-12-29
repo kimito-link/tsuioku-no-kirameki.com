@@ -342,7 +342,7 @@ describe('自動バックアップは、同じ番号の印付きの通信の行�
     expect(foldNdgrUpgradeRows).toBeTypeOf('function');
     expect(readFileSync(join(here, 'commentChunkStore.js'), 'utf8')).toContain('rows: foldNdgrUpgradeRows(rows).rows');
     expect(readFileSync(join(here, 'readAllCommentsForLive.js'), 'utf8')).toMatch(/export async function readAllCommentsForBackup[\s\S]*readChunkedComments\(/);
-    expect(cut('backupLiveCommentsIfNeeded')).toContain('await readAllCommentsForBackupLocal(lid, fromDb)');
+    expect(cut('backupLiveCommentsIfNeeded')).toContain('await readAllCommentsForBackupLocal(lid, fromDb, ');
   });
 });
 
@@ -455,5 +455,62 @@ describe('自動バックアップの行は POP の読み(readAllCommentsForLive
     expect(keysOf(rows)).toEqual(keysOf(shown));
     expect(keysOf(rows)).toEqual(expect.arrayContaining(['2|コメント2', '3|コメント3']));
     expect(done).toMatchObject({ backupCount: SW_BACKFILL_STAGED_ROWS_MAX + 3 });
+  });
+});
+
+// 2026-12-29: 本体の一部が読めないとき、前の良い控えを押し出さず、欠けた控えを「済み」にしない。
+describe('自動バックアップは、本体の一部しか読めないとき', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+  });
+
+  /** 1〜3 と 4〜6 の2つの束のうち、2つ目が読めない記録 */
+  function missingSecondChunk() {
+    const plan1 = planMigrateMainToChunks(LV, entries(1, 3));
+    const plan2 = planAppendRowsAsChunks(LV, plan1.index, entries(4, 6));
+    return { ...plan1.writes, [`nls_cchunk_index_${LV}`]: plan2.index };
+  }
+
+  it('前の控えより多くなければ残さない', async () => {
+    const api = load(fakeChrome(missingSecondChunk()));
+    expect(await api.backupLiveCommentsIfNeeded(LV, { ...meta, lastBackupCount: 6 }, '')).toMatchObject({ backupCount: 0, partial: true });
+    expect(await snapshotsInDb(api)).toHaveLength(0);
+  });
+
+  it('前の控えが無ければ、読めた分だけでも残し、一部だけと伝える', async () => {
+    const api = load(fakeChrome(missingSecondChunk()));
+    expect(await api.backupLiveCommentsIfNeeded(LV, meta, '')).toMatchObject({ backupCount: 3, partial: true });
+    expect(await snapshotsInDb(api)).toHaveLength(1);
+  });
+
+  it('1件も読めなければ何も返さず、控えの位置を進めない', async () => {
+    const plan = planMigrateMainToChunks(LV, entries(1, 3));
+    const api = load(fakeChrome({ [`nls_cchunk_index_${LV}`]: plan.index }));
+    expect(await api.backupLiveCommentsIfNeeded(LV, meta, '')).toBeNull();
+    expect(await snapshotsInDb(api)).toHaveLength(0);
+  });
+
+  it('IDB 移行フラグの読み取りが失敗したら migratedToDb=false 扱いにせず投げる', async () => {
+    const plan = planMigrateMainToChunks(LV, entries(1, 3));
+    const store = { ...plan.writes, [`nls_cchunk_index_${LV}`]: plan.index, [commentDbMigratedKey(LV)]: true };
+    const mKey = commentDbMigratedKey(LV);
+    const chrome = {
+      storage: {
+        local: {
+          get: async (keys) => {
+            const list = Array.isArray(keys) ? keys : [keys];
+            if (list.includes(mKey)) throw new Error('transient storage read error');
+            const out = {};
+            for (const k of list) if (k in store) out[k] = structuredClone(store[k]);
+            return out;
+          }
+        }
+      }
+    };
+    const api = load(chrome);
+    await putIntoCommentDb(api, entries(1, 5));
+
+    await expect(api.backupLiveCommentsIfNeeded(LV, meta, '')).rejects.toThrow('transient storage read error');
+    expect(await snapshotsInDb(api)).toHaveLength(0);
   });
 });

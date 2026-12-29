@@ -189,13 +189,15 @@ export async function readAllCommentsForLive(lv, deps) {
  * @param {{
  *   dbRows: unknown[]|null,
  *   getMany: (keys: string[]) => Promise<Record<string, unknown>>,
- *   nowMs: number
- * }} deps dbRows: 昔 IndexedDB へ移した配信の IndexedDB の行(移していなければ null)
+ *   nowMs: number,
+ *   onPartial?: () => void
+ * }} deps dbRows: 昔 IndexedDB へ移した配信の IndexedDB の行(移していなければ null)。onPartial: 本体の一部が読めなかったときに呼ぶ
  * @returns {Promise<unknown[]>}
  */
 export async function readAllCommentsForBackup(lv, deps) {
-  const { dbRows, getMany, nowMs } = deps;
+  const { dbRows, getMany, nowMs, onPartial } = deps;
   const res = await readChunkedComments(lv, commentsStorageKey(lv), (keys) => getMany(keys));
+  if (res.complete === false) onPartial?.();
   let rows = Array.isArray(res.rows) ? res.rows : [];
   const tKey = tailStorageKey(lv);
   const tail = normalizeTailRowsForDisplay((await getMany([tKey]))[tKey], lv, nowMs);

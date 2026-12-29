@@ -26,6 +26,7 @@
 
 import { createStoredCommentIndex } from './storedCommentDedupeKey.js';
 import { mergeStoredCommentDedupeVariants } from './storedCommentDedupeMerge.js';
+import { foldNdgrUpgradeRows } from './ndgrSameNoUpgrade.js';
 
 /** base の末尾をどれだけ見るか: tail の2倍+余裕。 */
 const LOOKBACK_EXTRA = 64;
@@ -46,7 +47,10 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
   const baseRows = Array.isArray(base) ? base : [];
   const tailRows = Array.isArray(tail) ? tail : [];
   if (tailRows.length === 0) return baseRows;
-  if (baseRows.length === 0) return tailRows.slice();
+  if (baseRows.length === 0) {
+    const folded = foldNdgrUpgradeRows(tailRows);
+    return folded.rows === tailRows ? tailRows.slice() : folded.rows;
+  }
 
   const lid = String((opts && opts.liveId) || '').trim().toLowerCase();
   /** @param {any} row */
@@ -68,12 +72,23 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
       touched = true;
       continue;
     }
+    const isUpgrade = /** @type {any} */ (row).ndgrUpgrade === true;
+    const no = isUpgrade ? String(/** @type {any} */ (row).commentNo ?? '').trim() : '';
     const hit =
       index.find(withLive(row)) ??
-      // 印付きの通信の行(ndgrSameNoUpgrade.js)は、画面の行が見る範囲より前にあっても探して重ねる。
-      (/** @type {any} */ (row).ndgrUpgrade === true ? findSameNoBefore(out, from, String(/** @type {any} */ (row).commentNo ?? '').trim()) : undefined);
+      // 印付きの通信の行(ndgrSameNoUpgrade.js)は、画面の行が見る範囲より前にあっても、
+      // 今回のテールで先に足した行にあっても探して重ねる。
+      (isUpgrade
+        ? findSameNoInRange(out, 0, from, no) ?? findSameNoInRange(out, baseRows.length, out.length, no)
+        : undefined);
     if (hit == null) {
-      out.push(row);
+      if (isUpgrade) {
+        const rest = { .../** @type {Record<string, unknown>} */ (row) };
+        delete rest.ndgrUpgrade;
+        out.push(rest);
+      } else {
+        out.push(row);
+      }
       touched = true;
       continue;
     }
@@ -90,15 +105,16 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
 }
 
 /**
- * base の from より前から、同じ番号の行を探す(印付きの通信の行用。めったに通らない)。
+ * rows[start..end-1] から同じ番号の行を後ろから探す(印付きの通信の行用。めったに通らない)。
  * @param {any[]} rows
- * @param {number} from
+ * @param {number} start
+ * @param {number} end
  * @param {string} no
  * @returns {number|undefined}
  */
-function findSameNoBefore(rows, from, no) {
+function findSameNoInRange(rows, start, end, no) {
   if (!no) return undefined;
-  for (let i = from - 1; i >= 0; i -= 1) {
+  for (let i = end - 1; i >= start; i -= 1) {
     if (String(rows[i]?.commentNo ?? '').trim() === no) return i;
   }
   return undefined;

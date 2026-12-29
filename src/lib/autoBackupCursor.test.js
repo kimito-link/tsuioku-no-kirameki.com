@@ -30,7 +30,7 @@ function load(store, backup) {
       }
     }
   };
-  const consts = (bg.match(/^const KEY_(?:AUTO_BACKUP_\w+|LAST_WATCH_URL) = .*;$/gm) || []).join('\n');
+  const consts = (bg.match(/^const (?:KEY_(?:AUTO_BACKUP_\w+|LAST_WATCH_URL)|AUTO_BACKUP_PARTIAL_RETRIES) = .*;$/gm) || []).join('\n');
   return new Function(
     'chrome', 'backupLiveCommentsIfNeeded', 'pruneAutoBackupSnapshotsToLives',
     `${consts}\n${cut('normalizeAutoBackupState')}\n${cut('runAutoBackupCycle')}\nreturn runAutoBackupCycle;`
@@ -95,5 +95,26 @@ describe('自動の控えの位置', () => {
     };
     await load(store, backupInto([]))();
     expect(Object.keys(store[CURSOR])).toEqual(['lv1']);
+  });
+
+  it('一部しか読めなかった配信は、コメントが増えなくても3回まで読み直し、読めたら済みにする', async () => {
+    /** @param {number} failures */
+    const readsUntilDone = async (failures) => {
+      /** @type {Record<string, any>} */
+      const store = { [STATE]: { lives: { lv1: row(6, 2000) } } };
+      let reads = 0;
+      const run = load(store, async (liveId, meta) => {
+        if (meta.updatedAt <= meta.lastBackedUpdatedAt) return null;
+        reads += 1;
+        const partial = reads <= failures;
+        const count = partial ? 3 : 6;
+        const keep = !partial || count > meta.lastBackupCount;
+        return { liveId, backupAt: keep ? reads : 0, backedUpdatedAt: meta.updatedAt, backupCount: keep ? count : 0, partial };
+      });
+      for (let i = 0; i < 8; i += 1) await run();
+      return { reads, cursor: store[CURSOR].lv1 };
+    };
+    expect(await readsUntilDone(2)).toEqual({ reads: 3, cursor: { at: 3, updatedAt: 2000, count: 6 } });
+    expect(await readsUntilDone(99)).toEqual({ reads: 4, cursor: { at: 1, updatedAt: 2000, count: 3 } });
   });
 });

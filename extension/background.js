@@ -768,12 +768,14 @@ async function ensureAutoBackupAlarm() {
  *   束が読めない・本体やテールが読めないときは投げる(この周期は控えを作らない。違う決まりで重ねた控えを作らない)。
  * @param {string} liveId
  * @param {unknown[]|null} dbRows 昔 IDB へ移した配信の IDB の行(移していなければ null)
+ * @param {() => void} [onPartial] 本体の一部が読めなかったときに呼ぶ
  */
-function readAllCommentsForBackupLocal(liveId, dbRows) {
+function readAllCommentsForBackupLocal(liveId, dbRows, onPartial) {
   return globalThis.__nlsCommentMerge.readAllCommentsForBackup(liveId, {
     dbRows,
     getMany: (keys) => chrome.storage.local.get(keys),
-    nowMs: Date.now()
+    nowMs: Date.now(),
+    onPartial
   });
 }
 
@@ -788,13 +790,9 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   // v0.1.509: 全チャンク＋テールを連結して backup（チャンク移行後も取りこぼさない）。
   // v0.1.514: IDB 移行済みの live は IDB も読む（移行後〜2026-06-01 の行は IDB にしか無い）。
   let comments = [];
-  let migratedToDb = false;
-  try {
-    const mbag = await chrome.storage.local.get(commentDbMigratedKeyLocal(lid));
-    migratedToDb = mbag[commentDbMigratedKeyLocal(lid)] === true;
-  } catch {
-    migratedToDb = false;
-  }
+  const mKey = commentDbMigratedKeyLocal(lid);
+  const mbag = await chrome.storage.local.get(mKey);
+  const migratedToDb = mbag[mKey] === true;
   // 記録の書き先は 2026-06-01 から常に chrome.storage(content の FORCE_DISABLE_COMMENT_IDB_PATH)。
   //   移行済みの印は昔 IDB を使った配信に残るので、印があっても chrome.storage を必ず読み、IDB の行と重ねる。
   //   IDB が読めないときは今まで通り投げる(この周期は控えを作らない=読めない分を「無い」として控えにしない)。
@@ -807,8 +805,13 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
       db.close();
     }
   }
-  comments = await readAllCommentsForBackupLocal(lid, fromDb);
+  let partial = false;
+  comments = await readAllCommentsForBackupLocal(lid, fromDb, () => { partial = true; });
   if (!comments.length) return null;
+  // 一部しか読めず、前の控えより多くもないなら残さない(1配信の控えは数に上限があり、前の良い控えを押し出す)。
+  if (partial && comments.length <= (Number(meta?.lastBackupCount) || 0)) {
+    return { liveId: lid, backupAt: 0, backedUpdatedAt: Number(meta?.updatedAt) || 0, backupCount: 0, partial };
+  }
 
   const exportedAt = Date.now();
   const payload = {
@@ -829,9 +832,13 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
     liveId: lid,
     backupAt: exportedAt,
     backedUpdatedAt: Number(meta?.updatedAt) || 0,
-    backupCount: comments.length
+    backupCount: comments.length,
+    partial
   };
 }
+
+/** 一部しか読めなかった配信を、コメントが増えなくても読み直す回数。欠けたまま戻らない記録を毎周期読み続けない。 */
+const AUTO_BACKUP_PARTIAL_RETRIES = 3;
 
 /** @type {Promise<void>} 遅い PC で前の周期が終わる前に次の周期が来ても、重ねて動かさない */
 let autoBackupCycleChain = Promise.resolve();
@@ -850,17 +857,22 @@ async function runAutoBackupCycle() {
   );
   if (!entries.length) return;
 
-  /** 台帳に残っている配信の位置だけを持ち越す @type {Record<string, { at: number, updatedAt: number, count: number }>} */
+  /** 台帳に残っている配信の位置だけを持ち越す @type {Record<string, { at: number, updatedAt: number, count: number, partialTries?: number }>} */
   const next = {};
   let changed = false;
   for (const [liveId, meta] of entries) {
     // 位置がまだ無い配信は、台帳にある前の版の印から始める(更新した直後に全部を作り直さない)
     const lastBackedUpdatedAt = Number(cursor[liveId]?.updatedAt) || meta.lastBackedUpdatedAt;
+    const lastBackupCount = Number(cursor[liveId]?.count) || Number(meta.lastBackupCount) || 0;
     if (cursor[liveId]) next[liveId] = cursor[liveId];
     try {
-      const done = await backupLiveCommentsIfNeeded(liveId, { ...meta, lastBackedUpdatedAt }, lastWatchUrl);
+      const done = await backupLiveCommentsIfNeeded(liveId, { ...meta, lastBackedUpdatedAt, lastBackupCount }, lastWatchUrl);
       if (!done) continue;
-      next[liveId] = { at: done.backupAt, updatedAt: done.backedUpdatedAt, count: done.backupCount };
+      const saved = { at: done.backupAt || Number(cursor[liveId]?.at) || 0, count: done.backupCount || lastBackupCount };
+      const tries = Number(cursor[liveId]?.partialTries) || 0;
+      next[liveId] = done.partial && tries < AUTO_BACKUP_PARTIAL_RETRIES
+        ? { ...saved, updatedAt: lastBackedUpdatedAt, partialTries: tries + 1 }
+        : { ...saved, updatedAt: done.backedUpdatedAt };
       changed = true;
     } catch {
       // no-op
