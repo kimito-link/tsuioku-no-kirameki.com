@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (433)
+- 📁 **.cross-review/** (437)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -447,6 +447,7 @@
   - `20261229-29c9d377.json`
   - `20261229-31170ab4.json`
   - `20261229-3265980e.json`
+  - `20261229-35ab67f9.json`
   - `20261229-3b5b3eea.json`
   - `20261229-3de60c73.json`
   - `20261229-40a55f57.json`
@@ -468,12 +469,14 @@
   - `20261229-770aa056.json`
   - `20261229-7f270c6a.json`
   - `20261229-86aa06fe.json`
+  - `20261229-8d5a46b0.json`
   - `20261229-90a2955d.json`
   - `20261229-9363dad4.json`
   - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
   - `20261229-9e2f17ce.json`
   - `20261229-9fc5bdda.json`
+  - `20261229-a1cec005.json`
   - `20261229-a6112287.json`
   - `20261229-abd08380.json`
   - `20261229-ac2cd949.json`
@@ -490,6 +493,7 @@
   - `20261229-d384b960.json`
   - `20261229-d4e61d16.json`
   - `20261229-d80b2ca8.json`
+  - `20261229-d88012c4.json`
   - `20261229-e0cbd712.json`
   - `20261229-e51fd5ae.json`
   - `20261229-e82cefc9.json`
@@ -1818,7 +1822,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4075)
+- 📁 **src/** (4077)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2402,7 +2406,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3504)
+  - 📁 **lib/** (3506)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2529,7 +2533,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (122)
+    - 📁 **platform/** (123)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2537,6 +2541,7 @@
       - `chatItemsResend.test.js`
       - `chatPendingSnapshot.js` — 【層】L0 判定層(I/O禁止・時計は呼び出し側が渡す)
       - `chatPendingSnapshot.test.js`
+      - `countSinceDay.test.js`
       - `diagTabShare.extra.test.js`
       - `diagTabShare.js` — 計器(yt_diag_*_chat)は1つの置き場を全タブで分け合う。
       - `diagTabShare.test.js`
@@ -4396,6 +4401,7 @@
     - `marketingComparisonCounts.test.js`
     - `marketingContentShapeWording.test.js`
     - `marketingCrossSupporterMask.test.js`
+    - `marketingDeveloperWords.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
     - `marketingEmbedFollowCacheMask.test.js`
@@ -5986,7 +5992,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (285)
+- 📁 **tests/** (286)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6000,7 +6006,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (263)
+  - 📁 **e2e/** (264)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6090,6 +6096,7 @@
     - `lp-preview.spec.js`
     - `lp-report-button-name.spec.js`
     - `marketing-content-shape-wording.spec.js`
+    - `marketing-developer-words.spec.js`
     - `marketing-fixed-unit-moment-amount.spec.js`
     - `marketing-gift-approx-count.spec.js`
     - `marketing-gift-chart-total-visible.spec.js`
