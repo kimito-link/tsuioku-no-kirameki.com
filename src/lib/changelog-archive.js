@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2686',
+    date: '2026-12-28',
+    summary: '動画を送った直後の「記録」の数が早く出ます',
+    items: Object.freeze([
+      '会場を開いたまま次の動画や配信へ移ったとき、数字の帯の「記録」がしばらく「—」のまま残ることがあるのを直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2685',
     date: '2026-12-28',
     summary: '会場と PICK UP の前後を選べます',
