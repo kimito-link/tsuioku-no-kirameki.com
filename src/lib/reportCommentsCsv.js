@@ -123,14 +123,20 @@ export function csvEscapeField(value) {
  * }} CsvCommentInput
  */
 
+/** CSV の見出し行(改行なし)。 */
+export const REPORT_COMMENTS_CSV_HEADER = HEADER_COLUMNS.join(',');
+
 /**
- * @param {CsvCommentInput[] | null | undefined} comments
- * @returns {string}
+ * 保存コメント配列の [from, to) の行を、CSV の1行ずつ(改行なし)にする。`#` 列は配列の中の位置 + 1。
+ *   buildReportCommentsCsv と、コメントの多い配信で全件を小分けに作る reportAllCommentsCsv.js が同じ行を出すための共通部分。
+ * @param {CsvCommentInput[]} list
+ * @param {number} from
+ * @param {number} to
+ * @returns {string[]}
  */
-export function buildReportCommentsCsv(comments) {
-  const list = Array.isArray(comments) ? comments : [];
-  const rows = [HEADER_COLUMNS.join(',')];
-  for (let i = 0; i < list.length; i++) {
+export function buildReportCommentsCsvLines(list, from, to) {
+  const rows = [];
+  for (let i = from; i < to; i++) {
     const c = list[i] || {};
     const uid = c.userId == null ? '' : String(c.userId);
     // is184 列は保存行の正本 isStoredComment184(レポートの内訳「匿名（184）」と同じ)。列名・列順は不変。
@@ -159,5 +165,15 @@ export function buildReportCommentsCsv(comments) {
     ];
     rows.push(cells.join(','));
   }
+  return rows;
+}
+
+/**
+ * @param {CsvCommentInput[] | null | undefined} comments
+ * @returns {string}
+ */
+export function buildReportCommentsCsv(comments) {
+  const list = Array.isArray(comments) ? comments : [];
+  const rows = [REPORT_COMMENTS_CSV_HEADER, ...buildReportCommentsCsvLines(list, 0, list.length)];
   return rows.join('\r\n') + '\r\n';
 }
