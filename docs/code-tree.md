@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1907 件
+## ⚠️ 役割コメントが無いソース 24 / 1909 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (399)
+- 📁 **.cross-review/** (411)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -437,20 +437,27 @@
   - `20261228-fe5d00bb.json`
   - `20261229-07182065.json`
   - `20261229-09d135ca.json`
+  - `20261229-0aed3264.json`
   - `20261229-22774c5b.json`
   - `20261229-2312badd.json`
   - `20261229-2684eec1.json`
   - `20261229-28169d06.json`
   - `20261229-29c9d377.json`
   - `20261229-3265980e.json`
+  - `20261229-3de60c73.json`
   - `20261229-40a55f57.json`
   - `20261229-4442d13a.json`
   - `20261229-46a52988.json`
   - `20261229-52bfce09.json`
   - `20261229-5988385d.json`
   - `20261229-59c035ba.json`
+  - `20261229-62347d8c.json`
+  - `20261229-630c4e97.json`
+  - `20261229-63c01378.json`
   - `20261229-68c4a208.json`
   - `20261229-6b39a3e8.json`
+  - `20261229-770aa056.json`
+  - `20261229-86aa06fe.json`
   - `20261229-90a2955d.json`
   - `20261229-9363dad4.json`
   - `20261229-976bca89.json`
@@ -458,12 +465,17 @@
   - `20261229-a6112287.json`
   - `20261229-b0589ba8.json`
   - `20261229-c23f30bc.json`
+  - `20261229-c8110363.json`
   - `20261229-c864e15e.json`
+  - `20261229-d053dc2d.json`
   - `20261229-d115011c.json`
   - `20261229-d4e61d16.json`
   - `20261229-d80b2ca8.json`
   - `20261229-e0cbd712.json`
   - `20261229-f120d394.json`
+  - `20261229-fa827dc0.json`
+  - `20261229-fca5cd2b.json`
+  - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1781,7 +1793,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4059)
+- 📁 **src/** (4062)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2362,7 +2374,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3491)
+  - 📁 **lib/** (3494)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2394,7 +2406,7 @@
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
     - 📁 **instagram/** (6)
-      - `igHomePost.js` — Instagram のホームの一覧で、いま画面にいちばん大きく見えている投稿のリンクを探す(DOM を読むだけ)。
+      - `igHomePost.js` — Instagram の一覧(ホーム・プロフィール・発見)で、いま見えている投稿のリンクを探す(DOM を読むだけ)。
       - `igHomePost.test.js`
       - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `igParse.test.js`
@@ -3587,6 +3599,8 @@
     - `contentViewerNicoadCelebration.js` — watch ページ（content）上で、自分のニコニ広告を DOM から即検知して演出する。
     - `contentVisibilityHitTest.wiring.test.js`
     - `contribRankingChannelProgramLv.wiring.test.js`
+    - `contribRankingMirror.js` — ギフト貢献度とニコニ広告の保存を1か所で決める。
+    - `contribRankingMirror.test.js`
     - `copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
     - `copyTextWithFallback.test.js`
     - `crossSupporterRanking.js` — 過去 N 配信を横断した「応援者ランキング」を作る純関数(段B・2026-09-22)。
@@ -3602,6 +3616,7 @@
     - `customSoundPreset.test.js`
     - `customSoundStore.js` — council/pachinko-ultimate-SYNTHESIS.md §1.2/§1.4/§1.5(Phase A)の実装。
     - `customSoundStore.test.js`
+    - `dailyStop.js` — サーバーの「きょうの分は終わり」を受けたら、その日のうちは送らないための覚え。
     - `deadSelectorRatchet.test.js`
     - `deepExportPolicy.js` — popup からの deep export 要求時に、仮想リスト走査を行うかを判定する。
     - `deepExportPolicy.test.js`
@@ -5933,7 +5948,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (283)
+- 📁 **tests/** (284)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5947,7 +5962,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (261)
+  - 📁 **e2e/** (262)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6203,6 +6218,7 @@
     - `voice-nico-before-open.spec.js`
     - `voicevox-guide.spec.js`
     - `watch-messaging.spec.js`
+    - `web-share-off.spec.js`
     - `whowatch-event-board.spec.js`
     - `whowatch-recording.spec.js`
     - `whowatchPage.js` — ふわっちの視聴ページの代わり(作り物の応答)と、拡張を読み込んだブラウザ。

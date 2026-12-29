@@ -25,7 +25,6 @@
 - 🟠 **KEY_VENUE_LIVE_OPEN** — 書く人だけ（読む経路が無い疑い）: src/extension/venueBar.js
 - 🟠 **fn:backfillHeartbeatKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:chunkMigratedKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
-- 🟠 **fn:nicoadContribStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:perfDiagStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_ANONYMOUS_IDENTICON_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_AUTOPATROL_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
@@ -229,7 +228,7 @@
 | `fn:iframeOfficialDomStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:kokenContribStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `fn:liveEndedStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/status-entry.js |
-| `fn:nicoadContribStorageKey` | extension/content-entry.js | — |
+| `fn:nicoadContribStorageKey` | extension/content-entry.js | extension/content-entry.js |
 | `fn:officialGiftPointsAggregateStorageKey` | extension/content-entry.js | extension/venueBar.js |
 | `fn:panelSummaryStorageKey` | extension/content-entry.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `fn:perfDiagStorageKey` | extension/popup-entry.js | — |
