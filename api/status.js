@@ -134,11 +134,10 @@ async function saveSnapshot(token, stored) {
   await upstash(['SET', deviceKeys.latest(token), stored, 'EX', String(TTL_SECONDS)]);
   // ★v0.1.1729: 中身のハッシュを別キーに置く=GET が本体を読まずに「変わっていない(304)」を返せる。
   //   失敗しても本体の保存は済んでいる=GET は ETag 無しの 200 に倒れるだけ(取りこぼさない)。
-  try {
-    await upstash(['SET', deviceKeys.etag(token), etagOf(stored), 'EX', String(TTL_SECONDS)]);
-  } catch {
-    /* ETag は最適化。失敗で受け口を止めない */
-  }
+  const key = deviceKeys.etag(token);
+  const saved = await upstash(['SET', key, etagOf(stored), 'EX', String(TTL_SECONDS)]).catch(() => null);
+  // 前の配信の ETag が残ると、その画面を持つスマホに 304 を返し続けてしまう。
+  if (saved !== 'OK') await upstash(['DEL', key]).catch(() => logIngest({}, 'etag_cleanup_failed'));
 }
 
 /**

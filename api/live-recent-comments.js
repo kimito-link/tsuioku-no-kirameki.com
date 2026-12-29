@@ -23,7 +23,7 @@ import { upstash } from './live-ranking.js';
 import { cachedRead } from '../src/server/upstashReadCache.js';
 import { fetchViewUri, fetchWatchHtml } from '../src/server/nicoliveGuest.js';
 import { extractEmbeddedData } from '../src/lib/nicoliveRankingPick.js';
-import { pickWsUrlFromEmbeddedData, pickProgramBeginAt } from '../src/lib/embeddedDataExtract.js';
+import { pickWsUrlFromEmbeddedData, pickProgramBeginAt, pickProgramStatus } from '../src/lib/embeddedDataExtract.js';
 import { crawlNdgrBackward } from '../src/lib/ndgrBackfillCrawl.js';
 import { ndgrChatsToMergeRows } from '../src/lib/ndgrChatRows.js';
 import { formatRecentTexts, RECENT_TEXT_KEEP } from '../src/lib/recentTextRing.js';
@@ -239,9 +239,10 @@ export default async function handler(req, res) {
       }
       const props = extractEmbeddedData(html);
       const wsUrl = props ? pickWsUrlFromEmbeddedData(props) : '';
-      // 終了した番組は wsUrl が空になる(「取れない」と「終わっている」を混ぜない)。
+      // 接続先の欠落だけでは終了と判定できない。
       if (!wsUrl) {
-        res.status(410).json({ ok: false, error: 'ended' });
+        if (pickProgramStatus(props) === 'ENDED') res.status(410).json({ ok: false, error: 'ended' });
+        else res.status(502).json({ ok: false, error: 'upstream' });
         return;
       }
       const beginMs = props ? pickProgramBeginAt(props) : null;

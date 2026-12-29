@@ -10,6 +10,7 @@
 // 金額の文字の読み方は purchaseAmount.js の表と parsePurchaseAmount をそのまま使う(記号の表を2つ持たない)。
 
 import { CURRENCY_PREFIX_MAP, parsePurchaseAmount } from './purchaseAmount.js';
+import { NATIVE_CURRENCY_UNITS } from './platform/nativeCurrencyUnits.js';
 
 /** 通貨コード → 読み上げで言う名前(声だけ。画面には出さない)。円(JPY)は入れない=今まで通りの読み方。 */
 const SPOKEN_CURRENCY_JA = /** @type {Readonly<Record<string, string>>} */ ({
@@ -34,6 +35,12 @@ const SPOKEN_CURRENCY_JA = /** @type {Readonly<Record<string, string>>} */ ({
 
 /** @param {string} s */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** 「888ドル」「888 Kicks」のように額の後ろに付く単位。拍手の判定にも既存の表を使う。 */
+export const SPOKEN_CURRENCY_PATTERN = [
+  ...Object.values(SPOKEN_CURRENCY_JA),
+  ...new Set(Object.values(NATIVE_CURRENCY_UNITS).map(({ unit }) => unit)),
+].map(escapeRe).join('|');
 
 // 円の記号は外す(円は voiceReadingNormalize.js の決まりで読む)。表の順(長い記号が先)のまま並べる。
 const SYMBOLS = CURRENCY_PREFIX_MAP.filter(([, code]) => code !== 'JPY').map(([sym]) => sym);

@@ -9,7 +9,7 @@ import {
   shouldProbeVoicevox,
   shouldUseLightVoice
 } from './voiceLightFallback.js';
-import { createLightSpeaker } from './voiceLightSpeaker.js';
+import { createLightSpeaker, LIGHT_VOICE_START_TIMEOUT_MS, speakLightVoiceLine } from './voiceLightSpeaker.js';
 import { VoicePlayer } from './voicePlayer.js';
 
 const VOICES = [
@@ -91,6 +91,26 @@ function fakeSynth() {
 function FakeUtterance(text) { this.text = text; }
 
 describe('createLightSpeaker', () => {
+  it('停止通知が来なくても、前の行の開始待ちタイマーが次の声を止めない', async () => {
+    vi.useFakeTimers();
+    try {
+      const synth = { ...fakeSynth(), speak: vi.fn() };
+      const sp = createLightSpeaker({ synth, Utterance: FakeUtterance });
+      let stop;
+      const first = speakLightVoiceLine(sp, '前の配信', 'a', { setStop: (fn) => { stop = fn; } });
+      await vi.advanceTimersByTimeAsync(1000);
+      stop();
+      expect(await first).toBe(false);
+      const next = speakLightVoiceLine(sp, '次の配信', 'b');
+      await vi.advanceTimersByTimeAsync(LIGHT_VOICE_START_TIMEOUT_MS - 1000);
+      expect(synth.cancel).toHaveBeenCalledTimes(1);
+      const utterance = synth.speak.mock.calls[1][0];
+      utterance.onstart();
+      utterance.onend();
+      expect(await next).toBe(true);
+      expect(sp.lastError()).toBe('');
+    } finally { vi.useRealTimers(); }
+  });
   it('speechSynthesis が無ければ null(VOICEVOX だけで読む)', () => {
     expect(createLightSpeaker({ synth: null, Utterance: FakeUtterance })).toBeNull();
   });

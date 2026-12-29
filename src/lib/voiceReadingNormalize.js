@@ -9,7 +9,7 @@
 //
 // 方針: 確実に「笑い/拍手/連打」と言える形だけを直す。読める文字が無いコメントは '' にする(呼び出し側が読まずに飛ばす)。英単語(wow・www.〜)や金額・数(8888円)には触らない。
 
-import { speakForeignCurrencyAmounts } from './voiceForeignAmount.js';
+import { speakForeignCurrencyAmounts, SPOKEN_CURRENCY_PATTERN } from './voiceForeignAmount.js';
 
 /** 同じ文字がこれより多く続いたら、ここまでに縮める。 */
 export const VOICE_REPEAT_KEEP = 4;
@@ -30,7 +30,9 @@ const SPACED_LAUGH_W_RE = /(?<![A-Za-zＡ-Ｚａ-ｚ])[wWｗＷ]+(?:[ \t\u3000]+
 const LAUGH_AFTER_WORD_RE = /(?<=わら|パチパチ)(?:[wWｗＷ]|笑)+(?![A-Za-zＡ-Ｚａ-ｚ\p{Script=Han}])/gu;
 
 /** 拍手の 8(3 文字以上)。前後が数字・単位・小数点でないときだけ。 */
-const CLAP_8_RE = /(?<![0-9０-９.,，．])[8８]{3,}(?![0-9０-９.,，．円万億人位点個回件年月日時分秒%％ptPT])/g;
+const CLAP_8_RE = new RegExp(
+  `(?<![0-9０-９.,，．×])[8８]{3,}(?![0-9０-９.,，．円万億人位点個回件年月日時分秒%％pt]| ?(?:ポイント|ビッツ|${SPOKEN_CURRENCY_PATTERN}))`, 'gi'
+);
 
 /**
  * 2026-11-13: YouTube のスタンプ(絵文字)の名前。画面では絵なので、名前を読み上げない。

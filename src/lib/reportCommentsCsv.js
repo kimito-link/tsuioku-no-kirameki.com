@@ -62,16 +62,17 @@ function positiveNumber(v) {
 }
 
 /**
- * 応援の行の 種類・金額・単位。普通のコメント(ytKind が無い・text)は3つとも ''。
+ * 応援の行の 種類・金額・単位。金額不明の名前付きギフトは text でも種類を出す。
  *   サービスは行の ytPlatform。YouTube の行はそれを持たない(ytNicoShim.js は YouTube 以外にだけ付ける)ので youtube とみなす。
  * @param {Record<string, unknown>} c
  * @returns {[string, string, string]}
  */
 function supportColumns(c) {
   const kind = String(c.ytKind || '');
-  if (!kind || kind === 'text') return ['', '', ''];
+  if (!kind || (kind === 'text' && !c.ytGiftName)) return ['', '', ''];
   const platform = String(c.ytPlatform || '').trim().toLowerCase() || 'youtube';
   const row = { ...c, ytPlatform: platform };
+  if (kind === 'text') return [supportArrivalLabel(row, platform), '', ''];
   const label = supportArrivalLabel(row, platform) || recordRowSupportLabel(row);
   if (kind === 'membership_gift') {
     const pieces = positiveNumber(c.ytGiftCount);
@@ -117,6 +118,7 @@ export function csvEscapeField(value) {
  *   ytAmount?: unknown,
  *   ytCurrency?: unknown,
  *   ytGiftCount?: unknown,
+ *   ytGiftName?: unknown,
  *   subEvent?: unknown
  * }} CsvCommentInput
  */

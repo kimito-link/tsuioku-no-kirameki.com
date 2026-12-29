@@ -1200,7 +1200,10 @@ export class VoicePlayer {
             try { this.revokeObjectURL(url); } catch { /* no-op */ }
           };
           // ended が来ない時の後始末(短い声なので10秒で十分)。
-          const guard = setTimeout(cleanup, 10000);
+          const guard = setTimeout(() => {
+            try { audio.pause(); } catch { /* 停止できなくても片付ける */ }
+            cleanup();
+          }, 10000);
           audio._nlChorusCleanup = cleanup;
           audio.addEventListener('ended', cleanup, { once: true });
           audio.addEventListener('error', cleanup, { once: true });
@@ -2139,7 +2142,7 @@ export class VoicePlayer {
             //   この経路は無計器のまま全読み上げが止まり「テンポよく出ない」になる。20秒で強制解放。
             const _watchdog = setTimeout(() => {
               this.diag.playbackTimeoutTotal += 1;
-              finish();
+              stop();
             }, 20000);
             const finish = () => {
               if (settled) return;
@@ -2165,10 +2168,11 @@ export class VoicePlayer {
               if (typeof item.onAudioEnd === 'function') item.onAudioEnd();
               resolve();
             };
-            this.stopCurrent = () => {
+            const stop = () => {
               try { audio.pause(); } catch { /* no-op */ }
               finish();
             };
+            this.stopCurrent = stop;
             audio.addEventListener('ended', finish, { once: true });
             audio.addEventListener('error', finish, { once: true });
             try {

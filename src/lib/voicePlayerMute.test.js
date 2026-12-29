@@ -45,6 +45,34 @@ describe('ミュートと作りかけの声', () => {
     return { player, say, asked, played, signals };
   }
 
+  it('再生終了の通知が届かない声は、時間切れで音も止める', async () => {
+    const { player, say } = setup(() => Promise.resolve(WAV));
+    const pause = vi.fn();
+    player.audioConstructor = class extends EventTarget {
+      play() { this.dispatchEvent(new Event('playing')); return Promise.resolve(); }
+      pause() { pause(); }
+    };
+    say('再生の途中で止まった声');
+    await vi.advanceTimersByTimeAsync(20001);
+    expect(player.diag.playbackTimeoutTotal).toBe(1);
+    expect(pause).toHaveBeenCalledOnce();
+  });
+
+  it('合唱の声も終了通知がなければ時間切れで止める', async () => {
+    const { player } = setup();
+    const pause = vi.fn();
+    player.audioConstructor = class extends EventTarget {
+      play() { return Promise.resolve(); }
+      pause() { pause(); }
+    };
+    vi.spyOn(player._clipCache, 'get').mockReturnValue({ wav: WAV });
+    player._playChorusOverlays({ body: '888', userKey: 'a', chorus: ['b'] }, 0, 1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(player._chorusAudios.size).toBe(1);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(pause).toHaveBeenCalledOnce();
+  });
+
   it('作っている途中でミュートしても、解いたあとのコメントをすぐ頼む。途中の声は鳴らさない', async () => {
     const { player, say, asked, played, signals } = setup();
     const onDropped = vi.fn();

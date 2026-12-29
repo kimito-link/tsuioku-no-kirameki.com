@@ -824,10 +824,14 @@ export function sectionSupportArrivalHtml(input) {
   const rowWord = analysis && units !== analysis.total ? 'お知らせ' : '';
   const headHtml = headRows.map(renderRow).join('');
   const restHtml = restRows.map(renderRow).join('');
+  const truncated = analysis && analysis.total > analysis.rows.length;
+  const summary = truncated
+    ? `さらに${restRows.length.toLocaleString('ja-JP')}件を見る`
+    : `すべて見る（${rowWord}${analysis?.total.toLocaleString('ja-JP')}件）`;
   const folded = restHtml && analysis
-    ? `<details class="mkt-arrival-more"><summary>すべて見る（${rowWord}${analysis.total.toLocaleString('ja-JP')}件）</summary><ol class="mkt-arrival-list">${restHtml}</ol></details>`
+    ? `<details class="mkt-arrival-more"><summary>${summary}</summary><ol class="mkt-arrival-list">${restHtml}</ol></details>`
     : '';
-  const more = analysis && analysis.total > analysis.rows.length
+  const more = truncated
     ? `<p class="mkt-note">表示は ${analysis.rows.length.toLocaleString('ja-JP')} 件まで（記録 ${rowWord}${analysis.total.toLocaleString('ja-JP')} 件）。新しい方から出しています。</p>`
     : '';
   const moreCss = folded

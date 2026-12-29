@@ -39,6 +39,16 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
   const lane = (pulse) => ({ konta: [{ entry: { userId: 'u1' }, stats: { commentCount: 3, giftPt: 50, adPt: null }, ...(pulse ? { pulse } : {}) }] });
   const mirror = (capturedAt, no, at = capturedAt) => ({ capturedAt, countedThrough: { no, at } });
   const no = (n, at) => row(`c${n}`, 'u1', at, { commentNo: String(n) });
+  it('直送の後に保存時刻が届いた発言も席の件数と直近の札に一度だけ足す', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, undefined)], T);
+    recent.note([no(11, T + 5)], T + 10);
+    recent.note([no(11, T + 5)], T + 20);
+    const item = recent.attachOverMirror(lane(), T + 30, null, mirror(T, 10)).buckets.konta[0];
+    expect(item).toMatchObject({ stats: { commentCount: 4, giftPt: 50 }, pulse: { heat: 1 } });
+    expect(heatOf(recent, T + 30)).toEqual({ u1: 1 });
+  });
+
   it('鏡が数えた番号より後の分の札と件数を足し、ギフトの pt は鏡のまま', () => {
     const recent = createVenueRecentRows();
     recent.note([no(10, T), no(11, T + 5000), no(12, T + 5000)], T + 5000);

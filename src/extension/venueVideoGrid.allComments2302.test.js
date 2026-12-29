@@ -59,6 +59,23 @@ function setup({ people = 150, feedState = /** @type {any} */ ({}), withFeed = t
 const flush = async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); };
 
 describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(遅延ロード)', () => {
+  it('見えている60席が同じでも、読み足した人数を段と見出しの両方に出す', async () => {
+    const t = setup({ people: 80 });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(100000);
+    try {
+      t.grid.sync('video'); await flush();
+      const first = t.units()[0];
+      t.cur.board = board(100);
+      clock.mockReturnValue(105000);
+      t.grid.sync('video'); await flush();
+      expect(t.title.textContent).toBe('会場参加者 100人');
+      expect(t.seatsHost.querySelector('.nl-story-userlane-tier-hint').textContent).toContain('100人');
+      expect(t.units()[0]).toBe(first);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('最初は 60 席だけ描き、見出しの人数は全員', async () => {
     const t = setup({ people: 150 });
     t.grid.sync('video');

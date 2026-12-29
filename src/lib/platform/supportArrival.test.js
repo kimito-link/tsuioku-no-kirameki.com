@@ -218,6 +218,8 @@ describe('応援が届いた瞬間', () => {
     expect(out?.windows[0].count).toBeGreaterThan(1);
     const html = sectionSupportArrivalHtml({ platformId: 'youtube', comments });
     expect(html).toContain('記録 56 件');
+    expect(html.match(/<summary>(.*?)<\/summary>/)?.[1]).toBe('さらに40件を見る');
+    expect(html.match(/<li class="mkt-arrival-row">/g)).toHaveLength(50);
     expect(html).toContain('スーパーチャット');
     expect(html).not.toContain('Bits');
   });
