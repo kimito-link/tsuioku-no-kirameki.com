@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "688ddcdc969c4ca8b2a1b5c121cca63733134fef",
+  "base": "38c17c743de59feb47b16bbaefe9aa47ad234e48",
+  "at": "2026-12-29T23:00:56+00:00",
+  "fixedBy": "claude",
+  "what": "申請の文書・プライバシーポリシー・更新の一言を 0.1.2711 にそろえる",
+  "why": "公開中の版と申請する版の記述が古いままだった",
+  "focus": "プライバシーポリシーの事実",
+  "files": [
+    ".cross-review/20261229-3022eb76.json",
+    "AGENTS.md",
+    "docs/releases/cws-next-submission.md",
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/cws-submission-texts.md",
+    "docs/releases/privacy-justifications-ja.txt",
+    "scripts/cws-texts.test.js",
+    "tsuioku-no-kirameki/privacy.html",
+    "tsuioku-no-kirameki/update-notes.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
