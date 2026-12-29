@@ -244,7 +244,7 @@ function sectionContentShape(r, view = null) {
   const silence = formatSilenceGapLabel(r.maxSilenceGapMs);
   const cards = [
     {
-      label: '平均文字数（trim）',
+      label: '平均文字数',
       value: String(ts.avgChars),
       icon: '📝'
     },
@@ -264,7 +264,7 @@ function sectionContentShape(r, view = null) {
       icon: '😀'
     },
     {
-      label: '自分投稿（selfPosted）',
+      label: '自分のコメント',
       value: `${r.selfPostedPct}%（${r.selfPostedCount}件）`,
       icon: '🙋'
     },
