@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "3265980eacf1c499d66da1d4b84fa859c0172038",
+  "base": "da904ec8ee9b1314e541e7714ea54f5414e6c764",
+  "at": "2026-12-29T00:42:05+00:00",
+  "fixedBy": "claude",
+  "what": "円ではない単位(Bits・KICKs・pt・コイン・スコア・点)の時刻の章の金額を、運営者向けの章と同じ「10,000 Bits」「12,000pt」で書く(e2e を足した)",
+  "why": "Twitch・Kick などの時刻の章で金額が「Bits 10000」と桁区切りなし・単位が前で出ていたため",
+  "focus": "YouTube・ニコ生・ABEMA の出力が1バイトも変わらないか。金額の無い行(件数)が前のままか",
+  "files": [
+    ".pending-changelog/fixed-unit-moment-amount.md",
+    "src/lib/platform/fixedUnitMomentAmount.test.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/marketingPlatformPlan.test.js",
+    "src/lib/platform/ytSuperchatMomentAmount.test.js",
+    "tests/e2e/marketing-fixed-unit-moment-amount.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
