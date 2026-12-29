@@ -33,7 +33,6 @@ async function saveDiag(row) {
  * @returns {() => void} ページの中で移ったときにも呼ぶ
  */
 export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () => false, askEngine, list }) {
-  installVenuePopToggleMessage();
   let allowed = true;
   let settled = false;
   let movedAt = 0;
@@ -81,6 +80,8 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
     if (!settled && !ignoresSetting()) return;
     applyVenueToggleClearance(document, platformOfHostname(location.hostname)?.id);
     if (onList) {
+      // 一覧でだけ先に受ける。視聴ページで先に受けると、記録の本体が届く前の頼み(送信など)が「相手がいない」でなく空の返事になり、頼む側が待ち直さない
+      installVenuePopToggleMessage();
       showEarlyVenueToggle(document, press, { besideVenue: true });
       return;
     }
