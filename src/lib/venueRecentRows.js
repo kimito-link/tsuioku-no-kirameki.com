@@ -32,13 +32,13 @@ export function createVenueRecentRows() {
       for (const row of rows || []) {
         const key = venueSpeechKey(row);
         const held = byKey.get(key);
-        if (held) {
+        const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
+        // 直送には時刻がないことがある。保存行が届いたら札と件数にも同じ時刻を使う。
+        if (held && (held.capturedAt || at <= 0)) {
           held.seenAt = nowMs; // 末尾の控えに載っている間は落とさない(落とすと次に読んだとき新着に見える)
-          held.capturedAt ||= Number(row?.capturedAt) || 0;
         } else {
-          byKey.set(key, { row, seenAt: nowMs, capturedAt: Number(row?.capturedAt) || 0 });
+          byKey.set(key, { row, seenAt: nowMs, capturedAt: at });
           const uid = String(row?.userId || '').trim();
-          const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
           if (uid && String(row?.text || '').trim() && !isMarketingSupportRow(row) && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
             const recent = (recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS);
             // 直近の控え(byKey)から落ちた後に同じ行がもう一度来ても、2件と数えない

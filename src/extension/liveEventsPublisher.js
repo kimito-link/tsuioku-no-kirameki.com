@@ -35,7 +35,9 @@ export function createPcLiveEvents(getTarget) {
       /** @type {any} */
       let j = null;
       try { j = await res.json(); } catch { j = null; }
-      return { ok: res.ok, realtime: j?.realtime === true };
+      // 明示的な realtime:false だけが停止の合図。返事が壊れたときは次の新着を試す。
+      if (!res.ok || j?.ok !== true || typeof j.realtime !== 'boolean') return { ok: false };
+      return { ok: true, realtime: j.realtime };
     }
   });
 

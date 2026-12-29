@@ -58,6 +58,15 @@ describe('レポートのコメント CSV: 応援の種類・金額・単位を�
     expect(line.slice(9)).toEqual(['ギフト', '500', 'pt']);
   });
 
+  it.each([
+    ['showroom', 'ギフト'], ['tiktok', 'ギフト'], ['mixch', 'アイテム'], ['whowatch', 'アイテム']
+  ])('%s の金額不明のギフトは種類だけを残す', (ytPlatform, label) => {
+    const row = { ytPlatform, ytKind: 'text', text: '花', ytGiftName: '花' };
+    const lines = table(buildReportCommentsCsv([row, { ...row, ytGiftName: '' }]));
+    expect(lines[1].slice(9)).toEqual([label, '', '']);
+    expect(lines[2].slice(9)).toEqual(['', '', '']);
+  });
+
   it('YouTube の ￥1,000 のスーパーチャット: スーパーチャット・1000・JPY(額は桁区切りなしの数)', () => {
     const paid = parsePurchaseAmount('￥1,000');
     const [row] = toEntries([{ id: 'yt1', channelId: 'UCabcdefghijklmnopqrstuv', name: 'Y', text: 'おめでとう', kind: 'superchat', ...paid }]);

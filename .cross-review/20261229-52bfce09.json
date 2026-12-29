@@ -1,0 +1,69 @@
+{
+  "reviewedSha": "52bfce09ca73c748e44028539b5568e8585884ac",
+  "base": "45d63ae806aaf7f09a3361053377cad4ad1ab448",
+  "at": "2026-12-29T02:06:26+00:00",
+  "fixedBy": "codex",
+  "what": "読み上げ・会場・レポート・スマホの画面と API の点検で再現した不具合を直した(PR 2340)",
+  "why": "配信を移った後の声の重なり、席の消失、ギフトの二重計上、通信の一時的な失敗で表示や送信が止まるのを防ぐため",
+  "focus": "この変更で新しく壊れる使い方。とくに予約中の番組、録画、金額の無いギフト、同じ秒に同じ人が贈った2件のギフト、読み上げの停止直後の次の1件、止まったまま戻らない処理、同じ判定が2か所に増えた所、製品の動きでなく作りに合わせただけのテスト",
+  "files": [
+    ".pending-changelog/phone-site-recovery.md",
+    ".pending-changelog/report-comparison-counts.md",
+    ".pending-changelog/venue-video-seats-recovery.md",
+    ".pending-changelog/voice-switch-timeouts.md",
+    "api/live-ranking.js",
+    "api/live-recent-comments.js",
+    "api/post.js",
+    "api/status.js",
+    "src/extension/comeview-entry.js",
+    "src/extension/comeviewVoiceStop.test.js",
+    "src/extension/liveEventsPublisher.js",
+    "src/extension/liveEventsPublisher.test.js",
+    "src/extension/phoneApiRecovery.test.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/venueVideoGrid.review2271.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingComparisonCounts.test.js",
+    "src/lib/marketingGiftThrowLedger.js",
+    "src/lib/marketingGiftThrowLedger.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/platform/supportArrival.test.js",
+    "src/lib/reportCommentsCsv.js",
+    "src/lib/reportCommentsCsvSupportColumns.test.js",
+    "src/lib/venueIncrementalAggregate.js",
+    "src/lib/venueIncrementalAggregate.test.js",
+    "src/lib/venueRecentRows.js",
+    "src/lib/venueRecentRows.test.js",
+    "src/lib/voiceForeignAmount.js",
+    "src/lib/voiceForeignAmount.test.js",
+    "src/lib/voiceLightFallback.test.js",
+    "src/lib/voiceLightSpeaker.js",
+    "src/lib/voicePlayer.js",
+    "src/lib/voicePlayerMute.test.js",
+    "src/lib/voiceReadingNormalize.js",
+    "src/lib/voicevoxClient.js",
+    "src/lib/voicevoxClient.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1998,
+      "log": "20261229-103259-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "api/live-ranking.js",
+          "line": 294,
+          "reason": "data-props が {\"status\":\"RELEASED\"} のように直下の status で始まる JSON は extractEmbeddedData がオブジェクトとして返す。そのとき pickProgramStatus は program.status だけを見て null になり、FLAT_STATUS_RE（132行）は実行されない。status は空、onAir は false になり、collect() は 475行で一覧から外し、collectSingle は 366行で 502 program status unavailable を返す。292行は直下の形式も読むと書いてある。phoneApiRecovery.test.js の watch() は常に program で包むため、この形はテストされない。",
+          "handled": "直した: 番組情報が直下にある JSON も pickProgramStatus で読む。phoneApiRecovery.test.js に ON_AIR・RELEASED・ENDED の3件を足した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

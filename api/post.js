@@ -163,20 +163,22 @@ async function handleOwner(req, res, action) {
     await upstash(['SET', phonePostKeys.pcSeen(token), String(nowMs), 'EX', '300']);
     const raw = await upstash(['LPOP', phonePostKeys.queue(token), String(PHONE_POST_PULL_BATCH)]);
     const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+    // LPOP 後は取り直せない。状態や入力中の印が読めなくても、取り出した本文は PC へ渡す。
+    const record = (id, state) => setState(token, id, state).catch(() => logPost('pull_state_failed'));
     const items = [];
     for (const r of list) {
       const item = parsePhonePostItem(r);
       if (!item) continue;
       if (isPhonePostStale(item, nowMs)) {
         // 遅れて流すと場違いになる=投稿しない。スマホには「届かなかった」と返す。
-        await setState(token, item.id, encodeFailedState('failed', 'stale'));
+        await record(item.id, encodeFailedState('failed', 'stale'));
         await refundCount(phonePostKeys.daily(token, item.at));
         continue;
       }
-      await setState(token, item.id, 'taken');
+      await record(item.id, 'taken');
       items.push(item);
     }
-    const active = Boolean(await upstash(['EXISTS', phonePostKeys.active(token)]));
+    const active = Boolean(await upstash(['EXISTS', phonePostKeys.active(token)]).catch(() => false));
     if (items.length) logPost('pulled');
     res.status(200).json({ ok: true, items, active });
     return;

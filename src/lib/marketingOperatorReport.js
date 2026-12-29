@@ -395,7 +395,7 @@ export function findMissedRegulars(input) {
     const lid = String(b?.liveId || '').trim().toLowerCase();
     if (!lid || lid === current) continue;
     for (const c of Array.isArray(b?.comments) ? b.comments : []) {
-      if (c?.isCreator === true) continue;
+      if (c?.isCreator === true || isMarketingSupportRow(c)) continue;
       const uid = uidOf(c);
       if (!uid || (bUid && uid === bUid) || isBroadcastScopedPersonRow(c)) continue;
       let row = byUid.get(uid);
@@ -632,7 +632,9 @@ export function buildOperatorReportModel(input) {
   const support = comments.filter((c) => isGiftRow(c));
   const past = Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : [];
   const basis = judgeNewVsRepeatBasis(past.length);
-  const pastIndex = basis.ok ? indexPastUsers(/** @type {any} */ (past), liveId) : new Map();
+  const pastIndex = basis.ok ? indexPastUsers(past.map((b) => ({
+    liveId: b?.liveId, comments: speechCommentsForMarketing(b?.comments)
+  })), liveId) : new Map();
 
   /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[], raidRows: any[] }>} */
   const people = new Map();

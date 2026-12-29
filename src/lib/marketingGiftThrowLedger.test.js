@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { mergeGiftSubAppHistoryPayload } from './kokenGiftHistoryApi.js';
 import {
   buildMarketingGiftThrowLedger,
   buildGiftLedgerItemAggregates,
@@ -33,6 +34,32 @@ describe('buildGiftLedgerItemAggregates', () => {
 });
 
 describe('buildMarketingGiftThrowLedger', () => {
+  it('公式IDのある投げと同じページの行が統合済みの履歴にもあれば一度だけ数える', () => {
+    const gift = { itemName: '花', senderName: 'A', points: 100, time: '1:00:00' };
+    const api = { ...gift, userId: '12345', kokenHistoryId: '101' };
+    const page = { giftName: '花', advertiserName: 'A', point: 100, time: gift.time };
+    const merged = mergeGiftSubAppHistoryPayload({ history: [gift] }, { history: [api] });
+    for (const history of [merged?.history, [...(merged?.history || [])].reverse(), [api]]) {
+      const ledger = buildMarketingGiftThrowLedger({
+        giftSubAppHistory: { history }, officialGiftHistory: [page]
+      });
+      expect(ledger.totalPoints).toBe(100);
+      expect(ledger.totalThrows).toBe(1);
+      expect(ledger.rows[0].userId).toBe('12345');
+    }
+  });
+
+  it('同じ秒の別の公式IDと、ページにしかない別の時刻の投げは残す', () => {
+    const gift = { itemName: '花', senderName: 'A', points: 100, time: '1:00:00' };
+    const page = { giftName: '花', advertiserName: 'A', point: 100, time: gift.time };
+    const ledger = buildMarketingGiftThrowLedger({
+      giftSubAppHistory: { history: ['101', '102'].map((kokenHistoryId) => ({ ...gift, kokenHistoryId })) },
+      officialGiftHistory: [page, { ...page, time: '1:00:01' }]
+    });
+    expect(ledger.totalThrows).toBe(3);
+    expect(ledger.totalPoints).toBe(300);
+  });
+
   it('sub-app 履歴から送り主・アイテム・pt の行を作る', () => {
     const ledger = buildMarketingGiftThrowLedger({
       giftSubAppHistory: {

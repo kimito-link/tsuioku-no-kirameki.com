@@ -654,6 +654,7 @@ async function switchToLiveId(nextLiveId) {
   const lv = await resolveComeviewReadId(raw);
   _liveIdRaw = raw;
   if (!isBroadcastId(lv) || lv === _liveId) return;
+  stopVoicePlayback();
   _liveId = lv;
   paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
@@ -674,9 +675,6 @@ async function switchToLiveId(nextLiveId) {
   _canonicalReconciled = false;
   _commentCount = 0;
   updateCommentCount();
-  _voiceQueue = [];
-  _voiceGeneration += 1;
-  _voicePrefetches.clear();
   // 2026-10-28: 計器も配信ごとに数え直す(前の配信の数を新しい配信の名前で書かない)。声づくりの速さは残す。
   resetVoiceDiagForNewLive(_voiceDiag, Date.now());
   _voiceArrivalWindow = null;
@@ -1451,7 +1449,7 @@ async function drainVoiceQueue() {
             watchdog = setTimeout(() => {
               // ended/error が来ず安全網で打ち切った=本物の固着回避。観測して状態速報に出す。
               _voiceDiag.playbackTimeoutTotal += 1;
-              finish();
+              stop();
             }, Math.max(1000, ms));
           };
           const finish = () => {
@@ -1473,7 +1471,7 @@ async function drainVoiceQueue() {
             const dur = Number(audio.duration);
             if (Number.isFinite(dur) && dur > 0) armWatchdog((dur * 1000) / playbackRate + 1500);
           };
-          _voiceStopCurrent = () => {
+          const stop = () => {
             try {
               audio.pause();
             } catch {
@@ -1481,6 +1479,7 @@ async function drainVoiceQueue() {
             }
             finish();
           };
+          _voiceStopCurrent = stop;
           audio.addEventListener('ended', finish, { once: true });
           audio.addEventListener('error', finish, { once: true });
           audio.addEventListener('loadedmetadata', onMeta, { once: true });
@@ -1525,6 +1524,7 @@ async function drainVoiceQueue() {
       } catch {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
       }
+      if (generation !== _voiceGeneration) break;
       // v0.1.852 観測: 1件 発話完了。最終発話時刻と件数・現在の待機を記録して storage へ。
       _voiceDiag.spokenTotal += 1;
       _voiceDiag.lastSpokenBase = Date.now();
