@@ -662,6 +662,7 @@
     "src/lib/reportFriendlyMetaRowsHtml.js",
     "src/lib/reportHeadInfoRowsHtml.js",
     "src/lib/reportInfluence.js",
+    "src/lib/reportMoneyText.js",
     "src/lib/reportNextMemoSectionHtml.js",
     "src/lib/reportPreview.js",
     "src/lib/reportPreviewKey.js",
