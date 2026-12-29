@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "e0cbd7124983d8e7335364e2b03bad301a1b6be0",
+  "base": "da904ec8ee9b1314e541e7714ea54f5414e6c764",
+  "at": "2026-12-29T00:49:44+00:00",
+  "fixedBy": "claude",
+  "what": "レポートのコメント記録の章で、2,500 件を超える配信にも全件の CSV ダウンロードを出す(reportAllCommentsCsv.js 新設・5,000 行ずつ yield・reportCommentsCsv.js の行組み立てを共通化・案内文の差し替え)",
+  "why": "2,500 件超でボタンが消え、もう無い書き出しを案内していたため全件を取り出す手が無かった",
+  "focus": "2,500 件以下の出力が1字も変わらないか、全件 CSV が buildReportCommentsCsv と同じ中身か、HTML への埋め込みのエスケープ(XSS)、大きな配信で書き出し画面が固まらないか",
+  "files": [
+    ".pending-changelog/report-all-comments-csv-heavy.md",
+    "src/extension/popup/report/htmlReportAllCommentsCsv.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/reportAllCommentsCsv.js",
+    "src/lib/reportAllCommentsCsv.test.js",
+    "src/lib/reportCommentsCsv.js",
+    "src/lib/reportCommentsTableSection.js",
+    "src/lib/reportCommentsTableSection.test.js",
+    "tests/e2e/report-all-comments-csv.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
