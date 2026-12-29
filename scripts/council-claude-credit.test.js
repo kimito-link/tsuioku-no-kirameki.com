@@ -160,10 +160,12 @@ describe('creditChat', () => {
     fs.writeFileSync(f + '.lock', String(process.pid));
     let called = false;
     globalThis.fetch = async () => { called = true; return {}; };
+    process.env.CLAUDE_CREDIT_LOCK_WAIT_MS = '1500';
     const t0 = Date.now();
     const p = creditChat('claude-opus-5-6', 'q', '', 5000, 1000, { file: f });
     await expect(p).rejects.toThrow(/lock/);
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(9000);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(1400);
+    delete process.env.CLAUDE_CREDIT_LOCK_WAIT_MS;
     expect(called).toBe(false);
     expect(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '').toBe('');
   }, 20000);
@@ -172,7 +174,7 @@ describe('creditChat', () => {
     expect(withLedgerLock(f, () => 7)).toBe(7);
     expect(fs.existsSync(f + '.lock')).toBe(false);
     fs.writeFileSync(f + '.lock', '');
-    const old = new Date(Date.now() - 60000);
+    const old = new Date(Date.now() - 180000);
     fs.utimesSync(f + '.lock', old, old);
     expect(withLedgerLock(f, () => 8)).toBe(8);
   });
@@ -186,7 +188,8 @@ describe('creditChat', () => {
   it('新しい lock は外さない（期限まで待って呼ばない）', () => {
     const f = tmp();
     fs.writeFileSync(f + '.lock', '');
-    expect(() => withLedgerLock(f, () => 1)).toThrow(/lock/);
+    process.env.CLAUDE_CREDIT_LOCK_WAIT_MS = '1500';
+    try { expect(() => withLedgerLock(f, () => 1)).toThrow(/lock/); } finally { delete process.env.CLAUDE_CREDIT_LOCK_WAIT_MS; }
     expect(fs.existsSync(f + '.lock')).toBe(true);
   }, 20000);
 });

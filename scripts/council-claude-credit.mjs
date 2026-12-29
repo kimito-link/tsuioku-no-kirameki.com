@@ -120,9 +120,10 @@ export function record(cost, model, ok, file = ledgerPath(), kind, at = nowAt())
   fs.appendFileSync(file, JSON.stringify(rec) + '\n');
 }
 
-const LOCK_WAIT_MS = 10000;
-/** 判定と予約は同期の数ミリ秒で終わる。これより古い lock は持ち主が途中で落ちた残りとみなす（Windows の一時的な読み書きの詰まり 10秒より十分長く）。 */
-const LOCK_STALE_MS = 60000;
+/** lock を待つ長さ。Windows では別プロセスが書いたばかりの帳簿の読み取りが 10秒ほど詰まることがある（2026-12-29 会社PCで実測）ので、それより長く待つ。 */
+const LOCK_WAIT_MS = () => num(process.env.CLAUDE_CREDIT_LOCK_WAIT_MS, 30000);
+/** 判定と予約はふつう数ミリ秒で終わる。これより古い lock は持ち主が途中で落ちた残りとみなす（上の詰まりより十分長く）。 */
+const LOCK_STALE_MS = 120000;
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const inoOf = (f) => { try { return fs.statSync(f, { bigint: true }).ino; } catch { return null; } };
 let lockSeq = 0;
@@ -140,29 +141,35 @@ function releaseIfSame(lock, ino) {
 }
 
 /** 帳簿の判定と予約を、別のプロセスとも1本ずつにする（<帳簿>.lock を排他作成する）。
- *  取れないまま10秒たったら呼ばない（上限が甘くなる側に倒さない。stat などが失敗し続けても同じ期限で止まる）。
- *  外すのは自分が作った lock（同じファイル番号）だけ。60秒より古い lock は、見たときと同じファイルのときだけ外す（2026-12-29 別AIレビュー）。 */
+ *  取れないまま待ち時間（既定30秒）が尽きたら呼ばない（上限が甘くなる側に倒さない。stat などが失敗し続けても同じ期限で止まる）。
+ *  外すのは自分が作った lock（同じファイル番号）だけ。120秒より古い lock は、見たときと同じファイルのときだけ外す（2026-12-29 別AIレビュー）。 */
 export function withLedgerLock(file, fn) {
   const lock = file + '.lock';
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const until = Date.now() + LOCK_WAIT_MS;
+  const until = Date.now() + LOCK_WAIT_MS();
   let myIno;
+  let fd;
   for (;;) {
     try {
-      fs.closeSync(fs.openSync(lock, 'wx'));
-      myIno = inoOf(lock);
-      if (myIno !== null) break;
+      // 作った lock は外し終えるまで開いたままにする。開いている間はファイル番号が他のファイルに使い回されない
+      //  （Linux は消えたファイルの番号をすぐ次に使うので、閉じると他人の新しい lock を自分のものと見誤る。CI で実測）。
+      fd = fs.openSync(lock, 'wx');
+      myIno = fs.fstatSync(fd, { bigint: true }).ino;
+      break;
     } catch (e) {
+      if (fd !== undefined) { try { fs.closeSync(fd); } catch { /* 閉じ済み */ } fd = undefined; }
       if (e.code !== 'EEXIST') throw e;
     }
     try {
       const st = fs.statSync(lock, { bigint: true });
       if (Date.now() - Number(st.mtimeMs) > LOCK_STALE_MS) releaseIfSame(lock, st.ino);
     } catch { /* 見ている間に消えた: 期限の判定へ進む */ }
-    if (Date.now() > until) throw new Error(`claude-credit: 帳簿の lock（${lock}）が ${LOCK_WAIT_MS / 1000} 秒取れないので呼ばない`);
+    if (Date.now() > until) throw new Error(`claude-credit: 帳簿の lock（${lock}）が ${LOCK_WAIT_MS() / 1000} 秒取れないので呼ばない`);
     sleepSync(20);
   }
-  try { return fn(); } finally { releaseIfSame(lock, myIno); }
+  try { return fn(); } finally {
+    try { releaseIfSame(lock, myIno); } finally { fs.closeSync(fd); }
+  }
 }
 
 /** 席の決め方（2026-12-29 別AIレビュー）。ANTHROPIC_API_KEY（従量・帳簿なし）と同じモデルでも、クレジットが使えるならクレジットの席を優先する。
