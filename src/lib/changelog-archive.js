@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2685',
+    date: '2026-12-28',
+    summary: '会場と PICK UP の前後を選べます',
+    items: Object.freeze([
+      'PICK UP の「後ろへ」を押すと、重なった所で会場が前に来ます。戻すときは会場の上の段の「PICK UP を前へ」を押します',
+      '選んだ前後は覚えていて、次に会場を開いたときも、ほかの配信サービスの会場でも同じになります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2684',
     date: '2026-12-28',
     summary: '総合ランキングの最後の集計に、前の日なら月日も付けます',
