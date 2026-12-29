@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "31170ab4acceb4bb026032df4228b4e79a71711c",
+  "base": "db909794ec42724cbd8c9eaf5bfdfbbe822256c1",
+  "at": "2026-12-29T14:41:12+00:00",
+  "fixedBy": "claude",
+  "what": "赤い試験2つの直し(録画の印の切り出しの目印・隠した会場ボタンの見え方)",
+  "why": "PR 2390 が定数を移して試験の目印が消えた/混んだ CI で設定の読み込みが300msを超えると隠した要素がDOMに残る",
+  "focus": "試験が本来の不具合を見逃さないか",
+  "files": [
+    "src/lib/youtube/ytArchiveMarkAndSharedDb.test.js",
+    "tests/e2e/open-instantly.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
