@@ -138,8 +138,10 @@ describe('投稿の情報', () => {
     expect(posts[0]).toMatchObject({ code: CODE, mediaId: MEDIA_ID, caption: '夕方の海\n二行目', likes: 1200, comments: 12, views: null, username: 'owner.san', name: 'おーなー' });
   });
 
-  it('いいねを隠している投稿では、いいねと再生の数を出さない', () => {
-    expect(igPostsIn([{ ...media, like_and_view_counts_disabled: true, like_count: 3, play_count: 5 }])[0]).toMatchObject({ likes: null, views: null, comments: 12 });
+  it('いいねを隠している投稿では、いいねの数を出さない。再生数はページにも出ているので出す', () => {
+    expect(igPostsIn([{ ...media, like_and_view_counts_disabled: true, like_count: 3, play_count: 5 }])[0]).toMatchObject({ likes: null, views: 5, comments: 12 });
+    expect(igPostsIn([{ ...media, reshare_count: 2134, media_repost_count: 312, fb_comment_count: 8 }])[0]).toMatchObject({ shares: 2134, reposts: 312, fbComments: 8 });
+    expect(igPostsIn([{ ...media, reshare_count: 7, share_count_disabled: true }])[0]).toMatchObject({ shares: null, reposts: null, fbComments: null });
   });
 
   it('あとの応答に無い項目は、前に分かったものを残す', () => {

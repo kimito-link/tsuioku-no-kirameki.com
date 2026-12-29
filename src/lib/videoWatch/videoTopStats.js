@@ -109,6 +109,7 @@ export function videoTopStatsModel(card) {
     ['gifts', 'ギフト'],
     ['ads', 'ニコニ広告'],
     ['shares', 'シェア'],
+    ['reposts', '再投稿'],
     ['supporters', 'サポーター'],
     ['items', 'アイテム'],
     ['teaBombs', 'お茶爆'],
@@ -168,7 +169,10 @@ export function videoRecordedHowTo(card, recorded) {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
       const { got, missing } = feedShortfall(c, recorded);
-      if (missing > 0 && got > 0) return `残り ${fmt(missing)} 件はページに出ていません`;
+      // Instagram の件数は Facebook の分を含む。ページも「Facebookからのコメントが8件あります」と数だけを出す
+      const fb = count(c.facts?.fbComments) ?? 0;
+      if (missing > 0 && missing <= fb) return `残り ${fmt(missing)} 件は Facebook のコメントです`;
+      if (missing > 0 && got > 0) return `残り ${fmt(missing)} 件${fb ? `(うち Facebook ${fmt(fb)} 件)` : ''}はページに出ていません`;
       if (missing > 0) return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
       return '最後まで読み込み済み';
     }
