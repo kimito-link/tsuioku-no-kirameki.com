@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "abd08380efeaf89410028053742d41602fee47cd",
+  "base": "55f6207804ad5e7c302e05cb6b138bed473364a9",
+  "at": "2026-12-29T15:44:11+00:00",
+  "fixedBy": "claude",
+  "what": "縮めて書いてある人数を横の欄・会場の帯・レポートで縮めたまま出し、ページの数の計器の照合を厳しくした",
+  "why": "Grok のレビューと本物のページの計測で見つかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261229-6875d30f.json",
+    ".pending-changelog/tc-supporters-compact.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "scripts/lib/discover-target.mjs",
+    "scripts/lib/page-numbers.mjs",
+    "scripts/lib/page-numbers.test.js",
+    "src/lib/platform/followerCountSample.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/platform/pageOfficialCounts.test.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/videoWatch/videoCardMarketingSource.js",
+    "src/lib/videoWatch/videoTopStats.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

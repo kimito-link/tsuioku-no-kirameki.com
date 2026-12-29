@@ -2,17 +2,20 @@
 // ページに出ているのに追憶に出ていなかった数(2026-12-29・全サービスの本物のページで計測)。形は実測のまま、数と名前は差し替え。
 import { describe, expect, it, vi } from 'vitest';
 import { followerSampleFromDom, followerSampleFromTcDocument } from './followerCountSample.js';
-import { panelExtraChips } from './platformMetrics.js';
+import { videoOfficialMetricRows } from './marketingVideoChapter.js';
+import { panelExtraChips, videoVenueItems } from './platformMetrics.js';
 import { parseMxLiveStats, parseWwLiveStats } from './platformStats.js';
 import { createKkVodCommentSeed, parseKickChannelVideo } from '../kick/kkVodCommentSeed.js';
 import { parseMxMovieInfo } from '../mixch/mxMovieCommentFeed.js';
 import { readTcPageInfo } from '../twitcasting/tcPageInfo.js';
 import { createTwVodCommentSeed } from '../twitch/twVodCommentSeed.js';
 import { likesLabelFor } from '../videoWatch/videoOfficialMetrics.js';
-import { videoTopStatsModel } from '../videoWatch/videoTopStats.js';
+import { videoCardExportSnapshot } from '../videoWatch/videoCardMarketingSource.js';
+import { videoTopStatsHtml, videoTopStatsModel } from '../videoWatch/videoTopStats.js';
 import { buildVodVideoWatchCardModel } from '../videoWatch/videoWatchCard.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 import { createWwArchiveCommentSeed } from '../whowatch/wwArchiveSeed.js';
+import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
 
 /** 横の欄の一番上に出る数(録画・動画) */
 function topStats(page, extra) {
@@ -53,6 +56,58 @@ describe('録画・動画', () => {
       + '<li class="tw-user-nav2-secondary-item"><a href="/abc/backers/">サポーター<span class="tw-user-nav-list-count">1.3k</span></a></li>';
     expect(readTcPageInfo(document, 'abc').stats).toMatchObject({ totalViews: 206, commentTotal: 103 });
     expect(topStats({ platform: 'twitcasting', videoId: '510', ownerId: 'abc' })).toMatchObject({ views: 206, コメント: 103, サポーター: 1300 });
+  });
+  it('ツイキャスの録画: 縮めたサポーター数は万人、細かい数はそのまま', () => {
+    const page = { platform: 'twitcasting', videoId: '510', ownerId: 'abc' };
+    const supporter = (countText) => {
+      document.body.innerHTML = '<div id="comment-list-app" data-movie-id="510"></div>'
+        + '<li class="tw-user-nav2-secondary-item"><a href="/abc/backers/">サポーター<span class="tw-user-nav-list-count">' + countText + '</span></a></li>';
+      const read = readVodWatchDom(document, page);
+      const card = buildVodVideoWatchCardModel({ ...page, videoAuthors: read.authors, facts: read.facts, broadcasterCount: read.broadcasterCount });
+      const chip = videoTopStatsModel(card)?.chips.find((c) => c.label === 'サポーター');
+      return { value: chip?.value, html: videoTopStatsHtml(card) };
+    };
+    const rounded = supporter('44.2k');
+    expect(rounded.value).toBe('4.42万人');
+    expect(rounded.html).toContain('4.42万人');
+    const exact = supporter('1,234');
+    expect(exact.value).toBe(1234);
+    expect(exact.html).toContain('1,234');
+    const followers = buildVodVideoWatchCardModel({
+      platform: 'whowatch',
+      videoId: '1',
+      facts: { followers: 44200 },
+      broadcasterCount: { count: 44200, rounded: true, raw: '44.2k' },
+    });
+    expect(videoTopStatsModel(followers)?.chips.find((c) => c.key === 'followers')?.value).toBe('4.42万人');
+    const followersExact = buildVodVideoWatchCardModel({
+      platform: 'whowatch',
+      videoId: '1',
+      facts: { followers: 1234 },
+      broadcasterCount: { count: 1234, rounded: false },
+    });
+    expect(videoTopStatsModel(followersExact)?.chips.find((c) => c.key === 'followers')?.value).toBe(1234);
+  });
+  it('縮めた人数は、会場の帯とマーケのレポートでも横の欄と同じ文。細かい数はそのまま', () => {
+    const inVenue = (facts) => {
+      const i = videoVenueItems({ platform: 'twitcasting', ...facts }).find((x) => x.key === 'supporters' || x.key === 'followers');
+      return `${i?.text}${i?.unit}`;
+    };
+    const rounded = { count: 263800, rounded: true, raw: '263.8k' };
+    expect(inVenue({ supporters: 263800, broadcasterCount: rounded })).toBe('26.38万人');
+    expect(inVenue({ followerCount: 263800, broadcasterCount: rounded })).toBe('26.38万人');
+    expect(inVenue({ supporters: 857 })).toBe('857');
+    expect(inVenue({ followerCount: 7207, broadcasterCount: rounded })).toBe('7,207人');
+    const card = buildVodVideoWatchCardModel({ platform: 'twitcasting', videoId: '510', facts: { extras: { supporters: 263800 } }, broadcasterCount: rounded });
+    const snap = videoCardExportSnapshot({ card });
+    const row = videoOfficialMetricRows('twitcasting', snap?.platformFacts).find((r) => r.key === 'supporters');
+    expect(row).toMatchObject({ value: 263800, text: '26.38万人' });
+  });
+  it('YouTube の動画: 上の登録者数も、頭の「678万人」と同じ文', () => {
+    const top = (broadcasterCount) => videoTopStatsModel(buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', facts: { followers: broadcasterCount.count }, broadcasterCount }))
+      ?.chips.find((c) => c.key === 'followers')?.value;
+    expect(top({ count: 6780000, rounded: true, raw: '678万' })).toBe('678万人');
+    expect(top({ count: 326, rounded: false })).toBe(326);
   });
   it('ふわっち: 過去の配信のコメント数・アイテム数・フォロワー数', async () => {
     document.body.innerHTML = '<div class="follow"><span class="label">フォロー</span><span class="number">1,913</span></div><div class="follower"><span class="label">フォロワー</span><span class="number">7,209</span></div>';

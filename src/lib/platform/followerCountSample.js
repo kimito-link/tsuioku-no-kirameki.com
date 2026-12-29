@@ -831,3 +831,14 @@ export function followerKpiTexts(series) {
   const gainedNote = series.rounded ? '概数のため増減は出していません' : '';
   return { countText, gainedText, countValue, countNote, gainedValue, gainedNote, countLabel: labels.countLabel, gainLabel: labels.gainLabel };
 }
+
+/**
+ * ページが縮めて書いている人数の文(44.2k を 44,200 と細かく出さない)。横の欄・会場の帯・レポートで同じ文にする正本。
+ * sample が概数で、出そうとしている数 n と同じときだけ返す。細かい数が分かるときは空。
+ * @param {any} sample
+ * @param {number | null | undefined} n
+ */
+export function roundedPeopleText(sample, n) {
+  if (!sample || sample.rounded !== true || n == null || Number(sample.count) !== n) return '';
+  return formatFollowerSampleText(sample, 'ja-compact');
+}

@@ -754,7 +754,13 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
         const fromCard = videoCardFactCount(videoCardWrap, videoId, 'followers');
         const count = fromCard ?? (typeof latest?.count === 'number' && Number.isFinite(latest.count) ? Math.floor(latest.count) : null);
         const raw = fromCard == null && typeof latest?.raw === 'string' ? latest.raw : '';
-        return count != null ? { followerCount: count, ...(raw ? { followerRaw: raw } : {}) } : {};
+        // ページが縮めて書いている人数の標本。会場の帯とレポートも横の欄と同じ「4.42万人」にする(roundedPeopleText)
+        const cardSample = videoCardWrapForKey([videoCardWrap], videoId)?.card?.broadcasterCount;
+        const sample = [cardSample, latest].find((x) => x?.rounded === true);
+        return {
+          ...(count != null ? { followerCount: count, ...(raw ? { followerRaw: raw } : {}) } : {}),
+          ...(sample ? { broadcasterCount: sample } : {}),
+        };
       })(),
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
