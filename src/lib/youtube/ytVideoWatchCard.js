@@ -62,6 +62,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   facts?: { commentTotal: number | null, publishedText: string, lengthText: string },
  *   sourceUrl?: string,
  *   isShorts?: boolean,
+ *   broadcasterCount?: any,
  *   head?: any,
  *   emptyHint?: string,
  * }} YtVideoWatchCardModel
@@ -84,6 +85,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   nowMs?: number,
  *   sourceUrl?: string,
  *   isShorts?: boolean,
+ *   broadcasterCount?: any,
  *   head?: any,
  *   channelId?: string,
  *   handle?: string,
@@ -229,6 +231,8 @@ export function buildYtVideoWatchCardModel(input) {
     venue: buildNicoVideoVenue(behavior, { maxShown: NICO_VIDEO_VENUE_SEATS_SHOWN }),
     // 会場モード・マーケHTML・コメビュが、この動画のコメントを記録の行と同じ形で読む(videoCommentRows.js)
     facts: normalizeVideoFacts(src.facts),
+    // ページが縮めて書いている登録者数の標本。上の数字も頭と同じ「678万人」にする(roundedPeopleText)
+    broadcasterCount: src.broadcasterCount?.rounded === true ? src.broadcasterCount : null,
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
     // 本文の行があればその数。本文が落ちて顔だけあるときは、顔と同じ人数(0 のままにしない)
     readComments: videoSurfaceRecordedCount(behavior.rows, readComments),

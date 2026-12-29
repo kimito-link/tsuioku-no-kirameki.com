@@ -269,6 +269,7 @@ function publishVideoWatchCard(parts) {
         title: parts.title || '',
         viewCount: parts.viewCount,
         chatRecorded: parts.chatRecorded,
+        broadcasterCount: parts.broadcasterCount,
         recorded,
         videoAuthors: parts.videoAuthors || [],
         videoComments: parts.videoComments || [],
@@ -1832,6 +1833,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const ownsCard = senderTabId != null && senderTabId === videoCardOwnerTabId && sender?.tab?.active === true;
         if (ownsCard || await senderIsFrontVideoTab(sender)) {
           if (senderTabId != null) videoCardOwnerTabId = senderTabId;
+          const followerSample = typeof payload.followerSample?.count === 'number'
+            ? payload.followerSample
+            : (Array.isArray(summaries[videoId]?.followerSamples) ? summaries[videoId].followerSamples.at(-1) : null);
           publishVideoWatchCard({
             videoId,
             chatRecorded: kind === 'live_replay' ? summaries[videoId]?.itemCount || 0 : 0,
@@ -1847,12 +1851,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
               hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
               hypeRank: typeof payload.slotHypeRank === 'number' ? payload.slotHypeRank : null,
-              followers: typeof payload.followerSample?.count === 'number'
-                ? payload.followerSample.count
-                : (Array.isArray(summaries[videoId]?.followerSamples) && summaries[videoId].followerSamples.length
-                  ? summaries[videoId].followerSamples[summaries[videoId].followerSamples.length - 1]?.count ?? null
-                  : null),
+              followers: followerSample?.count ?? null,
             },
+            broadcasterCount: followerSample,
             videoAuthors: lists ? lists.videoAuthors : [],
             videoComments: lists ? lists.videoComments : [],
             listsVersion: lists ? lists.version : 0,

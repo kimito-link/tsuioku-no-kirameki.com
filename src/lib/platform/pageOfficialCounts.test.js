@@ -15,6 +15,7 @@ import { videoTopStatsHtml, videoTopStatsModel } from '../videoWatch/videoTopSta
 import { buildVodVideoWatchCardModel } from '../videoWatch/videoWatchCard.js';
 import { readVodWatchDom } from '../videoWatch/vodCommentsFromDom.js';
 import { createWwArchiveCommentSeed } from '../whowatch/wwArchiveSeed.js';
+import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
 
 /** 横の欄の一番上に出る数(録画・動画) */
 function topStats(page, extra) {
@@ -101,6 +102,12 @@ describe('録画・動画', () => {
     const snap = videoCardExportSnapshot({ card });
     const row = videoOfficialMetricRows('twitcasting', snap?.platformFacts).find((r) => r.key === 'supporters');
     expect(row).toMatchObject({ value: 263800, text: '26.38万人' });
+  });
+  it('YouTube の動画: 上の登録者数も、頭の「678万人」と同じ文', () => {
+    const top = (broadcasterCount) => videoTopStatsModel(buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', facts: { followers: broadcasterCount.count }, broadcasterCount }))
+      ?.chips.find((c) => c.key === 'followers')?.value;
+    expect(top({ count: 6780000, rounded: true, raw: '678万' })).toBe('678万人');
+    expect(top({ count: 326, rounded: false })).toBe(326);
   });
   it('ふわっち: 過去の配信のコメント数・アイテム数・フォロワー数', async () => {
     document.body.innerHTML = '<div class="follow"><span class="label">フォロー</span><span class="number">1,913</span></div><div class="follower"><span class="label">フォロワー</span><span class="number">7,209</span></div>';
