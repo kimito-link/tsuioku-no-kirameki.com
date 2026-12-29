@@ -66,7 +66,8 @@ export function budgetNow(now = new Date()) {
 export function spentThisCycle(now = new Date(), file = ledgerPath()) {
   const [start] = cycleBounds(now);
   let text = '';
-  try { text = fs.readFileSync(file, 'utf8'); } catch { return 0; }
+  // 帳簿が無いときだけ 0。読めない（権限・I/O）ときは支出が分からないので例外にし、呼ばない側に倒す（2026-12-29 別AIレビュー）。
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return 0; throw e; }
   let total = 0;
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -87,7 +88,8 @@ export function leftUsd(now = new Date(), file = ledgerPath()) {
 export function unavailableReason({ model = DEFAULT_MODEL, now = new Date(), file = ledgerPath(), env = process.env } = {}) {
   if (!env[KEY_ENV]) return `${KEY_ENV} が無い`;
   if (!PRICES[model]) return `料金表に無いモデル ${model}（費用を記録できないので呼ばない）`;
-  const left = leftUsd(now, file);
+  let left;
+  try { left = leftUsd(now, file); } catch (e) { return `帳簿を読めない（${e.code || e.message}・${file}）ので呼ばない`; }
   if (left < MAX_USD_PER_CALL()) return `API クレジットの残り $${left.toFixed(2)} が1回の上限 $${MAX_USD_PER_CALL()} を下回った（帳簿 ${file}）`;
   return null;
 }
@@ -106,10 +108,75 @@ export function costOfUsage(model, usage = {}) {
   return Math.round((inTok * p.in + (usage.output_tokens || 0) * p.out)) / 1e6;
 }
 
-export function record(cost, model, ok, file = ledgerPath()) {
+export function nowAt() {
+  return new Date(Date.now() + JST_MS).toISOString().replace(/\.\d{3}Z$/, '+09:00');
+}
+
+/** 帳簿に1行足す。at を渡すとその時刻で書く（精算は予約と同じ at にし、サイクルの境目をまたいでも同じサイクルで相殺させる）。 */
+export function record(cost, model, ok, file = ledgerPath(), kind, at = nowAt()) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const at = new Date(Date.now() + JST_MS).toISOString().replace(/\.\d{3}Z$/, '+09:00');
-  fs.appendFileSync(file, JSON.stringify({ at, cost_usd: cost || 0, model, cwd: 'council', ok: !!ok }) + '\n');
+  const rec = { at, cost_usd: Math.round((cost || 0) * 1e6) / 1e6, model, cwd: 'council', ok: !!ok };
+  if (kind) rec.kind = kind;
+  fs.appendFileSync(file, JSON.stringify(rec) + '\n');
+}
+
+/** lock を待つ長さ。Windows では別プロセスが書いたばかりの帳簿の読み取りが 10秒ほど詰まることがある（2026-12-29 会社PCで実測）ので、それより長く待つ。 */
+const LOCK_WAIT_MS = () => num(process.env.CLAUDE_CREDIT_LOCK_WAIT_MS, 30000);
+/** 判定と予約はふつう数ミリ秒で終わる。これより古い lock は持ち主が途中で落ちた残りとみなす（上の詰まりより十分長く）。 */
+const LOCK_STALE_MS = 120000;
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const inoOf = (f) => { try { return fs.statSync(f, { bigint: true }).ino; } catch { return null; } };
+let lockSeq = 0;
+
+/** lock を、ファイルの番号（ino）が ino と同じときだけ外す。パスを直接消さず、自分だけの名前へ rename してから番号を確かめる
+ *  （rename は1本しか通らない）。違ったら元の名前へ戻す（link は既にあれば失敗するので、新しい lock を潰さない）。
+ *  中身は読まない: Windows では作ったばかりの lock を読むと 10秒詰まることがあった（2026-12-29 実測）。 */
+function releaseIfSame(lock, ino) {
+  const mine = `${lock}.${process.pid}.${Date.now()}.${++lockSeq}.del`;
+  try { fs.renameSync(lock, mine); } catch { return false; }
+  const same = inoOf(mine) === ino;
+  if (!same) { try { fs.linkSync(mine, lock); } catch { /* 先に別の lock がある */ } }
+  try { fs.unlinkSync(mine); } catch { /* 既に無い */ }
+  return same;
+}
+
+/** 帳簿の判定と予約を、別のプロセスとも1本ずつにする（<帳簿>.lock を排他作成する）。
+ *  取れないまま待ち時間（既定30秒）が尽きたら呼ばない（上限が甘くなる側に倒さない。stat などが失敗し続けても同じ期限で止まる）。
+ *  外すのは自分が作った lock（同じファイル番号）だけ。120秒より古い lock は、見たときと同じファイルのときだけ外す（2026-12-29 別AIレビュー）。 */
+export function withLedgerLock(file, fn) {
+  const lock = file + '.lock';
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const until = Date.now() + LOCK_WAIT_MS();
+  let myIno;
+  let fd;
+  for (;;) {
+    try {
+      // 作った lock は外し終えるまで開いたままにする。開いている間はファイル番号が他のファイルに使い回されない
+      //  （Linux は消えたファイルの番号をすぐ次に使うので、閉じると他人の新しい lock を自分のものと見誤る。CI で実測）。
+      fd = fs.openSync(lock, 'wx');
+      myIno = fs.fstatSync(fd, { bigint: true }).ino;
+      break;
+    } catch (e) {
+      if (fd !== undefined) { try { fs.closeSync(fd); } catch { /* 閉じ済み */ } fd = undefined; }
+      if (e.code !== 'EEXIST') throw e;
+    }
+    try {
+      const st = fs.statSync(lock, { bigint: true });
+      if (Date.now() - Number(st.mtimeMs) > LOCK_STALE_MS) releaseIfSame(lock, st.ino);
+    } catch { /* 見ている間に消えた: 期限の判定へ進む */ }
+    if (Date.now() > until) throw new Error(`claude-credit: 帳簿の lock（${lock}）が ${LOCK_WAIT_MS() / 1000} 秒取れないので呼ばない`);
+    sleepSync(20);
+  }
+  try { return fn(); } finally {
+    try { releaseIfSame(lock, myIno); } finally { fs.closeSync(fd); }
+  }
+}
+
+/** 席の決め方（2026-12-29 別AIレビュー）。ANTHROPIC_API_KEY（従量・帳簿なし）と同じモデルでも、クレジットが使えるならクレジットの席を優先する。
+ *  以前はクレジットの席を外して従量の席を残したので、統合が同じラベルの従量の鍵で走り、上限が効かなかった。 */
+export function seatPlan({ anthroKey, anthroModel, creditModel, creditWhy }) {
+  const credit = !creditWhy;
+  return { credit, anthro: !!anthroKey && !(credit && anthroModel === creditModel) };
 }
 
 /**
@@ -117,27 +184,44 @@ export function record(cost, model, ok, file = ledgerPath()) {
  * 戻り値は本文。失敗は例外（meeting.mjs の席の失敗として扱われる）。
  */
 export async function creditChat(model, prompt, system = '', timeoutMs = 180000, maxTokens = 1600, { file = ledgerPath(), onUsage } = {}) {
-  const why = unavailableReason({ model, file });
-  if (why) throw new Error('claude-credit: ' + why);
   const est = worstCaseUsd(model, String(prompt).length + String(system || '').length, maxTokens);
-  const cap = Math.min(MAX_USD_PER_CALL(), leftUsd(new Date(), file));
-  if (est > cap) throw new Error(`claude-credit: 見積もり $${est.toFixed(3)} が上限 $${cap.toFixed(2)} を超えるので呼ばない`);
+  // 2026-12-29 別AIレビュー: 判定から記録までの間に、同時に走る呼び出し（COUNCIL_SAMPLES>1・並列の会議）が同じ残りで通り、上限を超えていた。
+  //  判定と、最悪の見積もりの「予約」の書き込みを、帳簿の lock の中で1本ずつ行う（別プロセスの会議とも）。応答が来たら実額との差を書き戻す。
+  //  応答の前に失敗した（通信の例外・時間切れ）ときや、応答の本体が読めず請求額が分からないときは、予約を残す（上限が甘くなる側に倒さない）。
+  const reservedAt = withLedgerLock(file, () => {
+    const why = unavailableReason({ model, file });
+    if (why) throw new Error('claude-credit: ' + why);
+    const cap = Math.min(MAX_USD_PER_CALL(), leftUsd(new Date(), file));
+    if (est > cap) throw new Error(`claude-credit: 見積もり $${est.toFixed(3)} が上限 $${cap.toFixed(2)} を超えるので呼ばない`);
+    const at = nowAt();
+    record(est, model, false, file, 'reserve', at);
+    return at;
+  });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const body = { model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] };
     if (system) body.system = system;
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env[KEY_ENV], 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(body),
-    });
-    const j = await r.json().catch(() => ({}));
+    let r;
+    try {
+      r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', 'x-api-key': process.env[KEY_ENV], 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new Error('claude-credit: 応答の前に失敗した（予約 $' + est.toFixed(3) + ' は帳簿に残す）: ' + (e?.message || e));
+    }
+    let parsed = true;
+    const j = await r.json().catch(() => { parsed = false; return {}; });
     const cost = costOfUsage(model, j.usage);
     const text = (j?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
     const ok = r.ok && !j.error && !!text && j.stop_reason !== 'max_tokens';
-    // 失敗でも usage があれば請求されているので記録する（上限を正しく効かせるため）。
-    if (j.usage) record(cost, model, ok, file);
+    // 応答が来たら予約を実額に直す（予約と同じ at で書く）。usage があれば失敗でも請求されているので実額。
+    //  本体が読めて usage が無いエラー応答（!r.ok か error）だけ、請求なしとして予約を戻す。
+    //  成功なのに usage が無い・本体が読めないときは請求額が分からないので予約を残す（2026-12-29 別AIレビュー）。
+    if (j.usage) record(cost - est, model, ok, file, 'settle', reservedAt);
+    else if (parsed && (!r.ok || j.error)) record(-est, model, ok, file, 'settle', reservedAt);
     if (onUsage) onUsage({ cost, usage: j.usage || null, stop: j.stop_reason || null });
     if (!r.ok || j.error) throw new Error('HTTP ' + r.status + ' ' + (j.error?.message || JSON.stringify(j).slice(0, 160)));
     if (!text) throw new Error('empty content');

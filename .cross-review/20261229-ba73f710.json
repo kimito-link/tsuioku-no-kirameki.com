@@ -1,0 +1,57 @@
+{
+  "reviewedSha": "ba73f7109a67c30fb99dc35ecdafe7617eceed7c",
+  "base": "94cf97226f7e12be08ae827adb3768739a742d00",
+  "at": "2026-12-29T13:05:03+00:00",
+  "fixedBy": "claude",
+  "what": "API クレジットの帳簿に、lock の中での判定と予約・応答後の精算（予約と同じ at）を入れ、同じモデルの従量席よりクレジット席を優先する",
+  "why": "#2326 の grok レビュー3件と、その直しの再レビュー3件を直した",
+  "focus": "withLedgerLock の取り方・古い lock の扱いで二重に取れないか・どの失敗経路でも上限が甘くならないか・鍵が漏れないか",
+  "files": [
+    ".cross-review/20261229-7f270c6a.json",
+    ".cross-review/20261229-9e2f17ce.json",
+    "scripts/council-claude-credit.mjs",
+    "scripts/council-claude-credit.test.js",
+    "scripts/meeting.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 914,
+      "log": "20261229-214613-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 135,
+          "reason": "古い lock は `statSync` の mtime が `LOCK_STALE_MS`（30秒）を超えていれば `unlinkSync` して `continue` し、消す直前にそのファイルがまだ古い実体かは見ない。二つのプロセスが両方とも古い mtime を読んだあと、片方が unlink して `openSync(lock, 'wx')` で取り直し 140行の `fn()`（165行の `leftUsd` と 168行の予約）に入ったあとで、もう片方が同じ判定の `unlinkSync` を実行すると取り直した lock を消せる。続く `openSync('wx')` も成功するので、判定と予約が同時に2本走り、178行の `fetch` も両方進む。142行の `finally` は自分の fd ではなくパスを `unlinkSync` するので、先に終わった側が後から取った lock も消す。lock ファイルへ pid は書いておらず、中身も見ていない（meeting.mjs:70 の `pidAlive` とは別）。",
+          "handled": "直した: lock の持ち主をファイル番号（ino）で見分け、外すときも古い lock を外すときも、自分だけの名前へ rename してから番号を確かめる（rename は1本しか通らない）。違えば link で元へ戻す。中身は読まない（Windows で作ったばかりの lock を読むと10秒詰まるのを実測したため）。別プロセス5本×3回で毎回1本だけ呼んだ"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 69,
+          "reason": "`spentThisCycle` は `readFileSync` の例外をすべて支出 0 にする。ファイルが無いときだけでなく、読取拒否や I/O エラーでも 0 になる。163行の `unavailableReason` はこの 0 を残り額に使うので、168行の追記が成功する失敗では上限チェックを通り、178行の `fetch` まで進む。",
+          "handled": "直した: 帳簿が無いとき（ENOENT）だけ支出0。読めないときは例外にし、unavailableReason が「帳簿を読めない」で席に着かせない"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 194,
+          "reason": "JSON として読めて `j.usage` が無いときは、`r.ok` も `j.error` も見ずに `record(-est)` で予約を打ち消す。その後 196行はエラーなら throw するが、`r.ok` で本文がある応答は 199行で本文を返す。usage の無い成功応答は帳簿合計が呼び出し前に戻り、次の 90行の残り判定が通る。192行のコメントはエラー応答だけ戻すと書いている。",
+          "handled": "直した: usage が無いときに予約を戻すのは、本体が読めるエラー応答（!r.ok か error）だけ。成功で usage が無い応答は予約を残す"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/council-claude-credit.mjs",
+          "line": 135,
+          "reason": "`statSync` または `unlinkSync` が例外だと `catch { continue }` だけで、136行の10秒判定と 137行の `sleepSync` に届かない。`openSync` が `EEXIST` のまま stat や unlink が失敗し続けると、「10秒取れなければ呼ばない」に入らずループし続ける。",
+          "handled": "直した: stat などが失敗しても、毎回の繰り返しで10秒の期限を見るので、ループし続けない"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
