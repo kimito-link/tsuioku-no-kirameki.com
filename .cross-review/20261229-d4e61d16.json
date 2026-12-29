@@ -1,13 +1,15 @@
 {
-  "reviewedSha": "571c0fe288adbec3078e265210dab01b88a7bd7f",
+  "reviewedSha": "d4e61d16625ce28fd9eac9fdd42376f9304d56de",
   "base": "b07a5c76b666c0e976c6eb654bdc8c4488dbe7d9",
-  "at": "2026-12-29T09:40:08+00:00",
+  "at": "2026-12-29T09:42:12+00:00",
   "fixedBy": "claude",
   "what": "フォロー先を調べている途中で別のタブの「調べるのをやめる」が押されたら止め、レポートにも入れない。429 は1回で止める",
   "why": "同意をやめても最長30秒読み続け、作成中のレポートに集計が入っていた",
   "focus": "同意をやめた後の通信・保存・レポートへの混入",
   "files": [
+    ".cross-review/20261229-571c0fe2.json",
     ".pending-changelog/follow-taste-stop-midway.md",
+    "src/extension/popup/report/followingListStop.test.js",
     "src/extension/popup/report/htmlReportDocument.js",
     "tests/e2e/marketing-report-truth.spec.js"
   ],
