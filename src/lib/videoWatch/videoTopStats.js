@@ -13,7 +13,7 @@
 
 import { loadingAttrHtml } from '../loadingMark.js';
 import { VIDEO_FEED_COMMENTS_OFF, videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
-import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
+import { FOLLOWER_NOUN, formatFollowerSampleText } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { videoCardRecordedCount } from './videoSurfaceRoster.js';
 import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
@@ -39,6 +39,20 @@ function count(v) {
 /** @param {number | null} n */
 function fmt(n) {
   return n == null ? '—' : n.toLocaleString('ja-JP');
+}
+
+/**
+ * ページが縮めて書いている人数は、頭の表示と同じ文にする(44.2k を 44,200 と細かく出さない)。
+ * カードの broadcasterCount が概数で、このチップの数と同じときだけ。細かい数が分かるときは空。
+ * @param {any} card
+ * @param {string} key
+ * @param {number} n
+ */
+function roundedPeopleText(card, key, n) {
+  if (key !== 'supporters' && key !== 'followers') return '';
+  const sample = card.broadcasterCount;
+  if (!sample || sample.rounded !== true || count(sample.count) !== n) return '';
+  return formatFollowerSampleText(sample, 'ja-compact');
 }
 
 /**
@@ -126,8 +140,13 @@ export function videoTopStatsModel(card) {
     }
     const n = count(f[key]);
     if (n != null) {
-      const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
-      chips.push({ key, label, value: n, ...(unit ? { unit } : {}) });
+      const roundedText = roundedPeopleText(card, key, n);
+      if (roundedText) {
+        chips.push({ key, label, value: roundedText });
+      } else {
+        const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
+        chips.push({ key, label, value: n, ...(unit ? { unit } : {}) });
+      }
     }
   }
   chips.push({ key: 'published', label: '投稿', value: String(f.publishedText || '') || null });

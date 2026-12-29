@@ -49,6 +49,27 @@ describe('ページの数と追憶の数の突き合わせ', () => {
     expect(one('1,000', '1,080').mark).toBe('×');
     expect(one('1,000', '1,500', { ...row, live: true }).mark).toBe('×');
   });
+  it('片方だけが 0 の録画は違う', () => {
+    expect(one('0', '2').mark).toBe('×');
+    expect(one('2', '0').mark).toBe('×');
+    expect(one('0', '2', { ...row, live: true }).mark).toBe('○');
+  });
+  it('縮めた数は、切り捨てと四捨五入で説明できる範囲だけを同じにする', () => {
+    expect(one('1.2万', '11,500').mark).toBe('○');
+    expect(one('1.2万', '12,999').mark).toBe('○');
+    expect(one('1.2万', '11,499').mark).toBe('×');
+    expect(one('1.2万', '13,000').mark).toBe('×');
+    expect(one('1.2万', '1.3万').mark).toBe('×');
+    expect(one('1万', '5,000').mark).toBe('○');
+    expect(one('1万', '4,999').mark).toBe('×');
+    expect(one('1万', '20,000', { ...row, live: true }).mark).toBe('×');
+  });
+  it('範囲の外は、今のずれ幅だけで決める', () => {
+    expect(one('100万', '1,020,000').mark).toBe('○');
+    expect(one('100万', '1,030,000').mark).toBe('×');
+    expect(one('1.2万', '13,100', { ...row, live: true }).mark).toBe('○');
+    expect(one('1.2万', '13,100').mark).toBe('×');
+  });
   it('何度か読んで1度でも合えば合っている', () => {
     const r = judgePageNumbers([row], [{ page: { likes: '10' }, shown: {} }, { page: { likes: '10' }, shown: { 高評価: '10' } }]);
     expect(r.mark).toBe('○');
@@ -56,6 +77,11 @@ describe('ページの数と追憶の数の突き合わせ', () => {
 });
 
 describe('くらべる数の表', () => {
+  it('ツイキャスの録画は、総視聴者とコメント数をページから必ず読める', () => {
+    const rows = Object.fromEntries(PAGE_NUMBER_ROWS['twitcasting-video'].map((r) => [r.key, r.must]));
+    expect(rows.views).toBe(true);
+    expect(rows.comments).toBe(true);
+  });
   it('Instagram 以外のどのサービスにも行がある', () => {
     const none = TARGETS.map((t) => t.id).filter((id) => !id.startsWith('instagram') && !PAGE_NUMBER_ROWS[id]?.length);
     expect(none).toEqual([]);

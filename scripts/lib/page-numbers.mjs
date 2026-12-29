@@ -77,8 +77,8 @@ export const PAGE_NUMBER_ROWS = {
     { key: 'followers', label: 'サポーター', at: ['a[href*="/backers"]'], take: `^サポーター\\s*${NUM}`, shown: FOLLOWERS, must: true },
   ],
   'twitcasting-video': [
-    { key: 'views', label: '総視聴者', at: ['.tw-player-meta__status_item'], take: `^総視聴者\\s*[:：]\\s*${NUM}`, shown: VIEWS },
-    { key: 'comments', label: 'コメント数', at: ['.tw-player-meta__status a[href*="/moviecomment/"]', '#comment-count'], shown: ['コメント'] },
+    { key: 'views', label: '総視聴者', at: ['.tw-player-meta__status_item'], take: `^総視聴者\\s*[:：]\\s*${NUM}`, shown: VIEWS, must: true },
+    { key: 'comments', label: 'コメント数', at: ['.tw-player-meta__status a[href*="/moviecomment/"]', '#comment-count'], shown: ['コメント'], must: true },
     { key: 'followers', label: 'サポーター', at: ['a[href*="/backers"]'], take: `^サポーター\\s*${NUM}`, shown: FOLLOWERS, must: true },
   ],
   // コラボ中は相手の欄(<collabo-user-list>)にも同じ形のフォロワー数がある
@@ -158,11 +158,18 @@ export function readCount(text) {
   return { value: Math.round(value), step };
 }
 
-/** 同じ数とみなすか。「1.2万」は 12,000〜12,999(切り捨て)と 11,500 から(四捨五入)を同じとする。 */
+/** 縮めた表記(step>1)が指せる範囲。切り捨て [value, value+step) と四捨五入 [value-step/2, value+step/2) の和。「1.2万」なら 11,500 以上 13,000 未満。 */
+function compactWindowCovers(/** @type {{value:number,step:number}} */ shown, /** @type {{value:number,step:number}} */ other) {
+  if (!(shown.step > 1)) return false;
+  return other.value >= shown.value - shown.step / 2 && other.value < shown.value + shown.step;
+}
+
+/** 同じ数とみなすか。縮めた数はその範囲に入るときだけ同じとし、外はずれ幅(2%、ライブは 10%)だけ。片方だけが 0 の録画は違う。 */
 function sameCount(/** @type {{value:number,step:number}} */ a, /** @type {{value:number,step:number}} */ b, live = false) {
-  const step = Math.max(a.step, b.step);
+  if (!live && (a.value === 0) !== (b.value === 0)) return false;
+  if (compactWindowCovers(a, b) || compactWindowCovers(b, a)) return true;
   const drift = Math.max(2, Math.max(a.value, b.value) * (live ? 0.1 : 0.02));
-  return Math.abs(a.value - b.value) <= Math.max(drift, step > 1 ? step : 0);
+  return Math.abs(a.value - b.value) <= drift;
 }
 
 /**
