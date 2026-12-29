@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (372)
+- 📁 **.cross-review/** (373)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -437,6 +437,7 @@
   - `20261228-fe5d00bb.json`
   - `20261229-22774c5b.json`
   - `20261229-46a52988.json`
+  - `20261229-52bfce09.json`
   - `20261229-9ae2cde4.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1752,7 +1753,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4037)
+- 📁 **src/** (4041)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1789,7 +1790,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (353)
+  - 📁 **extension/** (356)
     - 📁 **popup/** (48)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1870,6 +1871,7 @@
     - `comeviewCopyFallback.wiring.test.js`
     - `comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
     - `comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
+    - `comeviewVoiceStop.test.js`
     - `comment-merge-sw-entry.js` — 自動バックアップ(background.js)が控えに入れる行の読み。
     - `commentReadDisplay.test.js`
     - `commentTickerStarvation.wiring.test.js`
@@ -1917,6 +1919,7 @@
     - `liveEventsPhone.test.js`
     - `liveEventsPhoneReconnect.test.js`
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
+    - `liveEventsPublisher.test.js`
     - `liveGiftsStale.test.js`
     - `liveRankingHiddenPeople.test.js`
     - `liveRankingPinnedOnly.test.js`
@@ -1966,6 +1969,7 @@
     - `pageInterceptViewBaseLiveSwitch.test.js`
     - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
     - `pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
+    - `phoneApiRecovery.test.js`
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -2328,7 +2332,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3474)
+  - 📁 **lib/** (3475)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4299,6 +4303,7 @@
     - `marketingChartsHtmlAsync.test.js`
     - `marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
     - `marketingCheers.test.js`
+    - `marketingComparisonCounts.test.js`
     - `marketingCrossSupporterMask.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
