@@ -327,9 +327,12 @@ test('横の欄(POP)を開いている間は、同じ数字を会場で繰り返
   // 狭い会場でも、場の空気の言葉は切れずに読める
   for (const width of [480, 560, 702]) {
     await page.setViewportSize({ width, height: 783 });
-    await page.waitForTimeout(400);
+    // ゲージの中身は描き直しで差し替わる。中の部品をつかんで測ると外れた部品の 0px を読むので、外枠から毎回探して測る
+    await expect.poll(() => mood.evaluate((el) => {
+      const temp = /** @type {HTMLElement} */ (el.querySelector('.nlsb-atm__temp'));
+      return { shown: temp.clientWidth > 20, cut: temp.scrollWidth - temp.clientWidth, thermo: (el.querySelector('.nlsb-atm__thermo')?.clientWidth || 0) >= 60 };
+    }), { message: `幅${width}` }).toEqual({ shown: true, cut: 0, thermo: true });
     if (SHOTS) await page.locator('.nlsb-bar').screenshot({ path: path.join(SHOTS, `bar-${width}.png`) });
-    expect(await mood.locator('.nlsb-atm__temp').evaluate((el) => ({ shown: el.clientWidth > 20, cut: el.scrollWidth - el.clientWidth, thermo: (el.parentElement?.querySelector(".nlsb-atm__thermo")?.clientWidth || 0) >= 60 })), `幅${width}`).toEqual({ shown: true, cut: 0, thermo: true });
   }
   const before = await readBoxes(page);
   await shot('pop-closed');
