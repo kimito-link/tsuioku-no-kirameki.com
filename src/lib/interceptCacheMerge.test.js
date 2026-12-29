@@ -108,6 +108,14 @@ describe('mergeCommentsWithInterceptCache（切り出し前と同じ）', () => 
     expect(r.patched).toBe(0);
   });
 
+  it('匿名のIDで届いた本人の名前と顔は、数字のIDの行にも入れる', () => {
+    const { next } = mergeCommentsWithInterceptCache(
+      [{ commentNo: '1', userId: '11111', nickname: '', avatarUrl: '' }],
+      [{ no: '1', uid: 'a:x', name: '本人', av: 'https://cdn.example/self.jpg' }]
+    );
+    expect(next[0]).toMatchObject({ userId: '11111', nickname: '本人', avatarUrl: 'https://cdn.example/self.jpg' });
+  });
+
   it('同強度（両方 数字）で curUid が空でなければ既定は existing 維持', () => {
     // total<4 でしきい値未満 → tie は 'existing' → 現状維持（置換しない）。
     const entries = [row({ commentNo: '1', userId: '111111111' })];
@@ -172,6 +180,13 @@ describe('mergeInterceptCacheItems（切り出し前と同じ）', () => {
       item('10', '', 'あとの名', '')
     ]);
     expect(out).toEqual([{ no: '10', uid: '111', name: 'あとの名', av: 'https://x/a.jpg' }]);
+  });
+
+  it('あとから匿名のIDだけが届いても、本人の数字のID・名前・顔を消さない', () => {
+    const self = { no: '1', uid: '11111', name: '本人', av: 'https://cdn.example/self.jpg' };
+    const late = { no: '1', uid: 'a:x', name: '', av: '' };
+    expect(mergeInterceptCacheItems([self, late])).toEqual([self]);
+    expect(mergeInterceptCacheItems([late, self])).toEqual([self]);
   });
 
   it('同じコメント番号でも、別の人の名前と顔は引き継がない', () => {

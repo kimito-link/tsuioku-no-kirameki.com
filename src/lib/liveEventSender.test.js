@@ -110,6 +110,23 @@ describe('liveEventSender: 3秒ごとに新着だけをまとめて送る(v0.1.1
 });
 
 describe('readLiveEventsPostReply: 上限で断られた合図を落とさない', () => {
+  it('上限で止まっても、日付(UTC)が変われば再開する。止まっていた間の分はまとめて送らない', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const post = vi.fn(async () => ({ ok: false, realtime: false }));
+    const s = createLiveEventSender({ post, newSendId: () => 'send-0001' });
+    s.ingest({ liveId: 'lv1', rows: [] });
+    s.ingest({ liveId: 'lv1', rows: [row(1)] });
+    await s.tick({ enabled: true, nowMs: DAY - 60_000 });
+    s.ingest({ liveId: 'lv1', rows: [row(1), row(2)] });
+    await s.tick({ enabled: true, nowMs: DAY - 1_000 });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(s.stats().pending).toBe(0);
+    s.ingest({ liveId: 'lv1', rows: [row(1), row(2), row(3)] });
+    await s.tick({ enabled: true, nowMs: DAY + 10_000 });
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][0].events).toHaveLength(1);
+  });
+
   it('realtime:false は 200 でも 429 でも停止の合図。壊れた返事と、まだ送れと書いてある失敗は止めない', () => {
     expect(readLiveEventsPostReply({ httpOk: true, json: { ok: true, realtime: true } })).toEqual({ ok: true, realtime: true });
     expect(readLiveEventsPostReply({ httpOk: true, json: { ok: true, realtime: false } })).toEqual({ ok: true, realtime: false });

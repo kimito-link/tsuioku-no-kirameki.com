@@ -2,6 +2,7 @@
  * page-intercept が JSON から拾う userId / nickname / avatar / commentNo の走査（純関数）
  * MAIN world の IIFE から import してバンドルされる。
  */
+import { isDifferentPersonId, pickStrongerUserId } from './userIdPreference.js';
 
 /**
  * @typedef {{ no: string, uid: string, name: string, av: string }} InterceptEnqueueSignal
@@ -140,8 +141,7 @@ function firstInterceptUid(rec) {
 
 /**
  * 同じコメント番号へ、あとから届いた名前と顔を足す。
- * ユーザーIDが両方あって違う人なら、前の人の名前と顔は残さない。
- * IDが同じ、または片方にIDが無いときだけ、空欄を埋める。
+ * 違う人のIDなら、前の人の名前と顔は残さない。同じ人なら、確かなほうのIDを残して空欄を埋める。
  * @param {{ uid?: string, name?: string, av?: string }|null|undefined} prev
  * @param {{ uid?: string, name?: string, av?: string }|null|undefined} next
  * @returns {{ uid: string, name: string, av: string }}
@@ -153,11 +153,11 @@ export function mergeInterceptPersonFields(prev, next) {
   const nextUid = String(next?.uid ?? '').trim();
   const nextName = String(next?.name ?? '').trim();
   const nextAv = String(next?.av ?? '').trim();
-  if (nextUid && prevUid && nextUid !== prevUid) {
+  if (isDifferentPersonId(prevUid, nextUid)) {
     return { uid: nextUid, name: nextName, av: nextAv };
   }
   return {
-    uid: nextUid || prevUid,
+    uid: pickStrongerUserId(prevUid, nextUid),
     name: nextName || prevName,
     av: nextAv || prevAv
   };
@@ -219,9 +219,7 @@ export function collectInterceptSignalsFromObject(obj) {
         childAdOrRank = true;
       }
       // 親がすでに別の人を指している入れ子からは、名前も顔も借りない。
-      const parentUid = uid != null ? String(uid).trim() : '';
-      const childUid = firstInterceptUid(ch);
-      if (parentUid && childUid && parentUid !== childUid) continue;
+      if (isDifferentPersonId(uid, firstInterceptUid(ch))) continue;
       if (no == null) {
         for (const k of INTERCEPT_NO_KEYS) {
           if (ch[k] != null) {

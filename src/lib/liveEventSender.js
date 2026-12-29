@@ -10,6 +10,7 @@
  *
  * @module liveEventSender
  */
+import { createDailyStop } from './dailyStop.js';
 import { planLiveEventBatch, shouldFlushLiveEvents } from './liveEventBatch.js';
 import { liveRowKey, mirrorRowToLiveEvent } from './liveEvents.js';
 
@@ -61,8 +62,8 @@ export function createLiveEventSender(deps) {
   let pending = [];
   let lastFlushAt = 0;
   let inFlight = false;
-  /** サーバーが realtime:false を返したら、次に有効化されるまで送らない。ok が false(上限の 429)でも同じ。 */
-  let serverOff = false;
+  /** サーバーが realtime:false を返したら(上限の 429 も)、日付が変わるか次に有効化されるまで送らない。 */
+  const serverOff = createDailyStop();
   const stats = { sends: 0, events: 0, dropped: 0, failed: 0 };
 
   /** @param {string} k */
@@ -78,7 +79,7 @@ export function createLiveEventSender(deps) {
     sentOrder = [];
     sent = new Set();
     pending = [];
-    serverOff = false;
+    serverOff.clear();
   }
 
   /**
@@ -120,7 +121,11 @@ export function createLiveEventSender(deps) {
       if (liveId || pending.length) reset();
       return;
     }
-    if (serverOff || inFlight) return;
+    if (inFlight) return;
+    if (serverOff.isStopped(a.nowMs)) {
+      pending = [];
+      return;
+    }
     if (!shouldFlushLiveEvents({ pendingCount: pending.length, lastFlushAt, nowMs: a.nowMs })) return;
     const plan = planLiveEventBatch({ pending });
     pending = plan.carry;
@@ -130,7 +135,7 @@ export function createLiveEventSender(deps) {
     try {
       const r = await deps.post({ liveId, sendId: deps.newSendId(), events: plan.send, dropped: plan.dropped });
       // 停止の合図は realtime:false だけ。送れなかった回(ok が false)でも、上限で断られた合図はここで受ける。
-      if (r && r.realtime === false) serverOff = true;
+      if (r && r.realtime === false) serverOff.stop(a.nowMs);
       if (r && r.ok) {
         stats.sends += 1;
         stats.events += plan.send.length;

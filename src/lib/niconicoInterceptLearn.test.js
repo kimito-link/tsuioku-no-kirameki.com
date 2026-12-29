@@ -136,6 +136,17 @@ describe('collectInterceptSignalsFromObject', () => {
     ]);
   });
 
+  it('1件のコメントに数字のIDと匿名のIDが両方あっても、本人の名前と顔を付ける', () => {
+    const { enqueues } = collectInterceptSignalsFromObject({
+      no: '5',
+      raw_user_id: '11111',
+      user: { hashedUserId: 'a:abc', nickname: '本人', iconUrl: 'https://cdn.example/self.jpg' }
+    });
+    expect(enqueues).toEqual([
+      { no: '5', uid: '11111', name: '本人', av: 'https://cdn.example/self.jpg' }
+    ]);
+  });
+
   it('IDの無い入れ子は、そのコメントの人の名前と顔として足す', () => {
     const { enqueues } = collectInterceptSignalsFromObject({
       no: '3',

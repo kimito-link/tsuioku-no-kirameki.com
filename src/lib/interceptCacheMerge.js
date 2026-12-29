@@ -8,7 +8,7 @@
  * 依存はすべて既存 lib（`userIdPreference` / `supportGrowthTileSrc`）から import する。
  */
 
-import { pickStrongerUserId } from './userIdPreference.js';
+import { isDifferentPersonId, pickStrongerUserId } from './userIdPreference.js';
 import { commentEnrichmentAvatarScore, isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { mergeInterceptPersonFields } from './niconicoInterceptLearn.js';
 
@@ -108,9 +108,7 @@ export function mergeCommentsWithInterceptCache(entries, items, opts = {}) {
         changed = true;
       }
     }
-    const uidNow = String(out.userId || '').trim();
-    const hitUid = String(hit.uid || '').trim();
-    const samePerson = !hitUid || !uidNow || hitUid === uidNow;
+    const samePerson = !isDifferentPersonId(hit.uid, out.userId);
     if (samePerson && hit.name && !curName) {
       out = { ...out, nickname: hit.name };
       changed = true;

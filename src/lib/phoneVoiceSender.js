@@ -5,6 +5,7 @@
  *
  * @module phoneVoiceSender
  */
+import { createDailyStop } from './dailyStop.js';
 import { pickNewVoiceRows } from './phoneVoice.js';
 import { resolveVoiceForUser, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import { buildVoiceReadingText } from './voicevoxClient.js';
@@ -61,6 +62,16 @@ function countRowsWithoutNumber(rows) {
 }
 
 /**
+ * 声の預かり所(phoneVoiceApi.js)の返事。'quota' = きょうの分は終わり。ほかの失敗では止めない。
+ * @param {{ status: number, json: any }} a
+ * @returns {boolean|'quota'}
+ */
+export function readVoicePostReply(a) {
+  if (a.status === 429 && a.json?.error === 'voice_quota') return 'quota';
+  return a.status >= 200 && a.status < 300;
+}
+
+/**
  * スマホに見せる読み上げの状態。
  *   'ok' = 声を作れている / 'voicevox_down' = PC の VOICEVOX が起動していない / 'no_encoder' = この Chrome で声を縮められない
  * @typedef {'ok'|'voicevox_down'|'no_encoder'} PhoneVoiceState
@@ -72,7 +83,8 @@ function countRowsWithoutNumber(rows) {
  *   loadSettings: () => Promise<{ assignments?: unknown, readName?: boolean, ngKeys?: Set<string>, personModes?: Map<string, 'mute'|'first'>, skipSymbols?: unknown }>,
  *   synth: (text: string, voice: { styleId: number, pitchOffset: number, speedOffset: number }) => Promise<ArrayBuffer|null>,
  *   encode: (wav: ArrayBuffer) => Promise<Uint8Array|null>,
- *   post: (clip: { no: string, ogg: string, lv?: string }) => Promise<boolean>,
+ *   post: (clip: { no: string, ogg: string, lv?: string }) => Promise<boolean|'quota'>,
+ *   targetId?: () => string,
  *   now?: () => number
  * }} deps
  */
@@ -84,6 +96,10 @@ export function createPhoneVoiceSender(deps) {
   let open = null;
   let liveId = '';
   let busy = false;
+  /** 1日の上限で断られた送り先。日付が変わるまで、声を作らず送らない。 */
+  const quota = createDailyStop();
+  const targetId = () => String(deps.targetId?.() ?? '');
+  const overQuota = () => quota.isStopped(now(), targetId());
   /** @type {{ no: string, userId: string, name: string, text: string, lv: string }[]} */
   let pending = [];
   /** @type {number[]} */
@@ -134,6 +150,10 @@ export function createPhoneVoiceSender(deps) {
     const merged = pending.concat(picks);
     counts.overflow += Math.max(0, merged.length - PHONE_VOICE_BACKLOG_MAX);
     pending = merged.slice(-PHONE_VOICE_BACKLOG_MAX);
+    if (overQuota()) {
+      counts.failed += pending.length;
+      pending = [];
+    }
     if (busy || !pending.length) return 0;
     busy = true;
     let sent = 0;
@@ -183,8 +203,15 @@ export function createPhoneVoiceSender(deps) {
         // 2026-12-28: 合成している間に次の番組へ移っていたら、前の番組の声は送らない(スマホで読ませない)。
         if (p.lv !== liveId) continue;
         const clip = { no: p.no, ogg: bytesToBase64(ogg) };
-        if (await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false)) sent += 1;
+        const target = targetId();
+        const r = await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false);
+        if (r === true) sent += 1;
         else counts.failed += 1;
+        if (r === 'quota') quota.stop(now(), target);
+        if (overQuota()) {
+          counts.failed += pending.length;
+          pending = [];
+        }
       }
     } finally {
       busy = false;
