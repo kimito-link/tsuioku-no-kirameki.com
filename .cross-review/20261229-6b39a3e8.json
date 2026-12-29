@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "6b39a3e80f5570e4263cbbb9011a0c8481e29cdb",
+  "base": "da904ec8ee9b1314e541e7714ea54f5414e6c764",
+  "at": "2026-12-29T00:50:54+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析の贈り物の一覧(sectionGiftThrowLedger)と「この配信の記録」のギフトの内訳で、ニコ生以外は「×N」を個数・「N回」を投げた回数にそろえた。Kick/YouTube のまとめ贈りを「N件」に言い換え、名前に個数が入るもの(ツイキャス お茶ｘ10)は回数で書く",
+  "why": "Kick「ギフトサブ ×5 ×1」・ツイキャス「お茶ｘ10×20」など × が重なって掛け算に見え、TikTok は個数と回数が同じ × だった",
+  "focus": "ニコ生の出力が1バイトも変わらないか、保存の名前・台帳の数を変えていないか、名前に個数が入る判定の正規表現が誤って当たらないか",
+  "files": [
+    ".pending-changelog/gift-ledger-count-wording.md",
+    ".pending-changelog/twitch-gift-sub-ledger-label.md",
+    "src/lib/giftLedgerCountWording.test.js",
+    "src/lib/giftLedgerItemLabel.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingGiftThrowLedger.js",
+    "src/lib/platform/marketingPlatformChapters.js",
+    "src/lib/twitch/twGiftSubLedgerLabel.test.js",
+    "tests/e2e/marketing-gift-sub-ledger-label.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
