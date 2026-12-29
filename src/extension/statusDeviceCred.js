@@ -112,14 +112,17 @@ export function maybeRegisterDevice(a) {
     if (!res.ok) return;
     const got = parseDeviceCred({ ...(await res.json()), appOrigin }, appOrigin);
     if (!got) return;
-    // 返事を待つ間に共有を切っていたら、届いた鍵は残さない
-    const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(KEY_WEB_PUBLISH_OPT_IN), STORAGE_TIMEOUT_MS);
-    if (bag?.[KEY_WEB_PUBLISH_OPT_IN] !== true) {
-      await requestDeviceDelete(got);
-      return;
-    }
-    await chrome.storage.local.set({ [KEY_STATUS_DEVICE_CRED]: got });
     _cred = got;
+    try {
+      await chrome.storage.local.set({ [KEY_STATUS_DEVICE_CRED]: got });
+      // 返事を待つ間に共有を切っていたら、届いた鍵は残さない。保存したあとに見る(見たあとで切られた分は、切った側が保存した鍵を見つけて消す)
+      const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(KEY_WEB_PUBLISH_OPT_IN), STORAGE_TIMEOUT_MS);
+      if (bag?.[KEY_WEB_PUBLISH_OPT_IN] === true) return;
+    } catch {
+      /* 保存や同意を確かめられない鍵も、サーバーに残さない */
+    }
+    await deleteDeviceOnServer(appOrigin);
+    _lastRegisterAttemptAtMs = nowMs; // すぐに取り直さない
   };
   const locks = globalThis.navigator?.locks;
   return (locks ? locks.request(REGISTER_LOCK, run) : run())

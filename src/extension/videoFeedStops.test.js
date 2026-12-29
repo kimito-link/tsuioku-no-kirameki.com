@@ -42,6 +42,18 @@ it('コメント欄を一度閉じても、開き直せば返信の続きを読�
   expect(click).toHaveBeenCalledTimes(1);
 });
 
+it('名前のリンクだけがあってボタンが無くても、あとでボタンが出れば返信の続きを読む', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments('100', [row('1', { replyCount: 2 })], { hasMore: false, total: 9 });
+  document.body.innerHTML = '<a href="/u1/">u1</a>';
+  let m = feed.more('100'); await vi.runAllTimersAsync(); await m;
+  expect(feed.feedState('100')).toMatchObject({ hasMore: false, done: true });
+  document.body.insertAdjacentHTML('beforeend', '<button>返信2件を見る</button>');
+  const click = vi.fn(); document.querySelector('button').addEventListener('click', click);
+  m = feed.more('100'); await vi.runAllTimersAsync(); await m;
+  expect(click).toHaveBeenCalledTimes(1);
+});
+
 function grid(feedState, n = 3) {
   const root = document.createElement('div'); const seatsHost = document.createElement('div'); const topBarList = document.createElement('div');
   root.append(seatsHost, topBarList); document.body.append(root);

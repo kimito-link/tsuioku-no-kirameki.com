@@ -222,8 +222,8 @@ export function createIgPostFeed({ onChange }) {
    */
   const moreOf = (s) => (s.hasMore && s.total !== null && s.rows.size >= s.total ? false : s.hasMore);
 
-  /** 開けばまだ届く返信があるか @param {IgSlot} s */
-  const repliesLeft = (s) => moreOf(s) === false && !s.repliesShut && !s.signedOut && unreadRepliesOf(s) > 0;
+  /** 開けばまだ届く返信があるか。ボタンが無くて止めたあとも、ボタンが出てくれば続ける @param {IgSlot} s */
+  const repliesLeft = (s) => moreOf(s) === false && !s.signedOut && unreadRepliesOf(s) > 0 && (!s.repliesShut || replyButton([...s.rows.values()], repliesPressed) !== null);
   /** @param {IgSlot} s */
   const canRead = (s) => moreOf(s) === true || repliesLeft(s);
   /** 人が押さなくても続けてよいか @param {IgSlot} s */

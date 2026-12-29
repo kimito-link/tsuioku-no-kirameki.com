@@ -71,7 +71,7 @@ describe('共有を切ったあと・1日の上限のあと', () => {
     vi.resetModules();
     const store = { nls_web_publish_opt_in: true }; let release;
     vi.stubGlobal('chrome', { storage: { local: { get: async (k) => ({ [k]: store[k] }), set: async (o) => Object.assign(store, o), remove: async (k) => { delete store[k]; } } } });
-    vi.stubGlobal('fetch', async () => { await new Promise((r) => { release = r; }); return { ok: true, status: 200, json: async () => ({ deviceId: 'd'.repeat(22), writeKey: 'w'.repeat(43), viewToken: 'v'.repeat(32) }) }; });
+    vi.stubGlobal('fetch', async (_u, init) => { if (init.method === 'POST') await new Promise((r) => { release = r; }); return { ok: true, status: 200, json: async () => ({ deviceId: 'd'.repeat(22), writeKey: 'w'.repeat(43), viewToken: 'v'.repeat(32) }) }; });
     const m = await import('../extension/statusDeviceCred.js');
     void m.maybeRegisterDevice({ optedIn: true, uploadCfg: { appOrigin: 'https://a' } });
     await flush();
@@ -80,4 +80,28 @@ describe('共有を切ったあと・1日の上限のあと', () => {
     release(); await flush();
     expect(store.nls_status_device_cred_v1).toBeUndefined();
   });
+
+  for (const [name, brokenGet, offDuringSet] of [['鍵を保存している最中に OFF', false, true], ['同意を読めない', true, false]]) {
+    it(`${name} → 発行された鍵をサーバーからも消す`, async () => {
+      vi.resetModules();
+      const store = { nls_web_publish_opt_in: true }; const calls = [];
+      let m;
+      vi.stubGlobal('chrome', { storage: { local: {
+        get: async (k) => { if (brokenGet && k === 'nls_web_publish_opt_in') throw new Error('timeout'); return { [k]: store[k] }; },
+        set: async (o) => {
+          if (offDuringSet) { store.nls_web_publish_opt_in = false; await m.deleteDeviceOnServer('https://a'); }
+          Object.assign(store, o);
+        },
+        remove: async (k) => { delete store[k]; }
+      } } });
+      vi.stubGlobal('fetch', async (_u, init) => { calls.push(init.method); return { ok: true, status: 200, json: async () => ({ deviceId: 'd'.repeat(22), writeKey: 'w'.repeat(43), viewToken: 'v'.repeat(32) }) }; });
+      m = await import('../extension/statusDeviceCred.js');
+      const ask = () => m.maybeRegisterDevice({ optedIn: true, uploadCfg: { appOrigin: 'https://a' } });
+      await ask(); await flush();
+      expect(calls).toContain('DELETE');
+      expect(store.nls_status_device_cred_v1).toBeUndefined();
+      expect(m.getPublishCredentials({ appOrigin: 'https://a' })).toBeNull();
+      expect(ask()).toBeUndefined();
+    });
+  }
 });
