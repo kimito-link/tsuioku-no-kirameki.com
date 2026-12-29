@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1909 件
+## ⚠️ 役割コメントが無いソース 24 / 1911 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (414)
+- 📁 **.cross-review/** (425)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -437,6 +437,7 @@
   - `20261228-fe5d00bb.json`
   - `20261229-07182065.json`
   - `20261229-09d135ca.json`
+  - `20261229-0abb8997.json`
   - `20261229-0aed3264.json`
   - `20261229-22774c5b.json`
   - `20261229-2312badd.json`
@@ -444,30 +445,39 @@
   - `20261229-28169d06.json`
   - `20261229-295c8fda.json`
   - `20261229-29c9d377.json`
+  - `20261229-31170ab4.json`
   - `20261229-3265980e.json`
   - `20261229-3de60c73.json`
   - `20261229-40a55f57.json`
   - `20261229-4442d13a.json`
+  - `20261229-45d63ae8.json`
   - `20261229-46a52988.json`
   - `20261229-52bfce09.json`
   - `20261229-5430a7ab.json`
   - `20261229-5988385d.json`
   - `20261229-59c035ba.json`
+  - `20261229-5c36c571.json`
   - `20261229-62347d8c.json`
   - `20261229-630c4e97.json`
   - `20261229-63c01378.json`
   - `20261229-68c4a208.json`
   - `20261229-6b39a3e8.json`
+  - `20261229-6dcbcbc1.json`
   - `20261229-770aa056.json`
+  - `20261229-7f270c6a.json`
   - `20261229-86aa06fe.json`
   - `20261229-90a2955d.json`
   - `20261229-9363dad4.json`
   - `20261229-976bca89.json`
   - `20261229-9ae2cde4.json`
+  - `20261229-9e2f17ce.json`
+  - `20261229-9fc5bdda.json`
   - `20261229-a6112287.json`
   - `20261229-ac2cd949.json`
   - `20261229-b0589ba8.json`
+  - `20261229-ba73f710.json`
   - `20261229-c23f30bc.json`
+  - `20261229-c3bcf504.json`
   - `20261229-c8110363.json`
   - `20261229-c864e15e.json`
   - `20261229-d053dc2d.json`
@@ -475,6 +485,7 @@
   - `20261229-d4e61d16.json`
   - `20261229-d80b2ca8.json`
   - `20261229-e0cbd712.json`
+  - `20261229-e82cefc9.json`
   - `20261229-f120d394.json`
   - `20261229-fa827dc0.json`
   - `20261229-fca5cd2b.json`
@@ -1529,13 +1540,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (237)
+- 📁 **scripts/** (240)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (25)
+  - 📁 **lib/** (28)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1553,6 +1564,9 @@
     - `hold-video.mjs` — 短い動画は見ている間に終わり、YouTube が次の動画へ自動で移る(確かめている動画が変わる)。止めておく
     - `influence-flow.mjs` — 重さの計器(measure-*-load.mjs)で共用: コメントした人の人数(フォロワー数)が次々届く配信を再現する。
     - `instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
+    - `page-numbers-read.test.js`
+    - `page-numbers.mjs` — ページ自身が見せている数(いいね・コメント数・フォロワー・視聴者数・ギフト)と、追憶が出す数を突き合わせる部品。
+    - `page-numbers.test.js`
     - `single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
     - `single-source-rules.test.js`
     - `storage-notice-meter.mjs` — 重さの計器(measure-*-load.mjs)で共用: storage の変化の知らせが、画面1つに何文字届いたかを鍵の種類ごとに数える。
@@ -1796,7 +1810,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4062)
+- 📁 **src/** (4071)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1833,7 +1847,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (358)
+  - 📁 **extension/** (359)
     - 📁 **popup/** (50)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2155,6 +2169,7 @@
     - `venueWindowVideo.test.js`
     - `videoBoardSafety2263.test.js`
     - `videoEmotesBeforePaint.test.js`
+    - `videoFeedStops.test.js`
     - `videoLanePressWhileRepaint.test.js`
     - `videoSeatFace.test.js`
     - `viewerBehaviorBoardInfluence.test.js`
@@ -2377,7 +2392,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3494)
+  - 📁 **lib/** (3502)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2504,7 +2519,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (120)
+    - 📁 **platform/** (122)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2546,6 +2561,7 @@
       - `liveIconStore2254.test.js`
       - `liveListSavers.test.js`
       - `liveStripAge2265.test.js`
+      - `marketingCurrencyTotalCards.test.js`
       - `marketingExportBudget.test.js`
       - `marketingExportLongSpan.test.js`
       - `marketingLiveMaster2265.snapshot.json`
@@ -2570,6 +2586,7 @@
       - `pageControlPick.test.js`
       - `pageFollowerOwnerGate.js` — ページの欄から読んだフォロワー数(サポーター数)を、いまの配信者の数として受け取ってよいかを決める小さな門
       - `pageFollowerOwnerGate.test.js`
+      - `pageOfficialCounts.test.js`
       - `panelReplay2265.test.js`
       - `platformMetricChrome.js` — 横の欄の数字を、配信サービスに合わせて出し分ける。
       - `platformMetricChrome.test.js`
@@ -2801,7 +2818,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (252)
+    - 📁 **youtube/** (255)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2830,6 +2847,9 @@
       - `ytActiveVideoId.extra.test.js`
       - `ytActiveVideoId.js` — 「いま見ている配信」(yt_active_video_id) を書いてよいか。
       - `ytActiveVideoId.test.js`
+      - `ytArchiveMarkAndSharedDb.test.js`
+      - `ytBackfillPick.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `ytBackfillPick.test.js`
       - `ytChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytChannelCommenterIndex.test.js`
       - `ytChannelUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3409,6 +3429,7 @@
     - `comeviewPastPlace.test.js`
     - `comeviewRows.js` — v0.1.652: 独自コメビュ「KIRAMEKI Comment View」の表示行ロジック(純関数)。
     - `comeviewRows.test.js`
+    - `comeviewShownRows.test.js`
     - `comeviewTimelineDiff.js` — コメビュの「整合(reconcile)」を差分で描くための純関数。
     - `comeviewTimelineDiff.test.js`
     - `comeviewUserDetailLink.js` — 応援レーンのタイル(story user lane)から「その人の発言一覧」を開くための純関数。
@@ -4079,6 +4100,7 @@
     - `interceptBinaryTextExtract.test.js`
     - `interceptCacheMerge.js` — コメント記録 × NDGR インターセプトキャッシュのマージ（純粋関数）。
     - `interceptCacheMerge.test.js`
+    - `interceptPersonAcrossBatches.test.js`
     - `interceptReconcileHotPathGuard.test.js`
     - `interceptViewerJoinSignals.js` — page-intercept 用: JSON から「視聴者入室・オーディエンス更新」らしいユーザ配列を抽出（純関数・PII は userId/表示名/アイコン URL のみ）
     - `interceptViewerJoinSignals.test.js`
@@ -4878,6 +4900,7 @@
     - `pruneStaleEventDomLvs.test.js`
     - `publishFailMessage.js` — PC の「🌐 このURLをWEBでも公開する」が失敗したとき、画面に出す一文を返す。
     - `publishFailMessage.test.js`
+    - `publishStopAndResume.test.js`
     - `purchaseAmount.js` — スパチャ・ステッカー・スーパーサンクスの金額の文字(「$5.00」「€2,00」「₩10,000」)を数と通貨に分ける純関数。
     - `qualityGates.test.js`
     - `rankCardCssParity.test.js`
