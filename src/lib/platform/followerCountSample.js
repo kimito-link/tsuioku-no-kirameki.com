@@ -416,7 +416,7 @@ const DOM_SELECTORS = Object.freeze({
   kick: Object.freeze(['[data-testid="followers-count"]', '[data-testid*="follower-count"]']),
   tiktok: Object.freeze(['[data-e2e="live-follower-count"]', '[data-e2e*="follower-count"]', '[data-e2e="user-info-follower"]']),
   showroom: Object.freeze(['[class*="follower-num"]', '[class*="follower_num"]', '[class*="Follower"]']),
-  whowatch: Object.freeze(['[class*="follower-count"]', '[class*="FollowerCount"]']),
+  whowatch: Object.freeze(['[class*="follower-count"]', '[class*="FollowerCount"]', '.follower > .number']),
   abema: Object.freeze(['[class*="FollowerCount"]', '[class*="follower-count"]', '[aria-label*="フォロワー"]', '[aria-label*="フォロー数"]']),
 });
 
@@ -449,6 +449,8 @@ export function followerSampleFromDom(doc, platformId) {
       if (!blob || blob.length > 80) continue;
       if (platformId === 'abema' && !/フォロワー|フォロー数|follower/i.test(`${sel} ${blob}`)) continue;
       if (platformId === 'twitch' && !/follower|フォロワー/i.test(`${sel} ${blob}`)) continue;
+      // ふわっちのコラボ中は、相手の欄(<collabo-user-list>)にも同じ形の数がある(2026-12-29 実測: 配信者 5,549・相手 1,140)
+      if (platformId === 'whowatch' && el.closest('collabo-user-list')) continue;
       const parsed = parseFollowerElement(el);
       if (!parsed) continue;
       return sampleOf(parsed, noun, 'page-count');
@@ -544,7 +546,8 @@ export function followerSampleFromTcDocument(doc) {
     const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
     if (!text || text.length > 40 || !/(?:サポーター|\bfans?(?=\s|[\d,]|$))/i.test(text) || text.includes('サポート中')) continue;
     const parsed = parseFollowerCountText(text);
-    if (!parsed || parsed.rounded) continue;
+    // 多い配信者は「44.2k」と縮めて書いてある(2026-12-29 実測)。概数のまま覚える(増えた人数には使わない)
+    if (!parsed) continue;
     return sampleOf(parsed, FOLLOWER_NOUN.twitcasting, 'page-count');
   }
   return null;

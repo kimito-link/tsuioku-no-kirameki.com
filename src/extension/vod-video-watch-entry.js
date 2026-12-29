@@ -36,6 +36,7 @@ import { igMediaIdFromShortcode, igShortcodeFromUrl } from '../lib/instagram/igP
 import { createIgPostFeed } from './igPostFeed.js';
 import { createMxMovieCommentFeed } from '../lib/mixch/mxMovieCommentFeed.js';
 import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
+import { followerSampleFromKickChannel } from '../lib/platform/followerCountSample.js';
 import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
@@ -196,11 +197,12 @@ const kkEmoteSaver = createEmoteSaver('yt_kk_emotes');
 const kkVodSeed = createKkVodCommentSeed({
   resolve: async (videoId, channelSlug) => {
     const url = kickChannelApiUrl(channelSlug);
-    const ch = url ? parseKickChannel(await kickPageJson(url).catch(/** @returns {null} */ () => null)) : null;
+    const chJson = url ? await kickPageJson(url).catch(/** @returns {null} */ () => null) : null;
+    const ch = parseKickChannel(chJson);
     if (!ch || !/^\d{1,20}$/.test(ch.channelId)) return null;
     const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId), { 'x-app-platform': 'web' }), videoId);
     if (!v) return null;
-    return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean) };
+    return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean), counts: { views: v.views ?? null, followers: followerSampleFromKickChannel(chJson)?.count ?? null } };
   },
   onLoaded: () => { if (isVodVideoWatchUrl(watchPageUrl())) refresh(); },
   onState: () => publishTwFeedState(),
@@ -260,7 +262,7 @@ function refresh() {
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId).then(publishTwFeedState); // 1録画につき1回(最初の 1 ページ)・続きは下まで送ったとき
   const isMxMovie = isMixchMoviePageKey(page.pageKey);
   if (isMxMovie) void mxMovieFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
-  const read = readVodWatchDom(document, { ...page, loadedHref: LOADED_HREF }, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId), pageInfo: wwArchiveSeed.info(page.videoId), commentTotal: wwArchiveSeed.total(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : isMxMovie ? { mxRows: mxMovieFeed.rows(page.videoId), pageInfo: mxMovieFeed.info(page.videoId), commentTotal: mxMovieFeed.total(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
+  const read = readVodWatchDom(document, { ...page, loadedHref: LOADED_HREF }, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId), counts: twVodSeed.counts(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId), pageInfo: wwArchiveSeed.info(page.videoId), commentTotal: wwArchiveSeed.total(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId), counts: kkVodSeed.counts(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : isMxMovie ? { mxRows: mxMovieFeed.rows(page.videoId), pageInfo: mxMovieFeed.info(page.videoId), commentTotal: mxMovieFeed.total(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
   // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
   if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
   if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);
@@ -303,7 +305,7 @@ function refresh() {
   const textN = read.authors.reduce((n, a) => n + (Array.isArray(/** @type {any} */ (a).comments) ? /** @type {any} */ (a).comments.length : 0), 0);
   const ps = read.pageSignals;
   const observed = videoCommentRowsForStore(vodCommentsInPageOrder(read.authors), { videoId: key, platform: page.platform, cap: Number.MAX_SAFE_INTEGER }).map(r => ({ ...r, id: videoRecordedCommentId({ author: r.channelId, time: r.replayTimeText, text: r.text, officialId: r.id }), ...(r.parentId ? { parentId: videoRecordedCommentId({ officialId: r.parentId }) } : {}) }));
-  const sig = `${feedNow ? JSON.stringify(feedNow) : ''}:${observed.map(r => r.id).join(',')}:${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
+  const sig = `${feedNow ? JSON.stringify(feedNow) : ''}:${observed.map(r => r.id).join(',')}:${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${JSON.stringify(read.facts || '')}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
   if (sig === lastSig) return;
   lastSig = sig;
   const pageSignals = page.platform === 'twitch' ? countTwitchVodPageSignals(document) : read.pageSignals;

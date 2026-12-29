@@ -165,7 +165,7 @@ describe('入口から builder まで: 保存したニコ動のカードから�
     expect(chapter).toContain('この動画の公式の数字と気持ち');
     expect(chapter).toContain('<th>再生</th><td>12,345 回</td>');
     expect(chapter).toContain('<th>コメント</th><td>6,789 件</td>');
-    expect(chapter).toContain('<th>高評価</th><td>50</td>');
+    expect(chapter).toContain('<th>いいね</th><td>50</td>');
     expect(chapter).toContain('<th>マイリスト</th><td>7</td>');
     expect(chapter).toContain(`本文のあるコメント ${comments.filter((c) => String(c.text || '').trim()).length} 件`);
   });

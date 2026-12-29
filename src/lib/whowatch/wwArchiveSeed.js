@@ -54,12 +54,14 @@ export function parseWwArchiveComments(json, liveId) {
 /** 応答 → 配信者と再生数(配信そのものの情報は parseWwLive) @param {any} json @param {string} liveId */
 function parseWwArchiveInfo(json, liveId) {
   const user = parseWwLive(json, liveId)?.user;
-  const plays = json?.archive_play_count;
+  const count = (/** @type {unknown} */ v) => (Number.isInteger(v) && Number(v) >= 0 ? Number(v) : null);
+  const items = count(json?.live?.item_count);
   return {
     ownerId: user?.id || '',
     ownerName: user?.name || '',
     ownerIconUrl: user?.iconUrl || '',
-    views: Number.isInteger(plays) && plays >= 0 ? plays : null,
+    views: count(json?.archive_play_count),
+    ...(items != null ? { items } : {}),
   };
 }
 

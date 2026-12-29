@@ -76,8 +76,10 @@ export const OFFICIAL_METRIC_LABELS = Object.freeze({
   followers: 'フォロワー',
 });
 
-/** Instagram だけは、ページに書いてある呼び方が「いいね」 @param {unknown} platform */
-export const likesLabelFor = (platform) => (platform === 'instagram' ? 'いいね' : OFFICIAL_METRIC_LABELS.likes);
+/** そのサービスのページに書いてある呼び方 @type {Readonly<Record<string, string>>} */
+const LIKES_LABELS = Object.freeze({ instagram: 'いいね', tiktok: 'いいね', mixch: 'いいね', niconico: 'いいね', whowatch: 'ナイス' });
+/** @param {unknown} platform */
+export const likesLabelFor = (platform) => LIKES_LABELS[String(platform)] || OFFICIAL_METRIC_LABELS.likes;
 
 export const OFFICIAL_METRIC_UNITS = Object.freeze({
   views: '回',
@@ -111,7 +113,7 @@ export const VIDEO_OFFICIAL_CONCEPTS = Object.freeze({
   abema: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   // SHOWROOM タイムシフトにはコメント・ギフトが出ない(公式案内)。再生は項目として受け皿だけ。
   showroom: Object.freeze({ views: true, comments: false, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
-  mixch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
+  mixch: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: false, gifts: true, ads: false }),
   whowatch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
 });
 

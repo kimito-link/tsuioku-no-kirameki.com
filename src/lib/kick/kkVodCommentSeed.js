@@ -97,7 +97,7 @@ export function parseKickChannelVideo(json, videoId) {
  *   実測の形はチャンネルの録画一覧の 1 件(start_time ISO・duration 秒・channel.id)。
  *   古い形(livestream.start_time "YYYY-MM-DD HH:MM:SS"・duration ミリ秒)も読める。
  * @param {unknown} json
- * @returns {{ startMs: number, durationSec: number, channelSlug: string, channelId: string, chatroomId: string } | null}
+ * @returns {{ startMs: number, durationSec: number, channelSlug: string, channelId: string, chatroomId: string, views?: number } | null}
  */
 export function parseKickVideo(json) {
   const o = obj(json);
@@ -118,6 +118,8 @@ export function parseKickVideo(json) {
     channelSlug: isKickSlug(slug) ? slug : '',
     channelId: /^\d{1,20}$/.test(channelId) ? channelId : '',
     chatroomId: /^\d{1,20}$/.test(chatroomId) ? chatroomId : '',
+    // 録画の一覧の viewer_count は、画面の「○ 回視聴」と同じ値(2026-12-29 実測)
+    ...(Number.isInteger(o.viewer_count) && o.viewer_count >= 0 ? { views: o.viewer_count } : {}),
   };
 }
 
@@ -191,7 +193,7 @@ export async function kickPageJson(url) {
 }
 
 /**
- * @typedef {{ startMs: number, durationSec: number, chatIds: string[] }} KkVodMeta
+ * @typedef {{ startMs: number, durationSec: number, chatIds: string[], counts?: { views: number | null, followers: number | null } }} KkVodMeta counts: 録画の再生数と配信者のフォロワー数
  * @typedef {{
  *   resolve: (videoId: string, channelSlug: string) => Promise<KkVodMeta | null>,
  *   fetchJson?: (url: string) => Promise<unknown>,
@@ -246,7 +248,7 @@ export function createKkVodCommentSeed(deps) {
     try {
       const meta = await deps.resolve(id, channelSlug);
       const chatIds = Array.isArray(meta?.chatIds) ? [...new Set(meta.chatIds.filter((x) => /^\d{1,20}$/.test(String(x))).map(String))] : [];
-      if (meta && meta.startMs > 0 && chatIds.length) { st.meta = { startMs: meta.startMs, durationSec: Math.max(0, Number(meta.durationSec) || 0), chatIds }; st.metaFailedAt = 0; }
+      if (meta && meta.startMs > 0 && chatIds.length) { st.meta = { startMs: meta.startMs, durationSec: Math.max(0, Number(meta.durationSec) || 0), chatIds, counts: meta.counts }; st.metaFailedAt = 0; }
       else st.metaFailedAt = now();
     } catch {
       st.metaFailedAt = now();
@@ -347,6 +349,9 @@ export function createKkVodCommentSeed(deps) {
       if (st.moreError && now() - st.failedAt < KK_VOD_RETRY_GAP_MS) return; // 開いた直後の読み損ねは 10 秒あけてから
       if (!(await ensureMeta(id, st, String(channelSlug || '')))) return;
       if (byVideo.get(id) !== st || st.cursorSec > 0) return;
+      // コメントを待たずに、再生数とフォロワー数を先に出す
+      if (st.meta?.counts) tell(deps.onLoaded, id);
+      if (byVideo.get(id) !== st || st.inFlight || st.cursorSec > 0) return;
       await readBatch(id, st);
       if (st.moreError && st.cursorSec > 0) retryLater(id, st);
     },
@@ -377,6 +382,10 @@ export function createKkVodCommentSeed(deps) {
         // 続きを読み損ねただけなら、間をあけて自分で読み直す(止まったのではない)
         ...(st.moreError && st.cursorSec > 0 && st.autoRetries < KK_VOD_AUTO_RETRY_MAX ? { retrying: true } : {}),
       };
+    },
+    /** 再生数とフォロワー数(読めるまでは null) @param {string} videoId */
+    counts(videoId) {
+      return byVideo.get(String(videoId || '').trim())?.meta?.counts || null;
     },
     /** @param {string} videoId @returns {KkVodSeedRow[]} */
     rows(videoId) {
