@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2682',
+    date: '2026-12-28',
+    summary: '動画のコメントを読めないときの案内を直しました',
+    items: Object.freeze([
+      '動画のコメントを最初から読めなかったとき、「もう一度読む」と「まだ読めません」が並んで食い違っていたのを、読めなかったことと押すボタンだけにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2681',
     date: '2026-12-28',
     summary: '貼って開いた前の日の配信の時刻に月日も付けます',

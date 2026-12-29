@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (398)
+- 📁 **.cross-review/** (399)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -460,6 +460,7 @@
   - `20261229-c23f30bc.json`
   - `20261229-c864e15e.json`
   - `20261229-d115011c.json`
+  - `20261229-d4e61d16.json`
   - `20261229-d80b2ca8.json`
   - `20261229-e0cbd712.json`
   - `20261229-f120d394.json`
@@ -1780,7 +1781,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4058)
+- 📁 **src/** (4059)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1817,15 +1818,16 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (357)
-    - 📁 **popup/** (49)
+  - 📁 **extension/** (358)
+    - 📁 **popup/** (50)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
         - `devMonitorExportDoubleClick.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
-      - 📁 **report/** (6)
+      - 📁 **report/** (7)
+        - `followingListStop.test.js`
         - `htmlReportAllCommentsCsv.test.js`
         - `htmlReportChProgram.test.js`
         - `htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
