@@ -1,0 +1,73 @@
+{
+  "reviewedSha": "6dcbcbc19fe5c6037824d8d699ad370878785551",
+  "base": "fa7db4784ffe96788eb6df146d7ddebb3de906b7",
+  "at": "2026-12-29T13:32:29+00:00",
+  "fixedBy": "claude",
+  "what": "日付で出る録画とプレミア公開もすぐチャットを読む",
+  "why": "見分ける文に形が無かった",
+  "focus": "配信予定・公開予定の取り違え",
+  "files": [
+    ".cross-review/20261229-5c36c571.json",
+    ".dist-fingerprint.json",
+    ".pending-changelog/yt-dated-archive-starts-now.md",
+    "app/dist/live-app.js",
+    "app/dist/live-view.js",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension/background.js",
+    "extension/dist/comeview.js",
+    "extension/dist/content-boot.js",
+    "extension/dist/content.js",
+    "extension/dist/marketing-export.js",
+    "extension/dist/nico-video-watch.js",
+    "extension/dist/page-intercept.js",
+    "extension/dist/pickup.js",
+    "extension/dist/popup.js",
+    "extension/dist/profile-cache-sw.js",
+    "extension/dist/recording-consent-sw.js",
+    "extension/dist/sidepanel-iframe-boot.js",
+    "extension/dist/status.js",
+    "extension/dist/venue.js",
+    "extension/dist/vod-video-watch.js",
+    "extension/dist/welcome.js",
+    "extension/dist/yt-ab-content.js",
+    "extension/dist/yt-background.js",
+    "extension/dist/yt-comeview.js",
+    "extension/dist/yt-content-chat-main.js",
+    "extension/dist/yt-content-chat.js",
+    "extension/dist/yt-kick-content.js",
+    "extension/dist/yt-marketing-export.js",
+    "extension/dist/yt-mx-content.js",
+    "extension/dist/yt-page-boot.js",
+    "extension/dist/yt-sidepanel.js",
+    "extension/dist/yt-sr-content.js",
+    "extension/dist/yt-tc-content.js",
+    "extension/dist/yt-tt-content.js",
+    "extension/dist/yt-tw-content.js",
+    "extension/dist/yt-venue-inline.js",
+    "extension/dist/yt-venue.js",
+    "extension/dist/yt-ww-content.js",
+    "src/lib/youtube/ytBackfillPick.js",
+    "src/lib/youtube/ytBackfillPick.test.js",
+    "src/lib/youtube/ytStreamStart.js",
+    "tests/e2e/youtube-archive-backfill.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

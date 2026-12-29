@@ -41,7 +41,7 @@ import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromComme
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRoster.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
-import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
+import { relativeStreamStartedAtMs, startMsFromTimestampBlob, ytTextSaysStreamEnded } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { ownChannelSubscriberCount, ytOwnChannelBrowseBody, ytOwnChannelResolveBody, resolveBrowseIdFromYtResolveUrl } from '../../src/lib/youtube/ytOwnChannelCount.js';
 import { influenceCacheKey } from '../../src/lib/influentialViewer.js';
@@ -702,9 +702,11 @@ function saveViewerProbe() {
 const fetchedEndedAt = new Map();
 function pageSaysEnded() {
   try {
-    const box = document.querySelector('ytd-watch-metadata #info-container, ytd-watch-info-text, ytd-watch-metadata #description');
-    const text = String(box?.textContent || '').replace(/\s+/g, ' ');
-    return /\d+\s*(分|時間|日)前にライブ配信(?!開始)/.test(text) || /Streamed live/i.test(text);
+    // 再生数と日付の行を先に読む。説明欄の全体には、配信者が書いた「2026/12/28 にライブ配信しました」のような文も入る
+    const text = ['ytd-watch-info-text', 'ytd-watch-metadata #info-container', 'ytd-watch-metadata #description']
+      .map((sel) => String(document.querySelector(sel)?.textContent || '').trim())
+      .find(Boolean);
+    return ytTextSaysStreamEnded(text);
   } catch {
     return false;
   }
