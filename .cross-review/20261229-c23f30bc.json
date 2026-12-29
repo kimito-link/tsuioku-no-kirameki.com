@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "c23f30bc4959d383c14bdf8a5d7b65dd170f981b",
+  "base": "813fe76bf23c4bc6cf2510d068ce693291b0444a",
+  "at": "2026-12-29T04:19:02+00:00",
+  "fixedBy": "claude",
+  "what": "配信を移る前のコメントの取り置きを Service Worker の1本だけが書く。自動の控えの位置を別の鍵に分ける。横の欄の送信時刻を溜め続けない。細い窓で3人の顔が PICK UP の後ろに残らない。過去の配信との比べを、記録を始めた時刻の新しい順に選んでから読む",
+  "why": "2つのタブが同時に書くと移る前のコメントが消え、控えが最後のコメントを取り落とし、顔が見えなくなるのを防ぐため",
+  "focus": "この変更で新しく壊れる使い方。とくに Service Worker が止まる・起き直す途中のメッセージ、30,000行を超えた取り置き、返事が時間切れになったあとの二重書き、版を更新した直後の控え、控えの削除、PICK UP が後から出る・消えるときの顔の位置、製品の動きでなく作りに合わせただけのテスト",
+  "files": [
+    ".pending-changelog/past-broadcast-order.md",
+    ".pending-changelog/staged-comment-keep.md",
+    ".pending-changelog/venue-faces-pickup.md",
+    "extension/background.js",
+    "src/extension/backfill-sw-entry.js",
+    "src/extension/content-entry.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/autoBackupCursor.test.js",
+    "src/lib/charaLiveStage.js",
+    "src/lib/instantCommentPush.js",
+    "src/lib/instantCommentPush.test.js",
+    "src/lib/liveWriteChain.js",
+    "src/lib/pastBroadcastPrograms.test.js",
+    "src/lib/pastSameBroadcasterLiveIds.js",
+    "src/lib/persistRowLiveIdRoute.test.js",
+    "src/lib/recentBroadcastLiveIds.js",
+    "src/lib/recentBroadcastLiveIds.test.js",
+    "src/lib/selfWrittenStorageKeys.js",
+    "src/lib/selfWrittenStorageKeys.test.js",
+    "src/lib/stagedRowSingleWriter.wiring.test.js",
+    "src/lib/swBackfillStagingFold.js",
+    "src/lib/vposBaseLegacyReaders.test.js",
+    "tests/e2e/staged-rows-two-tabs.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1708,
+      "log": "20261229-125027-review-grok.log",
+      "fenced": true,
+      "status": "unavailable",
+      "reason": "rc=0 ）。先頭に足されるのはリストに無い今の ch… だけで、記録開始が古い別のチャンネル鍵の新しい週は比べに入らない。 [低] src/lib/stagedRowSingleWriter.wiring.test.js:11 — 視聴ページと Service Worker のソースに送信種別と関数名があることだけを見ており、時間切れの再送や 30,000行を超えた spill の中身は実行していない。"
+    }
+  ],
+  "note": "道具は「使えず」と判定した(途中に残高切れの表示が混ざったため)。答えの本文は最後まで返っていたので、読んでコードで確かめた。[中] content-entry.js:11805 番号の無い行が送り直しで2件になる → 直した: swBackfillStaging.js で中身が同じ行は足さない(spill へ移ったあとの行は記録へ入れるときの重複よけに任せる)。[中] marketing-export-entry.js:1113 始まりの古い ch… の新しい週が比べに入らない → 直した: pastSameBroadcasterLiveIds.js で ch… を先に読む。[低] stagedRowSingleWriter.wiring.test.js:11 名前だけを見る試験 → 見送り: 動きは tests/e2e/staged-rows-two-tabs.spec.js と swBackfillStaging.test.js が見ている。"
+}
