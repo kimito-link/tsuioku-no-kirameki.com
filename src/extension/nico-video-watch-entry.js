@@ -23,7 +23,7 @@ import { createNicoVideoCommentWalk, nicoWalkRowKey } from '../lib/niconico/nico
 import { videoFeedPhase } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
-import { isRecordingConsentPending } from './recordingConsentGate.js';
+import { isRecordingConsentPending, isVideoRecordingAllowed } from './recordingConsentGate.js';
 import { scheduleNicoVideoCommenterFollowers } from './influenceCacheClient.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
@@ -331,7 +331,8 @@ function refresh() {
         lastPaintSig = sig;
         try {
           await chrome.storage.local.set({
-            [KEY_NICO_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card: compactVideoWatchCardForStorage(card) },
+            // 記録を OFF にしていた間のカードには印を付け、あとで記録を戻しても、このカードからは控えへ書き直さない
+            [KEY_NICO_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card: compactVideoWatchCardForStorage(card), ...((await isVideoRecordingAllowed('niconico')) ? {} : { recordingPaused: true }) },
           });
         } catch {
           lastPaintSig = '';

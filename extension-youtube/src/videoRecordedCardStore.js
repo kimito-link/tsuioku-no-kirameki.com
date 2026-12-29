@@ -2,7 +2,7 @@
 import { openYtCommentsDb, getYtStreamCommentsByVideoId } from './ytIdbStore.js';
 import { createVideoRecordedCardStore, VIDEO_RECORD_PREFIX } from '../../src/lib/videoWatch/videoRecordedCard.js';
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
-import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
+import { isRecordingConsentPending, isVideoRecordingAllowed } from '../../src/extension/recordingConsentGate.js';
 import { isTtFeedUrl } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { vodWatchPageFromUrl, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 
@@ -55,6 +55,14 @@ export async function storeVideoRecordedCard(message, sender) {
   // sender.url は文書を読み込んだときの URL のまま(ページの中で一覧から録画へ移っても変わらない)。いまの URL はタブに聞く
   const url = sender?.tab?.id != null ? (await chrome.tabs.get(sender.tab.id)).url : sender?.url;
   if (!pageShowsVideo(url, page.pageKey)) throw new Error('video_record_navigation_changed');
+  // 横の欄で記録を OFF にしている間は、動画・録画のコメントを記録の箱(vrec:)に足さない。今読んだ分のカードだけ横の欄へ出す(見るだけ)
+  if (!(await isVideoRecordingAllowed(page.platform))) {
+    // 記録を止めていた間のカードの印。あとで記録を戻しても、このカードからは控えへ書き直さない
+    const published = { ...wrap, recordingPaused: true };
+    if (isTtFeedUrl(url) && sender?.tab?.id != null) published.feedTabId = sender.tab.id;
+    await chrome.storage.local.set({ [KEY_VOD_VIDEO_WATCH_CARD]: published });
+    return { count: message.rows.length, recording: false };
+  }
   return store({ ...wrap, sourceTabId: sender.tab?.id }, message.rows);
 }
 
