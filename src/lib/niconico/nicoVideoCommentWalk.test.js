@@ -189,7 +189,7 @@ describe('記録の札の一言(全サービス共通の commentFeed)', () => {
   it('ニコ動も読み込み中・最後まで・ログインの壁を言う', () => {
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { loading: true } }, 10)).toBe('続きを読み込み中…');
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { done: true } }, 10)).toBe('最後まで読み込み済み');
-    expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { done: true }, facts: { commentTotal: 20 } }, 10)).toBe('一覧の最後まで読み込み済み');
+    expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { done: true }, facts: { commentTotal: 20 } }, 10)).toBe('残り 10 件はページに出ていません');
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { error: 'login' } }, 10)).toBe('ログインすると古いコメントも読めます');
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { error: 'premium' } }, 10)).toBe('古いコメントはプレミアム会員だけ読めます');
     expect(videoRecordedHowTo({ platform: 'niconico' }, 10)).toBe('ニコニコ動画が返すのはここまでです');

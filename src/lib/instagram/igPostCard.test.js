@@ -129,3 +129,11 @@ it('会場の帯も、ページと同じ「いいね」と呼ぶ', () => {
   expect(label('instagram')).toBe('いいね');
   expect(label('youtube')).toBe('高評価');
 });
+
+it('シェアと再投稿の数を出し、読めない Facebook の分は「取りこぼし」に見せない', () => {
+  // 2026-12-29 本物の投稿: コメント 56 件のうち「Facebookからのコメントが8件あります」
+  const { card } = cardOf([comment('18000001', 'aoi.sample', 'きれい'), comment('18000002', 'ren.sample', 'すてき')], { ...post, comments: 6, shares: 1876, reposts: 44, fbComments: 4 });
+  const done = { ...card, commentFeed: { loaded: 2, done: true, hasMore: false } };
+  expect(videoTopStatsModel(done)?.chips).toEqual(expect.arrayContaining([expect.objectContaining({ label: 'シェア', value: 1876 }), expect.objectContaining({ label: '再投稿', value: 44 })]));
+  expect(videoRecordedHowTo(done, 2)).toBe('残り 4 件は Facebook のコメントです');
+});

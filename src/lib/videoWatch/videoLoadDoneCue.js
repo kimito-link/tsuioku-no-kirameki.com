@@ -28,7 +28,7 @@ export function createVideoLoadDoneCue() {
       last.delete(key);
       last.set(key, s);
       while (last.size > VIDEO_LOAD_DONE_CUE_MAX) last.delete(/** @type {string} */ (last.keys().next().value));
-      if (s !== 'done' || cued.has(key) || !prev || !LOADING_STATES.has(prev)) return false;
+      if ((s !== 'done' && s !== 'partial') || cued.has(key) || !prev || !LOADING_STATES.has(prev)) return false;
       cued.add(key);
       if (cued.size > VIDEO_LOAD_DONE_CUE_MAX) cued.delete(/** @type {string} */ (cued.values().next().value));
       return true;

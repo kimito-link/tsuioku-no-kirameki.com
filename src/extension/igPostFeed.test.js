@@ -183,7 +183,57 @@ describe('リール(コメントボタンを押すまでコメントが来ない
 it('まだ届いていない返信の数を出す', () => {
   const feed = createIgPostFeed({ onChange: () => {} });
   comments('100', [row('1', { replyCount: 3 }), row('2', { parentId: '1' })], { hasMore: false, total: 4 });
-  expect(feed.feedState('100')).toMatchObject({ done: true, unreadReplies: 2 });
+  expect(feed.feedState('100')).toMatchObject({ done: false, hasMore: true, auto: true, unreadReplies: 2 });
+});
+
+it('親コメントを読み終えたら、たたまれた返信を1つずつ開く。開くボタンが無くなったら終わる', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments('100', [row('1', { replyCount: 2 }), row('2', { replyCount: 1 })], { hasMore: false, total: 9 });
+  document.body.innerHTML = '<button id="a">返信2件を見る</button><button id="b">1件の返信をすべて見る</button><button id="c">返信する</button>';
+  const pressed = [];
+  for (const id of ['a', 'b', 'c']) document.getElementById(id)?.addEventListener('click', () => pressed.push(id));
+  document.getElementById('a')?.addEventListener('click', () => setTimeout(() => comments('', [row('3', { parentId: '1' })], { hasMore: null, total: null }), 100));
+  for (let i = 0; i < 3; i += 1) {
+    const more = feed.more('100');
+    await vi.runAllTimersAsync();
+    await more;
+  }
+  expect(pressed).toEqual(['a', 'b']);
+  expect(feed.feedState('100')).toMatchObject({ loaded: 3, hasMore: false, done: true, unreadReplies: 2 });
+});
+
+it('自分から続けるのは1投稿40回まで。超えたら人が押したときだけ読む', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  comments('100', [row('1')], { total: 9999 });
+  document.body.innerHTML = '<button id="more"><svg aria-label="他のコメントを見る"></svg></button>';
+  let n = 1;
+  document.getElementById('more')?.addEventListener('click', () => { n += 1; const id = String(n); setTimeout(() => comments('100', [row(id)], { total: 9999 }), 100); });
+  let turns = 0;
+  while (feed.feedState('100').auto && turns < 60) {
+    const more = feed.more('100');
+    await vi.runAllTimersAsync();
+    await more;
+    turns += 1;
+  }
+  expect(n - 1).toBeGreaterThanOrEqual(40);
+  expect(n - 1).toBeLessThanOrEqual(42);
+  expect(feed.feedState('100')).toMatchObject({ hasMore: true, auto: false });
+});
+
+it('コメント欄を下まで送ったあと、人が読んでいた場所へ戻す', async () => {
+  const feed = createIgPostFeed({ onChange: () => {} });
+  document.body.innerHTML = '<div id="box" style="overflow-y:auto"><ul><li><a href="/u1/">x</a></li></ul></div>';
+  const box = /** @type {HTMLElement} */ (document.getElementById('box'));
+  Object.defineProperty(box, 'scrollHeight', { value: 900 });
+  Object.defineProperty(box, 'clientHeight', { value: 300 });
+  box.scrollTop = 120;
+  comments('100', [row('1')]);
+  const more = feed.more('100');
+  await vi.advanceTimersByTimeAsync(50);
+  expect(box.scrollTop).toBeGreaterThan(120);
+  await vi.runAllTimersAsync();
+  await more;
+  expect(box.scrollTop).toBe(120);
 });
 
 it('ページが受け取ったフォロワー数を控える。名前の形でない物は捨てる', () => {

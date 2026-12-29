@@ -1,6 +1,7 @@
 // venueEntryBoot.js — 視聴ページの入口が、会場の本体を待たずに「🏟 会場モード」を出す(ニコ生・ニコ動・他サービス共通)。
 //   ボタンの正本は src/lib/venueToggleButton.js。出た時刻と会場が届いた時刻を yt_diag_venue_entry に残す(遅いと言われたとき、どちらが遅いか分かる)。
 import { applyVenueToggleClearance } from '../lib/venueToggleClearance.js';
+import { installVenuePopToggleMessage } from './venuePopToggleMessage.js';
 import { platformOfHostname } from '../lib/platform/streamPlatform.js';
 import { isVenueButtonVisible } from '../lib/storageKeys.js';
 import {
@@ -79,6 +80,8 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
     if (!settled && !ignoresSetting()) return;
     applyVenueToggleClearance(document, platformOfHostname(location.hostname)?.id);
     if (onList) {
+      // 一覧でだけ先に受ける。視聴ページで先に受けると、記録の本体が届く前の頼み(送信など)が「相手がいない」でなく空の返事になり、頼む側が待ち直さない
+      installVenuePopToggleMessage();
       showEarlyVenueToggle(document, press, { besideVenue: true });
       return;
     }

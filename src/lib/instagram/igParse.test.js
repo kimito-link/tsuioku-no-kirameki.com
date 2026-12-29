@@ -111,9 +111,9 @@ describe('コメントの応答', () => {
     }
   });
 
-  it('GIF だけのコメントも人が消えないように [GIF] で出す。中身の無い行は捨てる', () => {
-    const json = { child_comments: [row('18000001', 'gif.sample', '', { giphy_media_info: { first_party_cdn_proxied_images: {} } }), row('18000002', 'empty.sample', '')] };
-    expect(igCommentPageFromApi(json, { mediaId: MEDIA_ID, parentId: '18000009' }).rows.map((r) => r.text)).toEqual(['[GIF]']);
+  it('GIF や写真だけのコメントも人が消えないように [GIF]・[写真] で出す。コメントの形でない行は捨てる', () => {
+    const json = { child_comments: [row('18000001', 'gif.sample', '', { giphy_media_info: { first_party_cdn_proxied_images: {} } }), row('18000002', 'photo.sample', '', { child_comment_count: 3 }), { ...row('18000003', 'empty.sample', ''), text: null }] };
+    expect(igCommentPageFromApi(json, { mediaId: MEDIA_ID, parentId: '18000009' }).rows.map((r) => r.text)).toEqual(['[GIF]', '[写真]']);
   });
 
   it('graphql: 一覧でない応答の、ほかの投稿の見出しのコメントは入れない', () => {
@@ -138,8 +138,10 @@ describe('投稿の情報', () => {
     expect(posts[0]).toMatchObject({ code: CODE, mediaId: MEDIA_ID, caption: '夕方の海\n二行目', likes: 1200, comments: 12, views: null, username: 'owner.san', name: 'おーなー' });
   });
 
-  it('いいねを隠している投稿では、いいねと再生の数を出さない', () => {
-    expect(igPostsIn([{ ...media, like_and_view_counts_disabled: true, like_count: 3, play_count: 5 }])[0]).toMatchObject({ likes: null, views: null, comments: 12 });
+  it('いいねを隠している投稿では、いいねの数を出さない。再生数はページにも出ているので出す', () => {
+    expect(igPostsIn([{ ...media, like_and_view_counts_disabled: true, like_count: 3, play_count: 5 }])[0]).toMatchObject({ likes: null, views: 5, comments: 12 });
+    expect(igPostsIn([{ ...media, reshare_count: 2134, media_repost_count: 312, fb_comment_count: 8 }])[0]).toMatchObject({ shares: 2134, reposts: 312, fbComments: 8 });
+    expect(igPostsIn([{ ...media, reshare_count: 7, share_count_disabled: true }])[0]).toMatchObject({ shares: null, reposts: null, fbComments: null });
   });
 
   it('あとの応答に無い項目は、前に分かったものを残す', () => {

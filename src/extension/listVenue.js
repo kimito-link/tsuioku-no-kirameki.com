@@ -1,6 +1,6 @@
 // listVenue.js — 一覧のページで「🏟 会場モード」を押したら、いま見えている1本を開いて会場を始める(L1・全サービス共通)。
 //   一覧にはコメントが届いていないので、その場では会場を作れない。ページのリンクを押すだけで、拡張から取りには行かない。
-import { igPostLinkInView, isIgHomeUrl } from '../lib/instagram/igHomePost.js';
+import { igPostLinkInView, isIgListUrl } from '../lib/instagram/igHomePost.js';
 import { isTopWithLive, topLiveId, topLiveInView } from '../lib/platform/topLiveLink.js';
 import { parseInstagramPostFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 
@@ -50,8 +50,8 @@ function listVenue({ here, find, idOf, empty }) {
   };
 }
 
-const igHome = listVenue({
-  here: () => isIgHomeUrl(location.href),
+const igList = listVenue({
+  here: () => isIgListUrl(location.href),
   find: () => {
     const link = igPostLinkInView(document);
     return link && { href: link.href, link };
@@ -68,4 +68,4 @@ const liveTop = listVenue({
 });
 
 /** このサイトの一覧。無いサイトでは here() がいつも false */
-export const pageVenueList = location.hostname === 'www.instagram.com' ? igHome : liveTop;
+export const pageVenueList = location.hostname === 'www.instagram.com' ? igList : liveTop;

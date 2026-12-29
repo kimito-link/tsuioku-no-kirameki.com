@@ -194,11 +194,15 @@ async function walkOnce() {
   return added;
 }
 
-/** @param {'more' | 'all' | 'stop'} mode */
+/** @param {'more' | 'auto' | 'all' | 'stop'} mode auto=会場が、人が押さずに続きを頼んだ */
 async function readMore(mode) {
   const id = currentVideoId();
   if (!id) return;
   if (mode === 'stop') { readingAll = false; autoFeed.onUserStop(id); return; }
+  if (mode === 'auto') {
+    if (!readingAll && autoFeed.shouldAutoStep({ videoId: id, readerState: walkFeedState() })) await walkOnce();
+    return;
+  }
   autoFeed.onUserResume(id);
   commentWalk.clearFailure(id);
   if (mode === 'more') { await walkOnce(); return; }

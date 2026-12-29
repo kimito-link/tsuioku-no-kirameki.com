@@ -64,7 +64,7 @@ const HINTS = {
   instagram: {
     label: 'Instagram のリールを見る',
     lead: 'Instagram の投稿かリールを開くと、ここに記録が出ます',
-    sub: 'ホームの一覧では、右下の「🏟 会場モード」を押すと、いま見ている投稿が開いて会場にコメントが並びます。 ',
+    sub: 'ホームやプロフィールでは、右下の「🏟 会場モード」を押すと、いま見ている投稿が開いて会場にコメントが並びます。 ',
     links: [{ href: 'https://www.instagram.com/reels/', text: 'Instagram のリール' }],
   },
 };
