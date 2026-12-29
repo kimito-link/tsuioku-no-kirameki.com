@@ -202,6 +202,7 @@ import { normalizeNicoUserProfileResponse } from '../lib/nicoUserProfileApi.js';
 import { wwUserProfileUrl, followerCountFromWwProfile } from '../lib/whowatch/wwParse.js';
 import { kickChannelApiUrl, parseKickUserProfile } from '../lib/kick/kickApi.js';
 import { isKickSlug } from '../lib/kick/kickChatParse.js';
+import { kkVodPause } from '../lib/kick/kkVodPause.js';
 import { tcUserProfileUrl, supporterCountFromTcProfileHtml } from '../lib/twitcasting/tcPageInfo.js';
 import { isTtUniqueId, ttUserProfileUrl, parseTtUserProfileHtml } from '../lib/tiktok/ttParse.js';
 import { platformFetchTimeoutSignal } from '../lib/platform/fetchTimeout.js';
@@ -252,8 +253,6 @@ export function scheduleWwArchiveCommenterFollowers(authors) {
   }
 }
 
-let kkVodPauseUntil = 0;
-
 /**
  * 2026-12-18: Kick 録画のコメントした人のフォロワー数を、ライブと同じ公開チャンネル API から本人照合のうえ控える。
  * @param {any[]} authors
@@ -271,9 +270,10 @@ export function scheduleKkVodCommenterFollowers(authors) {
     const key = influenceCacheKey('kk', `@${slug}`);
     if (!key) continue;
     scheduleInfluenceRead(key, async () => {
-      if (Date.now() < kkVodPauseUntil) return undefined;
+      if (kkVodPause.active(Date.now())) return undefined;
       const url = kickChannelApiUrl(slug);
       if (!url) return null;
+      const askedAt = Date.now();
       const res = await fetch(url, {
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -281,10 +281,11 @@ export function scheduleKkVodCommenterFollowers(authors) {
       });
       if (res.status === 404) return null;
       if (res.status === 429) {
-        kkVodPauseUntil = Date.now() + 30_000;
+        kkVodPause.limited(askedAt, Date.now());
         return undefined;
       }
       if (!res.ok) throw new Error(`kk_profile_${res.status}`);
+      kkVodPause.succeeded(askedAt);
       const profile = parseKickUserProfile(await res.json(), slug, expectedUid);
       if (!profile.verified) return null;
       if (profile.userId) {
