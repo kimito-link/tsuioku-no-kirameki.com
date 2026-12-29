@@ -449,6 +449,8 @@ export function followerSampleFromDom(doc, platformId) {
       if (!blob || blob.length > 80) continue;
       if (platformId === 'abema' && !/フォロワー|フォロー数|follower/i.test(`${sel} ${blob}`)) continue;
       if (platformId === 'twitch' && !/follower|フォロワー/i.test(`${sel} ${blob}`)) continue;
+      // ふわっちのコラボ中は、相手の欄にも同じ形の数がある(2026-12-29 実測: 配信者 5,549・相手 1,140)
+      if (platformId === 'whowatch' && el.closest('.collabo-user-list')) continue;
       const parsed = parseFollowerElement(el);
       if (!parsed) continue;
       return sampleOf(parsed, noun, 'page-count');
