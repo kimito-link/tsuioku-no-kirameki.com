@@ -40,6 +40,8 @@ for (const width of [390, 1280]) {
       await page.route('**/*', (route) => route.abort()); // 合成データだけ。外部通信は不要。
       await page.setContent(await html(c.platform));
       await page.addStyleTag({ content: '*{content-visibility:visible!important}' });
+      // 畳んである章を、人が開いたときと同じに開く
+      await page.locator('details').evaluateAll((xs) => xs.forEach((x) => { /** @type {HTMLDetailsElement} */ (x).open = true; }));
       const sec = page.locator('#mkt-streamer-moments');
       await sec.scrollIntoViewIfNeeded();
       await expect(sec).toBeVisible();
