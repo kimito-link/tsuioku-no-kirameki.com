@@ -1039,6 +1039,7 @@ export async function buildHtmlReportDocument(
   const commentsTableSectionHtml = buildReportCommentsTableSectionHtml({
     comments: withReportMoneyText(commentsForReport), // CSV は記録のまま
     ownRowCount: comments.length - commentsForReport.length,
+    postedBy: isPosted ? creatorNoun : '',
     userKeyToResolvedThumb,
     identiconResolver: deps.getCachedAnonymousIdenticonDataUrl,
     formatDateTime,
