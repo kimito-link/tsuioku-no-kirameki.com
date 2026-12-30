@@ -77,6 +77,8 @@ try {
     wiringRoot.setAttribute('aria-busy', 'true');
     /** @param {Event} event */
     const blockBeforeWiring = (event) => {
+      // popup 側が直接表示へ戻した場合も、表示と同じ印に合わせて操作を通す。
+      if (!wiringRoot.hasAttribute('data-nl-sidepanel-wiring')) return;
       // 再読み込みだけは配線前でも止めない
       if (event.type === 'keydown') {
         const key = /** @type {KeyboardEvent} */ (event);

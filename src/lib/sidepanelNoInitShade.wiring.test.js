@@ -128,6 +128,24 @@ describe('横の欄は popup.js の配線が終わるまで操作できない', 
     }
   });
 
+  it('popup 側が表示の印を直接外したときも操作が届く', async () => {
+    const o = open('?inline=1&dock=sidepanel');
+    try {
+      const d = o.win.document;
+      const button = d.getElementById('shareCardBtn');
+      if (!button) throw new Error('fixture');
+      let clicks = 0;
+      button.addEventListener('click', () => { clicks += 1; });
+      d.documentElement.removeAttribute('data-nl-sidepanel-wiring');
+      const e = new o.win.Event('click', { bubbles: true, cancelable: true });
+      button.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(false);
+      expect(clicks).toBe(1);
+    } finally {
+      await o.win.happyDOM.close();
+    }
+  });
+
   it('ページ内パネルと別窓 popup の操作は従来どおり', async () => {
     for (const search of ['', '?inline=1&lv=lv1', '?toolbar=1']) {
       const o = open(search);
