@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (439)
+- 📁 **.cross-review/** (440)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -505,6 +505,7 @@
   - `20261230-147b951c.json`
   - `20261230-33b72127.json`
   - `20261230-42da1b5b.json`
+  - `20261230-58f8d1ea.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1824,7 +1825,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4078)
+- 📁 **src/** (4079)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2408,7 +2409,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3507)
+  - 📁 **lib/** (3508)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5357,6 +5358,7 @@
     - `supporterChikuranScore.test.js`
     - `supporterLicense.js` — 【層】L0 判定層(純粋関数 + WebCrypto の署名確認だけ)
     - `supporterLicense.test.js`
+    - `supporterPauseWording.test.js`
     - `supporterPowerScoring.js` — 応援者パワー診断スコアリング（OSINT Phase 2-A・v0.1.609）。
     - `supporterPowerScoring.test.js`
     - `supporterPricingDisplay.test.js`
