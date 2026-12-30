@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "add8a635d1b153df5fa676d0575df01cd26b3edc",
+  "base": "f316e9482bef22dd95607a374cd286e5ff3c0a73",
+  "at": "2026-12-30T07:28:28.950Z",
+  "fixedBy": "grok",
+  "what": "docs(privacy): シェアの任意ホスト権限16件をプライバシーポリシーに明記する",
+  "why": "ストア申請前に公開文と申請文書の食い違いを防ぐため",
+  "focus": "manifestとの一致と検査の有効性",
+  "files": [
+    "tsuioku-no-kirameki/privacy.html",
+    "scripts/privacy-share-hosts.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}
