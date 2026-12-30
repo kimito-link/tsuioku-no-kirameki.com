@@ -442,6 +442,11 @@ function retryUnwrittenYtChatRows(videoId) {
   void chatSaveLanes.live(async () => {
     const rows = ytUnwrittenChatRows.take(videoId);
     if (!rows.length) return;
+    // 横の欄で記録を OFF にしたあとは書き直さない(保存の仕事と同じ判定)。覚え直しておき、ON に戻ったら書く。
+    if (!(await ytRecordingOn())) {
+      ytUnwrittenChatRows.keep(videoId, rows, () => retryUnwrittenYtChatRows(videoId));
+      return;
+    }
     try {
       const res = await appendYtStreamCommentsIdb(videoId, rows, { rejectOwnedElsewhere: true });
       noteYtRecordWriteOk();
