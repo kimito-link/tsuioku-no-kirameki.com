@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "57f8106bc3a33a96a0cd22cbd28d58f79454fab2",
+  "base": "debf98dea76f99fd685cd2b6a5fb1fd51322f903",
+  "at": "2026-12-30T13:10:34Z",
+  "fixedBy": "claude",
+  "what": "会場ボタンの先出し部分に、古くなったページの読み込み直しを足した",
+  "why": "拡張の入れ替え後、開いたままの Instagram で会場と横の欄が動かなかったため",
+  "files": [
+    "src/extension/venueEntryBoot.js",
+    "src/extension/venueEntryBoot.test.js",
+    "tests/e2e/open-after-update.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。1回目は差し戻し(一度だけの保証・打ちかけの試験が無い)で、単体試験を足して再レビュー。"
+}
