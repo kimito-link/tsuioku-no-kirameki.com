@@ -12,6 +12,8 @@ const LINE_CHARS = 14;
 const venuePickupWindowScale = (w, h) => Math.round(Math.min(16, Math.max(1, Math.min(w / 1280, h / 720))) * 100) / 100;
 
 const LONG = 'Dラボ入会するのに料金表がたくさんあって、どれを選べばいいのか分からなくて迷っています';
+// いちばん小さい文字にしても低い窓に入りきらない長さ。2つ分では、CI の字体だと入りきって枠内スクロールにならない
+const OVERFLOWING = LONG.repeat(6);
 const NAME = 'とても長い名前のひとです';
 const SHOTS = process.env.VENUE_PICKUP_SHOTS || '';
 const SIZES = [[320, 480], [390, 780], [480, 320], [480, 800], [720, 400], [800, 600], [1280, 720], [1280, 400], [1920, 1080], [2560, 1440], [3840, 2160], [1080, 1920]];
@@ -500,7 +502,7 @@ test('PICK UP は低い窓で縮めても大きさのボタンが押しやすい
   expect(bigger.centerHits, JSON.stringify(low)).toBe(true);
 
   await page.setViewportSize({ width: 240, height: 90 });
-  await fixedSay(page, LONG + LONG, name);
+  await fixedSay(page, OVERFLOWING, name);
   await page.locator('.nlsb-pickup').hover();
   await page.waitForTimeout(200);
   const overflow = await page.locator('.nlsb-pickup').evaluate((el) => el.hasAttribute('data-overflow'));
@@ -563,7 +565,7 @@ test('PICK UP は窓の1px変更で置き直しを重ねず、目標が同じな
 test('PICK UP は枠内スクロールのあいだ、余白詰めを外して中身を長くしない', async ({ context }) => {
   const page = await openReviewPage(context, [240, 90]);
   const name = 'とても長い名前のひとです ・ ID:123456789012345';
-  await fixedSay(page, LONG + LONG, name);
+  await fixedSay(page, OVERFLOWING, name);
   const state = await page.evaluate(() => {
     const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
     return { overflow: root.hasAttribute('data-overflow'), tight: root.hasAttribute('data-tight'), scrollH: root.scrollHeight };
