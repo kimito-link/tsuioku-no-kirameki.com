@@ -79,8 +79,9 @@ import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/mark
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
-import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
+import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId, videoCardMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { instagrammerProfileFromCard } from '../lib/instagrammerProfile.js';
+import { listSavedVideoCards } from '../lib/instagrammerSavedCards.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -1033,7 +1034,9 @@ async function runExport(lid, readPartOnly = false) {
       }
       : null;
     if (videoReportForMkt && videoReportForMkt.platformId === 'instagram') {
-      videoReportForMkt.instagrammer = instagrammerProfileFromCard(videoCardWrap, { influenceCache: influenceMapFromBag(data) });
+      const savedCards = await listSavedVideoCards().catch(() => []);
+      const profileWrap = videoCardWrap || savedCards.find((wrap) => videoCardMarketingId(wrap) === String(lid || '').trim().toLowerCase()) || null;
+      videoReportForMkt.instagrammer = instagrammerProfileFromCard(profileWrap, { influenceCache: influenceMapFromBag(data) });
     }
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();
