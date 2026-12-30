@@ -187,3 +187,23 @@ describe('会場から発言するとき公式の欄を出す', () => {
     expect(root.classList.contains('nlsb-is-composer-pass')).toBe(false);
   });
 });
+
+describe('会場：送信中に書き始めた次の下書き', () => {
+  it('前の送信が成功しても、送信中に書いた次の文は消さない', async () => {
+    /** @type {(r: {ok: boolean}) => void} */
+    let finish = () => {};
+    const form = createVenueComposeBox(() => new Promise((r) => { finish = r; }));
+    document.body.append(form);
+    const input = /** @type {HTMLInputElement} */ (form.querySelector('input'));
+    input.value = '最初のコメント';
+    input.dispatchEvent(new Event('input'));
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    input.value = '次のコメントの下書き';
+    input.dispatchEvent(new Event('input'));
+    finish({ ok: true });
+    await tick();
+    expect(input.value).toBe('次のコメントの下書き');
+    expect(/** @type {HTMLButtonElement} */ (form.querySelector('.nlsb-compose-send')).disabled).toBe(false);
+    form.remove();
+  });
+});

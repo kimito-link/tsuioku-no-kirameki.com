@@ -111,7 +111,8 @@ export function createVenueComposeBox(post, opts = {}) {
     }
     busy = false;
     const r = venueComposeResultText(res, opts.reasonText);
-    if (r.ok) input.value = '';
+    // 送っている間に書き始めた次の文は残す
+    if (r.ok && input.value.replace(/\s+/g, ' ').trim() === text) input.value = '';
     show(r);
     sync();
   };

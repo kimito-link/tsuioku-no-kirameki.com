@@ -227,3 +227,116 @@ describe('postVideoComment Instagram', () => {
     expect(ta.value).toBe('');
   });
 });
+
+describe('postVideoComment Instagram 送信の途中の変化', () => {
+  function mount(onClick = null) {
+    window.history.replaceState({}, '', '/reels/OPEN123/');
+    document.body.innerHTML = '<article><a href="/reel/OPEN123/">投稿</a><form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></article>';
+    const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    /** @type {string[]} */
+    const clicked = [];
+    btn.addEventListener('click', () => {
+      clicked.push(ta.value);
+      if (onClick) onClick(ta); else ta.value = '';
+    });
+    return { ta, btn, clicked };
+  }
+  afterEach(() => { window.history.replaceState({}, '', '/'); });
+
+  it('会場と横の欄から同時に送っても、Instagram の「投稿」は1回だけ押す', async () => {
+    const { ta } = mount();
+    let clicks = 0;
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    // 押した直後には欄が空にならず、少し後で空になる
+    const fresh = /** @type {HTMLElement} */ (btn.cloneNode(true));
+    btn.replaceWith(fresh);
+    fresh.addEventListener('click', () => { clicks += 1; });
+    let n = 0;
+    const slow = async () => { n += 1; if (n >= 3) ta.value = ''; };
+    const results = await Promise.all([
+      postVideoComment(document, 'instagram', '同じコメント', { sleep: slow }),
+      postVideoComment(document, 'instagram', '同じコメント', { sleep: slow }),
+    ]);
+    expect(clicks).toBe(1);
+    expect(results.map((r) => r.ok)).toEqual([true, false]);
+    expect(results[1].reason).toBe('video-send-busy');
+    // 終わったあとは次のコメントを送れる
+    expect(await postVideoComment(document, 'instagram', '次のコメント', { sleep: async () => { ta.value = ''; } })).toEqual({ ok: true });
+    expect(clicks).toBe(2);
+  });
+
+  it('Instagram 側に書きかけの下書きがあれば、上書きせず送らない', async () => {
+    const { ta, clicked } = mount();
+    ta.value = '@user 書きかけの返信';
+    expect(await postVideoComment(document, 'instagram', '会場から', { sleep })).toEqual({ ok: false, reason: 'video-existing-draft' });
+    expect(ta.value).toBe('@user 書きかけの返信');
+    expect(clicked).toEqual([]);
+  });
+
+  it('欄を待っている間に別のリールへ移ったら、移った先へ書かない', async () => {
+    window.history.replaceState({}, '', '/reels/OPEN123/');
+    document.body.innerHTML = '';
+    let clicked = 0;
+    const s = async () => {
+      window.history.replaceState({}, '', '/reels/OTHER456/');
+      document.body.innerHTML = '<form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form>';
+      document.querySelector('[role="button"]')?.addEventListener('click', () => { clicked += 1; });
+    };
+    const r = await postVideoComment(document, 'instagram', '元のリールへ', { sleep: s });
+    expect(r).toEqual({ ok: false, reason: 'video-page-changed' });
+    expect(clicked).toBe(0);
+    expect(document.querySelector('textarea')?.value).toBe('');
+  });
+
+  it('書いてから「投稿」を待つ間に別の投稿へ移ったら押さない', async () => {
+    const { ta, btn, clicked } = mount();
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => {
+      window.history.replaceState({}, '', '/reels/OTHER456/');
+      btn.removeAttribute('aria-disabled');
+    };
+    expect(await postVideoComment(document, 'instagram', '元のリールへ', { sleep: s })).toEqual({ ok: false, reason: 'video-page-changed' });
+    expect(clicked).toEqual([]);
+    expect(ta.value).toBe('');
+  });
+
+  it('書いてから「投稿」を待つ間に欄が隠れたら押さない', async () => {
+    const { btn, clicked } = mount();
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => {
+      /** @type {HTMLElement} */ (document.querySelector('article')).style.display = 'none';
+      btn.removeAttribute('aria-disabled');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'input-hidden' });
+    expect(clicked).toEqual([]);
+  });
+
+  it('「投稿」を押す前に欄の文が変わったら、別の文を送らず残す', async () => {
+    const { ta, btn, clicked } = mount();
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => { ta.value = '利用者が書き直した文'; btn.removeAttribute('aria-disabled'); };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'value-not-set' });
+    expect(clicked).toEqual([]);
+    expect(ta.value).toBe('利用者が書き直した文');
+  });
+
+  it('押したあとに別の投稿へ移り、欄が消えても「送った」としない', async () => {
+    const { clicked } = mount((ta) => {
+      window.history.replaceState({}, '', '/reels/OTHER456/');
+      ta.value = '';
+      ta.closest('article')?.remove();
+    });
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+    expect(clicked).toEqual(['こんにちは']);
+  });
+
+  it('押したあとに欄が消え、別の投稿の欄だけが見えるときは「送った」としない', async () => {
+    mount((ta) => {
+      ta.value = '';
+      ta.closest('article')?.remove();
+      document.body.innerHTML = '<article><a href="/p/OTHER456/">別</a><form><textarea aria-label="コメントを追加…"></textarea></form></article>';
+    });
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+  });
+});
