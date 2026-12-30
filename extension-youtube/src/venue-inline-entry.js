@@ -33,7 +33,7 @@ import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
-import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
+import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime, countVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { canPostVideoComment, postVideoComment } from '../../src/lib/videoWatch/videoCommentPost.js';
 import { isMixchMoviePageKey, venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
@@ -149,7 +149,7 @@ async function videoBoardSource() {
   // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
   return hydrateVideoBoard(wrap, videoBoardFromWatchCard);
 }
-const hydrateVideoBoard = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome) });
+const hydrateVideoBoard = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome), countArchive: countVideoArchiveViaRuntime(chrome) });
 /** 視聴キーが一瞬でも取れなくなった時刻。取れていれば 0 */
 let watchKeyMissingSince = 0;
 /** 視聴ページ以外(ホーム・検索など)へ移ったら、会場の根を隠す。

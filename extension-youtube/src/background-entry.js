@@ -43,7 +43,7 @@ import {
   videoArchiveRowsFromRecordRows,
   videoArchiveFromCardWrap,
 } from '../../src/lib/videoWatch/videoCommentArchive.js';
-import { queueVideoCommentArchive, readVideoCommentArchive } from './ytVideoCommentArchive.js';
+import { queueVideoCommentArchive, readVideoCommentArchive, countVideoCommentArchive } from './ytVideoCommentArchive.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateStreamerTakeHomeJpy,
@@ -1498,6 +1498,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     readVideoCommentArchive(key)
       .then((rows) => sendResponse({ ok: true, rows }))
       .catch(() => sendResponse({ ok: false, rows: [] }));
+    return true;
+  }
+
+  if (message.type === 'YT_COUNT_VIDEO_COMMENT_ARCHIVE') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    countVideoCommentArchive(String(message.key || ''))
+      .then((count) => sendResponse({ ok: true, count }))
+      .catch(() => sendResponse({ ok: false }));
     return true;
   }
 

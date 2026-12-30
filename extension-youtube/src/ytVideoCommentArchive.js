@@ -5,6 +5,7 @@
 import {
   appendYtStreamCommentsIdb,
   getYtStreamCommentsByVideoId,
+  countYtStreamComments,
   scanYtCommentsByVideoIdPrefix,
   deleteOldestYtCommentsOfVideo,
   resetYtCommentsDb,
@@ -169,4 +170,14 @@ export async function readVideoCommentArchive(key) {
   await backfillArchiveFromStoredCards(key);
   await chain.catch(() => {});
   return loadArchiveRows(key);
+}
+
+/**
+ * 控えの件数だけ(行は読まない)。読む側と同じく、vrec: があればそちらを数える。
+ * @param {string} key
+ * @returns {Promise<number>}
+ */
+export async function countVideoCommentArchive(key) {
+  if (!isVideoArchiveKey(key)) return 0;
+  return (await countYtStreamComments(key.replace(/^vc:/, 'vrec:'))) || countYtStreamComments(key);
 }
