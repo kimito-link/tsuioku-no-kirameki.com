@@ -67,6 +67,63 @@ export function createGiftStorageRmw(deps) {
     : GIFT_UNWRITTEN_RETRY_DELAYS_MS;
   /** @type {Map<string, { steps: Array<(existing: any[]) => any>, onError?: (err: unknown) => void, attempt: number, timer: any }>} キーごとの書けなかった更新 */
   const unwritten = new Map();
+  /** @type {Map<string, Map<Promise<unknown>, Record<string, unknown>>>} キーごとに、時間切れになったがあとで書かれるかもしれない書き込みと、その書き込みの中身 */
+  const pendingLateWrites = new Map();
+  let stepSeq = 0;
+
+  /** 更新に届いた順の番号を付ける(遅れて失敗した分を、覚えている分と正しい順に並べる) */
+  const seqOf = (/** @type {any} */ step) => (typeof step?.tnkcSeq === 'number' ? step.tnkcSeq : 0);
+  const bySeq = (/** @type {any[]} */ a, /** @type {any[]} */ b) =>
+    [...a.map((step) => ({ step, seq: seqOf(step) })), ...b.map((step) => ({ step, seq: seqOf(step) }))]
+      .sort((x, y) => x.seq - y.seq)
+      .map((x) => x.step);
+
+  /**
+   * 同じキーで、時間切れのまま終わっていない書き込みがあれば、終わるまで待つ(上限つき)。
+   * 終わらないうちに読むと、その書き込みが持っている古い配列のまま次を書くことになり、
+   * あとでその書き込みが着くと、間に書いた分が上書きで消える。
+   * @param {string} storageKey @returns {Promise<boolean>} 全部終わっていれば true
+   */
+  const sameStored = (a, b) => {
+    try {
+      return JSON.stringify(a) === JSON.stringify(b);
+    } catch {
+      return false;
+    }
+  };
+
+  /**
+   * 時間切れの書き込みが、返事をしないまま実際には書けていたかを、保存先を読んで確かめる。
+   * 書けていた書き込みはもう終わったものとして外す(返事が永久に来なくても、次の書き込みを見送らない)。
+   */
+  const dropLandedLateWrites = async (storageKey) => {
+    const map = pendingLateWrites.get(storageKey);
+    if (!map || !map.size) return;
+    let bag;
+    try {
+      bag = await runStorageOpWithTimeout(() => deps.get(storageKey), deps.timeoutMs);
+    } catch {
+      return;
+    }
+    for (const [op, items] of [...map]) {
+      const landed = Object.keys(items).every((k) => sameStored(bag?.[k], items[k]));
+      if (landed) map.delete(op);
+    }
+    if (!map.size && pendingLateWrites.get(storageKey) === map) pendingLateWrites.delete(storageKey);
+  };
+
+  const waitPendingLateWrites = async (storageKey) => {
+    const set = pendingLateWrites.get(storageKey);
+    if (!set || !set.size) return true;
+    const all = Promise.allSettled([...set.keys()]);
+    try {
+      await runStorageOpWithTimeout(() => all, deps.timeoutMs);
+      return true;
+    } catch (err) {
+      if (err === STORAGE_OP_TIMED_OUT) return false;
+      return true;
+    }
+  };
 
   /** @param {string} storageKey @returns {Promise<Record<string, unknown>>} */
   const readWithRetry = async (storageKey) => {
@@ -148,10 +205,26 @@ export function createGiftStorageRmw(deps) {
     const held = unwritten.get(storageKey);
     unwritten.delete(storageKey);
     if (held?.timer) clearTimeout(held.timer);
+    if (mergeFn && typeof (/** @type {any} */ (mergeFn)).tnkcSeq !== 'number') {
+      stepSeq += 1;
+      /** @type {any} */ (mergeFn).tnkcSeq = stepSeq;
+    }
     const steps = (held ? held.steps : []).concat(mergeFn ? [mergeFn] : []);
     const report = typeof onError === 'function' ? onError : held?.onError;
     if (!steps.length) return;
     try {
+      let pendingDone = await waitPendingLateWrites(storageKey);
+      if (!pendingDone) {
+        await dropLandedLateWrites(storageKey);
+        const left = pendingLateWrites.get(storageKey);
+        pendingDone = !left || !left.size;
+      }
+      if (!pendingDone) {
+        // 前の書き込みがまだ終わっていない。いま書くと、あとで着いた前の書き込みに上書きされ得るので、覚えてあとで書く。
+        //   待つのは上限つき。呼び出しと書き込みの列はここで戻る。前の書き込みが終われば(書けた・断られた・返事をしないまま書けていた)、書き直しで一緒に書く
+        keepUnwritten(storageKey, steps, report, held ? held.attempt + 1 : 0, new Error('前の書き込みがまだ終わっていません'));
+        return;
+      }
       const bag = await readWithRetry(storageKey);
       const existing = Array.isArray(bag?.[storageKey]) ? bag[storageKey] : [];
       const { next, storageTouched, overflow } = applySteps(/** @type {any[]} */ (existing), steps, (err) => {
@@ -166,15 +239,24 @@ export function createGiftStorageRmw(deps) {
         if (err !== STORAGE_OP_TIMED_OUT) throw err;
         // 時間切れの時点では、あとで書かれるかもしれないので何もしない(従来どおり)。
         //   ただし、あとで断られた(容量切れ等)と分かったら何も書かれていないので、覚えておいて書き直す。
+        const lateSet = pendingLateWrites.get(storageKey) ?? new Map();
+        lateSet.set(writing.op, items);
+        pendingLateWrites.set(storageKey, lateSet);
+        const forgetLate = () => {
+          lateSet.delete(writing.op);
+          if (!lateSet.size && pendingLateWrites.get(storageKey) === lateSet) pendingLateWrites.delete(storageKey);
+        };
+        writing.op.then(forgetLate, forgetLate);
         writing.op.then(
           () => {},
           (lateErr) => {
             if (lateErr === STORAGE_OP_TIMED_OUT) return;
             const again = (tails.get(storageKey) ?? Promise.resolve()).catch(() => {}).then(() => {
               if (unwritten.has(storageKey)) {
-                // もう覚えている更新がある=その書き直しが、この分も読んだ配列へ足し直す
-                const held = unwritten.get(storageKey);
-                held.steps = steps.concat(held.steps);
+                // もう覚えている更新がある=その書き直しが、この分も読んだ配列へ足し直す。届いた順に並べる
+                const heldNow = unwritten.get(storageKey);
+                heldNow.steps = bySeq(steps, heldNow.steps);
+                if (typeof report === 'function') report(lateErr);
                 return;
               }
               keepUnwritten(storageKey, steps, report, 0, lateErr);
