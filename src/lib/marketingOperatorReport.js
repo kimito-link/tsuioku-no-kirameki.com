@@ -617,10 +617,11 @@ export function buildOperatorReportModel(input) {
   const platformId = inferOperatorPlatform({ platformId: input?.platformId, comments: input?.comments, liveId }) || 'niconico';
   const contentKind = resolveOperatorContentKind(input);
   const isVideo = contentKind === 'video';
-  // 突き合わせる相手には配信も動画も投稿もあるので、動画・投稿のレポートでは「記録」と呼ぶ
-  const pastWord = isVideo ? '記録' : '配信';
   const view = marketingViewFor(platformId);
-  const pageKind = reportPageKindOf(platformId, contentKind);
+  const pageKind = input?.pageKind || reportPageKindOf(platformId, contentKind);
+  const isPosted = pageKind === 'post' || pageKind === 'upload';
+  // 突き合わせる相手には配信も動画も投稿もあるので、投稿・投稿動画のレポートでは「記録」と呼ぶ
+  const pastWord = isPosted ? '記録' : '配信';
   const creatorNoun = creatorNounFor(platformId, pageKind);
   const giftWord = view?.hideGift || pageKind === 'post' ? '' : (view?.giftWord || (platformId === 'niconico' || !view ? 'ギフト' : 'ギフト'));
   const rawComments = Array.isArray(input?.comments) ? input.comments : [];
@@ -848,7 +849,7 @@ export function buildOperatorReportModel(input) {
       key: 'returning',
       value: `${returningPeople.length.toLocaleString('ja-JP')}人`,
       label: `以前の${pastWord}でも書いてくれた人`,
-      hint: isVideo ? 'このPCの記録と照合' : 'このPCの配信記録と照合',
+      hint: isPosted ? 'このPCの記録と照合' : 'このPCの配信記録と照合',
     });
   }
   if (useReplyThanks && pending.length > 0) {
@@ -948,8 +949,8 @@ export function buildOperatorReportModel(input) {
         ? `${giftWord}を贈ってくれた人と、この${operatorProgramWord(platformId, contentKind)}で初めて書いてくれた人です。お礼や名前呼びの手がかりとして並べています。`
         : `この${operatorProgramWord(platformId, contentKind)}で初めて書いてくれた人です。お礼や名前呼びの手がかりとして並べています。`,
       { items: thanksItems, mode: 'live', basisOk: basis.ok, firstTimerNote: basis.ok
-        ? '初めての人は、このPCの過去の配信記録に名前が無かった人です。記録していない配信に居た可能性は、ここでは分かりません。'
-        : '過去の配信を読み込んでいないため、初めてかどうかは出ていません。' },
+        ? `初めての人は、このPCの過去の${isPosted ? '' : '配信'}記録に名前が無かった人です。記録していない${isPosted ? operatorProgramWord(platformId, contentKind) : '配信'}に居た可能性は、ここでは分かりません。`
+        : `過去の${pastWord}を読み込んでいないため、初めてかどうかは出ていません。` },
       thanksItems.length === 0,
     );
   }
@@ -975,7 +976,7 @@ export function buildOperatorReportModel(input) {
     'who',
     '誰が来てくれたか',
     basis.ok
-      ? `名前が分かる人だけを、このPCの過去の${isVideo ? '' : '配信'}記録と突き合わせています。記録の無い人を「新しい人」とは書いていません。`
+      ? `名前が分かる人だけを、このPCの過去の${isPosted ? '' : '配信'}記録と突き合わせています。記録の無い人を「新しい人」とは書いていません。`
       : `過去の${pastWord}を突き合わせていないので、新しい人／また来てくれた人の数は出していません。`,
     {
       returning: returningPeople.slice(0, 8).map((p) => ({
@@ -1122,6 +1123,9 @@ export function buildOperatorReportModel(input) {
     contentKind,
     isVideo,
     programWord: operatorProgramWord(platformId, contentKind),
+    pastWord,
+    creatorNoun,
+    isPosted,
     title: String(input?.broadcastTitle || '').trim(),
     leadSentence,
     kpis: kpis.slice(0, 4),
