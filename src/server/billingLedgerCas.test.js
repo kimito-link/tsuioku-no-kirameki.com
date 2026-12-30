@@ -69,41 +69,62 @@ describe('台帳の書き込みが、同じころに届いた解約を戻さな�
     expect(status(map)).toBe('canceled');
   });
 
-  it('claim が台帳を読み直した直後に解約が届いても、canceled のままで証明書も出ない', async () => {
+  it('claim が台帳を読んだあと・比べて書く前に解約が届いたら、Stripe に聞き直して canceled のまま', async () => {
     const { map, upstash } = mem();
-    let armed = true;
-    const racing = async (cmd) => {
-      const r = await upstash(cmd);
-      if (armed && cmd[0] === 'GET' && cmd[1] === billingKeys.account(sha256Hex('stripe:cus_1').slice(0, 32))) {
-        armed = false;
-        // 支払い直後の画面が Stripe から契約を読んだあと、解約の知らせが先に台帳を canceled にする
-      }
-      return r;
-    };
-    let reads = 0;
     const acctId = sha256Hex('stripe:cus_1').slice(0, 32);
-    const racing2 = async (cmd) => {
-      const r = await upstash(cmd);
-      if ((cmd[0] === 'GET' || cmd[0] === 'EVAL') && (cmd[1] === billingKeys.account(acctId) || cmd[3] === billingKeys.account(acctId))) {
-        reads++;
-        // 台帳を読んだあと・書く前に、解約の知らせが台帳を canceled にする
-        if (reads === 1 && cmd[0] === 'GET') { const out = r; cancel(map, acctId); return out; }
-        if (cmd[0] === 'EVAL' && reads <= 3) cancel(map, acctId);
+    // 台帳がすでにある状態から始める
+    map.set(billingKeys.customer('stripe', 'cus_1'), acctId);
+    map.set(billingKeys.account(acctId), JSON.stringify({ acctId, customerId: 'cus_1', status: 'active', plan: 'monthly' }));
+    let armed = true;
+    let casFailed = 0;
+    const racing = async (cmd) => {
+      // 比べて書く直前に、解約の知らせが台帳を canceled にする(判定が失敗する)
+      if (armed && cmd[0] === 'EVAL' && cmd[3] === billingKeys.account(acctId)) {
+        armed = false;
+        cancel(map, acctId);
       }
+      const r = await upstash(cmd);
+      if (cmd[0] === 'EVAL' && Number(r) === 0) casFailed++;
       return r;
     };
-    void racing;
+    let refetch = 0;
     const stripe = {
       getCheckout: async () => ({ status: 'complete', payment_status: 'paid', subscription: active, customer_details: {} }),
       // 解約のあとに聞き直すと、Stripe は canceled を返す
-      getSubscription: async () => ({ ...active, status: map.has(billingKeys.account(acctId)) && status(map, acctId) === 'canceled' ? 'canceled' : 'active' })
+      getSubscription: async () => {
+        refetch++;
+        return { ...active, status: status(map, acctId) === 'canceled' ? 'canceled' : 'active' };
+      }
     };
-    const svc = createBillingService({ upstash: racing2, stripe, env: { STRIPE_PRICE_MONTHLY: 'price_m' }, sign: async () => 'lic' });
+    const svc = createBillingService({ upstash: racing, stripe, env: { STRIPE_PRICE_MONTHLY: 'price_m' }, sign: async () => 'lic' });
     const c = await svc.claim({ sessionId: 'cs_test_12345678' });
     expect(c.status).toBe(200);
-    expect(reads).toBeGreaterThanOrEqual(2);
+    expect(casFailed).toBe(1);
+    expect(refetch).toBe(1);
     expect(status(map, acctId)).toBe('canceled');
     expect((await svc.license({ code: c.body.code, device: DEV1 })).body.active).toBe(false);
+  });
+
+  it('比べて書く判定が失敗し、Stripe への聞き直しが空なら、古い契約で書かずに止まり、canceled のまま', async () => {
+    const { map, upstash } = mem();
+    const acctId = sha256Hex('stripe:cus_1').slice(0, 32);
+    map.set(billingKeys.customer('stripe', 'cus_1'), acctId);
+    map.set(billingKeys.account(acctId), JSON.stringify({ acctId, customerId: 'cus_1', status: 'active', plan: 'monthly' }));
+    let armed = true;
+    const racing = async (cmd) => {
+      if (armed && cmd[0] === 'EVAL' && cmd[3] === billingKeys.account(acctId)) {
+        armed = false;
+        cancel(map, acctId);
+      }
+      return upstash(cmd);
+    };
+    const stripe = {
+      getCheckout: async () => ({ status: 'complete', payment_status: 'paid', subscription: active, customer_details: {} }),
+      getSubscription: async () => null
+    };
+    const svc = createBillingService({ upstash: racing, stripe, env: { STRIPE_PRICE_MONTHLY: 'price_m' }, sign: async () => 'lic' });
+    await expect(svc.claim({ sessionId: 'cs_test_12345678' })).rejects.toThrow('subscription_refetch_failed');
+    expect(status(map, acctId)).toBe('canceled');
   });
 
   it('版番号の無い古い台帳でも、claim と「この PC に移す」が今までどおり動く', async () => {
@@ -146,6 +167,31 @@ describe('確保に負けた PC', () => {
       svc.license({ code, device: DEV2 })
     ]);
     const ok = rs.filter((r) => r.status === 200 && r.body.license).length;
-    expect(ok).toBe(1);
+    // 登録が消えたままなら、勝った側も署名の直前の見直しで出さない(2台に出さないことを優先。次に取りに来た PC が登録できる)
+    expect(ok).toBeLessThanOrEqual(1);
+  });
+
+  it('登録済みの PC が証明書を出す途中で「この PC に移す」と別の PC の登録が挟まったら、前の PC には出さない', async () => {
+    const { map, upstash } = mem();
+    const code = 'H'.repeat(40);
+    seed(map, code);
+    const bindKey = billingKeys.deviceBind('a1');
+    const svc0 = createBillingService({ upstash, stripe: {}, env: {}, sign: async () => 'lic' });
+    expect((await svc0.license({ code, device: DEV1 })).body.license).toBeTruthy();
+    const other = 'other-device-tag';
+    let bindReads = 0;
+    const racing = async (cmd) => {
+      const r = await upstash(cmd);
+      if (cmd[0] === 'GET' && cmd[1] === bindKey) {
+        bindReads++;
+        // 最初に登録を読んだあと、署名の前に reset と別 PC の登録が済んだ
+        if (bindReads === 1) map.set(bindKey, other);
+      }
+      return r;
+    };
+    const svc = createBillingService({ upstash: racing, stripe: {}, env: {}, sign: async () => 'lic' });
+    const r = await svc.license({ code, device: DEV1 });
+    expect(r.status).toBe(409);
+    expect(r.body.license).toBeFalsy();
   });
 });

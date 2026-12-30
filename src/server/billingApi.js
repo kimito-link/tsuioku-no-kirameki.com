@@ -363,7 +363,7 @@ export function createBillingService(deps) {
 
   // 読んだときの中身のままなら書く(比べて書く)。読んでから書くまでの間に支払いの知らせなどが書いていたら書かずに 0 を返す。
   //   版番号は足さないので、版番号の無い古い台帳でもそのまま動く。
-  const CAS_SCRIPT = "if (redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end if ARGV[1] == '' and redis.call('EXISTS', KEYS[1]) == 0 then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
+  const CAS_SCRIPT = "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end if ARGV[1] == '' and redis.call('EXISTS', KEYS[1]) == 0 then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
   async function loadAccountRaw(acctId) {
     const raw = await upstash(['GET', billingKeys.account(acctId)]);
     return typeof raw === 'string' && raw ? raw : null;
@@ -481,7 +481,10 @@ export function createBillingService(deps) {
       };
     };
     build.conflict = async () => {
-      if (sub.id && typeof stripe.getSubscription === 'function') current = (await stripe.getSubscription(sub.id)) || current;
+      // 聞き直せなかったときは、古い写しで重ね直さない(解約を active に戻しうる)。やり直せるエラーで止める
+      const fresh = sub.id && typeof stripe.getSubscription === 'function' ? await stripe.getSubscription(sub.id) : null;
+      if (!fresh) throw new Error('subscription_refetch_failed');
+      current = fresh;
     };
     return updateAccount(acct.acctId, build);
   }
@@ -635,6 +638,9 @@ export function createBillingService(deps) {
       if (!isAccountEntitled(current)) {
         return { status: 200, body: { ok: true, active: false, license: null, plan: current.plan, status: current.status, ...giftHoldBody(current) } };
       }
+      // 署名の直前に、登録されている PC がまだ自分かも見る(途中で「この PC に移す」と別の PC の登録が挟まったら出さない)
+      const boundNow = (await upstash(['GET', bindKey])) || ((await loadAccount(acct.acctId)) || {}).deviceTag || '';
+      if (boundNow !== tag) return { status: 409, body: { ok: false, error: 'device_limit' } };
       const license = await licenseFor(acct, tag);
       return { status: 200, body: { ok: true, active: Boolean(license), license, plan: acct.plan, status: acct.status } };
     },
