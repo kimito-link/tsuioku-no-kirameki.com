@@ -3,6 +3,8 @@ import { test as base, chromium, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserWindow } from '../../scripts/lib/browser-window.mjs';
+import { openInlineVenue } from './venueProbe.js';
+import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 
 const extensionPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../extension');
 const VID = 'abcdefghijk';
@@ -23,6 +25,24 @@ const CHAT = `<!doctype html><meta charset="utf-8"><title>チャット</title>
     row.querySelector('#message').textContent = text;
     items.append(row);
     while (items.children.length > keep) items.firstElementChild.remove();
+  };
+  // 本物のギフトの行は id も時刻も画面に無く、絵もあとから入る。番号と絵は行のデータにある
+  window.addGift = (id, name, text) => {
+    const row = document.createElement('yt-gift-message-view-model');
+    row.data = { id, giftImage: { sources: [{ url: '//www.gstatic.com/pdg/gift/assets/hi.png' }] } };
+    row.innerHTML = '<span id="author-name"></span><span id="message"></span><img>';
+    row.querySelector('#author-name').textContent = name;
+    row.querySelector('#message').textContent = text;
+    items.append(row);
+  };
+  window.addPaid = (id, name, amount, text) => {
+    const row = document.createElement('yt-live-chat-paid-message-renderer');
+    row.id = id;
+    row.innerHTML = '<span id="author-name"></span><span id="purchase-amount"></span><span id="message"></span>';
+    row.querySelector('#author-name').textContent = name;
+    row.querySelector('#purchase-amount').textContent = amount;
+    row.querySelector('#message').textContent = text;
+    items.append(row);
   };
 </script>`;
 
@@ -61,18 +81,19 @@ const savedIds = (sw) =>
     return rows.filter((row) => row.videoId === videoId).map((row) => String(row.id)).sort();
   }, VID);
 
-/** @param {import('@playwright/test').BrowserContext} context */
-async function openChat(context) {
+/** @param {import('@playwright/test').BrowserContext} context @param {string} [url] @param {string} [watch] ページの HTML @param {(page: import('@playwright/test').Page) => Promise<void>} [afterFirst] 最初の行が出たあとにすること */
+async function openChat(context, url = `https://www.youtube.com/watch?v=${VID}`, watch = WATCH, afterFirst = undefined) {
   const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
   await context.route(/^https?:/, (route) => {
     const url = new URL(route.request().url());
     if (route.request().resourceType() !== 'document' || url.hostname !== 'www.youtube.com') return route.fulfill({ status: 204, body: '' });
-    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: url.pathname === '/live_chat' ? CHAT : WATCH });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: url.pathname === '/live_chat' ? CHAT : watch });
   });
   const page = await context.newPage();
-  await page.goto(`https://www.youtube.com/watch?v=${VID}`);
+  await page.goto(url);
   const chat = page.frame({ url: /live_chat/ });
   await chat.evaluate(() => window.addRow('first', '@さくら', 'こんばんは'));
+  await afterFirst?.(page);
   const saved = () => savedIds(sw);
   await expect.poll(saved, { timeout: 30_000 }).toEqual(['first']);
   return { page, chat, saved };
@@ -89,6 +110,109 @@ test('流れの速いチャットで同じ人が続けて書いた同じ文は�
   await expect.poll(async () => (await saved()).filter((id) => id.startsWith('a')), { timeout: 15_000 }).toEqual(['a1', 'a2']);
 });
 
+test('ギフトの番号と絵が行よりあとに入っても、1個ずつ1件で記録に残る', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    for (const [i, id] of ['g1', 'g2'].entries()) {
+      window.addGift(id, '@こはる', 'ハイ を送信しました');
+      const row = document.getElementById('items').lastElementChild;
+      const { data } = row;
+      row.data = undefined;
+      setTimeout(() => { row.data = { id }; row.append(document.createElement('span')); }, 700 + i * 300);
+      setTimeout(() => { row.data = data; row.append(document.createElement('span')); }, 1500);
+    }
+  });
+  await expect(chat.locator('[data-nl-gift-image]')).toHaveCount(2);
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'g1', 'g2']);
+  await chat.page().waitForTimeout(3000);
+  expect(await saved()).toEqual(['first', 'g1', 'g2']);
+});
+
+test('ギフトの名前と文と番号が、行よりずっとあとに入っても記録に残る', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    window.addGift('late', '', '');
+    const row = document.getElementById('items').lastElementChild;
+    const { data } = row;
+    row.data = undefined;
+    setTimeout(() => {
+      row.data = data;
+      row.querySelector('#author-name').textContent = '@こはる';
+      row.querySelector('#message').textContent = 'ハイ を送信しました';
+    }, 5000);
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'late']);
+});
+
+test('/@名前/live で、どの配信かがチャット欄よりあとに分かっても、待っていた分から記録する', async ({ context }) => {
+  const watch = '<!doctype html><meta charset="utf-8"><title>テスト配信 - YouTube</title><ytd-watch-flexy></ytd-watch-flexy><iframe id="chatframe" src="/live_chat?continuation=unknown"></iframe>';
+  const { chat, saved } = await openChat(context, 'https://www.youtube.com/@sample/live', watch, async (page) => {
+    await page.waitForTimeout(3000);
+    await page.evaluate((id) => document.querySelector('ytd-watch-flexy').setAttribute('video-id', id), VID);
+  });
+  await chat.evaluate(() => window.addRow('next', '@こはる', '888'));
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'next']);
+});
+
+test('同じ人が同じギフトを続けて贈っても、1個ずつ記録に残る', async ({ context }) => {
+  const { chat, saved } = await openChat(context);
+  await chat.evaluate(() => {
+    window.addGift('g1', '@こはる', 'ハイ を送信しました');
+    window.addGift('g2', '@こはる', 'ハイ を送信しました');
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'g1', 'g2']);
+  await expect(chat.locator('[data-nl-gift-image="//www.gstatic.com/pdg/gift/assets/hi.png"]')).toHaveCount(2);
+});
+
+// 会社PC の本物のライブ(2026-12-28): ギフトが全部「金額なし」だと投げ一覧が隠れ、送り主は「0円」、会場の人の詳細にも出なかった
+test('金額の出ないギフトだけの配信でも、横の欄と会場の人の詳細に絵と名前が出る', async ({ context }) => {
+  test.setTimeout(120_000);
+  const { page, chat, saved } = await openChat(context);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await context.route('https://www.gstatic.com/**', (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  await chat.evaluate(() => {
+    window.addGift('g1', '@こはる', 'ハイ を送信しました');
+    window.addRow('c1', '@こはる', 'どうぞ');
+  });
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['c1', 'first', 'g1']);
+  const base = context.serviceWorkers().find((w) => w.url().includes('/background')).url().replace(/\/[^/]*$/, '');
+  const giftImage = 'img[src*="gstatic.com/pdg/gift/assets/hi.png"]';
+
+  const panel = await context.newPage();
+  await panel.goto(`${base}/yt-sidepanel.html`);
+  await page.bringToFront();
+  await panel.reload();
+  const throws = panel.locator('#northStarLaneThrows-giftHistory');
+  await expect(throws.locator(`table ${giftImage}`)).toBeVisible({ timeout: 30_000 });
+  await expect(throws).toContainText('ハイ');
+  for (const lane of ['giftHistory', 'contributionRanking']) {
+    await expect(panel.locator(`#northStarLaneBody-${lane} .nl-top-support-rank__count`)).toHaveText(['ハイ']);
+  }
+  await expect(panel.locator('#northStarLaneGadgetSummary-giftHistory')).toBeHidden();
+
+  await chat.evaluate(() => window.addPaid('p1', '@なつみ', '$99.99', '応援しています'));
+  await expect.poll(saved, { timeout: 15_000 }).toEqual(['c1', 'first', 'g1', 'p1']);
+  const venue = await context.newPage();
+  await venue.goto(`${base}/yt-venue.html?lv=${computePseudoLvForVideoId(VID)}`);
+  await venue.locator('.nlsb-seats .nl-story-userlane-cell', { hasText: 'こはる' }).first().locator('.nl-story-userlane-avatar').click({ timeout: 30_000 });
+  const gifts = venue.locator('.nlsb-speech-panel .nlsb-speech-gifts');
+  await expect(gifts).toContainText('ギフトの記録(1回)');
+  await expect(gifts.locator(giftImage)).toBeVisible();
+
+  // 低い窓でも、開いたところでギフトの絵まで見える
+  await venue.setViewportSize({ width: 1280, height: 720 });
+  await expect(gifts.locator(giftImage)).toBeInViewport({ ratio: 1 });
+  if (process.env.VENUE_TOP_SHOTS) await venue.screenshot({ path: `${process.env.VENUE_TOP_SHOTS}/gift-low.png` });
+  await venue.locator('.nlsb-speech-panel .nlsb-roster-close').click();
+  // 絵の無いスーパーチャットの行も、名前が1行で読める
+  await venue.locator('.nlsb-seats .nl-story-userlane-cell', { hasText: 'なつみ' }).first().locator('.nl-story-userlane-avatar').click();
+  const item = gifts.locator('.nlsb-speech-gifts__item');
+  await expect(item).toContainText('$99.99');
+  await expect(item).toBeInViewport({ ratio: 1 });
+  expect((await item.boundingBox()).height).toBeLessThan(24);
+  if (process.env.VENUE_TOP_SHOTS) await venue.screenshot({ path: `${process.env.VENUE_TOP_SHOTS}/superchat-low.png` });
+});
+
 test('自分の送信の仮の行が本物の行に替わっても、記録は1件', async ({ context }) => {
   const { chat, saved } = await openChat(context);
   await chat.evaluate(() => window.addRow('temp', '@わたし', 'はじめまして'));
@@ -101,6 +225,50 @@ test('自分の送信の仮の行が本物の行に替わっても、記録は1�
   await expect.poll(saved, { timeout: 15_000 }).toContain('last');
   expect(await saved()).toEqual(['first', 'last', 'temp']);
 });
+
+// 本物(2026-12-27 会社PC): 隠れて音も出ていないタブでは Chrome がタイマーを最長1分に1回まで減らし、YouTube が行を足せなくなる
+//   Playwright の操作中のタブはいつも「見えている」扱いなので、2つの世界に隠れた印を付け、ページのタイマーを1分遅らせて再現する
+test('隠れて音の出ていないタブでも、タイマーで足される行が遅れずに記録される', async ({ context }) => {
+  await context.addInitScript(() => {
+    const native = window.setTimeout;
+    window.setTimeout = /** @type {any} */ ((/** @type {any} */ fn, /** @type {number} */ ms) => native(fn, document.hidden ? 60_000 : ms));
+  });
+  const { page, chat, saved } = await openChat(context);
+  const cdp = await context.newCDPSession(page);
+  /** @type {any[]} */
+  const worlds = [];
+  cdp.on('Runtime.executionContextCreated', ({ context: world }) => worlds.push(world));
+  await cdp.send('Runtime.enable');
+  const chatFrame = (await cdp.send('Page.getFrameTree')).frameTree.childFrames?.[0].frame.id;
+  const inChat = worlds.filter((world) => world.auxData.frameId === chatFrame && (world.auxData.isDefault || world.origin.startsWith('chrome-extension://')));
+  expect(inChat).toHaveLength(2);
+  for (const world of inChat) {
+    await cdp.send('Runtime.evaluate', { contextId: world.id, expression: "Object.defineProperty(document, 'hidden', { get: () => true })" });
+  }
+  await chat.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    let n = 0;
+    const next = () => {
+      window.addRow(`t${(n += 1)}`, '@こはる', `コメント ${n}`);
+      if (n < 5) setTimeout(next, 1000);
+    };
+    setTimeout(next, 1000);
+  });
+  await expect.poll(saved, { timeout: 20_000 }).toEqual(['first', 't1', 't2', 't3', 't4', 't5']);
+});
+
+// 本物(2026-12-28 会社PC): この開き方だけ、チャットに行が出ているのに記録が0件のままだった
+for (const [how, mark] of [
+  ['ページの正式な URL', `<link rel="canonical" href="https://www.youtube.com/watch?v=${VID}">`],
+  ['画面の枠の番号', `<link rel="canonical" href="https://www.youtube.com/@sample"><ytd-watch-flexy video-id="${VID}"></ytd-watch-flexy>`]
+]) {
+  test(`/@名前/live で開き、チャット欄の URL からも番号が分からないときは、${how}で記録する`, async ({ context }) => {
+    const watch = `<!doctype html><meta charset="utf-8">${mark}<title>テスト配信 - YouTube</title><h1>テスト配信</h1><iframe id="chatframe" src="/live_chat?continuation=unknown"></iframe>`;
+    const { chat, saved } = await openChat(context, 'https://www.youtube.com/@sample/live', watch);
+    await chat.evaluate(() => window.addRow('next', '@こはる', '888'));
+    await expect.poll(saved, { timeout: 15_000 }).toEqual(['first', 'next']);
+  });
+}
 
 test('ページを閉じる直前に出た行も記録に入る', async ({ context }) => {
   const { page, chat, saved } = await openChat(context);
@@ -171,4 +339,75 @@ test('終わった配信の記録の抜けは、アーカイブのチャット(�
   await (await context.newPage()).goto('https://www.youtube.com/');
   await expect.poll(() => savedIds(sw), { timeout: 60_000 }).toEqual(['before', 'first', 'hidden', 'jewel', 'top']);
   await expect.poll(async () => (await sw.evaluate(() => chrome.storage.local.get('yt_backfill_state'))).yt_backfill_state?.[VID]?.status, { timeout: 15_000 }).toBe('done');
+});
+
+test('絵文字だけのコメントは、会場の PICK UP・吹き出し・別ウィンドウ・コメント一覧のどれでも絵で出る(名前の文字は出ない)', async ({ context }) => {
+  test.setTimeout(120_000);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
+  await sw.evaluate(() => chrome.storage.local.set({ nls_voice_reading_enabled_v1: false }));
+  const { page, chat, saved } = await openChat(context);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+  await context.route('https://yt3.ggpht.com/**', (route) => route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }));
+  await openInlineVenue(page);
+  await expect(page.locator('.nlsb-pickup')).toBeVisible({ timeout: 30_000 });
+  await chat.evaluate(() => {
+    window.addRow('emote', '@こはる', '');
+    const img = document.createElement('img');
+    img.alt = 'face-purple-smiling-fangs';
+    img.setAttribute('shared-tooltip-text', ':face-purple-smiling-fangs:');
+    img.setAttribute('data-emoji-id', 'UCkszU2WH9gy1mb0dV-11UJg/AbCdEfGhIjK');
+    img.src = 'https://yt3.ggpht.com/sample_fangs_0123456789=w24-h24-c-k-nd';
+    document.getElementById('emote').querySelector('#message').append(img);
+  });
+  const picture = /yt3\.ggpht\.com\/sample_fangs/;
+  // 吹き出しは数秒で消えるので先に見る
+  await expect(page.locator('.nlsb-bubble-text .nl-emote').first()).toHaveCSS('background-image', picture, { timeout: 30_000 });
+  const pickup = page.locator('.nlsb-pickup__body');
+  await expect(pickup.locator('.nl-emote')).toHaveCSS('background-image', picture, { timeout: 30_000 });
+  await expect(pickup).toHaveText('');
+
+  const popupP = context.waitForEvent('page', { timeout: 15_000 });
+  await page.locator('.nlsb-pickup__size button', { hasText: '↗' }).evaluate((b) => b.click());
+  const popup = await popupP;
+  await expect(popup.locator('.nlsb-pickup__body .nl-emote')).toHaveCSS('background-image', picture);
+  await expect(popup.locator('.nlsb-pickup__body')).toHaveText('');
+  await page.screenshot({ path: test.info().outputPath('venue.png') });
+  await popup.close();
+
+  await expect.poll(saved).toContain('emote');
+  const list = await context.newPage();
+  await list.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-comeview.html?lv=${computePseudoLvForVideoId(VID)}`);
+  await expect(list.locator('.nl-tl-row__text .nl-emote')).toBeVisible({ timeout: 30_000 });
+  await expect(list.locator('body')).not.toContainText('face-purple');
+  await list.screenshot({ path: test.info().outputPath('comeview.png') });
+});
+
+test('会場の3人の顔は、チャット欄のボタンに重ならない所に立つ(幅536)', async ({ context }) => {
+  const watch = WATCH.replace('<iframe', '<iframe style="position:fixed;inset:0;width:100%;height:100%;border:0"');
+  const { page, chat } = await openChat(context, undefined, watch, (p) => p.setViewportSize({ width: 536, height: 800 }));
+  await openInlineVenue(page);
+  const faces = page.locator('.nlcl-stage');
+  await expect(faces).toHaveAttribute('data-spot', 'center');
+  const at = await faces.boundingBox();
+  // いつもの場所の右端に「閉じる」がある。窓の大きさを変えると立ち位置を見直す
+  await chat.evaluate(({ x, y, width }) => {
+    const b = Object.assign(document.createElement('button'), { id: 'close', textContent: '×' });
+    b.style.cssText = `position:fixed;left:${x + width - 40}px;top:${y + 12}px;width:36px;height:36px`;
+    document.body.append(b);
+  }, at);
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  await expect(faces).toHaveAttribute('data-spot', 'left');
+  const [now, close] = [await faces.boundingBox(), await chat.locator('#close').boundingBox()];
+  expect(now.x + now.width).toBeLessThanOrEqual(close.x);
+  await page.screenshot({ path: test.info().outputPath('faces-clear.png') });
+  // 動かして離しても、箱のすぐ上に付いている
+  const grip = await page.locator('.nlsb-move-grip').boundingBox();
+  await page.mouse.move(grip.x + 10, grip.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 10, grip.y - 60, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => {
+    const [f, b] = [await faces.boundingBox(), await page.locator('.nlsb-seating').boundingBox()];
+    return Math.round(b.y - f.y - f.height);
+  }).toBe(4);
 });

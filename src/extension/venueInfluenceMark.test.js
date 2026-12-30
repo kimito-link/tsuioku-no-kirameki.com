@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { INFLUENCE_ANNOUNCE_KEY, INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
 import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
+import { collectInfluenceFaces } from '../lib/personTileDom.js';
 import { beginVenueTiles, createVenueInfluenceMark, noteVenueBubbleSpeech, noteVenueTile, wireVenueInfluence } from './venueInfluenceMark.js';
 
 function fakeEl() {
@@ -252,6 +253,23 @@ describe('会場の人数', () => {
     expect(tile.querySelector('.nl-influence-tag')).toBeNull();
     mark.stamp([{ entry: { userId: '8123456789', ytChannelId: 'UCtopsupportertopsupport' } }]);
     expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('300');
+  });
+
+  it('ホバーカードは、開いている間に届いた人数も出し、閉じたら人の印を外す', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    const card = document.createElement('div');
+    card.innerHTML = '<div class="nlsb-hover-card__name">はな</div><div class="nlsb-hover-card__id">ID</div>';
+    document.body.append(card);
+    mark.setHoverCard(card, '10000001');
+    expect(card.querySelector('.nlsb-speech-count')).toBeNull();
+    mark.noteStorage({ [INFLUENCE_CACHE_KEY]: { newValue: { 'nico:10000001': { count: 300, at: now } } } });
+    mark.paintCounts(null);
+    expect(card.querySelector('.nlsb-hover-card__name .nlsb-speech-count')?.textContent).toContain('300');
+    expect(collectInfluenceFaces(document.body)).toEqual([expect.objectContaining({ keys: 'nico:10000001', hasBadge: true })]);
+    mark.setHoverCard(null, '');
+    expect(collectInfluenceFaces(document.body)[0].keys).toBe('');
+    card.remove();
   });
 
   it('読み上げの設定だけでは席を更新しない', () => {

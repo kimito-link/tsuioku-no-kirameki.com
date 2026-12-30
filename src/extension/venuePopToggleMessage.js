@@ -22,7 +22,7 @@ export function installVenuePopToggleMessage() {
         sendResponse({ ok: true });
         return false;
       }
-      const toggle = /** @type {HTMLElement|null} */ (document.querySelector('.nlsb-toggle'));
+      const toggle = /** @type {HTMLElement|null} */ (document.querySelector('#nlsb-early-entry .nlsb-toggle') || document.querySelector('.nlsb-toggle')); // 会場の本体が届く前・一覧のページでは、先に出したボタンを押す
       const root = toggle?.closest('#nlsb-venue-root');
       if (!toggle || (root instanceof HTMLElement && root.hidden)) {
         sendResponse({ ok: false });

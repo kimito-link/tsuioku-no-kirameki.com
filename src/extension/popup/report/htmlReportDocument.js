@@ -63,6 +63,7 @@ import { resolveReportUserThumbSrc } from '../../../lib/reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from '../../../lib/userThumbGrid.js';
 import { buildReportThumbedUsersSectionHtml } from '../../../lib/reportThumbedUsersSectionHtml.js';
 import { isYtPseudoLvShape } from '../../../lib/youtube/ytPseudoLv.js';
+import { pseudoLvReportWatchUrl } from '../../../lib/reportPseudoLvWatchUrl.js';
 import { marketingViewFor, awardAllDescriptionForKind } from '../../../lib/platform/marketingPlatformPlan.js';
 import { computeKiramekiAwards } from '../../../lib/kiramekiAwards.js';
 import { buildKiramekiAwardsSectionHtml, KIRAMEKI_AWARDS_CSS } from '../../../lib/kiramekiAwardsSectionHtml.js';
@@ -82,12 +83,15 @@ import { buildHtmlReportCommenterFollowBlock } from '../../../lib/htmlReportComm
 import { buildReportSelfPostedRows } from '../../../lib/reportSelfPostedRowsHtml.js';
 import { buildReportFriendlyMetaRows } from '../../../lib/reportFriendlyMetaRowsHtml.js';
 import { buildReportCommentsCsv } from '../../../lib/reportCommentsCsv.js';
+import { buildReportAllCommentsCsvJson } from '../../../lib/reportAllCommentsCsv.js';
 import {
   buildReportCommentsTableSectionHtml,
   HTML_REPORT_AGGREGATE_ROOM_CAP,
   HTML_REPORT_HEAVY_COMMENT_THRESHOLD
 } from '../../../lib/reportCommentsTableSection.js';
+import { withReportMoneyText } from '../../../lib/reportMoneyText.js';
 import { escapeHtml, escapeAttr } from '../../../lib/htmlEscape.js';
+import { visibleCharLength } from '../../../lib/htmlText.js';
 import {
   listYukkuriCharacterImagePaths,
   yukkuriBroadcastSummaryEmbeddedCss
@@ -105,13 +109,13 @@ import {
   COMMENTER_FOLLOW_FETCH_BATCH
 } from '../../../lib/commenterFollowCache.js';
 import { buildPriorFollowEntries, pickPriorFollowLiveKeys } from '../../../lib/priorFollowEntries.js';
+import { hasFollowTasteConsent } from '../../followTasteConsent.js';
 import { createProfileCacheClient } from '../../../lib/profileCacheOwner.js';
 import {
   normalizeFollowingListMap,
   pickFollowingListUidsToFetch,
   buildFollowingListEntryFromFetchResponse,
   upsertFollowingListEntry,
-  mergeFollowingListIntoRows,
   summarizeFollowingListCoverage,
   COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE
 } from '../../../lib/commenterFollowingListCache.js';
@@ -119,7 +123,9 @@ import {
   normalizeNicoUserProfileResponse,
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
+import { capFollowingListMap } from '../../../lib/commenterFollowingListCap.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
+import { COMMON_FOLLOWEES_SHOWN, analyzeCommonFolloweesAmongCommenters } from '../../../lib/commenterFollowAnalytics.js';
 import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
 import {
   aggregationBroadcasterUserId,
@@ -317,12 +323,87 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
   return '';
 }
 
+/** 一覧を読む時間の合計と、名前を引く時間の合計。過ぎたら読めた分だけで出す(レポートを待たせない) */
+const FOLLOWING_LISTS_BUDGET_MS = 30_000;
+const FOLLOWEE_NAMES_BUDGET_MS = 8_000;
+const FOLLOWING_FETCH_GAP_MS = 450;
+/** 続けてこの回数読めなければ、断られているとみて止める(429 は1回で止める。403 は一覧を見せない人でも返るので数える) */
+const FOLLOWING_FETCH_MAX_MISSES = 3;
+
+/** service worker に頼む。waitMs を過ぎたら null @param {object} message @param {number} waitMs @returns {Promise<any>} */
+function askServiceWorker(message, waitMs) {
+  return Promise.race([
+    chrome.runtime.sendMessage(message).catch(() => null),
+    new Promise((resolve) => setTimeout(resolve, waitMs, null))
+  ]);
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, FOLLOWING_FETCH_GAP_MS));
+
 /**
- * レポート生成時にフォロー一覧を最大10名まで補完取得し、dataset / coverage を付与する。
+ * コメントの多い人から順にフォロー一覧を読み、map に足して保存する。
+ * @param {{ userId: string, commentCount: number }[]} stats
+ * @param {Record<string, import('../../../lib/commenterFollowingListCache.js').CommenterFollowingListEntry>} map
+ * @returns {Promise<boolean>} このあとも問い合わせを続けてよいか(やめた・断られたら false)
+ */
+async function readFollowingLists(stats, map) {
+  const deadline = Date.now() + FOLLOWING_LISTS_BUDGET_MS;
+  const uids = pickFollowingListUidsToFetch(stats, map, {
+    limit: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
+    maxRank: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
+    forceRetryStatuses: ['error', 'login_required']
+  });
+  let misses = 0;
+  let refused = false;
+  for (const uid of uids) {
+    const left = deadline - Date.now();
+    if (left <= 0 || misses >= FOLLOWING_FETCH_MAX_MISSES) break;
+    // 読んでいる間に、ほかのタブで「調べるのをやめる」が押されたら、そこで止める
+    if (!(await hasFollowTasteConsent())) return false;
+    const resp = await askServiceWorker({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, left);
+    if (resp?.status === 429) {
+      refused = true;
+      break;
+    }
+    misses = resp?.ok === true ? 0 : misses + 1;
+    const entry = buildFollowingListEntryFromFetchResponse(resp, Date.now());
+    if (entry) upsertFollowingListEntry(map, uid, entry);
+    await pause();
+  }
+  if (!(await hasFollowTasteConsent())) return false;
+  if (uids.length) await chrome.storage.local.set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: map }).catch(() => {});
+  return !refused;
+}
+
+/**
+ * 集計に出す人の名前とアイコン。引けなかった人は ID だけで出る。
+ * @param {{ userId: string }[]} followees
+ * @returns {Promise<Record<string, { nickname: string, avatarUrl: string }>>}
+ */
+async function readFolloweeProfiles(followees) {
+  const deadline = Date.now() + FOLLOWEE_NAMES_BUDGET_MS;
+  /** @type {Record<string, { nickname: string, avatarUrl: string }>} */
+  const out = {};
+  for (const { userId } of followees) {
+    const left = deadline - Date.now();
+    if (left <= 0 || !(await hasFollowTasteConsent())) break;
+    // force: 10分の間引きに当たると、作り直したレポートで名前が消える
+    const resp = await askServiceWorker({ type: NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, uid: userId, force: true }, left);
+    const profile = resp?.ok === true ? normalizeNicoUserProfileResponse(resp.json) : null;
+    if (profile?.userId === userId) {
+      out[userId] = { nickname: profile.nickname || '', avatarUrl: profile.avatarUrl || '' };
+    }
+    await pause();
+  }
+  return out;
+}
+
+/**
+ * フォロー一覧の控えをレポートに付ける。同意があるときだけ(fetchFollowingList)、足りない人の分を読みに行く。
  * @param {{ allNumericCommenters?: any[], commenterFollowDataset?: unknown, commenterFollowingListCache?: Record<string, unknown>, followingListCoverage?: unknown, broadcasterUserId?: string }} report
  * @param {string} liveId
  * @param {string} broadcasterUidHint
- * @param {{ skipNetworkFetch?: boolean }} opts
+ * @param {{ fetchFollowingList?: boolean }} opts
  * @param {{ watchMetaSnapshot: any }} deps
  * @returns {Promise<void>}
  */
@@ -333,7 +414,6 @@ async function attachCommenterFollowingListToReport(
   opts = {},
   deps
 ) {
-  const skipNetworkFetch = Boolean(opts?.skipNetworkFetch);
   try {
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
@@ -343,6 +423,7 @@ async function attachCommenterFollowingListToReport(
       .get([KEY_COMMENTER_FOLLOWING_LIST_CACHE, commenterFollowLiveStorageKey(lid)])
       .catch(() => ({}));
     const followingListMap = normalizeFollowingListMap(bag?.[KEY_COMMENTER_FOLLOWING_LIST_CACHE]);
+    capFollowingListMap(followingListMap);
     const liveSnapshot =
       normalizeCommenterFollowLiveSnapshot(bag?.[commenterFollowLiveStorageKey(lid)]) ||
       (report.commenterFollowDataset
@@ -373,39 +454,20 @@ async function attachCommenterFollowingListToReport(
       .slice(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE);
 
     const candidateUids = stats.map((s) => s.userId);
-    const toFetch = pickFollowingListUidsToFetch(stats, followingListMap, {
-      limit: Math.max(0, COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE - 3),
-      maxRank: COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE,
-      forceRetryStatuses: ['error', 'login_required']
-    });
-
-    let listTouched = false;
-    if (!skipNetworkFetch) {
-      for (const uid of toFetch) {
-        const resp = await new Promise((resolve) => {
-          try {
-            chrome.runtime.sendMessage({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, (r) => {
-              const le = chrome.runtime.lastError;
-              if (le) return resolve(null);
-              resolve(r);
-            });
-          } catch {
-            resolve(null);
-          }
-        });
-        const entry = buildFollowingListEntryFromFetchResponse(resp, Date.now());
-        if (entry && upsertFollowingListEntry(followingListMap, uid, entry)) {
-          listTouched = true;
-        }
-        if (toFetch.indexOf(uid) < toFetch.length - 1) {
-          await new Promise((r) => setTimeout(r, 500));
-        }
+    if (opts?.fetchFollowingList) {
+      if (await readFollowingLists(stats, followingListMap)) {
+        report.commonFolloweeProfiles = await readFolloweeProfiles(
+          analyzeCommonFolloweesAmongCommenters(followingListMap, {
+            topN: COMMON_FOLLOWEES_SHOWN,
+            commenterUserIds: (report.allNumericCommenters || []).map((u) => String(u?.userId || '').trim()),
+            excludeUserId: broadcasterUid
+          })
+        );
       }
-
-      if (listTouched) {
-        await chrome.storage.local
-          .set({ [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: followingListMap })
-          .catch(() => {});
+      // 途中でやめた人のレポートには、読めた分も入れない
+      if (!(await hasFollowTasteConsent())) {
+        for (const uid of Object.keys(followingListMap)) delete followingListMap[uid];
+        report.commonFolloweeProfiles = {};
       }
     }
 
@@ -416,8 +478,8 @@ async function attachCommenterFollowingListToReport(
           commentCount: s.commentCount,
           nickname: ''
         }));
-    const mergedRows = mergeFollowingListIntoRows(baseRows, followingListMap, broadcasterUid);
-    const snapshot = buildCommenterFollowLiveSnapshot(lid, mergedRows, Date.now());
+    // 誰が配信者をフォローしているかは、この行(配信ごとの控えとレポートの JSON に残る)に書かない
+    const snapshot = buildCommenterFollowLiveSnapshot(lid, baseRows, Date.now());
     if (snapshot) {
       report.commenterFollowDataset = snapshot;
       await chrome.storage.local
@@ -454,7 +516,7 @@ async function readPriorFollowEntries(liveId, currentFetchedAt) {
  * に全量行も載せ、JSON 埋め込み・全コメンター表の正本にする。
  * @param {{ topUsers?: any[], allNumericCommenters?: any[], commenterFollowDataset?: unknown }} report
  * @param {string} [liveId]
- * @param {{ cacheOnly?: boolean }} [opts]
+ * @param {{ cacheOnly?: boolean, fetchFollowingList?: boolean }} [opts]
  * @param {{ inlinePassive: boolean, watchMetaSnapshot: any }} deps
  * @returns {Promise<void>}
  */
@@ -502,7 +564,7 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
     );
 
     await attachCommenterFollowingListToReport(report, lid, broadcasterUid, {
-      skipNetworkFetch: cacheOnly
+      fetchFollowingList: Boolean(opts?.fetchFollowingList)
     }, deps);
   } catch {
     /* best-effort */
@@ -545,7 +607,11 @@ export async function buildHtmlReportDocument(
   const exportedAtIso = new Date().toISOString();
   const exportedAtJst = formatDateTime(Date.now());
   const safeLiveId = escapeHtml(liveId);
-  const safeWatchUrl = escapeHtml(watchUrl || snapshot?.url || '-');
+  // 疑似 lv(Twitch・YouTube など)は本当の配信のページだけ。分からなければ URL の行を出さない(ニコ生の作り物の住所を出さない)。
+  const pseudoLvUrl = isYtPseudoLvShape(liveId);
+  const pseudoWatchUrl = pseudoLvUrl ? pseudoLvReportWatchUrl(liveId, [snapshot?.url, watchUrl]) : '';
+  const hideWatchUrl = pseudoLvUrl && !pseudoWatchUrl;
+  const safeWatchUrl = escapeHtml(pseudoLvUrl ? pseudoWatchUrl : watchUrl || snapshot?.url || '-');
   const safeTitle = escapeHtml(snapshot?.title || '-');
   const safeBroadcastTitle = escapeHtml(
     snapshot?.broadcastTitle || snapshot?.title || '-'
@@ -672,7 +738,7 @@ export async function buildHtmlReportDocument(
       const uid = c?.userId ? String(c.userId).trim() : '';
       if (reportBroadcasterUserId && uid === reportBroadcasterUserId) continue;
       const userKey = uid || UNKNOWN_USER_KEY;
-      const len = String(c?.text == null ? '' : c.text).length;
+      const len = visibleCharLength(c?.text); // 見た目の1文字で数える(絵文字を2字以上にしない)
       userKeyToTotalChars.set(userKey, (userKeyToTotalChars.get(userKey) || 0) + len);
     }
   }
@@ -956,14 +1022,18 @@ export async function buildHtmlReportDocument(
     commentsForReport.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD
       ? ''
       : buildReportCommentsCsv(commentsForReport);
+  // 2,500 件を超える配信も全件を CSV で取り出せるように、元データを小さな JSON で 5,000 行ずつ手を返しながら作って埋め込む(2026-12-29・reportAllCommentsCsv.js)
+  const allCommentsCsvJson = reportCommentsCsv ? '' : await buildReportAllCommentsCsvJson(commentsForReport, { yieldFn: deps.yieldToBrowserPaint });
   const reportCsvFilename = `tsuioku-comments-${liveId || 'unknown'}.csv`;
   const commentsTableSectionHtml = buildReportCommentsTableSectionHtml({
-    comments: commentsForReport,
+    comments: withReportMoneyText(commentsForReport), // CSV は記録のまま
     ownRowCount: comments.length - commentsForReport.length,
     userKeyToResolvedThumb,
     identiconResolver: deps.getCachedAnonymousIdenticonDataUrl,
     formatDateTime,
-    reportCommentsCsv
+    reportCommentsCsv,
+    allCommentsCsvJson,
+    csvFilename: reportCsvFilename
   });
 
   const headLinkRows = snapshot ? buildReportLinkRows(snapshot.links) : [];
@@ -1662,7 +1732,7 @@ export async function buildHtmlReportDocument(
       ${embed ? '' : `<header class="hero">
         <h1>君斗りんくの追憶のきらめき HTMLレポート <span class="pill">${safeLiveId}</span></h1>
         <p>出力日時: ${escapeHtml(exportedAtJst)} / ISO: ${escapeHtml(exportedAtIso)}</p>
-        <p class="mono">watch URL: ${safeWatchUrl}</p>
+        ${hideWatchUrl ? '' : `<p class="mono">watch URL: ${safeWatchUrl}</p>`}
       </header>`}
 
       ${embed ? '' : participationLeadHtml}
@@ -1715,7 +1785,7 @@ export async function buildHtmlReportDocument(
               <tr><th>記録できた区間の長さ</th><td>${escapeHtml(durationLabel)}</td></tr>
               <tr><th>1分あたりのコメント（CPM）</th><td>${reportTiming.commentsPerMinute || '-'}</td></tr>
               <tr><th>配信者レベル</th><td>${reportTiming.broadcasterLevel != null ? `LV${reportTiming.broadcasterLevel}` : '-'}</td></tr>
-              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.url || watchUrl || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>
+              ${hideWatchUrl ? '' : `<tr class="search-item" data-search="${escapeAttr(String((pseudoLvUrl ? pseudoWatchUrl : snapshot?.url || watchUrl) || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>`}
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>ページの題名</th><td>${safeTitle}</td></tr>
               <tr><th>保存コメント数</th><td>${comments.length}</td></tr>
               <tr><th>ユーザー別件数</th><td>${userRoomCountLabel}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>

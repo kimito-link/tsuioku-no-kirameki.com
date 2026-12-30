@@ -1,0 +1,15 @@
+{
+  "reviewedSha": "c0add30e9d64aa63cd056b082c489bc60c3eb3a7",
+  "base": "f51b0f8d6bc09ea5995360b23ae966755a9d8682",
+  "at": "2026-12-27T09:28:42+00:00",
+  "fixedBy": "claude",
+  "what": "シェアの e2e 試験で、作っている途中に題が替わった場面を2回目の撮影まで保つ",
+  "why": "横の欄が題を描き直すと、替わったことにならず試験がときどき落ちるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": ["tests/e2e/share-card.spec.js"],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity の枠切れ (あと 48h02m)" },
+    { "name": "codex", "status": "unavailable", "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない" }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

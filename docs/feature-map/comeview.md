@@ -6,7 +6,7 @@
 ## storage の出入り
 
 - 書くキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_UPDATE_READY_DISMISSED`, `KEY_VOICE_DIAG`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`
-- 読むキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_LAST_WATCH_URL`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_UPDATE_READY`, `KEY_UPDATE_READY_DISMISSED`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_WEAK_PC`, `fn:comeviewPinStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
+- 読むキー: `KEY_COMEVIEW_WINDOW_GEOMETRY`, `KEY_LAST_WATCH_URL`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_MIC_LISTENING_UNTIL`, `KEY_SOUND_MUTED`, `KEY_UPDATE_READY`, `KEY_UPDATE_READY_DISMISSED`, `KEY_VOICE_NARROW_MODE`, `KEY_VOICE_PERSON_MODES`, `KEY_VOICE_QUALITY`, `KEY_VOICE_WEAK_PC`, `fn:chunkIndexKey`, `fn:comeviewPinStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -37,6 +37,7 @@ graph LR
   n_comeview --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_comeview --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_comeview --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_comeview --> n_src_lib_appliedEntriesMemo_js["lib/appliedEntriesMemo.js"]:::shared
   n_comeview --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_comeview --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   n_comeview --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
@@ -46,14 +47,13 @@ graph LR
   n_comeview --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_comeview --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   n_comeview --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
+  n_comeview --> n_src_lib_bigRecordYield_js["lib/bigRecordYield.js"]:::shared
   n_comeview --> n_src_lib_broadcastContext_js["lib/broadcastContext.js"]:::shared
   n_comeview --> n_src_lib_broadcastNarrativeBuilder_js["lib/broadcastNarrativeBuilder.js"]:::shared
   n_comeview --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_comeview --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
   n_comeview --> n_src_lib_chatBots_js["lib/chatBots.js"]:::shared
-  n_comeview --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
-  n_comeview --> n_src_lib_comeviewCanonicalRead_js["lib/comeviewCanonicalRead.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 165 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 175 ファイル省略（全件は storage-bus.md / metafile 参照）。

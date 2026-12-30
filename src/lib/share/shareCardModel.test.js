@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { pickShareStats, shareCardShown, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareLinkOf } from './shareCardModel.js';
+import { pickShareStats, shareCardShown, shareCardSpoken, shareCardTag, shareCardText, shareCardTime, shareCardXUrl, shareFaceOrigins, shareLinkOf } from './shareCardModel.js';
 import { SHARE_CARD_H, SHARE_CARD_W, shareCardLayout, wrapText } from './shareCardDraw.js';
 
 const model = (/** @type {any} */ over = {}) => ({
   tag: 'YouTube ライブ', kind: 'live', title: '冬の夜の配信', url: 'https://www.youtube.com/watch?v=abc', at: '2026/12/26 21:05',
   caster: { name: '見本の配信者', count: '', iconSrc: '' }, stats: [{ label: '視聴中', value: '12', unit: '人' }],
   supporters: [{ place: 1, name: 'みかん', count: '3件', faceSrc: '', faceKey: 'a' }], supportersTitle: '', ...over
+});
+
+describe('本人のアイコンの許可', () => {
+  const patterns = ['https://*.nimg.jp/*', 'https://static-cdn.jtvnw.net/*', 'https://*.kick.com/*', 'https://pbs.twimg.com/*'];
+  it('いまのカードの画像置き場だけを頼む', () => {
+    expect(shareFaceOrigins(['https://static-cdn.jtvnw.net/a.png', 'https://static-cdn.jtvnw.net/b.png'], patterns)).toEqual(['https://static-cdn.jtvnw.net/*']);
+    expect(shareFaceOrigins(['https://secure-dcdn.cdn.nimg.jp/a.jpg', 'https://pbs.twimg.com/b.jpg'], patterns)).toEqual(['https://*.nimg.jp/*', 'https://pbs.twimg.com/*']);
+  });
+  it('一覧に無い置き場と、名前の後ろだけが同じ別のホストは頼まない', () => {
+    expect(shareFaceOrigins(['https://example.com/a.png', 'https://evilkick.com/a.png', 'https://x.static-cdn.jtvnw.net/a.png'], patterns)).toEqual([]);
+  });
 });
 
 describe('カードに載せる数', () => {

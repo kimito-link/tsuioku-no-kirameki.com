@@ -6,7 +6,7 @@
 import { loadingAttrHtml } from '../loadingMark.js';
 
 /**
- * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, retrying?: unknown, unreadReplies?: unknown }} VideoCommentFeedState
+ * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, retrying?: unknown, unreadReplies?: unknown, needsOpen?: unknown }} VideoCommentFeedState needsOpen = ページのコメント欄を開いても届かなかった(人がページで開く)
  * @typedef {{
  *   text: string,
  *   status: string,
@@ -41,14 +41,86 @@ export const VIDEO_FEED_RETRYING_TEXT = '少し待って続きを読みます';
 export const VIDEO_FEED_SIGNED_OUT = 'signed-out';
 export const VIDEO_FEED_SIGNED_OUT_TEXT = 'ログインすると続きも読めます';
 
+/** 投稿した人がコメントをオフにしている。「まだありません」と言うと、待てば出るように読める(2026-12-29 りんく「これからちゃんとでるのですよね」) */
+export const VIDEO_FEED_COMMENTS_OFF = 'comments-off';
+
+/** 故障ではなく、サービスの決まりで続きを出さないときの commentFeed.error と、画面の一言。待っても読み直しても変わらない */
+const VIDEO_FEED_WALL_TEXTS = new Map([
+  [VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT],
+  [VIDEO_FEED_COMMENTS_OFF, 'コメントはオフになっています'],
+  ['login', 'ログインすると古いコメントも読めます'], // ニコニコ動画の過去ログ(nicoVideoCommentWalk.js)
+  ['premium', '古いコメントはプレミアム会員だけ読めます'],
+]);
+
+/** @param {unknown} error commentFeed.error @returns {string} 壁でないとき '' */
+export function videoFeedWallErrorText(error) {
+  return VIDEO_FEED_WALL_TEXTS.get(String(error || '')) || '';
+}
+
 /**
- * 公式の件数が0件で、読む続きも無い。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
+ * 読み込みの状態の正本。会場の一番下・会場と横の欄の進捗・横の欄の「記録」の札・横の欄の一番下が、全部これで決める。
+ *   画面ごとに done・hasMore・error を見る順番が違うと、失敗して止まったのに「すべて表示しました」と言う画面が出る。
+ * full=上限で止めた / loading=読んでいる / wall=サービスの決まりで先を読めない / retrying=間をあけて自分で読み直す /
+ * failed=読めずに止まった / done=最後まで読んだ / parents-done=親コメントは最後まで(たたまれた返信だけ残る) / more=続きがある
+ * @param {VideoCommentFeedState | null | undefined} state
+ * @returns {'full' | 'loading' | 'wall' | 'retrying' | 'failed' | 'done' | 'parents-done' | 'more'}
+ */
+export function videoFeedPhase(state) {
+  const s = state && typeof state === 'object' ? state : {};
+  if (s.full === true) return 'full';
+  if (s.loading === true) return 'loading';
+  if (videoFeedWallErrorText(s.error)) return 'wall';
+  if (s.retrying === true) return 'retrying';
+  if (s.error) return 'failed';
+  if (s.done === true) return 'done';
+  return s.hasMore === false && Number(s.loaded) > 0 ? 'parents-done' : 'more';
+}
+
+/** もう続きを頼まない状態か(失敗・壁で止まったのは「読み終わった」ではない) @param {VideoCommentFeedState | null | undefined} state */
+export function videoFeedExhausted(state) {
+  return ['full', 'done', 'parents-done'].includes(videoFeedPhase(state));
+}
+
+export const VIDEO_FEED_END_MORE = '▼ 続きを見る（コメントの続きを読み込みます）';
+/** 読み損ねて止まった。押せば読み直す */
+export const VIDEO_FEED_END_FAILED = '▼ 続きを読めませんでした。もう一度読む';
+/** まだ1件も読めていない */
+export const VIDEO_FEED_END_FIRST_FAILED = '▼ コメントを読めませんでした。もう一度読む';
+export const VIDEO_FEED_END_DONE = 'すべて表示しました';
+/** 最後まで読んだが、公式の件数に足りない(非表示の分などをページが出さない) */
+export const VIDEO_FEED_END_SHORT = 'ページが出すコメントはここまでです';
+/** 上限で止めた(続きは残っている) */
+export const VIDEO_FEED_END_FULL = '読み込めるのはここまでです';
+/** 返信がたたまれていて、残りの数が分からない */
+export const VIDEO_FEED_END_PARENTS = 'コメントは最後まで表示しました（返信は開くと読みます）';
+export const VIDEO_FEED_END_LOADING = '読み込み中…';
+
+/**
+ * 全員を描き終えた一覧の、一番下の 1 行(会場と横の欄で同じ)。kind 'feed' は押すと続きを読む。
+ * @param {VideoCommentFeedState | null | undefined} state
+ * @returns {{ text: string, kind: 'feed' | 'done' }}
+ */
+export function videoFeedEndLine(state) {
+  const phase = videoFeedPhase(state);
+  if (phase === 'full') return { text: VIDEO_FEED_END_FULL, kind: 'done' };
+  const left = count(state?.unreadReplies) || 0;
+  if (left && ['done', 'parents-done'].includes(phase)) return { text: `${videoRepliesLeftText(left)}（ページで開くと読みます）`, kind: 'done' };
+  if (phase === 'parents-done') return { text: VIDEO_FEED_END_PARENTS, kind: 'done' };
+  if (phase === 'done') return { text: Number(state?.total) > Number(state?.loaded) ? VIDEO_FEED_END_SHORT : VIDEO_FEED_END_DONE, kind: 'done' };
+  if (phase === 'wall') return { text: videoFeedWallErrorText(state?.error), kind: 'done' };
+  if (phase === 'loading' || phase === 'retrying') return { text: VIDEO_FEED_END_LOADING, kind: 'feed' };
+  if (phase === 'failed') return { text: Number(state?.loaded) > 0 ? VIDEO_FEED_END_FAILED : VIDEO_FEED_END_FIRST_FAILED, kind: 'feed' };
+  return { text: VIDEO_FEED_END_MORE, kind: 'feed' };
+}
+
+/**
+ * 公式の件数が0件で、読む続きも無い(読めなかった・ログインが要る・読み直すのを待っているときは、まだ分からない)。読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、件数で見分ける。
  * @param {VideoCommentFeedState | null | undefined} state
  * @param {unknown} pageTotal ページの見出しの件数
  */
 export function videoHasNoComments(state, pageTotal) {
   if (pageTotal == null || pageTotal === '' || Number(pageTotal) !== 0) return false;
-  return state?.loading !== true && state?.hasMore !== true && !(Number(state?.loaded) > 0);
+  return !['loading', 'wall', 'retrying', 'failed'].includes(videoFeedPhase(state)) && state?.hasMore !== true && !(Number(state?.loaded) > 0);
 }
 
 /** @param {number} n @param {number | null} total */
@@ -59,6 +131,9 @@ export function videoCommentFeedProgressText(n, total) {
   }
   return `${loaded.toLocaleString('ja-JP')} 件 読み込み済み`;
 }
+
+/** 最後まで読んだが、たたまれた返信が残っている @param {number} n */
+const videoRepliesLeftText = (n) => `返信があと ${n.toLocaleString('ja-JP')} 件残っています`;
 
 /** @param {unknown} n */
 export function videoUnreadRepliesText(n) {
@@ -90,16 +165,17 @@ export function videoCommentFeedLine(state, opts = {}) {
   }
   const n = loaded || 0;
   const text = videoCommentFeedProgressText(n, total);
-  if (s && s.full === true) {
+  const phase = videoFeedPhase(s);
+  if (phase === 'full') {
     return { ...base, text, status: '1 本の動画で読み込めるのはここまでです', action: '', actionLabel: '', busy: false };
   }
-  if (s && s.loading === true && s.mode === 'all') {
+  if (phase === 'loading' && s.mode === 'all') {
     return { ...base, text, status: '続きを読み込み中', action: 'stop', actionLabel: '止める', busy: true };
   }
-  if (s && s.loading === true) {
+  if (phase === 'loading') {
     return { ...base, text, status: '続きを読み込み中', action: '', actionLabel: '', busy: true };
   }
-  if (s && s.error === 'busy') {
+  if (s.error === 'busy') {
     return {
       ...base,
       text,
@@ -109,19 +185,19 @@ export function videoCommentFeedLine(state, opts = {}) {
       busy: false,
     };
   }
-  if (s && s.error && s.retrying === true) {
+  if (phase === 'retrying') {
     return { ...base, text, status: `読み込み中… ${VIDEO_FEED_RETRYING_TEXT}`, action: '', actionLabel: '', busy: true };
   }
-  if (s && s.error === VIDEO_FEED_SIGNED_OUT) {
-    return { ...base, text, status: VIDEO_FEED_SIGNED_OUT_TEXT, action: '', actionLabel: '', busy: false };
+  if (phase === 'wall') {
+    return { ...base, text, status: videoFeedWallErrorText(s.error), action: '', actionLabel: '', busy: false };
   }
-  if (s && s.error) {
+  if (phase === 'failed') {
     return { ...base, text, status: '続きを読めませんでした', action: 'all', actionLabel: 'もう一度読む', busy: false };
   }
-  if (s && s.done === true) {
+  if (phase === 'done') {
     const unread = Math.max(0, Math.floor(Number(opts.unreadReplies ?? s.unreadReplies) || 0));
     if (unread > 0) {
-      return { ...base, text, status: '親コメントは最後まで読み込み済み（未読の返信が残っています）', action: '', actionLabel: '', busy: false };
+      return { ...base, text, status: videoRepliesLeftText(unread), action: '', actionLabel: '', busy: false };
     }
     if (total != null && total > 0 && n < total) {
       return { ...base, text, status: '一覧の最後まで読み込み済み（公開件数との差は返信や非表示分を含む場合があります）', action: '', actionLabel: '', busy: false };
@@ -141,12 +217,11 @@ export function videoCommentFeedLine(state, opts = {}) {
  */
 export function videoCommentFeedMore(state, opts = {}) {
   if (!state || typeof state !== 'object') return null;
-  if (state.done === true || state.error || state.full === true || state.mode === 'all' || videoHasNoComments(state, opts.pageTotal)) return null;
-  if (state.loading === true) return { action: 'more', label: '続きを読み込み中…' };
-  const loaded = count(state.loaded);
+  if (state.mode === 'all' || state.needsOpen === true || videoHasNoComments(state, opts.pageTotal)) return null;
+  const phase = videoFeedPhase(state);
+  if (phase === 'loading') return { action: 'more', label: '続きを読み込み中…' };
   // hasMore は上の階の続きだけ。false かつ一度は読んだなら、返信が残っていても「続きを読む」は出さない(返信は全部読む)
-  if (state.hasMore === false && loaded != null && loaded > 0) return null;
-  return { action: 'more', label: '続きを読む' };
+  return phase === 'more' ? { action: 'more', label: '続きを読む' } : null;
 }
 
 /**

@@ -67,7 +67,7 @@ describe('配線: スマホ版の利用者ごとの鍵(v0.1.1731)', () => {
     expect(src).not.toMatch(/'x-share-key': ingestKey/);
   });
   it('同意 OFF でサーバーの利用者データを消す・401 で鍵を捨てる・同意 ON で鍵をもらう', () => {
-    expect(src).toMatch(/if \(!value\) await deleteDeviceOnServer\(/);
+    expect(src).toMatch(/if \(!value\) \{[\s\S]{0,700}?await deleteDeviceOnServer\(/);
     expect(src).toMatch(/shouldForgetDeviceCred\(creds\.mode, res\.status\)\) void forgetDeviceCred\(\)/);
     expect(src).toMatch(/maybeRegisterDevice\(\{ optedIn: _webPublishOptIn === true/);
     expect(src).toContain('hasKeys: Boolean(getPublishCredentials(getUploadConfig()))');

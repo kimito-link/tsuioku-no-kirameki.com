@@ -2,6 +2,7 @@
  * HTML レポート「保存コメント一覧」セクション。
  * コメント数が多い配信では DOM 行数がスクロール負荷の主因になるため、
  * 初期表示を絞り、残りは JSON + ボタン展開（または CSV）に委ねる。
+ * 2,500 件を超える配信は展開ボタンを出さず、全件を CSV(reportAllCommentsCsv.js)で取り出す。
  */
 
 import { isBroadcasterRow } from './commentPerson.js';
@@ -11,6 +12,7 @@ import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { displayUserLabel, UNKNOWN_USER_KEY } from './userRooms.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
+import { reportAllCommentsCsvScriptHtml } from './reportAllCommentsCsv.js';
 
 /**
  * @typedef {import('./reportCommentsCsv.js').CsvCommentInput & {
@@ -23,8 +25,8 @@ import { resolveReportUserThumbSrc } from './reportUserThumb.js';
 export const HTML_REPORT_COMMENTS_TABLE_INITIAL_ROWS = 80;
 
 /**
- * これを超えると HTML 内への全件 CSV / overflow JSON 埋め込みを省略する。
- * 数万件で文字列生成が DL 開始まで数十秒かかるのを防ぐ。
+ * これを超えると overflow JSON(展開ボタン)を省略し、全件 CSV は reportAllCommentsCsv.js が小分けに作る。
+ * 数万件で文字列生成が DL 開始まで画面を固めるのを防ぐ。
  */
 export const HTML_REPORT_HEAVY_COMMENT_THRESHOLD = 2500;
 
@@ -191,7 +193,9 @@ function reportCommentsExpandScriptHtml() {
  *   userKeyToResolvedThumb?: Map<string, string>,
  *   identiconResolver?: (uid: string) => string,
  *   formatDateTime: (ms: number) => string,
- *   reportCommentsCsv: string
+ *   reportCommentsCsv: string,
+ *   allCommentsCsvJson?: string,
+ *   csvFilename?: string
  * }} input
  * @returns {string}
  */
@@ -206,6 +210,15 @@ export function buildReportCommentsTableSectionHtml(input) {
     input?.userKeyToResolvedThumb instanceof Map ? input.userKeyToResolvedThumb : new Map();
   const formatDateTime = input.formatDateTime;
   const reportCommentsCsv = heavyExport ? '' : String(input.reportCommentsCsv || '');
+  // 2,500 件を超える配信の全件 CSV の元データ(reportAllCommentsCsv.js が小分けに作った、< を書き換え済みの JSON)。
+  //   押したときにそこから CSV を組み立てる(CSV の字のまま埋めるより約 6 割小さい)。2,500 件以下は使わない(出力は前と同じ)
+  const allCommentsCsvJson = heavyExport ? String(input.allCommentsCsvJson || '') : '';
+  const csvPreHtml = reportCommentsCsv ? escapeHtml(reportCommentsCsv) : '';
+  const csvDataHtml = csvPreHtml
+    ? `<pre id="nlReportCsvData" hidden>${csvPreHtml}</pre>`
+    : allCommentsCsvJson
+      ? `<script type="application/json" id="nlReportCsvRows">${allCommentsCsvJson}</script>${reportAllCommentsCsvScriptHtml(String(input.csvFilename || 'tsuioku-comments-unknown.csv'))}`
+      : '';
   const rowCtx = {
     userKeyToResolvedThumb,
     identiconResolver: input.identiconResolver,
@@ -240,11 +253,13 @@ export function buildReportCommentsTableSectionHtml(input) {
       ? `<p class="nl-report-comments-more-wrap"><button type="button" id="nl-report-comments-more-btn" class="nl-report-comments-more-btn">残り ${overflowCap} 件を表示（スクロール軽量化のため折りたたみ中）</button></p>`
       : '';
 
+  // 以前の「拡張パネルから JSON/マーケ分析の CSV」はもう無い。全件はこの章の CSV で取り出す(2026-12-29)
   const heavyNote = heavyExport
-    ? `<p class="guide-lead nl-report-comments-heavy-note">コメントが ${comments.length} 件あるため、HTML への全件 CSV 埋め込みを省略しました（表示は先頭 ${visibleComments.length} 件のみ）。全件が必要なときは拡張パネルから JSON/マーケ分析の CSV をご利用ください。</p>`
+    ? `<p class="guide-lead nl-report-comments-heavy-note">コメントが ${comments.length} 件あるため、表は先頭 ${visibleComments.length} 件だけにしています。${allCommentsCsvJson ? `全 ${comments.length} 件は「CSV をダウンロード」で取り出せます。` : ''}</p>`
     : '';
+  // 2,500 件を超えると展開ボタン自体が無いので、「展開ボタン対象外」の案内も出さない
   const overflowOmittedNote =
-    overflowOmitted > 0
+    overflowOmitted > 0 && !heavyExport
       ? `<p class="guide-lead">残り ${overflowOmitted} 件は HTML サイズ制限のため展開ボタン対象外です（先頭 ${visibleComments.length + overflowCap} 件まで表示可能）。</p>`
       : '';
 
@@ -258,7 +273,7 @@ export function buildReportCommentsTableSectionHtml(input) {
     : `記録した ${comments.length} 件`;
   const displayNote =
     hiddenCount > 0
-      ? `<p class="guide-lead">${lead}${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : '件数が多いため HTML 内の全件 CSV は省略しています。'}</p>`
+      ? `<p class="guide-lead">${lead}${breakdown}のうち、先頭 ${visibleComments.length} 件を表示しています。${canEmbedOverflowJson ? '残りはボタンで展開するか、CSV で全件取得できます。' : allCommentsCsvJson ? '残りは CSV で全件取得できます。' : ''}</p>`
       : `<p class="guide-lead">${lead}${breakdown}を表示しています。</p>`;
 
   return `
@@ -268,12 +283,12 @@ export function buildReportCommentsTableSectionHtml(input) {
         ${displayNote}
         ${overflowOmittedNote}
         ${
-          reportCommentsCsv
+          csvDataHtml
             ? `<p class="guide-lead">
           <button type="button" id="nlReportCsvDownloadBtn" class="nl-report-csv-btn">CSV をダウンロード</button>
           <span class="nl-report-csv-hint">Excel / Google Sheets で開けるのだ（UTF-8 BOM 付き）。</span>
         </p>
-        <pre id="nlReportCsvData" hidden>${escapeHtml(reportCommentsCsv)}</pre>`
+        ${csvDataHtml}`
             : ''
         }
         <div class="nl-report-comments-table-wrap">

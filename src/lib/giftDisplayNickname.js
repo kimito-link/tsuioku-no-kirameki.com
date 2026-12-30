@@ -5,6 +5,7 @@
 
 import { supportGridStrongNickname } from './supportGridDisplayTier.js';
 import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isForeignPseudoUid } from './influentialViewer.js';
 
 /**
  * v0.1.361: ギフト送り主名 / メッセージが「人間が読めるテキスト」として妥当かを
@@ -90,19 +91,23 @@ function stripNicknameC0ControlsExceptTabLfCr(s) {
   return out;
 }
 
+/** ほかのサービスの人の ID か。内部ラベルが届くのはニコ生だけで、YouTube には英数字だけの長い名前の人がいる。 */
+const isOtherServicePerson = (/** @type {unknown} */ userId) => isForeignPseudoUid(userId) || /^(?:UC[\w-]{22}$|[a-z]{2}:)/.test(String(userId ?? ''));
+
 /**
  * NDGR / ギフト履歴ランキング向けに nickname を軽く正規化し、文字化け・プレースホルダのみを除外する。
  * 空を返した場合は下流が `formatNicknameWithUidFallback` で `u/<uid>` へ落ちる。
  *
  * @param {unknown} raw
+ * @param {unknown} [userId]
  * @returns {string}
  */
-export function scrubGiftRankingNickname(raw) {
+export function scrubGiftRankingNickname(raw, userId = '') {
   const trimmed = stripNicknameC0ControlsExceptTabLfCr(String(raw ?? ''))
     .replace(/\u200B|\uFEFF/g, '')
     .trim();
   if (!trimmed) return '';
-  if (isLikelyInternalNdgGiftOrCampaignLabel(trimmed)) return '';
+  if (!isOtherServicePerson(userId) && isLikelyInternalNdgGiftOrCampaignLabel(trimmed)) return '';
   // ドット／中黒のみ等の欠損テキスト
   if (/^[.\u2026\u2022\u22EF\u30FB\u3000⋯‥・\s]{1,32}$/u.test(trimmed)) {
     return '';

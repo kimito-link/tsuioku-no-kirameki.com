@@ -20,8 +20,8 @@ const WALK_DEPTH = 12;
  * @typedef {{ commentId: string, parentId: string, username: string, name: string, avatarUrl: string, text: string,
  *   postedAtMs: number, likeCount: number | null, replyCount: number | null, verified: boolean }} IgComment
  * @typedef {{ mediaId: string, rows: IgComment[], hasMore: boolean | null, total: number | null, signedOut?: boolean }} IgCommentPage
- * @typedef {{ code: string, mediaId: string, caption: string, postedAtMs: number, views: number | null, likes: number | null,
- *   comments: number | null, username: string, name: string, avatarUrl: string }} IgPost
+ * @typedef {{ code: string, mediaId: string, caption: string, postedAtMs: number, views: number | null, likes: number | null, shares: number | null, reposts: number | null, fbComments: number | null,
+ *   comments: number | null, username: string, name: string, avatarUrl: string, commentsOff?: true }} IgPost
  */
 
 /** @param {unknown} v @returns {any} */
@@ -105,6 +105,16 @@ export function isIgGraphqlUrl(raw) {
   }
 }
 
+/** 人の情報の口(名前に触れたときの案内・プロフィール) @param {unknown} raw */
+export function isIgUsersApiUrl(raw) {
+  try {
+    const u = new URL(String(raw || ''), 'https://www.instagram.com');
+    return /(?:^|\.)instagram\.com$/i.test(u.hostname) && u.pathname.startsWith('/api/v1/users/');
+  } catch {
+    return false;
+  }
+}
+
 /** graphql の要求の本文から、どの投稿のコメントか。分からなければ '' @param {unknown} body */
 export function igMediaIdFromGraphqlBody(body) {
   try {
@@ -125,7 +135,10 @@ function commentOf(c, parentId) {
   const user = obj(c?.user);
   const commentId = String(c?.pk || c?.id || '');
   // GIF だけのコメントは本文が空で届く(2026-12-25 本物のページ)。一覧から人が消えないように印を出す
-  const text = [String(c?.text ?? '').trim(), obj(c?.giphy_media_info) ? '[GIF]' : ''].filter(Boolean).join(' ');
+  // 写真のコメントも本文が空で届き、ページは「アプリで写真を利用できます」と出す(2026-12-29 本物のページ)。捨てると、付いた返信も入らない
+  const gif = obj(c?.giphy_media_info) ? '[GIF]' : '';
+  const body = String(c?.text ?? '').trim();
+  const text = [body, gif].filter(Boolean).join(' ') || (c?.text === '' && 'child_comment_count' in c ? '[写真]' : '');
   if (!user || !text || !msOf(c.created_at) || !/^\d{5,30}$/.test(commentId) || !isIgUsername(user.username)) return null;
   return {
     commentId,
@@ -242,16 +255,20 @@ function postOf(m) {
   const user = [m?.user, m?.owner].map(obj).find((u) => isIgUsername(u?.username));
   const mediaId = String(m?.pk || m?.id || '').split('_')[0];
   if (!user || !isIgShortcode(m.code) || igMediaIdFromShortcode(m.code) !== mediaId) return null;
-  // いいねの数を隠している投稿は、応答に小さい別の数が入る
-  const hidden = m.like_and_view_counts_disabled === true;
+  // いいねの数を隠している投稿は、応答に小さい別の数が入る。再生数は隠れず、プロフィールの一覧にも出ている(2026-12-29 本物のページで7件一致)
+  const likesHidden = m.like_and_view_counts_disabled === true;
   return {
     code: String(m.code),
     mediaId,
     caption: String(obj(m.caption)?.text || '').slice(0, 2300),
     postedAtMs: msOf(m.taken_at),
-    views: hidden ? null : count(m.play_count) ?? count(m.view_count),
-    likes: hidden ? null : count(m.like_count),
+    views: count(m.play_count) ?? count(m.view_count),
+    likes: likesHidden ? null : count(m.like_count),
     comments: count(m.comment_count),
+    shares: m.share_count_disabled === true ? null : count(m.reshare_count),
+    reposts: count(m.media_repost_count),
+    fbComments: count(m.fb_comment_count),
+    ...(m.comments_disabled === true ? { commentsOff: true } : {}),
     username: String(user.username),
     name: String(user.full_name || '').trim(),
     avatarUrl: safeIgImageUrl(user.profile_pic_url),
@@ -283,4 +300,24 @@ export function igPostsIn(json) {
 export function mergeIgPost(prev, next) {
   if (!prev) return next;
   return /** @type {IgPost} */ ({ ...prev, ...Object.fromEntries(Object.entries(next).filter(([, v]) => v !== null && v !== '' && v !== 0)) });
+}
+
+/**
+ * 応答や、ページに埋め込まれた JSON の中の、人とフォロワー数。コメントの応答には無く、名前に触れたときの案内とプロフィールにある。
+ * @param {unknown} json @returns {{ username: string, count: number }[]}
+ */
+export function igFollowersIn(json) {
+  /** @type {Map<string, number>} */
+  const out = new Map();
+  /** @param {any} node @param {number} depth */
+  const walk = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 24) return;
+    if (!Array.isArray(node) && isIgUsername(node.username)) {
+      const n = count(node.follower_count) ?? count(obj(node.edge_followed_by)?.count);
+      if (n !== null) out.set(node.username.toLowerCase(), n);
+    }
+    for (const v of Array.isArray(node) ? node : Object.values(node)) walk(v, depth + 1);
+  };
+  walk(json, 0);
+  return [...out].map(([username, n]) => ({ username, count: n }));
 }

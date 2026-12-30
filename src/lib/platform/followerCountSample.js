@@ -10,6 +10,7 @@
  */
 
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { parseYtVideoIdFromUrl } from '../youtube/ytPageMeta.js';
 
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
@@ -415,7 +416,7 @@ const DOM_SELECTORS = Object.freeze({
   kick: Object.freeze(['[data-testid="followers-count"]', '[data-testid*="follower-count"]']),
   tiktok: Object.freeze(['[data-e2e="live-follower-count"]', '[data-e2e*="follower-count"]', '[data-e2e="user-info-follower"]']),
   showroom: Object.freeze(['[class*="follower-num"]', '[class*="follower_num"]', '[class*="Follower"]']),
-  whowatch: Object.freeze(['[class*="follower-count"]', '[class*="FollowerCount"]']),
+  whowatch: Object.freeze(['[class*="follower-count"]', '[class*="FollowerCount"]', '.follower > .number']),
   abema: Object.freeze(['[class*="FollowerCount"]', '[class*="follower-count"]', '[aria-label*="フォロワー"]', '[aria-label*="フォロー数"]']),
 });
 
@@ -428,6 +429,10 @@ export function followerSampleFromDom(doc, platformId) {
   const sels = DOM_SELECTORS[platformId];
   if (!doc || typeof doc.querySelectorAll !== 'function' || !sels) return null;
   const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platformId] || 'フォロワー';
+  if (platformId === 'youtube') {
+    const marked = youtubeMarkedFollowerSample(doc, noun);
+    if (marked !== undefined) return marked;
+  }
   for (const sel of sels) {
     /** @type {Element[]} */
     let nodes = [];
@@ -444,6 +449,8 @@ export function followerSampleFromDom(doc, platformId) {
       if (!blob || blob.length > 80) continue;
       if (platformId === 'abema' && !/フォロワー|フォロー数|follower/i.test(`${sel} ${blob}`)) continue;
       if (platformId === 'twitch' && !/follower|フォロワー/i.test(`${sel} ${blob}`)) continue;
+      // ふわっちのコラボ中は、相手の欄(<collabo-user-list>)にも同じ形の数がある(2026-12-29 実測: 配信者 5,549・相手 1,140)
+      if (platformId === 'whowatch' && el.closest('collabo-user-list')) continue;
       const parsed = parseFollowerElement(el);
       if (!parsed) continue;
       return sampleOf(parsed, noun, 'page-count');
@@ -451,6 +458,23 @@ export function followerSampleFromDom(doc, platformId) {
   }
   if (platformId === 'youtube') return youtubeOwnerFollowerSample(doc, noun);
   return null;
+}
+
+/**
+ * 動画を移ったあと、画面の人数は 2〜3 秒ほど前のチャンネルのまま(2026-12-28 本物のページで実測)。
+ * ページの世界が「どの動画の数か」の印を付けているときは、今の動画の数だけを使い、画面は読まない。
+ * @param {ParentNode} doc
+ * @param {string} noun
+ * @returns {ReturnType<typeof sampleOf> | null | undefined} 印が無ければ undefined(画面を読む)
+ */
+function youtubeMarkedFollowerSample(doc, noun) {
+  const page = /** @type {{ documentElement?: Element, URL?: string }} */ (doc);
+  const writtenFor = String(page.documentElement?.getAttribute?.('data-nl-yt-subscribers-video-id') || '');
+  const nowVideo = writtenFor ? parseYtVideoIdFromUrl(String(page.URL || '')) : '';
+  if (!nowVideo) return undefined;
+  if (writtenFor !== nowVideo) return null;
+  const own = parseFollowerCountText(String(page.documentElement?.getAttribute?.('data-nl-yt-subscribers') || ''));
+  return own ? sampleOf(own, noun, 'page-count') : null;
 }
 
 /**
@@ -522,7 +546,8 @@ export function followerSampleFromTcDocument(doc) {
     const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
     if (!text || text.length > 40 || !/(?:サポーター|\bfans?(?=\s|[\d,]|$))/i.test(text) || text.includes('サポート中')) continue;
     const parsed = parseFollowerCountText(text);
-    if (!parsed || parsed.rounded) continue;
+    // 多い配信者は「44.2k」と縮めて書いてある(2026-12-29 実測)。概数のまま覚える(増えた人数には使わない)
+    if (!parsed) continue;
     return sampleOf(parsed, FOLLOWER_NOUN.twitcasting, 'page-count');
   }
   return null;
@@ -805,4 +830,15 @@ export function followerKpiTexts(series) {
   const gainedValue = series.rounded ? '—' : gainedText;
   const gainedNote = series.rounded ? '概数のため増減は出していません' : '';
   return { countText, gainedText, countValue, countNote, gainedValue, gainedNote, countLabel: labels.countLabel, gainLabel: labels.gainLabel };
+}
+
+/**
+ * ページが縮めて書いている人数の文(44.2k を 44,200 と細かく出さない)。横の欄・会場の帯・レポートで同じ文にする正本。
+ * sample が概数で、出そうとしている数 n と同じときだけ返す。細かい数が分かるときは空。
+ * @param {any} sample
+ * @param {number | null | undefined} n
+ */
+export function roundedPeopleText(sample, n) {
+  if (!sample || sample.rounded !== true || n == null || Number(sample.count) !== n) return '';
+  return formatFollowerSampleText(sample, 'ja-compact');
 }

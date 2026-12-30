@@ -56,6 +56,8 @@ export function videoBoardFromWatchCard(card) {
   // 通常動画は behavior をそのまま返す（別窓の同一性の回帰を守る）。Shorts だけ空案内を載せる。
   // 公式の件数が0件と分かっている動画だけ、件数も載せる(会場が「コメントはまだありません」と言えるように)
   const noComments = card.facts?.commentTotal === 0 ? { commentTotal: 0 } : null;
-  if (!isShorts && !noComments && emptyHint === VIDEO_GRID_EMPTY_HINT) return behavior;
-  return { ...behavior, sourceUrl, isShorts, emptyHint, ...noComments };
+  // 会場の一番下の行が「すべて表示しました」と言ってよいかを決める
+  const unread = Number(card.unreadReplies) > 0 ? { unreadReplies: Number(card.unreadReplies) } : null;
+  if (!isShorts && !noComments && !unread && emptyHint === VIDEO_GRID_EMPTY_HINT) return behavior;
+  return { ...behavior, sourceUrl, isShorts, emptyHint, ...noComments, ...unread };
 }

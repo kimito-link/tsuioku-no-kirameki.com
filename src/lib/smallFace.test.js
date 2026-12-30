@@ -26,6 +26,19 @@ describe('会場に出す小さい代わりの顔', () => {
     expect(send.mock.calls.map(([m]) => m.keys.length)).toEqual([SMALL_FACE_BATCH, 5]);
   });
 
+  it('応援者トップの顔は、待っている席より先に頼む', async () => {
+    const send = vi.fn(async ({ keys }) => ({ faces: Object.fromEntries(keys.map((k) => [k, k])) }));
+    const client = createSmallFaceClient({ send, later: (cb) => queueMicrotask(cb) });
+    const seats = Array.from({ length: SMALL_FACE_BATCH * 2 }, (_, i) => client.request(`p${i}`));
+    const top = fakeImg();
+    client.paint(top, 'top', () => {}, true);
+    const seated = client.request(`p${SMALL_FACE_BATCH * 2 - 1}`, true); // 席でもう待っている人
+    await Promise.all([...seats, seated]);
+    expect(send.mock.calls[0][0].keys.slice(0, 2)).toEqual(['top', `p${SMALL_FACE_BATCH * 2 - 1}`]);
+    expect(send.mock.calls.flatMap(([m]) => m.keys)).toHaveLength(SMALL_FACE_BATCH * 2 + 1);
+    expect(top.src).toBe('top');
+  });
+
   it.each([
     ['裏方が答えない', async () => { throw new Error('no sw'); }],
     ['返事が空', async () => undefined],

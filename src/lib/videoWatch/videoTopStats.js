@@ -12,10 +12,11 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, VIDEO_FEED_SIGNED_OUT, VIDEO_FEED_SIGNED_OUT_TEXT, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
-import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
+import { VIDEO_FEED_COMMENTS_OFF, videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { FOLLOWER_NOUN, roundedPeopleText } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
+import { videoCardRecordedCount } from './videoSurfaceRoster.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
@@ -68,16 +69,10 @@ export function videoTopStatsModel(card) {
   //   同じ人が二重に入ると倍になっていた(PqJNc9KVIZE 実測: 80 件で 160)。行の数が無いカード(録画・ニコ動・古いカード)は今までどおり
   const read = count(card.readComments);
   const feed = card.commentFeed && typeof card.commentFeed === 'object' ? card.commentFeed : {};
-  // ためた行の数。commentFeed.total はページの見出し（公式）なので記録に使わない。
   const feedLoaded = count(feed.loaded);
-  const fromRows = read != null && read > 0 ? read : (feedLoaded != null && feedLoaded > 0 ? feedLoaded : null);
-  const fromPeople = count(b.commentsTotal);
-  // 0 件は「まだ読めていない」ことが多い(ページの下のコメント欄が描かれる前)。公式が 0 件と分かっているときだけ 0 と出す
+  const fromRows = read || feedLoaded || null;
   const officialComments = count(f.commentTotal);
-  // 行の数が無い古いカードは投稿者の合計。それが公式の見出しと同じときは、公式を記録として出さない。
-  const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
-  const recordedRaw = fromRows != null ? fromRows : peopleCount;
-  const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
+  const recorded = videoCardRecordedCount(card);
   const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
   // 2026-12-22: videoRows は先頭 200 行で切る(VIDEO_ROWS_CAP)。読み込んだ全部から数えた返信の件数(readReplies)があればそれを使う。
   //   前は 201 行目より後の返信が抜け、その分が「コメント」に足され、会場の席・顔の札(videoReplyCountOf)の合計と合わなかった
@@ -114,6 +109,7 @@ export function videoTopStatsModel(card) {
     ['gifts', 'ギフト'],
     ['ads', 'ニコニ広告'],
     ['shares', 'シェア'],
+    ['reposts', '再投稿'],
     ['supporters', 'サポーター'],
     ['items', 'アイテム'],
     ['teaBombs', 'お茶爆'],
@@ -130,8 +126,13 @@ export function videoTopStatsModel(card) {
     }
     const n = count(f[key]);
     if (n != null) {
-      const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
-      chips.push({ key, label, value: n, ...(unit ? { unit } : {}) });
+      const roundedText = key === 'supporters' || key === 'followers' ? roundedPeopleText(card.broadcasterCount, n) : '';
+      if (roundedText) {
+        chips.push({ key, label, value: roundedText });
+      } else {
+        const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
+        chips.push({ key, label, value: n, ...(unit ? { unit } : {}) });
+      }
     }
   }
   chips.push({ key: 'published', label: '投稿', value: String(f.publishedText || '') || null });
@@ -157,26 +158,31 @@ const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mix
 export function videoRecordedHowTo(card, recorded) {
   const c = card && typeof card === 'object' ? card : {};
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
-  if (c.isShorts === true) return '💬を開くと増える';
+  if (c.isShorts === true && c.commentFeed?.error !== VIDEO_FEED_COMMENTS_OFF) return '💬を開くと増える';
   // 2026-12-07(りんく「全部プラットフォームがいいです」): 続きを読む仕組み(commentFeed)があるサービスは、
   //   YouTube と同じく読み込みの状態をそのまま言う。サービスの壁で止まるときだけ、その理由を言う。
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
   if (cf) {
     const wall = videoFeedWallText(platform, cf);
     if (wall) return wall;
-    if (cf.loading === true) return '続きを読み込み中…';
-    if (cf.error && cf.retrying === true) return VIDEO_FEED_RETRYING_TEXT;
-    if (cf.error) return '続きの取得に失敗しました';
-    if (cf.full === true) return '読み込み上限まで到達';
-    if (cf.done === true) {
+    const phase = videoFeedPhase(cf);
+    if (phase === 'loading') return '続きを読み込み中…';
+    if (phase === 'retrying') return VIDEO_FEED_RETRYING_TEXT;
+    if (phase === 'failed') return recorded != null && recorded > 0 ? '続きの取得に失敗しました' : 'コメントを読めませんでした';
+    if (phase === 'full') return '読み込み上限まで到達';
+    if (phase === 'done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
       if (unread > 0) return '未読の返信を開くと増える';
-      const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
-      if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
+      const { got, missing } = feedShortfall(c, recorded);
+      // Instagram の件数は Facebook の分を含む。ページも「Facebookからのコメントが8件あります」と数だけを出す
+      const fb = count(c.facts?.fbComments) ?? 0;
+      if (missing > 0 && missing <= fb) return `残り ${fmt(missing)} 件は Facebook のコメントです`;
+      if (missing > 0 && got > 0) return `残り ${fmt(missing)} 件${fb ? `(うち Facebook ${fmt(fb)} 件)` : ''}はページに出ていません`;
+      if (missing > 0) return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
       return '最後まで読み込み済み';
     }
-    // Instagram は自動で読み足さない(igPostFeed.js)。押したときだけ、ページに続きを読ませる
-    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : '💬を開くと増える';
+    // 人が止めた・自分から続ける上限(igPostFeed.js)。リールはコメントボタンを押すまで届かない
+    if (cf.auto === false) return cf.hasMore === true ? '会場の「続きを見る」で増える' : c.emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS ? '「コメントを読む」で増える' : '💬を開くと増える';
     if (cf.mode === '' && cf.hasMore === true) return '「全部読む」で続きを読めます';
     // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
     return '待っていると自動で増える';
@@ -187,7 +193,7 @@ export function videoRecordedHowTo(card, recorded) {
   if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
     if (recorded != null && recorded > 0) return '読めた分だけ';
     // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
-    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
+    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : platform === 'twitcasting' ? '再生すると増える' : 'この動画はまだ読めません';
   }
   return '待っていると自動で増える';
 }
@@ -200,13 +206,24 @@ export function videoRecordedHowTo(card, recorded) {
  * @param {any} cf
  */
 export function videoFeedWallText(platform, cf) {
-  if (cf.error === VIDEO_FEED_SIGNED_OUT) return VIDEO_FEED_SIGNED_OUT_TEXT;
-  if (platform === 'niconico') {
-    if (cf.error === 'login') return 'ログインすると古いコメントも読めます';
-    if (cf.error === 'premium') return '古いコメントはプレミアム会員だけ読めます';
-  }
+  const wall = videoFeedWallErrorText(cf.error);
+  if (wall) return wall;
   if (platform === 'twitcasting' && cf.full === true) return 'ツイキャスが出すのは新しい約1,000件までです';
   return '';
+}
+
+/**
+ * 一覧の最後まで読んだのに、公式の件数に足りない(非表示・削除の分や、ツイキャスのように古い分をページが出さない)。
+ *   少しの差でも「完了」と言わない(2026-12-29 りんく「全部のコメント読みこめてないのに完了になった」)。読んだ数が分からないときは 0。
+ * @param {any} card @param {number | null} [recorded] 画面に出している件数
+ * @returns {{ got: number, missing: number }}
+ */
+function feedShortfall(card, recorded = null) {
+  const m = videoTopStatsModel(card);
+  const loaded = count(card.commentFeed?.loaded);
+  if (m?.officialComments == null || (m.recorded == null && loaded == null && recorded == null)) return { got: 0, missing: 0 };
+  const got = Math.max(m.recorded ?? 0, loaded ?? 0, recorded ?? 0);
+  return { got, missing: Math.max(0, m.officialComments - got) };
 }
 
 /**
@@ -214,21 +231,30 @@ export function videoFeedWallText(platform, cf) {
  *   コメント欄を読む仕組み(commentFeed)が無いサービスは 'none'(札に何も足さない)。
  *   'waiting' はページを1つ読み終えて次を待っている間(自動で続きを読む)なので、見た目は「読み込み中」と同じ。
  * @param {any} card
- * @returns {{ state: 'none' | 'loading' | 'waiting' | 'done' | 'stopped', label: string }}
+ *   'partial' は読むのは終わったが、公式の件数にはまだ足りない(緑の「完了」と見分ける)。
+ * @returns {{ state: 'none' | 'loading' | 'waiting' | 'done' | 'partial' | 'stopped', label: string }}
  */
 export function videoLoadState(card) {
   const c = card && typeof card === 'object' ? card : {};
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
-  // ログインが要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
-  if (!cf || cf.error === VIDEO_FEED_SIGNED_OUT) return { state: 'none', label: '' };
-  if (cf.error && cf.retrying !== true) return { state: 'stopped', label: '止まりました' };
-  if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
-  if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  // ログインや会員の種類が要るだけのときは、故障のような「止まりました」を出さない(理由は videoRecordedHowTo が言う)
+  const phase = videoFeedPhase(cf);
+  if (!cf || phase === 'wall') return { state: 'none', label: '' };
+  if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
+  // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
+  if (phase === 'full') return { state: 'partial', label: '上限まで読み込みました' };
+  if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'partial', label: `返信があと ${fmt(c.unreadReplies)} 件` };
+  if (phase === 'done') {
+    const { got, missing } = feedShortfall(c);
+    if (!missing) return { state: 'done', label: '✓ 読み込み完了' };
+    return { state: 'partial', label: got > 0 ? 'ページに出る分は読みました' : 'コメントを読めませんでした' };
+  }
+  if (phase === 'loading') return { state: 'loading', label: '読み込み中…' };
   // 公式の件数が0件: 読み終わっても commentFeed は空のまま届く(videoSurfaceRoster.js)ので、待ち続けない
   if (videoHasNoComments(cf, c.facts?.commentTotal)) return { state: 'waiting', label: VIDEO_NO_COMMENTS_TEXT };
   // 自動の読み込みを止めた・1ページだけ読んだ: 何も読んでいないので「読み込み中」と言わない(mode を持つのは YouTube だけ)
   if (cf.mode === '' && cf.hasMore === true) return { state: 'waiting', label: '途中まで読みました' };
-  if (cf.auto === false) return { state: 'none', label: '' };
+  if (cf.auto === false) return cf.hasMore === true ? { state: 'waiting', label: '途中まで読みました' } : { state: 'none', label: '' };
   return { state: 'waiting', label: '読み込み中…' };
 }
 
@@ -272,7 +298,7 @@ function videoLoadStateHtml(card, m = null) {
 function howToRepeatsLoadState(card, howTo) {
   const { state } = videoLoadState(card);
   if (state === 'loading' || state === 'waiting') return howTo === '続きを読み込み中…' || howTo === '待っていると自動で増える';
-  return state === 'done' && howTo === '最後まで読み込み済み';
+  return state === 'done' && (howTo === '最後まで読み込み済み' || howTo === '読み込み上限まで到達');
 }
 
 /** @param {{ recorded: number | null, officialComments: number | null }} m */

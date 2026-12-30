@@ -34,8 +34,15 @@ import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
 import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
 import { coveredBubbleIndexes } from './bubblePlacement.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
+import { paintVenueBubbleText } from './venueBubbleText.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
+
+/**
+ * 折り返した本文の1行に必ず残す文字数。これより細くなるなら、顔やボタンと段を分け、大きくした文字は小さくする。
+ * 14 あれば Chrome の文節の折り返し(word-break: auto-phrase)で「お願いしま/す」のような割れ方がほぼ出ない。
+ */
+export const VENUE_PICKUP_LINE_CHARS = 14;
 
 /**
  * 会場 CSS に差し込む PICK UP の見た目。ニコ生も他の配信もこの1つ。
@@ -47,7 +54,7 @@ export const VENUE_PICKUP_CSS = `
     position: absolute;
     top: 20px;
     left: 50%;
-    z-index: 7;
+    z-index: 6;
     transform: translateX(-50%) !important;
     zoom: 1 !important;
     box-sizing: border-box;
@@ -56,9 +63,10 @@ export const VENUE_PICKUP_CSS = `
     min-width: min(${VENUE_PICKUP_MIN_PX}px, calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
     max-width: calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px) !important;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: calc(12px * min(var(--nlsb-pickup-s, 1), 1.5));
-    min-height: calc(64px * var(--nlsb-pickup-s, 1));
+    min-height: calc(64px * min(var(--nlsb-pickup-s, 1), 1.5));
     padding: calc(10px * min(var(--nlsb-pickup-s, 1), 1.5)) calc(22px * min(var(--nlsb-pickup-s, 1), 1.5));
     border-radius: calc(28px * min(var(--nlsb-pickup-s, 1), 1.5));
     border: 2px solid rgba(255, 176, 62, 0.9);
@@ -69,10 +77,17 @@ export const VENUE_PICKUP_CSS = `
     line-height: 1.4;
     pointer-events: auto;
   }
+  /* 後ろに回した間は吹き出し(z5)の下。会場の箱の下になる所は venuePickupLayer.js が切り抜く。観客の絵(.nlsb-stage-layout z1 の中)より前なので、箱の外では読める */
+  html .nlsb-root .nlsb-pickup[data-behind] { z-index: 1; }
+  html .nlsb-root .nlsb-pickup[data-behind='under'] { z-index: 0; }
+  .nlsb-pickup[data-dragging] { will-change: translate; }
+  .nlsb-pickup:focus { outline: none; }
+  .nlsb-pickup:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
   .nlsb-pickup::before, .nlsb-pickup::after { content: ''; position: absolute; left: 48px; width: 0; height: 0; border-style: solid; }
   .nlsb-pickup::before { bottom: -20px; border-width: 20px 14px 0 0; border-color: rgba(255, 176, 62, 0.9) transparent transparent transparent; }
   .nlsb-pickup::after { bottom: -15px; left: 50px; border-width: 16px 11px 0 0; border-color: #fffdf8 transparent transparent transparent; }
-  html .nlsb-root .nlsb-pickup[data-empty='1'] { display: none; }
+  html .nlsb-root .nlsb-pickup[data-empty='1'],
+  html .nlsb-root .nlsb-pickup[data-out]:not([data-dragging]) { display: none; }
   .nlsb-pickup__badge {
     flex: 0 0 auto;
     font-size: calc(10px * min(var(--nlsb-pickup-s, 1), 2));
@@ -95,11 +110,10 @@ export const VENUE_PICKUP_CSS = `
   }
   .nlsb-pickup__face[hidden] { display: none; }
   .nlsb-pickup__main {
-    flex: 1 1 auto;
-    min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 0.3em;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__main,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__body,
@@ -119,50 +133,57 @@ export const VENUE_PICKUP_CSS = `
     max-width: none !important;
     min-width: 0 !important;
   }
+  /* 横に入らないときは、顔の下の段へ回って吹き出しの幅いっぱいを使う */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__main {
+    flex: 1 1 ${VENUE_PICKUP_LINE_CHARS}em !important;
+    min-width: min(100%, ${VENUE_PICKUP_LINE_CHARS}em) !important;
+  }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__face {
     width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
     height: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
     max-width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
   }
-  /* 大きくしたら長いコメントも折り返して全部読めるようにする */
-  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__main { flex: 1 1 0 !important; }
-  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__body {
+  /* どの大きさでも全文を出し、文節の切れ目で折る */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__body {
     white-space: normal !important;
+    word-break: auto-phrase !important;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__grip,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__hint {
     zoom: 1 !important;
     transform: none !important;
   }
-  /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら重ねて触れたときだけ出す */
+  /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら触れたときだけ下の縁に出す */
+  @media (width <= 720px) {
+    html .nlsb-root .nlsb-pickup { padding-right: 36px; }
+    .nlsb-pickup__grip { position: absolute; right: 12px; top: calc(50% - 11px); }
+  }
   @media (width <= 720px) and (hover: none) {
-    .nlsb-pickup { flex-wrap: wrap; }
-    .nlsb-pickup__main { flex: 1 1 0; }
     .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
   }
   @media (width <= 720px) and (hover: hover) {
     .nlsb-pickup__size {
       position: absolute;
-      right: 2.4em;
+      right: 1em;
+      bottom: 0;
+      transform: translateY(60%);
       opacity: 0 !important;
       pointer-events: none;
     }
-    .nlsb-pickup:is(:hover, :focus-within) .nlsb-pickup__size {
+    .nlsb-pickup:is(:hover, :focus-visible, :has(:focus-visible)) .nlsb-pickup__size {
       opacity: 1 !important;
       pointer-events: auto;
     }
   }
   .nlsb-pickup__body {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 1 0 100%;
     font-weight: 700;
   }
   .nlsb-pickup__meta {
-    flex: 0 0 auto;
-    font-size: calc(12px * var(--nlsb-pickup-s, 1));
+    flex: 0 1 auto;
+    font-size: calc(12px * min(var(--nlsb-pickup-s, 1), 3));
     opacity: 0.75;
     color: inherit;
     text-decoration: none;
@@ -207,6 +228,7 @@ export function createVenuePickupBanner(doc) {
   main.className = 'nlsb-pickup__main';
   const body = doc.createElement('span');
   body.className = 'nlsb-pickup__body';
+  body.lang = 'ja'; // 文節の折り返しは日本語と分かる要素だけに効く。配信ページの言語に任せない
   const meta = doc.createElement('a');
   meta.className = 'nlsb-pickup__meta';
   main.append(meta, body);
@@ -220,7 +242,7 @@ export function createVenuePickupBanner(doc) {
  *
  * @param {{ entry?: any, why?: string }|null|undefined} picked pickTickerHighlightEntry の戻り
  * @param {{ maxChars?: number }} [opts]
- * @returns {{ text: string, meta: string, empty: boolean, speaker: any }}
+ * @returns {{ text: string, meta: string, empty: boolean, speaker: any, segments?: unknown }}
  */
 export function buildVenuePickupView(picked, opts = {}) {
   const maxChars = Math.max(8, Math.floor(Number(opts.maxChars) || 60));
@@ -250,12 +272,46 @@ export function buildVenuePickupView(picked, opts = {}) {
       speaker: null
     };
   }
+  const segments = Array.isArray(e?.segments) ? cutSegments(e.segments, maxChars) : null;
   const chars = Array.from(raw);
   const text = chars.length > maxChars ? `${chars.slice(0, maxChars).join('')}…` : raw;
   // 誰の発言かを添える(匿名は名前を出さない=無い名前を捏造しない)。
   const speakerMeta = speaker ? [String(speaker.name || ''), String(speaker.idLine || '')].filter(Boolean).join(' ・ ') : '';
   const meta = isGift ? '🎁 ギフト' : (speakerMeta || giftName || '');
-  return { text, meta, empty: false, speaker };
+  return { text, meta, empty: false, speaker, ...(segments ? { segments } : {}) };
+}
+
+/**
+ * 絵文字の入った本文を、絵文字1つを1文字と数えて切る(名前の途中で切ると、絵が文字に戻る)。
+ * @param {{ t: string, v?: string }[]} segments streamEmotes.js の部品
+ * @param {number} max
+ */
+function cutSegments(segments, max) {
+  let left = max;
+  const out = [];
+  for (const sg of segments) {
+    if (left <= 0) return [...out, { t: 'text', v: '…' }];
+    if (sg.t !== 'text') {
+      out.push(sg);
+      left -= 1;
+      continue;
+    }
+    const chars = Array.from(String(sg.v || ''));
+    out.push(chars.length > left ? { t: 'text', v: `${chars.slice(0, left).join('')}…` } : sg);
+    if (chars.length > left) return out;
+    left -= chars.length;
+  }
+  return out;
+}
+
+/** 枠ごとの、いま出している中身。 @type {WeakMap<HTMLElement, any>} */
+const shownViews = new WeakMap();
+
+/** いま出している中身。顔は、あとから差し替わったものも含めて今出ている絵にする(別ウィンドウへ写す)。 @param {HTMLElement} root */
+export function venuePickupShownView(root) {
+  const view = shownViews.get(root);
+  if (!view?.speaker) return view || null;
+  return { ...view, speaker: { ...view.speaker, avatar: root.dataset.nlPickupAvatar || view.speaker.avatar } };
 }
 
 /** 枠ごとの、いま出している人。 @type {WeakMap<HTMLElement, any>} */
@@ -299,21 +355,35 @@ export function refreshVenuePickupFace(els) {
 }
 
 /**
+ * 本文の URL を「/」の後ろで折れるようにする(ブラウザに任せると「youtube.co/m」のように途中で折れる)。
+ * @param {HTMLElement} body
+ */
+function breakUrlsAtSlash(body) {
+  const text = /** @type {Text} */ (body.firstChild);
+  for (const url of [...text.data.matchAll(/https?:\/\/[!-~]+/g)].reverse()) {
+    for (const slash of [...url[0].matchAll(/\/(?=[^/])/g)].reverse()) {
+      text.splitText(url.index + slash.index + 1).before(body.ownerDocument.createElement('wbr'));
+    }
+  }
+}
+
+/**
  * 枠の中身を更新する。同じ内容なら DOM を書き換えない(diff-skip)。
  *
  * ★「消す側」も同じ経路を通す(消す/空にする側に計器も diff-skip も無いのが
  *   ちらつき7版の真犯人だった、という既存の教訓に倣う)。
  *
  * @param {{ root: HTMLElement, body: HTMLElement, meta: HTMLElement, face?: HTMLElement|any, ico?: HTMLElement|any }|null|undefined} els
- * @param {{ text: string, meta: string, empty: boolean, speaker?: any }} view
+ * @param {{ text: string, meta: string, empty: boolean, speaker?: any, segments?: unknown }} view
  * @returns {boolean} DOM を書き換えたら true
  */
 export function applyVenuePickupView(els, view) {
   if (!els || !els.root || !els.body) return false;
   const sp = view?.speaker && typeof view.speaker === 'object' ? view.speaker : null;
-  const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}`;
+  const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}|${view?.segments ? 'p' : ''}`;
   if (els.root.dataset.nlPickupKey === key) return false;
   els.root.dataset.nlPickupKey = key;
+  shownViews.set(els.root, view);
   const em = applyEmotionTone(els.root, view?.text, { skip: Boolean(view?.empty || String(view?.meta || '').includes('ギフト')) });
   if (els.ico) {
     if (em && em.icon) {
@@ -324,7 +394,8 @@ export function applyVenuePickupView(els, view) {
       els.ico.setAttribute('hidden', '');
     }
   }
-  els.body.textContent = String(view?.text || '');
+  paintVenueBubbleText(els.body, String(view?.text || ''), view?.segments);
+  if (!view?.segments && /https?:\/\//.test(els.body.textContent)) breakUrlsAtSlash(els.body);
   if (els.meta) {
     els.meta.textContent = String(view?.meta || '');
     // 数値IDだけユーザーページへのリンク(匿名・ギフトは href なし=リンクにしない)。
@@ -528,18 +599,59 @@ export function normalizeVenuePickupScale(raw) {
 }
 
 /**
+ * ふちで決めた幅の保存値(映像に合わせた幅の何倍か)。
+ * @param {unknown} raw
+ * @returns {number | null} null は「文字の大きさなり」
+ */
+export function normalizeVenuePickupWide(raw) {
+  return typeof raw === 'number' && raw > 0 && raw <= VENUE_PICKUP_SCALE_MAX ? Math.round(raw * 10000) / 10000 : null;
+}
+
+/**
  * 映像に合わせた幅(venuePickupDisplayWidth)を大きさに合わせて広げる。窓の幅より広くはしない。
  * @param {number} baseWidth 0 は「書けない」のまま返す
  * @param {number} scale
  * @param {number} viewportWidth
+ * @param {number | null} [wide] ふちで決めた幅(baseWidth の何倍か)。null は文字の大きさなり
  */
-export function venuePickupScaledWidth(baseWidth, scale, viewportWidth) {
+export function venuePickupScaledWidth(baseWidth, scale, viewportWidth, wide = null) {
   const base = Number(baseWidth) || 0;
   if (!(base > 0)) return 0;
-  const s = normalizeVenuePickupScale(scale);
+  const s = wide ?? normalizeVenuePickupScale(scale);
   const vw = Number(viewportWidth) || 0;
   const scaled = Math.round(base * s);
   return vw > 0 ? Math.min(scaled, Math.max(base, Math.round(vw - VENUE_PICKUP_VW_GUTTER))) : scaled;
+}
+
+/**
+ * 矢印キーで変える倍率。↑→ で大きく、↓← で小さく(ボタンの1段と同じ)。ほかのキーは 0。
+ * @param {{ key: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean, shiftKey?: boolean }} ev
+ */
+export function venuePickupKeyStep(ev) {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return 0;
+  if (ev.key === 'ArrowUp' || ev.key === 'ArrowRight') return VENUE_PICKUP_SCALE_STEP;
+  return ev.key === 'ArrowDown' || ev.key === 'ArrowLeft' ? 1 / VENUE_PICKUP_SCALE_STEP : 0;
+}
+
+/** 角とみなす幅。角は丸いので、辺より広く取る。 */
+const CORNER_PX = 24;
+
+/**
+ * ポインタが枠のどのふちにいるか(ウィンドウと同じ8方向)。
+ * @param {{ left:number, top:number, right:number, bottom:number }} box
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [edge] 辺とみなす幅
+ * @returns {'' | 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'} CSS の `${値}-resize` にそのまま使える
+ */
+export function venuePickupEdgeAt(box, x, y, edge = 8) {
+  const [l, r, t, b] = [x - box.left, box.right - x, y - box.top, box.bottom - y];
+  if (Math.min(l, r, t, b) < 0) return '';
+  const side = (/** @type {number} */ px) => /** @type {const} */ ([t <= px ? 'n' : b <= px ? 's' : '', l <= px ? 'w' : r <= px ? 'e' : '']);
+  const [cv, ch] = side(CORNER_PX);
+  if (cv && ch) return `${cv}${ch}`;
+  const [v, h] = side(edge);
+  return v || h;
 }
 
 /** 案内の位置。venuePickupDrag.js の -30px・18px は枠線(2px)の内側から数えるので、外側から見ると 28px・20px。 */

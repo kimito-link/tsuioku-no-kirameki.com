@@ -16,6 +16,7 @@ import { isForeignFunctionWord, withoutCutWords } from './foreignFunctionWords.j
 import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { safeSlice } from './htmlText.js';
 import { isNegativeHidden } from './negativeVisibility.js';
+import { parseYtJewelGiftText } from './youtube/ytJewelGift.js';
 
 export const COMMENT_TOPICS_MAX_TEXTS = ATMOSPHERE_LIVE_TEXT_CAP;
 export const COMMENT_TOPICS_MAX_KEYS = 400;
@@ -84,7 +85,7 @@ const WEAK_WORDS = new Set([
   'だから', 'それで', 'そして', 'また', 'など', 'とか', 'ほど', 'だけ',
   'でも', 'ても', 'けど', 'けれど', 'って', 'よう', 'ため', 'かな', 'よね',
   'には', 'では', 'とは', 'への', 'との', 'での', 'のは', 'のが', 'のを',
-  'お前', 'おまえ', 'ジャン', 'じゃん', '自分', 'あんた', '今日', '明日', '昨日', '今回', '何人', '何時', '本当', '一番', '最近', '普通', '大丈夫',
+  'お前', 'おまえ', 'ジャン', 'じゃん', 'じゃ', '自分', 'あんた', '今日', '明日', '昨日', '今回', '何人', '何時', '本当', '一番', '最近', '普通', '大丈夫',
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
   // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
   'スタンプ',
@@ -231,7 +232,8 @@ export function tokensForTopic(text) {
   const hit = _tokenMemo.get(raw);
   if (hit) return hit;
   const src = raw.normalize('NFKC');
-  if (!src.trim()) return [];
+  // ギフトの行の文(「ハイ を送信しました」)は YouTube が付けた物で、その人の言葉ではない
+  if (!src.trim() || parseYtJewelGiftText(src).giftName) return [];
   /** @type {Set<string>} */
   const set = new Set();
   const uncut = withoutCutWords(src);

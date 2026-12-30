@@ -77,7 +77,7 @@ test('映像が会場の箱に隠れる位置でも、PICK UP は箱の上に出
 for (const [width, height] of [[1280, 783], [700, 783]]) {
   test(`最大化中も、PICK UP は応援者トップと窓のボタンを隠さず、コメントは操作の案内に重ならない(${width}x${height})`, async ({ context }) => {
     test.setTimeout(120_000);
-    // フォロワーの多い人の札は、名前を引いたあとに遅れて付いて吹き出しが高くなる
+    // フォロワーの多い人の札は、名前を引いたあとに遅れて付く
     await context.route('https://nvapi.nicovideo.jp/v1/users/*', (route) => {
       const uid = Number(route.request().url().split('/').pop());
       return route.fulfill({ json: { meta: { status: 200 }, data: { user: { id: uid, nickname: `ユーザー${uid}`, icons: { small: '', large: '' }, followerCount: 25_000 } } } });
@@ -94,7 +94,7 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
     await page.locator('.nlsb-venue-maximize').evaluate((b) => b.click());
     await expect(page.locator('.nlsb-seats-hint')).toBeVisible();
 
-    // 席が下に隠れている人たちが書き続ける。読み上げは切ってあるので、PICK UP はコメントに合わせて替わり、高さも変わる
+    // 席が下に隠れている人たちが書き続ける。読み上げは切ってあるので、PICK UP はコメントに合わせて替わり、長い文では折り返して高くなる
     // コマごとに測る。書いてから描くまでの途中に当たることがあるので、2コマ続けて重なったものだけを数える
     await page.evaluate(() => {
       const w = /** @type {any} */ (window);
@@ -119,7 +119,7 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
     let onHint = 0;
     for (let i = 0; i < 24; i += 1) {
       const n = 400 + i;
-      rows.push({ id: `c${n}`, commentNo: String(n + 1), text: `下のほうの席から書いています ${i}`, liveId: LV, userId: String(100000 + 180 + i * 7), nickname: `ユーザー${180 + i * 7}`, capturedAt: Date.now() });
+      rows.push({ id: `c${n}`, commentNo: String(n + 1), text: `下のほうの席から書いています ${i}${i % 2 ? '。長い文になると折り返して、吹き出しの高さが変わります。それでも席や順位には重なりません' : ''}`, liveId: LV, userId: String(100000 + 180 + i * 7), nickname: `ユーザー${180 + i * 7}`, capturedAt: Date.now() });
       await save();
       await page.waitForTimeout(500);
       const r = await page.evaluate(() => {
@@ -138,7 +138,7 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
       await page.screenshot({ path: `${SHOTS}/maximized-${width}.png` });
     }
     await expect(page.locator('.nlsb-pickup')).toBeVisible();
-    // 最後に出た人の人数があとから届く。次の発言が無くても札が付いて、吹き出しが高くなる
+    // 最後に出た人の人数があとから届く。次の発言が無くても札が付く
     await expect(page.locator('.nlsb-pickup .nlsb-speech-count')).toBeVisible({ timeout: 60_000 });
     const drawn = await page.evaluate(() => /** @type {any} */ (window).pickupDrawn);
     console.log('[maximized] drawn', width, JSON.stringify(drawn));
@@ -155,3 +155,46 @@ for (const [width, height] of [[1280, 783], [700, 783]]) {
     await expect.poll(async () => (await overlap(page)).px, { timeout: 5_000 }).toBeLessThanOrEqual(0);
   });
 }
+
+test('PICK UP を会場の「動かす」の上に置いても、会場をつかんで動かせる', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await openInlineVenue(page);
+  await page.evaluate(() => {
+    const el = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    el.removeAttribute('data-empty');
+    el.querySelector('.nlsb-pickup__body').textContent = 'セブンでコーヒー買いなよ';
+    window.dispatchEvent(new Event('resize'));
+  });
+  const box = (/** @type {string} */ sel) => page.locator(sel).first().boundingBox();
+  const drag = async (/** @type {{x:number,y:number}} */ from, /** @type {{x:number,y:number}} */ to) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+  };
+  /** 「動かす」の真ん中を押したときに届く相手。 */
+  const atGrip = () => page.evaluate(() => {
+    const r = document.querySelector('.nlsb-move-grip').getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.className;
+  });
+  const middle = (/** @type {any} */ r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+
+  // PICK UP の左の余白をつかみ、「動かす」の真上に落とす
+  const p = await box('.nlsb-pickup');
+  const grip = middle(await box('.nlsb-move-grip'));
+  await drag({ x: p.x + 20, y: p.y + p.height / 2 }, { x: grip.x - 20, y: grip.y });
+  await expect.poll(atGrip).toBe('nlsb-move-grip');
+
+  // 会場をつかんで動かすと、会場が動く
+  const before = await box('.nlsb-seating');
+  await drag(grip, { x: grip.x + 60, y: grip.y + 40 });
+  await expect.poll(async () => Math.round((await box('.nlsb-seating')).x - before.x)).not.toBe(0);
+
+  // 会場のほうを PICK UP の下へ運んでも、離せば「動かす」が出ている
+  const up = middle(await box('.nlsb-pickup'));
+  await drag(middle(await box('.nlsb-move-grip')), up);
+  await expect.poll(atGrip).toBe('nlsb-move-grip');
+});

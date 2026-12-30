@@ -161,6 +161,14 @@ describe('sumTrendKpiTotals(v0.1.1728: 未観測の記録件数を率に混ぜ�
   it('★観測した 0 件は率に入れる(本当の 0 は劣化の材料になる)', () => {
     expect(sumTrendKpiTotals([{ recordedCount: 0, officialCount: 100 }]).ratePct).toBe(0);
   });
+  it('★B3: 公式が 0(まだ不明)の配信の記録は率に入れない(記録合計には入れる)', () => {
+    expect(
+      sumTrendKpiTotals([
+        { recordedCount: 500, officialCount: 0 },
+        { recordedCount: 100, officialCount: 1000 }
+      ])
+    ).toEqual({ recorded: 600, official: 1000, ratePct: 10 });
+  });
   it('観測済みが1つも無ければ ratePct は null', () => {
     expect(sumTrendKpiTotals([{ recordedCount: null, officialCount: 100 }]).ratePct).toBe(null);
     expect(sumTrendKpiTotals([]).ratePct).toBe(null);

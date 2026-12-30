@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "7f76c8c05ab21d5dfd45171201bc00f396018da0",
+  "base": "f51b0f8d6bc09ea5995360b23ae966755a9d8682",
+  "at": "2026-12-27T09:19:46+00:00",
+  "fixedBy": "claude",
+  "what": "記録が約10万件のニコ生で横の欄が固まるのを直す",
+  "why": "保存のたびに間引きなしで全体を描き直し、毎回全行を数え直していた",
+  "focus": "増分集計が毎回数えた答えと同じか・間引きで取りこぼす変化がないか",
+  "files": [
+    ".cross-review/20261227-59f9ce53.json",
+    ".pending-changelog/nico-big-record-freeze.md",
+    "src/extension/influenceMarks.js",
+    "src/extension/popup-entry.js",
+    "src/lib/bigRecordIncremental.test.js",
+    "src/lib/bigRecordYield.js",
+    "src/lib/bigRecordYield.test.js",
+    "src/lib/commentTimelineMirror.js",
+    "src/lib/inferBroadcasterUserIdFromComments.js",
+    "src/lib/laneAggregatesMemo.js",
+    "src/lib/liveCommenterStats.js",
+    "src/lib/popupRefreshRenderCadence.test.js",
+    "src/lib/selfWrittenStorageKeys.js",
+    "src/lib/selfWrittenStorageKeys.test.js",
+    "src/lib/storageTriggerPolicy.js",
+    "src/lib/storageTriggerPolicy.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

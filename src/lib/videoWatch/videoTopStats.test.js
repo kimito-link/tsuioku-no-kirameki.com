@@ -174,7 +174,7 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     document.body.innerHTML = videoTopStatsHtml(withGap);
     const subGap = document.querySelector('.nl-live-stat-sub--official')?.textContent || '';
     expect(subGap).not.toContain('待っていると自動で増える');
-    expect(subGap).toContain('一覧の最後まで読み込み済み');
+    expect(subGap).toContain('残り 24 件はページに出ていません');
 
     const withErr = buildYtVideoWatchCardModel({
       videoId: 'qDrbNNuRuHI',

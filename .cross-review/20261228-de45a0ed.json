@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "de45a0edde2e860fecf021d277878a7eade64748",
+  "base": "476b40d015c964d45376d3457244cef9fcece7bc",
+  "at": "2026-12-28T11:05:47+00:00",
+  "fixedBy": "claude",
+  "what": "診断ページの累計取得率を、記録と公式の両方が分かる配信だけで出す(comparableCaptureRate.js に集約)・開発モニタの記録/公式で100%超と負の未取り込みを正しく出す",
+  "why": "公式件数が未取得の配信の記録まで分子に入り取得率が実際より高く出ていた・丸めた値を文字にも使い記録超過が100.0%に見えていた",
+  "focus": "合算から外す条件(記録が有限・公式>0)・件数表示は全配信のまま残したか・推移の ratePct",
+  "files": [
+    ".pending-changelog/devmonitor-over-official.md",
+    ".pending-changelog/diag-capture-rate-comparable.md",
+    "src/lib/comparableCaptureRate.js",
+    "src/lib/comparableCaptureRate.test.js",
+    "src/lib/devMonitorViz.js",
+    "src/lib/devMonitorViz.test.js",
+    "src/lib/failOpenGuardCensus.test.js",
+    "src/lib/healthCells.js",
+    "src/lib/healthCells.test.js",
+    "src/lib/statusFormat.js",
+    "src/lib/statusFormat.test.js",
+    "src/lib/statusMindmapModel.js",
+    "src/lib/statusMindmapModel.test.js",
+    "src/lib/statusTrend.js",
+    "src/lib/statusTrend.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

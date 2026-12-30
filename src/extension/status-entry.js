@@ -228,7 +228,8 @@ import { buildLiveHealth, scoreToDots } from '../lib/liveHealthScore.js';
 import { runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpTimeout.js';
 import { collectOtherServicesDump, withOtherServiceTabs } from './statusOtherServicesDump.js';
 import { disablePhonePost, enablePhonePost, forgetPhonePostKey, readPhonePostKey, startPhonePostRelay } from './phonePostRelay.js';
-import { buildPublishBody, deleteDeviceOnServer, forgetDeviceCred, getPublishCredentials, maybeRegisterDevice, refreshDeviceCredCache, rotateDeviceViewToken, shouldForgetDeviceCred } from './statusDeviceCred.js';
+import { buildPublishBody, deleteDeviceOnServer, followPublishSettings, forgetDeviceCred, getPublishCredentials, maybeRegisterDevice, refreshDeviceCredCache, rotateDeviceViewToken, shouldForgetDeviceCred } from './statusDeviceCred.js';
+import { parseUploadConfig } from '../lib/devicePublishCredentials.js';
 import { buildSmartphoneCard } from './statusSmartphoneCard.js';
 import { disableFanLink, enableFanLink, readFanToken } from './fanLinkClient.js';
 /*
@@ -317,6 +318,7 @@ const WATCH_SNAPSHOT_PREFIX = 'nls_watch_snapshot_';
 
 /** 同意フラグのメモリキャッシュ。判定は同期で行うため(コアreadを増やさない)。 */
 let _webPublishOptIn = false;
+let _webPublishOffNotSaved = false; // OFF にしたのに保存できなかった(次に開くと ON に戻る)
 
 /** 同意フラグを storage から読み直してキャッシュする(失敗時は false=送らない側に倒す)。 */
 async function refreshWebPublishOptInCache() {
@@ -348,17 +350,21 @@ async function refreshWebPublishOptInCache() {
   return _webPublishOptIn;
 }
 
-/** 同意フラグを保存してキャッシュも更新する。 */
+/** 同意フラグを保存してキャッシュも更新する。OFF なら、保存できなくてもサーバーのデータは消す。 */
 async function setWebPublishOptIn(next) {
   const value = next === true;
   _webPublishOptIn = value;
-  try {
-    await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value });
-    if (!value) await disablePhonePost(getPublishCredentials(getUploadConfig())); // v0.1.1734: スマホからのコメントも止める
-    if (!value) await disableFanLink(getPublishCredentials(getUploadConfig())); // v0.1.1823: ファンへの公開も止める
-    if (!value) await deleteDeviceOnServer(getUploadConfig().appOrigin); // v0.1.1731: 同意 OFF=サーバーの利用者データも消す(v0.1.1732: 消し終わってから画面に出す)
-  } catch {
-    /* best-effort: 保存に失敗してもキャッシュは反映済み(次回起動で既定OFFに戻る=安全側) */
+  const saved = await chrome.storage.local.set({ [KEY_WEB_PUBLISH_OPT_IN]: value })
+    // 空きが無くて書けないときも、消すことはできる(無い=OFF)。ほかの画面の送信担当にも伝わる
+    .catch((e) => (value ? Promise.reject(e) : chrome.storage.local.remove(KEY_WEB_PUBLISH_OPT_IN)))
+    .then(() => true, () => false);
+  _webPublishOffNotSaved = !value && !saved;
+  if (_webPublishOffNotSaved) _lastLivesSig = ''; // 保存を待つ間に作り直されたカードにも知らせを出す
+  if (!value) {
+    const cfg = getUploadConfig();
+    await disablePhonePost(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1734: スマホからのコメントも止める
+    await disableFanLink(getPublishCredentials(cfg)).catch(() => {}); // v0.1.1823: ファンへの公開も止める
+    await deleteDeviceOnServer(cfg.appOrigin).catch(() => {}); // v0.1.1731: 同意 OFF=サーバーの利用者データも消す(v0.1.1732: 消し終わってから画面に出す)
   }
   return value;
 }
@@ -623,10 +629,10 @@ async function bootstrap() {
   const urlEl = document.getElementById('statusPageUrl');
   if (urlEl) urlEl.textContent = location.href;
 
-  // ★v0.1.1242(BLOCKING-1): WEB公開の同意フラグを最初に読む(既定OFF)。
-  //   これより前に自動送信が走ることはない(maybeAutoPublishStatusSnapshot は
-  //   描画のたびに呼ばれるが、キャッシュ初期値 false=送らない側に倒れている)。
-  await refreshWebPublishOptInCache();
+  // ★v0.1.1242(BLOCKING-1): WEB公開の同意フラグを最初に読む(既定OFF)。これより前に自動送信が走ることはない(初期値 false)。
+  //   読んだあとに別の画面で切られても、開いたままの送信担当がすぐ止まるようにする。
+  const noticedOptIn = followPublishSettings({ getDefaultOrigin: () => getUploadConfig().appOrigin, onUploadConfig: (raw) => { _uploadConfigCache = parseUploadConfig(raw, DEFAULT_APP_ORIGIN); }, onOptIn: (on) => { _webPublishOptIn = on; if (!on) void _phoneVoice.tick({ wanted: false }); } });
+  await refreshWebPublishOptInCache(); _webPublishOptIn = noticedOptIn() ?? _webPublishOptIn; // 読んでいるあいだに届いた変更のほうが新しい
   // ★v0.1.1245: 共有キーを storage から読む(ビルドに焼き込まない)。
   //   キャッシュ初期値は未設定なので、これより前に送信やURL提示が走ることはない。
   await refreshUploadConfigCache();
@@ -3293,6 +3299,7 @@ function buildAutoPublishConsentToggle() {
     optedIn: _webPublishOptIn === true,
     getCreds: () => getPublishCredentials(getUploadConfig()),
     setOptIn: (next) => setWebPublishOptIn(next),
+    offNotSaved: () => _webPublishOffNotSaved,
     registerNow: () => maybeRegisterDevice({ optedIn: _webPublishOptIn === true, uploadCfg: getUploadConfig() }),
     rotate: rotateDeviceViewToken,
     phonePost: { readKey: readPhonePostKey, enable: () => enablePhonePost(getPublishCredentials(getUploadConfig())), disable: () => disablePhonePost(getPublishCredentials(getUploadConfig())), forget: forgetPhonePostKey }, // v0.1.1734
@@ -3702,6 +3709,8 @@ async function seedShareKeysFromLocalFile() {
 
 /** storage から共有キーを読み直してキャッシュする(失敗時は未設定=公開機能を出さない側に倒す)。 */
 async function refreshUploadConfigCache() {
+  const before = _uploadConfigCache;
+  let read;
   try {
     // ★v0.1.1371: boot で await されるので必ず有界化する(理由は
     //   refreshWebPublishOptInCache のコメント参照=storage stall で init が止まり白紙になる)。
@@ -3709,28 +3718,19 @@ async function refreshUploadConfigCache() {
       () => chrome.storage.local.get(KEY_STATUS_UPLOAD_CONFIG),
       BOOT_STORAGE_TIMEOUT_MS
     );
-    const raw = bag?.[KEY_STATUS_UPLOAD_CONFIG];
-    const src = raw && typeof raw === 'object' ? raw : {};
-    _uploadConfigCache = {
-      ingestKey: String(src.ingestKey || '').trim(),
-      viewToken: String(src.viewToken || '').trim(),
-      appOrigin: String(src.appOrigin || '').trim() || DEFAULT_APP_ORIGIN
-    };
+    read = parseUploadConfig(bag?.[KEY_STATUS_UPLOAD_CONFIG], DEFAULT_APP_ORIGIN);
   } catch {
     // fail-closed: 読めないなら未設定扱い(送信もURL提示もしない)
-    _uploadConfigCache = { ingestKey: '', viewToken: '', appOrigin: DEFAULT_APP_ORIGIN };
+    read = parseUploadConfig(null, DEFAULT_APP_ORIGIN);
   }
+  // 読んでいるあいだに変更が届いていたら、読んだ値は古い
+  if (_uploadConfigCache === before) _uploadConfigCache = read;
   return _uploadConfigCache;
 }
 
 /** 共有キーを保存してキャッシュも更新する。空文字で保存すれば公開機能を無効化できる。 */
 async function setUploadConfig(next) {
-  const src = next && typeof next === 'object' ? next : {};
-  const value = {
-    ingestKey: String(src.ingestKey || '').trim(),
-    viewToken: String(src.viewToken || '').trim(),
-    appOrigin: String(src.appOrigin || '').trim() || DEFAULT_APP_ORIGIN
-  };
+  const value = parseUploadConfig(next, DEFAULT_APP_ORIGIN);
   _uploadConfigCache = value;
   try {
     await chrome.storage.local.set({ [KEY_STATUS_UPLOAD_CONFIG]: value });
@@ -3770,7 +3770,7 @@ let _publishGzipOk = false;
 let _phoneVoiceTarget = null;
 const _phoneVoice = createPcPhoneVoice(() => _phoneVoiceTarget);
 /** v0.1.1757: サーバーに Ably のキーがあり、スマホが見ている間だけ、新着を3秒ごとにまとめて送る。 */
-const _liveEvents = createPcLiveEvents(() => _phoneVoiceTarget);
+const _liveEvents = createPcLiveEvents(() => _phoneVoiceTarget, () => _webPublishOptIn === true);
 async function uploadStatusSnapshot() {
   const creds = getPublishCredentials(getUploadConfig()); // v0.1.1731: 共有キー優先・無ければ利用者ごとの鍵
   if (!creds) {
@@ -3807,7 +3807,7 @@ async function uploadStatusSnapshot() {
     _phoneViewingUntilMs = ack.viewingUntilMs;
     _publishGzipOk = ack.gzipOk;
     _phoneVoiceTarget = { creds, ingestUrl };
-    void _phoneVoice.tick({ wanted: ack.voiceWanted, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows, rowsLiveId: jsonBlob.commentTimelineMirror?.liveId });
+    void _phoneVoice.tick({ wanted: ack.voiceWanted && _webPublishOptIn === true, liveId: sentLiveId, rows: jsonBlob.commentTimelineMirror?.rows, rowsLiveId: jsonBlob.commentTimelineMirror?.liveId });
     _liveEvents.onAck(ack);
     recordLiveviewPublishOutcome({ ok: true, httpStatus: res.status, at: Date.now() });
     persistLiveviewPublishOutcome({ ok: true, httpStatus: res.status, liveId: sentLiveId });

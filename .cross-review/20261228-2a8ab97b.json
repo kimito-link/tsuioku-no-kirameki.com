@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "2a8ab97b823f23ef8d1fccf3d59892f31b48212e",
+  "base": "1a0dba466787f5b0d04715b2f489e0066415c35d",
+  "at": "2026-12-28T09:40:33+00:00",
+  "fixedBy": "claude",
+  "what": "自動バックアップの控えで IDB と chrome.storage の行を重ねる決まりを、POP と同じ mergeCommentDbRowsWithLocal(同じコメントは buildDedupeKey)にする",
+  "why": "background.js の手書きの写しが番号の無い行を秒で決めていて、同じ匿名コメントが2件入り、同じ秒の別のコメントが1件消えた",
+  "focus": "SW の importScripts で束が読めないときの動き・前の鍵で入った IDB の行との重なり",
+  "files": [
+    ".pending-changelog/sw-backup-same-comment-key.md",
+    "extension/background.js",
+    "scripts/build.mjs",
+    "src/extension/comment-merge-sw-entry.js",
+    "src/lib/autoBackupReadsBothStores.test.js",
+    "src/lib/mergeCommentDbRowsWithLocal.js",
+    "src/lib/popupReadsBothStores.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -1,0 +1,71 @@
+{
+  "reviewedSha": "ab1a300ec61605966e3cb71f80448532ab9b8560",
+  "base": "809750f463970d45a1f92d70a07d037c68be63b7",
+  "at": "2026-12-27T21:28:04+00:00",
+  "fixedBy": "claude",
+  "what": "Instagram の会場と横の欄に書く欄を出す・リールのコメントを読む・YouTube の金額の出ないギフトを出す・番号があとから分かる配信とギフトを抜けなく記録する",
+  "why": "Instagram は会場と横の欄でコメントを書けず、リールはコメントが並ばなかった。YouTube は 0pt のギフトを表示側が捨て、番号があとから分かると記録を止めていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/ig-compose.md",
+    ".pending-changelog/yt-gift-picture.md",
+    "extension-youtube/content-chat-main.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "extension-youtube/src/ytGiftToNico.js",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/extension/igPostFeed.js",
+    "src/extension/igPostFeed.test.js",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueLoadingSign.js",
+    "src/extension/venueLoadingSign.test.js",
+    "src/extension/venueSpeechGiftsCss.js",
+    "src/extension/venueVideoGrid.js",
+    "src/extension/viewerBehaviorBoardPaint.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/commentTopics.js",
+    "src/lib/commentTopics.test.js",
+    "src/lib/giftHistoryMirror.js",
+    "src/lib/giftHistoryMirror.test.js",
+    "src/lib/giftHistoryViewModel.js",
+    "src/lib/giftThrowLedgerTableHtml.js",
+    "src/lib/instagram/igReelComments.js",
+    "src/lib/kokenGiftHistoryApi.js",
+    "src/lib/platform/venueGiftUnit.js",
+    "src/lib/venueGiftThrowsForUser.js",
+    "src/lib/venueGiftThrowsForUser.test.js",
+    "src/lib/venueStandaloneCompose.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoCommentPost.js",
+    "src/lib/videoWatch/videoCommentPost.test.js",
+    "src/lib/videoWatch/videoPanelCompose.js",
+    "src/lib/videoWatch/videoPanelCompose.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/youtube/ytZeroPtGiftLabel.js",
+    "src/lib/youtube/ytZeroPtGiftLabel.test.js",
+    "tests/e2e/instagram-post.spec.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tests/e2e/mic-voice-input.spec.js",
+    "tests/e2e/youtube-replay-to-live.spec.js",
+    "tests/e2e/yt-chat-recording.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この差分では頼み直していない。同じ日の前の差分で会社PC の cross_review.py に頼んだとき、本物の画面の控え(11件)があるこのリポでは役に頼まない決まりで呼ばれなかった"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

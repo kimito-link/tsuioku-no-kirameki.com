@@ -20,6 +20,7 @@ import { setNicoAnonymousEnabled } from '../../src/lib/nicoAnonymousDisplay.js';
 import { setPersonDisplayResolver, setPersonFaceResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
 import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
+import { createYtTopFanRest } from './ytTopFanRest.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPeople, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
@@ -36,7 +37,7 @@ import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytRowCa
 import { buildGiftThrowLedgerTableSectionHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, giftUnitForLane, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
-import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
+import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { buildYtChannelUrl } from '../../src/lib/youtube/ytChannelUrl.js';
 import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl.js';
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
@@ -48,7 +49,7 @@ import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/vid
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { platformOfRecordKey } from '../../src/lib/platform/recordKeyPlatform.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
-import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
+import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl, ytEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
 import { buildYtGiftBags } from './ytGiftToNico.js';
 import { ytCommentSendReasonText } from '../../src/lib/youtube/ytCommentSendReason.js';
 import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
@@ -59,14 +60,16 @@ import { ytLocalAssetUrlFor } from './ytLocalAssetUrls.js';
 import { buildZeroPtSenderLabels, isZeroPtCountText } from '../../src/lib/youtube/ytZeroPtGiftLabel.js';
 import { YT_LAST_STREAM_URL_KEY } from './pfLastStreamUrl.js';
 import { readYtPanelStreamKey, readYtPanelSite, ytPanelSiteOfUrl } from '../../src/lib/youtube/ytPanelRoute.js';
-import { recordingKeyForPanelStream, streamKeyMatchesPanel } from '../../src/lib/youtube/ytPanelExportTarget.js';
+import { recordingKeyForPanelStream, resolvePanelStreamKey, streamKeyMatchesPanel, videoIdForPendingLiveKey } from '../../src/lib/youtube/ytPanelExportTarget.js';
 import { noWatchHintFor } from '../../src/lib/platform/noWatchHint.js';
 import { mediaKitWordingPlatformId, rewriteForeignWording } from '../../src/lib/platform/platformMetrics.js';
 import { callerNameFromStack, createPanelStreamDiag, panelStreamDiagContext, serviceOfStreamKey, YT_PANEL_STREAM_DIAG_KEY_PREFIX } from '../../src/lib/youtube/ytPanelStreamDiag.js';
 import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js';
+import { pickStreamsToRelease } from '../../src/lib/youtube/ytHeldStreams.js';
 import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
+import { readVideoCardOf } from '../../src/lib/videoWatch/readSavedVideoCard.js';
 import { VIDEO_WATCH_CARD_KEYS, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { isTtFeedVideoOfTab } from '../../src/lib/tiktok/ttFeedVideo.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardReadComments, videoCardViewCount, videoCardWrapForKey, videoRecordedCountHint } from '../../src/lib/youtube/ytVideoWatchCard.js';
@@ -83,7 +86,6 @@ import { watchPlatformMetricChrome } from '../../src/lib/platform/platformMetric
 import { requestWatchFrameCapture } from '../../src/lib/platform/watchFrameCapture.js';
 import { createEventStandingController } from './ytEventStanding.js';
 import { influenceMarks } from '../../src/extension/influenceMarks.js';
-import { createInfluenceBadge } from '../../src/lib/influenceBadge.js';
 import { SUB_BOARD_KEY_PREFIX, subBoardToNicoadApiValue, subBoardLaneWording, subBoardCelebrationWording } from '../../src/lib/platform/platformSubBoard.js';
 // v0.1.2250: ニコ生以外の画面では、数字の ID からニコの顔 URL を組まない(Twitch・Kick の数字 ID を 404 の白丸にしない)
 setNicoUidAvatarGuessEnabled(false);
@@ -294,7 +296,7 @@ export function mapTab(tab) {
     return tab;
   }
   // 横の欄は一つの配信を焼いて開く。別のサービスのタブをニコ生の視聴タブに見せると、書き出しがそちらになる。
-  if (PANEL_STREAM_KEY && !streamKeyMatchesPanel(PANEL_STREAM_KEY, vid)) return tab;
+  if (PANEL_STREAM_KEY && !streamKeyMatchesPanel(PANEL_STREAM_KEY, vid, knownSummaries)) return tab;
   if (!panelSiteAccepts(vid)) return tab;
   const lv = pseudoLvForVideoId(vid);
   return { ...tab, url: `https://live.nicovideo.jp/watch/${lv}`, pendingUrl: undefined, __ytUrl: url };
@@ -327,22 +329,7 @@ function newestKeyForChannel(keyHead, login) {
  */
 export function videoIdForYtHandleLive(url, summaries) {
   // /@名前/live・/名前/live・/c/名前/live・/channel/UC…/live のどれでも(YouTube が古い形へ送り直すことがある)
-  const path = ytHandleLivePath(String(url || ''));
-  if (!path) return '';
-  let best = '';
-  let bestAt = -1;
-  const bag = summaries && typeof summaries === 'object' ? summaries : {};
-  for (const [key, sum] of Object.entries(bag)) {
-    if (!/^[A-Za-z0-9_-]{11}$/.test(key)) continue;
-    const stored = ytHandleLivePath(sum?.sourceUrl);
-    if (!stored || stored !== path) continue;
-    const at = Number(sum?.viewersReadAt || sum?.updatedAt || 0);
-    if (at >= bestAt) {
-      bestAt = at;
-      best = key;
-    }
-  }
-  return best;
+  return videoIdForPendingLiveKey(ytHandleLivePendingKey(String(url || '')), summaries);
 }
 
 /**
@@ -532,6 +519,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
   const emotes = Array.isArray(r?.emotes)
     ? r.emotes.filter((e) => e && isEmoteName(e.name) && isSafeEmoteUrl(e.url)).slice(0, 40)
     : [];
+  noteYtEmotes(lv, emotes);
   return {
     id: String(r?.id || r?.pk || `yt${i}`),
     liveId: lv,
@@ -766,7 +754,13 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
         const fromCard = videoCardFactCount(videoCardWrap, videoId, 'followers');
         const count = fromCard ?? (typeof latest?.count === 'number' && Number.isFinite(latest.count) ? Math.floor(latest.count) : null);
         const raw = fromCard == null && typeof latest?.raw === 'string' ? latest.raw : '';
-        return count != null ? { followerCount: count, ...(raw ? { followerRaw: raw } : {}) } : {};
+        // ページが縮めて書いている人数の標本。会場の帯とレポートも横の欄と同じ「4.42万人」にする(roundedPeopleText)
+        const cardSample = videoCardWrapForKey([videoCardWrap], videoId)?.card?.broadcasterCount;
+        const sample = [cardSample, latest].find((x) => x?.rounded === true);
+        return {
+          ...(count != null ? { followerCount: count, ...(raw ? { followerRaw: raw } : {}) } : {}),
+          ...(sample ? { broadcasterCount: sample } : {}),
+        };
       })(),
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
@@ -984,6 +978,17 @@ function isWatchedByThisScreen(lv) {
   if (!recentlyAskedLvs.size) return true; // まだ何も聞かれていない(開いた直後)は従来どおり
   const at = recentlyAskedLvs.get(lv);
   return at != null && Date.now() - at < RECENT_ASK_MS;
+}
+/** 前に見た配信の全行を手放す(選び方は ytHeldStreams.js)。並びの番号(stableOrderByLv)は、戻ったときに読み上げが新着と取り違えないよう残す。 */
+function releaseOldStreams() {
+  const rowsOf = (/** @type {string} */ lv) => inPageCommentCache.get(videoIdForPseudoLv(lv))?.byPk.size || 0;
+  for (const lv of pickStreamsToRelease(recentlyAskedLvs, rowsOf, Date.now())) {
+    const vid = videoIdForPseudoLv(lv);
+    if (inPageReading.has(vid) || commentsCache.get(lv)?.done === false) continue; // 読んでいる途中
+    for (const m of [commentsCache, lastFullAnswered, builtMemo, everBuiltLvs, recentlyAskedLvs]) m.delete(lv);
+    inPageCommentCache.delete(vid);
+    supportTallyByVid.delete(vid); // 控えの番号が振り直しになるので、数えた合計も一緒に外す
+  }
 }
 /** @type {(lv: string, reason: string) => void} 知らせる口(storage の見張りを付けたところで差し替わる) */
 let announceLastWatch = () => {};
@@ -1595,6 +1600,8 @@ setYtLvMetaResolver((lv) => {
     platform: plat?.id || 'youtube',
     channelId: String(sum?.broadcasterChannelId || ''),
     key,
+    // コメント記録の章の「URL」(疑似 lv から作ったニコ生の住所を出さない・reportPseudoLvWatchUrl.js)
+    watchUrl: watchUrlForStreamKey(key),
   };
 });
 // 「ギフト貢献度」の欄に入れたのが YouTube のトップファン(XP)か、スパチャの合計の順位(pt)か。言葉の直しを切り替える。
@@ -1783,7 +1790,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     // 動画のカードだけがある動画・録画(ライブとして記録していない)も、疑似 lv から元のページへ戻せるようにする
     for (const k of VIDEO_WATCH_CARD_KEYS) {
       const key = bag?.[k]?.card?.platform === 'niconico' ? '' : videoCardKey(bag?.[k]);
-      if (key) pseudoLvForVideoId(key);
+      if (key) noteYtEmotes(pseudoLvForVideoId(key), bag[k].card?.behavior?.emotes);
     }
     if ((!list || list.includes(KEY_YT_SUMMARIES)) && knownSummaries && Object.keys(knownSummaries).length) {
       bag[KEY_YT_SUMMARIES] = knownSummaries;
@@ -1828,6 +1835,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           if (await staleFrameHold.wait(isOtherServiceThanPanel(lv))) shimDiag.staleFrameHeld = staleFrameHold.heldCount();
           lastAskedLv = lv;
           recentlyAskedLvs.set(lv, Date.now());
+          releaseOldStreams();
           shimDiag.commentGets += 1;
           // ★v0.1.1978: 横の欄の軽量読み(テールと件数の控えを一緒に聞く)には、最初の組み立てが終わるまでテールを待たせない。
           //   待たせると件数の控えまで一緒に遅れ、popup は 900ms×4回の時間切れで何も受け取れなかった。
@@ -2032,13 +2040,18 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
   };
 
   if (real.tabs) {
+  /** @param {any} tab */
+  const isVideoPageTab = (tab) => Boolean(vodPageHrefFromPageKey(videoIdentityFromUrl(withFeedVideo(tab)?.url)?.key || ''));
   /** @param {Function} fn */
   const wrapTabsFn = (fn) => {
     return (/** @type {any[]} */ ...args) => {
       const cb = typeof args[args.length - 1] === 'function' ? args.pop() : null;
-      const p = Promise.resolve(fn.apply(real.tabs, args)).then((res) =>
-        Array.isArray(res) ? res.map(mapTab) : mapTab(res),
-      );
+      const p = Promise.resolve(fn.apply(real.tabs, args)).then(async (res) => {
+        if (!Array.isArray(res)) return mapTab(res);
+        // 前面が一覧のとき、別のタブで開いたままの動画・投稿を「見ている配信」に数えない(2026-12-29 りんく: プロフィールに別の投稿の187件が出た)
+        const skipVideos = Boolean(PANEL_SITE) && !PANEL_STREAM_KEY && res.some(isVideoPageTab) && (await frontIsListPage());
+        return res.map((tab) => (skipVideos && isVideoPageTab(tab) ? tab : mapTab(tab)));
+      });
       if (cb) {
         p.then(cb, () => cb(undefined));
         return undefined;
@@ -2111,7 +2124,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         const cardWrap = sum?.contentKind === 'live' || sum?.isLive === true
           ? null
           : await Promise.resolve(real?.storage?.local?.get?.([...VIDEO_WATCH_CARD_KEYS]))
-              .then((/** @type {any} */ b) => videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid))
+              .then((/** @type {any} */ b) => readVideoCardOf(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid, real?.runtime))
               .catch(() => null);
         // 先に記録を読む(アーカイブかどうか・配信者の UC… が記録から分かるため)
         const gifts = await buildGiftBagsForLv(pseudoLvForVideoId(vid), sum).catch(() => undefined);
@@ -2218,6 +2231,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           /* no-op */
         }
       }
+    };
+    /** /@名前/live で開いた横の欄は、最初の記録で動画 id が決まる。決まったら知らせて、その記録へ切り替える */
+    const announcePinnedLive = () => {
+      const key = resolvePanelStreamKey(PANEL_STREAM_KEY, knownSummaries);
+      if (key !== PANEL_STREAM_KEY) announceLastWatch(pseudoLvForVideoId(key.slice(3)), 'resolve');
     };
     /** @type {Map<string, string>} lv → 最後に知らせた記録の「件数:最後のid」 */
     const lastNotified = new Map();
@@ -2358,6 +2376,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (!lastAnnouncedLv && !lvToFollow() && panelSiteAccepts(vid)) announceLastWatch(lvOf, 'newest');
         // 配信の最初の記録より先に開いた画面は、部屋の仮のキー(末尾 .00000)を見ている。本物のキーが決まったら知らせ直す
         if (lastAnnouncedLv) announceLastWatch(lvToFollow(), 'resolve');
+        announcePinnedLive();
         if (!isWatchedByThisScreen(lvOf)) {
           panelDiag.notify(false);
           continue;
@@ -2374,6 +2393,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       // 0.1.1948: 記録の更新で「最後に見た配信が変わった」とは知らせない(裏のタブの記録で別の配信へ飛ばない・PC 計測 1946: 362回)。
       //   例外は1つ: いま見ている部屋の引き当てが変わったとき(記録の無かった部屋が配信を始めた=仮のキー→本物のキー)
       if (lastAnnouncedLv) announceLastWatch(lvToFollow(), 'resolve');
+      announcePinnedLive();
       for (const vid of Object.keys(next)) {
         if (prev[vid] && Number(prev[vid].updatedAt || 0) === Number(next[vid]?.updatedAt || 0)) continue;
         // 0.1.1953: この画面が見ていない配信の記録は組み立てない(裏のタブの全件を IndexedDB から毎回組み、
@@ -2552,6 +2572,17 @@ export function ytDropEmptyIdTag(text) {
   });
 }
 
+/**
+ * 文字で出ているニコニコのユーザーページの住所(疑似ID)を、その人の本当のページに戻す。
+ *   番号だけを直すと「nicovideo.jp/user/@名前」という無い住所が残った(レポートの配信者プロフィール・2026-12-30)。
+ * @param {string} text
+ */
+export function ytFixPseudoUserUrlText(text) {
+  return String(text).replace(/https?:\/\/(?:www\.)?nicovideo\.jp\/user\/(8\d{9})(?!\d)/g, (all, uid) => (
+    ytKeyForNumericUid(uid) ? ytChannelUrlForNumericUid(uid) || ytLabelForUid(uid) : all
+  ));
+}
+
 // 疑似 lv(lv9…)の放送 URL・番号は YouTube の動画に戻す(分かる配信だけ)。
 const PSEUDO_WATCH_URL_RE = /https?:\/\/live\.nicovideo\.jp\/watch\/(lv9\d{11})/g;
 const PSEUDO_LV_RE = /\blv9\d{11}\b/g;
@@ -2714,7 +2745,7 @@ function fixTextNode(node) {
   let next = screenWording(v, { rewrite: !inRecordedText(node) }); // ニコニコの言葉 → YouTube(Twitch・Kick)の言葉(決まった文言だけ)
   if (/ID[:：]\s?8\d{9}/.test(next)) next = ytDropEmptyIdTag(next);
   if (subBoardShown) next = subBoardCelebrationWording(next, subBoardShown);
-  if (/8\d{9}/.test(next)) next = next.replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) : uid));
+  if (/8\d{9}/.test(next)) next = ytFixPseudoUserUrlText(next).replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) : uid));
   if (/lv9\d{11}/.test(next)) next = ytFixPseudoLvText(next);
   // 額の pt を、そのサービスのギフトの単位に(ツイキャスは🍡スコア。YouTube のスーパーチャットは円に直した額なので円)
   if (/pt|ポイント/.test(next)) {
@@ -3083,7 +3114,7 @@ function ytFixHtmlString(html) {
     doc.querySelectorAll('[data-search]').forEach((el) => {
       const v = String(el.getAttribute('data-search') || '');
       let next = /lv9\d{11}/.test(v) ? ytFixPseudoLvText(v) : v;
-      if (/8\d{9}/.test(next)) next = next.replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) || uid : uid));
+      if (/8\d{9}/.test(next)) next = ytFixPseudoUserUrlText(next).replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) || uid : uid));
       if (next !== v) el.setAttribute('data-search', next);
     });
     const doctype = /^\s*<!doctype[^>]*>/i.exec(html);
@@ -3120,25 +3151,8 @@ function scheduleTopFanRest() {
     ensureTopFanRest();
   }, 0);
 }
-// 顔の絵が無い(トップファンの画面がまだ絵を読み込んでいない・読み込みに失敗した)ときは、YouTube と同じく頭文字の丸を出す
-/** @param {string} url @param {string} name */
-function ytFaceOrLetter(url, name) {
-  const wrap = document.createElement('span');
-  const letter = (String(name || '').replace(/^@/, '').trim().charAt(0) || '?').toUpperCase();
-  let hue = 0;
-  for (const ch of String(name || '')) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  wrap.textContent = letter;
-  wrap.style.cssText = `width:22px;height:22px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:hsl(${hue} 45% 50%);overflow:hidden;position:relative;`;
-  if (/^https:\/\//.test(url)) {
-    const img = document.createElement('img');
-    img.alt = '';
-    img.src = url;
-    img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
-    img.addEventListener('error', () => img.remove(), { once: true });
-    wrap.appendChild(img);
-  }
-  return wrap;
-}
+/** @type {ReturnType<typeof createYtTopFanRest> | null} */
+let topFanRest = null;
 
 // 投げ一覧: ニコ生版の表は pt が 0 の行を出さない(ニコ生のギフトには必ず pt がある)。YouTube の「ギフト」
 //   (ジュエルのスタンプ)は金額が画面に出ないので落ちていた(見出し4件・表2行)。YouTube 版だけ、ニコ生版と同じ
@@ -3180,15 +3194,17 @@ function ytDecorateLedger(root) {
 }
 
 /**
- * 「この番組へのギフト履歴」の送り主カードで、金額の出ない応援(YouTube のギフト・メンバーシップギフト等)だけの人は
- *   「0pt」ではなく何を送ったかを出し、ホバーで中身が分かるようにする(ytZeroPtGiftLabel.js)。
+ * 「この番組へのギフト履歴」と合計順の送り主カードで、金額の出ない応援(YouTube のギフト・メンバーシップギフト等)だけの人は
+ *   「0円」ではなく何を送ったかを出し、ホバーで中身が分かるようにする(ytZeroPtGiftLabel.js)。
  */
 function ytLabelZeroPtGiftCards() {
-  const body = document.getElementById('northStarLaneBody-giftHistory');
-  if (!body || !zeroPtGifts.length) return;
+  if (!zeroPtGifts.length) return;
   const labels = buildZeroPtSenderLabels(allThrowHistory);
   if (!labels.size) return;
-  body.querySelectorAll('[role="listitem"]').forEach((line) => {
+  // 合計順の欄は、公式の順位表を出しているとき(XP など)は触らない
+  const official = screenPlatform() ? platformOfficial : kokenIsTopFans;
+  const lanes = official ? ['giftHistory'] : ['giftHistory', 'contributionRanking'];
+  document.querySelectorAll(lanes.map((lane) => `#northStarLaneBody-${lane} [role="listitem"]`).join()).forEach((line) => {
     const countEl = line.querySelector('.nl-top-support-rank__count');
     if (!countEl || !isZeroPtCountText(countEl.textContent)) return;
     const name = String(line.querySelector('.nl-top-support-rank__name')?.textContent || '').trim();
@@ -3235,56 +3251,15 @@ function ensureZeroPtGifts() {
 function ensureTopFanRest() {
   ensureZeroPtGifts();
   const body = document.getElementById('northStarLaneBody-contributionRanking');
-  const old = document.getElementById('yt-topfan-rest');
-  const rows = kokenIsTopFans ? topFanRestRows : [];
-  if (!body || !rows.length || !body.querySelector('img, [class*="thumb"]')) {
-    if (old) old.remove();
-    return;
+  const rows = kokenIsTopFans && body?.querySelector('img, [class*="thumb"]') ? topFanRestRows : [];
+  if (!topFanRest) {
+    if (!rows.length) return;
+    topFanRest = createYtTopFanRest({
+      markFor: (person) => influenceMarks().markFor(person),
+      onMarksChange: (fn) => influenceMarks().subscribe(fn),
+    });
   }
-  const sig = rows.map((r) => `${r.rank}:${r.name}:${r.contribution}`).join('|');
-  if (old && old.parentElement === body && old.getAttribute('data-sig') === sig) return;
-  const wasOpen = !!(old && /** @type {HTMLDetailsElement} */ (old).open);
-  if (old) old.remove();
-  const det = document.createElement('details');
-  det.id = 'yt-topfan-rest';
-  det.setAttribute('data-sig', sig);
-  det.open = wasOpen;
-  det.style.cssText = 'margin:8px 4px 2px;font-size:12px;';
-  const sum = document.createElement('summary');
-  sum.textContent = `11位から下（${rows.length}人）`;
-  sum.style.cssText = 'cursor:pointer;color:#2563eb;';
-  det.appendChild(sum);
-  const ol = document.createElement('ol');
-  ol.style.cssText = 'list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 10px;';
-  for (const r of rows) {
-    const li = document.createElement('li');
-    li.style.cssText = 'display:flex;align-items:center;gap:6px;min-width:0;';
-    const rank = document.createElement('span');
-    rank.textContent = String(r.rank || '');
-    rank.style.cssText = 'width:22px;text-align:right;color:#64748b;flex:none;';
-    li.appendChild(rank);
-    const name = String(r.name || '');
-    li.appendChild(ytFaceOrLetter(String(r.thumbnailUrl || ''), name));
-    const a = document.createElement('a');
-    a.textContent = name;
-    const url = buildYtChannelUrl(name);
-    if (url) {
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-    }
-    a.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;color:inherit;';
-    li.appendChild(a);
-    const tag = createInfluenceBadge(document, influenceMarks().markFor({ handle: name }), 'line');
-    if (tag) li.appendChild(tag);
-    const xp = document.createElement('span');
-    xp.textContent = `${Number(r.contribution || 0).toLocaleString('ja-JP')} XP`;
-    xp.style.cssText = 'color:#64748b;flex:none;';
-    li.appendChild(xp);
-    ol.appendChild(li);
-  }
-  det.appendChild(ol);
-  body.appendChild(det);
+  topFanRest.paint(body, rows);
 }
 
 function startDomFixer() {
@@ -3319,25 +3294,33 @@ function hideNicoOnlyParts() {
   st.textContent = '.nl-nameplate-inline, .nl-record-sub:has(#nameplateOnBtn) { display: none !important; }';
   (document.head || document.documentElement).appendChild(st);
 }
-// ---- Twitch・Kick の絵文字を画像で見せる(0.1.1928) ----
+// ---- Twitch・Kick・YouTube の絵文字を画像で見せる(0.1.1928) ----
 // 記録の本文は絵文字の名前(Kappa・KEKW)のまま。コメントの本文が出る所だけ、名前と同じ語を画像に見せる。
 //   印から来た名前は文字に戻さない。画像が読めなければその語だけ消す(空の吹き出しも残さない)。
-/** コメントの本文が出る所(コメビュの一覧・会場の吹き出し・ピン・PICK UP・人の詳細・ホバーの最後の一言) */
+/** コメントの本文が出る所(コメビュの一覧・横の欄の動画の会場・会場の吹き出し・ピン・PICK UP・人の詳細・ホバーの最後の一言) */
 const EMOTE_HOST_SEL =
-  '.nl-tl-row__text, .nlsb-bubble-text, .cv-panel-text, .cv-pin-text, .nlsb-hover-card__last-text, .nlsb-pickup__body';
+  '.nl-tl-row__text, .nlsb-nvv__text, .nlsb-nvv__reply-text, .nlsb-person-detail__comment-text, .nlsb-person-detail__reply-body, .nlsb-bubble-text, .cv-panel-text, .cv-pin-text, .nlsb-hover-card__last-text, .nlsb-pickup__body';
 /** サービス(twitch/kick)→ 名前 → URL @type {Map<string, Map<string, string>>} */
 const emoteDicts = new Map();
+/** YouTube: 配信(疑似 lv)→ 名前 → URL。メンバー限定の名前はチャンネルごとに違う絵なので、その配信の記録の行からだけ覚える @type {Map<string, Map<string, string>>} */
+const ytEmotesByLv = new Map();
+/** @param {string} lv @param {{ name: string, url: string }[] | undefined} emotes */
+function noteYtEmotes(lv, emotes) {
+  for (const e of emotes || []) if (isEmoteName(e.name) && ytEmoteUrl(e.url)) ytEmotesByLv.set(lv, (ytEmotesByLv.get(lv) || new Map()).set(e.name, e.url));
+}
+// 横の欄の動画は、本文を記録の箱から戻して描く。箱の行は絵の一覧を持つカードより先に増えるので、描く側が描く前に渡す(viewerBehaviorBoardPaint.js)
+/** @type {any} */ (globalThis).__nlNoteVideoEmotes = (/** @type {string} */ videoKey, /** @type {any} */ emotes) => noteYtEmotes(pseudoLvForVideoId(videoKey), emotes);
 /** URL → 読めたか(読み込み中は Promise) @type {Map<string, boolean | Promise<boolean>>} */
 const emoteImgState = new Map();
 
-/** 今の画面のサービスの対応表(YouTube・ニコ生なら null) */
+/** 今の画面の対応表(絵文字がまだ無ければ null) */
 function currentEmoteDict() {
   const p = screenPlatformBase();
   const d = p ? emoteDicts.get(p.id) : null;
-  return d && d.size ? d : null;
+  return d && d.size ? d : ytEmotesByLv.get(lastAskedLv) || null;
 }
 function emoteDictReady() {
-  return emoteDicts.size > 0 && currentEmoteDict() !== null;
+  return currentEmoteDict() !== null;
 }
 
 /** @param {string} key @param {unknown} raw */

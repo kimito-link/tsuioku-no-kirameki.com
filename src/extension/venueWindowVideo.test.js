@@ -15,7 +15,7 @@ const WATCH = 'https://live.nicovideo.jp/watch/lv1';
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const isLv = (/** @type {string} */ id) => (/** @type {string} */ u) => u.endsWith(`/watch/${id}`);
 
-/** @type {Array<{ id: number, url: string, windowId: number, __ytUrl?: string }>} */
+/** @type {Array<{ id: number, url: string, windowId: number, __ytUrl?: string, pendingUrl?: string }>} */
 let tabs = [];
 let nextId = 1;
 
@@ -117,6 +117,44 @@ describe('会場の「元のタブへ」(続けて押しても 1 枚)', () => {
     await focusOrOpenWatchTab(WATCH, isLv('lv1'));
     expect(chrome.tabs.create).toHaveBeenCalledTimes(2);
     expect(tabs).toHaveLength(1);
+  });
+
+  it('開いたタブがまだ読み込み中(url が空で pendingUrl だけ)でも、もう一度押せばそのタブを前に出す', async () => {
+    tabs.push({ id: 7, url: '', pendingUrl: WATCH, windowId: 3 });
+    await focusOrOpenWatchTab(WATCH, isLv('lv1'));
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(tabs).toHaveLength(1);
+    expect(chrome.tabs.update).toHaveBeenCalledWith(7, { active: true });
+    expect(chrome.windows.update).toHaveBeenCalledWith(3, { focused: true });
+  });
+
+  it('1 回目で開いたタブがまだ読み込み中のうちに 2 回目を押しても、2 枚目は開かない', async () => {
+    // 本物の Chrome: tabs.create が返った直後のタブは url が空で、行き先は pendingUrl にだけある
+    chrome.tabs.create.mockImplementationOnce(async ({ url }) => {
+      await delay(20);
+      const t = { id: nextId++, url: '', pendingUrl: url, windowId: 1 };
+      tabs.push(t);
+      return t;
+    });
+    await focusOrOpenWatchTab(WATCH, isLv('lv1'));
+    await focusOrOpenWatchTab(WATCH, isLv('lv1'));
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+    expect(tabs).toHaveLength(1);
+    expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
+  });
+
+  it('読み込み中のタブの url が about:blank でも、pendingUrl で見分ける', async () => {
+    tabs.push({ id: 8, url: 'about:blank', pendingUrl: WATCH, windowId: 2 });
+    await focusOrOpenWatchTab(WATCH, isLv('lv1'));
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(chrome.tabs.update).toHaveBeenCalledWith(8, { active: true });
+  });
+
+  it('読み込み中のタブが別の配信なら、前に出さずに開く', async () => {
+    tabs.push({ id: 8, url: '', pendingUrl: 'https://live.nicovideo.jp/watch/lv2', windowId: 2 });
+    await focusOrOpenWatchTab(WATCH, isLv('lv1'));
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+    expect(chrome.tabs.update).not.toHaveBeenCalled();
   });
 
   it('別の配信なら、それぞれ開く', async () => {

@@ -11,7 +11,7 @@
 
 import { escapeHtml as esc, safeHttpUrl, formatNumberJa as num } from '../lib/htmlText.js';
 import {
-  watchUrlOf, jstClock, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
+  watchUrlOf, jstWhen, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
   cacheBust, supporterRows, commentRows, isBlankIcon, createRowChangeTracker, rowKey,
   LIVE_ID_RE, pinLiveFirst, mergePinnedLive, liveShareText, minutesAgoText
 } from '../lib/liveRankingView.js';
@@ -283,8 +283,8 @@ function renderHead(l, rankNo, capturedAt, nowMs) {
     ? `<a class="sname" href="${esc(sPage)}" target="_blank" rel="noopener noreferrer">${esc(sName)}</a>`
     : `<span class="sname">${esc(sName)}</span>`;
 
-  const begin = jstClock(l.beginTime);
-  const end = jstClock(l.endTime);
+  const begin = jstWhen(l.beginTime, nowMs);
+  const end = jstWhen(l.endTime, nowMs);
   const endSec = Number(l.endTime) || 0;
   const elapsed = elapsedText(l.beginTime, ended && endSec ? endSec * 1000 : nowMs);
   const times = '<div class="times">'
@@ -320,9 +320,11 @@ function render(data) {
     return;
   }
   const nowMs = Date.now();
-  const f = freshness(data.capturedAt, nowMs);
   // ★合成順序は「賑わい順を作ってから 1 件を先頭へ」(逆だと sort が pin を壊す)。
   const { lives: ordered, found } = pinLiveFirst(sortByEstimatedConcurrent(lives, nowMs), PINNED_LV);
+  // ★一覧が取れず貼った配信だけのときは「放送中 N 配信」と数えない(何も放送していないように見せない)。鮮度は貼った配信の収集時刻。
+  const pinnedOnly = !!data.listUnavailable && found;
+  const f = freshness(pinnedOnly ? ordered[0].capturedAt : data.capturedAt, nowMs);
   const missing = !!PINNED_LV && !found;
   if (found) onPinnedLive?.(ordered[0], toEpochMs(ordered[0].capturedAt ?? data.capturedAt));
   // ★v0.1.1822: 貼られた配信は終わっていても出す(onAir:false)。放送中の数には入れない。
@@ -332,8 +334,8 @@ function render(data) {
   const cf = freshness(data.commentsCapturedAt, nowMs);
   const cMin = cf.text ? cf.text.replace(/^⚠ /, '').replace(/ 更新$/, '').replace(/の情報です.*$/, '') : '';
   elMeta.innerHTML = `<img class="face" src="${esc(f.stale ? FACE.tanuNormal : (missing ? FACE.tanuHalf : FACE.kontaSmile))}" alt="">`
-    + `放送中 <b>${onAirCount}</b> 配信`
-    + (f.text ? `・<span${f.stale ? ' class="stale"' : ''}>${esc(f.text)}</span>` : '')
+    + (pinnedOnly ? '放送中の一覧はまだ集計されていません' : `放送中 <b>${onAirCount}</b> 配信`)
+    + (f.text ? `・<span${f.stale ? ' class="stale"' : ''}>${pinnedOnly ? '貼った配信 ' : ''}${esc(f.text)}</span>` : '')
     + (cMin ? `・<span${cf.stale ? ' class="stale"' : ''}>コメント集計 ${esc(cMin)}</span>` : '')
     + (pinnedEnded ? '・<span class="pin-missing">貼った配信は放送が終わっています。最後の順位表を出しているわ</span>' : '')
     + (missing ? '・<span class="pin-missing">その配信の情報は取れなかったわ。URL を確かめてね。いま支えている人の一覧は、そのまま見られるわ</span>' : '');
@@ -380,10 +382,11 @@ function render(data) {
     const rate0 = track.ratePerMin('comment') ?? lifetimeCommentRatePerMin(l, receivedAt);
     const sx = shareHref(l);
     const ended = l.onAir === false;
+    const end = jstWhen(l.endTime, nowMs); // 前の日に終わった配信は月日も(今日の時刻に読めないように)
     // ★(v0.1.2177) 終わった配信には「いま動いた人」の代わりに、終わったことと「いま放送中」への道を出す。
     const endedNote = ended
       ? `<div class="ended-note"><img src="${esc(FACE.tanuHalf)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
-        + `この配信は${jstClock(l.endTime) ? ` ${esc(jstClock(l.endTime))} に` : ''}終わっています。下は最後の順位表よ。`
+        + `この配信は${end ? ` ${esc(end)} に` : ''}終わっています。下は最後の順位表よ。`
         + ` <a href="${esc(location.pathname)}">いま放送中のランキングを見る</a></div>`
       : '';
     return `<section class="live${ended ? ' is-ended' : ''}${l.liveId === PINNED_LV ? ' is-pinned' : ''}" data-lv="${esc(l.liveId)}">`
@@ -494,7 +497,9 @@ async function withPinnedLive(data) {
       if (!r.ok) break;
       const one = await r.json();
       // 一覧とは別の時刻に取った値なので、いつの値かを付ける(会場が、入っているギフトをもう一度足さないように)。
-      return mergePinnedLive(data, one?.live && { ...one.live, capturedAt: one.capturedAt });
+      const merged = mergePinnedLive(data, one?.live && { ...one.live, capturedAt: one.capturedAt });
+      // 一覧が無い(404)ときは印を付ける(render が「放送中 0 配信」と数えず、貼った配信の収集時刻を出す)。
+      return data ? merged : { ...merged, listUnavailable: true };
     } catch {
       break;
     }
@@ -522,7 +527,7 @@ function load(opts) {
     .then(withPinnedLive)
     // アプリで 🚩 隠した人は、どの欄にも出さない(この端末の画面だけ・届いた応答は書き換えない)。
     .then((data) => applyPhoneBlocklistToLiveRanking(data, readBlocklist()))
-    .then((data) => { _lastCapturedAt = Number(data && data.capturedAt) || _lastCapturedAt; render(data); prewarmRecent(data); })
+    .then((data) => { _lastCapturedAt = Number(data && data.capturedAt) || (data?.listUnavailable && toEpochMs(data.lives?.[0]?.capturedAt)) || _lastCapturedAt; render(data); prewarmRecent(data); })
     // 電波が無いと「Failed to fetch」など英語が出ていた。こちらで書いた文言だけ出し、ほかは日本語で案内する。
     .catch((e) => showState(shownErrorMessage(e, OFFLINE_MSG)))
     .finally(() => { setBusy(false); _nextAutoAt = Date.now() + AUTO_REFRESH_MS; });

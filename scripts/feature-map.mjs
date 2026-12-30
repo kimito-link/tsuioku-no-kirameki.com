@@ -65,6 +65,7 @@ const FEATURES = [
   { entry: 'src/extension/voice-native-guide-entry.js', feature: 'voice-native-guide', label: 'ローカル音声補助の導入案内' },
   { entry: 'src/extension/content-entry.js', feature: 'content', label: '記録エンジン(watchページ常駐)' },
   { entry: 'src/extension/popup-entry.js', feature: 'popup', label: 'ポップアップ(応援レーン)' },
+  { entry: 'src/extension/pickup-entry.js', feature: 'pickup', label: 'PICK UP だけの別ウィンドウ' },
   { entry: 'src/extension/venue-entry.js', feature: 'venue', label: '会場モード(standalone)' },
   { entry: 'src/extension/comeview-entry.js', feature: 'comeview', label: 'コメビュ(別窓)' },
   { entry: 'src/extension/status-entry.js', feature: 'status', label: '状態速報ページ' },
@@ -116,6 +117,8 @@ const DOM_ATTR_DISCONNECT_BASELINE = new Set([
   /* ── YouTube 版(2026-11-05 本体に同梱): 書き手は extension-youtube/content-chat-main.js(ページの世界・setAttribute)、
    * 読み手は src/lib/youtube/ytChatParse.js の el.getAttribute?.(…)(?. 付きの呼び出しをこの解析が拾えない)。繋がっている。 */
   'data-nl-author-photo',
+  'data-nl-gift-id', // 書き手は同じ content-chat-main.js・読み手は ytChatParse.js(tests/e2e/yt-chat-recording.spec.js で経路を確認)
+  'data-nl-gift-image',
   /* ── 🟠 書き手だけ: 読み手が【CSS(.html)】に居る ─────────────────
    * この解析は .js しか読まないので、CSS セレクタで使う属性は必ずここに出る。
    * ★偽陽性であって借金ではない(実コードで1件ずつ確認済み)。

@@ -97,6 +97,15 @@ describe('postVideoComment ニコニコ動画', () => {
     expect(posted).toEqual(['ｗｗｗ']);
   });
 
+  it('ログインしていないと、書けてもボタンが押せない。ログインが要ると返す', async () => {
+    mountNico();
+    document.querySelector('button').replaceWith(Object.assign(document.createElement('button'), { className: 'Pressable cursor_not-allowed' }));
+    document.querySelector('button').setAttribute('aria-label', 'コメント投稿ボタン');
+    expect(await postVideoComment(document, 'niconico', 'テスト', { sleep })).toEqual({ ok: false, reason: 'send-disabled' });
+    document.body.insertAdjacentHTML('beforeend', '<a href="https://account.nicovideo.jp/login?site=niconico">ログイン</a>');
+    expect(await postVideoComment(document, 'niconico', 'テスト', { sleep })).toEqual({ ok: false, reason: 'not-signed-in' });
+  });
+
   it('75 文字を超えると送らずに理由を返す(勝手に切らない)', async () => {
     const posted = mountNico();
     expect(await postVideoComment(document, 'niconico', 'あ'.repeat(76), { sleep })).toEqual({ ok: false, reason: 'too-long' });

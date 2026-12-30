@@ -3551,6 +3551,12 @@
         text-overflow: ellipsis;
       }
 
+      /* 動画の数字: 「件読んだ（全1,234件）」を途中で切らない */
+      [data-nl-video-top-stats] :is(.nl-live-stat-unit, .nl-live-stat-sub) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
       .nl-live-stat-sub--official {
         white-space: normal;
         overflow-wrap: anywhere;
@@ -5229,6 +5235,10 @@
       @media (width >= 360px) {
         .nl-north-star-lane__shell {
           grid-template-columns: minmax(0, 1fr) minmax(76px, 92px);
+        }
+        /* 右の列に置く物が無い段(影響力)は、横幅いっぱいに並べる */
+        .nl-north-star-lane__shell > .nl-north-star-lane__body:only-child {
+          grid-column: 1 / -1;
         }
         .nl-north-star-lane[data-lane='giftHistory'] > .nl-north-star-lane__shell {
           grid-template-columns: minmax(0, 1fr) 58px;
@@ -12198,7 +12208,7 @@
           <div class="nl-north-star-lane" data-lane="influenceRanking">
             <div class="nl-north-star-lane__heading">
               <p class="nl-north-star-lane__label">影響力</p>
-              <p class="nl-north-star-lane__sublabel">コメントした人を、フォロワー・登録者の多い順に並べます。顔の右下が人数、「件」はコメント数です。</p>
+              <p class="nl-north-star-lane__sublabel">コメントやギフトをした人を、フォロワー・登録者の多い順に並べます。顔の右下が人数、「件」はコメント数、「応援」はギフトなどだけの人です。</p>
             </div>
             <div class="nl-north-star-lane__shell">
               <div id="northStarLaneBody-influenceRanking" class="nl-north-star-lane__body nl-top-support-rank nl-top-support-rank--below-cards"></div>
@@ -12517,7 +12527,8 @@
             </label>
           </div>
           <div class="nl-record-sub">
-            <label for="autopatrolEnabled" class="nl-record-sub__label">
+            <!-- 自動巡回は止めてある(background.js の AUTOPATROL_KILL_SWITCH)。動かない設定は見せない -->
+            <label for="autopatrolEnabled" class="nl-record-sub__label" hidden>
               <input
                 type="checkbox"
                 id="autopatrolEnabled"
@@ -13634,7 +13645,7 @@
           </summary>
           <div class="nl-frame-theme-details__body">
             <p class="nl-speech__note">
-              押している間、この配信の音声が Google の音声認識に送られて文字になります。音は追憶に保存されません。文字はこの PC の中だけに残り、共有には載りません。自動の文字起こしなので聞き間違いがあります。
+              「文字にする」を押すと、もう一度押して止めるまで、この配信の音声が Google の音声認識に送られて文字になります。音は追憶に保存されません。文字はこの PC の中だけに残り、共有には載りません。自動の文字起こしなので聞き間違いがあります。
             </p>
             <div class="nl-speech__row">
               <label><input type="radio" name="speechSource" value="page" checked /> ページの音</label>

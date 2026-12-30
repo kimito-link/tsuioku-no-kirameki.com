@@ -221,6 +221,26 @@ export function mergeInstantPushBuffer(
 }
 
 /**
+ * 先出しバッファから落ちたコメント番号の送信時刻を捨てる。
+ * 描画が遅い間はバッファが300件で頭を落とす。落とした番号の時刻を残すと、長い配信で Map が膨らむ。
+ * @param {Map<string, number>|null|undefined} sentAt
+ * @param {ReadonlyArray<{ commentNo?: unknown }>|null|undefined} bufferedRows
+ * @returns {Map<string, number>|null|undefined}
+ */
+export function retainSentAtForBufferedRows(sentAt, bufferedRows) {
+  if (!sentAt || typeof sentAt.keys !== 'function' || typeof sentAt.delete !== 'function') return sentAt;
+  const keep = new Set();
+  for (const row of Array.isArray(bufferedRows) ? bufferedRows : []) {
+    const no = String(row && row.commentNo || '').trim();
+    if (no) keep.add(no);
+  }
+  for (const no of [...sentAt.keys()]) {
+    if (!keep.has(String(no))) sentAt.delete(no);
+  }
+  return sentAt;
+}
+
+/**
  * 確定済み表示行(storage 由来) + 先出しプッシュバッファを合成し、レーン供給用の1本の配列にする。
  *   確定済み側に同じ commentNo があるプッシュ行は既に mergeInstantPushBuffer 側で除去されている
  *   前提だが、呼び出し順序ミスに備えて二重チェックする(冪等)。

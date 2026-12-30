@@ -67,9 +67,10 @@ async function findLive(lv) {
  *   vercel.json の rewrite が「/live/total/ ∧ ?streamer= あり ∧ カード用クローラー UA」のときだけ回す。
  *   名前は配信者一覧(HGET index)から引くだけ。障害・不在はすべて汎用カード(200 のまま)。
  * @param {string} id
+ * @param {unknown} period
  * @returns {Promise<string>}
  */
-async function streamerTotalOg(id) {
+async function streamerTotalOg(id, period) {
   let name = '';
   if (/^[1-9]\d{0,17}$/.test(id)) {
     try {
@@ -79,7 +80,7 @@ async function streamerTotalOg(id) {
       name = '';
     }
   }
-  return buildStreamerTotalOgHtml({ id, name });
+  return buildStreamerTotalOgHtml({ id, name, period });
 }
 
 export default async function handler(req, res) {
@@ -93,7 +94,7 @@ export default async function handler(req, res) {
   }
 
   if (req.query && req.query.streamer != null && !req.query.lv) {
-    const html = await streamerTotalOg(String(req.query.streamer).trim());
+    const html = await streamerTotalOg(String(req.query.streamer).trim(), req.query.period);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.status(200).end(html);
     return;

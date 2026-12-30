@@ -47,7 +47,8 @@ describe('mountVoicevoxGuide', () => {
     guide.paint({ engineMissingLight: true });
     await flush();
     expect(host.hidden).toBe(false);
-    expect(host.textContent).toContain(VOICEVOX_GUIDE_TEXT);
+    expect(host.querySelector('details')?.open).toBe(false);
+    expect(host.querySelector('details')?.textContent).toContain(VOICEVOX_GUIDE_TEXT);
     expect(host.querySelector('a')?.getAttribute('href')).toBe(VOICEVOX_OFFICIAL_URL);
     expect(host.querySelector('a')?.textContent).toBe(VOICEVOX_GUIDE_LINK_LABEL);
     expect(host.querySelector('button')?.textContent).toBe(VOICEVOX_GUIDE_CLOSE_LABEL);
@@ -85,10 +86,10 @@ describe('attachVoiceLagGuide', () => {
     await flush();
     expect(voiceLag.hidden).toBe(true);
 
-    guide.setNotice('VOICEVOX が見つからないので、いまは PC の声で読んでいます', { engineMissingLight: true });
+    guide.setNotice('いまは PC の声で読んでいます', { engineMissingLight: true });
     await flush();
     expect(voiceLag.hidden).toBe(false);
-    expect(voiceLag.textContent.startsWith('VOICEVOX が見つからないので、いまは PC の声で読んでいます')).toBe(true);
+    expect(voiceLag.textContent.startsWith('いまは PC の声で読んでいます')).toBe(true);
     expect(voiceLag.querySelector('.nlsb-voicevox-guide')?.hidden).toBe(false);
 
     guide.setNotice('VOICEVOX が追いつかないので、いまは PC の声で読んでいます', { lightVoiceActive: true });

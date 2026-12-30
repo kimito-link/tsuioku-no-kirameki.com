@@ -37,6 +37,16 @@
  *   影響力の札(会場)/(POP): 発言パネルを開いた状態で、顔の計器(__nlsInfluenceFaceAudit・src/lib/influenceFaceAudit.js)を読む。
  *                  人数が分かっているのに札が無い顔・札の部品を通っていない顔が1つでもあれば ×。
  *                  まだ人数を読みに行っている途中の顔(未読)は数だけ出す
+ *   影響力の順位 : 会場の「影響力」と POP の影響力の段の両方に人が並び、どの行にも人数の札がある(2026-12-28)
+ *   数の一致     : 同じ見出しの数が、会場と POP で同じ(ライブで動くぶんの差は許す)
+ *   ページの数字 : ページ自身が見せている数(いいね・コメント・フォロワー・視聴者など)と、会場・POP の数が同じ(2026-12-29)。
+ *                  どの数をどこで見るかの表は scripts/lib/page-numbers.mjs の PAGE_NUMBER_ROWS。
+ *                  読めた数を全部書き出した物は result.json の pageNumbers
+ *   ページとの重なり : 会場の箱の外に出した物が、ページの名前・ボタン・見出しに被さっていない
+ *   並びの空き   : 2段以上並んだ人の右に、1列ぶん以上の空きが無い
+ *
+ * --numbers … 「ページの数字」だけを急いで見る(1ページ 1〜2 分)
+ * --viewport 530x1110 … 横の欄を開いた普段の窓の形で見る(既定 1600x900)
  */
 import { chromium } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
@@ -45,6 +55,10 @@ import { tmpdir } from 'node:os';
 import { TARGETS } from './demo-check-targets.mjs';
 import { browserWindow } from './lib/browser-window.mjs';
 import { agreeToRecordingForCheck, discoverTarget } from './lib/discover-target.mjs';
+import {
+  judgeColumnGap, judgeCounts, judgeInfluenceRanking, readColumnGap, readFloatingPieces, readPageCovers, readPopSurface, readVenueSurface,
+} from './lib/venue-pop-compare.mjs';
+import { dumpPageNumbers, judgePageNumbers, pageNumberRowsFor, readPageNumbers } from './lib/page-numbers.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -59,6 +73,9 @@ const watchSec = Number(arg('watch', '60')) || 60;
 const settleMs = (Number(arg('settle', '45')) || 45) * 1000;
 const only = (arg('only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const urlOverrides = Object.fromEntries(argAll('url').map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]));
+// ページの数字だけを急いで突き合わせる(席・札などは見ない)
+const numbersOnly = argv.includes('--numbers');
+const [viewW, viewH] = arg('viewport', '1600x900').split('x').map(Number);
 const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
 const outDir = resolve(arg('out', join('.artifacts', 'venue-check', stamp)));
 mkdirSync(outDir, { recursive: true });
@@ -138,7 +155,7 @@ function orderSwaps(prev, next) {
   return moved;
 }
 
-const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '拡張のエラー'];
+const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '影響力の順位', '数の一致', 'ページの数字', 'ページとの重なり', '並びの空き', '拡張のエラー'];
 
 /**
  * 顔の計器を読む。会場は視聴ページの拡張の世界(content script)にいるので、裏方から同じ世界で呼ぶ。POP は拡張のページの枠。
@@ -186,7 +203,7 @@ async function readInfluenceAuditSettled(ctx, page, maxMs = settleMs) {
  * 中の枠(popup.html / yt-sidepanel.html)の計器を読む。横の欄は前面のタブの配信を映すので、視聴ページを前面に戻してから読み直す。
  * 未読が残るあいだは会場と同じく最大45秒待つ。
  */
-async function readPopAuditSettled(ctx, page, maxMs = settleMs) {
+async function readPopAuditSettled(ctx, page, maxMs = settleMs, compare = null) {
   const sw = ctx.serviceWorkers()[0];
   if (!sw) return { error: '裏方が見つからない' };
   const panel = await ctx.newPage();
@@ -208,6 +225,8 @@ async function readPopAuditSettled(ctx, page, maxMs = settleMs) {
       await page.waitForTimeout(3000);
       a = await read();
     }
+    const frame = panel.frames().find((f) => /\/(yt-sidepanel|popup)\.html/.test(f.url()));
+    if (compare && frame) await compare(frame, panel);
     return a ? { ...a, waitedMs: Date.now() - started } : null;
   } catch (e) {
     return { error: String(e.message || e).slice(0, 100) };
@@ -233,6 +252,28 @@ function influenceMark(a, timeline = []) {
 /** @param {number | null | undefined} ms */
 function fmtSec(ms) {
   return typeof ms === 'number' ? `${(ms / 1000).toFixed(1)}秒` : '—';
+}
+
+/** ページ・会場・POP の数を同じ時に3回読み、ページの数とくらべる。 */
+async function checkPageNumbers(ctx, page, t, index, set, raw) {
+  const rows = pageNumberRowsFor(t.id);
+  const samples = [];
+  const popAudit = await readPopAuditSettled(ctx, page, numbersOnly ? 15_000 : settleMs, async (frame, panel) => {
+    for (let i = 0; i < 3; i++) {
+      if (i) await page.waitForTimeout(4000);
+      const onPage = await readPageNumbers(page, rows).catch(() => ({}));
+      const venue = await readVenueSurface(page).catch((e) => ({ error: String(e.message || e).slice(0, 100), stats: {} }));
+      const pop = await readPopSurface(frame).catch((e) => ({ error: String(e.message || e).slice(0, 100), stats: {} }));
+      raw.surfaces.push({ venue, pop });
+      samples.push({ page: onPage, shown: { ...venue.stats, ...pop.stats } }, { page: onPage, shown: { ...pop.stats, ...venue.stats } });
+    }
+    await panel.setViewportSize({ width: 480, height: 1110 });
+    await panel.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}-pop.png`) }).catch(() => {});
+  });
+  const r = judgePageNumbers(rows, samples);
+  raw.pageNumbers = { judged: r.rows, samples, dump: await dumpPageNumbers(page).catch((e) => String(e.message || e).slice(0, 100)) };
+  set('ページの数字', samples.length || !rows.length ? r.mark : '×', samples.length ? r.detail : `POP を開けず、くらべられない(${popAudit?.error || ''})`);
+  return popAudit;
 }
 
 async function runTarget(ctx, t, index) {
@@ -296,6 +337,14 @@ async function runTarget(ctx, t, index) {
     set('会場が開く', first.open ? (coverNote ? '×' : '○') : '×', [first.open ? '' : '開かない', coverNote, clickErr && !first.open ? clickErr : '', `ボタンが出るまで ${raw.toggleAfterSec} 秒`].filter(Boolean).join('・'));
     if (!first.open) {
       await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}-noopen.png`) }).catch(() => {});
+      return { id: t.id, label: t.label, url: found.url, how: found.how, checks, raw };
+    }
+
+    if (numbersOnly) {
+      raw.surfaces = [];
+      await page.waitForTimeout(12_000);
+      await checkPageNumbers(ctx, page, t, index, set, raw);
+      await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});
       return { id: t.id, label: t.label, url: found.url, how: found.how, checks, raw };
     }
 
@@ -408,7 +457,22 @@ async function runTarget(ctx, t, index) {
       set('発言パネル', '—', `画面に見えている席・顔が無い(${JSON.stringify(seen)})`);
     }
     raw.influence ??= await readInfluenceAuditSettled(ctx, page);
-    if (!raw.influence.pop) raw.influence.pop = await readPopAuditSettled(ctx, page);
+    // 会場と POP を同じ時に並べて読む。ライブは数が動くので3回
+    raw.surfaces = [];
+    const popAudit = await checkPageNumbers(ctx, page, t, index, set, raw);
+    raw.influence.pop ||= popAudit;
+    const last = raw.surfaces.at(-1);
+    const rank = last ? judgeInfluenceRanking(last.venue, last.pop, Math.max(Number(raw.influence.venue?.withCount) || 0, Number(raw.influence.pop?.withCount) || 0)) : { mark: '×', detail: 'POP を開けず、くらべられない' };
+    set('影響力の順位', rank.mark, rank.detail);
+    const counts = judgeCounts(raw.surfaces.map((x) => ({ venue: x.venue.stats, pop: x.pop.stats })));
+    set('数の一致', counts.mark, counts.detail);
+    await page.bringToFront();
+    raw.gaps = await readColumnGap(page).catch(() => []);
+    const gap = judgeColumnGap(raw.gaps);
+    set('並びの空き', gap.mark, gap.detail);
+    raw.covers = await readPageCovers(page).catch(() => []);
+    raw.floating = await readFloatingPieces(page).catch(() => []);
+    set('ページとの重なり', raw.covers.length ? '×' : '○', [...raw.covers.slice(0, 4).map((c) => `${c.page} に ${c.by}`), raw.floating.length ? `箱の外の物: ${raw.floating.slice(0, 6).join('、')}` : ''].filter(Boolean).join('・'));
     for (const [n, a, tl] of [['影響力の札(会場)', raw.influence.venue, raw.influenceTimeline || []], ['影響力の札(POP)', raw.influence.pop, []]]) {
       const m = influenceMark(a, tl);
       set(n, m.mark, m.detail);
@@ -433,7 +497,7 @@ function tableMd(results) {
 const profile = mkdtempSync(join(tmpdir(), 'nl-venue-check-'));
 const ctx = await chromium.launchPersistentContext(profile, {
   ...browserWindow(),
-  viewport: { width: 1600, height: 900 },
+  viewport: { width: viewW, height: viewH },
   locale: 'ja-JP',
   args: [
     `--disable-extensions-except=${extDir}`,

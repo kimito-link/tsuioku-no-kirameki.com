@@ -24,7 +24,7 @@
 
 import { isLoadingText, setTextWithLoading } from './loadingMark.js';
 import { ageMsOf } from './timeAuthority.js';
-import { resolveRecordsCountForDisplay } from './displayRecordedCount.js';
+import { resolveRecordsCountForDisplay, parseDisplayCountText } from './displayRecordedCount.js';
 import { venueItemsForPlatform } from './platform/platformMetrics.js';
 import { estimateNiconicoGiftSpendJpy, formatEstimatedViewerSpendDisplay, formatStreamerTakeHomeDisplay } from './estimatedViewerSpend.js';
 import { venueVideoPageFromUrl } from './videoWatch/vodWatchUrl.js';
@@ -107,6 +107,19 @@ export function venueVoicePageGate(contentKind, platform, pageUrl = '') {
 }
 
 /**
+ * 動画・録画の帯の「記録」は facts の読み込んだ件数を出す。横の欄の鏡は間をあけて書かれるので、
+ * 読み込みの途中は会場の写しの方が進んでいる(2026-12-29 実測: 横の欄 904 件のとき会場 305 件)。多い方を出す。
+ * @param {any} facts
+ * @param {Array<{ o: any, fresh: boolean }>} sources
+ */
+function withLatestReadComments(facts, sources) {
+  if (!facts || typeof facts !== 'object') return facts;
+  const counts = [facts.readComments, ...sources.filter((x) => x.fresh).map((x) => x.o.platformFacts?.readComments)]
+    .filter((n) => typeof n === 'number' && Number.isFinite(n));
+  return counts.length ? { ...facts, readComments: Math.max(...counts) } : facts;
+}
+
+/**
  * 鏡(と記録件数の正本)から、帯に出す8つの数字を決める純関数。
  *
  * @param {any} snap KEY_STAT_CARDS_MIRROR の中身(StatCardsMirrorSnapshot)。null 可
@@ -140,7 +153,11 @@ export function buildVenueStatStripModel(snap, opts = {}) {
   const ageMs = picked.age;
   const stale = usable && !picked.fresh;
 
-  const mirrorRecords = usable ? str(s.recordsText).trim() : '';
+  // 記録の数だけは、鏡と写しのうち後から取った方を使う(横の欄が描き直すまで会場の数が進まなかった)。
+  //   鏡にまだ数が無いとき(横の欄が読み終わる前に書いた鏡)は、先に取った写しの数でも使う。
+  const useSelfRecords = self.fresh && mirror.ok && parseDisplayCountText(self.o.recordsText) != null
+    && (self.o.capturedAt > mirror.o.capturedAt || parseDisplayCountText(s.recordsText) == null);
+  const mirrorRecords = useSelfRecords ? str(self.o.recordsText).trim() : usable ? str(s.recordsText).trim() : '';
 
   // 記録: 正本(panel_summary の recordedCount)と、同じ配信の鏡/写しの数字の大きい方。
   //   開いた瞬間の「記録 1」が鏡に凍っても、状態ページと同じ正本を潰さない。
@@ -181,7 +198,7 @@ export function buildVenueStatStripModel(snap, opts = {}) {
         records,
         concurrent,
         streamAge,
-        facts: usable && s ? s.platformFacts : null,
+        facts: withLatestReadComments(usable && s ? s.platformFacts : null, [mirror, self]),
       })
     : null;
   if (foreign) {

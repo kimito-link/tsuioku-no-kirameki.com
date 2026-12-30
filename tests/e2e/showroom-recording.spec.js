@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics } from './venueProbe.js';
+import { expectVenueBasics, expectVenueEventBoard } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows, recordRowLine } from './readRecordRows.js';
@@ -173,7 +173,8 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
         return json({
           event: {
             event_name: 'テストのイベント',
-            ranking: { rank: 4, point: 123456, gap: 5000, lower_gap: 200 },
+            event_url: 'https://www.showroom-live.com/event/test_event',
+            ranking: { rank: 4, point: 123456, gap: 5000, next_rank: 3, lower_gap: 200 },
             quest: { support: { current_point: 900, goal_point: 1500, next_level: 3 } },
             contribution_ranking: [
               { rank: 1, point: 8800, user_id: 13, name: 'イベント応援さん', avatar_url: '' },
@@ -183,6 +184,9 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
           regular_event: null,
           support: null,
         });
+      case '/api/event/test_event/ranking':
+        // 公式が pt を隠している期間の形(2026-12-27 実ページ・値は作り物)
+        return json({ is_point_visible_period: false, last_page: 1, ranking: ['いちばんの部屋', 'にばんの部屋', 'さんばんの部屋', 'この部屋'].map((name, i) => ({ rank: i + 1, room_id: 900 + i, room_name: name, point: 0 })) });
       case '/api/live/polling':
         return json({ online_user_num: 77, is_login: signedIn });
       case '/api/user/profile': {
@@ -286,4 +290,10 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   await captureSupportEvidence(ext, 'showroom');
   // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
   await expectVenueBasics(page, expect, { label: 'showroom', minSeats: 4 });
+  await expectVenueEventBoard(page, expect, {
+    label: 'showroom',
+    heading: 'イベント順位・テストのイベント',
+    self: ['この配信 4位', '123,456pt', '1つ上と差 5,000pt'],
+    rows: ['1. いちばんの部屋', '2. にばんの部屋', '3. さんばんの部屋'],
+  });
 });

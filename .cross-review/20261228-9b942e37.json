@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "9b942e37f2dd3a79c3150138a352307541ed9c07",
+  "base": "bb7e7eba0d0e284efac20ba4e21190e352466f92",
+  "at": "2026-12-28T21:14:21+00:00",
+  "fixedBy": "claude",
+  "what": "ランキング(/live/?lv=)で一覧が無いとき「放送中 0 配信」と出さず、貼った配信の収集時刻を出す",
+  "why": "一覧が404で貼った配信だけ取れたとき、何も放送していないように見え、データの古さも分からなかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/live-ranking-pinned-only-meta.md",
+    "src/extension/live-ranking-entry.js",
+    "src/extension/liveRankingPinnedOnly.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

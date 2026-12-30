@@ -2,15 +2,17 @@
 /* global window, location, XMLHttpRequest */
 //
 // ★Instagram へは何も送らない。ページが自分で受け取ったコメントと投稿の情報だけを縮めて、
-//   隔離された世界(src/extension/igPostFeed.js)へ渡す。ページの受信は変えない・止めない。
+//   隔離された世界(src/extension/igPostFeed.js)へ渡す。人の案内・プロフィールの応答からは、フォロワー数だけを渡す。ページの受信は変えない・止めない。
 
 import {
   igCommentPageFromApi,
   igCommentPageFromGraphql,
   igCommentsApiOf,
+  igFollowersIn,
   igMediaIdFromGraphqlBody,
   igPostsIn,
   isIgGraphqlUrl,
+  isIgUsersApiUrl,
 } from '../../src/lib/instagram/igParse.js';
 
 /** 入口が来る前に届いた分(開いた投稿のコメントは入口より先に届く) */
@@ -35,16 +37,19 @@ const MAX_TEXT = 4_000_000;
   const consider = (url, body, text) => {
     if (!text || text.length > MAX_TEXT) return;
     const api = igCommentsApiOf(url);
-    if (!api && !/"(?:comments_connection|parent_comment_id|comment_count)"/.test(text)) return;
+    if (!api && !/"(?:comments_connection|parent_comment_id|comment_count|follower_count|edge_followed_by)"/.test(text)) return;
     const json = JSON.parse(text);
     const page = api ? igCommentPageFromApi(json, api) : igCommentPageFromGraphql(json, igMediaIdFromGraphqlBody(body));
     if (page) post({ t: 'comments', page });
     const posts = api ? [] : igPostsIn(json);
     if (posts.length) post({ t: 'posts', posts });
+    // メッセージの画面で届くのは、やり取りの相手の情報。控えない
+    const people = location.pathname.startsWith('/direct/') ? [] : igFollowersIn(json);
+    if (people.length) post({ t: 'followers', people });
   };
 
   /** @param {unknown} url */
-  const wanted = (url) => !!igCommentsApiOf(url) || isIgGraphqlUrl(url);
+  const wanted = (url) => !!igCommentsApiOf(url) || isIgGraphqlUrl(url) || isIgUsersApiUrl(url);
 
   const nativeFetch = window.fetch;
   window.fetch = function igFetch(...args) {

@@ -116,8 +116,8 @@ export const TARGETS = [
   },
   {
     id: 'twitcasting-video', label: 'ツイキャス(録画)', quietOk: true, fromLive: 'twitcasting-live',
-    listFromLive: (u) => `${u.replace(/(\/movie\/\d+)?\/?$/, '')}/show/`,
-    linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+/movie/\\d+',
+    listFromLive: (u) => `${u.replace(/(\/movie\/\d+)?\/?$/, '')}/archive?watchable=1`,
+    linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+/movie/\\d+$',
     listWaitMs: 4000,
   },
   {
@@ -145,4 +145,8 @@ export const TARGETS = [
     id: 'abema-live', label: 'ABEMA', url: 'https://abema.tv/now-on-air/abema-news',
     topUrl: 'https://abema.tv/', linkPattern: '^https://abema\\.tv/now-on-air/[a-z0-9-]+$',
   },
+  // 動画・過去の配信(2026-12-29 PC で形を確かめた)。ふわっちは一覧ページにリンクが無いので、残っている1本を決めて開く
+  { id: 'mixch-video', label: 'ミクチャ(動画)', quietOk: true, listUrl: 'https://mixch.tv/movies/recommended', linkPattern: '^https://mixch\\.tv/m/[A-Za-z0-9_-]+$' },
+  { id: 'whowatch-video', label: 'ふわっち(過去の配信)', quietOk: true, url: 'https://whowatch.tv/archives/77835643' },
+  { id: 'abema-video', label: 'ABEMA(動画)', quietOk: true, listUrl: 'https://abema.tv/', linkPattern: '^https://abema\\.tv/video/episode/[\\w-]+$' },
 ];

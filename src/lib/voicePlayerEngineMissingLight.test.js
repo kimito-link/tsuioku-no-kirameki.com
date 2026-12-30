@@ -1,7 +1,8 @@
 import { it, expect, vi, afterEach } from 'vitest';
+import { createLightSpeaker } from './voiceLightSpeaker.js';
 import { VoicePlayer } from './voicePlayer.js';
 import { shouldFallbackToLightWhenEngineMissing, shouldUseLightVoice, shouldPauseVoicevoxFeed } from './voiceLightFallback.js';
-import { decideVoiceLagNotice, VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
+import { decideVoiceLagNotice, VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT, VOICE_LIGHT_SILENT_TEXT } from './voiceLagNotice.js';
 
 // 2026-12-05: VOICEVOX が起動していない(入っていない)ときも、PC の声(Windows の声)で読む。
 //   VOICEVOX がつながったら、押し直さずに VOICEVOX の声へ戻る。PC の声を切っている・使えないときは今までどおり。
@@ -164,4 +165,87 @@ it('PC の声も鳴らせない(クリック待ち等)間は、待ちを溜め�
   expect(p.diag.engineMissingDropTotal).toBeGreaterThan(0);
   expect(asked).toEqual([]);
   p.disable({ persist: false });
+});
+
+it('PC の声が鳴らなくなっても、鳴るようになれば押し直さずに声が戻る(鳴らない間は画面で伝える)', async () => {
+  vi.useFakeTimers(); vi.setSystemTime(1800000000000);
+  let ok = false;
+  const { p, pcSaid, notices } = makePlayer({ speakOk: () => ok });
+  const enabling = p.enable({ persist: false });
+  await vi.advanceTimersByTimeAsync(10000);
+  await enabling;
+  const say = async (n, tag) => {
+    for (let i = 0; i < n; i += 1) {
+      p.enqueue([{ kind: 'comment', userId: tag + i, liveId: 'lv1', text: tag + i }]);
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+  };
+  await say(4, '無音');
+  expect(p.diag.lightVoiceSilent).toBe(true);
+  expect(notices.at(-1)).toBe(VOICE_LIGHT_SILENT_TEXT);
+  ok = true;
+  await say(70, '復帰');
+  expect(pcSaid.length).toBeGreaterThan(0);
+  expect(p.diag.lightVoiceSilent).toBe(false);
+  expect(notices.at(-1)).toBe(VOICE_ENGINE_MISSING_LIGHT_TEXT);
+  p.disable({ persist: false });
+});
+
+it('PC の声が休んでいる間に OFF にして ON に戻すと、休みを待たずに読む', async () => {
+  vi.useFakeTimers(); vi.setSystemTime(1800000000000);
+  let ok = false;
+  const { p, pcSaid, states, notices } = makePlayer({ speakOk: () => ok });
+  const enabling = p.enable({ persist: false });
+  await vi.advanceTimersByTimeAsync(10000);
+  await enabling;
+  // 休みは鳴らないたびに倍になる。上限の60秒まで伸ばす。
+  for (let i = 0; i < 120; i += 1) {
+    p.enqueue([{ kind: 'comment', userId: 'm' + i, liveId: 'lv1', text: '無音' + i }]);
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+  expect(p._lightHealth.usable(Date.now())).toBe(false);
+  ok = true;
+  p.disable({ persist: false });
+  states.length = 0;
+  const again = p.enable({ persist: false });
+  await vi.advanceTimersByTimeAsync(3000);
+  await again;
+  expect(p.enabled).toBe(true);
+  expect(states.some(([s]) => s === 'notfound')).toBe(false);
+  p.enqueue([{ kind: 'comment', userId: 'z', liveId: 'lv1', text: '入れ直したあと' }]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(pcSaid.some((t) => t.includes('入れ直したあと'))).toBe(true);
+  expect(notices.at(-1)).toBe(VOICE_ENGINE_MISSING_LIGHT_TEXT);
+  p.disable({ persist: false });
+});
+
+it('鳴り始めの合図が来ない声は12秒で見切り、理由を残す', async () => {
+  vi.useFakeTimers();
+  let cancels = 0;
+  const speaker = createLightSpeaker({
+    synth: { getVoices: () => [{ name: 'a', lang: 'ja-JP', localService: true }], speak() {}, cancel() { cancels += 1; } },
+    Utterance: class { constructor(t) { this.text = t; } }
+  });
+  const spoken = speaker.speak('こんにちは', { voiceIndex: 0, pitch: 1, rate: 1 });
+  await vi.advanceTimersByTimeAsync(12000);
+  expect(await spoken).toBe(false);
+  expect(speaker.lastError()).toBe('no-start');
+  expect(cancels).toBe(1);
+});
+
+it('鳴り始めが遅い短い文を、鳴る前に止めない(使い始めの Windows の声は数秒かかる)', async () => {
+  vi.useFakeTimers();
+  let cancels = 0;
+  const speaker = createLightSpeaker({
+    synth: {
+      getVoices: () => [{ name: 'a', lang: 'ja-JP', localService: true }],
+      speak(u) { setTimeout(() => u.onstart(), 9000); setTimeout(() => u.onend(), 10000); },
+      cancel() { cancels += 1; }
+    },
+    Utterance: class { constructor(t) { this.text = t; } }
+  });
+  const spoken = speaker.speak('既に', { voiceIndex: 0, pitch: 1, rate: 1 });
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(await spoken).toBe(true);
+  expect(cancels).toBe(0);
 });

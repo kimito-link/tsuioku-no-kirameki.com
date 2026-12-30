@@ -1,0 +1,53 @@
+{
+  "reviewedSha": "e82cefc96637255d4943a60d5a76f1eed8abd393",
+  "base": "fce2ef3440b7474e743f852d5397fbeaf4cd3db8",
+  "at": "2026-12-29T11:49:12+00:00",
+  "fixedBy": "claude",
+  "what": "ページに出ているのに追憶に出ていなかった数を出し、ページの数と突き合わせる計器 page-numbers.mjs を足した",
+  "why": "りんくが、数字がちゃんと取れていない気がすると指摘した。本物のページで測って抜けを見つけた",
+  "focus": "別の人や別の録画の数を出さないか、0 と読めないを取り違えないか、通信が増えないか",
+  "files": [
+    ".pending-changelog/page-numbers-match.md",
+    "scripts/demo-check-targets.mjs",
+    "scripts/lib/discover-target.mjs",
+    "scripts/lib/page-numbers-read.test.js",
+    "scripts/lib/page-numbers.mjs",
+    "scripts/lib/page-numbers.test.js",
+    "scripts/lib/venue-pop-compare.mjs",
+    "scripts/venue-check.mjs",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/kick/kkVodCommentSeed.js",
+    "src/lib/mixch/mxMovieCommentFeed.js",
+    "src/lib/niconico/nicoVideoMarketingSource.test.js",
+    "src/lib/pageCaptureGauge.test.js",
+    "src/lib/platform/followerCountSample.js",
+    "src/lib/platform/pageOfficialCounts.test.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/platformMetrics.test.js",
+    "src/lib/platform/platformStats.js",
+    "src/lib/twitcasting/tcPageInfo.js",
+    "src/lib/twitch/twGql.js",
+    "src/lib/twitch/twVodCommentSeed.js",
+    "src/lib/videoWatch/videoOfficialMetrics.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/whowatch/wwArchiveSeed.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

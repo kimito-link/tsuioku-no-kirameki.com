@@ -74,6 +74,13 @@ describe('会場モードのボタン: 全サービスの動画・アーカイ�
     expect(venueVideoPageFromUrl('https://mixch.tv/u/19024635/live')).toBe(null);
   });
 
+  it('ミクチャのムービー(/m/<id>)も会場のボタンと動画の鍵で開く', () => {
+    const url = 'https://mixch.tv/m/HNnBL3fV';
+    expect(needsYtVenue(url)).toBe(true);
+    expect(venueVideoPageFromUrl(url)?.pageKey).toBe('mxmov:HNnBL3fV');
+    expect(videoIdentityFromUrl(url)?.key).toBe('mxmov:HNnBL3fV');
+  });
+
   it('ニコニコ動画: 動画のページだけ(ニコ生・一覧・トップは対象外)・記録エンジンは今まで通り載せない', () => {
     expect(venueVideoPageFromUrl('https://www.nicovideo.jp/watch/sm9')).toMatchObject({ platform: 'niconico', videoId: 'sm9', pageKey: 'sm9' });
     expect(venueVideoPageFromUrl('https://live.nicovideo.jp/watch/lv351927475')).toBe(null);
@@ -152,7 +159,7 @@ describe('会場の中: ニコ動を YouTube と取り違えない・カード�
   it('ニコ動のページの会場は動画のコメント欄へ書く(2026-12-19)・コメント欄の無い録画は発言の欄を出さない', () => {
     const src = read('../../../extension-youtube/src/venue-inline-entry.js');
     expect(src).toContain("const IS_TWITCH_PAGE = STAT_PLATFORM !== 'youtube';");
-    expect(src).toContain('...(venueCanPostHere() ? { postComment: postFromVenue } : {}),');
+    expect(src).toMatch(/postComment: postFromVenue,\s+canPostComment: venueCanPostHere,/);
     expect(src).toContain('if (id) return postVideoComment(document, id.service, text);');
   });
   it('同じページのニコ動の入口の投稿者の索引は仕切らない(「ライブにも来た人」を消さない)', () => {

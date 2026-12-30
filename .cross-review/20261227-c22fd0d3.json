@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "c22fd0d3038beaa0e419392fea1d3c8e43a3df8c",
+  "base": "2e940cab727048b66c2353f5ac1526d21f1e951a",
+  "at": "2026-12-27T14:42:06+00:00",
+  "fixedBy": "claude",
+  "what": "トップから開いた配信で会場が必ず開く・読めない動画では理由を出す",
+  "why": "Kickで2回中1回開かない・ミクチャの動画が読み込み中のまま",
+  "focus": "控えを消す順番と二重に開かないこと",
+  "files": [
+    ".pending-changelog/top-venue-slow-move.md",
+    "src/extension/listVenue.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueEntryBoot.js",
+    "src/extension/venueEntryBoot.test.js",
+    "src/extension/venueLoadingSign.js",
+    "src/extension/venueLoadingSign.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/videoVenueGrid.js",
+    "tests/e2e/top-live-venue.spec.js",
+    "tests/e2e/unread-video-venue.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

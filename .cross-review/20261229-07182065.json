@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "071820654c45af7162c61bde237d29f6dd41561f",
+  "base": "1805895f103581e38200f7afdb6d8f065c793147",
+  "at": "2026-12-29T05:13:55+00:00",
+  "fixedBy": "claude",
+  "what": "控えを作るとき一部しか読めなければ読み直す。同じコメントの番号あり・なしの行を1件にまとめる。会場の来場者数を古い時刻の値へ戻さない",
+  "why": "欠けた控えが正しい控えとして残り、同じコメントが2件並び、来場者数が前の数字に戻るため",
+  "focus": "この変更で新しく壊れる使い方。控えがいつまでも作られない、別のコメントを1件にまとめる、来場者数が更新されなくなる場面が無いか",
+  "files": [
+    ".pending-changelog/backup-partial-and-visitors.md",
+    "extension/background.js",
+    "src/extension/venueBar.js",
+    "src/lib/autoBackupCursor.test.js",
+    "src/lib/autoBackupReadsBothStores.test.js",
+    "src/lib/commentChunkTopUp.test.js",
+    "src/lib/mergeTailRowsIntoDisplay.js",
+    "src/lib/mergeTailRowsIntoDisplay.test.js",
+    "src/lib/readAllCommentsForLive.js",
+    "src/lib/statCardsMirror.js",
+    "src/lib/statCardsMirror.test.js",
+    "src/lib/venueStatCardsSelf.js",
+    "src/lib/venueStatCardsSelf.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1300,
+      "log": "20261229-135131-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension/background.js",
+          "line": 875,
+          "reason": "811行は一部読みで件数が前回以下だと save せず backupAt 0・backupCount 0 を返す。0件は 0 <= lastBackupCount でここに入り、814行の「空なら null（カーソルを進めない）」に届かない。partialTries は 0,1,2 と増え、3 以上のこの行で updatedAt を台帳の updatedAt にする。786行はそれ以下なら即 null なので、台帳の commentCount が 0 より大きくても中身が一度も保存されていない配信は、updatedAt が進まない限りもう読まれない。",
+          "handled": "直した: 1件も読めなかったときは先に null を返し、控えの位置を進めない (5a33553ec)。試験「1件も読めなければ何も返さず、控えの位置を進めない」は直す前は落ちる"
+        }
+      ]
+    }
+  ],
+  "note": "指摘1件をコードで確かめて直した。直した後の 5a33553ec は別の AI には見せていない。会場の来場者数の直しは、このあと外した（e2e の venue-stat-strip.spec.js が、古い数字は薄くし別の配信の数字は出さないと決めていて、それを破っていた）"
+}

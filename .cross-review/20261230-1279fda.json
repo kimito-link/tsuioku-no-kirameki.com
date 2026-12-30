@@ -1,0 +1,61 @@
+{
+  "reviewedSha": "1279fda",
+  "base": "02dd65629cdcbaa1be5a5d0b6b2424948e26d142",
+  "at": "2026-12-30T04:02:00+00:00",
+  "fixedBy": "grok",
+  "what": "キャプションのPR表記候補・言語・ハッシュタグ・メンション・投稿日・再投稿数を共通部品で取り出してマーケHTMLへ出す",
+  "why": "投稿・動画の本文やメタ情報からPR実績や言語圏を全サービス共通のレポートで見られるようにするため",
+  "files": [
+    ".pending-changelog/marketing-caption-meta-signals.md",
+    "src/lib/captionMarketingSignals.js",
+    "src/lib/captionMarketingSignals.test.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/videoWatch/videoCardMarketingSource.js",
+    "src/lib/videoWatch/videoOfficialMetrics.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "line": 173,
+          "reason": "概要があるとタイトルを無視するため、タイトルだけにある【PR】やハッシュタグを見落とす",
+          "handled": "直した: description に title が含まれていない場合は title と description を合わせて分析するようにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "line": 48,
+          "reason": "#PR✨ や #旅行#PR でハッシュタグ・PR表記を検出できず、30件上限で31件目以降の#PRを見落とす",
+          "handled": "直した: Unicode文字クラスのハッシュタグ抽出(#旅行#PRや#PR✨に対応)にし、上限を100件へ広げた"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "line": 137,
+          "reason": "【#PR】今日は京都に来ました！ で日本語本文までハッシュタグ除去に巻き込まれる",
+          "handled": "直した: ハッシュタグ除去を #[\\p{L}\\p{N}_ー]+ にして括弧後の本文を残すようにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/videoWatch/videoCardMarketingSource.js",
+          "line": 273,
+          "reason": "概要補完時に既存の snap.videoHead のチャンネル名・URL・登録者数を空文字で上書きする",
+          "handled": "直した: snap.videoHead の既存項目を引き継ぐようにした"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/videoWatch/videoOfficialMetrics.js",
+          "line": 179,
+          "reason": "extrasFromFacts() に reposts の取り込みがない",
+          "handled": "直した: extrasFromFacts() で reposts / repostCount を取り込むようにした"
+        }
+      ]
+    }
+  ],
+  "note": "Codex CLI (codex exec --sandbox read-only) の指摘 6 件すべてを修正し、回帰テストを追加した"
+}

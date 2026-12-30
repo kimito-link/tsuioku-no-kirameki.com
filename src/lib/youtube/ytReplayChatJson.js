@@ -7,30 +7,16 @@ import { parsePurchaseAmount } from './ytChatParse.js';
 import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
 import { parseYtJewelGiftText } from './ytJewelGift.js';
+import { joinYtMessage, ytPartFromRun } from './ytChatEmote.js';
+
+/** 本文と、絵の絵文字(名前 → 画像) @param {any} t @returns {ReturnType<typeof joinYtMessage>} */
+function readMessage(t) {
+  if (typeof t?.simpleText === 'string') return { text: t.simpleText, emotes: [] };
+  return joinYtMessage((Array.isArray(t?.runs) ? t.runs : []).map(ytPartFromRun));
+}
 
 /** @param {any} t */
-function plainText(t) {
-  if (!t) return '';
-  if (typeof t.simpleText === 'string') return t.simpleText;
-  const runs = Array.isArray(t.runs) ? t.runs : [];
-  return runs
-    .map((/** @type {any} */ r) => {
-      if (typeof r?.text === 'string') return r.text;
-      const em = r?.emoji;
-      if (em) {
-        // ふつうの絵文字は emojiId がその字そのもの(🙏)。チャット欄の画面(img の alt)と同じく字で残す。
-        //   名前(:folded_hands:)で残すと、あとから埋めた分だけ「folded_hands」と文字で出ていた
-        const eid = typeof em.emojiId === 'string' ? em.emojiId.trim() : '';
-        if (eid && em.isCustomEmoji !== true && !eid.includes('/') && !/^[\x20-\x7e]+$/.test(eid)) return eid;
-        const sc = Array.isArray(em.shortcuts) && em.shortcuts[0] ? String(em.shortcuts[0]) : '';
-        if (sc) return sc.replace(/^:|:$/g, '');
-        const label = em.image?.accessibility?.accessibilityData?.label;
-        return label ? String(label) : '';
-      }
-      return '';
-    })
-    .join('');
-}
+const plainText = (t) => readMessage(t).text;
 
 /** @param {any} thumbs */
 function lastThumbUrl(thumbs) {
@@ -73,7 +59,8 @@ export function ytReplayItemToRecord(item) {
     const postedAtMs = Number.isFinite(usec) && usec > 0 ? Math.floor(usec / 1000) : 0;
     const name = plainText(head.authorName).trim();
     const channelId = String(r.authorExternalChannelId || head.authorExternalChannelId || '').trim();
-    let text = plainText(r.message);
+    const { text: message, emotes } = readMessage(r.message);
+    let text = message;
     // 加入とメンバー歴は同じ renderer。headerPrimaryText(「Member for 6 months」)があればメンバー歴(ytMembershipEvent.js)
     const memberHead = kind === 'membership' ? plainText(r.headerPrimaryText).replace(/\s+/g, ' ').trim() : '';
     const memberEvent = kind === 'membership' ? ytMembershipEventFromHeader(memberHead) : {};
@@ -106,6 +93,7 @@ export function ytReplayItemToRecord(item) {
       ts: '',
       postedAtMs,
       backfill: true,
+      ...(emotes.length ? { emotes } : {}),
       ...memberEvent,
       ...(giftCount > 0 ? { giftCount } : {}),
     };
@@ -149,7 +137,9 @@ function jewelGiftToRecord(g) {
  * get_live_chat_replay の返事から、記録の形の配列と次の続き番号を取り出す。
  * ジュエルのギフトは時刻が入っていないので、再生位置と一緒に gifts で返す。startMs は再生位置 0 の時刻(分からなければ 0)。
  * @param {any} json
- * @returns {{ items: any[], gifts: Array<{ offsetMs: number, record: any }>, next: string, lastOffsetMs: number, startMs: number }}
+ * next は順番に読む続き、seek は「再生位置を指定して取り直す」種類。途中の返事には両方あり、最後の返事には seek だけが残る
+ *   (2026-12-28 会社PC・終わった配信7本。seek を送ると頭へ戻る)。
+ * @returns {{ items: any[], gifts: Array<{ offsetMs: number, record: any }>, next: string, seek: string, lastOffsetMs: number, startMs: number }}
  */
 export function ytReplayResponseToRecords(json) {
   const cont = json?.continuationContents?.liveChatContinuation || {};
@@ -178,14 +168,7 @@ export function ytReplayResponseToRecords(json) {
       if (!startMs && off > 0 && rec.postedAtMs > 0) startMs = rec.postedAtMs - off;
     }
   }
-  let next = '';
-  for (const c of Array.isArray(cont.continuations) ? cont.continuations : []) {
-    // 最初の返事のあとは「再生位置を指定して取り直す」種類(playerSeek)が来て、そこから頭から順に進む
-    const v = c?.liveChatReplayContinuationData?.continuation || c?.playerSeekContinuationData?.continuation || '';
-    if (v) {
-      next = String(v);
-      break;
-    }
-  }
-  return { items, gifts, next, lastOffsetMs, startMs };
+  const conts = Array.isArray(cont.continuations) ? cont.continuations : [];
+  const pick = (/** @type {string} */ kind) => String(conts.find((/** @type {any} */ c) => c?.[kind]?.continuation)?.[kind].continuation || '');
+  return { items, gifts, next: pick('liveChatReplayContinuationData'), seek: pick('playerSeekContinuationData'), lastOffsetMs, startMs };
 }

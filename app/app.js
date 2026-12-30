@@ -14,11 +14,14 @@
 import { buildOverviewText, buildLiveBlockText } from '../src/lib/statusFormat.js';
 import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js';
 import { phoneFetchErrorText, PHONE_BAD_DATA_TEXT } from '../src/lib/phoneFetchErrorText.js';
+import { createResponseOrder } from '../src/lib/responseOrder.js';
 
 const POLL_INTERVAL_MS = 60_000;
 let _timerId = null;
 /** 最後に表示できた内容の送信時刻の文言(未表示なら空) */
 let _lastShownAt = '';
+/** 定期の取得と画面に戻ったときの取得が重なっても、遅れて届いた古い数に戻さない */
+const _order = createResponseOrder();
 
 bootstrap();
 
@@ -69,10 +72,13 @@ function startPolling(token) {
 }
 
 async function refresh(token) {
+  const no = _order.begin();
   try {
     const res = await fetch(`/api/status?v=${encodeURIComponent(token)}`, {
       cache: 'no-store'
     });
+    const json = res.ok ? await res.json() : null;
+    if (!_order.accept(no)) return;
     if (res.status === 404) {
       showError('まだデータがありません。PC の拡張の status ページから「スマホへ送信」してください。');
       return;
@@ -81,7 +87,6 @@ async function refresh(token) {
       showError(phoneFetchErrorText(res.status));
       return;
     }
-    const json = await res.json();
     const data = json?.data;
     if (!data || typeof data !== 'object') {
       showError(PHONE_BAD_DATA_TEXT);
@@ -89,6 +94,7 @@ async function refresh(token) {
     }
     render(data);
   } catch (err) {
+    if (!_order.accept(no)) return;
     // 「Failed to fetch」のような英語は出さない。60 秒ごとに取り直すので、待てば戻ると伝える。
     showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');
   }

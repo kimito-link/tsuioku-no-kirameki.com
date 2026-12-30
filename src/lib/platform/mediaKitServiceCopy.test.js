@@ -38,7 +38,8 @@ function kitHtml(platformId) {
     {
       windows: [{ days: 30, liveCount: 1, followers: 10, followersGained: 1, comments: 3 }],
       broadcaster: { name: '配信者', userId: 'caster', iconUrl: '' },
-      supporters: { giftTop: [{ userId: 'u1', name: '応援者', points: 2, count: 1 }], commentTop: [] },
+      // コメント応援も1人入れる(ABEMA はギフト応援の欄を出さないので、コメント応援が無いと表彰の欄ごと出ない)
+      supporters: { giftTop: [{ userId: 'u1', name: '応援者', points: 2, count: 1 }], commentTop: [{ userId: 'u2', name: '常連', count: 3, liveCount: 1 }] },
       followerLabels: labels,
     },
     { platformId, maskSupporters: true, generatedAtMs: 1_700_000_000_000 }

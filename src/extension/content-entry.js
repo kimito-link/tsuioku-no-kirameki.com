@@ -41,11 +41,9 @@ import {
   KEY_POPUP_FRAME_CUSTOM,
   KEY_RECORDING,
   KEY_VENUE_BUTTON_VISIBLE,
-  isVenueButtonVisible,
   KEY_DEEP_HARVEST_QUIET_UI,
   KEY_SELF_POSTED_RECENTS,
   KEY_COMMENTER_FOLLOW_CACHE,
-  KEY_COMMENTER_FOLLOWING_LIST_CACHE,
   KEY_COMMENT_PANEL_STATUS,
   KEY_COMMENT_INGEST_LOG,
   KEY_STORAGE_WRITE_ERROR,
@@ -78,6 +76,7 @@ import {
   normalizeInlineFloatingAnchor,
   KEY_PROFILE_RESOLVE_STATE
 } from '../lib/storageKeys.js';
+import { readVenueButtonSetting } from '../lib/venueButtonSetting.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
 import { applyResolvedProfilesToBag, createProfileCacheChainWriter, resolvedProfileRows } from '../lib/profileCacheChainWriter.js';
 import { createProfileCacheClient, profileRowsChanged, profileRowsFromEntries } from '../lib/profileCacheOwner.js';
@@ -133,6 +132,7 @@ import {
   TAIL_BULK_BYPASS_MIN_ROWS,
   COMMENT_NO_LESS_COMPACT_MIN
 } from '../lib/commentTailBuffer.js';
+import { readPersistedTail } from '../lib/persistedTailRead.js';
 import {
   summaryStorageKey,
   buildCommentSummary,
@@ -206,14 +206,6 @@ import {
   buildCommenterFollowLiveSnapshot,
   pickFollowUidsToFetch
 } from '../lib/commenterFollowCache.js';
-import {
-  COMMENTER_FOLLOWING_LIST_LIVE_MAX,
-  buildFollowingListEntryFromFetchResponse,
-  mergeFollowingListIntoRows,
-  normalizeFollowingListMap,
-  pickFollowingListUidsToFetch,
-  upsertFollowingListEntry
-} from '../lib/commenterFollowingListCache.js';
 import { mergeGiftUsers } from '../lib/giftRecord.js';
 import {
   collectOfficialEventDomBundle,
@@ -405,6 +397,11 @@ import {
   NICOAD_CONTRIB_STORAGE_PREFIX,
   NICOAD_CONTRIB_FETCH_MESSAGE_TYPE
 } from '../lib/nicoadContributionRankingApi.js';
+import {
+  contribRankingMirrorChanged,
+  nextContribRankingMirror,
+  programLvsAreDifferentBroadcasts
+} from '../lib/contribRankingMirror.js';
 import { observeAdRanking, adObservationStorageKey } from '../lib/adObservationLog.js';
 import {
   normalizeEventParticipationResponse,
@@ -439,7 +436,6 @@ import {
 import { PROFILE_CACHE_KEYS, profileRawFromBag } from '../lib/profileCacheRaw.js';
 import { INFLUENCE_CACHE_KEYS, influenceCacheKey, influenceMapFromBag, influencePairsFromFollowCache } from '../lib/influentialViewer.js';
 import { rememberInfluenceCounts } from './influenceCacheClient.js';
-import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowingApi.js';
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
@@ -516,7 +512,8 @@ import { summarizeOfficialCommentHistory } from '../lib/officialStatsWindow.js';
 import { buildWatchSnapshotOfficialFields } from '../lib/watchSnapshotOfficialFields.js';
 import { watchProgramPointsSnapshotFields } from '../lib/resolveOfficialPoints.js';
 import { resolveSnapshotVisitorCount } from '../lib/resolveVisitorCount.js';
-import { mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
+import { isDifferentPersonId, mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
+import { interceptNameForUid, mergeInterceptPersonFields } from '../lib/niconicoInterceptLearn.js';
 import {
   COMMENT_INGEST_SOURCE,
   maybeAppendCommentIngestLog
@@ -576,7 +573,7 @@ import {
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
 import { foldSwBackfillStagingOnce } from '../lib/swBackfillStagingFold.js';
-import { createPersistRowLiveIdTags, normalizePersistLiveId, partitionRowsByCapturedLiveId, parkRowsForCapturedLive } from '../lib/persistRowLiveIdRoute.js';
+import { createPersistRowLiveIdTags, normalizePersistLiveId, partitionRowsByCapturedLiveId } from '../lib/persistRowLiveIdRoute.js';
 import {
   KEY_BACKFILL_SW_MODE,
   shouldTriggerSwBackfill
@@ -621,7 +618,7 @@ import {
 } from '../lib/reportSilentError.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
 import { foldNdgrFlushRows } from '../lib/ndgrFlushDedupKey.js';
-import { stampArrivalCapture } from '../lib/arrivalNoticeRows.js';
+import { arrivalCaptureKindForSource, stampArrivalCapture } from '../lib/arrivalNoticeRows.js';
 import {
   parseGiftCommentText,
   parseNicoadCommentText,
@@ -640,7 +637,8 @@ import {
 import { shouldSkipShowerForCheer } from '../lib/charaLiveCheerTrigger.js';
 import {
   STORAGE_OP_TIMED_OUT,
-  runStorageOpWithTimeout
+  runStorageOpWithTimeout,
+  createKeyedStorageQueue
 } from '../lib/storageOpTimeout.js';
 import {
   createLongTaskState,
@@ -1738,10 +1736,7 @@ async function runInterceptReconcile(entries, users) {
   for (const it of entries) {
     const no = String(it?.no || '').trim();
     if (!no) continue;
-    const prev = mergedByNo.get(no) || { no, uid: '', name: '', av: '' };
-    const uid = String(it?.uid || '').trim() || prev.uid;
-    const name = String(it?.name || '').trim() || prev.name;
-    const av = isHttpAvatarUrl(it?.av) ? String(it.av || '').trim() : prev.av;
+    const { uid, name, av } = mergeInterceptPersonFields(mergedByNo.get(no), { ...it, av: isHttpAvatarUrl(it?.av) ? it.av : '' });
     if (!uid && !name && !av) continue;
     mergedByNo.set(no, { no, uid, name, av });
   }
@@ -2401,17 +2396,11 @@ window.addEventListener('message', (e) => {
       const sName = String(name || '').trim();
       const sAv = isHttpAvatarUrl(av) ? String(av).trim() : '';
       if (!sUid && !sName && !sAv) continue;
-      const prev = interceptedUsers.get(sNo);
-      const prevUid = String(prev?.uid || '').trim();
-      const prevName = String(prev?.name || '').trim();
-      const prevAv = isHttpAvatarUrl(prev?.av) ? String(prev?.av || '').trim() : '';
-      const nextUid = sUid || prevUid;
-      const nextName = sName || prevName;
-      const nextAv = sAv || prevAv;
+      const merged = mergeInterceptPersonFields(interceptedUsers.get(sNo), { uid: sUid, name: sName, av: sAv });
       interceptedUsers.set(sNo, {
-        ...(nextUid ? { uid: nextUid } : {}),
-        ...(nextName ? { name: nextName } : {}),
-        ...(nextAv ? { av: nextAv } : {})
+        ...(merged.uid ? { uid: merged.uid } : {}),
+        ...(merged.name ? { name: merged.name } : {}),
+        ...(merged.av ? { av: merged.av } : {})
       });
       if (sName && sUid) interceptedNicknames.set(sUid, sName);
       if (sAv && sUid && isAvatarSafeToAssociate(sUid, sAv)) interceptedAvatars.set(sUid, sAv);
@@ -10313,14 +10302,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             if (!no) continue;
             const av = isHttpAvatarUrl(r?.avatarUrl) ? String(r.avatarUrl).trim() : '';
             if (!uid && !av) continue;
-            const prev = interceptedUsers.get(no);
-            const name = String(prev?.name || '').trim();
-            const prevUid = String(prev?.uid || '').trim();
-            const prevAv = isHttpAvatarUrl(prev?.av) ? String(prev?.av || '').trim() : '';
+            const merged = mergeInterceptPersonFields(interceptedUsers.get(no), { uid, av });
             interceptedUsers.set(no, {
-              ...(uid || prevUid ? { uid: uid || prevUid } : {}),
-              ...(name ? { name } : {}),
-              ...(av || prevAv ? { av: av || prevAv } : {})
+              ...(merged.uid ? { uid: merged.uid } : {}),
+              ...(merged.name ? { name: merged.name } : {}),
+              ...(merged.av ? { av: merged.av } : {})
             });
             if (uid && av && isAvatarSafeToAssociate(uid, av)) interceptedAvatars.set(uid, av);
           }
@@ -10419,17 +10405,14 @@ async function readRecordingFlag() {
 
 /**
  * 会場モードのボタンを出してよいか(既定 true=出す)。
- * ★読めなかったときは【出す】側に倒す。設定の読み取り失敗で機能が黙って消えると
- *   「壊れた」と誤解されるため(既定を安全側=従来どおりに保つ)。
+ * 待つ上限と、読めなかったときの決まりは venueButtonSetting.js。遅れて OFF と分かったら隠す。
  */
 async function readVenueButtonVisible() {
   if (!hasExtensionContext()) return true;
-  try {
-    const r = await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE);
-    return isVenueButtonVisible(r[KEY_VENUE_BUTTON_VISIBLE]);
-  } catch {
-    return true;
-  }
+  return readVenueButtonSetting(
+    async () => (await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE))[KEY_VENUE_BUTTON_VISIBLE],
+    () => { const root = document.getElementById('nlsb-venue-root'); if (root) root.style.display = 'none'; },
+  );
 }
 
 async function readDeepHarvestQuietUiFromStorage() {
@@ -10603,17 +10586,11 @@ function enrichRowsWithInterceptedUserIds(rows) {
       rowLikelyContaminated
     );
     const userId = mergedUid;
-    const canUseInterceptMeta = Boolean(
-      entry &&
-        (
-          (interceptedUid && userId === interceptedUid) ||
-          String(entry?.name || '').trim() ||
-          isHttpAvatarUrl(entry?.av)
-        )
-    );
+    // 行のIDを残したときは、別の人の名前と顔を借りない
+    const canUseInterceptMeta = Boolean(entry && !isDifferentPersonId(interceptedUid, userId));
     const rowNick = r.nickname ? String(r.nickname).trim() : '';
     const nickname =
-      (canUseInterceptMeta ? String(entry?.name || '').trim() : '') ||
+      (canUseInterceptMeta ? interceptNameForUid(entry?.name, interceptedUid || userId, userId) : '') ||
       rowNick ||
       (userId ? interceptedNicknames.get(String(userId)) : '') ||
       anonymousNicknameFallback(userId, '') ||
@@ -10910,22 +10887,18 @@ async function ensureLiveDedupeStateSeeded(lid, mainKey) {
  * メイン正本＋既存テールからキー集合・件数を seed する（放送開始/リロード後の初回のみ）。
  * リロード前に未畳み込みだったテール行も復元し、次回 compaction で取りこぼさない。
  * @param {string} lid
+ * @returns {Promise<boolean>} false = 前のテールが読めなかった(何も変えていない)。届いた束は書かずに持ち直すこと。
  */
 async function seedTailFromMain(lid) {
   const mainKey = commentsStorageKey(lid);
   const tKey = tailStorageKey(lid);
   // 1) テール（小さい）を先に確実に復元する。巨大放送でも軽いので timeout しにくい。
-  let persistedTail = [];
-  try {
-    const tailBag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(tKey),
-      INGEST_TIMING.persistWriteTimeoutMs
-    );
-    persistedTail = Array.isArray(tailBag[tKey]) ? tailBag[tKey] : [];
-  } catch (err) {
-    if (err !== STORAGE_OP_TIMED_OUT) throw err;
-    persistedTail = [];
+  const tailRead = await readPersistedTail(tKey, (k) => runStorageOpWithTimeout(() => chrome.storage.local.get(k), INGEST_TIMING.persistWriteTimeoutMs));
+  if (!tailRead.ok) {
+    if (tailRead.error !== STORAGE_OP_TIMED_OUT) reportSilentErrorToStorage('tailSeedRead', tailRead.error);
+    return false;
   }
+  const persistedTail = tailRead.rows;
   // 2) 本体（dedup キー seed 用）を best-effort で読む。v0.1.509: チャンク移行済みなら
   //   チャンクから、未移行なら従来 main から読む。未移行で main が読めたらこの場でチャンクへ
   //   冪等移行する（既存 main は削除せずバックアップとして温存）。
@@ -11032,6 +11005,7 @@ async function seedTailFromMain(lid) {
   //   表示用サマリが古い「記録 5」のまま残る（v0.1.2201 実機 lv351559154）。
   _lastPanelSummaryRecordedWritten = recordedCountForDisplay(lid);
   void persistPanelLiveSummaryIfDue(true);
+  return true;
 }
 
 const PANEL_SUMMARY_WRITE_MIN_MS = 2_000;
@@ -11687,7 +11661,18 @@ async function flushBatchViaTail(batch) {
   }
   const lid = liveId;
   if (tailSeededLiveId !== lid) {
-    await seedTailFromMain(lid);
+    let seeded = false;
+    try {
+      seeded = await seedTailFromMain(lid);
+    } catch (err) {
+      reportSilentErrorToStorage('tailSeed', err);
+    }
+    if (!seeded) {
+      // 前の記録が読めない間に書くと上書きで消す。届いた束は持っておき、少し後にもう一度出す。
+      persistRowLiveIdTags.tag(batch, lid);
+      retainPersistRowsUntilWritten(batch);
+      return;
+    }
     if (liveId !== lid) return; // 放送が切り替わった
   }
   // v0.1.696「一気に取れない」最終真因の根治: backfill等の大口バッチはテール(上限2000)を
@@ -11792,16 +11777,28 @@ async function flushCommentTailNow(opts = {}) {
   await guarded;
 }
 
-/** 今の配信でない行を、その配信の取り置き(nls_swbf_staged_<lv>)へ足す。その配信を開いたタブが畳み込む。書けなければ持ち直す(捨てない)。 */
+/** 今の配信でない行を、その配信の取り置き(nls_swbf_staged_<lv>)へ足す。書くのは SW の1本だけ。書けなければ持ち直す(捨てない)。 */
 async function parkPersistRowsForLive(lid, rows) {
-  const storage = { get: async (/** @type {string} */ key) => (await chrome.storage.local.get(key))?.[key], set: (/** @type {string} */ key, /** @type {unknown} */ value) => chrome.storage.local.set({ [key]: value }) };
   try {
-    await runStorageOpWithTimeout(() => parkRowsForCapturedLive({ lid, rows, storageKey: swBackfillStagedKey(lid), storage, now: Date.now() }), INGEST_TIMING.persistWriteTimeoutMs * 2);
+    const res = await runStorageOpWithTimeout(() => chrome.runtime.sendMessage({
+      type: 'nls_backfill_sw_park_rows',
+      lid,
+      storageKey: swBackfillStagedKey(lid),
+      rows,
+      now: Date.now()
+    }), INGEST_TIMING.persistWriteTimeoutMs * 2);
+    if (!res?.ok) throw new Error('park failed');
     console.debug(formatPipelinePhase('park_other_live', { liveId: lid, rows: rows.length }));
     _swStagingFoldedForLiveId = ''; // 同じ配信へ戻ったとき(liveId が一瞬空になっただけ等)、1回 latch に阻まれず畳み込む
   } catch {
     retainPersistRowsUntilWritten(rows);
   }
+}
+
+async function commitStagedFold(op) {
+  const res = await chrome.runtime.sendMessage({ type: 'nls_backfill_sw_fold_rows', ...op });
+  if (!res?.ok) throw new Error('staged fold commit failed');
+  return res;
 }
 
 /** 書けなかった行を少し後にコアレッサへ戻す(拾った配信の印は付いたまま=次も同じ配信へ書く)。 */
@@ -12041,8 +12038,9 @@ function persistCommentRows(rows, opts = {}) {
   //   mutation の3経路がここを共有）にはガードが無く、NDGR ギフト event を取り逃した
   //   配信でコメントテーブルのギフト行が「ユーザー別応援件数」に混入し得た（NDGR/DOM
   //   の非対称）。判定は isPersistableHarvestedCommentRow（純関数・両経路で共有）に集約。
+  const fromNdgr = arrivalCaptureKindForSource(opts?.source) === 'ndgr';
   const filtered = Array.isArray(rows)
-    ? rows.filter((r) => isPersistableHarvestedCommentRow(r))
+    ? rows.filter((r) => isPersistableHarvestedCommentRow(r, fromNdgr))
     : [];
   const gate = diagnosePersistGate({
     hasRows: !!filtered.length,
@@ -12138,6 +12136,7 @@ async function maybeFoldSwBackfillStaging() {
         set: (key, value) => chrome.storage.local.set({ [key]: value }),
         remove: (key) => chrome.storage.local.remove(key)
       },
+      commitRemainder: (op) => commitStagedFold(op),
       persistRows: (rows) =>
         persistCommentRows(/** @type {ParsedCommentRow[]} */ (rows), {
           source: COMMENT_INGEST_SOURCE.BACKFILL
@@ -14945,16 +14944,8 @@ let _eventParticipationApiLastAttemptAt = 0;
 const NICO_PROFILE_RESOLVE_BATCH = 8;
 /** follow 専用バッチの再入抑止（nvapi レート制限対策）。 */
 const COMMENTER_FOLLOW_FETCH_MIN_GAP_MS = 8_000;
-/** フォロー一覧専用バッチの再入抑止（1 req が重い）。 */
-const COMMENTER_FOLLOWING_LIST_FETCH_MIN_GAP_MS = 30_000;
 /** @type {number} */
 let _commenterFollowFetchLastAt = 0;
-/** @type {number} */
-let _commenterFollowingListFetchLastAt = 0;
-/** @type {string} */
-let _followingListCountLiveId = '';
-/** @type {number} */
-let _followingListFetchedThisLive = 0;
 
 /**
  * PR1-b（多タブ集約）: 外部 API fetch（koken/nicoad/profile/参加者）を、同一 liveId を
@@ -14989,7 +14980,6 @@ function runExternalApiFetchesAsTabLeader(opts = {}) {
     maybeFetchBroadcasterProfileMirrorOnce();
     void maybeResolveNamedUserProfilesOnce();
     void maybeFetchCommenterFollowBatchOnce();
-    void maybeFetchCommenterFollowingListBatchOnce();
   }).then((r) => {
     // v0.1.616: 観測。このタブがリーダーとして実行したか（ran=true）／フォロワーで
     //   スキップしたか（ran=false）を数える。「誰も fetch しない谷」の検出用。
@@ -15015,6 +15005,14 @@ function resolveApiProgramLvForLiveId(lid) {
   return pickApiProgramLvForBroadcastId(props, lid);
 }
 
+/** @type {string} */
+let _kokenMirrorAlignedLv = '';
+/** @type {string} */
+let _nicoadMirrorAlignedLv = '';
+
+/** 同じキーの読み→判断→書きを直列にする。判断そのものは nextContribRankingMirror。 */
+const enqueueContribRankingMirror = createKeyedStorageQueue(INGEST_TIMING.persistWriteTimeoutMs);
+
 /**
  * koken 公式ギフト貢献度ランキング 無認証 API を SW 経由で取得し、専用 storage
  * キー（kokenContribStorageKey）に保存する。核心（視聴中に画面で見る「1位…
@@ -15028,7 +15026,8 @@ function resolveApiProgramLvForLiveId(lid) {
  *    同じ周期ループの sibling として top-frame watch init からのみ呼ばれる。
  *  - CORS の都合上 fetch は SW（host_permissions 特権）が行い、content は liveId を
  *    送るだけ。応答は純関数 normalizeKokenRankingResponse で正規化。
- *  - rows>0 のときだけ専用キーに書く（空/失敗は既存値を保全＝fail-soft）。広告
+ *  - 保存の中身は nextContribRankingMirror が決める（項目が欠けても同じ番組の人は消さない。
+ *    別の番組の順位は残さない）。広告
  *    (nicoad) は SW が gift 固定 URL を叩くので構造的に混入し得ない。relay の
  *    `nls_iframe_official_dom_<lid>` とは別キー＝relay seam 無改変・clobber 不能。
  *  - liveId 切替で stale 書込しないよう応答時に現在 liveId と echo 一致を確認。
@@ -15046,6 +15045,49 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     // API は番組 ID(lv…)しか受けない。ch… のタブは埋め込みデータの番組 ID で叩き、保存キーは lid のまま。
     const apiLv = resolveApiProgramLvForLiveId(lid);
     if (!apiLv) return;
+    const key = kokenContribStorageKey(lid);
+    /** @param {Record<string, unknown>} incoming */
+    const writeMirror = (incoming) => {
+      enqueueContribRankingMirror(key, async (expired) => {
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        let stored = null;
+        try {
+          const bag = await chrome.storage.local.get(key);
+          stored = bag?.[key] ?? null;
+        } catch (err) {
+          // 前の順位を読めなかったときは、空の返事で上書きしない
+          if (isContextInvalidatedError(err) || !Array.isArray(incoming.rows) || !incoming.rows.length) return;
+        }
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        const mirror = nextContribRankingMirror(stored, {
+          ...incoming,
+          liveId: lid,
+          currentProgramLv: resolveApiProgramLvForLiveId(String(liveId || '').trim().toLowerCase())
+        });
+        if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
+        try {
+          await chrome.storage.local.set({
+            [kokenContribStorageKey(lid)]: {
+              rows: mirror.rows,
+              capturedAt: mirror.capturedAt,
+              liveId: lid,
+              lastOk: mirror.lastOk === true,
+              lastStatus: mirror.lastStatus,
+              ...(mirror.programLv ? { programLv: mirror.programLv } : {})
+            }
+          });
+        } catch (err) {
+          if (!isContextInvalidatedError(err)) {
+            /* best-effort */
+          }
+        }
+      });
+    };
+    const alignToken = `${lid}|${apiLv}`;
+    if (alignToken !== _kokenMirrorAlignedLv) {
+      _kokenMirrorAlignedLv = alignToken;
+      writeMirror({ requestedProgramLv: apiLv, capturedAt: Date.now() });
+    }
     const now = Date.now();
     if (now - _kokenContribApiLastAttemptAt < KOKEN_CONTRIB_API_MIN_GAP_MS) return;
     _kokenContribApiLastAttemptAt = now;
@@ -15077,34 +15119,18 @@ function maybeFetchKokenContribRankingMirrorOnce() {
         _externalFetchProbe.kokenLastRows = Array.isArray(rows) ? rows.length : 0;
         // v0.1.621: 診断 state 用に rows 配列もキャッシュ(残課題3根治)。
         _externalFetchProbe.kokenLastRowsArr = Array.isArray(rows) && rows.length > 0 ? rows : null;
-        // ★v0.1.1343: 【成功して0件】でも保存する(nicoad 側と同じ真因・詳細はそちらのコメント)。
-        //   旧実装は早期 return で書き込みごと飛ばしており、popup からは
-        //   「取得失敗」と区別がつかず fetch_error(赤) と誤称していた。
-        const rowsSafe = Array.isArray(rows) ? rows : [];
-        // 応答到着までに別 liveId へ遷移していたら stale 書込しない
+        // 応答到着までに別 liveId へ遷移していたら書かない。中身は nextContribRankingMirror。
         const curLid = String(liveId || '')
           .trim()
           .toLowerCase();
         if (curLid !== lid) return;
-        try {
-          chrome.storage.local
-            .set({
-              [kokenContribStorageKey(lid)]: {
-                rows: rowsSafe,
-                capturedAt: Date.now(),
-                liveId: lid,
-                lastOk: _externalFetchProbe.kokenLastOk === true,
-                lastStatus: Number(_externalFetchProbe.kokenLastStatus) || null
-              }
-            })
-            .catch((err) => {
-              if (!isContextInvalidatedError(err)) {
-                /* best-effort */
-              }
-            });
-        } catch {
-          /* no-op: storage 不可・context 消失 */
-        }
+        writeMirror({
+          requestedProgramLv: apiLv,
+          rows: Array.isArray(rows) ? rows : null,
+          lastOk: _externalFetchProbe.kokenLastOk === true,
+          lastStatus: Number(_externalFetchProbe.kokenLastStatus) || null,
+          capturedAt: Date.now()
+        });
       }
     );
   } catch {
@@ -15124,7 +15150,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
  * の uid リンク化経路が自動発火する。
  *
  * 制約は maybeFetchKokenContribRankingMirrorOnce と同一（NDGR/gift hotpath 非干渉・
- * SW 経由 fetch・rows>0 のみ書込＝fail-soft・専用キーで scrape 値を clobber しない・
+ * SW 経由 fetch・保存は nextContribRankingMirror・専用キーで scrape 値を clobber しない・
  * liveId echo 一致確認・min-gap 再入抑止・callback 喪失時も次 tick で自己回復）。
  */
 function maybeFetchNicoadContribRankingMirrorOnce() {
@@ -15138,6 +15164,49 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
     // koken と同じ: API へは番組 ID(lv…)、保存キーは lid のまま。
     const apiLv = resolveApiProgramLvForLiveId(lid);
     if (!apiLv) return;
+    const key = nicoadContribStorageKey(lid);
+    /** @param {Record<string, unknown>} incoming */
+    const writeMirror = (incoming) => {
+      enqueueContribRankingMirror(key, async (expired) => {
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        let stored = null;
+        try {
+          const bag = await chrome.storage.local.get(key);
+          stored = bag?.[key] ?? null;
+        } catch (err) {
+          // 前の順位を読めなかったときは、空の返事で上書きしない
+          if (isContextInvalidatedError(err) || !Array.isArray(incoming.rows) || !incoming.rows.length) return;
+        }
+        if (String(liveId || '').trim().toLowerCase() !== lid) return;
+        const mirror = nextContribRankingMirror(stored, {
+          ...incoming,
+          liveId: lid,
+          currentProgramLv: resolveApiProgramLvForLiveId(String(liveId || '').trim().toLowerCase())
+        });
+        if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
+        try {
+          await chrome.storage.local.set({
+            [nicoadContribStorageKey(lid)]: {
+              rows: mirror.rows,
+              capturedAt: mirror.capturedAt,
+              liveId: lid,
+              lastOk: mirror.lastOk === true,
+              lastStatus: mirror.lastStatus,
+              ...(mirror.programLv ? { programLv: mirror.programLv } : {})
+            }
+          });
+        } catch (err) {
+          if (!isContextInvalidatedError(err)) {
+            /* best-effort */
+          }
+        }
+      });
+    };
+    const alignToken = `${lid}|${apiLv}`;
+    if (alignToken !== _nicoadMirrorAlignedLv) {
+      _nicoadMirrorAlignedLv = alignToken;
+      writeMirror({ requestedProgramLv: apiLv, capturedAt: Date.now() });
+    }
     const now = Date.now();
     if (now - _nicoadContribApiLastAttemptAt < NICOAD_CONTRIB_API_MIN_GAP_MS) return;
     _nicoadContribApiLastAttemptAt = now;
@@ -15181,45 +15250,24 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
         _externalFetchProbe.nicoadLastRows = Array.isArray(rows) ? rows.length : 0;
         // v0.1.621: 診断 state 用に rows 配列もキャッシュ(残課題3根治)。
         _externalFetchProbe.nicoadLastRowsArr = Array.isArray(rows) && rows.length > 0 ? rows : null;
-        /*
-         * ★v0.1.1343: 【成功して0件】のときも記録する(popup が「取得失敗」と誤称する真因)。
-         *
-         * ■ 旧: `if (!Array.isArray(rows) || rows.length === 0) return;`
-         *   ＝成功0件だと storage に何も書かれず、popup からは「取得できなかった」と
-         *   区別がつかなかった。結果 popup の判定は fetch_error(赤) へ落ちる。
-         *   ★v0.1.851 が content 側で根治した「成功0件=該当無し(灰)」が、
-         *     popup 側にだけ残っていた真因はこれ(引数の配線ではなくデータの不在)。
-         *
-         * ■ 読み手は rows.length > 0 を要求しているので、空配列を保存しても
-         *   既存の描画挙動は一切変わらない(popup-entry.js:12172-12178 で確認済み)。
-         *   足すのは「成功したという事実」だけ。
-         */
-        const rowsSafe = Array.isArray(rows) ? rows : [];
+        // 別番組の返事は観測にも残さない。保存の判断は nextContribRankingMirror。
         const curLid = String(liveId || '')
           .trim()
           .toLowerCase();
+        const rowsSafe =
+          programLvsAreDifferentBroadcasts(apiLv, resolveApiProgramLvForLiveId(curLid)) ||
+          !Array.isArray(rows)
+            ? []
+            : rows;
         if (curLid !== lid) return;
         void recordAdObservation(lid, rowsSafe);
-        try {
-          chrome.storage.local
-            .set({
-              [nicoadContribStorageKey(lid)]: {
-                rows: rowsSafe,
-                capturedAt: Date.now(),
-                liveId: lid,
-                // ★取得の成否(popup が「成功0件」と「取得失敗」を分けるために要る)。
-                lastOk: _externalFetchProbe.nicoadLastOk === true,
-                lastStatus: Number(_externalFetchProbe.nicoadLastStatus) || null
-              }
-            })
-            .catch((err) => {
-              if (!isContextInvalidatedError(err)) {
-                /* best-effort */
-              }
-            });
-        } catch {
-          /* no-op: storage 不可・context 消失 */
-        }
+        writeMirror({
+          requestedProgramLv: apiLv,
+          rows: Array.isArray(rows) ? rows : null,
+          lastOk: _externalFetchProbe.nicoadLastOk === true,
+          lastStatus: Number(_externalFetchProbe.nicoadLastStatus) || null,
+          capturedAt: Date.now()
+        });
       }
     );
   } catch {
@@ -15376,6 +15424,7 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
         .trim()
         .toLowerCase();
       if (curLid !== lid) return;
+      if (programLvsAreDifferentBroadcasts(target.apiLv, resolveApiProgramLvForLiveId(curLid))) return;
       const subKey = giftSubAppHistoryStorageKey(lid);
       const throwsKey = giftHistoryThrowsStorageKey(lid);
       try {
@@ -15863,100 +15912,6 @@ async function maybeFetchCommenterFollowBatchOnce() {
 
     await chrome.storage.local.set({ [commenterFollowLiveStorageKey(lid)]: snapshot });
     if (fetched.length) await profileCacheClient.add({ follows: fetched });
-  } catch (err) {
-    if (!isContextInvalidatedError(err)) {
-      /* best-effort */
-    }
-  }
-}
-
-/**
- * @param {unknown} resp
- * @param {number} now
- * @returns {import('../lib/commenterFollowingListCache.js').CommenterFollowingListEntry|null}
- */
-function followingListEntryFromFetchResponse(resp, now) {
-  return buildFollowingListEntryFromFetchResponse(resp, now);
-}
-
-/**
- * 数値 ID コメンター上位から、フォロー先 userId リストを nvapi で少数取得する。
- * 配信あたり最大 {@link COMMENTER_FOLLOWING_LIST_LIVE_MAX} 名・30秒間隔。
- */
-async function maybeFetchCommenterFollowingListBatchOnce() {
-  try {
-    if (!hasExtensionContext()) return;
-    if (typeof window !== 'undefined' && window.self !== window.top) return;
-    const lid = String(liveId || '').trim().toLowerCase();
-    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
-    const now = Date.now();
-    if (now - _commenterFollowingListFetchLastAt < COMMENTER_FOLLOWING_LIST_FETCH_MIN_GAP_MS) return;
-    if (lid !== _followingListCountLiveId) {
-      _followingListCountLiveId = lid;
-      _followingListFetchedThisLive = 0;
-    }
-    if (_followingListFetchedThisLive >= COMMENTER_FOLLOWING_LIST_LIVE_MAX) return;
-    _commenterFollowingListFetchLastAt = now;
-
-    const commentsKey = commentsStorageKey(lid);
-    // v0.1.1699: 本体キー(nls_comments_<lv>)の直読みをやめ、表示経路と同じ readChunkedComments(チャンク優先・
-    //   無ければ main)で読む。v0.1.509 以降の配信では本体キーは popup/content の書き戻しが作った【複製】で、
-    //   その書き戻しを止める(設計 docs/handoff/storage-writeback-reduction-DESIGN-2026-10-20.md V2/V3)と
-    //   直読みだけが「コメント0件」で黙って死ぬ。先にここを移す(隣の2関数は v0.1.807 で移行済み)。
-    const bag = await chrome.storage.local.get([
-      ...PROFILE_CACHE_KEYS,
-      KEY_COMMENTER_FOLLOW_CACHE,
-      KEY_COMMENTER_FOLLOWING_LIST_CACHE
-    ]);
-    const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
-    const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
-    const profileMap = normalizeUserCommentProfileMap(profileRawFromBag(bag));
-    const followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]);
-    const followingListMap = normalizeFollowingListMap(bag[KEY_COMMENTER_FOLLOWING_LIST_CACHE]);
-    const broadcasterUid = String(detectBroadcasterUserIdFromDom() || broadcasterUidCache || '').trim();
-    const stats = collectNumericCommentersFromComments(comments, {
-      excludeUserId: broadcasterUid
-    });
-    if (!stats.length) return;
-
-    const toFetch = pickFollowingListUidsToFetch(stats, followingListMap, { nowMs: now, limit: 1 });
-    if (!toFetch.length) return;
-
-    const uid = toFetch[0];
-    const resp = await new Promise((resolve) => {
-      try {
-        chrome.runtime.sendMessage({ type: NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE, uid }, (r) => {
-          const le = chrome.runtime.lastError;
-          if (le) return resolve(null);
-          resolve(r);
-        });
-      } catch {
-        resolve(null);
-      }
-    });
-
-    _followingListFetchedThisLive += 1;
-    const entry = followingListEntryFromFetchResponse(resp, now);
-    let listTouched = false;
-    if (entry && upsertFollowingListEntry(followingListMap, uid, entry)) {
-      listTouched = true;
-    }
-
-    const curLid = String(liveId || '').trim().toLowerCase();
-    if (curLid !== lid) return;
-
-    const rows = mergeFollowingListIntoRows(
-      buildCommenterFollowRows(stats, followMap, profileMap),
-      followingListMap,
-      broadcasterUid
-    );
-    const snapshot = buildCommenterFollowLiveSnapshot(lid, rows, Date.now());
-    if (!snapshot) return;
-
-    /** @type {Record<string, unknown>} */
-    const save = { [commenterFollowLiveStorageKey(lid)]: snapshot };
-    if (listTouched) save[KEY_COMMENTER_FOLLOWING_LIST_CACHE] = followingListMap;
-    await chrome.storage.local.set(save);
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */

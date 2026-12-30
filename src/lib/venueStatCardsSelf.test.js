@@ -90,6 +90,14 @@ describe('createVenueStatSelfPoller(重くしない)', () => {
     expect(p.diag().built).toBe(2);
   });
 
+  it('取り直した材料に付いた記録の数を、頼んだ時の古い数より先に使う', async () => {
+    const onSnap = vi.fn();
+    const p = createVenueStatSelfPoller({ fetchSource: async () => ({ snapshot: ytSnap({ recordedCountHint: 12 }) }), onSnap });
+    p.tick(NOW, { liveId: 'lv900000001', mirrorFresh: false, recordedCount: 10 });
+    await flush();
+    expect(onSnap.mock.calls[0][0].recordsText).toBe('12');
+  });
+
   it('取れなかった(例外・null)とき会場を止めず、次の間隔でまた試す', async () => {
     let n = 0;
     const fetchSource = vi.fn(async () => { n += 1; if (n === 1) throw new Error('x'); return null; });
@@ -203,5 +211,38 @@ describe('v0.1.2308: pokeIfSourceChanged は材料のキーが変わったとき
     expect(p.pokeIfSourceChanged({ 'ytm:sum:v1:abc': {} })).toBe(true);
     expect(p.pokeIfSourceChanged({ other_key: {} })).toBe(false);
     expect(p.pokeIfSourceChanged(null)).toBe(false);
+  });
+
+  it('横の欄が開いていても、材料が変わったら1回だけ取る。取っている間に変わった分は次の見回りで取る', async () => {
+    const fetchSource = vi.fn(async () => null);
+    const p = createVenueStatSelfPoller({ fetchSource, onSnap: () => {} });
+    const ctx = { liveId: 'lv1', mirrorFresh: true };
+    expect(p.tick(1_000, ctx)).toBe(false);
+    p.pokeIfSourceChanged({ 'sum:v1:tt.a.1': {} });
+    expect(p.tick(1_100, ctx)).toBe(true);
+    p.pokeIfSourceChanged({ 'sum:v1:tt.a.1': {} });
+    expect(p.tick(1_200, ctx)).toBe(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(p.tick(60_000, ctx)).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(p.tick(120_000, ctx)).toBe(false);
+  });
+
+  it('次の動画へ移った直後に前の動画の材料が返っても、合図を使い切らず2秒で取り直す', async () => {
+    let live = 'lv1';
+    const p = createVenueStatSelfPoller({ fetchSource: async () => ({ snapshot: { liveId: live, recordedCountHint: 1 } }), onSnap: () => {} });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    expect(p.tick(1_000, { liveId: 'lv1', mirrorFresh: false })).toBe(true);
+    await flush();
+    // 移った。横の欄は次の動画の鏡を書いているが、材料はまだ前の動画
+    p.poke();
+    const next = { liveId: 'lv2', mirrorFresh: true };
+    expect(p.tick(2_000, next)).toBe(true);
+    await flush();
+    live = 'lv2';
+    expect(p.tick(3_000, next)).toBe(false);
+    expect(p.tick(4_000, next)).toBe(true);
+    await flush();
+    expect(p.tick(60_000, next)).toBe(false); // 取れたあとは鏡に任せる
   });
 });

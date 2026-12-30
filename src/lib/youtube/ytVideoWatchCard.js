@@ -15,14 +15,15 @@ import {
   formatStreamerTakeHomeDisplay,
 } from '../estimatedViewerSpend.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
+import { videoEmotesOfRows } from './ytChatEmote.js';
 import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount } from './ytVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { videoPersonPageUrl } from '../videoWatch/videoPersonPage.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore, videoCommentReadCount, videoCommentReadReplyCount } from '../videoWatch/videoCommentRows.js';
-import { videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
+import { videoCardRecordedCount, videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
-import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
+import { videoGridEmptyHint, videoGridHintWhileFeed, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 import { videoCommentFeedLine, videoCommentFeedMore, videoCommentFeedBarHtml } from '../videoWatch/videoCommentFeedBar.js';
 
 /** カードの見出し */
@@ -61,6 +62,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   facts?: { commentTotal: number | null, publishedText: string, lengthText: string },
  *   sourceUrl?: string,
  *   isShorts?: boolean,
+ *   broadcasterCount?: any,
  *   head?: any,
  *   emptyHint?: string,
  * }} YtVideoWatchCardModel
@@ -83,6 +85,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   nowMs?: number,
  *   sourceUrl?: string,
  *   isShorts?: boolean,
+ *   broadcasterCount?: any,
  *   head?: any,
  *   channelId?: string,
  *   handle?: string,
@@ -126,7 +129,7 @@ export function buildYtVideoWatchCardModel(input) {
   const unreadReplies = ytUnreadReplyCount(src.videoComments);
   let matchSummary = '';
   if (videoAuthorCount === 0) {
-    matchSummary = emptyHint;
+    matchSummary = videoGridHintWhileFeed(emptyHint, src.commentFeed);
   } else if (streamCount === 0) {
     matchSummary = `いま見えているコメントの投稿者は ${videoAuthorCount.toLocaleString('ja-JP')} 人です。`;
   } else if (overlap.matchedCount === 0) {
@@ -221,13 +224,15 @@ export function buildYtVideoWatchCardModel(input) {
     superThanksCount: thanks.count,
     spend,
     takeHome,
-    behavior,
+    behavior: { ...behavior, ...videoEmotesOfRows(src.videoComments) },
     // v0.1.2294: 横の欄に描く「動画の会場」(顔+本文の吹き出し+気持ちの色+空気の帯)。ニコ動の動画と同じ作り(videoVenueGrid.js)。
     //   前は顔とハンドルだけで本文が出ず、凡例はあるのに席に色が付かなかった。計器はここの数を「出ている数」に使う(pageCaptureGauge.js)
     // v0.1.2308: 保存するのは最初の 24 人だけ。続きは描く側がボタンで 24 人ずつ足す(全員を保存しない)
     venue: buildNicoVideoVenue(behavior, { maxShown: NICO_VIDEO_VENUE_SEATS_SHOWN }),
     // 会場モード・マーケHTML・コメビュが、この動画のコメントを記録の行と同じ形で読む(videoCommentRows.js)
     facts: normalizeVideoFacts(src.facts),
+    // ページが縮めて書いている登録者数の標本。上の数字も頭と同じ「678万人」にする(roundedPeopleText)
+    broadcasterCount: src.broadcasterCount?.rounded === true ? src.broadcasterCount : null,
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
     // 本文の行があればその数。本文が落ちて顔だけあるときは、顔と同じ人数(0 のままにしない)
     readComments: videoSurfaceRecordedCount(behavior.rows, readComments),
@@ -381,15 +386,12 @@ export function videoCardCommentTotal(wrap, videoId) {
   if (!vid || !wrap || typeof wrap !== 'object' || String(wrap.videoId || '') !== vid) return null;
   const v = wrap.card?.facts?.commentTotal;
   const n = v == null || v === '' ? NaN : Number(v);
-  if (Number.isFinite(n) && n >= 0) return Math.floor(n);
-  // 録画・動画のサービス(Twitch・Kick・ツイキャス・TikTok)はページに総数が出ないことが多い。
-  //   そのときは、横の欄と同じ「いまページに出ているコメント」の数(behavior.commentsTotal)。0 は「まだ読めていない」とみて出さない
-  const b = Number(wrap.card?.behavior?.commentsTotal);
-  return Number.isFinite(b) && b > 0 ? Math.floor(b) : null;
+  // 総数がページに出ないサービス(Twitch・Kick の録画など)では null。読み込んだ件数を総数として出さない(それは videoCardReadComments)
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 }
 
 /**
- * このPCが読み込んだコメントの件数。ページの公式の件数（facts.commentTotal / commentFeed.total）は使わない。
+ * このPCが読み込んだコメントの件数。横の欄の上の「記録」と同じ決め方(videoSurfaceRoster.js)。
  * @param {any} wrap
  * @param {string} videoId
  * @returns {number | null}
@@ -397,12 +399,7 @@ export function videoCardCommentTotal(wrap, videoId) {
 export function videoCardReadComments(wrap, videoId) {
   const vid = String(videoId || '').trim();
   if (!vid || !wrap || typeof wrap !== 'object' || String(wrap.videoId || '') !== vid) return null;
-  const card = wrap.card && typeof wrap.card === 'object' ? wrap.card : null;
-  const read = Number(card?.readComments);
-  if (Number.isFinite(read) && read > 0) return Math.floor(read);
-  const loaded = Number(card?.commentFeed?.loaded);
-  if (Number.isFinite(loaded) && loaded > 0) return Math.floor(loaded);
-  return null;
+  return videoCardRecordedCount(wrap.card);
 }
 
 /**
@@ -414,7 +411,7 @@ export function videoCardReadComments(wrap, videoId) {
  */
 export function videoRecordedCountHint(sum, wrap, videoId) {
   const read = videoCardReadComments(wrap, videoId);
-  if (read != null) return read;
+  if (read) return read;
   const item = Number(sum?.itemCount);
   if (!Number.isFinite(item) || item < 0) return null;
   const official = Number(sum?.slotCommentCount);

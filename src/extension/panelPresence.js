@@ -53,7 +53,7 @@ export function startPanelPresence() {
 /**
  * 会場側。
  * @param {HTMLElement} root .nlsb-root
- * @param {{ live: () => string, compose: boolean, noteHost: () => HTMLElement, onChange: () => void }} deps
+ * @param {{ live: () => string, compose: () => boolean, noteHost: () => HTMLElement, onChange: () => void }} deps
  * @returns {() => void} 会場の開け閉め・配信の切り替えのあとに呼ぶ(変わったときだけ伝える)
  */
 export function watchPanelPresence(root, deps) {
@@ -72,7 +72,7 @@ export function watchPanelPresence(root, deps) {
   };
   const sync = () => {
     const open = root.classList.contains('nlsb-is-open') && !root.classList.contains('nlsb-is-tucked');
-    const state = { open, live: deps.live(), compose: deps.compose };
+    const state = { open, live: deps.live(), compose: deps.compose() };
     const text = JSON.stringify(state);
     for (const [port, p] of ports) {
       if (p.sent === text) continue;

@@ -1,19 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import deviceHandler from '../../api/device.js';
 import postHandler from '../../api/post.js';
+import { phonePostKeys } from '../lib/phonePost.js';
 
 /** Upstash REST を Map で模す(このテストで使う命令だけ)。 */
 function mockUpstash(store) {
   return vi.fn(async (_url, init) => {
     const [op, key, ...rest] = JSON.parse(init.body);
     let result = 'OK';
-    if (op === 'SET') store.set(key, rest[0]);
-    else if (op === 'GET') result = store.get(key) ?? null;
+    if (store.failOn === op) return { ok: false, status: 500, json: async () => ({}) };
+    if (op === 'SET') {
+      // SET key value [NX] [EX sec] — NX で既にあれば null(Upstash/Redis と同じ)。
+      if (rest.includes('NX') && store.has(key)) result = null;
+      else store.set(key, rest[0]);
+    } else if (op === 'GET') result = store.get(key) ?? null;
     else if (op === 'DEL') {
       result = 0;
       for (const k of [key, ...rest]) if (store.delete(k)) result++;
     } else if (op === 'INCR') {
       result = Number(store.get(key) || 0) + 1;
+      store.set(key, String(result));
+    } else if (op === 'DECR') {
+      result = Number(store.get(key) || 0) - 1;
       store.set(key, String(result));
     } else if (op === 'EXISTS') result = store.has(key) ? 1 : 0;
     else if (op === 'RPUSH') {
@@ -29,6 +37,8 @@ function mockUpstash(store) {
       const h = store.get(key) || {};
       h[rest[0]] = rest[1];
       store.set(key, h);
+    } else if (op === 'HGET') {
+      result = (store.get(key) || {})[rest[0]] ?? null;
     } else if (op === 'HMGET') {
       const h = store.get(key) || {};
       result = rest.map((f) => h[f] ?? null);
@@ -159,5 +169,148 @@ describe('api/post: スマホからのコメントの受け渡し(v0.1.1734)', (
     const logged = logSpy.mock.calls.map((a) => String(a[0])).join('\n');
     expect(logged).not.toContain('ひみつの本文');
     expect(logged).not.toContain(pk);
+  });
+});
+
+describe('api/post: 失敗した投稿は1日の上限に数えない・同じ番号の二度送りは1回だけ預ける', () => {
+  let store; let logSpy;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
+    store = new Map();
+    vi.stubGlobal('fetch', mockUpstash(store));
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env.KV_REST_API_URL = 'https://kv.example';
+    process.env.KV_REST_API_TOKEN = 't';
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals(); vi.restoreAllMocks(); logSpy.mockRestore(); vi.useRealTimers();
+    delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;
+  });
+
+  const daily = (c) => Number(store.get(phonePostKeys.daily(c.viewToken, Date.now())) || 0);
+  const queued = (c) => (store.get(phonePostKeys.queue(c.viewToken)) || []).length;
+  const setup = async () => {
+    const c = (await register()).body;
+    const pk = (await ownerAct(c, 'enable')).body.postKey;
+    return { c, pk };
+  };
+
+  it('★待ち行列に置けなかった(保存先の失敗)ら 500・1日の上限も20秒の枠も減らない・同じ番号で送り直せる', async () => {
+    const { c, pk } = await setup();
+    store.failOn = 'RPUSH';
+    expect((await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' })).code).toBe(500);
+    store.failOn = null;
+    expect(daily(c)).toBe(0);
+    expect(Number(store.get(phonePostKeys.rate(c.viewToken, Date.now())) || 0)).toBe(0);
+    const again = await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' });
+    expect(again.code).toBe(200);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+  });
+
+  it('★待ち行列に入った後の記録だけ失敗したら「預かった」と答える(500 で送り直させて二重にしない)', async () => {
+    const { c, pk } = await setup();
+    store.failOn = 'HSET';
+    const r = await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' });
+    store.failOn = null;
+    expect(r.code).toBe(200);
+    expect((await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' })).code).toBe(200);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+  });
+
+  it('★送りすぎ(429 too_fast)で断った分は1日の上限に数えない', async () => {
+    const { c, pk } = await setup();
+    for (let i = 0; i < 8; i++) await phonePost(pk, { id: `phone000${i}`, text: `${i}`, lv: 'lv1' });
+    expect(daily(c)).toBe(8);
+    for (let i = 0; i < 5; i++) {
+      expect((await phonePost(pk, { id: `phonex00${i}`, text: 'x', lv: 'lv1' })).code).toBe(429);
+    }
+    expect(daily(c)).toBe(8);
+    // 断った番号は「預かった」扱いにしない=次の枠で同じ番号を送れば預かる。
+    vi.setSystemTime(new Date('2026-12-28T12:00:30Z'));
+    expect((await phonePost(pk, { id: 'phonex000', text: 'x', lv: 'lv1' })).code).toBe(200);
+    expect(daily(c)).toBe(9);
+  });
+
+  it('★PC が投稿できなかった(ack failed)ものは1日の上限から戻す・二度 ack しても1回だけ・sent は戻さない', async () => {
+    const { c, pk } = await setup();
+    await phonePost(pk, { id: 'phone0001', text: 'a', lv: 'lv1' });
+    await phonePost(pk, { id: 'phone0002', text: 'b', lv: 'lv1' });
+    expect(daily(c)).toBe(2);
+    await ownerAct(c, 'pull');
+    await ownerAct(c, 'ack', { id: 'phone0001', state: 'failed', reason: 'no_tab' });
+    expect(daily(c)).toBe(1);
+    await ownerAct(c, 'ack', { id: 'phone0001', state: 'failed', reason: 'no_tab' });
+    expect(daily(c)).toBe(1);
+    await ownerAct(c, 'ack', { id: 'phone0002', state: 'sent' });
+    expect(daily(c)).toBe(1);
+    // 預かっていない番号の ack では減らない(数を勝手に戻せない)。
+    await ownerAct(c, 'ack', { id: 'phone9999', state: 'failed', reason: 'no_tab' });
+    expect(daily(c)).toBe(1);
+  });
+
+  it('★時間切れで投稿しなかったものも1日の上限から戻す', async () => {
+    const { c, pk } = await setup();
+    await phonePost(pk, { id: 'phone0001', text: 'おそい', lv: 'lv1' });
+    expect(daily(c)).toBe(1);
+    vi.setSystemTime(new Date('2026-12-28T12:01:30Z'));
+    expect((await ownerAct(c, 'pull')).body.items).toEqual([]);
+    expect(daily(c)).toBe(0);
+  });
+
+  it('★同じ番号を2回送っても(通信が切れて送り直し)1回だけ預け、同じ答えを返す・上限は1回分', async () => {
+    const { c, pk } = await setup();
+    const first = await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' });
+    vi.setSystemTime(new Date('2026-12-28T12:00:05Z'));
+    const second = await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' });
+    expect(first.code).toBe(200);
+    expect(second.code).toBe(200);
+    expect(second.body).toEqual(first.body);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+    const pulled = await ownerAct(c, 'pull');
+    expect(pulled.body.items.map((i) => i.id)).toEqual(['phone0001']);
+    // PC が取り出した後に届いた送り直しも、もう一度は預けない(二重投稿しない)。
+    expect((await phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' })).code).toBe(200);
+    expect((await ownerAct(c, 'pull')).body.items).toEqual([]);
+    expect((await phoneGet(pk, { ids: 'phone0001' })).body.states).toEqual({ phone0001: 'taken' });
+  });
+
+  it('★同じ番号が同時に2本届いても1回だけ預ける', async () => {
+    const { c, pk } = await setup();
+    const [a, b] = await Promise.all([
+      phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' }),
+      phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' })
+    ]);
+    expect([a.code, b.code]).toEqual([200, 200]);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+  });
+
+  it('★0.1.2631 と同じ形(本文が JSON 文字列・番号は毎回別)は今までどおり1件ずつ預かる', async () => {
+    const { c, pk } = await setup();
+    for (const id of ['a1b2c3d4e5f6a1b2c3d4e5f6', 'f6e5d4c3b2a1f6e5d4c3b2a1']) {
+      const r = await call(postHandler, {
+        method: 'POST',
+        headers: { 'x-post-key': pk, 'content-type': 'application/json' },
+        body: JSON.stringify({ id, text: '888', lv: 'lv349999999' })
+      });
+      expect(r.code).toBe(200);
+      expect(r.body).toEqual({ ok: true, at: expect.any(Number) });
+    }
+    expect(queued(c)).toBe(2);
+    expect(daily(c)).toBe(2);
+    const pulled = await ownerAct(c, 'pull');
+    expect(pulled.body.items).toHaveLength(2);
+    // 0.1.2631 の PC の ack(本文は JSON 文字列)もそのまま通る。
+    const ack = await call(postHandler, {
+      method: 'POST', query: { action: 'ack' }, headers: owner(c),
+      body: JSON.stringify({ id: 'a1b2c3d4e5f6a1b2c3d4e5f6', state: 'sent' })
+    });
+    expect(ack.code).toBe(200);
+    expect(ack.body).toEqual({ ok: true });
   });
 });

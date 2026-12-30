@@ -346,12 +346,16 @@ export const KEY_VIEWER_BEHAVIOR_BOARD = 'nls_viewer_behavior_board_v1';
 
 /**
  * v0.1.541: コメンター（数値 userId）のフォロー先 userId リスト横断キャッシュ。
- * nvapi /v1/users/{uid}/following/users（非公式・ログイン Cookie 必須）。
+ * nvapi /v1/users/{uid}/following/users（非公式・公開の一覧だけ）。
  * 値: { [userId]: { userIds, totalCount?, fetchedAt, status, truncated, pageCount } }
- * 上限(書くときに毎回・commenterFollowingListCap.js): 中身のある行は新しい順に 300 名・ID 合計 3 万・30 日まで。
- * forbidden の印(再取得を止める役)は別枠で 3000 名・180 日まで。error / login_required は 12h まで。
+ * 新しい順に 300 名・ID 合計 3 万・24 時間まで(commenterFollowingListCap.js)。過ぎたら background.js がキーごと消す。
  */
 export const KEY_COMMENTER_FOLLOWING_LIST_CACHE = 'nls_commenter_following_list_v1';
+
+/**
+ * コメントした人のフォロー一覧を読む同意(src/extension/followTasteConsent.js)。同意で '1'、やめるとキーを消す。
+ */
+export const KEY_COMMENTER_FOLLOWING_LIST_CONSENT = 'nls_commenter_following_list_consent_v1';
 
 /**
  * v0.1.545: 配信ごとのマイルストーン演出済み dedupe キー。
@@ -621,6 +625,11 @@ export const KEY_VENUE_PICKUP_POS = 'nls_venue_pickup_pos_v1';
 
 /** 会場の PICK UP 吹き出しの大きさ(1=いつもの大きさ・上限は窓いっぱい)。全サービスで1つ。2026-12-19 */
 export const KEY_VENUE_PICKUP_SCALE = 'nls_venue_pickup_scale_v1';
+/** PICK UP のふちで決めた幅(映像に合わせた幅の何倍か)。null・無しは文字の大きさなり */
+export const KEY_VENUE_PICKUP_WIDE = 'nls_venue_pickup_wide_v1';
+
+/** PICK UP を会場の後ろに回しているか(true のときだけ後ろ)。全サービスの会場で同じ。 */
+export const KEY_VENUE_PICKUP_BEHIND = 'nls_venue_pickup_behind_v1';
 
 /** ギフト/広告/順位変動の効果音を鳴らすか(既定 true=ON)。 */
 export const KEY_EFFECT_SOUND_ENABLED = 'nls_effect_sound_enabled_v1';

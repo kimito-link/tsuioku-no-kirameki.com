@@ -7,16 +7,18 @@ import { LANE_HEAT_WINDOW_MS, laneHeatFromRows } from './laneHeatTracker.js';
 import { attachLaneTilePulse, heatPulseByUid } from './laneTileStats.js';
 import { isLaneMirrorStopped } from './laneMirrorWriteGate.js';
 import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
+import { VENUE_HEAT_WINDOW_MS } from './venueHeat.js';
 import { VENUE_LANE_MIRROR_HARD_WINDOW_MS } from './venueLaneParity.js';
 import { venueSpeechKey } from './venueSpeech.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
 
 /** 札の窓より長く持つ(窓の外かどうかは laneHeatFromRows が決める)。 */
 const KEEP_MS = LANE_HEAT_WINDOW_MS * 2;
 
 export function createVenueRecentRows() {
-  /** @type {Map<string, { row: any, seenAt: number }>} */
+  /** @type {Map<string, { row: any, seenAt: number, capturedAt: number }>} */
   const byKey = new Map();
-  /** 人ごとの、届いた行の番号と時刻。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
+  /** 人ごとの、届いた発言の番号と時刻(ギフト・加入などの行は、鏡と保存の集計と同じく件数に入れない)。鏡が数えた行より後の分だけ足すので、鏡が使われる15分ぶん持つ。 @type {Map<string, { key: string, no: number, at: number }[]>} */
   const recentByUid = new Map();
   let prunedAt = 0;
   /** 保存から集計した人の一覧と、その件数の索引(同じ一覧なら作り直さない)。 @type {{ list: unknown, byUid: Map<string, number> }} */
@@ -30,12 +32,14 @@ export function createVenueRecentRows() {
       for (const row of rows || []) {
         const key = venueSpeechKey(row);
         const held = byKey.get(key);
-        if (held) held.seenAt = nowMs; // 末尾の控えに載っている間は落とさない(落とすと次に読んだとき新着に見える)
-        else {
-          byKey.set(key, { row, seenAt: nowMs });
+        const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
+        // 直送には時刻がないことがある。保存行が届いたら札と件数にも同じ時刻を使う。
+        if (held && (held.capturedAt || at <= 0)) {
+          held.seenAt = nowMs; // 末尾の控えに載っている間は落とさない(落とすと次に読んだとき新着に見える)
+        } else {
+          byKey.set(key, { row, seenAt: nowMs, capturedAt: at });
           const uid = String(row?.userId || '').trim();
-          const at = Number(row?.[CANONICAL_TIME_FIELD]) || 0;
-          if (uid && String(row?.text || '').trim() && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
+          if (uid && String(row?.text || '').trim() && !isMarketingSupportRow(row) && nowMs - at < VENUE_LANE_MIRROR_HARD_WINDOW_MS) {
             const recent = (recentByUid.get(uid) || []).filter((r) => nowMs - r.at < VENUE_LANE_MIRROR_HARD_WINDOW_MS);
             // 直近の控え(byKey)から落ちた後に同じ行がもう一度来ても、2件と数えない
             if (!recent.some((r) => r.key === key)) recent.push({ key, no: Number(row?.commentNo) || 0, at });
@@ -108,6 +112,20 @@ export function createVenueRecentRows() {
       const bases = [Number(vposBaseMs), Number(through?.vposBaseMs)].filter((b) => b > 0);
       const heat = heatAt(nowMs, bases.length ? Math.min(...bases) : null);
       return { buckets: /** @type {B} */ (attachLaneTilePulse(out, heat)), hot: heat.size > 0 || (mirrorHasPulse && !stopped) };
+    },
+    /**
+     * 会場の熱量(venueHeat.js)を数える行。届いた束だけで数えると、視聴ページから直送された数行(時刻なし)で「静か」、
+     * 保存の末尾で「大盛況」と1秒ごとに往復し、そのたびに会場全体を塗り直していた(2026-12-27 計測)。
+     * 渡すのは熱量の窓の中の行だけ。控えは2分ぶんあり、コメントが多い配信では届くたびに数千行を写していた。
+     * @param {number} nowMs
+     */
+    captured(nowMs) {
+      const since = nowMs - VENUE_HEAT_WINDOW_MS;
+      const rows = [];
+      for (const { row, capturedAt } of byKey.values()) {
+        if (capturedAt >= since) rows.push(row.capturedAt === capturedAt ? row : { ...row, capturedAt });
+      }
+      return rows;
     },
     clear() {
       byKey.clear();

@@ -204,6 +204,8 @@ export function createCoalescedRefreshScheduler(opts = {}) {
     cancel,
     notePaintCost,
     noteCycleCost,
+    /** 直近 ms のあいだに描き直したか、もうすぐ描き直す予約があるか(0 なら常に false) @param {number} ms */
+    ranWithin: (ms) => ms > 0 && (trailingTimer != null || nowFn() - lastPaintAt < ms),
     /** 読み取り専用: いまの高頻度キーの間隔(ms・計器とテスト用) */
     highFreqIntervalMs: highFreqMs,
     /** 読み取り専用: 最後に runRefresh が呼ばれた時刻（テスト用） */

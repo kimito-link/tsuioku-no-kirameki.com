@@ -104,9 +104,12 @@ describe('応援が届いた瞬間', () => {
         { capturedAt: at + 4, ytKind: 'membership_gift', ytGiftCount: 0, nickname: 'E' },
       ],
     })?.rows.map((r) => `${r.kindLabel}:${r.amountText}`)).toEqual([
-      'スーパーチャット:USD 5',
+      // 2026-12-29: お金はほかの章と同じ「5 USD」「9円」(supportArrivalCurrencyUnit.test.js)
+      'スーパーチャット:5 USD',
       'メンバー加入:',
       'メンバーギフト:3件',
+      // 2026-12-29: スーパーステッカーもほかの章(isSupportEventRow)と同じく応援として並べる(supportArrivalAllSupports.test.js)
+      'スーパーステッカー:9円',
       'メンバーギフト:',
     ]);
     expect(analyzeSupportArrivals({
@@ -159,7 +162,7 @@ describe('応援が届いた瞬間', () => {
     expect(analyzeSupportArrivals({
       platformId: 'twitcasting',
       comments: [{ capturedAt: at, ytKind: 'superchat', ytCurrency: 'TCSCORE', ytAmount: 30, nickname: 'C' }],
-    })?.rows[0].amountText).toBe('30pt');
+    })?.rows[0].amountText).toBe('30スコア'); // 🍡 はスコア(ほかの章と同じ・pt ではない)
   });
 
   it('ニコ生のギフトはギフト記録だけを使い、他のサービスのギフト記録は混ぜない', () => {
@@ -216,6 +219,8 @@ describe('応援が届いた瞬間', () => {
     expect(out?.windows[0].count).toBeGreaterThan(1);
     const html = sectionSupportArrivalHtml({ platformId: 'youtube', comments });
     expect(html).toContain('記録 56 件');
+    expect(html.match(/<summary>(.*?)<\/summary>/)?.[1]).toBe('さらに40件を見る');
+    expect(html.match(/<li class="mkt-arrival-row">/g)).toHaveLength(50);
     expect(html).toContain('スーパーチャット');
     expect(html).not.toContain('Bits');
   });

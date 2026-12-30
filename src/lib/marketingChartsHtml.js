@@ -56,13 +56,14 @@ import {
 /** 振り返りで受取（推定）を出すサービス(応援を記録するサービス。金額は公式の率がある YouTube・Kick・Twitch だけ) */
 const MARKETING_TAKE_HOME_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 import { buildCommenterFollowAnalytics } from './commenterFollowAnalytics.js';
+import { isFollowingListReadable } from './commenterFollowingListCache.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { memberAccountBadgeHtml } from './accountStatusKind.js';
 import {
   buildBroadcasterProfileMarketingCardHtml,
   BROADCASTER_PROFILE_MARKETING_CSS
 } from './broadcasterProfileCard.js';
-import { UNKNOWN_USER_KEY, isNameOnlyPersonKey } from './userRooms.js';
+import { UNKNOWN_USER_KEY, isNameOnlyPersonKey, visiblePersonId } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid, MARKETING_THUMB_GRID_MAX_PER_KIND } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
@@ -91,6 +92,8 @@ import {
   sectionSupportersGiftsHtml,
   SUPPORTERS_GIFTS_CSS
 } from './supportersGiftsSection.js';
+import { reportMoneyText, withReportMoneyText } from './reportMoneyText.js';
+import { giftLedgerItemLabel, giftCountText, giftTimesText, GIFT_COUNT_WORDING_NOTE } from './giftLedgerItemLabel.js';
 import { sectionMediaKitHtml } from './mediaKitEmbed.js';
 import { estimateViewerRetention } from './viewerRetentionEstimate.js';
 import { buildViewerRetentionSectionHtml } from './viewerRetentionSectionHtml.js';
@@ -100,7 +103,8 @@ import { diagnoseKeyboardTypes } from './keyboardTypeDiagnostic.js';
 import {
   buildRecentBroadcastComparison,
   buildWeekdayHourHeatmap,
-  computeBroadcastGrowthScore
+  computeBroadcastGrowthScore,
+  formatGrowthDeltaPct
 } from './broadcastCrossCompare.js';
 import { buildBroadcastNarrative } from './broadcastNarrativeBuilder.js';
 import { buildOpeningFiveMinutePoints } from './openingFiveMinuteCorrelation.js';
@@ -129,6 +133,7 @@ import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
   buildMarketingGiftThrowLedger,
+  distinctMarketingGiftHistory,
   MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE,
   formatClockJst
 } from './marketingGiftThrowLedger.js';
@@ -240,7 +245,7 @@ function sectionContentShape(r, view = null) {
   const silence = formatSilenceGapLabel(r.maxSilenceGapMs);
   const cards = [
     {
-      label: '平均文字数（trim）',
+      label: '平均文字数',
       value: String(ts.avgChars),
       icon: '📝'
     },
@@ -260,7 +265,7 @@ function sectionContentShape(r, view = null) {
       icon: '😀'
     },
     {
-      label: '自分投稿（selfPosted）',
+      label: '自分のコメント',
       value: `${r.selfPostedPct}%（${r.selfPostedCount}件）`,
       icon: '🙋'
     },
@@ -481,10 +486,10 @@ function sectionVposThirds(r) {
     })
     .join('');
   return `<section class="mkt-section">
-<h2>再生位置（vpos）の三分割</h2>
-<p class="mkt-note">vpos が付いたコメントが5件以上あるときだけ表示。配信開始から最後のコメントまでを3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
+<h2>再生位置の三分割</h2>
+<p class="mkt-note">再生位置が付いたコメントが5件以上あるときだけ表示。配信開始から最後のコメントまでを3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
 <div class="mkt-chart-wrap">
-<svg viewBox="0 0 ${W} ${H}" class="mkt-svg mkt-svg--vpos" aria-label="vpos 三分割">${bars}</svg>
+<svg viewBox="0 0 ${W} ${H}" class="mkt-svg mkt-svg--vpos" aria-label="再生位置の三分割">${bars}</svg>
 </div>
 <p class="mkt-note">合計 ${total} 件（該当コメントのみ）</p>
 </section>`;
@@ -749,7 +754,7 @@ function sectionCommentFatigue(fatigue, view = null) {
 
   return `<section class="mkt-section" id="mkt-fatigue">
 <h2>コメント疲労カーブ（在籍時間別）</h2>
-<p class="mkt-note">${view ? '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。userId が取れる行のみ対象（userId が取れない行は同一人物として追跡できないため除外）。' : '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。userId が取れる行のみ対象（匿名184は同一人物として追跡不可のため除外）。'}</p>
+<p class="mkt-note">${view ? '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。ID が取れる行のみ対象（ID が取れない行は同一人物として追跡できないため除外）。' : '「短い時間でコメントを打つと疲れて失速する」を可視化。横軸＝各コメンターが<strong>初コメントしてからの経過分</strong>。水色＝1人あたりコメント数（右肩下がりなら発話量が減衰）、黄＝残存率（初コメント直後を100%として何%が発話を続けているか）。ID が取れる行のみ対象（匿名184は同一人物として追跡不可のため除外）。'}</p>
 <div class="mkt-kpi-grid">${kpiHtml}</div>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg" role="img" aria-label="在籍時間別のコメント疲労カーブ">
@@ -801,7 +806,7 @@ function sectionSilenceZones(zones) {
     .join('');
   return `<section class="mkt-section" id="mkt-silence">
 <h2>沈黙ゾーン × 沈黙の質</h2>
-<p class="mkt-note">60 秒以上コメントが流れなかった区間 ${zones.length} 件のうち、長い順に最大 10 件。沈黙後 30 秒以内のコメント件数で「ガン見系（5+件）」「離脱系（0-1件）」「ふつう（2-4件）」に分類（ラテラル分析 L2）。</p>
+<p class="mkt-note">60 秒以上コメントが流れなかった区間 ${zones.length} 件のうち、長い順に最大 10 件。沈黙後 30 秒以内のコメント件数で「ガン見系（5+件）」「離脱系（0-1件）」「ふつう（2-4件）」に分類。</p>
 <table class="mkt-rank">
 <thead><tr><th>長さ</th><th>沈黙の質</th><th>直後30秒のコメント数</th><th>沈黙直前のコメント</th><th>沈黙明けのコメント</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -839,7 +844,7 @@ function sectionLaughterDensity(laugh) {
     .join('');
   return `<section class="mkt-section" id="mkt-laughter">
 <h2>笑い密度（盛り上がり指標）</h2>
-<p class="mkt-note">w / 草 / 8888 / 笑 / 爆笑 / ワロタ 等の出現を ${bucketMs === 30_000 ? '30 秒粒度で' : `${formatBucketMsJa(bucketMs)}ごとに`}。全体の笑い比率 ${(laugh.overallRatio * 100).toFixed(1)}% / ピーク: ${laugh.peakBucket != null ? `${formatSeriesOffsetJa(laugh.peakBucket * bucketMs, bucketMs)}〜` : '-'}（${laugh.peakValue}件）（ラテラル分析 L4）</p>
+<p class="mkt-note">w / 草 / 8888 / 笑 / 爆笑 / ワロタ 等の出現を ${bucketMs === 30_000 ? '30 秒粒度で' : `${formatBucketMsJa(bucketMs)}ごとに`}。全体の笑い比率 ${(laugh.overallRatio * 100).toFixed(1)}% / ピーク: ${laugh.peakBucket != null ? `${formatSeriesOffsetJa(laugh.peakBucket * bucketMs, bucketMs)}〜` : '-'}（${laugh.peakValue}件）</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
@@ -921,7 +926,7 @@ function sectionSurvivalCurve(curve) {
     .join('');
   return `<section class="mkt-section" id="mkt-survival">
 <h2>コメンター生存曲線</h2>
-<p class="mkt-note">配信を ${n} 等分し、最初の区間に居た「base ${curve.baseUserCount} 名」のうち各区間にも居た % を表示。「コメント参加維持率」=コメント書く層の残存。</p>
+<p class="mkt-note">配信を ${n} 等分し、最初の区間に居た ${curve.baseUserCount} 名のうち各区間にも居た % を表示。「コメント参加維持率」=コメント書く層の残存。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
@@ -967,7 +972,7 @@ function sectionDepartedHeavy(departed, maskShare, identiconResolver, view = nul
 <td>${i + 1}</td>
 <td>${thumbCell}</td>
 <td>${labelHtml}</td>
-<td class="mkt-mono">${/^\d{1,18}$/.test(String(d.userId || '')) ? buildUserProfileLinkedLabelHtml(d.userId, d.userId) : escapeHtml(d.userId)}</td>
+<td class="mkt-mono">${/^\d{1,18}$/.test(String(d.userId || '')) ? buildUserProfileLinkedLabelHtml(d.userId, d.userId) : escapeHtml(visiblePersonId(d.userId) || '—')}</td>
 <td>${d.totalComments}</td>
 <td>${d.broadcastCount}</td>
 </tr>`;
@@ -975,7 +980,7 @@ function sectionDepartedHeavy(departed, maskShare, identiconResolver, view = nul
     .join('');
   return `<section class="mkt-section" id="mkt-departed">
 <h2>離反コメンター TOP</h2>
-<p class="mkt-note">過去の${escapeHtml(view ? view.programWord : '放送')}で 5+ コメントだったが、今回は記録に居ないユーザー（ラテラル分析 L8）。引き留め / 復帰アプローチの候補。</p>
+<p class="mkt-note">過去の${escapeHtml(view ? view.programWord : '放送')}で 5+ コメントだったが、今回は記録に居ないユーザー。引き留め / 復帰アプローチの候補。</p>
 <p class="mkt-spec-note">${view ? (view.servicePage ? `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。名前が変わった場合、${escapeHtml(view.servicePage)}の最新と異なることがあります。` : `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。`) : '※ 表示名・サムネはコメント記録時点のもの（仕様）。配信者がハンドルを変えた場合、ニコニコ側の最新と異なることがあります。ID クリックで現在のユーザーページに移動します。'}</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>${escapeHtml(mktFaceWord(view))}</th><th>ユーザー</th><th>ID</th><th>過去累計コメント</th><th>過去参加${escapeHtml(view ? view.programWord : '放送')}数</th></tr></thead>
@@ -1033,7 +1038,7 @@ ${cells}
     .join('');
   return `<section class="mkt-section" id="mkt-attendance">
 <h2>常連出席カレンダー</h2>
-<p class="mkt-note">直近 ${matrix.broadcasts.length} 配信 × TOP ${matrix.users.length} コメンター（ラテラル分析 L9）。● = 出席 / · = 不参加。各列の横軸は左→右が古→新。</p>
+<p class="mkt-note">直近 ${matrix.broadcasts.length} 配信 × TOP ${matrix.users.length} コメンター。● = 出席 / · = 不参加。各列の横軸は左→右が古→新。</p>
 <p class="mkt-spec-note">${view ? (view.servicePage ? `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。名前が変わった場合、${escapeHtml(view.servicePage)}の最新と異なることがあります。` : `※ 表示名・${escapeHtml(view.faceWord)}はコメント記録時点のもの（仕様）。`) : '※ 表示名・サムネはコメント記録時点のもの（仕様）。配信者がハンドルを変えた場合、ニコニコ側の最新と異なることがあります。'}</p>
 <div class="mkt-chart-wrap">
 <table class="mkt-rank mkt-attendance">
@@ -1083,7 +1088,7 @@ function sectionKeyboardTypes(report) {
     .join('');
   return `<section class="mkt-section" id="mkt-keyboard">
 <h2>キーボード型診断</h2>
-<p class="mkt-note">コメンター ${total} 名を 5 つの型に自動分類（ラテラル分析 L12）。配信スタイルとファン層の傾向把握用。</p>
+<p class="mkt-note">コメンター ${total} 名を 5 つの型に自動分類。配信スタイルとファン層の傾向把握用。</p>
 <table class="mkt-rank">
 <thead><tr><th>型</th><th>人数</th><th>比率</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1115,7 +1120,7 @@ export function buildSupportCompareRows(platformId, current, pastBroadcasts) {
     }
     if (!shaped) return { label, isCurrent, supportCount: null, estimateText: '—' };
     const disp = formatEstimatedViewerSpendDisplay(estimateViewerSpendFromComments(platformId, list));
-    return { label, isCurrent, supportCount: n, estimateText: disp ? disp.text : '—' };
+    return { label, isCurrent, supportCount: n, estimateText: disp ? reportMoneyText(disp.text) : '—' };
   };
   const out = [rowOf(current, '今回', true)];
   const past = Array.isArray(pastBroadcasts) ? pastBroadcasts.slice(0, SUPPORT_COMPARE_PAST_CAP) : [];
@@ -1204,9 +1209,8 @@ function sectionWeekdayHourHeatmap(heat) {
  */
 function sectionGrowthMeter(growth, label) {
   if (!growth || growth.average == null) return '';
-  const deltaPct = growth.deltaPct != null ? `${(growth.deltaPct * 100).toFixed(1)}%` : '-';
+  const { text: deltaPct, sign } = formatGrowthDeltaPct(growth.deltaPct); // 丸めて 0 は「0.0%」(-0.0% にしない)
   const z = growth.zScore != null ? growth.zScore.toFixed(2) : '-';
-  const sign = growth.deltaPct != null && growth.deltaPct > 0 ? '＋' : '';
   return `<section class="mkt-section" id="mkt-growth-meter">
 <h2>成長メーター</h2>
 <p class="mkt-note">${escapeHtml(label)}：過去配信の平均（${growth.average}）と比べて<strong>${sign}${escapeHtml(deltaPct)}</strong>（z-score=${escapeHtml(z)}）。</p>
@@ -1250,7 +1254,7 @@ function sectionOpeningFivePrediction(pts) {
       ? `相関係数 r=${pts.correlation.toFixed(2)}（${pts.correlation > 0.5 ? '強い正の相関' : pts.correlation > 0.2 ? '弱い正の相関' : '相関弱'}）`
       : '相関は要件不足';
   return `<section class="mkt-section" id="mkt-opening-five">
-<h2>冒頭 5 分の予兆 → ピーク（ラテラル L13）</h2>
+<h2>冒頭 5 分の予兆 → ピーク</h2>
 <p class="mkt-note">横軸＝冒頭 5 分の CPM、縦軸＝全体ピーク CPM。${escapeHtml(corrLabel)}。配信開始 5 分の盛り上がりが結果に効くかの仮説検証。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
@@ -1280,9 +1284,9 @@ function sectionWaveformSimilarity(similar) {
     .join('');
   return `<section class="mkt-section" id="mkt-waveform">
 <h2>似てる配信（コメント波形指紋）</h2>
-<p class="mkt-note">CPM カーブを 16 次元ベクトルにしてコサイン類似度で比較（ラテラル分析 L3）。盛り上がり方の "形" が今回と似ている過去配信。</p>
+<p class="mkt-note">CPM カーブを 16 次元ベクトルにしてコサイン類似度で比較。盛り上がり方の "形" が今回と似ている過去配信。</p>
 <table class="mkt-rank">
-<thead><tr><th>#</th><th>liveId</th><th>類似度</th><th>総コメント</th></tr></thead>
+<thead><tr><th>#</th><th>配信</th><th>類似度</th><th>総コメント</th></tr></thead>
 <tbody>${rows}</tbody>
 </table>
 </section>`;
@@ -1320,13 +1324,13 @@ function sectionEchoBursts(propagation, sync) {
     .join('');
   return `<section class="mkt-section" id="mkt-echo">
 <h2>コメント伝染 × コメント被り</h2>
-<p class="mkt-note">短時間に同じ語が複数ユーザーから出る瞬間を 2 通りの粒度で検出（ラテラル分析 L1 / L5）。</p>
-${propRows ? `<h3 style="font-size:.95rem;margin:.6rem 0 .4rem">伝染（30秒窓・3名以上、L1）</h3>
+<p class="mkt-note">短時間に同じ語が複数ユーザーから出る瞬間を 2 通りの粒度で検出。</p>
+${propRows ? `<h3 style="font-size:.95rem;margin:.6rem 0 .4rem">伝染（30秒窓・3名以上）</h3>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>ユーザー数</th><th>件数</th><th>持続</th></tr></thead>
 <tbody>${propRows}</tbody>
 </table>` : ''}
-${syncRows ? `<h3 style="font-size:.95rem;margin:.8rem 0 .4rem">被り瞬間（5秒窓・3名以上、L5）</h3>
+${syncRows ? `<h3 style="font-size:.95rem;margin:.8rem 0 .4rem">被り瞬間（5秒窓・3名以上）</h3>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>ユーザー数</th><th>件数</th></tr></thead>
 <tbody>${syncRows}</tbody>
@@ -1354,8 +1358,8 @@ function sectionFirstSecondLatency(latency) {
     })
     .join('');
   return `<section class="mkt-section" id="mkt-first-second">
-<h2>初コメント → 2 コメント目 latency</h2>
-<p class="mkt-note">2 コメント目を打ったユーザー ${latency.totalUsers} 名の「最初のコメントから 2 コメント目までの間隔」分布（ラテラル分析 L6）。短いほど "乗ってきた" 派、長いほど "様子見" 派。</p>
+<h2>初コメント → 2 コメント目までの間隔</h2>
+<p class="mkt-note">2 コメント目を打ったユーザー ${latency.totalUsers} 名の「最初のコメントから 2 コメント目までの間隔」分布。短いほど "乗ってきた" 派、長いほど "様子見" 派。</p>
 <table class="mkt-rank">
 <thead><tr><th>区間</th><th>分布</th><th>件数</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1381,7 +1385,7 @@ function sectionTalentPeak(moments) {
     .join('');
   return `<section class="mkt-section" id="mkt-talent-peak">
 <h2>配信者の話芸ピーク</h2>
-<p class="mkt-note">沈黙（60秒以上）→ 30秒以内に 5+ コメント反応 = 配信者の話芸／リアクション要素が即効性を出した瞬間（ラテラル分析 L10）。${moments.length} 件検出。</p>
+<p class="mkt-note">沈黙（60秒以上）→ 30秒以内に 5+ コメント反応 = 配信者の話芸／リアクション要素が即効性を出した瞬間。${moments.length} 件検出。</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>沈黙の長さ</th><th>沈黙明け 30秒の反応コメント数</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1429,7 +1433,7 @@ function sectionSentimentCurve(sentiment) {
     .map((s) => ({ ...s, color: emotionColorOf(SENTIMENT_EMOTION_KIND[s.key]).color }));
   return `<section class="mkt-section" id="mkt-sentiment">
 <h2>感情曲線</h2>
-<p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を ${(sentiment.bucketMs || 60_000) === 60_000 ? '1 分粒度で' : `${formatBucketMsJa(sentiment.bucketMs)}ごとに`}時系列表示（ラテラル分析 L11）。総計：ポジ ${sentiment.totals.positive} / ネガ ${sentiment.totals.negative} / 驚き ${sentiment.totals.surprise} / 困惑 ${sentiment.totals.confusion}。</p>
+<p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を ${(sentiment.bucketMs || 60_000) === 60_000 ? '1 分粒度で' : `${formatBucketMsJa(sentiment.bucketMs)}ごとに`}時系列表示。総計：ポジ ${sentiment.totals.positive} / ネガ ${sentiment.totals.negative} / 驚き ${sentiment.totals.surprise} / 困惑 ${sentiment.totals.confusion}。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
@@ -1458,7 +1462,7 @@ function sectionUniqueWordSuggestions(suggestions) {
     .join('');
   return `<section class="mkt-section" id="mkt-unique-words">
 <h2>視聴者発の人気語 TOP</h2>
-<p class="mkt-note">配信全体でよく使われ、あなたのコメントと重なっていない視聴者側の言葉（ラテラル分析 L14）。次回の話題づくりヒント。</p>
+<p class="mkt-note">配信全体でよく使われ、あなたのコメントと重なっていない視聴者側の言葉。次回の話題づくりヒント。</p>
 <table class="mkt-rank">
 <thead><tr><th>#</th><th>語</th><th>出現回数</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -1475,7 +1479,7 @@ function sectionReachCoefficient(reach, view = null) {
   if (!reach || reach.coefficient == null) return '';
   return `<section class="mkt-section" id="mkt-reach">
 <h2>リーチ係数（${view ? escapeHtml(view.concurrentLabel) : '同接'} / コメンター比）</h2>
-<p class="mkt-note">「現在の${view ? escapeHtml(view.concurrentLabel) : '同接'} ÷ 直近 5 分のユニークコメンター数」= 1 コメンターあたりの観戦者比率（ラテラル分析 L15）。</p>
+<p class="mkt-note">「現在の${view ? escapeHtml(view.concurrentLabel) : '同接'} ÷ 直近 5 分のユニークコメンター数」= 1 コメンターあたりの観戦者比率。</p>
 <div class="mkt-kpi-grid"><div class="mkt-kpi"><span class="mkt-kpi__icon">📡</span><span class="mkt-kpi__val">${reach.coefficient.toFixed(2)}</span><span class="mkt-kpi__label">リーチ係数</span></div></div>
 </section>`;
 }
@@ -1607,7 +1611,7 @@ function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = 
             ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(thumbSrc, g.userId)}>`
             : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
           const thumbCell = wrapThumbWithProfileLink(g.userId, thumbImg, maskShare);
-          return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(g.itemName || '(名称未取得)')}</span><span class="mkt-gm-pt">${escapeHtml(giftAmountText(g.points, view))}</span></li>`;
+          return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(giftLedgerItemLabel(g.itemName || '(名称未取得)', view))}</span><span class="mkt-gm-pt">${escapeHtml(giftAmountText(g.points, view))}</span></li>`;
         })
         .join('') +
         (restGifts > 0
@@ -1666,7 +1670,8 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined,
         analysis.totals.totalPoints > 0
           ? giftAmountText(analysis.totals.totalPoints, view)
           : '—',
-      hint: view ? unitHeading : '重複を避けるため送り主別の最大値を採用'
+      // 単位は数のほうに付く(「600 Bits」)。YouTube だけは円にそろえた推定なので列名「円換算（推定）」を残す
+      hint: view ? (view.pointEstimate ? unitHeading : 'このPCの記録に残った合計') : '重複を避けるため送り主別の最大値を採用'
     },
     // ニコ生以外は公式の累計が取れないので出さない
     ...(view ? [] : [{
@@ -1768,7 +1773,7 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined,
 <div><dt>送り主</dt><dd>${w.senderCount}名</dd></div>
 <div><dt>前後コメント</dt><dd>前 ${w.beforeCommentCount} / 後 ${w.afterCommentCount}</dd></div>
 </dl>
-<p class="mkt-gift-window__sample">代表: ${escapeHtml(maskShare ? ([maskLabelForShare(w.sampleGiftSender || ''), w.sampleGiftItem || ''].filter(Boolean).join(' / ') || 'ギフト') : w.sampleGiftLabel)}</p>
+<p class="mkt-gift-window__sample">代表: ${escapeHtml(maskShare ? ([maskLabelForShare(w.sampleGiftSender || ''), giftLedgerItemLabel(w.sampleGiftItem, view)].filter(Boolean).join(' / ') || 'ギフト') : view ? [w.sampleGiftSender, giftLedgerItemLabel(w.sampleGiftItem, view)].filter(Boolean).join(' / ') || w.sampleGiftLabel : w.sampleGiftLabel)}</p>
 <div class="mkt-gift-words">${words}</div>
 <p class="mkt-gift-window__source">${escapeHtml(source)}</p>
 </article>`;
@@ -1856,8 +1861,11 @@ function giftLedgerItemBarChartHtml(aggregates, maskShare, view = null) {
     .map((it) => {
       const w = Math.round((it.points / max) * 100);
       const thumb = giftLedgerItemThumbHtml(it.thumbnailUrl, maskShare, 28);
+      // ニコ生以外は一覧と同じ名前・数の書き方(giftCountText)。ニコ生は今まで通り
+      const label = view ? giftLedgerItemLabel(it.itemName, view) : it.itemName;
+      const countText = view ? giftCountText(label, it.count, it.throwCount) : `×${formatEventRankingNumber(it.count)}`;
       return `<tr>
-<th class="mkt-gift-chart__label"><div class="mkt-gift-chart__identity">${thumb}<span class="mkt-gift-chart__name"><span class="mkt-gift-chart__item-name">${escapeHtml(it.itemName)}</span><span class="mkt-gift-chart__sub">×${escapeHtml(formatEventRankingNumber(it.count))}</span></span></div></th>
+<th class="mkt-gift-chart__label"><div class="mkt-gift-chart__identity">${thumb}<span class="mkt-gift-chart__name"><span class="mkt-gift-chart__item-name">${escapeHtml(label)}</span><span class="mkt-gift-chart__sub">${escapeHtml(countText)}</span></span></div></th>
 <td><div class="mkt-bar"><span class="mkt-bar__fill" style="width:${w}%;background:#fb923c"></span></div></td>
 <td class="mkt-num">${escapeHtml(giftAmountText(it.points, view))}</td>
 </tr>`;
@@ -1903,7 +1911,7 @@ function giftLedgerUserIdentityCells(identity, maskShare, identiconResolver = un
       ? '—'
       : /^\d{1,18}$/.test(uid)
         ? buildUserProfileLinkedLabelHtml(uid, uid)
-        : escapeHtml(uid);
+        : escapeHtml(visiblePersonId(uid) || '—');
   const idHtml = `<span class="mkt-mono">${idInner}</span>`;
   return { thumbCell, accountHtml, idHtml };
 }
@@ -1946,7 +1954,7 @@ function sectionGiftThrowLedger(ledger, maskShare, identiconResolver = undefined
       const itemsHtml = (row.items || [])
         .map((it) => {
           const itemThumb = giftLedgerItemThumbHtml(it.thumbnailUrl, maskShare, 24);
-          return `<li class="mkt-gift-sender-item">${itemThumb}<span class="mkt-gift-sender-item__name">${escapeHtml(it.itemName)}</span> <strong>×${it.throwCount}</strong> <span class="mkt-gift-sender-item__pt">${escapeHtml(giftAmountCell(it.totalPoints, view))}</span></li>`;
+          return `<li class="mkt-gift-sender-item">${itemThumb}<span class="mkt-gift-sender-item__name">${escapeHtml(giftLedgerItemLabel(it.itemName, view))}</span> <strong>${view ? escapeHtml(giftTimesText(it.throwCount)) : `×${it.throwCount}`}</strong> <span class="mkt-gift-sender-item__pt">${escapeHtml(giftAmountCell(it.totalPoints, view))}</span></li>`;
         })
         .join('');
       return `<tr>
@@ -1981,7 +1989,9 @@ ${ledger.uniqueSenders > ledger.senderAggregates.length ? `<p class="mkt-note">�
             : '<span class="mkt-gift-ledger-item__thumb mkt-gift-ledger-item__thumb--empty"></span>';
           const ptNote =
             row.points > 0 ? ` / ${escapeHtml(giftAmountText(row.points, view))}` : '';
-          return `<span class="mkt-gift-ledger-item">${thumb}<span class="mkt-gift-ledger-item__name">${escapeHtml(row.itemName)}</span><strong>×${row.count}</strong>${ptNote}</span>`;
+          const label = giftLedgerItemLabel(row.itemName, view);
+          // ニコ生以外: 「×N」は個数、名前に個数が入るものは「N回」(giftCountText)。名前との間の空白は、写したときに数が名前にくっつかないため
+          return `<span class="mkt-gift-ledger-item">${thumb}<span class="mkt-gift-ledger-item__name">${escapeHtml(label)}</span>${view ? ` <strong>${escapeHtml(giftCountText(label, row.count, row.throwCount))}</strong>` : `<strong>×${row.count}</strong>`}${ptNote}</span>`;
         })
         .join('')}</div>`
     : '';
@@ -1997,7 +2007,7 @@ ${ledger.uniqueSenders > ledger.senderAggregates.length ? `<p class="mkt-note">�
       return `<tr>
 <td data-label="#">${i + 1}</td>
 <td data-label="時刻" class="mkt-gift-ledger-time">${escapeHtml(row.timeLabel)}</td>
-<td data-label="アイテム" class="mkt-gift-ledger-itemcell">${itemThumbInner}<span>${escapeHtml(row.itemName)}</span></td>
+<td data-label="アイテム" class="mkt-gift-ledger-itemcell">${itemThumbInner}<span>${escapeHtml(giftLedgerItemLabel(row.itemName, view))}</span></td>
 <td data-label="サムネ">${idCells.thumbCell}</td>
 <td data-label="アカウント" class="mkt-gift-sender">${idCells.accountHtml}</td>
 <td data-label="ID">${idCells.idHtml}</td>
@@ -2025,7 +2035,7 @@ ${itemChartHtml ? `<div><h3 class="mkt-subhead">アイテム別 ${escapeHtml(uni
   return `<section class="mkt-section mkt-section--gift-ledger" id="mkt-gift-ledger">
 <h2>${view && view.giftWord ? escapeHtml(`${view.giftWord}の履歴`) : 'ギフト投げ履歴（誰が・何を・いくら）'}</h2>
 <p class="mkt-note">${view ? `${escapeHtml(`このPCの記録から、${view.giftWord}の送り主・内容・${unit}・時刻を一覧します。`)}${view.pointEstimate ? ' 円にそろえた列は推定です。' : ''}` : 'ニコ生の「この番組へのギフト履歴」に近い形で、送り主・アイテム・pt・時刻を一覧します。書き出すときに公式のギフト履歴をまとめて読みます。'}${summaryBits.length ? ` <strong>${escapeHtml(summaryBits.join(' / '))}</strong>` : ''}</p>
-<p class="mkt-spec-note">${escapeHtml(MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE)}</p>
+<p class="mkt-spec-note">${escapeHtml(MARKETING_GIFT_LEDGER_DISPLAY_RULE_NOTE)}${view ? escapeHtml(` ${GIFT_COUNT_WORDING_NOTE}`) : ''}</p>
 ${chartsBlock}
 ${senderSection}
 ${itemChips ? `<h3 class="mkt-subhead">アイテム別の投げ数</h3>${itemChips}` : ''}
@@ -2473,7 +2483,7 @@ function buildMarketingDataSummary(input) {
       source: '公式番組統計',
       status: Object.keys(programStats).length ? 'あり' : '未取得',
       value: `ギフト ${marketingMetricLabel(officialGiftPoints, 'pt')}`,
-      detail: `watch/comment/gift 系の番組メニュー値`
+      detail: '番組メニューの来場・コメント・ギフトの数'
     },
     {
       source: 'ギフト送信者・イベント',
@@ -3305,7 +3315,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   //   何年にもわたる動画のコメントで、1分ごとの列が数百万になり「Invalid string length」になった。
   //   速さ・笑い・気分の列は点の数を自分で上限まで収める(1点の幅を広げる)ので、コメント全部を使う。
   //   幅が7日以内(ライブ)なら、どちらも同じ配列(コピーしない・今までと同じ出力)。
-  const allCommentsRaw = /** @type {any[]} */ (Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : []);
+  const recordedComments = /** @type {any[]} */ (Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : []);
+  // 一言の無いスーパーチャットの本文「￥5,000のスーパーチャット」は、どの章でも「5,000円の…」で出す
+  const allCommentsRaw = view?.id === 'youtube' ? withReportMoneyText(recordedComments) : recordedComments;
   const timeSpan = boundCommentsToTimeWindow(allCommentsRaw);
   const commentsRaw = /** @type {any[]} */ (timeSpan.comments);
   // 発言だけを分析に渡す。ニコ生は来場のお知らせ、他サービスは応援の行を外す(外すものが無ければ元の配列のまま)。
@@ -3343,6 +3355,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   /** @type {(cs: any) => any[]} */
   const filterBroadcaster = (cs) => (Array.isArray(cs) ? withoutArrivalNotices(withoutBroadcaster(cs)) : []);
   const currentCommentsForLayer = filterBroadcaster(commentsForAnalytics);
+  // 配信をまたいで比べる件数・人数には、時間帯の分析用に切った7日間より前の発言も含める。
+  const allSpeech = timeSpan.windowed ? filterBroadcaster(commentsForSeries) : currentCommentsForLayer;
   const broadcastNarrative = buildBroadcastNarrative({
     report: r,
     comments: currentCommentsForLayer,
@@ -3352,7 +3366,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   const pastBroadcastsForLayer = pastBroadcasts.map((b) => ({
     liveId: String(b?.liveId || ''),
-    comments: filterBroadcaster(b?.comments)
+    comments: filterBroadcaster(speechCommentsForMarketing(b?.comments))
   }));
   // 段B(2026-09-22): デバイス内・横断応援者ランキング。配信者除外済みの pastBroadcastsForLayer に
   // 相乗り(自律tick/描画から絶対呼ばない・応援レーン経路は通さない・新規storage getは増やさない)。
@@ -3365,7 +3379,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const newVsRepeatBasis = judgeNewVsRepeatBasis(pastBroadcastsForLayer.length);
   const newVsRepeat = classifyCommentersAgainstHistory({
     currentLiveId: r.liveId,
-    currentComments: currentCommentsForLayer,
+    currentComments: allSpeech,
     pastBroadcasts: pastBroadcastsForLayer,
     heavyThreshold: 5
   });
@@ -3380,7 +3394,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   });
   yield;
   const departedHeavy = findDepartedHeavyCommenters({
-    currentComments: currentCommentsForLayer,
+    currentComments: allSpeech,
     pastBroadcasts: pastBroadcastsForLayer.filter(
       (b) => String(b.liveId).toLowerCase() !== String(r.liveId).toLowerCase()
     ),
@@ -3394,7 +3408,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       ...pastBroadcastsForLayer.filter(
         (b) => String(b.liveId).toLowerCase() !== String(r.liveId).toLowerCase()
       ),
-      { liveId: r.liveId, comments: currentCommentsForLayer }
+      { liveId: r.liveId, comments: allSpeech }
     ],
     topN: 20
   });
@@ -3409,7 +3423,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     ...pastBroadcastsForLayer.filter(
       (b) => String(b.liveId).toLowerCase() !== String(r.liveId).toLowerCase()
     ),
-    { liveId: String(r.liveId || ''), comments: currentCommentsForLayer }
+    { liveId: String(r.liveId || ''), comments: allSpeech }
   ];
   const recentComparison = buildRecentBroadcastComparison({
     broadcasts: allBroadcastsForCompare,
@@ -3467,7 +3481,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const talentPeaks = detectTalentPeakMoments(currentCommentsForLayer);
   yield;
   const sentimentCurve = scoreSentimentTimeline(
-    timeSpan.windowed ? filterBroadcaster(commentsForSeries) : currentCommentsForLayer,
+    allSpeech,
     { bucketMs: 60_000 }
   );
   yield;
@@ -3567,7 +3581,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   // v0.1.1672: ギフトの瞬間(公式の公開時刻×このPCのコメント時刻)。入力は既に手元にある=書き出し側は無変更。
   const giftMomentsAnalysis = view && view.hide.has('mkt-gift-moments') ? null : analyzeGiftMoments({
-    history: Array.isArray(opts.giftSubAppHistory?.history) ? opts.giftSubAppHistory.history : [],
+    history: distinctMarketingGiftHistory(opts.giftSubAppHistory?.history).history,
     comments: currentCommentsForLayer,
     concurrentPoints: concurrentSeries.points,
     officialTotalPoint: /** @type {any} */ (opts.giftSubAppHistory)?.officialTotalPoint ?? null,
@@ -3712,7 +3726,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { id: 'mkt-opening-five', label: '冒頭 5 分の予兆' },
     { id: 'mkt-waveform', label: '似てる配信（波形指紋）' },
     { id: 'mkt-echo', label: 'コメント伝染 × 被り' },
-    { id: 'mkt-first-second', label: '初コメント→2コメント目 latency' },
+    { id: 'mkt-first-second', label: '初コメント→2コメント目までの間隔' },
     { id: 'mkt-talent-peak', label: '配信者の話芸ピーク' },
     { id: 'mkt-sentiment', label: '感情曲線' },
     { id: 'mkt-unique-words', label: '視聴者発の人気語 TOP' },
@@ -3725,7 +3739,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { id: 'mkt-supporter-power', label: '応援者パワー診断（S/A/B/C/D/E）' },
     { id: 'mkt-interest-arrival', label: '興味タグ別来場' },
     { id: 'mkt-thumb-grid', label: `${mktFaceWord(view)}付きユーザー一覧` },
-    { id: 'mkt-vpos', label: 'vpos 三分割（再生位置）' },
+    { id: 'mkt-vpos', label: '再生位置の三分割' },
     { id: 'mkt-hour', label: '時間帯ヒートマップ' },
     { id: 'mkt-json', label: '表計算・ツール向け JSON' },
     { id: 'mkt-platform-dedicated', label: videoChapterWord ? `この${videoChapterWord}の記録` : 'この配信の記録' },
@@ -3776,14 +3790,14 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
         positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
         positiveMarketingNumber(giftMomentum?.totals?.totalPoints);
       const nicoTh = formatStreamerTakeHomeDisplay('niconico', null);
-      return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)),
-        { key: nicoTh.key, label: nicoTh.label, text: nicoTh.text, title: nicoTh.title, note: nicoTh.note, sourceUrl: '', asOf: '' }];
+      return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)).map((d) => ({ ...d, text: reportMoneyText(d.text) })),
+        { key: nicoTh.key, label: nicoTh.label, text: reportMoneyText(nicoTh.text), title: nicoTh.title, note: nicoTh.note, sourceUrl: '', asOf: '' }];
     }
-    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, allCommentsRaw));
+    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, allCommentsRaw)).map((d) => ({ ...d, text: reportMoneyText(d.text) }));
     // 配信者の受取（推定）。公式の率・単価があるサービス(YouTube・Kick・Twitch)だけ金額、ほかは理由つきの「—」(v0.1.2227)
     if (!MARKETING_TAKE_HOME_PLATFORMS.has(view.id)) return viewer;
     const th = formatStreamerTakeHomeDisplay(view.id, estimateStreamerTakeHomeFromComments(view.id, allCommentsRaw));
-    return [...viewer, { key: th.key, label: th.label, text: th.text, title: th.title, note: th.note, sourceUrl: th.sourceUrl, asOf: th.asOf }];
+    return [...viewer, { key: th.key, label: th.label, text: reportMoneyText(th.text), title: th.title, note: th.note, sourceUrl: th.sourceUrl, asOf: th.asOf }];
   })();
   // v0.1.2207: 前回までの配信との応援の比較(同じサービスの直近 4 配信まで・同じ式)。重い書き出しでは計算しない。
   const supportCompare = view && opts.slimForHeavyExport !== true
@@ -4322,7 +4336,7 @@ function sectionMachineReadableJson(embedJson, maskShare) {
     : '手元用のため ID がそのまま入ります。第三者に渡すときは拡張の「伏せ字」チェック付きで書き出してください。';
   return `<section class="mkt-section mkt-section--embed" aria-label="JSON データ">
 <h2>表計算・ツール向け JSON</h2>
-<p class="mkt-note">${maskNote} 中身は <code>id="nl-marketing-export-v1"</code> の <code>script</code> 要素にあります（<code>schemaVersion</code>・<code>report</code> 形式）。</p>
+<p class="mkt-note">${maskNote} 中身は <code>id="nl-marketing-export-v1"</code> の <code>script</code> 要素にあります。</p>
 <script type="application/json" id="nl-marketing-export-v1">${embedJson}</script>
 </section>`;
 }
@@ -4772,7 +4786,7 @@ function sectionCommenterFollowDirectory(
 
   return `<section class="mkt-section mkt-section--commenter-follow" id="${escapeAttr(sectionId)}">
 <h2>数値IDコメンター一覧（フォロー情報）</h2>
-<p class="mkt-note">記録に現れた数値 userId ユーザー ${users.length} 名をコメント数順に並べ、背景取得できたフォロワー/フォロー/LV/会員情報を載せます${escapeHtml(dsNote ? ` ${dsNote}` : '')}。</p>
+<p class="mkt-note">記録に現れた数値 ID のユーザー ${users.length} 名をコメント数順に並べ、背景取得できたフォロワー/フォロー/LV/会員情報を載せます${escapeHtml(dsNote ? ` ${dsNote}` : '')}。</p>
 <p class="mkt-spec-note">※ フォロー情報は配信中に少数ずつ取得するため、DL時点で未取得の行は「—」です。同じ配信を開いたまま時間を置くか、再DLすると埋まります。横断キャッシュ（24h）で別配信でも再利用します。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank mkt-cf-table">
 <thead><tr><th>#</th><th>${escapeHtml(mktFaceWord())}</th><th>ユーザー</th><th>コメント</th><th>フォロワー</th><th>フォロー</th><th>LV</th><th>会員</th></tr></thead>
@@ -5115,7 +5129,7 @@ ${distTable('LV 分布', levelRows)}
       : '';
   return `<div class="mkt-cfa-profile">
 <h3 class="mkt-subhead">コメンターのフォロー先・属性傾向</h3>
-<p class="mkt-note">フォロー先リスト自体は取得していません。各コメンターの「フォロー数（followee）」・LV・プレミアム率から、視聴者層の広がりを推定します。</p>
+<p class="mkt-note">各コメンターのフォロー数・LV・プレミアム率から、視聴者層の広がりを推定します。</p>
 ${insights}
 ${distGrid}
 </div>`;
@@ -5126,64 +5140,50 @@ ${distGrid}
  * @param {import('./marketingAggregate.js').MarketingReport} r
  */
 function commenterFollowingListPanelHtml(analytics, r) {
-  const cov = r.followingListCoverage;
-  const notes = [];
-  if (cov?.loginRequired > 0) {
-    notes.push(
-      'ニコニコにログインした状態でレポートを出力すると、上位コメンターのフォロー先一覧が取得できます。'
-    );
+  const lists = r.commenterFollowingListCache || {};
+  const looked = analytics.rows.filter((row) => lists[row.userId]);
+  const readable = looked.filter((row) => isFollowingListReadable(lists[row.userId])).length;
+  const wrap = (/** @type {string} */ body) =>
+    `<div class="mkt-cfa-following-list"><h3 class="mkt-subhead">コメントした人がよくフォローしている人</h3>${body}</div>`;
+  if (!looked.length) {
+    return wrap('<p class="mkt-note">まだ調べていません。レポートを作り終えた画面から調べられます。</p>');
   }
-  if ((cov?.error ?? 0) > 0 && !(cov?.loginRequired ?? 0)) {
-    notes.push(
-      `${cov.error}名のフォロー一覧取得に失敗しました。ログイン状態を確認のうえ、レポートを再出力してください。`
-    );
-  }
-  if (cov?.notAttempted > 0 && (cov?.attempted ?? 0) === 0) {
-    notes.push('フォロー一覧は未取得です。配信中またはレポート出力時に上位コメンターから順に取得します。');
-  }
-  const noteHtml = notes.length
-    ? notes.map((line) => `<p class="mkt-spec-note">${escapeHtml(line)}</p>`).join('')
+  const failed = r.followingListCoverage?.error || r.followingListCoverage?.loginRequired
+    ? ' 読めなかった人は、レポートを作り直すともう一度調べます。'
     : '';
+  const partial = looked.some((row) => /** @type {{ truncated?: boolean }} */ (lists[row.userId]).truncated === true) ? ' フォローの多い人は200人まで読んでいるので、実際の人数はもう少し多いことがあります。' : '';
+  if (!readable) {
+    return wrap(`<p class="mkt-note">${looked.length}人を調べましたが、フォロー一覧が空か非公開でした。${failed}</p>`);
+  }
 
   const bf = analytics.broadcasterFollow;
   const bfCard =
     bf.broadcasterUserId && bf.sampleSize > 0
-      ? `<div class="mkt-cfa-stat"><span>配信者フォロー</span><strong>${escapeHtml(String(bf.followedCount))} / ${escapeHtml(String(bf.sampleSize))}名（${escapeHtml(String(bf.pct))}%）</strong><small>フォロー一覧取得済みコメンター</small></div>`
+      ? `<div class="mkt-cfa-stats"><div class="mkt-cfa-stat"><span>配信者をフォロー</span><strong>${bf.followedCount} / ${bf.sampleSize}人（${bf.pct}%）</strong><small>フォロー一覧を読めた人のうち</small></div></div>`
       : '';
 
-  const commonRows = (analytics.commonFollowees || [])
-    .slice(0, 15)
-    .map(
-      (row) => `<tr>
-<td data-label="userId">${buildUserProfileLinkedLabelHtml(row.userId, row.userId)}</td>
-<td data-label="重複" class="mkt-num">${formatEventRankingNumber(row.overlapCount)}名</td>
-</tr>`
-    )
+  const profiles = r.commonFolloweeProfiles || {};
+  const rows = analytics.commonFollowees
+    .map(({ userId, overlapCount }) => {
+      const { nickname = '', avatarUrl = '' } = profiles[userId] || {};
+      const src = resolveReportUserThumbSrc({ userId, avatarUrl });
+      const img = src
+        ? `<img class="mkt-cf-thumb" src="${escapeHtml(src)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(src, userId)}>`
+        : '<span class="mkt-cf-thumb mkt-cf-thumb--empty"></span>';
+      return `<tr>
+<td data-label="サムネ">${wrapThumbWithProfileLink(userId, img, false)}</td>
+<td data-label="名前">${buildUserProfileLinkedLabelHtml(userId, nickname || '名前を取れませんでした')}<br><small>ID ${escapeHtml(userId)}</small></td>
+<td data-label="人数" class="mkt-num">${readable}人中 ${overlapCount}人</td>
+</tr>`;
+    })
     .join('');
+  const table = rows
+    ? `<div class="mkt-table-scroll"><table class="mkt-rank" style="min-width:0"><thead><tr><th>サムネ</th><th>名前</th><th>人数</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : '<p class="mkt-note">2人以上が共通してフォローしている人はいませんでした。</p>';
 
-  const commonTable = commonRows
-    ? `<h3 class="mkt-subhead">共通フォロー先 TOP</h3>
-<p class="mkt-note">複数の上位コメンターが共通してフォローしている userId です。</p>
-<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>userId</th><th>重複人数</th></tr></thead><tbody>${commonRows}</tbody></table></div>`
-    : '';
-
-  // v0.1.1854: 取得失敗の案内は上の注記と同じ内容が二重に出ていた=注記があるときは失敗系の行を出さない。
-  const followingInsightLines = (analytics.followingListInsights || []).filter(
-    (line) => !(noteHtml && /取得に失敗|ログイン/.test(String(line)))
-  );
-  const insights = followingInsightLines.length
-    ? `<ul class="mkt-insight-list">${followingInsightLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
-    : '';
-
-  if (!noteHtml && !bfCard && !commonTable && !insights) return '';
-
-  return `<div class="mkt-cfa-following-list">
-<h3 class="mkt-subhead">フォロー先一覧分析</h3>
-${noteHtml}
-${insights}
-<div class="mkt-cfa-stats">${bfCard}</div>
-${commonTable}
-</div>`;
+  return wrap(`<p class="mkt-note">コメントの多い人から${looked.length}人を調べ、${readable}人のフォロー一覧を読めました。そのうち2人以上がフォローしている人を、配信者本人を除いて多い順に出しています。${partial}${failed}</p>
+${bfCard}
+${table}`);
 }
 
 /**
@@ -5451,12 +5451,12 @@ function sectionSupporterPowerDiagnostic(
   if (maskShare) {
     return `<section class="mkt-section mkt-section--supporter-power" id="${escapeAttr(sectionId)}">
 <h2>応援者パワー診断</h2>
-<p class="mkt-note">配信を支えた応援者を「応援量45%＋常連度35%＋外部影響20%」で 0〜100 点にし、S/A/B/C/D/E の階級で見ます。共有向け出力では Tier 別の人数集計のみ表示しています。</p>
+<p class="mkt-note">配信を支えた応援者を「応援量45%＋常連度35%＋外部影響20%」で 0〜100 点にし、S/A/B/C/D/E の階級で見ます。共有向け出力では階級別の人数集計のみ表示しています。</p>
 <div class="mkt-spd-stats">
 <div class="mkt-spd-stat"><span>診断対象</span><strong>${formatEventRankingNumber(summary.sampleSize)}名</strong></div>
 <div class="mkt-spd-stat"><span>中央値スコア</span><strong>${formatEventRankingNumber(summary.medianScore)}点</strong></div>
 </div>
-<div class="mkt-spd-bar" role="img" aria-label="Tier別の構成比">${tierBarParts}</div>
+<div class="mkt-spd-bar" role="img" aria-label="階級別の構成比">${tierBarParts}</div>
 <table class="mkt-spd-tier-table"><thead><tr><th>階級</th><th>意味</th><th style="text-align:right;">人数</th></tr></thead><tbody>${tierTable}</tbody></table>
 </section>`;
   }
@@ -5521,7 +5521,7 @@ function sectionSupporterPowerDiagnostic(
     return `<tr style="background:${style.bg};">
 <td style="text-align:right;font-weight:600;">${i + 1}</td>
 <td><span class="mkt-spd-badge" style="background:#ffffff;color:${style.badge};border-color:${style.badge};">${row.power.tier}</span></td>
-<td><strong>${formatEventRankingNumber(row.power.score)}</strong><span class="mkt-spd-pct"> (p${row.power.percentile})</span></td>
+<td><strong>${formatEventRankingNumber(row.power.score)}</strong></td>
 <td>${thumbCell}</td>
 <td>${nameCellHtml}</td>
 <td style="text-align:right;">${formatEventRankingNumber(row.commentCount)}</td>
@@ -5541,11 +5541,11 @@ function sectionSupporterPowerDiagnostic(
 <div class="mkt-spd-stat"><span>診断対象</span><strong>${formatEventRankingNumber(summary.sampleSize)}名</strong></div>
 <div class="mkt-spd-stat"><span>中央値スコア</span><strong>${formatEventRankingNumber(summary.medianScore)}点</strong></div>
 </div>
-<div class="mkt-spd-bar" role="img" aria-label="Tier別の構成比">${tierBarParts}</div>
+<div class="mkt-spd-bar" role="img" aria-label="階級別の構成比">${tierBarParts}</div>
 <table class="mkt-spd-tier-table"><thead><tr><th>階級</th><th>意味</th><th style="text-align:right;">人数</th></tr></thead><tbody>${tierTable}</tbody></table>
 <h3 class="mkt-spd-top-heading">トップ ${summary.topRows.length} 応援者</h3>
 <table class="mkt-spd-top-table"><thead><tr><th>順位</th><th>階級</th><th>スコア</th><th>${escapeHtml(mktFaceWord())}</th><th>名前</th><th>コメント</th><th>フォロワー</th><th>内訳</th></tr></thead><tbody>${topRows}</tbody></table>
-<p class="mkt-note mkt-spd-formula-note">スコア計算: 応援量(コメント70%＋ギフト30%)・常連度(直近30配信)・外部影響(フォロワー60%＋LV20%＋フォロー先10%＋プレミアム10%)を log 正規化＋偏差値で合算。<br>Tier 判定: S=score≥90&amp;偏差99 / A=80&amp;95 / B=65&amp;80 / C=50&amp;50 / D=35 / E。サンプル20名未満はスコアのみ、5名未満は最高 A。<br>サムネ・名前は数値ID時のみニコニコのユーザーページへリンクします(共有モードでは非表示)。</p>
+<p class="mkt-note mkt-spd-formula-note">スコア計算: 応援量(コメント70%＋ギフト30%)・常連度(直近30配信)・外部影響(フォロワー60%＋LV20%＋フォロー先10%＋プレミアム10%)を log 正規化＋偏差値で合算。<br>階級の判定: S=スコア≥90&amp;偏差99 / A=80&amp;95 / B=65&amp;80 / C=50&amp;50 / D=35 / E。サンプル20名未満はスコアのみ、5名未満は最高 A。<br>サムネ・名前は数値ID時のみニコニコのユーザーページへリンクします(共有モードでは非表示)。</p>
 </section>`;
 }
 
@@ -6073,6 +6073,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-gift-sender-items li.mkt-gift-sender-item .mkt-gift-ledger-item__thumb{flex:0 0 auto}
 .mkt-gift-chart__sub{display:block;font-size:.72rem;font-weight:400;color:#94a3b8;margin-top:.15rem}
 .mkt-gift-chart-table th:first-child{width:38%}
+.mkt-gift-chart-table tbody th{white-space:normal}
 .mkt-gift-sender-table .mkt-gift-sender-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
 .mkt-gift-sender-items li{font-size:.78rem;line-height:1.4;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .4rem}
 .mkt-gift-sender-item__name{overflow-wrap:anywhere}
@@ -6115,7 +6116,11 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
   .mkt-gift-sender-table tr{border:1px solid #334155;border-radius:10px;margin:.55rem 0;padding:.45rem;background:#0f172a}
   .mkt-gift-sender-table td{border:0;padding:.28rem .15rem;display:flex;justify-content:space-between;gap:.8rem}
   .mkt-gift-sender-table td::before{content:attr(data-label);color:#94a3b8;font-size:.72rem;flex:0 0 5.8rem}
-  .mkt-gift-ledger-charts{grid-template-columns:1fr}
+  .mkt-gift-ledger-charts{grid-template-columns:minmax(0,1fr)}
+  .mkt-gift-chart-table{min-width:0;table-layout:fixed}
+  .mkt-gift-chart-table th:first-child{width:45%}
+  .mkt-gift-chart-table th:last-child{width:34%}
+  .mkt-gift-chart-table .mkt-num{white-space:normal;overflow-wrap:anywhere}
   .mkt-gift-table thead{display:none}
   .mkt-gift-table,.mkt-gift-table tbody,.mkt-gift-table tr,.mkt-gift-table td{display:block;width:100%}
   .mkt-gift-table tr{border:1px solid #334155;border-radius:10px;margin:.55rem 0;padding:.45rem;background:#0f172a}

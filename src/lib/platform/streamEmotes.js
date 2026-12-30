@@ -14,8 +14,11 @@
  * 印から来た語は、画像が無いときに文字へ戻さない。外部の形が変わっても、読めない所だけ捨てる(§3.6)。
  */
 
-/** 画像にする名前(英数字と _ と - 。2〜64字)。「:)」のような記号は普通の文字と見分けにくいので画像にしない */
-const NAME_RE = /^[A-Za-z0-9_-]{2,64}$/;
+/**
+ * 画像にする名前(英数字と _ と - 。2〜64字)。「:)」のような記号は普通の文字と見分けにくいので画像にしない。
+ * YouTube のメンバー限定は日本語の名前もある(_ごうきゅう)。頭の _ があるときだけ通す。
+ */
+const NAME_RE = /^(?:[A-Za-z0-9_-]{2,64}|_[\p{L}\p{M}\p{N}_-]{1,64})$/u;
 const TW_ID_RE = /^[A-Za-z0-9_]{1,80}$/;
 const KICK_ID_RE = /^\d{1,20}$/;
 
@@ -90,12 +93,23 @@ export function kickEmoteUrl(id) {
   return KICK_ID_RE.test(id) ? `https://files.kick.com/emotes/${id}/fullsize` : '';
 }
 
-/** 画面に出してよい絵文字の画像の URL か(この2つの置き場所の形だけ通す) @param {unknown} url */
+// チャットの絵は ggpht.com、動画のコメントの絵は googleusercontent.com(大きさの前に s16- が付く・2026-12-28 会社PC)。
+// 置き場の頭は yt3・yt4 のほかに lh3 もある(動画のコメントの face-red-heart-shape など)。番号は Google が振り分けるので数字は決めない
+const YT_EMOTE_RE = /^https:\/\/(?:yt|lh)\d\.(?:ggpht|googleusercontent)\.com\/[A-Za-z0-9_/-]{10,300}=(?:s\d{2,3}-)?w\d{2,3}-h\d{2,3}-c-k-nd$/;
+
+/** YouTube の絵文字。画面の絵は 24px なので、会場で大きく出してもぼけない大きさにする。 @param {unknown} src */
+export function ytEmoteUrl(src) {
+  const url = String(src ?? '');
+  return YT_EMOTE_RE.test(url) ? url.replace(/=(?:s\d+-)?w\d+-h\d+-/, '=w72-h72-') : '';
+}
+
+/** 画面に出してよい絵文字の画像の URL か(この3つの置き場所の形だけ通す) @param {unknown} url */
 export function isSafeEmoteUrl(url) {
   const s = String(url ?? '');
   return (
     /^https:\/\/static-cdn\.jtvnw\.net\/emoticons\/v2\/[A-Za-z0-9_]{1,80}\/default\/dark\/[123]\.0$/.test(s) ||
-    /^https:\/\/files\.kick\.com\/emotes\/\d{1,20}\/fullsize$/.test(s)
+    /^https:\/\/files\.kick\.com\/emotes\/\d{1,20}\/fullsize$/.test(s) ||
+    YT_EMOTE_RE.test(s)
   );
 }
 
@@ -358,6 +372,7 @@ export function mergeEmoteDict(dict, list, max = EMOTE_DICT_MAX) {
 
 /**
  * 本文を「文字」と「絵文字」に分ける。空白で区切られた語が覚えている名前と同じときだけ絵文字にする。
+ * YouTube は「ありがとう(絵文字)」のように空白なしで書けるので、名前の前後が英数字でなければ絵文字にする。
  * 絵文字が1つも無ければ null(書き換え不要)。
  * @param {string} text
  * @param {Map<string, string>} dict 名前 → URL
@@ -366,7 +381,7 @@ export function mergeEmoteDict(dict, list, max = EMOTE_DICT_MAX) {
 export function splitTextByEmotes(text, dict) {
   const s = String(text ?? '');
   if (!s || !dict || !dict.size) return null;
-  const parts = s.split(/(\s+)/);
+  const parts = s.split([...dict.values()].some((u) => YT_EMOTE_RE.test(u)) ? ytNamesRe(dict) : /(\s+)/);
   /** @type {({ t: 'text', v: string } | { t: 'emote', name: string, url: string })[]} */
   const out = [];
   let buf = '';
@@ -383,6 +398,12 @@ export function splitTextByEmotes(text, dict) {
   if (!hit) return coverWithEmoteNames(s, dict);
   if (buf) out.push({ t: 'text', v: buf });
   return out;
+}
+
+/** 覚えている名前のどれか。長い名前を先に見る。英数字の側だけ、単語の途中で当てない。 @param {Map<string, string>} dict */
+function ytNamesRe(dict) {
+  const names = [...dict.keys()].sort((a, b) => b.length - a.length).map((n) => (/[A-Za-z0-9_-]$/.test(n) ? `${n}(?![A-Za-z0-9_-])` : n));
+  return new RegExp(`(?<![A-Za-z0-9_-])(${names.join('|')})`);
 }
 
 /**

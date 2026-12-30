@@ -197,7 +197,7 @@ describe('venueItemsForPlatform', () => {
       bookmarks: 183280,
       hypeCount: 3,
     });
-    expect(nico.find((i) => i.key === 'likes')).toMatchObject({ label: '高評価', text: '46,515' });
+    expect(nico.find((i) => i.key === 'likes')).toMatchObject({ label: 'いいね', text: '46,515' });
     expect(nico.find((i) => i.key === 'bookmarks')).toMatchObject({ label: 'マイリスト', text: '183,280' });
     expect(nico.find((i) => i.key === 'hype')).toBeUndefined();
   });
@@ -259,7 +259,7 @@ describe('venueItemsForPlatform', () => {
     const since = items.find((i) => i.key === 'countSince');
     expect(since.label).toBe('記録の開始');
     expect(since.text).toBe('13:02〜');
-    expect(since.title).toContain('Twitch が過去の分を出していない');
+    expect(since.title).toContain('Twitch から受け取れた前の分');
     expect(items.map((i) => i.label).at(-1)).toBe('記録の開始');
   });
 
@@ -269,7 +269,7 @@ describe('venueItemsForPlatform', () => {
     const support = tallySupportItems([{ kind: 'text', recordedAt: t0 }]);
     const since = panelExtraChips('tiktok', { support }).find((c) => c.key === 'countSince');
     expect(since.text).toBe('21:07〜');
-    expect(since.title).toContain('TikTok が過去の分を出していない');
+    expect(since.title).toContain('TikTok から受け取れた前の分');
   });
 
   it('記録の時刻が無ければ数え始めは出さない', () => {

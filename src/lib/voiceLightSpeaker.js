@@ -13,6 +13,12 @@ import { pickJapaneseVoices, lightVoiceToneFor } from './voiceLightFallback.js';
 /** 1文字あたりの読み上げ時間の上限の見積もり(ms)。これ+余裕で打ち切る。 */
 const MAX_MS_PER_CHAR = 400;
 const WATCHDOG_EXTRA_MS = 5000;
+/**
+ * 頼んでから鳴り始めるまで待つ上限。過ぎたら 'no-start' として次へ進む。
+ *   2026-12-27 会社PC の実測: 使い始めの声は 1.7〜3.7秒、9秒待っても来ないことがあった。温まれば0.3秒以内。
+ *   ほかのタブが読んでいる間は、それが終わるまで始まらない。
+ */
+export const LIGHT_VOICE_START_TIMEOUT_MS = 12000;
 
 /**
  * @param {{ synth?: any, Utterance?: any }} [deps]
@@ -36,6 +42,12 @@ export function createLightSpeaker(deps = {}) {
    *   (りんくの PC で実際に無音になり、クリックで鳴り始めた)。理由を捨てると画面で案内できないので残す。
    */
   let lastError = '';
+  // cancel() 後に end/error が来なくても、前の行のタイマーを残さない。
+  const pending = new Set();
+  const cancel = () => {
+    for (const finish of pending) finish();
+    try { synth.cancel(); } catch { /* no-op */ }
+  };
   const refresh = () => {
     try { cached = pickJapaneseVoices(synth.getVoices?.() || []); } catch { cached = []; }
   };
@@ -45,7 +57,7 @@ export function createLightSpeaker(deps = {}) {
   return {
     available: () => { if (!cached.length) refresh(); return cached.length > 0; },
     voices: () => cached,
-    cancel: () => { try { synth.cancel(); } catch { /* no-op */ } },
+    cancel,
     lastError: () => lastError,
     speak(text, tone, hooks = {}) {
       return new Promise((resolve) => {
@@ -55,21 +67,25 @@ export function createLightSpeaker(deps = {}) {
         let started = false;
         let done = false;
         lastError = '';
-        const finish = () => { if (done) return; done = true; clearTimeout(timer); resolve(started); };
+        const finish = () => { if (done) return; done = true; clearTimeout(timer); pending.delete(finish); resolve(started); };
         const u = new Utterance(t);
         u.voice = cached[tone.voiceIndex % cached.length];
         u.lang = u.voice?.lang || 'ja-JP';
         u.pitch = tone.pitch;
         u.rate = tone.rate;
-        u.onstart = () => { started = true; try { hooks.onStart?.(); } catch { /* 吹き出し側の失敗で読みを止めない */ } };
+        u.onstart = () => { if (done) return; started = true; clearTimeout(timer); timer = setTimeout(giveUp, t.length * MAX_MS_PER_CHAR + WATCHDOG_EXTRA_MS); try { hooks.onStart?.(); } catch { /* 吹き出し側の失敗で読みを止めない */ } };
         u.onend = finish;
         u.onerror = (/** @type {any} */ ev) => {
+          if (done) return;
           const code = typeof ev?.error === 'string' ? ev.error : 'unknown';
           // 自分で止めた(cancel/割り込み)のは失敗の理由にしない。
           if (code !== 'canceled' && code !== 'interrupted') lastError = code;
           finish();
         };
-        const timer = setTimeout(() => { try { synth.cancel(); } catch { /* no-op */ } finish(); }, t.length * MAX_MS_PER_CHAR + WATCHDOG_EXTRA_MS);
+        const giveUp = () => { if (!started) lastError = 'no-start'; cancel(); };
+        // 読み終わりの見積もりは、鳴り始めてから数える(頼んだ時から数えると、始まりが遅い声を鳴る前に止めてしまう)。
+        let timer = setTimeout(giveUp, LIGHT_VOICE_START_TIMEOUT_MS);
+        pending.add(finish);
         try { synth.speak(u); } catch { lastError = 'speak-threw'; finish(); }
       });
     }

@@ -42,7 +42,7 @@
  * @module estimatedViewerSpend
  */
 
-import { NON_FIAT_CURRENCY_CODES } from './platform/nativeCurrencyUnits.js';
+import { NON_FIAT_CURRENCY_CODES, nativeUnitWordOfPlatform } from './platform/nativeCurrencyUnits.js';
 export const ESTIMATED_VIEWER_SPEND_LABEL = '推定（視聴者の購入額）';
 export const ESTIMATED_VIEWER_CONSUMPTION_LABEL = '推定（視聴者の消費）';
 export const ESTIMATED_TICKET_BASIS_LABEL = 'チケット基準の推定';
@@ -1151,7 +1151,7 @@ export const STREAMER_TAKE_HOME_RATES = Object.freeze({
   }),
 });
 
-/** 受取の式があるサービス（それ以外は「推定 —」・件数と pt だけ） */
+/** 受取の式があるサービス（それ以外は「推定 —」・件数とそのサービスの単位だけ） */
 export const STREAMER_TAKE_HOME_PLATFORMS = Object.freeze(['youtube', 'kick', 'twitch']);
 
 /**
@@ -1226,6 +1226,16 @@ export function estimateStreamerTakeHomeFromComments(platformId, comments) {
 export const STREAMER_TAKE_HOME_UNDISCLOSED_TEXT = '—（公式の率が非公開）';
 
 /**
+ * 受取の欄の「何を数えているか」。単位はそのサービスのもの(ミクチャ・TikTok はコイン・ふわっちは点・ツイキャスはスコア)。
+ *   表に無いサービス(ニコ生)と SHOWROOM は今までどおり「件数と pt」。
+ * @param {string} platformId
+ */
+function countedUnitsText(platformId) {
+  const word = nativeUnitWordOfPlatform(platformId) || 'pt';
+  return word === 'pt' ? '件数と pt だけ数えています。' : `件数と${word}だけ数えています。`;
+}
+
+/**
  * 受取（推定）の表示。式があるのに材料が無ければ「—」（placeholder）。式の無いサービスは理由つきの「—」。
  * @param {string} platformId
  * @param {ReturnType<typeof estimateStreamerTakeHomeJpy>} est
@@ -1241,6 +1251,6 @@ export function formatStreamerTakeHomeDisplay(platformId, est) {
   const hasRate = STREAMER_TAKE_HOME_PLATFORMS.includes(platformId);
   const why = hasRate
     ? '公式の率・単価で数えられる応援がこのPCの記録に来たら表示します。'
-    : 'このサービスは配信者の取り分（率・単価）を公式に公開していないので、金額は出していません。件数と pt だけ数えています。';
+    : `このサービスは配信者の取り分（率・単価）を公式に公開していないので、金額は出していません。${countedUnitsText(platformId)}`;
   return { ...base, text: hasRate ? '—' : STREAMER_TAKE_HOME_UNDISCLOSED_TEXT, title: why, note: why, sourceUrl: '', asOf: '', placeholder: true };
 }

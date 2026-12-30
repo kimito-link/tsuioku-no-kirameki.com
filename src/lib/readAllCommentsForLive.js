@@ -177,6 +177,44 @@ export async function readAllCommentsForLive(lv, deps) {
 }
 
 /**
+ * 自動バックアップ(extension/background.js の控え)の行。POP の読み(readAllCommentsForLive)と同じ行にする。
+ *   同じ物を同じ順で使う: チャンク(印付きの通信の行を畳む)→ テールを本体の末尾と突き合わせて足す → IndexedDB と重ねる → 取り置きを重ねる。
+ *   2026-12-29: 控えはチャンクとテールをつないでいたので、畳み込みの途中(チャンクは書けたがテールを空にする前)だと
+ *   同じ行が2件入り、取り置き(nls_swbf_staged_<lv>)の行は入っていなかった。
+ *   POP と違うところ(行の集まりは変えない):
+ *   - 本体・テールが読めなければ投げる(この周期は控えを作らない。読めない分を「無い」として控えにしない)。
+ *     取り置きは POP と同じく任意(読めなければ取り置き無しの控え)。
+ *   - 時刻を vpos の基準で読み直さない(表示のためだけの読み直し。控えは保存した値のまま)。
+ * @param {string} lv
+ * @param {{
+ *   dbRows: unknown[]|null,
+ *   getMany: (keys: string[]) => Promise<Record<string, unknown>>,
+ *   nowMs: number,
+ *   onPartial?: () => void
+ * }} deps dbRows: 昔 IndexedDB へ移した配信の IndexedDB の行(移していなければ null)。onPartial: 本体の一部が読めなかったときに呼ぶ
+ * @returns {Promise<unknown[]>}
+ */
+export async function readAllCommentsForBackup(lv, deps) {
+  const { dbRows, getMany, nowMs, onPartial } = deps;
+  const res = await readChunkedComments(lv, commentsStorageKey(lv), (keys) => getMany(keys));
+  if (res.complete === false) onPartial?.();
+  let rows = Array.isArray(res.rows) ? res.rows : [];
+  const tKey = tailStorageKey(lv);
+  const tail = normalizeTailRowsForDisplay((await getMany([tKey]))[tKey], lv, nowMs);
+  if (tail.length) rows = mergeTailRowsIntoDisplay(rows, tail, { liveId: lv });
+  rows = mergeCommentDbRowsWithLocal(lv, dbRows, rows);
+  const key = swBackfillStagedKey(lv);
+  /** @type {Record<string, unknown>} */
+  let bag = {};
+  try {
+    bag = (await getMany([key])) || {};
+  } catch {
+    return rows; // 取り置きは任意(POP と同じ)
+  }
+  return mergeStagedFromBag(lv, rows, bag[key], getMany, nowMs);
+}
+
+/**
  * 本体が空で、テールが画面用の上限以上なら、本体の読みが間に合わず最新分だけが返った。
  * 記録の本体は別にあるので、もう一度読む。テールだけの本物の記録(上限未満)は読み直さない。
  * @param {unknown} bodyRows

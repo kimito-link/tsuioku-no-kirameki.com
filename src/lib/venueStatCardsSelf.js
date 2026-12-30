@@ -132,19 +132,28 @@ export function createStatMirrorLiveness(opts = {}) {
  * @returns {{ tick: (nowMs: number, ctx: { liveId: string, mirrorFresh: boolean, recordedCount?: number|null }) => boolean,
  *   poke: () => void, pokeIfSourceChanged: (changes: Record<string, unknown>|null|undefined) => boolean,
  *   diag: () => { runs: number, built: number, failed: number, lastAt: number } }}
- *   tick は取りに行ったら true(間隔内・鏡が新しい・取得中は false)
+ *   tick は取りに行ったら true(間隔内・取得中・材料が変わっておらず鏡が新しいときは false)
  */
 export function createVenueStatSelfPoller(deps) {
   const intervalMs = Number(deps?.intervalMs) > 0 ? Number(deps.intervalMs) : VENUE_STAT_SELF_INTERVAL_MS;
   const retryMs = Math.min(intervalMs, Number(deps?.retryMs) > 0 ? Number(deps.retryMs) : VENUE_STAT_SELF_RETRY_MS);
   let lastAt = 0;
   let inflight = false;
+  /** 件数の材料が変わった。横の欄が開いていても1回取り、欄の描き直しを待たずに記録の数を進める(2026-12-28 混んだ PC で最大9秒遅れた)。 */
+  let sourceChanged = false;
+  /** 最後に写しを作れた配信。前の配信で作れていても、移った先でまだなら「まだ作れていない」と扱う。 */
+  let builtFor = '';
   const d = { runs: 0, built: 0, failed: 0, lastAt: 0 };
+  /** 空振り: この配信でまだ作れていなければ早めに取り直す。取っている間に合図が来ていたら(lastAt が 0)そのままにする。 */
+  const missed = (/** @type {number} */ at, /** @type {string} */ liveId) => {
+    if (builtFor !== liveId && lastAt === at) lastAt = at - intervalMs + retryMs;
+  };
   return {
     tick(nowMs, ctx) {
-      if (inflight || !ctx || !ctx.liveId || ctx.mirrorFresh) return false;
+      if (inflight || !ctx || !ctx.liveId || (ctx.mirrorFresh && !sourceChanged)) return false;
       if (lastAt && nowMs - lastAt < intervalMs) return false;
       lastAt = nowMs;
+      sourceChanged = false;
       inflight = true;
       d.runs += 1;
       d.lastAt = nowMs;
@@ -152,21 +161,24 @@ export function createVenueStatSelfPoller(deps) {
         .then(() => deps.fetchSource())
         .then((source) => {
           if (!source || typeof source !== 'object') {
-            if (!d.built) lastAt = nowMs - intervalMs + retryMs; // 材料がまだ無い: 早めに取り直す
+            missed(nowMs, ctx.liveId); // 材料がまだ無い
             return;
           }
-          const recordedCount = source.recordedCount != null ? source.recordedCount : ctx.recordedCount;
+          // 取り直した材料に付いた数を先に使う。ctx の数は頼んだ時の物なので、先に使うと新しい数を古い数で隠す
+          const recordedCount = source.recordedCount ?? source.snapshot?.recordedCountHint ?? ctx.recordedCount;
           const snap = buildStatCardsFromWatchSnapshot({ snapshot: source.snapshot, recordedCount }, { liveId: ctx.liveId, nowMs: Date.now() });
           if (snap) {
             d.built += 1;
+            builtFor = ctx.liveId;
             deps.onSnap(snap);
-          } else if (!d.built) {
-            lastAt = nowMs - intervalMs + retryMs; // まだ一度も作れていない: 15 秒待たずに次の見回りで取り直す
+          } else {
+            if (source.snapshot) sourceChanged = true; // 材料がまだ前の配信の物: 合図を使い切らず、取り直しに回す
+            missed(nowMs, ctx.liveId);
           }
         })
         .catch(() => {
           d.failed += 1; // 取れなくても会場は止めない(帯は「—」か前の値のまま)
-          if (!d.built) lastAt = nowMs - intervalMs + retryMs;
+          missed(nowMs, ctx.liveId);
         })
         .then(() => {
           inflight = false;
@@ -179,6 +191,7 @@ export function createVenueStatSelfPoller(deps) {
      */
     poke() {
       lastAt = 0;
+      sourceChanged = true;
     },
     /**
      * storage の変化に数字の帯の材料(動画のカード・配信のまとめ)が含まれていたら poke する(全サービス共通)。
@@ -188,6 +201,7 @@ export function createVenueStatSelfPoller(deps) {
       if (!changes || typeof changes !== 'object') return false;
       if (!Object.keys(changes).some((k) => /_video_watch_card_v\d+$/.test(k) || k.startsWith('ytm:sum:v1:') || k.startsWith('sum:v1:'))) return false;
       lastAt = 0;
+      sourceChanged = true;
       return true;
     },
     diag: () => ({ ...d })

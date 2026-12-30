@@ -63,15 +63,7 @@ export function giftEventsKeysWithArchive(liveId) {
  */
 export function appendGiftEventsArchive(existing, moved) {
   const base = Array.isArray(existing) ? existing : [];
-  const ids = new Set(base.map((e) => messageIdOf(e)).filter(Boolean));
-  const add = (Array.isArray(moved) ? moved : []).filter((e) => {
-    const id = messageIdOf(e);
-    if (!id) return true;
-    if (ids.has(id)) return false;
-    ids.add(id);
-    return true;
-  });
-  return add.length ? base.concat(add) : base;
+  return distinctGiftEvents(base.concat(Array.isArray(moved) ? moved : []));
 }
 
 /**
@@ -85,12 +77,7 @@ export function readFullStoredGiftEvents(hotRaw, archiveRaw) {
   const hot = Array.isArray(hotRaw) ? hotRaw : [];
   const archive = Array.isArray(archiveRaw) ? archiveRaw : [];
   if (!archive.length) return readStoredGiftEvents(hot);
-  const archived = new Set(archive.map((e) => messageIdOf(e)).filter(Boolean));
-  const fresh = hot.filter((e) => {
-    const id = messageIdOf(e);
-    return !id || !archived.has(id);
-  });
-  return readStoredGiftEvents(archive.concat(fresh));
+  return readStoredGiftEvents(distinctGiftEvents(archive.concat(hot)));
 }
 
 /**
@@ -104,7 +91,20 @@ export function readFullStoredGiftEventsFromBag(bag, liveId) {
   return readFullStoredGiftEvents(b[giftEventsStorageKey(liveId)], b[giftEventsArchiveKey(liveId)]);
 }
 
-/** @param {unknown} e */
-function messageIdOf(e) {
-  return e && typeof e === 'object' ? String(/** @type {{ messageId?: unknown }} */ (e).messageId ?? '').trim() : '';
+/** 古い分へ移しても、保存時と同じく通知の回と組になった両方の番号で再送を見分ける。
+ * @param {any[]} rows
+ */
+function distinctGiftEvents(rows) {
+  const ids = new Set();
+  const notices = new Set();
+  return rows.filter((e) => {
+    const id = String(e?.messageId ?? '').trim();
+    const twin = String(e?.itemlessMessageId ?? '').trim();
+    const notice = String(e?.noticeKey ?? '').trim();
+    const duplicate = ids.has(id) || ids.has(twin) || notices.has(notice);
+    if (id) ids.add(id);
+    if (twin) ids.add(twin);
+    if (notice) notices.add(notice);
+    return !duplicate;
+  });
 }

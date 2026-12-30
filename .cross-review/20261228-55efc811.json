@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "55efc8114be79a5a066b8e953099bf71400467c8",
+  "base": "78e62ff479fd1d19ecd47078964238d4e6f9647f",
+  "at": "2026-12-28T20:21:34+00:00",
+  "fixedBy": "claude",
+  "what": "総合ランキングで配信者を切り替えたら前の人の順位表を残さない",
+  "why": "読み込み中・読み込み失敗のとき前の人の表が残り、選択欄と大見出しと別の人の順位に見えた。遅れて失敗した古い読み込みが後の人の表と案内を消していた",
+  "focus": "live-total-entry.js の切り替え・失敗時の表示と、成功時の表示が変わっていないか",
+  "files": [
+    ".pending-changelog/live-total-switch-clears-old-table.md",
+    "src/extension/live-total-entry.js",
+    "src/extension/liveTotalSwitchStaleTable.test.js",
+    "tests/e2e/live-total-streamer.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -14,7 +14,7 @@ import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 import { supportRowText } from '../lib/supportAmount.js';
-import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
+import { totalPeriodNote, totalPageHeading, totalSinceDay, totalLastAggregated } from '../lib/totalPeriodNote.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -46,19 +46,9 @@ let streamerId = '';
 /** 読み込みの番号。遅れて返ってきた古い応答で描き直さない。 */
 let loadSeq = 0;
 
-/** @param {number} ms */
-function jstDate(ms) {
-  return new Date(ms).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' });
-}
-
-/** @param {number} ms */
-function jstTime(ms) {
-  return new Date(ms).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
-}
-
 /** @param {string} period @param {any} board */
 function periodNote(period, board) {
-  return totalPeriodNote(period, board && board.key, data.since);
+  return totalPeriodNote(period, board && board.key, data.since, data.at, Date.now());
 }
 
 /** @param {{ rank: number, uid: string, name: string, value: number }} r @param {import('../lib/supportAmount.js').SupportKind} kind */
@@ -147,14 +137,38 @@ async function load() {
   const next = await res.json();
   if (seq !== loadSeq) return;
   data = next;
-  elMeta.innerHTML = `<b>${esc(jstDate(data.since))}</b>から数えています。最後の集計 ${esc(jstTime(data.at))}`;
+  const now = Date.now();
+  elMeta.innerHTML = `<b>${esc(totalSinceDay(data.since, data.at, now))}</b>から数えています。最後の集計 ${esc(totalLastAggregated(data.at, now))}`;
   render(currentPeriod());
+  nameStreamerOption();
+}
+
+/**
+ * 一覧(最近見た200人)に居ない配信者の URL で開くと、選択肢は「ID …」で足される。
+ * 順位と一緒に届いた名前があれば、その選択肢を名前にする(見出しと選択欄で同じ人に見えるように)。
+ * 一覧と順位はどちらが先に届くか決まっていないので、両方から呼ぶ。
+ */
+function nameStreamerOption() {
+  const st = data && data.streamer;
+  const name = st ? String(st.name || '').trim() : '';
+  if (!elStreamer || !name) return;
+  for (const opt of elStreamer.options) {
+    if (opt.value === String(st.id) && opt.textContent === `ID ${opt.value}`) opt.textContent = name;
+  }
 }
 
 function showLoadError() {
   data = null;
   updateShare('');
   elMeta.textContent = '読み込めませんでした。少し待ってから開き直してください。';
+  elRoot.innerHTML = '';
+}
+
+/** 読み込んで、失敗したら案内を出す。後から選んだ人の読み込みが始まっていたら、古い失敗は出さない。 */
+function reload() {
+  const pending = load();
+  const seq = loadSeq;
+  pending.catch(() => { if (seq === loadSeq) showLoadError(); });
 }
 
 /** 配信者の一覧を選択肢に入れる。URL で選ばれた人が一覧に無くても選択肢に足す。 */
@@ -174,6 +188,7 @@ async function loadStreamers() {
     elStreamer.append(opt);
   }
   elStreamer.value = streamerId;
+  nameStreamerOption();
 }
 
 function initStreamerFromUrl() {
@@ -212,11 +227,13 @@ if (elStreamer) {
     data = null;
     updateShare('');
     elMeta.textContent = '読み込み中…';
-    load().catch(showLoadError);
+    // 前の人の表を残すと、見出しや選択欄と別の人の順位に見える。
+    elRoot.innerHTML = '';
+    reload();
   });
 }
 
 initStreamerFromUrl();
 initPeriodFromUrl();
-load().catch(showLoadError);
+reload();
 loadStreamers();

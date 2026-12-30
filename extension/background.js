@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: dc793e3f1507
+// nls-sw-fingerprint: 9501eddacc9c
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -29,6 +29,8 @@ try { importScripts('dist/small-face-sw.js'); } catch (e) { console.warn('[NLS] 
 try { importScripts('dist/profile-cache-sw.js'); } catch (e) { console.warn('[NLS] profile-cache load failed', e); } // eslint-disable-line no-undef
 // 新しく入れた人は、説明を読んで同意するまで記録を始めない(lib/recordingConsent.js)。
 try { importScripts('dist/recording-consent-sw.js'); } catch (e) { console.warn('[NLS] recording-consent load failed', e); } // eslint-disable-line no-undef
+// 自動バックアップで IDB と chrome.storage の行を重ねる決まり。POP と同じ物(lib/mergeCommentDbRowsWithLocal.js・同じコメントは buildDedupeKey)。
+try { importScripts('dist/comment-merge-sw.js'); } catch (e) { console.warn('[NLS] comment-merge load failed', e); } // eslint-disable-line no-undef
 // 2026-11-05 りんく「メインに統合したい」: YouTube Live 版を同梱(記録・会場・コメビュの受け口は YT_… の名前だけで答える)。
 //   中身は extension-youtube/src/background-entry.js(scripts/youtube-build.mjs が本体向けに束ねる)。
 try { importScripts('dist/yt-background.js'); } catch (e) { console.warn('[NLS] youtube load failed', e); } // eslint-disable-line no-undef
@@ -44,6 +46,8 @@ const MATCH_PATTERNS = [
   'http://localhost:3456/*'
 ];
 const KEY_AUTO_BACKUP_STATE = 'nls_auto_backup_state';
+// 控えを作った位置。書くのはここだけ。件数と時刻の台帳(上の鍵)は視聴ページが書くので、こちらからは書き戻さない
+const KEY_AUTO_BACKUP_CURSOR = 'nls_auto_backup_cursor';
 const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
 /** 配置未保存プロファイル向け: install または update で true → content が一度だけ書込 */
 const KEY_INSTALL_PANEL_PLACEMENT_PENDING = 'nls_install_panel_placement_pending_v1';
@@ -722,6 +726,25 @@ async function pruneAutoBackupSnapshotsToLives(keepLiveIds) {
   return removed;
 }
 
+// Same value as FOLLOWING_LIST_TTL_MS in src/lib/commenterFollowingListCap.js.
+const FOLLOWING_LIST_KEEP_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes the commenters' following lists once any of them is over 24 hours old.
+ * Removes the whole key instead of rewriting it, so a list the user has just deleted can never come back.
+ */
+async function purgeExpiredFollowingLists() {
+  const key = 'nls_commenter_following_list_v1';
+  try {
+    const lists = (await chrome.storage.local.get(key))[key];
+    if (!lists) return;
+    const oldest = Date.now() - FOLLOWING_LIST_KEEP_MS;
+    if (Object.values(lists).some((row) => !(Number(row?.fetchedAt) >= oldest))) await chrome.storage.local.remove(key);
+  } catch {
+    // no-op
+  }
+}
+
 async function ensureAutoBackupAlarm() {
   try {
     const existing = await chrome.alarms.get(AUTO_BACKUP_ALARM);
@@ -736,53 +759,24 @@ async function ensureAutoBackupAlarm() {
 }
 
 /**
- * 自動バックアップ用に、IDB の行と chrome.storage の行を1本にする。
- * 同じコメント(buildDedupeKeyLocal が同じ)は chrome.storage の行を IDB の位置に置く(IDB の行は項目を絞って保存している)。
- * chrome.storage の行に無い項目(undefined・null・空文字)だけ IDB の行から足す(ある値は上書きしない・id/dkey/liveId は足さない・両方に人の ID があって違えば何も足さない)。
- * src/lib/mergeCommentDbRowsWithLocal.js と同じ決まり(popupReadsBothStores.test.js が確かめる)。
- * IDB に無い chrome.storage の行は、その後ろへ元の順のまま足す。
+ * 自動バックアップの行を、POP・書き出しの読み(src/lib/readAllCommentsForLive.js)と同じ行で読む。
+ *   dist/comment-merge-sw.js の束の readAllCommentsForBackup(POP と同じ物: チャンクの印付きの行を畳む・
+ *   テールを本体の末尾と突き合わせる・IDB と重ねる・取り置きを重ねる)を使う。
+ *   2026-12-28: 以前はここに手書きの重ね方の写しがあり、同じコメントの決め方が保存の正本(buildDedupeKey)から遅れていた。
+ *   2026-12-29: 以前はチャンクとテールをつないでいたので、畳み込みの途中(チャンクは書けたがテールを空にする前)だと
+ *   同じ行が2件入り、取り置き(nls_swbf_staged_<lv>)の行は入っていなかった。
+ *   束が読めない・本体やテールが読めないときは投げる(この周期は控えを作らない。違う決まりで重ねた控えを作らない)。
  * @param {string} liveId
- * @param {unknown[]} dbRows
- * @param {unknown[]} localRows
+ * @param {unknown[]|null} dbRows 昔 IDB へ移した配信の IDB の行(移していなければ null)
+ * @param {() => void} [onPartial] 本体の一部が読めなかったときに呼ぶ
  */
-function mergeCommentDbRowsWithLocalForBackup(liveId, dbRows, localRows) {
-  const db = Array.isArray(dbRows) ? dbRows : [];
-  const local = Array.isArray(localRows) ? localRows : [];
-  if (!db.length) return local;
-  const fillFromDb = (localRow, dbRow) => {
-    const missing = (v) => v === undefined || v === null || v === '';
-    // 両方に人の ID があって違うなら別の人の記録なので、名前・アイコンなどを持ち込まない。
-    if (!missing(localRow.userId) && !missing(dbRow.userId) && String(localRow.userId) !== String(dbRow.userId)) return localRow;
-    let out = null;
-    for (const k of Object.keys(dbRow)) {
-      if (k === 'id' || k === 'dkey' || k === 'liveId') continue;
-      if (missing(dbRow[k]) || !missing(localRow[k])) continue;
-      if (!out) out = { ...localRow };
-      out[k] = dbRow[k];
-    }
-    return out || localRow;
-  };
-  const localByKey = new Map();
-  for (const r of local) {
-    if (!r || typeof r !== 'object') continue;
-    const k = buildDedupeKeyLocal(liveId, r);
-    if (!localByKey.has(k)) localByKey.set(k, r);
-  }
-  const dbKeys = new Set();
-  const out = [];
-  for (const r of db) {
-    if (!r || typeof r !== 'object') continue;
-    const k = buildDedupeKeyLocal(liveId, r);
-    if (dbKeys.has(k)) continue;
-    dbKeys.add(k);
-    out.push(localByKey.has(k) ? fillFromDb(localByKey.get(k), r) : r);
-  }
-  for (const r of local) {
-    if (!r || typeof r !== 'object') continue;
-    if (dbKeys.has(buildDedupeKeyLocal(liveId, r))) continue;
-    out.push(r);
-  }
-  return out;
+function readAllCommentsForBackupLocal(liveId, dbRows, onPartial) {
+  return globalThis.__nlsCommentMerge.readAllCommentsForBackup(liveId, {
+    dbRows,
+    getMany: (keys) => chrome.storage.local.get(keys),
+    nowMs: Date.now(),
+    onPartial
+  });
 }
 
 async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
@@ -796,28 +790,28 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
   // v0.1.509: 全チャンク＋テールを連結して backup（チャンク移行後も取りこぼさない）。
   // v0.1.514: IDB 移行済みの live は IDB も読む（移行後〜2026-06-01 の行は IDB にしか無い）。
   let comments = [];
-  let migratedToDb = false;
-  try {
-    const mbag = await chrome.storage.local.get(commentDbMigratedKeyLocal(lid));
-    migratedToDb = mbag[commentDbMigratedKeyLocal(lid)] === true;
-  } catch {
-    migratedToDb = false;
-  }
+  const mKey = commentDbMigratedKeyLocal(lid);
+  const mbag = await chrome.storage.local.get(mKey);
+  const migratedToDb = mbag[mKey] === true;
   // 記録の書き先は 2026-06-01 から常に chrome.storage(content の FORCE_DISABLE_COMMENT_IDB_PATH)。
   //   移行済みの印は昔 IDB を使った配信に残るので、印があっても chrome.storage を必ず読み、IDB の行と重ねる。
   //   IDB が読めないときは今まで通り投げる(この周期は控えを作らない=読めない分を「無い」として控えにしない)。
-  comments = await readAllCommentsForLiveLocal(lid);
+  let fromDb = null;
   if (migratedToDb && isIndexedDbAvailable()) {
     const db = await openCommentDb();
-    let fromDb = [];
     try {
       fromDb = await readAllCommentsForLiveDb(db, lid);
     } finally {
       db.close();
     }
-    comments = mergeCommentDbRowsWithLocalForBackup(lid, fromDb, comments);
   }
+  let partial = false;
+  comments = await readAllCommentsForBackupLocal(lid, fromDb, () => { partial = true; });
   if (!comments.length) return null;
+  // 一部しか読めず、前の控えより多くもないなら残さない(1配信の控えは数に上限があり、前の良い控えを押し出す)。
+  if (partial && comments.length <= (Number(meta?.lastBackupCount) || 0)) {
+    return { liveId: lid, backupAt: 0, backedUpdatedAt: Number(meta?.updatedAt) || 0, backupCount: 0, partial };
+  }
 
   const exportedAt = Date.now();
   const payload = {
@@ -838,52 +832,56 @@ async function backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl) {
     liveId: lid,
     backupAt: exportedAt,
     backedUpdatedAt: Number(meta?.updatedAt) || 0,
-    backupCount: comments.length
+    backupCount: comments.length,
+    partial
   };
 }
 
+/** 一部しか読めなかった配信を、コメントが増えなくても読み直す回数。欠けたまま戻らない記録を毎周期読み続けない。 */
+const AUTO_BACKUP_PARTIAL_RETRIES = 3;
+
+/** @type {Promise<void>} 遅い PC で前の周期が終わる前に次の周期が来ても、重ねて動かさない */
+let autoBackupCycleChain = Promise.resolve();
+function runAutoBackupCycleQueued() {
+  autoBackupCycleChain = autoBackupCycleChain.then(runAutoBackupCycle).catch(() => {});
+  return autoBackupCycleChain;
+}
+
 async function runAutoBackupCycle() {
-  const bag = await chrome.storage.local.get([KEY_AUTO_BACKUP_STATE, KEY_LAST_WATCH_URL]);
+  const bag = await chrome.storage.local.get([KEY_AUTO_BACKUP_STATE, KEY_AUTO_BACKUP_CURSOR, KEY_LAST_WATCH_URL]);
   const state = normalizeAutoBackupState(bag[KEY_AUTO_BACKUP_STATE]);
+  const cursor = bag[KEY_AUTO_BACKUP_CURSOR] || {};
   const lastWatchUrl = String(bag[KEY_LAST_WATCH_URL] || '').trim();
   const entries = Object.entries(state.lives).sort(
     (a, b) => (Number(a[1]?.updatedAt) || 0) - (Number(b[1]?.updatedAt) || 0)
   );
   if (!entries.length) return;
 
-  const results = [];
+  /** 台帳に残っている配信の位置だけを持ち越す @type {Record<string, { at: number, updatedAt: number, count: number, partialTries?: number }>} */
+  const next = {};
+  let changed = false;
   for (const [liveId, meta] of entries) {
+    // 位置がまだ無い配信は、台帳にある前の版の印から始める(更新した直後に全部を作り直さない)
+    const lastBackedUpdatedAt = Number(cursor[liveId]?.updatedAt) || meta.lastBackedUpdatedAt;
+    const lastBackupCount = Number(cursor[liveId]?.count) || Number(meta.lastBackupCount) || 0;
+    if (cursor[liveId]) next[liveId] = cursor[liveId];
     try {
-      const done = await backupLiveCommentsIfNeeded(liveId, meta, lastWatchUrl);
-      if (done) results.push(done);
+      const done = await backupLiveCommentsIfNeeded(liveId, { ...meta, lastBackedUpdatedAt, lastBackupCount }, lastWatchUrl);
+      if (!done) continue;
+      const saved = { at: done.backupAt || Number(cursor[liveId]?.at) || 0, count: done.backupCount || lastBackupCount };
+      const tries = Number(cursor[liveId]?.partialTries) || 0;
+      next[liveId] = done.partial && tries < AUTO_BACKUP_PARTIAL_RETRIES
+        ? { ...saved, updatedAt: lastBackedUpdatedAt, partialTries: tries + 1 }
+        : { ...saved, updatedAt: done.backedUpdatedAt };
+      changed = true;
     } catch {
       // no-op
     }
   }
-  if (!results.length) return;
+  if (!changed) return;
 
-  const freshBag = await chrome.storage.local.get(KEY_AUTO_BACKUP_STATE);
-  const freshState = normalizeAutoBackupState(freshBag[KEY_AUTO_BACKUP_STATE]);
-  let changed = false;
-  for (const res of results) {
-    const cur = freshState.lives[res.liveId];
-    if (!cur) continue;
-    freshState.lives[res.liveId] = {
-      ...cur,
-      lastBackupAt: Math.max(Number(cur.lastBackupAt) || 0, res.backupAt),
-      lastBackedUpdatedAt: Math.max(
-        Number(cur.lastBackedUpdatedAt) || 0,
-        res.backedUpdatedAt
-      ),
-      lastBackupCount: Math.max(0, Number(res.backupCount) || 0)
-    };
-    changed = true;
-  }
-  if (changed) {
-    await chrome.storage.local.set({
-      [KEY_AUTO_BACKUP_STATE]: freshState
-    });
-  }
+  await chrome.storage.local.set({ [KEY_AUTO_BACKUP_CURSOR]: next });
+  const freshState = normalizeAutoBackupState((await chrome.storage.local.get(KEY_AUTO_BACKUP_STATE))[KEY_AUTO_BACKUP_STATE]);
   await pruneAutoBackupSnapshotsToLives(Object.keys(freshState.lives));
 }
 
@@ -1319,6 +1317,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 chrome.runtime.onStartup.addListener(() => {
   ensureSelfUpdateAlarm();
+  void purgeExpiredFollowingLists();
   void ensureAutoBackupAlarm();
   void ensureBackfillBgKickAlarm();
   void ensureMcpDiagDumpAlarm();
@@ -1374,7 +1373,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     return;
   }
   if (alarm?.name === AUTO_BACKUP_ALARM) {
-    void runAutoBackupCycle();
+    void purgeExpiredFollowingLists();
+    void runAutoBackupCycleQueued();
     return;
   }
   if (alarm?.name === AUTOPATROL_ALARM) {
@@ -2455,7 +2455,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 const OPEN_VENUE_MESSAGE_TYPE = 'NLS_OPEN_VENUE';
 // src/lib/venueWindowGeometry.js と同じ判定(background は import 不可の手書き)。直すときは両方。
 const VENUE_WINDOW_GEOMETRY_KEY = 'nls_venue_window_geometry_v1';
-function buildVenueWindowOptions(url, saved, at) {
+const VENUE_WINDOW_SHAPE = { width: 1000, height: 720, minWidth: 320, minHeight: 240 };
+const PICKUP_WINDOW_GEOMETRY_KEY = 'nls_pickup_window_geometry_v1';
+const PICKUP_WINDOW_SHAPE = { width: 560, height: 220, minWidth: 240, minHeight: 100 };
+function buildVenueWindowOptions(url, saved, at, shape = VENUE_WINDOW_SHAPE) {
   const o = saved && typeof saved === 'object' ? saved : {};
   const p = at && typeof at === 'object' ? at : {};
   const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
@@ -2469,8 +2472,8 @@ function buildVenueWindowOptions(url, saved, at) {
   const opts = {
     url,
     type: 'popup',
-    width: w !== null && w >= 320 && w <= 8000 ? w : 1000,
-    height: h !== null && h >= 240 && h <= 8000 ? h : 720
+    width: w !== null && w >= shape.minWidth && w <= 8000 ? w : shape.width,
+    height: h !== null && h >= shape.minHeight && h <= 8000 ? h : shape.height
   };
   if (left !== null && top !== null && Math.abs(left) < 8000 && Math.abs(top) < 8000) {
     opts.left = left;
@@ -2489,11 +2492,15 @@ function venueWindowPlacements(opts, at) {
   if (opts.left === undefined) return [free];
   if (x === null || y === null) return [opts, free];
   const centered = (width, height) => ({ ...free, width, height, left: Math.round(x - width / 2), top: Math.round(y - height / 2) });
-  return [opts, centered(opts.width, opts.height), centered(480, 360), free];
+  return [opts, centered(opts.width, opts.height), centered(Math.min(opts.width, 480), Math.min(opts.height, 360)), free];
 }
 
+// PICK UP だけの別ウィンドウ(pickup.html)。全サービス共通。中身は、頼んだ会場のタブと直接つながって受け取る。
+const OPEN_PICKUP_MESSAGE_TYPE = 'NLS_OPEN_PICKUP';
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== OPEN_VENUE_MESSAGE_TYPE) return undefined;
+  if (!msg || (msg.type !== OPEN_VENUE_MESSAGE_TYPE && msg.type !== OPEN_PICKUP_MESSAGE_TYPE)) return undefined;
+  const pickup = msg.type === OPEN_PICKUP_MESSAGE_TYPE;
   if (!sender || sender.id !== chrome.runtime.id) {
     try {
       sendResponse({ ok: false });
@@ -2510,27 +2517,34 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
   };
   if (Number.isInteger(msg.windowId)) {
-    // つかんだまま運んでいる会場の窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
+    // つかんだまま運んでいる窓(venueMoveDrag.js)。at=いまのポインタ・drop=離した
     const to = buildVenueWindowOptions('', null, msg.at);
+    // 表示倍率の違うモニターをまたぐと大きさが変わるので、開いたときの大きさも毎回渡す
+    const size = Number.isInteger(msg.width) && Number.isInteger(msg.height) ? { width: msg.width, height: msg.height } : {};
     chrome.windows
-      .update(msg.windowId, msg.drop === true ? { focused: true } : { left: to.left, top: to.top })
+      .update(msg.windowId, msg.drop === true ? { ...size, focused: true } : { ...size, left: to.left, top: to.top })
       .then(() => reply({ ok: true }), (err) => reply({ ok: false, error: String(err && err.message) }));
     return true;
   }
   const lv = COMEVIEW_LV_RE.test(String(msg.liveId || '')) ? String(msg.liveId) : '';
   const base = chrome.runtime.getURL('venue.html');
-  const url = lv ? `${base}?lv=${lv}` : base;
+  // ページ内の会場に入力欄が出ていないとき(タイムシフトなど)は、別ウィンドウにも出さない印を渡す(venue-entry.js が読む)。
+  const noCompose = msg.noCompose === true ? '&nocompose=1' : '';
+  const url = pickup
+    ? `${chrome.runtime.getURL('pickup.html')}?tab=${Number(sender.tab?.id)}&frame=${Number(sender.frameId) || 0}`
+    : lv ? `${base}?lv=${lv}${noCompose}` : base;
+  const geometryKey = pickup ? PICKUP_WINDOW_GEOMETRY_KEY : VENUE_WINDOW_GEOMETRY_KEY;
   (async () => {
     try {
       // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く。
       // 2026-12-19: 前に置いた場所と大きさで開く(別のモニターにも)。判定は src/lib/venueWindowGeometry.js の写し。
       let g = null;
       try {
-        g = (await chrome.storage.local.get(VENUE_WINDOW_GEOMETRY_KEY))[VENUE_WINDOW_GEOMETRY_KEY];
+        g = (await chrome.storage.local.get(geometryKey))[geometryKey];
       } catch {
         /* 読めなければ今までの大きさ */
       }
-      const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
+      const opts = buildVenueWindowOptions(url, g, msg.at, pickup ? PICKUP_WINDOW_SHAPE : VENUE_WINDOW_SHAPE); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
       let win = null;
       let placeErr = null;
       // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かないので、次の置き方を試す
@@ -2544,7 +2558,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
       }
       if (!win) throw placeErr;
-      reply({ ok: true, windowId: win.id });
+      reply({ ok: true, windowId: win.id, width: win.width, height: win.height });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
     }
@@ -3204,35 +3218,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* コメンター フォロー一覧 nvapi（非公式・Cookie 必須）                          */
+/* コメンター フォロー一覧 nvapi（非公式・公開の一覧だけ）                       */
 /* src/lib/nicoUserFollowingApi.js の NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE 同期 */
 /* ------------------------------------------------------------------ */
 
 const NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE = 'NLS_NICO_USER_FOLLOWING_FETCH';
 const NICO_USER_FOLLOWING_FETCH_TIMEOUT_MS = 12_000;
-const NICO_USER_FOLLOWING_LRU_MAX = 64;
-const NICO_USER_FOLLOWING_LRU_TTL_MS = 10 * 60 * 1000;
 const NICO_USER_FOLLOWING_PAGE_SIZE = 100;
 const NICO_USER_FOLLOWING_MAX_PAGES = 2;
 const NICO_USER_FOLLOWING_MAX_USER_IDS = 200;
-/** @type {Map<string, number>} */
-const _nicoUserFollowingLru = new Map();
-
-function _nicoUserFollowingLruShouldSkip(uid, now) {
-  const at = _nicoUserFollowingLru.get(uid);
-  return at != null && now - at < NICO_USER_FOLLOWING_LRU_TTL_MS;
-}
-
-function _nicoUserFollowingLruNote(uid, now) {
-  if (_nicoUserFollowingLru.has(uid)) _nicoUserFollowingLru.delete(uid);
-  _nicoUserFollowingLru.set(uid, now);
-  while (_nicoUserFollowingLru.size > NICO_USER_FOLLOWING_LRU_MAX) {
-    const oldest = _nicoUserFollowingLru.keys().next().value;
-    if (oldest === undefined) break;
-    _nicoUserFollowingLru.delete(oldest);
-  }
-}
-
 function _buildNicoUserFollowingListUrl(uid, page) {
   const params = new URLSearchParams();
   params.set('pageSize', String(NICO_USER_FOLLOWING_PAGE_SIZE));
@@ -3281,9 +3275,16 @@ function _normalizeFollowingListAggregate(json) {
     seen.add(uid);
     userIds.push(uid);
   }
-  const totalCount = Number(data.totalCount ?? data.total ?? data.count);
+  const summary = data.summary && typeof data.summary === 'object' ? data.summary : null;
+  const totalCount = Number(
+    (summary && summary.followees != null ? summary.followees : null) ??
+      data.totalCount ??
+      data.total ??
+      data.count
+  );
   const nextPage = Number(data.nextPage);
   const hasMore =
+    (summary != null && summary.hasNext === true) ||
     (Number.isFinite(nextPage) && nextPage > 0) ||
     (Number.isFinite(totalCount) && totalCount > userIds.length && data.items.length > 0);
   /** @type {{ userIds: string[], totalCount?: number, hasMore: boolean, pageCount: number }} */
@@ -3306,9 +3307,6 @@ function _classifyFollowingFetchFailure(status) {
 async function fetchNicoUserFollowingListJson(uid) {
   const id = String(uid == null ? '' : uid).trim();
   if (!NICO_USER_PROFILE_UID_RE.test(id) || Number(id) <= 0) return { ok: false };
-  const now = Date.now();
-  if (_nicoUserFollowingLruShouldSkip(id, now)) return { ok: false, skipped: true };
-  _nicoUserFollowingLruNote(id, now);
 
   /** @type {string[]} */
   const allIds = [];
@@ -3332,11 +3330,12 @@ async function fetchNicoUserFollowingListJson(uid) {
     try {
       res = await fetch(url, {
         method: 'GET',
-        credentials: 'include',
+        // Same headers as the profile fetch: nvapi answers 400 without them. Public lists need no login, so no cookies are sent.
+        credentials: 'omit',
         cache: 'no-store',
         redirect: 'error',
         referrerPolicy: 'no-referrer',
-        headers: { Referer: 'https://www.nicovideo.jp/' },
+        headers: { 'X-Frontend-Id': '6', 'X-Frontend-Version': '0' },
         signal: ac.signal
       });
       lastStatus = res.status;
@@ -3383,7 +3382,7 @@ async function fetchNicoUserFollowingListJson(uid) {
       allIds.push(followUid);
       if (allIds.length >= NICO_USER_FOLLOWING_MAX_USER_IDS) break;
     }
-    const truncated = allIds.length >= NICO_USER_FOLLOWING_MAX_USER_IDS;
+    const truncated = allIds.length >= NICO_USER_FOLLOWING_MAX_USER_IDS || (normalized.hasMore && page >= NICO_USER_FOLLOWING_MAX_PAGES);
     if (truncated || !normalized.hasMore || page >= NICO_USER_FOLLOWING_MAX_PAGES) {
       return {
         ok: true,

@@ -14,6 +14,18 @@ export function userIdObservationStrength(userId) {
 }
 
 /**
+ * 同じコメント番号に付いた2つのIDが、別の人を指しているか。
+ *   数字のIDと匿名のID(a: など)は、1件のコメントに両方付くことがある(raw_user_id と hashed_user_id)ので別人とはみなさない。
+ * @param {unknown} a
+ * @param {unknown} b
+ */
+export function isDifferentPersonId(a, b) {
+  const x = String(a ?? '').trim();
+  const y = String(b ?? '').trim();
+  return Boolean(x && y && x !== y && userIdObservationStrength(x) === userIdObservationStrength(y));
+}
+
+/**
  * マージ時: 強い userId を採用。同強度で不一致のときは tiePrefer で決める。
  *
  * @param {unknown} existing

@@ -6,12 +6,25 @@ import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { anonymousNumberedDisplayName, isNameOnlyPersonKey } from './nicoAnonymousDisplay.js';
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
 import { commentRowsAppendIndex, commentRowsSameIds } from './laneAggregatesMemo.js';
-import { safeSlice } from './htmlText.js';
+import { safeSlice, visibleCharLength } from './htmlText.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
 
 /** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
 export { anonymousNumberedDisplayName, isNameOnlyPersonKey };
 
 export const UNKNOWN_USER_KEY = '__unknown__';
+
+/**
+ * 人の鍵のうち、画面に出してよい ID。ほかのサービスの鍵は頭に内部の印(mx: など)が付くので外し、ID の無い匿名は空。
+ * 集計とリンクには元の鍵を使う(印を外すとニコ生の番号と区別できない)。
+ * @param {unknown} userKey
+ * @returns {string}
+ */
+export function visiblePersonId(userKey) {
+  const s = String(userKey ?? '');
+  if (s.startsWith('login:')) return `@${s.slice(6)}`;
+  return s.replace(/^(?:tw|kk|ww|sr|mx|tt|tc|ab|ig):(?:n:.*)?/, '');
+}
 
 /**
  * 一覧・ランキング用の短い userKey 表示（未取得は空）
@@ -20,7 +33,7 @@ export const UNKNOWN_USER_KEY = '__unknown__';
  */
 export function shortUserKeyDisplay(userKey) {
   if (!userKey || userKey === UNKNOWN_USER_KEY || isNameOnlyPersonKey(userKey)) return '';
-  const s = String(userKey);
+  const s = visiblePersonId(userKey);
   return s.length <= 18 ? s : `${s.slice(0, 8)}…${s.slice(-6)}`;
 }
 
@@ -36,14 +49,14 @@ export function displayUserLabel(userKey, nickname) {
   const name = anonymousNumberedDisplayName(userKey, nickname);
   if (isNameOnlyPersonKey(userKey)) return name || userKey.replace(/^\w+:/, '');
   const shortId = shortUserKeyDisplay(userKey);
-  if (name) return `${name}（${shortId}）`;
-  return shortId;
+  if (name) return shortId ? `${name}（${shortId}）` : name;
+  return shortId || '匿名';
 }
 
 /**
  * @param {{ userId?: string|null, nickname?: string, text?: string, capturedAt?: number, avatarUrl?: string|null }[]} entries
  * @param {{ requireText?: boolean, sampleMaxEntries?: number }} [options]
- *   - `requireText: true` のとき、`text` が空の entry は集計から除外する。
+ *   - `requireText: true` のとき、`text` が空の entry と、ギフト・加入などの行は集計から除外する。
  *   - `sampleMaxEntries`: 件数超過時に均等サンプルしてから集計（heavy HTML 用）。
  *     ギフト送信のみ（コメント無し）のユーザーが「ユーザー別の応援件数」に
  *     混入する事象（ポンコツびぃちゃん lv350459157 で確認）を防ぐための filter。
@@ -70,11 +83,13 @@ function sampleEntriesEvenly(list, sampleMax) {
  */
 /**
  * コメントを人ごとに足していく。add には前回の続きだけを渡す。
+ * `keepSupportOnly: true` のとき、ギフトや加入だけの人も件数 0 で返す(影響力の順位は会場と同じく、応援した人みんなから並べる)。
  * 1回で全件を渡したときの結果は aggregateCommentsByUser（間引き・人数上限なし）と同じ。
- * @param {{ requireText?: boolean, trackCharTotals?: boolean, sortByCount?: boolean }} [options]
+ * @param {{ requireText?: boolean, keepSupportOnly?: boolean, trackCharTotals?: boolean, sortByCount?: boolean }} [options]
  */
 export function createAggregateCommentsFolder(options) {
   const requireText = !!options?.requireText;
+  const keepSupportOnly = options?.keepSupportOnly === true;
   const trackCharTotals = options?.trackCharTotals === true;
   const sortByCount = options?.sortByCount === true;
   /** @type {Map<string, { userKey: string, nickname: string, count: number, lastAt: number, lastText: string, avatarUrl: string, totalChars: number }>} */
@@ -92,6 +107,9 @@ export function createAggregateCommentsFolder(options) {
         const text = String(e?.text || '').trim();
         if (requireText && !text) continue;
         if (requireText && isRecommendedUserChipPollutionRow(e)) continue;
+        // ギフト・加入などの行は文があっても発言ではない。レポートの人ごとの件数と同じ決まり
+        const supportOnly = requireText && isMarketingSupportRow(e);
+        if (supportOnly && !keepSupportOnly) continue;
         const nickname = String(e?.nickname || '').trim();
         const rawAv = String(e?.avatarUrl || '').trim();
         const avatarCandidate = isHttpOrHttpsUrl(rawAv) ? rawAv : '';
@@ -100,13 +118,16 @@ export function createAggregateCommentsFolder(options) {
           row = { userKey, nickname: '', count: 0, lastAt: 0, lastText: '', avatarUrl: '', totalChars: 0 };
           map.set(userKey, row);
         }
-        row.count += 1;
-        if (trackCharTotals) row.totalChars += text.length;
+        if (!supportOnly) {
+          row.count += 1;
+          if (trackCharTotals) row.totalChars += visibleCharLength(text); // 累計字数は見た目の1文字で数える
+        }
         if (nickname) {
           if (!row.nickname) row.nickname = nickname;
           else if (nickname.length > row.nickname.length) row.nickname = nickname;
         }
-        if (capturedAt >= row.lastAt) {
+        // コメントした人の「最後の発言」は、ギフトの行では替えない
+        if (supportOnly ? row.count === 0 && capturedAt >= row.lastAt : row.count === 1 || capturedAt >= row.lastAt) {
           row.lastAt = capturedAt;
           row.lastText = text.length > 60 ? `${safeSlice(text, 60)}…` : text;
           if (userKey !== UNKNOWN_USER_KEY && avatarCandidate) row.avatarUrl = avatarCandidate;
@@ -148,7 +169,7 @@ export function aggregateCommentsByUser(entries, options) {
  * 応援件数の集計を、うしろに足されたコメントだけ足す。
  * 全件の数え直しは 4倍・6倍に遅くした条件で 100ms を超えていた。
  * 間引き(sampleMax)はしない。記録は減らない。
- * @param {{ requireText?: boolean, trackCharTotals?: boolean, sortByCount?: boolean }} [options]
+ * @param {{ requireText?: boolean, keepSupportOnly?: boolean, trackCharTotals?: boolean, sortByCount?: boolean }} [options]
  */
 export function createLiveAggregateComments(options) {
   let folder = /** @type {ReturnType<typeof createAggregateCommentsFolder> | null} */ (null);

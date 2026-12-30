@@ -10,6 +10,8 @@
 
 export const INFLUENCE_MIN_FOLLOWERS = 5000;
 export const INFLUENCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** 読み直しが済むまで、前に読んだ人数を出しておく長さ。24時間で消すと、毎日同じ時刻の配信の途中や翌日のレポートで数字が消える。 */
+export const INFLUENCE_SHOW_MS = 30 * INFLUENCE_CACHE_TTL_MS;
 export const INFLUENCE_HIGHLIGHT_MS = 5000;
 export const INFLUENCE_CACHE_MAX = 4000;
 export const INFLUENCE_CACHE_KEY = 'nls_influence_v1';
@@ -23,11 +25,11 @@ export const INFLUENCE_CACHE_KEYS = Object.freeze([INFLUENCE_CACHE_KEY, INFLUENC
 export const INFLUENCE_ANNOUNCE_KEY = 'nls_influence_announce';
 
 const COUNT_MAX = 2_000_000_000;
-export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt']);
+export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt', 'ig']);
 const PLATFORMS = new Set(INFLUENCE_PLATFORM_CODES);
-const PLATFORM_PREFIX_RE = /^(nico|yt|tw|ww|sr|mx|kk|tc|tt):/i;
+const PLATFORM_PREFIX_RE = /^(nico|yt|tw|ww|sr|mx|kk|tc|tt|ig):/i;
 const FOREIGN_PLATFORM_PREFIX_RE = /^(?:yt|tw|ww|sr|mx|kk|tc|tt|ab|ig):/i;
-const LOWERCASE_PLATFORMS = new Set(['tw', 'kk', 'tc', 'tt']);
+const LOWERCASE_PLATFORMS = new Set(['tw', 'kk', 'tc', 'tt', 'ig']);
 const PERSON_IDENTITY_FIELDS = Object.freeze(['ytChannelId', 'channelId', 'login', 'handle', 'ytKind', 'ytPlatform']);
 
 /**
@@ -161,7 +163,8 @@ export function influenceCacheFresh(entry, now, ttl = INFLUENCE_CACHE_TTL_MS) {
 }
 
 /**
- * 控えから人数を読む。未読は undefined、読んだが無かった人は null、人数は整数。
+ * 控えから、画面とレポートに出す人数を読む。未読は undefined、読んだが無かった人は null、人数は整数。
+ * 人数は30日まで出す。「無かった」は24時間まで。読み直すかどうかは influenceReadDue で決める。
  * @param {unknown} map
  * @param {unknown} key
  * @param {unknown} now
@@ -171,10 +174,22 @@ export function readInfluenceCount(map, key, now) {
   const k = String(key || '');
   if (!k || !map || typeof map !== 'object' || Array.isArray(map)) return undefined;
   const entry = /** @type {Record<string, unknown>} */ (map)[k];
-  if (!influenceCacheFresh(entry, now)) return undefined;
+  if (!influenceCacheFresh(entry, now, INFLUENCE_SHOW_MS)) return undefined;
   const count = /** @type {{ count?: unknown }} */ (entry).count;
-  if (count === null) return null;
+  if (count === null) return influenceCacheFresh(entry, now) ? null : undefined;
   return isCount(count) ? count : undefined;
+}
+
+/**
+ * 人数を読みに行く番か(まだ読んでいない・読んでから24時間たった)。読み直して人数が取れなかった人(triedAt)も、24時間は聞き直さない。
+ * @param {unknown} map
+ * @param {unknown} key
+ * @param {unknown} now
+ */
+export function influenceReadDue(map, key, now) {
+  if (readInfluenceCount(map, key, now) === undefined) return true;
+  const entry = /** @type {Record<string, { at: number, triedAt?: number }>} */ (map)[String(key)];
+  return !influenceCacheFresh(entry, now) && !influenceCacheFresh({ at: entry.triedAt }, now);
 }
 
 /**
@@ -205,7 +220,7 @@ export function influenceMissingText(entry, map, now) {
  */
 export function writeInfluenceCache(map, key, count, now) {
   const base = map && typeof map === 'object' && !Array.isArray(map)
-    ? { .../** @type {Record<string, { count: number | null, at: number }>} */ (map) }
+    ? { .../** @type {Record<string, { count: number | null, at: number, triedAt?: number }>} */ (map) }
     : {};
   const k = String(key || '');
   if (!k || typeof now !== 'number') return base;
@@ -223,15 +238,14 @@ export function writeInfluenceCache(map, key, count, now) {
  * @param {unknown} raw
  */
 export function normalizeInfluenceCache(raw) {
-  /** @type {Record<string, { count: number | null, at: number }>} */
+  /** @type {Record<string, { count: number | null, at: number, triedAt?: number }>} */
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [key, value] of Object.entries(raw)) {
     if (!value || typeof value !== 'object') continue;
-    const at = /** @type {{ at?: unknown, count?: unknown }} */ (value).at;
-    const count = /** @type {{ count?: unknown }} */ (value).count;
+    const { at, count, triedAt } = /** @type {{ at?: unknown, count?: unknown, triedAt?: unknown }} */ (value);
     if (typeof at !== 'number') continue;
-    if (count === null || isCount(count)) out[key] = { count: count === null ? null : /** @type {number} */ (count), at };
+    if (count === null || isCount(count)) out[key] = { count: /** @type {number | null} */ (count), at, ...(typeof triedAt === 'number' ? { triedAt } : {}) };
   }
   return out;
 }
@@ -283,7 +297,7 @@ export function planInfluenceReads(ids, map, now, opts = {}) {
     const key = String(id || '');
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    if (readInfluenceCount(map, key, now) !== undefined) continue;
+    if (!influenceReadDue(map, key, now)) continue;
     out.push(key);
     if (out.length >= limit) break;
   }
@@ -381,8 +395,8 @@ export function influenceKeysForPerson(entry) {
   const absorb = (/** @type {unknown} */ raw) => {
     const s = String(raw ?? '').trim();
     if (!s) return;
-    // ABEMA は人のページが無い。Instagram はコメントの応答に人数が無く、プロフィールは取りに行かない
-    if (/^(?:ab|ig):/i.test(s)) {
+    // ABEMA は人のページが無い
+    if (/^ab:/i.test(s)) {
       sawForeignPrefix = true;
       return;
     }
@@ -423,7 +437,7 @@ export function influenceKeysForPerson(entry) {
   const nicoVideo = row.ytPlatform === 'niconico';
   const foreign = namedPlatform || Boolean(row.ytChannelId) || (!nicoVideo && Boolean(row.ytKind || row.ytPlatform));
   // YouTube 動画の DOM コメント投稿者は @handle だけ（UC... 無し）のことがある。他サービス接頭辞が無い @handle は yt:@handle として照合する。
-  const hasNonYtPlatform = sawForeignPrefix || keys.some((key) => /^(?:nico|tw|ww|sr|mx|kk|tc|tt):/.test(key));
+  const hasNonYtPlatform = sawForeignPrefix || keys.some((key) => /^(?:nico|tw|ww|sr|mx|kk|tc|tt|ig):/.test(key));
   if (!hasNonYtPlatform) {
     const handleFields = [row.handle, row.channelId, row.id, row.userId];
     if (row.ytKind) handleFields.push(row.login);
@@ -458,7 +472,7 @@ export function influenceKeysForPerson(entry) {
   }
   if (/^[a-z0-9_]{3,25}$/.test(login)) {
     const hasTw = keys.some((key) => key.startsWith('tw:'));
-    const hasOther = sawForeignPrefix || keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk|tc|tt):/.test(key));
+    const hasOther = sawForeignPrefix || keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk|tc|tt|ig):/.test(key));
     if (hasTw || !hasOther) add(`tw:@${login}`);
   }
   return keys;
@@ -502,7 +516,7 @@ export function influencePairsFromFollowCache(uids, followMap, influenceMap, now
     const count = follow[uid]?.followerCount;
     if (!isCount(count)) continue;
     const key = influenceCacheKey('nico', uid);
-    if (!key || readInfluenceCount(influenceMap, key, now) !== undefined) continue;
+    if (!key || !influenceReadDue(influenceMap, key, now)) continue;
     out.push({ key, count: /** @type {number} */ (count) });
     if (out.length >= limit) break;
   }

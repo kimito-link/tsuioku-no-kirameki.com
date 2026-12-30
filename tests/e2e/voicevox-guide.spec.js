@@ -56,8 +56,10 @@ test('コメビュ: VOICEVOX が無く PC の声で3件読んだら案内が出�
   const spoken = await page.evaluate(() => /** @type {any} */ (window).__pcSpoken);
   expect(spoken.length, `PC の声で読んだ数: ${JSON.stringify(spoken)}`).toBeGreaterThanOrEqual(3);
   await expect(guide).toBeVisible({ timeout: 15_000 });
-  await expect(guide).toContainText('VOICEVOX は無料で使えます');
   const link = guide.getByRole('link', { name: '公式サイトから入手' });
+  await expect(link).toBeHidden();
+  await guide.getByText('VOICEVOX の声も使えます').click();
+  await expect(guide).toContainText('ずんだもんなど声の種類が増えます');
   await expect(link).toHaveAttribute('href', 'https://voicevox.hiroshiba.jp/');
   await expect(link).toHaveAttribute('target', '_blank');
   await page.screenshot({ path: '.artifacts/voicevox-guide-comeview.png' });

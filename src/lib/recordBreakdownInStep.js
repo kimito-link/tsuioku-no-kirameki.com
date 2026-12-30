@@ -135,13 +135,9 @@ function ingestRows(state, seen) {
   // ★2026-12-05: 前に数えた行のうしろに足されただけなら、足された行だけ数える(同じ行は何度数えても結果が同じ)。
   //   記録が増えるたびに4万行の重複キーを作り直していた(遅い PC 計測・scripts/measure-panel-load.mjs)。
   const prev = Array.isArray(state.lastRowsCopy) ? state.lastRowsCopy : null;
-  let from = prev && rows.length >= prev.length ? prev.length : 0;
-  for (let i = 0; i < from; i++) {
-    if (rows[i] !== /** @type {unknown[]} */ (prev)[i]) {
-      from = 0;
-      break;
-    }
-  }
+  //   途中の行が別の物になったときも、違いが始まる所から数えればよい(台帳は重複キーで1回ずつ数えるので、前の行を数え直しても変わらない)。
+  let from = 0;
+  while (prev && from < prev.length && from < rows.length && rows[from] === prev[from]) from += 1;
   state.lastRows = rows;
   state.lastRowsCopy = rows.slice();
   for (let i = from; i < rows.length; i++) {

@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "59c035ba0e8d396e7f58da2094e8f427a4912a6e",
+  "base": "9743d5ec791958cf25b1cff444eca8045d6ef39b",
+  "at": "2026-12-29T05:43:21+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析「ギフト深掘り」の「合計」カードで、ニコ生以外は「600 Bits」の下にもう一度「Bits」と出ていたのを、隣の「送り主」カードと同じ「このPCの記録に残った合計」にする",
+  "why": "単位が数とその下の一言で二度出ていたため(KICKs・pt・コイン・スコア・点も同じ)",
+  "focus": "ニコ生・YouTube・ABEMA の出力が1バイトも変わらないか。ギフト深掘りのカード以外(表・タイミング)が変わっていないか",
+  "files": [
+    ".pending-changelog/gift-deep-total-unit-once.md",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/platform/giftDeepTotalUnitOnce.test.js",
+    "tests/e2e/marketing-gift-deep-total-unit.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 2026-11-03: VOICEVOX が追いつかないときだけ軽い声(Windows の声)で読む。人ごとに違う声は保つ。
 import { describe, it, expect, vi } from 'vitest';
 import {
@@ -8,7 +9,7 @@ import {
   shouldProbeVoicevox,
   shouldUseLightVoice
 } from './voiceLightFallback.js';
-import { createLightSpeaker } from './voiceLightSpeaker.js';
+import { createLightSpeaker, LIGHT_VOICE_START_TIMEOUT_MS, speakLightVoiceLine } from './voiceLightSpeaker.js';
 import { VoicePlayer } from './voicePlayer.js';
 
 const VOICES = [
@@ -22,8 +23,26 @@ const VOICES = [
 describe('voiceLightFallback(純関数)', () => {
   it('PC の中の日本語の声だけを、毎回同じ順に並べる', () => {
     expect(pickJapaneseVoices(VOICES).map((v) => v.name)).toEqual(['Microsoft Ayumi', 'Microsoft Haruka', 'Microsoft Ichiro']);
-    expect(pickJapaneseVoices([{ name: 'G', lang: 'ja-JP', localService: false }]).map((v) => v.name)).toEqual(['G']);
     expect(pickJapaneseVoices(null)).toEqual([]);
+  });
+
+  it('★ネットの声しか無い PC では使わない(コメントを外へ送らない)。PC の声があとから届けば、それで読む', async () => {
+    const net = [{ name: 'Google 日本語', lang: 'ja-JP', localService: false }, { name: '種別なし', lang: 'ja-JP' }];
+    expect(pickJapaneseVoices(net)).toEqual([]);
+    let list = /** @type {any[]} */ (net);
+    const speak = vi.fn((u) => { u.onstart?.(); u.onend?.(); });
+    const sp = createLightSpeaker({ synth: { getVoices: () => list, speak, cancel() {} }, Utterance: class { constructor(t) { this.text = t; } } });
+    expect(sp?.available()).toBe(false);
+    expect(await sp?.speak('こんにちは', { voiceIndex: 0, pitch: 1, rate: 1 })).toBe(false);
+    expect(speak).not.toHaveBeenCalled();
+    list = VOICES;
+    expect(await sp?.speak('こんにちは', { voiceIndex: 0, pitch: 1, rate: 1 })).toBe(true);
+    expect(speak.mock.calls[0][0].voice.localService).toBe(true);
+  });
+
+  it('YouTube 版の裏方(chrome.tts)も、ネットの声(remote)を外す', () => {
+    const src = readFileSync(new URL('../../extension-youtube/src/background-entry.js', import.meta.url), 'utf8');
+    expect(src).toContain('localService: v.remote === false');
   });
 
   it('★人ごとに違う声になり、同じ人はいつも同じ声', () => {
@@ -72,6 +91,26 @@ function fakeSynth() {
 function FakeUtterance(text) { this.text = text; }
 
 describe('createLightSpeaker', () => {
+  it('停止通知が来なくても、前の行の開始待ちタイマーが次の声を止めない', async () => {
+    vi.useFakeTimers();
+    try {
+      const synth = { ...fakeSynth(), speak: vi.fn() };
+      const sp = createLightSpeaker({ synth, Utterance: FakeUtterance });
+      let stop;
+      const first = speakLightVoiceLine(sp, '前の配信', 'a', { setStop: (fn) => { stop = fn; } });
+      await vi.advanceTimersByTimeAsync(1000);
+      stop();
+      expect(await first).toBe(false);
+      const next = speakLightVoiceLine(sp, '次の配信', 'b');
+      await vi.advanceTimersByTimeAsync(LIGHT_VOICE_START_TIMEOUT_MS - 1000);
+      expect(synth.cancel).toHaveBeenCalledTimes(1);
+      const utterance = synth.speak.mock.calls[1][0];
+      utterance.onstart();
+      utterance.onend();
+      expect(await next).toBe(true);
+      expect(sp.lastError()).toBe('');
+    } finally { vi.useRealTimers(); }
+  });
   it('speechSynthesis が無ければ null(VOICEVOX だけで読む)', () => {
     expect(createLightSpeaker({ synth: null, Utterance: FakeUtterance })).toBeNull();
   });
@@ -255,7 +294,7 @@ describe('2026-11-09 Chrome に止められた PC の声(not-allowed)', () => {
     synth.blocked = false;
     target.dispatchEvent(new Event('pointerdown'));
     expect(p.diag.lightVoiceBlocked).toBe(false);
-    expect(p._lightFailStreak).toBe(0);
+    expect(p._lightHealth.silent()).toBe(false);
     p.enqueue([{ kind: 'comment', userId: 'u2', nickname: 'B', text: 'こめんと2' }]);
     await new Promise((r) => setTimeout(r, 20));
     expect(synth.spoken.length).toBe(1);

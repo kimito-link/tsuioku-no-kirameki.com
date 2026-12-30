@@ -56,10 +56,13 @@ test('PICK UP: つまみと札が出て、ドラッグで動き、窓の外へ�
   expect(saved[KEY]).toBeTruthy();
 
   // 2) 画面の外へ大きく引っ張っても窓の内側に止まる(venue.html では会場≒窓)
+  //   ブラウザの窓の外まで出ると別ウィンドウになる(venue-pickup-window.spec.js)。ここでは窓の中の止まり方だけを見るので、窓を十分大きいことにする
+  await page.evaluate(() => { for (const [k, value] of [['screenX', -9999], ['screenY', -9999], ['outerWidth', 99999], ['outerHeight', 99999]]) Object.defineProperty(window, k, { configurable: true, value }); });
   const m = await rectOf(page);
   await page.mouse.move(m.x + 30, m.y + 10);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i += 1) await page.mouse.move(m.x + 30 + 300 * i, m.y + 10 + 300 * i);
+  // 横はページのふちを少し越える所まで。もっと外は横の欄の上とみなされて、別ウィンドウになる
+  for (let i = 1; i <= 10; i += 1) await page.mouse.move(Math.min(1310, m.x + 30 + 300 * i), m.y + 10 + 300 * i);
   await page.mouse.up();
   const edge = await rectOf(page);
   console.log('[pickup-drag] edge', JSON.stringify(edge));

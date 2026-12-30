@@ -16,6 +16,8 @@ const TOPS = {
   mixch: 'https://mixch.tv/',
   abema: 'https://abema.tv/',
 };
+/** 目で見る画面写真の置き場(VENUE_TOP_SHOTS=<dir>) */
+const SHOTS = process.env.VENUE_TOP_SHOTS || '';
 const CODES = ['DSampleAb1_', 'DSampleAb2_'];
 
 /** 一覧の投稿。?plain=リンクがページごと読み込み直す形 */
@@ -30,6 +32,8 @@ const IG_HOME = `<!doctype html><meta charset="utf-8"><title>Instagram</title><s
     e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); open();
   });
   window.__home = () => { history.pushState({}, '', '/'); document.querySelector('main').innerHTML = ${JSON.stringify(`<article><a class="post" href="/owner.san/p/${CODES[1]}/">1時間前</a></article>`)}; };
+  // プロフィールは写真が並ぶだけで、article も日時も無い
+  if (location.pathname === '/owner.san/') document.querySelector('main').innerHTML = ${JSON.stringify(CODES.map((c) => `<a class="post" href="/owner.san/p/${c}/" style="display:inline-block;width:300px;height:300px;background:#ddd"></a>`).join(' '))};
   open();
 </script>`;
 
@@ -57,6 +61,15 @@ async function prepare(context) {
 /** @param {import('@playwright/test').Page} panel */
 const panelBody = (panel) => panel.frameLocator('iframe[data-nl-src]').locator('body');
 
+/**
+ * 横の欄の iframe の中に、いま読み込まれている文書の URL の問い合わせ部分。
+ * iframe の src を書き換えた直後は、中にはまだ前のサービスの文書が残っている。src だけを見て先へ進むと、
+ * 前の文書(幕はとうに閉じている)で「幕が無い・読み込み中が無い」を確かめてしまい、そのあと入れ替わった
+ * 新しい文書の幕(開いて約1秒は残る)を拾って赤になる(2026-12-27 CI: TikTok の番で「読み込み中」)。
+ * @param {import('@playwright/test').Page} panel
+ */
+const panelDocSearch = (panel) => panelBody(panel).evaluate(() => location.search, null, { timeout: 2_000 }).catch(() => '');
+
 test('どのサービスのトップでも、横の欄に前のニコ生を出さず案内を出す', async ({ context }) => {
   test.setTimeout(240_000);
   const base = await prepare(context);
@@ -68,7 +81,10 @@ test('どのサービスのトップでも、横の欄に前のニコ生を出�
     await tab.goto(url);
     await tab.bringToFront();
     await expect.poll(() => panel.evaluate(() => document.querySelector('iframe[data-nl-src]')?.getAttribute('src')), { timeout: 15_000 }).toMatch(new RegExp(`site=${site}$`));
+    // src が変わっただけでなく、中の文書がこのサービスの物に入れ替わってから見る
+    await expect.poll(() => panelDocSearch(panel), { timeout: 15_000, message: `${site}: 横の欄の中身が入れ替わる` }).toMatch(new RegExp(`site=${site}$`));
     await expect(panelBody(panel).locator('#noWatchRankingHint'), site).toBeVisible({ timeout: 15_000 });
+    await expect(panelBody(panel).locator('#nlInitialLoadShade'), site).toBeHidden({ timeout: 5_000 });
     // 待っても来ない数を「読み込み中」のまま止めない
     await expect(panelBody(panel), site).not.toContainText('読み込み中', { timeout: 15_000, useInnerText: true });
     await panel.waitForTimeout(1000);
@@ -85,6 +101,18 @@ test('Instagram のホームで会場モードを押すと、見えている投�
   const button = page.locator('.nlsb-toggle:visible').first();
   await expect(button).toBeVisible({ timeout: 5000 });
   const panel = await context.newPage();
+  // 遅い PC: 読み込みの戻る順が入れ替わっても、ホームへ戻った後に前の投稿の人を描かない
+  await panel.addInitScript(() => {
+    const local = globalThis.chrome?.storage?.local;
+    if (!local) return;
+    const get = local.get.bind(local);
+    let n = 0;
+    local.get = async (...args) => {
+      n += 1;
+      await new Promise((done) => setTimeout(done, (n * 337) % 900));
+      return get(...args);
+    };
+  });
   await panel.goto(`${base}/sidepanel.html`);
   await page.bringToFront();
   await expect(panelBody(panel)).toContainText('いま見ている投稿が開いて', { timeout: 15_000 });
@@ -124,4 +152,35 @@ test('投稿のリンクがページごと読み込み直しても会場が開�
   await page.locator('.nlsb-toggle').click();
   await expect(page.locator('.nlsb-toggle')).toHaveText('投稿が見えてから押してください');
   await expect(page.locator('.nlsb-toggle')).toHaveText('🏟 会場モード', { timeout: 6000 });
+});
+
+// 2026-12-29 りんくの画面: 別のタブに投稿を開いたままプロフィールを見ると、横の欄にその投稿の数字が出て、会場の開き方も分からなかった
+test('Instagram のプロフィールでは、別のタブの投稿の数字を出さず、横の欄の「会場だけにする」で見えている投稿の会場が開く', async ({ context }) => {
+  test.setTimeout(120_000);
+  const base = await prepare(context);
+  const post = await context.newPage();
+  await post.goto(`${TOPS.instagram}p/${CODES[1]}/`);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 800 });
+  await panel.goto(`${base}/sidepanel.html`);
+  await post.bringToFront();
+  await expect(panelBody(panel)).toContainText('person.2', { timeout: 30_000 });
+  await expect(panelBody(panel).locator('#nlInitialLoadShade')).toBeHidden({ timeout: 15_000 });
+  await panel.waitForTimeout(SHOTS ? 6000 : 0);
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/pop-post.png` });
+
+  const page = await context.newPage();
+  await page.goto(`${TOPS.instagram}owner.san/`);
+  await page.bringToFront();
+  await page.waitForTimeout(6000);
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/pop-profile.png` });
+  await expect(panelBody(panel).locator('#noWatchRankingHint')).toBeVisible({ timeout: 15_000 });
+  await expect(panelBody(panel)).not.toContainText('person.2');
+  await expect(panelBody(panel).locator('#liveStatCommentsBreakdown')).toBeHidden();
+  await expect(page.locator('.nlsb-toggle:visible').first()).toBeVisible();
+
+  // 拡張の画面を押すとそのタブが前に出てしまう(本物の横の欄では起きない)ので、押す合図だけを送る
+  await panelBody(panel).locator('#nlPopVenueOnlyBtn').dispatchEvent('click');
+  await expect(page).toHaveURL(new RegExp(`/p/${CODES[0]}/`), { timeout: 15_000 });
+  await expect(page.locator('#nlsb-venue-root')).toContainText('person.1', { timeout: 20_000 });
 });

@@ -45,6 +45,7 @@ function metaLineOrEmpty(c) {
  *   selfPosted: boolean,
  *   skipVoice?: boolean,
  *   notice?: boolean,
+ *   emotes?: { name: string, url: string }[],
  *   meta?: string
  * }} TimelineCommentItem
  *
@@ -110,6 +111,8 @@ function normalizeComments(comments) {
       ...(c.skipVoice === true ? { skipVoice: true } : {}),
       // 知らせの行(レイド・連続視聴の記念・来場等)の印。コメビュの読み上げが「この配信で初めて」にしない(voiceBusyPriority.isVoiceNoticeItem)
       ...(isNoticeRecordRow(c) ? { notice: true } : {}),
+      // 絵で出す絵文字。読み上げが名前を読まないために持つ(comeviewVoiceBodyOf)
+      ...(Array.isArray(c.emotes) ? { emotes: c.emotes } : {}),
       // v0.1.2272(TNKC-49): コメントの下の小さな 1 行(返信先・👍・一言つきのギフト)。無ければ付けない
       ...(metaLineOrEmpty(c) ? { meta: metaLineOrEmpty(c) } : {})
     }, c));

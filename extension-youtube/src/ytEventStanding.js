@@ -1,4 +1,4 @@
-/* global document, setTimeout, clearTimeout, fetch */
+/* global document, setTimeout, clearTimeout */
 /**
  * ニコ生以外のサービスの「イベントの今の順位・pt・次の順位まで」を、横の欄(サイドパネル)の公式の数字の下に出す。
  *   りんく 2026-11-21「拡張はそれぞれのプラットフォーム対応もして」。
@@ -12,20 +12,15 @@
  * 読み取り・表示は純関数(src/lib/platform/eventStandingParsers.js・eventStandingView.js)。
  */
 import {
-  wwEventInfoUrlForStanding,
-  parseWwEventGroups,
   wwRankingUrl,
   parseWwRanking,
-  srEventAndSupportUrlForStanding,
-  parseSrStanding,
   srEventRankingUrl,
   parseSrEventRankingPage,
-  mxLiveUrlForStanding,
-  parseMxEventRef,
   mxEventRankingUrl,
   parseMxEventRanking,
   MX_RANKING_MAX_ROWS,
 } from '../../src/lib/platform/eventStandingParsers.js';
+import { EVENT_STANDING_PLATFORMS as READ_PLATFORMS, canReadStanding, getJson, readStandings } from './eventStandingReader.js';
 import { escapeHtml } from '../../src/lib/htmlEscape.js';
 import {
   buildStandingCardHtml,
@@ -34,25 +29,12 @@ import {
   buildNoEventRankingHtml,
   EVENT_STANDING_CSS,
 } from '../../src/lib/platform/eventStandingView.js';
-import { srRoomStatusUrl, parseSrRoomStatus, srRoomKeyOfStreamKey } from '../../src/lib/showroom/srParse.js';
-import { wwLiveIdOfStreamKey } from '../../src/lib/whowatch/wwParse.js';
-import { mxUserIdOfStreamKey } from '../../src/lib/mixch/mxParse.js';
-import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 
 export const SELF_EVERY_MS = 60_000;
 export const LIST_EVERY_MS = 180_000;
 const MAX_BACKOFF_MS = 600_000;
 const LIST_ROWS_STEP = 50;
 const SR_PAGE_SIZE = 30;
-const READ_PLATFORMS = new Set(['whowatch', 'showroom', 'mixch']);
-
-/** @param {string} url */
-async function getJson(url) {
-  if (!url) throw new Error('no-url');
-  const res = await fetch(url, { credentials: 'omit', signal: platformFetchTimeoutSignal(), headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
 
 /**
  * @param {{ doc?: Document, now?: () => number }} [opts]
@@ -187,6 +169,7 @@ export function createEventStandingController(opts = {}) {
         scope: L.scope || '',
         note,
         limit: L.limit,
+        unit: c.standing.unit,
       }),
     );
   };
@@ -195,62 +178,12 @@ export function createEventStandingController(opts = {}) {
 
   /** @param {number} g */
   const readSelf = async (g) => {
-    if (platform === 'whowatch') {
-      const liveId = wwLiveIdOfStreamKey(key);
-      const userId = String(key.split('.')[2] || '');
-      ctx.selfId = userId;
-      if (!ctx.groups || now() - (ctx.groupsAt || 0) > 10 * 60_000) {
-        ctx.groups = parseWwEventGroups(await getJson(wwEventInfoUrlForStanding(liveId))).slice(0, 3);
-        ctx.groupsAt = now();
-      }
-      /** @type {typeof cards} */
-      const next = [];
-      for (const grp of ctx.groups) {
-        if (g !== gen) return;
-        const raw = await getJson(wwRankingUrl(grp, userId, { limit: 1 }));
-        const r = parseWwRanking(raw, { eventName: grp.eventName, group: grp.group });
-        const top = Array.isArray(raw) ? raw[0] : raw;
-        const nm = String(top?.publisher_ranking?.user?.name || '').trim();
-        if (nm) ctx.who = nm.slice(0, 40);
-        const prev = cards.find((c) => c.standing && c.grpKey === grp.rankingType);
-        if (r) next.push({ standing: r.standing, fetchedAt: now(), list: prev?.list || null, grpKey: grp.rankingType, grp });
-      }
-      if (g === gen) cards = next;
-      return;
-    }
-    if (platform === 'showroom') {
-      if (!ctx.roomId) {
-        const st = parseSrRoomStatus(await getJson(srRoomStatusUrl(srRoomKeyOfStreamKey(key))));
-        if (!st) throw new Error('room-status');
-        ctx.roomId = st.roomId;
-        ctx.who = st.roomName;
-        ctx.selfId = st.roomId;
-      }
-      const r = parseSrStanding(await getJson(srEventAndSupportUrlForStanding(ctx.roomId)));
-      if (g !== gen) return;
-      const prev = cards[0];
-      cards = r ? [{ standing: r.standing, fetchedAt: now(), list: prev && prev.urlKey === r.urlKey ? prev.list : null, urlKey: r.urlKey, blockId: r.blockId, eventId: r.eventId }] : [];
-      return;
-    }
-    if (platform === 'mixch') {
-      const userId = mxUserIdOfStreamKey(key);
-      ctx.selfId = userId;
-      const ref = parseMxEventRef(await getJson(mxLiveUrlForStanding(userId)));
-      if (!ref) {
-        if (g === gen) cards = [];
-        return;
-      }
-      const raw = await getJson(mxEventRankingUrl(ref.eventId));
-      const r = parseMxEventRanking(raw, userId, ref);
-      if (g !== gen || !r) return;
-      const me = r.rows.find((x) => x.id === userId);
-      if (me?.name) ctx.who = me.name;
-      const prev = cards[0];
-      const keepList = prev && prev.eventId === ref.eventId ? prev.list : null;
-      cards = [{ standing: r.standing, fetchedAt: now(), list: keepList, eventId: ref.eventId, mx: r }];
-      // ミクチャは自分の順位と一覧が同じ応答。一覧を開いているなら、ここで一覧も新しくする(余分に読まない)
-      if (keepList && keepList.open) applyRows(0, r.rows, { pointsVisible: true, scope: 'イベント全体の順位', capped: r.capped });
-    }
+    const next = await readStandings(platform, key, ctx, { now, alive: () => g === gen });
+    if (g !== gen || !next) return;
+    const lists = new Map(cards.map((c) => [c.listKey, c.list]));
+    cards = next.map((c) => ({ ...c, list: lists.get(c.listKey) || null }));
+    // ミクチャは自分の順位と一覧が同じ応答。一覧を開いているなら、ここで一覧も新しくする(余分に読まない)
+    if (platform === 'mixch' && cards[0]?.list?.open) applyRows(0, cards[0].rows, { pointsVisible: true, scope: 'イベント全体の順位', capped: cards[0].capped });
   };
 
   const selfTick = async () => {
@@ -446,7 +379,7 @@ export function createEventStandingController(opts = {}) {
       lastNoteHtml = '';
       if (!p || p === 'niconico') return;
       render();
-      if (READ_PLATFORMS.has(p) && k.startsWith(`${({ whowatch: 'ww', showroom: 'sr', mixch: 'mx' })[/** @type {'whowatch'} */ (p)]}.`)) void selfTick();
+      if (canReadStanding(p, k)) void selfTick();
     },
   };
 }

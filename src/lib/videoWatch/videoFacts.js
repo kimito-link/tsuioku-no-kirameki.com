@@ -55,8 +55,8 @@ export function videoPublishedText(v) {
  * v0.1.2287: 広告(ads)・アイテム(items)・お茶爆(teaBombs)も落とさずに残す(マーケHTML の動画の章まで届ける)。
  *   読めていなければ null(0 にしない)。
  * v0.1.2291: 横の欄の1行(videoFactsLineHtml)にも、読めた広告・アイテム・お茶爆を出す。
- * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, hypeRank?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, mp?: unknown, moviePoint?: unknown, followers?: unknown, followerCount?: unknown, extras?: Record<string, unknown> }} src
- * @returns {{ likes: number | null, hype: number | null, hypeRank: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, mp: number | null, followers: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
+ * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, hypeRank?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, reposts?: unknown, fbComments?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, mp?: unknown, moviePoint?: unknown, followers?: unknown, followerCount?: unknown, extras?: Record<string, unknown> }} src
+ * @returns {{ likes: number | null, hype: number | null, hypeRank: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, reposts: number | null, fbComments: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, mp: number | null, followers: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
  */
 export function normalizeVideoFacts(src) {
   const s = src && typeof src === 'object' ? src : {};
@@ -70,6 +70,9 @@ export function normalizeVideoFacts(src) {
     bookmarks: videoMetricCount(s.bookmarks ?? s.bookmarkCount ?? s.mylist),
     gifts: videoMetricCount(s.gifts ?? s.giftCount),
     shares: videoMetricCount(s.shares ?? s.shareCount ?? extras.shares),
+    // Instagram: 再投稿と、公式のコメント数に入っているのにページでは読めない Facebook の分
+    reposts: videoMetricCount(s.reposts),
+    fbComments: videoMetricCount(s.fbComments),
     supporters: videoMetricCount(s.supporters ?? extras.supporters),
     ads: videoMetricCount(s.ads ?? s.adCount ?? extras.ads),
     items: videoMetricCount(s.items ?? s.itemCount ?? extras.items),
@@ -87,7 +90,7 @@ export function normalizeVideoFacts(src) {
  * v0.1.2291: 読めた広告・アイテム・お茶爆も同じ1行に出す。単位は公式指標(OFFICIAL_METRIC_UNITS)に合わせ、pt は付けない。
  *   お茶爆はアイテムの内訳なので、アイテムもあるときは「うちお茶爆」、アイテムが無いときだけ「お茶爆」。
  *   読めていない項目(null / undefined)は出さない(0 件と混ぜない)。0 は読めた数として出す。
- * @param {{ likes?: number | null, hype?: number | null, bookmarks?: number | null, gifts?: number | null, ads?: number | null, shares?: number | null, supporters?: number | null, items?: number | null, teaBombs?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
+ * @param {{ likes?: number | null, hype?: number | null, bookmarks?: number | null, gifts?: number | null, ads?: number | null, shares?: number | null, reposts?: number | null, supporters?: number | null, items?: number | null, teaBombs?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
  * @param {string} [likesLabel] ページに書いてある呼び方
  * @returns {string} HTML(エスケープ済み)
  */
@@ -102,6 +105,7 @@ export function videoFactsLineHtml(facts, likesLabel = '高評価') {
   // 呼び方は抽出ラベルと同じ「ニコニ広告」(OFFICIAL_METRIC_LABELS.ads の短い「広告」より具体的)。
   if (f.ads != null) parts.push(`ニコニ広告 ${Number(f.ads).toLocaleString('ja-JP')}`);
   if (f.shares != null) parts.push(`シェア ${Number(f.shares).toLocaleString('ja-JP')}`);
+  if (f.reposts != null) parts.push(`再投稿 ${Number(f.reposts).toLocaleString('ja-JP')}`);
   if (f.supporters != null) parts.push(`サポーター ${Number(f.supporters).toLocaleString('ja-JP')}`);
   if (f.items != null) parts.push(`アイテム ${Number(f.items).toLocaleString('ja-JP')}`);
   if (f.teaBombs != null) parts.push(`${f.items != null ? 'うちお茶爆' : 'お茶爆'} ${Number(f.teaBombs).toLocaleString('ja-JP')}`);

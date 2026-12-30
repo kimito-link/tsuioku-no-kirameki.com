@@ -91,6 +91,12 @@ export function syncInfluenceBadge(el, mark, kind, place, doc) {
   return made;
 }
 
+/** 名前の後ろに今付いている札(別ウィンドウへ写す)。 @param {Element} nameEl @returns {InfluenceMarkLike | null} */
+export function readNameInfluenceBadge(nameEl) {
+  const next = nameEl.nextElementSibling;
+  return next?.classList.contains('nlsb-speech-count') ? { label: String(next.textContent), gold: next.classList.contains('is-gold') } : null;
+}
+
 /**
  * 名前の要素のすぐ後ろに札を合わせる(PICK UP・発言パネル)。
  * @param {Element | null | undefined} nameEl

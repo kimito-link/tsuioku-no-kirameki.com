@@ -19,7 +19,7 @@ import { safeSlice } from '../htmlText.js';
 export const NICO_VIDEO_WALK_MAX_ROWS = 20_000;
 /** 1 回に頼む数(nvcomment は main で 500 件・easy で約 125 件を返す) */
 export const NICO_VIDEO_WALK_RES_FROM = -1000;
-/** 新しい行が 0 のまま続いたら終わりとみなす回数 */
+/** 新しい行がなく、最古の時刻も進まなければ終わりとみなす回数 */
 export const NICO_VIDEO_WALK_MAX_EMPTY = 2;
 
 /** @typedef {'login' | 'premium' | 'failed'} NicoWalkErrorKind */
@@ -217,6 +217,11 @@ export function createNicoVideoCommentWalk(deps) {
         }
         const th = (Array.isArray(res.json?.data?.threads) ? res.json.data.threads : []).find((/** @type {any} */ t) => String(t?.fork) === fork && String(t?.id) === target.id);
         const got = rowsOfThread(th, fork);
+        // 指定したスレッドの空配列だけが終端。読めない応答では読み直す位置を動かさない。
+        if (!Array.isArray(th?.comments) || (th.comments.length && !got.length)) {
+          st.error = 'failed';
+          return false;
+        }
         let fresh = 0;
         for (const r of got) {
           const k = nicoWalkRowKey(r);
@@ -228,11 +233,11 @@ export function createNicoVideoCommentWalk(deps) {
         const oldestSec = got.length ? Math.floor(Math.min(...got.map((r) => r.postedAtMs || Infinity)) / 1000) : NaN;
         if (!got.length || got.some((r) => r.no <= 1)) {
           st.doneTargets.add(key);
-        } else if (fresh === 0) {
+        } else if (fresh === 0 && !(oldestSec + 1 < st.cursor[key])) {
           st.empties[key] = (st.empties[key] || 0) + 1;
           if (st.empties[key] >= NICO_VIDEO_WALK_MAX_EMPTY) st.doneTargets.add(key);
-          // 同じ秒に 1 回分より多く書かれていても止まらないよう、1 秒前へ進める
-          st.cursor[key] = Number.isFinite(oldestSec) ? Math.min(st.cursor[key] - 1, oldestSec - 1) : st.cursor[key] - 1;
+          // when は指定秒を含まない。直前の秒を飛ばさないよう 1 秒だけ進める。
+          st.cursor[key] -= 1;
         } else {
           st.empties[key] = 0;
           // 同じ秒の残りを取りこぼさないよう、その秒の終わりから(重なった分は上で捨てる)
@@ -245,6 +250,14 @@ export function createNicoVideoCommentWalk(deps) {
       } finally {
         st.inFlight = false;
       }
+    },
+    /** 人が「もう一度読む」を押した: 失敗の印を消し、読む鍵から取り直す(ログイン・会員の壁は消さない) @param {string} videoId */
+    clearFailure(videoId) {
+      const st = byVideo.get(String(videoId || ''));
+      if (!st || st.inFlight || st.error !== 'failed') return;
+      st.error = '';
+      st.nv = null;
+      st.keyRetried = false;
     },
     /** 読み足した行(古い方へ読んだ順) @param {string} videoId */
     rows(videoId) {
@@ -267,7 +280,7 @@ export function createNicoVideoCommentWalk(deps) {
       return {
         loaded: base + added,
         loading: st.inFlight,
-        hasMore: !done && !full && !st.error,
+        hasMore: !done && !full && (!st.error || st.error === 'failed'), // 失敗は続きが残っている。ログイン・会員の壁は先が無い
         done,
         full,
         ...(st.error ? { error: st.error } : {}),

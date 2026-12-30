@@ -22,7 +22,9 @@
   li.step p{margin:.2rem 0}
   .pill{display:inline-block;padding:.05rem .7rem;border-radius:999px;background:linear-gradient(135deg,#ff8fb1,#ff6f9c);color:#fff;font-weight:700;white-space:nowrap}
   .choice{margin:1.6rem 0}
-  .choice label{display:flex;gap:.6rem;align-items:center;font-weight:700;cursor:pointer}
+  .choice fieldset{margin:0;padding:0;border:0}
+  .choice legend{padding:0;font-weight:700}
+  .choice label{display:inline-flex;gap:.6rem;align-items:center;margin-right:1.6rem;font-weight:700;cursor:pointer}
   .choice input{width:1.2rem;height:1.2rem;flex:none;accent-color:#d6336c}
   .choice p{margin:.4rem 0}
   .say{display:flex;gap:.8rem;align-items:flex-start;background:#fffdf3;border:1px solid #f3dc9a;border-radius:14px;padding:.8rem 1rem;margin:1.6rem 0 1rem}
@@ -69,15 +71,15 @@
     </li>
   </ol>
 
-  <section class="choice">
-    <h2 class="how">見守り機能</h2>
-    <label for="moodWatchOver">
-      <input type="checkbox" id="moodWatchOver">
-      <span>見守り機能を ON にする</span>
-    </label>
-    <p>ON にすると、ネガティブなコメントが会場にも横の欄にも出なくなり、読み上げもしません。OFF のあいだは全部見えます。記録には残るので、OFF に戻せばまた見えます。</p>
+  <form id="watchOverForm" class="choice">
+    <fieldset>
+      <legend class="how">見守り機能</legend>
+      <p>ON にすると、ネガティブなコメントが会場にも横の欄にも出なくなり、読み上げもしません。OFF のあいだは全部見えます。記録には残るので、OFF に戻せばまた見えます。</p>
+      <label><input type="radio" name="watchOver" value="on"> ON にする</label>
+      <label><input type="radio" name="watchOver" value="off"> OFF のまま</label>
+    </fieldset>
     <p class="note">言葉から自動で見分けるので、外れることもあります。あとから会場の「メニュー」か、横の欄の「詳細設定」で変えられます。</p>
-  </section>
+  </form>
 
   <div class="say">
     <img src="images/marketing-html-avatars/tanu-72.png" alt="たぬ姉">

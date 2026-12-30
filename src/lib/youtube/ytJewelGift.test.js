@@ -82,4 +82,7 @@ describe('withoutRecordedJewelGifts: 配信中に記録したギフトを二重�
     expect(ids(items)).toEqual(['g1', 'g2', 'g3', 'c1']);
     expect(ids([gift('g2', 30_000), live(31_000)])).toEqual(['g2', 'g3', 'c1']);
   });
+  it('配信中の記録がアーカイブと同じ id なら、ほかの1個を外さない', () => {
+    expect(ids([{ ...live(31_000), id: 'g2' }])).toEqual(['g1', 'g2', 'g3', 'c1']);
+  });
 });

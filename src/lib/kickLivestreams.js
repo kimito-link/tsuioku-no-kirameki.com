@@ -104,7 +104,8 @@ export function normalizeKickLivestreams(json) {
     const v = normalizeKickLivestream(raw);
     if (v) out.push(v);
   }
-  return out;
+  // 1件も読めないのは「配信が0件」ではなく形が変わった合図。空で上書きさせない。
+  return out.length || !(/** @type {any} */ (json).data.length) ? out : null;
 }
 
 /**

@@ -163,6 +163,15 @@ var ytInitialData = ${JSON.stringify(data)}; var ytInitialPlayerResponse = ${JSO
     const main = panel.frames().find((x) => /yt-sidepanel/.test(x.url())).locator('.nl-main');
     expect(await main.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(1000);
     expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
+    // 読み込みの途中でも、会場の「記録」は横の欄と一緒に進む
+    await page.locator('.nlsb-toggle').click();
+    const venueRecords = async () => Number((await page.locator('.nlsb-stat--records .nlsb-stat__val').textContent())?.replace(/\D/g, ''));
+    for (let i = 0; i < 2; i += 1) {
+      const seen = (await readCard(sw)).card.readComments;
+      await expect.poll(async () => (await readCard(sw)).card.readComments, { timeout: 25_000 }).toBeGreaterThan(seen);
+      const now = (await readCard(sw)).card.readComments;
+      await expect.poll(venueRecords, { timeout: 2000 }).toBeGreaterThanOrEqual(now);
+    }
     // 横の欄を開いたままページを読み込み直しても、続きを読み始める
     await page.reload();
     const before = asked;

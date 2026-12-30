@@ -5,8 +5,7 @@ import {
   BIG_RECORD_YIELD_MIN_ROWS,
   shouldDeferLanePaintForBigRecord,
   shouldYieldForBigRecord,
-  yieldToMainThread
-} from './bigRecordYield.js';
+  yieldToMainThread, bigRecordRefreshGapMs } from './bigRecordYield.js';
 
 describe('bigRecordYield', () => {
   it('ふつうの大きさの配信では手を返さない', () => {
@@ -36,5 +35,14 @@ describe('bigRecordYield', () => {
     expect(popup).toContain('shouldDeferLanePaintForBigRecord(');
     const shim = readFileSync(new URL('../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
     expect(shim).toContain('shouldYieldForBigRecord(');
+  });
+});
+
+describe('大きな記録の描き直しの間隔', () => {
+  it('ふつうの配信は 0、5万行で2秒、10万行以上は4秒で頭打ち', () => {
+    expect([undefined, 0, 19_999, 50_000, 100_000, 300_000].map((n) => bigRecordRefreshGapMs(n))).toEqual([0, 0, 0, 2000, 4000, 4000]);
+    // 前の描き直しで画面が埋まっていた時間の3倍まで延ばす(上限12秒)。小さい記録は変えない
+    expect([0, 500, 1800, 9000].map((busy) => bigRecordRefreshGapMs(100_000, busy))).toEqual([4000, 4000, 5400, 12_000]);
+    expect(bigRecordRefreshGapMs(5000, 9000)).toBe(0);
   });
 });

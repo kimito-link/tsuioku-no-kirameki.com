@@ -24,12 +24,14 @@ export function officialVsRecordedBarState(p) {
       tone: 'neutral'
     };
   }
-  const fill = Math.min(100, (d / o) * 100);
+  // ★B3: バーの幅は 100% で止めるが、文字の % は丸める前の値で出す(記録が公式を上回った事実を「100.0%」で隠さない)。
+  const rawPct = (d / o) * 100;
+  const fill = Math.min(100, rawPct);
   const tone =
     fill >= 95 ? 'ok' : fill >= 80 ? 'warn' : d === 0 && o > 0 ? 'bad' : 'bad';
   return {
     fillPct: fill,
-    ratioLabel: `${d} / ${o}（${fill.toFixed(1)}%）`,
+    ratioLabel: `${d} / ${o}（${rawPct.toFixed(1)}%）`,
     tone
   };
 }
@@ -504,15 +506,18 @@ export function htmlRecordOfficialGapStack(displayCount, officialCount) {
   const recPct = Math.min(100, (d / o) * 100);
   const gapPct = Math.max(0, 100 - recPct);
   const gap = o - d;
+  // ★B3: 記録が公式を上回ったら「未取り込み -N」と出さず「記録が N 件多い」と書く。
+  const gapText = gap >= 0 ? `未取り込み ${gap}` : `記録が ${-gap} 件多い`;
+  const gapAria = gap >= 0 ? `差 ${gap} 件` : `記録が ${-gap} 件多い`;
   return (
     '<section class="nl-viz-block" aria-label="公式に対する記録の割合">' +
     '<h4 class="nl-viz-block__title">公式コメント数に対する記録（積み上げ）</h4>' +
     '<div class="nl-viz-stack-track nl-viz-stack-track--tall" role="img" ' +
-    `aria-label="記録 ${d} 件、差 ${gap} 件">` +
+    `aria-label="記録 ${d} 件、${gapAria}">` +
     `<div class="nl-viz-stack-seg nl-viz-stack-seg--rec" style="width:${recPct.toFixed(2)}%"></div>` +
     `<div class="nl-viz-stack-seg nl-viz-stack-seg--gap" style="width:${gapPct.toFixed(2)}%"></div>` +
     '</div>' +
-    `<p class="nl-viz-stack-block__cap">${escapeHtml(`記録 ${d} / 公式 ${o}（未取り込み ${gap}）`)}</p>` +
+    `<p class="nl-viz-stack-block__cap">${escapeHtml(`記録 ${d} / 公式 ${o}（${gapText}）`)}</p>` +
     '</section>'
   );
 }

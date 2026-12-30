@@ -21,12 +21,11 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
     }
   });
 
-  it('サイドパネルは失敗理由に selectedVideoId のサービス名を渡す', () => {
-    const src = readYt('sidepanel-entry.js');
-    expect(src).toContain("from '../../src/lib/platform/streamPlatform.js'");
-    expect(src).toContain(
-      "ytCommentSendReasonText(reason, String(res?.note || ''), platformOfStreamKey(selectedVideoId)?.id || '')",
-    );
+  it('横の欄(popup-entry.js が頼む ytNicoShim.js)も会場も、失敗理由に送り先のサービス名を渡す', () => {
+    const shim = readYt('ytNicoShim.js');
+    expect(readYt('sidepanel-nico-entry.js')).toMatch(/ytNicoShim\.js[\s\S]*popup-entry\.js/);
+    expect(shim).toContain("ytCommentSendReasonText(code, String(res?.note || ''), platformOfStreamKey(vid)?.id || '')");
+    expect(readYt('venue-inline-entry.js')).toContain("ytCommentSendReasonText(reason, '', STAT_PLATFORM)");
   });
 
   it('Twitch / Kick の視聴ページで会場トグル退避を入れ、venueBar.js は増やさない', () => {

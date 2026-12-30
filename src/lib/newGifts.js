@@ -101,12 +101,16 @@ function makerHtml(g) {
   return `<a href="${escapeHtml(nicoUserPageUrl(g.makerId))}" target="_blank" rel="noopener noreferrer">${escapeHtml(g.makerName || '作った人のページ')}</a>`;
 }
 
-/** 一覧の行。 @param {readonly NewGift[]} gifts */
-export function newGiftsListHtml(gifts) {
+/**
+ * 一覧の行。
+ * @param {readonly NewGift[]} gifts
+ * @param {{ stale?: boolean }} [opts] stale: 集計が止まっている(onAir は最後の集計のときのことなので「放送中」と言わない)
+ */
+export function newGiftsListHtml(gifts, { stale = false } = {}) {
   return `<ul class="new-gifts">${gifts.map((g) => '<li>'
     + `<img src="${escapeHtml(g.img)}" alt="" width="72" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     + `<div><b>${escapeHtml(g.name)}</b>`
     + `<p>${g.point > 0 ? `${formatNumberJa(g.point)}pt・` : ''}${makerHtml(g)}・${jstDay(g.firstAt)}に発見</p>`
-    + `<p><a href="https://live.nicovideo.jp/watch/${escapeHtml(g.liveId)}" target="_blank" rel="noopener noreferrer">${g.onAir ? '放送中' : '届いた配信'}: ${escapeHtml(g.liveTitle || g.liveId)}</a></p>`
+    + `<p><a href="https://live.nicovideo.jp/watch/${escapeHtml(g.liveId)}" target="_blank" rel="noopener noreferrer">${g.onAir && !stale ? '放送中' : '届いた配信'}: ${escapeHtml(g.liveTitle || g.liveId)}</a></p>`
     + '</div></li>').join('')}</ul>`;
 }

@@ -282,6 +282,30 @@ function regularsOf(now, past) {
 }
 
 /**
+ * 比べの表の配信の名前(日本時間の「12月20日」)。名前だけでどの配信か分かるようにする。
+ * - 今回と年が違う配信は年も付ける(去年の 12月27日 が、今回の 12月20日 より後の配信に見えない)
+ * - 同じ日の配信が 2 つ以上あれば、その日の分には始まった時刻も付ける(1 日に枠を取り直すと「12月20日」が並ぶ)
+ * 時刻の無い配信(0)は ''。年の基準は今回、今回の時刻が無ければいちばん新しい過去の配信。
+ * @param {readonly number[]} times 先頭が今回、続けて過去の配信の始まり(新しい順)
+ * @returns {string[]}
+ */
+function compareDayLabels(times) {
+  const dated = times.filter((ms) => ms > 0);
+  if (!dated.length) return times.map(() => '');
+  const yearOf = (/** @type {number} */ ms) => jst(ms, { year: 'numeric' });
+  const dayOf = (/** @type {number} */ ms) => jst(ms, { year: 'numeric', month: 'numeric', day: 'numeric' });
+  const refYear = yearOf(dated[0]);
+  /** @type {Map<string, number>} */
+  const perDay = new Map();
+  for (const ms of dated) perDay.set(dayOf(ms), (perDay.get(dayOf(ms)) || 0) + 1);
+  return times.map((ms) => {
+    if (!(ms > 0)) return '';
+    const date = jst(ms, yearOf(ms) === refYear ? { month: 'long', day: 'numeric' } : { year: 'numeric', month: 'long', day: 'numeric' });
+    return (perDay.get(dayOf(ms)) || 0) > 1 ? `${date} ${clock(ms)}` : date;
+  });
+}
+
+/**
  * 前回との差。件数が少ないと割合はそれだけで揺れるので、揺れの幅(95%)を超えた差だけを増えた・減ったと書く。
  * @param {CheersShare} now
  * @param {{ atMs: number, share: CheersShare }[]} past 新しい順
@@ -291,7 +315,7 @@ function regularsOf(now, past) {
 function compareOf(now, past, nowAtMs) {
   const usable = past.filter((p) => p.share.total >= CHEERS_COMPARE_MIN_COMMENTS);
   if (now.total < CHEERS_COMPARE_MIN_COMMENTS || !usable.length) return null;
-  const day = (/** @type {number} */ ms) => jst(ms, { month: 'long', day: 'numeric' });
+  const labels = compareDayLabels([nowAtMs, ...usable.map((p) => p.atMs)]);
   const prev = usable[0].share;
   const pooled = (now.pos + prev.pos) / (now.total + prev.total);
   const noise = 1.96 * Math.sqrt(pooled * (1 - pooled) * (1 / now.total + 1 / prev.total)) * 100;
@@ -299,11 +323,11 @@ function compareOf(now, past, nowAtMs) {
   const clear = Math.abs(diff) >= Math.max(noise, CHEERS_COMPARE_MIN_DIFF_PT);
   return {
     rows: [
-      { label: nowAtMs ? `今回（${day(nowAtMs)}）` : '今回', current: true, ...now },
-      ...usable.map((p) => ({ label: day(p.atMs), current: false, ...p.share })),
+      { label: labels[0] ? `今回（${labels[0]}）` : '今回', current: true, ...now },
+      ...usable.map((p, i) => ({ label: labels[i + 1], current: false, ...p.share })),
     ],
     verdict: !clear ? 'same' : diff > 0 ? 'up' : 'down',
-    prevLabel: day(usable[0].atMs),
+    prevLabel: labels[1],
     prevPct: pctOf(prev),
     nowPct: pctOf(now),
   };

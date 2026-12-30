@@ -7,6 +7,8 @@
  * その場合だけ、broadcasterName と完全一致する numeric userId を候補にする。
  */
 
+import { createAppendOnlyRowsFold } from './appendOnlyRowsFold.js';
+
 /**
  * @param {unknown} value
  * @returns {string}
@@ -24,6 +26,26 @@ function userIdFromPageUrl(value) {
   const m = s.match(/\/user\/(\d{5,14})(?:[/?#]|$)/);
   return m ? m[1] : '';
 }
+
+/**
+ * その名前と同じ名前の人(ID → 件数)。横の欄は1回の描き直しで何度も聞くので、増えた行だけ見る。
+ * @param {string} name
+ */
+function createSameNameFold(name) {
+  return createAppendOnlyRowsFold({
+    init: () => /** @type {Map<string, number>} */ (new Map()),
+    step: (matches, row) => {
+      if (clean(row?.nickname) !== name) return;
+      const uid = clean(row?.userId);
+      if (/^\d{5,14}$/.test(uid)) matches.set(uid, (matches.get(uid) || 0) + 1);
+    },
+    sameRow: (a, b) => a.userId === b.userId && a.nickname === b.nickname,
+    minRows: 5000
+  });
+}
+
+let sameNameFoldName = '';
+let sameNameFold = createSameNameFold('');
 
 /**
  * @typedef {{
@@ -56,17 +78,11 @@ export function inferBroadcasterUserIdDetailed(entries, snapshot) {
     return { uid: '', source: 'none', candidateCount: 0 };
   }
 
-  /** @type {Map<string, number>} */
-  const matches = new Map();
-  for (const entry of entries) {
-    const row = /** @type {{ userId?: unknown, nickname?: unknown }} */ (entry);
-    const uid = clean(row?.userId);
-    if (!/^\d{5,14}$/.test(uid)) continue;
-    const nickname = clean(row?.nickname);
-    if (nickname !== broadcasterName) continue;
-    matches.set(uid, (matches.get(uid) || 0) + 1);
+  if (broadcasterName !== sameNameFoldName) {
+    sameNameFoldName = broadcasterName;
+    sameNameFold = createSameNameFold(broadcasterName);
   }
-
+  const matches = sameNameFold.fold(entries);
   if (matches.size !== 1) return { uid: '', source: 'none', candidateCount: matches.size };
   return { uid: [...matches.keys()][0] || '', source: 'inferred', candidateCount: 1 };
 }

@@ -107,6 +107,8 @@ export function createVenueInfluenceMark(hooks) {
   let speechEntry = null;
   /** いま PICK UP に出ている人。人数はあとから届くので覚えておく @type {{ nameEl: HTMLElement, entry: unknown } | null} */
   let pickup = null;
+  /** 開いているホバーカード @type {{ card: HTMLElement, uid: string } | null} */
+  let hover = null;
   // 席の持ち主ごとの控え。ライブの席と動画の席は別々に描き直すので、片方の作り直しでもう片方を捨てない
   // (2026-12-24 本物の YouTube 動画で、人数が後から届いた 14 人の札が出なかった真因)
   /** @type {Map<string, { tile: HTMLElement, person: unknown }[]>} */
@@ -200,6 +202,29 @@ export function createVenueInfluenceMark(hooks) {
       pickup = nameEl ? { nameEl, entry } : null;
       syncNameInfluenceBadge(nameEl, api.markForEntry(entry));
     },
+    /** ホバーカードの名前の横の人数。人数があとから届いたときも付く(paintCounts)。閉じたら card に null @param {HTMLElement | null} card @param {unknown} uid */
+    setHoverCard(card, uid) {
+      // 閉じたカードは前の人の顔を持ったまま残るので、計器が数えないように人の印を外す
+      if (!card && hover) noteInfluenceFace(hover.card, null);
+      hover = card ? { card, uid: String(uid || '') } : null;
+      api.paintHoverCard();
+    },
+    paintHoverCard() {
+      if (!hover) return;
+      const { card, uid } = hover;
+      const mark = api.markForUid(uid);
+      noteInfluenceFace(card, api.personForUid(uid));
+      const name = card.querySelector('.nlsb-hover-card__name');
+      if (name) syncInfluenceBadge(/** @type {HTMLElement | null} */ (name.querySelector('.nlsb-speech-count')), mark, 'name', (made) => name.append(made), card.ownerDocument);
+      card.querySelector('.nlsb-hover-card__none')?.remove(); // カードは使い回すので前の人の一言を消す
+      const missing = mark ? '' : api.missingForUid(uid);
+      const id = missing ? card.querySelector('.nlsb-hover-card__id') : null;
+      if (!id) return;
+      const none = card.ownerDocument.createElement('div');
+      none.className = 'nlsb-hover-card__id nlsb-hover-card__none';
+      none.textContent = missing;
+      id.after(none);
+    },
     /** @param {unknown} uid その uid の札を引くときの人(席の本人の行・無ければ uid だけ) */
     personForUid(uid) {
       const id = String(uid || '');
@@ -259,6 +284,7 @@ export function createVenueInfluenceMark(hooks) {
       patchInfluenceTiles(allTileRefs(), markFor);
       patchInfluenceTiles(topRefsWithLaneIds(), markFor);
       if (pickup) syncNameInfluenceBadge(pickup.nameEl, api.markForEntry(pickup.entry));
+      api.paintHoverCard();
       // 動画の席の返信した人(行は HTML で描くので、席のように覚えていない)
       if (typeof document !== 'undefined') refreshVideoAuthorInfluence(document.querySelector('.nlsb-root') || document);
     },
@@ -347,13 +373,9 @@ export function venueSpeechCountHtml(uid) {
   return venueMark().speechCountHtml(uid);
 }
 
-/**
- * 読み終えて人数が無いと分かった人の一言(ホバーカード用)。それ以外は ''。
- * @param {unknown} uid
- * @returns {string}
- */
-export function venueInfluenceMissingFor(uid) {
-  return venueMark().missingForUid(uid);
+/** 開いたホバーカード(閉じたら null)に、その人の人数か「無い」の一言を出す。 @param {HTMLElement | null} card @param {unknown} uid */
+export function setVenueHoverCard(card, uid) {
+  venueMark().setHoverCard(card, uid);
 }
 
 /**
@@ -501,7 +523,7 @@ export function unwireVenueInfluence() {
 export function venueInfluenceTop(participants, max) {
   const mark = venueMark();
   return influenceMarks()
-    .rankPeople(participants, { personsOf: (p) => [p, mark.personForUid(p.userId)], commentsOf: (p) => Number(p.count) || 0 })
+    .rankPeople(participants, { personsOf: (p) => [p, mark.personForUid(p.userId)], commentsOf: (p) => Number(p.count) || 0, uidOf: (p) => p.userId })
     .slice(0, max)
     .map((r) => ({ rank: r.rank, participant: r.item }));
 }

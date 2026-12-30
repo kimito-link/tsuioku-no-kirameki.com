@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "61f948a928aa8c49855c07753f167550b8410598",
+  "base": "5f8ca99dd4489a89cc273819f9069c931abb39d3",
+  "at": "2026-12-27T09:53:17+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube で自動再生により次の動画へ移った直後、YouTube が前の動画のコメントを取り直した返事を、新しい動画の分として記録しない。送る本文の続きの印から動画の番号を読む",
+  "why": "会場と横の欄に前の動画の人が20人残っていた(本物の YouTube で実測)",
+  "focus": "送る本文(Request・gzip)を読むことで YouTube 自身の通信を壊さないか・番号が読めないときに今までどおり記録するか",
+  "files": [
+    ".pending-changelog/yt-prev-video.md",
+    "src/lib/youtube/ytChatContinuationVideoId.js",
+    "src/lib/youtube/ytPageViewerComments.test.js",
+    "src/lib/youtube/ytPageViewerReader.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の週間残量が 0%(2026-12-29 18:31 JST まで)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "cross_review.py(b2444144 で実行)が断った: 採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2026-12-27 りんく「もうGrokは制限来てますよ」"
+    }
+  ],
+  "note": "最初の実装は Codex、gzip の本文を読む所は Claude が足した。実装した Codex 以外の別の AI のレビューは受けていない。Claude が差分を読み直した"
+}

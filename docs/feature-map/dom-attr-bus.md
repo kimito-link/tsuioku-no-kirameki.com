@@ -34,6 +34,8 @@
 - 🟠 **data-nls-page-intercept-href** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-page-intercept-referrer** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-warmup-state** — 書く人だけ: extension/content-entry.js
+- 🔵 **data-nl-gift-id** — 読む人だけ: lib/youtube/ytChatParse.js
+- 🔵 **data-nl-gift-image** — 読む人だけ: lib/youtube/ytChatParse.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-timeshift** — 読む人だけ: lib/replayCompose.js
@@ -55,12 +57,16 @@
 | `data-nl-click-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-detail-hover-bound` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-early-held` | lib/venueToggleButton.js | lib/venueToggleButton.js |
 | `data-nl-early-pressed` | lib/venueToggleButton.js | lib/venueToggleButton.js |
 | `data-nl-err-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-face` | lib/personTileDom.js | lib/personTileDom.js<br>lib/videoWatch/videoReplyAuthor.js |
 | `data-nl-foreign-wording` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-from-mirror` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-gauge-subject` | extension/pageCaptureGaugePaint.js | extension/pageCaptureGaugePaint.js |
 | `data-nl-gift-has` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-gift-id` | — | lib/youtube/ytChatParse.js |
+| `data-nl-gift-image` | — | lib/youtube/ytChatParse.js |
 | `data-nl-gift-rank-metric` | lib/paintTopSupportRankStyleIntoElement.js | extension/popup-entry.js<br>lib/paintTopSupportRankStyleIntoElement.js |
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
@@ -142,6 +148,7 @@
 | `data-nl-yt-owner-icon-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageMeta.js |
 | `data-nl-yt-publish-date` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-subscribers` | lib/youtube/ytPageViewerReader.js | lib/platform/followerCountSample.js |
+| `data-nl-yt-subscribers-video-id` | lib/youtube/ytPageViewerReader.js | lib/platform/followerCountSample.js |
 | `data-nl-yt-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
 | `data-nl-yt-view-count` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |
 | `data-nl-yt-view-count-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |

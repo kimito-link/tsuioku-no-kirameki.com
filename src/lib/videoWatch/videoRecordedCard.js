@@ -57,15 +57,33 @@ export function mergeVideoRecordedRows(previous, incoming) {
       const icon = !prev.iconUrl && r.iconUrl ? { iconUrl: r.iconUrl } : null;
       // 前の版の控えは読み込んだ時刻が入っている。書かれた時刻が分かったら入れ替える
       const time = !prev.writtenAtKnown && r.writtenAtKnown ? { recordedAt: r.recordedAt, postedAtMs: r.postedAtMs, writtenAtKnown: true } : null;
-      if (icon || time) rows.set(id, { ...prev, ...icon, ...time });
+      // 前の版は、録画のギフトの個数を残していなかった
+      const gift = r.paid && (!prev.paid || (r.giftCount && !prev.giftCount)) ? { paid: true, giftName: prev.giftName || r.giftName, amount: prev.amount || r.amount, ...(r.giftCount ? { giftCount: r.giftCount } : {}) } : null;
+      // 前の版は、絵の絵文字を名前の文字だけで残していた
+      const emotes = r.emotes?.length && !prev.emotes ? { text: r.text, emotes: r.emotes } : null;
+      if (icon || time || gift || emotes) rows.set(id, { ...prev, ...icon, ...time, ...gift, ...emotes });
     }
   }
+  // 画面だけで保存した写しや旧版の控えは、履歴の番号を読めたあとも残っている。
+  // 同じ投稿者・再生位置・本文の番号なしの写しだけ除く。別々の投稿番号は残す。
+  const numbered = new Set();
+  const copies = new Map();
+  for (const [id, r] of rows) {
+    const who = String(r.channelId || '');
+    if (!r.replayTimeText || !/^(tw:|kk:)/.test(who)) continue;
+    const key = JSON.stringify([who, r.replayTimeText, r.text]);
+    if (id.startsWith('vr2:id:' + who + '#c') && (!who.startsWith('tw:') || id.includes('#cvr2:id:'))) numbered.add(key);
+    else if (id.startsWith('vr2:id:vr2:') || id.startsWith('vr2:id:' + who + '#cvr2:')) copies.set(id, key);
+  }
+  for (const [id, key] of copies) if (numbered.has(key)) rows.delete(id);
   return [...rows.values()];
 }
 /** @param {any} previous @param {any} observed @param {readonly any[]} rows @param {string} recordKey */
 export function accumulatedVideoCard(previous, observed, rows, recordKey) {
   const prior = previous && previous.videoId === observed.videoId ? previous : null;
-  const card = { ...prior, ...observed,
+  // 空のときの案内は、いま読んだ結果だけ。前の「まだコメントがありません」を残すと、オフの知らせと並ぶ(2026-12-29 本物のリール)
+  // 未読の返信の数も同じ。0 になったカードは数を持たないので、前の「あと N 件」を残さない
+  const card = { ...prior, emptyHint: '', unreadReplies: 0, ...observed,
     title: observed.title || prior?.title || '',
     viewCountText: observed.viewCountText || prior?.viewCountText || '',
     ownerName: observed.ownerName || prior?.ownerName || '',
@@ -87,22 +105,32 @@ export function accumulatedVideoCard(previous, observed, rows, recordKey) {
 export function createVideoRecordedCardStore(deps) {
   let chain = Promise.resolve();
   const cache = new Map();
+  /** @type {Map<string, any[]>} 読み書きに失敗した観測分だけ、次に同じ動画を保存するときに足す。 */
+  const pending = new Map();
   return (/** @type {any} */ wrap, /** @type {readonly any[]} */ observedRows) => {
     const key = videoRecordedCardKey(wrap);
     if (!key || wrap?.card?.kind !== 'video') return Promise.reject(new Error('invalid_video_card'));
     const run = chain.then(async () => {
+      const held = pending.get(key);
+      const observed = held ? mergeVideoRecordedRows(held, observedRows) : observedRows;
       const cached = cache.get(key);
-      const valid = cached && (!deps.cacheValid || await deps.cacheValid(key, cached.card));
-      const previous = valid ? cached : await deps.load(key, wrap);
-      const rows = mergeVideoRecordedRows(previous.rows || [], observedRows);
-      const card = accumulatedVideoCard(previous.card, wrap.card, rows, key);
-      const data = { rows, card };
-      await deps.save(key, data, previous);
+      let data;
+      try {
+        const valid = cached && (!deps.cacheValid || await deps.cacheValid(key, cached.card));
+        const previous = valid ? cached : await deps.load(key, wrap);
+        const rows = mergeVideoRecordedRows(previous.rows || [], observed);
+        data = { rows, card: accumulatedVideoCard(previous.card, wrap.card, rows, key) };
+        await deps.save(key, data, previous);
+      } catch (err) {
+        pending.set(key, [...observed]);
+        throw err;
+      }
+      pending.delete(key);
       cache.set(key, data);
       while (cache.size > 3) cache.delete(cache.keys().next().value);
-      const result = { ...wrap, card };
+      const result = { ...wrap, card: data.card };
       await deps.publish(result);
-      return { count: rows.length };
+      return { count: data.rows.length };
     });
     chain = run.then(/** @returns {void} */ () => {}, () => { cache.delete(key); });
     return run;

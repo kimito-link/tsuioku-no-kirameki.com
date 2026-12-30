@@ -52,15 +52,16 @@ import {
 } from '../lib/comeviewWindowGeometry.js';
 import { tailStorageKey, TAIL_MAX_ROWS } from '../lib/commentTailBuffer.js';
 import { checkCreditBadge } from '../lib/supporterAccess.js';
-import { readChunkedComments } from '../lib/commentChunkStore.js';
+import { chunkIndexKey, readChunkedComments } from '../lib/commentChunkStore.js';
+import { createChunkReuse } from '../lib/commentChunkReuse.js';
 import {
   isCommentDbAvailable,
   openCommentDb,
   readAllCommentsForLive as readAllCommentsFromDb,
   readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
-import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
-import { readComeviewCanonicalRows } from '../lib/comeviewCanonicalRead.js';
+import { combineCanonicalComeviewRows, createCountedCommentRows, foldStoredCommentRows, isFarBehindSavedRows, keepsShownOnPartialRead, pickCommentRowsNotIn, readComeviewCanonicalRows, shownRowsOfCurrentLive } from '../lib/comeviewCanonicalRead.js';
+import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { influenceMarks } from './influenceMarks.js';
 import { createInfluenceBadge } from '../lib/influenceBadge.js';
@@ -166,7 +167,7 @@ import {
 } from '../lib/voiceStageTiming.js';
 import { decideVoiceGpuTip, decideVoiceLagNotice } from '../lib/voiceLagNotice.js';
 import { mountVoicevoxGuide } from './voicevoxGuideMount.js';
-import { LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
+import { createLightVoiceHealth, LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
 import { createLightSpeaker, speakLightVoiceLine } from '../lib/voiceLightSpeaker.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, isWeakVoicePc,
@@ -297,7 +298,7 @@ async function loadBroadcasterCtxForVoice() {
 let _paused = false;
 let _timer = null;
 let _lastReconcileAt = 0;
-/** この配信で一度でも記録の全体(IndexedDB/チャンク)から描けたか。時間切れのときに前の件数を保つ目印 */
+/** 表示中の件数が記録全体を読めたときのものか。 */
 let _canonicalReconciled = false;
 let _fullRefreshPromise = null;
 let _fullRefreshRequested = false;
@@ -317,8 +318,10 @@ function setWatchSnapshot(next) {
   if (changed) _timeBasisChanged = true;
   return changed;
 }
-/** @param {unknown[]} rows */
-const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(/** @type {any[]} */ (rows), _watchSnapshot, _liveId);
+/** テールは本体と同じ決まりで1コメント1行にしてから使う @param {unknown[]} rows */
+const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(foldStoredCommentRows(rows), _watchSnapshot, _liveId);
+/** 大きな記録は、前回の続きの行だけまとめる(60秒ごとの読み直しで全部やり直さない) */
+const _foldMemo = createAppliedEntriesMemo();
 /** @type {Array<Record<string, unknown>>} */
 let _giftRows = [];
 /** @type {Array<Record<string, unknown>>|null} */
@@ -385,11 +388,14 @@ let _voiceSynthInFlight = 0;
  *   判定・一言・1行読む口は会場と共通(voiceLightFallback / voiceLagNotice / voiceLightSpeaker)。
  */
 let _voiceEngineMissing = false;
+const _voiceLightHealth = createLightVoiceHealth();
 const _voiceLightSpeaker = createLightSpeaker();
 /** @param {boolean} on */
 function setVoiceEngineMissing(on) {
   _voiceEngineMissing = on === true;
   _voiceDiag.engineMissingLight = _voiceEngineMissing;
+  _voiceLightHealth.reset();
+  _voiceDiag.lightVoiceSilent = false;
   if (!_voiceEngineMissing) _voiceDiag.lightVoiceBlocked = false;
 }
 // v0.1.1794: 同じ配信を会場でも読んでいる時は、先に読み始めた方だけが読む(声の二重・VOICEVOX の取り合いを防ぐ)。
@@ -509,6 +515,11 @@ const _hiddenSigs = new Set();
 let _unfilteredTimeline = [];
 /** 直近の全量描画で使った記録の行(人の詳細の読み込みが時間切れのときの代わり) */
 let _lastCanonicalRows = [];
+/** 件数に入れた行の控え。読み直しのあと、最初の新着が来たときに作る @type {ReturnType<typeof createCountedCommentRows>|null} */
+let _countedRows = null;
+/** 直近の読み直しのときの本体の件数と、そのとき画面に出した件数 */
+let _savedAtRead = 0;
+let _countAtRead = 0;
 const UNFILTERED_TIMELINE_MAX = 3000;
 /** 人の詳細の発言一覧を読む時間の上限(混雑で止まらないように) */
 const USER_DETAIL_READ_TIMEOUT_MS = 6000;
@@ -643,6 +654,7 @@ async function switchToLiveId(nextLiveId) {
   const lv = await resolveComeviewReadId(raw);
   _liveIdRaw = raw;
   if (!isBroadcastId(lv) || lv === _liveId) return;
+  stopVoicePlayback();
   _liveId = lv;
   paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
@@ -655,11 +667,14 @@ async function switchToLiveId(nextLiveId) {
   _seenGiftAtBySig.clear();
   _tailRows = [];
   _watchSnapshot = null;
+  _lastCanonicalRows = [];
+  _countedRows = null;
+  _savedAtRead = 0;
+  _countAtRead = 0;
   _giftRows = [];
   _canonicalReconciled = false;
-  _voiceQueue = [];
-  _voiceGeneration += 1;
-  _voicePrefetches.clear();
+  _commentCount = 0;
+  updateCommentCount();
   // 2026-10-28: 計器も配信ごとに数え直す(前の配信の数を新しい配信の名前で書かない)。声づくりの速さは残す。
   resetVoiceDiagForNewLive(_voiceDiag, Date.now());
   _voiceArrivalWindow = null;
@@ -1205,6 +1220,11 @@ function startVoicePrefetch(generation) {
  * @param {number} generation
  */
 async function playComeviewLightVoice(item, generation) {
+  if (!_voiceLightHealth.usable(Date.now())) {
+    notifyVoiceItemDropped(item);
+    _voiceDiag.engineMissingDropTotal = (Number(_voiceDiag.engineMissingDropTotal) || 0) + 1;
+    return;
+  }
   const text = buildMergedVoiceText(item, { maxChars: LIGHT_VOICE_MAX_CHARS });
   markVoicePhase('await_light');
   const started = await speakLightVoiceLine(_voiceLightSpeaker, text, String(item.userKey || ''), {
@@ -1217,13 +1237,24 @@ async function playComeviewLightVoice(item, generation) {
   });
   let err = '';
   try { err = String(_voiceLightSpeaker?.lastError?.() || ''); } catch { err = ''; }
+  if (text && (started || generation === _voiceGeneration)) {
+    _voiceLightHealth.note(started, Date.now());
+    if (!started && err) {
+      _voiceDiag.lightLastError = err;
+      _voiceDiag.lightErrorTotal = (Number(_voiceDiag.lightErrorTotal) || 0) + 1;
+    }
+    if (_voiceDiag.lightVoiceSilent !== _voiceLightHealth.silent()) {
+      _voiceDiag.lightVoiceSilent = _voiceLightHealth.silent();
+      updateVoiceLagNotice();
+    }
+  }
   if (!started || generation !== _voiceGeneration) {
     notifyVoiceItemDropped(item);
     _voiceDiag.engineMissingDropTotal = (Number(_voiceDiag.engineMissingDropTotal) || 0) + 1;
     if (err === 'not-allowed' && !_voiceDiag.lightVoiceBlocked) {
       // Chrome がクリック前の声を止めている。どこかをクリックしたら次の件からまた試す。
       _voiceDiag.lightVoiceBlocked = true;
-      const clear = () => { _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); };
+      const clear = () => { _voiceLightHealth.reset(); _voiceDiag.lightVoiceSilent = false; _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); };
       document.addEventListener('pointerdown', clear, { once: true, capture: true });
       updateVoiceLagNotice();
     }
@@ -1418,7 +1449,7 @@ async function drainVoiceQueue() {
             watchdog = setTimeout(() => {
               // ended/error が来ず安全網で打ち切った=本物の固着回避。観測して状態速報に出す。
               _voiceDiag.playbackTimeoutTotal += 1;
-              finish();
+              stop();
             }, Math.max(1000, ms));
           };
           const finish = () => {
@@ -1440,7 +1471,7 @@ async function drainVoiceQueue() {
             const dur = Number(audio.duration);
             if (Number.isFinite(dur) && dur > 0) armWatchdog((dur * 1000) / playbackRate + 1500);
           };
-          _voiceStopCurrent = () => {
+          const stop = () => {
             try {
               audio.pause();
             } catch {
@@ -1448,6 +1479,7 @@ async function drainVoiceQueue() {
             }
             finish();
           };
+          _voiceStopCurrent = stop;
           audio.addEventListener('ended', finish, { once: true });
           audio.addEventListener('error', finish, { once: true });
           audio.addEventListener('loadedmetadata', onMeta, { once: true });
@@ -1492,6 +1524,7 @@ async function drainVoiceQueue() {
       } catch {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
       }
+      if (generation !== _voiceGeneration) break;
       // v0.1.852 観測: 1件 発話完了。最終発話時刻と件数・現在の待機を記録して storage へ。
       _voiceDiag.spokenTotal += 1;
       _voiceDiag.lastSpokenBase = Date.now();
@@ -1656,7 +1689,8 @@ function enqueueVoiceTimelineItems(items) {
         text: item.kind === 'gift' ? body : String(item.text || body),
         name: String(item.nickname || ''),
         userId: String(item.userId || ''),
-        key: String(item.key || item.commentNo || '')
+        key: String(item.key || item.commentNo || ''),
+        emotes: item.emotes
       }, _liveId)
     };
     _voiceDiag.voiceEnqueuedTotal = (Number(_voiceDiag.voiceEnqueuedTotal) || 0) + 1; // v0.1.1776計器: 読む列に来た件数
@@ -2097,22 +2131,26 @@ async function showUserDetail(row) {
   //     時間切れのときは直近に描いた記録の行で出す(何も出ないより良い)。
   let rawRows = [];
   let partial = false;
+  const shownRows = shownRowsOfCurrentLive(() => _liveId, () => _lastCanonicalRows.concat(_tailRows));
   try {
-    rawRows = await runStorageOpWithTimeout(
+    const archive = await runStorageOpWithTimeout(
       () => readCanonicalComments(_liveId),
       USER_DETAIL_READ_TIMEOUT_MS
     );
+    rawRows = archive.rows;
+    partial = !archive.complete;
   } catch {
-    rawRows = combineCanonicalComeviewRows(_lastCanonicalRows, _tailRows);
     partial = true;
   }
+  if (partial) rawRows = combineCanonicalComeviewRows(rawRows, shownRows());
 
   const { rows, total, noneShown } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
   loading.remove();
   const countNote = document.createElement('div');
   countNote.className = 'cv-panel-note';
-  countNote.textContent = total
-    ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}${partial ? '(記録の読み込みが混んでいるため直近の分だけ)' : ''}`
+  countNote.textContent = partial
+    ? rows.length ? `読み込めた発言のうち ${rows.length} 件を表示しています` : '記録を読み込めませんでした。もう一度開いてください'
+    : total ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}`
     : noneShown ? '表示できる発言はありません' : buildNoSpeechNote(row);
   bodyEl.appendChild(countNote);
   const frag = document.createDocumentFragment();
@@ -2193,14 +2231,16 @@ function showNgPanel() {
  * コメント本体を POP の readAllCommentsForLive と同じ決まりで読む:
  *   IDB と チャンク/main を lib/mergeCommentDbRowsWithLocal.js で重ね(同じコメントは chrome.storage の行)、テールを足す。
  * @param {string} lv
- * @returns {Promise<Array<Record<string, unknown>>>}
+ * @returns {ReturnType<typeof readCanonicalCommentsWithTotal>}
  */
 async function readCanonicalComments(lv) {
-  return (await readCanonicalCommentsWithTotal(lv, 0)).rows;
+  return readCanonicalCommentsWithTotal(lv, 0);
 }
 
 /** 昔 IndexedDB を使った配信の IndexedDB の全件(もう書かれないので、件数と最新の行が同じあいだ使い回す) */
 const _canonicalDbCache = { key: '', rows: [] };
+/** 1分ごとの読み直しで、前に読んだ小分けを storage から写し直さない */
+const _reuseChunks = createChunkReuse();
 
 /**
  * readCanonicalComments と同じ行を、新しい側 recent 件だけ返す(recent=0 なら全件)。
@@ -2209,15 +2249,22 @@ const _canonicalDbCache = { key: '', rows: [] };
  *    件数がテールの分だけ「94 件」「0 件」へ落ちていた)
  * @param {string} lv
  * @param {number} recent
- * @returns {Promise<{ rows: Array<Record<string, unknown>>, total: number }>}
+ * @returns {Promise<{ rows: Array<Record<string, unknown>>, total: number, complete: boolean }>}
  */
 async function readCanonicalCommentsWithTotal(lv, recent) {
+  // 読めた行だけでも戻るので、各読み口が最後まで進んだかを表示用に覚える。
+  let dbComplete = true;
+  let localComplete = false;
+  let tailComplete = false;
   /** @param {(db: IDBDatabase) => Promise<any>} fn */
   const withDb = async (fn) => {
     if (!isCommentDbAvailable()) return null;
+    dbComplete = false;
     const db = await openCommentDb();
     try {
-      return await fn(db);
+      const result = await fn(db);
+      dbComplete = true;
+      return result;
     } finally {
       try {
         db.close();
@@ -2233,23 +2280,28 @@ async function readCanonicalCommentsWithTotal(lv, recent) {
     readDbRecentWithCount: async (n) =>
       (await withDb((db) => readRecentCommentsWithCountForLive(db, lv, n))) || { rows: [], total: 0 },
     readDbAll: () => withDb((db) => readAllCommentsFromDb(db, lv)),
-    readLocalRows: async () =>
-      (await readChunkedComments(lv, commentsStorageKey(lv), (keys) => chrome.storage.local.get(keys))).rows,
+    readLocalRows: async () => {
+      const result = await readChunkedComments(lv, commentsStorageKey(lv), _reuseChunks(lv, (keys) => chrome.storage.local.get(keys)));
+      localComplete = result.complete;
+      return result.rows;
+    },
     readTail: async () => {
       bag = (await chrome.storage.local.get([tKey, snapKey])) || {};
+      tailComplete = bag[tKey] == null || Array.isArray(bag[tKey]);
       return Array.isArray(bag[tKey]) ? bag[tKey] : [];
     },
-    dbCache: _canonicalDbCache
+    dbCache: _canonicalDbCache,
+    fold: _foldMemo.normalize
   });
   let rows = res.rows;
   // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
   rows = correctBeginBasedVposRowsForSnapshot(rows, bag[snapKey], lv);
-  return { rows, total: res.total };
+  return { rows, total: res.total, complete: dbComplete && localComplete && tailComplete };
 }
 
 function updateCommentCount() {
   const countEl = document.getElementById('cvCount');
-  if (countEl) countEl.textContent = `${_commentCount} 件`;
+  if (countEl) countEl.textContent = _canonicalReconciled ? `${_commentCount} 件` : _commentCount ? `一部 ${_commentCount} 件` : '—';
 }
 
 /**
@@ -2352,7 +2404,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
   const diff = domKeys.every((k) => k) ? diffComeviewTimeline(domKeys, items) : null;
 
   // ★何も変わっていない = 触らない(ここが効くとちらつきが消える)。
-  if (diff && !diff.reorderNeeded && diff.unchanged) return;
+  if (diff && !diff.reorderNeeded && diff.unchanged && items.length) return;
 
   // ★空になる場合は差分で描かない。空状態の <p>(「まだコメントもギフトもありません」)を
   //   出す責務は rebuildFullTimeline 側にあるので、そこへ倒す(空の白紙を作らない)。
@@ -2430,7 +2482,9 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   primeComeviewTopics(timeline, true);
   listEl.innerHTML = timeline.length
     ? timeline.map((item) => timelineRowHtml(item)).join('')
-    : '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>';
+    : _canonicalReconciled
+      ? '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>'
+      : '<p class="nl-support-timeline__empty">記録を読み込めませんでした。自動で再試行します</p>';
 
   const elements = Array.from(listEl.children).filter((element) =>
     element.matches('.nl-tl-row, .nl-tl-gift')
@@ -2600,6 +2654,7 @@ function savePin(row) {
 async function performFullRefresh(forceBottom) {
   if (!_liveId) return;
   const lv = _liveId;
+  if (!_canonicalReconciled) updateCommentCount();
   const tKey = tailStorageKey(lv);
   const giftKey = `nls_gift_events_${lv}`;
   const pinKey = comeviewPinStorageKey(lv);
@@ -2620,15 +2675,22 @@ async function performFullRefresh(forceBottom) {
         giftKey,
         pinKey,
         snapKey,
+        chunkIndexKey(lv),
         COMEVIEW_USER_NOTES_KEY,
         ...PROFILE_CACHE_KEYS
       ]),
       FULL_REFRESH_STORAGE_TIMEOUT_MS
     );
   } catch {
+    if (_liveId === lv && !_commentCount) {
+      _canonicalReconciled = false;
+      updateCommentCount();
+      if (!_renderedKeys.size) renderFullTimeline([], forceBottom);
+    }
     return;
   }
 
+  if (_liveId !== lv) return;
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
   setWatchSnapshot(bag[snapKey]);
@@ -2653,40 +2715,43 @@ async function performFullRefresh(forceBottom) {
     );
     comments = res.rows;
     canonicalTotal = res.total;
+    canonicalReadDone = res.complete;
   } catch {
+    canonicalReadDone = false;
+  }
+  if (_liveId !== lv) return;
+  // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
+  //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
+  const readRows = comments.length;
+  comments = comments.concat(pickCommentRowsNotIn(comments, _tailRows));
+  canonicalTotal += comments.length - readRows;
+  if (!canonicalReadDone && keepsShownOnPartialRead({ shown: _commentCount, shownComplete: _canonicalReconciled, readRows, total: canonicalTotal })) {
     // ★時間切れ(2026-12-05 遅い PC 計測): 一度でも全体を描けていれば、テールだけで描き直さない。
     //   テールだけで描くと件数が「94 件」「0 件」へ落ち、一覧も短くなる。前の件数と一覧を保ったまま
     //   新着は今までどおり差分で足し(下の flushDeferredHotSnapshots / 5秒ごとの確認)、次の整合で読み直す。
-    if (_canonicalReconciled && _liveId === lv) {
-      // いま読んだテールは「描いた」扱いにせず、新着の差分として足す(前のテールに戻して後で比べる)
-      if (!_deferredTailRows) _deferredTailRows = _tailRows;
-      if (!_deferredGiftRows) _deferredGiftRows = _giftRows;
-      _tailRows = prevTailRows;
-      _giftRows = prevGiftRows;
-      _lastReconcileAt = Date.now();
-      return;
-    }
-    comments = [];
-    canonicalTotal = 0;
-    canonicalReadDone = false;
+    // いま読んだテールは「描いた」扱いにせず、新着の差分として足す(前のテールに戻して後で比べる)
+    if (!_deferredTailRows) _deferredTailRows = _tailRows;
+    if (!_deferredGiftRows) _deferredGiftRows = _giftRows;
+    _tailRows = prevTailRows;
+    _giftRows = prevGiftRows;
+    _lastReconcileAt = Date.now();
+    return;
   }
-  // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
-  //   commentNo dedupe 付きで合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
-  const beforeTailMerge = comments.length;
-  comments = combineCanonicalComeviewRows(comments, _tailRows);
-  canonicalTotal += comments.length - beforeTailMerge;
   if (Object.keys(_profileCache).length) {
     comments = applyUserCommentProfileMapToEntries(comments, _profileCache).next;
   }
   const unfiltered = buildAllComeviewTimeline(comments, _giftRows);
   rememberUnfilteredTimeline(unfiltered, true);
   _lastCanonicalRows = comments;
+  _countedRows = null;
   const timeline = keepLatestComeviewTimelineItems(
     filterVisibleComeviewTimeline(unfiltered, _ngKeys, _hiddenSigs),
     TIMELINE_LIMIT
   );
   _commentCount = canonicalTotal;
-  _canonicalReconciled = true;
+  _countAtRead = canonicalTotal;
+  if (canonicalReadDone) _savedAtRead = savedRowCount(bag[chunkIndexKey(lv)]);
+  _canonicalReconciled = canonicalReadDone;
   // v0.1.1804: 初回以外は、この全量描画で初めて出る新しいコメントも読む(下の既出登録より先に拾う)。
   const refreshVoiceItems = _initialVoicesPrimed
     ? pickRefreshVoiceItems(timeline, _seenCommentNos, Date.now(), VOICE_STALE_MS_NORMAL)
@@ -2769,10 +2834,10 @@ function processHotSnapshots(nextTail, nextGifts) {
   // v0.1.679: スナップショット差分のあとに「経路を跨いだ既出」を遮断する。
   //   コメント=commentNo(テール/IDB/再キャプチャで唯一安定)・ギフト=内容sig±90秒。
   //   capturedAt 違いの再キャプチャ複製や、整合リフレッシュ済み行の再appendを防ぐ。
-  const addedComments = filterUnseenComeviewComments(
-    pickAppendedComeviewSnapshotRows(fixTailTimes(_tailRows), tail, 'comment'),
-    _seenCommentNos
-  );
+  const prevTail = fixTailTimes(_tailRows);
+  const appendedToTail = pickAppendedComeviewSnapshotRows(prevTail, tail, 'comment');
+  if (appendedToTail.length) _countedRows ||= createCountedCommentRows(_lastCanonicalRows);
+  const addedComments = filterUnseenComeviewComments(_countedRows?.takeNew(appendedToTail) ?? [], _seenCommentNos);
   const addedGifts = pickUnseenComeviewGifts(
     pickAppendedComeviewSnapshotRows(_giftRows, gifts, 'gift'),
     _seenGiftAtBySig
@@ -2810,12 +2875,27 @@ async function flushDeferredHotSnapshots() {
   processHotSnapshots(tail, gifts);
 }
 
+/** @param {any} index 本体の目次 */
+const savedRowCount = (index) => Number(index?.total) || 0;
+
 async function pollHotSnapshots() {
   if (_paused || document.hidden || !_liveId || _fullRefreshRunning) return;
   const tKey = tailStorageKey(_liveId);
   const giftKey = `nls_gift_events_${_liveId}`;
+  const indexKey = chunkIndexKey(_liveId);
   try {
-    const bag = await chrome.storage.local.get([tKey, giftKey]);
+    const bag = await chrome.storage.local.get([tKey, giftKey, indexKey]);
+    if (
+      isFarBehindSavedRows({
+        savedNow: savedRowCount(bag[indexKey]),
+        savedAtRead: _savedAtRead,
+        addedSinceRead: _commentCount - _countAtRead,
+        shown: _commentCount
+      })
+    ) {
+      await requestFullRefresh();
+      return;
+    }
     processHotSnapshots(
       Array.isArray(bag[tKey]) ? bag[tKey] : [],
       bag[giftKey]
@@ -3281,6 +3361,7 @@ function applyCreditBadge() {
 }
 
 async function main() {
+  updateCommentCount();
   if (isObsMode()) document.body.classList.add('is-obs');
   applyCreditBadge();
   const urlLiveId = resolveLiveIdFromUrl();

@@ -7,6 +7,7 @@ import {
   getYtStreamCommentsByVideoId,
   scanYtCommentsByVideoIdPrefix,
   deleteOldestYtCommentsOfVideo,
+  resetYtCommentsDb,
 } from './ytIdbStore.js';
 import {
   VIDEO_ARCHIVE_KEY_PREFIX,
@@ -14,7 +15,13 @@ import {
   VIDEO_ARCHIVE_PRUNE_TO,
   isVideoArchiveKey,
   planVideoArchivePrune,
+  archiveJobForStoredVideoCard,
 } from '../../src/lib/videoWatch/videoCommentArchive.js';
+import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { isVideoRecordingAllowed } from '../../src/extension/recordingConsentGate.js';
+
+/** 控えの鍵からサービス。ニコニコ動画(sm/so/nm)だけニコ生の横の欄のスイッチ、ほかは他サービス版のスイッチ @param {string} key */
+const archivePlatformOfKey = (key) => (/^vc:(?:sm|so|nm)\d+$/.test(String(key)) ? 'niconico' : '');
 
 /** 書く順番待ち(1 本ずつ。ライブの記録の順番待ちとは別なので、ライブの保存を待たせない) */
 let chain = Promise.resolve();
@@ -27,6 +34,9 @@ const seenByKey = new Map();
 
 /** 計器: 最後に控えた/消した様子(デバッグ用・メモリだけ) */
 export const videoCommentArchiveDiag = { lastKey: '', lastAdded: 0, lastTotal: 0, lastDropped: 0, lastTrimmed: 0, lastError: '' };
+
+/** 1 回の失敗で控えを空のままにしない。切れたつながりは開き直して、同じ行をこの場で書き直す */
+const ARCHIVE_WRITE_ATTEMPTS = 3;
 
 /**
  * @param {string} key
@@ -60,6 +70,7 @@ async function writeArchive(key, rows, limits) {
 
 /**
  * 控えに足す(新しい番号の分だけ)。順番待ちに入れて、すぐ返る。失敗しても視聴・ライブの記録は止めない。
+ * 横の欄で記録を OFF にしている間(同意の前も)は控えない。順番待ちの中で見るので、OFF にした後に届いた分も書かない。
  * @param {string} key videoArchiveKey の鍵('vc:…')
  * @param {any[]} rows videoArchiveRowsFromRecordRows の行
  * @param {{ cap?: number, target?: number }} [limits] 試験用(省くと決まりの 20,000 / 18,000)
@@ -67,6 +78,18 @@ async function writeArchive(key, rows, limits) {
  */
 export function queueVideoCommentArchive(key, rows, limits = {}) {
   if (!isVideoArchiveKey(key) || !Array.isArray(rows) || !rows.length) return chain;
+  // 届いたときと書くときの両方で ON のときだけ控える(OFF の間に届いた分を、あとで ON に戻してから書かない)
+  const allowedOnArrival = isVideoRecordingAllowed(archivePlatformOfKey(key));
+  chain = chain.then(async () => {
+    if (!(await allowedOnArrival)) return;
+    if (!(await isVideoRecordingAllowed(archivePlatformOfKey(key)))) return;
+    await writeFreshArchiveRows(key, rows, limits);
+  });
+  return chain;
+}
+
+/** @param {string} key @param {any[]} rows @param {{ cap?: number, target?: number }} limits */
+async function writeFreshArchiveRows(key, rows, limits) {
   let seen = seenByKey.get(key);
   if (!seen) {
     seen = new Map();
@@ -79,32 +102,71 @@ export function queueVideoCommentArchive(key, rows, limits = {}) {
     const hadIcon = s.get(String(r.commentId));
     return hadIcon === undefined || (!hadIcon && !!r.iconUrl);
   });
-  if (!fresh.length) return chain;
+  if (!fresh.length) return;
   for (const r of fresh) s.set(String(r.commentId), !!r.iconUrl);
-  chain = chain
-    .then(() => writeArchive(key, fresh, limits))
-    .catch((err) => {
-      // 書けなかった分は次の知らせで書き直す
-      for (const r of fresh) s.delete(String(r.commentId));
-      videoCommentArchiveDiag.lastError = String(err && /** @type {any} */ (err).message || err).slice(0, 120);
-    });
-  return chain;
+  let lastErr = null;
+  for (let attempt = 0; attempt < ARCHIVE_WRITE_ATTEMPTS; attempt += 1) {
+    try {
+      await writeArchive(key, fresh, limits);
+      videoCommentArchiveDiag.lastError = '';
+      return;
+    } catch (err) {
+      lastErr = err;
+      // 切れたつながりのままだと、書き直しも全部失敗する。つながりはライブの記録の読み出しと共用なので、ほかの失敗では最後の1回の前だけ
+      if (/** @type {any} */ (err)?.name === 'InvalidStateError' || attempt === ARCHIVE_WRITE_ATTEMPTS - 2) resetYtCommentsDb();
+    }
+  }
+  // この場で書けなかった分は次の知らせで書き直す。視聴・ライブの記録は止めない
+  for (const r of fresh) s.delete(String(r.commentId));
+  videoCommentArchiveDiag.lastError = String(lastErr && /** @type {any} */ (lastErr).message || lastErr).slice(0, 120);
 }
 
 /**
- * 控えを読む(古い順)。控えが無い・読めないときは []。
+ * 控えの行。vrec: に行があればそちら(カードの印だけは除く)。無ければ vc:。
+ * 読めなかったときは投げる(空と取り違えない)。
+ * @param {string} key
+ * @returns {Promise<any[]>}
+ */
+async function loadArchiveRows(key) {
+  const recorded = await getYtStreamCommentsByVideoId(key.replace(/^vc:/, 'vrec:'));
+  if (recorded.length) return recorded.filter(r => r.id !== '__video_card__');
+  return getYtStreamCommentsByVideoId(key);
+}
+
+/**
+ * 裏方の再起動で順番待ちが消えても、storage に残っているカードをこの鍵だけ控えへ書き直す。
+ * 別の動画のカードは混ぜない。storage が無い・読めないときは何もしない。
+ * @param {string} key
+ */
+async function backfillArchiveFromStoredCards(key) {
+  const area = globalThis.chrome?.storage?.local;
+  if (!area) return;
+  const nowMs = Date.now();
+  for (const storageKey of [KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]) {
+    let bag;
+    try {
+      bag = await area.get(storageKey); // get だけ取り出して呼ぶと Chrome は Illegal invocation で投げる
+    } catch {
+      continue;
+    }
+    const wrap = bag && typeof bag === 'object' ? bag[storageKey] : null;
+    const got = archiveJobForStoredVideoCard(wrap, { nowMs });
+    if (got && got.key === key) await queueVideoCommentArchive(got.key, got.rows);
+  }
+}
+
+/**
+ * 控えを読む(古い順)。控えが無いときだけ []。読めなかったときは投げる(0件と取り違えると、直近だけのレポートが黙ってできる)。
+ * vc: が空なら、storage に残った同じ動画のカードを書き直してから読み直す。
  * @param {string} key
  * @returns {Promise<any[]>}
  */
 export async function readVideoCommentArchive(key) {
   if (!isVideoArchiveKey(key) && !/^vrec:(?:lv[0-9]+|(?:sm|so|nm)[0-9]+)$/.test(key)) return [];
   await chain.catch(() => {});
-  try {
-    const recorded = await getYtStreamCommentsByVideoId(key.replace(/^vc:/, 'vrec:'));
-    if (recorded.length) return recorded.filter(r => r.id !== '__video_card__');
-    const rows = await getYtStreamCommentsByVideoId(key);
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
-  }
+  const first = await loadArchiveRows(key);
+  if (first.length || !isVideoArchiveKey(key)) return first;
+  await backfillArchiveFromStoredCards(key);
+  await chain.catch(() => {});
+  return loadArchiveRows(key);
 }

@@ -7,6 +7,7 @@ import {
   toInstantPushDisplayEntry,
   toInstantPushWireRow,
   mergeInstantPushBuffer,
+  retainSentAtForBufferedRows,
   composeDisplayEntriesWithInstantPush,
   computeInstantPushGapAverage
 } from './instantCommentPush.js';
@@ -302,5 +303,13 @@ describe('v0.1.1815: 確定済み一覧のキー集合の使い回しは結果�
     const out = mergeInstantPushBuffer(empty, [{ commentNo: '1' }], []);
     expect(out).toEqual([]);
     expect(out).not.toBe(empty);
+  });
+});
+
+describe('retainSentAtForBufferedRows', () => {
+  it('バッファから落ちたコメント番号の送信時刻を残さない', () => {
+    const sentAt = new Map([['1', 10], ['2', 20], ['3', 30]]);
+    retainSentAtForBufferedRows(sentAt, [{ commentNo: '3', text: '新しい' }]);
+    expect([...sentAt.keys()]).toEqual(['3']);
   });
 });

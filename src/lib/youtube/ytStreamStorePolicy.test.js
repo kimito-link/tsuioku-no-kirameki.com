@@ -8,6 +8,7 @@ import {
   createYtStreamIncrementalState,
   applyYtStreamIncrementalItems,
 } from './ytStreamStorePolicy.js';
+import { slimSummaryForStorage } from './ytSplitPersist.js';
 
 describe('buildYtCommentPrimaryKey', () => {
   it('videoId と commentId から一意の複合主キーを作る', () => {
@@ -182,6 +183,29 @@ describe('mergeYtStreamSummary: 取り違えた live を動画へ戻す', () => 
   it('種類の付かない知らせでも、チャットを記録済みなら live のまま', () => {
     const m = mergeYtStreamSummary({ ...poisoned, itemCount: 3 }, { videoId: 'PqJNc9KVIZE', slotViewCount: 30_559_882 }, 1_700_500_000_000);
     expect(m.contentKind).toBe('live');
+  });
+});
+
+describe('mergeYtStreamSummary: リプレイのチャットを読めた動画はアーカイブ', () => {
+  const VID = 'archive0001';
+  const video = { videoId: VID, contentKind: 'video', slotViewCount: 12345 };
+  const read = { videoId: VID, itemCount: 450, chatReplay: true };
+  it('「動画」と保存されていても live_replay に直し、そのあとの「動画」の知らせでも戻さない', () => {
+    let s = mergeYtStreamSummary(null, video, 1000);
+    expect(s.contentKind).toBe('video');
+    s = mergeYtStreamSummary(s, read, 2000);
+    expect(s.contentKind).toBe('live_replay');
+    expect(mergeYtStreamSummary(s, video, 3000).contentKind).toBe('live_replay');
+    expect(mergeYtStreamSummary(s, { ...video, isLive: false, isLiveContent: false }, 3000).contentKind).toBe('live_replay');
+    expect(mergeYtStreamSummary(s, { videoId: VID, contentKind: 'live', isLive: true }, 3000).contentKind).toBe('live');
+  });
+  it('件数があるだけ(リプレイを読んだ証拠なし)の動画は、動画のまま', () => {
+    const s = mergeYtStreamSummary(mergeYtStreamSummary(null, video, 1000), { videoId: VID, itemCount: 12 }, 2000);
+    expect(s.contentKind).toBe('video');
+    expect(s.chatReplay).toBeUndefined();
+  });
+  it('保存用に小さくしても印を落とさない', () => {
+    expect(slimSummaryForStorage(mergeYtStreamSummary(null, read, 1000))?.chatReplay).toBe(true);
   });
 });
 

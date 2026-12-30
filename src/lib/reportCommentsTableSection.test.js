@@ -50,6 +50,33 @@ describe('reportCommentsTableSection', () => {
     expect(html).not.toContain('nlReportCsvData');
     expect(html).not.toContain('SHOULD-NOT-APPEAR');
     expect(html).not.toContain('nl-report-comments-overflow-v1');
+    // もう無い書き出しへは案内しない
+    expect(html).not.toContain('JSON/マーケ分析の CSV');
+  });
+
+  it('heavy 閾値超えでも、小分けに作った全件 CSV の元データ(allCommentsCsvJson)があれば同じボタンで出す', () => {
+    const n = HTML_REPORT_HEAVY_COMMENT_THRESHOLD + 50;
+    const comments = Array.from({ length: n }, (_, i) => ({ commentNo: String(i + 1), userId: '1', text: `c-${i}`, capturedAt: 1 }));
+    const html = buildReportCommentsTableSectionHtml({
+      comments,
+      formatDateTime,
+      reportCommentsCsv: 'SHOULD-NOT-APPEAR',
+      allCommentsCsvJson: '{"v":1,"all-rows":[]}',
+      csvFilename: 'tsuioku-comments-lv9.csv'
+    });
+    expect(html).toContain('id="nlReportCsvDownloadBtn"');
+    // CSV の字のままの <pre> ではなく、小さな JSON と、押したときに組み立てる script
+    expect(html).not.toContain('nlReportCsvData');
+    expect(html).toContain('<script type="application/json" id="nlReportCsvRows">{"v":1,"all-rows":[]}</script>');
+    expect(html).toContain('a.download="tsuioku-comments-lv9.csv"');
+    expect(html).not.toContain('SHOULD-NOT-APPEAR');
+    expect(html).toContain(`全 ${n} 件は「CSV をダウンロード」で取り出せます。`);
+    expect(html).not.toContain('展開ボタン対象外');
+    // 2,500 件以下では使わない(出力は前と同じ)
+    const small = (extra) => buildReportCommentsTableSectionHtml({ comments: comments.slice(0, 100), formatDateTime, reportCommentsCsv: 'csv-body', ...extra });
+    expect(small({ allCommentsCsvJson: 'IGNORED', csvFilename: 'x.csv' })).toBe(small({}));
+    expect(small({})).toContain('<pre id="nlReportCsvData" hidden>csv-body</pre>');
+    expect(small({})).not.toContain('nlReportCsvRows');
   });
 
   it('ギフトなどの行が混ざると、コメントの件数と分けて書く(ほかの章の件数と見比べられる)', () => {

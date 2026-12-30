@@ -22,6 +22,7 @@ import { normalizeKokenRankingResponse } from './kokenContributionRankingApi.js'
 import { normalizeNicoadRankingResponse } from './nicoadContributionRankingApi.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
 import { safeHttpUrl } from './htmlText.js';
+import { JST_OFFSET_MS } from './kouhaku/time.js'; // 日本時間の時差は正本を使う(reportCommentsCsv.js と同じ)
 // ★匿名(184)の見せ方も既存の正本を呼ぶ(「匿名NNN」と似顔絵をここで作り直さない)。
 import { nicoUserPageUrl, anonymousDisplayLabel } from './nicoUserPage.js';
 import { noteFaceName } from './letterFace.js';
@@ -72,6 +73,33 @@ export function jstClock(sec) {
   } catch {
     return '';
   }
+}
+
+/**
+ * UNIX 秒 → 配信カードに書く時刻。今日(日本時間)なら "HH:MM"(jstClock と同じ)、ほかの日は "12/27 23:59"、
+ * 年が違えば "2025/12/20 22:30"。
+ * ★貼った URL で前の日の配信を開くと「■ 22:30 終了」「この配信は 22:30 に終わっています」が今日の時刻に読めた
+ *   (?lv= は何日前の配信でも出せる・api/live-ranking.js の collectSingle)。年の書き方は totalPeriodNote.js の「2026/12/13」に合わせる。
+ * @param {unknown} sec
+ * @param {number} nowMs 見ている今(読めなければ jstClock と同じ HH:MM だけ)
+ * @returns {string}
+ */
+export function jstWhen(sec, nowMs) {
+  const clock = jstClock(sec);
+  const now = Number(nowMs);
+  if (!clock || !Number.isFinite(now) || now <= 0) return clock;
+  const day = jstYmd(Number(sec) * 1000);
+  const today = jstYmd(now);
+  if (!day || !today) return clock;
+  if (day.y === today.y && day.m === today.m && day.d === today.d) return clock;
+  return day.y === today.y ? `${day.m}/${day.d} ${clock}` : `${day.y}/${day.m}/${day.d} ${clock}`;
+}
+
+/** @param {number} ms @returns {{ y: number, m: number, d: number } | null} 日本時間の年月日 */
+function jstYmd(ms) {
+  const t = new Date(ms + JST_OFFSET_MS);
+  if (!Number.isFinite(t.getTime())) return null;
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
 
 /**

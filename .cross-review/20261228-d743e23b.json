@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "d743e23b426fa3bcf62e856be3ed6f26e426ab28",
+  "base": "9565947b5950aa33056ca7e17728c421c7b95960",
+  "at": "2026-12-28T09:00:40+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析の「見かけなかった人」の最後に来た日に年、途中から開いた24時間超えの配信の「記録にありません」の時間に日付を付ける",
+  "why": "1年以上前の来訪が最近に読め、長い配信ではどの日の何時が空いているか読めなかった",
+  "focus": "年の基準(今回の最初の時刻・無ければ過去でいちばん新しい時刻)・日本時間の年・24時間ちょうどは時刻だけ・同じ年/24時間以内の出力が変わらないこと",
+  "files": [
+    ".pending-changelog/report-old-dates-year-day.md",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReportOldDates.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

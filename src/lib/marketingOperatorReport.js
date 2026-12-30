@@ -4,6 +4,7 @@
  * 同じ順で出し、埋まらない章は落とす。記録とページ DOM に無い数字は作らない。
  */
 
+import { isBackfilledComment } from './commentBeforeOpen.js';
 import { NAME_UNKNOWN_LABEL } from './nicoUserPage.js';
 import { toEpochMs } from './timeAuthority.js';
 import { JST_OFFSET_MS, jstParts } from './kouhaku/time.js';
@@ -38,6 +39,7 @@ import { isKickSlug } from './kick/kickChatParse.js';
 import { sumCommentLikes } from './likeText.js';
 import { supportArrivalLabel } from './platform/supportArrival.js';
 import { giftRowUnits } from './youtube/ytMembershipGift.js';
+import { currencyUnit, reportMoneyText } from './reportMoneyText.js';
 
 
 /** 前向きなコメントの章に並べる常連さんの数。 */
@@ -242,7 +244,7 @@ export function officialEstimatesForOperator(platformId, comments, extra = {}) {
       : [])
     : formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(id, comments));
   for (const item of viewer) {
-    const text = String(item.text || '').trim();
+    const text = reportMoneyText(item.text).trim();
     if (!text || text === '—' || text === '-') continue;
     if (!/[0-9]/.test(text)) continue;
     out.push({
@@ -256,7 +258,7 @@ export function officialEstimatesForOperator(platformId, comments, extra = {}) {
   }
   if (STREAMER_TAKE_HOME_PLATFORMS.includes(/** @type {any} */ (id))) {
     const th = formatStreamerTakeHomeDisplay(id, estimateStreamerTakeHomeFromComments(id, comments));
-    const text = String(th?.text || '').trim();
+    const text = reportMoneyText(th?.text).trim();
     if (th && text && text !== '—' && /[0-9]/.test(text)) {
       out.push({
         key: 'estimatedStreamerTakeHome',
@@ -301,11 +303,13 @@ export function commentPeakBuckets(comments, opts = {}) {
   const span = Math.max(1, Math.ceil((max - min + 1) / bucketMs));
   const n = Math.min(span, cap);
   const width = Math.max(bucketMs, Math.ceil((max - min + 1) / n));
+  // 24時間を超える配信(耐久・年越し)は、時刻だけだと1日目と2日目の山が同じ名前になる。日付を付ける。
+  const label = max - min > DAY_MS ? formatDayClock : formatClock;
   /** @type {{ startAt: number, count: number, label: string }[]} */
   const buckets = [];
   for (let i = 0; i < n; i += 1) {
     const startAt = min + i * width;
-    buckets.push({ startAt, count: 0, label: formatClock(startAt) });
+    buckets.push({ startAt, count: 0, label: label(startAt) });
   }
   for (const at of times) {
     let i = Math.floor((at - min) / width);
@@ -325,12 +329,30 @@ function formatClock(ms) {
   return `${p(j.hour)}:${p(j.minute)}`;
 }
 
+const DAY_MS = 24 * 60 * 60_000;
+
+/** 「12/31 21:00」(日本時間)。 @param {number} ms */
+function formatDayClock(ms) {
+  const clock = formatClock(ms);
+  if (!clock) return '';
+  const j = jstParts(new Date(ms));
+  return `${j.month}/${j.day} ${clock}`;
+}
+
 /** @param {number} ms */
 function formatDay(ms) {
   const d = new Date(ms);
   if (!Number.isFinite(d.getTime())) return '';
   const j = jstParts(d);
   return `${j.month}月${j.day}日`;
+}
+
+/** 「1月10日」。refMs(今回の配信)と日本時間の年が違うときだけ「2025年1月10日」。 @param {number} ms @param {number} refMs */
+function formatDayWithYear(ms, refMs) {
+  const day = formatDay(ms);
+  if (!day || !(refMs > 0)) return day;
+  const y = jstParts(new Date(ms)).year;
+  return y === jstParts(new Date(refMs)).year ? day : `${y}年${day}`;
 }
 
 /** 「いつも来てくれる人」とみなす、過去の配信に書いてくれた回数の下限。 */
@@ -357,19 +379,24 @@ export function findMissedRegulars(input) {
   const bUid = String(input?.broadcasterUserId || '').trim();
   /** @type {Set<string>} */
   const seen = new Set();
+  // 「最後は」の年の基準。今回の記録の最初の時刻(無ければ過去の記録でいちばん新しい時刻)
+  let refMs = 0;
   for (const c of Array.isArray(input?.currentComments) ? input.currentComments : []) {
     const u = uidOf(c);
     if (u) seen.add(u);
     const raw = String(c?.userId || '').trim();
     if (raw) seen.add(raw);
+    const at = capturedAtOf(c);
+    if (at && (!refMs || at < refMs)) refMs = at;
   }
+  let newestPastMs = 0;
   /** @type {Map<string, { uid: string, name: string, login: string, avatarUrl: string, lids: Set<string>, pastComments: number, lastSeenMs: number }>} */
   const byUid = new Map();
   for (const b of Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : []) {
     const lid = String(b?.liveId || '').trim().toLowerCase();
     if (!lid || lid === current) continue;
     for (const c of Array.isArray(b?.comments) ? b.comments : []) {
-      if (c?.isCreator === true) continue;
+      if (c?.isCreator === true || isMarketingSupportRow(c)) continue;
       const uid = uidOf(c);
       if (!uid || (bUid && uid === bUid) || isBroadcastScopedPersonRow(c)) continue;
       let row = byUid.get(uid);
@@ -380,6 +407,7 @@ export function findMissedRegulars(input) {
       row.lids.add(lid);
       row.pastComments += 1;
       const at = capturedAtOf(c);
+      if (at > newestPastMs) newestPastMs = at;
       if (at > row.lastSeenMs) {
         row.lastSeenMs = at;
         if (nameOf(c)) row.name = nameOf(c);
@@ -406,7 +434,8 @@ export function findMissedRegulars(input) {
       pastBroadcasts: r.lids.size,
       pastComments: r.pastComments,
       lastSeenMs: r.lastSeenMs,
-      lastSeenText: r.lastSeenMs ? formatDay(r.lastSeenMs) : '',
+      // 1年以上前の人が「最後は 1月10日」と最近来たように読めないよう、今回と年が違えば年を付ける
+      lastSeenText: r.lastSeenMs ? formatDayWithYear(r.lastSeenMs, refMs || newestPastMs) : '',
     })),
   };
 }
@@ -604,7 +633,9 @@ export function buildOperatorReportModel(input) {
   const support = comments.filter((c) => isGiftRow(c));
   const past = Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : [];
   const basis = judgeNewVsRepeatBasis(past.length);
-  const pastIndex = basis.ok ? indexPastUsers(/** @type {any} */ (past), liveId) : new Map();
+  const pastIndex = basis.ok ? indexPastUsers(past.map((b) => ({
+    liveId: b?.liveId, comments: speechCommentsForMarketing(b?.comments)
+  })), liveId) : new Map();
 
   /** @type {Map<string, { uid: string, name: string, avatarUrl: string, comments: any[], comparable: boolean, returning: boolean, pastBroadcasts: number, pastComments: number, giftRows: any[], raidRows: any[] }>} */
   const people = new Map();
@@ -769,8 +800,9 @@ export function buildOperatorReportModel(input) {
   // 2026-12-17: 動画・録画は 1 日に収まっていても「何時ごろ」は読んだ時刻で、意味がない。日で出す。
   const useDayBuckets = isVideo;
   const peaks = useDayBuckets ? dayPeakBuckets(speechTimes) : commentPeakBuckets(speech);
+  const silentSpan = useDayBuckets ? null : silentSpanBeforeOpen(speech);
   const peakNote = peaks.length
-    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length)
+    ? peakSummary(peaks, useDayBuckets, speech.length > speechTimes.length, silentSpan)
     : '';
 
   const related = input?.relatedChip && (input.relatedChip.videos?.length || input.relatedChip.chipLabels?.length)
@@ -1058,8 +1090,8 @@ export function buildOperatorReportModel(input) {
     useDayBuckets ? 'コメントが集まった日' : 'コメントが集まった時間',
     isVideo
       ? '画面に出ていたコメントの、おおよその投稿日です（「3日前」などの表示から換算することがあります）。'
-      : 'このPCがコメントを受け取った時刻です。',
-    { buckets: peaks, note: peakNote, concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
+      : 'コメントが書かれた時刻です。分からないものは、このPCが受け取った時刻です。',
+    { buckets: peaks, note: [peakNote, silentSpanNote(silentSpan, peaks)].filter(Boolean).join(' '), concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
     peaks.length === 0,
   );
 
@@ -1130,7 +1162,7 @@ function summarizeGiftRows(rows, giftWord) {
     return `${giftWord} ${amount.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
   }
   if (amounts.size > 1) {
-    // ¥1,000 と $5 を足して「1,005 USD」にしない。全部を円に直せるときだけ、人の表(viewerBehavior.js)と同じ「約¥」で出す
+    // ¥1,000 と $5 を足して「1,005 USD」にしない。全部を円に直せるときだけ、「約5,000円」の形で出す
     let yen = 0;
     for (const [cur, amount] of amounts) {
       const rate = jpyPerCurrencyUnit(cur);
@@ -1140,7 +1172,7 @@ function summarizeGiftRows(rows, giftWord) {
       }
       yen += amount * rate;
     }
-    if (yen > 0) return `${giftWord} 約¥${Math.round(yen).toLocaleString('ja-JP')}`;
+    if (yen > 0) return `${giftWord} 約${Math.round(yen).toLocaleString('ja-JP')}円`;
   }
   return `${giftWord} ${Math.max(count, rows.length).toLocaleString('ja-JP')}件`;
 }
@@ -1160,19 +1192,6 @@ function giftSortKey(rows, _view) {
     else n += giftRowUnits(r);
   }
   return n;
-}
-
-/** @param {string} cur @param {any} view */
-function currencyUnit(cur) {
-  if (cur === 'JPY' || cur === '¥' || cur === '￥') return '円';
-  if (cur === 'BITS') return ' Bits';
-  if (cur === 'KICKS') return ' KICKs';
-  if (cur === 'SRPT') return 'pt';
-  if (cur === 'MXCOIN' || cur === 'TTCOIN') return 'コイン';
-  if (cur === 'TCSCORE') return 'スコア';
-  if (cur === 'WWITEM') return '個';
-  if (cur === 'WWPT') return '点';
-  return cur ? ` ${cur}` : '';
 }
 
 function buildGiftCards({ support, giftWord, view: _view, officialGiftPts, estimates }) {
@@ -1250,7 +1269,42 @@ function dayPeakBuckets(comments) {
   return out;
 }
 
-function peakSummary(buckets, useDay, hasUntimed) {
+/** 開く前の空きがこれより長いときだけ、読んでいない時間があるかもしれないと言う(山の1本と同じ幅) */
+const SILENT_SPAN_MIN_MS = 15 * 60_000;
+
+/**
+ * 途中から開いた配信は、開く前の分を配信の最初から順に読み足す(skipVoice の行)。読み終わる前に作ったレポートでは、
+ *   読み足した最後の行と、開いてから届いた最初の行のあいだが空く。その空きの始まりと終わり。無ければ null。
+ * @param {readonly any[]} comments
+ * @returns {{ fromMs: number, toMs: number } | null}
+ */
+export function silentSpanBeforeOpen(comments) {
+  let toMs = Infinity;
+  for (const c of comments) {
+    const at = isBackfilledComment(c) ? 0 : capturedAtOf(c);
+    if (at && at < toMs) toMs = at;
+  }
+  if (toMs === Infinity) return null;
+  let fromMs = 0;
+  for (const c of comments) {
+    const at = isBackfilledComment(c) ? capturedAtOf(c) : 0;
+    if (at < toMs && at > fromMs) fromMs = at;
+  }
+  return fromMs && toMs - fromMs >= SILENT_SPAN_MIN_MS ? { fromMs, toMs } : null;
+}
+
+/**
+ * @param {{ fromMs: number, toMs: number } | null} span
+ * @param {readonly { label: string }[]} buckets 山。24時間を超える記録では山の名前に日付が付く(commentPeakBuckets)。同じ書き方にそろえる
+ */
+function silentSpanNote(span, buckets) {
+  if (!span) return '';
+  const clock = buckets[0]?.label.includes('/') ? formatDayClock : formatClock;
+  return `${clock(span.fromMs)}〜${clock(span.toMs)} のコメントは記録にありません。途中から開いた配信では、開く前の分をまだ読み終えていないことがあります。`;
+}
+
+/** @param {{ fromMs: number, toMs: number } | null} [silentSpan] */
+function peakSummary(buckets, useDay, hasUntimed, silentSpan = null) {
   if (!buckets.length) return '';
   // 山が1つだけの記録では、その1つに全部が入る。「いちばん多い」と比べる相手がいない。
   if (buckets.length === 1) {
@@ -1266,9 +1320,12 @@ function peakSummary(buckets, useDay, hasUntimed) {
   if (!top || top.count <= 0) return '';
   const second = buckets.slice().sort((a, b) => b.count - a.count)[1];
   const unit = useDay ? '' : 'ごろ';
-  let s = `いちばん多いのは ${top.label}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
+  // 記録の無い時間から始まる山は、最初のコメントの時刻で呼ぶ
+  const clock = buckets[0].label.includes('/') ? formatDayClock : formatClock; // 山の名前と同じ書き方
+  const at = (b) => (silentSpan && b.startAt > silentSpan.fromMs && b.startAt < silentSpan.toMs ? clock(silentSpan.toMs) : b.label);
+  let s = `${silentSpan ? '記録にある中で' : ''}いちばん多いのは ${at(top)}${unit}（${top.count.toLocaleString('ja-JP')}件）です。`;
   if (second && second.count > 0 && second !== top) {
-    s += ` 次は ${second.label}${unit}（${second.count.toLocaleString('ja-JP')}件）です。`;
+    s += ` 次は ${at(second)}${unit}（${second.count.toLocaleString('ja-JP')}件）です。`;
   }
   return s;
 }

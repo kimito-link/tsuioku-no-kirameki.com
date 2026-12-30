@@ -167,6 +167,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       ...(posted > 0 && (c.postedAtKnown === true || isAgeText(timeText)) ? { postedAtKnown: true } : {}),
       // 本文の中の動画の時刻(「1:03」)。席では投稿の時期より先に出す
       ...(Array.isArray(c.timeMarks) && c.timeMarks.length ? { timeMarks: c.timeMarks.slice(0, 5) } : {}),
+      ...(Array.isArray(c.emotes) && c.emotes.length ? { emotes: c.emotes.slice(0, 40) } : {}),
       kind: 'text',
       skipVoice: true,
       videoComment: true,
@@ -184,6 +185,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
         paid: true,
         giftName: String(c.giftName || ''),
         amount: Number(c.amount) > 0 ? Number(c.amount) : 0,
+        ...(Number(c.giftCount) > 1 ? { giftCount: Number(c.giftCount) } : {}),
       } : {}),
       // 2026-12-06(りんく「顔に その人のコメントへの反応(いいね数・返信数)を出す」): 記録の箱へもページが出した数をそのまま残す。
       //   落としていたため、箱から戻した横の欄では全員 👍0・💬0 になり顔のバッジが出なかった(実ページで 318 人とも 0)

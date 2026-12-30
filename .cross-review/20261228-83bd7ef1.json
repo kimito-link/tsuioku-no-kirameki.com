@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "83bd7ef13bcf6d52f42c8cf761c3fc0eb23b316c",
+  "base": "f1f62f87b65aa1399962d4086114b879c11bbcfc",
+  "at": "2026-12-28T16:32:16+00:00",
+  "fixedBy": "claude",
+  "what": "メディアキットのコメント応援でギフト・サブスク・レイド・フォローの行を数えないようにした",
+  "why": "コメント7件とギフト1回の人が8件と出て、コメントの多い人より上に並んでいた",
+  "focus": "ニコ生の普通のコメントの数え方が変わらないか・常連の分母",
+  "files": [
+    ".pending-changelog/media-kit-comment-top-no-gifts.md",
+    "src/lib/mediaKitCommentTopSupportRows.test.js",
+    "src/lib/mediaKitStats.js",
+    "tests/e2e/media-kit-comment-top-support-rows.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -2,7 +2,7 @@
  * 紅白の順位を、当サイトの /api/kouhaku-ranking だけから描く。
  * ニコニコのページは取りに行かない。アイコンは返ってきた公開URLをブラウザが見る。
  */
-/* global document, location, fetch, navigator */
+/* global document, location, fetch, navigator, AbortSignal */
 (function () {
   'use strict';
   var BLANK_ICON = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/defaults/blank.jpg';
@@ -11,6 +11,13 @@
   var route = routeFromPath(location.pathname);
   var userId = route.userId;
   var endpoint = rankingEndpoint(route.eventId, userId);
+  // 1つの HTML を全部のイベントと人で使うので、正しい URL はここで付ける(HTML に書くと、どのページも同じ URL の写しに見える)。
+  if (/\/live\/event\//.test(location.pathname) && route.eventId) {
+    var canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = 'https://tsuioku-no-kirameki.com/live/event/' + route.eventId + '/' + (userId ? 'u/' + userId + '/' : '');
+    document.head.appendChild(canonical);
+  }
 
   function routeFromPath(pathname) {
     var event = String(pathname || '').match(/\/live\/event\/([a-z0-9-]{1,40})(?:\/u\/(\d{1,16}))?\/?$/);
@@ -117,6 +124,14 @@
     meta.appendChild(text);
   }
 
+  // 順位を出せないとき。見出しの下の「読み込み中…」も残さない
+  function renderMessage(text) {
+    var meta = document.getElementById('official-meta');
+    if (meta) meta.remove();
+    root.textContent = '';
+    root.appendChild(el('p', 'empty', text));
+  }
+
   // 終わったイベントは「いま支えている人」の下へ(/live/ だけ。順位ページには一覧が無い)
   function moveEndedBelowList(data) {
     var section = document.getElementById('kouhaku');
@@ -205,12 +220,13 @@
     var entry = data.entry || {};
     fillMeta(data.officialUpdateLabel, data.ended);
     applyChrome(data);
-    if (entry.displayName) document.title = entry.displayName + ' ' + (entry.teamLabel || '') + ' ' + entry.rank + '位 ― ' + (data.eventName || 'イベントpt応援ランキング');
+    if (entry.displayName) document.title = entry.displayName + ' ' + (entry.teamLabel || '') + ' ' + entry.rank + '位' + (data.inLatest === false ? '（最後に載った回）' : '') + ' ― ' + (data.eventName || 'イベントpt応援ランキング');
     root.textContent = '';
     var hero = el('article', entry.team === 'shiro' ? 'hero hero--shiro' : (entry.team === 'aka' ? 'hero hero--aka' : 'hero'));
     if (entry.team !== 'aka' && entry.team !== 'shiro') hero.style.setProperty('--team-color', '#14375c');
     hero.appendChild(iconImage(entry, 72));
     hero.appendChild(el('p', 'team-name', entry.teamLabel || ''));
+    if (data.inLatest === false) hero.appendChild(el('p', '', 'いまの順位表には載っていません。最後に載った回の順位です。'));
     hero.appendChild(el('p', 'big', entry.rank ? String(entry.rank) + '位' : '—'));
     hero.appendChild(el('h2', '', entry.displayName || ''));
     hero.appendChild(el('p', '', entry.scoreLabel ? '公式 ' + entry.scoreLabel : ''));
@@ -247,14 +263,17 @@
     root.appendChild(hero);
   }
 
-  fetch(endpoint, { cache: 'no-store' })
+  fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
     .then(function (res) { return res.json(); })
     .then(function (data) {
+      if (data && data.error === 'unknown-event') {
+        renderMessage('このイベントはありません。');
+        return;
+      }
       if (!data || data.ok === false) throw new Error('unavailable');
       if (userId) {
         if (!data.found || !data.entry) {
-          root.textContent = '';
-          root.appendChild(el('p', 'empty', 'この順位表には、いまその人は載っていません。'));
+          renderMessage('この順位表には、いまその人は載っていません。');
           return;
         }
         renderProfile(data);
@@ -263,7 +282,6 @@
       renderBoard(data);
     })
     .catch(function () {
-      root.textContent = '';
-      root.appendChild(el('p', 'empty', 'いまは順位を表示できません。しばらくしてから、もう一度開いてください。'));
+      renderMessage('いまは順位を表示できません。しばらくしてから、もう一度開いてください。');
     });
 })();

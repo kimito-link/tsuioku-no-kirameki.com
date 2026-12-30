@@ -66,3 +66,20 @@ describe('v0.1.1910: 隠した人を読み上げ・拡張なしの形でも出�
     expect([...map.keys()]).toEqual(['7', '8', '9', '10']);
   });
 });
+
+describe('欄に載っていた人を全員隠したときは、前に描いた顔と名前を片づける合図を付ける', () => {
+  const only = { userId: 'x' };
+  const both = [only, { userId: 'y' }];
+  it('空になった欄だけに付く。元から空の欄や、まだ人が残る欄には付かない', () => {
+    const out = applyPhoneBlocklist({
+      commentTimelineMirror: { rows: [only] },
+      topSupporters: { rows: both },
+      giftHistoryMirror: { rooms: [], ledgerRows: [] },
+      northStarMirror: { lanes: { contributionRanking: [only], adRanking: both } }
+    }, ['x']);
+    expect(out.commentTimelineMirror.allHidden).toEqual(['rows']);
+    expect(out.topSupporters.allHidden).toBeUndefined();
+    expect(out.giftHistoryMirror.allHidden).toBeUndefined();
+    expect(out.northStarMirror.lanes.allHidden).toEqual(['contributionRanking']);
+  });
+});

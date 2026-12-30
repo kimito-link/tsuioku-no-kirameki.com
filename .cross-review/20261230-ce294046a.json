@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "ce294046a",
+  "base": "7597b815d0dbd332e9a47d07634cd1f3ad832a76",
+  "at": "2026-12-30T05:33:33+00:00",
+  "fixedBy": "grok",
+  "what": "特商法 tokushoho.html の解約・返品の返金の書き方を規約(terms.html 6. サービスの終了)に合わせ、古い説明文の写し description-ja.txt の先頭に正本の場所を書く",
+  "why": "「返金はお受けしておりません」だけだと、規約のサービス終了時の日割り返金と食い違って読めるため",
+  "files": [
+    "docs/releases/description-ja.txt",
+    "tsuioku-no-kirameki/tokushoho.html"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/tokushoho.html",
+          "line": 41,
+          "reason": "「サービスを終了するとき」の主語がなく、利用者自身が解約した場合にも日割り返金されると誤読する余地がある",
+          "handled": "直した: 「運営側がやむを得ずサービスを終了する場合の」と主語を明記した(ce294046a)。直したあとの差分を Codex にもう一度読ませ、「指摘なし」"
+        }
+      ]
+    }
+  ],
+  "note": "Codex CLI (codex exec --sandbox read-only) の指摘を確かめ、主語を書き足した"
+}

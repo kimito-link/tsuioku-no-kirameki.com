@@ -1,4 +1,4 @@
-import { readSavedVideoCard } from '../../src/lib/videoWatch/readSavedVideoCard.js';
+import { readVideoCardOf } from '../../src/lib/videoWatch/readSavedVideoCard.js';
 // venue-inline-entry.js — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
 //   YouTube の視聴ページでそのまま動かす入口(content script・上の枠だけ)。
 //   ニコ生版は視聴ページの URL(/watch/lv…)で配信を決める。YouTube の視聴ページは /watch?v=… なので、
@@ -27,7 +27,8 @@ import { watchPageUrl, WATCH_VIDEO_CHANGED_EVENT } from '../../src/extension/wat
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
-import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD, KEY_VENUE_BUTTON_VISIBLE, isVenueButtonVisible } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD, KEY_VENUE_BUTTON_VISIBLE } from '../../src/lib/storageKeys.js';
+import { readVenueButtonSetting } from '../../src/lib/venueButtonSetting.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
@@ -35,10 +36,11 @@ import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandalone
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { canPostVideoComment, postVideoComment } from '../../src/lib/videoWatch/videoCommentPost.js';
-import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { isMixchMoviePageKey, venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { ytChatDeletedHintKey, ytSummaryWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
+import { readPlatformEventBoards } from './ytVenueEventBoards.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
 import { createVodVenueCommentFeed } from '../../src/lib/videoWatch/vodVenueCommentFeed.js';
 
@@ -78,13 +80,18 @@ let mountedVid = '';
 let shownVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
 // 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
-const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico', 'instagram']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico', 'instagram', 'mixch', 'whowatch']);
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
  *  v0.1.2375: Kick・ツイキャスの録画も同じ形(動画の id は録画の入口が書くのと同じ vodWatchPageFromUrl から)。ほかのサービスでは使わない */
 const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, {
-  getVideoId: () => (IS_NICO_VIDEO_PAGE ? (videoIdentityFromUrl(location.href)?.key || '') : (vodWatchPageFromUrl(watchPageUrl())?.videoId || '')),
+  getVideoId: () => {
+    if (IS_NICO_VIDEO_PAGE) return videoIdentityFromUrl(location.href)?.key || '';
+    const page = vodWatchPageFromUrl(watchPageUrl());
+    if (!page || (page.platform === 'mixch' && !isMixchMoviePageKey(page.pageKey))) return '';
+    return page.videoId;
+  },
 }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
@@ -98,7 +105,9 @@ async function statCardsSource() {
   const deletedKey = ytChatDeletedHintKey(vid);
   const bag = await chrome.storage.local.get(['yt_stream_summaries', deletedKey, ...VIDEO_WATCH_CARD_KEYS]);
   const all = (bag && bag.yt_stream_summaries) || {};
-  const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
+  const isLive = all[vid]?.contentKind === 'live' || all[vid]?.isLive === true;
+  const wraps = VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]);
+  const card = isLive ? videoCardWrapForKey(wraps, vid) : await readVideoCardOf(wraps, vid, chrome.runtime);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
   // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
   let sum = venueVideoSummarySeed(vid, all, card);
@@ -136,7 +145,7 @@ async function videoBoardSource() {
   const vid = mountedVid;
   if (!vid) return null;
   const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]);
-  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid) || await readSavedVideoCard(vid, '', chrome.runtime);
+  const wrap = await readVideoCardOf(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid, chrome.runtime);
   // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
   return hydrateVideoBoard(wrap, videoBoardFromWatchCard);
 }
@@ -258,17 +267,15 @@ function syncVenueGiftButton() {
  *   ページを開いたときに1回読み、OFF なら会場のボタンを出さない(反映は視聴ページの再読み込みのあと)。
  *   キーは仕切り(ytMergedIsolation)を通るので、横の欄(yt-sidepanel.html)が書いた値をそのまま読む。
  *   ニコニコ動画のページの横の欄はニコ生版の画面(仕切りの外)なので、ここでは読まない(従来どおり出す)。
- *   読めなかったときは出す(設定の読み取り失敗で機能が黙って消えるのを避ける)。
+ *   待つ上限と、読めなかったときの決まりは venueButtonSetting.js。遅れて OFF と分かったら次の見回りで隠す。
  */
 let venueButtonAllowed = true;
 async function readVenueButtonAllowed() {
   if (IS_NICO_VIDEO_PAGE) return;
-  try {
-    const r = await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE);
-    venueButtonAllowed = isVenueButtonVisible(r?.[KEY_VENUE_BUTTON_VISIBLE]);
-  } catch {
-    venueButtonAllowed = true;
-  }
+  venueButtonAllowed = await readVenueButtonSetting(
+    async () => (await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE))?.[KEY_VENUE_BUTTON_VISIBLE],
+    () => { venueButtonAllowed = false; },
+  );
 }
 
 function sync() {
@@ -287,7 +294,7 @@ function sync() {
     shownVid = vid;
     document.dispatchEvent(new CustomEvent(WATCH_VIDEO_CHANGED_EVENT));
   }
-  setRootShown(true);
+  setRootShown(venueButtonAllowed);
   paintVideoWatchCard(vid);
   paintViewerBehaviorBoard(vid);
   // 設定で会場のボタンを出さないときは、カード・行動ボード(横の欄の材料)だけ描いて会場は作らない
@@ -305,17 +312,21 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      readEventBoards: readPlatformEventBoards,
       ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,
       // 動画・録画は動画のコメント欄へ書く。公式にコメント欄が無い録画(Twitch・Kick・ツイキャス等)は入力欄を出さない(押しても送れない欄を置かない)
-      ...(venueCanPostHere() ? { postComment: postFromVenue } : {}),
+      //   同じタブで録画とライブを行き来しても会場は作り直さないので、会場の見回りがそのたびに聞き直す
+      postComment: postFromVenue,
+      canPostComment: venueCanPostHere,
       postReasonText: (reason) => ytCommentSendReasonText(reason, '', STAT_PLATFORM),
     });
   if (!document.getElementById('nlsb-venue-root'))
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      readEventBoards: readPlatformEventBoards,
       ...(ytCommentFeed ? { videoCommentFeed: ytCommentFeed } : {}),
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,

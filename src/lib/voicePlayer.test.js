@@ -514,7 +514,7 @@ describe('VoicePlayer', () => {
     const stopCurrent = vi.fn();
     player.stopCurrent = stopCurrent;
     listener({ nls_voice_assignments_v1: { newValue: { a1: { styleId: 3 } } } }, 'local');
-    expect(abort.signal.aborted).toBe(true);
+    expect(abort.signal.aborted).toBe(false); // 切るとエンジンがいつ空くか分からず、75秒は次を頼めない
     expect(player.prefetches.has(item)).toBe(false);
     expect(stopCurrent).not.toHaveBeenCalled();
     player.resolveVoice = resolveVoiceForUser;
@@ -985,7 +985,8 @@ describe('VoicePlayer', () => {
       expect(player.readingWanted).toBe(false);
       expect(player.queue).toEqual([]);
       expect(player.toggleBusy).toBe(false);
-      expect(signal && signal.aborted).toBe(true);
+      // 依頼は切らない(切ると75秒は次を頼めない)。できた声を鳴らさないことは下で見る。
+      expect(signal && signal.aborted).toBe(false);
       resolveSynth(new ArrayBuffer(8));
       await new Promise((r) => setTimeout(r, 20));
       expect(mockAudio.play).not.toHaveBeenCalled();

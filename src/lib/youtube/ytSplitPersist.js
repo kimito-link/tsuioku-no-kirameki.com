@@ -119,6 +119,7 @@ export function slimSummaryForStorage(summary) {
   }
   if (summary.platformStats && typeof summary.platformStats === 'object') slim.platformStats = summary.platformStats;
   if (summary.contentKind === 'video' || summary.contentKind === 'live' || summary.contentKind === 'live_replay') slim.contentKind = summary.contentKind;
+  if (summary.chatReplay === true) slim.chatReplay = true;
   if (storageJsonBytes(slim) > YT_STORAGE_WRITE_MAX_BYTES) return null;
   return slim;
 }

@@ -1,0 +1,58 @@
+{
+  "reviewedSha": "22774c5b2cb7eca7d131b7221ba05dc5237a0538",
+  "base": "67092734aa0403dfde665608cc400f77de67fbb7",
+  "at": "2026-12-29T00:03:41+00:00",
+  "fixedBy": "codex",
+  "what": "コメントの抜け・二重、読み込み失敗の0件表示の修正",
+  "why": "点検で再現した不具合",
+  "focus": "別々のコメントやギフトが消える場合、読み込みが終わらない場合、成功なのに失敗と出る場合",
+  "files": [
+    ".pending-changelog/comment-read-display.md",
+    ".pending-changelog/recording-replay-counts.md",
+    ".pending-changelog/stream-gifts-and-replay-retry.md",
+    ".pending-changelog/yt-nico-comment-continuation.md",
+    "src/extension/comeview-entry.js",
+    "src/extension/commentReadDisplay.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/giftEventsArchive.js",
+    "src/lib/kick/kkVodCommentSeed.js",
+    "src/lib/kick/kkVodCommentSeed.test.js",
+    "src/lib/niconico/nicoVideoCommentWalk.js",
+    "src/lib/niconico/nicoVideoCommentWalk.test.js",
+    "src/lib/reportHeadInfoInvalidRow.test.js",
+    "src/lib/reportHeadInfoRowsHtml.js",
+    "src/lib/storageCountReplay.test.js",
+    "src/lib/tiktok/ttParse.js",
+    "src/lib/tiktok/ttParse.test.js",
+    "src/lib/twitcasting/tcVodCommentWalk.js",
+    "src/lib/twitcasting/tcVodCommentWalk.test.js",
+    "src/lib/twitch/twIrcParse.js",
+    "src/lib/twitch/twIrcParse.test.js",
+    "src/lib/twitch/twVodCommentSeed.js",
+    "src/lib/twitch/twVodMore2369.test.js",
+    "src/lib/videoWatch/videoCommentArchive.js",
+    "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodWrittenAt.test.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedPage.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.js",
+    "src/lib/youtube/ytReplayAllChatContinuation.test.js",
+    "src/lib/youtube/ytVideoLiveRefresh.js",
+    "src/lib/youtube/ytVideoLiveRefresh.test.js",
+    "tests/e2e/comeview-all-platforms.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "残高切れの記録あり (あと 2h)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

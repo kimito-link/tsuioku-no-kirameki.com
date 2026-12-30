@@ -69,7 +69,7 @@ describe('配線: PICK UP をドラッグで動かす(v0.1.1899)', () => {
   });
   it('★顔か名前のクリックで発言パネル(ドラッグ直後は開かない・v0.1.1900)', () => {
     expect(venueBar).toContain('attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) =>');
-    expect(venueBar).toMatch(/void openSpeechPanelFor\(who\); \}\);/);
+    expect(venueBar).toMatch(/void openSpeechPanelFor\(who\); \}, pickupWindow, pickupFrontBtn\);/);
     expect(drag).toContain('if (wasDrag) return;');
     expect(drag).not.toContain("root.title = ");
   });

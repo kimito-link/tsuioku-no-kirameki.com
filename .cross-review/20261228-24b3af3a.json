@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "24b3af3a53610053c84125e601506200f728c42f",
+  "base": "c79bfd3d4782c256290cd1b66d2a702690453227",
+  "at": "2026-12-28T04:11:40+00:00",
+  "fixedBy": "claude",
+  "what": "会場と POP の来場者数の比べ方を、件数と同じ『残り続ける差』にし、許す差を0回にした",
+  "why": "描き替えの瞬間を読んだ回数で赤になり、版づくりが止まった",
+  "focus": "試験が弱くなっていないか",
+  "files": [
+    "tests/e2e/venue-pop-split.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

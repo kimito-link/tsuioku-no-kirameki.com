@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "68c4a208664f0547ed300faed4fd1d840c419709",
+  "base": "813fe76bf23c4bc6cf2510d068ce693291b0444a",
+  "at": "2026-12-29T03:10:05+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析「応援が届いた瞬間」の YouTube の金額を運営者向けの章と同じ currencyUnit で「500円」「5 USD」と書く（supportArrival.js）",
+  "why": "同じレポートの中で同じスパチャが「¥500」「USD 5」と「500円」「5 USD」の2通りに書かれていた",
+  "focus": "Bits・KICKs・コイン・点・pt・スコアの文字が1バイトも変わらないか、supportArrival.js → marketingOperatorReport.js の import が循環になる点（実行時に未初期化を踏まないか）",
+  "files": [
+    ".pending-changelog/support-arrival-currency-unit.md",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/platform/supportArrival.js",
+    "src/lib/platform/supportArrival.test.js",
+    "src/lib/platform/supportArrivalAllSupports.test.js",
+    "src/lib/platform/supportArrivalCurrencyUnit.test.js",
+    "src/lib/platform/supportArrivalUnconvertedCurrency.test.js",
+    "src/lib/supportRankYen.test.js",
+    "tests/e2e/marketing-support-arrival-currency-unit.spec.js",
+    "tests/e2e/support-arrival-unconverted-currency.spec.js",
+    "tests/e2e/support-rank-yen.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

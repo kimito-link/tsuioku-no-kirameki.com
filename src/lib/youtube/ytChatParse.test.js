@@ -390,6 +390,14 @@ describe('ytChatParse', () => {
     expect(parsePurchaseAmount('1.234,50 ₪')).toEqual({ amount: 1234.5, currency: 'ILS' });
   });
 
+  it('絵がまだ入っていないギフトの行は、行のデータから写した番号と絵を使う', () => {
+    document.body.innerHTML = `<yt-gift-message-view-model data-nl-gift-id="g1" data-nl-gift-image="//www.gstatic.com/pdg/gift/assets/hi.png">
+      <span id="author-name">@こはる</span><span id="message">ハイ を送信しました</span><img></yt-gift-message-view-model>`;
+    expect(parseYtChatElement(document.body.firstElementChild)).toMatchObject({
+      id: 'g1', kind: 'yt_gift', giftName: 'ハイ', giftImageUrl: 'https://www.gstatic.com/pdg/gift/assets/hi.png',
+    });
+  });
+
   it('parses yt-gift-message-view-model and extracts author avatar instead of gift box illustration', () => {
     const giftVmEl = htmlToElement(`
       <yt-gift-message-view-model id="ChwKGkNGiftViewModelSample999">

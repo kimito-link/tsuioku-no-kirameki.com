@@ -89,3 +89,26 @@ for (const p of PLATFORMS) {
     await expect(pickup, `${p.id}: 開き直すと PICK UP が消える`).toBeVisible({ timeout: 15_000 });
   });
 }
+
+test('声を待っている発言は、見守り機能を ON にしたあと PICK UP に戻ってこない', async ({ context }) => {
+  test.setTimeout(120_000);
+  const HARSH = 'この配信きもい消えろ';
+  await context.addInitScript(() => { if (window.speechSynthesis) window.speechSynthesis.speak = () => {}; });
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const lv = 'lv348877003';
+  const rows = ['むかしのコメント', HARSH].map((text, i) => ({ id: `c${i + 1}`, no: i + 1, commentNo: i + 1, text, userId: String(10000001 + i), nickname: `ファン${i}`, liveId: lv }));
+  const save = (n) => sw.evaluate(({ lv, rows }) => chrome.storage.local.set({ [`nls_comments_${lv}`]: rows, [`nls_ctail_${lv}`]: rows }), { lv, rows: rows.slice(0, n).map((r) => ({ ...r, capturedAt: Date.now() })) });
+  await save(1);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`chrome-extension://${new URL(sw.url()).hostname}/venue.html?lv=${lv}`, { waitUntil: 'domcontentloaded' });
+  await page.mouse.click(640, 400);
+  const body = page.locator('.nlsb-pickup__body');
+  await expect(body).toHaveText('むかしのコメント', { timeout: 30_000 });
+  await save(2);
+  await expect(page.locator('.nlsb-bubble', { hasText: HARSH }).first()).toBeVisible();
+  await sw.evaluate(() => chrome.storage.local.set({ nls_mood_show_negative_comments_v1: false }));
+  await expect(page.locator('.nlsb-bubble', { hasText: HARSH })).toHaveCount(0);
+  await page.waitForTimeout(17_000); // 声が鳴らないまま待ち終わる 15 秒を過ぎる
+  await expect(body).toHaveText('むかしのコメント');
+});

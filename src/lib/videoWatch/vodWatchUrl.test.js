@@ -132,6 +132,21 @@ describe('録画・動画の鍵からページ URL', () => {
     expect(venueVideoPageFromUrl('https://mixch.tv/u/17526391/live_archives/987654321')?.pageKey).toBe('mxarc:17526391/987654321'); // v0.1.2322: 会場のボタンも出す
   });
 
+  it('ミクチャのムービー(/m/<id>)は動画・会場の対象になり、空パスや深いパスは対象外', () => {
+    const mov = parseMixchArchiveFromUrl('https://mixch.tv/m/HNnBL3fV');
+    expect(mov).toMatchObject({
+      platform: 'mixch', videoId: 'HNnBL3fV', ownerId: '', pageKey: 'mxmov:HNnBL3fV',
+    });
+    expect(parseMixchArchiveFromUrl('https://www.mixch.tv/m/HNnBL3fV/')).toMatchObject({
+      platform: 'mixch', videoId: 'HNnBL3fV', pageKey: 'mxmov:HNnBL3fV',
+    });
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/m')).toBeNull();
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/m/')).toBeNull();
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/m/HNnBL3fV/comments')).toBeNull();
+    expect(vodPageHrefFromPageKey('mxmov:HNnBL3fV')).toBe('https://mixch.tv/m/HNnBL3fV');
+    expect(venueVideoPageFromUrl('https://mixch.tv/m/HNnBL3fV')?.pageKey).toBe('mxmov:HNnBL3fV');
+  });
+
   it('ふわっちは /archives/<id> だけを受け皿にし、ライブ /viewer/ は対象外', () => {
     const vod = parseWhowatchArchiveFromUrl('https://whowatch.tv/archives/12345');
     expect(vod).toMatchObject({ platform: 'whowatch', videoId: '12345', pageKey: 'wwarc:12345' });

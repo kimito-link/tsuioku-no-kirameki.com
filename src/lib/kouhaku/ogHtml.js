@@ -50,7 +50,7 @@ export function buildKouhakuOgHtml(card) {
 <meta property="og:image" content="${escapeHtml(imageUrl)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:type" content="image/${card.imagePath.endsWith('.png') ? 'png' : 'jpeg'}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
@@ -98,7 +98,8 @@ export function boardOgCard(board) {
  *   officialUpdateLabel?: string,
  *   eventId?: string,
  *   eventName?: string,
- *   ended?: boolean
+ *   ended?: boolean,
+ *   inLatest?: boolean
  * }} profile
  * @returns {{ path: string, title: string, description: string, imagePath: string }}
  */
@@ -107,10 +108,12 @@ export function profileOgCard(profile) {
   const event = getEvent(profile.eventId || 'kouhaku-2026') || getEvent('kouhaku-2026');
   const name = profile.eventName || (event && event.name) || '';
   const label = profile.officialUpdateLabel ? `公式更新: ${profile.officialUpdateLabel}。` : '';
+  // いまの順位表に居ない人は、載っていた最後の回の順位。いまの順位に見せない。
+  const past = profile.inLatest === false ? '最後に載った回で' : '';
   return {
     path: event ? personPath(event, entry.userId) : `/live/event/kouhaku-2026/u/${entry.userId}/`,
-    title: `${entry.displayName} ${entry.teamLabel} ${entry.rank}位`,
-    description: `${name} ${entry.teamLabel} ${entry.rank}位。公式 ${entry.scoreLabel}。${entry.gapLabel}。${entry.deltaLabel}。${label}${cadenceText(profile.ended)}`,
+    title: `${entry.displayName} ${past}${entry.teamLabel} ${entry.rank}位`,
+    description: `${name} ${past}${entry.teamLabel} ${entry.rank}位。公式 ${entry.scoreLabel}。${entry.gapLabel}。${entry.deltaLabel}。${label}${cadenceText(profile.ended)}`,
     imagePath: `/api/kouhaku-og-image?event=${encodeURIComponent(event ? event.id : 'kouhaku-2026')}&user=${encodeURIComponent(entry.userId)}`
   };
 }

@@ -124,10 +124,10 @@ describe('実測の録画 DOM（2026-11-26・未ログイン）から投稿者�
     // 2026-12-22: 2 行目(0:04 の受け取り行)は 0:03 のまとめ贈り(10 件)の内訳なので数えない(twitchVodMassGift.test.js)
     expect(read.authors[0].commentCount).toBe(1);
     expect(read.authors[0].avatarUrl).toBe('');
-    expect(read.authors[0].giftCount).toBe(1);
+    expect(read.authors[0].giftCount).toBe(10);
     expect(read.authors[0].comments?.every((c) => c.paid && c.giftName === 'サブスクギフト')).toBe(true);
     const sig = countTwitchVodPageSignals(docOf(html));
-    expect(sig).toMatchObject({ faces: 1, texts: 1, replies: 0, likes: 0, gifts: 1 });
+    expect(sig).toMatchObject({ faces: 1, texts: 1, replies: 0, likes: 0, gifts: 10 });
     expect(sig.authorKeys).toEqual(['tw:minto_vtuber']);
   });
 
@@ -284,5 +284,16 @@ describe('一覧からページの中で録画へ移ったとき(ページの頭
     const r = readVodWatchDom(doc, { platform: 'twitch', loadedHref: 'https://www.twitch.tv/videos/111' });
     expect(r).toMatchObject({ title: '次の録画', viewCount: null });
     expect(r.description).toBeUndefined();
+  });
+});
+
+describe('ABEMA の見逃しの再生数', () => {
+  it('題のすぐ下の「○万視聴」を読む。一覧に並ぶ別の回の数は拾わない', () => {
+    const w = new Window();
+    const other = '<span class="com-contentlist-ContentlistEpisodeItemViewCount">5 万視聴</span>';
+    w.document.body.innerHTML = `${other}<p class="com-video-EpisodeTitleBlock__supplement"><span class="com-video-EpisodeTitleBlock__supplement-item">無料</span><span class="com-video-EpisodeTitleBlock__supplement-item">92.8 万視聴</span></p>`;
+    expect(readVodWatchDom(/** @type {any} */ (w.document), { platform: 'abema' }).viewCount).toBe(928_000);
+    w.document.body.innerHTML = other;
+    expect(readVodWatchDom(/** @type {any} */ (w.document), { platform: 'abema' }).viewCount).toBe(null);
   });
 });

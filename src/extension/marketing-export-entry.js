@@ -37,6 +37,7 @@ import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.
 import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
 loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
+import { hasFollowTasteConsent, paintFollowTaste } from './followTasteConsent.js';
 import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
 import { hasBroadcasterKey, listPastSameBroadcasterLiveIds, PAST_SAME_BROADCASTER_SCAN_LIMIT, readEarlierBroadcasts, sortProgramsNewestFirst } from '../lib/pastSameBroadcasterLiveIds.js';
 import { startedAtOfComments } from '../lib/atmosphereBalance.js';
@@ -73,7 +74,7 @@ import { fetchKokenGiftHistoryViaExtension } from '../lib/kokenGiftHistoryFetchC
 import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableSection.js';
 import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { latestBroadcastSessionRows, splitPastBroadcastPrograms } from '../lib/broadcastSessionRows.js';
-import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
+import { listRecentUniqueBroadcastLiveIds, sortLiveIdsByFirstSeen } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
@@ -91,7 +92,7 @@ import { marketingExportErrorText } from '../lib/marketingExportErrorText.js';
 import { triggerAnchorBlobDownload } from '../lib/blobDownload.js';
 import { createObjectUrlRevokeQueue } from '../lib/objectUrlRevokeQueue.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
-import { SUPPORTER_PAGE_URL, checkMarketingAccess, saveSupporterCode } from '../lib/supporterAccess.js';
+import { SUPPORTER_PAGE_URL, checkMarketingAccess, saveSupporterCode, startSupporterTrial } from '../lib/supporterAccess.js';
 import { supporterLockPitch, supporterStatusNotice } from '../lib/supporterUpsell.js';
 import { isCommentDbAvailable, openCommentDb, countCommentsForLive, readAllCommentsForLive as readAllCommentsFromDb } from '../lib/commentDb.js';
 import { readStorageBagWithRetry, normalizeUserCommentProfileMap } from '../lib/userCommentProfileCache.js';
@@ -526,42 +527,62 @@ function markTabFinished(state) {
   }
 }
 
-/** @param {string} text */
-function showDoneStage(text) {
+/**
+ * 終わった画面・止まった画面から、同じ配信のレポートを作り直す。
+ * @param {boolean} [readPartOnly] 全部のコメントを読み直さず、読めた分だけで作る
+ */
+function rebuildReport(readPartOnly = false) {
+  for (const id of ['mktDoneStage', 'mktErrorStage']) document.getElementById(id)?.classList.remove('is-visible');
+  const wait = document.getElementById('mktWaitStage');
+  if (wait) wait.style.display = 'flex';
+  clearTabFinished();
+  document.title = marketingExportTabTitle('wait');
+  // 待っている間のキャラの台詞をもう一度動かす(止めたままだと、やり直しても固まって見える)
+  startWaitCharCycle();
+  void runExport(liveIdFromUrl(), readPartOnly);
+}
+
+/** 終わった画面の文を、このタブだけに覚える(再読み込み・タブの復元で同じ画面を出す) */
+const DONE_SESSION_KEY = 'nl_marketing_export_done';
+
+/** @param {string} text @param {boolean} offerFollowTaste @param {boolean} followTasteIncluded @param {boolean} [reopened] 前に作り終えたタブを開き直した */
+function showDoneStage(text, offerFollowTaste, followTasteIncluded, reopened = false) {
   stopWaitCharCycle();
   markTabFinished('done');
+  sessionStorage.setItem(DONE_SESSION_KEY, JSON.stringify({ text, offerFollowTaste, followTasteIncluded }));
   document.title = marketingExportTabTitle('done');
   const wait = document.getElementById('mktWaitStage');
   const done = document.getElementById('mktDoneStage');
+  const doneTitle = document.getElementById('mktDoneTitle');
   const doneText = document.getElementById('mktDoneText');
+  const rebuildBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktRebuildBtn'));
   if (wait) wait.style.display = 'none';
+  if (doneTitle) doneTitle.textContent = reopened ? 'このレポートはダウンロード済みです' : 'ダウンロードを開始しました';
   if (doneText) doneText.textContent = text;
+  if (rebuildBtn) {
+    rebuildBtn.hidden = !reopened;
+    rebuildBtn.onclick = () => rebuildReport();
+  }
   paintSupporterStatusNotice();
+  void paintFollowTaste(offerFollowTaste, followTasteIncluded, rebuildReport);
   if (done) done.classList.add('is-visible');
 }
 
-/** @param {string} text @param {boolean} [showRetry] */
-function showErrorStage(text, showRetry) {
+/** @param {string} text @param {boolean} [showRetry] @param {boolean} [offerPart] - 「読めた分だけで作る」も選べる */
+function showErrorStage(text, showRetry, offerPart) {
   stopWaitCharCycle();
   markTabFinished('error');
   document.title = marketingExportTabTitle('error');
   const wait = document.getElementById('mktWaitStage');
   const err = document.getElementById('mktErrorStage');
   const errText = document.getElementById('mktErrorText');
-  const retryBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktRetryBtn'));
   if (wait) wait.style.display = 'none';
   if (errText) errText.textContent = text;
-  if (retryBtn) {
-    retryBtn.hidden = !showRetry;
-    retryBtn.onclick = () => {
-      err?.classList.remove('is-visible');
-      if (wait) wait.style.display = 'flex';
-      clearTabFinished();
-      document.title = marketingExportTabTitle('wait');
-      // 待っている間のキャラの台詞をもう一度動かす(止めたままだと、やり直しても固まって見える)
-      startWaitCharCycle();
-      void runExport(liveIdFromUrl());
-    };
+  for (const [id, show, readPartOnly] of /** @type {const} */ ([['mktRetryBtn', showRetry, false], ['mktPartBtn', offerPart, true]])) {
+    const btn = /** @type {HTMLButtonElement|null} */ (document.getElementById(id));
+    if (!btn) continue;
+    btn.hidden = !show;
+    btn.onclick = () => rebuildReport(readPartOnly);
   }
   if (err) err.classList.add('is-visible');
 }
@@ -819,27 +840,28 @@ async function readYoutubePageExportSnapshot(snapshot, liveId) {
 
 /**
  * v0.1.2310: 動画・録画は、記録の箱に控えた全部のコメント(最大 20,000 件・videoCommentArchive.js)を background から読む。
- *   動画の ID でないとき・控えが無い・届かないときは [](今までどおりカードの行で作る)。
+ *   動画の ID でないとき・控えが無いときは [](カードの行で作る)。読めなかったときは null(直近だけのレポートを黙って作らない)。
  * @param {string} lid
+ * @returns {Promise<import('../lib/commentRecord.js').StoredComment[] | null>}
  */
 async function readArchivedVideoExportComments(lid) {
   if (!videoArchiveKey(lid) || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return [];
   try {
-    const res = /** @type {{ items?: unknown }} */ (await withTimeout(
+    const res = /** @type {{ ok?: boolean, items?: unknown }} */ (await withTimeout(
       // 名前は YT_ で始める: yt-marketing-export.html の仕切り(ytMergedIsolation)は NLS_ の頼みを捨てる
       chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId: lid }),
-      60_000, // 遅い PC で長い録画を読んでいる最中は数秒待つ。短く切ると、カードの直近200件だけのレポートになる
+      60_000, // 遅い PC で長い録画を読んでいる最中は数秒待つ
       'video_archive_timeout'
     ));
-    const items = res && Array.isArray(res.items) ? res.items : [];
-    return items.length ? await exportCommentsFromStoredRows(items, lid) : [];
+    if (!res?.ok || !Array.isArray(res.items)) return null;
+    return res.items.length ? /** @type {any} */ (await exportCommentsFromStoredRows(res.items, lid)) : [];
   } catch {
-    return [];
+    return null;
   }
 }
 
-/** @param {string} lid */
-async function runExport(lid) {
+/** @param {string} lid @param {boolean} [readPartOnly] 全部のコメントを読めなかったあと、読めた分だけで作る */
+async function runExport(lid, readPartOnly = false) {
   if (!lid) {
     showErrorStage('どの配信のレポートか分かりません。\n配信ページを開いて、拡張のポップアップからレポートを開いてください。');
     return;
@@ -918,8 +940,17 @@ async function runExport(lid) {
       if (fromCard.length) commentsRaw = fromCard;
     }
     // v0.1.2310: 動画・録画は、控えた全部のコメントを足す(カードの行は 200 件まで)。同じコメントは1つ
-    const archivedVideoComments = await readArchivedVideoExportComments(lid);
-    if (archivedVideoComments.length) {
+    const archivedVideoComments = readPartOnly ? [] : await readArchivedVideoExportComments(lid);
+    const readCount = Array.isArray(commentsRaw) ? commentsRaw.length : 0;
+    if (!archivedVideoComments && (videoAlign.isVideo || videoCardWrap || !readCount)) {
+      showErrorStage(
+        `コメントを最後まで読めませんでした。\n「もう一度実行」を押すと読み直します。${readCount ? `\n今読めているのは ${readCount}件です。` : ''}`,
+        true,
+        readCount > 0
+      );
+      return;
+    }
+    if (archivedVideoComments?.length) {
       commentsRaw = mergeArchivedExportComments(Array.isArray(commentsRaw) ? commentsRaw : [], archivedVideoComments);
     }
     if (!Array.isArray(commentsRaw)) {
@@ -1011,6 +1042,20 @@ async function runExport(lid) {
     const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind, vposBaseAtMs: reportVposBaseAtMs, programBeginAtMs: reportProgramStartAtMs });
     mktProf.mark('aggregate');
 
+    // v0.1.1661: popup の「共有用に伏せる」設定を使う。別タブ化後は false 固定で、伏せたつもりのHTMLに実名・サムネURLが出ていた。
+    //   読めないとき(storage エラー)は伏せる側に倒す(実名を出さない)。
+    let maskShareLabels = true;
+    try {
+      const maskBag = await chrome.storage.local.get(KEY_MARKETING_EXPORT_MASK_LABELS);
+      maskShareLabels = normalizeMarketingExportMaskLabels(maskBag?.[KEY_MARKETING_EXPORT_MASK_LABELS]);
+    } catch {
+      maskShareLabels = true;
+    }
+    // 伏せるレポートには人の名前の表を出さない。数字の ID の人が2人いなければ(匿名だけの配信など)、重なりも出せない
+    const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid) && (report.allNumericCommenters?.length ?? 0) >= 2;
+    const fetchFollowingList = followTasteEligible && (await hasFollowTasteConsent());
+    if (fetchFollowingList) setWaitStageText('コメントした人のフォロー先を調べています…（30秒ほど）', 45);
+
     /** 同じ配信者の配信だと確かめられた過去の配信(分からなければ undefined=「今回は見かけなかった人」を出さない)。 @type {string[] | undefined} */
     let pastSameBroadcasterLiveIds;
     /** 同じ配信者の、今の配信より前の配信(「前向きなコメント」の常連さんと比べ)。件数の多い配信でも読む。 @type {{ liveId: string, comments: import('../lib/commentRecord.js').StoredComment[] }[]} */
@@ -1025,7 +1070,7 @@ async function runExport(lid) {
       kokenGiftResp,
       broadcasterProfileForMkt
     ] = await Promise.all([
-      attachCommenterFollowToReport(report, lid, { cacheOnly: true }, buildHtmlReportDeps(snapshot)),
+      attachCommenterFollowToReport(report, lid, { cacheOnly: true, fetchFollowingList }, buildHtmlReportDeps(snapshot)),
       (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
@@ -1065,6 +1110,7 @@ async function runExport(lid) {
               },
             });
           }
+          sameLiveIds = await sortLiveIdsByFirstSeen(sumDb, sameLiveIds);
           earlierBroadcasts = await readEarlierBroadcasts(sameLiveIds, {
             beforeAtMs: startedAtOfComments(comments),
             limit: pastLimit,
@@ -1150,15 +1196,6 @@ async function runExport(lid) {
 
     setWaitStageText('分析中… (3/3) HTML生成', 75);
     await yieldToBrowserPaint();
-    // v0.1.1661: popup の「共有用に伏せる」設定を使う。別タブ化後は false 固定で、伏せたつもりのHTMLに実名・サムネURLが出ていた。
-    //   読めないとき(storage エラー)は伏せる側に倒す(実名を出さない)。
-    let maskShareLabels = true;
-    try {
-      const maskBag = await chrome.storage.local.get(KEY_MARKETING_EXPORT_MASK_LABELS);
-      maskShareLabels = normalizeMarketingExportMaskLabels(maskBag?.[KEY_MARKETING_EXPORT_MASK_LABELS]);
-    } catch {
-      maskShareLabels = true;
-    }
     if (!maskShareLabels) for (const c of comments) noteFaceName(c.userId, c.nickname);
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
@@ -1278,6 +1315,13 @@ async function runExport(lid) {
     const htmlWithFaces = await swapFacesInHtml(html, identiconKeysByUrl(), smallFaces.request);
     await downloadBlobViaChromeDownloads(new Blob([htmlWithFaces], { type: 'text/html;charset=utf-8' }), mktFilename);
     mktProf.mark('download');
+    if (lastSupporterDecision && lastSupporterDecision.reason !== 'dev_build') {
+      try {
+        lastSupporterDecision.firstSeenAtMs = await startSupporterTrial(chrome.storage.local);
+      } catch {
+        /* 保存できなくてもレポートはできている */
+      }
+    }
     const mktDone = mktProf.finish('マーケ');
     logExportStageProfileIfEnabled('マーケ', mktDone.rows);
 
@@ -1300,7 +1344,9 @@ async function runExport(lid) {
     playReportCompleteVoiceSequence();
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
+      followTasteEligible,
+      (report.followingListCoverage?.readable ?? 0) > 0
     );
   } catch (e) {
     const msg = String(
@@ -1315,6 +1361,12 @@ async function runExport(lid) {
 
 function bootstrap() {
   /** @type {any} */ (window).__NL_MKTEXPORT_BOOTED = true;
+  // 作り終えたタブの再読み込み・復元では、もう一度ダウンロードしない(横の欄から押したときは印の無い URL で開く)
+  if (new URL(location.href).searchParams.get(MARKETING_EXPORT_STATE_PARAM) === 'done') {
+    const { text = '', offerFollowTaste = false, followTasteIncluded = false } = JSON.parse(sessionStorage.getItem(DONE_SESSION_KEY) || '{}');
+    showDoneStage(text, offerFollowTaste, followTasteIncluded, true);
+    return;
+  }
   clearTabFinished();
   startWaitCharCycle();
   const skipBtn = document.getElementById('mktSkipBtn');

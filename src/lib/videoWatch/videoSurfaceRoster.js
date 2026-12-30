@@ -4,6 +4,7 @@
  * 【この箱に入らないもの】fetch / storage / chrome.* / DOM 走査 / 新しい Observer
  * 【書けるstorageキー】なし
  * 【正本宣言】顔が1人でもいる動画で、記録と会場を 0 のままにしない数え方はここだけ
+ *   動画のカード1枚から「記録」の件数を決める順番も videoCardRecordedCount だけ(横の欄の上の数字・会場の帯・計器が使う)
  *
  * 本文が読めていれば記録はその件数。本文がまだ無くても、コメントした人と分かっている人
  * (commentCount > 0・名前か顔がある)は顔・記録・会場の同じ名簿に入れる。
@@ -35,7 +36,7 @@ export function videoSurfacePeople(rows) {
 }
 
 /**
- * 記録件数。本文の行が1件でもあればその数。無ければ名簿の人数(顔と揃える)。
+ * 記録件数。本文の行が1件でもあればその数。無ければ名簿の人が書いた件数の合計(顔が出ているのに 0件 と言わない)。
  * @param {unknown} rows
  * @param {unknown} bodyCount
  * @returns {number}
@@ -43,7 +44,31 @@ export function videoSurfacePeople(rows) {
 export function videoSurfaceRecordedCount(rows, bodyCount) {
   const bodies = Math.max(0, Math.floor(Number(bodyCount) || 0));
   if (bodies > 0) return bodies;
-  return videoSurfacePeople(rows).length;
+  return videoSurfacePeople(rows).reduce((sum, p) => sum + Math.max(1, Math.floor(Number(p.commentCount) || 0)), 0);
+}
+
+/** @param {unknown} v @returns {number | null} */
+function countOrNull(v) {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/**
+ * 動画のカードの「記録」= このPCが読み込んだコメントの件数。まだ分からないときは null。
+ *   1. 読み込んだ行の数(readComments) 2. ためた行の数(commentFeed.loaded) 3. 投稿者ごとの件数の合計
+ *   3 が公式の件数と同じときは、公式の数の写しかもしれないので使わない。0 は公式が 0 件のときだけ(ほかは「まだ読めていない」)。
+ * @param {any} card
+ * @returns {number | null}
+ */
+export function videoCardRecordedCount(card) {
+  if (!card || typeof card !== 'object') return null;
+  const read = countOrNull(card.readComments) || countOrNull(card.commentFeed?.loaded);
+  if (read) return read;
+  const official = countOrNull(card.facts?.commentTotal);
+  const people = countOrNull(card.behavior?.commentsTotal) || videoSurfaceRecordedCount(card.behavior?.rows, 0);
+  if (people > 0) return people === official ? null : people;
+  return official === 0 ? 0 : null;
 }
 
 /**
@@ -53,7 +78,7 @@ export function videoSurfaceRecordedCount(rows, bodyCount) {
 export function videoSurfaceSnapshot(card) {
   const rows = card?.behavior?.rows;
   const faces = videoSurfacePeople(rows).length;
-  const recorded = videoSurfaceRecordedCount(rows, card?.readComments);
+  const recorded = videoCardRecordedCount(card) ?? 0;
   const venueFromCard = Number(card?.venue?.seatCount);
   const venuePeople = Number.isFinite(venueFromCard) && venueFromCard > 0
     ? Math.floor(venueFromCard)

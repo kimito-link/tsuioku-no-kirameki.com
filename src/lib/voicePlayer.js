@@ -29,7 +29,8 @@ import {
   shouldProbeVoicevox,
   shouldUseLightVoice,
   shouldPauseVoicevoxFeed,
-  shouldFallbackToLightWhenEngineMissing
+  shouldFallbackToLightWhenEngineMissing,
+  createLightVoiceHealth
 } from './voiceLightFallback.js';
 import { createLightSpeaker, speakLightVoiceLine } from './voiceLightSpeaker.js';
 import { createVoiceClipCache, voiceClipKey } from './voiceClipCache.js';
@@ -196,8 +197,8 @@ export class VoicePlayer {
     /** 'auto'(既定)か 'off'(VOICEVOX だけで読む)。 */
     this.lightVoiceSetting = 'auto';
     this._lightProbeAt = 0;
-    /** 軽い声で続けて読めなかった回数。3回続いたらこの ON の間は使わない(無音のまま切り替え続けないため)。 */
-    this._lightFailStreak = 0;
+    /** 軽い声が実際に鳴っているか。続けて鳴らなければ休み、あとで試し直す(voiceLightFallback.js)。 */
+    this._lightHealth = createLightVoiceHealth();
     /**
      * 2026-11-09: PC の声が Chrome に止められている('not-allowed'=読み込み直したあと未クリック)。
      *   この間は「配信ページを1回クリックして」と画面に出し、クリックされたら数え直して再び試す。
@@ -456,7 +457,7 @@ export class VoicePlayer {
     this._silenceStartedAt = 0;
     if (this._silenceTimer) { clearTimeout(this._silenceTimer); this._silenceTimer = 0; }
     // 詰まった Promise/再生/待機列を世代ごと捨て、次の新着を新しい世代で処理する。
-    this.stop();
+    this.stop({ abortSynth: true });
     // VOICEVOX を直ちに重ねず、利用できれば PC の軽い声へ。2分後の再試行は既存ロジックが担う。
     this._overload.overloaded = true;
     this._overload.overloadedAt = now;
@@ -587,17 +588,28 @@ export class VoicePlayer {
     this._synthAborts.clear();
   }
 
-  stop() {
-    // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
-    for (const job of this._engineJobs) if (!(job.until > 0)) job.until = Date.now() + 75000;
-    this._refreshEngineBlock();
+  /**
+   * 作りかけの声はエンジンに作り終えさせ、できても鳴らさない。途中で切ると、いつ計算が終わったか分からず
+   *   75秒は次を頼めない(ミュートを解いても・OFF から ON に戻しても無音のままになった・2026-12-28)。
+   * @param {{ abortSynth?: boolean }} [opts] abortSynth: エンジンが詰まったと見たとき(無音からの立て直し)だけ、依頼も切る。
+   */
+  stop({ abortSynth = false } = {}) {
+    if (!abortSynth) {
+      for (const job of this._engineJobs) job.discard();
+    } else {
+      // HTTP中断はエンジン内の計算停止を意味しない。直後の再依頼を抑制する。
+      for (const job of this._engineJobs) if (!(job.until > 0)) job.until = Date.now() + 75000;
+      this._refreshEngineBlock();
+      this._abortSynthControllers();
+    }
     this._signalPipeline();
-    this._abortSynthControllers();
     const dropped = this.queue;
     this.queue = [];
     this.generation += 1;
-    for (const entry of this.prefetches.values()) {
-      try { entry.abort?.abort(); } catch { /* no-op */ }
+    if (abortSynth) {
+      for (const entry of this.prefetches.values()) {
+        try { entry.abort?.abort(); } catch { /* no-op */ }
+      }
     }
     this.prefetches.clear();
     this._chorusPending = [];
@@ -833,6 +845,8 @@ export class VoicePlayer {
   async enable({ persist = true } = {}) {
     if (this.isObsMode()) return;
     const serial = this._intentSerial;
+    // ON にし直したら、鳴らずに休んでいた PC の声もすぐ試す(休みが残ると最大60秒は無音だった)。
+    if (!this.readingWanted) this._resetLightHealth();
     this.readingWanted = true;
     this._emitToggle();
     if (persist && this.storage && serial === this._intentSerial && this.readingWanted) {
@@ -1186,7 +1200,10 @@ export class VoicePlayer {
             try { this.revokeObjectURL(url); } catch { /* no-op */ }
           };
           // ended が来ない時の後始末(短い声なので10秒で十分)。
-          const guard = setTimeout(cleanup, 10000);
+          const guard = setTimeout(() => {
+            try { audio.pause(); } catch { /* 停止できなくても片付ける */ }
+            cleanup();
+          }, 10000);
           audio._nlChorusCleanup = cleanup;
           audio.addEventListener('ended', cleanup, { once: true });
           audio.addEventListener('error', cleanup, { once: true });
@@ -1387,7 +1404,21 @@ export class VoicePlayer {
     this._synthInFlight += 1;
     let settled = false;
     const settle = () => { if (!settled) { settled = true; this._synthInFlight = Math.max(0, this._synthInFlight - 1); } };
-    const engineJob = { until: 0, settled: false };
+    let releaseWaiter = /** @type {(value: null) => void} */ (() => {});
+    const discarded = new Promise((resolve) => { releaseWaiter = resolve; });
+    const engineJob = {
+      until: 0,
+      settled: false,
+      discarded: false,
+      /** @type {any} */
+      stream: null,
+      /** できた声は鳴らさず、待っている側はすぐ放す。エンジンへの依頼は最後まで続ける。 */
+      discard() {
+        this.discarded = true;
+        this.stream?.keepReceiving();
+        releaseWaiter(null);
+      }
+    };
     this._engineJobs.add(engineJob);
     // 同期で呼ぶ(enqueue 直後に合成が起動していることを既存テストが固定している=v0.1.800)。
     let started;
@@ -1417,6 +1448,8 @@ export class VoicePlayer {
     void Promise.resolve(started).then(async (wav) => {
       if (isStreamedVoice(wav)) {
         let ok = false;
+        engineJob.stream = wav;
+        if (engineJob.discarded) wav.keepReceiving();
         try { ok = await wav.whenDone; } catch { /* 完了不明 */ }
         engineJob.settled = true;
         engineJob.until = ok ? 0 : engineJob.until || Date.now() + 75000;
@@ -1447,7 +1480,7 @@ export class VoicePlayer {
           removeAbort = () => extra.signal.removeEventListener('abort', onAbort);
         })
       : null;
-    const awaited = cancellable ? Promise.race([Promise.resolve(started), cancellable]) : Promise.resolve(started);
+    const awaited = Promise.race([Promise.resolve(started), discarded, ...(cancellable ? [cancellable] : [])]);
     return awaited
       .then(
         (wav) => {
@@ -1641,7 +1674,7 @@ export class VoicePlayer {
   voiceHoldBudgetMs() { return VOICE_PIPELINE_MAX_AGE_MS; }
 
   _lightAvailable() {
-    try { return this.lightVoiceSetting !== 'off' && this._lightFailStreak < 3 && !!this.lightSpeaker?.available(); }
+    try { return this.lightVoiceSetting !== 'off' && this._lightHealth.usable(Date.now()) && !!this.lightSpeaker?.available(); }
     catch { return false; }
   }
 
@@ -1680,7 +1713,7 @@ export class VoicePlayer {
       }
     } catch { /* 計器・切り替えの失敗は読み上げを止めない */ }
     let available = false;
-    try { available = !!this.lightSpeaker && this._lightFailStreak < 3 && this.lightSpeaker.available(); } catch { available = false; }
+    try { available = !!this.lightSpeaker && this._lightHealth.usable(Date.now()) && this.lightSpeaker.available(); } catch { available = false; }
     const on = shouldUseLightVoice({ overloaded: this._overload.overloaded, available, setting: this.lightVoiceSetting, engineMissing: this._engineMissing });
     // 2026-12-05: VOICEVOX が居ないだけの PC の声は「混雑」ではない(会場の動きを軽くする判定 venueCrowdFramePolicy に混ぜない)。
     this.diag.lightVoiceActive = on && !this._engineMissing;
@@ -1739,8 +1772,8 @@ export class VoicePlayer {
     if (started && typeof item.onAudioEnd === 'function') item.onAudioEnd();
     if (typeof item.onPlayStart === 'function') item.onPlayStart();
     if (text && speaker) {
-      this._lightFailStreak = started ? 0 : this._lightFailStreak + 1;
-      this._noteLightResult(started, speaker);
+      // 止めた・OFF にした件(世代替わり)は、PC の声の失敗に数えない。
+      if (started || generation === this.generation) this._noteLightResult(started, speaker);
     }
     if (!started || generation !== this.generation) {
       this._notifyDropped(item);
@@ -1763,6 +1796,13 @@ export class VoicePlayer {
    * @param {any} speaker
    */
   _noteLightResult(started, speaker) {
+    this._lightHealth.note(started, Date.now());
+    const silent = this._lightHealth.silent();
+    if (silent !== (this.diag.lightVoiceSilent === true)) {
+      this.diag.lightVoiceSilent = silent;
+      this._emitDiag();
+      this._updateLagNotice();
+    }
     let err = '';
     try { err = typeof speaker.lastError === 'function' ? String(speaker.lastError() || '') : ''; } catch { err = ''; }
     if (started) {
@@ -1783,6 +1823,11 @@ export class VoicePlayer {
     }
   }
 
+  _resetLightHealth() {
+    this._lightHealth.reset();
+    this.diag.lightVoiceSilent = false;
+  }
+
   /** ページがクリック・キー操作されたら、止められていた PC の声をもう一度試せるようにする。 */
   _listenForActivation() {
     const g = /** @type {any} */ (this._activationTarget);
@@ -1796,7 +1841,7 @@ export class VoicePlayer {
       this._activationListening = false;
       this._lightBlocked = false;
       this.diag.lightVoiceBlocked = false;
-      this._lightFailStreak = 0;
+      this._resetLightHealth();
       this.diag.lightActivatedAt = Date.now();
       this._emitDiag();
       this._updateLagNotice();
@@ -2097,7 +2142,7 @@ export class VoicePlayer {
             //   この経路は無計器のまま全読み上げが止まり「テンポよく出ない」になる。20秒で強制解放。
             const _watchdog = setTimeout(() => {
               this.diag.playbackTimeoutTotal += 1;
-              finish();
+              stop();
             }, 20000);
             const finish = () => {
               if (settled) return;
@@ -2123,10 +2168,11 @@ export class VoicePlayer {
               if (typeof item.onAudioEnd === 'function') item.onAudioEnd();
               resolve();
             };
-            this.stopCurrent = () => {
+            const stop = () => {
               try { audio.pause(); } catch { /* no-op */ }
               finish();
             };
+            this.stopCurrent = stop;
             audio.addEventListener('ended', finish, { once: true });
             audio.addEventListener('error', finish, { once: true });
             try {

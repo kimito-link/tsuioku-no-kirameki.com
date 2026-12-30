@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { videoFeedEndLine } from '../videoWatch/videoCommentFeedBar.js';
 import { Window } from 'happy-dom';
 import { videoCommentFeedLine, videoCommentFeedMore } from '../videoWatch/videoCommentFeedBar.js';
 import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from './ytVideoWatchCard.js';
@@ -206,7 +207,7 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
       host.__nlsbBoard = board;
       w.document.body.appendChild(host);
       const onReachEnd = vi.fn(() => true);
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(600000);
       // 1 回目 + 再試行 5 回で止まる(4→8→16→30→30 秒)
@@ -241,11 +242,11 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
         // 1 回の読み込みに 8 秒(最初の再試行の 4 秒より遅い)。0 件で終わり、描き直す
         setTimeout(() => {
           loading = false;
-          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+          hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
         }, 8000);
         return true;
       });
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(600000);
       expect(onReachEnd.mock.results.some((r) => r.value === 'busy')).toBe(true); // 途中を見に来ている
@@ -285,11 +286,11 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
         loading = true;
         setTimeout(() => {
           loading = false;
-          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+          hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
         }, 8000);
         return 'started';
       });
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(7000);
       expect(sent).toBe(1); // 8 秒かかる応答の途中では次を送らない
@@ -329,11 +330,11 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
           loading = false;
           extra += 1;
           host.__nlsbBoard = make();
-          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+          hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
         }, 1000);
         return 'started';
       });
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(600000);
       expect(host.__nlsbBoard.rows).toHaveLength(24);
@@ -381,7 +382,7 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
       Object.defineProperty(host, 'clientHeight', { configurable: true, value: 400 });
       Object.defineProperty(host, 'scrollTop', { configurable: true, value: 500 });
       const onReachEnd = vi.fn(() => 'done');
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(80);
       expect(onReachEnd).toHaveBeenCalled();
@@ -415,11 +416,11 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
           loading = false;
           extra += 1; // 投稿者は 24 人のまま、コメントだけ 1 件増える
           host.__nlsbBoard = make();
-          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+          hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
         }, 1000);
         return true;
       });
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(600000);
       expect(host.__nlsbBoard.rows).toHaveLength(24);
@@ -468,10 +469,10 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
     host.__nlsbBoard = board;
     w.document.body.appendChild(host);
     let more = true;
-    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, hasMoreFeed: () => more });
+    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, endLine: () => videoFeedEndLine({ loaded: 10, hasMore: more }) });
     expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('▼ 続きを見る（コメントの続きを読み込みます）');
     more = false;
-    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, hasMoreFeed: () => more });
+    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, endLine: () => videoFeedEndLine({ loaded: 10, hasMore: more, done: !more }) });
     expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('すべて表示しました');
   });
 
@@ -525,7 +526,7 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
         seen.push(issue);
         return issue ? 'started' : 'failed';
       });
-      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, endLine: () => videoFeedEndLine({ hasMore: true }) });
       w.document.dispatchEvent(new w.Event('scroll'));
       await vi.advanceTimersByTimeAsync(100);
       expect(seen).toEqual([true]);

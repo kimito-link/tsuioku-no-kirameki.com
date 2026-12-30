@@ -37,6 +37,18 @@ function emotesForSpeech(rowEmotes, text, dict) {
 }
 
 /**
+ * PICK UP に出す1件へ、絵文字の部品を付ける。記録の行やコメント一覧の声から選んだ件は、本文しか持っていない。
+ * @param {any} entry
+ * @param {unknown} dict 名前 → URL
+ */
+export function withEmoteSegments(entry, dict) {
+  if (!entry || entry.segments) return entry;
+  const text = String(entry.text ?? '');
+  const { segments } = bubbleEmotePlan(text, emotesForSpeech(entry.emotes, text, dict));
+  return segments ? { ...entry, segments } : entry;
+}
+
+/**
  * コメント行の一意キー(時系列で単調増加するもの優先)。commentNo があればそれ、
  * 無ければ id、無ければ userId+text+capturedAt の合成。venueSeats の normalizeComeviewRow と同思想。
  *

@@ -38,7 +38,8 @@ describe('マーケ分析タブの題名(タブに出る名前)', () => {
 
 describe('マーケ分析タブの「もう一度実行」', () => {
   it('やり直すときは、待っている間のキャラの台詞をもう一度動かし、題名も戻す', () => {
-    const retry = body('showErrorStage').slice(body('showErrorStage').indexOf('retryBtn.onclick'));
+    expect(body('showErrorStage')).toMatch(/btn\.onclick = \(\) => rebuildReport\(/);
+    const retry = body('rebuildReport');
     expect(retry).toMatch(/startWaitCharCycle\(\)/);
     expect(retry).toMatch(/document\.title = marketingExportTabTitle\('wait'\)/);
   });

@@ -17,6 +17,8 @@
  */
 
 import { chatInputIsUsable, insertTextIntoChatEditableAsync } from '../chat/slateEditableInsert.js';
+import { isIgReelsUrl } from '../instagram/igParse.js';
+import { igReelCommentButton } from '../instagram/igReelComments.js';
 import { withRevealedVenueOfficialComposer } from '../venueRevealOfficialComposer.js';
 
 /** @typedef {{ ok: boolean, reason?: string }} PostResult */
@@ -121,7 +123,8 @@ async function postYoutube(doc, text, sleep) {
 async function postNiconico(doc, text, sleep) {
   if (text.length > NICO_VIDEO_COMMENT_MAX) return { ok: false, reason: 'too-long' };
   const input = /** @type {HTMLTextAreaElement | null} */ (await waitFor(() => doc.querySelector('textarea[placeholder="コメントを入力"]'), sleep, 2000));
-  if (!input) return { ok: false, reason: doc.querySelector('a[href*="account.nicovideo.jp/login"]') ? 'not-signed-in' : 'no-input' };
+  const signedOut = () => !!doc.querySelector('a[href*="account.nicovideo.jp/login"]');
+  if (!input) return { ok: false, reason: signedOut() ? 'not-signed-in' : 'no-input' };
   if (input.disabled || input.readOnly) return { ok: false, reason: 'send-disabled' };
   const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep, allowHidden: true });
   if (!inserted.ok) return { ok: false, reason: ('reason' in inserted && inserted.reason) || 'value-not-set' };
@@ -130,7 +133,8 @@ async function postNiconico(doc, text, sleep) {
     // 押せないときは見た目だけ変わる(class に cursor_not-allowed)
     return b && !isDisabled(b) && !/cursor_not-allowed/.test(String(b.className)) ? b : null;
   }, sleep, 1500);
-  if (!btn) return { ok: false, reason: 'send-disabled' };
+  // ログインしていなくても欄には書けて、ボタンだけが押せない(2026-12-28 会社PC・sm9)
+  if (!btn) return { ok: false, reason: signedOut() ? 'not-signed-in' : 'send-disabled' };
   /** @type {HTMLElement} */ (btn).click();
   const ok = await waitCleared(() => String(input.value || ''), sleep);
   return ok ? { ok: true } : { ok: false, reason: 'still-in-box' };
@@ -274,10 +278,11 @@ function findInstagramBox(doc) {
 async function postInstagram(doc, text, sleep) {
   /** @type {{ box: HTMLElement | null, ambiguous: boolean, hiddenOnly: boolean }} */
   let found = { box: null, ambiguous: false, hiddenOnly: false };
-  await waitFor(() => {
-    found = findInstagramBox(doc);
-    return found.box;
-  }, sleep, 2000);
+  const find = () => (found = findInstagramBox(doc)).box;
+  // リールは、コメントボタンを押すまで入力欄が無い
+  const opener = !find() && isIgReelsUrl(doc.location?.href) ? igReelCommentButton(doc) : null;
+  opener?.click();
+  await waitFor(find, sleep, opener ? 5000 : 2000);
   const box = found.box;
   if (!box) {
     if (found.ambiguous) return { ok: false, reason: 'no-input' };
@@ -292,7 +297,7 @@ async function postInstagram(doc, text, sleep) {
   if (!inserted.ok) return { ok: false, reason: ('reason' in inserted && inserted.reason) || 'value-not-set' };
   const btn = await waitFor(() => {
     const cands = [...form.querySelectorAll('button, [role="button"]')];
-    const b = cands.find((c) => /^(投稿|Post)$/i.test(String(c.textContent || '').trim()))
+    const b = cands.find((c) => /^(投稿(する)?|Post)$/i.test(String(c.textContent || '').trim()))
       || cands.find((c) => c.getAttribute('type') === 'submit');
     return b && !isDisabled(b) ? b : null;
   }, sleep, 1500);

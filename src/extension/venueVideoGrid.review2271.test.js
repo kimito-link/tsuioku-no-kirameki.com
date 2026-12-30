@@ -54,6 +54,49 @@ function setup({ getVideoBoard, open = true, liveKey = 'lv1' } = {}) {
 const flush = async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); };
 
 describe('#1 ライブへ切り替えた後に、処理中だった動画の読み取りで動画の席が復活しない', () => {
+  it.each(['reset', 'live'])('%s 後は前の動画の完了を待たずに録画の席を出す', async (via) => {
+    let finishOld;
+    const old = new Promise((resolve) => { finishOld = resolve; });
+    const next = board([{ id: 'UC2', name: '@b', comments: ['次の録画'] }]);
+    const getVideoBoard = vi.fn().mockReturnValueOnce(old).mockResolvedValue(next);
+    const t = setup({ getVideoBoard });
+    t.grid.sync('video');
+    await flush();
+    t.grid.sync('video'); // 読み取り中にも更新が届いた
+    if (via === 'reset') t.grid.reset();
+    else t.grid.sync('live');
+    t.state.liveKey = 'lv2';
+    t.grid.sync('live_replay');
+    await flush();
+    expect(t.seatsHost.textContent).toContain('次の録画');
+    finishOld(board([{ id: 'UC1', name: '@a', comments: ['前の動画'] }]));
+    await flush();
+    expect(t.grid.lastBoard()).toBe(next);
+    expect(getVideoBoard).toHaveBeenCalledTimes(2);
+  });
+
+  it('同じ動画のカードが一時的に読めなくても席と吹き出しを残す', async () => {
+    const known = board([{ id: 'UC1', name: '@a', comments: ['残る発言'] }]);
+    const getVideoBoard = vi.fn().mockResolvedValueOnce(known).mockResolvedValueOnce(null)
+      .mockResolvedValue({ ...board([]), commentTotal: 0 });
+    const t = setup({ getVideoBoard });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    try {
+      t.grid.sync('video'); await flush();
+      clock.mockReturnValue(NOW + 5000);
+      t.grid.sync('video'); await flush();
+      expect(t.grid.headCount()).toBe(1);
+      expect(t.seatsHost.textContent).toContain('残る発言');
+      expect(t.grid.lastBoard()).toBe(known);
+      clock.mockReturnValue(NOW + 10000);
+      t.grid.sync('video'); await flush();
+      expect(t.grid.headCount()).toBe(0);
+      expect(t.seatsHost.textContent).not.toContain('残る発言');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('sync(video) → sync(live) (同じ liveKey) → 読み取り完了 でも off のまま', async () => {
     let resolve;
     const getVideoBoard = vi.fn(() => new Promise((r) => { resolve = r; }));

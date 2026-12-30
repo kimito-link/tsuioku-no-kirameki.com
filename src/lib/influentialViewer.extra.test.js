@@ -282,8 +282,8 @@ describe('readInfluenceCount', () => {
       .toBe(2_000_000_000);
   });
 
-  it('古い・未来の控えは未読（undefined）', () => {
-    expect(readInfluenceCount({ 'nico:1': { count: 6000, at: now - 86_400_000 } }, 'nico:1', now))
+  it('30日たった控え・未来の控えは未読（undefined）', () => {
+    expect(readInfluenceCount({ 'nico:1': { count: 6000, at: now - 30 * 86_400_000 } }, 'nico:1', now))
       .toBeUndefined();
     expect(readInfluenceCount({ 'nico:1': { count: 6000, at: now + 1 } }, 'nico:1', now)).toBeUndefined();
   });

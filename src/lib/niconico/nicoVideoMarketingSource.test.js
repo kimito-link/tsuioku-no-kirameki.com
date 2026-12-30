@@ -165,7 +165,7 @@ describe('入口から builder まで: 保存したニコ動のカードから�
     expect(chapter).toContain('この動画の公式の数字と気持ち');
     expect(chapter).toContain('<th>再生</th><td>12,345 回</td>');
     expect(chapter).toContain('<th>コメント</th><td>6,789 件</td>');
-    expect(chapter).toContain('<th>高評価</th><td>50</td>');
+    expect(chapter).toContain('<th>いいね</th><td>50</td>');
     expect(chapter).toContain('<th>マイリスト</th><td>7</td>');
     expect(chapter).toContain(`本文のあるコメント ${comments.filter((c) => String(c.text || '').trim()).length} 件`);
   });
@@ -194,7 +194,7 @@ describe('マーケ分析タブが受け付ける ID(チャンネル放送の ch
 
 describe('書き出しの配線(marketing-export-entry.js)', () => {
   const src = readFileSync(join(process.cwd(), 'src/extension/marketing-export-entry.js'), 'utf8').replace(/\r\n/g, '\n');
-  const run = src.slice(src.indexOf('async function runExport(lid)'));
+  const run = src.slice(src.indexOf('async function runExport(lid'));
   it('関所(passSupporterGate)を通ってから、ニコ動のカードを読む', () => {
     const gate = run.indexOf('passSupporterGate()');
     const card = run.indexOf('KEY_NICO_VIDEO_WATCH_CARD');

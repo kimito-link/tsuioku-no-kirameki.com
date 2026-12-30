@@ -9,11 +9,12 @@
  */
 
 import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
-import { yenSortValue } from '../estimatedViewerSpend.js';
+import { isSupportEventRow, yenSortValue } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 import { safeSlice } from '../htmlText.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
+import { currencyUnit } from '../reportMoneyText.js';
 
 export const SUPPORT_ARRIVAL_ROW_CAP = 50;
 export const SUPPORT_ARRIVAL_WINDOW_MS = 60_000;
@@ -56,7 +57,10 @@ export function supportArrivalSpecs(platformId) {
  */
 function matchSpec(row, specs) {
   const kind = String(/** @type {{ ytKind?: unknown }} */ (row).ytKind || '');
-  if (!kind || kind === 'text') return null;
+  if (!kind) return null;
+  // 値段の分からない名前つきのギフト(SHOWROOM の一覧に無いギフト・ふわっちの点の出ないアイテム・ミクチャ/TikTok のコイン不明)は
+  //   kind=text のまま記録される。ほかの章(isSupportEventRow)と同じく応援に数え、そのサービスのギフトの種類に入れる(金額は出さない)
+  if (kind === 'text') return isSupportEventRow(row) ? specs.find((spec) => spec.kinds.includes('superchat')) || null : null;
   const cur = String(/** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency || '').trim().toUpperCase();
   const sub = String(/** @type {{ subEvent?: unknown }} */ (row).subEvent || '');
   for (const spec of specs) {
@@ -137,20 +141,20 @@ function amountText(row, spec) {
   if (!(Number.isFinite(amount) && amount > 0)) return '';
   if (spec.amount === 'viewers') return `${formatInt(amount)}人`;
   if (spec.amount === 'count') return `${formatInt(amount)}個`;
-  if (spec.amount === 'point') return `${formatInt(amount)}pt`;
+  // ニコ生・SHOWROOM は pt、ツイキャスは 🍡スコア(単位の正本は nativeCurrencyUnits.js・ほかの章と同じ言葉)
+  if (spec.amount === 'point') return `${formatInt(amount)}${nativeCurrencyUnitWord(spec.currency) || 'pt'}`;
   if (spec.amount === 'money') {
     const rounded = cur === 'JPY' || cur === 'BITS' || cur === 'KICKS' || Number.isInteger(amount)
       ? Math.round(amount)
       : Math.round(amount * 100) / 100;
     const text = rounded.toLocaleString('ja-JP');
-    if (cur === 'JPY') return `¥${text}`;
     if (cur === 'BITS') return `${text} Bits`;
     if (cur === 'KICKS') return `${text} KICKs`;
     if (cur === 'TTCOIN' || cur === 'MXCOIN') return `${text} コイン`;
-    if (cur === 'USD') return `USD ${text}`;
     const word = nativeCurrencyUnitWord(cur);
     if (word) return `${text} ${word}`;
-    return cur ? `${cur} ${text}` : text;
+    // お金(円・USD など)は運営者向けの章・時刻の章と同じ書き方(「500円」「5 USD」)。単位の言葉は currencyUnit が正本
+    return `${text}${currencyUnit(cur)}`;
   }
   return '';
 }

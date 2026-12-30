@@ -2,6 +2,7 @@
  * v0.1.2263(りんく 11-28「会場モードは全部のサービスで」): Twitch・Kick・ツイキャスの録画、TikTok の動画のページにも
  *   YouTube の動画と同じ会場を出す。鍵は録画・動画の鍵(pageKey)。帯は再生・コメントだけ(動画のカードの数)。ライブは変えない。
  */
+import { videoTopStatsModel } from './videoTopStats.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { venueVideoPageFromUrl, venueVideoSummarySeed, VENUE_VIDEO_PLATFORMS } from './vodWatchUrl.js';
@@ -61,24 +62,25 @@ describe.each(PAGES)('%s の録画・動画のページ', (platform, url, wantKe
     expect(venueVideoSummarySeed('tw.examplelogin.12345', {}, null)).toBeNull();
   });
 
-  it('帯は 再生・コメント だけ(動画のカードの数・記録や経過は出さない)', () => {
+  it('帯は 再生・記録・コメント(記録は横の欄の上と同じ数・経過は出さない)', () => {
     const snap = ytSummaryToNicoSnapshot({ contentKind: 'video', isLive: false }, key, '', {}, wrap);
     expect(snap.platform).toBe(platform);
     expect(snap.contentKind).toBe('video');
     expect(snap.platformFacts.contentKind).toBe('video');
     const items = venueItemsForPlatform(platform, bag(snap.platformFacts));
-    expect(items?.map((it) => `${it.label} ${it.text}${it.unit}`)).toEqual(['再生 4,321回', 'コメント 77件']);
+    expect(items?.map((it) => `${it.label} ${it.text}${it.unit}`)).toEqual(['再生 4,321回', `記録 ${videoTopStatsModel(card)?.recorded}件`, 'コメント 77件']);
     // 読めない数は出さない(「読み込み中」で止めない)
     const blank = buildVodVideoWatchCardModel({ platform, pageKey: key, title: 't', viewCount: null, videoAuthors: [], nowMs: 1 });
     const s2 = ytSummaryToNicoSnapshot({ contentKind: 'video', isLive: false }, key, '', {}, { videoId: key, card: blank });
     expect(venueItemsForPlatform(platform, bag(s2.platformFacts))).toEqual([]);
   });
 
-  it('ページに総数が出ないサービスでも、帯のコメントは横の欄と同じ「いまページに出ているコメント」の数', () => {
+  it('ページに総数が出ないサービスでは、読み込んだ件数を「記録」に出し、ページのコメント数とは言わない', () => {
     // 実ページ(Twitch・Kick の録画)では再生数も総数も読めず、帯が空だった
     const noTotal = buildVodVideoWatchCardModel({ platform, pageKey: key, title: 't', viewCount: null, videoAuthors: authors, nowMs: 1 });
     const s3 = ytSummaryToNicoSnapshot({ contentKind: 'video', isLive: false }, key, '', {}, { videoId: key, card: noTotal });
-    expect(venueItemsForPlatform(platform, bag(s3.platformFacts))?.map((it) => `${it.label} ${it.text}${it.unit}`)).toEqual([`コメント ${noTotal?.behavior?.commentsTotal}件`]);
+    expect(venueItemsForPlatform(platform, bag(s3.platformFacts))?.map((it) => `${it.label} ${it.text}${it.unit}`)).toEqual([`記録 ${noTotal?.behavior?.commentsTotal}件`]);
+    expect(s3.platformFacts.commentCount).toBeNull();
     expect(Number(noTotal?.behavior?.commentsTotal)).toBeGreaterThan(0);
   });
 

@@ -14,6 +14,18 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
     expect(m.has('c')).toBe(false);
   });
 
+  it('フォロー・来場のお知らせやギフトだけの人には札を付けず、書いたコメントだけを数える(2026-12-28 TikTok のライブ)', () => {
+    const m = laneHeatFromRows([
+      { ...row('tt:1', 1_000), text: 'フォローしました', ytKind: 'follow' },
+      { ...row('tt:2', 1_000), text: 'バラ ×3', ytKind: 'superchat' },
+      { ...row('tt:3', 1_000), text: 'バラ', ytKind: 'text', ytGiftName: 'バラ', ytPlatform: 'tiktok' },
+      { ...row('tt:4', 1_000), text: 'フォローしました', ytKind: 'follow' },
+      { ...row('tt:4', 2_000), text: 'こんばんは', ytKind: 'text' },
+      { ...row('5', 1_000), commentType: 'followNotice' },
+    ], NOW);
+    expect([...m].map(([uid, v]) => [uid, v.heat])).toEqual([['tt:4', 1]]);
+  });
+
   it('★過去ログの読み足し(古い時刻の行がまとめて届く)では誰も光らない(2026-12-07: 全員に +53件)', () => {
     const rows = [];
     for (let u = 0; u < 120; u += 1) for (let k = 0; k < 50; k += 1) rows.push(row(`a:anon${u}`, 10 * 60_000 + k * 1_000));

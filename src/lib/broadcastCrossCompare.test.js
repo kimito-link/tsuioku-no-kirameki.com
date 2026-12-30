@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   buildRecentBroadcastComparison,
   buildWeekdayHourHeatmap,
-  computeBroadcastGrowthScore
+  computeBroadcastGrowthScore,
+  formatGrowthDeltaPct
 } from './broadcastCrossCompare.js';
 
 const D = (y, m, d, h, min) => Date.UTC(y, m - 1, d, h, min, 0);
@@ -138,5 +139,20 @@ describe('computeBroadcastGrowthScore', () => {
 
   it('null 入力 → 空', () => {
     expect(computeBroadcastGrowthScore(null).average).toBeNull();
+  });
+});
+
+describe('formatGrowthDeltaPct', () => {
+  it('丸めて 0 になるずれは符号なしの 0.0%(-0.0%・＋0.0% にしない)', () => {
+    expect(formatGrowthDeltaPct(-0.0004)).toEqual({ text: '0.0%', sign: '' });
+    expect(formatGrowthDeltaPct(0.0004)).toEqual({ text: '0.0%', sign: '' });
+    expect(formatGrowthDeltaPct(0)).toEqual({ text: '0.0%', sign: '' });
+  });
+
+  it('ふつうのずれ・値の無いときは今まで通り', () => {
+    expect(formatGrowthDeltaPct(0.4286)).toEqual({ text: '42.9%', sign: '＋' });
+    expect(formatGrowthDeltaPct(-0.04)).toEqual({ text: '-4.0%', sign: '' });
+    expect(formatGrowthDeltaPct(0.0005)).toEqual({ text: '0.1%', sign: '＋' });
+    expect(formatGrowthDeltaPct(null)).toEqual({ text: '-', sign: '' });
   });
 });

@@ -35,7 +35,7 @@ export function streamerTotalHeadline(name) {
 }
 
 /**
- * @param {{ id?: unknown, name?: unknown }} [input] 配信者 ID と名前(名前が空なら汎用カード)
+ * @param {{ id?: unknown, name?: unknown, period?: unknown }} [input] 配信者 ID・名前(空なら汎用カード)・期間
  * @returns {string} 完全な HTML 文字列
  */
 export function buildStreamerTotalOgHtml(input) {
@@ -45,7 +45,7 @@ export function buildStreamerTotalOgHtml(input) {
   const desc = name
     ? `${name}の配信を、ギフト・広告・コメントで一番応援している人。今週・今月・全期間。`
     : TOTAL_OG_DESCRIPTION;
-  const url = name ? streamerTotalPageUrl(id) : streamerTotalPageUrl('');
+  const url = streamerTotalPageUrl(name ? id : '', input && input.period);
 
   const t = escapeHtml(title);
   const d = escapeHtml(desc);

@@ -649,7 +649,7 @@ describe('公式指標の行', () => {
     expect(g.officialBookmarks.page).toBe(183280);
     expect(g.officialHype.drop).toContain('このサービスにハイプポイントは無い');
     const html = pageCaptureGaugeInnerHtml(g);
-    expect(html).toContain('高評価');
+    expect(html).toContain('いいね');
     expect(html).toContain('46515');
     expect(html).toContain('マイリスト');
     expect(html).toContain('183280');

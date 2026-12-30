@@ -25,10 +25,17 @@ import { parseArrivalCommentText } from './parseArrivalComment.js';
 /**
  * @param {Uint8Array} buf
  * @param {number} off
- * @returns {[number, number]|null} [value, nextOffset]
+ * @returns {[number, number]|null} [value, nextOffset]。負の数(開演前のコメントの vpos など)は必ず10バイトで届く
  */
 export function pbVarint(buf, off) {
   let v = 0, s = 0;
+  const last = off + 9;
+  if (last < buf.length && buf[last] === 1) {
+    // 10バイト目が 1 = 64ビットの負の数。裏返して数えると小さな負の数も正確に戻る
+    let n = 0, i = off;
+    for (; i < last && buf[i] & 0x80; i++) n += (~buf[i] & 0x7f) * (2 ** (7 * (i - off)));
+    if (i === last) return [-n - 1, last + 1];
+  }
   for (let i = off; i < buf.length; i++) {
     const b = buf[i];
     v += (b & 0x7f) * (2 ** s);
@@ -69,7 +76,7 @@ export function pbForEach(buf, start, end, cb) {
       o = v[1];
     } else if (wt === 2) {
       const l = pbVarint(buf, o);
-      if (!l) break;
+      if (!l || l[0] < 0) break;
       const s = l[1], e = l[1] + l[0];
       if (e > end) break;
       cb(fn, 2, null, s, e);
@@ -204,7 +211,7 @@ const STATISTICS_POINTS_SANITY_MAX = 1_000_000_000;
 
 /** @param {number|null} v @returns {number|null} */
 function clampStatisticsPoints(v) {
-  return typeof v === 'number' && v > STATISTICS_POINTS_SANITY_MAX ? null : v;
+  return typeof v === 'number' && (v < 0 || v > STATISTICS_POINTS_SANITY_MAX) ? null : v;
 }
 
 /**
@@ -307,8 +314,8 @@ export function decodeChat(buf, start, end) {
   // 載っていなければ 0(一般)。読み方の正本は accountStatusKind.js。
   let accountStatus = /** @type {number|null} */ (0);
   pbForEach(buf, start, end, (fn, wt, val, s, e) => {
-    if (fn === 8 && wt === 0) no = val;
-    if (fn === 5 && wt === 0) rawUserId = val;
+    if (fn === 8 && wt === 0 && Number(val) >= 0) no = val;
+    if (fn === 5 && wt === 0 && Number(val) >= 0) rawUserId = val;
     if (fn === 6 && wt === 2) hashedUserId = hashedUserId || decodeStr(buf, s, e);
     if (fn === 2 && wt === 2) name = decodeStr(buf, s, e);
     if (fn === 1 && wt === 2) content = decodeStr(buf, s, e);

@@ -19,16 +19,18 @@ import { videoRecordedCommentId } from './videoRecordedCard.js';
  */
 
 import { videoMetricCount } from './videoFacts.js';
+import { giftRowUnits } from '../youtube/ytMembershipGift.js';
 import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo, tcMovieMembersOnly } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { isTtFeedUrl } from '../tiktok/ttFeedVideo.js';
+import { abViewCounterText } from '../abema/abParse.js';
 import { igMediaIdFromShortcode, isIgReelsUrl } from '../instagram/igParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
-import { vodHandleOfId } from './vodHandle.js';
-import { normalizeTwitchVodComment, summarizeTwitchVodCapture, dropTwitchVodMassGiftRecipients } from '../twitchVodReplayParser.js';
+import { publicIdOfPersonKey, vodHandleOfId } from './vodHandle.js';
+import { twitchVodGiftUnits, normalizeTwitchVodComment, summarizeTwitchVodCapture, dropTwitchVodMassGiftRecipients } from '../twitchVodReplayParser.js';
 import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform/followerCountSample.js';
 import { safeSlice } from '../htmlText.js';
 import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
@@ -43,7 +45,7 @@ import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../vid
  *   authors: { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string }[],
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, reposts?: unknown, fbComments?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown, items?: unknown },
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
@@ -58,6 +60,15 @@ import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../vid
 /** @param {unknown} s */
 function text(s) {
   return String(s || '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 録画の 1 行が何個ぶんのギフトか(ギフトでなければ 0)。画面全体・人ごと・コメント 1 件ずつが同じ数を使う。
+ * @param {any} r
+ * @returns {number}
+ */
+function vodGiftUnits(r) {
+  return r?.hasGift || r?.paid || r?.giftName || Number(r?.giftCount) > 0 ? Math.max(1, Math.floor(giftRowUnits(r))) : 0;
 }
 
 /**
@@ -76,10 +87,7 @@ function pageSignalsOf(rowsNewestFirst) {
   for (const r of list) {
     if (text(r?.text)) texts += 1;
     if (text(r?.replyTo || r?.replyToName || r?.replyToAuthor)) replies += 1;
-    if (r?.hasGift || r?.paid || r?.giftName || Number(r?.giftCount) > 0) {
-      const n = Number(r?.giftCount);
-      gifts += Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
-    }
+    gifts += vodGiftUnits(r);
     const h = vodHandleOfId(r?.id);
     if (h && !seen.has(h)) {
       seen.add(h);
@@ -174,13 +182,18 @@ function viewCountFromLd(video) {
  *   id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string,
  *   seq?: number, text?: string, timeText?: string,
  *   replyTo?: string, replyToName?: string, replyToAuthor?: string,
- *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
+ *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number, giftCount?: number,
  *   userId?: string, login?: string, followerCount?: number, writtenAtMs?: number,
  *   parentId?: string, likeCount?: number | null, replyCount?: number | null, isCreator?: boolean, verified?: boolean, postedAtKnown?: boolean,
  * }[]} rows  writtenAtMs: その 1 件が書かれた時刻(postedAtMs は人の並びに使う。再生チャットは再生位置で並べるので 0 のまま)
  */
 function mergeAuthors(rows) {
-  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number, writtenAtMs?: number }[] }>} */
+  /** 名前が空の人。鍵の頭の「mx:」などは中の印なので出さない @param {string} id */
+  const shownNameOfId = (id) => {
+    const shown = publicIdOfPersonKey(id);
+    return shown === null ? id : shown || '名前なし';
+  };
+  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number, giftCount?: number, writtenAtMs?: number }[] }>} */
   const byId = new Map();
   for (const row of rows) {
     const id = String(row.id || '').trim();
@@ -198,10 +211,11 @@ function mergeAuthors(rows) {
       timeText: text(row.timeText).slice(0, 20),
       ...(Number(row.writtenAtMs) > 0 || at > 0 ? { writtenAtMs: Math.floor(Number(row.writtenAtMs)) || at } : {}),
       ...(replyToName ? { replyToName } : {}),
-      ...(row.hasGift || row.paid || row.giftName ? {
+      ...(vodGiftUnits(row) > 0 ? {
         paid: true,
         giftName: text(row.giftName || row.giftLabel).slice(0, 40),
         amount: Number(row.giftAmount || row.amount) > 0 ? Number(row.giftAmount || row.amount) : 0,
+        ...(vodGiftUnits(row) > 1 ? { giftCount: vodGiftUnits(row) } : {}),
       } : {}),
       ...(row.parentId ? { parentId: row.parentId } : {}),
       ...(row.likeCount != null ? { likeCount: row.likeCount } : {}),
@@ -214,14 +228,14 @@ function mergeAuthors(rows) {
     if (!cur) {
       byId.set(id, {
         id,
-        name: text(row.name).slice(0, 80) || id,
+        name: text(row.name).slice(0, 80) || shownNameOfId(id),
         avatarUrl: String(row.avatarUrl || '').trim(),
         postedAtMs: at,
         commentCount: 1,
         commentId: row.commentId ? String(row.commentId) : undefined,
         seq,
         off,
-        giftCount: comment && comment.paid ? 1 : 0,
+        giftCount: vodGiftUnits(row),
         ...(row.userId ? { userId: String(row.userId).trim() } : {}),
         ...(row.login ? { login: String(row.login).trim() } : {}),
         ...(typeof row.followerCount === 'number' ? { followerCount: row.followerCount } : {}),
@@ -233,7 +247,7 @@ function mergeAuthors(rows) {
     if (!cur.userId && row.userId) cur.userId = String(row.userId).trim();
     if (!cur.login && row.login) cur.login = String(row.login).trim();
     if (cur.followerCount == null && typeof row.followerCount === 'number') cur.followerCount = row.followerCount;
-    if (comment && comment.paid) cur.giftCount = (Number(cur.giftCount) || 0) + 1;
+    cur.giftCount = (Number(cur.giftCount) || 0) + vodGiftUnits(row);
     if (seq > cur.seq) cur.seq = seq;
     if (off > cur.off) cur.off = off;
     // 新しい順(DOM の下ほど新しいので先頭に足す)
@@ -517,7 +531,7 @@ function twitchVodNormalizedFromDoc(doc) {
 
 /**
  * v0.1.2366: ふわっちの配信履歴を開いたときに読めたコメント(wwArchiveSeed.js・新しい順)を、人ごとの形にする。
- *   本文は 1 件ずつ comments に載せる(会場の吹き出し・話題の 1 行バーが使う)。ふわっちのアイテム(ギフト)は個数で数える。
+ *   本文は 1 件ずつ comments に載せる(会場の吹き出し・話題の 1 行バーが使う)。人ごとのギフトの数は贈った個数の合計。
  * @param {readonly Record<string, any>[] | undefined} seedRows
  */
 function readWhowatchArchiveSeed(seedRows) {
@@ -533,6 +547,7 @@ function readWhowatchArchiveSeed(seedRows) {
     hasGift: r.kind === 'superchat',
     giftName: String(r.giftName || ''),
     giftAmount: Number(r.amount) || 0,
+    giftCount: Number(r.giftCount) || 0,
   }));
   // mergeAuthors は DOM の並び(下ほど新しい)を前提にするので、古い順にして渡す
   return mergeAuthors(rows.reverse());
@@ -561,7 +576,7 @@ function twitchVodSameKey(login, off, body) {
  * @param {readonly { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[] | undefined} seedRows
  */
 export function twitchVodNormalizedFromSeed(seedRows) {
-  /** @type {ReturnType<typeof normalizeTwitchVodComment>[]} */
+  /** @type {(ReturnType<typeof normalizeTwitchVodComment> & { officialId?: string })[]} */
   const out = [];
   if (!Array.isArray(seedRows)) return out;
   for (const r of seedRows) {
@@ -570,14 +585,17 @@ export function twitchVodNormalizedFromSeed(seedRows) {
     const body = text(r.text);
     const timeText = twitchVodOffsetText(r.offsetSec);
     const hints = twitchVodSupportHintsFromText(body);
-    out.push(normalizeTwitchVodComment({
+    const row = normalizeTwitchVodComment({
       id: videoRecordedCommentId({ author: login, time: timeText, text: body }),
       author: text(r.displayName) || login,
       authorLogin: login,
       text: body,
       offsetText: timeText,
       ...hints,
-    }));
+    });
+    // DOM との照合用の印と、履歴が持つ投稿番号を分ける。
+    const officialId = String(r.commentId || '').trim();
+    out.push(officialId ? { ...row, officialId } : row);
   }
   return out;
 }
@@ -585,13 +603,17 @@ export function twitchVodNormalizedFromSeed(seedRows) {
 /**
  * DOM の行と開いた直後の種を合わせる。同じコメント(login・秒・本文が同じ)は種の方を残す(id を 1 つにする)。
  * @param {ReturnType<typeof normalizeTwitchVodComment>[]} fromDom
- * @param {ReturnType<typeof normalizeTwitchVodComment>[]} fromSeed
+ * @param {ReturnType<typeof twitchVodNormalizedFromSeed>} fromSeed
  */
 function mergeTwitchVodSeed(fromDom, fromSeed) {
   if (!fromSeed.length) return fromDom;
+  const seed = fromSeed.map((it) => it.officialId ? { ...it, id: videoRecordedCommentId({ officialId: it.officialId }) } : it);
+  const ids = new Set(seed.map((it) => it.id));
   const seen = new Set(fromSeed.map((it) => twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
-  const rest = fromDom.filter((it) => !seen.has(twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
-  return [...fromSeed, ...rest];
+  const rest = fromDom.filter((it) => String(it.id).startsWith('vr2:id:')
+    ? !ids.has(it.id)
+    : !seen.has(twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
+  return [...seed, ...rest];
 }
 
 /**
@@ -603,7 +625,7 @@ function mergeTwitchVodSeed(fromDom, fromSeed) {
 function readTwitchVodReplayChat(doc, seedRows) {
   const normalized = dropTwitchVodMassGiftRecipients(mergeTwitchVodSeed(twitchVodNormalizedFromDoc(doc), twitchVodNormalizedFromSeed(seedRows)));
   const startMs = vodStartMsFromSeed(seedRows);
-  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null, writtenAtMs?: number }[]} */
+  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null, giftCount?: number, writtenAtMs?: number }[]} */
   const rows = normalized.map((it, i) => ({
     id: it.authorKey || `tw:${it.author || i}`,
     name: it.author || it.authorKey || '',
@@ -617,7 +639,8 @@ function readTwitchVodReplayChat(doc, seedRows) {
     replyToAuthor: it.replyToAuthor || '',
     hasGift: it.hasGift === true,
     giftLabel: it.giftLabel || '',
-    giftAmount: it.giftAmount,
+    // ギフトサブの数は金額ではなく個数(Kick の録画と同じ持ち方)
+    ...(it.giftKind === 'sub_gift' ? { giftCount: twitchVodGiftUnits(it) } : { giftAmount: it.giftAmount }),
   }));
   return mergeAuthors(rows);
 }
@@ -714,6 +737,7 @@ export function mergeKickVodSeedRows(domRows, seedRows) {
   const startMs = vodStartMsFromSeed(seedRows);
   const seed = seedRows.filter((r) => r && r.slug).map((r) => ({
     id: `kk:@${r.slug}`,
+    commentId: r.commentId,
     name: r.name,
     avatarUrl: String(r.avatarUrl || ''),
     postedAtMs: 0,
@@ -1053,7 +1077,7 @@ function readInstagramPost(doc, code, rows, post) {
   })).sort((a, b) => a.postedAtMs - b.postedAtMs));
   const ownerName = known ? known.name || known.username : '';
   const caption = known?.caption || '';
-  const emptyHint = known?.comments === 0 ? VIDEO_GRID_EMPTY_HINT_POST : isIgReelsUrl(doc?.location?.href) ? VIDEO_GRID_EMPTY_HINT_SHORTS : '';
+  const emptyHint = known?.commentsOff ? '' : known?.comments === 0 ? VIDEO_GRID_EMPTY_HINT_POST : isIgReelsUrl(doc?.location?.href) ? VIDEO_GRID_EMPTY_HINT_SHORTS : '';
   return {
     title: safeSlice(text(caption.split('\n').find((l) => l.trim())), 120) || (ownerName ? `${ownerName}の投稿` : ''),
     ownerName,
@@ -1063,7 +1087,7 @@ function readInstagramPost(doc, code, rows, post) {
     authors,
     commentsFound: authors.length > 0,
     commentsVerified: authors.length > 0,
-    ...(known ? { facts: { commentTotal: known.comments, likes: known.likes, publishDate: known.postedAtMs ? new Date(known.postedAtMs).toISOString() : '' } } : {}),
+    ...(known ? { facts: { commentTotal: known.comments, likes: known.likes, shares: known.shares, reposts: known.reposts, fbComments: known.fbComments, publishDate: known.postedAtMs ? new Date(known.postedAtMs).toISOString() : '' } } : {}),
     ...(emptyHint ? { emptyHint } : {}),
   };
 }
@@ -1071,7 +1095,8 @@ function readInstagramPost(doc, code, rows, post) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string, loadedHref?: string }} page loadedHref: この文書を読み込んだときの URL
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[], mxRows?: import('../mixch/mxMovieCommentFeed.js').MxMovieRow[], pageInfo?: { title?: string, ownerId: string, ownerName: string, ownerIconUrl: string, views?: number | null, likes?: number, followers?: number, items?: number } | null, counts?: { views?: number | null, followers?: number | null } | null, commentTotal?: number | null, igRows?: import('../instagram/igParse.js').IgComment[], igPost?: import('../instagram/igParse.js').IgPost | null }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ *   counts: ページと同じ口から読めた再生数・フォロワー数(Twitch・Kick の録画。ページの頭に数の印が無い)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -1086,9 +1111,12 @@ export function readVodWatchDom(doc, page, extra) {
   const headOk = headIsCurrent(doc, page?.loadedHref);
   const ld = headOk ? jsonLdVideos(doc)[0] : null;
   const feed = platform === 'tiktok' && isTtFeedUrl(doc?.location?.href);
-  const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
+  const info = extra?.pageInfo;
+  const pageOwner = info
+    ? { name: info.ownerName, id: info.ownerId, iconUrl: info.ownerIconUrl }
+    : vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
   const ownerName = text(ld?.author?.name) || pageOwner.name;
-  const title = titleFromDoc(doc, platform, headOk) || (feed && ownerName ? `${ownerName}の動画` : '');
+  const title = info?.title || titleFromDoc(doc, platform, headOk) || (feed && ownerName ? `${ownerName}の動画` : '');
   const ldImg = typeof ld?.author?.image === 'string'
     ? ld.author.image
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
@@ -1098,12 +1126,12 @@ export function readVodWatchDom(doc, page, extra) {
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
   const rawDesc = String(ld?.description || (feed || !headOk ? '' : metaDesc) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const description = rawDesc ? rawDesc.slice(0, 1500) : '';
-  let viewCount = ld ? viewCountFromLd(ld) : null;
+  let viewCount = info?.views ?? extra?.counts?.views ?? (ld ? viewCountFromLd(ld) : null);
   /** @type {VodDomRead['authors']} */
   let authors = [];
   let commentsVerified = false;
   /** @type {VodDomRead['facts'] | undefined} */
-  let facts;
+  let facts = extra?.commentTotal != null ? { commentTotal: extra.commentTotal } : undefined;
   /** @type {VodPageSignals | undefined} */
   let pageSignals;
   if (platform === 'tiktok') {
@@ -1116,9 +1144,14 @@ export function readVodWatchDom(doc, page, extra) {
     // v0.1.2366: 配信履歴は、開いたときに公開の API で 1 回読んだコメント(wwArchiveSeed.js)から。ログイン不要
     authors = readWhowatchArchiveSeed(extra?.wwSeedRows);
     commentsVerified = authors.length > 0;
+  } else if (platform === 'abema') {
+    // 一覧に並ぶ別の回の「○万視聴」を拾わないよう、題のすぐ下だけを見る
+    const views = [...(doc?.querySelectorAll('.com-video-EpisodeTitleBlock__supplement-item') || [])].find((el) => /視聴$/.test(text(el.textContent)));
+    viewCount ??= abViewCounterText(views?.textContent);
   } else if (platform === 'showroom' || platform === 'mixch') {
-    // 録画入口の受け皿。ライブ部品は動かさない。ページ上会場は出さない。既読の題・再生だけ。
-    authors = [];
+    // SHOWROOM と、ミクチャの配信アーカイブは、コメントを読む口が無い
+    authors = mergeAuthors((extra?.mxRows || []).map((r) => ({ ...r, id: `mx:${r.userId}` })).reverse());
+    commentsVerified = authors.length > 0;
   } else if (platform === 'twitch') {
     authors = readTwitchVodReplayChat(doc, extra?.twSeedRows);
     commentsVerified = true;
@@ -1129,14 +1162,18 @@ export function readVodWatchDom(doc, page, extra) {
     commentsVerified = authors.length > 0;
   }
   const broadcasterCount = doc ? followerSampleFromDom(doc, platform) : null;
-  if (broadcasterCount) facts = { ...(facts || {}), followers: broadcasterCount.count };
+  // 同じ口から読めた一の位までの数を、画面の縮めた数(「2.3万」)より先に使う
+  const followers = info?.followers ?? extra?.counts?.followers ?? broadcasterCount?.count;
+  if (followers != null) facts = { ...(facts || {}), followers };
+  if (info?.likes != null) facts = { ...(facts || {}), likes: info.likes };
+  if (info?.items != null) facts = { ...(facts || {}), items: info.items };
   // ABEMA の実測 HTML（2026-11-26・未ログイン）にはコメント投稿者が無かった。
   return {
     title,
     ownerName,
     ...(pageOwner.id ? { ownerId: pageOwner.id } : {}),
     ...(ownerIconUrl ? { ownerIconUrl } : {}),
-    ...(broadcasterCount ? { broadcasterCount } : {}),
+    ...(broadcasterCount && followers === broadcasterCount.count ? { broadcasterCount } : {}),
     ...(description ? { description } : {}),
     viewCount,
     authors,

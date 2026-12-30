@@ -5,7 +5,7 @@
  */
 import { test, testWithRealWindow, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
-import { openInlineVenue } from './venueProbe.js';
+import { besidePageX, openInlineVenue, openSidePanel } from './venueProbe.js';
 
 const LV = 'lv888888889';
 
@@ -106,6 +106,32 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱる�
   await expect(page.locator('.nlsb-seating')).toBeHidden();
 });
 
+testWithRealWindow('横の欄を開いたままでも、会場はその裏に隠れて止まらず、別ウィンドウになって横の欄の上へ動かせる', async ({ context }) => {
+  test.setTimeout(120_000);
+  let sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const page = await context.newPage();
+  await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+  await sw.evaluate(() => chrome.storage.local.set({ nls_venue_window_geometry_v1: { width: 400, height: 400, left: 0, top: 0 } }));
+  await openSidePanel(context, page, sw);
+  await openInlineVenue(page);
+  const grip = page.locator('.nlsb-move-grip');
+  const popupP = context.waitForEvent('page', { timeout: 20_000 });
+  await expect(async () => {
+    const b = await grip.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2 + 30, b.y + 20, { steps: 5 });
+    const moved = await page.locator('.nlsb-seating').evaluate((el) => el.style.translate);
+    if (!moved) await page.mouse.up();
+    expect(moved).not.toBe('');
+  }).toPass({ timeout: 15_000 });
+  await page.mouse.move(await besidePageX(page), 150, { steps: 10 });
+  expect((await popupP).url()).toContain('/venue.html');
+  await page.mouse.up();
+  await expect(page.locator('.nlsb-root')).not.toHaveClass(/nlsb-is-open/);
+});
+
 testWithRealWindow('細い窓・最大化のままの他サービス(ABEMA)でも、「動かす」だけで窓の外へ移せる', async ({ context }) => {
   test.setTimeout(120_000);
   await context.route(/^https:\/\/([^/]+\.)?abema\.tv\//, (route) => route.fulfill({
@@ -172,6 +198,69 @@ test('「動かす」のダブルクリックで元の位置に戻り、最大�
   await page.locator('.nlsb-venue-maximize').click();
   await expect(faces).toBeVisible();
 });
+
+for (const width of [1280, 390]) {
+  test(`ニコ生で会場を画面の上まで運ぶと、3人の顔は会場のボタンの上から退き、下へ戻すと画面の右上に戻る(幅${width})`, async ({ context }) => {
+    test.setTimeout(120_000);
+    const page = await context.newPage();
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+    await openInlineVenue(page);
+    const [seating, grip, faces] = ['.nlsb-seating', '.nlsb-move-grip', '.nlcl-stage'].map((sel) => page.locator(sel));
+    await expect(faces).toBeVisible();
+    const home = await faces.boundingBox();
+    // 開いた直後は箱が伸びて持ち手が動くので、狙った高さに来るまで運び直す
+    const carryTo = (/** @type {number} */ top) => expect(async () => {
+      const [box, b] = [await seating.boundingBox(), await grip.boundingBox()];
+      await page.mouse.move(b.x + 10, b.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(b.x + 10, b.y + 10 + top - box.y, { steps: 5 });
+      await page.mouse.up();
+      expect(Math.abs((await seating.boundingBox()).y - top)).toBeLessThan(3);
+    }).toPass({ timeout: 15_000 });
+    /** 顔と箱の重なりの高さ(離れていれば 0) */
+    const overlap = async () => {
+      const [f, b] = [await faces.boundingBox(), await seating.boundingBox()];
+      return Math.max(0, Math.round(Math.min(f.y + f.height, b.y + b.height) - Math.max(f.y, b.y)));
+    };
+    await carryTo(10);
+    await page.screenshot({ path: test.info().outputPath('faces-aside.png') });
+    await expect.poll(overlap).toBe(0);
+    await page.screenshot({ path: test.info().outputPath('faces-aside.png') });
+    await carryTo(200);
+    await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
+    // 上まで運んだあと「動かす」のダブルクリックで元の位置に戻しても、顔は右上へ戻る
+    await carryTo(10);
+    await expect.poll(overlap).toBe(0);
+    await grip.dblclick();
+    await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
+      // 箱の下に PICK UP が出ているときは、その後ろに隠れない。後から出ても、伸びても
+    await page.evaluate(() => {
+      const v = document.createElement('video');
+      v.style.cssText = 'position: fixed; left: 0; top: 60px; width: max(70vw, 640px); height: 360px; background: #333;';
+      document.body.append(v);
+    });
+    const pickup = page.locator('.nlsb-pickup');
+    const say = (/** @type {string} */ text) => pickup.evaluate((el, t) => {
+      el.removeAttribute('data-empty');
+      el.querySelector('.nlsb-pickup__body').textContent = t;
+      window.dispatchEvent(new Event('resize'));
+    }, text);
+    const clear = () => expect.poll(async () => {
+      const [f, p, b] = [await faces.boundingBox(), await pickup.boundingBox(), await seating.boundingBox()];
+      const apart = (/** @type {any} */ o) => f.x >= o.x + o.width || f.x + f.width <= o.x || f.y >= o.y + o.height || f.y + f.height <= o.y;
+      return p.y >= b.y + b.height && apart(p) && apart(b) && f.y + f.height <= 900;
+    }, { timeout: 15_000 }).toBe(true);
+    await carryTo(10);
+    await say('セブンでコーヒー買いなよ');
+    await clear();
+    await say('セブンでコーヒー買いなよ。'.repeat(12));
+    await clear();
+    await page.screenshot({ path: test.info().outputPath('faces-below-pickup.png') });
+    await carryTo(200);
+    await expect.poll(async () => (await faces.boundingBox()).y).toBe(home.y);
+  });
+}
 
 test('覚えた位置が画面の外(外したモニター)でも、別ウィンドウは開く', async ({ context }) => {
   test.setTimeout(120_000);

@@ -1,23 +1,23 @@
 /**
  * 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
- * 【この箱に入るもの】ふわっちの配信履歴(/archives/<番号>)を開いたとき、コメントを 1 回だけ読んで記録の形にそろえる
+ * 【この箱に入るもの】ふわっちの配信履歴(/archives/<番号>)を開いたとき、コメント・配信者・再生数を読んで記録の形にそろえる
  * 【この箱に入らないもの】DOM の読み取り(vodCommentsFromDom.js)・保存(入口の refresh)・外部 AI
  * 【書けるstorageキー】なし
  *
- * v0.1.2366(りんく「ふわっちの配信履歴で会場が 0 人・この動画のコメントは、まだ読めません」): 配信履歴のページには
- *   コメントを読む口が入口に無く(authors が常に空)、会場も横の欄も 0 人のままだった。
- *   ライブで使っている公開の `GET api.whowatch.tv/lives/<番号>?last_updated_at=0&limit=500`(wwParse.js の wwLiveApiUrl)は、
- *   終わった配信でも新しい順に最大 500 件を返す(実測 2026-12-04・ログイン不要)。録画 1 本につき 1 回だけ読み、
- *   ライブと同じ parseWwComment で記録の形にする。失敗したら次の refresh で 1 回だけ読み直す(新しいタイマーは使わない)。
+ * 配信履歴のページにはコメントを読む口が入口に無いので、ページ自身と同じ公開の口から読む(ログイン不要)。
+ *   値の名前は next_comment_updated_at。ライブで使う last_updated_at だと、普通のコメントが 200 件で切れる
+ *   (同じ録画で 271 件と 466 件・実測 2026-12-27)。返事の next_comment_updated_at を渡して続きを頼み、空なら終わる。
  */
-import { isWwLiveId, wwLiveApiUrl, parseWwComment } from './wwParse.js';
+import { createPagedCommentFeed } from '../videoWatch/pagedCommentFeed.js';
+import { isWwLiveId, parseWwComment, parseWwLive, WW_API_ORIGIN } from './wwParse.js';
 
-/** 失敗のあと、次に読み直してよいまでの間(タイマーではなく、次の refresh の時刻で見る) */
-export const WW_ARCHIVE_SEED_RETRY_GAP_MS = 10_000;
-/** 1 本で送るのは成功 1 回 + 失敗のあとの読み直し 1 回まで */
-export const WW_ARCHIVE_SEED_MAX_ATTEMPTS = 2;
-/** 1 回に読む件数(ライブの初回と同じ上限) */
+/** 1 回に読む件数(ページ自身と同じ) */
 export const WW_ARCHIVE_SEED_LIMIT = 500;
+
+/** @param {string} id @param {number} cursor */
+export function wwArchiveCommentsUrl(id, cursor) {
+  return isWwLiveId(id) ? `${WW_API_ORIGIN}/lives/${id}?next_comment_updated_at=${cursor}&limit=${WW_ARCHIVE_SEED_LIMIT}` : '';
+}
 
 /**
  * ページから直接読む(ライブの入口 ww-content-entry.js と同じ・資格情報なし)。入口に通信を書かないため、ここに置く。
@@ -51,50 +51,44 @@ export function parseWwArchiveComments(json, liveId) {
   return out;
 }
 
-/**
- * @param {{
- *   getJson?: (url: string) => Promise<any>,
- *   onLoaded?: (liveId: string) => void,
- *   now?: () => number,
- * }} deps
- */
-export function createWwArchiveCommentSeed(deps) {
-  /** @type {Map<string, { rows: ReturnType<typeof parseWwArchiveComments>, attempts: number, inFlight: boolean, failedAt: number, done: boolean }>} */
-  const byLive = new Map();
-  const now = typeof deps.now === 'function' ? deps.now : () => Date.now();
+/** 応答 → 配信者と再生数(配信そのものの情報は parseWwLive) @param {any} json @param {string} liveId */
+function parseWwArchiveInfo(json, liveId) {
+  const user = parseWwLive(json, liveId)?.user;
+  const count = (/** @type {unknown} */ v) => (Number.isInteger(v) && Number(v) >= 0 ? Number(v) : null);
+  const items = count(json?.live?.item_count);
   return {
-    /** @param {string} liveId */
-    async ensure(liveId) {
-      const id = String(liveId || '').trim();
-      if (!isWwLiveId(id)) return;
-      let st = byLive.get(id);
-      if (!st) {
-        byLive.clear(); // 別の配信履歴へ移ったら前のものは捨てる
-        st = { rows: [], attempts: 0, inFlight: false, failedAt: 0, done: false };
-        byLive.set(id, st);
-      }
-      if (st.done || st.inFlight || st.attempts >= WW_ARCHIVE_SEED_MAX_ATTEMPTS) return;
-      if (st.failedAt && now() - st.failedAt < WW_ARCHIVE_SEED_RETRY_GAP_MS) return;
-      st.inFlight = true;
-      st.attempts += 1;
-      try {
-        const json = await (deps.getJson || fetchWwJson)(wwLiveApiUrl(id, 0, WW_ARCHIVE_SEED_LIMIT));
-        if (!json || typeof json !== 'object' || !Array.isArray(json.comments)) throw new Error('ww_shape');
-        st.rows = parseWwArchiveComments(json, id);
-        st.done = true;
-        st.failedAt = 0;
-      } catch {
-        st.failedAt = now();
-      } finally {
-        st.inFlight = false;
-      }
-      if (st.done && st.rows.length && byLive.get(id) === st) {
-        try { deps.onLoaded?.(id); } catch { /* 描き直しの失敗で捨てない */ }
-      }
+    ownerId: user?.id || '',
+    ownerName: user?.name || '',
+    ownerIconUrl: user?.iconUrl || '',
+    views: count(json?.archive_play_count),
+    ...(items != null ? { items } : {}),
+  };
+}
+
+/** @param {import('../videoWatch/pagedCommentFeed.js').PagedFeedOptions & { getJson?: (url: string) => Promise<any> }} [deps] */
+export function createWwArchiveCommentSeed(deps = {}) {
+  /** @type {{ id: string, value: ReturnType<typeof parseWwArchiveInfo> } | null} */
+  let info = null;
+  const feed = createPagedCommentFeed({
+    ...deps,
+    pagesPerMore: 1, // 1 ページが 500 件と大きい
+    fetchJson: deps.getJson || fetchWwJson,
+    pageUrl: wwArchiveCommentsUrl,
+    parsePage: (json, id) => {
+      if (!Array.isArray(json?.comments)) throw new Error('ww_shape');
+      if (info?.id !== id) info = { id, value: parseWwArchiveInfo(json, id) };
+      const count = json.live?.comment_count;
+      return {
+        rows: parseWwArchiveComments(json, id).map((r) => ({ ...r, commentId: r.id })),
+        hasMore: json.comments.length > 0,
+        cursor: Number(json.next_comment_updated_at) || 0,
+        total: Number.isInteger(count) && count >= 0 ? count : null,
+      };
     },
-    /** @param {string} liveId */
-    rows(liveId) {
-      return byLive.get(String(liveId || '').trim())?.rows || [];
-    },
+  });
+  return {
+    ...feed,
+    /** @param {string} id */
+    info: (id) => (info?.id === id ? info.value : null),
   };
 }

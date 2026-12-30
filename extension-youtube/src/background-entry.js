@@ -28,6 +28,7 @@ import {
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
 import { createYtUnwrittenChatRows } from '../../src/lib/youtube/ytUnwrittenChatRows.js';
+import { BACKFILL_READER, backfillStateOf, pickBackfillVideo } from '../../src/lib/youtube/ytBackfillPick.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives, ytPlaybackCountForKind } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
@@ -95,6 +96,7 @@ import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } fr
 import { isWwApiUrl } from '../../src/lib/whowatch/wwParse.js';
 import { createMxGiftImageResolver } from '../../src/lib/mixch/mxGiftImages.js';
 import { pickJapaneseVoices, lightVoiceToneFor } from '../../src/lib/voiceLightFallback.js';
+import { LIGHT_VOICE_START_TIMEOUT_MS } from '../../src/lib/voiceLightSpeaker.js';
 import { ytLeaderboardSig } from '../../src/lib/youtube/ytLeaderboardSig.js';
 import { normalizeSubBoardPayload, subBoardSig, SUB_BOARD_KEY_PREFIX } from '../../src/lib/platform/platformSubBoard.js';
 import { ytVoiceAssignPersistDecision, YT_VOICE_ASSIGN_PERSIST_MS } from '../../src/lib/youtube/ytVoiceAssignPersist.js';
@@ -102,11 +104,10 @@ import { decideActiveVideoIdWrite } from '../../src/lib/youtube/ytActiveVideoId.
 import {
   slimSummaryForStorage,
   storageJsonBytes,
-  summaryChromeWriteDue,
   summaryStorageKey,
-  summaryFactsSignature,
   verifiedBeforeRetire,
 } from '../../src/lib/youtube/ytSplitPersist.js';
+import { createSummaryChromeWriter } from '../../src/lib/youtube/summaryChromeWriter.js';
 import { capStallPage, freshStallRows } from '../../src/lib/stallTrace.js';
 import {
   appendStallRows,
@@ -130,6 +131,9 @@ import { pruneYtDerivedCaches } from '../../src/lib/youtube/ytDerivedCachePrune.
 import { shouldRunDerivedCachePrune } from '../../src/lib/derivedCachePrune.js';
 import { buildYtRecordWriteError, isYtRecordWriteError, ytStorageWriteErrorKey } from '../../src/lib/youtube/ytRecordWriteError.js';
 import { withoutRecordedJewelGifts } from '../../src/lib/youtube/ytJewelGift.js';
+import { serveYtHiddenTicks } from '../../src/extension/ytHiddenTimers.js';
+
+serveYtHiddenTicks(chrome);
 /** @type {Map<string, string>} 配信 → 最後に書いた公式ランキングの指紋(0.1.1959) */
 const lastLeaderboardSig = new Map();
 /** @type {Map<string, string>} 配信キー → 前に置いた2つめの順位表の印 */
@@ -265,6 +269,7 @@ function publishVideoWatchCard(parts) {
         title: parts.title || '',
         viewCount: parts.viewCount,
         chatRecorded: parts.chatRecorded,
+        broadcasterCount: parts.broadcasterCount,
         recorded,
         videoAuthors: parts.videoAuthors || [],
         videoComments: parts.videoComments || [],
@@ -476,10 +481,9 @@ let creatingOffscreenPromise = null;
 /** @type {Record<string, any> | null} */
 let summaryMem = null;
 let summaryRetireStarted = false;
-/** @type {Map<string, number>} */
-const summaryChromeAt = new Map();
-/** 配信ごとの、chrome.storage に最後に書いたまとめの数字(再生・コメント数・種別) @type {Map<string, string>} */
-const summaryChromeSig = new Map();
+const summaryChromeWriter = createSummaryChromeWriter({
+  write: (id, slim) => chrome.storage.local.set({ [summaryStorageKey(id)]: slim }),
+});
 let activeVideoMem = '';
 let activeVideoSetAt = 0;
 
@@ -721,15 +725,8 @@ async function publishOneSummary(videoId, summary) {
     }
   }
   const slim = slimSummaryForStorage(summary);
-  const key = summaryStorageKey(id);
-  if (!slim || !key) return;
-  // v0.1.2263: 間引き(1秒)で落とした書き込みは、あとで書き直されない(動画のページはコメントが増えないので次の知らせが来ない)。
-  //   再生数・コメント数・種別が変わった書き込みは間引かない(会場の帯が「再生 読み込み中」のまま止まっていた)。
-  const sig = summaryFactsSignature(slim);
-  if (!summaryChromeWriteDue(summaryChromeAt.get(id) || 0, now) && summaryChromeSig.get(id) === sig) return;
-  summaryChromeAt.set(id, now);
-  summaryChromeSig.set(id, sig);
-  await chrome.storage.local.set({ [key]: slim });
+  if (!slim || !summaryStorageKey(id)) return;
+  await summaryChromeWriter.publish(id, slim);
 }
 
 /**
@@ -928,7 +925,7 @@ async function getJapaneseTtsVoices() {
       name: String(v.voiceName || ''),
       voiceURI: String(v.voiceName || ''),
       lang: String(v.lang || ''),
-      localService: v.remote !== true,
+      localService: v.remote === false, // ネットの声はコメントを外へ送るので使わない(pickJapaneseVoices)
     })),
   );
 }
@@ -955,14 +952,16 @@ async function speakLightTts(text, userKey) {
       clearTimeout(timer);
       resolve({ ok: started, reason: started ? '' : 'not-started' });
     };
-    const timer = setTimeout(() => {
+    const giveUp = () => {
       try {
         chrome.tts.stop();
       } catch {
         // no-op
       }
       finish();
-    }, t.length * 400 + 5000);
+    };
+    // 読み終わりの見積もりは鳴り始めてから数える(voiceLightSpeaker.js と同じ)
+    let timer = setTimeout(giveUp, LIGHT_VOICE_START_TIMEOUT_MS);
     try {
       chrome.tts.speak(
         t,
@@ -973,8 +972,11 @@ async function speakLightTts(text, userKey) {
           rate: tone.rate,
           enqueue: false,
           onEvent: (ev) => {
-            if (ev.type === 'start') started = true;
-            else if (['end', 'interrupted', 'cancelled', 'error'].includes(ev.type)) {
+            if (ev.type === 'start') {
+              started = true;
+              clearTimeout(timer);
+              timer = setTimeout(giveUp, t.length * 400 + 5000);
+            } else if (['end', 'interrupted', 'cancelled', 'error'].includes(ev.type)) {
               if (ev.type === 'end') started = true;
               finish();
             }
@@ -1205,40 +1207,14 @@ function rememberYtCommentOwners(videoId, res) {
 }
 
 const KEY_BACKFILL_STATE = 'yt_backfill_state';
-/** 読み方の版。上げると、前の読み方で済み・打ち切りにした配信(1週間以内)も読み直す。2 = 「全部」とジュエルのギフトを読む(2026-12-25) */
-const BACKFILL_READER = 2;
-/** @param {Record<string, any>} state @param {string} vid */
-const backfillStateOf = (state, vid) => (state[vid]?.reader === BACKFILL_READER ? state[vid] : {});
+
 /**
- * 次に埋める配信を1つ選ぶ。終わって2分以上たち、まだ埋め終わっていない配信。
- * アーカイブの処理が終わるまでチャットが出ないので、出ていなければ15分あけて試し直す(最大48回=約12時間)。
- * 走っている途中で止まったもの(running のまま10分)も試し直す。
+ * 最後まで読み終えたのに「アーカイブのチャットを読めた」印が無い配信(PR #2378 で付け始めた。それより前に読み終えた分には無い)。取り込みはもう走らないので、ここで付ける。
  * @param {Record<string, any>} summaries
  * @param {Record<string, any>} state
- * @param {number} now
  */
-function pickBackfillVideo(summaries, state, now) {
-  let best = '';
-  let bestEnded = 0;
-  for (const [vid, sum] of Object.entries(summaries)) {
-    if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) continue;
-    // 終わった時刻が分かっている配信。分からなくても、20分以上コメントが来ていない配信は終わったかもしれないので
-    //   試す(まだ配信中なら、読みに行った側がアーカイブのチャットが無いと返し、15分あけて試し直す)。
-    const endedAt = Number(sum?.endedAt || 0) || (now - Number(sum?.updatedAt || now) > 20 * 60_000 ? Number(sum.updatedAt) : 0);
-    if (!(endedAt > 0) || now - endedAt < 120_000) continue;
-    if (now - endedAt > 7 * 24 * 3600_000) continue; // 1週間より前の配信は追わない
-    const st = backfillStateOf(state, vid);
-    if (st.status === 'done') continue;
-    if (Number(st.tries || 0) >= 48) continue;
-    const wait = st.status === 'running' ? 600_000 : 900_000;
-    if (st.lastTryAt && now - Number(st.lastTryAt) < wait) continue;
-    if (endedAt > bestEnded) {
-      best = vid;
-      bestEnded = endedAt;
-    }
-  }
-  return best;
-}
+const backfilledWithoutMark = (summaries, state) =>
+  Object.keys(state).filter((vid) => backfillStateOf(state, vid).status === 'done' && Number(summaries[vid]?.itemCount) > 0 && summaries[vid].chatReplay !== true);
 
 // 0.1.37 一回きりの片付け(りんく 2026-11-04 OK): 0.1.35 までは、配信を切り替えた瞬間にチャット欄に残っていた
 //   前の配信のコメントが新しい配信の記録に入っていた。実機で分かった1件(初音ミク ZcCrxy_B4fg → DaiGo GRvNsGECdtc・
@@ -1460,7 +1436,7 @@ try {
     if (area !== 'local') return;
     for (const k of [KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]) {
       const wrap = changes?.[k]?.newValue;
-      if (!wrap || wrap.card?.recordKey) continue;
+      if (!wrap || wrap.card?.recordKey || wrap.recordingPaused === true) continue;
       const got = videoArchiveFromCardWrap(wrap, { nowMs: Date.now() });
       if (got) void queueVideoCommentArchive(got.key, got.rows);
     }
@@ -1487,7 +1463,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const tabId = sender.tab?.id;
     if (typeof tabId !== 'number') return false;
     try {
-      const p = chrome.tabs.sendMessage(tabId, { type: 'NLS_VIDEO_WATCH_REREAD', key: String(message.key || ''), ...(message.more === true ? { more: true } : {}) });
+      const p = chrome.tabs.sendMessage(tabId, { type: 'NLS_VIDEO_WATCH_REREAD', key: String(message.key || ''), ...(message.more === true ? { more: true } : {}), ...(message.autoMore === true ? { autoMore: true } : {}) });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch { /* 入口がまだ無いタブ */ }
     return false;
@@ -1821,9 +1797,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // 裏の ABEMA タブは claimActive:false(#608)。要約は更新し、いま見ている配信は奪わない。
       if (payload.claimActive !== false) await claimActiveVideo(sender, videoId);
       void ytViewerSampler.maybeSample(videoId, payload.concurrentViewers, summaries[videoId]);
-      // v0.1.2263: 公式の印が両方「配信ではない」なら、前に live と保存されていても動画として扱う(一度 live になると戻らなかった)
-      const officialVideo = payload.isLive === false && payload.isLiveContent === false;
-      const kind = officialVideo ? 'video' : String(summaries[videoId]?.contentKind || payload.contentKind || '');
+      // 公式の印が両方「配信ではない」ときに動画へ戻すのも、上の mergeYtStreamSummary が決める
+      const kind = String(summaries[videoId]?.contentKind || payload.contentKind || '');
       if (kind === 'video' || kind === 'live_replay') {
         // v0.1.2303: 前回と同じ読み取りは中身を省いて届く(1万件を5秒ごとに送らない)。控えが無ければ送り直してもらう
         let lists = videoListsByVideo.get(videoId) || null;
@@ -1858,6 +1833,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const ownsCard = senderTabId != null && senderTabId === videoCardOwnerTabId && sender?.tab?.active === true;
         if (ownsCard || await senderIsFrontVideoTab(sender)) {
           if (senderTabId != null) videoCardOwnerTabId = senderTabId;
+          const followerSample = typeof payload.followerSample?.count === 'number'
+            ? payload.followerSample
+            : (Array.isArray(summaries[videoId]?.followerSamples) ? summaries[videoId].followerSamples.at(-1) : null);
           publishVideoWatchCard({
             videoId,
             chatRecorded: kind === 'live_replay' ? summaries[videoId]?.itemCount || 0 : 0,
@@ -1873,12 +1851,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
               hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
               hypeRank: typeof payload.slotHypeRank === 'number' ? payload.slotHypeRank : null,
-              followers: typeof payload.followerSample?.count === 'number'
-                ? payload.followerSample.count
-                : (Array.isArray(summaries[videoId]?.followerSamples) && summaries[videoId].followerSamples.length
-                  ? summaries[videoId].followerSamples[summaries[videoId].followerSamples.length - 1]?.count ?? null
-                  : null),
+              followers: followerSample?.count ?? null,
             },
+            broadcasterCount: followerSample,
             videoAuthors: lists ? lists.videoAuthors : [],
             videoComments: lists ? lists.videoComments : [],
             listsVersion: lists ? lists.version : 0,
@@ -1956,12 +1931,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const summaries = await ensureSummaryMem();
       const state = data[KEY_BACKFILL_STATE] || {};
       const now = Date.now();
+      for (const done of backfilledWithoutMark(summaries, state)) {
+        summaries[done] = mergeYtStreamSummary(summaries[done], { videoId: done, chatReplay: true }, now);
+        await publishOneSummary(done, summaries[done]);
+      }
       const vid = pickBackfillVideo(summaries, state, now);
       if (!vid) return { videoId: '' };
       const prev = backfillStateOf(state, vid);
       state[vid] = { ...prev, reader: BACKFILL_READER, status: 'running', lastTryAt: now, tries: Number(prev.tries || 0) + 1 };
       await chrome.storage.local.set({ [KEY_BACKFILL_STATE]: state });
-      return { videoId: vid, endedAt: Number(summaries[vid]?.endedAt || 0) };
+      return { videoId: vid, endedAt: Number(summaries[vid]?.endedAt || 0), resume: prev.resume || null };
     })
       .then((res) => sendResponse(res))
       .catch(() => sendResponse({ videoId: '' }));
@@ -2011,8 +1990,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           .catch(() => {});
       }
       const summaries = await ensureSummaryMem();
-      if (summaries[videoId] && res.newlyAdded.length) {
-        summaries[videoId] = mergeYtStreamSummary(summaries[videoId], { videoId, itemCount: res.totalCount }, Date.now());
+      if (summaries[videoId] && (res.newlyAdded.length || summaries[videoId].chatReplay !== true)) {
+        summaries[videoId] = mergeYtStreamSummary(summaries[videoId], { videoId, itemCount: res.totalCount, chatReplay: true }, Date.now());
         await publishOneSummary(videoId, summaries[videoId]);
       }
       for (const [v, total] of Object.entries(otherTotals)) {
@@ -2023,7 +2002,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return { added: res.newlyAdded.length, total: res.totalCount };
     })
       .then((res) => sendResponse(res))
-      .catch((err) => sendResponse({ added: 0, error: String(err) }));
+      .catch((err) => {
+        resetYtCommentsDb(); // 切れたつながりのままだと、送り直しも全部失敗する
+        sendResponse({ added: 0, error: String(err) });
+      });
+    return true;
+  }
+  // 長い配信を途中まで読んだ所。タブを閉じても次はここから読む。読めている間は、ほかのタブが同じ配信を読み始めない(lastTryAt)
+  if (message.type === 'YT_BACKFILL_PROGRESS') {
+    runSerialized(async () => {
+      const { videoId, resume } = message.payload || {};
+      const state = (await chrome.storage.local.get(KEY_BACKFILL_STATE))[KEY_BACKFILL_STATE] || {};
+      if (!state[videoId]) return;
+      state[videoId] = { ...state[videoId], resume, lastTryAt: Date.now(), tries: 1 };
+      await chrome.storage.local.set({ [KEY_BACKFILL_STATE]: state });
+    })
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
     return true;
   }
   if (message.type === 'YT_BACKFILL_DONE') {
@@ -2041,6 +2036,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         calls: Number(payload.calls || 0),
         reason: String(payload.reason || '').slice(0, 200),
       };
+      if (payload.status === 'done') delete state[videoId].resume;
       await chrome.storage.local.set({ [KEY_BACKFILL_STATE]: state });
     })
       .then(() => sendResponse({ ok: true }))

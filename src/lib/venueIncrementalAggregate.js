@@ -16,6 +16,7 @@
 import { pickStrongestAvatarUrlForUser } from './supportGrowthTileSrc.js';
 import { pickBetterInterceptNickname } from './giftDisplayNickname.js';
 import { mergeRecentTexts } from './recentTextRing.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 
 /**
  * チャンクインデックスの全 seq から「まだ集約していない新規 seq」だけを昇順で返す。
@@ -79,7 +80,7 @@ export function mergeUserLaneAggregates(existing, incoming) {
       if (!uid) continue;
       const prev = byUid.get(uid);
       if (!prev) {
-        byUid.set(uid, {
+        byUid.set(uid, copyPersonIdentityFields({
           userId: uid,
           nickname: String(c.nickname || ''),
           avatarUrl: String(c.avatarUrl || ''),
@@ -90,9 +91,10 @@ export function mergeUserLaneAggregates(existing, incoming) {
           // 2026-10-16(発言の証拠 v3): 本文(直近・新しい順)を持ち回す。以前は落としていたので、チャンク経路の会場はカードに本文が出なかった。
           recentTexts: mergeRecentTexts(c.recentTexts, []),
           _laneSortAt: Math.max(0, Number(c._laneSortAt) || 0)
-        });
+        }, c));
         continue;
       }
+      copyPersonIdentityFields(prev, c);
       // 同一ユーザー: 加算・max・OR・ベター選択でマージ。
       // 2026-12-24: 名前・顔・本文は全件まとめた集計(userLaneCandidatesFromStorage)と同じく【時刻の古い方から】選ぶ。
       //   チャンクの順は時刻の順とは限らない(ニコ生の過去コメントの読み足しは古い行をあとのチャンクに足す)ので、

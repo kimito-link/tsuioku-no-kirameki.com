@@ -16,9 +16,11 @@ import { isNoticeRecordRow } from '../commentRecordBreakdown.js';
 import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
+import { currencyUnit } from '../reportMoneyText.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
 import { kickRowSubEvent } from '../kick/kickChatParse.js';
+import { giftCountText } from '../giftLedgerItemLabel.js';
 import { followerKpiTexts } from './followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
@@ -167,7 +169,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   const byCur = new Map();
   /** @type {Map<string, number>} */
   const extraKinds = new Map();
-  /** @type {Map<string, { n: number, sum: number, unit: string }>} */
+  /** @type {Map<string, { n: number, rows: number, sum: number, unit: string }>} */
   const giftNames = new Map();
   /** @type {Map<string, number>} */
   const commentTypes = new Map();
@@ -215,8 +217,9 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
       const gc = Number(c.ytGiftCount);
       const pieces = Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1;
       const unit = GIFT_UNIT_LABEL[cur] || '';
-      const prev = giftNames.get(giftName) || { n: 0, sum: 0, unit };
+      const prev = giftNames.get(giftName) || { n: 0, rows: 0, sum: 0, unit };
       prev.n += pieces;
+      prev.rows += 1;
       if (unit && Number.isFinite(amt) && amt > 0) prev.sum += amt;
       if (!prev.unit) prev.unit = unit;
       giftNames.set(giftName, prev);
@@ -287,7 +290,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   }
   if (view.pageCountLabel && pageCount > 0) cards.push([view.pageCountLabel, `${pageCount.toLocaleString('ja-JP')}`]);
   for (const [cur, sum] of byCur) {
-    cards.push([CURRENCY_LABEL[cur] || `${cur} の合計（記録）`, String(sum)]);
+    cards.push([CURRENCY_LABEL[cur] || `${cur} の合計（記録）`, sum.toLocaleString('ja-JP')]);
   }
   if (view.id === 'youtube') {
     // YouTube で名前のある応援はジュエルのギフトだけ。スパチャの件数とは分けて、横の欄と同じ言葉で出す(v0.1.2227)
@@ -317,7 +320,8 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
     const names = [...giftNames.entries()]
       .sort((a, b) => b[1].n - a[1].n || b[1].sum - a[1].sum)
       .slice(0, GIFT_NAME_CAP)
-      .map(([name, g]) => `${name} ×${g.n.toLocaleString('ja-JP')}${g.unit && g.sum > 0 ? `（${Math.round(g.sum).toLocaleString('ja-JP')} ${g.unit}）` : ''}`);
+      // 「×N」は個数。名前に個数が入っているもの(ツイキャス「お茶ｘ10」)は回数「N回」(一覧と同じ・giftCountText)
+      .map(([name, g]) => `${name} ${giftCountText(name, g.n, g.rows)}${g.unit && g.sum > 0 ? `（${Math.round(g.sum).toLocaleString('ja-JP')} ${g.unit}）` : ''}`);
     cards.push(['ギフトの内訳（記録・多い順）', names.join('、')]);
   }
   if (commentTypes.size) {
@@ -506,6 +510,8 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         let tag = spec.label;
         let units = 0;
         if (kind === 'membership_gift') {
+          // Twitch のまとめ贈りの内訳の行(giftPartOf)は親の行が件数を持つので、1行ずつは出さない
+          if (c.giftPartOf) continue;
           // 加入(YouTube「メンバー」・Kick「サブスク」)と分ける。まとめ贈りの1行は件数も書く(横の欄・「この配信の記録」と同じ数)
           const word = view?.id === 'youtube' ? 'メンバーギフト' : 'ギフトサブ';
           units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
@@ -559,8 +565,12 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         }
         if (!(bestSum > 0) && !(bestN > 0)) continue;
         const unit = spec.currency || !cur ? spec.label : `${spec.label} ${cur}`;
+        // 通貨のある行(YouTube のスパチャ)は、運営者向けの章と同じ「500円」「5 USD」。前は「JPY 500」とコードのまま出ていた
+        // 円ではない単位(Bits・KICKs・pt・コイン・スコア・点)も同じ章の「10,000 Bits」「1,500pt」。前は「Bits 10000」と桁区切りなしで単位が前だった
+        const amountText = `${bestSum.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
+        const sumText = !cur ? `${unit} ${bestSum}` : spec.currency ? amountText : `${spec.label} ${amountText}`;
         const body = bestSum > 0
-          ? `${clock(bestMin)} に ${unit} ${bestSum}（この分の記録）`
+          ? `${clock(bestMin)} に ${sumText}（この分の記録）`
           : `${clock(bestMin)} に ${unit} ${bestN}件（金額は記録にありません）`;
         const near = plan.besideSpeech ? speech.get(bestMin) || 0 : 0;
         const aside = near > 0 ? ` 推定（同じ分のコメント ${near}件・原因とは限らない）` : '';
@@ -819,10 +829,14 @@ export function sectionSupportArrivalHtml(input) {
   const rowWord = analysis && units !== analysis.total ? 'お知らせ' : '';
   const headHtml = headRows.map(renderRow).join('');
   const restHtml = restRows.map(renderRow).join('');
+  const truncated = analysis && analysis.total > analysis.rows.length;
+  const summary = truncated
+    ? `さらに${restRows.length.toLocaleString('ja-JP')}件を見る`
+    : `すべて見る（${rowWord}${analysis?.total.toLocaleString('ja-JP')}件）`;
   const folded = restHtml && analysis
-    ? `<details class="mkt-arrival-more"><summary>すべて見る（${rowWord}${analysis.total.toLocaleString('ja-JP')}件）</summary><ol class="mkt-arrival-list">${restHtml}</ol></details>`
+    ? `<details class="mkt-arrival-more"><summary>${summary}</summary><ol class="mkt-arrival-list">${restHtml}</ol></details>`
     : '';
-  const more = analysis && analysis.total > analysis.rows.length
+  const more = truncated
     ? `<p class="mkt-note">表示は ${analysis.rows.length.toLocaleString('ja-JP')} 件まで（記録 ${rowWord}${analysis.total.toLocaleString('ja-JP')} 件）。新しい方から出しています。</p>`
     : '';
   const moreCss = folded

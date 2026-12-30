@@ -84,6 +84,9 @@ async function openReplayWithPanel(context) {
   await page.bringToFront();
   await panel.reload();
   await expect(panel.locator('html')).toHaveAttribute('data-nl-video-watch', '1', { timeout: 30_000 });
+  // 動画のコメント欄へ書けるので、発言欄を出す。75文字の上限はニコ生とニコニコ動画だけ
+  await expect(panel.locator('#commentInput')).toBeVisible();
+  await expect(panel.locator('#commentInput')).not.toHaveAttribute('maxlength');
   return { page, panel };
 }
 

@@ -149,6 +149,8 @@ const targets = [
   { entryPoints: ['src/extension/small-face-sw-entry.js'], outfile: 'extension/dist/small-face-sw.js', target: 'chrome111' },
   // 名前・顔とフォロワー数の控えを書くのも裏方だけ(lib/profileCacheOwner.js)。
   { entryPoints: ['src/extension/profile-cache-sw-entry.js'], outfile: 'extension/dist/profile-cache-sw.js', target: 'chrome111' },
+  // 自動バックアップで IDB と chrome.storage の行を重ねる決まり(lib/mergeCommentDbRowsWithLocal.js・POP と同じ)。background.js が importScripts で読む。
+  { entryPoints: ['src/extension/comment-merge-sw-entry.js'], outfile: 'extension/dist/comment-merge-sw.js', target: 'chrome111' },
   // 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
   { entryPoints: ['src/extension/recording-consent-sw-entry.js'], outfile: 'extension/dist/recording-consent-sw.js', target: 'chrome111' },
   {
@@ -227,6 +229,7 @@ const targets = [
     outfile: 'extension/dist/comeview.js',
     target: 'chrome100'
   },
+  { entryPoints: ['src/extension/pickup-entry.js'], outfile: 'extension/dist/pickup.js', target: 'chrome111' },
   {
     entryPoints: ['src/extension/venue-entry.js'],
     outfile: 'extension/dist/venue.js',

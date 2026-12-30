@@ -204,6 +204,7 @@ const SCREENS = [
   // 会場・横の欄・コメビュを開いたまま、行き来して操作する
   ['nico all-open', (id) => [`https://live.nicovideo.jp/watch/${LV}`, `chrome-extension://${id}/sidepanel.html`, `chrome-extension://${id}/comeview.html?lv=${LV}`, `chrome-extension://${id}/venue.html?lv=${LV}`], null],
   ['status', (id) => `chrome-extension://${id}/status.html`, null],
+  ['pickup-window', (id) => `chrome-extension://${id}/pickup.html`, null],
   ['live-view', (id) => `chrome-extension://${id}/live-view.html`, null],
   ['welcome', (id) => `chrome-extension://${id}/welcome.html`, null],
   ['voice-guide', (id) => `chrome-extension://${id}/voice-native-guide.html`, null],

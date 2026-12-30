@@ -7,16 +7,24 @@
 //     通信は増えない(ytPageViewerReader.js の既存の fetch/XHR フックから呼ばれる)。
 //  2. 続きを読む: 隔離された世界から合図(人が会場を下まで送った=more・「全部読む」ボタン=all・止める=stop)が来たときだけ、
 //     YouTube と同じ続きの要求を 1 ページ(20 件)ずつ送る。
-//     決まり: ログインなし扱い(credentials:'omit'・アカウントに結びつけない)/前の要求が終わるまで次を送らない/
+//     決まり: 同じサイトの cookie を付ける(credentials:'same-origin'。cookie を外すと YouTube が 403 の Sorry を返す・2026-12-26 実測)/前の要求が終わるまで次を送らない/
 //     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
 //     ★開いただけでは何も送らない(合図が来たときだけ)。
 import { parseYtCommentNextPage, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
+import { VIDEO_FEED_COMMENTS_OFF } from '../videoWatch/videoCommentFeedBar.js';
+import { ytVideoIdFromCommentContinuation } from './ytChatContinuationVideoId.js';
 import { YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 
 /** all のときの間隔(人が下へ送る速さより遅い) */
 export const YT_COMMENT_FEED_GAP_MS = 2000;
 /** 失敗のあと 1 回だけやり直すまでの間隔 */
 export const YT_COMMENT_FEED_RETRY_MS = 5000;
+
+/** @param {ReturnType<typeof parseYtCommentNextPage>} page @param {string} videoId */
+function belongsToVideo(page, videoId) {
+  const id = [page.nextToken, ...page.replyTokens].map(ytVideoIdFromCommentContinuation).find(Boolean);
+  return !id || id === videoId;
+}
 
 /**
  * @param {{
@@ -158,6 +166,20 @@ export function createYtCommentFeedPage(deps) {
     // 横読みで件数が付いていても、続きのトークンを取りこぼしていたら最初の続きから読む(20件で止まらない)
     if (!token && !ownStarted) {
       const first = ytFirstCommentContinuationFromInitialData(deps.getInitialData());
+      const firstVid = ytVideoIdFromCommentContinuation(first.token);
+      if (firstVid && firstVid !== v) {
+        // 移動直後は前の動画の続きだけ残ることがある。今の動画を読み終えたことにしない。
+        mode = '';
+        error = 'failed';
+        post([]);
+        return;
+      }
+      if (first.off) {
+        mode = '';
+        error = VIDEO_FEED_COMMENTS_OFF;
+        post([]);
+        return;
+      }
       if (first.token) {
         token = first.token;
         api = first.api;
@@ -218,7 +240,7 @@ export function createYtCommentFeedPage(deps) {
     try {
       p = Promise.resolve(deps.fetchFn(api === 'browse' ? '/youtubei/v1/browse?prettyPrint=false' : '/youtubei/v1/next?prettyPrint=false', {
         method: 'POST',
-        credentials: 'omit',
+        credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
         body,
       }));
@@ -247,7 +269,7 @@ export function createYtCommentFeedPage(deps) {
       return res.json().then((/** @type {any} */ data) => {
         if (stale()) return;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
-        if (!page.isComments) {
+        if (!page.isComments || !belongsToVideo(page, v)) {
           fail('failed');
           return;
         }
@@ -277,6 +299,8 @@ export function createYtCommentFeedPage(deps) {
         if (!v || v !== askedVid) return;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
         if (!page.isComments) return;
+        // 送った本文から動画を読めず URL の動画とみなしたときも、返事の中の続きの印が別の動画なら使わない
+        if (!belongsToVideo(page, v)) return;
         const kind = sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '';
         const comments = takePage(page, false, kind);
         post(comments);
@@ -302,7 +326,7 @@ export function createYtCommentFeedPage(deps) {
       try {
         if (!sync()) return 0;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
-        if (!page.isComments || page.isReplies) return 0;
+        if (!page.isComments || page.isReplies || !belongsToVideo(page, vid)) return 0;
         const room = Math.max(0, max - loaded);
         const comments = page.comments
           .filter((c) => c && typeof c.commentId === 'string' && c.commentId && !seenIds.has(c.commentId))

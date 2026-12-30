@@ -14,13 +14,92 @@
  *     もう書かれないので、件数と一番新しい行が同じあいだは前に読んだ行を使い回す(cache)。
  *     行は重ねたあとの新しい側 recent 件・件数は重ねたあとの1件ずつの数。
  *
+ * 同じコメントの写しは POP と同じ決まりで1行にする(件数もまとめたあとの数)。
+ *
  * I/O(IndexedDB を開く・chrome.storage を読む)は呼び出し側が deps で渡す。ここは重ね方だけ。
  *
  * @module comeviewCanonicalRead
  */
 
-import { combineCanonicalComeviewRows } from './comeviewRows.js';
 import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
+import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
+import { createStoredCommentIndex } from './storedCommentDedupeKey.js';
+import { normalizeStoredCommentEntries } from './storedCommentEntriesNormalize.js';
+
+/** @typedef {(rows: any[]) => { next: any[] }} FoldRows 同じコメントの写しを1行にまとめる(normalizeStoredCommentEntries の形) */
+
+/**
+ * 記録の行を、POP の一覧と同じ決まり(storedCommentDedupeKey.js)で1コメント1行にする。
+ * @param {unknown} rows
+ * @param {FoldRows} [fold]
+ * @returns {any[]}
+ */
+export function foldStoredCommentRows(rows, fold = normalizeStoredCommentEntries) {
+  const list = Array.isArray(rows) ? rows : [];
+  const broken = list.some((r) => !r || typeof r !== 'object');
+  return fold(broken ? list.filter((r) => r && typeof r === 'object') : list).next;
+}
+
+/**
+ * 本体(チャンク)にテールを足す。コメビュと会場の発言パネルが使う。
+ *   以前は番号だけで重なりを見ていたので、番号の無いコメントが本体とテールの両方にあると2行出ていた(POP は1行)。
+ * @param {unknown} baseRows
+ * @param {unknown} tailRows
+ * @param {FoldRows} [fold] 大きな記録で前回の続きだけまとめる物(appliedEntriesMemo.js)を渡せる
+ * @returns {any[]}
+ */
+export function combineCanonicalComeviewRows(baseRows, tailRows, fold) {
+  return mergeTailRowsIntoDisplay(foldStoredCommentRows(baseRows, fold), foldStoredCommentRows(tailRows), { lookbackAll: true });
+}
+
+/**
+ * rows のうち、known のどれとも同じコメントでない行だけ(画面に足す新着)。
+ * @param {any[]} known
+ * @param {any[]} rows
+ * @returns {any[]}
+ */
+export function pickCommentRowsNotIn(known, rows) {
+  return rows.length ? mergeTailRowsIntoDisplay(known, rows, { lookbackAll: true }).slice(known.length) : rows;
+}
+
+/**
+ * もう数えたコメントの控え。takeNew は、控えのどれとも同じでない行だけを返し、返した行も控えに入れる。
+ *   テールは本体へ移すたびに空になるので、直前のテールとだけ比べると、本体に移った行の読み直しを新着と数えてしまう。
+ * @param {any[]} counted 直近の読み直しで数えた行
+ */
+export function createCountedCommentRows(counted) {
+  /** @type {any[]} */
+  const rows = [];
+  const index = createStoredCommentIndex((i) => rows[i]);
+  const add = (/** @type {any} */ row) => {
+    index.add(row, rows.length);
+    rows.push(row);
+  };
+  counted.forEach(add);
+  return {
+    /** @param {any[]} incoming @returns {any[]} */
+    takeNew(incoming) {
+      return incoming.filter((row) => {
+        const at = index.find(row);
+        if (at == null) add(row);
+        else index.join(row, at);
+        return at == null;
+      });
+    }
+  };
+}
+
+/** 読み直しを早める最小の遅れ(件) */
+const FAR_BEHIND_MIN_ROWS = 100;
+
+/**
+ * 記録の本体が、一覧に入れた分よりずっと先へ進んだか。過去のコメントはまとめて本体へ直に入り、テールの新着には出てこない。
+ *   遅れの線を件数の1割にするので、大きな記録ほど読み直しの間があく(遅い PC で続けて読み直さない)。
+ * @param {{ savedNow: number, savedAtRead: number, addedSinceRead: number, shown: number }} counts
+ */
+export function isFarBehindSavedRows({ savedNow, savedAtRead, addedSinceRead, shown }) {
+  return savedNow - savedAtRead - addedSinceRead >= Math.max(FAR_BEHIND_MIN_ROWS, shown / 10);
+}
 
 /**
  * @typedef {{
@@ -28,7 +107,8 @@ import { mergeCommentDbRowsWithLocal } from './mergeCommentDbRowsWithLocal.js';
  *   readDbAll: () => Promise<unknown[]|null>,
  *   readLocalRows: () => Promise<unknown[]>,
  *   readTail: () => Promise<unknown[]>,
- *   dbCache?: { key: string, rows: unknown[] }
+ *   dbCache?: { key: string, rows: unknown[] },
+ *   fold?: FoldRows
  * }} ComeviewCanonicalReadDeps
  */
 
@@ -102,14 +182,39 @@ export async function readComeviewCanonicalRows(lv, recent, deps) {
       }
     }
   }
-  let rows = base;
+  /** @type {unknown[]} */
+  let tail = [];
   try {
-    rows = combineCanonicalComeviewRows(base, await deps.readTail());
+    tail = await deps.readTail();
   } catch {
     /* テールは任意 */
   }
+  let rows = combineCanonicalComeviewRows(base, tail, deps.fold);
   const total = rows.length + unreadDbRows;
   // 両方を重ねたときも、渡す行は新しい側 recent 件(IndexedDB だけのときと同じ量)
   if (want > 0 && db.total > 0 && local.length && rows.length > want) rows = rows.slice(rows.length - want);
   return { rows, total };
+}
+
+/**
+ * 途中までしか読めなかったとき、いまの一覧と件数を残すか。
+ *   全部を描けたあとは残す。まだ一部しか描けていないときも、今回の方が少なければ残す(件数が戻らない)。
+ * @param {{ shown: number, shownComplete: boolean, readRows: number, total: number }} p
+ *   shown=いまの件数 / readRows=今回読めた行 / total=今回の件数(テールを合わせたあと)
+ */
+export function keepsShownOnPartialRead({ shown, shownComplete, readRows, total }) {
+  return shown > 0 && (shownComplete || !readRows || total < shown);
+}
+
+/**
+ * いま出している行を、呼んだときの配信の分だけ返す関数を作る。
+ *   待っているあいだに配信が替わったら、次の配信の行ではなく、替わる前に見えていた行を返す。
+ * @param {() => string} getLiveId
+ * @param {() => any[]} getRows
+ * @returns {() => any[]}
+ */
+export function shownRowsOfCurrentLive(getLiveId, getRows) {
+  const lv = getLiveId();
+  const atStart = getRows();
+  return () => (getLiveId() === lv ? getRows() : atStart);
 }

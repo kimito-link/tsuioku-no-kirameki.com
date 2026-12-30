@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   VENUE_TOGGLE_LABEL, VENUE_TOGGLE_OPENING_LABEL, earlyVenueToggle, removeEarlyVenueToggle, resetEarlyVenueToggle, showEarlyVenueToggle, takeVenueToggle,
 } from './venueToggleButton.js';
@@ -38,6 +38,51 @@ describe('会場モードのボタンを先に出す', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  describe('マウスを押している間に会場が引き取ったとき', () => {
+    const down = (/** @type {string} */ pointerType) => earlyVenueToggle(document)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+    const up = (/** @type {Element} */ at) => at.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    const adopt = (/** @type {string} */ pointerType) => {
+      showEarlyVenueToggle(document, () => {});
+      down(pointerType);
+      const { toggle } = takeVenueToggle(document);
+      const open = vi.fn();
+      toggle.addEventListener('click', open);
+      document.body.append(toggle);
+      return { toggle, open };
+    };
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('ボタンの上で離したら1回だけ押したことにする', () => {
+      const { toggle, open } = adopt('mouse');
+      up(toggle);
+      vi.runAllTimers();
+      up(toggle);
+      vi.runAllTimers();
+      expect(open).toHaveBeenCalledTimes(1);
+    });
+
+    it('ブラウザが押した合図を出したら、重ねて押さない', () => {
+      const { toggle, open } = adopt('mouse');
+      up(toggle);
+      toggle.click();
+      vi.runAllTimers();
+      expect(open).toHaveBeenCalledTimes(1);
+    });
+
+    it('ボタンの外で離したとき・指のときは押さない', () => {
+      const outside = adopt('mouse');
+      up(document.body);
+      vi.runAllTimers();
+      expect(outside.open).not.toHaveBeenCalled();
+      outside.toggle.remove();
+      const touch = adopt('touch');
+      up(touch.toggle);
+      vi.runAllTimers();
+      expect(touch.open).not.toHaveBeenCalled();
+    });
+  });
+
   it('届かないまま時間が過ぎたら、押す前に戻る', () => {
     showEarlyVenueToggle(document, () => {});
     earlyVenueToggle(document)?.click();
@@ -64,6 +109,8 @@ describe('会場モードのボタンを先に出す', () => {
     ['https://www.youtube.com/@ANNnewsCH', false],
     ['https://www.youtube.com/watch', false],
     ['https://www.instagram.com/p/DAbcdefghij/', true],
+    ['https://mixch.tv/m/HNnBL3fV', true],
+    ['https://mixch.tv/m/', false],
     ['', false],
   ])('%s → %s', (url, want) => expect(showsVenueButton(url)).toBe(want));
 });

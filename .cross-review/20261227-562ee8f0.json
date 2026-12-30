@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "562ee8f0bdef0751bca163e22bbc7d0a6d79634e",
+  "base": "5dba0436ff380510856ebdc6b05ad64e468a325a",
+  "at": "2026-12-27T14:53:33+00:00",
+  "fixedBy": "claude",
+  "what": "閉じた会場の中のアニメを止める。会場のボタンの設定を待つのを300msまでにする",
+  "why": "閉じた会場で読み込み中の印が動き続けYouTubeのページが重い。保存の返事が遅いと押した会場が開かない",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/closed-venue-idle.md",
+    "extension-youtube/src/venue-inline-entry.js",
+    "src/extension/content-entry.js",
+    "src/extension/venueBar.js",
+    "src/lib/venueButtonSetting.js",
+    "src/lib/venueButtonSetting.test.js",
+    "src/lib/venueButtonVisible.wiring.test.js",
+    "tests/e2e/venue-closed-and-slow-pc.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

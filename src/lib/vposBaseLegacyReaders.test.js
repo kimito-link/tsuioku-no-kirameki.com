@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { correctBeginBasedVposRowsForSnapshot } from './vposBase.js';
 import { pickAppendedComeviewSnapshotRows } from './comeviewInstantRender.js';
-import { combineCanonicalComeviewRows } from './comeviewRows.js';
+import { combineCanonicalComeviewRows } from './comeviewCanonicalRead.js';
 import { extractUserCommentRows, comeviewUserKeyForRow } from './comeviewActions.js';
 import { formatVenueHoverRelativeTime } from './venueHoverCard.js';
 
@@ -40,7 +40,11 @@ function countReadCalls(src) {
  * @type {Record<string, { calls: number, route: 'helper'|'shared'|'writer', why: string }>}
  */
 const STORED_ROW_READERS = {
-  'src/lib/readAllCommentsForLive.js': { calls: 7, route: 'helper', why: '応援タイムライン・HTML レポート・マーケ・メディアキットの共有の読み' },
+  'src/lib/readAllCommentsForLive.js': {
+    calls: 11,
+    route: 'helper',
+    why: '応援タイムライン・HTML レポート・マーケ・メディアキットの共有の読み。readAllCommentsForBackup(自動バックアップの控え・4)は時刻を見せず保存の値のまま控えるので直さない'
+  },
   'src/extension/popup-entry.js': {
     calls: 9,
     route: 'helper',
@@ -53,8 +57,8 @@ const STORED_ROW_READERS = {
     why: '発言パネル(◯分前)は直す。席・レーンの並び順と吹き出しは時刻を見せない(並びは一様にずれるだけ)'
   },
   'src/extension/marketing-export-entry.js': { calls: 1, route: 'shared', why: 'IndexedDB の読みを readCommentsForExport に渡すだけ' },
-  'src/extension/content-entry.js': { calls: 20, route: 'writer', why: '記録の書き手(重複の種・テールの畳み込み・保存)と、開いた時の件数だけの読み(時刻を見ない)' },
-  'src/extension/backfill-sw-entry.js': { calls: 1, route: 'writer', why: '取り置きの書き手' },
+  'src/extension/content-entry.js': { calls: 18, route: 'writer', why: '記録の書き手(重複の種・テールの畳み込み・保存)と、開いた時の件数だけの読み(時刻を見ない)' },
+  'src/extension/backfill-sw-entry.js': { calls: 2, route: 'writer', why: '取り置きの書き手(遡り1・タブから渡された行と畳み込み1)' },
   'src/extension/offscreen-entry.js': { calls: 1, route: 'writer', why: 'IndexedDB の要約(recent)の書き手' },
   'src/lib/swBackfillStaging.js': { calls: 2, route: 'writer', why: '取り置きの鍵を作るだけ' }
 };
@@ -112,7 +116,8 @@ describe('コメビュ: テール(nls_ctail_<lv>)の行も直す', () => {
   it('新着の差分(processHotSnapshots)は、今のテールも前のテールも同じ基準で直してから比べる', () => {
     const b = body('processHotSnapshots');
     expect(b).toMatch(/const tail = fixTailTimes\(capComeviewHotTail\(nextTail\)\)/);
-    expect(b).toMatch(/pickAppendedComeviewSnapshotRows\(fixTailTimes\(_tailRows\), tail, 'comment'\)/);
+    expect(b).toMatch(/const prevTail = fixTailTimes\(_tailRows\);/);
+    expect(b).toMatch(/pickAppendedComeviewSnapshotRows\(prevTail, tail, 'comment'\)/);
   });
 
   it('全量の描き直し(performFullRefresh)はスナップショットも一緒に読み、テールを直して持つ', () => {

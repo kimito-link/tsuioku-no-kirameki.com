@@ -16,7 +16,7 @@ import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
 import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
-import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
+import { FOLLOWER_NOUN, followerKpiLabels, formatFollowerSampleText, roundedPeopleText } from './followerCountSample.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateKickSubSpendJpy,
@@ -139,6 +139,9 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     giftUsersLabel: 'スーパーチャット・ギフトのユーザー（簡易）',
     supportArrival: Object.freeze([
       arrivalSpec('superchat', ['superchat'], 'スーパーチャット', 'money'),
+      // スーパーステッカーとジュエルのギフトも、ほかの章(isSupportEventRow)と同じく応援に数える
+      arrivalSpec('sticker', ['sticker'], 'スーパーステッカー', 'money'),
+      arrivalSpec('yt_gift', ['yt_gift'], 'ギフト', 'none'),
       // メンバー歴(続けている人のお知らせ・subEvent=resub)を先に拾う。subEvent の無い古い行は今まで通り加入
       arrivalSpec('member_milestone', ['membership'], YT_MEMBER_MILESTONE_LABEL, 'none', { subEvent: 'resub' }),
       arrivalSpec('member', ['membership'], 'メンバー加入', 'none'),
@@ -206,7 +209,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     visitorCard: false,
     // eventInfo.point は 2026-11-11 の実ページで 0 なのに画面には別の数が出ていた(どの値か未確定)→ イベントpt は出さない。
     //   「スーパーファン」は画面の言葉「ガチファン」、streamerRank.score はランク記号(B1 等)の横のポイント。
-    chips: Object.freeze(['streamAge', 'level', 'fans', 'superfans', 'liverRank', 'eventRank']),
+    chips: Object.freeze(['streamAge', 'commentTotal', 'level', 'fans', 'superfans', 'liverRank', 'eventRank']),
     paidLabel: 'アイテム',
     timelineLabel: '応援タイムライン（コメント＋アイテム）',
     giftUsersLabel: 'アイテムユーザー（簡易）',
@@ -222,7 +225,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'eventRank', 'totalViews', 'followers']),
+    chips: Object.freeze(['streamAge', 'eventRank', 'totalViews', 'commentTotal', 'likes', 'followers']),
     // 2つめの欄 = 今日のフォロワーランキング(配信者が公開しているときだけ・ww-content-entry.js)
     officialSubBoard: true,
     paidLabel: 'アイテム',
@@ -923,7 +926,7 @@ export function platformSectionPlan(platformId, opts) {
 }
 
 /**
- * 過去の分を取り出す口が公開されていないサービス(開いた後に来た分しか数えられない)。
+ * 過去の分を全部は取り出せないサービス(開く前の分は、録画のチャットなどで受け取れた分だけ数える)。
  *   2026-11-16 りんく「開く前の3時間ぶんもカウントできますか」→ Twitch のチャット接続・Kick のリアルタイム・
  *   YouTube のライブチャットは、つないだ後の分しか流さない。数をさかのぼれないので、数え始めた時刻を見える所に出す
  *   (どこからの正確な数かが分かれば、数字そのものは正確)。SHOWROOM・ミクチャは開いた時に過去分を取りに行っている。
@@ -932,24 +935,31 @@ const SERVICE_NAME = Object.freeze({ twitch: 'Twitch', kick: 'Kick', youtube: 'Y
 
 /**
  * 数え始めた時刻のチップ(例「13:02〜」)。時刻が分からなければ出さない(空の配列)。
+ * 2026-12-29: 今(nowMs)が渡されて日本時間の日が違えば月日も付ける(「12/30 20:00〜」・大みそかの記録を元日に見ると「12/31 23:59〜」)。
+ *   24時間を超える配信(年越しの耐久・YouTube の24時間配信)で、きのう 20:00 からの数が「20:00〜」=1時間前からの数に読めていた。
+ *   チップは5列に並ぶ細い枠なので年は付けない(説明の「12月30日 20:00 に…」と同じく月日まで)。
+ *   今を渡さない呼び出し(会場・マーケ分析)は今までどおり時刻だけ。
  * @param {string} id
  * @param {any} support
+ * @param {number} [nowMs] 見ている今
  * @returns {Array<{ key: string, label: string, text: string, unit: string, placeholder: boolean, title: string }>}
  */
-function countSinceChip(id, support) {
+function countSinceChip(id, support, nowMs) {
   const at = num(support?.firstRecordedAt);
   if (at == null || at <= 0) return [];
   const d = jstParts(new Date(at)); // 日本時間(PC の時間帯によらない)
   const hm = `${d.hour}:${String(d.minute).padStart(2, '0')}`;
   const day = `${d.month}月${d.day}日`;
+  const now = Number(nowMs) > 0 ? jstParts(new Date(Number(nowMs))) : null;
+  const dayHead = !now || (now.year === d.year && now.month === d.month && now.day === d.day) ? '' : `${d.month}/${d.day} `;
   const svc = SERVICE_NAME[/** @type {keyof typeof SERVICE_NAME} */ (id)] || 'この配信サービス';
   return [{
     key: 'countSince',
     label: '記録の開始',
-    text: `${hm}〜`,
+    text: `${dayHead}${hm}〜`,
     unit: '',
     placeholder: false,
-    title: `${day} ${hm} にこのPCで記録を始めました。横の数字はこの時刻から後に来た分です。それより前の分は、${svc} が過去の分を出していないため数えられません。`,
+    title: `${day} ${hm} にこのPCで記録を始めました。横の数字は、この時刻から後に来た分と、${svc} から受け取れた前の分です。`,
   }];
 }
 
@@ -996,10 +1006,11 @@ function takeHomeChip(id, support) {
  *   数え始めは panelExtraChips が公式の数の後ろに回す。
  * @param {string} id
  * @param {any} support
+ * @param {number} [nowMs] 見ている今(数え始めの月日)
  * @returns {Array<{ key: string, label: string, text: string, unit: string, placeholder: boolean, title: string }>}
  */
-function supportChips(id, support) {
-  const base = supportChipsBase(id, support);
+function supportChips(id, support, nowMs) {
+  const base = supportChipsBase(id, support, nowMs);
   if (!base.length || !TAKE_HOME_CHIP_PLATFORMS.has(id)) return base;
   // 推定（視聴者の購入額・消費）の直後に受取（推定）を置く。率の無いサービスは理由つきの「—」(v0.1.2227)
   let at = 0;
@@ -1012,8 +1023,8 @@ function supportChips(id, support) {
  *   ニコ生は横欄(nicoEstimatedSpendChip.js)・会場の帯(venueStatStrip.js)で同じ欄を出す。ABEMA は応援を記録しないので出さない。 */
 const TAKE_HOME_CHIP_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 
-/** @param {string} id @param {any} support */
-function supportChipsBase(id, support) {
+/** @param {string} id @param {any} support @param {number} [nowMs] 見ている今(数え始めの月日) */
+function supportChipsBase(id, support, nowMs) {
   if (!support || support.ready !== true) return [];
   const amounts = support.amounts && typeof support.amounts === 'object' ? support.amounts : {};
   const native = support.nativeTotals && typeof support.nativeTotals === 'object' ? support.nativeTotals : {};
@@ -1067,7 +1078,7 @@ function supportChipsBase(id, support) {
     // YouTube の「ギフト」(ジュエル)。会場では投げと効果音が出るのに、どの数字にも入っていなかった(v0.1.2227)。値段は出ないので件数だけ
     const ytGifts = num(support.ytGiftCount) || 0;
     if (ytGifts > 0) out.push(chip('ytGifts', 'ギフト', `${formatInt(ytGifts)}件`, '', `${RECORDED}YouTube のギフト（ジュエル）は値段が出ていないので、円にも推定にも入れていません。`));
-    return out.concat(countSinceChip(id, support));
+    return out.concat(countSinceChip(id, support, nowMs));
   }
   if (id === 'twitch') {
     const bits = money('BITS', 'Bits');
@@ -1091,7 +1102,7 @@ function supportChipsBase(id, support) {
         `${RECORDED}届いた人数の合計 ${formatInt(num(support.raidViewers) || 0)} 人。`,
       ),
     );
-    return out.concat(countSinceChip(id, support));
+    return out.concat(countSinceChip(id, support, nowMs));
   }
   if (id === 'kick') {
     const kicks = money('KICKS', 'KICKs');
@@ -1112,7 +1123,7 @@ function supportChipsBase(id, support) {
         `${RECORDED}届いた人数の合計 ${formatInt(num(support.hostViewers) || 0)} 人。`,
       ),
     );
-    return out.concat(countSinceChip(id, support));
+    return out.concat(countSinceChip(id, support, nowMs));
   }
   if (id === 'twitcasting') {
     const out = estimateChips(id, estimateTwitcastingConsumptionPt(support.tcConsumption));
@@ -1136,7 +1147,7 @@ function supportChipsBase(id, support) {
       const follows = num(support.followCount) || 0;
       if (follows > 0) out.push(chip('follows', 'フォロー', `${formatInt(follows)}人`, '', RECORDED));
       // TikTok もコメントのソケットをつないだ後の分しか流さない(過去の分の口が無い)= 数え始めを出す
-      return out.concat(countSinceChip(id, support));
+      return out.concat(countSinceChip(id, support, nowMs));
     }
     return out;
   }
@@ -1203,7 +1214,7 @@ function officialChips(id, official) {
   add('totalViews', '累計視聴', num(o.totalViews), '');
   add('commentTotal', 'コメント', num(o.commentTotal), '');
   add('moviePoint', 'MP', num(o.moviePoint), '');
-  add('likes', id === 'tiktok' ? 'いいね' : '高評価', num(o.likes), '');
+  add('likes', likesLabelFor(id), num(o.likes), '');
   // 並びは能力表の順(そのサービスの画面で目に入る順)
   const order = [...want];
   return out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
@@ -1245,12 +1256,13 @@ export function sidePanelKontaCount(platformId, facts, officialViewerCount) {
  * 公式の小さいチップ(経過以外)。ABEMA のコメント数は公式の数があるときだけ。
  * @param {string} platformId
  * @param {any} facts
+ * @param {number} [nowMs] 見ている今。渡すと、今日(日本時間)でない数え始めに月日を付ける(横の欄だけが渡す)
  */
-export function panelExtraChips(platformId, facts) {
+export function panelExtraChips(platformId, facts, nowMs) {
   const id = resolvePlatformId(platformId);
   if (id === 'niconico') return [];
   // 並び(v0.1.2207): 推定・合計・件数・反応(記録) → 公式の数 → 数え始め。いちばん知りたい応援の数を先頭に。
-  const support = supportChips(id, facts?.support);
+  const support = supportChips(id, facts?.support, nowMs);
   const since = support.filter((c) => c.key === 'countSince');
   const officialList = officialChips(id, facts?.official);
   const capWant = new Set(platformCapability(id).chips || []);
@@ -1265,7 +1277,8 @@ export function panelExtraChips(platformId, facts) {
     if (fc != null) {
       const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[id] || 'フォロワー';
       const raw = typeof facts?.followerRaw === 'string' && facts.followerRaw.trim() ? facts.followerRaw.trim() : '';
-      const valText = followerNotationOf(id) === 'ja-compact' && raw ? `${raw}人` : `${formatInt(fc)}人`;
+      // ページが縮めて書いている数は縮めたまま出す(「44.2k」を 44,200人 と細かく見せない)
+      const valText = formatFollowerSampleText({ count: fc, rounded: !!raw, raw }, raw ? 'ja-compact' : followerNotationOf(id));
       officialList.push({ key: 'followers', label: noun, text: valText, unit: '', placeholder: false, title: OFFICIAL });
     }
   }
@@ -1558,7 +1571,7 @@ export function videoVenueItems(facts, platformId = facts?.platform) {
     items.push({
       key: 'supporters',
       label: 'サポーター',
-      text: formatInt(supporterN),
+      text: roundedPeopleText(facts?.broadcasterCount, supporterN) || formatInt(supporterN),
       unit: '',
       isPlaceholder: false,
       face: '',
@@ -1568,11 +1581,12 @@ export function videoVenueItems(facts, platformId = facts?.platform) {
   const followerN = supporterN == null ? num(official.extras && official.extras.followers) : null;
   if (followerN != null) {
     const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[plat] || 'フォロワー';
+    const roundedText = roundedPeopleText(facts?.broadcasterCount, followerN);
     items.push({
       key: 'followers',
       label: noun,
-      text: formatInt(followerN),
-      unit: '人',
+      text: roundedText || formatInt(followerN),
+      unit: roundedText ? '' : '人',
       isPlaceholder: false,
       face: '',
       title: `ページに出ている公式の${noun}数です（このPCの記録ではありません）。`,

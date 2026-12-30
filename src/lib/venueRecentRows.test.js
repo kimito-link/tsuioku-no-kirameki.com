@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createVenueRecentRows } from './venueRecentRows.js';
+import { resolveVenueHeatLevel } from './venueHeat.js';
 import { bucketVenueLaneSeats } from './venueLaneBuckets.js';
 
 const T = 1_800_000_000_000;
@@ -38,12 +39,35 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
   const lane = (pulse) => ({ konta: [{ entry: { userId: 'u1' }, stats: { commentCount: 3, giftPt: 50, adPt: null }, ...(pulse ? { pulse } : {}) }] });
   const mirror = (capturedAt, no, at = capturedAt) => ({ capturedAt, countedThrough: { no, at } });
   const no = (n, at) => row(`c${n}`, 'u1', at, { commentNo: String(n) });
+  it('直送の後に保存時刻が届いた発言も席の件数と直近の札に一度だけ足す', () => {
+    const recent = createVenueRecentRows();
+    recent.note([no(11, undefined)], T);
+    recent.note([no(11, T + 5)], T + 10);
+    recent.note([no(11, T + 5)], T + 20);
+    const item = recent.attachOverMirror(lane(), T + 30, null, mirror(T, 10)).buckets.konta[0];
+    expect(item).toMatchObject({ stats: { commentCount: 4, giftPt: 50 }, pulse: { heat: 1 } });
+    expect(heatOf(recent, T + 30)).toEqual({ u1: 1 });
+  });
+
   it('鏡が数えた番号より後の分の札と件数を足し、ギフトの pt は鏡のまま', () => {
     const recent = createVenueRecentRows();
     recent.note([no(10, T), no(11, T + 5000), no(12, T + 5000)], T + 5000);
     const { buckets, hot } = recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10));
     expect(buckets.konta[0]).toMatchObject({ stats: { commentCount: 5, giftPt: 50 }, pulse: { heat: 3 } });
     expect(hot).toBe(true);
+  });
+  it('ギフトや加入の行は、本文があっても件数に足さない(鏡・保存の集計・レポートと同じ)', () => {
+    const recent = createVenueRecentRows();
+    const support = (/** @type {number} */ n, /** @type {string} */ ytKind, extra = {}) => ({ ...no(n, T + 5000), ytKind, ...extra });
+    recent.note([
+      support(11, 'text'),
+      support(12, 'paid'),
+      support(13, 'membership'),
+      support(14, 'text', { ytGiftName: '花束', ytPlatform: 'showroom' }),
+    ], T + 5000);
+    expect(recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10)).buckets.konta[0].stats.commentCount).toBe(4);
+    const stored = [{ userId: 'u1', commentCount: 7 }];
+    expect(recent.attachOverMirror(lane(), T + 6000, null, mirror(T, 10), stored, 10).buckets.konta[0].stats.commentCount).toBe(8);
   });
   it('札が消えたあとも件数は残り、横の欄が書き直した鏡には足さない', () => {
     const recent = createVenueRecentRows();
@@ -118,6 +142,33 @@ describe('横の欄を閉じて鏡が止まったとき', () => {
     const { buckets, hot } = createVenueRecentRows().attachOverMirror(lane({ heat: 2 }), T + 71_000, null, mirror(T, 10));
     expect(buckets.konta[0].pulse).toBeUndefined();
     expect(hot).toBe(false);
+  });
+});
+
+describe('会場の熱量を数える行', () => {
+  it('時刻の無い数行だけが届いても、前に届いた行を忘れない', () => {
+    const recent = createVenueRecentRows();
+    const many = Array.from({ length: 30 }, (_, i) => ({ userId: `u${i}`, text: `c${i}`, commentNo: i + 1, capturedAt: T + i }));
+    recent.note(many, T + 100);
+    recent.note([{ userId: 'u99', text: 'new', commentNo: 99 }], T + 1000);
+    const level = resolveVenueHeatLevel(recent.captured(T + 1000), { now: T + 1000 });
+    expect(level).toBe(resolveVenueHeatLevel(many, { now: T + 1000 }));
+    expect(level).toBeGreaterThan(0.45);
+  });
+  it('時刻が後から分かった行は、その時刻で数える', () => {
+    const recent = createVenueRecentRows();
+    recent.note([{ userId: 'u1', text: 'a', commentNo: 1 }], T);
+    recent.note([{ userId: 'u1', text: 'a', commentNo: 1, capturedAt: T + 5 }], T + 1000);
+    expect(recent.captured(T + 1000).map((r) => r.capturedAt)).toEqual([T + 5]);
+  });
+  it('渡すのは熱量の窓の中の行だけで、数えた結果は控えの全部から数えたときと同じ', () => {
+    const recent = createVenueRecentRows();
+    const all = Array.from({ length: 100 }, (_, i) => ({ userId: `u${i}`, text: `c${i}`, commentNo: i + 1, capturedAt: T + i * 1000 }));
+    recent.note(all, T + 99_000);
+    const rows = recent.captured(T + 99_000);
+    expect(rows).toEqual(all.slice(79));
+    expect(rows[0]).toBe(all[79]); // 写さない
+    expect(resolveVenueHeatLevel(rows, { now: T + 99_000 })).toBe(resolveVenueHeatLevel(all, { now: T + 99_000 }));
   });
 });
 

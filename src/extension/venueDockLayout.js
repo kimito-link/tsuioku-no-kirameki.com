@@ -47,7 +47,16 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     white-space: nowrap;
   }
   .nlsb-bar .nlsb-atm--neutral-bar { height: 6px; border-radius: 3px; background: #a3acb8; }
-  .nlsb-seating:not([data-controls='wide']) .nlsb-bar .nlsb-atm > :not(.nlsb-atm__thermo) { display: none; }
+  /* 狭い会場では、針だけでは何の印か分からないので、今の言葉(ポジティブなど)だけは残す */
+  .nlsb-seating:not([data-controls='wide']) .nlsb-bar .nlsb-atm > :not(.nlsb-atm__thermo, .nlsb-atm__temp) { display: none; }
+  .nlsb-seating:not([data-controls='wide']) .nlsb-bar .nlsb-atm {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    > .nlsb-atm__temp { order: -1; font-size: 10px; line-height: 1.1; text-align: center; }
+    > .nlsb-atm__thermo { flex: none; min-width: 0; height: 18px; }
+  }
   .nlsb-toprow {
     grid-area: top;
     display: flex;
@@ -153,6 +162,15 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   @media (width < 480px) {
     .nlsb-seating > .nlsb-compose { flex-wrap: wrap; }
     .nlsb-seating > .nlsb-compose > .nlsb-compose-field { flex-basis: calc(100% - 80px); }
+  }
+  /* スマホの幅では「PICK UP を前へ」が増えると「閉じる」が切れるので、その間は場の空気と参加者を譲る */
+  @media (width < 480px) {
+    .nlsb-bar:has(.nlsb-pickup-front-btn:not([hidden])) {
+      gap: 4px;
+      padding-inline: 4px;
+      > :is(.nlsb-atm, .nlsb-title) { display: none; }
+      > .nlsb-move-grip { margin-inline: 0; }
+    }
   }
   /* 発言欄の無いページ(ニコ動の動画など)では、ボタンだけが下の端に並ぶ */
   .nlsb-seating > .nlsb-tools {

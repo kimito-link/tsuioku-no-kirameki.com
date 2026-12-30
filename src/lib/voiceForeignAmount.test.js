@@ -51,6 +51,8 @@ describe('一言の無いスーパーチャット: 円以外の金額を耳で�
   // it.each の題は「$」を差し込みの印として読むので、ふつうの it で並べる
   for (const [amountText, amount, currency, expected] of /** @type {const} */ ([
     ['$5.00', 5, 'USD', '5ドルのスーパーチャット'],
+    ['$888.00', 888, 'USD', '888ドルのスーパーチャット'],
+    ['₩888', 888, 'KRW', '888ウォンのスーパーチャット'],
     ['€2,00', 2, 'EUR', '2ユーロのスーパーチャット'],
     ['₩10,000', 10000, 'KRW', '10,000ウォンのスーパーチャット'],
     ['CA$5.00', 5, 'CAD', '5カナダドルのスーパーチャット'],
@@ -116,4 +118,14 @@ describe('speakForeignCurrencyAmounts', () => {
     expect(buildVoiceReadingText({ name: '', text: '100 Bits' })).toBe('100 Bits');
     expect(buildVoiceReadingText({ name: '', text: 'ギフト、ハートを500pt' })).toBe('ギフト、ハートを500ポイント');
   });
+
+  it('888 のポイントや Bits を拍手にせず、後ろの拍手は読む', () => {
+    expect(buildVoiceReadingText({ text: '888pt、888 Bits、888' })).toBe('888ポイント、888 Bits、パチパチ');
+  });
+
+  it.each(['888ビッツ', '888 Kicks を贈りました', '888コイン', '888スコア', 'バラ ×888'])(
+    'ギフトの単位や個数を保つ %s', (text) => {
+      expect(buildVoiceReadingText({ text })).toBe(text);
+    }
+  );
 });

@@ -351,6 +351,9 @@ export function createVenueHoverCardEl(doc) {
   body.className = 'nlsb-hover-card__body';
   const nameEl = doc.createElement('div');
   nameEl.className = 'nlsb-hover-card__name';
+  const nameTextEl = doc.createElement('span'); // 長い名前はここだけ2行で切り、後ろに付く影響力の札は切らない
+  nameTextEl.className = 'nlsb-hover-card__name-text';
+  nameEl.appendChild(nameTextEl);
   const idEl = doc.createElement('div');
   idEl.className = 'nlsb-hover-card__id';
   const statsEl = doc.createElement('div');
@@ -396,8 +399,8 @@ export function renderVenueHoverCard(cardEl, model) {
     if (src) avatarImg.src = src;
   }
 
-  const nameEl = cardEl.querySelector('.nlsb-hover-card__name');
-  if (nameEl) nameEl.textContent = String(m.displayName || '');
+  const nameTextEl = cardEl.querySelector('.nlsb-hover-card__name-text');
+  if (nameTextEl) nameTextEl.textContent = String(m.displayName || '');
 
   const idEl = cardEl.querySelector('.nlsb-hover-card__id');
   if (idEl) idEl.textContent = String(m.idLine || '');

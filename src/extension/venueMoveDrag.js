@@ -5,6 +5,7 @@ import {
   isVenueMoveStart,
   normalizeVenueMoveSaved
 } from '../lib/venueMoveDrag.js';
+import { createDragCarry } from '../lib/dragCarry.js';
 import { setFixedLabel } from '../lib/noPageTranslate.js';
 import { isOutsideVenueWindow, venueWindowDragPosition } from '../lib/venueWindowGeometry.js';
 
@@ -60,7 +61,7 @@ const OUT_PUSH_PX = 40;
 /**
  * 窓の外まで引っぱった会場を別ウィンドウにして、つかんでいる間ポインタについてこさせる。
  * 頼みは1つずつ送り、待っている間に動いた分は最後の位置だけ送る。
- * @param {(extra: object) => Promise<{ ok?: boolean, windowId?: number } | undefined>} request 裏方への頼み
+ * @param {(extra: object) => Promise<{ ok?: boolean, windowId?: number, width?: number, height?: number } | undefined>} request 裏方への頼み
  * @param {{ x: number, y: number }} at 画面上のポインタ
  * @param {{ onDone: () => void, onFail: () => void }} on 離したあと窓が残った / 窓を開けなかった
  */
@@ -69,23 +70,23 @@ export function carryVenueWindow(request, at, on) {
   let next = null;
   let dropped = false;
   let running = true;
-  /** @type {number | undefined} */
-  let windowId;
+  /** 運ぶ窓と、開いたときの大きさ。表示倍率の違うモニターをまたぐと窓の大きさが変わるので、位置と一緒に送り直す。 */
+  let win = {};
   const run = async () => {
     running = true;
     while (next) {
       const to = next;
       next = null;
-      await request({ windowId, at: to }).catch(() => {}); // 画面の端などで断られても、次の位置へ進む
+      await request({ ...win, at: to }).catch(() => {}); // 画面の端などで断られても、次の位置へ進む
     }
     running = false;
     if (!dropped) return;
-    await request({ windowId, drop: true }).catch(() => {});
+    await request({ ...win, drop: true }).catch(() => {});
     on.onDone();
   };
   request({ at, carrying: true }).then((reply) => {
     if (!reply?.ok) return on.onFail();
-    windowId = reply.windowId;
+    win = { windowId: reply.windowId, width: reply.width, height: reply.height };
     return run();
   }).catch(on.onFail);
   return {
@@ -99,8 +100,9 @@ export function carryVenueWindow(request, at, on) {
  * @param {{ button: HTMLButtonElement, isMaximized: () => boolean, restore: () => void }} maximize
  * @param {HTMLButtonElement | null} [windowBtn] 別ウィンドウで開くボタン（窓の外へ出したいときの案内先）
  * @param {{ request: (extra: object) => Promise<any>, close: () => void } | null} [windowed] 窓の外まで引っぱったとき、別ウィンドウにして運ぶ頼み先と、ページ側の会場の閉じ方
+ * @param {(by: { dx: number, dy: number } | null) => void} [follow] 箱と一緒に運ぶ物(吹き出しの層)へ、つかんでから動いた分を渡す。離したら null
  */
-export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed = null) {
+export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed = null, follow = () => {}) {
   const bar = seating.querySelector(':scope > .nlsb-bar');
   if (!(bar instanceof HTMLElement) || bar.querySelector('.nlsb-move-grip')) return;
   const doc = seating.ownerDocument;
@@ -114,7 +116,9 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
 
   let offset = { dx: 0, dy: 0 };
   const view = () => ({ width: doc.documentElement.clientWidth || window.innerWidth, height: doc.documentElement.clientHeight || window.innerHeight });
-  const inside = (/** @type {{ dx: number, dy: number }} */ next) => clampVenueMove(next, seating.getBoundingClientRect(), offset, view());
+  const measure = () => ({ rect: seating.getBoundingClientRect(), offset, view: view() });
+  /** 今の箱を測って窓の中へ収める。つかんでいる間は、つかんだ時に測った値(from)を使い回す */
+  const inside = (/** @type {{ dx: number, dy: number }} */ next, from = measure()) => clampVenueMove(next, from.rect, from.offset, from.view);
   const place = (/** @type {{ dx: number, dy: number }} */ next) => {
     offset = next;
     if (offset.dx || offset.dy) seating.style.translate = offset.dx + 'px ' + offset.dy + 'px';
@@ -150,12 +154,15 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
   };
   window.addEventListener('resize', () => apply(offset));
 
-  /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean, carry?: ReturnType<typeof carryVenueWindow> } | null} */
+  const carry = createDragCarry(seating);
+  const stopMoving = () => { carry.end(); follow(null); };
+  /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean, from?: ReturnType<typeof measure>, carry?: ReturnType<typeof carryVenueWindow> } | null} */
   let drag = null;
   let onGrip = false;
   maximize.button.addEventListener('click', () => {
     drag = null;
     if (!maximize.isMaximized()) apply(offset);
+    stopMoving();
   });
   seating.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
@@ -182,34 +189,38 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
         drag.dx = offset.dx;
         drag.dy = offset.dy + drag.y - (box.top + box.height / 2);
       }
+      // 動かすたびに測ると、席の並べ直しを毎回待つ。測るのはここで1回だけ
+      drag.from = measure();
     }
     const at = { x: e.screenX, y: e.screenY };
     e.preventDefault();
     if (drag.carry) return drag.carry.move(at);
     const to = { dx: Math.round(drag.dx + mx), dy: Math.round(drag.dy + my) };
-    if (windowed && isOutsideVenueWindow(at, window)) {
-      // 窓の外(ほかのモニター)まで来た: 別ウィンドウになってポインタについてくる。
+    if (windowed && isOutsideVenueWindow({ ...at, pageX: e.clientX }, window)) {
+      // 窓の外(ほかのモニター・横の欄の上)まで来た: 別ウィンドウになってポインタについてくる。
       //   ページ側の箱は、消すとつかんだ手が外れるので、離すまで見えなくするだけ
       showOutHint(false);
       seating.style.opacity = '0';
       const back = () => { seating.style.opacity = ''; apply(offset); };
       drag.carry = carryVenueWindow(windowed.request, at, {
-        onDone: () => { back(); windowed.close(); },
-        onFail: () => { drag = null; back(); showOutHint(true); }
+        onDone: () => { back(); stopMoving(); windowed.close(); },
+        onFail: () => { drag = null; back(); stopMoving(); showOutHint(true); }
       });
       return;
     }
     // つかんでいる間は窓のふちを越えてついてくる(ふちで止めると、動かないように見える)。離したら窓の中へ戻す
-    const kept = inside(to);
+    const kept = inside(to, drag.from);
     if (Math.hypot(to.dx - kept.dx, to.dy - kept.dy) > OUT_PUSH_PX) showOutHint(true);
-    place(to);
+    offset = to;
+    if (drag.from) follow({ dx: to.dx - drag.from.offset.dx, dy: to.dy - drag.from.offset.dy });
+    carry.to(to.dx, to.dy);
   });
   const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
-    const { moved, carry } = drag;
+    const { moved, carry: windowCarry } = drag;
     drag = null;
-    if (carry) return carry.drop();
-    if (moved) apply(offset);
+    if (windowCarry) return windowCarry.drop();
+    if (moved) { apply(offset); stopMoving(); }
     if (!outHint.hidden) outHintTimer = setTimeout(() => showOutHint(false), 6000);
     if (moved) save();
   };
@@ -221,6 +232,7 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null, windowed 
     if (!onGrip || maximize.isMaximized()) return;
     e.preventDefault();
     apply({ dx: 0, dy: 0 });
+    stopMoving();
     save();
   });
 }
@@ -239,9 +251,19 @@ export function bindVenueWindowGrip(seating) {
   setFixedLabel(grip, '⋮⋮ 動かす');
   grip.title = 'つかんでこのウィンドウごと動かす(ほかのモニターへも)';
   bar.prepend(grip);
-  /** @type {{ id: number, left: number, top: number, x: number, y: number } | null} */
+  bindWindowDrag(bar, (target) => isVenueMoveStart(target, bar));
+}
+
+/**
+ * つかんだ所で、この別ウィンドウを窓ごと動かす(会場の持ち手と、PICK UP だけの窓)。
+ * @param {HTMLElement} handle
+ * @param {(target: EventTarget | null) => boolean} canStart
+ */
+export function bindWindowDrag(handle, canStart) {
+  const windows = globalThis.chrome.windows;
+  /** @type {{ id: number, left: number, top: number, x: number, y: number, width: number, height: number } | null} */
   let drag = null;
-  /** @type {{ left: number, top: number } | null} */
+  /** @type {{ left: number, top: number, width: number, height: number } | null} */
   let pending = null;
   let busy = false;
   const flush = () => {
@@ -251,18 +273,27 @@ export function bindVenueWindowGrip(seating) {
     busy = true;
     windows.update(windows.WINDOW_ID_CURRENT, pos).catch(() => {}).finally(() => { busy = false; flush(); });
   };
-  bar.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !isVenueMoveStart(e.target, bar)) return;
-    drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY };
-    try { bar.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
+  /** 表示倍率の違うモニターへ移ると窓の大きさが変わるので、つかんだときの大きさも一緒に送る。 */
+  const move = (/** @type {PointerEvent} */ e) => {
+    if (!drag) return;
+    pending = { ...venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY }), width: drag.width, height: drag.height };
+    flush();
+  };
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !canStart(e.target)) return;
+    drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY, width: window.outerWidth, height: window.outerHeight };
+    try { handle.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
     e.preventDefault();
   });
-  bar.addEventListener('pointermove', (e) => {
+  handle.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    pending = venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY });
-    flush();
+    move(e);
   });
-  const end = (/** @type {PointerEvent} */ e) => { if (drag && e.pointerId === drag.id) drag = null; };
-  bar.addEventListener('pointerup', end);
-  bar.addEventListener('pointercancel', end);
+  const end = (/** @type {PointerEvent} */ e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (pending || window.outerWidth !== drag.width || window.outerHeight !== drag.height) move(e);
+    drag = null;
+  };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
 }

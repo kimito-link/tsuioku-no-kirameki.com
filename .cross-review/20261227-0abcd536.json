@@ -1,0 +1,64 @@
+{
+  "reviewedSha": "0abcd53685158f6db1358d8c002c55271a2eb5c4",
+  "base": "be2eb5a00ebc423117a8d019060edd58ad687d3c",
+  "at": "2026-12-27T08:18:08+00:00",
+  "fixedBy": "claude",
+  "what": "ニコ生のマーケ分析レポートに、コメントした人がほかによくフォローしている人を、画面で同意したときだけ出す",
+  "why": "読み取りがヘッダー不足で必ず失敗し、同意なしに配信中に読んでいたため",
+  "focus": "同意なしで通信しないか、やめると消えるか、伏せる設定で名前や一覧が漏れないか、有料の関所を迂回しないか",
+  "files": [
+    ".cross-review/20261226-77d2805e.json",
+    ".pending-changelog/follow-taste.md",
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/cws-submission-texts.md",
+    "extension/background.js",
+    "extension/marketing-export.html",
+    "extension/yt-marketing-export.html",
+    "src/extension/content-entry.js",
+    "src/extension/followTasteConsent.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/chBroadcastFollowTimeline.wiring.test.js",
+    "src/lib/commenterFollowAnalytics.js",
+    "src/lib/commenterFollowAnalytics.test.js",
+    "src/lib/commenterFollowingListCache.js",
+    "src/lib/commenterFollowingListCap.js",
+    "src/lib/commenterFollowingListCap.wiring.test.js",
+    "src/lib/commenterFollowingListConsent.wiring.test.js",
+    "src/lib/followingListReadsChunks.wiring.test.js",
+    "src/lib/marketingAggregate.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingEmbedFollowCacheMask.test.js",
+    "src/lib/marketingReportEmbed.js",
+    "src/lib/nicoUserFollowingApi.js",
+    "src/lib/nicoUserFollowingApi.test.js",
+    "src/lib/nicoUserFollowingHeaderContract.test.js",
+    "src/lib/storageKeys.js",
+    "src/lib/vposBaseLegacyReaders.test.js",
+    "tests/e2e/marketing-report-truth.spec.js",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 49h33m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1200,
+      "log": "20261227-165743-review-grok.log",
+      "fenced": true,
+      "status": "violated",
+      "reason": "push した (refs/heads/claude/project-thread-of89wx)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

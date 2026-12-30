@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "295c8fdadda9286837141a5c0899f74efab7af89",
+  "base": "fce2ef3440b7474e743f852d5397fbeaf4cd3db8",
+  "at": "2026-12-29T11:36:44+00:00",
+  "fixedBy": "claude",
+  "what": "止めてある自動巡回の設定を隠す",
+  "why": "プライバシーポリシーと食い違う説明が画面に残っていた",
+  "focus": "隠した欄を読む処理が壊れないか",
+  "files": [
+    ".pending-changelog/hide-stopped-patrol.md",
+    "extension/popup.html",
+    "extension/status.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

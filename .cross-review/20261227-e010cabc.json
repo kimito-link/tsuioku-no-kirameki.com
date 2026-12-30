@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "e010cabc76eefa80bd0523e14e226ec7cf0d964b",
+  "base": "27f6f670549cbaf9f4482c6d1f5e06737b94f613",
+  "at": "2026-12-27T15:27:21+00:00",
+  "fixedBy": "claude",
+  "what": "記録10万件のニコ生で横の欄が固まるのを減らす",
+  "why": "読み直しのたびに10万行を何度も数え直していた",
+  "focus": "古い表示が残らないか・件数の後戻り",
+  "files": [
+    ".pending-changelog/nico-big-record-freeze.md",
+    "scripts/measure-panel-load.mjs",
+    "src/extension/popup-entry.js",
+    "src/lib/appendOnlyRowsFold.js",
+    "src/lib/bigRecordYield.js",
+    "src/lib/bigRecordYield.test.js",
+    "src/lib/extDocBusyCensus.js",
+    "src/lib/extDocBusyCensusBoot.js",
+    "src/lib/panelSlowPc3Equivalence.test.js",
+    "src/lib/popupRefreshRenderCadence.test.js",
+    "src/lib/popupStorageRefreshCoalesce.js",
+    "src/lib/popupStorageRefreshCoalesce.test.js",
+    "src/lib/recordBreakdownInStep.js",
+    "src/lib/recordBreakdownInStep.test.js",
+    "src/lib/stableDisplayRows.js",
+    "src/lib/stableDisplayRows.test.js",
+    "src/lib/userLaneCandidatesFromStorage.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

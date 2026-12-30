@@ -27,6 +27,7 @@ graph LR
   n_page_intercept --> n_src_lib_interceptBinaryTextExtract_js["lib/interceptBinaryTextExtract.js"]
   n_page_intercept --> n_src_lib_interceptViewerJoinSignals_js["lib/interceptViewerJoinSignals.js"]
   n_page_intercept --> n_src_lib_interceptVisitorProbeDebug_js["lib/interceptVisitorProbeDebug.js"]
+  n_page_intercept --> n_src_lib_intlReuse_js["lib/intlReuse.js"]:::shared
   n_page_intercept --> n_src_lib_jaCompoundCount_js["lib/jaCompoundCount.js"]:::shared
   n_page_intercept --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
   n_page_intercept --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
@@ -40,7 +41,7 @@ graph LR
   n_page_intercept --> n_src_lib_niconico_nicoFiberScanGate_js["lib/niconico/nicoFiberScanGate.js"]
   n_page_intercept --> n_src_lib_niconico_nicoVideoComments_js["lib/niconico/nicoVideoComments.js"]:::shared
   n_page_intercept --> n_src_lib_niconico_nicoVideoWatchMeta_js["lib/niconico/nicoVideoWatchMeta.js"]:::shared
-  n_page_intercept --> n_src_lib_niconicoInterceptLearn_js["lib/niconicoInterceptLearn.js"]
+  n_page_intercept --> n_src_lib_niconicoInterceptLearn_js["lib/niconicoInterceptLearn.js"]:::shared
   n_page_intercept --> n_src_lib_nlsInterceptAuth_js["lib/nlsInterceptAuth.js"]:::shared
   n_page_intercept --> n_src_lib_officialStatsSource_js["lib/officialStatsSource.js"]:::shared
   n_page_intercept --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_page_intercept --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
   n_page_intercept --> n_src_lib_timingConstants_js["lib/timingConstants.js"]:::shared
   n_page_intercept --> n_src_lib_trimMap_js["lib/trimMap.js"]:::shared
-  n_page_intercept --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 4 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 5 ファイル省略（全件は storage-bus.md / metafile 参照）。

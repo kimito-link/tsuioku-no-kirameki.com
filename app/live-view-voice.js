@@ -80,6 +80,8 @@ export function createPhoneVoice(a) {
   /** @type {{ no: string, ogg: string }[]} */
   let queue = [];
   let playing = false;
+  /** いま鳴っている声(OFF にしたら途中で止める)。 @type {AudioBufferSourceNode|null} */
+  let sounding = null;
   let inFlight = false;
   /** 書いた人を待っている声の番号と、待つ期限(Date.now)。 */
   let heldNo = '';
@@ -171,15 +173,17 @@ export function createPhoneVoice(a) {
     const clip = takeNext();
     if (!clip) return;
     playing = true;
-    const done = () => { playing = false; playNext(); };
+    const done = () => { sounding = null; playing = false; playNext(); };
     try {
       ctx.decodeAudioData(base64ToBuffer(clip.ogg), (/** @type {AudioBuffer} */ buf) => {
+        if (!on) { done(); return; }
         try {
           const src = ctx.createBufferSource();
           src.buffer = buf;
           src.connect(ctx.destination);
           src.onended = done;
           src.start(0);
+          sounding = src;
           playListeners.forEach((f) => { try { f(clip.no, Math.round((buf.duration || 0) * 1000)); } catch { /* 知らせ先の失敗で読み上げを止めない */ } });
         } catch { done(); }
       }, done);
@@ -214,7 +218,9 @@ export function createPhoneVoice(a) {
     inFlight = true;
     const myEpoch = epoch;
     try {
-      const q = `/api/status?v=${encodeURIComponent(a.token)}&action=voice&after=${encodeURIComponent(lastNo || '')}`;
+      // 映している番組を伝える。PC が先に次の番組へ移っている間も、別の番組の声を混ぜない
+      const lv = mirrorLv ? `&lv=${encodeURIComponent(mirrorLv)}` : '';
+      const q = `/api/status?v=${encodeURIComponent(a.token)}&action=voice&after=${encodeURIComponent(lastNo || '')}${lv}`;
       const res = await fetchImpl(q, { cache: 'no-store' });
       if (!res.ok) return;
       const clips = (await res.json())?.clips;
@@ -242,6 +248,7 @@ export function createPhoneVoice(a) {
     if (timer) clearInterval(timer);
     timer = null;
     resync();
+    if (sounding) sounding.stop();
   }
   if (on) start();
 

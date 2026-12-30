@@ -15,6 +15,8 @@ import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { isOldestBroadcastSessionCut, splitBroadcastSessionRows } from './broadcastSessionRows.js';
 import { toEpochMs } from './timeAuthority.js';
 import { isAvatarUrlForUserId } from '../shared/avatar/avatarUrlGuard.js';
+import { isMarketingSupportRow } from './viewerCommentPace.js';
+import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -522,6 +524,9 @@ export function buildMediaKitSupporters(input = {}) {
     sampledLives += 1;
     for (const row of excludeBroadcasterFromCommentEntries(/** @type {any[]} */ (rows), broadcasterByLive[liveId] || '')) {
       if (!row || typeof row !== 'object') continue;
+      // ギフト・サブスク・レイド・フォロー・来場のお知らせの行はコメントに数えない(「コメント数（累計）」の isViewerCommentRow と同じ決まり)。
+      //   数えると、7件書いて1回ギフトを贈った人が「8件」になり、ギフトの多い人がコメントの多い人より上に並んでいた
+      if (isMarketingSupportRow(row) || niconicoArrivalSentence(row)) continue;
       const record = /** @type {{ userId?: unknown, nickname?: unknown, name?: unknown }} */ (row);
       const uid = cleanText(record.userId);
       if (!uid || isTcBroadcastScopedAnonComment(record)) continue;

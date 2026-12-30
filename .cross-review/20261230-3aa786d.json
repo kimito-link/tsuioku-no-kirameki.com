@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "3aa786d",
+  "base": "02dd65629cdcbaa1be5a5d0b6b2424948e26d142",
+  "at": "2026-12-30T03:58:00+00:00",
+  "fixedBy": "grok",
+  "what": "指定語と場所の質問を分けて数える共通集計(commentIntentTally.js)とマーケHTML動画・投稿の章への追加",
+  "why": "キャプションの呼びかけ語と場所の質問を分けて集計し、全サービス共通のマーケレポートに載せるため",
+  "files": [
+    ".pending-changelog/marketing-comment-intent-tally.md",
+    "src/lib/commentIntentTally.js",
+    "src/lib/commentIntentTally.test.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/videoWatch/videoCardMarketingSource.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/commentIntentTally.js",
+          "line": 154,
+          "reason": "部分一致で「東京都」が京都、「さようなら」が奈良、「行きますし」が寿司として誤集計される",
+          "handled": "直した: 短いひらがな別名(なら/すし)を外し、京都は東京都を除いて判定するようにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/commentIntentTally.js",
+          "line": 185,
+          "reason": "「アクセスが良い」「場所は京都です」などの平叙文も場所の質問と判定される",
+          "handled": "直した: 場所・アクセス等の語に疑問の手がかり(どこ/教えて/知りたい/？)を必須にした"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/commentIntentTally.js",
+          "line": 208,
+          "reason": "IDの小文字化で別人を統合する可能性がある",
+          "handled": "直した: userId / channelId / login は大文字小文字を保ったまま鍵にするようにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/commentIntentTally.js",
+          "line": 288,
+          "reason": "別コメントで場所を質問した同一人物が onlyKeywordPeople から除外されない",
+          "handled": "直した: 集計後に locPeople に含まれる人を除外して onlyKeywordPeople を数えるようにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/platform/marketingVideoChapter.js",
+          "line": 263,
+          "reason": "videoOfficialMetricRows の公式コメント数を参照していない",
+          "handled": "直した: rows の comments 値を優先参照するようそろえた"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/videoWatch/videoCardMarketingSource.js",
+          "line": 271,
+          "reason": "キャプション補完時に既存の snap.videoHead の項目を消す場合がある",
+          "handled": "直した: snap.videoHead の channelName / channelUrl / subscribersText を引き継ぐようにした"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/commentIntentTally.test.js",
+          "line": 142,
+          "reason": "ライブでは章が空になるテストがある",
+          "handled": "見送り: commentIntentTally.js 自体はライブ・動画・録画共通の純粋関数で、marketingVideoChapter.js がライブで空を返すのは既存テスト(marketingVideoChapter.test.js)の契約を維持するため"
+        }
+      ]
+    }
+  ],
+  "note": "Codex CLI (codex exec --sandbox read-only) の指摘を確認し、実害のある 6 件を修正してテストを追加した"
+}

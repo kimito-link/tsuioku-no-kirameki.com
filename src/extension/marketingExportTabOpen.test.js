@@ -15,7 +15,7 @@ import { openOrFocusMarketingExportTab } from './marketingExportTabOpen.js';
 const BASE = 'chrome-extension://abc/';
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** @type {Array<{ id: number, url: string, windowId: number }>} */
+/** @type {Array<{ id: number, url: string, windowId: number, pendingUrl?: string }>} */
 let tabs = [];
 let nextId = 1;
 
@@ -89,6 +89,45 @@ describe('マーケ分析タブを開く(続けて押しても 1 枚)', () => {
     expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
   });
 
+  it('開いたタブがまだ読み込み中(url が空で pendingUrl だけ)でも、もう一度押せばそのタブを前に出す', async () => {
+    const target = `${BASE}marketing-export.html?lv=lv1`;
+    tabs.push({ id: 7, url: '', pendingUrl: target, windowId: 3 });
+    await openOrFocusMarketingExportTab('lv1');
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(tabs).toHaveLength(1);
+    expect(chrome.tabs.update).toHaveBeenCalledWith(7, { active: true }); // 読み込み中のタブは作り直さない
+    expect(chrome.windows.update).toHaveBeenCalledWith(3, { focused: true });
+  });
+
+  it('1 回目で開いたタブがまだ読み込み中のうちに 2 回目を押しても、2 枚目は開かない', async () => {
+    // 本物の Chrome: tabs.create が返った直後のタブは url が空で、行き先は pendingUrl にだけある
+    chrome.tabs.create.mockImplementationOnce(async ({ url }) => {
+      await delay(20);
+      const t = { id: nextId++, url: '', pendingUrl: url, windowId: 1 };
+      tabs.push(t);
+      return t;
+    });
+    await openOrFocusMarketingExportTab('lv1');
+    await openOrFocusMarketingExportTab('lv1');
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+    expect(tabs).toHaveLength(1);
+    expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
+  });
+
+  it('読み込み中のタブの url が about:blank でも、pendingUrl で見分ける', async () => {
+    tabs.push({ id: 8, url: 'about:blank', pendingUrl: `${BASE}marketing-export.html?lv=lv1`, windowId: 2 });
+    await openOrFocusMarketingExportTab('lv1');
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(chrome.tabs.update).toHaveBeenCalledWith(8, { active: true });
+  });
+
+  it('読み込み中のタブが別の配信なら、前に出さずに開く', async () => {
+    tabs.push({ id: 8, url: '', pendingUrl: `${BASE}marketing-export.html?lv=lv2`, windowId: 2 });
+    await openOrFocusMarketingExportTab('lv1');
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+    expect(chrome.tabs.update).not.toHaveBeenCalled();
+  });
+
   it('別の配信なら、それぞれ開く', async () => {
     await Promise.all([openOrFocusMarketingExportTab('lv1'), openOrFocusMarketingExportTab('lv2')]);
     expect(tabs.map((t) => t.url).sort()).toEqual([
@@ -99,8 +138,8 @@ describe('マーケ分析タブを開く(続けて押しても 1 枚)', () => {
 
   it('タブを開くのに失敗しても、次に押せばまた開こうとする', async () => {
     chrome.tabs.create.mockRejectedValueOnce(new Error('ctx'));
-    await openOrFocusMarketingExportTab('lv1');
-    await openOrFocusMarketingExportTab('lv1');
+    expect(await openOrFocusMarketingExportTab('lv1'), '開けなかったと分かる').toEqual({ ok: false });
+    expect(await openOrFocusMarketingExportTab('lv1')).toEqual({ ok: true });
     expect(chrome.tabs.create).toHaveBeenCalledTimes(2);
     expect(tabs).toHaveLength(1);
   });
@@ -118,6 +157,6 @@ describe('ポップアップの「マーケ」ボタンがこの関数を使っ�
   it('マーケボタンの押下でこの関数を待つ', () => {
     const body = src.slice(src.indexOf("$('devMonitorExportMarketingBtn')?.addEventListener('click'"));
     const handler = body.slice(0, body.indexOf('});'));
-    expect(handler).toContain('await openOrFocusMarketingExportTab(lid);');
+    expect(handler).toMatch(/await openOrTell\(.*openOrFocusMarketingExportTab\(lid\)\)/);
   });
 });

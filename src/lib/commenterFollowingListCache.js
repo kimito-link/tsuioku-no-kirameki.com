@@ -5,23 +5,12 @@
 
 import { capFollowingListMap } from './commenterFollowingListCap.js';
 
-/**
- * 再取得を抑止する鮮度。
- *
- * v0.1.607 (OSINT Phase 1-A): 24h → 12h に短縮。
- *   フォロー先リスト取得は重い(N × 200 ID)・取得制限が厳しい(1 配信 3 名)ので
- *   フォロワー数キャッシュ(6h)よりは長く取り、半日で再取得可能にする。
- *   これにより配信またぎでの「焼き付き」を抑え、OSINT として新鮮な
- *   フォロー先データが集まる。401/403/login_required も同じ TTL でキャッシュ
- *   (認証回避は niconico ToS に反するため短縮しない)。
- */
-export const COMMENTER_FOLLOWING_LIST_TTL_MS = 12 * 60 * 60 * 1000;
+/** 一度読んだ人を読み直さない長さ(プライバシーポリシー 4-1k の「24時間は読み直しません」)。 */
+export const COMMENTER_FOLLOWING_LIST_TTL_MS = 24 * 60 * 60 * 1000;
 /** 1 コメンターあたり保存する followee id 上限 */
 export const COMMENTER_FOLLOWING_LIST_MAX_UIDS_STORED = 200;
-/** 配信ごとにフォロー一覧を取るコメンター上限（配信3 + レポート7） */
-export const COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE = 10;
-/** 配信中のみ取得する上限 */
-export const COMMENTER_FOLLOWING_LIST_LIVE_MAX = 3;
+/** 1つのレポートでフォロー一覧を読む人数(コメントの多い順) */
+export const COMMENTER_FOLLOWING_LIST_MAX_PER_LIVE = 30;
 
 /**
  * @typedef {'ok'|'forbidden'|'error'|'login_required'} CommenterFollowingListStatus
@@ -153,8 +142,6 @@ export function normalizeFollowingListMap(raw) {
 
 /**
  * uid の行を入れ、横断キャッシュ全体に上限をかける(commenterFollowingListCap.js)。
- * 書く所(content の配信中取得・HTML レポート)はどちらもこれを通してから storage へ書くので、
- * 上限は「書くとき」に毎回かかる(隣の upsertCommenterFollowEntry の 8000 件と同じ作り)。
  * 入れた行は取った時刻がいちばん新しいので、上限で押し出されない。
  * @param {Record<string, CommenterFollowingListEntry>} map
  * @param {string} uid
@@ -168,7 +155,7 @@ export function upsertFollowingListEntry(map, uid, entry, opts = {}) {
   if (!map || typeof map !== 'object') return false;
   map[id] = entry;
   const nowMs = Number(opts.nowMs) > 0 ? Number(opts.nowMs) : Number(entry.fetchedAt);
-  capFollowingListMap(map, { nowMs, retryTtlMs: COMMENTER_FOLLOWING_LIST_TTL_MS });
+  capFollowingListMap(map, { nowMs });
   return true;
 }
 
@@ -218,27 +205,12 @@ export function pickFollowingListUidsToFetch(stats, cache, opts = {}) {
 }
 
 /**
- * @param {import('./commenterFollowCache.js').CommenterFollowRow[]} rows
- * @param {Record<string, CommenterFollowingListEntry>} listMap
- * @param {string} broadcasterUserId
- * @returns {import('./commenterFollowCache.js').CommenterFollowRow[]}
+ * 中身を読めた一覧か。0人の一覧は、本当に0人なのか非公開なのか区別できないので数えない。
+ * @param {unknown} entry
  */
-export function mergeFollowingListIntoRows(rows, listMap, broadcasterUserId) {
-  if (!Array.isArray(rows) || !rows.length) return rows || [];
-  const map = listMap && typeof listMap === 'object' ? listMap : {};
-  const bUid = String(broadcasterUserId || '').trim();
-  return rows.map((row) => {
-    const hit = map[row.userId];
-    if (!hit) return row;
-    /** @type {import('./commenterFollowCache.js').CommenterFollowRow} */
-    const next = { ...row };
-    next.followingListStatus = hit.status;
-    next.followingListCount = hit.userIds.length;
-    if (bUid && hit.status === 'ok') {
-      next.followsBroadcaster = hit.userIds.includes(bUid);
-    }
-    return next;
-  });
+export function isFollowingListReadable(entry) {
+  const e = /** @type {CommenterFollowingListEntry|undefined|null} */ (entry);
+  return e?.status === 'ok' && Array.isArray(e.userIds) && e.userIds.length > 0;
 }
 
 /**
@@ -286,6 +258,7 @@ export function buildFollowingListEntryFromFetchResponse(resp, nowMs) {
  * @returns {{
  *   attempted: number,
  *   ok: number,
+ *   readable: number,
  *   forbidden: number,
  *   loginRequired: number,
  *   error: number,
@@ -298,6 +271,7 @@ export function summarizeFollowingListCoverage(listMap, candidateUids) {
   const out = {
     attempted: 0,
     ok: 0,
+    readable: 0,
     forbidden: 0,
     loginRequired: 0,
     error: 0,
@@ -312,6 +286,7 @@ export function summarizeFollowingListCoverage(listMap, candidateUids) {
       continue;
     }
     out.attempted += 1;
+    if (isFollowingListReadable(hit)) out.readable += 1;
     if (hit.status === 'ok') out.ok += 1;
     else if (hit.status === 'forbidden') out.forbidden += 1;
     else if (hit.status === 'login_required') out.loginRequired += 1;

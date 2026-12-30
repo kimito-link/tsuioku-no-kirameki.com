@@ -149,7 +149,8 @@ const MOMENTS = Object.freeze({
     raidKind: 'tw_raid',
     tracks: Object.freeze([
       Object.freeze({ kinds: Object.freeze(['superchat']), mode: 'amount', label: 'Bits', currency: 'BITS' }),
-      Object.freeze({ kinds: Object.freeze(['membership']), mode: 'times', label: 'サブスク' }),
+      // ギフトサブ(membership_gift)も入れる(Kick・YouTube と同じ)。入れないと何件贈られても1行も出なかった
+      Object.freeze({ kinds: Object.freeze(['membership', 'membership_gift']), mode: 'times', label: 'サブスク' }),
       Object.freeze({ kinds: Object.freeze(['tw_hype']), mode: 'text', label: 'ハイプトレイン' }),
     ]),
   }),

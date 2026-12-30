@@ -159,7 +159,7 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
       const toolbar = popup.locator('.nl-compose-quick-toolbar');
       await expect(toolbar).toHaveAttribute('data-nl-hoisted', 'top');
       const rects = await toolbar.evaluate((el) =>
-        [...el.querySelectorAll(':scope > button:not([hidden])')].map((b) => {
+        [...el.querySelectorAll(':scope > button:not([hidden]):not(#nlPopVenueOnlyBtn)')].map((b) => {
           const r = b.getBoundingClientRect();
           return { id: b.id, top: Math.round(r.top), height: Math.round(r.height) };
         })
@@ -172,6 +172,11 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
         'openComeviewBtn',
         'openComeviewVoiceBtn'
       ]);
+      // 「会場だけにする」は、ほかのボタンより上に1つだけ横いっぱいで出る
+      const venueOnly = await toolbar.locator('#nlPopVenueOnlyBtn').boundingBox();
+      const bar = await toolbar.boundingBox();
+      expect(venueOnly && venueOnly.y + venueOnly.height).toBeLessThanOrEqual(Math.min(...rects.map((r) => r.top)) + 1);
+      expect(venueOnly?.width).toBeGreaterThan((bar?.width || 0) * 0.9);
       const rows = [...new Set(rects.map((r) => r.top))];
       expect(rows.length, `行数 ${JSON.stringify(rects)}`).toBeLessThanOrEqual(2);
       // 1つだけ次の段に落ちて横いっぱいにならない(3つ+3つ か 6つ)

@@ -5,6 +5,7 @@
  *
  * @module phoneVoiceSender
  */
+import { createDailyStop } from './dailyStop.js';
 import { pickNewVoiceRows } from './phoneVoice.js';
 import { resolveVoiceForUser, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import { buildVoiceReadingText } from './voicevoxClient.js';
@@ -61,6 +62,16 @@ function countRowsWithoutNumber(rows) {
 }
 
 /**
+ * 声の預かり所(phoneVoiceApi.js)の返事。'quota' = きょうの分は終わり。ほかの失敗では止めない。
+ * @param {{ status: number, json: any }} a
+ * @returns {boolean|'quota'}
+ */
+export function readVoicePostReply(a) {
+  if (a.status === 429 && a.json?.error === 'voice_quota') return 'quota';
+  return a.status >= 200 && a.status < 300;
+}
+
+/**
  * スマホに見せる読み上げの状態。
  *   'ok' = 声を作れている / 'voicevox_down' = PC の VOICEVOX が起動していない / 'no_encoder' = この Chrome で声を縮められない
  * @typedef {'ok'|'voicevox_down'|'no_encoder'} PhoneVoiceState
@@ -72,7 +83,8 @@ function countRowsWithoutNumber(rows) {
  *   loadSettings: () => Promise<{ assignments?: unknown, readName?: boolean, ngKeys?: Set<string>, personModes?: Map<string, 'mute'|'first'>, skipSymbols?: unknown }>,
  *   synth: (text: string, voice: { styleId: number, pitchOffset: number, speedOffset: number }) => Promise<ArrayBuffer|null>,
  *   encode: (wav: ArrayBuffer) => Promise<Uint8Array|null>,
- *   post: (clip: { no: string, ogg: string }) => Promise<boolean>,
+ *   post: (clip: { no: string, ogg: string, lv?: string }) => Promise<boolean|'quota'>,
+ *   quotaId?: () => string,
  *   now?: () => number
  * }} deps
  */
@@ -84,7 +96,13 @@ export function createPhoneVoiceSender(deps) {
   let open = null;
   let liveId = '';
   let busy = false;
-  /** @type {{ no: string, userId: string, name: string, text: string }[]} */
+  /** 止められた回数。合成しているあいだに増えたら、その1件も送らない。 */
+  let stops = 0;
+  /** 1日の上限で断られた枠。日付が変わるまで、声を作らず送らない。 */
+  const quota = createDailyStop();
+  const quotaId = () => String(deps.quotaId?.() ?? '');
+  const overQuota = () => quota.isStopped(now(), quotaId());
+  /** @type {{ no: string, userId: string, name: string, text: string, lv: string }[]} */
   let pending = [];
   /** @type {number[]} */
   let styleIds = [];
@@ -109,6 +127,7 @@ export function createPhoneVoiceSender(deps) {
       seen = null;
       pending = [];
       state = '';
+      stops += 1;
       return 0;
     }
     counts.ticks += 1;
@@ -127,12 +146,17 @@ export function createPhoneVoiceSender(deps) {
     //   次の回に届いた過去のコメントを新着として読んでいた)。
     if (seen || r.seen.size) ({ seen, open } = r);
     // 来場のお知らせは読まない(会場・コメビュと同じ決まり・visitNoticeVoice.js)。既読には入ったので次の回にも拾わない。
-    const picks = r.picks.filter((p) => !isUnvoicedVisitNotice(p));
+    // 2026-12-28: どの番組のコメントかを覚えておく(送るときにサーバーへ伝える・合成中に番組が変わったら送らない)。
+    const picks = r.picks.filter((p) => !isUnvoicedVisitNotice(p)).map((p) => ({ ...p, lv: liveId }));
     counts.picked += picks.length;
     counts.noNumber = countRowsWithoutNumber(a.rows);
     const merged = pending.concat(picks);
     counts.overflow += Math.max(0, merged.length - PHONE_VOICE_BACKLOG_MAX);
     pending = merged.slice(-PHONE_VOICE_BACKLOG_MAX);
+    if (overQuota()) {
+      counts.failed += pending.length;
+      pending = [];
+    }
     if (busy || !pending.length) return 0;
     busy = true;
     let sent = 0;
@@ -152,7 +176,7 @@ export function createPhoneVoiceSender(deps) {
       setVoiceSymbolSkip(settings.skipSymbols);
       // 合成している間に次の回が列へ足した分も、この回のうちに続けて読む。
       while (pending.length) {
-        const p = /** @type {{ no: string, userId: string, name: string, text: string }} */ (pending.shift());
+        const p = /** @type {{ no: string, userId: string, name: string, text: string, lv: string }} */ (pending.shift());
         // v0.1.1812: コメビュで NG にした人は声にしない(PC の会場・コメビュと同じ)。
         if (isVoiceItemNgMuted(p, settings.ngKeys)) continue;
         if (isNegativeHidden(p.text)) continue;
@@ -162,6 +186,7 @@ export function createPhoneVoiceSender(deps) {
         const text = buildVoiceReadingText({ name: settings.readName ? p.name : '', text: p.text });
         // v0.1.1810: 絵文字・記号だけのコメントは読む文字が無い('')。合成に失敗した扱い(=VOICEVOX 停止)にしない。
         if (!text) continue;
+        const stopsAtStart = stops;
         const wav = await safe(() => deps.synth(text, voice), null);
         if (!wav) {
           // 合成できない=VOICEVOX が止まった可能性。次の回に声の一覧から確かめ直す。
@@ -179,8 +204,19 @@ export function createPhoneVoiceSender(deps) {
           break;
         }
         state = 'ok';
-        if (await safe(() => deps.post({ no: p.no, ogg: bytesToBase64(ogg) }), false)) sent += 1;
+        // 2026-12-28: 合成している間に次の番組へ移っていたら、前の番組の声は送らない(スマホで読ませない)。
+        if (p.lv !== liveId || stopsAtStart !== stops) continue;
+        const clip = { no: p.no, ogg: bytesToBase64(ogg) };
+        const slot = quotaId();
+        const sentAt = now();
+        const r = await safe(() => deps.post(p.lv ? { ...clip, lv: p.lv } : clip), false);
+        if (r === true) sent += 1;
         else counts.failed += 1;
+        if (r === 'quota') quota.stop(sentAt, slot);
+        if (overQuota()) {
+          counts.failed += pending.length;
+          pending = [];
+        }
       }
     } finally {
       busy = false;

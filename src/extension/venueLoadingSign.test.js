@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
+import { isVideoCommentsNeverRead } from '../lib/videoVenueGrid.js';
 import { VENUE_FEED_LOADING_MAX_MS, VENUE_LOADING_LINGER_MS, VENUE_LOADING_MAX_MS, createVenueLoadingSign, venueLoadingState } from './venueLoadingSign.js';
 
 const live = { video: false, seats: false, elapsedMs: 0, readDone: false, recordedCount: null, paused: false };
@@ -38,6 +39,16 @@ describe('動画・録画の会場', () => {
     expect(venueLoadingState({ ...video, feed, elapsedMs: 22_000 }).mode).toBe('empty');
     expect(venueLoadingState({ ...video, feed, elapsedMs: VENUE_FEED_LOADING_MAX_MS }).mode).toBe('');
     expect(venueLoadingState({ ...video, seats: true, feed, elapsedMs: VENUE_FEED_LOADING_MAX_MS }).mode).toBe('more');
+  });
+
+  it('コメントを読む仕組みが無いサービスの動画では、読み込み中と言わない', () => {
+    expect(venueLoadingState({ ...video, unread: true }).mode).toBe('');
+    expect(['mixch', 'showroom', 'abema'].every(isVideoCommentsNeverRead)).toBe(true);
+    expect(['youtube', 'twitch', 'kick', 'twitcasting', 'tiktok', 'whowatch', 'instagram', 'niconico', ''].some(isVideoCommentsNeverRead)).toBe(false);
+  });
+
+  it('ページのコメント欄を開いても届かなかったときは、読み込み中と言わない(Instagram のリール)', () => {
+    expect(venueLoadingState({ ...video, feed: { loading: false, needsOpen: true } }).mode).toBe('');
   });
 
   it('全部読んだ・失敗した・長く待ったときは消す', () => {

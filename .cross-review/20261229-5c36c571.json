@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "5c36c571faccc72bd00ea3afe095080e2197b39a",
+  "base": "fa7db4784ffe96788eb6df146d7ddebb3de906b7",
+  "at": "2026-12-29T13:26:57+00:00",
+  "fixedBy": "claude",
+  "what": "日付で出る YouTube の録画も、開いたらすぐチャットを読む",
+  "why": "終わった配信と見分ける文に日付の形が無かった",
+  "focus": "配信中・配信予定を終わったと取り違えないか",
+  "files": [
+    ".pending-changelog/yt-dated-archive-starts-now.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/content-chat-entry.js",
+    "src/lib/youtube/ytBackfillPick.js",
+    "src/lib/youtube/ytBackfillPick.test.js",
+    "src/lib/youtube/ytStreamStart.js",
+    "tests/e2e/youtube-archive-backfill.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

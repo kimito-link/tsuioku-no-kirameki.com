@@ -1,0 +1,46 @@
+{
+  "reviewedSha": "74f0da07654f81fc96cdb94aa7aafebcd26f2113",
+  "base": "bc4b258d9040af0ce4e9e3381ea48b53485d3191",
+  "at": "2026-12-27T16:07:01+00:00",
+  "fixedBy": "claude",
+  "what": "途中から見た配信のレポートの時刻・録画の件数・読み込みの言葉",
+  "why": "読んでいない時間や読んだ件数を、本当の値のように書いていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261227-14dfeec8.json",
+    ".pending-changelog/late-open-report-honest.md",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/marketingPeakLateOpen.test.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "src/lib/videoWatch/venueVideoPages2263.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoLoadDoneCue.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/youtube/ytVideoWatchCard.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

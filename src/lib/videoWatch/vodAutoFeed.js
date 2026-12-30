@@ -18,6 +18,7 @@ function addBounded(set, key) {
  * @returns {{
  *   onUserStop: (videoId: string) => void,
  *   onUserResume: (videoId: string) => void,
+ *   isStopped: (videoId: string) => boolean,
  *   shouldAutoStep: (input: { videoId?: string, readerState?: { loading?: boolean, done?: boolean, full?: boolean, error?: string, hasMore?: boolean, auto?: boolean } | null }) => boolean,
  * }}
  */
@@ -34,6 +35,7 @@ export function createVodAutoFeedGuard() {
       const id = String(videoId || '').trim();
       if (id) stopped.delete(id);
     },
+    isStopped: (videoId) => stopped.has(String(videoId || '').trim()),
     shouldAutoStep(input) {
       const id = String(input?.videoId || '').trim();
       if (!id || stopped.has(id)) return false;

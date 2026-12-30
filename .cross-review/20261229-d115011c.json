@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "d115011c71250f0ce12e6c0e916d803e493d2e53",
+  "base": "5a9032409c71a3712672497a393ec5892a174fae",
+  "at": "2026-12-29T07:14:14+00:00",
+  "fixedBy": "claude",
+  "what": "公式サイト report.html の案内で、ポップアップの保存ボタンの名前を前の「📊 マーケ」からいまの「レポート」に直した。説明ページが名指しするポップアップのボタンが popup.html にあるかを見るテストと e2e を足した",
+  "why": "12/24 にボタンを「レポート」に改めたのに説明ページが前の名前のままで、利用者が無いボタンを探すことになっていた",
+  "focus": "名前以外の宣伝文を変えていないか、テストが隠しボタンを数えないか",
+  "files": [
+    "src/lib/lpPopupButtonNames.test.js",
+    "tests/e2e/lp-report-button-name.spec.js",
+    "tsuioku-no-kirameki/report.html"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

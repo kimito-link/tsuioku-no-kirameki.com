@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "9aa94dc5238816a4ea51d50144d40a4f6badb549",
+  "base": "be2eb5a00ebc423117a8d019060edd58ad687d3c",
+  "at": "2026-12-27T07:46:55+00:00",
+  "fixedBy": "claude",
+  "what": "YouTube 動画のコメントの続きの要求に同じサイトの cookie を付ける",
+  "why": "cookie を外すと 403 になり、続きの読み込みが止まる",
+  "focus": "ログインした人のアカウントに影響しないか・開いただけで送らないか",
+  "files": [
+    ".pending-changelog/yt-vod-continuation.md",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeed.wiring2302.test.js",
+    "src/lib/youtube/ytCommentFeedPage.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

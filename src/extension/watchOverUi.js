@@ -77,12 +77,30 @@ export function createWatchOverButton(doc, storage = globalThis.chrome?.storage)
   const paint = (/** @type {unknown} */ show) => {
     on = show === false;
     button.textContent = `見守り機能: ${on ? 'ON' : 'OFF'}`;
+    button.disabled = false;
   };
-  paint(undefined);
+  // 選んだ値を読むまでは ON とも OFF とも言わない
+  button.textContent = '見守り機能';
+  button.disabled = true;
   button.addEventListener('click', () => { void save(storage, on); });
   storage?.onChanged?.addListener((/** @type {any} */ changes, /** @type {string} */ area) => {
     if (area === 'local' && KEY_MOOD_SHOW_NEGATIVE_COMMENTS in changes) paint(changes[KEY_MOOD_SHOW_NEGATIVE_COMMENTS].newValue);
   });
-  storage?.local?.get(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)?.then((/** @type {any} */ bag) => paint(bag[KEY_MOOD_SHOW_NEGATIVE_COMMENTS]), () => {});
+  void Promise.resolve(storage?.local?.get(KEY_MOOD_SHOW_NEGATIVE_COMMENTS)).then((bag) => paint(bag?.[KEY_MOOD_SHOW_NEGATIVE_COMMENTS]), () => paint(undefined));
   return button;
+}
+
+/**
+ * 「はじめに」ページの2択。選んだ値を保存するので、あとで会場や横の欄が同じことを聞かない。選ばなければ、開いたときに聞かれる。
+ * @param {HTMLFormElement} form name="watchOver"・value は on / off
+ * @param {any} [storage]
+ */
+export function wireWatchOverRadios(form, storage = globalThis.chrome.storage) {
+  const choice = /** @type {RadioNodeList} */ (form.elements.namedItem('watchOver'));
+  const paint = (/** @type {unknown} */ show) => { if (typeof show === 'boolean') choice.value = show ? 'off' : 'on'; };
+  form.addEventListener('change', () => { void save(storage, choice.value === 'off'); });
+  storage.onChanged.addListener((/** @type {any} */ changes, /** @type {string} */ area) => {
+    if (area === 'local' && KEY_MOOD_SHOW_NEGATIVE_COMMENTS in changes) paint(changes[KEY_MOOD_SHOW_NEGATIVE_COMMENTS].newValue);
+  });
+  storage.local.get(KEY_MOOD_SHOW_NEGATIVE_COMMENTS).then((/** @type {any} */ bag) => paint(bag[KEY_MOOD_SHOW_NEGATIVE_COMMENTS]), () => {});
 }

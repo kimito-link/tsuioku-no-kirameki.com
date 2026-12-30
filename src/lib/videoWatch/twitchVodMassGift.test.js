@@ -1,4 +1,4 @@
-// Twitch 録画の再生チャットで、まとめ贈りのギフトサブを 1 回として数える(ライブと同じ)。
+// Twitch 録画の再生チャットで、まとめ贈りのギフトサブを 1 つの贈り物・贈った個数ぶんとして数える(ライブと同じ)。
 //   実測の再生チャット(fixtures/twitch-vod-2940252213-replay-chat.slim.html・2026-11-26)は、
 //   0:03「みんみんついっち is gifting 10 Tier 1 Subs to けんき's community!」の 1 行と、
 //   0:04「みんみんついっち gifted a Tier 1 sub to pcrjm!」の受け取った人ごとの行(本物は 10 行・切り出しは 1 行)を、
@@ -13,6 +13,7 @@ import { Window } from 'happy-dom';
 import { readVodWatchDom, countTwitchVodPageSignals } from './vodCommentsFromDom.js';
 import { dropTwitchVodMassGiftRecipients, normalizeTwitchVodComment, TWITCH_VOD_MASS_GIFT_WINDOW_SEC } from '../twitchVodReplayParser.js';
 import { buildViewerBehaviorBoard } from '../viewerBehavior.js';
+import { giftRowUnits } from '../youtube/ytMembershipGift.js';
 import { parseTwChatLine } from '../twitch/twIrcParse.js';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -51,31 +52,31 @@ function sidePanel(/** @type {any[]} */ authors) {
 }
 
 describe('Twitch 録画: まとめ贈りの受け取り行をコメント・ギフトに数えない', () => {
-  it('実測の切り出し(まとめ 1 行 + 受け取り 1 行)→ その人のコメント 1・ギフト 1(まとめの 10 件)', () => {
+  it('実測の切り出し(まとめ 1 行 + 受け取り 1 行)→ その人のコメント 1・ギフト 10(まとめの 10 件)', () => {
     const read = readVodWatchDom(docOf(REAL), { platform: 'twitch' });
     expect(read.authors).toHaveLength(1);
     expect(read.authors[0].id).toBe('tw:minto_vtuber');
     expect(read.authors[0].commentCount).toBe(1);
-    expect(read.authors[0].giftCount).toBe(1);
+    expect(read.authors[0].giftCount).toBe(10);
     expect(read.authors[0].comments).toHaveLength(1);
-    expect(read.authors[0].comments?.[0]).toMatchObject({ paid: true, giftName: 'サブスクギフト', amount: 10 });
+    expect(read.authors[0].comments?.[0]).toMatchObject({ paid: true, giftName: 'サブスクギフト', giftCount: 10, amount: 0 });
     expect(read.authors[0].comments?.[0].text).toContain('is gifting 10 Tier 1 Subs');
-    expect(countTwitchVodPageSignals(docOf(REAL))).toMatchObject({ faces: 1, texts: 1, gifts: 1 });
+    expect(countTwitchVodPageSignals(docOf(REAL))).toMatchObject({ faces: 1, texts: 1, gifts: 10 });
   });
 
-  it('実測と同じ並び(まとめ + 受け取り 10 行)→ 横の欄は「ギフト 1 件」・コメント 1。ライブの同じ贈り物も 1 件', () => {
+  it('実測と同じ並び(まとめ + 受け取り 10 行)→ 横の欄は「ギフト 10 件」・コメント 1。ライブの同じ贈り物も 10 件', () => {
     const html = realMassOfTen();
     const read = readVodWatchDom(docOf(html), { platform: 'twitch' });
-    expect(sidePanel(read.authors)).toEqual({ gifts: 1, comments: 1 });
+    expect(sidePanel(read.authors)).toEqual({ gifts: 10, comments: 1 });
     // 計器の「画面」の数も同じ数え方
-    expect(countTwitchVodPageSignals(docOf(html))).toMatchObject({ texts: 1, gifts: 1 });
+    expect(countTwitchVodPageSignals(docOf(html))).toMatchObject({ texts: 1, gifts: 10 });
     // ライブ: まとめ(submysterygift)は 1 行・giftCount 10、受け取り(subgift + community-gift-id)は入口で捨てる
     const mystery = parseTwChatLine('@badges=;display-name=みんみんついっち;id=m1;login=minto_vtuber;msg-id=submysterygift;msg-param-mass-gift-count=10;msg-param-sub-plan=1000;room-id=1;tmi-sent-ts=1;user-id=42 :tmi.twitch.tv USERNOTICE #kenki521');
     const part = parseTwChatLine('@badges=;display-name=みんみんついっち;id=m2;login=minto_vtuber;msg-id=subgift;msg-param-community-gift-id=777;msg-param-recipient-display-name=pcrjm;msg-param-sub-plan=1000;room-id=1;tmi-sent-ts=2;user-id=42 :tmi.twitch.tv USERNOTICE #kenki521');
     expect(mystery).toMatchObject({ kind: 'membership_gift', giftCount: 10 });
     expect(part?.giftPartOf).toBe('777');
     const liveRows = [mystery, part].filter((r) => r && !r.giftPartOf);
-    expect(liveRows).toHaveLength(sidePanel(read.authors).gifts);
+    expect(liveRows.reduce((n, r) => n + giftRowUnits(r), 0)).toBe(sidePanel(read.authors).gifts);
   });
 
   it('まとめの無い 1 件だけの贈り物は残す。まとめの件数を超えた受け取り行・幅の外の行も残す', () => {
@@ -108,7 +109,7 @@ describe('Twitch 録画: まとめ贈りの受け取り行をコメント・ギ�
     const html = `<div class="video-chat">${realLine(1)}${other}</div>`;
     const read = readVodWatchDom(docOf(html), { platform: 'twitch' }, { twSeedRows: seed });
     const minto = read.authors.find((a) => a.id === 'tw:minto_vtuber');
-    expect(minto).toMatchObject({ commentCount: 1, giftCount: 1 });
+    expect(minto).toMatchObject({ commentCount: 1, giftCount: 10 });
     expect(read.authors.find((a) => a.id === 'tw:someone_else')).toMatchObject({ commentCount: 1, giftCount: 1 });
   });
 });

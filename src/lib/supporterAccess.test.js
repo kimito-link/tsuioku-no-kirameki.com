@@ -7,7 +7,8 @@ import {
   KEY_SUPPORTER_OFFLINE_SINCE,
   checkCreditBadge,
   checkMarketingAccess,
-  saveSupporterCode
+  saveSupporterCode,
+  startSupporterTrial
 } from './supporterAccess.js';
 import { TRIAL_MS, bytesToBase64url, deviceTagFor, encodeLicenseBody } from './supporterLicense.js';
 
@@ -40,13 +41,13 @@ const okFetch = (license, active = true) =>
   vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, active, license }) }));
 
 describe('supporterAccess', () => {
-  it('関所が開いている版は何も聞かずに開ける・初めての日だけ記録する', async () => {
+  it('関所が開いている版は何も聞かずに開ける・判定だけではお試しの日を記録しない', async () => {
     const st = memStorage();
     const f = vi.fn();
     const r = await checkMarketingAccess({ storage: st, nowMs: T0, fetchImpl: f, enforced: false });
     expect(r.allowed).toBe(true);
     expect(r.reason).toBe('gate_open');
-    expect(st.m.get(KEY_SUPPORTER_FIRST_SEEN_AT)).toBe(T0);
+    expect(st.m.has(KEY_SUPPORTER_FIRST_SEEN_AT)).toBe(false);
     expect(f).not.toHaveBeenCalled();
   });
 
@@ -55,6 +56,17 @@ describe('supporterAccess', () => {
     expect((await checkMarketingAccess({ storage: st, nowMs: T0 + DAY, enforced: true })).reason).toBe('trial');
     expect((await checkMarketingAccess({ storage: st, nowMs: T0 + TRIAL_MS + 1, enforced: true })).allowed).toBe(false);
     expect(st.m.get(KEY_SUPPORTER_FIRST_SEEN_AT)).toBe(T0);
+  });
+
+  it('お試しは、初めてレポートができた日から数える(開いただけの日は使わず、2回目でも動かない)', async () => {
+    const st = memStorage();
+    const at = (nowMs) => checkMarketingAccess({ storage: st, nowMs, enforced: true });
+    await at(T0);
+    expect(await at(T0 + 30 * DAY)).toMatchObject({ reason: 'trial', trialDaysLeft: 14, firstSeenAtMs: null });
+    expect(await startSupporterTrial(st, T0 + 30 * DAY)).toBe(T0 + 30 * DAY);
+    expect(await startSupporterTrial(st, T0 + 35 * DAY)).toBe(T0 + 30 * DAY);
+    expect((await at(T0 + 43 * DAY)).trialDaysLeft).toBe(1);
+    expect((await at(T0 + 44 * DAY + 1)).allowed).toBe(false);
   });
 
   it('コードがあり証明書が無ければ取りに行き、保存して開ける', async () => {
@@ -140,7 +152,7 @@ describe('supporterAccess: コメビュの隅の印', () => {
     expect(await checkCreditBadge({ storage: memStorage(), enforced: false })).toBe(false);
   });
 
-  it('v0.1.1897 から既定で関所が閉まる: 初めて開いた人は14日のお試しで開く・コードが無ければ通信しない', async () => {
+  it('v0.1.1897 から既定で関所が閉まる: 初めての人は14日のお試しで開く・コードが無ければ通信しない', async () => {
     const st = memStorage();
     const f = vi.fn();
     const r = await checkMarketingAccess({ storage: st, nowMs: T0, fetchImpl: f });

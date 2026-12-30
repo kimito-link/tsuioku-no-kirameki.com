@@ -62,6 +62,14 @@ export function swBackfillSpillRows(spill, liveId) {
 }
 
 /**
+ * @param {unknown} row
+ * @returns {string} コメント番号(無ければ空)
+ */
+function stagedCommentNo(row) {
+  return String((row && typeof row === 'object' ? /** @type {{ commentNo?: unknown }} */ (row).commentNo : '') ?? '').trim();
+}
+
+/**
  * 既存取り置きと新規行を commentNo で dedupe し、新規側を優先してマージする。
  * commentNo が無い行は後段の既存 persist パイプラインへそのまま委ねる。
  * 本体が SW_BACKFILL_STAGED_ROWS_MAX を超える分(古い側)は spill の鍵へ移す(捨てない)。
@@ -100,18 +108,21 @@ export function buildSwBackfillStagedWrite({
   const incomingRows = Array.isArray(newRows)
     ? /** @type {object[]} */ (newRows)
     : [];
-  const combined = existingRows.concat(incomingRows);
+  // 番号の無い行は、中身がまったく同じ行が既にあれば足さない(返事が時間切れになって送り直された分)。
+  const unnumbered = incomingRows.some((row) => !stagedCommentNo(row));
+  const existingBodies = new Set(
+    unnumbered ? existingRows.filter((row) => !stagedCommentNo(row)).map((row) => JSON.stringify(row)) : []
+  );
+  const combined = existingRows.concat(
+    incomingRows.filter((row) => stagedCommentNo(row) || !existingBodies.has(JSON.stringify(row)))
+  );
   const seenCommentNos = new Set();
   /** @type {object[]} */
   const dedupedReversed = [];
 
   for (let i = combined.length - 1; i >= 0; i -= 1) {
     const row = combined[i];
-    const commentNo = String(
-      row && typeof row === 'object' && 'commentNo' in row
-        ? /** @type {{ commentNo?: unknown }} */ (row).commentNo ?? ''
-        : ''
-    ).trim();
+    const commentNo = stagedCommentNo(row);
     if (commentNo) {
       if (seenCommentNos.has(commentNo)) continue;
       seenCommentNos.add(commentNo);

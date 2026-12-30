@@ -64,6 +64,12 @@ describe('buildHealthCells', () => {
     expect(under.over).toBeUndefined();
   });
 
+  // ★B3: 公式が分からない配信の記録を分子に混ぜない。
+  it('取得率: 公式未取得の配信の記録は累計の率に入れない(10%を60%と言わない)', () => {
+    const c = cellById(buildHealthCells({ livesData: [{ recordedCount: 500, officialCommentCount: null }, { recordedCount: 100, officialCommentCount: 1000 }] }), 'capture-rate');
+    expect(c.value).toBe(10);
+  });
+
   it('取得率: 30%は bad', () => {
     const c = cellById(buildHealthCells({ livesData: [{ recordedCount: 30, officialCommentCount: 100 }] }), 'capture-rate');
     expect(c.level).toBe('bad');

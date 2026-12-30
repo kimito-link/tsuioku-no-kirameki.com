@@ -138,3 +138,12 @@ describe('v0.1.1952: YouTube 系の計器は描き直さない', () => {
     expect(isAllSelfWrittenRenderArtifacts(['yt_diag_live_rows', 'nls_perf_diag_lv1'])).toBe(true);
   });
 });
+
+describe('2026-12-27: 控えの台帳(nls_auto_backup_state)は描き直しを起こさない', () => {
+  it('記録の保存と一緒に書かれても、残りのキーだけで間引きを決める', () => {
+    expect(isSelfWrittenRenderArtifactKey('nls_auto_backup_state')).toBe(true);
+    expect(isSelfWrittenRenderArtifactKey('nls_auto_backup_cursor')).toBe(true);
+    expect(isSelfWrittenRenderArtifactKey('nls_auto_backup_state_x')).toBe(false);
+    expect(stripSelfWrittenRenderArtifacts(['nls_auto_backup_state', 'nls_cdb_summary_lv1'])).toEqual(['nls_cdb_summary_lv1']);
+  });
+});

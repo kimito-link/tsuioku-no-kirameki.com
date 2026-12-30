@@ -9,6 +9,7 @@
 //   関連動画も同じ /next で来る(targetId 'watch-next-feed')ので、targetId で見分ける。
 // ★外部の形は変わる前提: 形を確かめてから使い、壊れた1件だけ捨てる。読めなければ isComments:false(呼び出し側は今までの DOM 読みのまま)。
 import { isYtChannelId, parentYtCommentId, parseYtCommentAgeMs, parseYtCommentPublishedAtMs, YT_COMMENT_TEXT_MAX } from './ytVideoWatchMeta.js';
+import { ytMessageFromCommentContent } from './ytChatEmote.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
 import { safeSlice } from '../htmlText.js';
 import { videoPersonName } from '../videoWatch/videoPersonName.js';
@@ -103,7 +104,8 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const parentId = parentYtCommentId(commentId);
   const replyLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? 1 : (parentId ? 1 : 0);
   const timeText = String(props.publishedTime || '').replace(/\s+/g, ' ').trim();
-  const text = safeSlice(String(props.content?.content || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), YT_COMMENT_TEXT_MAX);
+  const message = ytMessageFromCommentContent(props.content);
+  const text = safeSlice(message.text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), YT_COMMENT_TEXT_MAX);
   const toolbar = entity.toolbar && typeof entity.toolbar === 'object' ? entity.toolbar : {};
   /** @type {Record<string, any>} */
   const row = {
@@ -124,6 +126,7 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const ageMs = parseYtCommentAgeMs(timeText);
   if (ageMs != null) row.pageAgeMs = ageMs;
   if (text) row.text = text;
+  if (message.emotes.length) row.emotes = message.emotes;
   const timeMarks = timeMarksFromContent(props.content);
   if (timeMarks.length) row.timeMarks = timeMarks;
   if (timeText) {
@@ -265,17 +268,21 @@ export function isYtCommentResponseUrl(url, pathname = '') {
   return u.includes('/youtubei/v1/browse') && String(pathname || '').startsWith('/shorts/');
 }
 
+/** YouTube のヘルプ「コメントがオフになっている」 */
+const COMMENTS_OFF_HELP = 'support.google.com/youtube/answer/9706180';
+
 /**
  * 最初のページの続き(コメント欄の先頭)を探す。通常の動画は /next、ショートは /browse で取りに行く(v0.1.2354 実測:
  *   ショートの ytInitialData の engagementPanels にある comment-item-section の続きは apiUrl が /youtubei/v1/browse)。
  * @param {any} data ytInitialData か、移動後の応答
- * @returns {{ token: string, api: 'next' | 'browse' }}
+ * @returns {{ token: string, api: 'next' | 'browse', off?: true }} off=投稿した人がコメントをオフにしている
  */
 export function ytFirstCommentContinuationFromInitialData(data) {
   /** @type {{ token: string, api: 'next' | 'browse', target: string }[]} */
   const found = [];
   let budget = 0;
   let stop = false;
+  let off = false;
   const walk = (/** @type {any} */ node, /** @type {number} */ depth) => {
     if (stop || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
     budget += 1;
@@ -283,6 +290,8 @@ export function ytFirstCommentContinuationFromInitialData(data) {
     if (sec && typeof sec === 'object' && String(sec.sectionIdentifier || '') === 'comment-item-section') {
       const contents = Array.isArray(sec.contents) ? sec.contents : [];
       const target = String(sec.targetId || '');
+      // 続きの代わりに「コメントはオフになっています。詳細」だけが入る(2026-12-29 本物のページ)。文は表示の言語で変わるので、詳細のリンク先で見分ける
+      if (contents.some((/** @type {any} */ c) => JSON.stringify(c?.messageRenderer || '').includes(COMMENTS_OFF_HELP))) off = true;
       for (const c of contents) {
         const t = tokenOfContinuationItem(c);
         if (!t || found.some((f) => f.token === t)) continue;
@@ -306,7 +315,7 @@ export function ytFirstCommentContinuationFromInitialData(data) {
   const best = found.find((f) => f.target === 'comments-section' && f.api === 'next')
     || found.find((f) => f.api === 'next')
     || found[0];
-  return best ? { token: best.token, api: best.api } : { token: '', api: 'next' };
+  return best ? { token: best.token, api: best.api } : { token: '', api: 'next', ...(off ? { off: true } : {}) };
 }
 
 /**

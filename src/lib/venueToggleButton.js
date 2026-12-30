@@ -9,6 +9,7 @@ export const VENUE_TOGGLE_LABEL = '🏟 会場モード';
 export const VENUE_TOGGLE_OPENING_LABEL = '会場をひらいています';
 const EARLY_HOST_ID = 'nlsb-early-entry';
 const PRESSED_ATTR = 'data-nl-early-pressed';
+const HELD_ATTR = 'data-nl-early-held';
 /** 会場がボタンを引き取ったときに document へ出す合図(入口の計器が受ける) */
 export const VENUE_TOGGLE_ADOPTED_EVENT = 'nlsb-toggle-adopted';
 
@@ -17,7 +18,8 @@ export const VENUE_TOGGLE_CSS = `
     position: fixed;
     right: 20px;
     bottom: 20px;
-    z-index: 2147483000;
+    /* 画面の下いっぱいに出るパネル(2147483646)に隠れない。同じ値なら後ろに置かれたこちらが上になる */
+    z-index: 2147483646;
     min-height: 44px;
     padding: 12px 20px;
     border: 2px solid rgb(255 255 255 / 90%);
@@ -106,6 +108,9 @@ export function showEarlyVenueToggle(doc, onPress, { besideVenue = false } = {})
     paintOpening(toggle, true);
     onPress();
   });
+  // 指は、離すと位置の下のボタンへブラウザが押した合図を送り直すので、数えない
+  toggle.addEventListener('pointerdown', (ev) => { if (ev.button === 0 && ev.pointerType !== 'touch') toggle.setAttribute(HELD_ATTR, ''); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) toggle.addEventListener(type, () => toggle.removeAttribute(HELD_ATTR));
   host.append(style, toggle);
   appendPageUi(doc.documentElement, host);
   return true;
@@ -132,6 +137,30 @@ export function explainEarlyVenueToggle(doc, text) {
 }
 
 /**
+ * マウスのボタンを下ろしている間に要素を差し替えると、Chrome は離してもクリックを出さない(押したのに開かない)。
+ * 離した所が会場ボタンなら、代わりに押す。
+ * @param {Document} doc
+ */
+function finishHeldPress(doc) {
+  const end = (/** @type {Event} */ ev) => {
+    doc.removeEventListener('pointerup', end, true);
+    doc.removeEventListener('pointercancel', end, true);
+    if (ev.type !== 'pointerup') return;
+    const toggle = /** @type {HTMLElement | null} */ (/** @type {Element} */ (ev.target)?.closest?.('.nlsb-toggle') ?? null);
+    if (!toggle) return;
+    let clicked = false;
+    const mark = () => { clicked = true; };
+    toggle.addEventListener('click', mark, { once: true });
+    setTimeout(() => {
+      toggle.removeEventListener('click', mark);
+      if (!clicked) toggle.click();
+    }, 0);
+  };
+  doc.addEventListener('pointerup', end, true);
+  doc.addEventListener('pointercancel', end, true);
+}
+
+/**
  * 会場の本体が使うボタン。先に出したものがあれば同じ要素を引き取る(ちらつかず、押しかけの指も空振りしない)。
  * @param {Document} doc
  * @returns {{ toggle: HTMLButtonElement, pressed: boolean }} pressed=会場が届く前に押されていた
@@ -141,6 +170,8 @@ export function takeVenueToggle(doc) {
   if (!early) return { toggle: createVenueToggle(doc), pressed: false };
   const pressed = early.hasAttribute(PRESSED_ATTR);
   paintOpening(early, false);
+  if (early.hasAttribute(HELD_ATTR)) finishHeldPress(doc);
+  early.removeAttribute(HELD_ATTR);
   early.remove();
   removeEarlyVenueToggle(doc);
   doc.dispatchEvent(new CustomEvent(VENUE_TOGGLE_ADOPTED_EVENT));

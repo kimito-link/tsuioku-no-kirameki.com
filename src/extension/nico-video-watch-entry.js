@@ -20,9 +20,10 @@ import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { unpackNicoVideoCommentRows, unpackNicoVideoSupport, nicoVideoPeopleAndComments } from '../lib/niconico/nicoVideoComments.js';
 import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { createNicoVideoCommentWalk, nicoWalkRowKey } from '../lib/niconico/nicoVideoCommentWalk.js';
+import { videoFeedPhase } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
-import { isRecordingConsentPending } from './recordingConsentGate.js';
+import { isRecordingConsentPending, isVideoRecordingAllowed } from './recordingConsentGate.js';
 import { scheduleNicoVideoCommenterFollowers } from './influenceCacheClient.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
@@ -186,18 +187,24 @@ async function walkOnce() {
     publishWalkState(); // 読み込み中
     added = await p;
     publishWalkState();
-    if (!walkFeedState()?.hasMore) break;
+    const st = walkFeedState();
+    if (!st?.hasMore || videoFeedPhase(st) === 'failed') break;
   }
   refresh();
   return added;
 }
 
-/** @param {'more' | 'all' | 'stop'} mode */
+/** @param {'more' | 'auto' | 'all' | 'stop'} mode auto=会場が、人が押さずに続きを頼んだ */
 async function readMore(mode) {
   const id = currentVideoId();
   if (!id) return;
   if (mode === 'stop') { readingAll = false; autoFeed.onUserStop(id); return; }
+  if (mode === 'auto') {
+    if (!readingAll && autoFeed.shouldAutoStep({ videoId: id, readerState: walkFeedState() })) await walkOnce();
+    return;
+  }
   autoFeed.onUserResume(id);
+  commentWalk.clearFailure(id);
   if (mode === 'more') { await walkOnce(); return; }
   if (readingAll) return;
   readingAll = true;
@@ -206,7 +213,7 @@ async function readMore(mode) {
   }
   readingAll = false;
 }
-onVodFeedRequest(document, (mode) => { void readMore(mode); });
+onVodFeedRequest(document, (mode) => { if (mode !== 'influence') void readMore(mode); });
 
 /**
  * v0.1.2241: 視聴ページの右下には何も浮かせない(カードは横の欄にだけ出す・YouTube の venue-inline-entry.js と同じ)。
@@ -324,7 +331,8 @@ function refresh() {
         lastPaintSig = sig;
         try {
           await chrome.storage.local.set({
-            [KEY_NICO_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card: compactVideoWatchCardForStorage(card) },
+            // 記録を OFF にしていた間のカードには印を付け、あとで記録を戻しても、このカードからは控えへ書き直さない
+            [KEY_NICO_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card: compactVideoWatchCardForStorage(card), ...((await isVideoRecordingAllowed('niconico')) ? {} : { recordingPaused: true }) },
           });
         } catch {
           lastPaintSig = '';

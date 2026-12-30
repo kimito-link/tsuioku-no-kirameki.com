@@ -24,8 +24,18 @@ export default async function handler(req, res) {
   }
   const query = req.query || {};
   const userId = String(query.user || '');
-  const event = (query.event && getEvent(String(query.event))) || selectEvent(new Date());
-  const fallback = event ? { eventId: event.id, eventName: event.name, ended: isEventEnded(event, new Date()) } : {};
+  const event = query.event ? getEvent(String(query.event)) : selectEvent(new Date());
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!event) {
+    res.status(404).end(buildKouhakuOgHtml({
+      path: '/live/',
+      title: '追憶のきらめき ランキング',
+      description: 'このイベントはありません。',
+      imagePath: '/images/og-live-ranking.png'
+    }));
+    return;
+  }
+  const fallback = { eventId: event.id, eventName: event.name, ended: isEventEnded(event, new Date()) };
   let card = boardOgCard(fallback);
   try {
     const store = storeOrNull(event);
@@ -39,6 +49,5 @@ export default async function handler(req, res) {
   } catch {
     card = boardOgCard(fallback);
   }
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.status(200).end(buildKouhakuOgHtml(card));
 }

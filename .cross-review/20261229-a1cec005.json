@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "a1cec005a8b0ec67ddab137e34731eb002caf99c",
+  "base": "5da79b5baba0b1ecbacd2be810e00de5338a7657",
+  "at": "2026-12-29T08:42:56+00:00",
+  "fixedBy": "claude",
+  "what": "ch… の番組の名前(broadcastProgramLabel / splitPastBroadcastPrograms)で、同じ日を年まで見て決め、年だけ違う同じ月/日の番組があるときだけ名前に年を付ける(「ch2525 2025/12/22」)。compactBroadcastLabel も年付きの日付を残す",
+  "why": "ch… の保存コメントは消さずに積まれるので 1 年前の同じ月/日の番組が同じ名前になり、メディアキットのコメント応援(commentRowsByLive[名前])で今年の番組のコメントが 1 年前の番組に上書きされていた",
+  "focus": "今年だけ・同じ日付が無いときの名前が1バイトも変わらないか、名前を保存キーや liveId として書き込む所が無いか、同じ年の同じ日 2 番組と重なったときに名前が全部ちがうか",
+  "files": [
+    ".pending-changelog/ch-program-label-year.md",
+    "src/lib/broadcastSessionRows.js",
+    "src/lib/mediaKitChPrograms.test.js",
+    "src/lib/pastBroadcastPrograms.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

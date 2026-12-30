@@ -35,7 +35,7 @@ const mkRes = () => {
 const call = async (h, req) => { const res = mkRes(); await h({ headers: {}, query: {}, ...req }, res); return res; };
 const auth = (c) => ({ 'x-device-id': c.deviceId, 'x-write-key': c.writeKey });
 const sendVoice = (headers, body) => call(statusHandler, { method: 'POST', query: { action: 'voice' }, headers, body });
-const getVoice = (v, after = '') => call(statusHandler, { method: 'GET', query: { v, action: 'voice', after } });
+const getVoice = (v, after = '', extra = {}) => call(statusHandler, { method: 'GET', query: { v, action: 'voice', after, ...extra } });
 
 describe('api/status ?action=voice: スマホの読み上げ(v0.1.1740)', () => {
   let store; let ttl; let logSpy; let c;
@@ -97,5 +97,59 @@ describe('api/status ?action=voice: スマホの読み上げ(v0.1.1740)', () => 
     await sendVoice(auth(c), { no: 1, ogg: 'AA==' });
     await sendVoice(auth(c), { no: 2, ogg: 'AA==' });
     expect((await sendVoice(auth(c), { no: 3, ogg: 'AA==' })).code).toBe(429);
+  });
+  // 2026-12-28: 声の列はトークンごとに1本で番組の区別が無く、PC が次の番組へ移っても前の番組の声が混ざって返っていた。
+  //   新しい拡張は声に番組(lv)を付けて送る(無くてもよい)。返すときは、いちばん新しい声の番組だけにそろえる。
+  describe('番組ごとに分ける(2026-12-28)', () => {
+    const A = 'lv350000001';
+    const B = 'lv350000002';
+    const nos = (r) => r.body.clips.map((x) => x.no);
+
+    it('★番組 A の声のあとに番組 B の声が来たら、B を読むスマホ(番組を言わない今のスマホも)には A の声を返さない', async () => {
+      for (const no of [500, 501, 502]) expect((await sendVoice(auth(c), { no, ogg: 'T2dnUw==', lv: A })).code).toBe(200);
+      for (const no of [1, 2]) expect((await sendVoice(auth(c), { no, ogg: 'T2dnUw==', lv: B })).code).toBe(200);
+      expect(nos(await getVoice(c.viewToken))).toEqual(['1', '2']);
+      expect(nos(await getVoice(c.viewToken, '1'))).toEqual(['2']);
+      expect(nos(await getVoice(c.viewToken, '', { lv: B }))).toEqual(['1', '2']);
+      expect(nos(await getVoice(c.viewToken, '', { lv: B.toUpperCase() }))).toEqual(['1', '2']);
+      // 返す形は今までどおり { no, ogg } だけ。
+      expect((await getVoice(c.viewToken)).body.clips[0]).toEqual({ no: '1', ogg: 'T2dnUw==' });
+    });
+
+    it('B の声がまだ1件も無い間は、A の声を今までどおり返す(切り替えの判断はスマホの今の仕組みのまま)', async () => {
+      for (const no of [500, 501]) await sendVoice(auth(c), { no, ogg: 'T2dnUw==', lv: A });
+      expect(nos(await getVoice(c.viewToken))).toEqual(['500', '501']);
+    });
+
+    it('A と B で同じ番号があっても、B の声だけを返す(前の番組の番号に邪魔されない)', async () => {
+      for (const no of [41, 42, 43]) await sendVoice(auth(c), { no, ogg: 'QUFB', lv: A });
+      for (const no of [41, 42]) await sendVoice(auth(c), { no, ogg: 'QkJC', lv: B });
+      expect((await getVoice(c.viewToken)).body.clips).toEqual([{ no: '41', ogg: 'QkJC' }, { no: '42', ogg: 'QkJC' }]);
+    });
+
+    it('★0.1.2631 の形({no, ogg}・番組なし)の声は今までと同じに預かって返す(番組を言うスマホにも)', async () => {
+      for (const no of [500, 501, 1, 2]) expect((await sendVoice(auth(c), { no, ogg: 'T2dnUw==' })).code).toBe(200);
+      expect(store.get(`voice:list:${c.viewToken}`)[0]).toBe('{"no":"2","ogg":"T2dnUw=="}');
+      expect(nos(await getVoice(c.viewToken))).toEqual(['1', '2', '500', '501']);
+      expect(nos(await getVoice(c.viewToken, '', { lv: B }))).toEqual(['1', '2', '500', '501']);
+      expect(nos(await getVoice(c.viewToken, '2'))).toEqual(['500', '501']);
+    });
+
+    it('番組の印がおかしくても声は受ける(印だけ捨てる)・共有キーでも番組を付けられる', async () => {
+      expect((await sendVoice(auth(c), { no: 1, ogg: 'AA==', lv: '<script>' })).code).toBe(200);
+      expect((await sendVoice(auth(c), { no: 2, ogg: 'AA==', lv: 'l'.repeat(200) })).code).toBe(200);
+      expect((await sendVoice(auth(c), { no: 3, ogg: 'AA==', lv: 12345 })).code).toBe(200);
+      expect(store.get(`voice:list:${c.viewToken}`)).toEqual(['{"no":"3","ogg":"AA=="}', '{"no":"2","ogg":"AA=="}', '{"no":"1","ogg":"AA=="}']);
+      process.env.STATUS_INGEST_KEY = 'k';
+      await sendVoice({ 'x-share-key': 'k' }, { no: 9, ogg: 'AA==', v: 'tokentoken123', lv: A });
+      await sendVoice({ 'x-share-key': 'k' }, { no: 1, ogg: 'AA==', v: 'tokentoken123', lv: B });
+      expect(nos(await getVoice('tokentoken123'))).toEqual(['1']);
+    });
+
+    it('番組を言うスマホは、その番組の声だけを受け取る', async () => {
+      await sendVoice(auth(c), { no: 7, ogg: 'AA==', lv: A });
+      await sendVoice(auth(c), { no: 1, ogg: 'AA==', lv: B });
+      expect(nos(await getVoice(c.viewToken, '', { lv: A }))).toEqual(['7']);
+    });
   });
 });

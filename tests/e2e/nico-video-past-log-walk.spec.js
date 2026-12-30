@@ -74,8 +74,8 @@ async function extWorker(context) {
   }
 }
 
-/** @param {import('@playwright/test').BrowserContext} context @param {boolean} loggedIn */
-async function serveNico(context, loggedIn) {
+/** @param {import('@playwright/test').BrowserContext} context @param {boolean} loggedIn @param {{ down: boolean }} [server] down の間は過去ログの口だけ 500 */
+async function serveNico(context, loggedIn, server = { down: false }) {
   const walkCalls = [];
   await context.route(/https:\/\/[^/]*nicovideo\.jp\/.*/, async (route) => {
     const req = route.request();
@@ -87,7 +87,7 @@ async function serveNico(context, loggedIn) {
       }
       const body = JSON.parse(req.postData() || '{}');
       if (body?.additionals?.when != null) walkCalls.push(body);
-      const r = threadsResponse(body, loggedIn);
+      const r = server.down && body?.additionals?.when != null ? { status: 500, body: {} } : threadsResponse(body, loggedIn);
       await route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.nicovideo.jp', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(r.body) });
       return;
     }
@@ -151,6 +151,25 @@ test.describe('ニコニコ動画の過去ログを最後まで読む', () => {
     await expect.poll(async () => (await readCard(sw))?.card?.commentFeed?.done === true, { timeout: 15_000 }).toBe(true);
     expect((await readCard(sw)).card.readComments).toBe(TOTAL);
     expect(walkCalls.length).toBeLessThanOrEqual(4);
+  });
+
+  test('途中で読めなくなったら、会場は「すべて表示しました」と言わず、押すと続きを読む', async ({ context }) => {
+    const server = { down: true };
+    await serveNico(context, true, server);
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.nicovideo.jp/watch/${VID}`);
+    await page.locator('button', { hasText: '会場モード' }).first().click({ timeout: 30_000 });
+    const end = page.locator('.nlsb-vgrid-more');
+    // ページのコメントが入って「続きを見る」が出てから、人と同じように押す(入る前の合図は読む相手が無く、何も起きない)
+    await expect(end).toHaveText(/続きを見る/, { timeout: 30_000 });
+    await end.click();
+    await expect(end).toHaveText('▼ 続きを読めませんでした。もう一度読む', { timeout: 30_000 });
+    await expect.poll(async () => (await readCard(sw))?.card?.commentFeed, { timeout: 15_000 }).toMatchObject({ error: 'failed', hasMore: true });
+    server.down = false;
+    await end.click();
+    await expect.poll(async () => (await readCard(sw))?.card?.commentFeed?.loaded || 0, { timeout: 15_000 }).toBeGreaterThan(300);
+    await expect(end).not.toHaveText(/読めませんでした/);
   });
 
   test('ログインしていない: 読みに行かず、理由がカードに残る', async ({ context }) => {

@@ -80,6 +80,13 @@ export function resolvePublishCredentials(uploadCfg, deviceCred) {
 }
 
 /**
+ * 1日の上限をサーバーがどの枠で数えているか(api/status.js の resolveSideWriter と同じ)。
+ * 閲覧トークンは作り直せて、作り直しても枠は変わらないので、枠の見分けには使わない。
+ * @param {{ headers: Record<string, string> } | null | undefined} creds
+ */
+export const publishQuotaId = (creds) => (creds ? creds.headers['x-device-id'] || 'shared' : '');
+
+/**
  * 鍵をもらいに行ってよいか。★同意していなければ絶対に行かない(鍵の発行もサーバーとの通信なので)。
  * @param {{ optedIn?: boolean, hasCredentials?: boolean, inFlight?: boolean, lastAttemptAtMs?: number, nowMs?: number }} a
  * @returns {boolean}
@@ -116,4 +123,18 @@ export function buildPublishBody(creds, jsonBlob) {
 /** @param {string} appOrigin */
 export function deviceApiUrl(appOrigin) {
   return `${String(appOrigin ?? '').replace(/\/+$/, '')}/api/device`;
+}
+
+/**
+ * 保存してある共有キーを決まった形にする(壊れていれば空=送らない側)。
+ * @param {unknown} raw
+ * @param {string} defaultOrigin
+ */
+export function parseUploadConfig(raw, defaultOrigin) {
+  const src = /** @type {any} */ (raw && typeof raw === 'object' ? raw : {});
+  return {
+    ingestKey: String(src.ingestKey || '').trim(),
+    viewToken: String(src.viewToken || '').trim(),
+    appOrigin: String(src.appOrigin || '').trim() || defaultOrigin
+  };
 }

@@ -4,7 +4,8 @@
  *   ★サーバーにキーが無い(realtime:false)・スマホが見ていない間は、期限のキーを置かず何も送らない
  *     =視聴ページも TAIL を書かない(今までと同じ動き)。
  */
-import { createLiveEventSender } from '../lib/liveEventSender.js';
+import { publishQuotaId } from '../lib/devicePublishCredentials.js';
+import { createLiveEventSender, liveEventsTickEnabled, readLiveEventsPostReply } from '../lib/liveEventSender.js';
 import { KEY_LIVE_EVENTS_TAIL, KEY_LIVE_EVENTS_WANTED } from '../lib/liveEvents.js';
 
 const TICK_MS = 1000;
@@ -19,14 +20,16 @@ function newSendId() {
 
 /**
  * @param {() => { creds: { mode: string, viewToken: string, headers: Record<string, string> }, ingestUrl: string }|null} getTarget
+ * @param {() => boolean} [readOptedIn] WEB共有の同意。true のときだけ送る(未指定は送らない)。
  */
-export function createPcLiveEvents(getTarget) {
+export function createPcLiveEvents(getTarget, readOptedIn) {
   let wantedUntilMs = 0;
   let writtenUntilMs = 0;
   /** @type {ReturnType<typeof setInterval>|null} */
   let timer = null;
   const sender = createLiveEventSender({
     newSendId,
+    quotaId: () => publishQuotaId(getTarget()?.creds),
     post: async (body) => {
       const t = getTarget();
       if (!t) return { ok: false };
@@ -35,7 +38,8 @@ export function createPcLiveEvents(getTarget) {
       /** @type {any} */
       let j = null;
       try { j = await res.json(); } catch { j = null; }
-      return { ok: res.ok, realtime: j?.realtime === true };
+      // 停止の判定は readLiveEventsPostReply(上限の 429 でも realtime:false を落とさない)。
+      return readLiveEventsPostReply({ httpOk: res.ok, json: j });
     }
   });
 
@@ -44,15 +48,19 @@ export function createPcLiveEvents(getTarget) {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes[KEY_LIVE_EVENTS_TAIL]) sender.ingest(changes[KEY_LIVE_EVENTS_TAIL].newValue);
     });
-    timer = setInterval(() => { void sender.tick({ enabled: Date.now() < wantedUntilMs, nowMs: Date.now() }); }, TICK_MS);
+    timer = setInterval(() => {
+      const nowMs = Date.now();
+      const optedIn = typeof readOptedIn === 'function' && readOptedIn() === true;
+      // 同意を切ったあとは、視聴期限が残っていても送らない。視聴ページの TAIL も止める。
+      if (!optedIn && wantedUntilMs) applyUntil(0);
+      void sender.tick({ enabled: liveEventsTickEnabled({ nowMs, wantedUntilMs, optedIn }), nowMs });
+    }, TICK_MS);
   }
 
   /**
-   * 状態の送信の返事を受け取るたびに呼ぶ。
-   * @param {{ realtime: boolean, viewingUntilMs: number }} ack
+   * @param {number} until
    */
-  function onAck(ack) {
-    const until = ack.realtime ? ack.viewingUntilMs : 0;
+  function applyUntil(until) {
     wantedUntilMs = until;
     if (until) start();
     if (Math.abs(until - writtenUntilMs) < WANTED_REWRITE_MS && (until > 0) === (writtenUntilMs > 0)) return;
@@ -62,6 +70,14 @@ export function createPcLiveEvents(getTarget) {
     } catch {
       /* 書けなくても状態の送信は続ける */
     }
+  }
+
+  /**
+   * 状態の送信の返事を受け取るたびに呼ぶ。
+   * @param {{ realtime: boolean, viewingUntilMs: number }} ack
+   */
+  function onAck(ack) {
+    applyUntil(ack.realtime ? ack.viewingUntilMs : 0);
   }
 
   return { onAck, stats: () => sender.stats() };

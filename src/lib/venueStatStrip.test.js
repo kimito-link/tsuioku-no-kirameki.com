@@ -177,6 +177,21 @@ describe('createVenueStatStrip', () => {
   });
 });
 
+describe('動画・録画の「記録」は、横の欄の鏡と会場の写しの進んでいる方', () => {
+  const snap = (/** @type {number|undefined} */ readComments, capturedAt = NOW - 2_000) => mirror({
+    capturedAt, platform: 'youtube', platformFacts: { platform: 'youtube', contentKind: 'video', viewCount: 1000, readComments },
+  });
+  const records = (/** @type {any} */ m, /** @type {any} */ s) => byKey(buildVenueStatStripModel(m, { liveId: 'lv123', nowMs: NOW, selfSnap: s, platform: 'youtube' })).records?.text;
+
+  it.each([
+    ['鏡が遅れている', snap(305, NOW - 14_000), snap(904), '904'],
+    ['鏡にまだ数が無い', snap(undefined), snap(904), '904'],
+    ['鏡の方が進んでいる', snap(904), snap(305), '904'],
+    ['写しが無い', snap(305), null, '305'],
+    ['写しが別の配信', snap(305), { ...snap(904), liveId: 'lv999' }, '305'],
+  ])('%s', (_name, m, s, want) => expect(records(m, s)).toBe(want));
+});
+
 describe('パネルを開かなくても数字が付く(会場が自分で作った写し)', () => {
   const self = () => mirror({ capturedAt: NOW - 3_000, recordsText: '70', concurrent: { estText: '55', estIsPlaceholder: false, subText: '直接値' } });
 
@@ -212,6 +227,20 @@ describe('パネルを開かなくても数字が付く(会場が自分で作っ
     expect(buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW, mirrorLive: false }).source).toBe('mirror');
     // 動いている鏡は鏡が正
     expect(buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW, selfSnap: self(), mirrorLive: true }).source).toBe('mirror');
+  });
+
+  it('横の欄が開いていても、記録の数だけは後から取った方を出す(欄の描き直しを待たない)', () => {
+    const records = (/** @type {any} */ mirrorSnap, /** @type {any} */ selfSnap) =>
+      buildVenueStatStripModel(mirrorSnap, { liveId: 'lv123', nowMs: NOW, selfSnap, mirrorLive: true }).items.find((i) => i.key === 'records')?.text;
+    const older = { capturedAt: NOW - 5_000 };
+    const newer = { capturedAt: NOW - 1_000 };
+    expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '6' }))).toBe('6');
+    // 配信者が消したコメントの分は減ってよい
+    expect(records(mirror({ ...newer, recordsText: '5' }), mirror({ ...older, recordsText: '6' }))).toBe('5');
+    expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '—' }))).toBe('5');
+    // 横の欄が読み終わる前に書いた「—」は、先に取れている数を隠さない(2026-12-28 TikTok のおすすめで動画を送った直後)
+    expect(records(mirror({ ...newer, recordsText: '—' }), mirror({ ...older, recordsText: '1' }))).toBe('1');
+    expect(records(mirror({ ...older, recordsText: '5' }), mirror({ ...newer, recordsText: '6', liveId: 'lv9' }))).toBe('5');
   });
 
   it('別の配信の写し・古い写しは使わない', () => {

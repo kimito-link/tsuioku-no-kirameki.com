@@ -39,4 +39,17 @@ describe('extendRowsWithNewerChunks(使い回す全件の続きだけ読む)', (
     expect(await extendRowsWithNewerChunks(LV, part, s.total, async () => { throw new Error('busy'); })).toBe(part);
     expect(await extendRowsWithNewerChunks(LV, null, 5, s.getMany)).toBeNull();
   });
+
+  it('読み足した新しいチャンクの中に画面の行と印付きの通信の行(ndgrUpgrade)が両方あっても二重にしない', async () => {
+    const base = rows(1, 100);
+    const dom101 = { id: 'c101', liveId: LV, commentNo: '101', text: 'abc', userId: 'u1', nickname: '画面名', capturedAt: 1_800_000_000_101 };
+    const up101 = { id: 'c101u', liveId: LV, commentNo: '101', text: 'abc😀', userId: 'u1', vpos: 10100, arrivalCapture: 'ndgr', ndgrUpgrade: true, capturedAt: 1_800_000_000_100 };
+    const s = store(base, [dom101], [up101]);
+    const out = await extendRowsWithNewerChunks(LV, base, s.total, s.getMany);
+    expect(out).toHaveLength(101);
+    expect(out.filter((r) => r.commentNo === '101')).toEqual([
+      expect.objectContaining({ id: 'c101', text: 'abc😀', nickname: '画面名', vpos: 10100 })
+    ]);
+    expect(out.some((r) => r.ndgrUpgrade === true)).toBe(false);
+  });
 });

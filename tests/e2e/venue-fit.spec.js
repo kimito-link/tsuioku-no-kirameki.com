@@ -18,7 +18,10 @@ import { VENUE_FIT_COMPACT_BOTTOM_GAP_PX, findVenueClippings, findVenueOverlaps,
 
 const LV = 'lv888888888';
 const SIZES = [
+  [461, 800], // 3つ並べるいちばん狭い幅
   [480, 520], // 見守り機能の案内が場所を取って、席の顔が1つも見えなかった大きさ
+  [360, 740],
+  [390, 844], // スマホの幅(12/27 ミクチャの実ページで、公式の点がイベント順位の枠に重なった)
   [400, 600],
   [400, 760],
   [480, 700], // 狭い窓で案内が出るいちばん小さい大きさ
@@ -42,7 +45,19 @@ function seed(now) {
   return {
     [`nls_comments_${LV}`]: comments,
     // 公式の応援ランキング(名前が長くても重ならないこと)
-    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1000 * r })) }
+    [`nls_koken_api_contrib_${LV}`]: { liveId: LV, rows: [1, 2, 3].map((r) => ({ rank: r, name: `とてもながいなまえのおうえんしゃさん${r}`, contribution: 1_000_000_000 * r })) },
+    // イベントの順位も一緒に出ているとき(2つ参加・名前が長い)
+    [`nls_event_score_ranking_${LV}`]: {
+      liveId: LV,
+      capturedAt: now,
+      events: [1, 2].map((n) => ({
+        key: `test-${n}`,
+        title: `とてもながいなまえのイベント${n}`,
+        gotAt: now,
+        self: { id: '12', name: 'この配信', rank: 12, score: 1234567, scoreToNext: 98765 },
+        rows: [1, 2, 3].map((r) => ({ id: String(r), name: `とてもながいなまえのはいしんしゃさん${r}`, rank: r, score: 9000000 - r })),
+      }))
+    }
   };
 }
 
@@ -80,8 +95,9 @@ function readBoxes(page) {
       topbar: one('.nlsb-topbar'),
       label: one('.nlsb-topbar-label'),
       official: one('.nlsb-topbar-official'),
-      topbarClippings: Array.from(document.querySelectorAll('.nlsb-topbar-label, .nlsb-topbar-official, .nlsb-topbar-cell')).map((el, i) => ({
-        name: el.classList.contains('nlsb-topbar-label') ? 'label' : el.classList.contains('nlsb-topbar-official') ? 'official' : `cell${i}`,
+      event: one('.nlsb-topbar-event'),
+      topbarClippings: Array.from(document.querySelectorAll('.nlsb-topbar-label, .nlsb-topbar-official, .nlsb-topbar-event, .nlsb-topbar-cell')).map((el, i) => ({
+        name: el.classList.contains('nlsb-topbar-label') ? 'label' : el.classList.contains('nlsb-topbar-official') ? 'official' : el.classList.contains('nlsb-topbar-event') ? 'event' : `cell${i}`,
         rect: rawRect(el),
         containerRect: visibleRect(el)
       })),
@@ -93,6 +109,8 @@ function readBoxes(page) {
         const vis = visibleRect(c);
         return full.height > 0 && vis.height >= full.height - 1 && vis.width >= full.width - 1;
       }).length,
+      // 名前は「…」で切れてよいが、順位・点・次までの数は枠からはみ出さない
+      boardOverflows: Array.from(document.querySelectorAll('.nlsb-topbar-official, .nlsb-topbar-event')).flatMap((box) => Array.from(box.querySelectorAll('span, button')).filter((x) => x.getBoundingClientRect().width && x.getBoundingClientRect().right > box.getBoundingClientRect().right).map((x) => x.textContent)),
       bottomGap: parseFloat(getComputedStyle(document.querySelector('.nlsb-stage')).paddingBottom),
       stripHeight: strip ? strip.getBoundingClientRect().height : 0,
       viewport: { width: window.innerWidth, height: window.innerHeight }
@@ -112,11 +130,12 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
     await openInlineVenue(page);
     await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.nlsb-topbar-event-self')).toContainText('12位', { timeout: 30_000 });
     await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
     // 読み上げの案内が長い状態(VOICEVOX が無い PC・GPU の案内あり)にする。実ページの Twitch ではこの分ヘッダーが高く、席が見えなくなった
     await page.evaluate(() => {
       const st = document.querySelector('.nlsb-voice-status');
-      if (st) st.textContent = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+      if (st) st.textContent = 'いまは PC の声で読んでいます';
       const tip = /** @type {HTMLElement|null} */ (document.querySelector('.nlsb-voice-gpu-tip'));
       if (tip) { tip.hidden = false; tip.textContent = '⚡ 読み上げを速くするには: VOICEVOX の「設定」→「オプション」→「エンジンモード」を「GPU」に(切り替えると VOICEVOX が再起動します)'; }
     });
@@ -124,12 +143,16 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     const b = await readBoxes(page);
     const at = `${width}x${height}`;
 
+    if (SHOTS) await page.locator('.nlsb-seating').screenshot({ path: path.join(SHOTS, `topbar-${at}.png`) });
     const topRow = [
       { name: 'label', rect: b.label },
       { name: 'official', rect: b.official },
+      { name: 'event', rect: b.event },
       ...b.cells.map((rect, i) => ({ name: `cell${i}`, rect }))
     ];
     for (const o of findVenueOverlaps(topRow)) problems.push(`${at} 応援者トップで ${o.a} と ${o.b} が重なる(${o.overlapPx}px²)`);
+    for (const text of b.boardOverflows) problems.push(`${at} 順位表の「${text}」が枠からはみ出す`);
+    if (!b.cells.some((c) => c.width >= 40)) problems.push(`${at} 応援者トップの顔が1つも見えない`);
     for (const c of findVenueClippings(b.topbarClippings)) {
       problems.push(`${at} 応援者トップの ${c.name} が上下に見切れる`);
     }
@@ -174,7 +197,7 @@ async function fillLikeYoutube(page) {
     }
     const lag = /** @type {HTMLElement} */ (document.querySelector('.nlsb-voice-lag'));
     lag.hidden = false;
-    lag.querySelector('.nlsb-voice-lag__text').textContent = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+    lag.querySelector('.nlsb-voice-lag__text').textContent = 'いまは PC の声で読んでいます';
     /** @type {HTMLElement} */ (lag.querySelector('.nlsb-voicevox-guide')).hidden = false;
   });
 }
@@ -225,7 +248,7 @@ test('数字とボタンが多くても席は広いままで、入らない分�
     if (b.seatFacesFullyVisible < 5) problems.push(`${at} 全部見える席の顔が ${b.seatFacesFullyVisible}`);
 
     await page.locator('.nlsb-voice-note-btn').click();
-    await expect(page.locator('.nlsb-voice-note')).toContainText('無料で使えます');
+    await expect(page.locator('.nlsb-voice-note')).toContainText('VOICEVOX（無料）');
     await expect(page.locator('.nlsb-voice-note').getByRole('link', { name: '公式サイトから入手' })).toHaveAttribute('href', 'https://voicevox.hiroshiba.jp/');
     problems.push(...(await popupProblems(page, '.nlsb-voice-note')).map((x) => `${at} ${x}`));
     await page.keyboard.press('Escape');
@@ -301,6 +324,16 @@ test('横の欄(POP)を開いている間は、同じ数字を会場で繰り返
   await page.waitForTimeout(800);
   await expect(strip).toBeVisible();
   await expect(mood).toBeVisible();
+  // 狭い会場でも、場の空気の言葉は切れずに読める
+  for (const width of [480, 560, 702]) {
+    await page.setViewportSize({ width, height: 783 });
+    // ゲージの中身は描き直しで差し替わる。中の部品をつかんで測ると外れた部品の 0px を読むので、外枠から毎回探して測る
+    await expect.poll(() => mood.evaluate((el) => {
+      const temp = /** @type {HTMLElement} */ (el.querySelector('.nlsb-atm__temp'));
+      return { shown: temp.clientWidth > 20, cut: temp.scrollWidth - temp.clientWidth, thermo: (el.querySelector('.nlsb-atm__thermo')?.clientWidth || 0) >= 60 };
+    }), { message: `幅${width}` }).toEqual({ shown: true, cut: 0, thermo: true });
+    if (SHOTS) await page.locator('.nlsb-bar').screenshot({ path: path.join(SHOTS, `bar-${width}.png`) });
+  }
   const before = await readBoxes(page);
   await shot('pop-closed');
 

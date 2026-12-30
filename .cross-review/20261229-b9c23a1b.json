@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "b9c23a1ba9e3ad463601626d5c5a04e615fa1536",
+  "base": "8d6167e10bc038279e0563ca1295376fdabe01f8",
+  "at": "2026-12-29T18:39:11+00:00",
+  "fixedBy": "claude",
+  "what": "記録から席が並ぶリールでも、ページにコメントがまだ届いていなければ会場を開いたときに1回頼む",
+  "why": "席が1つでもあると最初の1回を頼まず、39人のまま止まった",
+  "focus": "ほかのサービスで余分に頼まないか、人が止めた動画で再開しないか",
+  "files": [
+    ".pending-changelog/venue-reads-on-reopen.md",
+    "src/extension/igPostFeed.js",
+    "src/extension/venueVideoGrid.allComments2302.test.js",
+    "src/extension/venueVideoGrid.js",
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

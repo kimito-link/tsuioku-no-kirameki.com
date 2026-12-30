@@ -75,4 +75,15 @@ describe('動画共通の累積記録', () => {
     const restarted=createVideoRecordedCardStore(deps);expect((await restarted(w,rows(0,30))).count).toBe(60);
     expect((await restarted(wrap('twvod:2946030685'),rows(0,2))).count).toBe(2);
   });
+  it('前の記録を読めなかった回の行も、次に保存するときに足す', async () => {
+    let fail = true;
+    const save = vi.fn(async () => {});
+    const store = createVideoRecordedCardStore({
+      load: async () => { if (fail) { fail = false; throw new Error('blocked'); } return { rows: [] }; },
+      save, publish: async () => {},
+    });
+    await expect(store(wrap(), rows(0, 5))).rejects.toThrow('blocked');
+    expect(save).not.toHaveBeenCalled();
+    expect((await store(wrap(), rows(5, 8))).count).toBe(8);
+  });
 });

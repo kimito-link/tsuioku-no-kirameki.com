@@ -950,8 +950,8 @@ describe('buildMarketingDashboardHtml', () => {
     const html = buildMarketingDashboardHtml(minimal());
     expect(html).toContain('コメント本文・属性の傾向');
     expect(html).toContain('累積コメント数と5分窓');
-    expect(html).toContain('再生位置（vpos）の三分割');
-    expect(html).toContain('自分投稿（selfPosted）');
+    expect(html).toContain('再生位置の三分割');
+    expect(html).toContain('自分のコメント');
     expect(html).toContain('184（ID のある行のみ）');
   });
 
@@ -1450,7 +1450,7 @@ describe('buildSupportCompareRows (v0.1.2207)', () => {
     ]);
     expect(rows.map((r) => r.label)).toEqual(['今回', '前回', '2回前', '3回前', '4回前']);
     expect(rows[0].supportCount).toBe(2);
-    expect(rows[0].estimateText).toMatch(/^約¥/);
+    expect(rows[0].estimateText).toMatch(/^約[\d,]+円$/);
     expect(rows[1]).toMatchObject({ supportCount: 0, estimateText: '—' });
     expect(rows[2]).toMatchObject({ supportCount: null, estimateText: '—' });
   });

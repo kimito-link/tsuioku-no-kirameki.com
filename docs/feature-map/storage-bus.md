@@ -25,7 +25,6 @@
 - 🟠 **KEY_VENUE_LIVE_OPEN** — 書く人だけ（読む経路が無い疑い）: src/extension/venueBar.js
 - 🟠 **fn:backfillHeartbeatKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:chunkMigratedKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
-- 🟠 **fn:nicoadContribStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:perfDiagStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_ANONYMOUS_IDENTICON_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_AUTOPATROL_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
@@ -76,7 +75,7 @@
 - 🔵 **KEY_YT_VIDEO_WATCH_CARD** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
 - 🔵 **fn:commentDbSummaryKey** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **fn:followerSamplesStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
-- 🔵 **fn:giftHistoryThrowsStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/marketing-export-entry.js, src/extension/popup-entry.js
+- 🔵 **fn:giftHistoryThrowsStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **fn:watchSnapshotStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/marketing-export-entry.js, src/extension/popup/report/htmlReportDocument.js, src/extension/popup-entry.js, src/extension/venueBar.js
 - 🔵 **nls_last_auto_tab_reload** — 読む人だけ（書く経路が無い疑い）: src/extension/status-entry.js
 - 🔵 **nls_mcp_live_latest_v1** — 読む人だけ（書く経路が無い疑い）: src/extension/popup/init/devMonitorExport.js
@@ -104,7 +103,8 @@
 | `KEY_CHEER_RECENT_V1` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_CH_PROGRAM_ALIAS` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js<br>extension/venue-entry.js |
 | `KEY_COMEVIEW_WINDOW_GEOMETRY` | extension/comeview-entry.js | extension/comeview-entry.js |
-| `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/popup/report/htmlReportDocument.js | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js |
+| `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/followTasteConsent.js<br>extension/popup/report/htmlReportDocument.js | extension/popup/report/htmlReportDocument.js |
+| `KEY_COMMENTER_FOLLOWING_LIST_CONSENT` | extension/followTasteConsent.js | extension/followTasteConsent.js |
 | `KEY_COMMENTER_FOLLOW_CACHE` | — | extension/content-entry.js |
 | `KEY_COMMENT_IDB_ENABLED` | — | extension/content-entry.js |
 | `KEY_COMMENT_INGEST_LOG` | extension/content-entry.js<br>extension/popup-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
@@ -187,8 +187,10 @@
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |
 | `KEY_VENUE_MAXIMIZED` | extension/venueMaximize.js | extension/venueMaximize.js |
+| `KEY_VENUE_PICKUP_BEHIND` | extension/venuePickupLayer.js | extension/venuePickupLayer.js |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_PICKUP_SCALE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
+| `KEY_VENUE_PICKUP_WIDE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
 | `KEY_VENUE_USER_SCALE` | extension/venueUserScale.js | extension/venueUserScale.js |
 | `KEY_VENUE_WINDOW_VIDEO` | extension/venueWindowVideo.js | extension/venueWindowVideo.js |
@@ -205,34 +207,34 @@
 | `KEY_VOICE_READ_NAME_ENABLED` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_SKIP_SYMBOLS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_WEAK_PC` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
-| `KEY_WEB_PUBLISH_OPT_IN` | extension/status-entry.js | extension/status-entry.js |
+| `KEY_WEB_PUBLISH_OPT_IN` | extension/status-entry.js | extension/status-entry.js<br>extension/statusDeviceCred.js |
 | `KEY_YT_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
 | `fn:adObservationStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/venueBar.js |
 | `fn:backfillHeartbeatKey` | extension/content-entry.js | — |
 | `fn:broadcasterProfileStorageKey` | extension/popup-entry.js | extension/marketing-export-entry.js<br>extension/popup-entry.js |
-| `fn:chunkIndexKey` | extension/content-entry.js | extension/popup-entry.js |
+| `fn:chunkIndexKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/popup-entry.js |
 | `fn:chunkMigratedKey` | extension/content-entry.js | — |
 | `fn:comeviewPinStorageKey` | extension/comeview-entry.js | extension/comeview-entry.js |
 | `fn:commentDbSummaryKey` | — | extension/popup-entry.js |
 | `fn:commenterFollowLiveStorageKey` | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js | extension/popup/report/htmlReportDocument.js |
 | `fn:eventDomStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:eventParticipationStorageKey` | extension/content-entry.js | extension/popup/eventLiveBoardPopup.js |
-| `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js |
+| `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js<br>extension/venueEventBoard.js |
 | `fn:eventVotingRankingStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js |
-| `fn:giftHistoryThrowsStorageKey` | — | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
-| `fn:giftSubAppHistoryStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
-| `fn:giftUsersStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
+| `fn:giftHistoryThrowsStorageKey` | — | extension/content-entry.js<br>extension/popup-entry.js |
+| `fn:giftSubAppHistoryStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
+| `fn:giftUsersStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `fn:iframeOfficialDomStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:kokenContribStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `fn:liveEndedStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/status-entry.js |
-| `fn:nicoadContribStorageKey` | extension/content-entry.js | — |
+| `fn:nicoadContribStorageKey` | extension/content-entry.js | extension/content-entry.js |
 | `fn:officialGiftPointsAggregateStorageKey` | extension/content-entry.js | extension/venueBar.js |
 | `fn:panelSummaryStorageKey` | extension/content-entry.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `fn:perfDiagStorageKey` | extension/popup-entry.js | — |
 | `fn:speechStorageKey` | extension/speech-capture-entry.js | extension/marketing-export-entry.js<br>extension/speech-capture-entry.js |
 | `fn:summaryStorageKey` | extension/content-entry.js | extension/popup-entry.js |
-| `fn:tailStorageKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/content-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
+| `fn:tailStorageKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
 | `fn:watchSnapshotStorageKey` | — | extension/comeview-entry.js<br>extension/marketing-export-entry.js<br>extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js<br>extension/venueBar.js |
 | `nls_last_auto_tab_reload` | — | extension/status-entry.js |
 | `nls_mcp_live_latest_v1` | — | extension/popup/init/devMonitorExport.js |

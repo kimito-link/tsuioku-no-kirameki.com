@@ -5,9 +5,9 @@
  */
 import {
   INFLUENCE_CACHE_KEYS,
-  INFLUENCE_CACHE_MAX,
+  INFLUENCE_CACHE_TTL_MS,
   influenceMapFromBag,
-  readInfluenceCount,
+  influenceReadDue,
   shouldDeferInfluenceRead,
 } from '../lib/influentialViewer.js';
 import { isRecordingConsentPending } from './recordingConsentGate.js';
@@ -23,8 +23,10 @@ const queue = [];
  * 画面の顔の計器(influenceFaceAudit)は「いま未読が何人」しか分からず、何秒待ったか・失敗したかが見えなかった。
  */
 const stats = { asked: 0, read: 0, failed: 0, fullKeys: /** @type {Set<string>} */ (new Set()), waits: /** @type {number[]} */ ([]), failures: /** @type {string[]} */ ([]) };
-/** @type {Set<string>} */
-const attempted = new Set();
+/** 読んだ人の印の数。超えたら古い人から忘れる(TikTok は1人で2つ使うので、控えの上限と同じ4,000では約2,000人で新しい人を読まなくなった) */
+const ATTEMPTED_MAX = 20_000;
+/** 読んだ人と時刻(古い順)。24時間たったら、開きっぱなしのページでも読み直す @type {Map<string, number>} */
+const attempted = new Map();
 /** @type {Record<string, { count: number | null, at: number }> | null} */
 let mem = null;
 /** @type {Promise<Record<string, { count: number | null, at: number }> | null> | null} */
@@ -82,26 +84,26 @@ export async function rememberInfluenceCounts(pairs) {
 /**
  * まだ控えていない人を、空いたときに1人ずつ読む。
  * load は人数か null を返す。undefined は「まだ聞けていない」で、控えにも試みにも残さない。
- * 失敗したらこのページではやり直さない。
+ * 失敗した人は、このページでは24時間やり直さない。
  * @param {unknown} key
  * @param {() => Promise<number | null | undefined>} load
  * @param {{ busy?: () => boolean, later?: boolean }} [opts] later: 話している人が待っていないときだけ読む
  */
 export function scheduleInfluenceRead(key, load, opts = {}) {
   const id = String(key || '');
-  if (!id || attempted.has(id)) return;
+  if (!id) return;
+  if (Date.now() - (attempted.get(id) ?? -Infinity) < INFLUENCE_CACHE_TTL_MS) return;
+  attempted.delete(id);
   const queued = queue.find((job) => job.key === id);
   if (queued) {
     // 後回しで待っていた人が話したら、話している人の扱いにする
     if (queued.later && !opts.later && queue.filter((job) => !job.later).length < QUEUE_MAX) queued.later = false;
     return;
   }
-  if (mem && readInfluenceCount(mem, id, Date.now()) !== undefined) {
-    attempted.add(id);
-    return;
-  }
+  // 控えが新しい人は「読んだ」にしない。このページを見ている間に24時間たったら読み直す
+  if (mem && !influenceReadDue(mem, id, Date.now())) return;
   const later = opts.later === true;
-  if (attempted.size >= INFLUENCE_CACHE_MAX || queue.filter((job) => !!job.later === later).length >= (later ? LATER_MAX : QUEUE_MAX)) {
+  if (queue.filter((job) => !!job.later === later).length >= (later ? LATER_MAX : QUEUE_MAX)) {
     // 同じ人は何度も頼まれる(動画は読み直すたびに全員を頼む)ので、人数で数える
     if (stats.fullKeys.size < 5000) stats.fullKeys.add(id);
     return;
@@ -136,10 +138,14 @@ async function drain() {
       // 同意がまだなら聞きに行かない。同意のあと、次に見かけたときに読む
       const consentStore = storeOrNull();
       if (consentStore && await isRecordingConsentPending((key) => consentStore.get(key)).catch(() => false)) continue;
-      attempted.add(job.key);
+      attempted.set(job.key, Date.now());
+      if (attempted.size > ATTEMPTED_MAX) attempted.delete(/** @type {string} */ (attempted.keys().next().value));
       let map = null;
       try { map = await currentMap(); } catch { map = null; }
-      if (map && readInfluenceCount(map, job.key, Date.now()) !== undefined) continue;
+      if (map && !influenceReadDue(map, job.key, Date.now())) {
+        attempted.delete(job.key);
+        continue;
+      }
       try {
         const count = await job.load();
         if (count === undefined) {
@@ -196,6 +202,7 @@ import { normalizeNicoUserProfileResponse } from '../lib/nicoUserProfileApi.js';
 import { wwUserProfileUrl, followerCountFromWwProfile } from '../lib/whowatch/wwParse.js';
 import { kickChannelApiUrl, parseKickUserProfile } from '../lib/kick/kickApi.js';
 import { isKickSlug } from '../lib/kick/kickChatParse.js';
+import { kkVodPause } from '../lib/kick/kkVodPause.js';
 import { tcUserProfileUrl, supporterCountFromTcProfileHtml } from '../lib/twitcasting/tcPageInfo.js';
 import { isTtUniqueId, ttUserProfileUrl, parseTtUserProfileHtml } from '../lib/tiktok/ttParse.js';
 import { platformFetchTimeoutSignal } from '../lib/platform/fetchTimeout.js';
@@ -246,8 +253,6 @@ export function scheduleWwArchiveCommenterFollowers(authors) {
   }
 }
 
-let kkVodPauseUntil = 0;
-
 /**
  * 2026-12-18: Kick 録画のコメントした人のフォロワー数を、ライブと同じ公開チャンネル API から本人照合のうえ控える。
  * @param {any[]} authors
@@ -265,9 +270,10 @@ export function scheduleKkVodCommenterFollowers(authors) {
     const key = influenceCacheKey('kk', `@${slug}`);
     if (!key) continue;
     scheduleInfluenceRead(key, async () => {
-      if (Date.now() < kkVodPauseUntil) return undefined;
+      if (kkVodPause.active(Date.now())) return undefined;
       const url = kickChannelApiUrl(slug);
       if (!url) return null;
+      const askedAt = Date.now();
       const res = await fetch(url, {
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -275,10 +281,11 @@ export function scheduleKkVodCommenterFollowers(authors) {
       });
       if (res.status === 404) return null;
       if (res.status === 429) {
-        kkVodPauseUntil = Date.now() + 30_000;
+        kkVodPause.limited(askedAt, Date.now());
         return undefined;
       }
       if (!res.ok) throw new Error(`kk_profile_${res.status}`);
+      kkVodPause.succeeded(askedAt);
       const profile = parseKickUserProfile(await res.json(), slug, expectedUid);
       if (!profile.verified) return null;
       if (profile.userId) {

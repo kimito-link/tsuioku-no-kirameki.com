@@ -15,6 +15,8 @@
  *   ★ニコニコのログイン情報はどこにも無い。投稿するのは PC のブラウザ(ログイン済み)のコメント欄。
  *   ★投稿用の鍵そのものは保存しない(sha256 だけ)。閲覧URL(?v=)を知っているだけでは送れない。
  *   ★本文は待ち行列に最長60秒しか置かない(PC が受け取ったら消える)。状態は本文なしで10分。
+ *   ★同じ番号(id)の送り直しは10分の間は二度預けない(post:dup:)。投稿できなかったもの(保存先の失敗・
+ *     429・時間切れ・PC の failed)は1日の上限に数えない。
  *   判定・キー名は src/lib/phonePost.js(純関数)。
  */
 
@@ -90,6 +92,39 @@ export async function authenticatePoster(headers) {
   return isValidViewToken(token) ? token : null;
 }
 
+/**
+ * 数えた1回分を戻す(投稿できなかったものは回数制限に数えない)。0 より下には下げない。
+ * 戻せなくても受け口は止めない(上限が1回分きびしくなるだけ)。
+ */
+async function refundCount(key) {
+  try {
+    if ((Number(await upstash(['GET', key])) || 0) > 0) await upstash(['DECR', key]);
+  } catch {
+    /* no-op */
+  }
+}
+
+/** 「もう預かった」印を外す(預からなかった=同じ番号で送り直せるように)。 */
+async function releaseDup(dupKey) {
+  try {
+    await upstash(['DEL', dupKey]);
+  } catch {
+    /* 外せなくても印は状態と同じ10分で消える */
+  }
+}
+
+/** PC が投稿できなかった1件を、1日の上限から戻す。預かっていて、まだ結果が出ていないものだけ(1件1回)。 */
+async function refundFailedAck(token, id, nowMs) {
+  try {
+    const prev = await upstash(['HGET', phonePostKeys.states(token), id]);
+    if (prev !== 'taken' && prev !== 'queued') return;
+    const at = Number(await upstash(['GET', phonePostKeys.dup(token, id)])) || nowMs;
+    await refundCount(phonePostKeys.daily(token, at));
+  } catch {
+    /* 戻せなくても結果は記録する */
+  }
+}
+
 async function setState(token, id, value) {
   await upstash(['HSET', phonePostKeys.states(token), id, value]);
   await upstash(['EXPIRE', phonePostKeys.states(token), String(PHONE_POST_STATE_TTL_SEC)]);
@@ -128,19 +163,22 @@ async function handleOwner(req, res, action) {
     await upstash(['SET', phonePostKeys.pcSeen(token), String(nowMs), 'EX', '300']);
     const raw = await upstash(['LPOP', phonePostKeys.queue(token), String(PHONE_POST_PULL_BATCH)]);
     const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+    // LPOP 後は取り直せない。状態や入力中の印が読めなくても、取り出した本文は PC へ渡す。
+    const record = (id, state) => setState(token, id, state).catch(() => logPost('pull_state_failed'));
     const items = [];
     for (const r of list) {
       const item = parsePhonePostItem(r);
       if (!item) continue;
       if (isPhonePostStale(item, nowMs)) {
         // 遅れて流すと場違いになる=投稿しない。スマホには「届かなかった」と返す。
-        await setState(token, item.id, encodeFailedState('failed', 'stale'));
+        await record(item.id, encodeFailedState('failed', 'stale'));
+        await refundCount(phonePostKeys.daily(token, item.at));
         continue;
       }
-      await setState(token, item.id, 'taken');
+      await record(item.id, 'taken');
       items.push(item);
     }
-    const active = Boolean(await upstash(['EXISTS', phonePostKeys.active(token)]));
+    const active = Boolean(await upstash(['EXISTS', phonePostKeys.active(token)]).catch(() => false));
     if (items.length) logPost('pulled');
     res.status(200).json({ ok: true, items, active });
     return;
@@ -152,6 +190,7 @@ async function handleOwner(req, res, action) {
       res.status(400).json({ ok: false, error: 'bad body' });
       return;
     }
+    if (body.state === 'failed') await refundFailedAck(token, body.id, nowMs);
     await setState(token, body.id, body.state === 'sent' ? 'sent' : encodeFailedState('failed', String(body.reason || '')));
     logPost(`ack_${body.state}`);
     res.status(200).json({ ok: true });
@@ -177,22 +216,55 @@ async function handlePosterPost(req, res) {
     return;
   }
   const nowMs = Date.now();
-  const verdict = phonePostRateVerdict({
-    windowCount: await incrWithExpiry(phonePostKeys.rate(token, nowMs), PHONE_POST_WINDOW_SEC * 2),
-    dailyCount: await incrWithExpiry(phonePostKeys.daily(token, nowMs), 2 * 24 * 60 * 60)
-  });
+  // 同じ番号の送り直し(通信が切れて答えが届かなかった等)は、二度預けない・二度数えない。前と同じ答えを返す。
+  //   SET NX なので、同時に2本届いても預かるのは1本だけ。
+  const dupKey = phonePostKeys.dup(token, body.id);
+  const claimed = await upstash(['SET', dupKey, String(nowMs), 'NX', 'EX', String(PHONE_POST_STATE_TTL_SEC)]);
+  if (claimed !== 'OK') {
+    const prevAt = Number(await upstash(['GET', dupKey])) || nowMs;
+    logPost('post_duplicate');
+    res.status(200).json({ ok: true, at: prevAt });
+    return;
+  }
+  const rateKey = phonePostKeys.rate(token, nowMs);
+  const dayKey = phonePostKeys.daily(token, nowMs);
+  let countedWindow = false;
+  let countedDay = false;
+  let verdict;
+  try {
+    const windowCount = await incrWithExpiry(rateKey, PHONE_POST_WINDOW_SEC * 2);
+    countedWindow = true;
+    const dailyCount = await incrWithExpiry(dayKey, 2 * 24 * 60 * 60);
+    countedDay = true;
+    verdict = phonePostRateVerdict({ windowCount, dailyCount });
+    if (verdict.allow) {
+      await upstash(['RPUSH', phonePostKeys.queue(token), JSON.stringify({ id: body.id, text, lv, at: nowMs })]);
+    }
+  } catch (err) {
+    // 預けられなかった=数えない・同じ番号で送り直せるようにする。
+    if (countedWindow) await refundCount(rateKey);
+    if (countedDay) await refundCount(dayKey);
+    await releaseDup(dupKey);
+    throw err;
+  }
   if (!verdict.allow) {
+    // 断った分は1日の上限に数えない(20秒の枠は、連打が続く間は断り続けるためそのまま)。
+    await refundCount(dayKey);
+    await releaseDup(dupKey);
     logPost(verdict.reason);
     res.setHeader('Retry-After', String(PHONE_POST_WINDOW_SEC));
     res.status(429).json({ ok: false, error: verdict.reason });
     return;
   }
-  const item = JSON.stringify({ id: body.id, text, lv, at: nowMs });
-  await upstash(['RPUSH', phonePostKeys.queue(token), item]);
-  // 待ち行列ごと短い寿命にする(PC が来なければ本文は自然に消える)。
-  await upstash(['EXPIRE', phonePostKeys.queue(token), String(Math.ceil(PHONE_POST_STALE_MS / 1000) * 2)]);
-  await upstash(['SET', phonePostKeys.active(token), '1', 'EX', String(PHONE_POST_ACTIVE_TTL_SEC)]);
-  await setState(token, body.id, 'queued');
+  // ここから先は待ち行列に入った後。失敗しても「預かった」と答える(500 を返すと送り直しで二重になる)。
+  try {
+    // 待ち行列ごと短い寿命にする(PC が来なければ本文は自然に消える)。
+    await upstash(['EXPIRE', phonePostKeys.queue(token), String(Math.ceil(PHONE_POST_STALE_MS / 1000) * 2)]);
+    await upstash(['SET', phonePostKeys.active(token), '1', 'EX', String(PHONE_POST_ACTIVE_TTL_SEC)]);
+    await setState(token, body.id, 'queued');
+  } catch {
+    logPost('queued_partial');
+  }
   logPost('queued');
   res.status(200).json({ ok: true, at: nowMs });
 }

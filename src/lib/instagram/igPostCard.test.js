@@ -11,7 +11,7 @@ import { vodPageHrefFromPageKey, vodWatchPageFromUrl } from '../videoWatch/vodWa
 import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
 import { videoGridEmptyHint } from '../videoVenueGrid.js';
 import { influenceKeysForPerson } from '../influentialViewer.js';
-import { igMediaIdFromShortcode } from './igParse.js';
+import { igMediaIdFromShortcode, igPostsIn } from './igParse.js';
 
 const CODE = 'DSampleAb1_';
 const URL_ = `https://www.instagram.com/p/${CODE}/`;
@@ -61,6 +61,31 @@ it('コメントがまだ無いとき、本当の理由だけを言う', () => {
   expect(cardOf([], null).card).toMatchObject({ title: '', viewCount: null });
 });
 
+it('投稿した人がコメントをオフにしている投稿では「まだ」と言わず、オフだと言う', () => {
+  const [off] = igPostsIn({ code: CODE, pk: post.mediaId, comment_count: 0, comments_disabled: true, user: { username: 'owner.san' } });
+  const [on] = igPostsIn({ code: CODE, pk: post.mediaId, comment_count: 0, comments_disabled: null, user: { username: 'owner.san' } });
+  expect(vodVideoWatchCardInnerHtml(cardOf([], on).card)).toContain('まだコメントがありません');
+  for (const url of [URL_, `https://www.instagram.com/reels/${CODE}/`]) {
+    const card = { ...cardOf([], off, url).card, commentFeed: { loaded: 0, auto: false, hasMore: false, error: 'comments-off' } };
+    const html = vodVideoWatchCardInnerHtml(card);
+    expect(html).not.toMatch(/まだコメントがありません|待っていると|data-open-comments|もう一度読む/);
+    expect(videoRecordedHowTo(card, 0)).toBe('コメントはオフになっています');
+    expect(videoLoadState(card).label).toBe('');
+  }
+});
+
+it('前に開いたときの「まだコメントがありません」を、オフだと分かったあとに残さない', () => {
+  const page = vodWatchPageFromUrl(URL_);
+  const observe = (igPost) => {
+    const read = readVodWatchDom(/** @type {any} */ ({ location: { href: URL_ } }), page, { igRows: [], igPost });
+    return buildVodVideoWatchCardModel({ ...read, platform: 'instagram', videoId: page.videoId, pageKey: page.pageKey, videoAuthors: read.authors });
+  };
+  const before = accumulatedVideoCard(null, observe({ ...post, comments: 0 }), [], 'vrec:x');
+  expect(before.emptyHint).toContain('まだコメントがありません');
+  const after = accumulatedVideoCard(before, observe({ ...post, comments: 0, commentsOff: true }), [], 'vrec:x');
+  expect(videoGridEmptyHint(after)).not.toContain('まだコメントがありません');
+});
+
 it('続きは自動で読まないので、待っていれば増えるとは言わない', () => {
   const feed = (hasMore) => ({ platform: 'instagram', commentFeed: { loaded: 15, hasMore, done: !hasMore, auto: false } });
   expect(videoRecordedHowTo(feed(true), 15)).toBe('会場の「続きを見る」で増える');
@@ -94,8 +119,8 @@ it('投稿者の顔の住所が長くても切らない(切ると表示できな
   expect(cardOf([comment('18000001', 'aoi.sample', 'いい')], { ...post, avatarUrl }).card.ownerIconUrl).toBe(avatarUrl);
 });
 
-it('人数を取れないサービスなので、影響力の控えを引く鍵を作らない(同じ名前の YouTube の人とも取り違えない)', () => {
-  expect(influenceKeysForPerson({ userId: 'ig:aoi.sample', handle: '@aoi.sample', login: 'aoi.sample' })).toEqual([]);
+it('影響力の控えを引く鍵は Instagram の名前だけ(同じ名前の YouTube の人と取り違えない)', () => {
+  expect(influenceKeysForPerson({ userId: 'ig:aoi.sample', handle: '@aoi.sample', login: 'aoi.sample' })).toEqual(['ig:aoi.sample']);
 });
 
 it('会場の帯も、ページと同じ「いいね」と呼ぶ', () => {
@@ -103,4 +128,12 @@ it('会場の帯も、ページと同じ「いいね」と呼ぶ', () => {
   const label = (/** @type {string} */ id) => venueItemsForPlatform(id, bag)?.find((i) => i.key === 'likes')?.label;
   expect(label('instagram')).toBe('いいね');
   expect(label('youtube')).toBe('高評価');
+});
+
+it('シェアと再投稿の数を出し、読めない Facebook の分は「取りこぼし」に見せない', () => {
+  // 2026-12-29 本物の投稿: コメント 56 件のうち「Facebookからのコメントが8件あります」
+  const { card } = cardOf([comment('18000001', 'aoi.sample', 'きれい'), comment('18000002', 'ren.sample', 'すてき')], { ...post, comments: 6, shares: 1876, reposts: 44, fbComments: 4 });
+  const done = { ...card, commentFeed: { loaded: 2, done: true, hasMore: false } };
+  expect(videoTopStatsModel(done)?.chips).toEqual(expect.arrayContaining([expect.objectContaining({ label: 'シェア', value: 1876 }), expect.objectContaining({ label: '再投稿', value: 44 })]));
+  expect(videoRecordedHowTo(done, 2)).toBe('残り 4 件は Facebook のコメントです');
 });

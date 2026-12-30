@@ -33,6 +33,19 @@ describe('storyUserLaneMetaLines', () => {
     expect(storyUserLaneMetaLines({ userId: 'sup:wis', nickname: '' }, '', '')).toEqual({ idLine: '', nameLine: 'wis' });
   });
 
+  it.each([
+    ['tt:3888su', 'e.s.d.3888', '@3888su', 'e.s.d.3888'],
+    ['tt:make_some_noise_700', 'は るじ', '@make_some_noise_700', 'は るじ'],
+    ['kk:@fan-1', 'Fan1', '@fan-1', 'Fan1'],
+    ['tc:aqua2207', 'あくあ', '@aqua2207', 'あくあ'],
+    ['mx:12345', 'みく', '', 'みく'],
+    ['tw:998877', 'ながお', '', 'ながお'],
+    ['tt:3888su', '', '@3888su', '@3888su'],
+    ['sr:55', '', '', '名前未取得'],
+  ])('ニコ生以外の人の鍵 %s は、頭の印を出さず公開のハンドルだけを出す', (userId, nickname, idLine, nameLine) => {
+    expect(storyUserLaneMetaLines({ userId, nickname }, 'https://example.com/a.jpg', '')).toEqual({ idLine, nameLine });
+  });
+
   it('匿名スタイルの userId → compact ID + 匿名ニックネームフォールバック', () => {
     const r = storyUserLaneMetaLines({ userId: 'a:anon123', nickname: '' }, '', '');
     // idLine/nameLine は空でも '—' で埋まる

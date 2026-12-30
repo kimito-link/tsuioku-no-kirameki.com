@@ -3,8 +3,41 @@
  */
 
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
-import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
 import { isViewerCommentRow } from './viewerCommentPace.js';
+import { createAppendOnlyRowsFold } from './appendOnlyRowsFold.js';
+
+/** 大きな記録で使う控えの下限(小さい配信は毎回数える)。 */
+const COMMENTERS_FOLD_MIN_ROWS = 5000;
+
+/**
+ * 1行を集計に足す。
+ * @param {{ total: number, noId: number, ids: Set<string>, avatars: Set<string> }} st
+ * @param {any} row
+ */
+function addCommenterRow(st, row) {
+  if (!isViewerCommentRow(row)) return;
+  st.total += 1;
+  const uid = normalizedUserIdFromRow(row);
+  if (!uid) st.noId += 1;
+  else st.ids.add(uid);
+  const av = String(row.avatarUrl || '').trim();
+  if (isHttpOrHttpsUrl(av)) st.avatars.add(av);
+}
+
+/** @param {string} broadcasterUid 数えない人 */
+function createCommentersFold(broadcasterUid) {
+  return createAppendOnlyRowsFold({
+    init: () => ({ total: 0, noId: 0, ids: /** @type {Set<string>} */ (new Set()), avatars: /** @type {Set<string>} */ (new Set()) }),
+    step: (st, row) => {
+      if (!broadcasterUid || normalizedUserIdFromRow(row) !== broadcasterUid) addCommenterRow(st, row);
+    },
+    minRows: COMMENTERS_FOLD_MIN_ROWS
+  });
+}
+
+/** 配信者が分かった・変わったら作り直す(除く人が変わると全員の数え直しになる)。 */
+let commentersFoldOwner = '';
+let commentersFold = createCommentersFold('');
 
 /**
  * @param {{ userId?: string|null|number, text?: string }|null|undefined} row
@@ -38,28 +71,16 @@ export function normalizedUserIdFromRow(row) {
 export function summarizeRecordedCommenters(rows, opts = {}) {
   const all = Array.isArray(rows) ? rows : [];
   const bUid = String(opts?.broadcasterUserId ?? '').trim();
-  // 配信者不明なら写しを作らない(コメントが多い配信で毎回の描画に全件コピーを足さない)
-  const list = bUid ? excludeBroadcasterFromCommentEntries(/** @type {any[]} */ (all), bUid) : all;
-  let commentsWithoutUserId = 0;
-  const set = new Set();
-  const avatars = new Set();
-  let totalComments = 0;
-  for (const row of list) {
-    if (!isViewerCommentRow(row)) continue;
-    totalComments += 1;
-    const uid = normalizedUserIdFromRow(row);
-    if (!uid) commentsWithoutUserId += 1;
-    else set.add(uid);
-    const av =
-      row && typeof row === 'object'
-        ? String(row.avatarUrl || '').trim()
-        : '';
-    if (isHttpOrHttpsUrl(av)) avatars.add(av);
+  if (bUid !== commentersFoldOwner) {
+    commentersFoldOwner = bUid;
+    commentersFold = createCommentersFold(bUid);
   }
+  // 横の欄は数秒ごとに呼ぶ。増えた行だけ数える(記録10万件で1回ごとに全員を数え直していた・2026-12-27)
+  const st = commentersFold.fold(all);
   return {
-    totalComments,
-    uniqueKnownUserIds: set.size,
-    commentsWithoutUserId,
-    distinctAvatarUrls: avatars.size
+    totalComments: st.total,
+    uniqueKnownUserIds: st.ids.size,
+    commentsWithoutUserId: st.noId,
+    distinctAvatarUrls: st.avatars.size
   };
 }

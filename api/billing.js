@@ -7,7 +7,7 @@
  *   POST /api/billing?action=claim     { sessionId }                  → { code }(支払い直後に1回・証明書は拡張がコードで取る)
  *   POST /api/billing?action=license   x-supporter-code + x-supporter-device → { active, license }(拡張が取り直す・1コード1台=ほかの PC は 409)
  *   POST /api/billing?action=devices_reset x-supporter-code          → { ok }(この PC に移す・30日に1回)
- *   POST /api/billing?action=portal    x-supporter-code               → { url }(解約・一時停止・カード変更)
+ *   POST /api/billing?action=portal    x-supporter-code               → { url }(解約・カード変更)
  *   POST /api/billing?action=webhook   Stripe-Signature + 生の本文     → Stripe からの通知
  *
  *   ★Stripe の鍵(STRIPE_SECRET_KEY など)が無いあいだは 503 を返すだけ=今の利用者に影響なし。

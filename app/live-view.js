@@ -68,6 +68,7 @@ import { buildStatCardsMirrorSignature } from '../src/lib/statCardsMirror.js';
 import { buildChikuranCardModel } from '../src/lib/chikuranCard.js';
 import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js';
 import { phoneFetchErrorText, PHONE_BAD_DATA_TEXT } from '../src/lib/phoneFetchErrorText.js';
+import { createResponseOrder } from '../src/lib/responseOrder.js';
 import { buildChikuranHeaderDom } from '../src/lib/chikuranHeaderDom.js';
 import { anonymousIdenticonDataUrl } from '../src/lib/anonymousIdenticon.js';
 // 公式値レーン(ギフト貢献度ランキング/広告ランキング)を本物の strip 描画で出す。popup と同じ lib を再利用(似せて自作しない)。
@@ -431,7 +432,11 @@ function paintNorthStarContributionMirror(snap) {
     restoreNorthStarMirrorRows(snap, 'contributionRanking').length
       ? restoreNorthStarMirrorRows(snap, 'contributionRanking')
       : (snap && Array.isArray(snap.contributionRanking) && snap.contributionRanking) || null;
-  if (!rows || !rows.length) return; // データ無し=popup の空状態のまま(死にリンクにしない)
+  if (!rows || !rows.length) {
+    // データ無し=popup の空状態のまま(死にリンクにしない)。載っていた人を全員隠したときだけ片づける。
+    if (snap?.lanes?.allHidden?.includes('contributionRanking')) body.replaceChildren();
+    return;
+  }
   try {
     const rooms = officialDomRankingRowsToStripRooms(rows.slice(0, 10), { userKeyKind: 'contrib' });
     renderTopSupportRankStripInto(body, rooms, {
@@ -459,7 +464,10 @@ function paintNorthStarAdMirror(snap) {
   const body = document.getElementById('northStarLaneBody-adRanking');
   if (!body) return;
   const rows = restoreNorthStarMirrorRows(snap, 'adRanking');
-  if (!rows || !rows.length) return; // データ無し=popup の空状態のまま(死にリンクにしない)
+  if (!rows || !rows.length) {
+    if (snap?.lanes?.allHidden?.includes('adRanking')) body.replaceChildren();
+    return;
+  }
   try {
     const adRows = rows.slice(0, 10);
     const rooms = officialDomRankingRowsToStripRooms(adRows, { userKeyKind: 'ad' });
@@ -522,7 +530,10 @@ function paintSupporterRanking(topSupporters) {
   const strip = document.getElementById('topSupportRankStrip');
   if (!strip) return;
   const rows = topSupporters && Array.isArray(topSupporters.rows) ? topSupporters.rows : null;
-  if (!rows || !rows.length) return;
+  if (!rows || !rows.length) {
+    if (topSupporters?.allHidden) strip.replaceChildren(); // 載っていた人を全員隠した
+    return;
+  }
   try {
     const rooms = rows
       .map((r) => ({
@@ -598,7 +609,7 @@ function paintSupportTimelineMirror(snap) {
   const items = restoreTimelineItemsForHtml(snap); // 新しい順(desc)・空行除去済み
   if (!items.length) {
     // データ無し=popup の空文言 paint を上書きしない(死に画面回避・:465 と同流儀)。全部出さない設定になったときだけ空の文へ戻す
-    if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; }
+    if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; delete body.dataset.nlFromMirror; }
     return;
   }
   const sig = `${String(snap?.liveId || '')}|${Number(snap?.capturedAt) || 0}|${items.length}|${String(items[0]?.key || '')}`;
@@ -607,6 +618,7 @@ function paintSupportTimelineMirror(snap) {
   try {
     const now = Date.now();
     body.innerHTML = buildSupportTimelineBodyHtml(items, { defaultAvatar: _STRIP_DEFAULT_THUMB, now });
+    body.dataset.nlFromMirror = '1'; // popup の空の案内で上書きさせない(popup-entry.js の refreshSupportActivityTimeline が見る)
     // ギフト集計メタ(件数/pt/贈り主数)を出す。ギフトが無ければ hidden のまま。
     const meta = document.getElementById('supportTimelineGiftMeta');
     if (meta) {
@@ -669,7 +681,7 @@ function paintGiftHistoryMirror(snap) {
         officialProgramGiftPts: m.officialProgramGiftPts || null,
         ..._stripIo
       });
-    }
+    } else if (snap?.allHidden?.includes('rooms')) body.replaceChildren();
     // (b) 投げ明細テーブルを ③内で組む(サーバー往復はデータのみ=R-1)。空なら host を触らない。
     if (throws && m.ledgerRows.length) {
       throws.innerHTML = buildGiftThrowLedgerTableSectionHtml(m.ledgerRows, {
@@ -881,11 +893,17 @@ function rememberAuthorsAndBlock(jsonBlob) {
   return applyPhoneBlocklist(jsonBlob, readBlocklist());
 }
 
+/** 5秒ごと・画面に戻ったとき・声の待ちの取得が重なっても、遅れて届いた古い鏡で前の配信へ戻さない。 */
+const _snapshotOrder = createResponseOrder();
+
 async function fetchSnapshot(token) {
+  const no = _snapshotOrder.begin();
   if (_demo) return rememberAuthorsAndBlock(await _demo.snapshot());
   /** @type {Record<string, string>} */
   const headers = _lastEtag && _latestSnapshot ? { 'If-None-Match': _lastEtag } : {};
   const res = await fetch(`/api/status?v=${encodeURIComponent(token)}`, { cache: 'no-store', headers });
+  const json = res.ok ? await res.json() : null;
+  if (!_snapshotOrder.accept(no)) return null;
   if (res.status === 304) return SNAPSHOT_NOT_MODIFIED;
   if (res.status === 404) {
     showError('まだデータがありません。PC の拡張で「📱 スマホへ送信」を押してください。');
@@ -895,7 +913,6 @@ async function fetchSnapshot(token) {
     showError(phoneFetchErrorText(res.status));
     return null;
   }
-  const json = await res.json();
   const data = json?.data;
   if (!data || typeof data !== 'object') {
     showError(PHONE_BAD_DATA_TEXT);
@@ -933,7 +950,14 @@ async function bootWithSnapshot(token) {
         const block = {
           getRows: () => restoreCommentTimelineRows((_latestSnapshot && _latestSnapshot.commentTimelineMirror) || null),
           // 隠す人が変わったら、取り直して塗り直す(同じ版でも 304 にしない)。
-          onChange: () => { _lastEtag = ''; _realtimeRows = []; refresh(token).catch(() => {}); }
+          onChange: () => {
+            _lastEtag = '';
+            _realtimeRows = [];
+            // 圏外でもその場で消す。取り直しは、隠すのをやめた人を戻すために要る。
+            _latestSnapshot = applyPhoneBlocklist(_latestSnapshot, readBlocklist());
+            forcePaintAllMirrors();
+            refresh(token).catch(() => {});
+          }
         };
         mountPhoneBlockUi(block);
         _venue.setInfo({ onBlock: () => openPhoneBlockSheet(block) });
@@ -1213,6 +1237,7 @@ function bootstrap() {
   });
   // 「Failed to fetch」のような英語は出さない。取り直しは下の周期が続け、届けば幕が消える。
   bootWithSnapshot(token).catch(() => {
+    if (_bootStarted) return; // 重なった取り直しが先に届いて、もう映っている
     showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');
   });
   startPolling(token);

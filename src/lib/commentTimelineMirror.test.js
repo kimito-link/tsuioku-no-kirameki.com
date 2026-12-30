@@ -61,6 +61,18 @@ describe('buildCommentTimelineMirrorSnapshot', () => {
     expect(snap.totalSeen).toBe(100);
   });
 
+  it('時刻順でない大きな記録でも、全部を並べ替えたときと同じ60件になる(増えたあとも・同じ時刻が混ざっても)', () => {
+    const rows = Array.from({ length: 6000 }, (_, i) => cmt(NOW + ((i * 7919) % 1500) * 1000, `c${i}`));
+    const gifts = [{ kind: 'gift', at: NOW + 1499_500, itemName: 'g', point: 10, userId: 'g1', nickname: 'おくった人' }];
+    const expected = (list) => [...list.map((r) => ({ at: r.at, text: r.text })), { at: gifts[0].at, text: '' }]
+      .map((r, i) => ({ ...r, i })).sort((a, b) => a.at - b.at || a.i - b.i).slice(-TIMELINE_MIRROR_CAP).map((r) => r.text);
+    for (const list of [rows, [...rows, cmt(NOW + 1499_000, 'new1'), cmt(NOW + 3, 'old')]]) {
+      const snap = buildCommentTimelineMirrorSnapshot({ liveId: 'lv1', comments: list, giftEvents: gifts, capturedAt: NOW });
+      expect(snap.rows.map((r) => r.text)).toEqual(expected(list));
+      expect(snap.totalSeen).toBe(list.length + 1);
+    }
+  });
+
   it('resolveName/resolveAvatar で既解決の値を使う(新規名寄せしない)', () => {
     const comments = [cmt(NOW, 'hi', '', '', 'u9')];
     const snap = buildCommentTimelineMirrorSnapshot({

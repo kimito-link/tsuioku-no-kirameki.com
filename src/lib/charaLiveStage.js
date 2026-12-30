@@ -162,6 +162,39 @@ export function charaLiveStageCss() {
   bottom: auto;
   align-items: flex-start;
 }
+/* ニコ生以外: 画面の右上にはログインや投稿者の名前があるので、会場の箱のすぐ上に立つ。箱を動かすと付いてくる */
+.nlsb-seating { anchor-name: --nlsb-dock; }
+.nlcl-stage[data-placement="top"][data-over="dock"] {
+  position-anchor: --nlsb-dock;
+  top: auto;
+  /* 右はチャット欄や「フォローする」に乗るので、中央に立つ */
+  right: calc(anchor(center) - 106px);
+  bottom: calc(anchor(top) + 4px);
+  /* 箱の上には PICK UP やメニューも出る。その裏に回る */
+  z-index: 0;
+  /* 箱を画面の上まで運んで上に立てなくなったら、箱の下へ */
+  position-try-fallbacks: --nlcl-under-dock;
+}
+@position-try --nlcl-under-dock {
+  top: calc(anchor(bottom) + 4px);
+  bottom: auto;
+}
+/* 中央がページのボタンに重なるときの立ち位置(選ぶのは charaDockCarry.js) */
+.nlcl-stage[data-placement="top"][data-over="dock"][data-spot="right"] {
+  right: calc(anchor(right) + 12px);
+}
+.nlcl-stage[data-placement="top"][data-over="dock"][data-spot="left"] {
+  left: calc(anchor(left) + 12px);
+  right: auto;
+}
+/* 箱の上が PICK UP でふさがっているとき・箱の下に PICK UP があるとき(決めるのは charaDockCarry.js)。PICK UP が伸びても付いていく */
+.nlsb-pickup { anchor-name: --nlsb-pickup; }
+.nlcl-stage[data-placement="top"][data-over="dock"][data-under] {
+  top: max(anchor(bottom) + 4px, anchor(--nlsb-pickup bottom, 0px) + 24px);
+  bottom: auto;
+  /* ブラウザは前に使った控えの位置(箱のすぐ下)を覚えていて、PICK UP に隠れたまま残る。charaDockCarry.js の inline より強くする */
+  position-try-fallbacks: none !important;
+}
 .nlcl-stage[data-placement="top"] .nlcl-chara {
   width: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
   height: ${CHARA_LIVE_COMPACT_SIZE_PX}px;
@@ -207,6 +240,10 @@ export function charaLiveStageCss() {
   top: calc(100% + 8px);
   bottom: auto;
   transform-origin: 100% 0;
+}
+.nlcl-stage[data-over="dock"] .nlcl-cheer-badge {
+  top: auto;
+  bottom: calc(100% + 8px);
 }
 .nlcl-cheer-badge[hidden] { display: none; }
 @keyframes nlcl-cheer {

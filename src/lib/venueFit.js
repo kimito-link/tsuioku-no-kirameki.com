@@ -61,6 +61,8 @@ export function resolveVenueBoxMaxHeightPx(viewportHeight, baseVh = VENUE_MAX_HE
 
 /** これ以下の幅(px・窓の幅)なら詰めた形。 */
 export const VENUE_FIT_COMPACT_MAX_WIDTH_PX = 800;
+/** 応援者トップの帯に3つ並べられない幅(スマホ) */
+export const VENUE_FIT_PHONE_MAX_WIDTH_PX = 460;
 /** これ以下の高さ(px・窓の高さ)なら詰めた形。 */
 export const VENUE_FIT_COMPACT_MAX_HEIGHT_PX = 720;
 
@@ -265,6 +267,20 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
     color: #f4f6f8;
     font-weight: 500;
   }
+  /* いいねの順の数。影響力の数字と同じ顔の右下 */
+  .nlsb-topbar-likes {
+    position: absolute;
+    top: 32px;
+    right: 4px;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #3c4450;
+    color: #f4f6f8;
+    font-size: 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+  }
   /* 上位3位は金・銀・銅の縁 + 順位バッジ(席と同じ🥇🥈🥉)。静的=ピカピカしない。 */
   .nlsb-topbar-cell[data-venue-rank] .nl-story-userlane-avatar { border-width: 3px; }
   .nlsb-topbar-cell[data-venue-rank='1'] .nl-story-userlane-avatar { border-color: #ffcf5a; }
@@ -333,6 +349,42 @@ export const VENUE_FIT_CSS = `
     .nlsb-topbar-official {
       max-width: 42%;
       min-width: 0;
+    }
+  }
+  /* 幅が足りないときのイベントの順位は、この配信の順位だけ(上位の一覧まで出すと応援者の顔が1つも残らない)。背の低い窓では一覧も出す。 */
+  @container nlsb-venue (width <= ${VENUE_FIT_COMPACT_MAX_WIDTH_PX}px) {
+    .nlsb-topbar-event {
+      max-width: 34%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .nlsb-topbar-event-self:not([hidden]) + .nlsb-topbar-event-rows {
+      display: none;
+    }
+    .nlsb-topbar-official:has(+ .nlsb-topbar-event:not([hidden])) {
+      min-width: 150px; /* 順位・顔・数の札・点が枠に収まる幅(12/27 実ページ) */
+      max-width: 32%;
+    }
+  }
+  /* スマホの幅では3つ並べると点が枠からはみ出すので、イベントの順位は下の段に全幅で出す(名前まで読める)。 */
+  @container nlsb-venue (width <= ${VENUE_FIT_PHONE_MAX_WIDTH_PX}px) {
+    .nlsb-topbar {
+      flex-wrap: wrap;
+    }
+    .nlsb-topbar-list {
+      flex-basis: 0;
+    }
+    .nlsb-topbar-event {
+      flex: 1 0 100%;
+      max-width: none;
+    }
+    .nlsb-topbar-event-self {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .nlsb-topbar-official:has(+ .nlsb-topbar-event:not([hidden])) {
+      max-width: 42%;
     }
   }
 `;

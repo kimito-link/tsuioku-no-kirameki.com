@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   INFLUENCE_CACHE_TTL_MS,
   INFLUENCE_HIGHLIGHT_MS,
+  INFLUENCE_SHOW_MS,
   applyPopInfluenceLabels,
   followerCountMark,
   formatInfluenceCount,
@@ -9,6 +10,7 @@ import {
   influenceKeysForPerson,
   influenceAnnounceText,
   influenceCacheFresh,
+  influenceReadDue,
   isInfluentialViewer,
   noteInfluenceHighlight,
   planInfluenceReads,
@@ -113,17 +115,25 @@ describe('人数が無い人の一言', () => {
 describe('24時間の控え', () => {
   const now = 1_700_000_000_000;
 
-  it('24時間より新しければ人数を返し、ちょうど24時間で読み直す', () => {
+  it('人数は読んでから30日まで返し、ちょうど24時間で読み直す番になる', () => {
     const map = writeInfluenceCache({}, 'nico:1', 12000, now);
     expect(readInfluenceCount(map, 'nico:1', now)).toBe(12000);
     expect(readInfluenceCount(map, 'nico:1', now + INFLUENCE_CACHE_TTL_MS - 1)).toBe(12000);
-    expect(readInfluenceCount(map, 'nico:1', now + INFLUENCE_CACHE_TTL_MS)).toBeUndefined();
+    expect(influenceReadDue(map, 'nico:1', now + INFLUENCE_CACHE_TTL_MS - 1)).toBe(false);
+    expect(readInfluenceCount(map, 'nico:1', now + INFLUENCE_CACHE_TTL_MS)).toBe(12000);
+    expect(influenceReadDue(map, 'nico:1', now + INFLUENCE_CACHE_TTL_MS)).toBe(true);
+    expect(planInfluenceReads(['nico:1'], map, now + INFLUENCE_CACHE_TTL_MS)).toEqual(['nico:1']);
+    expect(readInfluenceCount(map, 'nico:1', now + INFLUENCE_SHOW_MS - 1)).toBe(12000);
+    expect(readInfluenceCount(map, 'nico:1', now + INFLUENCE_SHOW_MS)).toBeUndefined();
     expect(influenceCacheFresh(map['nico:1'], now + 1000)).toBe(true);
   });
 
   it('無かった人も24時間は読み直さない。壊れた数は人数にしない', () => {
     const map = writeInfluenceCache({}, 'yt:UCownchannelownchannelow', null, now);
     expect(readInfluenceCount(map, 'yt:UCownchannelownchannelow', now)).toBeNull();
+    expect(influenceReadDue(map, 'yt:UCownchannelownchannelow', now)).toBe(false);
+    expect(readInfluenceCount(map, 'yt:UCownchannelownchannelow', now + INFLUENCE_CACHE_TTL_MS)).toBeUndefined();
+    expect(influenceReadDue(map, 'yt:UCownchannelownchannelow', now + INFLUENCE_CACHE_TTL_MS)).toBe(true);
     const bad = writeInfluenceCache({}, 'nico:2', 'たくさん', now);
     expect(bad['nico:2'].count).toBeNull();
   });

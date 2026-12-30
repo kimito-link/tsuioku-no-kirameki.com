@@ -134,11 +134,10 @@ async function saveSnapshot(token, stored) {
   await upstash(['SET', deviceKeys.latest(token), stored, 'EX', String(TTL_SECONDS)]);
   // ★v0.1.1729: 中身のハッシュを別キーに置く=GET が本体を読まずに「変わっていない(304)」を返せる。
   //   失敗しても本体の保存は済んでいる=GET は ETag 無しの 200 に倒れるだけ(取りこぼさない)。
-  try {
-    await upstash(['SET', deviceKeys.etag(token), etagOf(stored), 'EX', String(TTL_SECONDS)]);
-  } catch {
-    /* ETag は最適化。失敗で受け口を止めない */
-  }
+  const key = deviceKeys.etag(token);
+  const saved = await upstash(['SET', key, etagOf(stored), 'EX', String(TTL_SECONDS)]).catch(() => null);
+  // 前の配信の ETag が残ると、その画面を持つスマホに 304 を返し続けてしまう。
+  if (saved !== 'OK') await upstash(['DEL', key]).catch(() => logIngest({}, 'etag_cleanup_failed'));
 }
 
 /**
@@ -165,12 +164,15 @@ async function handleDevicePost(req, res) {
   }
   const nowMs = Date.now();
   const deviceCount = await incrWithExpiry(deviceKeys.deviceQuota(auth.deviceId, nowMs), 2 * 24 * 60 * 60);
-  const globalCount = await incrWithExpiry(deviceKeys.globalQuota(nowMs), 2 * 24 * 60 * 60);
+  const deviceLimit = Number(process.env.DEVICE_DAILY_LIMIT) || undefined;
+  // 自分の上限で断る送信は、全体の残りを減らさない(1台が送り続けても、ほかの人は止まらない)。
+  const deviceOk = quotaVerdict({ deviceCount, deviceLimit, globalCount: 0 }).allow;
+  const globalCount = deviceOk ? await incrWithExpiry(deviceKeys.globalQuota(nowMs), 2 * 24 * 60 * 60) : 0;
   // v0.1.1755: 全体の月の上限(費用の天井)。
-  const monthCount = await incrWithExpiry(deviceKeys.globalMonthQuota(nowMs), MONTH_QUOTA_TTL_SECONDS);
+  const monthCount = deviceOk ? await incrWithExpiry(deviceKeys.globalMonthQuota(nowMs), MONTH_QUOTA_TTL_SECONDS) : 0;
   const verdict = quotaVerdict({
     deviceCount,
-    deviceLimit: Number(process.env.DEVICE_DAILY_LIMIT) || undefined,
+    deviceLimit,
     globalCount,
     globalLimit: Number(process.env.STATUS_GLOBAL_DAILY_LIMIT) || undefined,
     monthCount,
@@ -373,7 +375,7 @@ export default async function handler(req, res) {
       }
       if (req.query?.action === 'voice') {
         if (!fan && (await hasSnapshot(token))) await markVoiceWanted(token);
-        res.status(200).json({ ok: true, clips: await loadVoiceClips(token, req.query?.after) });
+        res.status(200).json({ ok: true, clips: await loadVoiceClips(token, req.query?.after, req.query?.lv) });
         return;
       }
       // ★v0.1.1736: 「いまスマホで開いている」目印を置く(30秒で消える・中身は '1' だけ)。

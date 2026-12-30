@@ -49,13 +49,35 @@ describe('v0.1.2375 TikTok 動画のコメント(一覧の口)', () => {
     expect(urls.length).toBe(3);
   });
 
+  it('コメントの並びが無い返事は読み終わりにせず失敗にし、間をあけて読み直す', async () => {
+    let t = 1_000_000;
+    /** @type {any[]} */
+    const answers = [{ status_code: 2101, status_msg: 'busy' }, page(0, 20, 0)];
+    const feed = createTtVodCommentFeed({ gapMs: 0, now: () => t, fetchJson: async () => answers.shift() });
+    const id = '6718335390845095173';
+    await feed.ensure(id);
+    expect(feed.feedState(id)).toMatchObject({ loaded: 0, done: false, error: 'read_failed' });
+    t += 10_000;
+    await feed.ensure(id);
+    expect(feed.feedState(id)).toMatchObject({ loaded: 20, done: true });
+  });
+
+  it('コメントが0件の動画(comments が null)は、失敗ではなく読み終わり', async () => {
+    const feed = createTtVodCommentFeed({ fetchJson: async () => ({ status_code: 0, comments: null, has_more: 0, cursor: 0, total: 0 }) });
+    const id = '6718335390845095173';
+    await feed.ensure(id);
+    const state = feed.feedState(id);
+    expect(state).toMatchObject({ loaded: 0, done: true });
+    expect(state.error).toBeUndefined();
+  });
+
   it('同じコメントは 2 回数えない・上限で止まる', async () => {
     const feed = createTtVodCommentFeed({ gapMs: 0, maxRows: 30, fetchJson: async () => page(0, 20, 1) });
     const id = '6718335390845095173';
     await feed.ensure(id);
-    await feed.more(id); // カーソルが進まないので終わり
+    await feed.more(id); // 続きがあると言うのにカーソルが進まない: 止めるが、読み終わりとは言わない
     expect(feed.rows(id).length).toBe(20);
-    expect(feed.feedState(id).done).toBe(true);
+    expect(feed.feedState(id)).toMatchObject({ done: false, error: 'read_failed' });
   });
 
   it('読めた行は会場・横の欄の人(本文つき)になる', () => {

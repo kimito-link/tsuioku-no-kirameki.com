@@ -17,10 +17,10 @@ function watchData({ loggedIn = true, premium = true, channel = false } = {}) {
 }
 
 /** main は no 1..1000(1 秒に 1 件)、easy は no 1..10。when より前の新しい方から max 件 */
-function fakeServer({ data = watchData(), errorCode = '' } = {}) {
+function fakeServer({ data = watchData(), errorCode = '', mainCount = 1000 } = {}) {
   const calls = [];
   const all = {
-    main: Array.from({ length: 1000 }, (_, i) => ({ no: i + 1, userId: `u${i % 37}`, body: `c${i + 1}`, postedAt: new Date(T0 + (i + 1) * 1000).toISOString(), vposMs: 0 })),
+    main: Array.from({ length: mainCount }, (_, i) => ({ no: i + 1, userId: `u${i % 37}`, body: `c${i + 1}`, postedAt: new Date(T0 + (i + 1) * 1000).toISOString(), vposMs: 0 })),
     easy: Array.from({ length: 10 }, (_, i) => ({ no: i + 1, userId: 'e', body: `e${i + 1}`, postedAt: new Date(T0 + (i + 1) * 1000).toISOString() })),
   };
   return {
@@ -68,6 +68,47 @@ describe('nicoVideoCommentWalk(過去ログを時刻をさかのぼって読む)
     // 1 回の合図で 1 回だけ(視聴データ 1 回 + main 2 回 + easy 1 回)
     expect(srv.calls.filter((c) => c.url.includes('/v1/threads')).length).toBeLessThanOrEqual(6);
     expect(srv.calls[1].body.additionals.when).toBe(Math.floor((T0 + 2_000_000) / 1000));
+  });
+
+  it('最初の500件がすべて記録済みでも、直前の秒のコメントを飛ばさない', async () => {
+    const srv = fakeServer();
+    const walk = createNicoVideoCommentWalk({ fetchJson: srv.fetchJson, now: () => T0 + 2_000_000 });
+    const pageRows = Array.from({ length: 500 }, (_, i) => ({ fork: 'main', no: 501 + i, postedAtMs: T0 + (501 + i) * 1000 }));
+    for (let i = 0; i < 8 && walk.feedState('sm1', pageRows.length).hasMore; i += 1) await walk.more('sm1', pageRows);
+    const main = walk.rows('sm1').filter((r) => r.fork === 'main');
+    expect(main.map((r) => r.no)).toContain(500);
+    expect(main).toHaveLength(500);
+    expect(walk.feedState('sm1', 500)).toMatchObject({ loaded: 1010, done: true });
+  });
+
+  it('記録済みのページが続いても、時刻が進む間は古いコメントを探す', async () => {
+    const srv = fakeServer({ mainCount: 1100 });
+    const walk = createNicoVideoCommentWalk({ fetchJson: srv.fetchJson, now: () => T0 + 2_000_000 });
+    const pageRows = Array.from({ length: 1001 }, (_, i) => ({ fork: 'main', no: i + 100, postedAtMs: T0 + (i + 100) * 1000 }));
+    for (let i = 0; i < 8 && walk.feedState('sm1', pageRows.length).hasMore; i += 1) await walk.more('sm1', pageRows);
+    expect(walk.rows('sm1').filter((r) => r.fork === 'main')).toHaveLength(99);
+  });
+
+  it.each([
+    ['スレッドなし', { data: { threads: [] } }],
+    ['別のスレッド', { data: { threads: [{ id: '9', fork: 'main', comments: [] }] } }],
+    ['コメント欄が配列でない', { data: { threads: [{ id: '2', fork: 'main', comments: {} }] } }],
+    ['全行が読めない', { data: { threads: [{ id: '2', fork: 'main', comments: [null] }] } }],
+  ])('過去ログの応答異常（%s）を完了扱いせず同じ位置から読み直せる', async (_, json) => {
+    const srv = fakeServer();
+    let broken = false;
+    const walk = createNicoVideoCommentWalk({
+      fetchJson: async (url, init) => broken ? { status: 200, json } : srv.fetchJson(url, init),
+      now: () => T0 + 2_000_000,
+    });
+    await walk.more('sm1', []);
+    broken = true;
+    await walk.more('sm1', []);
+    expect(walk.feedState('sm1', 0)).toMatchObject({ loaded: 500, hasMore: true, done: false, error: 'failed' });
+    broken = false;
+    walk.clearFailure('sm1');
+    await walk.more('sm1', []);
+    expect(walk.rows('sm1').filter((r) => r.fork === 'main')).toHaveLength(999);
   });
 
   it('ページの行が飛び飛び(新しい側と古い側)でも、間を読み飛ばさない', async () => {
@@ -125,13 +166,30 @@ describe('ログインしていないときの本物の応答(2026-12-22 sm9 で
     await walk.more('sm9', []);
     expect(walk.feedState('sm9', 5).error).toBe('failed');
   });
+
+  it('途中で失敗しても続きは残っている。「もう一度読む」で鍵から取り直して読める', async () => {
+    const server = fakeServer();
+    let down = false;
+    const walk = createNicoVideoCommentWalk({ fetchJson: async (url, init) => (down ? { status: 500, json: null } : server.fetchJson(url, init)), now: () => T0 + 2_000_000 });
+    await walk.more('sm1', []);
+    const before = walk.feedState('sm1', 0);
+    down = true;
+    await walk.more('sm1', []);
+    expect(walk.feedState('sm1', 0)).toMatchObject({ error: 'failed', hasMore: true, loaded: before.loaded });
+    down = false;
+    expect(await walk.more('sm1', [])).toBe(false); // 自動では読み直さない
+    walk.clearFailure('sm1');
+    await walk.more('sm1', []);
+    expect(walk.feedState('sm1', 0).error).toBeUndefined();
+    expect(walk.feedState('sm1', 0).loaded).toBeGreaterThan(before.loaded);
+  });
 });
 
 describe('記録の札の一言(全サービス共通の commentFeed)', () => {
   it('ニコ動も読み込み中・最後まで・ログインの壁を言う', () => {
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { loading: true } }, 10)).toBe('続きを読み込み中…');
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { done: true } }, 10)).toBe('最後まで読み込み済み');
-    expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { done: true }, facts: { commentTotal: 20 } }, 10)).toBe('一覧の最後まで読み込み済み');
+    expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { done: true }, facts: { commentTotal: 20 } }, 10)).toBe('残り 10 件はページに出ていません');
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { error: 'login' } }, 10)).toBe('ログインすると古いコメントも読めます');
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { error: 'premium' } }, 10)).toBe('古いコメントはプレミアム会員だけ読めます');
     expect(videoRecordedHowTo({ platform: 'niconico' }, 10)).toBe('ニコニコ動画が返すのはここまでです');

@@ -203,9 +203,15 @@ const TW_LATE_ICONS_KEY = 'yt_tw_icons';
 const lateWanted = new Set();
 const iconSaver = createLiveIconSaver(TW_LATE_ICONS_KEY, () => isExtensionContextAlive());
 
+/** 聞くのに失敗した人 → その時刻。次に誰かの顔を聞くとき一緒に聞き直す(本人がもう書かなくても顔が出る) @type {Map<string, number>} */
+const iconFailedAt = new Map();
+const ICON_RETRY_MS = 10_000;
+
 /** @param {string[]} logins */
 async function lookupIcons(logins) {
-  await Promise.all(chunkTwLogins(logins).map(askIcons));
+  const again = [...iconFailedAt].filter(([, at]) => Date.now() - at >= ICON_RETRY_MS).map(([l]) => l);
+  for (const l of again) iconFailedAt.delete(l);
+  await Promise.all(chunkTwLogins([...new Set([...logins, ...again])]).map(askIcons));
 }
 
 /** @param {string[]} logins 100人まで */
@@ -224,9 +230,7 @@ async function askIcons(logins) {
       if (row.login) influencePairs.push({ key: `tw:@${row.login}`, count: row.count });
     }
     // 聞いたのに返ってこなかった人(退会・停止)は、人数が無いと控える(取りに行けていない顔と分ける)
-    if (bundle.answered) {
-      for (const l of bundle.logins) if (!bundle.followers.has(l)) influencePairs.push({ key: `tw:@${l}`, count: null });
-    }
+    for (const l of bundle.logins) if (!bundle.followers.has(l)) influencePairs.push({ key: `tw:@${l}`, count: null });
     if (influencePairs.length) void rememberInfluenceCounts(influencePairs);
     for (const l of q.logins) {
       const url = found.get(l) || '';
@@ -238,7 +242,7 @@ async function askIcons(logins) {
     }
   } catch {
     diag.gqlFail += 1;
-    // 取れなかった人は次の発言でもう一度聞く(iconByLogin に入れない)
+    for (const l of q.logins) iconFailedAt.set(l, Date.now());
   } finally {
     for (const l of q.logins) iconPending.delete(l);
     if (iconByLogin.size > 20000) iconByLogin.clear();

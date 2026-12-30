@@ -29,6 +29,8 @@
  */
 
 import { giftBreakdownFromKokenJson } from '../src/lib/giftBreakdown.js';
+import { extractEmbeddedData } from '../src/lib/nicoliveRankingPick.js';
+import { pickProgramStatus } from '../src/lib/embeddedDataExtract.js';
 import { freshGifts, giftSightingsOf, mergeNewGifts, NEW_GIFT_DAYS } from '../src/lib/newGifts.js';
 import { buildKokenGiftHistoryUrl, isLikelyKokenGiftHistoryShape } from '../src/lib/kokenGiftHistoryApi.js';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
@@ -127,7 +129,7 @@ const SUPPLIER_TYPE_RE = /supplierType&quot;:&quot;([a-z]+)/;
 /** ランキングHTMLから拾う lv の形。 */
 const LV_RE = /lv\d{6,15}/g;
 /** watch ページの埋め込み JSON は HTML エスケープされている(&quot;)。素の "status" では見つからない。 */
-const ON_AIR_RE = /status&quot;:&quot;ON_AIR&quot;/;
+const FLAT_STATUS_RE = /data-props="\{&quot;status&quot;:&quot;([A-Z_]+)&quot;/;
 /** 番組名。★watch ページは放送中判定で既に取っているので【追加リクエストは増えない】。 */
 const OG_TITLE_RE = /<meta property="og:title" content="([^"]*)"/;
 /**
@@ -287,9 +289,16 @@ async function probeWatchPage(lv) {
     return mm ? Number(mm[1]) || 0 : 0;
   };
   const st = html.match(SUPPLIER_TYPE_RE);
+  // 関連番組の status は使わない。番組情報が data-props 直下にある形式も読む。
+  const props = extractEmbeddedData(html);
+  const status = props
+    ? pickProgramStatus(props) || pickProgramStatus({ program: props })
+    : html.match(FLAT_STATUS_RE)?.[1];
   return {
     fetched: true,
-    onAir: ON_AIR_RE.test(html),
+    onAir: status === 'ON_AIR',
+    // 予約中(RELEASED)なども状態は読めている。読めないときだけ '' にして、終了と取り違えない。
+    status: status || '',
     // ★'user' 以外(channel 等)は TV番組・公式番組なので落とす。取れなければ落とす(fail-closed)。
     isUserBroadcast: !!st && st[1] === 'user',
     title,
@@ -356,6 +365,7 @@ export async function collectSingle(lv) {
   if (!meta.fetched) return { ok: false, code: 502, error: 'watch page unavailable' };
   // ★HTML は取れたのに番組の形が読めない=番組が無い(か、仕様変更)。空の行は出さない。
   if (!meta.title && !meta.streamer.id && !meta.beginTime) return { ok: false, code: 404, error: 'program not found' };
+  if (!meta.status) return { ok: false, code: 502, error: 'program status unavailable' };
   const live = await collectOne(lv, meta, true);
   return { ok: true, live: { ...live, onAir: !!meta.onAir, isUserBroadcast: !!meta.isUserBroadcast } };
 }
@@ -515,7 +525,8 @@ function nonNegInt(v) {
 function sanitizeCommentEntry(v) {
   if (!v || typeof v !== 'object') return null;
   const src = /** @type {any} */ (v);
-  const rankersIn = Array.isArray(src.rankers) ? src.rankers.slice(0, COMMENT_RANKERS_MAX) : [];
+  if (!Array.isArray(src.rankers)) return null;
+  const rankersIn = src.rankers.slice(0, COMMENT_RANKERS_MAX);
   const rankers = [];
   for (const r of rankersIn) {
     if (!r || typeof r !== 'object') continue;
@@ -529,6 +540,7 @@ function sanitizeCommentEntry(v) {
       anon: r.anon === true
     });
   }
+  if (rankersIn.length && !rankers.length) return null;
   // ★(v0.1.2174) 前回の集計から増えたコメント(新しい側だけ数えた件数)。無ければ載せない。
   const recentIn = Array.isArray(src.recent) ? src.recent.slice(0, COMMENT_RANKERS_MAX) : null;
   const recent = [];
@@ -575,7 +587,7 @@ function nonNegIntOrNull(v) {
 function sanitizeStateEntry(v) {
   if (!v || typeof v !== 'object') return null;
   const src = /** @type {any} */ (v);
-  if (!src.uids || typeof src.uids !== 'object') return null;
+  if (!src.uids || typeof src.uids !== 'object' || Array.isArray(src.uids)) return null;
   /** @type {Record<string, object>} */
   const uids = {};
   let n = 0;
@@ -812,11 +824,12 @@ export default async function handler(req, res) {
         return;
       }
       const body = readBody(req);
-      if (!body || typeof body !== 'object' || !body.byLive || typeof body.byLive !== 'object') {
+      if (!body || !Number.isSafeInteger(body.lives) || body.lives < 0 ||
+          !body.byLive || typeof body.byLive !== 'object' || Array.isArray(body.byLive)) {
         res.status(400).json({ ok: false, error: 'bad body' });
         return;
       }
-      const lives = nonNegInt(body.lives);
+      const lives = body.lives;
       const okN = nonNegInt(body.ok_n);
       /** @type {Record<string, object>} */
       const byLive = {};
@@ -946,7 +959,7 @@ export default async function handler(req, res) {
       }
       // ★★空を保存しない。ここが無いと【良いデータを空で上書き】して静かに壊れる。
       //   起きる筋道(実際に再現した): ニコ生がHTMLの埋め込み形式を変える
-      //   → ON_AIR_RE / SUPPLIER_TYPE_RE が全滅 → 全件 onAir:false
+      //   → 番組の状態や配信者の種類が読めない → 全件 onAir:false
       //   → lives:[] のまま ok:true で返り、SET されて TTL 1時間 空になる。
       //   ★しかも HTTP 200 + stored:true なので workflow は緑のまま＝誰も気づかない。
       if (!payload.lives.length) {

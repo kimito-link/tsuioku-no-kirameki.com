@@ -643,7 +643,7 @@ export function aggregateGiftSenderTotals(events) {
   for (const e of events) {
     if (!e || typeof e !== 'object') continue;
     const uid = String(e.userId ?? '').trim();
-    const nick = scrubGiftRankingNickname(String(e.nickname ?? ''));
+    const nick = scrubGiftRankingNickname(String(e.nickname ?? ''), uid);
     // 送信者バケットキー: uid > nickname > '名無し'
     const key = uid || nick || '名無し';
     const point =

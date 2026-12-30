@@ -9,7 +9,7 @@
  *   ボタンと数字は最初から見せる。入りきらない分だけを「メニュー」に入れる。全サービス・ライブと動画で同じ。
  */
 import { setTextWithLoading } from './loadingMark.js';
-import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT } from './voiceLagNotice.js';
+import { VOICE_ENGINE_MISSING_LIGHT_TEXT, VOICE_LIGHT_BLOCKED_TEXT, VOICE_LIGHT_SILENT_TEXT } from './voiceLagNotice.js';
 
 /** 会場の箱がこの幅(px)以下なら、発言欄の右の ギフト・コメント一覧・参加者・診断 をメニューへ入れる。 */
 export const VENUE_MENU_TOOLS_MAX_WIDTH_PX = 1000;
@@ -31,6 +31,7 @@ export function venueControlsFit(width) {
  */
 export function venueVoiceNoteLabel(notes) {
   if (notes.lag === VOICE_LIGHT_BLOCKED_TEXT) return '押すと声が出ます';
+  if (notes.lag === VOICE_LIGHT_SILENT_TEXT) return '声が出ません ?';
   if (notes.lag === VOICE_ENGINE_MISSING_LIGHT_TEXT) return 'PCの声 ?';
   if (notes.loading) return '声の準備中 ?';
   if (notes.error) return '声が出ません ?';

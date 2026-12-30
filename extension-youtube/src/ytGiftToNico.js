@@ -268,9 +268,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
           liveId: lv,
           capturedAt: now,
           source: String(paid.find((e) => e?.ytPlatform)?.ytPlatform || 'youtube'),
-          // ツイキャスの有料アイテム(お茶爆など)はスコアが「✨」で数が出ない=0。いちばん高いギフトの送り主が欄から消えないよう、
-          //   0 の人も送り主として並べる(カードの「0pt」は shim がギフトの名前に直す・ytZeroPtGiftLabel.js)。2026-11-12 PC 実配信で発見
-          keepZeroPointSenders: paid.some((e) => e?.ytPlatform === 'twitcasting'),
+          // YouTube のジュエルのギフト・ツイキャスの有料アイテム(お茶爆など)は金額が出ず 0。送り主も絵も欄から消えないよう、
+          //   0 の行も数える(カードの「0円」は shim がギフトの名前に直す・ytZeroPtGiftLabel.js)
+          keepZeroPointSenders: true,
           history,
           totalCounts: [...byItem.values()].sort((a, b) => b.count - a.count),
           // 毎回記録から作り直す数なので信用してよい印。無いとポップアップが行の数で数え直す(withTrustedGiftItemCounts)

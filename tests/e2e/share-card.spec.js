@@ -110,6 +110,33 @@ for (const [tag, key, url, person] of LIVES) {
   });
 }
 
+for (const early of [true, false]) test(`YouTube のチャンネルの /live: 横の欄を${early ? '記録の前' : '記録の後'}に開いても、記録とシェアが出る`, async ({ context }) => {
+  const { sw, base } = await start(context);
+  const key = 'chanLIVE123';
+  const url = 'https://www.youtube.com/@testchan/live';
+  const tab = await context.newPage();
+  await tab.goto(url);
+  const seed = await context.newPage();
+  await seed.goto(`${base}/yt-comeview.html`);
+  const record = () => seed.evaluate(async ([k, u, items]) => {
+    await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId: k, title: '冬の夜の見本配信', broadcasterName: '見本の配信者', isLive: true, sourceUrl: u } });
+    await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: k, items } });
+  }, /** @type {const} */ ([key, url, [1, 1, 1, 2].map((n, i) => ({ id: `c${i}`, channelId: `UCtestperson00000000000${n}`, name: `見本さん${n}`, text: `こんばんは${i}`, kind: 'text', amount: 0, currency: '', postedAtMs: Date.now() - 9000 + i * 1000, iconUrl: '' }))]));
+  if (!early) await record();
+  await sw.evaluate((u) => chrome.storage.local.set({ yt_last_stream_url: { url: u, key: 'ytlive:@testchan', at: Date.now() } }), url);
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 420, height: 900 });
+  await panel.goto(`${base}/yt-sidepanel.html?inline=1&dock=sidepanel&stream=${encodeURIComponent('yt:ytlive:@testchan')}&site=youtube`);
+  await tab.bringToFront();
+  if (early) {
+    await panel.waitForTimeout(3000);
+    await record();
+  }
+  const { spoken, link } = await share(panel, `yt-channel-live-${early}`, (s) => s.includes('1位 見本さん1 3件'));
+  expect(spoken).toContain('冬の夜の見本配信');
+  expect(link).toBe(`${url} #追憶のきらめき`);
+});
+
 for (const [tag, platform, key, url, storageKey, build] of VIDEOS) {
   test(`${tag}: 題・数字・コメントした人が載る`, async ({ context }) => {
     const { sw, base } = await start(context);
@@ -164,7 +191,13 @@ for (const width of [390, 1280]) test(`ニコニコ生放送(幅${width}): X へ
       if (msg?.type !== 'NLS_CAPTURE_SCREENSHOT') return res;
       shots += 1;
       document.body.dataset.shots = String(shots);
-      if (shots === 1) document.getElementById('watchTitle').textContent = '別の配信';
+      const title = document.getElementById('watchTitle');
+      if (shots === 1) {
+        // 横の欄は2秒以内に題を描き直す。戻されると替わったことにならないので、2回目の撮影まで別の題のままにする
+        const keep = () => { if (shots === 1 && title.textContent !== '別の配信') title.textContent = '別の配信'; };
+        new MutationObserver(keep).observe(title, { childList: true, characterData: true, subtree: true });
+        keep();
+      }
       return res;
     };
   });
@@ -207,17 +240,39 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   expect(asked, '許可の前は読みに行かない').toBe(0);
   // Chrome の確認の窓は試験から押せないので、「許可した」返事だけを代わりに返す
   await panel.evaluate(() => {
-    chrome.permissions.request = async () => true;
+    chrome.permissions.request = async ({ origins }) => {
+      document.body.dataset.asked = origins.join(' ');
+      return true;
+    };
     chrome.permissions.contains = async () => true;
   });
   await panel.locator('#shareCardFacesBtn').click();
   await expect(panel.locator('#shareCardStatus')).toHaveText('本人のアイコンに変えました。');
+  expect(await panel.evaluate(() => document.body.dataset.asked), '頼むのは Twitch の画像置き場だけ').toBe('https://static-cdn.jtvnw.net/*');
   await expect(panel.locator('#shareCardFacesBtn')).toBeHidden();
   expect(asked).toBeGreaterThanOrEqual(1);
   if (process.env.SHARE_SHOTS) await panel.screenshot({ path: `${process.env.SHARE_SHOTS}/faces-after-panel.png` });
 
-  // 名前を載せない設定なら、応援者の画像は読みに行かない(配信者の1枚だけ)
+  // 許可があっても画像が読めなかったら、変えたとは言わない
+  await context.route('https://static-cdn.jtvnw.net/share/p.png', (r) => r.fulfill({ status: 404 }));
+  await panel.evaluate(() => { chrome.permissions.contains = async () => false; });
+  await panel.locator('#shareCardCloseBtn').click();
+  await panel.locator('#shareCardBtn').click();
+  await expect(panel.locator('#shareCardFacesBtn')).toBeVisible();
+  await panel.evaluate(() => { chrome.permissions.contains = async () => true; });
+  await panel.locator('#shareCardFacesBtn').click();
+  await expect(panel.locator('#shareCardStatus')).toHaveText('1人分のアイコンは読めなかったため、名前の1文字目の丸のままです。');
+
+  // 名前を外したら、画像の読み直しを待たずに絵から消える。読み直しが終わるまでは保存・投稿を押せない
+  await panel.evaluate(() => {
+    const real = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function slow() { await new Promise((done) => { setTimeout(done, 2500); }); return real.call(this); };
+  });
   await panel.locator('#shareCardUseNames').uncheck();
+  await expect(panel.locator('#shareCardCanvas')).not.toHaveAttribute('aria-label', /見本さん/, { timeout: 1000 });
+  await expect(panel.locator('#shareCardSaveBtn')).toBeDisabled({ timeout: 1000 });
+  await expect(panel.locator('#shareCardSaveBtn')).toBeEnabled({ timeout: 10_000 });
+  // 名前を載せない設定なら、応援者の画像は読みに行かない(配信者の1枚だけ)
   await panel.locator('#shareCardCloseBtn').click();
   asked = 0;
   await panel.locator('#shareCardBtn').click();

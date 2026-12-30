@@ -9,8 +9,8 @@
 
 /**
  * 声が鳴り始めた1件を、枠の表示関数が受け取れる形にする。本文が空なら出さない。
- * @param {{ text?: unknown, name?: unknown, userId?: unknown, key?: unknown, speaker?: unknown }|null|undefined} speech
- * @returns {{ why: 'spoken', entry: { text: string, name: string, userId: string, key: string, kind: string, speaker: any } }|null}
+ * @param {{ text?: unknown, name?: unknown, userId?: unknown, key?: unknown, speaker?: unknown, segments?: unknown, emotes?: unknown }|null|undefined} speech
+ * @returns {{ why: 'spoken', entry: { text: string, name: string, userId: string, key: string, kind: string, speaker: any, segments?: unknown, emotes?: unknown } }|null}
  */
 export function spokenPickupPicked(speech) {
   const text = String(speech?.text ?? '').replace(/\s+/g, ' ').trim();
@@ -24,7 +24,9 @@ export function spokenPickupPicked(speech) {
       userId: String(speech?.userId ?? '').trim(),
       key: String(speech?.key ?? '').trim(),
       kind: 'comment',
-      speaker
+      speaker,
+      ...(speech?.segments ? { segments: speech.segments } : {}),
+      ...(speech?.emotes ? { emotes: speech.emotes } : {})
     }
   };
 }
@@ -32,10 +34,10 @@ export function spokenPickupPicked(speech) {
 /**
  * もう片方のページ(会場とコメビュ)へ渡す「今鳴っているコメント」。
  * 配信 id が空のときは渡さない(別の配信の枠を書き換えない)。
- * @param {{ text?: unknown, name?: unknown, userId?: unknown, key?: unknown }|null|undefined} speech
+ * @param {{ text?: unknown, name?: unknown, userId?: unknown, key?: unknown, segments?: unknown, emotes?: unknown }|null|undefined} speech
  * @param {unknown} liveId
  * @param {number} at
- * @returns {{ text: string, name: string, userId: string, key: string, liveId: string, at: number }|null}
+ * @returns {{ text: string, name: string, userId: string, key: string, liveId: string, at: number, segments?: unknown, emotes?: unknown }|null}
  */
 export function buildVoiceNowPlaying(speech, liveId, at) {
   const text = String(speech?.text ?? '').replace(/\s+/g, ' ').trim();
@@ -47,7 +49,9 @@ export function buildVoiceNowPlaying(speech, liveId, at) {
     userId: String(speech?.userId ?? '').trim(),
     key: String(speech?.key ?? '').trim(),
     liveId: id,
-    at: Number(at) || 0
+    at: Number(at) || 0,
+    ...(speech?.segments ? { segments: speech.segments } : {}),
+    ...(speech?.emotes ? { emotes: speech.emotes } : {})
   };
 }
 
@@ -58,7 +62,7 @@ export function buildVoiceNowPlaying(speech, liveId, at) {
  * @param {unknown} liveId
  * @param {number} now
  * @param {number} [maxAgeMs]
- * @returns {{ text: string, name: string, userId: string, key: string }|null}
+ * @returns {{ text: string, name: string, userId: string, key: string, segments?: unknown, emotes?: unknown }|null}
  */
 export function acceptVoiceNowPlaying(record, liveId, now, maxAgeMs = 30000) {
   if (!record || typeof record !== 'object') return null;
@@ -73,6 +77,8 @@ export function acceptVoiceNowPlaying(record, liveId, now, maxAgeMs = 30000) {
     text,
     name: String(record.name ?? '').trim(),
     userId: String(record.userId ?? '').trim(),
-    key: String(record.key ?? '').trim()
+    key: String(record.key ?? '').trim(),
+    ...(record.segments ? { segments: record.segments } : {}),
+    ...(record.emotes ? { emotes: record.emotes } : {})
   };
 }

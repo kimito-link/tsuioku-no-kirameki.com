@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   extensionHandScripts,
+  findStrayUnbuilt,
   findUnbuiltEdits,
+  findUncalledExports,
   isGuardedCodePath,
   staleAllowEntries
 } from './unbuilt-edits.mjs';
@@ -35,6 +37,20 @@ describe('どの束にも入らないファイルの書き換えを見つける'
       exists: new Set(['src/lib/a.js', 'src/lib/empty.js', 'src/lib/ok.js'])
     });
     expect(stale.map((s) => s.path).sort()).toEqual(['src/lib/a.js', 'src/lib/empty.js', 'src/lib/gone.js']);
+  });
+
+  it('書き換えていなくても、一覧に無い使われていないファイルは見つける', () => {
+    const all = ['src/lib/a.js', 'src/lib/old.js', 'src/lib/known.js', 'src/lib/registry.js', 'src/lib/old.test.js', 'docs/a.md'];
+    const input = { all, reachable: new Set(['src/lib/a.js']), allow: { 'src/lib/registry.js': 'テストが読む台帳' }, known: ['src/lib/known.js'] };
+    expect(findStrayUnbuilt(input)).toEqual(['src/lib/old.js']);
+  });
+
+  it('テストしか呼ばない export 関数を見つける(説明文に名前があるだけでは使っていることにしない)', () => {
+    const uncalled = findUncalledExports({
+      'src/lib/a.js': 'export function used() {}\n/** onlyTest の説明 */\nexport async function onlyTest() {}\n// onlyTest\nexport function clearForTest() {}\nexport function self() {}\nself();',
+      'src/lib/b.js': "import { used } from './a.js';\nused();"
+    });
+    expect(uncalled).toEqual([{ path: 'src/lib/a.js', name: 'onlyTest' }]);
   });
 
   it('extension/ に手で置いたプログラム(manifest・<script>・importScripts)を拾う', () => {

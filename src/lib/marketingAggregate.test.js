@@ -412,3 +412,20 @@ describe('時刻の無い行は時間帯の図に入れない(古い/取り込�
     expect(r.peakMinuteCount).toBe(1);
   });
 });
+
+describe('textStats: 平均文字数・中央値文字数は絵文字を見た目の1文字で数える', () => {
+  it('★「草🌱」は2字・「がんばれ👍🏻」は5字（UTF-16 の .length だと 3字・8字になっていた）', () => {
+    const r = aggregateMarketingReport(
+      [c(1, 'u1', ' 草🌱 '), c(2, 'u2', 'がんばれ👍🏻', 1000), c(3, 'u3', '🇯🇵応援', 2000)],
+      'lv1'
+    );
+    // [2, 5, 3] → 平均 3.3 / 中央 3
+    expect(r.textStats.avgChars).toBe(3.3);
+    expect(r.textStats.medianChars).toBe(3);
+  });
+  it('絵文字の無い本文は今までと同じ数', () => {
+    const r = aggregateMarketingReport([c(1, 'u1', 'こんばんは'), c(2, 'u2', 'ww', 1000)], 'lv1');
+    expect(r.textStats.avgChars).toBe(3.5);
+    expect(r.textStats.medianChars).toBe(3.5);
+  });
+});

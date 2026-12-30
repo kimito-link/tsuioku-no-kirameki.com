@@ -211,7 +211,16 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(posts[0].state.hasMore).toBe(true);
   });
 
-  it('more: YouTube の最後のトークンで 1 ページだけ・ログインなし扱い・context は client だけ', async () => {
+  it('URL の動画として渡されても、返事の続きの印が別の動画なら混ぜない', () => {
+    const { feed, posts } = rig([]);
+    const next = (/** @type {string} */ id) => JSON.parse(JSON.stringify(YT_NEXT_FIRST).replace('TOKEN-PAGE-2', btoa(`\x12\x0b${id}`)));
+    feed.onNextResponse(next('otherVideo1'), '', VID);
+    expect(posts).toHaveLength(0);
+    feed.onNextResponse(next(VID), '', VID);
+    expect(posts).toHaveLength(1);
+  });
+
+  it('more: YouTube の最後のトークンで 1 ページだけ・同じサイトの cookie を付ける・context は client だけ', async () => {
     const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND]);
     feed.onNextResponse(YT_NEXT_FIRST, '', VID);
     feed.onSignal(`more:${VID}`);
@@ -219,7 +228,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     await flush();
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe('/youtubei/v1/next?prettyPrint=false');
-    expect(calls[0].init.credentials).toBe('omit');
+    expect(calls[0].init.credentials).toBe('same-origin');
     const body = JSON.parse(calls[0].init.body);
     expect(body.continuation).toBe('TOKEN-PAGE-2');
     expect(Object.keys(body.context)).toEqual(['client']);
@@ -315,6 +324,20 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(posts.at(-1).comments.length).toBeGreaterThan(0);
   });
 
+  it('投稿した人がコメントをオフにしている動画は、何も送らずオフだと知らせる(2026-12-29 本物のページの形)', async () => {
+    const section = (url) => ({ contents: { twoColumnWatchNextResults: { results: { results: { contents: [{ itemSectionRenderer: { sectionIdentifier: 'comment-item-section', contents: [{ messageRenderer: { text: { runs: [{ text: 'Comments are turned off. ' }, { text: 'Learn more', navigationEndpoint: { urlEndpoint: { url } } }] } } }] } }] } } } } });
+    const off = rig([], { getInitialData: () => section('https://support.google.com/youtube/answer/9706180?hl=en') });
+    off.feed.onSignal(`all:${VID}`);
+    await off.flush();
+    expect(off.calls).toHaveLength(0);
+    expect(off.posts.at(-1).state).toMatchObject({ error: 'comments-off', loading: false, done: false });
+    // ほかの理由の知らせをオフと言わない
+    const other = rig([], { getInitialData: () => section('https://support.google.com/youtube/answer/174084') });
+    other.feed.onSignal(`all:${VID}`);
+    await other.flush();
+    expect(other.posts.at(-1).state.error).toBe('');
+  });
+
   it('v0.1.2354: 最初の続きが見つからない(別のショートの応答しか無い)ときは送らず「これ以上ありません」', async () => {
     const { feed, calls, posts, flush } = rig([], { getInitialData: () => null });
     feed.onSignal(`more:${VID}`);
@@ -355,7 +378,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(calls).toHaveLength(2);
     // 2 回目は返信の列(上の階を読み終えるまで待たない)
     expect(JSON.parse(calls[1].init.body).continuation).toMatch(/^REPLYTOKEN-/);
-    expect(calls[1].init.credentials).toBe('omit');
+    expect(calls[1].init.credentials).toBe('same-origin');
     expect(feed.snapshot().token).toBe('TOKEN-PAGE-3');
     expect(feed.snapshot().done).toBe(false);
     expect(timers.at(-1).ms).toBe(2000);
@@ -379,7 +402,7 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     await flush();
     expect(calls).toHaveLength(1);
     expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
-    expect(calls[0].init.credentials).toBe('omit');
+    expect(calls[0].init.credentials).toBe('same-origin');
     expect(timers).toHaveLength(0);
     expect(feed.snapshot().mode).toBe('');
     expect(feed.snapshot().done).toBe(false);
@@ -558,6 +581,40 @@ describe('v0.1.2364 ショートの続きは、拾ったトークンの送り先
 });
 
 describe('次の動画へ移ったとき、前の動画のコメントを混ぜない(2026-12-25)', () => {
+  const oldToken = btoa('\x12\x0botherVideo1');
+  const oldPage = JSON.parse(JSON.stringify(YT_NEXT_FIRST).replace('TOKEN-PAGE-2', oldToken));
+
+  it('前の動画の最初の続きは送らず、今の動画の続きが届いたら読める', async () => {
+    const oldData = JSON.parse(JSON.stringify(YT_INITIAL_DATA_WITH_COMMENTS).replace('FIRST-COMMENT-TOKEN', oldToken));
+    const { feed, calls, flush } = rig([YT_NEXT_LAST], { getInitialData: () => oldData });
+    feed.onSignal('more:' + VID);
+    await flush();
+    expect(calls).toHaveLength(0);
+    expect(feed.snapshot().done).toBe(false);
+    feed.onNextResponse(YT_NEXT_FIRST, 'next', VID);
+    feed.onSignal('more:' + VID);
+    await flush();
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
+    expect(feed.snapshot().loaded).toBe(4);
+  });
+
+  it('続きを読むの応答が別の動画なら件数も続きを書き換えずに再試行する', async () => {
+    const { feed, timers, flush } = rig([oldPage, YT_NEXT_LAST]);
+    feed.onSignal('more:' + VID);
+    await flush();
+    expect(feed.snapshot()).toMatchObject({ loaded: 0, total: null, token: 'FIRST-COMMENT-TOKEN' });
+    timers[0].fn();
+    await flush();
+    expect(feed.snapshot()).toMatchObject({ loaded: 1, done: true });
+  });
+
+  it('新しい順の読み直しでも別の動画のコメントは足さない', () => {
+    const { feed, posts } = rig([]);
+    expect(feed.onFreshResponse(oldPage)).toBe(0);
+    expect(posts).toHaveLength(0);
+    expect(feed.onFreshResponse(YT_NEXT_FIRST)).toBe(3);
+  });
+
   it('前の動画で頼んだ返事が、移ったあとに届いても数えない', () => {
     const { feed, posts, setVid } = rig([]);
     feed.onNextResponse(YT_NEXT_FIRST, 'next', VID);

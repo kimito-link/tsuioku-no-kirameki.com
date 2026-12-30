@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "8620eabe5064ee61bddf5b337ff7f44307820fc5",
+  "base": "927977991d104adeb4e3c264b16d6add61ad91c9",
+  "at": "2026-12-27T09:17:51+00:00",
+  "fixedBy": "claude",
+  "what": "会場の上の帯の2つ目の順位を、フォロワー数の分からないサービスでは「いいね」「ニコる」の多い順に替え、ABEMA では出さない。一覧のページへ戻ったあと、横の欄に前の投稿の人を残さない",
+  "why": "りんく「Instagramと 会場モードでもランキングが出る仕組みもまだですよね」。本物の投稿で「影響力」が0人のままだった",
+  "focus": "YouTube など影響力が出るサービスの帯が変わらないか・動画から配信へ移ったときの切り替え",
+  "files": [
+    ".pending-changelog/panel-home-no-leftover.md",
+    ".pending-changelog/venue-likes-ranking.md",
+    "src/extension/popup-entry.js",
+    "src/extension/venueBar.js",
+    "src/extension/venueTopBarMode.js",
+    "src/extension/venueTopBarMode.test.js",
+    "src/lib/topSupporterFaces.js",
+    "src/lib/venueFit.js",
+    "src/lib/videoWatch/videoTopSupporters.js",
+    "tests/e2e/instagram-post.spec.js",
+    "tests/e2e/list-page-no-leftover.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の週間残量が 0%(2026-12-29 18:31 JST まで)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "cross_review.py(b2444144 で実行)が断った: 採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2026-12-27 りんく「もうGrokは制限来てますよ」"
+    }
+  ],
+  "note": "別の AI のレビューは受けていない。Claude が会社PC で差分を読み直し、会場を作り直すと「ニコる」の選択が応援に戻る1件を直した"
+}

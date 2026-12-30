@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "84ffb2d25213dfc73c7ce3fd8931aff56f3ea3ae",
+  "base": "459567b933561107668fcc4dd51731af5ef3e946",
+  "at": "2026-12-28T06:33:42+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析の前向きなコメントの比べで、同じ日の配信には時刻、今回と年の違う配信には年を付ける",
+  "why": "月日だけだと同じ日の配信が見分けられず、去年の 12月30日 が今回(12月28日)より後に見えていた",
+  "focus": "日付の名前の付け方(日本時間・年の基準・同じ日の数え方)と、今までの月日だけの表示が変わらないこと",
+  "files": [
+    ".pending-changelog/cheers-compare-day-labels.md",
+    "src/lib/marketingCheers.js",
+    "src/lib/marketingCheers.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

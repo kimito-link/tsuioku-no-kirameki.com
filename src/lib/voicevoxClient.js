@@ -249,13 +249,16 @@ export const VOICEVOX_STREAM_PORT = 'NLS_VOICEVOX_STREAM';
 
 /**
  * fetch 自体が AbortSignal を無視しても呼び出し元を解放する。
+ * JSON はヘッダー受信後に本文が止まる場合もあるので、読み終わるまで同じ制限時間に含める。
+ * @template [T=Response]
  * @param {FetchFn} fetchFn
  * @param {string} url
  * @param {RequestInit} init
  * @param {number} timeoutMs
- * @returns {Promise<Response>}
+ * @param {(response: Response) => Promise<T>} [read]
+ * @returns {Promise<T>}
  */
-async function fetchWithTimeout(fetchFn, url, init, timeoutMs) {
+async function fetchWithTimeout(fetchFn, url, init, timeoutMs, read) {
   const controller = new AbortController();
   const external = init?.signal;
   const unlink = linkExternalAbort(controller, external);
@@ -267,11 +270,12 @@ async function fetchWithTimeout(fetchFn, url, init, timeoutMs) {
     }, timeoutMs);
   });
   try {
-    return /** @type {Response} */ (
+    const response = Promise.resolve().then(() =>
+      /** @type {Promise<Response>} */ (fetchFn(url, { ...init, signal: controller.signal }))
+    );
+    return /** @type {T} */ (
       await Promise.race([
-        Promise.resolve().then(() =>
-          fetchFn(url, { ...init, signal: controller.signal })
-        ),
+        read ? response.then(read) : response,
         timeout
       ])
     );
@@ -282,6 +286,13 @@ async function fetchWithTimeout(fetchFn, url, init, timeoutMs) {
     clearTimeout(timer);
     unlink();
   }
+}
+
+/** @param {Response} response */
+async function readVoicevoxJson(response) {
+  const data = response && response.ok !== false && typeof response.json === 'function'
+    ? await response.json() : undefined;
+  return { response, data };
 }
 
 /**
@@ -480,14 +491,12 @@ export async function listVoicevoxStyles(opts = {}) {
   if (typeof fetchFn !== 'function') return [];
   const baseUrl = String(opts.baseUrl || VOICEVOX_BASE_URL).replace(/\/+$/, '');
   try {
-    const response = await fetchWithTimeout(
+    const { data: speakers } = await fetchWithTimeout(
       fetchFn,
       `${baseUrl}/speakers`,
       { method: 'GET' },
-      positiveTimeout(opts.timeoutMs, 3000)
+      positiveTimeout(opts.timeoutMs, 3000), readVoicevoxJson
     );
-    if (!response || response.ok === false) return [];
-    const speakers = await response.json();
     if (!Array.isArray(speakers)) return [];
     const ids = [];
     const seen = new Set();
@@ -545,12 +554,7 @@ export async function probeVoicevoxStreaming(opts = {}) {
   if (typeof fetchFn !== 'function') return false;
   const baseUrl = String(opts.baseUrl || VOICEVOX_BASE_URL).replace(/\/+$/, '');
   try {
-    const res = await fetchWithTimeout(fetchFn, `${baseUrl}/engine_manifest`, { method: 'GET' }, positiveTimeout(opts.timeoutMs, 5000));
-    if (!res || res.ok === false || typeof (/** @type {any} */ (res)).json !== 'function') {
-      _streamSupport = 'no';
-      return false;
-    }
-    const manifest = await (/** @type {any} */ (res)).json();
+    const { data: manifest } = await fetchWithTimeout(fetchFn, `${baseUrl}/engine_manifest`, { method: 'GET' }, positiveTimeout(opts.timeoutMs, 5000), readVoicevoxJson);
     const ok = manifest?.supported_features?.streaming_synthesis === true;
     _streamSupport = ok ? 'yes' : 'no';
     return ok;
@@ -572,9 +576,7 @@ export async function probeVoicevoxGpuCapable(opts = {}) {
   if (typeof fetchFn !== 'function') return null;
   const baseUrl = String(opts.baseUrl || VOICEVOX_BASE_URL).replace(/\/+$/, '');
   try {
-    const res = await fetchWithTimeout(fetchFn, `${baseUrl}/supported_devices`, { method: 'GET' }, positiveTimeout(opts.timeoutMs, 5000));
-    if (!res || res.ok === false || typeof (/** @type {any} */ (res)).json !== 'function') return null;
-    const devices = await (/** @type {any} */ (res)).json();
+    const { data: devices } = await fetchWithTimeout(fetchFn, `${baseUrl}/supported_devices`, { method: 'GET' }, positiveTimeout(opts.timeoutMs, 5000), readVoicevoxJson);
     if (!devices || typeof devices !== 'object') return null;
     return devices.cuda === true || devices.dml === true;
   } catch {
@@ -842,17 +844,16 @@ export async function synthesizeVoice(text, voice, opts = {}) {
   /** どこまで進んだか。catch で失敗した段階を正しく伝える(2026-10-26: 以前は常に 'synth')。 */
   let stage = 'query';
   try {
-    const queryResponse = await fetchWithTimeout(
+    const { response: queryResponse, data: audioQuery } = await fetchWithTimeout(
       fetchFn,
       `${baseUrl}/audio_query?${query}`,
       { method: 'POST', signal: opts.signal },
-      positiveTimeout(opts.audioQueryTimeoutMs, 3000)
+      positiveTimeout(opts.audioQueryTimeoutMs, 3000), readVoicevoxJson
     );
     if (!queryResponse || queryResponse.ok === false) {
       notifyFailure({ stage: 'query', httpStatus: Number(queryResponse?.status) || 0 });
       return null;
     }
-    const audioQuery = await queryResponse.json();
     if (!audioQuery || typeof audioQuery !== 'object') {
       notifyFailure({ stage: 'query', bodyInvalid: true });
       return null;

@@ -53,6 +53,7 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-op-bar{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#f06aa0,#e85a8a);min-height:4px}
 .mkt-op-bar.is-peak{background:linear-gradient(180deg,#2bbbad,#2a9d8f)}
 .mkt-op-bar-col span{font-size:.62rem;color:#6f5a4d;margin-top:4px;white-space:nowrap}
+@media (width <= 600px){.mkt-op-bars:has(> :nth-child(9)) > :nth-child(even) span{visibility:hidden}}
 .mkt-op-table{width:100%;border-collapse:collapse;font-size:.88rem}
 .mkt-op-table th,.mkt-op-table td{text-align:left;padding:.45rem .4rem;border-bottom:1px solid #f0e2d4;vertical-align:top}
 .mkt-op-table th{font-size:.7rem;color:#6f5a4d;font-weight:700}
@@ -516,7 +517,9 @@ function renderPeaks(data) {
     .map((b) => {
       const h = Math.max(4, Math.round(((Number(b.count) || 0) / max) * 100));
       const isPeak = peak && b.startAt === peak.startAt;
-      return `<div class="mkt-op-bar-col"><div class="mkt-op-bar${isPeak ? ' is-peak' : ''}" style="height:${h}%"></div><span>${escapeHtml(b.label)}</span></div>`;
+      // 日付の付いた山(「12/31 21:00」・24時間を超える配信)は、日付と時刻を2段にして隣の柱の名前と重ねない
+      const label = escapeHtml(b.label).replace(/^(\d+\/\d+) /, '$1<br>');
+      return `<div class="mkt-op-bar-col"><div class="mkt-op-bar${isPeak ? ' is-peak' : ''}" style="height:${h}%"></div><span>${label}</span></div>`;
     })
     .join('');
   const conc = data?.concurrentPeak != null

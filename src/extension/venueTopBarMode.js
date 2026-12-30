@@ -1,20 +1,41 @@
 /**
  * 会場の上の帯「応援／影響力」の切り替え(2026-12-25 りんく決定: 帯の高さは変えず中身だけ入れ替える)。
  * 影響力の並べ方はレポート・横の欄と同じ(venueInfluenceTop → influenceRanking.js)。
+ * フォロワー数がだれも分からない所(ABEMA)は「影響力」を出さない。
+ * ニコニコ動画のコメントは誰が書いたか分からないが、ギフトや広告の人は分かる。影響力はその人たちで並べ、コメントに付いた「ニコる」の順も出す。
  */
 import { VENUE_TOP_SUPPORTERS_BAR } from '../lib/venueSeats.js';
+import { rankVideoCommentLikes } from '../lib/videoWatch/videoTopSupporters.js';
 import { onVenueInfluenceChange, venueInfluenceTop } from './venueInfluenceMark.js';
 
+/** @typedef {'support' | 'influence' | 'likes'} VenueTopBarMode */
+
 /**
- * @param {HTMLElement} label 帯の左の見出し(ここにボタンを2つ置く)
- * @param {() => void} repaint 切り替えたとき・影響力の並びが変わりうるときに帯を描き直す
- * @param {{ uid: () => unknown, source?: () => unknown }} [broadcaster] 配信者(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)。
- *   source は会場の数字の帯と同じ材料(ニコ生は同期・ほかのサービスは Promise)で、その snapshot の配信者の欄を使う
+ * 帯に出す順位のボタン。
+ * @param {unknown} platformId
+ * @param {boolean} video 動画・投稿のページか
+ * @returns {Array<[VenueTopBarMode, string]>}
  */
-export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '' }) {
-  /** @type {'support' | 'influence'} */
+export function venueTopBarRankings(platformId, video) {
+  const id = String(platformId || '');
+  if (id === 'abema') return [['support', '応援']];
+  if (id === 'niconico' && video) return [['support', '応援'], ['influence', '影響力'], ['likes', 'ニコる']];
+  return [['support', '応援'], ['influence', '影響力']];
+}
+
+/**
+ * @param {HTMLElement} label 帯の左の見出し(ここにボタンを置く)
+ * @param {() => void} repaint 切り替えたとき・影響力の並びが変わりうるときに帯を描き直す
+ * @param {{ uid: () => unknown, source?: () => unknown, onInfluence?: () => void }} [broadcaster] 配信者(会場の席には座るが、影響力の順位には入れない。横の欄・レポートと同じ)。
+ *   source は会場の数字の帯と同じ材料(ニコ生は同期・ほかのサービスは Promise)で、その snapshot の配信者の欄を使う
+ *   onInfluence は影響力の順を出している間、人が増えうるたびに呼ぶ(Instagram は、ここで初めて人数を読み始める)
+ * @param {unknown} [platformId]
+ * @param {boolean} [video] 動画のコメントを読む会場か
+ */
+export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '' }, platformId = '', video = false) {
+  /** @type {VenueTopBarMode} */
   let mode = 'support';
-  for (const [value, text] of [['support', '応援'], ['influence', '影響力']]) {
+  for (const [value, text] of venueTopBarRankings(platformId, video)) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'nlsb-topbar-mode';
@@ -23,13 +44,20 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
     btn.setAttribute('aria-pressed', String(value === mode));
     label.appendChild(btn);
   }
+  /** @param {VenueTopBarMode} next */
+  const setMode = (next) => {
+    mode = next;
+    for (const el of label.children) el.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (el).dataset.mode === mode));
+  };
   label.addEventListener('click', (ev) => {
     const btn = ev.target instanceof Element ? ev.target.closest('.nlsb-topbar-mode') : null;
     const next = btn instanceof HTMLElement ? btn.dataset.mode : '';
-    if ((next !== 'support' && next !== 'influence') || next === mode) return;
-    mode = next;
-    if (mode === 'influence') readCaster();
-    for (const el of label.children) el.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (el).dataset.mode === mode));
+    if (!next || next === mode) return;
+    setMode(/** @type {VenueTopBarMode} */ (next));
+    if (mode === 'influence') {
+      readCaster();
+      broadcaster.onInfluence?.();
+    }
     repaint();
   });
   /** @type {BroadcasterHint['snapshot']} */
@@ -58,14 +86,18 @@ export function wireVenueTopBarMode(label, repaint, broadcaster = { uid: () => '
     mode: () => mode,
     /**
      * @param {unknown} supportList 応援の順
-     * @param {() => any[]} [poolOf] 会場に来た人(配信者は入れない)。影響力の順はここから並べる
+     * @param {() => any[]} [poolOf] 会場に来た人(配信者は入れない)。影響力・いいねの順はここから並べる
      */
     setSource(supportList, poolOf) {
       support = Array.isArray(supportList) ? supportList : [];
       if (poolOf) pool = poolOf;
+      if (mode === 'influence') broadcaster.onInfluence?.();
     },
     /** いまの切り替えで帯に出す人。 */
-    list: () => (mode === 'influence' ? venueInfluenceTop(withoutBroadcaster(pool(), { uid: broadcaster.uid(), snapshot: casterSnap }), VENUE_TOP_SUPPORTERS_BAR) : support),
+    list: () => {
+      if (mode === 'likes') return rankVideoCommentLikes(pool());
+      return mode === 'influence' ? venueInfluenceTop(withoutBroadcaster(pool(), { uid: broadcaster.uid(), snapshot: casterSnap }), VENUE_TOP_SUPPORTERS_BAR) : support;
+    },
   };
 }
 
@@ -100,10 +132,14 @@ export function withoutBroadcaster(people, hint) {
   ));
 }
 
-/** 影響力に切り替えたのに人数の分かる人がいないときの一言。 */
-export function venueTopBarInfluenceEmpty() {
+/** 順位に出せる人がいないときの一言。 @param {VenueTopBarMode} mode */
+export function venueTopBarEmpty(mode) {
   const empty = document.createElement('p');
   empty.className = 'nlsb-topbar-empty';
-  empty.textContent = 'フォロワー・登録者の人数が分かった人はまだいません';
+  empty.textContent = {
+    support: 'コメントが届くと順位が出ます',
+    likes: 'コメントに反応が付いた人はまだいません',
+    influence: 'フォロワー・登録者の人数が分かった人はまだいません',
+  }[mode];
   return empty;
 }

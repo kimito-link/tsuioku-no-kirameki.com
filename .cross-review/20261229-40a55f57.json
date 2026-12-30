@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "40a55f570beb0cef91da1f6968a0c640c00a4f62",
+  "base": "9743d5ec791958cf25b1cff444eca8045d6ef39b",
+  "at": "2026-12-29T05:44:58+00:00",
+  "fixedBy": "claude",
+  "what": "マーケ分析「コメント本文・属性の傾向」のカードの見出し「自分投稿（selfPosted）」を「自分のコメント」、「平均文字数（trim）」を「平均文字数」にした（marketingChartsHtml.js の sectionContentShape だけ）。試験・スナップショット・ハッシュ・e2e を合わせた",
+  "why": "利用者に開発用の名前（selfPosted・trim）が見えていた。HTML レポート・横の欄は自分で送ったコメントを「自分のコメント」と書いている",
+  "focus": "ほかの章の文字が1文字も変わらないか、184・プレミアムのカードを見出しで外す filter に影響しないか、ハッシュ更新が2つの見出しの分だけか",
+  "files": [
+    ".cross-review/20261229-73e452da.json",
+    ".pending-changelog/content-shape-self-comment-label.md",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingChartsHtml.test.js",
+    "src/lib/marketingContentShapeWording.test.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "tests/e2e/marketing-content-shape-wording.spec.js",
+    "tests/e2e/report-emoji-char-count.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

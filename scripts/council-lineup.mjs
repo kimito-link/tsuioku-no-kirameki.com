@@ -459,6 +459,11 @@ export const LINEUP = [
   //  roleOf に "laguna"→implement、weightOf に "laguna"→3 を足した（足さないと generalist／"nvidia"→2 に落ちる）。
   //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403（課金の要求）。
   { label: 'nvidia/laguna-xs-2.1', provider: 'nvidia', rawId: 'poolside/laguna-xs-2.1', apiModel: 'poolside/laguna-xs-2.1', opts: {}, timeoutMs: 90000, requires: ['N'], liveProbe: true },
+  // ★2026-12-29 追加（generalist の予備 weight3）: NVIDIA の qwen/qwen4-35b-a3b。名簿に無い Qwen 4 世代（12/4 公開。無料一覧に出たのはここが初）。
+  //  実測（りんくのPC・12/29・本番条件 max_tokens 1600 / temperature 0.6）: 推論オフで 3/3 OK・14.2/19.9/9.6秒・本文913/802/926字・finish=stop。
+  //  推論あり（既定）は 3/3 失敗（本文空1・途中切れ2、58〜83秒）＝推論オフ必須。OpenRouter・Kilo では有料のみ（:free なし）。
+  //  weightOf に "nvidia/qwen4"→3 を足した（足さないと "nvidia"→2 に落ちる）。昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403。
+  { label: 'nvidia/qwen4-35b-a3b', provider: 'nvidia', rawId: 'qwen/qwen4-35b-a3b', apiModel: 'qwen/qwen4-35b-a3b', opts: { chat_template_kwargs: { enable_thinking: false } }, timeoutMs: 90000, requires: ['N'], liveProbe: true },
   // ★2026-11-11 試して見送った新顔・据え置き（council-trial 実測・りんくのPC。生データは同PCの council-trial-2026-11-11-*.json）:
   //  - nvidia/nemotron-3.5-bolt-e4b: 3/3 OK・5〜6秒だが内容は無難。generalist の nemotron が既に3体居るので見送り（足すなら diffusiongemma の次）。
   //  - nvidia/nemotron-3-nano-omni-30b-a3b-reasoning（推論オフ必須で3/3）・poolside/laguna-xs-2.1（3/3・12秒）: 同じ理由で見送り。
@@ -1225,4 +1230,7 @@ export const ENV_NAMES = {
   MI: 'MISTRAL_API_KEY',
   // 2026-11-18 追加: さくらのAI Engine（"<UUID>:<シークレット>" を Bearer で送る）。
   SK: 'SAKURA_AI_ENGINE_TOKEN',
+  // 2026-12-29 追加: Ultra の月 $200 API クレジットの鍵（LINEUP の席ではなく meeting.mjs が統括・統合の席に使う）。
+  //  council-env.mjs --ps がこのプロセスにだけ流す。ANTHROPIC_API_KEY とは別名にしてあり、PC 全体の Claude Code は拾わない。
+  AC: 'ANTHROPIC_CREDIT_API_KEY',
 };

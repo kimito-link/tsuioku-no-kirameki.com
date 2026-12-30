@@ -18,7 +18,6 @@ import {
   maxOfList,
   seriesBucketMs
 } from '../marketingTimeSpan.js';
-import { buildYtMarketingReportHtml } from '../youtube/ytReportHtml.js';
 import { ytVideoCommentsFromInnertube } from '../youtube/ytVideoWatchMeta.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 
@@ -135,7 +134,7 @@ describe('YouTube 動画のマーケHTML: 長い幅のコメントでも落ち�
     });
   }
 
-  it('公開キャプチャ mlfY1WYFpEc (1年前〜19年前) の行で、書き出しと YouTube 版レポートが落ちない', () => {
+  it('公開キャプチャ mlfY1WYFpEc (1年前〜19年前) の行で、書き出しが落ちない', () => {
     const page = JSON.parse(
       readFileSync(join(import.meta.dirname, '../youtube/fixtures/real-dom/mlfY1WYFpEc.comments-page1.json'), 'utf8')
     );
@@ -163,12 +162,6 @@ describe('YouTube 動画のマーケHTML: 長い幅のコメントでも落ち�
     expect(html).toContain('id="mkt-velocity"');
     expect(html).toContain('id="mkt-sentiment"');
     expect(html).toMatch(/速さ・笑い・気分はコメント全部を\d+(日|時間)ごとに、沈黙・疲れは新しい側7日分/);
-    const yt = buildYtMarketingReportHtml({
-      nowMs: NOW,
-      summary: null,
-      items: rows.map((r) => ({ ...r, at: r.recordedAt, author: r.name, authorChannelId: r.channelId, message: r.text })),
-    });
-    expect(yt.length).toBeLessThan(2_000_000);
   });
 });
 
@@ -255,6 +248,12 @@ describe('7日以内のライブは master(58ca7e488 と同じ列の作り)と�
   //   2026-12-24 顔の画像が読めないときの代わりの絵を1か所(faceOnError.js)にまとめた出力へ更新した(顔の onerror を除くと24出力すべて master と一致)。点の v/l/s は変えていない。
   //   2026-12-24 読めない顔の絵を head のスクリプト1つで描くようにした出力へ更新した(24出力とも同じ7,763字だけ増えた=スクリプトの分)。点の v/l/s は変えていない。
   //   2026-12-24 読めない顔を利用者 ID で決めるスクリプトにした出力へ更新した(24出力とも同じ3914字だけ減った=スクリプトが286字増え、山の一覧の顔40個が行ごとに持っていた絵とスクリプトをやめた分)。点の v/l/s は変えていない。
+  //   2026-12-28 「コメントが集まった時間」の説明を、書かれた時刻だと分かる文にし、スマホで重なっていた棒の時刻を1つおきにした出力へ更新した(文と CSS 1行を戻すと24出力すべて旧ハッシュと一致)。点の v/l/s は変えていない。
+  //   2026-12-28 24時間を超える配信の「コメントが集まった時間」の山に日付を付けた(「11/26 10:37」・柱は日付と時刻の2段)ので、7日(10080分)の6出力だけ更新した(山の名前と文の日付を外すと6出力すべて旧ハッシュと一致。24時間以内の120/720/1440分は1文字も変わらない)。点の v/l/s は変えていない。
+  //   2026-12-29 受取（推定）の注記を、そのサービスの単位で書くようにした(TikTok は「件数と pt だけ」→「件数とコインだけ」)ので、TikTok の4出力だけ更新した(その1文を戻すと4出力すべて旧ハッシュと一致。ほかのサービスの20出力は1文字も変わらない)。点の v/l/s は変えていない。
+  //   2026-12-29 「コメント本文・属性の傾向」のカードの開発用の名前をやめた(「自分投稿（selfPosted）」→「自分のコメント」、「平均文字数（trim）」→「平均文字数」)ので、24出力すべて更新した(その2つの見出しを戻すと24出力すべて旧ハッシュと一致)。点の v/l/s は変えていない。
+  //   2026-12-29 ギフトの履歴の棒グラフを、スマホの幅で「合計」まで収まる表にしたので、24出力すべて更新した(CSS の6行を戻すと24出力すべて旧ハッシュと一致)。点の v/l/s は変えていない。
+  //   2026-12-29 詳しい分析の注記・見出しから開発用の名前と社内の番号をやめた(「（ラテラル分析 L2）」などを外し、「初コメント → 2 コメント目 latency」→「…までの間隔」、「「base 40 名」」→「40 名」、「（schemaVersion・report 形式）」を外した)ので、24出力すべて更新した(その字を戻すと24出力すべて旧ハッシュと一致)。点の v/l/s は変えていない。
   //   ライブ同士を比べると、どちらも同じように変わったときに気づけない(Codex 指摘)ので、master の実出力と比べる。
   //   「ローカル勢い」などは書き出した時刻で変わるので、master で作ったときと同じ時刻に止めて比べる。
   //   時間帯の見出しは PC の時間帯でも変わる(CI は UTC)ので、master で作ったときと同じ日本時間で比べる。
