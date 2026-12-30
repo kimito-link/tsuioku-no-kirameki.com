@@ -12,6 +12,34 @@ describe('マーケ分析レポートの欠けを完了の画面で知らせる'
     expect(src).toContain("missingParts.push('コメント記録');");
     const done = src.indexOf('showDoneStage(\n');
     expect(done).toBeGreaterThan(0);
-    expect(src.slice(done, done + 600)).toContain("missingParts.length ? `\\n一部（${missingParts.join('・')}）");
+    expect(src.slice(done, done + 700)).toContain("missingParts.length ? `\\n一部（${missingParts.join('・')}）");
+  });
+
+  it('伏せる設定を読めずにコメント記録の章を入れなかったときだけ知らせる', () => {
+    const at = src.indexOf('maskShareLabels = normalizeMarketingExportMaskLabels');
+    expect(at).toBeGreaterThan(0);
+    const block = src.slice(at, at + 420);
+    expect(block).toContain("missingParts.push('コメント記録（伏せる設定を読めなかったため）');");
+    expect(block.indexOf('catch')).toBeLessThan(block.indexOf('コメント記録（伏せる設定を読めなかったため）'));
+  });
+
+  it('ニコ生の番組でギフト履歴の取得が失敗・時間切れ・非OKのときだけ知らせる', () => {
+    expect(src).toContain("const wantsKoken = !isPseudoLv && /^lv\\d{1,15}$/.test");
+    expect(src).toContain("if (wantsKoken && (!resp || resp.ok !== true)) missingParts.push('ギフト履歴');");
+    expect(src).toContain("if (wantsKoken) missingParts.push('ギフト履歴');");
+  });
+
+  it('比較・順位・公式イベント・フォロワー標本は、失敗したときだけ知らせる', () => {
+    expect(src).toContain("missingParts.push('配信のまとめ');");
+    expect(src).toContain("missingParts.push('過去の配信との比較');");
+    expect(src).toContain("missingParts.push('イベント順位');");
+    expect(src).toContain("if (officialEventReadFailed) missingParts.push('公式イベント');");
+    expect(src).toContain("missingParts.push('フォロワーの推移');");
+    expect(src).toContain('followerSamplesReadFailed && !(Array.isArray(followerReadResult.samples) && followerReadResult.samples.length)');
+  });
+
+  it('欠けがある完了画面では作り直しボタンを出す', () => {
+    expect(src).toContain('rebuildBtn.hidden = !(reopened || showRebuild);');
+    expect(src).toContain('missingParts.length > 0');
   });
 });
