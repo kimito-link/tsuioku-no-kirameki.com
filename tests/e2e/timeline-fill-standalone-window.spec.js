@@ -100,6 +100,12 @@ test('別ウィンドウ配信中: 応援タイムラインが下部常設+既�
   expect(probe.open).toBe(true); // 別ウィンドウは既定オープン
   expect(probe.bodyOverflowY).toBe('visible'); // 内側スクロール解除
 
+  // 自動で開いただけでは保存しない。人が閉じたら保存する
+  const saved = () => popup.evaluate(async () => (await chrome.storage.local.get('nls_support_timeline_open_v1')).nls_support_timeline_open_v1);
+  expect(await saved()).toBeUndefined();
+  await popup.locator('#supportTimelineDetails > summary').click();
+  await expect.poll(saved).toBe(false);
+
   await popup.screenshot({
     path: 'test-results/timeline-fill-standalone-window.png',
     fullPage: false
