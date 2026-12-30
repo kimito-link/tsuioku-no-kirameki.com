@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2728',
+    date: '2026-12-31',
+    summary: '合言葉つきのツイキャス録画で理由を表示',
+    platforms: Object.freeze(['twitcasting']),
+    items: Object.freeze([
+      '合言葉つきやメンバーシップ限定のツイキャス録画で、コメントを読めていないのに「読み込み完了」と出ていたのを直しました。読めない理由を表示します。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2727',
     date: '2026-12-31',
     summary: 'コメント一覧で、読んでいる行が動かなくなりました',
@@ -230,20 +239,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['instagram']),
     items: Object.freeze([
       '前に見た Instagram のリールをもう一度開いたとき、会場を開くだけでコメントの続きを読み始めるようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2708',
-    date: '2026-12-30',
-    summary: 'スマホで見る画面と順位ページを直しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'スマホで見る画面が、通信の順番が入れ替わったときに古い表示へ戻らなくなりました',
-      'スマホで隠した人の顔と名前が、電波の届かない場所でもその場で消えます',
-      'スマホの読み上げを切ると、いま鳴っている声もすぐ止まります',
-      'スマホ用の URL を作り直しても、次の送信を待たずに今の画面が見えます',
-      'イベント順位で、いまの順位表に載っていない人は「最後に載った回の順位」と分かるようにしました',
-      '録画や動画で、ページが「44.2k」「678万人」と縮めて書いている登録者・フォロワー・サポーターの数を、横の欄・会場の帯・レポートのどこでも「4.42万人」「678万人」と同じ書き方で出すようにしました',
     ]),
   })
 ]);

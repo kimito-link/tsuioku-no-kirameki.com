@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (537)
+- 📁 **.cross-review/** (538)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -599,6 +599,7 @@
   - `20261230-muse2424-r2.json`
   - `20261230-muse2424-r3.json`
   - `20261230-muse2424.json`
+  - `20261231-08b81b9e4.json`
   - `20261231-822c34a03.json`
   - `20261231-bb2dd2800.json`
   - `20261231-bd0c35115.json`
@@ -1925,7 +1926,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4130)
+- 📁 **src/** (4131)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2535,7 +2536,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3532)
+  - 📁 **lib/** (3533)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2811,13 +2812,14 @@
       - `ttProto.test.js`
       - `ttVodCommentFeed.js` — 【責務】TikTok の動画(録画)のコメントを、ページと同じ一覧の口(/api/comment/list/)から 20 件ずつ読む。
       - `ttVodCommentFeed.test.js`
-    - 📁 **twitcasting/** (14)
+    - 📁 **twitcasting/** (15)
       - 📁 **__fixtures__/** (3)
         - `anon-comments-5.html`
         - `named-comments-5.html`
         - `tc-anon-result.json`
       - `tcItemTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `tcItemTally.test.js`
+      - `tcLockedVod.test.js`
       - `tcMembersOnlyVod.test.js`
       - `tcPageInfo.js` — ツイキャスの配信ページに出ている数と配信の情報を読む(ページの文字を読むだけ・通信しない)
       - `tcPageInfo.test.js`
