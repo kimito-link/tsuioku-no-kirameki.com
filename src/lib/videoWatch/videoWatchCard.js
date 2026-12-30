@@ -177,6 +177,7 @@ export function vodCommentsInPageOrder(authors) {
         replayTimeText: String(c?.timeText || ''),
         channelId: id,
         ...(id.startsWith('ig:') ? { handle: vodHandleOf(id) } : {}),
+        ...(String(a?.login || '').trim() ? { login: String(a.login).trim() } : {}),
         name: String(a?.name || '').trim(),
         avatarUrl: String(a?.avatarUrl || '').trim(),
         postedAtMs: Number(a?.postedAtMs) > 0 ? Math.floor(Number(a.postedAtMs)) : 0,
