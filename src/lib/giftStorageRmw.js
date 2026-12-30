@@ -1,4 +1,4 @@
-import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout } from './storageOpTimeout.js';
+import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout, startStorageOpWithTimeout } from './storageOpTimeout.js';
 import { appendGiftEventsArchive, giftEventsArchiveKeyForEventsKey } from './giftEventsArchive.js';
 import { appendGiftUsersArchive, giftUsersArchiveKeyForUsersKey } from './giftUsersArchive.js';
 import { isContextInvalidatedError } from './reportSilentError.js';
@@ -159,7 +159,35 @@ export function createGiftStorageRmw(deps) {
       });
       if (!storageTouched) return;
       const items = await withArchive(storageKey, next, overflow);
-      await runStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
+      const writing = startStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
+      try {
+        await writing.race;
+      } catch (err) {
+        if (err !== STORAGE_OP_TIMED_OUT) throw err;
+        // 時間切れの時点では、あとで書かれるかもしれないので何もしない(従来どおり)。
+        //   ただし、あとで断られた(容量切れ等)と分かったら何も書かれていないので、覚えておいて書き直す。
+        writing.op.then(
+          () => {},
+          (lateErr) => {
+            if (lateErr === STORAGE_OP_TIMED_OUT) return;
+            const again = (tails.get(storageKey) ?? Promise.resolve()).catch(() => {}).then(() => {
+              if (unwritten.has(storageKey)) {
+                // もう覚えている更新がある=その書き直しが、この分も読んだ配列へ足し直す
+                const held = unwritten.get(storageKey);
+                held.steps = steps.concat(held.steps);
+                return;
+              }
+              keepUnwritten(storageKey, steps, report, 0, lateErr);
+              if (typeof report === 'function') report(lateErr);
+            });
+            tails.set(storageKey, again);
+            void again.finally(() => {
+              if (tails.get(storageKey) === again) tails.delete(storageKey);
+            }).catch(() => {});
+          }
+        );
+        return;
+      }
     } catch (err) {
       if (err === STORAGE_OP_TIMED_OUT) return;
       // 読めなかった・断られた=何も書いていない。消さずに覚えておき、次に書けたときに書く。
