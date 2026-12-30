@@ -7,11 +7,16 @@ import { nicoadContribStorageKey } from '../lib/nicoadContributionRankingApi.js'
 import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 import { appendPageUi } from '../lib/noPageTranslate.js';
 import { escapeHtml } from '../shared/html/escape.js';
+import { isNiconicoAnonymousUserId } from '../lib/nicoAnonymousDisplay.js';
 
 /** @param {any} p */
 function personHtml(p) {
-  const img = `<img src="${escapeHtml(/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(p.avatarUrl) ? p.avatarUrl : p.fallback)}" data-timeshift-fallback="${escapeHtml(p.fallback)}" alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer">`;
-  const label = `${escapeHtml(p.name)} <small>${escapeHtml(p.id || 'IDは未取得')}</small>`;
+  // 保存・導出できたアイコン(https の本人アイコン、または埋め込み画像)を出す。読めなければ従来どおり個別の identicon に戻す(error で差し替え)。
+  const savedIcon = typeof p.avatarUrl === 'string' && (/^https:\/\//i.test(p.avatarUrl) || /^data:image\/(?:png|jpeg|webp|svg\+xml);/i.test(p.avatarUrl)) ? p.avatarUrl : '';
+  const img = `<img src="${escapeHtml(savedIcon || p.fallback)}" data-timeshift-fallback="${escapeHtml(p.fallback)}" alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer">`;
+  // 匿名の hashed ID・a: は本人の ID ではないので並べない(匿名NNN だけを正直に出す)。ID の無い送り主は従来どおり「IDは未取得」。
+  const hideId = !!p.id && isNiconicoAnonymousUserId(p.id);
+  const label = `${escapeHtml(p.name)}${hideId ? '' : ` <small>${escapeHtml(p.id || 'IDは未取得')}</small>`}`;
   return `${img} ${p.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">${label}</a>` : `<span>${label}</span>`}`;
 }
 
@@ -49,7 +54,34 @@ export function createNicoTimeshiftSurface(opts) {
   let liveId = '';
   /** @type {HTMLElement|null} */ let element = null;
   let signature = '';
-  const clear = () => { element?.remove(); element = null; signature = ''; };
+  // 会場の右の詳細は最初は折りたたむ(開いたままだと席に重なって隠す)。人が開いた・閉じた状態は、描き直しでも番組が同じ間は覚える。
+  let venueDetailOpen = false;
+  // 狭い画面(<=720px)で開いている間は席のスクロール枠の先頭へ移して重ねない。
+  // 広い画面で開いている間は右に置き、親(.nlsb-stage)へ nls-ts-detail-open を付けて右余白を空け、席や案内と重ねない。
+  const NARROW_VENUE_DETAIL_MAX_WIDTH = 720;
+  const VENUE_DETAIL_FLOAT_CSS = 'position:absolute;right:8px;top:80px;max-height:calc(100% - 110px);width:min(380px,45vw);box-sizing:border-box;overflow:auto;z-index:30;background:#fffaf0;color:#30251c;padding:10px;pointer-events:auto;';
+  const VENUE_DETAIL_FLOW_CSS = 'position:static;right:auto;top:auto;max-height:none;width:auto;box-sizing:border-box;margin:0 0 8px;overflow:visible;z-index:auto;background:#fffaf0;color:#30251c;padding:10px;pointer-events:auto;border-radius:8px;';
+  /** @type {HTMLElement|null} */ let venueHomeParent = null;
+  /** @type {Node|null} */ let venueHomeNext = null;
+  const layoutVenueDetail = () => {
+    if (!opts.venue || !element) return;
+    const win = opts.document.defaultView;
+    const vw = win ? win.innerWidth : 0;
+    const narrowOpen = venueDetailOpen && vw > 0 && vw <= NARROW_VENUE_DETAIL_MAX_WIDTH;
+    const seats = narrowOpen ? opts.document.querySelector('#nlsb-venue-root .nlsb-seats') : null;
+    if (seats) {
+      // 席のスクロールする入れ物の先頭に置く。会場の高さは変えず、詳細は自分の中でスクロールし、席はその下に続いて見える。
+      if (element.parentElement !== seats) { venueHomeParent = element.parentElement; venueHomeNext = element.nextSibling; seats.insertBefore(element, seats.firstChild); }
+    } else if (venueHomeParent && element.parentElement !== venueHomeParent) {
+      venueHomeParent.insertBefore(element, venueHomeNext && venueHomeNext.parentNode === venueHomeParent ? venueHomeNext : null);
+    }
+    const wideOpen = venueDetailOpen && !seats;
+    opts.parent.classList?.toggle?.('nls-ts-detail-open', wideOpen);
+    const want = seats ? VENUE_DETAIL_FLOW_CSS : VENUE_DETAIL_FLOAT_CSS;
+    if (element.style.cssText !== want) element.style.cssText = want;
+  };
+  if (opts.venue && opts.document.defaultView) opts.document.defaultView.addEventListener('resize', () => layoutVenueDetail());
+  const clear = () => { if (opts.venue) opts.parent.classList?.remove?.('nls-ts-detail-open'); element?.remove(); element = null; signature = ''; };
   const paint = () => {
     if (opts.getLiveId && opts.getLiveId() !== liveId) { snapshot = null; rows = null; gifts = null; clear(); return; }
     const model = buildNicoTimeshiftModel({ snapshot, liveId, rows, readState, gifts: gifts && readStoredGiftEvents(gifts), ads });
@@ -62,7 +94,7 @@ export function createNicoTimeshiftSurface(opts) {
       element.className = 'nls-ts-surface';
       element.setAttribute('data-timeshift-live-id', liveId);
       element.style.cssText = opts.venue
-        ? 'position:absolute;right:8px;top:80px;max-height:calc(100% - 110px);width:min(380px,45vw);overflow:auto;z-index:30;background:#fffaf0;color:#30251c;padding:10px;pointer-events:auto;'
+        ? VENUE_DETAIL_FLOAT_CSS
         : 'margin:8px 0;padding:10px;background:#fffaf0;color:#30251c;border:1px solid #cbbda5;border-radius:8px;max-height:65vh;overflow:auto;';
       element.addEventListener('error', (event) => {
         const target = /** @type {HTMLImageElement|null} */ (event.target);
@@ -73,8 +105,19 @@ export function createNicoTimeshiftSurface(opts) {
     }
     // 操作中のdetailsを毎tick閉じない。内容に変化があるときも開閉状態を保持する。
     const open = Array.from(element.querySelectorAll('details')).map((d) => d.open);
-    element.innerHTML = opts.venue ? `<details open><summary>タイムシフトの詳細（折りたたみ）</summary>${html}</details>` : html;
+    element.innerHTML = opts.venue ? `<details${venueDetailOpen ? ' open' : ''}><summary>タイムシフトの詳細（折りたたみ）</summary>${html}</details>` : html;
     Array.from(element.querySelectorAll('details')).forEach((d, i) => { if (i < open.length) d.open = open[i]; });
+    if (opts.venue) {
+      const outer = element.querySelector(':scope > details');
+      if (outer) {
+        venueDetailOpen = /** @type {HTMLDetailsElement} */ (outer).open;
+        if (!outer.hasAttribute('data-ts-toggle-wired')) {
+          outer.setAttribute('data-ts-toggle-wired', '1');
+          outer.addEventListener('toggle', () => { venueDetailOpen = /** @type {HTMLDetailsElement} */ (outer).open; layoutVenueDetail(); });
+        }
+      }
+      layoutVenueDetail();
+    }
   };
   // 終了証拠の取得後だけ既存保存を一度読む。通知の無い古い番組でも初期表示できる。
   const readSupportOnce = () => {
