@@ -63,7 +63,7 @@ import {
   buildBroadcasterProfileMarketingCardHtml,
   BROADCASTER_PROFILE_MARKETING_CSS
 } from './broadcasterProfileCard.js';
-import { UNKNOWN_USER_KEY, isNameOnlyPersonKey } from './userRooms.js';
+import { UNKNOWN_USER_KEY, isNameOnlyPersonKey, visiblePersonId } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid, MARKETING_THUMB_GRID_MAX_PER_KIND } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
@@ -972,7 +972,7 @@ function sectionDepartedHeavy(departed, maskShare, identiconResolver, view = nul
 <td>${i + 1}</td>
 <td>${thumbCell}</td>
 <td>${labelHtml}</td>
-<td class="mkt-mono">${/^\d{1,18}$/.test(String(d.userId || '')) ? buildUserProfileLinkedLabelHtml(d.userId, d.userId) : escapeHtml(d.userId)}</td>
+<td class="mkt-mono">${/^\d{1,18}$/.test(String(d.userId || '')) ? buildUserProfileLinkedLabelHtml(d.userId, d.userId) : escapeHtml(visiblePersonId(d.userId) || '—')}</td>
 <td>${d.totalComments}</td>
 <td>${d.broadcastCount}</td>
 </tr>`;
@@ -1911,7 +1911,7 @@ function giftLedgerUserIdentityCells(identity, maskShare, identiconResolver = un
       ? '—'
       : /^\d{1,18}$/.test(uid)
         ? buildUserProfileLinkedLabelHtml(uid, uid)
-        : escapeHtml(uid);
+        : escapeHtml(visiblePersonId(uid) || '—');
   const idHtml = `<span class="mkt-mono">${idInner}</span>`;
   return { thumbCell, accountHtml, idHtml };
 }

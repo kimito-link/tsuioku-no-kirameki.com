@@ -965,6 +965,7 @@
 | `src/lib/statusFormat.js` | 2 | 状態速報ページ / Web版 状態(スマホ) |
 | `src/lib/statusPublisherPlan.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/storageErrorState.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
+| `src/lib/storageMirror.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/storyUserLaneRenderProbe.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/supportActivityTimeline.js` | 2 | コメビュ(別窓) / ポップアップ(応援レーン) |
 | `src/lib/supporterRanking.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
@@ -1045,6 +1046,7 @@
 | `src/lib/watchLink.js` | 2 | 状態速報ページ / 会場モード(standalone) |
 | `src/lib/xIntentUrl.js` | 2 | Web版 追憶のきらめき ランキング(/live/) / ポップアップ(応援レーン) |
 | `src/lib/youtube/youtubeThumbnailUrl.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
+| `src/lib/youtube/ytRecordingSetting.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/youtube/ytWording.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `app/app.js` | 1 | Web版 状態(スマホ) |
 | `app/live-view-block.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |

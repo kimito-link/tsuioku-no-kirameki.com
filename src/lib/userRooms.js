@@ -15,13 +15,25 @@ export { anonymousNumberedDisplayName, isNameOnlyPersonKey };
 export const UNKNOWN_USER_KEY = '__unknown__';
 
 /**
+ * 人の鍵のうち、画面に出してよい ID。ほかのサービスの鍵は頭に内部の印(mx: など)が付くので外し、ID の無い匿名は空。
+ * 集計とリンクには元の鍵を使う(印を外すとニコ生の番号と区別できない)。
+ * @param {unknown} userKey
+ * @returns {string}
+ */
+export function visiblePersonId(userKey) {
+  const s = String(userKey ?? '');
+  if (s.startsWith('login:')) return `@${s.slice(6)}`;
+  return s.replace(/^(?:tw|kk|ww|sr|mx|tt|tc|ab|ig):(?:n:.*)?/, '');
+}
+
+/**
  * 一覧・ランキング用の短い userKey 表示（未取得は空）
  * @param {string} userKey
  * @returns {string}
  */
 export function shortUserKeyDisplay(userKey) {
   if (!userKey || userKey === UNKNOWN_USER_KEY || isNameOnlyPersonKey(userKey)) return '';
-  const s = String(userKey);
+  const s = visiblePersonId(userKey);
   return s.length <= 18 ? s : `${s.slice(0, 8)}…${s.slice(-6)}`;
 }
 
@@ -37,8 +49,8 @@ export function displayUserLabel(userKey, nickname) {
   const name = anonymousNumberedDisplayName(userKey, nickname);
   if (isNameOnlyPersonKey(userKey)) return name || userKey.replace(/^\w+:/, '');
   const shortId = shortUserKeyDisplay(userKey);
-  if (name) return `${name}（${shortId}）`;
-  return shortId;
+  if (name) return shortId ? `${name}（${shortId}）` : name;
+  return shortId || '匿名';
 }
 
 /**

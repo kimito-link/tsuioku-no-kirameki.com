@@ -38,6 +38,7 @@ import { resolveOperatorContentKind } from '../marketingOperatorReport.js';
 import { videoPageWordFor } from './marketingPlatformPlan.js';
 import { FOLLOWER_NOUN, roundedPeopleText } from './followerCountSample.js';
 import { analyzeCaptionSignals } from '../captionMarketingSignals.js';
+import { tallyCommentIntents } from '../commentIntentTally.js';
 
 /** 章の id(目次と同じ)。 */
 export const VIDEO_CHAPTER_ID = 'mkt-video-page';
@@ -291,6 +292,44 @@ export function sectionVideoPageChapterHtml(input) {
 <p class="mkt-note">ページの本文からローカルの規則だけで取り出しました。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>項目</th><th>結果</th></tr></thead><tbody>${signalRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table></div>`
     : '';
+  const intent = tallyCommentIntents(src.comments || [], {
+    caption: head?.description || '',
+    officialComments: rows.find((r) => r.key === 'comments' && r.state === 'ok')?.value ?? src.facts?.commentCount ?? src.facts?.commentTotal,
+  });
+  const intentRows = [];
+  for (const k of intent.keywordTallies) {
+    const onlyNote = k.onlyKeywordPeople !== k.people ? `（うち語のみ ${k.onlyKeywordPeople.toLocaleString('ja-JP')} 人）` : '';
+    intentRows.push([
+      `指定語「${k.label}」`,
+      `${k.count.toLocaleString('ja-JP')} 件・重複なし ${k.people.toLocaleString('ja-JP')} 人${onlyNote}`,
+    ]);
+  }
+  intentRows.push([
+    '場所を聞いた人',
+    `${intent.locationAsk.people.toLocaleString('ja-JP')} 人（${intent.locationAsk.count.toLocaleString('ja-JP')} 件）`,
+  ]);
+  const countCell = intent.officialComments != null
+    ? `読めた ${intent.readComments.toLocaleString('ja-JP')} 件 ／ 公式 ${intent.officialComments.toLocaleString('ja-JP')} 件${intent.coverageRatio != null ? `（${percentText(intent.coverageRatio)}）` : ''}`
+    : `読めた ${intent.readComments.toLocaleString('ja-JP')} 件（公式件数は確認できず）`;
+  intentRows.push(['コメント件数（読めた数／公式）', countCell]);
+  if (intent.topics.length) {
+    intentRows.push([
+      'よく出た話題',
+      intent.topics.map((t) => `${t.word}（${t.people.toLocaleString('ja-JP')}人）`).join('・'),
+    ]);
+  }
+  const intentNote = intent.keywordSource === 'caption'
+    ? 'キャプションの呼びかけから指定語を自動で拾い、場所を聞いた人と分けて数えました。'
+    : '本文から場所を聞いた人と話題を、ローカルの規則だけで数えました（指定語の呼びかけはキャプションに見当たらず）。';
+  const locSamplesHtml = intent.locationAsk.samples.length
+    ? `<ul class="mkt-list">${intent.locationAsk.samples.map((s) => `<li><strong>場所の質問例</strong>：${escapeHtml(s)}</li>`).join('')}</ul>`
+    : '';
+  const intentHtml = intent.readComments > 0 || intent.keywordTallies.length > 0
+    ? `<h3>コメントの反応（指定語・場所の質問・話題）</h3>
+<p class="mkt-note">${escapeHtml(intentNote)}</p>
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>項目</th><th>結果</th></tr></thead><tbody>${intentRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table></div>
+${locSamplesHtml}`
+    : '';
 
   return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
 <h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
@@ -299,6 +338,7 @@ ${headHtml}
 <h3>ページの公式の数</h3>
 ${metricsHtml}
 ${teaNote}${signalsHtml}
+${intentHtml}
 <h3>コメントの気持ちの分布</h3>
 ${emotionHtml}
 ${samplesHtml}

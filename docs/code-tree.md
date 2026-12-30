@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (437)
+- 📁 **.cross-review/** (440)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -502,7 +502,10 @@
   - `20261229-fca5cd2b.json`
   - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
+  - `20261230-147b951c.json`
   - `20261230-33b72127.json`
+  - `20261230-42da1b5b.json`
+  - `20261230-58f8d1ea.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1822,7 +1825,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4077)
+- 📁 **src/** (4079)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2076,7 +2079,7 @@
     - `profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
     - `recordedCountTruth.wiring.test.js`
     - `recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
-    - `recordingConsentGate.js` — 記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、書く前に同意を確かめる(lib/recordingConsent.js)。
+    - `recordingConsentGate.js` — global NL_YT_MERGED
     - `recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
     - `repaintLoopGuard.wiring.test.js`
     - `reputationQueryIme.wiring.test.js`
@@ -2406,7 +2409,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3506)
+  - 📁 **lib/** (3508)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2718,7 +2721,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (108)
+    - 📁 **videoWatch/** (109)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2793,6 +2796,7 @@
       - `videoRecordedCard.test.js`
       - `videoRecordedCardIdb.test.js`
       - `videoRecordedCountAllScreens.test.js`
+      - `videoRecordingOffAllServices.test.js`
       - `videoReplyAuthor.js` — ⚠️ 役割コメント無し
       - `videoReplyAuthor.test.js`
       - `videoReplyFaceLink.test.js`
@@ -5354,6 +5358,7 @@
     - `supporterChikuranScore.test.js`
     - `supporterLicense.js` — 【層】L0 判定層(純粋関数 + WebCrypto の署名確認だけ)
     - `supporterLicense.test.js`
+    - `supporterPauseWording.test.js`
     - `supporterPowerScoring.js` — 応援者パワー診断スコアリング（OSINT Phase 2-A・v0.1.609）。
     - `supporterPowerScoring.test.js`
     - `supporterPricingDisplay.test.js`
@@ -5992,7 +5997,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (286)
+- 📁 **tests/** (287)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6006,7 +6011,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (264)
+  - 📁 **e2e/** (265)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6257,6 +6262,7 @@
     - `venue-window-video.spec.js`
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
     - `video-comment-feed.spec.js`
+    - `video-recording-off.spec.js`
     - `viewer-surge-panel-note.spec.js`
     - `voice-all-platforms.spec.js`
     - `voice-foreign-superchat.spec.js`
