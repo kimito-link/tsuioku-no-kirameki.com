@@ -6,6 +6,15 @@
   "what": "会場と横の欄が開く速さを、良い版と比べて遅ければ赤にする検査",
   "why": "会場がすぐに開かなくなる退化が2回起きた",
   "files": [
+    ".github/workflows/bisect.yml",
+    ".github/workflows/ci.yml",
+    "scripts/bisect-judge.mjs",
+    "scripts/known-good.test.js",
+    "scripts/lib/service-pages.mjs",
+    "scripts/measure-feel.mjs",
+    "scripts/open-speed-gate.mjs",
+    "scripts/open-speed-gate.test.js",
+    "scripts/record-improvement.mjs",
     "src/lib/improvementLedger.js",
     "tests/contract/releaseWorkflow.test.js",
     "tests/e2e/open-instantly.spec.js"
