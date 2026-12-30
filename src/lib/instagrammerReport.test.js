@@ -97,6 +97,12 @@ describe('インスタグラマーのレポート', () => {
   it('概数のフォロワーでは正確な反応率を作らない', () => {
     const html = render({ likeCount: 40, commentCount: 10, followerCount: 12000, broadcasterCount: { count: 12000, rounded: true } });
     expect(profilePart(html)).toContain('<th>反応率</th><td>未取得</td>');
+    expect(html).toMatch(/<th>フォロワー<\/th><td>約1.2万人/);
+  });
+
+  it('プロフィールは表を先に出し、計算の説明は表の後ろに置く', () => {
+    const p = render({ likeCount: 40, commentCount: 10, followerCount: 2000 });
+    expect(p.indexOf('同じ表のフォロワー数で割った')).toBeGreaterThan(p.indexOf('<th>反応率</th>'));
   });
 
   it('0ではない小さい反応率を0%と出さない', () => {

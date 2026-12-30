@@ -211,6 +211,10 @@ export function instagrammerUnifiedMetrics(p, officialRows, facts, makeRow) {
     (f.broadcasterCount?.rounded === true && Number(f.broadcasterCount.count) === followers)
     || (p.followersRounded && p.followers === followers && !officialRows.some((r) => r.key === 'followers' && r.state === 'ok'))
   );
+  if (rounded) {
+    const at = rows.findIndex((r) => r.key === 'followers');
+    rows[at] = { ...rows[at], text: `約${rows[at].text}` };
+  }
   const engagement = rounded ? null : instagrammerEngagementRate(value('likes'), value('comments'), followers);
   return { rows, profile: { ...p, engagement, followersRounded: rounded } };
 }
@@ -248,6 +252,7 @@ export function instagrammerProfileHtml(p, opts = {}) {
       : '';
   const maskNote = masked ? '<p class="mkt-note">共有用に伏せる設定のため、インスタグラマーの名前・アカウント・アイコンは出していません。</p>' : '';
   return `<h3>インスタグラマーのプロフィール</h3>
-${reason}${maskNote}<p class="mkt-note">読めていない項目は「未取得」と書いています。反応率は、「ページの公式の数」にあるいいねとコメントの合計を、同じ表のフォロワー数で割った値です。フォロワー数と投稿の数は、記録した時期が違うことがあります。</p>
-<div class="mkt-table-scroll"><table class="mkt-rank"><tbody>${rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
+${reason}${maskNote}<p class="mkt-note">読めていない項目は「未取得」と書いています。</p>
+<div class="mkt-table-scroll"><table class="mkt-rank"><tbody>${rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>
+<p class="mkt-note">反応率は、「ページの公式の数」にあるいいねとコメントの合計を、同じ表のフォロワー数で割った値です。フォロワー数と投稿の数は、記録した時期が違うことがあります。フォロワー数が「約」のときは計算しません。</p>`;
 }
