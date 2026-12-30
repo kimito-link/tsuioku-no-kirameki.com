@@ -51,49 +51,93 @@ export function createRecordingConsentOwner(storage) {
     }
     return undefined;
   };
-  /** 変更の知らせは1つずつ順に処理する(前の処理の途中に後の OFF が割り込まない) */
-  let chain = Promise.resolve();
-  let depth = 0;
-  // スイッチ起点で同意済みと両方 ON を書いたあと、その同意の知らせをまだ処理していない間だけ true。
-  //   この間に自分で OFF へ戻したら、同意のために ON にしたもう一方も戻す(記録を始めない)
-  let switchConsentAwaitingEvent = false;
+
+  // 決まりは1つ: 利用者の最後の操作を優先する。
+  //   同意の処理が記録のスイッチを書くときは、書く直前に最新のスイッチを読み直し、
+  //   その間に利用者が OFF へ戻していたら ON にしない(スイッチで同意したときは、同意のために書いた分も OFF に戻す)。
+  //   知らせは届いた順に1つずつ処理する。
+  /** @type {{ changes: Record<string, { oldValue?: unknown, newValue?: unknown }>, done: () => void }[]} */
+  const queue = [];
+  let running = false;
+  let writing = false;
+  /** 利用者が自分でスイッチを OFF にした回数 */
+  let offCount = 0;
+  /** 同意待ちのときに利用者がスイッチを ON にして同意になった(まだその同意の知らせを処理していない) */
+  let agreedBySwitch = false;
+
+  const isOff = (/** @type {Record<string, { newValue?: unknown }>} */ changes) =>
+    RECORDING_KEYS.some((k) => changes[k] && changes[k].newValue === false);
+  const isOn = (/** @type {Record<string, { newValue?: unknown }>} */ changes) =>
+    RECORDING_KEYS.some((k) => changes[k]?.newValue === true);
+
+  /** 自分の書き込み。書き込みの中から同期で返ってくる知らせ(試験の代わりの保存)は、その場で続けて処理する */
+  const write = async (/** @type {Record<string, unknown>} */ items) => {
+    writing = true;
+    try {
+      await storage.set(items);
+    } finally {
+      writing = false;
+    }
+  };
+
   /** @param {Record<string, { oldValue?: unknown, newValue?: unknown }>} changes */
   const handle = async (changes) => {
     const consent = changes[KEY_RECORDING_CONSENT];
     if (consent?.oldValue === 'pending' && consent.newValue === 'agreed') {
-      // スイッチを ON にしたことで同意になったときは、同じ書き込みで両方のスイッチも ON にしてある。
-      //   ここで改めて ON にすると、その間に自分で OFF へ戻した記録が再開してしまう
-      const fromSwitch = RECORDING_KEYS.some((k) => changes[k]?.newValue === true);
-      if (fromSwitch) {
-        switchConsentAwaitingEvent = false;
-        // 知らせが届くまでに自分で OFF へ戻していたら、同意のために ON にしたもう一方も戻す
-        const now = await readWithRetry([...RECORDING_KEYS]);
-        if (now && RECORDING_KEYS.some((k) => now[k] === false)) return storage.set(setRecording(false));
-        return undefined;
+      const bySwitch = agreedBySwitch;
+      agreedBySwitch = false;
+      const offBefore = offCount;
+      const latest = await readWithRetry([...RECORDING_KEYS]);
+      // この知らせより後に届いた OFF(まだ処理していない)も、利用者の最後の操作として見る
+      const offQueued = queue.some((q) => isOff(q.changes) && !isOn(q.changes));
+      const offNow = latest ? RECORDING_KEYS.some((k) => latest[k] === false) && !RECORDING_KEYS.some((k) => latest[k] === true) : false;
+      const userTurnedOff = offCount !== offBefore || offQueued || offNow;
+      if (bySwitch) {
+        // スイッチで同意した: どれかのスイッチがまだ ON なら両方始める。全部 OFF なら始めない
+        if (userTurnedOff || (latest && !RECORDING_KEYS.some((k) => latest[k] === true))) {
+          if (latest && RECORDING_KEYS.some((k) => latest[k] === true)) return write(setRecording(false));
+          if (!latest && (offCount !== offBefore || offQueued)) return write(setRecording(false));
+          return undefined;
+        }
+        // 読めなかったときは、スイッチで同意した時点で ON にしてあるので触らない
+        if (!latest) return undefined;
+        if (RECORDING_KEYS.every((k) => latest[k] === true)) return undefined;
+        return write(setRecording(true));
       }
-      return storage.set(setRecording(true));
+      // 「同意して始める」: 今までどおり両方始める。ただしその間に利用者が OFF にしたら ON にしない
+      if (offCount !== offBefore || offQueued) return undefined;
+      return write(setRecording(true));
     }
     // 説明を見たまま、横の欄のスイッチを ON にした場合も同意と同じに扱う
-    if (
-      switchConsentAwaitingEvent &&
-      RECORDING_KEYS.some((k) => changes[k] && changes[k].newValue === false) &&
-      !RECORDING_KEYS.some((k) => changes[k]?.newValue === true)
-    ) {
-      switchConsentAwaitingEvent = false;
-      return storage.set(setRecording(false));
-    }
-    if (RECORDING_KEYS.some((k) => changes[k]?.newValue === true)) {
+    if (isOn(changes)) {
       // 読んでいる間に OFF へ戻していたら同意にしない(自分で止めた記録が、同意済みになって再開しないように)
       // 読めなかったときは同意済みにしない(同意待ちのまま。次にスイッチを入れ直したときにまた見る)
       const bag = await readWithRetry([KEY_RECORDING_CONSENT, ...RECORDING_KEYS]);
       if (bag && bag[KEY_RECORDING_CONSENT] === 'pending' && RECORDING_KEYS.some((k) => bag[k] === true)) {
-        // 同意と両方のスイッチ ON を同じ書き込みにする(この書き込みの知らせで、もう一度 ON にしない)
-        switchConsentAwaitingEvent = true;
-        return storage.set({ [KEY_RECORDING_CONSENT]: 'agreed', ...setRecording(true) });
+        agreedBySwitch = true;
+        return write({ [KEY_RECORDING_CONSENT]: 'agreed' });
       }
     }
     return undefined;
   };
+
+  const drain = async () => {
+    if (running) return;
+    running = true;
+    try {
+      while (queue.length) {
+        const item = /** @type {{ changes: Record<string, { oldValue?: unknown, newValue?: unknown }>, done: () => void }} */ (queue.shift());
+        try {
+          await handle(item.changes);
+        } finally {
+          item.done();
+        }
+      }
+    } finally {
+      running = false;
+    }
+  };
+
   return {
     /** 新しく入れたとき: 同意まで記録を止める */
     begin: () => storage.set({ [KEY_RECORDING_CONSENT]: 'pending', ...setRecording(false) }),
@@ -106,19 +150,18 @@ export function createRecordingConsentOwner(storage) {
      * storage.onChanged を受けて、同意と記録のスイッチを揃える。
      * @param {Record<string, { oldValue?: unknown, newValue?: unknown }>} changes
      */
-    onChanged(changes) {
-      // 試験の代わりの保存のように、書き込みの中から知らせが返ってくる場合は、その場で処理する(待つと止まってしまう)
-      if (depth > 0) return handle(changes);
-      const run = chain.then(async () => {
-        depth++;
-        try {
-          return await handle(changes);
-        } finally {
-          depth--;
-        }
+    async onChanged(changes) {
+      // 利用者の OFF は、届いた時点で数える(順番待ちの間に同意の処理が書いても、最後の操作として残る)
+      if (isOff(changes) && !isOn(changes) && !changes[KEY_RECORDING_CONSENT]) offCount++;
+      if (writing) {
+        // 自分の書き込みの知らせ。呼び出し元の書き込みが終わる前に処理する
+        await handle(changes);
+        return;
+      }
+      await new Promise((resolve) => {
+        queue.push({ changes, done: () => resolve(undefined) });
+        void drain();
       });
-      chain = run.catch(() => {});
-      return run;
     }
   };
 }
