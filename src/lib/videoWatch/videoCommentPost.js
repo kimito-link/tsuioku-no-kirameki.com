@@ -180,20 +180,52 @@ async function postTiktok(doc, text, sleep) {
 /** Instagram のコメント入力欄の呼び名(日本語・英語) */
 const IG_COMMENT_LABEL = /コメントを追加|add a comment/i;
 
-/** Instagram の投稿・リールの住所から shortcode を取る(/p/<code>/・/reel/<code>/・/reels/<code>/・/<user>/p/<code>/ など) */
-const IG_SHORTCODE = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/;
+/**
+ * Instagram のパスから shortcode を取る(/p/<code>/・/reel/<code>/・/reels/<code>/・/<user>/p/<code>/・コメント /c/<番号>/)
+ * @param {string} path
+ */
+function igCodeFromPath(path) {
+  const m = /^\/(?:(?:[A-Za-z0-9._]{1,30})\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]+)(?:\/c\/\d+(?:\/r\/\d+)?)?\/?$/.exec(path);
+  const direct = /^\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)(?:\/c\/\d+(?:\/r\/\d+)?)?\/?$/.exec(path);
+  const found = direct || m;
+  if (!found) return '';
+  // /reels/audio/<番号>/ はリールの音源で、投稿ではない
+  if (found[1] === 'reels' && found[2] === 'audio') return '';
+  return found[2];
+}
 
 /**
+ * リンクが指す Instagram の投稿。パスだけを見て、? と # の後ろは見ない。
+ * 相対リンクと Instagram 自身の住所だけを数える。
  * @param {string | null | undefined} href
- * @returns {string} shortcode。無ければ ''
+ * @returns {string}
  */
 function igShortcodeOf(href) {
-  const h = String(href || '');
-  const m = IG_SHORTCODE.exec(h);
-  if (!m) return '';
-  // /reels/audio/<番号>/ はリールの音源で、投稿ではない
-  if (/^\/reels\/audio(?:$|[/?#])/.test(h.slice(m.index))) return '';
-  return m[1];
+  const h = String(href || '').trim();
+  if (!h) return '';
+  try {
+    const u = new URL(h, 'https://www.instagram.com/');
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    if (u.username || u.password || u.port) return '';
+    if (u.hostname !== 'www.instagram.com' && u.hostname !== 'instagram.com') return '';
+    return igCodeFromPath(u.pathname);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * いま開いているページのパスが示す投稿。
+ * @param {Document} doc
+ * @returns {string}
+ */
+function igPageCode(doc) {
+  try {
+    const u = new URL(String(doc.defaultView?.location?.href || doc.location?.href || ''));
+    return u.protocol === 'https:' || u.protocol === 'http:' ? igCodeFromPath(u.pathname) : '';
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -232,6 +264,20 @@ function igContainerCodes(container) {
 }
 
 /**
+ * 欄が、いま開いている投稿1件だけのまとまりにあるか。
+ * 欄を選ぶとき・「投稿」を押す直前・送信後の確認は、すべてこの判定を使う。
+ * @param {Element} el
+ * @param {string} code
+ * @returns {boolean}
+ */
+function igIsOpenPostBox(el, code) {
+  if (!code || !el.isConnected) return false;
+  if (igPageCode(el.ownerDocument) !== code) return false;
+  const codes = igContainerCodes(igPostContainer(el));
+  return codes.size === 1 && codes.has(code);
+}
+
+/**
  * 欄や窓が見えているか。chatInputIsUsable に加えて、祖先の display:none / visibility:hidden / hidden も見る
  *   (レイアウトの無い試験の DOM では chatInputIsUsable が大きさを見ないため)。
  * @param {Element} el
@@ -253,7 +299,7 @@ function igShown(el) {
 /**
  * Instagram の、いま開いている投稿のコメント入力欄を選ぶ。
  *   別の投稿へ書かない: 見えている欄だけを見て、コメント欄を持つ開いた投稿の窓([role="dialog"])があればその中だけを見る。
- *     住所の shortcode が分かるときは、その投稿のリンクを含むまとまりの欄だけを選ぶ。1つに決まらなければ書かない。
+ *     住所の投稿1件だけを指すまとまりの欄を選ぶ。住所に投稿の番号が無いときや、1つに決まらなければ書かない。
  * @param {Document} doc
  * @returns {{ box: HTMLElement | null, ambiguous: boolean, hiddenOnly: boolean }}
  */
@@ -266,15 +312,11 @@ function findInstagramBox(doc) {
   const inScope = dialogHasBox ? all.filter((el) => dialogs.some((d) => d.contains(el))) : all;
   const usable = inScope.filter((el) => igShown(el));
   if (!usable.length) return { box: null, ambiguous: false, hiddenOnly: inScope.length > 0 };
-  const want = igShortcodeOf(doc.defaultView && doc.defaultView.location ? doc.defaultView.location.href : '');
-  if (want) {
-    const matched = usable.filter((el) => igContainerCodes(igPostContainer(el)).has(want));
-    if (matched.length === 1) return { box: /** @type {HTMLElement} */ (matched[0]), ambiguous: false, hiddenOnly: false };
-    if (matched.length > 1) return { box: null, ambiguous: true, hiddenOnly: false };
-    // 住所の投稿だと確かめられない欄には書かない
-    return { box: null, ambiguous: true, hiddenOnly: false };
-  }
-  if (usable.length === 1) return { box: /** @type {HTMLElement} */ (usable[0]), ambiguous: false, hiddenOnly: false };
+  const want = igPageCode(doc);
+  if (!want) return { box: null, ambiguous: true, hiddenOnly: false };
+  const matched = usable.filter((el) => igIsOpenPostBox(el, want));
+  if (matched.length === 1) return { box: /** @type {HTMLElement} */ (matched[0]), ambiguous: false, hiddenOnly: false };
+  // 住所の投稿だと確かめられない欄には書かない
   return { box: null, ambiguous: true, hiddenOnly: false };
 }
 
@@ -356,20 +398,13 @@ async function igDropUnsent(box, text, sleep, opts = {}) {
  * @returns {Promise<PostResult>}
  */
 async function postInstagram(doc, text, sleep) {
-  const pageKey = () => {
-    const href = String(doc.defaultView?.location?.href || doc.location?.href || '');
-    const code = igShortcodeOf(href);
-    if (code) return code;
-    try {
-      const u = new URL(href);
-      return u.origin + u.pathname;
-    } catch {
-      return href;
-    }
-  };
-  const startKey = pageKey();
-  const startCode = igShortcodeOf(String(doc.defaultView?.location?.href || doc.location?.href || ''));
-  const moved = () => pageKey() !== startKey;
+  const startCode = igPageCode(doc);
+  // 投稿の番号が無い住所(/reels/ や一覧)では、どこへ送るか決められない
+  if (!startCode) {
+    const signedOut = doc.querySelector('a[href*="source=post_comment_input"], a[href^="/accounts/login"]');
+    return { ok: false, reason: signedOut ? 'not-signed-in' : 'no-input' };
+  }
+  const moved = () => igPageCode(doc) !== startCode;
   /** @type {{ box: HTMLElement | null, ambiguous: boolean, hiddenOnly: boolean }} */
   let found = { box: null, ambiguous: false, hiddenOnly: false };
   const find = () => (found = findInstagramBox(doc)).box;
@@ -395,33 +430,11 @@ async function postInstagram(doc, text, sleep) {
   // 利用者が最初から同じ文を書いていたなら、押す前にやめたときにその下書きを戻す
   const original = before && !ownUnsent ? beforeRaw : '';
 
-  // 住所が変わらなくても、Instagram が同じ欄を別の投稿へ使い回すことがある
-  const container = igPostContainer(box);
-  const initialCodes = igContainerCodes(container);
-  /** @param {Element} el */
-  const containerChanged = (el) => {
-    const c = igPostContainer(el);
-    const codes = igContainerCodes(c);
-    if (startCode) {
-      if (codes.size && !codes.has(startCode)) return true;
-      if (initialCodes.has(startCode) && !codes.has(startCode)) return true;
-    } else if (initialCodes.size) {
-      if (codes.size !== initialCodes.size || [...initialCodes].some((code) => !codes.has(code))) return true;
-    } else if (codes.size) {
-      return true;
-    }
-    if (c !== container) {
-      const identified = startCode ? codes.has(startCode) : initialCodes.size > 0;
-      if (!identified) return true;
-    }
-    return false;
-  };
-
   /** 押す直前まで、同じ投稿の同じ欄が見えていて、送る文が入っているかを確かめる */
   const targetProblem = () => {
     if (moved()) return 'video-page-changed';
     if (!box.isConnected || !igShown(box)) return 'input-hidden';
-    if (containerChanged(box)) return 'video-page-changed';
+    if (!igIsOpenPostBox(box, startCode)) return 'video-page-changed';
     if (box.closest('form') !== form || findInstagramBox(doc).box !== box) return 'no-input';
     return '';
   };
@@ -466,17 +479,14 @@ async function postInstagram(doc, text, sleep) {
       await sleep(200);
       if (moved()) return { ok: false, reason: 'video-send-unconfirmed' };
       if (box.isConnected) {
-        if (containerChanged(box)) return { ok: false, reason: 'video-send-unconfirmed' };
+        if (!igIsOpenPostBox(box, startCode)) return { ok: false, reason: 'video-send-unconfirmed' };
         if (!igNorm(readText())) return { ok: true };
       } else {
         // Instagram が送信後に同じ投稿の欄を作り直すことがある。
-        // 同じ投稿だと分かる欄（元のまとまりの中、または同じ投稿のリンクがある欄）だけを見る
+        // 同じ投稿1件だけだと確かめられる欄だけを見る
         const next = findInstagramBox(doc).box;
         if (next) {
-          const codes = igContainerCodes(igPostContainer(next));
-          const sameContainer = container.isConnected && container.contains(next) && !containerChanged(next);
-          const explicit = !!startCode && codes.has(startCode);
-          if ((sameContainer || explicit) && !igNorm(igReadText(next))) return { ok: true };
+          if (igIsOpenPostBox(next, startCode) && !igNorm(igReadText(next))) return { ok: true };
         }
       }
     }

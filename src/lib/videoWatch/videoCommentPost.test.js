@@ -13,6 +13,7 @@ const sleep = () => Promise.resolve();
 
 afterEach(() => {
   document.body.innerHTML = '';
+  window.history.replaceState({}, '', '/');
 });
 
 describe('canPostVideoComment', () => {
@@ -128,11 +129,14 @@ describe('postVideoComment 書けない録画', () => {
 describe('postVideoComment Instagram', () => {
   /** ログインしている投稿: コメントの form に「コメントを追加…」の textarea と「投稿」。押すと欄が空になる */
   function mountIg() {
+    window.history.replaceState({}, '', '/p/OPEN123/');
     document.body.innerHTML = `
+      <main><a href="/p/OPEN123/"><time>1日前</time></a>
       <form>
         <textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea>
         <div role="button" tabindex="0">投稿</div>
-      </form>`;
+      </form>
+      </main>`;
     const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
     /** @type {string[]} */
     const posted = [];
@@ -151,11 +155,13 @@ describe('postVideoComment Instagram', () => {
 
   it('ログインしていない投稿(入力欄の場所がログインへのリンク)は書かずにログインの理由を返す', async () => {
     // 2026-12-27 headless の実ページ /p/DhXJe8pj_mU/ と同じ: textarea は無く、ログインへのリンクがある
+    window.history.replaceState({}, '', '/p/DhXJe8pj_mU/');
     document.body.innerHTML = '<a href="/accounts/login/?next=%2Fp%2FDhXJe8pj_mU%2F&source=post_comment_input">ログイン</a><span>すると「いいね！」やコメントができます。</span>';
     expect(await postVideoComment(document, 'instagram', 'a', { sleep })).toEqual({ ok: false, reason: 'not-signed-in' });
   });
 
   it('入力欄もログインへのリンクも無ければコメント欄なしの理由を返す', async () => {
+    window.history.replaceState({}, '', '/p/OPEN123/');
     document.body.innerHTML = '<main></main>';
     expect(await postVideoComment(document, 'instagram', 'a', { sleep })).toEqual({ ok: false, reason: 'video-no-comment-box' });
   });
@@ -366,8 +372,8 @@ describe('postVideoComment Instagram Muse レビューの確認', () => {
   }
   afterEach(() => { window.history.replaceState({}, '', '/'); });
 
-  it('住所に投稿の番号がなくても、同じ欄が別の投稿へ使い回されたら押さない', async () => {
-    const { article, ta, btn, clicked } = mount('/reels/', 'OPEN123');
+  it('開いている投稿の住所でも、同じ欄が別の投稿へ使い回されたら押さない', async () => {
+    const { article, ta, btn, clicked } = mount('/reels/OPEN123/', 'OPEN123');
     btn.setAttribute('aria-disabled', 'true');
     const s = async () => {
       /** @type {HTMLElement} */ (article.querySelector('a')).setAttribute('href', '/reel/OTHER456/');
@@ -378,11 +384,11 @@ describe('postVideoComment Instagram Muse レビューの確認', () => {
     expect(ta.value).toBe('');
   });
 
-  it('投稿の番号がない住所でクエリだけ変わったときは止めない', async () => {
-    const { btn, clicked } = mount('/reels/', '');
+  it('同じ投稿の住所でクエリだけ変わったときは止めない', async () => {
+    const { btn, clicked } = mount('/reels/OPEN123/', 'OPEN123');
     btn.setAttribute('aria-disabled', 'true');
     const s = async () => {
-      window.history.replaceState({}, '', '/reels/?x=1#y');
+      window.history.replaceState({}, '', '/reels/OPEN123/?x=1#y');
       btn.removeAttribute('aria-disabled');
     };
     expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: true });
@@ -612,6 +618,144 @@ describe('postVideoComment Instagram 実際のページのまとまり', () => {
     expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'no-input' });
     expect(ta.value).toBe('');
     expect(clicked).toEqual([]);
+  });
+});
+
+describe('postVideoComment Instagram 送信先の共通判定', () => {
+  function mount(inner, url = '/p/OPEN123/') {
+    window.history.replaceState({}, '', url);
+    document.body.innerHTML = '<main id="post">' + inner + '</main>';
+    const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    /** @type {string[]} */
+    const clicked = [];
+    const state = { onClick: /** @type {(() => void) | null} */ (null) };
+    btn.addEventListener('click', () => {
+      clicked.push(ta.value);
+      if (state.onClick) state.onClick(); else ta.value = '';
+    });
+    return { ta, btn, clicked, state, root: /** @type {HTMLElement} */ (document.getElementById('post')) };
+  }
+  const form = '<form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form>';
+  afterEach(() => { window.history.replaceState({}, '', '/'); });
+
+  it('共通の親に開いている投稿と別の投稿のリンクが混ざっていれば、書かず送らない', async () => {
+    for (const tag of ['div', 'article', 'section']) {
+      const role = tag === 'section' ? ' role="dialog"' : '';
+      const links = '<div><a href="/p/OPEN123/">おすすめ</a><a href="/p/OTHER456/">関連</a></div>';
+      const { ta, clicked, root } = mount('<' + tag + role + '>' + form + links + '</' + tag + '>');
+      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep }), root.innerHTML).toEqual({ ok: false, reason: 'no-input' });
+      expect(ta.value).toBe('');
+      expect(clicked).toEqual([]);
+    }
+  });
+
+  it('待つ間に日時のリンクが別の投稿へ変わり、関連リンクに元の投稿が残っても押さない', async () => {
+    const { ta, btn, clicked, root } = mount('<div><a id="time" href="/p/OPEN123/"><time>1日前</time></a>' + form + '</div>');
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => {
+      document.getElementById('time')?.setAttribute('href', '/p/OTHER456/');
+      if (!root.querySelector('[data-related]')) root.querySelector('div')?.insertAdjacentHTML('beforeend', '<a data-related href="/p/OPEN123/">関連</a>');
+      btn.removeAttribute('aria-disabled');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'video-page-changed' });
+    expect(clicked).toEqual([]);
+    expect(ta.value).toBe('');
+  });
+
+  it('押したあとに別の投稿のリンクが混ざったら、欄が作り直されても送れたとしない', async () => {
+    for (const rebuild of [false, true]) {
+      const { clicked, state, root } = mount('<a href="/p/OPEN123/">投稿</a>' + form);
+      state.onClick = () => {
+        root.insertAdjacentHTML('beforeend', '<a href="/p/OTHER456/">関連</a>');
+        if (rebuild) root.querySelector('form')?.remove();
+        if (rebuild) root.insertAdjacentHTML('afterbegin', form);
+        else /** @type {HTMLTextAreaElement} */ (root.querySelector('textarea')).value = '';
+      };
+      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+      expect(clicked).toEqual(['こんにちは']);
+    }
+  });
+
+  it('ログインの戻り先や外部サイトのリンクだけなら、書かず送らない', async () => {
+    for (const href of [
+      '/accounts/login/?next=/p/OPEN123/',
+      '/accounts/login/?next=%2Fp%2FOPEN123%2F',
+      '/owner/#/p/OPEN123/',
+      'https://example.com/p/OPEN123/',
+      '//example.com/reel/OPEN123/',
+      'https://www.instagram.com.example.com/p/OPEN123/',
+      'https://example.com/?next=https://www.instagram.com/p/OPEN123/',
+    ]) {
+      const { ta, clicked } = mount('<div><a href="' + href + '">リンク</a>' + form + '</div>');
+      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep }), href).toEqual({ ok: false, reason: 'no-input' });
+      expect(ta.value).toBe('');
+      expect(clicked).toEqual([]);
+    }
+  });
+
+  it('Instagram の相対リンク・絶対リンク・コメントへのリンクなら送る', async () => {
+    for (const href of [
+      '/p/OPEN123/',
+      'https://www.instagram.com/owner/reel/OPEN123/?img_index=1',
+      '/p/OPEN123/c/17946890711661377/',
+      '//instagram.com/reels/OPEN123/',
+    ]) {
+      const { clicked } = mount('<div><a href="' + href + '">リンク</a><a href="https://example.com/p/OTHER456/">外部</a>' + form + '</div>');
+      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep }), href).toEqual({ ok: true });
+      expect(clicked).toEqual(['こんにちは']);
+    }
+  });
+
+  it('住所に投稿の番号が無ければ、欄が1つでも書かず送らず、既存の案内を出す', async () => {
+    for (const url of ['/reels/', '/', '/owner/', '/reels/?next=/p/OPEN123/']) {
+      for (const link of ['', '<a href="/p/OPEN123/">投稿</a>']) {
+        const { ta, clicked } = mount('<div>' + link + form + '</div>', url);
+        const r = await postVideoComment(document, 'instagram', 'こんにちは', { sleep });
+        expect(r, url).toEqual({ ok: false, reason: 'no-input' });
+        expect(ytCommentSendReasonText(String(r.reason), '', 'instagram')).not.toBe('');
+        expect(ta.value).toBe('');
+        expect(clicked).toEqual([]);
+      }
+    }
+  });
+
+  it('会場と横の欄は、Instagram の投稿番号が無い住所では前の投稿へ送らず断る', async () => {
+    const src = readFileSync('extension-youtube/src/venue-inline-entry.js', 'utf8').replace(/\r\n/g, '\n');
+    const a = src.indexOf('function videoCommentTarget(');
+    const start = src.indexOf('function postFromVenue(');
+    const end = src.indexOf('/** スーパーチャットボタンはライブ中だけ出す', start);
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    const ts = await import('typescript');
+    const part = src.slice(a, end);
+    const js = ts.default.transpileModule(part, { compilerOptions: { target: ts.default.ScriptTarget.ES2020 } }).outputText;
+    let href = 'https://www.instagram.com/reels/';
+    /** @type {any[]} */
+    const messages = [];
+    /** @type {any} */
+    let listener = null;
+    const chrome = { runtime: {
+      /** @param {any} m */
+      sendMessage: (m) => { messages.push(m); return Promise.resolve({ ok: true }); },
+      onMessage: { /** @param {any} f */ addListener: (f) => { listener = f; } },
+    } };
+    const fn = new Function('chrome', 'document', 'videoIdentityFromUrl', 'watchPageUrl', 'postVideoComment', 'isCurrentWatchLiveNow', 'mountedVid', 'PAGE_PLATFORM',
+      js + '; return postFromVenue;')(chrome, document, videoIdentityFromUrl, () => href, postVideoComment, () => false, 'igpost:OPEN123', { id: 'instagram' });
+    const { ta, clicked } = mount('<div><a href="/p/OPEN123/">投稿</a>' + form + '</div>', '/reels/');
+    expect(await fn('こんにちは')).toEqual({ ok: false, reason: 'no-input' });
+    expect(messages).toEqual([]);
+    /** @type {any[]} */
+    const replies = [];
+    listener({ type: 'NL_POST_VIDEO_COMMENT', videoKey: 'igpost:OPEN123', text: 'こんにちは' }, {}, (/** @type {any} */ r) => replies.push(r));
+    expect(replies).toEqual([{ ok: false, reason: 'not-video' }]);
+    expect(ta.value).toBe('');
+    expect(clicked).toEqual([]);
+
+    href = 'https://www.instagram.com/p/OPEN123/';
+    window.history.replaceState({}, '', '/p/OPEN123/');
+    expect(await fn('こんにちは')).toEqual({ ok: true });
+    expect(clicked).toEqual(['こんにちは']);
   });
 });
 
