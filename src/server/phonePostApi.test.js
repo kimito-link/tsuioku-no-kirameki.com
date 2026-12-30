@@ -299,6 +299,7 @@ describe('api/post: 失敗した投稿は1日の上限に数えない・同じ�
     const retryP = phonePost(pk, { id: 'phoneRETRY', text: 'もう一回', lv: 'lv1' });
     for (let i = 0; i < 50; i++) await Promise.resolve();
     release();
+    await vi.advanceTimersByTimeAsync(200);
     const [f, retry] = await Promise.all([first, retryP]);
     expect(held).toBe(true);
     expect(f.code).toBe(429);
@@ -307,10 +308,12 @@ describe('api/post: 失敗した投稿は1日の上限に数えない・同じ�
 
   it('★同じ番号が同時に2本届いても1回だけ預ける', async () => {
     const { c, pk } = await setup();
-    const [a, b] = await Promise.all([
+    const both = Promise.all([
       phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' }),
       phonePost(pk, { id: 'phone0001', text: 'わこつ', lv: 'lv1' })
     ]);
+    await vi.advanceTimersByTimeAsync(500);
+    const [a, b] = await both;
     expect([a.code, b.code]).toEqual([200, 200]);
     expect(queued(c)).toBe(1);
     expect(daily(c)).toBe(1);
@@ -338,5 +341,119 @@ describe('api/post: 失敗した投稿は1日の上限に数えない・同じ�
     });
     expect(ack.code).toBe(200);
     expect(ack.body).toEqual({ ok: true });
+  });
+});
+
+describe('api/post: 処理中の同じ番号は、実時間で待ち、放置された印は二重にせず回復する', () => {
+  let store; let logSpy;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
+    store = new Map();
+    vi.stubGlobal('fetch', mockUpstash(store));
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env.KV_REST_API_URL = 'https://kv.example';
+    process.env.KV_REST_API_TOKEN = 't';
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals(); vi.restoreAllMocks(); logSpy.mockRestore(); vi.useRealTimers();
+    delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;
+  });
+  const daily = (c) => Number(store.get(phonePostKeys.daily(c.viewToken, Date.now())) || 0);
+  const queued = (c) => (store.get(phonePostKeys.queue(c.viewToken)) || []).length;
+  const setup = async () => {
+    const c = (await register()).body;
+    const pk = (await ownerAct(c, 'enable')).body.postKey;
+    return { c, pk };
+  };
+
+  it('1本目が成功するまで待つ送り直しは、保存先を連打せず、同じ at で 200 を返し、1回だけ預ける', async () => {
+    const { c, pk } = await setup();
+    const base = globalThis.fetch;
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    let held = false;
+    let dupGets = 0;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const cmd = JSON.parse(init.body);
+      if (cmd[0] === 'GET' && String(cmd[1]).startsWith('post:dup:')) dupGets += 1;
+      if (!held && cmd[0] === 'INCR' && String(cmd[1]).startsWith('post:rl:')) {
+        held = true;
+        await gate;
+      }
+      return base(url, init);
+    });
+    const first = phonePost(pk, { id: 'phoneOK001', text: '成功', lv: 'lv1' });
+    for (let i = 0; i < 200 && !held; i++) await Promise.resolve();
+    const retryP = phonePost(pk, { id: 'phoneOK001', text: '成功', lv: 'lv1' });
+    await vi.advanceTimersByTimeAsync(300);
+    const getsWhileWaiting = dupGets;
+    release();
+    await vi.advanceTimersByTimeAsync(300);
+    const [f, retry] = await Promise.all([first, retryP]);
+    expect(held).toBe(true);
+    expect(f.code).toBe(200);
+    expect(retry.code).toBe(200);
+    expect(retry.body.at).toBe(f.body.at);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+    expect(getsWhileWaiting).toBeLessThanOrEqual(8);
+  });
+
+  it('1本目が待ちの上限まで終わらなければ、送り直しは 503 で、あとから預け直さない', async () => {
+    const { c, pk } = await setup();
+    const base = globalThis.fetch;
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    let held = false;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const cmd = JSON.parse(init.body);
+      if (!held && cmd[0] === 'INCR' && String(cmd[1]).startsWith('post:rl:')) {
+        held = true;
+        await gate;
+      }
+      return base(url, init);
+    });
+    const first = phonePost(pk, { id: 'phoneWAIT1', text: '待つ', lv: 'lv1' });
+    for (let i = 0; i < 200 && !held; i++) await Promise.resolve();
+    const retryP = phonePost(pk, { id: 'phoneWAIT1', text: '待つ', lv: 'lv1' });
+    await vi.advanceTimersByTimeAsync(6_000);
+    const retry = await retryP;
+    expect(retry.code).toBe(503);
+    release();
+    await vi.advanceTimersByTimeAsync(100);
+    const f = await first;
+    expect(f.code).toBe(200);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+  });
+
+  it('処理中の印のまま放置された番号は、状態が無ければあとから1回だけ預かれる', async () => {
+    const { c, pk } = await setup();
+    store.set(phonePostKeys.dup(c.viewToken, 'phoneDEAD1'), `pending:${Date.now() - 60_000}`);
+    const retry = await phonePost(pk, { id: 'phoneDEAD1', text: '放置', lv: 'lv1' });
+    expect(retry.code).toBe(200);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
+  });
+
+  it('預かったあとの時刻の書き込みが失敗しても、送り直しは成功の答えを返し、二重に預けない', async () => {
+    const { c, pk } = await setup();
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const cmd = JSON.parse(init.body);
+      if (cmd[0] === 'SET' && String(cmd[1]).startsWith('post:dup:') && /^[0-9]+$/.test(String(cmd[2]))) {
+        return { ok: false, status: 500, json: async () => ({}) };
+      }
+      return base(url, init);
+    });
+    const first = await phonePost(pk, { id: 'phoneMARK1', text: '印', lv: 'lv1' });
+    expect(first.code).toBe(200);
+    expect(queued(c)).toBe(1);
+    const retry = await phonePost(pk, { id: 'phoneMARK1', text: '印', lv: 'lv1' });
+    expect(retry.code).toBe(200);
+    expect(queued(c)).toBe(1);
+    expect(daily(c)).toBe(1);
   });
 });
