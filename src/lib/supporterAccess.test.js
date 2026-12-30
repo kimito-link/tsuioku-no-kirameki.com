@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   KEY_SUPPORTER_CODE,
   KEY_SUPPORTER_DEVICE,
@@ -147,6 +147,114 @@ describe('supporterAccess', () => {
   });
 });
 
+describe('supporterAccess: コードを入れ直したときの前の証明書', () => {
+  const OTHER = 'd'.repeat(43);
+  const answer = {
+    別のPCで使用中: async () => ({ ok: false, status: 409, json: async () => ({}) }),
+    止まっている: okFetch(null, false),
+    証明書が無い: okFetch(null, true),
+    見つからない: async () => ({ ok: false, status: 404, json: async () => ({}) }),
+    届かない: async () => { throw new Error('net'); }
+  };
+  const saved = () => memStorage({ [KEY_SUPPORTER_CODE]: CODE, [KEY_SUPPORTER_LICENSE]: 'old' });
+
+  it.each([
+    ['別のコード', OTHER, '別のPCで使用中', 'device_limit'],
+    ['別のコード', OTHER, '止まっている', 'inactive'],
+    ['別のコード', OTHER, '届かない', 'offline'],
+    ['同じコード', CODE, '別のPCで使用中', 'device_limit'],
+    ['同じコード', CODE, '止まっている', 'inactive']
+  ])('%s(%s)が「%s」なら、前の証明書を消す', async (_, code, reply, result) => {
+    const st = saved();
+    expect(await saveSupporterCode({ storage: st, code, fetchImpl: answer[reply] })).toBe(result);
+    expect(st.m.get(KEY_SUPPORTER_CODE)).toBe(code);
+    expect(st.m.get(KEY_SUPPORTER_LICENSE)).toBe('');
+  });
+
+  it.each([
+    ['打ち間違いで見つからない', OTHER, '見つからない'],
+    ['同じコードで見つからない', CODE, '見つからない'],
+    ['同じコードで届かないだけ', CODE, '届かない'],
+    ['同じコードで有効なのに証明書が無い返事', CODE, '証明書が無い']
+  ])('%s なら、前のコードと証明書を残す', async (_, code, reply) => {
+    const st = saved();
+    await saveSupporterCode({ storage: st, code, fetchImpl: answer[reply] });
+    expect(st.m.get(KEY_SUPPORTER_CODE)).toBe(CODE);
+    expect(st.m.get(KEY_SUPPORTER_LICENSE)).toBe('old');
+  });
+
+  it('保存領域が読めないときは、サーバーに聞かず何も書き換えない(この PC の印を作り直すと、有効なコードも別の PC 扱いになる)', async () => {
+    const st = saved();
+    const before = new Map(st.m);
+    st.get = async () => { throw new Error('read'); };
+    const fetchImpl = vi.fn(answer.別のPCで使用中);
+    await expect(saveSupporterCode({ storage: st, code: CODE, fetchImpl })).rejects.toThrow('read');
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(st.m).toEqual(before);
+  });
+
+  it('コードと証明書は1回の保存で替える(間で失敗して、新しいコードと前の証明書が並ばない)', async () => {
+    const st = saved();
+    const set = vi.spyOn(st, 'set');
+    await saveSupporterCode({ storage: st, code: OTHER, fetchImpl: answer.止まっている });
+    expect(set.mock.calls.filter(([x]) => KEY_SUPPORTER_CODE in x || KEY_SUPPORTER_LICENSE in x)).toEqual([
+      [{ [KEY_SUPPORTER_CODE]: OTHER, [KEY_SUPPORTER_LICENSE]: '' }]
+    ]);
+  });
+
+  describe('2つの画面で同時に動いたとき', () => {
+    /** 同じ名前なら、押した順に1つずつ通す(ブラウザの Web Locks と同じ順) */
+    const queue = () => {
+      const tails = new Map();
+      return { request: (name, run) => { const r = (tails.get(name) || Promise.resolve()).then(run); tails.set(name, r.catch(() => {})); return r; } };
+    };
+    const slow = () => {
+      let answerWith;
+      const fetchImpl = vi.fn(() => new Promise((ok) => { answerWith = (license, active) => ok({ ok: true, status: 200, json: async () => ({ active, license }) }); }));
+      return { fetchImpl, reply: (license, active) => answerWith(license, active) };
+    };
+    beforeEach(() => vi.stubGlobal('navigator', { locks: queue() }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it.each([['有効', true], ['止まっている', false]])('前のコードの返事(%s)が遅れても、替えたコードの証明書が残る', async (_, active) => {
+      const { keys, make } = await signer();
+      const [before, after] = [await make(T0 + 40 * DAY), await make(T0 + 60 * DAY)];
+      const st = memStorage({ [KEY_SUPPORTER_CODE]: CODE });
+      const first = slow();
+      const checking = checkMarketingAccess({ storage: st, nowMs: T0, fetchImpl: first.fetchImpl, enforced: true, devUnlock: false, publicKeys: keys });
+      await vi.waitFor(() => expect(first.fetchImpl).toHaveBeenCalled());
+      const saving = saveSupporterCode({ storage: st, code: OTHER, fetchImpl: okFetch(after) });
+      await new Promise((r) => setTimeout(r, 20));
+      first.reply(active ? before : null, active);
+      await Promise.all([checking, saving]);
+      expect(st.m.get(KEY_SUPPORTER_CODE)).toBe(OTHER);
+      expect(st.m.get(KEY_SUPPORTER_LICENSE)).toBe(after);
+    });
+
+    it('続けて2つのコードを入れたら、あとのコードと証明書が組で残る', async () => {
+      const st = memStorage();
+      const first = slow();
+      const a = saveSupporterCode({ storage: st, code: CODE, fetchImpl: first.fetchImpl });
+      await vi.waitFor(() => expect(first.fetchImpl).toHaveBeenCalled());
+      const b = saveSupporterCode({ storage: st, code: OTHER, fetchImpl: okFetch('new') });
+      await new Promise((r) => setTimeout(r, 20));
+      first.reply('old', true);
+      await Promise.all([a, b]);
+      expect(st.m.get(KEY_SUPPORTER_CODE)).toBe(OTHER);
+      expect(st.m.get(KEY_SUPPORTER_LICENSE)).toBe('new');
+    });
+  });
+
+  it('お試しが終わった人が別のPCで使用中のコードに替えたら、前の証明書ではレポートが開かない', async () => {
+    const { keys, make } = await signer();
+    const st = memStorage({ [KEY_SUPPORTER_CODE]: CODE, [KEY_SUPPORTER_LICENSE]: await make(T0 + 60 * DAY), [KEY_SUPPORTER_FIRST_SEEN_AT]: T0 - 30 * DAY });
+    const check = () => checkMarketingAccess({ storage: st, nowMs: T0, fetchImpl: answer.別のPCで使用中, enforced: true, devUnlock: false, publicKeys: keys });
+    expect((await check()).allowed).toBe(true);
+    await saveSupporterCode({ storage: st, code: OTHER, fetchImpl: answer.別のPCで使用中 });
+    expect(await check()).toMatchObject({ allowed: false, deviceLimit: true });
+  });
+});
+
 describe('supporterAccess: コメビュの隅の印', () => {
   it('関所が開いている版は出さない・通信しない', async () => {
     expect(await checkCreditBadge({ storage: memStorage(), enforced: false })).toBe(false);
@@ -206,7 +314,7 @@ describe('supporterAccess: 1コード1台(v0.1.1896)', () => {
     const busy = vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ error: 'device_limit' }) }));
     expect(await saveSupporterCode({ storage: st, code: CODE, fetchImpl: busy })).toBe('device_limit');
     expect(st.m.get(KEY_SUPPORTER_CODE)).toBe(CODE);
-    expect(st.m.has(KEY_SUPPORTER_LICENSE)).toBe(false);
+    expect(st.m.get(KEY_SUPPORTER_LICENSE)).toBe('');
     const st2 = memStorage({ [KEY_SUPPORTER_FIRST_SEEN_AT]: T0 - 100 * DAY, [KEY_SUPPORTER_CODE]: CODE });
     const r = await checkMarketingAccess({ storage: st2, nowMs: T0, enforced: true, fetchImpl: busy });
     expect(r.deviceLimit).toBe(true);
