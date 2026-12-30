@@ -18,6 +18,7 @@ describe('detectPrDisclosures', () => {
       hasCandidate: true,
       matches: ['#ad', '#提供', 'Paid partnership'],
     });
+    expect(detectPrDisclosures('京都グルメ #旅行#PR✨')).toEqual({ hasCandidate: true, matches: ['#PR'] });
     expect(detectPrDisclosures('【タイアップ】先斗町のお店を紹介します')).toEqual({
       hasCandidate: true,
       matches: ['【タイアップ】'],
@@ -39,6 +40,7 @@ describe('detectCaptionLanguages', () => {
     expect(detectCaptionLanguages('교토 맛집 스시 정말 맛있었어요!').summaryText).toBe('韓国語');
     const multi = detectCaptionLanguages('京都の美味しいお店です！ Delicious Kyoto sushi spot! 교토 스시 맛집 추천!');
     expect(multi.languages.map((l) => l.code)).toEqual(expect.arrayContaining(['ja', 'en', 'ko']));
+    expect(detectCaptionLanguages('【#PR】今日は京都に来ました！ Enjoy!').languages.map((l) => l.code)).toContain('ja');
     expect(detectCaptionLanguages('').summaryText).toBe('確認できず');
   });
 });
@@ -103,6 +105,7 @@ describe('videoCardMarketingSource → videoOfficialMetrics → marketingVideoCh
     expect(sig.publishedText).toBe('2026/12/15');
     expect(sig.reposts).toBe(7);
     expect(sig.pr.hasCandidate).toBe(true);
+    expect(analyzeCaptionSignals({ title: '【PR】京都のお店', description: '本文だけ' }).pr.hasCandidate).toBe(true);
     expect(sectionVideoPageChapterHtml({ platformId: 'instagram', contentKind: 'live', head: { description: '#PR' } })).toBe('');
   });
 });

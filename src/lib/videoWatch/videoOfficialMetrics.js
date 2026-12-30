@@ -182,6 +182,8 @@ function extrasFromFacts(f) {
   const extras = src.extras && typeof src.extras === 'object' ? { ...src.extras } : {};
   const shares = videoMetricCount(src.shares ?? src.shareCount ?? extras.shares);
   if (shares != null) extras.shares = shares;
+  const reposts = videoMetricCount(src.reposts ?? src.repostCount ?? extras.reposts);
+  if (reposts != null) extras.reposts = reposts;
   const items = videoMetricCount(src.itemCount ?? src.items ?? extras.items);
   if (items != null) extras.items = items;
   const teaBombs = videoMetricCount(src.teaBombs ?? extras.teaBombs ?? extras.ochabaku);

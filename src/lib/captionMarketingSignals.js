@@ -9,7 +9,7 @@
 
 import { videoMetricCount, videoPublishedText } from './videoWatch/videoFacts.js';
 
-const MAX_TAGS = 30;
+const MAX_TAGS = 100;
 
 /** PR・広告・提供・タイアップ表記とみなすハッシュタグ(小文字正規化後・完全一致) */
 const PR_HASHTAGS = new Set([
@@ -45,7 +45,7 @@ export function extractHashtagsAndMentions(rawText) {
   /** @type {string[]} */
   const hashtags = [];
   const seenTag = new Set();
-  const tagRe = /(?:^|[\s(（「『【、。,!?;:])#([^\s#@.,!?;:()[\]{}「」『』【】、。・/\\]{1,60})/g;
+  const tagRe = /#([\p{L}\p{N}_ー]{1,60})/gu;
   for (const m of text.matchAll(tagRe)) {
     const raw = m[1];
     const key = raw.toLowerCase();
@@ -134,7 +134,7 @@ export function detectCaptionLanguages(rawText) {
   const prose = text
     .replace(/https?:\/\/\S+/gi, ' ')
     .replace(/(?:^|[\s(（「『【])@[A-Za-z0-9._]{1,60}/g, ' ')
-    .replace(/(?:^|[\s(（「『【])#[^\s#]+/g, ' ')
+    .replace(/#[\p{L}\p{N}_ー]+/gu, ' ')
     .trim();
   let scored = scoreLanguages(prose);
   if (!scored.length) {
@@ -170,7 +170,7 @@ export function analyzeCaptionSignals(input) {
   const src = input && typeof input === 'object' ? input : {};
   const desc = String(src.description || '').trim();
   const title = String(src.title || '').trim();
-  const text = desc || title;
+  const text = desc && title && !desc.includes(title) ? `${title}\n${desc}` : (desc || title);
   const hasText = text.length > 0;
   const { hashtags, mentions } = extractHashtagsAndMentions(text);
   const pr = detectPrDisclosures(text);

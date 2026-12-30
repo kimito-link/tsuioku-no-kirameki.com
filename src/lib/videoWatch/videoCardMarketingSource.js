@@ -270,7 +270,7 @@ export function alignVideoReportWithCard(snapshot, wrap) {
     ...(channelName ? { broadcasterName: channelName } : {}),
     ...(channelUrl ? { broadcasterPageUrl: channelUrl } : {}),
     ...(/^https:\/\//.test(channelIcon) ? { broadcasterIconUrl: channelIcon } : {}),
-    ...(head || (cardIsVideo && String(card.description || '').trim() && !snap.videoHead?.description) ? { videoHead: { channelName: String(head?.channelName || channelName), channelUrl, subscribersText: String(head?.subscribersText || ''), description: String(head?.description || (cardIsVideo ? card.description : '') || '').trim() } } : {}),
+    ...(head || (cardIsVideo && String(card.description || '').trim() && !snap.videoHead?.description) ? { videoHead: { channelName: String(head?.channelName || snap.videoHead?.channelName || channelName), channelUrl: channelUrl || String(snap.videoHead?.channelUrl || ''), subscribersText: String(head?.subscribersText || snap.videoHead?.subscribersText || ''), description: String(head?.description || (cardIsVideo ? card.description : '') || snap.videoHead?.description || '').trim() } } : {}),
     ...(Array.isArray(cardIsVideo ? card.related : null) && card.related.length && !Array.isArray(snap.relatedVideos) ? { relatedVideos: card.related } : {}),
     platformFacts: {
       ...(snap.platformFacts && typeof snap.platformFacts === 'object' ? snap.platformFacts : {}),
