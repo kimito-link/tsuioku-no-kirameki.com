@@ -28,6 +28,7 @@ import {
 } from '../../src/lib/youtube/ytVoiceAssignLru.js';
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
+import { createSerialJobs, reportLateJobFailure } from '../../src/lib/youtube/ytSerialJobs.js';
 import { createYtUnwrittenChatRows } from '../../src/lib/youtube/ytUnwrittenChatRows.js';
 import { BACKFILL_READER, backfillStateOf, pickBackfillVideo } from '../../src/lib/youtube/ytBackfillPick.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
@@ -821,25 +822,6 @@ function scheduleYtChatSummaryFlush(patch) {
       if (Object.keys(updates).length) await chrome.storage.local.set(updates);
     });
   }, wait);
-}
-
-/** 仕事を1つずつ順に走らせる列を作る。 @returns {(fn: () => any) => Promise<any>} */
-function createSerialJobs() {
-  let chain = Promise.resolve();
-  return (fn) => {
-    // 1つの仕事が返ってこなくても(保存の待ちが固まる等)、後ろの仕事を止めない。20秒で次へ進む。
-    const guarded = () =>
-      Promise.race([
-        Promise.resolve().then(fn),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('job_timeout')), 20000)),
-      ]);
-    const next = /** @type {Promise<any>} */ (chain.then(guarded, guarded));
-    chain = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    return next;
-  };
 }
 
 /**
@@ -2334,7 +2316,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     Promise.all(saves)
       .then((parts) => sendResponse(mergeChatSaveResults(parts)))
       .catch((err) => {
-        if (err?.message === 'job_timeout') noteYtRecordWriteFailed(err); // 書き込みが返ってこない。横の欄の「保存に失敗しました」に出す
+        void reportLateJobFailure(err, noteYtRecordWriteFailed); // 時間切れでも中の書き込みは続く。書けなかったときだけ横の欄へ出す
         sendResponse({ ok: false, error: String(err) });
       });
     return true;
