@@ -24,7 +24,7 @@ async function wordsOf(platform, contentKind) {
     /** @type {any} */ ({ platform, broadcastTitle: '合成の題', broadcasterName: '合成の人', platformFacts: { contentKind } }),
     null, 'lv900000001', 'https://example.com/p/1', null,
     /** @type {any} */ ({
-      readOfficialEventDomBundleFromStorage: async () => null, resolveBroadcasterProfileModel: async () => null,
+      readOfficialEventDomBundleFromStorage: async () => null, resolveBroadcasterProfileModel: async () => ({ name: '合成の人', userId: 'u99', profileUrl: 'https://example.com/u99', sns: [] }),
       withTimeout: (/** @type {Promise<any>} */ p) => p, readAllCommentsForLive: async () => [], yieldToBrowserPaint: async () => {},
       getCachedAnonymousIdenticonDataUrl: () => '', watchMetaSnapshot: null, inlinePassive: false,
       watchSnapshotStorageKey: (/** @type {string} */ id) => `nls_watch_snapshot_${id}`, embedForMarketing: true
@@ -44,6 +44,6 @@ describe('コメント記録の章の言葉', () => {
     expect(words.filter((w) => LIVE_WORDS.test(w))).toEqual([]);
   });
   it('Instagram の配信では今までどおり', async () => {
-    expect(await wordsOf('instagram', 'live')).toContain('放送タイトル');
+    expect(await wordsOf('instagram', 'live')).toEqual(expect.arrayContaining(['放送タイトル', '配信者ID']));
   });
 });

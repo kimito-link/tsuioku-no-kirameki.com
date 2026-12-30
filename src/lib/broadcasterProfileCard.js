@@ -233,7 +233,7 @@ export function buildBroadcasterProfileMarketingCardHtml(model, opts = {}) {
   const href = profileHref(m);
   const avatar = m.avatarUrl
     ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(m.avatarUrl, m.userId)}>`
-    : '<span class="mkt-bcaster__avatar mkt-bcaster__avatar--empty" aria-hidden="true">${escapeHtml(noun.slice(0, 1))}</span>';
+    : `<span class="mkt-bcaster__avatar mkt-bcaster__avatar--empty" aria-hidden="true">${escapeHtml(noun.slice(0, 1))}</span>`;
 
   /** @type {string[]} */
   const chips = [];
@@ -338,9 +338,10 @@ export const BROADCASTER_PROFILE_MARKETING_CSS = `
  * search-item クラスは付けず（検索対象外）、リンクは新規タブ。
  *
  * @param {BroadcasterProfileModel|null|undefined} model
+ * @param {string} [noun] ページを出した人の呼び方
  * @returns {string}
  */
-export function buildBroadcasterProfileReportRowsHtml(model) {
+export function buildBroadcasterProfileReportRowsHtml(model, noun = '配信者') {
   if (!model) return '';
   const m = model;
   /** @type {string[]} */
@@ -348,11 +349,11 @@ export function buildBroadcasterProfileReportRowsHtml(model) {
   const href = profileHref(m);
   if (href) {
     rows.push(
-      `<tr><th>配信者プロフィール</th><td><a class="nl-user-profile-link" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(href)}</a></td></tr>`
+      `<tr><th>${escapeHtml(noun)}プロフィール</th><td><a class="nl-user-profile-link" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(href)}</a></td></tr>`
     );
   }
   if (m.userId) {
-    rows.push(`<tr><th>配信者ID</th><td class="mono">${escapeHtml(m.userId)}</td></tr>`);
+    rows.push(`<tr><th>${escapeHtml(noun)}ID</th><td class="mono">${escapeHtml(m.userId)}</td></tr>`);
   }
   if (m.isPremium != null) {
     rows.push(`<tr><th>会員種別</th><td>${m.isPremium ? 'プレミアム会員' : '一般会員'}</td></tr>`);

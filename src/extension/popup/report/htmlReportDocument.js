@@ -687,8 +687,15 @@ export async function buildHtmlReportDocument(
     buildHtmlReportConceptGuideCardHtml(yukkuriAvatars);
   const htmlReportSaveGuideCardHtml =
     buildHtmlReportSaveGuideCardHtml(yukkuriAvatars);
+  // 投稿と投稿動画には放送も枠も無いので、呼び方と行を変える(marketingPlatformPlan.js の決まりを使う)
+  const reportPlatform = String(snapshot?.platform || '') || 'niconico';
+  const pageKind = reportPageKindOf(reportPlatform, snapshot?.platformFacts?.contentKind, deps.videoPageKey);
+  const isPosted = pageKind === 'post' || pageKind === 'upload';
+  const pageWord = videoPageWordFor(reportPlatform);
+  const creatorNoun = creatorNounFor(reportPlatform, pageKind);
   const broadcasterProfileRowsHtml = buildBroadcasterProfileReportRowsHtml(
-    broadcasterProfileModel
+    broadcasterProfileModel,
+    creatorNoun
   );
   // 支援物資・外部リンク（配信ページの noopenerLinks。http/https のみ・最大20件）。
   // v0.1.812: 外部リンクセクション生成は純関数 buildExternalLinksSectionHtml(src/lib)へ抽出(挙動不変)。
@@ -935,12 +942,6 @@ export async function buildHtmlReportDocument(
   } catch {
     // IDB 失敗 / スキャン打ち切り時は空配列のまま（賞はかよい/はじまり無しで生成）
   }
-  // 投稿と投稿動画には放送も枠も無いので、呼び方と行を変える(marketingPlatformPlan.js の決まりを使う)
-  const reportPlatform = String(snapshot?.platform || '') || 'niconico';
-  const pageKind = reportPageKindOf(reportPlatform, snapshot?.platformFacts?.contentKind, deps.videoPageKey);
-  const isPosted = pageKind === 'post' || pageKind === 'upload';
-  const pageWord = videoPageWordFor(reportPlatform);
-  const creatorNoun = creatorNounFor(reportPlatform, pageKind);
   const { awards: kiramekiAwards } = computeKiramekiAwards({
     comments: commentsForReport,
     aggregatedRooms,
