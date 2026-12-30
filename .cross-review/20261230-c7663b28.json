@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "c7663b280",
+  "base": "f47ac2f6e",
+  "at": "2026-12-30T11:25:34.717Z",
+  "fixedBy": "grok",
+  "source": "https://muse.ai/thread/54ccef5e-3139-4164-a016-45587c0bab70",
+  "what": "映像に合わせて詰めた PICK UP の幅を A＋ で1段ずつ広げる修正",
+  "why": "実ページで見つかった幅の飛びの修正を再レビューしたため",
+  "files": [
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "verdict": "承認",
+  "blocking": 0,
+  "note": "Muse は c7663b280 を承認し、止める問題はなしと判定した。Muse は差分を harness で再現したが、実リポジトリの試験は実行しておらず、実ページの結果は作成側の報告として受け取った。別ウィンドウ側の watch() と scaleWidth() に渡す値は、baseWidth が通常の表示幅であるという推測に基づく。",
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse.ai",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 437,
+          "reason": "A＋のあと A−で元の幅に戻っても、保存状態は「いつもの大きさ」に戻らない。3840x2160 で A＋と A−を1回ずつ押すと表示は1256px・54pxに戻るが、保存値は desired 1・wide 0.4868 のままで、その後映像が広がっても自動幅に戻らない。",
+          "handled": "見送り: 申請後に対応する。前回承認した wide の意味の範囲内で、「最大」から「戻す」を押せば自動幅に戻せるため、Muse も止める問題ではないと判定した"
+        }
+      ]
+    }
+  ]
+}

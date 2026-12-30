@@ -67,7 +67,7 @@ export const VENUE_PICKUP_CSS = `
     align-items: center;
     gap: calc(12px * min(var(--nlsb-pickup-s, 1), 1.5));
     min-height: calc(64px * min(var(--nlsb-pickup-s, 1), 1.5));
-    padding: calc(10px * min(var(--nlsb-pickup-s, 1), 1.5)) calc(22px * min(var(--nlsb-pickup-s, 1), 1.5));
+    padding: calc(10px * min(var(--nlsb-pickup-s, 1), 1.5)) var(--nlsb-pickup-px, calc(22px * min(var(--nlsb-pickup-s, 1), 1.5)));
     border-radius: calc(28px * min(var(--nlsb-pickup-s, 1), 1.5));
     border: 2px solid rgba(255, 176, 62, 0.9);
     background: #fffdf8;
@@ -157,8 +157,31 @@ export const VENUE_PICKUP_CSS = `
   }
   /* 狭い窓では大きさのボタンに本文の幅を取らせない。指で触る画面は下の段に出したまま、マウスなら触れたときだけ下の縁に出す */
   @media (width <= 720px) {
-    html .nlsb-root .nlsb-pickup { padding-right: 36px; }
+    html .nlsb-root .nlsb-pickup { padding-right: var(--nlsb-pickup-px, 36px); }
     .nlsb-pickup__grip { position: absolute; right: 12px; top: calc(50% - 11px); }
+    /* 余白を詰めたときは、つまみを右上の角へ寄せて、広がった本文に重ねない */
+    html .nlsb-root .nlsb-pickup[data-tight] .nlsb-pickup__grip { top: 4px; right: 6px; }
+  }
+  html .nlsb-root .nlsb-pickup[data-tight] {
+    width: var(--nlsb-pickup-tight-width, min(calc(${VENUE_PICKUP_MAX_PX}px * var(--nlsb-pickup-s, 1)), calc(100vw - 32px))) !important;
+    max-width: calc(100vw - 8px) !important;
+  }
+  html .nlsb-root .nlsb-pickup[data-overflow] {
+    max-height: calc(100vh - 28px);
+    overflow-y: auto !important;
+    align-content: flex-start;
+    padding-bottom: 56px;
+  }
+  /* 枠内スクロールでは、下の縁からはみ出した大きさボタンが切れるので、枠の内側へ寄せる */
+  html .nlsb-root .nlsb-pickup[data-overflow] .nlsb-pickup__size {
+    position: absolute;
+    left: 4px;
+    right: 28px;
+    bottom: 4px;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: 0;
   }
   @media (width <= 720px) and (hover: none) {
     .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
@@ -187,8 +210,13 @@ export const VENUE_PICKUP_CSS = `
     opacity: 0.75;
     color: inherit;
     text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  /* 大きくしたときや狭い窓で、名前を「…」で切らずに折り返して全部出す */
+  html .nlsb-root .nlsb-pickup .nlsb-pickup__meta {
+    white-space: normal !important;
+    word-break: auto-phrase !important;
+    overflow-wrap: anywhere;
+    max-width: 100% !important;
   }
   .nlsb-pickup__meta:empty { display: none; }
   a.nlsb-pickup__meta[href] { text-decoration: underline; text-underline-offset: 2px; }
@@ -585,6 +613,31 @@ export function venuePickupPosToSave(px, layout) {
  * PICK UP の大きさ(りんく 2026-12-19「好きなだけ大きく・最大は画面いっぱい・目が悪い人でも」)。
  *   1 が今までの大きさ。上限は窓に収まるところ(venuePickupDrag.js が実際の高さを測って決める)。ここは保存値の形だけ見る。
  */
+/**
+ * PICK UP の寸法の決め方(1か所)。
+ *   いつもの大きさ(文字 18px・幅は最大 860px)は、窓 1280x720 を基準にする。
+ *   それより大きい窓では、幅と高さの比の小さいほうだけ大きくする(縦長・横長でも窓からはみ出さない)。
+ *   基準より小さい窓では小さくしない(文字が小さすぎると読めない)。窓に入らない分は venuePickupDrag.js が測って締める。
+ */
+export const VENUE_PICKUP_REF_WIDTH = 1280;
+export const VENUE_PICKUP_REF_HEIGHT = 720;
+/** 狭い窓で本文に回す左右の余白の下限。これより詰めると枠線と文字がくっつく。 */
+export const VENUE_PICKUP_MIN_PAD_PX = 8;
+
+/**
+ * 窓の大きさから、いつもの大きさの倍率。
+ * @param {number} viewportWidth
+ * @param {number} viewportHeight
+ * @returns {number} 1〜VENUE_PICKUP_SCALE_MAX
+ */
+export function venuePickupWindowScale(viewportWidth, viewportHeight) {
+  const w = Number(viewportWidth) || 0;
+  const h = Number(viewportHeight) || 0;
+  if (!(w > 0) || !(h > 0)) return 1;
+  const ratio = Math.min(w / VENUE_PICKUP_REF_WIDTH, h / VENUE_PICKUP_REF_HEIGHT);
+  return Math.round(Math.min(VENUE_PICKUP_SCALE_MAX, Math.max(1, ratio)) * 100) / 100;
+}
+
 export const VENUE_PICKUP_SCALE_STEP = 1.25;
 export const VENUE_PICKUP_SCALE_MAX = 16;
 
@@ -599,12 +652,65 @@ export function normalizeVenuePickupScale(raw) {
 }
 
 /**
+ * 人が選んで覚える大きさ。1 が窓に合わせた「いつもの大きさ」。
+ * 大きい窓では、自分で文字 18px(表示の倍率 1)まで小さくできるので 1 未満も覚える。
+ * @param {unknown} raw
+ * @returns {number}
+ */
+export function normalizeVenuePickupChoice(raw) {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw >= 1 || raw <= 0) return normalizeVenuePickupScale(raw);
+  return Math.round(Math.max(1 / VENUE_PICKUP_SCALE_MAX, raw) * 10000) / 10000;
+}
+
+
+/**
+ * 今見えている幅を、保存する wide に戻す。
+ * 表示幅は baseWidth × wide × 窓の倍率なので、見えている幅からは窓の倍率を割り戻す。
+ * by は1段ぶん(A＋なら 1.25、A−なら 1/1.25)。
+ * @param {number} shownWidth
+ * @param {number} baseWidth
+ * @param {number} winScale
+ * @param {number} [by]
+ * @returns {number | null}
+ */
+export function venuePickupWideFromShown(shownWidth, baseWidth, winScale, by = 1) {
+  const base = Number(baseWidth) || 0;
+  const win = Number(winScale) || 0;
+  const shown = Number(shownWidth) || 0;
+  if (!(base > 0) || !(win > 0) || !(shown > 0)) return null;
+  return normalizeVenuePickupWide((shown * by) / base / win);
+}
+
+/**
  * ふちで決めた幅の保存値(映像に合わせた幅の何倍か)。
  * @param {unknown} raw
  * @returns {number | null} null は「文字の大きさなり」
  */
 export function normalizeVenuePickupWide(raw) {
   return typeof raw === 'number' && raw > 0 && raw <= VENUE_PICKUP_SCALE_MAX ? Math.round(raw * 10000) / 10000 : null;
+}
+
+/**
+ * 足りない本文の幅だけを余白から取る。余白が下限になってから、残りの分だけ窓のすき間を本文へ回す。
+ * @param {{ lack:number, padLeft:number, padRight:number, width:number, viewportWidth:number }} o
+ */
+export function planVenuePickupTight({ lack, padLeft, padRight, width, viewportWidth }) {
+  const needed = Math.max(0, lack);
+  const pad = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.min(padLeft, Math.floor((padLeft + padRight - needed) / 2)));
+  const gained = (padLeft - pad) + (padRight - pad);
+  const remaining = Math.max(0, Math.ceil(needed - gained));
+  const extra = Math.min(remaining, VENUE_PICKUP_VW_GUTTER - 8, Math.max(0, Math.round(viewportWidth - 8 - width)));
+  return { pad, extra, width: width + extra };
+}
+
+/**
+ * 自分で大きくしていない PICK UP は、窓が大きくても本編映像の内側に収める。
+ * @param {number} width
+ * @param {{ width:number, height:number } | null | undefined} video
+ */
+export function venuePickupWithinVideo(width, video) {
+  if (!video || !(video.width >= VENUE_PICKUP_MAIN_VIDEO_MIN_PX) || !(video.height >= 120)) return width;
+  return Math.min(width, Math.floor(video.width - 24));
 }
 
 /**
