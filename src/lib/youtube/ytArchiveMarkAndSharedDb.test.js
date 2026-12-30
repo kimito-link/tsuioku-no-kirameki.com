@@ -1,4 +1,4 @@
-import { it, expect, vi } from 'vitest';
+import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
@@ -6,6 +6,17 @@ import { mergeYtStreamSummary } from './ytStreamStorePolicy.js';
 import { slimSummaryForStorage } from './ytSplitPersist.js';
 import { backfillStateOf } from './ytBackfillPick.js';
 import { recordedRowsOrAnyVideoCardRows } from '../videoWatch/videoCommentRows.js';
+
+// この試験は chrome.storage の無い node で動く。拡張の中と同じく、保存の読み出しが空の結果を返す代わりを置く
+// (同意も記録のスイッチも未設定 = 今までどおり控える)。読めないときは控えない、は recordingConsentGate の試験で見る。
+// 前の試験や setup が置いた chrome があっても、毎回この代わりに置き換える
+beforeEach(() => {
+  vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}) } } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const src = readFileSync('extension-youtube/src/background-entry.js', 'utf8');
 const a = src.indexOf('const backfilledWithoutMark');
@@ -44,4 +55,12 @@ it('動画の控えの書き込みが1回失敗しても、読んでいる途中
     expect(got).toBe(1000);
     expect(await arc.readVideoCommentArchive('vc:sm1')).toHaveLength(1);
   } finally { IDBObjectStore.prototype.put = real; }
+});
+
+it('同意待ち(pending)のときは動画の控えを書かない', async () => {
+  globalThis.indexedDB = new IDBFactory(); vi.resetModules();
+  const arc = await import('../../../extension-youtube/src/ytVideoCommentArchive.js');
+  vi.stubGlobal('chrome', { storage: { local: { get: async () => ({ nls_recording_consent_v1: 'pending' }) } } });
+  await arc.queueVideoCommentArchive('vc:sm1', [{ id: 'vc:a', commentId: 'a', text: 't', recordedAt: 1 }]);
+  expect(await arc.readVideoCommentArchive('vc:sm1')).toEqual([]);
 });

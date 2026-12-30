@@ -40,7 +40,8 @@ import {
   KEY_VOICE_READING_ENABLED,
   KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
-import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { KEY_VOICE_PERSON_MODES, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { saveVoicePersonMode, showVoicePersonSaveFailed } from './voicePersonSave.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
 import { escapeHtml, safeSlice } from '../lib/htmlText.js';
 import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
@@ -672,6 +673,8 @@ async function switchToLiveId(nextLiveId) {
   _savedAtRead = 0;
   _countAtRead = 0;
   _giftRows = [];
+  _deferredTailRows = null; // 前の配信の保留を新しい配信へ足さない
+  _deferredGiftRows = null;
   _canonicalReconciled = false;
   _commentCount = 0;
   updateCommentCount();
@@ -1941,18 +1944,23 @@ onAnonNumbersChanged((addedIds) => {
 });
 
 // ── 画面内パネル(ユーザー詳細/NG 管理) ─────────────────────────
+/** 開く・閉じるたびに増える番号。読み取りを待つ間にパネルが変わったかを見分ける */
+let _panelSerial = 0;
+
 function openPanel(title) {
   const panel = document.getElementById('cvPanel');
   const titleEl = document.getElementById('cvPanelTitle');
   const bodyEl = document.getElementById('cvPanelBody');
   if (!panel || !titleEl || !bodyEl) return null;
   titleEl.textContent = title;
+  _panelSerial += 1;
   bodyEl.textContent = '';
   panel.style.display = '';
   return bodyEl;
 }
 
 function closePanel() {
+  _panelSerial += 1;
   const panel = document.getElementById('cvPanel');
   if (panel) panel.style.display = 'none';
 }
@@ -1970,6 +1978,7 @@ async function showUserDetail(row) {
     resolveComeviewDisplayName(row, _userNotes, ukey) || row.userId || 'この人';
   const bodyEl = openPanel(`👤 ${label}`);
   if (!bodyEl) return;
+  const panelSerial = _panelSerial;
 
   // --- ヘッダ: サムネ・名前・ID・リンクは「分かる限りセット」で出す ---
   const head = document.createElement('div');
@@ -2111,13 +2120,11 @@ async function showUserDetail(row) {
     if (!btn) return;
     e.preventDefault();
     const mode = String(btn.getAttribute('data-voice-person-mode') || 'normal');
-    void chrome.storage.local.get(KEY_VOICE_PERSON_MODES).then((bag) => {
-      const next = setVoicePersonMode(bag?.[KEY_VOICE_PERSON_MODES], { userId: voiceWho.userId, name: voiceWho.nickname }, mode);
+    void saveVoicePersonMode({ userId: voiceWho.userId, name: voiceWho.nickname }, mode).then((next) => {
       if (!next.key) return;
       _voicePersonModes = voicePersonModeMap(next.value);
       paintVoice();
-      if (next.changed) void chrome.storage.local.set({ [KEY_VOICE_PERSON_MODES]: next.value }).catch(() => {});
-    }).catch(() => {});
+    }).catch(() => showVoicePersonSaveFailed(voiceBox.querySelector('.nlsb-voice-person')));
   });
   if (comeviewUserKeyForRow({ userId: voiceWho.userId, name: voiceWho.nickname })) bodyEl.appendChild(voiceBox);
 
@@ -2142,6 +2149,7 @@ async function showUserDetail(row) {
   } catch {
     partial = true;
   }
+  if (panelSerial !== _panelSerial) return; // 待つ間に別の人や別のパネルへ替わった
   if (partial) rawRows = combineCanonicalComeviewRows(rawRows, shownRows());
 
   const { rows, total, noneShown } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
@@ -2880,11 +2888,13 @@ const savedRowCount = (index) => Number(index?.total) || 0;
 
 async function pollHotSnapshots() {
   if (_paused || document.hidden || !_liveId || _fullRefreshRunning) return;
-  const tKey = tailStorageKey(_liveId);
-  const giftKey = `nls_gift_events_${_liveId}`;
-  const indexKey = chunkIndexKey(_liveId);
+  const lv = _liveId;
+  const tKey = tailStorageKey(lv);
+  const giftKey = `nls_gift_events_${lv}`;
+  const indexKey = chunkIndexKey(lv);
   try {
     const bag = await chrome.storage.local.get([tKey, giftKey, indexKey]);
+    if (_liveId !== lv) return;
     if (
       isFarBehindSavedRows({
         savedNow: savedRowCount(bag[indexKey]),

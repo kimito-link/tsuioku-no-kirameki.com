@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "80eaeaa5b",
+  "base": "80523aa1f",
+  "at": "2026-12-30T08:37:20.120Z",
+  "fixedBy": "grok",
+  "what": "Codex の指摘で直した PICK UP のつまみと縮小",
+  "why": "追加修正による回帰を別の AI で確かめるため",
+  "files": [
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "antigravity",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 221,
+          "reason": "18px に縮んで表示されていると、覚えた大きさが 1 より大きくても A− が無効になる",
+          "handled": "直した: 覚えた大きさが下限より大きければ A− を有効にし、押すといつもの大きさへ戻す。320x480 の headless で確認"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の利用枠が再び切れ、追加クレジットは使わないため",
+      "findings": []
+    }
+  ]
+}

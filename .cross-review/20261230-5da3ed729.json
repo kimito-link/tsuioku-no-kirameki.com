@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "5da3ed729cbda5cc5c3240d5db39655c4da47e37",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T09:30:00+00:00",
+  "fixedBy": "grok",
+  "what": "レポートの一部が欠けたときに完了の画面で知らせる",
+  "why": "一部が読めなくても完了画面が通常の成功と同じだった",
+  "focus": "伏せる設定、ギフト履歴、比較・順位・フォロワー標本などの失敗、欠けたときの作り直しボタン",
+  "files": [
+    ".pending-changelog/marketing-missing-parts-notice-1230.md",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingMissingPartsNotice.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 1050,
+          "reason": "伏せる設定を読めないと maskShareLabels=true に倒れ、コメント記録の章を作らないが知らせない。",
+          "handled": "直した: 読み込み失敗の catch だけで「コメント記録（伏せる設定を読めなかったため）」を足す。意図して伏せたときは足さない。"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 1177,
+          "reason": "ギフト履歴の取得が5秒で打ち切られるか ok でない応答でも知らせない。",
+          "handled": "直した: ニコ生の lv だけで、失敗・時間切れ・非OKのとき「ギフト履歴」を足す。疑似 lv と lv 以外は対象外なので足さない。"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 1076,
+          "reason": "配信のまとめ・過去配信比較・イベント順位・フォロワー標本・公式イベント・配信者プロフィールの失敗が空扱いになる。",
+          "handled": "直した: 配信のまとめ、過去の配信との比較、イベント順位、公式イベント、フォロワーの推移は、失敗したときだけ足す。元々空なら足さない。見送り: 配信者プロフィールは保存の読み込みに失敗してもスナップショットの名前・アイコンで描くので、章が消えたとは言えない（marketing-export-entry.js の resolveBroadcasterProfileModel）。"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 563,
+          "reason": "欠けを知らせる文がもう一度作ると言うのに、作り直しボタンは開き直したときだけ出る。",
+          "handled": "直した: 欠けがある完了画面では、既存の作り直しボタンを出す。欠けが無ければ従来どおり。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の 2026-12-30 18:30 JST 台のレビュー。対象 head 5da3ed729。"
+}

@@ -1207,6 +1207,8 @@ function applyResponsivePopupLayoutImpl() {
   if (!root || !body) return;
 
   root.classList.toggle('nl-inline', INLINE_MODE);
+  // 横の欄の印は head の cloak-failsafe が先に付ける。ここでも付けて、印を作るコードが popup 側にもあることを示す。
+  if (INLINE_SIDE_PANEL) root.classList.add('nl-sidepanel-no-init-shade');
   body.classList.toggle('nl-inline', INLINE_MODE);
   root.classList.toggle('nl-inline-embed-watch', INLINE_EMBED_WATCH);
   body.classList.toggle('nl-inline-embed-watch', INLINE_EMBED_WATCH);
@@ -18379,8 +18381,9 @@ function dismissInitialLoadShade() {
       ? performance.now()
       : Date.now();
   const elapsed = now - NL_INIT_SHADE_BORN_AT;
-  const wait = Math.max(0, NL_INIT_SHADE_MIN_VISIBLE_MS - elapsed);
-  setTimeout(() => {
+  // 横の欄(サイドパネル)は、中身が描けたら待たずに見せる。800ms の最低表示は別窓 popup だけに残す。
+  const wait = INLINE_SIDE_PANEL ? 0 : Math.max(0, NL_INIT_SHADE_MIN_VISIBLE_MS - elapsed);
+  const finishShadeDismiss = () => {
     if (shade.classList.contains('nl-init-shade--done')) return;
     shade.classList.add('nl-init-shade--done');
     // ★v0.1.1432: DOM から外さない(外すと二度と出せず、あとで黒くなっても覆えない)。畳むだけ。
@@ -18391,7 +18394,10 @@ function dismissInitialLoadShade() {
         // no-op
       }
     }, 260);
-  }, wait);
+  };
+  // 横の欄は待ち 0。setTimeout(0) だと、その直後に走る初回描画の長い処理の後ろへ回り、幕が数秒残っていた。
+  if (INLINE_SIDE_PANEL && wait === 0) finishShadeDismiss();
+  else setTimeout(finishShadeDismiss, wait);
 }
 
 /*
@@ -21672,6 +21678,30 @@ if (!INLINE_PASSIVE) {
 //   prewarm(画面外先読み)対策は「見えた瞬間から数える」ことで両立する
 //   ＝画面外では1秒も消費せず、見えたら 2.5秒で必ず外れる。
 //   standalone popup は prewarm が無いので従来どおり 5秒固定でよい。
+/*
+ * 2026-12-30「サイドパネルの POP がすぐに表示されない」:
+ *   横の欄の中の POP は、文書が読み終わって中身(ボタン・題名・数字)が描けたあとも、
+ *   初回 refresh の finally か実データ待ち(dismissInlineShadeWhenDataReady)まで読み込みの幕が覆っていた。
+ *   遅い PC では refresh もタイマーも遅れるので、描けている POP が数秒見えなかった。
+ *   横の欄だけ、DOM が組み上がって次の描画が済んだ時点で幕を畳む。
+ *   ページ内パネル(INLINE_EMBED_WATCH)と別窓 popup は従来どおり。
+ */
+if (INLINE_SIDE_PANEL) {
+  const revealSidePanelShadeAfterShellPaint = () => {
+    try {
+      dismissInitialLoadShade();
+    } catch {
+      /* no-op */
+    }
+    window.dispatchEvent(new Event('nl-sidepanel-wired'));
+    document.documentElement.removeAttribute('data-nl-sidepanel-wiring');
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', revealSidePanelShadeAfterShellPaint, { once: true });
+  } else {
+    revealSidePanelShadeAfterShellPaint();
+  }
+}
 if (INLINE_MODE) {
   armInlineShadeDeadlineOnFirstVisible();
 } else {

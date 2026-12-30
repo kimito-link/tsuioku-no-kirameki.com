@@ -146,8 +146,57 @@ async function readScrollState(page) {
   });
 }
 
+async function checkWheelScrollBack(page, appendComments) {
+  // 読み込み中の幕が残っている間は、ホイールが幕に当たって欄まで届かない
+  await expect(page.locator('#nlInitialLoadShade')).toBeHidden({ timeout: 15_000 });
+  const box = await page.locator('.nl-main').boundingBox();
+  // 内側のスクロール欄を避けて左端の余白で回す。
+  await page.mouse.move(box.x + 4, box.y + box.height / 2);
+  const goToBottom = async () => {
+    await page.mouse.wheel(0, (await readScrollState(page)).scrollHeight);
+    await expect.poll(async () => (await readScrollState(page)).distFromBottom).toBeLessThanOrEqual(24);
+  };
+  await goToBottom();
+  await waitForCount(page, await appendComments(60));
+  await expect.poll(async () => (await readScrollState(page)).distFromBottom).toBeLessThanOrEqual(24);
+  const start = await readScrollState(page);
+  expect(start.scrollTop).toBeGreaterThan(600);
+
+  // wheel の間の一瞬の押し戻しも拾う。scroll の処理が位置を書き換える前から記録する。
+  // 見るのは「中身の下端から見て、どれだけ上にいるか」。見ている所より上に行が増えると、
+  // ブラウザが増えた分だけ scrollTop を足すので、scrollTop そのものは上へ回していても増えることがある。
+  const positions = await page.evaluateHandle(() => {
+    const main = document.querySelector('.nl-main');
+    const above = [];
+    const note = () => above.push(main.scrollHeight - main.scrollTop);
+    main.addEventListener('wheel', note, { capture: true, once: true });
+    main.addEventListener('scroll', () => {
+      if (above.length) note();
+    }, { capture: true });
+    return above;
+  });
+  let top = start.scrollTop;
+  let count;
+  for (let i = 0; top > 0 && i < Math.ceil(start.scrollTop / 300) + 10; i++) {
+    const update = i % 3 === 0 ? appendComments(20) : null;
+    await page.mouse.wheel(0, -300);
+    if (update) count = await update;
+    top = (await readScrollState(page)).scrollTop;
+  }
+  await waitForCount(page, count);
+  expect((await readScrollState(page)).scrollTop).toBe(0);
+  const above = await positions.jsonValue();
+  expect(above.length).toBeGreaterThan(1);
+  const pushedBack = above.filter((v, i) => i > 0 && above[i - 1] - v > 24);
+  expect(pushedBack, `上向きホイールを受けてからの、下端からの高さ ${above.join(' ')}`).toEqual([]);
+
+  await goToBottom();
+  await waitForCount(page, await appendComments(40));
+  await expect.poll(async () => (await readScrollState(page)).distFromBottom).toBeLessThanOrEqual(24);
+}
+
 test.describe('POP スクロール位置の保護', () => {
-  test('YouTube yt-sidepanel: 初回直後の最下部・定常最下部伸長・途中・更新待ち手動移動で位置を奪わない', async ({ context }) => {
+  async function openYouTubeSidepanel(context) {
     const vid = 'SYNTHSCRL01';
     const streamUrl = `https://www.youtube.com/watch?v=${vid}`;
     await context.route(/https:\/\/www\.youtube\.com\/.*/, async (route) => {
@@ -160,7 +209,7 @@ test.describe('POP スクロール位置の保護', () => {
 
     const sw = await getSw(context);
     const extOrigin = sw.url().replace(/\/[^/]*$/, '');
-    const baseTime = Date.now() - 120_000;
+    const baseTime = Date.now() - 3_600_000;
     await sw.evaluate(async () => {
       await chrome.storage.local.set({
         nls_usage_terms_ack_v1: true,
@@ -177,6 +226,22 @@ test.describe('POP スクロール位置の保護', () => {
     await page.setViewportSize({ width: 420, height: 800 });
     await page.goto(`${extOrigin}/yt-sidepanel.html?inline=1&dock=sidepanel&stream=${encodeURIComponent('yt:' + vid)}&site=youtube`, { waitUntil: 'domcontentloaded' });
     await waitForCount(page, 60);
+    return { page, watch, sw, vid, streamUrl, baseTime };
+  }
+
+  test('YouTube yt-sidepanel: 新着を追い、上向きホイールで押し戻されず先頭へ戻れる', async ({ context }) => {
+    const { page, sw, vid, streamUrl, baseTime } = await openYouTubeSidepanel(context);
+    let total = 60;
+    await checkWheelScrollBack(page, async (count) => {
+      const startIndex = total;
+      total += count;
+      await seedYtSynthetic(sw, { videoId: vid, platform: 'youtube', title: 'Synth YT', streamUrl, startIndex, count, totalSoFar: total, baseTime });
+      return total;
+    });
+  });
+
+  test('YouTube yt-sidepanel: 初回直後の最下部・定常最下部伸長・途中・更新待ち手動移動で位置を奪わない', async ({ context }) => {
+    const { page, watch, sw, vid, streamUrl, baseTime } = await openYouTubeSidepanel(context);
 
     // 1. 初回描画直後にユーザーが最下部（「詳しい状況」）へ移動 → 新着でも scrollTop=0 に戻されない
     await page.evaluate(() => {
@@ -306,7 +371,7 @@ test.describe('POP スクロール位置の保護', () => {
 
   test('standalone popup.html (INLINE_MODE=false): 自動 refresh で上へ連れ戻さず、手動開閉補助は維持する', async ({ context }) => {
     const lv = 'lv888888888';
-    const baseTime = Date.now() - 120_000;
+    const baseTime = Date.now() - 3_600_000;
     const mkNico = (n) =>
       Array.from({ length: n }, (_, i) => ({
         id: `n_${i}`,
@@ -344,15 +409,22 @@ test.describe('POP スクロール位置の保護', () => {
     expect(before.distFromBottom).toBeLessThanOrEqual(24);
 
     // 新着 25 件（60 -> 85）で上へ連れ戻されないこと
-    const all85 = mkNico(85);
-    await sw.evaluate(async ({ lv, comments, tail }) => {
-      await chrome.storage.local.set({ [`nls_comments_${lv}`]: comments, [`nls_ctail_${lv}`]: tail });
-    }, { lv, comments: all85, tail: all85.slice(60) });
+    let total = 60;
+    const appendComments = async (count) => {
+      total += count;
+      await sw.evaluate(async ({ lv, tail }) => {
+        await chrome.storage.local.set({ [`nls_ctail_${lv}`]: tail });
+      }, { lv, tail: mkNico(total).slice(60) });
+      return total;
+    };
+    await appendComments(25);
     await waitForCount(page, 85);
     const after = await readScrollState(page);
     // 新着の描画で最下部が数px伸びる（実測 31）。上へ戻したときは数百px開くので、1行弱までは最下部のままとする。
     expect(after.distFromBottom).toBeLessThanOrEqual(48);
     expect(after.scrollTop).toBeGreaterThanOrEqual(before.scrollTop - 10);
+
+    await checkWheelScrollBack(page, appendComments);
 
     await page.close();
   });

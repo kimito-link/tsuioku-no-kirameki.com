@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "ac94d8f69b9e83b3dc56a0b0d75017beb8d1a7aa",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T09:20:05.803Z",
+  "fixedBy": "grok",
+  "what": "Muse のレビューを受けて追加で変えた、contenteditable の消去と横の欄から別タブへの再送防止",
+  "why": "押す前に止めた文を残さず、返事が途切れても別タブへ送り直さない",
+  "focus": "既存の他サービスの動きを変えていないか",
+  "files": [
+    "src/lib/chat/slateEditableInsert.js",
+    "extension-youtube/src/background-entry.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "unavailable",
+      "reason": "5時間枠の残りが0%（2026-12-30 21:01 JST 回復予定）。クレジットは使わない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の Gemini の5時間枠を使い切っている（2026-12-30 20時ごろ回復予定）"
+    },
+    {
+      "name": "antigravity-claude",
+      "status": "unavailable",
+      "reason": "Antigravity の Claude/GPT の5時間枠を使い切っている（2026-12-30 20時20分ごろ回復予定）"
+    },
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/435af920-24bb-4a91-ba58-a6dbcfb9b76d",
+      "verdict": "要修正",
+      "findings": []
+    }
+  ],
+  "note": "最初の記録時は未レビューだったが、その後 Muse が ac94d8f69 を再レビューし、この2ファイルについて他サービスへの影響は見当たらないと判定した。PR 全体の判定は「要修正」で、指摘と対応は .cross-review/20261230-ac94d8f6.json。"
+}

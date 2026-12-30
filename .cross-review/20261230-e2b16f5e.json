@@ -1,0 +1,51 @@
+{
+  "reviewedSha": "e2b16f5edc78d4fd0a372223d8fff00c3b56bb55",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:34:26.392Z",
+  "fixedBy": "grok",
+  "what": "fix(popup): 横の欄の下のボタンが内容に重ならないようにする",
+  "why": "ストア画像の試し撮りで気づいた表示の問題と、その退行を検知するテストを確認するため",
+  "focus": "共通部品と全サービスでの表示、追加した単体テスト",
+  "files": [
+    ".pending-changelog/pop-floating-buttons-space-1230.md",
+    "src/extension/popup/popFloatingButtonsSpace.test.js",
+    "src/extension/popup/wirePopHelpers.js",
+    "tests/e2e/pop-floating-buttons-space.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    },
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "low",
+          "file": "tests/e2e/pop-floating-buttons-space.spec.js",
+          "line": 37,
+          "reason": "ニコ生以外ではpopup.htmlのiframeがなく、E2Eがタイムアウトする。",
+          "handled": "直した: iframeがなければ画面本体を使うようにし、模擬ページ14件すべてで確認した。"
+        },
+        {
+          "severity": "low",
+          "file": "tests/e2e/pop-floating-buttons-space.spec.js",
+          "line": 43,
+          "reason": "話して入力が非表示でも試験が通る。",
+          "handled": "見送り: 模擬環境では大半のライブでマイクボタンが表示されず、鉛筆とTOPへがすべての位置で内容と重ならないことを確認している。マイクボタンは撮影画像で確認した。"
+        },
+        {
+          "severity": "low",
+          "file": "src/extension/popup/wirePopHelpers.js",
+          "line": 116,
+          "reason": "録画・入力不可の動画でTOP表示時に余分な56pxが残る。",
+          "handled": "見送り: 既存のTOPへのボタン位置を変えずに重なりを防ぐため、現在の位置に合わせた余白を維持した。"
+        }
+      ]
+    }
+  ]
+}

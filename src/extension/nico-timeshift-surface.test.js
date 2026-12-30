@@ -91,7 +91,9 @@ it('終了番組だけ保存済みギフトと広告を一度読み、未読を0
   expect(f.parent.textContent).toContain('200pt');
   surface.update({ liveId: 'lv123', snapshot: snap(), rows: [] });
   expect(calls).toHaveLength(1);
-  expect(Array.from(f.parent.querySelectorAll('img')).every((img) => img.src.startsWith('data:'))).toBe(true);
+  // 数値 ID の人は、保存・導出できた本人アイコン(https)を出す。読めなければ error で個別 identicon に戻す。
+  expect(Array.from(f.parent.querySelectorAll('img')).every((img) => img.src.startsWith('data:') || img.src.startsWith('https://'))).toBe(true);
+  expect(Array.from(f.parent.querySelectorAll('img')).every((img) => (img.getAttribute('data-timeshift-fallback') || '').startsWith('data:'))).toBe(true);
 });
 
 it('保存キー欠損・取得失敗・別番組の広告は未知のまま', async () => {
@@ -147,4 +149,76 @@ it('会場の折りたたみを閉じた状態も、内容更新の後に保持�
   surface.update({ liveId: 'lv123', snapshot: snap(), rows: [row, { ...row, commentNo: '2', text: '新しい本文' }] });
   expect(f.parent.querySelector('details').open).toBe(false);
   expect(f.parent.textContent).toContain('新しい本文');
+});
+
+describe('幅の狭い会場で詳細を開いても席に重ねない', () => {
+  it('狭い画面では開いた間だけ流れの中に置き、閉じると右上に戻す', () => {
+    const w = new Window(); const doc = w.document;
+    Object.defineProperty(w, 'innerWidth', { value: 480, configurable: true });
+    const root = doc.createElement('div'); root.id = 'nlsb-venue-root'; doc.body.appendChild(root);
+    const seats = doc.createElement('div'); seats.className = 'nlsb-seats'; root.appendChild(seats);
+    const parent = doc.createElement('div'); root.appendChild(parent);
+    const surface = createNicoTimeshiftSurface({ document: doc, parent, venue: true, getLiveId: () => 'lv123' });
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: [row] });
+    const el = parent.querySelector('.nls-ts-surface');
+    expect(el.style.position).toBe('absolute');
+    expect(el.parentElement).toBe(parent);
+    const outer = el.querySelector(':scope > details');
+    outer.open = true; outer.dispatchEvent(new w.Event('toggle'));
+    expect(el.style.position).toBe('static');
+    expect(el.parentElement).toBe(seats);
+    outer.open = false; outer.dispatchEvent(new w.Event('toggle'));
+    expect(el.style.position).toBe('absolute');
+  });
+  it('広い画面では開いても右に重ねたまま', () => {
+    const w = new Window(); const doc = w.document;
+    Object.defineProperty(w, 'innerWidth', { value: 1600, configurable: true });
+    const parent = doc.createElement('div'); doc.body.appendChild(parent);
+    const surface = createNicoTimeshiftSurface({ document: doc, parent, venue: true, getLiveId: () => 'lv123' });
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: [row] });
+    const el = parent.querySelector('.nls-ts-surface');
+    const outer = el.querySelector(':scope > details');
+    outer.open = true; outer.dispatchEvent(new w.Event('toggle'));
+    expect(el.style.position).toBe('absolute');
+    expect(el.style.right).toBe('8px');
+  });
+});
+
+describe('タイムシフト詳細の匿名の人は、長い hashed ID を並べない', () => {
+  it('名前が保存されていない匿名は「匿名NNN」だけを出し、hashed ID は出さない', () => {
+    const f = fixture();
+    f.surface.update({ liveId: 'lv123', snapshot: snap(), rows: [{ liveId: 'lv123', commentNo: '1', userId: 'zTrM6_jkyDVelR2atOn5aKJraI4', nickname: '匿名', text: 'こんにちは', vpos: 0 }] });
+    const header = f.parent.querySelector('.nls-ts-person header');
+    expect(header.textContent).toMatch(/匿名\d+/);
+    expect(header.textContent).not.toContain('zTrM6_jkyDVelR2atOn5aKJraI4');
+    expect(header.querySelector('small')).toBeNull();
+  });
+  it('数値 ID の人は、これまでどおり名前と ID を出し、本人アイコンを出す', () => {
+    const f = fixture();
+    f.surface.update({ liveId: 'lv123', snapshot: snap(), rows: [row] });
+    const header = f.parent.querySelector('.nls-ts-person header');
+    expect(header.textContent).toContain('りんく');
+    expect(header.querySelector('small')?.textContent).toBe('123456');
+    expect(header.querySelector('img')?.getAttribute('src')).toMatch(/^https:\/\//);
+  });
+  it('ID の無いギフト送り主は「IDは未取得」のまま', () => {
+    const w = new Window(); const doc = w.document;
+    const parent = doc.createElement('div'); doc.body.appendChild(parent);
+    const surface = createNicoTimeshiftSurface({ document: doc, parent, getLiveId: () => 'lv123' });
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: [], gifts: [{ userId: '', nickname: '名無し', itemName: '牛丼(並盛)', point: 10 }] });
+    expect(parent.textContent).toContain('名無し');
+    expect(parent.textContent).toContain('IDは未取得');
+  });
+});
+
+describe('会場のタイムシフト詳細は最初は閉じている（12/30 再発）', () => {
+  it('会場では最初 details が閉じていて、描き直しても閉じたまま', () => {
+    const w = new Window(); const doc = w.document;
+    const parent = doc.createElement('div'); doc.body.appendChild(parent);
+    const surface = createNicoTimeshiftSurface({ document: doc, parent, venue: true, getLiveId: () => 'lv123' });
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: [row] });
+    expect(parent.querySelector(':scope > .nls-ts-surface > details').open).toBe(false);
+    surface.update({ liveId: 'lv123', rows: [{ ...row, commentNo: '2', text: 'またね' }], append: true });
+    expect(parent.querySelector(':scope > .nls-ts-surface > details').open).toBe(false);
+  });
 });

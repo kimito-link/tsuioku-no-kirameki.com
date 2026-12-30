@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "8e9da4eb56f1db80a8f1d69ac73ed858a7f1e34d",
+  "base": "14559a297daedf7089a2722e7259df5da7b533e0",
+  "at": "2026-12-30T10:43:38.879Z",
+  "fixedBy": "grok",
+  "what": "Instagram の送信先の確認と送信後の判定について、Muse 5回目の承認を記録",
+  "why": "承認の判定と、申請後に見る改善3件を残す",
+  "focus": "別の投稿への送信、二重投稿、下書きの消失",
+  "files": [
+    "src/lib/videoWatch/videoCommentPost.js",
+    "src/lib/videoWatch/videoCommentPost.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/b1f1b62e-688e-4892-947e-9f02456af128",
+      "verdict": "承認",
+      "findings": [
+        {
+          "severity": "low",
+          "summary": "日時付きの関連・コメントリンクが内側にあると、外側の別投稿が見えなくなる（推測）。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 263,
+          "handled": "見送り: 申請後に見る。止めるべき問題ではない推測の指摘で、保存済み・記録済みの29ページでは関連・おすすめのリンクに日時が無かったため。実際に日時付きの関連リンクを見かけたら、保存済み27件で送れる条件が保てるかを先に確認してから、根拠を投稿自身の日時リンクに絞る。"
+        },
+        {
+          "severity": "low",
+          "summary": "日時リンクが多いページで、見えているかの確認を繰り返す（推測）。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 256,
+          "handled": "見送り: 申請後に見る。送信先の判定や下書きを変える指摘ではなく性能の改善で、遅い PC での実際の影響は未確認のため。申請後に計測し、すでに数えた投稿や投稿でないリンクの表示確認を省く。"
+        },
+        {
+          "severity": "low",
+          "summary": "ライブで会場の根が隠れることの試験が、文字列の確認だけになっている。",
+          "file": "src/lib/videoWatch/videoCommentPost.test.js",
+          "line": 792,
+          "handled": "見送り: 申請後に見る。ライブの住所が会場の対象にならないことは試験で確認しており、万一入力欄が残っても別の投稿へは送らないため。申請後に、ライブの住所で会場の根が隠れることを表示状態で確かめる試験にする。"
+        }
+      ]
+    }
+  ],
+  "note": "2026-12-30 の Muse 5回目レビュー（8e9da4eb5 が対象）は「承認」。前回の4件はすべて「直った」。止めるべき問題は指摘なし。別の投稿への送信・二重投稿・下書きの消失について新たな道は見つからなかったとの判定。Muse は添付差分と依存をスタブにした実行で確認し、実リポジトリでのテスト実行はしていない。 この回で Muse が見た差分は 14559a297 から 8e9da4eb5 まで。"
+}

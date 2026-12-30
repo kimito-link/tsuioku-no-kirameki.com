@@ -487,6 +487,12 @@ async function attachCommenterFollowingListToReport(
         .catch(() => {});
     }
 
+    // 同意がないときは、前に読んで残っている控えもレポートに入れない(同意の前の版で読んだ分が残っていることがある)
+    // 読みに行く経路でも、読んだあと控えを保存する間に別のタブで同意が取り消されることがあるので、付ける直前に毎回確かめる
+    if (!(await hasFollowTasteConsent())) {
+      for (const uid of Object.keys(followingListMap)) delete followingListMap[uid];
+      report.commonFolloweeProfiles = {};
+    }
     report.commenterFollowingListCache = followingListMap;
     report.followingListCoverage = summarizeFollowingListCoverage(followingListMap, candidateUids);
   } catch {

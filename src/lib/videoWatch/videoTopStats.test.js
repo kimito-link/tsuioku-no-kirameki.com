@@ -162,7 +162,10 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     document.body.innerHTML = videoTopStatsHtml(withUnread);
     const subUnread = document.querySelector('.nl-live-stat-sub--official')?.textContent || '';
     expect(subUnread).not.toContain('待っていると自動で増える');
-    expect(subUnread).toContain('未読の返信を開くと増える');
+    expect(subUnread).toContain('返信 13 件は取れませんでした');
+    // 読み終わったのに途中までの棒が残ると、まだ読み込んでいるように見える(2026-12-30 りんく「自動読み込みがおわらないような」)
+    expect(document.querySelector('.nl-video-stat-progress')).toBeNull();
+    expect(document.querySelector('.nl-video-stat-load')?.textContent).toBe('読み終わりました');
 
     const withGap = buildYtVideoWatchCardModel({
       videoId: 'qDrbNNuRuHI',

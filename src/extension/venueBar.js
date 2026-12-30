@@ -235,6 +235,7 @@ import {
   isLaneMirrorUsableForVenue,
   decideVenueMirrorAdoption,
   appendLateLaneItems,
+  laneMirrorMissesSeats,
   venueRowsFromLaneMirror,
   venueSeatIndexByUid
 } from '../lib/venueLaneMirrorSupply.js'; import { isLaneMirrorStopped } from '../lib/laneMirrorWriteGate.js';
@@ -732,6 +733,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     visibility: visible;
     pointer-events: none; /* v0.1.1648: 透明な所は素通し(押せる箱は個別に auto) */
     transition-delay: 0s;
+  }
+  /* タイムシフト詳細を広い画面で開いた間、右パネル分だけ余白を空けて席・案内・ヘッダーと重ねない */
+  .nlsb-stage.nls-ts-detail-open {
+    padding-right: calc(min(380px, 45vw) + 20px);
   }
   /*
    * 後方ビネット(ライブ演出会議 確定①・プロの「空席を闇に沈める」術のWeb再現)。
@@ -5659,8 +5664,10 @@ export function mountVenueBarButton(options = {}) {
     //   P層=鏡の5段そのまま(集合も順序も①と同一・広告/ギフト段も鏡から出る=未配線の欠落が直る)。
     //   鏡なしなら従来どおり(fallback)。v0.1.1138(2026-07-14 会場独自受け皿の撤去): 会場独自の
     //   受け皿は持たない=①のcap外・匿名は会場のどこにも表示しない(①に載った瞬間、次の鏡で現れる)。
-    const lanePaintSnap = laneMirrorPaintSnap; // 2026-12-06: 横の欄が生きている鏡なら席からの段(fallback)を作らない(使わないのに 1倍で45秒 約0.27秒)
-    const fallbackLaneBuckets = lanePaintSnap && !isLaneMirrorStopped(lanePaintSnap, Date.now()) ? null : bucketVenueLaneSeats(visibleSeats, {
+    const lanePaintSnap = laneMirrorPaintSnap;
+    // 鏡が生きていても、鏡に無い人を席から落とさない。全員いれば席からの段は作らない(遅い PC で毎回作り直さない)。
+    const mirrorMissesSeats = Boolean(lanePaintSnap) && laneMirrorMissesSeats(lanePaintSnap, visibleSeats);
+    const fallbackLaneBuckets = lanePaintSnap && !mirrorMissesSeats && !isLaneMirrorStopped(lanePaintSnap, Date.now()) ? null : bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
       pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
@@ -6129,6 +6136,7 @@ export function mountVenueBarButton(options = {}) {
       liveId: String(activeLiveId || liveIdFromPathname() || ''),
       seatsShown: videoGrid.isOn() ? videoGrid.seatCount() : visibleSeats.length,
       participantCount: videoGrid.isOn() ? (typeof videoGrid.headCount === 'function' ? videoGrid.headCount() : videoGrid.seatCount()) : seating.participantCount,
+      paintedSeatCount: videoGrid.isOn() ? videoGrid.seatCount() : visibleLaneItems.reduce((n, it) => n + (Number(it?._venueSeatIndex) >= 0 ? 1 : 0), 0),
       contentKind: videoGrid.isOn() ? 'video' : 'live',
       videoSentiments: videoGrid.isOn() ? videoGrid.sentimentCounts() : null,
       otherCount: totalAnonymous,
