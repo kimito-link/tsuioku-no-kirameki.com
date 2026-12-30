@@ -3,6 +3,7 @@
 //   動画・録画のコメントを記録の箱へ控える所は、同意と横の欄の「記録を ON / OFF」の両方をここで確かめる。
 import { KEY_RECORDING, KEY_RECORDING_CONSENT, isRecordingEnabled } from '../lib/storageKeys.js';
 import { ytRecordingStorageKey } from '../lib/youtube/ytRecordingSetting.js';
+import { STORAGE_MIRROR_WAIT_MS } from '../lib/storageMirror.js';
 
 /** 同意がまだか。 @param {(key: string) => Promise<Record<string, unknown>>} [get] */
 export async function isRecordingConsentPending(get = (key) => chrome.storage.local.get(key)) {
@@ -24,8 +25,16 @@ const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
 export async function isVideoRecordingAllowed(platform, get = (keys) => chrome.storage.local.get(keys)) {
   const switchKey = platform === 'niconico' ? KEY_RECORDING : ytRecordingStorageKey(YT_MERGED);
   try {
-    const bag = await get([KEY_RECORDING_CONSENT, switchKey]);
-    if (bag?.[KEY_RECORDING_CONSENT] === 'pending') return false;
+    // 読み出しが返ってこないときも、控えの順番待ちを止めない(storageMirror.js と同じ待ち時間)
+    const TIMED_OUT = Symbol('timed-out');
+    let timer;
+    const bag = await Promise.race([
+      Promise.resolve().then(() => get([KEY_RECORDING_CONSENT, switchKey])),
+      new Promise((resolve) => { timer = setTimeout(() => resolve(TIMED_OUT), STORAGE_MIRROR_WAIT_MS); }),
+    ]).finally(() => clearTimeout(timer));
+    // 返ってこないときは控えない(OFF かどうか分からないまま書かない)
+    if (bag === TIMED_OUT) return false;
+    if (bag[KEY_RECORDING_CONSENT] === 'pending') return false;
     return isRecordingEnabled(bag?.[switchKey]);
   } catch {
     return true;

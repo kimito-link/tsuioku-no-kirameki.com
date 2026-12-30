@@ -78,7 +78,10 @@ async function writeArchive(key, rows, limits) {
  */
 export function queueVideoCommentArchive(key, rows, limits = {}) {
   if (!isVideoArchiveKey(key) || !Array.isArray(rows) || !rows.length) return chain;
+  // 届いたときと書くときの両方で ON のときだけ控える(OFF の間に届いた分を、あとで ON に戻してから書かない)
+  const allowedOnArrival = isVideoRecordingAllowed(archivePlatformOfKey(key));
   chain = chain.then(async () => {
+    if (!(await allowedOnArrival)) return;
     if (!(await isVideoRecordingAllowed(archivePlatformOfKey(key)))) return;
     await enqueueArchiveWrite(key, rows, limits);
   });

@@ -81,6 +81,22 @@ describe('動画・録画の記録は、横の欄の記録 OFF で止まる', ()
     expect(await idbCount('vc:')).toBe(0);
   });
 
+  it('OFF の間に出したカードの行を、ON に戻したあとの保存で記録の箱に取り込まない', async () => {
+    bag.nls_recording_consent_v1 = 'agreed';
+    bag.nls_recording_enabled = false;
+    await storeCard(PAGES[0][1], rows(0, 20));
+    bag.nls_vod_video_watch_card_v1.card.videoRows = rows(0, 20);
+    bag.nls_recording_enabled = true;
+    vi.resetModules();
+    await storeCard(PAGES[0][1], rows(20, 23));
+    const idb = await import('../../../extension-youtube/src/ytIdbStore.js');
+    const scan = await idb.scanYtCommentsByVideoIdPrefix('vrec:');
+    const key = Object.keys(scan.counts)[0];
+    const stored = key ? (await idb.getYtStreamCommentsByVideoId(key)).filter((r) => r.id !== '__video_card__') : [];
+    console.log('AFTER_ON stored=', stored.length, 'texts=', stored.map((r) => r.text).join('|'));
+    expect(stored.map((r) => r.text)).not.toContain('synthetic 0');
+  });
+
   it('控え(vc:)も OFF の間は足さない。ニコニコ動画はニコ生のスイッチを見る', async () => {
     bag.nls_recording_consent_v1 = 'agreed';
     const arc = await import('../../../extension-youtube/src/ytVideoCommentArchive.js');
@@ -113,6 +129,21 @@ describe('動画・録画の記録は、横の欄の記録 OFF で止まる', ()
     } finally {
       delete globalThis.NL_YT_MERGED;
     }
+  });
+
+  it('OFF の間に届いて順番待ちになった控えは、書く前に ON に戻しても書かない', async () => {
+    bag.nls_recording_consent_v1 = 'agreed';
+    const arc = await import('../../../extension-youtube/src/ytVideoCommentArchive.js');
+    // 先に1件を順番待ちに入れて、OFF の間に届いた分がすぐには書かれないようにする
+    const first = arc.queueVideoCommentArchive('vc:lv953139402609', rows(10, 11).map((r) => ({ ...r, commentId: r.id })));
+    bag.nls_recording_enabled = false;
+    const p1 = arc.queueVideoCommentArchive('vc:lv953139402609', rows(0, 5).map((r) => ({ ...r, commentId: r.id })));
+    await new Promise((resolve) => setTimeout(resolve, 20)); // OFF の間に、届いたときの判定が読み終わる
+    bag.nls_recording_enabled = true;
+    await first;
+    await p1;
+    console.log('QUEUED_OFF vc=', await idbCount('vc:'));
+    expect(await idbCount('vc:')).toBe(0);
   });
 
   it('同意の前(pending)も控えない', async () => {
