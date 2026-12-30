@@ -105,6 +105,11 @@ async function refundCount(key) {
 }
 
 /** 「もう預かった」印を外す(預からなかった=同じ番号で送り直せるように)。 */
+/** 同じ番号の1本目が、まだ預かり終えていない印 */
+const PHONE_POST_DUP_PENDING = 'pending';
+/** 処理中の1本目を待つ回数の上限 */
+const PHONE_POST_DUP_WAIT_TRIES = 2000;
+
 async function releaseDup(dupKey) {
   try {
     await upstash(['DEL', dupKey]);
@@ -219,12 +224,29 @@ async function handlePosterPost(req, res) {
   // 同じ番号の送り直し(通信が切れて答えが届かなかった等)は、二度預けない・二度数えない。前と同じ答えを返す。
   //   SET NX なので、同時に2本届いても預かるのは1本だけ。
   const dupKey = phonePostKeys.dup(token, body.id);
-  const claimed = await upstash(['SET', dupKey, String(nowMs), 'NX', 'EX', String(PHONE_POST_STATE_TTL_SEC)]);
-  if (claimed !== 'OK') {
-    const prevAt = Number(await upstash(['GET', dupKey])) || nowMs;
-    logPost('post_duplicate');
-    res.status(200).json({ ok: true, at: prevAt });
-    return;
+  // 預かり終わるまでは「処理中」の印にする。処理中に同じ番号の送り直しが来たら、結果が出るまで待って同じ答えを返す。
+  //   前は処理中でも 200 を返していたので、1本目があとで 429 や失敗になると、送り直しは成功の扱いのまま投稿されなかった。
+  let claimed = await upstash(['SET', dupKey, PHONE_POST_DUP_PENDING, 'NX', 'EX', String(PHONE_POST_STATE_TTL_SEC)]);
+  for (let waited = 0; claimed !== 'OK'; waited += 1) {
+    const prev = await upstash(['GET', dupKey]);
+    if ((prev === null || prev === undefined) && waited < PHONE_POST_DUP_WAIT_TRIES) {
+      // 1本目が断った・失敗して印を外した。この送り直しが預かる。
+      claimed = await upstash(['SET', dupKey, PHONE_POST_DUP_PENDING, 'NX', 'EX', String(PHONE_POST_STATE_TTL_SEC)]);
+      continue;
+    }
+    if (prev !== PHONE_POST_DUP_PENDING && prev !== null && prev !== undefined) {
+      logPost('post_duplicate');
+      res.status(200).json({ ok: true, at: Number(prev) || nowMs });
+      return;
+    }
+    if (waited >= PHONE_POST_DUP_WAIT_TRIES) {
+      logPost('post_duplicate_pending');
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({ ok: false, error: 'pending' });
+      return;
+    }
+    // 時間ではなく順番を譲る(試験の偽の時計でも止まらない)。回数で待ちの上限を決める。
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
   }
   const rateKey = phonePostKeys.rate(token, nowMs);
   const dayKey = phonePostKeys.daily(token, nowMs);
@@ -265,6 +287,7 @@ async function handlePosterPost(req, res) {
   } catch {
     logPost('queued_partial');
   }
+  await upstash(['SET', dupKey, String(nowMs), 'EX', String(PHONE_POST_STATE_TTL_SEC)]).catch(() => {});
   logPost('queued');
   res.status(200).json({ ok: true, at: nowMs });
 }

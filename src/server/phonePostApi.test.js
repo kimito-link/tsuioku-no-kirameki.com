@@ -279,6 +279,32 @@ describe('api/post: 失敗した投稿は1日の上限に数えない・同じ�
     expect((await phoneGet(pk, { ids: 'phone0001' })).body.states).toEqual({ phone0001: 'taken' });
   });
 
+  it('★429 になる1本目の処理中に同じ番号の送り直しが来ても、送り直しは成功扱いにならず、1本目と同じ 429 を受け取る', async () => {
+    const { pk } = await setup();
+    for (let i = 0; i < 8; i++) await phonePost(pk, { id: `phone000${i}`, text: `${i}`, lv: 'lv1' });
+    const base = globalThis.fetch;
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    let held = false;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const cmd = JSON.parse(init.body);
+      if (!held && cmd[0] === 'INCR' && String(cmd[1]).startsWith('post:rl:')) {
+        held = true;
+        await gate;
+      }
+      return base(url, init);
+    });
+    const first = phonePost(pk, { id: 'phoneRETRY', text: 'もう一回', lv: 'lv1' });
+    for (let i = 0; i < 200 && !held; i++) await Promise.resolve();
+    const retryP = phonePost(pk, { id: 'phoneRETRY', text: 'もう一回', lv: 'lv1' });
+    for (let i = 0; i < 50; i++) await Promise.resolve();
+    release();
+    const [f, retry] = await Promise.all([first, retryP]);
+    expect(held).toBe(true);
+    expect(f.code).toBe(429);
+    expect(retry.code).toBe(429);
+  });
+
   it('★同じ番号が同時に2本届いても1回だけ預ける', async () => {
     const { c, pk } = await setup();
     const [a, b] = await Promise.all([
