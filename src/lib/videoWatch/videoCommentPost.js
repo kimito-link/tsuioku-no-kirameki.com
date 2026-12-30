@@ -188,17 +188,30 @@ const IG_SHORTCODE = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/;
  * @returns {string} shortcode。無ければ ''
  */
 function igShortcodeOf(href) {
-  const m = IG_SHORTCODE.exec(String(href || ''));
-  return m ? m[1] : '';
+  const h = String(href || '');
+  const m = IG_SHORTCODE.exec(h);
+  if (!m) return '';
+  // /reels/audio/<番号>/ はリールの音源で、投稿ではない
+  if (/^\/reels\/audio(?:$|[/?#])/.test(h.slice(m.index))) return '';
+  return m[1];
 }
 
 /**
- * 欄が入っている投稿のまとまり(開いた投稿の窓、無ければ article、無ければ form)。
+ * 欄が入っている投稿のまとまり(開いた投稿の窓、無ければ article)。
+ *   どちらも無ければ form から親へたどり、投稿のリンクを含む最初の要素にする。
+ *   2026-12-30 の実ページ(投稿・リール)は article も dialog も無く、日時のリンクは入力欄の form の外側の div にあった。
  * @param {Element} box
  * @returns {Element}
  */
 function igPostContainer(box) {
-  return box.closest('[role="dialog"]') || box.closest('article') || box.closest('form') || box.parentElement || box;
+  const boundary = box.closest('[role="dialog"]') || box.closest('article');
+  if (boundary) return boundary;
+  const base = box.closest('form') || box.parentElement || box;
+  const doc = box.ownerDocument;
+  for (let e = /** @type {Element | null} */ (base); e && e !== doc.body && e !== doc.documentElement; e = e.parentElement) {
+    if (igContainerCodes(e).size) return e;
+  }
+  return base;
 }
 
 /**
@@ -210,6 +223,8 @@ function igContainerCodes(container) {
   /** @type {Set<string>} */
   const codes = new Set();
   for (const a of container.querySelectorAll('a[href]')) {
+    // 追憶自身の会場にあるリンクは、どの投稿の欄かの根拠にしない
+    if (a.closest('#nlsb-venue-root')) continue;
     const c = igShortcodeOf(a.getAttribute('href'));
     if (c) codes.add(c);
   }
@@ -256,10 +271,7 @@ function findInstagramBox(doc) {
     const matched = usable.filter((el) => igContainerCodes(igPostContainer(el)).has(want));
     if (matched.length === 1) return { box: /** @type {HTMLElement} */ (matched[0]), ambiguous: false, hiddenOnly: false };
     if (matched.length > 1) return { box: null, ambiguous: true, hiddenOnly: false };
-    // どのまとまりも住所の投稿を指していない。欄が1つだけで、別の投稿を指してもいなければそれを使う
-    if (usable.length === 1 && igContainerCodes(igPostContainer(usable[0])).size === 0) {
-      return { box: /** @type {HTMLElement} */ (usable[0]), ambiguous: false, hiddenOnly: false };
-    }
+    // 住所の投稿だと確かめられない欄には書かない
     return { box: null, ambiguous: true, hiddenOnly: false };
   }
   if (usable.length === 1) return { box: /** @type {HTMLElement} */ (usable[0]), ambiguous: false, hiddenOnly: false };
@@ -308,6 +320,11 @@ async function igDropUnsent(box, text, sleep, opts = {}) {
   const want = igNorm(text);
   if (!now) {
     // 最初から利用者が同じ文を書いていた場合でも、利用者が消した文は戻さない
+    return;
+  }
+  // 最初からあった利用者の下書きがそのまま残っていれば、消したり入れ直したりしない(メンションなどの書式も残す)
+  if (opts.original && now === igNorm(opts.original)) {
+    IG_UNSENT.delete(box);
     return;
   }
   const partial = !!opts.partial && (want.startsWith(now) || now === want + want);
@@ -412,7 +429,9 @@ async function postInstagram(doc, text, sleep) {
   let clicked = false;
   let insertionFailed = true;
   try {
-    const inserted = await insertTextIntoChatEditableAsync(box, text, { sleep });
+    // 利用者の下書きが同じ文なら、書き換えずにそのまま使う
+    /** @type {Awaited<ReturnType<typeof insertTextIntoChatEditableAsync>>} */
+    const inserted = original ? { ok: true, via: 'value' } : await insertTextIntoChatEditableAsync(box, text, { sleep });
     if (!inserted.ok) {
       const problem = targetProblem();
       return { ok: false, reason: problem || ('reason' in inserted && inserted.reason) || 'value-not-set' };

@@ -1,5 +1,5 @@
 {
-  "reviewedSha": "dace7019904889eeec2b52ec46157e10f9a27ce8",
+  "reviewedSha": "ac94d8f69b9e83b3dc56a0b0d75017beb8d1a7aa",
   "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
   "at": "2026-12-30T09:20:05.803Z",
   "fixedBy": "grok",
@@ -26,7 +26,14 @@
       "name": "antigravity-claude",
       "status": "unavailable",
       "reason": "Antigravity の Claude/GPT の5時間枠を使い切っている（2026-12-30 20時20分ごろ回復予定）"
+    },
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/435af920-24bb-4a91-ba58-a6dbcfb9b76d",
+      "verdict": "要修正",
+      "findings": []
     }
   ],
-  "note": "この2ファイルはレビュー後に追加で変わったもので、Muse はレビューしていない。"
+  "note": "最初の記録時は未レビューだったが、その後 Muse が ac94d8f69 を再レビューし、この2ファイルについて他サービスへの影響は見当たらないと判定した。PR 全体の判定は「要修正」で、指摘と対応は .cross-review/20261230-ac94d8f6.json。"
 }

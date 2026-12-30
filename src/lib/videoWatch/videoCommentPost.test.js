@@ -465,6 +465,39 @@ describe('postVideoComment Instagram Muse レビューの確認', () => {
     expect(ed.textContent).toBe('');
   });
 
+  it('contenteditable に最初から同じ文の下書きがあれば、押す前に止めても消したり入れ直したりしない', async () => {
+    for (const hidden of [false, true]) {
+      window.history.replaceState({}, '', '/p/OPEN123/');
+      document.body.innerHTML = '<article><a href="/p/OPEN123/">投稿</a><form><div contenteditable="true" role="textbox" aria-label="コメントを追加…"><p><a href="/someone/">@someone</a> こんにちは</p></div><div role="button" aria-disabled="true">投稿する</div></form></article>';
+      const ed = /** @type {HTMLElement} */ (document.querySelector('[contenteditable]'));
+      const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+      const originalHtml = ed.innerHTML;
+      const originalNode = ed.firstChild;
+      const commands = vi.fn((cmd, _ui, value) => {
+        if (cmd === 'insertText') ed.textContent = String(value);
+        if (cmd === 'delete') ed.textContent = '';
+        return true;
+      });
+      document.execCommand = commands;
+      const click = vi.fn();
+      btn.addEventListener('click', click);
+      const input = vi.fn();
+      ed.addEventListener('input', input);
+      const s = async () => {
+        if (hidden) {
+          ed.style.display = 'none';
+          btn.removeAttribute('aria-disabled');
+        }
+      };
+      expect(await postVideoComment(document, 'instagram', '@someone こんにちは', { sleep: s })).toEqual({ ok: false, reason: hidden ? 'input-hidden' : 'send-disabled' });
+      expect(click).not.toHaveBeenCalled();
+      expect(commands).not.toHaveBeenCalled();
+      expect(input).not.toHaveBeenCalled();
+      expect(ed.innerHTML).toBe(originalHtml);
+      expect(ed.firstChild).toBe(originalNode);
+    }
+  });
+
   it('Instagram 側に最初から同じ文の下書きがあり、押す前に止めたら、その下書きを戻す', async () => {
     const { ta, btn } = mount();
     ta.value = 'こんにちは';
@@ -512,6 +545,75 @@ describe('postVideoComment Instagram Muse レビューの確認', () => {
   });
 });
 
+
+describe('postVideoComment Instagram 実際のページのまとまり', () => {
+  // 2026-12-30 ログインなしの実ページ: article も dialog も無く、日時などの投稿リンクは入力欄より外側の div にある
+  function mountReal(url = '/p/OPEN123/', link = '<a href="/owner/p/OPEN123/"><time>1日前</time></a>') {
+    window.history.replaceState({}, '', url);
+    document.body.innerHTML = '<main><div id="post"><section><div><form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></div></section><div id="meta">' + link + '</div></div>'
+      + '<div><a href="/p/OTHER456/">おすすめ</a></div></main>';
+    const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    /** @type {string[]} */
+    const clicked = [];
+    btn.addEventListener('click', () => { clicked.push(ta.value); ta.value = ''; });
+    return { ta, btn, clicked, meta: /** @type {HTMLElement} */ (document.getElementById('meta')) };
+  }
+  afterEach(() => { window.history.replaceState({}, '', '/'); });
+
+  it('投稿のリンクが無い欄には、会場からも横の欄からも書かず送らない', async () => {
+    const { ta, clicked } = mountReal('/p/OPEN123/', '');
+    document.querySelector('main > div:last-child')?.remove();
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'no-input' });
+    expect(ta.value).toBe('');
+    expect(clicked).toEqual([]);
+  });
+
+  it('今の投稿と別の投稿のリンクしか外側に無ければ、書かず送らない', async () => {
+    const { ta, clicked } = mountReal('/p/OPEN123/', '');
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'no-input' });
+    expect(ta.value).toBe('');
+    expect(clicked).toEqual([]);
+  });
+
+  it('投稿のリンクが入力欄の外側の div にあっても、その投稿だと確かめて送る', async () => {
+    for (const [url, link] of [
+      ['/p/OPEN123/', '<a href="/owner/p/OPEN123/"><time>1日前</time></a>'],
+      ['/reel/OPEN123/', '<a href="/reels/audio/123/">音源</a><a href="/owner/reel/OPEN123/"><time>1日前</time></a>'],
+      ['/reels/OPEN123/', '<a href="/reel/OPEN123/"><time>1日前</time></a>'],
+    ]) {
+      const { clicked } = mountReal(url, link);
+      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: true });
+      expect(clicked).toEqual(['こんにちは']);
+    }
+  });
+
+  it('待つ間に外側の投稿リンクが別の投稿へ変わったり消えたりしたら押さない', async () => {
+    for (const next of ['<a href="/reel/OTHER456/">別の投稿</a>', '']) {
+      const { ta, btn, clicked, meta } = mountReal();
+      btn.setAttribute('aria-disabled', 'true');
+      const s = async () => {
+        meta.innerHTML = next;
+        btn.removeAttribute('aria-disabled');
+      };
+      const r = await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s });
+      expect(r.ok).toBe(false);
+      expect(clicked).toEqual([]);
+      expect(ta.value).toBe('');
+    }
+  });
+
+  it('開いた窓に投稿リンクが無ければ、裏のページのリンクで送らない', async () => {
+    const { ta, clicked } = mountReal();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.appendChild(/** @type {HTMLElement} */ (document.querySelector('form')));
+    document.body.appendChild(dialog);
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'no-input' });
+    expect(ta.value).toBe('');
+    expect(clicked).toEqual([]);
+  });
+});
 
 describe('横の欄から Instagram へ送るときの別タブへの再送', () => {
   /**
