@@ -46,6 +46,7 @@ describe('/api/live-recent-comments: 巡回が1区画も読めず失敗したと
   beforeEach(() => {
     clearReadCache();
     vi.clearAllMocks();
+    vi.stubGlobal('WebSocket', class {});
     mockUpstash.mockImplementation(async (cmd) => {
       if (cmd[0] === 'GET') {
         return JSON.stringify({
@@ -66,6 +67,7 @@ describe('/api/live-recent-comments: 巡回が1区画も読めず失敗したと
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
