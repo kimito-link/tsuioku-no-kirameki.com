@@ -79,10 +79,9 @@ import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/mark
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
-import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId, videoCardMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
-import { instagrammerProfileFromCard } from '../lib/instagrammerProfile.js';
-import { instagrammerCompareRows } from '../lib/instagrammerCompare.js';
-import { listSavedVideoCards } from './instagrammerSavedCards.js';
+import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
+import { instagrammerCompareData } from '../lib/instagrammerCompare.js';
+import { listSavedVideoCards, loadInstagrammerProfileForExport } from './instagrammerSavedCards.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -1036,17 +1035,17 @@ async function runExport(lid, readPartOnly = false) {
       }
       : null;
     if (videoReportForMkt && videoReportForMkt.platformId === 'instagram') {
-      const savedCards = await listSavedVideoCards().catch(() => /** @type {Array<{ videoId: string, at: number, card: any }>} */ ([]));
-      const profileWrap = videoCardWrap || savedCards.find((wrap) => videoCardMarketingId(wrap) === String(lid || '').trim().toLowerCase()) || null;
-      videoReportForMkt.instagrammer = instagrammerProfileFromCard(profileWrap, { influenceCache: influenceMapFromBag(data) });
-      const slotBag = /** @type {Record<string, any>} */ (await chrome.storage.local.get([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD]).catch(() => ({})));
-      const wraps = [
-        ...savedCards,
-        slotBag?.[KEY_NICO_VIDEO_WATCH_CARD],
-        slotBag?.[KEY_VOD_VIDEO_WATCH_CARD],
-        slotBag?.[KEY_YT_VIDEO_WATCH_CARD],
-      ].filter(Boolean);
-      videoReportForMkt.instagrammerCompare = instagrammerCompareRows(wraps, { influenceCache: influenceMapFromBag(data) });
+      const influenceCache = influenceMapFromBag(data);
+      videoReportForMkt.instagrammer = await loadInstagrammerProfileForExport(videoCardWrap, lid, { influenceCache });
+      // 共有のスロットは記録を止めていた間にも書かれるので、比較は記録の箱に保存した投稿だけを使う。
+      try {
+        const saved = await listSavedVideoCards();
+        videoReportForMkt.instagrammerCompare = saved.status === 'ok'
+          ? instagrammerCompareData(saved.cards, { influenceCache })
+          : instagrammerCompareData(null);
+      } catch {
+        videoReportForMkt.instagrammerCompare = instagrammerCompareData(null);
+      }
     }
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();

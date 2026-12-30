@@ -7,88 +7,206 @@
  */
 
 import { escapeHtml } from './htmlEscape.js';
+import { igProfileUrl, safeIgImageUrl } from './instagram/igParse.js';
+import { vodPageHrefFromPageKey } from './videoWatch/vodWatchUrl.js';
 import {
   INSTAGRAMMER_MISSING,
+  instagrammerDateText,
+  instagrammerEngagementRate,
   instagrammerEngagementText,
   instagrammerProfileFromCard,
 } from './instagrammerProfile.js';
 
+export const INSTAGRAMMER_COMPARE_LIMIT = 50;
+
+/** @typedef {import('./instagrammerProfile.js').InstagrammerProfile} Profile */
+/**
+ * @typedef {{
+ *   username: string, name: string, iconUrl: string, profileUrl: string, postUrl: string,
+ *   followers: number | null, followersAt: number | null, followersSource: string,
+ *   likes: number | null, comments: number | null, views: number | null,
+ *   engagement: number | null, savedPosts: number, latestAt: number
+ * }} InstagrammerCompareRow
+ * @typedef {{ status: 'ok' | 'error', rows: InstagrammerCompareRow[], unknownAccountPosts: number, unidentifiedPosts: number }} InstagrammerCompareData
+ */
+
 /** @param {unknown} n */
 const num = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('ja-JP') : INSTAGRAMMER_MISSING);
 
-/**
- * 保存済みのカードの包みから、アカウントごとの比較行。
- * 同じアカウントの投稿が複数あれば、最後に保存した投稿のいいね・コメント・再生を使う。
- * フォロワー数は、そのアカウントの保存済みの値のうち最後に分かったもの。
- * @param {readonly any[]} wraps
- * @param {{ influenceCache?: unknown, nowMs?: number }} [opts]
- */
-export function instagrammerCompareRows(wraps, opts = {}) {
-  /** @type {Map<string, any>} */
-  const byAccount = new Map();
-  for (const wrap of Array.isArray(wraps) ? wraps : []) {
-    const profile = instagrammerProfileFromCard(wrap, opts);
-    if (!profile) continue;
-    const account = String(profile.username || '').toLowerCase();
-    const pageKey = String(wrap?.videoId || wrap?.card?.videoId || '');
-    const key = account || ('post:' + (pageKey || String(byAccount.size)));
-    const savedAt = profile.savedAt || 0;
-    const prev = byAccount.get(key);
-    if (!prev) {
-      byAccount.set(key, { ...profile, accountKey: key, posts: new Set(pageKey ? [pageKey] : ['one']), latestAt: savedAt });
-      continue;
-    }
-    if (pageKey) prev.posts.add(pageKey);
-    if (prev.followers == null && profile.followers != null) prev.followers = profile.followers;
-    if (savedAt >= prev.latestAt) {
-      const followers = profile.followers ?? prev.followers;
-      byAccount.set(key, {
-        ...profile,
-        followers,
-        engagement: profile.likes == null || profile.comments == null || followers == null || followers <= 0
-          ? null
-          : (profile.likes + profile.comments) / followers,
-        accountKey: key,
-        posts: prev.posts,
-        latestAt: savedAt,
-      });
-    }
-  }
-  return [...byAccount.values()]
-    .map((row) => ({
-      username: row.username,
-      name: row.name,
-      iconUrl: row.iconUrl,
-      profileUrl: row.profileUrl,
-      followers: row.followers,
-      likes: row.likes,
-      comments: row.comments,
-      views: row.views,
-      engagement: row.engagement,
-      savedPosts: row.posts.size,
-      latestAt: row.latestAt,
-    }))
-    .sort((a, b) => (b.latestAt || 0) - (a.latestAt || 0) || String(a.username).localeCompare(String(b.username)));
+/** 新しい順。同じ日時でも入力の並びに左右されない。 @param {Profile} a @param {Profile} b */
+function newestFirst(a, b) {
+  const d = (b.savedAt || 0) - (a.savedAt || 0);
+  if (d) return d;
+  if (a.postKey !== b.postKey) return a.postKey < b.postKey ? -1 : 1;
+  const x = JSON.stringify(a);
+  const y = JSON.stringify(b);
+  return x < y ? -1 : x > y ? 1 : 0;
 }
 
 /**
- * 比較表。保存済みのインスタグラマーが2人未満なら、比べられない理由だけを出す。
- * @param {ReturnType<typeof instagrammerCompareRows>} rows
+ * 保存済みのカードを、投稿ごとに1枚にしてからアカウントごとにまとめる。
+ * 保存カードには変わらない利用者 ID が無いので、アカウント名（大文字小文字を区別しない）でまとめる。
+ * @param {readonly any[] | null} wraps 読めなかったときは null
+ * @param {{ influenceCache?: unknown, nowMs?: number }} [opts]
+ * @returns {InstagrammerCompareData}
  */
-export function instagrammerCompareHtml(rows) {
-  const list = Array.isArray(rows) ? rows : [];
-  if (list.length < 2) {
-    return '<h3>インスタグラマーの比較</h3>\n<p class="mkt-note">この端末に保存したインスタグラマーが2人以上あると、ここに比較表が出ます。いま保存されているのは ' + list.length + ' 人です。</p>';
+export function instagrammerCompareData(wraps, opts = {}) {
+  if (!Array.isArray(wraps)) return { status: 'error', rows: [], unknownAccountPosts: 0, unidentifiedPosts: 0 };
+  const nowMs = opts.nowMs ?? Date.now();
+  /** @type {Profile[]} */
+  const profiles = [];
+  let unidentifiedPosts = 0;
+  for (const wrap of wraps) {
+    const p = instagrammerProfileFromCard(wrap, { ...opts, nowMs });
+    if (!p) continue;
+    if (!p.postKey) {
+      unidentifiedPosts += 1;
+      continue;
+    }
+    profiles.push(p);
   }
-  const body = list.map((row) => {
+  profiles.sort(newestFirst);
+
+  /** @type {Map<string, Profile[]>} */
+  const posts = new Map();
+  for (const p of profiles) {
+    const copies = posts.get(p.postKey);
+    if (copies) copies.push(p);
+    else posts.set(p.postKey, [p]);
+  }
+
+  /** @type {Map<string, { latest: Profile, latestAt: number, count: number, copies: Profile[] }>} */
+  const accounts = new Map();
+  let unknownAccountPosts = 0;
+  for (const copies of posts.values()) {
+    // 同じ投稿の写しのうち、アカウントの分かる最新のもので所属を決める。
+    const known = copies.find((p) => p.username);
+    if (!known) {
+      unknownAccountPosts += 1;
+      continue;
+    }
+    const account = known.username.toLowerCase();
+    const same = copies.filter((p) => p.username.toLowerCase() === account);
+    const latest = same[0];
+    const prev = accounts.get(account);
+    if (!prev) {
+      accounts.set(account, { latest, latestAt: copies[0].savedAt || 0, count: 1, copies: [...same] });
+    } else {
+      prev.count += 1;
+      prev.copies.push(...same);
+      if (newestFirst(latest, prev.latest) < 0) prev.latest = latest;
+      prev.latestAt = Math.max(prev.latestAt, copies[0].savedAt || 0);
+    }
+  }
+
+  /** @type {InstagrammerCompareRow[]} */
+  const rows = [];
+  for (const group of accounts.values()) {
+    const copies = [...group.copies].sort(newestFirst);
+    const latest = group.latest;
+    /** @type {{ value: number, at: number | null, source: string, rounded: boolean } | null} */
+    let follower = null;
+    /** @param {number | null} value @param {number | null} at @param {string} source @param {boolean} rounded */
+    const consider = (value, at, source, rounded) => {
+      if (value == null) return;
+      if (!follower || (at || 0) > (follower.at || 0)) follower = { value, at, source, rounded };
+    };
+    for (const p of copies) {
+      if (p.followersSource === 'card') consider(p.followers, p.followersAt, 'card', p.followersRounded);
+      consider(p.cachedFollowers, p.cachedFollowersAt, 'cache', false);
+    }
+    const f = /** @type {{ value: number, at: number | null, source: string, rounded: boolean } | null} */ (follower);
+    rows.push({
+      username: latest.username,
+      name: copies.find((p) => p.name)?.name || '',
+      iconUrl: copies.find((p) => p.iconUrl)?.iconUrl || '',
+      profileUrl: latest.profileUrl,
+      postUrl: latest.postUrl,
+      followers: f ? f.value : null,
+      followersAt: f ? f.at : null,
+      followersSource: f ? f.source : '',
+      likes: latest.likes,
+      comments: latest.comments,
+      views: latest.views,
+      engagement: f && !f.rounded ? instagrammerEngagementRate(latest.likes, latest.comments, f.value) : null,
+      savedPosts: group.count,
+      latestAt: latest.savedAt || 0,
+    });
+  }
+  rows.sort((a, b) => (b.latestAt || 0) - (a.latestAt || 0) || a.username.toLowerCase().localeCompare(b.username.toLowerCase(), 'en'));
+  return { status: 'ok', rows, unknownAccountPosts, unidentifiedPosts };
+}
+
+/**
+ * @param {readonly any[]} wraps
+ * @param {{ influenceCache?: unknown, nowMs?: number }} [opts]
+ * @returns {InstagrammerCompareRow[]}
+ */
+export function instagrammerCompareRows(wraps, opts = {}) {
+  return instagrammerCompareData(Array.isArray(wraps) ? wraps : [], opts).rows;
+}
+
+/**
+ * 比較表。保存済みのアカウントが2つ未満なら、比べられない理由だけを出す。
+ * @param {InstagrammerCompareRow[] | InstagrammerCompareData} input
+ * @param {{ maskShare?: boolean }} [opts]
+ */
+export function instagrammerCompareHtml(input, opts = {}) {
+  const heading = '<h3>インスタグラマーの比較</h3>';
+  if (!input || (!Array.isArray(input) && input.status !== 'ok')) {
+    return heading + '\n' + '<p class="mkt-note">保存した投稿の記録を読み込めなかったため、比較は未取得です。時間をおいてレポートを作り直してください。</p>';
+  }
+  const list = Array.isArray(input) ? input : input.rows;
+  const unknown = Array.isArray(input) ? 0 : input.unknownAccountPosts;
+  const unidentified = Array.isArray(input) ? 0 : input.unidentifiedPosts;
+  const masked = opts.maskShare === true;
+  const notes = [];
+  if (unknown > 0) notes.push(`アカウントを読めなかった保存投稿が ${unknown.toLocaleString('ja-JP')} 件あります。この投稿は比較とアカウント数に入れていません。`);
+  if (unidentified > 0) notes.push(`どの投稿か分からない記録が ${unidentified.toLocaleString('ja-JP')} 件あります。この記録は比較に入れていません。`);
+  if (masked) notes.push('共有用に伏せる設定のため、インスタグラマーの名前・アカウント・アイコン・投稿へのリンクは出していません。');
+  const extra = notes.map((n) => `<p class="mkt-note">${escapeHtml(n)}</p>`).join('');
+  const grouping = '保存されたカードには変わらない利用者の番号が無いため、アカウント名でまとめています。改名したインスタグラマーは別々のアカウントとして数えます。';
+  if (list.length < 2) {
+    return heading + '\n' + `<p class="mkt-note">この端末の記録の箱に保存したインスタグラマーのアカウントが2つ以上あると、ここに比較表が出ます。いま保存されているのは ${list.length} アカウントです。</p>` + extra;
+  }
+  const shown = list.slice(0, INSTAGRAMMER_COMPARE_LIMIT);
+  const body = shown.map((row, i) => {
     const nameText = row.name || row.username || INSTAGRAMMER_MISSING;
-    const nameHtml = row.profileUrl
-      ? '<a href="' + escapeHtml(row.profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(nameText) + '</a>'
-      : escapeHtml(nameText);
-    const iconHtml = row.iconUrl
-      ? '<img src="' + escapeHtml(row.iconUrl) + '" alt="" width="28" height="28" style="border-radius:50%;vertical-align:middle;margin-right:6px">'
+    const profileUrl = igProfileUrl(row.username);
+    let nameHtml;
+    if (masked) {
+      nameHtml = escapeHtml(`インスタグラマー ${i + 1}`);
+    } else {
+      nameHtml = profileUrl
+        ? '<a href="' + escapeHtml(profileUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(nameText) + '</a>'
+        : escapeHtml(nameText);
+      const icon = safeIgImageUrl(row.iconUrl);
+      if (icon) nameHtml = '<img src="' + escapeHtml(icon) + '" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer" style="border-radius:50%;vertical-align:middle;margin-right:6px">' + nameHtml;
+    }
+    const date = escapeHtml(instagrammerDateText(row.latestAt));
+    const post = !masked && row.postUrl && row.postUrl === vodPageHrefFromPageKey(`igpost:${row.postUrl.replace(/^https:\/\/www\.instagram\.com\/p\//, '').replace(/\/$/, '')}`)
+      ? `<br><a href="${escapeHtml(row.postUrl)}" target="_blank" rel="noopener noreferrer">投稿を開く</a>`
       : '';
-    return '<tr><td>' + iconHtml + nameHtml + '</td><td>' + escapeHtml(row.username ? '@' + row.username : INSTAGRAMMER_MISSING) + '</td><td>' + escapeHtml(num(row.followers)) + '</td><td>' + escapeHtml(String(row.savedPosts)) + '</td><td>' + escapeHtml(num(row.likes)) + '</td><td>' + escapeHtml(num(row.comments)) + '</td><td>' + escapeHtml(num(row.views)) + '</td><td>' + escapeHtml(instagrammerEngagementText(row.engagement)) + '</td></tr>';
+    const follower = row.followers == null
+      ? INSTAGRAMMER_MISSING
+      : escapeHtml(num(row.followers)) + `<br><small>${row.followersSource === 'cache' ? '端末の控え' : '記録'}: ${escapeHtml(instagrammerDateText(row.followersAt))}</small>`;
+    return '<tr><td>' + nameHtml + '</td><td>' + escapeHtml(masked ? '伏せています' : (row.username ? '@' + row.username : INSTAGRAMMER_MISSING))
+      + '</td><td>' + follower
+      + '</td><td>' + escapeHtml(String(row.savedPosts))
+      + '</td><td>' + date + post
+      + '</td><td>' + escapeHtml(num(row.likes))
+      + '</td><td>' + escapeHtml(num(row.comments))
+      + '</td><td>' + escapeHtml(num(row.views))
+      + '</td><td>' + escapeHtml(instagrammerEngagementText(row.engagement))
+      + '</td></tr>';
   }).join('');
-  return '<h3>インスタグラマーの比較</h3>\n<p class="mkt-note">この端末に保存した投稿の記録どうしだけを比べています。いいね・コメント・再生は、そのインスタグラマーで最後に保存した投稿の値です。読めていない項目は「未取得」と書いています。反応率は、いいねとコメントの合計をフォロワー数で割った値です。</p>\n<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>インスタグラマー</th><th>アカウント</th><th>フォロワー</th><th>保存した投稿</th><th>いいね</th><th>コメント</th><th>再生</th><th>反応率</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+  const rest = list.length - shown.length;
+  const restHtml = rest > 0
+    ? `<p class="mkt-note">ほか ${rest.toLocaleString('ja-JP')} アカウントあります。保存した日時が新しい順に ${INSTAGRAMMER_COMPARE_LIMIT} アカウントまで出しています。</p>`
+    : '';
+  return heading + '\n'
+    + '<p class="mkt-note">この端末の記録の箱に保存した投稿だけを比べています。記録を止めていた間に見ただけの投稿は入れていません。いいね・コメント・再生は、そのアカウントで最後に保存した投稿の値です。フォロワーは最後に分かった値で、いいね等と日付が違うことがあります。読めていない項目は「未取得」と書いています。反応率は、いいねとコメントの合計をフォロワー数で割った値です。'
+    + grouping + '</p>' + extra + '\n'
+    + '<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>インスタグラマー</th><th>アカウント</th><th>フォロワー</th><th>保存した投稿</th><th>最後に保存した日時</th><th>いいね</th><th>コメント</th><th>再生</th><th>反応率</th></tr></thead><tbody>'
+    + body + '</tbody></table></div>' + restHtml;
 }

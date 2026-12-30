@@ -3237,7 +3237,7 @@ function buildSectionRevealScriptHtml() {
  *   pageCount?: number,
  *   pageFacts?: object | null,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null, instagrammer?: any, instagrammerCompare?: any[] } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null, instagrammer?: any, instagrammerCompare?: any[] | import('./instagrammerCompare.js').InstagrammerCompareData } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3680,7 +3680,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       // v0.1.2288: 7日の幅で切らない全部の発言(動画のコメントは何年にもわたる。気持ちの分布は件数そのもの)
       comments: commentsForSeries,
       // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
-      title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related, instagrammer: videoReportIn.instagrammer, instagrammerCompare: videoReportIn.instagrammerCompare,
+      title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related, instagrammer: videoReportIn.instagrammer, instagrammerCompare: videoReportIn.instagrammerCompare, ...((videoReportIn.instagrammer || videoReportIn.instagrammerCompare) && maskShare ? { instagrammerMask: true } : {}),
     })
     : '';
   yield;
