@@ -165,6 +165,8 @@ describe('billingApi: 支払い完了の URL を後から開き直す', () => {
     expect(a.status).toBe(200);
     // 24時間たって、見せ直し用の控えが消えた
     up.store.delete('billing:sescode:cs_test_abcdefgh');
+    // 契約ごとの控えも同じ24時間で消える
+    for (const k of [...up.store.keys()]) if (k.startsWith('billing:acctcode:')) up.store.delete(k);
     const b = await svc.claim({ sessionId: 'cs_test_abcdefgh' });
     expect(b.status).toBe(409);
     expect(b.body.error).toBe('code_already_issued');
@@ -342,7 +344,11 @@ describe('billingApi: Stripe の通知', () => {
     const raw = JSON.stringify({ id: 'evt_race', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
     await svc.webhook({ rawBody: raw, signature: signed(raw) });
     const acct = [...up.store.values()].map((v) => { try { return JSON.parse(v); } catch { return null; } }).find((v) => v?.acctId);
-    expect(acct.deviceTag).toBeTruthy();
+    // 登録した PC は devbind に残る(この直しより前の登録は台帳の deviceTag)
+    const bound = Boolean(acct.deviceTag) || [...up.store.keys()].some((k) => k.startsWith('billing:devbind:'));
+    expect(bound).toBe(true);
+    expect((await svc.license({ code: body.code, device: DEV2 })).status).toBe(409);
+    expect((await svc.license({ code: body.code, device: DEV1 })).status).toBe(200);
   });
 
   it('処理に失敗したら印を消して Stripe に再送させる', async () => {

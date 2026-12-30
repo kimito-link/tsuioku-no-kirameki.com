@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "e3e2d848704c1bb00ddd57aabe43b7e0286ab33a",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T09:30:00Z",
+  "fixedBy": "grok",
+  "what": "fix(billing): 同時に来た claim と license で、コードと登録 PC を1つに確保する",
+  "why": "追憶の申請前点検(TNKC-155) 同意・契約・権限",
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/server/billingApi.js",
+          "line": 534,
+          "reason": "claim が確保のあとで失敗すると、使えないコードを24時間返し続ける。再試行の claim が同じコードを 200 で返し、license は 404 unknown_code。正しく支払った人が締め出される",
+          "handled": "直した: 実コードで再現を確認(コード登録の SET 失敗後、再試行 claim は 200 だが license 404)。確保を契約単位 billing:acctcode にし、claim は返す前に billing:code の登録と billing:codeissued を確かめ、無ければ登録し直してから返す。再試行の license が 200 になることを billingClaimDeviceRecovery.test.js で確認(直しを外すと落ちる)"
+        },
+        {
+          "severity": "高",
+          "file": "src/server/billingApi.js",
+          "line": 597,
+          "reason": "license が devbind 確保のあと台帳保存で失敗すると、deviceTag が無いまま devbind だけ残り、devicesReset は devbind を消さずに 200 を返す。別 PC は永久に 409",
+          "handled": "直した: 実コードで再現を確認。license は台帳を保存しないようにし、devicesReset は deviceTag が無くても devbind を登録済みの PC として扱い、devbind を消してから最新の台帳に重ねて保存する。残った devbind を reset で消して別 PC が 200 になることを追加テストで確認(直しを外すと落ちる)"
+        },
+        {
+          "severity": "中",
+          "file": "src/server/billingApi.js",
+          "line": 582,
+          "reason": "license と claim が台帳全体を上書きするため、読み直しのあと webhook が保存した解約(canceled)が active に巻き戻る",
+          "handled": "直した: 実コードで再現を確認。claim と license は台帳を書かないようにし、devicesReset は保存の直前に読み直した最新の台帳へ重ねる。署名の直前にも最新の契約状態を見て、資格が無ければ active:false。解約が巻き戻らないことを追加テストで確認"
+        },
+        {
+          "severity": "中",
+          "file": "src/server/billingApi.js",
+          "line": 543,
+          "reason": "同じ顧客の別の checkout session 2つで同時に claim すると、確保が session 単位なのでコードが2つ出る",
+          "handled": "直した: 既存の「1契約1コード」を守る直しで、契約の決まりは変えていない。確保を契約単位 billing:acctcode(SET NX EX 24h)にし、別 session の同時 claim でもコードが1つで同じコードを返すことを追加テストで確認"
+        }
+      ]
+    }
+  ],
+  "note": "Muse のレビュー(2026-12-30 18:30 JST 台、/workspace/muse/m1830/out)の結果をそのまま記録し、各指摘を実コードで確かめた結果を handled に書いた"
+}

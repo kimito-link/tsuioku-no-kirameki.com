@@ -66,7 +66,8 @@ describe('同時に来ても1契約1コード・1コード1台', () => {
     expect(rs.map((r) => r.status)).toEqual([200, 200]);
     expect(rs[0].body.code).toBe(rs[1].body.code);
     const acct = JSON.parse(map.get(billingKeys.account(sha256Hex('stripe:cus_1').slice(0, 32))));
-    expect(acct.codeHash).toBe(sha256Hex(rs[0].body.code));
+    // 「もう出した」印は契約ごとの codeIssued に残す(台帳は書き換えない)
+    expect(acct.codeHash || map.get(billingKeys.codeIssued(acct.acctId))).toBe(sha256Hex(rs[0].body.code));
     const codeKeys = [...map.keys()].filter((k) => k.startsWith('billing:code:'));
     expect(codeKeys).toEqual([billingKeys.code(sha256Hex(rs[0].body.code))]);
   });
