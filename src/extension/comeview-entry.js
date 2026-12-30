@@ -40,7 +40,8 @@ import {
   KEY_VOICE_READING_ENABLED,
   KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
-import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { KEY_VOICE_PERSON_MODES, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { saveVoicePersonMode, showVoicePersonSaveFailed } from './voicePersonSave.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
 import { escapeHtml, safeSlice } from '../lib/htmlText.js';
 import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
@@ -2119,13 +2120,11 @@ async function showUserDetail(row) {
     if (!btn) return;
     e.preventDefault();
     const mode = String(btn.getAttribute('data-voice-person-mode') || 'normal');
-    void chrome.storage.local.get(KEY_VOICE_PERSON_MODES).then((bag) => {
-      const next = setVoicePersonMode(bag?.[KEY_VOICE_PERSON_MODES], { userId: voiceWho.userId, name: voiceWho.nickname }, mode);
+    void saveVoicePersonMode({ userId: voiceWho.userId, name: voiceWho.nickname }, mode).then((next) => {
       if (!next.key) return;
       _voicePersonModes = voicePersonModeMap(next.value);
       paintVoice();
-      if (next.changed) void chrome.storage.local.set({ [KEY_VOICE_PERSON_MODES]: next.value }).catch(() => {});
-    }).catch(() => {});
+    }).catch(() => showVoicePersonSaveFailed(voiceBox.querySelector('.nlsb-voice-person')));
   });
   if (comeviewUserKeyForRow({ userId: voiceWho.userId, name: voiceWho.nickname })) bodyEl.appendChild(voiceBox);
 
