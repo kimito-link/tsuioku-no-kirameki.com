@@ -834,6 +834,7 @@
 | `src/extension/phonePostRelay.js` | 2 | 状態速報ページ / 会場モード(standalone) |
 | `src/extension/popScrollKeyForwarders.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/extension/popup/influenceLane.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
+| `src/extension/popup/savedControl.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/extension/popup/wireInfluenceAnnounce.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/extension/recordingConsentGate.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/extension/venueBar.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
@@ -1093,6 +1094,7 @@
 | `src/extension/popup/nlMainScrollGuard.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/renderAcquisitionDashboard.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/report/htmlReportDocument.js` | 1 | ポップアップ(応援レーン) |
+| `src/extension/popup/supportTimelineOpen.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/videoBoardScrollAnchor.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/viewerSurgeNote.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireEmotionColorControls.js` | 1 | ポップアップ(応援レーン) |

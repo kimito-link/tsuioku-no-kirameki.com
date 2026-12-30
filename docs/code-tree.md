@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1919 件
+## ⚠️ 役割コメントが無いソース 24 / 1921 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (530)
+- 📁 **.cross-review/** (534)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -534,6 +534,7 @@
   - `20261230-45c0126c.json`
   - `20261230-462ffd10.json`
   - `20261230-49d451ce.json`
+  - `20261230-49e150eff.json`
   - `20261230-4d38e500.json`
   - `20261230-57f8106bc.json`
   - `20261230-58f8d1ea.json`
@@ -547,6 +548,7 @@
   - `20261230-76ab739c.json`
   - `20261230-7aedc1c8.json`
   - `20261230-80eaeaa5.json`
+  - `20261230-8152ae51f.json`
   - `20261230-832605869-muse.json`
   - `20261230-839afd7a.json`
   - `20261230-84309d437.json`
@@ -564,6 +566,7 @@
   - `20261230-ac94d8f6.json`
   - `20261230-add8a635.json`
   - `20261230-b07dc6f09.json`
+  - `20261230-b380b5acc.json`
   - `20261230-b43fc57a3.json`
   - `20261230-b86b250c.json`
   - `20261230-bbd8e657.json`
@@ -583,6 +586,7 @@
   - `20261230-dc2c0539.json`
   - `20261230-e1be19434.json`
   - `20261230-e2b16f5e.json`
+  - `20261230-e6aeb3936.json`
   - `20261230-e80141754.json`
   - `20261230-eb5a231d.json`
   - `20261230-f75f6eec6.json`
@@ -1918,7 +1922,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4126)
+- 📁 **src/** (4130)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1955,8 +1959,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (383)
-    - 📁 **popup/** (54)
+  - 📁 **extension/** (387)
+    - 📁 **popup/** (58)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1985,6 +1989,10 @@
       - `popFloatingButtonsSpace.test.js`
       - `renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
       - `renderAcquisitionDashboard.test.js`
+      - `savedControl.js` — 保存値を読んで設定の部品に出す。読んでいる間に利用者が触った部品には出さない
+      - `savedControl.test.js`
+      - `supportTimelineOpen.js` — 応援タイムラインの開閉を、保存してあるとおりに戻し、人が変えたときだけ保存する。
+      - `supportTimelineOpen.test.js`
       - `videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
       - `videoBoardScrollAnchor.test.js`
       - `viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
