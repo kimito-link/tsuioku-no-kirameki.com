@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 9501eddacc9c
+// nls-sw-fingerprint: 545543a71fb7
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -3679,7 +3679,11 @@ async function closeAllOurExtensionPopupWindows() {
           const isStandalone = 
             base === chrome.runtime.getURL('venue.html') ||
             base === chrome.runtime.getURL('comeview.html') ||
-            base === chrome.runtime.getURL('status.html');
+            base === chrome.runtime.getURL('status.html') ||
+            // PICK UP と、ニコ生以外のサービスの別窓の会場・コメビュも独立ウィンドウ(POP を開いても閉じない)
+            base === chrome.runtime.getURL('pickup.html') ||
+            base === chrome.runtime.getURL('yt-venue.html') ||
+            base === chrome.runtime.getURL('yt-comeview.html');
           if (!isStandalone) {
             ours = true;
           }
@@ -3738,7 +3742,11 @@ async function focusOurExtensionPopupOrCleanupOrphans() {
         const isStandalone = 
           base === chrome.runtime.getURL('venue.html') ||
           base === chrome.runtime.getURL('comeview.html') ||
-          base === chrome.runtime.getURL('status.html');
+          base === chrome.runtime.getURL('status.html') ||
+          // PICK UP と、ニコ生以外のサービスの別窓の会場・コメビュも独立ウィンドウ(POP を開いても閉じない)
+          base === chrome.runtime.getURL('pickup.html') ||
+          base === chrome.runtime.getURL('yt-venue.html') ||
+          base === chrome.runtime.getURL('yt-comeview.html');
         if (isStandalone) {
           hostsStandalone = true;
           break;
