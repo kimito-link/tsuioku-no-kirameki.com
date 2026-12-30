@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "d428977b55d2a8974ee29316cf4a4f65b114b804",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T10:24:07.819Z",
+  "fixedBy": "grok",
+  "what": "レポートの一部が欠けたときに完了の画面で知らせる",
+  "why": "対象外の読み込みと、それに伴う知らせのずれが残っていた",
+  "focus": "各サービスのライブ・動画で、読む部分と知らせる部分が一致するか",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingMissingPartsNotice.test.js",
+    "src/lib/broadcastIdGateGuard.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 340,
+          "reason": "ニコニコ以外の動画では、保存済みプロフィールを読めなくても知らせない。",
+          "handled": "読み込みを省いて解消: ニコニコ以外の動画・録画は保存済みプロフィールを使わず、スナップショットだけで描く。以前は読んで捨てていたので、読まないようにした。この分岐で知らせると、欠けていない内容まで欠けたと伝えることになる。保存側を使うライブとニコニコの動画では、読めず取得でも補えないときに知らせる。"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 1243,
+          "reason": "疑似 lv でイベント順位の読み込み失敗を誤って知らせる。",
+          "handled": "直した: イベント順位はニコ生の lv の番組だけが読み、同じ判定で知らせも決める。"
+        },
+        {
+          "severity": "改善",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 1238,
+          "reason": "対象外でも読み込み・取得をしてから知らせだけ消している。",
+          "handled": "直した: 対象かどうかの判定を reportPartsFor の1か所にまとめ、公式イベント・イベント順位・ギフト履歴・配信者プロフィール・フォロワーの読み込み前と、知らせの判定で同じ関数を使う。"
+        },
+        {
+          "severity": "推測",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 375,
+          "reason": "取得失敗の知らせが、保存側で足りているときにも出る。",
+          "handled": "直さない: 保存側が読めていても、公式プロフィールを取得できなければ公式の新しい情報が欠けるのは事実なので、知らせを残す。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse 4回目のレビュー 2026-12-30 19:20 JST 台。https://muse.ai/thread/e40ab5c7-8dad-4c94-b91c-6f308d190096 。対象 head d428977b5。Muse は添付 diff と前回レビューの範囲で確認し、実リポジトリでのテスト実行はしていない。全サービス×ライブ・動画×並行読み込み・コメント記録の章の表で、知らせの有無を固定した。"
+}

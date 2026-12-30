@@ -237,8 +237,8 @@ async function resolveCommentsForHtmlExport(liveId) {
   );
 }
 
-/** @param {string} liveId @returns {Promise<import('../lib/officialEventDomBundle.js').OfficialEventDomBundle|null>} */
-async function readOfficialEventDomBundleFromStorage(liveId) {
+/** @param {string} liveId @param {{ failed: boolean }} [status] @returns {Promise<import('../lib/officialEventDomBundle.js').OfficialEventDomBundle|null>} */
+async function readOfficialEventDomBundleFromStorage(liveId, status) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return null;
   try {
@@ -273,6 +273,7 @@ async function readOfficialEventDomBundleFromStorage(liveId) {
     }
     return bundle;
   } catch {
+    if (status) status.failed = true;
     return null;
   }
 }
@@ -314,21 +315,56 @@ function fetchBroadcasterProfileFresh(uid) {
   });
 }
 
-/** @param {WatchMetaSnapshot|null} snapshot @param {string} liveId */
-async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = false) {
+/**
+ * レポートの各部分を読む・取りに行く対象かを、ここで1か所だけ決める。
+ * 読み込み・取得の前と、完了画面の知らせの判定は、この結果を使う。
+ * @param {unknown} liveId
+ * @param {{ snapshot?: WatchMetaSnapshot|null, isVideo?: boolean }} [ctx]
+ */
+function reportPartsFor(liveId, ctx = {}) {
   const lid = String(liveId || '').trim().toLowerCase();
+  const snapshot = /** @type {any} */ (ctx.snapshot);
+  const isVideo = Boolean(ctx.isVideo);
+  // ニコ生の番組(lv・チャンネル放送 ch)。YouTube・Twitch などの疑似 lv は含めない。
+  const nicoBroadcast = isBroadcastId(lid) && !isYtPseudoLvShape(lid);
+  // ギフト履歴(koken)とイベント順位は lv の番組だけ。チャンネル放送 ch は受けない。
+  const nicoLv = nicoBroadcast && !lid.startsWith('ch');
+  const platform = String(snapshot?.platform || snapshot?.platformFacts?.platform || '').trim().toLowerCase();
+  // ニコニコ以外の動画・録画は、保存したプロフィールを使わずスナップショットだけで描く。
+  const snapshotOnlyProfile = isVideo && String(snapshot?.platform || '') !== 'niconico';
+  return {
+    officialEvent: nicoBroadcast,
+    eventRanking: nicoLv,
+    giftHistory: nicoLv,
+    storedProfile: Boolean(lid) && !snapshotOnlyProfile,
+    // 他サービスの数字 ID は仮の番号。ニコ生の公式プロフィールを引くと、別の人の名前や紹介が載る。
+    officialProfile:
+      !snapshotOnlyProfile &&
+      (nicoBroadcast || isNicoVideoMarketingId(lid)) &&
+      (!platform || platform === 'niconico'),
+    snapshotOnlyProfile,
+    follower: !isVideo
+  };
+}
+
+/** @param {WatchMetaSnapshot|null} snapshot @param {string} liveId @param {boolean} [isVideoReport] @param {{ failed: boolean }} [status] */
+async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = false, status) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  const parts = reportPartsFor(lid, { snapshot, isVideo: isVideoReport });
   let stored = null;
+  let storedReadFailed = false;
   try {
-    if (lid) {
+    if (parts.storedProfile) {
       const key = broadcasterProfileStorageKey(lid);
       const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get(key));
       stored = bag?.[key] || null;
     }
   } catch {
     stored = null;
+    storedReadFailed = true;
   }
   const raw = mergeBroadcasterProfileRaw(snapshot, stored);
-  if (isVideoReport && String(snapshot?.platform || '') !== 'niconico') {
+  if (parts.snapshotOnlyProfile) {
     // 動画・録画: 保存したプロフィール(登録者の標本を書くときにできる)の名前・住所を混ぜず、スナップショット(=動画のカードにそろえた値)を使う。
     //   数値 ID は YouTube などの仮の番号なので、ニコ生の公式プロフィールを取りに行かない。
     return normalizeBroadcasterProfileModel({
@@ -341,8 +377,12 @@ async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = 
   }
   // v0.1.1670: 配信者の数値ID があれば、公式プロフィールを取り直して重ねる(名前・アイコン・自己紹介・SNS・経験値・フォロワー等)。
   const uid = String(raw.broadcasterUserId || '').trim();
-  if (/^\d{1,18}$/.test(uid)) {
+  let fetchedProfile = false;
+  let fetchAttempted = false;
+  if (parts.officialProfile && /^\d{1,18}$/.test(uid)) {
+    fetchAttempted = true;
     const api = await fetchBroadcasterProfileFresh(uid);
+    fetchedProfile = Boolean(api);
     if (api) {
       if (api.nickname) raw.nickname = api.nickname;
       if (api.avatarUrl) raw.avatarUrl = api.avatarUrl;
@@ -355,6 +395,8 @@ async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = 
       if (api.levelExp) raw.levelExp = api.levelExp;
     }
   }
+  // 取得で補えたときは知らせない。保存側を読めなかった、または取得を試みて失敗し、補えなかったときだけ印を返す
+  if (status) status.failed = !fetchedProfile && (storedReadFailed || fetchAttempted);
   return normalizeBroadcasterProfileModel(raw);
 }
 
@@ -445,11 +487,63 @@ async function downloadBlobViaChromeDownloads(blob, filename) {
   exportBlobRevokeQueue.enqueue(blobUrl);
 }
 
-/** @param {WatchMetaSnapshot|null} snapshot */
-function buildHtmlReportDeps(snapshot) {
+/**
+ * @typedef {{ officialEvent: boolean, profile: boolean, follower: boolean }} ReportReadFailures
+ */
+
+/**
+ * 完了画面で知らせる欠けを、ここで1回だけ決める。元々データが無い・対象外のサービスは知らせない。
+ * @param {string[]} recorded 書き出しの途中で記録した失敗
+ * @param {ReportReadFailures} failures
+ * @param {{ lid: string, snapshot?: WatchMetaSnapshot|null, isVideo: boolean, followerSamples: unknown }} ctx
+ * @returns {string[]}
+ */
+function collectMissingReportParts(recorded, failures, ctx) {
+  const parts = reportPartsFor(ctx.lid, { snapshot: ctx.snapshot, isVideo: ctx.isVideo });
+  /** @type {Record<string, boolean>} */
+  const targets = {
+    '公式イベント': parts.officialEvent,
+    'イベント順位': parts.eventRanking,
+    'ギフト履歴': parts.giftHistory,
+    '配信者プロフィール': parts.storedProfile || parts.officialProfile,
+    'フォロワーの推移': parts.follower && !(Array.isArray(ctx.followerSamples) && ctx.followerSamples.length)
+  };
+  const all = [...recorded];
+  if (failures.profile) all.push('配信者プロフィール');
+  if (failures.officialEvent) all.push('公式イベント');
+  if (failures.follower) all.push('フォロワーの推移');
+  const out = /** @type {string[]} */ ([]);
+  for (const part of all) {
+    if (targets[part] === false) continue;
+    if (!out.includes(part)) out.push(part);
+  }
+  return out;
+}
+
+/**
+ * @param {WatchMetaSnapshot|null} snapshot
+ * @param {ReportReadFailures|null} [failures] この書き出しの読み込み失敗。並行読み込みと章の読み込みで同じ入れ物に返す
+ * @param {boolean} [isVideoReport]
+ */
+function buildHtmlReportDeps(snapshot, failures = null, isVideoReport = false) {
   return {
-    readOfficialEventDomBundleFromStorage,
-    resolveBroadcasterProfileModel,
+    readOfficialEventDomBundleFromStorage: failures
+      ? async (/** @type {string} */ liveId) => {
+          if (!reportPartsFor(liveId, { snapshot, isVideo: isVideoReport }).officialEvent) return null;
+          const status = { failed: false };
+          const bundle = await readOfficialEventDomBundleFromStorage(liveId, status);
+          if (status.failed) failures.officialEvent = true;
+          return bundle;
+        }
+      : readOfficialEventDomBundleFromStorage,
+    resolveBroadcasterProfileModel: failures
+      ? async (/** @type {WatchMetaSnapshot|null} */ snap, /** @type {string} */ liveId) => {
+          const status = { failed: false };
+          const model = await resolveBroadcasterProfileModel(snap, liveId, isVideoReport, status);
+          if (status.failed) failures.profile = true;
+          return model;
+        }
+      : resolveBroadcasterProfileModel,
     withTimeout,
     readAllCommentsForLive,
     yieldToBrowserPaint,
@@ -546,7 +640,7 @@ function rebuildReport(readPartOnly = false) {
 const DONE_SESSION_KEY = 'nl_marketing_export_done';
 
 /** @param {string} text @param {boolean} offerFollowTaste @param {boolean} followTasteIncluded @param {boolean} [reopened] 前に作り終えたタブを開き直した */
-function showDoneStage(text, offerFollowTaste, followTasteIncluded, reopened = false) {
+function showDoneStage(text, offerFollowTaste, followTasteIncluded, reopened = false, showRebuild = false) {
   stopWaitCharCycle();
   markTabFinished('done');
   sessionStorage.setItem(DONE_SESSION_KEY, JSON.stringify({ text, offerFollowTaste, followTasteIncluded }));
@@ -560,7 +654,7 @@ function showDoneStage(text, offerFollowTaste, followTasteIncluded, reopened = f
   if (doneTitle) doneTitle.textContent = reopened ? 'このレポートはダウンロード済みです' : 'ダウンロードを開始しました';
   if (doneText) doneText.textContent = text;
   if (rebuildBtn) {
-    rebuildBtn.hidden = !reopened;
+    rebuildBtn.hidden = !(reopened || showRebuild);
     rebuildBtn.onclick = () => rebuildReport();
   }
   paintSupporterStatusNotice();
@@ -746,15 +840,17 @@ function showLockStage(lid) {
  * 終わった時刻は読む側の判定(終わって10分を過ぎた人数は増えた人数に使わない)に渡す。保存は書き換えない。
  * @param {string} lid
  * @param {Record<string, any> | null | undefined} snapshot
- * @returns {Promise<{ samples: unknown[], endedAtMs: number | null }>}
+ * @returns {Promise<{ samples: unknown[], endedAtMs: number | null, failed?: boolean }>}
  */
 async function followerSamplesForExport(lid, snapshot) {
+  let failed = false;
   /** @type {Record<string, unknown> | null} */
   let bag = null;
   try {
     bag = /** @type {Record<string, unknown>} */ (await chrome.storage.local.get(followerSamplesStorageKey(lid)));
   } catch {
     bag = null;
+    failed = true;
   }
   const stored = readStoredFollowerSamples(lid, snapshot, bag);
   /** @type {{ samples?: unknown, endedAt?: unknown } | null} */
@@ -768,12 +864,14 @@ async function followerSamplesForExport(lid, snapshot) {
       );
     } catch {
       fromWorker = null;
+      failed = true;
     }
   }
   const workerSamples = Array.isArray(fromWorker?.samples) ? /** @type {unknown[]} */ (fromWorker.samples) : [];
   return {
     samples: stored.length ? stored : workerSamples,
     endedAtMs: followerEndedAtForExport(lid, snapshot, fromWorker?.endedAt),
+    failed,
   };
 }
 
@@ -909,7 +1007,9 @@ async function runExport(lid, readPartOnly = false) {
   if (videoAlign.isVideo) snapshot = /** @type {WatchMetaSnapshot|null} */ (videoAlign.snapshot);
 
   // 人数の標本と終わった時刻は、ほかの読み込みと並べて先に聞いておく(裏方への問い合わせで書き出しを待たせない)
-  const followerRead = followerSamplesForExport(lid, snapshot);
+  const followerRead = reportPartsFor(lid, { snapshot, isVideo: videoAlign.isVideo }).follower
+    ? followerSamplesForExport(lid, snapshot)
+    : Promise.resolve({ samples: [], endedAtMs: null, failed: false });
   const mktProf = createExportStageProfiler();
   setWaitStageText('分析中… (1/3) データ取得', 10);
   try {
@@ -960,6 +1060,12 @@ async function runExport(lid, readPartOnly = false) {
         'marketing_storage_timeout'
       );
     }
+    /** 読めなかった・時間内に作れなかった部分(完了の画面で知らせる) */
+    const missingParts = [];
+    /** @type {ReportReadFailures} */
+    const readFailures = { officialEvent: false, profile: false, follower: false };
+    const reportParts = reportPartsFor(lid, { snapshot, isVideo: videoAlign.isVideo });
+    const reportDeps = buildHtmlReportDeps(snapshot, readFailures, videoAlign.isVideo);
     /** @type {Record<string, any>} */
     let data = {};
     try {
@@ -972,6 +1078,7 @@ async function runExport(lid, readPartOnly = false) {
       );
     } catch {
       data = {};
+      missingParts.push('ギフト・広告・発言・影響力');
     }
     let comments = /** @type {import('../lib/commentRecord.js').StoredComment[]} */ (
       Array.isArray(commentsRaw) ? commentsRaw : []
@@ -1050,6 +1157,8 @@ async function runExport(lid, readPartOnly = false) {
       maskShareLabels = normalizeMarketingExportMaskLabels(maskBag?.[KEY_MARKETING_EXPORT_MASK_LABELS]);
     } catch {
       maskShareLabels = true;
+      // 読めずに伏せたときは、コメント記録の章が入らない。意図して伏せたときとは違い、欠けとして知らせる
+      missingParts.push('コメント記録（伏せる設定を読めなかったため）');
     }
     // 伏せるレポートには人の名前の表を出さない。数字の ID の人が2人いなければ(匿名だけの配信など)、重なりも出せない
     const followTasteEligible = !maskShareLabels && isBroadcastId(lid) && !isYtPseudoLvShape(lid) && (report.allNumericCommenters?.length ?? 0) >= 2;
@@ -1070,12 +1179,13 @@ async function runExport(lid, readPartOnly = false) {
       kokenGiftResp,
       broadcasterProfileForMkt
     ] = await Promise.all([
-      attachCommenterFollowToReport(report, lid, { cacheOnly: true, fetchFollowingList }, buildHtmlReportDeps(snapshot)),
+      attachCommenterFollowToReport(report, lid, { cacheOnly: true, fetchFollowingList }, reportDeps),
       (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
           return latestBroadcastSessionRows(await listBroadcastSessionSummaryForLive(db, lid, BROADCAST_SUMMARY_MAX_PER_LIVE), lid); // ch… は先週の番組の行を混ぜない(HTML レポート・popup と同じ)
         } catch {
+          missingParts.push('配信のまとめ');
           return [];
         }
       })(),
@@ -1154,37 +1264,48 @@ async function runExport(lid, readPartOnly = false) {
           }
           return sortProgramsNewestFirst(splitPastBroadcastPrograms(out, lid)).slice(0, pastLimit); // ch… の何週分もを 1 つに混ぜず、始まった順に切る
         } catch {
+          missingParts.push('過去の配信との比較');
           return [];
         }
       })(),
-      readOfficialEventDomBundleFromStorage(lid),
+      reportDeps.readOfficialEventDomBundleFromStorage(lid),
       buildYukkuriImageDataUrlMap(),
       (async () => {
         try {
           const lidLc = String(lid || '').trim().toLowerCase();
-          if (!/^lv\d{1,15}$/.test(lidLc)) return null;
+          if (!reportParts.eventRanking) return null;
           const ek = eventScoreRankingStorageKey(lidLc);
+          let readFailed = false;
           const bag = /** @type {Record<string, any>} */ (
-            await chrome.storage.local.get(ek).catch(() => ({}))
+            await chrome.storage.local.get(ek).catch(() => {
+              readFailed = true;
+              return {};
+            })
           );
+          if (readFailed) missingParts.push('イベント順位');
           return bag && bag[ek] ? buildEventRankingReportModel(bag[ek], { nowMs: Date.now() }) : null;
         } catch {
+          missingParts.push('イベント順位');
           return null;
         }
       })(),
       (async () => {
+        if (!reportParts.giftHistory) return null;
         try {
-          return await Promise.race([
-            isPseudoLv ? null : fetchKokenGiftHistoryViaExtension(lid), // 疑似 lv はニコ生の番組ではない
+          const resp = await Promise.race([
+            fetchKokenGiftHistoryViaExtension(lid),
             new Promise((_, reject) => {
               setTimeout(() => reject(new Error('koken_fetch_timeout')), 5000);
             })
           ]);
+          if (!resp || resp.ok !== true) missingParts.push('ギフト履歴');
+          return resp;
         } catch {
+          missingParts.push('ギフト履歴');
           return null;
         }
       })(),
-      resolveBroadcasterProfileModel(snapshot, lid, videoAlign.isVideo)
+      reportDeps.resolveBroadcasterProfileModel(snapshot, lid)
     ]);
     mktProf.mark('parallel_io');
 
@@ -1201,6 +1322,7 @@ async function runExport(lid, readPartOnly = false) {
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);
     const followerReadResult = await followerRead;
+    readFailures.follower = Boolean(followerReadResult.failed);
     // 動画・録画の登録者数は、ページの公式の数(動画のカード→スナップショット)だけを使う。標本には別のチャンネルの数が混ざることがある。
     //   公式の数が無ければ出さない(標本で埋めない)。
     const followerSamples = videoAlign.isVideo
@@ -1221,7 +1343,6 @@ async function runExport(lid, readPartOnly = false) {
           maskSupporters: maskShareLabels,
           omitVisitorTotal: marketingView ? marketingView.visitorCard !== true : false,
           // v0.1.1857: 記録は見た配信全部なので、この配信の配信者の配信だけで集計する(他の配信者の数字を混ぜない)。
-          // マーケの集計と同じ配信者(スナップショットに ID が無い・合わないときは記録の行の配信者の印から決めた ID)
           broadcasterUserId: reportBroadcasterUid || String(snapshot?.broadcasterUserId || '').trim(),
           currentLiveId: lid,
           followerSamples,
@@ -1234,6 +1355,7 @@ async function runExport(lid, readPartOnly = false) {
       mediaKitHtml = kit.html;
     } catch {
       mediaKitHtml = '';
+      missingParts.push('メディアキット');
     }
     mktProf.mark('media_kit');
     // v0.1.1854: 旧「HTML」ボタンの中身(コメント全文・検索・CSV・ユーザー別など)も同じ HTML の1章に入れる(ボタンをマーケ1つにまとめる)。
@@ -1257,13 +1379,14 @@ async function runExport(lid, readPartOnly = false) {
             lid,
             `https://live.nicovideo.jp/watch/${lid}`,
             null,
-            { ...buildHtmlReportDeps(snapshotForHtmlReport), watchSnapshotStorageKey, embedForMarketing: true }
+            { ...buildHtmlReportDeps(snapshotForHtmlReport, readFailures, videoAlign.isVideo), watchSnapshotStorageKey, embedForMarketing: true }
           ),
           resolveHtmlReportBuildTimeoutMs(comments.length),
           'html_report_build_timeout'
         );
       } catch {
         htmlReportHtml = '';
+        missingParts.push('コメント記録');
       }
     }
     mktProf.mark('html_report');
@@ -1349,11 +1472,19 @@ async function runExport(lid, readPartOnly = false) {
     })();
 
     playReportCompleteVoiceSequence();
+    const noticeParts = collectMissingReportParts(missingParts, readFailures, {
+      lid,
+      snapshot,
+      isVideo: Boolean(videoAlign.isVideo),
+      followerSamples: followerReadResult.samples
+    });
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}${noticeParts.length ? `\n一部（${noticeParts.join('・')}）を読み込めなかったか、時間内に作れませんでした。もう一度作ると入ることがあります。` : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
       followTasteEligible,
-      (report.followingListCoverage?.readable ?? 0) > 0
+      (report.followingListCoverage?.readable ?? 0) > 0,
+      false,
+      noticeParts.length > 0
     );
   } catch (e) {
     const msg = String(
