@@ -12,6 +12,7 @@ import {
   VENUE_PICKUP_SCALE_MAX,
   VENUE_PICKUP_SCALE_STEP,
   normalizeVenuePickupScale,
+  normalizeVenuePickupChoice,
   VENUE_PICKUP_VW_GUTTER,
   venuePickupWindowScale,
   VENUE_PICKUP_MIN_PAD_PX,
@@ -180,7 +181,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 窓に合わせた「いつもの大きさ」の倍率(venuePickupWindowScale)。選んだ大きさ desired はこれに掛けて出す。 */
   const winScale = () => venuePickupWindowScale(document.documentElement.clientWidth, window.innerHeight);
   /** 出している大きさ(18px の何倍か)を、覚える値(いつもの大きさの何倍か)に戻す。 */
-  const toDesired = (/** @type {number} */ shown) => normalizeVenuePickupScale(shown / winScale());
+  const toDesired = (/** @type {number} */ shown) => normalizeVenuePickupChoice(Math.max(1, shown) / winScale());
   const applyScale = (/** @type {number} */ s) => {
     scale = s;
     root.style.setProperty('--nlsb-pickup-s', String(s));
@@ -217,7 +218,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
     maxBtn.textContent = atMax ? '戻す' : '最大';
     maxBtn.title = atMax ? 'いつもの大きさへ戻す' : '画面いっぱいにする';
-    smallerBtn.disabled = desired <= 1 && scale <= winScale() && !atMax && wide === null;
+    smallerBtn.disabled = scale <= 1 && !atMax && wide === null;
     biggerBtn.disabled = atMax || scale < desired * winScale() - 0.01;
   };
   /** 大きさを試す。置き直しはしない(試すたびに映像や会場の箱まで測ることになる)。 */
@@ -260,7 +261,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const key = `${desired}|${wide}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}|${document.documentElement.clientWidth}`;
     if (key === fittedFor) return;
     fittedFor = key;
-    const target = Math.min(VENUE_PICKUP_SCALE_MAX, Math.round(desired * winScale() * 100) / 100);
+    // 自分で小さくした大きさを覚えていても、表示は 18px より小さくしない
+    const target = Math.max(1, Math.min(VENUE_PICKUP_SCALE_MAX, Math.round(desired * winScale() * 100) / 100));
     root.style.removeProperty('--nlsb-pickup-px');
     root.removeAttribute('data-tight');
     applyScale(target);
@@ -280,14 +282,17 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     paintButtons();
   };
   const choose = (/** @type {number} */ next, /** @type {number | null} */ nextWide = null) => {
-    desired = normalizeVenuePickupScale(next);
+    desired = normalizeVenuePickupChoice(next);
     wide = normalizeVenuePickupWide(nextWide);
     fittedFor = '';
     fit();
     void safeStorageLocalSet({ [KEY_VENUE_PICKUP_SCALE]: desired, [KEY_VENUE_PICKUP_WIDE]: wide }).catch(() => {});
   };
-  /** 1段変える。ふちで決めた幅も同じだけ変え、いつもの大きさまで戻ったら幅も戻す。 */
-  const stepBy = (/** @type {number} */ by) => choose(toDesired(scale) * by, wide === null || toDesired(scale) * by < 1 ? null : wide * by);
+  /** 1段変える。ふちで決めた幅も同じだけ変え、いちばん小さい文字(18px)まで戻ったら幅も戻す。 */
+  const stepBy = (/** @type {number} */ by) => {
+    const next = Math.max(1, scale * by);
+    choose(toDesired(next), wide === null || (by < 1 && scale * by < 1) ? null : wide * by);
+  };
   /** 映像に合わせた幅(大きさ 1 のときの幅)。venueBar の placePickup が scaleWidth に渡す値。 */
   let baseWidth = 0;
   const widthNow = () => {
@@ -383,7 +388,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   paintButtons();
   layer = createVenuePickupLayer(root, { toggle: layerBtn, bar: frontBtn, isOut: () => !!windowed?.isOut(), onChange: placeSoon });
   void safeStorageLocalGet([KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE]).then((bag) => {
-    desired = normalizeVenuePickupScale(bag?.[KEY_VENUE_PICKUP_SCALE]);
+    desired = normalizeVenuePickupChoice(bag?.[KEY_VENUE_PICKUP_SCALE]);
     wide = normalizeVenuePickupWide(bag?.[KEY_VENUE_PICKUP_WIDE]);
     fittedFor = '';
     fit();
@@ -434,7 +439,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   root.addEventListener('pointerenter', () => { if (!drag) showHint(true); });
   root.addEventListener('pointerleave', () => { if (!drag) showHint(false); });
 
-  const edgeOf = (/** @type {PointerEvent} */ ev) => (ev.target instanceof Element && ev.target.closest('.nlsb-pickup__size') ? ''
+  const edgeOf = (/** @type {PointerEvent} */ ev) => (ev.target instanceof Element && ev.target.closest('.nlsb-pickup__size, .nlsb-pickup__grip') ? ''
     : venuePickupEdgeAt(root.getBoundingClientRect(), ev.clientX, ev.clientY, ev.pointerType === 'touch' ? 18 : undefined));
   root.addEventListener('pointermove', (ev) => {
     if (drag) return;

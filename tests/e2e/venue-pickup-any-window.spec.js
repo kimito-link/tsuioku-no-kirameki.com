@@ -106,3 +106,73 @@ test('PICK UP は、小さい窓・縦長・横長・大きいモニターのど
     }
   }
 });
+
+test('PICK UP は狭い窓でもつまみで動かせ、大きい窓では A− で小さくなり A＋ で戻る', async ({ context }) => {
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('chrome-extension://' + new URL(sw.url()).hostname + '/venue.html?lv=lv348888888');
+  await page.waitForSelector('.nlsb-pickup', { state: 'attached', timeout: 30_000 });
+  const root = page.locator('.nlsb-pickup');
+  const say = () => page.evaluate((t) => {
+    const el = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    el.removeAttribute('data-empty');
+    el.dataset.nlPickupKey = 'p' + Math.random();
+    el.querySelector('.nlsb-pickup__body').textContent = t;
+    window.dispatchEvent(new Event('resize'));
+  }, LONG);
+  const font = () => page.locator('.nlsb-pickup__body').evaluate((b) => parseFloat(getComputedStyle(b).fontSize));
+  const drag = async (x, y, dx, dy) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 8 });
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+  };
+
+  // 低い窓では会場を動かすボタンとの重なりを避けて元の位置に戻ることがあるため、狭い縦長の窓で動かす
+  await page.setViewportSize({ width: 320, height: 780 });
+  await say();
+  await page.waitForTimeout(250);
+  await expect(root).toHaveAttribute('data-tight', '');
+  const before = await root.boundingBox();
+  const grip = await page.locator('.nlsb-pickup__grip').boundingBox();
+  const gx = grip.x + grip.width / 2;
+  const gy = grip.y + grip.height / 2;
+  await page.mouse.move(gx, gy);
+  await expect.poll(() => root.evaluate((el) => /** @type {HTMLElement} */ (el).style.cursor)).toBe('grab');
+  await page.mouse.down();
+  await page.mouse.move(gx, gy - 60, { steps: 8 });
+  await page.waitForTimeout(120);
+  const moved = await root.boundingBox();
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  expect(moved.y).toBeLessThan(before.y - 30);
+  expect(Math.round(moved.width)).toBe(Math.round(before.width));
+  expect(Math.round(moved.height)).toBe(Math.round(before.height));
+  const saved = await page.evaluate(() => chrome.storage.local.get(['nls_venue_pickup_pos_v1', 'nls_venue_pickup_scale_v1']));
+  expect(saved.nls_venue_pickup_pos_v1).toBeTruthy();
+  expect(saved.nls_venue_pickup_scale_v1 ?? 1).toBe(1);
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await page.waitForTimeout(250);
+  await say();
+  await page.waitForTimeout(250);
+  const big = await root.boundingBox();
+  await drag(big.x + big.width - 3, big.y + big.height / 2, 1150 - big.width, 0);
+  await say();
+  await page.waitForTimeout(250);
+  const shrunk = await font();
+  expect(shrunk).toBeLessThan(36);
+  const smaller = page.getByRole('button', { name: 'A−' });
+  const bigger = page.getByRole('button', { name: 'A＋' });
+  await smaller.evaluate((b) => b.click());
+  await page.waitForTimeout(200);
+  const smallerFont = await font();
+  expect(smallerFont).toBeLessThan(shrunk);
+  expect(smallerFont).toBeGreaterThanOrEqual(18);
+  await expect(bigger).toBeEnabled();
+  await bigger.evaluate((b) => b.click());
+  await page.waitForTimeout(200);
+  expect(await font()).toBeGreaterThan(smallerFont);
+});
