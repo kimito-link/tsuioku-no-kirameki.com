@@ -1,0 +1,26 @@
+{
+  "reviewedSha": "619634bc363709eb31d902990f9a73fee560af5c",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:20:28.542Z",
+  "fixedBy": "grok",
+  "what": "fix(scripts): ストア画像の撮影で見本の件数をそろえ、レポートを見やすくする",
+  "why": "ストア画像の試し撮りで気づいた表示の問題を直すため",
+  "focus": "共通部品と全サービスでの表示",
+  "files": [
+    "scripts/store-shots.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": []
+    },
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}
