@@ -2381,6 +2381,27 @@ function forgetTimelineElement(element) {
   if (_hoverRow === element) hideHoverBar();
 }
 
+/**
+ * 過去の行を読んでいるときの場所を覚える。返す関数を描いた後に呼ぶと、読んでいた行を同じ高さへ戻す。
+ *   読んでいた行が一覧から外れていたら、その下で残っている一番近い行に合わせる。
+ * @param {HTMLElement} listEl
+ */
+function rememberReadingRow(listEl) {
+  const listTop = listEl.getBoundingClientRect().top;
+  /** @type {[string, number][]} */
+  const seen = [];
+  for (const el of listEl.querySelectorAll('[data-cv-key]')) {
+    const { top, bottom } = el.getBoundingClientRect();
+    if (bottom > listTop) seen.push([/** @type {HTMLElement} */ (el).dataset.cvKey || '', top - listTop]);
+  }
+  return () => {
+    const rows = new Map(Array.from(listEl.querySelectorAll('[data-cv-key]'), (el) => [/** @type {HTMLElement} */ (el).dataset.cvKey, el]));
+    const kept = seen.find(([key]) => rows.has(key));
+    const row = kept && rows.get(kept[0]);
+    if (row) listEl.scrollTop += row.getBoundingClientRect().top - listEl.getBoundingClientRect().top - kept[1];
+  };
+}
+
 /*
  * ★整合(reconcile)を差分で描く。60秒ごとの全再構築が「ちらつき」の正体だった。
  *   (2026-09-03 ユーザー報告「りりーすしたものはちらちらしていました」)
@@ -2426,10 +2447,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
         clientHeight: listEl.clientHeight,
         scrollHeight: listEl.scrollHeight
       });
-    const bottomGapD = Math.max(
-      0,
-      listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop
-    );
+    const keepReading = wasNearBottomD ? null : rememberReadingRow(listEl);
     if (diff.removeKeys.length) {
       const drop = new Set(diff.removeKeys);
       for (const element of rows) {
@@ -2461,10 +2479,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
     if (wasNearBottomD) {
       listEl.scrollTop = listEl.scrollHeight;
     } else {
-      listEl.scrollTop = Math.max(
-        0,
-        listEl.scrollHeight - listEl.clientHeight - bottomGapD
-      );
+      keepReading?.();
     }
     return;
   }
@@ -2481,10 +2496,7 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
       clientHeight: listEl.clientHeight,
       scrollHeight: listEl.scrollHeight
     });
-  const bottomGap = Math.max(
-    0,
-    listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop
-  );
+  const keepReading = wasNearBottom ? null : rememberReadingRow(listEl);
 
   hideHoverBar();
   _renderedKeys.clear();
@@ -2507,10 +2519,7 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   if (wasNearBottom) {
     listEl.scrollTop = listEl.scrollHeight;
   } else {
-    listEl.scrollTop = Math.max(
-      0,
-      listEl.scrollHeight - listEl.clientHeight - bottomGap
-    );
+    keepReading?.();
   }
 }
 

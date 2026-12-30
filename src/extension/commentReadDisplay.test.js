@@ -226,6 +226,41 @@ it.each(['別の人の詳細', '非表示にした人'])('コメビュの個人�
   expect(panel()).not.toContain(row.text);
 });
 
+it('コメビュは過去の行を読んでいるとき、全体の読み直しで行が増えても読んでいる行を動かさない', async () => {
+  const at = (n) => ({ ...row, commentNo: String(n), text: `${n}番`, capturedAt: row.capturedAt + n * 1000 });
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
+  let rows = range(11, 50);
+  const cv = setup(async () => ({ [main]: rows, [tail]: rows }));
+  // 1 行 20px、窓 100px の一覧として測る
+  const list = document.getElementById('cvList');
+  const lines = () => [...list.querySelectorAll('.nl-tl-row')];
+  Object.defineProperty(list, 'clientHeight', { get: () => 100 });
+  Object.defineProperty(list, 'scrollHeight', { get: () => lines().length * 20 });
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    const i = lines().indexOf(this);
+    const top = i < 0 ? 0 : i * 20 - list.scrollTop;
+    return /** @type {DOMRect} */ ({ top, bottom: top + (i < 0 ? 100 : 20) });
+  });
+  const reading = () => {
+    const el = lines().find((x) => x.getBoundingClientRect().bottom > 0);
+    return [el.textContent.match(/\d+番/)[0], el.getBoundingClientRect().top];
+  };
+  await cv.requestFullRefresh(true);
+  list.scrollTop = 205;
+  expect(reading()).toEqual(['21番', -5]);
+
+  rows = range(11, 55); // 末尾に 5 件
+  await cv.requestFullRefresh();
+  expect(lines()).toHaveLength(45);
+  expect(reading()).toEqual(['21番', -5]);
+
+  rows = range(8, 57); // 前に 3 件、末尾に 2 件(一覧の作り直し)
+  await cv.requestFullRefresh();
+  expect(lines()).toHaveLength(50);
+  expect(reading()).toEqual(['21番', -5]);
+  rect.mockRestore();
+});
+
 it('コメビュは一時停止中の読み直しで一覧を動かさず、読んでいる途中で止めたときも新着を出さない', async () => {
   let rows = [row];
   let afterRead = () => {};
