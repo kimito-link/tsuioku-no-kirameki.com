@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "ac94d8f69b9e83b3dc56a0b0d75017beb8d1a7aa",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T09:59:16.074Z",
+  "fixedBy": "grok",
+  "what": "Instagram の既存の下書きをそのまま残し、送信先の投稿をリンクで確かめられないときは送らない",
+  "why": "元の下書きの消失や書式の変更を防ぎ、別の投稿へコメントを送らない",
+  "focus": "親をたどって選ぶ投稿のまとまりが、投稿・リールで正しいか",
+  "files": [
+    "src/lib/chat/slateEditableInsert.js",
+    "extension-youtube/src/background-entry.js",
+    "src/lib/videoWatch/videoCommentPost.js",
+    "src/lib/videoWatch/videoCommentPost.test.js",
+    "src/lib/venueComposeBox.js",
+    "src/lib/venueComposeBox.test.js",
+    "src/lib/youtube/ytCommentSendReason.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/435af920-24bb-4a91-ba58-a6dbcfb9b76d",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "medium",
+          "summary": "最初から同じ文の下書きがあった contenteditable 欄では、押す前に止めると下書きを消して入れ直す。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 320,
+          "handled": "直した: Instagram 側に最初から同じ文の下書きがあれば、送信時にも入力欄を書き換えずそのまま使う。押す前に止めたときも、元の下書きが残っていれば textarea・contenteditable とも消したり入れ直したりしない。contenteditable のメンションの書式と元の要素が残り、消去・入力が行われないテストを追加（修正前は失敗）"
+        },
+        {
+          "severity": "medium",
+          "summary": "リンクの無いまとまりでは、同じ要素が別投稿へ使い回されても検出できない（推測）。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 385,
+          "handled": "直した: ログインなしの実ページ2件（投稿・リール）と保存済みの27ページを確認。どちらも article・dialog が無く、従来のまとまりには投稿リンクが無かったが、欄から親をたどると投稿自身のリンクがある div が見つかった。form から親へたどってその要素をまとまりにし、音源の /reels/audio/ は投稿として数えない。住所の投稿だと確かめられない欄には書かず送らないようにした。副作用として、投稿リンクがどこにも無い画面や、ログイン時の縦送りリールでコメント欄が投稿リンクと別の場所にある場合は送れなくなる"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の再レビューは「要修正」。前回6件のうち1・2・3・5・6は「直った」、4は未修正と判定。slateEditableInsert.js と background-entry.js について、他サービスへの影響は見当たらないとの判定。呼び出し側の確認事項: (1) コードで確認済み（変更不要）。会場は venue-inline-entry.js の postReasonText で STAT_PLATFORM を渡し、Instagram では platformOfHostname が instagram を返す。横の欄は popup-entry.js の sendVideoComment で video.service を渡す。(2) コードで確認済み（変更不要）。venue-inline-entry.js の NL_POST_VIDEO_COMMENT は、現在の location.href から videoCommentTarget を求め、id.key が msg.videoKey と一致しなければ not-video を返して送らない。一致確認と postVideoComment の呼び出しの間に待ちはない。"
+}

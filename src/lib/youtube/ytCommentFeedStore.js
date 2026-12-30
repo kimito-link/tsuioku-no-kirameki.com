@@ -146,14 +146,18 @@ export function ytAuthorsFromCommentRows(comments) {
   const by = new Map();
   for (const c of Array.isArray(comments) ? comments : []) {
     if (!c || typeof c !== 'object') continue;
-    const key = String(c.channelId || c.handle || (c.name ? `name:${c.name}` : '')).trim();
+    let key = String(c.channelId || c.handle || (c.name ? `name:${c.name}` : '')).trim();
+    // 2026-12-30: 前に保存した TikTok の行は、数字だけのユーザー名でも channelId が tt:<数字>。login がその数字と同じなら tt:@<数字> としてまとめ、uid がその数字の別人と1人にしない
+    const ttLogin = String(c.login || '').trim().replace(/^@/, '');
+    if (/^tt:\d+$/.test(key) && ttLogin && key.slice(3) === ttLogin) key = `tt:@${ttLogin}`;
     if (!key) continue;
     const prev = by.get(key);
     const gifts = c.paid === true ? Math.max(1, Math.floor(giftRowUnits(c))) : 0;
     if (!prev) {
       by.set(key, {
-        channelId: String(c.channelId || ''),
+        channelId: key.startsWith('tt:@') ? key : String(c.channelId || ''),
         handle: String(c.handle || ''),
+        ...(String(c.login || '').trim() ? { login: String(c.login).trim() } : {}),
         name: String(c.name || ''),
         amount: null,
         currency: '',
@@ -171,6 +175,7 @@ export function ytAuthorsFromCommentRows(comments) {
     prev.commentCount = (Number(prev.commentCount) || 0) + 1;
     if (gifts) prev.giftCount = (prev.giftCount || 0) + gifts;
     if (!prev.avatarUrl && c.avatarUrl) prev.avatarUrl = String(c.avatarUrl);
+    if (!prev.login && String(c.login || '').trim()) prev.login = String(c.login).trim();
     if (c.verified === true) prev.verified = true;
     if (c.postedAtMs && (!prev.postedAtMs || c.postedAtMs > prev.postedAtMs)) prev.postedAtMs = c.postedAtMs;
     if (c.pageAgeMs != null && (prev.pageAgeMs == null || c.pageAgeMs < prev.pageAgeMs)) prev.pageAgeMs = c.pageAgeMs;

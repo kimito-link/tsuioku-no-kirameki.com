@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "e80141754cd8d0bb7f64d7cda25bdeaedbac4652",
+  "base": "b28d4a59fc4c6c39d0414b6bbc055bb3d9c30b70",
+  "at": "2026-12-30T13:51:48Z",
+  "fixedBy": "claude",
+  "what": "写しにいない人が見出しの席にいれば、会場の記録から段へ足す",
+  "why": "写しが古いまま生きている扱いになると、あとから来た人が席に出ないため",
+  "files": [
+    "src/extension/venueBar.js",
+    "src/lib/venueLaneMirrorAccept.wiring.test.js",
+    "src/lib/venueLaneMirrorSupply.js",
+    "src/lib/venueSeatsDiag.js",
+    "src/lib/venueSeatsFollowTitle.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

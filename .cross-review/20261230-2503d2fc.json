@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "2503d2fcd51ac4c663241ccf91783af3282cf784",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:50:30.014Z",
+  "fixedBy": "grok",
+  "what": "fix(sidepanel): 横の欄の POP を読み込みの幕で隠さずすぐ見せる",
+  "why": "サイドパネルの POP がすぐに表示されない",
+  "focus": "回帰と検査の有効性",
+  "files": [
+    "extension/popup.html",
+    "src/extension/cloak-failsafe-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/sidepanelNoInitShade.wiring.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "medium",
+          "file": "src/extension/sidepanel-entry.js",
+          "note": "親側の #nl-ifr-cover が残ると内側の幕を消しても POP が見えない可能性",
+          "handled": "見送り: headless のスクショで、直した後は開いて約0.8〜1.5秒で中の POP が見えており、親の覆いは中の文書の描画で外れていた"
+        },
+        {
+          "severity": "low",
+          "file": "src/extension/popup-entry.js",
+          "note": "wait === 0 の同期実行が横の欄以外にも効く",
+          "handled": "直した: 同期で畳む条件を INLINE_SIDE_PANEL かつ wait === 0 に限定した"
+        },
+        {
+          "severity": "low",
+          "file": "src/lib/sidepanelNoInitShade.wiring.test.js",
+          "note": "コメントに一致する、分岐の外へ移しても通る",
+          "handled": "直した: コメントを取り除いてから実際の script タグと横の欄の分岐を確かめ、印の付与や CSS を外すと赤になることを確かめた"
+        }
+      ]
+    },
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "unavailable",
+      "reason": "Gemini の枠切れ（約2時間後に戻る）。Claude も5時間枠切れ"
+    }
+  ]
+}

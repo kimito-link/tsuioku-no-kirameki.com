@@ -4,6 +4,8 @@ import { applyVenueToggleClearance } from '../lib/venueToggleClearance.js';
 import { installVenuePopToggleMessage } from './venuePopToggleMessage.js';
 import { platformOfHostname } from '../lib/platform/streamPlatform.js';
 import { isVenueButtonVisible } from '../lib/storageKeys.js';
+import { isExtensionContextAlive } from '../lib/reportSilentError.js';
+import { isTypingInPage } from '../lib/orphanTabAutoReload.js';
 import {
   VENUE_TOGGLE_ADOPTED_EVENT, earlyVenueToggle, explainEarlyVenueToggle, removeEarlyVenueToggle, resetEarlyVenueToggle, showEarlyVenueToggle, takeVenueToggle,
 } from '../lib/venueToggleButton.js';
@@ -107,6 +109,11 @@ export function createVenueEntryBoot({ wanted, settingKey, ignoresSetting = () =
   paint();
 
   return () => {
+    // 拡張が入れ替わる前から開いていたページ: 会場も横の欄も動かせない。視聴ページへ移ったところで読み込み直す(一覧で押した控えは残るので、そのまま会場が開く)
+    if (wanted() && !isExtensionContextAlive() && !isTypingInPage(document)) {
+      location.reload();
+      return;
+    }
     if (!earlyVenueToggle(document)) movedAt = performance.now();
     paint();
   };

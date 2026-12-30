@@ -1,0 +1,20 @@
+{
+  "reviewedSha": "ac94d8f69b9e83b3dc56a0b0d75017beb8d1a7aa",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T09:59:16.074Z",
+  "fixedBy": "grok",
+  "what": "Instagram の模擬ブラウザ試験に、実ページと同じ位置の投稿リンクを追加",
+  "why": "実ページと同じく入力欄の外側にある投稿リンクで送信できることを確かめる",
+  "focus": "模擬ページが実ページの構造と合っているか",
+  "files": [
+    "tests/e2e/instagram-post.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "unavailable",
+      "reason": "レビュー後に追加した模擬試験の変更で、今回の再レビューの対象外。修正差分を次のレビュー用に渡す"
+    }
+  ],
+  "note": "このファイルは Muse の再レビュー対象に入っていない。"
+}

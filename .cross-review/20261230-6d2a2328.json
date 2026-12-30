@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "6d2a23288ff4dc613925c0a85297a254384710ff",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T10:10:14.238Z",
+  "fixedBy": "grok",
+  "what": "Instagram の送信先を、開いている投稿1件だけを指すまとまりに限る",
+  "why": "おすすめ・関連のリンク、ログインの戻り先、外部サイトのリンクを根拠に別の投稿へ送らない",
+  "focus": "選ぶとき・押す直前・送信後で同じ判定を使っているか",
+  "files": [
+    "src/lib/videoWatch/videoCommentPost.js",
+    "src/lib/videoWatch/videoCommentPost.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/bea7c513-c763-4c34-83f5-5f6ab1328a4a",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "high",
+          "summary": "共通の親に「おすすめ・関連」のリンクがあると、別の投稿の欄を開いている投稿とみなす。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 271,
+          "handled": "直した: 保存済み27ページと記録済み2ページの計29ページで、たどり着く外側の div に別の投稿のリンクが入っていたのは0ページだった。まとまりに含まれる投稿が開いている投稿1件だけのときだけ送信先とする igIsOpenPostBox を作り、選ぶとき・押す直前・送信後のすべてで使うようにした"
+        },
+        {
+          "severity": "medium",
+          "summary": "ログインの戻り先（?next=/p/番号/）や外部サイトのリンクでも、その投稿と確かめたことにする。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 190,
+          "handled": "直した: 相対リンクと Instagram 自身の住所だけを数え、投稿番号は URL のパスからだけ取るようにした"
+        },
+        {
+          "severity": "medium",
+          "summary": "住所に投稿番号が無い /reels/ などで、欄が1つだけならリンクで確かめずに送る。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 277,
+          "handled": "直した: 住所に投稿番号が無ければ書かず送らず、既存の no-input（未ログインなら not-signed-in）の案内を出す。横の欄はもともと現在の投稿と videoKey を照合している。会場は投稿番号が無いと前に開いていた投稿の鍵で送る道があったため、Instagram では同じく断るようにした"
+        }
+      ]
+    }
+  ],
+  "note": "2026-12-30 19:03 JST の Muse 3回目レビューは「要修正」。前回の2件は「直った」。下書きの消失と二重投稿に新しい道は見つからなかったとの判定。"
+}

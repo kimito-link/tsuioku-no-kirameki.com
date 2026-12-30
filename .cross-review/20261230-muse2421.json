@@ -1,0 +1,246 @@
+{
+  "reviewedSha": "9d31d59fa",
+  "base": "4cc20e439",
+  "at": "2026-12-30T09:31:08Z",
+  "fixedBy": "grok",
+  "source": "https://muse.ai/thread/7dcb101b-9e98-473d-a608-3806d01dfd30",
+  "what": "会場の PICK UP をどの窓の大きさでも見やすくする",
+  "why": "Muse のレビュー8件を最新版で確かめ、再現した問題を直すため",
+  "files": [
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse.ai",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 183,
+          "reason": "大きい窓では「いつもの大きさ」より小さくできない。ふちドラッグで小さくしても戻る",
+          "handled": "直した: Muse のレビュー後の 80eaeaa5b（リモート c0b2e7d99）と 0658291ec（リモート 51ef411d4）で解消済み。normalizeVenuePickupChoice が1未満を保存する。3840x2160 で54pxから A− で43.2pxになり、矢印キー・ふちドラッグ・再読み込み後の保存を検査した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 292,
+          "reason": "窓が大きくても会場・映像が小さいと、帯が映像幅を超えてチャット側へはみ出す",
+          "handled": "直した: いつもの大きさでは、幅と自動位置を本編映像の内側（左右12px）に収める。A＋・最大・ふちで自分で大きくする操作は、窓いっぱいまで広げられるまま残した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 263,
+          "reason": "低い窓・とても狭い窓では倍率の下限1が壁になり、名前の折り返しで高さが溢れる／1行14文字に届かない",
+          "handled": "直した: 18pxでも全文や14文字ぶんが入らないときだけ一時的に縮小し、低い窓では尻尾まで窓の内側に位置を戻す。縮小は保存せず、窓を広げると元の大きさに戻る。最小まで縮めても入らない場合は枠内でスクロールできる"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 233,
+          "reason": "tight 化の overshoot で、窓を狭めたのに帯が急に広がる（位置が跳ぶ）",
+          "handled": "直した: planVenuePickupTight で不足分だけ左右の余白を詰め、余白が下限になっても足りない分だけ帯を広げる"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 268,
+          "reason": "二分探索で縮めた後も tight 状態が残り、不要な全幅・余白8px・つまみ角寄せのままになる",
+          "handled": "直した: dc2d1176d（リモート 585fb2ad9）で、窓に収まる大きさを先に決め、そのあと必要なら余白を詰める順序に変更済み。480x320 で拡大しても通常の余白のままで、試験を追加した"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 243,
+          "reason": "tight 時の幅拡張が条件で効いたり効かなかったりする",
+          "handled": "直した: 現在は縮小後に tight を判定するため、800x800 の指摘は再現しない。venueBar も通常は幅を渡す。どの窓でも同じ規則になるよう、tight の幅と max-width を 720px の media query の外に出し、baseWidth がない場合にも同じ計画の幅を CSS 変数で渡す"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 178,
+          "reason": "遅い PC での描画の重さ。窓のリサイズ中に fit と会場全体の置き直しが繰り返される",
+          "handled": "直した: resize を描画前の1回にまとめ、fit の途中は幅だけを書いて会場全体の置き直しを最後の1回以下にした。1280x720 の1pxリサイズで getBoundingClientRect の呼び出しが96回から59回になった"
+        },
+        {
+          "severity": "中",
+          "file": "tests/e2e/venue-pickup-any-window.spec.js",
+          "line": 66,
+          "reason": "試験が見逃す条件: 同じ発言のままの窓変更を測っていない",
+          "handled": "直した: clientWidth は以前の修正で fit の条件に入っていた。baseWidth と映像の寸法を追加し、同じ発言のままリサイズして描画直後と落ち着いた後を測る試験、低い窓・狭い窓・長い名前・映像・縮小操作の試験を追加した"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "21:01 JST まで利用枠が戻らないため",
+      "findings": []
+    },
+    {
+      "name": "antigravity",
+      "status": "unavailable",
+      "reason": "20時ごろ JST まで利用枠が戻らないため",
+      "findings": []
+    }
+  ],
+  "note": "Muse が読んだのは 9d31d59fa の差分。今回の追加修正を Muse が再レビューしたものではなく、各指摘への対応を記録した。",
+  "rereview": {
+    "reviewedSha": "5c8ee8ff1",
+    "source": "https://muse.ai/thread/82b8c26f-dc89-4ab1-9585-48d6ab393a0f",
+    "verdict": "要修正",
+    "previous": [
+      {
+        "id": 1,
+        "result": "直った",
+        "handled": "戻っていないことを 3840x2160 の A−・矢印・ふち・再読み込みの試験で確認した"
+      },
+      {
+        "id": 2,
+        "result": "直った",
+        "handled": "戻っていないことを、映像幅を変える試験と11サービスのライブ・動画の試験会場で確認した"
+      },
+      {
+        "id": 3,
+        "result": "直った",
+        "handled": "戻っていないことを、低い窓・狭い窓の長い名前と本文の試験で確認した"
+      },
+      {
+        "id": 4,
+        "result": "直った",
+        "handled": "戻っていないことを、347pxから280pxまで幅が単調に狭くなる試験で確認した"
+      },
+      {
+        "id": 5,
+        "result": "直った",
+        "handled": "戻っていないことを、窓の往復試験で確認した。今回の測り直し省略でも、前回 tight だったときは通常余白で足りるかを見直す"
+      },
+      {
+        "id": 6,
+        "result": "直った",
+        "handled": "戻っていないことを、既存の窓サイズ試験で確認した"
+      },
+      {
+        "id": 7,
+        "result": "直っていない",
+        "handled": "今回直した。html・会場・映像の ResizeObserver は次の描画前の1回にまとめ、吹き出し自身の ResizeObserver も、同じ描画前に予約があれば重ねない。目標倍率が同じ1px変更では、前回の大きさがまだ収まり、それより大きくできないとき二分探索を省く。320x200 から319x200 で、位置の書き込みは5回から2回、倍率の書き込みは11回から6回になった"
+      },
+      {
+        "id": 8,
+        "result": "直った",
+        "handled": "追加済みの同じ発言のままの窓変更試験が通ることを確認した"
+      }
+    ],
+    "new": [
+      {
+        "id": 1,
+        "severity": "高",
+        "result": "再現した",
+        "handled": "直した。3840x2160・映像500pxで A＋ を押すと文字は28.8pxのまま、保存した desired が1から0.6667になった。映像やふちの幅で表示が抑えられているときは、表示中の倍率ではなく覚えた大きさを保ち、幅だけを1段広げる。A＋を2回と矢印キー右で文字が大きくなり、保存値が下がらないことを、ボタンの中心を押す試験で確認した"
+      },
+      {
+        "id": 2,
+        "severity": "中",
+        "result": "再現した",
+        "handled": "直した。240x200 でボタンの高さは19pxだった。ボタン文字の下限を12px、高さの下限を24pxにした。240x90 で枠内スクロールになると、ボタン列が下の縁で切れ、中心の elementFromPoint がボタンにならなかった。スクロール時はボタン列を枠の内側へ寄せ、狭いときは折り返す。ホバー後に各ボタンの中心がそのボタンになることと、最大ボタンを中心から押せることを確認した"
+      },
+      {
+        "id": 3,
+        "severity": "中",
+        "result": "再現した",
+        "handled": "見送った。320x140 で data-tight は残る。tight を外すと高さは105pxから114pxになり、尻尾20pxを含めると 114+20 > 140-8 で、窓に収める条件を満たさない。外すと低い窓の収容が崩れるので、小さく安全には外せない"
+      },
+      {
+        "id": 4,
+        "severity": "低",
+        "result": "再現した",
+        "handled": "直した。前回7と同じ重複。ResizeObserver の即時置き直しをやめ、目標倍率が同じときの二分探索を省いた。遅いPCでの実際の重さは測っていない"
+      }
+    ]
+  },
+  "rereviewV3": {
+    "reviewedSha": "9b6cf5e85",
+    "source": "https://muse.ai/thread/82b8c26f-dc89-4ab1-9585-48d6ab393a0f",
+    "verdict": "要修正",
+    "pushed": false,
+    "previous": [
+      {
+        "id": 1,
+        "result": "直っていない",
+        "handled": "直した。3840x2160・映像500pxで A＋ 1回目は幅476pxから1785px、文字28.8pxから54pxへ跳ねた。見えている幅から保存する wide を出す計算を venuePickupWideFromShown にまとめ、窓の倍率で割り戻した。ふちドラッグの保存も同じ関数を使う。wide が付いたあとも A＋ を押せるよう、映像で抑えられている判定から wide === null を外した。1回ごとに文字と幅が前回の1.35倍以下、2回目・3回目も大きくなる、A− が1段ずつ戻る、1920x1080・映像1000pxへ移して戻したあとは映像を超えないことを、ボタンの中心を押す試験で確認した"
+      },
+      {
+        "id": 2,
+        "result": "直った",
+        "handled": "戻っていないことを、240x200 と枠内スクロールのボタン中心の試験で確認した"
+      },
+      {
+        "id": 3,
+        "result": "直った",
+        "handled": "320x140 では tight を外すと尻尾まで収まらないことを試験で固定したまま、通ることを確認した"
+      },
+      {
+        "id": 4,
+        "result": "直った",
+        "handled": "1px変更の置き直し試験が通ることを確認した"
+      }
+    ],
+    "later": [
+      {
+        "id": 1,
+        "result": "申請後",
+        "handled": "見送った。枠内スクロールのボタンが本文と一緒に動く件は、sticky と折り返しの確認が別ウィンドウやタッチ画面にも及ぶので、申請後に回す"
+      },
+      {
+        "id": 2,
+        "result": "申請後",
+        "handled": "見送った。ResizeObserver の1コマ遅れと前回結果の測定回数は、今回の止める問題ではないので申請後に回す"
+      },
+      {
+        "id": 3,
+        "result": "一緒に直した",
+        "handled": "枠内スクロール中は tight を外さない。高さに合わせた縮小のあとと、前回結果を使う経路の両方で data-overflow なら外さない。240x90 で tight が残り、外すと中身の高さが128から140へ増えることを試験で確認した"
+      }
+    ]
+  },
+  "finalReview": {
+    "reviewedSha": "793553349",
+    "source": "https://muse.ai/thread/54ccef5e-3139-4164-a016-45587c0bab70",
+    "verdict": "承認",
+    "blocking": 0,
+    "note": "Muse が承認したのは 793553349 までの差分。Muse は実リポジトリの試験を実行していない。その後、本物のニコ生 3840x2160 で A＋ 1回目に幅が 1256px から 3225px へ広がったため追加で直した。追加の直しは Muse 未確認。",
+    "findings": [
+      {
+        "reason": "4Kで A＋ が跳ねる・別の窓で映像を超える",
+        "result": "直った",
+        "handled": "793553349 で直ったと判定された"
+      },
+      {
+        "reason": "枠内スクロールのボタンが本文に重なり、スクロールすると一緒に移動する",
+        "handled": "見送り: 申請後に対応する。sticky 表示と通常時の折り返しはタッチ画面や別ウィンドウでも確認が必要で、Muse も申請後でよいと判定した"
+      },
+      {
+        "reason": "ResizeObserver 経由の置き直しが1コマ遅れ、前回結果の確認でも測定が並ぶ",
+        "handled": "見送り: 申請後に対応する。置き直しの重複は解消済みで、Muse も申請後でよいと判定した"
+      },
+      {
+        "reason": "枠内スクロール中は tight を外す判定が高さ上限で通ってしまう",
+        "result": "直った",
+        "handled": "793553349 で直ったと判定された"
+      },
+      {
+        "reason": "窓幅で頭打ちの表示から A＋ を押すと、保存した wide が減る場合がある",
+        "handled": "見送り: 窓幅で頭打ちかつ高さで倍率が抑えられる限られた条件の指摘で、Muse が止める問題ではないと判定したため申請後に対応する"
+      },
+      {
+        "reason": "試験の固定が弱い箇所が3つある（別の窓へ移った直後の幅、A− 後の保存値、前回結果経路の tight）",
+        "handled": "見送り: 利用者への直接の影響がない試験補強で、Muse が止める問題ではないと判定したため申請後に対応する"
+      }
+    ]
+  }
+}

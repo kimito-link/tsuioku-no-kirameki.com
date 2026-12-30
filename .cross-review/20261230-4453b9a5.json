@@ -1,0 +1,135 @@
+{
+  "reviewedSha": "29bd3462e",
+  "base": "589a4b924",
+  "at": "2026-12-30T09:40:00Z",
+  "fixedBy": "grok",
+  "what": "動画・録画で影響力の数字が出ない人（数字だけのログイン名・ミクチャ投稿動画・会場の返信した人）を直す",
+  "why": "全プラットフォームで影響力の数字が出ない不具合の残り",
+  "focus": "数字のログイン名と数字のユーザーIDの取り違え、login の受け渡し、会場の返信した人の札、Muse の指摘5件",
+  "files": [
+    "src/extension/influenceCacheClient.js",
+    "src/extension/influenceCacheClient.mxMovie.test.js",
+    "src/extension/influenceMuse2428.test.js",
+    "src/extension/venueInfluenceMark.js",
+    "src/extension/venueReplyAuthorInfluence.wire.test.js",
+    "src/extension/vod-video-watch-entry.js",
+    "src/lib/influenceNumericLoginKeys.test.js",
+    "src/lib/influentialViewer.js",
+    "src/lib/videoWatch/videoCommentRows.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodInfluenceNumericLogin.test.js",
+    "src/lib/youtube/ytCommentFeedStore.js"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "high",
+          "file": "src/lib/influentialViewer.js",
+          "summary": "数字だけのログイン名が、同じ数字の別人のユーザーIDの控えを先に引く",
+          "handled": "直した: login がその数字と同じなら数字のユーザーIDの鍵を外し tw:@login / tt:@login だけで引く。TikTok で userId が同じ本人のときは残す"
+        },
+        {
+          "severity": "medium",
+          "file": "src/lib/videoWatch/vodCommentsFromDom.js",
+          "summary": "authorKey の tw: 以降を無検証で login に入れている",
+          "handled": "直した: ログイン名の形 /^[a-z0-9_]{3,25}$/i のときだけ login に入れる"
+        },
+        {
+          "severity": "low",
+          "file": "src/lib/videoWatch/vodInfluenceNumericLogin.test.js",
+          "summary": "試験が足りない",
+          "handled": "直した: 数字だけのログイン名・ユーザー名とミクチャ投稿動画の試験を3ファイル足した"
+        }
+      ]
+    },
+    {
+      "name": "agy-claude",
+      "model": "claude-opus-5-5",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "medium",
+          "file": "src/lib/videoWatch/videoCommentRows.js",
+          "summary": "40文字での切り詰めが別のIDを作りうる",
+          "handled": "直した: login は切り詰めず、40文字を超えるものは保存しない"
+        },
+        {
+          "severity": "medium",
+          "file": "src/lib/influentialViewer.js",
+          "summary": "tw:<数字> の鍵がログイン名ともユーザーIDとも取れる",
+          "handled": "直した: login がその数字と同じときだけ @login の鍵で引く"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "medium",
+          "file": "src/extension/venueInfluenceMark.js",
+          "summary": "会場は返信した人の札の人数を引く関数を登録しておらず、YouTube 動画の会場で返信した人の札が出ない（調査として指摘）",
+          "handled": "直した: wireVenueInfluence で setVideoInfluenceOf を登録し、既にある返信した人の行にも付け直す。実ページで会場の札なし 12 → 0"
+        }
+      ]
+    },
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "reviewedHead": "be3b2834d",
+      "thread": "https://muse.ai/thread/0ef746d2-d56e-4db7-9449-582069ee3a7a",
+      "verdict": "要修正",
+      "note": "Muse が見たのは be3b2834d。その後の 4453b9a5d（会場の返信した人）と 29bd3462e（この指摘への直し）は Muse は見ていない。未レビュー。",
+      "findings": [
+        {
+          "severity": "high",
+          "file": "src/extension/influenceCacheClient.js",
+          "line": 355,
+          "summary": "数字だけの TikTok ユーザー名で uid が無い人の人数を tt:<数字> にも書き、uid が同じ数字の別人に付く",
+          "handled": "直した: login が id の数字と同じで userId が無いときは、id の数字を uid とみなさない。人数は tt:@<ユーザー名> だけに書く。すでに控えに入った tt:<数字> は、本物の uid の人数と見分けが付かないので消さない。読む側は、login がその数字で userId が無い人には tt:<数字> を使わないので、数字だけのユーザー名の人に別人の数字は出ない。uid の本人の側は、過去に上書きされた数字が残っていれば、表示の期限（30日）か、その uid を読み直して上書きするまで残る。"
+        },
+        {
+          "severity": "high",
+          "file": "src/lib/videoWatch/vodCommentsFromDom.js",
+          "line": 1019,
+          "summary": "TikTok の埋め込み行に login・userId が付かない",
+          "handled": "直した: 埋め込み行にも、uniqueId があるときは login、uid または id があるときは userId を付ける"
+        },
+        {
+          "severity": "medium",
+          "file": "src/lib/influentialViewer.js",
+          "line": 465,
+          "summary": "Twitch で uid と数字のログイン名が一致すると uid の鍵が外れる",
+          "handled": "直した: userId がログイン名の数字と同じときは、Twitch でも裸の tw:<uid> を残し tw:@login も足す"
+        },
+        {
+          "severity": "medium",
+          "file": "src/lib/mixch/mxParse.js",
+          "line": 355,
+          "summary": "ミクチャの本人照合を確かめ、id 違い・id 無しの試験を足す",
+          "handled": "直した: followerCountFromMxUser は str(o.id) !== String(uid) なら null を返すので、id 違い・id 無しは人数にしない。照合の変更は不要。id 違い・id 無しで控えない試験と、id が文字列でも同じ人なら控える試験を足した"
+        },
+        {
+          "severity": "medium",
+          "file": "src/extension/influenceCacheClient.js",
+          "line": 253,
+          "summary": "ミクチャの 429・一時的な失敗で、そのページの全員を諦める",
+          "handled": "直した: 429・5xx・通信の失敗は undefined を返して試した印を外し、Kick と同じ休み（最初 30 秒、続けて断られたら最長 5 分）のあいだは次の人にも聞きに行かない。休みのあと、次に見かけたときに読み直す"
+        }
+      ]
+    },
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-high",
+      "status": "unavailable",
+      "reason": "Individual quota reached（枠切れ、追加なし）"
+    }
+  ]
+}
