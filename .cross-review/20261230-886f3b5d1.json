@@ -7,7 +7,8 @@
   "why": "Muse の再確認で残った5件と関連する説明を直すため",
   "files": [
     "tsuioku-no-kirameki/privacy.html",
-    "scripts/privacy-share-hosts.test.js"
+    "scripts/privacy-share-hosts.test.js",
+    "scripts/forbidden-wording-allowlist.json"
   ],
   "reviewers": [
     {
@@ -81,5 +82,5 @@
       ]
     }
   ],
-  "note": "Muse は 886f3b5d1 に要修正（止める5件）。修正後の差分は Muse の再レビュー前。"
+  "note": "Muse は 886f3b5d1 に要修正（止める5件）。修正後の差分は Muse の再レビュー前。 scripts/forbidden-wording-allowlist.json は、プライバシーポリシーに必要な説明の文言だけを追加した（CI 対応、Muse は未確認）。"
 }
