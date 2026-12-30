@@ -146,10 +146,50 @@ jobs:
           CI: true
         run: xvfb-run -a npx playwright test --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
+  open-speed:
+    # 会場と横の欄が開く速さを、最新の良い版と同じ機械で交互に測る。1つのサービスでも遅くなれば赤。
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 最新の良い版を選ぶ
+        id: good
+        run: |
+          tag=$(git ls-remote --tags --refs --sort=-v:refname origin 'known-good/*' | head -1 | cut -f2)
+          test -n "$tag"
+          echo "ref=$tag" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.good.outputs.ref }}
+          path: .good
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci && npm ci --prefix .good
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install chromium --with-deps
+
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Build extension bundles
+        run: npm run build && npm --prefix .good run build
+
+      - name: 開く速さを比べる
+        run: xvfb-run -a node scripts/open-speed-gate.mjs --base .good/extension
+
   # master の必須の検査は「e2e」という名前で見ている。分けた全部が緑のときだけ緑にする。
   #   always() が無いと、どれかが赤のときこの job は skipped になり、GitHub は必須の検査を満たしたと数える。
   e2e:
-    needs: e2e-part
+    needs: [e2e-part, open-speed]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -157,9 +197,11 @@ jobs:
       - name: 分けた e2e が全部緑か
         env:
           RESULT: ${{ needs.e2e-part.result }}
+          OPEN_SPEED: ${{ needs.open-speed.result }}
         run: |
-          echo "e2e-part: $RESULT"
+          echo "e2e-part: $RESULT / open-speed: $OPEN_SPEED"
           test "$RESULT" = "success"
+          test "$OPEN_SPEED" = "success"
 
   feel:
     # 体感の数(新着・反応・変化・違う人に加え、記録・会場・スクロール・点滅)を CPU 4倍遅い条件で測る。

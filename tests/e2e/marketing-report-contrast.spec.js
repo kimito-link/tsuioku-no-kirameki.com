@@ -82,7 +82,8 @@ for (const width of [1280, 390]) {
           expect(audit.checked).toContain(selector);
         }
         if (platform === 'niconico' && contentKind === 'live') expect(audit.checked).toContain('h4.mkt-cfa-delta__title');
-        expect(audit.checked.length).toBeGreaterThan(60);
+        // 投稿のレポートは配信の章が無いぶん、見る文字の種類が少ない(47種)
+        expect(audit.checked.length).toBeGreaterThan(platform === 'instagram' && contentKind === 'video' ? 40 : 60);
         expect(audit.weak).toEqual([]);
       });
     }

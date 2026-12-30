@@ -35,7 +35,7 @@ const LV = 'lv349990002';
 const WATCH_URL = `https://live.nicovideo.jp/watch/${LV}`;
 const RECENT_MS = 60_000;
 /** 計器の版。測り方を変えたら上げる(台帳で、違う測り方の数を比べないため)。 */
-export const FEEL_INSTRUMENT = 'measure-feel/3';
+export const FEEL_INSTRUMENT = 'measure-feel/4';
 
 /** 線の正本。good 以下が良、bad を超えたら悪、その間は注意。 */
 export const FEEL_BUDGET = Object.freeze({
@@ -48,6 +48,9 @@ export const FEEL_BUDGET = Object.freeze({
   videoScrollMiss: { label: 'スクロールで増えない場面', unit: '件', good: 0, bad: 0 },
   marketingRepaints: { label: 'マーケHTMLの点滅', unit: '回', good: 0, bad: 0 },
   receiveDropped: { label: '届いたのに読まずに捨てた通信', unit: '件', good: 0, bad: 0 },
+  // 全サービスで一番遅いもの。良い版より遅いかは、マージの前に open-speed-gate.mjs がサービスごとに見る。
+  venueOpenMs: { label: '会場が開くまで(一番遅いサービス)', unit: 'ms', good: 1_000, bad: 5_000 },
+  popOpenMs: { label: '横の欄の中身が見えるまで(一番遅いサービス)', unit: 'ms', good: 2_000, bad: 5_000 },
 });
 
 export function percentile(values, p) {
@@ -383,7 +386,17 @@ if (isMain) {
   } catch (err) {
     console.log(`[feel] 捨てた通信を測れなかった: ${err instanceof Error ? err.message : err}`);
   }
+  let open = { venueOpenMs: null, popOpenMs: null };
+  try {
+    const { measureOpenSpeed, slowestOpenMs } = await import('./open-speed-gate.mjs');
+    const rows = await measureOpenSpeed(extDir);
+    open = slowestOpenMs(rows);
+    console.log(`[feel] 開く速さ ${JSON.stringify(rows)}`);
+  } catch (err) {
+    console.log(`[feel] 開く速さを測れなかった: ${err instanceof Error ? err.message : err}`);
+  }
   for (const r of results) {
+    Object.assign(r, open);
     r.receiveDropped = receiveDropped;
     r.videoSurfaceMiss = surface.videoSurfaceMiss;
     r.videoScrollMiss = surface.videoScrollMiss;

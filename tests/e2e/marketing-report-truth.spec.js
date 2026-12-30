@@ -15,6 +15,8 @@ import { INFLUENCE_CACHE_KEY, influenceKeysForPerson } from '../../src/lib/influ
 import { reportFollowerNoun } from '../../src/lib/reportInfluence.js';
 import { broadcastProgramLabel, compactBroadcastLabel } from '../../src/lib/broadcastSessionRows.js';
 
+/** 人の ID がそのまま載っているか。時刻など、もっと長い数字の一部は数えない */
+const idPattern = (id) => new RegExp(`(?<!\\d)${id}(?!\\d)`);
 /** 1人ずつのコメントの数。いちばん多い人が1人に決まるよう、全部違う数にする */
 const COUNTS = [10, 8, 7, 5, 4, 3, 2, 1];
 const COMMENTS = COUNTS.reduce((a, b) => a + b, 0);
@@ -234,11 +236,12 @@ async function checkNumbers(report, view, gifts) {
     await expect(top.nth(i)).toContainText(String(n));
   }
 
-  // 応援者の一覧。コメントとギフトの両方がある人も1行
+  // 応援者の一覧。コメントとギフトの両方がある人も1行。ギフトの無い Instagram の投稿には出さず、よく書いてくれた人の表だけにする
   const cheer = await report.locator('#mkt-supporter-chikuran tbody tr').evaluateAll((trs) => trs.map((tr) => ({
     name: tr.querySelector('[data-label="応援者"]')?.textContent.trim() || '',
     comments: Number(tr.querySelector('[data-label="コメント"]')?.textContent),
   })));
+  if (view?.id === 'instagram') { expect(cheer.length, '投稿には応援者の一覧を出さない').toBe(0); return; }
   expect(cheer.length, '応援者の人数').toBe(people);
   for (const [i, n] of COUNTS.entries()) expect(cheer.filter((r) => r.name.includes(`応援${i + 1}`)).map((r) => r.comments)).toEqual([n]);
 
@@ -535,7 +538,7 @@ test('ニコ生: 同意するまでフォロー一覧を読まず、同意する
   await panel.screenshot({ path: testInfo.outputPath('panel.png') });
   // 誰が誰をフォローしているかはファイルに残らない
   const html = await fs.readFile(file, 'utf8');
-  expect(html).not.toContain('591002');
+  expect(html).not.toMatch(idPattern('591002'));
   expect(html).not.toMatch(/followsBroadcaster|followingListStatus|followingListCount/);
   const liveRows = await helper.evaluate(async (k) => JSON.stringify((await chrome.storage.local.get(k))[k]), `nls_commenter_follow_live_${target.id}`);
   expect(liveRows).toContain('91002');
@@ -593,7 +596,7 @@ test('ニコ生: フォロー一覧を読んでいる途中で「やめる」と
   await page.locator('#mktFollowTasteYes').click();
   const html = await fs.readFile(await (await second).path(), 'utf8');
   expect(asked).toBe(2);
-  expect(html).not.toContain('424242');
+  expect(html).not.toMatch(idPattern('424242'));
   await expect(page.locator('#mktFollowTasteAsk')).toBeVisible();
   await expect(page.locator('#mktFollowTasteOn')).toBeHidden();
   expect(await helper.evaluate((k) => chrome.storage.local.get(k), KEY_COMMENTER_FOLLOWING_LIST_CACHE)).toEqual({});
