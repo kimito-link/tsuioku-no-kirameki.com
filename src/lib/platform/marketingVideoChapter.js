@@ -13,7 +13,7 @@
  */
 
 import { escapeHtml } from '../htmlEscape.js';
-import { instagrammerProfileHtml } from '../instagrammerProfile.js';
+import { instagrammerProfileHtml, instagrammerUnifiedMetrics } from '../instagrammerProfile.js';
 import { safeSlice } from '../htmlText.js';
 import {
   OFFICIAL_METRIC_EXTRA_KEYS,
@@ -195,6 +195,7 @@ export function videoChapterTocLabel(input) {
  *   head?: any,
  *   related?: readonly any[] | null,
  *   instagrammer?: any,
+ *   instagrammerMask?: boolean,
  * }} input
  * @returns {string}
  */
@@ -203,7 +204,14 @@ export function sectionVideoPageChapterHtml(input) {
   if (!isVideoReportKind(src.contentKind)) return '';
   const platform = String(src.platformId || '').trim();
   const word = videoPageWordFor(platform);
-  const rows = videoOfficialMetricRows(platform, src.facts);
+  let rows = videoOfficialMetricRows(platform, src.facts);
+  let instagrammer = platform === 'instagram' ? src.instagrammer : null;
+  if (instagrammer) {
+    const unified = instagrammerUnifiedMetrics(instagrammer, rows, src.facts, (key, value) => metricRow(key, value, platform));
+    rows = unified.rows;
+    instagrammer = unified.profile;
+  }
+  const instagrammerMask = platform === 'instagram' && src.instagrammerMask === true;
   const dist = videoEmotionDistribution(src.comments || []);
 
   const metricsHtml = rows.length
@@ -241,7 +249,7 @@ export function sectionVideoPageChapterHtml(input) {
   if (head?.channelName) {
     const url = safeYt(head.channelUrl);
     const creatorNoun = platform === 'instagram' ? 'インスタグラマー' : 'チャンネル';
-    headRows.push([creatorNoun, url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
+    headRows.push([creatorNoun, instagrammer && instagrammerMask ? '共有用に伏せています' : url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
   }
   const captionSignals = analyzeCaptionSignals({
     description: head?.description || '',
@@ -254,7 +262,7 @@ export function sectionVideoPageChapterHtml(input) {
     headRows.push(['投稿日', escapeHtml(captionSignals.publishedText)]);
   }
   // 呼び方は同じ章の「ページの公式の数」と同じ正本(FOLLOWER_NOUN)。YouTube は今までどおり「登録者」。
-  if (head?.subscribersText) {
+  if (head?.subscribersText && !instagrammer) {
     const followerNoun = platform === 'youtube' || !platform ? '登録者' : (/** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || '登録者');
     headRows.push([followerNoun, escapeHtml(head.subscribersText)]);
   }
@@ -333,7 +341,7 @@ export function sectionVideoPageChapterHtml(input) {
 ${locSamplesHtml}`
     : '';
 
-  const instagrammerHtml = platform === 'instagram' ? instagrammerProfileHtml(src.instagrammer) : '';
+  const instagrammerHtml = platform === 'instagram' ? instagrammerProfileHtml(instagrammer, { maskShare: instagrammerMask }) : '';
   return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
 <h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
 ${instagrammerHtml}
