@@ -39,7 +39,7 @@ describe('ストアに貼る文', () => {
   });
 
   it('説明文にサービス名を並べない(キーワード スパムで2回却下)', () => {
-    const names = ['YouTube', 'Twitch', 'Kick', 'ふわっち', 'SHOWROOM', 'ミクチャ', 'TikTok', 'ABEMA', 'ツイキャス', 'ニコニコ'];
+    const names = ['YouTube', 'Twitch', 'Kick', 'ふわっち', 'SHOWROOM', 'ミクチャ', 'TikTok', 'ABEMA', 'ツイキャス', 'Instagram', 'ニコニコ'];
     for (const text of [listing, manifest.description]) {
       expect(names.filter((n) => text.includes(n)).length).toBeLessThanOrEqual(1);
     }
@@ -57,8 +57,9 @@ describe('ストアに貼る文', () => {
     expect((manifest.optional_host_permissions || []).filter((h) => !box.includes(h))).toEqual([]);
   });
 
-  it('音声認識の説明が「ボタンを押している間」の誤記に戻らない・ストア説明に X でシェアがある', () => {
+  it('音声認識の説明が「ボタンを押している間」の誤記に戻らない・ストア説明に X に投稿する がある', () => {
     expect(pasteText('## 1. 単一用途の説明')).not.toContain('ボタンを押している間');
-    expect(listing).toContain('X でシェア');
+    expect(listing).toContain('X に投稿する');
+    expect(listing).toContain('投稿の文とリンク');
   });
 });
