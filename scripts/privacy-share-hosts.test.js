@@ -188,6 +188,7 @@ describe('privacy.html の利用目的・保存・認証情報', () => {
     expect(consent).toContain('同意前');
     expect(consent).toContain('記録を止めたあと');
     expect(consent).toContain('配信者');
+    expect(consent).toContain('同意する前は、当プロジェクトのサーバーへイベントの番号を送らず、新しい版の案内の一言も読み込みません。');
   });
   it('ウェブサイトのランキングの保存を表の前に書き、第14章の説明とそろえる', () => {
     for (const word of ['ウェブサイトのランキング', 'ID', '表示名', '合計値', '掲載の停止', '第14章']) {

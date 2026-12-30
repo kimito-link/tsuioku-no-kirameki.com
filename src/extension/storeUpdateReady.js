@@ -7,6 +7,7 @@
  */
 import { UPDATE_NOTES_PATH, pickUpdateNote } from '../lib/updateReady.js';
 import { APPLY_UPDATE_MSG, KEY_UPDATE_READY } from '../lib/updateReadyKeys.js';
+import { isRecordingConsentPending } from './recordingConsentGate.js';
 
 const NOTES_URL = `https://tsuioku-no-kirameki.com${UPDATE_NOTES_PATH}`;
 
@@ -17,6 +18,8 @@ export async function rememberUpdateReady(details, fetchImpl = fetch) {
   // 一言を待たずに先に覚える。一言が読めなくても案内は出る。
   await chrome.storage.local.set({ [KEY_UPDATE_READY]: { version, note: '' } });
   try {
+    // 同意待ちの間は一言を読まず、一言なしで案内する。
+    if (await isRecordingConsentPending((key) => chrome.storage.local.get([key]))) return;
     const res = await fetchImpl(NOTES_URL, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return;
     const note = pickUpdateNote((await res.json())?.extension, { running: chrome.runtime.getManifest().version, ready: version });

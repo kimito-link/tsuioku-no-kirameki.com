@@ -3041,8 +3041,18 @@ async function fetchAuditionFullListPages(key) {
   return pages.length ? { ok: true, key, pagesJson: pages, gotAt: Date.now() } : { ok: false };
 }
 
+async function _auditionConsentPending() {
+  try {
+    const pending = globalThis.__nlsIsRecordingConsentPending;
+    return typeof pending === 'function' ? await pending() : true;
+  } catch {
+    return true;
+  }
+}
+
 async function fetchAuditionAnnotation(key) {
   try {
+    if (await _auditionConsentPending()) return { ok: false, consentPending: true };
     const res = await fetch(
       'https://app.tsuioku-no-kirameki.com/api/event-ranking?key=' + encodeURIComponent(key),
       { method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) }
@@ -3076,8 +3086,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       ? _auditionCachedFetch(_auditionFullListCache, key, AUDITION_EVENT_FULL_LIST_MIN_GAP_MS, () =>
           fetchAuditionFullListPages(key)
         )
-      : _auditionCachedFetch(_auditionAnnotationCache, key, AUDITION_EVENT_ANNOTATION_MIN_GAP_MS, () =>
-          fetchAuditionAnnotation(key)
+      : _auditionConsentPending().then((pending) =>
+          pending
+            ? { ok: false, consentPending: true }
+            : _auditionCachedFetch(_auditionAnnotationCache, key, AUDITION_EVENT_ANNOTATION_MIN_GAP_MS, () =>
+                fetchAuditionAnnotation(key)
+              )
         );
   p.then((v) => {
     try {
