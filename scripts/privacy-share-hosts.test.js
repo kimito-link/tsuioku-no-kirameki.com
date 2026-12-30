@@ -37,3 +37,15 @@ describe('privacy.html の送信と削除の書き方', () => {
     expect(privacy).toContain('4-3 と 4-4 以降に書いた機能を動かすために必要な分だけです');
   });
 });
+
+  it('通常視聴と同じ経路だけ、とは言い切らず、公開プロフィールの読み取りを書く', () => {
+    expect(privacy).not.toContain('へのアクセスは、ユーザーが通常視聴する範囲と同じ経路のみです');
+    expect(privacy).toContain('nvapi.nicovideo.jp');
+  });
+
+  it('目的の説明に Instagram を含める', () => {
+    const start = privacy.indexOf('本拡張は、ニコニコ生放送における応援コメント');
+    const end = privacy.indexOf('どの配信・動画でも同じ画面です', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(privacy.slice(start, end)).toContain('Instagram');
+  });
