@@ -8364,6 +8364,18 @@
       ]
     },
     {
+      "file": "src/lib/storageMirror.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/storyUserLaneRenderProbe.js",
       "featureCount": 2,
       "features": [
@@ -9321,6 +9333,18 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytRecordingSetting.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
       ]
     },
     {
