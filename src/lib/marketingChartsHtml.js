@@ -3680,6 +3680,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   // v0.1.2287: 動画・録画のページだけの章(公式の数字・気持ちの分布・代表のコメント)。ライブでは '' で、出力は1バイトも変わらない。
   //   ニコ動(view が null)でも出す。facts は builder の pageFacts(view が無いと捨てる)ではなく、書き出しが別に渡す videoReport から読む。
   const videoReportIn = opts.videoReport && typeof opts.videoReport === 'object' ? opts.videoReport : null;
+  // キャプションが無い Instagram の投稿は「名前の投稿」が題になる。共有用に伏せるときは名前を外す
+  const hiddenName = maskShare && videoReportIn?.platformId === 'instagram' ? String(videoReportIn.head?.channelName || '') : '';
+  const titleToShow = (/** @type {unknown} */ title) => (hiddenName && title === `${hiddenName}の投稿` ? 'インスタグラマーの投稿' : String(title || ''));
   const videoChapterHtml = videoReportIn
     ? sectionVideoPageChapterHtml({
       platformId: videoReportIn.platformId || (view ? view.id : 'niconico'),
@@ -3688,7 +3691,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       // v0.1.2288: 7日の幅で切らない全部の発言(動画のコメントは何年にもわたる。気持ちの分布は件数そのもの)
       comments: commentsForSeries,
       // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
-      title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related, instagrammer: videoReportIn.instagrammer, instagrammerCompare: videoReportIn.instagrammerCompare, ...((videoReportIn.instagrammer || videoReportIn.instagrammerCompare) && maskShare ? { instagrammerMask: true } : {}),
+      title: titleToShow(videoReportIn.title), head: videoReportIn.head, related: videoReportIn.related, instagrammer: videoReportIn.instagrammer, instagrammerCompare: videoReportIn.instagrammerCompare, ...((videoReportIn.instagrammer || videoReportIn.instagrammerCompare) && maskShare ? { instagrammerMask: true } : {}),
     })
     : '';
   yield;
@@ -3869,7 +3872,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     officialGiftPts: officialGiftPtsRaw || undefined,
     relatedChip: opts.relatedChip || null,
     videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
-    broadcastTitle: String(opts.broadcastTitle || ''),
+    broadcastTitle: titleToShow(opts.broadcastTitle),
     broadcasterUserId,
     broadcasterName: String(opts.broadcasterName || ''),
     liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
