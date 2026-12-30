@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "839afd7ae844b692f56a8ede4cd9e7800756c1a8",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:34:05.722Z",
+  "fixedBy": "grok",
+  "what": "test: CIで直す前後を確かめる単体テストを追加する",
+  "why": "ストア画像の試し撮りで気づいた表示の問題と、その退行を検知するテストを確認するため",
+  "focus": "共通部品と全サービスでの表示、追加した単体テスト",
+  "files": [
+    ".pending-changelog/venue-topbar-readable-1230.md",
+    "src/extension/venueDockLayout.js",
+    "src/extension/venueTopbarReadable.test.js",
+    "tests/e2e/venue-topbar-readable.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}

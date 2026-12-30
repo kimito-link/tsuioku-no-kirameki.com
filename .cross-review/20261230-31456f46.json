@@ -16,7 +16,15 @@
       "name": "codex",
       "model": "codex-cli",
       "status": "ran",
-      "findings": []
+      "findings": [
+        {
+          "severity": "low",
+          "file": "src/extension/venueDockLayout.js",
+          "line": 38,
+          "reason": "ゲージを最大120pxにしたため、短い話題でもゲージが縮まり話題側が広がる。",
+          "handled": "見送り: 固定の文字と話題を読めるようにするため、ゲージを最小90px以上に保って話題に幅を割り当てた。修正後の撮影画像でもゲージは読める。"
+        }
+      ]
     },
     {
       "name": "agy",
