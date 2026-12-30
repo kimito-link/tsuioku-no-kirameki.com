@@ -22,7 +22,7 @@
           "summary": "Instagram のライブでも会場からの送信を断ってしまう疑い。",
           "file": "extension-youtube/src/venue-inline-entry.js",
           "line": 240,
-          "handled": "コードで確認した: Instagram のライブは投稿の鍵も配信の鍵も無く、currentVideoId が空のとき sync は setRootShown(false) で会場の根をすぐ隠す。ライブの会場から送る経路は開かない。横取りは戻さず、ライブの住所では会場の対象にならず、前の投稿へも YT_SEND_COMMENT しないことを試験で固定した。/reels/ で mountedVid が igpost: のときは今までどおり断る。"
+          "handled": "見送り: ライブの会場は開かないため、送信経路は変えず試験で固定した。コードで確認した: Instagram のライブは投稿の鍵も配信の鍵も無く、currentVideoId が空のとき sync は setRootShown(false) で会場の根をすぐ隠す。ライブの会場から送る経路は開かない。横取りは戻さず、ライブの住所では会場の対象にならず、前の投稿へも YT_SEND_COMMENT しないことを試験で固定した。/reels/ で mountedVid が igpost: のときは今までどおり断る。"
         },
         {
           "severity": "medium",
