@@ -172,14 +172,15 @@ function buildAwardCardHtml(award, roomByUserKey, deps) {
  *   resolveAvatarSrc: (room?: Record<string, unknown>, userKey?: string) => unknown,
  *   escapeHtml: (value: unknown) => string,
  *   escapeAttr: (value: unknown) => string,
- *   descriptionByAwardId?: Record<string, string>
+ *   descriptionByAwardId?: Record<string, string>,
+ *   lead?: string
  * }} deps
  * @returns {string}
  */
 export function buildKiramekiAwardsSectionHtml(
   awards,
   aggregatedRooms,
-  { resolveAvatarSrc, escapeHtml, escapeAttr, descriptionByAwardId }
+  { resolveAvatarSrc, escapeHtml, escapeAttr, descriptionByAwardId, lead }
 ) {
   const safeAwards = Array.isArray(awards) ? awards : [];
   const roomByUserKey = buildRoomByUserKey(aggregatedRooms);
@@ -215,7 +216,7 @@ export function buildKiramekiAwardsSectionHtml(
 
   return `<section class="kirameki-awards">
   <h2 class="kirameki-awards__heading">✨ きらめきの賞</h2>
-  <p class="kirameki-awards__lead">この配信に参加してくれたみなさんへ。それぞれの光り方で、今日の配信を作ってくれました。</p>
+  <p class="kirameki-awards__lead">${escapeHtml(lead || 'この配信に参加してくれたみなさんへ。それぞれの光り方で、今日の配信を作ってくれました。')}</p>
   ${allCards}
   ${groupHtml('fixed')}
   ${groupHtml('daily')}

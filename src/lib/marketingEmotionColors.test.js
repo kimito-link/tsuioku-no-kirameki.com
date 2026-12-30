@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { hiddenChaptersFor, reportPageKindOf } from './platform/marketingPlatformPlan.js';
 import { describe, expect, it } from 'vitest';
 import { applyEmotionTone, EMOTION_KINDS, emotionColorOf, emotionMetaOf, scoreToHeatColor, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { ATMOSPHERE_BANDS } from './atmosphereBalance.js';
@@ -40,13 +41,17 @@ describe('吹き出し・POP・会場・マーケレポートの感情色の一�
     it(`${platform}/${contentKind}: 線・凡例・内訳・時系列・8種類の気持ちが同じ色`, () => {
       const r = aggregateMarketingReport(comments, 'lv1', { contentKind });
       const root = rootOf(buildMarketingDashboardHtml(r, { platform, contentKind, commentsForAnalytics: comments, videoReport: { platformId: platform, contentKind, facts: {} } }));
+      // 投稿動画と投稿には時間の流れで読む章が無い(marketingPlatformPlan.js)
+      const timed = !hiddenChaptersFor(reportPageKindOf(platform, contentKind)).has('mkt-sentiment');
       const curve = root.querySelector('#mkt-sentiment');
-      expect(curve).not.toBeNull();
-      const legends = [...curve.querySelectorAll('.mkt-leg__dot')];
-      for (const [index, [key, kind]] of Object.entries(SENTIMENT_EMOTION_KIND).sort((a, b) => compareEmotionWarmFirst(a[1], b[1])).entries()) {
-        const line = curve.querySelector(`[data-sentiment="${key}"]`);
-        expect(line?.getAttribute('stroke')).toBe(emotionColorOf(kind).color);
-        expect(legends[index].getAttribute('style')).toContain(emotionColorOf(kind).color);
+      expect(curve !== null).toBe(timed);
+      if (timed) {
+        const legends = [...curve.querySelectorAll('.mkt-leg__dot')];
+        for (const [index, [key, kind]] of Object.entries(SENTIMENT_EMOTION_KIND).sort((a, b) => compareEmotionWarmFirst(a[1], b[1])).entries()) {
+          const line = curve.querySelector(`[data-sentiment="${key}"]`);
+          expect(line?.getAttribute('stroke')).toBe(emotionColorOf(kind).color);
+          expect(legends[index].getAttribute('style')).toContain(emotionColorOf(kind).color);
+        }
       }
       const atmosphere = root.querySelector('#mkt-atmosphere-balance');
       expect(atmosphere?.querySelectorAll('.mkt-atm-eb__fill').length).toBe(12);

@@ -64,7 +64,7 @@ import { categorizeUsersForThumbGrid } from '../../../lib/userThumbGrid.js';
 import { buildReportThumbedUsersSectionHtml } from '../../../lib/reportThumbedUsersSectionHtml.js';
 import { isYtPseudoLvShape } from '../../../lib/youtube/ytPseudoLv.js';
 import { pseudoLvReportWatchUrl } from '../../../lib/reportPseudoLvWatchUrl.js';
-import { marketingViewFor, awardAllDescriptionForKind } from '../../../lib/platform/marketingPlatformPlan.js';
+import { awardTextsForPage, creatorNounFor, reportPageKindOf, videoPageWordFor } from '../../../lib/platform/marketingPlatformPlan.js';
 import { computeKiramekiAwards } from '../../../lib/kiramekiAwards.js';
 import { buildKiramekiAwardsSectionHtml, KIRAMEKI_AWARDS_CSS } from '../../../lib/kiramekiAwardsSectionHtml.js';
 import {
@@ -595,6 +595,7 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
  *   watchMetaSnapshot: any,
  *   inlinePassive: boolean,
  *   embedForMarketing?: boolean,
+ *   videoPageKey?: string,
  *   watchSnapshotStorageKey: (liveId: string) => string
  * }} deps
  * @returns {Promise<string>}
@@ -686,8 +687,15 @@ export async function buildHtmlReportDocument(
     buildHtmlReportConceptGuideCardHtml(yukkuriAvatars);
   const htmlReportSaveGuideCardHtml =
     buildHtmlReportSaveGuideCardHtml(yukkuriAvatars);
+  // 投稿と投稿動画には放送も枠も無いので、呼び方と行を変える(marketingPlatformPlan.js の決まりを使う)
+  const reportPlatform = String(snapshot?.platform || '') || 'niconico';
+  const pageKind = reportPageKindOf(reportPlatform, snapshot?.platformFacts?.contentKind, deps.videoPageKey);
+  const isPosted = pageKind === 'post' || pageKind === 'upload';
+  const pageWord = videoPageWordFor(reportPlatform);
+  const creatorNoun = creatorNounFor(reportPlatform, pageKind);
   const broadcasterProfileRowsHtml = buildBroadcasterProfileReportRowsHtml(
-    broadcasterProfileModel
+    broadcasterProfileModel,
+    creatorNoun
   );
   // 支援物資・外部リンク（配信ページの noopenerLinks。http/https のみ・最大20件）。
   // v0.1.812: 外部リンクセクション生成は純関数 buildExternalLinksSectionHtml(src/lib)へ抽出(挙動不変)。
@@ -941,7 +949,6 @@ export async function buildHtmlReportDocument(
     firstTimeUserKeys: kiramekiFirstTimeUserKeys,
     broadcasterUserId: reportBroadcasterUserId
   });
-  const awardView = marketingViewFor(snapshot?.platform);
   const kiramekiAwardsSectionHtml = buildKiramekiAwardsSectionHtml(
     kiramekiAwards,
     aggregatedRooms,
@@ -954,10 +961,8 @@ export async function buildHtmlReportDocument(
         }),
       escapeHtml,
       escapeAttr,
-      // v0.1.2287: 動画・録画のページは「この配信に参加してくれた」と書かない(awardAllDescriptionForKind)。ライブは今までと同じ文
-      ...(awardView
-        ? { descriptionByAwardId: { tomoshibi: awardAllDescriptionForKind(snapshot?.platform, snapshot?.platformFacts?.contentKind) } }
-        : {})
+      // v0.1.2287: 動画・録画のページは「この配信に参加してくれた」と書かない(awardTextsForPage)。ライブは今までと同じ文
+      ...awardTextsForPage(snapshot?.platform, snapshot?.platformFacts?.contentKind, deps.videoPageKey)
     }
   );
 
@@ -1034,6 +1039,7 @@ export async function buildHtmlReportDocument(
   const commentsTableSectionHtml = buildReportCommentsTableSectionHtml({
     comments: withReportMoneyText(commentsForReport), // CSV は記録のまま
     ownRowCount: comments.length - commentsForReport.length,
+    postedBy: isPosted ? creatorNoun : '',
     userKeyToResolvedThumb,
     identiconResolver: deps.getCachedAnonymousIdenticonDataUrl,
     formatDateTime,
@@ -1750,7 +1756,7 @@ export async function buildHtmlReportDocument(
       ${embed ? '' : eventRankingSectionHtml}
 
       <div class="search-box">
-        <input id="q" type="search" aria-label="記録を横断検索" placeholder="タイトル・配信者・タグ・メタ・script・コメントを横断検索（例: 珈琲 / まめ。２ / コーヒー / og:title）">
+        <input id="q" type="search" aria-label="記録を横断検索" placeholder="タイトル・${escapeAttr(isPosted ? creatorNoun : '配信者')}・タグ・メタ・script・コメントを横断検索（例: 珈琲 / まめ。２ / コーヒー / og:title）">
         <div id="searchResult" class="hint">検索対象: <span id="totalCount">0</span> 件</div>
       </div>
 
@@ -1781,16 +1787,16 @@ export async function buildHtmlReportDocument(
           <h2>概要</h2>
           <table>
             <tbody>
-              ${isYtPseudoLvShape(liveId) ? '' : `<tr class="search-item" data-search="${escapeAttr(liveId.toLowerCase())}"><th>配信ID</th><td class="mono">${safeLiveId}</td></tr>`}
-              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.broadcastTitle || '').toLowerCase())}"><th>放送タイトル</th><td>${safeBroadcastTitle}</td></tr>
-              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.broadcasterName || '').toLowerCase())}"><th>配信者名</th><td>${broadcasterNameCellHtml(broadcasterProfileModel, snapshot?.broadcasterName || '')}</td></tr>
+              ${isYtPseudoLvShape(liveId) ? '' : `<tr class="search-item" data-search="${escapeAttr(liveId.toLowerCase())}"><th>${isPosted ? `${escapeHtml(pageWord)}ID` : '配信ID'}</th><td class="mono">${safeLiveId}</td></tr>`}
+              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.broadcastTitle || '').toLowerCase())}"><th>${isPosted ? `${escapeHtml(pageWord)}の題名` : '放送タイトル'}</th><td>${safeBroadcastTitle}</td></tr>
+              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.broadcasterName || '').toLowerCase())}"><th>${isPosted ? escapeHtml(creatorNoun) : '配信者名'}</th><td>${broadcasterNameCellHtml(broadcasterProfileModel, snapshot?.broadcasterName || '')}</td></tr>
               ${broadcasterProfileRowsHtml}
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.startAtText || '').toLowerCase())}"><th>開始時刻（公式表記）</th><td>${safeStartAtText}</td></tr>
               <tr><th>最初の記録コメント</th><td>${escapeHtml(formatTimingDate(reportTiming.firstCapturedAt))}</td></tr>
               <tr><th>最後の記録コメント</th><td>${escapeHtml(formatTimingDate(reportTiming.lastCapturedAt))}</td></tr>
-              <tr><th>記録できた区間の長さ</th><td>${escapeHtml(durationLabel)}</td></tr>
+              ${isPosted ? '' : `<tr><th>記録できた区間の長さ</th><td>${escapeHtml(durationLabel)}</td></tr>
               <tr><th>1分あたりのコメント（CPM）</th><td>${reportTiming.commentsPerMinute || '-'}</td></tr>
-              <tr><th>配信者レベル</th><td>${reportTiming.broadcasterLevel != null ? `LV${reportTiming.broadcasterLevel}` : '-'}</td></tr>
+              <tr><th>配信者レベル</th><td>${reportTiming.broadcasterLevel != null ? `LV${reportTiming.broadcasterLevel}` : '-'}</td></tr>`}
               ${hideWatchUrl ? '' : `<tr class="search-item" data-search="${escapeAttr(String((pseudoLvUrl ? pseudoWatchUrl : snapshot?.url || watchUrl) || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>`}
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>ページの題名</th><td>${safeTitle}</td></tr>
               <tr><th>保存コメント数</th><td>${comments.length}</td></tr>
@@ -1803,7 +1809,7 @@ export async function buildHtmlReportDocument(
           <h2 style="margin-top:12px;">サムネイル</h2>
           ${
             safeThumbnailUrl
-              ? `<div class="thumb-wrap search-item" data-search="${safeThumbnailUrl.toLowerCase()}"><img src="${safeThumbnailUrl}" alt="放送サムネイル"></div>`
+              ? `<div class="thumb-wrap search-item" data-search="${safeThumbnailUrl.toLowerCase()}"><img src="${safeThumbnailUrl}" alt="${isPosted ? '' : '放送'}サムネイル"></div>`
               : '<div class="mono">取得なし</div>'
           }
           <h2 style="margin-top:12px;">タグ</h2>
@@ -1842,7 +1848,7 @@ export async function buildHtmlReportDocument(
         </section>
         <section class="card" id="sec-id-breakdown">
           <h2>内訳統計（無料）</h2>
-          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。${isYtPseudoLvShape(liveId) ? '' : '匿名（184）と数値ID、自分のコメントの比率がわかるのだ。'}来場のお知らせと配信者のコメントは入れないのだ。</p>
+          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。${isYtPseudoLvShape(liveId) ? '' : '匿名（184）と数値ID、自分のコメントの比率がわかるのだ。'}${isPosted ? `${escapeHtml(creatorNoun)}本人のコメント` : '来場のお知らせと配信者のコメント'}は入れないのだ。</p>
           <table>
             <thead><tr><th>種別</th><th>件数</th><th>比率</th></tr></thead>
             <tbody>
