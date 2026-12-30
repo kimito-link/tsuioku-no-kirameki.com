@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "dace7019904889eeec2b52ec46157e10f9a27ce8",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T09:20:05.803Z",
+  "fixedBy": "grok",
+  "what": "Muse のレビューを受けて追加で変えた、contenteditable の消去と横の欄から別タブへの再送防止",
+  "why": "押す前に止めた文を残さず、返事が途切れても別タブへ送り直さない",
+  "focus": "既存の他サービスの動きを変えていないか",
+  "files": [
+    "src/lib/chat/slateEditableInsert.js",
+    "extension-youtube/src/background-entry.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "unavailable",
+      "reason": "5時間枠の残りが0%（2026-12-30 21:01 JST 回復予定）。クレジットは使わない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の Gemini の5時間枠を使い切っている（2026-12-30 20時ごろ回復予定）"
+    },
+    {
+      "name": "antigravity-claude",
+      "status": "unavailable",
+      "reason": "Antigravity の Claude/GPT の5時間枠を使い切っている（2026-12-30 20時20分ごろ回復予定）"
+    }
+  ],
+  "note": "この2ファイルはレビュー後に追加で変わったもので、Muse はレビューしていない。"
+}

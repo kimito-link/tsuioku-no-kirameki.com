@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "6b1bc74950687e30914a2ad6bcca854cdeec42d0",
+  "reviewedSha": "44899ca4b853de500353efaae6a464862555d903",
   "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
-  "at": "2026-12-30T09:04:35.191Z",
+  "at": "2026-12-30T09:20:05.803Z",
   "fixedBy": "grok",
   "what": "Instagram の投稿・リールで、送信途中のページ移動・隠れた欄・同時送信を止め、書きかけの下書きを残す",
   "why": "別の投稿への送信、二重送信、下書きの上書き、送れたか不明なままの成功表示を防ぐ",
@@ -15,6 +15,56 @@
     "src/lib/youtube/ytCommentSendReason.js"
   ],
   "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/bb95bf1c-2885-4e39-816d-316495af4290",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "medium",
+          "summary": "住所が投稿を特定しないページでは、同じ欄が別の投稿へ使い回されると別の投稿へ送りうる。クエリだけの変化では止まる。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 315,
+          "handled": "直した: 欄を選んだ時点の投稿のまとまりとリンクを控え、押す直前と送信確認で変わっていないか確かめるようにした。投稿の番号がない住所ではクエリ・ハッシュの変化を無視する。なお実際の会場・横の欄は投稿の番号がある Instagram の住所からだけ呼ぶ"
+        },
+        {
+          "severity": "medium",
+          "summary": "押した後に別の投稿の空欄が出ると「送れた」になる。追加テストの aria-label が文字化けしている。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 387,
+          "handled": "直した: 元の投稿のまとまりの中で作り直された空欄か、同じ投稿のリンクがある空欄だけを成功とするようにした。リポジトリ内のテストの aria-label は文字化けしていなかった（どこかの投稿のリンクがある別の欄も従来どおり拒否していた）"
+        },
+        {
+          "severity": "medium",
+          "summary": "押す前に利用者が公式欄から送ると value-not-set になり、送信後に確認できない場合の文言も再送を誘う。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 370,
+          "handled": "直した: 押す前に欄が空になった場合と、押した後に確認できなかった場合をすべて video-send-unconfirmed にし、もう一度送る前に投稿済みのコメントを確認するよう案内する"
+        },
+        {
+          "severity": "medium",
+          "summary": "部分的な挿入や例外で残った自分の文が利用者の下書き扱いになり、次が送れなくなる。contenteditable の欄も消えない。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 351,
+          "handled": "直した: 押す前に止まったすべての経路と例外で、自分が書いた文と途中までの文を片付ける。contenteditable も消す。利用者が書き直した文は残し、Instagram 側の下書きがあることを案内する。最初から同じ文の下書きがあった場合は元に戻す"
+        },
+        {
+          "severity": "medium",
+          "summary": "同時送信の防止が同じ Document・同じモジュール内だけで、2件目が会場の表示に触る可能性がある。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 409,
+          "handled": "直した: 2件目は会場の表示に触る前に断る。横の欄から Instagram へ送って返事が途切れたとき、別のタブへ送り直さないようにした。会場と横の欄はどちらも yt-venue-inline.js の同じ入口を通るため、同じページ内のタブ間共有ロックは不要。別々のタブで利用者がそれぞれ送信操作をする場合は、それぞれ独立した送信として扱う"
+        },
+        {
+          "severity": "low",
+          "summary": "送信中に前の文と同じ次の下書きを書くと、成功時に消える。",
+          "file": "src/lib/venueComposeBox.js",
+          "line": 114,
+          "handled": "直した: 送信開始後に input があれば、文が同じでも残すようにした"
+        }
+      ]
+    },
     {
       "name": "codex",
       "model": "codex-cli",
@@ -32,5 +82,5 @@
       "reason": "Antigravity の Claude/GPT の5時間枠を使い切っている（2026-12-30 20時20分ごろ回復予定）"
     }
   ],
-  "note": "別の AI によるレビューはまだ実施していない。マージ前に枠の回復後レビューを受ける。"
+  "note": "Muse が 44899ca4b をレビューし、指摘6件を dace70199 で直した。"
 }
