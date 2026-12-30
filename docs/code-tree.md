@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1914 件
+## ⚠️ 役割コメントが無いソース 24 / 1916 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (503)
+- 📁 **.cross-review/** (516)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -514,23 +514,29 @@
   - `20261230-2170-venue.json`
   - `20261230-21a93b83.json`
   - `20261230-24155f85.json`
+  - `20261230-2503d2fc.json`
   - `20261230-2b302dae4-muse.json`
+  - `20261230-2db3b4601.json`
   - `20261230-31456f46.json`
   - `20261230-32357c21.json`
   - `20261230-33b72127.json`
   - `20261230-380080331.json`
   - `20261230-3aa786d.json`
+  - `20261230-3c50a395b.json`
   - `20261230-3df10b27e.json`
   - `20261230-42da1b5b.json`
   - `20261230-4453b9a5.json`
+  - `20261230-44e639bd1.json`
   - `20261230-45c0126c.json`
   - `20261230-462ffd10.json`
   - `20261230-49d451ce.json`
   - `20261230-4d38e500.json`
   - `20261230-57f8106bc.json`
   - `20261230-58f8d1ea.json`
+  - `20261230-5da3ed729.json`
   - `20261230-5fcf50e2.json`
   - `20261230-619634bc.json`
+  - `20261230-6475b126c.json`
   - `20261230-6b1bc749.json`
   - `20261230-6d2a2328.json`
   - `20261230-70a01017.json`
@@ -539,7 +545,9 @@
   - `20261230-80eaeaa5.json`
   - `20261230-832605869-muse.json`
   - `20261230-839afd7a.json`
+  - `20261230-84309d437.json`
   - `20261230-84ff1d535-muse.json`
+  - `20261230-86a9dee3f.json`
   - `20261230-89815a480.json`
   - `20261230-8ae9b575a.json`
   - `20261230-8e9da4eb.json`
@@ -547,6 +555,7 @@
   - `20261230-9d31d59f.json`
   - `20261230-9d41bf51.json`
   - `20261230-9f99d7d4.json`
+  - `20261230-a26794569.json`
   - `20261230-ac94d8f6.json`
   - `20261230-add8a635.json`
   - `20261230-b07dc6f09.json`
@@ -558,6 +567,7 @@
   - `20261230-c7663b28.json`
   - `20261230-c83e227c.json`
   - `20261230-ce294046a.json`
+  - `20261230-d428977b5.json`
   - `20261230-d9fdda60.json`
   - `20261230-dace7019.json`
   - `20261230-dc2c0539.json`
@@ -569,6 +579,9 @@
   - `20261230-fe3fdf79.json`
   - `20261230-ffaf98d53-muse.json`
   - `20261230-muse2421.json`
+  - `20261230-muse2424-r2.json`
+  - `20261230-muse2424-r3.json`
+  - `20261230-muse2424.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1891,7 +1904,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4105)
+- 📁 **src/** (4110)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1928,7 +1941,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (375)
+  - 📁 **extension/** (377)
     - 📁 **popup/** (54)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2078,6 +2091,7 @@
     - `marketingAdPoints.wiring.test.js`
     - `marketingExportTabOpen.js` — 2026-07-17(marketing-export-tab-DESIGN.md・PR2): マーケ分析タブ(marketing-export.html?lv=<lid>)を
     - `marketingExportTabOpen.test.js`
+    - `marketingMissingPartsNotice.test.js`
     - `moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
     - `muteButton.js` — 読み上げのミュートボタン(会場・横の欄・コメント一覧で同じ部品)。
     - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
@@ -2284,6 +2298,7 @@
     - `voiceInputButton.js` — 発言欄の右端のマイクボタン(会場と横の欄で同じ部品)。
     - `voiceInputRemote.js` — 横の欄から、配信ページの中で音声入力を動かす。
     - `voiceInputSession.js` — マイクの声を文字にする(配信ページの中で動く・全サービス共通)。
+    - `voicePersonSave.js` — 「この人の読み上げ」を1人分だけ変えて保存する。
     - `voicePersonSelect.js` — 同じ画面で続けて選んでも、後の保存が先の保存を追い越さない。
     - `voicePersonSelect.test.js`
     - `voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
@@ -2489,7 +2504,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3519)
+  - 📁 **lib/** (3522)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2918,7 +2933,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (256)
+    - 📁 **youtube/** (258)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -3090,6 +3105,8 @@
       - `ytReplyCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytReplyCount.test.js`
       - `ytResentCommentTime.test.js`
+      - `ytSerialJobs.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
+      - `ytSerialJobs.test.js`
       - `ytShimBuildReuse.wiring.test.js`
       - `ytShimCommentWrites.extra.test.js`
       - `ytShimCommentWrites.js` — YouTube 系(YouTube・Twitch・Kick ほか)の画面で、ニコ生版の部品がコメントの控え(nls_comments_<疑似lv> /
@@ -5225,6 +5242,7 @@
     - `sidepanelIframeSrc.js` — サイドパネルの iframe に渡す src を組み立てる純関数。
     - `sidepanelIframeSrc.test.js`
     - `sidepanelLvForward.wiring.test.js`
+    - `sidepanelNoInitShade.wiring.test.js`
     - `sidepanelOpenTiming.js` — sidepanelOpenTiming — ツールバーを押してからサイドパネルが描かれるまでの【実機の時間】を測る純ロジック。
     - `sidepanelOpenTiming.test.js`
     - `sidepanelOpenTiming.wiring.test.js`

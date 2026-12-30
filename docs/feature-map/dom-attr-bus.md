@@ -105,6 +105,7 @@
 | `data-nl-scroll-perf-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-set-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-set-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-sidepanel-wiring` | extension/cloak-failsafe-entry.js | extension/cloak-failsafe-entry.js |
 | `data-nl-src` | — | extension/popScrollKeyForwarders.js<br>extension/sidepanel-iframe-boot-entry.js |
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
