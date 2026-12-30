@@ -1343,7 +1343,7 @@ async function runExport(lid, readPartOnly = false) {
           maskSupporters: maskShareLabels,
           omitVisitorTotal: marketingView ? marketingView.visitorCard !== true : false,
           // v0.1.1857: 記録は見た配信全部なので、この配信の配信者の配信だけで集計する(他の配信者の数字を混ぜない)。
-          broadcasterUserId: String(snapshot?.broadcasterUserId || '').trim(),
+          broadcasterUserId: reportBroadcasterUid || String(snapshot?.broadcasterUserId || '').trim(),
           currentLiveId: lid,
           followerSamples,
           followerEndedAtMs,
@@ -1362,18 +1362,24 @@ async function runExport(lid, readPartOnly = false) {
     //   マーケ側にある章(来場・興味タグ・イベント順位・サムネ一覧・フォロー情報)は二重に出さない。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   「共有用に伏せる」のときは名前入りのコメント一覧になるので章ごと入れない。
     let htmlReportHtml = '';
+    // コメント記録の章も、マーケの集計と同じ配信者を本人として外す(章ごとに配信者の決め方が違うと、同じファイルの中で人数が食い違う)
+    const snapshotBroadcasterUid = String(snapshot?.broadcasterUserId || '').trim();
+    const snapshotForHtmlReport =
+      reportBroadcasterUid && reportBroadcasterUid !== snapshotBroadcasterUid
+        ? { ...(snapshot && typeof snapshot === 'object' ? snapshot : {}), broadcasterUserId: reportBroadcasterUid }
+        : snapshot;
     if (!maskShareLabels) {
       setWaitStageText('コメント記録をまとめています…', 90);
       try {
         htmlReportHtml = await withTimeout(
           buildHtmlReportDocument(
             comments,
-            snapshot,
+            snapshotForHtmlReport,
             '',
             lid,
             `https://live.nicovideo.jp/watch/${lid}`,
             null,
-            { ...reportDeps, watchSnapshotStorageKey, embedForMarketing: true }
+            { ...buildHtmlReportDeps(snapshotForHtmlReport, readFailures, videoAlign.isVideo), watchSnapshotStorageKey, embedForMarketing: true }
           ),
           resolveHtmlReportBuildTimeoutMs(comments.length),
           'html_report_build_timeout'

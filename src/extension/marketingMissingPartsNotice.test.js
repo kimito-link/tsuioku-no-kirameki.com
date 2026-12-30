@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
+import { broadcasterUserIdForRows } from '../lib/excludeBroadcasterFromCommentEntries.js';
 import { isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isYtPseudoLvShape, computePseudoLvForVideoId } from '../lib/youtube/ytPseudoLv.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
@@ -43,7 +44,7 @@ const selected = exportBlock.body.filter((n) => {
   const t = src.slice(n.start, n.end);
   if (n.type === 'VariableDeclaration') {
     const names = n.declarations.map((d) => d.id.name || '');
-    if (names.some((x) => ['missingParts', 'officialEventStatus', 'readFailures', 'reportDeps', 'reportParts', 'data', 'isPseudoLv', 'maskShareLabels', 'pastSameBroadcasterLiveIds', 'earlierBroadcasts', 'followerReadResult', 'followerSamples', 'mediaKitHtml', 'htmlReportHtml', 'noticeParts'].includes(x))) return true;
+    if (names.some((x) => ['missingParts', 'officialEventStatus', 'readFailures', 'reportDeps', 'reportParts', 'data', 'isPseudoLv', 'maskShareLabels', 'pastSameBroadcasterLiveIds', 'earlierBroadcasts', 'followerReadResult', 'followerSamples', 'mediaKitHtml', 'htmlReportHtml', 'noticeParts', 'snapshotBroadcasterUid', 'snapshotForHtmlReport'].includes(x))) return true;
     return /^const \[\s*,\s*sessionSummaryRows/.test(t);
   }
   if (n.type === 'TryStatement') {
@@ -182,7 +183,7 @@ async function run(o = {}) {
     latestBroadcastSessionRows: () => [],
     BROADCAST_SUMMARY_MAX_PER_LIVE: 10,
     heavyMkt: false, CHEERS_COMPARE_PAST_MAX: 1, marketingView: null,
-    reportBroadcasterUid: '', hasBroadcasterKey: () => false,
+    reportBroadcasterUid: broadcasterUserIdForRows(snapshot, []), hasBroadcasterKey: () => false,
     PAST_SAME_BROADCASTER_SCAN_LIMIT: 1,
     sortLiveIdsByFirstSeen: async (_db, ids) => ids,
     readEarlierBroadcasts: async () => { if (o.pastFail) throw new Error('past'); return []; },
@@ -204,7 +205,7 @@ async function run(o = {}) {
       phase = 'chapter';
       if (o.chapterFail) throw new Error('chapter');
       const deps = args[6];
-      const [, profile] = await runChapterReads(lid, snapshot, deps);
+      const [, profile] = await runChapterReads(lid, args[1], deps);
       chapterProfiles.push(profile);
       return '';
     },
