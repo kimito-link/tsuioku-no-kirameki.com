@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "15800ebf440af6694a33ee0ce2c4978deec41fdb",
+  "base": "0a1a952240274570e8bea574918628a7e628dd6c",
+  "at": "2026-12-30T15:03:09Z",
+  "fixedBy": "claude",
+  "what": "ニコ生で会場を含むかの判定を、対象の要素の中だけで行う",
+  "why": "公式コメントを1件読むたびに文書全体から会場を探していた",
+  "files": [
+    "src/lib/nicoliveDom.js",
+    "src/lib/nicoliveOwnVenue.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
