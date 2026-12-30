@@ -74,9 +74,9 @@ describe('privacy.html の送信の一覧', () => {
   });
 });
 describe('privacy.html の要約と保存', () => {
-  it('要約は自分でONにしたときと自動の送信を分け、送り先を書く', () => {
+  it('要約は利用者が操作したときと自動の送信を分け、送り先を書く', () => {
     const text = plain(digest());
-    for (const word of ['使う機能を自分でONにしたとき', '自動で送るとき', '公開イベントの番号', 'IPアドレス', 'Sentry', 'Google', 'Ably', 'Stripe', 'フォロワー数', 'nvapi.nicovideo.jp']) {
+    for (const word of ['利用者が操作したとき', '自動で送るとき', '公開イベントの番号', 'IPアドレス', 'Sentry', 'Google', 'Ably', 'Stripe', 'フォロワー数', 'nvapi.nicovideo.jp']) {
       expect(text, word).toContain(word);
     }
     expect(text).not.toContain('主に');
@@ -102,7 +102,7 @@ describe('privacy.html の要約と保存', () => {
       expect(text).toContain('広告');
     }
     expect(plain(digest())).toContain('広告のための行動追跡はしません');
-    expect(plain(section(7))).toContain('紹介コードをブラウザに90日間');
+    expect(plain(section(7))).toContain('紹介コードをブラウザのローカルストレージ（tnk_referral_v1）に保存し、90日間');
   });
   it('第8章は外部の送り先をすべて挙げ、問い合わせ先は当プロジェクトの公式LINEにする', () => {
     const text = plain(section(8));
@@ -128,5 +128,84 @@ describe('privacy.html の要約と保存', () => {
     expect(og).not.toBeNull();
     expect(og[1]).not.toContain('4-3');
     expect(og[1]).toContain('送り先と中身');
+  });
+});
+
+describe('privacy.html の利用目的・保存・認証情報', () => {
+  const intro = () => plain(between('id="privacy-data-flows"', '<div class="privacy-flows">'));
+  const row = (name) => {
+    const found = [...between('id="privacy-data-flows"', '</table>').matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)]
+      .map((m) => m[1])
+      .filter((r) => plain(r).startsWith(plain(name)));
+    expect(found, name).toHaveLength(1);
+    return plain(found[0]);
+  };
+  it('限定的使用の目的を実際の機能に合わせ、禁止事項を残す', () => {
+    const text = plain(between('<p>本拡張による利用者データの利用は、', '</p>', section(8)));
+    for (const word of ['記録', '振り返り', '集計', '共有', '検索の補助', '音声認識', 'コメントの投稿', 'モデレーション', 'サポーターの契約', '紹介料', '不具合の調査', '問い合わせ', '広告・データ販売・信用力の判断には使いません']) {
+      expect(text, word).toContain(word);
+    }
+    expect(text).not.toContain('本拡張の目的のためだけ');
+  });
+  it('保存する相手と、自動で消える期限の有無を確認できた事実だけで書く', () => {
+    expect(row('紹介料の計算')).toContain('株式会社ベストトラスト');
+    expect(row('紹介料の計算')).toContain('自動で消える期限は設けていません');
+    expect(row('紹介料の計算')).toContain('照合値は保存しません');
+    expect(row('サポーターの申し込み')).toContain('株式会社ベストトラスト');
+    expect(row('スマホの画面の不具合の報告')).toContain('Sentryの契約プラン');
+    expect(row('スマホの画面の不具合の報告')).not.toMatch(/[0-9０-９]+日/);
+    expect(plain(section(9))).toContain('対象の情報を書いて');
+    expect(plain(section(9))).toContain('自動では消えません');
+    expect(plain(privacy)).not.toContain('台帳の保存期間は、お問い合わせ先で確認できます');
+  });
+  it('認証情報の送り先と、すべての通信に伴う情報を書く', () => {
+    for (const word of ['すべての通信', 'IPアドレス', 'ブラウザの種類', 'session_token', 'ABEMA', 'Cookie']) {
+      expect(intro(), word).toContain(word);
+    }
+    const kick = read('extension-youtube/src/kick-content-entry.js');
+    expect(kick).toContain('session_token=');
+    expect(kick).toContain('https://kick.com/api/v2/channels/');
+    expect(read('extension-youtube/src/ab-main-entry.js')).toContain('Authorization: route.auth');
+    expect(read('src/extension/influenceCacheClient.js')).toContain("credentials: 'include'");
+    expect(row('各配信サービスのコメント')).toContain('ABEMA');
+    expect(row('各配信サービスのコメント')).toContain('認証の値');
+    expect(row('各配信サービスのコメント')).toContain('Cookie');
+    expect(row('公開プロフィール')).toContain('Cookie');
+    expect(row('配信サービスへのコメント投稿')).toContain('session_token');
+    expect(row('配信サービスへのコメント投稿')).toContain('Kick');
+  });
+  it('要約は利用者の操作と自動の通信を分け、同意前の通信も書く', () => {
+    const text = plain(digest());
+    expect(text).toContain('利用者が操作したとき');
+    expect(text).not.toContain('使う機能を自分でONにしたとき');
+    const auto = plain(between('<li><b>自動で送るとき</b>', '</li>', digest()));
+    for (const word of ['当プロジェクトのサーバーへ通信', '公開プロフィール', '新しい版の案内', 'Sentry', 'イベント']) {
+      expect(auto, word).toContain(word);
+    }
+    const manual = plain(between('<li><b>利用者が操作したとき</b>', '</li>', digest()));
+    for (const word of ['共有', 'CDN', 'フォロー一覧', '検索候補', 'マイク', 'X']) expect(manual, word).toContain(word);
+    const consent = plain(between('<li>はじめて入れたときは、', '</li>', digest()));
+    expect(consent).toContain('同意前');
+    expect(consent).toContain('記録を止めたあと');
+    expect(consent).toContain('配信者');
+  });
+  it('ウェブサイトのランキングの保存を表の前に書き、第14章の説明とそろえる', () => {
+    for (const word of ['ウェブサイトのランキング', 'ID', '表示名', '合計値', '掲載の停止', '第14章']) {
+      expect(intro(), word).toContain(word);
+    }
+    expect(intro()).toContain('画像のファイル名');
+    const web = plain(section(14));
+    expect(web).toContain('広告や閲覧の分析のための追跡、およびCookieによる閲覧者の識別は行いません');
+    expect(web).not.toContain('アクセス解析・行動追跡・Cookieによる識別は行っていません');
+    expect(web).not.toContain('当サイトは何も記録・送信しません');
+    expect(web).toContain('全期間の合計');
+  });
+  it('紹介コードの保存先と、外部のAIに送らない範囲を明記する', () => {
+    expect(read('app/referral-passthrough.js')).toContain('globalThis.localStorage');
+    expect(read('app/supporter.js')).toContain('globalThis.localStorage');
+    expect(plain(privacy)).not.toContain('90日記える');
+    expect(plain(section(7))).toContain('ローカルストレージ');
+    expect(row('紹介料の計算')).toContain('ローカルストレージ');
+    expect(plain(between('コメント本文には視聴者同士のやりとりが含まれますが', '</div>', privacy))).toContain('この表示・集計・振り返り・レポートのために外部のAIへは送りません');
   });
 });
