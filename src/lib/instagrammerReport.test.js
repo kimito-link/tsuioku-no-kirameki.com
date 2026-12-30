@@ -36,11 +36,11 @@ const profilePart = (html) => {
 const render = (facts, instagrammer = make(), extra = {}) =>
   sectionVideoPageChapterHtml({ platformId: 'instagram', contentKind: 'video', facts, comments: [], title: '題', instagrammer, ...extra });
 
-function dashboard(platformId, videoReport, maskShareLabels = false) {
+function dashboard(platformId, videoReport, maskShareLabels = false, extra = {}) {
   const comments = [{ id: 'c1', liveId: 'lv1', commentNo: '1', text: 'テスト', userId: 'u1', nickname: 'n1', capturedAt: NOW, platform: platformId }];
   const report = aggregateMarketingReport(comments, 'lv1', { contentKind: 'video' });
   return buildMarketingDashboardHtml(report, {
-    platform: platformId, commentsForAnalytics: comments, contentKind: 'video', maskShareLabels,
+    platform: platformId, commentsForAnalytics: comments, contentKind: 'video', maskShareLabels, ...extra,
     videoReport: { platformId, contentKind: 'video', ...videoReport },
   });
 }
@@ -152,6 +152,15 @@ describe('インスタグラマーのレポート', () => {
     expect(chapter(masked)).toContain('インスタグラマーのプロフィール');
     expect(chapter(masked)).toContain('共有用に伏せています');
     expect(chapter(masked)).toContain('2.5%');
+  });
+
+  it('キャプションが無い投稿の題「◯◯の投稿」からも、共有用に伏せるときは名前を出さない', () => {
+    const videoReport = { title: '秘密の名前の投稿', facts: { likeCount: 40 }, head: { channelName: '秘密の名前' }, instagrammer: make() };
+    const extra = { broadcastTitle: '秘密の名前の投稿', broadcasterName: '秘密の名前' };
+    expect(dashboard('instagram', videoReport, false, extra)).toContain('<title>秘密の名前の投稿');
+    const masked = dashboard('instagram', videoReport, true, extra);
+    expect(masked).not.toContain('秘密の名前');
+    expect(masked).toContain('<title>インスタグラマーの投稿');
   });
 
   it('Instagram 以外のサービスと Instagram のライブは、元の出力から1文字も変えない', () => {
