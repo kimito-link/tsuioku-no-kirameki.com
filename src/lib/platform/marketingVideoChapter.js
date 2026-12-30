@@ -12,6 +12,7 @@
  *   ・このサービスに無い項目(missingConcept)は表に出さない。
  */
 
+import { ownerRepliesText } from './postOwnerReplies.js';
 import { escapeHtml } from '../htmlEscape.js';
 import { instagrammerProfileHtml, instagrammerUnifiedMetrics } from '../instagrammerProfile.js';
 import { safeSlice } from '../htmlText.js';
@@ -196,6 +197,7 @@ export function videoChapterTocLabel(input) {
  *   related?: readonly any[] | null,
  *   instagrammer?: any,
  *   instagrammerMask?: boolean,
+ *   ownerReplies?: { read: number, byOwner: number | null },
  * }} input
  * @returns {string}
  */
@@ -322,6 +324,7 @@ export function sectionVideoPageChapterHtml(input) {
     ? `読めた ${intent.readComments.toLocaleString('ja-JP')} 件 ／ 公式 ${intent.officialComments.toLocaleString('ja-JP')} 件${intent.coverageRatio != null ? `（${percentText(intent.coverageRatio)}）` : ''}`
     : `読めた ${intent.readComments.toLocaleString('ja-JP')} 件（公式件数は確認できず）`;
   intentRows.push(['コメント件数（読めた数／公式）', countCell]);
+  if (src.ownerReplies) intentRows.push(['本人が返信した数', ownerRepliesText(src.ownerReplies)]);
   if (intent.topics.length) {
     intentRows.push([
       'よく出た話題',
