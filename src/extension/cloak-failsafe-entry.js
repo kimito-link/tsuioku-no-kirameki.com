@@ -58,6 +58,8 @@ import { shouldUseCloak } from '../lib/cloakNotForSidePanel.js';
 try {
   if (!shouldUseCloak(typeof window !== 'undefined' ? window.location.search : '')) {
     document.documentElement.removeAttribute('data-nl-popup-primary-cloak');
+    // 2026-12-30: 読み込みの幕(#nlInitialLoadShade)も、2.3MB の popup.js を待たずに最初から出さない。
+    document.documentElement.classList.add('nl-sidepanel-no-init-shade');
     // 本体(popup-entry.js)が幕を付け直さないよう、外した印を残す
     // ([[shared-knowledge-is-not-shared-judgment-2026-08-10]]=判定を共有する)。
     /** @type {{[k: string]: unknown}} */ (/** @type {unknown} */ (window))[

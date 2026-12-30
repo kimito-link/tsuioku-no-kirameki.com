@@ -211,6 +211,10 @@
         line-height: 1.45;
         margin-top: -2px;
       }
+      /* 2026-12-30 横の欄: 中身が描ける前から読み込みの幕で覆わない(印は dist/cloak-failsafe.js が head で付ける) */
+      html.nl-sidepanel-no-init-shade .nl-init-shade {
+        display: none;
+      }
       .nl-init-shade--done {
         opacity: 0;
         pointer-events: none;
